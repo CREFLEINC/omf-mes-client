@@ -5,6 +5,7 @@ import { useState, type MouseEvent, type ReactNode } from 'react';
 import type { FilterOption } from './lot-filter-bar';
 import { codeName, lotStatusTone, useLotHoldReasonOptions, type LotCodeOption } from './options';
 import { entryStatusCode, type LotTimelineEntry } from './timeline';
+import { CutHint } from '../../patterns/cut-hint';
 import { useColumnOrder } from '../../patterns/column-grip-order';
 import { useFitColumns } from '../../patterns/column-fit';
 import { useColumnWidths } from '../../patterns/column-resize';
@@ -154,14 +155,20 @@ export const LotTimelineTable = ({
             header: t.history.columns.lot,
             render: (entry: LotTimelineEntry) => {
               const typeLabel = lotTypeLabel?.(entry) ?? null;
+              /* 한 줄 — 번호가 칸보다 길면 번호만 말줄임하고 말풍선으로 전체를 보인다(사용자 지시 2026-12-08). */
+              const lotNo = (
+                <CutHint className="lot-status-one-line" text={entry.lotNo}>
+                  {entry.lotNo}
+                </CutHint>
+              );
               return typeLabel === null ? (
-                entry.lotNo
+                lotNo
               ) : (
                 <span className="lot-no-with-type">
                   <Chip variant="status" status="info" size="sm">
                     {typeLabel}
                   </Chip>
-                  {entry.lotNo}
+                  {lotNo}
                 </span>
               );
             },

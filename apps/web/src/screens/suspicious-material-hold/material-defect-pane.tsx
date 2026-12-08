@@ -11,10 +11,11 @@ import {
 } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { useColumnOrder } from '../../patterns/column-grip-order';
+import { CutHint } from '../../patterns/cut-hint';
 import { useFitColumns } from '../../patterns/column-fit';
 import { useColumnWidths } from '../../patterns/column-resize';
 import { SaveErrorBanner } from '../../patterns/master';
@@ -77,52 +78,141 @@ const columnsOf = (statusLabel: (code: string) => string): Column<AffectedRow>[]
 export interface MaterialDefectPaneProps {
   selection: SelectedLotSnapshot[];
   isLocked: boolean;
+  /** 보낼 수 있게 다 적은 LOT 수 — 탭 이름 옆 건수(사용자 결정 2026-12-08 안 B). */
+  onPendingChange?: (count: number) => void;
 }
 
+/** LOT 한 줄의 입력 — 불량 유형(· 상세) · 수량 · 내용. */
+interface RowInput {
+  code: DefectCodeDraft;
+  qty: string;
+  description: string;
+}
+
+const EMPTY_ROW: RowInput = { code: EMPTY_DEFECT_CODE, qty: '', description: '' };
+
+/** 보내는 한 LOT 의 내용 — 확인 창 글자와 보낼 본문. */
+interface DefectDraft {
+  input: RowInput;
+  body: Parameters<ReturnType<typeof useRecordMaterialDefect>['write']>[0];
+  codeLabel: string;
+  qtyLabel: string;
+}
+
+const sameInput = (a: RowInput, b: RowInput): boolean =>
+  a.code.majorId === b.code.majorId &&
+  a.code.minorId === b.code.minorId &&
+  a.qty.trim() === b.qty.trim() &&
+  a.description.trim() === b.description.trim();
+
 /**
- * W-03-03 의 «불량 내역 등록» 구획(omf-all-around#108 · 서버 선행 P-52).
+ * W-03-03 의 「불량 기록」 탭(omf-all-around#108 · 서버 선행 P-52).
  *
- * 고른 LOT 마다 한 줄 — 누르면 팝업에서 그 LOT 의 불량 유형 · 수량 · 내용을 받아 등록한다(여러 LOT 도 하나씩 · 사용자
- * 2026-11-02). 불량 기록 API 가 LOT 하나씩 받으므로 LOT 마다 따로 보낸다.
- * ⚠ 보류는 이 화면의 보류 입력이 한다 — 기록과 보류를 한 단추로 묶지 않는다(불량 기록 API 에 보류를
- *   넣지 않기로 했다 · 사용자 결정 2026-10-16).
+ * 고른 LOT 마다 한 줄 — 팝업 없이 줄에서 불량 유형 · 수량 · 내용을 바로 적고, 아래 [불량 등록] 한 번으로 적은 LOT 을 모두
+ * 등록한다(확인 창은 둔다 · 사용자 결정 2026-12-08 안 B). 비운 줄은 보내지 않는다. 불량 기록 API 가 LOT 하나씩 받으므로 LOT 마다
+ * 따로 보낸다.
+ * ⚠ 보류는 보류 탭이 한다 — 기록과 보류를 한 단추로 묶지 않는다(불량 기록 API 에 보류를 넣지 않기로 했다 · 사용자 결정 2026-10-16).
  */
-export const MaterialDefectPane = ({ selection, isLocked }: MaterialDefectPaneProps) => {
+export const MaterialDefectPane = ({
+  selection,
+  isLocked,
+  onPendingChange,
+}: MaterialDefectPaneProps) => {
   const navigate = useNavigate();
   const toast = useToast();
-  /* 등록되면 오른쪽 아래에 「등록되었습니다.」(사용자 2026-11-02) — 여러 LOT 은 한 번에 보낸 묶음이 끝날 때 한 번. */
+  const uomCodeOf = useUomCodeOf();
+  /* 등록되면 오른쪽 아래에 「등록되었습니다.」(사용자 2026-11-02) — 한 번에 보낸 묶음이 끝날 때 한 번. */
   const notifyRegistered = (): void => {
     toast.show({ variant: 'success', description: messages.suspiciousMaterialHold.registered });
   };
   const batchOk = useRef(0);
   const batchLeft = useRef<Set<number>>(new Set());
   const codes = useDefectCodes(selection.length > 0);
-  const [openLotId, setOpenLotId] = useState<number | null>(null);
-  /* 이 화면에서 등록한 건수 — LOT 줄 오른쪽에 「등록 N건」으로 보인다. */
+  const [inputs, setInputs] = useState<ReadonlyMap<number, RowInput>>(new Map());
+  /* 목록에 단위가 없는 LOT 은 LOT 상세의 단위로 기록한다 — 줄마다 받아 온 단위(null = 받아 봐도 없음). */
+  const [detailUoms, setDetailUoms] = useState<ReadonlyMap<number, number | null>>(new Map());
+  /* 이 화면에서 등록한 건수 — 줄 끝 「등록 완료 · N건」. */
   const [recorded, setRecorded] = useState<ReadonlyMap<number, number>>(new Map());
-  /*
-   * 여러 LOT — 팝업에서 넣은 값을 모아 두었다가 바깥 [불량 등록] 한 번으로 모두 보낸다(사용자 2026-11-02). 보내는 동안
-   * 단추를 잠그고, 등록된 LOT 의 입력은 비운다 — 같은 입력으로 다시 누를 수 없다. 실패한 LOT 만 입력이 남는다.
-   */
-  const multi = selection.length > 1;
-  const [drafts, setDrafts] = useState<ReadonlyMap<number, DefectDraft>>(new Map());
+  /* 보낸(또는 보내다 실패한) 내용 — 같은 입력으로 다시 보내면 같은 발견 시각 · 같은 멱등 키를 쓴다(리뷰 2026-11-02). */
+  const [sent, setSent] = useState<ReadonlyMap<number, DefectDraft>>(new Map());
   const [saving, setSaving] = useState<ReadonlySet<number>>(new Set());
   const [runToken, setRunToken] = useState(0);
-  const [confirmingAll, setConfirmingAll] = useState(false);
+  const [confirming, setConfirming] = useState<
+    { lot: SelectedLotSnapshot; draft: DefectDraft }[] | null
+  >(null);
   const all = codes.data ?? [];
   const majors = majorsOf(all);
   const noCodes = codes.data !== undefined && majors.length === 0;
-  /* 고를 불량 유형이 없으면(없음 · 못 받음 · 받는 중) 입력 팝업을 열지 않는다(사용자 2026-11-02). */
-  const locked = majors.length === 0;
-  const openLot = selection.find((lot) => lot.lotId === openLotId) ?? null;
-  /* 고른 LOT 의 입력만 보낸다 — 선택에서 빠진 LOT 의 입력은 남겨도 보내지 않는다. */
-  const pending = selection.flatMap((lot) => {
-    const draft = drafts.get(lot.lotId);
-    return draft === undefined ? [] : [{ lot, draft }];
-  });
+  const disabled = isLocked || majors.length === 0 || saving.size > 0;
+
+  const inputOf = (lotId: number): RowInput => inputs.get(lotId) ?? EMPTY_ROW;
+  const setInput = (lotId: number, next: RowInput): void =>
+    setInputs((current) => new Map(current).set(lotId, next));
+  const uomOf = (lot: SelectedLotSnapshot): number | null | undefined =>
+    lot.uomId ?? detailUoms.get(lot.lotId);
+
+  /** 줄 하나 — 비었으면 보내지 않고, 덜 적었으면 까닭, 다 적었으면 보낼 내용. */
+  const judge = (
+    lot: SelectedLotSnapshot,
+  ):
+    | { kind: 'empty' }
+    | { kind: 'blocked'; reason: string }
+    | { kind: 'ready'; draft: DefectDraft } => {
+    const input = inputOf(lot.lotId);
+    if (sameInput(input, EMPTY_ROW)) return { kind: 'empty' };
+    const defectCodeId = resolveDefectCodeId(all, input.code);
+    const quantity = Number(input.qty.trim());
+    const uomId = uomOf(lot);
+    if (defectCodeId === null) return { kind: 'blocked', reason: t.blocked.code };
+    if (!(input.qty.trim() !== '' && quantity > 0))
+      return { kind: 'blocked', reason: t.blocked.qty };
+    if (uomId === undefined || uomId === null) return { kind: 'blocked', reason: t.blocked.uom };
+    const previous = sent.get(lot.lotId);
+    const chosen = all.find((item) => item.defectCodeId === defectCodeId);
+    return {
+      kind: 'ready',
+      draft: {
+        input,
+        body: {
+          lotId: lot.lotId,
+          defectCodeId,
+          defectQty: quantity,
+          uomId,
+          detectedAt:
+            previous !== undefined && sameInput(previous.input, input)
+              ? previous.body.detectedAt
+              : new Date().toISOString(),
+          ...(input.description.trim() === ''
+            ? {}
+            : { defectDescription: input.description.trim() }),
+        },
+        codeLabel: chosen === undefined ? String(defectCodeId) : optionOf(chosen).label,
+        qtyLabel: withUom(String(quantity), uomCodeOf(uomId)),
+      },
+    };
+  };
+  const judged = selection.map((lot) => ({ lot, state: judge(lot) }));
+  const pending = judged.flatMap(({ lot, state }) =>
+    state.kind === 'ready' ? [{ lot, draft: state.draft }] : [],
+  );
+  const blocked = judged.flatMap(({ lot, state }) =>
+    state.kind === 'blocked' ? [{ lot, reason: state.reason }] : [],
+  );
+  const submitBlock =
+    blocked[0] !== undefined
+      ? tHere.rowBlocked(blocked[0].lot.lotNo, blocked[0].reason)
+      : pending.length === 0
+        ? tHere.noDrafts
+        : null;
+
+  const pendingCount = pending.length;
+  useEffect(() => {
+    onPendingChange?.(pendingCount);
+  }, [pendingCount, onPendingChange]);
+
   /*
    * 보내는 도중 목록에서 선택을 풀면 그 줄의 쓰기 칸이 사라져 결과를 받지 못한다 — 남은 묶음에서 빼서 단추가 잠긴 채로
-   * 남지 않게 한다(리뷰 2026-11-02). 이미 보낸 요청은 서버가 처리하고, 다시 고르면 「입력 완료」로 남아 있다.
+   * 남지 않게 한다(리뷰 2026-11-02).
    */
   const selectedKey = selection.map((lot) => lot.lotId).join(',');
   useEffect(() => {
@@ -134,7 +224,6 @@ export const MaterialDefectPane = ({ selection, isLocked }: MaterialDefectPanePr
         dropped = true;
       }
     }
-    /* 선택을 풀어 묶음이 끝났어도, 이미 등록된 LOT 이 있으면 알린다(리뷰 2026-11-02). */
     if (dropped && batchLeft.current.size === 0) {
       if (batchOk.current > 0) notifyRegistered();
       batchOk.current = 0;
@@ -143,11 +232,10 @@ export const MaterialDefectPane = ({ selection, isLocked }: MaterialDefectPanePr
       const next = new Set([...current].filter((lotId) => ids.has(lotId)));
       return next.size === current.size ? current : next;
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 선택이 바뀔 때만 묶음을 정리한다.
   }, [selectedKey]);
-  const markRecorded = (lotId: number): void =>
-    setRecorded((current) => new Map(current).set(lotId, (current.get(lotId) ?? 0) + 1));
+
   const finish = (lotId: number, ok: boolean): void => {
-    /* 묶음의 마지막 LOT 이 끝나면 — 하나라도 등록됐으면 한 번 알린다(상태 갱신 함수 밖에서 · 두 번 돌지 않게). */
     if (batchLeft.current.delete(lotId)) {
       if (ok) batchOk.current += 1;
       if (batchLeft.current.size === 0) {
@@ -161,22 +249,150 @@ export const MaterialDefectPane = ({ selection, isLocked }: MaterialDefectPanePr
       return next;
     });
     if (!ok) return;
-    markRecorded(lotId);
-    setDrafts((current) => {
+    setRecorded((current) => new Map(current).set(lotId, (current.get(lotId) ?? 0) + 1));
+    /* 등록된 줄은 비운다 — 같은 입력으로 다시 누를 수 없다. 실패한 줄만 입력이 남는다. */
+    setInputs((current) => {
+      const next = new Map(current);
+      next.delete(lotId);
+      return next;
+    });
+    setSent((current) => {
       const next = new Map(current);
       next.delete(lotId);
       return next;
     });
   };
 
+  const tableRef = useRef<HTMLDivElement>(null);
+  const focusQty = (lotNo: string): void => {
+    requestAnimationFrame(() => {
+      const label = tHere.rowQty(lotNo);
+      const field = [...(tableRef.current?.querySelectorAll('input') ?? [])].find(
+        (each) => each.getAttribute('aria-label') === label,
+      );
+      field?.focus();
+    });
+  };
+
+  const rows = selection.map((lot) => ({ lot }));
+  type Row = (typeof rows)[number];
+  const columns: Column<Row>[] = [
+    {
+      key: 'lotNo',
+      header: tHere.rowColumns.lot,
+      width: '26%',
+      render: ({ lot }) => (
+        <CutHint className="lot-status-one-line" text={lot.lotNo}>
+          {lot.lotNo}
+        </CutHint>
+      ),
+    },
+    {
+      key: 'code',
+      header: tHere.major,
+      width: '32%',
+      render: ({ lot }) => {
+        const input = inputOf(lot.lotId);
+        const minors = minorsOf(all, input.code.majorId);
+        return (
+          <span className="suspicious-material-hold-defect-code">
+            <Select
+              searchable
+              aria-label={tHere.rowMajor(lot.lotNo)}
+              options={majors.map(optionOf)}
+              value={input.code.majorId || null}
+              placeholder={tHere.rowPlaceholder}
+              disabled={disabled}
+              onChange={(value) => {
+                setInput(lot.lotId, { ...input, code: { majorId: value, minorId: '' } });
+                /* 상세가 없는 유형이면 바로 그 줄 수량 칸으로(사용자 2026-11-02). */
+                if (minorsOf(all, value).length === 0) focusQty(lot.lotNo);
+              }}
+            />
+            {minors.length > 0 && (
+              <Select
+                searchable
+                aria-label={tHere.rowMinor(lot.lotNo)}
+                options={minors.map(optionOf)}
+                value={input.code.minorId || null}
+                placeholder={tHere.rowPlaceholder}
+                disabled={disabled}
+                invalid={input.code.minorId === ''}
+                onChange={(value) => {
+                  setInput(lot.lotId, { ...input, code: { ...input.code, minorId: value } });
+                  focusQty(lot.lotNo);
+                }}
+              />
+            )}
+          </span>
+        );
+      },
+    },
+    {
+      key: 'qty',
+      header: t.qty.label,
+      width: '104px',
+      render: ({ lot }) => {
+        const input = inputOf(lot.lotId);
+        const uomId = uomOf(lot);
+        const unit = uomId === undefined || uomId === null ? null : uomCodeOf(uomId);
+        return (
+          <TextField
+            containerClassName="suspicious-material-hold-defect-qty"
+            aria-label={tHere.rowQty(lot.lotNo)}
+            inputMode="decimal"
+            value={input.qty}
+            disabled={disabled}
+            {...(unit === null
+              ? {}
+              : { trailingIcon: <span className="suspicious-material-hold-unit">{unit}</span> })}
+            onChange={(event) => setInput(lot.lotId, { ...input, qty: event.target.value })}
+          />
+        );
+      },
+    },
+    {
+      key: 'description',
+      header: t.description,
+      render: ({ lot }) => {
+        const input = inputOf(lot.lotId);
+        return (
+          <TextField
+            fullWidth
+            aria-label={tHere.rowDescription(lot.lotNo)}
+            value={input.description}
+            disabled={disabled}
+            onChange={(event) => setInput(lot.lotId, { ...input, description: event.target.value })}
+          />
+        );
+      },
+    },
+  ];
+  /* 등록 열은 이 화면에서 등록했거나 보내는 중인 LOT 이 있을 때만 — 좁은 창에서 입력 칸 자리를 지킨다. */
+  if (recorded.size > 0 || saving.size > 0)
+    columns.push({
+      key: 'state',
+      header: tHere.rowColumns.state,
+      align: 'center',
+      width: '96px',
+      render: ({ lot }) => {
+        const count = recorded.get(lot.lotId) ?? 0;
+        if (saving.has(lot.lotId)) return tHere.saving;
+        return count > 0 ? (
+          <Chip variant="status" status="success" size="sm">
+            {tHere.recordedCount(count)}
+          </Chip>
+        ) : (
+          '—'
+        );
+      },
+    });
+
   return (
-    <section className="suspicious-material-hold-section" aria-label={tHere.heading}>
-      {/*
-       * 제목 줄 — 제목 바로 오른쪽에 코드 없음 · 못 받음 안내 알약, 오른쪽 끝에 [불량 코드 등록](사용자 2026-11-02).
-       */}
-      <div className="suspicious-material-hold-section-head">
+    <section className="suspicious-material-hold-tab-body" aria-label={tHere.heading}>
+      {/* 안내 줄 — 코드 없음 · 못 받음 알약(있을 때만). */}
+      <div className="suspicious-material-hold-section-head suspicious-material-hold-defect-notes">
         <div className="suspicious-material-hold-title-group">
-          <h3 className="suspicious-material-hold-subtitle">{tHere.heading}</h3>
           {codes.isError && (
             <p className="iqc-inspection-action-note" data-tone="info" title={t.code.loadFailed}>
               <Icon name="info" size={14} aria-hidden />
@@ -190,89 +406,84 @@ export const MaterialDefectPane = ({ selection, isLocked }: MaterialDefectPanePr
             </p>
           )}
         </div>
-        <Button variant="outlined" onClick={() => void navigate('/master-data/defect-cause-code')}>
+      </div>
+      <div ref={tableRef} className="wide-table suspicious-material-hold-defect-table">
+        <Table
+          density="compact"
+          caption={tHere.heading}
+          columns={columns}
+          rows={rows}
+          getRowId={(row) => String(row.lot.lotId)}
+        />
+      </div>
+      {/* 목록에 단위가 없는 LOT — LOT 상세의 단위를 받아 온다(재고 기록이 아직 없는 생산 LOT 등 · 사용자 2026-11-02). */}
+      {selection
+        .filter((lot) => lot.uomId === undefined)
+        .map((lot) => (
+          <UomProbe
+            key={lot.lotId}
+            lotId={lot.lotId}
+            onUom={(uomId) =>
+              setDetailUoms((current) =>
+                current.get(lot.lotId) === uomId ? current : new Map(current).set(lot.lotId, uomId),
+              )
+            }
+          />
+        ))}
+      {/* 보낸 줄 — 실패하면 그 LOT 번호와 함께 까닭을 표 아래에 보인다. */}
+      {[...sent].map(([lotId, draft]) => {
+        const lot = selection.find((each) => each.lotId === lotId);
+        if (lot === undefined) return null;
+        return (
+          <DraftWriter
+            key={lotId}
+            lotNo={lot.lotNo}
+            draft={draft}
+            runToken={runToken}
+            onDone={(ok) => finish(lotId, ok)}
+          />
+        );
+      })}
+      {/* 바닥 줄 — 왼쪽 [불량 코드 등록](없는 유형을 만들러), 오른쪽 [불량 등록]. */}
+      <div className="suspicious-material-hold-action-row">
+        <Button
+          className="suspicious-material-hold-code-link"
+          variant="text"
+          size="sm"
+          onClick={() => void navigate('/master-data/defect-cause-code')}
+        >
           {tHere.registerCode}
         </Button>
+        <Button
+          disabled={isLocked || submitBlock !== null || saving.size > 0}
+          loading={saving.size > 0}
+          title={submitBlock ?? undefined}
+          onClick={() => setConfirming(pending)}
+        >
+          {tHere.submit}
+        </Button>
       </div>
-      <ul className="suspicious-material-hold-defect-lots">
-        {selection.map((lot) => {
-          const count = recorded.get(lot.lotId) ?? 0;
-          const draft = drafts.get(lot.lotId);
-          return (
-            <li key={lot.lotId}>
-              <button
-                type="button"
-                className="suspicious-material-hold-defect-lot"
-                aria-label={tHere.openLot(lot.lotNo)}
-                disabled={isLocked || locked || saving.size > 0}
-                onClick={() => setOpenLotId(lot.lotId)}
-              >
-                <strong>{lot.lotNo}</strong>
-                <span className="suspicious-material-hold-defect-lot-state">
-                  {count > 0 && (
-                    <Chip variant="status" status="success" size="sm">
-                      {tHere.recordedCount(count)}
-                    </Chip>
-                  )}
-                  {/*
-                   * 상태 — 서버에 저장된 것은 「등록 완료 · N건」, 팝업에서 넣고 아직 보내지 않은 것은 「입력 완료 · 1건」
-                   * (LOT 마다 보낼 입력은 하나 · 사용자 2026-11-02). 입력은 흐린 보조 글자 자리 그대로.
-                   */}
-                  {draft !== undefined ? (
-                    <span className="suspicious-material-hold-defect-lot-hint">
-                      {tHere.draftedCount(1)}
-                    </span>
-                  ) : (
-                    count === 0 && (
-                      <span className="suspicious-material-hold-defect-lot-hint">
-                        {tHere.enter}
-                      </span>
-                    )
-                  )}
-                </span>
-              </button>
-              {draft !== undefined && (
-                <DraftWriter
-                  draft={draft}
-                  runToken={runToken}
-                  onDone={(ok) => finish(lot.lotId, ok)}
-                />
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {/* 여러 LOT — 바깥 [불량 등록] 하나로 입력한 LOT 을 모두 등록한다(사용자 2026-11-02). */}
-      {multi && (
-        <div className="suspicious-material-hold-action-row">
-          <Button
-            disabled={isLocked || pending.length === 0 || saving.size > 0}
-            loading={saving.size > 0}
-            title={pending.length === 0 ? tHere.noDrafts : undefined}
-            onClick={() => setConfirmingAll(true)}
-          >
-            {tHere.submit}
-          </Button>
-        </div>
-      )}
-      {confirmingAll && pending.length > 0 && (
+      {confirming !== null && confirming.length > 0 && (
         <Dialog
           className="dialog-icon-check"
           open
           closeOnBackdropClick={false}
           showCloseButton={false}
-          title={tHere.confirm.titleMany(pending.length)}
-          onClose={() => setConfirmingAll(false)}
+          title={tHere.confirm.titleMany(confirming.length)}
+          onClose={() => setConfirming(null)}
           footer={
             <>
-              <Button variant="outlined" onClick={() => setConfirmingAll(false)}>
+              <Button variant="outlined" onClick={() => setConfirming(null)}>
                 {tHere.confirm.back}
               </Button>
               <Button
                 onClick={() => {
-                  setConfirmingAll(false);
-                  setSaving(new Set(pending.map(({ lot }) => lot.lotId)));
-                  batchLeft.current = new Set(pending.map(({ lot }) => lot.lotId));
+                  const ids = confirming.map(({ lot }) => lot.lotId);
+                  /* 이번에 보낼 줄만 남긴다 — 앞서 실패하고 비운 줄이 다시 가지 않게. */
+                  setSent(new Map(confirming.map(({ lot, draft }) => [lot.lotId, draft])));
+                  setConfirming(null);
+                  setSaving(new Set(ids));
+                  batchLeft.current = new Set(ids);
                   batchOk.current = 0;
                   setRunToken((current) => current + 1);
                 }}
@@ -284,93 +495,68 @@ export const MaterialDefectPane = ({ selection, isLocked }: MaterialDefectPanePr
         >
           {/* LOT 마다 번호, 아래 줄에 흐린 코드 · 진한 수량(· 내용), 사이는 가는 선(사용자 시안 2026-11-02). */}
           <ul className="suspicious-material-hold-confirm-list">
-            {pending.map(({ lot, draft }) => (
+            {confirming.map(({ lot, draft }) => (
               <li key={lot.lotId}>
                 <strong>{lot.lotNo}</strong>
                 <span className="suspicious-material-hold-confirm-detail">
                   <span className="suspicious-material-hold-confirm-code">{draft.codeLabel}</span>
                   <span>{draft.qtyLabel}</span>
-                  {draft.description.trim() !== '' && (
+                  {draft.input.description.trim() !== '' && (
                     <span className="suspicious-material-hold-confirm-code">
-                      {draft.description.trim()}
+                      {draft.input.description.trim()}
                     </span>
                   )}
                 </span>
               </li>
             ))}
           </ul>
-          {pending.length < selection.length && (
-            <p className="field-note">{tHere.confirm.skipped(selection.length - pending.length)}</p>
+          {confirming.length < selection.length && (
+            <p className="field-note">
+              {tHere.confirm.skipped(selection.length - confirming.length)}
+            </p>
           )}
         </Dialog>
-      )}
-      {openLot !== null && (
-        <DefectRecordDialog
-          key={openLot.lotId}
-          lot={openLot}
-          codes={all}
-          isLocked={isLocked}
-          onClose={() => setOpenLotId(null)}
-          onRecorded={(lotId) => {
-            markRecorded(lotId);
-            notifyRegistered();
-            /* 1건 경로로 등록했으면 앞서 모아 둔 그 LOT 의 입력도 지운다 — 다시 여러 건이 되면 되살아나 한 번 더 가지 않게. */
-            setDrafts((current) => {
-              const next = new Map(current);
-              next.delete(lotId);
-              return next;
-            });
-            setOpenLotId(null);
-          }}
-          {...(multi
-            ? {
-                ...(drafts.get(openLot.lotId) === undefined
-                  ? {}
-                  : { draft: drafts.get(openLot.lotId) }),
-                onDraft: (draft: DefectDraft) => {
-                  setDrafts((current) => new Map(current).set(openLot.lotId, draft));
-                  setOpenLotId(null);
-                },
-              }
-            : {})}
-        />
       )}
     </section>
   );
 };
 
-/** 여러 LOT 에서 팝업이 모아 두는 한 LOT 의 입력 — 다시 열 때의 칸 값과 보낼 내용 · 확인 창 글자. */
-interface DefectDraft {
-  code: DefectCodeDraft;
-  qty: string;
-  description: string;
-  body: Parameters<ReturnType<typeof useRecordMaterialDefect>['write']>[0];
-  codeLabel: string;
-  qtyLabel: string;
-}
+/** 목록에 단위가 없는 LOT 의 단위를 LOT 상세에서 받아 알린다(받아 봐도 없으면 null). 화면에는 아무것도 그리지 않는다. */
+const UomProbe = ({ lotId, onUom }: { lotId: number; onUom: (uomId: number | null) => void }) => {
+  const detail = useLotDetail(lotId);
+  const uomId = detail.data?.uomId ?? null;
+  const settled = !detail.isPending;
+  const onUomRef = useRef(onUom);
+  onUomRef.current = onUom;
+  useEffect(() => {
+    if (settled) onUomRef.current(uomId);
+  }, [settled, uomId]);
+  return null;
+};
 
 /**
- * 한 LOT 의 등록을 맡는 보이지 않는 칸 — 바깥 [불량 등록]이 `runToken` 을 올리면 한 번 보낸다. LOT 마다 따로 두어
- * 다시 보낼 때 같은 멱등 키를 쓴다(같은 불량이 두 번 기록되지 않게). 실패하면 그 줄 아래에 까닭을 보인다.
+ * 한 LOT 의 등록을 맡는 칸 — [불량 등록]이 `runToken` 을 올리면 한 번 보낸다. LOT 마다 따로 두어 다시 보낼 때 같은 멱등 키를
+ * 쓴다(같은 불량이 두 번 기록되지 않게). 실패하면 LOT 번호와 함께 까닭을 보인다.
  */
 const DraftWriter = ({
+  lotNo,
   draft,
   runToken,
   onDone,
 }: {
+  lotNo: string;
   draft: DefectDraft;
   runToken: number;
   onDone: (ok: boolean) => void;
 }) => {
-  /* 알림 함수는 그릴 때마다 새로 오므로 ref 로 붙들어 효과가 거듭 돌지 않게 한다. */
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
   const record = useRecordMaterialDefect(() => onDoneRef.current(true));
-  const sent = useRef(runToken);
+  const sentToken = useRef(runToken - 1);
   const { write } = record;
   useEffect(() => {
-    if (runToken === sent.current) return;
-    sent.current = runToken;
+    if (runToken === sentToken.current) return;
+    sentToken.current = runToken;
     write(draft.body);
   }, [draft.body, write, runToken]);
   const fieldMessages = Object.values(record.fieldErrors);
@@ -378,310 +564,19 @@ const DraftWriter = ({
   useEffect(() => {
     if (failed) onDoneRef.current(false);
   }, [failed]);
+  if (!failed) return null;
   return (
-    <>
+    <div className="suspicious-material-hold-defect-failure" role="group" aria-label={lotNo}>
       <SaveErrorBanner error={record.error} />
       {fieldMessages.map((message) => (
-        <p key={message} className="field-error">
-          {message}
-        </p>
+        <AlertBanner key={message} variant="error" title={`${lotNo} · ${message}`} />
       ))}
-    </>
+    </div>
   );
 };
 
 /**
- * LOT 하나의 불량 입력 팝업 — 유형(·상세) · 수량 · 내용을 받고, [불량 등록]을 누르면 같은 창이 확인 화면으로 바뀐다.
- * 확인에서 한 번 더 눌러야 등록한다(사용자 2026-11-02). 등록되면 창이 닫히고 LOT 줄에 「등록 N건」이 선다.
- */
-const DefectRecordDialog = ({
-  lot,
-  codes: all,
-  isLocked,
-  onClose,
-  onRecorded,
-  draft,
-  onDraft,
-}: {
-  lot: SelectedLotSnapshot;
-  codes: readonly DefectCode[];
-  isLocked: boolean;
-  onClose: () => void;
-  onRecorded: (lotId: number) => void;
-  /** 여러 LOT 일 때 — 팝업은 입력만 받아 넘기고(바깥 [불량 등록]이 한 번에 등록), 앞서 넣은 값을 다시 연다. */
-  draft?: DefectDraft;
-  onDraft?: (draft: DefectDraft) => void;
-}) => {
-  const majorFieldId = useId();
-  const minorFieldId = useId();
-  /*
-   * 단위 — 목록(재고 기준)에 없으면 LOT 상세의 단위로 기록한다(재고 기록이 아직 없는 생산 LOT 등 · 사용자 2026-11-02).
-   * 상세 칸 · 팝업과 같은 조회라 한 번 받은 LOT 은 다시 부르지 않는다.
-   */
-  const detail = useLotDetail(lot.uomId === undefined ? lot.lotId : null);
-  const uomId = lot.uomId ?? detail.data?.uomId ?? undefined;
-  const uomCodeOf = useUomCodeOf();
-  const [confirming, setConfirming] = useState(false);
-  /* 확인 화면에 들어갈 때 발견 시각을 한 번 정한다 — 실패 뒤 다시 눌러도 같은 멱등 키로 보낸다(리뷰 2026-11-02). */
-  const [detectedAt, setDetectedAt] = useState<string | null>(null);
-  const [code, setCode] = useState<DefectCodeDraft>(draft?.code ?? EMPTY_DEFECT_CODE);
-  const [qty, setQty] = useState(draft?.qty ?? '');
-  const [description, setDescription] = useState(draft?.description ?? '');
-  /*
-   * 고른 뒤 다음 칸으로 — 불량 유형을 고르면 상세가 있으면 상세를 펼치고, 없으면 수량으로. 상세를 고르면 수량으로
-   * (사용자 2026-11-02). 상세 칸은 유형을 고른 뒤에 서므로 그린 다음에 옮긴다.
-   */
-  const minorRef = useRef<HTMLButtonElement>(null);
-  const qtyRef = useRef<HTMLInputElement>(null);
-  const [nextFocus, setNextFocus] = useState<'afterMajor' | 'qty' | null>(null);
-  useEffect(() => {
-    if (nextFocus === null) return;
-    setNextFocus(null);
-    const minor = minorRef.current;
-    if (nextFocus === 'afterMajor' && minor !== null) {
-      minor.focus();
-      minor.click();
-    } else {
-      qtyRef.current?.focus();
-    }
-  }, [nextFocus]);
-  /* 같은 불량이 거듭 기록되지 않게 성공하면 창을 닫는다(담당자 결정 · #108). */
-  const record = useRecordMaterialDefect(() => onRecorded(lot.lotId));
-
-  const majors = majorsOf(all);
-  const minors = minorsOf(all, code.majorId);
-  const defectCodeId = resolveDefectCodeId(all, code);
-  const chosenCode = all.find((item) => item.defectCodeId === defectCodeId);
-  const quantity = Number(qty.trim());
-  const blocked =
-    defectCodeId === null
-      ? t.blocked.code
-      : !(qty.trim() !== '' && quantity > 0)
-        ? t.blocked.qty
-        : uomId === undefined
-          ? t.blocked.uom
-          : null;
-  const disabled = isLocked || record.isSaving;
-  /* 상세까지 받아 보고도 단위가 없을 때만 — 받는 중에는 띄우지 않는다. */
-  const uomUnknown = uomId === undefined && !detail.isPending;
-
-  const saveDraft = (): void => {
-    if (blocked !== null || defectCodeId === null || uomId === undefined) return;
-    onDraft?.({
-      code,
-      qty,
-      description,
-      body: {
-        lotId: lot.lotId,
-        defectCodeId,
-        defectQty: quantity,
-        uomId,
-        /*
-         * 발견 시각은 입력을 마친 때 한 번 — 다시 보내도 같은 내용 · 같은 멱등 키가 되게. 실패한 입력을 바꾸지 않고 다시
-         * [등록]하면 앞 시각을 그대로 쓴다(리뷰 2026-11-02).
-         */
-        detectedAt:
-          draft !== undefined &&
-          draft.body.defectCodeId === defectCodeId &&
-          draft.body.defectQty === quantity &&
-          draft.description.trim() === description.trim()
-            ? draft.body.detectedAt
-            : new Date().toISOString(),
-        ...(description.trim() === '' ? {} : { defectDescription: description.trim() }),
-      },
-      codeLabel: chosenCode === undefined ? String(defectCodeId) : optionOf(chosenCode).label,
-      qtyLabel: withUom(String(quantity), uomCodeOf(uomId)),
-    });
-  };
-
-  const submit = (): void => {
-    if (blocked !== null || defectCodeId === null || uomId === undefined) return;
-    record.write({
-      lotId: lot.lotId,
-      defectCodeId,
-      defectQty: quantity,
-      uomId,
-      detectedAt: detectedAt ?? new Date().toISOString(),
-      ...(description.trim() === '' ? {} : { defectDescription: description.trim() }),
-    });
-  };
-
-  return (
-    <Dialog
-      className="dialog-icon-add"
-      open
-      closeOnBackdropClick={false}
-      showCloseButton={false}
-      title={confirming ? tHere.confirm.title : tHere.heading}
-      onClose={() => {
-        if (!record.isSaving) onClose();
-      }}
-      footer={
-        confirming ? (
-          <>
-            <Button
-              variant="outlined"
-              disabled={record.isSaving}
-              onClick={() => setConfirming(false)}
-            >
-              {tHere.confirm.back}
-            </Button>
-            <Button loading={record.isSaving} onClick={submit}>
-              {tHere.submit}
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button variant="outlined" onClick={onClose}>
-              {tHere.confirm.cancel}
-            </Button>
-            <Button
-              disabled={blocked !== null || disabled}
-              title={blocked ?? undefined}
-              onClick={() => {
-                if (onDraft !== undefined) {
-                  saveDraft();
-                  return;
-                }
-                setDetectedAt(new Date().toISOString());
-                setConfirming(true);
-              }}
-            >
-              {onDraft === undefined ? tHere.submit : tHere.saveDraft}
-            </Button>
-          </>
-        )
-      }
-    >
-      {confirming && defectCodeId !== null ? (
-        <>
-          {/* LOT 번호는 한 줄 전체, 그 아래 불량 코드 · 수량(· 내용) — 사용자 시안 2026-11-02. */}
-          <dl className="suspicious-material-hold-confirm">
-            {(
-              [
-                [tHere.confirm.lot, lot.lotNo],
-                [
-                  tHere.confirm.code,
-                  chosenCode === undefined ? String(defectCodeId) : optionOf(chosenCode).label,
-                ],
-                [tHere.confirm.qty, withUom(String(quantity), uomCodeOf(uomId ?? null))],
-                ...(description.trim() === ''
-                  ? []
-                  : [[tHere.confirm.description, description.trim()] as const]),
-              ] as const
-            ).map(([label, value]) => (
-              <div className="field-cell" key={label}>
-                <dt className="field-label">{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <SaveErrorBanner error={record.error} />
-          {/*
-           * 서버가 칸 하나를 짚어 거절한 까닭(예: 「투입 기록이 없는 LOT 입니다.」)도 확인 화면에 보인다 — 전에는 칸 오류로만
-           * 넘어가 확인 화면에서는 아무것도 보이지 않았다(점검 2026-11-02).
-           */}
-          {Object.values(record.fieldErrors).map((message) => (
-            <AlertBanner key={message} variant="error" title={message} />
-          ))}
-        </>
-      ) : (
-        <div className="suspicious-material-hold-defect-form">
-          {/* 단위를 끝내 모르면 막힌 까닭을 맨 위에 보인다(사용자 2026-11-02). */}
-          {uomUnknown && (
-            <p className="iqc-inspection-action-note" data-tone="info" title={tHere.uomUnknownNote}>
-              <Icon name="info" size={14} aria-hidden />
-              <span className="iqc-inspection-action-note-text">{tHere.uomUnknownNote}</span>
-            </p>
-          )}
-          {/* 제목 아래 「대상 LOT」 — 어느 LOT 의 불량인지 먼저 읽는다(사용자 2026-11-02). */}
-          <div className="suspicious-material-hold-defect-target">
-            <span className="field-label">{tHere.targetLot}</span>
-            <strong>{lot.lotNo}</strong>
-          </div>
-          <div className="suspicious-material-hold-defect-row">
-            <div className="field-cell">
-              <span className="field-label">
-                <label htmlFor={majorFieldId}>{tHere.major}</label>
-                <span className="required-mark" aria-hidden="true">
-                  {' *'}
-                </span>
-              </span>
-              <Select
-                id={majorFieldId}
-                searchable
-                options={majors.map(optionOf)}
-                value={code.majorId}
-                placeholder={tHere.majorPlaceholder}
-                invalid={!disabled && code.majorId === ''}
-                disabled={disabled}
-                onChange={(value) => {
-                  setCode({ majorId: value, minorId: '' });
-                  setNextFocus('afterMajor');
-                }}
-              />
-            </div>
-            {minors.length > 0 && (
-              <div className="field-cell">
-                <span className="field-label">
-                  <label htmlFor={minorFieldId}>{t.code.minor}</label>
-                  <span className="required-mark" aria-hidden="true">
-                    {' *'}
-                  </span>
-                </span>
-                <Select
-                  id={minorFieldId}
-                  ref={minorRef}
-                  searchable
-                  options={minors.map(optionOf)}
-                  value={code.minorId}
-                  placeholder={tHere.minorPlaceholder}
-                  disabled={disabled}
-                  onChange={(value) => {
-                    setCode({ ...code, minorId: value });
-                    setNextFocus('qty');
-                  }}
-                />
-              </div>
-            )}
-          </div>
-          {/* 수량은 유형 · 상세 아래 줄(사용자 2026-11-02). */}
-          <TextField
-            ref={qtyRef}
-            containerClassName="suspicious-material-hold-defect-qty"
-            label={t.qty.label}
-            required
-            placeholder={tHere.qtyPlaceholder}
-            aria-invalid={!disabled && qty.trim() === ''}
-            inputMode="decimal"
-            value={qty}
-            disabled={disabled}
-            error={record.fieldErrors.defectQty}
-            onChange={(event) => setQty(event.target.value)}
-          />
-          <TextField
-            label={t.description}
-            placeholder={tHere.descriptionPlaceholder}
-            value={description}
-            disabled={disabled}
-            onChange={(event) => setDescription(event.target.value)}
-          />
-          <SaveErrorBanner error={record.error} />
-          {/* 수량 칸 밖의 칸 오류(LOT · 코드 등)는 칸이 없으니 띠로 보인다. */}
-          {Object.entries(record.fieldErrors)
-            .filter(([field]) => field !== 'defectQty')
-            .map(([field, message]) => (
-              <AlertBanner key={field} variant="error" title={message} />
-            ))}
-        </div>
-      )}
-    </Dialog>
-  );
-};
-
-/**
- * 관련 생산 LOT — 고른 LOT 하나가 들어간 생산 LOT(작업지시 · 계보 기준 추정 · #166). 자재 불량 기록과 따로 세워 카드 맨 아래
- * 전체 폭에 둔다(사용자 2026-11-02).
+ * 연관 생산 LOT 탭 — 고른 LOT 하나가 들어간 생산 LOT(작업지시 · 계보 기준 추정 · #166). LOT 을 하나 골랐을 때만 탭이 선다.
  */
 export const AffectedProductionLotsSection = ({
   selection,
@@ -709,23 +604,14 @@ export const AffectedProductionLotsSection = ({
     affected.data?.basis === 'LOT_GENEALOGY_ESTIMATE' ? t.affected.genealogy : tHere.estimateNote;
 
   return (
-    <section className="suspicious-material-hold-section" aria-label={tHere.affectedHeading}>
-      {/* 제목 바로 오른쪽에 조회 근거 알약, 오른쪽 끝에 총 건수(사용자 2026-11-02). */}
-      <div className="suspicious-material-hold-section-head">
-        <div className="suspicious-material-hold-title-group">
-          <h3 className="suspicious-material-hold-subtitle">{tHere.affectedHeading}</h3>
-          {/* 근거 안내는 보일 LOT 이 있을 때만 — 0건이면 빈 표 안내만으로 충분하다(사용자 2026-11-02). */}
-          {(affected.data?.items.length ?? 0) > 0 && (
-            <p className="iqc-inspection-action-note" data-tone="info" title={basisNote}>
-              <Icon name="info" size={14} aria-hidden />
-              <span className="iqc-inspection-action-note-text">{basisNote}</span>
-            </p>
-          )}
-        </div>
-        {affected.data !== undefined && (
-          <Chip size="sm">{tHere.affectedCount(affected.data.items.length)}</Chip>
-        )}
-      </div>
+    <section className="suspicious-material-hold-tab-body" aria-label={tHere.affectedHeading}>
+      {/* 제목 · 건수는 탭 이름이 말한다(안 B) — 조회 근거 알약만, 보일 LOT 이 있을 때(0건이면 빈 표 안내로 충분 · 사용자 2026-11-02). */}
+      {(affected.data?.items.length ?? 0) > 0 && (
+        <p className="iqc-inspection-action-note" data-tone="info" title={basisNote}>
+          <Icon name="info" size={14} aria-hidden />
+          <span className="iqc-inspection-action-note-text">{basisNote}</span>
+        </p>
+      )}
       {affected.isError ? (
         <p className="field-note">{t.affected.loadFailed}</p>
       ) : (

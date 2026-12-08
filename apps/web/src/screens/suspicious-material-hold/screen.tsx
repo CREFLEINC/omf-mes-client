@@ -1,4 +1,4 @@
-import { Breadcrumb, Chip, EmptyState, Icon, PageHeader } from '@crefle/web-ui';
+import { Breadcrumb, Chip, EmptyState, Icon, PageHeader, Tabs } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
@@ -10,15 +10,24 @@ import { SuspiciousMaterialCandidatePane } from './candidate-pane';
 import { SuspiciousMaterialHoldExecution } from './hold-execution';
 import {
   type HoldInputLot,
+  SuspiciousMaterialHoldBand,
   SuspiciousMaterialHoldImpact,
   SuspiciousMaterialHoldInputPane,
 } from './hold-input-pane';
 import { AffectedProductionLotsSection, MaterialDefectPane } from './material-defect-pane';
 import { PaneEmptyIcon } from '../../patterns/pane-empty-icon';
+import { useAffectedProductionLots } from '../material-defect/queries';
 
 type Body = components['schemas']['LotHoldCreate'];
 const t = messages.suspiciousMaterialHold;
 const SUSPICIOUS_MATERIAL_TARGET_LOT_STATUS_CODE = 'INSPECTION_PENDING';
+
+type HoldTab = 'hold' | 'defect' | 'affected';
+
+/** 탭 이름 옆 건수 — 흐린 숫자(검사 조회·판정 상세 탭과 같다). */
+const TabCount = ({ count }: { count: number }) => (
+  <span className="suspicious-material-hold-tab-count">{count}</span>
+);
 
 interface SuspiciousMaterialHoldFlowProps {
   targetLotStatusCode: string | null;
@@ -49,6 +58,15 @@ export const SuspiciousMaterialHoldFlow = ({
     },
     [queryClient],
   );
+  const [tab, setTab] = useState<HoldTab>('hold');
+  const [defectPending, setDefectPending] = useState(0);
+  const lotsReady = candidateReady ? inputSelection : [];
+  /* 연관 생산 LOT 탭은 LOT 하나일 때만 — 여러 건이 되면 보류 탭으로 돌아간다. */
+  const singleLotId =
+    candidateReady && selection.length === 1 ? (selection[0]?.lotId ?? null) : null;
+  const affected = useAffectedProductionLots(singleLotId);
+  const affectedCount = singleLotId === null ? undefined : affected.data?.items.length;
+  const shownTab: HoldTab = tab === 'affected' && selection.length !== 1 ? 'hold' : tab;
   const clear = (): void => {
     setSelection([]);
     setBody(null);
@@ -104,37 +122,73 @@ export const SuspiciousMaterialHoldFlow = ({
               />
             ) : (
               <>
-                <SuspiciousMaterialHoldInputPane
-                  selection={candidateReady ? inputSelection : []}
-                  targetLotStatusCode={targetLotStatusCode}
-                  isLocked={pinned}
-                  onBodyChange={setBody}
-                  onNoticesChange={setNotices}
-                />
+                {/* 고른 LOT 표 — 탭 위에 한 번(사용자 결정 2026-12-08 안 B). */}
+                <SuspiciousMaterialHoldImpact selection={lotsReady} />
                 {/*
-                 * 보류 시 제한 사항 · [보류 등록]과 자재 불량 기록을 나란히(사용자 2026-11-02) — 카드가 좁으면 위아래로 쌓인다.
-                 * 관련 생산 LOT 은 그 아래 전체 폭.
+                 * 탭 — 보류 · 불량 기록 · 연관 생산 LOT(LOT 하나일 때만). 탭마다 등록 단추가 하나라 무엇을 등록하는지 헷갈리지 않는다.
+                 * 숨은 탭도 그려 둬서 탭을 오가도 넣던 값이 남는다.
                  */}
-                <div className="suspicious-material-hold-pair">
-                  <div className="suspicious-material-hold-section">
-                    <SuspiciousMaterialHoldImpact
-                      selection={candidateReady ? inputSelection : []}
-                    />
-                    <SuspiciousMaterialHoldExecution
-                      body={body}
-                      selected={selection}
-                      onConfirmationChange={changePinned}
-                      onApplied={clear}
-                      onReload={clear}
-                    />
-                  </div>
-                  {/* omf-all-around#108 — 고른 LOT 하나의 자재 불량 기록(계보 기준 추정 · #166). */}
-                  <MaterialDefectPane
-                    selection={candidateReady ? selection : []}
-                    isLocked={pinned}
-                  />
-                </div>
-                <AffectedProductionLotsSection selection={candidateReady ? selection : []} />
+                <Tabs
+                  className="suspicious-material-hold-tabs"
+                  size="md"
+                  aria-label={t.card.title}
+                  value={shownTab}
+                  onChange={(next) => setTab(next as HoldTab)}
+                  items={[
+                    {
+                      value: 'hold',
+                      label: t.tabs.hold,
+                      content: (
+                        <div className="suspicious-material-hold-tab-body">
+                          <SuspiciousMaterialHoldBand count={selection.length} />
+                          <SuspiciousMaterialHoldInputPane
+                            selection={lotsReady}
+                            targetLotStatusCode={targetLotStatusCode}
+                            isLocked={pinned}
+                            onBodyChange={setBody}
+                            onNoticesChange={setNotices}
+                          />
+                          <SuspiciousMaterialHoldExecution
+                            body={body}
+                            selected={selection}
+                            onConfirmationChange={changePinned}
+                            onApplied={clear}
+                            onReload={clear}
+                          />
+                        </div>
+                      ),
+                    },
+                    {
+                      value: 'defect',
+                      label: t.tabs.defect,
+                      ...(defectPending > 0 ? { badge: <TabCount count={defectPending} /> } : {}),
+                      /* omf-all-around#108 — 고른 LOT 의 자재 불량 기록. */
+                      content: (
+                        <MaterialDefectPane
+                          selection={candidateReady ? selection : []}
+                          isLocked={pinned}
+                          onPendingChange={setDefectPending}
+                        />
+                      ),
+                    },
+                    ...(selection.length === 1
+                      ? [
+                          {
+                            value: 'affected',
+                            label: t.tabs.affected,
+                            ...(affectedCount === undefined
+                              ? {}
+                              : { badge: <TabCount count={affectedCount} /> }),
+                            content: (
+                              <AffectedProductionLotsSection
+                                selection={candidateReady ? selection : []}
+                              />
+                            ),
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
               </>
             )}
           </section>

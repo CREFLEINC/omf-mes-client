@@ -14,6 +14,7 @@ import { useLotDetail, useWorkOrderNo } from './queries';
 import type { ProductLotSplitView } from './types';
 import { useItemNameSources } from './reference-options';
 import { useUomCodeOf, withUom } from './uoms';
+import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { InfoTip } from '../../patterns/info-tip';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { splitCodeName } from '../../patterns/split-code-name';
@@ -199,8 +200,9 @@ export const LotDetailPane = ({
        */}
       {/* 팝업도 상세 칸과 같은 테두리 상자 · 칸 사이 세로선(사용자 2026-11-02). */}
       {detail.data !== undefined && (
-        <dl className="lot-detail-fields" aria-label={t.detail.attributes}>
-          {(
+        <DetailHead
+          label={t.detail.attributes}
+          cells={(
             [
               /* LOT 유형은 번호 왼쪽 라벨로 보인다 — 목록의 LOT 번호 칸과 같게(사용자 2026-10-30). */
               [
@@ -291,13 +293,14 @@ export const LotDetailPane = ({
                         ] as const)),
                   ] as const)),
             ] as const
-          ).map(([size, label, value]) => (
-            <div className="lot-detail-field" data-size={size} key={label}>
-              <dt className="field-label">{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
+          ).map(([size, label, value]): DetailHeadCell => ({
+            key: label,
+            label,
+            value,
+            ...(size === 'wide' ? { size: 'wide' as const } : {}),
+            ...(label === t.detail.fields.itemCode ? { code: true } : {}),
+          }))}
+        />
       )}
 
       {/* 피처 018 FR-019 — 반제품 수량 상자(실적 · 투입 길별 · 옛 자동 연결 · 조정 · 남은)와 [조정]. */}
@@ -319,63 +322,67 @@ export const LotDetailPane = ({
       {/* 008 — 부분 출고로 떼어 낸 분할 LOT 이면 그 원래 LOT · 분할 수량 · 시각 · 출고. */}
       {detail.data?.split != null && (
         <section className="lot-detail-split" aria-label={t.detail.split.label}>
-          <dl className="lot-detail-fields">
-            <div className="lot-detail-field" data-size="wide">
-              {/* 분할 LOT 이 무엇인지는 원래 LOT 칸 이름 옆 ⓘ 로 — 늘 펼쳐 둘 문장은 아니다(관리웹 정리 시안 A). */}
-              <dt className="field-label">
-                <span className="info-label">
-                  {t.detail.split.parent}
-                  <InfoTip
-                    text={childSplit === null ? t.detail.split.note : t.detail.productSplit.note}
-                  />
-                </span>
-              </dt>
-              <dd>
-                <Button
-                  variant="text"
-                  size="sm"
-                  title={t.detail.split.parentView}
-                  onClick={() => setParentOpen(true)}
-                >
-                  {detail.data.split.parentLotNo}
-                </Button>
-                {/-S\d+$/u.test(detail.data.split.parentLotNo) && (
-                  <Chip variant="status" status="idle" size="sm">
-                    {t.detail.split.parentAlsoSplit}
-                  </Chip>
-                )}
-              </dd>
-            </div>
-            {childSplit === null ? (
-              <>
-                <div className="lot-detail-field" data-size="short">
-                  <dt className="field-label">{t.detail.split.qty}</dt>
-                  <dd>{withUom(String(detail.data.initialQty), uomCodeOf(detail.data.uomId))}</dd>
-                </div>
-                <div className="lot-detail-field" data-size="short">
-                  <dt className="field-label">{t.detail.split.at}</dt>
-                  <dd>{formatDateTime(detail.data.split.splitAt)}</dd>
-                </div>
-              </>
-            ) : (
-              <ProductSplitFields
-                split={childSplit}
-                uomCode={uomCodeOf(detail.data.uomId)}
-                formatDateTime={formatDateTime}
-              />
-            )}
-            {detail.data.split.goodsIssue !== null && (
-              <div className="lot-detail-field" data-size="short">
-                <dt className="field-label">{t.detail.split.issue}</dt>
-                <dd>
-                  {t.detail.split.issueText(
-                    detail.data.split.goodsIssue.goodsIssueNo,
-                    detail.data.split.goodsIssue.lineNo,
-                  )}
-                </dd>
-              </div>
-            )}
-          </dl>
+          <DetailHead
+            label={t.detail.split.label}
+            cells={[
+              {
+                key: 'parent',
+                /* 분할 LOT 이 무엇인지는 원래 LOT 칸 이름 옆 ⓘ 로 — 늘 펼쳐 둘 문장은 아니다(관리웹 정리 시안 A). */
+                label: (
+                  <span className="info-label">
+                    {t.detail.split.parent}
+                    <InfoTip
+                      text={childSplit === null ? t.detail.split.note : t.detail.productSplit.note}
+                    />
+                  </span>
+                ),
+                size: 'wide',
+                value: (
+                  <>
+                    <Button
+                      variant="text"
+                      size="sm"
+                      title={t.detail.split.parentView}
+                      onClick={() => setParentOpen(true)}
+                    >
+                      {detail.data.split.parentLotNo}
+                    </Button>
+                    {/-S\d+$/u.test(detail.data.split.parentLotNo) && (
+                      <Chip variant="status" status="idle" size="sm">
+                        {t.detail.split.parentAlsoSplit}
+                      </Chip>
+                    )}
+                  </>
+                ),
+              },
+              ...(childSplit === null
+                ? [
+                    {
+                      key: 'qty',
+                      label: t.detail.split.qty,
+                      value: withUom(String(detail.data.initialQty), uomCodeOf(detail.data.uomId)),
+                    },
+                    {
+                      key: 'at',
+                      label: t.detail.split.at,
+                      value: formatDateTime(detail.data.split.splitAt),
+                    },
+                  ]
+                : productSplitCells(childSplit, uomCodeOf(detail.data.uomId), formatDateTime)),
+              ...(detail.data.split.goodsIssue === null
+                ? []
+                : [
+                    {
+                      key: 'issue',
+                      label: t.detail.split.issue,
+                      value: t.detail.split.issueText(
+                        detail.data.split.goodsIssue.goodsIssueNo,
+                        detail.data.split.goodsIssue.lineNo,
+                      ),
+                    },
+                  ]),
+            ]}
+          />
         </section>
       )}
       {detail.data !== undefined &&
@@ -532,50 +539,38 @@ export const LotHistoryDialog = ({
  * 생산 LOT 분리로 생긴 LOT 의 분할 칸(피처 013 · 시안 W0301) — 분리 수량 · 시각(단말 · 작업자) · 위치 · PDA 확인 · W/O.
  * W/O 는 원래 LOT 의 것이다(서버가 분할 뿌리로 채운다).
  */
-const ProductSplitFields = ({
-  split,
-  uomCode,
-  formatDateTime,
-}: {
-  split: ProductLotSplitView;
-  uomCode: string | null;
-  formatDateTime: (value: string | null) => string;
-}) => {
+const productSplitCells = (
+  split: ProductLotSplitView,
+  uomCode: string | null,
+  formatDateTime: (value: string | null) => string,
+): DetailHeadCell[] => {
   const ps = t.detail.productSplit;
-  const fields: [string, string, string][] = [
-    ['short', ps.qty, withUom(String(split.splitQty), uomCode)],
-    [
-      'wide',
-      ps.at,
-      ps.atText(formatDateTime(split.splitAt), split.splitTerminalCode, split.splitWorkerNo),
-    ],
-    [
-      'short',
-      ps.location,
-      ps.locationText(split.location.warehouseCode, split.location.locationCode),
-    ],
-    [
-      'wide',
-      ps.confirmed,
-      split.confirmedAt === null
-        ? ps.notConfirmed
-        : ps.confirmedText(formatDateTime(split.confirmedAt), split.confirmedWorkerNo),
-    ],
-    [
-      'short',
-      ps.workOrder,
-      split.workOrderNo === null ? EMPTY : ps.workOrderText(split.workOrderNo),
-    ],
+  return [
+    { key: 'qty', label: ps.qty, value: withUom(String(split.splitQty), uomCode) },
+    {
+      key: 'at',
+      label: ps.at,
+      size: 'wide',
+      value: ps.atText(formatDateTime(split.splitAt), split.splitTerminalCode, split.splitWorkerNo),
+    },
+    {
+      key: 'location',
+      label: ps.location,
+      value: ps.locationText(split.location.warehouseCode, split.location.locationCode),
+    },
+    {
+      key: 'confirmed',
+      label: ps.confirmed,
+      size: 'wide',
+      value:
+        split.confirmedAt === null
+          ? ps.notConfirmed
+          : ps.confirmedText(formatDateTime(split.confirmedAt), split.confirmedWorkerNo),
+    },
+    {
+      key: 'workOrder',
+      label: ps.workOrder,
+      value: split.workOrderNo === null ? EMPTY : ps.workOrderText(split.workOrderNo),
+    },
   ];
-
-  return (
-    <>
-      {fields.map(([size, label, value]) => (
-        <div className="lot-detail-field" data-size={size} key={label}>
-          <dt className="field-label">{label}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
-    </>
-  );
 };

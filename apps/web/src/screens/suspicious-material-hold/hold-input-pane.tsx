@@ -1,10 +1,11 @@
-import { Icon, Radio, RadioGroup, TextField } from '@crefle/web-ui';
+import { type Column, Icon, Radio, RadioGroup, Table, TextField } from '@crefle/web-ui';
 import type { ApiClient, components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { CutHint } from '../../patterns/cut-hint';
 import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 import { Select } from '../../patterns/select';
@@ -298,79 +299,87 @@ export const SuspiciousMaterialHoldInputPane = ({
 };
 
 /**
- * 보류 시 제한 사항 — LOT 마다 번호, 못 받은 값은 「수량 · 위치 · 단위 미확인」 한 줄로, 붉은 제한 안내(사용자 시안 2026-11-02).
- * 카드 안에서 자재 불량 기록과 나란히 서도록 입력 구획과 따로 둔다.
+ * 고른 LOT 표 — 카드 맨 위, 탭(보류 · 불량 기록 · 연관 생산 LOT) 위에 한 번만 선다(사용자 결정 2026-12-08 안 B). 줄마다 번호 ·
+ * LOT No. · 수량 · 위치, 못 받은 값은 「미확인」. 출고 · 출하 · 피킹 제한 안내는 보류 탭의 띠가 한 번 말한다.
+ * LOT No. 를 누르면 그 LOT 의 상세 · 상태 이력 팝업(LOT 상태 이력의 팝업을 그대로 · 사용자 2026-11-02).
  */
 export const SuspiciousMaterialHoldImpact = ({ selection }: { selection: HoldInputLot[] }) => {
-  /* 항목을 누르면 그 LOT 의 상세 · 상태 이력 팝업(LOT 상태 이력의 팝업을 그대로 · 사용자 2026-11-02). */
   const [openedLot, setOpenedLot] = useState<HoldInputLot | null>(null);
   const statuses = useLotStatusOptions();
   if (selection.length === 0) return null;
-  return (
-    <section className="suspicious-material-hold-impact" aria-label={t.impact}>
-      {/* 대상 건수 · 해제 안내는 두지 않는다 — 지금 하는 등록과 직접 관련이 적다(사용자 2026-11-02). */}
-      <div className="suspicious-material-hold-section-head">
-        <h3 className="suspicious-material-hold-subtitle">{t.impact}</h3>
-      </div>
-      <ul className="suspicious-material-hold-impact-list">
-        {selection.map((lot) => {
-          /* 재고 기록이 없는 LOT 은 「미확인」이 아니라 「재고 없음」(사용자 2026-11-02). */
-          const noStock = lot.warehouseId === undefined;
-          /* 수량은 단위를 붙여 한 덩어리(570 EA), 그 뒤 위치 — 단위가 따로 떨어져 보이지 않게(점검 2026-11-02). */
-          const unit = lot.uomLabel?.split(' · ')[0] ?? null;
-          const facts = noStock
-            ? ([] as const)
-            : ([
-                [
-                  t.quantityName,
-                  lot.onHandQty === undefined
-                    ? null
-                    : unit === null
-                      ? String(lot.onHandQty)
-                      : `${String(lot.onHandQty)} ${unit}`,
-                ],
-                [t.locationName, lot.locationLabel],
-              ] as const);
-          const unitMissing = !noStock && unit === null;
-          const known = facts.flatMap(([, value]) => (value === null ? [] : [value]));
-          const unknown = [
-            ...facts.flatMap(([name, value]) => (value === null ? [name] : [])),
-            ...(unitMissing ? [t.uomName] : []),
-          ];
-          /* LOT 번호 아래 한 줄 — 확인한 값 · (!) 미확인 값 · 붉은 제한(사용자 시안 2026-11-02). */
+  const rows = selection.map((lot, index) => ({ lot, no: index + 1 }));
+  const columns: Column<(typeof rows)[number]>[] = [
+    {
+      key: 'no',
+      header: t.columns.no,
+      align: 'center',
+      width: '48px',
+      render: (row) => row.no,
+    },
+    {
+      key: 'lotNo',
+      header: t.columns.lotNo,
+      render: ({ lot }) => (
+        <button
+          type="button"
+          className="suspicious-material-hold-lot-link"
+          aria-label={t.openDetail(lot.lotNo)}
+          onClick={() => setOpenedLot(lot)}
+        >
+          <CutHint className="lot-status-one-line" text={lot.lotNo}>
+            {lot.lotNo}
+          </CutHint>
+        </button>
+      ),
+    },
+    {
+      key: 'qty',
+      header: t.quantityName,
+      align: 'end',
+      width: '112px',
+      render: ({ lot }) => {
+        /* 재고 기록이 없는 LOT 은 「미확인」이 아니라 「재고 없음」(사용자 2026-11-02). */
+        if (lot.warehouseId === undefined) return t.noStock;
+        /* 수량은 단위를 붙여 한 덩어리(570 EA) — 단위가 따로 떨어져 보이지 않게(점검 2026-11-02). */
+        const unit = lot.uomLabel?.split(' · ')[0] ?? null;
+        if (lot.onHandQty === undefined) return <Unknown name={t.quantityName} />;
+        if (unit === null)
           return (
-            <li key={lot.lotId}>
-              <button
-                type="button"
-                className="suspicious-material-hold-impact-item"
-                aria-label={t.openDetail(lot.lotNo)}
-                onClick={() => setOpenedLot(lot)}
-              >
-                <strong>{lot.lotNo}</strong>
-                <span className="suspicious-material-hold-impact-line">
-                  {noStock && (
-                    <span className="suspicious-material-hold-impact-facts">{t.noStock}</span>
-                  )}
-                  {known.length > 0 && (
-                    <span className="suspicious-material-hold-impact-facts">
-                      {known.join(' · ')}
-                    </span>
-                  )}
-                  {unknown.length > 0 && (
-                    <span className="suspicious-material-hold-impact-unknown">
-                      <Icon name="error" size={16} aria-hidden />
-                      {t.unknownFacts(unknown.join('·'))}
-                    </span>
-                  )}
-                  <span className="suspicious-material-hold-impact-restriction">
-                    {t.impactRestriction}
-                  </span>
-                </span>
-              </button>
-            </li>
+            <span className="suspicious-material-hold-qty-cell">
+              {String(lot.onHandQty)}
+              <Unknown name={t.uomName} />
+            </span>
           );
-        })}
-      </ul>
+        return `${String(lot.onHandQty)} ${unit}`;
+      },
+    },
+    {
+      key: 'location',
+      header: t.locationName,
+      width: '38%',
+      render: ({ lot }) =>
+        lot.warehouseId === undefined ? (
+          EMPTY_CELL
+        ) : lot.locationLabel === null ? (
+          <Unknown name={t.locationName} />
+        ) : (
+          <CutHint className="lot-status-one-line" text={lot.locationLabel}>
+            {lot.locationLabel}
+          </CutHint>
+        ),
+    },
+  ];
+  return (
+    <section className="suspicious-material-hold-lots" aria-label={t.impact}>
+      <div className="wide-table suspicious-material-hold-lots-table">
+        <Table
+          density="compact"
+          caption={t.impact}
+          columns={columns}
+          rows={rows}
+          getRowId={(row) => String(row.lot.lotId)}
+        />
+      </div>
       {openedLot !== null && (
         <LotHistoryDialog
           lot={{ lotId: openedLot.lotId, lotNo: openedLot.lotNo }}
@@ -384,3 +393,24 @@ export const SuspiciousMaterialHoldImpact = ({ selection }: { selection: HoldInp
     </section>
   );
 };
+
+const EMPTY_CELL = '—';
+
+/** 못 받은 값 — (!) 아이콘과 「수량 미확인」 같은 짧은 글. */
+const Unknown = ({ name }: { name: string }) => (
+  <span className="suspicious-material-hold-impact-unknown">
+    <Icon name="error" size={16} aria-hidden />
+    {t.unknownFacts(name)}
+  </span>
+);
+
+/**
+ * 보류 탭 맨 위 띠 — 보류하면 무엇이 막히는지 한 번만(LOT 마다 되풀이하지 않는다 · 사용자 결정 2026-12-08 안 B).
+ * 생김새는 검사 조회 판정 띠(입하/입고 작업 기록 마감 점검 줄)와 같은 결.
+ */
+export const SuspiciousMaterialHoldBand = ({ count }: { count: number }) => (
+  <p className="suspicious-material-hold-band">
+    <strong>{t.impactRestriction}</strong>
+    <span className="suspicious-material-hold-band-text">{t.bandText(count)}</span>
+  </p>
+);

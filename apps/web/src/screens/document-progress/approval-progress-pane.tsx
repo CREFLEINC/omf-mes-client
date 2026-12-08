@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import type { RequestProgressView, StepProgressView } from './approval-progress';
 import { describeLoadError } from './load-error-banner';
 import { isApprovalForbidden, isApprovalNotFound } from './queries';
+import { DetailHead } from '../../patterns/detail-head';
 import { toApiError } from '../../patterns/request';
 
 const t = messages.documentProgress;
@@ -110,8 +111,10 @@ export const ApprovalProgressPane = ({
   isJudgePending,
   onRetry,
 }: ApprovalProgressPaneProps) => (
-  <section className="board-frame-sub" aria-label={t.approval.label}>
-    <h2 className="pane-title">{t.approval.label}</h2>
+  <section className="detail-section" aria-label={t.approval.label}>
+    <div className="detail-section-head">
+      <h3>{t.approval.label}</h3>
+    </div>
 
     {state.kind === 'notSubmitted' && (
       <EmptyState size="sm" live title={t.approval.notSubmittedTitle} />
@@ -211,29 +214,17 @@ const ReadyProgress = ({ view, isJudgePending }: ReadyProgressProps) => {
 
   return (
     <>
-      <dl className="po-board-order-facts">
-        <div>
-          <dt>{t.approval.requestNo}</dt>
-          {/* 업무 번호라 그대로 낸다 — 조회에만 쓰는 내부 식별자와 다른 값이다. */}
-          <dd>{view.requestNo}</dd>
-        </div>
-        <div>
-          <dt>{t.approval.approvalType}</dt>
-          <dd>{view.approvalTypeCode}</dd>
-        </div>
-        <div>
-          <dt>{t.approval.status}</dt>
-          <dd>{view.statusCode}</dd>
-        </div>
-        <div>
-          <dt>{t.approval.requester}</dt>
-          <dd>{view.requesterLabel}</dd>
-        </div>
-        <div>
-          <dt>{t.approval.requestedAt}</dt>
-          <dd>{view.requestedAtText}</dd>
-        </div>
-      </dl>
+      {/* 요청 사실 — 전표 머리와 같은 격자 표(사용자 지시 2026-12-08). 요청 번호는 업무 번호라 그대로 낸다. */}
+      <DetailHead
+        label={t.approval.label}
+        cells={[
+          { key: 'requestNo', label: t.approval.requestNo, value: view.requestNo },
+          { key: 'approvalType', label: t.approval.approvalType, value: view.approvalTypeCode },
+          { key: 'status', label: t.approval.status, value: view.statusCode },
+          { key: 'requester', label: t.approval.requester, value: view.requesterLabel },
+          { key: 'requestedAt', label: t.approval.requestedAt, value: view.requestedAtText },
+        ]}
+      />
 
       {/*
        * 사유 **전문**. ⭐ **이 화면에서는 이것이 곧 취소 이력이다** — 문서에 취소 사유를 담을

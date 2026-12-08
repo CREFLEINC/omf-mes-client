@@ -75,7 +75,10 @@ export const suspiciousMaterialHold = {
     reasonUnavailable:
       '보류 사유 목록이 완결되지 않았습니다. 사유를 확인할 때까지 등록할 수 없습니다.',
     factsUnavailable: '위치·단위·도착 상태가 확인되지 않아 등록할 수 없습니다.',
-    impact: '보류 대상 및 제한 사항',
+    impact: '고른 LOT',
+    columns: { no: 'No', lotNo: 'LOT No.' },
+    bandText: (count: number): string =>
+      `보류하면 LOT ${String(count)}건은 해제할 때까지 출고 · 출하 · 피킹할 수 없습니다.`,
     quantityName: '수량',
     uomName: '단위',
     locationName: '위치',
@@ -85,7 +88,7 @@ export const suspiciousMaterialHold = {
     unknownFacts: (names: string): string => `${names} 미확인`,
     /** 제한 사항 항목 단추의 이름 — 누르면 LOT 상세 팝업(사용자 2026-11-02). */
     openDetail: (lotNo: string): string => `${lotNo} 상세 보기`,
-    impactRestriction: '출고·출하·피킹 제한',
+    impactRestriction: '출고 · 출하 · 피킹 제한',
   },
   execution: {
     pane: '의심자재 보류 실행',
@@ -114,15 +117,24 @@ export const suspiciousMaterialHold = {
   card: {
     title: '의심자재 보류 등록',
   },
+  tabs: { hold: '보류', defect: '불량 기록', affected: '연관 생산 LOT' },
   /** 자재 불량 기록 · 관련 생산 LOT 구획의 이 화면 문구 — POP 자재 불량 화면의 기본 문구는 그대로 둔다(사용자 시안 2026-11-02). */
   defect: {
     targetLot: '대상 LOT',
     saveDraft: '등록',
     draftedCount: (count: number): string => `입력 완료 · ${String(count)}건`,
-    noDrafts: 'LOT 을 눌러 불량을 먼저 입력하세요.',
+    noDrafts: '불량을 기록할 LOT 줄에 불량 유형 · 수량을 입력하세요.',
     /** 고른 LOT 줄 · 입력 팝업(사용자 2026-11-02). */
     openLot: (lotNo: string): string => `${lotNo} 불량 내역 입력`,
     enter: '불량 내용 입력',
+    rowColumns: { no: 'No', lot: 'LOT No.', state: '등록' },
+    rowMajor: (lotNo: string): string => `${lotNo} 불량 유형`,
+    rowMinor: (lotNo: string): string => `${lotNo} 불량 상세`,
+    rowQty: (lotNo: string): string => `${lotNo} 불량 수량`,
+    rowDescription: (lotNo: string): string => `${lotNo} 불량 내용`,
+    rowBlocked: (lotNo: string, reason: string): string => `${lotNo} · ${reason}`,
+    saving: '등록 중',
+    rowPlaceholder: '선택',
     recordedCount: (count: number): string => `등록 완료 · ${String(count)}건`,
     /** 불량 등록 확인 창(사용자 2026-11-02). */
     confirm: {

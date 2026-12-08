@@ -86,8 +86,10 @@ export const ExecuteCancelPane = ({
   if (!hasCancelRequest && result === null && banner === null) return null;
 
   return (
-    <section className="board-frame-sub" aria-label={t.executeCancel.label}>
-      <h2 className="pane-title">{t.executeCancel.label}</h2>
+    <section className="detail-section" aria-label={t.executeCancel.label}>
+      <div className="detail-section-head">
+        <h3>{t.executeCancel.label}</h3>
+      </div>
 
       {banner}
 

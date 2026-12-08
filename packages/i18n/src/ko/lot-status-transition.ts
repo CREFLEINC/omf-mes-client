@@ -56,6 +56,7 @@ export const lotStatusTransition = {
     title: 'LOT 상태 변경',
     identity: '선택 LOT 식별',
     lotNo: 'LOT 번호',
+    status: '상태',
     itemCode: '품목코드',
     itemName: '품목명',
     /* 시안 글자 그대로(사용자 2026-11-02). */

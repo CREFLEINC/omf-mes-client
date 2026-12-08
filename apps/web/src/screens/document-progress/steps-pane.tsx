@@ -87,8 +87,11 @@ export interface StepsPaneProps {
  * 이 화면 슬라이스가 소유한다 — 다른 화면 슬라이스의 같은 이름 부품을 참조하지 않는다.
  */
 export const StepsPane = ({ steps, stepName }: StepsPaneProps) => (
-  <section className="board-frame-sub" aria-label={t.steps.caption}>
-    <h2 className="pane-title">{t.steps.caption}</h2>
+  <section className="detail-section" aria-label={t.steps.caption}>
+    <div className="detail-section-head">
+      <h3>{t.steps.caption}</h3>
+      <span className="detail-section-count">{messages.common.paneList.count(steps.length)}</span>
+    </div>
     <BoardTable
       label={t.steps.caption}
       widthKey="omf-mes:document-progress:columns:steps"

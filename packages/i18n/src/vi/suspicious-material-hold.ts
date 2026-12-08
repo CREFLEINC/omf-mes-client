@@ -79,7 +79,10 @@ export const suspiciousMaterialHold: Translated<typeof ko.suspiciousMaterialHold
       'Danh sách lý do tạm giữ chưa đầy đủ. Chưa xác nhận được lý do thì chưa đăng ký được.',
     factsUnavailable:
       'Chưa xác nhận được vị trí · đơn vị hoặc trạng thái đến nơi thì chưa đăng ký được.',
-    impact: 'Đối tượng và hạn chế tạm giữ',
+    impact: 'LOT đã chọn',
+    columns: { no: 'STT', lotNo: 'Số LOT' },
+    bandText: (count: number): string =>
+      `Khi tạm giữ, ${String(count)} LOT không thể xuất kho · xuất hàng · lấy hàng cho đến khi giải phóng.`,
     quantityName: 'Số lượng',
     uomName: 'Đơn vị',
     locationName: 'Vị trí',
@@ -119,13 +122,22 @@ export const suspiciousMaterialHold: Translated<typeof ko.suspiciousMaterialHold
   card: {
     title: 'Đăng ký tạm giữ vật tư nghi ngờ',
   },
+  tabs: { hold: 'Tạm giữ', defect: 'Ghi lỗi', affected: 'LOT sản xuất liên quan' },
   defect: {
     targetLot: 'LOT đối tượng',
     saveDraft: 'Đăng ký',
     draftedCount: (count: number): string => `Đã nhập · ${String(count)}`,
-    noDrafts: 'Hãy nhấn LOT để nhập lỗi trước.',
+    noDrafts: 'Hãy nhập loại lỗi · số lượng ở dòng LOT cần ghi lỗi.',
     openLot: (lotNo: string): string => `Nhập lỗi cho ${lotNo}`,
     enter: 'Nhập nội dung lỗi',
+    rowColumns: { no: 'STT', lot: 'Số LOT', state: 'Đăng ký' },
+    rowMajor: (lotNo: string): string => `${lotNo} loại lỗi`,
+    rowMinor: (lotNo: string): string => `${lotNo} chi tiết lỗi`,
+    rowQty: (lotNo: string): string => `${lotNo} số lượng lỗi`,
+    rowDescription: (lotNo: string): string => `${lotNo} nội dung lỗi`,
+    rowBlocked: (lotNo: string, reason: string): string => `${lotNo} · ${reason}`,
+    saving: 'Đang đăng ký',
+    rowPlaceholder: 'Chọn',
     recordedCount: (count: number): string => `Đã đăng ký · ${String(count)}`,
     confirm: {
       titleMany: (count: number): string => `Đăng ký lỗi cho ${String(count)} LOT?`,

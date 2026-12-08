@@ -1,5 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 
+import { DetailHead } from '../../patterns/detail-head';
 import { describeLedgerRef, readLedgerRef } from './ledger-ref';
 import type { CodeNameOf } from './queries';
 import type { CancelExecutionView } from './types';
@@ -39,26 +40,27 @@ export const CancelResultPane = ({ result, statusName }: CancelResultPaneProps) 
      */}
     <p>{result.reversed ? t.executionResult.reversedTitle : t.executionResult.notReversedTitle}</p>
 
-    <dl className="filter-bar">
-      <div className="field-cell">
-        <dt className="field-label">{t.executionResult.status}</dt>
-        <dd>{statusName(result.statusCode)}</dd>
-      </div>
-
-      {result.reversed && (
-        <div className="field-cell">
-          <dt className="field-label">{t.executionResult.ledger}</dt>
-          <dd>
-            {describeLedgerRef(
-              readLedgerRef({
-                inventoryTransactionNo: result.reversalTransactionNo,
-                businessDate: result.reversalBusinessDate,
-              }),
-            )}
-          </dd>
-        </div>
-      )}
-    </dl>
+    <DetailHead
+      label={t.executionResult.label}
+      cells={[
+        { key: 'status', label: t.executionResult.status, value: statusName(result.statusCode) },
+        ...(result.reversed
+          ? [
+              {
+                key: 'ledger',
+                label: t.executionResult.ledger,
+                size: 'wide' as const,
+                value: describeLedgerRef(
+                  readLedgerRef({
+                    inventoryTransactionNo: result.reversalTransactionNo,
+                    businessDate: result.reversalBusinessDate,
+                  }),
+                ),
+              },
+            ]
+          : []),
+      ]}
+    />
 
     {/*
      * 전기 전이었다는 사실을 한 줄 더 밝힌다 — 「아무것도 생기지 않았습니다」만 있으면 실행이

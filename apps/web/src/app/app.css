@@ -7559,59 +7559,16 @@ dialog.routing-history-dialog {
   }
 }
 
-/* 고른 LOT 상자 — 위에 LOT 번호 · 상태 칩, 구분선 아래 품목 · 최근 변경 · 변경 사유 세 칸. */
+/* 고른 LOT — 격자 표(patterns/detail-head)를 감싸는 묶음. 회색 상자는 걷었다(사용자 지시 2026-12-08). */
 .lot-status-transition-lot-box {
   display: grid;
-  gap: var(--space-4);
-  min-width: 0;
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-lg);
-  background: var(--surface-container);
-}
-
-.lot-status-transition-lot-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-width: 0;
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--outline-variant);
-}
-
-.lot-status-transition-lot-id {
-  display: grid;
-  gap: var(--space-2);
   min-width: 0;
 }
 
+/* 격자 표 안 LOT 번호 — 다른 값과 같은 글자(식별 번호는 키우거나 굵게 하지 않는다), 길면 꺾는다. */
 .lot-status-transition-lot-no {
-  color: var(--on-surface);
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
-  overflow-wrap: anywhere;
-}
-
-/* 칸은 글 폭만큼 왼쪽부터 흐르고 넘치면 다음 줄로 — 고정 3열의 빈 칸 · 큰 빈 공간을 없앤다(사용자 지시 2026-11-24). */
-.lot-status-transition-lot-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4) var(--space-7);
   min-width: 0;
-  margin: 0;
-}
-
-.lot-status-transition-lot-facts dd {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-  margin: 0;
-  color: var(--on-surface);
   overflow-wrap: anywhere;
-}
-
-.lot-status-transition-item-name {
-  color: var(--on-surface-variant);
 }
 
 /* 변경할 상태 · 해제할 보류 · 입력 칸을 위아래로. */
@@ -7791,13 +7748,144 @@ dialog.routing-history-dialog {
   white-space: nowrap;
 }
 
-/* 제한 사항 줄 — 확인한 값 · (!) 미확인 · 붉은 제한을 한 줄에(사용자 시안 2026-11-02). */
-.suspicious-material-hold-impact-line {
+/*
+ * 안 B(사용자 결정 2026-12-08) — 카드 맨 위 고른 LOT 표, 그 아래 탭 [보류] [불량 기록] [연관 생산 LOT]. 탭마다 등록 단추 하나.
+ */
+.suspicious-material-hold-lots,
+.suspicious-material-hold-tab-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.suspicious-material-hold-tab-body {
+  padding-top: var(--space-4);
+}
+
+/* 탭 묶음 · 패널이 안 표 폭만큼 카드를 밀어 넓히지 않게 — 표가 칸 안에서 줄거나 구른다. */
+.suspicious-material-hold-tabs,
+.suspicious-material-hold-tabs > [role='tabpanel'] {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.suspicious-material-hold-lots caption,
+.suspicious-material-hold-tab-body caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 고른 LOT · 불량 기록 표 — 칸 폭에 맞춰 줄이고(넓은 표 최소 폭을 풀고), 값은 한 줄 말줄임. */
+.wide-table:is(.suspicious-material-hold-lots-table, .suspicious-material-hold-defect-table) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.wide-table.suspicious-material-hold-lots-table table {
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.wide-table.suspicious-material-hold-defect-table table {
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.suspicious-material-hold-action-row > button.suspicious-material-hold-code-link {
+  margin-left: 0;
+}
+
+/* 코드 없음 · 못 받음 알약이 없으면 안내 줄째 숨는다. */
+.suspicious-material-hold-defect-notes:not(:has(p)) {
+  display: none;
+}
+
+.suspicious-material-hold-lots-table td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suspicious-material-hold-lot-link {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* LOT 번호는 보통 글자 — 누르면 상세 팝업, 올리면 밑줄로만 알린다(식별 코드는 강조하지 않는다). */
+.suspicious-material-hold-lot-link:hover {
+  text-decoration: underline;
+}
+
+.suspicious-material-hold-qty-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* 불량 유형 칸 — 유형 · 상세 선택을 한 줄에 나란히. 입력 칸은 칸 폭을 다 쓴다. */
+.suspicious-material-hold-defect-code {
+  display: flex;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.suspicious-material-hold-defect-code > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.suspicious-material-hold-defect-table [class*='_field_'],
+.suspicious-material-hold-defect-table [class*='_inputWrap_'],
+.suspicious-material-hold-defect-table input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.suspicious-material-hold-tab-count {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+
+/* 보류 탭 맨 위 띠 — 무엇이 막히는지 한 번만. 검사 조회 판정 띠와 같은 결, 빨강 계열. */
+.suspicious-material-hold-band {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1) var(--space-3);
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--semantic-error);
+  border-radius: var(--radius-md);
+  background: var(--semantic-error-container);
+  color: var(--on-surface);
   font: var(--type-body-md);
+}
+
+.suspicious-material-hold-band > strong {
+  padding-inline-end: var(--space-3);
+  border-inline-end: 1px solid var(--outline-variant);
+  color: var(--semantic-error-text);
+  font: var(--type-title-sm);
+  font-weight: 700;
 }
 
 .suspicious-material-hold-impact-unknown {
@@ -7850,51 +7938,6 @@ dialog.routing-history-dialog {
 }
 
 /*
- * 보류 대상 및 제한 사항 · [보류 등록] | 불량 내역 등록 — 나란히, 카드가 좁으면 위아래로. 각 구획과 연관 생산 LOT 은 입력 칸과
- * 같은 상자로 가르고, 구획 사이 선은 두지 않는다(사용자 2026-11-02).
- */
-.suspicious-material-hold-pair > *,
-.suspicious-material-hold-pair + .suspicious-material-hold-section {
-  min-width: 0;
-  box-sizing: border-box;
-  /* 상자 높이는 제 내용만큼 — 옆 상자에 맞춰 아래가 비지 않게(사용자 2026-11-02). */
-  align-self: start;
-  padding: var(--space-4);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-md);
-  background: var(--surface-container);
-}
-
-@container suspicious-material-hold-card (min-width: 50rem) {
-  /* 뒤쪽 기본 규칙(한 칸)보다 무거워야 선다. */
-  .suspicious-material-hold-card .suspicious-material-hold-pair {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.suspicious-material-hold-pair {
-  display: grid;
-  /* 기본은 위아래 한 칸 — 카드가 넓을 때만 위 컨테이너 규칙이 두 칸으로 나눈다(좁은 칸 넘침 방지). */
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-/* 상자 안 회색 줄(제한 사항 항목 · 불량 LOT 줄)은 상자 바탕보다 한 단 짙게 — 바탕에 묻히지 않게. */
-.suspicious-material-hold-card .suspicious-material-hold-impact-list > li,
-.suspicious-material-hold-card .suspicious-material-hold-defect-lot {
-  background: var(--surface-container-high);
-}
-
-.suspicious-material-hold-card .suspicious-material-hold-defect-lot:hover:not(:disabled),
-.suspicious-material-hold-card
-  .suspicious-material-hold-impact-list
-  > li:has(.suspicious-material-hold-impact-item:hover) {
-  background: var(--surface-container-highest);
-}
-
-/*
  * 보류 범위 · 보류 사유 한 줄, 해제 조건 · 비고 한 줄 — 칸 폭을 상자 폭에 맞춰 고르게 나눠 오른쪽 빈 곳이 없다.
  * 상자가 좁아(두 칸이 16rem 아래) 지면 한 칸씩 쌓는다. 두 칸을 넘지 않는다(사용자 지시 · #360).
  */
@@ -7909,22 +7952,15 @@ dialog.routing-history-dialog {
   min-width: 0;
 }
 
+/* 칸 상자는 걷었다 — 탭 안 양식은 이름 위 · 칸 아래만(사용자 결정 2026-12-08 안 B, 겹친 테두리 덜기). */
 .suspicious-material-hold-input-row > * {
   min-width: 0;
-  /* 칸마다 상자 — 어느 이름이 어느 칸인지 한눈에 보이게(사용자 2026-11-02). */
-  box-sizing: border-box;
-  align-self: stretch;
-  padding: var(--space-3);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-md);
-  background: var(--surface-container);
 }
 
 /* 선택 칸(사유 · 불량 유형)은 칸 폭을 다 채운다 — 기본은 값 길이만큼이라 좁게 선다. */
 .suspicious-material-hold-input-row
   > .field-cell:not(.suspicious-material-hold-range)
-  > :not(.field-label),
-.suspicious-material-hold-defect-row > .field-cell > :not(.field-label) {
+  > :not(.field-label) {
   width: 100%;
 }
 
@@ -7933,60 +7969,6 @@ dialog.routing-history-dialog {
   align-self: flex-end;
   min-height: var(--control-height-md, 2.5rem);
   justify-content: center;
-}
-
-/* 불량 내역 등록 — 고른 LOT 마다 한 줄, 누르면 입력 팝업(사용자 2026-11-02). 제한 사항 항목과 같은 회색 상자. */
-.suspicious-material-hold-defect-lots {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.suspicious-material-hold-defect-lot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  width: 100%;
-  padding: var(--space-3) var(--space-4);
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--surface-container);
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
-
-.suspicious-material-hold-defect-lot:hover:not(:disabled) {
-  background: var(--surface-container-high);
-}
-
-.suspicious-material-hold-defect-lot:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.suspicious-material-hold-defect-lot-hint {
-  flex: none;
-  color: var(--on-surface-variant);
-  font: var(--type-body-md);
-}
-
-.suspicious-material-hold-defect-lot-state {
-  display: inline-flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.suspicious-material-hold-defect-lots > li {
-  display: grid;
-  gap: var(--space-2);
 }
 
 /* 여러 LOT 등록 확인 창 — LOT 마다 번호 · 코드 · 수량 한 줄. */
@@ -8031,31 +8013,6 @@ dialog.routing-history-dialog {
 .suspicious-material-hold-confirm-code {
   color: var(--on-surface-variant);
   font: var(--type-body-sm);
-}
-
-/* 입력 팝업의 「대상 LOT」 — 이름 아래 굵은 번호. */
-.suspicious-material-hold-defect-target {
-  display: grid;
-  gap: var(--space-1);
-  overflow-wrap: anywhere;
-}
-
-/* 팝업 안 수량 — 좁게(흐린 글자가 다 보이는 만큼). */
-.suspicious-material-hold-defect-form > .suspicious-material-hold-defect-qty {
-  width: 13rem;
-  max-width: 100%;
-}
-
-/* 입력 팝업 안 — 유형 · 상세 · 수량 한 줄, 내용 전체 폭. */
-.suspicious-material-hold-defect-form {
-  display: grid;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.suspicious-material-hold-defect-form > .iqc-inspection-action-note {
-  justify-self: start;
-  max-width: 100%;
 }
 
 /* 불량 등록 확인 창 — 이름 · 값 두 줄 격자. */
@@ -8105,25 +8062,6 @@ dialog.routing-history-dialog {
   box-shadow: inset 0 0 0 1px var(--semantic-error);
 }
 
-/* 자재 불량 — 유형은 넓게, 수량은 좁게(약 12rem · 사용자 시안 2026-11-02). */
-.suspicious-material-hold-defect-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-3) var(--space-4);
-  min-width: 0;
-}
-
-.suspicious-material-hold-defect-row > .field-cell {
-  /* 흐린 글자 「불량 유형을 선택하세요」가 다 보이는 만큼만(사용자 2026-11-02). */
-  flex: 0 1 16rem;
-  min-width: 0;
-}
-
-.suspicious-material-hold-defect-row > .suspicious-material-hold-defect-qty {
-  flex: 0 0 12rem;
-}
-
 /*
  * 안내 줄 — 검사 조회·판정과 같은 알약 한 줄(사용자 2026-11-02). 글 폭만큼만 바탕을 깔고, 칸보다 길면 말줄임 ·
  * 전체 글은 마우스를 올리면 보인다.
@@ -8133,42 +8071,6 @@ dialog.routing-history-dialog {
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
-}
-
-/* 보류 영향 — LOT 마다 번호 · 수량 · 위치 · 단위, 붉은 제한 안내를 회색 상자 안에. */
-.suspicious-material-hold-impact-list {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.suspicious-material-hold-impact-list > li {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--surface-container);
-  overflow-wrap: anywhere;
-}
-
-/* 항목 전체가 단추 — 누르면 LOT 상세 팝업(사용자 2026-11-02). 상자 모양은 그대로, 올리면 바탕만 살짝 짙어진다. */
-.suspicious-material-hold-impact-item {
-  display: grid;
-  gap: var(--space-1);
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.suspicious-material-hold-impact-list > li:has(.suspicious-material-hold-impact-item:hover) {
-  background: var(--surface-container-high);
 }
 
 .suspicious-material-hold-impact-facts {
@@ -35907,6 +35809,16 @@ dialog.layout-editor-dialog .layout-editor-body {
   align-items: center;
   gap: var(--space-2);
   margin-inline-start: auto;
+}
+
+/*
+ * 물류 전표 조회·취소 상세 — 머리 격자 표 다음에 구획(취소 요청 · 승인 진행 · 취소 실행 · 처리 경과 · 후속 문서)이 제목 줄과 표로
+ * 이어진다(검사 조회·판정 상세와 같은 짜임, 사용자 지시 2026-12-08).
+ */
+.document-progress-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
 }
 
 /* 첨부 파일 구획 — 제목 줄과 표 사이 간격을 다른 구획과 같게. */

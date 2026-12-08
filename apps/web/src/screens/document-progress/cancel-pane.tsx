@@ -161,8 +161,10 @@ export const CancelPane = ({
 
   if (!hasCancelResource) {
     return (
-      <section className="board-frame-sub" aria-label={t.cancelRequest.label}>
-        <h2 className="pane-title">{t.cancelRequest.label}</h2>
+      <section className="detail-section" aria-label={t.cancelRequest.label}>
+        <div className="detail-section-head">
+          <h3>{t.cancelRequest.label}</h3>
+        </div>
         <EmptyState size="sm" title={t.cancelRequest.unsupportedTitle} />
       </section>
     );
@@ -195,8 +197,10 @@ export const CancelPane = ({
    */
   if (isBlocked) {
     return (
-      <section className="board-frame-sub" aria-label={t.cancelRequest.label}>
-        <h2 className="pane-title">{t.cancelRequest.label}</h2>
+      <section className="detail-section" aria-label={t.cancelRequest.label}>
+        <div className="detail-section-head">
+          <h3>{t.cancelRequest.label}</h3>
+        </div>
         {banner}
         <p className="field-note">{blockNote}</p>
       </section>
@@ -204,8 +208,10 @@ export const CancelPane = ({
   }
 
   return (
-    <section className="board-frame-sub" aria-label={t.cancelRequest.label}>
-      <h2 className="pane-title">{t.cancelRequest.label}</h2>
+    <section className="detail-section" aria-label={t.cancelRequest.label}>
+      <div className="detail-section-head">
+        <h3>{t.cancelRequest.label}</h3>
+      </div>
 
       {banner}
 
