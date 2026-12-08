@@ -9,7 +9,6 @@ import {
   useFilterMore,
   type HiddenFilterChip,
 } from '../../patterns/filter-more';
-import { lookupDisplayLabelWithInactive } from '../../patterns/lookup-display';
 import { PagedSelect, Select } from '../../patterns/select';
 import {
   ALL_LOT_TYPES,
@@ -20,7 +19,7 @@ import {
   type LotFilters,
 } from './filters';
 import { ItemFilterField } from './item-filter-field';
-import { useItemNameSources, useLocationReferenceOptions } from './reference-options';
+import { useLocationReferenceOptions } from './reference-options';
 import { validateChangedPeriod } from './request-queries';
 
 const t = messages.lotStatusHistory;
@@ -149,7 +148,6 @@ const toIdentifier = (value: string): number | null => (value === '' ? null : Nu
 const comparable = (filters: LotFilters): LotFilters => ({
   ...filters,
   lotType: filters.lotType === '' ? ALL_LOT_TYPES : filters.lotType,
-  inboundLotNo: filters.inboundLotNo ?? '',
   inboundLot: filters.inboundLot ?? '',
   changedFrom: filters.changedFrom ?? '',
   changedTo: filters.changedTo ?? '',
@@ -157,7 +155,7 @@ const comparable = (filters: LotFilters): LotFilters => ({
   wipRemainingOnly: filters.lotType !== WIP_LOT_TYPE || isWipRemainingOnly(filters),
 });
 
-type ChipKey = 'warehouse' | 'location' | 'item' | 'inboundLotNo' | 'inboundLot' | 'changed';
+type ChipKey = 'warehouse' | 'location' | 'inboundLot' | 'changed';
 
 /** 칩 한 개 — 「라벨: 값」 한 줄, × 의 접근명은 「〈라벨〉 조건 제거」. */
 const chipOf = (key: ChipKey, label: string, value: string): HiddenFilterChip<ChipKey> => ({
@@ -183,7 +181,6 @@ export const LotFilterBar = ({
     warehouse: appliedWarehouse,
     location: appliedLocation,
     sort: appliedSort,
-    inboundLotNo: appliedInboundLotNo = '',
     inboundLot: appliedInboundLot = '',
     changedFrom: appliedChangedFrom = '',
     changedTo: appliedChangedTo = '',
@@ -199,7 +196,6 @@ export const LotFilterBar = ({
       warehouse: appliedWarehouse,
       location: appliedLocation,
       sort: appliedSort,
-      inboundLotNo: appliedInboundLotNo,
       inboundLot: appliedInboundLot,
       changedFrom: appliedChangedFrom,
       changedTo: appliedChangedTo,
@@ -213,7 +209,6 @@ export const LotFilterBar = ({
     appliedWarehouse,
     appliedLocation,
     appliedSort,
-    appliedInboundLotNo,
     appliedInboundLot,
     appliedChangedFrom,
     appliedChangedTo,
@@ -242,8 +237,6 @@ export const LotFilterBar = ({
 
   /* 접힌 칸 칩의 값 — 펼친 칸이 보이는 글자와 같다. 칩은 조회에 쓰인 값을 말하므로 이름도 그 값으로 푼다. */
   const appliedLocations = useLocationReferenceOptions(toIdentifier(appliedWarehouse));
-  const appliedItemId = toIdentifier(appliedItem);
-  const itemNames = useItemNameSources(appliedItemId === null ? [] : [appliedItemId]);
   const referenceText = messages.common.reference;
   const labelIn = (options: readonly FilterOption[], value: string, isLoading: boolean): string =>
     options.find((option) => option.value === value)?.label ??
@@ -273,21 +266,6 @@ export const LotFilterBar = ({
             ),
           ),
         ]),
-    ...(appliedItemId === null
-      ? []
-      : [
-          chipOf(
-            'item',
-            t.lotFilter.fields.item,
-            lookupDisplayLabelWithInactive(
-              itemNames.get(appliedItemId) ?? { entries: [], isError: false, isLoading: true },
-              appliedItemId,
-            ),
-          ),
-        ]),
-    ...(appliedInboundLotNo === ''
-      ? []
-      : [chipOf('inboundLotNo', t.lotFilter.labels.inboundLotNo, appliedInboundLotNo)]),
     ...(appliedChangedFrom === '' && appliedChangedTo === ''
       ? []
       : [
@@ -361,8 +339,8 @@ export const LotFilterBar = ({
   return (
     <>
       {/*
-       * 첫 줄 — LOT 유형 · LOT 번호 스캔 · 조회/초기화/조건 더보기. 품목 · 창고 · 위치는 아래 줄(조건 더보기)로
-       * 접어 둔다 — 입하 예정 조회와 같다(사용자 2026-10-30). 현재 상태는 탭 막대의 상태 단추가 맡는다.
+       * 첫 줄 — LOT 유형 · LOT 번호 스캔 · 품목 · 조회/초기화/조건 더보기. 창고 · 위치 · 최종 변경일은 아래 줄(조건
+       * 더보기)로 접어 둔다 — 입하 예정 조회와 같다(사용자 2026-10-30).
        */}
       <div className="filter-bar lot-status-filter">
         <SelectField
@@ -384,6 +362,11 @@ export const LotFilterBar = ({
           onChange={(event) => setFilters((current) => ({ ...current, q: event.target.value }))}
           onSearch={() => search()}
           clearLabel={messages.common.clear}
+        />
+        {/* 품목은 늘 보인다 — 조건 더보기에서 꺼냈다(사용자 지시 2026-12-08). */}
+        <ItemFilterField
+          value={filters.item}
+          onChange={(item) => setFilters((current) => ({ ...current, item }))}
         />
         {/*
          * 피처 018 FR-017 — LOT 유형이 반제품일 때만 「남은 수량 있는 것만」(기본 켬). 목록 · 요약이 같은 모집단을 센다.
@@ -421,7 +404,7 @@ export const LotFilterBar = ({
       </div>
       {/* `hidden` 은 감싸는 상자에 둔다 — `.filter-bar` 의 display 가 속성을 덮는다. */}
       <div id={more.id} hidden={!more.isOpen}>
-        {/* 창고 → 위치 → 품목 순(사용자 2026-10-30). */}
+        {/* 창고 → 위치 → 최종 변경일 순. */}
         <div className="filter-bar lot-status-filter">
           {/*
            * 창고는 칸에서 바로 검색해서 고른다(omf-all-around#226 · 종전 검색 팝업과 같은 범위 · 코드 · 이름 일부로 거른다).
@@ -469,23 +452,6 @@ export const LotFilterBar = ({
             disabled={isLocationLocked}
             searchable
             onChange={(location) => setFilters((current) => ({ ...current, location }))}
-          />
-          <ItemFilterField
-            value={filters.item}
-            onChange={(item) => setFilters((current) => ({ ...current, item }))}
-          />
-          {/* 005 FR-035 — 입하 LOT 번호(정확 일치). Enter 로 지금 조건을 조회한다. */}
-          <SearchInput
-            containerClassName="lot-status-filter-inbound-lot"
-            label={t.lotFilter.labels.inboundLotNo}
-            placeholder={t.lotFilter.inboundLotNoPlaceholder}
-            value={filters.inboundLotNo ?? ''}
-            onChange={(event) => {
-              const inboundLotNo = event.target.value;
-              setFilters((current) => ({ ...current, inboundLotNo }));
-            }}
-            onSearch={() => search()}
-            clearLabel={messages.common.clear}
           />
           {/* 최종 변경일 — 그 기간에 상태가 바뀐 LOT 만(시작일 ~ 종료일, 둘 다 비우면 기간 없음). */}
           <div className="field-cell lot-status-date-cell">

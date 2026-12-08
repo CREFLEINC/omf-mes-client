@@ -152,8 +152,10 @@ describe('LOT 현재 조회 조건', () => {
     });
 
     await choose(user, 'LOT 유형', '합성 자재');
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
-    // 품목은 칸에서 바로 검색해 고른다(#226) — 창(팝업)을 거치지 않고, 종전 창처럼 중지 품목까지 찾는다.
+    /*
+     * 품목은 첫 줄에 늘 보인다 — 조건 더보기를 펼치기 전에 고른다(사용자 지시 2026-12-08). 칸에서 바로 검색해 고르고(#226),
+     * 창(팝업)을 거치지 않으며, 종전 창처럼 중지 품목까지 찾는다.
+     */
     itemSearchQueries.length = 0;
     await user.click(screen.getByLabelText('품목 검색'));
     await screen.findByRole('searchbox', { name: messages.common.selectSearch });
@@ -164,6 +166,7 @@ describe('LOT 현재 조회 조건', () => {
       expect(screen.getByLabelText('품목 검색')).toHaveTextContent('SAMPLE-ITEM-01 · 합성 품목'),
     );
     expect(screen.queryByLabelText('현재 상태')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
     await pickWarehouse(user, 'SAMPLE-WH-01');
     await choose(user, '위치 검색', 'SAMPLE-LOC-01 · 합성 위치');
     await user.type(screen.getByLabelText('LOT 스캔'), 'SAMPLE-LOT-001');
@@ -185,12 +188,13 @@ describe('LOT 현재 조회 조건', () => {
   });
 
   /* 「조건 더보기」는 늘 접힌 채로 들어온다(C-6) — 걸린 조건은 칸 대신 칩이 알린다. */
-  it('품목 · 창고 · 위치는 「조건 더보기」에 접혀 들어온다 — 걸린 값이 있어도', async () => {
+  it('창고 · 위치는 「조건 더보기」에 접혀 들어오고, 품목은 늘 보인다', async () => {
     const { user } = renderBar({ appliedFilters: filters({ warehouse: '101' }) });
     const more = screen.getByRole('button', { name: messages.common.filterMore.open });
 
     expect(more).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByLabelText('창고 검색')).not.toBeVisible();
+    expect(screen.getByLabelText('품목 검색')).toBeVisible();
 
     await user.click(more);
 
@@ -203,12 +207,13 @@ describe('LOT 현재 조회 조건', () => {
 
   it('접힌 칸에 걸린 조건은 칩으로, 칸 없는 입하 LOT 거르기는 펼쳐도 칩으로 남는다', async () => {
     const { user } = renderBar({
-      appliedFilters: filters({ warehouse: '101', inboundLotNo: 'IL-1', inboundLot: '9901:IL-X' }),
+      appliedFilters: filters({ warehouse: '101', item: '101', inboundLot: '9901:IL-X' }),
     });
     const inboundLotChip = messages.lotStatusHistory.lotFilter.inboundLotChip('IL-X');
 
     expect(screen.getByText('창고: SAMPLE-WH-01 · 합성 창고 가')).toBeInTheDocument();
-    expect(screen.getByText('입하 LOT 번호: IL-1')).toBeInTheDocument();
+    /* 품목 칸은 늘 보이므로 칩으로 다시 말하지 않는다. */
+    expect(screen.queryByText(/^품목: /)).toBeNull();
     expect(screen.getByText(inboundLotChip)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));

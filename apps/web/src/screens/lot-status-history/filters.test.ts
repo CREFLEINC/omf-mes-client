@@ -23,8 +23,7 @@ describe('readLotFilters', () => {
         warehouse: '202',
         location: '303',
         sort: 'latestTransitionDesc',
-        /* FR-035 — 입하 LOT 조건 둘(이 주소에는 없어 빈 값). */
-        inboundLotNo: '',
+        /* FR-035 — 행의 입하 LOT 번호로 건 거르기(이 주소에는 없어 빈 값). */
         inboundLot: '',
         /* 최종 변경일 기간(이 주소에는 없어 빈 값). */
         changedFrom: '',

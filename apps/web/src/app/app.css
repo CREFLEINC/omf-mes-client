@@ -6880,11 +6880,6 @@ dialog.routing-history-dialog {
   text-overflow: ellipsis;
 }
 
-/* 입하 LOT 번호 — 흐린 글자 「IL-YYYYMMDD-NNNN」이 다 보이는 폭 (005) */
-.lot-status-filter-inbound-lot {
-  width: 14rem;
-}
-
 /* 창고·위치 — 이름이 중간 길이다. */
 .field-cell.lot-status-filter-place {
   align-items: stretch;

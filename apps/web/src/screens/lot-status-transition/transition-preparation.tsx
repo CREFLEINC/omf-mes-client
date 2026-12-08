@@ -438,6 +438,7 @@ export const LotStatusTransitionPreparation = ({
               setSelectedTransitionKey(null);
               setReviewing(false);
             }}
+            onCancel={() => setReviewing(false)}
             onConfirmationChange={changeConfirmation}
             onStale={reloadExecutionOwner}
           />

@@ -103,6 +103,8 @@ export interface CreateHoldExecutionProps {
   impact: TransitionImpact | null | undefined;
   statusLabel: (code: string) => string;
   onCreated: () => void;
+  /** [취소] — 입력 칸을 닫고 [상태 변경 검토]가 있는 줄로 돌아간다. */
+  onCancel: () => void;
   onConfirmationChange: (pinned: boolean) => void;
   onStale: () => void;
 }
@@ -226,6 +228,9 @@ export const CreateHoldExecution = (props: CreateHoldExecutionProps) => {
         />
       </div>
       <div className="form-actions lot-status-transition-execution-actions">
+        <Button variant="outlined" disabled={write.isSaving} onClick={props.onCancel}>
+          {t.cancel}
+        </Button>
         <Button
           disabled={write.isSaving || validation.body === null}
           onClick={() => {

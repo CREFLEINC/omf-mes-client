@@ -409,7 +409,7 @@ describe('Lot Status 화면 shell', () => {
     /* 조회를 누르지 않아도 목록이 바로 선다(사용자 2026-10-30) — 주소에는 아직 조건이 없다. */
     expect(await screen.findByRole('table', { name: 'LOT 현황' })).toBeVisible();
     expect(locationSearch().get('lotType')).toBeNull();
-    /* 품목 · 창고 · 위치는 「조건 더보기」에 접힌 줄이다(입하 예정 조회와 같다 · C-6). */
+    /* 창고 · 위치는 「조건 더보기」에 접힌 줄이다(입하 예정 조회와 같다 · C-6). 품목은 첫 줄에 늘 보인다. */
     const detailToggle = screen.getByRole('button', { name: messages.common.filterMore.open });
     expect(detailToggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByLabelText('창고 검색')).not.toBeVisible();
@@ -1272,6 +1272,12 @@ describe('Lot Status 화면 — 탭 통합(2026-12-08)', () => {
     await user.click(within(line).getByRole('radio', { name: '합성 불량' }));
     await user.click(review);
     expect(await within(line).findByRole('region', { name: '보류 등록 입력' })).toBeVisible();
+
+    /* [취소]로 입력 칸을 닫고 [상태 변경 검토]가 있는 줄로 돌아간다 — 고른 상태는 그대로다(사용자 지시 2026-12-08). */
+    await user.click(within(line).getByRole('button', { name: '취소' }));
+    expect(within(line).queryByRole('region', { name: '보류 등록 입력' })).toBeNull();
+    expect(within(line).getByRole('button', { name: '상태 변경 검토' })).toBeEnabled();
+    expect(within(line).getByRole('radio', { name: '합성 불량' })).toBeChecked();
   });
 
   it('상태 변경 권한(W-03-02)이 없으면 「상태 변경」 줄을 두지 않는다', async () => {

@@ -33,8 +33,6 @@ export interface LotFilters {
   warehouse: string;
   location: string;
   sort: LotStatusSort;
-  /** 005 FR-035 — 입하 LOT 번호(정확 일치 · 목록 · 요약에 `inboundLotNo`). 없으면 빈 값과 같다. */
-  inboundLotNo?: string;
   /**
    * 005 FR-035 — 행의 입하 LOT 번호를 눌러 건 거르기(`inboundLotId`). 주소 값은 `번호:입하 LOT 번호` — 거르기 표시가 번호를
    * 다시 부르지 않게 둘을 함께 싣는다. 없으면 빈 값과 같다.
@@ -65,7 +63,6 @@ export const EMPTY_LOT_FILTERS: LotFilters = {
   warehouse: '',
   location: '',
   sort: DEFAULT_LOT_SORT,
-  inboundLotNo: '',
   inboundLot: '',
   changedFrom: '',
   changedTo: '',
@@ -79,7 +76,6 @@ const URL_KEYS = {
   warehouse: 'warehouse',
   location: 'location',
   sort: 'sort',
-  inboundLotNo: 'ilno',
   inboundLot: 'il',
   wipRemaining: 'wipRemaining',
   lotPage: 'page',
@@ -138,7 +134,6 @@ export const readLotFilters = (params: URLSearchParams): LotFilters => ({
   warehouse: readPositiveIntegerString(params.get(URL_KEYS.warehouse)),
   location: readPositiveIntegerString(params.get(URL_KEYS.location)),
   sort: readLotStatusSort(params.get(URL_KEYS.sort)),
-  inboundLotNo: (params.get(URL_KEYS.inboundLotNo) ?? '').trim(),
   inboundLot: readInboundLotParam(params.get(URL_KEYS.inboundLot)),
   /* 끈 것만 주소에 있다(`wipRemaining=false`) — 없으면 켬. */
   ...(params.get(URL_KEYS.wipRemaining) === 'false' ? { wipRemainingOnly: false } : {}),
@@ -197,7 +192,6 @@ export const toAppliedLotSearchParams = (
   setOrDelete(next, URL_KEYS.status, filters.status);
   setOrDelete(next, URL_KEYS.warehouse, filters.warehouse);
   setOrDelete(next, URL_KEYS.location, filters.location);
-  setOrDelete(next, URL_KEYS.inboundLotNo, (filters.inboundLotNo ?? '').trim());
   setOrDelete(next, URL_KEYS.inboundLot, readInboundLotParam(filters.inboundLot ?? null));
   /* 피처 018 FR-017 — 반제품 유형에서 끈 것만 적는다. 켬(기본)과 다른 유형은 적지 않는다. */
   setOrDelete(

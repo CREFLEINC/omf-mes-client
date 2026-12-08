@@ -47,8 +47,6 @@ export const lotStatusHistory = {
       /* 검색해서 고르는 칸은 「검색」(omf-all-around#228). */
       warehouse: '창고 검색',
       location: '위치 검색',
-      /** 005 FR-035 — 입하 LOT 번호 정확 일치(목록 · 요약에 `inboundLotNo`). */
-      inboundLotNo: '입하 LOT 번호',
       /** 최종 변경일 기간 — 종전 「LOT 상태 변경」 탭의 기간 조건(탭 통합 · 사용자 결정 2026-12-08). */
       changedFrom: '변경 시작일',
       changedTo: '변경 종료일',
@@ -61,7 +59,6 @@ export const lotStatusHistory = {
       invalid: '변경일에 올바른 날짜를 입력하세요.',
       reversed: '변경 시작일은 종료일보다 늦을 수 없습니다.',
     },
-    inboundLotNoPlaceholder: 'IL-YYYYMMDD-NNNN',
     /** 행의 입하 LOT 번호를 눌러 건 거르기 표시(screens/W-03-01.md). */
     inboundLotChip: (inboundLotNo: string): string => `입하 LOT ${inboundLotNo}`,
     inboundLotChipRemove: '입하 LOT 거르기 제거',

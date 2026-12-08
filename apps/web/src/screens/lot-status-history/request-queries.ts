@@ -70,9 +70,7 @@ export const toLotStatusSummaryQuery = (
   if (locationId !== undefined) query.locationId = locationId;
   /* 005 FR-035 — 목록 · 요약이 같은 WHERE 로 입하 LOT 을 거른다. */
   const inboundLot = toInboundLotRef(filters.inboundLot ?? '');
-  const inboundLotNo = (filters.inboundLotNo ?? '').trim();
   if (inboundLot !== null) query.inboundLotId = inboundLot.inboundLotId;
-  if (inboundLotNo !== '') query.inboundLotNo = inboundLotNo;
   /*
    * 피처 018 FR-017 — 「남은 수량 있는 것만」은 LOT 유형 반제품일 때만 싣는다(켬 true · 끔 false). 다른 유형에 실으면 서버가
    * 400 이고, 결과 집합도 배포 전과 같아야 한다(SC-006).
