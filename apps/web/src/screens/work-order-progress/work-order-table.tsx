@@ -17,7 +17,7 @@ import { splitCodeName } from '../../patterns/split-code-name';
 import type { PeriodInput } from './period';
 import type { WorkOrderRow } from './row-view';
 import { isSortKeyAllowed, type SortKey, type SortState } from './sort';
-import { StatusChip } from './status-chips';
+import { DelayChip, StatusChip } from './status-chips';
 
 export interface WorkOrderTableProps {
   rows: WorkOrderRow[];
@@ -45,6 +45,13 @@ export interface WorkOrderTableProps {
   selectedWorkOrderId?: number | null;
   /** 목록 상자 맨 아래 줄 — 쪽 이동(작업계획 목록처럼 상자 안 · 사용자 지시 2026-12-05). */
   footer?: ReactNode;
+  /** 목록 상자 맨 위 — 목록 | 상세 분할의 제목 줄(`PaneListHead`). */
+  head?: ReactNode;
+  /**
+   * 좁은 목록 — 좌우 분할로 상세가 옆에 열려 있을 때(사용자 결정 2026-12-08 안 A). 품목명 · 공정 · 교대 · 양품 · 불량 · 계획 종료와
+   * 보류 · 스크랩 · 재작업 열을 걷는다 — 고른 W/O 의 그 값은 옆 상세 머리 표에 있다. 늦은 줄은 상태 칸 지연 칩으로 보인다.
+   */
+  compact?: boolean;
 }
 
 /** DS 의 정렬 표기와 이 화면의 표기를 잇는다 — 방향 낱말이 서로 다르다. */
@@ -52,6 +59,19 @@ const toTableSort = (sort: SortState): TableSortState => ({
   key: sort.key,
   direction: sort.direction === 'desc' ? 'descending' : 'ascending',
 });
+
+/** 좁은 목록(`compact`)에서 걷는 열 — 고른 W/O 의 그 값은 옆 상세 머리 표에 있다. */
+const COMPACT_HIDDEN = new Set([
+  'itemName',
+  'process',
+  'shift',
+  'goodQty',
+  'defectQty',
+  'holdQty',
+  'scrapQty',
+  'reworkQty',
+  'plannedEndAt',
+]);
 
 /** 수량 한 칸 — 0 은 흐리게 적어 값이 있는 칸이 먼저 보이게 한다. */
 const qtyCell = (text: string) =>
@@ -88,12 +108,14 @@ export const WorkOrderTable = ({
   onSelect,
   selectedWorkOrderId = null,
   footer,
+  head,
+  compact = false,
 }: WorkOrderTableProps) => {
   const t = messages.workOrderProgress.list;
 
   const sortable = (key: SortKey): boolean => isSortKeyAllowed(key, period);
 
-  const columns: Column<WorkOrderRow>[] = [
+  const allColumns: Column<WorkOrderRow>[] = [
     /*
      * 계획 시작 — 첫 열이자 표의 기본 순서(사용자 지시 2026-12-04 「계획시작 컬럼을 첫번째 컬럼으로」).
      * 머리를 눌러 방향을 바꾼다. 모양은 계획 종료와 같은 「YY.MM.DD HH:mm」 가운데.
@@ -235,9 +257,15 @@ export const WorkOrderTable = ({
       header: t.columns.statusCode,
       align: 'center',
       sortable: sortable('statusCode'),
-      render: (row) => (
-        <StatusChip label={statusLabel(row.statusCode)} statusCode={row.statusCode} />
-      ),
+      render: (row) =>
+        compact ? (
+          <span className="work-order-progress-status-chips">
+            <StatusChip label={statusLabel(row.statusCode)} statusCode={row.statusCode} />
+            {row.delay === 'delayed' && <DelayChip delay="delayed" />}
+          </span>
+        ) : (
+          <StatusChip label={statusLabel(row.statusCode)} statusCode={row.statusCode} />
+        ),
     },
     /*
      * 계획 종료 — 「YY.MM.DD HH:mm」 가운데(사용자 지시 2026-12-03). 지연 열은 뺐다 — 넘긴 계획 종료를 빨강으로 적어 어느 줄이
@@ -258,9 +286,14 @@ export const WorkOrderTable = ({
     },
   ];
 
+  const columns = compact
+    ? allColumns.filter((column) => !COMPACT_HIDDEN.has(column.key))
+    : allColumns;
+
   if (isError) {
     return (
-      <section className="pane work-order-progress-pane" aria-label={t.title}>
+      <section className="pane po-board-pane work-order-progress-pane" aria-label={t.title}>
+        {head}
         <div className="banner-slot">
           <AlertBanner variant="error">{t.loadError}</AlertBanner>
         </div>
@@ -269,11 +302,15 @@ export const WorkOrderTable = ({
   }
 
   return (
-    <section className="pane work-order-progress-pane" aria-label={t.title}>
+    <section className="pane po-board-pane work-order-progress-pane" aria-label={t.title}>
+      {head}
       {/* 구획 제목 「목록」은 두지 않는다 — 표 하나뿐인 구획이라 제목이 보태는 것이 없다. 이름은 접근 이름으로만. */}
       {isLoading && <p role="status">{t.loading}</p>}
 
-      <div className="work-order-progress-table" {...rowPickHandlers}>
+      <div
+        className={compact ? 'work-order-progress-table is-compact' : 'work-order-progress-table'}
+        {...rowPickHandlers}
+      >
         <Table
           density="compact"
           caption={t.title}
