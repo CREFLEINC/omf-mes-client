@@ -166,6 +166,7 @@ const itemsOf = (lines: PickingLine[]): WholeLotItem[] => {
       plannedIssueQty: planned,
       excessQty: Math.max(0, planned - requested),
       fullyPicked: requested - picked <= 0,
+      noLotLeft: false,
     };
   });
 };

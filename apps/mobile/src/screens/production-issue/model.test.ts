@@ -96,6 +96,7 @@ const item = (overrides: Partial<WholeLotItem> = {}): WholeLotItem => ({
   plannedIssueQty: 200,
   excessQty: 50,
   fullyPicked: false,
+  noLotLeft: false,
   ...overrides,
 });
 
@@ -203,6 +204,18 @@ describe('M-01-16 자재 요약', () => {
 
     expect(
       recommendedLotsOf([B, S1], [item({ fullyPicked: true }), PAD]).map((lot) => lot.lotNo),
+    ).toEqual(['SP-1']);
+  });
+
+  it('#469 집을 LOT 없음은 서버 값 그대로 · 지금 집을 수 없는 추천 LOT(pickable 거짓)은 추천 목록에서 숨긴다', () => {
+    expect(
+      itemRowsOf([item({ fullyPicked: true, noLotLeft: true })]).map((row) => [
+        row.fullyPicked,
+        row.noLotLeft,
+      ]),
+    ).toEqual([[true, true]]);
+    expect(
+      recommendedLotsOf([{ ...B, pickable: false }, S1], [item(), PAD]).map((lot) => lot.lotNo),
     ).toEqual(['SP-1']);
   });
 
@@ -430,6 +443,19 @@ describe('M-01-16 출고 완료 실패', () => {
       ['I-10', ['ML-A', 'ML-B'], 150, 160, 10, 0],
       ['I-20', ['SP-1'], 60, 40, 0, 20],
     ]);
+
+    /* #469 나갈 LOT 이 없는 자재(집을 LOT 없음)는 자재 요약에서 코드 · 이름을 잇는다 — 없으면 번호로 보였다. */
+    const none = previewGroupsOf(
+      {
+        ...preview,
+        lots: [],
+        items: [{ itemId: 10, requestedQty: 150, issueQty: 0, excessQty: 0, shortageQty: 150 }],
+      },
+      [item()],
+    );
+    expect(
+      none.map((group) => [group.itemCode, group.itemName, group.uomCode, group.shortage]),
+    ).toEqual([['RM-1020', '커버 플레이트', 'EA', 150]]);
   });
 });
 

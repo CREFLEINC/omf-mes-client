@@ -41,6 +41,7 @@ import {
   type Blocker,
   type OrderDetail,
   type Preview,
+  type WholeLotItem,
 } from './model';
 import { OrderList } from './order-list';
 import { PickedLots, RecommendedLots } from './picked-lots';
@@ -75,6 +76,8 @@ type Sheet =
 interface Done {
   preview: Preview;
   goodsIssueNo: string;
+  /** 자재 요약 — 나간 LOT 이 없는 자재의 코드를 잇는다(#469). */
+  items: readonly WholeLotItem[];
 }
 
 /**
@@ -220,9 +223,11 @@ export const ProductionIssueScreen = () => {
           signal('confirm');
           const notes = [
             lot?.outside === true ? t.order.pickedOutside : null,
-            item?.fullyPicked === true
-              ? t.order.pickedFull(item.itemName, qtyText(Math.max(0, item.excessQty)))
-              : null,
+            item?.noLotLeft === true
+              ? t.order.pickedNoLot(item.itemName)
+              : item?.fullyPicked === true
+                ? t.order.pickedFull(item.itemName, qtyText(Math.max(0, item.excessQty)))
+                : null,
           ].filter((each): each is string => each !== null);
           setBanner({
             variant: 'success',
@@ -352,7 +357,11 @@ export const ProductionIssueScreen = () => {
           signal('confirm');
           setSheet(null);
           setBanner(null);
-          setDone({ preview: shown, goodsIssueNo: result.goodsIssueNo });
+          setDone({
+            preview: shown,
+            goodsIssueNo: result.goodsIssueNo,
+            items: detail.data?.items ?? [],
+          });
           queryClient.setQueryData(productionIssueKeys.order(pickingOrderId), result.pickingOrder);
           void queryClient.invalidateQueries({ queryKey: ['production-issue', 'orders'] });
         },
@@ -505,9 +514,16 @@ export const ProductionIssueScreen = () => {
             }}
           />
           {state === 'allPicked' ? (
-            <AlertBanner variant="success" title={t.order.allPicked}>
-              {t.order.allPickedBody}
-            </AlertBanner>
+            /* 집을 LOT 없는 자재가 있으면 「다 집었습니다」가 아니다(#469) — 출고 완료는 그대로 누를 수 있다. */
+            items.some((each) => each.noLotLeft) ? (
+              <AlertBanner variant="warning" title={t.order.allPickedNoLot}>
+                {t.order.allPickedBody}
+              </AlertBanner>
+            ) : (
+              <AlertBanner variant="success" title={t.order.allPicked}>
+                {t.order.allPickedBody}
+              </AlertBanner>
+            )
           ) : null}
           <RecommendedLots lots={recommended} uomOf={uomOf} />
           {preview.isPending ? <p role="status">{t.complete.previewLoading}</p> : null}
@@ -526,6 +542,7 @@ export const ProductionIssueScreen = () => {
       {sheet?.kind === 'confirm' && sheet.preview.mode === 'UNPICKED' ? (
         <UnpickedSheet
           preview={sheet.preview}
+          items={items}
           changed={sheet.changed}
           dropped={sheet.dropped}
           busy={complete.isPending}
@@ -540,6 +557,7 @@ export const ProductionIssueScreen = () => {
       {sheet?.kind === 'confirm' && sheet.preview.mode === 'PICKED' ? (
         <PickedSheet
           preview={sheet.preview}
+          items={items}
           changed={sheet.changed}
           dropped={sheet.dropped}
           busy={complete.isPending}
@@ -591,7 +609,7 @@ export const ProductionIssueScreen = () => {
 
 /** 결과 — 출고 번호 · LOT 수 · 방식 · 자재별 요청 · 출고 · 초과. 분할 LOT 이 없어 라벨 안내가 없다. */
 const DoneView = ({ done, onNext }: { done: Done; onNext: () => void }) => {
-  const groups = previewGroupsOf(done.preview);
+  const groups = previewGroupsOf(done.preview, done.items);
   const mode = done.preview.mode === 'UNPICKED' ? t.result.modeUnpicked : t.result.modePicked;
 
   return (

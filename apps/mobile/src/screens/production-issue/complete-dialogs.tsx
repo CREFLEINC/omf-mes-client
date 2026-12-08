@@ -5,7 +5,14 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '../../patterns/button';
 import { displayNameOf, LOT_HOLD_REASON, useCodeValues } from '../../patterns/code-values';
 import { plantShortDateTime } from '../../patterns/plant-time';
-import { previewGroupsOf, qtyText, type Blocker, type LotRow, type Preview } from './model';
+import {
+  previewGroupsOf,
+  qtyText,
+  type Blocker,
+  type LotRow,
+  type Preview,
+  type WholeLotItem,
+} from './model';
 import '../../patterns/item-sheet.css';
 
 const t = messages.productionIssue.complete;
@@ -70,6 +77,7 @@ const OneButton = ({ label, onClick }: { label: string; onClick: () => void }) =
  */
 export const UnpickedSheet = ({
   preview,
+  items,
   changed,
   dropped,
   busy,
@@ -77,13 +85,14 @@ export const UnpickedSheet = ({
   onConfirm,
 }: {
   preview: Preview;
+  items: readonly WholeLotItem[];
   changed: boolean;
   dropped: string[];
   busy: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) => {
-  const groups = previewGroupsOf(preview);
+  const groups = previewGroupsOf(preview, items);
   const [closed, setClosed] = useState<ReadonlySet<number>>(new Set());
   const anyOpen = groups.some((group) => !closed.has(group.itemId));
 
@@ -171,6 +180,7 @@ export const UnpickedSheet = ({
 /** 다 집은 지시서 — 알림 없이 일반 확인(LOT 수 · 요청 → 출고 · 초과). 집은 LOT 만 나간다. */
 export const PickedSheet = ({
   preview,
+  items,
   changed,
   dropped,
   busy,
@@ -178,13 +188,14 @@ export const PickedSheet = ({
   onConfirm,
 }: {
   preview: Preview;
+  items: readonly WholeLotItem[];
   changed: boolean;
   dropped: string[];
   busy: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) => {
-  const groups = previewGroupsOf(preview);
+  const groups = previewGroupsOf(preview, items);
   const excess = groups.some((group) => group.excess > 0);
 
   return (
@@ -205,6 +216,8 @@ export const PickedSheet = ({
             qtyText(group.issued),
             qtyText(group.excess),
           )}
+          {/* 집을 LOT 없이 모자란 채로 나가는 자재(#469) — 부족을 함께 보인다. */}
+          {group.shortage > 0 ? `, ${t.shortage(qtyText(group.shortage))}` : ''}
         </p>
       ))}
       {excess ? <AlertBanner variant="info" title={t.leftover} /> : null}
