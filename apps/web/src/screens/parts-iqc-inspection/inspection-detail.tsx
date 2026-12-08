@@ -838,19 +838,18 @@ const InspectionForm = (props: FormProps) => {
   const judgmentAcceptance = aqlPlan?.acceptanceNumber ?? versionAcceptance;
   const dimensions = specs.filter((s) => kindOf(s) === 'dimension');
   const checkItems = specs.filter((s) => kindOf(s) === 'check');
-  const defaultQty = String(
-    aqlPlan?.sampleSize ??
-      sampleQtyOf(
-        request.targetQty,
-        version === null
-          ? null
-          : {
-              samplingMethodCode: version.samplingMethodCode,
-              samplingRatio: version.samplingRatio ?? null,
-              samplingQty: version.samplingQty ?? null,
-            },
-      ),
+  /* 검사 기준의 시료 수 — 전수는 의뢰 수량, 개수 · 비율은 그 값으로 낸 개수(검사 수량 기본값 · 「시료 수」 칸 · omf-all-around#467). */
+  const planSampleQty = sampleQtyOf(
+    request.targetQty,
+    version === null
+      ? null
+      : {
+          samplingMethodCode: version.samplingMethodCode,
+          samplingRatio: version.samplingRatio ?? null,
+          samplingQty: version.samplingQty ?? null,
+        },
   );
+  const defaultQty = String(aqlPlan?.sampleSize ?? planSampleQty);
 
   const initial = useMemo((): PartsIqcForm => {
     /* 임시 저장한 회차는 저장한 검사일시 · 비고로 다시 연다(#247). */
@@ -1023,7 +1022,14 @@ const InspectionForm = (props: FormProps) => {
         form.checks[item.inspectionItemSpecId] === 'REJECTED' && defectsOf(form, item) === null,
     );
   const needsReason = overall !== null && expected !== null && overall !== expected;
-  const maxN = Math.max(0, ...dimensions.map((d) => d.measurementCount));
+  /*
+   * 「시료 수」 칸 — 검사 기준의 시료 수다. 치수 항목의 측정 횟수를 보이면 기준(n=5)과 달리 n=1 로 나왔다(omf-all-around#467).
+   * AQL 기준은 외관 시료가 「검사 조건」 줄에 있고 이 줄이 「치수 시료 수」라 종전대로 치수 항목의 측정 횟수다.
+   */
+  const sampleN =
+    aqlPlan === null
+      ? planSampleQty
+      : Math.max(0, ...dimensions.map((d) => d.measurementCount));
 
   /* AQL 은 찾은 불량 수만큼 불량 시료 줄을 싣는다 — 다시 열 때 줄 수로 불량 수를 되살린다(omf-all-around#264). */
   const measurementsOf = (): SubmitVariables['measurements'] =>
@@ -1414,7 +1420,7 @@ const InspectionForm = (props: FormProps) => {
             {
               key: 'sample',
               label: aqlPlan === null ? t.target.sample : t.target.sampleDimension,
-              value: t.target.sampleValue(maxN, versionAcceptance ?? 0),
+              value: t.target.sampleValue(sampleN, versionAcceptance ?? 0),
             },
           ]
         : []),
@@ -1695,7 +1701,7 @@ const InspectionForm = (props: FormProps) => {
                 <dt className="field-label">
                   {aqlPlan === null ? t.target.sample : t.target.sampleDimension}
                 </dt>
-                <dd>{t.target.sampleValue(maxN, versionAcceptance ?? 0)}</dd>
+                <dd>{t.target.sampleValue(sampleN, versionAcceptance ?? 0)}</dd>
               </div>
             </>
           )}
