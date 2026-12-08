@@ -139,41 +139,43 @@ const renderPane = (
 
 type User = ReturnType<typeof userEvent.setup>;
 
-/** LOT 줄을 눌러 입력 팝업을 연다(사용자 2026-11-02). */
-const openLot = async (user: User, lotNo = 'MLOT-8101'): Promise<HTMLElement> => {
-  const row = await screen.findByRole('button', { name: `${lotNo} 불량 내역 입력` });
-  await waitFor(() => expect(row).toBeEnabled());
-  await user.click(row);
-  const dialog = await screen.findByRole('dialog', { name: '불량 내역 등록' });
-  expect(within(dialog).getByText(lotNo)).toBeVisible();
-  return dialog;
-};
-
-/** 팝업에서 유형 · 수량(· 내용)을 넣는다. */
-const fillDefect = async (user: User, qty: string, description?: string): Promise<void> => {
-  await user.click(await screen.findByRole('combobox', { name: '불량 유형' }));
+/** LOT 줄에 유형 · 수량(· 내용)을 넣는다 — 팝업 없이 표 줄에서 바로(사용자 결정 2026-12-08 안 B). */
+const fillRow = async (
+  user: User,
+  qty: string,
+  lotNo = 'MLOT-8101',
+  description?: string,
+): Promise<void> => {
+  const code = await screen.findByRole('combobox', { name: `${lotNo} 불량 유형` });
+  await waitFor(() => expect(code).toBeEnabled());
+  await user.click(code);
   await user.click(await screen.findByRole('option', { name: 'D-SCR · 긁힘' }));
-  await user.type(screen.getByRole('textbox', { name: t.qty.label }), qty);
+  await user.type(screen.getByRole('textbox', { name: `${lotNo} 불량 수량` }), qty);
   if (description !== undefined)
-    await user.type(screen.getByRole('textbox', { name: t.description }), description);
+    await user.type(screen.getByRole('textbox', { name: `${lotNo} 불량 내용` }), description);
 };
 
-/** 팝업의 [불량 등록] → 확인 화면의 [불량 등록]. */
-const confirmDefect = async (user: User): Promise<void> => {
-  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: '불량 등록' }));
-  const confirm = await screen.findByRole('dialog', { name: '불량 내역을 등록하시겠습니까?' });
+/** 바닥 [불량 등록] → 확인 화면의 [불량 등록]. */
+const confirmDefect = async (user: User, count = 1): Promise<void> => {
+  const submit = screen.getByRole('button', { name: '불량 등록' });
+  await waitFor(() => expect(submit).toBeEnabled());
+  await user.click(submit);
+  const confirm = await screen.findByRole('dialog', {
+    name: `불량 내역 ${String(count)}건을 등록하시겠습니까?`,
+  });
   await user.click(within(confirm).getByRole('button', { name: '불량 등록' }));
 };
 
 describe('MaterialDefectPane (W-03-03)', () => {
-  it('고른 LOT 마다 한 줄씩 서고, 여러 LOT 도 각각 입력 팝업을 연다', async () => {
-    const user = userEvent.setup();
+  it('고른 LOT 마다 표에 한 줄씩 서고, 줄마다 유형 · 수량 · 내용 칸이 있다', async () => {
     renderPane([LOT, { ...LOT, lotId: 8102, lotNo: 'MLOT-8102' }]);
 
-    expect(await screen.findByRole('button', { name: 'MLOT-8101 불량 내역 입력' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'MLOT-8102 불량 내역 입력' })).toBeVisible();
-    const dialog = await openLot(user, 'MLOT-8102');
-    expect(within(dialog).getByRole('combobox', { name: '불량 유형' })).toBeVisible();
+    for (const lotNo of ['MLOT-8101', 'MLOT-8102']) {
+      expect(await screen.findByRole('combobox', { name: `${lotNo} 불량 유형` })).toBeVisible();
+      expect(screen.getByRole('textbox', { name: `${lotNo} 불량 수량` })).toBeVisible();
+      expect(screen.getByRole('textbox', { name: `${lotNo} 불량 내용` })).toBeVisible();
+    }
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('영향 생산 LOT 을 작업지시 기준 추정이라고 밝히며 보인다', async () => {
@@ -194,67 +196,78 @@ describe('MaterialDefectPane (W-03-03)', () => {
     expect(screen.queryByText('INSPECTION_PENDING')).not.toBeInTheDocument();
   });
 
-  it('불량 유형을 고르면(상세가 없으면) 바로 불량 수량 칸으로 옮겨 간다', async () => {
+  it('불량 유형을 고르면(상세가 없으면) 바로 그 줄 수량 칸으로 옮겨 간다', async () => {
     const user = userEvent.setup();
     renderPane([LOT]);
-    await openLot(user);
 
-    await user.click(await screen.findByRole('combobox', { name: '불량 유형' }));
+    const code = await screen.findByRole('combobox', { name: 'MLOT-8101 불량 유형' });
+    await waitFor(() => expect(code).toBeEnabled());
+    await user.click(code);
     await user.click(await screen.findByRole('option', { name: 'D-SCR · 긁힘' }));
-    await waitFor(() => expect(screen.getByRole('textbox', { name: t.qty.label })).toHaveFocus());
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'MLOT-8101 불량 수량' })).toHaveFocus(),
+    );
   });
 
-  it('[불량 등록]은 확인 화면을 거치고 [이전] · [취소]로는 등록하지 않는다', async () => {
+  it('입력이 없으면 [불량 등록]이 잠기고, 확인 화면의 [수정]으로는 등록하지 않는다', async () => {
     const user = userEvent.setup();
     const { writes } = renderPane([LOT]);
-    await openLot(user);
-    await fillDefect(user, '2');
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: '불량 등록' }));
+    expect(await screen.findByRole('button', { name: '불량 등록' })).toBeDisabled();
+    await fillRow(user, '2');
+    const submit = screen.getByRole('button', { name: '불량 등록' });
+    await waitFor(() => expect(submit).toBeEnabled());
+    await user.click(submit);
 
-    const confirm = await screen.findByRole('dialog', { name: '불량 내역을 등록하시겠습니까?' });
+    const confirm = await screen.findByRole('dialog', {
+      name: '불량 내역 1건을 등록하시겠습니까?',
+    });
     expect(within(confirm).getByText('MLOT-8101')).toBeVisible();
     expect(within(confirm).getByText('D-SCR · 긁힘')).toBeVisible();
     await user.click(within(confirm).getByRole('button', { name: '수정' }));
-    const form = await screen.findByRole('dialog', { name: '불량 내역 등록' });
-    await user.click(within(form).getByRole('button', { name: '취소' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('textbox', { name: 'MLOT-8101 불량 수량' })).toHaveValue('2');
     expect(writes).toHaveLength(0);
+  });
+
+  it('유형만 고르고 수량을 비우면 그 LOT 과 까닭을 단추 힌트로 알리고 잠근다', async () => {
+    const user = userEvent.setup();
+    renderPane([LOT]);
+    const code = await screen.findByRole('combobox', { name: 'MLOT-8101 불량 유형' });
+    await waitFor(() => expect(code).toBeEnabled());
+    await user.click(code);
+    await user.click(await screen.findByRole('option', { name: 'D-SCR · 긁힘' }));
+
+    const submit = screen.getByRole('button', { name: '불량 등록' });
+    expect(submit).toBeDisabled();
+    expect(submit.getAttribute('title')).toMatch(/^MLOT-8101 · /);
   });
 
   it('목록에 단위가 없으면 LOT 상세의 단위로 불량을 기록한다', async () => {
     const user = userEvent.setup();
     const { uomId: _omit, ...withoutUom } = LOT;
     const { writes } = renderPane([withoutUom]);
-    await openLot(user);
-    await fillDefect(user, '2');
-    await waitFor(() =>
-      expect(
-        within(screen.getByRole('dialog')).getByRole('button', { name: '불량 등록' }),
-      ).toBeEnabled(),
-    );
+    await fillRow(user, '2');
     await confirmDefect(user);
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(await writes[0]?.json()).toMatchObject({ lotId: 8101, uomId: 7, defectQty: 2 });
   });
 
-  it('LOT 상세에도 단위가 없으면 팝업에 막힌 까닭을 보이고 등록하지 않는다', async () => {
+  it('LOT 상세에도 단위가 없으면 단추 힌트에 막힌 까닭을 보이고 등록하지 않는다', async () => {
     const user = userEvent.setup();
     const { uomId: _omit, ...withoutUom } = LOT;
     renderPane([withoutUom], null);
-    const dialog = await openLot(user);
+    await fillRow(user, '2');
 
-    expect(
-      await within(dialog).findByText('LOT 단위를 확인할 수 없어 불량을 등록할 수 없습니다.'),
-    ).toBeVisible();
-    expect(within(dialog).getByRole('button', { name: '불량 등록' })).toBeDisabled();
+    const submit = screen.getByRole('button', { name: '불량 등록' });
+    await waitFor(() => expect(submit.getAttribute('title')).toBe(`MLOT-8101 · ${t.blocked.uom}`));
+    expect(submit).toBeDisabled();
   });
 
   it('자재 불량을 계정 세션으로 기록한다 — 사번 헤더를 싣지 않는다', async () => {
     const user = userEvent.setup();
     const { writes } = renderPane([LOT]);
-    await openLot(user);
-    await fillDefect(user, '2');
+    await fillRow(user, '2');
     await confirmDefect(user);
 
     await waitFor(() => expect(writes).toHaveLength(1));
@@ -269,46 +282,30 @@ describe('MaterialDefectPane (W-03-03)', () => {
     });
   });
 
-  /* 담당자 결정(#108) — 같은 불량이 거듭 기록되지 않게 성공하면 팝업을 닫고 LOT 줄에 등록 건수를 남긴다. */
-  it('기록이 성공하면 팝업을 닫고 LOT 줄에 「등록 1건」을 보인다', async () => {
+  /* 담당자 결정(#108) — 같은 불량이 거듭 기록되지 않게 성공하면 줄을 비우고 등록 건수를 남긴다. */
+  it('기록이 성공하면 줄을 비우고 「등록 완료 · 1건」을 보인다', async () => {
     const user = userEvent.setup();
     const { writes } = renderPane([LOT]);
-    await openLot(user);
-    await fillDefect(user, '5', '찍힘');
+    await fillRow(user, '5', 'MLOT-8101', '찍힘');
     await confirmDefect(user);
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(screen.getByText('등록 완료 · 1건')).toBeVisible();
+    await waitFor(() => expect(screen.getByText('등록 완료 · 1건')).toBeVisible());
+    expect(screen.getByRole('textbox', { name: 'MLOT-8101 불량 수량' })).toHaveValue('');
     expect(await screen.findByText('등록되었습니다.')).toBeInTheDocument();
+    expect(await writes[0]?.clone().json()).toMatchObject({ defectDescription: '찍힘' });
     expect(writes).toHaveLength(1);
+    expect(screen.getByRole('button', { name: '불량 등록' })).toBeDisabled();
   });
 
-  it('여러 LOT — 팝업은 입력만 받고, 바깥 [불량 등록] 한 번으로 모두 등록한 뒤 다시 누를 수 없다', async () => {
+  it('여러 LOT — 바닥 [불량 등록] 한 번으로 입력한 줄을 모두 등록한다', async () => {
     const user = userEvent.setup();
     const second = { ...LOT, lotId: 8102, lotNo: 'MLOT-8102' };
     const { writes } = renderPane([LOT, second]);
-    const outer = await screen.findByRole('button', { name: '불량 등록' });
-    expect(outer).toBeDisabled();
 
-    for (const [lotNo, qty] of [
-      ['MLOT-8101', '2'],
-      ['MLOT-8102', '3'],
-    ] as const) {
-      const dialog = await openLot(user, lotNo);
-      await fillDefect(user, qty);
-      await user.click(within(dialog).getByRole('button', { name: /^등록$/ }));
-      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    }
-    /* 아직 보내지 않은 입력은 「입력 완료 · 1건」, 바깥 [불량 등록]만 켜진다. */
-    expect(screen.getAllByText('입력 완료 · 1건')).toHaveLength(2);
-    expect(screen.getByRole('button', { name: '불량 등록' })).toBeEnabled();
+    await fillRow(user, '2', 'MLOT-8101');
+    await fillRow(user, '3', 'MLOT-8102');
     expect(writes).toHaveLength(0);
-
-    await user.click(screen.getByRole('button', { name: '불량 등록' }));
-    const confirm = await screen.findByRole('dialog', {
-      name: '불량 내역 2건을 등록하시겠습니까?',
-    });
-    await user.click(within(confirm).getByRole('button', { name: '불량 등록' }));
+    await confirmDefect(user, 2);
 
     await waitFor(() => expect(writes).toHaveLength(2));
     const bodies = await Promise.all(writes.map((request) => request.json()));
@@ -319,42 +316,40 @@ describe('MaterialDefectPane (W-03-03)', () => {
       ]),
     );
     await waitFor(() => expect(screen.getAllByText('등록 완료 · 1건')).toHaveLength(2));
-    expect(screen.queryByText('입력 완료 · 1건')).toBeNull();
     /* 묶음이 끝나면 오른쪽 아래 알림 한 번(사용자 2026-11-02). */
     expect(await screen.findAllByText('등록되었습니다.')).toHaveLength(1);
     expect(screen.getByRole('button', { name: '불량 등록' })).toBeDisabled();
   });
 
-  it('서버가 LOT 을 짚어 거절하면 확인 화면에 그 까닭을 보이고 등록 완료로 바꾸지 않는다', async () => {
+  it('빈 줄은 보내지 않고, 확인 화면에 등록하지 않는 LOT 수를 알린다', async () => {
     const user = userEvent.setup();
-    renderPane([LOT], 7, true);
-    await openLot(user);
-    await fillDefect(user, '1');
-    await confirmDefect(user);
+    const { writes } = renderPane([LOT, { ...LOT, lotId: 8102, lotNo: 'MLOT-8102' }]);
+    await fillRow(user, '2', 'MLOT-8102');
+    const submit = screen.getByRole('button', { name: '불량 등록' });
+    await waitFor(() => expect(submit).toBeEnabled());
+    await user.click(submit);
 
-    expect(
-      await within(screen.getByRole('dialog')).findByText('투입 기록이 없는 LOT 입니다.'),
-    ).toBeVisible();
-    expect(screen.queryByText('등록 완료 · 1건')).toBeNull();
-    expect(screen.queryByText('등록되었습니다.')).toBeNull();
+    const confirm = await screen.findByRole('dialog', {
+      name: '불량 내역 1건을 등록하시겠습니까?',
+    });
+    expect(within(confirm).getByText('MLOT-8102')).toBeVisible();
+    expect(within(confirm).queryByText('MLOT-8101')).toBeNull();
+    await user.click(within(confirm).getByRole('button', { name: '불량 등록' }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(await writes[0]?.json()).toMatchObject({ lotId: 8102 });
   });
 
-  const draftBoth = async (user: User): Promise<void> => {
-    for (const [lotNo, qty] of [
-      ['MLOT-8101', '2'],
-      ['MLOT-8102', '3'],
-    ] as const) {
-      const dialog = await openLot(user, lotNo);
-      await fillDefect(user, qty);
-      await user.click(within(dialog).getByRole('button', { name: /^등록$/ }));
-      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    }
-    await user.click(screen.getByRole('button', { name: '불량 등록' }));
-    const confirm = await screen.findByRole('dialog', {
-      name: '불량 내역 2건을 등록하시겠습니까?',
-    });
-    await user.click(within(confirm).getByRole('button', { name: '불량 등록' }));
-  };
+  it('서버가 LOT 을 짚어 거절하면 그 까닭을 보이고 등록 완료로 바꾸지 않는다', async () => {
+    const user = userEvent.setup();
+    renderPane([LOT], 7, true);
+    await fillRow(user, '1');
+    await confirmDefect(user);
+
+    expect(await screen.findByText(/투입 기록이 없는 LOT 입니다\./)).toBeVisible();
+    expect(screen.queryByText('등록 완료 · 1건')).toBeNull();
+    expect(screen.queryByText('등록되었습니다.')).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'MLOT-8101 불량 수량' })).toHaveValue('1');
+  });
 
   it('여러 LOT 중 실패한 LOT 만 남고, 다시 누르면 그 LOT 만 같은 내용 · 같은 멱등 키로 보낸다', async () => {
     const user = userEvent.setup();
@@ -364,17 +359,13 @@ describe('MaterialDefectPane (W-03-03)', () => {
       false,
       'fail-8102-once',
     );
-    await draftBoth(user);
+    await fillRow(user, '2', 'MLOT-8101');
+    await fillRow(user, '3', 'MLOT-8102');
+    await confirmDefect(user, 2);
 
     await waitFor(() => expect(screen.getByText('등록 완료 · 1건')).toBeVisible());
-    expect(screen.getByText('입력 완료 · 1건')).toBeVisible();
-    const retry = screen.getByRole('button', { name: '불량 등록' });
-    await waitFor(() => expect(retry).toBeEnabled());
-    await user.click(retry);
-    const confirm = await screen.findByRole('dialog', {
-      name: '불량 내역 1건을 등록하시겠습니까?',
-    });
-    await user.click(within(confirm).getByRole('button', { name: '불량 등록' }));
+    expect(screen.getByRole('textbox', { name: 'MLOT-8102 불량 수량' })).toHaveValue('3');
+    await confirmDefect(user, 1);
 
     await waitFor(() => expect(screen.getAllByText('등록 완료 · 1건')).toHaveLength(2));
     const tries = writes.filter((request) => request.url.includes('defect-records'));
@@ -391,12 +382,14 @@ describe('MaterialDefectPane (W-03-03)', () => {
   it('보내는 도중 그 LOT 선택을 풀어도 불량 구획이 잠긴 채로 남지 않는다', async () => {
     const user = userEvent.setup();
     renderPane([LOT, { ...LOT, lotId: 8102, lotNo: 'MLOT-8102' }], 7, false, 'hang-8102');
-    await draftBoth(user);
+    await fillRow(user, '2', 'MLOT-8101');
+    await fillRow(user, '3', 'MLOT-8102');
+    await confirmDefect(user, 2);
     await waitFor(() => expect(screen.getByText('등록 완료 · 1건')).toBeVisible());
 
     await user.click(screen.getByRole('button', { name: '마지막 선택 풀기' }));
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'MLOT-8101 불량 내역 입력' })).toBeEnabled(),
+      expect(screen.getByRole('combobox', { name: 'MLOT-8101 불량 유형' })).toBeEnabled(),
     );
   });
 });
