@@ -21,7 +21,7 @@ export const itemExtendedAttrs: Translated<typeof ko.itemExtendedAttrs> = {
   panes: {
     detail: 'Chi tiết mặt hàng',
     filter: 'Điều kiện tra cứu',
-    item: 'Mặt hàng',
+    item: 'Danh sách mặt hàng',
     itemOrigin: 'Thông tin gốc của mặt hàng',
     itemAttrs: 'Thuộc tính mở rộng',
   },
@@ -62,7 +62,8 @@ export const itemExtendedAttrs: Translated<typeof ko.itemExtendedAttrs> = {
       'Mặt hàng được nhận từ hệ thống ngoài. Hãy kiểm tra xem hệ thống gốc có dữ liệu hay không.',
     noMatchTitle: 'Không có mặt hàng khớp điều kiện',
     noMatchDescription: 'Hãy giảm bớt hoặc đặt lại điều kiện rồi tra cứu lại.',
-    notSelected: 'Chọn mặt hàng ở bên trái thì thông tin của mặt hàng đó hiện ở đây',
+    notSelected: 'Hãy chọn mặt hàng',
+    notSelectedDescription: 'Chọn trong danh sách để xem thông tin chi tiết.',
   },
   values: {
     empty: '—',

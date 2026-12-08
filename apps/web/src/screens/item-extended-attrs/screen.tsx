@@ -1,4 +1,4 @@
-import { AlertBanner, EmptyState, SkeletonText, Tabs, useToast } from '@crefle/web-ui';
+import { AlertBanner, EmptyState, Icon, SkeletonText, Tabs, useToast } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
@@ -601,7 +601,21 @@ export const ItemExtendedAttrsScreen = () => {
    * 선택 전·불러오는 중·실패를 각각 다른 화면으로 낸다 — 빈 값을 보이면 자료로 읽힌다.
    */
   const renderDetail = (): ReactNode => {
-    if (selectedItemId === null) return <EmptyState size="sm" title={t.empty.notSelected} />;
+    if (selectedItemId === null) {
+      return (
+        <EmptyState
+          size="sm"
+          /* 둥근 바탕 위 아이콘 · 제목 · 설명 — 검사 기준 화면 「검사 기준을 선택하세요」와 같은 모양(사용자 지시 2026-12-08). */
+          icon={
+            <span className="inspection-standard-empty-icon">
+              <Icon name="assignment" size={20} />
+            </span>
+          }
+          title={t.empty.notSelected}
+          description={t.empty.notSelectedDescription}
+        />
+      );
+    }
 
     if (itemDetail.isError) {
       return <LoadErrorBanner error={itemDetail.error} onRetry={() => void itemDetail.refetch()} />;

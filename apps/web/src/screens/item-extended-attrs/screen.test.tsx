@@ -346,7 +346,7 @@ const renderScreen = (routes: StubRoute[], search = '') => {
 const requestsTo = (requests: RecordedRequest[], pathname: string): RecordedRequest[] =>
   requests.filter((request) => request.url.pathname === pathname);
 
-const itemListPane = (): HTMLElement => screen.getByRole('region', { name: '품목' });
+const itemListPane = (): HTMLElement => screen.getByRole('region', { name: '품목 목록' });
 /** 조회 조건의 품목유형 선택칸. */
 const typeSelect = (): HTMLElement => screen.getByRole('combobox', { name: '품목유형' });
 
@@ -419,7 +419,7 @@ describe('ItemExtendedAttrsScreen — 품목 미선택 (M11)', () => {
     renderScreen([itemListRoute()]);
 
     expect(
-      await screen.findByText('좌측에서 품목을 고르면 여기에 그 품목의 정보가 보입니다'),
+      await screen.findByText('품목을 선택하세요'),
     ).toBeInTheDocument();
   });
 
@@ -646,7 +646,7 @@ describe('ItemExtendedAttrsScreen — 선택 수명 (M07)', () => {
     await user.click(screen.getByRole('checkbox', { name: '미사용 포함' }));
 
     expect(
-      await screen.findByText('좌측에서 품목을 고르면 여기에 그 품목의 정보가 보입니다'),
+      await screen.findByText('품목을 선택하세요'),
     ).toBeInTheDocument();
   });
 });
