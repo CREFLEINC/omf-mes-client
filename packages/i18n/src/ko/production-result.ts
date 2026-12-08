@@ -40,7 +40,7 @@ export const productionResult = {
       /** 단계 표시(C-5). LOT마다 처음부터 반복한다. */
       stepsLabel: 'LOT 작업 단계',
       steps: { input: '실적 입력', defect: '불량 등록', scan: '라벨 스캔' },
-      /** ② · ③ 의 [이전](사용자 지시 2026-11-19). ① · ② 의 [확인]은 공통 문구(`common.confirm`)다. */
+      /** ② 라벨 스캔의 [이전](사용자 지시 2026-11-19, omf-all-around#481). ① 의 [확인]은 공통 문구(`common.confirm`)다. */
       toGood: '이전',
       /** 잔량은 지금 넣을 칸 곁에만 둔다(C-21). */
       remaining: (qty: string): string => `잔량 ${qty}`,

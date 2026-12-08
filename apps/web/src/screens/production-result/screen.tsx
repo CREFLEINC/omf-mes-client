@@ -1910,7 +1910,7 @@ export const ProductionFlowScreen = () => {
     updateDefectRow(padTarget.key, { qty: '' });
   };
 
-  /** 불량 구획. LOT이 있으면 ② 불량 등록 단계, 없으면 안내 아래에 선다(불량만 등록). */
+  /** 불량 구획. LOT이 있으면 ① 실적 입력의 양품 칸 아래(omf-all-around#481), 없으면 안내 아래에 선다(불량만 등록). */
   const defectSection = (
     <section className="pr-defects" aria-label={t.flow.defects.title}>
       <div className="pr-sub">
@@ -2037,7 +2037,7 @@ export const ProductionFlowScreen = () => {
       />
     );
   /*
-   * 불량만 등록하는 화면에 들어오면 불량 줄 1개를 미리 둔다(사용자 지시 2026-11-16 — ② 불량 등록 단계와 같게).
+   * 불량만 등록하는 화면에 들어오면 불량 줄 1개를 미리 둔다(사용자 지시 2026-11-16 — 종전 ② 불량 등록 단계와 같게).
    * 들어올 때 한 번만이다. 저장한 뒤에는 「불량을 등록했습니다」만 남기고 줄을 다시 만들지 않는다.
    */
   useEffect(() => {
@@ -2284,7 +2284,7 @@ export const ProductionFlowScreen = () => {
         actionBar={
           /*
            * 버튼만(규칙 2·3). 일을 끝내는 버튼은 오른쪽, 빨간 주 버튼은 그때 할 일 하나 — 생산 중에는
-           * 단계의 [확인](③ 은 그 단계의 일), 계획 수량을 달성했거나 남은 LOT이 없으면 [작업지시 마감]. 마감했으면 버튼이 없다.
+           * 단계의 [확인](② 라벨 스캔은 그 단계의 일), 계획 수량을 달성했거나 남은 LOT이 없으면 [작업지시 마감]. 마감했으면 버튼이 없다.
            * ⛔ 초과라고 끄지도, 되묻지도 않는다 — 초과 생산은 허용이다(✓확정 QA #27).
            */
           <PuActionBar lead={leadRetry} label={messages.screenPatterns.actionBar.region}>

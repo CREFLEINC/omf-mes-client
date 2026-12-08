@@ -1713,7 +1713,7 @@ describe('ProductionFlowScreen — 잔여수량 초과', () => {
     await waitFor(() => expect(close).toBeEnabled());
     /* 달성 사실은 오른쪽 위 파란 안내 줄이, 막힌 이유는 하단 바가 말한다(개선 명세 ④-1). */
     expect(await screen.findByText(t.flow.work.planReached)).toBeInTheDocument();
-    /* 프린터는 ② 의 [확인](저장 → 라벨 출력)에서 본다 — ① 의 [확인]은 넘기기만 한다(사용자 지시 2026-11-19). */
+    /* 프린터는 ① 의 [확인](저장 → 라벨 출력)에서 본다(omf-all-around#481). */
     const output = await findOutput();
     expect(output).toBeDisabled();
     /* 프린터가 없다는 사실은 공통 메뉴 맨 위 줄 프린터 칩 한 곳만 말한다(#291) — 하단에 같은 말을 두지 않는다. */
@@ -2458,7 +2458,7 @@ describe('ProductionFlowScreen · 자동 종료는 한 번만 나간다', () => 
     expect(screen.getByText(t.flow.work.noLot)).toBeInTheDocument();
     /*
      * 불량만 등록하는 화면이다 — 「실적 입력」 제목 없이 불량 줄 1개가 미리 서고, 숫자판은 그 줄 수량을 받는다
-     * (사용자 지시 2026-11-16, ② 불량 등록 단계와 같게).
+     * (사용자 지시 2026-11-16, 종전 ② 불량 등록 단계와 같게).
      */
     expect(
       screen.queryByRole('heading', { name: t.flow.work.steps.input }),
@@ -2820,7 +2820,7 @@ describe('ProductionFlowScreen 불량', () => {
     await pickDefect(user, '찍힘');
     await user.type(within(defectSection()).getByLabelText(t.flow.defects.qty), '2');
 
-    /* 양품 없이 불량만이면 ② 의 [확인]이 라벨 없이 불량만 등록한다(사용자 지시 2026-11-16 · 2026-11-19). */
+    /* 양품 없이 불량만이면 ① 의 [확인]이 라벨 없이 불량만 등록한다(사용자 지시 2026-11-16 · 2026-11-19, omf-all-around#481). */
     expect(screen.queryByRole('button', { name: t.flow.output.issue })).not.toBeInTheDocument();
     const saveOnly = outputNow();
     expect(
