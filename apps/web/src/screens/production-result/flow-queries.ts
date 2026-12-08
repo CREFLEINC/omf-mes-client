@@ -33,6 +33,8 @@ export const productionFlowKeys = {
   lotDetail: (lotId: number) => ['production-flow', 'lot-detail', lotId] as const,
   completedLots: (workOrderId: number, page: number, size: number = COMPLETED_LOT_PAGE_SIZE) =>
     ['production-flow', 'completed-lots', workOrderId, page, size] as const,
+  workOrderLots: (workOrderId: number) =>
+    ['production-flow', 'work-order-lots', workOrderId] as const,
   item: (itemId: number) => ['production-flow', 'item', itemId] as const,
   serials: (lotId: number) => ['production-flow', 'serials', lotId] as const,
   printers: (documentTypeCode: DocumentTypeCode) =>
@@ -146,6 +148,35 @@ export const useCompletedLots = (
       );
 
       return data;
+    },
+  });
+};
+
+/** LOT별 현황이 한 번에 읽는 LOT 수 — 서버가 한 쪽을 200건으로 자른다. */
+export const WORK_ORDER_LOT_PAGE_SIZE = 200;
+
+/**
+ * 이 작업지시의 LOT 전부(선발행 슬롯 · 마감 · 폐번 모두) — 왼쪽 「LOT별 현황」의 줄(사용자 지시 2026-12-09).
+ * 제품 분리 자식 LOT 도 함께 오므로 화면이 부모 없는 LOT 만 줄로 세운다(`round-summary`).
+ */
+export const useWorkOrderLots = (
+  workOrderId: number | null,
+): UseQueryResult<{ items: Lot[]; truncated: boolean }> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: productionFlowKeys.workOrderLots(workOrderId ?? 0),
+    enabled: workOrderId !== null,
+    queryFn: async () => {
+      if (workOrderId === null) throw new Error('작업지시가 없으면 LOT 을 조회하지 않습니다.');
+
+      const data = await runRequest(() =>
+        client.GET('/trace/lots', {
+          params: { query: { workOrderId, page: 1, size: WORK_ORDER_LOT_PAGE_SIZE } },
+        }),
+      );
+
+      return { items: data.items, truncated: data.page.total > data.items.length };
     },
   });
 };

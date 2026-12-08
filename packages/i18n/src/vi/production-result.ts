@@ -24,6 +24,9 @@ export const productionResult: Translated<typeof ko.productionResult> = {
         cancel: 'Hủy',
       },
       workOrderProgress: 'Tiến độ toàn lệnh',
+      itemCode: 'Mã hàng',
+      workOrder: 'Lệnh sản xuất',
+      process: 'Công đoạn',
       workOrderProgressText: (good: string, target: string, uom: string): string =>
         `Đạt ${good} / Số lượng lệnh ${target}${uom === '' ? '' : ` ${uom}`}`,
       stepsLabel: 'Các bước làm LOT',
@@ -41,7 +44,6 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       printerNone: 'Chưa kết nối máy in',
       printerUnknown: 'Không xác định máy in',
       closed: 'Đã hoàn tất đóng lệnh sản xuất.',
-      completedLots: 'LOT đã đóng',
     },
     next: {
       noWorkOrder:
@@ -58,19 +60,32 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       tag: 'Phải in đủ thẻ nhận diện mới in được nhãn LOT. Vui lòng báo quản trị viên',
       defectDuplicate: 'Cùng một loại lỗi nằm ở hai dòng. Vui lòng xóa một dòng',
     },
+    rounds: {
+      title: 'Tình hình theo LOT',
+      progress: (done: number, total: number): string =>
+        `Đã đóng ${String(done)} / ${String(total)}`,
+      round: 'No.',
+      planned: 'Chuẩn',
+      good: 'Đạt',
+      defect: 'Lỗi',
+      state: 'Trạng thái',
+      states: { done: 'Đã đóng', current: 'Đang làm', waiting: 'Chờ', voided: 'Hủy số' },
+      unassigned: 'Lỗi đăng ký không có LOT',
+      total: 'Tổng',
+      empty: 'Không có LOT.',
+      pageNav: 'Chuyển trang LOT',
+      loadFailed: 'Không tải được danh sách LOT.',
+    },
     currentLot: {
       current: 'LOT hiện tại',
-      completed: 'LOT đã đóng',
       /** 이 화면에서 방금 마감한 LOT 표시(사용자 지시 2026-11-16). */
       justCompleted: 'Đã đóng',
-      completedEmpty: 'Không có LOT đã đóng.',
-      pageNav: 'Chuyển trang LOT đã đóng',
       unreliable: (lotNos: string): string =>
         `Máy chủ không xác định được một LOT hiện tại (LOT ${lotNos}). Đã chặn nhập để kết quả không gắn vào LOT khác. Vui lòng nhờ quản trị viên kiểm tra máy chủ đã là bản mới nhất chưa.`,
       loadFailed: 'Không tải được LOT hiện tại. Vui lòng kiểm tra kết nối rồi bấm «Thử lại».',
     },
     quantity: {
-      actual: 'Đạt',
+      actual: 'Số lượng đạt',
       invalid: 'Vui lòng nhập số lượng lớn hơn 0.',
     },
     defects: {
@@ -78,13 +93,12 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       add: 'Thêm lỗi',
       row: (index: number): string => `Lỗi ${String(index)}`,
       type: 'Loại lỗi',
-      choose: 'Chọn loại',
-      qty: 'Lỗi',
+      qty: 'Số lượng',
+      total: (qty: string): string => `Lần này ${qty}`,
+      cumulative: (qty: string): string => `Lũy kế ${qty}`,
       remove: (label: string): string => `Xóa ${label}`,
-      duplicate: 'Loại lỗi này đã có.',
       noProcess: 'W/O không có công đoạn nên không chọn được loại lỗi.',
-      emptyRows: 'Chưa có dòng lỗi',
-      emptyHint: 'Nhập dòng bằng [Thêm lỗi].',
+      emptyRows: 'Chưa đăng ký lỗi',
       pageNav: 'Chuyển trang dòng lỗi',
       cancel: 'Hủy',
       loading: 'Đang tải loại lỗi.',

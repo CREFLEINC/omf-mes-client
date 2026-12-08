@@ -192,6 +192,44 @@ export const useFitCount = (
   );
 
 /**
+ * 여러 열 격자(`display: grid`, `auto-fill` 열)에 들어가는 한 쪽 칸 수 — 열 수 × 들어가는 줄 수.
+ * 열 수는 그려진 격자의 열 정의에서 읽는다. 칸 높이는 가장 큰 칸이다. 나머지는 `useFitCount` 와 같다.
+ */
+export const useFitGridCount = (
+  ref: RefObject<HTMLElement | null>,
+  {
+    fallback = 6,
+    min = 1,
+    max = 60,
+    resetKey,
+  }: {
+    fallback?: number;
+    min?: number;
+    max?: number;
+    resetKey?: string;
+  } = {},
+): number =>
+  useFitMeasure(
+    ref,
+    fallback,
+    (box) => {
+      const cells = Array.from(box.children).filter(
+        (child): child is HTMLElement => child instanceof HTMLElement && child.offsetHeight > 0,
+      );
+      if (cells.length === 0) return null;
+      const style = getComputedStyle(box);
+      const columns = Math.max(1, style.gridTemplateColumns.split(' ').filter(Boolean).length);
+      const gap = Number.parseFloat(style.rowGap) || 0;
+      const cellHeight = Math.max(...cells.map((cell) => cell.offsetHeight));
+      if (cellHeight <= 0) return null;
+      const rows = Math.floor((box.clientHeight + gap) / (cellHeight + gap));
+
+      return Math.min(max, Math.max(min, rows * columns));
+    },
+    resetKey,
+  );
+
+/**
  * 표에 들어가는 한 쪽 줄 수. `ref` 는 표를 감싼 칸(높이가 정해진 칸), 머리 줄은 빼고 잰다.
  */
 export const useFitTableRows = (

@@ -7,7 +7,7 @@
  */
 import { AlertBanner, Button, Checkbox, Dialog } from '@crefle/web-ui';
 import type { ApiError } from '@omf-mes/api-client';
-import { messages, named } from '@omf-mes/i18n';
+import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -17,7 +17,7 @@ import type { SplitError } from '../../patterns/master';
 import { serverReasonOf } from '../../patterns/server-reason';
 import { masterName } from '../../patterns/master-name';
 import { OutboxStallBanner } from '../../patterns/outbox-stall-banner';
-import { formatPlantDateTime } from '../../patterns/plant-time';
+import { FitLine } from '../../patterns/fit-line';
 import { PopHeader } from '../../patterns/pop-header';
 import { soleProcessIdOf, usePopIdentity } from '../../patterns/pop-identity';
 import { PopSelect as Select } from '../../patterns/pop-select';
@@ -27,10 +27,10 @@ import {
   PuButton,
   PuChip,
   PuConfirm,
-  PuCount,
   PuEmpty,
   PuField,
   PuFlow,
+  PuIcon,
   PuInput,
   PuKeypad,
   PuNote,
@@ -43,7 +43,8 @@ import {
   PuUnit,
   puToast,
   useClientPage,
-  useFitCount,
+  useFitGridCount,
+  useFitTableRows,
   type PuKey,
   type PuTone,
 } from '../../patterns/pop-uniform';
@@ -60,15 +61,20 @@ import {
   areDefectRowsReady,
   checkDefectRows,
   defectLabelOf,
+  defectNameParts,
   groupDefectCodes,
+  sumDefectsByCode,
+  presetDefectCodes,
   toDefectInputs,
+  withPresetLines,
+  type DefectLine,
   type DefectRowDraft,
 } from './defect-draft';
 import { useResultEntry } from './entry-context';
 import { UnderReasonDialog } from './under-reason-dialog';
 import { ResultCorrectionAction } from './result-correction';
 import type { ProductionResult } from './result-correction-model';
-import { useHasResultRows } from './result-correction-queries';
+import { useHasResultRows, useWorkOrderResults } from './result-correction-queries';
 import { blockedReason as closeBlockedReason, WorkOrderCloseAction } from './wo-close-action';
 import { CLOSABLE_STATUSES } from './wo-close';
 import { useFlowGates, type FlowGateVerdict } from './flow-gating';
@@ -82,11 +88,11 @@ import {
   useWorkSessionEnd,
 } from './session';
 import {
-  COMPLETED_LOT_PAGE_SIZE,
   CurrentLotUnreliableError,
   defaultPrinter,
   latestIssue,
   useCompletedLots,
+  useWorkOrderLots,
   useCurrentLot,
   useLotDetail,
   useItem,
@@ -107,7 +113,6 @@ import {
   appliedGoodQty,
   canMatchIdentificationCount,
   chunkTargets,
-  completedLotPageBoundary,
   hasSucceededIdentificationPrint,
   judgeLotScan,
   missingIdentificationCount,
@@ -116,6 +121,7 @@ import {
   type DocumentIssueCreate,
 } from './flow-state';
 import { useOutbox, type OutboxEntry } from './outbox';
+import { buildRoundSummary } from './round-summary';
 import {
   GOOD_QTY_MAX_LENGTH,
   exceedsRemaining,
@@ -210,6 +216,17 @@ const rejectionText = (rejection: SplitError): string | null => {
   return text === '' ? null : text;
 };
 
+/** LOT 표와 그 아래 합계 표가 같은 열 폭을 쓴다 — 두 표의 칸이 위아래로 맞는다. */
+const RoundCols = () => (
+  <colgroup>
+    <col style={{ width: '13%' }} />
+    <col style={{ width: '20%' }} />
+    <col style={{ width: '20%' }} />
+    <col style={{ width: '18%' }} />
+    <col style={{ width: '29%' }} />
+  </colgroup>
+);
+
 /** P-02-04 생산 실적·인식표·생산 LOT 라벨·스캔 마감을 한 주소와 한 상태 흐름으로 묶는다. */
 export const ProductionFlowScreen = () => {
   const titleId = useId();
@@ -257,6 +274,19 @@ export const ProductionFlowScreen = () => {
       CLOSABLE_STATUSES.includes(workOrder.data.statusCode) &&
       progressQty === 0,
   );
+  /*
+   * 유형별 누적 불량 — 이 작업지시 실적(정정 체인의 끝)의 불량을 더한다(사용자 지시 2026-12-09). 한 쪽(200건)을 넘으면
+   * 일부만 더한 값이 되므로 칸마다의 누적은 두지 않는다. 전체 누적은 서버 진행 값(`progress.defectQty`)이다.
+   */
+  const workOrderResults = useWorkOrderResults(entry.workOrderId ?? 0, entry.workOrderId !== null);
+  const defectTotalsByCode = useMemo(
+    () =>
+      workOrderResults.data === undefined || workOrderResults.data.truncated
+        ? null
+        : sumDefectsByCode(workOrderResults.data.items),
+    [workOrderResults.data],
+  );
+  const workOrderDefectQty = workOrder.data?.progress?.defectQty ?? null;
 
   const [actualQty, setActualQty] = useState('');
   /*
@@ -269,11 +299,6 @@ export const ProductionFlowScreen = () => {
   const [closedHere, setClosedHere] = useState(false);
   /** 불량만 적은 저장의 결과 — 큐에 넣는 것이 곧 성공이라 넣자마자 알린다 */
   const [defectNotice, setDefectNotice] = useState<'saved' | 'queued' | null>(null);
-  /**
-   * 이미 있는 유형을 골랐을 때 그 유형이 있는 줄 — 줄을 만들거나 바꾸지 않고 그 줄을 강조하고 안내 라벨을
-   * 띄운다(사용자 지시 2026-11-16). 없으면 null.
-   */
-  const [duplicateRowKey, setDuplicateRowKey] = useState<string | null>(null);
   /** 이 화면에서 방금 마감한 LOT — 마감된 LOT 목록에서 강조한다(사용자 지시 2026-11-16). */
   const [justCompletedLotId, setJustCompletedLotId] = useState<number | null>(null);
   /**
@@ -290,6 +315,12 @@ export const ProductionFlowScreen = () => {
   const sentDefectRowKeys = useRef(new Map<string, string[]>());
   const defectCodes = useProcessDefectCodes(workOrder.data?.processId ?? null);
   const defectMajors = useMemo(() => groupDefectCodes(defectCodes.data ?? []), [defectCodes.data]);
+  /** 자주 나는 불량 유형은 처음부터 줄로 펼쳐 둔다 — 수량만 넣으면 된다. 나머지는 [불량 추가]로 더한다. */
+  const presetCodes = useMemo(() => presetDefectCodes(defectMajors), [defectMajors]);
+  const defectLines = useMemo(
+    () => withPresetLines(presetCodes, defectRows),
+    [presetCodes, defectRows],
+  );
   const [outputPhase, setOutputPhase] = useState<OutputPhase>('idle');
   /** 이 LOT 라벨이 인쇄에 성공해 서버에 보고됐는가. 그 뒤의 인쇄는 재출력(보고 없음)이다. */
   const isLotLabelPrinted = useRef(false);
@@ -318,7 +349,6 @@ export const ProductionFlowScreen = () => {
   /** [추가 투입] 확인 창(omf-all-around#480). */
   const [isExtraInputOpen, setIsExtraInputOpen] = useState(false);
   const navigate = useNavigate();
-  const [completedPage, setCompletedPage] = useState(1);
   const [appliedLotId, setAppliedLotId] = useState<number | null>(null);
   const [confirmedResultLotId, setConfirmedResultLotId] = useState<number | null>(null);
   /*
@@ -379,20 +409,11 @@ export const ProductionFlowScreen = () => {
   /* 왼쪽 「현재 LOT」 구획 접기(#295 시안). 화면 안의 보기일 뿐이다. */
   const [isLotFolded, setIsLotFolded] = useState(false);
   /*
-   * 마감된 LOT 은 왼쪽 구획에 목록으로 늘 보인다(사용자 지시 2026-11-16, 종전 [보기] 창). 한 쪽 건수는 구획 높이에
-   * 들어가는 만큼이다(#295 규칙 1) — 서버가 쪽으로 주는 목록이라 요청 size 만 바꾼다(조건·정렬은 그대로).
+   * 마감된 LOT 건수 — 작업을 끝냈는지(`isWorkFinished`)만 본다. 목록은 왼쪽 「LOT별 현황」 표가 대신한다(2026-12-09).
    */
-  const completedListRef = useRef<HTMLOListElement>(null);
-  const completedPageSize = useFitCount(completedListRef, { fallback: COMPLETED_LOT_PAGE_SIZE });
-  const completedSizeRef = useRef(completedPageSize);
-  useEffect(() => {
-    const previous = completedSizeRef.current;
-    if (previous === completedPageSize) return;
-    completedSizeRef.current = completedPageSize;
-    /* 쪽 크기가 바뀌어도 보던 첫 줄이 든 쪽에 머문다(규칙 15). */
-    setCompletedPage((page) => Math.floor(((page - 1) * previous) / completedPageSize) + 1);
-  }, [completedPageSize]);
-  const completedLots = useCompletedLots(entry.workOrderId, true, completedPage, completedPageSize);
+  const completedLots = useCompletedLots(entry.workOrderId, true, 1);
+  /* LOT별 현황 — 작업지시의 LOT 전부와 실적(정정 체인의 끝). */
+  const workOrderLots = useWorkOrderLots(entry.workOrderId);
   const isTagTarget = item.data === undefined ? null : requiresIdentificationTag(item.data);
   const serials = useSerials(currentLot.data?.lotId ?? null, isTagTarget === true);
   const tagIssueSummary = useTagIssueSummary(serials.data?.items ?? [], isTagTarget === true);
@@ -442,7 +463,7 @@ export const ProductionFlowScreen = () => {
    * 손대지 않은 빈 줄(유형·수량 모두 없음)은 없는 줄로 본다 — [불량 추가]만 누르고 둔 줄이나 LOT 없을 때 미리 둔
    * 줄이 있어도 불량이 없으면 그대로 [확인]을 누를 수 있어야 한다(사용자 지시 2026-11-19). 빈 줄은 본래 보내지 않는다.
    */
-  const filledDefectRows = defectRows.filter((row) => row.defectCodeId !== null || row.qty !== '');
+  const filledDefectRows = defectRows.filter((row) => row.qty !== '');
   const areDefectsReady = areDefectRowsReady(filledDefectRows);
   /** 양품 없이 불량만 적는다 — LOT·라벨로 이어지지 않는다. */
   const isDefectOnly = (parsedQty === null || parsedQty === 0) && defectInputs.length > 0;
@@ -557,9 +578,9 @@ export const ProductionFlowScreen = () => {
       forgetSentDefects(completedLot.lotId);
       setJustCompletedLotId(completedLot.lotId);
       setCompletedHereWorkOrderId(entry.workOrderId);
-      /* 방금 마감한 LOT 이 맨 위에 서게 첫 쪽으로 돌아가 다시 읽는다. */
-      setCompletedPage(1);
+      /* 마감 건수와 LOT별 현황을 다시 읽는다. */
       void completedLots.refetch();
+      void workOrderLots.refetch();
       setScanValue('');
       setScanMismatch(false);
       /* 마감한 LOT 의 수량을 다음 LOT 이 서기 전까지 남기지 않는다 — 다음 LOT 이 서면 그 계획 수량이 들어온다. */
@@ -798,11 +819,16 @@ export const ProductionFlowScreen = () => {
   };
 
   const onResultApplied = (outboxEntry: OutboxEntry): void => {
+    /* 저장이 서버에 닿았다 — 유형별 누적을 다시 읽는다. */
+    void workOrderResults.refetch();
     /* 이 저장에 실린 불량 줄만 비운다 — 앞서 쌓인 다른 항목이 적용될 때 지금 치는 줄을 지우지 않게. */
     const sentKeys = sentDefectRowKeys.current.get(outboxEntry.idempotencyKey);
     if (sentKeys !== undefined) {
       sentDefectRowKeys.current.delete(outboxEntry.idempotencyKey);
-      setDefectRows((rows) => rows.filter((row) => !sentKeys.includes(row.key)));
+      /* 보낸 줄은 수량만 비운다 — 더해 둔 유형 줄은 다음 LOT 에도 그대로 둔다. */
+      setDefectRows((rows) =>
+        rows.map((row) => (sentKeys.includes(row.key) ? { ...row, qty: '' } : row)),
+      );
       setActiveQty((current) => (sentKeys.includes(current) ? 'good' : current));
     }
     const allocation = outboxEntry.body.lotAllocations?.[0];
@@ -912,7 +938,6 @@ export const ProductionFlowScreen = () => {
     setDefectOpenWorkOrderId(null);
     isLotLabelPrinted.current = false;
     setIsLabelInHand(false);
-    setDuplicateRowKey(null);
     /* 손대지 않은 빈 줄(LOT 없음 때 미리 넣은 줄)은 새 LOT 으로 넘기지 않는다 — [LOT 라벨 출력]을 막지 않게. */
     setDefectRows((rows) => rows.filter((row) => row.defectCodeId !== null || row.qty !== ''));
     setScanValue('');
@@ -1078,56 +1103,41 @@ export const ProductionFlowScreen = () => {
         session: openSession.session,
       }),
     );
-    setDefectRows([]);
+    setDefectRows((rows) => rows.map((row) => ({ ...row, qty: '' })));
     setActiveQty('good');
     setDefectNotice(outbox.isOnline ? 'saved' : 'queued');
     puToast(outbox.isOnline ? t.flow.defects.saved : t.flow.defects.queued);
   };
 
   /**
-   * [불량 추가]는 빈 줄 하나를 더한다(#295 시안 — 「유형 선택」 칸이 빨간 테두리로 선다). 새 줄이 있는 쪽으로
-   * 넘기고 키패드는 그 줄 수량을 받는다. 유형·수량이 빈 줄은 지금처럼 저장을 잠근다(`areDefectRowsReady`).
+   * [불량 추가]는 고른 유형의 줄을 더한다 — 미리 펼친 유형과 이미 더한 유형은 후보에 없다. 새 줄이 있는 쪽으로
+   * 넘기고 키패드는 그 줄 수량을 받는다.
    */
-  const addDefectRow = (): void => {
+  const addDefectType = (defectCodeId: number): void => {
+    if (defectLines.some((line) => line.defectCodeId === defectCodeId)) return;
     const key = `defect-${String(nextDefectKey.current)}`;
     nextDefectKey.current += 1;
     setDefectNotice(null);
-    setDuplicateRowKey(null);
-    setDefectRows((rows) => [...rows, { key, defectCodeId: null, qty: '' }]);
+    setDefectRows((rows) => [...rows, { key, defectCodeId, qty: '' }]);
     setActiveQty(key);
-    defectPage.showIndex(defectRows.length);
+    defectPage.showIndex(defectLines.length);
   };
 
-  /** 줄의 유형을 고른다. 이미 다른 줄에 있는 유형이면 바꾸지 않고 그 줄을 강조한다(사용자 지시 2026-11-16). */
-  const pickDefectCode = (rowKey: string, defectCodeId: number): void => {
-    const taken = defectRows.find((row) => row.key !== rowKey && row.defectCodeId === defectCodeId);
-    setDuplicateRowKey(taken?.key ?? null);
-    if (taken !== undefined) {
-      /*
-       * 방금 [불량 추가]로 더한 빈 줄에서 고른 것이면 그 줄을 거둔다 — 같은 유형의 두 번째 줄은 생기지 않는다
-       * (종전 「유형을 고른 뒤에 줄이 생긴다」와 같은 결과). 키패드는 그 유형이 있는 줄로 간다.
-       */
-      const row = defectRows.find((candidate) => candidate.key === rowKey);
-      if (row !== undefined && row.defectCodeId === null && row.qty === '') {
-        setDefectRows((rows) => rows.filter((candidate) => candidate.key !== rowKey));
-        setActiveQty(taken.key);
-      }
-      return;
-    }
-    updateDefectRow(rowKey, { defectCodeId });
-  };
-
-  const updateDefectRow = (key: string, patch: Partial<DefectRowDraft>): void => {
-    setDefectRows((rows) => rows.map((row) => (row.key === key ? { ...row, ...patch } : row)));
+  /** 줄 수량을 바꾼다. 미리 펼친 유형 줄은 수량을 처음 넣을 때 `defectRows` 에 들어간다. */
+  const setDefectQty = (line: DefectRowDraft, qty: string): void => {
+    setDefectRows((rows) =>
+      rows.some((row) => row.key === line.key)
+        ? rows.map((row) => (row.key === line.key ? { ...row, qty } : row))
+        : [...rows, { key: line.key, defectCodeId: line.defectCodeId, qty }],
+    );
   };
 
   const removeDefectRow = (key: string): void => {
-    setDuplicateRowKey(null);
     setDefectRows((rows) => rows.filter((row) => row.key !== key));
     if (activeQty === key) setActiveQty('good');
   };
 
-  const activeDefectRow = defectRows.find((row) => row.key === activeQty) ?? null;
+  const activeDefectRow = defectLines.find((row) => row.key === activeQty) ?? null;
 
   const queueOutput = (): void => {
     if (!canOutput || lot === null || parsedQty === null || entry.workOrderId === null) return;
@@ -1579,7 +1589,7 @@ export const ProductionFlowScreen = () => {
     !isDefectOnly &&
     parsedQty !== null &&
     parsedQty <= 0 &&
-    defectRows.length === 0 &&
+    filledDefectRows.length === 0 &&
     defectNotice === null;
   const showsOverrunNote =
     isOverrun && !isQuantityLocked && parsedQty !== null && remaining !== null;
@@ -1595,20 +1605,60 @@ export const ProductionFlowScreen = () => {
     showsOverrunNote,
     isPlanAchieved,
     outbox.rejection !== null,
-    duplicateRowKey !== null,
     defectNotice ?? '',
   ].join('|');
   const defectListRef = useRef<HTMLUListElement>(null);
-  const defectPageSize = useFitCount(defectListRef, { fallback: 5, resetKey: defectFitKey });
-  const defectPage = useClientPage(defectRows, defectPageSize);
+  /* 칸은 여러 열 격자다 — 열 수 × 들어가는 줄 수. 재지 못할 때(첫 그림 전)는 미리 펼친 여섯과 더한 둘이 들어간다고 본다. */
+  const defectPageSize = useFitGridCount(defectListRef, { fallback: 8, resetKey: defectFitKey });
+  const defectPage = useClientPage(defectLines, defectPageSize);
 
   const uomLabel = uom.labelOf(lot?.uomId ?? workOrder.data?.uomId) ?? '';
-  const completedBoundary = completedLotPageBoundary(completedLots.data?.page);
+  /* LOT별 현황 — 한 쪽을 넘긴 실적은 일부만 더한 값이 되므로 수량을 모른다고 둔다. */
+  const roundSummary =
+    workOrderLots.data === undefined
+      ? null
+      : buildRoundSummary(
+          workOrderLots.data.items,
+          workOrderResults.data === undefined || workOrderResults.data.truncated
+            ? null
+            : workOrderResults.data.items,
+          lot?.lotId ?? null,
+        );
+  const roundRows = roundSummary?.rows ?? [];
+  const roundTableRef = useRef<HTMLDivElement>(null);
+  const roundPageSize = useFitTableRows(roundTableRef, { fallback: 8 });
+  const roundPage = useClientPage(roundRows, roundPageSize);
+  /* 지금 LOT 이 바뀌면 그 줄이 든 쪽을 보인다. */
+  const currentRoundIndex = roundRows.findIndex((row) => row.state === 'current');
+  const showRoundIndex = roundPage.showIndex;
+  useEffect(() => {
+    if (currentRoundIndex >= 0) showRoundIndex(currentRoundIndex);
+  }, [currentRoundIndex, roundPageSize, showRoundIndex]);
+  const roundTotals = roundRows.reduce(
+    (sum, row) => ({
+      planned: sum.planned + row.plannedQty,
+      good: sum.good === null || row.goodQty === null ? null : sum.good + row.goodQty,
+      defect: sum.defect === null || row.defectQty === null ? null : sum.defect + row.defectQty,
+    }),
+    { planned: 0, good: 0 as number | null, defect: roundSummary?.unassignedDefectQty ?? null },
+  );
+  const qtyOrDash = (qty: number | null): string => (qty === null ? '-' : formatQty(qty));
+  const roundStateTone = {
+    done: 'ok',
+    current: 'info',
+    waiting: 'idle',
+    voided: 'warn',
+  } as const;
   const withUnit = (qty: number): string => `${formatQty(qty)} ${uomLabel}`.trim();
   /* 품목은 이름으로 알아본다(C-21). 이름을 못 받으면 W/O의 품목 코드다. */
   const itemCode = item.data?.itemCode ?? workOrder.data?.itemCode ?? null;
+  /*
+   * 제목은 품목 이름이다(C-21). 이름이 길면 끝의 품목 코드가 말줄임에 가려져 코드는 제목 아래 따로 둔다(사용자 지시
+   * 2026-12-09 「품목코드도 안 보이고」). 이름을 못 받으면 코드가 제목이다.
+   */
+  const itemName = item.data?.itemName?.trim() ?? '';
   const itemTitle =
-    itemCode === null ? t.flow.currentLot.current : named(item.data?.itemName, itemCode);
+    itemCode === null ? t.flow.currentLot.current : itemName === '' ? itemCode : itemName;
   const workOrderGoodQty = workOrder.data?.progress?.goodQty ?? null;
   const isScanStep = step === 'scan';
   /** ② 라벨 스캔을 보고 있다 — [이전]으로 앞 단계를 보는 중이 아니다. */
@@ -1874,7 +1924,7 @@ export const ProductionFlowScreen = () => {
    * 키패드가 지금 넣는 칸(#295 규칙 8) — 양품과 불량 수량이 같은 키패드를 쓴다. 넣을 칸이 없으면 `null`.
    * ① 실적 입력은 양품 칸과 불량 줄이 한 화면이라(omf-all-around#481) 고른 불량 줄이 없으면 양품 칸이다.
    */
-  const padTarget: 'good' | DefectRowDraft | null =
+  const padTarget: 'good' | DefectLine | null =
     workerEntry.isMissing || isWorkOrderClosed || entry.workOrderId === null || isScanStep
       ? null
       : step === 'input'
@@ -1890,7 +1940,7 @@ export const ProductionFlowScreen = () => {
       : padTarget === 'good'
         ? t.flow.quantity.actual
         : (defectLabelOf(defectMajors, padTarget.defectCodeId) ??
-          t.flow.defects.row(defectRows.indexOf(padTarget) + 1));
+          t.flow.defects.row(defectLines.indexOf(padTarget) + 1));
   const pressKey = (key: PuKey): void => {
     if (padTarget === null || padLocked) return;
     const next = (value: string): string =>
@@ -1899,7 +1949,7 @@ export const ProductionFlowScreen = () => {
       setActualQty(next);
       return;
     }
-    updateDefectRow(padTarget.key, { qty: next(padTarget.qty) });
+    setDefectQty(padTarget, next(padTarget.qty));
   };
   const clearPad = (): void => {
     if (padTarget === null || padLocked) return;
@@ -1907,22 +1957,49 @@ export const ProductionFlowScreen = () => {
       setActualQty('');
       return;
     }
-    updateDefectRow(padTarget.key, { qty: '' });
+    setDefectQty(padTarget, '');
   };
 
-  /** 불량 구획. LOT이 있으면 ① 실적 입력의 양품 칸 아래(omf-all-around#481), 없으면 안내 아래에 선다(불량만 등록). */
+  /** [불량 추가]의 후보 — 이미 화면에 선 유형(미리 펼친 것 · 더한 것)은 뺀다. */
+  const shownDefectIds = new Set(defectLines.map((line) => line.defectCodeId));
+  const addableDefectOptions = defectOptions.filter(
+    (option) => !shownDefectIds.has(Number(option.value)),
+  );
+  /** 지금 넣은 불량 합계 — 제목 옆에 둔다. */
+  const defectTotal = defectInputs.reduce((sum, input) => sum + input.qty, 0);
+
+  /**
+   * 불량 구획. LOT이 있으면 ① 실적 입력의 양품 칸 아래(omf-all-around#481), 없으면 안내 아래에 선다(불량만 등록).
+   * 자주 나는 유형은 처음부터 줄로 펼쳐 두고(빼기 없음) 나머지는 [불량 추가]로 고른 유형의 줄을 더한다 — dx-vina
+   * 생산실적 입력과 같은 판(사용자 지시 2026-12-09). 수량이 빈 줄은 보내지 않는다.
+   */
   const defectSection = (
     <section className="pr-defects" aria-label={t.flow.defects.title}>
       <div className="pr-sub">
         <h3>{t.flow.defects.title}</h3>
-        <PuButton
-          size="sm"
-          disabled={areDefectsLocked || hasNoProcess}
-          aria-describedby={hasNoProcess ? noProcessId : undefined}
-          onClick={addDefectRow}
-        >
-          {t.flow.defects.add}
-        </PuButton>
+        {/* 지금 넣은 합(빨강)과 이 작업지시의 누적(회색) — 누적은 서버 진행 값이다. */}
+        {defectTotal > 0 && (
+          <span className="pr-dtotal">{t.flow.defects.total(withUnit(defectTotal))}</span>
+        )}
+        {workOrderDefectQty !== null && (
+          <span className="pr-dcum">{t.flow.defects.cumulative(withUnit(workOrderDefectQty))}</span>
+        )}
+        <div className="pr-dadd">
+          {/* 창 제목이 칸 이름을 따른다 — 「불량 유형 선택」. 단추 글은 [불량 추가]다. */}
+          <Select
+            aria-label={t.flow.defects.type}
+            value={null}
+            options={addableDefectOptions}
+            hideValue
+            actionLabel={t.flow.defects.add}
+            leadingIcon={<PuIcon name="plus" />}
+            disabled={areDefectsLocked || hasNoProcess || addableDefectOptions.length === 0}
+            aria-describedby={hasNoProcess ? noProcessId : undefined}
+            onChange={(value) => {
+              if (value !== null) addDefectType(Number(value));
+            }}
+          />
+        </div>
       </div>
       {hasNoProcess && (
         <PuNote tone="warn" id={noProcessId}>
@@ -1930,85 +2007,98 @@ export const ProductionFlowScreen = () => {
         </PuNote>
       )}
       {defectCodes.isError && <PuNote tone="bad">{t.flow.defects.loadFailed}</PuNote>}
-      {defectRows.length > 0 ? (
+      {defectLines.length > 0 ? (
         <>
-          {/* 칸 이름은 첫 줄 위에 한 번만 둔다. 줄마다 되풀이하지 않는다. */}
-          <div className="pr-dhead" aria-hidden="true">
-            <span>{t.flow.defects.type}</span>
-            <span>{t.flow.defects.qty}</span>
-            <span />
-          </div>
-          <ul ref={defectListRef} className="pr-drows pu-fit">
+          {/*
+           * 유형마다 칸 하나 — 이름은 위, 수량 칸과 단위는 아래(다른 POP 입력 화면의 칸 짜임, 사용자 지시 2026-12-09).
+           * 폭에 맞춰 여러 열로 선다. 이름은 자르지 않고 줄을 바꾼다.
+           */}
+          <ul ref={defectListRef} className="pr-dgrid pu-fit">
             {defectPage.items.map((row) => {
-              const index = defectRows.indexOf(row);
-              const rowName = t.flow.defects.row(index + 1);
+              const index = defectLines.indexOf(row);
+              const name =
+                defectLabelOf(defectMajors, row.defectCodeId) ?? t.flow.defects.row(index + 1);
+              const { major, minor } = defectNameParts(defectMajors, row.defectCodeId);
+              const cumulative =
+                defectTotalsByCode === null || row.defectCodeId === null
+                  ? null
+                  : (defectTotalsByCode.get(row.defectCodeId) ?? 0);
               const check = defectChecks.get(row.key);
+              const isTarget =
+                padTarget !== null && padTarget !== 'good' && padTarget.key === row.key;
               return (
+                /* 줄 어디를 눌러도 키패드가 그 줄 수량을 받는다 — 장갑 낀 손으로 좁은 칸을 겨누지 않게. */
                 <li
                   key={row.key}
-                  className={row.key === duplicateRowKey ? 'pr-drow is-duplicate' : 'pr-drow'}
-                  aria-label={rowName}
+                  className={['pr-dcell', isTarget && 'is-target', row.qty !== '' && 'is-filled']
+                    .filter(Boolean)
+                    .join(' ')}
+                  aria-label={name}
+                  onClick={() => {
+                    if (!areDefectsLocked) setActiveQty(row.key);
+                  }}
                 >
-                  {/* 유형은 칸 전체를 누르는 고르기 칸 → 선택 창(규칙 7). 비어 있으면 빨간 테두리(규칙 5). */}
-                  <Select
-                    aria-label={t.flow.defects.type}
-                    value={row.defectCodeId === null ? null : String(row.defectCodeId)}
-                    placeholder={t.flow.defects.choose}
-                    options={defectOptions}
-                    invalid={row.defectCodeId === null}
-                    disabled={areDefectsLocked}
-                    onClick={() => setActiveQty(row.key)}
-                    onChange={(value) => {
-                      if (value !== null) pickDefectCode(row.key, Number(value));
-                    }}
-                  />
+                  <div className="pr-dlabel">
+                    <span className="pr-dname">
+                      {/* 대분류가 하나뿐이면 칸마다 같은 머리를 되풀이하지 않는다. */}
+                      {defectMajors.length > 1 && major !== null && (
+                        <span className="pr-dmajor">{`${major} › `}</span>
+                      )}
+                      {minor ?? name}
+                    </span>
+                    {cumulative !== null && cumulative > 0 && (
+                      <span className="pr-dcellcum">
+                        {t.flow.defects.cumulative(formatQty(cumulative))}
+                      </span>
+                    )}
+                    {/* 더한 유형만 뺀다 — 이름 줄 오른쪽 끝의 작은 ✕(수량 칸과 겹치지 않게). */}
+                    {!row.preset && (
+                      <PuRemoveButton
+                        label={t.flow.defects.remove(name)}
+                        disabled={areDefectsLocked}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          removeDefectRow(row.key);
+                        }}
+                      />
+                    )}
+                  </div>
                   <div className="pu-row">
                     <PuInput
-                      aria-label={t.flow.defects.qty}
+                      aria-label={`${name} ${t.flow.defects.qty}`}
                       numeric
                       value={row.qty}
                       disabled={areDefectsLocked}
                       inputMode="decimal"
                       autoComplete="off"
-                      target={
-                        padTarget !== null && padTarget !== 'good' && padTarget.key === row.key
-                      }
-                      need={check !== undefined && (check.qtyMissing || check.qtyInvalid)}
+                      placeholder="0"
+                      target={isTarget}
+                      need={check !== undefined && row.qty !== '' && check.qtyInvalid}
                       onFocus={() => setActiveQty(row.key)}
-                      onChange={(event) =>
-                        updateDefectRow(row.key, { qty: quantityInput(event.target.value) })
-                      }
+                      onChange={(event) => setDefectQty(row, quantityInput(event.target.value))}
                     />
                     <PuUnit>{uomLabel}</PuUnit>
                   </div>
-                  <PuRemoveButton
-                    label={t.flow.defects.remove(rowName)}
-                    disabled={areDefectsLocked}
-                    onClick={() => removeDefectRow(row.key)}
-                  />
                 </li>
               );
             })}
           </ul>
           <PuPager
             label={t.flow.defects.pageNav}
-            total={defectRows.length}
+            total={defectLines.length}
             page={defectPage.page}
             pages={defectPage.pages}
             onPage={(next) => {
               defectPage.setPage(next);
               /* 쪽을 넘기면 그 쪽 첫 줄에 키패드가 넣는다(시안). */
-              const first = defectRows[(next - 1) * defectPageSize];
+              const first = defectLines[(next - 1) * defectPageSize];
               if (first !== undefined) setActiveQty(first.key);
             }}
           />
         </>
-      ) : (
-        <PuEmpty icon="list" title={t.flow.defects.emptyRows} hint={t.flow.defects.emptyHint} />
-      )}
-      {duplicateRowKey !== null && defectRows.some((row) => row.key === duplicateRowKey) && (
-        <PuNote live>{t.flow.defects.duplicate}</PuNote>
-      )}
+      ) : defectCodes.data !== undefined && !hasNoProcess ? (
+        <PuEmpty icon="list" title={t.flow.defects.empty} />
+      ) : null}
       {defectNotice !== null && (
         <PuNote live>
           {defectNotice === 'saved' ? t.flow.defects.saved : t.flow.defects.queued}
@@ -2037,16 +2127,14 @@ export const ProductionFlowScreen = () => {
       />
     );
   /*
-   * 불량만 등록하는 화면에 들어오면 불량 줄 1개를 미리 둔다(사용자 지시 2026-11-16 — 종전 ② 불량 등록 단계와 같게).
-   * 들어올 때 한 번만이다. 저장한 뒤에는 「불량을 등록했습니다」만 남기고 줄을 다시 만들지 않는다.
+   * 불량만 등록하는 화면(넣을 LOT 없음)에서는 숫자판이 받을 양품 칸이 없다 — 미리 펼친 첫 줄을 고른 채로 둔다
+   * (종전 「불량 줄 1개를 미리 둔다」와 같은 시작, 사용자 지시 2026-11-16).
    */
+  const firstDefectKey = defectLines[0]?.key ?? null;
   useEffect(() => {
-    if (!isNoLotDefectMode) return;
-    const key = `defect-${String(nextDefectKey.current)}`;
-    nextDefectKey.current += 1;
-    setDefectRows((rows) => (rows.length > 0 ? rows : [{ key, defectCodeId: null, qty: '' }]));
-    setActiveQty((current) => (current === 'good' ? key : current));
-  }, [isNoLotDefectMode]);
+    if (!isNoLotDefectMode || firstDefectKey === null) return;
+    setActiveQty((current) => (current === 'good' ? firstDefectKey : current));
+  }, [isNoLotDefectMode, firstDefectKey]);
   /* 라벨 출력 중에는 프린터를 바꾸지 못한다 — 나가는 도중에 대상이 바뀌면 어느 프린터로 갔는지 알 수 없다. */
   const isPrinterLocked =
     outputPhase === 'queued' ||
@@ -2183,7 +2271,8 @@ export const ProductionFlowScreen = () => {
               : t.overrun.noticeNoRemaining}
           </PuNote>
         )}
-        <PuField label={t.flow.quantity.actual} required htmlFor={actualQtyId}>
+        {/* 양품은 이름 위 · 수량 칸 아래의 칸 하나다 — 아래 불량 칸과 같은 짜임(사용자 지시 2026-12-09). */}
+        <PuField className="pr-good" label={t.flow.quantity.actual} required htmlFor={actualQtyId}>
           <div className="pu-row">
             <PuInput
               id={actualQtyId}
@@ -2319,7 +2408,14 @@ export const ProductionFlowScreen = () => {
         {/* 세 열(규칙 1·8): 왼쪽 380 현재 LOT, 가운데 단계 본문, 맨 오른쪽 키패드. */}
         <PuCols variant="lk">
           <PuSection
-            title={entry.workOrderId === null ? t.flow.currentLot.current : itemTitle}
+            /* 긴 품목 이름은 글자를 줄여 한 줄에 다 보인다 — 자르지 않는다(사용자 지시 2026-12-09). */
+            title={
+              entry.workOrderId === null ? (
+                t.flow.currentLot.current
+              ) : (
+                <FitLine text={itemTitle} className="pr-item-title" />
+              )
+            }
             fold={{
               label: t.flow.currentLot.current,
               folded: isLotFolded,
@@ -2346,17 +2442,29 @@ export const ProductionFlowScreen = () => {
               />
             ) : (
               <>
-                {/* W/O 번호 · 공정 · 긴급은 제목 아래 한 줄(#291 · 시안). */}
+                {/* 품목 코드 · W/O · 공정은 제목 아래 이름표와 값으로(#291 시안, 사용자 지시 2026-12-09). */}
                 {workOrder.data !== undefined && (
-                  <p className="pu-help pr-wo">
-                    {isEmergency(workOrder.data) && (
-                      <PuChip tone="bad">{messages.popChrome.header.emergency}</PuChip>
+                  <dl className="pu-kv pr-wo-kv">
+                    {itemCode !== null && (
+                      <>
+                        <dt>{t.flow.work.itemCode}</dt>
+                        <dd className="pu-mono">{itemCode}</dd>
+                      </>
                     )}
-                    <span className="pu-mono">{workOrder.data.workOrderNo}</span>
+                    <dt>{t.flow.work.workOrder}</dt>
+                    <dd>
+                      {isEmergency(workOrder.data) && (
+                        <PuChip tone="bad">{messages.popChrome.header.emergency}</PuChip>
+                      )}
+                      <span className="pu-mono">{workOrder.data.workOrderNo}</span>
+                    </dd>
                     {workOrder.data.processName != null && workOrder.data.processName !== '' && (
-                      <span>{` · ${workOrder.data.processName}`}</span>
+                      <>
+                        <dt>{t.flow.work.process}</dt>
+                        <dd>{workOrder.data.processName}</dd>
+                      </>
                     )}
-                  </p>
+                  </dl>
                 )}
 
                 {workOrder.isError && !isWorkOrderClosed && (
@@ -2459,48 +2567,127 @@ export const ProductionFlowScreen = () => {
                 <hr className="pu-sep" />
 
                 {/*
-                 * 마감된 LOT — 최근 마감 순 목록과 마감 일시(사용자 지시 2026-11-16). 구획 높이에 들어가는 만큼
-                 * 보이고 나머지는 쪽 넘김(규칙 1). ⚠ 서버는 LOT 생성 역순으로 준다 — 쪽 안에서는 마감 시각으로
-                 * 다시 줄 세운다.
+                 * LOT별 현황(사용자 지시 2026-12-09) — 이 작업지시의 LOT 마다 기준 · 양품 · 불량 · 상태를 한 표로.
+                 * 지금 LOT 줄을 강조하고 그 줄이 든 쪽을 보인다. 합계와 「LOT 없이 등록한 불량」은 표 아래에 늘 둔다.
                  */}
-                <section className="pr-completed" aria-label={t.flow.work.completedLots}>
+                <section className="pr-rounds" aria-label={t.flow.rounds.title}>
                   <div className="pr-sub">
-                    <h3>{t.flow.work.completedLots}</h3>
-                    {completedLots.data !== undefined && (
-                      <PuCount>{completedLots.data.page.total}</PuCount>
+                    <h3>{t.flow.rounds.title}</h3>
+                    {roundRows.length > 0 && roundSummary !== null && (
+                      <span className="pr-rounds-progress">
+                        {t.flow.rounds.progress(roundSummary.doneCount, roundRows.length)}
+                      </span>
                     )}
                   </div>
-                  {completedLots.data === undefined ? null : completedLots.data.items.length ===
-                    0 ? (
-                    <PuEmpty icon="box" title={t.flow.currentLot.completedEmpty} />
+                  {workOrderLots.isError ? (
+                    <PuNote tone="bad">{t.flow.rounds.loadFailed}</PuNote>
+                  ) : roundSummary === null ? null : roundRows.length === 0 ? (
+                    <PuEmpty icon="box" title={t.flow.rounds.empty} />
                   ) : (
-                    <ol ref={completedListRef} className="pr-lots pu-fit">
-                      {[...completedLots.data.items]
-                        .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
-                        .map((completedLot) => (
-                          <li
-                            key={completedLot.lotId}
-                            className={
-                              completedLot.lotId === justCompletedLotId ? 'is-new' : undefined
-                            }
-                          >
-                            <span className="pu-mono">{completedLot.lotNo}</span>
-                            {completedLot.lotId === justCompletedLotId && (
-                              <PuChip tone="ok">{t.flow.currentLot.justCompleted}</PuChip>
+                    <>
+                      <div ref={roundTableRef} className="pu-table-wrap pu-fit pr-round-wrap">
+                        <table className="pu-table pr-round-table">
+                          <RoundCols />
+                          <thead>
+                            <tr>
+                              <th className="mid" data-align="center">
+                                {t.flow.rounds.round}
+                              </th>
+                              <th className="num" data-align="center">
+                                {t.flow.rounds.planned}
+                              </th>
+                              <th className="num" data-align="center">
+                                {t.flow.rounds.good}
+                              </th>
+                              <th className="num" data-align="center">
+                                {t.flow.rounds.defect}
+                              </th>
+                              <th className="mid" data-align="center">
+                                {t.flow.rounds.state}
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {roundPage.items.map((row) => (
+                              <tr
+                                key={row.lotId}
+                                className={row.state === 'current' ? 'is-current' : undefined}
+                                aria-current={row.state === 'current' ? 'step' : undefined}
+                              >
+                                <td className="mid" data-align="center">
+                                  {row.round}
+                                </td>
+                                <td className="num" data-align="end">
+                                  {formatQty(row.plannedQty)}
+                                </td>
+                                <td className="num" data-align="end">
+                                  {row.state === 'waiting' ? '-' : qtyOrDash(row.goodQty)}
+                                </td>
+                                <td
+                                  className={
+                                    row.defectQty !== null && row.defectQty > 0
+                                      ? 'num pr-bad'
+                                      : 'num'
+                                  }
+                                  data-align="end"
+                                >
+                                  {row.state === 'waiting' ? '-' : qtyOrDash(row.defectQty)}
+                                </td>
+                                <td className="mid" data-align="center">
+                                  <PuChip tone={roundStateTone[row.state]}>
+                                    {row.lotId === justCompletedLotId
+                                      ? t.flow.currentLot.justCompleted
+                                      : t.flow.rounds.states[row.state]}
+                                  </PuChip>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      {/* 합계는 쪽과 상관없이 늘 보인다 — 같은 열 폭의 표를 표 아래에 하나 더 둔다. */}
+                      <table className="pu-table pr-round-table pr-round-foot">
+                        <RoundCols />
+                        <tbody>
+                          {roundSummary.unassignedDefectQty !== null &&
+                            roundSummary.unassignedDefectQty > 0 && (
+                              <tr>
+                                <th colSpan={3} scope="row" data-align="start">
+                                  {t.flow.rounds.unassigned}
+                                </th>
+                                <td className="num pr-bad" data-align="end">
+                                  {formatQty(roundSummary.unassignedDefectQty)}
+                                </td>
+                                <td data-align="center" />
+                              </tr>
                             )}
-                            <span className="pr-at">
-                              {formatPlantDateTime(completedLot.completedAt) ?? ''}
-                            </span>
-                          </li>
-                        ))}
-                    </ol>
+                          <tr className="pr-round-total">
+                            <th scope="row" data-align="start">
+                              {t.flow.rounds.total}
+                            </th>
+                            <td className="num" data-align="end">
+                              {formatQty(roundTotals.planned)}
+                            </td>
+                            <td className="num" data-align="end">
+                              {qtyOrDash(roundTotals.good)}
+                            </td>
+                            <td className="num" data-align="end">
+                              {qtyOrDash(roundTotals.defect)}
+                            </td>
+                            <td className="mid" data-align="center">
+                              {uomLabel}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </>
                   )}
                   <PuPager
-                    label={t.flow.currentLot.pageNav}
-                    total={completedLots.data?.page.total ?? 0}
-                    page={completedBoundary.page}
-                    pages={completedBoundary.totalPages}
-                    onPage={setCompletedPage}
+                    label={t.flow.rounds.pageNav}
+                    total={roundRows.length}
+                    page={roundPage.page}
+                    pages={roundPage.pages}
+                    onPage={roundPage.setPage}
                   />
                 </section>
 

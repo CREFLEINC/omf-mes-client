@@ -16,7 +16,7 @@ export const productionResult = {
       /** 라벨을 낸 뒤 왼쪽에 보이는 이 LOT 실적(사용자 지시 2026-11-16). */
       enteredResult: '입력한 실적',
       enteredGood: (qty: string, uom: string): string =>
-        `양품량 ${qty}${uom === '' ? '' : ` ${uom}`}`,
+        `양품 ${qty}${uom === '' ? '' : ` ${uom}`}`,
       /** 정정본에 유형 없이 남은 불량 몫의 이름표. */
       untypedDefect: '유형 없음',
       /** 수량 정정 뒤 이 LOT 누계를 다시 읽는 동안·실패 — 그동안 라벨에는 수량을 싣지 않는다. */
@@ -24,7 +24,7 @@ export const productionResult = {
       correctionRereadFailed:
         '정정한 LOT 수량을 불러오지 못했습니다. 「다시 시도」를 누르세요. 그때까지 라벨에는 수량이 찍히지 않습니다.',
       enteredDefect: (qty: string, uom: string): string =>
-        `불량량 ${qty}${uom === '' ? '' : ` ${uom}`}`,
+        `불량 ${qty}${uom === '' ? '' : ` ${uom}`}`,
       /** [추가 투입](omf-all-around#480) — 투입 기록이 있는 작업지시는 자재 투입을 건너뛰고 이 화면으로 온다. 더 넣을 때 확인 뒤 자재 투입으로. */
       extraInput: {
         action: '추가 투입',
@@ -35,8 +35,12 @@ export const productionResult = {
         cancel: '취소',
       },
       workOrderProgress: '작업지시 전체 진행',
+      /** 왼쪽 구획 제목 아래 이름표(사용자 지시 2026-12-09 — 품목 코드가 제목 말줄임에 가려졌다). */
+      itemCode: '품목 코드',
+      workOrder: '작업지시',
+      process: '공정',
       workOrderProgressText: (good: string, target: string, uom: string): string =>
-        `양품량 ${good} / 계획량 ${target}${uom === '' ? '' : ` ${uom}`}`,
+        `양품 ${good} / 계획 ${target}${uom === '' ? '' : ` ${uom}`}`,
       /** 단계 표시(C-5). LOT마다 처음부터 반복한다. */
       stepsLabel: 'LOT 작업 단계',
       steps: { input: '실적 입력', defect: '불량 등록', scan: '라벨 스캔' },
@@ -59,8 +63,6 @@ export const productionResult = {
       printerNone: '프린터 미연결',
       printerUnknown: '프린터 확인 불가',
       closed: '작업지시 마감이 완료되었습니다.',
-      /** 왼쪽 구획의 마감된 LOT 목록 제목(2026-11-16). */
-      completedLots: '마감된 LOT',
     },
     /**
      * 하단 바 「남은 일」(C-5). 머리말 없이 문장만, 끝 마침표 없이 쓴다. 앞의 것이 먼저다.
@@ -78,20 +80,37 @@ export const productionResult = {
       tag: '인식표를 모두 출력해야 LOT 라벨을 출력할 수 있습니다. 관리자에게 알려 주세요',
       defectDuplicate: '같은 불량 유형이 두 줄에 있습니다. 한 줄을 삭제해 주세요',
     },
+    /**
+     * 왼쪽 「LOT별 현황」(사용자 지시 2026-12-09) — 작업지시의 LOT 마다 기준 · 양품 · 불량 · 상태를 한 표로.
+     * 첫 열은 차수가 아니라 행 번호 「No.」다(사용자 지시 2026-12-09). 불량만 등록한 실적은 어느 LOT 에도 붙지 않아
+     * 따로 한 줄로 둔다.
+     */
+    rounds: {
+      title: 'LOT별 현황',
+      progress: (done: number, total: number): string => `마감 ${String(done)} / ${String(total)}`,
+      round: 'No.',
+      planned: '기준',
+      good: '양품',
+      defect: '불량',
+      state: '상태',
+      states: { done: '마감', current: '진행 중', waiting: '대기', voided: '폐번' },
+      unassigned: 'LOT 없이 등록한 불량',
+      total: '합계',
+      empty: 'LOT이 없습니다.',
+      pageNav: 'LOT 페이지 이동',
+      loadFailed: 'LOT을 불러오지 못했습니다.',
+    },
     currentLot: {
       current: '현재 LOT',
-      completed: '마감된 LOT',
       /** 이 화면에서 방금 마감한 LOT 표시(사용자 지시 2026-11-16). */
       justCompleted: '마감 완료',
-      completedEmpty: '마감된 LOT이 없습니다.',
-      pageNav: '마감된 LOT 페이지 이동',
       /** 서버가 현재 LOT 을 한 건으로 정하지 못했다(옛 서버) — 엉뚱한 LOT 에 실적이 붙지 않게 막는다. */
       unreliable: (lotNos: string): string =>
         `서버가 현재 LOT을 하나로 정하지 못했습니다(LOT ${lotNos}). 다른 LOT에 실적이 붙지 않도록 입력을 막았습니다. 관리자에게 서버가 최신 판인지 확인을 요청해 주세요.`,
       loadFailed: '현재 LOT을 불러오지 못했습니다. 연결을 확인하고 「다시 시도」를 눌러 주세요.',
     },
     quantity: {
-      actual: '양품량',
+      actual: '양품 수량',
       invalid: '0보다 큰 수량을 입력해 주세요.',
     },
     defects: {
@@ -99,14 +118,16 @@ export const productionResult = {
       add: '불량 추가',
       row: (index: number): string => `불량 ${String(index)}`,
       type: '불량 유형',
-      choose: '유형 선택',
-      qty: '불량량',
+      /** 칸 이름 줄의 수량 머리. 읽는 이름은 「유형 이름 수량」이다. */
+      qty: '수량',
+      /** 제목 옆 — 지금 넣은 불량 수량의 합. */
+      total: (qty: string): string => `이번 입력 ${qty}`,
+      /** 제목 옆은 작업지시 전체 누적(서버 진행 값), 칸 안은 그 유형의 누적(사용자 지시 2026-12-09). */
+      cumulative: (qty: string): string => `누적 ${qty}`,
       remove: (label: string): string => `${label} 삭제`,
-      duplicate: '이미 등록된 불량 유형입니다.',
       noProcess: '공정이 없는 W/O라 불량 유형을 고를 수 없습니다.',
-      /** 불량 줄이 하나도 없을 때(#295 시안). */
-      emptyRows: '불량 줄이 없습니다',
-      emptyHint: '[불량 추가]로 줄을 입력하세요.',
+      /** 라벨 스캔에서 [이전]으로 본 ① — 이 LOT 에 보낸 불량이 없을 때. */
+      emptyRows: '등록한 불량이 없습니다',
       pageNav: '불량 줄 페이지 이동',
       cancel: '취소',
       loading: '불량 유형을 불러오는 중입니다.',
@@ -300,7 +321,7 @@ export const productionResult = {
       loadFailed: '작업지시를 불러오지 못했습니다. 연결을 확인하고 「다시 시도」를 눌러 주세요.',
       fields: {
         orderQty: '계획량',
-        goodQty: '양품량 누계',
+        goodQty: '양품 누계',
         judgment: '판정',
         shortfallQty: '미달량',
         overageQty: '초과량',
@@ -479,7 +500,7 @@ export const productionResult = {
 
   quantity: {
     sectionLabel: '실적 입력',
-    goodQtyLabel: '양품량',
+    goodQtyLabel: '양품 수량',
     remarksLabel: '비고',
     keypadLabel: '수량 키패드',
     quickAdd: (step: number) => `＋${String(step)}`,

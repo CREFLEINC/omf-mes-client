@@ -44,7 +44,7 @@
   flex: none;
 }
 
-.pr-uniform .pr-col-body > .pr-completed,
+.pr-uniform .pr-col-body > .pr-rounds,
 .pr-uniform .pr-col-body > .pr-defects {
   flex: 1 1 0;
   min-height: 0;
@@ -53,17 +53,17 @@
   gap: 8px;
 }
 
-.pr-uniform .pr-completed > *,
+.pr-uniform .pr-rounds > *,
 .pr-uniform .pr-defects > * {
   flex: none;
 }
 
-.pr-uniform .pr-completed > .pu-fit,
+.pr-uniform .pr-rounds > .pu-fit,
 .pr-uniform .pr-defects > .pu-fit {
   flex: 1 1 0;
 }
 
-.pr-uniform .pr-completed > .pu-pager,
+.pr-uniform .pr-rounds > .pu-pager,
 .pr-uniform .pr-defects > .pu-pager {
   margin-left: auto;
 }
@@ -74,7 +74,22 @@
   row-gap: 4px;
 }
 
-/* 왼쪽 「현재 LOT」 */
+/* 왼쪽 「현재 LOT」 — 제목 아래 품목 코드 · 작업지시 · 공정 이름표(2026-12-09). */
+.pr-uniform .pr-wo-kv {
+  gap: 4px 14px;
+}
+
+.pr-uniform .pr-wo-kv dd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: normal;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .pr-uniform .pr-wo {
   display: flex;
   align-items: center;
@@ -159,47 +174,160 @@
   margin-left: auto;
 }
 
-.pr-uniform .pr-lots {
-  display: grid;
+/*
+ * 가운데 실적 입력 — 다른 POP 입력 화면(자재 불량 등록 등)처럼 이름은 위, 수량 칸은 아래인 칸으로 짠다(2026-12-09).
+ * 양품은 칸 하나, 불량은 유형마다 칸 하나를 폭에 맞춰 여러 열 격자로. 이름은 자르지 않고 줄을 바꾼다.
+ */
+.pr-uniform .pr-good {
+  width: min(100%, 360px);
+}
+
+.pr-uniform .pr-good > .pu-label {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--pu-text);
+}
+
+.pr-uniform .pr-good .pu-input {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.pr-uniform .pr-defects > .pr-sub {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.pr-uniform .pr-defects > .pr-sub > h3 {
+  flex: none;
+  white-space: nowrap;
+}
+
+.pr-uniform .pr-sub > .pr-dtotal {
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--pu-bad);
+  font-variant-numeric: tabular-nums;
+}
+
+.pr-uniform .pr-sub > .pr-dcum,
+.pr-uniform .pr-dcellcum {
+  color: var(--pu-text-3);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pr-uniform .pr-sub > .pr-dcum {
+  font-size: 15px;
+}
+
+.pr-uniform .pr-dcellcum {
+  flex: none;
+  margin-left: 4px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.pr-uniform .pr-sub > .pr-dadd {
+  margin-left: auto;
+}
+
+/* [불량 추가]는 고르기 칸이 아니라 단추로 보인다 — 누르면 유형 선택 창. */
+.pr-uniform .pr-dadd .pop-select__trigger {
+  width: auto;
+  min-height: 44px;
+  padding: 0 14px;
   gap: 6px;
+  font-weight: 600;
+}
+
+.pr-uniform .pr-dadd .pop-select__trigger > .pu-ic:first-child {
+  position: static;
+  transform: none;
+  color: inherit;
+}
+
+.pr-uniform .pr-dadd .pop-select__trigger > .pu-ic:last-child {
+  display: none;
+}
+
+.pr-uniform .pr-dgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px 20px;
   align-content: start;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.pr-uniform .pr-lots > li {
+/* 칸: 이름(위) · 수량 칸과 단위(아래). 이름이 두 줄이 되어도 같은 줄 칸들의 수량 칸 높이가 맞게 아래로 붙인다. */
+.pr-uniform .pr-dcell {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border: 1px solid var(--pu-line-2);
-  border-radius: var(--radius-md, 12px);
-  background: var(--pu-field);
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.pr-uniform .pr-dlabel {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pr-uniform .pr-dname {
+  flex: 0 1 auto;
+  min-width: 0;
   font-size: 14px;
-  min-width: 0;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--pu-text-2);
+  overflow-wrap: anywhere;
 }
 
-.pr-uniform .pr-lots > li .pu-mono {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-
-.pr-uniform .pr-lots > li .pr-at {
-  margin-left: auto;
+.pr-uniform .pr-dmajor {
   color: var(--pu-text-3);
-  font-size: 13px;
-  white-space: nowrap;
+  font-weight: 500;
 }
 
-/*
- * 가운데 불량 줄: 유형 고르기 | 수량 | 빼기. 수량 정정 창(`.pr-corr-defects`)은 `PuDialog` 가 본문 밖(body)에
- * 그려 `.pr-uniform` 아래가 아니다 — 같은 줄 모양을 그 창에도 건다.
- */
-.pr-uniform .pr-dhead,
-.pr-uniform .pr-drow,
+.pr-uniform .pr-dcell.is-filled .pr-dname {
+  color: var(--pu-text);
+  font-weight: 700;
+}
+
+.pr-uniform .pr-dcell.is-filled .pu-input {
+  color: var(--pu-bad);
+  font-weight: 700;
+}
+
+.pr-uniform .pr-dcell .pu-row .pu-input {
+  padding: 0 12px;
+}
+
+/* 더한 유형의 ✕ — 이름 줄 끝의 작은 아이콘(수량 칸 · 칸 테두리와 겹치지 않게). */
+.pr-uniform .pr-dlabel > .pu-btn.x {
+  flex: none;
+  margin-left: auto;
+  width: 24px;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pu-text-3);
+}
+
+.pr-uniform .pr-dlabel > .pu-btn.x .pu-ic {
+  width: 16px;
+  height: 16px;
+}
+
+/* 수량 정정 창(본문 밖 창이라 `.pr-uniform` 아래가 아니다): 유형 고르기 | 수량 | 빼기 줄 그대로. */
 .pr-corr-defects .pr-drow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 150px 48px;
@@ -207,13 +335,6 @@
   align-items: center;
 }
 
-.pr-uniform .pr-dhead {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--pu-text-2);
-}
-
-.pr-uniform .pr-drows,
 .pr-corr-defects .pr-drows {
   display: grid;
   gap: 8px;
@@ -223,60 +344,41 @@
   list-style: none;
 }
 
-.pr-uniform .pr-drow .pop-select,
 .pr-corr-defects .pr-drow .pop-select {
   min-width: 0;
 }
 
-.pr-uniform .pr-drow .pop-select > .pu-input,
 .pr-corr-defects .pr-drow .pop-select > .pu-input {
   width: 100%;
 }
 
-.pr-uniform .pr-drow .pu-row .pu-input,
 .pr-corr-defects .pr-drow .pu-row .pu-input {
   padding: 0 10px;
 }
 
-.pr-uniform .pr-drow .pu-unit,
 .pr-corr-defects .pr-drow .pu-unit {
   min-width: 0;
 }
 
-.pr-uniform .pr-drow .pu-btn.x,
 .pr-corr-defects .pr-drow .pu-btn.x {
   width: 48px;
   height: 48px;
 }
 
-/* 가운데 구획이 좁으면(1024 화면) 한 줄을 두 단으로 — 위는 유형, 아래는 수량·빼기. 칸 이름 줄은 거둔다. */
-.pr-uniform .pr-defects,
 .pr-corr-defects {
   container-type: inline-size;
 }
 
 @container (max-width: 380px) {
-  .pr-uniform .pr-dhead {
-    display: none;
-  }
-
-  .pr-uniform .pr-drow,
   .pr-corr-defects .pr-drow {
     grid-template-columns: minmax(0, 1fr) 48px;
     padding-bottom: 8px;
     border-bottom: 1px solid var(--pu-line-2);
   }
 
-  .pr-uniform .pr-drow > .pop-select,
   .pr-corr-defects .pr-drow > .pop-select {
     grid-column: 1 / -1;
   }
-}
-
-/* 이미 있는 유형을 고르면 그 줄을 강조한다(사용자 지시 2026-11-16). */
-.pr-uniform .pr-drow.is-duplicate .pop-select > .pu-input {
-  border-color: var(--pu-info);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--pu-info) 25%, transparent);
 }
 
 /* [불량 등록] 확인 창의 줄 */
@@ -337,7 +439,7 @@
 }
 
 /* 마감된 LOT 0건 안내는 남는 높이 안에서만 — 아래 [부품 교체]를 덮지 않는다. */
-.pr-uniform .pr-completed > .pu-empty {
+.pr-uniform .pr-rounds > .pu-empty {
   min-height: 0;
   padding: 8px;
 }
@@ -370,4 +472,188 @@
   color: inherit;
   font: inherit;
   font-weight: 700;
+}
+
+/*
+ * 낮은 화면(1024×768): 가운데 구획 높이가 모자라다. ① 실적 입력에서는 단계 줄을 걷고(구획 제목이 이미 「실적
+ * 입력」이다) 칸 사이를 줄인다.
+ */
+@media (max-height: 800px) {
+  .pr-uniform .pr-step .pr-col-body {
+    gap: 8px;
+  }
+
+  .pr-uniform .pr-step .pr-col-body:has(> .pr-good) > .pu-flow {
+    display: none;
+  }
+
+  .pr-uniform .pr-dgrid {
+    gap: 10px 14px;
+  }
+
+  /* 양품 칸은 이름을 왼쪽에 두어 한 줄로 — 불량 칸에 높이를 남긴다. */
+  .pr-uniform .pr-good {
+    width: 100%;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    column-gap: 12px;
+  }
+
+  .pr-uniform .pr-dcell .pu-row .pu-input,
+  .pr-uniform .pr-good .pu-input {
+    height: 44px;
+  }
+}
+
+/* 왼쪽 구획 제목(품목 이름) — 길면 글자를 줄여 한 줄에 다 보인다(`FitLine`, 사용자 지시 2026-12-09). */
+.pr-uniform .pr-lot > .pu-card-head h2 {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: visible;
+}
+
+.pr-uniform .pr-item-title {
+  display: block;
+  min-width: 0;
+}
+
+.pr-uniform .pr-item-title > .cut-hint-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 좁은 가운데 구획(1024): 불량 제목 줄을 한 줄로 — [불량 추가]는 ＋ 아이콘만, 합계 글자는 조금 작게. */
+.pr-uniform .pr-defects {
+  container-type: inline-size;
+}
+
+@container (max-width: 440px) {
+  .pr-uniform .pr-defects > .pr-sub > .pr-dtotal,
+  .pr-uniform .pr-defects > .pr-sub > .pr-dcum {
+    font-size: 13px;
+  }
+
+  .pr-uniform .pr-dadd .pop-select__trigger {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .pr-uniform .pr-dadd .pop-select__trigger > span {
+    display: none;
+  }
+}
+
+/*
+ * 왼쪽 「LOT별 현황」(2026-12-09) — LOT 표(쪽 넘김)와 그 아래 합계 표. 두 표는 같은 열 폭(`RoundCols`)이라 칸이
+ * 위아래로 맞는다. 지금 LOT 줄은 옅은 파랑 바탕.
+ */
+.pr-uniform .pr-rounds-progress {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pu-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.pr-uniform .pr-round-table {
+  table-layout: fixed;
+}
+
+.pr-uniform .pr-round-table th,
+.pr-uniform .pr-round-table td {
+  padding: 0 8px;
+}
+
+.pr-uniform .pr-round-table td {
+  height: 40px;
+}
+
+.pr-uniform .pr-round-table tbody tr.is-current > td {
+  background: color-mix(in srgb, var(--pu-info) 10%, transparent);
+  font-weight: 700;
+}
+
+.pr-uniform .pr-round-table td.pr-bad {
+  color: var(--pu-bad);
+  font-weight: 700;
+}
+
+.pr-uniform .pr-round-table .pu-chip {
+  max-width: 100%;
+}
+
+.pr-uniform .pr-round-foot {
+  border: 1px solid var(--pu-line-2);
+  border-radius: var(--radius-md, 12px);
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--pu-card-2);
+  overflow: hidden;
+}
+
+.pr-uniform .pr-round-foot th,
+.pr-uniform .pr-round-foot td {
+  height: 36px;
+  border-top: 0;
+  font-size: 14px;
+}
+
+.pr-uniform .pr-round-foot tr + tr > * {
+  border-top: 1px solid var(--pu-line-2);
+}
+
+.pr-uniform .pr-round-foot th {
+  text-align: left;
+  color: var(--pu-text-2);
+  font-weight: 600;
+}
+
+.pr-uniform .pr-round-total td {
+  font-weight: 700;
+}
+
+.pr-uniform .pr-round-total td.mid {
+  color: var(--pu-text-3);
+  font-weight: 500;
+}
+
+/* LOT 표 정렬 — 머리칸 가운데, 수량은 오른쪽, No. · 상태는 가운데(표 정렬 규칙). 공용 표 규칙보다 앞서게 겨눈다. */
+.pr-uniform .pr-round-table thead th {
+  text-align: center;
+}
+
+.pr-uniform .pr-round-table td.num {
+  text-align: right;
+}
+
+.pr-uniform .pr-round-table td.mid {
+  text-align: center;
+}
+
+.pr-uniform .pr-round-foot th[scope='row'] {
+  text-align: left;
+}
+
+/*
+ * 낮은 화면(1024×768): 왼쪽 구획이 짧아 LOT 줄이 들어갈 자리가 없다. 작업지시 전체 진행(LOT 표 합계와 겹치는 정보)을
+ * 걷고 표 줄 높이를 줄인다.
+ */
+@media (max-height: 800px) {
+  .pr-uniform .pr-lot .pr-progress,
+  .pr-uniform .pr-lot .pr-col-body > .pu-sep {
+    display: none;
+  }
+
+  .pr-uniform .pr-round-table td {
+    height: 34px;
+  }
+
+  .pr-uniform .pr-round-table thead th,
+  .pr-uniform .pr-round-foot th,
+  .pr-uniform .pr-round-foot td {
+    height: 30px;
+  }
 }
