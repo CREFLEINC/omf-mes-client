@@ -561,7 +561,11 @@ export const ProcessWorkspace = ({
       const result = await runPlanStep(
         client,
         editor.rows,
-        { productionOrderId: order.productionOrderId, uomId: order.uomId },
+        {
+          productionOrderId: order.productionOrderId,
+          uomId: order.uomId,
+          shiftStartOf: planShifts.shiftStart,
+        },
         confirm,
       );
       result.saved.forEach(({ key, plan: saved }) => editor.settle(key, saved));
