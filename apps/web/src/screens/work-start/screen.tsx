@@ -532,10 +532,15 @@ export const WorkStartScreen = () => {
    * 투입 기록이 이미 있는 작업지시는 자재 투입을 건너뛰고 생산 작업으로 보낸다(omf-all-around#480). 더 넣을 자재는
    * 생산 작업 화면의 [추가 투입]으로 간다. 기록을 확인하지 못하면 종전처럼 자재 투입으로 보낸다.
    */
+  const isRoutingRef = useRef(false);
   const goToWorkStep = (workOrderId: number): void => {
+    /* 확인하는 사이 다시 눌러도 한 번만 옮긴다 — 두 번 옮기면 같은 화면이 이력에 두 번 쌓인다. */
+    if (isRoutingRef.current) return;
+    isRoutingRef.current = true;
     void hasMaterialConsumption(client, workOrderId)
       .catch(() => false)
       .then((recorded) => {
+        isRoutingRef.current = false;
         if (recorded) {
           void navigate(`/pop/production-result?workOrderId=${String(workOrderId)}`);
           return;

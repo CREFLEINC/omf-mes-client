@@ -130,6 +130,8 @@ export interface StubOptions {
   consumptionCount?: number;
   /** 투입 기록 조회 실패 상태. */
   consumptionsStatus?: number;
+  /** 투입 기록 조회를 이 약속이 풀릴 때까지 붙든다 — 묻는 사이의 거듭 누름을 잰다. */
+  consumptionsGate?: Promise<void>;
   /** 고른 작업지시의 열린 세션. 기본은 없음. */
   openSessions?: Record<string, unknown>[];
   openSessionsStatus?: number;
@@ -368,12 +370,14 @@ const stub = (options: StubOptions = {}): { recorded: Recorded; fetch: StubFetch
     }
 
     if (url.pathname === '/production/material-consumptions') {
+      if (options.consumptionsGate !== undefined) await options.consumptionsGate;
       if (options.consumptionsStatus !== undefined) {
         return jsonResponse({ message: '실패' }, { status: options.consumptionsStatus });
       }
 
       const total = options.consumptionCount ?? 0;
-      const items = total > 0 ? [{ materialConsumptionId: 1, workOrderId: WORK_ORDER.workOrderId }] : [];
+      const items =
+        total > 0 ? [{ materialConsumptionId: 1, workOrderId: WORK_ORDER.workOrderId }] : [];
 
       return jsonResponse({ items, page: { page: 1, size: 1, total } });
     }

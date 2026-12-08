@@ -4212,9 +4212,7 @@ describe('ProductionFlowScreen — [추가 투입](#480)', () => {
     const dialog = await screen.findByRole('dialog', { name: t.flow.work.extraInput.title });
     expect(within(dialog).getByText(t.flow.work.extraInput.note)).toBeInTheDocument();
 
-    await user.click(
-      within(dialog).getByRole('button', { name: t.flow.work.extraInput.confirm }),
-    );
+    await user.click(within(dialog).getByRole('button', { name: t.flow.work.extraInput.confirm }));
 
     await waitFor(() => {
       expect(rendered.router?.state.location.pathname).toBe('/pop/material-input');
@@ -4231,9 +4229,7 @@ describe('ProductionFlowScreen — [추가 투입](#480)', () => {
       await within(bar()).findByRole('button', { name: t.flow.work.extraInput.action }),
     );
     const dialog = await screen.findByRole('dialog', { name: t.flow.work.extraInput.title });
-    await user.click(
-      within(dialog).getByRole('button', { name: t.flow.work.extraInput.cancel }),
-    );
+    await user.click(within(dialog).getByRole('button', { name: t.flow.work.extraInput.cancel }));
 
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: t.flow.work.extraInput.title })).toBeNull();

@@ -1965,6 +1965,31 @@ describe('P-02-01 작업 시작 — 투입 기록이 있으면 생산 작업으�
     });
   });
 
+  it('[작업 이어하기]를 연달아 눌러도 투입 기록은 한 번만 묻고 한 번만 옮긴다', async () => {
+    let release = (): void => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const rendered = renderScreen({
+      openSessions: [OPEN_SESSION],
+      consumptionCount: 1,
+      consumptionsGate: gate,
+    });
+
+    await pick(rendered);
+    const button = await screen.findByRole('button', { name: t.actions.continueToSession });
+    await rendered.user.dblClick(button);
+    release();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(PRODUCTION);
+    });
+    const asked = rendered.recorded.urls.filter((url) =>
+      String(url).includes('/production/material-consumptions'),
+    );
+    expect(asked).toHaveLength(1);
+  });
+
   it('[작업 이어하기] — 투입 기록 조회가 실패하면 자재 투입으로 간다', async () => {
     const rendered = renderScreen({ openSessions: [OPEN_SESSION], consumptionsStatus: 500 });
 

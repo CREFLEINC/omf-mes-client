@@ -70,13 +70,22 @@ const toLotOutcome = (
 /**
  * 담을 자재 LOT 이 이 작업지시로 출고된 것인지 본다(omf-all-around#480). 반제품은 출고로 받지 않으므로 보지 않는다.
  */
-const checkIssued = async (outcome: ScanOutcome, options: ScanLookupOptions): Promise<ScanOutcome> => {
-  if (outcome.kind !== 'material' || (outcome.material.wip ?? null) !== null || options.isIssuedLot === undefined) {
+const checkIssued = async (
+  outcome: ScanOutcome,
+  options: ScanLookupOptions,
+): Promise<ScanOutcome> => {
+  if (
+    outcome.kind !== 'material' ||
+    (outcome.material.wip ?? null) !== null ||
+    options.isIssuedLot === undefined
+  ) {
     return outcome;
   }
   const issued = await options.isIssuedLot(outcome.material.lotId);
 
-  return issued === false ? { kind: 'not-issued', code: outcome.code, lotNo: outcome.material.lotNo } : outcome;
+  return issued === false
+    ? { kind: 'not-issued', code: outcome.code, lotNo: outcome.material.lotNo }
+    : outcome;
 };
 
 /**
@@ -113,7 +122,8 @@ const lookupScan = async (
   );
 
   const exactLot = exact.items[0];
-  if (exactLot !== undefined) return checkIssued(toLotOutcome(draft, code, exactLot, options), options);
+  if (exactLot !== undefined)
+    return checkIssued(toLotOutcome(draft, code, exactLot, options), options);
 
   /* 2 — 외부 식별자. 여기서만 여러 건이 나올 수 있다. */
   const lots = await runRequest(() =>
