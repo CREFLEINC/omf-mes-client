@@ -13,7 +13,7 @@ import { EMPTY_ARRIVAL, nextArrivalSort, type ArrivalFilters } from './filters';
 import { OriginChip } from './progress-view';
 import { replenishmentKeys, useArrivalList, useLocationNames } from './queries';
 import { ReceiveDialog } from './receive-dialog';
-import { plantMinute, qtyWithUom } from './types';
+import { plantMinute, qtyWithUom, productionWarehouseText, warehouseText } from './types';
 import { ListEmptyRow } from '../../patterns/list-empty';
 import { PageNav } from '../../patterns/page-nav';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
@@ -103,7 +103,7 @@ export const ArrivalView = ({
                 { value: '', label: t.common.all },
                 ...productionWarehouses.map((row) => ({
                   value: String(row.warehouseId),
-                  label: row.warehouseName,
+                  label: warehouseText(row.warehouseCode, row.warehouseName),
                 })),
               ]}
               onChange={(value) => setDraft({ ...draft, warehouse: value })}
@@ -260,7 +260,13 @@ export const ArrivalView = ({
                     <td data-align="center">
                       <OriginChip origin={row.replenishmentOriginCode} />
                     </td>
-                    <td>{row.productionWarehouseName}</td>
+                    <td>
+                      {productionWarehouseText(
+                        productionWarehouses,
+                        row.productionWarehouseId,
+                        row.productionWarehouseName,
+                      )}
+                    </td>
                     <td>
                       {locationNames.get(row.destinationLocationId) ?? row.destinationLocationCode}
                     </td>

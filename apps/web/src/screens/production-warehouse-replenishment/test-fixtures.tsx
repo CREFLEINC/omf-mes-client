@@ -377,6 +377,7 @@ export const REQUESTS: MaterialIssueRequest[] = [
     replenishmentStatus: 'IN_PROGRESS',
     lineCount: 2,
     qtySummary: null,
+    destinationWarehouseId: 7002,
     destinationWarehouseName: '합성 생산창고 B',
     shortageQtyTotal: 200,
   }),

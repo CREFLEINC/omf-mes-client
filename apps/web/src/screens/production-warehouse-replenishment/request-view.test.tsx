@@ -104,7 +104,7 @@ describe('W-02-12 생산 창고 보충 — 요청 보기', () => {
     setupScreen({ settings: { ...SETTINGS, warehouses: [first] } });
 
     expect(await screen.findByRole('combobox', { name: tr.productionWarehouse })).toHaveTextContent(
-      '합성 생산창고 A',
+      'SYN-PW-A 합성 생산창고 A',
     );
     expect(await screen.findByRole('table', { name: t.items.listLabel })).toBeInTheDocument();
   });
@@ -115,7 +115,7 @@ describe('W-02-12 생산 창고 보충 — 요청 보기', () => {
     await pickItem(user, 1, 'SYN-IT-1 · 합성 동선');
 
     expect(screen.getByRole('combobox', { name: tr.productionWarehouse })).toHaveTextContent(
-      '합성 생산창고 A',
+      'SYN-PW-A 합성 생산창고 A',
     );
     expect(
       screen.queryByRole('dialog', { name: tr.warehouseChange.title }),
@@ -138,11 +138,11 @@ describe('W-02-12 생산 창고 보충 — 요청 보기', () => {
     await pickItem(user, 1, 'SYN-IT-1 · 합성 동선');
     const again = within(await screen.findByRole('dialog', { name: tr.warehousePick.title }));
     expect(again.getByRole('button', { name: tr.warehousePick.confirm })).toBeDisabled();
-    await user.click(again.getByRole('radio', { name: '합성 생산창고 B' }));
+    await user.click(again.getByRole('radio', { name: 'SYN-PW-B 합성 생산창고 B' }));
     await user.click(again.getByRole('button', { name: tr.warehousePick.confirm }));
 
     expect(screen.getByRole('combobox', { name: tr.productionWarehouse })).toHaveTextContent(
-      '합성 생산창고 B',
+      'SYN-PW-B 합성 생산창고 B',
     );
     /* 출고 자재 창고는 생산창고 B 의 관리 품목 값. */
     expect(screen.getByRole('combobox', { name: tr.sourceLabel(1) })).toHaveTextContent(
@@ -153,7 +153,7 @@ describe('W-02-12 생산 창고 보충 — 요청 보기', () => {
   it('#474 생산 창고를 고른 뒤에는 그 창고의 관리 품목만 고르고, 창고 고르기 창은 뜨지 않는다', async () => {
     const { user } = setupScreen({ managed: [...MANAGED, COPPER_B] });
 
-    await pickWarehouse(user, '합성 생산창고 B');
+    await pickWarehouse(user, 'SYN-PW-B 합성 생산창고 B');
     await user.click(await screen.findByRole('combobox', { name: tr.itemLabel(1) }));
     expect(await screen.findByRole('option', { name: 'SYN-IT-1 · 합성 동선' })).toBeInTheDocument();
     expect(
@@ -163,7 +163,7 @@ describe('W-02-12 생산 창고 보충 — 요청 보기', () => {
 
     expect(screen.queryByRole('dialog', { name: tr.warehousePick.title })).not.toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: tr.productionWarehouse })).toHaveTextContent(
-      '합성 생산창고 B',
+      'SYN-PW-B 합성 생산창고 B',
     );
   });
 
@@ -171,23 +171,23 @@ describe('W-02-12 생산 창고 보충 — 요청 보기', () => {
     const { user } = setupScreen();
 
     await pickItem(user, 1, 'SYN-IT-1 · 합성 동선');
-    await pickWarehouse(user, '합성 생산창고 B');
+    await pickWarehouse(user, 'SYN-PW-B 합성 생산창고 B');
     const confirm = within(await screen.findByRole('dialog', { name: tr.warehouseChange.title }));
     expect(confirm.getByText(tr.warehouseChange.body)).toBeInTheDocument();
     expect(confirm.getByText(tr.warehouseChange.question)).toBeInTheDocument();
     await user.click(confirm.getByRole('button', { name: tr.warehouseChange.cancel }));
     expect(screen.getByRole('combobox', { name: tr.productionWarehouse })).toHaveTextContent(
-      '합성 생산창고 A',
+      'SYN-PW-A 합성 생산창고 A',
     );
     expect(screen.getByRole('combobox', { name: tr.itemLabel(1) })).toHaveTextContent(
       'SYN-IT-1 · 합성 동선',
     );
 
-    await pickWarehouse(user, '합성 생산창고 B');
+    await pickWarehouse(user, 'SYN-PW-B 합성 생산창고 B');
     const again = within(await screen.findByRole('dialog', { name: tr.warehouseChange.title }));
     await user.click(again.getByRole('button', { name: tr.warehouseChange.confirm }));
     expect(screen.getByRole('combobox', { name: tr.productionWarehouse })).toHaveTextContent(
-      '합성 생산창고 B',
+      'SYN-PW-B 합성 생산창고 B',
     );
     expect(screen.getByRole('combobox', { name: tr.itemLabel(1) })).toHaveTextContent(
       tr.itemPlaceholder,
@@ -261,7 +261,7 @@ describe('W-02-12 생산 창고 보충 — 요청 보기', () => {
   it('[보충 대상 불러오기]는 기준 아래 품목을 「유지량 − 쓸 수 있는 양」으로 채운다', async () => {
     const { user } = setupScreen();
 
-    await pickWarehouse(user, '합성 생산창고 A');
+    await pickWarehouse(user, 'SYN-PW-A 합성 생산창고 A');
     await (await table()).findAllByRole('row');
     await user.click(await screen.findByRole('button', { name: tr.loadBelow }));
 

@@ -27,6 +27,8 @@ import {
   statusLabel,
   type ReplenishmentRequestView,
   type ReplenishmentStatus,
+  productionWarehouseText,
+  warehouseText,
 } from './types';
 
 const t = messages.productionWarehouseReplenishment;
@@ -157,7 +159,7 @@ export const ProgressView = ({
                 { value: '', label: t.common.all },
                 ...productionWarehouses.map((row) => ({
                   value: String(row.warehouseId),
-                  label: row.warehouseName,
+                  label: warehouseText(row.warehouseCode, row.warehouseName),
                 })),
               ]}
               onChange={(value) => setDraft({ ...draft, warehouse: value })}
@@ -271,7 +273,13 @@ export const ProgressView = ({
                   <td data-align="center">
                     <OriginChip origin={request.origin} />
                   </td>
-                  <td>{request.productionWarehouseName}</td>
+                  <td>
+                    {productionWarehouseText(
+                      productionWarehouses,
+                      request.productionWarehouseId,
+                      request.productionWarehouseName,
+                    )}
+                  </td>
                   <td>{request.sourceWarehouseName}</td>
                   <td data-align="center">{String(request.lineCount)}</td>
                   {qtyCells(request).map((text, index) => (
@@ -329,7 +337,13 @@ export const ProgressView = ({
         {body()}
       </section>
       <RunTable plantId={plantId} settings={settings} />
-      {selectedId !== null && <DetailPanel requestId={selectedId} onClose={() => onSelect(null)} />}
+      {selectedId !== null && (
+        <DetailPanel
+          requestId={selectedId}
+          productionWarehouses={productionWarehouses}
+          onClose={() => onSelect(null)}
+        />
+      )}
     </>
   );
 };

@@ -38,7 +38,7 @@ describe('W-02-12 생산 창고 보충 — 도착 대기 보기', () => {
     const one = await rowOf('SYN-GI-91');
     expect(one.getByText('SYN-MIR-02')).toBeInTheDocument();
     expect(one.getByText(t.origin.DIRECT)).toBeInTheDocument();
-    expect(one.getByText('합성 생산창고 A')).toBeInTheDocument();
+    expect(one.getByText('SYN-PW-A 합성 생산창고 A')).toBeInTheDocument();
     /* 서버가 둔 위치는 코드(SYS-STAGING) 대신 역할 이름(G2 확인 2). */
     expect(await one.findByText('적치 대기')).toBeInTheDocument();
     expect(one.queryByText('SYS-STAGING')).toBeNull();
@@ -128,7 +128,7 @@ describe('W-02-12 생산 창고 보충 — 도착 대기 보기', () => {
     const { user, writes } = setupScreen({ route: ARRIVAL });
 
     /* 행의 다른 칸을 눌러서는 열리지 않는다 — 단추로만 연다(#472). */
-    await user.click((await rowOf('SYN-GI-91')).getByText('합성 생산창고 A'));
+    await user.click((await rowOf('SYN-GI-91')).getByText('SYN-PW-A 합성 생산창고 A'));
     expect(screen.queryByRole('dialog')).toBeNull();
     await user.click((await rowOf('SYN-GI-91')).getByRole('button', { name: ta.receiveOne }));
     const dialog = within(await screen.findByRole('dialog', { name: `${tr.title} SYN-GI-91` }));
