@@ -294,32 +294,16 @@ export const productionWarehouseReplenishment = {
       elapsed: '경과',
       action: '받기',
     },
-    selectAll: '이 쪽 모두 고르기',
-    selectRow: (no: string): string => `${no} 고르기`,
     lotCount: (item: string, count: number): string => `${item}, LOT ${String(count)}개`,
     itemCount: (count: number): string => `${String(count)}품목`,
     expand: (no: string): string => `${no} 품목 펼치기`,
     elapsed: (days: number): string => `${String(days)}일`,
     receiveOne: '하나씩 받기',
+    /** 목록 위 안내(omf-all-around#472) — 수령은 현장 PDA 가 원칙, 관리웹은 예외. */
+    pdaNote:
+      '수령은 현장 PDA(생산창고 입고)에서 합니다. PDA를 쓸 수 없을 때만 「하나씩 받기」로 받으세요.',
     footNote: '출고 때 재고는 이미 생산 창고에 들어왔습니다. 수령은 도착을 기록합니다.',
-    bulk: (count: number): string => `선택한 ${String(count)}장 수령(차이 없음)`,
-    bulkBlocked: '받을 출고를 고르세요.',
     empty: '받을 출고가 없습니다',
-  },
-  bulkDialog: {
-    title: (count: number): string => `${String(count)}장을 출고 수량 그대로 받습니다`,
-    body: '받은 수량이 다르면 취소하고 행의 「하나씩 받기」로 받으세요. 구역을 나눈 생산 창고는 받으면 적치 지시가 생깁니다.',
-    cancel: '취소',
-    submit: '수령',
-  },
-  bulkResult: {
-    title: '수령 결과',
-    received: (count: number): string => `받음 ${String(count)}장`,
-    already: (no: string): string =>
-      `${no} 은 그사이 다른 곳(모바일 생산창고 입고 등)에서 이미 받았습니다.`,
-    failed: (no: string, message: string): string => `${no} 을 받지 못했습니다. ${message}`,
-    putaway: '구역을 나눈 생산 창고로 받은 출고는 적치 지시가 생깁니다(모바일 적치).',
-    close: '확인',
   },
   receiveDialog: {
     title: (no: string): string => `수령, ${no}`,
@@ -336,6 +320,11 @@ export const productionWarehouseReplenishment = {
     reasonLabel: (item: string): string => `${item} 차이 사유`,
     reasonPlaceholder: '사유 고르기',
     receivedPlaceholder: '받은 수량을 입력하세요',
+    /** 관리웹 수령은 예외(omf-all-around#472). */
+    exceptionWarning:
+      'PDA를 쓸 수 없을 때만 관리웹에서 받습니다. 받은 수량은 현장에서 확인한 값으로 입력하세요.',
+    exceptionConfirm: 'PDA로 받을 수 없어 관리웹에서 처리합니다',
+    exceptionRequired: '관리웹에서 처리하는 까닭을 확인하는 칸을 체크하세요.',
     qtyInvalid: (item: string, issued: string): string =>
       `${item}: 받은 수량은 0 이상, 출고 ${issued} 이하로 넣으세요.`,
     reasonRequired: (item: string): string => `${item}: 받은 수량이 다르면 차이 사유를 고르세요.`,

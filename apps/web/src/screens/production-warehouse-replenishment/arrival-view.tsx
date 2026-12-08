@@ -1,22 +1,15 @@
-import { AlertBanner, Button, Checkbox, Dialog, Skeleton } from '@crefle/web-ui';
+import { Button, Icon, Skeleton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { useId, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { DateRangeFields } from '../../patterns/date-range-fields';
 import { FilterField } from '../../patterns/filter-field';
 import { InfoTip } from '../../patterns/info-tip';
-import { SaveErrorBanner } from '../../patterns/master';
-import { plantToday } from '../../patterns/plant-time';
 import { Select } from '../../patterns/select';
-import type {
-  ReplenishmentArrival,
-  ReplenishmentSettings,
-  ShopfloorReceiptBulkResult,
-} from './api-types';
+import type { ReplenishmentArrival, ReplenishmentSettings } from './api-types';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import { EMPTY_ARRIVAL, type ArrivalFilters } from './filters';
-import { useBulkReceive } from './mutations';
 import { OriginChip } from './progress-view';
 import { replenishmentKeys, useArrivalList, useLocationNames } from './queries';
 import { ReceiveDialog } from './receive-dialog';
@@ -35,9 +28,6 @@ export const distinctItems = (row: ReplenishmentArrival): number =>
 /** 경과 이 일수 이상이면 노랑(표시만, 알림 없음 — 시안 검토 3). */
 export const ELAPSED_WARN_DAYS = 3;
 
-/** 일괄 수령 상한(계약 §3). */
-export const BULK_LIMIT = 100;
-
 export interface ArrivalViewProps {
   /** 보기 전환 단추 — 조회 상자 맨 앞에 둔다(사용자 지시 2026-12-06, 예전엔 탭 막대 오른쪽). */
   viewSwitch?: ReactNode;
@@ -54,9 +44,10 @@ export interface ArrivalViewProps {
   onPageSize: (size: number) => void;
 }
 
-type BulkStep = 'confirm' | 'result' | null;
-
-/** 보기 3 — 도착 대기(US2). 출고 전표마다 수령: 고른 장은 일괄(차이 없음), 행은 하나씩(차이 사유). */
+/**
+ * 보기 3 — 도착 대기(US2). 수령은 현장 PDA(생산창고 입고)가 원칙이라 일괄 수령은 두지 않고, 행의 하나씩 받기는 PDA 를 쓸 수 없을 때의
+ * 예외로만 남긴다(사용자 결정 2026-12-08 · omf-all-around#472).
+ */
 export const ArrivalView = ({
   viewSwitch,
   plantId,
@@ -71,7 +62,6 @@ export const ArrivalView = ({
   onPageSize,
 }: ArrivalViewProps) => {
   const queryClient = useQueryClient();
-  const blockId = useId();
   const [draft, setDraft] = useState<ArrivalFilters>(filters);
   const [draftSource, setDraftSource] = useState(filters);
   if (JSON.stringify(draftSource) !== JSON.stringify(filters)) {
@@ -84,41 +74,18 @@ export const ArrivalView = ({
     setDraft(EMPTY_ARRIVAL);
     onReset();
   };
-  const [checked, setChecked] = useState<ReadonlySet<number>>(new Set());
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
   const [receiving, setReceiving] = useState<ReplenishmentArrival | null>(null);
-  const [bulkStep, setBulkStep] = useState<BulkStep>(null);
-  const [bulkResult, setBulkResult] = useState<ShopfloorReceiptBulkResult | null>(null);
-  /** 결과 창이 번호를 찾도록 보낸 장을 기억한다(받은 뒤 목록에서 빠진다). */
-  const [sent, setSent] = useState<ReplenishmentArrival[]>([]);
   const list = useArrivalList(plantId, filters, page, pageSize);
 
   const refresh = (): void => {
     void queryClient.invalidateQueries({ queryKey: replenishmentKeys.all });
   };
 
-  const bulk = useBulkReceive((result) => {
-    setBulkResult(result);
-    setBulkStep('result');
-    setChecked(new Set());
-  });
-
   const rows = list.data?.items ?? [];
   const locationNames = useLocationNames(
     rows.map((row) => ({ id: row.destinationLocationId, code: row.destinationLocationCode })),
   );
-  /* 목록이 바뀌면(받음 · 조회) 사라진 장의 고름을 버린다. */
-  const selected = rows.filter((row) => checked.has(row.goodsIssueId));
-  const allChecked = rows.length > 0 && selected.length === rows.length;
-
-  const toggle = (id: number): void =>
-    setChecked((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-
   /* 조회 줄 — 칸 위에 이름(출고 요청 현황 · W/O 진행현황과 같은 모양, 사용자 지시 2026-12-04). */
   const filterBar = (
     <section
@@ -226,26 +193,16 @@ export const ArrivalView = ({
     if (list.data === undefined) return <Skeleton variant="rect" height="16rem" />;
 
     const total = list.data.page.total;
-    const blocked = selected.length === 0 || selected.length > BULK_LIMIT;
     return (
       <>
+        <p className="iqc-inspection-action-note" data-tone="info">
+          <Icon name="info" size={16} aria-hidden />
+          {ta.pdaNote}
+        </p>
         <div className="replenishment-table-scroll replenishment-box">
           <table className="replenishment-table is-wrap-head" aria-label={ta.listLabel}>
             <thead>
               <tr>
-                <th scope="col">
-                  <Checkbox
-                    aria-label={ta.selectAll}
-                    checked={allChecked}
-                    onChange={(event) =>
-                      setChecked(
-                        event.target.checked
-                          ? new Set(rows.map((row) => row.goodsIssueId))
-                          : new Set(),
-                      )
-                    }
-                  />
-                </th>
                 <th scope="col">{ta.columns.goodsIssueNo}</th>
                 <th scope="col">{ta.columns.requestNo}</th>
                 <th scope="col">{ta.columns.origin}</th>
@@ -263,7 +220,7 @@ export const ArrivalView = ({
               </tr>
             </thead>
             <tbody>
-              {rows.length === 0 ? <ListEmptyRow colSpan={11} title={ta.empty} /> : null}
+              {rows.length === 0 ? <ListEmptyRow colSpan={10} title={ta.empty} /> : null}
               {rows.map((row) => {
                 const [only] = row.lines;
                 const late = row.elapsedDays >= ELAPSED_WARN_DAYS;
@@ -272,16 +229,8 @@ export const ArrivalView = ({
                   <tr
                     key={row.goodsIssueId}
                     className="is-clickable"
-                    aria-selected={checked.has(row.goodsIssueId)}
                     onClick={() => setReceiving(row)}
                   >
-                    <td data-align="center" onClick={(event) => event.stopPropagation()}>
-                      <Checkbox
-                        aria-label={ta.selectRow(row.goodsIssueNo)}
-                        checked={checked.has(row.goodsIssueId)}
-                        onChange={() => toggle(row.goodsIssueId)}
-                      />
-                    </td>
                     <td className="replenishment-code">{row.goodsIssueNo}</td>
                     <td className="replenishment-code">{row.issueRequestNo}</td>
                     <td data-align="center">
@@ -327,22 +276,7 @@ export const ArrivalView = ({
           <>
             <div className="replenishment-actions">
               <span className="replenishment-actions-end">
-                {blocked && (
-                  <span id={blockId} className="field-note">
-                    {ta.bulkBlocked}
-                  </span>
-                )}
-                <Button
-                  disabled={blocked}
-                  aria-describedby={blocked ? blockId : undefined}
-                  onClick={() => {
-                    bulk.reset();
-                    setBulkStep('confirm');
-                  }}
-                >
-                  {ta.bulk(selected.length)}
-                </Button>
-                {/* 수령은 재고를 옮기지 않고 도착만 기록한다 — 수령 단추 옆 ⓘ(관리웹 정리 시안 A). */}
+                {/* 수령은 재고를 옮기지 않고 도착만 기록한다 — ⓘ(관리웹 정리 시안 A). */}
                 <InfoTip text={ta.footNote} />
               </span>
             </div>
@@ -359,11 +293,6 @@ export const ArrivalView = ({
       </>
     );
   };
-
-  const noOf = (id: number): string =>
-    sent.find((row) => row.goodsIssueId === id)?.goodsIssueNo ?? String(id);
-  const results = bulkResult?.results ?? [];
-  const receivedCount = results.filter((each) => each.outcome === 'RECEIVED').length;
 
   return (
     <>
@@ -390,74 +319,6 @@ export const ArrivalView = ({
           }}
         />
       )}
-      <Dialog
-        className="dialog-icon-check"
-        open={bulkStep === 'confirm'}
-        onClose={() => setBulkStep(null)}
-        title={t.bulkDialog.title(selected.length)}
-        size="sm"
-        footer={
-          <>
-            <Button variant="outlined" onClick={() => setBulkStep(null)}>
-              {t.bulkDialog.cancel}
-            </Button>
-            <Button
-              loading={bulk.isSaving}
-              onClick={() => {
-                const now = new Date().toISOString();
-                setSent(selected);
-                bulk.write({
-                  businessDate: plantToday(),
-                  receivedAt: now,
-                  goodsIssueIds: selected.map((row) => row.goodsIssueId),
-                });
-              }}
-            >
-              {t.bulkDialog.submit}
-            </Button>
-          </>
-        }
-      >
-        <p className="dialog-text">{t.bulkDialog.body}</p>
-        {bulk.error !== null && <SaveErrorBanner error={bulk.error} />}
-      </Dialog>
-      <Dialog
-        className="dialog-icon-check"
-        open={bulkStep === 'result'}
-        onClose={() => setBulkStep(null)}
-        title={t.bulkResult.title}
-        size="sm"
-        footer={
-          <Button variant="outlined" onClick={() => setBulkStep(null)}>
-            {t.bulkResult.close}
-          </Button>
-        }
-      >
-        <div className="replenishment-result">
-          {receivedCount > 0 && (
-            <AlertBanner variant="success">
-              <span className="replenishment-banner-line">
-                {t.bulkResult.received(receivedCount)}
-              </span>
-              <span className="replenishment-banner-line">{t.bulkResult.putaway}</span>
-            </AlertBanner>
-          )}
-          {results
-            .filter((each) => each.outcome === 'ALREADY_RECEIVED')
-            .map((each) => (
-              <AlertBanner key={each.goodsIssueId} variant="info">
-                {t.bulkResult.already(noOf(each.goodsIssueId))}
-              </AlertBanner>
-            ))}
-          {results
-            .filter((each) => each.outcome === 'FAILED')
-            .map((each) => (
-              <AlertBanner key={each.goodsIssueId} variant="error">
-                {t.bulkResult.failed(noOf(each.goodsIssueId), each.message ?? '')}
-              </AlertBanner>
-            ))}
-        </div>
-      </Dialog>
     </>
   );
 };

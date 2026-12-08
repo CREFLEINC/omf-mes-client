@@ -1,4 +1,4 @@
-import { AlertBanner, Button, Dialog, TextField, useToast } from '@crefle/web-ui';
+import { AlertBanner, Button, Checkbox, Dialog, Icon, TextField, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
@@ -51,8 +51,11 @@ export interface ReceiveDialogProps {
 }
 
 /**
- * 하나씩 받기 창(screens/W-02-12.md 보기 3). 줄마다 받은 수량(기본 = 출고)과 차이 사유. 저장은 웹 개별 수령 경로 —
+ * 하나씩 받기 창(screens/W-02-12.md 보기 3). 줄마다 받은 수량과 차이 사유. 저장은 웹 개별 수령 경로 —
  * 도착 위치 · W/O 는 서버가 채운다. 수령은 기록만 하고 재고는 바꾸지 않는다.
+ *
+ * 수령은 현장 PDA 가 원칙이라 이 창은 예외다(사용자 결정 2026-12-08 · omf-all-around#472) — 받은 수량은 비워 두어 직접 넣게 하고,
+ * 「PDA로 받을 수 없어 관리웹에서 처리합니다」를 체크해야 [수령]이 켜진다.
  */
 export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps) => {
   const toast = useToast();
@@ -61,12 +64,7 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
   const hasReasons = reasons.isPending || (reasons.data ?? []).length > 0;
   const [drafts, setDrafts] = useState<ReadonlyMap<number, DraftLine>>(
     () =>
-      new Map(
-        arrival.lines.map((line) => [
-          line.goodsIssueLineId,
-          { received: String(line.issueQty), reason: '' },
-        ]),
-      ),
+      new Map(arrival.lines.map((line) => [line.goodsIssueLineId, { received: '', reason: '' }])),
   );
 
   const receive = useReceiveArrival(arrival.goodsIssueId, (saved) => {
@@ -93,7 +91,10 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
       hasReasons,
     ),
   );
-  const firstProblem = problems.find((problem) => problem !== null) ?? null;
+  const [isConfirmed, setConfirmed] = useState(false);
+  const lineProblem = problems.find((problem) => problem !== null) ?? null;
+  /* 줄 문제가 먼저다 — 체크는 다 적은 뒤에 하는 마지막 단계다. */
+  const blockText = lineProblem?.text ?? (isConfirmed ? null : tr.exceptionRequired);
   const already = hasErrorCode(receive.error, ALREADY_RECEIVED);
 
   const update = (id: number, patch: Partial<DraftLine>): void => {
@@ -138,8 +139,8 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
             {tr.cancel}
           </Button>
           <Button
-            disabled={firstProblem !== null || already}
-            aria-describedby={firstProblem !== null ? blockId : undefined}
+            disabled={blockText !== null || already}
+            aria-describedby={blockText !== null ? blockId : undefined}
             loading={receive.isSaving}
             onClick={submit}
           >
@@ -149,6 +150,10 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
       }
     >
       <div className="replenishment-form">
+        <p className="iqc-inspection-action-note" data-tone="warning">
+          <Icon name="warning" size={16} aria-hidden />
+          {tr.exceptionWarning}
+        </p>
         {already ? (
           <AlertBanner
             variant="warning"
@@ -245,9 +250,12 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
             })}
           </table>
         </div>
-        {firstProblem !== null && (
+        <Checkbox checked={isConfirmed} onChange={(event) => setConfirmed(event.target.checked)}>
+          {tr.exceptionConfirm}
+        </Checkbox>
+        {blockText !== null && (
           <p id={blockId} className="visually-hidden">
-            {firstProblem.text}
+            {blockText}
           </p>
         )}
       </div>

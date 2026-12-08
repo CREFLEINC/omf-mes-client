@@ -294,33 +294,15 @@ export const productionWarehouseReplenishment: Translated<
       elapsed: 'Đã qua',
       action: 'Nhận',
     },
-    selectAll: 'Chọn tất cả trang này',
-    selectRow: (no: string): string => `Chọn ${no}`,
     lotCount: (item: string, count: number): string => `${item}, ${String(count)} LOT`,
     itemCount: (count: number): string => `${String(count)} mặt hàng`,
     expand: (no: string): string => `Mở mặt hàng của ${no}`,
     elapsed: (days: number): string => `${String(days)} ngày`,
     receiveOne: 'Nhận từng phiếu',
+    pdaNote:
+      'Việc nhận được thực hiện tại hiện trường bằng PDA (nhập kho sản xuất). Chỉ dùng 「Nhận từng phiếu」 khi không thể dùng PDA.',
     footNote: 'Tồn kho đã vào kho sản xuất khi xuất. Việc nhận chỉ ghi nhận hàng đã đến.',
-    bulk: (count: number): string => `Nhận ${String(count)} phiếu đã chọn (không chênh lệch)`,
-    bulkBlocked: 'Hãy chọn phiếu xuất cần nhận.',
     empty: 'Không có phiếu xuất cần nhận',
-  },
-  bulkDialog: {
-    title: (count: number): string => `Nhận ${String(count)} phiếu đúng số lượng xuất`,
-    body: 'Nếu số lượng nhận khác, hãy hủy và dùng 「Nhận từng phiếu」 ở dòng đó. Kho sản xuất có chia khu vực sẽ phát sinh chỉ thị cất hàng khi nhận.',
-    cancel: 'Hủy',
-    submit: 'Nhận',
-  },
-  bulkResult: {
-    title: 'Kết quả nhận',
-    received: (count: number): string => `Đã nhận ${String(count)} phiếu`,
-    already: (no: string): string =>
-      `${no} đã được nhận ở nơi khác (nhập kho sản xuất trên di động...).`,
-    failed: (no: string, message: string): string => `Không nhận được ${no}. ${message}`,
-    putaway:
-      'Phiếu nhận vào kho sản xuất có chia khu vực sẽ phát sinh chỉ thị cất hàng (cất hàng trên di động).',
-    close: 'Xác nhận',
   },
   receiveDialog: {
     title: (no: string): string => `Nhận, ${no}`,
@@ -337,6 +319,10 @@ export const productionWarehouseReplenishment: Translated<
     reasonLabel: (item: string): string => `Lý do chênh lệch ${item}`,
     reasonPlaceholder: 'Chọn lý do',
     receivedPlaceholder: 'Hãy nhập số lượng nhận',
+    exceptionWarning:
+      'Chỉ nhận trên web quản lý khi không thể dùng PDA. Hãy nhập số lượng nhận đã kiểm tra tại hiện trường.',
+    exceptionConfirm: 'Không thể nhận bằng PDA nên xử lý trên web quản lý',
+    exceptionRequired: 'Hãy đánh dấu ô xác nhận lý do xử lý trên web quản lý.',
     qtyInvalid: (item: string, issued: string): string =>
       `${item}: số lượng nhận phải từ 0 đến ${issued} đã xuất.`,
     reasonRequired: (item: string): string =>
