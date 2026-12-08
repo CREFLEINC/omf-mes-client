@@ -62,6 +62,12 @@ export interface NavEntry extends LocalizedLabel {
    */
   readonly screenTabs?: true;
   /**
+   * `screenTabs` 화면의 **화면 안 탭** — 사이드바 검색만 쓴다(omf-all-around#465). 탭 이름으로 걸리면 탭 묶음의 탭처럼
+   * 화면 이름(「설비」)으로 서고, 누르면 그 탭이 열린 주소(`?view=` · `?tab=`)로 간다. 사이드바 줄 · 권한 ·
+   * 크럼블은 이것을 보지 않는다 — 같은 화면이라 권한은 항목 것 그대로다. 값은 화면의 탭 정의(i18n)와 같게 둔다.
+   */
+  readonly screenTabLinks?: readonly NavTab[];
+  /**
    * 이 화면이 **품은 옛 화면의 주소**(탭 없는 항목만). 그중 하나라도 볼 수 있으면 항목을 세운다 — 옛 화면 권한만 가진
    * 사람이 합친 뒤에 메뉴를 잃지 않게. 권한 코드가 아니라 주소다(코드는 `web-screen-catalog` 한 곳이 안다).
    */
@@ -674,6 +680,15 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         label: '생산라인 관리',
         labelVi: 'Quản lý dây chuyền sản xuất',
         sidebarLabelVi: 'Dây chuyền sản xuất',
+        screenTabLinks: [
+          { to: '/equipment/master', label: '생산라인', labelVi: 'Dây chuyền' },
+          { to: '/equipment/master?view=equipment', label: '설비', labelVi: 'Thiết bị' },
+          {
+            to: '/equipment/master?view=inspection-items',
+            label: '점검 항목',
+            labelVi: 'Hạng mục kiểm tra định kỳ',
+          },
+        ],
       },
       /* ⭐ 툴·금형 — 캐비티 수는 툴 마스터가, 환산 비율은 타발수 환산이 갖는 **한 계산의 두 입력**이다. */
       {
@@ -815,6 +830,14 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         label: '사용자 역할 권한 관리',
         labelVi: 'Quản lý người dùng · vai trò · quyền',
         sidebarLabelVi: 'Người dùng · quyền',
+        screenTabLinks: [
+          { to: '/system/users-roles', label: '사용자 관리', labelVi: 'Người dùng' },
+          {
+            to: '/system/users-roles?tab=roles',
+            label: '역할·권한 관리',
+            labelVi: 'Vai trò · quyền',
+          },
+        ],
       },
       /* W-06-15 — 승인자를 정할 수 있게 된 다음에 결재선을 세운다. */
       {
@@ -863,6 +886,20 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         label: '공통코드·조직·작업자',
         labelVi: 'Mã chung · tổ chức · nhân viên',
         sidebarLabelVi: 'Mã · tổ chức · NV',
+        screenTabLinks: [
+          { to: '/master-data/common-code', label: '공통코드', labelVi: 'Mã chung' },
+          {
+            to: '/master-data/common-code?tab=org',
+            label: '조직(부서)',
+            labelVi: 'Tổ chức (phòng ban)',
+          },
+          { to: '/master-data/common-code?tab=worker', label: '작업자', labelVi: 'Công nhân' },
+          {
+            to: '/master-data/common-code?tab=partner',
+            label: '거래처 역할',
+            labelVi: 'Vai trò đối tác',
+          },
+        ],
       },
       /* W-CO-15 — 출고 작업일을 셀 공장별 주간 근무일(피처 003). 공통코드·조직·작업자 다음 줄이다(검토 7 확정 2026-11-03). */
       {

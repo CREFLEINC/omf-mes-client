@@ -10,11 +10,15 @@ import type { WebAccess } from '../patterns/web-access';
  * 섞으면 맞는 항목이 하나도 없는 묶음이 열린 채 선다. 초성 검색(`ㅊㄱ` → 창고)도 이번에는 없다 —
  * 없는 것이 틀린 것보다 낫고, 필요해지면 이 한 함수만 고친다.
  *
- * ⭐ **대소문자와 둘레 공백만 고른다.** 라벨에 `Routing(공정)`·`P/O`·`IQC` 처럼 영문·기호가 섞여
+ * ⭐ **대소문자 · 띄어쓰기 · 가운뎃점만 고른다.** 라벨에 `Routing(공정)`·`P/O`·`IQC` 처럼 영문·기호가 섞여
  * 있어 소문자로 맞추지 않으면 「iqc」가 「IQC 수입검사」를 못 찾는다. 그 이상(자모 분해·유사도)은
  * 들이지 않는다 — 맞는 이유를 사람이 설명할 수 없는 검색은 결과를 의심하게 만든다.
  */
-const normalize = (value: string): string => value.trim().toLowerCase();
+/*
+ * ⭐ **띄어쓰기와 가운뎃점(·)도 고르지 않는다**(사용자 지시 2026-12-08 · omf-all-around#465). 「ERP 연동 현황 이력」·
+ * 「역할 권한 관리」처럼 사람은 「·」 대신 띄어 치거나 붙여 친다 — 이름의 「·」와 띄어쓰기 때문에 못 찾던 것을 막는다.
+ */
+const normalize = (value: string): string => value.toLowerCase().replace(/[\s·・]/g, '');
 
 /**
  * 이 항목이 검색어에 걸리는가. 비교하는 것은 **그 항목의 이름 하나**다(탭 이름은 `searchNavEntry` 가 따로 잰다).
@@ -31,41 +35,35 @@ const matches = (entry: NavEntry, needle: string): boolean =>
   [localizedLabel(entry), navSidebarLabel(entry)].some((name) => normalize(name).includes(needle));
 
 /**
- * 펼친 탭의 보이는 이름 — **묶음 이름을 앞에 붙인다**(「ERP 연동 현황·이력 › ERP W/O」).
+ * 검색에 걸린 결과로 **이 항목 자리에 설 것들** — 검색 결과에는 **화면만** 선다(사용자 지시 2026-12-08 ·
+ * omf-all-around#465).
  *
- * ⭐ 탭 이름은 묶음 안에서만 홀로 설 수 있다 — 「사원」·「BOM」은 묶음 밖에서 무엇의 사원인지
- * 모르고, 「W/O」를 치면 생산 관리의 W/O 화면들과 ERP 연동 현황·이력의 「ERP W/O」
- * 탭이 함께 걸린다. 걸린 글자(탭 이름)는 그대로 보이므로 「왜 걸렸는가」도 읽힌다.
- */
-const SPREAD_SEPARATOR = ' › ';
-
-/**
- * 검색에 걸린 결과로 **이 항목 자리에 설 것들**.
+ * ⭐ **탭이 있는 항목(탭 묶음 · 화면 안 탭)은 묶음 줄을 세우지 않고 화면(탭)을 세운다.** 「품목」을 치면
+ * 「품목·BOM 정보」 묶음 줄과 「품목」 탭이 같은 화면으로 두 번 서던 것을 막는다. 화면 줄은 **탭 이름만** 보인다 —
+ * 「입고 관리 › 자재 관리 LOT 발행」처럼 묶음 이름을 붙이면 사이드바 폭에서 화면 이름이 잘린다. 어느 묶음의
+ * 화면인지는 그 줄이 선 섹션(구매 / 자재 관리 등)이 말한다.
  *
- * ⭐ **탭 묶음은 탭 이름으로도 찾는다.** 「타발수」를 치는 사람은 그 화면이 「툴·금형」 묶음에
- * 들어간 것을 모른다 — 묶음 이름만 재면 옛 화면 이름으로 찾던 길이 끊긴다.
- *
- * ⛔ **탭 이름으로 걸렸으면 묶음이 아니라 그 탭을 세운다.** 묶음 이름(「툴·금형」)만 서면 걸린
- * 글자가 화면에 없어 **왜 걸렸는지 읽을 수 없다**(위 `matches` 의 원칙과 같다).
- *
- * ⭐ **묶음 이름도 걸렸으면 묶음을 먼저 세우고 걸린 탭을 그 뒤에 함께 세운다**(omf-all-around#387).
- * 「재고」를 치면 「자재 재고 관리」만 서고 그 안의 「재고 직접 등록」이 숨던 것을 막는다.
- * 묶음과 주소가 같은 첫 탭(「자재 현황 관리」 등)도 이름이 걸리면 「묶음 › 탭」으로 함께 세운다 — 첫 탭만 빠지면
- * 「자재」를 쳤을 때 그 화면 이름이 결과에 보이지 않는다.
+ * - 탭 이름이 걸리면 **걸린 탭만** 선다(「타발수」 → 「타발수 환산 파라미터 설정」).
+ * - 탭은 하나도 안 걸리고 묶음 이름만 걸리면 **그 묶음의 화면을 모두** 세운다(「툴·금형」 → 두 탭) — 묶음 이름으로
+ *   찾는 사람도 갈 화면을 얻는다.
+ * - 화면 안 탭(`screenTabLinks`)도 같다 — 「설비」를 치는 사람은 그 화면이 생산라인 관리 안의 탭인 것을 모른다.
  */
 const searchNavEntry = (entry: NavEntry, needle: string): readonly NavEntry[] => {
+  const tabs = [...(entry.tabs ?? []), ...(entry.screenTabLinks ?? [])];
   const hubMatches = matches(entry, needle);
-  const spreadTabs = (entry.tabs ?? [])
-    /* 거르기는 **탭 이름 자체**로 한다. */
-    .filter((tab) => matches({ ...tab, icon: entry.icon }, needle))
-    .map((tab) => ({
-      to: tab.to,
-      icon: entry.icon,
-      label: `${entry.label}${SPREAD_SEPARATOR}${tab.label}`,
-      labelVi: `${entry.labelVi}${SPREAD_SEPARATOR}${tab.labelVi}`,
-    }));
 
-  return hubMatches ? [entry, ...spreadTabs] : spreadTabs;
+  if (tabs.length === 0) return hubMatches ? [entry] : [];
+
+  /* 거르기는 **탭 이름 자체**로 한다. */
+  const matchedTabs = tabs.filter((tab) => matches({ ...tab, icon: entry.icon }, needle));
+  const shown = matchedTabs.length > 0 ? matchedTabs : hubMatches ? tabs : [];
+
+  return shown.map((tab) => ({
+    to: tab.to,
+    icon: entry.icon,
+    label: tab.label,
+    labelVi: tab.labelVi,
+  }));
 };
 
 /**
