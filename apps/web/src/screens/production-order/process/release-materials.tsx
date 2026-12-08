@@ -224,8 +224,8 @@ export const ReleaseMaterials = ({
                   storageKey="omf-release-materials-availability"
                   className="erp-wo-final-table"
                   labels={[
-                    '자재 코드',
-                    '자재명',
+                    '품목코드',
+                    '품목명',
                     'BOM 소요량',
                     '출고 기준 소요량',
                     '가용 수량',

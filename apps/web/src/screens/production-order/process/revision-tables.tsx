@@ -337,8 +337,8 @@ export const BomTable = ({
           compact
           className="erp-wo-bom-table"
           columns={[
-            '자재 코드',
-            '자재명',
+            '품목코드',
+            '품목명',
             '소요량',
             '단위',
             ...(withAvailability ? ['필요 수량', '가용 수량', '재고 상태'] : []),
