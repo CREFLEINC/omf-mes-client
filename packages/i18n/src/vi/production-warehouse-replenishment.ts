@@ -49,12 +49,28 @@ export const productionWarehouseReplenishment: Translated<
   request: {
     filterLabel: 'Điều kiện tra cứu',
     noManaged:
-      'Kho sản xuất này chưa có mặt hàng quản lý. Mặt hàng khác thì thêm bằng [Thêm mặt hàng] bên phải.',
+      'Kho sản xuất này chưa có mặt hàng quản lý. Hãy đăng ký trước ở mục Mặt hàng quản lý.',
     pickLabel: (itemCode: string): string => `${itemCode} thêm vào yêu cầu`,
     unpickLabel: (itemCode: string): string => `${itemCode} bỏ khỏi yêu cầu`,
     title: 'Yêu cầu bổ sung kho',
     lead: 'Yêu cầu vật tư từ kho vật tư mà không cần W/O. Khi tạo, yêu cầu được đưa ngay vào danh sách lấy hàng của kho vật tư.',
     productionWarehouse: 'Kho sản xuất',
+    warehousePlaceholder: 'Chọn kho sản xuất',
+    warehouseFirst:
+      'Chọn kho sản xuất hoặc chọn mặt hàng bên phải để hiển thị mặt hàng quản lý.',
+    warehouseChange: {
+      title: 'Đổi kho sản xuất',
+      body: 'Đổi kho sản xuất sẽ xóa các mặt hàng yêu cầu đã nhập. Đổi không?',
+      cancel: 'Hủy',
+      confirm: 'Đổi',
+    },
+    warehousePick: {
+      title: 'Chọn kho sản xuất',
+      body: (item: string): string =>
+        `${item} — là mặt hàng quản lý của nhiều kho sản xuất. Hãy chọn kho sản xuất cần bổ sung.`,
+      cancel: 'Hủy',
+      confirm: 'Chọn',
+    },
     remarks: 'Ghi chú',
     columns: {
       item: 'Mặt hàng',
@@ -73,7 +89,6 @@ export const productionWarehouseReplenishment: Translated<
     sourcePlaceholder: 'Chọn kho vật tư xuất',
     managedNote: (point: string, target: string): string =>
       `Mặt hàng quản lý, điểm bổ sung ${point}, mức duy trì ${target}`,
-    notManaged: 'Không phải mặt hàng quản lý nên tự chọn kho vật tư xuất',
     sourceRequired: 'Hãy chọn kho vật tư xuất',
     qtyInvalid: 'Số lượng yêu cầu phải lớn hơn 0',
     duplicate: 'Đã có dòng cùng mặt hàng, cùng kho vật tư xuất',

@@ -1,9 +1,16 @@
-import { AlertBanner, Button, Dialog, TextField } from '@crefle/web-ui';
-import type { components } from '@omf-mes/api-client';
+import {
+  AlertBanner,
+  Button,
+  Dialog,
+  EmptyState,
+  Radio,
+  RadioGroup,
+  TextField,
+} from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState, type ReactNode } from 'react';
 
-import { ItemSelect } from '../../patterns/item-select';
+import { itemOptionLabel } from '../../patterns/item-select';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { InfoTip } from '../../patterns/info-tip';
 import { SaveErrorBanner } from '../../patterns/master';
@@ -21,7 +28,7 @@ import {
   stockOf,
   useManagedItems,
   usePlannedStock,
-  useUomCodes,
+  usePlantManagedItems,
   useWarehouses,
   type StockLookup,
 } from './queries';
@@ -31,8 +38,6 @@ const t = messages.productionWarehouseReplenishment;
 const tr = t.request;
 const ti = t.items;
 
-type Item = components['schemas']['Item'];
-
 export const PLANNED_STOCK_CONFLICT = 'PLANNED_STOCK_CONFLICT';
 
 /** 요청 줄 입력. `itemId` · `source` 는 고르는 칸의 값(문자열)이다. */
@@ -41,7 +46,6 @@ export interface DraftLine {
   itemId: string;
   itemText: string;
   uomCode: string;
-  baseUomId: number | null;
   source: string;
   qty: string;
 }
@@ -52,7 +56,6 @@ const emptyLine = (): DraftLine => ({
   itemId: '',
   itemText: '',
   uomCode: '',
-  baseUomId: null,
   source: '',
   qty: '',
 });
@@ -117,7 +120,21 @@ export const RequestView = ({
 }: RequestViewProps) => {
   const noteId = useId();
   const warehouseFieldId = useId();
-  const [warehouse, setWarehouse] = useState(String(productionWarehouses[0]?.warehouseId ?? ''));
+  const pickGroupName = useId();
+  /*
+   * 생산 창고가 하나면 그 창고로, 둘 이상이면 고르지 않은 채 연다 — 품목으로 창고를 정할 수 있게(omf-all-around#474).
+   */
+  const [warehouse, setWarehouse] = useState(
+    productionWarehouses.length === 1 ? String(productionWarehouses[0]?.warehouseId ?? '') : '',
+  );
+  /** 요청 품목이 있는데 사용자가 고른 다른 생산 창고 — 초기화 확인 창이 묻는다. */
+  const [pendingWarehouse, setPendingWarehouse] = useState<string | null>(null);
+  /** 여러 생산 창고에 등록된 품목을 골랐을 때 — 생산 창고 고르기 창. */
+  const [warehousePick, setWarehousePick] = useState<{
+    key: number;
+    candidates: ReplenishmentItem[];
+  } | null>(null);
+  const [pickedWarehouse, setPickedWarehouse] = useState('');
   const [remarks, setRemarks] = useState('');
   const [lines, setLines] = useState<DraftLine[]>(() => [emptyLine()]);
   const [created, setCreated] = useState<ReplenishmentRequestCreated | null>(null);
@@ -127,9 +144,19 @@ export const RequestView = ({
 
   const warehouses = useWarehouses(plantId);
   const managed = useManagedItems(plantId, warehouse === '' ? null : Number(warehouse));
-  const uoms = useUomCodes();
+  /* 생산 창고를 고르기 전에만 — 공장의 모든 생산 창고 관리 품목에서 품목을 고르고 창고를 정한다. */
+  const plantManaged = usePlantManagedItems(plantId, warehouse === '');
   const managedOf = (itemId: string): ReplenishmentItem | undefined =>
     managed.data?.find((row) => String(row.itemId) === itemId);
+  const productionIds = new Set(productionWarehouses.map((row) => row.warehouseId));
+  /* 고를 수 있는 품목 — 고른 생산 창고의 관리 품목만(왼쪽 목록과 같은 기준). 창고를 고르기 전이면 공장의 관리 품목. */
+  const pickable =
+    warehouse === ''
+      ? (plantManaged.data ?? []).filter((row) => productionIds.has(row.productionWarehouseId))
+      : (managed.data ?? []);
+  const itemOptions = [...new Map(pickable.map((row) => [row.itemId, row])).values()].map(
+    (row) => ({ value: String(row.itemId), label: itemOptionLabel(row) }),
+  );
   const sources = sourceOptions(warehouses.data ?? [], warehouse);
 
   const create = useCreateRequest((result) => {
@@ -143,16 +170,51 @@ export const RequestView = ({
     setLines((prev) => prev.map((line) => (line.key === key ? { ...line, ...patch } : line)));
   };
 
-  const pickItem = (key: number, item: Item): void => {
-    const managedItem = managedOf(String(item.itemId));
-    update(key, {
-      itemId: String(item.itemId),
-      itemText: `${item.itemCode} ${item.itemName}`,
-      baseUomId: item.baseUomId,
-      uomCode: managedItem?.uomCode ?? uoms.data?.get(item.baseUomId) ?? '',
-      /* 관리 품목이면 그 출고 자재 창고가 기본값(US1-2). 아니면 비워 두고 고르게 한다(US1-3). */
-      source: managedItem === undefined ? '' : String(managedItem.sourceWarehouseId),
-    });
+  /** 관리 품목 한 줄을 요청 줄 값으로 — 출고 자재 창고는 관리 품목 값이 기본값(US1-2). */
+  const lineOf = (row: ReplenishmentItem): Partial<DraftLine> => ({
+    itemId: String(row.itemId),
+    itemText: `${row.itemCode} ${row.itemName}`,
+    uomCode: row.uomCode,
+    source: String(row.sourceWarehouseId),
+  });
+
+  /**
+   * 품목 고르기(omf-all-around#474). 생산 창고를 골랐으면 그 창고의 관리 품목만 고를 수 있어 창고는 바뀌지 않는다.
+   * 고르기 전이면 품목이 등록된 생산 창고가 하나일 때 그 창고로 정하고, 여럿이면 고르기 창을 연다(취소하면 품목도 안 담는다).
+   */
+  const pickItem = (key: number, itemId: string): void => {
+    if (warehouse !== '') {
+      const row = managedOf(itemId);
+      if (row !== undefined) update(key, lineOf(row));
+      return;
+    }
+    const candidates = pickable.filter((row) => String(row.itemId) === itemId);
+    const [only] = candidates;
+    if (only === undefined) return;
+    if (candidates.length === 1) {
+      setWarehouse(String(only.productionWarehouseId));
+      update(key, lineOf(only));
+      return;
+    }
+    setPickedWarehouse('');
+    setWarehousePick({ key, candidates });
+  };
+
+  const confirmWarehousePick = (): void => {
+    const row = warehousePick?.candidates.find(
+      (candidate) => String(candidate.productionWarehouseId) === pickedWarehouse,
+    );
+    if (warehousePick === null || row === undefined) return;
+    setWarehouse(pickedWarehouse);
+    update(warehousePick.key, lineOf(row));
+    setWarehousePick(null);
+  };
+
+  /** 생산 창고를 바꾸면 요청 줄을 비운다 — 줄은 그 창고의 관리 품목이다. */
+  const changeWarehouse = (value: string): void => {
+    create.reset();
+    setWarehouse(value);
+    setLines([emptyLine()]);
   };
 
   /** 기준 아래 관리 품목을 「유지량 − 쓸 수 있는 양」으로 채운다 — 이미 있는 품목은 건너뛴다. */
@@ -246,7 +308,7 @@ export const RequestView = ({
     <>
       {/*
        * 입고 관리 짜임(사용자 지시 2026-12-06) — 위 조회 상자(생산 창고), 왼쪽 관리 품목 목록(누르면 요청 줄로 더한다),
-       * 오른쪽 요청 작성(요청 품목 표 · 메모 · [요청 보내기]). 관리 품목이 아닌 품목은 [품목 추가]로 직접 넣는다.
+       * 오른쪽 요청 작성(요청 품목 표 · 메모 · [요청 보내기]). 요청 품목은 그 생산 창고의 관리 품목만(omf-all-around#474).
        */}
       <ListDetailWorkspace
         storageKey="omf-mes:replenishment-request"
@@ -265,15 +327,17 @@ export const RequestView = ({
                 <Select
                   id={warehouseFieldId}
                   aria-label={tr.productionWarehouse}
-                  value={warehouse}
+                  value={warehouse === '' ? null : warehouse}
+                  placeholder={tr.warehousePlaceholder}
                   options={productionWarehouses.map((row) => ({
                     value: String(row.warehouseId),
                     label: row.warehouseName,
                   }))}
                   onChange={(value) => {
-                    create.reset();
-                    setWarehouse(value);
-                    setLines([emptyLine()]);
+                    if (value === warehouse) return;
+                    /* 요청 품목이 있으면 초기화된다고 먼저 묻는다(omf-all-around#474). */
+                    if (lines.some((line) => line.itemId !== '')) setPendingWarehouse(value);
+                    else changeWarehouse(value);
                   }}
                 />
               </div>
@@ -285,18 +349,26 @@ export const RequestView = ({
           title: ti.listLabel,
           count: managed.data?.length,
           actions: (
-            <Button variant="outlined" size="sm" disabled={managed.isPending} onClick={loadBelow}>
+            <Button
+              variant="outlined"
+              size="sm"
+              disabled={warehouse === '' || managed.isPending}
+              onClick={loadBelow}
+            >
               {tr.loadBelow}
             </Button>
           ),
-          content: (
-            <ManagedList
-              rows={managed.data ?? []}
-              isPending={managed.isPending && warehouse !== ''}
-              picked={lines.map((line) => line.itemId)}
-              onToggle={toggleManaged}
-            />
-          ),
+          content:
+            warehouse === '' ? (
+              <EmptyState size="sm" title={tr.warehouseFirst} />
+            ) : (
+              <ManagedList
+                rows={managed.data ?? []}
+                isPending={managed.isPending}
+                picked={lines.map((line) => line.itemId)}
+                onToggle={toggleManaged}
+              />
+            ),
         }}
         detail={{
           label: tr.title,
@@ -365,23 +437,21 @@ export const RequestView = ({
                       <tbody key={line.key} className="replenishment-line">
                         <tr>
                           <td className="replenishment-item-cell">
-                            <ItemSelect
+                            {/* 관리 품목만 고른다 — 관리 품목이 아닌 품목은 보충 요청 대상이 아니다(omf-all-around#474). */}
+                            <Select
                               aria-label={tr.itemLabel(row)}
                               placeholder={tr.itemPlaceholder}
+                              searchable
                               value={line.itemId === '' ? null : line.itemId}
-                              {...(line.itemId === ''
-                                ? {}
-                                : { selectedOption: { value: line.itemId, label: line.itemText } })}
-                              onItemChange={(item) => pickItem(line.key, item)}
+                              options={itemOptions}
+                              onChange={(value) => pickItem(line.key, value)}
                             />
-                            {line.itemId !== '' && (
+                            {managedItem !== undefined && (
                               <span className="field-note replenishment-line-note">
-                                {managedItem === undefined
-                                  ? tr.notManaged
-                                  : tr.managedNote(
-                                      formatQty(managedItem.reorderPointQty),
-                                      formatQty(managedItem.targetQty),
-                                    )}
+                                {tr.managedNote(
+                                  formatQty(managedItem.reorderPointQty),
+                                  formatQty(managedItem.targetQty),
+                                )}
                               </span>
                             )}
                           </td>
@@ -486,6 +556,71 @@ export const RequestView = ({
           ),
         }}
       />
+      <Dialog
+        className="dialog-icon-warning"
+        open={pendingWarehouse !== null}
+        size="sm"
+        title={tr.warehouseChange.title}
+        onClose={() => setPendingWarehouse(null)}
+        footer={
+          <>
+            <Button variant="outlined" onClick={() => setPendingWarehouse(null)}>
+              {tr.warehouseChange.cancel}
+            </Button>
+            <Button
+              onClick={() => {
+                if (pendingWarehouse !== null) changeWarehouse(pendingWarehouse);
+                setPendingWarehouse(null);
+              }}
+            >
+              {tr.warehouseChange.confirm}
+            </Button>
+          </>
+        }
+      >
+        <p>{tr.warehouseChange.body}</p>
+      </Dialog>
+      <Dialog
+        open={warehousePick !== null}
+        size="sm"
+        title={tr.warehousePick.title}
+        onClose={() => setWarehousePick(null)}
+        footer={
+          <>
+            <Button variant="outlined" onClick={() => setWarehousePick(null)}>
+              {tr.warehousePick.cancel}
+            </Button>
+            <Button disabled={pickedWarehouse === ''} onClick={confirmWarehousePick}>
+              {tr.warehousePick.confirm}
+            </Button>
+          </>
+        }
+      >
+        {warehousePick !== null && (
+          <>
+            <p>
+              {tr.warehousePick.body(
+                itemOptionLabel(warehousePick.candidates[0] ?? { itemCode: '', itemName: '' }),
+              )}
+            </p>
+            <RadioGroup
+              name={pickGroupName}
+              value={pickedWarehouse}
+              aria-label={tr.productionWarehouse}
+              onChange={setPickedWarehouse}
+            >
+              {warehousePick.candidates.map((candidate) => (
+                <Radio
+                  key={candidate.productionWarehouseId}
+                  value={String(candidate.productionWarehouseId)}
+                >
+                  {candidate.productionWarehouseName}
+                </Radio>
+              ))}
+            </RadioGroup>
+          </>
+        )}
+      </Dialog>
       <Dialog
         className="dialog-icon-check"
         open={created !== null}

@@ -48,13 +48,30 @@ export const productionWarehouseReplenishment = {
   },
   request: {
     filterLabel: '조회 조건',
-    noManaged:
-      '이 생산 창고에는 관리 품목이 없습니다. 관리 품목이 아닌 품목은 오른쪽 [품목 추가]로 넣으세요.',
+    noManaged: '이 생산 창고에는 관리 품목이 없습니다. 관리 품목 보기에서 먼저 등록하세요.',
     pickLabel: (itemCode: string): string => `${itemCode} 요청에 더하기`,
     unpickLabel: (itemCode: string): string => `${itemCode} 요청에서 빼기`,
     title: '창고 보충 요청',
     lead: '자재 창고에 W/O 없이 자재를 요청합니다. 만들면 바로 자재 창고 피킹 목록에 나갑니다.',
     productionWarehouse: '생산 창고',
+    warehousePlaceholder: '생산 창고를 선택하세요',
+    /** 생산 창고를 고르기 전 왼쪽 목록 자리(omf-all-around#474). */
+    warehouseFirst: '생산 창고를 선택하거나 오른쪽에서 품목을 선택하면 관리 품목이 표시됩니다.',
+    /** 요청 품목이 있는데 생산 창고를 바꿀 때(omf-all-around#474). */
+    warehouseChange: {
+      title: '생산 창고 변경',
+      body: '생산 창고를 바꾸면 입력한 요청 품목이 초기화됩니다. 바꿀까요?',
+      cancel: '취소',
+      confirm: '변경',
+    },
+    /** 여러 생산 창고에 등록된 품목을 골랐을 때(omf-all-around#474). */
+    warehousePick: {
+      title: '생산 창고 선택',
+      body: (item: string): string =>
+        `${item} — 여러 생산 창고의 관리 품목입니다. 보충할 생산 창고를 선택하세요.`,
+      cancel: '취소',
+      confirm: '선택',
+    },
     remarks: '메모',
     columns: {
       item: '품목',
@@ -73,7 +90,6 @@ export const productionWarehouseReplenishment = {
     sourcePlaceholder: '출고 자재 창고 고르기',
     managedNote: (point: string, target: string): string =>
       `관리 품목, 보충 시점 ${point}, 유지량 ${target}`,
-    notManaged: '관리 품목이 아니라 출고 자재 창고를 직접 고릅니다',
     sourceRequired: '출고 자재 창고를 고르세요',
     qtyInvalid: '요청 수량은 0 보다 커야 합니다',
     duplicate: '같은 품목, 같은 출고 자재 창고 줄이 이미 있습니다',
