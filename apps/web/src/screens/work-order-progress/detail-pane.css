@@ -1,0 +1,149 @@
+/* W/O 상세 칸(목록 | 상세 분할의 오른쪽 · 사용자 결정 2026-12-08 안 A) — 이 칸에만 쓰는 모양. */
+
+/* 칸 안 — 머리 표 · 단계 줄 · 기록 구역을 12px 씩 띄워 쌓고, 넘치면 칸 안에서 구른다. */
+.work-order-progress-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  overflow: auto;
+  container: work-order-progress-detail / inline-size;
+}
+
+.work-order-progress-detail > * {
+  flex: none;
+}
+
+/* 머리 표 값은 한 줄 — 칸이 좁으면 말줄임(값 두 줄 쌓기 금지). 비고만 줄을 바꾼다. */
+.work-order-progress-detail-head .bom-parent-grid dd:not(:has(.work-order-progress-remarks)) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 상태 칩 · 지연 칩 — 한 줄. */
+.work-order-progress-detail-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* 4M 변경 자재 투입 내역 — 긴 LOT 번호도 끝까지 보이게 칸 안에서 줄을 바꾼다. */
+.work-order-progress-detail .four-m-inputs-lot {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/*
+ * 진행 단계 줄 — 점과 점을 잇는 선. 지난 단계는 채운 점, 지금 단계는 굵은 고리, 남은 단계는 빈 점이다.
+ * 색은 글자색 하나만 쓴다 — 이 화면의 빨강은 지연 하나를 가리킨다(C-19).
+ */
+.work-order-progress-steps {
+  display: flex;
+  margin: 0;
+  padding: 0 var(--space-2);
+  list-style: none;
+}
+
+.work-order-progress-step {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  justify-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--on-surface-muted);
+  font: var(--type-label-lg);
+}
+
+.work-order-progress-step::before {
+  position: absolute;
+  top: calc(0.5rem - 1px);
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--outline-variant);
+  content: '';
+}
+
+.work-order-progress-step:first-child::before {
+  display: none;
+}
+
+.work-order-progress-step-dot {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--outline-variant);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.work-order-progress-step.is-done,
+.work-order-progress-step.is-current {
+  color: var(--on-surface);
+}
+
+.work-order-progress-step.is-done::before,
+.work-order-progress-step.is-current::before {
+  background: var(--on-surface);
+}
+
+.work-order-progress-step.is-done > .work-order-progress-step-dot {
+  border-color: var(--on-surface);
+  background: var(--on-surface);
+}
+
+.work-order-progress-step.is-current > .work-order-progress-step-dot {
+  border: 5px solid var(--on-surface);
+  background: var(--surface);
+}
+
+.work-order-progress-step.is-current > .work-order-progress-step-name {
+  font-weight: 700;
+}
+
+/* 시각이 없는 단계도 자리를 둔다 — 단계마다 높이가 달라 줄이 들쭉날쭉하지 않게. */
+.work-order-progress-step-at {
+  min-height: 1lh;
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 비고 — 입력한 줄바꿈 그대로 · 길면 자연 줄바꿈(한 줄 말줄임 대신). */
+.work-order-progress-remarks {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 작업자별 실적 · 불량 유형별 — 나란히. 둘 다 열이 적어 창 폭을 다 쓰면 빈 자리만 넓다. */
+.work-order-progress-crew-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: var(--space-4);
+  margin-block: 0;
+}
+
+/* 상세 칸이 좁으면(좌우 배치의 기본 폭) 둘을 위아래로 — 작업자별 실적 열이 접히지 않게. */
+@container work-order-progress-detail (max-width: 44rem) {
+  .work-order-progress-crew-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.work-order-progress-crew-pair > .work-order-progress-crew {
+  margin-block: 0;
+}
+
+/* 기록이 하나도 없을 때의 한 줄. */
+.work-order-progress-no-records {
+  max-width: none;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--outline-variant);
+  border-radius: var(--radius-md);
+}

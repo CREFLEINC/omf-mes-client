@@ -46,6 +46,8 @@ export const replenishmentKeys = {
     ['production-warehouse-replenishment', 'planned-stock', plantId, warehouseId] as const,
   managed: (plantId: number, warehouseId: number) =>
     ['production-warehouse-replenishment', 'managed', plantId, warehouseId] as const,
+  plantManaged: (plantId: number) =>
+    ['production-warehouse-replenishment', 'plant-managed', plantId] as const,
   items: (plantId: number, filters: ItemFilters, page: number, size: number = PAGE_SIZE) =>
     ['production-warehouse-replenishment', 'items', plantId, filters, page, size] as const,
   progress: (plantId: number, filters: ProgressFilters, page: number, size: number = PAGE_SIZE) =>
@@ -60,7 +62,6 @@ export const replenishmentKeys = {
   counts: (plantId: number) => ['production-warehouse-replenishment', 'counts', plantId] as const,
   detail: (id: number) => ['production-warehouse-replenishment', 'detail', id] as const,
   history: (id: number) => ['production-warehouse-replenishment', 'history', id] as const,
-  uoms: ['production-warehouse-replenishment', 'uoms'] as const,
   closeReasons: ['production-warehouse-replenishment', 'close-reasons'] as const,
 };
 
@@ -246,6 +247,31 @@ export const useManagedItems = (
   });
 };
 
+/**
+ * 공장의 모든 생산 창고 관리 품목 — 생산 창고를 아직 고르지 않았을 때 품목으로 생산 창고를 정한다(omf-all-around#474).
+ * 창고를 좁히지 않고 묻는다(목록 계약은 `productionWarehouseId` 가 선택).
+ */
+export const usePlantManagedItems = (
+  plantId: number | null,
+  enabled: boolean,
+): UseQueryResult<ReplenishmentItem[]> => {
+  const { client } = useApiClient();
+  return useQuery({
+    queryKey: replenishmentKeys.plantManaged(plantId ?? 0),
+    enabled: plantId !== null && enabled,
+    queryFn: async () =>
+      (
+        await fetchAllPages((page, size) =>
+          runRequest(() =>
+            client.GET('/logistics/replenishment-items', {
+              params: { query: { plantId: plantId ?? 0, page, size } },
+            }),
+          ),
+        )
+      ).items,
+  });
+};
+
 export const useItemList = (
   plantId: number | null,
   filters: ItemFilters,
@@ -380,22 +406,6 @@ export const useHistory = (id: number | null): UseQueryResult<HistoryItem[]> => 
           }),
         )
       ).items,
-  });
-};
-
-/** 단위 번호 → 코드 — 품목은 기준단위 번호만 준다. */
-export const useUomCodes = (): UseQueryResult<ReadonlyMap<number, string>> => {
-  const { client } = useApiClient();
-  return useQuery({
-    queryKey: replenishmentKeys.uoms,
-    queryFn: async () =>
-      new Map(
-        (
-          await runRequest(() =>
-            client.GET('/mdm/uoms', { params: { query: { includeInactive: true, size: 200 } } }),
-          )
-        ).items.map((uom) => [uom.uomId, uom.uomCode]),
-      ),
   });
 };
 

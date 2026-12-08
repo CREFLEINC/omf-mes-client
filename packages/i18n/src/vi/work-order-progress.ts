@@ -137,9 +137,8 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
 
   detail: {
     title: 'Chi tiết W/O',
-    close: 'Đóng',
-    prev: 'W/O trước',
-    next: 'W/O sau',
+    pickTitle: 'Hãy chọn W/O',
+    pickDescription: 'Nhấn vào một W/O trong danh sách để xem chi tiết.',
     loading: 'Đang nhận chi tiết.',
     loadError: 'Chưa nhận được chi tiết. Hãy thử lại sau giây lát.',
 
@@ -161,6 +160,7 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
     remarks: 'Ghi chú',
 
     noRecords: 'Không có phiên làm việc, kết quả, ghi nhận lỗi, vật tư thay đổi 4M.',
+    recordsLoading: 'Đang nhận ghi nhận công việc.',
     crewLoading: 'Đang nhận phiên làm việc và kết quả theo người làm.',
     crewLoadError: 'Chưa nhận được phiên làm việc và kết quả theo người làm.',
     sessionsTruncated: 'Không tải được một phần phiên làm việc.',

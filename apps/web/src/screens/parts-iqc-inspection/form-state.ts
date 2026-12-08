@@ -85,6 +85,9 @@ export const historyReducer = <T>(state: FormHistory<T>, action: FormAction<T>):
 export const stepTarget = <T>(state: FormHistory<T>, type: 'undo' | 'redo'): T | undefined =>
   type === 'undo' ? state.past.at(-1) : state.future[0];
 
+/** 빈 칸에서 「.」부터 치면 「0.」으로 채운다(omf-all-around#476). */
+export const withLeadingZero = (text: string): string => (text === '.' ? '0.' : text);
+
 /** 측정값 칸 하나를 바꾼다. */
 export const withValue = (
   form: PartsIqcForm,
@@ -93,14 +96,14 @@ export const withValue = (
   text: string,
 ): PartsIqcForm => {
   const row = [...(form.values[itemId] ?? [])];
-  row[index] = text;
+  row[index] = withLeadingZero(text);
   return { ...form, values: { ...form.values, [itemId]: row } };
 };
 
 /** 숫자로 읽을 수 있는 글자만 값이다. 빈칸·「-」·「1.2.3」은 아직 값이 아니다. */
 export const numberOf = (text: string | undefined): number | null => {
   const trimmed = (text ?? '').trim();
-  if (trimmed === '' || !/^-?\d+(\.\d+)?$/.test(trimmed)) return null;
+  if (trimmed === '' || !/^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(trimmed)) return null;
   return Number(trimmed);
 };
 

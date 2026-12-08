@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { BasisBar } from './basis-bar';
-import { DetailDialog } from './detail-dialog';
+import { DetailPane } from './detail-pane';
 import { ProgressFilterBar } from './filter-bar';
 import {
   CANCELLED_STATUS,
@@ -27,7 +27,13 @@ import {
 } from './filters';
 import { useItemNames, useProcessLookup, useProductionLineLookup, useShiftLookup } from './lookups';
 import { PageNav } from './page-nav';
-import { useFitToViewport } from '../../patterns/po-board';
+import {
+  PaneListHead,
+  PaneSplitter,
+  useFitToViewport,
+  usePaneSplit,
+} from '../../patterns/po-board';
+import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import { PAGE_SIZES } from '../../patterns/page-nav';
 import { readPageSizeParam, toPageSizeSearchParams } from '../../patterns/page-nav/page-size-param';
 import { toPageView } from './pagination';
@@ -76,6 +82,13 @@ const nextSort = (current: SortState, key: SortKey): SortState =>
     : { key, direction: 'asc' };
 
 /**
+ * 목록 몫 — 입고 관리(0.4)보다 넓게(사용자 결정 2026-12-08 안 A). 좁힌 7열이 1440px 창에서 들어가고, 상세 머리 표 값이 한 줄에
+ * 드는 폭이다. 일정 보기도 같다 — 일정을 넓게 볼 때는 처음처럼 상세를 접는다.
+ */
+const TABLE_SPLIT_RATIO = 0.6;
+const TIMELINE_SPLIT_RATIO = 0.6;
+
+/**
  * W-02-08 W/O 진행현황 조회.
  *
  * **주소가 화면의 상태다.** 조건·정렬·쪽·고른 W/O 를 전부 주소에 둔다 — 그래야 새로고침과
@@ -88,7 +101,7 @@ const nextSort = (current: SortState, key: SortKey): SortState =>
  * | 1 | 조회·초기화 | 바뀐다 | **유지** | **첫 쪽** | **비운다** |
  * | 2 | 정렬 바꾸기 | 유지 | 바뀐다 | **첫 쪽** | 유지 |
  * | 3 | 쪽 이동 | 유지 | 유지 | 옮긴 쪽 | 유지 |
- * | 4 | 고르기·닫기 | 유지 | 유지 | 유지 | 넣고 뺀다 |
+ * | 4 | 고르기·풀기 | 유지 | 유지 | 유지 | 넣고 뺀다 |
  * | 5 | 새로고침 | 유지 | 유지 | 유지 | 유지 |
  * | 6 | 보기 바꾸기(표 · 일정) | 유지 | 유지 | **첫 쪽** | 유지 |
  *
@@ -108,6 +121,16 @@ const nextSort = (current: SortState, key: SortKey): SortState =>
 export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
+  /*
+   * 목록 | 상세 분할(사용자 결정 2026-12-08 안 A — 입고 관리와 같은 짜임, 팝업이던 상세를 옆 칸으로). 폭 · 접힘은 보기(표 · 일정)마다
+   * 따로 남긴다 — 일정 보기는 처음에 목록만 연다(아래 효과).
+   */
+  const tableSplit = usePaneSplit('omf-mes:work-order-progress:split', TABLE_SPLIT_RATIO);
+  const timelineSplit = usePaneSplit(
+    'omf-mes:work-order-progress:timeline-split',
+    TIMELINE_SPLIT_RATIO,
+  );
+  const layout = useSplitOrientation('omf-mes:work-order-progress:split-orientation');
 
   const today = now ?? new Date();
   /* 시간대를 한 번만 읽어 넘긴다 — 변환 함수 안에서 읽으면 감지기가 환경을 검사하게 된다. */
@@ -164,6 +187,30 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
     toStatusCountQuery(filters, offsetMinutes, statusCodes),
   );
   const crew = useWorkOrderCrew(selectedWorkOrderId);
+  const split = view === 'timeline' ? timelineSplit : tableSplit;
+  const isStacked = layout.orientation === 'column';
+
+  /*
+   * 일정 보기는 처음에 목록만 연다(사용자 지시 2026-12-08 「일정보기 처음 화면은 목록이 기본으로 열리게」) — 날 칸이 넓어야
+   * 일정이 읽힌다. 일정 보기로 들어올 때마다(처음 열 때 포함) 상세를 접는다. 고른 W/O 는 그대로 두고 줄만 칠한다 — 다른 줄을
+   * 고르거나 [상세]를 누르면 편다.
+   */
+  const { detailCollapsed: timelineDetailCollapsed, toggleDetailCollapsed: toggleTimelineDetail } =
+    timelineSplit;
+  useEffect(() => {
+    if (view === 'timeline' && !timelineDetailCollapsed) toggleTimelineDetail();
+    // 보기가 바뀔 때만 — 일정 보기 안에서 상세를 편 뒤에는 다시 접지 않는다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
+
+  /* 상세를 접어 둔 채 W/O 를 고르면 상세를 저절로 편다(입고 관리와 같다). */
+  const { detailCollapsed, toggleDetailCollapsed } = split;
+  useEffect(() => {
+    if (selectedWorkOrderId !== null && detailCollapsed) toggleDetailCollapsed();
+    // 고른 W/O 가 바뀔 때만 — 접기 단추를 누른 직후에는 다시 펴지 않는다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedWorkOrderId]);
+
   const lines = useProductionLineLookup();
   /* 교대 열 — 일정 · 표 두 보기(사용자 지시 2026-12-03). */
   const shifts = useShiftLookup();
@@ -172,20 +219,17 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
   /* ⛔ 「지금」이 아니라 **받아 낸 시각**이다 — 실패해도 낡은 수에 새 시각이 붙지 않는다. */
   const basisAt = list.dataUpdatedAt > 0 ? new Date(list.dataUpdatedAt) : today;
   const workOrders = list.data?.items ?? [];
-  /*
-   * 고른 W/O 가 이 쪽의 몇째 줄인가 — 상세 창의 [이전 W/O] · [다음 W/O] 가 이 순서를 따라간다. 보이는 줄 순서 그대로다
-   * (표는 고른 정렬, 일정 보기는 계획 시작 순). 쪽을 넘어가지는 않는다 — 쪽의 끝에서는 단추가 꺼진다.
-   */
-  const selectedIndex = workOrders.findIndex(
-    (workOrder) => workOrder.workOrderId === selectedWorkOrderId,
+  /* 고른 W/O 의 목록 줄 — 상세를 받는 동안 그 줄 값을 먼저 보인다. */
+  const detail = useWorkOrderDetail(
+    selectedWorkOrderId,
+    workOrders.find((workOrder) => workOrder.workOrderId === selectedWorkOrderId),
   );
-  const detail = useWorkOrderDetail(selectedWorkOrderId, workOrders[selectedIndex]);
   const rows = workOrders.map((workOrder) => toWorkOrderRow(workOrder, basisAt));
 
   /*
    * 품목 이름은 **이 쪽에 선 지시가 가리키는 번호마다** 묻는다 — 목록 한 쪽으로 풀면
    * 그 쪽 밖의 품목이 전부 「이름 확인 중」으로 굳는다(`lookups.ts`의 ⛔ 첫째).
-   * 상세 창의 품목도 같은 자리에서 푼다 — 목록의 그 줄을 눌러 여는 창이라 번호가 이미 있다.
+   * 상세 칸의 품목도 같은 자리에서 푼다 — 목록의 그 줄을 눌러 여는 칸이라 번호가 이미 있다.
    */
   const items = useItemNames([
     ...workOrders.map((workOrder) => workOrder.itemId),
@@ -215,23 +259,37 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
       withSelectedWorkOrder(searchParams, workOrderId === selectedWorkOrderId ? null : workOrderId),
     );
   };
-  /** 창을 닫지 않고 목록의 다른 줄로 넘긴다. 그 줄이 없으면 `null`. */
-  const stepTo = (index: number): (() => void) | null => {
-    const target = selectedIndex < 0 ? undefined : workOrders[index];
-    if (target === undefined) return null;
-
-    return () => {
-      setSearchParams(withSelectedWorkOrder(searchParams, target.workOrderId));
-    };
-  };
   /* 상태 선택지를 받는 동안 미룬 조회도 받는 중으로 본다 — 빈 목록 안내가 번쩍 보이지 않게. */
   /*
-   * 목록 묶음(상태 줄 · 표 · 쪽 이동)은 창 아래 끝에서 멈추고 줄은 표 안에서 구른다(사용자 지시 2026-12-05 — 다른 화면과
-   * 같게). 보기(표 · 일정)나 「마지막 쪽 너머」 안내가 바뀌면 다시 잰다.
+   * 목록 | 상세 분할은 창 아래 끝에서 멈추고 줄은 각 칸 안에서 구른다(사용자 지시 2026-12-05 — 다른 화면과 같게). 보기(표 ·
+   * 일정)나 「마지막 쪽 너머」 안내가 바뀌면 다시 잰다.
    */
-  const { splitRef: listGroupRef, aboveRef: filterPaneRef } = useFitToViewport(
+  const { splitRef, aboveRef: filterPaneRef } = useFitToViewport(
     `${view}-${String(pageView.isBeyondLast)}`,
   );
+  /** 목록 접기 · 상세 접기 · [좌우 | 상하] — 조회 줄 오른쪽 끝에 선다(공용 `PaneListTools`). */
+  const listCollapse = {
+    collapsed: split.collapsed,
+    onToggle: split.toggleCollapsed,
+    collapseLabel: messages.common.inspectionHub.listCollapse,
+    expandLabel: messages.common.inspectionHub.listExpand,
+    count: list.data?.page.total,
+    detail: split.detail,
+    layout: layout.control,
+  };
+  /*
+   * 목록 제목 줄은 보이지 않는다 — 상태 줄이 목록 위에 따로 서서 건수가 이미 있다(사용자 결정 2026-12-08 시안). 공용 접기 · 배치
+   * 단추를 조회 줄로 보내고 상세 접힘을 분할에 알리는 몫만 한다(app.css `[data-detail-collapsed]`).
+   */
+  const listHead = (
+    <PaneListHead
+      title=""
+      collapse={listCollapse}
+      className="work-order-progress-list-head-hidden"
+    />
+  );
+  /* 좌우로 서고 상세가 열려 있을 때만 목록 열을 줄인다 — 상하 배치 · 상세 접힘이면 13열 그대로. */
+  const isCompactList = !isStacked && !split.detailCollapsed && !split.collapsed;
   const isListLoading = (list.isPending && list.fetchStatus !== 'idle') || statusCodes === null;
 
   /*
@@ -254,142 +312,167 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
     );
 
   return (
-    <>
-      <div className="work-order-progress-workspace">
-        {/*
-         * 머리 한 줄 — 왼쪽에 탐색 경로, 오른쪽 끝에 마지막 갱신 시각과 갱신 단추(L-5 · L-6).
-         * 큰 제목은 세우지 않고 경로만 둔다(사용자 지시 2026-11-28 · 작업계획 화면과 같다).
-         */}
-        <div className="work-order-progress-head">
-          <Breadcrumb
-            className="page-crumb"
-            aria-label={messages.common.shell.breadcrumb}
-            items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
-          />
-          <BasisBar
-            basisAt={basisAt}
-            onRefresh={() => {
-              void queryClient.invalidateQueries({ queryKey: workOrderProgressKeys.all });
-            }}
-          />
-        </div>
-
-        <section
-          ref={filterPaneRef}
-          className="pane work-order-progress-pane"
-          aria-label={t.filters.legend}
-        >
-          {/* ⛔ 결과가 없어도 조건 줄을 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. */}
-          <ProgressFilterBar
-            appliedFilters={filters}
-            initialFilters={initialFilters}
-            lineLookup={lines}
-            processLookup={processes}
-            shiftLookup={shifts}
-            onReset={() => {
-              apply(initialFilters);
-            }}
-            onSearch={apply}
-          />
-        </section>
-
-        {/* ⛔ 「결과가 없습니다」로만 두면 조건이 잘못된 줄 알고 조건을 더 만지게 된다. */}
-        {pageView.isBeyondLast && (
-          <div className="banner-slot">
-            <AlertBanner variant="info">
-              <p>{t.page.beyondLast}</p>
-              <Button
-                size="sm"
-                variant="text"
-                onClick={() => {
-                  setSearchParams(withPage(searchParams, 1));
-                }}
-              >
-                {t.page.toFirst}
-              </Button>
-            </AlertBanner>
-          </div>
-        )}
-
-        <div ref={listGroupRef} className="work-order-progress-list-group">
-          {/* 상태 조건 칩(C-17)과 보기 전환을 한 줄에 — 칩은 왼쪽, 전환은 오른쪽 끝. */}
-          <div className="work-order-progress-list-head">
-            <StatusFilter
-              counts={countSummary?.statusCounts}
-              labelOf={statusLabel}
-              order={statuses.options.map((option) => option.value)}
-              selected={filters.statusCode}
-              total={countSummary?.totalCount}
-              onSelect={(statusCode) => {
-                apply({ ...filters, statusCode });
-              }}
-            />
-            {/* 요약 — 조건에 맞는 W/O 전체 기준(쪽과 무관). 상태 라디오와 같은 줄(사용자 지시 2026-12-05). 받지 못했으면 칸째 없다. */}
-            <SummaryBar summary={list.data?.summary} />
-            <ViewToggle
-              view={view}
-              onChange={(next) => {
-                setSearchParams(withView(searchParams, next));
-              }}
-            />
-          </div>
-
-          {view === 'timeline' ? (
-            <WorkOrderTimeline
-              axis={toTimelineAxis(periodDays(filters))}
-              basisAt={basisAt}
-              isError={list.isError}
-              isLoading={isListLoading}
-              itemLabel={itemLabel}
-              rows={rows}
-              selectedWorkOrderId={selectedWorkOrderId}
-              statusLabel={statusLabel}
-              rowOffset={(page - 1) * pageSize}
-              shiftLabel={(shiftIdText) => shifts.labelOf(shiftIdText)}
-              onSelect={select}
-              footer={pageNavRow}
-            />
-          ) : (
-            <WorkOrderTable
-              isError={list.isError}
-              isLoading={isListLoading}
-              itemLabel={itemLabel}
-              lineLabel={lineLabel}
-              period={filters}
-              rows={rows}
-              sort={sort}
-              statusLabel={statusLabel}
-              selectedWorkOrderId={selectedWorkOrderId}
-              shiftLabel={(shiftIdText) => shifts.labelOf(shiftIdText)}
-              onSelect={select}
-              onSort={(key) => {
-                setSearchParams(withSort(searchParams, nextSort(sort, key)));
-              }}
-              footer={pageNavRow}
-            />
-          )}
-        </div>
+    <div className="work-order-progress-workspace">
+      {/*
+       * 머리 한 줄 — 왼쪽에 탐색 경로, 오른쪽 끝에 마지막 갱신 시각과 갱신 단추(L-5 · L-6).
+       * 큰 제목은 세우지 않고 경로만 둔다(사용자 지시 2026-11-28 · 작업계획 화면과 같다).
+       */}
+      <div className="work-order-progress-head">
+        <Breadcrumb
+          className="page-crumb"
+          aria-label={messages.common.shell.breadcrumb}
+          items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
+        />
+        <BasisBar
+          basisAt={basisAt}
+          onRefresh={() => {
+            void queryClient.invalidateQueries({ queryKey: workOrderProgressKeys.all });
+          }}
+        />
       </div>
 
-      <DetailDialog
-        isError={detail.isError}
-        isLoading={selectedWorkOrderId !== null && detail.isPending}
-        isOpen={selectedWorkOrderId !== null}
-        itemLabel={itemLabel}
-        lineLabel={lineLabel}
-        statusLabel={statusLabel}
-        workOrder={detail.data ?? null}
-        onNext={stepTo(selectedIndex + 1)}
-        onPrev={stepTo(selectedIndex - 1)}
-        crew={{
-          data: crew.data,
-          isLoading: selectedWorkOrderId !== null && crew.isPending,
-          isError: crew.isError,
-        }}
-        onClose={() => {
-          setSearchParams(withSelectedWorkOrder(searchParams, null));
-        }}
-      />
-    </>
+      <section
+        ref={filterPaneRef}
+        className="pane work-order-progress-pane"
+        aria-label={t.filters.legend}
+      >
+        {/* ⛔ 결과가 없어도 조건 줄을 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. */}
+        <ProgressFilterBar
+          appliedFilters={filters}
+          initialFilters={initialFilters}
+          lineLookup={lines}
+          processLookup={processes}
+          shiftLookup={shifts}
+          onReset={() => {
+            apply(initialFilters);
+          }}
+          onSearch={apply}
+        />
+      </section>
+
+      {/* ⛔ 「결과가 없습니다」로만 두면 조건이 잘못된 줄 알고 조건을 더 만지게 된다. */}
+      {pageView.isBeyondLast && (
+        <div className="banner-slot">
+          <AlertBanner variant="info">
+            <p>{t.page.beyondLast}</p>
+            <Button
+              size="sm"
+              variant="text"
+              onClick={() => {
+                setSearchParams(withPage(searchParams, 1));
+              }}
+            >
+              {t.page.toFirst}
+            </Button>
+          </AlertBanner>
+        </div>
+      )}
+
+      {/* 상태 조건 칩(C-17)과 보기 전환을 한 줄에 — 칩은 왼쪽, 전환은 오른쪽 끝. 목록 | 상세 분할 위 전체 폭이다. */}
+      <div className="work-order-progress-list-head">
+        <StatusFilter
+          counts={countSummary?.statusCounts}
+          labelOf={statusLabel}
+          order={statuses.options.map((option) => option.value)}
+          selected={filters.statusCode}
+          total={countSummary?.totalCount}
+          onSelect={(statusCode) => {
+            apply({ ...filters, statusCode });
+          }}
+        />
+        {/* 요약 — 조건에 맞는 W/O 전체 기준(쪽과 무관). 상태 라디오와 같은 줄(사용자 지시 2026-12-05). 받지 못했으면 칸째 없다. */}
+        <SummaryBar summary={list.data?.summary} />
+        <ViewToggle
+          view={view}
+          onChange={(next) => {
+            setSearchParams(withView(searchParams, next));
+          }}
+        />
+      </div>
+
+      {/* 목록 | 상세 — 입고 관리와 같은 공용 분할(사용자 결정 2026-12-08 안 A). 목록을 접으면 상세가 폭을 다 쓴다. */}
+      <div
+        ref={splitRef}
+        className={`po-board-split work-order-progress-split${isStacked ? ' is-stacked' : ''}`}
+        style={{ ...split.style, ...layout.style }}
+        data-left-collapsed={split.collapsed ? 'true' : undefined}
+      >
+        {view === 'timeline' ? (
+          <WorkOrderTimeline
+            axis={toTimelineAxis(periodDays(filters))}
+            basisAt={basisAt}
+            isError={list.isError}
+            isLoading={isListLoading}
+            itemLabel={itemLabel}
+            rows={rows}
+            selectedWorkOrderId={selectedWorkOrderId}
+            statusLabel={statusLabel}
+            rowOffset={(page - 1) * pageSize}
+            shiftLabel={(shiftIdText) => shifts.labelOf(shiftIdText)}
+            onSelect={select}
+            head={listHead}
+            footer={pageNavRow}
+          />
+        ) : (
+          <WorkOrderTable
+            isError={list.isError}
+            isLoading={isListLoading}
+            itemLabel={itemLabel}
+            lineLabel={lineLabel}
+            period={filters}
+            rows={rows}
+            sort={sort}
+            statusLabel={statusLabel}
+            selectedWorkOrderId={selectedWorkOrderId}
+            shiftLabel={(shiftIdText) => shifts.labelOf(shiftIdText)}
+            onSelect={select}
+            onSort={(key) => {
+              setSearchParams(withSort(searchParams, nextSort(sort, key)));
+            }}
+            head={listHead}
+            compact={isCompactList}
+            footer={pageNavRow}
+          />
+        )}
+
+        <PaneSplitter
+          label={messages.common.inspectionHub.splitter}
+          ratio={split.ratio}
+          onChange={split.commit}
+          onReset={split.reset}
+          collapse={listCollapse}
+        />
+        {isStacked && (
+          <PaneHeightSplitter
+            label={messages.common.inspectionHub.heightSplitter}
+            height={layout.listHeight}
+            onChange={layout.changeListHeight}
+            onReset={layout.resetListHeight}
+            collapse={listCollapse}
+          />
+        )}
+
+        <section
+          className="pane po-board-pane work-order-progress-detail"
+          aria-label={messages.workOrderProgress.detail.title}
+        >
+          <DetailPane
+            isError={detail.isError}
+            isLoading={selectedWorkOrderId !== null && detail.isPending}
+            isSelected={selectedWorkOrderId !== null}
+            itemLabel={itemLabel}
+            lineLabel={lineLabel}
+            shiftLabel={(shiftIdText) => shifts.labelOf(shiftIdText)}
+            statusLabel={statusLabel}
+            workOrder={detail.data ?? null}
+            crew={{
+              data: crew.data,
+              isLoading: selectedWorkOrderId !== null && crew.isPending,
+              isError: crew.isError,
+            }}
+          />
+        </section>
+      </div>
+    </div>
   );
 };
