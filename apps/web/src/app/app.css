@@ -15859,6 +15859,12 @@ dialog.layout-editor-dialog {
   background: var(--surface-container-low);
 }
 
+/* 요청 보기의 조회 상자는 목록·상세 틀의 상자(안쪽 여백 12px)라 다른 보기(12px 16px)보다 4px 좁았다 —
+ * 보기를 바꿀 때 「보기」 칸이 움직이지 않게 같은 여백으로 맞춘다(사용자 지시 2026-12-08 · #472). */
+.pane.list-detail-filter:has(> .filter-bar.replenishment-request-head) {
+  padding: var(--space-3) var(--space-4);
+}
+
 /* 조회 줄 · 요청 머리 줄 — 칸 위에 이름, 칸 바닥을 맞추고 단추 묶음은 줄 오른쪽 끝. */
 .filter-bar.replenishment-filter-row,
 .filter-bar.replenishment-request-head {
