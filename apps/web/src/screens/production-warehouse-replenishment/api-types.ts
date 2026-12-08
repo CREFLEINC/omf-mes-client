@@ -40,6 +40,4 @@ export type ReplenishmentArrival = Schemas['ReplenishmentArrival'];
 export type ReplenishmentArrivalListQuery = QueryOf<'/logistics/replenishment-requests/arrivals'>;
 export type ReplenishmentArrivalReceive = Schemas['ReplenishmentArrivalReceive'];
 
-export type ShopfloorReceiptBulkCreate = Schemas['ShopfloorReceiptBulkCreate'];
-export type ShopfloorReceiptBulkResult = Schemas['ShopfloorReceiptBulkResult'];
 export type ShopfloorReceiptDetail = Schemas['ShopfloorReceiptDetailResponse'];

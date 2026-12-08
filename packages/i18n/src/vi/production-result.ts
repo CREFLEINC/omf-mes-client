@@ -15,6 +15,14 @@ export const productionResult: Translated<typeof ko.productionResult> = {
         'Không tải được số lượng LOT đã sửa. Hãy bấm «Thử lại». Đến lúc đó nhãn sẽ không in số lượng.',
       enteredDefect: (qty: string, uom: string): string =>
         `Lỗi ${qty}${uom === '' ? '' : ` ${uom}`}`,
+      extraInput: {
+        action: 'Nạp thêm',
+        title: 'Nạp thêm',
+        lead: (workOrderNo: string): string => `Nạp thêm vật tư cho ${workOrderNo}?`,
+        note: 'Chuyển sang màn hình nạp vật tư.',
+        confirm: 'Nạp thêm',
+        cancel: 'Hủy',
+      },
       workOrderProgress: 'Tiến độ toàn lệnh',
       workOrderProgressText: (good: string, target: string, uom: string): string =>
         `Đạt ${good} / Số lượng lệnh ${target}${uom === '' ? '' : ` ${uom}`}`,

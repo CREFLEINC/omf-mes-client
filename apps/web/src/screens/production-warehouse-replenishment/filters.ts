@@ -16,9 +16,17 @@ export interface ArrivalFilters {
   warehouse: string;
   from: string;
   to: string;
+  /** 출고일시 정렬(omf-all-around#472) — 비우면 서버 기본(오래된순). */
+  sort: ArrivalSort;
 }
 
-export const EMPTY_ARRIVAL: ArrivalFilters = { warehouse: '', from: '', to: '' };
+export type ArrivalSort = '' | 'desc' | 'asc';
+
+/** 출고일시 머리 단추 — 정렬 없음 → 최신순 → 오래된순 → 정렬 없음(출고 요청 현황 출고 완료일과 같다). */
+export const nextArrivalSort = (sort: ArrivalSort): ArrivalSort =>
+  sort === '' ? 'desc' : sort === 'desc' ? 'asc' : '';
+
+export const EMPTY_ARRIVAL: ArrivalFilters = { warehouse: '', from: '', to: '', sort: '' };
 
 export interface ProgressFilters {
   warehouse: string;
@@ -91,6 +99,7 @@ export const readArrival = (params: URLSearchParams): ArrivalFilters => ({
   warehouse: readId(params.get('aw')),
   from: readDate(params.get('afrom')),
   to: readDate(params.get('ato')),
+  sort: (['desc', 'asc'] as const).find((value) => value === params.get('asort')) ?? '',
 });
 
 export const readItems = (params: URLSearchParams): ItemFilters => ({
@@ -126,6 +135,7 @@ export const toSearchParams = (state: ScreenState): URLSearchParams => {
   if (a.warehouse !== '') params.set('aw', a.warehouse);
   if (a.from !== '') params.set('afrom', a.from);
   if (a.to !== '') params.set('ato', a.to);
+  if (a.sort !== '') params.set('asort', a.sort);
   const i = state.items;
   if (i.warehouse !== '') params.set('ipw', i.warehouse);
   if (i.item !== '') params.set('iitem', i.item);
@@ -185,6 +195,7 @@ export const toArrivalQuery = (
   ...(filters.warehouse === '' ? {} : { productionWarehouseId: Number(filters.warehouse) }),
   ...(filters.from === '' ? {} : { goodsIssuedFrom: filters.from }),
   ...(filters.to === '' ? {} : { goodsIssuedTo: filters.to }),
+  ...(filters.sort === '' ? {} : { sort: `issuedAt,${filters.sort}` as const }),
   page,
   size,
 });

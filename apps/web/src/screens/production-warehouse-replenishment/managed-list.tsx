@@ -29,21 +29,24 @@ export const ManagedList = ({ rows, isPending, picked, onToggle }: ManagedListPr
         <tr>
           <th scope="col">{ti.columns.itemCode}</th>
           <th scope="col">{ti.columns.itemName}</th>
+          {/* 요청 화면 용어(#472) — 관리 품목 보기의 머리(가용 · 출고 예정 · 쓸 수 있는 양)와 따로 둔다. */}
           <th scope="col" className="is-number">
-            {ti.columns.usable}
+            {tr.managedColumns.usable}
           </th>
           <th scope="col" className="is-number">
-            {ti.columns.point}
+            {tr.managedColumns.point}
           </th>
           <th scope="col" className="is-number">
-            {ti.columns.target}
+            {tr.managedColumns.target}
           </th>
           <th scope="col">{ti.columns.uom}</th>
           <th scope="col">{ti.columns.status}</th>
         </tr>
       </thead>
       <tbody>
-        {!isPending && rows.length === 0 ? <ListEmptyRow colSpan={7} title={tr.noManaged} /> : null}
+        {!isPending && rows.length === 0 ? (
+          <ListEmptyRow colSpan={7} title={tr.noManaged} description={tr.noManagedHint} />
+        ) : null}
         {rows.map((row) => {
           const selected = picked.includes(String(row.itemId));
 
@@ -61,16 +64,10 @@ export const ManagedList = ({ rows, isPending, picked, onToggle }: ManagedListPr
                 </button>
               </td>
               <td>{row.itemName}</td>
-              <td data-align="end" className="is-number">
-                {formatQty(row.usableQty)}
-              </td>
-              <td data-align="end" className="is-number">
-                {formatQty(row.reorderPointQty)}
-              </td>
-              <td data-align="end" className="is-number">
-                {formatQty(row.targetQty)}
-              </td>
-              <td>{row.uomCode}</td>
+              <td data-align="center">{formatQty(row.usableQty)}</td>
+              <td data-align="center">{formatQty(row.reorderPointQty)}</td>
+              <td data-align="center">{formatQty(row.targetQty)}</td>
+              <td data-align="center">{row.uomCode}</td>
               <td data-align="center">
                 <Chip size="sm" status={row.belowPoint ? 'error' : 'success'}>
                   {row.belowPoint ? ti.below : ti.above}

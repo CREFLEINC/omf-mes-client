@@ -15,8 +15,6 @@ import type {
   ReplenishmentRequestCreate,
   ReplenishmentRequestCreated,
   ReplenishmentSettings,
-  ShopfloorReceiptBulkCreate,
-  ShopfloorReceiptBulkResult,
   ShopfloorReceiptDetail,
 } from './api-types';
 import { replenishmentKeys } from './queries';
@@ -239,24 +237,6 @@ export const useReceiveArrival = (
           path: { goodsIssueId },
           header: { 'Idempotency-Key': headers['Idempotency-Key'] },
         },
-        body,
-      }),
-    etagPath: null,
-    invalidateKeys: [replenishmentKeys.all],
-    knownFields: [],
-    onSuccess,
-  });
-};
-
-/** 일괄 수령(계약 §3 `:bulk`) — 받은 = 출고, 건마다 따로 확정, 결과는 장마다. */
-export const useBulkReceive = (
-  onSuccess: (result: ShopfloorReceiptBulkResult) => void,
-): MasterWriteResult<ShopfloorReceiptBulkCreate> => {
-  const { client } = useApiClient();
-  return useMasterWrite({
-    request: (body, headers) =>
-      client.POST('/logistics/shopfloor-receipts:bulk', {
-        params: { header: { 'Idempotency-Key': headers['Idempotency-Key'] } },
         body,
       }),
     etagPath: null,

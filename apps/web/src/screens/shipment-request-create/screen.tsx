@@ -25,9 +25,12 @@ import {
   addLineDraft,
   clearWarehousesOutside,
   emptyLineDraft,
+  fillWarehousesFromErp,
   lineDraftsFromSalesOrder,
   patchLineDraft,
   removeLineDraft,
+  setAllInspection,
+  setAllWarehouses,
   setLineWarehouse,
   splitLineDraft,
 } from './line-draft';
@@ -54,11 +57,12 @@ import { SourceListTable } from './source-list-table';
 import { StandaloneCreateDialog } from './standalone-create-dialog';
 import { toShipmentRequestCreateBody } from './shipment-request-create-body';
 import { useShipmentRequestCreateMutation } from './mutations';
-import type {
-  CreatedShipmentRequestView,
-  SalesOrderView,
-  SelectOption,
-  ShipmentRequestLineDraft,
+import {
+  isCancelledSalesOrder,
+  type CreatedShipmentRequestView,
+  type SalesOrderView,
+  type SelectOption,
+  type ShipmentRequestLineDraft,
 } from './types';
 import {
   hasAllocatableLine,
@@ -251,8 +255,6 @@ export const ShipmentRequestCreateScreen = () => {
    */
   const onlyBusinessUnit =
     businessUnits.entries.length === 1 ? (businessUnits.entries[0]?.value ?? '') : '';
-  const businessUnitAutoFilled =
-    onlyBusinessUnit !== '' && header.businessUnitId === onlyBusinessUnit;
 
   useEffect(() => {
     if (onlyBusinessUnit === '' || header.businessUnitId !== '') return;
@@ -261,6 +263,30 @@ export const ShipmentRequestCreateScreen = () => {
       prev.businessUnitId === '' ? { ...prev, businessUnitId: onlyBusinessUnit } : prev,
     );
   }, [onlyBusinessUnit, header.businessUnitId, targetSignature]);
+
+  /**
+   * ⭐ ERP 창고로 출고 창고를 미리 채운다(사용자 결정 2026-12-08 · 상세 개선안 A). S/O 줄의 ERP 창고 코드(예: WH10)와 같은 코드의
+   *    MES 창고가 고른 사업부에 있으면 그 창고다. 빈 줄만 채우고 사람이 고른 줄 · 사업부를 바꿔 비운 줄은 건드리지 않는다.
+   *    창고 목록 · 사업부가 늦게 와도 그때 채운다 — 채울 줄이 없으면 같은 목록을 돌려줘 다시 그리지 않는다.
+   */
+  const erpWarehouseKey = warehouses
+    .selectable(header.businessUnitId)
+    .map((entry) => `${entry.warehouseCode}=${entry.value}`)
+    .join('|');
+
+  useEffect(() => {
+    if (targetSalesOrderId === null || erpWarehouseKey === '') return;
+
+    const byCode = new Map(
+      erpWarehouseKey.split('|').map((pair) => {
+        const at = pair.lastIndexOf('=');
+
+        return [pair.slice(0, at), pair.slice(at + 1)] as const;
+      }),
+    );
+
+    setLines((prev) => fillWarehousesFromErp(prev, byCode));
+  }, [targetSalesOrderId, detail.data, erpWarehouseKey]);
 
   const isStandalone = target.kind === 'standalone';
 
@@ -289,22 +315,10 @@ export const ShipmentRequestCreateScreen = () => {
 
   const headerLocalErrors = mode === null ? {} : validateHeader(mode, header);
   const lineValidation = validateLines(lines);
-  /* 빈 칸에서는 로컬 판정이 서버 오류를 덮는다 — 지금 고칠 수 있는 것을 먼저 보인다. */
-  const headerErrors = { ...create.fieldErrors, ...headerLocalErrors };
 
   const salesOrderNo = target.kind === 'order' ? (detail.data?.salesOrderNo ?? null) : null;
   const splitGroups = splitGroupsOf(lines);
   const missingWarehouse = linesMissingWarehouse(lines);
-
-  /** 막는 사유에 적을 라인 번호 — 나눈 줄은 「n(나눈 줄)」(시안 W0401-After). */
-  const rowTagsOf = (keys: readonly string[]): string =>
-    lines
-      .flatMap((line, index) =>
-        keys.includes(line.key)
-          ? [line.splitOf === null ? String(index + 1) : t.actionReasons.splitRowTag(index + 1)]
-          : [],
-      )
-      .join(', ');
 
   const submitBlockReason = (): string | null => {
     if (boundCreated !== null) return t.actionReasons.alreadySubmitted;
@@ -312,6 +326,14 @@ export const ShipmentRequestCreateScreen = () => {
     if (target.kind === 'none') return t.actionReasons.noTarget;
     if (target.kind === 'order' && (detail.data === undefined || detail.isError)) {
       return t.actionReasons.noTarget;
+    }
+    /* ERP 에서 취소된 S/O 는 편성하지 않는다(사용자 결정 2026-12-08 · 보이되 잠금). */
+    if (
+      target.kind === 'order' &&
+      detail.data !== undefined &&
+      isCancelledSalesOrder(detail.data)
+    ) {
+      return t.blocked.cancelled;
     }
     /* 피처 012 — 사업부 → S/O 잔여 초과 → 창고 빈 줄 차례(시안 W0401-After). */
     if (header.businessUnitId === '') return t.actionReasons.businessUnitMissing;
@@ -332,7 +354,8 @@ export const ShipmentRequestCreateScreen = () => {
       );
     }
     if (missingWarehouse.length > 0) {
-      return t.actionReasons.warehouseMissing(rowTagsOf(missingWarehouse.map((line) => line.key)));
+      /* 줄 번호를 늘어놓지 않고 개수만 — 빈 칸은 표에서 붉은 바탕으로 보인다(상세 개선안 A). */
+      return t.actionReasons.warehouseMissing(missingWarehouse.length);
     }
     /*
      * ⛔ **아직 안 채운 칸도 편성을 막는다** — 막는 것과 «줄마다 붉게 적는 것»은 다른 일이다
@@ -340,6 +363,7 @@ export const ShipmentRequestCreateScreen = () => {
      *    `null` 을 내어 **아무 일도 일어나지 않는다.**
      */
     if (lineValidation.isIncomplete) return t.actionReasons.lineIncomplete;
+    if (header.requestedShipDate === '') return t.actionReasons.requestedShipDateMissing;
     if (Object.keys(headerLocalErrors).length > 0) return t.actionReasons.headerIncomplete;
 
     return null;
@@ -364,6 +388,14 @@ export const ShipmentRequestCreateScreen = () => {
 
   const changeWarehouse = (key: string, warehouseId: string): void => {
     setLines((prev) => setLineWarehouse(prev, key, warehouseId));
+  };
+
+  const changeAllWarehouses = (warehouseId: string): void => {
+    setLines((prev) => setAllWarehouses(prev, warehouseId));
+  };
+
+  const changeAllInspection = (required: boolean): void => {
+    setLines((prev) => setAllInspection(prev, required));
   };
 
   const splitLine = (key: string): void => {
@@ -535,63 +567,56 @@ export const ShipmentRequestCreateScreen = () => {
       );
     }
 
-    if (target.kind === 'order') {
-      if (detail.isError) {
-        return (
-          <section className="pane" aria-label={t.panes.header}>
-            <LoadErrorBanner
-              error={detail.error}
-              onRetry={() => {
-                void detail.refetch();
-              }}
-            />
-          </section>
-        );
-      }
+    if (detail.isError) {
+      return (
+        <section className="pane" aria-label={t.panes.header}>
+          <LoadErrorBanner
+            error={detail.error}
+            onRetry={() => {
+              void detail.refetch();
+            }}
+          />
+        </section>
+      );
+    }
 
-      if (detail.data === undefined) {
-        return (
-          <section className="pane" aria-label={t.panes.header}>
-            <div role="status" aria-label={t.loading.sourceDetail}>
-              <SkeletonText lines={4} />
-            </div>
-          </section>
-        );
-      }
+    if (detail.data === undefined) {
+      return (
+        <section className="pane" aria-label={t.panes.header}>
+          <div role="status" aria-label={t.loading.sourceDetail}>
+            <SkeletonText lines={4} />
+          </div>
+        </section>
+      );
     }
 
     return (
       <AssignmentFormPane
-        mode={mode ?? 'standalone'}
-        customerId={header.customerId}
+        order={detail.data}
+        /* 고객 · 납품처는 S/O 가 정한 값이라 S/O 상세에서 바로 푼다(머리 초안이 채워지기 전 한 번 그릴 때도 맞게). */
+        customerLabel={describeReference(toReference(customers, detail.data.customerId))}
+        shipToPartnerLabel={describeReference(
+          toReference(shipToPartners, detail.data.shipToPartnerId),
+        )}
         businessUnitId={header.businessUnitId}
-        shipToPartnerId={header.shipToPartnerId}
         requestedShipDate={header.requestedShipDate}
-        customerOptions={toSelectOptions(customers)}
         businessUnitOptions={toSelectOptions(businessUnits)}
-        businessUnitAutoFilled={businessUnitAutoFilled}
-        shipToPartnerOptions={toSelectOptions(shipToPartners)}
-        customerLookup={customers}
         businessUnitNote={lookupNote(businessUnits)}
-        shipToPartnerLookup={shipToPartners}
-        customerNote={lookupNote(customers)}
-        shipToPartnerNote={lookupNote(shipToPartners)}
-        headerErrors={headerErrors}
+        /* 칸 아래 오류 글은 실제로 보낸 뒤 서버가 준 것만 — 빈 칸은 단추 줄 사유가 말한다(상세 개선안 A). */
+        headerErrors={create.fieldErrors}
         onChangeHeader={changeHeader}
         lines={lines}
         lineErrors={lineValidation.errors}
         itemNames={items}
-        onSelectItem={selectItem}
         uomLookup={uoms}
-        uomOptions={toSelectOptions(uoms)}
         availableQty={availableQty}
         onPatchLine={patchLine}
         onRemoveLine={removeLine}
-        onAddLine={addLine}
         warehouseOptions={warehouseOptions}
         onChangeWarehouse={changeWarehouse}
+        onChangeAllWarehouses={changeAllWarehouses}
+        onSetAllInspection={changeAllInspection}
         onSplit={splitLine}
-        salesOrderNo={salesOrderNo}
         splitGroups={splitGroups}
         warehouseNameOf={warehouses.nameOf}
         clearedWarehouseCount={lines.filter((line) => line.warehouseCleared).length}
@@ -610,6 +635,8 @@ export const ShipmentRequestCreateScreen = () => {
       {/* 통일 배치(#350) — 제목 줄 없이 조회 조건 상자 · ERP S/O 목록 | 편성 상세 · [좌우 | 상하] 배치 · 목록 접기. */}
       <ListDetailWorkspace
         storageKey="omf-mes:shipment-request-create"
+        /* 상세 표가 넓어 목록 몫을 줄인다(상세 개선안 A — 목록 36 : 상세 64). */
+        initialRatio={0.36}
         filter={{
           label: messages.common.paneList.filter,
           content: (

@@ -87,13 +87,11 @@ export const RunLogDialog = ({ warehouseName, runs, onClose }: RunLogDialogProps
                         <td className="replenishment-code">{line.itemCode}</td>
                         <td className="is-wrap">{line.itemName}</td>
                         <td data-align="center">{tl.results[line.resultCode]}</td>
-                        <td data-align="end" className="is-number">
-                          {formatQty(line.usableQty)}
-                        </td>
-                        <td data-align="end" className="is-number">
+                        <td data-align="center">{formatQty(line.usableQty)}</td>
+                        <td data-align="center">
                           {line.requestedQty === 0 ? t.common.none : formatQty(line.requestedQty)}
                         </td>
-                        <td data-align="end" className="is-number">
+                        <td data-align="center">
                           {line.shortageQty === 0 ? t.common.none : formatQty(line.shortageQty)}
                         </td>
                         <td className="replenishment-code">

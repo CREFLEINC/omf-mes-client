@@ -123,6 +123,11 @@ export interface WorkOrderCloseDailyResultsPaneProps {
   state: WorkOrderCloseDailyResultsState;
   /** 요약 구획과 같은 단위 표기. 단위 목록에서 찾지 못하면 null이고 응답의 단위 코드를 쓴다. */
   unitLabel: string | null;
+  /**
+   * 마감 상세(안 A) 안에 넣을 때 — 머리 표에 지시 수량 · 단위가 있어 제목 줄의 두 값을 되풀이하지 않는다. 마감된 W/O 보기는
+   * 머리 표가 없어 그대로 보인다.
+   */
+  hideOrderFacts?: boolean;
 }
 
 const PaneTitle = () => <h2 className="pane-title">{t.pane}</h2>;
@@ -134,6 +139,7 @@ const PaneTitle = () => <h2 className="pane-title">{t.pane}</h2>;
 export const WorkOrderCloseDailyResultsPane = ({
   state,
   unitLabel,
+  hideOrderFacts = false,
 }: WorkOrderCloseDailyResultsPaneProps): JSX.Element => {
   const [expandedDates, setExpandedDates] = useState<ReadonlySet<string>>(() => new Set());
 
@@ -287,16 +293,18 @@ export const WorkOrderCloseDailyResultsPane = ({
           <PaneTitle />
           <InfoTip text={t.lead} />
         </div>
-        <dl className="work-order-close-daily-facts">
-          <div>
-            <dt>{t.values.orderQty}</dt>
-            <dd>{String(data.orderQty)}</dd>
-          </div>
-          <div>
-            <dt>{t.values.unit}</dt>
-            <dd>{unit}</dd>
-          </div>
-        </dl>
+        {hideOrderFacts ? null : (
+          <dl className="work-order-close-daily-facts">
+            <div>
+              <dt>{t.values.orderQty}</dt>
+              <dd>{String(data.orderQty)}</dd>
+            </div>
+            <div>
+              <dt>{t.values.unit}</dt>
+              <dd>{unit}</dd>
+            </div>
+          </dl>
+        )}
       </div>
       {state.refetchFailed ? (
         <AlertBanner

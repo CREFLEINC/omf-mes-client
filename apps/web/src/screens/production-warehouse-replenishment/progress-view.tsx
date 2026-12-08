@@ -273,18 +273,16 @@ export const ProgressView = ({
                   </td>
                   <td>{request.productionWarehouseName}</td>
                   <td>{request.sourceWarehouseName}</td>
-                  <td data-align="end" className="is-number">
-                    {String(request.lineCount)}
-                  </td>
+                  <td data-align="center">{String(request.lineCount)}</td>
                   {qtyCells(request).map((text, index) => (
-                    <td key={String(index)} data-align="end" className="is-number">
+                    <td key={String(index)} data-align="center">
                       {text}
                     </td>
                   ))}
-                  <td data-align="end" className="is-number">
+                  <td data-align="center">
                     {request.shortage > 0 ? formatQty(request.shortage) : t.common.none}
                   </td>
-                  <td data-align="end">
+                  <td data-align="center">
                     {request.receipt === null || request.receipt.issuedCount === 0
                       ? t.common.none
                       : tp.receipt(request.receipt.receivedCount, request.receipt.issuedCount)}
