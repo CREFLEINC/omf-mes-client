@@ -699,3 +699,55 @@ it('대상을 바꾸면 앞 작업지시에서 직접 고른 도착 위치를 �
     ),
   );
 });
+
+/** 2026-12-09 — 「BOM 소요량 불러오기가 안 된다」: 취소된 W/O 가 목록에 섞여 서버가 거절했고, 0줄은 아무 일 없는 것처럼 보였다. */
+describe('BOM 소요량 불러오기 — 끝난 W/O 빼기 · 0줄 알림', () => {
+  it('W/O 목록은 끝난 W/O(완료 · 마감 · 취소)를 빼고 묻는다', async () => {
+    const urls: string[] = [];
+    const routes = routesFor({ keys: [] });
+    renderWithProviders(<MaterialIssueRequestScreen />, {
+      fetch: createStubFetch([
+        {
+          match: (request) => {
+            const url = new URL(request.url);
+            if (url.pathname === '/production/work-orders') urls.push(url.search);
+            return false;
+          },
+          respond: () => jsonResponse({}),
+        },
+        ...routes,
+      ]),
+    });
+
+    await screen.findByRole('button', { name: WORK_ORDER_LABEL });
+    const statusCode = new URLSearchParams(urls[0]).get('statusCode') ?? '';
+    expect(statusCode.split(',')).toEqual([
+      'PLANNED',
+      'CONFIRMED',
+      'RELEASED',
+      'IN_PROGRESS',
+      'SUSPENDED',
+    ]);
+  });
+
+  it('불러온 BOM 자재가 0줄이면 빈 표가 그렇다고 말한다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<MaterialIssueRequestScreen />, {
+      fetch: createStubFetch([
+        {
+          match: (request) =>
+            new URL(request.url).pathname === '/logistics/material-issue-requests/shortage',
+          respond: () => jsonResponse({ items: [] }),
+        },
+        ...routesWithoutShortage(),
+      ]),
+    });
+
+    await user.click(await screen.findByRole('button', { name: WORK_ORDER_LABEL }));
+    expect(screen.getByText(t.empty.noLinesTitle)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: t.actions.loadShortage }));
+
+    expect(await screen.findByText(t.empty.noBomLinesTitle)).toBeInTheDocument();
+  });
+});

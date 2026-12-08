@@ -122,6 +122,9 @@ export const materialIssueRequest = {
     noWorkOrderOption: '검색 결과가 없습니다.',
     noLinesTitle: '요청할 품목이 없습니다',
     noLinesDescription: 'BOM 소요량을 불러오거나 품목을 직접 추가하세요.',
+    /** 불러왔는데 이 W/O 공정에 걸린 BOM 자재가 없다 — 눌러도 아무 일이 없는 것처럼 보이지 않게. */
+    noBomLinesTitle: '이 공정에 걸린 BOM 자재가 없습니다',
+    noBomLinesDescription: '품목을 직접 추가하세요.',
   },
   notes: {},
   result: {
@@ -141,7 +144,7 @@ export const materialIssueRequest = {
   sourceWarehouse: {
     none: '이 공장에 사용 중인 생산 창고가 없어 요청할 수 없습니다. 창고·위치에서 창고 유형을 생산창고로 지정하세요.',
     label: '출발 생산 창고',
-    auto: '자동 — 자재마다 재고가 있고 쓸 수 있는 양이 많은 생산 창고',
+    auto: '자동',
     autoHelp: (count: number): string =>
       `연결한 생산 창고 ${String(count)}곳 중 자재마다 재고가 있고 쓸 수 있는 양이 가장 많은 곳에서 냅니다. 같으면 오래된 재고가 있는 곳입니다. 창고가 다르면 요청이 창고별로 나뉩니다.`,
     fixedHelp: (warehouse: string): string => `모든 품목을 ${warehouse}에서 냅니다.`,

@@ -109,6 +109,13 @@ export const useItemBaseUom = (itemId: number | null): UseQueryResult<number | n
   });
 };
 
+/**
+ * 요청을 만들 수 있는 W/O 상태 — 편성 · 확정 · 배포 · 진행 · 중단. 완료 · 마감 · 취소는 뺀다.
+ * 취소된 W/O 는 계획이 지워져 「BOM 소요량 불러오기」가 「BOM 을 풀 계획이 없는 W/O」로 거절됐다(2026-12-09).
+ * 배포 전 W/O 는 남긴다 — 아래 「상태로 좁히지 않는다」(스펙 §5-6)의 뜻은 배포 전 W/O 를 지키는 것이다.
+ */
+const REQUESTABLE_STATUSES = 'PLANNED,CONFIRMED,RELEASED,IN_PROGRESS,SUSPENDED';
+
 const fetchWorkOrders = async (
   client: Client,
   q: string,
@@ -120,6 +127,7 @@ const fetchWorkOrders = async (
       params: {
         query: {
           ...(q === '' ? {} : { q }),
+          statusCode: REQUESTABLE_STATUSES,
           /* 실적 누계는 이 화면이 쓰지 않는다 — 켜면 줄마다 집계를 세게 된다. */
           withProgress: false,
           page,
@@ -138,9 +146,9 @@ const fetchWorkOrders = async (
 /**
  * 대상 W/O 검색.
  *
- * ⛔ **상태로 좁히지 않는다.** 스펙 §5-6 이 W/O 검색·선택을 항상 열어 두라고 적었고, `open=true`
+ * ⛔ **`open=true` 로 좁히지 않는다.** 스펙 §5-6 이 W/O 검색·선택을 항상 열어 두라고 적었고, `open=true`
  * 로 좁히면 아직 배포되지 않은 W/O 가 목록에서 사라진다 — 그 W/O 의 부족 자재를 미리 요청할
- * 길이 없어진다.
+ * 길이 없어진다. 끝난 W/O(완료 · 마감 · 취소)만 뺀다(`REQUESTABLE_STATUSES`).
  *
  * **글자마다 찾지 않는다.** 확정된 검색어(`q`)만 받는다 — 확정 전에는 화면이 부르지 않는다.
  */

@@ -37,6 +37,8 @@ export interface LinePaneProps {
   onRemoveLine: (key: string) => void;
   /** 생산 창고 공장이면 줄마다 출발 생산 창고 · 남은 수량(`LineTable`). */
   sourceOf?: LineTableProps['sourceOf'];
+  /** 「BOM 소요량 불러오기」가 0줄을 냈다(`LineTable`). */
+  isBomEmpty?: boolean;
   /** 제목 옆에 붙는 것 — 고른 W/O 의 지시수량 · 유형. */
   aside?: ReactNode;
 }
@@ -68,6 +70,7 @@ export const LinePane = ({
   onPatchLine,
   onRemoveLine,
   sourceOf,
+  isBomEmpty = false,
   aside,
 }: LinePaneProps) => {
   const outsideBomCount = countOutsideBomLines(rows);
@@ -126,6 +129,7 @@ export const LinePane = ({
           isLocked={isLocked}
           onPatch={onPatchLine}
           onRemove={onRemoveLine}
+          isBomEmpty={isBomEmpty}
           {...(sourceOf === undefined ? {} : { sourceOf })}
         />
       )}

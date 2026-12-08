@@ -120,6 +120,8 @@ export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = 
     noWorkOrderOption: 'Không có kết quả tìm kiếm.',
     noLinesTitle: 'Không có mặt hàng để yêu cầu',
     noLinesDescription: 'Hãy tải lượng cần theo BOM hoặc tự thêm mặt hàng.',
+    noBomLinesTitle: 'Công đoạn này không có vật tư BOM',
+    noBomLinesDescription: 'Hãy tự thêm mặt hàng.',
   },
   notes: {},
   result: {
@@ -137,7 +139,7 @@ export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = 
   sourceWarehouse: {
     none: 'Nhà máy này chưa có kho sản xuất đang sử dụng nên không yêu cầu được. Hãy đặt loại kho là kho sản xuất ở Kho · vị trí.',
     label: 'Kho sản xuất xuất đi',
-    auto: 'Tự động — kho sản xuất còn tồn và có lượng dùng được nhiều nhất cho từng vật tư',
+    auto: 'Tự động',
     autoHelp: (count: number): string =>
       `Trong ${String(count)} kho sản xuất đã liên kết, mỗi vật tư xuất từ kho còn tồn và có lượng dùng được nhiều nhất. Bằng nhau thì kho có tồn cũ hơn. Kho khác nhau thì yêu cầu được tách theo kho.`,
     fixedHelp: (warehouse: string): string => `Mọi mặt hàng xuất từ ${warehouse}.`,

@@ -174,6 +174,8 @@ export const MaterialIssueRequestScreen = () => {
    * 표식으로 판정하면 실패로 굳은 표식을 **배경 재조회가 소비**해 편집을 덮는다.
    */
   const [isLoadPending, setIsLoadPending] = useState(false);
+  /** 마지막 불러오기가 0줄이었다 — 빈 표가 「눌러도 아무 일 없음」으로 읽히지 않게 문구를 바꾼다. */
+  const [isBomEmpty, setIsBomEmpty] = useState(false);
   const [createdBinding, setCreatedBinding] = useState<CreatedBinding | null>(null);
   /** 사용자가 만진 칸(오류의 열쇠로 적는다) · 발행을 한 번이라도 눌렀는가 — 오류 노출의 문이다. */
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -313,6 +315,7 @@ export const MaterialIssueRequestScreen = () => {
     setLines([]);
     setIsShortageRequested(false);
     setIsLoadPending(false);
+    setIsBomEmpty(false);
     /*
      * ⭐ **앞 대상을 겨눈 불러오기는 이제 남의 것이다.** 비우지 않으면 나가 있던 조회가 돌아와
      * **누르지도 않은 새 대상**의 줄을 세운다 — `queries.ts` 가 못 박은 「버튼을 눌러야 부른다」가
@@ -494,6 +497,7 @@ export const MaterialIssueRequestScreen = () => {
 
         if (result.isSuccess && result.data !== undefined) {
           setLines((prev) => replaceShortageDrafts(prev, result.data));
+          setIsBomEmpty(result.data.length === 0);
         }
       } catch {
         /*
@@ -776,6 +780,7 @@ export const MaterialIssueRequestScreen = () => {
                     onAddLine={addLine}
                     onPatchLine={patchLine}
                     onRemoveLine={removeLine}
+                    isBomEmpty={isBomEmpty}
                     {...(usesProductionWarehouses ? { sourceOf } : {})}
                   />
 
