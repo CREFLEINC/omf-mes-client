@@ -57,6 +57,7 @@ export interface BalanceRow {
   locationId?: number | null;
   warehouseId?: number | null;
   businessUnitId?: number | null;
+  inventoryStatusCode?: string | null;
 }
 
 /**
@@ -92,7 +93,9 @@ export const sourcePickOf = <T extends BalanceRow>(
   for (const row of rows) {
     const { onHandQty, locationId, warehouseId } = row;
 
+    /* 이동 중(IN_TRANSIT)은 아직 도착하지 않은 물건이다 — 또 내면 앞 이동의 도착이 뺄 재고를 잃는다(omf-all-around#468). */
     if (
+      row.inventoryStatusCode === 'IN_TRANSIT' ||
       onHandQty <= 0 ||
       locationId === undefined ||
       locationId === null ||
