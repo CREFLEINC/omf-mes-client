@@ -561,7 +561,11 @@ export const ProcessWorkspace = ({
       const result = await runPlanStep(
         client,
         editor.rows,
-        { productionOrderId: order.productionOrderId, uomId: order.uomId },
+        {
+          productionOrderId: order.productionOrderId,
+          uomId: order.uomId,
+          shiftStartOf: planShifts.shiftStart,
+        },
         confirm,
       );
       result.saved.forEach(({ key, plan: saved }) => editor.settle(key, saved));
@@ -600,7 +604,16 @@ export const ProcessWorkspace = ({
         toast.show({ variant: 'success', description: messages.common.saved });
       }
     },
-    [client, editor, allWorkOrders.data, order.productionOrderId, order.uomId, queryClient, toast],
+    [
+      client,
+      editor,
+      allWorkOrders.data,
+      order.productionOrderId,
+      order.uomId,
+      planShifts.shiftStart,
+      queryClient,
+      toast,
+    ],
   );
 
   if (step === null) {

@@ -80,11 +80,28 @@ const ifMatchOf = (versionNo: number | null | undefined): string => {
   return String(versionNo);
 };
 
+/**
+ * 확정 순서 — 계획일 → 교대 시작 시각(같으면 줄 순서). W/O 번호는 확정 순간 차례로 매겨지므로, 이른 작업이 앞 번호를
+ * 받게 한다(omf-all-around#478 · 야간 줄이 위에 있어도 주간 W/O 가 먼저). 교대를 모르면 그 날의 맨 뒤다.
+ */
+const byPlanTime =
+  (shiftStartOf: ((shiftId: string) => string | undefined) | undefined) =>
+  (a: ProductionPlanEditorStateRow, b: ProductionPlanEditorStateRow): number => {
+    const start = (row: ProductionPlanEditorStateRow): string =>
+      shiftStartOf?.(row.draft.plannedShiftId) ?? '~';
+    return a.draft.planDate.localeCompare(b.draft.planDate) || start(a).localeCompare(start(b));
+  };
+
 /** 바뀐 줄을 저장한다. `confirm`이면 저장에 성공한 뒤 확정 전 계획을 모두 확정한다. */
 export const runPlanStep = async (
   client: Client,
   rows: readonly ProductionPlanEditorStateRow[],
-  context: { productionOrderId: number; uomId: number },
+  context: {
+    productionOrderId: number;
+    uomId: number;
+    /** 교대 시작 시각(HH:mm:ss) — 확정 순서를 정한다. 없으면 계획일 순 · 줄 순서. */
+    shiftStartOf?: (shiftId: string) => string | undefined;
+  },
   confirm: boolean,
 ): Promise<PlanRunResult> => {
   const result: PlanRunResult = { saved: [], failures: [], confirmed: 0 };
@@ -148,7 +165,19 @@ export const runPlanStep = async (
     }
   }
   if (!confirm || result.failures.length > 0) return result;
-  for (const [id, versionNo] of toConfirm) {
+  const rowOf = (id: number): ProductionPlanEditorStateRow | undefined =>
+    rows.find((row) => row.productionPlanId === id) ??
+    rows.find(
+      (row) => row.key === result.saved.find((item) => item.plan.productionPlanId === id)?.key,
+    );
+  const order = byPlanTime(context.shiftStartOf);
+  /* `sort` 는 안정 정렬이다 — 같은 날 · 같은 교대 시작이면 줄 순서 그대로. */
+  const confirmOrder = [...toConfirm].sort(([left], [right]) => {
+    const a = rowOf(left);
+    const b = rowOf(right);
+    return a === undefined || b === undefined ? 0 : order(a, b);
+  });
+  for (const [id, versionNo] of confirmOrder) {
     try {
       const ifMatch = ifMatchOf(versionNo);
       await runRequest(() =>
