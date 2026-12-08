@@ -2717,6 +2717,16 @@ div.inspection-standard-cell-input > div {
   overflow: auto;
 }
 
+/*
+ * 상하 배치 — 막대를 끌기 전에는 목록 칸 높이가 내용대로(auto)다. 표의 처음 크기가 0 이면 칸이 줄 없이 접혀 목록이 한 줄도
+ * 안 보였다(2026-12-08) — 표가 제 줄 높이를 갖고, 칸 상한(60%)을 넘는 만큼만 줄어 표 안에서 구른다.
+ */
+.lot-status-split.is-stacked
+  > .lot-status-pane:has(> .page-nav)
+  > :is(.lot-status-list-table, .suspicious-material-hold-table):is(.lot-status-list-table, .suspicious-material-hold-table) {
+  flex-basis: auto;
+}
+
 /* 표 스크롤은 한 겹으로 — DS 표 안쪽 상자가 따로 구르면 머리줄이 그 상자에 붙어 함께 밀려 올라간다(작업계획 표와 같다). */
 .lot-status-split
   > .lot-status-pane:has(> .page-nav)
@@ -2759,14 +2769,12 @@ div.inspection-standard-cell-input > div {
 }
 
 /* ② LOT 상태 변경 · 의심자재 보류 */
-.lot-status-split > .lot-status-transition-detail:has(> :only-child),
 .lot-status-split > .suspicious-material-hold-detail:has(> :only-child) {
   align-content: stretch;
 }
 
 /* 칸이 늘어나도 카드 안 내용은 위에서부터 쌓는다 — 줄 사이가 벌어지지 않게. */
 .inspection-standard-split > .inspection-standard-detail > .inspection-standard-detail-card,
-.lot-status-split > .lot-status-transition-detail > .lot-status-pane,
 .lot-status-split > .suspicious-material-hold-detail > .suspicious-material-hold-card {
   align-content: start;
 }
@@ -6780,6 +6788,8 @@ dialog.routing-history-dialog {
 /* Lot Status 현황·변경이력 — 두 조회 모드의 조건과 결과를 같은 카드 흐름으로 맞춘다. */
 .lot-status-workspace {
   display: grid;
+  /* 한 열을 화면 폭에 맞춘다 — 목록 표의 열 폭 합이 화면보다 넓어도 표 안에서 구르고 화면을 밀지 않는다. */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--app-block-gap);
   min-width: 0;
@@ -6816,45 +6826,11 @@ dialog.routing-history-dialog {
   min-width: 0;
 }
 
-/* 위쪽 줄 — 조회 방식, 그 옆에 현재 상태 단추(LOT 번호 방식만 · 사용자 2026-10-30). */
-.lot-status-search-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3) var(--space-6);
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--outline-variant);
-}
-
-.lot-status-mode,
-.lot-status-status-chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.lot-status-mode > .field-label {
-  margin: 0 var(--space-1) 0 0;
-}
-
-.lot-status-status-chips > .field-note {
-  margin: 0;
-}
-
 /* 칸 폭에 맞춘 선택 목록(lot-filter-bar.tsx) — 긴 값은 잘리지 않게 목록 안에서 줄을 바꾼다. */
 .lot-status-fit-listbox [role='option'] {
   white-space: normal;
   word-break: keep-all;
   overflow-wrap: break-word;
-}
-
-/*
- * 탭 막대 오른쪽 자리 — 현재 상태 단추가 좌우 · 상하 배치 단추 앞(왼쪽)에 선다(사용자 2026-10-30). 사이 간격은
- * 배치 단추의 구분선 여백만 쓴다(검사 조회·판정과 같은 간격).
- */
-.hub-actions > .lot-status-status-chips {
-  order: -1;
 }
 
 .filter-bar.lot-status-filter {
@@ -6904,11 +6880,6 @@ dialog.routing-history-dialog {
   text-overflow: ellipsis;
 }
 
-/* 입하 LOT 번호 — 흐린 글자 「IL-YYYYMMDD-NNNN」이 다 보이는 폭 (005) */
-.lot-status-filter-inbound-lot {
-  width: 14rem;
-}
-
 /* 창고·위치 — 이름이 중간 길이다. */
 .field-cell.lot-status-filter-place {
   align-items: stretch;
@@ -6923,31 +6894,15 @@ dialog.routing-history-dialog {
   width: 15rem;
 }
 
-/* 기간 — [시작일] [종료일] 두 칸을 붙여 둔다(출하 일정 조회와 같은 폭 · 「~」 없음 · 사용자 2026-11-02). */
-.lot-status-date-range-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.lot-status-date-range-row > * {
-  flex: 0 0 auto;
-}
-
 .lot-status-date-field {
   /* 화면 폭에 따라 줄고 늘되, 날짜(YYYY-MM-DD)와 달력 아이콘은 늘 보인다(사용자 2026-11-02). */
   width: clamp(9.5rem, 11vw, 12rem);
 }
 
-/* LOT 상태 이력 조회 줄 — LOT 스캔 칸은 남는 폭을 쓰되 너무 길어지지 않게, 처리자 선택은 폭에 맞게. */
-.lot-status-history-filter .lot-status-filter-lot-no,
+/* 의심자재 보류 조회 줄 — LOT 스캔 칸은 남는 폭을 쓰되 너무 길어지지 않게. */
 .lot-status-transition-filter .lot-status-filter-lot-no {
   /* 흐린 문구가 다 보이는 만큼만 — 남는 폭을 차지하지 않는다(사용자 2026-11-02). */
   width: clamp(16rem, 22vw, 21rem);
-}
-
-.lot-status-history-filter .lot-status-history-actor {
-  width: clamp(10rem, 14vw, 15rem);
 }
 
 .lot-status-filter .field-cell > .field-note {
@@ -6957,11 +6912,6 @@ dialog.routing-history-dialog {
 /* 조회·초기화 묶음은 줄의 오른쪽 끝 — 줄을 넘겨도 왼쪽에 혼자 떨어지지 않는다(W-03-02와 같다). */
 .filter-bar.lot-status-filter > .lot-status-filter-actions {
   margin-left: auto;
-}
-
-/* 빈 화면 안내는 한 줄로 — DS 설명 폭(42자)에서 꺾이지 않게 한다(사용자 지시 2026-09-19). */
-.lot-status-history-pane p {
-  max-width: none;
 }
 
 /* 상태 요약 — 카드 폭 전체에 반응형으로 나눠 편다(사용자 지시 2026-09-19). */
@@ -7178,6 +7128,11 @@ dialog.routing-history-dialog {
 .lot-status-detail-dialog .lot-timeline-change {
   color: var(--on-surface);
   font-weight: 600;
+}
+
+/* 변경 내용은 한 줄 — 「검사 대기 → 정상, 보류 해제」를 위아래로 꺾지 않는다(사용자 지시 2026-12-08). */
+.lot-timeline-change-line {
+  white-space: nowrap;
 }
 
 /* 보류 문서 등록·해제 — 「등록 / 해제」 이름과 값을 두 줄 격자로 맞춰 세운다. */
@@ -7402,17 +7357,6 @@ dialog.routing-history-dialog {
   white-space: nowrap;
 }
 
-/* LOT 이력(이력으로 찾기) — 양 끝 열이 표 가장자리에 붙어 보이지 않게 안쪽 여백을 더한다(사용자 지시 2026-09-19). */
-.lot-status-history-pane th:first-child,
-.lot-status-history-pane td:first-child {
-  padding-left: var(--space-8);
-}
-
-.lot-status-history-pane th:last-child,
-.lot-status-history-pane td:last-child {
-  padding-right: var(--space-6);
-}
-
 /* LOT 목록 줄 — 아무 곳이나 눌러 상세를 연다. 올리면 손 모양 + 옅은 바탕(사용자 2026-10-30, PQC 검사 대기 목록과 같다). */
 .lot-status-list-table tbody tr {
   transition: background-color var(--motion-fast) var(--ease-standard);
@@ -7453,28 +7397,11 @@ dialog.routing-history-dialog {
 }
 
 /* Lot Status 판정·전이 — 조회, 선택 확인, 실행 준비를 순서가 보이는 별도 구획으로 나눈다. */
-.lot-status-transition-workspace,
-.lot-status-transition-flow,
 .suspicious-material-hold-flow {
   display: grid;
   align-content: start;
   gap: var(--app-block-gap);
   min-width: 0;
-}
-
-/* 안쪽 여백·간격은 LOT 상태 이력 상자(.lot-status-pane · 기본 카드)와 같게 둔다(omf-all-around#228). */
-.lot-status-transition-pane {
-  display: grid;
-  align-content: start;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.lot-status-transition-pane > .pane-title {
-  margin: 0;
-  color: var(--on-surface);
-  font: var(--type-title-lg);
-  letter-spacing: var(--type-title-lg-tracking);
 }
 
 /*
@@ -7525,7 +7452,6 @@ dialog.routing-history-dialog {
  * 고른 LOT · 전이 준비 칸 — 목록 옆(상하 배치면 아래) 한 칸에 두 카드를 위아래로 쌓는다(LOT 상태 이력과 같은 두 칸).
  * 나란히 설 때는 창 바닥에서 멈추고 칸 안에서 구른다.
  */
-.lot-status-split > .lot-status-transition-detail,
 .lot-status-split > .suspicious-material-hold-detail {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -7537,14 +7463,12 @@ dialog.routing-history-dialog {
 }
 
 @media (min-width: 1440px) {
-  .lot-status-split > .lot-status-transition-detail,
   .lot-status-split > .suspicious-material-hold-detail {
     max-height: none;
     min-height: 0;
   }
 }
 
-.po-board-split.lot-status-split.is-stacked > .lot-status-transition-detail,
 .po-board-split.lot-status-split.is-stacked > .suspicious-material-hold-detail {
   max-height: none;
   overflow: visible;
@@ -7555,59 +7479,36 @@ dialog.routing-history-dialog {
   cursor: pointer;
 }
 
-/* 「LOT 상태 변경」 카드 — 제목 줄 오른쪽에 LOT 유형 라벨(사용자 시안 2026-11-02). */
-.lot-status-transition-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-/* 제목 글씨는 LOT 상태 이력의 「LOT 상세」와 같은 크기(omf-all-around#228). */
-.lot-status-transition-card-head > .pane-title {
-  margin: 0;
-  color: var(--on-surface);
-}
-
-/* LOT 상자와 변경할 상태 — 좌우 배치(좁은 카드)는 위아래, 상하 배치(넓은 카드)는 나란히(사용자 2026-11-02). */
-.lot-status-transition-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.lot-status-transition-body.is-wide {
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: var(--space-5);
-}
-
-@media (max-width: 960px) {
-  .lot-status-transition-body.is-wide {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* 고른 LOT — 격자 표(patterns/detail-head)를 감싸는 묶음. 회색 상자는 걷었다(사용자 지시 2026-12-08). */
-.lot-status-transition-lot-box {
-  display: grid;
-  min-width: 0;
-}
-
-/* 격자 표 안 LOT 번호 — 다른 값과 같은 글자(식별 번호는 키우거나 굵게 하지 않는다), 길면 꺾는다. */
-.lot-status-transition-lot-no {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-/* 변경할 상태 · 해제할 보류 · 입력 칸을 위아래로. */
+/*
+ * LOT 상세의 「상태 변경」 띠 — 상세 표 아래 옅은 파랑 한 줄(탭 통합 · 사용자 결정 2026-12-08 · 검사 지시문 상자와 같은
+ * 바탕 · 테두리). 첫 줄은 이름 · 바꿀 상태 · [상태 변경 검토], 고르면 그 아래로 해제할 보류 · 입력 칸이 열린다.
+ */
 .lot-status-transition-preparation {
   display: grid;
   align-content: start;
-  gap: var(--space-4);
+  gap: var(--space-3);
   min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--semantic-info) 25%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--semantic-info-container);
+  /* 띠 안 단추는 32px — 조회 줄 단추와 같다. */
+  --control-height-md: var(--control-height-sm);
+}
+
+/* 이름은 상세 표 머리칸과 같은 굵기 — 이 줄이 무엇인지 먼저 읽힌다. */
+.lot-status-transition-line-title {
+  flex: 0 0 auto;
+  color: var(--on-surface);
+  font: var(--type-label-lg);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* 바꿀 상태를 받는 동안 — 이름 옆 한 줄 자리만 잡는다. */
+.lot-status-transition-line-loading {
+  flex: 1 1 8rem;
+  max-width: 16rem;
 }
 
 .lot-status-transition-blocked {
@@ -7615,22 +7516,25 @@ dialog.routing-history-dialog {
 }
 
 .lot-status-transition-blocked-note {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  margin: 0;
+  min-width: 0;
   color: var(--on-surface-variant);
 }
 
-/* 변경할 상태 — 이름 아래 선택지를 왼쪽 정렬로 세운다. */
+/* 이름 · 바꿀 상태 · [상태 변경 검토] 한 줄 — 좁으면 줄을 넘기고, 단추는 늘 오른쪽 끝. */
 .lot-status-transition-preparation > .lot-status-transition-choice {
-  align-content: start;
-  justify-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
 }
 
 .lot-status-transition-review {
-  display: flex;
-  justify-content: flex-end;
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 
 .lot-status-transition-subtitle {
@@ -7668,14 +7572,6 @@ dialog.routing-history-dialog {
 
 .lot-status-transition-execution-actions {
   margin: 0;
-}
-
-.lot-status-transition-pane .link-cell[aria-current='true'] {
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--primary-container);
-  color: var(--on-primary-container);
-  text-decoration: none;
 }
 
 @media (min-width: 1440px) {
@@ -46893,15 +46789,6 @@ button.locked-field-icon {
   background: var(--outline-variant);
 }
 
-.trace-tree-toast {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-3);
-  font: var(--type-body-sm);
-  color: var(--on-surface-variant);
-}
-
 .trace-tree-list-pane {
   display: flex;
   flex-direction: column;
@@ -46939,34 +46826,16 @@ button.locked-field-icon {
   margin-top: var(--space-2);
 }
 
-.trace-tree-lot {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.trace-tree-lot:has(> .trace-tree-lot-tail) {
-  display: inline-flex;
-  min-width: 0;
-}
-
-.trace-tree-lot-head {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.trace-tree-lot-tail {
-  flex: none;
-}
-
 .trace-tree-date {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  white-space: nowrap;
+}
+
+/* 날짜가 없는 줄 — 흐린 글 「투입 전」 · 「출하 전」. */
+.trace-tree-date-none {
+  color: var(--on-surface-variant);
   white-space: nowrap;
 }
 
@@ -47019,57 +46888,31 @@ button.locked-field-icon {
   margin: 0 0 0 auto;
 }
 
+/* 요약 격자 표(`DetailHead`) — 상세 창 맨 위라 위 여백은 두지 않는다. */
 .trace-tree-summary {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-md);
-}
-
-.trace-tree-summary-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.trace-tree-summary-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
   margin: 0;
 }
 
-.trace-tree-summary-facts > div {
-  display: flex;
-  flex-direction: column;
+/*
+ * 한 칸에 값 하나 · 한 줄(사용자 지시 2026-12-08) — 칸 글은 `FitLine` 으로 칸 폭에 맞춰 글자를 줄이고, 가장 작게 줄여도
+ * 넘치면 말줄임(전체는 커서를 두면). 줄이 칸 폭을 다 써야 잴 수 있어 블록으로 편다.
+ */
+.trace-tree-fit {
+  display: block;
   min-width: 0;
-}
-
-.trace-tree-summary-facts dt {
-  font: var(--type-label-sm);
-  color: var(--on-surface-variant);
-}
-
-.trace-tree-summary-facts dd {
-  margin: 0;
-  font: var(--type-title-sm);
+  max-width: 100%;
 }
 
 .trace-tree-table {
   overflow-x: auto;
-  /* 최종 마감 전 안내 줄이 표 폭을 재는 기준(피처 017 — `.trace-tree-blocked`). */
-  container-type: inline-size;
 }
 
 /*
- * 1440 에서도 다섯 칸이 상세 창 안에 다 서게 표 폭을 창에 맞춘다(시안 2판) — 계보 칸이 남는 폭을 쓰고, 깊은 줄의 번호는
- * 말줄임(전체 번호는 마우스를 올리면 보인다).
+ * 표 폭은 창에 맞추되 칸 폭 합(`--trace-table-min`, 보이는 칸에 따라 다르다)보다 좁아지면 가로로 구른다. 칸은 모두 한 줄이다.
  */
 .trace-tree-table table {
   width: 100%;
+  min-width: var(--trace-table-min, 1000px);
   table-layout: fixed;
 }
 
@@ -47077,14 +46920,10 @@ button.locked-field-icon {
 .trace-tree-table th {
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-/* C-16 — 계보 표의 칸은 한 줄(수량 · 일시가 칸 폭 때문에 접히지 않게). */
-.trace-tree-table :is(th, td) {
   white-space: nowrap;
 }
 
-/* 계보 칸 — 단계만큼 들여 쓰고(단계당 20px), 펼침 단추 · 단계 이름 · 번호 · 표시를 한 줄에. */
+/* 단계 칸 — 단계만큼 들여 쓰고(단계당 12px), 펼침 단추 · 단계 이름 · 표시를 한 줄에. */
 .trace-tree-cell {
   display: flex;
   align-items: center;
@@ -47123,29 +46962,44 @@ button.locked-field-icon {
   box-shadow: var(--focus-ring);
 }
 
+/* 단계 칩 — 칸이 모자라면 말줄임(전체는 title, vi 「LOT bán thành phẩm · CĐ 20」). */
 .trace-tree-stage {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
   padding: 0 var(--space-1);
   border-radius: var(--radius-sm);
   background: var(--surface-container-high);
   font: var(--type-label-sm);
   color: var(--on-surface-variant);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trace-tree-depth {
+  flex: 0 0 auto;
+  font: var(--type-label-sm);
+  color: var(--on-surface-variant);
 }
 
 .trace-tree-no {
+  display: block;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
-/* 계보의 LOT 번호 — 누르면 목록에 더해 연다(FR-011). */
+/* 계보의 LOT 번호 — 누르면 목록에 더해 연다(FR-011). 한 줄, 길면 글자를 줄인다(`useFitFont`). */
 .trace-tree-link {
+  width: 100%;
+  overflow: hidden;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--primary);
   font: inherit;
   text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -47158,13 +47012,20 @@ button.locked-field-icon {
   box-shadow: var(--focus-ring);
 }
 
+/* 중복 · 순환 표시 — 단계 칩 옆 작은 아이콘(글은 title · 화면 낭독기). */
 .trace-tree-flag {
+  display: inline-flex;
   flex: 0 0 auto;
-  margin: 0;
+  color: var(--on-surface-variant);
+}
+
+.trace-tree-flag.is-cycle {
+  color: var(--on-semantic-warning-container);
 }
 
 .trace-tree-located {
   display: inline-flex;
+  flex: 0 0 auto;
   color: var(--on-semantic-warning-container);
 }
 
@@ -47173,199 +47034,9 @@ button.locked-field-icon {
   background: var(--semantic-warning-container);
 }
 
-/*
- * 목록 · 최종 LOT 표의 첫 칸 — LOT 번호(줄이지 않고 칸 폭에서 접음) + 보조 줄(들어온 번호 · 품목 · 상대, 넘치면 말줄임).
- * 공용 표(.inspection-queue-table)는 칸을 한 줄 · 가운데로 두므로 이 칸만 왼쪽 맞춤 · 여러 줄로 푼다(시안 2판).
- */
-.inspection-queue-table td:has(> .trace-tree-lot-cell),
-.inspection-queue-table td:has(> .trace-tree-wrap) {
-  text-align: left;
-  white-space: normal;
-}
-
-.trace-tree-lot-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  text-align: left;
-}
-
-/* 최종 LOT 표 머리 — 묶은 칸 이름(「공급사, 공급사 LOT」 등)이 잘리지 않게 두 줄까지. */
-.inspection-queue-table.trace-tree-end-rows thead th,
-.inspection-queue-table.trace-tree-end-rows thead th *,
-.inspection-queue-table.trace-tree-list-rows thead th,
-.inspection-queue-table.trace-tree-list-rows thead th * {
-  white-space: normal;
-}
-
 .trace-tree-list-head > .trace-tree-list-title {
   min-width: 0;
   overflow-wrap: anywhere;
-  white-space: normal;
-}
-
-.trace-tree-lot-full {
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-
-.trace-tree-lot-sub {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  font: var(--type-body-sm);
-  color: var(--on-surface-variant);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* 들어온 번호 칩 — 품목이 읽히게 보조 줄의 반까지만 쓰고 넘치면 말줄임. */
-.trace-tree-source {
-  display: inline-block;
-  max-width: 50%;
-  margin-right: var(--space-1);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  vertical-align: bottom;
-  white-space: nowrap;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-sm);
-  background: var(--surface-container-high);
-  font: var(--type-label-sm);
-}
-
-/* 최종 LOT 표의 묶은 칸(고객 · 출하번호 · 창고 위치, 공급사 · 공급사 LOT) — 두 줄까지 접는다. */
-.trace-tree-wrap {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  white-space: normal;
-  word-break: keep-all;
-  overflow-wrap: break-word;
-}
-
-/* 공장 고르기(계정 범위 공장이 둘 이상일 때) — 화면 머리 단추 줄, 고른 공장 이름이 읽히는 폭. */
-.trace-tree-plant {
-  display: inline-block;
-  width: 12.5rem;
-}
-
-.trace-tree-plant > * {
-  width: 100%;
-}
-
-/* 계보 표 품목 칸 — 두 줄까지 접는다(그 이상은 말줄임). 칸은 한 줄 규칙(.trace-tree-table)보다 무겁게. */
-.trace-tree-table td:has(> .trace-tree-wrap) {
-  white-space: normal;
-}
-
-/*
- * 단계 · 번호 칸 — 깊은 줄에서 칸이 모자라면 번호를 줄이지 않고 다음 줄로 접는다(LOT 번호는 대조 값). 펼침 단추 · 단계
- * 이름은 첫 줄에 남는다.
- */
-.trace-tree-table td:has(> .trace-tree-cell) {
-  white-space: normal;
-}
-
-.trace-tree-table .trace-tree-cell {
-  align-items: flex-start;
-  white-space: normal;
-}
-
-/* 단계 칩(+ 깊이 수)을 위 작은 줄에, 번호를 그 아래 줄에 — 칩 · 들여쓰기가 번호와 한 줄에서 폭을 다투지 않게. */
-.trace-tree-cell-body {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-width: 0;
-}
-
-/*
- * 최종 마감 매칭 수량 · 방식(피처 017) — 수량 아래 작은 글로 「투입 스캔 순서 · 추정」. 수량 칸(104px)에서 말줄임하지
- * 않고 띄어쓰기에서 접는다(실제 앱 확인 F4 — 「매칭 100 E/」, vi 「Ghép n EA」 사라짐).
- */
-.trace-tree-table td:has(> .trace-tree-matched) {
-  white-space: normal;
-}
-
-.trace-tree-matched {
-  display: inline-grid;
-  justify-items: end;
-  max-width: 100%;
-  text-align: end;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-
-.trace-tree-matched-qty {
-  white-space: normal;
-}
-
-.trace-tree-method {
-  margin: 0;
-  font-size: 11px;
-  line-height: 1.3;
-  white-space: normal;
-}
-
-/*
- * 최종 마감 전 W/O 아래 한 줄(피처 017) — 계보 칸 폭에 갇히지 않고 줄 전체 폭으로(실제 앱 확인 F4). 표는 고정 배치라
- * 안내 폭이 칸 폭을 바꾸지 않고, 같은 줄의 다른 칸은 비어 있어 그 위로 이어 쓴다. 폭은 표 상자(`cqw`)에서 들여쓰기와
- * 칸 여백을 뺀 만큼.
- */
-.trace-tree-table td:has(> .trace-tree-blocked) {
-  overflow: visible;
-}
-
-.trace-tree-blocked .field-note {
-  flex: 0 0 auto;
-  width: calc(100cqw - min(var(--trace-depth, 0), 5) * 12px - 64px);
-  margin: 0;
-  white-space: normal;
-}
-
-.trace-tree-cell-head {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px var(--space-1);
-  max-width: 100%;
-  min-width: 0;
-  white-space: nowrap;
-}
-
-/* 단계 칩은 칸이 모자라면 말줄임(전체는 title) — 긴 베트남어 단계 이름. */
-.trace-tree-cell-head > .trace-tree-stage {
-  /* 줄어들 수 있어야 말줄임이 선다 — 그러지 않으면 칸 끝에서 표시 없이 잘린다(vi 「LOT bán thành phẩm · CĐ 20」, 016). */
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.trace-tree-depth {
-  font: var(--type-label-sm);
-  color: var(--on-surface-variant);
-}
-
-/*
- * 번호는 한 줄 — 칸이 모자라면 말줄임하고 전체는 title(피처 016 실제 앱 확인 2026-11-26). 015 에는 「-」「|」 경계에서
- * 접었으나, 반제품 단계로 깊어지면 경계 없는 34자리 LOT 번호가 표시 없이 잘리고 W/O 번호가 3~4줄로 끊겼다.
- * 깊이는 들여쓰기 상한 + 깊이 수(INDENT_CAP)가 그대로 맡는다.
- */
-.trace-tree-table .trace-tree-cell-body > .trace-tree-no {
-  max-width: 100%;
-  overflow: hidden;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.trace-tree-table .trace-tree-cell-body > .trace-tree-flag {
   white-space: normal;
 }
 
@@ -51964,9 +51635,11 @@ nav[class*='_sidebar_'] > [class*='_header_'] > button {
 /*
  * 조회 상자 안 마지막 조회 줄의 아래 여백은 0 — 상자 안쪽 여백(12px) 위에 16px 가 더 얹혀 상자가 94px 가 되던 것을 78px 로
  * (자재 기준 생산 추적 · 제품 기준 역추적 · W/O 마감 · 연동 현황·이력 · 알림 발송 이력 · 사용자 지시 2026-12-05).
+ * 뒤에 보이지 않는 상태 알림만 있어도 마지막 줄로 친다 — 추적 화면에서 LOT 을 스캔하면 상자가 늘던 것(사용자 지시 2026-12-08).
  */
 main .pane > .filter-bar:last-child,
-main .pane > .filter-bar:has(+ [hidden]:last-child) {
+main .pane > .filter-bar:has(+ [hidden]:last-child),
+main .pane > .filter-bar:has(+ .visually-hidden:last-child) {
   margin-bottom: 0;
 }
 

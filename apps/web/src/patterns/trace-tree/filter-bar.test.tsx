@@ -64,21 +64,21 @@ describe('조건 줄(FR-004·FR-013·FR-024)', () => {
     expect(await screen.findByRole('searchbox', { name: '검색' })).toBeInTheDocument();
   });
 
-  it('US3-5 기간 처음 값은 최근 30일이고, 상대 없이 [찾기]는 막고 알린다', async () => {
+  it('US3-5 기간 처음 값은 최근 30일이고, 상대 없이 [조회]는 막고 알린다', async () => {
     const { onSearch } = setup();
     expect(screen.getByLabelText(new RegExp(t.material.period))).toHaveTextContent(
       /2026-10-26.*2026-11-24/,
     );
-    await userEvent.click(screen.getByRole('button', { name: t.search }));
+    await userEvent.click(screen.getByRole('button', { name: messages.common.search }));
     expect(onSearch).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent(t.material.partnerRequired);
   });
 
-  it('US3-5 걸린 조건(상대 + 기간)으로 [찾기]하면 그 조건으로 찾는다', async () => {
+  it('US3-5 걸린 조건(상대 + 기간)으로 [조회]하면 그 조건으로 찾는다', async () => {
     const { onSearch } = setup({
       condition: { partnerId: 7, from: '2026-11-01', to: '2026-11-20' },
     });
-    await userEvent.click(screen.getByRole('button', { name: t.search }));
+    await userEvent.click(screen.getByRole('button', { name: messages.common.search }));
     expect(onSearch).toHaveBeenCalledWith({ partnerId: 7, from: '2026-11-01', to: '2026-11-20' });
   });
 
@@ -86,14 +86,24 @@ describe('조건 줄(FR-004·FR-013·FR-024)', () => {
     const { onSearch } = setup({
       condition: { partnerId: 7, from: '2025-01-01', to: '2026-11-20' },
     });
-    await userEvent.click(screen.getByRole('button', { name: t.search }));
+    await userEvent.click(screen.getByRole('button', { name: messages.common.search }));
     expect(onSearch).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent(t.period.tooLong);
   });
 
-  it('Q8 [최근 목록으로]는 최근 상태에서 막히고, 바뀌면 누를 수 있다', async () => {
-    const { onReset } = setup({ canReset: true });
-    await userEvent.click(screen.getByRole('button', { name: t.backToRecent }));
+  it('Q8 [초기화]는 처음 조건에서는 없고, 칸을 바꾸면 나타나 칸을 비우고 목록을 되돌린다', async () => {
+    const { onReset } = setup();
+    expect(screen.queryByRole('button', { name: messages.common.reset })).not.toBeInTheDocument();
+    const scan = screen.getByLabelText(t.material.scanLabel);
+    await userEvent.type(scan, 'A-0001');
+    await userEvent.click(screen.getByRole('button', { name: messages.common.reset }));
     expect(onReset).toHaveBeenCalledTimes(1);
+    expect(scan).toHaveValue('');
+    expect(screen.queryByRole('button', { name: messages.common.reset })).not.toBeInTheDocument();
+  });
+
+  it('Q8 목록이 최근 목록이 아니면(canReset) 칸이 처음 값이어도 [초기화]가 보인다', () => {
+    setup({ canReset: true });
+    expect(screen.getByRole('button', { name: messages.common.reset })).toBeInTheDocument();
   });
 });

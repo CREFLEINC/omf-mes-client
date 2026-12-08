@@ -92,7 +92,6 @@ export const LotTimeline = ({
             entries={timeline.data.entries}
             statusOptions={statusOptions}
             appUserName={appUserName}
-            variant="detail"
             columnLabels={columnLabels}
             empty={<EmptyState size="sm" title={t.timeline.empty} />}
           />

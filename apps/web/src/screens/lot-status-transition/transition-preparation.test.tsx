@@ -10,7 +10,7 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
-import type { LotStatusCandidate } from './candidate-screen';
+import type { LotStatusCandidate } from './candidate';
 import { lotHoldDetailPath, LotStatusTransitionPreparation } from './transition-preparation';
 
 const TRANSITIONS = '/quality/lot-status-transitions';
@@ -398,13 +398,15 @@ describe('Lot Status 전이 준비', () => {
   it.each([
     ['0', 'SYN_REASON', '보류량은 0보다 커야 합니다.'],
     ['21', 'SYN_REASON', '보류량은 보류 가능 수량 20 이하여야 합니다.'],
-    ['5', '', '사유를 선택하세요.'],
+    /* 사유를 고르지 않은 칸 아래에는 글을 두지 않는다(사용자 지시 2026-12-08) — 단추만 잠긴다. */
+    ['5', '', null],
   ])('CREATE_HOLD 입력 %s/%s를 fail-closed한다', async (quantity, reason, message) => {
     const { requests, user } = await prepareCreate();
     await fillCreate(user, quantity, reason);
     const confirm = screen.getByRole('button', { name: '등록 확인' });
 
-    expect(screen.getByText(message)).toBeVisible();
+    if (message === null) expect(screen.queryByText('사유를 선택하세요.')).toBeNull();
+    else expect(screen.getByText(message)).toBeVisible();
     expect(confirm).toBeDisabled();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(requests.filter((request) => request.method === 'POST')).toHaveLength(0);

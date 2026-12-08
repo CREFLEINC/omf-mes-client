@@ -2,12 +2,6 @@
 export const lotStatusHistory = {
   title: 'Lot Status 현황·변경이력 조회',
   breadcrumbRoot: '품질 관리',
-  /** 조회 방식 — 조회 조건 카드 맨 위의 두 단추로 고른다(사용자 시안 2026-10-30). */
-  modes: {
-    label: '검색 기준',
-    lot: 'LOT 번호',
-    history: '변경 이력',
-  },
   /** 두 조회 모드가 함께 쓰는 컨트롤 이름. */
   actions: {
     search: '조회',
@@ -53,10 +47,18 @@ export const lotStatusHistory = {
       /* 검색해서 고르는 칸은 「검색」(omf-all-around#228). */
       warehouse: '창고 검색',
       location: '위치 검색',
-      /** 005 FR-035 — 입하 LOT 번호 정확 일치(목록 · 요약에 `inboundLotNo`). */
-      inboundLotNo: '입하 LOT 번호',
+      /** 최종 변경일 기간 — 종전 「LOT 상태 변경」 탭의 기간 조건(탭 통합 · 사용자 결정 2026-12-08). */
+      changedFrom: '변경 시작일',
+      changedTo: '변경 종료일',
     },
-    inboundLotNoPlaceholder: 'IL-YYYYMMDD-NNNN',
+    /** 최종 변경일 기간 칸 — 안내 글자와 조회를 막는 까닭. 둘 다 비우면 기간 없이 조회한다. */
+    changedPeriod: {
+      fromPlaceholder: '연도-월-일',
+      toPlaceholder: '연도-월-일',
+      missing: '변경 시작일과 종료일을 모두 고르세요.',
+      invalid: '변경일에 올바른 날짜를 입력하세요.',
+      reversed: '변경 시작일은 종료일보다 늦을 수 없습니다.',
+    },
     /** 행의 입하 LOT 번호를 눌러 건 거르기 표시(screens/W-03-01.md). */
     inboundLotChip: (inboundLotNo: string): string => `입하 LOT ${inboundLotNo}`,
     inboundLotChipRemove: '입하 LOT 거르기 제거',
@@ -80,6 +82,7 @@ export const lotStatusHistory = {
       status: '현재 상태',
       warehouse: '창고',
       location: '위치',
+      changed: '최종 변경일',
     },
     notes: {
       lotTypeTruncated: '일부 LOT 유형만 표시됩니다.',
@@ -88,27 +91,6 @@ export const lotStatusHistory = {
       locationNeedsWarehouse: '창고를 먼저 선택하세요',
       locationFailed: '위치 목록을 불러오지 못했습니다.',
       locationTruncated: '일부 위치만 표시됩니다.',
-    },
-  },
-  historyFilter: {
-    pane: '이력 조회 조건',
-    fields: {
-      period: '기간',
-      from: '시작일',
-      to: '종료일',
-      /** 달력 칸 이름 — 「기간」 한 이름 대신 칸마다(omf-all-around#228). */
-      fromLabel: '조회 시작일',
-      toLabel: '조회 종료일',
-      actor: '처리자',
-      lot: 'LOT 번호',
-    },
-    /** 고른 행위자가 목록에 없을 때 자리를 비우지 않고 고른 사실만 남긴다. */
-    actorUnknownOption: '선택한 처리자 (이름 확인 불가)',
-    actorUnknownNote: '선택한 처리자 이름을 확인하지 못했습니다.',
-    /** 조회 단추를 막는 기간 사유. */
-    reasons: {
-      invalid: '유효한 기간을 선택해 주세요.',
-      reversed: '기간 종료는 시작보다 앞설 수 없습니다.',
     },
   },
   current: {
@@ -121,6 +103,8 @@ export const lotStatusHistory = {
       itemName: '품목명',
       status: '상태',
       onHand: '보유 수량',
+      /** 보류량 — 종전 「LOT 상태 변경」 탭 목록의 열(탭 통합 · 사용자 결정 2026-12-08). */
+      held: '보류량',
       latestTransition: '최종 변경일',
       reason: '상태 사유',
       /** 005 FR-035 — 입하 LOT(없으면 빈칸). */
@@ -231,6 +215,17 @@ export const lotStatusHistory = {
       actor: '처리자',
       reason: '처리 사유',
     },
+    /** 처리자 없이 남은 기록 — 서버가 스스로 한 일(LOT 등록 때 거는 수입검사 대기 보류 등 · 사용자 결정 2026-12-08). */
+    actorAuto: '자동',
+    /**
+     * 변경 내용 칸에 보류를 적는 말 — 상태 변경에 붙이면 「검사 대기 → 정상, 보류 해제」, 혼자 서면 「검사 대기, 전량 보류」
+     * (사용자 지시 2026-12-08). 수량을 비우고 건 보류는 전량이다.
+     */
+    change: {
+      heldFull: '전량 보류',
+      held: (qtyWithUnit: string): string => `${qtyWithUnit} 보류`,
+      released: '보류 해제',
+    },
   },
   detail: {
     title: 'LOT 상세',
@@ -260,7 +255,6 @@ export const lotStatusHistory = {
       issue: '분할 출고',
       issueText: (goodsIssueNo: string, lineNo: number): string =>
         `${goodsIssueNo} · 라인 ${String(lineNo)}`,
-      childrenUsage: '이 LOT 에서 분할된 LOT 에 투입된 생산 LOT 도 함께 보입니다.',
     },
     /** 피처 013 — 생산 LOT 분리(P-04-08)로 생긴 LOT 의 분할 칸. 008 자재 분할 칸을 그대로 쓰고 출고 대신 이 줄들을 보인다. */
     productSplit: {
@@ -400,6 +394,5 @@ export const lotStatusHistory = {
     refreshingText: '보류 문서를 갱신하는 중입니다.',
     empty: '보류 문서가 없습니다',
     pagination: '보류 문서 쪽 이동',
-    actorsLimited: '일부 처리자 이름을 확인하지 못해 사용자 번호를 표시합니다.',
   },
 } as const;

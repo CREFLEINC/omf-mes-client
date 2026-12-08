@@ -1,22 +1,19 @@
 import type { ApiClient, components } from '@omf-mes/api-client';
-import { keepPreviousData, useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
-import type { HistoryFilters, LotFilters } from './filters';
+import type { LotFilters } from './filters';
 import { lotStatusKeys } from './query-keys';
 import {
-  toHistoryActorId,
   toLotHistoryBounds,
-  toLotHoldEventQuery,
   toLotHoldListQuery,
-  toLotStatusEventQuery,
   toLotStatusListQuery,
   toLotStatusSummaryQuery,
   type LotHoldEventQuery,
   type LotStatusEventQuery,
 } from './request-queries';
-import { mergeTimeline, scopeStatusEvents, type LotTimelineEntry } from './timeline';
+import { mergeTimeline, type LotTimelineEntry } from './timeline';
 import {
   toLotHoldEventView,
   toLotStatusEventView,
@@ -106,32 +103,6 @@ export const useWorkOrderNo = (workOrderId: number | null): UseQueryResult<strin
       return data.workOrderNo;
     },
   });
-};
-
-/**
- * 이력 줄의 LOT 유형 — 이력 응답에는 유형이 없어 보이는 쪽의 LOT 상세에서 읽는다. 상세 칸과 같은 키라 한 번 받은 LOT 은
- * 다시 부르지 않는다. 못 받은 LOT 은 맵에 없고, 라벨 없이 번호만 보인다(사용자 2026-11-02).
- */
-export const useLotTypeCodes = (lotIds: readonly number[]): ReadonlyMap<number, string> => {
-  const { client } = useApiClient();
-  const unique = [...new Set(lotIds)];
-  const results = useQueries({
-    queries: unique.map((lotId) => ({
-      queryKey: lotStatusKeys.detail(lotId),
-      queryFn: async () => {
-        const data = await runRequest(() =>
-          client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } }),
-        );
-        return toLotDetailView(data);
-      },
-    })),
-  });
-  const codes = new Map<number, string>();
-  results.forEach((result, index) => {
-    const lotId = unique[index];
-    if (lotId !== undefined && result.data !== undefined) codes.set(lotId, result.data.lotTypeCode);
-  });
-  return codes;
 };
 
 const fetchLotStatuses = async (
@@ -253,35 +224,6 @@ const fetchStatusEvents = async (
     client.GET('/trace/lot-status-events', { params: { query } }),
   );
   return data.items.map(toLotStatusEventView);
-};
-
-/** 「이력으로 찾기」 — 기간 안의 보류 사건과 상태 변경을 합친다. 쪽 나눔은 화면이 한다. */
-export const useLotHistoryTimeline = (
-  filters: HistoryFilters,
-  offsetMinutes: number,
-): UseQueryResult<LotTimelineResult> => {
-  const { client } = useApiClient();
-  const holdQuery = toLotHoldEventQuery(filters, 1, offsetMinutes);
-  const statusQuery = toLotStatusEventQuery(filters, offsetMinutes);
-
-  return useQuery({
-    queryKey: lotStatusKeys.history(filters, offsetMinutes),
-    enabled: holdQuery !== null && statusQuery !== null,
-    placeholderData: keepPreviousData,
-    queryFn: async () => {
-      if (holdQuery === null || statusQuery === null)
-        throw new Error('유효한 기간을 입력하기 전에는 이력을 조회하지 않습니다.');
-      const [holds, statuses] = await Promise.all([
-        fetchAllHoldEvents(client, holdQuery),
-        fetchStatusEvents(client, statusQuery),
-      ]);
-      const scoped = scopeStatusEvents(statuses, {
-        lotNo: filters.lot,
-        actorId: toHistoryActorId(filters),
-      });
-      return { entries: mergeTimeline(holds.rows, scoped), isTruncated: holds.isTruncated };
-    },
-  });
 };
 
 /** LOT 상세 — 그 LOT 의 보류 사건과 상태 변경 전부. */

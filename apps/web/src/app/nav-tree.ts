@@ -403,7 +403,11 @@ export const NAV_GROUPS: readonly NavGroup[] = [
           },
         ],
       },
-      /* LOT 상태 — 조회에서 찾은 LOT 을 판정·전이하고, 의심 자재 LOT 을 보류한다(omf-all-around#210). */
+      /*
+       * LOT 상태 — LOT 을 찾아 이력을 보고 상태를 바꾸고, 의심 자재 LOT 을 보류한다(omf-all-around#210). 종전 「LOT 상태
+       * 이력」 · 「LOT 상태 변경」 탭은 「LOT 현황」에 합쳤다(사용자 결정 2026-12-08) — 이력은 LOT 상세의 「LOT 변경 이력」 탭,
+       * 상태 변경은 상세 표 아래 「상태 변경」 줄이다.
+       */
       {
         to: '/quality/lot-status',
         icon: 'history',
@@ -411,17 +415,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         labelVi: 'Trạng thái LOT',
         tabs: [
           { to: '/quality/lot-status', label: 'LOT 현황', labelVi: 'Tình hình LOT' },
-          /* LOT 현황의 「변경 이력」 검색 방식을 따로 탭으로 나눴다(사용자 2026-10-30) — 같은 화면 · 같은 권한. */
-          {
-            to: '/quality/lot-status-history',
-            label: 'LOT 상태 이력',
-            labelVi: 'Lịch sử trạng thái LOT',
-          },
-          {
-            to: '/quality/lot-status-transition',
-            label: 'LOT 상태 변경',
-            labelVi: 'Thay đổi trạng thái LOT',
-          },
           {
             to: '/quality/suspicious-material-hold',
             label: '의심자재 보류',

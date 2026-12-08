@@ -10,11 +10,6 @@ import type { Translated } from './translated';
 export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
   title: 'Tra cứu Lot Status · lịch sử thay đổi',
   breadcrumbRoot: 'Chất lượng',
-  modes: {
-    label: 'Tiêu chí tìm kiếm',
-    lot: 'Số LOT',
-    history: 'Lịch sử thay đổi',
-  },
   actions: {
     search: 'Tra cứu',
     reset: 'Đặt lại',
@@ -49,9 +44,16 @@ export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
       item: 'Tìm mặt hàng',
       warehouse: 'Tìm kho',
       location: 'Tìm vị trí',
-      inboundLotNo: 'Số LOT nhập hàng',
+      changedFrom: 'Ngày thay đổi từ',
+      changedTo: 'Ngày thay đổi đến',
     },
-    inboundLotNoPlaceholder: 'IL-YYYYMMDD-NNNN',
+    changedPeriod: {
+      fromPlaceholder: 'Năm-tháng-ngày',
+      toPlaceholder: 'Năm-tháng-ngày',
+      missing: 'Hãy chọn cả ngày bắt đầu và ngày kết thúc.',
+      invalid: 'Hãy nhập ngày hợp lệ.',
+      reversed: 'Ngày bắt đầu không được sau ngày kết thúc.',
+    },
     inboundLotChip: (inboundLotNo: string): string => `LOT nhập hàng ${inboundLotNo}`,
     inboundLotChipRemove: 'Bỏ lọc LOT nhập hàng',
     wipRemainingOnly: 'Chỉ LOT còn số lượng',
@@ -72,6 +74,7 @@ export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
       status: 'Trạng thái hiện tại',
       warehouse: 'Kho',
       location: 'Vị trí',
+      changed: 'Ngày thay đổi cuối',
     },
     notes: {
       lotTypeTruncated: 'Chỉ hiển thị một phần loại LOT.',
@@ -80,24 +83,6 @@ export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
       locationNeedsWarehouse: 'Hãy chọn kho trước',
       locationFailed: 'Không tải được danh sách vị trí.',
       locationTruncated: 'Chỉ hiển thị một phần vị trí.',
-    },
-  },
-  historyFilter: {
-    pane: 'Điều kiện tra cứu lịch sử',
-    fields: {
-      period: 'Khoảng thời gian',
-      from: 'Ngày bắt đầu',
-      to: 'Ngày kết thúc',
-      fromLabel: 'Ngày bắt đầu tra cứu',
-      toLabel: 'Ngày kết thúc tra cứu',
-      actor: 'Người thực hiện',
-      lot: 'Số LOT',
-    },
-    actorUnknownOption: 'Người thực hiện đã chọn (không xác nhận được tên)',
-    actorUnknownNote: 'Không xác nhận được tên người thực hiện đã chọn.',
-    reasons: {
-      invalid: 'Hãy chọn khoảng thời gian hợp lệ.',
-      reversed: 'Ngày kết thúc không được trước ngày bắt đầu.',
     },
   },
   current: {
@@ -109,6 +94,7 @@ export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
       itemName: 'Tên mặt hàng',
       status: 'Trạng thái',
       onHand: 'Số lượng đang giữ',
+      held: 'Số lượng tạm giữ',
       latestTransition: 'Ngày thay đổi cuối',
       reason: 'Lý do trạng thái',
       inboundLot: 'LOT nhập hàng',
@@ -208,6 +194,12 @@ export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
       actor: 'Người xử lý',
       reason: 'Lý do',
     },
+    actorAuto: 'Tự động',
+    change: {
+      heldFull: 'Tạm giữ toàn bộ',
+      held: (qtyWithUnit: string): string => `Tạm giữ ${qtyWithUnit}`,
+      released: 'Gỡ tạm giữ',
+    },
   },
   detail: {
     title: 'Chi tiết LOT',
@@ -233,7 +225,6 @@ export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
       issue: 'Phiếu xuất kho tạo tách',
       issueText: (goodsIssueNo: string, lineNo: number): string =>
         `${goodsIssueNo} · dòng ${String(lineNo)}`,
-      childrenUsage: 'Hiển thị cả các LOT sản xuất đã dùng LOT được tách ra từ LOT này.',
     },
     productSplit: {
       note: 'LOT được tách ra từ LOT gốc bằng thao tác tách LOT sản xuất.',
@@ -361,7 +352,5 @@ export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
     refreshingText: 'Đang làm mới chứng từ tạm giữ.',
     empty: 'Không có chứng từ tạm giữ nào',
     pagination: 'Chuyển trang chứng từ tạm giữ',
-    actorsLimited:
-      'Không xác nhận được tên một số người thực hiện nên hiển thị số hiệu người dùng.',
   },
 };
