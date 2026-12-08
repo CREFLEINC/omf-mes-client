@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { AssignmentFormPane, type AssignmentFormPaneProps } from './assignment-form-pane';
 import { emptyLineDraft } from './line-draft';
+import type { SalesOrderDetailView, ShipmentRequestLineDraft } from './types';
 
 import { ApiClientProvider } from '../../patterns/api-context';
 
@@ -33,46 +34,53 @@ const render = (ui: ReactElement) => {
   return rtlRender(ui, { wrapper });
 };
 
-const customerLookup = {
-  entries: [{ value: '8201', label: 'SAMPLE-CUST-01 · 합성 고객 가', isActive: true }],
-  isError: false,
-  isLoading: false,
+const order: SalesOrderDetailView = {
+  salesOrderId: 8101,
+  salesOrderNo: 'SAMPLE-SO-0001',
+  customerId: 8201,
+  shipToPartnerId: 8211,
+  orderDate: '2026-08-10',
+  statusCode: 'RECEIVED',
+  shipStatusCode: 'NOT_STARTED',
+  erpOrderTypeCode: 'FOC',
+  lines: [],
 };
 
-const shipToPartnerLookup = {
-  entries: [{ value: '8211', label: 'SAMPLE-SHIP-01 · 합성 납품처 가', isActive: true }],
-  isError: false,
-  isLoading: false,
-};
+const orderLine = (): ShipmentRequestLineDraft => ({
+  ...emptyLineDraft(),
+  salesOrderLineId: 8601,
+  itemId: '8301',
+  requestedQty: '80',
+  allocatedQty: '80',
+  uomId: '8401',
+  salesOrderLineNo: 1,
+});
 
 const baseProps = (overrides: Partial<AssignmentFormPaneProps> = {}): AssignmentFormPaneProps => ({
-  mode: 'standalone',
+  order,
+  customerLabel: 'SAMPLE-CUST-01 · 합성 고객 가',
+  shipToPartnerLabel: 'SAMPLE-SHIP-01 · 합성 납품처 가',
   businessUnitId: '7001',
-  customerId: '',
-  shipToPartnerId: '',
   requestedShipDate: '',
-  customerOptions: [{ value: '8201', label: 'SAMPLE-CUST-01 · 합성 고객 가' }],
   businessUnitOptions: [{ value: '7001', label: '합성 사업부 가' }],
-  businessUnitAutoFilled: false,
-  shipToPartnerOptions: [{ value: '8211', label: 'SAMPLE-SHIP-01 · 합성 납품처 가' }],
-  customerLookup,
-  shipToPartnerLookup,
   headerErrors: {},
   onChangeHeader: vi.fn(),
-  lines: [emptyLineDraft()],
+  lines: [orderLine()],
   lineErrors: {},
-  uomLookup: { entries: [], isError: false, isLoading: false },
-  itemNames: { of: () => ({ kind: 'unknown' }) as const },
-  onSelectItem: () => undefined,
-  uomOptions: [],
+  uomLookup: {
+    entries: [{ value: '8401', label: 'SAMPLE-UOM-EA · 개', isActive: true }],
+    isError: false,
+    isLoading: false,
+  },
+  itemNames: { of: () => ({ kind: 'named', label: 'SAMPLE-ITEM-01 · 합성 품목 가' }) as const },
   availableQty: { of: () => ({ kind: 'unasked' }), refetchAll: () => undefined },
   onPatchLine: vi.fn(),
   onRemoveLine: vi.fn(),
-  onAddLine: vi.fn(),
   warehouseOptions: [],
   onChangeWarehouse: vi.fn(),
+  onChangeAllWarehouses: vi.fn(),
+  onSetAllInspection: vi.fn(),
   onSplit: vi.fn(),
-  salesOrderNo: null,
   splitGroups: [],
   warehouseNameOf: () => undefined,
   clearedWarehouseCount: 0,
@@ -85,64 +93,95 @@ const baseProps = (overrides: Partial<AssignmentFormPaneProps> = {}): Assignment
   ...overrides,
 });
 
-describe('AssignmentFormPane — 단독 생성', () => {
-  it('고객·납품처가 선택칸이다(완료 조건 C3)', () => {
+describe('AssignmentFormPane — 머리 표(상세 개선안 A)', () => {
+  it('S/O 번호 · 출하 진행 · 고객 · 납품처 · ERP 주문 유형을 값으로 보이고 고객은 선택칸이 아니다', () => {
     render(<AssignmentFormPane {...baseProps()} />);
 
-    expect(screen.getByRole('combobox', { name: /고객/ })).toBeInTheDocument();
-  });
-
-  it('라인 추가 버튼이 있다', () => {
-    render(<AssignmentFormPane {...baseProps()} />);
-
-    expect(screen.getByRole('button', { name: t.actions.addLine })).toBeInTheDocument();
-  });
-
-  it('라인 추가를 누르면 상위에 알린다', async () => {
-    const onAddLine = vi.fn<() => void>();
-    const user = userEvent.setup();
-
-    render(<AssignmentFormPane {...baseProps({ onAddLine })} />);
-    await user.click(screen.getByRole('button', { name: t.actions.addLine }));
-
-    expect(onAddLine).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('AssignmentFormPane — 지시서 경유', () => {
-  it('고객·납품처가 잠긴 값 표기다 — 선택칸이 아니다(완료 조건 C2)', () => {
-    render(
-      <AssignmentFormPane
-        {...baseProps({ mode: 'fromOrder', customerId: '8201', shipToPartnerId: '8211' })}
-      />,
-    );
-
+    expect(screen.getByText('SAMPLE-SO-0001')).toBeInTheDocument();
+    expect(screen.getByText(t.shipStatus.NOT_STARTED)).toBeInTheDocument();
     expect(screen.getByText('SAMPLE-CUST-01 · 합성 고객 가')).toBeInTheDocument();
     expect(screen.getByText('SAMPLE-SHIP-01 · 합성 납품처 가')).toBeInTheDocument();
+    expect(screen.getByText('FOC')).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: /고객/ })).not.toBeInTheDocument();
   });
 
-  it('라인 추가 버튼이 없다', () => {
-    render(<AssignmentFormPane {...baseProps({ mode: 'fromOrder' })} />);
+  it('사업부가 하나뿐이면 선택칸 없이 값 글자다', () => {
+    render(<AssignmentFormPane {...baseProps()} />);
 
-    expect(screen.queryByRole('button', { name: t.actions.addLine })).not.toBeInTheDocument();
+    expect(screen.getByText('합성 사업부 가')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: t.fields.businessUnit })).not.toBeInTheDocument();
   });
 
-  /* 줄번호가 어디서 오는지는 사용자가 할 일이 아니다 — 문장을 두지 않는다(관리웹 정리 시안 A). */
-  it('줄번호 안내 문장을 두지 않는다', () => {
-    render(<AssignmentFormPane {...baseProps({ mode: 'fromOrder' })} />);
+  it('사업부가 둘 이상이면 선택칸이다', () => {
+    render(
+      <AssignmentFormPane
+        {...baseProps({
+          businessUnitOptions: [
+            { value: '7001', label: '합성 사업부 가' },
+            { value: '7002', label: '합성 사업부 나' },
+          ],
+        })}
+      />,
+    );
 
+    expect(screen.getByRole('combobox', { name: t.fields.businessUnit })).toBeInTheDocument();
+  });
+
+  it('「고칠 수 없습니다」 · 줄번호 안내 문장을 두지 않는다', () => {
+    render(<AssignmentFormPane {...baseProps()} />);
+
+    expect(screen.queryByText(/고칠 수 없습니다/)).not.toBeInTheDocument();
     expect(screen.queryByText(/줄번호/)).not.toBeInTheDocument();
   });
 
-  it('지시서 경유 안내를 낸다', () => {
-    render(<AssignmentFormPane {...baseProps({ mode: 'fromOrder' })} />);
+  it('라인 추가 버튼이 없다 — S/O 가 정한 줄이다', () => {
+    render(<AssignmentFormPane {...baseProps()} />);
 
-    expect(screen.getByText(t.notes.fromOrderLocked)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.actions.addLine })).not.toBeInTheDocument();
   });
 });
 
-describe('AssignmentFormPane — 제출', () => {
+describe('AssignmentFormPane — 편성할 수 없는 S/O', () => {
+  it('ERP 에서 취소된 S/O 는 표 · 단추 없이 한 줄 안내만 보인다', () => {
+    render(
+      <AssignmentFormPane
+        {...baseProps({
+          order: { ...order, statusCode: 'CANCELLED', shipStatusCode: 'CANCELLED' },
+        })}
+      />,
+    );
+
+    expect(screen.getByText(t.blocked.cancelled)).toBeInTheDocument();
+    expect(screen.getByText(t.shipStatus.CANCELLED)).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.actions.submit })).not.toBeInTheDocument();
+  });
+
+  it('남은 줄이 없으면 「편성할 줄이 없습니다」 한 줄이다', () => {
+    render(<AssignmentFormPane {...baseProps({ lines: [] })} />);
+
+    expect(screen.getByText(t.blocked.noRemaining)).toBeInTheDocument();
+  });
+});
+
+describe('AssignmentFormPane — 표 제목 줄 · 단추 줄', () => {
+  it('줄 수와 배정 합을 단추 줄 왼쪽에 보인다', () => {
+    render(<AssignmentFormPane {...baseProps({ lines: [orderLine(), orderLine()] })} />);
+
+    expect(screen.getByText(t.lineTable.lineCount(2))).toBeInTheDocument();
+    expect(screen.getByText(t.actionBar.summary(2, '160 SAMPLE-UOM-EA'))).toBeInTheDocument();
+  });
+
+  it('검사 머리 칸을 누르면 모든 줄을 켜라고 알린다', async () => {
+    const onSetAllInspection = vi.fn<(required: boolean) => void>();
+    const user = userEvent.setup();
+
+    render(<AssignmentFormPane {...baseProps({ onSetAllInspection })} />);
+    await user.click(screen.getByRole('checkbox', { name: t.lineTable.inspectionAll }));
+
+    expect(onSetAllInspection).toHaveBeenCalledWith(true);
+  });
+
   it('막힌 사유가 없으면 편성 버튼이 열려 있고 누르면 알린다', async () => {
     const onSubmit = vi.fn<() => void>();
     const user = userEvent.setup();
@@ -156,13 +195,14 @@ describe('AssignmentFormPane — 제출', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
-  it('막힌 사유가 있으면 잠긴다', () => {
+  it('막힌 사유가 있으면 잠기고 사유를 단추 옆에 보인다', () => {
     render(
       <AssignmentFormPane
-        {...baseProps({ submitBlockReason: t.actionReasons.headerIncomplete })}
+        {...baseProps({ submitBlockReason: t.actionReasons.requestedShipDateMissing })}
       />,
     );
 
     expect(screen.getByRole('button', { name: t.actions.submit })).toBeDisabled();
+    expect(screen.getByText(t.actionReasons.requestedShipDateMissing)).toBeInTheDocument();
   });
 });

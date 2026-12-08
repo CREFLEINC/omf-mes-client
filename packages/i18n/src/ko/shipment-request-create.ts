@@ -37,6 +37,21 @@ export const shipmentRequestCreate = {
     status: '상태',
     selectRow: (label: string): string => `${label} 선택`,
   },
+  /** S/O 출하 진행(서버 `shipStatusCode`) — 목록 상태 칸 · 머리 표 칩. 모르는 코드는 받은 그대로. */
+  shipStatus: {
+    NOT_STARTED: '출하 전',
+    PARTIAL: '일부 출하',
+    COMPLETED: '출하 완료',
+    CANCELLED: '취소',
+  },
+  /** S/O 편성 상세 머리 표(사용자 결정 2026-12-08 안 A). */
+  detailHead: {
+    label: 'ERP S/O 편성 정보',
+    salesOrderNo: 'S/O 번호',
+    shipStatus: '출하 진행',
+    orderDate: '주문일',
+    erpOrderType: 'ERP 주문 유형',
+  },
   pageNav: {
     label: '쪽 이동',
     range: (start: number, end: number, total: number): string =>
@@ -81,6 +96,20 @@ export const shipmentRequestCreate = {
     shipToPartnerPlaceholder: '납품처를 선택하세요',
   },
   lineTable: {
+    /** 편성 상세 표 제목 줄(안 A). */
+    title: '출하 품목',
+    lineCount: (count: number): string => `${String(count)}줄`,
+    lineNo: 'No',
+    itemCode: '품목코드',
+    itemName: '품목명',
+    /** 표 제목 줄 오른쪽 — 모든 줄의 출고 창고를 한 번에 바꾼다. */
+    warehouseAll: '출고 창고 모두',
+    warehouseAllPlaceholder: '골라서 모두 바꾸기',
+    inspectionAll: '모든 줄 출하검사 대상',
+    /** 한 줄 표의 좁은 수량 머리(안 A). */
+    requestedQtyShort: '요청',
+    allocatedQtyShort: '배정',
+    availableQtyShort: '가용',
     item: '품목',
     itemLabel: (rowIndex: number): string => `${String(rowIndex)}행 품목`,
     /** 아직 고르지 않은 줄 — 찾기 선택칸의 흐린 문구(#360). 누르면 품목 선택 팝업이 열린다. */
@@ -104,13 +133,11 @@ export const shipmentRequestCreate = {
     warehousePlaceholder: '출고 창고를 선택하세요',
     /** 사업부를 바꿔 비운 줄(FR-004). */
     warehouseReselect: '다시 고르세요',
-    warehouseFilledFromFirst: '첫 줄 창고로 채움',
-    warehouseOption: (warehouseName: string, plantName: string): string =>
-      `${warehouseName} (${plantName})`,
+    /** 「WH10 · SALES WH」 — ERP 창고 코드와 맞대 볼 수 있게 코드를 붙인다(안 A). */
+    warehouseOption: (warehouseCode: string, warehouseName: string): string =>
+      `${warehouseCode} · ${warehouseName}`, // ui-check-ignore: C-13 고객 · 품목과 같은 「코드 · 이름」 선택지 표기(출하작업지시 상세 안 A)
     warehouseGroup: (businessUnitName: string): string =>
       `${businessUnitName} 활성 창고(불량창고 제외)`,
-    /** ERP S/O 줄의 ERP 창고 코드 — 참고로만 보인다, 자동 연결하지 않는다(FR-006). */
-    erpWarehouseHint: (code: string): string => `ERP 창고 ${code} (참고)`,
     splitRowLabel: (source: string): string => `나눈 줄 (${source})`,
     salesOrderLineRef: (salesOrderNo: string, lineNo: number): string =>
       `${salesOrderNo} ${String(lineNo)}행`,
@@ -155,18 +182,16 @@ export const shipmentRequestCreate = {
      */
     lineIncomplete: '라인의 품목·단위·요청 수량을 채우세요.',
     headerIncomplete: '필수 항목을 입력하세요.',
+    requestedShipDateMissing: '출하 요청일을 고르세요',
     businessUnitMissing: '사업부를 고르세요',
     splitOverRemaining: (refs: string): string => `S/O 잔여 수량을 넘는 줄이 있습니다: ${refs}`,
-    warehouseMissing: (rows: string): string => `출고 창고를 고르세요: 라인 ${rows}`,
-    splitRowTag: (rowIndex: number): string => `${String(rowIndex)}(나눈 줄)`,
+    /** 줄 번호를 늘어놓지 않고 개수만 — 빈 칸은 표에서 붉은 바탕으로 보인다(안 A). */
+    warehouseMissing: (count: number): string => `출고 창고를 고르세요: ${String(count)}줄`,
   },
   notes: {
-    fromOrderLocked:
-      'ERP S/O 로 편성하는 중이라 고객, 납품처, 라인 품목과 수량은 고칠 수 없습니다.',
     requestedQtyFixed: '요청 수량은 ERP S/O 잔여 수량으로 자동 채워지며 고칠 수 없습니다.',
     /* 출고 창고 칸 머리 ⓘ(관리웹 정리 시안 A — 늘 보이는 규칙 문장은 ⓘ 로). */
     warehouseRule: '출고 창고는 고른 사업부의 활성 창고만 고를 수 있습니다(불량창고 제외).',
-    businessUnitAutoFilled: '계정 범위의 사업부가 하나라 자동으로 채웠습니다',
     addLineWarehouse:
       '새 줄의 출고 창고는 첫 줄 창고로 채웁니다. 같은 품목을 두 창고에서 내려면 줄을 따로 담습니다.',
     erpUnmatched: 'ERP S/O 없이 생성한 작업지시에는 ERP S/O 번호가 없습니다.',
@@ -177,6 +202,17 @@ export const shipmentRequestCreate = {
     title: (count: number): string => `사업부를 바꿔 출고 창고 ${String(count)}줄을 비웠습니다`,
     description: (businessUnitName: string): string =>
       `노란 줄의 출고 창고를 ${businessUnitName} 의 창고로 다시 고르세요.`,
+  },
+  /** 편성 상세 아래 단추 줄(안 A) — 늘 보인다. */
+  actionBar: {
+    summary: (count: number, qty: string): string =>
+      qty === '' ? `${String(count)}줄` : `${String(count)}줄 · 배정 합 ${qty}`, // ui-check-ignore: C-13 안 A 확정 표기 「27줄 · 배정 합 4,103 EA」
+    shortage: (count: number): string => `가용 부족 ${String(count)}줄`,
+  },
+  /** 편성할 수 없는 S/O — 표 자리에 한 줄. */
+  blocked: {
+    cancelled: 'ERP 에서 취소된 S/O 라 편성할 수 없습니다.',
+    noRemaining: '남은 수량이 없어 편성할 줄이 없습니다.',
   },
   shortage: {
     title: (count: number): string => `가용 재고 부족 · ${String(count)}개 품목`,
