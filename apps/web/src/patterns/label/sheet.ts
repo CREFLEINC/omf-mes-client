@@ -286,9 +286,22 @@ export class LabelOverflowError extends Error {
   }
 }
 
-/** 찍을 수 있는 장인가 — 아니면 던진다. */
+/** 규격 라벨지(100 × 100 · 100 × 50 · 50 × 30)인가. */
+export const isSpecPaper = (paper: LabelPaperSize): boolean =>
+  [PAPER_100X100, PAPER_100X50, PAPER_50X30].some(
+    (spec) => spec.widthMm === paper.widthMm && spec.heightMm === paper.heightMm,
+  );
+
+/**
+ * 찍을 수 있는 장인가 — 아니면 던진다.
+ *
+ * ⚠ 임시(사용자 지시 2026-12-08) — 사무실에 80 × 40 라벨지만 있어 로직 검증을 위해 **규격 밖 라벨지에서는
+ *    넘쳐도 찍는다**. 80 × 40 자재 LOT 라벨은 표 아래 줄이 바닥 선 밖으로 1~4 mm 나가지만 아래 여백(6 mm) 안이라
+ *    종이 위에 찍힌다. 규격 라벨지가 들어오면 이 예외를 걷는다.
+ */
 export const assertSheetFits = (sheet: LabelSheet): LabelSheet => {
-  if (sheet.overflow.length > 0) throw new LabelOverflowError(sheet.overflow);
+  if (sheet.overflow.length > 0 && isSpecPaper(sheet.paper))
+    throw new LabelOverflowError(sheet.overflow);
 
   return sheet;
 };
