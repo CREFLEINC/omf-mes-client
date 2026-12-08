@@ -55,14 +55,17 @@ describe('filterNavGroups — 탭 묶음 검색', () => {
   });
 
   /**
-   * ⭐ **묶음 이름으로만 걸리면 묶음 그대로 선다** — 이름이 걸린 탭이 없으니 펼 탭도 없다. 걸린 글자(「공구」)가
-   * 묶음 줄에 그대로 보인다(탭도 걸리면 뒤에 함께 선다 — 아래 omf-all-around#387 시험).
+   * ⭐ **묶음 이름으로만 걸리면 묶음의 화면(탭)이 모두 선다** — 검색 결과에는 묶음 줄이 서지 않는다(omf-all-around#465).
    */
-  it('묶음 이름으로 걸리면 묶음 줄이 탭을 품은 채 선다', () => {
+  it('묶음 이름으로만 걸리면 묶음 줄 대신 그 묶음의 탭이 모두 선다', () => {
     const result = filterNavGroups(GROUPS, '공구');
 
     expect(result).toHaveLength(1);
-    expect(result[0]?.items).toEqual([HUB]);
+    expect(result[0]?.items.map((item) => [item.to, item.label, item.icon])).toEqual([
+      ['/hub/first', '첫째 마스터', 'h'],
+      ['/hub/second', '둘째 환산', 'h'],
+      ['/hub/third', '셋째 환산', 'h'],
+    ]);
   });
 
   /**
@@ -74,27 +77,27 @@ describe('filterNavGroups — 탭 묶음 검색', () => {
 
     expect(result.map((group) => group.label)).toEqual(['가 섹션']);
     expect(result[0]?.items).toEqual([
-      /* 보이는 이름은 「묶음 › 탭」이다 — 탭 이름만으로는 묶음 밖에서 무엇인지 모른다. */
+      /* 보이는 이름은 탭(화면) 이름만이다(omf-all-around#465) — 묶음 이름을 붙이면 사이드바 폭에서 화면 이름이 잘린다. */
       {
         to: '/hub/second',
-        label: '공구 묶음 › 둘째 환산',
-        labelVi: 'Tool hub › Second conversion',
+        label: '둘째 환산',
+        labelVi: 'Second conversion',
         icon: 'h',
       },
       {
         to: '/hub/third',
-        label: '공구 묶음 › 셋째 환산',
-        labelVi: 'Tool hub › Third conversion',
+        label: '셋째 환산',
+        labelVi: 'Third conversion',
         icon: 'h',
       },
     ]);
   });
 
   /**
-   * 묶음 이름과 탭 이름이 둘 다 걸리면 묶음 뒤에 걸린 탭이 함께 선다(omf-all-around#387 — 「재고」에
-   * 「자재 재고 관리 › 재고 직접 등록」이 숨지 않게).
+   * 묶음 이름과 탭 이름이 둘 다 걸리면 **걸린 탭만** 선다 — 묶음 줄과 같은 화면이 두 번 서지 않는다
+   * (omf-all-around#465 · 「품목」에 「품목·BOM 정보」와 「품목」이 함께 서던 것).
    */
-  it('묶음 이름과 탭 이름이 함께 걸리면 묶음 뒤에 걸린 탭이 함께 선다', () => {
+  it('묶음 이름과 탭 이름이 함께 걸리면 걸린 탭만 선다', () => {
     const both: NavEntry = { ...HUB, label: '환산 묶음' };
     const result = filterNavGroups(
       [{ label: '가 섹션', labelVi: 'A', icon: 'a', items: [both] }],
@@ -102,31 +105,16 @@ describe('filterNavGroups — 탭 묶음 검색', () => {
     );
 
     expect(result[0]?.items.map((item) => [item.to, item.label])).toEqual([
-      ['/hub/first', '환산 묶음'],
-      ['/hub/second', '환산 묶음 › 둘째 환산'],
-      ['/hub/third', '환산 묶음 › 셋째 환산'],
-    ]);
-  });
-
-  /** 묶음과 주소가 같은 첫 탭도 이름이 걸리면 따로 선다(「자재」 → 「자재 재고 관리 › 자재 현황 관리」). */
-  it('묶음 이름이 걸려도 묶음과 같은 주소의 첫 탭이 따로 선다', () => {
-    const hub: NavEntry = { ...HUB, label: '마스터 묶음' };
-    const result = filterNavGroups(
-      [{ label: '가 섹션', labelVi: 'A', icon: 'a', items: [hub] }],
-      '마스터',
-    );
-
-    expect(result[0]?.items.map((item) => [item.to, item.label])).toEqual([
-      ['/hub/first', '마스터 묶음'],
-      ['/hub/first', '마스터 묶음 › 첫째 마스터'],
+      ['/hub/second', '둘째 환산'],
+      ['/hub/third', '셋째 환산'],
     ]);
   });
 
   /**
-   * 화면 안 탭(`screenTabLinks` · omf-all-around#465)도 탭 묶음의 탭처럼 「항목 › 탭」으로 선다 — 「설비」가
+   * 화면 안 탭(`screenTabLinks` · omf-all-around#465)도 탭 묶음의 탭처럼 탭 이름으로 선다 — 「설비」가
    * 「생산라인 관리」 화면 안 탭이라 검색에서 빠지던 것을 막는다. 주소는 그 탭을 여는 주소 그대로다.
    */
-  it('화면 안 탭 이름으로 걸리면 그 탭이 「항목 › 탭」으로 선다', () => {
+  it('화면 안 탭 이름으로 걸리면 그 탭이 제 이름으로 선다', () => {
     const screen: NavEntry = {
       to: '/screen',
       icon: 's',
@@ -146,16 +134,43 @@ describe('filterNavGroups — 탭 묶음 검색', () => {
       {
         to: '/screen?view=machine',
         icon: 's',
-        label: '라인 화면 › 기계',
-        labelVi: 'Line screen › Machine',
+        label: '기계',
+        labelVi: 'Machine',
       },
     ]);
     expect(hasNoNavMatch([screen], '기계')).toBe(false);
-    /* 항목 이름이 걸리면 항목 줄이 먼저 서고 걸린 탭이 뒤에 선다(#387 과 같은 모양). */
+    /* 항목 이름도 걸리면 걸린 탭만 선다 — 항목 줄과 같은 화면이 두 번 서지 않는다. */
     expect(filterNavGroups(groups, '라인')[0]?.items.map((item) => [item.to, item.label])).toEqual([
-      ['/screen', '라인 화면'],
-      ['/screen', '라인 화면 › 라인'],
+      ['/screen', '라인'],
     ]);
+    /* 항목 이름만 걸리면 화면 안 탭이 모두 선다. */
+    expect(filterNavGroups(groups, '화면')[0]?.items.map((item) => item.label)).toEqual([
+      '라인',
+      '기계',
+    ]);
+  });
+
+  /** 띄어쓰기 · 가운뎃점을 가리지 않는다(omf-all-around#465) — 「역할 권한 관리」로 「역할·권한 관리」를 찾는다. */
+  it('띄어쓰기와 가운뎃점을 가리지 않고 찾는다', () => {
+    const hub: NavEntry = {
+      ...HUB,
+      label: '연동 현황·이력',
+      tabs: [
+        { to: '/hub/first', label: '연동 현황·이력', labelVi: 'Sync' },
+        { to: '/hub/second', label: '역할·권한 관리', labelVi: 'Roles' },
+      ],
+    };
+    const groups: readonly NavGroup[] = [
+      { label: '가 섹션', labelVi: 'A', icon: 'a', items: [hub] },
+    ];
+
+    expect(filterNavGroups(groups, '역할 권한 관리')[0]?.items.map((item) => item.label)).toEqual([
+      '역할·권한 관리',
+    ]);
+    expect(filterNavGroups(groups, '연동현황 이력')[0]?.items.map((item) => item.label)).toEqual([
+      '연동 현황·이력',
+    ]);
+    expect(hasNoNavMatch([hub], '역할권한')).toBe(false);
   });
 
   it('묶음 밖 항목은 종전대로 제 이름으로 걸린다', () => {
