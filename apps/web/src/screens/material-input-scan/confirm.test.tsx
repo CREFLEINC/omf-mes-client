@@ -1142,17 +1142,19 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     await waitFor(() => {
       expect(order()).toEqual(['SAMPLE-LOT-0002', 'SAMPLE-LOT-0003', 'SAMPLE-LOT-0001']);
     });
-    expect(screen.getByText(t.scanned.summary(2, 1))).toBeTruthy();
+    expect(screen.getByText(t.scanned.summaryWaiting(2))).toBeTruthy();
+    expect(screen.getByText(t.scanned.summaryDone(1))).toBeTruthy();
 
     /* 0002를 마저 넣어 투입 완료가 되어도 자리는 그대로다. 건수는 바로 바뀐다. */
     await prepare(user, [['SAMPLE-LOT-0002', '150']]);
     await within(scannedList()).findByText(qtyPart('180 / 180 EA'));
     expect(order()).toEqual(['SAMPLE-LOT-0002', 'SAMPLE-LOT-0003', 'SAMPLE-LOT-0001']);
-    expect(screen.getByText(t.scanned.summary(1, 2))).toBeTruthy();
-    /* 고른 줄도 그대로다. */
+    expect(screen.getByText(t.scanned.summaryWaiting(1))).toBeTruthy();
+    expect(screen.getByText(t.scanned.summaryDone(2))).toBeTruthy();
+    /* 투입이 끝난 줄은 고를 수 없는 칸이 된다(#479 사용자 결정 2026-12-08) — 고른 줄 표시가 없다. */
     expect(
-      within(scannedList()).getByText('SAMPLE-LOT-0002').closest('li')?.querySelector('button'),
-    ).toHaveProperty('ariaPressed', 'true');
+      within(scannedList()).getByText('SAMPLE-LOT-0002').closest('li')?.querySelector('.is-done'),
+    ).not.toBeNull();
 
     /* 다음 스캔에서 다시 정렬한다. 끝난 줄은 원래 순서대로 아래로. */
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0003{Enter}');
@@ -1190,7 +1192,8 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
       expect(order()).toEqual(['SAMPLE-LOT-0002', 'SAMPLE-LOT-0001', 'SAMPLE-LOT-0003']);
     });
     expect(within(rowOf('SAMPLE-LOT-0002')).getByText(t.scanned.pendingMark)).toBeTruthy();
-    expect(screen.getByText(t.scanned.summary(3, 0))).toBeTruthy();
+    expect(screen.getByText(t.scanned.summaryWaiting(3))).toBeTruthy();
+    expect(screen.getByText(t.scanned.summaryDone(0))).toBeTruthy();
 
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');
     await waitFor(() => {
@@ -1198,7 +1201,8 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     });
     expect(within(rowOf('SAMPLE-LOT-0002')).getByText(t.scanned.completeMark)).toBeTruthy();
     expect(within(rowOf('SAMPLE-LOT-0001')).getByRole('button', { pressed: true })).toBeTruthy();
-    expect(screen.getByText(t.scanned.summary(2, 1))).toBeTruthy();
+    expect(screen.getByText(t.scanned.summaryWaiting(2))).toBeTruthy();
+    expect(screen.getByText(t.scanned.summaryDone(1))).toBeTruthy();
   });
 
   /*
@@ -1224,9 +1228,13 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     expect(within(info).getByText(qtyPart('100 / 100 EA'))).toBeTruthy();
     expect(within(info).getByRole('progressbar')).toBeTruthy();
 
-    /* 고르면 그 줄이 강조된다(따로 「선택한 자재」 구획을 두지 않는다). */
-    await user.click(within(row).getByRole('button'));
-    expect(within(row).getByRole('button')).toHaveAttribute('aria-pressed', 'true');
+    /* 투입이 끝난 줄은 누를 수 없고(고르는 단추가 없다) 줄 안에 [투입 취소]가 붙는다(#479 · 시안 2026-12-08). */
+    expect(within(row).queryByRole('button', { pressed: false })).toBeNull();
+    expect(within(row).queryByRole('button', { pressed: true })).toBeNull();
+    await user.click(
+      within(row).getByRole('button', { name: t.cancelInput.openLabel('SAMPLE-LOT-0001') }),
+    );
+    expect(await screen.findByRole('dialog', { name: t.cancelInput.title })).toBeTruthy();
   });
 
   /* 서버가 받아 준 기록이 늘면 투입 합을 다시 읽는다. */

@@ -35,6 +35,7 @@ import {
   MaterialList,
   progressBaselineOf,
   progressStateOf,
+  timeOf,
   toMaterialRows,
   type InputRecordView,
   type MaterialRow,
@@ -45,7 +46,9 @@ import {
   useIssuedLots,
   useReceiptLines,
   useRecordedConsumptions,
+  useRecordedLotLabels,
 } from './queries';
+import { CancelInputDialog } from './cancel-input-dialog';
 import { byTime, type ListOrder } from '../../patterns/pop-list-order';
 import { QtySection } from './qty-editor';
 import { describeRecordError } from './record-error';
@@ -266,6 +269,13 @@ export const MaterialInputScanScreen = () => {
     workOrder: workOrderProcess,
     flag: 'canInputMaterial',
   });
+  /* 취소 창을 연 LOT. */
+  const [cancelLotId, setCancelLotId] = useState<number | null>(null);
+  /*
+   * 이 화면에서 취소한 투입 번호 — 서버 목록은 취소분을 빼지만, 이 화면이 보내고 아직 다시 읽지 않은 기록(localRecords)은
+   * 「서버에 없는 것」으로 보여 수량에 다시 더해진다. 그 기록을 세지 않게 한다.
+   */
+  const [cancelledIds, setCancelledIds] = useState<readonly number[]>([]);
   /*
    * 투입 스캔 칸의 모양(피처 018 FR-004 · FR-015 · K-2). `wipOnly` 는 「자재 투입 스캔」 끔 공정의 반제품 대조 대상 W/O —
    * 스캔 칸을 열고 앞 공정 반제품만 받는다. `off` 는 018 배포 전 W/O 라 지금처럼 통째 막는다.
@@ -279,14 +289,6 @@ export const MaterialInputScanScreen = () => {
    * 두었으므로 없어도 투입은 선다. 화면에 세션 번호를 보이지 않는다(내부 번호, C-13).
    */
   const workSessionId = useOpenWorkSession(workOrderId);
-  /*
-   * 품목과 단위 이름 풀이(스펙 §3). **화면에 선 번호만큼만** 조회한다 — 표의 줄과 담은 자재가
-   * 그 모집단이다.
-   */
-  const labels = useReferenceLabels([
-    ...receipt.lines.map((line) => line.itemId),
-    ...draft.materials.map((material) => material.itemId),
-  ]);
 
   const [qtyDrafts, setQtyDrafts] = useState<QtyDrafts>(EMPTY_QTY_DRAFTS);
   /*
@@ -409,11 +411,8 @@ export const MaterialInputScanScreen = () => {
     );
   };
 
-  const removeMaterial = (lotId: number): void => {
-    const removed = draft.materials.find((material) => material.lotId === lotId);
-    if (removed !== undefined) {
-      puToast(t.scanned.removed(itemNameOf(removed.lotId, removed.itemId)));
-    }
+  /** 담은 LOT 줄을 목록에서 뺀다. */
+  const dropMaterial = (lotId: number): void => {
     setDraft((prev) => ({
       ...prev,
       materials: prev.materials.filter((material) => material.lotId !== lotId),
@@ -421,6 +420,23 @@ export const MaterialInputScanScreen = () => {
     /* 뺀 줄의 수량도 함께 버린다 — 남겨 두면 같은 LOT을 다시 담을 때 되살아난다. */
     setQtyDrafts((prev) => dropQty(prev, lotId));
     disarm(lotId);
+  };
+
+  const removeMaterial = (lotId: number): void => {
+    const removed = draft.materials.find((material) => material.lotId === lotId);
+    if (removed !== undefined) {
+      puToast(t.scanned.removed(itemNameOf(removed.lotId, removed.itemId)));
+    }
+    /*
+     * 전송된 투입이 있는 LOT은 줄을 남기고 이번 스캔(추가 투입)만 거둔다 — 줄이 사라지면 보낸 투입이
+     * 취소된 것처럼 보인다. 보낸 투입을 되돌리는 것은 [투입 취소]뿐이다(omf-all-around#479 실검증).
+     */
+    if (recordsOf(lotId).some((record) => record.state === 'sent')) {
+      setQtyDrafts((prev) => dropQty(prev, lotId));
+      disarm(lotId);
+      return;
+    }
+    dropMaterial(lotId);
   };
 
   /* 단말과 사번과 W/O가 갖춰져 지금 기록할 수 있는가. 아니면 자동 투입을 하지 않는다. */
@@ -605,7 +621,25 @@ export const MaterialInputScanScreen = () => {
   );
 
   /* 수령한 LOT과 담은 LOT을 한 목록으로 맞춘다(표시만). */
-  const rows = toMaterialRows(receipt.lines, draft.materials);
+  /* 수령·스캔 목록에 없는 투입된 LOT — 화면을 다시 열어도 투입된 자재가 다 보이게(#479 실검증). */
+  const recordedLots = useRecordedLotLabels(
+    [...recorded.byLot.keys()].filter(
+      (lotId) =>
+        !receipt.lines.some((line) => line.lotId === lotId) &&
+        !draft.materials.some((material) => material.lotId === lotId),
+    ),
+  );
+  /*
+   * 품목과 단위 이름 풀이(스펙 §3). **화면에 선 번호만큼만** 조회한다 — 표의 줄과 담은 자재가
+   * 그 모집단이다.
+   */
+  const labels = useReferenceLabels([
+    ...receipt.lines.map((line) => line.itemId),
+    ...draft.materials.map((material) => material.itemId),
+    /* 다시 연 화면의 투입된 LOT 줄(#479). */
+    ...recordedLots.map((lot) => lot.itemId),
+  ]);
+  const rows = toMaterialRows(receipt.lines, draft.materials, recordedLots);
 
   /*
    * 편집 영역에 연 줄. 고른 것이 목록에서 빠졌으면(빼기, 서버 거부) 기록하지 않은 첫 LOT을 연다.
@@ -904,7 +938,8 @@ export const MaterialInputScanScreen = () => {
       );
       const isInServer =
         accepted !== undefined &&
-        server?.consumptionIds.includes(accepted.materialConsumptionId) === true;
+        (server?.consumptionIds.includes(accepted.materialConsumptionId) === true ||
+          cancelledIds.includes(accepted.materialConsumptionId));
       if (isInServer) continue;
       qty += local.qty;
       uomId ??= local.uomId;
@@ -937,7 +972,8 @@ export const MaterialInputScanScreen = () => {
       );
       const isInServer =
         accepted !== undefined &&
-        server?.consumptionIds.includes(accepted.materialConsumptionId) === true;
+        (server?.consumptionIds.includes(accepted.materialConsumptionId) === true ||
+          cancelledIds.includes(accepted.materialConsumptionId));
       if (isRejected || isInServer) continue;
       list.push({
         key: `local-${local.occurredAt}`,
@@ -1048,8 +1084,18 @@ export const MaterialInputScanScreen = () => {
 
     return (ai === -1 ? Number.MAX_SAFE_INTEGER : ai) - (bi === -1 ? Number.MAX_SAFE_INTEGER : bi);
   });
-  /* 목록 위 한 줄: 투입할 자재와 투입 완료(과투입 포함)의 건수. 지금 상태로 센다. */
-  const doneCount = rows.filter((row) => rankOf(row) >= 2).length;
+  /*
+   * 투입이 끝난 줄(#479) — 보낸 투입이 있고 스캔 · 등록 중이 아니다. 누를 수 없는 줄이다. 수령 줄이 없어 진행을 잴 수
+   * 없는 줄(출고 · 다시 연 화면의 투입 LOT)은 이것으로 「투입 완료」를 센다.
+   */
+  const isDoneLot = (lotId: number): boolean =>
+    !armedLotIds.includes(lotId) &&
+    autoLotId !== lotId &&
+    recordsOf(lotId).some((record) => record.state === 'sent');
+  /* 목록 아래 한 줄: 투입 대기와 투입 완료(과투입 포함)의 건수. 지금 상태로 센다. */
+  const doneCount = rows.filter(
+    (row) => rankOf(row) >= 2 || (row.receipt === undefined && isDoneLot(row.lotId)),
+  ).length;
   const todoCount = rows.length - doneCount;
 
   const hasRecorded =
@@ -1176,6 +1222,30 @@ export const MaterialInputScanScreen = () => {
     editingOver === undefined &&
     editingScaleError === undefined;
   const editingName = editingRow === null ? '' : itemNameOf(editingRow.lotId, editingRow.itemId);
+  /*
+   * 행의 [투입 취소](omf-all-around#479) — 보낸 투입이 있고, 그 LOT을 스캔하고 등록 전이 아닐 때만.
+   * 스캔 중에는 [스캔 취소]만, 보낸 뒤에만 [투입 취소]다(사용자 결정 2026-12-08). 따로 켜는 단말 설정은 없다.
+   */
+  const canCancelOf = (lotId: number): boolean =>
+    gate.verdict === 'allowed' &&
+    workerNo !== null &&
+    !armedLotIds.includes(lotId) &&
+    autoLotId !== lotId &&
+    (recorded.byLot.get(lotId)?.items.length ?? 0) > 0;
+  /* 취소할 투입 — 그 LOT의 가장 최근 것. 여러 건이면 누를 때마다 최근 것부터 하나씩 취소한다. */
+  const cancelRecord =
+    cancelLotId === null
+      ? null
+      : ([...(recorded.byLot.get(cancelLotId)?.items ?? [])].sort(
+          (a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt),
+        )[0] ?? null);
+  /* 취소 창의 대상 — 창이 열린 동안 다른 줄을 골라도 연 LOT 그대로다. */
+  const cancelRow =
+    cancelLotId === null ? undefined : rows.find((row) => row.lotId === cancelLotId);
+  const cancelTarget =
+    cancelRow === undefined
+      ? null
+      : { name: itemNameOf(cancelRow.lotId, cancelRow.itemId), lotNo: cancelRow.lotNo };
   const editingReason = editingRow === null ? null : (manualReasons[editingRow.lotId] ?? null);
   const editingWip = editingMaterial?.wip ?? null;
   const fourM = editingMaterial?.fourMChange ?? null;
@@ -1475,8 +1545,11 @@ export const MaterialInputScanScreen = () => {
                     </PuButton>
                   }
                 >
-                  {`${editingName} — `}
-                  <span>{manualReasonText(editingReason)}</span>
+                  {/* 제목 · 설명 두 줄(시안 2026-12-08). */}
+                  <span className="mi-note-text">
+                    <b>{t.scanned.manualTitle}</b>
+                    <span>{manualReasonText(editingReason)}</span>
+                  </span>
                 </PuNote>
               ) : editingRow !== null &&
                 editingMaterial !== undefined &&
@@ -1527,10 +1600,16 @@ export const MaterialInputScanScreen = () => {
                * 두지 않는다(018 실제 앱 확인 P20). 목록 줄의 진행 칩이 반제품마다 말한다.
                */
               summary={
-                rows.length > 0 && !isWipOnly ? t.scanned.summary(todoCount, doneCount) : null
+                rows.length > 0 && !isWipOnly ? { waiting: todoCount, done: doneCount } : null
               }
               order={listOrder}
               onOrderChange={setListOrder}
+              canCancelOf={canCancelOf}
+              isDoneOf={isDoneLot}
+              onCancelInput={(lotId) => {
+                scan.reset();
+                setCancelLotId(lotId);
+              }}
               onSelect={(lotId) => {
                 /* 다음 동작을 하면 스캔 결과 한 줄을 지운다(C-21). */
                 scan.reset();
@@ -1578,6 +1657,36 @@ export const MaterialInputScanScreen = () => {
       )}
 
       {workerEntry.dialog}
+      {cancelLotId !== null &&
+        cancelRecord !== null &&
+        workOrderId !== null &&
+        workerNo !== null && (
+          <CancelInputDialog
+            workOrderId={workOrderId}
+            workerNo={workerNo}
+            itemName={cancelTarget?.name ?? ''}
+            lotNo={cancelTarget?.lotNo ?? ''}
+            record={cancelRecord}
+            timeOf={(iso) => timeOf(iso)}
+            qtyWithUnit={(qty, uomId) => qtyWithUnit(String(qty), uomId)}
+            isOnline={outbox.isOnline}
+            onClose={() => {
+              setCancelLotId(null);
+            }}
+            onCancelled={(record) => {
+              setCancelledIds((prev) => [...prev, record.materialConsumptionId]);
+              /* 그 LOT에 남은 전송 투입이 없으면 줄을 뺀다 — LOT은 「아직 투입 안 한 LOT」에 다시 나온다(#479 실검증). */
+              const remaining = recordsOf(cancelLotId).filter(
+                (one) =>
+                  one.state === 'sent' &&
+                  one.key !== `server-${String(record.materialConsumptionId)}`,
+              );
+              if (remaining.length === 0) dropMaterial(cancelLotId);
+              puToast(t.cancelInput.done(cancelTarget?.name ?? ''));
+              setCancelLotId(null);
+            }}
+          />
+        )}
       {isWipPickOpen && workOrderId !== null && wipSource !== null && (
         <WipPickDialog
           workOrderId={workOrderId}

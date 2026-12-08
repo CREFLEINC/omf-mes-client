@@ -85,16 +85,6 @@
   font-size: 15px;
 }
 
-.mi-pair.pu-item-sub {
-  display: grid;
-  /* LOT · 투입량 · 수령(일시 — 사용자 지시 2026-11-19, 없으면 빈 칸) */
-  grid-template-columns:
-    max-content minmax(0, 1fr) max-content minmax(0, 1.3fr)
-    max-content max-content;
-  gap: 4px 10px;
-  align-items: center;
-}
-
 .mi-pair > * {
   min-width: 0;
   overflow: hidden;
@@ -104,24 +94,6 @@
 
 .mi-lot-no {
   font-family: var(--pu-mono);
-}
-
-/*
- * 공정 반제품 줄(피처 016) — LOT 번호는 줄이지 않고, 근거 「실적 · 투입 · 남은 수량」은 다음 줄 전체를 쓴다(좁은 폭 1100 에서
- * 번호가 말줄임되던 것 · 실제 앱 확인 2026-11-26).
- */
-.mi-pair.mi-pair-wip {
-  grid-template-columns: max-content max-content max-content minmax(0, 1fr);
-}
-
-.mi-pair-wip > .mi-lot-no {
-  overflow: visible;
-  text-overflow: clip;
-}
-
-.mi-pair-wip > .mi-wip-basis {
-  grid-column: 1 / -1;
-  grid-row: 2;
 }
 
 .mi-prog {
@@ -429,4 +401,153 @@ body:has(.mi-wip-pick [aria-haspopup='dialog'][aria-expanded='true'])
   /* 키패드 맨 아래 줄이 구획 밖으로 11px 밀렸다(1280×800 · 1024×768 실측) — 위아래 여백을 줄인다. */
   padding-top: 4px;
   padding-bottom: 8px;
+}
+
+/* ── 시안 2026-12-08(omf-all-around#479): 목록 줄 · 직접 입력 안내 · 정렬 옆 건수 · 투입 대기 LOT ── */
+
+/* 고른 줄 — 파랑 테두리와 왼쪽 띠(투입 중). */
+.mi-item.pu-item.is-selected {
+  border-color: var(--pu-info);
+  box-shadow: inset 4px 0 0 var(--pu-info);
+  background: var(--pu-field);
+}
+
+/* 진행 표시 — 칩 대신 점 · 아이콘과 글자. */
+.mi-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mi-state.info {
+  color: var(--pu-info);
+}
+
+.mi-state.ok {
+  color: var(--pu-ok);
+}
+
+.mi-state .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+.mi-state .pu-ic {
+  width: 16px;
+  height: 16px;
+}
+
+/* 정보 영역 — 라벨 위 · 값 아래. 투입 수량은 오른쪽, [투입 취소]는 그 오른쪽. */
+.mi-pair.pu-item-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+
+.mi-field {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mi-field > b {
+  color: var(--pu-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* LOT 번호는 줄이지 않는다 — 좁으면 다음 칸이 아래로 내려간다(반제품 번호 말줄임 · 실제 앱 확인 2026-11-26). */
+.mi-field:first-child {
+  flex: none;
+}
+
+.mi-field > b.mi-lot-no {
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.mi-field-qty {
+  margin-left: auto;
+  justify-items: end;
+  text-align: right;
+}
+
+.mi-field-qty .mi-prog-text {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.mi-pair > .mi-cancel {
+  flex: none;
+}
+
+.mi-pair > .mi-wip-basis {
+  flex-basis: 100%;
+}
+
+/* 투입이 끝난 줄 — 누를 수 없다. */
+.mi-item.is-done {
+  cursor: default;
+}
+
+/* 직접 입력 안내 — 제목 · 설명 두 줄. */
+.mi-note-text {
+  display: grid;
+  gap: 2px;
+}
+
+/* 정렬 옆 건수 — 대기 · 완료(초록). */
+.mi-summary {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.mi-summary .sep {
+  color: var(--pu-text-3);
+}
+
+.mi-summary .done {
+  color: var(--pu-ok);
+}
+
+/*
+ * 투입 대기 LOT — 제목 · 회색 건수, 위에 가는 줄. 투입 목록이 비었을 때 그 빈 안내가 높이를 차지해 아래 LOT 줄이
+ * 잘렸다 — 아래 목록이 있으면 빈 안내의 위아래 여백을 줄인다.
+ */
+.mi-list-body:has(> .mi-issued) .mi-list-area > .pu-empty {
+  padding-block: 8px;
+}
+
+.mi-issued {
+  border-top: 1px solid var(--pu-line-2);
+  padding-top: 10px;
+}
+
+.mi-issued-head {
+  justify-content: flex-start;
+  align-items: baseline;
+  font-size: 15px;
+}
+
+.mi-issued-head .n {
+  font-weight: 400;
+  color: var(--pu-text-3);
+}
+
+/* 모두 투입 — 초록 원 안 체크. */
+.mi-issued > .pu-empty > .pu-ic {
+  box-sizing: content-box;
+  width: 28px;
+  height: 28px;
+  padding: 14px;
+  border-radius: 50%;
+  background: var(--pu-ok-bg);
+  color: var(--pu-ok);
 }

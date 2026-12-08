@@ -1,5 +1,6 @@
-import type { ApiClient, components } from '@omf-mes/api-client';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { createIdempotencyKey, type ApiClient, type components } from '@omf-mes/api-client';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
@@ -28,6 +29,8 @@ export const materialInputScanKeys = {
     ['material-input-scan', 'consumptions', workOrderId] as const,
   /** 이 W/O 로 출고된 자재 LOT(피처 020 계약 §4). 투입 기록이 늘면 함께 다시 읽는다. */
   issuedLots: (workOrderId: number) => ['material-input-scan', 'issued-lots', workOrderId] as const,
+  /** 투입된 LOT 하나의 번호·품목(목록 줄 표시용). */
+  lot: (lotId: number) => ['material-input-scan', 'lot', lotId] as const,
   /** 반제품 후보(피처 018 계약 §2) — 정렬·생산일마다 따로 묻는다. */
   wipCandidates: (workOrderId: number, sort: WipCandidateSort, producedOn: string | null) =>
     ['material-input-scan', 'wip-candidates', workOrderId, sort, producedOn] as const,
@@ -201,6 +204,37 @@ export const useRecordedConsumptions = (workOrderId: number | null): RecordedCon
 
 export type IssuedLotRow = components['schemas']['IssuedLotRow'];
 
+/** 목록 줄에 쓰는 LOT 번호·품목. */
+export interface RecordedLotLabel {
+  lotId: number;
+  lotNo: string;
+  itemId: number;
+}
+
+/**
+ * 수령·스캔 목록에 없는 «투입된» LOT 의 번호·품목(omf-all-around#479 실검증 — 화면을 다시 열어도 투입된 자재가
+ * 목록에 다 보여야 한다). 투입 목록 응답에는 LOT 번호가 없어(I-10 §5-1 표시 라벨 미적재) LOT 을 따로 읽는다.
+ * 못 읽은 LOT 은 줄을 만들지 않는다(표시만).
+ */
+export const useRecordedLotLabels = (lotIds: readonly number[]): RecordedLotLabel[] => {
+  const { client } = useApiClient();
+
+  return useQueries({
+    queries: lotIds.map((lotId) => ({
+      queryKey: materialInputScanKeys.lot(lotId),
+      staleTime: Infinity,
+      queryFn: async (): Promise<RecordedLotLabel> => {
+        const data = await runRequest(() =>
+          client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } }),
+        );
+        return { lotId, lotNo: data.lot.lotNo, itemId: data.lot.itemId };
+      },
+    })),
+    combine: (results) =>
+      results.flatMap((result) => (result.data === undefined ? [] : [result.data])),
+  });
+};
+
 /**
  * 이 W/O 로 출고된 자재 LOT(피처 020 계약 §4, POP `can_input_material`). 셈(남은 양 · 투입 상태)은 서버가 한다 —
  * 관리웹 최종 마감 화면과 같은 값이다. `enabled` 가 거짓이면(스캔 미사용 공정 등) 부르지 않는다.
@@ -256,6 +290,60 @@ export const useWipCandidates = (
           },
         }),
       );
+    },
+  });
+};
+
+/** 투입 취소 사유(계약 `MaterialConsumptionCancel.reasonCode`). */
+export type CancelReasonCode = components['schemas']['MaterialConsumptionCancel']['reasonCode'];
+
+export interface CancelConsumptionInput {
+  workOrderId: number;
+  materialConsumptionId: number;
+  reasonCode: CancelReasonCode;
+  remarks: string | null;
+  workerNo: string;
+  occurredAt: string;
+}
+
+/**
+ * 보낸 투입 취소(omf-all-around#479). 원 투입은 취소됨, 취소 기록이 덧붙는다 — 투입 기록 목록에서 둘 다 빠진다.
+ * 오프라인 큐를 타지 않는다 — 바로 보내고 실패하면 창에 그대로 알린다. 같은 건을 다시 누르면 같은 멱등 키다.
+ */
+export const useCancelConsumption = () => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+  const attempt = useRef<{ target: number; key: string } | null>(null);
+
+  return useMutation({
+    mutationFn: async (input: CancelConsumptionInput) => {
+      if (attempt.current === null || attempt.current.target !== input.materialConsumptionId)
+        attempt.current = { target: input.materialConsumptionId, key: createIdempotencyKey() };
+      const key = attempt.current.key;
+      const result = await runRequest(() =>
+        client.POST('/production/material-consumptions/{materialConsumptionId}:cancel', {
+          params: {
+            path: { materialConsumptionId: input.materialConsumptionId },
+            header: { 'Idempotency-Key': key, 'X-Worker-No': input.workerNo },
+          },
+          body: {
+            reasonCode: input.reasonCode,
+            remarks: input.remarks,
+            occurredAt: input.occurredAt,
+          },
+        }),
+      );
+      attempt.current = null;
+
+      return result;
+    },
+    onSuccess: (_data, input) => {
+      void queryClient.invalidateQueries({
+        queryKey: materialInputScanKeys.consumptions(input.workOrderId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: materialInputScanKeys.issuedLots(input.workOrderId),
+      });
     },
   });
 };
