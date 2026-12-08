@@ -604,7 +604,16 @@ export const ProcessWorkspace = ({
         toast.show({ variant: 'success', description: messages.common.saved });
       }
     },
-    [client, editor, allWorkOrders.data, order.productionOrderId, order.uomId, queryClient, toast],
+    [
+      client,
+      editor,
+      allWorkOrders.data,
+      order.productionOrderId,
+      order.uomId,
+      planShifts.shiftStart,
+      queryClient,
+      toast,
+    ],
   );
 
   if (step === null) {
