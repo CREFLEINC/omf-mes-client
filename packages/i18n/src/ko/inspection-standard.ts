@@ -257,6 +257,9 @@ export const inspectionStandard = {
     close: '닫기',
     /* 상세 정보 상자의 칸 이름 — 여부를 묻는 값임을 밝힌다(사용자 지시 · #258). 등록 · 수정 창의 이름은 그대로. */
     defaultSkipLabel: '기본 생략 여부',
+    /** 기본 생략 N 인데 오늘 적용되는 확정 버전이 없을 때(#475) — 막지 않고 알린다. */
+    skippedNoConfirmedIqc: '오늘 적용되는 확정 버전이 없어 입하 때 검사가 생략됩니다.',
+    skippedNoConfirmedOqc: '오늘 적용되는 확정 버전이 없어 출하 때 검사가 생략됩니다.',
     rohsLabel: 'RoHS',
     activeLabel: '사용 유무',
   },

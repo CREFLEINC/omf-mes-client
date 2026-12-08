@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolveVersionStatus } from './plan-version-status';
+import { hasConfirmedOn, resolveVersionStatus } from './plan-version-status';
 
 describe('resolveVersionStatus', () => {
   it('확정 코드는 확정으로 읽고 편집을 닫는다', () => {
@@ -64,5 +64,34 @@ describe('resolveVersionStatus', () => {
     expect(resolveVersionStatus('').label).toBe('작성중');
     expect(resolveVersionStatus('   ').label).toBe('작성중');
     expect(resolveVersionStatus('').isRecognized).toBe(false);
+  });
+});
+
+/* omf-all-around#475 — 오늘 적용되는 확정 버전이 없으면 기본 생략 N 이어도 검사가 생략된다(화면이 알린다). */
+describe('hasConfirmedOn', () => {
+  const v = (statusCode: string, effectiveFrom: string, effectiveTo: string | null = null) => ({
+    statusCode,
+    effectiveFrom,
+    effectiveTo,
+  });
+
+  it('확정이고 오늘이 적용 기간 안인 버전이 있어야 참이다', () => {
+    expect(hasConfirmedOn([v('CONFIRMED', '2026-12-01')], '2026-12-08')).toBe(true);
+    expect(hasConfirmedOn([v('CONFIRMED', '2026-12-01', '2026-12-08')], '2026-12-08')).toBe(true);
+  });
+
+  it('작성중 · 사용 중지 · 시작 전 · 끝난 확정 버전은 치지 않는다', () => {
+    expect(
+      hasConfirmedOn(
+        [
+          v('DRAFT', '2026-12-01'),
+          v('OBSOLETE', '2026-12-01'),
+          v('CONFIRMED', '2026-12-09'),
+          v('CONFIRMED', '2026-11-01', '2026-12-07'),
+        ],
+        '2026-12-08',
+      ),
+    ).toBe(false);
+    expect(hasConfirmedOn([], '2026-12-08')).toBe(false);
   });
 });

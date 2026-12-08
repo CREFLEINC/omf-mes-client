@@ -223,6 +223,10 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     pqcSkipOff: 'Không áp dụng',
     close: 'Đóng',
     defaultSkipLabel: 'Có bỏ qua mặc định',
+    skippedNoConfirmedIqc:
+      'Chưa có phiên bản đã xác nhận áp dụng hôm nay nên khi nhập hàng sẽ bỏ qua kiểm tra.',
+    skippedNoConfirmedOqc:
+      'Chưa có phiên bản đã xác nhận áp dụng hôm nay nên khi xuất hàng sẽ bỏ qua kiểm tra.',
     rohsLabel: 'RoHS',
     activeLabel: 'Trạng thái sử dụng',
   },

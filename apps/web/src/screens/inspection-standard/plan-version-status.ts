@@ -84,3 +84,18 @@ export const resolveVersionStatus = (statusCode: string): VersionStatusView => {
     isRecognized: false,
   };
 };
+
+/**
+ * 오늘(현장 날짜) 적용되는 확정 버전이 있는가(omf-all-around#475) — 없으면 「기본 생략」이 N 이어도 입하(IQC) · 출하(OQC) 검사가
+ * 생략된다(#366). 화면은 알리기만 한다(사용자 결정 2026-12-08). 판정의 정본은 서버다.
+ */
+export const hasConfirmedOn = (
+  versions: readonly { statusCode: string; effectiveFrom: string; effectiveTo?: string | null }[],
+  today: string,
+): boolean =>
+  versions.some(
+    (version) =>
+      resolveVersionStatus(version.statusCode).status === 'confirmed' &&
+      version.effectiveFrom.slice(0, 10) <= today &&
+      (version.effectiveTo == null || version.effectiveTo.slice(0, 10) >= today),
+  );

@@ -2926,6 +2926,21 @@ div.inspection-standard-cell-input > div {
   gap: var(--space-2);
 }
 
+/*
+ * 「IQC 대상」 줄(#475) — 스위치 · [검사 기준 등록] · 안내를 한 줄에, 폭이 모자라면 안내가 다음 줄로 꺾인다(사용자 지시 2026-12-08).
+ * 단추와 안내는 입력칸 폭(16rem)을 받지 않고 글자만큼.
+ */
+.item-attrs-inline.is-wrap {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+}
+
+.item-attrs-table td .item-attrs-inline > .item-attrs-action:not(label),
+.item-attrs-table td .item-attrs-inline > .iqc-inspection-action-note.item-attrs-note {
+  width: auto;
+  margin: 0;
+}
+
 .item-attrs-inline .item-attrs-inline > :first-child {
   width: 7rem !important;
 }

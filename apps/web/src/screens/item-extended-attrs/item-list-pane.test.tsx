@@ -39,7 +39,7 @@ const renderPane = (overrides: Partial<Parameters<typeof ItemListPane>[0]> = {})
         onApply={props.onApplyFilters}
         {...(props.itemTypeOptions === undefined ? {} : { itemTypeOptions: props.itemTypeOptions })}
       />
-      <section aria-label="품목">
+      <section aria-label="품목 목록">
         <ItemListPane {...props} />
       </section>
     </>,
@@ -122,7 +122,7 @@ describe('ItemListPane — 신규 생성 경로가 없다 (M12)', () => {
   it('추가 액션이 없다', () => {
     renderPane();
 
-    const pane = screen.getByRole('region', { name: '품목' });
+    const pane = screen.getByRole('region', { name: '품목 목록' });
     const labels = within(pane)
       .getAllByRole('button')
       .map((button) => button.textContent ?? '');

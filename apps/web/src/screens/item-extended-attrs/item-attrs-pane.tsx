@@ -1,4 +1,4 @@
-import { Button, Switch, TextField } from '@crefle/web-ui';
+import { Button, Icon, Switch, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useId } from 'react';
 
@@ -23,6 +23,10 @@ export interface ItemAttrsPaneProps {
   isSaving: boolean;
   onSave: () => void;
   onCancel: () => void;
+  /** 품목 전용 IQC 기준에 오늘 유효한 확정 버전이 있는가(서버 `iqcPlanReady` · #475). 모르면 안내하지 않는다. */
+  iqcPlanReady?: boolean;
+  /** 그 품목의 IQC 검사 기준으로 옮긴다 — 검사 기준 화면 권한이 없으면 생략(단추를 두지 않는다). */
+  onOpenIqcPlan?: () => void;
 }
 
 /**
@@ -41,6 +45,8 @@ export const ItemAttrsPane = ({
   isSaving,
   onSave,
   onCancel,
+  iqcPlanReady,
+  onOpenIqcPlan,
 }: ItemAttrsPaneProps) => {
   const lotStorageUomId = useId();
   const productionLotSizeId = useId();
@@ -207,6 +213,26 @@ export const ItemAttrsPane = ({
               onChange={(event) => onChange({ inspectionRequired: event.target.checked })}
             />
           ),
+          /* 확정 기준 버전 없이 IQC 대상이면 입하 때 검사가 생략된다 — 켜는 것은 막지 않고 알린다(사용자 결정 2026-12-08 · #475). */
+          note:
+            values.inspectionRequired && iqcPlanReady === false
+              ? t.attrs.iqcPlanMissing
+              : undefined,
+          action:
+            onOpenIqcPlan !== undefined && values.inspectionRequired && iqcPlanReady === false ? (
+              <Button
+                className="item-attrs-action"
+                variant="outlined"
+                size="sm"
+                leadingIcon={<Icon name="add" size={18} />}
+                /* 저장하지 않은 입력이 있으면 옮기지 않는다 — 이 화면에는 확인 창이 없어 입력이 조용히 사라진다(품목 고르기 풀기와 같다). */
+                disabled={isDirty}
+                title={isDirty ? t.attrs.openIqcPlanSaveFirst : undefined}
+                onClick={onOpenIqcPlan}
+              >
+                {t.attrs.openIqcPlan}
+              </Button>
+            ) : undefined,
         },
         {
           id: negativeStockId,
@@ -257,7 +283,24 @@ export const ItemAttrsPane = ({
                   />
                 </th>
                 <td>
-                  <div className="item-attrs-inline">{row.control}</div>
+                  <div
+                    className={
+                      row.note === undefined ? 'item-attrs-inline' : 'item-attrs-inline is-wrap'
+                    }
+                  >
+                    {row.control}
+                    {row.action}
+                    {row.note !== undefined && (
+                      <p
+                        className="iqc-inspection-action-note item-attrs-note"
+                        data-tone="info"
+                        role="status"
+                      >
+                        <Icon name="info" size={16} aria-hidden />
+                        <span>{row.note}</span>
+                      </p>
+                    )}
+                  </div>
                   {row.error !== undefined && <span className="field-error">{row.error}</span>}
                 </td>
               </tr>
@@ -307,6 +350,10 @@ interface SettingRow {
   /** 선택칸의 오류(입력칸은 제 칸 아래에 낸다). */
   error?: string | undefined;
   control: ReactNode;
+  /** 칸 옆 단추(#475 검사 기준 등록). */
+  action?: ReactNode;
+  /** 칸 · 단추 오른쪽 안내 한 줄 — 좁으면 아래로 꺾인다(#475). */
+  note?: string | undefined;
 }
 
 interface SettingGroup {

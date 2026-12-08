@@ -32,7 +32,8 @@ export const itemExtendedAttrs = {
   panes: {
     detail: '품목 상세',
     filter: '조회 조건',
-    item: '품목',
+    /** 왼쪽 목록 제목(사용자 지시 2026-12-08 · #475). */
+    item: '품목 목록',
     itemOrigin: '품목 원본 정보',
     itemAttrs: '확장 속성',
   },
@@ -83,7 +84,9 @@ export const itemExtendedAttrs = {
     noneDescription: '품목은 외부 시스템에서 받아옵니다. 원본 시스템에 자료가 있는지 확인하세요.',
     noMatchTitle: '조건에 맞는 품목이 없습니다',
     noMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회하세요.',
-    notSelected: '좌측에서 품목을 고르면 여기에 그 품목의 정보가 보입니다',
+    /** 오른쪽 빈 상세 — 검사 기준 화면과 같은 제목 · 설명(사용자 지시 2026-12-08 · #475). */
+    notSelected: '품목을 선택하세요',
+    notSelectedDescription: '목록에서 선택하면 상세 정보가 표시됩니다.',
   },
   values: {
     /** 값이 없는 칸. 빈 칸으로 두면 자료가 없는 것인지 화면이 빠뜨린 것인지 구분되지 않는다. */
@@ -170,9 +173,15 @@ export const itemExtendedAttrs = {
     /** LOT 당 패키징 수량 기본값 ⓘ — 시안 W0114-W0605 W6. */
     defaultPackageCountNote:
       '자재 관리 LOT 하나에 든 패키징 개수. 자재 LOT 기본크기 ÷ 패키징 수량이 소수 1자리까지 떨어져야 합니다. 둘 다 비우면 패키징 없이 만듭니다.',
-    /** IQC 대상 스위치 아래 안내 — 검사 기준의 IQC 「기본 생략」과 연동된다(omf-all-around#215). 전용 기준이 없으면 공통 기준을 따른다(2026-11-04). */
+    /** IQC 대상 ⓘ — 검사 기준의 IQC 「기본 생략」과 연동된다(omf-all-around#215). 확정 기준이 없으면 생략된다(#366). */
     inspectionRequiredSyncNote:
-      '검사 기준의 IQC ‘기본 생략’과 함께 바뀝니다. 이 품목 전용 IQC 기준이 없으면 바꿀 때 새로 만들어지고, 그 전까지는 전 품목 공통 IQC 기준을 따릅니다.',
+      '검사 기준의 IQC ‘기본 생략’과 함께 바뀝니다. 이 품목의 IQC 검사 기준에 오늘 적용되는 확정 버전이 없으면 입하 때 검사가 생략됩니다.',
+    /** IQC 대상인데 확정 기준 버전이 없을 때(#475) — 켤 수는 있고, 입하 때 생략됨을 알린다. */
+    iqcPlanMissing: '확정된 IQC 검사 기준이 없어 입하 시 검사를 생략합니다.',
+    /** 그 품목의 IQC 검사 기준으로 옮기는 단추(#475). */
+    openIqcPlan: '검사 기준 등록',
+    /** 저장하지 않은 입력이 있으면 옮기지 않는다 — 이 화면에는 확인 창이 없어 입력이 조용히 사라진다(#475). */
+    openIqcPlanSaveFirst: '저장한 뒤 이동할 수 있습니다.',
     values: {
       unspecified: '지정하지 않음',
     },
