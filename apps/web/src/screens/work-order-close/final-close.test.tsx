@@ -654,7 +654,8 @@ const makeApi = (): Api => {
       });
     if (path === '/trace/lots')
       return jsonResponse({ items: [], page: { page: 1, size: 100, total: 0 } });
-    if (path === '/integration/outbound-item-settings') return jsonResponse({ items: [] });
+    if (path === '/mdm/production-lines')
+      return jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } });
     if (path === '/mdm/uoms')
       return jsonResponse({
         items: [{ uomId: 920001, uomCode: 'EA', uomName: 'Each', decimalScale: 0, isActive: true }],
@@ -773,7 +774,8 @@ describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
     api.setPreview({ ...matchedPreview(), closed: false });
     render(api);
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
-    expect(await screen.findByText(f.closeAndFinalizeNote)).toBeVisible();
+    /* 최종 마감하면 더 고칠 수 없다는 것은 단추 옆 ⓘ 로 읽힌다. */
+    expect(await screen.findByRole('button', { name: f.closeAndFinalizeNote })).toBeVisible();
     const both = await screen.findByRole('button', { name: f.closeAndFinalize });
     await waitFor(() => expect(both).toBeEnabled());
     await user.click(both);
@@ -791,7 +793,8 @@ describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
     api.setHasOpenSession(true);
     render(api);
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
-    await screen.findByText(t.status.blockers.OPEN_SESSION);
+    /* 마감 전 할 일 「작업 세션 종료」 줄에 열린 세션이 보인다. */
+    await screen.findByRole('button', { name: t.status.sessions.recheck });
     expect(screen.getByRole('button', { name: t.confirm.confirm })).toBeDisabled();
     expect(screen.getByRole('button', { name: f.closeAndFinalize })).toBeDisabled();
   });

@@ -74,8 +74,13 @@ export const RunTable = ({ plantId, settings }: RunTableProps) => {
   const openWarehouse = settings.warehouses.find((row) => row.warehouseId === open);
 
   return (
-    <section className="replenishment-run-table" aria-label={tu.title}>
-      <h2 className="subsection-title">{tu.title}</h2>
+    <section className="pane list-only-pane replenishment-run-table" aria-label={tu.title}>
+      <div className="po-board-list-head">
+        <h2 className="pane-title">{tu.title}</h2>
+        <span className="po-board-list-count">
+          {messages.common.paneList.count(settings.warehouses.length)}
+        </span>
+      </div>
       {runs.isError ? (
         <AlertBanner
           variant="error"

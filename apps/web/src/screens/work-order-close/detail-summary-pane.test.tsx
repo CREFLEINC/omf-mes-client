@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -51,6 +51,9 @@ const detail = (overrides: Partial<WorkOrderCloseDetailFact> = {}): WorkOrderClo
     completionJudgmentCode: 'UNDER',
   },
   preIssuedLots: { slotCount: 9, withResultCount: 6, withoutResultCount: 0 },
+  productionOrderNo: 'SYN-PO-1',
+  itemCode: 'SYN-ITEM',
+  itemName: 'SYN ITEM NAME',
   ...overrides,
 });
 
@@ -63,142 +66,135 @@ const resolvedState = (
   unitLabel,
 });
 
-const renderPane = (state: WorkOrderCloseDetailSummaryPaneProps['state']) =>
-  render(<WorkOrderCloseDetailSummaryPane state={state} />);
+const renderPane = (
+  state: WorkOrderCloseDetailSummaryPaneProps['state'],
+  props: Partial<WorkOrderCloseDetailSummaryPaneProps> = {},
+) => render(<WorkOrderCloseDetailSummaryPane state={state} {...props} />);
 
-const stat = (label: string): HTMLElement => screen.getByRole('group', { name: label });
-
-const QUANTITY_FIELDS = [
-  t.fields.orderQty,
-  t.fields.goodQty,
-  t.fields.defectQty,
-  t.fields.holdQty,
-  t.fields.scrapQty,
-  t.fields.reworkQty,
-  t.fields.shortfallQty,
-] as const;
+/** 머리 표에서 그 이름표의 값 칸. 칸이 없으면 null. */
+const valueOf = (label: string): string | null => {
+  const term = screen.queryAllByRole('term').find((dt) => dt.textContent === label);
+  return term?.nextElementSibling?.textContent ?? null;
+};
 
 describe('WorkOrderCloseDetailSummaryPane', () => {
-  it('shows only the named loading state while checking', () => {
-    renderPane({ kind: 'CHECKING' });
-
-    expect(screen.getByRole('region', { name: t.pane })).toHaveClass(
-      'pane',
-      'work-order-close-summary-pane',
-    );
-    expect(screen.getByRole('heading', { name: t.heading })).toBeVisible();
-    expect(screen.getByRole('status', { name: t.loading })).toBeVisible();
-    expect(screen.queryByText('SYN-WO-ALPHA')).not.toBeInTheDocument();
-  });
-
-  it('retains caller-owned unavailable content without rendering stale detail', () => {
-    renderPane({
-      kind: 'UNAVAILABLE',
-      content: <aside data-testid="caller-content">Synthetic detail error</aside>,
+  it('머리 격자 표로 W/O · 품목 · P/O · 라인 · 수량을 한 칸에 하나씩 보인다', () => {
+    renderPane(resolvedState({ productionLineId: 31 }), {
+      statusLabel: (code) => (code === 'SYN-WO-STATUS' ? 'SYN 진행' : code),
+      lineLabel: (id) => `LINE-${String(id)}`,
     });
 
-    expect(screen.getByTestId('caller-content')).toHaveTextContent('Synthetic detail error');
-    expect(screen.queryByRole('status', { name: t.loading })).not.toBeInTheDocument();
-    expect(screen.queryByText('SYN-WO-ALPHA')).not.toBeInTheDocument();
+    expect(document.querySelector('dl')).toHaveAccessibleName(t.pane);
+    expect(valueOf(t.fields.workOrderNo)).toBe('SYN-WO-ALPHA');
+    expect(valueOf(t.fields.statusCode)).toBe('SYN 진행');
+    /* 단위는 지시 수량 칸에만 붙인다. */
+    expect(valueOf(t.fields.orderQty)).toBe('100 SYN-EA');
+    expect(valueOf(t.fields.goodQty)).toBe('180');
+    expect(valueOf(t.fields.itemCode)).toBe('SYN-ITEM');
+    expect(valueOf(t.fields.itemName)).toBe('SYN ITEM NAME');
+    expect(valueOf(t.fields.productionOrder)).toBe('SYN-PO-1');
+    expect(valueOf(t.fields.productionLine)).toBe('LINE-31');
+    expect(valueOf(t.fields.achievementRate)).toBe('17%');
   });
 
-  it('shows the W/O, server progress, and pre-issued LOT counts without recomputing them', () => {
-    const { container } = renderPane(resolvedState());
+  it('판정은 칩 하나로, 미달이면 미달 수량을 크기만 보인다', () => {
+    renderPane(resolvedState());
 
-    expect(
-      within(screen.getByRole('group', { name: t.groups.order })).getByText('SYN-WO-ALPHA'),
-    ).toBeVisible();
-    expect(screen.getByRole('heading', { level: 3, name: t.groups.order })).toBeVisible();
-    expect(screen.getByRole('heading', { level: 3, name: t.groups.progress })).toBeVisible();
-    expect(screen.getByRole('heading', { level: 3, name: t.groups.preIssuedLots })).toBeVisible();
-    expect(within(stat(t.fields.orderQty)).getByText('100')).toBeVisible();
-    expect(within(stat(t.fields.goodQty)).getByText('180')).toBeVisible();
-    expect(within(stat(t.fields.defectQty)).getByText('12')).toBeVisible();
-    expect(within(stat(t.fields.holdQty)).getByText('0')).toBeVisible();
-    expect(within(stat(t.fields.scrapQty)).getByText('4')).toBeVisible();
-    expect(within(stat(t.fields.reworkQty)).getByText('5')).toBeVisible();
-    expect(within(stat(t.fields.achievementRate)).getByText('17')).toBeVisible();
-    expect(within(stat(t.fields.shortfallQty)).getByText('73')).toBeVisible();
-    expect(within(stat(t.fields.judgment)).getByText(t.judgments.UNDER)).toBeVisible();
-    expect(within(stat(t.fields.slotCount)).getByText('9')).toBeVisible();
-    expect(within(stat(t.fields.withResultCount)).getByText('6')).toBeVisible();
-    expect(within(stat(t.fields.withoutResultCount)).getByText('0')).toBeVisible();
-    expect(container.querySelectorAll('[data-status]')).toHaveLength(0);
-    expect(container.querySelectorAll('[data-direction]')).toHaveLength(0);
+    expect(valueOf(t.fields.judgment)).toBe(t.judgments.UNDER);
+    expect(valueOf(t.fields.shortfallQty)).toBe('73');
+    expect(valueOf(t.fields.overageQty)).toBeNull();
   });
 
-  it.each([
-    ['UNDER', '미달'],
-    ['NORMAL', '정상'],
-    ['OVER', '초과'],
-  ] as const)('maps only the server judgment %s to its confirmed label', (code, label) => {
-    renderPane(
+  it('초과는 음수 대신 초과 수량으로, 차이 0 은 칸을 두지 않는다', () => {
+    const { unmount } = renderPane(
       resolvedState({
-        orderQty: 100,
         progress: {
-          goodQty: 1,
-          achievementRate: 9.87,
-          varianceQty: -432,
-          completionJudgmentCode: code,
+          goodQty: 120,
+          defectQty: 0,
+          holdQty: 0,
+          scrapQty: 0,
+          reworkQty: 0,
+          achievementRate: 1.2,
+          varianceQty: -20,
+          completionJudgmentCode: 'OVER',
         },
       }),
     );
+    expect(valueOf(t.fields.overageQty)).toBe('20');
+    unmount();
 
-    expect(within(stat(t.fields.judgment)).getByText(label)).toBeVisible();
-    expect(within(stat(t.fields.goodQty)).getByText('1')).toBeVisible();
-    expect(within(stat(t.fields.achievementRate)).getByText('987')).toBeVisible();
-    expect(within(stat(t.fields.overageQty)).getByText('432')).toBeVisible();
-    expect(screen.queryByText('-432')).not.toBeInTheDocument();
-    expect(screen.queryByText(code)).not.toBeInTheDocument();
-  });
-
-  it('keeps omitted optional progress quantities explicitly unconfirmed instead of zero', () => {
     renderPane(
       resolvedState({
         progress: {
-          goodQty: 11,
-          achievementRate: 0.5,
+          goodQty: 100,
+          defectQty: 0,
+          holdQty: 0,
+          scrapQty: 0,
+          reworkQty: 0,
+          achievementRate: 1,
+          varianceQty: 0,
           completionJudgmentCode: 'NORMAL',
         },
       }),
     );
-
-    for (const label of [
-      t.fields.defectQty,
-      t.fields.holdQty,
-      t.fields.scrapQty,
-      t.fields.reworkQty,
-      t.fields.varianceQty,
-    ]) {
-      expect(within(stat(label)).getByText(t.values.notConfirmed)).toBeVisible();
-      expect(within(stat(label)).queryByText('0')).not.toBeInTheDocument();
-    }
+    expect(valueOf(t.fields.shortfallQty)).toBeNull();
+    expect(valueOf(t.fields.overageQty)).toBeNull();
+    expect(valueOf(t.fields.judgment)).toBe(t.judgments.NORMAL);
   });
 
-  it('shows distinct unconfirmed states for absent progress and LOT summaries', () => {
-    renderPane(resolvedState({ progress: null, preIssuedLots: null }));
+  it('보류 · 스크랩 · 재작업은 0 이 아닐 때만 칸을 둔다', () => {
+    renderPane(resolvedState());
 
-    expect(screen.getByText(t.empty.progressTitle)).toBeVisible();
-    expect(screen.getByText(t.empty.progressDescription)).toBeVisible();
-    expect(screen.getByText(t.empty.preIssuedLotsTitle)).toBeVisible();
-    expect(screen.getByText(t.empty.preIssuedLotsDescription)).toBeVisible();
-    expect(screen.getByRole('group', { name: t.groups.progress })).toBeVisible();
-    expect(screen.getByRole('group', { name: t.groups.preIssuedLots })).toBeVisible();
+    expect(valueOf(t.fields.holdQty)).toBeNull();
+    expect(valueOf(t.fields.scrapQty)).toBe('4');
+    expect(valueOf(t.fields.reworkQty)).toBe('5');
   });
 
-  it('uses only a caller-confirmed unit label and never exposes the internal uom ID', () => {
-    const { container, rerender } = renderPane(resolvedState({}, null));
+  it('폐번될 선발행 LOT 은 있을 때만 칸을 둔다', () => {
+    const { unmount } = renderPane(resolvedState());
+    expect(valueOf(t.fields.voidedLots)).toBeNull();
+    unmount();
 
-    for (const label of QUANTITY_FIELDS) {
-      expect(within(stat(label)).getByText(t.values.unitNotConfirmed)).toBeVisible();
-    }
-    expect(container.textContent).not.toContain('987654');
+    renderPane(
+      resolvedState({ preIssuedLots: { slotCount: 9, withResultCount: 6, withoutResultCount: 3 } }),
+    );
+    expect(valueOf(t.fields.voidedLots)).toBe(`3${t.units.count}`);
+  });
 
-    rerender(<WorkOrderCloseDetailSummaryPane state={resolvedState({}, '합성 단위 갑')} />);
-    for (const label of QUANTITY_FIELDS) {
-      expect(within(stat(label)).getByText('합성 단위 갑')).toBeVisible();
-    }
-    expect(screen.queryByText(t.values.unitNotConfirmed)).not.toBeInTheDocument();
-    expect(container.textContent).not.toContain('987654');
+  it('실적 집계가 없으면 판정 · 수량 칸 대신 「생산 실적 미확정」 한 칸', () => {
+    renderPane(resolvedState({ progress: null }));
+
+    expect(valueOf(t.fields.progress)).toBe(t.values.notConfirmed);
+    expect(valueOf(t.fields.judgment)).toBeNull();
+    expect(valueOf(t.fields.goodQty)).toBeNull();
+  });
+
+  it('응답에 품목 · P/O · 계획이 없으면 목록이 푼 품목 이름을 쓰고 나머지는 「—」', () => {
+    renderPane(resolvedState({ itemCode: null, itemName: null, productionOrderNo: null }), {
+      itemLabel: 'SYN-FALLBACK · 대체 품목',
+    });
+
+    expect(valueOf(t.fields.itemCode)).toBe('SYN-FALLBACK');
+    expect(valueOf(t.fields.itemName)).toBe('대체 품목');
+    expect(valueOf(t.fields.productionOrder)).toBe(t.values.blank);
+    expect(valueOf(t.fields.productionLine)).toBe(t.values.blank);
+    expect(valueOf(t.fields.plannedPeriod)).toBe(t.values.blank);
+  });
+
+  it('단위를 모르면 지어내지 않고 「단위 미확정」', () => {
+    renderPane(resolvedState({}, null));
+
+    expect(valueOf(t.fields.orderQty)).toBe(`100 ${t.values.unitNotConfirmed}`);
+  });
+
+  it('받는 중이면 상태 표시만, 받지 못했으면 넘겨받은 내용만 보인다', () => {
+    const { unmount } = renderPane({ kind: 'CHECKING' });
+    expect(screen.getByRole('status', { name: t.loading })).toBeVisible();
+    expect(screen.queryByRole('term')).toBeNull();
+    unmount();
+
+    renderPane({ kind: 'UNAVAILABLE', content: <p>SYN-FAILED</p> });
+    expect(screen.getByText('SYN-FAILED')).toBeVisible();
+    expect(screen.queryByRole('term')).toBeNull();
   });
 });

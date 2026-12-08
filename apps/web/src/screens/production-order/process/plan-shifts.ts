@@ -47,7 +47,12 @@ export const usePlanShifts = () => {
       ? ''
       : ((query.data ?? []).find((shift) => String(shift.shiftId) === shiftId)?.shiftName ??
         `교대 ${shiftId}`);
-  return { isPending: query.isPending, isError: query.isError, shiftsOf, shiftName };
+  /** 교대 시작 시각(HH:mm:ss). 모르는 번호는 `undefined` — 계획 확정 순서를 정한다(omf-all-around#478). */
+  const shiftStart = (shiftId: string): string | undefined =>
+    shiftId === ''
+      ? undefined
+      : (query.data ?? []).find((shift) => String(shift.shiftId) === shiftId)?.startTime;
+  return { isPending: query.isPending, isError: query.isError, shiftsOf, shiftName, shiftStart };
 };
 
 /** 처음 고를 교대 — 시작 시각이 가장 이른 교대(보통 주간). */

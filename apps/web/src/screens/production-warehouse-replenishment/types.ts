@@ -35,11 +35,12 @@ export const STATUS_TONE: Record<
   ReplenishmentStatus,
   'info' | 'success' | 'warning' | 'idle' | 'error'
 > = {
-  WAITING: 'info',
+  /* 표시 색(사용자 지시 2026-12-08 · #472) — 요청 대기 · 잔량 마감 · 요청 취소 회색, 출고 대기 · 보충 진행 중 파랑, 보충 완료 초록. */
+  WAITING: 'idle',
   RELEASED: 'info',
-  IN_PROGRESS: 'warning',
+  IN_PROGRESS: 'info',
   DONE: 'success',
-  CLOSED: 'success',
+  CLOSED: 'idle',
   CANCELLED: 'idle',
 };
 

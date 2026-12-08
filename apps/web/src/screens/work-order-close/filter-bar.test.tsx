@@ -48,7 +48,7 @@ describe('WorkOrderCloseFilterBar', () => {
   it('uses the exact localized labels and validation copy', () => {
     expect(t).toEqual({
       pane: '마감 후보 조회 조건',
-      productionOrder: 'P/O',
+      productionOrder: 'ERP W/O',
       plannedStartFrom: '계획 시작일(부터)',
       plannedStartTo: '계획 시작일(까지)',
       status: '마감 상태',

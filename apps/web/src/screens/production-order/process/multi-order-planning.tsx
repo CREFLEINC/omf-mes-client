@@ -656,7 +656,11 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
         const result = await runPlanStep(
           client,
           entry.editor.rows,
-          { productionOrderId: entry.order.productionOrderId, uomId: entry.order.uomId },
+          {
+            productionOrderId: entry.order.productionOrderId,
+            uomId: entry.order.uomId,
+            shiftStartOf: planShifts.shiftStart,
+          },
           doConfirm,
         );
         result.saved.forEach(({ key, plan }) => entry.editor.settle(key, plan));
