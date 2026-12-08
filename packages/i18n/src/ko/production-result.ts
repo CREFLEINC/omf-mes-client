@@ -40,6 +40,8 @@ export const productionResult = {
       /** 작업 지시량 달성 + LOT 없음 — 두 안내를 한 줄로(사용자 지시 2026-11-16). */
       planReachedNoLot:
         '계획량을 달성했고 생산 가능한 LOT이 없습니다. 작업지시 마감 또는 불량 등록만 가능합니다.',
+      /** 계획량 미달 + 마감된 LOT 이 있고 남은 LOT 없음 — 작업지시 마감으로 이끈다(omf-all-around#477). */
+      finishedNoLot: '생산 가능한 LOT이 없습니다. 작업지시 마감 또는 불량 등록만 가능합니다.',
       noWorkOrder: '작업지시가 지정되지 않았습니다.',
       /** 작업지시 없이 들어왔을 때 왼쪽 빈 구획의 할 일(#295 시안). */
       noWorkOrderHint: '작업지시 목록에서 작업지시를 선택해 주세요.',
