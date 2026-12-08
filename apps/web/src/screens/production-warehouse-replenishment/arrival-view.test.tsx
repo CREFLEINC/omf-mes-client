@@ -83,7 +83,7 @@ describe('W-02-12 생산 창고 보충 — 도착 대기 보기', () => {
     const { user, writes } = setupScreen({ route: ARRIVAL });
 
     await user.click((await rowOf('SYN-GI-91')).getByRole('button', { name: ta.receiveOne }));
-    const dialog = within(await screen.findByRole('dialog', { name: tr.title('SYN-GI-91') }));
+    const dialog = within(await screen.findByRole('dialog', { name: `${tr.title} SYN-GI-91` }));
     expect(dialog.getByText(tr.exceptionWarning)).toBeInTheDocument();
     const qty = dialog.getByRole('textbox', { name: tr.receivedLabel('SYN-IT-1 합성 동선') });
     expect(qty).toHaveValue('');
@@ -107,7 +107,7 @@ describe('W-02-12 생산 창고 보충 — 도착 대기 보기', () => {
 
     /* 링크 아닌 칸(생산 창고)을 눌러도 열린다. */
     await user.click((await rowOf('SYN-GI-91')).getByText('합성 생산창고 A'));
-    const dialog = within(await screen.findByRole('dialog', { name: tr.title('SYN-GI-91') }));
+    const dialog = within(await screen.findByRole('dialog', { name: `${tr.title} SYN-GI-91` }));
     const qty = dialog.getByRole('textbox', { name: tr.receivedLabel('SYN-IT-1 합성 동선') });
     await user.click(dialog.getByRole('checkbox', { name: tr.exceptionConfirm }));
     await user.type(qty, '28');
@@ -172,7 +172,7 @@ describe('W-02-12 생산 창고 보충 — 도착 대기 보기', () => {
 
     await user.click((await rowOf('SYN-GI-91')).getByRole('button', { name: ta.receiveOne }));
     await fillAndConfirm(
-      within(await screen.findByRole('dialog', { name: tr.title('SYN-GI-91') })),
+      within(await screen.findByRole('dialog', { name: `${tr.title} SYN-GI-91` })),
       user,
     );
 
@@ -190,7 +190,7 @@ describe('W-02-12 생산 창고 보충 — 도착 대기 보기', () => {
     });
 
     await user.click((await rowOf('SYN-GI-91')).getByRole('button', { name: ta.receiveOne }));
-    const dialog = within(await screen.findByRole('dialog', { name: tr.title('SYN-GI-91') }));
+    const dialog = within(await screen.findByRole('dialog', { name: `${tr.title} SYN-GI-91` }));
     await fillAndConfirm(dialog, user);
     expect(await dialog.findByText(tr.already)).toBeInTheDocument();
 

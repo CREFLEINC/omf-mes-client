@@ -306,32 +306,34 @@ export const productionWarehouseReplenishment = {
     empty: '받을 출고가 없습니다',
   },
   receiveDialog: {
-    title: (no: string): string => `수령 · ${no}`,
+    /** 창 제목 — 출고번호는 옆에 흐리게 따로 둔다(시안 2026-12-08). */
+    title: '자재 수령',
     linesLabel: '수령 줄',
     columns: {
       itemCode: '품목코드',
       itemName: '품목명',
       lot: 'LOT',
-      issued: '출고',
-      received: '받은 수량',
+      issued: '출고 수량',
+      received: '수령 수량',
       reason: '차이 사유',
     },
-    receivedLabel: (item: string): string => `${item} 받은 수량`,
+    receivedLabel: (item: string): string => `${item} 수령 수량`,
     reasonLabel: (item: string): string => `${item} 차이 사유`,
     reasonPlaceholder: '사유를 선택하세요',
-    receivedPlaceholder: '받은 수량을 입력하세요',
+    receivedPlaceholder: '수량을 입력하세요',
     /** 관리웹 수령은 예외(omf-all-around#472). */
+    exceptionTitle: '관리 웹 수령 안내',
     exceptionWarning:
-      'PDA를 쓸 수 없을 때만 관리웹에서 받습니다. 받은 수량은 현장에서 확인한 값으로 입력하세요.',
-    exceptionConfirm: 'PDA로 받을 수 없어 관리웹에서 처리합니다',
-    exceptionRequired: '관리웹에서 처리하는 까닭을 확인하는 칸을 체크하세요.',
+      'PDA를 사용할 수 없는 경우에만 수령 처리할 수 있습니다. 실제 수령한 수량을 입력하세요.',
+    exceptionConfirm: 'PDA 사용이 불가하여 관리 웹에서 수령합니다.',
+    exceptionRequired: '관리 웹에서 수령하려면 확인 칸을 체크하세요.',
     qtyInvalid: (item: string, issued: string): string =>
-      `${item}: 받은 수량은 0 이상, 출고 ${issued} 이하로 넣으세요.`,
-    reasonRequired: (item: string): string => `${item}: 받은 수량이 다르면 차이 사유를 고르세요.`,
+      `${item}: 수령 수량은 0 이상, 출고 수량 ${issued} 이하로 넣으세요.`,
+    reasonRequired: (item: string): string => `${item}: 수령 수량이 다르면 차이 사유를 선택하세요.`,
     diff: (qty: string): string =>
       `차이 ${qty} 를 기록합니다. 재고는 바뀌지 않습니다. 출고 때 이미 들어왔으니 차이는 재고 조정으로 맞추세요.`,
     cancel: '취소',
-    submit: '수령',
+    submit: '수령 확정',
     already: '이 출고는 그사이 이미 받았습니다. 목록을 다시 불러옵니다.',
   },
   receiveToast: {

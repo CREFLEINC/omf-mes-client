@@ -15923,6 +15923,13 @@ dialog.layout-editor-dialog {
 }
 
 .replenishment-filter-row,
+/* 자재 수령 창 제목 옆 출고번호 — 제목보다 흐리고 가늘게(시안 2026-12-08). */
+.replenishment-dialog-title-no {
+  margin-left: var(--space-2);
+  color: var(--on-surface-variant);
+  font-weight: 400;
+}
+
 .replenishment-actions {
   display: flex;
   flex-wrap: wrap;

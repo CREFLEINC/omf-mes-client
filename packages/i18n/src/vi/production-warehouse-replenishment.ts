@@ -305,24 +305,25 @@ export const productionWarehouseReplenishment: Translated<
     empty: 'Không có phiếu xuất cần nhận',
   },
   receiveDialog: {
-    title: (no: string): string => `Nhận · ${no}`,
+    title: 'Nhận vật tư',
     linesLabel: 'Dòng nhận',
     columns: {
       itemCode: 'Mã mặt hàng',
       itemName: 'Tên mặt hàng',
       lot: 'LOT',
-      issued: 'Đã xuất',
+      issued: 'Số lượng xuất',
       received: 'Số lượng nhận',
       reason: 'Lý do chênh lệch',
     },
     receivedLabel: (item: string): string => `Số lượng nhận ${item}`,
     reasonLabel: (item: string): string => `Lý do chênh lệch ${item}`,
     reasonPlaceholder: 'Chọn lý do',
-    receivedPlaceholder: 'Hãy nhập số lượng nhận',
+    receivedPlaceholder: 'Hãy nhập số lượng',
+    exceptionTitle: 'Hướng dẫn nhận trên web quản lý',
     exceptionWarning:
-      'Chỉ nhận trên web quản lý khi không thể dùng PDA. Hãy nhập số lượng nhận đã kiểm tra tại hiện trường.',
-    exceptionConfirm: 'Không thể nhận bằng PDA nên xử lý trên web quản lý',
-    exceptionRequired: 'Hãy đánh dấu ô xác nhận lý do xử lý trên web quản lý.',
+      'Chỉ có thể nhận khi không thể dùng PDA. Hãy nhập số lượng thực tế đã nhận.',
+    exceptionConfirm: 'Không thể dùng PDA nên nhận trên web quản lý.',
+    exceptionRequired: 'Hãy đánh dấu ô xác nhận để nhận trên web quản lý.',
     qtyInvalid: (item: string, issued: string): string =>
       `${item}: số lượng nhận phải từ 0 đến ${issued} đã xuất.`,
     reasonRequired: (item: string): string =>
@@ -330,7 +331,7 @@ export const productionWarehouseReplenishment: Translated<
     diff: (qty: string): string =>
       `Ghi nhận chênh lệch ${qty}. Tồn kho không đổi. Hàng đã vào khi xuất nên chênh lệch hãy điều chỉnh tồn kho.`,
     cancel: 'Hủy',
-    submit: 'Nhận',
+    submit: 'Xác nhận nhận',
     already: 'Phiếu xuất này đã được nhận trước đó. Tải lại danh sách.',
   },
   receiveToast: {

@@ -1,4 +1,4 @@
-import { AlertBanner, Button, Checkbox, Dialog, Icon, TextField, useToast } from '@crefle/web-ui';
+import { AlertBanner, Button, Checkbox, Dialog, TextField, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
@@ -131,7 +131,12 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
       className="dialog-icon-check replenishment-receive-dialog"
       open
       onClose={onClose}
-      title={tr.title(arrival.goodsIssueNo)}
+      title={
+        <>
+          {tr.title}{' '}
+          <span className="replenishment-dialog-title-no">{arrival.goodsIssueNo}</span>
+        </>
+      }
       size="lg"
       footer={
         <>
@@ -150,10 +155,9 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
       }
     >
       <div className="replenishment-form">
-        <p className="iqc-inspection-action-note" data-tone="warning">
-          <Icon name="warning" size={16} aria-hidden />
+        <AlertBanner variant="info" title={tr.exceptionTitle}>
           {tr.exceptionWarning}
-        </p>
+        </AlertBanner>
         {already ? (
           <AlertBanner
             variant="warning"
@@ -214,6 +218,7 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
                         inputMode="decimal"
                         aria-label={tr.receivedLabel(labelOf(line))}
                         placeholder={tr.receivedPlaceholder}
+                        trailingIcon={<span>{line.uomCode}</span>}
                         aria-required="true"
                         value={draft.received}
                         onChange={(event) =>
@@ -227,7 +232,7 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
                         placeholder={tr.reasonPlaceholder}
                         value={draft.reason === '' ? null : draft.reason}
                         invalid={problem?.kind === 'reason'}
-                        disabled={received === line.issueQty}
+                        disabled={received === null || received === line.issueQty}
                         options={reasons.data ?? []}
                         onChange={(value) => update(line.goodsIssueLineId, { reason: value })}
                       />
