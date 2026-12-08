@@ -6,9 +6,12 @@ import {
   appendItemLines,
   clearWarehousesOutside,
   emptyLineDraft,
+  fillWarehousesFromErp,
   lineDraftsFromSalesOrder,
   patchLineDraft,
   removeLineDraft,
+  setAllInspection,
+  setAllWarehouses,
   setLineWarehouse,
   splitLineDraft,
 } from './line-draft';
@@ -173,7 +176,11 @@ describe('S/O 줄 나누기(FR-005)', () => {
 describe('사업부 바꿈(FR-004)', () => {
   it('US1-7 바꾼 사업부 밖 창고를 고른 줄의 창고를 비우고 노란 표시를 단다', () => {
     const lines = [emptyLineDraft(), emptyLineDraft()];
-    const picked = setLineWarehouse(setLineWarehouse(lines, lines[0]!.key, '9101'), lines[1]!.key, '9105');
+    const picked = setLineWarehouse(
+      setLineWarehouse(lines, lines[0]!.key, '9101'),
+      lines[1]!.key,
+      '9105',
+    );
     const next = clearWarehousesOutside(picked, new Set(['9105']));
 
     expect(next[0]).toMatchObject({ warehouseId: '', warehouseCleared: true });
@@ -200,5 +207,104 @@ describe('사업부 바꿈(FR-004)', () => {
     const second = setLineWarehouse(firstAgain, lines[1]!.key, '9105');
 
     expect(second[1]).toMatchObject({ warehouseId: '9105', warehouseCleared: false });
+  });
+});
+
+describe('ERP 창고 · 한꺼번에 바꾸기(상세 개선안 A · 2026-12-08)', () => {
+  const orderDrafts = () =>
+    lineDraftsFromSalesOrder([
+      {
+        salesOrderLineId: 1,
+        lineNo: 1,
+        itemId: 1,
+        orderedQty: 10,
+        uomId: 1,
+        shippedQty: 0,
+        erpStorageLocationCode: 'WH10',
+        cancelledAt: null,
+      },
+      {
+        salesOrderLineId: 2,
+        lineNo: 2,
+        itemId: 2,
+        orderedQty: 10,
+        uomId: 1,
+        shippedQty: 0,
+        erpStorageLocationCode: 'WH99',
+        cancelledAt: null,
+      },
+      {
+        salesOrderLineId: 3,
+        lineNo: 3,
+        itemId: 3,
+        orderedQty: 10,
+        uomId: 1,
+        shippedQty: 0,
+        erpStorageLocationCode: null,
+        cancelledAt: null,
+      },
+    ]);
+
+  it('ERP 가 취소한 라인은 초안에서 뺀다', () => {
+    const drafts = lineDraftsFromSalesOrder([
+      {
+        salesOrderLineId: 1,
+        lineNo: 1,
+        itemId: 1,
+        orderedQty: 10,
+        uomId: 1,
+        shippedQty: 0,
+        erpStorageLocationCode: null,
+        cancelledAt: '2026-10-20T08:17:52.481Z',
+      },
+      {
+        salesOrderLineId: 2,
+        lineNo: 2,
+        itemId: 2,
+        orderedQty: 10,
+        uomId: 1,
+        shippedQty: 0,
+        erpStorageLocationCode: null,
+        cancelledAt: null,
+      },
+    ]);
+
+    expect(drafts.map((line) => line.salesOrderLineId)).toEqual([2]);
+  });
+
+  it('ERP 창고 코드와 같은 코드의 창고로 빈 줄만 채우고, 맞는 창고가 없거나 코드가 없으면 빈칸이다', () => {
+    const filled = fillWarehousesFromErp(orderDrafts(), new Map([['WH10', '501']]));
+
+    expect(filled.map((line) => line.warehouseId)).toEqual(['501', '', '']);
+  });
+
+  it('사람이 고른 줄 · 사업부를 바꿔 비운 줄은 덮지 않고, 바뀔 줄이 없으면 같은 목록을 돌려준다', () => {
+    const [first, second, third] = orderDrafts();
+    const lines = [
+      { ...first!, warehouseId: '777' },
+      { ...second!, erpStorageLocationCode: 'WH10', warehouseCleared: true },
+      third!,
+    ];
+    const filled = fillWarehousesFromErp(lines, new Map([['WH10', '501']]));
+
+    expect(filled).toBe(lines);
+  });
+
+  it('「출고 창고 모두」는 모든 줄 창고를 바꾸고 비운 줄 표시를 걷는다', () => {
+    const lines = orderDrafts().map((line, index) =>
+      index === 1 ? { ...line, warehouseCleared: true } : line,
+    );
+    const next = setAllWarehouses(lines, '502');
+
+    expect(next.every((line) => line.warehouseId === '502' && !line.warehouseCleared)).toBe(true);
+  });
+
+  it('검사 머리 칸은 모든 줄의 출하검사 대상을 켜고 끈다', () => {
+    expect(
+      setAllInspection(orderDrafts(), true).every((line) => line.shippingInspectionRequired),
+    ).toBe(true);
+    expect(
+      setAllInspection(orderDrafts(), false).some((line) => line.shippingInspectionRequired),
+    ).toBe(false);
   });
 });

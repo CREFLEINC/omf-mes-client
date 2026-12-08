@@ -34,6 +34,7 @@ import { SelectionCard } from './selection-card';
 import {
   LIST_SIZE,
   fetchWorkersByNo,
+  hasMaterialConsumption,
   useOpenSession,
   useSessionWorkers,
   useTerminal,
@@ -527,6 +528,27 @@ export const WorkStartScreen = () => {
     void navigate(`/pop/material-input?workOrderId=${String(workOrderId)}`);
   };
 
+  /**
+   * 투입 기록이 이미 있는 작업지시는 자재 투입을 건너뛰고 생산 작업으로 보낸다(omf-all-around#480). 더 넣을 자재는
+   * 생산 작업 화면의 [추가 투입]으로 간다. 기록을 확인하지 못하면 종전처럼 자재 투입으로 보낸다.
+   */
+  const isRoutingRef = useRef(false);
+  const goToWorkStep = (workOrderId: number): void => {
+    /* 확인하는 사이 다시 눌러도 한 번만 옮긴다 — 두 번 옮기면 같은 화면이 이력에 두 번 쌓인다. */
+    if (isRoutingRef.current) return;
+    isRoutingRef.current = true;
+    void hasMaterialConsumption(client, workOrderId)
+      .catch(() => false)
+      .then((recorded) => {
+        isRoutingRef.current = false;
+        if (recorded) {
+          void navigate(`/pop/production-result?workOrderId=${String(workOrderId)}`);
+          return;
+        }
+        goToMaterialInput(workOrderId);
+      });
+  };
+
   const startWork = useStartWork({
     workerNo: confirmedNo ?? '',
     onSuccess: () => {
@@ -541,7 +563,7 @@ export const WorkStartScreen = () => {
        *   ⛔ 그렇다고 걷지 않는다 — 「시작하면 그 사실을 작업지시 번호와 함께 알린다」가
        *      스펙으로 못박혀 있고, 이동 없이 서는 갈래에서 유일한 확인 수단이다.
        */
-      if (selected !== null) goToMaterialInput(selected.workOrderId);
+      if (selected !== null) goToWorkStep(selected.workOrderId);
     },
   });
 
@@ -559,7 +581,7 @@ export const WorkStartScreen = () => {
        *   ⛔ 그렇다고 걷지 않는다 — 「시작하면 그 사실을 작업지시 번호와 함께 알린다」가
        *      스펙으로 못박혀 있고, 이동 없이 서는 갈래에서 유일한 확인 수단이다.
        */
-      if (selected !== null) goToMaterialInput(selected.workOrderId);
+      if (selected !== null) goToWorkStep(selected.workOrderId);
     },
   });
 
@@ -859,9 +881,9 @@ export const WorkStartScreen = () => {
              */
             isSaving={isResume ? resumeWork.isSaving : startWork.isSaving || attempt !== null}
             onSubmit={() => {
-              /* 진행 중인 작업은 쓰기 없이 자재 투입으로 자리만 옮긴다. 재개(`RESUME` 적재)가 아니다. */
+              /* 진행 중인 작업은 쓰기 없이 자리만 옮긴다(투입 기록이 있으면 생산 작업으로). 재개(`RESUME` 적재)가 아니다. */
               if (isContinue) {
-                goToMaterialInput(selected.workOrderId);
+                goToWorkStep(selected.workOrderId);
 
                 return;
               }

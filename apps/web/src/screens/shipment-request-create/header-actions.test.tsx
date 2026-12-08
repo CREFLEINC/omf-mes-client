@@ -10,7 +10,14 @@ const t = messages.shipmentRequestCreate;
 describe('HeaderActions', () => {
   it('막힌 사유가 없으면 버튼이 열려 있다', () => {
     render(
-      <HeaderActions submitBlockReason={null} banner={null} created={null} onSubmit={vi.fn()} />,
+      <HeaderActions
+        summary="2줄"
+        shortage={null}
+        submitBlockReason={null}
+        banner={null}
+        created={null}
+        onSubmit={vi.fn()}
+      />,
     );
 
     expect(screen.getByRole('button', { name: t.actions.submit })).toBeEnabled();
@@ -19,6 +26,8 @@ describe('HeaderActions', () => {
   it('막힌 사유가 있으면 잠기고 사유를 보인다', () => {
     render(
       <HeaderActions
+        summary="2줄"
+        shortage={null}
         submitBlockReason="필수 항목을 입력하세요."
         banner={null}
         created={null}
@@ -38,7 +47,14 @@ describe('HeaderActions', () => {
     const user = userEvent.setup();
 
     render(
-      <HeaderActions submitBlockReason={null} banner={null} created={null} onSubmit={onSubmit} />,
+      <HeaderActions
+        summary="2줄"
+        shortage={null}
+        submitBlockReason={null}
+        banner={null}
+        created={null}
+        onSubmit={onSubmit}
+      />,
     );
     await user.click(screen.getByRole('button', { name: t.actions.submit }));
 
@@ -48,6 +64,8 @@ describe('HeaderActions', () => {
   it('성공하면 작업지시번호와 라인 수를 보인다 — 되돌릴 경로가 없어 계속 남긴다', () => {
     render(
       <HeaderActions
+        summary="2줄"
+        shortage={null}
         submitBlockReason={t.actionReasons.alreadySubmitted}
         banner={null}
         created={{ shipmentRequestNo: 'SAMPLE-SR-0001', statusCode: 'SAMPLE_S', lineCount: 2 }}
@@ -55,8 +73,24 @@ describe('HeaderActions', () => {
       />,
     );
 
-    expect(screen.getByText(t.result.title)).toBeInTheDocument();
-    expect(screen.getByText(/SAMPLE-SR-0001/)).toBeInTheDocument();
-    expect(screen.getByText(/2건/)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(t.result.title);
+    expect(screen.getByRole('status')).toHaveTextContent(/SAMPLE-SR-0001/);
+    expect(screen.getByRole('status')).toHaveTextContent(/2건/);
+  });
+
+  it('왼쪽에 줄 수 · 배정 합과 가용 부족을 보인다(상세 개선안 A)', () => {
+    render(
+      <HeaderActions
+        summary={t.actionBar.summary(27, '4,103 EA')}
+        shortage={t.actionBar.shortage(5)}
+        submitBlockReason={null}
+        banner={null}
+        created={null}
+        onSubmit={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('27줄 · 배정 합 4,103 EA')).toBeInTheDocument();
+    expect(screen.getByText('가용 부족 5줄')).toBeInTheDocument();
   });
 });

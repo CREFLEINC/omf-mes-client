@@ -219,8 +219,8 @@ describe('ShipmentRequestCreateScreen — 지시서 경유(완료 조건 C2)', (
      * 통과**하고 긍정 단언만 깨진다. 실제로 그 모양으로 `web-v0.3.12` 이미지 빌드가 CI 에서만
      * 멈췄다(로컬은 초록). 먼저 나타날 것을 기다린 뒤에 없어야 할 것을 본다.
      */
-    expect(await within(linesPane).findByText('SAMPLE-ITEM-01 · 합성 품목 가')).toBeInTheDocument();
-    expect(within(linesPane).queryByText('SAMPLE-ITEM-02 · 합성 품목 나')).not.toBeInTheDocument();
+    expect(await within(linesPane).findByText('합성 품목 가')).toBeInTheDocument();
+    expect(within(linesPane).queryByText('합성 품목 나')).not.toBeInTheDocument();
   });
 
   it('고른 지시서를 한 번 더 누르면 선택이 풀리고 빈 안내로 돌아간다', async () => {
@@ -430,7 +430,7 @@ describe('ShipmentRequestCreateScreen — 사업부·출고 창고(피처 012)',
           screen.getByRole('button', { name: t.actions.submit }).getAttribute('aria-describedby')!,
         )?.textContent ?? '');
 
-  it('US1-1·Q1 계정 범위의 사업부가 하나면 사업부 칸이 채워져 있고 그 사실을 적는다', async () => {
+  it('US1-1·Q1 계정 범위의 사업부가 하나면 선택칸 없이 그 사업부 이름을 값으로 보인다(상세 개선안 A)', async () => {
     const user = userEvent.setup();
 
     renderScreen({ fetch: createStubFetch(baseRoutes()) });
@@ -438,12 +438,10 @@ describe('ShipmentRequestCreateScreen — 사업부·출고 창고(피처 012)',
 
     const headerPane = screen.getByRole('region', { name: t.panes.header });
 
+    expect(await within(headerPane).findByText('합성 사업부 X')).toBeInTheDocument();
     expect(
-      await within(headerPane).findByRole('combobox', {
-        name: new RegExp(t.fields.businessUnit, 'u'),
-      }),
-    ).toHaveTextContent('합성 사업부 X');
-    expect(within(headerPane).getByText(t.notes.businessUnitAutoFilled)).toBeInTheDocument();
+      within(headerPane).queryByRole('combobox', { name: t.fields.businessUnit }),
+    ).not.toBeInTheDocument();
     /* 「출하 담당 공장」 칸은 없다(FR-007). */
     expect(within(headerPane).queryByText('출하 담당 공장')).not.toBeInTheDocument();
   });
@@ -464,36 +462,91 @@ describe('ShipmentRequestCreateScreen — 사업부·출고 창고(피처 012)',
     expect(screen.getByRole('button', { name: t.actions.splitLineLabel(1) })).toBeDisabled();
   });
 
-  it('US1-3·Q1 창고 선택지는 그 사업부의 활성 창고(공장 이름 함께)뿐이고 불량창고·다른 사업부 창고는 없다', async () => {
+  it('US1-3·Q1 창고 선택지는 그 사업부의 활성 창고(「코드 · 이름」)뿐이고 불량창고·다른 사업부 창고는 없다', async () => {
     const user = userEvent.setup();
 
     renderScreen({ fetch: createStubFetch(baseRoutes()) });
     await openOrder(user);
-    await screen.findByText(t.notes.businessUnitAutoFilled);
+    await screen.findByText('합성 사업부 X');
 
     await user.click(screen.getByRole('combobox', { name: t.lineTable.warehouseLabel(1) }));
 
     expect(
-      await screen.findByRole('option', { name: '합성 창고 A (합성 1공장)' }),
+      await screen.findByRole('option', { name: 'SAMPLE-WH-9101 · 합성 창고 A' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: '합성 창고 C (합성 1공장)' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: '합성 창고 B (합성 2공장)' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('option', { name: 'SAMPLE-WH-9103 · 합성 창고 C' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('option', { name: 'SAMPLE-WH-9102 · 합성 창고 B' }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: /불량창고/u })).not.toBeInTheDocument();
     expect(screen.queryByRole('option', { name: /창고 Y/u })).not.toBeInTheDocument();
   });
 
-  it('FR-006 S/O 줄 옆에 ERP 창고 코드를 참고로만 보이고 창고를 자동으로 고르지 않는다', async () => {
+  it('FR-006 ERP 창고 코드와 같은 코드의 MES 창고가 없으면 창고 칸을 비워 둔다', async () => {
     const user = userEvent.setup();
 
     renderScreen({ fetch: createStubFetch(baseRoutes()) });
     await openOrder(user);
+    await screen.findByText('합성 사업부 X');
 
-    expect(
-      await screen.findByText(t.lineTable.erpWarehouseHint('SAMPLE-ERP-WH')),
-    ).toBeInTheDocument();
     expect(
       screen.getByRole('combobox', { name: t.lineTable.warehouseLabel(1) }),
     ).not.toHaveTextContent(/합성 창고/u);
+  });
+
+  it('FR-006 ERP 창고 코드와 같은 코드의 MES 창고가 있으면 그 창고로 미리 채운다(상세 개선안 A)', async () => {
+    const user = userEvent.setup();
+    const routes = baseRoutes().map((route) =>
+      route.match(new Request(`http://test.invalid${DETAIL_PATH}`))
+        ? {
+            ...route,
+            respond: () =>
+              jsonResponse({
+                ...salesOrderDetailFixture,
+                lines: salesOrderDetailFixture.lines!.map((line) => ({
+                  ...line,
+                  erpStorageLocationCode: 'SAMPLE-WH-9102',
+                })),
+              }),
+          }
+        : route,
+    );
+
+    renderScreen({ fetch: createStubFetch(routes) });
+    await openOrder(user);
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('combobox', { name: t.lineTable.warehouseLabel(1) }),
+      ).toHaveTextContent('SAMPLE-WH-9102 · 합성 창고 B');
+    });
+  });
+
+  it('ERP 에서 취소된 S/O 는 머리 표와 한 줄 안내만 보이고 편성 단추가 없다', async () => {
+    const user = userEvent.setup();
+    const routes = baseRoutes().map((route) =>
+      route.match(new Request(`http://test.invalid${DETAIL_PATH}`))
+        ? {
+            ...route,
+            respond: () =>
+              jsonResponse({
+                ...salesOrderDetailFixture,
+                statusCode: 'CANCELLED',
+                shipStatusCode: 'CANCELLED',
+              }),
+          }
+        : route,
+    );
+
+    renderScreen({ fetch: createStubFetch(routes) });
+    await user.click(
+      await screen.findByRole('button', { name: t.table.selectRow('SAMPLE-SO-0001') }),
+    );
+
+    expect(await screen.findByText(t.blocked.cancelled)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.actions.submit })).not.toBeInTheDocument();
   });
 
   it('US1-6·Q5 창고를 고르지 않은 줄이 있으면 「출고 창고를 고르세요: 라인 1」로 막힌다', async () => {
@@ -501,10 +554,10 @@ describe('ShipmentRequestCreateScreen — 사업부·출고 창고(피처 012)',
 
     renderScreen({ fetch: createStubFetch(baseRoutes()) });
     await openOrder(user);
-    await screen.findByText(t.notes.businessUnitAutoFilled);
+    await screen.findByText('합성 사업부 X');
 
     await waitFor(() => {
-      expect(reasonText()).toBe(t.actionReasons.warehouseMissing('1'));
+      expect(reasonText()).toBe(t.actionReasons.warehouseMissing(1));
     });
   });
 
@@ -513,16 +566,16 @@ describe('ShipmentRequestCreateScreen — 사업부·출고 창고(피처 012)',
 
     renderScreen({ fetch: createStubFetch(baseRoutes()) });
     await openOrder(user);
-    await screen.findByText(t.notes.businessUnitAutoFilled);
-    await chooseWarehouse(user, 1, '합성 창고 A (합성 1공장)');
+    await screen.findByText('합성 사업부 X');
+    await chooseWarehouse(user, 1, 'SAMPLE-WH-9101 · 합성 창고 A');
 
     await user.click(screen.getByRole('button', { name: t.actions.splitLineLabel(1) }));
 
     /* 나눈 줄은 첫 줄 창고(A)로 시작한다 — 나누는 까닭대로 B 로 바꾼다. */
     expect(screen.getByRole('combobox', { name: t.lineTable.warehouseLabel(2) })).toHaveTextContent(
-      '합성 창고 A (합성 1공장)',
+      'SAMPLE-WH-9101 · 합성 창고 A',
     );
-    await chooseWarehouse(user, 2, '합성 창고 B (합성 2공장)');
+    await chooseWarehouse(user, 2, 'SAMPLE-WH-9102 · 합성 창고 B');
 
     const origin = screen.getByLabelText(t.lineTable.allocatedQtyLabel(1));
     const split = screen.getByLabelText(t.lineTable.allocatedQtyLabel(2));
@@ -537,8 +590,8 @@ describe('ShipmentRequestCreateScreen — 사업부·출고 창고(피처 012)',
         t.lineTable.splitTotal('SAMPLE-SO-0001 1행', 80, 80, '합성 창고 A 40, 합성 창고 B 40'),
       ),
     ).toBeInTheDocument();
-    /* 합은 맞다 — 남은 막힘은 출하요청일 하나다. */
-    expect(reasonText()).toBe(t.actionReasons.headerIncomplete);
+    /* 합은 맞다 — 남은 막힘은 출하 요청일 하나다. */
+    expect(reasonText()).toBe(t.actionReasons.requestedShipDateMissing);
 
     await user.clear(origin);
     await user.type(origin, '50');
@@ -564,16 +617,14 @@ describe('ShipmentRequestCreateScreen — 사업부·출고 창고(피처 012)',
     expect(
       await screen.findByRole('combobox', { name: new RegExp(t.fields.businessUnit, 'u') }),
     ).toHaveTextContent('합성 사업부 X');
-    expect(screen.queryByText(t.notes.businessUnitAutoFilled)).toBeNull();
     await selectRowItem(user, 1, 'SAMPLE-ITEM-01');
-    await chooseWarehouse(user, 1, '합성 창고 C (합성 1공장)');
+    await chooseWarehouse(user, 1, 'SAMPLE-WH-9103 · 합성 창고 C');
 
     await user.click(screen.getByRole('button', { name: t.dialog.addLine }));
 
     expect(
       await screen.findByRole('combobox', { name: t.lineTable.warehouseLabel(2) }),
-    ).toHaveTextContent('합성 창고 C (합성 1공장)');
-    expect(screen.queryByText(t.lineTable.warehouseFilledFromFirst)).not.toBeInTheDocument();
+    ).toHaveTextContent('SAMPLE-WH-9103 · 합성 창고 C');
     /* 새 줄 창고 규칙은 출고 창고 칸 이름 옆 ⓘ 에 고를 수 있는 창고 규칙과 함께 적는다(#360 — [라인 추가] 아래 ⓘ 줄을 걷었다). */
     expect(
       screen.getByRole('button', { name: `${t.notes.warehouseRule} ${t.notes.addLineWarehouse}` }),
@@ -593,7 +644,7 @@ describe('ShipmentRequestCreateScreen — 사업부·출고 창고(피처 012)',
 
     await user.click(businessUnit);
     await user.click(await screen.findByRole('option', { name: '합성 사업부 X' }));
-    await chooseWarehouse(user, 1, '합성 창고 A (합성 1공장)');
+    await chooseWarehouse(user, 1, 'SAMPLE-WH-9101 · 합성 창고 A');
 
     await user.click(businessUnit);
     await user.click(await screen.findByRole('option', { name: '합성 사업부 Y' }));
@@ -605,7 +656,7 @@ describe('ShipmentRequestCreateScreen — 사업부·출고 창고(피처 012)',
     );
 
     /* 다시 고르면 띠가 걷힌다. */
-    await chooseWarehouse(user, 1, '합성 창고 Y (합성 3공장)');
+    await chooseWarehouse(user, 1, 'SAMPLE-WH-9105 · 합성 창고 Y');
     expect(screen.queryByText(t.warehouseCleared.title(1))).not.toBeInTheDocument();
   });
 
@@ -625,12 +676,12 @@ describe('ShipmentRequestCreateScreen — 사업부·출고 창고(피처 012)',
 
     renderScreen({ fetch });
     await openOrder(user);
-    await screen.findByText(t.notes.businessUnitAutoFilled);
+    await screen.findByText('합성 사업부 X');
 
     /* 창고를 고르기 전에는 묻지 않는다 — 다른 창고 재고로 넉넉해 보이지 않게. */
     expect(balanceQueries).toHaveLength(0);
 
-    await chooseWarehouse(user, 1, '합성 창고 B (합성 2공장)');
+    await chooseWarehouse(user, 1, 'SAMPLE-WH-9102 · 합성 창고 B');
 
     await waitFor(() => {
       expect(balanceQueries.some((query) => query.get('warehouseId') === '9102')).toBe(true);
@@ -695,7 +746,6 @@ describe('ShipmentRequestCreateScreen — ERP S/O 없이 생성 팝업(#360)', (
       t.lineTable.itemUnpicked,
     );
 
-    expect(screen.queryByText(t.notes.businessUnitAutoFilled)).toBeNull();
     expect(screen.queryByText(t.errors.customerRequired)).toBeNull();
     expect(screen.queryByText(t.errors.shipToPartnerRequired)).toBeNull();
     expect(screen.queryByText(t.errors.requestedShipDateRequired)).toBeNull();
@@ -750,7 +800,7 @@ describe('ShipmentRequestCreateScreen — ERP S/O 없이 생성 팝업(#360)', (
     await choose(
       user,
       dialog.getByRole('combobox', { name: t.lineTable.warehouseLabel(1) }),
-      '합성 창고 A (합성 1공장)',
+      'SAMPLE-WH-9101 · 합성 창고 A',
     );
 
     await user.click(dialog.getByRole('button', { name: t.dialog.submit }));

@@ -68,6 +68,27 @@ const toLotOutcome = (
 };
 
 /**
+ * 담을 자재 LOT 이 이 작업지시로 출고된 것인지 본다(omf-all-around#480). 반제품은 출고로 받지 않으므로 보지 않는다.
+ */
+const checkIssued = async (
+  outcome: ScanOutcome,
+  options: ScanLookupOptions,
+): Promise<ScanOutcome> => {
+  if (
+    outcome.kind !== 'material' ||
+    (outcome.material.wip ?? null) !== null ||
+    options.isIssuedLot === undefined
+  ) {
+    return outcome;
+  }
+  const issued = await options.isIssuedLot(outcome.material.lotId);
+
+  return issued === false
+    ? { kind: 'not-issued', code: outcome.code, lotNo: outcome.material.lotNo }
+    : outcome;
+};
+
+/**
  * 스캔값 하나로 무엇을 읽었는지 정한다 — **세 단계이고 순서가 뜻을 정한다**(omf-mes#254 회신).
  *
  * | 순서 | 질의 | 결과 |
@@ -101,7 +122,8 @@ const lookupScan = async (
   );
 
   const exactLot = exact.items[0];
-  if (exactLot !== undefined) return toLotOutcome(draft, code, exactLot, options);
+  if (exactLot !== undefined)
+    return checkIssued(toLotOutcome(draft, code, exactLot, options), options);
 
   /* 2 — 외부 식별자. 여기서만 여러 건이 나올 수 있다. */
   const lots = await runRequest(() =>
@@ -111,7 +133,7 @@ const lookupScan = async (
   if (lots.items.length > 1) return { kind: 'ambiguous', count: lots.items.length };
 
   const lot = lots.items[0];
-  if (lot !== undefined) return toLotOutcome(draft, code, lot, options);
+  if (lot !== undefined) return checkIssued(toLotOutcome(draft, code, lot, options), options);
 
   /* 3 — 금형. */
   const molds = await runRequest(() =>
@@ -133,6 +155,11 @@ export interface ScanLookupOptions {
   materialScanOff?: boolean;
   /** 「반제품 목록에서 고르기」로 고른 LOT 이면 `LIST`(FR-009c). 고른 줄도 스캔과 같은 조회를 지난다. */
   inputPath?: InputPath;
+  /**
+   * 이 자재 LOT 이 이 작업지시로 출고됐는가(omf-all-around#480). `false` 일 때만 담지 않는다 — 모르면(`null`)
+   * 종전처럼 담고 판정은 서버에 맡긴다.
+   */
+  isIssuedLot?: (lotId: number) => Promise<boolean | null>;
 }
 
 export interface ScanLookupVariables extends ScanLookupOptions {
