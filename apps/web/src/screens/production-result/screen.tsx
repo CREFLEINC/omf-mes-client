@@ -298,16 +298,10 @@ export const ProductionFlowScreen = () => {
    */
   const [isLabelInHand, setIsLabelInHand] = useState(false);
   /*
-   * 실적 입력 단계 안의 화면 쪽(사용자 지시 2026-11-16): ① 양품 → ② 불량. 화면 단계일 뿐이다 — 저장은
-   * ② 의 [확인](종전 [LOT 라벨 출력])·불량만이면 [확인] → 확인 창 때 양품·불량을 한 번에 보낸다(사용자 지시
-   * 2026-11-19). LOT 이 바뀌면 ① 로 돌아간다.
+   * ② 라벨 스캔에서 [이전]으로 ① 실적 입력(양품 · 불량 한 화면, omf-all-around#481)을 보는 중인가(사용자 지시
+   * 2026-11-19). 실적은 이미 보냈으므로 보기만 한다 — 칸은 잠겨 있고 [확인]은 다시 ② 로 간다.
    */
-  const [inputPage, setInputPage] = useState<'good' | 'defect'>('good');
-  /*
-   * ③ 라벨 스캔에서 [이전]으로 돌아가 보는 쪽(사용자 지시 2026-11-19). 실적은 이미 보냈으므로 보기만 한다 —
-   * 칸은 잠겨 있고 [확인]은 다시 ③ 으로 간다. `null` 이면 ③ 을 본다.
-   */
-  const [scanBackPage, setScanBackPage] = useState<'good' | 'defect' | null>(null);
+  const [isScanBack, setIsScanBack] = useState(false);
   /**
    * 이 LOT 에 보낸 불량 줄(유형 이름 · 수량). 라벨 스캔 단계에서 왼쪽 「입력한 실적」에 보인다(사용자 지시
    * 2026-11-16). 보낸 줄은 입력 칸에서 비워지므로 보낼 때 따로 적어 둔다. 단말 저장소에도 남겨 화면을 다시
@@ -441,8 +435,8 @@ export const ProductionFlowScreen = () => {
   const defectChecks = checkDefectRows(defectRows);
   const defectInputs = toDefectInputs(defectRows);
   /*
-   * 손대지 않은 빈 줄(유형·수량 모두 없음)은 없는 줄로 본다 — ② 에 들어오면 빈 줄 1개를 미리 두므로, 불량이
-   * 없으면 그대로 [확인]을 누를 수 있어야 한다(사용자 지시 2026-11-19). 빈 줄은 본래 보내지 않는다.
+   * 손대지 않은 빈 줄(유형·수량 모두 없음)은 없는 줄로 본다 — [불량 추가]만 누르고 둔 줄이나 LOT 없을 때 미리 둔
+   * 줄이 있어도 불량이 없으면 그대로 [확인]을 누를 수 있어야 한다(사용자 지시 2026-11-19). 빈 줄은 본래 보내지 않는다.
    */
   const filledDefectRows = defectRows.filter((row) => row.defectCodeId !== null || row.qty !== '');
   const areDefectsReady = areDefectRowsReady(filledDefectRows);
@@ -910,8 +904,7 @@ export const ProductionFlowScreen = () => {
     setActualQty(lot === null || lot === undefined ? '' : String(lot.initialQty));
     setOutputPhase('idle');
     setSentDefects(nextLotId === null ? null : storedSentDefects(nextLotId));
-    setInputPage('good');
-    setScanBackPage(null);
+    setIsScanBack(false);
     setDefectOpenWorkOrderId(null);
     isLotLabelPrinted.current = false;
     setIsLabelInHand(false);
@@ -1145,7 +1138,7 @@ export const ProductionFlowScreen = () => {
     if (entry.workerNo === null) return;
 
     setOutputPhase('queued');
-    setScanBackPage(null);
+    setIsScanBack(false);
     const sentRows = filledDefectRows.map((row) => ({
       label: defectLabelOf(defectMajors, row.defectCodeId) ?? '',
       qty: row.qty,
@@ -1591,8 +1584,8 @@ export const ProductionFlowScreen = () => {
     itemCode === null ? t.flow.currentLot.current : named(item.data?.itemName, itemCode);
   const workOrderGoodQty = workOrder.data?.progress?.goodQty ?? null;
   const isScanStep = step === 'scan';
-  /** ③ 라벨 스캔을 보고 있다 — [이전]으로 앞 단계를 보는 중이 아니다. */
-  const isScanView = isScanStep && scanBackPage === null;
+  /** ② 라벨 스캔을 보고 있다 — [이전]으로 앞 단계를 보는 중이 아니다. */
+  const isScanView = isScanStep && !isScanBack;
   /*
    * 이른 작업지시 마감은 마감할 수 있는 상태일 때만 선다(C-3 보조 동작의 자리): 작업이 시작된 W/O이고
    * 실적이 하나라도 있다. #295 부터 아래 작업 줄 왼쪽(테두리)에 선다 — 종전에는 현재 LOT 구획 아래.
@@ -1719,9 +1712,10 @@ export const ProductionFlowScreen = () => {
   );
 
   /**
-   * 작업 줄의 저장 버튼. ② 불량 등록에서는 [확인]이다(사용자 지시 2026-11-19 — 종전 ① 의 [LOT 라벨 출력]):
-   * 누르는 조건(`canOutput`)·보내는 값·이어지는 발행·인쇄는 그대로다. LOT 을 아직 못 읽었거나 쓸 수 없을
-   * 때(단계 없음)도 잠긴 [확인]이고, ③ 에서 라벨이 나오기 전에는 잠긴 [LOT 라벨 출력]이다(종전 그대로). 라벨을 출력해 스캔을 기다리는 동안은
+   * 작업 줄의 저장 버튼. ① 실적 입력(양품 · 불량 한 화면)에서는 [확인]이다(사용자 지시 2026-11-19 — 종전 [LOT
+   * 라벨 출력], omf-all-around#481 에서 불량 등록 단계를 합침): 누르는 조건(`canOutput`)·보내는 값·이어지는 발행·
+   * 인쇄는 그대로다. LOT 을 아직 못 읽었거나 쓸 수 없을 때(단계 없음)도 잠긴 [확인]이고, ② 에서 라벨이 나오기
+   * 전에는 잠긴 [LOT 라벨 출력]이다(종전 그대로). 라벨을 출력해 스캔을 기다리는 동안은
    * [LOT 라벨 재인쇄]로 바뀐다(사용자 지시 2026-11-16). 재인쇄는 이미 발행한 같은 라벨을 지금 고른 프린터로
    * 다시 찍을 뿐이다 — 실적·발행 기록을 새로 만들지 않고, 인쇄 결과도 다시 보고하지 않는다(서버는 성공한
    * 발행에 두 번째 보고를 거절한다).
@@ -1732,7 +1726,7 @@ export const ProductionFlowScreen = () => {
      * 양품 없이 불량만 넣었으면 라벨로 이어지지 않는다 — 불량만 등록한다(확인 창을 거친다). 누르는 조건·보내는
      * 값은 그대로다. LOT 이 없을 때(단계 없음)는 이름이 [불량 등록]이다.
      */
-    if (isDefectOnly && outputPhase === 'idle' && !(step === 'input' && inputPage === 'good')) {
+    if (isDefectOnly && outputPhase === 'idle') {
       return (
         <PuButton
           variant={look}
@@ -1763,66 +1757,23 @@ export const ProductionFlowScreen = () => {
     );
   };
 
-  /* ② 불량 → ① 양품. 넣은 양품·불량 줄은 그대로 둔다. */
-  const goGood = (): void => {
-    /* 손대지 않은 빈 줄(유형·수량 모두 없음)은 두고 가지 않는다 — ② 에 다시 오면 새 빈 줄을 둔다. */
-    setDefectRows((rows) => rows.filter((row) => row.defectCodeId !== null || row.qty !== ''));
-    setActiveQty('good');
-    setInputPage('good');
-  };
-  /* ① 양품 → ② 불량. 넘어오면 불량 줄 1개를 미리 둔다(사용자 지시 2026-11-16). 이미 있으면 첫 줄을 고른다. */
-  const goDefect = (): void => {
-    setInputPage('defect');
-    const first = defectRows[0];
-    if (first !== undefined) {
-      setActiveQty(first.key);
-      defectPage.showIndex(0);
-      return;
-    }
-    const key = `defect-${String(nextDefectKey.current)}`;
-    nextDefectKey.current += 1;
-    setDefectNotice(null);
-    setDefectRows([{ key, defectCodeId: null, qty: '' }]);
-    setActiveQty(key);
-    defectPage.showIndex(0);
-  };
-  /* ③ 에서 [이전]으로 본 쪽을 지나 다시 ③ 으로 — 라벨을 붙이고 바로 스캔하도록 스캔 칸에 포커스를 둔다. */
+  /* ② 에서 [이전]으로 본 ① 을 지나 다시 ② 로 — 라벨을 붙이고 바로 스캔하도록 스캔 칸에 포커스를 둔다. */
   const returnToScan = (): void => {
-    setScanBackPage(null);
+    setIsScanBack(false);
     requestAnimationFrame(() => scanInputRef.current?.focus());
   };
   /*
-   * ① 의 [확인] — 양품 수량을 넣었는지만 보고 ② 로 넘긴다(사용자 지시 2026-11-19). 저장하지 않는다. 0 도 넘긴다 —
-   * 양품 없이 불량만 등록하는 길(② 에서 [확인] → 확인 창)이 그대로 있어야 한다.
-   */
-  const canConfirmGood =
-    parsedQty !== null &&
-    parsedQty >= 0 &&
-    entry.workerNo !== null &&
-    gates.input === 'allowed' &&
-    !areDefectsLocked;
-  /*
-   * 작업 줄의 단계 버튼(사용자 지시 2026-11-19): ① [확인] · ② [이전] + [확인] · ③ [이전] + 그 단계의 주 동작.
-   * 단계는 차례로만 나아간다 — ② 는 ① 의 [확인]으로만, ③ 은 ② 의 [확인](저장)으로만 열린다.
+   * 작업 줄의 단계 버튼(사용자 지시 2026-11-19, omf-all-around#481): ① [확인](저장) · ② [이전] + 그 단계의 주
+   * 동작. ② 는 ① 의 [확인](저장)으로만 열린다. ② 에서 [이전]으로 본 ① 은 보기만 하고 [확인]으로 ② 에 돌아간다.
    */
   const stepButtons = (variant: 'filled' | 'outlined'): ReactNode => {
     const look = variant === 'filled' ? 'primary' : 'default';
     if (step === 'scan') {
-      if (scanBackPage === 'good') {
+      if (isScanBack) {
         return (
-          <PuButton variant={look} onClick={() => setScanBackPage('defect')}>
+          <PuButton variant={look} onClick={returnToScan}>
             {messages.common.confirm}
           </PuButton>
-        );
-      }
-      if (scanBackPage === 'defect') {
-        return (
-          <>
-            <PuButton onClick={() => setScanBackPage('good')}>{t.flow.work.toGood}</PuButton>
-            <PuButton variant={look} onClick={returnToScan}>
-              {messages.common.confirm}
-            </PuButton>
-          </>
         );
       }
       /* 발행·인쇄·마감이 도는 동안에는 [이전]을 막는다 — 지나간 쪽에서는 그 결과·다시 시도가 보이지 않는다. */
@@ -1833,29 +1784,9 @@ export const ProductionFlowScreen = () => {
         outputPhase === 'completing';
       return (
         <>
-          <PuButton disabled={isOutputRunning} onClick={() => setScanBackPage('defect')}>
+          <PuButton disabled={isOutputRunning} onClick={() => setIsScanBack(true)}>
             {t.flow.work.toGood}
           </PuButton>
-          {outputButton(variant)}
-        </>
-      );
-    }
-    if (step === 'input' && inputPage === 'good') {
-      return (
-        <PuButton
-          variant={look}
-          disabled={!canConfirmGood}
-          aria-describedby={remainingId}
-          onClick={goDefect}
-        >
-          {messages.common.confirm}
-        </PuButton>
-      );
-    }
-    if (step === 'input') {
-      return (
-        <>
-          <PuButton onClick={goGood}>{t.flow.work.toGood}</PuButton>
           {outputButton(variant)}
         </>
       );
@@ -1870,7 +1801,6 @@ export const ProductionFlowScreen = () => {
       label: `${major.name} › ${masterName(code, code.defectName)}`,
     })),
   );
-  const isDefectPage = step === 'input' && inputPage === 'defect';
   /** 넣을 LOT 이 없으면 불량만 등록한다 — 키패드는 고른 불량 줄을 받는다. */
   const isLotLoading = currentLot.data === undefined && !currentLot.isError;
   /*
@@ -1905,13 +1835,14 @@ export const ProductionFlowScreen = () => {
 
   /*
    * 키패드가 지금 넣는 칸(#295 규칙 8) — 양품과 불량 수량이 같은 키패드를 쓴다. 넣을 칸이 없으면 `null`.
+   * ① 실적 입력은 양품 칸과 불량 줄이 한 화면이라(omf-all-around#481) 고른 불량 줄이 없으면 양품 칸이다.
    */
   const padTarget: 'good' | DefectRowDraft | null =
     workerEntry.isMissing || isWorkOrderClosed || entry.workOrderId === null || isScanStep
       ? null
-      : step === 'input' && inputPage === 'good'
-        ? 'good'
-        : isDefectPage || showsDefectsWithoutLot
+      : step === 'input'
+        ? (activeDefectRow ?? 'good')
+        : showsDefectsWithoutLot
           ? activeDefectRow
           : null;
   const padDecimal = uom.decimalScaleOf(lot?.uomId ?? workOrder.data?.uomId) > 0;
@@ -2050,33 +1981,19 @@ export const ProductionFlowScreen = () => {
   );
 
   /*
-   * 구획 안 단계 줄(규칙 4). 지금 단계보다 앞의 끝난 단계만 눌러 돌아간다 — 앞으로 건너뛰는 길은 없다(사용자 지시
-   * 2026-11-19). 라벨 출력 뒤(③)에 돌아간 쪽은 보기만 한다.
+   * 구획 안 단계 줄(규칙 4): ① 실적 입력(양품 · 불량) → ② 라벨 스캔(omf-all-around#481). 지금 단계보다 앞의 끝난
+   * 단계만 눌러 돌아간다 — 앞으로 건너뛰는 길은 없다(사용자 지시 2026-11-19). 라벨 출력 뒤(②)에 돌아간 ① 은 보기만 한다.
    */
-  const viewIndex = isScanStep
-    ? scanBackPage === 'good'
-      ? 0
-      : scanBackPage === 'defect'
-        ? 1
-        : 2
-    : isDefectPage
-      ? 1
-      : 0;
   const flow =
     step === null || isWorkOrderClosed ? null : (
       <PuFlow
         label={t.flow.work.stepsLabel}
-        current={viewIndex}
+        current={isScanView ? 1 : 0}
         steps={[
           {
             label: t.flow.work.steps.input,
-            done: isScanStep || isDefectPage,
-            onGo: viewIndex === 0 ? undefined : isScanStep ? () => setScanBackPage('good') : goGood,
-          },
-          {
-            label: t.flow.work.steps.defect,
             done: isScanStep,
-            onGo: viewIndex === 2 ? () => setScanBackPage('defect') : undefined,
+            onGo: isScanView ? () => setIsScanBack(true) : undefined,
           },
           { label: t.flow.work.steps.scan, done: outputPhase === 'completed' },
         ]}
@@ -2111,7 +2028,7 @@ export const ProductionFlowScreen = () => {
     ? t.flow.work.steps.input
     : isScanView && !isWorkOrderClosed
       ? t.flow.work.steps.scan
-      : isDefectPage || isNoLotDefectMode || (isScanStep && scanBackPage === 'defect')
+      : isNoLotDefectMode
         ? t.flow.work.steps.defect
         : t.flow.work.steps.input;
 
@@ -2214,42 +2131,6 @@ export const ProductionFlowScreen = () => {
         </>
       );
     }
-    /* ③ 에서 돌아와 보는 ② — 이 LOT 에 보낸 불량(단말이 기억한 것)을 보기만 한다. 기억이 없으면 목록을 두지 않는다. */
-    if (isScanStep && scanBackPage === 'defect') {
-      return (
-        <>
-          {flow}
-          {statusNote}
-          <section className="pr-defects" aria-label={t.flow.defects.title}>
-            <div className="pr-sub">
-              <h3>{t.flow.defects.title}</h3>
-            </div>
-            {sentDefects === null ? null : sentDefects.length === 0 ? (
-              <PuEmpty icon="list" title={t.flow.defects.emptyRows} />
-            ) : (
-              <ul className="pr-confirm-list">
-                {sentDefects.map((row, index) => (
-                  <li key={index}>
-                    <span>{row.label}</span>
-                    <b>{`${row.qty} ${uomLabel}`.trim()}</b>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </>
-      );
-    }
-    if (inputPage === 'defect' && !isScanStep) {
-      return (
-        <>
-          {flow}
-          {statusNote}
-          {rejectionNote}
-          {defectSection}
-        </>
-      );
-    }
     return (
       <>
         {flow}
@@ -2287,6 +2168,31 @@ export const ProductionFlowScreen = () => {
         </PuField>
         {!isDefectOnly && parsedQty !== null && parsedQty <= 0 && (
           <PuNote tone="bad">{t.flow.quantity.invalid}</PuNote>
+        )}
+        {/*
+         * 불량은 양품 아래 같은 화면에서 넣는다(omf-all-around#481 — 종전 ② 불량 등록 단계). ② 에서 [이전]으로
+         * 돌아와 보면 이 LOT 에 보낸 불량(단말이 기억한 것)을 보기만 한다. 기억이 없으면 목록을 두지 않는다.
+         */}
+        {isScanStep ? (
+          <section className="pr-defects" aria-label={t.flow.defects.title}>
+            <div className="pr-sub">
+              <h3>{t.flow.defects.title}</h3>
+            </div>
+            {sentDefects === null ? null : sentDefects.length === 0 ? (
+              <PuEmpty icon="list" title={t.flow.defects.emptyRows} />
+            ) : (
+              <ul className="pr-confirm-list">
+                {sentDefects.map((row, index) => (
+                  <li key={index}>
+                    <span>{row.label}</span>
+                    <b>{`${row.qty} ${uomLabel}`.trim()}</b>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : (
+          defectSection
         )}
       </>
     );
