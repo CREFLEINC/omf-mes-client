@@ -25,6 +25,7 @@ import { useInspectionDrawings } from '../../patterns/inspection-drawings';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { SaveErrorBanner, codeLockMessage, useMasterWrite } from '../../patterns/master';
 import { usePageHub } from '../../patterns/page-hub';
+import { plantToday } from '../../patterns/plant-time';
 import {
   ListAddButton,
   PaneListHead,
@@ -91,7 +92,6 @@ import {
 import { PlanPane } from './plan-pane';
 import { PLAN_FORM_FIELDS, validatePlanForm } from './plan-validation';
 import { hasConfirmedOn, resolveVersionStatus } from './plan-version-status';
-import { plantToday } from '../../patterns/plant-time';
 import {
   lookupKeys,
   planDetailPath,
