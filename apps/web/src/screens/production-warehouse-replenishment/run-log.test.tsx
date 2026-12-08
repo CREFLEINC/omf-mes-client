@@ -148,11 +148,11 @@ describe('W-02-12 생산 창고 보충 — 자동 보충 실행', () => {
     ]);
   });
 
-  it('결과 이름 5종이 모두 문구에 있다(출고 자재 창고 사용 안 함 포함)', () => {
+  it('결과 이름 5종이 모두 문구에 있다(출고 창고 사용 안 함 포함)', () => {
     expect(Object.keys(tl.results).sort()).toEqual(
       ['CREATED', 'IN_PROGRESS', 'NO_SOURCE_STOCK', 'SHORTAGE', 'SOURCE_INACTIVE'].sort(),
     );
-    expect(tl.results.SOURCE_INACTIVE).toBe('출고 자재 창고 사용 안 함');
+    expect(tl.results.SOURCE_INACTIVE).toBe('출고 창고 사용 안 함');
   });
 
   it('US5-10 관리 품목 보기의 시각 구획에 창고마다 마지막 실행을 보인다', async () => {
