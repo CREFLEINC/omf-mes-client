@@ -1958,6 +1958,24 @@ describe('MaterialInputScanScreen — 키패드 소수점', () => {
     expect(sent).toHaveLength(0);
   });
 
+  it('단위를 풀지 못하면 자릿수 검사로 막지 않는다', async () => {
+    const user = userEvent.setup();
+    const sent = renderScreen([lot()], okRoute([consumption(7301)]), [
+      {
+        match: (request) => isGet(request, '/mdm/uoms'),
+        respond: () => new Response(null, { status: 500 }),
+      },
+    ]);
+
+    await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '1.5');
+
+    expect(screen.queryByText(t.scanned.qtyProblems.tooManyDecimals(0))).toBeNull();
+    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+  });
+
   it('소수 자릿수가 0인 단위면 「.」이 꺼진다', async () => {
     const user = userEvent.setup();
     renderScreen([lot()], okRoute([consumption(7301)]));

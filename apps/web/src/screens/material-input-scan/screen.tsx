@@ -1146,11 +1146,12 @@ export const MaterialInputScanScreen = () => {
     editingUomId !== undefined
       ? labels.decimalScaleOf(editingUomId)
       : workOrder === undefined
-        ? 0
+        ? undefined
         : labels.decimalScaleOf(workOrder.uomId);
-  const editingScaleError = exceedsDecimalScale(editingQty, qtyDecimalScale)
-    ? t.scanned.qtyProblems.tooManyDecimals(qtyDecimalScale)
-    : undefined;
+  const editingScaleError =
+    qtyDecimalScale !== undefined && exceedsDecimalScale(editingQty, qtyDecimalScale)
+      ? t.scanned.qtyProblems.tooManyDecimals(qtyDecimalScale)
+      : undefined;
   const canSubmit =
     inputLot !== null &&
     canRecord &&
@@ -1545,7 +1546,7 @@ export const MaterialInputScanScreen = () => {
             lot={inputLot}
             qty={editingQty}
             uom={qtyUom}
-            decimalScale={qtyDecimalScale}
+            decimalScale={qtyDecimalScale ?? 0}
             onQtyChange={changeQty}
             extraError={editingOver ?? editingScaleError}
           />
