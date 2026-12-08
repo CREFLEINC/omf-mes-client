@@ -76,9 +76,8 @@ export const productionWarehouseReplenishment: Translated<
     removeLabel: (row: number): string => `Bỏ dòng ${String(row)}`,
     itemPlaceholder: 'Tìm mặt hàng',
     sourcePlaceholder: 'Chọn kho vật tư xuất',
-    notManaged: 'Mặt hàng chưa đăng ký quản lý. Hãy tự chọn kho xuất.',
+    notManaged: 'Mặt hàng chưa đăng ký quản lý. Hãy tự nhập kho xuất và số lượng yêu cầu',
     sourceRequired: 'Hãy chọn kho xuất.',
-    qtyRequired: 'Hãy nhập số lượng yêu cầu.',
     qtyInvalid: 'Hãy nhập số lượng lớn hơn 0.',
     duplicate: 'Đã có dòng cùng mặt hàng, cùng kho xuất.',
     capped: (free: string, short: string): string =>

@@ -46,6 +46,13 @@ export interface DraftLine {
   qty: string;
 }
 
+/** 요청 수량 칸 표시 — 정수부에 천 단위 쉼표(#472). 저장 값은 쉼표 없이 둔다(`parseQty` 가 쉼표를 걷는다). */
+const groupDigits = (text: string): string => {
+  const [whole = '', ...rest] = text.split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return rest.length === 0 ? grouped : `${grouped}.${rest.join('')}`;
+};
+
 let nextKey = 1;
 const emptyLine = (): DraftLine => ({
   key: nextKey++,
@@ -217,7 +224,25 @@ export const RequestView = ({
   const stock = usePlannedStock(plantId, [warehouse, ...lines.map((line) => line.source)]);
   const checks = lines.map((line) => checkLine(line, lines, stock));
   const filled = lines.filter((line) => line.itemId !== '');
-  const blocked = filled.length === 0 || checks.some((check) => check.error !== null);
+  /*
+   * 출고 창고 가용 수량이 0 인 줄은 서버가 건너뛴다 — 넣은 줄이 모두 그렇다면 요청될 줄이 없으니 보내지 않는다
+   * (사용자 결정 2026-12-08 · #472). 일부만 0 이면 그 줄만 빠지고 나머지는 보낸다(US1-7 그대로).
+   */
+  const hasNoFree = lines.some(
+    (line, index) => line.itemId !== '' && checks[index]?.cap?.tone === 'error',
+  );
+  /* 관리 품목이 아닌 줄에 출고 창고 · 요청 수량이 아직 비었으면 [보충 요청] 왼쪽에 안내(사용자 지시 2026-12-08 · #472). */
+  const needsManualInput = lines.some(
+    (line) =>
+      line.itemId !== '' &&
+      managedOf(line.itemId) === undefined &&
+      (line.source === '' || line.qty.trim() === ''),
+  );
+  const nothingToRequest =
+    filled.length > 0 &&
+    lines.every((line, index) => line.itemId === '' || checks[index]?.cap?.tone === 'error');
+  const blocked =
+    filled.length === 0 || nothingToRequest || checks.some((check) => check.error !== null);
 
   const submit = (): void => {
     setSent(filled);
@@ -361,7 +386,6 @@ export const RequestView = ({
                   {lines.map((line, index) => {
                     const row = index + 1;
                     const check = checks[index] ?? { error: null, cap: null };
-                    const managedItem = line.itemId === '' ? undefined : managedOf(line.itemId);
                     const usable =
                       line.itemId === '' ? null : usableOf(stock, warehouse, line.itemId);
                     const free =
@@ -373,20 +397,14 @@ export const RequestView = ({
                      * 출고 창고가 비었는지와 수량은 따로 본다 — 둘 다 비었으면 두 칸에 각각 보인다.
                      */
                     const qtyValue = parseQty(line.qty);
-                    const sourceError =
-                      line.itemId === ''
-                        ? null
-                        : line.source === ''
-                          ? tr.sourceRequired
-                          : check.error === tr.duplicate
-                            ? tr.duplicate
-                            : null;
+                    const sourceError = check.error === tr.duplicate ? tr.duplicate : null;
+                    /* 빈 칸은 빨간 바탕으로만 알린다 — 칸 아래 「~입력해주세요」 글은 두지 않는다(사용자 지시 2026-12-08 · #472). */
                     const qtyError =
-                      line.itemId === '' || (qtyValue !== null && qtyValue > 0)
+                      line.itemId === '' ||
+                      line.qty.trim() === '' ||
+                      (qtyValue !== null && qtyValue > 0)
                         ? null
-                        : line.qty.trim() === ''
-                          ? tr.qtyRequired
-                          : tr.qtyInvalid;
+                        : tr.qtyInvalid;
                     return (
                       <tbody key={line.key} className="replenishment-line">
                         <tr>
@@ -402,12 +420,6 @@ export const RequestView = ({
                                 : { selectedOption: { value: line.itemId, label: line.itemText } })}
                               onItemChange={(item) => pickItem(line.key, item)}
                             />
-                            {/* 관리 품목이 아닐 때만 — 출고 창고를 직접 고르라는 보조 글(오류 아님). */}
-                            {line.itemId !== '' && managedItem === undefined && (
-                              <span className="field-note replenishment-line-note">
-                                {tr.notManaged}
-                              </span>
-                            )}
                           </td>
                           <td
                             className={`replenishment-source-cell${line.source === '' ? ' replenishment-required-empty' : ''}`}
@@ -433,9 +445,11 @@ export const RequestView = ({
                               inputMode="decimal"
                               aria-label={tr.qtyLabel(row)}
                               aria-required="true"
-                              value={line.qty}
+                              value={groupDigits(line.qty)}
                               {...(qtyError === null ? {} : { error: qtyError })}
-                              onChange={(event) => update(line.key, { qty: event.target.value })}
+                              onChange={(event) =>
+                                update(line.key, { qty: event.target.value.replaceAll(',', '') })
+                              }
                             />
                           </td>
                           <td data-align="center">{line.uomCode}</td>
@@ -464,14 +478,11 @@ export const RequestView = ({
                          * 출고 창고 가용 수량 안내(막지 않음)는 요청 수량 칸부터 오른쪽 끝까지 한 줄 — 수량 칸 아래에 접어 넣으면
                          * 줄이 너무 높아진다(#472). 오류는 위처럼 칸 바로 아래.
                          */}
-                        {qtyError === null && check.cap !== null && (
+                        {qtyError === null && check.cap?.tone === 'warning' && (
                           <tr className="replenishment-cap-row">
                             <td colSpan={2} />
                             <td colSpan={5}>
-                              <span
-                                className={`replenishment-cap is-${check.cap.tone}`}
-                                role={check.cap.tone === 'error' ? 'alert' : undefined}
-                              >
+                              <span className={`replenishment-cap is-${check.cap.tone}`}>
                                 {check.cap.text}
                               </span>
                             </td>
@@ -493,6 +504,19 @@ export const RequestView = ({
               </div>
               <div className="replenishment-actions">
                 <span className="replenishment-actions-end">
+                  {/* 출고 창고 가용 수량 0 안내는 줄 아래가 아니라 [보충 요청] 바로 왼쪽 라벨 한 줄(사용자 지시 2026-12-08 · #472). */}
+                  {needsManualInput && (
+                    <p className="iqc-inspection-action-note" data-tone="info" role="status">
+                      <Icon name="info" size={14} aria-hidden />
+                      {tr.notManaged}
+                    </p>
+                  )}
+                  {hasNoFree && (
+                    <p className="iqc-inspection-action-note" data-tone="info" role="status">
+                      <Icon name="info" size={14} aria-hidden />
+                      {tr.noFree}
+                    </p>
+                  )}
                   {/* 버튼 옆 문구는 두지 않는다(사용자 지시 2026-12-08 · #472) — 읽기 프로그램용 설명으로만 남긴다. */}
                   {blocked && (
                     <span id={noteId} className="visually-hidden">

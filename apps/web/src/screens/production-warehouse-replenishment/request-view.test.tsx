@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { jsonResponse } from '../../test/api-harness';
-import { request, setupScreen, writesTo } from './test-fixtures';
+import { PLANNED_STOCK, request, setupScreen, writesTo } from './test-fixtures';
 
 const t = messages.productionWarehouseReplenishment;
 const tr = t.request;
@@ -57,26 +57,34 @@ describe('W-02-12 생산 창고 보충 — 요청 보기', () => {
   });
 
   it('US1-3 관리 품목이 아니면 출고 창고가 비어 있고, 고르기 전에는 보낼 수 없다', async () => {
-    const { user } = setupScreen();
+    /* 자재창고 1 에 테이프 가용 수량이 있어야 보낼 수 있다(가용 0 줄만 있으면 잠긴다 · #472). */
+    const { user } = setupScreen({
+      plannedStock: [
+        ...PLANNED_STOCK.items,
+        { sourceWarehouseId: 7101, itemId: 603, availableQty: 30, plannedQty: 0, freeQty: 30 },
+      ],
+    });
 
     await pickItem(user, 1, 'SYN-IT-3 · 합성 테이프');
     const row = await rowOf(0);
-    expect(await row.findByText(tr.notManaged)).toBeInTheDocument();
-    /* 오류는 해당 칸 아래 — 수량은 비었을 때와 0 이하일 때 문구가 다르다(#472). */
-    expect(row.getByText(tr.qtyRequired)).toBeInTheDocument();
+    /* 안내는 칸 아래가 아니라 [보충 요청] 왼쪽 라벨, 빈 필수 칸은 빨간 바탕만(#472). */
+    expect(await screen.findByText(tr.notManaged)).toHaveAttribute('data-tone', 'info');
+    expect(row.queryByText(tr.sourceRequired)).toBeNull();
+    expect(row.getByRole('combobox', { name: tr.sourceLabel(1) }).closest('td')).toHaveClass(
+      'replenishment-required-empty',
+    );
     const qty = row.getByRole('textbox', { name: tr.qtyLabel(1) });
     await user.type(qty, '0');
     expect(row.getByText(tr.qtyInvalid)).toBeInTheDocument();
     await user.clear(qty);
-    await user.type(qty, '10');
+    await user.type(qty, '1000');
+    /* 요청 수량은 천 단위 쉼표로 보인다. */
+    expect(qty).toHaveValue('1,000');
     expect(row.queryByText(tr.qtyInvalid)).toBeNull();
-    expect(row.queryByText(tr.qtyRequired)).toBeNull();
-
-    expect(row.getByText(tr.sourceRequired)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: tr.submit })).toBeDisabled();
 
     await pickSource(user, 1, 'SYN-MW-1 합성 자재창고 1');
-    expect(row.queryByText(tr.sourceRequired)).not.toBeInTheDocument();
+    expect(screen.queryByText(tr.notManaged)).toBeNull();
     expect(screen.getByRole('button', { name: tr.submit })).toBeEnabled();
   });
 
@@ -99,7 +107,8 @@ describe('W-02-12 생산 창고 보충 — 요청 보기', () => {
     /* 생산창고 A 의 테이프: 가용 10 − 예정 0(관리 품목 아닌 품목도). 자재창고 1 에는 테이프 행이 없다 → 0. */
     await waitFor(() => expect(row.getAllByRole('cell')[5]).toHaveTextContent('0'));
     expect(row.getAllByRole('cell')[4]).toHaveTextContent('10');
-    expect(row.getByText(tr.noFree)).toHaveClass('is-error');
+    /* 가용 0 안내는 [보충 요청] 왼쪽 라벨(#472). */
+    expect(screen.getByText(tr.noFree)).toHaveAttribute('data-tone', 'info');
 
     const stockQueries = gets.filter(
       (url) => url.pathname === '/logistics/material-issue-requests/planned-stock',
@@ -124,7 +133,7 @@ describe('W-02-12 생산 창고 보충 — 요청 보기', () => {
     expect(screen.getByRole('button', { name: tr.submit })).toBeEnabled();
   });
 
-  it('US1-7 자재 창고 남은 수량이 0 이면 빨강 안내 「이 줄은 요청되지 않습니다」', async () => {
+  it('US1-7 출고 창고 가용 수량이 0 이면 빨강 안내 「이 줄은 요청되지 않습니다」, 요청될 줄이 없으면 [보충 요청]이 잠긴다', async () => {
     const { user } = setupScreen();
 
     await pickItem(user, 1, 'SYN-IT-3 · 합성 테이프');
@@ -132,7 +141,15 @@ describe('W-02-12 생산 창고 보충 — 요청 보기', () => {
     const row = await rowOf(0);
     await user.type(row.getByRole('textbox', { name: tr.qtyLabel(1) }), '20');
 
-    expect(row.getByText(tr.noFree)).toHaveClass('is-error');
+    /* 가용 0 안내는 [보충 요청] 왼쪽 라벨(#472). */
+    expect(screen.getByText(tr.noFree)).toHaveAttribute('data-tone', 'info');
+    /* 요청될 줄이 하나도 없으면 보낼 수 없다(#472). 요청될 줄이 하나라도 생기면 보낸다 — 0 인 줄은 서버가 건너뛴다. */
+    expect(screen.getByRole('button', { name: tr.submit })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: tr.addLine }));
+    await pickItem(user, 2, 'SYN-IT-1 · 합성 동선');
+    await user.type((await rowOf(1)).getByRole('textbox', { name: tr.qtyLabel(2) }), '10');
+    expect(screen.getByRole('button', { name: tr.submit })).toBeEnabled();
   });
 
   it('[보충 대상 불러오기]는 기준 아래 품목을 「유지량 − 쓸 수 있는 양」으로 채운다', async () => {
