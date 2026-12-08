@@ -1,5 +1,6 @@
 import type { components } from '@omf-mes/api-client';
 
+import { withLeadingZero } from '../parts-iqc-inspection/form-state';
 import { judgeAutomatically } from './auto-judgment';
 import type { MeasurementRow } from './measurement-rows';
 
@@ -64,7 +65,7 @@ export const EMPTY_MEASUREMENT_DRAFT: MeasurementDraft = {
 /** 줄의 열쇠 → 그 줄의 초안. 항목과 샘플이 함께 한 줄을 가리킨다. */
 export type MeasurementDrafts = Record<string, MeasurementDraft>;
 
-const NUMBER_PATTERN = /^-?\d+(?:\.\d+)?$/;
+const NUMBER_PATTERN = /^-?(?:\d+(?:\.\d+)?|\.\d+)$/;
 
 /**
  * 저장된 측정치를 편집 초안으로 옮긴다. 아직 재지 않은 줄은 빈 초안이다.
@@ -157,8 +158,10 @@ export const toProbe = (raw: string): MeasurementRow['measured'] => {
 export const withMeasuredValue = (
   row: MeasurementRow | undefined,
   draft: MeasurementDraft,
-  value: string,
+  typed: string,
 ): MeasurementDraft => {
+  /* 수치 칸은 빈 칸에서 「.」부터 치면 「0.」으로 채운다(omf-all-around#476). */
+  const value = row?.dataTypeCode === DATA_TYPES.numeric ? withLeadingZero(typed) : typed;
   if (draft.judgmentByPerson || row === undefined) return { ...draft, value };
 
   return {
