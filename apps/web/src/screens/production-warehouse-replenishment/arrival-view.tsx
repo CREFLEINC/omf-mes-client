@@ -1,4 +1,4 @@
-import { Button, Icon, Skeleton } from '@crefle/web-ui';
+import { Button, Skeleton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
@@ -232,17 +232,15 @@ export const ArrivalView = ({
                     onClick={() => onSearch({ ...filters, sort: nextArrivalSort(filters.sort) })}
                   >
                     {ta.columns.issuedAt}
-                    <Icon
-                      name={
-                        filters.sort === 'desc'
-                          ? 'arrow_downward'
-                          : filters.sort === 'asc'
-                            ? 'arrow_upward'
-                            : 'unfold_more'
-                      }
-                      size={16}
-                      aria-hidden
-                    />
+                    {/* 공용 표(DS Table) 정렬 표시와 같은 세모 — 정렬 없음은 흐리게, 최신순은 뒤집는다. */}
+                    <svg
+                      className={`replenishment-sort-icon${filters.sort === '' ? ' is-idle' : filters.sort === 'desc' ? ' is-desc' : ''}`}
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M12 5l6 7H6l6-7z" />
+                    </svg>
                   </button>
                 </th>
                 <th scope="col">{ta.columns.elapsed}</th>

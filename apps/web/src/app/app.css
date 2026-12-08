@@ -15929,7 +15929,7 @@ dialog.layout-editor-dialog {
   white-space: pre-line;
 }
 
-/* 출고일시 머리 정렬 단추 — 출고 요청 현황 출고 완료일 단추와 같은 모양. */
+/* 출고일시 머리 정렬 단추 — 공용 표(DS Table) 정렬 단추와 같은 모양. */
 .replenishment-sort {
   display: inline-flex;
   align-items: center;
@@ -15940,6 +15940,28 @@ dialog.layout-editor-dialog {
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+
+.replenishment-sort:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.replenishment-sort-icon {
+  width: var(--space-4);
+  height: var(--space-4);
+  fill: currentColor;
+  transition:
+    transform var(--motion-fast) var(--ease-standard),
+    opacity var(--motion-fast) var(--ease-standard);
+}
+
+.replenishment-sort-icon.is-idle {
+  opacity: 0.4;
+}
+
+.replenishment-sort-icon.is-desc {
+  transform: rotate(180deg);
 }
 
 /* 자재 수령 창 제목 옆 출고번호 — 제목보다 흐리고 가늘게(시안 2026-12-08). */
