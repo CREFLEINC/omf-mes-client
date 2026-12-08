@@ -359,7 +359,11 @@ describe('ProductionFlowScreen', () => {
     renderScreen(writes);
 
     const steps = await screen.findByRole('list', { name: t.flow.work.stepsLabel });
-    expect(within(steps).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    expect(
+      within(steps)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual([
       expect.stringContaining(t.flow.work.steps.input),
       expect.stringContaining(t.flow.work.steps.scan),
     ]);
@@ -3349,6 +3353,35 @@ describe('ProductionFlowScreen 불량', () => {
     await pickDefect(user, '긁힘');
     await user.type(within(defectSection()).getByLabelText(t.flow.defects.qty), '2');
   };
+
+  /*
+   * 양품 칸과 불량 줄이 한 화면이다(omf-all-around#481). 양품 0 이면 「0보다 큰 수량」을 말하지만, 불량 줄을 넣기
+   * 시작하면 불량만 등록하는 길이라 그 말을 거둔다.
+   */
+  it('양품 0 안내는 불량 줄을 넣으면 거두고, 불량만 [확인]하면 확인 창을 거친다', async () => {
+    const writes: Request[] = [];
+    const user = userEvent.setup();
+    renderScreen(writes, defectRoutes);
+    const good = await screen.findByLabelText(t.flow.quantity.actual);
+    await waitFor(() => expect(good).toBeEnabled());
+    await user.clear(good);
+    await user.type(good, '0');
+    expect(screen.getByText(t.flow.quantity.invalid)).toBeInTheDocument();
+
+    await user.click(addDefectButton());
+    expect(screen.queryByText(t.flow.quantity.invalid)).not.toBeInTheDocument();
+    await pickDefect(user, '긁힘');
+    await user.type(within(defectSection()).getByLabelText(t.flow.defects.qty), '2');
+
+    await user.click(outputNow());
+    const dialog = await screen.findByRole('dialog');
+    expect(writes.some((write) => pathOf(write) === '/production/production-results')).toBe(false);
+
+    /* 등록하면 「불량을 등록했습니다」만 남고, 양품 0 안내를 다시 세우지 않는다. */
+    await user.click(within(dialog).getAllByRole('button').at(-1) as HTMLElement);
+    expect(await screen.findByText(t.flow.defects.saved)).toBeInTheDocument();
+    expect(screen.queryByText(t.flow.quantity.invalid)).not.toBeInTheDocument();
+  });
 
   it('불량만 저장도 열린 세션과 그 세션의 설비·금형을 싣는다', async () => {
     const writes: Request[] = [];

@@ -1080,14 +1080,6 @@ export const ProductionFlowScreen = () => {
     puToast(outbox.isOnline ? t.flow.defects.saved : t.flow.defects.queued);
   };
 
-  /*
-   * 불량 줄 쪽 넘김(#295 규칙 1) — 구획 높이에 들어가는 만큼 보이고 나머지는 ‹ › 로 본다. 화면 안의 보기일 뿐이고
-   * 보내는 줄은 늘 `defectRows` 전부다.
-   */
-  const defectListRef = useRef<HTMLUListElement>(null);
-  const defectPageSize = useFitCount(defectListRef, { fallback: 5 });
-  const defectPage = useClientPage(defectRows, defectPageSize);
-
   /**
    * [불량 추가]는 빈 줄 하나를 더한다(#295 시안 — 「유형 선택」 칸이 빨간 테두리로 선다). 새 줄이 있는 쪽으로
    * 넘기고 키패드는 그 줄 수량을 받는다. 유형·수량이 빈 줄은 지금처럼 저장을 잠근다(`areDefectRowsReady`).
@@ -1574,6 +1566,37 @@ export const ProductionFlowScreen = () => {
         {nextText}
       </PuNote>
     );
+
+  /*
+   * 양품이 0 이하라는 안내. 불량 줄을 넣는 중이거나 방금 불량만 등록했으면 두지 않는다 — 같은 화면에서 양품 0 +
+   * 불량만 등록하는 길이 있다(omf-all-around#481).
+   */
+  const showsQtyInvalid =
+    !isDefectOnly &&
+    parsedQty !== null &&
+    parsedQty <= 0 &&
+    defectRows.length === 0 &&
+    defectNotice === null;
+  const showsOverrunNote =
+    isOverrun && !isQuantityLocked && parsedQty !== null && remaining !== null;
+  /*
+   * 불량 줄 쪽 넘김(#295 규칙 1) — 구획 높이에 들어가는 만큼 보이고 나머지는 ‹ › 로 본다. 화면 안의 보기일 뿐이고
+   * 보내는 줄은 늘 `defectRows` 전부다. 양품 칸과 한 화면이라(omf-all-around#481) 위아래 안내 줄이 수량을 치는
+   * 동안 나타났다 사라진다 — 그때마다 다시 재도록 안내 줄의 모양을 `resetKey` 로 준다(진동 막기의 천장에 묶여 남는
+   * 높이보다 적은 줄만 보이지 않게).
+   */
+  const defectFitKey = [
+    nextText ?? '',
+    showsQtyInvalid,
+    showsOverrunNote,
+    isPlanAchieved,
+    outbox.rejection !== null,
+    duplicateRowKey !== null,
+    defectNotice ?? '',
+  ].join('|');
+  const defectListRef = useRef<HTMLUListElement>(null);
+  const defectPageSize = useFitCount(defectListRef, { fallback: 5, resetKey: defectFitKey });
+  const defectPage = useClientPage(defectRows, defectPageSize);
 
   const uomLabel = uom.labelOf(lot?.uomId ?? workOrder.data?.uomId) ?? '';
   const completedBoundary = completedLotPageBoundary(completedLots.data?.page);
@@ -2139,7 +2162,7 @@ export const ProductionFlowScreen = () => {
         {/* 작업지시량을 채워도 남은 LOT에 더 만들 수 있다 — 마감할 수 있다는 것을 먼저 알린다(④-1). */}
         {isPlanAchieved && <PuNote>{t.flow.work.planReached}</PuNote>}
         {/* 초과를 친 자리에서 바로 말한다(#1040). ⛔ 막지 않는다 — 초과 생산은 허용이다(✓확정 QA #27). */}
-        {isOverrun && !isQuantityLocked && parsedQty !== null && remaining !== null && (
+        {showsOverrunNote && remaining !== null && parsedQty !== null && (
           <PuNote>
             {remaining > 0
               ? t.overrun.notice(withUnit(parsedQty - remaining), withUnit(remaining))
@@ -2166,9 +2189,7 @@ export const ProductionFlowScreen = () => {
             <PuUnit>{uomLabel}</PuUnit>
           </div>
         </PuField>
-        {!isDefectOnly && parsedQty !== null && parsedQty <= 0 && (
-          <PuNote tone="bad">{t.flow.quantity.invalid}</PuNote>
-        )}
+        {showsQtyInvalid && <PuNote tone="bad">{t.flow.quantity.invalid}</PuNote>}
         {/*
          * 불량은 양품 아래 같은 화면에서 넣는다(omf-all-around#481 — 종전 ② 불량 등록 단계). ② 에서 [이전]으로
          * 돌아와 보면 이 LOT 에 보낸 불량(단말이 기억한 것)을 보기만 한다. 기억이 없으면 목록을 두지 않는다.
