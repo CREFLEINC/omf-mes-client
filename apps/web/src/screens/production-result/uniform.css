@@ -148,6 +148,11 @@
   font-weight: 700;
 }
 
+/* 가운데 단계 구획의 「불량 입력」 제목은 구획 제목(「실적 입력」)과 같은 크기다(omf-all-around#481 사용자 지시). */
+.pr-uniform .pr-step .pr-defects > .pr-sub h3 {
+  font-size: 17px;
+}
+
 .pr-uniform .pr-sub > .pu-btn,
 .pr-uniform .pr-sub > .pu-count,
 .pr-corr-defects > .pr-sub > .pu-btn {

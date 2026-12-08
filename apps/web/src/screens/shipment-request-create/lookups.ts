@@ -80,7 +80,6 @@ export const lookupKeys = {
   shipToPartners: ['shipment-request-create-lookups', 'ship-to-partners'] as const,
   businessUnits: ['shipment-request-create-lookups', 'business-units'] as const,
   warehouses: ['shipment-request-create-lookups', 'warehouses'] as const,
-  plants: ['shipment-request-create-lookups', 'plants'] as const,
   itemName: (itemId: number) => ['shipment-request-create-lookups', 'item-name', itemId] as const,
   uoms: ['shipment-request-create-lookups', 'uoms'] as const,
 };
@@ -169,7 +168,8 @@ export interface DataScope {
 export const businessUnitInScope = (
   businessUnitId: number,
   scopes: readonly DataScope[],
-): boolean => scopes.length === 0 || scopes.some((scope) => scope.businessUnitId === businessUnitId);
+): boolean =>
+  scopes.length === 0 || scopes.some((scope) => scope.businessUnitId === businessUnitId);
 
 /**
  * 고를 수 있는 창고인가(피처 012 FR-003 · Edge 「공장 줄만 있는 범위」).
@@ -233,8 +233,10 @@ export const useBusinessUnitOptions = (scopes: readonly DataScope[]): LookupResu
 /** 출고 창고 한 건 — 선택지와 「사업부를 바꾸면 비울 줄」 판정이 함께 쓴다. */
 export interface WarehouseEntry {
   value: string;
-  /** 「창고 이름 · 공장 이름」(시안 W0401-After) */
+  /** 「창고 코드 · 창고 이름」 — S/O 의 ERP 창고 코드와 맞대 볼 수 있게(사용자 결정 2026-12-08 안 A) */
   label: string;
+  /** 창고 코드 — S/O 줄의 ERP 창고 코드와 같으면 그 창고로 미리 채운다 */
+  warehouseCode: string;
   warehouseName: string;
   businessUnitId: number;
   plantId: number;
@@ -251,7 +253,7 @@ export interface WarehouseLookup {
 }
 
 /**
- * 출고 창고 — 창고 목록(활성)과 공장 이름을 받아 「창고 · 공장」으로 푼다.
+ * 출고 창고 — 창고 목록을 받아 「창고 코드 · 창고 이름」으로 푼다. 묶음 제목이 사업부라 공장 이름은 붙이지 않는다.
  *
  * ⚠ 창고 목록 계약에 사업부 조건이 없다 — 전부 받아 사업부·계정 범위로 거른다(`warehouseSelectable`).
  */
@@ -264,21 +266,11 @@ export const useWarehouseOptions = (scopes: readonly DataScope[]): WarehouseLook
         runRequest(() => client.GET('/mdm/warehouses', { params: { query: { page, size } } })),
       ),
   });
-  const plants = useQuery({
-    queryKey: lookupKeys.plants,
-    queryFn: () => runRequest(() => client.GET('/mdm/plants', { params: { query: {} } })),
-  });
-
-  const plantNames = new Map(
-    (plants.data?.items ?? []).map((plant) => [plant.plantId, plant.plantName]),
-  );
   const items = warehouses.data?.items ?? [];
   const toEntry = (warehouse: (typeof items)[number]): WarehouseEntry => ({
     value: String(warehouse.warehouseId),
-    label: t.lineTable.warehouseOption(
-      warehouse.warehouseName,
-      plantNames.get(warehouse.plantId) ?? t.values.unknown,
-    ),
+    label: t.lineTable.warehouseOption(warehouse.warehouseCode, warehouse.warehouseName),
+    warehouseCode: warehouse.warehouseCode,
     warehouseName: warehouse.warehouseName,
     businessUnitId: warehouse.businessUnitId,
     plantId: warehouse.plantId,
@@ -294,11 +286,9 @@ export const useWarehouseOptions = (scopes: readonly DataScope[]): WarehouseLook
     },
     nameOf: (warehouseId) =>
       items.find((warehouse) => String(warehouse.warehouseId) === warehouseId)?.warehouseName,
-    isError: warehouses.isError || plants.isError,
-    isLoading: warehouses.isPending || plants.isPending,
-    truncated:
-      warehouses.data?.truncated === true ||
-      (plants.data !== undefined && isTruncated(plants.data.page, plants.data.items.length)),
+    isError: warehouses.isError,
+    isLoading: warehouses.isPending,
+    truncated: warehouses.data?.truncated === true,
   };
 };
 

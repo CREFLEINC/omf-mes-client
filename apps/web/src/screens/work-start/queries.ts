@@ -25,6 +25,7 @@ import type { ListOrder } from '../../patterns/pop-list-order';
  * GET /mdm/workers?workerNo                       사번 확인 (공통 계약 · 귀속이지 인증이 아니다)
  * GET /production/work-sessions/{id}/workers      열린 세션의 지금 참여자
  * GET /quality/inspection-requests?workOrderId     끝나지 않은 PQC 검사 의뢰 (진입 단추의 조건)
+ * GET /production/material-consumptions?workOrderId  투입 기록이 있는가 (시작·재개 뒤 갈 화면)
  * ```
  *
  * 단말 기능 구성(`/mdm/terminals/{terminalId}/processes`)은 판정이 붙어 있어 `gating.ts` 가
@@ -294,6 +295,23 @@ export const useOpenSession = (
       return data.items[0] ?? null;
     },
   });
+};
+
+/**
+ * 이 작업지시에 투입 기록이 1건이라도 있는가 — 시작·재개 뒤 자재 투입을 건너뛰고 생산 작업으로 갈지 가른다
+ * (omf-all-around#480). 한 건만 묻는다.
+ */
+export const hasMaterialConsumption = async (
+  client: Client,
+  workOrderId: number,
+): Promise<boolean> => {
+  const data = await runRequest(() =>
+    client.GET('/production/material-consumptions', {
+      params: { query: { workOrderId, page: 1, size: 1 } },
+    }),
+  );
+
+  return data.items.length > 0;
 };
 
 /** 사번으로 작업자를 찾는다. 퇴사자도 받아야 「미등록」과 「퇴사」를 가른다. */

@@ -198,6 +198,11 @@ export type ScanOutcome =
    * 400 으로 거절할 것을 조회 응답의 LOT 유형으로 미리 막고 서버와 같은 문구를 보인다. 집행은 서버다.
    */
   | { kind: 'material-scan-off'; code: string; lotNo: string; itemId: number }
+  /**
+   * 이 작업지시로 출고되지 않은 자재 LOT 이다(omf-all-around#480). **담지 않는다** — 담아 두면 수량까지 넣은 뒤
+   * [투입 등록]에서 서버에 거절당한다. 집행은 서버다.
+   */
+  | { kind: 'not-issued'; code: string; lotNo: string }
   | { kind: 'ambiguous'; count: number }
   | { kind: 'not-found'; code: string };
 
@@ -225,6 +230,7 @@ export const applyScan = (draft: ScanDraft, outcome: ScanOutcome): ScanDraft => 
     case 'blocked-status':
     case 'blocked-lifecycle':
     case 'material-scan-off':
+    case 'not-issued':
     case 'ambiguous':
     case 'not-found':
       return draft;

@@ -25,13 +25,22 @@ export const productionResult = {
         '정정한 LOT 수량을 불러오지 못했습니다. 「다시 시도」를 누르세요. 그때까지 라벨에는 수량이 찍히지 않습니다.',
       enteredDefect: (qty: string, uom: string): string =>
         `불량량 ${qty}${uom === '' ? '' : ` ${uom}`}`,
+      /** [추가 투입](omf-all-around#480) — 투입 기록이 있는 작업지시는 자재 투입을 건너뛰고 이 화면으로 온다. 더 넣을 때 확인 뒤 자재 투입으로. */
+      extraInput: {
+        action: '추가 투입',
+        title: '추가 투입',
+        lead: (workOrderNo: string): string => `${workOrderNo}에 자재를 추가 투입하시겠습니까?`,
+        note: '자재 투입 화면으로 이동합니다.',
+        confirm: '추가 투입',
+        cancel: '취소',
+      },
       workOrderProgress: '작업지시 전체 진행',
       workOrderProgressText: (good: string, target: string, uom: string): string =>
         `양품량 ${good} / 계획량 ${target}${uom === '' ? '' : ` ${uom}`}`,
       /** 단계 표시(C-5). LOT마다 처음부터 반복한다. */
       stepsLabel: 'LOT 작업 단계',
       steps: { input: '실적 입력', defect: '불량 등록', scan: '라벨 스캔' },
-      /** ② · ③ 의 [이전](사용자 지시 2026-11-19). ① · ② 의 [확인]은 공통 문구(`common.confirm`)다. */
+      /** ② 라벨 스캔의 [이전](사용자 지시 2026-11-19, omf-all-around#481). ① 의 [확인]은 공통 문구(`common.confirm`)다. */
       toGood: '이전',
       /** 잔량은 지금 넣을 칸 곁에만 둔다(C-21). */
       remaining: (qty: string): string => `잔량 ${qty}`,
@@ -86,7 +95,7 @@ export const productionResult = {
       invalid: '0보다 큰 수량을 입력해 주세요.',
     },
     defects: {
-      title: '불량',
+      title: '불량 입력',
       add: '불량 추가',
       row: (index: number): string => `불량 ${String(index)}`,
       type: '불량 유형',
