@@ -291,17 +291,22 @@ export const productionWarehouseReplenishment: Translated<
       itemLot: 'Mặt hàng, LOT',
       qty: 'Số lượng xuất',
       issuedAt: 'Thời điểm xuất',
-      elapsed: 'Đã qua',
-      action: 'Nhận',
+      elapsed: 'Số ngày',
+      action: 'Xử lý',
     },
     lotCount: (item: string, count: number): string => `${item}, ${String(count)} LOT`,
     itemCount: (count: number): string => `${String(count)} mặt hàng`,
     expand: (no: string): string => `Mở mặt hàng của ${no}`,
     elapsed: (days: number): string => `${String(days)} ngày`,
-    receiveOne: 'Nhận từng phiếu',
+    receiveOne: 'Xử lý nhận',
+    sort: {
+      toDesc: 'Sắp xếp ngày giờ xuất giảm dần',
+      toAsc: 'Sắp xếp ngày giờ xuất tăng dần',
+      toNone: 'Bỏ sắp xếp ngày giờ xuất',
+    },
     pdaNote:
-      'Việc nhận được thực hiện tại hiện trường bằng PDA (nhập kho sản xuất). Chỉ dùng 「Nhận từng phiếu」 khi không thể dùng PDA.',
-    footNote: 'Tồn kho đã vào kho sản xuất khi xuất. Việc nhận chỉ ghi nhận hàng đã đến.',
+      'Việc nhận được xử lý tại hiện trường bằng PDA.\nChỉ nhận trên web quản lý khi không thể dùng PDA.',
+    footNote: 'Tồn kho đã vào kho sản xuất khi xuất.\nViệc nhận chỉ ghi nhận hàng đã đến.',
     empty: 'Không có phiếu xuất cần nhận',
   },
   receiveDialog: {
@@ -320,8 +325,7 @@ export const productionWarehouseReplenishment: Translated<
     reasonPlaceholder: 'Chọn lý do',
     receivedPlaceholder: 'Hãy nhập số lượng',
     exceptionTitle: 'Hướng dẫn nhận trên web quản lý',
-    exceptionWarning:
-      'Chỉ có thể nhận khi không thể dùng PDA. Hãy nhập số lượng thực tế đã nhận.',
+    exceptionWarning: 'Chỉ có thể nhận khi không thể dùng PDA. Hãy nhập số lượng thực tế đã nhận.',
     exceptionConfirm: 'Không thể dùng PDA nên nhận trên web quản lý.',
     exceptionRequired: 'Hãy đánh dấu ô xác nhận để nhận trên web quản lý.',
     qtyInvalid: (item: string, issued: string): string =>

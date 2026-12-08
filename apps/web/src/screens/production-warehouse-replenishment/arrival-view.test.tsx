@@ -72,10 +72,14 @@ describe('W-02-12 생산 창고 보충 — 도착 대기 보기', () => {
 
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.queryByRole('button', { name: /수령\(차이 없음\)/ })).toBeNull();
-    expect(screen.getByText(ta.pdaNote)).toBeInTheDocument();
-    /* 어떤 출고가 오는지 · 수령이 무엇을 기록하는지는 ⓘ 의 설명으로 읽힌다(관리웹 정리 시안 A). */
+    /* 어떤 출고가 오는지 · PDA 원칙과 수령이 무엇을 기록하는지는 ⓘ 의 설명으로 읽힌다. */
     expect(screen.getByRole('button', { name: ta.lead })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: ta.footNote })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: (name) =>
+          name.replace(/\s+/g, ' ') === `${ta.pdaNote} ${ta.footNote}`.replace(/\s+/g, ' '),
+      }),
+    ).toBeInTheDocument();
     expect(writesTo(writes, 'POST', '/shopfloor-receipts:bulk')).toHaveLength(0);
   });
 
@@ -102,11 +106,31 @@ describe('W-02-12 생산 창고 보충 — 도착 대기 보기', () => {
     await waitFor(() => expect(writesTo(writes, 'POST', '/arrivals/91:receive')).toHaveLength(1));
   });
 
-  it('US2-5 행을 누르면 하나씩 받기 창 — 받은 수량을 바꾸면 차이 안내와 사유 필수, 모든 줄을 …:receive 로 보낸다', async () => {
+  it('#472 출고일시 머리를 누르면 최신순 → 오래된순 → 정렬 없음으로 서버에 정렬을 보낸다', async () => {
+    const { user, gets } = setupScreen({ route: ARRIVAL });
+    await listTable();
+    const lastSort = (): string | null =>
+      gets
+        .filter((url) => url.pathname.endsWith('/arrivals'))
+        .at(-1)
+        ?.searchParams.get('sort') ?? null;
+    expect(lastSort()).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: ta.sort.toDesc }));
+    await waitFor(() => expect(lastSort()).toBe('issuedAt,desc'));
+    await user.click(screen.getByRole('button', { name: ta.sort.toAsc }));
+    await waitFor(() => expect(lastSort()).toBe('issuedAt,asc'));
+    await user.click(screen.getByRole('button', { name: ta.sort.toNone }));
+    await waitFor(() => expect(lastSort()).toBeNull());
+  });
+
+  it('US2-5 [수령 처리]로 연 창 — 받은 수량을 바꾸면 차이 안내와 사유 필수, 모든 줄을 …:receive 로 보낸다', async () => {
     const { user, writes } = setupScreen({ route: ARRIVAL });
 
-    /* 링크 아닌 칸(생산 창고)을 눌러도 열린다. */
+    /* 행의 다른 칸을 눌러서는 열리지 않는다 — 단추로만 연다(#472). */
     await user.click((await rowOf('SYN-GI-91')).getByText('합성 생산창고 A'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.click((await rowOf('SYN-GI-91')).getByRole('button', { name: ta.receiveOne }));
     const dialog = within(await screen.findByRole('dialog', { name: `${tr.title} SYN-GI-91` }));
     const qty = dialog.getByRole('textbox', { name: tr.receivedLabel('SYN-IT-1 합성 동선') });
     await user.click(dialog.getByRole('checkbox', { name: tr.exceptionConfirm }));

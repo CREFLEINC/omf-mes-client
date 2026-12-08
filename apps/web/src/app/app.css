@@ -15923,6 +15923,25 @@ dialog.layout-editor-dialog {
 }
 
 .replenishment-filter-row,
+/* 도착 대기 목록 제목 옆 ⓘ — 한 문장은 한 줄로(문장마다 줄바꿈, 사용자 지시 2026-12-08 · #472). */
+.replenishment-arrival-list .info-tip-anchor > [role='tooltip'] {
+  max-width: none;
+  white-space: pre-line;
+}
+
+/* 출고일시 머리 정렬 단추 — 출고 요청 현황 출고 완료일 단추와 같은 모양. */
+.replenishment-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
 /* 자재 수령 창 제목 옆 출고번호 — 제목보다 흐리고 가늘게(시안 2026-12-08). */
 .replenishment-dialog-title-no {
   margin-left: var(--space-2);

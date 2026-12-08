@@ -291,18 +291,26 @@ export const productionWarehouseReplenishment = {
       itemLot: '품목, LOT',
       qty: '출고 수량',
       issuedAt: '출고일시',
-      elapsed: '경과',
-      action: '받기',
+      elapsed: '경과일',
+      action: '처리',
     },
     lotCount: (item: string, count: number): string => `${item}, LOT ${String(count)}개`,
     itemCount: (count: number): string => `${String(count)}품목`,
     expand: (no: string): string => `${no} 품목 펼치기`,
     elapsed: (days: number): string => `${String(days)}일`,
-    receiveOne: '하나씩 받기',
-    /** 목록 위 안내(omf-all-around#472) — 수령은 현장 PDA 가 원칙, 관리웹은 예외. */
+    receiveOne: '수령 처리',
+    sort: {
+      toDesc: '출고일시 내림차순 정렬',
+      toAsc: '출고일시 오름차순 정렬',
+      toNone: '출고일시 정렬 해제',
+    },
+    /*
+     * 목록 제목 옆 ⓘ 말풍선(omf-all-around#472 · 사용자 정정 2026-12-08) — 수령은 현장 PDA 가 원칙, 관리 웹은 예외.
+     * 한 문장은 한 줄로 보이게 문장 사이를 줄바꿈으로 나눈다.
+     */
     pdaNote:
-      '수령은 현장 PDA(생산창고 입고)에서 합니다. PDA를 쓸 수 없을 때만 「하나씩 받기」로 받으세요.',
-    footNote: '출고 때 재고는 이미 생산 창고에 들어왔습니다. 수령은 도착을 기록합니다.',
+      '수령은 현장 PDA에서 처리합니다.\nPDA 사용이 불가한 경우에만 관리 웹에서 수령해주세요.',
+    footNote: '출고 때 재고는 이미 생산 창고에 들어왔습니다.\n수령은 도착을 기록합니다.',
     empty: '받을 출고가 없습니다',
   },
   receiveDialog: {

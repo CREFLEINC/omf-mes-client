@@ -9,7 +9,7 @@ import { InfoTip } from '../../patterns/info-tip';
 import { Select } from '../../patterns/select';
 import type { ReplenishmentArrival, ReplenishmentSettings } from './api-types';
 import { hasChangedFilters } from '../../patterns/filter-more';
-import { EMPTY_ARRIVAL, type ArrivalFilters } from './filters';
+import { EMPTY_ARRIVAL, nextArrivalSort, type ArrivalFilters } from './filters';
 import { OriginChip } from './progress-view';
 import { replenishmentKeys, useArrivalList, useLocationNames } from './queries';
 import { ReceiveDialog } from './receive-dialog';
@@ -195,12 +195,9 @@ export const ArrivalView = ({
     const total = list.data.page.total;
     return (
       <>
-        <p className="iqc-inspection-action-note" data-tone="info">
-          <Icon name="info" size={16} aria-hidden />
-          {ta.pdaNote}
-        </p>
         <div className="replenishment-table-scroll replenishment-box">
-          <table className="replenishment-table is-wrap-head" aria-label={ta.listLabel}>
+          {/* 머리 · 품목/LOT 은 한 줄로(사용자 지시 2026-12-08 · #472). 글자 칸 본문은 전 화면 규칙대로 왼쪽. */}
+          <table className="replenishment-table" aria-label={ta.listLabel}>
             <thead>
               <tr>
                 <th scope="col">{ta.columns.goodsIssueNo}</th>
@@ -212,11 +209,44 @@ export const ArrivalView = ({
                 <th scope="col" className="is-number">
                   {ta.columns.qty}
                 </th>
-                <th scope="col">{ta.columns.issuedAt}</th>
-                <th scope="col">{ta.columns.elapsed}</th>
-                <th scope="col">
-                  <span className="visually-hidden">{ta.columns.action}</span>
+                <th
+                  scope="col"
+                  aria-sort={
+                    filters.sort === 'desc'
+                      ? 'descending'
+                      : filters.sort === 'asc'
+                        ? 'ascending'
+                        : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    className="replenishment-sort"
+                    aria-label={
+                      filters.sort === ''
+                        ? ta.sort.toDesc
+                        : filters.sort === 'desc'
+                          ? ta.sort.toAsc
+                          : ta.sort.toNone
+                    }
+                    onClick={() => onSearch({ ...filters, sort: nextArrivalSort(filters.sort) })}
+                  >
+                    {ta.columns.issuedAt}
+                    <Icon
+                      name={
+                        filters.sort === 'desc'
+                          ? 'arrow_downward'
+                          : filters.sort === 'asc'
+                            ? 'arrow_upward'
+                            : 'unfold_more'
+                      }
+                      size={16}
+                      aria-hidden
+                    />
+                  </button>
                 </th>
+                <th scope="col">{ta.columns.elapsed}</th>
+                <th scope="col">{ta.columns.action}</th>
               </tr>
             </thead>
             <tbody>
@@ -225,12 +255,8 @@ export const ArrivalView = ({
                 const [only] = row.lines;
                 const late = row.elapsedDays >= ELAPSED_WARN_DAYS;
                 return (
-                  /* 행 어디를 눌러도 하나씩 받기 창(C-1). 키보드는 「하나씩 받기」 단추가 맡는다. */
-                  <tr
-                    key={row.goodsIssueId}
-                    className="is-clickable"
-                    onClick={() => setReceiving(row)}
-                  >
+                  /* 수령 창은 [수령 처리] 단추로만 연다 — 행 누르기와 겹치지 않게(사용자 지시 2026-12-08 · #472). */
+                  <tr key={row.goodsIssueId}>
                     <td className="replenishment-code">{row.goodsIssueNo}</td>
                     <td className="replenishment-code">{row.issueRequestNo}</td>
                     <td data-align="center">
@@ -240,7 +266,7 @@ export const ArrivalView = ({
                     <td>
                       {locationNames.get(row.destinationLocationId) ?? row.destinationLocationCode}
                     </td>
-                    <td className="is-wrap">{itemCell(row)}</td>
+                    <td>{itemCell(row)}</td>
                     <td data-align="end" className="is-number">
                       {/* 한 품목(여러 LOT 포함)이면 출고 수량 합, 여러 품목이면 단위가 갈려 더하지 않는다. */}
                       {distinctItems(row) === 1 && only !== undefined
@@ -255,14 +281,7 @@ export const ArrivalView = ({
                       {ta.elapsed(row.elapsedDays)}
                     </td>
                     <td data-align="center">
-                      <Button
-                        variant="outlined"
-                        size="sm"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setReceiving(row);
-                        }}
-                      >
+                      <Button variant="outlined" size="sm" onClick={() => setReceiving(row)}>
                         {ta.receiveOne}
                       </Button>
                     </td>
@@ -292,7 +311,7 @@ export const ArrivalView = ({
     <>
       {filterBar}
       {/* 목록 상자 — 맨 위 「이름 · 건수」 제목 줄. 입고 관리 목록과 같은 짜임(사용자 지시 2026-12-06). */}
-      <section className="pane list-only-pane" aria-label={ta.listLabel}>
+      <section className="pane list-only-pane replenishment-arrival-list" aria-label={ta.listLabel}>
         <div className="po-board-list-head">
           <h2 className="pane-title">{ta.listLabel}</h2>
           {list.data !== undefined && !list.isError && (
@@ -300,8 +319,8 @@ export const ArrivalView = ({
               {messages.common.paneList.count(list.data.page.total)}
             </span>
           )}
-          {/* 수령은 재고를 옮기지 않고 도착만 기록한다 — 표 아래 따로 떠 있던 ⓘ 를 제목 줄로(#472 화면 정리). */}
-          <InfoTip text={ta.footNote} />
+          {/* 수령은 현장 PDA 가 원칙 · 수령은 도착만 기록한다 — 목록 위 안내 줄을 ⓘ 말풍선으로 합쳤다(#472 사용자 지시). */}
+          <InfoTip text={`${ta.pdaNote}\n${ta.footNote}`} />
         </div>
         {body()}
       </section>
