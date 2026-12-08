@@ -2189,7 +2189,13 @@ export const ProductionFlowScreen = () => {
              * 「LOT 없음」은 서버가 비었다고 답했을 때만 말한다. 불러오는 중이거나 못 불러왔으면 「없다」고
              * 단정하지 않는다. 두 안내가 겹치면 한 줄로 합친다(사용자 지시 2026-11-16).
              */
-            <PuNote>{isPlanAchieved ? t.flow.work.planReachedNoLot : t.flow.work.noLot}</PuNote>
+            <PuNote>
+              {isPlanAchieved
+                ? t.flow.work.planReachedNoLot
+                : isWorkFinished
+                  ? t.flow.work.finishedNoLot
+                  : t.flow.work.noLot}
+            </PuNote>
           ) : null}
           {sessionNote}
           {/* 넣을 LOT이 없어도 불량만 등록할 수는 있다(LOT 없이 저장하는 불량, 마감 전). */}

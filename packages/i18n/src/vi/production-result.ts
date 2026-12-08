@@ -25,6 +25,8 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       noLot: 'Không có LOT có thể sản xuất nên chỉ có thể đăng ký lỗi.',
       planReachedNoLot:
         'Đã đạt số lượng lệnh và không còn LOT có thể sản xuất. Chỉ có thể đóng lệnh sản xuất hoặc đăng ký lỗi.',
+      finishedNoLot:
+        'Không còn LOT có thể sản xuất. Chỉ có thể đóng lệnh sản xuất hoặc đăng ký lỗi.',
       noWorkOrder: 'Chưa chỉ định lệnh sản xuất.',
       noWorkOrderHint: 'Vui lòng chọn lệnh ở danh sách lệnh sản xuất.',
       planReached: 'Đã đạt số lượng lệnh. Có thể đóng lệnh sản xuất.',

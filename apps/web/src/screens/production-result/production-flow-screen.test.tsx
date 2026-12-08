@@ -2219,7 +2219,8 @@ describe('ProductionFlowScreen · 작업 세션 자동 종료', () => {
 
     await completeCurrentLot(user);
 
-    await screen.findByText(t.flow.work.noLot, { exact: false });
+    /* 마지막 LOT 을 마감했으니 「작업지시 마감 또는 불량 등록」 안내다(omf-all-around#477). */
+    await screen.findByText(t.flow.work.finishedNoLot, { exact: false });
     expect(screen.queryByText(t.flow.session.failed)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.flow.session.retry })).not.toBeInTheDocument();
     expect(writes.some((request) => pathOf(request).endsWith(':end'))).toBe(false);
@@ -2995,6 +2996,9 @@ describe('ProductionFlowScreen 불량', () => {
       await within(actionBarNow()).findByRole('button', { name: t.flow.woClose.button }),
     ).toBeInTheDocument();
     const open = await screen.findByRole('button', { name: t.flow.defects.saveOnly });
+    /* 계획량 미달이어도 「불량 등록만 가능」이라 하지 않는다 — 마감도 할 수 있다. */
+    expect(screen.getByText(t.flow.work.finishedNoLot)).toBeInTheDocument();
+    expect(screen.queryByText(t.flow.work.noLot)).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: t.flow.defects.title })).not.toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: t.flow.work.steps.defect }),
