@@ -5171,8 +5171,16 @@ dialog.routing-history-dialog {
   gap: var(--space-1);
 }
 
-.work-order-close-filter {
+/*
+ * 조회 상자 — 「조건 더보기」로 펼친 줄의 위아래가 비지 않게(사용자 지시 2026-12-08). 공용 `.filter-bar` 아래 여백(16px)이
+ * 이 규칙을 덮어 줄 간격 16 + 16 이 되던 것을 걷고, 줄 사이는 12px 하나만 둔다.
+ */
+.filter-bar.work-order-close-filter {
   margin-bottom: 0;
+}
+
+.pane.work-order-close-filter-pane {
+  row-gap: var(--space-3);
 }
 
 /* 「조건 더보기」에 접힌 칸에 걸린 조건 칩 — 구획 사이 간격(grid gap)만 둔다(C-6). */

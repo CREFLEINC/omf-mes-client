@@ -48,7 +48,6 @@ import {
   workOrderCloseReadinessInputFrom,
   type WorkOrderCloseInputDraft,
 } from './close-input-draft';
-import { WorkOrderCloseInputPane } from './close-input-pane';
 import {
   CLOSABLE_WORK_ORDER_STATUSES,
   workOrderCloseBlockers,
@@ -56,12 +55,15 @@ import {
   type WorkOrderCloseCompletionJudgment,
 } from './close-readiness';
 import { toWorkOrderCloseRequest } from './close-request';
-import { WorkOrderCloseStatusPane, type WorkOrderCloseStatusPaneState } from './close-status-pane';
+import {
+  countWorkOrderCloseTodos,
+  WorkOrderCloseTodoPane,
+  type WorkOrderCloseTodoState,
+} from './close-todo-pane';
 import {
   WorkOrderCloseDetailSummaryPane,
   type WorkOrderCloseDetailSummaryState,
 } from './detail-summary-pane';
-import { WorkOrderCloseOutboundItemsPane } from './outbound-items-pane';
 import {
   toWorkOrderCloseDailyLoadCause,
   WorkOrderCloseDailyResultsPane,
@@ -82,13 +84,13 @@ import {
   useWorkOrderCloseDetail,
   useWorkOrderCloseOpenLots,
   useWorkOrderCloseOpenSession,
-  useWorkOrderCloseOutboundItemSettings,
   useWorkOrderCloseProductionOrders,
   type WorkOrderCloseDetailFact,
   type WorkOrderCloseOpenLots,
   type WorkOrderCloseOpenSessionView,
-  type WorkOrderCloseOutboundItemSetting,
 } from './queries';
+import { useProductionLineLookup } from '../work-order-progress/lookups';
+import './detail-sheet.css';
 
 /** P/O 목록을 다 받지 못했으면(받는 중 · 실패 · 일부만) P/O 칸을 잠근다 — 칸 아래 안내문은 두지 않는다. */
 const isProductionOrderLookupIncomplete = (
@@ -141,31 +143,6 @@ export const toWorkOrderCloseDetailScreenState = ({
   if (isError) return { kind: 'UNAVAILABLE' };
   if (detail === undefined) return { kind: 'UNAVAILABLE' };
   return { kind: 'RESOLVED', detail, unitLabel };
-};
-
-interface OutboundQuerySnapshotSource {
-  selectedWorkOrderId: number | null;
-  isFetching: boolean;
-  isError: boolean;
-  settings: readonly WorkOrderCloseOutboundItemSetting[] | undefined;
-}
-
-export type WorkOrderCloseOutboundScreenState =
-  | { kind: 'HIDDEN' }
-  | { kind: 'CHECKING' }
-  | { kind: 'UNAVAILABLE' }
-  | { kind: 'READY'; settings: readonly WorkOrderCloseOutboundItemSetting[] };
-
-export const toWorkOrderCloseOutboundScreenState = ({
-  selectedWorkOrderId,
-  isFetching,
-  isError,
-  settings,
-}: OutboundQuerySnapshotSource): WorkOrderCloseOutboundScreenState => {
-  if (selectedWorkOrderId === null) return { kind: 'HIDDEN' };
-  if (isFetching) return { kind: 'CHECKING' };
-  if (isError || settings === undefined) return { kind: 'UNAVAILABLE' };
-  return { kind: 'READY', settings };
 };
 
 interface WorkOrderCloseExecutionRequestSource {
@@ -283,7 +260,8 @@ export const WorkOrderCloseCandidateScreen = () => {
   const status = useWorkOrderCloseCodeValues(WORK_ORDER_CLOSE_CODE_GROUPS.status);
   const productionOrders = useWorkOrderCloseProductionOrders();
   const reasons = useWorkOrderCloseCodeValues(WORK_ORDER_CLOSE_CODE_GROUPS.varianceReason);
-  const outboundSettings = useWorkOrderCloseOutboundItemSettings();
+  /* 머리 표 생산라인 칸 — W/O 진행현황과 같은 이름표(「코드 · 이름」). */
+  const lines = useProductionLineLookup();
   const initialization = useMemo(
     () =>
       toWorkOrderCloseFilterInitialization({
@@ -334,6 +312,10 @@ export const WorkOrderCloseCandidateScreen = () => {
   const openSession = useWorkOrderCloseOpenSession(closeSelectedWorkOrderId);
   const openLots = useWorkOrderCloseOpenLots(closeSelectedWorkOrderId);
   const [forceEndTarget, setForceEndTarget] = useState<WorkOrderCloseOpenSessionView | null>(null);
+  const statusLabel = (code: string): string => {
+    const value = status.data?.items.find((item) => item.code === code);
+    return value === undefined ? code : toWorkOrderCloseCodeLabel(value);
+  };
   const listSplit = usePaneSplit('omf-mes:work-order-close:list', 0.4);
   /* 목록 | 상세 공용 분할 — [좌우 | 상하] 배치 단추와 상하일 때 목록 높이 막대(입고 관리와 같은 짜임 · #360). */
   const { splitRef, aboveRef } = useFitToViewport();
@@ -362,6 +344,12 @@ export const WorkOrderCloseCandidateScreen = () => {
   ) : initialization.kind === 'UNAVAILABLE' ? (
     <AlertBanner variant="warning">{initialization.statusUnavailableReason}</AlertBanner>
   ) : null;
+  const selectedItemId = candidates.find(
+    (item) => item.workOrderId === state.selectedWorkOrderId,
+  )?.itemId;
+  const selectedItemReference = itemNames.items.find((item) => item.itemId === selectedItemId);
+  const selectedItemLabel =
+    selectedItemReference?.status === 'named' ? selectedItemReference.label : null;
   const detailUom =
     detail.data === undefined ? null : resolveWorkOrderCloseUomReference(uoms, detail.data.uomId);
   const detailState = toWorkOrderCloseDetailScreenState({
@@ -371,13 +359,6 @@ export const WorkOrderCloseCandidateScreen = () => {
     detail: detail.data,
     unitLabel: detailUom?.kind === 'named' ? detailUom.label : null,
   });
-  const outboundState = toWorkOrderCloseOutboundScreenState({
-    selectedWorkOrderId: closeSelectedWorkOrderId,
-    isFetching: outboundSettings.isFetching,
-    isError: outboundSettings.isError,
-    settings: outboundSettings.data,
-  });
-  const readyOutboundSettings = outboundState.kind === 'READY' ? outboundState.settings : [];
   const detailPaneState: WorkOrderCloseDetailSummaryState =
     detailState.kind === 'NOT_SELECTED'
       ? {
@@ -465,7 +446,7 @@ export const WorkOrderCloseCandidateScreen = () => {
               CLOSABLE_WORK_ORDER_STATUSES.includes(detailState.detail.statusCode),
           ),
         );
-  let readinessState: WorkOrderCloseStatusPaneState | null = null;
+  let readinessState: WorkOrderCloseTodoState | null = null;
   if (checking) readinessState = { kind: 'CHECKING' };
   else if (unavailableState !== null)
     readinessState = {
@@ -507,7 +488,6 @@ export const WorkOrderCloseCandidateScreen = () => {
     : openLots.isPending
       ? 'CHECKING'
       : openLots.data;
-  const closeWarnings = toWorkOrderCloseWarnings({ detailState, openLots: openLotsSource });
   /* 확인 팝업은 남는 LOT 번호를 안내 문장에서 떼어 줄마다 보인다 — 나머지 안내는 화면 배너와 같다. */
   const isOpenLotsKnown = detailState.kind === 'RESOLVED' && typeof openLotsSource === 'object';
   const confirmOpenLotNos = isOpenLotsKnown ? openLotsSource.lotNos : [];
@@ -527,6 +507,7 @@ export const WorkOrderCloseCandidateScreen = () => {
         /* 마감 실행 부품도 W/O 번호를 키로 쓴다 — 같은 부모 안에서 키가 겹치지 않게 앞말을 붙인다. */
         key={`daily-${String(state.selectedWorkOrderId)}`}
         unitLabel={dailyUom?.kind === 'named' ? dailyUom.label : null}
+        hideOrderFacts={!closedView}
         state={
           dailyResults.data !== undefined
             ? {
@@ -634,10 +615,7 @@ export const WorkOrderCloseCandidateScreen = () => {
               collapse={listCollapse}
             />
           }
-          rows={toWorkOrderCloseCandidateRows(candidates, itemNames.items, uoms, (code) => {
-            const value = status.data?.items.find((item) => item.code === code);
-            return value === undefined ? code : toWorkOrderCloseCodeLabel(value);
-          })}
+          rows={toWorkOrderCloseCandidateRows(candidates, itemNames.items, uoms, statusLabel)}
           selectedWorkOrderId={state.selectedWorkOrderId}
           isLoading={initialization.kind === 'CHECKING' || candidate.isFetching}
           loadError={loadError}
@@ -712,15 +690,30 @@ export const WorkOrderCloseCandidateScreen = () => {
             {dailyResultsPane}
           </div>
         ) : (
-          <div className="work-order-close-detail">
-            <WorkOrderCloseDetailSummaryPane state={detailPaneState} />
-            {judgment === null ? null : (
-              <WorkOrderCloseInputPane
+          /*
+           * 마감 상세(사용자 결정 2026-12-08 안 A) — 머리 표 → 마감 전 할 일 → 일자별 실적을 한 칸 안에 쌓고, 단추 줄은 칸 아래에
+           * 붙어 늘 보인다. 예전의 ERP 송신 항목(전역 설정 읽기 표시)은 이 W/O 에서 바꿀 수 없는 값이라 뺐다.
+           */
+          <section
+            aria-label={messages.workOrderClose.detailSummary.pane}
+            className="pane po-board-pane work-order-close-sheet"
+          >
+            <WorkOrderCloseDetailSummaryPane
+              state={detailPaneState}
+              statusLabel={statusLabel}
+              lineLabel={(lineId) => lines.labelOf(lineId)}
+              itemLabel={selectedItemLabel}
+            />
+            {readinessState === null ? null : (
+              <WorkOrderCloseTodoPane
+                state={readinessState}
                 completionJudgment={judgment}
                 draft={inputDraft}
                 reasonOptions={reasonOptions}
-                reasonUnavailableReason={null}
                 isReasonPrefilled={isReasonPrefilled}
+                openSessions={openSession.data?.sessions ?? []}
+                onRecheckSessions={() => void openSession.refetch()}
+                onForceEnd={setForceEndTarget}
                 onRemainderDispositionChange={(value) =>
                   updateDraft((current) => setWorkOrderCloseRemainderDisposition(current, value))
                 }
@@ -732,29 +725,7 @@ export const WorkOrderCloseCandidateScreen = () => {
                 }
               />
             )}
-            {readinessState === null ? null : (
-              <WorkOrderCloseStatusPane
-                state={readinessState}
-                openSessions={openSession.data?.sessions ?? []}
-                onRecheckSessions={() => void openSession.refetch()}
-                onForceEnd={setForceEndTarget}
-              />
-            )}
             {dailyResultsPane}
-            {outboundState.kind === 'HIDDEN' ? null : (
-              <WorkOrderCloseOutboundItemsPane
-                settings={readyOutboundSettings}
-                isLoading={outboundState.kind === 'CHECKING'}
-                loadError={
-                  outboundState.kind === 'UNAVAILABLE' ? (
-                    <LoadErrorAlert
-                      error={outboundSettings.error}
-                      onRetry={() => void outboundSettings.refetch()}
-                    />
-                  ) : null
-                }
-              />
-            )}
             {state.selectedWorkOrderId === null ? null : (
               <WorkOrderCloseExecution
                 key={state.selectedWorkOrderId}
@@ -762,7 +733,8 @@ export const WorkOrderCloseCandidateScreen = () => {
                 workOrderNo={detailState.kind === 'RESOLVED' ? detailState.detail.workOrderNo : ''}
                 request={executionRequest}
                 details={confirmDetails}
-                warnings={closeWarnings}
+                remainingCount={judgment === null ? null : countWorkOrderCloseTodos(blockers)}
+                isChecking={detailState.kind === 'CHECKING' || checking || isCheckingOpenLots}
                 openLotNos={confirmOpenLotNos}
                 confirmWarnings={confirmWarnings}
                 onClearSelection={() => dispatch({ type: 'CLEAR_SELECTION' })}
@@ -772,7 +744,7 @@ export const WorkOrderCloseCandidateScreen = () => {
                 canFinalize={canFinalize}
               />
             )}
-          </div>
+          </section>
         )}
       </div>
       {forceEndTarget === null ? null : (

@@ -21,48 +21,43 @@ export const workOrderClose = {
   menuPath: '생산 관리 › W/O 마감',
   detailSummary: {
     pane: '작업지시 마감 상세 요약',
-    heading: '작업지시 마감 상세',
     loading: '작업지시 마감 상세를 불러오는 중입니다.',
     selection: {
-      title: '마감할 W/O를 선택하세요.',
-      description: '후보 목록에서 W/O를 선택하면 상세 집계를 확인할 수 있습니다.',
-    },
-    groups: {
-      order: '작업지시 기본 정보',
-      progress: '생산 실적 요약',
-      preIssuedLots: '선발행 LOT 요약',
+      title: '마감할 MES W/O를 선택하세요.',
+      description: '후보 목록에서 MES W/O를 선택하면 상세 집계를 확인할 수 있습니다.',
     },
     fields: {
-      workOrderNo: 'W/O 번호',
+      workOrderNo: 'MES W/O 번호',
+      statusCode: '상태',
+      itemCode: '품목코드',
+      itemName: '품목명',
+      /* ERP 에서 받은 생산 오더 — 생산 관리에서는 「ERP W/O」라 부른다(사용자 지시 2026-12-08, 구매 발주 P/O 와 겹치지 않게). */
+      productionOrder: 'ERP W/O',
+      productionLine: '생산라인',
+      plannedPeriod: '계획 기간',
       orderQty: '지시 수량',
-      goodQty: '양품 수량',
-      defectQty: '불량 수량',
-      holdQty: '보류량',
-      scrapQty: '스크랩 수량',
-      reworkQty: '재작업 수량',
+      goodQty: '양품',
+      defectQty: '불량',
+      holdQty: '보류',
+      scrapQty: '스크랩',
+      reworkQty: '재작업',
       achievementRate: '달성률',
       varianceQty: '차이 수량',
       shortfallQty: '미달 수량',
       overageQty: '초과 수량',
-      judgment: '마감 판정',
-      slotCount: '선발행 LOT 전체',
-      withResultCount: '실적 있음',
-      withoutResultCount: '실적 없음',
+      judgment: '판정',
+      /** 실적 없는 선발행 LOT — 마감과 함께 폐번된다. 0 이면 칸을 두지 않는다. */
+      voidedLots: '폐번될 선발행 LOT',
+      progress: '생산 실적',
     },
     judgments: { UNDER: '미달', NORMAL: '정상', OVER: '초과' },
-    values: { notConfirmed: '미확정', unitNotConfirmed: '단위 미확정' },
+    values: { notConfirmed: '미확정', unitNotConfirmed: '단위 미확정', blank: '—' },
     units: { percent: '%', count: '건' },
-    empty: {
-      progressTitle: '생산 실적 집계가 미확정입니다.',
-      progressDescription: '집계가 확인되면 수량과 마감 판정을 표시합니다.',
-      preIssuedLotsTitle: '선발행 LOT 집계가 미확정입니다.',
-      preIssuedLotsDescription: '집계가 확인되면 슬롯 건수를 표시합니다.',
-    },
   },
   candidateList: {
     pane: '마감 후보 작업지시 목록',
     fields: {
-      workOrderNo: 'W/O 번호',
+      workOrderNo: 'MES W/O 번호',
       item: '품목',
       itemCode: '품목코드',
       itemName: '품목명',
@@ -138,7 +133,8 @@ export const workOrderClose = {
   },
   filter: {
     pane: '마감 후보 조회 조건',
-    productionOrder: 'P/O',
+    /* ERP 에서 받은 생산 오더(사용자 지시 2026-12-08). */
+    productionOrder: 'ERP W/O',
     plannedStartFrom: '계획 시작일(부터)',
     plannedStartTo: '계획 시작일(까지)',
     status: '마감 상태',
@@ -231,35 +227,41 @@ export const workOrderClose = {
       forceEndFor: (terminal: string): string => `${terminal} 세션 강제 종료`,
       recheck: '다시 확인',
     },
-    heading: '현재 입력 상태',
-    loading: '현재 입력 조건을 확인하는 중입니다.',
-    complete: '현재 입력 조건이 모두 갖춰졌습니다.',
-    blockers: {
-      STATUS_NOT_CLOSABLE:
-        '이 작업지시는 지금 상태에서 마감할 수 없습니다. 진행, 중단, 완료 상태인 작업지시만 마감할 수 있으니, 목록의 상태를 확인하세요.',
-      OPEN_SESSION: '열린 작업 세션(중단 포함)이 있어 마감할 수 없습니다.',
-      REMAINDER_DISPOSITION_REQUIRED:
-        '미달이라 잔량 처리를 골라야 마감할 수 있습니다. 위 「잔량 처리」에서 이월 또는 소멸을 고르세요.',
-      VARIANCE_REASON_REQUIRED:
-        '미달이나 초과라 변동 사유를 골라야 마감할 수 있습니다. 위 「변동 사유」에서 고르세요.',
+    loading: '마감 조건을 확인하는 중입니다.',
+    notClosable:
+      '이 작업지시는 지금 상태에서 마감할 수 없습니다. 진행, 중단, 완료 상태인 작업지시만 마감할 수 있으니, 목록의 상태를 확인하세요.',
+  },
+  /**
+   * 마감 전 할 일(사용자 결정 2026-12-08 안 A) — 막힘과 입력을 한 목록으로. 막힘 하나가 한 줄이고, 그 줄에서 바로 고른다.
+   * 끝낸 줄에는 ✓ 가 붙는다. 막힘 문구가 다른 곳(「위 잔량 처리」)을 가리키지 않게 줄 이름이 곧 할 일이다.
+   */
+  todo: {
+    pane: '마감 전 할 일',
+    remaining: (count: number): string => `남은 일 ${String(count)}개`,
+    allDone: '모두 끝남',
+    done: '끝남',
+    pending: '남음',
+    session: {
+      title: '작업 세션 종료',
+      none: '열린 작업 세션 없음',
+      /** 막힘은 있는데 세션 목록을 받지 못했을 때. */
+      unlisted: '열린 작업 세션이 있습니다.',
+      startedAt: (at: string): string => `${at} 시작`,
     },
   },
+  /** 상세 창 아래 붙은 단추 줄의 왼쪽 글. 남은 일이 있으면 `todo.remaining`. */
+  actionBar: {
+    ready: '마감할 수 있습니다',
+    checking: '마감 조건을 확인하는 중입니다',
+  },
   input: {
-    pane: '작업지시 마감 입력',
-    heading: '마감 입력',
-    classification: {
-      label: '수량 판정',
-      SHORTFALL: '미달',
-      EXACT: '정상',
-      OVERAGE: '초과',
-    },
     remainder: {
       legend: '잔량 처리',
       CARRY_OVER: '이월',
       WRITE_OFF: '소멸',
       /* 서버가 이월 W/O 를 만들지 않는다 — 고르기만 하면 잔량이 다시 편성될 것으로 오해한다. */
       carryOverNote: (menuPath: string): string =>
-        `이월 W/O 는 자동으로 만들어지지 않습니다 — ${menuPath}에서 새로 편성하세요.`,
+        `이월 MES W/O 는 자동으로 만들어지지 않습니다 — ${menuPath}에서 새로 편성하세요.`,
     },
     reason: {
       label: '변동 사유',
@@ -274,24 +276,6 @@ export const workOrderClose = {
       placeholder: '잔량을 소멸 처리하는 이유',
       help: '소멸은 다른 전표를 만들지 않습니다. 이유를 남기면 마감 비고로 저장됩니다.',
     },
-  },
-  outboundItems: {
-    pane: '작업지시 마감 ERP 송신 항목',
-    heading: 'ERP 송신 항목',
-    group: 'ERP 송신 항목 현황',
-    /** 전역 설정이다 — 마감 한 건이 바꾸지 않는다(규범 4: 바꿀 수 없는 것에는 근거가 함께 보인다). */
-    lead: '전역 송신 설정입니다. 마감 요청에 싣지 않으며, 바꾸려면 연계 설정 화면에서 합니다.',
-    state: {
-      on: '송신',
-      off: '송신 안 함',
-    },
-    loading: 'ERP 송신 항목 설정을 불러오는 중입니다.',
-    empty: {
-      title: '설정된 ERP 송신 항목이 없습니다.',
-      description: '설정을 다시 불러와 확인하세요.',
-    },
-    lockedFallback: '이 송신 항목은 변경할 수 없습니다.',
-    sendTiming: (note: string): string => `송신 시점: ${note}`,
   },
   /** 관리웹에서 열린 세션을 닫는 주의 창 — 그 단말에 무엇이 일어나는지 누르기 전에 알린다. */
   forceEnd: {
@@ -323,7 +307,7 @@ export const workOrderClose = {
   dailyResults: {
     pane: '일자별 실적',
     loading: '일자별 실적을 불러오는 중입니다.',
-    lead: '이 W/O 실적을 작업일과 교대별로 모았습니다. 작업일은 교대가 시작한 공장 날짜(야간은 전날)이고, 수량은 정정을 반영한 값입니다.',
+    lead: '이 MES W/O 실적을 작업일과 교대별로 모았습니다. 작업일은 교대가 시작한 공장 날짜(야간은 전날)이고, 수량은 정정을 반영한 값입니다.',
     loadFailedTitle: '일자별 실적을 불러오지 못했습니다',
     loadFailed: '마감 입력은 그대로 쓸 수 있습니다. 다시 시도를 누르세요.',
     refetchFailed:
