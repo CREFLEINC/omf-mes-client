@@ -15970,6 +15970,11 @@ dialog.layout-editor-dialog {
   transform: rotate(180deg);
 }
 
+/* 자재 수령 창 — 받은 수량이 달라 차이 사유가 필수인데 비어 있으면 연한 빨간 바탕(팝업 공통 시안 B안 · #472). */
+.replenishment-required-empty [role='combobox'] {
+  background: var(--semantic-error-container);
+}
+
 /* 자재 수령 창 제목 옆 출고번호 — 제목보다 흐리고 가늘게(시안 2026-12-08). */
 .replenishment-dialog-title-no {
   margin-left: var(--space-2);

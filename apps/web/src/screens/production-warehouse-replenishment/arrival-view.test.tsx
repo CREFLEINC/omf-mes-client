@@ -134,8 +134,16 @@ describe('W-02-12 생산 창고 보충 — 도착 대기 보기', () => {
     const dialog = within(await screen.findByRole('dialog', { name: `${tr.title} SYN-GI-91` }));
     const qty = dialog.getByRole('textbox', { name: tr.receivedLabel('SYN-IT-1 합성 동선') });
     await user.click(dialog.getByRole('checkbox', { name: tr.exceptionConfirm }));
+    const reason = dialog.getByRole('combobox', { name: tr.reasonLabel('SYN-IT-1 합성 동선') });
+    expect(reason).not.toHaveAttribute('aria-required', 'true');
     await user.type(qty, '28');
-    expect(dialog.getByText(tr.diff('2 KG'))).toBeInTheDocument();
+    /* 차이 안내는 파란 안내 줄, 사유는 필수 — 머리 빨간 * · 빈 칸 빨간 바탕(#472). */
+    expect(dialog.getByText(tr.diff('2 KG'))).toHaveAttribute('data-tone', 'info');
+    expect(
+      dialog.getByRole('columnheader', { name: tr.columns.reason }).querySelector('.required-mark'),
+    ).not.toBeNull();
+    expect(reason).toHaveAttribute('aria-required', 'true');
+    expect(reason.closest('td')).toHaveClass('replenishment-required-empty');
     expect(dialog.getByRole('alert')).toHaveTextContent(tr.reasonRequired('SYN-IT-1 합성 동선'));
     const submit = dialog.getByRole('button', { name: tr.submit });
     expect(submit).toBeDisabled();
@@ -143,6 +151,7 @@ describe('W-02-12 생산 창고 보충 — 도착 대기 보기', () => {
 
     await user.click(dialog.getByRole('combobox', { name: tr.reasonLabel('SYN-IT-1 합성 동선') }));
     await user.click(await screen.findByRole('option', { name: '합성 덜 옴' }));
+    expect(reason.closest('td')).not.toHaveClass('replenishment-required-empty');
     await user.click(dialog.getByRole('button', { name: tr.submit }));
 
     await waitFor(() => expect(writesTo(writes, 'POST', '/arrivals/91:receive')).toHaveLength(1));

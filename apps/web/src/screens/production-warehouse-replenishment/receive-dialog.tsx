@@ -1,4 +1,4 @@
-import { AlertBanner, Button, Checkbox, Dialog, TextField, useToast } from '@crefle/web-ui';
+import { AlertBanner, Button, Checkbox, Dialog, Icon, TextField, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
@@ -82,6 +82,10 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
   const labelOf = (line: ReplenishmentArrival['lines'][number]): string =>
     `${line.itemCode} ${line.itemName}`;
   const draftOf = (id: number): DraftLine => drafts.get(id) ?? { received: '', reason: '' };
+  const needsReason = arrival.lines.some((line) => {
+    const received = parseQty(draftOf(line.goodsIssueLineId).received);
+    return received !== null && received !== line.issueQty;
+  });
   const problems = arrival.lines.map((line) =>
     receiveProblem(
       labelOf(line),
@@ -133,8 +137,7 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
       onClose={onClose}
       title={
         <>
-          {tr.title}{' '}
-          <span className="replenishment-dialog-title-no">{arrival.goodsIssueNo}</span>
+          {tr.title} <span className="replenishment-dialog-title-no">{arrival.goodsIssueNo}</span>
         </>
       }
       size="lg"
@@ -188,7 +191,15 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
                     {' *'}
                   </span>
                 </th>
-                <th scope="col">{tr.columns.reason}</th>
+                <th scope="col">
+                  {tr.columns.reason}
+                  {/* 받은 수량이 출고 수량과 다른 줄이 있으면 사유가 필수다(사용자 지시 2026-12-08 · #472). */}
+                  {needsReason ? (
+                    <span className="required-mark" aria-hidden="true">
+                      {' *'}
+                    </span>
+                  ) : null}
+                </th>
               </tr>
             </thead>
             {arrival.lines.map((line, index) => {
@@ -199,6 +210,7 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
                   ? line.issueQty - received
                   : 0;
               /* 받은 수량을 아직 적지 않은 줄은 빨간 안내를 띄우지 않는다 — [수령]은 그대로 잠겨 있다(#472, 수량을 비워 연다). */
+              const reasonRequired = received !== null && received !== line.issueQty;
               const problem =
                 problems[index]?.kind === 'qty' && draft.received.trim() === ''
                   ? null
@@ -226,13 +238,18 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
                         }
                       />
                     </td>
-                    <td className="replenishment-source-cell">
+                    <td
+                      className={`replenishment-source-cell${
+                        reasonRequired && draft.reason === '' ? ' replenishment-required-empty' : ''
+                      }`}
+                    >
                       <Select
                         aria-label={tr.reasonLabel(labelOf(line))}
+                        aria-required={reasonRequired}
                         placeholder={tr.reasonPlaceholder}
                         value={draft.reason === '' ? null : draft.reason}
                         invalid={problem?.kind === 'reason'}
-                        disabled={received === null || received === line.issueQty}
+                        disabled={!reasonRequired}
                         options={reasons.data ?? []}
                         onChange={(value) => update(line.goodsIssueLineId, { reason: value })}
                       />
@@ -242,9 +259,10 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
                     <tr className="replenishment-note-row">
                       <td colSpan={6}>
                         {diff > 0 && (
-                          <span className="replenishment-cap is-info">
+                          <p className="iqc-inspection-action-note" data-tone="info" role="status">
+                            <Icon name="info" size={14} aria-hidden />
                             {tr.diff(qtyWithUom(diff, line.uomCode))}
-                          </span>
+                          </p>
                         )}
                         {problem !== null && (
                           <span className="field-error" role="alert">
