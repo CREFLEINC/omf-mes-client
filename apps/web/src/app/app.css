@@ -1544,6 +1544,11 @@ h2:has(> .inspection-standard-dialog-title) {
   justify-content: space-between;
 }
 
+/* 검사 생략 안내 — 제목 바로 오른쪽, 글 길이만큼(omf-all-around#482). */
+.inspection-standard-version-settings-block > .detail-section-head > .iqc-inspection-action-note {
+  margin-right: auto;
+}
+
 .inspection-standard-condition-actions {
   display: inline-flex;
   gap: var(--space-2);

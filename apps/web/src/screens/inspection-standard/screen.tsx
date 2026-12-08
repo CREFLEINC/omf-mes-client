@@ -2248,15 +2248,20 @@ export const InspectionStandardScreen = () => {
         ]}
         isEditing={busy}
         {...(isEditing ? { ariaLabel: t.panes.versionForm } : {})}
+        /*
+         * 기본 생략 N 인데 오늘 적용되는 확정 버전이 없으면 검사가 생략된다 — 막지 않고 알린다(사용자 결정 2026-12-08 · #475).
+         * 제목 오른쪽에 글 길이만큼(#482).
+         */
+        headNote={
+          skipNotice !== null && (
+            <p className="iqc-inspection-action-note" data-tone="info" role="status">
+              <Icon name="info" size={16} aria-hidden />
+              <span>{skipNotice}</span>
+            </p>
+          )
+        }
         banner={
           <>
-            {/* 기본 생략 N 인데 오늘 적용되는 확정 버전이 없으면 검사가 생략된다 — 막지 않고 알린다(사용자 결정 2026-12-08 · #475). */}
-            {skipNotice !== null && (
-              <p className="iqc-inspection-action-note" data-tone="info" role="status">
-                <Icon name="info" size={16} aria-hidden />
-                <span>{skipNotice}</span>
-              </p>
-            )}
             {isEditing && (
               <PlanActionBanner error={guideWrite.error} onReload={handleReloadVersionDetail} />
             )}
