@@ -18,7 +18,8 @@ export const lotGenealogy = {
     none: '투입 이력이 없습니다',
     lotsCaption: '들어간 생산 LOT',
     serialsCaption: '들어간 시리얼',
-    lotColumns: { lotNo: '생산 LOT', workOrderNo: '작업지시' },
+    /** 투입 LOT — 분할된 LOT 이 있는 LOT 에서만 보이는 열. 그 생산 LOT 에 들어간 것이 이 LOT 인지 분할된 LOT 인지 가른다. */
+    lotColumns: { lotNo: '생산 LOT', workOrderNo: '작업지시', sourceLots: '투입 LOT' },
     serialColumns: { serialNo: '시리얼', lotNo: '생산 LOT', producedAt: '생산일시' },
     serialRange: (from: number, to: number, total: number): string =>
       `시리얼 ${total}건 중 ${from}–${to}`,

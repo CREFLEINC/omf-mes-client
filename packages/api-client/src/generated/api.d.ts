@@ -60939,6 +60939,12 @@ export interface components {
         /** Format: int64 */
         workOrderId: number;
         workOrderNo: string;
+        /** @description 이 생산 LOT 에 이어진 투입 LOT — 요청 LOT 자신 또는 분할 자손(trace.lot_relation CONSUMED · lotId 오름차순). 한 생산 LOT 에 원래 LOT 과 분할 LOT 이 함께 실릴 수 있다. 계보가 없는 W/O(WORK_ORDER_ESTIMATE 폴백) 줄은 빈 목록이다. */
+        sourceLots: {
+          /** Format: int64 */
+          lotId: number;
+          lotNo: string;
+        }[];
       }[];
     };
     /** @description 투입 자재 LOT 한 줄(서버 선행 · 장부 P-107 · omf-all-around#166). */

@@ -421,6 +421,7 @@ export const LotDetailPane = ({
                     historyTab === 'usage' ? (
                       <MaterialLotUsage
                         lotId={lotId}
+                        showSourceLots={(detail.data?.splitChildCount ?? 0) > 0}
                         {...(inDialog ? {} : { onOpenLot: setOpenedLot })}
                       />
                     ) : null,

@@ -1439,8 +1439,11 @@ describe('Lot Status 화면 — 분할 LOT (008)', () => {
   });
 
   /* 「이 LOT 에서 분할된 LOT 에 투입된 생산 LOT 도 함께 보입니다.」 안내문은 뺐다(사용자 지시 2026-12-08). */
-  it('분할 LOT 이 나온 원래 LOT 의 투입 이력에 안내문을 두지 않는다', async () => {
+  it('분할 LOT 이 나온 원래 LOT 의 투입 이력은 안내문 대신 「투입 LOT」 열을 둔다', async () => {
     renderScreen('/quality/lot-status?lot=401', 'ready', [
+      route('/trace/lots/401/affected-production-lots', () =>
+        jsonResponse({ basis: 'LOT_GENEALOGY_ESTIMATE', workOrders: [], items: [] }),
+      ),
       ...qualityRoutes(),
       ...detailRoutes(200, { splitChildCount: 2 }),
     ]);
@@ -1448,6 +1451,7 @@ describe('Lot Status 화면 — 분할 LOT (008)', () => {
     const detail = await screen.findByRole('region', { name: 'LOT 상세' });
     await within(detail).findByRole('tab', { name: '투입 이력' });
     expect(within(detail).queryByText(/분할된 LOT 에 투입된 생산 LOT/)).toBeNull();
+    expect(await within(detail).findByRole('columnheader', { name: '투입 LOT' })).toBeVisible();
     expect(within(detail).queryByRole('region', { name: '분할' })).toBeNull();
   });
 
