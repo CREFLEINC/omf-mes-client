@@ -14353,9 +14353,11 @@ a.erp-send-chips:focus-visible {
 
 .users-roles-tab-strip [role='tab'] {
   height: auto;
-  padding: var(--space-2) var(--space-4);
+  /* 높이 24px — 다른 탭 막대(`.hub-tab`: 위 0 · 아래 6px · 글자 줄 18px)와 같게(사용자 지시 2026-12-08). */
+  padding: 0 var(--space-4) 6px;
   border-radius: var(--radius-md) var(--radius-md) 0 0;
   font: var(--type-label-lg);
+  line-height: 18px;
   letter-spacing: var(--type-label-lg-tracking);
 }
 
