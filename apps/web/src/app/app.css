@@ -46906,6 +46906,12 @@ button.locked-field-icon {
   white-space: nowrap;
 }
 
+/* 날짜가 없는 줄 — 흐린 글 「투입 전」 · 「출하 전」. */
+.trace-tree-date-none {
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+
 /* 제품 기준 날짜 종류 — 「출하」는 오류 색 테두리, 「입고」는 회색 테두리(시안 2판). */
 .trace-tree-date-kind {
   padding: 0 var(--space-1);
@@ -51719,9 +51725,11 @@ nav[class*='_sidebar_'] > [class*='_header_'] > button {
 /*
  * 조회 상자 안 마지막 조회 줄의 아래 여백은 0 — 상자 안쪽 여백(12px) 위에 16px 가 더 얹혀 상자가 94px 가 되던 것을 78px 로
  * (자재 기준 생산 추적 · 제품 기준 역추적 · W/O 마감 · 연동 현황·이력 · 알림 발송 이력 · 사용자 지시 2026-12-05).
+ * 뒤에 보이지 않는 상태 알림만 있어도 마지막 줄로 친다 — 추적 화면에서 LOT 을 스캔하면 상자가 늘던 것(사용자 지시 2026-12-08).
  */
 main .pane > .filter-bar:last-child,
-main .pane > .filter-bar:has(+ [hidden]:last-child) {
+main .pane > .filter-bar:has(+ [hidden]:last-child),
+main .pane > .filter-bar:has(+ .visually-hidden:last-child) {
   margin-bottom: 0;
 }
 

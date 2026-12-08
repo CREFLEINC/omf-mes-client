@@ -15,6 +15,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     partnerRequired: 'Hãy chọn nhà cung cấp',
     period: 'Ngày nhập hàng',
     recentDate: 'Đưa vào',
+    noDate: 'Chưa đưa vào',
     conditionDate: 'Ngày nhập',
     conditionFoot:
       'Tải 100 LOT mỗi lần theo ngày nhập hàng mới nhất. Cả LOT chưa đưa vào sản xuất cũng hiện ra.',
@@ -42,6 +43,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     partnerRequired: 'Hãy chọn khách hàng',
     period: 'Ngày xuất hàng',
     recentDate: 'Ngày chuẩn',
+    noDate: 'Chưa xuất',
     conditionDate: 'Ngày xuất',
     conditionFoot:
       'Hiển thị 100 LOT sản phẩm đã phân bổ cho lần xuất đã hoàn tất, theo ngày xuất mới nhất.',
@@ -60,8 +62,6 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     forbidden: 'Hãy đề nghị quản trị viên cấp quyền «Truy vết ngược theo sản phẩm».',
   },
   filterPane: 'Điều kiện tra cứu',
-  search: 'Tìm',
-  backToRecent: 'Về danh sách gần đây',
   export: 'Xuất Excel',
   periodPlaceholder: 'Ngày bắt đầu ~ ngày kết thúc',
   period: {
@@ -122,7 +122,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     notFoundTitle: 'Không tìm thấy số này',
     fullTitle: (cap: number): string => `Danh sách đã đầy (${num(cap)})`,
     fullBody: (label: string, skipped: number): string =>
-      `Hãy nhấn [Về danh sách gần đây] để xóa rồi quét lại. Chưa thêm được ${num(skipped)} LOT của ${label}.`,
+      `Hãy nhấn [Đặt lại] để xóa rồi quét lại. Chưa thêm được ${num(skipped)} LOT của ${label}.`,
     truncated: (label: string, count: number): string =>
       `${label} có nhiều LOT nên chỉ thêm ${num(count)} LOT đầu`,
     dismiss: 'Đóng thông báo',

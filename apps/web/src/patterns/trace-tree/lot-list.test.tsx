@@ -109,6 +109,20 @@ describe('LOT 목록(FR-025)', () => {
     expect(document.querySelector('.trace-tree-list-foot')).toBeNull();
   });
 
+  it('날짜가 없는 줄은 빈칸 대신 「투입 전」(자재) · 「출하 전」(제품)', () => {
+    setup({ mode: 'SCAN', entries: [entry(row(1, { sortDate: null, sortDateKind: null }))] });
+    expect(within(screen.getByRole('table')).getByText(t.material.noDate)).toBeInTheDocument();
+  });
+
+  it('제품 기준 — 날짜가 없으면 「출하 전」', () => {
+    setup({
+      direction: 'BACKWARD',
+      mode: 'SCAN',
+      entries: [entry(row(1, { sortDate: null, sortDateKind: null }))],
+    });
+    expect(within(screen.getByRole('table')).getByText(t.product.noDate)).toBeInTheDocument();
+  });
+
   it('줄 전체를 눌러 고른다(C-1)', async () => {
     const { onSelect } = setup();
     await userEvent.click(screen.getByRole('row', { name: t.list.openRow(row(2).lot.lotNo) }));

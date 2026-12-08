@@ -244,14 +244,15 @@ describe('W-02-13 자재 기준 생산 추적', () => {
     expect(listRows()).toHaveLength(3);
   });
 
-  it('Q8 [최근 목록으로]는 스캔 목록과 고른 LOT 을 지운다', async () => {
+  it('Q8 [초기화]는 스캔 목록과 고른 LOT 을 지운다', async () => {
     const { user } = setup();
     await waitFor(() => expect(listRows()).toHaveLength(3));
     await user.type(scanBox(), `${A.lot.lotNo}{Enter}`);
     await waitFor(() => expect(listRows()).toHaveLength(1));
-    await user.click(screen.getByRole('button', { name: t.backToRecent }));
+    await user.click(screen.getByRole('button', { name: messages.common.reset }));
     await waitFor(() => expect(listRows()).toHaveLength(3));
     expect(search().has('lot')).toBe(false);
+    expect(scanBox()).toHaveValue('');
     expect(within(detail()).getByText(t.detail.pickTitle)).toBeInTheDocument();
   });
 
@@ -297,14 +298,14 @@ describe('W-02-13 자재 기준 생산 추적', () => {
     expect(body.language).toBe('ko');
   });
 
-  it('US3-7 · Q8 [최근 목록으로]는 최근 100 밖의 고른 LOT 을 다시 목록에 넣지 않고 선택을 푼다', async () => {
+  it('US3-7 · Q8 [초기화]는 최근 100 밖의 고른 LOT 을 다시 목록에 넣지 않고 선택을 푼다', async () => {
     const outside = { ...A, lot: { ...A.lot, lotId: 999, lotNo: 'OUT-0001' } };
     const { user } = setup('/production/material-trace?lot=999', {
       lotNos: { 999: 'OUT-0001' },
       starts: { 'OUT-0001': startsOf('MATERIAL_LOT_NO', 'OUT-0001', [outside]) },
     });
     await waitFor(() => expect(listRows()).toHaveLength(1));
-    await user.click(screen.getByRole('button', { name: t.backToRecent }));
+    await user.click(screen.getByRole('button', { name: messages.common.reset }));
     await waitFor(() => expect(search().has('lot')).toBe(false));
     await waitFor(() => expect(listRows()).toHaveLength(3));
     expect(screen.getByText(t.list.recentTitle)).toBeInTheDocument();

@@ -460,7 +460,7 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
   const { splitRef, aboveRef } = useFitToViewport();
 
   /**
-   * [최근 목록으로](FR-024) — 스캔 목록 · 조건 · 고른 LOT 을 지운다. 주소에 남은 LOT 을 아직 읽는 차례에 다시 풀어 목록에
+   * [초기화](FR-024, 옛 [최근 목록으로]) — 스캔 목록 · 조건 · 고른 LOT 을 지운다. 주소에 남은 LOT 을 아직 읽는 차례에 다시 풀어 목록에
    * 넣지 않게, 그 LOT 은 「이미 푼 것」으로 두고 진행 중인 풀기는 버린다(주소에서 LOT 이 빠지면 표시를 푼다).
    */
   const reset = () => {
@@ -587,6 +587,8 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
           defaultPeriod={defaultPeriod(plantToday())}
           partnerRole={partnerRole}
           onSearch={search}
+          canReset={list.mode !== 'RECENT' || lotId !== null}
+          onReset={reset}
         />
         {notice !== null && (
           <NoticeBanner
@@ -625,26 +627,15 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
             }
             statusName={names.lotStatus}
             collapse={listCollapse}
-            /* 목록에 대한 일은 목록 제목 줄 오른쪽 끝(사용자 결정 2026-12-06) — 조회 줄에는 [찾기]만. */
+            /* 목록 제목 줄 오른쪽 끝은 [엑셀 내보내기]만 — [최근 목록으로]는 조회 줄 [초기화]로 옮겼다(사용자 지시 2026-12-08). */
             actions={
-              <>
-                <Button
-                  size="sm"
-                  variant="outlined"
-                  leadingIcon={<Icon name="history" size={16} />}
-                  disabled={!(list.mode !== 'RECENT' || lotId !== null)}
-                  onClick={reset}
-                >
-                  {t.backToRecent}
-                </Button>
-                <TraceExportButton
-                  scanMode={list.mode === 'SCAN'}
-                  direction={direction}
-                  entries={entries}
-                  total={list.mode === 'CONDITION' ? conditionTotal : null}
-                  run={run}
-                />
-              </>
+              <TraceExportButton
+                scanMode={list.mode === 'SCAN'}
+                direction={direction}
+                entries={entries}
+                total={list.mode === 'CONDITION' ? conditionTotal : null}
+                run={run}
+              />
             }
             {...(list.mode === 'CONDITION' && list.condition !== null
               ? {

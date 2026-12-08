@@ -121,7 +121,10 @@ export const TraceLotList = ({
       width: direction === 'BACKWARD' ? '152px' : '112px',
       render: (entry) => {
         const kind = entry.row.sortDateKind;
-        if (entry.row.sortDate === null) return '';
+        /* 날짜가 없으면 빈칸 대신 「투입 전」 · 「출하 전」(사용자 결정 2026-12-08 — 빈칸은 오류처럼 보였다). */
+        if (entry.row.sortDate === null) {
+          return <span className="trace-tree-date-none">{words.noDate}</span>;
+        }
         return (
           <span className="trace-tree-date">
             {direction === 'BACKWARD' && kind !== null && (

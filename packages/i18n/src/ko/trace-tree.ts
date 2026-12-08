@@ -15,6 +15,8 @@ export const traceTree = {
     partnerRequired: '공급사를 선택하세요',
     period: '입하일',
     recentDate: '최근 투입',
+    /** 날짜 칸이 빌 때 — 스캔 목록에는 투입 전 LOT 도 들어온다. */
+    noDate: '투입 전',
     conditionDate: '입하일',
     conditionFoot: '입하일 최근 순으로 100개씩 불러옵니다. 아직 투입되지 않은 LOT 도 나옵니다.',
     conditionEmptyHint: '공급사나 입하일을 바꿔 보세요.',
@@ -40,6 +42,8 @@ export const traceTree = {
     partnerRequired: '고객을 선택하세요',
     period: '출하일',
     recentDate: '기준일',
+    /** 날짜 칸이 빌 때 — 출하일도 제품 창고 입고일도 없는 LOT. */
+    noDate: '출하 전',
     conditionDate: '출하일',
     conditionFoot: '출하 완료분의 배분 제품 LOT 을 출하일 최근 순으로 100개씩 보입니다.',
     conditionEmptyHint: '고객이나 출하일을 바꿔 보세요.',
@@ -56,8 +60,6 @@ export const traceTree = {
     forbidden: '관리자에게 「제품 기준 역추적」 권한을 요청하세요.',
   },
   filterPane: '조회 조건',
-  search: '찾기',
-  backToRecent: '최근 목록으로',
   export: '엑셀 내보내기',
   periodPlaceholder: '시작일 ~ 종료일',
   period: {
@@ -113,7 +115,7 @@ export const traceTree = {
     notFoundTitle: '찾을 수 없는 번호입니다',
     fullTitle: (cap: number): string => `목록이 가득 찼습니다 (${num(cap)}개)`,
     fullBody: (label: string, skipped: number): string =>
-      `[최근 목록으로]로 비운 뒤 다시 스캔하세요. ${label} 의 LOT 중 ${num(skipped)}개를 넣지 못했습니다.`,
+      `[초기화]로 비운 뒤 다시 스캔하세요. ${label} 의 LOT 중 ${num(skipped)}개를 넣지 못했습니다.`,
     truncated: (label: string, count: number): string =>
       `${label} 에 LOT 이 많아 앞 ${num(count)}개만 넣었습니다`,
     dismiss: '알림 닫기',
