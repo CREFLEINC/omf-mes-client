@@ -36,7 +36,7 @@ import {
   useWarehouses,
   type StockLookup,
 } from './queries';
-import { formatQty, hasErrorCode, parseQty } from './types';
+import { formatQty, hasErrorCode, parseQty, warehouseText } from './types';
 
 const t = messages.productionWarehouseReplenishment;
 const tr = t.request;
@@ -365,7 +365,7 @@ export const RequestView = ({
                   placeholder={tr.warehousePlaceholder}
                   options={productionWarehouses.map((row) => ({
                     value: String(row.warehouseId),
-                    label: row.warehouseName,
+                    label: warehouseText(row.warehouseCode, row.warehouseName),
                   }))}
                   onChange={(value) => {
                     if (value === warehouse) return;
@@ -668,7 +668,10 @@ export const RequestView = ({
                   key={candidate.productionWarehouseId}
                   value={String(candidate.productionWarehouseId)}
                 >
-                  {candidate.productionWarehouseName}
+                  {warehouseText(
+                    candidate.productionWarehouseCode,
+                    candidate.productionWarehouseName,
+                  )}
                 </Radio>
               ))}
             </RadioGroup>

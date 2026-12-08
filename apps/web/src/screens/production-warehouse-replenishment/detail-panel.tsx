@@ -5,6 +5,7 @@ import { useId, useState } from 'react';
 import { SaveErrorBanner } from '../../patterns/master';
 import { toApiError } from '../../patterns/request';
 import type { ApiError } from '@omf-mes/api-client';
+import type { ReplenishmentSettings } from './api-types';
 import { CloseDialog } from './close-dialog';
 import { useCancelRequest, useCloseRemaining } from './mutations';
 import { OriginChip, StatusChips } from './progress-view';
@@ -17,6 +18,7 @@ import {
   pickedNotIssued,
   plantMinute,
   qtyWithUom,
+  productionWarehouseText,
 } from './types';
 
 const t = messages.productionWarehouseReplenishment;
@@ -26,6 +28,8 @@ type DialogState = 'cancel' | 'close' | null;
 
 export interface DetailPanelProps {
   requestId: number;
+  /** 생산 창고 코드를 찾을 설정의 창고 목록(같은 이름 창고 가르기 · omf-all-around#483). */
+  productionWarehouses: ReplenishmentSettings['warehouses'];
   onClose: () => void;
 }
 
@@ -43,7 +47,7 @@ const writeErrorText = (error: ApiError): string | null => {
  * 진행 상세 — 오른쪽 덮개(screens/W-02-12.md 보기 2). 진행 없음은 [요청 취소], 진행 있음은 [잔량 마감](집고 출고 안 한
  * 양이 있으면 잠김), 완료 · 마감 · 취소는 보기만.
  */
-export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
+export const DetailPanel = ({ requestId, productionWarehouses, onClose }: DetailPanelProps) => {
   const toast = useToast();
   const lockId = useId();
   const detail = useDetail(requestId);
@@ -173,7 +177,13 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
         {errorBanner}
         <dl className="replenishment-head">
           <dt>{td.head.productionWarehouse}</dt>
-          <dd>{request.productionWarehouseName}</dd>
+          <dd>
+            {productionWarehouseText(
+              productionWarehouses,
+              request.productionWarehouseId,
+              request.productionWarehouseName,
+            )}
+          </dd>
           <dt>{td.head.destination}</dt>
           <dd>{request.destinationName}</dd>
           <dt>{td.head.source}</dt>

@@ -33,7 +33,7 @@ describe('W-02-12 생산 창고 보충 — 관리 품목 보기', () => {
     const label = await rowOf('SYN-IT-2');
     const cells = label.getAllByRole('cell').map((cell) => cell.textContent);
     expect(cells).toEqual([
-      '합성 생산창고 A',
+      'SYN-PW-A 합성 생산창고 A',
       'SYN-IT-2',
       '합성 라벨지',
       '400',
@@ -208,15 +208,17 @@ describe('W-02-12 생산 창고 보충 — 자동 보충 시각', () => {
     expect(panel.getByRole('button', { name: tt.lead })).toBeInTheDocument();
     expect(panel.getByRole('combobox', { name: tt.plantDefault })).toHaveTextContent('01:00');
     expect(
-      panel.getByRole('combobox', { name: tt.warehouseLabel('합성 생산창고 A') }),
+      panel.getByRole('combobox', { name: tt.warehouseLabel('SYN-PW-A 합성 생산창고 A') }),
     ).toHaveTextContent('07:00');
     expect(
-      panel.getByRole('combobox', { name: tt.warehouseLabel('합성 생산창고 B') }),
+      panel.getByRole('combobox', { name: tt.warehouseLabel('SYN-PW-B 합성 생산창고 B') }),
     ).toHaveTextContent(tt.plantDefaultValue('01:00'));
     expect(panel.getByRole('button', { name: tt.save })).toBeDisabled();
 
     /* 창고 A 를 공장 기본으로, 공장 기본을 02:30 으로. */
-    await user.click(panel.getByRole('combobox', { name: tt.warehouseLabel('합성 생산창고 A') }));
+    await user.click(
+      panel.getByRole('combobox', { name: tt.warehouseLabel('SYN-PW-A 합성 생산창고 A') }),
+    );
     await user.click(await screen.findByRole('option', { name: tt.plantDefaultValue('01:00') }));
     await user.click(panel.getByRole('combobox', { name: tt.plantDefault }));
     await user.click(await screen.findByRole('option', { name: '02:30' }));

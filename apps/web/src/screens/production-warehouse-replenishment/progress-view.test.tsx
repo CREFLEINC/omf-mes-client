@@ -41,7 +41,7 @@ describe('W-02-12 생산 창고 보충 — 진행 보기', () => {
     expect(progressing.getByText('100')).toBeInTheDocument();
 
     const short = await rowOf('SYN-MIR-03');
-    expect(short.getByText('합성 생산창고 B')).toBeInTheDocument();
+    expect(short.getByText('SYN-PW-B 합성 생산창고 B')).toBeInTheDocument();
     expect(short.getByText('200')).toBeInTheDocument();
     /* 두 품목 이상은 qtySummary 가 없다 — 「N품목」 · 출고 「일부」 · 마감 「—」. */
     expect(short.getByText(tp.itemCount(2))).toBeInTheDocument();

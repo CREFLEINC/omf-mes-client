@@ -10,7 +10,7 @@ import { Select } from '../../patterns/select';
 import type { ReplenishmentItem, ReplenishmentSettings } from './api-types';
 import { useDeleteItem, useSaveItem } from './mutations';
 import { sourceOptions, type WarehouseOption } from './queries';
-import { hasErrorCode, parseQty } from './types';
+import { hasErrorCode, parseQty, warehouseText } from './types';
 
 const t = messages.productionWarehouseReplenishment;
 const ti = t.itemDialog;
@@ -187,7 +187,7 @@ export const ItemDialog = ({ item, settings, warehouses, onClose }: ItemDialogPr
                   value={warehouse}
                   options={settings.warehouses.map((row) => ({
                     value: String(row.warehouseId),
-                    label: row.warehouseName,
+                    label: warehouseText(row.warehouseCode, row.warehouseName),
                   }))}
                   onChange={(value) => {
                     touch();
@@ -219,7 +219,7 @@ export const ItemDialog = ({ item, settings, warehouses, onClose }: ItemDialogPr
           ) : (
             <dl className="replenishment-head replenishment-item-summary">
               <dt>{ti.productionWarehouse}</dt>
-              <dd>{item.productionWarehouseName}</dd>
+              <dd>{warehouseText(item.productionWarehouseCode, item.productionWarehouseName)}</dd>
               <dt>{ti.itemCode}</dt>
               <dd>{item.itemCode}</dd>
               <dt>{ti.itemName}</dt>

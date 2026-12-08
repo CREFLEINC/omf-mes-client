@@ -10,7 +10,7 @@ import { Select } from '../../patterns/select';
 import type { ReplenishmentSettings } from './api-types';
 import { useSaveRunTimes } from './mutations';
 import { lastRunSummary } from './run-table';
-import { formatDay, plantMinute } from './types';
+import { formatDay, plantMinute, warehouseText } from './types';
 
 const t = messages.productionWarehouseReplenishment;
 const tt = t.runTime;
@@ -96,15 +96,20 @@ export const RunTimePanel = ({ plantId, settings }: RunTimePanelProps) => {
           <div key={row.warehouseId} className="replenishment-run-time-warehouse">
             <div className="field-cell replenishment-run-time-name">
               <span className="field-label">{tt.productionWarehouse}</span>
-              <span className="replenishment-run-time-value" title={row.warehouseName}>
-                {row.warehouseName}
+              <span
+                className="replenishment-run-time-value"
+                title={warehouseText(row.warehouseCode, row.warehouseName)}
+              >
+                {warehouseText(row.warehouseCode, row.warehouseName)}
               </span>
             </div>
             <FilterField label={tt.warehouseTime} className="replenishment-run-time-select">
               {(id) => (
                 <Select
                   id={id}
-                  aria-label={tt.warehouseLabel(row.warehouseName)}
+                  aria-label={tt.warehouseLabel(
+                    warehouseText(row.warehouseCode, row.warehouseName),
+                  )}
                   value={byWarehouse.get(row.warehouseId) ?? PLANT_DEFAULT}
                   options={[
                     { value: PLANT_DEFAULT, label: tt.plantDefaultValue(plantDefault) },

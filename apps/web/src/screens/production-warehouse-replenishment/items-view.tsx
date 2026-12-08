@@ -12,7 +12,7 @@ import { EMPTY_ITEMS } from './filters';
 import { ItemDialog } from './items-dialog';
 import { sourceOptions, useItemList, useWarehouses } from './queries';
 import { RunTimePanel } from './run-time-panel';
-import { STATUS_TONE, formatQty } from './types';
+import { STATUS_TONE, formatQty, warehouseText } from './types';
 import { ListEmptyRow } from '../../patterns/list-empty';
 import { PageNav } from '../../patterns/page-nav';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
@@ -107,7 +107,7 @@ export const ItemsView = ({
                 { value: '', label: t.common.all },
                 ...settings.warehouses.map((row) => ({
                   value: String(row.warehouseId),
-                  label: row.warehouseName,
+                  label: warehouseText(row.warehouseCode, row.warehouseName),
                 })),
               ]}
               onChange={(value) => setDraft({ ...draft, warehouse: value })}
@@ -189,8 +189,9 @@ export const ItemsView = ({
               <col style={{ width: '6%' }} />
               <col style={{ width: '6%' }} />
               <col style={{ width: '6%' }} />
-              <col style={{ width: '7%' }} />
-              <col style={{ width: '5%' }} />
+              <col style={{ width: '8%' }} />
+              {/* [수정] 단추가 폭 1440 에서도 칸 안에 들게 처리 칸은 고정 폭(omf-all-around#483). */}
+              <col style={{ width: '5.5rem' }} />
             </colgroup>
             <thead>
               <tr>
@@ -236,8 +237,11 @@ export const ItemsView = ({
               {list.data.items.map((row) => (
                 /* 수정 창은 줄 끝 [수정] 단추로만 연다 — 행 누르기 · 품목코드 링크와 겹치지 않게(사용자 지시 2026-12-08 · #472). */
                 <tr key={row.replenishmentItemId}>
-                  <td className="is-ellipsis" title={row.productionWarehouseName}>
-                    {row.productionWarehouseName}
+                  <td
+                    className="is-ellipsis"
+                    title={warehouseText(row.productionWarehouseCode, row.productionWarehouseName)}
+                  >
+                    {warehouseText(row.productionWarehouseCode, row.productionWarehouseName)}
                   </td>
                   <td className="replenishment-code">{row.itemCode}</td>
                   <td className="is-ellipsis" title={row.itemName}>
