@@ -122,6 +122,42 @@ describe('filterNavGroups — 탭 묶음 검색', () => {
     ]);
   });
 
+  /**
+   * 화면 안 탭(`screenTabLinks` · omf-all-around#465)도 탭 묶음의 탭처럼 「항목 › 탭」으로 선다 — 「설비」가
+   * 「생산라인 관리」 화면 안 탭이라 검색에서 빠지던 것을 막는다. 주소는 그 탭을 여는 주소 그대로다.
+   */
+  it('화면 안 탭 이름으로 걸리면 그 탭이 「항목 › 탭」으로 선다', () => {
+    const screen: NavEntry = {
+      to: '/screen',
+      icon: 's',
+      label: '라인 화면',
+      labelVi: 'Line screen',
+      screenTabs: true,
+      screenTabLinks: [
+        { to: '/screen', label: '라인', labelVi: 'Line' },
+        { to: '/screen?view=machine', label: '기계', labelVi: 'Machine' },
+      ],
+    };
+    const groups: readonly NavGroup[] = [
+      { label: '가 섹션', labelVi: 'A', icon: 'a', items: [screen] },
+    ];
+
+    expect(filterNavGroups(groups, '기계')[0]?.items).toEqual([
+      {
+        to: '/screen?view=machine',
+        icon: 's',
+        label: '라인 화면 › 기계',
+        labelVi: 'Line screen › Machine',
+      },
+    ]);
+    expect(hasNoNavMatch([screen], '기계')).toBe(false);
+    /* 항목 이름이 걸리면 항목 줄이 먼저 서고 걸린 탭이 뒤에 선다(#387 과 같은 모양). */
+    expect(filterNavGroups(groups, '라인')[0]?.items.map((item) => [item.to, item.label])).toEqual([
+      ['/screen', '라인 화면'],
+      ['/screen', '라인 화면 › 라인'],
+    ]);
+  });
+
   it('묶음 밖 항목은 종전대로 제 이름으로 걸린다', () => {
     expect(filterNavGroups(GROUPS, '평범')[0]?.items).toEqual([PLAIN]);
   });

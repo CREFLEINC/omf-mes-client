@@ -55,7 +55,8 @@ const SPREAD_SEPARATOR = ' › ';
  */
 const searchNavEntry = (entry: NavEntry, needle: string): readonly NavEntry[] => {
   const hubMatches = matches(entry, needle);
-  const spreadTabs = (entry.tabs ?? [])
+  /* 화면 안 탭(`screenTabLinks` · omf-all-around#465)도 탭 묶음의 탭과 같이 다룬다 — 「설비」를 치는 사람은 그 화면이 생산라인 관리 안의 탭인 것을 모른다. */
+  const spreadTabs = [...(entry.tabs ?? []), ...(entry.screenTabLinks ?? [])]
     /* 거르기는 **탭 이름 자체**로 한다. */
     .filter((tab) => matches({ ...tab, icon: entry.icon }, needle))
     .map((tab) => ({
