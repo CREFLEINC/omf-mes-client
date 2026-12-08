@@ -46978,8 +46978,6 @@ button.locked-field-icon {
 
 .trace-tree-table {
   overflow-x: auto;
-  /* 최종 마감 전 안내 줄이 표 폭을 재는 기준(피처 017 — `.trace-tree-blocked`). */
-  container-type: inline-size;
 }
 
 /*
@@ -47112,22 +47110,6 @@ button.locked-field-icon {
 .trace-tree-list-head > .trace-tree-list-title {
   min-width: 0;
   overflow-wrap: anywhere;
-  white-space: normal;
-}
-
-/*
- * 최종 마감 전 W/O 아래 한 줄(피처 017) — 단계 칸 폭에 갇히지 않고 줄 전체 폭으로(실제 앱 확인 F4). 표는 고정 배치라
- * 안내 폭이 칸 폭을 바꾸지 않고, 같은 줄의 다른 칸은 비어 있어 그 위로 이어 쓴다. 폭은 표 상자(`cqw`)에서 들여쓰기와
- * 칸 여백을 뺀 만큼.
- */
-.trace-tree-table td:has(> .trace-tree-blocked) {
-  overflow: visible;
-}
-
-.trace-tree-blocked .field-note {
-  flex: 0 0 auto;
-  width: calc(100cqw - min(var(--trace-depth, 0), 5) * 12px - 64px);
-  margin: 0;
   white-space: normal;
 }
 

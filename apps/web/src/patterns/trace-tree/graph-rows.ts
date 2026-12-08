@@ -99,13 +99,6 @@ export type VisibleRow =
       parent: LineageLine;
     }
   | {
-      /** 최종 마감 전 W/O 아래 한 줄(피처 017 FR-005) — 그 아래를 펼치지 않았다는 안내. */
-      type: 'blocked';
-      key: string;
-      depth: number;
-      reason: TraceBlockedReason;
-    }
-  | {
       type: 'more';
       key: string;
       depth: number;
@@ -127,6 +120,26 @@ export const traceBlockedOf = (line: LineageLine): TraceBlockedReason | null => 
     return line.parent?.stage === 'SEMI_LOT' ? 'WIP' : 'BACKWARD';
   }
   return 'FORWARD';
+};
+
+/**
+ * 계보가 멈춘 최종 마감 전 W/O(피처 017) — 표 안 안내 줄 대신 계보 위 경고 하나로 모은다(사용자 결정 2026-12-08).
+ * 같은 W/O 가 두 길로 와도 한 번. 정방향(자재 → W/O)이 하나라도 있으면 `forward`.
+ */
+export const blockedWorkOrders = (
+  lineage: Lineage,
+): { workOrderNos: string[]; forward: boolean } | null => {
+  const seen = new Map<string, TraceBlockedReason>();
+  for (const line of lineage.all) {
+    const reason = traceBlockedOf(line);
+    const no = line.node?.workOrder?.workOrderNo;
+    if (reason !== null && no !== undefined && !seen.has(no)) seen.set(no, reason);
+  }
+  if (seen.size === 0) return null;
+  return {
+    workOrderNos: [...seen.keys()],
+    forward: [...seen.values()].includes('FORWARD'),
+  };
 };
 
 /** 계보에 최종 마감 전이라 멈춘 W/O 가 있는가 — 끝 표 아래 안내를 낸다(피처 017). */
@@ -358,10 +371,6 @@ export const visibleRows = (lineage: Lineage, view: TreeView): VisibleRow[] => {
       expanded,
       located: view.located === line.key,
     });
-    const blocked = traceBlockedOf(line);
-    if (blocked !== null) {
-      rows.push({ type: 'blocked', key: `${line.key}:blocked`, depth: depth + 1, reason: blocked });
-    }
     if (!expanded) return;
     for (const group of line.groups) {
       if (group.type === 'line') {

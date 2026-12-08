@@ -231,14 +231,17 @@ export const traceTree = {
     shipped: '출하',
     /** W/O 줄 최종 마감 칩(피처 017 · screens/W-02-13-W-02-14 노트). */
     finalizeChips: { notFinalized: '최종 마감 전', finalized: '최종 마감' },
-    /** 최종 마감 전 W/O 아래 한 줄 — 그 아래를 펼치지 않는다(FR-005). */
-    blocked: {
-      BACKWARD:
-        '최종 마감 전이라 역추적할 수 없습니다 — 이 작업지시를 최종 마감하면 투입된 자재 LOT 이 이어집니다.',
-      FORWARD:
-        '최종 마감 전이라 추적할 수 없습니다 — 이 작업지시를 최종 마감하면 만들어진 생산 LOT 이 이어집니다.',
-      WIP: '최종 마감 전이라 역추적할 수 없습니다.',
-    },
+    /** 최종 마감 전 W/O 에서 멈춘 계보 — 계보 위 경고 하나(FR-005 · 사용자 결정 2026-12-08). */
+    blockedTitle: '최종 마감 전 작업지시가 있어 계보가 멈췄습니다',
+    blockedBody: (workOrders: string, forward: boolean): string =>
+      forward
+        ? `작업지시 ${workOrders} — 최종 마감하면 만들어진 생산 LOT 이 이어집니다.`
+        : `작업지시 ${workOrders} — 최종 마감하면 투입된 자재 LOT 이 이어집니다.`,
+    /** W/O 번호 — 셋까지는 모두, 넘으면 「외 n건」. */
+    workOrderList: (nos: readonly string[]): string =>
+      nos.length <= 3
+        ? nos.join(', ')
+        : `${nos.slice(0, 3).join(', ')} 외 ${num(nos.length - 3)}건`,
     /** 최종 마감 매칭 간선 — 그 생산 LOT 으로 덜어 낸 자재 양(FR-020). */
     matched: (qty: string): string => `매칭 ${qty}`,
     methods: {

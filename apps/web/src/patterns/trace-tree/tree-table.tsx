@@ -1,4 +1,4 @@
-import { Button, Chip, Icon, Table, type Column } from '@crefle/web-ui';
+import { AlertBanner, Button, Chip, Icon, Table, type Column } from '@crefle/web-ui';
 import { messages, named } from '@omf-mes/i18n';
 import { useEffect, useId, type CSSProperties } from 'react';
 
@@ -6,6 +6,7 @@ import { useFitFont } from '../fit-line';
 import { TraceText, iqcTone, lotStatusTone, shortDateTime } from './cells';
 import {
   anyExpanded,
+  blockedWorkOrders,
   canToggleAll,
   closeBundle,
   collapseAll,
@@ -316,6 +317,7 @@ export const TraceTreeTable = ({
   const hasFinalize = hasFinalizeInfo(lineage);
   const hasStock = lineage.all.some((line) => line.stocks.length > 0);
   const expanded = anyExpanded(lineage, view);
+  const blocked = blockedWorkOrders(lineage);
 
   /* 경로 펼치기로 찾아간 줄로 스크롤한다. */
   useEffect(() => {
@@ -324,16 +326,8 @@ export const TraceTreeTable = ({
     target?.scrollIntoView?.({ block: 'center' });
   }, [view.located, tableId]);
 
-  /** 단계 칸 — 들여쓰기 · 펼침 단추 · 단계 이름(+ 깊이 수 · 중복 · 순환 표시). 묶음 · [더 보기] · 막힘 줄도 여기. */
+  /** 단계 칸 — 들여쓰기 · 펼침 단추 · 단계 이름(+ 깊이 수 · 중복 · 순환 표시). 묶음 · [더 보기] 줄도 여기. */
   const stageCell = (row: VisibleRow) => {
-    if (row.type === 'blocked') {
-      return (
-        <span className="trace-tree-cell trace-tree-blocked" style={indent(row.depth)}>
-          <span className="trace-tree-spacer" aria-hidden="true" />
-          <span className="field-note">{t.blocked[row.reason]}</span>
-        </span>
-      );
-    }
     if (row.type === 'more') {
       return (
         <span className="trace-tree-cell" style={indent(row.depth)}>
@@ -554,6 +548,15 @@ export const TraceTreeTable = ({
           )}
         </span>
       </div>
+      {/*
+       * 최종 마감 전 W/O 에서 멈춘 계보 — 표 안 회색 줄 대신 경고 하나(사용자 결정 2026-12-08). 마감 전까지 늘 맞는
+       * 경고라 닫지 않는다. 어느 줄인지는 W/O 줄 「최종 마감」 칸의 「최종 마감 전」 칩이 보인다.
+       */}
+      {blocked !== null && (
+        <AlertBanner variant="warning" title={t.blockedTitle}>
+          {t.blockedBody(t.workOrderList(blocked.workOrderNos), blocked.forward)}
+        </AlertBanner>
+      )}
       <div
         className="trace-tree-table"
         /* 칸 폭 합 — 창이 이보다 좁으면 표가 가로로 구르고, 넓으면 칸이 고르게 늘어난다. */

@@ -6,6 +6,7 @@ import {
   FIRST_VIEW_CAP,
   buildLineage,
   anyExpanded,
+  blockedWorkOrders,
   canToggleAll,
   collapseAll,
   expandAll,
@@ -14,7 +15,9 @@ import {
   locate,
   openBundle,
   toggleRow,
+  traceBlockedOf,
   visibleRows,
+  type LineageLine,
   type VisibleRow,
 } from './graph-rows';
 import type { TraceGraph, TraceGraphEdge, TraceGraphNode } from './types';
@@ -329,17 +332,13 @@ describe('최종 마감 전 W/O 줄', () => {
     },
   });
 
-  it('US2-4 역방향(생산 LOT → W/O)은 W/O 줄 아래 「역추적할 수 없습니다」 한 줄만, 그 아래 펼침 없음', () => {
+  it('US2-4 역방향(생산 LOT → W/O)은 W/O 에서 멈추고 표 안 안내 줄 없이 계보 위 경고로 모은다', () => {
     const lineage = buildLineage(
       graph('L:11', [lot(11), blockedWo(1)], [edge('L:11', 'W:1', 'PRODUCED_BY')]),
     );
     const rows = visibleRows(lineage, firstView(lineage));
-    expect(keysOf(rows)).toEqual(['L:11', 'W:1', 'blocked:0.0:blocked']);
-    const blocked = rows[2];
-    expect(blocked?.type === 'blocked' ? [blocked.reason, blocked.depth] : null).toEqual([
-      'BACKWARD',
-      2,
-    ]);
+    expect(keysOf(rows)).toEqual(['L:11', 'W:1']);
+    expect(blockedWorkOrders(lineage)).toEqual({ workOrderNos: ['WO-1'], forward: false });
     expect(hasNotFinalized(graph('L:11', [lot(11), blockedWo(1)], []))).toBe(true);
   });
 
@@ -347,9 +346,7 @@ describe('최종 마감 전 W/O 줄', () => {
     const lineage = buildLineage(
       graph('L:1', [lot(1, 'MATERIAL_LOT'), blockedWo(1)], [edge('L:1', 'W:1', 'CONSUMED')]),
     );
-    const rows = visibleRows(lineage, firstView(lineage));
-    const blocked = rows.find((row) => row.type === 'blocked');
-    expect(blocked?.type === 'blocked' ? blocked.reason : null).toBe('FORWARD');
+    expect(blockedWorkOrders(lineage)?.forward).toBe(true);
   });
 
   it('US6-3 반제품을 만든 앞 공정 W/O 가 최종 마감 전이면 그 단계에서 짧게(WIP)', () => {
@@ -365,16 +362,15 @@ describe('최종 마감 전 W/O 줄', () => {
         ],
       ),
     );
-    const rows = visibleRows(lineage, firstView(lineage));
-    const blocked = rows.find((row) => row.type === 'blocked');
-    expect(blocked?.type === 'blocked' ? blocked.reason : null).toBe('WIP');
+    expect(traceBlockedOf(lineage.all.find((line) => line.nodeKey === 'W:1') as LineageLine)).toBe(
+      'WIP',
+    );
+    expect(blockedWorkOrders(lineage)).toEqual({ workOrderNos: ['WO-1'], forward: false });
   });
 
   it('최종 마감된 W/O · 칸이 없는 옛 응답은 안내 줄을 내지 않는다(SC-007)', () => {
     const lineage = buildLineage(small);
-    expect(visibleRows(lineage, firstView(lineage)).some((row) => row.type === 'blocked')).toBe(
-      false,
-    );
+    expect(blockedWorkOrders(lineage)).toBeNull();
     expect(hasNotFinalized(small)).toBe(false);
   });
 });

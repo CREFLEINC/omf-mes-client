@@ -235,13 +235,16 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     iqc: (name: string): string => `IQC ${name}`,
     shipped: 'Đã xuất',
     finalizeChips: { notFinalized: 'Chưa chốt cuối', finalized: 'Đã chốt cuối' },
-    blocked: {
-      BACKWARD:
-        'Lệnh chưa chốt cuối nên chưa truy ngược được — sau khi chốt cuối lệnh này, các LOT vật tư đã nạp sẽ được nối.',
-      FORWARD:
-        'Lệnh chưa chốt cuối nên chưa truy xuất được — sau khi chốt cuối lệnh này, các LOT sản xuất đã tạo sẽ được nối.',
-      WIP: 'Lệnh chưa chốt cuối nên chưa truy ngược được.',
-    },
+    /** Phả hệ dừng ở lệnh chưa chốt cuối — một cảnh báo phía trên phả hệ. */
+    blockedTitle: 'Phả hệ dừng ở lệnh sản xuất chưa chốt cuối',
+    blockedBody: (workOrders: string, forward: boolean): string =>
+      forward
+        ? `Lệnh ${workOrders} — sau khi chốt cuối, các LOT sản xuất đã tạo sẽ được nối.`
+        : `Lệnh ${workOrders} — sau khi chốt cuối, các LOT vật tư đã nạp sẽ được nối.`,
+    workOrderList: (nos: readonly string[]): string =>
+      nos.length <= 3
+        ? nos.join(', ')
+        : `${nos.slice(0, 3).join(', ')} và ${num(nos.length - 3)} lệnh khác`,
     matched: (qty: string): string => `Ghép ${qty}`,
     methods: {
       FINAL_CLOSE_INPUT_ORDER: 'Theo thứ tự quét nạp',

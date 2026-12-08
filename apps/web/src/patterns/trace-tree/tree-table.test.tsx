@@ -64,7 +64,7 @@ const renderTree = (graph: TraceGraph) => {
 };
 
 describe('최종 마감 전 · 뒤 계보(피처 017)', () => {
-  it('US2-4 최종 마감 전 W/O 줄에 「최종 마감 전」 칩과 아래 한 줄 「역추적할 수 없습니다」, 자재 LOT 은 없다', () => {
+  it('US2-4 최종 마감 전 W/O 줄에 「최종 마감 전」 칩, 표 위 경고 하나에 W/O 번호, 자재 LOT 은 없다', () => {
     renderTree({
       root: 'L:11',
       nodes: [productLot(11, 'SYN-P1'), workOrder(false)],
@@ -73,18 +73,23 @@ describe('최종 마감 전 · 뒤 계보(피처 017)', () => {
     });
     const table = screen.getByRole('table');
     expect(within(table).getByText(tt.finalizeChips.notFinalized)).toBeInTheDocument();
-    expect(within(table).getByText(tt.blocked.BACKWARD)).toBeInTheDocument();
+    /* 표 안 안내 줄 대신 계보 위 경고 하나(사용자 결정 2026-12-08). */
+    expect(within(table).queryByText(/최종 마감하면/)).not.toBeInTheDocument();
+    expect(within(table).getAllByRole('row')).toHaveLength(3);
+    expect(screen.getByText(tt.blockedTitle)).toBeInTheDocument();
+    const body = screen.getByText(tt.blockedBody('SYN-WO-1', false));
+    expect(table.contains(body)).toBe(false);
     expect(within(table).queryByText(tt.stages.MATERIAL_LOT)).not.toBeInTheDocument();
   });
 
-  it('US2-5 정방향 최종 마감 전 W/O 는 「추적할 수 없습니다」', () => {
+  it('US2-5 정방향 최종 마감 전 W/O 는 「만들어진 생산 LOT 이 이어집니다」', () => {
     renderTree({
       root: 'L:1',
       nodes: [materialLot(1, 'SYN-A-LOT1'), workOrder(false)],
       edges: [{ from: 'L:1', to: 'W:1', kind: 'CONSUMED', qty: 120, basis: 'RECORDED' }],
       limit,
     });
-    expect(screen.getByText(tt.blocked.FORWARD)).toBeInTheDocument();
+    expect(screen.getByText(tt.blockedBody('SYN-WO-1', true))).toBeInTheDocument();
   });
 
   it('Q6 최종 마감 뒤 간선은 수량 칸 「매칭 100 EA」, 매칭 방식 칸 「투입 스캔 순서 · 추정」, 최종 마감 칸 칩', () => {
@@ -120,7 +125,7 @@ describe('최종 마감 전 · 뒤 계보(피처 017)', () => {
     const cells = within(table.querySelectorAll('tbody tr')[2] as HTMLElement).getAllByRole('cell');
     expect(cells.some((cell) => cell.textContent === '매칭 100 EA')).toBe(true);
     expect(cells.some((cell) => cell.textContent === '투입 스캔 순서 · 추정')).toBe(true);
-    expect(within(table).queryByText(tt.blocked.BACKWARD)).not.toBeInTheDocument();
+    expect(screen.queryByText(tt.blockedTitle)).not.toBeInTheDocument();
   });
 
   it('US6-1 SC-007 방식 이름 — 출고 순서 · 앞 공정 반제품, 매칭 양이 없는 옛 간선은 지금 그대로', () => {
@@ -181,6 +186,11 @@ describe('계보 펼치기 · 접기 한 단추 · 창고 칸(사용자 지시 2
       />
     );
   };
+
+  it('W/O 번호는 셋까지 모두, 넘으면 「외 n건」', () => {
+    expect(tt.workOrderList(['A', 'B'])).toBe('A, B');
+    expect(tt.workOrderList(['A', 'B', 'C', 'D', 'E'])).toBe('A, B, C 외 2건');
+  });
 
   it('재고는 줄이 아니라 LOT 줄의 「창고」 칸에 창고 코드만', () => {
     render(<Harness />);
