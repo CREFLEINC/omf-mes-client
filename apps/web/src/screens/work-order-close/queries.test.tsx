@@ -14,7 +14,6 @@ import {
   useWorkOrderCloseCodeValues,
   useWorkOrderCloseDetail,
   useWorkOrderCloseOpenSession,
-  useWorkOrderCloseOutboundItemSettings,
   useWorkOrderCloseProductionOrders,
   workOrderCloseDetailPath,
   workOrderCloseKeys,
@@ -120,10 +119,6 @@ describe('workOrderCloseKeys', () => {
       null,
     ]);
     expect(workOrderCloseKeys.openSession(702)).toEqual(['work-order-close', 'open-session', 702]);
-    expect(workOrderCloseKeys.outboundItemSettings()).toEqual([
-      'work-order-close',
-      'outbound-item-settings',
-    ]);
     expect(workOrderCloseKeys.productionOrders()).toEqual([
       'work-order-close',
       'lookups',
@@ -256,6 +251,9 @@ describe('work-order close reads', () => {
           completionJudgmentCode: 'NORMAL',
         },
         preIssuedLots: { slotCount: 3, withResultCount: 2, withoutResultCount: 1 },
+        productionOrderNo: 'SYN-PO-702',
+        itemCode: 'SYN-ITEM-702',
+        itemName: 'Synthetic item 702',
       }),
     ]);
     const { result } = renderHookWithProviders(() => useWorkOrderCloseDetail(702), { fetch });
@@ -283,6 +281,10 @@ describe('work-order close reads', () => {
         completionJudgmentCode: 'NORMAL',
       },
       preIssuedLots: { slotCount: 3, withResultCount: 2, withoutResultCount: 1 },
+      /* 머리 표 표시 값 — P/O 번호 · 품목코드 · 품목명. */
+      productionOrderNo: 'SYN-PO-702',
+      itemCode: 'SYN-ITEM-702',
+      itemName: 'Synthetic item 702',
     });
     expect(result.current.data).not.toHaveProperty('versionNo');
     expect(result.current.data).not.toHaveProperty('completedQty');
@@ -314,6 +316,9 @@ describe('work-order close reads', () => {
       ...closeFact(702),
       progress: null,
       preIssuedLots: null,
+      productionOrderNo: null,
+      itemCode: null,
+      itemName: null,
     });
   });
 });
@@ -406,60 +411,7 @@ describe('work-order close readiness reads', () => {
     });
   });
 
-  it('gets outbound settings in server order with null normalization and no raw fields', async () => {
-    const { fetch, requests } = recordingFetch([
-      getRoute('/integration/outbound-item-settings', {
-        items: [
-          {
-            outboundItemCode: 'PRODUCTION_RESULT',
-            outboundItemName: 'SYNTHETIC PRODUCTION RESULT',
-            enabled: true,
-            locked: true,
-            lockReason: 'SYNTHETIC LOCK REASON',
-            sendTimingNote: 'SYNTHETIC TIMING NOTE',
-            interfaceDefinitionId: 901,
-            pendingMessageCount: 3,
-          },
-          {
-            outboundItemCode: 'RETURN',
-            outboundItemName: 'SYNTHETIC RETURN',
-            enabled: false,
-            locked: false,
-          },
-        ],
-      }),
-    ]);
-    const { result } = renderHookWithProviders(() => useWorkOrderCloseOutboundItemSettings(), {
-      fetch,
-    });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-    expect(requests[0]?.pathname).toBe('/integration/outbound-item-settings');
-    expect(requests[0]?.search).toBe('');
-    expect(result.current.data).toEqual([
-      {
-        outboundItemCode: 'PRODUCTION_RESULT',
-        outboundItemName: 'SYNTHETIC PRODUCTION RESULT',
-        enabled: true,
-        locked: true,
-        lockReason: 'SYNTHETIC LOCK REASON',
-        sendTimingNote: 'SYNTHETIC TIMING NOTE',
-      },
-      {
-        outboundItemCode: 'RETURN',
-        outboundItemName: 'SYNTHETIC RETURN',
-        enabled: false,
-        locked: false,
-        lockReason: null,
-        sendTimingNote: null,
-      },
-    ]);
-    expect(result.current.data?.[0]).not.toHaveProperty('interfaceDefinitionId');
-    expect(result.current.data?.[0]).not.toHaveProperty('pendingMessageCount');
-  });
-
-  it('keeps open-session and outbound-settings HTTP failures as errors without data', async () => {
+  it('keeps open-session HTTP failures as errors without data', async () => {
     const session = recordingFetch([
       getRoute('/production/work-sessions', { message: 'Synthetic unavailable' }, 503),
     ]);
@@ -471,24 +423,6 @@ describe('work-order close readiness reads', () => {
 
     expect(openSession.result.current.data).toBeUndefined();
     expect(toApiError(openSession.result.current.error)).toMatchObject({
-      kind: 'http',
-      status: 503,
-    });
-
-    const settings = recordingFetch([
-      getRoute('/integration/outbound-item-settings', { message: 'Synthetic unavailable' }, 503),
-    ]);
-    const outboundSettings = renderHookWithProviders(
-      () => useWorkOrderCloseOutboundItemSettings(),
-      {
-        fetch: settings.fetch,
-      },
-    );
-
-    await waitFor(() => expect(outboundSettings.result.current.isError).toBe(true));
-
-    expect(outboundSettings.result.current.data).toBeUndefined();
-    expect(toApiError(outboundSettings.result.current.error)).toMatchObject({
       kind: 'http',
       status: 503,
     });

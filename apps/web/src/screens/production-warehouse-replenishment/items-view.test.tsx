@@ -33,7 +33,7 @@ describe('W-02-12 생산 창고 보충 — 관리 품목 보기', () => {
     const label = await rowOf('SYN-IT-2');
     const cells = label.getAllByRole('cell').map((cell) => cell.textContent);
     expect(cells).toEqual([
-      '합성 생산창고 A',
+      'SYN-PW-A 합성 생산창고 A',
       'SYN-IT-2',
       '합성 라벨지',
       '400',
@@ -45,8 +45,14 @@ describe('W-02-12 생산 창고 보충 — 관리 품목 보기', () => {
       '120',
       '100',
       `${ti.below}${t.status.IN_PROGRESS}`,
+      `edit${ti.edit}`,
     ]);
     expect((await rowOf('SYN-IT-1')).getByText(ti.above)).toBeInTheDocument();
+    /* 2단 머리 — 재고 수량 넷은 「생산 창고 재고 현황」 아래(#472). */
+    const table = await listTable();
+    for (const group of [ti.groups.item, ti.groups.basis, ti.groups.source, ti.groups.stock]) {
+      expect(table.getByRole('columnheader', { name: group })).toHaveAttribute('scope', 'colgroup');
+    }
   });
 
   it('US4-7 품목 · 출고 자재 창고 · 「보충 시점 아래만」 조건이 계약 조건으로 나간다', async () => {
@@ -94,7 +100,10 @@ describe('W-02-12 생산 창고 보충 — 관리 품목 보기', () => {
   it('US4-2 보충 시점이 유지량 이상이면 오류를 보이고 저장을 잠근다', async () => {
     const { user, writes } = setupScreen({ route: ITEMS });
 
-    await user.click((await listTable()).getByRole('button', { name: /SYN-IT-1/ }));
+    /* 행 · 품목코드를 눌러서는 열리지 않는다 — 줄 끝 [수정]으로만(#472). */
+    await user.click((await listTable()).getByText('SYN-IT-1'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.click((await listTable()).getByRole('button', { name: ti.editLabel('SYN-IT-1') }));
     const dialog = within(await screen.findByRole('dialog', { name: td.editTitle }));
     const point = dialog.getByLabelText(td.point);
     await user.clear(point);
@@ -179,10 +188,14 @@ describe('W-02-12 생산 창고 보충 — 관리 품목 보기', () => {
     expect(await screen.findByText(t.toast.itemDeletedInProgress(2))).toBeInTheDocument();
   });
 
-  it('행의 링크 아닌 칸(생산 창고)을 눌러도 수정 창이 열린다', async () => {
+  /* 행 누르기로는 열리지 않는다 — 수정은 줄 끝 [수정]으로만(사용자 지시 2026-12-08 · #472). */
+  it('행의 다른 칸을 눌러도 수정 창이 열리지 않고, [수정]을 누르면 열린다', async () => {
     const { user } = setupScreen({ route: ITEMS });
 
-    await user.click((await rowOf('SYN-IT-2')).getByText('400'));
+    const row = await rowOf('SYN-IT-2');
+    await user.click(row.getByText('400'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.click(row.getByRole('button', { name: ti.editLabel('SYN-IT-2') }));
     expect(await screen.findByRole('dialog', { name: td.editTitle })).toBeInTheDocument();
   });
 });
@@ -195,15 +208,17 @@ describe('W-02-12 생산 창고 보충 — 자동 보충 시각', () => {
     expect(panel.getByRole('button', { name: tt.lead })).toBeInTheDocument();
     expect(panel.getByRole('combobox', { name: tt.plantDefault })).toHaveTextContent('01:00');
     expect(
-      panel.getByRole('combobox', { name: tt.warehouseLabel('합성 생산창고 A') }),
+      panel.getByRole('combobox', { name: tt.warehouseLabel('SYN-PW-A 합성 생산창고 A') }),
     ).toHaveTextContent('07:00');
     expect(
-      panel.getByRole('combobox', { name: tt.warehouseLabel('합성 생산창고 B') }),
+      panel.getByRole('combobox', { name: tt.warehouseLabel('SYN-PW-B 합성 생산창고 B') }),
     ).toHaveTextContent(tt.plantDefaultValue('01:00'));
     expect(panel.getByRole('button', { name: tt.save })).toBeDisabled();
 
     /* 창고 A 를 공장 기본으로, 공장 기본을 02:30 으로. */
-    await user.click(panel.getByRole('combobox', { name: tt.warehouseLabel('합성 생산창고 A') }));
+    await user.click(
+      panel.getByRole('combobox', { name: tt.warehouseLabel('SYN-PW-A 합성 생산창고 A') }),
+    );
     await user.click(await screen.findByRole('option', { name: tt.plantDefaultValue('01:00') }));
     await user.click(panel.getByRole('combobox', { name: tt.plantDefault }));
     await user.click(await screen.findByRole('option', { name: '02:30' }));

@@ -22,13 +22,13 @@ describe('W-02-12 생산 창고 보충 — 자동 보충 실행', () => {
     const { gets } = setupScreen({ route: PROGRESS });
 
     /* 창고 A — 창고 시각, 오늘 실행은 실패. */
-    const a = await rowOf('합성 생산창고 A');
+    const a = await rowOf('SYN-PW-A 합성 생산창고 A');
     expect(a.getByText(tu.runTimeWarehouse('07:00'))).toBeInTheDocument();
     expect(a.getByText('11-05 07:00')).toBeInTheDocument();
     expect(a.getByText(tu.failed)).toBeInTheDocument();
 
     /* 창고 B — 공장 기본 시각, 기준 아래 품목이 없었다. */
-    const b = await rowOf('합성 생산창고 B');
+    const b = await rowOf('SYN-PW-B 합성 생산창고 B');
     expect(b.getByText(tu.runTimePlant('01:00'))).toBeInTheDocument();
     expect(b.getByText(`${tu.created(0)}, ${tu.allAbove}`)).toBeInTheDocument();
 
@@ -102,7 +102,7 @@ describe('W-02-12 생산 창고 보충 — 자동 보충 실행', () => {
       ],
     });
 
-    const a = await rowOf('합성 생산창고 A');
+    const a = await rowOf('SYN-PW-A 합성 생산창고 A');
     expect(
       a.getByText(
         `${tu.created(1)}, ${tu.skipped(
@@ -117,11 +117,13 @@ describe('W-02-12 생산 창고 보충 — 자동 보충 실행', () => {
     const { user } = setupScreen({ route: PROGRESS });
 
     await user.click(
-      (await rowOf('합성 생산창고 A')).getByRole('button', {
-        name: tu.showLogLabel('합성 생산창고 A'),
+      (await rowOf('SYN-PW-A 합성 생산창고 A')).getByRole('button', {
+        name: tu.showLogLabel('SYN-PW-A 합성 생산창고 A'),
       }),
     );
-    const dialog = within(await screen.findByRole('dialog', { name: tl.title('합성 생산창고 A') }));
+    const dialog = within(
+      await screen.findByRole('dialog', { name: tl.title('SYN-PW-A 합성 생산창고 A') }),
+    );
 
     /* 최근 것이 먼저 — 11-05 실패. */
     expect(dialog.getByText(tl.failedText('출고 자재 창고를 쓰지 않습니다'))).toBeInTheDocument();
@@ -148,11 +150,11 @@ describe('W-02-12 생산 창고 보충 — 자동 보충 실행', () => {
     ]);
   });
 
-  it('결과 이름 5종이 모두 문구에 있다(출고 자재 창고 사용 안 함 포함)', () => {
+  it('결과 이름 5종이 모두 문구에 있다(출고 창고 사용 안 함 포함)', () => {
     expect(Object.keys(tl.results).sort()).toEqual(
       ['CREATED', 'IN_PROGRESS', 'NO_SOURCE_STOCK', 'SHORTAGE', 'SOURCE_INACTIVE'].sort(),
     );
-    expect(tl.results.SOURCE_INACTIVE).toBe('출고 자재 창고 사용 안 함');
+    expect(tl.results.SOURCE_INACTIVE).toBe('출고 창고 사용 안 함');
   });
 
   it('US5-10 관리 품목 보기의 시각 구획에 창고마다 마지막 실행을 보인다', async () => {
@@ -183,7 +185,7 @@ describe('W-02-12 생산 창고 보충 — 자동 보충 실행', () => {
       ],
     });
 
-    const b = await rowOf('합성 생산창고 B');
+    const b = await rowOf('SYN-PW-B 합성 생산창고 B');
     expect(b.getByText(tu.noItems)).toBeInTheDocument();
     expect(b.queryByText(`${tu.created(0)}, ${tu.allAbove}`)).toBeNull();
   });

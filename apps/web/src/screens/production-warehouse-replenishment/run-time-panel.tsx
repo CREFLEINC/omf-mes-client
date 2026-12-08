@@ -2,6 +2,7 @@ import { AlertBanner, Button, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
+import { FilterField } from '../../patterns/filter-field';
 import { InfoTip } from '../../patterns/info-tip';
 import { SaveErrorBanner } from '../../patterns/master';
 import { plantToday } from '../../patterns/plant-time';
@@ -9,7 +10,7 @@ import { Select } from '../../patterns/select';
 import type { ReplenishmentSettings } from './api-types';
 import { useSaveRunTimes } from './mutations';
 import { lastRunSummary } from './run-table';
-import { formatDay, plantMinute } from './types';
+import { formatDay, plantMinute, warehouseText } from './types';
 
 const t = messages.productionWarehouseReplenishment;
 const tt = t.runTime;
@@ -72,39 +73,58 @@ export const RunTimePanel = ({ plantId, settings }: RunTimePanelProps) => {
         <h2 className="subsection-title">{tt.title}</h2>
         <InfoTip text={tt.lead} />
       </header>
-      <div className="replenishment-filter-row filter-field-surface">
-        <span className="replenishment-run-time-field">
-          <span className="field-note">{tt.plantDefault}</span>
-          <Select
-            size="sm"
-            aria-label={tt.plantDefault}
-            value={plantDefault}
-            options={timeOptions(plantDefault)}
-            onChange={(value) => {
-              save.reset();
-              setPlantDefault(value);
-            }}
-          />
-        </span>
-        {settings.warehouses.map((row) => (
-          <span key={row.warehouseId} className="replenishment-run-time-field">
-            <span className="field-note">{row.warehouseName}</span>
+      {/*
+       * 칸마다 위에 이름 — 공장 기본 시각 · 생산 창고 · 창고별 실행 시각 · [설정 저장]. 창고가 여럿이면 창고마다
+       * 「생산 창고 · 창고별 실행 시각」 묶음이 이어진다(사용자 지시 2026-12-08 · #472).
+       */}
+      <div className="replenishment-run-time-row filter-field-surface">
+        <FilterField label={tt.plantDefault} className="replenishment-run-time-select is-plant">
+          {(id) => (
             <Select
-              size="sm"
-              aria-label={tt.warehouseLabel(row.warehouseName)}
-              value={byWarehouse.get(row.warehouseId) ?? PLANT_DEFAULT}
-              options={[
-                { value: PLANT_DEFAULT, label: tt.plantDefaultValue(plantDefault) },
-                ...timeOptions(row.runTime ?? ''),
-              ]}
+              id={id}
+              aria-label={tt.plantDefault}
+              value={plantDefault}
+              options={timeOptions(plantDefault)}
               onChange={(value) => {
                 save.reset();
-                setByWarehouse((prev) => new Map(prev).set(row.warehouseId, value));
+                setPlantDefault(value);
               }}
             />
+          )}
+        </FilterField>
+        {settings.warehouses.map((row) => (
+          <div key={row.warehouseId} className="replenishment-run-time-warehouse">
+            <div className="field-cell replenishment-run-time-name">
+              <span className="field-label">{tt.productionWarehouse}</span>
+              <span
+                className="replenishment-run-time-value"
+                title={warehouseText(row.warehouseCode, row.warehouseName)}
+              >
+                {warehouseText(row.warehouseCode, row.warehouseName)}
+              </span>
+            </div>
+            <FilterField label={tt.warehouseTime} className="replenishment-run-time-select">
+              {(id) => (
+                <Select
+                  id={id}
+                  aria-label={tt.warehouseLabel(
+                    warehouseText(row.warehouseCode, row.warehouseName),
+                  )}
+                  value={byWarehouse.get(row.warehouseId) ?? PLANT_DEFAULT}
+                  options={[
+                    { value: PLANT_DEFAULT, label: tt.plantDefaultValue(plantDefault) },
+                    ...timeOptions(row.runTime ?? ''),
+                  ]}
+                  onChange={(value) => {
+                    save.reset();
+                    setByWarehouse((prev) => new Map(prev).set(row.warehouseId, value));
+                  }}
+                />
+              )}
+            </FilterField>
             {/* 마지막 실행(계약 §4 `lastRun`) — 시각을 바꾸기 전에 오늘 이미 돌았는지 보인다. */}
             {row.lastRun === null ? null : (
-              <span className="field-note">
+              <span className="field-note replenishment-run-time-last">
                 {tt.lastRun(
                   row.lastRun.finishedAt === null
                     ? formatDay(row.lastRun.runDate)
@@ -113,7 +133,7 @@ export const RunTimePanel = ({ plantId, settings }: RunTimePanelProps) => {
                 )}
               </span>
             )}
-          </span>
+          </div>
         ))}
         {!dirty && (
           <span id={noteId} className="visually-hidden">
@@ -121,7 +141,6 @@ export const RunTimePanel = ({ plantId, settings }: RunTimePanelProps) => {
           </span>
         )}
         <Button
-          size="sm"
           disabled={!dirty}
           aria-describedby={dirty ? undefined : noteId}
           loading={save.isSaving}
@@ -144,9 +163,6 @@ export const RunTimePanel = ({ plantId, settings }: RunTimePanelProps) => {
           {tt.save}
         </Button>
       </div>
-      {settings.plantDefaultSource === 'SERVER_DEFAULT' && !plantChanged && (
-        <p className="field-note">{tt.serverDefault}</p>
-      )}
       {dirty && <AlertBanner variant="info">{tt.changedNote}</AlertBanner>}
       {save.error !== null && <SaveErrorBanner error={save.error} />}
     </section>

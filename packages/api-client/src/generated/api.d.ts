@@ -25398,6 +25398,8 @@ export interface paths {
           goodsIssuedFrom?: string;
           /** @description 출고 날짜(공장 현지) 끝(포함) */
           goodsIssuedTo?: string;
+          /** @description 출고일시 정렬 — asc 오래된순 · desc 최신순. 같은 시각은 goodsIssueId 가 같은 방향으로 가른다. 없으면 지금처럼 오래된순. 근거: omf-all-around#472(도착 대기 출고일시 정렬) */
+          sort?: 'issuedAt,asc' | 'issuedAt,desc';
           page?: number;
           size?: number;
         };

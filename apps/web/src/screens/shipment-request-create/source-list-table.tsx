@@ -1,9 +1,10 @@
-import { Button, Chip, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
+import { Button, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
 import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
+import { ShipStatusChip } from './ship-status-chip';
 import type { SalesOrderView } from './types';
 
 const t = messages.shipmentRequestCreate;
@@ -78,11 +79,9 @@ export const SourceListTable = ({
       header: t.table.status,
       align: 'center',
       width: WIDTH.status,
-      /* 값 목록이 확정되지 않아(omf-mes#145) 중립 배지 하나로만 낸다 — 뜻을 지어내지 않는다. */
+      /* 출하 진행(서버 `shipStatusCode`)을 한국어 칩으로 — 「CANCELLED」 같은 원본 코드를 보이지 않는다(상세 개선안 A). */
       render: (row) => (
-        <Chip variant="status" size="sm">
-          {row.statusCode}
-        </Chip>
+        <ShipStatusChip shipStatusCode={row.shipStatusCode} statusCode={row.statusCode} />
       ),
     },
   ];

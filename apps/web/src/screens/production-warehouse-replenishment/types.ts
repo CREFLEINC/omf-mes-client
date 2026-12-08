@@ -35,11 +35,12 @@ export const STATUS_TONE: Record<
   ReplenishmentStatus,
   'info' | 'success' | 'warning' | 'idle' | 'error'
 > = {
-  WAITING: 'info',
+  /* 표시 색(사용자 지시 2026-12-08 · #472) — 요청 대기 · 잔량 마감 · 요청 취소 회색, 출고 대기 · 보충 진행 중 파랑, 보충 완료 초록. */
+  WAITING: 'idle',
   RELEASED: 'info',
-  IN_PROGRESS: 'warning',
+  IN_PROGRESS: 'info',
   DONE: 'success',
-  CLOSED: 'success',
+  CLOSED: 'idle',
   CANCELLED: 'idle',
 };
 
@@ -70,6 +71,7 @@ export interface ReplenishmentRequestView {
   id: number;
   no: string;
   origin: string | null;
+  productionWarehouseId: number | null;
   productionWarehouseName: string;
   sourceWarehouseName: string;
   destinationName: string;
@@ -124,6 +126,7 @@ export const toRequestView = (raw: MaterialIssueRequest): ReplenishmentRequestVi
     id: raw.materialIssueRequestId,
     no: raw.issueRequestNo,
     origin: raw.replenishmentOriginCode ?? null,
+    productionWarehouseId: raw.destinationWarehouseId ?? null,
     productionWarehouseName:
       raw.destinationWarehouseName ?? String(raw.destinationWarehouseId ?? ''),
     sourceWarehouseName: raw.sourceWarehouseName ?? String(raw.sourceWarehouseId ?? ''),
@@ -192,6 +195,21 @@ export const statusLabel = (request: Pick<ReplenishmentRequestView, 'status'>): 
   t.status[request.status];
 
 export const formatQty = (value: number): string => value.toLocaleString('ko-KR');
+
+/**
+ * 창고 표시 — 「코드 이름」(출고 창고와 같은 꼴). 생산 창고는 이름이 같은 것이 있어(S220 · S420) 코드로 가른다
+ * (omf-all-around#483).
+ */
+export const warehouseText = (code: string | null | undefined, name: string): string =>
+  code === null || code === undefined || code === '' ? name : `${code} ${name}`;
+
+/** 코드가 없는 응답(요청 · 도착 대기)은 설정의 생산 창고 목록에서 코드를 찾는다. */
+export const productionWarehouseText = (
+  warehouses: readonly { warehouseId: number; warehouseCode: string }[],
+  warehouseId: number | null | undefined,
+  name: string,
+): string =>
+  warehouseText(warehouses.find((row) => row.warehouseId === warehouseId)?.warehouseCode, name);
 
 export const qtyWithUom = (value: number, uom: string): string =>
   uom === '' ? formatQty(value) : `${formatQty(value)} ${uom}`;

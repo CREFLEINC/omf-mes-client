@@ -229,6 +229,8 @@ const renderScreen = (
     route?: string;
     strict?: boolean;
     processes?: { processId: number }[];
+    /** 화면 이동을 `router.state.location` 으로 잴 때(#480). */
+    dataRouter?: boolean;
   } = {},
 ) => {
   /*
@@ -254,36 +256,24 @@ const renderScreen = (
       options.route ??
       `/pop/production-result?workOrderId=${String(WORK_ORDER_ID)}&workerNo=100029`,
     fetch: createStubFetch([...extraRoutes, ...routes(writes)]),
+    dataRouter: options.dataRouter,
   });
 };
 
 /*
- * 작업 줄 단계 버튼(사용자 지시 2026-11-19): ① [확인] → ② [이전] + [확인] → ③ [이전] + 그 단계의 일.
- * ② 의 [확인]이 종전 ① 의 [LOT 라벨 출력]이다 — 실적 저장 → 발행 → 인쇄가 여기서 나간다.
+ * 작업 줄 단계 버튼(사용자 지시 2026-11-19, omf-all-around#481): ① 실적 입력(양품 · 불량 한 화면) [확인] →
+ * ② 라벨 스캔 [이전] + 그 단계의 일. ① 의 [확인]이 종전 [LOT 라벨 출력]이다 — 실적 저장 → 발행 → 인쇄가 여기서 나간다.
  */
 const CONFIRM = messages.common.confirm;
 const actionBarNow = (): HTMLElement =>
   screen.getByRole('region', { name: messages.screenPatterns.actionBar.region });
 const actionBar = async (): Promise<HTMLElement> =>
   screen.findByRole('region', { name: messages.screenPatterns.actionBar.region });
-/** ① [확인]. 양품 수량만 보고 ② 로 넘긴다 — 저장하지 않는다. */
-const goDefectStep = async (): Promise<void> => {
-  const bar = await actionBar();
-  const go = await within(bar).findByRole('button', { name: CONFIRM });
-  await waitFor(() => expect(go).toBeEnabled());
-  fireEvent.click(go);
-  await within(bar).findByRole('button', { name: t.flow.work.toGood });
-};
-/** ② 의 [확인](저장 버튼). */
+/** ① [확인](저장 버튼). */
 const outputNow = (): HTMLElement => within(actionBarNow()).getByRole('button', { name: CONFIRM });
-/** ② 의 [확인](저장 버튼)을 찾는다. ① 이면 먼저 ① [확인]으로 ② 에 간다. */
-const findOutput = async (): Promise<HTMLElement> => {
-  const bar = await actionBar();
-  if (within(bar).queryByRole('button', { name: t.flow.work.toGood }) === null) {
-    await goDefectStep();
-  }
-  return within(bar).getByRole('button', { name: CONFIRM });
-};
+/** ① [확인](저장 버튼)을 찾는다. */
+const findOutput = async (): Promise<HTMLElement> =>
+  within(await actionBar()).findByRole('button', { name: CONFIRM });
 
 describe('ProductionFlowScreen', () => {
   beforeEach(() => {
@@ -362,31 +352,52 @@ describe('ProductionFlowScreen', () => {
     });
   });
 
-  /* 단계는 차례로만 간다(사용자 지시 2026-11-19). ① [확인]은 저장하지 않고 ② 로 넘기기만 한다. */
-  it('① [확인]은 저장하지 않고 ② 로만 넘기며, 단계 줄로 앞 단계를 건너뛰지 못한다', async () => {
+  /*
+   * 실적 입력과 불량 등록은 한 화면이다(omf-all-around#481). 단계는 ① 실적 입력 → ② 라벨 스캔 둘이고, 불량 줄은
+   * 미리 만들지 않는다. ② 는 ① 의 [확인](저장)으로만 열린다.
+   */
+  it('① 실적 입력에 양품 칸과 불량 구획이 함께 있고, 빈 불량 줄 없이 [확인]으로 바로 저장한다', async () => {
     const writes: Request[] = [];
+    const user = userEvent.setup();
     renderScreen(writes);
 
     const steps = await screen.findByRole('list', { name: t.flow.work.stepsLabel });
-    /* ① 에서는 단계 줄에 누를 곳이 없고 [이전]도 없다 — ② · ③ 은 앞 단계가 끝나야 열린다. */
+    expect(
+      within(steps)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual([
+      expect.stringContaining(t.flow.work.steps.input),
+      expect.stringContaining(t.flow.work.steps.scan),
+    ]);
+    /* ① 에서는 단계 줄에 누를 곳이 없고 [이전]도 없다. */
     expect(within(steps).queryAllByRole('button')).toHaveLength(0);
     expect(within(actionBarNow()).queryByRole('button', { name: t.flow.work.toGood })).toBeNull();
-    expect(screen.queryByRole('region', { name: t.flow.defects.title })).not.toBeInTheDocument();
-
-    await goDefectStep();
-    expect(screen.getByRole('region', { name: t.flow.defects.title })).toBeInTheDocument();
+    expect(screen.getByLabelText(t.flow.quantity.actual)).toHaveValue('12');
+    const defects = screen.getByRole('region', { name: t.flow.defects.title });
+    expect(within(defects).getByText(t.flow.defects.emptyRows)).toBeInTheDocument();
     expect(writes).toHaveLength(0);
-    /* ② 에서는 끝난 ① 만 눌러 돌아간다. ③ 은 ② 의 [확인](저장)으로만 열린다. */
+
+    const output = outputNow();
+    await waitFor(() => expect(output).toBeEnabled());
+    await user.click(output);
+
+    await waitFor(() => expect(screen.getByLabelText(t.flow.scan.label)).toBeEnabled());
+    const saved = writes.filter((write) => pathOf(write) === '/production/production-results');
+    expect(saved).toHaveLength(1);
+    expect(await saved[0]?.clone().json()).toEqual(
+      expect.objectContaining({ goodQty: 12, workSessionId: WORK_SESSION_ID }),
+    );
+    /* ② 에서는 끝난 ① 만 눌러 돌아간다. */
     expect(
       within(screen.getByRole('list', { name: t.flow.work.stepsLabel }))
         .getAllByRole('button')
         .map((button) => button.textContent),
     ).toEqual([`✓${t.flow.work.steps.input}`]);
-    expect(screen.queryByLabelText(t.flow.scan.label)).not.toBeInTheDocument();
   });
 
-  /* ③ 에도 [이전]이 있다(사용자 지시 2026-11-19). 실적은 이미 보냈으므로 앞 단계는 보기만 하고, 다시 보내지 않는다. */
-  it('③ 에서 [이전]으로 ② · ① 을 보기만 하고 [확인]으로 돌아오며 다시 저장하지 않는다', async () => {
+  /* ② 에도 [이전]이 있다(사용자 지시 2026-11-19). 실적은 이미 보냈으므로 ① 은 보기만 하고, 다시 보내지 않는다. */
+  it('② 에서 [이전]으로 ① 을 보기만 하고 [확인]으로 돌아오며 다시 저장하지 않는다', async () => {
     const writes: Request[] = [];
     const user = userEvent.setup();
     renderScreen(writes);
@@ -399,46 +410,17 @@ describe('ProductionFlowScreen', () => {
 
     await user.click(within(actionBarNow()).getByRole('button', { name: t.flow.work.toGood }));
     expect(screen.queryByLabelText(t.flow.scan.label)).not.toBeInTheDocument();
-    const defects = screen.getByRole('region', { name: t.flow.defects.title });
-    expect(within(defects).getByText(t.flow.defects.emptyRows)).toBeInTheDocument();
-    expect(within(defects).queryByRole('button')).toBeNull();
-
-    await user.click(within(actionBarNow()).getByRole('button', { name: t.flow.work.toGood }));
     const good = screen.getByLabelText(t.flow.quantity.actual);
     expect(good).toHaveValue('12');
     expect(good).toBeDisabled();
+    const defects = screen.getByRole('region', { name: t.flow.defects.title });
+    expect(within(defects).getByText(t.flow.defects.emptyRows)).toBeInTheDocument();
+    expect(within(defects).queryByRole('button')).toBeNull();
     expect(within(actionBarNow()).queryByRole('button', { name: t.flow.work.toGood })).toBeNull();
 
     await user.click(outputNow());
-    await user.click(outputNow());
     await waitFor(() => expect(screen.getByLabelText(t.flow.scan.label)).toBeEnabled());
     expect(writes.map(pathOf)).toEqual(writesBefore);
-  });
-
-  /* ① → ② → [이전] → ① → ② 를 오가도 저장은 ② 의 [확인] 한 번뿐이고 보내는 값은 그대로다. */
-  it('① · ② 를 오간 뒤 ② [확인]으로 실적을 한 번만 저장한다', async () => {
-    const writes: Request[] = [];
-    const user = userEvent.setup();
-    renderScreen(writes);
-
-    await goDefectStep();
-    await user.click(within(actionBarNow()).getByRole('button', { name: t.flow.work.toGood }));
-    expect(screen.queryByRole('region', { name: t.flow.defects.title })).not.toBeInTheDocument();
-    await goDefectStep();
-    expect(writes).toHaveLength(0);
-
-    const output = outputNow();
-    await waitFor(() => expect(output).toBeEnabled());
-    await user.click(output);
-
-    await waitFor(() =>
-      expect(writes.some((write) => pathOf(write) === '/production/production-results')).toBe(true),
-    );
-    const saved = writes.filter((write) => pathOf(write) === '/production/production-results');
-    expect(saved).toHaveLength(1);
-    expect(await saved[0]?.clone().json()).toEqual(
-      expect.objectContaining({ goodQty: 12, workSessionId: WORK_SESSION_ID }),
-    );
   });
 
   /* 다른 라벨을 읽으면 방금 출력한 LOT 번호를 대며 그 라벨을 찾으라고 한다 — 마감은 나가지 않는다(#295 시안). */
@@ -1731,7 +1713,7 @@ describe('ProductionFlowScreen — 잔여수량 초과', () => {
     await waitFor(() => expect(close).toBeEnabled());
     /* 달성 사실은 오른쪽 위 파란 안내 줄이, 막힌 이유는 하단 바가 말한다(개선 명세 ④-1). */
     expect(await screen.findByText(t.flow.work.planReached)).toBeInTheDocument();
-    /* 프린터는 ② 의 [확인](저장 → 라벨 출력)에서 본다 — ① 의 [확인]은 넘기기만 한다(사용자 지시 2026-11-19). */
+    /* 프린터는 ① 의 [확인](저장 → 라벨 출력)에서 본다(omf-all-around#481). */
     const output = await findOutput();
     expect(output).toBeDisabled();
     /* 프린터가 없다는 사실은 공통 메뉴 맨 위 줄 프린터 칩 한 곳만 말한다(#291) — 하단에 같은 말을 두지 않는다. */
@@ -2219,7 +2201,8 @@ describe('ProductionFlowScreen · 작업 세션 자동 종료', () => {
 
     await completeCurrentLot(user);
 
-    await screen.findByText(t.flow.work.noLot, { exact: false });
+    /* 마지막 LOT 을 마감했으니 「작업지시 마감 또는 불량 등록」 안내다(omf-all-around#477). */
+    await screen.findByText(t.flow.work.finishedNoLot, { exact: false });
     expect(screen.queryByText(t.flow.session.failed)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.flow.session.retry })).not.toBeInTheDocument();
     expect(writes.some((request) => pathOf(request).endsWith(':end'))).toBe(false);
@@ -2475,7 +2458,7 @@ describe('ProductionFlowScreen · 자동 종료는 한 번만 나간다', () => 
     expect(screen.getByText(t.flow.work.noLot)).toBeInTheDocument();
     /*
      * 불량만 등록하는 화면이다 — 「실적 입력」 제목 없이 불량 줄 1개가 미리 서고, 숫자판은 그 줄 수량을 받는다
-     * (사용자 지시 2026-11-16, ② 불량 등록 단계와 같게).
+     * (사용자 지시 2026-11-16, 종전 ② 불량 등록 단계와 같게).
      */
     expect(
       screen.queryByRole('heading', { name: t.flow.work.steps.input }),
@@ -2776,21 +2759,15 @@ describe('ProductionFlowScreen 불량', () => {
     });
     await user.click(within(dialog).getByRole('option', { name: `외관 › ${minor}` }));
   };
-  /* ② 로 넘어오면 빈 줄 1개가 미리 있다(2026-11-16) — 그 줄이 비어 있으면 그 줄의 유형 칸을, 아니면 [불량 추가]를 누른다. */
+  /* 빈 줄이 있으면(LOT 없을 때 미리 둔 줄) 그 줄의 유형 칸을, 아니면 [불량 추가]를 누른다. */
   const addDefectButton = () =>
     emptyTypeFields()[0] ??
     within(defectSection()).getByRole('button', { name: t.flow.defects.add });
   const openDefectStep = async () => {
-    await goDefectStep();
     await screen.findByRole('region', { name: t.flow.defects.title });
   };
-  /* 불량은 ② 불량 등록 단계에 있다(2026-11-16) — ① 이면 ① [확인]으로 넘어간 뒤 구획을 준다(2026-11-19). */
-  const defectSection = () => {
-    const region = screen.queryByRole('region', { name: t.flow.defects.title });
-    if (region !== null) return region;
-    fireEvent.click(within(actionBarNow()).getByRole('button', { name: CONFIRM }));
-    return screen.getByRole('region', { name: t.flow.defects.title });
-  };
+  /* 불량 구획은 ① 실적 입력에 양품 칸과 함께 있다(omf-all-around#481). */
+  const defectSection = () => screen.getByRole('region', { name: t.flow.defects.title });
   const savedBody = async (writes: Request[]) => {
     const request = writes.find((write) => pathOf(write) === '/production/production-results');
     return (await request?.clone().json()) as Record<string, unknown>;
@@ -2843,7 +2820,7 @@ describe('ProductionFlowScreen 불량', () => {
     await pickDefect(user, '찍힘');
     await user.type(within(defectSection()).getByLabelText(t.flow.defects.qty), '2');
 
-    /* 양품 없이 불량만이면 ② 의 [확인]이 라벨 없이 불량만 등록한다(사용자 지시 2026-11-16 · 2026-11-19). */
+    /* 양품 없이 불량만이면 ① 의 [확인]이 라벨 없이 불량만 등록한다(사용자 지시 2026-11-16 · 2026-11-19, omf-all-around#481). */
     expect(screen.queryByRole('button', { name: t.flow.output.issue })).not.toBeInTheDocument();
     const saveOnly = outputNow();
     expect(
@@ -2958,6 +2935,63 @@ describe('ProductionFlowScreen 불량', () => {
     expect(screen.queryByText(t.flow.work.planReached)).not.toBeInTheDocument();
   });
 
+  /*
+   * omf-all-around#477 — 작업을 끝내 LOT 이 없으면(마감된 LOT 이 있음) 불량 칸을 펼치지 않고 [작업지시 마감]으로
+   * 이끈다. [불량 등록]을 누르면 종전처럼 불량 줄 1개가 미리 선 불량 칸이 열린다.
+   */
+  it('마감된 LOT 이 있고 남은 LOT 이 없으면 불량 칸을 접고 [불량 등록]으로 연다', async () => {
+    const user = userEvent.setup();
+    const lotsByState: StubRoute = {
+      match: (request) => pathOf(request) === '/trace/lots',
+      respond: (request) =>
+        new URL(request.url).searchParams.get('completed') === 'true'
+          ? jsonResponse({
+              items: [
+                {
+                  lotId: 9001,
+                  lotNo: 'LOT-DONE-01',
+                  itemId: 101,
+                  lotTypeCode: 'PRODUCTION',
+                  plantId: 1,
+                  initialQty: 12,
+                  uomId: 1,
+                  sourceTypeCode: 'WORK_ORDER',
+                  sourceId: WORK_ORDER_ID,
+                  statusCode: 'COMPLETED',
+                  workOrderSequenceNo: 1,
+                  workOrderLotCount: 1,
+                },
+              ],
+              page: { page: 1, size: 20, total: 1 },
+            })
+          : jsonResponse({ items: [], page: { page: 1, size: 20, total: 0 } }),
+    };
+    renderScreen([], [lotsByState, ...defectRoutes]);
+
+    expect(
+      await within(actionBarNow()).findByRole('button', { name: t.flow.woClose.button }),
+    ).toBeInTheDocument();
+    const open = await screen.findByRole('button', { name: t.flow.defects.saveOnly });
+    /* 계획량 미달이어도 「불량 등록만 가능」이라 하지 않는다 — 마감도 할 수 있다. */
+    expect(screen.getByText(t.flow.work.finishedNoLot)).toBeInTheDocument();
+    expect(screen.queryByText(t.flow.work.noLot)).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: t.flow.defects.title })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: t.flow.work.steps.defect }),
+    ).not.toBeInTheDocument();
+
+    await user.click(open);
+
+    const defects = await screen.findByRole('region', { name: t.flow.defects.title });
+    expect(await within(defects).findAllByRole('listitem')).toHaveLength(1);
+    expect(
+      screen.getByRole('group', { name: messages.popUniform.keypad.region }),
+    ).toHaveTextContent(t.flow.defects.row(1));
+    expect(
+      within(actionBarNow()).getByRole('button', { name: t.flow.woClose.button }),
+    ).toBeInTheDocument();
+  });
+
   /* 넣을 LOT이 없어도(마지막 LOT을 마감한 뒤 등) 불량만은 등록할 수 있다. */
   it('생산할 LOT이 없어도 불량만 저장할 수 있다', async () => {
     const writes: Request[] = [];
@@ -3056,25 +3090,25 @@ describe('ProductionFlowScreen 불량', () => {
     await user.click(screen.getByRole('button', { name: '5' }));
     expect(within(defectSection()).getByLabelText(t.flow.defects.qty)).toHaveValue('5');
 
-    /* [이전]으로 ① 양품에 돌아가면 숫자판은 양품 칸에 친다. 불량 줄은 남는다. */
-    await user.click(screen.getByRole('button', { name: t.flow.work.toGood }));
-    const goodAgain = screen.getByLabelText(t.flow.quantity.actual);
+    /* 같은 화면의 양품 칸을 누르면 숫자판은 양품 칸에 친다(omf-all-around#481). 불량 줄은 그대로다. */
+    await user.click(good);
     expect(keypad()).toHaveTextContent(t.flow.quantity.actual);
     /* 「.」 키 자리는 늘 있고, 정수 단위(EA)에서는 눌리지 않는다(사용자 지시 2026-11-16). */
     expect(screen.getByRole('button', { name: '.' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: '1' }));
-    expect(goodAgain).toHaveValue('121');
-
-    /* ① [확인]으로 다시 ② 에 가면 넣어 둔 불량 줄이 그대로 있다(사용자 지시 2026-11-19 — [이전]은 값을 지킨다). */
-    await user.click(within(actionBarNow()).getByRole('button', { name: CONFIRM }));
+    expect(good).toHaveValue('121');
     expect(within(defectSection()).getAllByRole('listitem')).toHaveLength(1);
     expect(within(defectSection()).getByLabelText(t.flow.defects.qty)).toHaveValue('5');
     expect(
       within(defectSection()).getByRole('combobox', { name: t.flow.defects.type }),
     ).toHaveTextContent('외관 › 긁힘');
-    /* 돌아가도 양품은 ① 에서 고친 값이다. */
-    await user.click(screen.getByRole('button', { name: t.flow.work.toGood }));
-    expect(screen.getByLabelText(t.flow.quantity.actual)).toHaveValue('121');
+
+    /* 불량 수량 칸을 다시 누르면 숫자판은 그 줄에 친다. */
+    await user.click(within(defectSection()).getByLabelText(t.flow.defects.qty));
+    expect(keypad()).toHaveTextContent('외관 › 긁힘');
+    await user.click(screen.getByRole('button', { name: '3' }));
+    expect(within(defectSection()).getByLabelText(t.flow.defects.qty)).toHaveValue('53');
+    expect(good).toHaveValue('121');
   });
 
   /*
@@ -3085,14 +3119,16 @@ describe('ProductionFlowScreen 불량', () => {
     const user = userEvent.setup();
     renderScreen([], defectRoutes);
     await openDefectStep();
-    /*
-     * ② 로 넘어오면 빈 줄 1개가 미리 있다(사용자 지시 2026-11-16). 손대지 않은 빈 줄은 없는 줄로 본다 — 불량이
-     * 없으면 그대로 [확인]을 누른다(사용자 지시 2026-11-19).
-     */
+    /* 불량 줄은 미리 두지 않는다(omf-all-around#481) — 불량이 없으면 그대로 [확인]을 누른다. */
+    expect(within(defectSection()).queryAllByRole('listitem')).toHaveLength(0);
+    await waitFor(() => expect(outputNow()).toBeEnabled());
+
+    /* [불량 추가]는 빈 줄을 하나 더한다(시안). 손대지 않은 빈 줄은 없는 줄로 본다(사용자 지시 2026-11-19). */
+    await user.click(within(defectSection()).getByRole('button', { name: t.flow.defects.add }));
     expect(within(defectSection()).getAllByRole('listitem')).toHaveLength(1);
     expect(screen.queryByText('불량 유형을 골라 주세요')).not.toBeInTheDocument();
     expect(screen.queryByText(/불량 1:/u)).not.toBeInTheDocument();
-    await waitFor(() => expect(outputNow()).toBeEnabled());
+    expect(outputNow()).toBeEnabled();
     const row = () =>
       within(defectSection()).getByRole('listitem', { name: t.flow.defects.row(1) });
     expect(within(row()).getByRole('combobox', { name: t.flow.defects.type })).toHaveAttribute(
@@ -3104,14 +3140,6 @@ describe('ProductionFlowScreen 불량', () => {
       'true',
     );
 
-    /* [불량 추가]는 빈 줄을 하나 더한다(시안). 빈 줄은 [이전]으로 ① 에 돌아가면 두고 가지 않는다. */
-    await user.click(within(defectSection()).getByRole('button', { name: t.flow.defects.add }));
-    expect(within(defectSection()).getAllByRole('listitem')).toHaveLength(2);
-    await user.click(screen.getByRole('button', { name: t.flow.work.toGood }));
-    expect(screen.queryByRole('button', { name: t.flow.work.toGood })).not.toBeInTheDocument();
-    await waitFor(() => expect(outputNow()).toBeEnabled());
-
-    await user.click(addDefectButton());
     await pickDefect(user, '긁힘');
     /* 유형을 고르면 그 칸의 빨간 테두리가 사라지고, 수량 칸은 남는다. */
     expect(within(row()).getByRole('combobox', { name: t.flow.defects.type })).not.toHaveAttribute(
@@ -3329,6 +3357,35 @@ describe('ProductionFlowScreen 불량', () => {
     await user.type(within(defectSection()).getByLabelText(t.flow.defects.qty), '2');
   };
 
+  /*
+   * 양품 칸과 불량 줄이 한 화면이다(omf-all-around#481). 양품 0 이면 「0보다 큰 수량」을 말하지만, 불량 줄을 넣기
+   * 시작하면 불량만 등록하는 길이라 그 말을 거둔다.
+   */
+  it('양품 0 안내는 불량 줄을 넣으면 거두고, 불량만 [확인]하면 확인 창을 거친다', async () => {
+    const writes: Request[] = [];
+    const user = userEvent.setup();
+    renderScreen(writes, defectRoutes);
+    const good = await screen.findByLabelText(t.flow.quantity.actual);
+    await waitFor(() => expect(good).toBeEnabled());
+    await user.clear(good);
+    await user.type(good, '0');
+    expect(screen.getByText(t.flow.quantity.invalid)).toBeInTheDocument();
+
+    await user.click(addDefectButton());
+    expect(screen.queryByText(t.flow.quantity.invalid)).not.toBeInTheDocument();
+    await pickDefect(user, '긁힘');
+    await user.type(within(defectSection()).getByLabelText(t.flow.defects.qty), '2');
+
+    await user.click(outputNow());
+    const dialog = await screen.findByRole('dialog');
+    expect(writes.some((write) => pathOf(write) === '/production/production-results')).toBe(false);
+
+    /* 등록하면 「불량을 등록했습니다」만 남고, 양품 0 안내를 다시 세우지 않는다. */
+    await user.click(within(dialog).getAllByRole('button').at(-1) as HTMLElement);
+    expect(await screen.findByText(t.flow.defects.saved)).toBeInTheDocument();
+    expect(screen.queryByText(t.flow.quantity.invalid)).not.toBeInTheDocument();
+  });
+
   it('불량만 저장도 열린 세션과 그 세션의 설비·금형을 싣는다', async () => {
     const writes: Request[] = [];
     const user = userEvent.setup();
@@ -3377,14 +3434,13 @@ describe('ProductionFlowScreen 불량', () => {
       ],
     );
 
-    /* 실적 입력이 꺼진 단말은 ① 의 [확인]부터 잠기고, 까닭을 그 단추에 잇는다(사용자 지시 2026-11-19). */
+    /* 실적 입력이 꺼진 단말은 ① 의 [확인]이 잠기고, 까닭을 그 단추에 잇는다(사용자 지시 2026-11-19). */
     const good = await screen.findByLabelText(t.flow.quantity.actual);
     await user.clear(good);
     await user.type(good, '0');
     const confirm = outputNow();
     expect(confirm).toBeDisabled();
     await waitFor(() => expect(confirm).toHaveAccessibleDescription(t.gate.denied));
-    expect(screen.queryByRole('region', { name: t.flow.defects.title })).not.toBeInTheDocument();
   });
 });
 
@@ -4007,14 +4063,9 @@ describe('ProductionFlowScreen — 보조 동작 자리', () => {
       within(bar())
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual([CONFIRM]);
+    ).toEqual([t.flow.work.extraInput.action, CONFIRM]);
     /* 입력이 다 되면 하단 바는 비운다 — 「~출력할 수 있습니다」 같은 문장을 두지 않는다(개선 명세 §1). */
     const output = await findOutput();
-    expect(
-      within(bar())
-        .getAllByRole('button')
-        .map((button) => button.textContent),
-    ).toEqual([t.flow.work.toGood, CONFIRM]);
     await waitFor(() => expect(output).toBeEnabled());
     expect(output).not.toHaveAccessibleDescription();
   });
@@ -4053,7 +4104,12 @@ describe('ProductionFlowScreen — 보조 동작 자리', () => {
       within(bar())
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual([t.flow.correction.button, t.flow.woClose.button, CONFIRM]);
+    ).toEqual([
+      t.flow.work.extraInput.action,
+      t.flow.correction.button,
+      t.flow.woClose.button,
+      CONFIRM,
+    ]);
     const lotPane = await findLotPane();
     expect(within(lotPane).queryByRole('button', { name: t.flow.woClose.button })).toBeNull();
   });
@@ -4129,5 +4185,45 @@ describe('ProductionFlowScreen — 보조 동작 자리', () => {
     expect(within(bar()).queryByRole('button', { name: t.flow.output.issue })).toBeNull();
     const lotPane = await findLotPane();
     expect(within(lotPane).queryByRole('button', { name: t.flow.woClose.button })).toBeNull();
+  });
+});
+
+/** omf-all-around#480 — 투입 기록이 있는 작업지시는 이 화면으로 바로 온다. 자재를 더 넣을 때는 확인 뒤 자재 투입으로. */
+describe('ProductionFlowScreen — [추가 투입](#480)', () => {
+  const bar = () => screen.getByRole('region', { name: messages.screenPatterns.actionBar.region });
+
+  it('누르면 확인 창이 서고, [추가 투입]을 누르면 그 작업지시의 자재 투입 화면으로 간다', async () => {
+    const rendered = renderScreen([], [], { dataRouter: true });
+    const user = userEvent.setup();
+
+    await user.click(
+      await within(bar()).findByRole('button', { name: t.flow.work.extraInput.action }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: t.flow.work.extraInput.title });
+    expect(within(dialog).getByText(t.flow.work.extraInput.note)).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: t.flow.work.extraInput.confirm }));
+
+    await waitFor(() => {
+      expect(rendered.router?.state.location.pathname).toBe('/pop/material-input');
+    });
+    expect(rendered.router?.state.location.search).toBe(`?workOrderId=${String(WORK_ORDER_ID)}`);
+  });
+
+  it('[취소]하면 창만 닫고 이 화면에 남는다', async () => {
+    const rendered = renderScreen([], [], { dataRouter: true });
+    const user = userEvent.setup();
+    const before = rendered.router?.state.location.pathname;
+
+    await user.click(
+      await within(bar()).findByRole('button', { name: t.flow.work.extraInput.action }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: t.flow.work.extraInput.title });
+    await user.click(within(dialog).getByRole('button', { name: t.flow.work.extraInput.cancel }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: t.flow.work.extraInput.title })).toBeNull();
+    });
+    expect(rendered.router?.state.location.pathname).toBe(before);
   });
 });

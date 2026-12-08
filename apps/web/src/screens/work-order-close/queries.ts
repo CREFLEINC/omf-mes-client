@@ -15,7 +15,6 @@ type PageMeta = components['schemas']['PageMeta'];
 
 /** 계약 `size` 기본 50 — 종전에는 싣지 않아 이 값이었다. */
 export const WORK_ORDER_CLOSE_PAGE_SIZE = 50;
-type OutboundItemSetting = components['schemas']['OutboundItemSetting'];
 type CodeValue = components['schemas']['CodeValue'];
 type ProductionOrder = components['schemas']['ProductionOrder'];
 export type WorkOrderCloseDailyResults = components['schemas']['WorkOrderDailyResults'];
@@ -68,6 +67,10 @@ export type WorkOrderCloseAdjustmentCreate =
 export interface WorkOrderCloseDetailFact extends WorkOrderCloseFact {
   progress: WorkOrderProgress | null;
   preIssuedLots: PreIssuedLotSummary | null;
+  /** 머리 표 표시 값 — 단건 응답이 함께 싣는다(W/O 진행현황 상세와 같은 칸). 없으면 null. */
+  productionOrderNo: string | null;
+  itemCode: string | null;
+  itemName: string | null;
 }
 
 export interface WorkOrderCloseFilters {
@@ -111,15 +114,6 @@ export interface WorkOrderCloseOpenSessionState {
 }
 
 const OPEN_SESSION_PAGE_SIZE = 20;
-
-export interface WorkOrderCloseOutboundItemSetting {
-  outboundItemCode: OutboundItemSetting['outboundItemCode'];
-  outboundItemName: string;
-  enabled: boolean;
-  locked: boolean;
-  lockReason: string | null;
-  sendTimingNote: string | null;
-}
 
 export interface WorkOrderCloseCodeValue {
   code: string;
@@ -166,7 +160,6 @@ export const workOrderCloseKeys = {
   openSession: (workOrderId: number | null) =>
     ['work-order-close', 'open-session', workOrderId] as const,
   openLots: (workOrderId: number | null) => ['work-order-close', 'open-lots', workOrderId] as const,
-  outboundItemSettings: () => ['work-order-close', 'outbound-item-settings'] as const,
   productionOrders: () => ['work-order-close', 'lookups', 'production-orders'] as const,
   codeValues: (codeGroupCode: string) =>
     ['work-order-close', 'lookups', 'code-values', codeGroupCode] as const,
@@ -227,6 +220,9 @@ export const toWorkOrderCloseDetailFact = (workOrder: WorkOrder): WorkOrderClose
   ...toWorkOrderCloseFact(workOrder),
   progress: workOrder.progress === undefined ? null : { ...workOrder.progress },
   preIssuedLots: workOrder.preIssuedLots === undefined ? null : { ...workOrder.preIssuedLots },
+  productionOrderNo: workOrder.productionOrderNo ?? null,
+  itemCode: workOrder.itemCode ?? null,
+  itemName: workOrder.itemName ?? null,
 });
 
 export const useWorkOrderCloseCandidates = (
@@ -389,28 +385,6 @@ export const useWorkOrderCloseOpenLots = (
           .map((lot) => lot.lotNo),
         uncheckedCount: Math.max(0, data.page.total - data.items.length),
       };
-    },
-  });
-};
-
-export const useWorkOrderCloseOutboundItemSettings = (): UseQueryResult<
-  WorkOrderCloseOutboundItemSetting[]
-> => {
-  const { client } = useApiClient();
-
-  return useQuery({
-    queryKey: workOrderCloseKeys.outboundItemSettings(),
-    queryFn: async () => {
-      const data = await runRequest(() => client.GET('/integration/outbound-item-settings'));
-
-      return data.items.map((item) => ({
-        outboundItemCode: item.outboundItemCode,
-        outboundItemName: item.outboundItemName,
-        enabled: item.enabled,
-        locked: item.locked,
-        lockReason: item.lockReason ?? null,
-        sendTimingNote: item.sendTimingNote ?? null,
-      }));
     },
   });
 };

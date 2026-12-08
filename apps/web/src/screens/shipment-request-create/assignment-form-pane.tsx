@@ -1,27 +1,24 @@
-import { AlertBanner, Button, DatePicker, type SelectItems } from '@crefle/web-ui';
+import { AlertBanner, DatePicker, type SelectItems } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, type ReactNode } from 'react';
 
-import { InfoTip } from '../../patterns/info-tip';
-import { FieldLabel } from './field-label';
+import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
+import { Select } from '../../patterns/select';
+import { splitCodeName } from '../../patterns/split-code-name';
 import { HeaderActions } from './header-actions';
 import { LineTable } from './line-table';
-import {
-  describeReference,
-  toReference,
-  type AvailableQtyLookup,
-  type ItemNameLookup,
-  type ReferenceSource,
-} from './lookups';
-import { SelectField } from './select-field';
-import { ShortageBanner, countShortageLines } from './shortage-banner';
+import { ShipStatusChip } from './ship-status-chip';
+import type { AvailableQtyLookup, ItemNameLookup, ReferenceSource } from './lookups';
+import { countShortageLines } from './shortage-banner';
 import type { SplitGroup } from './validation';
-import type {
-  AssignmentMode,
-  CreatedShipmentRequestView,
-  SelectOption,
-  ShipmentRequestLineDraft,
+import {
+  isCancelledSalesOrder,
+  type CreatedShipmentRequestView,
+  type SalesOrderDetailView,
+  type SelectOption,
+  type ShipmentRequestLineDraft,
 } from './types';
+import { readQty } from './validation';
 
 const t = messages.shipmentRequestCreate;
 
@@ -32,42 +29,55 @@ export interface HeaderFieldPatch {
   requestedShipDate?: string;
 }
 
+/** 배정 합 — 단위가 모두 같을 때만 「4,103 EA」. 단위가 섞이면 합을 내지 않는다(다른 단위를 더하지 않는다). */
+const allocatedTotalOf = (
+  lines: readonly ShipmentRequestLineDraft[],
+  uomCodeOf: (uomId: string) => string,
+): string => {
+  const uoms = new Set(lines.map((line) => line.uomId));
+
+  if (uoms.size !== 1) return '';
+
+  const total = lines.reduce((sum, line) => {
+    const read = readQty(line.allocatedQty);
+
+    return read.kind === 'qty' ? sum + read.value : sum;
+  }, 0);
+  const code = uomCodeOf(lines[0]?.uomId ?? '');
+
+  return `${total.toLocaleString('ko-KR')}${code === '' ? '' : ` ${code}`}`;
+};
+
 export interface AssignmentFormPaneProps {
-  mode: AssignmentMode;
-  customerId: string;
-  /** 지시서 사업부(피처 012 FR-002) — 「출하 담당 공장」 자리. */
+  /** 고른 ERP S/O — 머리 표(번호 · 진행 · 주문일 · ERP 주문 유형)와 취소 판정. */
+  order: SalesOrderDetailView;
+  customerLabel: string;
+  shipToPartnerLabel: string;
+  /** 지시서 사업부(피처 012 FR-002). */
   businessUnitId: string;
-  shipToPartnerId: string;
   requestedShipDate: string;
-  customerOptions: SelectOption[];
   businessUnitOptions: SelectOption[];
-  /** 계정 범위의 사업부가 하나라 자동으로 채웠는가 — 칸 아래에 그 사실을 적는다. */
-  businessUnitAutoFilled: boolean;
-  shipToPartnerOptions: SelectOption[];
-  customerLookup: ReferenceSource;
+  /** 사업부 선택지를 못 불러왔거나 잘렸을 때의 알림. */
   businessUnitNote?: string;
-  shipToPartnerLookup: ReferenceSource;
-  customerNote?: string;
-  shipToPartnerNote?: string;
-  /** 화면이 잡은 로컬 오류와 서버가 준 필드 오류를 합친 것. */
+  /** 서버가 준 필드 오류 — 빈 칸은 단추 줄 사유가 말하므로 여기에 오지 않는다. */
   headerErrors: Record<string, string>;
   onChangeHeader: (patch: HeaderFieldPatch) => void;
 
   lines: ShipmentRequestLineDraft[];
   lineErrors: Record<string, string>;
   itemNames: ItemNameLookup;
-  onSelectItem: (key: string, item: { itemId: number; baseUomId: number }) => void;
   uomLookup: ReferenceSource;
-  uomOptions: SelectOption[];
   availableQty: AvailableQtyLookup;
   onPatchLine: (key: string, patch: Partial<Omit<ShipmentRequestLineDraft, 'key'>>) => void;
   onRemoveLine: (key: string) => void;
-  onAddLine: () => void;
   /** 출고 창고(피처 012). */
   warehouseOptions: SelectItems;
   onChangeWarehouse: (key: string, warehouseId: string) => void;
+  /** 표 제목 줄 「출고 창고 모두」. */
+  onChangeAllWarehouses: (warehouseId: string) => void;
+  /** 검사 머리 칸 — 모든 줄을 켜고 끈다. */
+  onSetAllInspection: (required: boolean) => void;
   onSplit: (key: string) => void;
-  salesOrderNo: string | null;
   /** 나눈 줄 묶음 합계(FR-005) — 표 아래 묶음마다 한 줄. */
   splitGroups: SplitGroup[];
   /** 창고 이름 풀이 — 묶음 합계의 「창고 수량」 조각. */
@@ -85,50 +95,38 @@ export interface AssignmentFormPaneProps {
 }
 
 /**
- * 출하작업지시 편성 폼 — 헤더 3항목(고객·납품처·출하요청일) + 라인 편집 그리드 + 결과안내 + 버튼.
+ * ERP S/O 편성 상세(사용자 결정 2026-12-08 출하작업지시 상세 개선안 A) — 한 칸 안에 머리 표 · 출하 품목 표 · 단추 줄.
  *
- * **지시서 경유는 고객·납품처가 잠긴다**(완료 조건 C2). 값을 보여 주기만 하면 되는 자리는 폼
- * 컨트롤을 잠그지 말고 **값 표기**로 낸다 — 디자인 시스템 `docs/patterns.md`의 「읽기 전용 구획
- * 배치」를 따른 것이다. **단독 생성은 선택칸으로 직접 고른다**(완료 조건 C3).
- *
- * **출하요청일은 두 모드 모두 편집한다** — 계약에 승계 원천이 없는 값이라 사용자가 늘 정한다.
- *
- * 두 `<section className="pane">`를 반환한다 — 두 칸 배치의 우 칸(`.pane-stack`)이 그대로
- * 쌓는다.
+ * - 머리 표(`DetailHead`): S/O 번호 · 출하 진행 · 고객 · 납품처 · 주문일 · ERP 주문 유형은 값으로, 사업부 · 출하 요청일만 입력이다.
+ *   사업부는 고를 것이 하나뿐이면 값 글자로 둔다. 「고칠 수 없습니다」 · 「자동으로 채웠습니다」 안내문은 걷었다.
+ * - 품목 표는 한 줄(`line-table` 의 S/O 편성 열). 표 제목 줄 오른쪽 「출고 창고 모두」로 모든 줄 창고를 한 번에 바꾼다.
+ * - 단추 줄은 칸 바닥에 붙어 늘 보인다(`header-actions`).
+ * - **ERP 에서 취소된 S/O 는 머리 표와 한 줄 안내만 보이고 편성할 수 없다**(사용자 결정 2026-12-08 · 보이되 잠금).
  *
  * 이 화면 슬라이스가 소유한다 — 다른 화면 슬라이스의 같은 이름 부품을 참조하지 않는다.
  */
 export const AssignmentFormPane = ({
-  mode,
-  customerId,
+  order,
+  customerLabel,
+  shipToPartnerLabel,
   businessUnitId,
-  shipToPartnerId,
   requestedShipDate,
-  customerOptions,
   businessUnitOptions,
-  businessUnitAutoFilled,
-  shipToPartnerOptions,
-  customerLookup,
   businessUnitNote,
-  shipToPartnerLookup,
-  customerNote,
-  shipToPartnerNote,
   headerErrors,
   onChangeHeader,
   lines,
   lineErrors,
   itemNames,
-  onSelectItem,
   uomLookup,
-  uomOptions,
   availableQty,
   onPatchLine,
   onRemoveLine,
-  onAddLine,
   warehouseOptions,
   onChangeWarehouse,
+  onChangeAllWarehouses,
+  onSetAllInspection,
   onSplit,
-  salesOrderNo,
   splitGroups,
   warehouseNameOf,
   clearedWarehouseCount,
@@ -139,191 +137,217 @@ export const AssignmentFormPane = ({
   created,
   onSubmit,
 }: AssignmentFormPaneProps) => {
-  const isFromOrder = mode === 'fromOrder';
   const dateId = useId();
   const dateErrorId = `${dateId}-error`;
   const dateError = headerErrors.requestedShipDate;
-  const customerValueId = useId();
-  const shipToPartnerValueId = useId();
+  const businessUnitError = headerErrors.businessUnitId;
+  const cancelled = isCancelledSalesOrder(order);
+  const onlyBusinessUnit =
+    businessUnitOptions.length === 1 && businessUnitOptions[0]?.value === businessUnitId
+      ? businessUnitOptions[0]
+      : undefined;
 
-  return (
-    <>
-      <section className="pane" aria-label={t.panes.header}>
-        {isFromOrder && <p className="field-note">{t.notes.fromOrderLocked}</p>}
+  const uomCodeOf = (uomId: string): string => {
+    const label = uomLookup.entries.find((entry) => entry.value === uomId)?.label ?? '';
 
-        <div className="form-grid">
-          {/*
-           * ⭐ 「출하 담당 공장」 자리에 「사업부」(피처 012 FR-002). 계정 범위의 사업부가 하나면 채워서 연다.
-           */}
-          <SelectField
-            wide
-            required
-            label={t.fields.businessUnit}
-            options={businessUnitOptions}
-            value={businessUnitId}
-            note={
-              businessUnitNote ??
-              (businessUnitAutoFilled ? t.notes.businessUnitAutoFilled : undefined)
-            }
-            error={headerErrors.businessUnitId}
+    return splitCodeName(label, '').code;
+  };
+
+  const businessUnitValue: ReactNode =
+    onlyBusinessUnit !== undefined && businessUnitNote === undefined ? (
+      onlyBusinessUnit.label
+    ) : (
+      <Select
+        size="sm"
+        options={businessUnitOptions}
+        value={businessUnitId === '' ? null : businessUnitId}
+        placeholder={t.fields.businessUnitPlaceholder}
+        invalid={businessUnitError !== undefined}
+        disabled={isLocked || cancelled}
+        aria-label={t.fields.businessUnit}
+        aria-required="true"
+        onChange={(value) => {
+          onChangeHeader({ businessUnitId: value });
+        }}
+      />
+    );
+
+  const cells: DetailHeadCell[] = [
+    { key: 'salesOrderNo', label: t.detailHead.salesOrderNo, value: order.salesOrderNo },
+    {
+      key: 'shipStatus',
+      label: t.detailHead.shipStatus,
+      value: <ShipStatusChip shipStatusCode={order.shipStatusCode} statusCode={order.statusCode} />,
+    },
+    { key: 'customer', label: t.fields.customer, value: customerLabel },
+    { key: 'shipToPartner', label: t.fields.shipToPartner, value: shipToPartnerLabel },
+    { key: 'orderDate', label: t.detailHead.orderDate, value: order.orderDate },
+    {
+      key: 'erpOrderType',
+      label: t.detailHead.erpOrderType,
+      value: order.erpOrderTypeCode ?? t.values.empty,
+    },
+    {
+      key: 'businessUnit',
+      label: (
+        <span>
+          {t.fields.businessUnit}
+          {!cancelled && (
+            <span className="required-mark" aria-hidden="true">
+              {' *'}
+            </span>
+          )}
+        </span>
+      ),
+      value: businessUnitValue,
+      valueClassName: 'sr-head-control',
+    },
+    {
+      key: 'requestedShipDate',
+      label: (
+        <label htmlFor={dateId}>
+          {t.dialog.requestedShipDate}
+          {!cancelled && (
+            <span className="required-mark" aria-hidden="true">
+              {' *'}
+            </span>
+          )}
+        </label>
+      ),
+      value: cancelled ? (
+        t.values.empty
+      ) : (
+        <>
+          <DatePicker
+            id={dateId}
+            mode="single"
+            placeholder={messages.common.selectDate}
+            value={requestedShipDate === '' ? null : requestedShipDate}
             disabled={isLocked}
+            invalid={dateError !== undefined}
+            aria-required
+            aria-describedby={dateError === undefined ? undefined : dateErrorId}
             onChange={(value) => {
-              onChangeHeader({ businessUnitId: value });
+              onChangeHeader({ requestedShipDate: value });
             }}
           />
+          {dateError !== undefined && (
+            <span id={dateErrorId} className="field-error">
+              {dateError}
+            </span>
+          )}
+        </>
+      ),
+      valueClassName: 'sr-head-control',
+    },
+  ];
 
-          {isFromOrder ? (
-            <div className="field-cell">
-              <span id={customerValueId} className="field-label">
-                {t.fields.customer}
-              </span>
-              <p aria-labelledby={customerValueId}>
-                {describeReference(toReference(customerLookup, Number(customerId)))}
-              </p>
+  const blockedNote = cancelled
+    ? t.blocked.cancelled
+    : lines.length === 0
+      ? t.blocked.noRemaining
+      : null;
+  const shortageCount = countShortageLines(lines, availableQty);
+
+  return (
+    <section className="pane sr-create-sheet" aria-label={t.panes.header}>
+      <DetailHead label={t.detailHead.label} cells={cells} className="sr-create-head" />
+
+      {blockedNote !== null ? (
+        <p className="sr-create-blocked" role="status">
+          {blockedNote}
+        </p>
+      ) : (
+        <>
+          {clearedWarehouseCount > 0 && (
+            <div className="banner-slot">
+              <AlertBanner
+                variant="warning"
+                title={t.warehouseCleared.title(clearedWarehouseCount)}
+              >
+                {t.warehouseCleared.description(businessUnitName)}
+              </AlertBanner>
             </div>
-          ) : (
-            <SelectField
-              wide
-              required
-              label={t.fields.customer}
-              options={customerOptions}
-              value={customerId}
-              note={customerNote}
-              error={headerErrors.customerId}
-              onChange={(value) => {
-                onChangeHeader({ customerId: value });
-              }}
-            />
           )}
 
-          {isFromOrder ? (
-            <div className="field-cell">
-              <span id={shipToPartnerValueId} className="field-label">
-                {t.fields.shipToPartner}
-              </span>
-              <p aria-labelledby={shipToPartnerValueId}>
-                {describeReference(toReference(shipToPartnerLookup, Number(shipToPartnerId)))}
-              </p>
-            </div>
-          ) : (
-            <SelectField
-              wide
-              required
-              label={t.fields.shipToPartner}
-              options={shipToPartnerOptions}
-              value={shipToPartnerId}
-              note={shipToPartnerNote}
-              error={headerErrors.shipToPartnerId}
-              onChange={(value) => {
-                onChangeHeader({ shipToPartnerId: value });
-              }}
+          <div className="sr-create-lines-head">
+            <h3 className="pane-title">{t.lineTable.title}</h3>
+            <span className="sr-create-line-count">{t.lineTable.lineCount(lines.length)}</span>
+            <label className="sr-create-warehouse-all">
+              <span>{t.lineTable.warehouseAll}</span>
+              <Select
+                size="sm"
+                options={warehouseOptions}
+                value={null}
+                placeholder={t.lineTable.warehouseAllPlaceholder}
+                disabled={isLocked || businessUnitId === ''}
+                aria-label={t.lineTable.warehouseAll}
+                onChange={(value) => {
+                  if (value !== '') onChangeAllWarehouses(value);
+                }}
+              />
+            </label>
+          </div>
+
+          <section aria-label={t.panes.lines}>
+            <LineTable
+              mode="fromOrder"
+              rows={lines}
+              errors={lineErrors}
+              itemNames={itemNames}
+              onSelectItem={() => undefined}
+              uomLookup={uomLookup}
+              uomOptions={[]}
+              availableQty={availableQty}
+              isLocked={isLocked}
+              onPatch={onPatchLine}
+              onRemove={onRemoveLine}
+              warehouseOptions={warehouseOptions}
+              hasBusinessUnit={businessUnitId !== ''}
+              onChangeWarehouse={onChangeWarehouse}
+              onSplit={onSplit}
+              salesOrderNo={order.salesOrderNo}
+              onSetAllInspection={onSetAllInspection}
             />
+          </section>
+
+          {splitGroups.length > 0 && (
+            <ul className="sr-split-totals" aria-label={t.actions.splitLine}>
+              {splitGroups.map((group) => {
+                const source =
+                  group.salesOrderLineNo === null
+                    ? t.values.empty
+                    : t.lineTable.salesOrderLineRef(order.salesOrderNo, group.salesOrderLineNo);
+                const parts = group.lines
+                  .map((line) =>
+                    t.lineTable.splitPart(
+                      warehouseNameOf(line.warehouseId) ?? t.values.empty,
+                      Number(line.allocatedQty) || 0,
+                    ),
+                  )
+                  .join(', ');
+
+                return (
+                  <li key={group.originKey} className={group.isOver ? 'field-error' : 'field-note'}>
+                    {group.isOver
+                      ? t.errors.splitOverRemaining(group.total, group.remaining, parts)
+                      : t.lineTable.splitTotal(source, group.remaining, group.total, parts)}
+                  </li>
+                );
+              })}
+            </ul>
           )}
 
-          {/*
-           * `DatePicker`에는 `label`·`error` prop이 없다(설치본 실측) — 라벨을 직접 만들고
-           * 오류는 항상 보이는 DOM 텍스트로 렌더해 `aria-describedby`로 잇는다(배치 규범 3).
-           */}
-          <div className="field-cell">
-            <FieldLabel htmlFor={dateId} label={t.fields.requestedShipDate} required />
-            <DatePicker
-              id={dateId}
-              mode="single"
-              placeholder={messages.common.selectDate}
-              value={requestedShipDate === '' ? null : requestedShipDate}
-              disabled={isLocked}
-              invalid={dateError !== undefined}
-              aria-required
-              aria-describedby={dateError === undefined ? undefined : dateErrorId}
-              onChange={(value) => {
-                onChangeHeader({ requestedShipDate: value });
-              }}
-            />
-            {dateError !== undefined && (
-              <span id={dateErrorId} className="field-error">
-                {dateError}
-              </span>
-            )}
-          </div>
-        </div>
-      </section>
-
-      <section className="pane" aria-label={t.panes.lines}>
-        {clearedWarehouseCount > 0 && (
-          <div className="banner-slot">
-            <AlertBanner variant="warning" title={t.warehouseCleared.title(clearedWarehouseCount)}>
-              {t.warehouseCleared.description(businessUnitName)}
-            </AlertBanner>
-          </div>
-        )}
-
-        <LineTable
-          mode={mode}
-          rows={lines}
-          errors={lineErrors}
-          itemNames={itemNames}
-          onSelectItem={onSelectItem}
-          uomLookup={uomLookup}
-          uomOptions={uomOptions}
-          availableQty={availableQty}
-          isLocked={isLocked}
-          onPatch={onPatchLine}
-          onRemove={onRemoveLine}
-          warehouseOptions={warehouseOptions}
-          hasBusinessUnit={businessUnitId !== ''}
-          onChangeWarehouse={onChangeWarehouse}
-          onSplit={onSplit}
-          salesOrderNo={salesOrderNo}
-        />
-
-        {splitGroups.length > 0 && (
-          <ul className="sr-split-totals" aria-label={t.actions.splitLine}>
-            {splitGroups.map((group) => {
-              const source =
-                salesOrderNo === null || group.salesOrderLineNo === null
-                  ? t.values.empty
-                  : t.lineTable.salesOrderLineRef(salesOrderNo, group.salesOrderLineNo);
-              const parts = group.lines
-                .map((line) =>
-                  t.lineTable.splitPart(
-                    warehouseNameOf(line.warehouseId) ?? t.values.empty,
-                    Number(line.allocatedQty) || 0,
-                  ),
-                )
-                .join(', ');
-
-              return (
-                <li key={group.originKey} className={group.isOver ? 'field-error' : 'field-note'}>
-                  {group.isOver
-                    ? t.errors.splitOverRemaining(group.total, group.remaining, parts)
-                    : t.lineTable.splitTotal(source, group.remaining, group.total, parts)}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        {!isFromOrder && (
-          <div className="filter-bar">
-            <div className="field-cell">
-              <Button variant="outlined" disabled={isLocked} onClick={onAddLine}>
-                {t.actions.addLine}
-              </Button>
-              {/* 새 줄 창고 규칙은 단추 옆 ⓘ 로(관리웹 정리 시안 A). */}
-              <InfoTip text={t.notes.addLineWarehouse} />
-            </div>
-          </div>
-        )}
-
-        <ShortageBanner count={countShortageLines(lines, availableQty)} />
-
-        <HeaderActions
-          submitBlockReason={submitBlockReason}
-          banner={banner}
-          created={created}
-          onSubmit={onSubmit}
-        />
-      </section>
-    </>
+          <HeaderActions
+            summary={t.actionBar.summary(lines.length, allocatedTotalOf(lines, uomCodeOf))}
+            shortage={shortageCount > 0 ? t.actionBar.shortage(shortageCount) : null}
+            submitBlockReason={submitBlockReason}
+            banner={banner}
+            created={created}
+            onSubmit={onSubmit}
+          />
+        </>
+      )}
+    </section>
   );
 };

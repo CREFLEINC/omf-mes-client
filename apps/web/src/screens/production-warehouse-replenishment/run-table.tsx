@@ -11,7 +11,7 @@ import type {
 } from './api-types';
 import { useRuns } from './queries';
 import { RunLogDialog, runWhen } from './run-log-dialog';
-import { formatDay, plantMinute } from './types';
+import { formatDay, plantMinute, warehouseText } from './types';
 
 const t = messages.productionWarehouseReplenishment;
 const tu = t.runs;
@@ -74,8 +74,13 @@ export const RunTable = ({ plantId, settings }: RunTableProps) => {
   const openWarehouse = settings.warehouses.find((row) => row.warehouseId === open);
 
   return (
-    <section className="replenishment-run-table" aria-label={tu.title}>
-      <h2 className="subsection-title">{tu.title}</h2>
+    <section className="pane list-only-pane replenishment-run-table" aria-label={tu.title}>
+      <div className="po-board-list-head">
+        <h2 className="pane-title">{tu.title}</h2>
+        <span className="po-board-list-count">
+          {messages.common.paneList.count(settings.warehouses.length)}
+        </span>
+      </div>
       {runs.isError ? (
         <AlertBanner
           variant="error"
@@ -124,7 +129,7 @@ export const RunTable = ({ plantId, settings }: RunTableProps) => {
                       : lastRunSummary(last);
                 return (
                   <tr key={row.warehouseId}>
-                    <td>{row.warehouseName}</td>
+                    <td>{warehouseText(row.warehouseCode, row.warehouseName)}</td>
                     <td data-align="center">
                       {row.runTime === null
                         ? tu.runTimePlant(row.effectiveRunTime)
@@ -144,7 +149,9 @@ export const RunTable = ({ plantId, settings }: RunTableProps) => {
                       <Button
                         variant="outlined"
                         size="sm"
-                        aria-label={tu.showLogLabel(row.warehouseName)}
+                        aria-label={tu.showLogLabel(
+                          warehouseText(row.warehouseCode, row.warehouseName),
+                        )}
                         onClick={() => setOpen(row.warehouseId)}
                       >
                         {tu.showLog}
@@ -159,7 +166,7 @@ export const RunTable = ({ plantId, settings }: RunTableProps) => {
       )}
       {openWarehouse !== undefined && (
         <RunLogDialog
-          warehouseName={openWarehouse.warehouseName}
+          warehouseName={warehouseText(openWarehouse.warehouseCode, openWarehouse.warehouseName)}
           runs={runsOf(openWarehouse.warehouseId)}
           onClose={() => setOpen(null)}
         />

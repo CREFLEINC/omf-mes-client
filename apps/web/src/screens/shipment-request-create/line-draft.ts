@@ -26,7 +26,8 @@ const nextKey = (prefix: string): string => {
  * 지시서 라인에서 잔여 라인을 뽑아 초안으로 세운다(완료 조건 C2).
  *
  * **잔여 = 주문수량 − 누적 출하수량.** 잔여가 0 이하인 라인은 이미 다 나갔으므로 빼낸다 —
- * 남기면 배정할 것이 없는 줄에 사용자가 값을 칠 수 있는 것처럼 보인다.
+ * 남기면 배정할 것이 없는 줄에 사용자가 값을 칠 수 있는 것처럼 보인다. **ERP 가 취소한 라인(`cancelledAt`)도
+ * 뺀다** — 서버 출하 진행도 취소 라인을 세지 않는다.
  *
  * **요청 수량은 잔여로 자동 채워지고 읽기 전용이다**(미결 항목 표의 구현 판단). 배정 수량
  * 기본값도 잔여와 같다 — 전량 배정이 흔한 경로이고, 가용이 부족하면 사용자가 줄인다
@@ -36,6 +37,7 @@ export const lineDraftsFromSalesOrder = (
   lines: readonly SalesOrderLineView[],
 ): ShipmentRequestLineDraft[] =>
   lines
+    .filter((line) => line.cancelledAt === null)
     .map((line) => ({ line, remaining: line.orderedQty - line.shippedQty }))
     .filter(({ remaining }) => remaining > 0)
     .map(({ line, remaining }) => ({
@@ -78,7 +80,9 @@ const withFirstWarehouse = (
   line: ShipmentRequestLineDraft,
   warehouseId: string,
 ): ShipmentRequestLineDraft =>
-  warehouseId === '' ? line : { ...line, warehouseId, warehouseFilled: true, warehouseCleared: false };
+  warehouseId === ''
+    ? line
+    : { ...line, warehouseId, warehouseFilled: true, warehouseCleared: false };
 
 export const addLineDraft = (
   lines: readonly ShipmentRequestLineDraft[],
@@ -96,7 +100,9 @@ export const appendItemLines = (
 
   return [
     ...lines,
-    ...items.map((item) => withFirstWarehouse(lineDraftFromItem(item.itemId, item.baseUomId), warehouseId)),
+    ...items.map((item) =>
+      withFirstWarehouse(lineDraftFromItem(item.itemId, item.baseUomId), warehouseId),
+    ),
   ];
 };
 
@@ -195,10 +201,7 @@ export const clearWarehousesOutside = (
  *   있는지만 본다 — 기준과 다른 단위로 내보내는 것을 서버가 허용하므로, 화면이 그 길을 막지
  *   않는다(2026-09-18 통합 실측).
  */
-export const lineDraftFromItem = (
-  itemId: number,
-  baseUomId: number,
-): ShipmentRequestLineDraft => ({
+export const lineDraftFromItem = (itemId: number, baseUomId: number): ShipmentRequestLineDraft => ({
   ...emptyLineDraft(),
   itemId: String(itemId),
   uomId: String(baseUomId),
@@ -208,8 +211,7 @@ export const lineDraftFromItem = (
 export const removeLineDraft = (
   lines: readonly ShipmentRequestLineDraft[],
   key: string,
-): ShipmentRequestLineDraft[] =>
-  lines.filter((line) => line.key !== key && line.splitOf !== key);
+): ShipmentRequestLineDraft[] => lines.filter((line) => line.key !== key && line.splitOf !== key);
 
 /**
  * 한 줄의 값을 바꾼다. **앞 초안을 고치지 않는다** — 같은 참조를 고치면 화면이 다시 그려지지 않는다.
@@ -221,3 +223,47 @@ export const patchLineDraft = (
   patch: Partial<Omit<ShipmentRequestLineDraft, 'key'>>,
 ): ShipmentRequestLineDraft[] =>
   lines.map((line) => (line.key === key ? { ...line, ...patch } : line));
+
+/**
+ * ERP 창고 코드로 출고 창고를 미리 채운다(사용자 결정 2026-12-08 · 출하작업지시 상세 개선안 A).
+ *
+ * `warehouseIdByCode` 는 고른 사업부에서 고를 수 있는 창고의 「창고 코드 → 번호」다 — S/O 줄의 ERP 창고
+ * 코드(예: WH10)와 MES 창고 코드가 같으면 그 창고다. 맞는 창고가 없으면 빈칸 그대로 둔다.
+ *
+ * ⛔ 이미 창고가 있는 줄 · 사업부를 바꿔 비운 줄(노란 줄)은 건드리지 않는다 — 사람이 고른 값과 「다시 고르라」는 표시를 덮지 않는다.
+ */
+export const fillWarehousesFromErp = (
+  lines: readonly ShipmentRequestLineDraft[],
+  warehouseIdByCode: ReadonlyMap<string, string>,
+): ShipmentRequestLineDraft[] => {
+  let changed = false;
+  const next = lines.map((line) => {
+    if (line.warehouseId !== '' || line.warehouseCleared || line.erpStorageLocationCode === null) {
+      return line;
+    }
+
+    const warehouseId = warehouseIdByCode.get(line.erpStorageLocationCode);
+
+    if (warehouseId === undefined) return line;
+    changed = true;
+
+    return { ...line, warehouseId, warehouseFilled: true };
+  });
+
+  /* 바뀐 줄이 없으면 같은 목록을 돌려준다 — 효과가 되풀이해 부를 때 화면을 다시 그리지 않는다. */
+  return changed ? next : (lines as ShipmentRequestLineDraft[]);
+};
+
+/** 모든 줄의 출고 창고를 한 번에 바꾼다(표 제목 줄 「출고 창고 모두」). 비웠던 줄 표시도 걷는다. */
+export const setAllWarehouses = (
+  lines: readonly ShipmentRequestLineDraft[],
+  warehouseId: string,
+): ShipmentRequestLineDraft[] =>
+  lines.map((line) => ({ ...line, warehouseId, warehouseFilled: false, warehouseCleared: false }));
+
+/** 모든 줄의 검사 대상을 한 번에 켜거나 끈다(검사 머리 칸). */
+export const setAllInspection = (
+  lines: readonly ShipmentRequestLineDraft[],
+  required: boolean,
+): ShipmentRequestLineDraft[] =>
+  lines.map((line) => ({ ...line, shippingInspectionRequired: required }));

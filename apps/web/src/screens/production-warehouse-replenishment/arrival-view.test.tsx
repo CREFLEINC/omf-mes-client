@@ -18,6 +18,19 @@ const rowOf = async (no: string) => {
   return within(found);
 };
 
+/** 하나씩 받기 창 — 출고 수량 그대로 적고 예외 확인을 체크한 뒤 [수령](#472). */
+const fillAndConfirm = async (
+  dialog: ReturnType<typeof within>,
+  user: ReturnType<typeof setupScreen>['user'],
+): Promise<void> => {
+  await user.type(
+    dialog.getByRole('textbox', { name: tr.receivedLabel('SYN-IT-1 합성 동선') }),
+    '30',
+  );
+  await user.click(dialog.getByRole('checkbox', { name: tr.exceptionConfirm }));
+  await user.click(dialog.getByRole('button', { name: tr.submit }));
+};
+
 describe('W-02-12 생산 창고 보충 — 도착 대기 보기', () => {
   it('US2-3 창고 보충 출고마다 출고번호 · 요청번호 · 구분 · 생산 창고 · 도착 위치 · 품목/LOT · 출고 수량 · 출고 시각 · 경과를 보이고, 여러 줄은 펼친다', async () => {
     const { user, gets } = setupScreen({ route: ARRIVAL });
@@ -25,7 +38,7 @@ describe('W-02-12 생산 창고 보충 — 도착 대기 보기', () => {
     const one = await rowOf('SYN-GI-91');
     expect(one.getByText('SYN-MIR-02')).toBeInTheDocument();
     expect(one.getByText(t.origin.DIRECT)).toBeInTheDocument();
-    expect(one.getByText('합성 생산창고 A')).toBeInTheDocument();
+    expect(one.getByText('SYN-PW-A 합성 생산창고 A')).toBeInTheDocument();
     /* 서버가 둔 위치는 코드(SYS-STAGING) 대신 역할 이름(G2 확인 2). */
     expect(await one.findByText('적치 대기')).toBeInTheDocument();
     expect(one.queryByText('SYS-STAGING')).toBeNull();
@@ -53,95 +66,94 @@ describe('W-02-12 생산 창고 보충 — 도착 대기 보기', () => {
     expect(query?.searchParams.get('plantId')).toBe('8401');
   });
 
-  it('US2-4 고른 장을 확인 창 뒤 :bulk 로 출고 수량 그대로 받는다(POST /shopfloor-receipts 를 부르지 않는다)', async () => {
-    const { user, writes } = setupScreen({ route: ARRIVAL });
-
-    await user.click(
-      (await rowOf('SYN-GI-91')).getByRole('checkbox', { name: ta.selectRow('SYN-GI-91') }),
-    );
-    await user.click(
-      (await rowOf('SYN-GI-92')).getByRole('checkbox', { name: ta.selectRow('SYN-GI-92') }),
-    );
-    await user.click(screen.getByRole('button', { name: ta.bulk(2) }));
-
-    const confirm = within(await screen.findByRole('dialog', { name: t.bulkDialog.title(2) }));
-    expect(confirm.getByText(t.bulkDialog.body)).toBeInTheDocument();
-    await user.click(confirm.getByRole('button', { name: t.bulkDialog.submit }));
-
-    await waitFor(() =>
-      expect(writesTo(writes, 'POST', '/shopfloor-receipts:bulk')).toHaveLength(1),
-    );
-    expect(writesTo(writes, 'POST', '/shopfloor-receipts:bulk')[0]?.body).toMatchObject({
-      goodsIssueIds: [91, 92],
-    });
-    expect(writes.some((write) => write.url.pathname === '/logistics/shopfloor-receipts')).toBe(
-      false,
-    );
-  });
-
-  it('고른 장이 없으면 일괄 수령을 잠그고 사유를 잇는다', async () => {
-    setupScreen({ route: ARRIVAL });
+  it('#472 관리웹에는 일괄 수령이 없고, 수령은 현장 PDA 가 원칙이라고 안내한다', async () => {
+    const { writes } = setupScreen({ route: ARRIVAL });
     await listTable();
 
-    const button = screen.getByRole('button', { name: ta.bulk(0) });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAccessibleDescription(ta.bulkBlocked);
-    /* 어떤 출고가 오는지 · 수령이 무엇을 기록하는지는 ⓘ 의 설명으로 읽힌다(관리웹 정리 시안 A). */
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: /수령\(차이 없음\)/ })).toBeNull();
+    /* 어떤 출고가 오는지 · PDA 원칙과 수령이 무엇을 기록하는지는 ⓘ 의 설명으로 읽힌다. */
     expect(screen.getByRole('button', { name: ta.lead })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: ta.footNote })).toBeInTheDocument();
-  });
-
-  it('US2-9 일괄 결과 창은 받음 수 · 이미 받음 · 실패를 장마다 보인다', async () => {
-    const { user } = setupScreen({
-      route: ARRIVAL,
-      respondWrite: (method, path) =>
-        method === 'POST' && path === '/logistics/shopfloor-receipts:bulk'
-          ? jsonResponse({
-              results: [
-                { goodsIssueId: 91, outcome: 'RECEIVED', shopfloorReceiptId: 801 },
-                { goodsIssueId: 92, outcome: 'ALREADY_RECEIVED' },
-                { goodsIssueId: 93, outcome: 'FAILED', message: '합성 실패 사유' },
-              ],
-            })
-          : undefined,
-    });
-
-    await user.click(await screen.findByRole('checkbox', { name: ta.selectAll }));
-    await user.click(screen.getByRole('button', { name: ta.bulk(3) }));
-    await user.click(
-      within(await screen.findByRole('dialog', { name: t.bulkDialog.title(3) })).getByRole(
-        'button',
-        { name: t.bulkDialog.submit },
-      ),
-    );
-
-    const result = within(await screen.findByRole('dialog', { name: t.bulkResult.title }));
-    expect(result.getByText(t.bulkResult.received(1))).toBeInTheDocument();
-    expect(result.getByText(t.bulkResult.already('SYN-GI-92'))).toBeInTheDocument();
     expect(
-      result.getByText(t.bulkResult.failed('SYN-GI-93', '합성 실패 사유')),
+      screen.getByRole('button', {
+        name: (name) =>
+          name.replace(/\s+/g, ' ') === `${ta.pdaNote} ${ta.footNote}`.replace(/\s+/g, ' '),
+      }),
     ).toBeInTheDocument();
+    expect(writesTo(writes, 'POST', '/shopfloor-receipts:bulk')).toHaveLength(0);
   });
 
-  it('US2-5 행을 누르면 하나씩 받기 창 — 받은 수량을 바꾸면 차이 안내와 사유 필수, 모든 줄을 …:receive 로 보낸다', async () => {
+  it('#472 하나씩 받기는 받은 수량이 비어 있고, 예외 확인을 체크해야 수령이 켜진다', async () => {
     const { user, writes } = setupScreen({ route: ARRIVAL });
 
-    /* 링크 아닌 칸(생산 창고)을 눌러도 열린다. */
-    await user.click((await rowOf('SYN-GI-91')).getByText('합성 생산창고 A'));
-    const dialog = within(await screen.findByRole('dialog', { name: tr.title('SYN-GI-91') }));
+    await user.click((await rowOf('SYN-GI-91')).getByRole('button', { name: ta.receiveOne }));
+    const dialog = within(await screen.findByRole('dialog', { name: `${tr.title} SYN-GI-91` }));
+    expect(dialog.getByText(tr.exceptionWarning)).toBeInTheDocument();
     const qty = dialog.getByRole('textbox', { name: tr.receivedLabel('SYN-IT-1 합성 동선') });
-    expect(qty).toHaveValue('30');
+    expect(qty).toHaveValue('');
+    /* 아직 적지 않았을 뿐이라 빨간 안내는 없다 — [수령]만 잠긴다. */
+    expect(dialog.queryByRole('alert')).toBeNull();
+    const submit = dialog.getByRole('button', { name: tr.submit });
+    expect(submit).toBeDisabled();
 
-    await user.clear(qty);
+    await user.type(qty, '30');
+    expect(submit).toBeDisabled();
+    expect(submit).toHaveAccessibleDescription(tr.exceptionRequired);
+
+    await user.click(dialog.getByRole('checkbox', { name: tr.exceptionConfirm }));
+    expect(submit).toBeEnabled();
+    await user.click(submit);
+    await waitFor(() => expect(writesTo(writes, 'POST', '/arrivals/91:receive')).toHaveLength(1));
+  });
+
+  it('#472 출고일시 머리를 누르면 최신순 → 오래된순 → 정렬 없음으로 서버에 정렬을 보낸다', async () => {
+    const { user, gets } = setupScreen({ route: ARRIVAL });
+    await listTable();
+    const lastSort = (): string | null =>
+      gets
+        .filter((url) => url.pathname.endsWith('/arrivals'))
+        .at(-1)
+        ?.searchParams.get('sort') ?? null;
+    expect(lastSort()).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: ta.sort.toDesc }));
+    await waitFor(() => expect(lastSort()).toBe('issuedAt,desc'));
+    await user.click(screen.getByRole('button', { name: ta.sort.toAsc }));
+    await waitFor(() => expect(lastSort()).toBe('issuedAt,asc'));
+    await user.click(screen.getByRole('button', { name: ta.sort.toNone }));
+    await waitFor(() => expect(lastSort()).toBeNull());
+  });
+
+  it('US2-5 [수령 처리]로 연 창 — 받은 수량을 바꾸면 차이 안내와 사유 필수, 모든 줄을 …:receive 로 보낸다', async () => {
+    const { user, writes } = setupScreen({ route: ARRIVAL });
+
+    /* 행의 다른 칸을 눌러서는 열리지 않는다 — 단추로만 연다(#472). */
+    await user.click((await rowOf('SYN-GI-91')).getByText('SYN-PW-A 합성 생산창고 A'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.click((await rowOf('SYN-GI-91')).getByRole('button', { name: ta.receiveOne }));
+    const dialog = within(await screen.findByRole('dialog', { name: `${tr.title} SYN-GI-91` }));
+    const qty = dialog.getByRole('textbox', { name: tr.receivedLabel('SYN-IT-1 합성 동선') });
+    await user.click(dialog.getByRole('checkbox', { name: tr.exceptionConfirm }));
+    const reason = dialog.getByRole('combobox', { name: tr.reasonLabel('SYN-IT-1 합성 동선') });
+    expect(reason).not.toHaveAttribute('aria-required', 'true');
     await user.type(qty, '28');
-    expect(dialog.getByText(tr.diff('2 KG'))).toBeInTheDocument();
-    expect(dialog.getByRole('alert')).toHaveTextContent(tr.reasonRequired('SYN-IT-1 합성 동선'));
+    /* 시안(#472) — 수량 칸 아래 「2 KG 부족」, 표 아래 수량 차이 안내, 사유는 필수(머리 빨간 * · 빈 칸 빨간 바탕). */
+    expect(dialog.getByText(tr.shortage('2 KG'))).toBeInTheDocument();
+    expect(dialog.getByText(tr.diffNotice)).toBeInTheDocument();
+    expect(
+      dialog.getByRole('columnheader', { name: tr.columns.reason }).querySelector('.required-mark'),
+    ).not.toBeNull();
+    expect(reason).toHaveAttribute('aria-required', 'true');
+    expect(reason.closest('td')).toHaveClass('replenishment-required-empty');
+    /* 차이 사유 안내 문장은 두지 않는다 — [수령 확정] 설명으로만 읽힌다. */
+    expect(dialog.queryByRole('alert')).toBeNull();
     const submit = dialog.getByRole('button', { name: tr.submit });
     expect(submit).toBeDisabled();
     expect(submit).toHaveAccessibleDescription(tr.reasonRequired('SYN-IT-1 합성 동선'));
 
     await user.click(dialog.getByRole('combobox', { name: tr.reasonLabel('SYN-IT-1 합성 동선') }));
     await user.click(await screen.findByRole('option', { name: '합성 덜 옴' }));
+    expect(reason.closest('td')).not.toHaveClass('replenishment-required-empty');
     await user.click(dialog.getByRole('button', { name: tr.submit }));
 
     await waitFor(() => expect(writesTo(writes, 'POST', '/arrivals/91:receive')).toHaveLength(1));
@@ -194,11 +206,9 @@ describe('W-02-12 생산 창고 보충 — 도착 대기 보기', () => {
     });
 
     await user.click((await rowOf('SYN-GI-91')).getByRole('button', { name: ta.receiveOne }));
-    await user.click(
-      within(await screen.findByRole('dialog', { name: tr.title('SYN-GI-91') })).getByRole(
-        'button',
-        { name: tr.submit },
-      ),
+    await fillAndConfirm(
+      within(await screen.findByRole('dialog', { name: `${tr.title} SYN-GI-91` })),
+      user,
     );
 
     expect(await screen.findByText(t.receiveToast.putaway('SYN-GI-91', 2))).toBeInTheDocument();
@@ -215,8 +225,8 @@ describe('W-02-12 생산 창고 보충 — 도착 대기 보기', () => {
     });
 
     await user.click((await rowOf('SYN-GI-91')).getByRole('button', { name: ta.receiveOne }));
-    const dialog = within(await screen.findByRole('dialog', { name: tr.title('SYN-GI-91') }));
-    await user.click(dialog.getByRole('button', { name: tr.submit }));
+    const dialog = within(await screen.findByRole('dialog', { name: `${tr.title} SYN-GI-91` }));
+    await fillAndConfirm(dialog, user);
     expect(await dialog.findByText(tr.already)).toBeInTheDocument();
 
     const before = gets.filter((url) => url.pathname.endsWith('/arrivals')).length;

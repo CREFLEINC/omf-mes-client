@@ -1,9 +1,11 @@
 import { Button, Checkbox, IconButton, Table, TextField, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
+import { CutHint } from '../../patterns/cut-hint';
 import { InfoTip } from '../../patterns/info-tip';
 import { ItemSelect } from '../../patterns/item-select';
 import { Select } from '../../patterns/select';
+import { splitCodeName } from '../../patterns/split-code-name';
 import { shortageQtyOf } from './shortage-banner';
 import {
   describeAvailableQty,
@@ -55,10 +57,6 @@ const WIDTH = {
   allocatedQty: '152px',
   inspection: '88px',
   rowActions: '64px',
-  /** 피처 012 — 「창고 이름 (공장 이름)」 선택칸 + 안내 한 줄. */
-  warehouse: '208px',
-  /** S/O 경유는 [나누기] 글자 단추가 들어간다. */
-  rowActionsSplit: '96px',
 } as const;
 
 /**
@@ -68,6 +66,23 @@ const WIDTH = {
 const STANDALONE_WIDTH = {
   item: '296px',
   warehouse: '240px',
+} as const;
+
+/**
+ * S/O 편성 표(사용자 결정 2026-12-08 안 A) — **칸마다 값 하나, 줄은 한 줄.** 종전에는 「코드 · 이름」이 240px 칸에서 세 줄로
+ * 접히고 그 밑에 ERP 창고 · 「첫 줄 창고로 채움」이 붙어 줄 하나가 93~113px 였다(27줄 S/O 의 상세 3,132px).
+ * 품목명만 폭을 정하지 않아 남는 폭을 받고, 잘리면 잘린 글 힌트로 본다. 지정 폭 합 624px — 품목명 최소 120px 을 더한
+ * 744px 보다 좁으면 표만 가로로 민다(`.sr-create-sheet .wide-table table`).
+ */
+const ORDER_WIDTH = {
+  itemCode: '120px',
+  requestedQty: '60px',
+  allocatedQty: '76px',
+  uom: '44px',
+  availableQty: '64px',
+  warehouse: '148px',
+  inspection: '52px',
+  split: '60px',
 } as const;
 
 export interface LineTableProps {
@@ -83,6 +98,8 @@ export interface LineTableProps {
   isLocked?: boolean;
   onPatch: (key: string, patch: Partial<Omit<ShipmentRequestLineDraft, 'key'>>) => void;
   onRemove: (key: string) => void;
+  /** 검사 머리 칸 — 모든 줄의 출하검사 대상을 한 번에 켜거나 끈다. S/O 편성 표에서만 쓰인다. */
+  onSetAllInspection?: (required: boolean) => void;
   /** 그 줄의 품목을 고르거나 바꿨다(검색 선택칸 · #360). 단독 생성에서만 쓰인다. 기준 단위도 함께 넘긴다. */
   onSelectItem: (key: string, item: { itemId: number; baseUomId: number }) => void;
   /** 출고 창고 선택지(피처 012 FR-003) — 고른 사업부의 활성 창고. 묶음 제목에 사업부가 붙는다. */
@@ -131,6 +148,7 @@ export const LineTable = ({
   onChangeWarehouse,
   onSplit,
   salesOrderNo,
+  onSetAllInspection,
 }: LineTableProps) => {
   const isFromOrder = mode === 'fromOrder';
 
@@ -165,17 +183,227 @@ export const LineTable = ({
   const uomNameOf = (row: ShipmentRequestLineDraft): string =>
     row.uomId === '' ? '' : describeReference(toReference(uomLookup, Number(row.uomId)));
 
+  const isShort = (row: ShipmentRequestLineDraft): boolean =>
+    shortageQtyOf(row, availableQty) !== null;
+
+  /** 품목 「코드 · 이름」을 두 칸으로 — 코드에는 「 · 」가 없다(`lookups.ts` 의 `fetchItemName`). 풀기 전이면 이름 칸에 상태 글. */
+  const itemPartsOf = (row: ShipmentRequestLineDraft): { code: string; name: string } => {
+    const state = itemNames.of(row.itemId === '' ? null : Number(row.itemId));
+
+    if (state.kind !== 'named') return { code: t.values.empty, name: describeReference(state) };
+
+    return splitCodeName(state.label, '');
+  };
+
+  const allInspection = rows.length > 0 && rows.every((row) => row.shippingInspectionRequired);
+  const someInspection = rows.some((row) => row.shippingInspectionRequired);
+
+  /*
+   * ⭐ S/O 편성 표(사용자 결정 2026-12-08 안 A) — 품목코드 · 품목명 두 칸, 단위는 코드만, ERP 창고 · 채움 문구 · 부족 글자를
+   *    줄 안에 두지 않는다. 가용이 모자라면 가용 숫자만 황갈색으로 짚고, 개수는 단추 줄이 한 번 말한다.
+   */
+  const orderColumns: Column<ShipmentRequestLineDraft>[] = [
+    {
+      key: 'itemCode',
+      header: t.lineTable.itemCode,
+      width: ORDER_WIDTH.itemCode,
+      render: (row) =>
+        row.splitOf !== null ? null : (
+          <CutHint className="cut-hint-text sr-item-code" text={itemPartsOf(row).code}>
+            {itemPartsOf(row).code}
+          </CutHint>
+        ),
+    },
+    {
+      key: 'itemName',
+      header: t.lineTable.itemName,
+      render: (row) => {
+        /* 나눈 줄 — 품목은 원 줄과 같다. 어느 S/O 줄에서 나왔는지만 적는다(시안 W0401-After). */
+        const text =
+          row.splitOf !== null
+            ? t.lineTable.splitRowLabel(sourceRefOf(row))
+            : itemPartsOf(row).name;
+
+        return (
+          <CutHint
+            className={row.splitOf === null ? 'cut-hint-text' : 'cut-hint-text sr-split-row'}
+            text={text}
+          >
+            {text}
+          </CutHint>
+        );
+      },
+    },
+    {
+      key: 'requestedQty',
+      header: t.lineTable.requestedQtyShort,
+      align: 'end',
+      width: ORDER_WIDTH.requestedQty,
+      render: (row) => (row.splitOf !== null ? t.values.empty : row.requestedQty),
+    },
+    {
+      key: 'allocatedQty',
+      header: t.lineTable.allocatedQtyShort,
+      align: 'end',
+      width: ORDER_WIDTH.allocatedQty,
+      render: (row, rowIndex) => (
+        <TextField
+          size="sm"
+          fullWidth
+          inputMode="decimal"
+          aria-label={t.lineTable.allocatedQtyLabel(rowIndex + 1)}
+          value={row.allocatedQty}
+          disabled={isLocked}
+          error={errorOf(row, 'allocatedQty')}
+          onChange={(event) => {
+            onPatch(row.key, { allocatedQty: event.target.value });
+          }}
+        />
+      ),
+    },
+    {
+      key: 'uom',
+      header: t.lineTable.uom,
+      align: 'center',
+      width: ORDER_WIDTH.uom,
+      /* 「EA · 개」 대신 코드만 — 줄마다 같은 말을 되풀이하지 않는다. */
+      render: (row) => splitCodeName(uomNameOf(row), '').code,
+    },
+    {
+      key: 'availableQty',
+      header: t.lineTable.availableQtyShort,
+      align: 'end',
+      width: ORDER_WIDTH.availableQty,
+      render: (row) => {
+        const text = describeAvailableQty(
+          availableQty.of(
+            row.itemId === '' ? null : Number(row.itemId),
+            row.warehouseId === '' ? null : Number(row.warehouseId),
+          ),
+        );
+
+        return isShort(row) ? <span className="sr-short-qty">{text}</span> : text;
+      },
+    },
+    {
+      key: 'warehouse',
+      header: (
+        <span className="info-label">
+          {t.lineTable.warehouse}
+          <span className="required-mark" aria-hidden="true">
+            {' *'}
+          </span>
+          <InfoTip text={t.notes.warehouseRule} />
+        </span>
+      ),
+      width: ORDER_WIDTH.warehouse,
+      /* 빈 칸 · 오류는 칸 바탕 · 테로만 — 줄 밑에 글을 달면 줄이 높아진다. 막는 사유는 단추 줄이 말한다. */
+      render: (row, rowIndex) => (
+        <div
+          className={
+            row.warehouseCleared ? 'field-cell sr-warehouse is-cleared' : 'field-cell sr-warehouse'
+          }
+        >
+          <Select
+            size="sm"
+            options={warehouseOptions}
+            value={row.warehouseId === '' ? null : row.warehouseId}
+            placeholder={
+              !hasBusinessUnit
+                ? t.lineTable.warehouseNeedsBusinessUnit
+                : row.warehouseCleared
+                  ? t.lineTable.warehouseReselect
+                  : t.lineTable.warehousePlaceholder
+            }
+            invalid={errorOf(row, 'warehouseId') !== undefined}
+            disabled={isLocked || !hasBusinessUnit}
+            aria-label={t.lineTable.warehouseLabel(rowIndex + 1)}
+            aria-required="true"
+            onChange={(value) => {
+              onChangeWarehouse(row.key, value);
+            }}
+          />
+        </div>
+      ),
+    },
+    {
+      key: 'shippingInspectionRequired',
+      /* 머리 칸 체크 — 모든 줄을 한 번에 켜고 끈다. */
+      header: (
+        <span className="sr-inspection-head">
+          <Checkbox
+            aria-label={t.lineTable.inspectionAll}
+            checked={allInspection}
+            indeterminate={someInspection && !allInspection}
+            disabled={isLocked || rows.length === 0}
+            onChange={(event) => {
+              onSetAllInspection?.(event.target.checked);
+            }}
+          />
+          {t.lineTable.inspection}
+        </span>
+      ),
+      align: 'center',
+      width: ORDER_WIDTH.inspection,
+      render: (row, rowIndex) => (
+        <Checkbox
+          aria-label={t.lineTable.inspectionLabel(rowIndex + 1)}
+          checked={row.shippingInspectionRequired}
+          disabled={isLocked}
+          onChange={(event) => {
+            onPatch(row.key, { shippingInspectionRequired: event.target.checked });
+          }}
+        />
+      ),
+    },
+    {
+      key: 'rowActions',
+      header: '',
+      align: 'center',
+      width: ORDER_WIDTH.split,
+      /* 원 줄은 [나누기](FR-005), 나눈 줄은 [삭제]로 되돌린다. 원 줄은 지울 수 없다(S/O 가 정한 줄). */
+      render: (row, rowIndex) =>
+        row.splitOf === null ? (
+          <Button
+            variant="outlined"
+            size="sm"
+            disabled={isLocked || !hasBusinessUnit}
+            aria-label={t.actions.splitLineLabel(rowIndex + 1)}
+            onClick={() => {
+              onSplit(row.key);
+            }}
+          >
+            {t.actions.splitLine}
+          </Button>
+        ) : (
+          <IconButton
+            icon="delete"
+            size="sm"
+            aria-label={t.actions.removeSplitLine(rowIndex + 1)}
+            disabled={isLocked}
+            onClick={() => {
+              onRemove(row.key);
+            }}
+          />
+        ),
+    },
+  ];
+
+  if (isFromOrder) {
+    return (
+      <div className="wide-table sr-order-lines">
+        <Table density="compact" columns={orderColumns} rows={rows} getRowId={(row) => row.key} />
+      </div>
+    );
+  }
+
+  /* ERP S/O 없이 생성 팝업의 표(#360) — 품목 · 단위 · 요청 수량을 직접 고른다. */
   const columns: Column<ShipmentRequestLineDraft>[] = [
     {
       key: 'item',
-      header: isFromOrder ? t.lineTable.item : requiredHeader(t.lineTable.item),
-      width: isFromOrder ? WIDTH.item : STANDALONE_WIDTH.item,
-      /*
-       * ⭐ **두 모드가 같은 모양이다** — 「코드 · 이름」 읽기 전용(사용자 결정 2026-09-18).
-       *    현장이 코드로 대조하고 라벨·QR 도 코드다.
-       * ⭐ **단독 생성에서는 눌러서 바꾼다.** 잘못 고른 줄을 지우고 다시 만들지 않아도 된다.
-       *    ⛔ 지시서 경유는 품목이 지시서가 정한 값이라 바꿀 수 없다 — 누르는 자리를 두지 않는다.
-       */
+      header: requiredHeader(t.lineTable.item),
+      width: STANDALONE_WIDTH.item,
+      /* 단독 생성은 표 안 검색 선택칸으로 고르고 바꾼다 — 잘못 고른 줄을 지우고 다시 만들지 않아도 된다. */
       render: (row, rowIndex) => {
         const label = describeReference(
           itemNames.of(row.itemId === '' ? null : Number(row.itemId)),
@@ -185,19 +413,6 @@ export const LineTable = ({
           /* 나눈 줄 — 품목은 원 줄과 같다. 어느 S/O 줄에서 나왔는지만 적는다(시안 W0401-After). */
           return (
             <span className="sr-split-row">{t.lineTable.splitRowLabel(sourceRefOf(row))}</span>
-          );
-        }
-
-        if (isFromOrder) {
-          return (
-            <div className="field-cell">
-              <span>{label}</span>
-              {row.erpStorageLocationCode !== null && (
-                <span className="field-note">
-                  {t.lineTable.erpWarehouseHint(row.erpStorageLocationCode)}
-                </span>
-              )}
-            </div>
           );
         }
 
@@ -226,14 +441,12 @@ export const LineTable = ({
     },
     {
       key: 'requestedQty',
-      header: isFromOrder ? t.lineTable.requestedQty : requiredHeader(t.lineTable.requestedQty),
+      header: requiredHeader(t.lineTable.requestedQty),
       align: 'end',
       width: WIDTH.requestedQty,
       render: (row, rowIndex) =>
         row.splitOf !== null ? (
           t.values.empty
-        ) : isFromOrder ? (
-          row.requestedQty
         ) : (
           <TextField
             size="sm"
@@ -252,26 +465,23 @@ export const LineTable = ({
     },
     {
       key: 'uom',
-      header: isFromOrder ? t.lineTable.uom : requiredHeader(t.lineTable.uom),
+      header: requiredHeader(t.lineTable.uom),
       width: WIDTH.uom,
-      render: (row, rowIndex) =>
-        isFromOrder ? (
-          uomNameOf(row)
-        ) : (
-          <Select
-            size="sm"
-            options={uomOptions}
-            value={row.uomId === '' ? null : row.uomId}
-            placeholder={t.lineTable.uomPlaceholder}
-            invalid={errorOf(row, 'uomId') !== undefined}
-            disabled={isLocked}
-            aria-label={t.lineTable.uomLabel(rowIndex + 1)}
-            aria-required="true"
-            onChange={(value) => {
-              onPatch(row.key, { uomId: value });
-            }}
-          />
-        ),
+      render: (row, rowIndex) => (
+        <Select
+          size="sm"
+          options={uomOptions}
+          value={row.uomId === '' ? null : row.uomId}
+          placeholder={t.lineTable.uomPlaceholder}
+          invalid={errorOf(row, 'uomId') !== undefined}
+          disabled={isLocked}
+          aria-label={t.lineTable.uomLabel(rowIndex + 1)}
+          aria-required="true"
+          onChange={(value) => {
+            onPatch(row.key, { uomId: value });
+          }}
+        />
+      ),
     },
     {
       key: 'availableQty',
@@ -327,19 +537,13 @@ export const LineTable = ({
             {' *'}
           </span>
           {/* 단독 생성은 새 줄 창고 규칙(종전 [라인 추가] 아래 ⓘ)도 이 칸 ⓘ 에 함께 적는다(#360). */}
-          <InfoTip
-            text={
-              isFromOrder
-                ? t.notes.warehouseRule
-                : `${t.notes.warehouseRule} ${t.notes.addLineWarehouse}`
-            }
-          />
+          <InfoTip text={`${t.notes.warehouseRule} ${t.notes.addLineWarehouse}`} />
         </span>
       ),
-      width: isFromOrder ? WIDTH.warehouse : STANDALONE_WIDTH.warehouse,
+      width: STANDALONE_WIDTH.warehouse,
       /*
        * ⭐ 줄마다 출고 창고 하나(피처 012 FR-003). 사업부를 고르기 전에는 잠긴다(US1-2).
-       * 첫 줄 창고로 채운 값은 「첫 줄 창고로 채움」을 작게 적고(FR-004), 사업부를 바꿔 비운 줄은 노란 테로 짚는다.
+       * 새 줄은 첫 줄 창고로 채우고(FR-004), 사업부를 바꿔 비운 줄은 노란 테로 짚는다.
        */
       render: (row, rowIndex) => {
         const error = errorOf(row, 'warehouseId');
@@ -371,13 +575,6 @@ export const LineTable = ({
               }}
             />
             {error !== undefined && <span className="field-error">{error}</span>}
-            {/* 직접 생성 팝업은 이 규칙을 칸 머리 ⓘ 로만 둔다 — 줄 높이가 어긋났다(사용자 지시 · #360). */}
-            {isFromOrder &&
-              error === undefined &&
-              row.warehouseFilled &&
-              row.warehouseId !== '' && (
-                <span className="field-note">{t.lineTable.warehouseFilledFromFirst}</span>
-              )}
           </div>
         );
       },
@@ -385,7 +582,7 @@ export const LineTable = ({
     {
       key: 'shippingInspectionRequired',
       /* 단독 생성 팝업은 「검사 요청」(이 줄을 출하검사에 넘길지 · #360). */
-      header: isFromOrder ? t.lineTable.inspection : t.dialog.inspection,
+      header: t.dialog.inspection,
       align: 'center',
       width: WIDTH.inspection,
       render: (row, rowIndex) => (
@@ -399,57 +596,23 @@ export const LineTable = ({
         />
       ),
     },
-    isFromOrder
-      ? ({
-          key: 'rowActions',
-          header: t.lineTable.rowActions,
-          align: 'center',
-          width: WIDTH.rowActionsSplit,
-          /*
-           * S/O 경유 — 원 줄은 [나누기](FR-005), 나눈 줄은 [삭제]로 되돌린다. 원 줄은 지울 수 없다(S/O 가 정한 줄).
-           */
-          render: (row: ShipmentRequestLineDraft, rowIndex: number) =>
-            row.splitOf === null ? (
-              <Button
-                variant="text"
-                size="sm"
-                disabled={isLocked || !hasBusinessUnit}
-                aria-label={t.actions.splitLineLabel(rowIndex + 1)}
-                onClick={() => {
-                  onSplit(row.key);
-                }}
-              >
-                {t.actions.splitLine}
-              </Button>
-            ) : (
-              <IconButton
-                icon="delete"
-                size="sm"
-                aria-label={t.actions.removeSplitLine(rowIndex + 1)}
-                disabled={isLocked}
-                onClick={() => {
-                  onRemove(row.key);
-                }}
-              />
-            ),
-        } satisfies Column<ShipmentRequestLineDraft>)
-      : ({
-          key: 'rowActions',
-          header: t.dialog.rowActions,
-          align: 'center',
-          width: WIDTH.rowActions,
-          render: (row: ShipmentRequestLineDraft) => (
-            <IconButton
-              icon="delete"
-              size="sm"
-              aria-label={t.dialog.removeLine}
-              disabled={isLocked || rows.length <= 1}
-              onClick={() => {
-                onRemove(row.key);
-              }}
-            />
-          ),
-        } satisfies Column<ShipmentRequestLineDraft>),
+    {
+      key: 'rowActions',
+      header: t.dialog.rowActions,
+      align: 'center',
+      width: WIDTH.rowActions,
+      render: (row: ShipmentRequestLineDraft) => (
+        <IconButton
+          icon="delete"
+          size="sm"
+          aria-label={t.dialog.removeLine}
+          disabled={isLocked || rows.length <= 1}
+          onClick={() => {
+            onRemove(row.key);
+          }}
+        />
+      ),
+    } satisfies Column<ShipmentRequestLineDraft>,
   ];
 
   return (

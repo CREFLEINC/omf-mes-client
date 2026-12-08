@@ -1,4 +1,4 @@
-import { AlertBanner, Button, Dialog, TextField, useToast } from '@crefle/web-ui';
+import { AlertBanner, Button, Dialog, Icon, TextField, useToast } from '@crefle/web-ui';
 import type { ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
@@ -10,7 +10,7 @@ import { Select } from '../../patterns/select';
 import type { ReplenishmentItem, ReplenishmentSettings } from './api-types';
 import { useDeleteItem, useSaveItem } from './mutations';
 import { sourceOptions, type WarehouseOption } from './queries';
-import { hasErrorCode, parseQty } from './types';
+import { hasErrorCode, parseQty, warehouseText } from './types';
 
 const t = messages.productionWarehouseReplenishment;
 const ti = t.itemDialog;
@@ -134,13 +134,14 @@ export const ItemDialog = ({ item, settings, warehouses, onClose }: ItemDialogPr
         onClose={onClose}
         title={item === null ? ti.addTitle : ti.editTitle}
         className={item === null ? 'dialog-icon-add' : 'dialog-icon-edit'}
-        size="sm"
+        size="md"
         footer={
           <>
             {item !== null && (
               <Button
                 variant="outlined"
                 className="form-actions-secondary"
+                leadingIcon={<Icon name="delete" size={18} aria-hidden />}
                 onClick={() => {
                   remove.reset();
                   setConfirmDelete(true);
@@ -163,7 +164,11 @@ export const ItemDialog = ({ item, settings, warehouses, onClose }: ItemDialogPr
           </>
         }
       >
-        <div className="replenishment-form">
+        {/*
+         * 칸은 모두 창 폭에 맞춘다 — 생산 창고 칸이 창 밖으로 넘치고 칸마다 폭이 달랐다. 수량 두 칸은 한 줄에 나란히
+         * (사용자 지시 2026-12-08 · #472).
+         */}
+        <div className="replenishment-form replenishment-item-form">
           {errorBanner}
           {item === null ? (
             <>
@@ -182,7 +187,7 @@ export const ItemDialog = ({ item, settings, warehouses, onClose }: ItemDialogPr
                   value={warehouse}
                   options={settings.warehouses.map((row) => ({
                     value: String(row.warehouseId),
-                    label: row.warehouseName,
+                    label: warehouseText(row.warehouseCode, row.warehouseName),
                   }))}
                   onChange={(value) => {
                     touch();
@@ -201,7 +206,7 @@ export const ItemDialog = ({ item, settings, warehouses, onClose }: ItemDialogPr
                 <ItemSelect
                   id={itemFieldId}
                   aria-required="true"
-                  placeholder={ti.item}
+                  placeholder={t.request.itemPlaceholder}
                   itemTypeCodes={MATERIAL_ITEM_TYPES}
                   value={itemId === '' ? null : itemId}
                   onChange={(value) => {
@@ -212,42 +217,44 @@ export const ItemDialog = ({ item, settings, warehouses, onClose }: ItemDialogPr
               </div>
             </>
           ) : (
-            <dl className="replenishment-head">
+            <dl className="replenishment-head replenishment-item-summary">
               <dt>{ti.productionWarehouse}</dt>
-              <dd>{item.productionWarehouseName}</dd>
+              <dd>{warehouseText(item.productionWarehouseCode, item.productionWarehouseName)}</dd>
               <dt>{ti.itemCode}</dt>
               <dd>{item.itemCode}</dd>
               <dt>{ti.itemName}</dt>
               <dd>{`${item.itemName} (${item.uomCode})`}</dd>
             </dl>
           )}
-          {/* 보충 규칙은 칸 아래 대신 「보충 시점」 이름 옆 ⓘ 로(omf-all-around#360). */}
-          <div className="field-cell">
-            <InfoLabel htmlFor={pointId} label={ti.point} info={ti.help} required />
+          <div className="replenishment-item-form-pair">
+            {/* 보충 규칙은 칸 아래 대신 「보충 시점」 이름 옆 ⓘ 로(omf-all-around#360). */}
+            <div className="field-cell">
+              <InfoLabel htmlFor={pointId} label={ti.point} info={ti.help} required />
+              <TextField
+                id={pointId}
+                placeholder={ti.pointPlaceholder}
+                aria-required="true"
+                inputMode="decimal"
+                value={point}
+                error={rangeOk ? undefined : t.errors.range}
+                onChange={(event) => {
+                  touch();
+                  setPoint(event.target.value);
+                }}
+              />
+            </div>
             <TextField
-              id={pointId}
-              placeholder={ti.pointPlaceholder}
-              aria-required="true"
+              label={ti.target}
+              placeholder={ti.targetPlaceholder}
+              required
               inputMode="decimal"
-              value={point}
-              error={rangeOk ? undefined : t.errors.range}
+              value={target}
               onChange={(event) => {
                 touch();
-                setPoint(event.target.value);
+                setTarget(event.target.value);
               }}
             />
           </div>
-          <TextField
-            label={ti.target}
-            placeholder={ti.targetPlaceholder}
-            required
-            inputMode="decimal"
-            value={target}
-            onChange={(event) => {
-              touch();
-              setTarget(event.target.value);
-            }}
-          />
           <div className="field-cell">
             <label className="field-label" htmlFor={sourceId}>
               {ti.source}
@@ -258,7 +265,7 @@ export const ItemDialog = ({ item, settings, warehouses, onClose }: ItemDialogPr
             <Select
               id={sourceId}
               aria-required="true"
-              placeholder={ti.source}
+              placeholder={t.request.sourcePlaceholder}
               value={source === '' ? null : source}
               options={sourceOptions(warehouses, warehouse)}
               onChange={(value) => {

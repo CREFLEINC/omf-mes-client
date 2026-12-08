@@ -77,7 +77,7 @@ const noAvailableQty: AvailableQtyLookup = {
 describe('LineTable — 지시서 경유', () => {
   const rows = lineDraftsFromSalesOrder(toSalesOrderDetailView(salesOrderDetailFixture).lines);
 
-  it('품목·요청 수량이 읽기 전용 글자다(미결 항목 표의 구현 판단)', () => {
+  it('품목코드 · 품목명을 두 칸 한 줄로, 요청 수량은 읽기 전용 글자로 보인다(상세 개선안 A)', () => {
     render(
       <LineTable
         mode="fromOrder"
@@ -94,7 +94,8 @@ describe('LineTable — 지시서 경유', () => {
       />,
     );
 
-    expect(screen.getByText('SAMPLE-ITEM-01 · 합성 품목 가')).toBeInTheDocument();
+    expect(screen.getByText('SAMPLE-ITEM-01')).toBeInTheDocument();
+    expect(screen.getByText('합성 품목 가')).toBeInTheDocument();
     expect(screen.queryByLabelText(t.lineTable.itemLabel(1))).not.toBeInTheDocument();
     /* 요청 수량 입력칸이 없다 — 글자로만 보인다. */
     expect(screen.queryByLabelText(t.lineTable.requestedQtyLabel(1))).not.toBeInTheDocument();
@@ -271,7 +272,7 @@ describe('LineTable — 단독 생성', () => {
   });
 
   /* 지시서 경유도 같다 — 두 모드가 같은 모양이어야 한 열을 두 뜻으로 읽지 않는다. */
-  it('지시서 경유에서도 단위를 한 번만 보인다', () => {
+  it('지시서 경유는 단위를 코드만 줄마다 한 번 보인다(상세 개선안 A — 「EA · 개」 되풀이 대신)', () => {
     const orderRows = lineDraftsFromSalesOrder(
       toSalesOrderDetailView(salesOrderDetailFixture).lines,
     );
@@ -292,7 +293,8 @@ describe('LineTable — 단독 생성', () => {
       />,
     );
 
-    expect(screen.getAllByText('SAMPLE-UOM-EA · 개')).toHaveLength(orderRows.length);
+    expect(screen.getAllByText('SAMPLE-UOM-EA')).toHaveLength(orderRows.length);
+    expect(screen.queryByText('SAMPLE-UOM-EA · 개')).not.toBeInTheDocument();
   });
 
   /*

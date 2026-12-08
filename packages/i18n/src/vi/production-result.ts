@@ -15,6 +15,14 @@ export const productionResult: Translated<typeof ko.productionResult> = {
         'Không tải được số lượng LOT đã sửa. Hãy bấm «Thử lại». Đến lúc đó nhãn sẽ không in số lượng.',
       enteredDefect: (qty: string, uom: string): string =>
         `Lỗi ${qty}${uom === '' ? '' : ` ${uom}`}`,
+      extraInput: {
+        action: 'Nạp thêm',
+        title: 'Nạp thêm',
+        lead: (workOrderNo: string): string => `Nạp thêm vật tư cho ${workOrderNo}?`,
+        note: 'Chuyển sang màn hình nạp vật tư.',
+        confirm: 'Nạp thêm',
+        cancel: 'Hủy',
+      },
       workOrderProgress: 'Tiến độ toàn lệnh',
       workOrderProgressText: (good: string, target: string, uom: string): string =>
         `Đạt ${good} / Số lượng lệnh ${target}${uom === '' ? '' : ` ${uom}`}`,
@@ -25,6 +33,8 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       noLot: 'Không có LOT có thể sản xuất nên chỉ có thể đăng ký lỗi.',
       planReachedNoLot:
         'Đã đạt số lượng lệnh và không còn LOT có thể sản xuất. Chỉ có thể đóng lệnh sản xuất hoặc đăng ký lỗi.',
+      finishedNoLot:
+        'Không còn LOT có thể sản xuất. Chỉ có thể đóng lệnh sản xuất hoặc đăng ký lỗi.',
       noWorkOrder: 'Chưa chỉ định lệnh sản xuất.',
       noWorkOrderHint: 'Vui lòng chọn lệnh ở danh sách lệnh sản xuất.',
       planReached: 'Đã đạt số lượng lệnh. Có thể đóng lệnh sản xuất.',
@@ -64,7 +74,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       invalid: 'Vui lòng nhập số lượng lớn hơn 0.',
     },
     defects: {
-      title: 'Lỗi',
+      title: 'Nhập lỗi',
       add: 'Thêm lỗi',
       row: (index: number): string => `Lỗi ${String(index)}`,
       type: 'Loại lỗi',

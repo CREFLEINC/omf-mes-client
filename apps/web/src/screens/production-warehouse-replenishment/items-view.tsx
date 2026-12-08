@@ -1,4 +1,4 @@
-import { Button, Checkbox, Chip, Skeleton } from '@crefle/web-ui';
+import { Button, Checkbox, Chip, Icon, Skeleton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useState, type ReactNode } from 'react';
 
@@ -12,7 +12,7 @@ import { EMPTY_ITEMS } from './filters';
 import { ItemDialog } from './items-dialog';
 import { sourceOptions, useItemList, useWarehouses } from './queries';
 import { RunTimePanel } from './run-time-panel';
-import { formatQty } from './types';
+import { STATUS_TONE, formatQty, warehouseText } from './types';
 import { ListEmptyRow } from '../../patterns/list-empty';
 import { PageNav } from '../../patterns/page-nav';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
@@ -37,15 +37,18 @@ export interface ItemsViewProps {
   onPageSize: (size: number) => void;
 }
 
-/** 상태 칩 — 기준 아래(진행 중 보충이 있으면 함께), 기준 이상. */
+/**
+ * 상태 칩 — 보충 필요(진행 중 보충이 있으면 함께), 보충 불필요. 보충 필요는 오류가 아니라 할 일이라 주의색,
+ * 보충 불필요는 회색(사용자 지시 2026-12-08 · #472). 판단 조건(`belowPoint`)은 서버 그대로.
+ */
 const StatusChip = ({ row }: { row: ReplenishmentItem }) =>
   row.belowPoint ? (
     <span className="replenishment-chips">
-      <Chip size="sm" status={row.inProgressQty > 0 ? 'warning' : 'error'}>
+      <Chip size="sm" status="warning">
         {ti.below}
       </Chip>
       {row.inProgressQty > 0 && (
-        <Chip size="sm" status="warning">
+        <Chip size="sm" status={STATUS_TONE.IN_PROGRESS}>
           {t.status.IN_PROGRESS}
         </Chip>
       )}
@@ -104,7 +107,7 @@ export const ItemsView = ({
                 { value: '', label: t.common.all },
                 ...settings.warehouses.map((row) => ({
                   value: String(row.warehouseId),
-                  label: row.warehouseName,
+                  label: warehouseText(row.warehouseCode, row.warehouseName),
                 })),
               ]}
               onChange={(value) => setDraft({ ...draft, warehouse: value })}
@@ -166,89 +169,111 @@ export const ItemsView = ({
     return (
       <>
         <div className="replenishment-table-scroll replenishment-box">
+          {/*
+           * 2단 머리 — 품목 정보 · 보충 기준 · 출고 정보 · 생산 창고 재고 현황(사용자 지시 2026-12-08 · #472). 재고 수량 넷은
+           * 모두 생산 창고 기준이다. 폭은 고정 비율, 긴 이름은 한 줄 말줄임(전체는 마우스를 올리면 보인다).
+           */}
           <table
-            className="replenishment-table is-sticky-first is-wrap-head"
+            className="replenishment-table is-wrap-head replenishment-items-table"
             aria-label={ti.listLabel}
           >
+            <colgroup>
+              <col style={{ width: '13%' }} />
+              <col style={{ width: '9%' }} />
+              <col style={{ width: '11%' }} />
+              <col style={{ width: '7%' }} />
+              <col style={{ width: '7%' }} />
+              <col style={{ width: '5%' }} />
+              <col style={{ width: '12%' }} />
+              <col style={{ width: '6%' }} />
+              <col style={{ width: '6%' }} />
+              <col style={{ width: '6%' }} />
+              <col style={{ width: '6%' }} />
+              <col style={{ width: '8%' }} />
+              {/* [수정] 단추가 폭 1440 에서도 칸 안에 들게 처리 칸은 고정 폭(omf-all-around#483). */}
+              <col style={{ width: '5.5rem' }} />
+            </colgroup>
             <thead>
+              <tr>
+                <th scope="colgroup" colSpan={3}>
+                  {ti.groups.item}
+                </th>
+                <th scope="colgroup" colSpan={3}>
+                  {ti.groups.basis}
+                </th>
+                <th scope="colgroup">{ti.groups.source}</th>
+                <th scope="colgroup" colSpan={4}>
+                  {ti.groups.stock}
+                </th>
+                <th scope="col" rowSpan={2}>
+                  {ti.columns.status}
+                </th>
+                <th scope="col" rowSpan={2}>
+                  {ti.columns.action}
+                </th>
+              </tr>
               <tr>
                 <th scope="col">{ti.columns.productionWarehouse}</th>
                 <th scope="col">{ti.columns.itemCode}</th>
                 <th scope="col">{ti.columns.itemName}</th>
-                <th scope="col" className="is-number">
-                  {ti.columns.point}
-                </th>
-                <th scope="col" className="is-number">
-                  {ti.columns.target}
-                </th>
+                <th scope="col">{ti.columns.point}</th>
+                <th scope="col">{ti.columns.target}</th>
                 <th scope="col">{ti.columns.uom}</th>
                 <th scope="col">{ti.columns.source}</th>
-                <th scope="col" className="is-number">
-                  {ti.columns.available}
-                </th>
-                <th scope="col" className="is-number">
-                  {ti.columns.planned}
-                </th>
-                <th scope="col" className="is-number">
-                  {ti.columns.usable}
-                </th>
-                <th scope="col" className="is-number">
-                  {ti.columns.inProgress}
-                </th>
-                <th scope="col">{ti.columns.status}</th>
+                <th scope="col">{ti.columns.available}</th>
+                <th scope="col">{ti.columns.planned}</th>
+                <th scope="col">{ti.columns.usable}</th>
+                <th scope="col">{ti.columns.inProgress}</th>
               </tr>
             </thead>
             <tbody>
               {list.data.items.length === 0 ? (
                 <ListEmptyRow
-                  colSpan={12}
+                  colSpan={13}
                   title={filtered ? ti.emptyFiltered : ti.empty}
-                  description={filtered ? messages.common.listEmptyHint : undefined}
+                  description={filtered ? messages.common.listEmptyHint : ti.emptyHint}
                 />
               ) : null}
               {list.data.items.map((row) => (
-                /* 행 어디를 눌러도 수정 창(screens/W-02-12.md 보기 4). 키보드는 품목 링크가 맡는다. */
-                <tr
-                  key={row.replenishmentItemId}
-                  className="is-clickable"
-                  onClick={() => setEditing(row)}
-                >
-                  <td>{row.productionWarehouseName}</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="link-cell"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setEditing(row);
-                      }}
-                    >
-                      <span className="replenishment-code">{row.itemCode}</span>
-                    </button>
+                /* 수정 창은 줄 끝 [수정] 단추로만 연다 — 행 누르기 · 품목코드 링크와 겹치지 않게(사용자 지시 2026-12-08 · #472). */
+                <tr key={row.replenishmentItemId}>
+                  <td
+                    className="is-ellipsis"
+                    title={warehouseText(row.productionWarehouseCode, row.productionWarehouseName)}
+                  >
+                    {warehouseText(row.productionWarehouseCode, row.productionWarehouseName)}
                   </td>
-                  <td className="is-wrap">{row.itemName}</td>
-                  <td data-align="end" className="is-number">
-                    {formatQty(row.reorderPointQty)}
+                  <td className="replenishment-code">{row.itemCode}</td>
+                  <td className="is-ellipsis" title={row.itemName}>
+                    {row.itemName}
                   </td>
-                  <td data-align="end" className="is-number">
-                    {formatQty(row.targetQty)}
-                  </td>
-                  <td>{row.uomCode}</td>
-                  <td className="is-wrap">{`${row.sourceWarehouseCode} ${row.sourceWarehouseName}`}</td>
-                  <td data-align="end" className="is-number">
-                    {formatQty(row.availableQty)}
-                  </td>
-                  <td data-align="end" className="is-number">
-                    {formatQty(row.plannedQty)}
-                  </td>
-                  <td data-align="end" className="is-number">
-                    {formatQty(row.usableQty)}
-                  </td>
-                  <td data-align="end" className="is-number">
+                  <td data-align="center">{formatQty(row.reorderPointQty)}</td>
+                  <td data-align="center">{formatQty(row.targetQty)}</td>
+                  <td data-align="center">{row.uomCode}</td>
+                  <td
+                    className="is-ellipsis"
+                    title={`${row.sourceWarehouseCode} ${row.sourceWarehouseName}`}
+                  >{`${row.sourceWarehouseCode} ${row.sourceWarehouseName}`}</td>
+                  <td data-align="center">{formatQty(row.availableQty)}</td>
+                  <td data-align="center">{formatQty(row.plannedQty)}</td>
+                  <td data-align="center">{formatQty(row.usableQty)}</td>
+                  <td data-align="center">
                     {row.inProgressQty > 0 ? formatQty(row.inProgressQty) : t.common.none}
                   </td>
                   <td data-align="center">
                     <StatusChip row={row} />
+                  </td>
+                  <td data-align="center" className="replenishment-action-cell">
+                    <Button
+                      variant="outlined"
+                      size="sm"
+                      className="replenishment-edit-button"
+                      leadingIcon={<Icon name="edit" size={14} aria-hidden />}
+                      aria-label={ti.editLabel(row.itemCode)}
+                      onClick={() => setEditing(row)}
+                    >
+                      {ti.edit}
+                    </Button>
                   </td>
                 </tr>
               ))}

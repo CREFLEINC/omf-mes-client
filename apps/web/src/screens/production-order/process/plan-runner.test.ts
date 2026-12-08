@@ -269,4 +269,61 @@ describe('생산계획 단계 저장과 전개 확정(T-W-C 중간 단계의 확
       { method: 'PUT', path: '/planning/production-plans/501', ifMatch: '3' },
     ]);
   });
+
+  describe('확정 순서 — 계획일 → 교대 시작 시각(omf-all-around#478)', () => {
+    /* 고치지 않은 줄들 — 확정만 보낸다. 확정한 계획 번호를 순서대로 모은다. */
+    const confirmOrder = async (
+      rows: ProductionPlanEditorStateRow[],
+      shiftStartOf?: (shiftId: string) => string | undefined,
+    ): Promise<string[]> => {
+      const confirmed: string[] = [];
+      const client = createApiClient({
+        baseUrl: 'http://api.test',
+        fetch: async (request) => {
+          const url = new URL(request.url);
+          const id = Number(/production-plans\/(\d+)/.exec(url.pathname)?.[1]);
+          if (request.method === 'PUT') return jsonResponse(plan(id, 'DRAFT', 4));
+          confirmed.push(String(id));
+          return jsonResponse(plan(id, 'CONFIRMED', 5));
+        },
+      }).client;
+      await runPlanStep(client, rows, { productionOrderId: 701, uomId: 1, shiftStartOf }, true);
+      return confirmed;
+    };
+    const row = (id: number, planDate: string, plannedShiftId: string) =>
+      baseRow({
+        key: `plan-${String(id)}`,
+        productionPlanId: id,
+        draft: { ...baseRow({}).draft, planDate, plannedShiftId },
+      });
+    const start = (shiftId: string): string | undefined =>
+      ({ '41': '07:00:00', '42': '20:00:00' })[shiftId];
+
+    it('야간 줄이 위에 있어도 같은 날 주간 계획을 먼저 확정한다', async () => {
+      const order = await confirmOrder(
+        [row(601, '2026-12-08', '42'), row(602, '2026-12-08', '41')],
+        start,
+      );
+
+      expect(order).toEqual(['602', '601']);
+    });
+
+    it('날짜가 다르면 이른 날짜를 먼저 확정한다 — 교대보다 계획일이 앞선다', async () => {
+      const order = await confirmOrder(
+        [row(601, '2026-12-09', '41'), row(602, '2026-12-08', '42')],
+        start,
+      );
+
+      expect(order).toEqual(['602', '601']);
+    });
+
+    it('교대 시작을 모르면 줄 순서 그대로 확정한다', async () => {
+      const order = await confirmOrder([
+        row(601, '2026-12-08', '42'),
+        row(602, '2026-12-08', '41'),
+      ]);
+
+      expect(order).toEqual(['601', '602']);
+    });
+  });
 });
