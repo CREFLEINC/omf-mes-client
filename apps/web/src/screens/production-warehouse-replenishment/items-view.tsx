@@ -196,36 +196,22 @@ export const ItemsView = ({
                   {ti.columns.inProgress}
                 </th>
                 <th scope="col">{ti.columns.status}</th>
+                <th scope="col">{ti.columns.action}</th>
               </tr>
             </thead>
             <tbody>
               {list.data.items.length === 0 ? (
                 <ListEmptyRow
-                  colSpan={12}
+                  colSpan={13}
                   title={filtered ? ti.emptyFiltered : ti.empty}
                   description={filtered ? messages.common.listEmptyHint : ti.emptyHint}
                 />
               ) : null}
               {list.data.items.map((row) => (
-                /* 행 어디를 눌러도 수정 창(screens/W-02-12.md 보기 4). 키보드는 품목 링크가 맡는다. */
-                <tr
-                  key={row.replenishmentItemId}
-                  className="is-clickable"
-                  onClick={() => setEditing(row)}
-                >
+                /* 수정 창은 줄 끝 [수정] 단추로만 연다 — 행 누르기 · 품목코드 링크와 겹치지 않게(사용자 지시 2026-12-08 · #472). */
+                <tr key={row.replenishmentItemId}>
                   <td>{row.productionWarehouseName}</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="link-cell"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setEditing(row);
-                      }}
-                    >
-                      <span className="replenishment-code">{row.itemCode}</span>
-                    </button>
-                  </td>
+                  <td className="replenishment-code">{row.itemCode}</td>
                   <td className="is-wrap">{row.itemName}</td>
                   <td data-align="center">{formatQty(row.reorderPointQty)}</td>
                   <td data-align="center">{formatQty(row.targetQty)}</td>
@@ -239,6 +225,16 @@ export const ItemsView = ({
                   </td>
                   <td data-align="center">
                     <StatusChip row={row} />
+                  </td>
+                  <td data-align="center">
+                    <Button
+                      variant="outlined"
+                      size="sm"
+                      aria-label={ti.editLabel(row.itemCode)}
+                      onClick={() => setEditing(row)}
+                    >
+                      {ti.edit}
+                    </Button>
                   </td>
                 </tr>
               ))}

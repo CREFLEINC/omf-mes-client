@@ -45,6 +45,7 @@ describe('W-02-12 생산 창고 보충 — 관리 품목 보기', () => {
       '120',
       '100',
       `${ti.below}${t.status.IN_PROGRESS}`,
+      ti.edit,
     ]);
     expect((await rowOf('SYN-IT-1')).getByText(ti.above)).toBeInTheDocument();
   });
@@ -94,7 +95,10 @@ describe('W-02-12 생산 창고 보충 — 관리 품목 보기', () => {
   it('US4-2 보충 시점이 유지량 이상이면 오류를 보이고 저장을 잠근다', async () => {
     const { user, writes } = setupScreen({ route: ITEMS });
 
-    await user.click((await listTable()).getByRole('button', { name: /SYN-IT-1/ }));
+    /* 행 · 품목코드를 눌러서는 열리지 않는다 — 줄 끝 [수정]으로만(#472). */
+    await user.click((await listTable()).getByText('SYN-IT-1'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.click((await listTable()).getByRole('button', { name: ti.editLabel('SYN-IT-1') }));
     const dialog = within(await screen.findByRole('dialog', { name: td.editTitle }));
     const point = dialog.getByLabelText(td.point);
     await user.clear(point);
@@ -179,10 +183,14 @@ describe('W-02-12 생산 창고 보충 — 관리 품목 보기', () => {
     expect(await screen.findByText(t.toast.itemDeletedInProgress(2))).toBeInTheDocument();
   });
 
-  it('행의 링크 아닌 칸(생산 창고)을 눌러도 수정 창이 열린다', async () => {
+  /* 행 누르기로는 열리지 않는다 — 수정은 줄 끝 [수정]으로만(사용자 지시 2026-12-08 · #472). */
+  it('행의 다른 칸을 눌러도 수정 창이 열리지 않고, [수정]을 누르면 열린다', async () => {
     const { user } = setupScreen({ route: ITEMS });
 
-    await user.click((await rowOf('SYN-IT-2')).getByText('400'));
+    const row = await rowOf('SYN-IT-2');
+    await user.click(row.getByText('400'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.click(row.getByRole('button', { name: ti.editLabel('SYN-IT-2') }));
     expect(await screen.findByRole('dialog', { name: td.editTitle })).toBeInTheDocument();
   });
 });
