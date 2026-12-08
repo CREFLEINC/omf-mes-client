@@ -265,7 +265,7 @@ export const ArrivalView = ({
                       {locationNames.get(row.destinationLocationId) ?? row.destinationLocationCode}
                     </td>
                     <td>{itemCell(row)}</td>
-                    <td data-align="end" className="is-number">
+                    <td data-align="center">
                       {/* 한 품목(여러 LOT 포함)이면 출고 수량 합, 여러 품목이면 단위가 갈려 더하지 않는다. */}
                       {distinctItems(row) === 1 && only !== undefined
                         ? qtyWithUom(
@@ -275,7 +275,7 @@ export const ArrivalView = ({
                         : t.common.none}
                     </td>
                     <td data-align="center">{plantMinute(row.issuedAt)}</td>
-                    <td data-align="end" className={late ? 'replenishment-late' : undefined}>
+                    <td data-align="center" className={late ? 'replenishment-late' : undefined}>
                       {ta.elapsed(row.elapsedDays)}
                     </td>
                     <td data-align="center">
