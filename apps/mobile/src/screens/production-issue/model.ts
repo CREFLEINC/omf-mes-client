@@ -393,19 +393,27 @@ export interface PreviewGroup {
   shortage: number;
 }
 
-/** 나갈 LOT 을 자재마다 묶는다(처음 나온 순서) — 피킹 0건 알림의 펼침 목록. */
-export const previewGroupsOf = (preview: Preview): PreviewGroup[] => {
+/**
+ * 나갈 LOT 을 자재마다 묶는다(처음 나온 순서) — 피킹 0건 알림의 펼침 목록. 나갈 LOT 이 없는 자재(집을 LOT 없음 · #469)는
+ * 미리보기에 이름이 없어 지시서 자재 요약(`items`)에서 코드 · 이름 · 단위를 잇는다.
+ */
+export const previewGroupsOf = (
+  preview: Preview,
+  items: readonly WholeLotItem[] = [],
+): PreviewGroup[] => {
   const groups = new Map<number, PreviewGroup>();
   const totals = new Map(preview.items.map((each) => [each.itemId, each]));
+  const summaryOf = new Map(items.map((each) => [each.itemId, each]));
   const groupOf = (itemId: number, seed?: PreviewLot): PreviewGroup => {
     const found = groups.get(itemId);
     if (found !== undefined) return found;
     const total = totals.get(itemId);
+    const summary = summaryOf.get(itemId);
     const made: PreviewGroup = {
       itemId,
-      itemCode: seed?.itemCode ?? String(itemId),
-      itemName: seed?.itemName ?? '',
-      uomCode: seed?.uomCode ?? '',
+      itemCode: seed?.itemCode ?? summary?.itemCode ?? String(itemId),
+      itemName: seed?.itemName ?? summary?.itemName ?? '',
+      uomCode: seed?.uomCode ?? summary?.uomCode ?? '',
       lots: [],
       requested: total?.requestedQty ?? 0,
       issued: total?.issueQty ?? 0,
