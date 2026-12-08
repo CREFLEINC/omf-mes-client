@@ -579,6 +579,7 @@ export const RequestView = ({
         }
       >
         <p>{tr.warehouseChange.body}</p>
+        <p>{tr.warehouseChange.question}</p>
       </Dialog>
       <Dialog
         open={warehousePick !== null}

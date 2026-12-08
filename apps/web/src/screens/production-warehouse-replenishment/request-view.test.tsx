@@ -79,7 +79,9 @@ describe('W-02-12 생산 창고 보충 — 요청 보기', () => {
 
     await user.click(await screen.findByRole('combobox', { name: tr.itemLabel(1) }));
     expect(await screen.findByRole('option', { name: 'SYN-IT-1 · 합성 동선' })).toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: 'SYN-IT-3 · 합성 테이프' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('option', { name: 'SYN-IT-3 · 합성 테이프' }),
+    ).not.toBeInTheDocument();
   });
 
   it('#474 생산 창고가 둘 이상이면 고르지 않은 채 열리고, 왼쪽 목록 대신 안내 · 불러오기는 막힌다', async () => {
@@ -97,9 +99,9 @@ describe('W-02-12 생산 창고 보충 — 요청 보기', () => {
     if (first === undefined) throw new Error('창고 없음');
     setupScreen({ settings: { ...SETTINGS, warehouses: [first] } });
 
-    expect(
-      await screen.findByRole('combobox', { name: tr.productionWarehouse }),
-    ).toHaveTextContent('합성 생산창고 A');
+    expect(await screen.findByRole('combobox', { name: tr.productionWarehouse })).toHaveTextContent(
+      '합성 생산창고 A',
+    );
     expect(await screen.findByRole('table', { name: t.items.listLabel })).toBeInTheDocument();
   });
 
@@ -111,7 +113,9 @@ describe('W-02-12 생산 창고 보충 — 요청 보기', () => {
     expect(screen.getByRole('combobox', { name: tr.productionWarehouse })).toHaveTextContent(
       '합성 생산창고 A',
     );
-    expect(screen.queryByRole('dialog', { name: tr.warehouseChange.title })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', { name: tr.warehouseChange.title }),
+    ).not.toBeInTheDocument();
   });
 
   it('#474 여러 생산 창고에 등록된 품목은 창고 고르기 창 — 고르면 그 창고로 담고, 취소하면 담지 않는다', async () => {
@@ -148,7 +152,9 @@ describe('W-02-12 생산 창고 보충 — 요청 보기', () => {
     await pickWarehouse(user, '합성 생산창고 B');
     await user.click(await screen.findByRole('combobox', { name: tr.itemLabel(1) }));
     expect(await screen.findByRole('option', { name: 'SYN-IT-1 · 합성 동선' })).toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: 'SYN-IT-2 · 합성 라벨지' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('option', { name: 'SYN-IT-2 · 합성 라벨지' }),
+    ).not.toBeInTheDocument();
     await user.click(screen.getByRole('option', { name: 'SYN-IT-1 · 합성 동선' }));
 
     expect(screen.queryByRole('dialog', { name: tr.warehousePick.title })).not.toBeInTheDocument();
@@ -164,6 +170,7 @@ describe('W-02-12 생산 창고 보충 — 요청 보기', () => {
     await pickWarehouse(user, '합성 생산창고 B');
     const confirm = within(await screen.findByRole('dialog', { name: tr.warehouseChange.title }));
     expect(confirm.getByText(tr.warehouseChange.body)).toBeInTheDocument();
+    expect(confirm.getByText(tr.warehouseChange.question)).toBeInTheDocument();
     await user.click(confirm.getByRole('button', { name: tr.warehouseChange.cancel }));
     expect(screen.getByRole('combobox', { name: tr.productionWarehouse })).toHaveTextContent(
       '합성 생산창고 A',

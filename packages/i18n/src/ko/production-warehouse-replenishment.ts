@@ -60,7 +60,8 @@ export const productionWarehouseReplenishment = {
     /** 요청 품목이 있는데 생산 창고를 바꿀 때(omf-all-around#474). */
     warehouseChange: {
       title: '생산 창고 변경',
-      body: '생산 창고를 바꾸면 입력한 요청 품목이 초기화됩니다. 바꿀까요?',
+      body: '생산 창고를 변경하면 입력한 요청 품목이 모두 삭제됩니다.',
+      question: '생산 창고를 변경하시겠습니까?',
       cancel: '취소',
       confirm: '변경',
     },

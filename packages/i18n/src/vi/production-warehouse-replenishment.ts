@@ -56,11 +56,11 @@ export const productionWarehouseReplenishment: Translated<
     lead: 'Yêu cầu vật tư từ kho vật tư mà không cần W/O. Khi tạo, yêu cầu được đưa ngay vào danh sách lấy hàng của kho vật tư.',
     productionWarehouse: 'Kho sản xuất',
     warehousePlaceholder: 'Chọn kho sản xuất',
-    warehouseFirst:
-      'Chọn kho sản xuất hoặc chọn mặt hàng bên phải để hiển thị mặt hàng quản lý.',
+    warehouseFirst: 'Chọn kho sản xuất hoặc chọn mặt hàng bên phải để hiển thị mặt hàng quản lý.',
     warehouseChange: {
       title: 'Đổi kho sản xuất',
-      body: 'Đổi kho sản xuất sẽ xóa các mặt hàng yêu cầu đã nhập. Đổi không?',
+      body: 'Đổi kho sản xuất sẽ xóa toàn bộ mặt hàng yêu cầu đã nhập.',
+      question: 'Bạn có muốn đổi kho sản xuất không?',
       cancel: 'Hủy',
       confirm: 'Đổi',
     },
