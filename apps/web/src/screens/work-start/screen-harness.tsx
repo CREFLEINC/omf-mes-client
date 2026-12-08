@@ -126,6 +126,12 @@ export interface StubOptions {
   equipments?: Record<string, unknown>[];
   equipmentsStatus?: number;
   listStatus?: number;
+  /** 고른 작업지시의 투입 기록 수(omf-all-around#480). 기본 0 — 시작·재개 뒤 자재 투입으로 간다. */
+  consumptionCount?: number;
+  /** 투입 기록 조회 실패 상태. */
+  consumptionsStatus?: number;
+  /** 투입 기록 조회를 이 약속이 풀릴 때까지 붙든다 — 묻는 사이의 거듭 누름을 잰다. */
+  consumptionsGate?: Promise<void>;
   /** 고른 작업지시의 열린 세션. 기본은 없음. */
   openSessions?: Record<string, unknown>[];
   openSessionsStatus?: number;
@@ -361,6 +367,19 @@ const stub = (options: StubOptions = {}): { recorded: Recorded; fetch: StubFetch
           : (options.openSessions ?? []);
 
       return jsonResponse({ items, page: { page: 1, size: 2, total: items.length } });
+    }
+
+    if (url.pathname === '/production/material-consumptions') {
+      if (options.consumptionsGate !== undefined) await options.consumptionsGate;
+      if (options.consumptionsStatus !== undefined) {
+        return jsonResponse({ message: '실패' }, { status: options.consumptionsStatus });
+      }
+
+      const total = options.consumptionCount ?? 0;
+      const items =
+        total > 0 ? [{ materialConsumptionId: 1, workOrderId: WORK_ORDER.workOrderId }] : [];
+
+      return jsonResponse({ items, page: { page: 1, size: 1, total } });
     }
 
     if (url.pathname === '/quality/inspection-requests') {

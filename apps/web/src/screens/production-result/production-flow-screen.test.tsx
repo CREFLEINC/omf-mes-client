@@ -229,6 +229,8 @@ const renderScreen = (
     route?: string;
     strict?: boolean;
     processes?: { processId: number }[];
+    /** 화면 이동을 `router.state.location` 으로 잴 때(#480). */
+    dataRouter?: boolean;
   } = {},
 ) => {
   /*
@@ -254,6 +256,7 @@ const renderScreen = (
       options.route ??
       `/pop/production-result?workOrderId=${String(WORK_ORDER_ID)}&workerNo=100029`,
     fetch: createStubFetch([...extraRoutes, ...routes(writes)]),
+    dataRouter: options.dataRouter,
   });
 };
 
@@ -4065,14 +4068,14 @@ describe('ProductionFlowScreen — 보조 동작 자리', () => {
       within(bar())
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual([CONFIRM]);
+    ).toEqual([t.flow.work.extraInput.action, CONFIRM]);
     /* 입력이 다 되면 하단 바는 비운다 — 「~출력할 수 있습니다」 같은 문장을 두지 않는다(개선 명세 §1). */
     const output = await findOutput();
     expect(
       within(bar())
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual([t.flow.work.toGood, CONFIRM]);
+    ).toEqual([t.flow.work.extraInput.action, t.flow.work.toGood, CONFIRM]);
     await waitFor(() => expect(output).toBeEnabled());
     expect(output).not.toHaveAccessibleDescription();
   });
@@ -4111,7 +4114,12 @@ describe('ProductionFlowScreen — 보조 동작 자리', () => {
       within(bar())
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual([t.flow.correction.button, t.flow.woClose.button, CONFIRM]);
+    ).toEqual([
+      t.flow.work.extraInput.action,
+      t.flow.correction.button,
+      t.flow.woClose.button,
+      CONFIRM,
+    ]);
     const lotPane = await findLotPane();
     expect(within(lotPane).queryByRole('button', { name: t.flow.woClose.button })).toBeNull();
   });
@@ -4187,5 +4195,45 @@ describe('ProductionFlowScreen — 보조 동작 자리', () => {
     expect(within(bar()).queryByRole('button', { name: t.flow.output.issue })).toBeNull();
     const lotPane = await findLotPane();
     expect(within(lotPane).queryByRole('button', { name: t.flow.woClose.button })).toBeNull();
+  });
+});
+
+/** omf-all-around#480 — 투입 기록이 있는 작업지시는 이 화면으로 바로 온다. 자재를 더 넣을 때는 확인 뒤 자재 투입으로. */
+describe('ProductionFlowScreen — [추가 투입](#480)', () => {
+  const bar = () => screen.getByRole('region', { name: messages.screenPatterns.actionBar.region });
+
+  it('누르면 확인 창이 서고, [추가 투입]을 누르면 그 작업지시의 자재 투입 화면으로 간다', async () => {
+    const rendered = renderScreen([], [], { dataRouter: true });
+    const user = userEvent.setup();
+
+    await user.click(
+      await within(bar()).findByRole('button', { name: t.flow.work.extraInput.action }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: t.flow.work.extraInput.title });
+    expect(within(dialog).getByText(t.flow.work.extraInput.note)).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: t.flow.work.extraInput.confirm }));
+
+    await waitFor(() => {
+      expect(rendered.router?.state.location.pathname).toBe('/pop/material-input');
+    });
+    expect(rendered.router?.state.location.search).toBe(`?workOrderId=${String(WORK_ORDER_ID)}`);
+  });
+
+  it('[취소]하면 창만 닫고 이 화면에 남는다', async () => {
+    const rendered = renderScreen([], [], { dataRouter: true });
+    const user = userEvent.setup();
+    const before = rendered.router?.state.location.pathname;
+
+    await user.click(
+      await within(bar()).findByRole('button', { name: t.flow.work.extraInput.action }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: t.flow.work.extraInput.title });
+    await user.click(within(dialog).getByRole('button', { name: t.flow.work.extraInput.cancel }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: t.flow.work.extraInput.title })).toBeNull();
+    });
+    expect(rendered.router?.state.location.pathname).toBe(before);
   });
 });

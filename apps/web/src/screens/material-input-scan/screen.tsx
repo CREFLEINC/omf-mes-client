@@ -164,6 +164,9 @@ const describeOutcome = (
         tone: 'error',
         text: t.inputScanOff.materialRejected(josa(outcome.lotNo, '은/는')),
       };
+    /* 이 작업지시로 출고되지 않은 자재 LOT(omf-all-around#480) — 담지 않고 서버와 같은 문구로 말한다. */
+    case 'not-issued':
+      return { tone: 'error', text: t.scan.outcomes.notIssued };
     case 'ambiguous':
       return { tone: 'warning', text: t.scan.outcomes.ambiguous(outcome.count) };
     case 'not-found':
@@ -365,6 +368,7 @@ export const MaterialInputScanScreen = () => {
         draft,
         code,
         materialScanOff: isWipOnly,
+        isIssuedLot,
         ...(inputPath === undefined ? {} : { inputPath }),
       },
       {
@@ -864,6 +868,19 @@ export const MaterialInputScanScreen = () => {
     workOrderId,
     gate.verdict === 'allowed' && scanMode === 'on' && workOrder?.materialInputManaged !== false,
   );
+  /*
+   * 스캔한 자재 LOT 이 이 작업지시로 출고됐는가(omf-all-around#480) — 아니면 담기 전에 막는다. 읽어 둔 목록에 없으면 한 번
+   * 다시 읽는다(화면을 연 뒤 출고됐을 수 있다). 목록을 못 읽었거나 비었으면(추적 시스템 연동 작업지시 등) 모른다고
+   * 보고 종전처럼 담는다 — 판정은 서버다.
+   */
+  const isIssuedLot = async (lotId: number): Promise<boolean | null> => {
+    if (issuedLots.data?.some((row) => row.lotId === lotId) === true) return true;
+    if (!issuedLots.isEnabled) return null;
+    const fresh = await issuedLots.refetch();
+    if (fresh.isError || fresh.data === undefined || fresh.data.length === 0) return null;
+
+    return fresh.data.some((row) => row.lotId === lotId);
+  };
   /*
    * LOT별 이 W/O에 기록된 투입량. 서버 기록 합에, 이 화면에서 큐에 담았지만 아직 그 합에 들지
    * 않은 건(미전송, 다시 읽기 전)을 더한다. 서버가 받아 준 건은 다시 읽은 합에 그 기록 번호가 들어

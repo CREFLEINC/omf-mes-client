@@ -1927,3 +1927,108 @@ describe('P-02-01 작업 시작 — 홈 「다음 작업」에서 열 때', () =
     ).toHaveAttribute('aria-pressed', 'false');
   });
 });
+
+/**
+ * omf-all-around#480 — 투입 기록이 있는 작업지시는 자재 투입을 건너뛰고 생산 작업으로 간다. 기록이 없거나 확인하지
+ * 못하면 종전처럼 자재 투입으로 간다.
+ */
+describe('P-02-01 작업 시작 — 투입 기록이 있으면 생산 작업으로(#480)', () => {
+  const OPEN_SESSION = {
+    workSessionId: 9801,
+    workOrderId: WORK_ORDER.workOrderId,
+    sessionNo: 1,
+    terminalId: 9101,
+    startedAt: '2026-09-02T08:10:00+09:00',
+    statusCode: 'SYN_RUNNING',
+  };
+  const PRODUCTION = `/pop/production-result?workOrderId=${String(WORK_ORDER.workOrderId)}`;
+  const MATERIAL_INPUT = `/pop/material-input?workOrderId=${String(WORK_ORDER.workOrderId)}`;
+
+  const pick = async (rendered: ReturnType<typeof renderScreen>) => {
+    await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) });
+    await enterWorkerNo(rendered.user, WORKER.workerNo);
+    await rendered.user.click(
+      await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) }),
+    );
+  };
+
+  it('[작업 이어하기] — 투입 기록이 있으면 생산 작업으로 간다', async () => {
+    const rendered = renderScreen({ openSessions: [OPEN_SESSION], consumptionCount: 1 });
+
+    await pick(rendered);
+    await rendered.user.click(
+      await screen.findByRole('button', { name: t.actions.continueToSession }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(PRODUCTION);
+    });
+  });
+
+  it('[작업 이어하기]를 연달아 눌러도 투입 기록은 한 번만 묻고 한 번만 옮긴다', async () => {
+    let release = (): void => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const rendered = renderScreen({
+      openSessions: [OPEN_SESSION],
+      consumptionCount: 1,
+      consumptionsGate: gate,
+    });
+
+    await pick(rendered);
+    const button = await screen.findByRole('button', { name: t.actions.continueToSession });
+    await rendered.user.dblClick(button);
+    release();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(PRODUCTION);
+    });
+    const asked = rendered.recorded.urls.filter((url) =>
+      String(url).includes('/production/material-consumptions'),
+    );
+    expect(asked).toHaveLength(1);
+  });
+
+  it('[작업 이어하기] — 투입 기록 조회가 실패하면 자재 투입으로 간다', async () => {
+    const rendered = renderScreen({ openSessions: [OPEN_SESSION], consumptionsStatus: 500 });
+
+    await pick(rendered);
+    await rendered.user.click(
+      await screen.findByRole('button', { name: t.actions.continueToSession }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(MATERIAL_INPUT);
+    });
+  });
+
+  it('[작업 시작] — 투입 기록이 있으면 생산 작업으로 간다', async () => {
+    const rendered = renderScreen({ consumptionCount: 1 });
+
+    await pick(rendered);
+    await waitFor(() => {
+      expect(startButton()).toBeEnabled();
+    });
+    await rendered.user.click(startButton());
+
+    expect(await screen.findByText(t.result.started(WORK_ORDER.workOrderNo))).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(PRODUCTION);
+    });
+  });
+
+  it('[작업 시작] — 투입 기록이 없으면 자재 투입으로 간다', async () => {
+    const rendered = renderScreen();
+
+    await pick(rendered);
+    await waitFor(() => {
+      expect(startButton()).toBeEnabled();
+    });
+    await rendered.user.click(startButton());
+
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(MATERIAL_INPUT);
+    });
+  });
+});

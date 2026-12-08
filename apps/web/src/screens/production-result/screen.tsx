@@ -10,6 +10,7 @@ import type { ApiError } from '@omf-mes/api-client';
 import { messages, named } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import type { SplitError } from '../../patterns/master';
@@ -320,6 +321,9 @@ export const ProductionFlowScreen = () => {
   const [isUnderReasonOpen, setUnderReasonOpen] = useState(false);
   /** [불량 등록] 확인 창(사용자 지시 2026-11-16) — 누르자마자 저장되지 않고 무엇을 등록할지 한 번 보인다. */
   const [isDefectConfirmOpen, setIsDefectConfirmOpen] = useState(false);
+  /** [추가 투입] 확인 창(omf-all-around#480). */
+  const [isExtraInputOpen, setIsExtraInputOpen] = useState(false);
+  const navigate = useNavigate();
   const [completedPage, setCompletedPage] = useState(1);
   const [appliedLotId, setAppliedLotId] = useState<number | null>(null);
   const [confirmedResultLotId, setConfirmedResultLotId] = useState<number | null>(null);
@@ -1672,6 +1676,16 @@ export const ProductionFlowScreen = () => {
     setSentDefects(rows);
     rememberSentDefects(lotId, rows);
   };
+  /*
+   * [추가 투입](omf-all-around#480) — 투입 기록이 있는 작업지시는 목록에서 바로 이 화면으로 온다. 자재를 더 넣을 때
+   * 확인을 받고 자재 투입 화면으로 보낸다. 마감할 수 있는(진행 중인) 작업지시에만 둔다.
+   */
+  const extraInputAction =
+    entry.workOrderId === null ||
+    workOrder.data === undefined ||
+    !CLOSABLE_STATUSES.includes(workOrder.data.statusCode) ? null : (
+      <PuButton onClick={() => setIsExtraInputOpen(true)}>{t.flow.work.extraInput.action}</PuButton>
+    );
   const correctionAction =
     entry.workOrderId === null ||
     workOrder.data === undefined ||
@@ -2349,6 +2363,7 @@ export const ProductionFlowScreen = () => {
           <PuActionBar lead={leadRetry} label={messages.screenPatterns.actionBar.region}>
             {isWorkOrderClosed ? null : (
               <>
+                {extraInputAction}
                 {correctionAction}
                 {canCloseEarly && closeAction('outlined')}
                 {isCloseMode
@@ -2730,6 +2745,24 @@ export const ProductionFlowScreen = () => {
         onPick={completeUnder}
         onCancel={cancelUnder}
       />
+
+      {isExtraInputOpen && entry.workOrderId !== null && (
+        <PuConfirm
+          title={t.flow.work.extraInput.title}
+          confirmLabel={t.flow.work.extraInput.confirm}
+          cancelLabel={t.flow.work.extraInput.cancel}
+          onCancel={() => setIsExtraInputOpen(false)}
+          onConfirm={() => {
+            setIsExtraInputOpen(false);
+            void navigate(`/pop/material-input?workOrderId=${String(entry.workOrderId)}`);
+          }}
+        >
+          <p className="pu-dialog-text">
+            {t.flow.work.extraInput.lead(workOrder.data?.workOrderNo ?? '')}
+          </p>
+          <PuNote>{t.flow.work.extraInput.note}</PuNote>
+        </PuConfirm>
+      )}
 
       {/* [불량 등록] 확인 창(사용자 지시 2026-11-16) — 누르자마자 저장되지 않고 무엇을 등록할지 한 번 보인다. */}
       {isDefectConfirmOpen && (
