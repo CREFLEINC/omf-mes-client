@@ -160,6 +160,7 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
     remarks: 'Ghi chú',
 
     noRecords: 'Không có phiên làm việc, kết quả, ghi nhận lỗi, vật tư thay đổi 4M.',
+    recordsLoading: 'Đang nhận ghi nhận công việc.',
     crewLoading: 'Đang nhận phiên làm việc và kết quả theo người làm.',
     crewLoadError: 'Chưa nhận được phiên làm việc và kết quả theo người làm.',
     sessionsTruncated: 'Không tải được một phần phiên làm việc.',

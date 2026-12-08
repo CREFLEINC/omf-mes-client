@@ -238,6 +238,10 @@ const DetailSteps = ({
 /**
  * 기록 구역 — 작업 세션 · 작업자별 실적 · 불량 유형별 · 4M 변경 자재 투입.
  *
+ * 두 조회(작업 세션 · 실적, 4M 변경 자재 투입) 가운데 하나라도 받는 중이면 받는 중 **한 줄**만 둔다 — 구역을 먼저 그리면
+ * 4M 구역 제목 · 받는 중 안내가 잠깐 나타났다가 「없습니다」 한 줄로 바뀌며 사라진다(사용자 보고 2026-12-08). 다 받은 뒤에
+ * 한 줄로 갈지 구역을 펼칠지 정한다.
+ *
  * 넷 다 비었으면 **한 줄**로 적는다. 구역마다 제목과 「없습니다」를 되풀이하면 아무 기록도 없는 W/O 가 상세 절반을
  * 안내문으로 채운다(사용자 선택 2026-11-28). 하나라도 있거나, 아직 받는 중이거나, 받지 못했으면 구역을 그대로 둔다 —
  * 「모른다」를 「없다」로 적지 않는다.
@@ -252,6 +256,14 @@ const DetailRecords = ({ workOrderId, crew }: { workOrderId: number; crew: CrewS
     loaded.defectTypes.length === 0 &&
     !loaded.sessionsTruncated &&
     !loaded.resultsTruncated;
+
+  if (crew.isLoading || fourMInputs.isPending) {
+    return (
+      <p role="status" className="field-note work-order-progress-no-records">
+        {t.recordsLoading}
+      </p>
+    );
+  }
 
   if (isCrewEmpty && fourMInputs.isSuccess && fourMInputs.data.length === 0) {
     return <p className="field-note work-order-progress-no-records">{t.noRecords}</p>;

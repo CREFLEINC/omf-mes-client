@@ -216,6 +216,8 @@ export const workOrderProgress = {
     remarks: '비고',
 
     noRecords: '작업 세션, 실적, 불량 기록, 4M 변경 자재 투입 내역이 없습니다.',
+    /** 기록 구역 — 두 조회가 다 끝날 때까지 한 줄(구역 제목이 나타났다 사라지지 않게). */
+    recordsLoading: '작업 기록을 받는 중입니다.',
     crewLoading: '작업 세션·작업자별 실적을 받는 중입니다.',
     crewLoadError: '작업 세션·작업자별 실적을 받지 못했습니다.',
     sessionsTruncated: '작업 세션 일부를 불러오지 못했습니다.',

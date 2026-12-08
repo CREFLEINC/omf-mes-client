@@ -314,6 +314,23 @@ describe('DetailPane', () => {
       expect(within(pane()).queryByText(t.noRecords)).not.toBeInTheDocument();
     });
 
+    /* 구역을 먼저 그리면 4M 제목 · 받는 중 안내가 나타났다 사라진다(사용자 보고 2026-12-08). */
+    it('받는 중이면 한 줄만 두고 구역 제목을 먼저 그리지 않는다', () => {
+      renderPane({ crew: { data: undefined, isLoading: true, isError: false } });
+
+      expect(within(pane()).getByRole('status')).toHaveTextContent(t.recordsLoading);
+      expect(within(pane()).queryByText(messages.fourMInputs.heading)).not.toBeInTheDocument();
+      expect(within(pane()).queryByText(t.crewLoading)).not.toBeInTheDocument();
+    });
+
+    it('4M 조회만 받는 중이어도 한 줄이다 — 다 받으면 「없습니다」 한 줄로 바뀐다', async () => {
+      renderPane();
+
+      expect(within(pane()).getByRole('status')).toHaveTextContent(t.recordsLoading);
+      expect(within(pane()).queryByText(messages.fourMInputs.heading)).not.toBeInTheDocument();
+      expect(await within(pane()).findByText(t.noRecords)).toBeInTheDocument();
+    });
+
     /* ⛔ 「모른다」를 「없다」로 적지 않는다. */
     it('⛔ 받지 못했으면 「없습니다」로 적지 않는다', async () => {
       renderPane({ crew: { data: undefined, isLoading: false, isError: true } });
