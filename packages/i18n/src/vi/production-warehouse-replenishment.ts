@@ -332,8 +332,10 @@ export const productionWarehouseReplenishment: Translated<
       `${item}: số lượng nhận phải từ 0 đến ${issued} đã xuất.`,
     reasonRequired: (item: string): string =>
       `${item}: số lượng nhận khác thì hãy chọn lý do chênh lệch.`,
-    diff: (qty: string): string =>
-      `Ghi nhận chênh lệch ${qty}. Tồn kho không đổi. Hàng đã vào khi xuất nên chênh lệch hãy điều chỉnh tồn kho.`,
+    shortage: (qty: string): string => `Thiếu ${qty}`,
+    diffNoticeTitle: 'Hướng dẫn xử lý chênh lệch số lượng',
+    diffNotice:
+      'Chênh lệch số lượng được ghi vào lịch sử nhận, không phản ánh vào số lượng tồn kho. Hãy phản ánh chênh lệch bằng điều chỉnh tồn kho.',
     cancel: 'Hủy',
     submit: 'Xác nhận nhận',
     already: 'Phiếu xuất này đã được nhận trước đó. Tải lại danh sách.',

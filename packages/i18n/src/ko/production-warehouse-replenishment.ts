@@ -338,8 +338,10 @@ export const productionWarehouseReplenishment = {
     qtyInvalid: (item: string, issued: string): string =>
       `${item}: 수령 수량은 0 이상, 출고 수량 ${issued} 이하로 넣으세요.`,
     reasonRequired: (item: string): string => `${item}: 수령 수량이 다르면 차이 사유를 선택하세요.`,
-    diff: (qty: string): string =>
-      `차이 ${qty} 를 기록합니다. 재고는 바뀌지 않습니다. 출고 때 이미 들어왔으니 차이는 재고 조정으로 맞추세요.`,
+    shortage: (qty: string): string => `${qty} 부족`,
+    diffNoticeTitle: '수량 차이 처리 안내',
+    diffNotice:
+      '수량 차이는 수령 이력에 기록되며, 재고 수량에는 반영되지 않습니다. 재고 조정을 통해 차이를 반영해주세요.',
     cancel: '취소',
     submit: '수령 확정',
     already: '이 출고는 그사이 이미 받았습니다. 목록을 다시 불러옵니다.',

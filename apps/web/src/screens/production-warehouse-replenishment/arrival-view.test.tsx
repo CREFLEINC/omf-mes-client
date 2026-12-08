@@ -137,14 +137,16 @@ describe('W-02-12 생산 창고 보충 — 도착 대기 보기', () => {
     const reason = dialog.getByRole('combobox', { name: tr.reasonLabel('SYN-IT-1 합성 동선') });
     expect(reason).not.toHaveAttribute('aria-required', 'true');
     await user.type(qty, '28');
-    /* 차이 안내는 파란 안내 줄, 사유는 필수 — 머리 빨간 * · 빈 칸 빨간 바탕(#472). */
-    expect(dialog.getByText(tr.diff('2 KG'))).toHaveAttribute('data-tone', 'info');
+    /* 시안(#472) — 수량 칸 아래 「2 KG 부족」, 표 아래 수량 차이 안내, 사유는 필수(머리 빨간 * · 빈 칸 빨간 바탕). */
+    expect(dialog.getByText(tr.shortage('2 KG'))).toBeInTheDocument();
+    expect(dialog.getByText(tr.diffNotice)).toBeInTheDocument();
     expect(
       dialog.getByRole('columnheader', { name: tr.columns.reason }).querySelector('.required-mark'),
     ).not.toBeNull();
     expect(reason).toHaveAttribute('aria-required', 'true');
     expect(reason.closest('td')).toHaveClass('replenishment-required-empty');
-    expect(dialog.getByRole('alert')).toHaveTextContent(tr.reasonRequired('SYN-IT-1 합성 동선'));
+    /* 차이 사유 안내 문장은 두지 않는다 — [수령 확정] 설명으로만 읽힌다. */
+    expect(dialog.queryByRole('alert')).toBeNull();
     const submit = dialog.getByRole('button', { name: tr.submit });
     expect(submit).toBeDisabled();
     expect(submit).toHaveAccessibleDescription(tr.reasonRequired('SYN-IT-1 합성 동선'));

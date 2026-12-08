@@ -1,4 +1,4 @@
-import { AlertBanner, Button, Checkbox, Dialog, Icon, TextField, useToast } from '@crefle/web-ui';
+import { AlertBanner, Button, Checkbox, Dialog, TextField, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
@@ -82,6 +82,10 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
   const labelOf = (line: ReplenishmentArrival['lines'][number]): string =>
     `${line.itemCode} ${line.itemName}`;
   const draftOf = (id: number): DraftLine => drafts.get(id) ?? { received: '', reason: '' };
+  const hasShortage = arrival.lines.some((line) => {
+    const received = parseQty(draftOf(line.goodsIssueLineId).received);
+    return received !== null && received >= 0 && received < line.issueQty;
+  });
   const needsReason = arrival.lines.some((line) => {
     const received = parseQty(draftOf(line.goodsIssueLineId).received);
     return received !== null && received !== line.issueQty;
@@ -237,6 +241,16 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
                           update(line.goodsIssueLineId, { received: event.target.value })
                         }
                       />
+                      {/* 시안(#472) — 수량 칸 바로 아래에 부족 수량 · 수량 오류. 차이 사유 안내 문장은 두지 않는다(빈 칸 빨간 바탕으로 알린다). */}
+                      {problem?.kind === 'qty' ? (
+                        <span className="field-error" role="alert">
+                          {problem.text}
+                        </span>
+                      ) : diff > 0 ? (
+                        <span className="field-error">
+                          {tr.shortage(qtyWithUom(diff, line.uomCode))}
+                        </span>
+                      ) : null}
                     </td>
                     <td
                       className={`replenishment-source-cell${
@@ -255,28 +269,16 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
                       />
                     </td>
                   </tr>
-                  {(diff > 0 || problem !== null) && (
-                    <tr className="replenishment-note-row">
-                      <td colSpan={6}>
-                        {diff > 0 && (
-                          <p className="iqc-inspection-action-note" data-tone="info" role="status">
-                            <Icon name="info" size={14} aria-hidden />
-                            {tr.diff(qtyWithUom(diff, line.uomCode))}
-                          </p>
-                        )}
-                        {problem !== null && (
-                          <span className="field-error" role="alert">
-                            {problem.text}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  )}
                 </tbody>
               );
             })}
           </table>
         </div>
+        {hasShortage ? (
+          <AlertBanner variant="info" title={tr.diffNoticeTitle}>
+            {tr.diffNotice}
+          </AlertBanner>
+        ) : null}
         <Checkbox checked={isConfirmed} onChange={(event) => setConfirmed(event.target.checked)}>
           {tr.exceptionConfirm}
         </Checkbox>
