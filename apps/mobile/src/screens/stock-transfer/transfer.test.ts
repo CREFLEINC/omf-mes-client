@@ -223,6 +223,37 @@ describe('반출에 쓸 잔고 줄', () => {
     expect(sourcePickOf([{ onHandQty: 300, warehouseId: 1001 }], wh).kind).toBe('noStock');
   });
 
+  /* 반출만 되고 아직 도착하지 않은 물건이다. 또 내면 앞 이동의 도착이 뺄 재고를 잃는다(omf-all-around#468). */
+  it('이동 중 재고는 내지 않는다', () => {
+    expect(
+      sourcePickOf(
+        [
+          {
+            onHandQty: 300,
+            locationId: 3001,
+            warehouseId: 1001,
+            inventoryStatusCode: 'IN_TRANSIT',
+          },
+        ],
+        wh,
+      ).kind,
+    ).toBe('inTransit');
+    expect(
+      sourcePickOf(
+        [
+          {
+            onHandQty: 300,
+            locationId: 3009,
+            warehouseId: 1002,
+            inventoryStatusCode: 'IN_TRANSIT',
+          },
+          { onHandQty: 120, locationId: 3001, warehouseId: 1001, inventoryStatusCode: 'AVAILABLE' },
+        ],
+        wh,
+      ),
+    ).toMatchObject({ kind: 'row', locationId: 3001 });
+  });
+
   /* 재고는 있는데 사업장만 못 정한 자리다. 사람이 할 일이 달라 문구를 가른다. */
   it('출발 창고를 모르면 재고 없음과 다르게 말한다', () => {
     const pick = sourcePickOf([{ onHandQty: 300, locationId: 3001, warehouseId: 7777 }], wh);

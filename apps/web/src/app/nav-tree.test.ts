@@ -1,3 +1,4 @@
+import { ko, vi } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -282,6 +283,38 @@ describe('주 메뉴 트리', () => {
       '/master-data/common-code → list_alt',
       '/system/plant-working-days → event_available',
       '/system/terminal-process-map → tablet_android',
+    ]);
+  });
+});
+
+/**
+ * 화면 안 탭(`screenTabLinks` · omf-all-around#465)은 **화면의 탭 정의와 같은 이름**이어야 한다 — 다르면 검색에 걸린
+ * 글자가 화면 탭에 없어 왜 걸렸는지 읽을 수 없다.
+ */
+describe('화면 안 탭 검색 이름', () => {
+  const byPath = (path: string): NavEntry | undefined =>
+    NAV_GROUPS.flatMap((group) => group.items).find((item) => item.to === path);
+  const names = (path: string, locale: 'ko' | 'vi'): readonly string[] =>
+    (byPath(path)?.screenTabLinks ?? []).map((tab) => (locale === 'ko' ? tab.label : tab.labelVi));
+
+  it.each([
+    ['ko', ko],
+    ['vi', vi],
+  ] as const)('%s — 생산라인 관리 · 사용자 역할 권한 관리 · 공통코드·조직·작업자', (locale, m) => {
+    expect(names('/equipment/master', locale)).toEqual([
+      m.equipmentMaster.views.assets,
+      m.equipmentMaster.views.equipment,
+      m.equipmentMaster.inspectionItem.tabLabel,
+    ]);
+    expect(names('/system/users-roles', locale)).toEqual([
+      m.usersRoles.tabs.users,
+      m.usersRoles.tabs.roles,
+    ]);
+    expect(names('/master-data/common-code', locale)).toEqual([
+      m.commonCode.tabs.code,
+      m.commonCode.tabs.org,
+      m.commonCode.tabs.worker,
+      m.commonCode.tabs.partner,
     ]);
   });
 });
