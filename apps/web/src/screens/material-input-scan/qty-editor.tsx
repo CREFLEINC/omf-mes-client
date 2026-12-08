@@ -13,6 +13,8 @@ const t = messages.materialInputScan;
 const qtyError = (draft: string): string | undefined => {
   const problem = validateQty(draft);
   if (problem === null || problem === 'empty') return undefined;
+  /* 소수점만 누르고 아직 소수 자리를 치지 않은 중간 값(「32.」)도 오류로 보이지 않는다 — 등록은 여전히 막힌다. */
+  if (problem === 'format' && /^\d+\.$/.test(draft.trim())) return undefined;
 
   return t.scanned.qtyProblems[problem];
 };

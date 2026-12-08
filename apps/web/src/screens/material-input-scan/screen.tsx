@@ -67,6 +67,8 @@ import {
   EMPTY_QTY_DRAFTS,
   readQty,
   validateQty,
+  exceedsDecimalScale,
+  qtyText,
   writeQty,
   type QtyDrafts,
 } from './input-qty';
@@ -341,7 +343,7 @@ export const MaterialInputScanScreen = () => {
    * 수령 줄이 없거나 남은 양이 없으면 비워 둔다. 표시와 기본값일 뿐 판정이 아니다.
    */
   const prefillQty = (lotId: number, left: number | null): void => {
-    setQtyDrafts((prev) => writeQty(prev, lotId, left !== null && left > 0 ? String(left) : ''));
+    setQtyDrafts((prev) => writeQty(prev, lotId, left !== null && left > 0 ? qtyText(left) : ''));
   };
 
   /**
@@ -476,7 +478,7 @@ export const MaterialInputScanScreen = () => {
         workerNo,
         workSessionId,
         material,
-        qty: left === null ? '' : String(left),
+        qty: left === null ? '' : qtyText(left),
         scannedAt: new Date().toISOString(),
       };
       if (SEND_TIMING === 'immediate') {
@@ -1131,8 +1133,6 @@ export const MaterialInputScanScreen = () => {
           readQty(qtyDrafts, pendingInput.material.lotId),
           pendingInput.material,
         );
-  const canSubmit =
-    inputLot !== null && canRecord && validateQty(editingQty) === null && editingOver === undefined;
   const editingUomId = editingMaterial?.uomId ?? editingRow?.receipt?.uomId;
   /* 단위는 늘 보인다: 고른 자재 → 작업지시 단위. */
   const qtyUom =
@@ -1148,6 +1148,15 @@ export const MaterialInputScanScreen = () => {
       : workOrder === undefined
         ? 0
         : labels.decimalScaleOf(workOrder.uomId);
+  const editingScaleError = exceedsDecimalScale(editingQty, qtyDecimalScale)
+    ? t.scanned.qtyProblems.tooManyDecimals(qtyDecimalScale)
+    : undefined;
+  const canSubmit =
+    inputLot !== null &&
+    canRecord &&
+    validateQty(editingQty) === null &&
+    editingOver === undefined &&
+    editingScaleError === undefined;
   const editingName = editingRow === null ? '' : itemNameOf(editingRow.lotId, editingRow.itemId);
   const editingReason = editingRow === null ? null : (manualReasons[editingRow.lotId] ?? null);
   const editingWip = editingMaterial?.wip ?? null;
@@ -1538,7 +1547,7 @@ export const MaterialInputScanScreen = () => {
             uom={qtyUom}
             decimalScale={qtyDecimalScale}
             onQtyChange={changeQty}
-            extraError={editingOver}
+            extraError={editingOver ?? editingScaleError}
           />
         </PuCols>
       </PuScreen>

@@ -147,6 +147,11 @@ export const materialInputScan = {
       notPositive: '투입량은 0보다 커야 합니다.',
       /** 반제품 남은 투입 가능 수량 초과 — 칸 아래 한 줄이라 짧게(키패드와 겹치지 않게). */
       overWipLeft: (left: string): string => `${left} 이하로 입력해 주세요.`,
+      /** 단위의 소수 자릿수를 넘었을 때(omf-all-around#466). 0이면 정수 단위다. */
+      tooManyDecimals: (scale: number): string =>
+        scale === 0
+          ? '소수점 없이 입력해 주세요.'
+          : `소수점 아래 ${String(scale)}자리까지 입력해 주세요.`,
     },
     /** 고른 LOT 한 건을 기록한다(건별 저장, 스펙 §5-8). 아래 작업 줄 버튼이다. */
     keypadSubmit: '투입 등록',

@@ -1930,6 +1930,34 @@ describe('MaterialInputScanScreen — 키패드 소수점', () => {
     );
   });
 
+  it('소수점만 누른 중간 값은 오류로 보이지 않고 등록만 막힌다', async () => {
+    const user = userEvent.setup();
+    renderScreen([lot()], okRoute([consumption(7301)]), [uomRoute(3, 'KG')]);
+
+    await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '');
+    await screen.findAllByText('KG');
+    for (const key of ['3', '2', '.']) {
+      await user.click(screen.getByRole('button', { name: key }));
+    }
+
+    expect(screen.queryByText(t.scanned.qtyProblems.format)).toBeNull();
+    expect(screen.getByRole('button', { name: t.scanned.keypadSubmit })).toBeDisabled();
+  });
+
+  it('키보드로 단위 소수 자릿수를 넘게 치면 알리고 등록을 막는다', async () => {
+    const user = userEvent.setup();
+    const sent = renderScreen([lot()], okRoute([consumption(7301)]));
+
+    await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '1.5');
+    await screen.findAllByText('EA');
+
+    expect(screen.getByText(t.scanned.qtyProblems.tooManyDecimals(0))).toBeTruthy();
+    const record = screen.getByRole('button', { name: t.scanned.keypadSubmit });
+    expect(record).toBeDisabled();
+    await user.click(record);
+    expect(sent).toHaveLength(0);
+  });
+
   it('소수 자릿수가 0인 단위면 「.」이 꺼진다', async () => {
     const user = userEvent.setup();
     renderScreen([lot()], okRoute([consumption(7301)]));
