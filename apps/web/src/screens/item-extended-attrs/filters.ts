@@ -50,12 +50,7 @@ export const readItemFilters = (params: URLSearchParams): ItemFilters => {
   const itemType = params.get(URL_KEYS.itemType);
   return {
     q: params.get(URL_KEYS.q) ?? '',
-    itemType:
-      itemType === null || itemType === ''
-        ? DEFAULT_ITEM_TYPE
-        : itemType === ALL_TYPES
-          ? ''
-          : itemType,
+    itemType: itemType === null || itemType === ALL_TYPES ? DEFAULT_ITEM_TYPE : itemType,
     includeInactive: params.get(URL_KEYS.includeInactive) === ON,
     iqc: readIqc(params.get(URL_KEYS.iqc)),
   };
