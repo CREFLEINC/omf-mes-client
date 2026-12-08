@@ -100,7 +100,7 @@ export const withValue = (
 /** 숫자로 읽을 수 있는 글자만 값이다. 빈칸·「-」·「1.2.3」은 아직 값이 아니다. */
 export const numberOf = (text: string | undefined): number | null => {
   const trimmed = (text ?? '').trim();
-  if (trimmed === '' || !/^-?\d+(\.\d+)?$/.test(trimmed)) return null;
+  if (trimmed === '' || !/^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(trimmed)) return null;
   return Number(trimmed);
 };
 

@@ -64,7 +64,7 @@ export const EMPTY_MEASUREMENT_DRAFT: MeasurementDraft = {
 /** 줄의 열쇠 → 그 줄의 초안. 항목과 샘플이 함께 한 줄을 가리킨다. */
 export type MeasurementDrafts = Record<string, MeasurementDraft>;
 
-const NUMBER_PATTERN = /^-?\d+(?:\.\d+)?$/;
+const NUMBER_PATTERN = /^-?(?:\d+(?:\.\d+)?|\.\d+)$/;
 
 /**
  * 저장된 측정치를 편집 초안으로 옮긴다. 아직 재지 않은 줄은 빈 초안이다.
