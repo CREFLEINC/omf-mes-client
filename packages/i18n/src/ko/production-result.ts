@@ -86,7 +86,7 @@ export const productionResult = {
       invalid: '0보다 큰 수량을 입력해 주세요.',
     },
     defects: {
-      title: '불량',
+      title: '불량 입력',
       add: '불량 추가',
       row: (index: number): string => `불량 ${String(index)}`,
       type: '불량 유형',
