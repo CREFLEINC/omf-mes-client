@@ -129,6 +129,7 @@ export const itemExtendedAttrs: Translated<typeof ko.itemExtendedAttrs> = {
       'Thay đổi cùng với ‘Bỏ qua mặc định’ IQC trong tiêu chuẩn kiểm tra. Nếu tiêu chuẩn IQC của mặt hàng này chưa có phiên bản đã xác nhận áp dụng hôm nay, khi nhập hàng sẽ bỏ qua kiểm tra.',
     iqcPlanMissing: 'Chưa có tiêu chuẩn IQC đã xác nhận nên khi nhập hàng sẽ bỏ qua kiểm tra.',
     openIqcPlan: 'Đăng ký tiêu chuẩn kiểm tra',
+    openIqcPlanSaveFirst: 'Hãy lưu trước khi chuyển màn hình.',
     values: {
       unspecified: 'Không chỉ định',
     },

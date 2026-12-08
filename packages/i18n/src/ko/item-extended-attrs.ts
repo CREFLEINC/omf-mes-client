@@ -180,6 +180,8 @@ export const itemExtendedAttrs = {
     iqcPlanMissing: '확정된 IQC 검사 기준이 없어 입하 시 검사를 생략합니다.',
     /** 그 품목의 IQC 검사 기준으로 옮기는 단추(#475). */
     openIqcPlan: '검사 기준 등록',
+    /** 저장하지 않은 입력이 있으면 옮기지 않는다 — 이 화면에는 확인 창이 없어 입력이 조용히 사라진다(#475). */
+    openIqcPlanSaveFirst: '저장한 뒤 이동할 수 있습니다.',
     values: {
       unspecified: '지정하지 않음',
     },

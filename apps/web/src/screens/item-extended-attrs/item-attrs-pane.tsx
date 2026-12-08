@@ -225,6 +225,9 @@ export const ItemAttrsPane = ({
                 variant="outlined"
                 size="sm"
                 leadingIcon={<Icon name="add" size={18} />}
+                /* 저장하지 않은 입력이 있으면 옮기지 않는다 — 이 화면에는 확인 창이 없어 입력이 조용히 사라진다(품목 고르기 풀기와 같다). */
+                disabled={isDirty}
+                title={isDirty ? t.attrs.openIqcPlanSaveFirst : undefined}
                 onClick={onOpenIqcPlan}
               >
                 {t.attrs.openIqcPlan}

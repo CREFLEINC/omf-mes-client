@@ -320,6 +320,11 @@ describe('ItemAttrsPane — IQC 확정 기준 없음 안내', () => {
     }
   });
 
+  it('저장하지 않은 입력이 있으면 단추를 막는다 — 옮기면 입력이 사라진다', () => {
+    renderPane({ values: on, iqcPlanReady: false, onOpenIqcPlan: vi.fn(), isDirty: true });
+    expect(screen.getByRole('button', { name: '검사 기준 등록' })).toBeDisabled();
+  });
+
   it('검사 기준 화면 권한이 없으면 안내만 보이고 단추는 두지 않는다', () => {
     renderPane({ values: on, iqcPlanReady: false });
     expect(screen.getByText(notice)).toBeInTheDocument();
