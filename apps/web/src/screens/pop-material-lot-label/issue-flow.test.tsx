@@ -152,6 +152,49 @@ describe('US1-4 라벨 발행 — 차례로 보낸다', () => {
     expect(within(dialog).getByRole('button', { name: t.preview.print(1) })).toBeInTheDocument();
   });
 
+  it('⛔ 걸린 규격 라벨지(50 × 30)에 들지 않으면 미리 보기가 그 까닭을 알리고 [인쇄]를 막는다', async () => {
+    const user = userEvent.setup();
+    window.pop = {
+      rendition: { save: vi.fn(async () => 'C:/syn/label.prn') },
+      labelMedia: {
+        read: async () => ({ media: { widthMm: 50, heightMm: 30 } }),
+        save: async () => undefined,
+        calibrate: async () => undefined,
+      },
+    } as unknown as typeof window.pop;
+    renderLabelScreen({
+      groups: [
+        group(
+          [
+            lot(9001, {
+              lotQty: 50000,
+              package: {
+                uomId: 8402,
+                uomCode: 'BAG',
+                uomName: '봉지',
+                count: 10,
+                qtyPerPackage: 5000,
+              },
+            }),
+          ],
+          {
+            itemName: 'SYNTHETIC CONNECTOR TERMINAL 【 00000-000000 】',
+            supplierName: 'SYNTHETIC SUPPLIER',
+          },
+        ),
+      ],
+    });
+
+    await pickFirst(user);
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    await user.click(rows()[0] as HTMLElement);
+    await user.click(screen.getByRole('button', { name: t.bar.issue(1) }));
+
+    const dialog = await screen.findByRole('dialog', { name: t.preview.title });
+    expect(await within(dialog).findByText(t.preview.overflow(1, 1, 50, 30))).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: t.preview.print(1) })).toBeDisabled();
+  });
+
   it('US1-4 셸에 TSPL 라벨(라벨지를 모르면 100 × 50 판)을 넘기고 QR 에는 LOT 번호만 싣는다', async () => {
     const user = userEvent.setup();
     const save = vi.fn(async (..._args: unknown[]) => 'C:/syn/label.tspl');

@@ -39,6 +39,7 @@ import {
   fitId,
   fitName,
   fittedHeight,
+  isSpecPaper,
   lineHeight,
   measureAscii,
   qrModulesOf,
@@ -584,6 +585,25 @@ export const layoutMaterialSheet = (
  *    인쇄 실패로 보고한다(`printMaterialLotLabel`).
  * ⚠ 한글 글꼴이 없는 단말이면 그림을 만들지 않고 영문 이름표만 쓴다 — 품명의 한글은 결정 17 대로 `?` 다.
  */
+/**
+ * 걸린 라벨지에 들지 않아 **인쇄가 막히는** 까닭 — 비었으면 찍힌다. 인쇄(`buildMaterialLotLabelBytes`)와 같은 판 ·
+ * 같은 폭 재기 · 같은 막기 규칙(`assertSheetFits`)으로 본다.
+ * 미리 보기가 [인쇄] 전에 「라벨지에 안 들어감」을 알리는 데 쓴다(사용자 지시 2026-12-07).
+ * ⚠ 규격 밖 라벨지(80 × 40)는 넘쳐도 찍으므로(`assertSheetFits` 의 임시 예외) 여기서도 비운다.
+ */
+export const materialSheetOverflow = (
+  fields: MaterialLotLabelFields,
+  paper: LabelPaperSize | null = null,
+  rasterize: LotLabelRasterizer | undefined = canDrawHangul() ? rasterizeHangul : undefined,
+): readonly string[] => {
+  const sheet = layoutMaterialSheet(fields, paper ?? MATERIAL_DEFAULT_PAPER, {
+    measure: sheetMeasure(rasterize),
+    bilingual: rasterize !== undefined,
+  });
+
+  return isSpecPaper(sheet.paper) ? sheet.overflow : [];
+};
+
 export const buildMaterialLotLabelBytes = (
   fields: MaterialLotLabelFields,
   paper: LabelPaperSize | null = null,

@@ -18,6 +18,7 @@ import {
   type IssueView,
 } from '../../patterns/material-lot-label-print';
 import { readLabelPaper } from '../../patterns/label/label-paper';
+import { LabelOverflowError } from '../../patterns/label/sheet';
 import { renditionShell } from '../../patterns/pop-print';
 import { runRequest, toApiError } from '../../patterns/request';
 
@@ -69,6 +70,11 @@ export interface IssueRunResult {
   /** 만들어진 발행 기록. `issue` 를 넘겼을 때만 있다. */
   issue: IssueView | null;
   error: ApiError | null;
+  /**
+   * 걸린 라벨지에 내용이 다 들어가지 않아 짜지 못했다(`LabelOverflowError`). 다시 보내도 같은 답이다 —
+   * 라벨지를 바꿔야 풀린다. ⭐ 발행 기록을 만들기 전에 먼저 짜 보므로 이때는 기록이 남지 않는다.
+   */
+  labelOverflow?: boolean;
 }
 
 export interface IssueCommand {
@@ -137,6 +143,30 @@ const prepareLabel = async (
   let issue: IssueView | null = null;
 
   try {
+    /* 판은 프린터에 걸린 라벨지가 정한다(100 × 100 · 100 × 50 · 12-04 규격). 기록 전 · 뒤 두 번 짜는 데 같은 값을 쓴다. */
+    const paper = await readLabelPaper(command.shellPrinterName);
+
+    /*
+     * ⭐ **발행 기록을 만들기 전에 먼저 짜 본다**(사용자 지시 2026-12-07). 라벨지(예: 80 × 40)에 안 들어가는 LOT 을
+     *    기록부터 남기면, 종이는 안 나왔는데 서버에는 「출력됨」으로 남았다. 회차는 아직 모르므로 다음 회차로 짠다 —
+     *    회차는 한두 자리라 칸 판정이 갈리지 않는다. 기록 뒤에 다시 짤 때도 넘치면 아래에서 실패로 보고한다.
+     */
+    at = 'render';
+    onStep('render');
+    buildLabel(
+      {
+        lot,
+        issue: {
+          documentIssueLogId: 0,
+          issueSeq: (lot.lastIssue?.issueSeq ?? 0) + 1,
+          lotNo: null,
+          printOutcome: 'PENDING',
+        },
+      },
+      paper,
+    );
+
+    at = 'issue';
     onStep('issue');
     /*
      * 발행의 멱등 키 — **같은 본문을 다시 보낼 때만 같은 값을 쓴다**(스펙 §5-2). 본문을 가르는 값이
@@ -158,11 +188,23 @@ const prepareLabel = async (
 
     at = 'render';
     onStep('render');
-    /* 판은 프린터에 걸린 라벨지가 정한다(100 × 100 · 100 × 50 · 12-04 규격). 칸에 안 들면 던져 이 장은 「짜기」 실패다. */
-    const bytes = buildLabel({ lot, issue }, await readLabelPaper(command.shellPrinterName));
+    /* 칸에 안 들면 던져 이 장은 「짜기」 실패다. */
+    const bytes = buildLabel({ lot, issue }, paper);
 
     return { command, issue, bytes };
   } catch (cause) {
+    const labelOverflow = cause instanceof LabelOverflowError;
+
+    /*
+     * ⛔ **기록이 남은 뒤 짜기에서 멈췄으면 인쇄 실패로 보고한다.** 보고하지 않으면 서버는 그 회차를 «나온 것»으로
+     *    셈해 LOT 이 「출력됨」으로 옮겨 간다 — 종이는 한 장도 안 나왔는데. 보고가 실패해도 결과는 그대로 짜기 실패다.
+     */
+    if (issue !== null && at === 'render') {
+      const reason = cause instanceof Error ? cause.message : '라벨을 짜지 못했습니다.';
+
+      await reportPrint(client, issue.documentIssueLogId, reason, workerNo).catch(() => undefined);
+    }
+
     return {
       lotId,
       isPrinted: false,
@@ -170,6 +212,7 @@ const prepareLabel = async (
       hasPrintedLabel: false,
       issue,
       error: toApiError(cause),
+      ...(labelOverflow ? { labelOverflow: true } : {}),
     };
   }
 };
