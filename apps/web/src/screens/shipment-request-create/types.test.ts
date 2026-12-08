@@ -5,7 +5,12 @@ import {
   salesOrderListFixtures,
   createdShipmentRequestFixture,
 } from './fixtures';
-import { toCreatedShipmentRequestView, toSalesOrderDetailView, toSalesOrderView } from './types';
+import {
+  isCancelledSalesOrder,
+  toCreatedShipmentRequestView,
+  toSalesOrderDetailView,
+  toSalesOrderView,
+} from './types';
 
 describe('toSalesOrderView', () => {
   it('목록 응답 한 건을 화면 타입으로 옮긴다', () => {
@@ -18,6 +23,7 @@ describe('toSalesOrderView', () => {
       shipToPartnerId: 8211,
       orderDate: '2026-08-10',
       statusCode: 'SAMPLE_SO_S_A',
+      shipStatusCode: null,
     });
   });
 });
@@ -35,7 +41,24 @@ describe('toSalesOrderDetailView', () => {
       uomId: 8401,
       shippedQty: 20,
       erpStorageLocationCode: 'SAMPLE-ERP-WH',
+      cancelledAt: null,
     });
+  });
+
+  it('출하 진행 · 라인 취소 시각(계약 밖 칸)을 옮기고, 취소된 S/O 를 가려낸다', () => {
+    const view = toSalesOrderDetailView({
+      ...salesOrderDetailFixture,
+      statusCode: 'CANCELLED',
+      shipStatusCode: 'CANCELLED',
+      lines: [{ ...salesOrderDetailFixture.lines![0]!, cancelledAt: '2026-10-20T08:17:52.481Z' }],
+    } as Parameters<typeof toSalesOrderDetailView>[0]);
+
+    expect(view.shipStatusCode).toBe('CANCELLED');
+    expect(view.lines[0]?.cancelledAt).toBe('2026-10-20T08:17:52.481Z');
+    expect(isCancelledSalesOrder(view)).toBe(true);
+    expect(isCancelledSalesOrder({ statusCode: 'RECEIVED', shipStatusCode: 'NOT_STARTED' })).toBe(
+      false,
+    );
   });
 
   it('lines가 빈 배열이면 빈 배열이다', () => {

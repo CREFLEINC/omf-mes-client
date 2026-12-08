@@ -34,6 +34,19 @@ export const shipmentRequestCreate: Translated<typeof ko.shipmentRequestCreate> 
     status: 'Trạng thái',
     selectRow: (label: string): string => `Chọn ${label}`,
   },
+  shipStatus: {
+    NOT_STARTED: 'Chưa xuất',
+    PARTIAL: 'Xuất một phần',
+    COMPLETED: 'Đã xuất xong',
+    CANCELLED: 'Đã hủy',
+  },
+  detailHead: {
+    label: 'Thông tin lập lệnh theo ERP S/O',
+    salesOrderNo: 'Số S/O',
+    shipStatus: 'Tiến độ xuất hàng',
+    orderDate: 'Ngày đặt hàng',
+    erpOrderType: 'Loại đơn ERP',
+  },
   pageNav: {
     label: 'Chuyển trang',
     range: (start: number, end: number, total: number): string =>
@@ -73,6 +86,17 @@ export const shipmentRequestCreate: Translated<typeof ko.shipmentRequestCreate> 
     shipToPartnerPlaceholder: 'Chọn nơi giao hàng',
   },
   lineTable: {
+    title: 'Mặt hàng xuất',
+    lineCount: (count: number): string => `${String(count)} dòng`,
+    lineNo: 'STT',
+    itemCode: 'Mã mặt hàng',
+    itemName: 'Tên mặt hàng',
+    warehouseAll: 'Kho xuất cho tất cả',
+    warehouseAllPlaceholder: 'Chọn để đổi tất cả',
+    inspectionAll: 'Kiểm tra xuất hàng cho tất cả các dòng',
+    requestedQtyShort: 'Yêu cầu',
+    allocatedQtyShort: 'Phân bổ',
+    availableQtyShort: 'Khả dụng',
     item: 'Mặt hàng',
     itemLabel: (rowIndex: number): string => `Mặt hàng dòng ${String(rowIndex)}`,
     itemUnpicked: 'Chọn mặt hàng',
@@ -93,12 +117,10 @@ export const shipmentRequestCreate: Translated<typeof ko.shipmentRequestCreate> 
     warehouseNeedsBusinessUnit: 'Hãy chọn đơn vị kinh doanh trước',
     warehousePlaceholder: 'Chọn kho xuất',
     warehouseReselect: 'Hãy chọn lại',
-    warehouseFilledFromFirst: 'Điền theo kho của dòng đầu',
-    warehouseOption: (warehouseName: string, plantName: string): string =>
-      `${warehouseName} (${plantName})`,
+    warehouseOption: (warehouseCode: string, warehouseName: string): string =>
+      `${warehouseCode} · ${warehouseName}`,
     warehouseGroup: (businessUnitName: string): string =>
       `${businessUnitName}: kho đang dùng (trừ kho hàng lỗi)`,
-    erpWarehouseHint: (code: string): string => `Kho ERP ${code} (tham khảo)`,
     splitRowLabel: (source: string): string => `Dòng đã tách (${source})`,
     salesOrderLineRef: (salesOrderNo: string, lineNo: number): string =>
       `${salesOrderNo} dòng ${String(lineNo)}`,
@@ -137,20 +159,16 @@ export const shipmentRequestCreate: Translated<typeof ko.shipmentRequestCreate> 
     lineInvalid: 'Hãy kiểm tra phần nhập của các dòng.',
     lineIncomplete: 'Hãy điền mặt hàng, đơn vị và số lượng yêu cầu của dòng.',
     headerIncomplete: 'Hãy nhập các mục bắt buộc.',
+    requestedShipDateMissing: 'Hãy chọn ngày yêu cầu xuất hàng',
     businessUnitMissing: 'Hãy chọn đơn vị kinh doanh',
     splitOverRemaining: (refs: string): string =>
       `Có dòng vượt quá số lượng còn lại của S/O: ${refs}`,
-    warehouseMissing: (rows: string): string => `Hãy chọn kho xuất: dòng ${rows}`,
-    splitRowTag: (rowIndex: number): string => `${String(rowIndex)} (dòng đã tách)`,
+    warehouseMissing: (count: number): string => `Hãy chọn kho xuất: ${String(count)} dòng`,
   },
   notes: {
-    fromOrderLocked:
-      'Đây là lệnh lập theo ERP S/O nên không sửa được khách hàng, nơi giao hàng và mặt hàng, số lượng của các dòng.',
     requestedQtyFixed:
       'Số lượng yêu cầu được tự động điền bằng số lượng còn lại của ERP S/O và không sửa được.',
     warehouseRule: 'Chỉ chọn được kho đang dùng của đơn vị kinh doanh đã chọn (trừ kho hàng lỗi).',
-    businessUnitAutoFilled:
-      'Phạm vi dữ liệu của tài khoản chỉ có một đơn vị kinh doanh nên đã được điền tự động',
     addLineWarehouse:
       'Kho xuất của dòng mới được điền theo kho của dòng đầu. Muốn xuất cùng một mặt hàng từ hai kho thì thêm dòng riêng.',
     erpUnmatched: 'Lệnh tạo không cần ERP S/O thì không có số ERP S/O.',
@@ -162,6 +180,15 @@ export const shipmentRequestCreate: Translated<typeof ko.shipmentRequestCreate> 
       `Đã đổi đơn vị kinh doanh nên đã xóa kho xuất của ${String(count)} dòng`,
     description: (businessUnitName: string): string =>
       `Hãy chọn lại kho xuất của các dòng màu vàng bằng kho của ${businessUnitName}.`,
+  },
+  actionBar: {
+    summary: (count: number, qty: string): string =>
+      qty === '' ? `${String(count)} dòng` : `${String(count)} dòng · tổng phân bổ ${qty}`,
+    shortage: (count: number): string => `Thiếu tồn khả dụng ${String(count)} dòng`,
+  },
+  blocked: {
+    cancelled: 'S/O đã bị hủy trên ERP nên không lập lệnh được.',
+    noRemaining: 'Không còn số lượng nên không có dòng để lập lệnh.',
   },
   shortage: {
     title: (count: number): string => `Thiếu tồn kho khả dụng · ${String(count)} mặt hàng`,
