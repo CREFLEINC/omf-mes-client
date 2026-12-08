@@ -9,6 +9,8 @@ import {
   PAPER_100X100,
   PAPER_100X50,
   PAPER_50X30,
+  LabelOverflowError,
+  assertSheetFits,
   fitId,
   idTokens,
   sheetMeasure,
@@ -427,5 +429,25 @@ describe('sheetBytes — ASCII 밖 줄만 그림으로', () => {
     const [decoded] = decodeBitmaps(sheetBytes(sheet, withRise));
 
     expect(decoded?.y).toBe((name?.y ?? 0) - rise);
+  });
+});
+
+describe('넘친 장 — 규격 라벨지에서만 막는다(임시 2026-12-08)', () => {
+  const sheetOn = (widthMm: number, heightMm: number): LabelSheet => ({
+    ...layoutMaterialSheet(NORMAL, PAPER_100X50),
+    paper: { widthMm, heightMm },
+    overflow: ['세로 32점 넘침'],
+  });
+
+  it('규격 라벨지(100 × 50)면 던진다', () => {
+    expect(() => assertSheetFits(sheetOn(100, 50))).toThrow(LabelOverflowError);
+  });
+
+  it('80 × 40 은 넘쳐도 찍는다 — 실제로 자재 LOT 판이 세로로 넘친다', () => {
+    const sheet = layoutMaterialSheet(NORMAL, { widthMm: 80, heightMm: 40 });
+
+    expect(sheet.overflow).not.toEqual([]);
+    expect(assertSheetFits(sheet)).toBe(sheet);
+    expect(() => assertSheetFits(sheetOn(80, 40))).not.toThrow();
   });
 });
