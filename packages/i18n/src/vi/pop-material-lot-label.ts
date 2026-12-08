@@ -113,6 +113,7 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
       reportFailedAfterPrint: 'Đã in, chưa ghi nhận',
       issueForbidden: 'Máy trạm này không phát hành được',
       labelStateLocked: 'LOT không phát hành được',
+      labelOverflow: 'Không vừa giấy nhãn',
       other: 'Chưa phát hành được',
     },
   },
@@ -156,6 +157,8 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
       reportFailedAfterPrint: 'Nhãn đã ra. Đừng in lại',
       issueForbidden: 'Hãy phát hành ở máy trạm có máy in nhãn',
       labelStateLocked: 'LOT lỗi · hủy không được phát hành nhãn',
+      labelOverflow:
+        'Giấy nhãn quá nhỏ, nội dung không vừa. Hãy đổi sang giấy nhãn từ 100×50 trở lên rồi phát hành lại',
       other: 'Lát nữa hãy phát hành lại',
       stopped: 'Có thể phát hành tiếp các nhãn còn lại',
       needsReason: 'Hãy chọn lý do ở thẻ 「Phát hành lại」 rồi in lại',
@@ -469,5 +472,9 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
     close: 'Đóng',
     print: (count: number) => `In ${count} nhãn`,
     reprint: (count: number) => `In lại ${count} nhãn`,
+    overflow: (count: number, total: number, widthMm: number, heightMm: number) =>
+      count >= total
+        ? `Nội dung không vừa giấy nhãn ${widthMm}×${heightMm} nên không phát hành được. Hãy đổi sang giấy nhãn từ 100×50 trở lên.`
+        : `${count}/${total} nhãn không vừa giấy nhãn ${widthMm}×${heightMm} nên sẽ không phát hành. Hãy đổi sang giấy nhãn từ 100×50 trở lên.`,
   },
 };

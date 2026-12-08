@@ -135,6 +135,7 @@ export const popMaterialLotLabel = {
       reportFailedAfterPrint: '인쇄됨, 기록 안 됨',
       issueForbidden: '이 단말은 발행 불가',
       labelStateLocked: '발행할 수 없는 LOT',
+      labelOverflow: '라벨지에 안 들어감',
       other: '발행 안 됨',
     },
   },
@@ -189,6 +190,9 @@ export const popMaterialLotLabel = {
       reportFailedAfterPrint: '라벨은 나왔습니다. 다시 찍지 마세요',
       issueForbidden: '라벨 프린터가 있는 단말에서 발행하세요',
       labelStateLocked: '불량이나 폐기 LOT 은 라벨을 발행하지 않습니다',
+      /** 걸린 라벨지가 작아 칸에 다 들지 않는다 — 자재 LOT 라벨은 100 × 50 · 100 × 100 규격이다(12-04). */
+      labelOverflow:
+        '라벨지가 작아 내용이 다 들어가지 않습니다. 100×50 이상 라벨지로 바꾼 뒤 다시 발행하세요',
       other: '잠시 뒤 다시 발행하세요',
       stopped: '남은 장을 이어서 발행할 수 있습니다',
       /** 받은 사유 목록에 「인쇄 실패」가 없어 화면이 스스로 다시 찍지 못한다(`PRINT_FAILURE_REASON_CODE`). */
@@ -541,5 +545,10 @@ export const popMaterialLotLabel = {
     close: '닫기',
     print: (count: number) => `${count}장 인쇄`,
     reprint: (count: number) => `${count}장 재인쇄`,
+    /** 걸린 라벨지에 들지 않는 장 — 그 장은 발행하지 않는다(사용자 지시 2026-12-07). */
+    overflow: (count: number, total: number, widthMm: number, heightMm: number) =>
+      count >= total
+        ? `라벨지 ${widthMm}×${heightMm}에 내용이 다 들어가지 않아 발행할 수 없습니다. 100×50 이상 라벨지로 바꾸세요.`
+        : `${total}장 중 ${count}장은 라벨지 ${widthMm}×${heightMm}에 내용이 다 들어가지 않아 발행하지 않습니다. 100×50 이상 라벨지로 바꾸세요.`,
   },
 } as const;

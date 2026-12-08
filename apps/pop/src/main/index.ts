@@ -47,6 +47,7 @@ import {
 } from './kiosk-lock';
 import { type LaunchProfile, parseLaunchProfile, profileFolderName } from './launch-profile';
 import { LocalDb, type SqlDatabase } from './local-db';
+import { sendWithLp } from './mac-raw-print';
 import {
   MOCK_PRINTER_NAME,
   createMockRawPrinter,
@@ -502,7 +503,8 @@ async function currentLabelMedia({
 }
 
 function createRawPrinter(fallbackName?: string, host?: PrintHost): RawPrinter | undefined {
-  if (process.platform !== 'win32') return undefined;
+  /* 맥은 CUPS 의 `lp -o raw` 로 보낸다(`mac-raw-print`) — 검증용. 현장 단말은 Windows 길이다. */
+  if (process.platform !== 'win32' && process.platform !== 'darwin') return undefined;
 
   return {
     print: async ({
@@ -548,6 +550,11 @@ function createRawPrinter(fallbackName?: string, host?: PrintHost): RawPrinter |
        * 다른 길로 다시 보내면 라벨이 두 장 나올 수 있다.
        */
       try {
+        if (process.platform === 'darwin') {
+          await sendWithLp({ dataPath, jobName, deviceName: deviceName ?? fallbackName });
+          return;
+        }
+
         if (host !== undefined) {
           try {
             await host.print({ path: dataPath, name: jobName, device: deviceName ?? fallbackName });

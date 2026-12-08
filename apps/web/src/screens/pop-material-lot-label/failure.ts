@@ -24,6 +24,11 @@ export type IssueFailure =
    * 자재 관리 LOT(`VOIDED`)도 막는다). 다시 눌러도 같은 답이 온다.
    */
   | 'labelStateLocked'
+  /**
+   * 걸린 라벨지에 내용이 다 들어가지 않아 짜지 못했다(`LabelOverflowError`). 다시 눌러도 같은 답이다 — 라벨지를 바꿔야 한다.
+   * 발행 기록을 만들기 전에 걸러 내므로 서버에는 남지 않는다(`prepareLabel`).
+   */
+  | 'labelOverflow'
   /** 그 밖의 실패 — 값이 틀렸거나(400) 서버가 거부했다. */
   | 'other';
 
@@ -66,6 +71,7 @@ export const toIssueFailure = (result: IssueRunResult): IssueFailure | null => {
   const { isPrinted, failedAt, error } = result;
 
   if (isPrinted || failedAt === null) return null;
+  if (result.labelOverflow === true) return 'labelOverflow';
   if (failedAt === 'print') return 'printFailed';
   /*
    * 보고에서 멈춘 것은 **종이가 나왔는가**로 갈린다. 안 나왔으면 인쇄 실패와 같은 자리다 —
