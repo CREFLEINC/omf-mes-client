@@ -214,10 +214,18 @@ export const ItemAttrsPane = ({
             />
           ),
           /* 확정 기준 버전 없이 IQC 대상이면 입하 때 검사가 생략된다 — 켜는 것은 막지 않고 알린다(사용자 결정 2026-12-08 · #475). */
-          note: values.inspectionRequired && iqcPlanReady === false ? t.attrs.iqcPlanMissing : undefined,
+          note:
+            values.inspectionRequired && iqcPlanReady === false
+              ? t.attrs.iqcPlanMissing
+              : undefined,
           action:
             onOpenIqcPlan !== undefined && values.inspectionRequired && iqcPlanReady === false ? (
-              <Button className="item-attrs-action" variant="outlined" size="sm" onClick={onOpenIqcPlan}>
+              <Button
+                className="item-attrs-action"
+                variant="outlined"
+                size="sm"
+                onClick={onOpenIqcPlan}
+              >
                 {t.attrs.openIqcPlan}
               </Button>
             ) : undefined,

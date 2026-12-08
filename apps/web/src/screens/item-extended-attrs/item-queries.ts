@@ -146,7 +146,9 @@ export const useIqcPlanPath = (): ((itemId: number) => Promise<string>) => {
   return async (itemId) => {
     try {
       const { items } = await runRequest(() =>
-        client.GET('/quality/inspection-plans', { params: { query: { inspectionTypeCode: 'IQC', itemId } } }),
+        client.GET('/quality/inspection-plans', {
+          params: { query: { inspectionTypeCode: 'IQC', itemId } },
+        }),
       );
       const [plan] = items;
       return plan === undefined
