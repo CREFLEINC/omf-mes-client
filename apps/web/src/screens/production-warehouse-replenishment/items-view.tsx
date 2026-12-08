@@ -12,7 +12,7 @@ import { EMPTY_ITEMS } from './filters';
 import { ItemDialog } from './items-dialog';
 import { sourceOptions, useItemList, useWarehouses } from './queries';
 import { RunTimePanel } from './run-time-panel';
-import { formatQty } from './types';
+import { STATUS_TONE, formatQty } from './types';
 import { ListEmptyRow } from '../../patterns/list-empty';
 import { PageNav } from '../../patterns/page-nav';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
@@ -37,15 +37,18 @@ export interface ItemsViewProps {
   onPageSize: (size: number) => void;
 }
 
-/** 상태 칩 — 기준 아래(진행 중 보충이 있으면 함께), 기준 이상. */
+/**
+ * 상태 칩 — 보충 필요(진행 중 보충이 있으면 함께), 보충 불필요. 보충 필요는 오류가 아니라 할 일이라 주의색,
+ * 보충 불필요는 회색(사용자 지시 2026-12-08 · #472). 판단 조건(`belowPoint`)은 서버 그대로.
+ */
 const StatusChip = ({ row }: { row: ReplenishmentItem }) =>
   row.belowPoint ? (
     <span className="replenishment-chips">
-      <Chip size="sm" status={row.inProgressQty > 0 ? 'warning' : 'error'}>
+      <Chip size="sm" status="warning">
         {ti.below}
       </Chip>
       {row.inProgressQty > 0 && (
-        <Chip size="sm" status="warning">
+        <Chip size="sm" status={STATUS_TONE.IN_PROGRESS}>
           {t.status.IN_PROGRESS}
         </Chip>
       )}
@@ -166,37 +169,60 @@ export const ItemsView = ({
     return (
       <>
         <div className="replenishment-table-scroll replenishment-box">
+          {/*
+           * 2단 머리 — 품목 정보 · 보충 기준 · 출고 정보 · 생산 창고 재고 현황(사용자 지시 2026-12-08 · #472). 재고 수량 넷은
+           * 모두 생산 창고 기준이다. 폭은 고정 비율, 긴 이름은 한 줄 말줄임(전체는 마우스를 올리면 보인다).
+           */}
           <table
-            className="replenishment-table is-sticky-first is-wrap-head"
+            className="replenishment-table is-wrap-head replenishment-items-table"
             aria-label={ti.listLabel}
           >
+            <colgroup>
+              <col style={{ width: '13%' }} />
+              <col style={{ width: '9%' }} />
+              <col style={{ width: '11%' }} />
+              <col style={{ width: '7%' }} />
+              <col style={{ width: '7%' }} />
+              <col style={{ width: '5%' }} />
+              <col style={{ width: '12%' }} />
+              <col style={{ width: '6%' }} />
+              <col style={{ width: '6%' }} />
+              <col style={{ width: '6%' }} />
+              <col style={{ width: '6%' }} />
+              <col style={{ width: '7%' }} />
+              <col style={{ width: '5%' }} />
+            </colgroup>
             <thead>
+              <tr>
+                <th scope="colgroup" colSpan={3}>
+                  {ti.groups.item}
+                </th>
+                <th scope="colgroup" colSpan={3}>
+                  {ti.groups.basis}
+                </th>
+                <th scope="colgroup">{ti.groups.source}</th>
+                <th scope="colgroup" colSpan={4}>
+                  {ti.groups.stock}
+                </th>
+                <th scope="col" rowSpan={2}>
+                  {ti.columns.status}
+                </th>
+                <th scope="col" rowSpan={2}>
+                  {ti.columns.action}
+                </th>
+              </tr>
               <tr>
                 <th scope="col">{ti.columns.productionWarehouse}</th>
                 <th scope="col">{ti.columns.itemCode}</th>
                 <th scope="col">{ti.columns.itemName}</th>
-                <th scope="col" className="is-number">
-                  {ti.columns.point}
-                </th>
-                <th scope="col" className="is-number">
-                  {ti.columns.target}
-                </th>
+                <th scope="col">{ti.columns.point}</th>
+                <th scope="col">{ti.columns.target}</th>
                 <th scope="col">{ti.columns.uom}</th>
                 <th scope="col">{ti.columns.source}</th>
-                <th scope="col" className="is-number">
-                  {ti.columns.available}
-                </th>
-                <th scope="col" className="is-number">
-                  {ti.columns.planned}
-                </th>
-                <th scope="col" className="is-number">
-                  {ti.columns.usable}
-                </th>
-                <th scope="col" className="is-number">
-                  {ti.columns.inProgress}
-                </th>
-                <th scope="col">{ti.columns.status}</th>
-                <th scope="col">{ti.columns.action}</th>
+                <th scope="col">{ti.columns.available}</th>
+                <th scope="col">{ti.columns.planned}</th>
+                <th scope="col">{ti.columns.usable}</th>
+                <th scope="col">{ti.columns.inProgress}</th>
               </tr>
             </thead>
             <tbody>
@@ -210,13 +236,20 @@ export const ItemsView = ({
               {list.data.items.map((row) => (
                 /* 수정 창은 줄 끝 [수정] 단추로만 연다 — 행 누르기 · 품목코드 링크와 겹치지 않게(사용자 지시 2026-12-08 · #472). */
                 <tr key={row.replenishmentItemId}>
-                  <td>{row.productionWarehouseName}</td>
+                  <td className="is-ellipsis" title={row.productionWarehouseName}>
+                    {row.productionWarehouseName}
+                  </td>
                   <td className="replenishment-code">{row.itemCode}</td>
-                  <td className="is-wrap">{row.itemName}</td>
+                  <td className="is-ellipsis" title={row.itemName}>
+                    {row.itemName}
+                  </td>
                   <td data-align="center">{formatQty(row.reorderPointQty)}</td>
                   <td data-align="center">{formatQty(row.targetQty)}</td>
                   <td data-align="center">{row.uomCode}</td>
-                  <td className="is-wrap">{`${row.sourceWarehouseCode} ${row.sourceWarehouseName}`}</td>
+                  <td
+                    className="is-ellipsis"
+                    title={`${row.sourceWarehouseCode} ${row.sourceWarehouseName}`}
+                  >{`${row.sourceWarehouseCode} ${row.sourceWarehouseName}`}</td>
                   <td data-align="center">{formatQty(row.availableQty)}</td>
                   <td data-align="center">{formatQty(row.plannedQty)}</td>
                   <td data-align="center">{formatQty(row.usableQty)}</td>

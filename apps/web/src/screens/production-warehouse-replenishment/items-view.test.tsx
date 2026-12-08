@@ -48,6 +48,11 @@ describe('W-02-12 생산 창고 보충 — 관리 품목 보기', () => {
       ti.edit,
     ]);
     expect((await rowOf('SYN-IT-1')).getByText(ti.above)).toBeInTheDocument();
+    /* 2단 머리 — 재고 수량 넷은 「생산 창고 재고 현황」 아래(#472). */
+    const table = await listTable();
+    for (const group of [ti.groups.item, ti.groups.basis, ti.groups.source, ti.groups.stock]) {
+      expect(table.getByRole('columnheader', { name: group })).toHaveAttribute('scope', 'colgroup');
+    }
   });
 
   it('US4-7 품목 · 출고 자재 창고 · 「보충 시점 아래만」 조건이 계약 조건으로 나간다', async () => {
