@@ -231,13 +231,22 @@ export const RequestView = ({
   const hasNoFree = lines.some(
     (line, index) => line.itemId !== '' && checks[index]?.cap?.tone === 'error',
   );
-  /* 관리 품목이 아닌 줄에 출고 창고 · 요청 수량이 아직 비었으면 [보충 요청] 왼쪽에 안내(사용자 지시 2026-12-08 · #472). */
-  const needsManualInput = lines.some(
+  /*
+   * 관리 품목이 아닌 줄에 출고 창고 · 요청 수량이 아직 비었으면 [보충 요청] 왼쪽에 안내(사용자 지시 2026-12-08 · #472).
+   * 출고 창고를 고른 뒤에는 요청 수량만 남았다고 알린다.
+   */
+  const manualLines = lines.filter(
     (line) =>
       line.itemId !== '' &&
       managedOf(line.itemId) === undefined &&
       (line.source === '' || line.qty.trim() === ''),
   );
+  const manualNote =
+    manualLines.length === 0
+      ? null
+      : manualLines.some((line) => line.source === '')
+        ? tr.notManaged
+        : tr.notManagedQty;
   const nothingToRequest =
     filled.length > 0 &&
     lines.every((line, index) => line.itemId === '' || checks[index]?.cap?.tone === 'error');
@@ -505,10 +514,10 @@ export const RequestView = ({
               <div className="replenishment-actions">
                 <span className="replenishment-actions-end">
                   {/* 출고 창고 가용 수량 0 안내는 줄 아래가 아니라 [보충 요청] 바로 왼쪽 라벨 한 줄(사용자 지시 2026-12-08 · #472). */}
-                  {needsManualInput && (
+                  {manualNote !== null && (
                     <p className="iqc-inspection-action-note" data-tone="info" role="status">
                       <Icon name="info" size={14} aria-hidden />
-                      {tr.notManaged}
+                      {manualNote}
                     </p>
                   )}
                   {hasNoFree && (

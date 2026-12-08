@@ -77,6 +77,7 @@ export const productionWarehouseReplenishment: Translated<
     itemPlaceholder: 'Tìm mặt hàng',
     sourcePlaceholder: 'Chọn kho vật tư xuất',
     notManaged: 'Mặt hàng chưa đăng ký quản lý. Hãy tự nhập kho xuất và số lượng yêu cầu',
+    notManagedQty: 'Mặt hàng chưa đăng ký quản lý. Hãy tự nhập số lượng yêu cầu.',
     sourceRequired: 'Hãy chọn kho xuất.',
     qtyInvalid: 'Hãy nhập số lượng lớn hơn 0.',
     duplicate: 'Đã có dòng cùng mặt hàng, cùng kho xuất.',

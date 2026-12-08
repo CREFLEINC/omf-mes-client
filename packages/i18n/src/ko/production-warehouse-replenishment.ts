@@ -78,6 +78,7 @@ export const productionWarehouseReplenishment = {
     itemPlaceholder: '품목을 선택하세요',
     sourcePlaceholder: '창고를 선택하세요',
     notManaged: '미등록 관리 품목입니다. 출고 창고와 요청 수량을 직접 입력하세요',
+    notManagedQty: '미등록 관리 품목입니다. 요청 수량을 직접 입력하세요.',
     sourceRequired: '출고 창고를 선택해주세요.',
     qtyInvalid: '0보다 큰 수량을 입력해주세요.',
     duplicate: '같은 품목, 같은 출고 창고 줄이 이미 있습니다.',

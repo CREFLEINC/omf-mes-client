@@ -85,7 +85,12 @@ describe('W-02-12 생산 창고 보충 — 요청 보기', () => {
 
     await pickSource(user, 1, 'SYN-MW-1 합성 자재창고 1');
     expect(screen.queryByText(tr.notManaged)).toBeNull();
+    expect(screen.queryByText(tr.notManagedQty)).toBeNull();
     expect(screen.getByRole('button', { name: tr.submit })).toBeEnabled();
+
+    /* 출고 창고를 고른 뒤 수량만 비면 「요청 수량을 직접 입력하세요.」 */
+    await user.clear(qty);
+    expect(screen.getByText(tr.notManagedQty)).toHaveAttribute('data-tone', 'info');
   });
 
   /* 구획 설명 · 나뉨 규칙은 늘 펴 두지 않고 ⓘ 의 설명으로 읽힌다(관리웹 정리 시안 A). */
