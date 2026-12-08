@@ -463,8 +463,6 @@ export interface SetupOptions {
   runs?: ReplenishmentRun[];
   /** 도착 대기 출고. 없으면 `ARRIVALS`. */
   arrivals?: ReplenishmentArrival[];
-  /** 창고별 출고 예정 조회 행. 없으면 `PLANNED_STOCK.items`. */
-  plannedStock?: ReadonlyArray<{ sourceWarehouseId: number } & Record<string, unknown>>;
 }
 
 const pathOf = (req: Request) => new URL(req.url).pathname;
@@ -519,7 +517,7 @@ export const setupScreen = (options: SetupOptions = {}) => {
       respond: (req) => {
         const warehouseId = new URL(req.url).searchParams.get('sourceWarehouseId');
         return jsonResponse({
-          items: (options.plannedStock ?? PLANNED_STOCK.items).filter(
+          items: PLANNED_STOCK.items.filter(
             (row) => warehouseId === null || String(row.sourceWarehouseId) === warehouseId,
           ),
         });

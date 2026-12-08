@@ -3,15 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { jsonResponse } from '../../test/api-harness';
-import {
-  MANAGED,
-  PLANNED_STOCK,
-  SETTINGS,
-  managedItem,
-  request,
-  setupScreen,
-  writesTo,
-} from './test-fixtures';
+import { MANAGED, SETTINGS, managedItem, request, setupScreen, writesTo } from './test-fixtures';
 
 const t = messages.productionWarehouseReplenishment;
 const tr = t.request;
