@@ -127,9 +127,6 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
     fitContent: true,
   });
   const fit = useFitColumns(resizable.columns, { scrollX: true });
-  const actorsLimited =
-    actors.isError ||
-    (actors.data !== undefined && actors.data.page.total > actors.data.items.length);
 
   /* LOT 상세의 탭 하나 — 제목은 탭이 단다(사용자 2026-10-30). */
   return (
@@ -195,7 +192,6 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
           />
         </>
       )}
-      {actorsLimited && <p className="field-note">{t.holdDocuments.actorsLimited}</p>}
     </section>
   );
 };

@@ -401,10 +401,6 @@ export const LotDetailPane = ({
           />
         </section>
       )}
-      {detail.data !== undefined &&
-        detail.data.splitChildCount > 0 &&
-        showUsage &&
-        historyTab === 'usage' && <p className="field-note">{t.detail.split.childrenUsage}</p>}
       {/* 투입 자재 계보(omf-all-around#166) — 생산 LOT 은 들어간 자재, 모든 LOT 은 그 LOT 이 들어간 제품. */}
       {detail.data?.sourceTypeCode === 'WORK_ORDER' && (
         <ProductionLotInputs lotId={lotId} compact={inDialog} />

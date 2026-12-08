@@ -255,7 +255,6 @@ export const lotStatusHistory = {
       issue: '분할 출고',
       issueText: (goodsIssueNo: string, lineNo: number): string =>
         `${goodsIssueNo} · 라인 ${String(lineNo)}`,
-      childrenUsage: '이 LOT 에서 분할된 LOT 에 투입된 생산 LOT 도 함께 보입니다.',
     },
     /** 피처 013 — 생산 LOT 분리(P-04-08)로 생긴 LOT 의 분할 칸. 008 자재 분할 칸을 그대로 쓰고 출고 대신 이 줄들을 보인다. */
     productSplit: {
@@ -395,6 +394,5 @@ export const lotStatusHistory = {
     refreshingText: '보류 문서를 갱신하는 중입니다.',
     empty: '보류 문서가 없습니다',
     pagination: '보류 문서 쪽 이동',
-    actorsLimited: '일부 처리자 이름을 확인하지 못해 사용자 번호를 표시합니다.',
   },
 } as const;

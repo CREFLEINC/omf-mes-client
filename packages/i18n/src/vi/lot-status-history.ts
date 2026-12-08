@@ -225,7 +225,6 @@ export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
       issue: 'Phiếu xuất kho tạo tách',
       issueText: (goodsIssueNo: string, lineNo: number): string =>
         `${goodsIssueNo} · dòng ${String(lineNo)}`,
-      childrenUsage: 'Hiển thị cả các LOT sản xuất đã dùng LOT được tách ra từ LOT này.',
     },
     productSplit: {
       note: 'LOT được tách ra từ LOT gốc bằng thao tác tách LOT sản xuất.',
@@ -353,7 +352,5 @@ export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
     refreshingText: 'Đang làm mới chứng từ tạm giữ.',
     empty: 'Không có chứng từ tạm giữ nào',
     pagination: 'Chuyển trang chứng từ tạm giữ',
-    actorsLimited:
-      'Không xác nhận được tên một số người thực hiện nên hiển thị số hiệu người dùng.',
   },
 };

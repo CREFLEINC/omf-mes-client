@@ -152,6 +152,12 @@ export const CreateHoldExecution = (props: CreateHoldExecutionProps) => {
     props.onStale();
     void queryClient.invalidateQueries({ queryKey: ROOT_KEY });
   };
+  /*
+   * 사유를 아직 고르지 않은 칸 아래에는 글을 두지 않는다 — 칸의 흐린 글자가 이미 「사유를 선택하세요」다(사용자 지시
+   * 2026-12-08 · 해제 창과 같다). 목록에 없는 사유와 사유 목록을 못 받은 사정만 글자로 알린다. 판정은 그대로다.
+   */
+  const reasonNote =
+    reasons.unavailableReason ?? (draft.reasonCode === '' ? undefined : validation.reasonError);
   const place = usePlaceNames(props.warehouseId, props.locationId);
   const location = t.impact.location(
     place.warehouse ?? t.impact.unknown,
@@ -210,12 +216,12 @@ export const CreateHoldExecution = (props: CreateHoldExecutionProps) => {
             disabled={write.isSaving || reasons.unavailableReason !== undefined}
             invalid={validation.reasonError !== undefined && draft.reasonCode !== ''}
             aria-required
-            aria-describedby={validation.reasonError === undefined ? undefined : reasonNoteId}
+            aria-describedby={reasonNote === undefined ? undefined : reasonNoteId}
             onChange={(value) => setDraft((current) => ({ ...current, reasonCode: value ?? '' }))}
           />
-          {validation.reasonError === undefined ? null : (
+          {reasonNote === undefined ? null : (
             <p className="field-note" id={reasonNoteId}>
-              {validation.reasonError}
+              {reasonNote}
             </p>
           )}
         </div>

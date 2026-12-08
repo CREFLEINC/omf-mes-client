@@ -1084,7 +1084,8 @@ describe('Lot Status 화면 shell', () => {
     expect(requestCount(urls, '/trace/lots/401')).toBe(1);
   });
 
-  it('행위자 조회 실패가 문서를 가리지 않고 사용자 번호 fallback을 밝힌다', async () => {
+  /* 「일부 처리자 이름을 확인하지 못해 …」 안내문은 뺐다(사용자 지시 2026-12-08) — 이름을 못 찾으면 번호만 보인다. */
+  it('행위자 조회 실패가 문서를 가리지 않고 사용자 번호를 보인다 — 안내문은 없다', async () => {
     renderScreen('/quality/lot-status?lot=401', 'ready', [
       ...detailRoutes(),
       ...holdRoutes(200, 500),
@@ -1092,11 +1093,13 @@ describe('Lot Status 화면 shell', () => {
     const detail = await screen.findByRole('region', { name: 'LOT 상세' });
     await openHistoryTab(detail, '보류 이력');
 
-    expect(await within(detail).findByText(/사용자 번호를 표시합니다/)).toBeVisible();
-    expect(within(detail).getByRole('table', { name: '보류 이력' })).toHaveTextContent('601');
+    expect(await within(detail).findByRole('table', { name: '보류 이력' })).toHaveTextContent(
+      '601',
+    );
+    expect(within(detail).queryByText(/사용자 번호를 표시합니다/)).toBeNull();
   });
 
-  it('행위자 목록이 잘렸음을 이름이 없는 번호 fallback과 함께 밝힌다', async () => {
+  it('행위자 목록이 잘려도 보류 이력 표는 그대로 보이고 안내문은 없다', async () => {
     renderScreen('/quality/lot-status?lot=401', 'ready', [
       ...detailRoutes(),
       ...holdRoutes(200, 200, 3),
@@ -1104,8 +1107,8 @@ describe('Lot Status 화면 shell', () => {
     const detail = await screen.findByRole('region', { name: 'LOT 상세' });
     await openHistoryTab(detail, '보류 이력');
 
-    expect(await within(detail).findByText(/일부 처리자 이름을 확인하지 못해/)).toBeVisible();
-    expect(within(detail).getByRole('table', { name: '보류 이력' })).toBeVisible();
+    expect(await within(detail).findByRole('table', { name: '보류 이력' })).toBeVisible();
+    expect(within(detail).queryByText(/일부 처리자 이름을 확인하지 못해/)).toBeNull();
   });
 });
 
@@ -1435,18 +1438,16 @@ describe('Lot Status 화면 — 분할 LOT (008)', () => {
     expect(within(split).getByText('GI-SYN-0003 · 라인 1')).toBeVisible();
   });
 
-  it('분할 LOT 이 나온 원래 LOT 은 투입 이력에 자손 투입도 함께 보인다고 알린다', async () => {
+  /* 「이 LOT 에서 분할된 LOT 에 투입된 생산 LOT 도 함께 보입니다.」 안내문은 뺐다(사용자 지시 2026-12-08). */
+  it('분할 LOT 이 나온 원래 LOT 의 투입 이력에 안내문을 두지 않는다', async () => {
     renderScreen('/quality/lot-status?lot=401', 'ready', [
       ...qualityRoutes(),
       ...detailRoutes(200, { splitChildCount: 2 }),
     ]);
 
     const detail = await screen.findByRole('region', { name: 'LOT 상세' });
-    expect(
-      await within(detail).findByText(
-        '이 LOT 에서 분할된 LOT 에 투입된 생산 LOT 도 함께 보입니다.',
-      ),
-    ).toBeVisible();
+    await within(detail).findByRole('tab', { name: '투입 이력' });
+    expect(within(detail).queryByText(/분할된 LOT 에 투입된 생산 LOT/)).toBeNull();
     expect(within(detail).queryByRole('region', { name: '분할' })).toBeNull();
   });
 
