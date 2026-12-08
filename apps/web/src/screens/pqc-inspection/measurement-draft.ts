@@ -1,5 +1,6 @@
 import type { components } from '@omf-mes/api-client';
 
+import { withLeadingZero } from '../parts-iqc-inspection/form-state';
 import { judgeAutomatically } from './auto-judgment';
 import type { MeasurementRow } from './measurement-rows';
 
@@ -157,8 +158,10 @@ export const toProbe = (raw: string): MeasurementRow['measured'] => {
 export const withMeasuredValue = (
   row: MeasurementRow | undefined,
   draft: MeasurementDraft,
-  value: string,
+  typed: string,
 ): MeasurementDraft => {
+  /* 수치 칸은 빈 칸에서 「.」부터 치면 「0.」으로 채운다(omf-all-around#476). */
+  const value = row?.dataTypeCode === DATA_TYPES.numeric ? withLeadingZero(typed) : typed;
   if (draft.judgmentByPerson || row === undefined) return { ...draft, value };
 
   return {
