@@ -62,8 +62,8 @@ export interface NavEntry extends LocalizedLabel {
    */
   readonly screenTabs?: true;
   /**
-   * `screenTabs` 화면의 **화면 안 탭** — 사이드바 검색만 쓴다(omf-all-around#465). 탭 이름으로 걸리면 탭 묶음과 같은
-   * 모양(「생산라인 관리 › 설비」)으로 서고, 누르면 그 탭이 열린 주소(`?view=` · `?tab=`)로 간다. 사이드바 줄 · 권한 ·
+   * `screenTabs` 화면의 **화면 안 탭** — 사이드바 검색만 쓴다(omf-all-around#465). 탭 이름으로 걸리면 탭 묶음의 탭처럼
+   * 화면 이름(「설비」)으로 서고, 누르면 그 탭이 열린 주소(`?view=` · `?tab=`)로 간다. 사이드바 줄 · 권한 ·
    * 크럼블은 이것을 보지 않는다 — 같은 화면이라 권한은 항목 것 그대로다. 값은 화면의 탭 정의(i18n)와 같게 둔다.
    */
   readonly screenTabLinks?: readonly NavTab[];
