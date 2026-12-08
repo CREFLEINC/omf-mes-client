@@ -1,7 +1,5 @@
 import type { paths } from '@omf-mes/api-client';
 
-export type ScreenMode = 'lot' | 'history';
-
 type LotStatusListQuery = NonNullable<
   NonNullable<paths['/quality/lot-statuses']['get']>['parameters']['query']
 >;
@@ -47,18 +45,17 @@ export interface LotFilters {
    * 적는다. 없으면 켬과 같다. 반제품이 아닌 유형에서는 쓰지 않는다(질의에 싣지 않음).
    */
   wipRemainingOnly?: boolean;
+  /**
+   * 최종 변경일 기간(「YYYY-MM-DD」) — LOT 상태 변경 탭의 기간 조건을 옮겨 왔다(탭 통합 · 사용자 지시 2026-12-08). 둘 다 비면
+   * 기간 없이 조회한다(처음 값). 서버 `transitionFrom` · `transitionTo`(최근 전이 시각 기준)로 보낸다.
+   */
+  changedFrom?: string;
+  changedTo?: string;
 }
 
 /** 「남은 수량 있는 것만」이 켜져 있는가 — 칸이 없으면 켬(기본). */
 export const isWipRemainingOnly = (filters: LotFilters): boolean =>
   filters.wipRemainingOnly !== false;
-
-export interface HistoryFilters {
-  from: string;
-  to: string;
-  actor: string;
-  lot: string;
-}
 
 export const EMPTY_LOT_FILTERS: LotFilters = {
   lotType: '',
@@ -70,12 +67,11 @@ export const EMPTY_LOT_FILTERS: LotFilters = {
   sort: DEFAULT_LOT_SORT,
   inboundLotNo: '',
   inboundLot: '',
+  changedFrom: '',
+  changedTo: '',
 };
 
-export const EMPTY_HISTORY_FILTERS: HistoryFilters = { from: '', to: '', actor: '', lot: '' };
-
 const URL_KEYS = {
-  mode: 'mode',
   lotType: 'lotType',
   q: 'q',
   item: 'item',
@@ -89,11 +85,8 @@ const URL_KEYS = {
   lotPage: 'page',
   lotPageSize: 'size',
   selectedLot: 'lot',
-  historyFrom: 'from',
-  historyTo: 'to',
-  historyActor: 'actor',
-  historyLot: 'historyLot',
-  historyPage: 'historyPage',
+  changedFrom: 'changedFrom',
+  changedTo: 'changedTo',
 } as const;
 
 const POSITIVE_INTEGER = /^\d+$/;
@@ -112,9 +105,6 @@ const readPositiveInteger = (raw: string | null): number | null => {
 
 const readLotStatusSort = (raw: string | null): LotStatusSort =>
   LOT_STATUS_SORTS.find((sort) => sort === raw) ?? DEFAULT_LOT_SORT;
-
-export const readMode = (params: URLSearchParams): ScreenMode =>
-  params.get(URL_KEYS.mode) === 'history' ? 'history' : 'lot';
 
 /** 행에서 고른 입하 LOT. */
 export interface InboundLotRef {
@@ -152,26 +142,9 @@ export const readLotFilters = (params: URLSearchParams): LotFilters => ({
   inboundLot: readInboundLotParam(params.get(URL_KEYS.inboundLot)),
   /* 끈 것만 주소에 있다(`wipRemaining=false`) — 없으면 켬. */
   ...(params.get(URL_KEYS.wipRemaining) === 'false' ? { wipRemainingOnly: false } : {}),
+  changedFrom: (params.get(URL_KEYS.changedFrom) ?? '').trim(),
+  changedTo: (params.get(URL_KEYS.changedTo) ?? '').trim(),
 });
-
-/** 오늘(브라우저 시각 기준) — 「YYYY-MM-DD」. */
-const localToday = (): string => {
-  const now = new Date();
-  const pad = (value: number): string => String(value).padStart(2, '0');
-  return `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-};
-
-/** 기간을 주소에 적지 않았으면 시작일 · 종료일 모두 오늘이다(사용자 2026-11-02) — 들어오자마자 오늘 이력을 보인다. */
-export const readHistoryFilters = (params: URLSearchParams): HistoryFilters => ({
-  from: params.get(URL_KEYS.historyFrom) ?? localToday(),
-  to: params.get(URL_KEYS.historyTo) ?? localToday(),
-  actor: readPositiveIntegerString(params.get(URL_KEYS.historyActor)),
-  lot: params.get(URL_KEYS.historyLot) ?? '',
-});
-
-/** 처음 연 이력 조건 — 주소에 아무것도 없을 때와 같다(기간은 오늘 · 오늘). 초기화가 되돌리는 값이다(C-6). */
-export const initialHistoryFilters = (): HistoryFilters =>
-  readHistoryFilters(new URLSearchParams());
 
 export const readLotPage = (params: URLSearchParams): number =>
   readPositiveInteger(params.get(URL_KEYS.lotPage)) ?? FIRST_PAGE;
@@ -194,9 +167,6 @@ export const withLotPageSize = (current: URLSearchParams, size: LotPageSize): UR
   return next;
 };
 
-export const readHistoryPage = (params: URLSearchParams): number =>
-  readPositiveInteger(params.get(URL_KEYS.historyPage)) ?? FIRST_PAGE;
-
 export const readSelectedLotId = (params: URLSearchParams): number | null =>
   readPositiveInteger(params.get(URL_KEYS.selectedLot));
 
@@ -213,14 +183,6 @@ const setOrDelete = (params: URLSearchParams, key: string, value: string): void 
 const setPage = (params: URLSearchParams, key: string, page: number): void => {
   if (Number.isSafeInteger(page) && page > FIRST_PAGE) params.set(key, String(page));
   else params.delete(key);
-};
-
-export const toModeSearchParams = (current: URLSearchParams, mode: ScreenMode): URLSearchParams => {
-  const next = new URLSearchParams(current);
-  if (mode === 'history') next.set(URL_KEYS.mode, mode);
-  else next.delete(URL_KEYS.mode);
-  next.delete(URL_KEYS.selectedLot);
-  return next;
 };
 
 export const toAppliedLotSearchParams = (
@@ -243,24 +205,12 @@ export const toAppliedLotSearchParams = (
     URL_KEYS.wipRemaining,
     filters.lotType === WIP_LOT_TYPE && !isWipRemainingOnly(filters) ? 'false' : '',
   );
+  setOrDelete(next, URL_KEYS.changedFrom, (filters.changedFrom ?? '').trim());
+  setOrDelete(next, URL_KEYS.changedTo, (filters.changedTo ?? '').trim());
   if (filters.sort === DEFAULT_LOT_SORT) next.delete(URL_KEYS.sort);
   else next.set(URL_KEYS.sort, filters.sort);
   setPage(next, URL_KEYS.lotPage, page);
   next.delete(URL_KEYS.selectedLot);
-  return next;
-};
-
-export const toAppliedHistorySearchParams = (
-  current: URLSearchParams,
-  filters: HistoryFilters,
-  page: number,
-): URLSearchParams => {
-  const next = new URLSearchParams(current);
-  setOrDelete(next, URL_KEYS.historyFrom, filters.from);
-  setOrDelete(next, URL_KEYS.historyTo, filters.to);
-  setOrDelete(next, URL_KEYS.historyActor, filters.actor);
-  setOrDelete(next, URL_KEYS.historyLot, filters.lot);
-  setPage(next, URL_KEYS.historyPage, page);
   return next;
 };
 

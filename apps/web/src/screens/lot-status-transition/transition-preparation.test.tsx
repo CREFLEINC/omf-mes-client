@@ -10,7 +10,7 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
-import type { LotStatusCandidate } from './candidate-screen';
+import type { LotStatusCandidate } from './candidate';
 import { lotHoldDetailPath, LotStatusTransitionPreparation } from './transition-preparation';
 
 const TRANSITIONS = '/quality/lot-status-transitions';

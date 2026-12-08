@@ -24,6 +24,7 @@ import { directionOfLotType, lotTraceHref, tracePathOf } from '../../patterns/tr
 import { WipAdjustDialog } from './wip-adjust-dialog';
 import { WipHistory } from './wip-history';
 import { WipQuantityBox } from './wip-quantity-box';
+import { LotStatusChangeLine } from '../lot-status-transition/status-change-line';
 
 const t = messages.lotStatusHistory;
 /** W/O 진행현황 조회(W-02-08) — 주소의 `q`·`workOrderId` 로 그 W/O 를 고른 채 연다. */
@@ -32,6 +33,8 @@ const genealogyText = messages.lotGenealogy;
 type HistoryTab = 'usage' | 'timeline' | 'holds' | 'wipQty';
 /** 반제품 조정 권한(피처 018 FR-020) — 기본은 시스템 관리자만. */
 export const WIP_ADJUST_PERMISSION = 'W-03-01-WIP-ADJ';
+/** 상태 변경 권한을 가리는 경로 — 화면은 LOT 현황에 합쳤지만 권한 코드(W-03-02)는 이 경로에 묶여 있다. */
+const LOT_STATUS_CHANGE_PATH = '/quality/lot-status-transition';
 const EMPTY = '—';
 
 const formatDateTime = (value: string | null): string => {
@@ -93,6 +96,12 @@ export const LotDetailPane = ({
     !inDialog &&
     (session?.permissions === undefined || session.permissions.includes(WIP_ADJUST_PERMISSION));
   const [adjustingWip, setAdjustingWip] = useState(false);
+  /*
+   * 「상태 변경」 줄 — 종전 「LOT 상태 변경」 탭의 화면 권한(W-03-02)을 그대로 본다(권한 목록을 모르면 세우고 막는 것은
+   * 서버다). 다른 화면에서 띄운 창 안 상세는 읽기 전용이라 두지 않는다.
+   */
+  const canChangeStatus =
+    !inDialog && toWebAccess(session?.permissions).allows(LOT_STATUS_CHANGE_PATH);
   const uomCodeOf = useUomCodeOf();
   /* 팝업(생산 LOT)에는 투입 이력 탭을 두지 않는다 — 생산 LOT 은 다시 투입되는 일이 드물다(사용자 2026-11-02). */
   const [chosenTab, setHistoryTab] = useState<HistoryTab>('usage');
@@ -303,6 +312,13 @@ export const LotDetailPane = ({
         />
       )}
 
+      {/*
+       * 상태 변경 — 상세 표 바로 아래 한 줄(탭 통합 · 사용자 결정 2026-12-08). 종전 「LOT 상태 변경」 탭의 권한(W-03-02)이
+       * 있을 때만, 그리고 다른 화면에서 띄운 창(읽기 전용)이 아닐 때만 둔다.
+       */}
+      {detail.data !== undefined && canChangeStatus && (
+        <LotStatusChangeLine lotId={lotId} lotNo={detail.data.lotNo} />
+      )}
       {/* 피처 018 FR-019 — 반제품 수량 상자(실적 · 투입 길별 · 옛 자동 연결 · 조정 · 남은)와 [조정]. */}
       {detail.data !== undefined &&
         wip !== null &&

@@ -1,4 +1,4 @@
-import { Button, Checkbox, SearchInput } from '@crefle/web-ui';
+import { Button, Checkbox, DatePicker, SearchInput } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState } from 'react';
 
@@ -21,6 +21,7 @@ import {
 } from './filters';
 import { ItemFilterField } from './item-filter-field';
 import { useItemNameSources, useLocationReferenceOptions } from './reference-options';
+import { validateChangedPeriod } from './request-queries';
 
 const t = messages.lotStatusHistory;
 
@@ -150,11 +151,13 @@ const comparable = (filters: LotFilters): LotFilters => ({
   lotType: filters.lotType === '' ? ALL_LOT_TYPES : filters.lotType,
   inboundLotNo: filters.inboundLotNo ?? '',
   inboundLot: filters.inboundLot ?? '',
+  changedFrom: filters.changedFrom ?? '',
+  changedTo: filters.changedTo ?? '',
   /* 반제품 유형에서만 뜻이 있다 — 다른 유형이면 처음 값(켬)과 같다. */
   wipRemainingOnly: filters.lotType !== WIP_LOT_TYPE || isWipRemainingOnly(filters),
 });
 
-type ChipKey = 'warehouse' | 'location' | 'item' | 'inboundLotNo' | 'inboundLot';
+type ChipKey = 'warehouse' | 'location' | 'item' | 'inboundLotNo' | 'inboundLot' | 'changed';
 
 /** 칩 한 개 — 「라벨: 값」 한 줄, × 의 접근명은 「〈라벨〉 조건 제거」. */
 const chipOf = (key: ChipKey, label: string, value: string): HiddenFilterChip<ChipKey> => ({
@@ -182,6 +185,8 @@ export const LotFilterBar = ({
     sort: appliedSort,
     inboundLotNo: appliedInboundLotNo = '',
     inboundLot: appliedInboundLot = '',
+    changedFrom: appliedChangedFrom = '',
+    changedTo: appliedChangedTo = '',
   } = appliedFilters;
   const appliedWipRemainingOnly = isWipRemainingOnly(appliedFilters);
 
@@ -196,6 +201,8 @@ export const LotFilterBar = ({
       sort: appliedSort,
       inboundLotNo: appliedInboundLotNo,
       inboundLot: appliedInboundLot,
+      changedFrom: appliedChangedFrom,
+      changedTo: appliedChangedTo,
       ...(appliedWipRemainingOnly ? {} : { wipRemainingOnly: false }),
     });
   }, [
@@ -208,6 +215,8 @@ export const LotFilterBar = ({
     appliedSort,
     appliedInboundLotNo,
     appliedInboundLot,
+    appliedChangedFrom,
+    appliedChangedTo,
     appliedWipRemainingOnly,
   ]);
 
@@ -279,6 +288,15 @@ export const LotFilterBar = ({
     ...(appliedInboundLotNo === ''
       ? []
       : [chipOf('inboundLotNo', t.lotFilter.labels.inboundLotNo, appliedInboundLotNo)]),
+    ...(appliedChangedFrom === '' && appliedChangedTo === ''
+      ? []
+      : [
+          chipOf(
+            'changed',
+            t.lotFilter.fields.changed,
+            `${appliedChangedFrom} ~ ${appliedChangedTo}`,
+          ),
+        ]),
   ];
   /* 005 FR-035 — 행의 입하 LOT 으로 건 거르기는 칸이 없다 — 펼쳐도 칩으로 남는다. */
   const noFieldChips: HiddenFilterChip<ChipKey>[] =
@@ -295,7 +313,9 @@ export const LotFilterBar = ({
     onSearch(
       key === 'warehouse'
         ? { ...appliedFilters, warehouse: '', location: '' }
-        : { ...appliedFilters, [key]: '' },
+        : key === 'changed'
+          ? { ...appliedFilters, changedFrom: '', changedTo: '' }
+          : { ...appliedFilters, [key]: '' },
     );
 
   /*
@@ -313,11 +333,30 @@ export const LotFilterBar = ({
     onReset();
   };
 
+  /*
+   * 최종 변경일 기간 — 종전 「LOT 상태 변경」 탭의 기간 조건을 옮겨 왔다(탭 통합 · 사용자 결정 2026-12-08). 여기서는 비워
+   * 두는 것이 처음 값이다(그 탭은 최근 30일이었다). 한쪽만 채웠거나 날짜가 뒤집히면 [조회]를 막고 까닭을 칸 아래에 둔다.
+   */
+  const changedFromId = useId();
+  const changedToId = useId();
+  const periodReasonId = useId();
+  const periodError = validateChangedPeriod(filters);
+  const periodReason =
+    periodError === 'missing'
+      ? t.lotFilter.changedPeriod.missing
+      : periodError === 'invalid'
+        ? t.lotFilter.changedPeriod.invalid
+        : periodError === 'reversed'
+          ? t.lotFilter.changedPeriod.reversed
+          : null;
+
   /* 아직 조회 전('')이면 초안은 「전체」다 — 유형을 고르지 않고 조회해도 된다(사용자 지시 2026-09-19). */
   const lotType = filters.lotType === '' ? ALL_LOT_TYPES : filters.lotType;
   // 창고가 비면 위치는 잠겨 있다 — 주소로 들어온 위치 값이 잠긴 채 조회에 실리지 않게 비운다.
-  const search = (): void =>
+  const search = (): void => {
+    if (periodError !== null) return;
     onSearch({ ...filters, lotType, location: filters.warehouse === '' ? '' : filters.location });
+  };
 
   return (
     <>
@@ -364,7 +403,12 @@ export const LotFilterBar = ({
         )}
         {/* 조회·초기화 — [조회](주 동작) → [초기화], 조건 더보기는 초기화 오른쪽(입하 예정 조회와 같다). */}
         <div className="filter-actions field-cell-unlabeled lot-status-filter-actions">
-          <Button variant="filled" onClick={search}>
+          <Button
+            variant="filled"
+            disabled={periodError !== null}
+            aria-describedby={periodReason === null ? undefined : periodReasonId}
+            onClick={search}
+          >
             {t.actions.search}
           </Button>
           {isChanged && (
@@ -443,6 +487,47 @@ export const LotFilterBar = ({
             onSearch={() => search()}
             clearLabel={messages.common.clear}
           />
+          {/* 최종 변경일 — 그 기간에 상태가 바뀐 LOT 만(시작일 ~ 종료일, 둘 다 비우면 기간 없음). */}
+          <div className="field-cell lot-status-date-cell">
+            <label className="field-label" htmlFor={changedFromId}>
+              {t.lotFilter.labels.changedFrom}
+            </label>
+            <DatePicker
+              id={changedFromId}
+              className="lot-status-date-field"
+              placeholder={t.lotFilter.changedPeriod.fromPlaceholder}
+              invalid={(filters.changedFrom ?? '') === '' && (filters.changedTo ?? '') !== ''}
+              value={(filters.changedFrom ?? '') === '' ? null : (filters.changedFrom ?? null)}
+              onChange={(changedFrom) =>
+                setFilters((current) => ({ ...current, changedFrom: changedFrom ?? '' }))
+              }
+            />
+          </div>
+          <div className="field-cell lot-status-date-cell">
+            <label className="field-label" htmlFor={changedToId}>
+              {t.lotFilter.labels.changedTo}
+            </label>
+            <DatePicker
+              id={changedToId}
+              className="lot-status-date-field"
+              placeholder={t.lotFilter.changedPeriod.toPlaceholder}
+              invalid={
+                ((filters.changedTo ?? '') === '' && (filters.changedFrom ?? '') !== '') ||
+                periodError === 'invalid' ||
+                periodError === 'reversed'
+              }
+              value={(filters.changedTo ?? '') === '' ? null : (filters.changedTo ?? null)}
+              onChange={(changedTo) =>
+                setFilters((current) => ({ ...current, changedTo: changedTo ?? '' }))
+              }
+              aria-describedby={periodReason === null ? undefined : periodReasonId}
+            />
+            {periodReason !== null && (
+              <span id={periodReasonId} className="field-error" role="alert">
+                {periodReason}
+              </span>
+            )}
+          </div>
         </div>
       </div>
       {/*

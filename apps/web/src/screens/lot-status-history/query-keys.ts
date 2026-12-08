@@ -1,4 +1,4 @@
-import type { HistoryFilters, LotFilters } from './filters';
+import type { LotFilters } from './filters';
 
 type QueryKey = readonly unknown[];
 
@@ -18,18 +18,14 @@ const copyLotScope = (filters: LotFilters): LotScopeFilters => ({
   ...((filters.inboundLot ?? '') === '' ? {} : { inboundLot: filters.inboundLot }),
   /* 피처 018 — 끈 것만 열쇠에 싣는다(켬 · 다른 유형의 열쇠 모양은 그대로). */
   ...(filters.wipRemainingOnly === false ? { wipRemainingOnly: false } : {}),
+  /* 최종 변경일 기간 — 걸렸을 때만 열쇠에 싣는다(걸리지 않은 열쇠 모양은 그대로). */
+  ...((filters.changedFrom ?? '') === '' ? {} : { changedFrom: filters.changedFrom }),
+  ...((filters.changedTo ?? '') === '' ? {} : { changedTo: filters.changedTo }),
 });
 
 const copyLotListFilters = (filters: LotFilters): LotFilters => ({
   ...copyLotScope(filters),
   sort: filters.sort,
-});
-
-const copyHistoryFilters = (filters: HistoryFilters): HistoryFilters => ({
-  from: filters.from,
-  to: filters.to,
-  actor: filters.actor,
-  lot: filters.lot,
 });
 
 export const lotStatusKeys = {
@@ -44,12 +40,6 @@ export const lotStatusKeys = {
   detail: (lotId: number | null): QueryKey => [ROOT_KEY, 'detail', lotId],
   holds: (lotId: number | null, page = 1): QueryKey => [ROOT_KEY, 'holds', lotId, page],
   actors: [ROOT_KEY, 'actors'] as const,
-  history: (filters: HistoryFilters, offsetMinutes: number): QueryKey => [
-    ROOT_KEY,
-    'history',
-    copyHistoryFilters(filters),
-    offsetMinutes,
-  ],
   lotTimeline: (lotId: number): QueryKey => [ROOT_KEY, 'lot-timeline', lotId],
   /** 반제품 LOT 을 만든 W/O(피처 016) — 생산 공정 줄의 W/O 번호. */
   workOrder: (workOrderId: number | null): QueryKey => [ROOT_KEY, 'work-order', workOrderId],

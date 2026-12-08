@@ -202,6 +202,18 @@ export const CurrentResults = ({
         );
       },
     },
+    /* 보류량 — 종전 「LOT 상태 변경」 탭 목록의 열을 옮겨 왔다(탭 통합 · 사용자 결정 2026-12-08). */
+    {
+      key: 'heldQty',
+      header: t.current.columns.held,
+      align: 'end',
+      width: '104px',
+      render: (row) => (
+        <OneLine
+          text={row.heldQty === null ? EMPTY : withUom(quantity(row.heldQty), uomCodeOf(row.uomId))}
+        />
+      ),
+    },
     {
       key: 'latestReasonCode',
       header: t.current.columns.reason,
