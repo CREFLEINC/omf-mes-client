@@ -2,34 +2,36 @@ import { messages } from '@omf-mes/i18n';
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { AutoReplenishmentSettingsScreen } from './auto-settings-screen';
 import { setupScreen } from './test-fixtures';
 
 const t = messages.productionWarehouseReplenishment;
 const tu = t.runs;
 const tl = t.runLog;
 
-const PROGRESS = '/production/warehouse-replenishment?view=progress';
+const AUTO = '/production/warehouse-replenishment-settings';
 
-const runTable = async () => within(await screen.findByRole('table', { name: tu.listLabel }));
+/* 왼쪽 생산 창고 목록 — 창고마다 실행 시각 · 마지막 실행 · 결과. */
+const runTable = async () =>
+  within(await screen.findByRole('table', { name: t.autoSettings.listLabel }));
 const rowOf = async (name: string) => {
   const found = (await runTable()).getByText(name).closest('tr');
   if (found === null) throw new Error(`${name} 줄이 없다`);
   return within(found);
 };
 
-describe('W-02-12 생산 창고 보충 — 자동 보충 실행', () => {
-  it('US5-10 진행 보기 아래 창고마다 실행 시각 · 마지막 실행 · 결과를 보이고, 「지금 실행」은 없다', async () => {
-    const { gets } = setupScreen({ route: PROGRESS });
+describe('자동 보충 설정 — 자동 보충 실행', () => {
+  it('US5-10 창고마다 실행 시각 · 결과를 보이고, 「지금 실행」은 없다', async () => {
+    const { gets } = setupScreen({ route: AUTO, screen: <AutoReplenishmentSettingsScreen /> });
 
     /* 창고 A — 창고 시각, 오늘 실행은 실패. */
     const a = await rowOf('SYN-PW-A 합성 생산창고 A');
-    expect(a.getByText(tu.runTimeWarehouse('07:00'))).toBeInTheDocument();
-    expect(a.getByText('11-05 07:00')).toBeInTheDocument();
-    expect(a.getByText(tu.failed)).toBeInTheDocument();
+    expect(a.getByText('07:00')).toBeInTheDocument();
+    expect(await a.findByText(tu.failed)).toBeInTheDocument();
 
     /* 창고 B — 공장 기본 시각, 기준 아래 품목이 없었다. */
     const b = await rowOf('SYN-PW-B 합성 생산창고 B');
-    expect(b.getByText(tu.runTimePlant('01:00'))).toBeInTheDocument();
+    expect(b.getByText('01:00')).toBeInTheDocument();
     expect(b.getByText(`${tu.created(0)}, ${tu.allAbove}`)).toBeInTheDocument();
 
     expect(screen.queryByRole('button', { name: /지금 실행/ })).toBeNull();
@@ -42,7 +44,8 @@ describe('W-02-12 생산 창고 보충 — 자동 보충 실행', () => {
 
   it('US5-10 결과 줄은 만든 요청과 건너뛴 품목을 사유별로 센다(일부만 요청은 건너뜀이 아니다)', async () => {
     setupScreen({
-      route: PROGRESS,
+      route: AUTO,
+      screen: <AutoReplenishmentSettingsScreen />,
       runs: [
         {
           replenishmentRunId: 3,
@@ -104,7 +107,7 @@ describe('W-02-12 생산 창고 보충 — 자동 보충 실행', () => {
 
     const a = await rowOf('SYN-PW-A 합성 생산창고 A');
     expect(
-      a.getByText(
+      await a.findByText(
         `${tu.created(1)}, ${tu.skipped(
           2,
           `${tu.skippedPart(tl.results.IN_PROGRESS, 1)}, ${tu.skippedPart(tl.results.NO_SOURCE_STOCK, 1)}`,
@@ -114,12 +117,14 @@ describe('W-02-12 생산 창고 보충 — 자동 보충 실행', () => {
   });
 
   it('US5-10 [기록 보기]는 날짜별 결과 표(결과 이름 5종)와 「관리 품목 N 중 기준 아래 M」, 실패는 오류 글과 「오늘은 다시 실행하지 않습니다」', async () => {
-    const { user } = setupScreen({ route: PROGRESS });
+    /* [기록 보기]는 고른 창고 상세의 머리 표 「결과」 칸 끝. */
+    const { user } = setupScreen({
+      route: `${AUTO}?ipw=7001`,
+      screen: <AutoReplenishmentSettingsScreen />,
+    });
 
     await user.click(
-      (await rowOf('SYN-PW-A 합성 생산창고 A')).getByRole('button', {
-        name: tu.showLogLabel('SYN-PW-A 합성 생산창고 A'),
-      }),
+      await screen.findByRole('button', { name: tu.showLogLabel('SYN-PW-A 합성 생산창고 A') }),
     );
     const dialog = within(
       await screen.findByRole('dialog', { name: tl.title('SYN-PW-A 합성 생산창고 A') }),
@@ -157,16 +162,31 @@ describe('W-02-12 생산 창고 보충 — 자동 보충 실행', () => {
     expect(tl.results.SOURCE_INACTIVE).toBe('출고 창고 사용 안 함');
   });
 
-  it('US5-10 관리 품목 보기의 시각 구획에 창고마다 마지막 실행을 보인다', async () => {
-    setupScreen({ route: '/production/warehouse-replenishment?view=items' });
+  it('US5-10 실행 기록을 받지 못한 창고는 설정 응답의 마지막 실행으로 표시한다(일시는 상세 머리 표)', async () => {
+    setupScreen({
+      route: `${AUTO}?ipw=7002`,
+      screen: <AutoReplenishmentSettingsScreen />,
+      runs: [],
+    });
 
-    const panel = within(await screen.findByRole('region', { name: t.runTime.title }));
-    expect(panel.getByText(t.runTime.lastRun('11-05 01:00', tu.created(0)))).toBeInTheDocument();
+    const b = await rowOf('SYN-PW-B 합성 생산창고 B');
+    expect(b.getByText(tu.created(0))).toBeInTheDocument();
+    const head = within(
+      await screen.findByLabelText(t.autoSettings.detailLabel, { selector: 'dl' }),
+    );
+    expect(head.getByText('11-05 01:00')).toBeInTheDocument();
+  });
+
+  it('실행한 적 없는 창고는 목록 결과 칸에 「실행 전」', async () => {
+    setupScreen({ route: AUTO, screen: <AutoReplenishmentSettingsScreen />, runs: [] });
+
+    expect((await rowOf('SYN-PW-A 합성 생산창고 A')).getByText(tu.never)).toBeInTheDocument();
   });
 
   it('US5-10 관리 품목이 없던 창고(검토 0개)는 「관리 품목 없음」', async () => {
     setupScreen({
-      route: PROGRESS,
+      route: AUTO,
+      screen: <AutoReplenishmentSettingsScreen />,
       runs: [
         {
           replenishmentRunId: 9,
@@ -186,7 +206,7 @@ describe('W-02-12 생산 창고 보충 — 자동 보충 실행', () => {
     });
 
     const b = await rowOf('SYN-PW-B 합성 생산창고 B');
-    expect(b.getByText(tu.noItems)).toBeInTheDocument();
+    expect(await b.findByText(tu.noItems)).toBeInTheDocument();
     expect(b.queryByText(`${tu.created(0)}, ${tu.allAbove}`)).toBeNull();
   });
 });

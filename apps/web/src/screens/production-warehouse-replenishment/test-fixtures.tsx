@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import userEvent from '@testing-library/user-event';
 
 import {
@@ -464,6 +465,10 @@ export interface SetupOptions {
   runs?: ReplenishmentRun[];
   /** 도착 대기 출고. 없으면 `ARRIVALS`. */
   arrivals?: ReplenishmentArrival[];
+  /** 그릴 화면. 없으면 생산 창고 보충. */
+  screen?: ReactElement;
+  /** 이동한 주소를 잴 때 — 돌려주는 `router` 로 읽는다. */
+  dataRouter?: boolean;
 }
 
 const pathOf = (req: Request) => new URL(req.url).pathname;
@@ -623,11 +628,15 @@ export const setupScreen = (options: SetupOptions = {}) => {
     },
   ];
 
-  renderWithProviders(<ProductionWarehouseReplenishmentScreen />, {
-    fetch: createStubFetch(routes),
-    route: options.route ?? '/production/warehouse-replenishment',
-  });
-  return { user: userEvent.setup(), writes, gets };
+  const { router } = renderWithProviders(
+    options.screen ?? <ProductionWarehouseReplenishmentScreen />,
+    {
+      fetch: createStubFetch(routes),
+      route: options.route ?? '/production/warehouse-replenishment',
+      dataRouter: options.dataRouter,
+    },
+  );
+  return { user: userEvent.setup(), writes, gets, router };
 };
 
 export const writesTo = (writes: readonly Recorded[], method: string, suffix: string) =>

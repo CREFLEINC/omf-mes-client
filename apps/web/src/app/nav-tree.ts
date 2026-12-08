@@ -273,6 +273,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
             label: '생산 창고 보충',
             labelVi: 'Bổ sung kho sản xuất',
           },
+          /* 생산 창고 보충의 자동 보충 실행 시각 — 관리 품목 보기 위에서 탭으로 뗐다(사용자 지시 2026-12-09). */
+          {
+            to: '/production/warehouse-replenishment-settings',
+            label: '자동 보충 설정',
+            labelVi: 'Cài đặt bổ sung tự động',
+          },
           {
             to: '/logistics/supplier-return',
             label: '공급사 반품 처리',

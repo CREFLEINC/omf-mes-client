@@ -23,6 +23,7 @@ import { EmergencyWorkOrderScreen } from '../screens/emergency-work-order/screen
 import { MaterialIssueRequestScreen } from '../screens/material-issue-request/screen';
 import { MaterialIssueStatusScreen } from '../screens/material-issue-status/screen';
 import { ProductionWarehouseReplenishmentScreen } from '../screens/production-warehouse-replenishment/screen';
+import { AutoReplenishmentSettingsScreen } from '../screens/production-warehouse-replenishment/auto-settings-screen';
 import { WorkOrderProgressScreen } from '../screens/work-order-progress/screen';
 import { LotTraceLegacyRedirect } from '../screens/material-trace/legacy-redirect';
 import { MaterialTraceScreen } from '../screens/material-trace/screen';
@@ -413,6 +414,11 @@ export const appRouter = createBrowserRouter([
       {
         path: 'production/warehouse-replenishment',
         element: <ProductionWarehouseReplenishmentScreen />,
+      },
+      /* 자동 보충 설정 — 생산 창고 보충(W-02-12)의 실행 시각 설정을 탭으로 뗐다(사용자 지시 2026-12-09). */
+      {
+        path: 'production/warehouse-replenishment-settings',
+        element: <AutoReplenishmentSettingsScreen />,
       },
       /*
        * W-02-08 — 발행한 W/O 가 지금 어디까지 왔는지 본다. 만드는 화면들 뒤, 조회 자리다.

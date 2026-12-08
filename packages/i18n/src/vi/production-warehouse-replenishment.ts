@@ -16,8 +16,6 @@ export const productionWarehouseReplenishment: Translated<
     progressCount: (count: number): string => `Đang xử lý ${String(count)}`,
     arrival: 'Chờ hàng đến',
     arrivalCount: (count: number): string => `Chờ hàng đến ${String(count)}`,
-    items: 'Mặt hàng quản lý',
-    itemsBelow: (count: number): string => `Mặt hàng quản lý (Cần bổ sung ${String(count)})`,
   },
   noProductionWarehouse: {
     title: 'Nhà máy này không có kho sản xuất nên không dùng được',
@@ -49,7 +47,7 @@ export const productionWarehouseReplenishment: Translated<
   request: {
     filterLabel: 'Điều kiện tra cứu',
     noManaged: 'Chưa có mặt hàng quản lý nào được đăng ký.',
-    noManagedHint: 'Có thể đăng ký mặt hàng ở tab Mặt hàng quản lý.',
+    noManagedHint: 'Có thể đăng ký mặt hàng quản lý ở tab Cài đặt bổ sung tự động.',
     managedColumns: {
       usable: 'Số lượng khả dụng',
       point: 'Số lượng chuẩn bổ sung',
@@ -257,10 +255,21 @@ export const productionWarehouseReplenishment: Translated<
     warehouseTime: 'Giờ chạy theo kho',
     plantDefaultValue: (time: string): string => `Áp dụng giờ mặc định (${time})`,
     warehouseLabel: (name: string): string => `Giờ chạy của ${name}`,
-    lastRun: (when: string, result: string): string => `Lần chạy gần nhất ${when}, ${result}`,
     changedNote: 'Nếu hôm nay đã chạy thì giờ mới áp dụng từ ngày mai.',
     save: 'Lưu cài đặt',
     saveBlocked: 'Chưa thay đổi giờ nào.',
+  },
+  autoSettings: {
+    filterLabel: 'Điều kiện cài đặt bổ sung tự động',
+    listLabel: 'Danh sách kho sản xuất',
+    pickLabel: (name: string): string => `Xem chi tiết ${name}`,
+    detailLabel: 'Chi tiết kho sản xuất',
+    pickTitle: 'Hãy chọn kho sản xuất',
+    pickHint: 'Chọn kho sản xuất ở danh sách bên trái để xem giờ chạy và mặt hàng quản lý.',
+    managedTitle: 'Mặt hàng quản lý',
+    save: 'Lưu',
+    plantSave: 'Lưu giờ mặc định nhà máy',
+    warehouseSave: (name: string): string => `Lưu giờ chạy ${name}`,
   },
   items: {
     filters: {
@@ -299,7 +308,7 @@ export const productionWarehouseReplenishment: Translated<
     below: 'Cần bổ sung',
     above: 'Không cần bổ sung',
     empty: 'Không có mặt hàng quản lý',
-    emptyHint: 'Hãy thêm bằng [Mặt hàng quản lý] để dùng bổ sung tự động.',
+    emptyHint: 'Hãy thêm bằng [Đăng ký mặt hàng quản lý] để dùng bổ sung tự động.',
     emptyFiltered: 'Không có mặt hàng quản lý phù hợp điều kiện',
   },
   arrival: {
@@ -384,9 +393,7 @@ export const productionWarehouseReplenishment: Translated<
       result: 'Kết quả',
       action: 'Nhật ký',
     },
-    runTimeWarehouse: (time: string): string => `${time} (cài đặt kho)`,
-    runTimePlant: (time: string): string => `${time} (mặc định nhà máy)`,
-    never: 'Chưa chạy lần nào',
+    never: 'Chưa chạy',
     failed: 'Thất bại',
     created: (count: number): string =>
       count > 0 ? `${String(count)} yêu cầu` : 'Không có yêu cầu',
