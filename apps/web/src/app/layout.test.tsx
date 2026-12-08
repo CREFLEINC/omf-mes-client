@@ -419,6 +419,7 @@ describe('AppLayout', () => {
       '/production/material-issue-requests',
       '/production/material-issue-status',
       '/production/warehouse-replenishment',
+      '/production/warehouse-replenishment-settings',
       '/logistics/supplier-return',
       '/logistics/disposal-issue',
     ]);
@@ -1025,6 +1026,7 @@ describe('AppLayout', () => {
         '/production/material-issue-requests',
         '/production/material-issue-status',
         '/production/warehouse-replenishment',
+        '/production/warehouse-replenishment-settings',
         '/logistics/supplier-return',
         '/logistics/disposal-issue',
       ],
@@ -2023,6 +2025,7 @@ describe('셸 — 기능 권한으로 사이드바 거르기', () => {
     expect(hubTabHrefsOf('출고 관리')).toEqual([
       '/production/material-issue-status',
       '/production/warehouse-replenishment',
+      '/production/warehouse-replenishment-settings',
     ]);
   });
 

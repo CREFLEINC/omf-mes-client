@@ -13,7 +13,6 @@ import { hasChangedFilters } from '../../patterns/filter-more';
 import { DetailPanel } from './detail-panel';
 import { EMPTY_PROGRESS, type ProgressFilters } from './filters';
 import { replenishmentKeys, useProgressList } from './queries';
-import { RunTable } from './run-table';
 import { ListEmptyRow } from '../../patterns/list-empty';
 import { PageNav } from '../../patterns/page-nav';
 import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
@@ -41,8 +40,6 @@ export interface ProgressViewProps {
   viewSwitch?: ReactNode;
   plantId: number;
   productionWarehouses: ReplenishmentSettings['warehouses'];
-  /** 아래 「자동 보충 실행」 표(실행 시각 · 마지막 실행). */
-  settings: ReplenishmentSettings;
   filters: ProgressFilters;
   page: number;
   selectedId: number | null;
@@ -105,7 +102,6 @@ export const ProgressView = ({
   viewSwitch,
   plantId,
   productionWarehouses,
-  settings,
   filters,
   page,
   selectedId,
@@ -336,7 +332,6 @@ export const ProgressView = ({
         {checkRow}
         {body()}
       </section>
-      <RunTable plantId={plantId} settings={settings} />
       {selectedId !== null && (
         <DetailPanel
           requestId={selectedId}

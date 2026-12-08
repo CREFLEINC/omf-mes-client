@@ -223,6 +223,7 @@ describe('주 메뉴 트리', () => {
       '/production/material-issue-requests → outbox',
       '/production/material-issue-status → outbox',
       '/production/warehouse-replenishment → outbox',
+      '/production/warehouse-replenishment-settings → outbox',
       '/logistics/supplier-return → outbox',
       '/logistics/disposal-issue → outbox',
       '/logistics/document-progress → manage_search',

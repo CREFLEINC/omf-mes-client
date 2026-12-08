@@ -41,11 +41,19 @@ export interface ItemDialogProps {
   item: ReplenishmentItem | null;
   settings: ReplenishmentSettings;
   warehouses: readonly WarehouseOption[];
+  /** 추가 창의 처음 생산 창고 — 자동 보충 설정 탭에서 고른 창고. 없으면 첫 생산 창고. */
+  defaultWarehouseId?: number;
   onClose: () => void;
 }
 
 /** 관리 품목 추가 · 고치기 창(screens/W-02-12.md 보기 4). 고치기는 생산 창고 · 품목을 바꾸지 않는다. */
-export const ItemDialog = ({ item, settings, warehouses, onClose }: ItemDialogProps) => {
+export const ItemDialog = ({
+  item,
+  settings,
+  warehouses,
+  defaultWarehouseId,
+  onClose,
+}: ItemDialogProps) => {
   const toast = useToast();
   const rangeId = useId();
   const pointId = useId();
@@ -53,7 +61,12 @@ export const ItemDialog = ({ item, settings, warehouses, onClose }: ItemDialogPr
   const itemFieldId = useId();
   const sourceId = useId();
   const [warehouse, setWarehouse] = useState(
-    String(item?.productionWarehouseId ?? settings.warehouses[0]?.warehouseId ?? ''),
+    String(
+      item?.productionWarehouseId ??
+        defaultWarehouseId ??
+        settings.warehouses[0]?.warehouseId ??
+        '',
+    ),
   );
   const [itemId, setItemId] = useState(item === null ? '' : String(item.itemId));
   const [point, setPoint] = useState(item === null ? '' : String(item.reorderPointQty));

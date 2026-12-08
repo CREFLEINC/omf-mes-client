@@ -374,4 +374,9 @@ export const WEB_SCREEN_TABS: readonly WebScreenTab[] = [
    */
   { path: '/shipment/product-disposal-request', ownerPath: '/logistics/stock-status' },
   { path: '/shipment/product-stock-status', ownerPath: '/logistics/stock-status' },
+  /* 자동 보충 설정 — 생산 창고 보충(W-02-12) 관리 품목 보기 위의 실행 시각 설정을 탭으로 뗐다(사용자 지시 2026-12-09). */
+  {
+    path: '/production/warehouse-replenishment-settings',
+    ownerPath: '/production/warehouse-replenishment',
+  },
 ];

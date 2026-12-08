@@ -6,10 +6,16 @@ import type {
 } from './api-types';
 import { FILTER_STATUSES, SERVER_STATUS, type ReplenishmentStatus } from './types';
 
-/** 보기 — 주소 `?view=`(screens/W-02-12.md 「진입」). */
-export type ReplenishmentView = 'request' | 'progress' | 'arrival' | 'items';
+/**
+ * 보기 — 주소 `?view=`(screens/W-02-12.md 「진입」). 관리 품목 보기는 자동 보충 설정 탭으로 옮겼다(사용자 지시 2026-12-09) —
+ * 옛 주소 `?view=items` 는 그 탭으로 넘긴다(`ITEMS_VIEW_PARAM`).
+ */
+export type ReplenishmentView = 'request' | 'progress' | 'arrival';
 
-const VIEWS: readonly ReplenishmentView[] = ['request', 'progress', 'arrival', 'items'];
+const VIEWS: readonly ReplenishmentView[] = ['request', 'progress', 'arrival'];
+
+/** 옛 관리 품목 보기 주소 값. */
+export const ITEMS_VIEW_PARAM = 'items';
 
 /** 도착 대기 조건(계약 §2 arrivals). */
 export interface ArrivalFilters {
@@ -114,7 +120,6 @@ export interface ScreenState {
   plant: string;
   progress: ProgressFilters;
   arrival: ArrivalFilters;
-  items: ItemFilters;
   page: number;
   id: number | null;
 }
@@ -136,13 +141,27 @@ export const toSearchParams = (state: ScreenState): URLSearchParams => {
   if (a.from !== '') params.set('afrom', a.from);
   if (a.to !== '') params.set('ato', a.to);
   if (a.sort !== '') params.set('asort', a.sort);
+  if (state.page > 1) params.set('page', String(state.page));
+  if (state.id !== null) params.set('id', String(state.id));
+  return params;
+};
+
+/** 자동 보충 설정 탭의 주소 — 공장 · 관리 품목 조건 · 쪽. 기본값은 적지 않는다. */
+export interface AutoSettingsState {
+  plant: string;
+  items: ItemFilters;
+  page: number;
+}
+
+export const toAutoSettingsParams = (state: AutoSettingsState): URLSearchParams => {
+  const params = new URLSearchParams();
+  if (state.plant !== '') params.set('plant', state.plant);
   const i = state.items;
   if (i.warehouse !== '') params.set('ipw', i.warehouse);
   if (i.item !== '') params.set('iitem', i.item);
   if (i.source !== '') params.set('isrc', i.source);
   if (i.belowOnly) params.set('below', '1');
   if (state.page > 1) params.set('page', String(state.page));
-  if (state.id !== null) params.set('id', String(state.id));
   return params;
 };
 

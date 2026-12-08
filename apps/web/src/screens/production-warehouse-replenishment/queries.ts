@@ -322,8 +322,6 @@ export const useProgressList = (
 export interface HeaderCounts {
   /** 활성 창고 보충 요청 수(배포, 진행 중). */
   active: number;
-  /** 보충 시점 아래 관리 품목 수. */
-  below: number;
   /** 미수령 출고 전표 수(도착 대기). */
   arrivals: number;
 }
@@ -335,7 +333,7 @@ export const useHeaderCounts = (plantId: number | null): UseQueryResult<HeaderCo
     queryKey: replenishmentKeys.counts(plantId ?? 0),
     enabled: plantId !== null,
     queryFn: async () => {
-      const [active, below, arrivals] = await Promise.all([
+      const [active, arrivals] = await Promise.all([
         runRequest(() =>
           client.GET('/logistics/material-issue-requests', {
             params: {
@@ -350,13 +348,6 @@ export const useHeaderCounts = (plantId: number | null): UseQueryResult<HeaderCo
           }),
         ),
         runRequest(() =>
-          client.GET('/logistics/replenishment-items', {
-            params: {
-              query: { plantId: plantId ?? 0, belowPointOnly: true, page: 1, size: 1 },
-            },
-          }),
-        ),
-        runRequest(() =>
           client.GET('/logistics/replenishment-requests/arrivals', {
             params: { query: { plantId: plantId ?? 0, page: 1, size: 1 } },
           }),
@@ -364,7 +355,6 @@ export const useHeaderCounts = (plantId: number | null): UseQueryResult<HeaderCo
       ]);
       return {
         active: active.page.total,
-        below: below.page.total,
         arrivals: arrivals.page.total,
       };
     },

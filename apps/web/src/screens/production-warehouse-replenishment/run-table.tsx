@@ -1,17 +1,14 @@
-import { AlertBanner, Button, Chip, Skeleton } from '@crefle/web-ui';
+/** 자동 보충 실행 결과를 한 줄 글로 — 표는 자동 보충 설정 탭(`run-time-panel.tsx`)에 있다. */
 import { messages } from '@omf-mes/i18n';
-import { useState } from 'react';
 
-import { plantToday } from '../../patterns/plant-time';
 import type {
   ReplenishmentLastRun,
   ReplenishmentRun,
   ReplenishmentRunResultCode,
   ReplenishmentSettings,
 } from './api-types';
-import { useRuns } from './queries';
-import { RunLogDialog, runWhen } from './run-log-dialog';
-import { formatDay, plantMinute, warehouseText } from './types';
+import { runWhen } from './run-log-dialog';
+import { formatDay, plantMinute } from './types';
 
 const t = messages.productionWarehouseReplenishment;
 const tu = t.runs;
@@ -50,127 +47,41 @@ export const runSummary = (run: ReplenishmentRun): string => {
 export const lastRunSummary = (last: ReplenishmentLastRun): string =>
   last.status === 'FAILED' ? tu.failed : tu.created(last.createdRequestCount);
 
-const lastRunWhen = (last: ReplenishmentLastRun): string =>
+export const lastRunWhen = (last: ReplenishmentLastRun): string =>
   last.finishedAt === null ? formatDay(last.runDate) : plantMinute(last.finishedAt);
 
-export interface RunTableProps {
-  plantId: number;
-  settings: ReplenishmentSettings;
-}
+type SettingsWarehouse = ReplenishmentSettings['warehouses'][number];
+
+/** 창고 하나의 실행 기록 — 최근 것부터. */
+export const runsOfWarehouse = (
+  runs: readonly ReplenishmentRun[] | undefined,
+  warehouseId: number,
+): ReplenishmentRun[] =>
+  (runs ?? [])
+    .filter((run) => run.productionWarehouseId === warehouseId)
+    .sort((left, right) => right.runDate.localeCompare(left.runDate));
 
 /**
- * 진행 보기 아래 「자동 보충 실행」 표(screens/W-02-12.md 보기 2, US5-10). 창고마다 실행 시각 · 마지막 실행 · 결과와
- * [기록 보기]. 「지금 실행」은 두지 않는다(FR-034) — 앞당기려면 요청 보기의 「기준 아래 불러오기」를 쓴다.
+ * 마지막 실행 · 결과 — 실행 기록(최근 7일)이 있으면 그 맨 앞 것, 받기 전이거나 없으면 설정 응답의 `lastRun`.
  */
-export const RunTable = ({ plantId, settings }: RunTableProps) => {
-  const runs = useRuns(plantId, plantToday());
-  const [open, setOpen] = useState<number | null>(null);
-
-  const runsOf = (warehouseId: number): ReplenishmentRun[] =>
-    (runs.data ?? [])
-      .filter((run) => run.productionWarehouseId === warehouseId)
-      .sort((left, right) => right.runDate.localeCompare(left.runDate));
-
-  const openWarehouse = settings.warehouses.find((row) => row.warehouseId === open);
-
-  return (
-    <section className="pane list-only-pane replenishment-run-table" aria-label={tu.title}>
-      <div className="po-board-list-head">
-        <h2 className="pane-title">{tu.title}</h2>
-        <span className="po-board-list-count">
-          {messages.common.paneList.count(settings.warehouses.length)}
-        </span>
-      </div>
-      {runs.isError ? (
-        <AlertBanner
-          variant="error"
-          action={
-            <Button variant="outlined" size="sm" onClick={() => void runs.refetch()}>
-              {messages.common.retry}
-            </Button>
-          }
-        >
-          {tu.loadFailed}
-        </AlertBanner>
-      ) : null}
-      {runs.isPending ? (
-        <Skeleton variant="rect" height="4rem" />
-      ) : (
-        <div className="replenishment-table-scroll replenishment-box">
-          <table className="replenishment-table" aria-label={tu.listLabel}>
-            <thead>
-              <tr>
-                <th scope="col">{tu.columns.warehouse}</th>
-                <th scope="col">{tu.columns.runTime}</th>
-                <th scope="col">{tu.columns.lastRun}</th>
-                <th scope="col">{tu.columns.result}</th>
-                <th scope="col">
-                  <span className="visually-hidden">{tu.columns.action}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {settings.warehouses.map((row) => {
-                const [latest] = runsOf(row.warehouseId);
-                const last = row.lastRun;
-                const failed =
-                  latest !== undefined ? latest.status === 'FAILED' : last?.status === 'FAILED';
-                const when =
-                  latest !== undefined
-                    ? runWhen(latest)
-                    : last === null
-                      ? tu.never
-                      : lastRunWhen(last);
-                const result =
-                  latest !== undefined
-                    ? runSummary(latest)
-                    : last === null
-                      ? t.common.none
-                      : lastRunSummary(last);
-                return (
-                  <tr key={row.warehouseId}>
-                    <td>{warehouseText(row.warehouseCode, row.warehouseName)}</td>
-                    <td data-align="center">
-                      {row.runTime === null
-                        ? tu.runTimePlant(row.effectiveRunTime)
-                        : tu.runTimeWarehouse(row.runTime)}
-                    </td>
-                    <td data-align="center">{when}</td>
-                    <td className="is-wrap">
-                      {failed ? (
-                        <Chip size="sm" status="error">
-                          {result}
-                        </Chip>
-                      ) : (
-                        result
-                      )}
-                    </td>
-                    <td data-align="center">
-                      <Button
-                        variant="outlined"
-                        size="sm"
-                        aria-label={tu.showLogLabel(
-                          warehouseText(row.warehouseCode, row.warehouseName),
-                        )}
-                        onClick={() => setOpen(row.warehouseId)}
-                      >
-                        {tu.showLog}
-                      </Button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {openWarehouse !== undefined && (
-        <RunLogDialog
-          warehouseName={warehouseText(openWarehouse.warehouseCode, openWarehouse.warehouseName)}
-          runs={runsOf(openWarehouse.warehouseId)}
-          onClose={() => setOpen(null)}
-        />
-      )}
-    </section>
-  );
+export const lastRunFacts = (
+  row: SettingsWarehouse,
+  runs: readonly ReplenishmentRun[] | undefined,
+): { ran: boolean; when: string; result: string; failed: boolean } => {
+  const [latest] = runsOfWarehouse(runs, row.warehouseId);
+  if (latest !== undefined)
+    return {
+      ran: true,
+      when: runWhen(latest),
+      result: runSummary(latest),
+      failed: latest.status === 'FAILED',
+    };
+  const last = row.lastRun;
+  if (last === null) return { ran: false, when: tu.never, result: t.common.none, failed: false };
+  return {
+    ran: true,
+    when: lastRunWhen(last),
+    result: lastRunSummary(last),
+    failed: last.status === 'FAILED',
+  };
 };

@@ -1,7 +1,7 @@
 import { Breadcrumb, Button, EmptyState, Skeleton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
-import { useNavigate } from 'react-router';
+import { Navigate, useNavigate } from 'react-router';
 
 import { ListEmpty } from '../../patterns/list-empty';
 import { usePageSizeSearchParams } from '../../patterns/page-nav/page-size-param';
@@ -10,10 +10,9 @@ import { Segmented } from '../../patterns/segmented';
 import { ArrivalView } from './arrival-view';
 import {
   EMPTY_ARRIVAL,
-  EMPTY_ITEMS,
   EMPTY_PROGRESS,
+  ITEMS_VIEW_PARAM,
   readArrival,
-  readItems,
   readPage,
   readPlant,
   readProgress,
@@ -23,7 +22,6 @@ import {
   type ReplenishmentView,
   type ScreenState,
 } from './filters';
-import { ItemsView } from './items-view';
 import { ProgressView } from './progress-view';
 import { PAGE_SIZE, useHeaderCounts, usePlants, useSettings } from './queries';
 import { RequestView } from './request-view';
@@ -34,9 +32,14 @@ const t = messages.productionWarehouseReplenishment;
 /** 창고·위치(창고 유형을 생산창고로 지정) — W-06-07. */
 export const WAREHOUSE_PATH = '/master-data/warehouse-location';
 
+/** 자동 보충 설정 탭 — 실행 시각 · 실행 결과 · 관리 품목(사용자 지시 2026-12-09 「기능 단위로 분리」). */
+export const AUTO_SETTINGS_PATH = '/production/warehouse-replenishment-settings';
+
 /**
  * W-02-12 생산 창고 보충(004, omf-all-around#230). 「구매 / 자재 관리 › 출고 관리」의 탭, W-02-11 다음.
  * 보기(`view`) · 공장 · 조건 · 쪽 · 고른 요청(`id`)은 주소가 갖는다(screens/W-02-12.md 「진입·이동」).
+ * 보충 업무(요청 · 진행 · 도착 대기)만 둔다 — 자동 보충의 실행 시각 · 실행 결과 · 관리 품목은 「자동 보충 설정」 탭이다
+ * (사용자 지시 2026-12-09). 옛 관리 품목 보기 주소는 그 탭으로 넘긴다.
  */
 export const ProductionWarehouseReplenishmentScreen = () => {
   const navigate = useNavigate();
@@ -49,7 +52,6 @@ export const ProductionWarehouseReplenishmentScreen = () => {
     plant: readPlant(searchParams),
     progress: readProgress(searchParams),
     arrival: readArrival(searchParams),
-    items: readItems(searchParams),
     page: readPage(searchParams),
     id: readSelectedId(searchParams),
   };
@@ -69,7 +71,6 @@ export const ProductionWarehouseReplenishmentScreen = () => {
   const showView = (view: ReplenishmentView, id: number | null = null): void => go({ view, id });
 
   const active = counts.data?.active ?? 0;
-  const below = counts.data?.below ?? 0;
   const arrivals = counts.data?.arrivals ?? 0;
 
   /*
@@ -93,7 +94,6 @@ export const ProductionWarehouseReplenishmentScreen = () => {
             value: 'arrival',
             label: arrivals > 0 ? t.views.arrivalCount(arrivals) : t.views.arrival,
           },
-          { value: 'items', label: below > 0 ? t.views.itemsBelow(below) : t.views.items },
         ]}
         value={state.view}
         onChange={(view: ReplenishmentView) => showView(view)}
@@ -131,7 +131,6 @@ export const ProductionWarehouseReplenishmentScreen = () => {
             viewSwitch={viewSwitch}
             plantId={plantId}
             productionWarehouses={productionWarehouses}
-            settings={settings.data}
             filters={state.progress}
             page={state.page}
             selectedId={state.id}
@@ -161,20 +160,6 @@ export const ProductionWarehouseReplenishmentScreen = () => {
             {...sizeProps}
           />
         );
-      case 'items':
-        return (
-          <ItemsView
-            viewSwitch={viewSwitch}
-            plantId={plantId}
-            settings={settings.data}
-            filters={state.items}
-            page={state.page}
-            onSearch={(items) => go({ view: 'items', items })}
-            onReset={() => go({ view: 'items', items: EMPTY_ITEMS })}
-            onPage={(page) => go({ view: 'items', page })}
-            {...sizeProps}
-          />
-        );
       default:
         return (
           <RequestView
@@ -186,6 +171,16 @@ export const ProductionWarehouseReplenishmentScreen = () => {
         );
     }
   };
+
+  /* 옛 관리 품목 보기 주소(`?view=items`) — 공장 · 관리 품목 조건을 들고 자동 보충 설정 탭으로 넘긴다. */
+  if (searchParams.get('view') === ITEMS_VIEW_PARAM) {
+    const moved = new URLSearchParams(searchParams);
+    moved.delete('view');
+    const query = moved.toString();
+    return (
+      <Navigate replace to={query === '' ? AUTO_SETTINGS_PATH : `${AUTO_SETTINGS_PATH}?${query}`} />
+    );
+  }
 
   return (
     <>

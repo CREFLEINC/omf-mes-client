@@ -15812,7 +15812,6 @@ dialog.layout-editor-dialog {
  * (.hub-view-switch), 조회 줄은 칸 위에 이름이 붙는 한 줄, 표는 회색 머리줄의 테두리 상자(.replenishment-box).
  */
 .replenishment-request,
-.replenishment-run-time,
 .replenishment-filters {
   display: grid;
   /* 칸 폭을 내용에 맡기면 넓은 표가 페이지를 밀어낸다 — 표는 자기 상자 안에서만 민다(G1 확인 1). */
@@ -15873,30 +15872,6 @@ dialog.layout-editor-dialog {
 .replenishment-box > .replenishment-table tbody:last-child > tr:last-child > td,
 .replenishment-box > .replenishment-table > tbody > tr:last-child > td {
   border-bottom: 0;
-}
-
-/* 자동 보충일시 — 제목 · 시각 칸 · [시각 저장]을 한 줄에, 안내 · 알림만 아래 줄. */
-.replenishment-run-time {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-}
-
-.replenishment-run-time > :not(.replenishment-section-head, .replenishment-filter-row) {
-  flex: 1 0 100%;
-  margin: 0;
-}
-
-/* 구획 제목 + ⓘ(patterns/info-tip.tsx) — 늘 펴 두던 구획 설명을 제목 옆으로 옮긴 자리(관리웹 정리 시안 A). */
-.replenishment-section-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.replenishment-section-head > .subsection-title {
-  margin: 0;
 }
 
 .replenishment-filter-row,
@@ -52354,64 +52329,130 @@ tr.row-drag-drop-after > td {
 }
 
 /*
- * 자동 보충 설정 — 칸마다 위에 이름, 칸 · 단추 바닥을 맞춘다. 창고가 여럿이면 「생산 창고 · 창고별 실행 시각」 묶음이
- * 줄을 넘겨 이어진다(사용자 지시 2026-12-08 · #472). 이 줄은 조회 줄의 176px 선택칸 규칙 뒤에 두어 이긴다.
+ * 자동 보충 설정 탭 — 입고 관리 짜임(사용자 결정 2026-12-09 안 A). 조회 줄 오른쪽 끝에 공장 기본 시각, 오른쪽 상세는 머리 격자
+ * 표(실행 시각 · 마지막 실행 · 결과) 아래 「관리 품목」 구획. 구획 제목 줄은 입하/입고 작업 기록 상세(.iwr-section-head)와 같다.
  */
-.replenishment-run-time-row {
+.replenishment-plant-time {
   display: flex;
-  flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-2);
+  margin-inline-start: auto;
+  padding-inline-start: var(--space-3);
+  border-inline-start: 1px solid var(--outline-variant);
 }
 
-.replenishment-run-time-warehouse {
-  display: flex;
-  align-items: flex-end;
+.replenishment-plant-time-field {
+  flex: 0 0 8rem;
+  width: 8rem;
+  max-width: 8rem;
+}
+
+/* 「공장 기본 시각 ⓘ」 — ⓘ(24px)가 이름 줄을 키워 칸이 옆 칸보다 8px 내려앉지 않게 높이 0 으로(재고 직접 등록 창과 같다). */
+.replenishment-plant-time-field .info-tip-anchor {
+  display: inline-flex;
+  height: 0;
+  align-items: center;
+  white-space: nowrap;
+}
+
+/* 생산 창고 목록 — 고르는 단추를 칸 폭으로 펴서 안의 말줄임 글이 옆 칸과 같은 높이에 놓이게(inline-block 이면 3px 뜬다). */
+.replenishment-warehouse-board .board-table-pick {
+  display: block;
+  width: 100%;
+  text-align: start;
+}
+
+.replenishment-auto-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: var(--space-3);
 }
 
-.replenishment-run-time-row .field-cell.replenishment-run-time-select {
-  flex: 0 0 15rem;
-  width: 15rem;
-  min-width: 0;
-  max-width: 15rem;
+.replenishment-auto-detail > .detail-head,
+.replenishment-auto-detail > [role='alert'],
+.replenishment-auto-detail > [role='status'] {
+  margin: 0;
 }
 
-/* 공장 기본 시각은 「HH:MM」 뿐이라 좁게. */
-.replenishment-run-time-row .field-cell.replenishment-run-time-select.is-plant {
-  flex-basis: 10rem;
-  width: 10rem;
-  max-width: 10rem;
+/* 머리 표 값 칸 안의 고르는 칸 · 단추 — 한 줄에, 칸 높이를 키우지 않게 32px. */
+.replenishment-auto-detail .replenishment-head-control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: 2px;
 }
 
-.replenishment-run-time-select > *,
-.replenishment-run-time-select [role='combobox'] {
+.replenishment-head-select {
+  flex: 0 0 14rem;
+  width: 14rem;
+}
+
+.replenishment-head-select > *,
+.replenishment-head-select [role='combobox'] {
   width: 100%;
   max-width: 100%;
+  min-height: 32px;
+  height: 32px;
 }
 
-/* 생산 창고 이름 — 칸 높이(40px)에 맞춘 한 줄 글. 길면 말줄임, 전체는 마우스를 올리면 보인다. */
-.replenishment-run-time-name {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 20rem;
+.replenishment-head-end {
+  margin-inline-start: auto;
 }
 
-.replenishment-run-time-value {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  color: var(--on-surface);
-  font: var(--type-body-md);
-  line-height: 2.5rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.replenishment-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
 }
 
-.replenishment-run-time-last {
-  max-width: none;
-  line-height: 2.5rem;
-  white-space: nowrap;
+.replenishment-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.replenishment-section-title {
+  margin: 0;
+  font: var(--type-title-sm);
+}
+
+.replenishment-section-count {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+
+.replenishment-section-actions {
+  margin-inline-start: auto;
+}
+
+.replenishment-section .replenishment-box {
+  margin-bottom: 0;
+}
+
+/*
+ * 관리 품목 표 — 상세 구획 안. 1920 화면에서는 다 들고, 좁으면 표 상자 안에서 가로로 민다. 그때도 [수정]이 보이게 처리 칸은
+ * 오른쪽 끝에 붙인다(선택 표 has-sticky-last 와 같은 방식).
+ */
+.replenishment-auto-detail .replenishment-items-table {
+  min-width: 62rem;
+}
+
+/* 열이 열둘이라 칸 좌우 여백을 8px 로 — 「보충 기준」(55px)이 4.5rem 칸에서 한 줄에 든다. */
+.replenishment-auto-detail .replenishment-items-table :is(th, td) {
+  padding-inline: var(--space-2);
+}
+
+.replenishment-auto-detail .replenishment-items-table :is(td, th[rowspan]):last-child {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  border-inline-start: 1px solid var(--outline-variant);
+}
+
+.replenishment-auto-detail .replenishment-items-table td:last-child {
+  background: var(--surface);
 }
 
 /* 관리 품목 표 — 고정 비율 폭, 칸은 한 줄(넘치면 말줄임), 묶음 머리는 아래 머리와 줄로 나눈다. */
@@ -52423,11 +52464,6 @@ tr.row-drag-drop-after > td {
 
 .replenishment-items-table thead th {
   word-break: keep-all;
-}
-
-.replenishment-items-table td.is-ellipsis {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .replenishment-items-table thead tr:first-child > th[scope='colgroup'] {

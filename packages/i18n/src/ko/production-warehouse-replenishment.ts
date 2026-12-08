@@ -1,6 +1,6 @@
 /**
  * W-02-12 생산 창고 보충(004 생산 창고 보충, omf-all-around#230). 생산 창고가 자재 창고에 W/O 없이 자재를 요청한다 —
- * 직접 요청 · 진행(취소 · 잔량 마감) · 관리 품목과 자동 보충 시각. 004 의 말은 언제나 「창고 보충」이다(R-11).
+ * 직접 요청 · 진행(취소 · 잔량 마감) · 도착 대기, 그리고 자동 보충 설정 탭(실행 시각 · 실행 결과 · 관리 품목). 004 의 말은 언제나 「창고 보충」이다(R-11).
  */
 export const productionWarehouseReplenishment = {
   /* 탭 이름과 같은 글자다(시안 검토 1). */
@@ -15,8 +15,6 @@ export const productionWarehouseReplenishment = {
     progressCount: (count: number): string => `진행 ${String(count)}`,
     arrival: '도착 대기',
     arrivalCount: (count: number): string => `도착 대기 ${String(count)}`,
-    items: '관리 품목',
-    itemsBelow: (count: number): string => `관리 품목 (보충 필요 ${String(count)})`,
   },
   noProductionWarehouse: {
     title: '이 공장에는 생산 창고가 없어 쓸 수 없습니다',
@@ -50,7 +48,7 @@ export const productionWarehouseReplenishment = {
   request: {
     filterLabel: '조회 조건',
     noManaged: '등록된 관리 품목이 없습니다.',
-    noManagedHint: '관리 품목 탭에서 품목을 등록할 수 있습니다.',
+    noManagedHint: '자동 보충 설정 탭에서 관리 품목을 등록할 수 있습니다.',
     /* 왼쪽 관리 품목 목록 머리 — 관리 품목 보기(가용 · 출고 예정 · 쓸 수 있는 양)와 따로 둔다(#472 요청 화면 용어). */
     managedColumns: {
       usable: '가용 수량',
@@ -262,10 +260,22 @@ export const productionWarehouseReplenishment = {
     warehouseTime: '창고별 실행 시각',
     plantDefaultValue: (time: string): string => `기본 시각 적용 (${time})`,
     warehouseLabel: (name: string): string => `${name} 실행 시각`,
-    lastRun: (when: string, result: string): string => `마지막 실행 ${when}, ${result}`,
     changedNote: '오늘 이미 실행했으면 내일부터 새 시각에 실행합니다.',
     save: '설정 저장',
     saveBlocked: '바꾼 시각이 없습니다.',
+  },
+  /* 자동 보충 설정 탭 — 입고 관리 짜임(왼쪽 생산 창고 목록 | 오른쪽 고른 창고 상세, 사용자 결정 2026-12-09 안 A). */
+  autoSettings: {
+    filterLabel: '자동 보충 설정 조건',
+    listLabel: '생산 창고 목록',
+    pickLabel: (name: string): string => `${name} 상세 보기`,
+    detailLabel: '생산 창고 상세',
+    pickTitle: '생산 창고를 고르세요',
+    pickHint: '왼쪽 목록에서 생산 창고를 누르면 실행 시각과 관리 품목이 보입니다.',
+    managedTitle: '관리 품목',
+    save: '저장',
+    plantSave: '공장 기본 시각 저장',
+    warehouseSave: (name: string): string => `${name} 실행 시각 저장`,
   },
   items: {
     filters: {
@@ -305,7 +315,7 @@ export const productionWarehouseReplenishment = {
     below: '보충 필요',
     above: '보충 불필요',
     empty: '관리 품목이 없습니다',
-    emptyHint: '자동 보충을 쓰려면 [관리 품목]으로 추가하세요.',
+    emptyHint: '자동 보충을 쓰려면 [관리 품목 등록]으로 추가하세요.',
     emptyFiltered: '조건에 맞는 관리 품목이 없습니다',
   },
   arrival: {
@@ -391,14 +401,12 @@ export const productionWarehouseReplenishment = {
     listLabel: '자동 보충 실행 표',
     columns: {
       warehouse: '생산 창고',
-      runTime: '실행일시',
+      runTime: '실행 시각',
       lastRun: '마지막 실행',
       result: '결과',
       action: '기록',
     },
-    runTimeWarehouse: (time: string): string => `${time} (창고 설정)`,
-    runTimePlant: (time: string): string => `${time} (공장 기본)`,
-    never: '아직 실행하지 않았습니다',
+    never: '실행 전',
     failed: '실패',
     created: (count: number): string => (count > 0 ? `요청 ${String(count)}장` : '요청 없음'),
     skipped: (count: number, detail: string): string => `건너뜀 ${String(count)}(${detail})`,
