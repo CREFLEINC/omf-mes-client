@@ -198,7 +198,7 @@ export const formatQty = (value: number): string => value.toLocaleString('ko-KR'
 
 /**
  * 창고 표시 — 「코드 이름」(출고 창고와 같은 꼴). 생산 창고는 이름이 같은 것이 있어(S220 · S420) 코드로 가른다
- * (#472 확인 · 생산 창고 2개 공장).
+ * (omf-all-around#483).
  */
 export const warehouseText = (code: string | null | undefined, name: string): string =>
   code === null || code === undefined || code === '' ? name : `${code} ${name}`;

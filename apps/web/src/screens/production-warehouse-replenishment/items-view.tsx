@@ -190,7 +190,7 @@ export const ItemsView = ({
               <col style={{ width: '6%' }} />
               <col style={{ width: '6%' }} />
               <col style={{ width: '8%' }} />
-              {/* [수정] 단추가 폭 1440 에서도 칸 안에 들게 처리 칸은 고정 폭(#472 확인). */}
+              {/* [수정] 단추가 폭 1440 에서도 칸 안에 들게 처리 칸은 고정 폭(omf-all-around#483). */}
               <col style={{ width: '5.5rem' }} />
             </colgroup>
             <thead>

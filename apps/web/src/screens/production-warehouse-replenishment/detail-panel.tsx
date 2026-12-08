@@ -5,6 +5,7 @@ import { useId, useState } from 'react';
 import { SaveErrorBanner } from '../../patterns/master';
 import { toApiError } from '../../patterns/request';
 import type { ApiError } from '@omf-mes/api-client';
+import type { ReplenishmentSettings } from './api-types';
 import { CloseDialog } from './close-dialog';
 import { useCancelRequest, useCloseRemaining } from './mutations';
 import { OriginChip, StatusChips } from './progress-view';
@@ -27,8 +28,8 @@ type DialogState = 'cancel' | 'close' | null;
 
 export interface DetailPanelProps {
   requestId: number;
-  /** 생산 창고 코드를 찾을 설정의 창고 목록(같은 이름 창고 가르기 · #472 확인). */
-  productionWarehouses: readonly { warehouseId: number; warehouseCode: string }[];
+  /** 생산 창고 코드를 찾을 설정의 창고 목록(같은 이름 창고 가르기 · omf-all-around#483). */
+  productionWarehouses: ReplenishmentSettings['warehouses'];
   onClose: () => void;
 }
 
