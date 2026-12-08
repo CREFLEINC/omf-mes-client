@@ -237,7 +237,7 @@ describe('반출에 쓸 잔고 줄', () => {
         ],
         wh,
       ).kind,
-    ).toBe('noStock');
+    ).toBe('inTransit');
     expect(
       sourcePickOf(
         [

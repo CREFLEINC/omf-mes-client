@@ -69,6 +69,7 @@ export interface BalanceRow {
 export type SourcePick<T extends BalanceRow> =
   | { kind: 'row'; row: T; locationId: number; warehouseId: number; businessUnitId: number }
   | { kind: 'noStock' }
+  | { kind: 'inTransit' }
   | { kind: 'unknownBusinessUnit' };
 
 /**
@@ -89,13 +90,18 @@ export const sourcePickOf = <T extends BalanceRow>(
 ): SourcePick<T> => {
   /* 한 LOT 이 여러 자리에 있다. 한 자리에서 사업장을 못 정해도 다른 자리는 정해진다. */
   let stocked = false;
+  let inTransit = false;
 
   for (const row of rows) {
     const { onHandQty, locationId, warehouseId } = row;
 
     /* 이동 중(IN_TRANSIT)은 아직 도착하지 않은 물건이다 — 또 내면 앞 이동의 도착이 뺄 재고를 잃는다(omf-all-around#468). */
+    if (row.inventoryStatusCode === 'IN_TRANSIT') {
+      inTransit ||= onHandQty > 0;
+      continue;
+    }
+
     if (
-      row.inventoryStatusCode === 'IN_TRANSIT' ||
       onHandQty <= 0 ||
       locationId === undefined ||
       locationId === null ||
@@ -117,7 +123,7 @@ export const sourcePickOf = <T extends BalanceRow>(
     }
   }
 
-  return { kind: stocked ? 'unknownBusinessUnit' : 'noStock' };
+  return { kind: stocked ? 'unknownBusinessUnit' : inTransit ? 'inTransit' : 'noStock' };
 };
 
 export type QtyProblem = 'notNumber' | 'notPositive' | 'overStock';

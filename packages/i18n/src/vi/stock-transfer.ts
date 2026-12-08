@@ -43,6 +43,8 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
     loadFailed: 'Không xác nhận được LOT. Hãy kiểm tra kết nối.',
     already: 'LOT này đã được thêm',
     noStock: 'LOT này không còn tồn kho để chuyển',
+    inTransit: 'LOT này đang trên đường chuyển, chưa đến nơi',
+    inTransitWhy: 'Hãy xác nhận đến ở tab [Nhận] rồi mới chuyển.',
     unknownBusinessUnit: 'Không xác nhận được đơn vị kinh doanh của chỗ này',
     unknownBusinessUnitWhy:
       'Vẫn còn tồn kho. Phải có thông tin kho mới chuyển được, hãy báo quản trị viên.',
