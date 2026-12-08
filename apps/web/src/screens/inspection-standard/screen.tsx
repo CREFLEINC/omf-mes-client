@@ -90,7 +90,8 @@ import {
 } from './plan-mappers';
 import { PlanPane } from './plan-pane';
 import { PLAN_FORM_FIELDS, validatePlanForm } from './plan-validation';
-import { resolveVersionStatus } from './plan-version-status';
+import { hasConfirmedOn, resolveVersionStatus } from './plan-version-status';
+import { plantToday } from '../../patterns/plant-time';
 import {
   lookupKeys,
   planDetailPath,
@@ -2187,6 +2188,15 @@ export const InspectionStandardScreen = () => {
         : versionReady
           ? versionSummaryCells(versionFormState.baseline)
           : [];
+    const skipNotice =
+      !formState.values.defaultSkip &&
+      versionList.isSuccess &&
+      (plan.inspectionTypeCode === 'IQC' || plan.inspectionTypeCode === 'OQC') &&
+      !hasConfirmedOn(versions, plantToday())
+        ? plan.inspectionTypeCode === 'IQC'
+          ? t.detail.skippedNoConfirmedIqc
+          : t.detail.skippedNoConfirmedOqc
+        : null;
     /* 「필수 입력 항목입니다」처럼 칸 이름이 없는 문구는 어느 칸인지 앞에 붙인다. */
     const planFieldLabels: Record<string, string> = {
       inspectionLevelCode: t.itemLevel.label,
@@ -2219,6 +2229,13 @@ export const InspectionStandardScreen = () => {
         {...(isEditing ? { ariaLabel: t.panes.versionForm } : {})}
         banner={
           <>
+            {/* 기본 생략 N 인데 오늘 적용되는 확정 버전이 없으면 검사가 생략된다 — 막지 않고 알린다(사용자 결정 2026-12-08 · #475). */}
+            {skipNotice !== null && (
+              <p className="iqc-inspection-action-note" data-tone="info" role="status">
+                <Icon name="info" size={16} aria-hidden />
+                <span>{skipNotice}</span>
+              </p>
+            )}
             {isEditing && (
               <PlanActionBanner error={guideWrite.error} onReload={handleReloadVersionDetail} />
             )}

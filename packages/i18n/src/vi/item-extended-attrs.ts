@@ -125,7 +125,9 @@ export const itemExtendedAttrs: Translated<typeof ko.itemExtendedAttrs> = {
     defaultPackageCountNote:
       'Số kiện đóng gói trong một LOT quản lý vật tư. Kích thước LOT vật tư mặc định ÷ số kiện đóng gói phải ra số có tối đa 1 chữ số thập phân. Để trống cả hai thì tạo không có đóng gói.',
     inspectionRequiredSyncNote:
-      'Thay đổi cùng với ‘Bỏ qua mặc định’ IQC trong tiêu chuẩn kiểm tra. Nếu mặt hàng này chưa có tiêu chuẩn IQC riêng, tiêu chuẩn đó sẽ được tạo khi thay đổi; trước đó mặt hàng theo tiêu chuẩn IQC chung cho mọi mặt hàng.',
+      'Thay đổi cùng với ‘Bỏ qua mặc định’ IQC trong tiêu chuẩn kiểm tra. Nếu tiêu chuẩn IQC của mặt hàng này chưa có phiên bản đã xác nhận áp dụng hôm nay, khi nhập hàng sẽ bỏ qua kiểm tra.',
+    iqcPlanMissing: 'Chưa có tiêu chuẩn IQC đã xác nhận nên khi nhập hàng sẽ bỏ qua kiểm tra.',
+    openIqcPlan: 'Đăng ký tiêu chuẩn kiểm tra',
     values: {
       unspecified: 'Không chỉ định',
     },

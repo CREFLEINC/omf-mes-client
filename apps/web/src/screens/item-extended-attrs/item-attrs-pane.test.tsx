@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -289,5 +289,40 @@ describe('US5-1 ItemAttrsPane — 패키징 기본값 두 칸', () => {
     renderPane({ itemTypeCode: 'RAW_MATERIAL', fieldErrors: { defaultPackageUomId: message } });
 
     expect(screen.getByText(message)).toBeInTheDocument();
+  });
+});
+
+/* omf-all-around#475 — IQC 대상인데 확정 IQC 기준이 없으면 막지 않고 「입하 때 생략」을 알리고 검사 기준으로 보낸다. */
+describe('ItemAttrsPane — IQC 확정 기준 없음 안내', () => {
+  const on = { ...itemToAttrsFormValues(itemFixtures[0]!), inspectionRequired: true };
+  const notice = '확정된 IQC 검사 기준이 없어 입하 때 검사가 생략됩니다.';
+
+  it('IQC 대상이고 확정 기준이 없으면 안내와 「검사 기준 등록」 단추를 보이고, 누르면 옮긴다', async () => {
+    const onOpenIqcPlan = vi.fn();
+    const { user } = renderPane({ values: on, iqcPlanReady: false, onOpenIqcPlan });
+
+    expect(screen.getByRole('status')).toHaveTextContent(notice);
+    await user.click(screen.getByRole('button', { name: '검사 기준 등록' }));
+    expect(onOpenIqcPlan).toHaveBeenCalledTimes(1);
+  });
+
+  it('확정 기준이 있거나 · IQC 대상이 아니거나 · 모르면 안내하지 않는다', () => {
+    const cases: Partial<Parameters<typeof ItemAttrsPane>[0]>[] = [
+      { values: on, iqcPlanReady: true },
+      { values: { ...on, inspectionRequired: false }, iqcPlanReady: false },
+      { values: on },
+    ];
+    for (const overrides of cases) {
+      renderPane({ ...overrides, onOpenIqcPlan: vi.fn() });
+      expect(screen.queryByText(notice)).toBeNull();
+      expect(screen.queryByRole('button', { name: '검사 기준 등록' })).toBeNull();
+      cleanup();
+    }
+  });
+
+  it('검사 기준 화면 권한이 없으면 안내만 보이고 단추는 두지 않는다', () => {
+    renderPane({ values: on, iqcPlanReady: false });
+    expect(screen.getByText(notice)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '검사 기준 등록' })).toBeNull();
   });
 });

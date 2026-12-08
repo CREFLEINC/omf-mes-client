@@ -2926,6 +2926,11 @@ div.inspection-standard-cell-input > div {
   gap: var(--space-2);
 }
 
+/* 「IQC 대상」 옆 「검사 기준 등록」(#475) — 입력칸 폭(16rem)을 받지 않고 글자만큼. */
+.item-attrs-table td .item-attrs-inline > .item-attrs-action:not(label) {
+  width: auto;
+}
+
 .item-attrs-inline .item-attrs-inline > :first-child {
   width: 7rem !important;
 }

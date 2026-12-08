@@ -51715,6 +51715,8 @@ export interface components {
     ItemDetailResponse: {
       item: components['schemas']['Item'];
       editability: components['schemas']['Editability'];
+      /** @description 그 품목 전용 IQC 기준(사용 중)에 오늘 유효한 확정 버전(상태 CONFIRMED · 사용 중인 모든 공장의 현지 오늘이 적용 기간 안)이 있는가. 없으면 inspectionRequired 가 켜져 있어도 입하 IQC 는 생략(SKIPPED · DEFAULT)이다(omf-all-around#366) — 화면이 그 사실을 알리고 검사 기준 등록으로 보낸다. 설정은 막지 않는다(사용자 결정 2026-12-08). 근거: omf-all-around#475 */
+      iqcPlanReady: boolean;
     };
     /** @description uq_item_uom_conversion(item_id, from_uom_id, to_uom_id, effective_from) — 네 컬럼 조합 유일. ck_item_uom_distinct — 변환 전/후 단위가 같으면 불가. ck_item_uom_dates — 유효종료는 유효시작 이상(A-2 짝 제약) */
     ItemUomConversion: {

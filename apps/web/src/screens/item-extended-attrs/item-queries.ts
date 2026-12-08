@@ -133,3 +133,27 @@ export const useItemDetail = (itemId: number | null): UseQueryResult<ItemDetailR
     },
   });
 };
+
+/** 검사 기준 화면 — 「검사 기준 등록」(#475)이 옮기는 곳. */
+export const INSPECTION_STANDARD_PATH = '/master-data/inspection-standard';
+
+/**
+ * 품목의 IQC 검사 기준으로 갈 주소(#475) — 전용 IQC 기준이 있으면 그 기준을, 없으면 그 품목으로 「기준 추가」 창을 연다
+ * (라우팅 화면 PQC · 부품 IQC 검사의 「검사기준 설정」과 같은 주소 칸). 조회가 실패하면 그 품목의 IQC 기준 목록으로 간다.
+ */
+export const useIqcPlanPath = (): ((itemId: number) => Promise<string>) => {
+  const { client } = useApiClient();
+  return async (itemId) => {
+    try {
+      const { items } = await runRequest(() =>
+        client.GET('/quality/inspection-plans', { params: { query: { inspectionTypeCode: 'IQC', itemId } } }),
+      );
+      const [plan] = items;
+      return plan === undefined
+        ? `${INSPECTION_STANDARD_PATH}?new=IQC&newItem=${String(itemId)}`
+        : `${INSPECTION_STANDARD_PATH}?plan=${String(plan.inspectionPlanId)}`;
+    } catch {
+      return `${INSPECTION_STANDARD_PATH}?type=IQC&item=${String(itemId)}`;
+    }
+  };
+};
