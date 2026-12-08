@@ -559,7 +559,7 @@ export const RequestView = ({
       <Dialog
         className="dialog-icon-warning"
         open={pendingWarehouse !== null}
-        size="sm"
+        size="md"
         title={tr.warehouseChange.title}
         onClose={() => setPendingWarehouse(null)}
         footer={
