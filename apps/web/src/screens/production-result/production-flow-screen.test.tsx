@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { formatPlantDateTime } from '../../patterns/plant-time';
 import { PopIdentityProvider } from '../../patterns/pop-identity';
 import { setPrinterTerminal, terminalPrinterKey } from '../../patterns/pop-printer-choice';
 import {
@@ -375,7 +374,8 @@ describe('ProductionFlowScreen', () => {
     expect(within(actionBarNow()).queryByRole('button', { name: t.flow.work.toGood })).toBeNull();
     expect(screen.getByLabelText(t.flow.quantity.actual)).toHaveValue('12');
     const defects = screen.getByRole('region', { name: t.flow.defects.title });
-    expect(within(defects).getByText(t.flow.defects.emptyRows)).toBeInTheDocument();
+    /* 이 작업지시에는 불량 유형이 없다 — 미리 펼칠 줄도 없다. */
+    expect(within(defects).queryAllByRole('listitem')).toHaveLength(0);
     expect(writes).toHaveLength(0);
 
     const output = outputNow();
@@ -789,8 +789,34 @@ describe('ProductionFlowScreen', () => {
         });
       },
     };
+    /* LOT별 현황이 읽는 작업지시 LOT 전부 — 마감하면 그 LOT 이 마감으로 바뀐다. */
+    const allLotsRoute: StubRoute = {
+      match: (request) =>
+        pathOf(request) === '/trace/lots' &&
+        new URL(request.url).searchParams.get('size') === '200',
+      respond: () =>
+        jsonResponse({
+          items: [
+            {
+              lotId: LOT_ID,
+              lotNo: LOT_NO,
+              itemId: 101,
+              lotTypeCode: 'PRODUCTION',
+              plantId: 1,
+              initialQty: 12,
+              uomId: 1,
+              sourceTypeCode: 'WORK_ORDER',
+              sourceId: WORK_ORDER_ID,
+              statusCode: 'NORMAL',
+              lifecycleStatusCode: 'ACTIVE',
+              completedAt: isCompleted ? '2026-11-16T05:29:13.000Z' : null,
+            },
+          ],
+          page: { page: 1, size: 200, total: 1 },
+        }),
+    };
     const user = userEvent.setup();
-    renderScreen([], [completeRoute, completedRoute]);
+    renderScreen([], [completeRoute, completedRoute, allLotsRoute]);
 
     const output = await findOutput();
     await waitFor(() => expect(output).toBeEnabled());
@@ -799,8 +825,9 @@ describe('ProductionFlowScreen', () => {
     await waitFor(() => expect(scan).toBeEnabled());
     await user.type(scan, LOT_NO);
 
-    const tag = await screen.findByText(t.flow.currentLot.justCompleted);
-    expect(tag.closest('li')).toHaveClass('is-new');
+    /* LOT별 현황의 그 LOT 줄 상태가 「마감 완료」다. */
+    const rounds = screen.getByRole('region', { name: t.flow.rounds.title });
+    expect(await within(rounds).findByText(t.flow.currentLot.justCompleted)).toBeInTheDocument();
 
     /* 아무 버튼이나 누르면(누르는 순간) 거둔다. */
     fireEvent.pointerDown(screen.getAllByRole('button')[0]!);
@@ -1295,67 +1322,114 @@ describe('ProductionFlowScreen', () => {
     expect(complete?.headers.get('If-Match')).not.toBeNull();
   });
 
-  it('마감 LOT 팝업은 서버 페이지 경계에서 [이전]과 [다음]으로 이동한다', async () => {
-    const writes: Request[] = [];
-    const requestedPages: number[] = [];
-    const completedRoute: StubRoute = {
-      match: (request) => {
-        const url = new URL(request.url);
-        return pathOf(request) === '/trace/lots' && url.searchParams.get('completed') === 'true';
-      },
-      respond: (request) => {
-        const page = Number(new URL(request.url).searchParams.get('page'));
-        requestedPages.push(page);
+  /*
+   * LOT별 현황(사용자 지시 2026-12-09) — 작업지시의 LOT 마다 기준 · 양품 · 불량 · 상태. 양품 · 불량은 실적의 LOT
+   * 배분으로 세고, 불량만 등록한 실적은 「LOT 없이 등록한 불량」으로 따로 보인다.
+   */
+  it('LOT별 현황은 No. 와 LOT 마다 기준 · 양품 · 불량 · 상태, 합계를 보인다', async () => {
+    const lotOf = (lotId: number, extra: Record<string, unknown>) => ({
+      lotId,
+      lotNo: `LOT-R-${String(lotId)}`,
+      itemId: 101,
+      lotTypeCode: 'PRODUCTION',
+      plantId: 1,
+      initialQty: 12,
+      uomId: 1,
+      sourceTypeCode: 'WORK_ORDER',
+      sourceId: WORK_ORDER_ID,
+      statusCode: 'NORMAL',
+      completedAt: null,
+      ...extra,
+    });
+    const resultOf = (id: number, lotId: number | null, good: number, defect: number) => ({
+      productionResultId: id,
+      productionResultNo: `R-${String(id)}`,
+      workOrderId: WORK_ORDER_ID,
+      resultSequence: id,
+      goodQty: good,
+      defectQty: defect,
+      holdQty: 0,
+      scrapQty: 0,
+      reworkQty: 0,
+      uomId: 1,
+      resultSourceCode: 'MANUAL',
+      occurredAt: '2026-12-09T08:00:00+07:00',
+      workerId: 1,
+      statusCode: 'CONFIRMED',
+      lotAllocations: lotId === null ? [] : [{ lotId, lotNo: 'x', allocatedQty: good }],
+      defects:
+        defect === 0
+          ? []
+          : [
+              {
+                defectRecordId: id,
+                defectCodeId: 11,
+                defectCode: 'A01',
+                defectName: '긁힘',
+                qty: defect,
+              },
+            ],
+    });
+    renderScreen(
+      [],
+      [
+        {
+          match: (request) =>
+            pathOf(request) === '/trace/lots' &&
+            new URL(request.url).searchParams.get('size') === '200',
+          respond: () =>
+            jsonResponse({
+              items: [
+                lotOf(LOT_ID + 1, { lifecycleStatusCode: 'WAITING' }),
+                lotOf(LOT_ID, { lifecycleStatusCode: 'ACTIVE' }),
+                lotOf(LOT_ID - 1, {
+                  lifecycleStatusCode: 'ACTIVE',
+                  completedAt: '2026-12-09T07:00:00+07:00',
+                }),
+              ],
+              page: { page: 1, size: 200, total: 3 },
+            }),
+        },
+        {
+          match: (request) =>
+            request.method === 'GET' && pathOf(request) === '/production/production-results',
+          respond: () =>
+            jsonResponse({
+              items: [resultOf(1, LOT_ID - 1, 12, 2), resultOf(2, null, 0, 3)],
+              page: { page: 1, size: 200, total: 2 },
+            }),
+        },
+      ],
+    );
 
-        return jsonResponse({
-          items: [
-            {
-              lotId: page,
-              lotNo: `LOT-CLOSED-${String(page)}`,
-              itemId: 101,
-              lotTypeCode: 'PRODUCTION',
-              plantId: 1,
-              initialQty: 12,
-              uomId: 1,
-              sourceTypeCode: 'WORK_ORDER',
-              sourceId: WORK_ORDER_ID,
-              statusCode: 'NORMAL',
-              completedAt: '2026-11-16T05:29:13.000Z',
-              workOrderSequenceNo: page,
-              workOrderLotCount: 21,
-            },
-          ],
-          page: { page, size: 20, total: 21 },
-        });
-      },
-    };
-    const user = userEvent.setup();
-    renderScreen(writes, [completedRoute]);
-
-    /* 마감된 LOT 은 왼쪽 구획에 목록으로 늘 보인다(2026-11-16, 종전 [보기] 창). */
-    expect(await screen.findByText('LOT-CLOSED-1')).toBeVisible();
-    /* 마감 일시를 함께 보인다(공장 시각). */
+    const rounds = await screen.findByRole('region', { name: t.flow.rounds.title });
+    expect(await within(rounds).findByText(t.flow.rounds.progress(1, 3))).toBeInTheDocument();
+    const rows = () =>
+      within(within(rounds).getAllByRole('table')[0] as HTMLElement)
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) =>
+          within(row)
+            .getAllByRole('cell')
+            .map((cell) => cell.textContent),
+        );
+    await waitFor(() =>
+      expect(rows()).toEqual([
+        ['1', '12', '12', '2', t.flow.rounds.states.done],
+        ['2', '12', '0', '0', t.flow.rounds.states.current],
+        ['3', '12', '-', '-', t.flow.rounds.states.waiting],
+      ]),
+    );
+    /* 지금 LOT 줄을 강조한다. */
+    expect(within(rounds).getAllByRole('row')[2]).toHaveAttribute('aria-current', 'step');
+    /* 불량만 등록한 실적은 따로 한 줄 · 합계에는 들어간다. */
+    const foot = within(rounds).getAllByRole('table')[1] as HTMLElement;
     expect(
-      screen.getByText(formatPlantDateTime('2026-11-16T05:29:13.000Z') ?? ''),
-    ).toBeInTheDocument();
-    /* 쪽 넘김은 공통 「총 N건 ‹ 1 / 3 ›」(#295 규칙 1). */
-    const pager = () => screen.getByRole('navigation', { name: t.flow.currentLot.pageNav });
+      within(foot).getByRole('rowheader', { name: t.flow.rounds.unassigned }).closest('tr'),
+    ).toHaveTextContent('3');
     expect(
-      within(pager()).getByRole('button', { name: messages.popUniform.pager.prev }),
-    ).toBeDisabled();
-    const pageDown = within(pager()).getByRole('button', { name: messages.popUniform.pager.next });
-    expect(pageDown).toBeEnabled();
-
-    await user.click(pageDown);
-    expect(await screen.findByText('LOT-CLOSED-2')).toBeVisible();
-    expect(
-      within(pager()).getByRole('button', { name: messages.popUniform.pager.prev }),
-    ).toBeEnabled();
-    expect(
-      within(pager()).getByRole('button', { name: messages.popUniform.pager.next }),
-    ).toBeDisabled();
-    /* 넘긴 쪽은 서버에 묻는다. */
-    expect([...new Set(requestedPages)]).toEqual([1, 2]);
+      within(foot).getByRole('rowheader', { name: t.flow.rounds.total }).closest('tr'),
+    ).toHaveTextContent(/36\s*12\s*5/u);
   });
 
   it('인식표 부족분 1001장은 1000장과 1장 발번으로 나눠 연속 처리한다', async () => {
@@ -1892,9 +1966,9 @@ describe('ProductionFlowScreen — 긴급 표식', () => {
       }),
   };
 
-  /* W/O·공정·긴급은 머리줄이 아니라 왼쪽 구획 제목 아래 한 줄에 선다(#291 · #295 시안). */
+  /* W/O·공정·긴급은 머리줄이 아니라 왼쪽 구획 제목 아래 이름표 칸에 선다(#291 · #295 시안). */
   const header = async (): Promise<HTMLElement> =>
-    (await screen.findByText(/WO-SYN-001/)).closest('p') as HTMLElement;
+    (await screen.findByText(/WO-SYN-001/)).closest('dd') as HTMLElement;
 
   it('긴급 작업지시면 상자 제목에 긴급을 세운다', async () => {
     renderScreen([], [emergencyWorkOrder]);
@@ -2457,18 +2531,14 @@ describe('ProductionFlowScreen · 자동 종료는 한 번만 나간다', () => 
     expect(screen.queryByText(t.flow.quantity.invalid)).not.toBeInTheDocument();
     expect(screen.getByText(t.flow.work.noLot)).toBeInTheDocument();
     /*
-     * 불량만 등록하는 화면이다 — 「실적 입력」 제목 없이 불량 줄 1개가 미리 서고, 숫자판은 그 줄 수량을 받는다
-     * (사용자 지시 2026-11-16, 종전 ② 불량 등록 단계와 같게).
+     * 불량만 등록하는 화면이다 — 「실적 입력」 제목 없이 불량 구획만 선다. 이 공정에는 불량 유형이 없어 미리 펼칠
+     * 줄도 없다(유형이 있으면 미리 펼친 첫 줄을 숫자판이 받는다 — 아래 「생산할 LOT이 없어도」).
      */
     expect(
       screen.queryByRole('heading', { name: t.flow.work.steps.input }),
     ).not.toBeInTheDocument();
     const defects = screen.getByRole('region', { name: t.flow.defects.title });
-    expect(await within(defects).findAllByRole('listitem')).toHaveLength(1);
-    /* 키패드는 그 줄 수량을 받는다 — 양품 칸이 없다. */
-    expect(
-      screen.getByRole('group', { name: messages.popUniform.keypad.region }),
-    ).toHaveTextContent(t.flow.defects.row(1));
+    expect(within(defects).queryAllByRole('listitem')).toHaveLength(0);
     /* 생산할 LOT 이 없으면 하단 주 버튼은 [작업지시 마감] 하나다 — [LOT 라벨 출력]은 두지 않는다(개선 명세 ④-2). */
     expect(screen.queryByRole('button', { name: t.flow.output.issue })).not.toBeInTheDocument();
   });
@@ -2736,33 +2806,36 @@ describe('ProductionFlowScreen 불량', () => {
               parentDefectCodeId: 1,
               isActive: true,
             },
+            /* 미리 펼치는 유형은 여섯이다 — 일곱째부터는 [불량 추가]로 더한다. */
+            ...['변형', '이물', '미성형', '버', '흑점', '기포'].map((defectName, index) => ({
+              defectCodeId: 13 + index,
+              defectCode: `A${String(3 + index).padStart(2, '0')}`,
+              defectName,
+              parentDefectCodeId: 1,
+              isActive: true,
+            })),
           ],
-          page: { page: 1, size: 200, total: 3 },
+          page: { page: 1, size: 200, total: 9 },
         }),
     },
   ];
 
   /*
-   * 유형은 줄의 고르기 칸(#295 — PopSelect)에서 고른다. 창이 열려 있지 않으면 비어 있는 마지막 줄의 칸을 연다.
+   * 자주 나는 유형 여섯은 처음부터 줄로 서 있다(사용자 지시 2026-12-09) — 줄을 누르거나 수량 칸에 바로 친다.
+   * 나머지는 [불량 추가] → 유형 선택 창에서 고른다.
    */
-  const emptyTypeFields = () =>
-    within(defectSection())
-      .queryAllByRole('combobox', { name: t.flow.defects.type })
-      .filter((field) => field.textContent?.includes(t.flow.defects.choose) === true);
-  const pickDefect = async (user: ReturnType<typeof userEvent.setup>, minor: string) => {
-    if (screen.queryByRole('dialog') === null) {
-      const empty = emptyTypeFields();
-      await user.click(empty[empty.length - 1] as HTMLElement);
-    }
+  const defectName = (minor: string) => `외관 › ${minor}`;
+  const defectRow = (minor: string) =>
+    within(defectSection()).getByRole('listitem', { name: defectName(minor) });
+  const defectQty = (minor: string) =>
+    within(defectRow(minor)).getByLabelText(`${defectName(minor)} ${t.flow.defects.qty}`);
+  const addDefectType = async (user: ReturnType<typeof userEvent.setup>, minor: string) => {
+    await user.click(within(defectSection()).getByRole('combobox', { name: t.flow.defects.type }));
     const dialog = await screen.findByRole('dialog', {
       name: messages.popChrome.selectDialog.title(t.flow.defects.type),
     });
-    await user.click(within(dialog).getByRole('option', { name: `외관 › ${minor}` }));
+    await user.click(within(dialog).getByRole('option', { name: defectName(minor) }));
   };
-  /* 빈 줄이 있으면(LOT 없을 때 미리 둔 줄) 그 줄의 유형 칸을, 아니면 [불량 추가]를 누른다. */
-  const addDefectButton = () =>
-    emptyTypeFields()[0] ??
-    within(defectSection()).getByRole('button', { name: t.flow.defects.add });
   const openDefectStep = async () => {
     await screen.findByRole('region', { name: t.flow.defects.title });
   };
@@ -2779,15 +2852,15 @@ describe('ProductionFlowScreen 불량', () => {
     renderScreen(writes, defectRoutes);
     await openDefectStep();
 
-    await user.click(addDefectButton());
-    await pickDefect(user, '긁힘');
-    const row = within(defectSection()).getByRole('listitem', { name: t.flow.defects.row(1) });
-    expect(within(row).getByRole('combobox', { name: t.flow.defects.type })).toHaveTextContent(
-      '외관 › 긁힘',
-    );
-    /* 줄을 더하면 키패드가 그 줄의 수량 칸에 친다. */
+    /* 미리 펼친 여섯 유형이 줄로 서 있다 — 대분류가 하나라 줄에는 상세 이름만 보인다. */
+    expect(within(defectSection()).getAllByRole('listitem')).toHaveLength(6);
+    expect(defectRow('긁힘')).toHaveTextContent('긁힘');
+    expect(defectRow('긁힘')).not.toHaveTextContent('외관');
+    /* 줄을 누르면 키패드가 그 줄의 수량 칸에 친다. */
+    await user.click(defectRow('긁힘'));
     await user.click(screen.getByRole('button', { name: '3' }));
-    expect(within(row).getByLabelText(t.flow.defects.qty)).toHaveValue('3');
+    expect(defectQty('긁힘')).toHaveValue('3');
+    expect(within(defectSection()).getByText(t.flow.defects.total('3 EA'))).toBeInTheDocument();
 
     const output = outputNow();
     await waitFor(() => expect(output).toBeEnabled());
@@ -2816,9 +2889,7 @@ describe('ProductionFlowScreen 불량', () => {
     await waitFor(() => expect(good).toBeEnabled());
     await user.clear(good);
     await user.type(good, '0');
-    await user.click(addDefectButton());
-    await pickDefect(user, '찍힘');
-    await user.type(within(defectSection()).getByLabelText(t.flow.defects.qty), '2');
+    await user.type(defectQty('찍힘'), '2');
 
     /* 양품 없이 불량만이면 ① 의 [확인]이 라벨 없이 불량만 등록한다(사용자 지시 2026-11-16 · 2026-11-19, omf-all-around#481). */
     expect(screen.queryByRole('button', { name: t.flow.output.issue })).not.toBeInTheDocument();
@@ -2841,7 +2912,8 @@ describe('ProductionFlowScreen 불량', () => {
     );
     expect(body).not.toHaveProperty('lotAllocations');
     expect(writes.some((write) => pathOf(write) === '/app/document-issues')).toBe(false);
-    expect(within(defectSection()).queryByRole('listitem')).toBeNull();
+    /* 줄은 그대로 두고 수량만 비운다. */
+    expect(defectQty('찍힘')).toHaveValue('');
   });
 
   /* [불량 등록]은 확인 창을 거친다 — 취소하면 저장하지 않고 줄도 그대로다(사용자 지시 2026-11-16). */
@@ -2853,9 +2925,7 @@ describe('ProductionFlowScreen 불량', () => {
     await waitFor(() => expect(good).toBeEnabled());
     await user.clear(good);
     await user.type(good, '0');
-    await user.click(addDefectButton());
-    await pickDefect(user, '찍힘');
-    await user.type(within(defectSection()).getByLabelText(t.flow.defects.qty), '2');
+    await user.type(defectQty('찍힘'), '2');
 
     const saveOnly = outputNow();
     await waitFor(() => expect(saveOnly).toBeEnabled());
@@ -2867,37 +2937,40 @@ describe('ProductionFlowScreen 불량', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(writes.some((write) => pathOf(write) === '/production/production-results')).toBe(false);
-    expect(within(defectSection()).getAllByRole('listitem')).toHaveLength(1);
+    expect(defectQty('찍힘')).toHaveValue('2');
   });
 
-  it('불량을 등록하면 「이미 등록된 불량 유형」 안내도 거둔다', async () => {
+  it('[불량 추가]는 화면에 없는 유형만 고르게 하고, 더한 줄은 뒤에 붙어 키패드가 받는다', async () => {
     const writes: Request[] = [];
     const user = userEvent.setup();
     renderScreen(writes, defectRoutes);
-    const good = await screen.findByLabelText(t.flow.quantity.actual);
-    await waitFor(() => expect(good).toBeEnabled());
-    await user.clear(good);
-    await user.type(good, '0');
-    await user.click(addDefectButton());
-    await pickDefect(user, '찍힘');
-    await user.type(within(defectSection()).getByLabelText(t.flow.defects.qty), '2');
-    await user.click(within(defectSection()).getByRole('button', { name: t.flow.defects.add }));
-    await pickDefect(user, '찍힘');
-    expect(within(defectSection()).getByRole('status')).toHaveTextContent(t.flow.defects.duplicate);
+    await openDefectStep();
+    await waitFor(() => expect(within(defectSection()).getAllByRole('listitem')).toHaveLength(6));
 
-    const saveOnly = outputNow();
-    await waitFor(() => expect(saveOnly).toBeEnabled());
-    await user.click(saveOnly);
-    await user.click(
-      within(await screen.findByRole('dialog')).getByRole('button', {
-        name: t.flow.defects.confirmSave,
+    await user.click(within(defectSection()).getByRole('combobox', { name: t.flow.defects.type }));
+    const dialog = await screen.findByRole('dialog', {
+      name: messages.popChrome.selectDialog.title(t.flow.defects.type),
+    });
+    /* 미리 펼친 유형은 후보에 없다. */
+    expect(
+      within(dialog)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual([defectName('흑점'), defectName('기포')]);
+    await user.click(within(dialog).getByRole('option', { name: defectName('흑점') }));
+
+    const rows = within(defectSection()).getAllByRole('listitem');
+    expect(rows).toHaveLength(7);
+    expect(rows[6]).toHaveAccessibleName(defectName('흑점'));
+    await user.click(screen.getByRole('button', { name: '4' }));
+    expect(defectQty('흑점')).toHaveValue('4');
+    /* 더한 줄만 뺄 수 있다. */
+    expect(
+      within(defectRow('흑점')).getByRole('button', {
+        name: t.flow.defects.remove(defectName('흑점')),
       }),
-    );
-
-    /* 리뷰 지적 2026-11-16 — 줄이 비면 안내도 근거가 없다. */
-    await waitFor(() =>
-      expect(screen.queryByText(t.flow.defects.duplicate)).not.toBeInTheDocument(),
-    );
+    ).toBeInTheDocument();
+    expect(within(defectRow('긁힘')).queryByRole('button')).toBeNull();
   });
 
   it('작업 지시량을 달성했고 LOT 이 없으면 두 안내를 한 줄로 말한다', async () => {
@@ -2937,7 +3010,7 @@ describe('ProductionFlowScreen 불량', () => {
 
   /*
    * omf-all-around#477 — 작업을 끝내 LOT 이 없으면(마감된 LOT 이 있음) 불량 칸을 펼치지 않고 [작업지시 마감]으로
-   * 이끈다. [불량 등록]을 누르면 종전처럼 불량 줄 1개가 미리 선 불량 칸이 열린다.
+   * 이끈다. [불량 등록]을 누르면 미리 펼친 유형 줄이 선 불량 칸이 열리고 숫자판은 첫 줄을 받는다.
    */
   it('마감된 LOT 이 있고 남은 LOT 이 없으면 불량 칸을 접고 [불량 등록]으로 연다', async () => {
     const user = userEvent.setup();
@@ -2983,10 +3056,12 @@ describe('ProductionFlowScreen 불량', () => {
     await user.click(open);
 
     const defects = await screen.findByRole('region', { name: t.flow.defects.title });
-    expect(await within(defects).findAllByRole('listitem')).toHaveLength(1);
-    expect(
-      screen.getByRole('group', { name: messages.popUniform.keypad.region }),
-    ).toHaveTextContent(t.flow.defects.row(1));
+    expect(await within(defects).findAllByRole('listitem')).toHaveLength(6);
+    await waitFor(() =>
+      expect(
+        screen.getByRole('group', { name: messages.popUniform.keypad.region }),
+      ).toHaveTextContent(defectName('긁힘')),
+    );
     expect(
       within(actionBarNow()).getByRole('button', { name: t.flow.woClose.button }),
     ).toBeInTheDocument();
@@ -3004,8 +3079,7 @@ describe('ProductionFlowScreen 불량', () => {
     await screen.findByText(NO_LOT_TEXT);
 
     expect(screen.queryByLabelText(t.flow.quantity.actual)).not.toBeInTheDocument();
-    await user.click(addDefectButton());
-    await pickDefect(user, '찍힘');
+    await user.click(defectRow('찍힘'));
     /* 키보드 없는 단말도 화면 숫자판으로 불량 수량을 넣는다. */
     await user.click(screen.getByRole('button', { name: '2' }));
 
@@ -3026,27 +3100,6 @@ describe('ProductionFlowScreen 불량', () => {
     expect(body).not.toHaveProperty('lotAllocations');
   });
 
-  it('이미 있는 불량 유형을 고르면 줄을 만들지 않고 안내 라벨만 띄운다', async () => {
-    const user = userEvent.setup();
-    renderScreen([], defectRoutes);
-    await openDefectStep();
-
-    await user.click(addDefectButton());
-    await pickDefect(user, '긁힘');
-    await user.click(screen.getByRole('button', { name: '1' }));
-    await user.click(within(defectSection()).getByRole('button', { name: t.flow.defects.add }));
-    await pickDefect(user, '긁힘');
-
-    /* 사용자 지시 2026-11-16 — 같은 유형의 두 번째 줄은 생기지 않고 안내만 선다. 넣은 줄은 그대로다. */
-    expect(within(defectSection()).getAllByRole('listitem')).toHaveLength(1);
-    /* 그 유형이 있는 줄을 강조한다. */
-    expect(
-      within(defectSection()).getByRole('listitem', { name: t.flow.defects.row(1) }),
-    ).toHaveClass('is-duplicate');
-    expect(within(defectSection()).getByRole('status')).toHaveTextContent(t.flow.defects.duplicate);
-    expect(outputNow()).toBeEnabled();
-  });
-
   it('연결이 끊겨도 불량만 저장은 큐에 넣는 즉시 끝나고 다음 입력을 받는다', async () => {
     vi.spyOn(globalThis.navigator, 'onLine', 'get').mockReturnValue(false);
     const writes: Request[] = [];
@@ -3057,9 +3110,7 @@ describe('ProductionFlowScreen 불량', () => {
 
     await user.clear(good);
     await user.type(good, '0');
-    await user.click(addDefectButton());
-    await pickDefect(user, '긁힘');
-    await user.type(within(defectSection()).getByLabelText(t.flow.defects.qty), '2');
+    await user.type(defectQty('긁힘'), '2');
     await user.click(outputNow());
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', {
@@ -3068,10 +3119,12 @@ describe('ProductionFlowScreen 불량', () => {
     );
 
     expect(await screen.findByText(t.flow.defects.queued)).toBeInTheDocument();
-    expect(within(defectSection()).queryByRole('listitem')).toBeNull();
+    expect(defectQty('긁힘')).toHaveValue('');
     expect(writes.some((write) => pathOf(write) === '/production/production-results')).toBe(false);
     /* 잠그지 않는다 — 바로 다음 불량을 넣을 수 있다. */
-    expect(within(defectSection()).getByRole('button', { name: t.flow.defects.add })).toBeEnabled();
+    expect(
+      within(defectSection()).getByRole('combobox', { name: t.flow.defects.type }),
+    ).toBeEnabled();
     expect(JSON.parse(globalThis.localStorage.getItem(STORAGE_KEY) ?? '[]')).toHaveLength(1);
     vi.restoreAllMocks();
   });
@@ -3082,13 +3135,12 @@ describe('ProductionFlowScreen 불량', () => {
     const good = await screen.findByLabelText(t.flow.quantity.actual);
     await waitFor(() => expect(good).toBeEnabled());
 
-    await user.click(addDefectButton());
-    await pickDefect(user, '긁힘');
+    await user.click(defectRow('긁힘'));
     /* 맨 오른쪽 「수량」 키패드가 지금 넣는 칸을 이름으로 말한다(#295 규칙 8). */
     const keypad = () => screen.getByRole('group', { name: messages.popUniform.keypad.region });
     expect(keypad()).toHaveTextContent('외관 › 긁힘');
     await user.click(screen.getByRole('button', { name: '5' }));
-    expect(within(defectSection()).getByLabelText(t.flow.defects.qty)).toHaveValue('5');
+    expect(defectQty('긁힘')).toHaveValue('5');
 
     /* 같은 화면의 양품 칸을 누르면 숫자판은 양품 칸에 친다(omf-all-around#481). 불량 줄은 그대로다. */
     await user.click(good);
@@ -3097,62 +3149,35 @@ describe('ProductionFlowScreen 불량', () => {
     expect(screen.getByRole('button', { name: '.' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: '1' }));
     expect(good).toHaveValue('121');
-    expect(within(defectSection()).getAllByRole('listitem')).toHaveLength(1);
-    expect(within(defectSection()).getByLabelText(t.flow.defects.qty)).toHaveValue('5');
-    expect(
-      within(defectSection()).getByRole('combobox', { name: t.flow.defects.type }),
-    ).toHaveTextContent('외관 › 긁힘');
+    expect(defectQty('긁힘')).toHaveValue('5');
 
     /* 불량 수량 칸을 다시 누르면 숫자판은 그 줄에 친다. */
-    await user.click(within(defectSection()).getByLabelText(t.flow.defects.qty));
+    await user.click(defectQty('긁힘'));
     expect(keypad()).toHaveTextContent('외관 › 긁힘');
     await user.click(screen.getByRole('button', { name: '3' }));
-    expect(within(defectSection()).getByLabelText(t.flow.defects.qty)).toHaveValue('53');
+    expect(defectQty('긁힘')).toHaveValue('53');
     expect(good).toHaveValue('121');
   });
 
   /*
-   * 빈 필수 칸은 글 대신 빨간 테두리로 말한다(#295 규칙 4 — 「불량 1: 유형을 골라 주세요」 같은 글은 두지 않는다).
-   * 값을 넣으면 테두리가 사라진다. 저장이 잠기는 기준은 그대로다.
+   * 미리 펼친 줄은 수량이 비어 있어도 「불량 없음」이다 — 빨간 테두리도, 잠금도 없다(사용자 지시 2026-12-09).
+   * 0 처럼 쓸 수 없는 값을 치면 그 칸만 빨간 테두리로 말하고 출력을 잠근다.
    */
-  it('덜 채운 불량 줄은 빈 칸을 빨간 테두리로 보이고 출력을 잠근다', async () => {
+  it('빈 불량 줄은 저장을 막지 않고, 0 같은 잘못된 수량만 빨간 테두리로 잠근다', async () => {
     const user = userEvent.setup();
     renderScreen([], defectRoutes);
     await openDefectStep();
-    /* 불량 줄은 미리 두지 않는다(omf-all-around#481) — 불량이 없으면 그대로 [확인]을 누른다. */
-    expect(within(defectSection()).queryAllByRole('listitem')).toHaveLength(0);
+    await waitFor(() => expect(within(defectSection()).getAllByRole('listitem')).toHaveLength(6));
     await waitFor(() => expect(outputNow()).toBeEnabled());
+    expect(defectQty('긁힘')).not.toHaveAttribute('aria-invalid');
 
-    /* [불량 추가]는 빈 줄을 하나 더한다(시안). 손대지 않은 빈 줄은 없는 줄로 본다(사용자 지시 2026-11-19). */
-    await user.click(within(defectSection()).getByRole('button', { name: t.flow.defects.add }));
-    expect(within(defectSection()).getAllByRole('listitem')).toHaveLength(1);
-    expect(screen.queryByText('불량 유형을 골라 주세요')).not.toBeInTheDocument();
-    expect(screen.queryByText(/불량 1:/u)).not.toBeInTheDocument();
-    expect(outputNow()).toBeEnabled();
-    const row = () =>
-      within(defectSection()).getByRole('listitem', { name: t.flow.defects.row(1) });
-    expect(within(row()).getByRole('combobox', { name: t.flow.defects.type })).toHaveAttribute(
-      'aria-invalid',
-      'true',
-    );
-    expect(within(row()).getByLabelText(t.flow.defects.qty)).toHaveAttribute(
-      'aria-invalid',
-      'true',
-    );
-
-    await pickDefect(user, '긁힘');
-    /* 유형을 고르면 그 칸의 빨간 테두리가 사라지고, 수량 칸은 남는다. */
-    expect(within(row()).getByRole('combobox', { name: t.flow.defects.type })).not.toHaveAttribute(
-      'aria-invalid',
-    );
-    expect(within(row()).getByLabelText(t.flow.defects.qty)).toHaveAttribute(
-      'aria-invalid',
-      'true',
-    );
+    await user.click(defectRow('긁힘'));
+    await user.click(screen.getByRole('button', { name: '0' }));
+    expect(defectQty('긁힘')).toHaveAttribute('aria-invalid', 'true');
     expect(outputNow()).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: '2' }));
-    expect(within(row()).getByLabelText(t.flow.defects.qty)).not.toHaveAttribute('aria-invalid');
+    expect(defectQty('긁힘')).not.toHaveAttribute('aria-invalid');
     await waitFor(() => expect(outputNow()).toBeEnabled());
   });
 
@@ -3194,16 +3219,13 @@ describe('ProductionFlowScreen 불량', () => {
     ]);
     await openDefectStep();
 
-    await user.click(addDefectButton());
-    await pickDefect(user, '긁힘');
+    await user.type(defectQty('긁힘'), '4');
     release();
 
     await waitFor(() =>
       expect(writes.some((write) => pathOf(write) === '/production/production-results')).toBe(true),
     );
-    expect(
-      within(defectSection()).getByRole('listitem', { name: t.flow.defects.row(1) }),
-    ).toBeInTheDocument();
+    expect(defectQty('긁힘')).toHaveValue('4');
   });
 
   it('단말 권한으로 서버가 실적을 거부하면(401) 서버 문구를 그대로 보인다', async () => {
@@ -3236,9 +3258,7 @@ describe('ProductionFlowScreen 불량', () => {
     await waitFor(() => expect(good).toBeEnabled());
     await user.clear(good);
     await user.type(good, '0');
-    await user.click(addDefectButton());
-    await pickDefect(user, '긁힘');
-    await user.type(within(defectSection()).getByLabelText(t.flow.defects.qty), '2');
+    await user.type(defectQty('긁힘'), '2');
     await user.click(outputNow());
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', {
@@ -3272,9 +3292,7 @@ describe('ProductionFlowScreen 불량', () => {
       ],
     );
     await openDefectStep();
-    await user.click(addDefectButton());
-    await pickDefect(user, '긁힘');
-    await user.type(within(defectSection()).getByLabelText(t.flow.defects.qty), '2');
+    await user.type(defectQty('긁힘'), '2');
     const output = outputNow();
     await waitFor(() => expect(output).toBeEnabled());
     await user.click(output);
@@ -3314,9 +3332,7 @@ describe('ProductionFlowScreen 불량', () => {
     await waitFor(() => expect(good).toBeEnabled());
     await user.clear(good);
     await user.type(good, '0');
-    await user.click(addDefectButton());
-    await pickDefect(user, '긁힘');
-    await user.type(within(defectSection()).getByLabelText(t.flow.defects.qty), '2');
+    await user.type(defectQty('긁힘'), '2');
     await user.click(outputNow());
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', {
@@ -3352,9 +3368,7 @@ describe('ProductionFlowScreen 불량', () => {
     await waitFor(() => expect(good).toBeEnabled());
     await user.clear(good);
     await user.type(good, '0');
-    await user.click(addDefectButton());
-    await pickDefect(user, '긁힘');
-    await user.type(within(defectSection()).getByLabelText(t.flow.defects.qty), '2');
+    await user.type(defectQty('긁힘'), '2');
   };
 
   /*
@@ -3371,10 +3385,8 @@ describe('ProductionFlowScreen 불량', () => {
     await user.type(good, '0');
     expect(screen.getByText(t.flow.quantity.invalid)).toBeInTheDocument();
 
-    await user.click(addDefectButton());
+    await user.type(defectQty('긁힘'), '2');
     expect(screen.queryByText(t.flow.quantity.invalid)).not.toBeInTheDocument();
-    await pickDefect(user, '긁힘');
-    await user.type(within(defectSection()).getByLabelText(t.flow.defects.qty), '2');
 
     await user.click(outputNow());
     const dialog = await screen.findByRole('dialog');
@@ -3881,9 +3893,11 @@ describe('ProductionFlowScreen 현재 LOT', () => {
     const user = userEvent.setup();
     renderScreen(writes, [
       {
+        /* 현재 LOT 조회만 받는다 — LOT별 현황의 전체 LOT 조회는 기본 경로로 간다. */
         match: (request) =>
           pathOf(request) === '/trace/lots' &&
-          new URL(request.url).searchParams.get('completed') !== 'true',
+          new URL(request.url).searchParams.get('completed') !== 'true' &&
+          new URL(request.url).searchParams.get('size') !== '200',
         respond: (request) => {
           currentOnly.push(new URL(request.url).searchParams.get('currentOnly') ?? '');
           const lot = completed ? lotRow(NEXT_LOT_ID, NEXT_LOT_NO) : lotRow(LOT_ID, LOT_NO);
@@ -3999,7 +4013,7 @@ describe('ProductionFlowScreen 현재 LOT', () => {
         {
           match: (request) =>
             pathOf(request) === '/trace/lots' &&
-            new URL(request.url).searchParams.get('completed') !== 'true',
+            new URL(request.url).searchParams.get('currentOnly') === 'true',
           respond: () => {
             attempts += 1;
             return attempts === 1
@@ -4042,7 +4056,7 @@ describe('ProductionFlowScreen — 보조 동작 자리', () => {
   const bar = () => screen.getByRole('region', { name: messages.screenPatterns.actionBar.region });
   /* 왼쪽 「현재 LOT」 구획 — 제목은 품목 이름이라 「마감된 LOT」 목록이 든 구획으로 찾는다. */
   const findLotPane = async (): Promise<HTMLElement> =>
-    (await screen.findByRole('region', { name: t.flow.work.completedLots })).parentElement?.closest(
+    (await screen.findByRole('region', { name: t.flow.rounds.title })).parentElement?.closest(
       'section',
     ) as HTMLElement;
 
@@ -4157,14 +4171,12 @@ describe('ProductionFlowScreen — 보조 동작 자리', () => {
     expect(screen.queryByRole('button', { name: t.flow.correction.button })).toBeNull();
   });
 
-  it('마감된 LOT이 0건이면 건수 0과 빈 목록 안내를 보인다', async () => {
+  it('마감된 LOT 이 없으면 「마감 0 / 전체」와 지금 LOT 한 줄을 보인다', async () => {
     renderScreen([]);
 
-    const completed = await screen.findByRole('region', { name: t.flow.work.completedLots });
-    /* 건수는 제목 옆 숫자(#295 시안), 0건이면 쪽 넘김은 두지 않는다. */
-    expect(await within(completed).findByText('0')).toBeInTheDocument();
-    expect(within(completed).queryByRole('navigation')).toBeNull();
-    expect(within(completed).getByText(t.flow.currentLot.completedEmpty)).toBeInTheDocument();
+    const rounds = await screen.findByRole('region', { name: t.flow.rounds.title });
+    expect(await within(rounds).findByText(t.flow.rounds.progress(0, 1))).toBeInTheDocument();
+    expect(within(rounds).getByText(t.flow.rounds.states.current)).toBeInTheDocument();
   });
 
   it('남은 LOT이 없으면 하단 바 주 동작이 [작업지시 마감]이고 현재 LOT 구획에는 두지 않는다', async () => {
