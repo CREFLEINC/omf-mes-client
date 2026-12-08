@@ -203,6 +203,85 @@ describe('MaterialLotUsage', () => {
     );
   });
 
+  /*
+   * 「투입 LOT」 열 — 분할된 LOT 이 있는 LOT 의 투입 이력에는 분할된 LOT 이 들어간 생산 LOT 도 함께 나온다. 안내문 대신 줄마다
+   * 무엇이 들어갔는지 열로 가른다(사용자 결정 2026-12-08 · 서버 #1275 `sourceLots`).
+   */
+  describe('투입 LOT 열', () => {
+    const usageRoutes = (items: readonly Record<string, unknown>[]) =>
+      createStubFetch([
+        {
+          match: (request) => request.url.includes('/affected-production-lots'),
+          respond: () =>
+            jsonResponse({
+              basis: 'LOT_GENEALOGY_ESTIMATE',
+              workOrders: [{ workOrderId: 70, workOrderNo: 'WO-70' }],
+              items,
+            }),
+        },
+        {
+          match: (request) => request.url.includes('/used-serials'),
+          respond: () =>
+            jsonResponse({
+              basis: 'LOT_GENEALOGY_ESTIMATE',
+              items: [],
+              page: { page: 1, size: 50, total: 0 },
+            }),
+        },
+      ]);
+    const lot = (lotId: number, sourceLots?: readonly { lotId: number; lotNo: string }[]) => ({
+      lotId,
+      lotNo: `P-${String(lotId)}`,
+      itemId: 9,
+      statusCode: 'NORMAL',
+      workOrderId: 70,
+      workOrderNo: 'WO-70',
+      ...(sourceLots === undefined ? {} : { sourceLots }),
+    });
+    const cellsOf = (lotNo: string): (string | null)[] =>
+      Array.from(screen.getByText(lotNo).closest('tr')?.querySelectorAll('td') ?? []).map(
+        (cell) => cell.textContent,
+      );
+
+    it('줄마다 들어간 LOT 번호를 보인다 — 여럿이면 쉼표로 한 줄에, 서버가 모르는 줄은 빈칸', async () => {
+      renderWithProviders(<MaterialLotUsage lotId={77} showSourceLots />, {
+        fetch: usageRoutes([
+          lot(501, [{ lotId: 77, lotNo: 'M-77' }]),
+          lot(502, [
+            { lotId: 77, lotNo: 'M-77' },
+            { lotId: 78, lotNo: 'M-77-S1' },
+          ]),
+          /* 계보가 없는 옛 W/O 줄 — 서버가 빈 목록을 준다. */
+          lot(503, []),
+          /* 필드가 생기기 전 서버의 답 — 값이 아예 없다. */
+          lot(504),
+        ]),
+        session: null,
+      });
+
+      expect(
+        await screen.findByRole('columnheader', { name: t.usage.lotColumns.sourceLots }),
+      ).toBeInTheDocument();
+      expect(cellsOf('P-501')).toEqual(['P-501', 'WO-70', 'M-77']);
+      expect(cellsOf('P-502')).toEqual(['P-502', 'WO-70', 'M-77, M-77-S1']);
+      expect(cellsOf('P-503')).toEqual(['P-503', 'WO-70', '—']);
+      expect(cellsOf('P-504')).toEqual(['P-504', 'WO-70', '—']);
+    });
+
+    it('분할이 없는 LOT 에는 열을 두지 않는다 — 모든 줄이 이 LOT 이라서', async () => {
+      renderWithProviders(<MaterialLotUsage lotId={77} />, {
+        fetch: usageRoutes([lot(501, [{ lotId: 77, lotNo: 'M-77' }])]),
+        session: null,
+      });
+
+      expect(await screen.findByText('P-501')).toBeInTheDocument();
+      expect(
+        screen.queryByRole('columnheader', { name: t.usage.lotColumns.sourceLots }),
+      ).toBeNull();
+      expect(screen.queryByText('M-77')).toBeNull();
+    });
+  });
+
   it('투입 기록이 없으면 없다고 적는다', async () => {
     renderWithProviders(<MaterialLotUsage lotId={77} />, {
       fetch: createStubFetch([

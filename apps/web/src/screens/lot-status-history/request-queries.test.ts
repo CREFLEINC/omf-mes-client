@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { EMPTY_HISTORY_FILTERS, EMPTY_LOT_FILTERS, type LotFilters } from './filters';
+import { EMPTY_LOT_FILTERS, type LotFilters } from './filters';
 import {
-  toLotHoldEventQuery,
   toLotHoldListQuery,
   toLotStatusListQuery,
   toLotStatusSummaryQuery,
+  validateChangedPeriod,
 } from './request-queries';
 
 const LOT_FILTERS: LotFilters = {
@@ -72,52 +72,48 @@ describe('LOT 상태 목록·요약 요청', () => {
   });
 });
 
-describe('보류 사건 이력 요청', () => {
-  it('지역 날짜 경계와 행위자 ID·LOT 번호·페이지를 사건 query로 옮긴다', () => {
-    expect(
-      toLotHoldEventQuery(
-        {
-          from: '2026-08-01',
-          to: '2026-08-07',
-          actor: '505',
-          lot: 'SAMPLE-LOT-001',
-        },
-        4,
-        540,
-      ),
-    ).toEqual({
-      occurredFrom: '2026-08-01T00:00:00+09:00',
-      occurredTo: '2026-08-08T00:00:00+09:00',
-      actorId: 505,
-      lotNo: 'SAMPLE-LOT-001',
-      sort: 'occurredDesc',
-      page: 4,
+/* 탭 통합(2026-12-08) — 「LOT 상태 변경」 탭의 기간 조건(최근 전이 시각 · 반열림)을 LOT 현황 조건으로 옮겼다. */
+describe('LOT 상태 목록·요약 요청 — 최종 변경일 기간', () => {
+  const filters: LotFilters = {
+    ...EMPTY_LOT_FILTERS,
+    lotType: 'SAMPLE_TYPE',
+    changedFrom: '2026-12-01',
+    changedTo: '2026-12-08',
+  };
+
+  it('기간을 그날 0시부터 종료일 다음 날 0시까지로 목록 · 요약에 똑같이 싣는다', () => {
+    const bounds = {
+      transitionFrom: '2026-12-01T00:00:00+07:00',
+      transitionTo: '2026-12-09T00:00:00+07:00',
+    };
+    expect(toLotStatusSummaryQuery(filters, 420)).toEqual({
+      lotTypeCode: 'SAMPLE_TYPE',
+      ...bounds,
     });
+    expect(toLotStatusListQuery(filters, 1, 50, 420)).toMatchObject(bounds);
   });
 
-  it('기간이 빠지거나 잘못되면 요청을 만들지 않는다', () => {
-    expect(toLotHoldEventQuery(EMPTY_HISTORY_FILTERS, 1, 540)).toBeNull();
-    expect(
-      toLotHoldEventQuery(
-        { ...EMPTY_HISTORY_FILTERS, from: '2026-08-08', to: '2026-08-01' },
-        1,
-        540,
-      ),
-    ).toBeNull();
+  it('기간을 비우면 싣지 않는다 — 처음 값은 기간 없음이다', () => {
+    const query = toLotStatusSummaryQuery({ ...filters, changedFrom: '', changedTo: '' }, 420);
+    expect(query).not.toHaveProperty('transitionFrom');
+    expect(query).not.toHaveProperty('transitionTo');
   });
 
-  it('선택하지 않은 조건과 첫 페이지는 query에서 생략한다', () => {
-    expect(
-      toLotHoldEventQuery(
-        { ...EMPTY_HISTORY_FILTERS, from: '2026-08-01', to: '2026-08-07' },
-        1,
-        -300,
-      ),
-    ).toEqual({
-      occurredFrom: '2026-08-01T00:00:00-05:00',
-      occurredTo: '2026-08-08T00:00:00-05:00',
-      sort: 'occurredDesc',
-    });
+  it.each([
+    [{ changedFrom: '2026-12-01', changedTo: '' }, 'missing'],
+    [{ changedFrom: '', changedTo: '2026-12-08' }, 'missing'],
+    [{ changedFrom: '2026-13-40', changedTo: '2026-12-08' }, 'invalid'],
+    [{ changedFrom: '2026-12-08', changedTo: '2026-12-01' }, 'reversed'],
+  ] as const)('틀린 기간(%o)은 %s 로 알리고 요청에 싣지 않는다', (period, reason) => {
+    expect(validateChangedPeriod(period)).toBe(reason);
+    expect(toLotStatusSummaryQuery({ ...filters, ...period }, 420)).not.toHaveProperty(
+      'transitionFrom',
+    );
+  });
+
+  it('둘 다 비운 기간은 틀린 것이 아니다', () => {
+    expect(validateChangedPeriod({ changedFrom: '', changedTo: '' })).toBeNull();
+    expect(validateChangedPeriod({})).toBeNull();
   });
 });
 

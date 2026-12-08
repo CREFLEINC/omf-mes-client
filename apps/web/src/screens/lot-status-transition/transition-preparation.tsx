@@ -11,7 +11,7 @@ import {
 import type { ApiClient, components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -26,7 +26,7 @@ import {
   useLotStatusOptions,
 } from '../lot-status-history/options';
 import { useUomCodeOf, withUom } from '../lot-status-history/uoms';
-import type { LotStatusCandidate } from './candidate-screen';
+import type { LotStatusCandidate } from './candidate';
 import { CreateHoldExecution } from './create-hold-execution';
 import { ReleaseHoldExecution } from './release-hold-execution';
 import { formatPlantDateTime } from '../../patterns/plant-time';
@@ -47,8 +47,9 @@ const formatDateTime = (value: string): string => {
 const formatQty = (value: number): string => new Intl.NumberFormat('ko-KR').format(value);
 
 /*
- * 「LOT 상태 변경」 카드 아래쪽(상하 배치면 옆) — 변경할 상태, 그 아래 해제할 보류 · 입력 칸이 이어진다. 현재 상태는 위
- * LOT 상자의 칩으로 충분해 따로 두지 않는다(사용자 2026-11-02). 카드 자체는 candidate-screen 이 세운다.
+ * LOT 상세의 「상태 변경」 줄 — 이름 · 바꿀 상태 · [상태 변경 검토]가 한 줄이고, 그 아래로 해제할 보류 · 입력 칸이 이어진다
+ * (탭 통합 · 사용자 결정 2026-12-08, 종전에는 「LOT 상태 변경」 탭의 카드였다). 현재 상태는 위 상세 표의 칩으로 충분해 따로
+ * 두지 않는다(사용자 2026-11-02).
  */
 const PreparationPane = ({ children }: { children?: ReactNode }) => (
   <div className="lot-status-transition-preparation" role="group" aria-label={t.pane}>
@@ -131,6 +132,8 @@ export const LotStatusTransitionPreparation = ({
   onConfirmationChange,
 }: LotStatusTransitionPreparationProps) => {
   const { etags } = useApiClient();
+  /* [상태 변경 검토]가 잠긴 까닭(아래 안내 줄)을 단추에 잇는다. */
+  const noteId = useId();
   const [confirmationPinned, setConfirmationPinned] = useState(false);
   const changeConfirmation = useCallback(
     (pinned: boolean): void => {
@@ -293,13 +296,13 @@ export const LotStatusTransitionPreparation = ({
   /* 카드 폭에 맞춰 줄인다 — 가로로 밀면 보류량이 칸 밖으로 숨는다(점검 2026-11-02). */
   const fitHolds = useFitColumns(resizableHolds.columns);
 
-  const choiceTitle = <span className="field-label">{t.choiceTitle}</span>;
+  const choiceTitle = <span className="lot-status-transition-line-title">{t.lineTitle}</span>;
   if (transitions.isFetching && !confirmationPinned)
     return (
       <PreparationPane>
-        <div className="field-cell lot-status-transition-choice">
+        <div className="lot-status-transition-choice">
           {choiceTitle}
-          <div role="status" aria-label={t.loading}>
+          <div className="lot-status-transition-line-loading" role="status" aria-label={t.loading}>
             <SkeletonText lines={1} />
           </div>
         </div>
@@ -319,14 +322,14 @@ export const LotStatusTransitionPreparation = ({
   if (allowed.length === 0)
     return (
       <PreparationPane>
-        <div className="field-cell lot-status-transition-choice">
+        <div className="lot-status-transition-choice">
           {choiceTitle}
           <span className="lot-status-transition-blocked">{t.blocked}</span>
+          <span className="lot-status-transition-blocked-note">
+            <Icon name="info" size={18} aria-hidden />
+            <span>{transitions.data?.note ?? t.noTransition}</span>
+          </span>
         </div>
-        <p className="lot-status-transition-blocked-note">
-          <Icon name="info" size={18} aria-hidden />
-          <span>{transitions.data?.note ?? t.noTransition}</span>
-        </p>
       </PreparationPane>
     );
 
@@ -360,11 +363,11 @@ export const LotStatusTransitionPreparation = ({
 
   return (
     <PreparationPane>
-      <div className="field-cell lot-status-transition-choice">
+      <div className="lot-status-transition-choice">
         {choiceTitle}
         <RadioGroup
           name={`lot-status-transition-${String(lot.lotId)}`}
-          orientation="vertical"
+          orientation="horizontal"
           value={selectedTransitionKey ?? ''}
           disabled={confirmationPinned}
           aria-label={t.choiceLabel}
@@ -376,6 +379,18 @@ export const LotStatusTransitionPreparation = ({
             </Radio>
           ))}
         </RadioGroup>
+        {/* 해제는 팝업이라 뒤에 [상태 변경 검토]가 그대로 남는다. 등록은 입력 칸이 열리면 그 칸의 단추가 맡는다. */}
+        {(!reviewOpen || isRelease) && (
+          <Button
+            className="lot-status-transition-review"
+            variant="filled"
+            disabled={!canReview}
+            aria-describedby={preparation === null ? undefined : noteId}
+            onClick={() => setReviewing(true)}
+          >
+            {t.review}
+          </Button>
+        )}
       </div>
       {isRelease && holdsData !== undefined && holdsData.items.length > 0 && (
         <section className="lot-status-transition-holds" aria-label={t.holds.pane}>
@@ -398,17 +413,9 @@ export const LotStatusTransitionPreparation = ({
         </section>
       )}
       {preparation !== null && (
-        <p className="lot-status-transition-preparation-note" role="status">
+        <p id={noteId} className="lot-status-transition-preparation-note" role="status">
           {preparation}
         </p>
-      )}
-      {/* 해제는 팝업이라 뒤에 [상태 변경 검토]가 그대로 남는다. */}
-      {(!reviewOpen || isRelease) && (
-        <div className="lot-status-transition-review">
-          <Button variant="filled" disabled={!canReview} onClick={() => setReviewing(true)}>
-            {t.review}
-          </Button>
-        </div>
       )}
       {reviewOpen &&
         isCreate &&
@@ -431,6 +438,7 @@ export const LotStatusTransitionPreparation = ({
               setSelectedTransitionKey(null);
               setReviewing(false);
             }}
+            onCancel={() => setReviewing(false)}
             onConfirmationChange={changeConfirmation}
             onStale={reloadExecutionOwner}
           />
