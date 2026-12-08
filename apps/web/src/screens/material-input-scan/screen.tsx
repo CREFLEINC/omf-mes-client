@@ -421,11 +421,8 @@ export const MaterialInputScanScreen = () => {
     );
   };
 
-  const removeMaterial = (lotId: number): void => {
-    const removed = draft.materials.find((material) => material.lotId === lotId);
-    if (removed !== undefined) {
-      puToast(t.scanned.removed(itemNameOf(removed.lotId, removed.itemId)));
-    }
+  /** 담은 LOT 줄을 목록에서 뺀다. */
+  const dropMaterial = (lotId: number): void => {
     setDraft((prev) => ({
       ...prev,
       materials: prev.materials.filter((material) => material.lotId !== lotId),
@@ -433,6 +430,23 @@ export const MaterialInputScanScreen = () => {
     /* 뺀 줄의 수량도 함께 버린다 — 남겨 두면 같은 LOT을 다시 담을 때 되살아난다. */
     setQtyDrafts((prev) => dropQty(prev, lotId));
     disarm(lotId);
+  };
+
+  const removeMaterial = (lotId: number): void => {
+    const removed = draft.materials.find((material) => material.lotId === lotId);
+    if (removed !== undefined) {
+      puToast(t.scanned.removed(itemNameOf(removed.lotId, removed.itemId)));
+    }
+    /*
+     * 전송된 투입이 있는 LOT은 줄을 남기고 이번 스캔(추가 투입)만 거둔다 — 줄이 사라지면 보낸 투입이
+     * 취소된 것처럼 보인다. 보낸 투입을 되돌리는 것은 [투입 취소]뿐이다(omf-all-around#479 실검증).
+     */
+    if (recordsOf(lotId).some((record) => record.state === 'sent')) {
+      setQtyDrafts((prev) => dropQty(prev, lotId));
+      disarm(lotId);
+      return;
+    }
+    dropMaterial(lotId);
   };
 
   /* 단말과 사번과 W/O가 갖춰져 지금 기록할 수 있는가. 아니면 자동 투입을 하지 않는다. */
@@ -1621,6 +1635,13 @@ export const MaterialInputScanScreen = () => {
           }}
           onCancelled={(record) => {
             setCancelledIds((prev) => [...prev, record.materialConsumptionId]);
+            /* 그 LOT에 남은 전송 투입이 없으면 줄을 뺀다 — LOT은 「아직 투입 안 한 LOT」에 다시 나온다(#479 실검증). */
+            const remaining = recordsOf(cancelLotId).filter(
+              (one) =>
+                one.state === 'sent' &&
+                one.key !== `server-${String(record.materialConsumptionId)}`,
+            );
+            if (remaining.length === 0) dropMaterial(cancelLotId);
             puToast(t.cancelInput.done(cancelTarget?.name ?? ''));
             setCancelLotId(null);
           }}
