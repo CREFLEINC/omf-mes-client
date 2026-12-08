@@ -295,7 +295,7 @@ describe('US5-1 ItemAttrsPane — 패키징 기본값 두 칸', () => {
 /* omf-all-around#475 — IQC 대상인데 확정 IQC 기준이 없으면 막지 않고 「입하 때 생략」을 알리고 검사 기준으로 보낸다. */
 describe('ItemAttrsPane — IQC 확정 기준 없음 안내', () => {
   const on = { ...itemToAttrsFormValues(itemFixtures[0]!), inspectionRequired: true };
-  const notice = '확정된 IQC 검사 기준이 없어 입하 때 검사가 생략됩니다.';
+  const notice = '확정된 IQC 검사 기준이 없어 입하 시 검사를 생략합니다.';
 
   it('IQC 대상이고 확정 기준이 없으면 안내와 「검사 기준 등록」 단추를 보이고, 누르면 옮긴다', async () => {
     const onOpenIqcPlan = vi.fn();

@@ -153,7 +153,7 @@ export const useIqcPlanPath = (): ((itemId: number) => Promise<string>) => {
       const [plan] = items;
       return plan === undefined
         ? `${INSPECTION_STANDARD_PATH}?new=IQC&newItem=${String(itemId)}`
-        : `${INSPECTION_STANDARD_PATH}?plan=${String(plan.inspectionPlanId)}`;
+        : `${INSPECTION_STANDARD_PATH}?plan=${String(plan.inspectionPlanId)}&newVersion=1`;
     } catch {
       return `${INSPECTION_STANDARD_PATH}?type=IQC&item=${String(itemId)}`;
     }

@@ -262,6 +262,8 @@ const NEW_PLAN_TYPE_KEY = 'new';
 const NEW_PLAN_ITEM_KEY = 'newItem';
 /** 다른 화면이 「검사 기준 수정」으로 보낸 주소(`?plan=…&edit=1`) — 고른 버전이 작성중이면 버전 [수정]을 바로 연다(2026-12-07, 종전 기본 정보 수정 창). */
 const EDIT_PLAN_KEY = 'edit';
+/** 품목 화면 「검사 기준 등록」이 보낸 주소(`?plan=…&newVersion=1` · #475) — 그 기준에 버전이 없으면 [버전 등록]을 누른 화면을 연다. */
+const NEW_VERSION_KEY = 'newVersion';
 
 /**
  * W-06-02 컨테이너 — 기준 목록 → 버전 목록 → 기준·버전·항목을 3단으로 놓는다.
@@ -306,6 +308,7 @@ export const InspectionStandardScreen = () => {
   const planSaveSilent = useRef(false);
   /* `?edit=1` 로 들어왔으면 버전 상세가 온 뒤 [수정]을 연다. */
   const pendingEdit = useRef(false);
+  const pendingNewVersion = useRef(false);
   /* 「+ 기준」 창을 연 첫 값(다른 화면이 정한 유형 · 품목) — 「새로 만들기」로 돌아오면 이 값으로. */
   const createSeed = useRef<PlanFormValues | null>(null);
   /* 「버전 목록」 창 — 목록에서 기준을 고르면 바로 열어 버전을 고르게 한다(사용자 지시 · #196). */
@@ -1148,6 +1151,24 @@ export const InspectionStandardScreen = () => {
      */
     pendingEdit.current = true;
   }, [searchParams]);
+
+  /* 한 번 열면 그 키를 주소에서 지운다. 버전이 이미 있으면 기준만 연다 — [새 버전 발행]은 누르는 즉시 저장이라 대신 누르지 않는다. */
+  useEffect(() => {
+    if (searchParams.get(NEW_VERSION_KEY) === null) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete(NEW_VERSION_KEY);
+    setSearchParams(next, { replace: true });
+    pendingNewVersion.current = true;
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (!pendingNewVersion.current || !versionList.isSuccess) return;
+    pendingNewVersion.current = false;
+    if (versions.length === 0 && versionCreateValues === null) {
+      resetVersionEditing();
+      setVersionCreateValues(emptyVersionFormValues());
+    }
+  }, [versionList.isSuccess, versions.length, versionCreateValues]);
 
   useEffect(() => {
     if (!pendingEdit.current || versionStatus === null || versionFormState === null) return;

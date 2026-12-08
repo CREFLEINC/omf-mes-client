@@ -224,6 +224,7 @@ export const ItemAttrsPane = ({
                 className="item-attrs-action"
                 variant="outlined"
                 size="sm"
+                leadingIcon={<Icon name="add" size={18} />}
                 onClick={onOpenIqcPlan}
               >
                 {t.attrs.openIqcPlan}
@@ -279,17 +280,25 @@ export const ItemAttrsPane = ({
                   />
                 </th>
                 <td>
-                  <div className="item-attrs-inline">
+                  <div
+                    className={
+                      row.note === undefined ? 'item-attrs-inline' : 'item-attrs-inline is-wrap'
+                    }
+                  >
                     {row.control}
                     {row.action}
+                    {row.note !== undefined && (
+                      <p
+                        className="iqc-inspection-action-note item-attrs-note"
+                        data-tone="info"
+                        role="status"
+                      >
+                        <Icon name="info" size={16} aria-hidden />
+                        <span>{row.note}</span>
+                      </p>
+                    )}
                   </div>
                   {row.error !== undefined && <span className="field-error">{row.error}</span>}
-                  {row.note !== undefined && (
-                    <p className="iqc-inspection-action-note" data-tone="info" role="status">
-                      <Icon name="info" size={16} aria-hidden />
-                      <span>{row.note}</span>
-                    </p>
-                  )}
                 </td>
               </tr>
             ))}
@@ -340,7 +349,7 @@ interface SettingRow {
   control: ReactNode;
   /** 칸 옆 단추(#475 검사 기준 등록). */
   action?: ReactNode;
-  /** 칸 아래 안내 한 줄(#475). */
+  /** 칸 · 단추 오른쪽 안내 한 줄 — 좁으면 아래로 꺾인다(#475). */
   note?: string | undefined;
 }
 

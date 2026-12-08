@@ -174,7 +174,7 @@ export const itemExtendedAttrs = {
     inspectionRequiredSyncNote:
       '검사 기준의 IQC ‘기본 생략’과 함께 바뀝니다. 이 품목의 IQC 검사 기준에 오늘 적용되는 확정 버전이 없으면 입하 때 검사가 생략됩니다.',
     /** IQC 대상인데 확정 기준 버전이 없을 때(#475) — 켤 수는 있고, 입하 때 생략됨을 알린다. */
-    iqcPlanMissing: '확정된 IQC 검사 기준이 없어 입하 때 검사가 생략됩니다.',
+    iqcPlanMissing: '확정된 IQC 검사 기준이 없어 입하 시 검사를 생략합니다.',
     /** 그 품목의 IQC 검사 기준으로 옮기는 단추(#475). */
     openIqcPlan: '검사 기준 등록',
     values: {
