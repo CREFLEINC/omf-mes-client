@@ -50,19 +50,6 @@ export const lotStatusTransition = {
     emptyHint: '검색 조건을 변경하거나 필터를 초기화하세요.',
   },
   /** 고른 LOT의 식별과 현재 수량·상태를 되짚어 주는 패널. */
-  selected: {
-    /* 카드 이름은 사용자 시안(2026-11-02) 글자 그대로다. */
-    pane: 'LOT 상태 변경',
-    title: 'LOT 상태 변경',
-    identity: '선택 LOT 식별',
-    lotNo: 'LOT 번호',
-    status: '상태',
-    itemCode: '품목코드',
-    itemName: '품목명',
-    /* 시안 글자 그대로(사용자 2026-11-02). */
-    latestTransition: '최근 변경',
-    latestReason: '변경 사유',
-  },
   /** 전이 선택지·열린 보류를 세워 실행 칸을 열지 말지 정하는 패널. */
   preparation: {
     pane: '상태 전이 준비',
@@ -70,6 +57,8 @@ export const lotStatusTransition = {
     failed: '전이 선택지를 불러오지 못했습니다.',
     retry: '다시 시도',
     noTransition: '현재 LOT은 전이할 수 없습니다.',
+    /** LOT 상세의 「상태 변경」 줄 이름(탭 통합 · 사용자 결정 2026-12-08). */
+    lineTitle: '상태 변경',
     choiceTitle: '변경할 상태',
     choiceLabel: '전이',
     /** 고른 상태로 바꾸기 전 입력 칸을 여는 단추(사용자 시안 2026-11-02). */

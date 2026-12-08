@@ -569,7 +569,8 @@ describe('AppLayout', () => {
    * W-03-02 — LOT 판정은 조회에서 찾은 LOT 을 판정·전이하므로 「LOT 상태」 묶음의 조회 바로 뒤 탭이다.
    * 의심자재 등록(W-03-03)은 의심 자재 LOT 을 보류하는 일이라 판정 뒤에 잇는다(omf-all-around#210).
    */
-  it('LOT 상태 탭 막대가 LOT 현황 → LOT 상태 이력 → LOT 상태 변경 → 의심자재 등록 차례다', () => {
+  /* 「LOT 상태 이력」 · 「LOT 상태 변경」 탭은 LOT 현황에 합쳤다(사용자 결정 2026-12-08). */
+  it('LOT 상태 탭 막대가 LOT 현황 → 의심자재 보류 차례다', () => {
     renderLayout('본문 내용', { route: '/quality/lot-status' });
 
     const tabs = screen.getByRole('navigation', { name: 'LOT 상태' });
@@ -578,18 +579,14 @@ describe('AppLayout', () => {
       'href',
       '/quality/lot-status',
     );
-    expect(within(tabs).getByRole('link', { name: 'LOT 상태 변경' })).toHaveAttribute(
-      'href',
-      '/quality/lot-status-transition',
-    );
+    expect(within(tabs).queryByRole('link', { name: 'LOT 상태 이력' })).toBeNull();
+    expect(within(tabs).queryByRole('link', { name: 'LOT 상태 변경' })).toBeNull();
     expect(within(tabs).getByRole('link', { name: '의심자재 보류' })).toHaveAttribute(
       'href',
       '/quality/suspicious-material-hold',
     );
     expect(hubTabHrefs('LOT 상태')).toEqual([
       '/quality/lot-status',
-      '/quality/lot-status-history',
-      '/quality/lot-status-transition',
       '/quality/suspicious-material-hold',
     ]);
   });
@@ -1033,12 +1030,7 @@ describe('AppLayout', () => {
       ],
       '품질 코드 관리': ['/master-data/defect-cause-code', '/master-data/defect-process-mapping'],
       '검사 실적·결과': ['/quality/inspection-results', '/quality/inspection-sheets'],
-      'LOT 상태': [
-        '/quality/lot-status',
-        '/quality/lot-status-history',
-        '/quality/lot-status-transition',
-        '/quality/suspicious-material-hold',
-      ],
+      'LOT 상태': ['/quality/lot-status', '/quality/suspicious-material-hold'],
       '반품·클레임': ['/shipment/return-receipts', '/shipment/disposition-requests'],
       /* 연동 로그가 첫 탭, 그 뒤가 받은 데이터 — 기준 데이터 다음 전표 차례다. */
       'ERP 연동 현황·이력': [

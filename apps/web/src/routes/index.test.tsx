@@ -439,23 +439,6 @@ const lotStatusRoutes = (): StubRoute[] => [
   lookupRoute('/mdm/items', []),
 ];
 
-const lotStatusTransitionRoutes = (): StubRoute[] => [
-  lookupRoute('/quality/lot-statuses', [
-    {
-      lotId: 8701,
-      lotNo: 'SYN-LOT-ENTRY',
-      itemId: 8801,
-      lotStatusCode: 'NORMAL',
-      versionNo: 7,
-      onHandQty: 20,
-      availableQty: 20,
-      fullyHeld: false,
-    },
-  ]),
-  lookupRoute('/mdm/items', []),
-  lookupRoute('/mdm/code-values', []),
-];
-
 const suspiciousMaterialHoldRoutes = (): StubRoute[] => [
   lookupRoute('/quality/lot-statuses', []),
   lookupRoute('/mdm/items', []),
@@ -1136,41 +1119,45 @@ describe('appRouter — Lot Status 현황·변경이력 조회의 진입 경로'
   });
 });
 
-describe('appRouter — Lot Status 판정·전이 처리의 진입 경로', () => {
-  it('품질 관리 메뉴(LOT 상태 판정)를 키보드로 열면 탭이 켜지고 실제 후보 첫 상태가 선다', async () => {
-    const user = userEvent.setup();
-    renderRoutedApp('/quality/lot-status', [...lotStatusRoutes(), ...lotStatusTransitionRoutes()]);
+/*
+ * 「LOT 상태 이력」 · 「LOT 상태 변경」 탭은 LOT 현황에 합쳤다(사용자 결정 2026-12-08) — 탭 막대에는 LOT 현황 · 의심자재 보류만
+ * 남고, 옛 두 주소(북마크 · 옛 링크)는 LOT 현황으로 넘긴다.
+ */
+describe('appRouter — LOT 현황에 합친 옛 LOT 상태 탭 주소', () => {
+  it.each(['/quality/lot-status-history', '/quality/lot-status-transition'])(
+    '%s 는 LOT 현황으로 넘긴다',
+    async (path) => {
+      renderRoutedApp(path, lotStatusRoutes());
 
-    /* 메뉴 이름은 「LOT 상태 판정」으로 줄었다. 「LOT 상태」 묶음의 탭이다. */
-    const link = hubTab('LOT 상태', 'LOT 상태 변경');
-    link.focus();
-    await user.keyboard('{Enter}');
+      await waitFor(() => expect(currentLocation()).toBe('/quality/lot-status'));
+      expect(hubTab('LOT 상태', 'LOT 현황')).toHaveAttribute('aria-current', 'page');
+      expect(await screen.findByRole('region', { name: 'LOT 조회 조건' })).toBeVisible();
+    },
+  );
 
-    await waitFor(() => expect(currentLocation()).toBe('/quality/lot-status-transition'));
-    expect(hubTab('LOT 상태', 'LOT 상태 변경')).toHaveAttribute('aria-current', 'page');
-    expect(await screen.findByRole('button', { name: 'SYN-LOT-ENTRY 선택' })).toBeVisible();
-    /* 「전이 이력은 별도의 이력으로 저장되지 않습니다」 경고는 사실이 아니어서 지웠다(사용자 2026-11-02). */
-    expect(screen.queryByText('전이 이력은 별도의 이력으로 저장되지 않습니다')).toBeNull();
-    /*
-     * 탭 묶음 안이라 머리(제목·탐색 경로·변경 이력 단추)를 세우지 않는다 — 변경 이력은 「LOT 상태 조회」 탭이
-     * 대신한다(omf-all-around#210).
-     */
-    expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
-    expect(screen.queryByRole('navigation', { name: '탐색 경로' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Lot Status 변경 이력 보기' })).toBeNull();
+  it('탭 막대에 「LOT 상태 이력」 · 「LOT 상태 변경」 탭이 없다', () => {
+    renderRoutedApp('/quality/lot-status', lotStatusRoutes());
+
+    const tabs = screen.getByRole('navigation', { name: 'LOT 상태' });
+    expect(within(tabs).queryByRole('link', { name: 'LOT 상태 이력' })).toBeNull();
+    expect(within(tabs).queryByRole('link', { name: 'LOT 상태 변경' })).toBeNull();
   });
 
-  it('화면 주소는 API 리소스가 아니라 정확한 공개 route다', () => {
+  it('옛 주소는 라우트 표에 남아 있다 — API 리소스 주소는 아니다', () => {
     expect(routedPaths()).toContain('/quality/lot-status-transition');
+    expect(routedPaths()).toContain('/quality/lot-status-history');
     expect(routedPaths()).not.toContain('/quality/lot-status-transitions');
   });
 });
 
 describe('appRouter — 의심자재 등록의 진입 경로', () => {
-  /* 「LOT 상태」 묶음의 셋째 탭이다(omf-all-around#210) — 탭 막대가 화면 이름을 말해 제목·탐색 경로를 세우지 않는다. */
+  /* 「LOT 상태」 묶음의 둘째 탭이다(omf-all-around#210) — 탭 막대가 화면 이름을 말해 제목·탐색 경로를 세우지 않는다. */
   it('LOT 상태 묶음의 의심자재 등록 탭을 키보드로 열면 탭이 켜지고 첫 상태가 선다', async () => {
     const user = userEvent.setup();
-    renderRoutedApp('/quality/lot-status-transition', suspiciousMaterialHoldRoutes());
+    renderRoutedApp('/quality/lot-status', [
+      ...lotStatusRoutes(),
+      ...suspiciousMaterialHoldRoutes(),
+    ]);
 
     const link = hubTab('LOT 상태', messages.suspiciousMaterialHold.title);
     link.focus();

@@ -124,23 +124,14 @@ describe('FR-035 W-03-01 LOT 현황 — 입하 LOT 칸 · 거르기', () => {
     ).toBe(true);
   });
 
-  it('FR-035 「입하 LOT 번호」 칸으로 조회하면 목록 · 요약 요청에 inboundLotNo 가 실린다', async () => {
-    const { urls, user } = setup();
+  /* 조회 줄의 「입하 LOT 번호」 칸은 뺐다(사용자 지시 2026-12-08) — 입하 LOT 으로는 행의 번호를 눌러 거른다. */
+  it('조회 조건에 「입하 LOT 번호」 칸이 없다 — 조건 더보기를 펼쳐도', async () => {
+    const { user } = setup();
 
     await screen.findByRole('table', { name: t.current.pane });
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
-    await user.type(
-      screen.getByRole('searchbox', { name: t.lotFilter.labels.inboundLotNo }),
-      `${IL_NO}{Enter}`,
-    );
 
-    await waitFor(() => {
-      expect(lastOf(urls, '/quality/lot-statuses')?.searchParams.get('inboundLotNo')).toBe(IL_NO);
-    });
-    expect(lastOf(urls, '/quality/lot-status-summary')?.searchParams.get('inboundLotNo')).toBe(
-      IL_NO,
-    );
-    expect(locationSearch().get('ilno')).toBe(IL_NO);
+    expect(screen.queryByRole('searchbox', { name: '입하 LOT 번호' })).toBeNull();
   });
 
   it('FR-035 행의 입하 LOT 번호를 누르면 inboundLotId 로 거르고(상세는 열지 않는다), 거르기 표시의 ✕ 로 지운다', async () => {

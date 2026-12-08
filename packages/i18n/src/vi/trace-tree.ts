@@ -15,6 +15,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     partnerRequired: 'Hãy chọn nhà cung cấp',
     period: 'Ngày nhập hàng',
     recentDate: 'Đưa vào',
+    noDate: 'Chưa đưa vào',
     conditionDate: 'Ngày nhập',
     conditionFoot:
       'Tải 100 LOT mỗi lần theo ngày nhập hàng mới nhất. Cả LOT chưa đưa vào sản xuất cũng hiện ra.',
@@ -42,6 +43,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     partnerRequired: 'Hãy chọn khách hàng',
     period: 'Ngày xuất hàng',
     recentDate: 'Ngày chuẩn',
+    noDate: 'Chưa xuất',
     conditionDate: 'Ngày xuất',
     conditionFoot:
       'Hiển thị 100 LOT sản phẩm đã phân bổ cho lần xuất đã hoàn tất, theo ngày xuất mới nhất.',
@@ -60,9 +62,6 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     forbidden: 'Hãy đề nghị quản trị viên cấp quyền «Truy vết ngược theo sản phẩm».',
   },
   filterPane: 'Điều kiện tra cứu',
-  plant: 'Nhà máy',
-  search: 'Tìm',
-  backToRecent: 'Về danh sách gần đây',
   export: 'Xuất Excel',
   periodPlaceholder: 'Ngày bắt đầu ~ ngày kết thúc',
   period: {
@@ -85,11 +84,9 @@ export const traceTree: Translated<typeof ko.traceTree> = {
       next < remaining
         ? `Xem thêm ${num(next)} (còn ${num(remaining)})`
         : `Xem ${num(remaining)} còn lại`,
-    scanFoot:
-      'Xếp theo thứ tự quét. Quét lại LOT đã có thì không thêm mà chọn LOT đó. Nhấn [Về danh sách gần đây] để xóa.',
     columns: {
-      lotItem: 'Số LOT, mặt hàng',
       lotNo: 'Số LOT',
+      itemCode: 'Mã mặt hàng',
       itemName: 'Tên mặt hàng',
       source: 'Số đã quét',
       status: 'Trạng thái',
@@ -125,7 +122,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     notFoundTitle: 'Không tìm thấy số này',
     fullTitle: (cap: number): string => `Danh sách đã đầy (${num(cap)})`,
     fullBody: (label: string, skipped: number): string =>
-      `Hãy nhấn [Về danh sách gần đây] để xóa rồi quét lại. Chưa thêm được ${num(skipped)} LOT của ${label}.`,
+      `Hãy nhấn [Đặt lại] để xóa rồi quét lại. Chưa thêm được ${num(skipped)} LOT của ${label}.`,
     truncated: (label: string, count: number): string =>
       `${label} có nhiều LOT nên chỉ thêm ${num(count)} LOT đầu`,
     dismiss: 'Đóng thông báo',
@@ -133,8 +130,6 @@ export const traceTree: Translated<typeof ko.traceTree> = {
   detail: {
     pane: 'LOT đã chọn',
     pickTitle: 'Hãy chọn LOT ở danh sách bên trái',
-    base: 'LOT tra cứu',
-    serial: (serialNo: string): string => `Sê-ri ${serialNo}`,
     loading: 'Đang tải phả hệ',
     loadFailed: 'Không tải được kết quả truy vết',
     loadFailedDescription: 'Hãy thử lại sau ít phút.',
@@ -148,23 +143,31 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     partialChip: 'Một phần',
   },
   summary: {
+    label: 'LOT tra cứu',
+    lotNo: 'Số LOT',
+    lotKind: 'Loại LOT',
+    status: 'Trạng thái',
+    serial: 'Số sê-ri',
+    itemCode: 'Mã mặt hàng',
+    itemName: 'Tên mặt hàng',
+    qty: 'Số lượng',
+    shipmentNo: 'Số xuất hàng',
+    customer: 'Khách hàng',
+    shippedAt: 'Ngày xuất',
+    shipmentQty: 'Số lượng xuất',
+    customers: 'Khách hàng đã xuất',
+    customersValue: (count: number): string => num(count),
     inboundLot: 'LOT nhập hàng',
     supplier: 'Nhà cung cấp',
     supplierLot: 'LOT nhà cung cấp',
     iqc: 'IQC',
-    item: 'Mặt hàng',
-    shipment: 'Xuất hàng',
     workOrders: 'W/O',
     endLots: 'LOT sản phẩm bị ảnh hưởng',
     shipments: 'LOT đã xuất',
-    shipmentsValue: (lots: number, customers: number): string =>
-      `${num(lots)} LOT, ${num(customers)} khách hàng`,
     stockLots: 'LOT còn tồn kho',
     rawLots: 'LOT nguyên vật liệu',
     suppliers: 'Nhà cung cấp',
     suppliersValue: (count: number): string => num(count),
-    lots: 'LOT liên quan',
-    none: 'Không có',
     moreShipments: (count: number): string => `và ${num(count)} lần khác`,
     count: (count: number): string => num(count),
   },
@@ -177,11 +180,17 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     bigNote:
       'Vì nhiều mục nên chỉ mở một số cấp. Cùng loại quá 20 mục thì gộp thành nhóm, mở ra mỗi lần 50 mục.',
     columns: {
-      lineage: 'Công đoạn, số',
-      item: 'Mặt hàng',
+      stage: 'Cấp',
+      number: 'Số',
+      itemCode: 'Mã mặt hàng',
+      itemName: 'Tên mặt hàng',
+      partner: 'Đối tác',
       qty: 'Số lượng',
+      warehouse: 'Kho',
+      method: 'Cách ghép',
       at: 'Thời điểm',
       status: 'Trạng thái',
+      finalize: 'Chốt cuối',
     },
     stages: {
       MATERIAL_LOT: 'LOT vật tư',
@@ -226,13 +235,16 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     iqc: (name: string): string => `IQC ${name}`,
     shipped: 'Đã xuất',
     finalizeChips: { notFinalized: 'Chưa chốt cuối', finalized: 'Đã chốt cuối' },
-    blocked: {
-      BACKWARD:
-        'Lệnh chưa chốt cuối nên chưa truy ngược được — sau khi chốt cuối lệnh này, các LOT vật tư đã nạp sẽ được nối.',
-      FORWARD:
-        'Lệnh chưa chốt cuối nên chưa truy xuất được — sau khi chốt cuối lệnh này, các LOT sản xuất đã tạo sẽ được nối.',
-      WIP: 'Lệnh chưa chốt cuối nên chưa truy ngược được.',
-    },
+    /** Phả hệ dừng ở lệnh chưa chốt cuối — một cảnh báo phía trên phả hệ. */
+    blockedTitle: 'Phả hệ dừng ở lệnh sản xuất chưa chốt cuối',
+    blockedBody: (workOrders: string, forward: boolean): string =>
+      forward
+        ? `Lệnh ${workOrders} — sau khi chốt cuối, các LOT sản xuất đã tạo sẽ được nối.`
+        : `Lệnh ${workOrders} — sau khi chốt cuối, các LOT vật tư đã nạp sẽ được nối.`,
+    workOrderList: (nos: readonly string[]): string =>
+      nos.length <= 3
+        ? nos.join(', ')
+        : `${nos.slice(0, 3).join(', ')} và ${num(nos.length - 3)} lệnh khác`,
     matched: (qty: string): string => `Ghép ${qty}`,
     methods: {
       FINAL_CLOSE_INPUT_ORDER: 'Theo thứ tự quét nạp',
@@ -253,20 +265,27 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     notFinalizedSerials:
       'Chưa gồm số sê-ri của lệnh chưa chốt cuối — sẽ hiển thị sau khi chốt cuối.',
     forward: {
-      lotNo: 'LOT sản phẩm, mặt hàng',
+      lotNo: 'LOT sản phẩm',
+      itemCode: 'Mã mặt hàng',
       itemName: 'Tên mặt hàng',
+      operation: 'CĐ',
       fate: 'Hiện trạng',
-      destination: 'Khách hàng, số xuất hàng, kho và vị trí',
+      customer: 'Khách hàng',
+      shipmentNo: 'Số xuất hàng',
+      place: 'Kho và vị trí',
+      wipRemaining: 'Còn lại',
       shippedAt: 'Ngày xuất',
       qty: 'Số lượng',
       status: 'Trạng thái',
     },
     backward: {
-      lotNo: 'LOT vật tư, mặt hàng',
+      lotNo: 'LOT vật tư',
+      itemCode: 'Mã mặt hàng',
       itemName: 'Tên mặt hàng',
-      supplier: 'Nhà cung cấp, LOT nhà cung cấp',
+      supplier: 'Nhà cung cấp',
+      supplierLot: 'LOT nhà cung cấp',
       inboundLot: 'LOT nhập hàng',
-      receivedAt: (date: string): string => `Ngày nhập hàng ${date}`,
+      receivedAt: 'Ngày nhập hàng',
       iqc: 'IQC',
       workOrder: 'W/O đưa vào',
       qty: 'Lượng đưa vào',
@@ -280,11 +299,6 @@ export const traceTree: Translated<typeof ko.traceTree> = {
       WIP_PENDING: 'Chờ CĐ sau',
       FINAL_CLOSE_ESTIMATE: 'Ước tính (chốt cuối)',
     },
-    wipRemaining: (qtyWithUnit: string): string => `Còn ${qtyWithUnit}`,
-    wipItem: (operationSeq: number | null, itemName: string): string =>
-      operationSeq === null
-        ? `Bán thành phẩm ${itemName}`
-        : `Bán thành phẩm · CĐ ${String(operationSeq)} ${itemName}`, // ui-check-ignore: C-13 승인 시안 2판 표기(016 screens/W-02-13-W-02-14)
     count: (count: number): string => num(count),
   },
   exporting: {

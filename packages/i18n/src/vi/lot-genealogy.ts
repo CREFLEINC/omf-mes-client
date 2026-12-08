@@ -22,7 +22,7 @@ export const lotGenealogy = {
     none: 'Không có lịch sử đưa vào sản xuất',
     lotsCaption: 'LOT sản xuất đã dùng',
     serialsCaption: 'Số sê-ri đã dùng',
-    lotColumns: { lotNo: 'LOT sản xuất', workOrderNo: 'Lệnh sản xuất' },
+    lotColumns: { lotNo: 'LOT sản xuất', workOrderNo: 'Lệnh sản xuất', sourceLots: 'LOT đầu vào' },
     serialColumns: {
       serialNo: 'Số sê-ri',
       lotNo: 'LOT sản xuất',

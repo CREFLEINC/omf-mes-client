@@ -4,17 +4,17 @@
  * 유형: T-W-A 조회형 — 위 조건 줄, 왼쪽 LOT 목록(최근 100 — LOT 마다 출하일, 없으면 제품 창고 입고일 · 고객 + 출하일 조건 ·
  *       스캔 누적), 오른쪽 고른 LOT 하나의 요약(그 LOT 의 출하) · LOT 계보(W/O → 투입 자재 → 반제품이면 그 자재까지 →
  *       입하 LOT · 공급사) · 투입 원자재 LOT(최종 LOT 목록). 틀은 `patterns/trace-tree`.
- * 이탈: W-02-13 과 같다(C-6 [최근 목록으로] · 스캔 Enter, C-10 · C-16 첫 칸 두 줄 · LOT 번호 접기, 묶은 칸(공급사 ·
- *       공급사 LOT) 두 줄, 계보 표 가로 구름).
+ * 이탈: W-02-13 과 같다(C-6 [최근 목록으로] · 스캔 Enter, 한 칸에 값 하나 · 한 줄 · 긴 글은 글자 줄임, 계보 ·
+ *       최종 LOT 표 가로 구름).
  */
 import { Chip, type Column } from '@crefle/web-ui';
-import { messages, named } from '@omf-mes/i18n';
+import { messages } from '@omf-mes/i18n';
 
-import { TraceLotCell, iqcTone, shortDateTime } from '../../patterns/trace-tree/cells';
+import { TraceText, iqcTone, shortDateTime } from '../../patterns/trace-tree/cells';
 import { TraceEndTable } from '../../patterns/trace-tree/end-table';
 import { hasNotFinalized } from '../../patterns/trace-tree/graph-rows';
 import { stageNameOf } from '../../patterns/trace-tree/tree-table';
-import { TraceSummaryCard } from '../../patterns/trace-tree/summary-card';
+import { TraceSummaryCard, type SummaryFact } from '../../patterns/trace-tree/summary-card';
 import { TraceWorkspace, type TraceDetailContext } from '../../patterns/trace-tree/trace-workspace';
 import type { BackwardEndRow, BackwardTree } from '../../patterns/trace-tree/types';
 
@@ -25,7 +25,7 @@ const qtyFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 3 });
 const rowIdOf = (row: BackwardEndRow): string =>
   `${String(row.lot.lotId)}:${row.workOrder.workOrderNo}`;
 
-const Summary = ({ tree, names, partial, entry, stageOf }: TraceDetailContext) => {
+const Summary = ({ tree, names, entry, stageOf }: TraceDetailContext) => {
   const backward = tree as BackwardTree;
   /* 시리얼로 들어오면 뿌리가 시리얼이다 — 요약은 그 아래 LOT 이다. */
   const rootNode = backward.nodes.find((node) => node.nodeKey === backward.root);
@@ -36,33 +36,50 @@ const Summary = ({ tree, names, partial, entry, stageOf }: TraceDetailContext) =
   if (lotNode?.lot === undefined) return null;
   const shipments = backward.rootShipments;
   const first = shipments[0];
-  const facts = [
+  const uom = lotNode.uomCode ?? '';
+  /* 한 칸에 값 하나(사용자 지시 2026-12-08) — 출하가 둘 이상이면 출하번호 뒤에 「외 n건」, 나머지 칸은 첫 출하. */
+  const facts: SummaryFact[] = [
     ...(lotNode.item === undefined
       ? []
       : [
+          { key: 'itemCode', label: t.summary.itemCode, value: lotNode.item.code, code: true },
           {
-            key: 'item',
-            label: t.summary.item,
-            value: `${named(lotNode.item.name, lotNode.item.code)} ${
-              lotNode.qty === undefined
-                ? ''
-                : `${qtyFormat.format(lotNode.qty)} ${lotNode.uomCode ?? ''}`
-            }`.trim(),
+            key: 'itemName',
+            label: t.summary.itemName,
+            value: lotNode.item.name,
+            size: 'wide' as const,
+          },
+        ]),
+    ...(lotNode.qty === undefined
+      ? []
+      : [
+          {
+            key: 'qty',
+            label: t.summary.qty,
+            value: `${qtyFormat.format(lotNode.qty)} ${uom}`.trim(),
           },
         ]),
     ...(first === undefined
       ? []
       : [
           {
-            key: 'shipment',
-            label: t.summary.shipment,
-            value: [
-              first.shipmentNo,
-              named(first.customer.name, first.customer.code),
-              shortDateTime(first.shippedAt, true),
-              `${qtyFormat.format(first.qty)} ${lotNode.uomCode ?? ''}`.trim(),
-              ...(shipments.length > 1 ? [t.summary.moreShipments(shipments.length - 1)] : []),
-            ].join(', '),
+            key: 'shipmentNo',
+            label: t.summary.shipmentNo,
+            value:
+              shipments.length > 1
+                ? `${first.shipmentNo} ${t.summary.moreShipments(shipments.length - 1)}`
+                : first.shipmentNo,
+          },
+          { key: 'customer', label: t.summary.customer, value: first.customer.name },
+          {
+            key: 'shippedAt',
+            label: t.summary.shippedAt,
+            value: shortDateTime(first.shippedAt, true),
+          },
+          {
+            key: 'shipmentQty',
+            label: t.summary.shipmentQty,
+            value: `${qtyFormat.format(first.qty)} ${uom}`.trim(),
           },
         ]),
   ];
@@ -73,7 +90,6 @@ const Summary = ({ tree, names, partial, entry, stageOf }: TraceDetailContext) =
       kindLabel={stageNameOf(stageOf(lotNode.nodeKey) ?? lotNode.kind, lotNode.lot)}
       statusName={names.lotStatus(lotNode.lot.statusCode)}
       serialNo={rootNode?.serialNo ?? entry?.serialNo ?? null}
-      partial={partial}
       facts={facts}
       counts={[
         { key: 'raw', label: t.summary.rawLots, value: t.summary.count(summary.rawLotCount) },
@@ -89,8 +105,8 @@ const Summary = ({ tree, names, partial, entry, stageOf }: TraceDetailContext) =
 };
 
 /**
- * 투입 원자재 LOT 칸(시안 2판) — 자재 LOT · 품목명 · 공급사, 공급사 LOT · 입하 LOT(입하일은 마우스를 올리면) · IQC · 투입 W/O ·
- * 투입량. 공급사와 공급사 LOT 은 한 칸에 둔다(상세 창 폭 — T-W-A 하위 표).
+ * 투입 원자재 LOT 칸 — 한 칸에 값 하나(사용자 지시 2026-12-08): 자재 LOT · 품목코드 · 품목명 · 공급사 · 공급사 LOT · 입하 LOT ·
+ * 입하일 · IQC · 투입 W/O · 투입량.
  */
 const columns = (iqcName: (code: string) => string): Column<BackwardEndRow>[] => {
   const c = t.end.backward;
@@ -98,53 +114,46 @@ const columns = (iqcName: (code: string) => string): Column<BackwardEndRow>[] =>
     {
       key: 'lotNo',
       header: c.lotNo,
-      width: '180px',
-      render: (row) => (
-        <TraceLotCell
-          lotNo={row.lot.lotNo}
-          sub={row.item.name}
-          subTitle={named(row.item.name, row.item.code)}
-        />
-      ),
+      width: '230px',
+      render: (row) => <TraceText text={row.lot.lotNo} mono />,
+    },
+    {
+      key: 'itemCode',
+      header: c.itemCode,
+      width: '120px',
+      render: (row) => <TraceText text={row.item.code} />,
+    },
+    {
+      key: 'itemName',
+      header: c.itemName,
+      width: '160px',
+      render: (row) => <TraceText text={row.item.name} />,
     },
     {
       key: 'supplier',
       header: c.supplier,
-      render: (row) => {
-        const text = [row.supplier?.name ?? '', row.supplierLotNo ?? '']
-          .filter((part) => part !== '')
-          .join(', ');
-        return (
-          <span
-            className="trace-tree-wrap"
-            title={
-              row.supplier === null
-                ? text
-                : [named(row.supplier.name, row.supplier.code), row.supplierLotNo ?? '']
-                    .filter((part) => part !== '')
-                    .join(', ')
-            }
-          >
-            {text}
-          </span>
-        );
-      },
+      width: '120px',
+      render: (row) => <TraceText text={row.supplier?.name ?? ''} />,
+    },
+    {
+      key: 'supplierLot',
+      header: c.supplierLot,
+      width: '120px',
+      render: (row) => <TraceText text={row.supplierLotNo ?? ''} mono />,
     },
     {
       key: 'inboundLot',
       header: c.inboundLot,
-      width: '110px',
+      width: '130px',
+      render: (row) => <TraceText text={row.inboundLot?.inboundLotNo ?? ''} mono />,
+    },
+    {
+      key: 'receivedAt',
+      header: c.receivedAt,
+      align: 'center',
+      width: '80px',
       render: (row) =>
-        row.inboundLot === null ? (
-          ''
-        ) : (
-          <span
-            className="trace-tree-wrap mono-cell"
-            title={c.receivedAt(shortDateTime(row.inboundLot.receivedDate, true))}
-          >
-            {row.inboundLot.inboundLotNo}
-          </span>
-        ),
+        row.inboundLot === null ? '' : shortDateTime(row.inboundLot.receivedDate, true),
     },
     {
       key: 'iqc',
@@ -165,18 +174,20 @@ const columns = (iqcName: (code: string) => string): Column<BackwardEndRow>[] =>
     {
       key: 'workOrder',
       header: c.workOrder,
-      width: '110px',
-      render: (row) => (
-        <span className="trace-tree-wrap mono-cell">{row.workOrder.workOrderNo}</span>
-      ),
+      width: '130px',
+      render: (row) => <TraceText text={row.workOrder.workOrderNo} mono />,
     },
     {
       key: 'qty',
       header: c.qty,
-      width: '80px',
+      width: '96px',
       align: 'end',
       render: (row) =>
-        row.consumedQty === null ? '' : `${qtyFormat.format(row.consumedQty)} ${row.uomCode}`,
+        row.consumedQty === null ? (
+          ''
+        ) : (
+          <TraceText text={`${qtyFormat.format(row.consumedQty)} ${row.uomCode}`} />
+        ),
     },
   ];
 };
@@ -196,7 +207,7 @@ const EndRows = ({ tree, names, activeEnd, onLocate, partial }: TraceDetailConte
       note={t.product.endNote}
       blockedNote={hasNotFinalized(tree) ? t.end.notFinalizedBackward : null}
       partial={partial}
-      widthKey="omf-mes:product-trace:end"
+      widthKey="omf-mes:product-trace:end:v2"
     />
   );
 };

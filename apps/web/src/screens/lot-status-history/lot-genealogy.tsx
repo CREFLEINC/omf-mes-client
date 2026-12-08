@@ -14,6 +14,7 @@ import { useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { useColumnOrder } from '../../patterns/column-grip-order';
+import { CutHint } from '../../patterns/cut-hint';
 import { useFitColumns } from '../../patterns/column-fit';
 import { useColumnWidths } from '../../patterns/column-resize';
 import { PageNav } from '../../patterns/page-nav';
@@ -141,10 +142,16 @@ export const ProductionLotInputs = ({
 export const MaterialLotUsage = ({
   lotId,
   onOpenLot,
+  showSourceLots = false,
 }: {
   lotId: number;
   /** 줄을 누르면 그 생산 LOT 의 상세 이력을 연다(사용자 2026-11-02). 없으면 줄을 누를 수 없다. */
   onOpenLot?: (lot: AffectedLot) => void;
+  /**
+   * 「투입 LOT」 열 — 분할된 LOT 이 있는 LOT 에서만 켠다. 이 표에는 분할된 LOT 이 들어간 생산 LOT 도 함께 나와, 줄마다 무엇이
+   * 들어갔는지 열로 가른다(안내문 대신 · 사용자 결정 2026-12-08). 분할이 없으면 모든 줄이 이 LOT 이라 열을 두지 않는다.
+   */
+  showSourceLots?: boolean;
 }) => {
   const { client } = useApiClient();
   const [page, setPage] = useState(1);
@@ -181,6 +188,27 @@ export const MaterialLotUsage = ({
       header: t.usage.lotColumns.workOrderNo,
       render: (row) => row.workOrderNo,
     },
+    ...(showSourceLots
+      ? [
+          {
+            key: 'sourceLots',
+            header: t.usage.lotColumns.sourceLots,
+            /* 계보가 없는 옛 W/O 줄은 서버도 모른다(빈 목록) — 빈칸으로 둔다. 값이 여럿이면 한 줄에 쉼표로 잇는다. */
+            render: (row: AffectedLot) => {
+              /* 필드가 생기기 전 서버(#1275 배포 전)의 답에는 이 값이 없다. */
+              const sources = (row.sourceLots as AffectedLot['sourceLots'] | undefined) ?? [];
+              const text = sources.map((source) => source.lotNo).join(', ');
+              return text === '' ? (
+                shared.values.empty
+              ) : (
+                <CutHint className="cut-hint-text" text={text}>
+                  {text}
+                </CutHint>
+              );
+            },
+          },
+        ]
+      : []),
   ];
   const ordered = useColumnOrder('omf-mes:lot-status:columns:usage:order', lotColumns);
   const resizable = useColumnWidths('omf-mes:lot-status:columns:usage', ordered, {

@@ -5,6 +5,9 @@ import {
   BUNDLE_THRESHOLD,
   FIRST_VIEW_CAP,
   buildLineage,
+  anyExpanded,
+  blockedWorkOrders,
+  canToggleAll,
   collapseAll,
   expandAll,
   firstView,
@@ -12,7 +15,9 @@ import {
   locate,
   openBundle,
   toggleRow,
+  traceBlockedOf,
   visibleRows,
+  type LineageLine,
   type VisibleRow,
 } from './graph-rows';
 import type { TraceGraph, TraceGraphEdge, TraceGraphNode } from './types';
@@ -199,8 +204,8 @@ describe('계보 줄 만들기(graph → rows)', () => {
   });
 });
 
-/* C → W/O 1 → 생산 LOT 134개, 각 LOT → 재고 */
-const bigCount = 134;
+/* C → W/O 1 → 생산 LOT 234개, 각 LOT → 재고(재고는 줄이 아니라 그 LOT 줄의 `stocks`) */
+const bigCount = 234;
 const big = (() => {
   const nodes: TraceGraphNode[] = [lot(1, 'MATERIAL_LOT', 'C'), wo(1)];
   const edges: TraceGraphEdge[] = [edge('L:1', 'W:1', 'CONSUMED')];
@@ -232,7 +237,7 @@ describe('Q17 큰 계보 — 묶음 · [더 보기] · 처음 펼침', () => {
 
   it(`SC-006 처음 그린 줄은 ${String(FIRST_VIEW_CAP)} 이하이고 [전체 펼치기]는 꺼진다`, () => {
     const lineage = buildLineage(big);
-    expect(lineage.total).toBe(2 + bigCount * 2);
+    expect(lineage.total).toBe(2 + bigCount);
     expect(lineage.canExpandAll).toBe(false);
     expect(visibleRows(lineage, firstView(lineage)).length).toBeLessThanOrEqual(FIRST_VIEW_CAP);
   });
@@ -250,8 +255,9 @@ describe('Q17 큰 계보 — 묶음 · [더 보기] · 처음 펼침', () => {
     const more = rows.at(-1);
     expect(more?.type).toBe('more');
     expect(more?.type === 'more' && more.remaining).toBe(bigCount - BUNDLE_PAGE);
-    const thrice = openBundle(openBundle(once, key), key);
-    const all = visibleRows(lineage, thrice);
+    let opened = once;
+    for (let page = 1; page * BUNDLE_PAGE < bigCount; page += 1) opened = openBundle(opened, key);
+    const all = visibleRows(lineage, opened);
     expect(
       all.filter((row) => row.type === 'node' && row.line.node?.kind === 'PRODUCTION_LOT'),
     ).toHaveLength(bigCount);
@@ -268,6 +274,21 @@ describe('Q17 큰 계보 — 묶음 · [더 보기] · 처음 펼침', () => {
     const lineage = buildLineage(small);
     expect(keysOf(visibleRows(lineage, collapseAll(lineage)))).toEqual(['L:1', 'W:1', 'L:2']);
     expect(visibleRows(lineage, expandAll(lineage))).toHaveLength(lineage.total);
+  });
+
+  it('한 단추 — 하나라도 펴져 있으면 접기, 모두 접으면 펼치기', () => {
+    const lineage = buildLineage(small);
+    expect(canToggleAll(lineage)).toBe(true);
+    expect(anyExpanded(lineage, expandAll(lineage))).toBe(true);
+    expect(anyExpanded(lineage, collapseAll(lineage))).toBe(false);
+  });
+
+  it('재고는 줄로 펴지 않고 그 LOT 줄의 stocks 에 둔다', () => {
+    const lineage = buildLineage(big);
+    expect(lineage.all.some((line) => line.node?.kind === 'STOCK')).toBe(false);
+    const first = lineage.all.find((line) => line.nodeKey === 'L:100');
+    expect(first?.stocks.map((stock) => stock.warehouse?.code)).toEqual(['WH']);
+    expect(first?.children).toHaveLength(0);
   });
 });
 
@@ -311,17 +332,13 @@ describe('최종 마감 전 W/O 줄', () => {
     },
   });
 
-  it('US2-4 역방향(생산 LOT → W/O)은 W/O 줄 아래 「역추적할 수 없습니다」 한 줄만, 그 아래 펼침 없음', () => {
+  it('US2-4 역방향(생산 LOT → W/O)은 W/O 에서 멈추고 표 안 안내 줄 없이 계보 위 경고로 모은다', () => {
     const lineage = buildLineage(
       graph('L:11', [lot(11), blockedWo(1)], [edge('L:11', 'W:1', 'PRODUCED_BY')]),
     );
     const rows = visibleRows(lineage, firstView(lineage));
-    expect(keysOf(rows)).toEqual(['L:11', 'W:1', 'blocked:0.0:blocked']);
-    const blocked = rows[2];
-    expect(blocked?.type === 'blocked' ? [blocked.reason, blocked.depth] : null).toEqual([
-      'BACKWARD',
-      2,
-    ]);
+    expect(keysOf(rows)).toEqual(['L:11', 'W:1']);
+    expect(blockedWorkOrders(lineage)).toEqual({ workOrderNos: ['WO-1'], forward: false });
     expect(hasNotFinalized(graph('L:11', [lot(11), blockedWo(1)], []))).toBe(true);
   });
 
@@ -329,9 +346,7 @@ describe('최종 마감 전 W/O 줄', () => {
     const lineage = buildLineage(
       graph('L:1', [lot(1, 'MATERIAL_LOT'), blockedWo(1)], [edge('L:1', 'W:1', 'CONSUMED')]),
     );
-    const rows = visibleRows(lineage, firstView(lineage));
-    const blocked = rows.find((row) => row.type === 'blocked');
-    expect(blocked?.type === 'blocked' ? blocked.reason : null).toBe('FORWARD');
+    expect(blockedWorkOrders(lineage)?.forward).toBe(true);
   });
 
   it('US6-3 반제품을 만든 앞 공정 W/O 가 최종 마감 전이면 그 단계에서 짧게(WIP)', () => {
@@ -347,16 +362,15 @@ describe('최종 마감 전 W/O 줄', () => {
         ],
       ),
     );
-    const rows = visibleRows(lineage, firstView(lineage));
-    const blocked = rows.find((row) => row.type === 'blocked');
-    expect(blocked?.type === 'blocked' ? blocked.reason : null).toBe('WIP');
+    expect(traceBlockedOf(lineage.all.find((line) => line.nodeKey === 'W:1') as LineageLine)).toBe(
+      'WIP',
+    );
+    expect(blockedWorkOrders(lineage)).toEqual({ workOrderNos: ['WO-1'], forward: false });
   });
 
   it('최종 마감된 W/O · 칸이 없는 옛 응답은 안내 줄을 내지 않는다(SC-007)', () => {
     const lineage = buildLineage(small);
-    expect(visibleRows(lineage, firstView(lineage)).some((row) => row.type === 'blocked')).toBe(
-      false,
-    );
+    expect(blockedWorkOrders(lineage)).toBeNull();
     expect(hasNotFinalized(small)).toBe(false);
   });
 });

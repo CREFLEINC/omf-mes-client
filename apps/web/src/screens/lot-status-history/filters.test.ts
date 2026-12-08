@@ -1,32 +1,15 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
-  EMPTY_HISTORY_FILTERS,
   EMPTY_LOT_FILTERS,
-  readHistoryFilters,
-  readHistoryPage,
   readLotFilters,
   readLotPage,
-  readMode,
   readSelectedLotId,
-  toAppliedHistorySearchParams,
   toAppliedLotSearchParams,
-  toModeSearchParams,
   withSelectedLot,
 } from './filters';
 
 const paramsOf = (search: string): URLSearchParams => new URLSearchParams(search);
-
-describe('readMode', () => {
-  it.each([
-    ['mode=history', 'history'],
-    ['', 'lot'],
-    ['mode=lot', 'lot'],
-    ['mode=unknown', 'lot'],
-  ] as const)('%s를 $expected 모드로 정규화한다', (search, expected) => {
-    expect(readMode(paramsOf(search))).toBe(expected);
-  });
-});
 
 describe('readLotFilters', () => {
   it.each([
@@ -40,9 +23,11 @@ describe('readLotFilters', () => {
         warehouse: '202',
         location: '303',
         sort: 'latestTransitionDesc',
-        /* FR-035 — 입하 LOT 조건 둘(이 주소에는 없어 빈 값). */
-        inboundLotNo: '',
+        /* FR-035 — 행의 입하 LOT 번호로 건 거르기(이 주소에는 없어 빈 값). */
         inboundLot: '',
+        /* 최종 변경일 기간(이 주소에는 없어 빈 값). */
+        changedFrom: '',
+        changedTo: '',
       },
     ],
     ['', EMPTY_LOT_FILTERS],
@@ -75,20 +60,27 @@ describe('readLotFilters', () => {
   ] as const)('정렬값 %s를 계약 enum 안에서 %s로 읽는다', (raw, expected) => {
     expect(readLotFilters(paramsOf(`sort=${raw}`))).toMatchObject({ sort: expected });
   });
+
+  /* 탭 통합(2026-12-08) — 「LOT 상태 변경」 탭의 기간 조건을 옮겨 왔다. 처음 값은 비어 있다. */
+  it('최종 변경일 기간을 주소에서 읽고, 없으면 비워 둔다', () => {
+    expect(readLotFilters(paramsOf('changedFrom=2026-12-01&changedTo=2026-12-08'))).toMatchObject({
+      changedFrom: '2026-12-01',
+      changedTo: '2026-12-08',
+    });
+    expect(readLotFilters(paramsOf(''))).toMatchObject({ changedFrom: '', changedTo: '' });
+  });
 });
 
-describe('page readers', () => {
+describe('readLotPage', () => {
   it.each([
-    ['3', '7', 3, 7],
-    ['0', '0', 1, 1],
-    ['-1', '-1', 1, 1],
-    ['1.5', '1.5', 1, 1],
-    ['abc', 'abc', 1, 1],
-    ['9007199254740992', '9007199254740992', 1, 1],
-  ])('LOT %s, 이력 %s 페이지를 각각 %i, %i로 읽는다', (lot, history, lotPage, historyPage) => {
-    const params = paramsOf(`page=${lot}&historyPage=${history}`);
-    expect(readLotPage(params)).toBe(lotPage);
-    expect(readHistoryPage(params)).toBe(historyPage);
+    ['3', 3],
+    ['0', 1],
+    ['-1', 1],
+    ['1.5', 1],
+    ['abc', 1],
+    ['9007199254740992', 1],
+  ])('쪽 %s를 %i로 읽는다', (raw, expected) => {
+    expect(readLotPage(paramsOf(`page=${raw}`))).toBe(expected);
   });
 });
 
@@ -105,67 +97,9 @@ describe('readSelectedLotId', () => {
   });
 });
 
-describe('readHistoryFilters', () => {
-  it.each([
-    [
-      'from=2026-08-01&to=2026-08-07&actor=505&historyLot=606',
-      { from: '2026-08-01', to: '2026-08-07', actor: '505', lot: '606' },
-    ],
-  ])('기간·행위자·LOT 조건을 주소에서 읽는다', (search, expected) => {
-    expect(readHistoryFilters(paramsOf(search))).toEqual(expected);
-  });
-  it('기간이 주소에 없으면 시작일 · 종료일 모두 오늘이다(2026-11-02)', () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 10, 2, 9, 30));
-    try {
-      expect(readHistoryFilters(paramsOf(''))).toEqual({
-        ...EMPTY_HISTORY_FILTERS,
-        from: '2026-11-02',
-        to: '2026-11-02',
-      });
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-  it.each(['0', '-1', '1.5', 'abc'])('식별자가 아닌 값(%s)은 행위자로 받지 않는다', (raw) => {
-    expect(readHistoryFilters(paramsOf(`actor=${raw}`))).toMatchObject({ actor: '' });
-  });
-
-  it.each(['SAMPLE-LOT-001', 'LOT/2026-A', '0'])(
-    'LOT 번호 %s는 숫자 식별자로 해석하지 않고 원문을 보존한다',
-    (lotNo) => {
-      expect(readHistoryFilters(paramsOf(`historyLot=${encodeURIComponent(lotNo)}`)).lot).toBe(
-        lotNo,
-      );
-    },
-  );
-});
-
-describe('toModeSearchParams', () => {
-  it('모드를 바꿔도 두 모드의 적용 조건과 페이지를 보존하고 선택 LOT만 제거한다', () => {
-    const current = paramsOf(
-      'lotType=TYPE_A&page=2&from=2026-08-01&to=2026-08-07&historyPage=3&lot=404',
-    );
-    const next = toModeSearchParams(current, 'history');
-    expect(Object.fromEntries(next)).toEqual({
-      lotType: 'TYPE_A',
-      page: '2',
-      from: '2026-08-01',
-      to: '2026-08-07',
-      historyPage: '3',
-      mode: 'history',
-    });
-  });
-  it('기본 LOT 모드는 mode 키를 남기지 않는다', () => {
-    expect(toModeSearchParams(paramsOf('mode=history'), 'lot').has('mode')).toBe(false);
-  });
-});
-
 describe('toAppliedLotSearchParams', () => {
-  it('LOT 조건과 페이지만 교체하고 이력 상태를 보존한다', () => {
-    const current = paramsOf(
-      'mode=history&lotType=OLD&page=8&from=2026-08-01&to=2026-08-07&actor=505&historyLot=606&historyPage=4&extra=keep',
-    );
+  it('LOT 조건과 페이지만 교체하고 다른 주소 상태를 보존한다', () => {
+    const current = paramsOf('lotType=OLD&page=8&extra=keep');
     const filters = {
       lotType: 'TYPE_B',
       q: 'SAMPLE-LOT',
@@ -174,18 +108,16 @@ describe('toAppliedLotSearchParams', () => {
       warehouse: '202',
       location: '303',
       sort: 'itemAsc' as const,
+      changedFrom: '2026-12-01',
+      changedTo: '2026-12-08',
     };
     const next = toAppliedLotSearchParams(current, filters, 5);
     expect(Object.fromEntries(next)).toEqual({
-      mode: 'history',
       lotType: 'TYPE_B',
       page: '5',
-      from: '2026-08-01',
-      to: '2026-08-07',
-      actor: '505',
-      historyLot: '606',
-      historyPage: '4',
       extra: 'keep',
+      changedFrom: '2026-12-01',
+      changedTo: '2026-12-08',
       q: 'SAMPLE-LOT',
       item: '101',
       status: 'STATUS_B',
@@ -205,63 +137,33 @@ describe('toAppliedLotSearchParams', () => {
   it('빈 조건과 첫 페이지는 해당 URL 키를 만들지 않는다', () => {
     const next = toAppliedLotSearchParams(
       paramsOf(
-        'lotType=OLD&q=OLD&item=101&status=OLD&warehouse=202&location=303&sort=itemAsc&page=9&historyPage=4',
+        'lotType=OLD&q=OLD&item=101&status=OLD&warehouse=202&location=303&sort=itemAsc&page=9&changedFrom=2026-12-01&changedTo=2026-12-08&extra=keep',
       ),
       EMPTY_LOT_FILTERS,
       1,
     );
-    for (const key of ['lotType', 'q', 'item', 'status', 'warehouse', 'location', 'sort', 'page']) {
+    for (const key of [
+      'lotType',
+      'q',
+      'item',
+      'status',
+      'warehouse',
+      'location',
+      'sort',
+      'page',
+      'changedFrom',
+      'changedTo',
+    ]) {
       expect(next.has(key)).toBe(false);
     }
-    expect(next.get('historyPage')).toBe('4');
-  });
-});
-
-describe('toAppliedHistorySearchParams', () => {
-  it('이력 조건과 페이지만 교체하고 LOT 상태를 보존한다', () => {
-    const current = paramsOf(
-      'lotType=TYPE_A&q=SAMPLE&page=3&lot=404&from=OLD&to=OLD&actor=1&historyLot=2&historyPage=9&extra=keep',
-    );
-    const next = toAppliedHistorySearchParams(
-      current,
-      { from: '2026-08-01', to: '2026-08-07', actor: '505', lot: '606' },
-      4,
-    );
-    expect(Object.fromEntries(next)).toEqual({
-      lotType: 'TYPE_A',
-      q: 'SAMPLE',
-      page: '3',
-      lot: '404',
-      from: '2026-08-01',
-      to: '2026-08-07',
-      actor: '505',
-      historyLot: '606',
-      historyPage: '4',
-      extra: 'keep',
-    });
-  });
-  it('빈 조건과 첫 페이지는 해당 URL 키를 만들지 않는다', () => {
-    const next = toAppliedHistorySearchParams(
-      paramsOf('from=OLD&to=OLD&actor=1&historyLot=2&historyPage=9&page=3'),
-      EMPTY_HISTORY_FILTERS,
-      1,
-    );
-    for (const key of ['from', 'to', 'actor', 'historyLot', 'historyPage']) {
-      expect(next.has(key)).toBe(false);
-    }
-    expect(next.get('page')).toBe('3');
+    expect(next.get('extra')).toBe('keep');
   });
 });
 
 describe('withSelectedLot', () => {
   it('다른 주소 상태를 보존하고 선택 LOT만 추가한다', () => {
-    const next = withSelectedLot(paramsOf('mode=history&q=SAMPLE&historyPage=2'), 404);
-    expect(Object.fromEntries(next)).toEqual({
-      mode: 'history',
-      q: 'SAMPLE',
-      historyPage: '2',
-      lot: '404',
-    });
+    const next = withSelectedLot(paramsOf('q=SAMPLE&page=2'), 404);
+    expect(Object.fromEntries(next)).toEqual({ q: 'SAMPLE', page: '2', lot: '404' });
   });
   it.each([null, 0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1])(
     '유효한 선택이 아닌 값(%s)은 선택 키를 제거한다',
@@ -271,12 +173,10 @@ describe('withSelectedLot', () => {
   );
 
   it('입력 URLSearchParams를 직접 변경하지 않는다', () => {
-    const current = paramsOf('mode=history&lot=404');
-    toModeSearchParams(current, 'lot');
+    const current = paramsOf('q=SAMPLE&lot=404');
     toAppliedLotSearchParams(current, EMPTY_LOT_FILTERS, 1);
-    toAppliedHistorySearchParams(current, EMPTY_HISTORY_FILTERS, 1);
     withSelectedLot(current, null);
-    expect(current.toString()).toBe('mode=history&lot=404');
+    expect(current.toString()).toBe('q=SAMPLE&lot=404');
   });
 });
 

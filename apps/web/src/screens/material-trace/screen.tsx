@@ -3,22 +3,16 @@
  * 유형: T-W-A 조회형 — 위 조건 줄, 왼쪽 LOT 목록(최근 100 · 공급사 + 입하일 조건 · 스캔 누적), 오른쪽 고른 LOT 하나의
  *       요약 · LOT 계보(반제품을 지나 출하 · 재고까지) · 영향 제품 LOT(최종 LOT 목록). 틀은 `patterns/trace-tree`.
  * 이탈: C-6 조회 조건 줄에 [초기화] 대신 [최근 목록으로](목록 상태를 지움, FR-024)를 두고 번호 칸은 Enter · 스캔으로
- *       바로 찾는다(LOT 상태 조회와 같다). C-10 · C-16 목록과 최종 LOT 표의 첫 칸은 「LOT 번호 + 아래 줄(들어온 번호 ·
- *       품목 · 상대)」 두 줄이고, LOT 번호는 줄이지 않고 칸 폭에서 접는다(시안 2판 · 총괄 확인 2026-11-24). 최종 LOT 표의
- *       묶은 칸(고객 · 출하번호 · 창고 위치)은 두 줄까지 접는다. 계보 표는 들여쓰기 칸이 길어 상세 창 안에서 가로로 구를 수 있다.
+ *       바로 찾는다(LOT 상태 조회와 같다). 표는 한 칸에 값 하나 · 한 줄이고 긴 글은 글자를 줄인다(사용자 지시 2026-12-08 —
+ *       종전 「LOT 번호 + 아래 줄」 두 줄 칸과 묶은 칸을 걷음). 계보 · 최종 LOT 표는 상세 창 안에서 가로로 구를 수 있다.
  */
 import { Chip, type Column } from '@crefle/web-ui';
-import { messages, named } from '@omf-mes/i18n';
+import { messages } from '@omf-mes/i18n';
 
 import { TraceEndTable } from '../../patterns/trace-tree/end-table';
 import { stageNameOf, stockPlace } from '../../patterns/trace-tree/tree-table';
-import {
-  TraceLotCell,
-  iqcTone,
-  lotStatusTone,
-  shortDateTime,
-} from '../../patterns/trace-tree/cells';
-import { TraceSummaryCard } from '../../patterns/trace-tree/summary-card';
+import { TraceText, iqcTone, lotStatusTone, shortDateTime } from '../../patterns/trace-tree/cells';
+import { TraceSummaryCard, type SummaryFact } from '../../patterns/trace-tree/summary-card';
 import { TraceWorkspace, type TraceDetailContext } from '../../patterns/trace-tree/trace-workspace';
 import type { ForwardEndRow, ForwardTree } from '../../patterns/trace-tree/types';
 import { hasNotFinalized, WIP_LOT_TYPE } from '../../patterns/trace-tree/graph-rows';
@@ -60,23 +54,33 @@ const firstWithMore = (values: readonly string[]): string =>
     ? (values[0] ?? '')
     : `${values[0] ?? ''} ${t.summary.moreShipments(values.length - 1)}`;
 
-const Summary = ({ tree, names, partial, entry, stageOf }: TraceDetailContext) => {
+const Summary = ({ tree, names, entry, stageOf }: TraceDetailContext) => {
   const forward = tree as ForwardTree;
   const root = forward.nodes.find((node) => node.nodeKey === forward.root);
   if (root?.lot === undefined) return null;
   const material = root.material;
-  const facts = [
+  const item = root.item ?? entry?.row.item;
+  const facts: SummaryFact[] = [
+    ...(item === undefined
+      ? []
+      : [
+          { key: 'itemCode', label: t.summary.itemCode, value: item.code, code: true },
+          { key: 'itemName', label: t.summary.itemName, value: item.name, size: 'wide' as const },
+        ]),
+    ...(root.qty === undefined
+      ? []
+      : [
+          {
+            key: 'qty',
+            label: t.summary.qty,
+            value: `${qtyFormat.format(root.qty)} ${root.uomCode ?? ''}`.trim(),
+          },
+        ]),
     ...(material?.inboundLotNo
       ? [{ key: 'inbound', label: t.summary.inboundLot, value: material.inboundLotNo }]
       : []),
     ...(material?.supplier
-      ? [
-          {
-            key: 'supplier',
-            label: t.summary.supplier,
-            value: named(material.supplier.name, material.supplier.code),
-          },
-        ]
+      ? [{ key: 'supplier', label: t.summary.supplier, value: material.supplier.name }]
       : []),
     ...(material?.supplierLotNo
       ? [{ key: 'supplierLot', label: t.summary.supplierLot, value: material.supplierLotNo }]
@@ -102,7 +106,6 @@ const Summary = ({ tree, names, partial, entry, stageOf }: TraceDetailContext) =
       kindLabel={stageNameOf(stageOf(root.nodeKey) ?? root.kind, root.lot)}
       statusName={names.lotStatus(root.lot.statusCode)}
       serialNo={entry?.serialNo ?? null}
-      partial={partial}
       facts={facts}
       counts={[
         { key: 'wo', label: t.summary.workOrders, value: t.summary.count(summary.workOrderCount) },
@@ -110,7 +113,12 @@ const Summary = ({ tree, names, partial, entry, stageOf }: TraceDetailContext) =
         {
           key: 'ship',
           label: t.summary.shipments,
-          value: t.summary.shipmentsValue(summary.shippedLotCount, summary.customerCount),
+          value: t.summary.count(summary.shippedLotCount),
+        },
+        {
+          key: 'customers',
+          label: t.summary.customers,
+          value: t.summary.customersValue(summary.customerCount),
         },
         { key: 'stock', label: t.summary.stockLots, value: t.summary.count(summary.stockLotCount) },
       ]}
@@ -118,58 +126,58 @@ const Summary = ({ tree, names, partial, entry, stageOf }: TraceDetailContext) =
   );
 };
 
-/**
- * 행선지 — 출하됐으면 고객과 출하번호, 남았으면 창고와 위치(일부 출하면 둘 다). 둘 이상이면 「외 n건」.
- * 투입 전 반제품(피처 016 `WIP_PENDING`, 일부만 투입된 것 포함)은 「남은 n 단위」 — 서버가 센 `wipRemainingQty`.
- * 받지 못했으면 실적 전량(아직 넣지 않은 반제품)으로 적는다.
- */
-const destinationOf = (row: ForwardEndRow): string =>
-  row.fate === 'WIP_PENDING'
-    ? t.end.wipRemaining(
-        `${qtyFormat.format(row.wipRemainingQty ?? row.producedQty)} ${row.uomCode}`.trim(),
-      )
-    : [
-        firstWithMore(
-          row.shipments.map((shipment) => `${shipment.customer.name} ${shipment.shipmentNo}`),
-        ),
-        firstWithMore(row.stock.map((stock) => stockPlace(stock.warehouse, stock.location))),
-      ]
-        .filter((part) => part !== '')
-        .join(', ');
+const isWip = (row: ForwardEndRow): boolean => row.lot.lotTypeCode === WIP_LOT_TYPE;
 
 /**
- * 영향 제품 LOT 칸(시안 2판) — 제품 LOT · 품목명 · 행방 · 고객, 출하번호, 창고 위치 · 출하일 · 수량 · 상태.
- * 고객 · 출하번호와 창고 · 위치는 행방에 따라 하나가 서므로 한 칸에 둔다(상세 창 폭 — T-W-A 하위 표).
+ * 영향 제품 LOT 칸 — 한 칸에 값 하나(사용자 지시 2026-12-08): 제품 LOT · 품목코드 · 품목명 · (공정) · 현황 · 고객 · 출하번호 ·
+ * 창고 위치 · (남은 수량) · 출하일 · 수량 · 상태. 출하 · 재고가 둘 이상이면 첫 값 뒤에 「외 n건」(R-3 — 파일은 출하마다 한 줄).
+ * 공정 · 남은 수량은 투입 전 반제품(피처 016 `WIP_PENDING`)이 있을 때만 — 남은 수량은 서버가 센 `wipRemainingQty`, 받지
+ * 못했으면 실적 전량.
  */
 const columns = (
   statusName: (code: string) => string,
   rows: readonly ForwardEndRow[],
 ): Column<ForwardEndRow>[] => {
   const c = t.end.forward;
+  const hasWip = rows.some((row) => isWip(row) || row.fate === 'WIP_PENDING');
   return [
     {
       key: 'lotNo',
       header: c.lotNo,
-      width: '180px',
-      render: (row) => (
-        <TraceLotCell
-          lotNo={row.lot.lotNo}
-          sub={
-            row.lot.lotTypeCode === WIP_LOT_TYPE
-              ? t.end.wipItem(row.lot.operationSeq ?? null, row.item.name)
-              : row.item.name
-          }
-          subTitle={named(row.item.name, row.item.code)}
-        />
-      ),
+      width: '230px',
+      render: (row) => <TraceText text={row.lot.lotNo} mono />,
     },
+    {
+      key: 'itemCode',
+      header: c.itemCode,
+      width: '120px',
+      render: (row) => <TraceText text={row.item.code} />,
+    },
+    {
+      key: 'itemName',
+      header: c.itemName,
+      width: '160px',
+      render: (row) => <TraceText text={row.item.name} />,
+    },
+    ...(hasWip
+      ? [
+          {
+            key: 'operation',
+            header: c.operation,
+            align: 'end' as const,
+            width: '56px',
+            render: (row: ForwardEndRow) =>
+              isWip(row) && row.lot.operationSeq != null ? String(row.lot.operationSeq) : '',
+          },
+        ]
+      : []),
     {
       key: 'fate',
       header: c.fate,
       align: 'center',
       /*
        * 지금 목록에 실제로 나온 운명들 기준 — 모든 운명의 최장(vi 「Xuất hàng, tồn kho」 등)으로 잡으면 상세 창(1440)에서
-       * 행선지 칸이 밀려 머리가 글자 단위로 끊겼다(2차 확인 2026-11-26).
+       * 뒤 칸이 밀렸다(2차 확인 2026-11-26).
        */
       width: `${String(fateColumnWidth([...new Set(rows.map((row) => t.end.fates[row.fate]))]))}px`,
       render: (row) => (
@@ -181,36 +189,69 @@ const columns = (
       ),
     },
     {
-      key: 'destination',
-      header: c.destination,
-      render: (row) => {
-        const text = destinationOf(row);
-        return (
-          <span className="trace-tree-wrap" title={text}>
-            {text}
-          </span>
-        );
-      },
+      key: 'customer',
+      header: c.customer,
+      width: '120px',
+      render: (row) => (
+        <TraceText text={firstWithMore(row.shipments.map((shipment) => shipment.customer.name))} />
+      ),
     },
+    {
+      key: 'shipmentNo',
+      header: c.shipmentNo,
+      width: '130px',
+      render: (row) => (
+        <TraceText
+          text={firstWithMore(row.shipments.map((shipment) => shipment.shipmentNo))}
+          mono
+        />
+      ),
+    },
+    {
+      key: 'place',
+      header: c.place,
+      width: '160px',
+      render: (row) => (
+        <TraceText
+          text={firstWithMore(
+            row.stock.map((stock) => stockPlace(stock.warehouse, stock.location)),
+          )}
+        />
+      ),
+    },
+    ...(hasWip
+      ? [
+          {
+            key: 'wipRemaining',
+            header: c.wipRemaining,
+            align: 'end' as const,
+            width: '96px',
+            render: (row: ForwardEndRow) =>
+              row.fate === 'WIP_PENDING'
+                ? `${qtyFormat.format(row.wipRemainingQty ?? row.producedQty)} ${row.uomCode}`.trim()
+                : '',
+          },
+        ]
+      : []),
     {
       key: 'shippedAt',
       header: c.shippedAt,
       align: 'center',
-      width: '72px',
+      width: '80px',
       render: (row) => shortDateTime(row.shipments[0]?.shippedAt ?? null, true),
     },
     {
       key: 'qty',
       header: c.qty,
-      width: '88px',
+      width: '96px',
       align: 'end',
-      render: (row) => `${qtyFormat.format(row.producedQty)} ${row.uomCode}`,
+      render: (row) => <TraceText text={`${qtyFormat.format(row.producedQty)} ${row.uomCode}`} />,
     },
     {
       key: 'status',
       header: c.status,
       align: 'center',
-      width: '64px',
+      width: '80px',
       render: (row) => (
         <Chip variant="status" size="sm" status={lotStatusTone(row.lot.statusCode)}>
           {statusName(row.lot.statusCode)}
@@ -235,7 +276,7 @@ const EndRows = ({ tree, names, activeEnd, onLocate, partial }: TraceDetailConte
       note={t.material.endNote}
       blockedNote={hasNotFinalized(tree) ? t.end.notFinalizedForward : null}
       partial={partial}
-      widthKey="omf-mes:material-trace:end"
+      widthKey="omf-mes:material-trace:end:v2"
     />
   );
 };
