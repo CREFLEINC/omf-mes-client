@@ -74,7 +74,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       invalid: 'Vui lòng nhập số lượng lớn hơn 0.',
     },
     defects: {
-      title: 'Lỗi',
+      title: 'Nhập lỗi',
       add: 'Thêm lỗi',
       row: (index: number): string => `Lỗi ${String(index)}`,
       type: 'Loại lỗi',
