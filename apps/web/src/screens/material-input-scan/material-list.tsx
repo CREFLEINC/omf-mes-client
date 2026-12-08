@@ -178,7 +178,7 @@ export interface InputRecordView {
 const pad2 = (value: number): string => String(value).padStart(2, '0');
 
 /** 투입 기록의 시각. 오늘이면 「HH:mm」, 아니면 「MM-DD HH:mm」. */
-const timeOf = (iso: string, now: Date = new Date()): string => {
+export const timeOf = (iso: string, now: Date = new Date()): string => {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return '';
   const time = `${pad2(at.getHours())}:${pad2(at.getMinutes())}`;

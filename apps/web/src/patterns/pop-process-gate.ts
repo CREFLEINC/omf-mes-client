@@ -29,7 +29,8 @@ export type PopGateFlag =
   | 'canInputMaterial'
   | 'canInputResult'
   | 'canPrintLabel'
-  | 'canCloseWorkOrder';
+  | 'canCloseWorkOrder'
+  | 'canCancelInput';
 
 /**
  * | 값 | 뜻 |

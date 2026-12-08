@@ -1,5 +1,6 @@
-import type { ApiClient, components } from '@omf-mes/api-client';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { createIdempotencyKey, type ApiClient, type components } from '@omf-mes/api-client';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
@@ -256,6 +257,60 @@ export const useWipCandidates = (
           },
         }),
       );
+    },
+  });
+};
+
+/** 투입 취소 사유(계약 `MaterialConsumptionCancel.reasonCode`). */
+export type CancelReasonCode = components['schemas']['MaterialConsumptionCancel']['reasonCode'];
+
+export interface CancelConsumptionInput {
+  workOrderId: number;
+  materialConsumptionId: number;
+  reasonCode: CancelReasonCode;
+  remarks: string | null;
+  workerNo: string;
+  occurredAt: string;
+}
+
+/**
+ * 보낸 투입 취소(omf-all-around#479). 원 투입은 취소됨, 취소 기록이 덧붙는다 — 투입 기록 목록에서 둘 다 빠진다.
+ * 오프라인 큐를 타지 않는다 — 바로 보내고 실패하면 창에 그대로 알린다. 같은 건을 다시 누르면 같은 멱등 키다.
+ */
+export const useCancelConsumption = () => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+  const attempt = useRef<{ target: number; key: string } | null>(null);
+
+  return useMutation({
+    mutationFn: async (input: CancelConsumptionInput) => {
+      if (attempt.current === null || attempt.current.target !== input.materialConsumptionId)
+        attempt.current = { target: input.materialConsumptionId, key: createIdempotencyKey() };
+      const key = attempt.current.key;
+      const result = await runRequest(() =>
+        client.POST('/production/material-consumptions/{materialConsumptionId}:cancel', {
+          params: {
+            path: { materialConsumptionId: input.materialConsumptionId },
+            header: { 'Idempotency-Key': key, 'X-Worker-No': input.workerNo },
+          },
+          body: {
+            reasonCode: input.reasonCode,
+            remarks: input.remarks,
+            occurredAt: input.occurredAt,
+          },
+        }),
+      );
+      attempt.current = null;
+
+      return result;
+    },
+    onSuccess: (_data, input) => {
+      void queryClient.invalidateQueries({
+        queryKey: materialInputScanKeys.consumptions(input.workOrderId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: materialInputScanKeys.issuedLots(input.workOrderId),
+      });
     },
   });
 };

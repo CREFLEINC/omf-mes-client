@@ -35,6 +35,7 @@ import {
   MaterialList,
   progressBaselineOf,
   progressStateOf,
+  timeOf,
   toMaterialRows,
   type InputRecordView,
   type MaterialRow,
@@ -46,6 +47,7 @@ import {
   useReceiptLines,
   useRecordedConsumptions,
 } from './queries';
+import { CancelInputDialog } from './cancel-input-dialog';
 import { byTime, type ListOrder } from '../../patterns/pop-list-order';
 import { QtySection } from './qty-editor';
 import { describeRecordError } from './record-error';
@@ -263,6 +265,20 @@ export const MaterialInputScanScreen = () => {
     workOrder: workOrderProcess,
     flag: 'canInputMaterial',
   });
+  /* 보낸 투입 취소(omf-all-around#479) — 이 W/O 공정의 「투입 취소」가 켜진 단말만 단추를 보인다. 집행은 서버다. */
+  const cancelGate = usePopProcessGate({
+    terminalId,
+    processId: popGateProcessId(workOrderProcess.processId, processes),
+    workOrder: workOrderProcess,
+    flag: 'canCancelInput',
+  });
+  /* 취소 창을 연 LOT. */
+  const [cancelLotId, setCancelLotId] = useState<number | null>(null);
+  /*
+   * 이 화면에서 취소한 투입 번호 — 서버 목록은 취소분을 빼지만, 이 화면이 보내고 아직 다시 읽지 않은 기록(localRecords)은
+   * 「서버에 없는 것」으로 보여 수량에 다시 더해진다. 그 기록을 세지 않게 한다.
+   */
+  const [cancelledIds, setCancelledIds] = useState<readonly number[]>([]);
   /*
    * 투입 스캔 칸의 모양(피처 018 FR-004 · FR-015 · K-2). `wipOnly` 는 「자재 투입 스캔」 끔 공정의 반제품 대조 대상 W/O —
    * 스캔 칸을 열고 앞 공정 반제품만 받는다. `off` 는 018 배포 전 W/O 라 지금처럼 통째 막는다.
@@ -887,7 +903,8 @@ export const MaterialInputScanScreen = () => {
       );
       const isInServer =
         accepted !== undefined &&
-        server?.consumptionIds.includes(accepted.materialConsumptionId) === true;
+        (server?.consumptionIds.includes(accepted.materialConsumptionId) === true ||
+          cancelledIds.includes(accepted.materialConsumptionId));
       if (isInServer) continue;
       qty += local.qty;
       uomId ??= local.uomId;
@@ -920,7 +937,8 @@ export const MaterialInputScanScreen = () => {
       );
       const isInServer =
         accepted !== undefined &&
-        server?.consumptionIds.includes(accepted.materialConsumptionId) === true;
+        (server?.consumptionIds.includes(accepted.materialConsumptionId) === true ||
+          cancelledIds.includes(accepted.materialConsumptionId));
       if (isRejected || isInServer) continue;
       list.push({
         key: `local-${local.occurredAt}`,
@@ -1159,6 +1177,13 @@ export const MaterialInputScanScreen = () => {
     editingOver === undefined &&
     editingScaleError === undefined;
   const editingName = editingRow === null ? '' : itemNameOf(editingRow.lotId, editingRow.itemId);
+  /* 취소 창의 대상 — 창이 열린 동안 다른 줄을 골라도 연 LOT 그대로다. */
+  const cancelRow =
+    cancelLotId === null ? undefined : rows.find((row) => row.lotId === cancelLotId);
+  const cancelTarget =
+    cancelRow === undefined
+      ? null
+      : { name: itemNameOf(cancelRow.lotId, cancelRow.itemId), lotNo: cancelRow.lotNo };
   const editingReason = editingRow === null ? null : (manualReasons[editingRow.lotId] ?? null);
   const editingWip = editingMaterial?.wip ?? null;
   const fourM = editingMaterial?.fourMChange ?? null;
@@ -1485,6 +1510,26 @@ export const MaterialInputScanScreen = () => {
               {fourMText !== '' && (
                 <PuNote tone="warn">{t.scanned.fourMChangeLine(fourMText)}</PuNote>
               )}
+              {editingRow !== null &&
+                cancelGate.verdict === 'allowed' &&
+                workerNo !== null &&
+                (recorded.byLot.get(editingRow.lotId)?.items.length ?? 0) > 0 && (
+                  <PuNote
+                    action={
+                      <PuButton
+                        size="sm"
+                        aria-label={t.cancelInput.openLabel(editingRow.lotNo)}
+                        onClick={() => {
+                          setCancelLotId(editingRow.lotId);
+                        }}
+                      >
+                        {t.cancelInput.open}
+                      </PuButton>
+                    }
+                  >
+                    {t.cancelInput.sent(recorded.byLot.get(editingRow.lotId)?.items.length ?? 0)}
+                  </PuNote>
+                )}
             </ScanField>
 
             <MaterialList
@@ -1561,6 +1606,26 @@ export const MaterialInputScanScreen = () => {
       )}
 
       {workerEntry.dialog}
+      {cancelLotId !== null && workOrderId !== null && workerNo !== null && (
+        <CancelInputDialog
+          workOrderId={workOrderId}
+          workerNo={workerNo}
+          itemName={cancelTarget?.name ?? ''}
+          lotNo={cancelTarget?.lotNo ?? ''}
+          records={recorded.byLot.get(cancelLotId)?.items ?? []}
+          timeOf={(iso) => timeOf(iso)}
+          qtyWithUnit={(qty, uomId) => qtyWithUnit(String(qty), uomId)}
+          isOnline={outbox.isOnline}
+          onClose={() => {
+            setCancelLotId(null);
+          }}
+          onCancelled={(record) => {
+            setCancelledIds((prev) => [...prev, record.materialConsumptionId]);
+            puToast(t.cancelInput.done(cancelTarget?.name ?? ''));
+            setCancelLotId(null);
+          }}
+        />
+      )}
       {isWipPickOpen && workOrderId !== null && wipSource !== null && (
         <WipPickDialog
           workOrderId={workOrderId}

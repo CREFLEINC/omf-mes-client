@@ -36806,6 +36806,95 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+    "/production/material-consumptions/{materialConsumptionId}:cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 자재 투입 취소
+         * @description 잘못 보낸 투입을 취소한다(omf-all-around#479 · omf-mes-server#828). 원 투입은 지우거나 고치지 않고 statusCode 만 CANCELLED 로 바뀌며, 같은 리소스에 취소 기록(consumptionTypeCode CANCEL · correctsConsumptionId = 원 투입 · changeReasonCode = 사유 · 수량·LOT 은 원 투입과 같다 · 작업자는 X-Worker-No)을 새로 남긴다. 두 행은 투입 집계(최종 마감 대조·반제품 남은 수량·실적 계보·검사 4M·불량 연결·출고 취소 판정·추적)에서 빠진다. 투입은 재고·계보를 만들지 않으므로 되돌릴 원장이 없다. 취소 조건: ① 그 W/O 에 열린 작업 세션이 있다(없으면 400 STATE_LOCKED field materialConsumptionId 「작업이 진행 중일 때만 투입을 취소할 수 있습니다.」) ② 최종 마감 전(아니면 400 STATE_LOCKED field workOrderId) ③ 그 투입 시각 이후 실적이 없다(있으면 400 STATE_LOCKED field materialConsumptionId 「이 투입 뒤에 실적이 등록돼 취소할 수 없습니다 — 자재 반납으로 처리하세요.」). 취소 기록 자체는 취소할 수 없다(400 INVALID). 이미 취소된 투입은 409 ALREADY_CANCELLED. POP 단말은 그 W/O 공정 매핑의 「투입 취소」(canCancelInput)가 켜진 단말만 부른다(꺼져 있으면 401 PERMISSION_DENIED 가 켤 곳을 알린다). 오프라인 대상 오퍼레이션이다 — Idempotency-Key 필수. 응답은 취소된 원 투입이다.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description 전 쓰기 API 필수. */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                    /**
+                     * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
+                     * @example 100027
+                     */
+                    "X-Worker-No": components["parameters"]["WorkerNo"];
+                };
+                path: {
+                    materialConsumptionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MaterialConsumptionCancel"];
+                };
+            };
+            responses: {
+                /** @description 취소됨 — 원 투입(statusCode CANCELLED) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MaterialConsumption"];
+                    };
+                };
+                /** @description 검증 실패 — 사유(reasonCode)가 목록 밖 · 기타(OTHER)인데 remarks 가 비었다 · 취소 기록 · 작업 진행 중이 아님 · 투입 뒤 실적 있음 · 최종 마감된 W/O */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description 로그인이 필요하다 — 단말은 토큰·작업자 사번, 「투입 취소」가 꺼진 단말 */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description 없는 투입 */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description ALREADY_CANCELLED — 이미 취소된 투입 */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductionConflictResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
   '/production/material-returns': {
     parameters: {
       query?: never;
@@ -65971,6 +66060,25 @@ export interface components {
        */
       inputPathCode?: 'SCAN' | 'LIST';
     };
+        MaterialConsumptionCancel: {
+            /**
+             * @description 취소 사유 — WRONG_LOT 잘못된 LOT · WRONG_QTY 잘못된 수량 · OTHER 기타(remarks 필수). 취소 기록의 changeReasonCode 로 남는다
+             * @example WRONG_LOT
+             * @enum {string}
+             */
+            reasonCode: "WRONG_LOT" | "WRONG_QTY" | "OTHER";
+            /**
+             * @description 사유 내용. OTHER 면 필수
+             * @example 다른 LOT 을 스캔함
+             */
+            remarks?: string | null;
+            /**
+             * Format: date-time
+             * @description 취소한 시각(단말 시각) — 취소 기록의 occurredAt
+             * @example 2026-12-08T09:30:00+07:00
+             */
+            occurredAt: string;
+        };
     /** @description 반납 기록. 옛 「반출 요청」 행은 workOrderId·sourceLocationId 가 있고, 반납 입고(피처 019) 행은 둘이 없고 귀속은 줄에 있다. */
     MaterialReturn: {
       /** Format: int64 */
