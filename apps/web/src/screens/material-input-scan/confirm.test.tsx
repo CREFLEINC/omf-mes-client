@@ -1899,3 +1899,44 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
     expect(sent).toHaveLength(0);
   });
 });
+
+/**
+ * 키패드 소수점 키는 넣는 자재 단위의 소수 자릿수를 따른다(omf-all-around#466) — KG 등 소수 단위는
+ * 32.402 처럼 넣을 수 있어야 하고, EA 등 정수 단위는 전처럼 「.」이 꺼진다.
+ */
+describe('MaterialInputScanScreen — 키패드 소수점', () => {
+  const uomRoute = (decimalScale: number, uomCode: string): StubRoute => ({
+    match: (request) => isGet(request, '/mdm/uoms'),
+    respond: () =>
+      jsonResponse({
+        items: [{ uomId: 7401, uomCode, uomName: uomCode, decimalScale, isActive: true }],
+        page: { page: 1, size: 50, total: 1 },
+      }),
+  });
+
+  it('소수 자릿수가 있는 단위면 「.」이 켜지고 그 자릿수까지만 받는다', async () => {
+    const user = userEvent.setup();
+    renderScreen([lot()], okRoute([consumption(7301)]), [uomRoute(3, 'KG')]);
+
+    await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '');
+    await screen.findAllByText('KG');
+
+    for (const key of ['3', '2', '.', '4', '0', '2', '9']) {
+      await user.click(screen.getByRole('button', { name: key }));
+    }
+    expect(screen.getByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'))).toHaveProperty(
+      'value',
+      '32.402',
+    );
+  });
+
+  it('소수 자릿수가 0인 단위면 「.」이 꺼진다', async () => {
+    const user = userEvent.setup();
+    renderScreen([lot()], okRoute([consumption(7301)]));
+
+    await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '');
+    await screen.findAllByText('EA');
+
+    expect(screen.getByRole('button', { name: '.' })).toBeDisabled();
+  });
+});

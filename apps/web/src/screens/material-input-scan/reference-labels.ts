@@ -73,6 +73,8 @@ export interface ReferenceLabels {
   describeItem: (itemId: number) => string;
   /** 단위 번호를 코드로 옮긴다. **모르면 빈 문자열** — 수량 뒤에 번호가 붙으면 값처럼 읽힌다. */
   describeUom: (uomId: number) => string;
+  /** 단위가 허용하는 소수 자릿수. **모르면 0**(정수) — 키패드 소수점 키를 켤지 정한다. */
+  decimalScaleOf: (uomId: number) => number;
 }
 
 /**
@@ -109,5 +111,6 @@ export const useReferenceLabels = (itemIds: readonly number[]): ReferenceLabels 
   return {
     describeItem: (itemId) => itemCodes.get(itemId) ?? String(itemId),
     describeUom: (uomId) => uoms.data?.get(uomId)?.code ?? '',
+    decimalScaleOf: (uomId) => uoms.data?.get(uomId)?.decimalScale ?? 0,
   };
 };

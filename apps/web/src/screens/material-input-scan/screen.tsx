@@ -1141,6 +1141,13 @@ export const MaterialInputScanScreen = () => {
       : workOrder === undefined
         ? ''
         : labels.describeUom(workOrder.uomId);
+  /* 소수 자릿수도 같은 단위를 따른다(omf-all-around#466). */
+  const qtyDecimalScale =
+    editingUomId !== undefined
+      ? labels.decimalScaleOf(editingUomId)
+      : workOrder === undefined
+        ? 0
+        : labels.decimalScaleOf(workOrder.uomId);
   const editingName = editingRow === null ? '' : itemNameOf(editingRow.lotId, editingRow.itemId);
   const editingReason = editingRow === null ? null : (manualReasons[editingRow.lotId] ?? null);
   const editingWip = editingMaterial?.wip ?? null;
@@ -1529,6 +1536,7 @@ export const MaterialInputScanScreen = () => {
             lot={inputLot}
             qty={editingQty}
             uom={qtyUom}
+            decimalScale={qtyDecimalScale}
             onQtyChange={changeQty}
             extraError={editingOver}
           />
