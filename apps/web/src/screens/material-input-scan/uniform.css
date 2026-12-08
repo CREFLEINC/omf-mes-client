@@ -75,22 +75,6 @@
   min-width: 0;
 }
 
-/* 보낸 투입이 있는 줄 — 오른쪽에 [투입 취소](omf-all-around#479). */
-.mi-row.has-cancel {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-
-.mi-row.has-cancel > .mi-item {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.mi-row.has-cancel > .mi-cancel {
-  flex: none;
-}
-
 .mi-item.pu-item {
   padding: 6px 14px;
   gap: 2px;
@@ -445,4 +429,137 @@ body:has(.mi-wip-pick [aria-haspopup='dialog'][aria-expanded='true'])
   /* 키패드 맨 아래 줄이 구획 밖으로 11px 밀렸다(1280×800 · 1024×768 실측) — 위아래 여백을 줄인다. */
   padding-top: 4px;
   padding-bottom: 8px;
+}
+
+/* ── 시안 2026-12-08(omf-all-around#479): 목록 줄 · 직접 입력 안내 · 정렬 옆 건수 · 투입 대기 LOT ── */
+
+/* 고른 줄 — 파랑 테두리와 왼쪽 띠(투입 중). */
+.mi-item.pu-item.is-selected {
+  border-color: var(--pu-info);
+  box-shadow: inset 4px 0 0 var(--pu-info);
+  background: var(--pu-field);
+}
+
+/* 진행 표시 — 칩 대신 점 · 아이콘과 글자. */
+.mi-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mi-state.info {
+  color: var(--pu-info);
+}
+
+.mi-state.ok {
+  color: var(--pu-ok);
+}
+
+.mi-state .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+.mi-state .pu-ic {
+  width: 16px;
+  height: 16px;
+}
+
+/* 정보 영역 — 라벨 위 · 값 아래. 투입 수량은 오른쪽, [투입 취소]는 그 오른쪽. */
+.mi-pair.pu-item-sub,
+.mi-pair.mi-pair-wip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+
+.mi-field {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mi-field > b {
+  color: var(--pu-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mi-field-qty {
+  margin-left: auto;
+  justify-items: end;
+  text-align: right;
+}
+
+.mi-field-qty .mi-prog-text {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.mi-pair > .mi-cancel {
+  flex: none;
+}
+
+.mi-pair > .mi-wip-basis {
+  flex-basis: 100%;
+}
+
+/* 투입이 끝난 줄 — 누를 수 없다. */
+.mi-item.is-done {
+  cursor: default;
+}
+
+/* 직접 입력 안내 — 제목 · 설명 두 줄. */
+.mi-note-text {
+  display: grid;
+  gap: 2px;
+}
+
+/* 정렬 옆 건수 — 대기 · 완료(초록). */
+.mi-summary {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.mi-summary .sep {
+  color: var(--pu-text-3);
+}
+
+.mi-summary .done {
+  color: var(--pu-ok);
+}
+
+/* 투입 대기 LOT — 제목 · 회색 건수, 위에 가는 줄. */
+.mi-issued {
+  border-top: 1px solid var(--pu-line-2);
+  padding-top: 10px;
+}
+
+.mi-issued-head {
+  justify-content: flex-start;
+  align-items: baseline;
+  font-size: 15px;
+}
+
+.mi-issued-head .n {
+  font-weight: 400;
+  color: var(--pu-text-3);
+}
+
+/* 모두 투입 — 초록 원 안 체크. */
+.mi-issued > .pu-empty > .pu-ic {
+  box-sizing: content-box;
+  width: 28px;
+  height: 28px;
+  padding: 14px;
+  border-radius: 50%;
+  background: var(--pu-ok-bg);
+  color: var(--pu-ok);
 }

@@ -17,7 +17,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
   },
   pairs: {
     lotLabel: 'LOT',
-    progressLabel: 'Lượng đưa vào',
+    progressLabel: 'Số lượng đưa vào',
     receivedAtLabel: 'Nhận lúc',
     progress: (recorded: string, issued: string | null, uom: string): string =>
       `${recorded}${issued === null ? '' : ` / ${issued}`}${uom === '' ? '' : ` ${uom}`}`,
@@ -79,11 +79,12 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     undo: 'Hủy',
     undoMaterial: (lotNo: string): string => `Hủy đưa vào chưa gửi ${lotNo}`,
     manualReasons: {
-      unknown: 'Không biết lượng cấp phát nên vui lòng tự nhập lượng đưa vào.',
+      unknown: 'Không xác định được lượng cấp phát. Vui lòng nhập số lượng đưa vào thực tế.',
       none: 'Đã đưa vào hết lượng cấp phát. Muốn đưa thêm vui lòng tự nhập lượng đưa vào.',
       unit: 'Khác đơn vị nên vui lòng tự nhập lượng đưa vào.',
     },
     manualDefault: 'Vui lòng tự nhập lượng đưa vào.',
+    manualTitle: 'Tự nhập số lượng đưa vào',
     qtyLabel: (lotNo: string): string => `Số lượng đưa vào ${lotNo}`,
     qtyProblems: {
       empty: 'Vui lòng nhập số lượng đưa vào.',
@@ -96,8 +97,8 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
           : `Chỉ nhập tối đa ${String(scale)} chữ số thập phân.`,
     },
     keypadSubmit: 'Đăng ký đưa vào',
-    summary: (todo: number, done: number): string =>
-      `Cần đưa vào ${String(todo)}, đã xong ${String(done)}`,
+    summaryWaiting: (count: number): string => `Chờ đưa vào ${String(count)}`,
+    summaryDone: (count: number): string => `Đã xong ${String(count)}`,
     completeMark: 'Đã đưa vào xong',
     overMark: (qty: string): string => `Đưa vào quá ${qty}`,
     pendingMark: 'Đang đưa vào',
@@ -200,14 +201,14 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     offline: 'Mất kết nối nên không thể hủy. Hãy thử lại khi có kết nối.',
   },
   issuedLots: {
-    title: 'LOT đã xuất cho lệnh này nhưng chưa đưa vào',
+    title: 'LOT chờ đưa vào',
+    count: (count: number): string => `${String(count)}`,
     adminConfirmed: 'QL đã xác nhận',
     item: (code: string, name: string): string => (name === '' ? code : `${code} ${name}`),
     issuedAt: (at: string): string => `xuất ${at}`,
     remaining: (qtyWithUnit: string): string => `còn ${qtyWithUnit}`,
     note: 'Quét LOT trong danh sách để đưa vào. LOT không xuất cho lệnh này sẽ bị từ chối.',
-    emptyTitle: 'Đã đưa vào hết các LOT vật tư đã xuất.',
-    emptyHint: 'Không còn LOT nào.',
+    emptyTitle: 'Đã đưa vào xong tất cả vật tư.',
     loadFailed: 'Không tải được LOT đã xuất.',
   },
 };

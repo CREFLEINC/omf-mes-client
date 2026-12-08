@@ -1067,8 +1067,18 @@ export const MaterialInputScanScreen = () => {
 
     return (ai === -1 ? Number.MAX_SAFE_INTEGER : ai) - (bi === -1 ? Number.MAX_SAFE_INTEGER : bi);
   });
-  /* 목록 위 한 줄: 투입할 자재와 투입 완료(과투입 포함)의 건수. 지금 상태로 센다. */
-  const doneCount = rows.filter((row) => rankOf(row) >= 2).length;
+  /*
+   * 투입이 끝난 줄(#479) — 보낸 투입이 있고 스캔 · 등록 중이 아니다. 누를 수 없는 줄이다. 수령 줄이 없어 진행을 잴 수
+   * 없는 줄(출고 · 다시 연 화면의 투입 LOT)은 이것으로 「투입 완료」를 센다.
+   */
+  const isDoneLot = (lotId: number): boolean =>
+    !armedLotIds.includes(lotId) &&
+    autoLotId !== lotId &&
+    recordsOf(lotId).some((record) => record.state === 'sent');
+  /* 목록 아래 한 줄: 투입 대기와 투입 완료(과투입 포함)의 건수. 지금 상태로 센다. */
+  const doneCount = rows.filter(
+    (row) => rankOf(row) >= 2 || (row.receipt === undefined && isDoneLot(row.lotId)),
+  ).length;
   const todoCount = rows.length - doneCount;
 
   const hasRecorded =
@@ -1518,8 +1528,11 @@ export const MaterialInputScanScreen = () => {
                     </PuButton>
                   }
                 >
-                  {`${editingName} — `}
-                  <span>{manualReasonText(editingReason)}</span>
+                  {/* 제목 · 설명 두 줄(시안 2026-12-08). */}
+                  <span className="mi-note-text">
+                    <b>{t.scanned.manualTitle}</b>
+                    <span>{manualReasonText(editingReason)}</span>
+                  </span>
                 </PuNote>
               ) : editingRow !== null &&
                 editingMaterial !== undefined &&
@@ -1570,11 +1583,12 @@ export const MaterialInputScanScreen = () => {
                * 두지 않는다(018 실제 앱 확인 P20). 목록 줄의 진행 칩이 반제품마다 말한다.
                */
               summary={
-                rows.length > 0 && !isWipOnly ? t.scanned.summary(todoCount, doneCount) : null
+                rows.length > 0 && !isWipOnly ? { waiting: todoCount, done: doneCount } : null
               }
               order={listOrder}
               onOrderChange={setListOrder}
               canCancelOf={canCancelOf}
+              isDoneOf={isDoneLot}
               onCancelInput={(lotId) => {
                 scan.reset();
                 setCancelLotId(lotId);

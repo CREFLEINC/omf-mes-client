@@ -7,6 +7,7 @@ import type { ReceiptLineStatus, ReceiptLineView } from './types';
 import {
   PuButton,
   PuChip,
+  PuIcon,
   PuEmpty,
   PuPager,
   puCx,
@@ -238,13 +239,18 @@ export interface MaterialListProps {
   /** 바뀌면 고른 줄이 든 쪽으로 넘긴다(스캔할 때 올린다). */
   revealKey: number;
   /** 목록 아래 왼쪽 한 줄(투입할 자재 N건, 투입 완료 N건). */
-  summary: string | null;
+  summary: { waiting: number; done: number } | null;
   onSelect: (lotId: number) => void;
   /**
    * 행 오른쪽 [투입 취소]를 둘 LOT인가 — 보낸 투입이 있고, 스캔하고 등록 전이 아닐 때만(omf-all-around#479).
    * 없으면 단추를 두지 않는다.
    */
   canCancelOf?: (lotId: number) => boolean;
+  /**
+   * 투입이 끝난 줄(보낸 투입이 있고 스캔·등록 중이 아님)인가 — 누를 수 없다(#479 실검증).
+   * 없으면 모든 줄을 고를 수 있다.
+   */
+  isDoneOf?: (lotId: number) => boolean;
   onCancelInput?: (lotId: number) => void;
   /** 목록 정렬(수령 일시) — 할 일 먼저 묶음 안에서만 건다. 줄 순서는 화면이 정해 `rows` 로 준다. */
   order: ListOrder;
@@ -277,6 +283,7 @@ export const MaterialList = ({
   onSelect,
   canCancelOf,
   onCancelInput,
+  isDoneOf,
   order,
   onOrderChange,
 }: MaterialListProps) => {
@@ -318,7 +325,8 @@ export const MaterialList = ({
             const { material, receipt } = row;
             const isPending = material !== undefined && pendingLotIds.includes(row.lotId);
             const done = recordedQtyOf(row.lotId);
-            const isSelected = row.lotId === selectedLotId;
+            const isDone = isDoneOf?.(row.lotId) === true;
+            const isSelected = !isDone && row.lotId === selectedLotId;
             const uomId = receipt?.uomId ?? done?.uomId ?? material?.uomId;
             const uom = uomId === undefined ? '' : describeUom(uomId);
             const itemCode = receipt?.itemCode ?? describeItem(row.itemId);
@@ -341,118 +349,132 @@ export const MaterialList = ({
             const more = records.length - RECORDS_SHOWN;
 
             const canCancel = canCancelOf?.(row.lotId) === true;
-
-            return (
-              <li
-                key={row.key}
-                data-lot-id={row.lotId}
-                className={puCx('mi-row', canCancel && 'has-cancel')}
-              >
-                <button
-                  type="button"
-                  className={puCx('pu-item mi-item', isSelected && 'is-selected')}
-                  aria-pressed={isSelected}
-                  onClick={() => {
-                    onSelect(row.lotId);
-                  }}
-                >
-                  {/* 제목 줄(C-21): 품목 「이름 (코드)」와 오른쪽 끝 칩(예외 칩, 맨 끝에 진행 칩 하나). */}
-                  <span className="pu-item-top">
-                    <span className="no">{named(receipt?.itemName, itemCode)}</span>
-                    <span className="chips">
-                      {/* 공정 반제품(피처 016) — 앞 공정 산출을 다음 공정에 넣는 줄임을 알린다. 막지 않는다. */}
-                      {wip !== null && (
-                        <PuChip>{t.wip.chip(wip.operationSeq, wip.processName)}</PuChip>
-                      )}
-                      {/* 목록에서 고른 반제품(피처 018 FR-009c · 시안 가정) — 기록 길 「목록」을 현장에서도 알아보게. */}
-                      {material?.inputPath === 'LIST' && <PuChip>{t.wipPick.listMark}</PuChip>}
-                      {/* 예외만 칩으로 보인다(C-21 정상은 숨김). */}
-                      {receipt !== undefined && receipt.status !== 'matched' && (
-                        <PuChip tone={RECEIPT_STATUS_TONE[receipt.status]}>
-                          {RECEIPT_STATUS_LABEL[receipt.status]}
-                        </PuChip>
-                      )}
-                      {isUnitMismatch && <PuChip tone="warn">{t.scanned.unitMismatch}</PuChip>}
-                      {material?.isHeld === true && (
-                        <PuChip tone="warn">{t.scanned.heldMark}</PuChip>
-                      )}
-                      {/* IQC 에서 적은 4M 변경품 — 투입은 막지 않고 알린다(omf-all-around#63). */}
-                      {material !== undefined && material.fourMChange !== null && (
-                        <PuChip tone="warn">{t.scanned.fourMChangeMark}</PuChip>
-                      )}
-                      {/*
-                       * 「출고 미귀속」 칩은 없다(피처 020 FR-021) — 투입 스캔 공정은 이 W/O 로 출고된 LOT 만 받아
-                       * 받아 준 투입은 늘 출고 귀속이다. 응답의 `shopfloorReceiptLineId` 는 현장 수령 줄이라 그 유무로
-                       * 출고 귀속을 가르면 생산 창고 출고 전 건에 붙는다(020 검증 O6).
-                       */}
-                      {/* 진행 칩은 하나(C-21): 투입 중(파랑), 과투입(노랑), 투입 완료(초록). */}
-                      {isPending ? (
-                        <PuChip tone="info">{t.scanned.pendingMark}</PuChip>
-                      ) : progress.kind === 'over' ? (
-                        <PuChip tone="warn">
-                          {t.scanned.overMark(withUnit(progress.over, uom))}
-                        </PuChip>
-                      ) : progress.kind === 'done' ? (
-                        <PuChip tone="ok">{t.scanned.completeMark}</PuChip>
-                      ) : null}
-                    </span>
-                  </span>
-                  {/* 정보 영역(C-21): LOT 번호(라벨 대조용, C-10)와 투입량 막대. */}
-                  {/* 반제품 줄은 LOT 번호를 줄이지 않고 근거를 다음 줄로 접는다(좁은 폭 · 시안 2판 ①). */}
-                  <span className={puCx('pu-item-sub mi-pair', wip !== null && 'mi-pair-wip')}>
-                    <span>{t.pairs.lotLabel}</span> <b className="mi-lot-no">{row.lotNo}</b>{' '}
-                    {wipBasis !== null && (
-                      <>
-                        <b className="mi-wip-basis">{wipBasis}</b>{' '}
-                      </>
+            /* 줄 안 내용 — 투입이 끝난 줄은 누를 수 없는 칸, 나머지는 고르는 단추에 담는다. */
+            const body = (
+              <>
+                {/* 제목 줄(C-21): 품목 「이름 (코드)」와 오른쪽 끝 칩(예외 칩, 맨 끝에 진행 칩 하나). */}
+                <span className="pu-item-top">
+                  <span className="no">{named(receipt?.itemName, itemCode)}</span>
+                  <span className="chips">
+                    {/* 공정 반제품(피처 016) — 앞 공정 산출을 다음 공정에 넣는 줄임을 알린다. 막지 않는다. */}
+                    {wip !== null && (
+                      <PuChip>{t.wip.chip(wip.operationSeq, wip.processName)}</PuChip>
                     )}
-                    <span>{t.pairs.progressLabel}</span>{' '}
+                    {/* 목록에서 고른 반제품(피처 018 FR-009c · 시안 가정) — 기록 길 「목록」을 현장에서도 알아보게. */}
+                    {material?.inputPath === 'LIST' && <PuChip>{t.wipPick.listMark}</PuChip>}
+                    {/* 예외만 칩으로 보인다(C-21 정상은 숨김). */}
+                    {receipt !== undefined && receipt.status !== 'matched' && (
+                      <PuChip tone={RECEIPT_STATUS_TONE[receipt.status]}>
+                        {RECEIPT_STATUS_LABEL[receipt.status]}
+                      </PuChip>
+                    )}
+                    {isUnitMismatch && <PuChip tone="warn">{t.scanned.unitMismatch}</PuChip>}
+                    {material?.isHeld === true && <PuChip tone="warn">{t.scanned.heldMark}</PuChip>}
+                    {/* IQC 에서 적은 4M 변경품 — 투입은 막지 않고 알린다(omf-all-around#63). */}
+                    {material !== undefined && material.fourMChange !== null && (
+                      <PuChip tone="warn">{t.scanned.fourMChangeMark}</PuChip>
+                    )}
+                    {/*
+                     * 「출고 미귀속」 칩은 없다(피처 020 FR-021) — 투입 스캔 공정은 이 W/O 로 출고된 LOT 만 받아
+                     * 받아 준 투입은 늘 출고 귀속이다. 응답의 `shopfloorReceiptLineId` 는 현장 수령 줄이라 그 유무로
+                     * 출고 귀속을 가르면 생산 창고 출고 전 건에 붙는다(020 검증 O6).
+                     */}
+                    {/* 진행 칩은 하나(C-21): 투입 중(파랑), 과투입(노랑), 투입 완료(초록). */}
+                    {isPending ? (
+                      <span className="mi-state info">
+                        <i className="dot" aria-hidden="true" />
+                        {t.scanned.pendingMark}
+                      </span>
+                    ) : progress.kind === 'over' ? (
+                      <PuChip tone="warn">
+                        {t.scanned.overMark(withUnit(progress.over, uom))}
+                      </PuChip>
+                    ) : progress.kind === 'done' || (receipt === undefined && isDone) ? (
+                      <span className="mi-state ok">
+                        <PuIcon name="ok" />
+                        {t.scanned.completeMark}
+                      </span>
+                    ) : null}
+                  </span>
+                </span>
+                {/*
+                 * 정보 영역(C-21): 라벨 위 · 값 아래(시안 2026-12-08). 왼쪽 LOT 번호(라벨 대조용, C-10), 오른쪽 투입 수량,
+                 * 끝난 줄은 그 오른쪽에 [투입 취소](#479). 반제품 근거는 다음 줄 전체를 쓴다(좁은 폭 · 시안 2판 ①).
+                 */}
+                <span className="pu-item-sub mi-pair">
+                  <span className="mi-field">
+                    <span>{t.pairs.lotLabel}</span>
+                    <b className="mi-lot-no">{row.lotNo}</b>
+                  </span>
+                  {receivedAt !== null && (
+                    <span className="mi-field">
+                      <span>{t.pairs.receivedAtLabel}</span>
+                      <b>{receivedAt}</b>
+                    </span>
+                  )}
+                  <span className="mi-field mi-field-qty">
+                    <span>{t.pairs.progressLabel}</span>
                     <QtyProgress
                       received={receipt?.receivedQty ?? null}
                       recorded={done?.qty ?? 0}
                       uom={uom}
                     />
-                    {receivedAt !== null && (
-                      <>
-                        <span>{t.pairs.receivedAtLabel}</span> <b>{receivedAt}</b>
-                      </>
-                    )}
                   </span>
-                  {records.length > 0 && (
-                    <span className="mi-recs">
-                      <span>{t.scanned.recordsTitle}</span>
-                      {records.slice(0, RECORDS_SHOWN).map((record) => {
-                        const unit = describeUom(record.uomId);
-
-                        return (
-                          <span key={record.key} className="mi-rec">
-                            <span className="q">
-                              {unit === '' ? String(record.qty) : `${String(record.qty)} ${unit}`}
-                            </span>
-                            <span className="t">{timeOf(record.occurredAt)}</span>
-                            <PuChip tone={record.state === 'pending' ? 'info' : 'ok'}>
-                              {record.state === 'pending'
-                                ? t.scanned.pendingState
-                                : t.scanned.sentState}
-                            </PuChip>
-                          </span>
-                        );
-                      })}
-                      {more > 0 && <span>{t.scanned.recordsMore(more)}</span>}
-                    </span>
+                  {isDone && canCancel && (
+                    <PuButton
+                      size="sm"
+                      className="mi-cancel"
+                      aria-label={t.cancelInput.openLabel(row.lotNo)}
+                      onClick={() => {
+                        onCancelInput?.(row.lotId);
+                      }}
+                    >
+                      {t.cancelInput.open}
+                    </PuButton>
                   )}
-                </button>
-                {canCancel && (
-                  <PuButton
-                    size="sm"
-                    className="mi-cancel"
-                    aria-label={t.cancelInput.openLabel(row.lotNo)}
+                  {wipBasis !== null && <b className="mi-wip-basis">{wipBasis}</b>}
+                </span>
+                {records.length > 0 && (
+                  <span className="mi-recs">
+                    <span>{t.scanned.recordsTitle}</span>
+                    {records.slice(0, RECORDS_SHOWN).map((record) => {
+                      const unit = describeUom(record.uomId);
+
+                      return (
+                        <span key={record.key} className="mi-rec">
+                          <span className="q">
+                            {unit === '' ? String(record.qty) : `${String(record.qty)} ${unit}`}
+                          </span>
+                          <span className="t">{timeOf(record.occurredAt)}</span>
+                          <PuChip tone={record.state === 'pending' ? 'info' : 'ok'}>
+                            {record.state === 'pending'
+                              ? t.scanned.pendingState
+                              : t.scanned.sentState}
+                          </PuChip>
+                        </span>
+                      );
+                    })}
+                    {more > 0 && <span>{t.scanned.recordsMore(more)}</span>}
+                  </span>
+                )}
+              </>
+            );
+
+            return (
+              <li key={row.key} data-lot-id={row.lotId} className="mi-row">
+                {isDone ? (
+                  <div className="pu-item mi-item is-done">{body}</div>
+                ) : (
+                  <button
+                    type="button"
+                    className={puCx('pu-item mi-item', isSelected && 'is-selected')}
+                    aria-pressed={isSelected}
                     onClick={() => {
-                      onCancelInput?.(row.lotId);
+                      onSelect(row.lotId);
                     }}
                   >
-                    {t.cancelInput.open}
-                  </PuButton>
+                    {body}
+                  </button>
                 )}
               </li>
             );
@@ -468,7 +490,15 @@ export const MaterialList = ({
         }}
         showOrder={hasRows}
       >
-        {summary !== null && <span className="mi-summary">{summary}</span>}
+        {summary !== null && (
+          <span className="mi-summary">
+            <span>{t.scanned.summaryWaiting(summary.waiting)}</span>
+            <span className="sep" aria-hidden="true">
+              ·
+            </span>
+            <span className="done">{t.scanned.summaryDone(summary.done)}</span>
+          </span>
+        )}
         <PuPager
           total={rows.length}
           page={paged.page}

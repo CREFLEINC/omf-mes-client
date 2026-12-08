@@ -49,12 +49,13 @@ export const IssuedLotsBlock = ({
   const pending = pendingIssuedLots(rows);
   return (
     <section className="mi-issued" aria-label={t.title}>
+      {/* 제목 · 회색 건수(시안 2026-12-08). */}
       <div className="mi-issued-head">
-        <span>{t.title}</span>
-        <span>{pending.length}</span>
+        <b>{t.title}</b>
+        <span className="n">{t.count(pending.length)}</span>
       </div>
       {pending.length === 0 ? (
-        <PuEmpty icon="check" title={t.emptyTitle} hint={t.emptyHint} />
+        <PuEmpty icon="check" title={t.emptyTitle} />
       ) : (
         <>
           <ul className="mi-issued-list">

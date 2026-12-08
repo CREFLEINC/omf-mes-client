@@ -22,7 +22,7 @@ const allTexts = (node: unknown): string[] => {
  */
 describe('자재 투입 문구와 화면 용어집', () => {
   it('정한 용어를 쓴다', () => {
-    expect(t.pairs.progressLabel).toBe('투입량');
+    expect(t.pairs.progressLabel).toBe('투입 수량');
     expect(t.pairs.progress('30', '100', 'KG')).toBe('30 / 100 KG');
     expect(t.scanned.overMark('5 KG')).toBe('과투입 5 KG');
     expect(t.scanned.pendingMark).toBe('투입 중');
@@ -34,7 +34,8 @@ describe('자재 투입 문구와 화면 용어집', () => {
     expect(t.scanned.extraInput).toBe('추가 투입');
     expect(t.scanned.remove).toBe('스캔 취소');
     expect(t.scanned.recordsTitle).toBe('투입 내역');
-    expect(t.scanned.summary(3, 2)).toBe('투입할 자재 3건, 투입 완료 2건');
+    expect(t.scanned.summaryWaiting(3)).toBe('투입 대기 3건');
+    expect(t.scanned.summaryDone(2)).toBe('투입 완료 2건');
     expect(t.remaining.sending('착색 안료', '1 KG')).toBe(
       '착색 안료 1 KG 투입을 다음 스캔 때 전송합니다',
     );

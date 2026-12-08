@@ -36,7 +36,7 @@ export const materialInputScan = {
   pairs: {
     /** 정보 영역의 「라벨 값」 쌍(C-21). 투입량의 값은 「투입량 / 불출량」이다(PI-33). */
     lotLabel: 'LOT 번호',
-    progressLabel: '투입량',
+    progressLabel: '투입 수량',
     /** 수령 일시 — 목록 정렬 기준(사용자 지시 2026-11-19). 받지 않은(스캔만 한) 자재에는 두지 않는다. */
     receivedAtLabel: '수령일시',
     progress: (recorded: string, issued: string | null, uom: string): string =>
@@ -133,12 +133,14 @@ export const materialInputScan = {
     undoMaterial: (lotNo: string): string => `${lotNo} 미전송 투입 취소`,
     /** 자동으로 보내지 않고 직접 입력으로 돌리는 까닭 한 줄(PI-28). */
     manualReasons: {
-      unknown: '불출량을 몰라 투입량을 직접 입력합니다.',
+      unknown: '불출 수량을 확인할 수 없습니다. 실제 투입 수량을 입력해주세요.',
       none: '불출량을 모두 투입했습니다. 더 넣으려면 투입량을 직접 입력해 주세요.',
       unit: '단위가 달라 투입량을 직접 입력합니다.',
     },
     /** 직접 입력 중인데 까닭이 따로 없을 때(단말 판정 전 등). */
     manualDefault: '투입량을 직접 입력합니다.',
+    /** 직접 입력 안내의 제목 줄(시안 2026-12-08). 설명은 까닭별 문장. */
+    manualTitle: '투입 수량 직접 입력',
     /** 투입 수량 칸. 보이는 이름은 구획 제목 「투입 수량」이고 접근 이름에 LOT 번호를 붙인다. */
     qtyLabel: (lotNo: string): string => `${lotNo} 투입량`,
     qtyProblems: {
@@ -156,8 +158,9 @@ export const materialInputScan = {
     /** 고른 LOT 한 건을 기록한다(건별 저장, 스펙 §5-8). 아래 작업 줄 버튼이다. */
     keypadSubmit: '투입 등록',
     /** 목록 아래 한 줄(C-21). 투입 완료는 과투입을 포함한다(PI-32). */
-    summary: (todo: number, done: number): string =>
-      `투입할 자재 ${String(todo)}건, 투입 완료 ${String(done)}건`,
+    /** 목록 아래 정렬 옆 건수(시안 2026-12-08) — 대기 · 완료(초록). */
+    summaryWaiting: (count: number): string => `투입 대기 ${String(count)}건`,
+    summaryDone: (count: number): string => `투입 완료 ${String(count)}건`,
     /** 목록 줄 진행 칩(C-21 상태 하나). 불출량에 닿으면 투입 완료, 넘으면 과투입(경고). */
     completeMark: '투입 완료',
     overMark: (qty: string): string => `과투입 ${qty}`,
@@ -312,14 +315,14 @@ export const materialInputScan = {
     offline: '연결이 끊겨 취소할 수 없습니다. 연결된 뒤 다시 하세요.',
   },
   issuedLots: {
-    title: '이 작업지시로 출고됐지만 아직 투입 안 한 LOT',
+    title: '투입 대기 LOT',
+    count: (count: number): string => `${String(count)}건`,
     adminConfirmed: '관리자 확인',
     item: (code: string, name: string): string => (name === '' ? code : `${code} ${name}`),
     issuedAt: (at: string): string => `출고 ${at}`,
     remaining: (qtyWithUnit: string): string => `남은 ${qtyWithUnit}`,
     note: '목록의 LOT 을 스캔해 투입하세요. 이 작업지시로 출고되지 않은 LOT 은 받지 않습니다.',
-    emptyTitle: '출고된 자재 LOT 을 모두 투입했습니다.',
-    emptyHint: '남은 LOT 이 없습니다.',
+    emptyTitle: '모든 자재 투입이 완료되었습니다.',
     loadFailed: '출고된 LOT 을 불러오지 못했습니다.',
   },
 } as const;
