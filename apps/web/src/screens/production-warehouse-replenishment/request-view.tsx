@@ -1,4 +1,4 @@
-import { AlertBanner, Button, Dialog, Icon, TextField, useToast } from '@crefle/web-ui';
+import { AlertBanner, Button, Dialog, Icon, IconButton, TextField, useToast } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState, type ReactNode } from 'react';
@@ -390,7 +390,9 @@ export const RequestView = ({
                     return (
                       <tbody key={line.key} className="replenishment-line">
                         <tr>
-                          <td className="replenishment-item-cell">
+                          <td
+                            className={`replenishment-item-cell${line.itemId === '' ? ' replenishment-required-empty' : ''}`}
+                          >
                             <ItemSelect
                               aria-label={tr.itemLabel(row)}
                               placeholder={tr.itemPlaceholder}
@@ -407,7 +409,9 @@ export const RequestView = ({
                               </span>
                             )}
                           </td>
-                          <td className="replenishment-source-cell">
+                          <td
+                            className={`replenishment-source-cell${line.source === '' ? ' replenishment-required-empty' : ''}`}
+                          >
                             <Select
                               aria-label={tr.sourceLabel(row)}
                               placeholder={tr.sourcePlaceholder}
@@ -422,7 +426,9 @@ export const RequestView = ({
                               </span>
                             )}
                           </td>
-                          <td className="replenishment-qty-cell">
+                          <td
+                            className={`replenishment-qty-cell${line.qty.trim() === '' ? ' replenishment-required-empty' : ''}`}
+                          >
                             <TextField
                               inputMode="decimal"
                               aria-label={tr.qtyLabel(row)}
@@ -432,16 +438,16 @@ export const RequestView = ({
                               onChange={(event) => update(line.key, { qty: event.target.value })}
                             />
                           </td>
-                          <td>{line.uomCode}</td>
-                          <td data-align="end" className="is-number">
+                          <td data-align="center">{line.uomCode}</td>
+                          <td data-align="center">
                             {usable === null ? t.common.none : formatQty(usable)}
                           </td>
-                          <td data-align="end" className="is-number">
+                          <td data-align="center">
                             {free === undefined ? t.common.none : formatQty(free)}
                           </td>
                           <td data-align="end">
-                            <Button
-                              variant="text"
+                            <IconButton
+                              icon="delete"
                               size="sm"
                               aria-label={tr.removeLabel(row)}
                               onClick={() =>
@@ -451,9 +457,7 @@ export const RequestView = ({
                                     : prev.filter((other) => other.key !== line.key),
                                 )
                               }
-                            >
-                              ×
-                            </Button>
+                            />
                           </td>
                         </tr>
                         {/*
@@ -489,12 +493,9 @@ export const RequestView = ({
               </div>
               <div className="replenishment-actions">
                 <span className="replenishment-actions-end">
-                  {/* 칸 아래에 이미 이유가 보이면 단추 옆에 되풀이하지 않는다 — 읽기 프로그램용 설명으로만 남긴다(#472). */}
+                  {/* 버튼 옆 문구는 두지 않는다(사용자 지시 2026-12-08 · #472) — 읽기 프로그램용 설명으로만 남긴다. */}
                   {blocked && (
-                    <span
-                      id={noteId}
-                      className={filled.length === 0 ? 'field-note' : 'visually-hidden'}
-                    >
+                    <span id={noteId} className="visually-hidden">
                       {tr.submitBlocked}
                     </span>
                   )}

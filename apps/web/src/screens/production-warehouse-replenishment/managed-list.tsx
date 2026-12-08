@@ -64,16 +64,10 @@ export const ManagedList = ({ rows, isPending, picked, onToggle }: ManagedListPr
                 </button>
               </td>
               <td>{row.itemName}</td>
-              <td data-align="end" className="is-number">
-                {formatQty(row.usableQty)}
-              </td>
-              <td data-align="end" className="is-number">
-                {formatQty(row.reorderPointQty)}
-              </td>
-              <td data-align="end" className="is-number">
-                {formatQty(row.targetQty)}
-              </td>
-              <td>{row.uomCode}</td>
+              <td data-align="center">{formatQty(row.usableQty)}</td>
+              <td data-align="center">{formatQty(row.reorderPointQty)}</td>
+              <td data-align="center">{formatQty(row.targetQty)}</td>
+              <td data-align="center">{row.uomCode}</td>
               <td data-align="center">
                 <Chip size="sm" status={row.belowPoint ? 'error' : 'success'}>
                   {row.belowPoint ? ti.below : ti.above}

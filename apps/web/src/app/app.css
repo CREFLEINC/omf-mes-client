@@ -15970,8 +15970,9 @@ dialog.layout-editor-dialog {
   transform: rotate(180deg);
 }
 
-/* 자재 수령 창 — 받은 수량이 달라 차이 사유가 필수인데 비어 있으면 연한 빨간 바탕(팝업 공통 시안 B안 · #472). */
-.replenishment-required-empty [role='combobox'] {
+/* 필수인데 비어 있는 칸은 연한 빨간 바탕(팝업 공통 시안 B안 · #472) — 자재 수령 창 차이 사유 · 보충 요청 작성 표. */
+.replenishment-required-empty [role='combobox'],
+.replenishment-required-empty [class*='_inputWrap_'] {
   background: var(--semantic-error-container);
 }
 
@@ -52437,8 +52438,13 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
   border-bottom: 0;
 }
 
+/* 줄 빼기(휴지통) 단추(32px)를 입력칸(40px) 가운데 높이에 둔다. */
+.replenishment-request-lines tbody > tr:first-child > td:last-child {
+  padding-top: calc(6px + 4px);
+}
+
 .replenishment-request-lines .replenishment-qty-cell input {
-  text-align: end;
+  text-align: center;
 }
 
 .replenishment-remarks > .field-cell > * {

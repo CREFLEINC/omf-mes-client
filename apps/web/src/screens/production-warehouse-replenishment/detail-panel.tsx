@@ -221,19 +221,13 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
                 <tr key={line.id}>
                   <td className="replenishment-code">{line.itemCode}</td>
                   <td>{line.itemName}</td>
-                  <td data-align="end" className="is-number">
-                    {qtyWithUom(line.requested, line.uomCode)}
-                  </td>
-                  <td data-align="end" className="is-number">
-                    {formatQty(line.picked)}
-                  </td>
-                  <td data-align="end" className="is-number">
-                    {formatQty(line.issued)}
-                  </td>
-                  <td data-align="end" className="is-number">
+                  <td data-align="center">{qtyWithUom(line.requested, line.uomCode)}</td>
+                  <td data-align="center">{formatQty(line.picked)}</td>
+                  <td data-align="center">{formatQty(line.issued)}</td>
+                  <td data-align="center">
                     {closedQty > 0 ? formatQty(closedQty) : t.common.none}
                   </td>
-                  <td data-align="end" className="is-number">
+                  <td data-align="center">
                     {line.shortage > 0 ? formatQty(line.shortage) : t.common.none}
                   </td>
                 </tr>
