@@ -87,7 +87,8 @@ export const StockTransferScreen = () => {
   const [scanKey, setScanKey] = useState(0);
   /** 시트로 연 LOT. */
   const [viewLotId, setViewLotId] = useState<number | null>(null);
-  const [noStock, setNoStock] = useState(false);
+  /* 옮길 재고가 없는 까닭 — 아예 없음과 아직 도착하지 않음(이동 중)은 현장이 할 일이 다르다. */
+  const [stockGap, setStockGap] = useState<false | 'noStock' | 'inTransit'>(false);
   const [unknownBusinessUnit, setUnknownBusinessUnit] = useState(false);
   /** 스캔한 LOT 이 대기 · 폐기면 그 안내(US1-6). 재고 없음보다 먼저 말한다 — 까닭이 다르다. */
   const [lifecycleNotice, setLifecycleNotice] = useState<string | null>(null);
@@ -192,7 +193,7 @@ export const StockTransferScreen = () => {
     setLifecycleNotice(notice);
 
     if (notice !== null) {
-      setNoStock(false);
+      setStockGap(false);
       setUnknownBusinessUnit(false);
       playErrorTone();
       return;
@@ -201,7 +202,7 @@ export const StockTransferScreen = () => {
     const pick = sourcePickOf(rows, warehouses.data ?? []);
 
     if (pick.kind !== 'row') {
-      setNoStock(pick.kind === 'noStock');
+      setStockGap(pick.kind === 'noStock' || pick.kind === 'inTransit' ? pick.kind : false);
       setUnknownBusinessUnit(pick.kind === 'unknownBusinessUnit');
       playErrorTone();
       return;
@@ -210,7 +211,7 @@ export const StockTransferScreen = () => {
     const at = pick.row;
     const { locationId: fromLocationId, warehouseId, businessUnitId } = pick;
 
-    setNoStock(false);
+    setStockGap(false);
     setUnknownBusinessUnit(false);
 
     /* 같은 LOT 을 두 번 세면 같은 물건을 두 번 옮기는 것이 된다 — 담지 않고 몇 번 줄인지 회색으로. */
@@ -276,7 +277,7 @@ export const StockTransferScreen = () => {
       setViewLotId(null);
       setAddedLotId(null);
       setDuplicateLotId(null);
-      setNoStock(false);
+      setStockGap(false);
       setUnknownBusinessUnit(false);
       setLifecycleNotice(null);
       setShipNotice(false);
@@ -309,7 +310,7 @@ export const StockTransferScreen = () => {
     setScannedLot(null);
     setAddedLotId(null);
     setDuplicateLotId(null);
-    setNoStock(false);
+    setStockGap(false);
   });
   useBackStep(viewLotId !== null, () => {
     setViewLotId(null);
@@ -341,7 +342,7 @@ export const StockTransferScreen = () => {
     setAddedLotId(null);
     setDuplicateLotId(null);
     setViewLotId(null);
-    setNoStock(false);
+    setStockGap(false);
     setUnknownBusinessUnit(false);
     setLifecycleNotice(null);
     void unfinished.refetch();
@@ -503,8 +504,15 @@ export const StockTransferScreen = () => {
     if (lifecycleNotice !== null) {
       return { title: lifecycleNotice, body: null, clear: () => setLifecycleNotice(null) };
     }
-    if (noStock) {
-      return { title: t.from.noStock, body: null, clear: () => setNoStock(false) };
+    if (stockGap === 'inTransit') {
+      return {
+        title: t.from.inTransit,
+        body: t.from.inTransitWhy,
+        clear: () => setStockGap(false),
+      };
+    }
+    if (stockGap) {
+      return { title: t.from.noStock, body: null, clear: () => setStockGap(false) };
     }
     if (unknownBusinessUnit) {
       return {

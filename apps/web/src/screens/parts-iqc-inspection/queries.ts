@@ -284,6 +284,8 @@ export const useSubmitInspection = (
                 },
               },
               body: {
+                /* 검사 수량도 싣는다 — 빼면 수량만 바뀌고 검사 수량은 처음 값으로 남아 합이 어긋났다(omf-all-around#467). */
+                inspectedQty: v.inspectedQty,
                 ...quantities,
                 ...(v.matchedLotIds === undefined ? {} : { matchedLotIds: v.matchedLotIds }),
                 ...(v.reinspectionReasonCode === undefined

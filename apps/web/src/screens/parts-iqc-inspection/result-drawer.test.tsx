@@ -145,6 +145,18 @@ describe('W-01-01 결과 드로어 저장', () => {
     expect(sent[0]?.body).toMatchObject({ matchedLotIds: [3] });
   });
 
+  it('#467 결과 수정 — 고친 검사 수량을 싣는다(수량 합이 검사 수량과 맞는다)', async () => {
+    const { sent, done, hook } = mountSubmit();
+
+    hook.result.current.write(
+      variables({ draftResultId: 701, draftVersionNo: 3, matchedLotIds: [3], inspectedQty: 4 }),
+    );
+
+    await waitFor(() => expect(done).toHaveBeenCalled());
+    expect(sent[0]?.method).toBe('PUT');
+    expect(sent[0]?.body).toMatchObject({ inspectedQty: 4, acceptedQty: 4, rejectedQty: 0, heldQty: 0 });
+  });
+
   it('옛 IQC · PQC · OQC 저장은 매칭 칸을 싣지 않는다(지금 동작 그대로)', async () => {
     const { sent, done, hook } = mountSubmit();
 

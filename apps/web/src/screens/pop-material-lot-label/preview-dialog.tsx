@@ -2,9 +2,10 @@ import { messages } from '@omf-mes/i18n';
 import { useMemo, useState } from 'react';
 
 import { useLabelPaper } from '../../patterns/label/label-paper';
+import { MATERIAL_DEFAULT_PAPER, materialSheetOverflow } from '../../patterns/label/material-sheet';
 import { materialLotLabelFieldsOf } from '../../patterns/material-lot-label-print';
 import { terminalPrinterName } from '../../patterns/pop-printer-choice';
-import { PuButton, PuDialog } from '../../patterns/pop-uniform';
+import { PuButton, PuDialog, PuNote } from '../../patterns/pop-uniform';
 import { LabelPreview } from './label-preview';
 import type { LabelLot } from './types';
 
@@ -36,6 +37,23 @@ export const PreviewDialog = ({ lots, reasonName, onCancel, onPrint }: PreviewDi
     [lot],
   );
 
+  /*
+   * ⭐ 걸린 라벨지에 들지 않는 장 — [인쇄] 전에 알린다(사용자 지시 2026-12-07). 그 장은 눌러도 발행하지 않는다
+   *    (`prepareLabel` 이 기록 전에 걸러 낸다). 모두 안 들면 [인쇄]를 막는다.
+   */
+  const overflowCount = useMemo(
+    () =>
+      lots.filter(
+        (each) =>
+          materialSheetOverflow(
+            materialLotLabelFieldsOf(each, (each.lastIssue?.issueSeq ?? 0) + 1),
+            paper,
+          ).length > 0,
+      ).length,
+    [lots, paper],
+  );
+  const shownPaper = paper ?? MATERIAL_DEFAULT_PAPER;
+
   if (lot === undefined || fields === null) return null;
 
   return (
@@ -46,12 +64,22 @@ export const PreviewDialog = ({ lots, reasonName, onCancel, onPrint }: PreviewDi
         <>
           {/* 장 수는 [N장 인쇄]가 이미 말한다 — 따로 두지 않는다(사용자 지시 2026-11-19). */}
           <PuButton onClick={onCancel}>{t.close}</PuButton>
-          <PuButton variant="primary" icon="print" onClick={onPrint}>
+          <PuButton
+            variant="primary"
+            icon="print"
+            disabled={overflowCount >= lots.length}
+            onClick={onPrint}
+          >
             {isReprint ? t.reprint(lots.length) : t.print(lots.length)}
           </PuButton>
         </>
       }
     >
+      {overflowCount > 0 ? (
+        <PuNote tone="bad" live>
+          {t.overflow(overflowCount, lots.length, shownPaper.widthMm, shownPaper.heightMm)}
+        </PuNote>
+      ) : null}
       {/* 종이와 같은 자리 · 같은 값으로 그린다 — 회차는 라벨 오른쪽 위 `#n`(다음 회차). */}
       <figure className="mll-preview">
         <LabelPreview fields={fields} paper={paper} />

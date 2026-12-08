@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { createBitmap, type LabelBitmap } from './bitmap';
 import type { LotLabelRasterizer } from './lot-label-tspl';
 import { layoutLocationSheet, type LocationSheetFields } from './location-sheet';
-import { layoutMaterialSheet, type MaterialLotLabelFields } from './material-sheet';
+import {
+  layoutMaterialSheet,
+  materialSheetOverflow,
+  type MaterialLotLabelFields,
+} from './material-sheet';
 import { layoutProductionSheet, type ProductionSheetFields } from './production-sheet';
 import {
   PAPER_100X100,
@@ -449,5 +453,10 @@ describe('넘친 장 — 규격 라벨지에서만 막는다(임시 2026-12-08)'
     expect(sheet.overflow).not.toEqual([]);
     expect(assertSheetFits(sheet)).toBe(sheet);
     expect(() => assertSheetFits(sheetOn(80, 40))).not.toThrow();
+  });
+
+  it('미리 보기 경고(materialSheetOverflow)도 같은 규칙이다 — 80 × 40 은 비우고 규격 50 × 30 은 알린다', () => {
+    expect(materialSheetOverflow(NORMAL, { widthMm: 80, heightMm: 40 }, undefined)).toEqual([]);
+    expect(materialSheetOverflow(NORMAL, PAPER_50X30, undefined)).not.toEqual([]);
   });
 });
