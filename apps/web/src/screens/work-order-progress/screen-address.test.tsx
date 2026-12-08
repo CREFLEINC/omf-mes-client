@@ -83,17 +83,19 @@ describe('WorkOrderProgressScreen — 주소 수명', () => {
 
       await user.click(await screen.findByRole('button', { name: t.list.select('SYN-WO-0007') }));
 
-      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+      expect(await screen.findByRole('region', { name: t.detail.title })).toHaveTextContent(
+        'SYN-WO-0007',
+      );
       expect(address()).toHaveTextContent('page=2');
     });
 
-    it('상세를 닫으면 주소에서도 놓는다', async () => {
+    /* 상세는 옆 칸이라 [닫기]가 없다 — 고른 줄을 다시 누르면 고르기를 푼다(사용자 결정 2026-12-08). */
+    it('고른 줄을 다시 누르면 주소에서도 놓는다', async () => {
       const { user } = renderScreen({
         route: `${WORK_ORDER_PROGRESS_PATH}?from=2026-07-01&to=2026-07-31&workOrderId=7001`,
       });
 
-      const dialog = await screen.findByRole('dialog');
-      await user.click(within(dialog).getByRole('button', { name: t.detail.close }));
+      await user.click(await screen.findByRole('button', { name: t.list.select('SYN-WO-0007') }));
 
       await waitFor(() => {
         expect(address()).not.toHaveTextContent('workOrderId');
