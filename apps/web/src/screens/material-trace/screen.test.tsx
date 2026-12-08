@@ -99,18 +99,25 @@ describe('W-02-13 자재 기준 생산 추적', () => {
     await waitFor(() => expect(search().get('lot')).toBe(String(A.lot.lotId)));
     await waitFor(() => expect(listRows()).toHaveLength(1));
     expect(screen.getByText(t.list.scanTitle)).toBeInTheDocument();
+    /* 스캔 성공은 글로 보이지 않고 화면 낭독기만 읽는다 · 목록 안내문 없음(사용자 결정 2026-12-08) */
+    expect(
+      screen.getByText(t.scan.added(t.matchedBy.MATERIAL_LOT_NO, A.lot.lotNo, 1, true)),
+    ).toHaveClass('visually-hidden');
+    expect(document.querySelector('.trace-tree-list-foot')).toBeNull();
     /* 계보 — 반제품 P1 을 지나 출하까지 [보기] 없이 */
     const tree = await within(detail()).findByRole('table', { name: t.tree.caption });
     expect(within(tree).getByText('WO-SYN-0002')).toBeInTheDocument();
     expect(within(tree).getByText('SH-SYN-0001')).toBeInTheDocument();
     expect(within(tree).getByText(t.tree.stages.SEMI_LOT)).toBeInTheDocument();
-    /* 요약 — 입하 LOT · 공급사 · 공급사 LOT · IQC 결과 */
-    const summary = within(detail()).getByRole('region', { name: t.detail.base });
+    /* 요약 — 입하 LOT · 공급사 · 공급사 LOT · IQC 결과(이름표 | 값 격자 표) */
+    const summary = within(detail()).getByLabelText(t.summary.label);
     expect(within(summary).getByText('SUP-A')).toBeInTheDocument();
     expect(within(summary).getByText('합격')).toBeInTheDocument();
     /* 영향 제품 LOT — 완제품(출하) · 반제품 P2(재고), 반제품 P1 은 없음 */
     const end = within(detail()).getByRole('table', { name: t.material.endTitle });
-    expect(within(end).getByText('고객 X SH-SYN-0001')).toBeInTheDocument();
+    /* 한 칸에 값 하나 — 고객 · 출하번호 · 창고 위치가 따로(사용자 지시 2026-12-08) */
+    expect(within(end).getByText('고객 X')).toBeInTheDocument();
+    expect(within(end).getByText('SH-SYN-0001')).toBeInTheDocument();
     expect(within(end).getByText('생산창고 (WH-P) / L-02 (L-02)')).toBeInTheDocument();
     expect(within(end).queryByTitle('PL-SYN-0001-A01')).toBeNull();
     expect(calls.trees).toHaveLength(1);
@@ -137,7 +144,8 @@ describe('W-02-13 자재 기준 생산 추적', () => {
     await waitFor(() => expect(listRows()).toHaveLength(3));
     await user.type(scanBox(), 'IL-1{Enter}');
     await waitFor(() => expect(listRows()).toHaveLength(2));
-    expect(within(listTable()).getAllByText(`${t.matchedBy.INBOUND_LOT_NO} IL-1`)).toHaveLength(2);
+    expect(within(listTable()).getByText(t.list.columns.source)).toBeInTheDocument();
+    expect(within(listTable()).getAllByText('IL-1')).toHaveLength(2);
     expect(search().has('lot')).toBe(false);
   });
 
@@ -370,9 +378,12 @@ describe('W-02-13 자재 기준 생산 추적', () => {
 
     const end = within(detail()).getByRole('table', { name: t.material.endTitle });
     expect(within(end).getByText(t.end.fates.WIP_PENDING)).toBeInTheDocument();
-    /* 일부만 투입된 반제품도 선다 — 행선지는 서버가 센 남은 수량(실적 180 이 아님). */
-    expect(within(end).getByText('남은 40 EA')).toBeInTheDocument();
-    expect(within(end).getByText('반제품 · 공정 10 반제품 1')).toBeInTheDocument();
+    /* 일부만 투입된 반제품도 선다 — 남은 수량 칸은 서버가 센 남은 수량(실적 180 이 아님), 공정 칸은 공정 순번. */
+    expect(within(end).getByText(t.end.forward.wipRemaining)).toBeInTheDocument();
+    expect(within(end).getByText('40 EA')).toBeInTheDocument();
+    expect(within(end).getByText(t.end.forward.operation)).toBeInTheDocument();
+    expect(within(end).getByText('10')).toBeInTheDocument();
+    expect(within(end).getByText('반제품 1')).toBeInTheDocument();
   });
 
   /*

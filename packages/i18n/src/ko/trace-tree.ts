@@ -56,7 +56,6 @@ export const traceTree = {
     forbidden: '관리자에게 「제품 기준 역추적」 권한을 요청하세요.',
   },
   filterPane: '조회 조건',
-  plant: '공장',
   search: '찾기',
   backToRecent: '최근 목록으로',
   export: '엑셀 내보내기',
@@ -81,11 +80,9 @@ export const traceTree = {
       next < remaining
         ? `${num(next)}개 더 보기 (남은 ${num(remaining)}개)`
         : `나머지 ${num(remaining)}개 보기`,
-    scanFoot:
-      '스캔 순서대로 쌓입니다. 이미 있는 LOT 을 다시 스캔하면 더하지 않고 그 LOT 을 선택합니다. [최근 목록으로]를 누르면 비워집니다.',
     columns: {
-      lotItem: 'LOT 번호, 품목',
       lotNo: 'LOT 번호',
+      itemCode: '품목코드',
       itemName: '품목명',
       source: '스캔 번호',
       status: '상태',
@@ -124,8 +121,6 @@ export const traceTree = {
   detail: {
     pane: '선택한 LOT',
     pickTitle: '왼쪽 목록에서 LOT 을 선택하세요',
-    base: '조회 기준',
-    serial: (serialNo: string): string => `시리얼 ${serialNo}`,
     loading: '계보를 불러오는 중',
     loadFailed: '추적 결과를 불러오지 못했습니다',
     loadFailedDescription: '잠시 뒤 다시 시도하세요.',
@@ -139,23 +134,31 @@ export const traceTree = {
     partialChip: '일부',
   },
   summary: {
+    label: '조회 기준 LOT',
+    lotNo: 'LOT 번호',
+    lotKind: 'LOT 종류',
+    status: '상태',
+    serial: '시리얼',
+    itemCode: '품목코드',
+    itemName: '품목명',
+    qty: '수량',
+    shipmentNo: '출하번호',
+    customer: '고객',
+    shippedAt: '출하일',
+    shipmentQty: '출하 수량',
+    customers: '출하 고객',
+    customersValue: (count: number): string => `${num(count)}곳`,
     inboundLot: '입하 LOT',
     supplier: '공급사',
     supplierLot: '공급사 LOT',
     iqc: 'IQC',
-    item: '품목',
-    shipment: '출하',
     workOrders: 'W/O',
     endLots: '영향 제품 LOT',
     shipments: '출하된 LOT',
-    shipmentsValue: (lots: number, customers: number): string =>
-      `${num(lots)}개, 고객 ${num(customers)}곳`,
     stockLots: '재고 남은 LOT',
     rawLots: '원자재 LOT',
     suppliers: '공급사',
     suppliersValue: (count: number): string => `${num(count)}곳`,
-    lots: '연관 LOT',
-    none: '없음',
     moreShipments: (count: number): string => `외 ${num(count)}건`,
     count: (count: number): string => num(count),
   },
@@ -168,11 +171,16 @@ export const traceTree = {
     bigNote:
       '항목이 많아 일부 단계만 펼쳤습니다. 같은 종류가 20개를 넘으면 묶음으로 접고, 펼치면 50개씩 보입니다.',
     columns: {
-      lineage: '단계 · 번호', // ui-check-ignore: C-13 총괄 용어 결정(2026-11-24) — 계보 첫 칸 머리
-      item: '품목',
+      stage: '단계',
+      number: '번호',
+      itemCode: '품목코드',
+      itemName: '품목명',
+      partner: '거래처',
       qty: '수량',
+      method: '매칭 방식',
       at: '일시',
       status: '상태',
+      finalize: '최종 마감',
     },
     stages: {
       MATERIAL_LOT: '자재 LOT',
@@ -251,20 +259,27 @@ export const traceTree = {
       '최종 마감 전이라 투입 자재를 볼 수 없습니다. 이 작업지시를 최종 마감하면 LOT 계보로 보입니다.',
     notFinalizedSerials: '최종 마감 전 작업지시의 시리얼은 넣지 않았습니다 — 최종 마감 뒤에 보입니다.',
     forward: {
-      lotNo: '제품 LOT, 품목',
+      lotNo: '제품 LOT',
+      itemCode: '품목코드',
       itemName: '품목명',
+      operation: '공정',
       fate: '현황',
-      destination: '고객, 출하번호, 창고 위치',
+      customer: '고객',
+      shipmentNo: '출하번호',
+      place: '창고 위치',
+      wipRemaining: '남은 수량',
       shippedAt: '출하일',
       qty: '수량',
       status: '상태',
     },
     backward: {
-      lotNo: '자재 LOT, 품목',
+      lotNo: '자재 LOT',
+      itemCode: '품목코드',
       itemName: '품목명',
-      supplier: '공급사, 공급사 LOT',
+      supplier: '공급사',
+      supplierLot: '공급사 LOT',
       inboundLot: '입하 LOT',
-      receivedAt: (date: string): string => `입하일 ${date}`,
+      receivedAt: '입하일',
       iqc: 'IQC',
       workOrder: '투입 W/O',
       qty: '투입량',
@@ -280,13 +295,6 @@ export const traceTree = {
       /** 계약 값 목록에만 있다(피처 017) — 서버 최종 줄 계산은 이 값을 내지 않는다. 엑셀 「추정(최종 마감)」과 같은 글. */
       FINAL_CLOSE_ESTIMATE: '추정(최종 마감)',
     },
-    /** 투입 전 반제품의 행선지 칸 「남은 40 EA」(시안 2판 ④). */
-    wipRemaining: (qtyWithUnit: string): string => `남은 ${qtyWithUnit}`,
-    /** 투입 전 반제품 줄의 아래 줄 「반제품 · 공정 10 ABC」. 공정을 모르면 「반제품 ABC」. */
-    wipItem: (operationSeq: number | null, itemName: string): string =>
-      operationSeq === null
-        ? `반제품 ${itemName}`
-        : `반제품 · 공정 ${String(operationSeq)} ${itemName}`, // ui-check-ignore: C-13 승인 시안 2판 표기(016 screens/W-02-13-W-02-14)
     count: (count: number): string => num(count),
   },
   exporting: {

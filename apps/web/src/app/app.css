@@ -46862,15 +46862,6 @@ button.locked-field-icon {
   background: var(--outline-variant);
 }
 
-.trace-tree-toast {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-3);
-  font: var(--type-body-sm);
-  color: var(--on-surface-variant);
-}
-
 .trace-tree-list-pane {
   display: flex;
   flex-direction: column;
@@ -46906,30 +46897,6 @@ button.locked-field-icon {
 
 .trace-tree-list-foot {
   margin-top: var(--space-2);
-}
-
-.trace-tree-lot {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.trace-tree-lot:has(> .trace-tree-lot-tail) {
-  display: inline-flex;
-  min-width: 0;
-}
-
-.trace-tree-lot-head {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.trace-tree-lot-tail {
-  flex: none;
 }
 
 .trace-tree-date {
@@ -46988,43 +46955,19 @@ button.locked-field-icon {
   margin: 0 0 0 auto;
 }
 
+/* 요약 격자 표(`DetailHead`) — 상세 창 맨 위라 위 여백은 두지 않는다. */
 .trace-tree-summary {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-md);
-}
-
-.trace-tree-summary-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.trace-tree-summary-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
   margin: 0;
 }
 
-.trace-tree-summary-facts > div {
-  display: flex;
-  flex-direction: column;
+/*
+ * 한 칸에 값 하나 · 한 줄(사용자 지시 2026-12-08) — 칸 글은 `FitLine` 으로 칸 폭에 맞춰 글자를 줄이고, 가장 작게 줄여도
+ * 넘치면 말줄임(전체는 커서를 두면). 줄이 칸 폭을 다 써야 잴 수 있어 블록으로 편다.
+ */
+.trace-tree-fit {
+  display: block;
   min-width: 0;
-}
-
-.trace-tree-summary-facts dt {
-  font: var(--type-label-sm);
-  color: var(--on-surface-variant);
-}
-
-.trace-tree-summary-facts dd {
-  margin: 0;
-  font: var(--type-title-sm);
+  max-width: 100%;
 }
 
 .trace-tree-table {
@@ -47034,11 +46977,11 @@ button.locked-field-icon {
 }
 
 /*
- * 1440 에서도 다섯 칸이 상세 창 안에 다 서게 표 폭을 창에 맞춘다(시안 2판) — 계보 칸이 남는 폭을 쓰고, 깊은 줄의 번호는
- * 말줄임(전체 번호는 마우스를 올리면 보인다).
+ * 표 폭은 창에 맞추되 칸 폭 합(`--trace-table-min`, 보이는 칸에 따라 다르다)보다 좁아지면 가로로 구른다. 칸은 모두 한 줄이다.
  */
 .trace-tree-table table {
   width: 100%;
+  min-width: var(--trace-table-min, 1000px);
   table-layout: fixed;
 }
 
@@ -47046,14 +46989,10 @@ button.locked-field-icon {
 .trace-tree-table th {
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-/* C-16 — 계보 표의 칸은 한 줄(수량 · 일시가 칸 폭 때문에 접히지 않게). */
-.trace-tree-table :is(th, td) {
   white-space: nowrap;
 }
 
-/* 계보 칸 — 단계만큼 들여 쓰고(단계당 20px), 펼침 단추 · 단계 이름 · 번호 · 표시를 한 줄에. */
+/* 단계 칸 — 단계만큼 들여 쓰고(단계당 12px), 펼침 단추 · 단계 이름 · 표시를 한 줄에. */
 .trace-tree-cell {
   display: flex;
   align-items: center;
@@ -47092,29 +47031,44 @@ button.locked-field-icon {
   box-shadow: var(--focus-ring);
 }
 
+/* 단계 칩 — 칸이 모자라면 말줄임(전체는 title, vi 「LOT bán thành phẩm · CĐ 20」). */
 .trace-tree-stage {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
   padding: 0 var(--space-1);
   border-radius: var(--radius-sm);
   background: var(--surface-container-high);
   font: var(--type-label-sm);
   color: var(--on-surface-variant);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trace-tree-depth {
+  flex: 0 0 auto;
+  font: var(--type-label-sm);
+  color: var(--on-surface-variant);
 }
 
 .trace-tree-no {
+  display: block;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
-/* 계보의 LOT 번호 — 누르면 목록에 더해 연다(FR-011). */
+/* 계보의 LOT 번호 — 누르면 목록에 더해 연다(FR-011). 한 줄, 길면 글자를 줄인다(`useFitFont`). */
 .trace-tree-link {
+  width: 100%;
+  overflow: hidden;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--primary);
   font: inherit;
   text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -47127,13 +47081,20 @@ button.locked-field-icon {
   box-shadow: var(--focus-ring);
 }
 
+/* 중복 · 순환 표시 — 단계 칩 옆 작은 아이콘(글은 title · 화면 낭독기). */
 .trace-tree-flag {
+  display: inline-flex;
   flex: 0 0 auto;
-  margin: 0;
+  color: var(--on-surface-variant);
+}
+
+.trace-tree-flag.is-cycle {
+  color: var(--on-semantic-warning-container);
 }
 
 .trace-tree-located {
   display: inline-flex;
+  flex: 0 0 auto;
   color: var(--on-semantic-warning-container);
 }
 
@@ -47142,147 +47103,14 @@ button.locked-field-icon {
   background: var(--semantic-warning-container);
 }
 
-/*
- * 목록 · 최종 LOT 표의 첫 칸 — LOT 번호(줄이지 않고 칸 폭에서 접음) + 보조 줄(들어온 번호 · 품목 · 상대, 넘치면 말줄임).
- * 공용 표(.inspection-queue-table)는 칸을 한 줄 · 가운데로 두므로 이 칸만 왼쪽 맞춤 · 여러 줄로 푼다(시안 2판).
- */
-.inspection-queue-table td:has(> .trace-tree-lot-cell),
-.inspection-queue-table td:has(> .trace-tree-wrap) {
-  text-align: left;
-  white-space: normal;
-}
-
-.trace-tree-lot-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  text-align: left;
-}
-
-/* 최종 LOT 표 머리 — 묶은 칸 이름(「공급사, 공급사 LOT」 등)이 잘리지 않게 두 줄까지. */
-.inspection-queue-table.trace-tree-end-rows thead th,
-.inspection-queue-table.trace-tree-end-rows thead th *,
-.inspection-queue-table.trace-tree-list-rows thead th,
-.inspection-queue-table.trace-tree-list-rows thead th * {
-  white-space: normal;
-}
-
 .trace-tree-list-head > .trace-tree-list-title {
   min-width: 0;
   overflow-wrap: anywhere;
   white-space: normal;
 }
 
-.trace-tree-lot-full {
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-
-.trace-tree-lot-sub {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  font: var(--type-body-sm);
-  color: var(--on-surface-variant);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* 들어온 번호 칩 — 품목이 읽히게 보조 줄의 반까지만 쓰고 넘치면 말줄임. */
-.trace-tree-source {
-  display: inline-block;
-  max-width: 50%;
-  margin-right: var(--space-1);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  vertical-align: bottom;
-  white-space: nowrap;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-sm);
-  background: var(--surface-container-high);
-  font: var(--type-label-sm);
-}
-
-/* 최종 LOT 표의 묶은 칸(고객 · 출하번호 · 창고 위치, 공급사 · 공급사 LOT) — 두 줄까지 접는다. */
-.trace-tree-wrap {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  white-space: normal;
-  word-break: keep-all;
-  overflow-wrap: break-word;
-}
-
-/* 공장 고르기(계정 범위 공장이 둘 이상일 때) — 화면 머리 단추 줄, 고른 공장 이름이 읽히는 폭. */
-.trace-tree-plant {
-  display: inline-block;
-  width: 12.5rem;
-}
-
-.trace-tree-plant > * {
-  width: 100%;
-}
-
-/* 계보 표 품목 칸 — 두 줄까지 접는다(그 이상은 말줄임). 칸은 한 줄 규칙(.trace-tree-table)보다 무겁게. */
-.trace-tree-table td:has(> .trace-tree-wrap) {
-  white-space: normal;
-}
-
 /*
- * 단계 · 번호 칸 — 깊은 줄에서 칸이 모자라면 번호를 줄이지 않고 다음 줄로 접는다(LOT 번호는 대조 값). 펼침 단추 · 단계
- * 이름은 첫 줄에 남는다.
- */
-.trace-tree-table td:has(> .trace-tree-cell) {
-  white-space: normal;
-}
-
-.trace-tree-table .trace-tree-cell {
-  align-items: flex-start;
-  white-space: normal;
-}
-
-/* 단계 칩(+ 깊이 수)을 위 작은 줄에, 번호를 그 아래 줄에 — 칩 · 들여쓰기가 번호와 한 줄에서 폭을 다투지 않게. */
-.trace-tree-cell-body {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-width: 0;
-}
-
-/*
- * 최종 마감 매칭 수량 · 방식(피처 017) — 수량 아래 작은 글로 「투입 스캔 순서 · 추정」. 수량 칸(104px)에서 말줄임하지
- * 않고 띄어쓰기에서 접는다(실제 앱 확인 F4 — 「매칭 100 E/」, vi 「Ghép n EA」 사라짐).
- */
-.trace-tree-table td:has(> .trace-tree-matched) {
-  white-space: normal;
-}
-
-.trace-tree-matched {
-  display: inline-grid;
-  justify-items: end;
-  max-width: 100%;
-  text-align: end;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-
-.trace-tree-matched-qty {
-  white-space: normal;
-}
-
-.trace-tree-method {
-  margin: 0;
-  font-size: 11px;
-  line-height: 1.3;
-  white-space: normal;
-}
-
-/*
- * 최종 마감 전 W/O 아래 한 줄(피처 017) — 계보 칸 폭에 갇히지 않고 줄 전체 폭으로(실제 앱 확인 F4). 표는 고정 배치라
+ * 최종 마감 전 W/O 아래 한 줄(피처 017) — 단계 칸 폭에 갇히지 않고 줄 전체 폭으로(실제 앱 확인 F4). 표는 고정 배치라
  * 안내 폭이 칸 폭을 바꾸지 않고, 같은 줄의 다른 칸은 비어 있어 그 위로 이어 쓴다. 폭은 표 상자(`cqw`)에서 들여쓰기와
  * 칸 여백을 뺀 만큼.
  */
@@ -47294,47 +47122,6 @@ button.locked-field-icon {
   flex: 0 0 auto;
   width: calc(100cqw - min(var(--trace-depth, 0), 5) * 12px - 64px);
   margin: 0;
-  white-space: normal;
-}
-
-.trace-tree-cell-head {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px var(--space-1);
-  max-width: 100%;
-  min-width: 0;
-  white-space: nowrap;
-}
-
-/* 단계 칩은 칸이 모자라면 말줄임(전체는 title) — 긴 베트남어 단계 이름. */
-.trace-tree-cell-head > .trace-tree-stage {
-  /* 줄어들 수 있어야 말줄임이 선다 — 그러지 않으면 칸 끝에서 표시 없이 잘린다(vi 「LOT bán thành phẩm · CĐ 20」, 016). */
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.trace-tree-depth {
-  font: var(--type-label-sm);
-  color: var(--on-surface-variant);
-}
-
-/*
- * 번호는 한 줄 — 칸이 모자라면 말줄임하고 전체는 title(피처 016 실제 앱 확인 2026-11-26). 015 에는 「-」「|」 경계에서
- * 접었으나, 반제품 단계로 깊어지면 경계 없는 34자리 LOT 번호가 표시 없이 잘리고 W/O 번호가 3~4줄로 끊겼다.
- * 깊이는 들여쓰기 상한 + 깊이 수(INDENT_CAP)가 그대로 맡는다.
- */
-.trace-tree-table .trace-tree-cell-body > .trace-tree-no {
-  max-width: 100%;
-  overflow: hidden;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.trace-tree-table .trace-tree-cell-body > .trace-tree-flag {
   white-space: normal;
 }
 

@@ -85,7 +85,7 @@ describe('최종 마감 전 · 뒤 계보(피처 017)', () => {
     expect(screen.getByText(tt.blocked.FORWARD)).toBeInTheDocument();
   });
 
-  it('Q6 최종 마감 뒤 간선은 「매칭 100 EA」와 「투입 스캔 순서 · 추정」, 칩 「최종 마감」', () => {
+  it('Q6 최종 마감 뒤 간선은 수량 칸 「매칭 100 EA」, 매칭 방식 칸 「투입 스캔 순서 · 추정」, 최종 마감 칸 칩', () => {
     renderTree({
       root: 'L:11',
       nodes: [productLot(11, 'SYN-P1'), workOrder(true), materialLot(1, 'SYN-A-LOT1')],
@@ -105,12 +105,19 @@ describe('최종 마감 전 · 뒤 계보(피처 017)', () => {
       limit,
     });
     const table = screen.getByRole('table');
-    expect(within(table).getByText(tt.finalizeChips.finalized)).toBeInTheDocument();
+    const body = table.querySelector('tbody') as HTMLElement;
+    expect(within(body).getByText(tt.finalizeChips.finalized)).toBeInTheDocument();
     expect(within(table).getByText('매칭 100 EA')).toBeInTheDocument();
     expect(within(table).getByText('투입 스캔 순서 · 추정')).toBeInTheDocument();
-    /* T053 F4 — 수량 칸(104px)에서 말줄임하지 않고 접는다(「매칭 100 E/」·vi 「Ghép n EA」 사라짐). */
-    expect(within(table).getByText('매칭 100 EA')).not.toHaveClass('ellipsis-cell');
-    expect(within(table).getByText('매칭 100 EA')).toHaveClass('trace-tree-matched-qty');
+    /* 한 칸에 값 하나(사용자 지시 2026-12-08) — 방식 · 최종 마감은 제 칸에, 그 값이 있을 때만 칸이 생긴다. */
+    const headers = within(table)
+      .getAllByRole('columnheader')
+      .map((cell) => cell.textContent?.trim());
+    expect(headers).toContain(tt.columns.method);
+    expect(headers).toContain(tt.columns.finalize);
+    const cells = within(table.querySelectorAll('tbody tr')[2] as HTMLElement).getAllByRole('cell');
+    expect(cells.some((cell) => cell.textContent === '매칭 100 EA')).toBe(true);
+    expect(cells.some((cell) => cell.textContent === '투입 스캔 순서 · 추정')).toBe(true);
     expect(within(table).queryByText(tt.blocked.BACKWARD)).not.toBeInTheDocument();
   });
 

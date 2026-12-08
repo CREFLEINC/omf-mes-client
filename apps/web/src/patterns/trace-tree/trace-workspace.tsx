@@ -1,5 +1,5 @@
 import { AlertBanner, Breadcrumb, Button, EmptyState, Icon, SkeletonText } from '@crefle/web-ui';
-import { messages, named } from '@omf-mes/i18n';
+import { messages } from '@omf-mes/i18n';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -8,7 +8,7 @@ import { useApiClient } from '../api-context';
 import { plantToday } from '../plant-time';
 import { PaneSplitter, useFitToViewport, usePaneSplit } from '../po-board';
 import { ApiRequestError, runRequest } from '../request';
-import { Select } from '../select';
+import { useMasterDataPlant } from '../master-data-plant';
 import { useSession } from '../session';
 import { toWebAccess } from '../web-access';
 import { PaneHeightSplitter, useSplitOrientation } from '../split-orientation';
@@ -105,9 +105,12 @@ const NoticeBanner = ({
   switch (notice.kind) {
     case 'added':
     case 'existing':
+      /*
+       * 스캔 성공은 화면에 글로 두지 않는다(사용자 결정 2026-12-08) — 고른 LOT 은 상세 요약에, 넣은 LOT 은 목록에 보인다.
+       * 화면 낭독기만 읽도록 보이지 않는 상태 알림으로 남긴다.
+       */
       return (
-        <p className="trace-tree-toast" role="status">
-          <Icon name="check_circle" size={18} />
+        <p className="visually-hidden" role="status">
           {notice.kind === 'added'
             ? t.scan.added(
                 t.matchedBy[notice.matchedBy],
@@ -219,6 +222,8 @@ const DetailFailure = ({
  *
  * - 목록 상태(최근·조건·스캔)는 이 화면 안에 두고, 고른 LOT(`lot`·`serial`)과 조건(`partner`·`from`·`to`)·공장(`plant`)은
  *   주소에 남긴다. 스캔해 쌓은 목록은 주소에 두지 않는다(FR-003).
+ * - 공장 선택 칸은 두지 않는다(사용자 지시 2026-12-08) — 위 줄에서 고른 사업부(OA · 부품)의 공장으로 조회한다. 주소에 공장이
+ *   있거나(다른 화면의 링크) LOT 의 공장을 알아낸 때만 그 공장이다. 사업부를 바꾸면 목록을 비우고 그 사업부 공장으로 다시 연다.
  * - `?lot=` 으로 들어오거나(다른 화면의 [추적 보기]·옛 주소·뒤로 가기) 목록에 없는 LOT 을 주소가 가리키면, 그 LOT 을
  *   스캔한 것처럼 목록에 넣고 고른다. `?q=` 는 번호 하나를 스캔한 것으로 다루고 주소에서 지운다.
  * - 계보는 LOT 을 고를 때 한 번 부른다. 접기·펴기·묶음은 다시 부르지 않는다.
@@ -232,6 +237,9 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
 
   const plants = useTracePlants();
   const plantList = plants.data ?? [];
+  /* 위 줄 사업부의 공장 — 판단할 근거가 없으면(`plantIds` 없음) 계정 범위 첫 공장. */
+  const unitPlant = useMasterDataPlant();
+  const unitPlantKey = unitPlant.plantIds === null ? null : unitPlant.plantId;
   const askedPlant = positive(searchParams.get('plant'));
   const lotId = positive(searchParams.get('lot'));
   /*
@@ -252,18 +260,26 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
   });
   const scoped = (id: number | undefined) =>
     plantList.find((plant) => plant.plantId === id)?.plantId;
+  const unitPlantId = unitPlant.isChecking
+    ? null
+    : (scoped(unitPlantKey === null ? undefined : Number(unitPlantKey)) ??
+      plantList[0]?.plantId ??
+      null);
   const plantId =
     scoped(askedPlant ?? undefined) ??
     (needsLotPlant
       ? lotHead.isPending
         ? null
-        : (scoped(lotHead.data?.plantId) ?? plantList[0]?.plantId ?? null)
-      : (plantList[0]?.plantId ?? null));
-  /** 주소에 남길 공장 — 고른 공장, 여러 공장 계정이면 지금 공장. */
+        : (scoped(lotHead.data?.plantId) ?? unitPlantId)
+      : unitPlantId);
+  /**
+   * 주소에 남길 공장 — 주소로 받은 공장, 또는 LOT 으로 알아낸 공장(LOT 을 풀어 주소를 다시 쓸 때 지우지 않게). 그 밖에는
+   * 위 줄 사업부를 따른다.
+   */
   const plantParam =
     askedPlant !== null
       ? String(askedPlant)
-      : plantList.length > 1 && plantId !== null
+      : needsLotPlant && plantId !== null
         ? String(plantId)
         : null;
   /* 알아낸 공장을 주소에 남긴다 — LOT 을 풀어도 목록이 첫 공장으로 바뀌지 않게. */
@@ -369,6 +385,19 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
   const resolving = useRef<string | null>(null);
   /** 풀기 차례 — [최근 목록으로]가 늘려, 그 전에 시작한 풀기의 결과를 버린다. */
   const resolveTurn = useRef(0);
+  /* 위 줄 사업부를 바꾸면 목록 · 고른 LOT · 주소의 공장을 비우고 그 사업부 공장으로 다시 연다(처음 정해질 때는 그대로). */
+  const lastUnitPlant = useRef(unitPlantKey);
+  useEffect(() => {
+    const before = lastUnitPlant.current;
+    lastUnitPlant.current = unitPlantKey;
+    if (before === null || before === unitPlantKey) return;
+    setList(initialListState);
+    setNotice(null);
+    resolveTurn.current += 1;
+    resolving.current = null;
+    setSearchParams(new URLSearchParams());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 사업부가 바뀔 때만
+  }, [unitPlantKey]);
   const urlQ = searchParams.get('q');
   const inList = lotId !== null && entries.some((entry) => entry.row.lot.lotId === lotId);
   useEffect(() => {
@@ -426,9 +455,6 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
   const canOpenOther = toWebAccess(session?.permissions).allows(
     tracePathOf(direction === 'FORWARD' ? 'BACKWARD' : 'FORWARD'),
   );
-  const shownPlant = plantList.find((plant) => plant.plantId === plantId);
-  const plantLabel =
-    shownPlant === undefined ? '' : named(shownPlant.plantName, shownPlant.plantCode);
   const split = usePaneSplit(`omf-mes:trace-tree:${direction}:split`, 0.38);
   const layout = useSplitOrientation(`omf-mes:trace-tree:${direction}:split-orientation`);
   const { splitRef, aboveRef } = useFitToViewport();
@@ -537,7 +563,7 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
     <>
       {/*
        * 화면 제목 줄(경로 · 큰 제목)은 두지 않는다 — 다른 목록 · 상세 화면(\`ListDetailWorkspace\`)과 같다(#360).
-       * 공장 선택(공장이 둘 이상일 때)은 조회 조건 위 오른쪽 한 줄에 서고, 엑셀 내보내기는 조회 조건 상자 안으로 옮겼다(사용자 지시 2026-12-05).
+       * 공장 선택 칸은 걷었다(사용자 지시 2026-12-08) — 위 줄 사업부의 공장으로 조회한다.
        */}
       {/* 탐색 경로 — W/O 진행현황 조회와 같이 맨 위에(사용자 지시 2026-12-05). */}
       <Breadcrumb
@@ -548,27 +574,6 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
           { label: direction === 'FORWARD' ? t.material.title : t.product.title },
         ]}
       />
-      {plantList.length > 1 && (
-        <div className="list-detail-toolbar">
-          <span className="trace-tree-plant filter-field-surface" title={plantLabel}>
-            <Select
-              aria-label={t.plant}
-              value={plantId === null ? null : String(plantId)}
-              options={plantList.map((plant) => ({
-                value: String(plant.plantId),
-                label: named(plant.plantName, plant.plantCode),
-              }))}
-              onChange={(value) => {
-                if (value === null) return;
-                setList(initialListState);
-                setNotice(null);
-                resolveTurn.current += 1;
-                setSearchParams(new URLSearchParams({ plant: String(value) }));
-              }}
-            />
-          </span>
-        </div>
-      )}
       <section
         ref={aboveRef}
         className="pane trace-tree-filter-pane filter-field-surface"

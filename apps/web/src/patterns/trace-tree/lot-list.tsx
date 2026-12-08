@@ -7,7 +7,7 @@ import {
   SkeletonText,
   type Column,
 } from '@crefle/web-ui';
-import { messages, named } from '@omf-mes/i18n';
+import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { useColumnWidths } from '../column-resize';
@@ -16,7 +16,7 @@ import { ApiRequestError } from '../request';
 import { LIST_PAGE_SIZE } from './queries';
 import { SelectableTable } from '../selectable-table';
 import { SCAN_CAP, type ListEntry, type ListMode } from './lot-list-state';
-import { TraceLotCell, lotStatusTone, shortDateTime } from './cells';
+import { TraceText, lotStatusTone, shortDateTime } from './cells';
 import type { TraceDirection } from './types';
 
 const t = messages.traceTree;
@@ -48,8 +48,8 @@ export interface TraceLotListProps {
 }
 
 /**
- * 왼쪽 LOT 목록(FR-025) — 줄 전체를 눌러 고른다(C-1). 고른 줄은 오른쪽에 계보가 선다.
- * 칸: LOT 번호 · (스캔 목록이면) 스캔 번호 · 품목명 · 공급사명 또는 고객명 · 기준일 · 상태.
+ * 왼쪽 LOT 목록(FR-025) — 줄 전체를 눌러 고른다(C-1). 고른 줄은 오른쪽에 계보가 나타난다.
+ * 칸: LOT 번호 · (스캔한 번호가 LOT 번호와 다르면) 스캔 번호 · 품목코드 · 품목명 · 공급사명 또는 고객명 · 기준일 · 상태.
  * 자재 기준의 날짜는 최근 목록이면 마지막 투입, 조건이면 입하일. 제품 기준은 LOT 마다 출하일 또는 입고일 하나라
  * 날짜 앞에 그 종류(「출하」·「입고」)를 둔다.
  */
@@ -67,33 +67,52 @@ export const TraceLotList = ({
   actions,
 }: TraceLotListProps) => {
   const words = direction === 'FORWARD' ? t.material : t.product;
+  /* 스캔한 번호가 LOT 번호와 다른 줄(입하 LOT · 출하번호 · 시리얼로 찾은 줄)이 있을 때만 「스캔 번호」 칸을 둔다. */
+  const sourceOf = (entry: ListEntry): string | null =>
+    entry.source === null || entry.source.label === entry.row.lot.lotNo ? null : entry.source.label;
+  const hasSource = mode === 'SCAN' && entries.some((entry) => sourceOf(entry) !== null);
+  /* 한 칸에 값 하나 — LOT 번호 · 품목코드 · 품목명 · 상대를 따로 둔다(사용자 지시 2026-12-08). 길면 글자를 줄인다. */
   const columns: Column<ListEntry>[] = [
     {
-      key: 'lot',
-      header: t.list.columns.lotItem,
-      render: (entry) => {
-        const partner = entry.row.partner;
-        return (
-          <TraceLotCell
-            lotNo={entry.row.lot.lotNo}
-            /* 스캔 번호가 LOT 번호 그대로면 칩을 두지 않는다 — 위 줄과 같은 글이라 품목 자리만 줄인다. */
-            source={
-              entry.source === null || entry.source.label === entry.row.lot.lotNo
-                ? null
-                : `${t.matchedBy[entry.source.matchedBy]} ${entry.source.label}`
-            }
-            sub={[entry.row.item.name, partner?.name ?? '']
-              .filter((part) => part !== '')
-              .join(', ')}
-            subTitle={[
-              named(entry.row.item.name, entry.row.item.code),
-              partner === null ? '' : named(partner.name, partner.code),
-            ]
-              .filter((part) => part !== '')
-              .join(', ')}
-          />
-        );
-      },
+      key: 'lotNo',
+      header: t.list.columns.lotNo,
+      width: '230px',
+      render: (entry) => <TraceText text={entry.row.lot.lotNo} mono />,
+    },
+    ...(hasSource
+      ? [
+          {
+            key: 'source',
+            header: t.list.columns.source,
+            width: '130px',
+            render: (entry: ListEntry) => {
+              const source = sourceOf(entry);
+              return source === null || entry.source === null ? null : (
+                <span title={t.matchedBy[entry.source.matchedBy]}>
+                  <TraceText text={source} mono />
+                </span>
+              );
+            },
+          },
+        ]
+      : []),
+    {
+      key: 'itemCode',
+      header: t.list.columns.itemCode,
+      width: '120px',
+      render: (entry) => <TraceText text={entry.row.item.code} />,
+    },
+    {
+      key: 'itemName',
+      header: t.list.columns.itemName,
+      width: '160px',
+      render: (entry) => <TraceText text={entry.row.item.name} />,
+    },
+    {
+      key: 'partner',
+      header: words.partner,
+      width: '110px',
+      render: (entry) => <TraceText text={entry.row.partner?.name ?? ''} />,
     },
     {
       key: 'date',
@@ -127,7 +146,7 @@ export const TraceLotList = ({
       ),
     },
   ];
-  const resizable = useColumnWidths(`omf-mes:trace-tree:list:${direction}:${mode}`, columns, {
+  const resizable = useColumnWidths(`omf-mes:trace-tree:list:${direction}:${mode}:v2`, columns, {
     fitContent: true,
   });
 
@@ -144,9 +163,11 @@ export const TraceLotList = ({
         ? t.list.ofTotal(entries.length, condition.total)
         : t.list.count(entries.length);
 
-  /* 최근 목록에는 안내 문장을 두지 않는다 — 필수가 아닌 문장은 걷는다(#360). */
-  const foot =
-    mode === 'SCAN' ? t.list.scanFoot : mode === 'CONDITION' ? words.conditionFoot : null;
+  /*
+   * 최근 · 스캔 목록에는 안내 문장을 두지 않는다 — 필수가 아닌 문장은 걷는다(#360). 스캔 목록 안내(쌓임 · 다시 스캔 · 비우기)는
+   * 제목 「스캔한 LOT n / 200」 · 줄 강조 · [최근 목록으로] 단추가 이미 보인다(사용자 결정 2026-12-08).
+   */
+  const foot = mode === 'CONDITION' ? words.conditionFoot : null;
 
   return (
     <>
