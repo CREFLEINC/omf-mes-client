@@ -301,6 +301,7 @@ export const PlanStep = ({
   const [contextSelection, setContextSelection] = useState<number | null>(null);
   const [splitOpen, setSplitOpen] = useState(false);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const planDateCellRef = useRef<HTMLDivElement>(null);
   /* 고른 계획을 다시 눌러 풀었다 — 값은 그때 보던 주(계획일). 첫 계획을 저절로 다시 고르지 않는다. */
   const [clearedWeekOf, setClearedWeekOf] = useState<string | null>(null);
   const [selectAdded, setSelectAdded] = useState(false);
@@ -812,14 +813,31 @@ export const PlanStep = ({
   /* 고칠 수 없는 계획(다른 ERP W/O · 확정)에는 「편집」이라고 쓰지 않는다. */
   const editorTitle = contextPlan || selected?.confirmed ? '생산계획 상세' : ui.editor;
 
-  const pastDraft = disabled
-    ? undefined
-    : rows.find(
+  const pastDrafts = disabled
+    ? []
+    : rows.filter(
         (row) =>
           isPastPlanningDate(row.draft.planDate) &&
           (!row.confirmed ||
             (row.productionPlanId !== null && pastConfirmedPlanIds.includes(row.productionPlanId))),
       );
+  const pastDraft = pastDrafts[0];
+  /*
+   * [계획일 수정] — 그 계획을 고르고 그 주로 판을 옮긴 뒤 계획일 달력을 바로 연다. 이미 골라 둔 계획이면 고르기만 해서는
+   * 아무 변화가 없었다(사용자 지시 2026-12-08 「계획일 수정 눌러도 아무 일 안 일어남」).
+   */
+  const fixPastDate = (row: ProductionPlanEditorStateRow) => {
+    setAnchor(null);
+    choose(row);
+    if (row.confirmed || typeof requestAnimationFrame !== 'function') return;
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const trigger = planDateCellRef.current?.querySelector<HTMLButtonElement>('button');
+        trigger?.focus();
+        trigger?.click();
+      }),
+    );
+  };
   /*
    * 보기 · 배치 전환 — 수량 칸이 있으면 그 줄 오른쪽, 없으면 편성 도구 줄 왼쪽, 편성 도구도 없으면(여러 ERP W/O 편성) 배치
    * 바로 위. 한 곳에만 그린다(배치 단추가 그 자리 id 로 붙는다).
@@ -981,10 +999,12 @@ export const PlanStep = ({
           title={
             pastDraft.confirmed
               ? '편성을 마친 미배포 계획의 계획일이 지났습니다. 계획 담당자에게 일정 변경을 요청하세요.'
-              : pastPlanningDateMessage()
+              : pastDrafts.length > 1
+                ? `계획일이 지난 계획이 ${pastDrafts.length}건 있습니다. 오늘 이후 날짜로 수정하세요.`
+                : pastPlanningDateMessage()
           }
           action={
-            <Button variant="outlined" onClick={() => choose(pastDraft)}>
+            <Button variant="outlined" onClick={() => fixPastDate(pastDraft)}>
               {pastDraft.confirmed ? '계획 확인' : '계획일 수정'}
             </Button>
           }
@@ -1642,7 +1662,7 @@ export const PlanStep = ({
                   )}
                   {/* 입력 순서는 계획일 → 생산량 → 생산 라인. 근무일 안내는 계획일 바로 아래에 둔다. */}
                   <div className="erp-wo-plan-edit-fields">
-                    <div className="field-cell">
+                    <div className="field-cell" ref={planDateCellRef}>
                       <span className="field-label">
                         <label>{t.columns.planDate}</label>
                         <span className="required-mark" aria-hidden="true">

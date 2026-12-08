@@ -63,6 +63,55 @@ describe('생산계획 보기와 선택 편집', () => {
     expect(fetch.mock.calls.every(([request]) => (request as Request).method === 'GET')).toBe(true);
   });
 
+  it('계획일이 지난 계획이 여럿이면 건수를 보이고, [계획일 수정]은 그 계획의 계획일 달력을 바로 연다(사용자 지시 2026-12-08)', async () => {
+    const user = userEvent.setup();
+    const pastRows = () => {
+      const first = appendProductionPlanRow([], 'past-1', {
+        planDate: '2020-01-06',
+        plannedQty: '100',
+        plannedLineId: '31',
+        bomId: '11',
+        routingId: '21',
+      });
+      return appendProductionPlanRow(first, 'past-2', {
+        planDate: '2020-01-07',
+        plannedQty: '100',
+        plannedLineId: '31',
+        bomId: '11',
+        routingId: '21',
+      });
+    };
+    const Harness = () => {
+      const [rows, setRows] = useState(pastRows);
+      return (
+        <PlanStep
+          rows={rows}
+          orderQty={200}
+          confirmedQty={0}
+          uomLabel="EA"
+          plantId={null}
+          lines={[{ id: 31, code: 'LN-31', name: '라인 A' }]}
+          statusNameOf={(value) => value}
+          disabled={false}
+          failures={[]}
+          onAdd={() => {}}
+          onRemove={() => {}}
+          onChange={(key, field, value) =>
+            setRows((current) => changeProductionPlanRow(current, key, field, value))
+          }
+        />
+      );
+    };
+    renderWithProviders(<Harness />, { fetch: vi.fn() });
+    expect(
+      screen.getByText('계획일이 지난 계획이 2건 있습니다. 오늘 이후 날짜로 수정하세요.'),
+    ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '계획일 수정' }));
+    expect(screen.queryByRole('grid')).toBeNull();
+    /* 이미 골라 둔 첫 계획이어도 달력이 열린다. */
+    expect(await screen.findByRole('grid')).toBeVisible();
+  });
+
   it('복수 ERP W/O는 계획별 단위와 소속을 표시하고 단일 ERP W/O 합계를 표시하지 않는다', async () => {
     const user = userEvent.setup();
     const rows = [
