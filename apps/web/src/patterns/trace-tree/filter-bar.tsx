@@ -1,6 +1,6 @@
 import { Button, DatePicker, Icon, SearchInput } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { PartnerSelect } from '../partner-select';
 import type { ListCondition } from './lot-list-state';
@@ -21,21 +21,19 @@ export interface TraceFilterBarProps {
   /** 상대의 역할 — 자재 기준은 공급사, 제품 기준은 고객. 선택 칸이 그 역할의 거래처만 찾는다. */
   partnerRole: 'SUPPLIER' | 'CUSTOMER';
   onSearch: (condition: ListCondition) => void;
-  /**
-   * [최근 목록으로]를 쓸 수 있는가 — 목록이 이미 최근이고 고른 LOT 이 없으면 막는다. `onReset` 을 주지 않으면 조회 줄에
-   * 두지 않는다(목록 제목 줄로 옮김 · 사용자 결정 2026-12-06).
-   */
-  canReset?: boolean;
-  onReset?: () => void;
-  /** [최근 목록으로] 바로 뒤에 잇는 단추(엑셀 내보내기 · 사용자 지시 2026-12-05). */
-  trailing?: ReactNode;
+  /** 목록이 최근 목록이 아니거나 고른 LOT 이 있다 — 칸이 처음 값이어도 [초기화]를 보인다. */
+  canReset: boolean;
+  /** [초기화] — 칸을 처음 값으로 돌린 뒤 목록 · 고른 LOT 을 지운다(최근 목록으로). */
+  onReset: () => void;
 }
 
 /**
- * 위 조건 줄(피처 015 R-7) — 번호 칸(Enter·스캔) | 공급사·고객(검색창이 든 선택 칸) + 기간 [찾기] | [최근 목록으로].
+ * 위 조건 줄(피처 015 R-7) — 번호 칸(Enter·스캔) | 공급사·고객(검색창이 든 선택 칸) + 기간 [조회] [초기화].
  * - 번호 칸은 DS `SearchInput` 의 Enter 로 바로 번호를 푼다(LOT 상태 조회와 같다). 풀고 나면 글자를 골라 두어 다음
  *   스캔이 덮어쓴다.
- * - 조건은 상대와 기간이 모두 있어야 찾는다. 빠진 것은 [찾기] 때 칸 아래 알린다(C-7).
+ * - 조건은 상대와 기간이 모두 있어야 찾는다. 빠진 것은 [조회] 때 칸 아래 알린다(C-7).
+ * - [초기화]는 입고 관리 탭처럼 바꾼 것이 있을 때만 [조회] 옆에 보인다(사용자 지시 2026-12-08 — 목록 제목 줄의
+ *   [최근 목록으로]를 대신한다).
  */
 export const TraceFilterBar = ({
   direction,
@@ -45,9 +43,8 @@ export const TraceFilterBar = ({
   defaultPeriod,
   partnerRole,
   onSearch,
-  canReset = false,
+  canReset,
   onReset,
-  trailing,
 }: TraceFilterBarProps) => {
   const words = direction === 'FORWARD' ? t.material : t.product;
   const [q, setQ] = useState('');
@@ -86,6 +83,22 @@ export const TraceFilterBar = ({
     setPartnerError(partner === '' ? words.partnerRequired : null);
     if (reason !== null || partner === '') return;
     onSearch({ partnerId: Number(partner), from: period.from, to: period.to });
+  };
+
+  const isChanged =
+    canReset ||
+    q !== '' ||
+    partner !== '' ||
+    period.from !== defaultPeriod.from ||
+    period.to !== defaultPeriod.to;
+
+  const reset = () => {
+    setQ('');
+    setPartner('');
+    setPeriod(defaultPeriod);
+    setPartnerError(null);
+    setPeriodError(null);
+    onReset();
   };
 
   return (
@@ -167,27 +180,15 @@ export const TraceFilterBar = ({
       <div className="field-cell field-cell-unlabeled">
         <div className="filter-actions">
           <Button leadingIcon={<Icon name="search" size={18} />} onClick={search}>
-            {t.search}
+            {messages.common.search}
           </Button>
+          {isChanged && (
+            <Button variant="outlined" onClick={reset}>
+              {messages.common.reset}
+            </Button>
+          )}
         </div>
       </div>
-      {(onReset !== undefined || trailing !== undefined) && (
-        <div className="field-cell field-cell-unlabeled filter-actions-end">
-          <div className="filter-actions">
-            {onReset !== undefined && (
-              <Button
-                variant="outlined"
-                leadingIcon={<Icon name="history" size={18} />}
-                disabled={!canReset}
-                onClick={onReset}
-              >
-                {t.backToRecent}
-              </Button>
-            )}
-            {trailing}
-          </div>
-        </div>
-      )}
     </div>
   );
 };

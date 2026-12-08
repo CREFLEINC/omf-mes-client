@@ -62,6 +62,25 @@ export const productionWarehouseReplenishment = {
     title: '보충 요청 작성',
     lead: '자재 창고에 W/O 없이 자재를 요청합니다. 만들면 바로 자재 창고 피킹 목록에 나갑니다.',
     productionWarehouse: '생산 창고',
+    warehousePlaceholder: '생산 창고를 선택하세요',
+    /** 생산 창고를 고르기 전 왼쪽 목록 자리(omf-all-around#474). */
+    warehouseFirst: '생산 창고를 선택하거나 오른쪽에서 품목을 선택하면 관리 품목이 표시됩니다.',
+    /** 요청 품목이 있는데 생산 창고를 바꿀 때(omf-all-around#474). */
+    warehouseChange: {
+      title: '생산 창고 변경',
+      body: '생산 창고를 변경하면 입력한 요청 품목이 모두 삭제됩니다.',
+      question: '생산 창고를 변경하시겠습니까?',
+      cancel: '취소',
+      confirm: '변경',
+    },
+    /** 여러 생산 창고에 등록된 품목을 골랐을 때(omf-all-around#474). */
+    warehousePick: {
+      title: '생산 창고 선택',
+      body: (item: string): string =>
+        `${item} — 여러 생산 창고의 관리 품목입니다. 보충할 생산 창고를 선택하세요.`,
+      cancel: '취소',
+      confirm: '선택',
+    },
     remarks: '비고',
     columns: {
       item: '품목',
@@ -78,8 +97,6 @@ export const productionWarehouseReplenishment = {
     removeLabel: (row: number): string => `${String(row)}번 줄 빼기`,
     itemPlaceholder: '품목을 선택하세요',
     sourcePlaceholder: '창고를 선택하세요',
-    notManaged: '미등록 관리 품목입니다. 출고 창고와 요청 수량을 직접 입력하세요',
-    notManagedQty: '미등록 관리 품목입니다. 요청 수량을 직접 입력하세요.',
     sourceRequired: '출고 창고를 선택해주세요.',
     qtyInvalid: '0보다 큰 수량을 입력해주세요.',
     duplicate: '같은 품목, 같은 출고 창고 줄이 이미 있습니다.',

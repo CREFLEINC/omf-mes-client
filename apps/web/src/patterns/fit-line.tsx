@@ -19,14 +19,14 @@ export interface FitLineProps {
 }
 
 /**
- * 한 줄 맞춤 글(사용자 지시 2026-11-27) — 긴 품목 코드 · 품목명이 칸에서 잘리지 않게, 넘치면 글자를 줄여 한 줄에 다 보인다.
- * 가장 작은 크기로도 넘치면 말줄임하고 커서를 두면 전체 글이 뜬다(`CutHint`). 칸 폭이 바뀌면 다시 맞춘다.
+ * 요소의 글자를 그 폭에 맞춰 줄인다 — 넘치면 줄이고, 가장 작은 크기로도 넘치면 CSS 말줄임에 맡긴다. 폭이 바뀌면 다시 맞춘다.
+ * 요소는 한 줄(`white-space: nowrap`) · 넘침 가림이어야 한다(`.cut-hint-text`). 단추처럼 `FitLine` 을 쓸 수 없는 글에 직접 건다.
  */
-export const FitLine = ({ text, className }: FitLineProps) => {
-  const textRef = useRef<HTMLSpanElement>(null);
+export const useFitFont = <T extends HTMLElement>(text: string) => {
+  const ref = useRef<T>(null);
 
   useLayoutEffect(() => {
-    const element = textRef.current;
+    const element = ref.current;
     if (element === null) return;
     const fit = (): void => {
       element.style.fontSize = '';
@@ -41,6 +41,16 @@ export const FitLine = ({ text, className }: FitLineProps) => {
     observer.observe(element);
     return () => observer.disconnect();
   }, [text]);
+
+  return ref;
+};
+
+/**
+ * 한 줄 맞춤 글(사용자 지시 2026-11-27) — 긴 품목 코드 · 품목명이 칸에서 잘리지 않게, 넘치면 글자를 줄여 한 줄에 다 보인다.
+ * 가장 작은 크기로도 넘치면 말줄임하고 커서를 두면 전체 글이 뜬다(`CutHint`). 칸 폭이 바뀌면 다시 맞춘다.
+ */
+export const FitLine = ({ text, className }: FitLineProps) => {
+  const textRef = useFitFont<HTMLSpanElement>(text);
 
   return (
     <CutHint text={text} className={className}>

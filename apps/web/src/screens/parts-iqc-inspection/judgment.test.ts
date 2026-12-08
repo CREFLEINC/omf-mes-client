@@ -195,6 +195,21 @@ describe('입력 되돌리기·다시 실행', () => {
     expect(numberOf('1.')).toBeNull();
     expect(numberOf('')).toBeNull();
   });
+
+  /* 앞자리 0 을 빼고 치는 현장 습관(omf-all-around#476). */
+  it('「.66」은 0.66 이다 — 그 밖의 덜 친 값은 아직 값이 아니다', () => {
+    expect(numberOf('.66')).toBe(0.66);
+    expect(numberOf('-.05')).toBe(-0.05);
+    expect(numberOf('.')).toBeNull();
+    expect(numberOf('-')).toBeNull();
+    expect(numberOf('1.2.3')).toBeNull();
+  });
+
+  it('빈 칸에서 「.」을 치면 「0.」으로 채운다', () => {
+    const form = emptyForm('2026-10-29T00:00:00.000Z');
+    expect(withValue(form, 1, 0, '.').values[1]?.[0]).toBe('0.');
+    expect(withValue(form, 1, 0, '0.6').values[1]?.[0]).toBe('0.6');
+  });
 });
 
 describe('치수 줄의 형편 (참고: omf-dx-vina 수입검사)', () => {

@@ -8,7 +8,6 @@ import {
   toWorkOrderCloseCandidateSnapshot,
   toWorkOrderCloseDetailScreenState,
   toWorkOrderCloseExecutionRequest,
-  toWorkOrderCloseOutboundScreenState,
   toWorkOrderCloseSelectedDraft,
   WorkOrderCloseCandidateScreen,
 } from './candidate-screen';
@@ -24,7 +23,6 @@ const paths = {
   close: (workOrderId: number) => `/production/work-orders/${String(workOrderId)}:close`,
   sessions: '/production/work-sessions',
   lots: '/trace/lots',
-  outbound: '/integration/outbound-item-settings',
   uoms: '/mdm/uoms',
 };
 const closeSuccessText = messages.workOrderClose.closeSuccess(
@@ -34,8 +32,6 @@ const closeSuccessText = messages.workOrderClose.closeSuccess(
 type LookupMode = 'ready' | 'pending' | 'pending-error' | 'error' | 'truncated';
 type ReasonMode = LookupMode | 'empty' | 'changed';
 type Judgment = 'UNDER' | 'NORMAL' | 'OVER' | null;
-type OutboundMode =
-  'ready' | 'pending-ready' | 'pending-error' | 'error' | 'empty' | 'changed' | 'reappeared';
 type CloseMode = 'success' | 'pending' | 'pending-error' | CloseErrorMode;
 type CloseErrorMode = 'network' | '403' | '500' | 'conflict' | 'validation' | 'open-session';
 type CloseRecord = { path: string; etag: string | null; key: string | null; body: unknown };
@@ -45,7 +41,6 @@ const issue = (f: string) => ({ scope: 'field', field: f, code: 'X', message: fi
 const detailEtag = '"synthetic-close-version-7"';
 const reasonGroup = 'WORK_ORDER_COMPLETION_VARIANCE_REASON';
 const reasonQueryKey = ['work-order-close', 'lookups', 'code-values', reasonGroup] as const;
-const outboundQueryKey = ['work-order-close', 'outbound-item-settings'] as const;
 const emptyDraft = { remainderDisposition: null, varianceReasonCode: '', remarks: '' };
 const page = (total = 1, current = 1) => ({ page: current, size: 20, total });
 const statusBody = (total = 1, withClosed = false) => ({
@@ -166,33 +161,6 @@ const sessionBody = (hasOpenSession: boolean) => ({
   items: hasOpenSession ? [sessionItem] : [],
   page: { page: 1, size: 1, total: hasOpenSession ? 1 : 0 },
 });
-const outboundItem = (
-  outboundItemCode: 'RETURN' | 'PRODUCTION_RESULT' | 'GOODS_RECEIPT',
-  outboundItemName: string,
-  enabled: boolean,
-  locked = false,
-) => ({
-  outboundItemCode,
-  outboundItemName,
-  enabled,
-  locked,
-  lockReason: locked ? 'Synthetic locked' : null,
-  sendTimingNote: null,
-});
-const outboundBody = (mode: OutboundMode) => ({
-  items:
-    mode === 'empty'
-      ? []
-      : mode === 'changed'
-        ? [
-            outboundItem('PRODUCTION_RESULT', 'Synthetic production result', true, true),
-            outboundItem('GOODS_RECEIPT', 'Synthetic goods receipt', true),
-          ]
-        : [
-            outboundItem('RETURN', 'Synthetic return', true),
-            outboundItem('PRODUCTION_RESULT', 'Synthetic production result', false, true),
-          ],
-});
 const itemBody = (itemId: number) => ({
   item: {
     itemId,
@@ -243,8 +211,6 @@ const makeApi = (
   let hasOpenSession = false;
   let reasonMode: ReasonMode = 'ready';
   let releaseReason: (() => void) | undefined;
-  let outboundMode: OutboundMode = 'ready';
-  let releaseOutbound: (() => void) | undefined;
   let closeMode: CloseMode = 'success';
   let dailyMode: 'ready' | '403' | '403-envelope' = 'ready';
   let withClosed = false;
@@ -362,14 +328,8 @@ const makeApi = (
         : jsonResponse(openLotsBody);
     if (url.pathname.startsWith('/mdm/items/'))
       return jsonResponse(itemBody(Number(url.pathname.split('/').at(-1))));
-    if (url.pathname === paths.outbound) {
-      const response = outboundMode.endsWith('error')
-        ? jsonResponse({ message: 'failure' }, { status: 500 })
-        : jsonResponse(outboundBody(outboundMode));
-      return outboundMode.startsWith('pending')
-        ? gate(response, (release) => (releaseOutbound = release))
-        : response;
-    }
+    /* 머리 표 생산라인 칸의 이름표(W/O 진행현황과 같은 조회). */
+    if (url.pathname === '/mdm/production-lines') return jsonResponse({ items: [], page: page(0) });
     if (url.pathname === paths.uoms) return jsonResponse(uoms);
     if (request.method === 'POST' && url.pathname.endsWith(':force-end')) {
       hasOpenSession = false;
@@ -387,7 +347,6 @@ const makeApi = (
     releaseDetail: () => releaseDetail?.(),
     releaseSession: () => releaseSession?.(),
     releaseReason: () => releaseReason?.(),
-    releaseOutbound: () => releaseOutbound?.(),
     releaseClose: () => releaseClose?.(),
     setCandidateMode: (mode: typeof candidateMode) => (candidateMode = mode),
     setDetailMode: (mode: typeof detailMode) => (detailMode = mode),
@@ -398,7 +357,6 @@ const makeApi = (
     setSessionMode: (mode: typeof sessionMode) => (sessionMode = mode),
     setHasOpenSession: (value: boolean) => (hasOpenSession = value),
     setReasonMode: (mode: ReasonMode) => (reasonMode = mode),
-    setOutboundMode: (mode: OutboundMode) => (outboundMode = mode),
     setCloseMode: (mode: CloseMode) => (closeMode = mode),
     setDailyMode: (mode: typeof dailyMode) => (dailyMode = mode),
     setWithClosed: (value: boolean) => (withClosed = value),
@@ -419,15 +377,24 @@ const dispositionField = (pane: HTMLElement) =>
   within(pane).getByRole('radio', { name: t.input.remainder.WRITE_OFF });
 const expectReasonPlaceholder = (pane: HTMLElement) =>
   expect(reasonField(pane)).toHaveTextContent(t.input.reason.placeholder);
+/** 마감 전 할 일 — 막힘과 입력을 합친 목록(사용자 결정 2026-12-08 안 A). */
+const todoRegion = () => screen.findByRole('region', { name: t.todo.pane });
+/** 남은 할 일 줄의 이름 — 예전 막힘 목록 차례 그대로다. */
 const blocks = (pane: HTMLElement) =>
   within(pane)
-    .getAllByRole('listitem')
-    .map((item) => item.textContent);
-const underBlockers = [
-  t.status.blockers.OPEN_SESSION,
-  t.status.blockers.REMAINDER_DISPOSITION_REQUIRED,
-  t.status.blockers.VARIANCE_REASON_REQUIRED,
-];
+    .queryAllByRole('img', { name: t.todo.pending })
+    .map((mark) =>
+      mark.parentElement
+        ?.querySelector('.work-order-close-todo-title')
+        ?.textContent?.replace(' *', ''),
+    );
+/** 할 일 줄 이름 전부(끝낸 줄 포함). */
+const todoTitles = (pane: HTMLElement) =>
+  [...pane.querySelectorAll('.work-order-close-todo-title')].map((title) =>
+    title.textContent?.replace(' *', ''),
+  );
+const hasTodoList = () => document.querySelector('.work-order-close-todo-list') !== null;
+const underBlockers = [t.todo.session.title, t.input.remainder.legend, t.input.reason.label];
 const View = WorkOrderCloseCandidateScreen;
 
 const reloadAction = messages.conflict.reloadAction;
@@ -540,27 +507,6 @@ describe('WorkOrderCloseCandidateScreen', () => {
     expect(state({})).toEqual({ kind: 'RESOLVED', detail, unitLabel: 'SYN-EA · Synthetic Each' });
   });
 
-  it('maps outbound hidden, fetching, error, absent and ready snapshots in strict priority', () => {
-    const settings = outboundBody('ready').items;
-    const state = (
-      overrides: Partial<Parameters<typeof toWorkOrderCloseOutboundScreenState>[0]> = {},
-    ) =>
-      toWorkOrderCloseOutboundScreenState({
-        selectedWorkOrderId: 701,
-        isFetching: false,
-        isError: false,
-        settings,
-        ...overrides,
-      });
-    expect(state({ selectedWorkOrderId: null, isFetching: true, isError: true })).toEqual({
-      kind: 'HIDDEN',
-    });
-    expect(state({ isFetching: true, isError: true })).toEqual({ kind: 'CHECKING' });
-    expect(state({ isError: true })).toEqual({ kind: 'UNAVAILABLE' });
-    expect(state({ settings: undefined })).toEqual({ kind: 'UNAVAILABLE' });
-    expect(state({ settings: [] })).toEqual({ kind: 'READY', settings: [] });
-  });
-
   it('fails the close request gate for every unresolved or stale prerequisite', () => {
     const source = executionSource();
     const detail = source.detailState.detail;
@@ -581,7 +527,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
   it.each(postCases)('posts exact %s body and clears on success', async (judgment, body) => {
     const { user, api, action } = await prepareClose(judgment);
     if (judgment !== 'NORMAL') {
-      const input = await screen.findByRole('region', { name: t.input.pane });
+      const input = await todoRegion();
       if (judgment === 'UNDER') await user.click(dispositionField(input));
       await user.click(reasonField(input));
       await user.click(screen.getByRole('option', { name: 'Synthetic first reason' }));
@@ -596,8 +542,8 @@ describe('WorkOrderCloseCandidateScreen', () => {
     expect(screen.getByText(t.detailSummary.selection.title)).toBeVisible();
     expect(document.body).not.toHaveTextContent(/ERP 반영 완료|outbox 적재 완료/);
   });
-  it('blocks duplicate confirmation and preserves a pending close through settings refetch', async () => {
-    const { user, api, action, queryClient } = await prepareClose('NORMAL', 'pending');
+  it('blocks duplicate confirmation while a close is pending', async () => {
+    const { user, api, action } = await prepareClose('NORMAL', 'pending');
     await user.click(action);
     const dialog = await confirmClose(user);
     const buttons = within(dialog).getAllByRole('button');
@@ -605,23 +551,9 @@ describe('WorkOrderCloseCandidateScreen', () => {
     for (const button of buttons) expect(button).toBeDisabled();
     await user.click(buttons[1]!);
     expect(api.closeRequests).toHaveLength(1);
-    api.setOutboundMode('pending-ready');
-    void queryClient.invalidateQueries({ queryKey: outboundQueryKey });
-    expect(await screen.findByRole('status', { name: t.outboundItems.loading })).toBeVisible();
     expect(screen.getByRole('dialog')).toBeVisible();
-    api.setOutboundMode('ready');
-    api.releaseOutbound();
     api.releaseClose();
     expect(await screen.findByText(closeSuccessText)).toBeVisible();
-    await user.click(await selectCloseTarget(user));
-    api.setOutboundMode('pending-ready');
-    void queryClient.invalidateQueries({ queryKey: outboundQueryKey });
-    expect(await screen.findByRole('status', { name: t.outboundItems.loading })).toBeVisible();
-    /* 송신 설정은 관문이 아니다 — 설정을 다시 읽는 동안에도 열어 둔 확인 창은 닫히지 않는다. */
-    expect(screen.getByRole('dialog')).toBeVisible();
-    api.releaseOutbound();
-    await screen.findByText('Synthetic return');
-    expect(screen.getByRole('dialog')).toBeVisible();
     expect(api.closeRequests).toHaveLength(1);
   });
   it.each(['network', '403', '500'] as const)(
@@ -700,10 +632,9 @@ describe('WorkOrderCloseCandidateScreen', () => {
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
     const daily = await screen.findByRole('region', { name: t.dailyResults.pane });
     expect(await within(daily).findByText('2026-10-20')).toBeVisible();
-    expect(
-      within(daily).getByText(t.dailyResults.values.unit).nextElementSibling,
-    ).toHaveTextContent('SYN-EA · Synthetic Each');
-    const status = await screen.findByRole('region', { name: t.status.pane });
+    /* 지시 수량 · 단위는 머리 표에 있어 실적 표 제목 줄에서 되풀이하지 않는다. */
+    expect(within(daily).queryByText(t.dailyResults.values.unit)).toBeNull();
+    const status = await todoRegion();
     expect(status.compareDocumentPosition(daily) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -742,19 +673,18 @@ describe('WorkOrderCloseCandidateScreen', () => {
     expect(api.urls.some((url) => url.pathname === '/production/production-results')).toBe(false);
   });
 
-  it('renders a successful empty outbound setting list only after W/O selection', async () => {
+  it('ERP 송신 항목(전역 설정)은 마감 상세에 두지 않고 읽지도 않는다', async () => {
     const user = userEvent.setup();
     const api = makeApi();
-    api.setOutboundMode('empty');
     api.setJudgment('NORMAL');
     renderWithProviders(<View />, { fetch: api.fetch });
-    expect(screen.queryByText(t.outboundItems.empty.title)).not.toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
-    expect(await screen.findByText(t.outboundItems.empty.title)).toBeVisible();
-    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
-    /* 송신 설정은 관문이 아니다 — 비어 있어도 마감은 막히지 않는다(정상 판정 · 열린 세션 없음). */
     await waitFor(() =>
       expect(screen.getByRole('button', { name: t.confirm.confirm })).toBeEnabled(),
+    );
+    expect(screen.queryByText('ERP 송신 항목')).not.toBeInTheDocument();
+    expect(api.urls.some((url) => url.pathname === '/integration/outbound-item-settings')).toBe(
+      false,
     );
   });
 
@@ -763,9 +693,9 @@ describe('WorkOrderCloseCandidateScreen', () => {
     const api = makeApi();
     api.setDetailMode('pending-ready');
     renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch });
-    expect(screen.getByText('마감할 W/O를 선택하세요.')).toBeVisible();
+    expect(screen.getByText('마감할 MES W/O를 선택하세요.')).toBeVisible();
     expect(
-      screen.getByText('후보 목록에서 W/O를 선택하면 상세 집계를 확인할 수 있습니다.'),
+      screen.getByText('후보 목록에서 MES W/O를 선택하면 상세 집계를 확인할 수 있습니다.'),
     ).toBeVisible();
     const row = await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
     expect(detailUrls(api.urls)).toHaveLength(0);
@@ -777,7 +707,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
       ['withProgress', 'true'],
       ['withPreIssuedLots', 'true'],
     ]);
-    expect(screen.queryByText('마감할 W/O를 선택하세요.')).not.toBeInTheDocument();
+    expect(screen.queryByText('마감할 MES W/O를 선택하세요.')).not.toBeInTheDocument();
     api.releaseDetail();
     const pane = screen.getByRole('region', { name: t.detailSummary.pane });
     expect(await within(pane).findByText('SYN-WO-DETAIL-701')).toBeVisible();
@@ -802,7 +732,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
     const pane = screen.getByRole('region', { name: t.detailSummary.pane });
     expect(
-      await within(pane).findAllByText(t.detailSummary.values.unitNotConfirmed),
+      await within(pane).findAllByText(t.detailSummary.values.unitNotConfirmed, { exact: false }),
     ).not.toHaveLength(0);
     expect(document.body).not.toHaveTextContent('920001');
   });
@@ -836,45 +766,38 @@ describe('WorkOrderCloseCandidateScreen', () => {
     const { queryClient } = renderWithProviders(<View />, { fetch: api.fetch });
     expect(detailUrls(api.urls)).toHaveLength(0);
     expect(sessionUrls(api.urls)).toHaveLength(0);
-    expect(screen.queryByRole('region', { name: t.input.pane })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: t.todo.pane })).not.toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
     expect(screen.getByRole('status', { name: t.status.loading })).toBeVisible();
-    expect(screen.queryByRole('region', { name: t.input.pane })).not.toBeInTheDocument();
+    expect(hasTodoList()).toBe(false);
     expect(sessionUrls(api.urls)[0]!.search).toBe('?open=true&workOrderId=701&page=1&size=20');
     api.releaseSession();
-    expect(
-      within(await screen.findByRole('region', { name: t.input.pane })).getByText(
-        t.input.classification.EXACT,
-      ),
-    ).toBeVisible();
-    expect(screen.getByRole('status')).toHaveTextContent(t.status.complete);
+    const status = await todoRegion();
+    /* 정상 판정 — 할 일은 세션 종료 하나이고 열린 세션이 없어 모두 끝났다. */
+    await waitFor(() => expect(todoTitles(status)).toEqual([t.todo.session.title]));
+    expect(within(status).getByRole('status')).toHaveTextContent(t.todo.allDone);
     api.setSessionMode('pending-error');
     void queryClient.invalidateQueries({ queryKey: ['work-order-close', 'open-session', 701] });
     expect(await screen.findByRole('status', { name: t.status.loading })).toBeVisible();
-    expect(screen.queryByRole('region', { name: t.input.pane })).not.toBeInTheDocument();
+    expect(hasTodoList()).toBe(false);
     api.releaseSession();
-    const status = screen.getByRole('region', { name: t.status.pane });
     expect(await within(status).findByText(t.readState.openSessionFailed)).toBeVisible();
     const before = api.urls.length;
     api.setSessionMode('ready');
     await user.click(within(status).getByRole('button', { name: messages.common.retry }));
-    expect(
-      within(await screen.findByRole('region', { name: t.input.pane })).getByText(
-        t.input.classification.EXACT,
-      ),
-    ).toBeVisible();
+    await waitFor(() => expect(todoTitles(status)).toEqual([t.todo.session.title]));
     expect(api.urls.slice(before).map((url) => url.pathname)).toEqual([paths.sessions]);
     api.setJudgment(null);
     void queryClient.invalidateQueries({ queryKey: ['work-order-close', 'detail', 701] });
     expect(await within(status).findByText(t.readState.progressUnavailable)).toBeVisible();
-    expect(screen.queryByRole('region', { name: t.input.pane })).not.toBeInTheDocument();
+    expect(hasTodoList()).toBe(false);
     const progressBefore = api.urls.length;
     await user.click(within(status).getByRole('button', { name: messages.common.retry }));
     await waitFor(() => expect(detailUrls(api.urls)).toHaveLength(3));
     expect(api.urls.slice(progressBefore).map((url) => url.pathname)).toEqual([paths.detail(701)]);
   });
 
-  it('확인 창이 고른 내용과 폐번되는 LOT, 남는 LOT 을 되풀이하고, 화면에도 미리 알린다', async () => {
+  it('확인 창이 고른 내용과 폐번되는 LOT, 남는 LOT 을 되풀이한다 — 화면에는 폐번될 LOT 칸만 둔다', async () => {
     const user = userEvent.setup();
     const api = makeApi();
     api.setJudgment('UNDER');
@@ -890,15 +813,19 @@ describe('WorkOrderCloseCandidateScreen', () => {
     });
     renderWithProviders(<View />, { fetch: api.fetch });
     const action = await selectCloseTarget(user);
-    const input = await screen.findByRole('region', { name: t.input.pane });
+    const input = await todoRegion();
     await user.click(dispositionField(input));
     await user.click(reasonField(input));
     await user.click(screen.getByRole('option', { name: 'Synthetic second reason' }));
 
     const voided = t.confirm.voidedSlots(3);
     const remaining = t.confirm.openLots(1, 'LOT-SYN-ACTIVE');
-    expect(await screen.findByText(remaining)).toBeVisible();
-    expect(screen.getByText(voided)).toBeVisible();
+    /* 남는 LOT · 폐번 안내는 확인 창에만 — 화면은 머리 표 「폐번될 선발행 LOT」 칸 하나. */
+    expect(screen.queryByText(remaining)).not.toBeInTheDocument();
+    expect(screen.queryByText(voided)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(t.detailSummary.fields.voidedLots).nextElementSibling,
+    ).toHaveTextContent(`3${t.detailSummary.units.count}`);
 
     await waitFor(() => expect(action).toBeEnabled());
     await user.click(action);
@@ -929,7 +856,8 @@ describe('WorkOrderCloseCandidateScreen', () => {
     renderWithProviders(<View />, { fetch: api.fetch });
     const action = await selectCloseTarget(user);
 
-    expect(await screen.findByText(t.confirm.openLotsChecking)).toBeVisible();
+    /* 단추 줄 왼쪽이 확인 중이라고 말한다. */
+    expect(await screen.findByText(t.actionBar.checking)).toBeVisible();
     expect(action).toBeDisabled();
   });
 
@@ -940,8 +868,8 @@ describe('WorkOrderCloseCandidateScreen', () => {
     api.setHasOpenSession(true);
     renderWithProviders(<View />, { fetch: api.fetch });
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
-    const status = await screen.findByRole('region', { name: t.status.pane });
-    expect(await within(status).findByText(t.status.blockers.OPEN_SESSION)).toBeVisible();
+    const status = await todoRegion();
+    await waitFor(() => expect(blocks(status)).toEqual([t.todo.session.title]));
 
     await user.click(
       within(status).getByRole('button', {
@@ -952,13 +880,12 @@ describe('WorkOrderCloseCandidateScreen', () => {
     await user.type(within(dialog).getByLabelText(t.forceEnd.reason), '단말 고장');
     await user.click(within(dialog).getByRole('button', { name: t.forceEnd.confirm }));
 
-    await waitFor(() =>
-      expect(within(status).queryByText(t.status.blockers.OPEN_SESSION)).toBeNull(),
-    );
-    expect(await within(status).findByText(t.status.complete)).toBeVisible();
+    await waitFor(() => expect(blocks(status)).toEqual([]));
+    expect(await within(status).findByText(t.todo.allDone)).toBeVisible();
+    expect(within(status).getByText(t.todo.session.none)).toBeVisible();
   });
 
-  it('W/O 에 실린 사유를 미리 골라 두고 어디서 온 값인지 적는다', async () => {
+  it('W/O 에 실린 사유를 미리 골라 두고 어디서 온 값인지 ⓘ 로 적는다', async () => {
     const user = userEvent.setup();
     const api = makeApi();
     api.setJudgment('UNDER');
@@ -966,16 +893,15 @@ describe('WorkOrderCloseCandidateScreen', () => {
     renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch });
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
 
-    const input = await screen.findByRole('region', { name: t.input.pane });
-    expect(reasonField(input)).toHaveTextContent('Synthetic second reason');
-    expect(within(input).getByText(t.input.reason.prefilled)).toBeVisible();
-    const status = screen.getByRole('region', { name: t.status.pane });
-    expect(blocks(status)).toEqual([t.status.blockers.REMAINDER_DISPOSITION_REQUIRED]);
+    const input = await todoRegion();
+    await waitFor(() => expect(reasonField(input)).toHaveTextContent('Synthetic second reason'));
+    expect(within(input).getByRole('button', { name: t.input.reason.prefilled })).toBeVisible();
+    expect(blocks(input)).toEqual([t.input.remainder.legend]);
 
     await user.click(reasonField(input));
     await user.click(screen.getByRole('option', { name: 'Synthetic first reason' }));
     expect(reasonField(input)).toHaveTextContent('Synthetic first reason');
-    expect(within(input).queryByText(t.input.reason.prefilled)).toBeNull();
+    expect(within(input).queryByRole('button', { name: t.input.reason.prefilled })).toBeNull();
   });
 
   it('목록에 없는 사유가 실려 있으면 미리 고르지 않는다', async () => {
@@ -986,8 +912,9 @@ describe('WorkOrderCloseCandidateScreen', () => {
     renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch });
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
 
-    const input = await screen.findByRole('region', { name: t.input.pane });
-    expect(within(input).queryByText(t.input.reason.prefilled)).toBeNull();
+    const input = await todoRegion();
+    await waitFor(() => expect(hasTodoList()).toBe(true));
+    expect(within(input).queryByRole('button', { name: t.input.reason.prefilled })).toBeNull();
     expect(reasonField(input)).not.toHaveTextContent('Synthetic');
   });
 
@@ -1000,26 +927,27 @@ describe('WorkOrderCloseCandidateScreen', () => {
       fetch: api.fetch,
     });
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
-    const input = await screen.findByRole('region', { name: t.input.pane });
-    const status = screen.getByRole('region', { name: t.status.pane });
-    expect(blocks(status)).toEqual(underBlockers);
+    const input = await todoRegion();
+    const status = input;
+    await waitFor(() => expect(blocks(status)).toEqual(underBlockers));
     const reason = reasonField(input);
     await user.click(reason);
     expect(screen.getAllByRole('option')[0]).toHaveAccessibleName('Synthetic first reason');
     expect(screen.getAllByRole('option')[1]).toHaveAccessibleName('Synthetic second reason');
     await user.click(screen.getByRole('option', { name: 'Synthetic first reason' }));
     await user.click(dispositionField(input));
-    await waitFor(() => expect(blocks(status)).toEqual([t.status.blockers.OPEN_SESSION]));
+    await waitFor(() => expect(blocks(status)).toEqual([t.todo.session.title]));
     api.setReasonMode('pending-error');
     void queryClient.invalidateQueries({ queryKey: reasonQueryKey });
-    expect(await within(status).findByRole('status')).toBeVisible();
-    expect(screen.queryByRole('region', { name: t.input.pane })).not.toBeInTheDocument();
+    expect(await within(status).findByRole('status', { name: t.status.loading })).toBeVisible();
+    expect(hasTodoList()).toBe(false);
     api.releaseReason();
     expect(await within(status).findByText(t.readState.reasonFailed)).toBeVisible();
     const before = api.urls.length;
     api.setReasonMode('ready');
     await user.click(within(status).getByRole('button', { name: messages.common.retry }));
-    const restoredInput = await screen.findByRole('region', { name: t.input.pane });
+    await waitFor(() => expect(hasTodoList()).toBe(true));
+    const restoredInput = await todoRegion();
     expect(dispositionField(restoredInput)).toBeChecked();
     expect(reasonField(restoredInput)).toHaveTextContent('Synthetic first reason');
     expect(reasonUrls(api.urls.slice(before))).toHaveLength(1);
@@ -1039,14 +967,16 @@ describe('WorkOrderCloseCandidateScreen', () => {
     await user.click(screen.getByRole('button', { name: messages.common.retry }));
     await user.click(screen.getByRole('button', { name: t.filter.search }));
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
-    let nextInput = await screen.findByRole('region', { name: t.input.pane });
+    let nextInput = await todoRegion();
+    await waitFor(() => expect(hasTodoList()).toBe(true));
     expect(dispositionField(nextInput)).not.toBeChecked();
     expectReasonPlaceholder(nextInput);
     await user.click(reasonField(nextInput));
     await user.click(screen.getByRole('option', { name: 'Synthetic first reason' }));
     await user.click(screen.getByRole('button', { name: messages.screenPatterns.pageNav.next }));
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-702 선택' }));
-    nextInput = await screen.findByRole('region', { name: t.input.pane });
+    await waitFor(() => expect(hasTodoList()).toBe(true));
+    nextInput = await todoRegion();
     expectReasonPlaceholder(nextInput);
     await user.click(reasonField(nextInput));
     await user.click(screen.getByRole('option', { name: 'Synthetic second reason' }));
@@ -1054,14 +984,15 @@ describe('WorkOrderCloseCandidateScreen', () => {
     expect(screen.queryByRole('button', { name: t.filter.reset })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: t.filter.search }));
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
-    const finalInput = await screen.findByRole('region', { name: t.input.pane });
+    await waitFor(() => expect(hasTodoList()).toBe(true));
+    const finalInput = await todoRegion();
     expectReasonPlaceholder(finalInput);
     await user.click(reasonField(finalInput));
     await user.click(screen.getByRole('option', { name: 'Synthetic first reason' }));
     api.setReasonMode('changed');
     void queryClient.invalidateQueries({ queryKey: reasonQueryKey });
     await waitFor(() => expectReasonPlaceholder(finalInput));
-    expect(blocks(screen.getByRole('region', { name: t.status.pane }))).toEqual(underBlockers);
+    expect(blocks(finalInput)).toEqual(underBlockers);
   });
 
   it.each(
@@ -1078,16 +1009,13 @@ describe('WorkOrderCloseCandidateScreen', () => {
     renderWithProviders(<View />, { fetch: api.fetch });
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
     if (judgment === 'NORMAL') {
-      expect(
-        within(await screen.findByRole('region', { name: t.input.pane })).getByText(
-          t.input.classification.EXACT,
-        ),
-      ).toBeVisible();
-      expect(screen.getByRole('status')).toHaveTextContent(t.status.complete);
+      const todo = await todoRegion();
+      await waitFor(() => expect(todoTitles(todo)).toEqual([t.todo.session.title]));
+      expect(within(todo).getByRole('status')).toHaveTextContent(t.todo.allDone);
       expect(screen.queryByLabelText(t.input.reason.label)).not.toBeInTheDocument();
       return;
     }
-    const status = await screen.findByRole('region', { name: t.status.pane });
+    const status = await todoRegion();
     if (mode === 'pending') expect(within(status).getByRole('status')).toBeVisible();
     else {
       const outcome =
@@ -1096,8 +1024,8 @@ describe('WorkOrderCloseCandidateScreen', () => {
           : t.readState[mode === 'error' ? 'reasonFailed' : 'reasonTruncated'];
       expect(await within(status).findByText(outcome)).toBeVisible();
     }
-    expect(screen.queryByRole('region', { name: t.input.pane })).not.toBeInTheDocument();
-    expect(screen.queryByText(t.status.complete)).not.toBeInTheDocument();
+    expect(hasTodoList()).toBe(false);
+    expect(screen.queryByText(t.todo.allDone)).not.toBeInTheDocument();
   });
 
   it('holds candidates until exact IN_PROGRESS is ready and resolves only current-page references', async () => {
@@ -1166,31 +1094,31 @@ describe('WorkOrderCloseCandidateScreen', () => {
     await user.click(row);
     expect(row).toHaveAttribute('aria-current', 'true');
     await screen.findByText('SYN-WO-DETAIL-701');
-    await screen.findByRole('region', { name: t.outboundItems.pane });
+    await screen.findByRole('region', { name: t.todo.pane });
     await user.click(screen.getByRole('combobox', { name: t.filter.productionOrder }));
     await user.click(screen.getByRole('option', { name: 'SYN-PO-501' }));
     await user.click(screen.getByRole('button', { name: t.filter.search }));
     await waitFor(() =>
       expect(candidateUrls(api.urls).at(-1)?.searchParams.get('productionOrderId')).toBe('501'),
     );
-    expect(screen.getByText('마감할 W/O를 선택하세요.')).toBeVisible();
-    expect(screen.queryByRole('region', { name: t.outboundItems.pane })).not.toBeInTheDocument();
+    expect(screen.getByText('마감할 MES W/O를 선택하세요.')).toBeVisible();
+    expect(screen.queryByRole('region', { name: t.todo.pane })).not.toBeInTheDocument();
     expect(screen.queryByText('SYN-WO-DETAIL-701')).not.toBeInTheDocument();
     row = screen.getByRole('button', { name: 'SYN-WO-701 선택' });
     expect(row).not.toHaveAttribute('aria-current');
     await user.click(row);
-    await screen.findByRole('region', { name: t.outboundItems.pane });
+    await screen.findByRole('region', { name: t.todo.pane });
     await user.click(screen.getByRole('button', { name: messages.screenPatterns.pageNav.next }));
     expect(await screen.findByRole('button', { name: 'SYN-WO-702 선택' })).not.toHaveAttribute(
       'aria-current',
     );
-    expect(screen.getByText('마감할 W/O를 선택하세요.')).toBeVisible();
-    expect(screen.queryByRole('region', { name: t.outboundItems.pane })).not.toBeInTheDocument();
+    expect(screen.getByText('마감할 MES W/O를 선택하세요.')).toBeVisible();
+    expect(screen.queryByRole('region', { name: t.todo.pane })).not.toBeInTheDocument();
     expect(candidateUrls(api.urls).at(-1)?.searchParams.get('page')).toBe('2');
     await user.click(screen.getByRole('button', { name: t.filter.reset }));
     await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
-    expect(screen.getByText('마감할 W/O를 선택하세요.')).toBeVisible();
-    expect(screen.queryByRole('region', { name: t.outboundItems.pane })).not.toBeInTheDocument();
+    expect(screen.getByText('마감할 MES W/O를 선택하세요.')).toBeVisible();
+    expect(screen.queryByRole('region', { name: t.todo.pane })).not.toBeInTheDocument();
     expect(candidateUrls(api.urls).at(-1)?.searchParams.has('productionOrderId')).toBe(false);
     expect(candidateUrls(api.urls).at(-1)?.searchParams.get('page')).toBe('1');
   });
@@ -1206,7 +1134,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
 
     await user.click(row);
     expect(row).not.toHaveAttribute('aria-current');
-    expect(screen.getByText('마감할 W/O를 선택하세요.')).toBeVisible();
+    expect(screen.getByText('마감할 MES W/O를 선택하세요.')).toBeVisible();
     expect(screen.queryByText('SYN-WO-DETAIL-701')).not.toBeInTheDocument();
   });
 
@@ -1227,7 +1155,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
     void queryClient.invalidateQueries({ queryKey: ['work-order-close', 'candidates'] });
     expect(await screen.findByRole('status', { name: t.candidateList.loading })).toBeVisible();
     expect(reason).toHaveTextContent('Synthetic first reason');
-    expect(screen.getByText(t.status.complete)).toBeVisible();
+    expect(screen.getByText(t.todo.allDone)).toBeVisible();
     api.releaseCandidate();
     expect(await screen.findByRole('alert')).toHaveTextContent(messages.httpError.loadTitle);
     expect(detailUrls(api.urls)).toHaveLength(detailRequestCount);

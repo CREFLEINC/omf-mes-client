@@ -245,6 +245,10 @@ export const WEB_SCREENS: readonly WebScreen[] = [
     code: 'W-03-01',
     name: 'Lot Status 현황·변경이력 조회',
   },
+  /*
+   * W-03-02 — 화면은 LOT 현황(W-03-01)의 LOT 상세 안 「상태 변경」 줄로 합쳤다(사용자 결정 2026-12-08). 권한 코드는 그대로
+   * 두고 그 줄을 이 경로의 권한으로 가린다(lot-detail-pane) — 주소 자체는 LOT 현황으로 넘긴다.
+   */
   { path: '/quality/lot-status-transition', code: 'W-03-02', name: 'Lot Status 판정·전이 처리' },
   { path: '/quality/suspicious-material-hold', code: 'W-03-03', name: '의심자재 보류' },
   /*
@@ -359,8 +363,6 @@ export const WEB_SCREEN_TABS: readonly WebScreenTab[] = [
   { path: '/master-data/defect-process-mapping', ownerPath: '/master-data/defect-cause-code' },
   /* 공정 관리 — 공정 경로 관리(W-06-01) 화면 안 「공정 마스터」 탭을 탭 막대로 뗐다(사용자 지시 · omf-all-around#231). */
   { path: '/master-data/processes', ownerPath: '/master-data/routing' },
-  /* LOT 변경 이력 — LOT 현황(W-03-01)의 「변경 이력」 검색 방식을 「LOT 상태」 탭 막대로 뗐다(사용자 지시 2026-10-30 · #210). */
-  { path: '/quality/lot-status-history', ownerPath: '/quality/lot-status' },
   /*
    * 재고 관리 두 메뉴(omf-all-around#375) — 자재 재고 관리의 「폐기 처리」와 제품 재고 관리의 현황 관리 · 재고조정은
    * 설계 화면 코드가 아직 없다. 자재 · 제품 권한을 따로 두기 전까지(명세 6장) 같은 일을 하는 재고 관리 화면의 코드를 따른다.

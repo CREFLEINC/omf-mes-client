@@ -21,7 +21,7 @@ export const itemExtendedAttrs: Translated<typeof ko.itemExtendedAttrs> = {
   panes: {
     detail: 'Chi tiết mặt hàng',
     filter: 'Điều kiện tra cứu',
-    item: 'Mặt hàng',
+    item: 'Danh sách mặt hàng',
     itemOrigin: 'Thông tin gốc của mặt hàng',
     itemAttrs: 'Thuộc tính mở rộng',
   },
@@ -62,7 +62,8 @@ export const itemExtendedAttrs: Translated<typeof ko.itemExtendedAttrs> = {
       'Mặt hàng được nhận từ hệ thống ngoài. Hãy kiểm tra xem hệ thống gốc có dữ liệu hay không.',
     noMatchTitle: 'Không có mặt hàng khớp điều kiện',
     noMatchDescription: 'Hãy giảm bớt hoặc đặt lại điều kiện rồi tra cứu lại.',
-    notSelected: 'Chọn mặt hàng ở bên trái thì thông tin của mặt hàng đó hiện ở đây',
+    notSelected: 'Hãy chọn mặt hàng',
+    notSelectedDescription: 'Chọn trong danh sách để xem thông tin chi tiết.',
   },
   values: {
     empty: '—',
@@ -125,7 +126,10 @@ export const itemExtendedAttrs: Translated<typeof ko.itemExtendedAttrs> = {
     defaultPackageCountNote:
       'Số kiện đóng gói trong một LOT quản lý vật tư. Kích thước LOT vật tư mặc định ÷ số kiện đóng gói phải ra số có tối đa 1 chữ số thập phân. Để trống cả hai thì tạo không có đóng gói.',
     inspectionRequiredSyncNote:
-      'Thay đổi cùng với ‘Bỏ qua mặc định’ IQC trong tiêu chuẩn kiểm tra. Nếu mặt hàng này chưa có tiêu chuẩn IQC riêng, tiêu chuẩn đó sẽ được tạo khi thay đổi; trước đó mặt hàng theo tiêu chuẩn IQC chung cho mọi mặt hàng.',
+      'Thay đổi cùng với ‘Bỏ qua mặc định’ IQC trong tiêu chuẩn kiểm tra. Nếu tiêu chuẩn IQC của mặt hàng này chưa có phiên bản đã xác nhận áp dụng hôm nay, khi nhập hàng sẽ bỏ qua kiểm tra.',
+    iqcPlanMissing: 'Chưa có tiêu chuẩn IQC đã xác nhận nên khi nhập hàng sẽ bỏ qua kiểm tra.',
+    openIqcPlan: 'Đăng ký tiêu chuẩn kiểm tra',
+    openIqcPlanSaveFirst: 'Hãy lưu trước khi chuyển màn hình.',
     values: {
       unspecified: 'Không chỉ định',
     },

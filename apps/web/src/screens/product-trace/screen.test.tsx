@@ -94,8 +94,11 @@ describe('W-02-14 제품 기준 역추적', () => {
     const tree = await within(detail()).findByRole('table', { name: t.tree.caption });
     expect(within(tree).getByText('IL-1')).toBeInTheDocument();
     const end = within(detail()).getByRole('table', { name: t.product.endTitle });
-    expect(within(end).getByText('공급사 S, SUP-A')).toBeInTheDocument();
-    expect(within(end).getByTitle(/^입하일 (2026-)?11-01$/)).toHaveTextContent('IL-1');
+    /* 한 칸에 값 하나 — 공급사 · 공급사 LOT · 입하 LOT · 입하일이 따로(사용자 지시 2026-12-08) */
+    expect(within(end).getByText('공급사 S')).toBeInTheDocument();
+    expect(within(end).getByText('SUP-A')).toBeInTheDocument();
+    expect(within(end).getByText('IL-1')).toBeInTheDocument();
+    expect(within(end).getByText(/^(2026-)?11-01$/)).toBeInTheDocument();
     expect(within(end).getByText('합격')).toBeInTheDocument();
     expect(within(detail()).getByText(/SH-SYN-0001/)).toBeInTheDocument();
     expect(calls.trees.at(-1)?.pathname).toBe('/trace/backward-tree');
@@ -106,10 +109,11 @@ describe('W-02-14 제품 기준 역추적', () => {
     const { user } = setup();
     await waitFor(() => expect(listRows()).toHaveLength(2));
     await user.type(scanBox(), 'SH-SYN-0001{Enter}');
-    await waitFor(() =>
-      expect(
-        within(listTable()).getAllByText(`${t.matchedBy.SHIPMENT_NO} SH-SYN-0001`),
-      ).toHaveLength(2),
+    /* 스캔 번호 칸에 출하번호, 무엇으로 찾았는지는 커서를 두면 */
+    await waitFor(() => expect(within(listTable()).getAllByText('SH-SYN-0001')).toHaveLength(2));
+    expect(within(listTable()).getAllByText('SH-SYN-0001')[0]?.closest('[title]')).toHaveAttribute(
+      'title',
+      t.matchedBy.SHIPMENT_NO,
     );
     expect(search().has('lot')).toBe(false);
   });
@@ -191,8 +195,10 @@ describe('W-02-14 제품 기준 역추적', () => {
     });
     const tree = await within(detail()).findByRole('table', { name: t.tree.caption });
     expect(within(tree).getByText('W/O · 공정 30')).toBeInTheDocument();
+    /* 번호는 단계와 다른 칸에 한 줄(넘치면 글자를 줄이는 `FitLine`) */
     const number = within(tree).getByText('WO-SYN-0002');
-    expect(number).toHaveAttribute('title', 'WO-SYN-0002');
+    expect(number).toHaveClass('cut-hint-text');
+    expect(number.closest('td')).not.toBe(within(tree).getByText('W/O · 공정 30').closest('td'));
     expect(number.querySelector('wbr')).toBeNull();
   });
 });

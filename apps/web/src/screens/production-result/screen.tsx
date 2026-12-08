@@ -275,6 +275,14 @@ export const ProductionFlowScreen = () => {
   const [duplicateRowKey, setDuplicateRowKey] = useState<string | null>(null);
   /** 이 화면에서 방금 마감한 LOT — 마감된 LOT 목록에서 강조한다(사용자 지시 2026-11-16). */
   const [justCompletedLotId, setJustCompletedLotId] = useState<number | null>(null);
+  /**
+   * 작업을 끝내 넣을 LOT 이 없을 때 [불량 등록]을 눌러 불량 칸을 연 작업지시(omf-all-around#477). 그 전에는 불량
+   * 칸을 펼치지 않고 [작업지시 마감]으로 이끈다. 새 LOT 이 서면 다시 접는다. 주소의 작업지시가 바뀌어도 화면이
+   * 그대로 남을 수 있어 작업지시로 붙든다.
+   */
+  const [defectOpenWorkOrderId, setDefectOpenWorkOrderId] = useState<number | null>(null);
+  /** 이 화면에서 LOT 을 마감한 작업지시 — 마감된 LOT 목록을 다시 읽기 전에도 「작업을 끝냈다」를 안다. */
+  const [completedHereWorkOrderId, setCompletedHereWorkOrderId] = useState<number | null>(null);
   const nextDefectKey = useRef(1);
   const noProcessId = useId();
   /** 라벨로 이어지는 저장에 실린 불량 줄 — 그 항목이 적용될 때 그 줄만 비운다(멱등 키 → 줄 키) */
@@ -550,6 +558,7 @@ export const ProductionFlowScreen = () => {
       puToast(t.flow.scan.completed);
       forgetSentDefects(completedLot.lotId);
       setJustCompletedLotId(completedLot.lotId);
+      setCompletedHereWorkOrderId(entry.workOrderId);
       /* 방금 마감한 LOT 이 맨 위에 서게 첫 쪽으로 돌아가 다시 읽는다. */
       setCompletedPage(1);
       void completedLots.refetch();
@@ -903,6 +912,7 @@ export const ProductionFlowScreen = () => {
     setSentDefects(nextLotId === null ? null : storedSentDefects(nextLotId));
     setInputPage('good');
     setScanBackPage(null);
+    setDefectOpenWorkOrderId(null);
     isLotLabelPrinted.current = false;
     setIsLabelInHand(false);
     setDuplicateRowKey(null);
@@ -1863,10 +1873,35 @@ export const ProductionFlowScreen = () => {
   const isDefectPage = step === 'input' && inputPage === 'defect';
   /** 넣을 LOT 이 없으면 불량만 등록한다 — 키패드는 고른 불량 줄을 받는다. */
   const isLotLoading = currentLot.data === undefined && !currentLot.isError;
+  /*
+   * 작업을 끝내 LOT 이 없다 — 계획량을 달성했거나 이 W/O 에 마감된 LOT 이 있다(방금 이 화면이 마감한 것 포함).
+   * 이때는 불량 칸을 접어 두고 [작업지시 마감]으로 이끈다. [불량 등록]을 누르면 종전처럼 연다(omf-all-around#477).
+   * 처음부터 LOT 이 없던 W/O 는 종전처럼 불량 칸을 바로 연다.
+   */
+  const isWorkFinished =
+    isPlanAchieved ||
+    (entry.workOrderId !== null && completedHereWorkOrderId === entry.workOrderId) ||
+    (completedLots.data?.page.total ?? 0) > 0;
+  /* 마감된 LOT 을 아직 못 읽었으면 펼칠지 접을지 모른다 — 불량 칸이 잠깐 펼쳐졌다 접히지 않게 기다린다. */
+  const isCompletedLotsLoading = completedLots.data === undefined && !completedLots.isError;
+  const areNoLotDefectsFolded =
+    isWorkFinished && (entry.workOrderId === null || defectOpenWorkOrderId !== entry.workOrderId);
   const isNoLotDefectMode =
-    entry.workOrderId !== null && !isWorkOrderClosed && currentLot.data === null;
-  const showsDefectsWithoutLot =
-    lot === null && entry.workOrderId !== null && !isWorkOrderClosed && !isLotLoading;
+    entry.workOrderId !== null &&
+    !isWorkOrderClosed &&
+    currentLot.data === null &&
+    !isCompletedLotsLoading &&
+    !areNoLotDefectsFolded;
+  /** LOT 이 없는 본문(마감 전) — 불량 칸이나 그것을 여는 버튼이 설 자리다. */
+  const isNoLotBody =
+    lot === null &&
+    entry.workOrderId !== null &&
+    !isWorkOrderClosed &&
+    !isLotLoading &&
+    !isCompletedLotsLoading;
+  const showsDefectsWithoutLot = isNoLotBody && !areNoLotDefectsFolded;
+  /* 접어 둔 불량 칸을 여는 버튼 — 작업을 끝내 LOT 이 없을 때만 선다. */
+  const showsDefectOpenButton = isNoLotBody && areNoLotDefectsFolded;
 
   /*
    * 키패드가 지금 넣는 칸(#295 규칙 8) — 양품과 불량 수량이 같은 키패드를 쓴다. 넣을 칸이 없으면 `null`.
@@ -2158,11 +2193,24 @@ export const ProductionFlowScreen = () => {
              * 「LOT 없음」은 서버가 비었다고 답했을 때만 말한다. 불러오는 중이거나 못 불러왔으면 「없다」고
              * 단정하지 않는다. 두 안내가 겹치면 한 줄로 합친다(사용자 지시 2026-11-16).
              */
-            <PuNote>{isPlanAchieved ? t.flow.work.planReachedNoLot : t.flow.work.noLot}</PuNote>
+            <PuNote>
+              {isPlanAchieved
+                ? t.flow.work.planReachedNoLot
+                : isWorkFinished
+                  ? t.flow.work.finishedNoLot
+                  : t.flow.work.noLot}
+            </PuNote>
           ) : null}
           {sessionNote}
           {/* 넣을 LOT이 없어도 불량만 등록할 수는 있다(LOT 없이 저장하는 불량, 마감 전). */}
           {showsDefectsWithoutLot && defectSection}
+          {showsDefectOpenButton && (
+            <div>
+              <PuButton onClick={() => setDefectOpenWorkOrderId(entry.workOrderId)}>
+                {t.flow.defects.saveOnly}
+              </PuButton>
+            </div>
+          )}
         </>
       );
     }

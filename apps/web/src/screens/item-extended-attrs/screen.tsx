@@ -1,12 +1,15 @@
-import { AlertBanner, EmptyState, SkeletonText, Tabs, useToast } from '@crefle/web-ui';
+import { AlertBanner, EmptyState, Icon, SkeletonText, Tabs, useToast } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 
 import { useApiClient } from '../../patterns/api-context';
 import { BoardFrame } from '../../patterns/board-frame';
 import { SaveErrorBanner, requireIfMatch, useMasterWrite } from '../../patterns/master';
 import { useMasterDataPlant, useOnMasterDataPlantChange } from '../../patterns/master-data-plant';
+import { useSession } from '../../patterns/session';
+import { toWebAccess } from '../../patterns/web-access';
 import { planKeys } from '../inspection-standard/queries';
 import { ITEM_KEY, readItemFilters, readPage, readSelectedId, toSearchParams } from './filters';
 import { PAGE_SIZES } from '../../patterns/page-nav';
@@ -22,8 +25,10 @@ import { ItemFilterBar, ItemListPane } from './item-list-pane';
 import { ItemOriginFacts } from './item-origin-pane';
 import { ItemResourceMapSection } from './item-resource-map-section';
 import {
+  INSPECTION_STANDARD_PATH,
   itemDetailPath,
   itemKeys,
+  useIqcPlanPath,
   useItemDetail,
   ITEM_LIST_PAGE_SIZE,
   useItemList,
@@ -138,6 +143,11 @@ export const ItemExtendedAttrsScreen = () => {
   const pageView = toPageView(itemList.data?.page ?? { page, size: 0, total: 0 }, items.length);
 
   const itemDetail = useItemDetail(selectedItemId);
+  /* 「IQC 대상」 옆 「검사 기준 등록」(#475) — 검사 기준 화면 권한이 있을 때만 단추를 둔다. */
+  const navigate = useNavigate();
+  const { session } = useSession();
+  const iqcPlanPath = useIqcPlanPath();
+  const canOpenStandard = toWebAccess(session?.permissions).allows(INSPECTION_STANDARD_PATH);
   /*
    * 단위 목록은 **원본 구획의 기준 단위 이름에만** 쓴다 —
    * 목록만 훑는 동안 쓰지 않을 목록을 받아 둘 이유가 없다.
@@ -506,6 +516,15 @@ export const ItemExtendedAttrsScreen = () => {
         banner={<SaveErrorBanner error={attrsWrite.error} onReload={reloadItemDetail} />}
         isDirty={isDirty}
         isSaving={attrsWrite.isSaving}
+        iqcPlanReady={itemDetail.data.iqcPlanReady}
+        onOpenIqcPlan={
+          canOpenStandard
+            ? () => {
+                const itemId = itemDetail.data.item.itemId;
+                void iqcPlanPath(itemId).then((path) => navigate(path));
+              }
+            : undefined
+        }
         onSave={handleSaveAttrs}
         onCancel={() => {
           setAttrsFieldErrors({});
@@ -582,7 +601,21 @@ export const ItemExtendedAttrsScreen = () => {
    * 선택 전·불러오는 중·실패를 각각 다른 화면으로 낸다 — 빈 값을 보이면 자료로 읽힌다.
    */
   const renderDetail = (): ReactNode => {
-    if (selectedItemId === null) return <EmptyState size="sm" title={t.empty.notSelected} />;
+    if (selectedItemId === null) {
+      return (
+        <EmptyState
+          size="sm"
+          /* 둥근 바탕 위 아이콘 · 제목 · 설명 — 검사 기준 화면 「검사 기준을 선택하세요」와 같은 모양(사용자 지시 2026-12-08). */
+          icon={
+            <span className="inspection-standard-empty-icon">
+              <Icon name="assignment" size={20} />
+            </span>
+          }
+          title={t.empty.notSelected}
+          description={t.empty.notSelectedDescription}
+        />
+      );
+    }
 
     if (itemDetail.isError) {
       return <LoadErrorBanner error={itemDetail.error} onRetry={() => void itemDetail.refetch()} />;

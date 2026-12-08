@@ -135,6 +135,14 @@ describe('withMeasuredValue — 자동 판정은 값이 바뀔 때마다 다시 
     spec: { target: null, lower, upper, uomId: null },
   });
 
+  /* omf-all-around#476 — 빈 칸에서 「.」부터 치면 「0.」, 문자 칸은 그대로. */
+  it('수치 칸은 빈 칸에서 「.」을 치면 「0.」이 된다', () => {
+    expect(withMeasuredValue(autoRow(0.5, 0.7), EMPTY_MEASUREMENT_DRAFT, '.').value).toBe('0.');
+    expect(
+      withMeasuredValue(rowOf('3-1', DATA_TYPES.text), EMPTY_MEASUREMENT_DRAFT, '.').value,
+    ).toBe('.');
+  });
+
   /** 한 자씩 친다 — 초안이 앞 글자의 판정을 들고 다음 글자를 만난다. */
   const type = (row: MeasurementRow, keys: readonly string[]): MeasurementDraft =>
     keys.reduce(
@@ -213,6 +221,12 @@ describe('isValueInvalid — 수치형에만 숫자 규칙을 건다', () => {
     expect(isValueInvalid(rowOf('1-1', DATA_TYPES.numeric), draftOf('', 'abc'))).toBe(true);
   });
 
+  /* 앞자리 0 을 빼고 치는 현장 습관(omf-all-around#476). */
+  it('수치형에 「.66」은 잘못이 아니다 — 「.」만 친 것은 잘못이다', () => {
+    expect(isValueInvalid(rowOf('1-1', DATA_TYPES.numeric), draftOf('', '.66'))).toBe(false);
+    expect(isValueInvalid(rowOf('1-1', DATA_TYPES.numeric), draftOf('', '.'))).toBe(true);
+  });
+
   it('수치형의 빈 칸은 잘못이 아니다 — 판정만으로 성립하는 줄이 있다', () => {
     expect(isValueInvalid(rowOf('1-1', DATA_TYPES.numeric), EMPTY_MEASUREMENT_DRAFT)).toBe(false);
   });
@@ -281,6 +295,16 @@ describe('toMeasurementInputs — 보내는 값으로 접는다', () => {
     ]);
     expect(sent[0]).not.toHaveProperty('textValue');
     expect(sent[0]).not.toHaveProperty('booleanValue');
+  });
+
+  it('수치형 「.66」은 0.66 으로 보낸다(omf-all-around#476)', () => {
+    const sent = toMeasurementInputs(
+      [rowOf('1-1', DATA_TYPES.numeric)],
+      { '1-1': draftOf('ACCEPTED', '.66') },
+      MEASURED_AT,
+    );
+
+    expect(sent[0]).toMatchObject({ numericValue: 0.66 });
   });
 
   it('문자형은 textValue 한 칸만 채운다', () => {

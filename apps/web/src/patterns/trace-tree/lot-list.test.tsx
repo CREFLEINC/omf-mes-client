@@ -58,14 +58,29 @@ const setup = (props: Partial<TraceLotListProps> = {}) => {
 };
 
 describe('LOT 목록(FR-025)', () => {
-  it('US3-1 자재 최근 목록 — 번호(끝까지) · 품목 · 공급사 · 최근 투입일 · 상태, 고른 것 없음, 안내 문장 없음(#360)', () => {
+  it('US3-1 자재 최근 목록 — LOT 번호 · 품목코드 · 품목명 · 공급사 칸이 따로, 최근 투입일 · 상태, 고른 것 없음, 안내 문장 없음(#360)', () => {
     setup();
     const table = screen.getByRole('table');
-    expect(within(table).getByText(t.list.columns.lotItem)).toBeInTheDocument();
-    /* LOT 번호는 줄이지 않고 끝까지 보인다 */
+    /* 한 칸에 값 하나(사용자 지시 2026-12-08) */
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent?.trim()),
+    ).toEqual(
+      expect.arrayContaining([
+        t.list.columns.lotNo,
+        t.list.columns.itemCode,
+        t.list.columns.itemName,
+        t.material.partner,
+      ]),
+    );
     expect(within(table).getByText(row(1).lot.lotNo)).toBeInTheDocument();
     expect(within(table).getByText(t.material.recentDate)).toBeInTheDocument();
-    expect(within(table).getAllByText('품목 A, 공급사 S')).toHaveLength(2);
+    expect(within(table).getAllByText('ITEM-A')).toHaveLength(2);
+    expect(within(table).getAllByText('품목 A')).toHaveLength(2);
+    expect(within(table).getAllByText('공급사 S')).toHaveLength(2);
+    /* 스캔 목록이 아니면 스캔 번호 칸이 없다 */
+    expect(within(table).queryByText(t.list.columns.source)).toBeNull();
     expect(within(table).getAllByText('11-20 09:12')).toHaveLength(2);
     expect(table.querySelector('[aria-selected="true"]')).toBeNull();
     expect(document.querySelector('.trace-tree-list-foot')).toBeNull();
@@ -89,8 +104,23 @@ describe('LOT 목록(FR-025)', () => {
     expect(within(table).getByText(t.product.recentDate)).toBeInTheDocument();
     expect(within(table).getByText(t.list.sortKinds.SHIPPED)).toBeInTheDocument();
     expect(within(table).getByText(t.list.sortKinds.RECEIVED)).toBeInTheDocument();
-    expect(within(table).getByText('품목 A, 고객 X')).toBeInTheDocument();
+    expect(within(table).getByText(t.product.partner)).toBeInTheDocument();
+    expect(within(table).getByText('고객 X')).toBeInTheDocument();
     expect(document.querySelector('.trace-tree-list-foot')).toBeNull();
+  });
+
+  it('날짜가 없는 줄은 빈칸 대신 「투입 전」(자재) · 「출하 전」(제품)', () => {
+    setup({ mode: 'SCAN', entries: [entry(row(1, { sortDate: null, sortDateKind: null }))] });
+    expect(within(screen.getByRole('table')).getByText(t.material.noDate)).toBeInTheDocument();
+  });
+
+  it('제품 기준 — 날짜가 없으면 「출하 전」', () => {
+    setup({
+      direction: 'BACKWARD',
+      mode: 'SCAN',
+      entries: [entry(row(1, { sortDate: null, sortDateKind: null }))],
+    });
+    expect(within(screen.getByRole('table')).getByText(t.product.noDate)).toBeInTheDocument();
   });
 
   it('줄 전체를 눌러 고른다(C-1)', async () => {
@@ -99,15 +129,21 @@ describe('LOT 목록(FR-025)', () => {
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ row: row(2) }));
   });
 
-  it('US3-3 스캔 줄은 들어온 번호를 보이고 제목에 「n / 200」', () => {
+  it('US3-3 스캔 줄은 들어온 번호를 「스캔 번호」 칸에 보이고 제목에 「n / 200」', () => {
     setup({
       mode: 'SCAN',
       entries: [entry(row(1), { matchedBy: 'INBOUND_LOT_NO', label: 'IL-1' })],
       selectedLotId: 1,
     });
-    expect(screen.getByText(`${t.matchedBy.INBOUND_LOT_NO} IL-1`)).toBeInTheDocument();
+    expect(screen.getByText(t.list.columns.source)).toBeInTheDocument();
+    expect(screen.getByText('IL-1').closest('[title]')).toHaveAttribute(
+      'title',
+      t.matchedBy.INBOUND_LOT_NO,
+    );
     expect(screen.getByText(t.list.scanTitle)).toBeInTheDocument();
     expect(screen.getByText(t.list.scanCount(1, 200))).toBeInTheDocument();
+    /* 스캔 목록 안내문은 두지 않는다(사용자 결정 2026-12-08) */
+    expect(document.querySelector('.trace-tree-list-foot')).toBeNull();
     expect(screen.getByRole('table').querySelector('[aria-selected="true"]')).not.toBeNull();
   });
 
@@ -163,7 +199,7 @@ describe('LOT 목록(FR-025)', () => {
     expect(screen.getByText('목록 실패')).toBeInTheDocument();
   });
 
-  it('US3-3 스캔 번호가 LOT 번호와 같으면 스캔 번호 칩을 두지 않는다(품목이 보이게)', () => {
+  it('US3-3 스캔 번호가 LOT 번호와 같으면 스캔 번호 칸을 비운다', () => {
     setup({
       mode: 'SCAN',
       entries: [
@@ -171,7 +207,7 @@ describe('LOT 목록(FR-025)', () => {
         entry(row(2), { matchedBy: 'INBOUND_LOT_NO', label: 'IL-1' }),
       ],
     });
-    expect(screen.queryByText(`${t.matchedBy.MATERIAL_LOT_NO} ${row(1).lot.lotNo}`)).toBeNull();
-    expect(screen.getByText(`${t.matchedBy.INBOUND_LOT_NO} IL-1`)).toBeInTheDocument();
+    expect(screen.getAllByText(row(1).lot.lotNo)).toHaveLength(1);
+    expect(screen.getByText('IL-1')).toBeInTheDocument();
   });
 });

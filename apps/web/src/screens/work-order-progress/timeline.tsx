@@ -38,6 +38,8 @@ export interface WorkOrderTimelineProps {
   rowOffset?: number;
   /** 목록 상자 맨 아래 줄 — 쪽 이동(작업계획 목록처럼 상자 안 · 사용자 지시 2026-12-05). */
   footer?: ReactNode;
+  /** 목록 상자 맨 위 — 목록 | 상세 분할의 제목 줄(`PaneListHead`). */
+  head?: ReactNode;
 }
 
 const spanStyle = (span: TimelineSpan): CSSProperties => ({
@@ -97,6 +99,7 @@ export const WorkOrderTimeline = ({
   rowOffset = 0,
   shiftLabel,
   footer,
+  head,
 }: WorkOrderTimelineProps) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const basisMs = basisAt.getTime();
@@ -123,7 +126,8 @@ export const WorkOrderTimeline = ({
 
   if (isError) {
     return (
-      <section className="pane work-order-progress-pane" aria-label={t.title}>
+      <section className="pane po-board-pane work-order-progress-pane" aria-label={t.title}>
+        {head}
         <div className="banner-slot">
           <AlertBanner variant="error">{list.loadError}</AlertBanner>
         </div>
@@ -141,7 +145,8 @@ export const WorkOrderTimeline = ({
     );
 
   return (
-    <section className="pane work-order-progress-pane" aria-label={t.title}>
+    <section className="pane po-board-pane work-order-progress-pane" aria-label={t.title}>
+      {head}
       <ul className="work-order-progress-legend">
         {LEGEND.map((entry) => (
           <li key={entry.key}>

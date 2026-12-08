@@ -18,48 +18,41 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
   menuPath: 'Sản xuất › Đóng W/O',
   detailSummary: {
     pane: 'Tóm tắt chi tiết đóng lệnh sản xuất',
-    heading: 'Chi tiết đóng lệnh sản xuất',
     loading: 'Đang tải chi tiết đóng lệnh sản xuất.',
     selection: {
-      title: 'Hãy chọn W/O để đóng.',
-      description: 'Chọn một W/O trong danh sách ứng viên để xem tổng hợp chi tiết.',
-    },
-    groups: {
-      order: 'Thông tin cơ bản của lệnh sản xuất',
-      progress: 'Tóm tắt kết quả sản xuất',
-      preIssuedLots: 'Tóm tắt LOT đã phát trước',
+      title: 'Hãy chọn MES W/O để đóng.',
+      description: 'Chọn một MES W/O trong danh sách ứng viên để xem tổng hợp chi tiết.',
     },
     fields: {
-      workOrderNo: 'Số W/O',
+      workOrderNo: 'Số MES W/O',
+      statusCode: 'Trạng thái',
+      itemCode: 'Mã mặt hàng',
+      itemName: 'Tên mặt hàng',
+      productionOrder: 'ERP W/O',
+      productionLine: 'Chuyền sản xuất',
+      plannedPeriod: 'Thời gian kế hoạch',
       orderQty: 'Số lượng lệnh',
-      goodQty: 'Số lượng đạt',
-      defectQty: 'Số lượng lỗi',
-      holdQty: 'Số lượng tạm giữ',
-      scrapQty: 'Số lượng phế liệu',
-      reworkQty: 'Số lượng làm lại',
+      goodQty: 'Đạt',
+      defectQty: 'Lỗi',
+      holdQty: 'Tạm giữ',
+      scrapQty: 'Phế liệu',
+      reworkQty: 'Làm lại',
       achievementRate: 'Tỷ lệ đạt',
       varianceQty: 'Số lượng chênh lệch',
       shortfallQty: 'Số lượng thiếu',
       overageQty: 'Số lượng vượt',
-      judgment: 'Đánh giá khi đóng',
-      slotCount: 'Tất cả LOT phát trước',
-      withResultCount: 'Có kết quả',
-      withoutResultCount: 'Không có kết quả',
+      judgment: 'Đánh giá',
+      voidedLots: 'LOT phát trước sẽ bị hủy số',
+      progress: 'Kết quả sản xuất',
     },
     judgments: { UNDER: 'Thiếu', NORMAL: 'Bình thường', OVER: 'Vượt' },
-    values: { notConfirmed: 'Chưa chốt', unitNotConfirmed: 'Chưa rõ đơn vị' },
+    values: { notConfirmed: 'Chưa chốt', unitNotConfirmed: 'Chưa rõ đơn vị', blank: '—' },
     units: { percent: '%', count: 'mục' },
-    empty: {
-      progressTitle: 'Tổng hợp kết quả sản xuất chưa được chốt.',
-      progressDescription: 'Khi tổng hợp được xác nhận sẽ hiện số lượng và đánh giá khi đóng.',
-      preIssuedLotsTitle: 'Tổng hợp LOT phát trước chưa được chốt.',
-      preIssuedLotsDescription: 'Khi tổng hợp được xác nhận sẽ hiện số suất.',
-    },
   },
   candidateList: {
     pane: 'Danh sách lệnh sản xuất ứng viên đóng',
     fields: {
-      workOrderNo: 'Số W/O',
+      workOrderNo: 'Số MES W/O',
       item: 'Mặt hàng',
       itemCode: 'Mã mặt hàng',
       itemName: 'Tên mặt hàng',
@@ -131,7 +124,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
   },
   filter: {
     pane: 'Điều kiện tra cứu ứng viên đóng',
-    productionOrder: 'P/O',
+    productionOrder: 'ERP W/O',
     plannedStartFrom: 'Từ ngày bắt đầu kế hoạch',
     plannedStartTo: 'Đến ngày bắt đầu kế hoạch',
     status: 'Trạng thái đóng',
@@ -214,34 +207,34 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       forceEndFor: (terminal: string): string => `Buộc kết thúc phiên của ${terminal}`,
       recheck: 'Kiểm tra lại',
     },
-    heading: 'Trạng thái nhập hiện tại',
-    loading: 'Đang xác nhận điều kiện nhập hiện tại.',
-    complete: 'Các điều kiện nhập hiện tại đã đủ.',
-    blockers: {
-      STATUS_NOT_CLOSABLE:
-        'Không thể đóng lệnh sản xuất này ở trạng thái hiện tại. Chỉ đóng được lệnh đang thực hiện, tạm dừng hoặc đã hoàn thành, hãy kiểm tra trạng thái trong danh sách.',
-      OPEN_SESSION: 'Có phiên làm việc đang mở (kể cả đang tạm dừng) nên chưa đóng được.',
-      REMAINDER_DISPOSITION_REQUIRED:
-        'Vì thiếu so với chỉ thị nên phải chọn cách xử lý lượng còn lại mới đóng được. Hãy chọn «Chuyển sang kỳ sau» hoặc «Xóa bỏ» ở mục «Xử lý lượng còn lại» phía trên.',
-      VARIANCE_REASON_REQUIRED:
-        'Vì thiếu hoặc vượt so với chỉ thị nên phải chọn lý do chênh lệch mới đóng được. Hãy chọn ở mục «Lý do chênh lệch» phía trên.',
+    loading: 'Đang kiểm tra điều kiện đóng.',
+    notClosable:
+      'Không thể đóng lệnh sản xuất này ở trạng thái hiện tại. Chỉ đóng được lệnh đang thực hiện, tạm dừng hoặc đã hoàn thành, hãy kiểm tra trạng thái trong danh sách.',
+  },
+  todo: {
+    pane: 'Việc cần làm trước khi đóng',
+    remaining: (count: number): string => `Còn ${String(count)} việc`,
+    allDone: 'Đã xong hết',
+    done: 'Đã xong',
+    pending: 'Chưa xong',
+    session: {
+      title: 'Kết thúc phiên làm việc',
+      none: 'Không có phiên làm việc đang mở',
+      unlisted: 'Có phiên làm việc đang mở.',
+      startedAt: (at: string): string => `Bắt đầu ${at}`,
     },
   },
+  actionBar: {
+    ready: 'Có thể đóng',
+    checking: 'Đang kiểm tra điều kiện đóng',
+  },
   input: {
-    pane: 'Nhập khi đóng lệnh sản xuất',
-    heading: 'Nhập khi đóng',
-    classification: {
-      label: 'Đánh giá số lượng',
-      SHORTFALL: 'Thiếu',
-      EXACT: 'Bình thường',
-      OVERAGE: 'Vượt',
-    },
     remainder: {
       legend: 'Xử lý lượng còn lại',
       CARRY_OVER: 'Chuyển sang kỳ sau',
       WRITE_OFF: 'Xóa bỏ',
       carryOverNote: (menuPath: string): string =>
-        `W/O chuyển sang kỳ sau không được tạo tự động — hãy lập mới ở ${menuPath}.`,
+        `MES W/O chuyển sang kỳ sau không được tạo tự động — hãy lập mới ở ${menuPath}.`,
     },
     reason: {
       label: 'Lý do chênh lệch',
@@ -256,24 +249,6 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       placeholder: 'Lý do xóa bỏ lượng còn lại',
       help: 'Xóa bỏ không tạo ra phiếu nào khác. Ghi lý do thì sẽ lưu làm ghi chú khi đóng.',
     },
-  },
-  outboundItems: {
-    pane: 'Mục gửi sang ERP khi đóng lệnh sản xuất',
-    heading: 'Mục gửi sang ERP',
-    group: 'Tình trạng mục gửi sang ERP',
-    /** 전역 설정이다 — 마감 한 건이 바꾸지 않는다는 사실과 어디서 바꾸는지를 함께 적는다. */
-    lead: 'Đây là thiết lập gửi toàn hệ thống. Không kèm vào yêu cầu đóng, và muốn đổi thì đổi ở màn hình thiết lập liên kết.',
-    state: {
-      on: 'Gửi',
-      off: 'Không gửi',
-    },
-    loading: 'Đang tải thiết lập mục gửi sang ERP.',
-    empty: {
-      title: 'Không có mục gửi sang ERP nào được thiết lập.',
-      description: 'Hãy tải lại thiết lập để xem.',
-    },
-    lockedFallback: 'Mục gửi này không thay đổi được.',
-    sendTiming: (note: string) => `Thời điểm gửi: ${note}`,
   },
   forceEnd: {
     title: 'Buộc kết thúc phiên làm việc?',
@@ -299,7 +274,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
   dailyResults: {
     pane: 'Kết quả theo ngày',
     loading: 'Đang tải kết quả theo ngày.',
-    lead: 'Kết quả của W/O này được gom theo ngày làm việc và ca. Ngày làm việc là ngày nhà máy khi ca bắt đầu (ca đêm tính vào ngày trước), số lượng đã phản ánh các lần sửa.',
+    lead: 'Kết quả của MES W/O này được gom theo ngày làm việc và ca. Ngày làm việc là ngày nhà máy khi ca bắt đầu (ca đêm tính vào ngày trước), số lượng đã phản ánh các lần sửa.',
     loadFailedTitle: 'Không tải được kết quả theo ngày',
     loadFailed: 'Vẫn có thể dùng phần nhập đóng lệnh. Hãy bấm thử lại.',
     refetchFailed:

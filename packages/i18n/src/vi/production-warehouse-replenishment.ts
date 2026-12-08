@@ -60,6 +60,22 @@ export const productionWarehouseReplenishment: Translated<
     title: 'Lập yêu cầu bổ sung',
     lead: 'Yêu cầu vật tư từ kho vật tư mà không cần W/O. Khi tạo, yêu cầu được đưa ngay vào danh sách lấy hàng của kho vật tư.',
     productionWarehouse: 'Kho sản xuất',
+    warehousePlaceholder: 'Chọn kho sản xuất',
+    warehouseFirst: 'Chọn kho sản xuất hoặc chọn mặt hàng bên phải để hiển thị mặt hàng quản lý.',
+    warehouseChange: {
+      title: 'Đổi kho sản xuất',
+      body: 'Đổi kho sản xuất sẽ xóa toàn bộ mặt hàng yêu cầu đã nhập.',
+      question: 'Bạn có muốn đổi kho sản xuất không?',
+      cancel: 'Hủy',
+      confirm: 'Đổi',
+    },
+    warehousePick: {
+      title: 'Chọn kho sản xuất',
+      body: (item: string): string =>
+        `${item} — là mặt hàng quản lý của nhiều kho sản xuất. Hãy chọn kho sản xuất cần bổ sung.`,
+      cancel: 'Hủy',
+      confirm: 'Chọn',
+    },
     remarks: 'Ghi chú',
     columns: {
       item: 'Mặt hàng',
@@ -76,8 +92,6 @@ export const productionWarehouseReplenishment: Translated<
     removeLabel: (row: number): string => `Bỏ dòng ${String(row)}`,
     itemPlaceholder: 'Tìm mặt hàng',
     sourcePlaceholder: 'Chọn kho vật tư xuất',
-    notManaged: 'Mặt hàng chưa đăng ký quản lý. Hãy tự nhập kho xuất và số lượng yêu cầu',
-    notManagedQty: 'Mặt hàng chưa đăng ký quản lý. Hãy tự nhập số lượng yêu cầu.',
     sourceRequired: 'Hãy chọn kho xuất.',
     qtyInvalid: 'Hãy nhập số lượng lớn hơn 0.',
     duplicate: 'Đã có dòng cùng mặt hàng, cùng kho xuất.',

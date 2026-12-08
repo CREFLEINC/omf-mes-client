@@ -1,9 +1,13 @@
-import { Button, Chip, Icon, Table, type Column } from '@crefle/web-ui';
+import { AlertBanner, Button, Chip, Icon, Table, type Column } from '@crefle/web-ui';
 import { messages, named } from '@omf-mes/i18n';
 import { useEffect, useId, type CSSProperties } from 'react';
 
-import { iqcTone, lotStatusTone, shortDateTime } from './cells';
+import { useFitFont } from '../fit-line';
+import { TraceText, iqcTone, lotStatusTone, shortDateTime } from './cells';
 import {
+  anyExpanded,
+  blockedWorkOrders,
+  canToggleAll,
   closeBundle,
   collapseAll,
   expandAll,
@@ -73,7 +77,7 @@ const stageLabelOf = (line: LineageLine): string => {
 /** 들여쓰기 상한 — 이보다 깊으면 더 들이지 않고 단계 칩 앞에 깊이 수를 둔다(번호 자리를 지킨다). */
 const INDENT_CAP = 5;
 
-/** 계보 줄의 번호 — LOT·W/O·출하·시리얼·입하 LOT 번호, 재고는 창고와 위치. */
+/** 계보 줄의 번호 — LOT·W/O·출하·시리얼·입하 LOT 번호. */
 export const numberOf = (line: LineageLine): string => {
   const node = line.node;
   if (node === undefined) return line.nodeKey;
@@ -83,21 +87,25 @@ export const numberOf = (line: LineageLine): string => {
     node.shipment?.shipmentNo ??
     node.serialNo ??
     node.inboundLot?.inboundLotNo ??
-    (node.warehouse === undefined ? line.nodeKey : stockPlace(node.warehouse, node.location))
+    line.nodeKey
   );
 };
 
-/** 품목 칸 — 품목 이름, 출하는 고객, 입하 LOT 은 공급사. 마우스를 올리면 「이름 (코드)」. */
-const itemOf = (line: LineageLine): { text: string; title: string } => {
+/** 창고 칸 — 그 LOT 이 놓인 창고 코드만(사용자 지시 2026-12-08). 여러 곳이면 쉼표로 잇는다. */
+export const warehouseOf = (line: LineageLine): string =>
+  [
+    ...new Set(
+      line.stocks.flatMap((stock) => (stock.warehouse === undefined ? [] : [stock.warehouse.code])),
+    ),
+  ].join(', ');
+
+/** 거래처 칸 — 출하는 고객, 입하 LOT · 자재 LOT 은 공급사. */
+const partnerOf = (line: LineageLine): string => {
   const node = line.node;
-  const named2 = (value: { name: string; code: string } | null | undefined) =>
-    value === null || value === undefined
-      ? { text: '', title: '' }
-      : { text: value.name, title: named(value.name, value.code) };
-  if (node === undefined) return { text: '', title: '' };
-  if (node.kind === 'SHIPMENT') return named2(node.shipment?.customer);
-  if (node.kind === 'INBOUND_LOT') return named2(node.inboundLot?.supplier);
-  return named2(node.item);
+  if (node === undefined) return '';
+  if (node.kind === 'SHIPMENT') return node.shipment?.customer.name ?? '';
+  if (node.kind === 'INBOUND_LOT') return node.inboundLot?.supplier.name ?? '';
+  return node.material?.supplier?.name ?? '';
 };
 
 /**
@@ -232,6 +240,53 @@ const FinalizeChip = ({ line }: { line: LineageLine }) => {
 const indent = (depth: number): CSSProperties =>
   ({ '--trace-depth': Math.min(depth, INDENT_CAP) }) as CSSProperties;
 
+/** 표 최소 폭 — 칸 폭(px) 합. */
+const minWidthOf = (columns: readonly Column<VisibleRow>[]): number =>
+  columns.reduce((sum, column) => sum + Number.parseFloat(String(column.width ?? '0')), 0);
+
+/** 최종 마감 칸을 둘지 — 계보에 최종 마감 여부를 실은 W/O 가 하나라도 있으면. */
+const hasFinalizeInfo = (lineage: Lineage): boolean =>
+  lineage.all.some((line) => {
+    const workOrder = line.node?.workOrder;
+    return (
+      workOrder !== undefined &&
+      (workOrder.traceBlockedCode === 'NOT_FINALIZED' || workOrder.finalized === true)
+    );
+  });
+
+/** 계보 번호 칸 — 한 줄, 길면 글자를 줄인다. LOT 은 누르면 목록에 더해 연다(FR-011). */
+const NumberCell = ({
+  number,
+  isLot,
+  note,
+  onOpenLot,
+}: {
+  number: string;
+  isLot: boolean;
+  note: string;
+  onOpenLot: (lotNo: string) => void;
+}) => {
+  const buttonRef = useFitFont<HTMLButtonElement>(number);
+  if (!isLot) {
+    return (
+      <span className="trace-tree-no" title={note === '' ? undefined : note}>
+        <TraceText text={number} mono />
+      </span>
+    );
+  }
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      className="trace-tree-no trace-tree-link mono-cell"
+      title={note === '' ? t.openLot(number) : `${t.openLot(number)}\n${note}`}
+      onClick={() => onOpenLot(number)}
+    >
+      {number}
+    </button>
+  );
+};
+
 export interface TraceTreeTableProps {
   lineage: Lineage;
   view: TreeView;
@@ -242,7 +297,9 @@ export interface TraceTreeTableProps {
 }
 
 /**
- * LOT 계보 표(R-13) — 들여쓰기·펼침 단추(BOM 하이라키 칸을 본뜸). 칸은 계보(단계·번호)·품목·수량·일시·상태.
+ * LOT 계보 표(R-13) — 들여쓰기·펼침 단추(BOM 하이라키 칸을 본뜸). 칸은 한 칸에 값 하나 · 한 줄(사용자 지시 2026-12-08):
+ * 단계 · 번호 · 품목코드 · 품목명 · 거래처 · 수량 · (매칭 방식) · 일시 · 상태 · (최종 마감). 긴 글은 글자를 줄인다.
+ * 매칭 방식 · 최종 마감 칸은 계보에 그 값이 있을 때만 둔다(피처 017).
  * 접기·펴기·묶음·[더 보기]는 받은 그래프를 다시 나눠 그릴 뿐 다시 부르지 않는다.
  * 추정 이음은 표시하지 않는다(10-28 결정 — 내려받은 파일의 근거 열에만).
  */
@@ -256,6 +313,11 @@ export const TraceTreeTable = ({
   const rows = visibleRows(lineage, view);
   const blockedId = useId();
   const tableId = useId();
+  const hasMatched = lineage.all.some((line) => matchedOf(line) !== null);
+  const hasFinalize = hasFinalizeInfo(lineage);
+  const hasStock = lineage.all.some((line) => line.stocks.length > 0);
+  const expanded = anyExpanded(lineage, view);
+  const blocked = blockedWorkOrders(lineage);
 
   /* 경로 펼치기로 찾아간 줄로 스크롤한다. */
   useEffect(() => {
@@ -264,15 +326,8 @@ export const TraceTreeTable = ({
     target?.scrollIntoView?.({ block: 'center' });
   }, [view.located, tableId]);
 
-  const lineageCell = (row: VisibleRow) => {
-    if (row.type === 'blocked') {
-      return (
-        <span className="trace-tree-cell trace-tree-blocked" style={indent(row.depth)}>
-          <span className="trace-tree-spacer" aria-hidden="true" />
-          <span className="field-note">{t.blocked[row.reason]}</span>
-        </span>
-      );
-    }
+  /** 단계 칸 — 들여쓰기 · 펼침 단추 · 단계 이름(+ 깊이 수 · 중복 · 순환 표시). 묶음 · [더 보기] 줄도 여기. */
+  const stageCell = (row: VisibleRow) => {
     if (row.type === 'more') {
       return (
         <span className="trace-tree-cell" style={indent(row.depth)}>
@@ -303,7 +358,7 @@ export const TraceTreeTable = ({
           >
             <Icon name={row.open ? 'expand_more' : 'chevron_right'} size={18} />
           </button>
-          <span className="trace-tree-stage" data-stage="BUNDLE">
+          <span className="trace-tree-stage" data-stage="BUNDLE" title={label}>
             {label}
           </span>
         </span>
@@ -311,14 +366,11 @@ export const TraceTreeTable = ({
     }
     const line = row.line;
     const number = numberOf(line);
-    const isLot = line.node?.lot !== undefined && line.depth > 0;
-    const note = noteOf(line);
     return (
       <span
         id={`${tableId}-${row.key}`}
         className={`trace-tree-cell${row.located ? ' is-located' : ''}`}
         style={indent(row.depth)}
-        title={note === '' ? undefined : note}
       >
         {row.expandable ? (
           <button
@@ -333,45 +385,26 @@ export const TraceTreeTable = ({
         ) : (
           <span className="trace-tree-spacer" aria-hidden="true" />
         )}
-        <span className="trace-tree-cell-body">
-          <span className="trace-tree-cell-head">
-            {row.depth > INDENT_CAP && (
-              <span className="trace-tree-depth" title={t.depth(row.depth)}>
-                {row.depth}
-              </span>
-            )}
-            <span className="trace-tree-stage" data-stage={line.stage} title={stageLabelOf(line)}>
-              {stageLabelOf(line)}
-            </span>
-            <FinalizeChip line={line} />
+        {row.depth > INDENT_CAP && (
+          <span className="trace-tree-depth" title={t.depth(row.depth)}>
+            {row.depth}
           </span>
-          {isLot ? (
-            <button
-              type="button"
-              className="trace-tree-no trace-tree-link mono-cell"
-              title={t.openLot(number)}
-              onClick={() => onOpenLot(number)}
-            >
-              {number}
-            </button>
-          ) : (
-            <span className="trace-tree-no mono-cell" title={number}>
-              {number}
-            </span>
-          )}
-          {line.mark === 'duplicate' && (
-            <span className="field-note trace-tree-flag" title={t.duplicate}>
-              {t.duplicate}
-            </span>
-          )}
-          {line.mark === 'cycle' && (
-            <span className="trace-tree-flag" title={t.cycle}>
-              <Chip variant="status" size="sm" status="warning">
-                {t.cycle}
-              </Chip>
-            </span>
-          )}
+        )}
+        <span className="trace-tree-stage" data-stage={line.stage} title={stageLabelOf(line)}>
+          {stageLabelOf(line)}
         </span>
+        {line.mark === 'duplicate' && (
+          <span className="trace-tree-flag" title={t.duplicate}>
+            <Icon name="content_copy" size={14} />
+            <span className="visually-hidden">{t.duplicate}</span>
+          </span>
+        )}
+        {line.mark === 'cycle' && (
+          <span className="trace-tree-flag is-cycle" title={t.cycle}>
+            <Icon name="sync_problem" size={16} />
+            <span className="visually-hidden">{t.cycle}</span>
+          </span>
+        )}
         {row.located && (
           <span className="trace-tree-located" title={t.located}>
             <Icon name="my_location" size={16} />
@@ -382,68 +415,86 @@ export const TraceTreeTable = ({
     );
   };
 
+  const nodeText = (row: VisibleRow, pick: (line: LineageLine) => string, mono = false) =>
+    row.type === 'node' ? <TraceText text={pick(row.line)} mono={mono} /> : '';
+
   const columns: Column<VisibleRow>[] = [
-    { key: 'lineage', header: t.columns.lineage, render: lineageCell },
+    { key: 'stage', header: t.columns.stage, width: '156px', render: stageCell },
     {
-      key: 'item',
-      header: t.columns.item,
-      width: '20%',
-      render: (row) => {
-        if (row.type !== 'node') return '';
-        const item = itemOf(row.line);
-        /* 품목명은 두 줄까지 접어 읽히게, 그보다 길면 말줄임(전체는 마우스를 올리면). */
-        return (
-          <span className="trace-tree-wrap" title={item.title}>
-            {item.text}
-          </span>
-        );
-      },
+      key: 'number',
+      header: t.columns.number,
+      width: '220px',
+      render: (row) =>
+        row.type === 'node' ? (
+          <NumberCell
+            number={numberOf(row.line)}
+            isLot={row.line.node?.lot !== undefined && row.line.depth > 0}
+            note={noteOf(row.line)}
+            onOpenLot={onOpenLot}
+          />
+        ) : (
+          ''
+        ),
+    },
+    {
+      key: 'itemCode',
+      header: t.columns.itemCode,
+      width: '120px',
+      render: (row) => nodeText(row, (line) => line.node?.item?.code ?? ''),
+    },
+    {
+      key: 'itemName',
+      header: t.columns.itemName,
+      width: '160px',
+      render: (row) => nodeText(row, (line) => line.node?.item?.name ?? ''),
+    },
+    {
+      key: 'partner',
+      header: t.columns.partner,
+      width: '100px',
+      render: (row) => nodeText(row, partnerOf),
     },
     {
       key: 'qty',
       header: t.columns.qty,
-      width: '104px',
+      width: '96px',
       align: 'end',
       render: (row) => {
-        const matched = row.type === 'node' ? matchedOf(row.line) : null;
-        if (matched !== null) {
-          return (
-            <span className="trace-tree-matched" title={[matched.qty, matched.method].join(' ')}>
-              <span className="trace-tree-matched-qty">{matched.qty}</span>
-              <span className="field-note trace-tree-method">{matched.method}</span>
-            </span>
-          );
-        }
         const text =
           row.type === 'node'
             ? qtyOf(row.line)
             : row.type === 'bundle'
               ? qtyText(row.qty, row.uomCode)
               : '';
-        return text === '' ? (
-          ''
-        ) : (
-          <span className="ellipsis-cell" title={text}>
-            {text}
-          </span>
-        );
+        return <TraceText text={text} />;
       },
     },
+    ...(hasStock
+      ? [
+          {
+            key: 'warehouse',
+            header: t.columns.warehouse,
+            width: '96px',
+            render: (row: VisibleRow) => nodeText(row, warehouseOf),
+          },
+        ]
+      : []),
+    ...(hasMatched
+      ? [
+          {
+            key: 'method',
+            header: t.columns.method,
+            width: '136px',
+            render: (row: VisibleRow) => nodeText(row, (line) => matchedOf(line)?.method ?? ''),
+          },
+        ]
+      : []),
     {
       key: 'at',
       align: 'center',
       header: t.columns.at,
-      width: '124px',
-      render: (row) => {
-        const text = row.type === 'node' ? atOf(row.line) : '';
-        return text === '' ? (
-          ''
-        ) : (
-          <span className="ellipsis-cell" title={text}>
-            {text}
-          </span>
-        );
-      },
+      width: '92px',
+      render: (row) => nodeText(row, atOf),
     },
     {
       key: 'status',
@@ -452,6 +503,18 @@ export const TraceTreeTable = ({
       width: '96px',
       render: (row) => (row.type === 'node' ? <StatusCell line={row.line} names={names} /> : ''),
     },
+    ...(hasFinalize
+      ? [
+          {
+            key: 'finalize',
+            align: 'center' as const,
+            header: t.columns.finalize,
+            width: '104px',
+            render: (row: VisibleRow) =>
+              row.type === 'node' ? <FinalizeChip line={row.line} /> : '',
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -461,21 +524,44 @@ export const TraceTreeTable = ({
           {t.title}
         </h3>
         <span className="trace-tree-panel-actions">
-          <Button
-            variant="outlined"
-            size="sm"
-            disabled={!lineage.canExpandAll}
-            aria-describedby={lineage.canExpandAll ? undefined : blockedId}
-            onClick={() => onViewChange(expandAll(lineage))}
-          >
-            {t.expandAll}
-          </Button>
-          <Button variant="outlined" size="sm" onClick={() => onViewChange(collapseAll(lineage))}>
-            {t.collapseAll}
-          </Button>
+          {/* 한 단추로 펼치기 · 접기(사용자 지시 2026-12-08) — 하나라도 펴져 있으면 접기, 다 접혀 있으면 펼치기. */}
+          {expanded ? (
+            <Button
+              variant="outlined"
+              size="sm"
+              leadingIcon={<Icon name="unfold_less" size={18} />}
+              onClick={() => onViewChange(collapseAll(lineage))}
+            >
+              {t.collapseAll}
+            </Button>
+          ) : (
+            <Button
+              variant="outlined"
+              size="sm"
+              leadingIcon={<Icon name="unfold_more" size={18} />}
+              disabled={!lineage.canExpandAll || !canToggleAll(lineage)}
+              aria-describedby={lineage.canExpandAll ? undefined : blockedId}
+              onClick={() => onViewChange(expandAll(lineage))}
+            >
+              {t.expandAll}
+            </Button>
+          )}
         </span>
       </div>
-      <div className="trace-tree-table">
+      {/*
+       * 최종 마감 전 W/O 에서 멈춘 계보 — 표 안 회색 줄 대신 경고 하나(사용자 결정 2026-12-08). 마감 전까지 늘 맞는
+       * 경고라 닫지 않는다. 어느 줄인지는 W/O 줄 「최종 마감」 칸의 「최종 마감 전」 칩이 보인다.
+       */}
+      {blocked !== null && (
+        <AlertBanner variant="warning" title={t.blockedTitle}>
+          {t.blockedBody(t.workOrderList(blocked.workOrderNos), blocked.forward)}
+        </AlertBanner>
+      )}
+      <div
+        className="trace-tree-table"
+        /* 칸 폭 합 — 창이 이보다 좁으면 표가 가로로 구르고, 넓으면 칸이 고르게 늘어난다. */
+        style={{ '--trace-table-min': `${String(minWidthOf(columns))}px` } as CSSProperties}
+      >
         <Table
           density="compact"
           zebra={false}
