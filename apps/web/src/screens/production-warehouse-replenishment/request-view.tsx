@@ -1,4 +1,4 @@
-import { AlertBanner, Button, Dialog, TextField } from '@crefle/web-ui';
+import { AlertBanner, Button, Dialog, Icon, TextField, useToast } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState, type ReactNode } from 'react';
@@ -116,12 +116,12 @@ export const RequestView = ({
   onShowProgress,
 }: RequestViewProps) => {
   const noteId = useId();
+  const toast = useToast();
   const warehouseFieldId = useId();
   const [warehouse, setWarehouse] = useState(String(productionWarehouses[0]?.warehouseId ?? ''));
   const [remarks, setRemarks] = useState('');
   const [lines, setLines] = useState<DraftLine[]>(() => [emptyLine()]);
   const [created, setCreated] = useState<ReplenishmentRequestCreated | null>(null);
-  const [loadNote, setLoadNote] = useState<string | null>(null);
   /** 보낸 줄 — 결과 창이 건너뛴 줄의 품목 이름을 찾는다(보낸 뒤 입력은 비운다). */
   const [sent, setSent] = useState<DraftLine[]>([]);
 
@@ -155,15 +155,21 @@ export const RequestView = ({
     });
   };
 
-  /** 기준 아래 관리 품목을 「유지량 − 쓸 수 있는 양」으로 채운다 — 이미 있는 품목은 건너뛴다. */
+  /**
+   * 기준 아래 관리 품목을 「유지량 − 쓸 수 있는 양」으로 채운다 — 이미 있는 품목은 건너뛴다.
+   * 채울 것이 없으면 알림(토스트)으로 한 번만 알린다 — 관리 품목이 아예 없는 경우와 기준 아래가 없는 경우를 가른다(#472).
+   */
   const loadBelow = (): void => {
     create.reset();
-    const below = (managed.data ?? []).filter((row) => row.belowPoint);
+    const rows = managed.data ?? [];
+    const below = rows.filter((row) => row.belowPoint);
     if (below.length === 0) {
-      setLoadNote(tr.loadBelowNone);
+      toast.show({
+        variant: 'info',
+        description: rows.length === 0 ? tr.loadNoManaged : tr.loadBelowNone,
+      });
       return;
     }
-    setLoadNote(null);
     setLines((prev) => {
       const kept = prev.filter((line) => line.itemId !== '');
       const added = below
@@ -186,7 +192,6 @@ export const RequestView = ({
    */
   const toggleManaged = (row: ReplenishmentItem): void => {
     create.reset();
-    setLoadNote(null);
     setLines((prev) => {
       const itemId = String(row.itemId);
       if (prev.some((line) => line.itemId === itemId)) {
@@ -309,6 +314,7 @@ export const RequestView = ({
                 <Button
                   variant="outlined"
                   size="sm"
+                  leadingIcon={<Icon name="add" size={18} aria-hidden />}
                   onClick={() => setLines((prev) => [...prev, emptyLine()])}
                 >
                   {tr.addLine}
@@ -316,7 +322,10 @@ export const RequestView = ({
               </div>
               {errorBanner}
               <div className="replenishment-table-scroll replenishment-box">
-                <table className="replenishment-table" aria-label={tr.title}>
+                <table
+                  className="replenishment-table replenishment-request-lines"
+                  aria-label={tr.title}
+                >
                   <thead>
                     <tr>
                       <th scope="col">
@@ -359,8 +368,25 @@ export const RequestView = ({
                       line.itemId === '' || line.source === ''
                         ? undefined
                         : stockOf(stock, line.source, line.itemId)?.free;
-                    const notes = check.cap !== null || check.error !== null;
-                    /* 줄마다 묶음 — 남은 수량 안내 · 오류는 줄 아래 전체 폭 한 줄(screens/W-02-12.md 보기 1). */
+                    /*
+                     * 안내 · 오류는 해당 칸 바로 아래(#472) — 막는 조건은 그대로 `checkLine` 이고, 여기서는 어느 칸의 문제인지만 가른다.
+                     * 출고 창고가 비었는지와 수량은 따로 본다 — 둘 다 비었으면 두 칸에 각각 보인다.
+                     */
+                    const qtyValue = parseQty(line.qty);
+                    const sourceError =
+                      line.itemId === ''
+                        ? null
+                        : line.source === ''
+                          ? tr.sourceRequired
+                          : check.error === tr.duplicate
+                            ? tr.duplicate
+                            : null;
+                    const qtyError =
+                      line.itemId === '' || (qtyValue !== null && qtyValue > 0)
+                        ? null
+                        : line.qty.trim() === ''
+                          ? tr.qtyRequired
+                          : tr.qtyInvalid;
                     return (
                       <tbody key={line.key} className="replenishment-line">
                         <tr>
@@ -374,14 +400,10 @@ export const RequestView = ({
                                 : { selectedOption: { value: line.itemId, label: line.itemText } })}
                               onItemChange={(item) => pickItem(line.key, item)}
                             />
-                            {line.itemId !== '' && (
+                            {/* 관리 품목이 아닐 때만 — 출고 창고를 직접 고르라는 보조 글(오류 아님). */}
+                            {line.itemId !== '' && managedItem === undefined && (
                               <span className="field-note replenishment-line-note">
-                                {managedItem === undefined
-                                  ? tr.notManaged
-                                  : tr.managedNote(
-                                      formatQty(managedItem.reorderPointQty),
-                                      formatQty(managedItem.targetQty),
-                                    )}
+                                {tr.notManaged}
                               </span>
                             )}
                           </td>
@@ -390,18 +412,23 @@ export const RequestView = ({
                               aria-label={tr.sourceLabel(row)}
                               placeholder={tr.sourcePlaceholder}
                               value={line.source === '' ? null : line.source}
-                              invalid={check.error === tr.sourceRequired}
+                              invalid={sourceError !== null}
                               options={sources}
                               onChange={(value) => update(line.key, { source: value })}
                             />
+                            {sourceError !== null && (
+                              <span className="field-error" role="alert">
+                                {sourceError}
+                              </span>
+                            )}
                           </td>
-                          <td>
+                          <td className="replenishment-qty-cell">
                             <TextField
-                              size="sm"
                               inputMode="decimal"
                               aria-label={tr.qtyLabel(row)}
                               aria-required="true"
                               value={line.qty}
+                              {...(qtyError === null ? {} : { error: qtyError })}
                               onChange={(event) => update(line.key, { qty: event.target.value })}
                             />
                           </td>
@@ -412,7 +439,7 @@ export const RequestView = ({
                           <td data-align="end" className="is-number">
                             {free === undefined ? t.common.none : formatQty(free)}
                           </td>
-                          <td data-align="center">
+                          <td data-align="end">
                             <Button
                               variant="text"
                               size="sm"
@@ -429,22 +456,20 @@ export const RequestView = ({
                             </Button>
                           </td>
                         </tr>
-                        {notes && (
-                          <tr className="replenishment-note-row">
-                            <td colSpan={7}>
-                              {check.cap !== null && (
-                                <span
-                                  className={`replenishment-cap is-${check.cap.tone}`}
-                                  role={check.cap.tone === 'error' ? 'alert' : undefined}
-                                >
-                                  {check.cap.text}
-                                </span>
-                              )}
-                              {check.error !== null && (
-                                <span className="field-error" role="alert">
-                                  {check.error}
-                                </span>
-                              )}
+                        {/*
+                         * 출고 창고 가용 수량 안내(막지 않음)는 요청 수량 칸부터 오른쪽 끝까지 한 줄 — 수량 칸 아래에 접어 넣으면
+                         * 줄이 너무 높아진다(#472). 오류는 위처럼 칸 바로 아래.
+                         */}
+                        {qtyError === null && check.cap !== null && (
+                          <tr className="replenishment-cap-row">
+                            <td colSpan={2} />
+                            <td colSpan={5}>
+                              <span
+                                className={`replenishment-cap is-${check.cap.tone}`}
+                                role={check.cap.tone === 'error' ? 'alert' : undefined}
+                              >
+                                {check.cap.text}
+                              </span>
                             </td>
                           </tr>
                         )}
@@ -464,8 +489,12 @@ export const RequestView = ({
               </div>
               <div className="replenishment-actions">
                 <span className="replenishment-actions-end">
+                  {/* 칸 아래에 이미 이유가 보이면 단추 옆에 되풀이하지 않는다 — 읽기 프로그램용 설명으로만 남긴다(#472). */}
                   {blocked && (
-                    <span id={noteId} className="field-note">
+                    <span
+                      id={noteId}
+                      className={filled.length === 0 ? 'field-note' : 'visually-hidden'}
+                    >
                       {tr.submitBlocked}
                     </span>
                   )}
@@ -481,7 +510,6 @@ export const RequestView = ({
                   <InfoTip text={tr.splitNote} />
                 </span>
               </div>
-              {loadNote !== null && <p className="field-note">{loadNote}</p>}
             </>
           ),
         }}

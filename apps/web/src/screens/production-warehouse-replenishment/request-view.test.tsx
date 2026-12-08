@@ -30,13 +30,18 @@ const pickSource = async (user: User, row: number, label: string) => {
 };
 
 describe('W-02-12 생산 창고 보충 — 요청 보기', () => {
-  it('US1-2 관리 품목을 고르면 출고 자재 창고가 관리 품목 값으로 채워지고 보충 시점·유지량 작은 글을 보인다', async () => {
+  it('US1-2 관리 품목을 고르면 출고 창고가 관리 품목 값으로 채워지고, 관리 품목에는 보조 글을 두지 않는다(#472)', async () => {
     const { user } = setupScreen();
 
     await pickItem(user, 1, 'SYN-IT-1 · 합성 동선');
 
     const row = await rowOf(0);
-    expect(await row.findByText(tr.managedNote('50', '200'))).toBeInTheDocument();
+    await waitFor(() =>
+      expect(row.getByRole('combobox', { name: tr.sourceLabel(1) })).toHaveTextContent(
+        'SYN-MW-1 합성 자재창고 1',
+      ),
+    );
+    expect(row.queryByText(tr.notManaged)).toBeNull();
     expect(row.getByRole('combobox', { name: tr.sourceLabel(1) })).toHaveTextContent(
       'SYN-MW-1 합성 자재창고 1',
     );
@@ -51,13 +56,21 @@ describe('W-02-12 생산 창고 보충 — 요청 보기', () => {
     expect(screen.queryByRole('option', { name: 'SYN-NG 합성 불량창고' })).not.toBeInTheDocument();
   });
 
-  it('US1-3 관리 품목이 아니면 출고 자재 창고가 비어 있고, 고르기 전에는 보낼 수 없다', async () => {
+  it('US1-3 관리 품목이 아니면 출고 창고가 비어 있고, 고르기 전에는 보낼 수 없다', async () => {
     const { user } = setupScreen();
 
     await pickItem(user, 1, 'SYN-IT-3 · 합성 테이프');
     const row = await rowOf(0);
     expect(await row.findByText(tr.notManaged)).toBeInTheDocument();
-    await user.type(row.getByRole('textbox', { name: tr.qtyLabel(1) }), '10');
+    /* 오류는 해당 칸 아래 — 수량은 비었을 때와 0 이하일 때 문구가 다르다(#472). */
+    expect(row.getByText(tr.qtyRequired)).toBeInTheDocument();
+    const qty = row.getByRole('textbox', { name: tr.qtyLabel(1) });
+    await user.type(qty, '0');
+    expect(row.getByText(tr.qtyInvalid)).toBeInTheDocument();
+    await user.clear(qty);
+    await user.type(qty, '10');
+    expect(row.queryByText(tr.qtyInvalid)).toBeNull();
+    expect(row.queryByText(tr.qtyRequired)).toBeNull();
 
     expect(row.getByText(tr.sourceRequired)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: tr.submit })).toBeDisabled();
@@ -122,7 +135,7 @@ describe('W-02-12 생산 창고 보충 — 요청 보기', () => {
     expect(row.getByText(tr.noFree)).toHaveClass('is-error');
   });
 
-  it('「관리 품목 중 기준 아래 불러오기」는 기준 아래 품목을 「유지량 − 쓸 수 있는 양」으로 채운다', async () => {
+  it('[보충 대상 불러오기]는 기준 아래 품목을 「유지량 − 쓸 수 있는 양」으로 채운다', async () => {
     const { user } = setupScreen();
 
     await (await table()).findAllByRole('row');

@@ -29,14 +29,15 @@ export const ManagedList = ({ rows, isPending, picked, onToggle }: ManagedListPr
         <tr>
           <th scope="col">{ti.columns.itemCode}</th>
           <th scope="col">{ti.columns.itemName}</th>
+          {/* 요청 화면 용어(#472) — 관리 품목 보기의 머리(가용 · 출고 예정 · 쓸 수 있는 양)와 따로 둔다. */}
           <th scope="col" className="is-number">
-            {ti.columns.usable}
+            {tr.managedColumns.usable}
           </th>
           <th scope="col" className="is-number">
-            {ti.columns.point}
+            {tr.managedColumns.point}
           </th>
           <th scope="col" className="is-number">
-            {ti.columns.target}
+            {tr.managedColumns.target}
           </th>
           <th scope="col">{ti.columns.uom}</th>
           <th scope="col">{ti.columns.status}</th>

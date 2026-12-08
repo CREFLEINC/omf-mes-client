@@ -52359,8 +52359,86 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
   margin: 0;
 }
 
+/* 비고는 요청 품목 표와 좌우 끝을 맞춘다(#472 요청 화면 개선). */
 .replenishment-remarks > .field-cell {
-  max-width: 32rem;
+  max-width: none;
+}
+
+/*
+ * 보충 요청 작성 표(#472) — 칸 폭을 정해 카드 안에 들게 하고(머리는 두 줄 허용), 입력칸은 칸 폭을 채워 높이 · 윗선을 맞춘다.
+ * 안내 · 오류는 그 칸 아래에 붙으므로 줄은 위로 맞추고, 글자만 있는 칸은 입력칸 한가운데 높이에 온다.
+ */
+.replenishment-request-lines {
+  table-layout: fixed;
+}
+
+.replenishment-request-lines thead th {
+  white-space: normal;
+}
+
+.replenishment-request-lines th:nth-child(1) {
+  width: 36%;
+}
+
+.replenishment-request-lines th:nth-child(2) {
+  width: 24%;
+}
+
+.replenishment-request-lines th:nth-child(3) {
+  width: 11%;
+}
+
+.replenishment-request-lines th:nth-child(4) {
+  width: 6%;
+}
+
+.replenishment-request-lines th:nth-child(5),
+.replenishment-request-lines th:nth-child(6) {
+  width: 9%;
+}
+
+.replenishment-request-lines th:nth-child(7) {
+  width: 3rem;
+}
+
+.replenishment-request-lines tbody td {
+  vertical-align: top;
+}
+
+.replenishment-request-lines tbody td:not(:has(input, [role='combobox'], button)) {
+  line-height: 40px;
+}
+
+.replenishment-request-lines td.replenishment-item-cell,
+.replenishment-request-lines td.replenishment-source-cell {
+  min-width: 0;
+}
+
+.replenishment-request-lines td > :first-child:not(span) {
+  width: 100%;
+  max-width: none;
+}
+
+.replenishment-request-lines td :is(.field-note, .field-error, .replenishment-cap) {
+  white-space: normal;
+}
+
+/* 요청 수량 칸 오류(DS 입력칸 오류 글)도 출고 창고 칸 오류와 같은 높이에서 시작한다. */
+.replenishment-request-lines .replenishment-qty-cell [class*='_error_'] {
+  margin-top: 0;
+}
+
+.replenishment-request-lines .replenishment-cap-row > td {
+  padding-top: 0;
+  line-height: normal;
+}
+
+.replenishment-request-lines tbody:has(.replenishment-cap-row) > tr:first-child > td {
+  border-bottom: 0;
+}
+
+.replenishment-request-lines .replenishment-qty-cell input {
+  text-align: end;
 }
 
 .replenishment-remarks > .field-cell > * {
