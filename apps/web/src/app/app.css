@@ -15865,6 +15865,11 @@ dialog.layout-editor-dialog {
   padding: var(--space-3) var(--space-4);
 }
 
+/* 생산 창고 보충 조회 줄의 품목 칸은 창고 칸(16rem)과 같은 폭 — 24rem 은 이 화면에서 불필요하게 길었다(사용자 지시 2026-12-08 · #472). */
+.replenishment-filter-row {
+  --reference-select-width: 16rem;
+}
+
 /* 조회 줄 · 요청 머리 줄 — 칸 위에 이름, 칸 바닥을 맞추고 단추 묶음은 줄 오른쪽 끝. */
 .filter-bar.replenishment-filter-row,
 .filter-bar.replenishment-request-head {
