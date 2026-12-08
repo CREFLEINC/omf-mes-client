@@ -25,16 +25,16 @@ const ON = '1';
 
 const POSITIVE_INTEGER = /^\d+$/;
 
-/** 품목유형의 처음 값 — 원자재(사용자 지시 2026-10-28). 확장 속성을 가장 많이 다는 품목이다. */
-export const DEFAULT_ITEM_TYPE = 'RAW_MATERIAL';
-
 /**
- * 「전체」를 고른 품목유형의 주소 값. 처음 값이 원자재라 빈 키는 원자재다 — 전체는 따로 적는다
- * (「BOM 조회 (ERP)」의 `bom=all` 과 같은 방식).
+ * 품목유형의 처음 값 — **전체**(빈 값 · 사용자 지시 2026-12-08 · omf-all-around#471). 2026-10-28 의 「원자재」를 대신한다 —
+ * 원자재로 골라져 있으면 유형을 확인하지 않고 원자재만 보고 지나친다.
  */
+export const DEFAULT_ITEM_TYPE = '';
+
+/** 처음 값이 원자재이던 때 「전체」를 적던 주소 값 — 그때 저장한 주소도 전체로 읽는다. */
 const ALL_TYPES = 'all';
 
-/** 처음 조건(초기화가 돌아가는 곳). 품목유형은 원자재다. */
+/** 처음 조건(초기화가 돌아가는 곳). 품목유형은 전체다. */
 export const EMPTY_ITEM_FILTERS: ItemFilters = {
   q: '',
   itemType: DEFAULT_ITEM_TYPE,
@@ -50,12 +50,7 @@ export const readItemFilters = (params: URLSearchParams): ItemFilters => {
   const itemType = params.get(URL_KEYS.itemType);
   return {
     q: params.get(URL_KEYS.q) ?? '',
-    itemType:
-      itemType === null || itemType === ''
-        ? DEFAULT_ITEM_TYPE
-        : itemType === ALL_TYPES
-          ? ''
-          : itemType,
+    itemType: itemType === null || itemType === ALL_TYPES ? DEFAULT_ITEM_TYPE : itemType,
     includeInactive: params.get(URL_KEYS.includeInactive) === ON,
     iqc: readIqc(params.get(URL_KEYS.iqc)),
   };
@@ -101,9 +96,7 @@ export const toSearchParams = (
 
   if (tabId !== DEFAULT_TAB_ID) next.set(TAB_KEY, tabId);
   if (filters.q !== '') next.set(URL_KEYS.q, filters.q);
-  if (filters.itemType !== DEFAULT_ITEM_TYPE) {
-    next.set(URL_KEYS.itemType, filters.itemType === '' ? ALL_TYPES : filters.itemType);
-  }
+  if (filters.itemType !== DEFAULT_ITEM_TYPE) next.set(URL_KEYS.itemType, filters.itemType);
   if (filters.includeInactive) next.set(URL_KEYS.includeInactive, ON);
   if (filters.iqc !== '') next.set(URL_KEYS.iqc, filters.iqc.toLowerCase());
   if (page > 1) next.set(URL_KEYS.page, String(page));

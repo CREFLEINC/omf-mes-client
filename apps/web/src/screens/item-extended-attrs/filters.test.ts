@@ -23,7 +23,7 @@ describe('readItemFilters', () => {
   it('검색어와 미사용 포함을 읽는다', () => {
     expect(readItemFilters(params('q=SYN&inactive=1'))).toEqual({
       q: 'SYN',
-      itemType: 'RAW_MATERIAL',
+      itemType: '',
       includeInactive: true,
       iqc: '',
     });
@@ -36,9 +36,9 @@ describe('readItemFilters', () => {
     expect(readItemFilters(params('iqc=x')).iqc).toBe('');
   });
 
-  /* 처음 품목유형은 원자재다 — 「전체」는 `type=all` 로 따로 적는다. */
-  it('품목유형이 없으면 원자재, all 이면 전체다', () => {
-    expect(readItemFilters(params('')).itemType).toBe('RAW_MATERIAL');
+  /* 처음 품목유형은 전체다(#471) — 예전에 저장한 `type=all` 주소도 전체로 읽는다. */
+  it('품목유형이 없거나 all 이면 전체다', () => {
+    expect(readItemFilters(params('')).itemType).toBe('');
     expect(readItemFilters(params('type=all')).itemType).toBe('');
   });
 
@@ -101,7 +101,7 @@ describe('toSearchParams', () => {
         { q: 'SYN', itemType: '', includeInactive: true, iqc: '' },
         3,
       ).toString(),
-    ).toBe('q=SYN&type=all&inactive=1&page=3');
+    ).toBe('q=SYN&inactive=1&page=3');
   });
 
   it('IQC 대상은 걸렸을 때만 소문자로 쓴다', () => {
@@ -187,7 +187,6 @@ describe('toItemListQuery', () => {
   /* 서버 조건 이름은 inspectionRequired(요청함 · hasBom 과 같은 모양). 전체면 싣지 않는다. */
   it('IQC 대상은 inspectionRequired 로 싣는다', () => {
     expect(toItemListQuery({ ...EMPTY_ITEM_FILTERS, iqc: 'Y' }, 1)).toEqual({
-      itemTypeCode: ['RAW_MATERIAL'],
       inspectionRequired: true,
     });
     expect(toItemListQuery({ ...EMPTY_ITEM_FILTERS, iqc: 'N' }, 1)).toMatchObject({
@@ -195,8 +194,8 @@ describe('toItemListQuery', () => {
     });
   });
 
-  it('처음 조건은 원자재만 싣는다', () => {
-    expect(toItemListQuery(EMPTY_ITEM_FILTERS, 1)).toEqual({ itemTypeCode: ['RAW_MATERIAL'] });
+  it('처음 조건은 품목유형을 싣지 않는다(전체)', () => {
+    expect(toItemListQuery(EMPTY_ITEM_FILTERS, 1)).toEqual({});
   });
 
   it('걸린 조건만 싣는다', () => {
