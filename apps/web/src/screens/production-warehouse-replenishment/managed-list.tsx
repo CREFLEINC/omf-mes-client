@@ -43,7 +43,9 @@ export const ManagedList = ({ rows, isPending, picked, onToggle }: ManagedListPr
         </tr>
       </thead>
       <tbody>
-        {!isPending && rows.length === 0 ? <ListEmptyRow colSpan={7} title={tr.noManaged} /> : null}
+        {!isPending && rows.length === 0 ? (
+          <ListEmptyRow colSpan={7} title={tr.noManaged} description={tr.noManagedHint} />
+        ) : null}
         {rows.map((row) => {
           const selected = picked.includes(String(row.itemId));
 

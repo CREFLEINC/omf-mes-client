@@ -48,8 +48,8 @@ export const productionWarehouseReplenishment: Translated<
   },
   request: {
     filterLabel: 'Điều kiện tra cứu',
-    noManaged:
-      'Kho sản xuất này chưa có mặt hàng quản lý. Mặt hàng khác thì thêm bằng [Thêm mặt hàng] bên phải.',
+    noManaged: 'Kho sản xuất này chưa có mặt hàng quản lý',
+    noManagedHint: 'Mặt hàng khác thì thêm bằng [Thêm mặt hàng] bên phải.',
     pickLabel: (itemCode: string): string => `${itemCode} thêm vào yêu cầu`,
     unpickLabel: (itemCode: string): string => `${itemCode} bỏ khỏi yêu cầu`,
     title: 'Yêu cầu bổ sung kho',
@@ -190,7 +190,7 @@ export const productionWarehouseReplenishment: Translated<
     loadFailed: 'Không tải được yêu cầu.',
   },
   cancelDialog: {
-    title: (no: string): string => `Hủy yêu cầu ${no}`,
+    title: (no: string): string => `Hủy yêu cầu ${no}?`,
     body: 'Chỉ thị lấy hàng cũng bị đóng. Lượng sẽ được bỏ khỏi dự kiến xuất của kho vật tư.',
     close: 'Đóng',
     submit: 'Hủy yêu cầu',
@@ -269,8 +269,9 @@ export const productionWarehouseReplenishment: Translated<
     },
     below: 'Dưới mức',
     above: 'Trên mức',
-    empty: 'Không có mặt hàng quản lý. Hãy thêm để dùng bổ sung tự động.',
-    emptyFiltered: 'Không có mặt hàng quản lý phù hợp điều kiện.',
+    empty: 'Không có mặt hàng quản lý',
+    emptyHint: 'Hãy thêm bằng [Mặt hàng quản lý] để dùng bổ sung tự động.',
+    emptyFiltered: 'Không có mặt hàng quản lý phù hợp điều kiện',
   },
   arrival: {
     filters: {
@@ -282,7 +283,6 @@ export const productionWarehouseReplenishment: Translated<
     lead: 'Chỉ hiển thị phiếu xuất từ yêu cầu bổ sung kho. Phiếu xuất ra hiện trường sản xuất được nhận ở màn hình nhập kho sản xuất trên di động.',
     listLabel: 'Danh sách phiếu xuất chờ hàng đến',
     columns: {
-      select: 'Chọn',
       goodsIssueNo: 'Số phiếu xuất',
       requestNo: 'Số yêu cầu',
       origin: 'Phân loại',
@@ -305,7 +305,7 @@ export const productionWarehouseReplenishment: Translated<
     empty: 'Không có phiếu xuất cần nhận',
   },
   receiveDialog: {
-    title: (no: string): string => `Nhận, ${no}`,
+    title: (no: string): string => `Nhận · ${no}`,
     linesLabel: 'Dòng nhận',
     columns: {
       itemCode: 'Mã mặt hàng',
@@ -363,7 +363,7 @@ export const productionWarehouseReplenishment: Translated<
     loadFailed: 'Không tải được nhật ký chạy.',
   },
   runLog: {
-    title: (name: string): string => `Nhật ký chạy, ${name}`,
+    title: (name: string): string => `Nhật ký chạy · ${name}`,
     empty: 'Không có nhật ký chạy gần đây.',
     head: (when: string, status: string): string => `${when} ${status}`,
     statusDone: 'Hoàn tất',

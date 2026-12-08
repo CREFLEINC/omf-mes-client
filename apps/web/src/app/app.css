@@ -15911,12 +15911,6 @@ dialog.layout-editor-dialog {
   margin: 0;
 }
 
-/* 자동 보충 실행 표 제목 — 조회 줄 이름과 같은 크기로 낮춘다. */
-.replenishment-run-table > .subsection-title {
-  margin: var(--space-3) 0 var(--space-2);
-  font: var(--type-title-sm);
-}
-
 /* 구획 제목 + ⓘ(patterns/info-tip.tsx) — 늘 펴 두던 구획 설명을 제목 옆으로 옮긴 자리(관리웹 정리 시안 A). */
 .replenishment-section-head {
   display: flex;

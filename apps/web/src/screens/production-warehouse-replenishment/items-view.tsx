@@ -203,7 +203,7 @@ export const ItemsView = ({
                 <ListEmptyRow
                   colSpan={12}
                   title={filtered ? ti.emptyFiltered : ti.empty}
-                  description={filtered ? messages.common.listEmptyHint : undefined}
+                  description={filtered ? messages.common.listEmptyHint : ti.emptyHint}
                 />
               ) : null}
               {list.data.items.map((row) => (

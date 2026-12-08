@@ -194,7 +194,11 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
                 received !== null && received >= 0 && received < line.issueQty
                   ? line.issueQty - received
                   : 0;
-              const problem = problems[index] ?? null;
+              /* 받은 수량을 아직 적지 않은 줄은 빨간 안내를 띄우지 않는다 — [수령]은 그대로 잠겨 있다(#472, 수량을 비워 연다). */
+              const problem =
+                problems[index]?.kind === 'qty' && draft.received.trim() === ''
+                  ? null
+                  : (problems[index] ?? null);
               return (
                 <tbody key={line.goodsIssueLineId} className="replenishment-line">
                   <tr>

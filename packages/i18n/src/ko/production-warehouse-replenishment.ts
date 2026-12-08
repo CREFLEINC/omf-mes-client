@@ -48,8 +48,8 @@ export const productionWarehouseReplenishment = {
   },
   request: {
     filterLabel: '조회 조건',
-    noManaged:
-      '이 생산 창고에는 관리 품목이 없습니다. 관리 품목이 아닌 품목은 오른쪽 [품목 추가]로 넣으세요.',
+    noManaged: '이 생산 창고에는 관리 품목이 없습니다',
+    noManagedHint: '관리 품목이 아닌 품목은 오른쪽 [품목 추가]로 넣으세요.',
     pickLabel: (itemCode: string): string => `${itemCode} 요청에 더하기`,
     unpickLabel: (itemCode: string): string => `${itemCode} 요청에서 빼기`,
     title: '창고 보충 요청',
@@ -70,7 +70,7 @@ export const productionWarehouseReplenishment = {
     qtyLabel: (row: number): string => `${String(row)}번 줄 요청 수량`,
     removeLabel: (row: number): string => `${String(row)}번 줄 빼기`,
     itemPlaceholder: '품목을 선택하세요',
-    sourcePlaceholder: '출고 자재 창고 고르기',
+    sourcePlaceholder: '창고를 선택하세요',
     managedNote: (point: string, target: string): string =>
       `관리 품목, 보충 시점 ${point}, 유지량 ${target}`,
     notManaged: '관리 품목이 아니라 출고 자재 창고를 직접 고릅니다',
@@ -190,7 +190,7 @@ export const productionWarehouseReplenishment = {
     loadFailed: '요청을 불러오지 못했습니다.',
   },
   cancelDialog: {
-    title: (no: string): string => `${no} 요청을 취소합니다`,
+    title: (no: string): string => `${no} 요청을 취소할까요?`,
     body: '피킹 지시도 닫힙니다. 자재 창고 출고 예정에서 빠집니다.',
     close: '닫기',
     submit: '요청 취소',
@@ -203,7 +203,7 @@ export const productionWarehouseReplenishment = {
       `${item}: 요청 ${requested}, 출고 ${issued}, 남은 ${remaining} 을 닫습니다.`,
     body: '자재 창고 출고 예정에서 남은 양이 빠지고, 피킹 지시의 남은 줄도 닫힙니다. 이미 출고한 전표는 그대로 받을 수 있습니다.',
     reason: '마감 사유',
-    reasonPlaceholder: '사유 고르기',
+    reasonPlaceholder: '사유를 선택하세요',
     reasonRequired: '마감 사유를 고르세요',
     remark: '메모',
     remarkPlaceholder: '메모를 입력하세요',
@@ -269,8 +269,9 @@ export const productionWarehouseReplenishment = {
     },
     below: '기준 아래',
     above: '기준 이상',
-    empty: '관리 품목이 없습니다. 자동 보충을 쓰려면 추가하세요.',
-    emptyFiltered: '조건에 맞는 관리 품목이 없습니다.',
+    empty: '관리 품목이 없습니다',
+    emptyHint: '자동 보충을 쓰려면 [관리 품목]으로 추가하세요.',
+    emptyFiltered: '조건에 맞는 관리 품목이 없습니다',
   },
   arrival: {
     filters: {
@@ -282,7 +283,6 @@ export const productionWarehouseReplenishment = {
     lead: '창고 보충 요청에서 나간 출고만 보입니다. 생산 현장으로 나간 출고는 모바일 생산창고 입고에서 받습니다.',
     listLabel: '도착 대기 출고 목록',
     columns: {
-      select: '고르기',
       goodsIssueNo: '출고번호',
       requestNo: '요청번호',
       origin: '구분',
@@ -306,7 +306,7 @@ export const productionWarehouseReplenishment = {
     empty: '받을 출고가 없습니다',
   },
   receiveDialog: {
-    title: (no: string): string => `수령, ${no}`,
+    title: (no: string): string => `수령 · ${no}`,
     linesLabel: '수령 줄',
     columns: {
       itemCode: '품목코드',
@@ -318,7 +318,7 @@ export const productionWarehouseReplenishment = {
     },
     receivedLabel: (item: string): string => `${item} 받은 수량`,
     reasonLabel: (item: string): string => `${item} 차이 사유`,
-    reasonPlaceholder: '사유 고르기',
+    reasonPlaceholder: '사유를 선택하세요',
     receivedPlaceholder: '받은 수량을 입력하세요',
     /** 관리웹 수령은 예외(omf-all-around#472). */
     exceptionWarning:
@@ -363,7 +363,7 @@ export const productionWarehouseReplenishment = {
     loadFailed: '실행 기록을 불러오지 못했습니다.',
   },
   runLog: {
-    title: (name: string): string => `실행 기록, ${name}`,
+    title: (name: string): string => `실행 기록 · ${name}`,
     empty: '최근 실행 기록이 없습니다.',
     head: (when: string, status: string): string => `${when} ${status}`,
     statusDone: '완료',
@@ -402,7 +402,7 @@ export const productionWarehouseReplenishment = {
     target: '유지량',
     source: '출고 자재 창고',
     /** 칸 안 흐린 안내(사용자 지시 2026-11-26 「흐린 문구 추가」). 고르는 칸은 이 화면의 「… 고르기」를 따른다. */
-    productionWarehousePlaceholder: '생산 창고 고르기',
+    productionWarehousePlaceholder: '생산 창고를 선택하세요',
     pointPlaceholder: '보충 시점을 입력하세요',
     targetPlaceholder: '유지량을 입력하세요',
     help: '생산 창고에서 쓸 수 있는 양(가용 − 출고 예정)이 보충 시점보다 작아지면, 실행 시각에 「유지량 − 쓸 수 있는 양」을 요청합니다.',

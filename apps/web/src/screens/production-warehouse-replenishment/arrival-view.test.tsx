@@ -87,6 +87,8 @@ describe('W-02-12 생산 창고 보충 — 도착 대기 보기', () => {
     expect(dialog.getByText(tr.exceptionWarning)).toBeInTheDocument();
     const qty = dialog.getByRole('textbox', { name: tr.receivedLabel('SYN-IT-1 합성 동선') });
     expect(qty).toHaveValue('');
+    /* 아직 적지 않았을 뿐이라 빨간 안내는 없다 — [수령]만 잠긴다. */
+    expect(dialog.queryByRole('alert')).toBeNull();
     const submit = dialog.getByRole('button', { name: tr.submit });
     expect(submit).toBeDisabled();
 

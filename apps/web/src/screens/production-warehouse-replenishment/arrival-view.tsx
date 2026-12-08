@@ -274,12 +274,6 @@ export const ArrivalView = ({
         </div>
         {rows.length === 0 ? null : (
           <>
-            <div className="replenishment-actions">
-              <span className="replenishment-actions-end">
-                {/* 수령은 재고를 옮기지 않고 도착만 기록한다 — ⓘ(관리웹 정리 시안 A). */}
-                <InfoTip text={ta.footNote} />
-              </span>
-            </div>
             {/* 쪽 이동은 공용 줄 — 「총 N건 · N건 ▾」 + [처음] [이전] n / m [다음] [마지막](품질 화면과 같다 · #360). */}
             <PageNav
               meta={{ page, size: pageSize, total }}
@@ -306,6 +300,8 @@ export const ArrivalView = ({
               {messages.common.paneList.count(list.data.page.total)}
             </span>
           )}
+          {/* 수령은 재고를 옮기지 않고 도착만 기록한다 — 표 아래 따로 떠 있던 ⓘ 를 제목 줄로(#472 화면 정리). */}
+          <InfoTip text={ta.footNote} />
         </div>
         {body()}
       </section>
