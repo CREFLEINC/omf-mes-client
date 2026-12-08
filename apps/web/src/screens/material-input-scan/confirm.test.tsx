@@ -1225,8 +1225,9 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     expect(within(info).getByRole('progressbar')).toBeTruthy();
 
     /* 고르면 그 줄이 강조된다(따로 「선택한 자재」 구획을 두지 않는다). */
-    await user.click(within(row).getByRole('button'));
-    expect(within(row).getByRole('button')).toHaveAttribute('aria-pressed', 'true');
+    /* 보낸 투입이 있는 줄은 옆에 [투입 취소]가 붙는다(#479) — 줄 단추는 눌림 상태로 가린다. */
+    await user.click(within(row).getByRole('button', { pressed: false }));
+    expect(within(row).getByRole('button', { pressed: true })).toBeTruthy();
   });
 
   /* 서버가 받아 준 기록이 늘면 투입 합을 다시 읽는다. */

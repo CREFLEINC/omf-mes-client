@@ -25,9 +25,7 @@ interface Sent {
   body: Record<string, unknown>;
 }
 
-const render = (
-  options: { status?: number; records?: RecordedItem[]; isOnline?: boolean } = {},
-) => {
+const render = (options: { status?: number; record?: RecordedItem; isOnline?: boolean } = {}) => {
   const sent: Sent[] = [];
   const onCancelled = vi.fn();
   const stub = createStubFetch([
@@ -66,7 +64,7 @@ const render = (
       workerNo="W-1"
       itemName="합성 자재"
       lotNo="LOT-A"
-      records={options.records ?? RECORDS}
+      record={options.record ?? (RECORDS[0] as RecordedItem)}
       timeOf={(iso) => iso.slice(11, 16)}
       qtyWithUnit={(qty) => `${String(qty)} EA`}
       isOnline={options.isOnline ?? true}
@@ -82,18 +80,17 @@ const render = (
 const submit = () => screen.getByRole('button', { name: t.submit });
 
 describe('투입 취소 창 (omf-all-around#479)', () => {
-  it('투입과 사유를 고르기 전에는 [투입 취소]가 잠겨 있다', async () => {
+  it('행이 정한 투입 한 건을 보이고, 사유를 고르기 전에는 [투입 취소]가 잠겨 있다', async () => {
     render();
-    expect(submit()).toBeDisabled();
-    await userEvent.click(screen.getByRole('radio', { name: t.recordLabel('09:00', '20 EA') }));
+    expect(screen.getByText(t.recordLabel('09:00', '20 EA'))).toBeInTheDocument();
+    expect(screen.queryAllByRole('radio')).toHaveLength(3);
     expect(submit()).toBeDisabled();
     await userEvent.click(screen.getByRole('radio', { name: t.reasons.WRONG_LOT }));
     expect(submit()).toBeEnabled();
   });
 
-  it('고른 투입을 사유·작업자·멱등 키와 함께 보내고, 끝나면 알린다', async () => {
-    const { sent, onCancelled } = render();
-    await userEvent.click(screen.getByRole('radio', { name: t.recordLabel('09:10', '5 EA') }));
+  it('그 투입을 사유·작업자·멱등 키와 함께 보내고, 끝나면 알린다', async () => {
+    const { sent, onCancelled } = render({ record: RECORDS[1] as RecordedItem });
     await userEvent.click(screen.getByRole('radio', { name: t.reasons.WRONG_QTY }));
     await userEvent.click(submit());
 
@@ -110,12 +107,7 @@ describe('투입 취소 창 (omf-all-around#479)', () => {
   });
 
   it('기타는 내용을 넣어야 보낼 수 있다', async () => {
-    const { sent } = render({ records: [RECORDS[0] as RecordedItem] });
-    /* 투입이 한 건이면 미리 골라 둔다. */
-    expect(screen.getByRole('radio', { name: t.recordLabel('09:00', '20 EA') })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
+    const { sent } = render();
     await userEvent.click(screen.getByRole('radio', { name: t.reasons.OTHER }));
     expect(submit()).toBeDisabled();
     await userEvent.type(screen.getByRole('textbox', { name: t.remarks }), '다른 LOT 스캔');
@@ -129,7 +121,6 @@ describe('투입 취소 창 (omf-all-around#479)', () => {
 
   it('서버가 거절하면 그 문구를 창 안에 보이고 닫지 않는다', async () => {
     const { onCancelled } = render({ status: 400 });
-    await userEvent.click(screen.getByRole('radio', { name: t.recordLabel('09:00', '20 EA') }));
     await userEvent.click(screen.getByRole('radio', { name: t.reasons.WRONG_LOT }));
     await userEvent.click(submit());
 

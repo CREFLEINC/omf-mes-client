@@ -295,8 +295,6 @@ export const materialInputScan = {
   /** 보낸 투입 취소(omf-all-around#479). 판정(작업 중 · 실적 전)은 서버가 하고 거절 문구를 그대로 보인다. */
   cancelInput: {
     open: '투입 취소',
-    /** 고른 LOT 아래 한 줄 — 전송된 투입이 있을 때만. */
-    sent: (count: number): string => `전송된 투입 ${String(count)}건`,
     openLabel: (lotNo: string): string => `${lotNo} 투입 취소`,
     title: '투입 취소',
     scope: (item: string, lotNo: string): string => `${item} ${lotNo}`,

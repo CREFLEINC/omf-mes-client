@@ -5,6 +5,7 @@ import type { ScannedMaterial, WipLotInfo } from './scan';
 import type { ReceiptLineStatus, ReceiptLineView } from './types';
 
 import {
+  PuButton,
   PuChip,
   PuEmpty,
   PuPager,
@@ -141,6 +142,8 @@ export interface MaterialRow {
 export const toMaterialRows = (
   lines: readonly ReceiptLineView[],
   materials: readonly ScannedMaterial[],
+  /** 수령·스캔 어느 쪽에도 없는 투입된 LOT(#479) — 다시 연 화면에도 줄로 보인다. */
+  recordedLots: readonly { lotId: number; lotNo: string; itemId: number }[] = [],
 ): MaterialRow[] => [
   ...lines.map((line) => {
     const material = materials.find((candidate) => candidate.lotId === line.lotId);
@@ -162,6 +165,18 @@ export const toMaterialRows = (
       lotNo: material.lotNo,
       itemId: material.itemId,
       material,
+    })),
+  ...recordedLots
+    .filter(
+      (lot) =>
+        !lines.some((line) => line.lotId === lot.lotId) &&
+        !materials.some((material) => material.lotId === lot.lotId),
+    )
+    .map((lot) => ({
+      key: `recorded-${String(lot.lotId)}`,
+      lotId: lot.lotId,
+      lotNo: lot.lotNo,
+      itemId: lot.itemId,
     })),
 ];
 
@@ -225,6 +240,12 @@ export interface MaterialListProps {
   /** 목록 아래 왼쪽 한 줄(투입할 자재 N건, 투입 완료 N건). */
   summary: string | null;
   onSelect: (lotId: number) => void;
+  /**
+   * 행 오른쪽 [투입 취소]를 둘 LOT인가 — 보낸 투입이 있고, 스캔하고 등록 전이 아닐 때만(omf-all-around#479).
+   * 없으면 단추를 두지 않는다.
+   */
+  canCancelOf?: (lotId: number) => boolean;
+  onCancelInput?: (lotId: number) => void;
   /** 목록 정렬(수령 일시) — 할 일 먼저 묶음 안에서만 건다. 줄 순서는 화면이 정해 `rows` 로 준다. */
   order: ListOrder;
   onOrderChange: (order: ListOrder) => void;
@@ -254,6 +275,8 @@ export const MaterialList = ({
   revealKey,
   summary,
   onSelect,
+  canCancelOf,
+  onCancelInput,
   order,
   onOrderChange,
 }: MaterialListProps) => {
@@ -317,8 +340,14 @@ export const MaterialList = ({
               wip === null ? null : wipBasisText(wip, wipLeftOf(row.lotId, wip), uom);
             const more = records.length - RECORDS_SHOWN;
 
+            const canCancel = canCancelOf?.(row.lotId) === true;
+
             return (
-              <li key={row.key} data-lot-id={row.lotId} className="mi-row">
+              <li
+                key={row.key}
+                data-lot-id={row.lotId}
+                className={puCx('mi-row', canCancel && 'has-cancel')}
+              >
                 <button
                   type="button"
                   className={puCx('pu-item mi-item', isSelected && 'is-selected')}
@@ -413,6 +442,18 @@ export const MaterialList = ({
                     </span>
                   )}
                 </button>
+                {canCancel && (
+                  <PuButton
+                    size="sm"
+                    className="mi-cancel"
+                    aria-label={t.cancelInput.openLabel(row.lotNo)}
+                    onClick={() => {
+                      onCancelInput?.(row.lotId);
+                    }}
+                  >
+                    {t.cancelInput.open}
+                  </PuButton>
+                )}
               </li>
             );
           })}

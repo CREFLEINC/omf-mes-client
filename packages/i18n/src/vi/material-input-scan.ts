@@ -183,7 +183,6 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
   },
   cancelInput: {
     open: 'Hủy đưa vào',
-    sent: (count: number): string => `Đã gửi ${String(count)} lần đưa vào`,
     openLabel: (lotNo: string): string => `Hủy đưa vào ${lotNo}`,
     title: 'Hủy đưa vào',
     scope: (item: string, lotNo: string): string => `${item} ${lotNo}`,

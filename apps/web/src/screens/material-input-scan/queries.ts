@@ -29,6 +29,8 @@ export const materialInputScanKeys = {
     ['material-input-scan', 'consumptions', workOrderId] as const,
   /** 이 W/O 로 출고된 자재 LOT(피처 020 계약 §4). 투입 기록이 늘면 함께 다시 읽는다. */
   issuedLots: (workOrderId: number) => ['material-input-scan', 'issued-lots', workOrderId] as const,
+  /** 투입된 LOT 하나의 번호·품목(목록 줄 표시용). */
+  lot: (lotId: number) => ['material-input-scan', 'lot', lotId] as const,
   /** 반제품 후보(피처 018 계약 §2) — 정렬·생산일마다 따로 묻는다. */
   wipCandidates: (workOrderId: number, sort: WipCandidateSort, producedOn: string | null) =>
     ['material-input-scan', 'wip-candidates', workOrderId, sort, producedOn] as const,
@@ -206,6 +208,37 @@ export type IssuedLotRow = components['schemas']['IssuedLotRow'];
  * 이 W/O 로 출고된 자재 LOT(피처 020 계약 §4, POP `can_input_material`). 셈(남은 양 · 투입 상태)은 서버가 한다 —
  * 관리웹 최종 마감 화면과 같은 값이다. `enabled` 가 거짓이면(스캔 미사용 공정 등) 부르지 않는다.
  */
+/** 목록 줄에 쓰는 LOT 번호·품목. */
+export interface RecordedLotLabel {
+  lotId: number;
+  lotNo: string;
+  itemId: number;
+}
+
+/**
+ * 수령·스캔 목록에 없는 «투입된» LOT 의 번호·품목(omf-all-around#479 실검증 — 화면을 다시 열어도 투입된 자재가
+ * 목록에 다 보여야 한다). 투입 목록 응답에는 LOT 번호가 없어(I-10 §5-1 표시 라벨 미적재) LOT 을 따로 읽는다.
+ * 못 읽은 LOT 은 줄을 만들지 않는다(표시만).
+ */
+export const useRecordedLotLabels = (lotIds: readonly number[]): RecordedLotLabel[] => {
+  const { client } = useApiClient();
+
+  return useQueries({
+    queries: lotIds.map((lotId) => ({
+      queryKey: materialInputScanKeys.lot(lotId),
+      staleTime: Infinity,
+      queryFn: async (): Promise<RecordedLotLabel> => {
+        const data = await runRequest(() =>
+          client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } }),
+        );
+        return { lotId, lotNo: data.lot.lotNo, itemId: data.lot.itemId };
+      },
+    })),
+    combine: (results) =>
+      results.flatMap((result) => (result.data === undefined ? [] : [result.data])),
+  });
+};
+
 export const useIssuedLots = (workOrderId: number | null, enabled: boolean) => {
   const { client } = useApiClient();
 
