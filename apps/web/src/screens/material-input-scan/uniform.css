@@ -536,7 +536,14 @@ body:has(.mi-wip-pick [aria-haspopup='dialog'][aria-expanded='true'])
   color: var(--pu-ok);
 }
 
-/* 투입 대기 LOT — 제목 · 회색 건수, 위에 가는 줄. */
+/*
+ * 투입 대기 LOT — 제목 · 회색 건수, 위에 가는 줄. 투입 목록이 비었을 때 그 빈 안내가 높이를 차지해 아래 LOT 줄이
+ * 잘렸다 — 아래 목록이 있으면 빈 안내의 위아래 여백을 줄인다.
+ */
+.mi-list-body:has(> .mi-issued) .mi-list-area > .pu-empty {
+  padding-block: 8px;
+}
+
 .mi-issued {
   border-top: 1px solid var(--pu-line-2);
   padding-top: 10px;
