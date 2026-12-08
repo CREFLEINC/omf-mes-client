@@ -2958,6 +2958,60 @@ describe('ProductionFlowScreen 불량', () => {
     expect(screen.queryByText(t.flow.work.planReached)).not.toBeInTheDocument();
   });
 
+  /*
+   * omf-all-around#477 — 작업을 끝내 LOT 이 없으면(마감된 LOT 이 있음) 불량 칸을 펼치지 않고 [작업지시 마감]으로
+   * 이끈다. [불량 등록]을 누르면 종전처럼 불량 줄 1개가 미리 선 불량 칸이 열린다.
+   */
+  it('마감된 LOT 이 있고 남은 LOT 이 없으면 불량 칸을 접고 [불량 등록]으로 연다', async () => {
+    const user = userEvent.setup();
+    const lotsByState: StubRoute = {
+      match: (request) => pathOf(request) === '/trace/lots',
+      respond: (request) =>
+        new URL(request.url).searchParams.get('completed') === 'true'
+          ? jsonResponse({
+              items: [
+                {
+                  lotId: 9001,
+                  lotNo: 'LOT-DONE-01',
+                  itemId: 101,
+                  lotTypeCode: 'PRODUCTION',
+                  plantId: 1,
+                  initialQty: 12,
+                  uomId: 1,
+                  sourceTypeCode: 'WORK_ORDER',
+                  sourceId: WORK_ORDER_ID,
+                  statusCode: 'COMPLETED',
+                  workOrderSequenceNo: 1,
+                  workOrderLotCount: 1,
+                },
+              ],
+              page: { page: 1, size: 20, total: 1 },
+            })
+          : jsonResponse({ items: [], page: { page: 1, size: 20, total: 0 } }),
+    };
+    renderScreen([], [lotsByState, ...defectRoutes]);
+
+    expect(
+      await within(actionBarNow()).findByRole('button', { name: t.flow.woClose.button }),
+    ).toBeInTheDocument();
+    const open = await screen.findByRole('button', { name: t.flow.defects.saveOnly });
+    expect(screen.queryByRole('region', { name: t.flow.defects.title })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: t.flow.work.steps.defect }),
+    ).not.toBeInTheDocument();
+
+    await user.click(open);
+
+    const defects = await screen.findByRole('region', { name: t.flow.defects.title });
+    expect(await within(defects).findAllByRole('listitem')).toHaveLength(1);
+    expect(
+      screen.getByRole('group', { name: messages.popUniform.keypad.region }),
+    ).toHaveTextContent(t.flow.defects.row(1));
+    expect(
+      within(actionBarNow()).getByRole('button', { name: t.flow.woClose.button }),
+    ).toBeInTheDocument();
+  });
+
   /* 넣을 LOT이 없어도(마지막 LOT을 마감한 뒤 등) 불량만은 등록할 수 있다. */
   it('생산할 LOT이 없어도 불량만 저장할 수 있다', async () => {
     const writes: Request[] = [];
