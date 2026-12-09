@@ -65,6 +65,7 @@ export const common: Translated<typeof ko.common> = {
     noWorker: 'Hãy xác nhận mã nhân viên trước',
     signIn: 'Xác nhận mã NV',
     changeWorker: 'Đổi người dùng',
+    terminalWarehouse: (warehouse: string) => `Kho của thiết bị ${warehouse}`,
     exit: {
       title: 'Thoát ứng dụng?',
       cancel: 'Hủy',
