@@ -764,7 +764,6 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
     expect(
       within(sheet).getByText(t.complete.pickedItem('커버 플레이트', '150', '180', '30')),
     ).toBeTruthy();
-    expect(within(sheet).getByText(t.complete.leftover)).toBeTruthy();
 
     await user.click(within(sheet).getByRole('button', { name: t.complete.issue }));
 

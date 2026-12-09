@@ -149,9 +149,9 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
       completionWorker: (name: string, device: string): string =>
         device === '' ? `Công nhân ${name}` : `Công nhân ${name} (${device})`,
       excessPlanned: (qty: string): string =>
-        `Xuất nguyên LOT nên dự kiến xuất nhiều hơn yêu cầu ${qty}. Vật tư dùng còn dư hãy trả lại, hoặc hủy khi chốt cuối W/O.`,
+        `Xuất nguyên LOT nên dự kiến xuất nhiều hơn yêu cầu ${qty}.`,
       excessIssued: (qty: string): string =>
-        `Xuất nguyên LOT nên đã xuất nhiều hơn yêu cầu ${qty}. Vật tư dùng còn dư hãy trả lại, hoặc hủy khi chốt cuối W/O.`,
+        `Xuất nguyên LOT nên đã xuất nhiều hơn yêu cầu ${qty}.`,
     },
     history: 'Lịch sử',
     itemsTab: 'Vật tư yêu cầu',

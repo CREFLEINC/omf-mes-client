@@ -163,9 +163,9 @@ export const materialIssueStatus = {
       completionWorker: (name: string, device: string): string =>
         device === '' ? `작업자 ${name}` : `작업자 ${name}(${device})`,
       excessPlanned: (qty: string): string =>
-        `LOT 을 통째로 내보내서 요청보다 ${qty} 더 나갈 예정입니다. 쓰고 남은 자재는 반납하거나, W/O 최종 마감 때 폐기로 처리해 주세요.`,
+        `LOT 을 통째로 내보내서 요청보다 ${qty} 더 나갈 예정입니다.`,
       excessIssued: (qty: string): string =>
-        `LOT 을 통째로 내보내서 요청보다 ${qty} 더 나갔습니다. 쓰고 남은 자재는 반납하거나, W/O 최종 마감 때 폐기로 처리해 주세요.`,
+        `LOT 을 통째로 내보내서 요청보다 ${qty} 더 나갔습니다.`,
     },
     history: '이력',
     /** 상세 아래 탭(사용자 결정 2026-12-09 시안 C) — 요청 품목 | 이력 N. */

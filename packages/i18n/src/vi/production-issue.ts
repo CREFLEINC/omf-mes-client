@@ -118,8 +118,6 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
     pickedLots: (lots: number) => `${String(lots)} LOT đã lấy`,
     pickedItem: (itemName: string, requested: string, issued: string, excess: string) =>
       `${itemName} yêu cầu ${requested} → xuất ${issued} (vượt ${excess})`,
-    leftover:
-      'Vật tư dư được xử lý bằng trả tại hiện trường, trả kho hoặc hủy sau sử dụng khi đóng cuối',
     blockedTitle: 'Không xuất kho được',
     incomplete: 'Phiếu đã bắt đầu lấy hàng phải lấy đủ tất cả vật tư mới xuất kho được',
     remaining: 'Còn lấy',

@@ -128,7 +128,6 @@ export const productionIssue = {
     pickedLots: (lots: number) => `피킹한 LOT ${String(lots)} 개`,
     pickedItem: (itemName: string, requested: string, issued: string, excess: string) =>
       `${itemName} 요청 ${requested} → 출고 ${issued}(초과 ${excess})`,
-    leftover: '남는 자재는 현장 반납, 창고 반납, 최종 마감의 사용 후 폐기로 정리합니다',
     blockedTitle: '출고할 수 없습니다',
     incomplete: '피킹을 시작한 지시서는 모든 자재를 피킹해야 출고할 수 있습니다',
     remaining: '피킹할 수량',
