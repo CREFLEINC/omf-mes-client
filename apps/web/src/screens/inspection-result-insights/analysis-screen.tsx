@@ -156,7 +156,6 @@ const AnalysisBoard = ({
               filters={scoped}
               period={{ from: filters.from, to: filters.to }}
               group={group}
-              process={lookups.process}
               enabled
             />
           )}

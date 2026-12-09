@@ -185,38 +185,6 @@ export const useDefectRecords = (
   });
 };
 
-export interface LotBrief {
-  lotNo: string;
-  itemId: number;
-}
-
-/**
- * 불량 기록 줄의 LOT 번호 · 품목 — 기록은 LOT 번호(id)만 싣는다. 줄에 보이는 LOT 만 단건으로 받는다.
- * 못 받은 LOT 은 빠진다(칸은 「—」). `settled` 는 모두 받았거나 실패로 끝났는지 — 품목으로 거를 때 기다린다.
- */
-export const useLotBriefs = (
-  lotIds: readonly (number | undefined)[],
-): { lots: Map<number, LotBrief>; settled: boolean } => {
-  const { client } = useApiClient();
-  const ids = [...new Set(lotIds.filter((id): id is number => id !== undefined))];
-  const results = useQueries({
-    queries: ids.map((lotId) => ({
-      queryKey: ['inspection-result-insights', 'lot', lotId],
-      queryFn: () =>
-        runRequest(() => client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } })),
-      staleTime: 5 * 60_000,
-    })),
-  });
-  const lots = new Map<number, LotBrief>();
-  results.forEach((result, index) => {
-    const lot = result.data?.lot;
-    const id = ids[index];
-    if (lot !== undefined && id !== undefined)
-      lots.set(id, { lotNo: lot.lotNo, itemId: lot.itemId });
-  });
-  return { lots, settled: results.every((result) => !result.isPending) };
-};
-
 export const useInspectionResultDetail = (
   inspectionResultId: number | null,
 ): UseQueryResult<InspectionResult> => {

@@ -146,9 +146,7 @@ export interface DefectRecordScope {
   detectionProcessId?: number;
 }
 
-/**
- * 고른 불량의 기록 — 분포와 같은 기간 · 출처로 좁힌다. ⚠ 이 목록은 품목 조건을 받지 않는다(계약) — 품목은 화면이 LOT 의 품목으로 거른다.
- */
+/** 고른 불량의 기록 — 분포와 같은 기간 · 출처 · 품목으로 좁힌다(품목 조건은 서버 #1314 부터). */
 export const toDefectRecordListQuery = (
   filters: InspectionInsightFilters,
   scope: DefectRecordScope,
@@ -163,6 +161,8 @@ export const toDefectRecordListQuery = (
   if (scope.occurrenceProcessId !== undefined)
     query.occurrenceProcessId = scope.occurrenceProcessId;
   if (scope.detectionProcessId !== undefined) query.detectionProcessId = scope.detectionProcessId;
+  const itemId = toIdentifier(filters.itemId);
+  if (itemId !== undefined) query.itemId = itemId;
   if (filters.inspectionTypeCode !== '') query.sourceCode = filters.inspectionTypeCode;
   return query;
 };
