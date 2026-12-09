@@ -69178,6 +69178,8 @@ export interface components {
       defects?: components['schemas']['ProductionResultDefect'][];
       /** @example 값 */
       remarks?: string;
+      /** @description 실적 등록 · 정정 응답에만 실린다 — 이 실적을 쓴 뒤의 작업지시 진척(W/O 상세 progress 와 같은 모양). 목록 · 단건 조회에는 없다 */
+      workOrderProgress?: components['schemas']['WorkOrderProgress'];
     };
     ProductionResultDefectInput: {
       /**

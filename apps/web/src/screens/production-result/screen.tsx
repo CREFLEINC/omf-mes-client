@@ -136,7 +136,7 @@ import {
   parseGoodQty,
   remainingQty,
 } from './quantity-draft';
-import { useProcessDefectCodes, useWorkOrder } from './queries';
+import { applyResultProgress, useProcessDefectCodes, useWorkOrder } from './queries';
 import './uniform.css';
 import { buildSaveBody } from './save-request';
 import { useUomLookup } from './uom-lookup';
@@ -842,7 +842,16 @@ export const ProductionFlowScreen = () => {
     openSession.refetch();
   };
 
-  const onResultApplied = (outboxEntry: OutboxEntry): void => {
+  /**
+   * ⛔ **쓰기가 먹은 뒤 잔여 · 달성 판정을 맞춘다**(#1093 ④). 잔여수량은 작업지시의 진척에서 오는데 이 쓰기는 큐를
+   *    통해 나가므로 그 결과가 저절로 캐시에 반영되지 않는다. 응답에 진척이 실려 오면 그 값을 바로 넣고(서버 #1305 —
+   *    같은 거래에서 셈한 값), 없으면(옛 멱등 기록의 재전송 · 옛 서버) 다시 읽는다.
+   */
+  const syncWorkOrderProgress = (result: ProductionResult): void => {
+    if (!applyResultProgress(queryClient, result)) void workOrder.refetch();
+  };
+
+  const onResultApplied = (outboxEntry: OutboxEntry, result: ProductionResult): void => {
     /* 저장이 서버에 닿았다 — 유형별 누적을 다시 읽는다. */
     void workOrderResults.refetch();
     /* 이 저장에 실린 불량 줄만 비운다 — 앞서 쌓인 다른 항목이 적용될 때 지금 치는 줄을 지우지 않게. */
@@ -858,8 +867,8 @@ export const ProductionFlowScreen = () => {
     const allocation = outboxEntry.body.lotAllocations?.[0];
     const lotId = allocation?.lotId;
     if (lotId === undefined) {
-      /* 불량만 적은 실적이다 — 라벨로 이어지지 않는다. 잔여만 다시 읽는다. */
-      void workOrder.refetch();
+      /* 불량만 적은 실적이다 — 라벨로 이어지지 않는다. 잔여만 맞춘다. */
+      syncWorkOrderProgress(result);
       return;
     }
 
@@ -871,12 +880,7 @@ export const ProductionFlowScreen = () => {
     setOutputPhase('issuing');
     /* 실적이 붙었으니 LOT 의 미달·정상 판정이 바뀐다 — 마감 때 낡은 판정으로 사유를 묻지 않게 다시 읽는다. */
     void lotDetail.refetch();
-    /*
-     * ⛔ **쓰기가 먹은 뒤 요약을 다시 읽는다**(#1093 ④). 잔여수량은 작업지시의 진척에서 오는데
-     *    이 쓰기는 큐를 통해 나가므로 그 결과가 저절로 캐시에 반영되지 않는다 — 다시 읽지
-     *    않으면 방금 올린 수량이 화면의 잔여에 없고, 작업자는 **새로 고쳐야** 맞는 값을 본다.
-     */
-    void workOrder.refetch();
+    syncWorkOrderProgress(result);
   };
 
   const outbox = useOutbox({ onApplied: onResultApplied });

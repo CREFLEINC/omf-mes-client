@@ -1,4 +1,4 @@
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, type QueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
@@ -99,6 +99,31 @@ export const useWorkOrder = (workOrderId: number | null): UseQueryResult<WorkOrd
       );
     },
   });
+};
+
+/**
+ * 실적 등록 · 정정 응답에 실려 온 작업지시 진척을 캐시에 바로 넣는다(서버 #1305). 같은 거래에서 셈한 값이라 다시
+ * 읽기보다 먼저 맞는다 — [작업지시 마감]이 실적 직후 바로 선다(2026-12-09 마감 버튼 늦게 선 버그).
+ *
+ * 응답에 진척이 없으면(배포 전 멱등 기록의 재전송 · 옛 서버) 아무것도 하지 않고 거짓을 돌려준다 — 부르는 쪽이 다시 읽는다.
+ */
+export const applyResultProgress = (
+  queryClient: QueryClient,
+  result: { workOrderId: number; workOrderProgress?: WorkOrder['progress'] } | undefined,
+): boolean => {
+  const progress = result?.workOrderProgress;
+
+  if (result === undefined || progress === undefined) return false;
+
+  const key = productionResultKeys.workOrder(result.workOrderId);
+
+  if (queryClient.getQueryData<WorkOrder>(key) === undefined) return false;
+
+  queryClient.setQueryData<WorkOrder>(key, (old) =>
+    old === undefined ? old : { ...old, progress },
+  );
+
+  return true;
 };
 
 /**
