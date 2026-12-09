@@ -68,6 +68,16 @@ export const usePlantOptions = (): LookupResult => {
   };
 };
 
+/**
+ * 사용 공정 줄의 표시 글 — 공정 목록에서 찾으면 「코드 · 이름」, 못 찾으면 서버가 준 이름.
+ * 공정 이름은 겹칠 수 있어 코드를 함께 보인다(사용자 지시 2026-12-09). 서버의 단말 공정 줄에는 코드가 없다.
+ */
+export const processLabelOf = (
+  entries: readonly LookupEntry[],
+  row: { processId: number; processName: string },
+): string =>
+  entries.find((entry) => entry.value === String(row.processId))?.label ?? row.processName;
+
 /** 표에 더할 공정. **쓰지 않는 공정도 고를 수 있어야 한다** — 새로 여는 자리가 여기다. */
 export const useProcessOptions = (): LookupResult => {
   const { client } = useApiClient();

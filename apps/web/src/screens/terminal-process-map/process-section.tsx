@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { addProcesses, removeProcess, type GridDraft } from './grid-draft';
 import { LoadErrorBanner } from './load-error-banner';
-import { lookupNote, type LookupResult } from './lookups';
+import { lookupNote, processLabelOf, type LookupResult } from './lookups';
 import { ProcessGrid } from './process-grid';
 import { ProcessPickerDialog } from './process-picker-dialog';
 
@@ -111,6 +111,7 @@ export const ProcessSection = ({
               rows={grid}
               rowErrors={rowErrors}
               disabled={disabled}
+              labelOf={(row) => processLabelOf(processes.entries, row)}
               onRemove={(processId) => {
                 onGridChange(removeProcess(grid, processId));
               }}

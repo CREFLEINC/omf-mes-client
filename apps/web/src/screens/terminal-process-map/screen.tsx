@@ -46,6 +46,7 @@ import { LoadErrorBanner } from './load-error-banner';
 import {
   codeSelectOptions,
   lookupNote,
+  processLabelOf,
   usePlantOptions,
   useProcessOptions,
   useTerminalCodeNames,
@@ -592,7 +593,7 @@ export const TerminalProcessMapScreen = () => {
 
     if (selected === null) return <Skeleton variant="rect" height="12rem" />;
 
-    /* 단말 정보 표의 사용 공정 — 어디서든 사용이면 「전체 공정」, 아니면 공정 이름을 쉼표로. */
+    /* 단말 정보 표의 사용 공정 — 어디서든 사용이면 「전체 공정」, 아니면 「코드 · 이름」을 쉼표로(사용자 지시 2026-12-09). */
     const processesText = selected.isAnyProcess
       ? t.terminal.allProcesses
       : processRows.isError
@@ -601,7 +602,7 @@ export const TerminalProcessMapScreen = () => {
           ? ''
           : original.length === 0
             ? t.list.notAvailable
-            : original.map((row) => row.processName).join(', ');
+            : original.map((row) => processLabelOf(processes.entries, row)).join(', ');
 
     return (
       <>

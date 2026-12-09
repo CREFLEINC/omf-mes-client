@@ -624,6 +624,33 @@ describe('TerminalProcessMapScreen 사용 공정 저장 (omf-all-around#402 1단
     expect(puts).toHaveLength(0);
   });
 
+  it('공정 이름이 겹쳐도 가를 수 있게 단말 정보 표 · 수정 창에 「코드 · 이름」으로 보인다', async () => {
+    routes.unshift({
+      match: (request) => path(request) === '/mdm/processes',
+      respond: () =>
+        jsonResponse(
+          page([
+            { processId: 11, processCode: 'P11', processName: '합성 사출', isActive: true },
+            { processId: 12, processCode: 'P12', processName: '합성 사출', isActive: true },
+          ]),
+        ),
+    });
+    try {
+      const { user } = renderWith([processRow(11, '합성 사출'), processRow(12, '합성 사출')]);
+
+      await screen.findByRole('rowheader', { name: t.panes.grid });
+      await waitFor(() =>
+        expect(processesCell()).toHaveTextContent('P11 · 합성 사출, P12 · 합성 사출'),
+      );
+
+      const dialog = await openEdit(user);
+      expect(within(dialog).getByText('P11 · 합성 사출')).toBeInTheDocument();
+      expect(removeButton('P12 · 합성 사출')).toBeInTheDocument();
+    } finally {
+      routes.shift();
+    }
+  });
+
   it('어디서든 사용 가능한 단말은 정보 표에 「전체 공정」, 수정 창은 공정 표 · 공정 추가를 감춘다', async () => {
     const { user } = renderWith([processRow(11, '합성 사출')], undefined, { isAnyProcess: true });
 
