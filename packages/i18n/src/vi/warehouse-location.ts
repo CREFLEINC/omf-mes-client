@@ -107,6 +107,7 @@ export const warehouseLocation: Translated<typeof ko.warehouseLocation> = {
     warehouseType: 'Loại kho',
     isExternal: 'Kho bên ngoài',
     isDefect: 'Kho hàng lỗi',
+    replenishSource: 'Kho vật tư liên kết',
 
     isActive: 'Trạng thái sử dụng',
     warehouse: 'Kho',
@@ -117,6 +118,7 @@ export const warehouseLocation: Translated<typeof ko.warehouseLocation> = {
   },
   values: {
     selectPlaceholder: 'Chọn',
+    noReplenishSource: 'Không chỉ định',
     currentParentOutsideList: 'Vị trí cấp trên hiện tại (ngoài danh sách tra cứu)',
     /** 미사용 항목을 선택지에 남길 때 라벨 뒤에 붙인다. */
     inactiveSuffix: ' (ngừng dùng)',

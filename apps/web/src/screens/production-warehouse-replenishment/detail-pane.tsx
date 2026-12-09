@@ -192,7 +192,6 @@ const DetailBody = ({
   const picked = pickedNotIssued(lines);
   const uom = lines.length === 1 ? (lines[0]?.uomCode ?? '') : '';
   const closedEntry = history.data?.find((entry) => entry.eventCode === 'CLOSED');
-  const waiting = request.goodsIssues.filter((issue) => !issue.received).length;
 
   const notice = (() => {
     if (request.releaseFailed) {
@@ -417,12 +416,10 @@ const DetailBody = ({
             content:
               tab === 'issues' ? (
                 <div className="material-issue-status-tab-body">
-                  {/* 수령은 현장 PDA 가 원칙 · 수령은 도착만 기록한다 — 옛 도착 대기 보기의 ⓘ(#472 사용자 지시). */}
-                  <p className="field-note replenishment-issues-note">
-                    {request.goodsIssues.length > 0 &&
-                      td.goodsIssues.count(request.goodsIssues.length, waiting)}
-                    <InfoTip text={`${t.arrival.pdaNote}\n${t.arrival.footNote}`} />
-                  </p>
+                  {/*
+                   * 건수는 탭 이름에, 도착 대기는 수령 열 칩에 이미 있어 표 위 「N장 ⓘ」 줄을 걷었다(사용자 지적 2026-12-09).
+                   * 수령은 현장 PDA 가 원칙이라는 ⓘ(#472)는 [수령] 단추가 있는 처리 열 머리로 옮겼다.
+                   */}
                   {request.goodsIssues.length === 0 ? (
                     <p className="field-note">{td.goodsIssues.empty}</p>
                   ) : (
@@ -434,7 +431,12 @@ const DetailBody = ({
                             <th scope="col">{td.goodsIssues.issuedAt}</th>
                             <th scope="col">{td.goodsIssues.elapsed}</th>
                             <th scope="col">{td.goodsIssues.received}</th>
-                            <th scope="col">{td.goodsIssues.action}</th>
+                            <th scope="col">
+                              <span className="replenishment-th-tip">
+                                {td.goodsIssues.action}
+                                <InfoTip text={`${t.arrival.pdaNote}\n${t.arrival.footNote}`} />
+                              </span>
+                            </th>
                           </tr>
                         </thead>
                         <tbody>

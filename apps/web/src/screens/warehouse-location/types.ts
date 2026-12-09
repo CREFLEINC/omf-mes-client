@@ -26,6 +26,8 @@ export interface WarehouseFormValues {
   warehouseTypeCode: string;
   isExternal: boolean;
   isDefect: boolean;
+  /** 연결 자재 창고(생산창고만 · 사용자 결정 2026-12-09). 빈 글이면 지정 안 함. */
+  replenishSourceWarehouseId: string;
 }
 
 /**
@@ -49,6 +51,8 @@ export interface LookupOptions {
   businessUnits: { value: string; label: string }[];
   warehouseTypes: { value: string; label: string }[];
   reissueReasons: { value: string; label: string }[];
+  /** 연결 자재 창고로 고를 수 있는 창고 — 맨 앞은 「지정 안 함」. 생산창고가 아니면 빈 목록. */
+  replenishSources: { value: string; label: string }[];
 }
 
 /**

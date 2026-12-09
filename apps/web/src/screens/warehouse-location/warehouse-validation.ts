@@ -15,6 +15,7 @@ export const WAREHOUSE_FORM_FIELDS: readonly string[] = [
   'warehouseTypeCode',
   'isExternal',
   'isDefect',
+  'replenishSourceWarehouseId',
 ];
 
 /**

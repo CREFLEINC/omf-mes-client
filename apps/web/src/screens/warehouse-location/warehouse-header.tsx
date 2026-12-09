@@ -74,6 +74,13 @@ export const WarehouseHeader = ({ values, isActive, lookups, onEdit }: Warehouse
           <span key={text}>{text}</span>
         ))}
         {/* 창고 위치 코드(#292) — 이 창고의 모든 위치 코드 앞에 붙고 바꿀 수 없다. */}
+        {/* 생산창고의 짝 자재 창고 — 정해 두었을 때만. */}
+        {values.replenishSourceWarehouseId !== '' && (
+          <dl>
+            <dt>{t.fields.replenishSource}</dt>
+            <dd>{labelOf(lookups.replenishSources, values.replenishSourceWarehouseId)}</dd>
+          </dl>
+        )}
         {values.locationPrefix !== '' && (
           <dl>
             <dt>{t.locationPrefix.label}</dt>

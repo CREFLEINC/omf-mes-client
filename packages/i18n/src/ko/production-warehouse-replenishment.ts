@@ -39,7 +39,8 @@ export const productionWarehouseReplenishment = {
     datePlaceholder: '날짜 선택',
   },
   request: {
-    title: '보충 요청 작성',
+    /* 작성 · 등록 단추는 「출고 요청」(탭 이름 「자재 창고 출고」와 짝, 사용자 지시 2026-12-09). */
+    title: '출고 요청 작성',
     lead: '자재 창고에 W/O 없이 자재를 요청합니다. 만들면 바로 자재 창고 피킹 목록에 나갑니다.',
     productionWarehouse: '생산 창고',
     warehousePlaceholder: '생산 창고를 선택하세요',
@@ -89,7 +90,7 @@ export const productionWarehouseReplenishment = {
     loadBelowNone: '보충 기준에 해당하는 품목이 없습니다.',
     loadNoManaged: '등록된 관리 품목이 없습니다.',
     splitNote: '출고 창고가 다른 줄은 요청이 나뉩니다.',
-    submit: '보충 요청',
+    submit: '출고 요청',
     submitBlocked: '필수 항목을 입력해주세요.',
     conflict:
       '자재 창고에 남은 수량이 없어 요청하지 못했습니다. 다른 생산 창고의 보충 요청이 먼저 잡아 둔 양은 가져가지 않습니다. 양을 돌려야 하면 그 요청을 취소하거나 잔량 마감하세요.',
@@ -137,8 +138,8 @@ export const productionWarehouseReplenishment = {
     empty: '창고 보충 요청이 없습니다',
     emptyUnreceived: '도착 대기 중인 요청이 없습니다',
     pickLabel: (no: string): string => `${no} 상세 보기`,
-    /** 목록 제목 줄 「+ 보충 요청」 — 오른쪽 칸에 작성 양식을 연다. */
-    addTarget: '보충 요청',
+    /** 목록 제목 줄 「+ 출고 요청」 — 오른쪽 칸에 작성 양식을 연다. */
+    addTarget: '출고 요청',
     itemCount: (count: number): string => `${String(count)}품목`,
     receipt: (received: number, issued: number): string => `${String(received)}/${String(issued)}`,
   },
@@ -174,11 +175,7 @@ export const productionWarehouseReplenishment = {
       received: '수령',
       receivedYes: '받음',
       receivedNo: '도착 대기',
-      empty: '아직 나간 출고가 없습니다.',
-      count: (issued: number, waiting: number): string =>
-        waiting === 0
-          ? `${String(issued)}장`
-          : `${String(issued)}장 · 도착 대기 ${String(waiting)}장`,
+      empty: '출고 전표가 없습니다',
       elapsed: '경과',
       action: '처리',
       /** 받지 않은 출고 줄의 예외 수령(PDA 를 쓸 수 없을 때). */
@@ -417,8 +414,9 @@ export const productionWarehouseReplenishment = {
     created: (count: number): string => (count > 0 ? `요청 ${String(count)}장` : '요청 없음'),
     skipped: (count: number, detail: string): string => `건너뜀 ${String(count)}(${detail})`,
     skippedPart: (name: string, count: number): string => `${name} ${String(count)}`,
-    noItems: '관리 품목 없음',
-    allAbove: '모든 관리 품목이 보충 불필요',
+    /* 관리 품목도, 3근무일 안 W/O 출고 예정 품목도 없을 때(서버 #1315). */
+    noItems: '대상 품목 없음',
+    allAbove: '보충할 품목 없음',
     showLog: '기록 보기',
     showLogLabel: (name: string): string => `${name} 실행 기록 보기`,
     loadFailed: '실행 기록을 불러오지 못했습니다.',
@@ -430,7 +428,7 @@ export const productionWarehouseReplenishment = {
     statusDone: '완료',
     statusFailed: '실패',
     checked: (checked: number, below: number): string =>
-      `관리 품목 ${String(checked)} 중 보충 필요 ${String(below)}`,
+      `대상 품목 ${String(checked)} 중 보충 필요 ${String(below)}`,
     failedText: (error: string): string => `실행 중 오류: ${error}`,
     noRerun: '정해진 시각 실행은 오늘 다시 돌지 않습니다. 필요하면 [지금 실행]을 누르세요.',
     widthGrip: '실행 기록 창 폭 조절',
@@ -446,6 +444,14 @@ export const productionWarehouseReplenishment = {
       requested: '요청',
       shortage: '부족',
       requestNo: '요청번호',
+      /* 왜 본 품목인가(서버 `basisCode`) · 3근무일 안 W/O 가 이 생산 창고에서 가져갈 양(`demandQty`). */
+      basis: '구분',
+      demand: 'W/O 출고 예정',
+    },
+    basis: {
+      MANAGED: '관리 품목',
+      DEMAND: 'W/O',
+      BOTH: '관리 품목 · W/O',
     },
     results: {
       CREATED: '요청함',

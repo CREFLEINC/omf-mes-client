@@ -6,6 +6,7 @@ import {
   IconButton,
   Radio,
   RadioGroup,
+  TextArea,
   TextField,
   useToast,
 } from '@crefle/web-ui';
@@ -520,8 +521,11 @@ export const RequestForm = ({
         </section>
         <div className="replenishment-remarks">
           <div className="field-cell">
-            <TextField
+            {/* 여러 줄 비고(사용자 지시 2026-12-09) — 바탕은 생산 창고 선택 칸과 같은 색(app.css). */}
+            <TextArea
               label={tr.remarks}
+              rows={3}
+              fullWidth
               value={remarks}
               onChange={(event) => setRemarks(event.target.value)}
             />
