@@ -361,6 +361,11 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
      * 그런 줄이 있는 요청에만 칸을 낸다 — 생산 창고가 없는 공장 · 이미 다 있는 요청에 빈 칸을 늘리지 않는다.
      */
     const showIncoming = lines.some((line) => (line.incomingQty ?? 0) > 0);
+    /*
+     * 「이관 받음」 — 이 작업지시가 같은 라인의 앞 작업지시에서 이관 받은 양(서버 `transferredInQty` · 사용자 결정 2026-12-10).
+     * 요청 수량은 소요 전량 그대로이고, 창고가 더 내보낼 양만 이만큼 준다. 이관 받은 것이 있는 요청에만 칸을 낸다.
+     */
+    const showTransferredIn = lines.some((line) => (line.transferredInQty ?? 0) > 0);
 
     return (
       <div className="material-issue-status-detail">
@@ -523,6 +528,9 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
                                 <th scope="col">{t.detail.lines.outstanding}</th>
                               </>
                             )}
+                            {showTransferredIn ? (
+                              <th scope="col">{t.detail.lines.transferredIn}</th>
+                            ) : null}
                             {showIncoming ? <th scope="col">{t.detail.lines.incoming}</th> : null}
                             <th scope="col">{t.detail.lines.shortage}</th>
                             {wholeLot ? (
@@ -579,6 +587,13 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
                                     </td>
                                   </>
                                 )}
+                                {showTransferredIn ? (
+                                  <td data-align="end">
+                                    {(line.transferredInQty ?? 0) > 0
+                                      ? formatQty(line.transferredInQty ?? 0)
+                                      : ''}
+                                  </td>
+                                ) : null}
                                 {showIncoming ? (
                                   <td data-align="end">
                                     {(line.incomingQty ?? 0) > 0
@@ -600,7 +615,7 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
                                   line={line}
                                   picking={lines.some((each) => (each.pickedQty ?? 0) > 0)}
                                   qtyColumn={4}
-                                  columns={showIncoming ? 9 : 8}
+                                  columns={8 + (showIncoming ? 1 : 0) + (showTransferredIn ? 1 : 0)}
                                 />
                               ) : null}
                             </Fragment>

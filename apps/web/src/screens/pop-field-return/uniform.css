@@ -88,3 +88,46 @@
   flex-direction: column;
   gap: 6px;
 }
+
+/* ── 이관(서버 #1325 · #1326) ── */
+
+/* 받을 작업지시 줄의 둘째 줄: 품목(줄임) · 계획 시작 · 소요(오른쪽 끝). */
+.pfr-target-sub {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.pfr-target-item {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfr-target-sub > :not(.pfr-target-item) {
+  flex: none;
+}
+
+/*
+ * 이관 한 줄: [이관 보냄|이관 받음] LOT 수량 상대 작업지시. LOT 번호는 자르지 않는다 — 폭이 모자라면(1024) 상대 작업지시가
+ * 아래 줄로 내려간다.
+ */
+.pfr-transfer-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+  flex: 1 1 0;
+}
+
+.pfr-transfer-lot {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.pfr-transfer-wo {
+  color: var(--pu-text-2);
+}

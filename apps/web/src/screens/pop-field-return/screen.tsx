@@ -30,16 +30,25 @@ import { toApiError } from '../../patterns/request';
 import { describeRecordError } from '../material-input-scan/record-error';
 import { readWorkOrderId } from '../material-input-scan/screen-params';
 import {
+  canTransfer,
   findIssuedLot,
   issuedLotsOf,
   parseReturnQty,
   returnQtyProblemOf,
   returnableOf,
+  transferLinesOf,
   workOrderStateOf,
   type IssuedLotRow,
+  type TransferLine,
 } from './lines';
 import { useFieldReturnCancel, useFieldReturnCreate } from './mutations';
-import { useFieldReturnLots, useFieldReturnWorkOrder, useFieldReturnWorkOrders } from './queries';
+import {
+  useFieldReturnLots,
+  useFieldReturnTransfers,
+  useFieldReturnWorkOrder,
+  useFieldReturnWorkOrders,
+} from './queries';
+import { TransferTo, type Transferred } from './transfer';
 import './uniform.css';
 import { localName } from '../../patterns/master-name';
 
@@ -74,7 +83,8 @@ export const fieldReturnErrorText = (cause: unknown, fallback: string): string =
  *    │ [자재 LOT 스캔]            │ 반납 수량 *                        │
  *    │ 이 작업지시로 나간 자재 LOT │ [  15 ] EA  반납 가능 100 EA       │
  *    │  LOT · 출고 · 반납 · 반납 가능 │ [키패드]                          │
- *    └ 작업 줄: [W/O 바꾸기]                               [반납 처리] ┘
+ *    └ 작업 줄: [W/O 바꾸기]          [다음 작업지시로 이관] [반납 처리] ┘
+ * ③ 다음 작업지시로 이관 — 받을 작업지시 · 이관할 수량(`transfer.tsx`)
  * ```
  *
  * ⭐ 재고는 움직이지 않는다 — 그 W/O 소모 계산에서만 반납으로 잡힌다. 창고로 가져간 자재는 창고가 019 반납 입고로 받는다.
@@ -205,10 +215,11 @@ interface Registered {
   qtyText: string;
 }
 
-/** ② LOT 스캔 · 수량 · 등록 · 내 등록 취소. */
+/** ② LOT 스캔 · 수량 · 등록 · 내 등록 취소 · ③ 이관으로 들어가는 자리. */
 const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: () => void }) => {
   const t = words();
-  const { workerNo } = usePopIdentity();
+  const tt = t.transfer;
+  const { workerNo, terminalCode } = usePopIdentity();
   const isOnline = usePopOnline();
   const workOrder = useFieldReturnWorkOrder(workOrderId);
   const state = workOrder.data === undefined ? null : workOrderStateOf(workOrder.data);
@@ -222,15 +233,21 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
   );
   const create = useFieldReturnCreate();
   const cancel = useFieldReturnCancel();
+  const transfers = useFieldReturnTransfers(workOrderId);
   const scanRef = useRef<HTMLInputElement>(null);
 
   const [scanText, setScanText] = useState('');
   const [selected, setSelected] = useState<IssuedLotRow | null>(null);
   const [qtyText, setQtyText] = useState('');
   const [error, setError] = useState<{ title: string; detail?: string } | null>(null);
-  const [done, setDone] = useState<string | null>(null);
+  /* 끝난 일의 알림 한 줄과 덧말 — 반납은 「창고에서 반납 입고」까지 말한다. 이관은 덧말이 없다(자재가 라인에 그대로 있다). */
+  const [done, setDone] = useState<{ text: string; detail?: string } | null>(null);
   const [mine, setMine] = useState<Registered[]>([]);
   const [cancelling, setCancelling] = useState<Registered | null>(null);
+  /* ③ 이관 — 이관할 LOT 을 들고 있는 동안 그 단계를 그린다. */
+  const [transferLot, setTransferLot] = useState<IssuedLotRow | null>(null);
+  const [sent, setSent] = useState<Transferred[]>([]);
+  const [cancellingTransfer, setCancellingTransfer] = useState<TransferLine | null>(null);
 
   const rows = issuedLotsOf(lots.data ?? []);
   /* 등록 뒤 다시 읽은 줄로 고른 LOT 을 바꿔 든다(반납 가능 양이 줄었다). */
@@ -243,6 +260,33 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
   const canSubmit =
     current !== null && problem === null && workerNo !== null && isOnline && !finalized && !isBusy;
   const workOrderNo = workOrder.data?.workOrderNo ?? '';
+  const canOpenTransfer =
+    current !== null &&
+    canTransfer(current) &&
+    workerNo !== null &&
+    isOnline &&
+    !finalized &&
+    !isBusy;
+  /*
+   * 이 작업지시의 이관 — 서버 기록을 읽었으면 그것(이관한 것 · 이관 받은 것), 못 읽었으면(단말 읽기 범위 밖) 이 화면에서
+   * 방금 이관한 것만. 취소는 이 단말이 등록한 이관에만 둔다.
+   */
+  const sentIds = new Set(sent.map((item) => item.adjustmentId));
+  const transferLines: TransferLine[] =
+    transfers.data === undefined
+      ? sent.map((item) => ({
+          adjustmentId: item.adjustmentId,
+          lotNo: item.lotNo,
+          qty: item.qty,
+          uomCode: item.uomCode,
+          direction: 'out' as const,
+          otherWorkOrderNo: item.workOrderNo,
+          mine: true,
+        }))
+      : transferLinesOf(transfers.data, workOrderId, terminalCode ?? null).map((line) => ({
+          ...line,
+          mine: line.mine || (line.direction === 'out' && sentIds.has(line.adjustmentId)),
+        }));
 
   useEffect(() => {
     if (!isBusy) scanRef.current?.focus();
@@ -281,7 +325,7 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
       {
         onSuccess: (record) => {
           const text = withUnit(qty, current.uomCode);
-          setDone(t.done(current.lotNo, text));
+          setDone({ text: t.done(current.lotNo, text), detail: t.doneDetail });
           setMine((list) => [
             ...list,
             { adjustmentId: record.adjustmentId, lotNo: current.lotNo, qtyText: text },
@@ -322,11 +366,42 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
         </PuButton>
       }
     >
+      <PuButton
+        disabled={!canOpenTransfer}
+        onClick={() => {
+          if (current !== null) setTransferLot(current);
+        }}
+      >
+        {tt.open}
+      </PuButton>
       <PuButton variant="primary" icon="check" disabled={!canSubmit} onClick={submit}>
         {create.isPending ? t.submitting : t.submit}
       </PuButton>
     </PuActionBar>
   );
+
+  if (transferLot !== null)
+    return (
+      <TransferTo
+        workOrderId={workOrderId}
+        lot={transferLot}
+        band={band}
+        errorText={fieldReturnErrorText}
+        onBack={() => {
+          setTransferLot(null);
+        }}
+        onDone={(record) => {
+          setSent((list) => [...list, record]);
+          setDone({
+            text: tt.done(record.lotNo, withUnit(record.qty, record.uomCode), record.workOrderNo),
+          });
+          setTransferLot(null);
+          setSelected(null);
+          setQtyText('');
+          setError(null);
+        }}
+      />
+    );
 
   return (
     <>
@@ -370,7 +445,8 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                 />
                 {done !== null && (
                   <PuNote tone="ok" live>
-                    {done} <small>{t.doneDetail}</small>
+                    {done.text}
+                    {done.detail !== undefined && <small> {done.detail}</small>}
                   </PuNote>
                 )}
                 <div className="pfr-lots-head">{t.lotsTitle}</div>
@@ -398,11 +474,21 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                             </span>
                           </span>
                           <span className="pu-item-sub">
-                            {t.lotLine(
-                              row.itemCode ?? '',
-                              qtyFormat.format(row.issuedQty),
-                              qtyFormat.format(row.returnedQty),
-                            )}
+                            {[
+                              t.lotLine(
+                                row.itemCode,
+                                qtyFormat.format(row.issuedQty),
+                                qtyFormat.format(row.returnedQty),
+                              ),
+                              row.transferredInQty > 0
+                                ? t.lotReceived(qtyFormat.format(row.transferredInQty))
+                                : null,
+                              row.transferredOutQty > 0
+                                ? t.lotTransferred(qtyFormat.format(row.transferredOutQty))
+                                : null,
+                            ]
+                              .filter((part) => part !== null)
+                              .join(' ')}
                           </span>
                         </button>
                       </li>
@@ -426,6 +512,43 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                           >
                             {t.cancel}
                           </PuButton>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+                {transferLines.length > 0 && (
+                  <section className="pfr-mine" aria-label={tt.listTitle}>
+                    <div className="pfr-lots-head">{tt.listTitle}</div>
+                    <ul className="pfr-mine-list">
+                      {transferLines.map((line) => (
+                        <li key={line.adjustmentId}>
+                          <span className="pfr-transfer-line">
+                            <PuChip tone={line.direction === 'out' ? 'info' : 'ok'}>
+                              {line.direction === 'out' ? tt.sent : tt.received}
+                            </PuChip>
+                            <span className="pfr-transfer-lot">{line.lotNo}</span>
+                            <span className="pfr-returnable">
+                              {withUnit(line.qty, line.uomCode)}
+                            </span>
+                            <span className="pfr-transfer-wo">
+                              {line.direction === 'out'
+                                ? tt.toWorkOrder(line.otherWorkOrderNo)
+                                : tt.fromWorkOrder(line.otherWorkOrderNo)}
+                            </span>
+                          </span>
+                          {line.mine && (
+                            <PuButton
+                              size="sm"
+                              aria-label={tt.cancelOf(line.lotNo)}
+                              disabled={isBusy}
+                              onClick={() => {
+                                setCancellingTransfer(line);
+                              }}
+                            >
+                              {t.cancel}
+                            </PuButton>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -500,7 +623,7 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                   setMine((list) =>
                     list.filter((item) => item.adjustmentId !== target.adjustmentId),
                   );
-                  setDone(t.cancelled(target.lotNo));
+                  setDone({ text: t.cancelled(target.lotNo), detail: t.doneDetail });
                   setCancelling(null);
                 },
                 onError: (cause) => {
@@ -512,6 +635,42 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
           }}
         >
           {t.cancelBody(cancelling.lotNo, cancelling.qtyText)}
+        </PuConfirm>
+      )}
+
+      {cancellingTransfer !== null && workerNo !== null && (
+        <PuConfirm
+          title={tt.cancelTitle}
+          confirmLabel={tt.cancelConfirm}
+          cancelLabel={t.cancelClose}
+          busy={cancel.isPending}
+          onCancel={() => {
+            setCancellingTransfer(null);
+          }}
+          onConfirm={() => {
+            const target = cancellingTransfer;
+            cancel.mutate(
+              { workOrderId, adjustmentId: target.adjustmentId, workerNo },
+              {
+                onSuccess: () => {
+                  setSent((list) =>
+                    list.filter((item) => item.adjustmentId !== target.adjustmentId),
+                  );
+                  setDone({ text: tt.cancelled(target.lotNo) });
+                  setCancellingTransfer(null);
+                },
+                onError: (cause) => {
+                  setError({ title: fieldReturnErrorText(cause, tt.cancelFailed) });
+                  setCancellingTransfer(null);
+                },
+              },
+            );
+          }}
+        >
+          {tt.cancelBody(
+            cancellingTransfer.lotNo,
+            withUnit(cancellingTransfer.qty, cancellingTransfer.uomCode),
+          )}
         </PuConfirm>
       )}
     </>

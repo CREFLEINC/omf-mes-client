@@ -64,6 +64,11 @@ export interface PopIdentity {
    * 비면 지정되지 않은 단말이다 — 그 단말에는 서버가 재고 조회 화면을 주지 않는다.
    */
   warehouseId?: number | null;
+  /**
+   * 이 단말의 코드(단말 검증이 답한 값 · 표시용 글). 기록에 남은 단말 코드와 견줘 「이 단말이 등록한 것」을 가린다 —
+   * 반납 처리의 이관 취소(자기 단말 것만). ⛔ 번호 대신 쓰지 않는다.
+   */
+  terminalCode?: string | null;
 }
 
 /** 단말에 붙은 설비. 이름·코드는 **표시용**이고 판정에 쓰는 것은 번호다. */
@@ -81,6 +86,7 @@ export const UNKNOWN_POP_IDENTITY: PopIdentity = {
   workerNo: null,
   plantId: null,
   warehouseId: null,
+  terminalCode: null,
 };
 
 /**

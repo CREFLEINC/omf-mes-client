@@ -211,6 +211,8 @@ const detailOf = (id: number): MaterialIssueRequestDetailView =>
         pickedQty: id === 2 ? 60 : 0,
         /* 요청 3 — 자재 창고가 보낸 12 가 생산 창고로 들어오는 중이다(서버 `incomingQty`). */
         ...(id === 3 ? { incomingQty: 12 } : {}),
+        /* 요청 2 — 같은 라인의 앞 작업지시에서 7 을 이관 받았다(서버 `transferredInQty`). */
+        ...(id === 2 ? { transferredInQty: 7 } : {}),
       },
     ],
   };
@@ -618,6 +620,27 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
     await waitFor(() =>
       expect(
         screen.queryByRole('columnheader', { name: t.detail.lines.incoming }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it('앞 작업지시에서 이관 받은 양이 있는 요청에만 「이관 받음」 칸을 보인다', async () => {
+    const { user } = setup();
+
+    await user.click((await listTable()).getByRole('button', { name: 'SYN-MIR-02' }));
+    const lines = within(await (await panel()).findByRole('table', { name: t.detail.lines.label }));
+    expect(
+      lines.getByRole('columnheader', { name: t.detail.lines.transferredIn }),
+    ).toBeInTheDocument();
+    expect(lines.getByRole('cell', { name: '7' })).toBeInTheDocument();
+    expect(
+      lines.queryByRole('columnheader', { name: t.detail.lines.incoming }),
+    ).not.toBeInTheDocument();
+
+    await user.click((await listTable()).getByRole('button', { name: 'SYN-MIR-01' }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('columnheader', { name: t.detail.lines.transferredIn }),
       ).not.toBeInTheDocument(),
     );
   });

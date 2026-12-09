@@ -54,6 +54,8 @@ const material = (
   returnedQty: 0,
   scrappedQty: 0,
   filledQty: 0,
+  transferredInQty: 0,
+  transferredOutQty: 0,
   actualQty: 220,
   diffQty: 20,
   judgement: 'SURPLUS',
@@ -94,6 +96,8 @@ const lot = (extra: Partial<IssuedLotRow> = {}): IssuedLotRow => ({
   returnedQty: 0,
   scrappedQty: 0,
   filledQty: 0,
+  transferredInQty: 0,
+  transferredOutQty: 0,
   remainingQty: 120,
   inputState: 'NONE',
   inputRequired: false,
@@ -824,8 +828,12 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     render(api);
     const pane = await openNotFinalized(user);
     expect(await within(pane).findByText('SYN-A')).toBeVisible();
-    for (const column of Object.values(f.columns))
+    /* 이관이 없는 작업지시 — 「이관 받음 · 이관 보냄」 칸은 없다(8칸 그대로). */
+    const { transferredIn, transferredOut, ...baseColumns } = f.columns;
+    for (const column of Object.values(baseColumns))
       expect(within(pane).getAllByRole('columnheader', { name: column }).length).toBeGreaterThan(0);
+    expect(within(pane).queryByRole('columnheader', { name: transferredIn })).toBeNull();
+    expect(within(pane).queryByRole('columnheader', { name: transferredOut })).toBeNull();
     expect(within(pane).getByText('남음 20')).toBeVisible();
     expect(within(pane).getByText('모자람 10')).toBeVisible();
     expect(within(pane).getByText(f.reconcileLead)).toBeVisible();
@@ -1154,6 +1162,103 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     await waitFor(() => expect(api.cancelPosts).toEqual(['7003']));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(await within(records).findAllByText(f.records.cancelled)).toHaveLength(2);
+  });
+
+  it('이관 — 이관이 있는 작업지시는 대조표 · LOT 표에 「이관 받음 · 이관 보냄」 칸, 조정 기록에 이관한 줄 · 이관 받은 줄, 이관 받은 줄 취소는 보낸 작업지시로', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setPreview(
+      previewOf({
+        blockers: [],
+        materials: [
+          material({
+            transferredOutQty: 20,
+            actualQty: 200,
+            diffQty: 0,
+            judgement: 'MATCH',
+          }),
+          materialB({
+            transferredInQty: 10,
+            actualQty: 100,
+            diffQty: 0,
+            judgement: 'MATCH',
+          }),
+        ],
+        lots: [
+          lot({ lotId: 32, lotNo: 'SYN-A-LOT2', transferredOutQty: 20, remainingQty: 100 }),
+          lot({
+            lotId: 41,
+            lotNo: 'SYN-B-LOT7',
+            itemId: 2,
+            itemCode: 'SYN-B',
+            itemName: '합성 자재 B',
+            issuedQty: 0,
+            transferredInQty: 10,
+            remainingQty: 10,
+          }),
+        ],
+      }),
+    );
+    api.setRecords([
+      without(
+        record({
+          adjustmentId: 7101,
+          kind: 'TRANSFER',
+          qty: 20,
+          workOrderNo: 'SYN-WO-801',
+          toWorkOrderId: 802,
+          toWorkOrderNo: 'SYN-WO-802',
+          terminalKindCode: 'POP',
+          terminalCode: 'SYN-POP-A',
+          workerName: '합성 현장',
+        }),
+        'reason',
+        'createdByName',
+      ),
+      without(
+        record({
+          adjustmentId: 7102,
+          kind: 'TRANSFER',
+          workOrderId: 800,
+          workOrderNo: 'SYN-WO-800',
+          toWorkOrderId: 801,
+          toWorkOrderNo: 'SYN-WO-801',
+          lotId: 41,
+          lotNo: 'SYN-B-LOT7',
+          itemId: 2,
+          itemCode: 'SYN-B',
+          itemName: '합성 자재 B',
+          qty: 10,
+        }),
+        'reason',
+      ),
+    ]);
+    render(api);
+    const pane = await openNotFinalized(user);
+    expect(await within(pane).findByText('SYN-A')).toBeVisible();
+    for (const column of [f.columns.transferredIn, f.columns.transferredOut])
+      expect(within(pane).getAllByRole('columnheader', { name: column }).length).toBeGreaterThan(0);
+
+    const records = await within(pane).findByRole('region', { name: f.records.title });
+    const sent = (await within(records).findByText('SYN-A-LOT2')).closest('tr') as HTMLElement;
+    expect(within(sent).getByText(f.records.kinds.TRANSFER)).toBeVisible();
+    expect(within(sent).getByText('받은 작업지시 SYN-WO-802')).toBeVisible();
+    const received = within(records).getByText('SYN-B-LOT7').closest('tr') as HTMLElement;
+    expect(within(received).getByText(f.records.kindReceived)).toBeVisible();
+    expect(within(received).getByText('보낸 작업지시 SYN-WO-800')).toBeVisible();
+
+    /* 이관 받은 줄의 취소 — 기록은 보낸 작업지시(800)의 것이라 그 경로로 보낸다. */
+    await user.click(
+      within(received).getByRole('button', { name: 'SYN-B-LOT7 이관 받음 기록 취소' }),
+    );
+    const ask = await screen.findByRole('alertdialog');
+    await user.click(within(ask).getByRole('button', { name: f.adjust.cancelRecord.confirm }));
+    await waitFor(() => expect(api.cancelPosts).toEqual(['7102']));
+    expect(
+      api.urls.some((url) =>
+        url.pathname.endsWith('/work-orders/800/close-adjustments/7102:cancel'),
+      ),
+    ).toBe(true);
   });
 
   it('FR-026 W-02-05-FINAL 이 없으면 표·기록은 보이고 등록·취소·최종 마감 단추가 없다, 「마감하고 최종 마감」도 없다', async () => {

@@ -36,6 +36,9 @@ export const fieldReturn = {
   lotsTitle: '이 작업지시로 나간 자재 LOT',
   lotLine: (item: string, issued: string, returned: string): string =>
     `${item} 출고 ${issued} 반납 ${returned}`,
+  /** LOT 줄 끝에 붙는 이관 — 다른 작업지시에서 이관 받은 양 · 다른 작업지시로 이관한 양(있을 때만). */
+  lotReceived: (qty: string): string => `이관 받음 ${qty}`,
+  lotTransferred: (qty: string): string => `이관 보냄 ${qty}`,
   returnable: (qtyWithUnit: string): string => `반납 가능 ${qtyWithUnit}`,
   noLots: '이 작업지시로 나간 자재 LOT 이 없습니다.',
   lotsFailed: '자재 LOT 을 불러오지 못했습니다.',
@@ -53,7 +56,7 @@ export const fieldReturn = {
   submit: '반납 처리',
   submitting: '반납 처리하는 중',
   done: (lotNo: string, qtyWithUnit: string): string =>
-    `반납 처리했습니다 — ${lotNo} ${qtyWithUnit}`,
+    `반납 처리했습니다. ${lotNo} ${qtyWithUnit}`,
   doneDetail: '재고는 그대로입니다. 자재를 창고로 가져가면 창고에서 반납 입고하세요.',
   finalized: '최종 마감된 작업지시라 반납 처리할 수 없습니다.',
   finalizedDetail: '자재는 창고에서 반납 입고로 받습니다(이 작업지시 소모에는 붙지 않습니다).',
@@ -73,4 +76,46 @@ export const fieldReturn = {
   cancelled: (lotNo: string): string => `${lotNo} 반납 처리를 취소했습니다.`,
   cancelFailed: '반납 처리를 취소하지 못했습니다. 다시 시도하세요.',
   workerMissing: '사번을 확인한 뒤 반납 처리하세요.',
+
+  /**
+   * 이관(서버 #1325 · #1326 · 사용자 결정 2026-12-10) — 라인에 남은 자재 LOT 을 창고로 돌려보내지 않고 같은 라인의 다음
+   * 작업지시로 이관한다. 재고는 움직이지 않고 두 작업지시의 소모 계산만 바뀐다. 낱말은 「이관」, 보낸 쪽 양은
+   * 「이관 보냄」, 받은 쪽 양은 「이관 받음」(사용자 결정 2026-12-10).
+   */
+  transfer: {
+    /** 작업 줄 단추 — LOT 을 고르면 켜진다. */
+    open: '다음 작업지시로 이관',
+    title: '이관 받을 작업지시',
+    lotLabel: '이관할 자재 LOT',
+    lotItem: '품목',
+    remaining: '남은 양',
+    loading: '이관 받을 작업지시를 불러오는 중입니다.',
+    loadFailed: '이관 받을 작업지시를 불러오지 못했습니다.',
+    empty: '이관 받을 수 있는 작업지시가 없습니다.',
+    emptyHint: '같은 라인에 배포된 작업지시 중 이 자재를 쓰는 작업지시만 표시됩니다.',
+    /** 받을 작업지시 줄 — 「계획 시작 12-10 07:00」 · 「소요 8.101 KG」. */
+    plannedStart: (text: string): string => `계획 시작 ${text}`,
+    required: (qtyWithUnit: string): string => `소요 ${qtyWithUnit}`,
+    qtyLabel: '이관 수량',
+    qtyHint: (qtyWithUnit: string): string => `남은 양 ${qtyWithUnit}`,
+    over: (qty: string): string => `남은 양보다 많이 이관할 수 없습니다 (가능 ${qty})`, // ui-check-ignore: C-13 서버 거절 문구와 같은 모양
+    back: 'LOT 다시 선택',
+    submit: '이관',
+    submitting: '이관하는 중',
+    done: (lotNo: string, qtyWithUnit: string, workOrderNo: string): string =>
+      `${workOrderNo} 작업지시로 이관했습니다. ${lotNo} ${qtyWithUnit}`,
+    failed: '이관하지 못했습니다. 다시 시도하세요.',
+    listTitle: '이관 내역',
+    sent: '이관 보냄',
+    received: '이관 받음',
+    toWorkOrder: (workOrderNo: string): string => `받은 작업지시 ${workOrderNo}`,
+    fromWorkOrder: (workOrderNo: string): string => `보낸 작업지시 ${workOrderNo}`,
+    cancelOf: (lotNo: string): string => `${lotNo} 이관 취소`,
+    cancelTitle: '이관을 취소할까요?',
+    cancelBody: (lotNo: string, qtyWithUnit: string): string =>
+      `${lotNo} ${qtyWithUnit} 이관을 취소하고 이 작업지시의 남은 자재로 되돌립니다.`,
+    cancelConfirm: '이관 취소',
+    cancelled: (lotNo: string): string => `${lotNo} 이관을 취소했습니다.`,
+    cancelFailed: '이관을 취소하지 못했습니다. 다시 시도하세요.',
+  },
 } as const;

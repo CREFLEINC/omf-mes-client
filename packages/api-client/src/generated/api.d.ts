@@ -39588,6 +39588,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/production/work-orders/{workOrderId}/transfer-targets': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * W/O 자재 넘김 — 받을 수 있는 W/O
+     * @description 경로의 W/O(보내는 쪽)가 가진 자재 LOT 하나를 넘겨받을 수 있는 W/O 목록이다(사용자 결정 2026-12-10). 같은 생산 라인 · 배포됨(RELEASED·IN_PROGRESS·SUSPENDED) · 최종 마감 전 · 자재 명세에 그 LOT 의 품목이 있는 W/O. 자기 자신과 추적 시스템 연동 W/O 는 빠지고, 보내는 W/O 에 라인이 없으면 빈 목록이다. 계획 시작이 이른 순(없으면 뒤). surplusQty 는 POP 넘김 수량의 기본값이고 등록 상한은 그 LOT 의 남은 양(issued-lots 의 remainingQty)이다. 이미 넘긴 LOT 도 목록은 그대로 낸다(등록은 409 ALREADY_TRANSFERRED). POP 은 단말 공장의 W/O 만, 「반납 가능」 매핑이 있는 단말만 읽는다.
+     */
+    get: {
+      parameters: {
+        query: {
+          /** @description 넘길 자재 LOT — 이 W/O 로 출고됐거나 넘겨받은 LOT */
+          lotId: number;
+        };
+        header?: never;
+        path: {
+          workOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 받을 수 있는 W/O */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['WorkOrderTransferTargets'];
+          };
+        };
+        /** @description 경로·질의 형식이 틀렸다 · lotId 없음 · 이 W/O 로 출고됐거나 넘겨받은 LOT 아님(field lotId) */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — 단말은 단말 공장의 W/O 만 읽는다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — 계정은 W-02-05 · P-02-16 중 하나, POP 단말은 「반납 가능」 매핑 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 W/O */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/production/work-orders/{workOrderId}/close-adjustments': {
     parameters: {
       query?: never;
@@ -39604,8 +39684,14 @@ export interface paths {
         query?: {
           /** @description POP 작업 이력(P-02-17)이 부른다 — 마감한 작업지시의 반납 기록까지, 단말 공장 범위 */
           workHistory?: boolean;
-          /** @description 이 종류의 기록만 */
-          kind?: 'FIELD_RETURN' | 'SCRAP' | 'FILL' | 'INPUT_CONFIRM' | 'PRODUCTION_LOT_RETURN';
+          /** @description 이 종류의 기록만 — TRANSFER 는 보낸 넘김과 받은 넘김을 함께 낸다 */
+          kind?:
+            | 'FIELD_RETURN'
+            | 'SCRAP'
+            | 'FILL'
+            | 'INPUT_CONFIRM'
+            | 'PRODUCTION_LOT_RETURN'
+            | 'TRANSFER';
         };
         header?: never;
         path: {
@@ -60089,6 +60175,8 @@ export interface components {
       shortageQty?: number;
       /** @description 생산 창고에서 나가는 활성 요청 줄만 — 그 생산 창고로 들어오는 중인 창고 보충(미출고) 가운데 이 줄 몫. 출고 작업일이 이른 줄부터 나눈다. 그 밖 줄은 0. 조회 응답(목록·상세)만 싣는다. 근거: W/O 배포 자재 부족 개편(사용자 결정 2026-12-09) */
       incomingQty?: number;
+      /** @description 그 W/O 가 이 품목으로 넘겨받은 양(W/O 자재 넘김 — 소모 조정 TRANSFER · 취소 제외 · 파생). W/O · 품목 합이라 같은 W/O 의 같은 품목 줄은 같은 값이다. requestedQty 는 소요 전량 그대로 두고, 창고에서 더 나갈 양(예정 = requestedQty − pickedQty − 받은 넘김, 0 아래는 0)에서만 뺀다 — shortageQty · incomingQty · 출고 예정 재고 · 자동 보충 수요가 이 예정으로 계산된다. 이미 집었거나 출고한 양은 그대로 둔다. 넘김 수량은 LOT 재고 단위라 요청 줄 단위와 같을 때만 센다. 창고 보충 요청 줄은 0. 조회 응답(목록·상세)만 싣는다. 근거: W/O 배포 자재 부족 개편 ⑥(사용자 결정 2026-12-10) */
+      transferredInQty?: number;
       /** @description 집은 양(취소 안 된 피킹 줄의 합 · 파생). 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
       pickedQty?: number;
       /** @description 미출고 = requestedQty − issuedQty(파생). 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
@@ -71148,7 +71236,17 @@ export interface components {
        */
       filledQty: number;
       /**
-       * @description 실제 소모 = Σ LOT max(0, 출고 − 반영 반납 − 폐기) + 채움. 반제품은 쓴 양
+       * @description 다른 W/O 에서 넘겨받은 양 합 — 없으면 0(반제품 줄은 늘 0)
+       * @example 0
+       */
+      transferredInQty: number;
+      /**
+       * @description 다른 W/O 로 넘긴 양 합 — 없으면 0(반제품 줄은 늘 0)
+       * @example 0
+       */
+      transferredOutQty: number;
+      /**
+       * @description 실제 소모 = Σ LOT max(0, 출고 + 받은 넘김 − 보낸 넘김 − 반영 반납 − 폐기) + 채움. 반제품은 쓴 양
        * @example 200
        */
       actualQty: number;
@@ -71300,6 +71398,52 @@ export interface components {
       reason: string;
     };
     /** @description W/O · 자재 LOT 하나(피처 020 contracts §4). 수량은 LOT 재고 단위다. */
+    /** @description 넘김을 받을 수 있는 W/O(사용자 결정 2026-12-10). */
+    WorkOrderTransferTargets: {
+      /**
+       * @description 보내는 W/O 에서 그 품목이 계산상 남는 양 = 실제 소모 − 기대 소모(0 아래는 0) — POP 넘김 수량의 기본값. 환산할 수 없거나 대조 줄이 없으면 null
+       * @example 20
+       */
+      surplusQty: number | null;
+      /**
+       * @description 그 LOT 의 재고 단위
+       * @example KG
+       */
+      uomCode: string;
+      items: {
+        /**
+         * Format: int64
+         * @example 1002
+         */
+        workOrderId: number;
+        /** @example WO-20261210-002 */
+        workOrderNo: string;
+        /**
+         * @description RELEASED · IN_PROGRESS · SUSPENDED
+         * @example RELEASED
+         */
+        statusCode: string;
+        /**
+         * Format: date-time
+         * @description 계획 시작 — 목록은 이른 순이다
+         */
+        plannedStartAt: string | null;
+        /** @description 받는 W/O 의 생산 품목 코드 */
+        itemCode: string;
+        /** @description 받는 W/O 의 생산 품목명 */
+        itemName: string;
+        /**
+         * @description 그 W/O 가 이 자재를 요청한 양(취소 안 된 출고 요청 줄 합) — 요청이 없으면 0
+         * @example 100
+         */
+        requiredQty: number;
+        /**
+         * @description 창고가 아직 집지 않은 양(열린 출고 요청의 요청 − 집은 양) — 요청이 없거나 닫혔으면 0
+         * @example 70
+         */
+        unpickedQty: number;
+      }[];
+    };
     IssuedLotRow: {
       /**
        * Format: int64
@@ -71355,7 +71499,17 @@ export interface components {
        */
       filledQty: number;
       /**
-       * @description 남은 양 = 출고 − 반영 반납 − 폐기(0 아래는 0) — 현장 반납할 수 있는 양의 안내
+       * @description 다른 W/O 에서 넘겨받은 양(취소 안 된 넘김 합) — 없으면 0
+       * @example 0
+       */
+      transferredInQty: number;
+      /**
+       * @description 다른 W/O 로 넘긴 양(취소 안 된 넘김 · LOT 하나에 살아 있는 넘김은 하나) — 없으면 0
+       * @example 0
+       */
+      transferredOutQty: number;
+      /**
+       * @description 남은 양 = 출고 + 받은 넘김 − 보낸 넘김 − 반영 반납 − 폐기(0 아래는 0) — 현장 반납·넘김할 수 있는 양의 안내
        * @example 15
        */
       remainingQty: number;
@@ -71372,18 +71526,18 @@ export interface components {
       inputRequired: boolean;
       /**
        * Format: date-time
-       * @description 마지막 W/O 출고 시각 — 채움만 있는 LOT 은 키가 없다
+       * @description 마지막 W/O 출고 또는 넘겨받은 시각 가운데 늦은 것 — 채움만 있는 LOT 은 키가 없다
        */
       lastIssuedAt?: string;
     };
     /** @description 소모 조정 등록 본문(피처 020 contracts §3). */
     WorkOrderCloseAdjustmentCreate: {
       /**
-       * @description FIELD_RETURN 현장 반납 · SCRAP 사용 후 폐기 · FILL 채움 · INPUT_CONFIRM 투입 확인
+       * @description FIELD_RETURN 현장 반납 · SCRAP 사용 후 폐기 · FILL 채움 · INPUT_CONFIRM 투입 확인 · TRANSFER 넘김(남은 자재 LOT 을 같은 라인의 다음 W/O 로 · toWorkOrderId 필수)
        * @example FIELD_RETURN
        * @enum {string}
        */
-      kind: 'FIELD_RETURN' | 'SCRAP' | 'FILL' | 'INPUT_CONFIRM';
+      kind: 'FIELD_RETURN' | 'SCRAP' | 'FILL' | 'INPUT_CONFIRM' | 'TRANSFER';
       /**
        * Format: int64
        * @example 2001
@@ -71412,6 +71566,12 @@ export interface components {
        * @description 채움 차감 원장의 업무일(C-8) — 없으면 공장 현지 오늘
        */
       businessDate?: string;
+      /**
+       * Format: int64
+       * @description 넘김만(필수) — 받는 W/O. 경로의 W/O 가 보내는 쪽이다. 같은 생산 라인 · 배포됨(RELEASED·IN_PROGRESS·SUSPENDED) · 최종 마감 전 · 자재 명세에 그 품목이 있는 W/O. 다른 종류에 보내면 400
+       * @example 1002
+       */
+      toWorkOrderId?: number;
     };
     /** @description 소모 조정 기록 한 줄(피처 020). 값 없는 칸은 키가 없다. */
     WorkOrderCloseAdjustment: {
@@ -71422,14 +71582,37 @@ export interface components {
       adjustmentId: number;
       /**
        * Format: int64
+       * @description 이 기록을 등록한 W/O — 넘김이면 보낸 W/O
        * @example 1001
        */
       workOrderId: number;
       /**
+       * @description 그 W/O 번호
+       * @example WO-20261210-001
+       */
+      workOrderNo?: string;
+      /**
+       * Format: int64
+       * @description 넘김만 — 받은 W/O(그 밖의 종류는 키가 없다). 목록을 조회한 W/O 가 이 값이면 「받은 넘김」, workOrderId 면 「보낸 넘김」이다
+       * @example 1002
+       */
+      toWorkOrderId?: number;
+      /**
+       * @description 넘김만 — 받은 W/O 번호
+       * @example WO-20261210-002
+       */
+      toWorkOrderNo?: string;
+      /**
        * @example SCRAP
        * @enum {string}
        */
-      kind: 'FIELD_RETURN' | 'SCRAP' | 'FILL' | 'INPUT_CONFIRM' | 'PRODUCTION_LOT_RETURN';
+      kind:
+        | 'FIELD_RETURN'
+        | 'SCRAP'
+        | 'FILL'
+        | 'INPUT_CONFIRM'
+        | 'PRODUCTION_LOT_RETURN'
+        | 'TRANSFER';
       /**
        * Format: int64
        * @example 2001
