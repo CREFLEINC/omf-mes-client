@@ -120,8 +120,11 @@ export const warehouseLocation = {
     warehouseType: '창고 유형',
     isExternal: '외부 창고',
     isDefect: '불량 창고',
-    /** 생산창고의 짝(서버 `replenishSourceWarehouseId`) — 이 생산 창고에 자재가 없을 때 이 자재 창고의 자재를 채워 내보낸다. */
-    replenishSource: '채워 주는 자재 창고',
+    /**
+     * 생산창고의 짝(서버 `replenishSourceWarehouseId`) — 이 자재 창고에 보관된 자재는 이 생산 창고에서 라인으로 내보낸다.
+     * 「채워 주는 자재 창고」는 쓰지 않는다(사용자 결정 2026-12-09) — 채우는 출발지는 재고가 많은 자재 창고라 뜻이 어긋난다.
+     */
+    replenishSource: '연결 자재 창고',
 
     isActive: '사용 유무',
     warehouse: '창고',
@@ -134,7 +137,7 @@ export const warehouseLocation = {
   values: {
     /** 등록 선택칸이 비었을 때. */
     selectPlaceholder: '선택',
-    /** 채워 주는 자재 창고를 비울 때 고르는 선택지. */
+    /** 연결 자재 창고를 비울 때 고르는 선택지. */
     noReplenishSource: '지정 안 함',
     currentParentOutsideList: '현재 상위 위치 (조회 목록 밖)',
     /** 미사용 항목을 선택지에 남길 때 라벨 뒤에 붙인다. */

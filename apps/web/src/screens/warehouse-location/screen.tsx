@@ -182,7 +182,7 @@ export const WarehouseLocationScreen = () => {
     formState !== null && !isSameWarehouseValues(formState.values, formState.baseline);
 
   /*
-   * 「채워 주는 자재 창고」 선택지 — 생산창고일 때만 그 공장의 창고를 조건 없이 받는다(목록은 조회 조건에 걸러져 있어 못 쓴다).
+   * 「연결 자재 창고」 선택지 — 생산창고일 때만 그 공장의 창고를 조건 없이 받는다(목록은 조회 조건에 걸러져 있어 못 쓴다).
    * 미사용까지 받는 것은 지금 짝인 창고가 꺼져 있어도 이름을 보이려는 것이고, 고를 수 있는 것은 `replenishSourceOptions` 가 거른다.
    */
   const pairCandidates = useWarehouseList(

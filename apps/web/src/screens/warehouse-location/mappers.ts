@@ -3,7 +3,7 @@ import type { components } from '@omf-mes/api-client';
 import { isSystemLocation } from '../../patterns/system-location';
 import type { Location, LocationFormValues, Warehouse, WarehouseFormValues } from './types';
 
-/** 생산창고 — 「채워 주는 자재 창고」는 이 유형에만 있다(서버 #1311). */
+/** 생산창고 — 「연결 자재 창고」는 이 유형에만 있다(서버 #1311). */
 export const PRODUCTION_WAREHOUSE_TYPE = 'PRODUCTION';
 const MATERIAL_WAREHOUSE_TYPE = 'MATERIAL';
 
@@ -60,7 +60,7 @@ export const toWarehouseUpdate = (values: WarehouseFormValues): WarehouseUpdate 
   /* 화면이 고치지 않은 값을 그대로 되돌려 보낸다 — 여기서 지어내면 서버 값이 덮인다. */
   isDefect: values.isDefect,
   /*
-   * 채워 주는 자재 창고는 생산창고일 때만 싣는다 — 다른 유형에 값을 실으면 서버가 400 으로 막고, 빼면 서버가 스스로 비운다.
+   * 연결 자재 창고는 생산창고일 때만 싣는다 — 다른 유형에 값을 실으면 서버가 400 으로 막고, 빼면 서버가 스스로 비운다.
    * 빈 글은 「지정 안 함」이라 null 로 보낸다.
    */
   ...(values.warehouseTypeCode === PRODUCTION_WAREHOUSE_TYPE
@@ -86,7 +86,7 @@ type SourceCandidate = Pick<
 >;
 
 /**
- * 「채워 주는 자재 창고」로 고를 수 있는 창고 — 같은 공장의 사용 중인 자재창고(불량 아님) 가운데 다른 생산창고가 아직 짝으로
+ * 「연결 자재 창고」로 고를 수 있는 창고 — 같은 공장의 사용 중인 자재창고(불량 아님) 가운데 다른 생산창고가 아직 짝으로
  * 쓰지 않는 것(1:1, 서버 #1311). 지금 고른 값은 조건을 벗어나도 남긴다 — 값이 사라진 것처럼 보이면 안 된다.
  */
 export const replenishSourceOptions = (

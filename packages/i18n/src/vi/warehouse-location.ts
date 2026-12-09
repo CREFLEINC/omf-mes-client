@@ -107,7 +107,7 @@ export const warehouseLocation: Translated<typeof ko.warehouseLocation> = {
     warehouseType: 'Loại kho',
     isExternal: 'Kho bên ngoài',
     isDefect: 'Kho hàng lỗi',
-    replenishSource: 'Kho vật tư cấp bù',
+    replenishSource: 'Kho vật tư liên kết',
 
     isActive: 'Trạng thái sử dụng',
     warehouse: 'Kho',

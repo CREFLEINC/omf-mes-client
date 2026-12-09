@@ -239,8 +239,8 @@ describe('isSameWarehouseValues', () => {
   });
 });
 
-/* 채워 주는 자재 창고(서버 #1311) — 생산창고에만 있는 짝. */
-describe('채워 주는 자재 창고', () => {
+/* 연결 자재 창고(서버 #1311) — 생산창고에만 있는 짝. */
+describe('연결 자재 창고', () => {
   const production = warehouseToFormValues({
     ...base,
     warehouseTypeCode: 'PRODUCTION',
