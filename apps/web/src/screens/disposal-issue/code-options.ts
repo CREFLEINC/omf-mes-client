@@ -416,11 +416,8 @@ const DISPOSAL_PARTNER_SURFACES: Record<
     canChoose: false,
   },
   loading: { placeholder: t.values.referenceLoading, canChoose: false },
-  empty: {
-    note: t.form.partnerEmptyNote,
-    placeholder: t.form.partnerEmptyPlaceholder,
-    canChoose: false,
-  },
+  /* 0건이면 자리표시만(칸 아래 안내 제거 · 사용자 지시 2026-12-10). */
+  empty: { placeholder: t.form.partnerEmptyPlaceholder, canChoose: false },
   /* 잘려도 **고를 수 있다** — 잠그면 보이는 선택지를 고를 수 없는 칸이 된다. */
   truncated: { note: t.form.partnerTruncatedNote, canChoose: true },
   ready: { canChoose: true },

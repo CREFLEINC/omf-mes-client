@@ -52738,9 +52738,23 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
   background: var(--surface);
 }
 
-/* 공급사 반품 반품 정보의 비고 — 바탕을 같은 양식의 선택 칸과 같은 색으로(사용자 지시 2026-12-10). */
-.supplier-return-remarks [class*='_inputWrap_'] {
+/* 공급사 반품 비고 · 폐기 요청 사유 — 바탕을 같은 양식의 선택 칸과 같은 색으로(사용자 지시 2026-12-10). */
+.supplier-return-remarks [class*='_inputWrap_'],
+.disposal-issue-reason [class*='_inputWrap_'] {
   background: var(--surface);
+}
+
+/*
+ * 공급사 반품 · 폐기 대상 줄 표(사용자 지시 2026-12-10) — 체크박스 상자 16px, 수량 입력칸 모서리는
+ * 같은 화면 선택 칸(--radius-sm)과 같게.
+ */
+.gr-line-pick-table [class*='_control_'] > [class*='_box_'] {
+  width: 1rem;
+  height: 1rem;
+}
+
+.gr-line-pick-table [class*='_inputWrap_'] {
+  border-radius: var(--radius-sm);
 }
 
 /*

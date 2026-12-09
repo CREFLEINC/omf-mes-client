@@ -370,8 +370,9 @@ describe('사정 → 안내 · 자리표시 · 잠금', () => {
       t.form.partnerFailedNote,
       t.form.partnerFailedPlaceholder,
     ]);
+    /* 0건은 자리표시만 — 칸 아래 안내는 뺐다(사용자 지시 2026-12-10). */
     expect([disposalPartnerNote('empty'), disposalPartnerPlaceholder('empty')]).toEqual([
-      t.form.partnerEmptyNote,
+      undefined,
       t.form.partnerEmptyPlaceholder,
     ]);
     expect([disposalPartnerNote('loading'), disposalPartnerPlaceholder('loading')]).toEqual([

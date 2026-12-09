@@ -206,7 +206,7 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
   },
   form: {
     label: 'Thông tin yêu cầu hủy',
-    reasonPlaceholder: 'VD) Hủy phần bị đánh giá lỗi — 12 thùng không đạt kiểm tra đầu vào',
+    reasonPlaceholder: 'VD) Hủy 12 thùng bị đánh giá lỗi do không đạt kiểm tra đầu vào',
     remarksPlaceholder: 'Nhập ghi chú',
     businessDateDerived:
       'Ngày làm việc được dựng từ ngày xuất kho và gửi kèm — không có ô ghi riêng.',
@@ -215,7 +215,6 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
     partnerFailedNote: 'Không tải được danh sách chọn. Với tự hủy thì vẫn trình được.',
     partnerTruncatedNote:
       'Danh sách chọn chỉ về một phần đầu. Nếu không thấy đối tác cần tìm, hãy báo người phụ trách.',
-    partnerEmptyNote: 'Không có đối tác hủy nào để chọn. Với tự hủy thì vẫn trình được.',
     partnerEmptyPlaceholder: 'Không có đối tác để chọn',
   },
   actionReasons: {

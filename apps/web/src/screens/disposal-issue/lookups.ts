@@ -391,7 +391,8 @@ export const useUomOptions = (enabled: boolean): LookupResult => {
     entries:
       data?.items.map((item) => ({
         value: String(item.uomId),
-        label: `${item.uomCode} · ${item.uomName}`,
+        /* 수량 뒤에 붙는 단위는 코드만(「EA」 · 사용자 지시 2026-12-10). 이름(「개」)은 붙이지 않는다. */
+        label: item.uomCode,
         isActive: item.isActive,
       })) ?? EMPTY_ENTRIES,
     truncated: data !== undefined && isTruncated(data.page, data.items.length),

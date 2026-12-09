@@ -181,7 +181,6 @@ describe('DisposalForm 도착지', () => {
 
     const partner = screen.getByLabelText(t.formFields.disposalPartner);
 
-    expect(partner).toHaveAccessibleDescription(expect.stringContaining(t.form.partnerEmptyNote));
     expect(partner).toHaveTextContent(t.form.partnerEmptyPlaceholder);
     expect(partner).not.toHaveTextContent(messages.pendingCode.placeholder);
   });
@@ -209,9 +208,7 @@ describe('DisposalForm 도착지', () => {
     const partner = screen.getByLabelText(t.formFields.disposalPartner);
 
     expect(partner).toHaveTextContent(t.values.referenceLoading);
-    expect(partner).not.toHaveAccessibleDescription(
-      expect.stringContaining(t.form.partnerEmptyNote),
-    );
+    expect(partner).not.toHaveTextContent(t.form.partnerEmptyPlaceholder);
   });
 
   /**

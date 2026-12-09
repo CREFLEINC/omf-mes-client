@@ -45,7 +45,7 @@ export interface GrLineColumnsInput {
 }
 
 /**
- * 입고 라인 표의 열 구성 — **여덟이고 그중 둘이 입력칸이다.**
+ * 입고 라인 표의 열 구성 — **일곱이고 그중 둘이 입력칸이다.**
  *
  * **이 표가 스펙 5열의 나머지 셋을 실현한다**(승인 기록 정정 2). 대상 표(6열)는 전표 한 건을
  * 고르는 자리이고, 「무엇을(품목)·어느 LOT을·그 창고에 얼마나 있는가(보유 수량)」는 라인·잔액
@@ -60,18 +60,19 @@ export interface GrLineColumnsInput {
  *
  * | 열 | 폭 | 근거 |
  * | --- | ---: | --- |
- * | 선택 | 56px | `Checkbox` 하나(머리글은 「선택」) |
- * | 품목코드 | 120px | 품목코드(사용자 지시 2026-11-24 — 품목코드 · 품목명을 두 열로 나눈다) |
- * | **품목명** | **미지정** | 이름을 담고 남는 폭을 흡수한다 |
- * | 자재 LOT | 168px | LOT 번호 15자 113px + 4갈래 표기 + **보류 표식** |
- * | 위치 | 136px | 「코드 · 이름」 |
- * | 입고 수량 | 104px | 수 + 단위 표기 |
- * | 보유 수량 | 120px | 수 + 단위 표기 · **「확인하지 못함」** 표식 |
+ * | 선택 | 56px | `Checkbox` 하나(머리글은 「선택」 · 상자 16px) |
+ * | 품목코드 | 120px | 품목코드. 품목명 열은 뺐다(사용자 지시 2026-12-10) |
+ * | 입고 수량 | 104px | 수 + 단위 코드 |
+ * | 보유 수량 | 120px | 수 + 단위 코드 · **「확인하지 못함」** 표식 |
  * | **폐기 수량** | 136px | `sm` `TextField` + 인라인 오류 + **잠금 사유** |
- * | **지정 폭 합** | **840px** | |
+ * | 자재 LOT | **미지정** | LOT 번호 + **보류 표식**, 남는 폭을 흡수한다 |
+ * | 위치 | 136px | 「코드 · 이름」 |
+ * | **지정 폭 합** | **672px** | 흡수 열(자재 LOT)은 `58rem`(928px) 하한에서 256px을 받는다 |
  *
- * **흡수 열(품목명)이 표 하한에서 받는 폭은 88px**(928 − 840)이다. 지정 폭 합이 표
- * 하한에 가까우면 흡수 열이 몇십 px밖에 못 받아 「코드 · 이름」이 낱말 단위로 쪼개진다 —
+ * 수량 세 열을 품목코드 바로 뒤에 둔다(사용자 지시 2026-12-10). 고를 줄을 정할 때 읽는 값이 앞에 모인다.
+ *
+ * **흡수 열(자재 LOT)이 표 하한에서 받는 폭은 256px**(928 − 672)이다. 지정 폭 합이 표
+ * 하한에 가까우면 흡수 열이 몇십 px밖에 못 받아 글이 낱말 단위로 쪼개진다 —
  * 그 어긋남은 열 폭 합만 세는 단언을 통과하므로 **남는 폭까지 함께 단언한다**(완료 조건 C31).
  *
  * **잠금 사유가 폐기 수량 칸에 붙는 이유**: 선택 열은 체크박스 하나 폭(56px)이라 문장이 들어갈
@@ -100,8 +101,8 @@ export const buildGrLineColumns = ({
   const reasonIdOf = (row: DisposalLineRow): string => `${reasonIdPrefix}-${String(row.ordinal)}`;
   const uomNameOf = (row: DisposalLineRow): string =>
     describeReference(toReference(uomLookup, row.line.uomId));
-  const itemCodeNameOf = (itemId: number): { code: string; name: string } =>
-    splitCodeName(describeReference(itemNames.of(itemId)), messages.common.reference.empty);
+  const itemCodeOf = (itemId: number): string =>
+    splitCodeName(describeReference(itemNames.of(itemId)), messages.common.reference.empty).code;
 
   return [
     {
@@ -134,43 +135,7 @@ export const buildGrLineColumns = ({
       key: 'item',
       header: t.lineTable.itemCode,
       width: '120px',
-      render: (row) => itemCodeNameOf(row.line.itemId).code,
-    },
-    {
-      key: 'itemName',
-      header: t.lineTable.itemName,
-      render: (row) => itemCodeNameOf(row.line.itemId).name,
-    },
-    {
-      key: 'lot',
-      header: t.lineTable.lot,
-      width: '168px',
-      /*
-       * **보류 표식은 이름 옆에 글자로 붙는다**(색에만 기대지 않는다). 폐기해도 보류가
-       * 유지된다는 사실을 사용자가 이 자리에서 읽는다 — **막지는 않는다.** 보류·차단된
-       * 자재를 장부에서 덜어 내는 것이 이 화면의 주 용도이며, 그래서 `line-select.ts`도
-       * 보류를 보지 않는다.
-       */
-      render: (row) => (
-        <>
-          {describeReference(toReference(lotLookup, row.line.lotId))}
-          {isLotHeld(lotLookup, row.line.lotId) && (
-            <>
-              {' '}
-              <Chip variant="status" size="sm">
-                {t.values.lotHeld}
-              </Chip>
-            </>
-          )}
-        </>
-      ),
-    },
-    {
-      key: 'location',
-      header: t.lineTable.location,
-      width: '136px',
-      render: (row) =>
-        describeReference(toReference(locationLookup, row.line.destinationLocationId)),
+      render: (row) => itemCodeOf(row.line.itemId),
     },
     {
       key: 'receiptQty',
@@ -235,6 +200,36 @@ export const buildGrLineColumns = ({
           </div>
         );
       },
+    },
+    {
+      key: 'lot',
+      header: t.lineTable.lot,
+      /*
+       * **보류 표식은 이름 옆에 글자로 붙는다**(색에만 기대지 않는다). 폐기해도 보류가
+       * 유지된다는 사실을 사용자가 이 자리에서 읽는다 — **막지는 않는다.** 보류·차단된
+       * 자재를 장부에서 덜어 내는 것이 이 화면의 주 용도이며, 그래서 `line-select.ts`도
+       * 보류를 보지 않는다.
+       */
+      render: (row) => (
+        <>
+          {describeReference(toReference(lotLookup, row.line.lotId))}
+          {isLotHeld(lotLookup, row.line.lotId) && (
+            <>
+              {' '}
+              <Chip variant="status" size="sm">
+                {t.values.lotHeld}
+              </Chip>
+            </>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'location',
+      header: t.lineTable.location,
+      width: '136px',
+      render: (row) =>
+        describeReference(toReference(locationLookup, row.line.destinationLocationId)),
     },
   ];
 };
@@ -340,7 +335,8 @@ export const GrLineTable = ({
 
   return (
     <>
-      <div className="wide-table">
+      {/* 체크박스 16px · 수량 입력칸 모서리는 선택 칸과 같게(사용자 지시 2026-12-10). */}
+      <div className="wide-table gr-line-pick-table">
         <Table
           density="compact"
           columns={columns}

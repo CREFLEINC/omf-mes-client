@@ -213,7 +213,7 @@ const WAREHOUSE_LABEL = 'SAMPLE-WH-01 · 합성 폐기창고 가';
 const OTHER_WAREHOUSE_LABEL = 'SAMPLE-WH-02 · 합성 자재창고 나';
 /* 라인 표는 품목코드 · 품목명을 두 열로 나눠 보인다(사용자 지시 2026-11-24). */
 const ITEM_NAME = '합성 자재 가';
-const UOM_LABEL = 'SAMPLE-UOM-EA · 합성 낱개';
+const UOM_LABEL = 'SAMPLE-UOM-EA';
 const LOCATION_LABEL = 'SAMPLE-LOC-01 · 합성 적치 가';
 
 /** 라인 전용 경로의 응답에만 있는 수량. 화면이 그 경로를 쓰지 않음을 **두 방향으로** 굳힌다. */
@@ -1887,7 +1887,9 @@ describe('DisposalIssueScreen — 라인 표와 폐기 수량', () => {
     const pane = linesPane();
 
     expect(within(pane).getByText('GR-2026-900001')).toBeInTheDocument();
-    expect(within(pane).getAllByText(ITEM_NAME).length).toBeGreaterThan(0);
+    /* 줄 표는 품목코드만(품목명 열 없음 · 2026-12-10). */
+    expect(within(pane).getAllByText('SAMPLE-ITEM-01').length).toBeGreaterThan(0);
+    expect(within(pane).queryByText(ITEM_NAME)).not.toBeInTheDocument();
     expect(within(pane).getByText('SAMPLE-LOT-0001')).toBeInTheDocument();
     expect(within(pane).getAllByText(LOCATION_LABEL).length).toBeGreaterThan(0);
     expect(within(pane).getByText(t.lineTable.receiptQtyPair(100, UOM_LABEL))).toBeInTheDocument();
@@ -3323,7 +3325,8 @@ describe('DisposalIssueScreen — 확인 창을 지나야 나간다', () => {
     expect(within(dialog).getByText('SAMPLE-ITEM-01')).toBeInTheDocument();
     expect(within(dialog).getByText(`${t.lineTable.lot} SAMPLE-LOT-0001`)).toBeInTheDocument();
     expect(within(dialog).getByText('10 SAMPLE-UOM-EA')).toBeInTheDocument();
-    expect(within(dialog).queryByText(new RegExp(UOM_LABEL))).not.toBeInTheDocument();
+    /* 단위 이름(「합성 낱개」)은 붙지 않는다. */
+    expect(within(dialog).queryByText(/합성 낱개/)).not.toBeInTheDocument();
     expect(within(dialog).getByText(t.dialog.submitEffects)).toBeInTheDocument();
   });
 
@@ -6412,12 +6415,9 @@ describe('DisposalIssueScreen — 폐기 거래처 선택지가 열리는 조건
 
     await waitForLines();
     await waitFor(() => {
-      expect(partnerBox()).toHaveAccessibleDescription(
-        expect.stringContaining(t.form.partnerEmptyNote),
-      );
+      expect(partnerBox()).toHaveTextContent(t.form.partnerEmptyPlaceholder);
     });
 
-    expect(partnerBox()).toHaveTextContent(t.form.partnerEmptyPlaceholder);
     expect(partnerBox()).not.toHaveTextContent(messages.pendingCode.placeholder);
 
     await user.click(lineCheckbox(1));
