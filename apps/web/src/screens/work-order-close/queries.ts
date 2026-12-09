@@ -310,6 +310,31 @@ export const useWorkOrderCloseDetail = (
   });
 };
 
+/** 작업지시 하나의 열린 작업 세션 — 상세(한 건)와 일괄 마감 확인 창(여러 건)이 같이 쓴다. */
+export const fetchWorkOrderCloseOpenSession = async (
+  client: ReturnType<typeof useApiClient>['client'],
+  workOrderId: number,
+): Promise<WorkOrderCloseOpenSessionState> => {
+  const data = await runRequest(() =>
+    client.GET('/production/work-sessions', {
+      params: { query: { open: true, workOrderId, page: 1, size: OPEN_SESSION_PAGE_SIZE } },
+    }),
+  );
+  const items = data.items as WorkSession[];
+
+  return {
+    hasOpenSession: items.length > 0,
+    sessions: items.map((session) => ({
+      workSessionId: session.workSessionId,
+      terminalCode: session.terminalCode ?? null,
+      workerName: session.workerName ?? null,
+      workerNo: session.workerNo ?? null,
+      startedAt: session.startedAt,
+      statusCode: session.statusCode,
+    })),
+  };
+};
+
 export const useWorkOrderCloseOpenSession = (
   workOrderId: number | null,
 ): UseQueryResult<WorkOrderCloseOpenSessionState> => {
@@ -323,24 +348,7 @@ export const useWorkOrderCloseOpenSession = (
         throw new Error('A work order is required to load its open session state.');
       }
 
-      const data = await runRequest(() =>
-        client.GET('/production/work-sessions', {
-          params: { query: { open: true, workOrderId, page: 1, size: OPEN_SESSION_PAGE_SIZE } },
-        }),
-      );
-      const items = data.items as WorkSession[];
-
-      return {
-        hasOpenSession: items.length > 0,
-        sessions: items.map((session) => ({
-          workSessionId: session.workSessionId,
-          terminalCode: session.terminalCode ?? null,
-          workerName: session.workerName ?? null,
-          workerNo: session.workerNo ?? null,
-          startedAt: session.startedAt,
-          statusCode: session.statusCode,
-        })),
-      };
+      return fetchWorkOrderCloseOpenSession(client, workOrderId);
     },
   });
 };

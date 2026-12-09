@@ -1,4 +1,4 @@
-import { Chip, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
+import { Checkbox, Chip, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
@@ -21,6 +21,8 @@ export interface WorkOrderCloseCandidateRow {
   goodQtyLabel: string;
   achievementLabel: string;
   judgmentLabel: string;
+  /** 판정 코드 — 일괄 마감 체크 칸이 쓴다. 실적을 모르면 null(체크할 수 없다). */
+  judgmentCode?: 'NORMAL' | 'UNDER' | 'OVER' | null;
   /** 마감된 줄의 최종 마감 칩(피처 017) — 마감이 아니거나 모르면 없다. */
   finalizeChip?: 'FINALIZED' | 'NOT_FINALIZED';
   /** 최종 마감 전 줄의 소모 까닭 칩(피처 020 시안 ①) — 서버가 까닭을 실을 때만. 있으면 「최종 마감 전」 칩 대신. */
@@ -41,7 +43,17 @@ export interface WorkOrderCloseCandidateListPaneProps {
   variant?: 'close' | 'closed' | 'notFinalized' | 'consumptionMismatch';
   /** 목록 맨 위 제목 줄(「이름 · 건수 · 목록 접기」 · #350). 화면이 `PaneListHead` 로 넘긴다 — 없으면 종전 제목. */
   head?: ReactNode;
+  /** 일괄 마감 체크(사용자 결정 2026-12-10 안 B). 주면 맨 앞에 체크 칸 열이 생긴다. */
+  check?: {
+    checkedIds: ReadonlySet<number>;
+    onToggle: (row: WorkOrderCloseCandidateRow, checked: boolean) => void;
+    onToggleAll: (rows: readonly WorkOrderCloseCandidateRow[], checked: boolean) => void;
+  };
 }
+
+/** 판정을 아는 줄만 일괄 마감에 넣을 수 있다. */
+export const isBatchCheckable = (row: WorkOrderCloseCandidateRow): boolean =>
+  row.judgmentCode !== undefined && row.judgmentCode !== null;
 
 const itemLabel = (value: WorkOrderCloseCandidateRow['itemLabel']): string =>
   value === null || value.trim() === '' ? t.values.missingItem : value;
@@ -58,6 +70,7 @@ export const WorkOrderCloseCandidateListPane = ({
   onChangePageSize,
   variant = 'close',
   head,
+  check,
 }: WorkOrderCloseCandidateListPaneProps) => {
   const copy =
     variant === 'closed'
@@ -67,7 +80,39 @@ export const WorkOrderCloseCandidateListPane = ({
         : variant === 'consumptionMismatch'
           ? messages.workOrderClose.consumptionMismatchCandidateList
           : t;
+  const batch = messages.workOrderClose.batch;
+  const checkableRows = rows.filter(isBatchCheckable);
+  const checkedOnPage = checkableRows.filter((row) => check?.checkedIds.has(row.workOrderId));
+  const checkColumn: Column<WorkOrderCloseCandidateRow>[] =
+    check === undefined
+      ? []
+      : [
+          {
+            key: 'check',
+            align: 'center',
+            header: (
+              <Checkbox
+                aria-label={batch.checkAll}
+                checked={checkableRows.length > 0 && checkedOnPage.length === checkableRows.length}
+                indeterminate={
+                  checkedOnPage.length > 0 && checkedOnPage.length < checkableRows.length
+                }
+                disabled={checkableRows.length === 0}
+                onChange={(event) => check.onToggleAll(checkableRows, event.target.checked)}
+              />
+            ),
+            render: (row) => (
+              <Checkbox
+                aria-label={batch.check(row.workOrderNo)}
+                checked={check.checkedIds.has(row.workOrderId)}
+                disabled={!isBatchCheckable(row)}
+                onChange={(event) => check.onToggle(row, event.target.checked)}
+              />
+            ),
+          },
+        ];
   const columns: Column<WorkOrderCloseCandidateRow>[] = [
+    ...checkColumn,
     /*
      * 첫 열은 계획 시작(사용자 지시 2026-12-10). MES W/O 번호 열은 뺐고, 줄 고르기 단추는 이 칸이 맡는다(보조기기에는
      * 「{번호} 선택」으로 읽힌다).

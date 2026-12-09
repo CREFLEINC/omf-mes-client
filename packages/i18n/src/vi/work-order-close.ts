@@ -80,6 +80,50 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       beyondDescription: 'Hãy về trang đầu hoặc trang trước rồi xem lại.',
     },
   },
+  batch: {
+    checkAll: 'Chọn tất cả trang này',
+    check: (workOrderNo: string): string => `Chọn ${workOrderNo}`,
+    checkedCount: (count: number): string => `Đã chọn ${String(count)}`,
+    pane: (count: number): string => `Lệnh sản xuất đã chọn: ${String(count)}`,
+    columns: { workOrderNo: 'Số MES W/O', judgment: 'Đánh giá', needs: 'Cần nhập', state: 'Kiểm tra' },
+    needs: { NORMAL: 'Không', UNDER: 'Lý do chênh lệch, xử lý phần còn lại', OVER: 'Lý do chênh lệch' },
+    clear: 'Bỏ chọn',
+    close: (count: number): string => `Đóng ${String(count)} lệnh`,
+    dialogTitle: (count: number): string => `Đóng ${String(count)} lệnh sản xuất`,
+    question: 'Đóng các lệnh sản xuất đã chọn?',
+    commonInput: (under: number, over: number): string =>
+      under > 0 && over > 0
+        ? `Áp dụng chung cho ${String(under)} lệnh thiếu, ${String(over)} lệnh vượt`
+        : under > 0
+          ? `Áp dụng chung cho ${String(under)} lệnh thiếu`
+          : `Áp dụng chung cho ${String(over)} lệnh vượt`,
+    remainderNote: 'Chỉ áp dụng cho lệnh thiếu',
+    states: {
+      checking: 'Đang kiểm tra',
+      ready: 'Có thể đóng',
+      working: 'Đang làm việc, bỏ qua',
+      unknown: 'Không kiểm tra được, bỏ qua',
+    },
+    excluded: (count: number): string =>
+      `${String(count)} lệnh đang làm việc hoặc không kiểm tra được nên không đóng lần này.`,
+    nothing: 'Không có lệnh sản xuất nào có thể đóng.',
+    cancel: 'Hủy',
+    running: (done: number, total: number): string => `Đang đóng (${String(done)}/${String(total)})`,
+    resultTitle: 'Kết quả đóng',
+    resultDone: 'Đã đóng',
+    resultFailed: 'Không đóng được',
+    count: (count: number): string => `${String(count)}`,
+    resultColumns: { workOrderNo: 'Số MES W/O', result: 'Kết quả' },
+    done: 'Đã đóng.',
+    failed: {
+      conflict: 'Dữ liệu đã thay đổi ở nơi khác nên không đóng được.',
+      judgmentChanged: 'Đánh giá đã thay đổi nên không đóng được. Hãy đóng ở phần chi tiết.',
+      network: 'Không kết nối được máy chủ nên không đóng được.',
+      other: 'Không đóng được.',
+    },
+    failedNote: 'Lệnh chưa đóng được vẫn được chọn trong danh sách.',
+    ok: 'Xác nhận',
+  },
   closedCandidateList: {
     pane: 'Danh sách lệnh sản xuất đã đóng',
     loading: 'Đang tải danh sách lệnh sản xuất đã đóng.',

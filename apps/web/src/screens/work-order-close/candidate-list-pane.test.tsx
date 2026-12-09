@@ -204,4 +204,23 @@ describe('WorkOrderCloseCandidateListPane', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByRole('combobox')).toBeNull();
   });
+
+  it('일괄 마감 체크 칸 — 판정을 아는 줄만 체크하고, 머리 칸은 이 쪽 전체를 고른다(2026-12-10 안 B)', async () => {
+    const onToggle = vi.fn();
+    const onToggleAll = vi.fn();
+    const known = row({ workOrderId: 701, workOrderNo: 'SYN-WO-ALPHA', judgmentCode: 'NORMAL' });
+    const unknown = row({ workOrderId: 702, workOrderNo: 'SYN-WO-BRAVO', judgmentCode: null });
+    const { user, props } = renderPane({
+      rows: [known, unknown],
+      check: { checkedIds: new Set(), onToggle, onToggleAll },
+    });
+    const batch = messages.workOrderClose.batch;
+
+    expect(screen.getByRole('checkbox', { name: batch.check('SYN-WO-BRAVO') })).toBeDisabled();
+    await user.click(screen.getByRole('checkbox', { name: batch.check('SYN-WO-ALPHA') }));
+    expect(onToggle).toHaveBeenCalledWith(known, true);
+    expect(props.onSelect).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('checkbox', { name: batch.checkAll }));
+    expect(onToggleAll).toHaveBeenCalledWith([known], true);
+  });
 });

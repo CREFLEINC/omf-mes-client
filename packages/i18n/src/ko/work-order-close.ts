@@ -88,6 +88,54 @@ export const workOrderClose = {
       beyondDescription: '첫 쪽이나 이전 쪽으로 이동해 주세요.',
     },
   },
+  /**
+   * 일괄 마감(사용자 결정 2026-12-10 안 B). 목록에서 체크한 작업지시를 확인 창에서 한 번에 마감한다. 미달과 초과는 변동 사유,
+   * 미달은 잔량 처리를 한 번만 골라 모두에 적용한다. 작업 중인 작업지시는 확인 창에서 빠진다.
+   */
+  batch: {
+    checkAll: '이 쪽 전체 선택',
+    check: (workOrderNo: string): string => `${workOrderNo} 체크`,
+    checkedCount: (count: number): string => `${String(count)}건 선택`,
+    pane: (count: number): string => `선택한 작업지시 ${String(count)}건`,
+    columns: { workOrderNo: 'MES W/O 번호', judgment: '판정', needs: '필요한 입력', state: '확인' },
+    needs: { NORMAL: '없음', UNDER: '변동 사유, 잔량 처리', OVER: '변동 사유' },
+    clear: '선택 해제',
+    close: (count: number): string => `${String(count)}건 마감`,
+    dialogTitle: (count: number): string => `작업지시 ${String(count)}건 마감`,
+    question: '선택한 작업지시를 마감할까요?',
+    commonInput: (under: number, over: number): string =>
+      under > 0 && over > 0
+        ? `미달 ${String(under)}건, 초과 ${String(over)}건에 함께 적용`
+        : under > 0
+          ? `미달 ${String(under)}건에 함께 적용`
+          : `초과 ${String(over)}건에 함께 적용`,
+    remainderNote: '미달 작업지시에만 적용',
+    states: {
+      checking: '확인 중',
+      ready: '마감 가능',
+      working: '작업 중이라 제외',
+      unknown: '확인하지 못해 제외',
+    },
+    excluded: (count: number): string =>
+      `${String(count)}건은 작업 중이거나 확인하지 못해 이번 마감에서 빠집니다.`,
+    nothing: '마감할 수 있는 작업지시가 없습니다.',
+    cancel: '취소',
+    running: (done: number, total: number): string => `마감하는 중 (${String(done)}/${String(total)})`,
+    resultTitle: '마감 결과',
+    resultDone: '마감 완료',
+    resultFailed: '마감 못 함',
+    count: (count: number): string => `${String(count)}건`,
+    resultColumns: { workOrderNo: 'MES W/O 번호', result: '결과' },
+    done: '마감했습니다.',
+    failed: {
+      conflict: '그사이 다른 곳에서 바뀌어 마감하지 못했습니다.',
+      judgmentChanged: '판정이 바뀌어 마감하지 못했습니다. 상세에서 마감해 주세요.',
+      network: '서버에 연결하지 못해 마감하지 못했습니다.',
+      other: '마감하지 못했습니다.',
+    },
+    failedNote: '마감하지 못한 작업지시는 목록에 선택된 채 남습니다.',
+    ok: '확인',
+  },
   closedCandidateList: {
     pane: '마감된 작업지시 목록',
     loading: '마감된 작업지시 목록을 불러오는 중입니다.',

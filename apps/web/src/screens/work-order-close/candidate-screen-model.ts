@@ -252,6 +252,7 @@ export const toWorkOrderCloseCandidateRows = (
         candidate.progress === null
           ? listText.values.unknown
           : achievementLabel(candidate.progress.achievementRate),
+      judgmentCode: candidate.progress?.completionJudgmentCode ?? null,
       judgmentLabel:
         candidate.progress === null
           ? listText.values.unknown

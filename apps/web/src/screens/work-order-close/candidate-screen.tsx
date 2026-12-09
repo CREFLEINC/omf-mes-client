@@ -14,7 +14,13 @@ import {
 } from '../../patterns/po-board';
 import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import { toWorkOrderPageView } from '../work-order/pagination';
-import { WorkOrderCloseCandidateListPane } from './candidate-list-pane';
+import type { BatchCloseTarget } from './batch-close';
+import { WorkOrderBatchCloseDialog } from './batch-close-dialog';
+import { WorkOrderBatchSelectionPane } from './batch-selection-pane';
+import {
+  type WorkOrderCloseCandidateRow,
+  WorkOrderCloseCandidateListPane,
+} from './candidate-list-pane';
 import {
   createWorkOrderCloseCandidateScreenState,
   reduceWorkOrderCloseCandidateScreen,
@@ -305,6 +311,36 @@ export const WorkOrderCloseCandidateScreen = () => {
   const closeSelectedWorkOrderId = closedView ? null : state.selectedWorkOrderId;
   const candidate = useWorkOrderCloseCandidates(filters);
   const candidates = candidate.data?.items ?? [];
+  /*
+   * 일괄 마감 체크(사용자 결정 2026-12-10 안 B) — 조회 조건이나 쪽이 바뀌면 비운다(보이지 않는 줄을 마감하지 않게).
+   */
+  const [checked, setChecked] = useState<ReadonlyMap<number, BatchCloseTarget>>(() => new Map());
+  const [batchOpen, setBatchOpen] = useState(false);
+  const filtersKey = JSON.stringify(filters);
+  useEffect(() => {
+    setChecked(new Map());
+  }, [filtersKey]);
+  const toBatchTarget = (row: WorkOrderCloseCandidateRow): BatchCloseTarget | null =>
+    row.judgmentCode === undefined || row.judgmentCode === null
+      ? null
+      : {
+          workOrderId: row.workOrderId,
+          workOrderNo: row.workOrderNo,
+          judgment: row.judgmentCode,
+          judgmentLabel: row.judgmentLabel,
+          achievementLabel: row.achievementLabel,
+        };
+  const setChecks = (rows: readonly WorkOrderCloseCandidateRow[], on: boolean): void =>
+    setChecked((current) => {
+      const next = new Map(current);
+      for (const row of rows) {
+        const target = toBatchTarget(row);
+        if (on && target !== null) next.set(row.workOrderId, target);
+        else next.delete(row.workOrderId);
+      }
+      return next;
+    });
+  const checkedTargets = [...checked.values()];
   const itemNames = useWorkOrderCloseItemNames(candidates.map((item) => item.itemId));
   const uoms = useWorkOrderCloseUomLookup();
   const detail = useWorkOrderCloseDetail(state.selectedWorkOrderId);
@@ -640,6 +676,15 @@ export const WorkOrderCloseCandidateScreen = () => {
           onChangePage={(nextPage) => dispatch({ type: 'CHANGE_PAGE', page: nextPage })}
           pageSizes={PAGE_SIZES}
           onChangePageSize={(pageSize) => dispatch({ type: 'CHANGE_PAGE_SIZE', pageSize })}
+          check={
+            closedView
+              ? undefined
+              : {
+                  checkedIds: new Set(checked.keys()),
+                  onToggle: (row, on) => setChecks([row], on),
+                  onToggleAll: setChecks,
+                }
+          }
         />
         <PaneSplitter
           label={messages.common.inspectionHub.splitter}
@@ -689,6 +734,13 @@ export const WorkOrderCloseCandidateScreen = () => {
             )}
             {dailyResultsPane}
           </div>
+        ) : checkedTargets.length > 0 ? (
+          /* 체크한 줄이 있으면 상세 자리에 선택 요약(사용자 결정 2026-12-10 안 B). 체크를 풀면 상세로 돌아온다. */
+          <WorkOrderBatchSelectionPane
+            targets={checkedTargets}
+            onClear={() => setChecked(new Map())}
+            onClose={() => setBatchOpen(true)}
+          />
         ) : (
           /*
            * 마감 상세(사용자 결정 2026-12-08 안 A) — 머리 표 → 마감 전 할 일 → 일자별 실적을 한 칸 안에 쌓고, 단추 줄은 칸 아래에
@@ -752,6 +804,21 @@ export const WorkOrderCloseCandidateScreen = () => {
           key={forceEndTarget.workSessionId}
           session={forceEndTarget}
           onClose={() => setForceEndTarget(null)}
+        />
+      )}
+      {batchOpen && (
+        <WorkOrderBatchCloseDialog
+          targets={checkedTargets}
+          reasonOptions={reasonOptions}
+          onClose={(failedIds) => {
+            setBatchOpen(false);
+            if (failedIds === null) return;
+            /* 마감한 줄은 목록에서 빠지고, 마감하지 못한 줄만 체크된 채 남는다. */
+            setChecked(
+              (current) =>
+                new Map([...current].filter(([workOrderId]) => failedIds.includes(workOrderId))),
+            );
+          }}
         />
       )}
       {deselectConfirm.dialog}

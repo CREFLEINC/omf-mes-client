@@ -270,6 +270,7 @@ describe('work-order close candidate projections', () => {
         quantityLabel: '12.5 SYN-KG · Synthetic Kilogram',
         goodQtyLabel: '',
         achievementLabel: '',
+        judgmentCode: null,
         judgmentLabel: '',
       },
       {
@@ -281,6 +282,7 @@ describe('work-order close candidate projections', () => {
         quantityLabel: '12.5 SYN-EA · Synthetic Each',
         goodQtyLabel: '',
         achievementLabel: '',
+        judgmentCode: null,
         judgmentLabel: '',
       },
     ]);
@@ -315,7 +317,8 @@ describe('work-order close candidate projections', () => {
           quantityLabel: `12.5 ${uomLabel}`,
           goodQtyLabel: '',
           achievementLabel: '',
-          judgmentLabel: '',
+          judgmentCode: null,
+        judgmentLabel: '',
         },
       ]);
       expect(JSON.stringify(rows)).not.toMatch(/910001|920001/);
