@@ -285,7 +285,11 @@ const EditStep = ({
   const defectTitleId = useId();
   const reasons = useCorrectReasons(true);
   const defectCodes = useProcessDefectCodes(processId);
-  const defectMajors = useMemo(() => groupDefectCodes(defectCodes.data ?? []), [defectCodes.data]);
+  const defectMajors = useMemo(
+    () => groupDefectCodes(defectCodes.data?.items ?? []),
+    [defectCodes.data],
+  );
+  const defectFallback = defectCodes.data?.fallback ?? null;
   const defectOptions = defectMajors.flatMap((major) =>
     major.minors.map((code) => ({
       value: String(code.defectCodeId),
@@ -515,11 +519,19 @@ const EditStep = ({
         <div className="pr-sub">
           <h4 id={defectTitleId}>{t.fields.defects}</h4>
           <span className="pu-help">{t.before(withUnit(result.defectQty, uomLabel))}</span>
-          <PuButton size="sm" disabled={write.isSaving || processId === null} onClick={addDefect}>
+          <PuButton size="sm" disabled={write.isSaving} onClick={addDefect}>
             {t.defects.add}
           </PuButton>
         </div>
         {defectCodes.isError && <PuNote tone="bad">{t.defects.loadFailed}</PuNote>}
+        {/* 공정이 없거나 연결된 코드가 없으면 전체 목록(사용자 결정 2026-12-09) — 실적 입력과 같은 안내. */}
+        {defectFallback !== null && (
+          <PuNote tone="warn">
+            {defectFallback === 'noProcess'
+              ? messages.productionResult.flow.defects.noProcess
+              : messages.productionResult.flow.defects.unlinked}
+          </PuNote>
+        )}
         {draft.defects.length === 0 ? (
           <p className="pu-dialog-text">{t.defects.empty}</p>
         ) : (

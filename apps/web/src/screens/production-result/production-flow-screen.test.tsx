@@ -2881,6 +2881,42 @@ describe('ProductionFlowScreen 불량', () => {
     expect(body).not.toHaveProperty('defectQty');
   });
 
+  it('공정에 연결된 상세 유형이 없으면 전체 유형을 펼치고 안내한다(12-09)', async () => {
+    const writes: Request[] = [];
+    renderScreen(writes, [
+      {
+        match: (request) =>
+          pathOf(request) === '/quality/defect-codes' &&
+          new URL(request.url).searchParams.get('processId') === '20',
+        respond: () => jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } }),
+      },
+      {
+        match: (request) =>
+          pathOf(request) === '/quality/defect-codes' &&
+          !new URL(request.url).searchParams.has('processId'),
+        respond: () =>
+          jsonResponse({
+            items: [
+              { defectCodeId: 1, defectCode: 'A', defectName: '외관', isActive: true },
+              {
+                defectCodeId: 11,
+                defectCode: 'A01',
+                defectName: '긁힘',
+                parentDefectCodeId: 1,
+                isActive: true,
+              },
+            ],
+            page: { page: 1, size: 200, total: 2 },
+          }),
+      },
+      ...defectRoutes,
+    ]);
+    await openDefectStep();
+
+    expect(await within(defectSection()).findByText(t.flow.defects.unlinked)).toBeInTheDocument();
+    expect(defectRow('긁힘')).toBeInTheDocument();
+  });
+
   it('양품 0 이면 라벨 없이 불량만 저장하고 줄을 비운다', async () => {
     const writes: Request[] = [];
     const user = userEvent.setup();

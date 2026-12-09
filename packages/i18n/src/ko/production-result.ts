@@ -125,7 +125,9 @@ export const productionResult = {
       /** 제목 옆은 작업지시 전체 누적(서버 진행 값), 칸 안은 그 유형의 누적(사용자 지시 2026-12-09). */
       cumulative: (qty: string): string => `누적 ${qty}`,
       remove: (label: string): string => `${label} 삭제`,
-      noProcess: '공정이 없는 W/O라 불량 유형을 고를 수 없습니다.',
+      noProcess: '공정이 없는 W/O라 전체 불량 유형이 표시됩니다.',
+      /** 공정에 연결된 불량 유형이 없을 때 — 전체로 대신한다(사용자 결정 2026-12-09). */
+      unlinked: '이 공정에 연결된 불량 유형이 없어 전체 불량 유형이 표시됩니다.',
       /** 라벨 스캔에서 [이전]으로 본 ① — 이 LOT 에 보낸 불량이 없을 때. */
       emptyRows: '등록한 불량이 없습니다',
       pageNav: '불량 줄 페이지 이동',

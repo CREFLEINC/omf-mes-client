@@ -313,8 +313,14 @@ export const ProductionFlowScreen = () => {
   const noProcessId = useId();
   /** 라벨로 이어지는 저장에 실린 불량 줄 — 그 항목이 적용될 때 그 줄만 비운다(멱등 키 → 줄 키) */
   const sentDefectRowKeys = useRef(new Map<string, string[]>());
-  const defectCodes = useProcessDefectCodes(workOrder.data?.processId ?? null);
-  const defectMajors = useMemo(() => groupDefectCodes(defectCodes.data ?? []), [defectCodes.data]);
+  const defectCodes = useProcessDefectCodes(
+    workOrder.data === undefined ? undefined : (workOrder.data.processId ?? null),
+  );
+  const defectMajors = useMemo(
+    () => groupDefectCodes(defectCodes.data?.items ?? []),
+    [defectCodes.data],
+  );
+  const defectFallback = defectCodes.data?.fallback ?? null;
   /** 자주 나는 불량 유형은 처음부터 줄로 펼쳐 둔다 — 수량만 넣으면 된다. 나머지는 [불량 추가]로 더한다. */
   const presetCodes = useMemo(() => presetDefectCodes(defectMajors), [defectMajors]);
   const defectLines = useMemo(
@@ -1081,8 +1087,6 @@ export const ProductionFlowScreen = () => {
     (lot?.uomId ?? workOrder.data?.uomId) !== undefined;
   /** 불량 줄을 고칠 수 있는가 — 라벨로 이어지는 저장이 나간 뒤에는 그 실적에 실린 값이라 잠근다. */
   const areDefectsLocked = outputPhase !== 'idle' || entry.workOrderId === null;
-  /** 공정이 없는 W/O 는 고를 불량 유형이 없다 — 받은 뒤에야 안다. */
-  const hasNoProcess = workOrder.data !== undefined && workOrder.data.processId == null;
 
   const queueDefectsOnly = (): void => {
     const uomId = lot?.uomId ?? workOrder.data?.uomId;
@@ -1993,17 +1997,18 @@ export const ProductionFlowScreen = () => {
             hideValue
             actionLabel={t.flow.defects.add}
             leadingIcon={<PuIcon name="plus" />}
-            disabled={areDefectsLocked || hasNoProcess || addableDefectOptions.length === 0}
-            aria-describedby={hasNoProcess ? noProcessId : undefined}
+            disabled={areDefectsLocked || addableDefectOptions.length === 0}
+            aria-describedby={defectFallback !== null ? noProcessId : undefined}
             onChange={(value) => {
               if (value !== null) addDefectType(Number(value));
             }}
           />
         </div>
       </div>
-      {hasNoProcess && (
+      {/* 공정이 없거나 연결된 코드가 없으면 전체 목록 — 막지 않고 알린다(사용자 결정 2026-12-09). */}
+      {defectFallback !== null && (
         <PuNote tone="warn" id={noProcessId}>
-          {t.flow.defects.noProcess}
+          {defectFallback === 'noProcess' ? t.flow.defects.noProcess : t.flow.defects.unlinked}
         </PuNote>
       )}
       {defectCodes.isError && <PuNote tone="bad">{t.flow.defects.loadFailed}</PuNote>}
@@ -2096,7 +2101,7 @@ export const ProductionFlowScreen = () => {
             }}
           />
         </>
-      ) : defectCodes.data !== undefined && !hasNoProcess ? (
+      ) : defectCodes.data !== undefined ? (
         <PuEmpty icon="list" title={t.flow.defects.empty} />
       ) : null}
       {defectNotice !== null && (

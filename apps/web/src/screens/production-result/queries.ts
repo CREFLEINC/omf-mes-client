@@ -1,6 +1,7 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { runRequest } from '../../patterns/request';
 import type { ProcessDefectCode } from './defect-draft';
 import type { Lot, WorkOrder } from './types';
@@ -19,27 +20,46 @@ export const productionResultKeys = {
 /** 한 공정에 매핑된 불량 코드는 수십 건이다 — 한 쪽에 다 받는다. */
 const DEFECT_CODE_PAGE_SIZE = 200;
 
+/** 고를 불량 코드와, 전체 목록으로 대신했으면 그 까닭(공정 없음 · 공정에 연결된 코드 없음). */
+export interface ProcessDefectCodes {
+  items: ProcessDefectCode[];
+  fallback: 'noProcess' | 'unlinked' | null;
+}
+
 /**
- * 이 W/O 공정에 매핑된 불량 코드. 서버가 매핑으로 거르고, 저장 검증도 같은 기준이라 여기서 고른
- * 코드는 저장에서 통과한다.
+ * 이 W/O 공정에 연결된 불량 코드(서버가 연결로 거른다). 공정이 없거나 연결된 상세 코드가 없으면 사용 중인 전체 코드로
+ * 대신한다 — 실적 입력이 기준정보 빈 곳 때문에 멈추지 않게(사용자 결정 2026-12-09). 서버 저장도 연결을 보지 않는다(#1279).
+ * `processId` 가 `undefined` 면 아직 W/O 를 모른다 — 부르지 않는다.
  */
 export const useProcessDefectCodes = (
-  processId: number | null,
-): UseQueryResult<ProcessDefectCode[]> => {
+  processId: number | null | undefined,
+): UseQueryResult<ProcessDefectCodes> => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: productionResultKeys.defectCodes(processId ?? 0),
-    enabled: processId !== null,
+    enabled: processId !== undefined,
     queryFn: async () => {
-      if (processId === null) throw new Error('공정을 모르면 불량 코드를 조회하지 않습니다.');
-
+      const all = async () =>
+        (
+          await fetchAllPages((page, size) =>
+            runRequest(() =>
+              client.GET('/quality/defect-codes', { params: { query: { page, size } } }),
+            ),
+          )
+        ).items;
+      if (processId === null || processId === undefined) {
+        return { items: await all(), fallback: 'noProcess' as const };
+      }
       const data = await runRequest(() =>
         client.GET('/quality/defect-codes', {
           params: { query: { processId, page: 1, size: DEFECT_CODE_PAGE_SIZE } },
         }),
       );
-      return data.items;
+      const hasDetail = data.items.some((code) => code.parentDefectCodeId != null && code.isActive);
+      return hasDetail
+        ? { items: data.items, fallback: null }
+        : { items: await all(), fallback: 'unlinked' as const };
     },
   });
 };
