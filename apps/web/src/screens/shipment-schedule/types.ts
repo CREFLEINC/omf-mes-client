@@ -114,6 +114,36 @@ export const completionMarkOf = (
   return null;
 };
 
+/** 목록 「출하 준비」 칸 — 한 칸에 하나(사용자 결정 2026-12-09, 검사 열을 합쳤다). `null` 이면 「—」. */
+export type Readiness =
+  | { kind: 'blocked'; count: number }
+  | { kind: 'delayed' }
+  | { kind: 'notInspected'; count: number }
+  | { kind: 'ready' }
+  | null;
+
+/**
+ * 「출하 준비」 칸을 고른다 — 막힘 n > 지연 > 미검사 n > 완료 대기. 막힘 · 지연 · 완료 대기는 `completionMarkOf` 그대로이고,
+ * 그 사이에 살아 있는 피킹 LOT 의 미검사 수를 끼운다(검사 열이 없어져 미검사가 여기서만 보인다). 미편성 · 출하 완료는 「—」.
+ */
+export const readinessOf = (
+  row: Pick<
+    ShipmentRequestView,
+    'blockers' | 'shipmentProgressCode' | 'requestedShipDate' | 'lotJudgmentSummary'
+  >,
+  today: string,
+): Readiness => {
+  const mark = completionMarkOf(row, today);
+  if (mark !== null && mark.kind !== 'ready') return mark;
+  const notInspected = row.lotJudgmentSummary?.notInspected ?? 0;
+  const open =
+    row.blockers?.completed !== true &&
+    row.shipmentProgressCode !== 'NOT_ALLOCATED' &&
+    row.shipmentProgressCode !== 'SHIPPED';
+  if (open && notInspected > 0) return { kind: 'notInspected', count: notInspected };
+  return mark;
+};
+
 export type ShipmentProgressCode = ShipmentRequestResponse['shipmentProgressCode'];
 
 export type PageMeta = components['schemas']['PageMeta'];
@@ -176,6 +206,8 @@ export interface ShipmentRequestView {
   shipmentRequestId: number;
   shipmentRequestNo: string;
   customerId: number;
+  /** 고객 이름(응답의 `customer`) — 목록 칸은 이름만. 비어 오면 참조 목록으로 푼다. */
+  customerName: string | null;
   shipToPartnerId: number;
   requestedShipDate: string;
   fulfillmentPlantId: number | null | undefined;
@@ -206,6 +238,7 @@ export const toShipmentRequestView = (data: ShipmentRequestResponse): ShipmentRe
   shipmentRequestId: data.shipmentRequestId,
   shipmentRequestNo: data.shipmentRequestNo,
   customerId: data.customerId,
+  customerName: data.customer?.partnerName ?? null,
   shipToPartnerId: data.shipToPartnerId,
   requestedShipDate: data.requestedShipDate,
   fulfillmentPlantId: data.fulfillmentPlantId,

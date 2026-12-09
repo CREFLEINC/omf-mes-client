@@ -13,10 +13,10 @@ import {
   type DataScope,
   type LookupResult,
 } from './lookups';
-import { ErpChips } from './erp-chips';
-import { ShipmentSection } from './shipment-section';
+import { ShipmentDetailPane } from './detail-pane';
 import { useLinkedRequest } from './shipment-queries';
 import { PageNav } from './page-nav';
+import { BoardFrame } from '../../patterns/board-frame';
 import { PAGE_SIZES } from '../../patterns/page-nav';
 import { usePageSizeSearchParams } from '../../patterns/page-nav/page-size-param';
 import { toPageView } from './pagination';
@@ -29,7 +29,6 @@ import {
 } from './period';
 import { PrintPreviewDialog } from './print-preview';
 import { useItemLabels, useShipmentRequestDetail, useShipmentScheduleList } from './queries';
-import { RequestDetailDialog } from './request-detail-dialog';
 import { sessionKeys, type Session } from '../../patterns/session';
 import { ShipmentFilterBar } from './shipment-filter-bar';
 import { ShipmentTable } from './shipment-table';
@@ -76,8 +75,8 @@ const toSelectOptions = (lookup: LookupResult): SelectOption[] =>
 /**
  * W-04-02 컨테이너 — **출하(도메인 04)의 첫 화면**이다.
  *
- * 조회 전용이라 편집 폼이 없고, 행 클릭으로 다른 화면(편성·출하 확정)으로 이동하는 액션도
- * 없다 — 그 화면들(`W-04-01`·`W-04-04`)이 이 저장소에 아직 없다(계획서 미결).
+ * 짜임은 입고 관리와 같다(사용자 결정 2026-12-09 안 A) — 위 조회 조건 상자, 아래 왼쪽 목록 | 오른쪽 상세 구획
+ * (`BoardFrame` · `BoardTable`). 종전에는 한 장 목록에 11열, 지시서 번호를 누르면 오른쪽 덮개 창이 열렸다.
  *
  * 조회 조건은 전부 주소가 소유한다 — 새로고침·뒤로가기·공유가 같은 결과를 낸다.
  *
@@ -88,7 +87,7 @@ const toSelectOptions = (lookup: LookupResult): SelectOption[] =>
  * | 1 | 조건·기간·정렬 변경 · 초기화 | **첫 쪽으로** | 결과가 통째로 달라진다 |
  * | 2 | 쪽 이동 | 옮긴 쪽 | 다른 행이 온다 |
  *
- * 이 화면은 선택(행 고르기) 개념이 없어 W-01-09의 수명 표 3·4행이 성립하지 않는다.
+ * 고른 지시서는 주소에 두지 않는다 — 조건 · 쪽이 바뀌어도 상세는 그대로 남는다(결재함 [열기]로 온 지시서처럼 목록 밖일 수 있다).
  */
 export const ShipmentScheduleScreen = () => {
   /* 쪽 크기 — 품질 화면과 같은 10 · 20 · 50, 주소 `size`. 기본(서버 기본 50)은 싣지도 적지도 않는다(#360). */
@@ -132,7 +131,7 @@ export const ShipmentScheduleScreen = () => {
   const businessUnits = useBusinessUnitOptions(scopes);
   const canAct =
     session?.permissions === undefined || session.permissions.includes(CANCEL_PERMISSION);
-  /* 피처 010 — 지시서 상세 창 · 인쇄 미리 보기. */
+  /* 피처 010 — 고른 지시서(오른쪽 상세) · 인쇄 미리 보기. */
   const [detailRequestId, setDetailRequestId] = useState<number | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
   const requestDetail = useShipmentRequestDetail(detailRequestId);
@@ -202,139 +201,145 @@ export const ShipmentScheduleScreen = () => {
     shipToPartners.refetch();
   };
 
-  return (
+  const filterBar = (
+    <div className="pane po-board-filter shipment-schedule-filter-stack">
+      <ShipmentFilterBar
+        appliedPeriod={period}
+        appliedFilters={filters}
+        businessUnitOptions={toSelectOptions(businessUnits)}
+        customerOptions={toSelectOptions(customers)}
+        shipToPartnerOptions={toSelectOptions(shipToPartners)}
+        progressOptions={SHIPMENT_PROGRESS_CODES}
+        erpCounts={list.data?.erpSendStatusCounts ?? NO_COUNTS}
+        chipNames={{
+          customer: describeReference(customerReference),
+          shipToPartner: describeReference(shipToPartnerReference),
+        }}
+        onSearch={(nextPeriod, nextFilters) => {
+          applyQuery(nextPeriod, nextFilters, sortKey);
+        }}
+        onRemoveFilter={(key) => {
+          applyQuery(period, { ...filters, [key]: '' }, sortKey);
+        }}
+        onReset={() => {
+          applyQuery(EMPTY_PERIOD, EMPTY_FILTERS, null);
+        }}
+      />
+    </div>
+  );
+
+  const listContent = (
     <>
-      {/* 화면 제목 줄(경로 · 큰 제목)은 두지 않는다 — 다른 목록 화면과 같다(#360). */}
-      {list.isError && (
+      {linkMissing && <AlertBanner variant="warning" title={t.bu012.linkedNotFound} />}
+      {openedOutOfPeriod && requestDetail.data !== undefined && (
+        <AlertBanner
+          variant="info"
+          title={t.bu012.outOfPeriod(requestDetail.data.shipmentRequestNo)}
+        />
+      )}
+      {list.isError ? (
         <LoadErrorBanner
           error={list.error}
           onRetry={() => {
             void list.refetch();
           }}
         />
-      )}
-
-      <section className="pane shipment-schedule-pane" aria-label={t.panes.list}>
-        <ShipmentFilterBar
-          appliedPeriod={period}
-          appliedFilters={filters}
-          businessUnitOptions={toSelectOptions(businessUnits)}
-          customerOptions={toSelectOptions(customers)}
-          shipToPartnerOptions={toSelectOptions(shipToPartners)}
-          progressOptions={SHIPMENT_PROGRESS_CODES}
-          chipNames={{
-            customer: describeReference(customerReference),
-            shipToPartner: describeReference(shipToPartnerReference),
-          }}
-          onSearch={(nextPeriod, nextFilters) => {
-            applyQuery(nextPeriod, nextFilters, sortKey);
-          }}
-          onRemoveFilter={(key) => {
-            applyQuery(period, { ...filters, [key]: '' }, sortKey);
-          }}
-          onReset={() => {
-            applyQuery(EMPTY_PERIOD, EMPTY_FILTERS, null);
-          }}
-        />
-
-        {/* 피처 012 FR-018 — ERP 송신 칩(건수). 누르면 곧바로 거른다 — 조건 줄의 [조회]를 거치지 않는다. */}
-        {listQuery !== null && (
-          <ErpChips
-            counts={list.data?.erpSendStatusCounts ?? NO_COUNTS}
-            selected={filters.erp}
-            onSelect={(erp) => {
-              applyQuery(period, { ...filters, erp }, sortKey);
+      ) : (
+        <>
+          <ShipmentTable
+            rows={rows}
+            erpFiltered={filters.erp !== ''}
+            isLoading={list.isPending && listQuery !== null}
+            hasQuery={listQuery !== null}
+            isBeyondLast={pageView.isBeyondLast}
+            sortKey={sortKey}
+            onSortChange={changeSort}
+            customerLookup={customers}
+            onFirstPage={() => {
+              applyQuery(period, filters, sortKey);
+            }}
+            onRetryReferences={retryReferences}
+            openedId={detailRequestId}
+            onOpen={(shipmentRequestId) => {
+              setIsPrinting(false);
+              setDetailRequestId(shipmentRequestId);
+              setOpenedFrom(null);
+            }}
+            onClose={() => {
+              setDetailRequestId(null);
+              setOpenedFrom(null);
             }}
           />
-        )}
-
-        {linkMissing && <AlertBanner variant="warning" title={t.bu012.linkedNotFound} />}
-        {openedOutOfPeriod && requestDetail.data !== undefined && (
-          <AlertBanner
-            variant="info"
-            title={t.bu012.outOfPeriod(requestDetail.data.shipmentRequestNo)}
-          />
-        )}
-
-        {!list.isError && (
-          <>
-            <ShipmentTable
-              rows={rows}
-              erpFiltered={filters.erp !== ''}
-              isLoading={list.isPending && listQuery !== null}
-              hasQuery={listQuery !== null}
-              isBeyondLast={pageView.isBeyondLast}
-              sortKey={sortKey}
-              onSortChange={changeSort}
-              customerLookup={customers}
-              shipToPartnerLookup={shipToPartners}
-              onFirstPage={() => {
-                applyQuery(period, filters, sortKey);
+          {listQuery !== null && !list.isPending && (
+            <PageNav
+              view={pageView}
+              onChange={(nextPage) => {
+                applyQuery(period, filters, sortKey, nextPage);
               }}
-              onRetryReferences={retryReferences}
-              openedId={detailRequestId}
-              onOpenDetail={(shipmentRequestId) => {
-                setIsPrinting(false);
-                setDetailRequestId(shipmentRequestId);
+              sizes={PAGE_SIZES}
+              onChangeSize={(size) => {
+                changePageSize(size);
               }}
             />
-            {listQuery !== null && !list.isPending && (
-              <PageNav
-                view={pageView}
-                onChange={(nextPage) => {
-                  applyQuery(period, filters, sortKey, nextPage);
-                }}
-                sizes={PAGE_SIZES}
-                onChangeSize={(size) => {
-                  changePageSize(size);
-                }}
-              />
-            )}
-          </>
-        )}
-      </section>
-
-      {/*
-        ⛔ 「출하 담당 공장」 지정 창을 없앴다(피처 012 D-1 · FR-007) — 서버가 공장 지정 PUT 을 지웠다.
-        지시서는 사업부에 속하고 줄마다 출고 창고를 W-04-01 에서 정한다.
-      */}
-
-      {detailRequestId !== null && !isPrinting && (
-        <RequestDetailDialog
-          detail={requestDetail.data}
-          isLoading={requestDetail.isPending}
-          error={requestDetail.isError ? requestDetail.error : null}
-          onRetry={() => {
-            void requestDetail.refetch();
-          }}
-          customerName={describeReference(
-            toReference(customers, requestDetail.data?.customerId ?? null),
           )}
-          shipToPartnerName={describeReference(
-            toReference(shipToPartners, requestDetail.data?.shipToPartnerId ?? null),
-          )}
-          linkedBanner={
-            openedFrom === 'approval' ? (
-              <AlertBanner variant="info" title={t.bu012.fromApproval}>
-                {t.bu012.fromApprovalNote}
-              </AlertBanner>
-            ) : null
-          }
-          shipmentSection={
-            requestDetail.data === undefined ? null : (
-              <ShipmentSection request={requestDetail.data} canAct={canAct} />
-            )
-          }
-          itemLabel={itemLabel}
-          onPrint={() => {
-            setIsPrinting(true);
-          }}
-          onClose={() => {
-            setDetailRequestId(null);
-            setOpenedFrom(null);
-          }}
-        />
+        </>
       )}
+    </>
+  );
+
+  return (
+    <>
+      {/* 화면 제목 줄(경로 · 큰 제목)은 두지 않는다 — 다른 목록 화면과 같다(#360). */}
+      <BoardFrame
+        splitKey="omf-mes:shipment-schedule:split"
+        /* 목록 7열이 줄지 않는 몫 — 1728 폭에서 고객 칸이 남고 상세 출하 품목 표도 들어간다. */
+        initialRatio={0.55}
+        splitter={{
+          label: t.board.splitter,
+          collapseLabel: t.board.listCollapse,
+          expandLabel: t.board.listExpand,
+        }}
+        above={{ label: t.board.filters, content: filterBar }}
+        list={{
+          label: t.panes.list,
+          count: listQuery === null || list.data === undefined ? undefined : pageView.total,
+          content: listContent,
+        }}
+        detail={{
+          label: t.board.detail,
+          openKey: detailRequestId === null ? null : String(detailRequestId),
+          content: (
+            <ShipmentDetailPane
+              requestId={detailRequestId}
+              detail={requestDetail.data}
+              error={requestDetail.isError ? requestDetail.error : null}
+              onRetry={() => {
+                void requestDetail.refetch();
+              }}
+              names={{
+                customer: describeReference(
+                  toReference(customers, requestDetail.data?.customerId ?? null),
+                ),
+                shipToPartner: describeReference(
+                  toReference(shipToPartners, requestDetail.data?.shipToPartnerId ?? null),
+                ),
+              }}
+              itemLabel={itemLabel}
+              canAct={canAct}
+              linkedBanner={
+                openedFrom === 'approval' ? (
+                  <AlertBanner variant="info" title={t.bu012.fromApproval}>
+                    {t.bu012.fromApprovalNote}
+                  </AlertBanner>
+                ) : null
+              }
+              onPrint={() => {
+                setIsPrinting(true);
+              }}
+            />
+          ),
+        }}
+      />
 
       {detailRequestId !== null && isPrinting && requestDetail.data !== undefined && (
         <PrintPreviewDialog

@@ -215,7 +215,10 @@ describe('피처 012 — 사업부 · ERP 송신 조건', () => {
     const filters = readFilters(new URLSearchParams('erp=NOT_QUEUED&businessUnit=8301'));
 
     expect(filters).toMatchObject({ erp: 'NOT_QUEUED', businessUnit: '8301' });
-    expect(toFilterQuery(filters)).toMatchObject({ erpSendStatus: 'NOT_QUEUED', businessUnitId: 8301 });
+    expect(toFilterQuery(filters)).toMatchObject({
+      erpSendStatus: 'NOT_QUEUED',
+      businessUnitId: 8301,
+    });
     expect(readFilters(new URLSearchParams('erp=NO_SHIPMENT&businessUnit=x')).erp).toBe('');
     expect(readFilters(new URLSearchParams('businessUnit=x')).businessUnit).toBe('');
 
@@ -224,12 +227,30 @@ describe('피처 012 — 사업부 · ERP 송신 조건', () => {
     expect(params.get('businessUnit')).toBe('8301');
   });
 
-  it('FR-007 사업부 · ERP 송신은 보이는 칸 · 칩 줄이 말하므로 접힌 조건 칩으로 겹쳐 적지 않는다', () => {
+  it('FR-007 사업부는 보이는 칸이 말하므로 칩으로 겹쳐 적지 않는다', () => {
     const chips = toFilterChips(
-      { ...EMPTY_FILTERS, erp: 'SENT', businessUnit: '8301' },
+      { ...EMPTY_FILTERS, businessUnit: '8301' },
       { customer: '', shipToPartner: '' },
     );
 
     expect(chips).toEqual([]);
+  });
+
+  /* ERP 송신은 목록 위 칩 줄에서 「조건 더보기」 칸으로 옮겼다(사용자 결정 2026-12-09) — 걸리면 칩으로 알린다. */
+  it('ERP 송신 조건은 표시명으로 칩이 된다', () => {
+    const chips = toFilterChips(
+      { ...EMPTY_FILTERS, erp: 'SENT' },
+      { customer: '', shipToPartner: '' },
+    );
+
+    expect(chips).toEqual([
+      {
+        key: 'erp',
+        label: messages.shipmentSchedule.board.chipErp(
+          messages.shipmentSchedule.bu012.erpStatus.SENT,
+        ),
+        removeLabel: messages.shipmentSchedule.board.chipRemoveErp,
+      },
+    ]);
   });
 });

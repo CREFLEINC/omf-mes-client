@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   completionMarkOf,
   localToday,
+  readinessOf,
   remainingBlockers,
   tallyBlockers,
   toLineQtyTotals,
@@ -120,6 +121,7 @@ describe('toShipmentRequestView', () => {
       shipmentRequestId: 1001,
       shipmentRequestNo: 'SR-2026-0001',
       customerId: 9101,
+      customerName: null,
       shipToPartnerId: 9201,
       requestedShipDate: '2026-08-13',
       shipmentProgressCode: 'PARTIALLY_SHIPPED',
@@ -229,5 +231,68 @@ describe('#342 completionMarkOf', () => {
       completionMarkOf(row(['PICKING_SHORT'], '2026-11-01', 'NOT_ALLOCATED'), TODAY),
     ).toBeNull();
     expect(completionMarkOf(row(null), TODAY)).toBeNull();
+  });
+});
+
+/* 목록 「출하 준비」 한 칸(사용자 결정 2026-12-09) — 검사 열을 합쳤다. 막힘 > 지연 > 미검사 > 완료 대기. */
+describe('readinessOf', () => {
+  const TODAY = '2026-12-09';
+  const row = (overrides: Partial<Parameters<typeof readinessOf>[0]> = {}) => ({
+    blockers: tallyBlockers([]),
+    shipmentProgressCode: 'PICKING' as const,
+    requestedShipDate: '2026-12-10',
+    lotJudgmentSummary: { notInspected: 0, accepted: 2, rejected: 0, held: 0 },
+    ...overrides,
+  });
+
+  it('진짜 이슈가 있으면 미검사가 있어도 「막힘 n」', () => {
+    expect(
+      readinessOf(
+        row({
+          blockers: tallyBlockers([{ code: 'REJECTED' }, { code: 'NOT_INSPECTED' }]),
+          lotJudgmentSummary: { notInspected: 1, accepted: 0, rejected: 1, held: 0 },
+        }),
+        TODAY,
+      ),
+    ).toEqual({ kind: 'blocked', count: 1 });
+  });
+
+  it('출하일이 지난 피킹 부족은 미검사보다 앞서 「지연」', () => {
+    expect(
+      readinessOf(
+        row({
+          requestedShipDate: '2026-12-08',
+          blockers: tallyBlockers([{ code: 'PICKING_SHORT' }, { code: 'NOT_INSPECTED' }]),
+          lotJudgmentSummary: { notInspected: 1, accepted: 0, rejected: 0, held: 0 },
+        }),
+        TODAY,
+      ),
+    ).toEqual({ kind: 'delayed' });
+  });
+
+  it('막힘 · 지연이 없고 미검사 LOT 이 있으면 「미검사 n」', () => {
+    expect(
+      readinessOf(
+        row({
+          blockers: tallyBlockers([{ code: 'NOT_INSPECTED' }]),
+          lotJudgmentSummary: { notInspected: 2, accepted: 1, rejected: 0, held: 0 },
+        }),
+        TODAY,
+      ),
+    ).toEqual({ kind: 'notInspected', count: 2 });
+  });
+
+  it('막는 이유가 없으면 「완료 대기」, 미편성 · 출하 완료는 비운다', () => {
+    expect(readinessOf(row(), TODAY)).toEqual({ kind: 'ready' });
+    expect(readinessOf(row({ shipmentProgressCode: 'NOT_ALLOCATED' }), TODAY)).toBeNull();
+    expect(
+      readinessOf(
+        row({
+          shipmentProgressCode: 'SHIPPED',
+          lotJudgmentSummary: { notInspected: 1, accepted: 0, rejected: 0, held: 0 },
+        }),
+        TODAY,
+      ),
+    ).toBeNull();
   });
 });

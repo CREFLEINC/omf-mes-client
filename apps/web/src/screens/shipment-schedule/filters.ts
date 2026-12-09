@@ -223,6 +223,11 @@ export const toFilterChips = (filters: ShipmentFilters, names: FilterChipNames):
   ];
 
   candidates.push(
+    {
+      key: 'erp',
+      label: t.board.chipErp(filters.erp === '' ? '' : t.bu012.erpStatus[filters.erp]),
+      removeLabel: t.board.chipRemoveErp,
+    },
     { key: 'q', label: t.filters.chipQ(filters.q), removeLabel: t.filters.chipRemoveQ },
     { key: 'ready', label: t.filters.readyOnly, removeLabel: t.filters.chipRemoveReadyOnly },
     {

@@ -1,10 +1,19 @@
-import { AlertBanner, Button, Chip, SkeletonText, type ChipStatus } from '@crefle/web-ui';
+import {
+  AlertBanner,
+  Button,
+  Chip,
+  type Column,
+  SkeletonText,
+  type ChipStatus,
+} from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
+import { BoardTable } from '../../patterns/board-table';
 import { InfoTip } from '../../patterns/info-tip';
 import { SaveErrorBanner } from '../../patterns/master';
-import { formatPlantDateTime, plantToday } from '../../patterns/plant-time';
+import { formatQty } from '../../patterns/package-qty';
+import { plantToday } from '../../patterns/plant-time';
 import {
   CancelRequestDialog,
   cancelReasonError,
@@ -21,7 +30,7 @@ import {
 } from './shipment-mutations';
 import { useCancelApproval, useShipmentDetail } from './shipment-queries';
 import { canConfirm, cancelLockOf, flowOf, type ShipmentFlow } from './shipment-rules';
-import type { ErpSendStatus, OqcLotStatus, ShipmentRow } from './shipment-types';
+import type { ErpSendStatus, ShipmentRow } from './shipment-types';
 
 /*
  * 출하 내역(W-04-12)에서 옮긴 문구는 그 파일(`shipment-confirm.ts`)을 그대로 쓴다 — 같은 말을 두 벌 두지 않는다
@@ -46,18 +55,6 @@ const FLOW_TONE: Record<ShipmentFlow, ChipStatus> = {
   confirmed: 'success',
   cancelled: 'idle',
 };
-
-const OQC_TONE: Record<OqcLotStatus, ChipStatus> = {
-  ACCEPTED: 'success',
-  REJECTED: 'error',
-  HELD: 'warning',
-  NOT_INSPECTED: 'warning',
-  NOT_REQUIRED: 'idle',
-  SKIPPED: 'idle',
-};
-
-const dateTime = (value: string | null): string =>
-  value === null ? tc.detail.noValue : (formatPlantDateTime(value) ?? value);
 
 /** 취소가 실행되면 일어나는 것(POP 완료 출하만) — 요청 창과 실행 창이 같이 쓴다(W-04-12 그대로). */
 const consequencesOf = (row: ShipmentRow, requestNo: string | null) =>
@@ -117,13 +114,6 @@ export const ShipmentSection = ({ request, canAct }: ShipmentSectionProps) => {
 
   return (
     <section className="shipment-section" aria-label={t.section}>
-      <h3 className="field-label">
-        {/* 칸이 무엇을 담는지는 제목 옆 ⓘ 로(관리웹 정리 시안 A · #1733). */}
-        <span className="info-label">
-          {t.section}
-          <InfoTip text={t.sectionNote} />
-        </span>
-      </h3>
       {[...shipments]
         .sort((a, b) => b.shipmentId - a.shipmentId)
         .map((shipment) => (
@@ -210,62 +200,120 @@ const ShipmentCard = ({
     );
   }
 
-  const { row, lines } = detail.data;
+  const { row } = detail.data;
   const flow = flowOf(row);
   const lock = cancelLockOf(row, cancelApproval.data === 'APPROVED');
   /* 막힌 이유가 있을 때만 단추에 잇는다 — 열려 있으면 이을 문장이 없다(ⓘ 는 제 이름으로 읽힌다). */
   const lockNoteId = lock === null ? undefined : actionNoteId;
   const erpStatus = row.erpSendStatus;
-  const salesOrderLines = lines.filter((line) => line.salesOrderNo !== null);
-  const salesOrderNos = [...new Set(salesOrderLines.map((line) => line.salesOrderNo))].join(', ');
   const cancelAlreadySent =
     cancelWrite.error?.kind === 'conflict' && cancelWrite.error.code === 'ERP_ALREADY_SENT';
   const executeAlreadySent =
     executeWrite.error?.kind === 'conflict' && executeWrite.error.code === 'ERP_ALREADY_SENT';
 
-  return (
-    <article className="shipment-card" aria-label={row.shipmentNo}>
-      <header className="ship-history-detail-head">
-        <strong className="ship-history-no">{row.shipmentNo}</strong>
-        <span className="ship-history-chips">
-          <Chip
-            status={row.cancelRequestPending && flow !== 'cancelled' ? 'warning' : FLOW_TONE[flow]}
-            size="sm"
-          >
-            {row.cancelRequestPending && flow !== 'cancelled'
-              ? tc.flow.cancelPending
-              : tc.flow[flow]}
-          </Chip>
-          {erpStatus === null ? null : (
-            <Chip status={ERP_TONE[erpStatus]} size="sm">
-              {`${t.erpSend} ${tc.erp[erpStatus]}`}
-            </Chip>
-          )}
+  const actions = canAct ? (
+    <>
+      {lock === null ? (
+        <InfoTip text={tc.cancelNote} placement="left" />
+      ) : (
+        <span id={actionNoteId} className="field-note">
+          {tc.lock[lock]}
         </span>
-      </header>
+      )}
+      {lock !== 'cancelled' && lock !== 'sent' && (
+        <Button
+          variant="outlined"
+          disabled={lock !== null || runner.isRunning}
+          aria-describedby={lockNoteId}
+          onClick={() => {
+            cancelWrite.reset();
+            setDialog('cancel');
+          }}
+        >
+          {tc.actions.requestCancel}
+        </Button>
+      )}
+      {lock === 'cancelApproved' && (
+        <Button
+          disabled={runner.isRunning}
+          aria-describedby={lockNoteId}
+          onClick={() => {
+            executeWrite.reset();
+            setDialog('execute');
+          }}
+        >
+          {tc.actions.executeCancel}
+        </Button>
+      )}
+      {canConfirm(row) && (
+        <Button
+          disabled={runner.isRunning || row.cancelRequestPending}
+          aria-describedby={lockNoteId}
+          onClick={() => {
+            runner.reset();
+            setDialog('confirm');
+          }}
+        >
+          {tc.actions.confirm}
+        </Button>
+      )}
+    </>
+  ) : lock === 'cancelled' ? null : (
+    <span className="field-note">{t.noPermission}</span>
+  );
 
-      <dl className="ship-history-dl">
-        <div>
-          <dt>{tc.detail.fields.completedAt}</dt>
-          <dd>{dateTime(row.shippedAt)}</dd>
-        </div>
-        <div>
-          <dt>{tc.detail.fields.terminal}</dt>
-          <dd>{row.completedTerminalCode ?? tc.list.webCreated}</dd>
-        </div>
-        <div>
-          <dt>{tc.detail.fields.worker}</dt>
-          <dd>
-            {row.completedWorker === null
-              ? tc.detail.noValue
-              : `${row.completedWorker.workerName} (${row.completedWorker.workerNo})`}
-          </dd>
-        </div>
-        <div>
-          <dt>{tc.detail.fields.erpDeliveryNo}</dt>
-          <dd>{row.erpDeliveryNo ?? tc.detail.erpDeliveryNone}</dd>
-        </div>
-      </dl>
+  const goodsIssueColumns: Column<ShipmentRow['warehouses'][number]>[] = [
+    {
+      key: 'no',
+      header: t.goodsIssueColumns.no,
+      width: '180px',
+      render: (warehouse) =>
+        warehouse.goodsIssueNos.length === 0
+          ? tc.detail.noValue
+          : warehouse.goodsIssueNos.join(', '),
+    },
+    { key: 'warehouseName', header: t.goodsIssueColumns.warehouse },
+    {
+      key: 'plant',
+      header: t.goodsIssueColumns.plant,
+      width: '160px',
+      render: (warehouse) => plantOf(warehouse.warehouseId) ?? tc.detail.noValue,
+    },
+    {
+      key: 'qty',
+      header: t.goodsIssueColumns.qty,
+      width: '104px',
+      align: 'end',
+      render: (warehouse) =>
+        warehouse.qty === null ? tc.detail.noValue : formatQty(warehouse.qty),
+    },
+  ];
+
+  return (
+    <article className="shipment-card detail-section" aria-label={row.shipmentNo}>
+      {/*
+       * 제목 줄 — 출하 번호 · 흐름 칩 · ERP 송신 칩, 오른쪽 끝에 취소 · 확정(사용자 결정 2026-12-09 안 A). 완료 시각 · POP · 작업자는
+       * 상세 머리 표가 진다. 취소 · 확정은 「출하 취소(송신 전)」 권한(W-04-12)으로만 — 없으면 단추 대신 그 사실을 적는다(R-6).
+       * 막힌 이유는 단추 옆에 두고 단추에 잇는다(C-4). 막히지 않았을 때의 취소 규칙(ERP 로 보내기 전에만)은 ⓘ.
+       */}
+      <div className="detail-section-head">
+        <h3>{row.shipmentNo}</h3>
+        <Chip
+          status={row.cancelRequestPending && flow !== 'cancelled' ? 'warning' : FLOW_TONE[flow]}
+          size="sm"
+        >
+          {row.cancelRequestPending && flow !== 'cancelled' ? tc.flow.cancelPending : tc.flow[flow]}
+        </Chip>
+        {erpStatus === null ? null : (
+          <Chip status={ERP_TONE[erpStatus]} size="sm">
+            {`${t.erpSend} ${tc.erp[erpStatus]}`}
+          </Chip>
+        )}
+        {row.erpDeliveryNo === null ? null : (
+          <span className="detail-section-count">{`${tc.detail.fields.erpDeliveryNo} ${row.erpDeliveryNo}`}</span>
+        )}
+        <span className="detail-section-end">{actions}</span>
+      </div>
 
       {row.cancelRequestPending && (
         <AlertBanner variant="warning">{tc.detail.cancelPendingBanner}</AlertBanner>
@@ -276,166 +324,25 @@ const ShipmentCard = ({
       {flow === 'expeditedUnconfirmed' && (
         <AlertBanner variant="info">{tc.detail.expeditedBanner}</AlertBanner>
       )}
+      {erpStatus === 'SEND_ERROR' && (
+        <AlertBanner variant="error">{tc.detail.erpMessage.SEND_ERROR}</AlertBanner>
+      )}
       {runner.summary === null ? null : (
         <AlertBanner variant={runner.summary.failed === 0 ? 'success' : 'warning'}>
           {summaryMessage(runner.summary)}
         </AlertBanner>
       )}
 
-      {erpStatus !== null && (
-        <section aria-label={tc.detail.erp}>
-          <h4 className="field-label">{tc.detail.erp}</h4>
-          <p>
-            {erpStatus === 'PENDING' && salesOrderLines.length > 0
-              ? tc.detail.erpPending(salesOrderLines.length, salesOrderNos)
-              : tc.detail.erpMessage[erpStatus]}
-          </p>
-        </section>
-      )}
-
+      {/* 창고별 차감 — 출고 전표는 창고마다 하나, ERP 송신 공장은 창고의 공장. */}
       {row.warehouses.length > 0 && (
-        <section aria-label={t.goodsIssues}>
-          <h4 className="field-label">
-            <span className="info-label">
-              {t.goodsIssues}
-              <InfoTip text={t.goodsIssuesNote} />
-            </span>
-          </h4>
-          <div className="wide-table">
-            <table className="ship-history-lines">
-              <thead>
-                <tr>
-                  <th scope="col">{t.goodsIssueColumns.no}</th>
-                  <th scope="col">{t.goodsIssueColumns.warehouse}</th>
-                  <th scope="col">{t.goodsIssueColumns.plant}</th>
-                  <th scope="col">{t.goodsIssueColumns.qty}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {row.warehouses.map((warehouse) => (
-                  <tr key={warehouse.warehouseId}>
-                    <td>
-                      {warehouse.goodsIssueNos.length === 0
-                        ? tc.detail.noValue
-                        : warehouse.goodsIssueNos.join(', ')}
-                    </td>
-                    <td>{warehouse.warehouseName}</td>
-                    <td>{plantOf(warehouse.warehouseId) ?? tc.detail.noValue}</td>
-                    <td className="ship-history-num" data-align="end">
-                      {warehouse.qty ?? tc.detail.noValue}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-      {lines.some((line) => line.lots.length > 0) && (
-        <section aria-label={t.lots}>
-          <h4 className="field-label">{t.lots}</h4>
-          <div className="wide-table">
-            <table className="ship-history-lines">
-              <thead>
-                <tr>
-                  <th scope="col">{t.lotColumns.lot}</th>
-                  <th scope="col">{t.lotColumns.line}</th>
-                  <th scope="col">{t.lotColumns.place}</th>
-                  <th scope="col">{t.lotColumns.qty}</th>
-                  <th scope="col">{t.lotColumns.oqc}</th>
-                  <th scope="col">{t.lotColumns.code}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {lines.flatMap((line) =>
-                  line.lots.map((lot) => (
-                    <tr key={`${String(line.lineNo)}-${String(lot.lotId)}`}>
-                      <td>{lot.lotNo}</td>
-                      <td data-align="end">{line.lineNo}</td>
-                      <td>
-                        <span className="ship-history-places">
-                          {lot.places.map((place) => (
-                            <span key={place.label}>{`${place.label} ${String(place.qty)}`}</span>
-                          ))}
-                        </span>
-                      </td>
-                      <td className="ship-history-num" data-align="end">
-                        {lot.qty}
-                      </td>
-                      <td data-align="center">
-                        {lot.oqcLotStatus === null ? (
-                          tc.detail.noValue
-                        ) : (
-                          <Chip status={OQC_TONE[lot.oqcLotStatus]} size="sm">
-                            {tc.oqc[lot.oqcLotStatus]}
-                          </Chip>
-                        )}
-                      </td>
-                      <td>{lot.managementCode ?? tc.detail.noValue}</td>
-                    </tr>
-                  )),
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-      {/*
-       * 취소 · 확정은 「출하 취소(송신 전)」 권한(W-04-12)으로만 — 없으면 단추 대신 그 사실을 적는다(R-6).
-       * 막힌 이유를 단추 옆에 두고 단추에 잇는다(C-4). 막히지 않았을 때 늘 서던 취소 규칙(ERP 로 보내기
-       * 전에만)은 같은 자리의 ⓘ 로 둔다(관리웹 정리 시안 A — main #1733 의 출하 내역 상세와 같다).
-       */}
-      {canAct ? (
-        <div className="form-actions ship-history-actions">
-          {lock === null ? (
-            <InfoTip text={tc.cancelNote} />
-          ) : (
-            <span id={actionNoteId} className="field-note">
-              {tc.lock[lock]}
-            </span>
-          )}
-          {lock !== 'cancelled' && lock !== 'sent' && (
-            <Button
-              variant="outlined"
-              disabled={lock !== null || runner.isRunning}
-              aria-describedby={lockNoteId}
-              onClick={() => {
-                cancelWrite.reset();
-                setDialog('cancel');
-              }}
-            >
-              {tc.actions.requestCancel}
-            </Button>
-          )}
-          {lock === 'cancelApproved' && (
-            <Button
-              disabled={runner.isRunning}
-              aria-describedby={lockNoteId}
-              onClick={() => {
-                executeWrite.reset();
-                setDialog('execute');
-              }}
-            >
-              {tc.actions.executeCancel}
-            </Button>
-          )}
-          {canConfirm(row) && (
-            <Button
-              disabled={runner.isRunning || row.cancelRequestPending}
-              aria-describedby={lockNoteId}
-              onClick={() => {
-                runner.reset();
-                setDialog('confirm');
-              }}
-            >
-              {tc.actions.confirm}
-            </Button>
-          )}
-        </div>
-      ) : (
-        lock !== 'cancelled' && <p className="field-note">{t.noPermission}</p>
+        <BoardTable
+          label={t.goodsIssues}
+          widthKey="omf-mes:shipment-schedule:columns:goods-issues"
+          fit
+          columns={goodsIssueColumns}
+          rows={row.warehouses}
+          getRowId={(warehouse) => String(warehouse.warehouseId)}
+        />
       )}
 
       {dialog === 'confirm' && (

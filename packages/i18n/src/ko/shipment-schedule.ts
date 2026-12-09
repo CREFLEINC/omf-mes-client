@@ -287,7 +287,8 @@ export const shipmentSchedule = {
     warehouse: (warehouse: string, plant: string): string => `${warehouse} (${plant})`,
     /** 상세 머리 「출고 창고」 — 창고마다 그 창고의 라인 번호(시안 「완제품창고 A 1공장, 라인 1, 3」). */
     warehouseLines: (warehouse: string, lines: string): string => `${warehouse}, 라인 ${lines}`,
-    warehouseUnassignedNote: '배포 전 만든 지시서라 지시서 공장의 불량창고 외 모든 창고에서 피킹합니다',
+    warehouseUnassignedNote:
+      '배포 전 만든 지시서라 지시서 공장의 불량창고 외 모든 창고에서 피킹합니다',
     erpSend: 'ERP 송신',
     erpChipsLabel: 'ERP 송신으로 거르기',
     erpAll: '전체',
@@ -316,12 +317,101 @@ export const shipmentSchedule = {
     goodsIssuesNote: '출고 전표는 창고마다 하나, ERP 송신 공장은 창고의 공장',
     goodsIssueColumns: { no: '출고 전표', warehouse: '창고', plant: '공장', qty: '수량' },
     lots: 'LOT 배분',
-    lotColumns: { lot: 'LOT', line: '라인', place: '창고', qty: '수량', oqc: 'OQC', code: '출하 관리 코드' },
+    lotColumns: {
+      lot: 'LOT',
+      line: '라인',
+      place: '창고',
+      qty: '수량',
+      oqc: 'OQC',
+      code: '출하 관리 코드',
+    },
     noPermission: '취소와 확정은 「출하 취소(송신 전)」 권한이 있는 사람만 합니다',
     completedBand: (shipmentNo: string, completedAt: string): string =>
       `POP 에서 출하 완료했습니다(${shipmentNo}, ${completedAt}). 재고 차감과 수주 출하 수량이 함께 기록됐습니다. 출하 관리 코드는 이제 고칠 수 없습니다. 취소는 아래 「출하」 칸에서 요청합니다.`,
     printBusinessUnit: '사업부',
     printWarehouse: '출고 창고',
+  },
+  /**
+   * 입고 관리 짜임(사용자 결정 2026-12-09 안 A) — 위 조회 상자, 왼쪽 목록 | 오른쪽 상세. 상세는 머리 표 · 남은 일 한 줄 ·
+   * 탭(출하 · 출하 품목 · 피킹 LOT · 교체 이력 · 피킹 취소).
+   */
+  board: {
+    filters: '조회 조건',
+    splitter: '목록과 상세 폭',
+    listCollapse: '목록 접기',
+    listExpand: '목록 펴기',
+    detail: '출하작업지시 상세',
+    detailTitle: '출하작업지시',
+    pickTitle: '출하작업지시를 고르세요',
+    pickHint: '왼쪽 목록에서 줄을 누르면 품목과 피킹 LOT 이 보입니다.',
+    pickedTarget: '피킹 / 목표',
+    noLotsHint: 'PDA 「제품 피킹」에서 LOT 라벨을 스캔하면 여기에 보입니다.',
+    readiness: '출하 준비',
+    /** 피킹이 목표를 넘은 줄 — 수량에 커서를 두면 보인다. */
+    overHint: (qty: string): string => `목표보다 ${qty} 더 피킹했습니다`,
+    chipErp: (value: string): string => `ERP 송신: ${value}`,
+    chipRemoveErp: 'ERP 송신 조건 제거',
+    head: {
+      picked: '피킹',
+      pickedSummary: (lots: number, picked: string, target: string, uom: string): string =>
+        `LOT ${String(lots)}개, ${picked} / ${target}${uom === '' ? '' : ` ${uom}`}`,
+      shipmentNo: '출하 번호',
+      completed: '출하 완료',
+      erp: 'ERP 송신',
+      /** 줄 출고 창고가 둘 이상이면 창고마다 라인 번호. */
+      warehouseLines: (warehouse: string, lines: string): string => `${warehouse} (라인 ${lines})`,
+    },
+    /** 남은 일 한 줄(입하/입고 작업 기록 상세의 점검 줄과 같은 자리). 해야 할 일 문장은 끝 ⓘ 에. */
+    check: {
+      remaining: (count: number): string => `남은 일 ${String(count)}건`,
+      ready: '출하 완료 준비됨',
+      readyNote: 'POP 「출하 완료」에서 지시서를 스캔하면 끝납니다',
+      completed: '출하 완료',
+      completedItem: '재고 차감, 수주 출하 수량 기록됨',
+      completedNote: '취소는 [출하] 탭에서 요청합니다',
+      notAllocated: '편성 전',
+      notAllocatedNote: '출하작업지시 생성 화면에서 출고 창고와 수량을 정합니다',
+      partial: '일부 편성',
+      partialItem: (requested: string, allocated: string, uom: string): string =>
+        `요청 ${requested} 중 ${allocated}${uom === '' ? '' : ` ${uom}`} 편성`,
+      lines: (nos: string): string => `라인 ${nos}`,
+      shortQty: (qty: string, uom: string): string =>
+        `피킹 부족 ${qty}${uom === '' ? '' : ` ${uom}`}`,
+      short: '피킹 부족',
+      lots: {
+        NOT_INSPECTED: (count: number): string => `미검사 LOT ${String(count)}`,
+        REJECTED: (count: number): string => `불합격 LOT ${String(count)}`,
+        HELD: (count: number): string => `보류 LOT ${String(count)}`,
+      },
+      salesOrderCancelled: '수주 라인 취소',
+      /** 라인 번호 단추의 접근 이름 — 누르면 그 탭으로 간다. */
+      goLines: (nos: string): string => `라인 ${nos} 출하 품목 보기`,
+      goLots: (nos: string): string => `라인 ${nos} 피킹 LOT 보기`,
+    },
+    tabs: {
+      label: '출하작업지시 내용',
+      shipment: '출하',
+      lines: '출하 품목',
+      lots: '피킹 LOT',
+      replacements: '교체 이력',
+      unpicks: '피킹 취소',
+    },
+    columns: {
+      lineNo: '라인',
+      diff: '차이',
+      lot: 'LOT No.',
+      qty: '수량',
+      place: '위치',
+      oqc: 'OQC',
+      code: '관리 코드',
+      replacedAt: '교체',
+      unpickedAt: '취소',
+      worker: '작업자',
+      result: '근거 OQC 결과',
+      nonconformance: '부적합',
+      next: '다음 LOT',
+      reason: '사유',
+    },
   },
   /** 피처 010 — 지시서 인쇄(시안 Print-Preview). A4 세로 · 출력 언어를 고른다. ERP 표시 없음. */
   printPreview: {
