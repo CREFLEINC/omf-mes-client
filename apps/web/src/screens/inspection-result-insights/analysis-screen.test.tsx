@@ -261,8 +261,11 @@ describe('불량 분석 탭', () => {
     );
   });
 
-  it('조건 없이 열면 기간을 오늘로 채운다', async () => {
+  it('조건 없이 열면 기간을 오늘까지 7일로 채운다', async () => {
     const today = plantToday();
+    const weekAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 6 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
     renderWithProviders(
       <>
         <DefectAnalysisScreen lookups={lookups} />
@@ -272,7 +275,51 @@ describe('불량 분석 탭', () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByLabelText('현재 주소')).toHaveTextContent(`from=${today}&to=${today}`),
+      expect(screen.getByLabelText('현재 주소')).toHaveTextContent(`from=${weekAgo}&to=${today}`),
+    );
+  });
+
+  it('검사 결과 탭에서 기간을 고치지 않았으면 이어받지 않고 7일로 연다(검사 유형은 이어받는다)', async () => {
+    const today = plantToday();
+    const weekAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 6 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const calls: URL[] = [];
+    renderWithProviders(<InspectionResultInsightsScreen lookups={lookups} />, {
+      route: `/quality/inspection-results?from=${today}&to=${today}&type=PQC`,
+      fetch: createStubFetch(analysisRoutes(calls)),
+    });
+    await waitFor(() =>
+      expect(calls.some((url) => url.pathname === '/quality/inspection-results')).toBe(true),
+    );
+    cleanup();
+
+    renderWithProviders(
+      <>
+        <DefectAnalysisScreen lookups={lookups} />
+        <LocationProbe />
+      </>,
+      { route: '/quality/defect-analysis', fetch: createStubFetch(analysisRoutes(calls)) },
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText('현재 주소')).toHaveTextContent(
+        `?from=${weekAgo}&to=${today}&type=PQC`,
+      ),
+    );
+    cleanup();
+
+    // 돌아온 검사 결과 탭은 7일이 아니라 그 탭의 처음 기간(오늘)이다.
+    renderWithProviders(
+      <>
+        <InspectionResultInsightsScreen lookups={lookups} />
+        <LocationProbe />
+      </>,
+      { route: '/quality/inspection-results', fetch: createStubFetch(analysisRoutes(calls)) },
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText('현재 주소')).toHaveTextContent(
+        `?from=${today}&to=${today}&type=PQC`,
+      ),
     );
   });
 

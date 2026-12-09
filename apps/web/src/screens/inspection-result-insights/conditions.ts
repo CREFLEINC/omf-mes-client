@@ -34,6 +34,23 @@ export const todayFilters = (): InspectionInsightFilters => {
   return { ...EMPTY_INSPECTION_INSIGHT_FILTERS, from: today, to: today };
 };
 
+/** 불량 분석 탭이 처음 보이는 날 수 — 오늘까지 7일(사용자 결정 2026-12-09). 하루치로는 추이가 막대 하나뿐이다. */
+export const ANALYSIS_DEFAULT_DAYS = 7;
+
+const daysBefore = (day: string, days: number): string => {
+  const at = new Date(`${day}T00:00:00Z`);
+  at.setUTCDate(at.getUTCDate() - days);
+  return at.toISOString().slice(0, 10);
+};
+
+/** 탭마다의 처음 조건 — 검사 결과는 오늘, 불량 분석은 최근 7일. */
+export const defaultFilters = (tab: InsightTab): InspectionInsightFilters => {
+  const today = todayFilters();
+  return tab === 'results'
+    ? today
+    : { ...today, from: daysBefore(today.to, ANALYSIS_DEFAULT_DAYS - 1) };
+};
+
 const FILTER_KEYS = [
   ['from', 'from'],
   ['to', 'to'],
@@ -72,22 +89,32 @@ const forAnalysis = (filters: InspectionInsightFilters): InspectionInsightFilter
 /*
  * 한 탭에서 조회한 조건을 다른 탭이 이어받는다 — 탭을 나누기 전에는 한 조회 줄을 두 보기가 함께 썼다. 탭을 옮길 때마다 기간이
  * 오늘로 돌아가면 같은 기간을 다시 넣어야 한다. 화면을 새로 고치면 잊는다(주소에 든 조건이 먼저다).
+ *
+ * 기간은 사용자가 고친 것만 이어받는다 — 처음 기간이 탭마다 달라(오늘 · 최근 7일), 손대지 않은 기간까지 넘기면
+ * 검사 결과 탭을 거쳐 온 불량 분석이 늘 오늘 하루로 열린다.
  */
 let carried: InspectionInsightFilters | null = null;
+/** 이어받을 기간이 적은 탭의 처음 기간 그대로인가. */
+let carriedPeriodUntouched = false;
 
 /** 시험용 — 이어받을 조건을 비운다. */
 export const forgetCarriedConditions = (): void => {
   carried = null;
+  carriedPeriodUntouched = false;
 };
 
 const carriedFor = (tab: InsightTab): InspectionInsightFilters => {
-  const today = todayFilters();
-  if (carried === null) return today;
-  if (tab === 'results') return carried.from === '' && carried.lotNo === '' ? today : carried;
-  /* LOT 만으로 조회하던 조건에는 기간이 없다 — 분석은 오늘로 채운다. */
+  const { from, to } = defaultFilters(tab);
+  if (carried === null) return { ...EMPTY_INSPECTION_INSIGHT_FILTERS, from, to };
+  if (tab === 'results') {
+    if (carriedPeriodUntouched || (carried.from === '' && carried.lotNo === ''))
+      return { ...carried, from, to };
+    return carried;
+  }
+  /* LOT 만으로 조회하던 조건에는 기간이 없다 — 분석은 처음 기간으로 채운다. */
   const analysis = forAnalysis(carried);
-  return analysis.from === '' || analysis.to === ''
-    ? { ...analysis, from: today.from, to: today.to }
+  return carriedPeriodUntouched || analysis.from === '' || analysis.to === ''
+    ? { ...analysis, from, to }
     : analysis;
 };
 
@@ -122,6 +149,8 @@ export const useInsightConditions = (lookups: InspectionResultLookupSources, tab
   useEffect(() => {
     if (!queriesEnabled) return;
     if (filters.from === '' && filters.to === '' && filters.lotNo === '') return;
+    const initial = defaultFilters(tab);
+    carriedPeriodUntouched = filters.from === initial.from && filters.to === initial.to;
     carried =
       tab === 'results'
         ? filters
@@ -154,6 +183,6 @@ export const useInsightConditions = (lookups: InspectionResultLookupSources, tab
     queriesEnabled,
     options,
     search,
-    reset: () => search(todayFilters()),
+    reset: () => search(defaultFilters(tab)),
   };
 };
