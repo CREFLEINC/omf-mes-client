@@ -5,6 +5,7 @@ import { useId, useState } from 'react';
 
 import { InfoLabel } from '../../patterns/info-tip';
 import { ItemSelect } from '../../patterns/item-select';
+import { useUomOptions } from '../../patterns/material-lot-batch';
 import { SaveErrorBanner } from '../../patterns/master';
 import { Select } from '../../patterns/select';
 import type { ReplenishmentItem, ReplenishmentSettings } from './api-types';
@@ -73,6 +74,15 @@ export const ItemDialog = ({
   const [target, setTarget] = useState(item === null ? '' : String(item.targetQty));
   const [source, setSource] = useState(item === null ? '' : String(item.sourceWarehouseId));
   const [confirmDelete, setConfirmDelete] = useState(false);
+  /** 추가 창에서 고른 품목의 기준단위 번호 — 수량 칸 뒤 단위(EA 등)를 푸는 데 쓴다. */
+  const [pickedUomId, setPickedUomId] = useState<number | null>(null);
+  const uoms = useUomOptions();
+  /* 수량 칸 뒤 단위 — 고치기는 행의 단위, 추가는 고른 품목의 기준단위. 품목을 고르기 전이나 못 풀면 붙이지 않는다. */
+  const uomCode =
+    item !== null
+      ? item.uomCode
+      : (uoms.data?.find((row) => row.uomId === pickedUomId)?.uomCode ?? '');
+  const unitTail = uomCode === '' ? undefined : <span>{uomCode}</span>;
 
   const save = useSaveItem(() => {
     toast.show({ variant: 'success', description: t.toast.itemSaved });
@@ -225,7 +235,9 @@ export const ItemDialog = ({
                   onChange={(value) => {
                     touch();
                     setItemId(value);
+                    setPickedUomId(null);
                   }}
+                  onItemChange={(picked) => setPickedUomId(picked.baseUomId)}
                 />
               </div>
             </>
@@ -248,6 +260,7 @@ export const ItemDialog = ({
                 placeholder={ti.pointPlaceholder}
                 aria-required="true"
                 inputMode="decimal"
+                trailingIcon={unitTail}
                 value={point}
                 error={rangeOk ? undefined : t.errors.range}
                 onChange={(event) => {
@@ -261,6 +274,7 @@ export const ItemDialog = ({
               placeholder={ti.targetPlaceholder}
               required
               inputMode="decimal"
+              trailingIcon={unitTail}
               value={target}
               onChange={(event) => {
                 touch();
