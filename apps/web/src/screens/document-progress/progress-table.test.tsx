@@ -39,10 +39,10 @@ const renderTable = (overrides: Partial<ProgressTableProps> = {}) => {
  * 열 차례(0부터). **수치 열은 글자가 겹칠 수 있어 자리로 견뎌야 한다** — 잔여 0과 후속 0이
  * 같은 글자라 글자로만 찾으면 두 열이 뒤바뀌어도 감지기가 통과한다.
  */
-const PLANNED_QTY_CELL = 3;
-const PROCESSED_QTY_CELL = 4;
-const REMAINING_QTY_CELL = 5;
-const SUCCESSOR_COUNT_CELL = 6;
+const PLANNED_QTY_CELL = 4;
+const PROCESSED_QTY_CELL = 5;
+const REMAINING_QTY_CELL = 6;
+const SUCCESSOR_COUNT_CELL = 7;
 
 /** 줄 — 문서번호 열이 없어 고르기 단추(접근 이름에 문서번호)로 찾는다. */
 const rowOf = (documentNo: string): HTMLElement =>
@@ -63,9 +63,10 @@ describe('buildProgressColumns — 열 구성과 폭 예산', () => {
    * ⛔ **문서 유형 열이 없다.** 계약이 `documentTypeCode`를 필수 질의값으로 두어 한 응답의
    * 모든 행이 같은 유형이다 — 값이 하나뿐인 열은 폭만 먹고 아무것도 말하지 않는다.
    */
-  it('여덟 열이고 문서번호 · 유형 · 선택 열이 없다', () => {
+  it('아홉 열이고 문서번호 · 유형 · 선택 열이 없다', () => {
     expect(columns.map((column) => column.key)).toEqual([
       'documentDate',
+      'itemCode',
       'documentSubTypeCode',
       'statusCode',
       'plannedQty',
@@ -85,9 +86,11 @@ describe('buildProgressColumns — 열 구성과 폭 예산', () => {
     expect(keys).toContain('cancelAvailability');
   });
 
-  /* 모든 열이 폭을 가진다 — 취소 가능 열은 Y/N 한 글자라 남는 폭을 받지 않는다. */
-  it('모든 열이 폭을 가진다', () => {
-    expect(columns.filter((column) => column.width === undefined)).toEqual([]);
+  /* 품목코드 열만 폭을 비워 남는 폭을 받는다 — 취소 가능 열은 Y/N 한 글자다. */
+  it('품목코드 열만 남는 폭을 받는다', () => {
+    expect(
+      columns.filter((column) => column.width === undefined).map((column) => column.key),
+    ).toEqual(['itemCode']);
   });
 
   /* 선언(상수)과 산출물(`<col>`) 두 자리를 각각 잰다 — 한 자리만 재면 둘이 어긋나도 안 잡힌다. */
@@ -160,8 +163,30 @@ describe('ProgressTable — 행 그리기', () => {
   });
 });
 
+describe('ProgressTable — 품목코드 열', () => {
+  const ITEM_CELL = 1;
+
+  it('품목이 하나면 품목코드만 낸다', () => {
+    renderTable({ rows: [documentProgress({ itemCode: 'SYN-ITEM-001', itemCount: 1 })] });
+
+    expect(cellTextsOf('SYN-GR-2026-0001')[ITEM_CELL]).toBe('SYN-ITEM-001');
+  });
+
+  it('품목이 여럿이면 「외 n」 을 붙인다', () => {
+    renderTable({ rows: [documentProgress({ itemCode: 'SYN-ITEM-001', itemCount: 3 })] });
+
+    expect(cellTextsOf('SYN-GR-2026-0001')[ITEM_CELL]).toBe(t.items.more('SYN-ITEM-001', 2));
+  });
+
+  it('품목 줄이 없으면 값 없음 표식을 낸다', () => {
+    renderTable({ rows: [documentProgress({ itemCode: null, itemCount: 0 })] });
+
+    expect(cellTextsOf('SYN-GR-2026-0001')[ITEM_CELL]).toBe(t.values.empty);
+  });
+});
+
 describe('ProgressTable — 취소 가능 열', () => {
-  const CANCEL_CELL = 7;
+  const CANCEL_CELL = 8;
 
   it('취소할 수 있으면 Y 다', () => {
     renderTable({ rows: [documentProgress({ cancellable: true })] });

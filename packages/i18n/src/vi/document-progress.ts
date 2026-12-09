@@ -55,6 +55,7 @@ export const documentProgress: Translated<typeof ko.documentProgress> = {
   table: {
     documentNo: 'Số chứng từ',
     documentDate: 'Ngày chứng từ',
+    itemCode: 'Mã hàng',
     subType: 'Phân loại chi tiết',
     status: 'Trạng thái',
     plannedQty: 'Số lượng kế hoạch',
@@ -102,6 +103,16 @@ export const documentProgress: Translated<typeof ko.documentProgress> = {
       `${transactionNo} · không nhận được ngày làm việc nên không tìm được sổ cái`,
     noTransactionNo: (businessDate: string): string =>
       `Ngày làm việc ${businessDate} · không nhận được số sổ cái`,
+  },
+  items: {
+    caption: 'Hàng hóa',
+    itemCode: 'Mã hàng',
+    itemName: 'Tên hàng',
+    plannedQty: 'Số lượng kế hoạch',
+    processedQty: 'Số lượng đã xử lý',
+    unit: 'Đơn vị',
+    emptyTitle: 'Không có dòng hàng',
+    more: (code: string, rest: number): string => `${code} và ${String(rest)} mã khác`,
   },
   successors: {
     caption: 'Chứng từ kế tiếp',

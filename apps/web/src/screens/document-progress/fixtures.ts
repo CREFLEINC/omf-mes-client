@@ -4,6 +4,7 @@ import type {
   ApprovalStepResponse,
   CancelResultResponse,
   DocumentProgressDetailView,
+  DocumentProgressItemView,
   DocumentProgressStepView,
   DocumentProgressView,
   DocumentSuccessorView,
@@ -38,6 +39,8 @@ const BASE_PROGRESS: DocumentProgressView = {
   successorCount: 0,
   cancellable: true,
   cancelBlockedReasonCode: null,
+  itemCode: 'SYN-ITEM-001',
+  itemCount: 1,
 };
 
 /** 한 항목만 다른 건을 만든다. 무엇이 다른지 그 인자만 보고 읽히게 한다. */
@@ -179,6 +182,24 @@ export const documentSuccessorFixtures: DocumentSuccessorView[] = [
   }),
 ];
 
+/** 품목 두 줄 — 계획과 처리가 다른 줄을 하나 둔다. */
+export const documentItemFixtures: DocumentProgressItemView[] = [
+  {
+    itemCode: 'SYN-ITEM-001',
+    itemName: '합성 품목 A',
+    plannedQty: 1000,
+    processedQty: 1000,
+    unitCode: 'EA',
+  },
+  {
+    itemCode: 'SYN-ITEM-002',
+    itemName: '합성 품목 B',
+    plannedQty: 200,
+    processedQty: 150,
+    unitCode: 'KG',
+  },
+];
+
 /**
  * 상세 응답 한 벌.
  *
@@ -198,6 +219,7 @@ export const documentProgressDetail = (
   cancelApprovalRequestId: null,
   steps: progressStepFixtures,
   successors: documentSuccessorFixtures,
+  items: documentItemFixtures,
   ...overrides,
 });
 
@@ -213,6 +235,7 @@ export const toDetailResponse = (view: DocumentProgressDetailView) => ({
   },
   steps: view.steps,
   successors: view.successors,
+  items: view.items,
 });
 
 /* ─────────────────────────────────────────────────────────────────────────────

@@ -83,6 +83,7 @@ export const documentProgress = {
   table: {
     documentNo: '문서번호',
     documentDate: '문서일자',
+    itemCode: '품목코드',
     subType: '세부구분',
     status: '상태',
     plannedQty: '계획 수량',
@@ -165,6 +166,17 @@ export const documentProgress = {
    * 후속 문서 — **0건이 정상이다.** 후속이 없어야 이 문서를 취소할 수 있으므로 0건은 오히려
    * 좋은 소식이다. ⛔ 그래서 경고 톤을 쓰지 않는다.
    */
+  /** 품목 — 목록은 대표 품목코드 한 칸(「외 n」), 상세는 줄마다(사용자 지시 2026-12-09). */
+  items: {
+    caption: '품목',
+    itemCode: '품목코드',
+    itemName: '품목명',
+    plannedQty: '계획 수량',
+    processedQty: '처리 수량',
+    unit: '단위',
+    emptyTitle: '품목 줄이 없습니다',
+    more: (code: string, rest: number): string => `${code} 외 ${String(rest)}`,
+  },
   successors: {
     caption: '후속 문서',
     typeCode: '유형',

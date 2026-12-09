@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { BoardTable } from '../../patterns/board-table';
+import { FitLine } from '../../patterns/fit-line';
 import { readCancelAvailability } from './cancel-availability';
 import type { CodeNameOf } from './queries';
 import type { DocumentProgressView } from './types';
@@ -15,7 +16,7 @@ export interface ProgressColumnsInput {
 }
 
 /**
- * 목록의 열 구성 — **여덟 개**다. 문서번호 열은 뺐다(사용자 지시 2026-11-19) — 고른 전표의 번호는 오른쪽
+ * 목록의 열 구성 — **아홉 개**다(품목코드 열 2026-12-09). 문서번호 열은 뺐다(사용자 지시 2026-11-19) — 고른 전표의 번호는 오른쪽
  * 머리가 말하고, 줄 고르기 단추의 접근 이름에 번호가 실린다.
  *
  * ⛔ **문서 유형 열이 없다.** 계약이 `documentTypeCode`를 목록 조회의 **필수** 질의값으로 두어
@@ -34,11 +35,28 @@ export const buildProgressColumns = ({
   subTypeName,
 }: ProgressColumnsInput): Column<DocumentProgressView>[] => [
   { key: 'documentDate', header: t.table.documentDate, width: '104px', align: 'center' },
+  /*
+   * 대표 품목코드 — 품목이 여럿이면 「ABC-001 외 2」 한 줄(사용자 지시 2026-12-09). 줄마다 품목은 상세 「품목」 표가 말한다.
+   * 폭을 비워 남는 폭을 받는다 — 이 표에서 가장 긴 값이다.
+   */
+  {
+    key: 'itemCode',
+    header: t.table.itemCode,
+    /* 좁으면 글자를 줄여 「외 n」까지 한 줄에 다 보인다(`FitLine`). */
+    render: (row) => {
+      if (row.itemCode === null) return t.values.empty;
+      return (
+        <FitLine
+          text={row.itemCount > 1 ? t.items.more(row.itemCode, row.itemCount - 1) : row.itemCode}
+        />
+      );
+    },
+  },
   {
     key: 'documentSubTypeCode',
     header: t.table.subType,
     align: 'center',
-    width: '96px',
+    width: '80px',
     /* 없이 오는 문서가 실재한다 — 빈 칸으로 두면 화면이 빠뜨린 것과 구분되지 않는다. */
     render: (row) =>
       row.documentSubTypeCode === null ? t.values.empty : subTypeName(row.documentSubTypeCode),
@@ -47,7 +65,7 @@ export const buildProgressColumns = ({
     key: 'statusCode',
     header: t.table.status,
     align: 'center',
-    width: '88px',
+    width: '72px',
     render: (row) => statusName(row.statusCode),
   },
   {
@@ -83,7 +101,8 @@ export const buildProgressColumns = ({
     key: 'cancelAvailability',
     header: t.table.cancelAvailability,
     align: 'center',
-    width: '72px',
+    /* 값은 한 글자지만 머리글 「취소 가능」이 잘리지 않을 폭이다. */
+    width: '84px',
     /*
      * Y/N 만 낸다(사용자 지시 2026-12-09) — 막힌 사유는 오른쪽 상세 「취소 요청」 칸이 말한다. 판정은 서버가
      * 내려준 `cancellable` 그대로다.

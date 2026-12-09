@@ -56426,12 +56426,43 @@ export interface components {
        * @example W-01-10
        */
       screenId?: string | null;
+      /**
+       * @description 대표 품목코드 — 줄 번호가 가장 작은 줄의 품목. 줄이 없으면 비어 있다. 외주 출고·입고는 짝 출고·입고의 줄이다
+       * @example ABC-001
+       */
+      itemCode?: string | null;
+      /**
+       * @description 전표 안 서로 다른 품목 수. 줄이 없으면 0
+       * @example 3
+       */
+      itemCount: number;
     };
     /** @description 진행현황 상세. 처리 경과와 후속 목록을 함께 내린다 — 화면이 두 번 부르지 않는다. */
     DocumentProgressDetail: {
       progress: components['schemas']['DocumentProgress'];
       steps: components['schemas']['DocumentProgressStep'][];
       successors: components['schemas']['DocumentSuccessor'][];
+      /** @description 전표 줄마다 품목 하나 — 줄 번호 오름차순 */
+      items: components['schemas']['DocumentProgressItem'][];
+    };
+    /** @description 전표 줄 하나의 품목과 수량 */
+    DocumentProgressItem: {
+      /** @example ABC-001 */
+      itemCode: string;
+      /** @example PP 레진 */
+      itemName: string;
+      /**
+       * @description 그 줄의 계획 수량. 계획 칸이 없는 유형(입하·출고)이나 계획이 비어 있는 줄은 처리 수량과 같다
+       * @example 400
+       */
+      plannedQty: number;
+      /**
+       * @description 그 줄의 처리 수량
+       * @example 400
+       */
+      processedQty: number;
+      /** @example KG */
+      unitCode: string;
     };
     /** @description 문서의 처리 경과 한 줄. 등록·전기·취소 같은 시점을 시간순으로 보인다. */
     DocumentProgressStep: {

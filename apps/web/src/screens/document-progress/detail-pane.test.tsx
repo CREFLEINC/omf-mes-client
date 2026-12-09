@@ -177,3 +177,41 @@ describe('DetailPane — 아래 두 구획', () => {
     expect(screen.getByText(t.successors.emptyTitle)).toBeInTheDocument();
   });
 });
+
+describe('DetailPane — 품목', () => {
+  it('줄마다 품목코드 · 품목명 · 수량 · 단위를 낸다', () => {
+    render(
+      <DetailPane
+        detail={documentProgressDetail()}
+        routes={SCREEN_ROUTES}
+        onOpen={noop}
+        {...NAMES}
+      />,
+    );
+
+    const table = screen.getByRole('table', { name: t.items.caption });
+    const rows = within(table).getAllByRole('row').slice(1);
+
+    expect(rows).toHaveLength(2);
+    expect([...rows[1]!.querySelectorAll('td')].map((cell) => cell.textContent)).toEqual([
+      'SYN-ITEM-002',
+      '합성 품목 B',
+      '200',
+      '150',
+      'KG',
+    ]);
+  });
+
+  it('품목 줄이 없으면 빈 상태 문구를 낸다', () => {
+    render(
+      <DetailPane
+        detail={documentProgressDetail({ items: [] })}
+        routes={SCREEN_ROUTES}
+        onOpen={noop}
+        {...NAMES}
+      />,
+    );
+
+    expect(screen.getByText(t.items.emptyTitle)).toBeInTheDocument();
+  });
+});

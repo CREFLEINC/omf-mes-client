@@ -29,6 +29,8 @@ describe('toDocumentProgressView', () => {
       successorCount: 0,
       cancellable: true,
       cancelBlockedReasonCode: null,
+      itemCode: 'SYN-ITEM-001',
+      itemCount: 1,
     });
   });
 
@@ -58,10 +60,12 @@ describe('toDocumentProgressView', () => {
       remainingQty: 10,
       successorCount: 0,
       cancellable: false,
+      itemCount: 0,
     });
 
     expect(view.documentSubTypeCode).toBeNull();
     expect(view.cancelBlockedReasonCode).toBeNull();
+    expect(view.itemCode).toBeNull();
   });
 
   /* `?? null`이 빈 문자열을 통과시키는지 본다 — 빈 코드는 「없음」이 아니라 빈 코드다. */
@@ -103,7 +107,28 @@ describe('toDocumentProgressDetailView', () => {
           qty: 100,
         },
       ],
+      items: [
+        {
+          itemCode: 'SYN-ITEM-001',
+          itemName: '합성 품목 A',
+          plannedQty: 200,
+          processedQty: 150,
+          unitCode: 'KG',
+        },
+      ],
     }) as DocumentProgressDetailResponse;
+
+  it('품목 줄을 그대로 옮긴다', () => {
+    expect(toDocumentProgressDetailView(response()).items).toEqual([
+      {
+        itemCode: 'SYN-ITEM-001',
+        itemName: '합성 품목 A',
+        plannedQty: 200,
+        processedQty: 150,
+        unitCode: 'KG',
+      },
+    ]);
+  });
 
   /**
    * ⭐ **요약의 근거는 상세 응답의 `progress`다.** 목록 행을 그대로 다시 그리면 두 조회의 시점이
