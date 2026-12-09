@@ -173,6 +173,11 @@ export interface ShipmentResultInput {
   reinspectionReasonCode: string | null;
   /** 검사 항목 측정치(FR-009 · T052) — 판정한 줄만. 고칠 때 실으면 통째로 바꾼다. 안 실으면(검사 기준 없음) 그대로. */
   measurements?: readonly MeasurementInput[];
+  /**
+   * 불합격 사유(서버 #1280) — 불합격 판정일 때만. 고칠 때 실으면 통째로 바꾸고(빈 배열이면 지움) 안 실으면 그대로.
+   * 판정을 불합격이 아닌 값으로 고치면 서버가 남은 기록을 지운다.
+   */
+  defects?: readonly { defectCodeId: number; defectQty: number; defectDescription?: string }[];
 }
 
 /**
@@ -204,6 +209,9 @@ export const toShipmentResultBody = (
   ...(input.measurements === undefined || input.measurements.length === 0
     ? {}
     : { measurements: [...input.measurements] }),
+  ...(input.defects === undefined || input.defects.length === 0
+    ? {}
+    : { defects: [...input.defects] }),
 });
 
 /**
@@ -220,6 +228,7 @@ export const toShipmentResultUpdateBody = (
     ? {}
     : { reinspectionReasonCode: input.reinspectionReasonCode }),
   ...(input.measurements === undefined ? {} : { measurements: [...input.measurements] }),
+  ...(input.defects === undefined ? {} : { defects: [...input.defects] }),
 });
 
 /** 판정 규칙 · 흐름 오류 코드 — 문구는 화면이 ko · vi 로 낸다. */

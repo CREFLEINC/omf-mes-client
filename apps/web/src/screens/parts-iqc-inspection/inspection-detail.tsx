@@ -1,4 +1,13 @@
 import {
+  DefectReasonRows,
+  hasIncompleteDefectRow,
+  sameDefectRows,
+  toDefectInputs,
+  toDefectRows,
+  useDefectChoices,
+  type DefectRowDraft,
+} from '../../patterns/defect-reason-rows';
+import {
   AlertBanner,
   Button,
   Chip,
@@ -376,6 +385,7 @@ export const InspectionDetail = ({
                 inspectedAt: draftRound.inspectedAt,
                 overallJudgmentCode: draftRound.overallJudgmentCode,
                 remarks: draftRound.remarks,
+                defects: draftRound.defects,
                 measured: measurements.data ?? [],
               }
         }
@@ -791,6 +801,12 @@ interface FormProps {
     inspectedAt: string;
     overallJudgmentCode: string;
     remarks: string;
+    /** 저장된 불합격 사유(서버 #1280 — 결과 응답 `defects`). 없으면 빈 줄로 연다. */
+    defects?: readonly {
+      defectCodeId: number;
+      defectQty: number;
+      defectDescription?: string | null;
+    }[];
     measured: {
       inspectionItemSpecId: number;
       sampleNo: number;
@@ -894,7 +910,15 @@ const InspectionForm = (props: FormProps) => {
   const [fourM, setFourM] = useState<FourMChangeDraft>(storedFourM);
   const fourMChanged = props.oa?.hasLot === true && !isSameFourM(fourM, storedFourM);
   const fourMBlocked = fourMChanged && isFourMIncomplete(fourM);
-  const dirty = !sameForm(form, baseline) || fourMChanged;
+  /* 불합격 사유(사용자 결정 2026-12-09) — 불합격 판정일 때만 보이고 싣는다. 고르는 목록은 이 의뢰의 검사 기준 목록. */
+  const [defectBaseline, setDefectBaseline] = useState<DefectRowDraft[]>(() =>
+    toDefectRows(draft?.defects),
+  );
+  const [defectRows, setDefectRows] = useState<DefectRowDraft[]>(defectBaseline);
+  const latestDefectRows = useRef(defectRows);
+  latestDefectRows.current = defectRows;
+  const defectsChanged = !sameDefectRows(defectRows, defectBaseline);
+  const dirty = !sameForm(form, baseline) || fourMChanged || defectsChanged;
   /* 텍스트 항목은 글만 남긴다 — 판정은 검사자가 OK/NG 를 직접 고른다(#247 · 사용자 지시 2026-11-10). */
   const changeText = (item: ItemSpec, text: string) =>
     change({ ...form, texts: { ...form.texts, [item.inspectionItemSpecId]: text } });
@@ -955,6 +979,7 @@ const InspectionForm = (props: FormProps) => {
       return;
     }
     setBaseline(latestForm.current);
+    setDefectBaseline(latestDefectRows.current);
     /* 드로어는 위에서 닫혔다 — 여기는 LOT 매칭이 없는 화면 양식이다. */
     dispatch({ type: 'reset', form: { form: latestForm.current, lots: [] } });
   });
@@ -1006,6 +1031,9 @@ const InspectionForm = (props: FormProps) => {
     return rejectedRows > acceptanceOf(item, versionAcceptance);
   });
   const overall = chosen ?? suggested;
+  const rejected = overall === 'REJECTED';
+  const defectChoices = useDefectChoices(version?.inspectionPlanVersionId ?? null, rejected);
+  const defectsIncomplete = rejected && hasIncompleteDefectRow(defectRows);
   const heldQtyOf = (judgment: string | null): number =>
     judgment === 'HELD' && inspectedQty !== null ? Math.max(0, inspectedQty - rejectedQty) : 0;
   const expected = serverExpectedOf(
@@ -1027,9 +1055,7 @@ const InspectionForm = (props: FormProps) => {
    * AQL 기준은 외관 시료가 「검사 조건」 줄에 있고 이 줄이 「치수 시료 수」라 종전대로 치수 항목의 측정 횟수다.
    */
   const sampleN =
-    aqlPlan === null
-      ? planSampleQty
-      : Math.max(0, ...dimensions.map((d) => d.measurementCount));
+    aqlPlan === null ? planSampleQty : Math.max(0, ...dimensions.map((d) => d.measurementCount));
 
   /* AQL 은 찾은 불량 수만큼 불량 시료 줄을 싣는다 — 다시 열 때 줄 수로 불량 수를 되살린다(omf-all-around#264). */
   const measurementsOf = (): SubmitVariables['measurements'] =>
@@ -1048,6 +1074,7 @@ const InspectionForm = (props: FormProps) => {
     fourMBlocked ||
     manualUnjudged.length > 0 ||
     defectsMissing ||
+    defectsIncomplete ||
     (needsReason && reason.trim() === '');
 
   const variablesOf = (judgment: string, qty: number): SubmitVariables => ({
@@ -1062,10 +1089,10 @@ const InspectionForm = (props: FormProps) => {
     overallJudgmentCode: judgment,
     measurements: measurementsOf(),
     /*
-     * 불량 유형 · 수량은 받지 않는다(#247 · 설계 변경 2026-11-10 — 화면은 치수 측정 · 기타 검사 항목만). 빈 배열은 앞서 임시 저장한
-     * 불량 기록을 지운다. 서버도 불합격 IQC 확정에 불량 기록을 요구하지 않는다(서버 #1014 — 선택 입력).
+     * 불합격 사유(사용자 결정 2026-12-09) — 불합격 판정일 때만 고른 줄을 싣는다. 다른 판정이면 빈 배열로 앞서 저장한 기록을 지운다.
+     * 서버는 불합격 IQC 확정에 불량 기록을 요구하지 않는다(서버 #1014 — 선택 입력).
      */
-    defects: [],
+    defects: judgment === 'REJECTED' ? toDefectInputs(defectRows) : [],
     ...(needsReason ? { judgmentChangeReason: reason.trim() } : {}),
     remarks: form.remarks,
     ...(fourMChanged ? { fourMChange: fourMBodyOf(fourM) } : {}),
@@ -1111,6 +1138,7 @@ const InspectionForm = (props: FormProps) => {
     fourMBlocked ||
     manualUnjudged.length > 0 ||
     defectsMissing ||
+    defectsIncomplete ||
     (needsReason && reason.trim() === '') ||
     props.drawer?.ready === false;
   const onSaveResult = (thenConfirm = false) => {
@@ -1142,6 +1170,7 @@ const InspectionForm = (props: FormProps) => {
     setChosen(null);
     setReason('');
     setFourM(storedFourM);
+    setDefectRows([]);
   };
 
   const workerAlert = (
@@ -1291,6 +1320,14 @@ const InspectionForm = (props: FormProps) => {
       )}
     </>
   );
+  const defectBlock = rejected ? (
+    <DefectReasonRows
+      choices={defectChoices}
+      rows={defectRows}
+      onChange={setDefectRows}
+      disabled={submit.isSaving}
+    />
+  ) : null;
   const reasonField = (
     <>
       {needsReason && (
@@ -1566,6 +1603,7 @@ const InspectionForm = (props: FormProps) => {
               )}
             </div>
             {reasonField}
+            {defectBlock}
           </section>
 
           {props.oa !== null && props.oa.hasLot && (
@@ -1795,6 +1833,7 @@ const InspectionForm = (props: FormProps) => {
           </div>
         </div>
         {reasonField}
+        {defectBlock}
       </section>
 
       {fourMBlock}

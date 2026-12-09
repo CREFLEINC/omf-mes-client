@@ -123,6 +123,10 @@ const renderShipmentOqc = (options: Options = {}) => {
     if (path === '/quality/inspection-plans/3001') {
       return jsonResponse({ inspectionPlan });
     }
+    /* 고칠 결과 상세 — 저장된 불합격 사유(서버 #1280)를 읽는다. */
+    if (/^\/quality\/inspection-results\/\d+$/u.test(path) && req.method === 'GET') {
+      return jsonResponse({ defects: [] });
+    }
     const measured = /^\/quality\/inspection-results\/(\d+)\/measurements$/u.exec(path);
     if (measured !== null) {
       const items = options.savedMeasurements?.[Number(measured[1])] ?? [];

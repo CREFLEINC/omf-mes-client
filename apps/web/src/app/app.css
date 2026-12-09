@@ -52667,3 +52667,51 @@ tr.row-drag-drop-after > td {
   gap: 2px;
   font: var(--type-label-md);
 }
+
+/* 불합격 사유 줄(12-09) — IQC · 출하 OQC 결과 입력. 머리 줄: 제목 · 안내 · 오른쪽 [+ 불량], 줄: 코드 · 수량 · 내용 · 휴지통. */
+.defect-reason {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.defect-reason-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.defect-reason-head > h4 {
+  margin: 0;
+  font: var(--type-title-sm);
+}
+
+.defect-reason-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--on-surface-muted);
+  font: var(--type-body-sm);
+}
+
+.defect-reason-add {
+  margin-left: auto;
+}
+
+.defect-reason-rows {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.defect-reason-row {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1.4fr) 8rem minmax(8rem, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.defect-reason-uom {
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+}
+
