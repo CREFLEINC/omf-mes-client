@@ -6,13 +6,14 @@ import { useNavigate } from 'react-router';
 
 import { Button } from '../../patterns/button';
 import { Card } from '../../patterns/card';
+import { playErrorTone } from '../../patterns/error-tone';
 import { useDeviceTokenState } from '../../patterns/load-failure';
 import { LocalNetworkNotice } from '../../patterns/local-network';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useWorkerSession, type Worker } from '../../patterns/worker-session';
 import { loadWorkerDirectory, type WorkerEntry } from './directory';
 import { UnregisterDevice } from './unregister';
-import { autoSignInOf, verifyWorkerNo, type SignInResult } from './verify';
+import { autoSignInOf, isDeadEnd, verifyWorkerNo, type SignInResult } from './verify';
 import './sign-in.css';
 
 const t = messages.deviceRegistration.signIn;
@@ -74,6 +75,12 @@ export const WorkerSignInScreen = () => {
     void navigate(HOME_PATH);
   };
 
+  /* 없는 사번은 글과 함께 소리 · 진동으로도 알린다 - 키패드를 보고 누르느라 위 칸을 보지 않는다. */
+  const reject = (result: SignInResult) => {
+    setRejected(result);
+    playErrorTone();
+  };
+
   const confirm = () => {
     const result = verifyWorkerNo(directory ?? null, entry);
 
@@ -82,7 +89,7 @@ export const WorkerSignInScreen = () => {
       return;
     }
 
-    setRejected(result);
+    reject(result);
   };
 
   const change = () => {
@@ -185,7 +192,10 @@ export const WorkerSignInScreen = () => {
 
       <NumericKeypad
         value={entry}
-        onChange={(next) => {
+        onChange={(typed) => {
+          /* 없는 사번이라고 알린 뒤에 누른 숫자는 새 사번의 첫 자리다 - 지우지 않고 바로 다시 친다. */
+          const next = unknown && typed.length > entry.length ? typed.slice(entry.length) : typed;
+
           setEntry(next);
           setRejected(null);
 
@@ -194,6 +204,12 @@ export const WorkerSignInScreen = () => {
 
           if (matched !== null) {
             enter(matched);
+            return;
+          }
+
+          /* 더 눌러도 맞는 사번이 될 수 없으면 「확인」을 기다리지 않고 알린다(PDA 사용성 점검 3-7). */
+          if (isDeadEnd(directory ?? null, next)) {
+            reject({ kind: 'unknown' });
           }
         }}
         maxLength={MAX_WORKER_NO_LENGTH}

@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DeviceExpiredNotice } from '../../patterns/device-expired-notice';
+import { playErrorTone } from '../../patterns/error-tone';
 import { forgetPlant, rememberPlant } from '../../patterns/plant';
 import {
   createStubFetch,
@@ -76,6 +77,9 @@ vi.mock('../../patterns/local-store', () => ({
   },
 }));
 
+/* 소리 · 진동은 화면에 남지 않는다. 부른 것만 센다. */
+vi.mock('../../patterns/error-tone', () => ({ playErrorTone: vi.fn() }));
+
 const DIRECTORY = [
   { workerNo: '900028', workerName: '작업자 1' },
   { workerNo: '900029', workerName: '작업자 2' },
@@ -137,6 +141,7 @@ const mountWithHome = () =>
   );
 
 beforeEach(async () => {
+  vi.mocked(playErrorTone).mockClear();
   reads.gate = null;
   refuse.key = null;
   refuse.removeKey = null;
@@ -209,6 +214,45 @@ describe('사번 확인 화면', () => {
     expect(screen.queryByText('이 기기의 기록은 이 사번으로 남습니다.')).not.toBeInTheDocument();
   });
 
+  /*
+   * 맞는 사번은 끝 자리에서 바로 넘어가는데 틀린 사번은 「확인」을 누를 때까지 아무 반응이 없어, 입력이 안 된 것처럼
+   * 보였다(PDA 사용성 점검 3-7).
+   */
+  it('없는 사번은 끝 자리에서 「확인」 없이 바로 알린다', async () => {
+    const user = userEvent.setup();
+    mount();
+
+    await screen.findByRole('group', { name: '사번 입력' });
+    await press(user, '99999');
+    expect(screen.queryByText('등록되지 않았거나 재직 중이 아닌 사번입니다')).toBeNull();
+
+    await press(user, '9');
+
+    expect(
+      await screen.findByText('등록되지 않았거나 재직 중이 아닌 사번입니다'),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('사번')).toHaveValue('999999');
+    expect(vi.mocked(playErrorTone)).toHaveBeenCalledTimes(1);
+  });
+
+  it('없는 사번이라고 알린 뒤에 누른 숫자는 새 사번의 첫 자리다', async () => {
+    const user = userEvent.setup();
+    mount();
+
+    await screen.findByRole('group', { name: '사번 입력' });
+    await press(user, '999999');
+    await screen.findByText('등록되지 않았거나 재직 중이 아닌 사번입니다');
+
+    await press(user, '9');
+
+    expect(screen.getByLabelText('사번')).toHaveValue('9');
+    expect(screen.queryByText('등록되지 않았거나 재직 중이 아닌 사번입니다')).toBeNull();
+
+    await press(user, '00028');
+
+    expect(await screen.findByText('작업자 1 · 900028')).toBeInTheDocument();
+  });
+
   /* 목록을 못 받은 것은 없는 사번과 달리 작업자가 다시 쳐서 풀 수 없다. */
   it('목록을 받지 못했으면 확인 자체를 막고 그 이유만 말한다', async () => {
     store.clear();
@@ -270,11 +314,16 @@ describe('사번 확인 화면', () => {
    */
   it('계약이 두는 길이까지 받는다', async () => {
     const user = userEvent.setup();
+    const long = '1234567890'.repeat(3) + '12345';
+    /* 명부에 이 값으로 시작하는 사번이 있어야 끝까지 친다 - 없으면 도중에 없는 사번이라고 알린다. */
+    store.set(
+      'worker-directory',
+      JSON.stringify([...DIRECTORY, { workerNo: `${long}9`, workerName: '긴 사번' }]),
+    );
     mount();
 
     await screen.findByRole('group', { name: '사번 입력' });
 
-    const long = '1234567890'.repeat(3) + '12345';
     await press(user, long);
 
     expect(screen.getByLabelText('사번')).toHaveValue(long);

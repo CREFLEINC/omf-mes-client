@@ -45,3 +45,22 @@ export const autoSignInOf = (directory: WorkerEntry[] | null, workerNo: string):
 
   return longer ? null : found;
 };
+
+/**
+ * 더 눌러도 맞는 사번이 될 수 없는가 - 「확인」을 누르지 않아도 없는 사번이라고 알릴 때다.
+ *
+ * 맞는 사번은 끝 자리에서 바로 넘어가는데 틀린 사번은 「확인」을 누를 때까지 아무 반응이 없어, 입력이 안 된 것처럼
+ * 보였다(PDA 사용성 점검 3-7). 이 값으로 시작하는 사번이 명부에 없고, 명부의 가장 짧은 사번만큼은 눌렀을 때만이다 -
+ * 첫 자리부터 알리면 치는 도중에 오류가 뜨고, 어떤 앞자리가 있는지도 드러난다.
+ */
+export const isDeadEnd = (directory: WorkerEntry[] | null, workerNo: string): boolean => {
+  if (directory === null || directory.length === 0 || workerNo === '') {
+    return false;
+  }
+
+  const shortest = Math.min(...directory.map((entry) => entry.workerNo.length));
+
+  return (
+    workerNo.length >= shortest && !directory.some((entry) => entry.workerNo.startsWith(workerNo))
+  );
+};
