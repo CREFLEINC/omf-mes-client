@@ -198,6 +198,21 @@
     grid-template-columns: 240px minmax(0, 1fr) 280px;
   }
 
+  /* 표시 언어 줄이 더해져 세로가 모자란다 — 구획 사이를 좁혀 [프로그램 종료]까지 한 화면에 둔다(단말 탭은 넘기지 않는다). */
+  .settings-u .settings-terminal__locale,
+  .settings-u .settings-terminal__info .pop-settings__stack {
+    margin-block-start: 12px;
+  }
+
+  .settings-u .settings-terminal__locked {
+    margin-block-start: 8px;
+  }
+
+  /* 이름 줄(「언어」)도 접는다 — 단추에 언어 이름이 적혀 있고, 접근명은 단추 묶음이 갖는다. 베트남어는 줄이 더 길다. */
+  .settings-u .settings-terminal__locale > .pu-label {
+    display: none;
+  }
+
   .settings-u .settings-terminal__middle .pu-card-body {
     gap: 10px;
   }
