@@ -20,8 +20,20 @@ const t = messages.shipmentSchedule.bu012;
  * 합성값이다 — 계약 예시값을 쓰지 않는다.
  */
 
-const WH_A = { warehouseId: 2001, warehouseCode: 'SYN-WH-A', warehouseName: '합성 창고 A', plantId: 11, plantName: '합성 1공장' };
-const WH_B = { warehouseId: 2002, warehouseCode: 'SYN-WH-B', warehouseName: '합성 창고 B', plantId: 12, plantName: '합성 2공장' };
+const WH_A = {
+  warehouseId: 2001,
+  warehouseCode: 'SYN-WH-A',
+  warehouseName: '합성 창고 A',
+  plantId: 11,
+  plantName: '합성 1공장',
+};
+const WH_B = {
+  warehouseId: 2002,
+  warehouseCode: 'SYN-WH-B',
+  warehouseName: '합성 창고 B',
+  plantId: 12,
+  plantName: '합성 2공장',
+};
 
 const requestLine = (lineNo: number, warehouse: typeof WH_A) => ({
   shipmentRequestLineId: 4000 + lineNo,
@@ -84,8 +96,22 @@ const shipmentBody = (stub: ShipmentStub) => ({
       ? null
       : { workerId: 71, workerNo: 'SYN-W-0102', workerName: '합성 작업자' },
   warehouses: [
-    { warehouseId: 2001, warehouseCode: 'SYN-WH-A', warehouseName: '합성 창고 A', goodsIssueNos: ['SYN-GI-0011'], qty: 110, locations: [] },
-    { warehouseId: 2002, warehouseCode: 'SYN-WH-B', warehouseName: '합성 창고 B', goodsIssueNos: ['SYN-GI-0012'], qty: 40, locations: [] },
+    {
+      warehouseId: 2001,
+      warehouseCode: 'SYN-WH-A',
+      warehouseName: '합성 창고 A',
+      goodsIssueNos: ['SYN-GI-0011'],
+      qty: 110,
+      locations: [],
+    },
+    {
+      warehouseId: 2002,
+      warehouseCode: 'SYN-WH-B',
+      warehouseName: '합성 창고 B',
+      goodsIssueNos: ['SYN-GI-0012'],
+      qty: 40,
+      locations: [],
+    },
   ],
   lines: [
     {
@@ -120,7 +146,8 @@ const routes = (
   options: { approval?: string; seen?: Request[] } = {},
 ): StubRoute[] => [
   {
-    match: (req) => req.method === 'GET' && /^\/logistics\/shipments\/\d+$/u.test(new URL(req.url).pathname),
+    match: (req) =>
+      req.method === 'GET' && /^\/logistics\/shipments\/\d+$/u.test(new URL(req.url).pathname),
     respond: (req) => {
       const id = Number(new URL(req.url).pathname.split('/').at(-1));
       const stub = stubs.find((each) => each.shipmentId === id);
@@ -130,7 +157,8 @@ const routes = (
     },
   },
   {
-    match: (req) => req.method === 'GET' && new URL(req.url).pathname === '/logistics/shipment-requests/3001',
+    match: (req) =>
+      req.method === 'GET' && new URL(req.url).pathname === '/logistics/shipment-requests/3001',
     respond: () => jsonResponse(request([])),
   },
   {
@@ -159,7 +187,13 @@ const mount = (
 ) =>
   renderWithProviders(
     <ShipmentSection
-      request={request(stubs.map(({ shipmentId, shipmentNo, statusCode }) => ({ shipmentId, shipmentNo, statusCode })))}
+      request={request(
+        stubs.map(({ shipmentId, shipmentNo, statusCode }) => ({
+          shipmentId,
+          shipmentNo,
+          statusCode,
+        })),
+      )}
       canAct={options.canAct ?? true}
     />,
     { fetch: createStubFetch(routes(stubs, options)) },
@@ -168,24 +202,31 @@ const mount = (
 const card = (shipmentNo: string) => screen.findByRole('article', { name: shipmentNo });
 
 describe('ShipmentSection — 「출하」 칸(피처 012)', () => {
-  it('US4-2·Q13 출하 번호 · 완료 시각 · POP · 작업자 · 창고별 차감(출고 전표 · 공장) · LOT 배분(출하 관리 코드) · ERP 송신 상태', async () => {
-    mount([{ shipmentId: 7701, shipmentNo: 'SYN-SH-0001', statusCode: 'COMPLETED', erpSendStatus: 'PENDING' }]);
+  it('US4-2·Q13 출하 카드는 제목 줄에 출하 번호 · ERP 송신 상태, 아래에 창고별 차감(출고 전표 · 공장) — 완료 시각 · LOT 은 상세 머리 · 피킹 LOT 탭이 진다', async () => {
+    mount([
+      {
+        shipmentId: 7701,
+        shipmentNo: 'SYN-SH-0001',
+        statusCode: 'COMPLETED',
+        erpSendStatus: 'PENDING',
+      },
+    ]);
 
     const shipment = await card('SYN-SH-0001');
 
-    expect(within(shipment).getByText('SYN-POP-02')).toBeInTheDocument();
-    expect(within(shipment).getByText('합성 작업자 (SYN-W-0102)')).toBeInTheDocument();
+    expect(within(shipment).getByRole('heading', { name: 'SYN-SH-0001' })).toBeInTheDocument();
     expect(within(shipment).getByText(`${t.erpSend} ${tc.erp.PENDING}`)).toBeInTheDocument();
 
-    const issues = within(shipment).getByRole('region', { name: t.goodsIssues });
+    const issues = within(shipment).getByRole('table', { name: t.goodsIssues });
     const rowA = within(issues).getByText('SYN-GI-0011').closest('tr') as HTMLElement;
     expect(rowA).toHaveTextContent('합성 창고 A');
     expect(rowA).toHaveTextContent('합성 1공장');
     expect(rowA).toHaveTextContent('110');
     expect(within(issues).getByText('SYN-GI-0012').closest('tr')).toHaveTextContent('합성 2공장');
 
-    const lots = within(shipment).getByRole('region', { name: t.lots });
-    expect(within(lots).getByText('SYN-LOT-0001').closest('tr')).toHaveTextContent('SYN-PLT-0007');
+    /* 겹치던 정보(POP · 작업자 · LOT 배분)는 카드에서 뺐다. */
+    expect(within(shipment).queryByText('SYN-POP-02')).toBeNull();
+    expect(within(shipment).queryByText('SYN-LOT-0001')).toBeNull();
   });
 
   it('US4-3·Q13 송신 전 출하는 [취소 요청] → 사유 → 상신, 보낸 출하에는 [취소 요청]이 없다', async () => {
@@ -193,8 +234,18 @@ describe('ShipmentSection — 「출하」 칸(피처 012)', () => {
     const seen: Request[] = [];
     mount(
       [
-        { shipmentId: 7701, shipmentNo: 'SYN-SH-0001', statusCode: 'COMPLETED', erpSendStatus: 'PENDING' },
-        { shipmentId: 7600, shipmentNo: 'SYN-SH-0000', statusCode: 'COMPLETED', erpSendStatus: 'SENT' },
+        {
+          shipmentId: 7701,
+          shipmentNo: 'SYN-SH-0001',
+          statusCode: 'COMPLETED',
+          erpSendStatus: 'PENDING',
+        },
+        {
+          shipmentId: 7600,
+          shipmentNo: 'SYN-SH-0000',
+          statusCode: 'COMPLETED',
+          erpSendStatus: 'SENT',
+        },
       ],
       { seen },
     );
@@ -209,35 +260,62 @@ describe('ShipmentSection — 「출하」 칸(피처 012)', () => {
 
     await user.click(within(pending).getByRole('button', { name: tc.actions.requestCancel }));
     const dialog = await screen.findByRole('dialog', { name: tc.cancelDialog.title });
-    await user.type(within(dialog).getByLabelText(new RegExp(tc.cancelDialog.reasonLabel, 'u')), '납품처 변경');
+    await user.type(
+      within(dialog).getByLabelText(new RegExp(tc.cancelDialog.reasonLabel, 'u')),
+      '납품처 변경',
+    );
     await user.click(within(dialog).getByRole('button', { name: tc.cancelDialog.submit }));
 
     await waitFor(() => {
-      expect(seen.some((req) => new URL(req.url).pathname.endsWith('/7701:request-cancel'))).toBe(true);
+      expect(seen.some((req) => new URL(req.url).pathname.endsWith('/7701:request-cancel'))).toBe(
+        true,
+      );
     });
   });
 
   it('US4-5·Q13 승인된 취소면 [취소 실행]이 선다', async () => {
     mount(
-      [{ shipmentId: 7701, shipmentNo: 'SYN-SH-0001', statusCode: 'COMPLETED', erpSendStatus: 'PENDING' }],
+      [
+        {
+          shipmentId: 7701,
+          shipmentNo: 'SYN-SH-0001',
+          statusCode: 'COMPLETED',
+          erpSendStatus: 'PENDING',
+        },
+      ],
       { approval: 'APPROVED' },
     );
 
     const shipment = await card('SYN-SH-0001');
 
-    expect(await within(shipment).findByRole('button', { name: tc.actions.executeCancel })).toBeInTheDocument();
+    expect(
+      await within(shipment).findByRole('button', { name: tc.actions.executeCancel }),
+    ).toBeInTheDocument();
     expect(within(shipment).getByText(tc.lock.cancelApproved)).toBeInTheDocument();
   });
 
   it('US4-5 취소된 출하는 기록으로 남고 최신 출하가 위에 쌓인다', async () => {
     mount([
-      { shipmentId: 7600, shipmentNo: 'SYN-SH-0000', statusCode: 'CANCELLED', erpSendStatus: 'CANCELLED' },
-      { shipmentId: 7701, shipmentNo: 'SYN-SH-0001', statusCode: 'COMPLETED', erpSendStatus: 'PENDING' },
+      {
+        shipmentId: 7600,
+        shipmentNo: 'SYN-SH-0000',
+        statusCode: 'CANCELLED',
+        erpSendStatus: 'CANCELLED',
+      },
+      {
+        shipmentId: 7701,
+        shipmentNo: 'SYN-SH-0001',
+        statusCode: 'COMPLETED',
+        erpSendStatus: 'PENDING',
+      },
     ]);
 
     await card('SYN-SH-0000');
     const cards = screen.getAllByRole('article');
-    expect(cards.map((each) => each.getAttribute('aria-label'))).toEqual(['SYN-SH-0001', 'SYN-SH-0000']);
+    expect(cards.map((each) => each.getAttribute('aria-label'))).toEqual([
+      'SYN-SH-0001',
+      'SYN-SH-0000',
+    ]);
     expect(within(cards[1] as HTMLElement).getByText(tc.flow.cancelled)).toBeInTheDocument();
   });
 
@@ -245,7 +323,15 @@ describe('ShipmentSection — 「출하」 칸(피처 012)', () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
     mount(
-      [{ shipmentId: 7702, shipmentNo: 'SYN-SH-0002', statusCode: 'UNCONFIRMED', erpSendStatus: 'NOT_QUEUED', completedByPop: false }],
+      [
+        {
+          shipmentId: 7702,
+          shipmentNo: 'SYN-SH-0002',
+          statusCode: 'UNCONFIRMED',
+          erpSendStatus: 'NOT_QUEUED',
+          completedByPop: false,
+        },
+      ],
       { seen },
     );
 
@@ -284,7 +370,14 @@ describe('ShipmentSection — 「출하」 칸(피처 012)', () => {
 
   it('R-6 「출하 취소(송신 전)」(W-04-12) 권한이 없으면 [취소 요청] · [취소 실행] · [확정]이 보이지 않는다', async () => {
     mount(
-      [{ shipmentId: 7701, shipmentNo: 'SYN-SH-0001', statusCode: 'COMPLETED', erpSendStatus: 'PENDING' }],
+      [
+        {
+          shipmentId: 7701,
+          shipmentNo: 'SYN-SH-0001',
+          statusCode: 'COMPLETED',
+          erpSendStatus: 'PENDING',
+        },
+      ],
       { canAct: false, approval: 'APPROVED' },
     );
 

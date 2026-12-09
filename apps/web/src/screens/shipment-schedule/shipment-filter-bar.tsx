@@ -29,7 +29,7 @@ import {
 } from './period';
 import { SelectField } from './select-field';
 import { progressLabel } from './status-options';
-import type { SelectOption } from './types';
+import { ERP_CHIP_VALUES, type ErpChipValue, type SelectOption } from './types';
 
 const t = messages.shipmentSchedule;
 
@@ -41,6 +41,7 @@ const FOLDED_KEYS: readonly FilterChip['key'][] = [
   'inspection',
   'ready',
   'replaced',
+  'erp',
 ];
 
 export interface ShipmentFilterBarProps {
@@ -53,6 +54,11 @@ export interface ShipmentFilterBarProps {
   businessUnitOptions: SelectOption[];
   /** 고정 계약이 정의한 출하 진행 상태 선택지. */
   progressOptions: readonly string[];
+  /**
+   * ERP 송신 상태별 지시서 수(`erpSendStatusCounts` — ERP 조건만 빼고 같은 조건으로 센다). 선택지 이름 뒤에 붙인다. 조회 전이면
+   * 비어 있다.
+   */
+  erpCounts: Readonly<Record<string, number>>;
   chipNames: FilterChipNames;
   onSearch: (period: PeriodInput, filters: ShipmentFilters) => void;
   onRemoveFilter: (key: keyof ShipmentFilters) => void;
@@ -68,9 +74,8 @@ export interface ShipmentFilterBarProps {
  * **출하일 시작이 필수다**(공유계약 L-3) — W-01-09(기간이 완전히 선택)와 반대다. 잠그는 것은
  * 시작일 없음 · 형식 오류 · 뒤집힌 기간 셋뿐이다.
  *
- * **보이는 칸은 둘이다**(C-6) — 출하일 · 검색어. 출하일이 두 칸이라 1280 폭에서 셋째 칸까지 두면
- * 단추가 다음 줄로 밀린다. 검색어가 고객 이름도 찾으므로 고객은 납품처 곁으로 접는다. 고객 · 납품처 ·
- * 진행 상태 · 검사 상태 · 두 체크는 「조건 더보기」에 있고, 걸린 조건은 칩으로만 알린다.
+ * **보이는 칸은 셋이다**(C-6) — 출하일 · 검색어 · 사업부. 검색어가 고객 이름도 찾으므로 고객은 납품처 곁으로 접는다.
+ * 고객 · 납품처 · 진행 상태 · ERP 송신 · 검사 상태 · 두 체크는 「조건 더보기」에 있고, 걸린 조건은 칩으로만 알린다.
  * 「초기화」는 바뀐 것이 있을 때만 보인다.
  */
 export const ShipmentFilterBar = ({
@@ -80,6 +85,7 @@ export const ShipmentFilterBar = ({
   shipToPartnerOptions,
   businessUnitOptions,
   progressOptions,
+  erpCounts,
   chipNames,
   onSearch,
   onRemoveFilter,
@@ -329,6 +335,25 @@ export const ShipmentFilterBar = ({
             value={filters.progress}
             onChange={(value) => {
               setFilters((prev) => ({ ...prev, progress: value as ShipmentFilters['progress'] }));
+            }}
+          />
+          {/*
+            ERP 송신 — 종전 목록 위 칩 줄을 조회 조건으로 옮겼다(사용자 결정 2026-12-09 안 A). 건수는 선택지 이름 뒤에, 0 건 상태는
+            고른 것만 남긴다(#1712 규칙).
+          */}
+          <SelectField
+            label={t.bu012.erpSend}
+            options={withAll(
+              ERP_CHIP_VALUES.filter(
+                (value) => (erpCounts[value] ?? 0) > 0 || value === filters.erp,
+              ).map((value) => ({
+                value,
+                label: t.bu012.erpChip(t.bu012.erpStatus[value], erpCounts[value] ?? 0),
+              })),
+            )}
+            value={filters.erp}
+            onChange={(value) => {
+              setFilters((prev) => ({ ...prev, erp: value as ErpChipValue | '' }));
             }}
           />
           <SelectField
