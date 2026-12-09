@@ -40,10 +40,12 @@ const page = { page: 1, size: 20, total: 1, totalElements: 1, totalPages: 1 };
 const LOT_NO = 'MLOT-2026-0001';
 const OTHER_LOT_NO = 'MLOT-2026-0002';
 const TO_CODE = 'R-01-02';
-/** 위치도 자재 LOT 도 아닌 라벨. */
+/** 자재 LOT 이 아닌 라벨. */
 const UNKNOWN_CODE = 'NOPE-0001';
-/** 스캔 칸 하나 — 위치 · 자재 LOT 라벨을 다 받는다(사용자 결정 2026-12-02, 시안 A). */
-const SCAN = '위치 또는 자재 LOT 라벨 스캔';
+/** 스캔 칸 하나 — 자재 LOT 라벨을 받는다. 도착 위치는 받는 쪽이 정한다(QC 2026-12-09). */
+const SCAN = '자재 LOT 라벨 스캔';
+/** 창고마다 서버가 두는 「창고 전체」 자리. */
+const wholeIdOf = (warehouseId: number) => 3900 + (warehouseId % 100);
 
 interface Options {
   /** 이 LOT 이 보류 중이라고 답한다. */
@@ -52,8 +54,10 @@ interface Options {
   noStock?: boolean;
   /** LOT 의 생애 — 대기 · 폐기 자재 관리 LOT 을 흉내 낸다(US1-6). */
   lifecycle?: 'WAITING' | 'VOIDED';
-  /** 도착 위치가 출발과 같은 창고에 있다고 답한다. */
+  /** LOT 재고가 도착 창고(불량창고)에 있다고 답한다. */
   sameWarehouse?: boolean;
+  /** 도착 창고가 위치를 나누지 않았다고 답한다 — 구역은 「창고 전체」 · 「적치 대기」뿐이다. */
+  undividedTo?: boolean;
   /** 반출됐으나 도착하지 않은 이동을 하나 답한다. */
   unfinished?: boolean;
   /** 보낸 요청을 모은다. 한 건인지는 요청 수가 아니라 멱등키가 하나인지로 잰다. */
@@ -84,6 +88,15 @@ const routes = (options: Options = {}): StubRoute[] => [
             warehouseName: '불량창고',
             isActive: true,
           },
+          {
+            warehouseId: 1009,
+            plantId: 1001,
+            businessUnitId: 1001,
+            warehouseCode: 'OH-09',
+            warehouseName: '외주처',
+            isExternal: true,
+            isActive: true,
+          },
         ],
         page,
       }),
@@ -96,6 +109,44 @@ const routes = (options: Options = {}): StubRoute[] => [
       const asked = url.searchParams.get('warehouseId');
       const code = url.searchParams.get('locationCode');
       const warehouseId = asked === null ? 1003 : Number(asked);
+
+      /* 구역 — 「창고 전체」 · 「적치 대기」, 위치를 나눈 창고면 사람이 만든 구역 하나 더. */
+      if (url.searchParams.get('locationLevelCode') === 'ZONE') {
+        const zone = (
+          locationId: number,
+          locationCode: string,
+          locationName: string,
+          role: string | null,
+        ) => ({
+          locationId,
+          warehouseId,
+          locationCode,
+          locationName,
+          systemRoleCode: role,
+          locationLevelCode: 'ZONE',
+          isLeaf: true,
+          isActive: true,
+        });
+
+        return jsonResponse({
+          items: [
+            zone(
+              wholeIdOf(warehouseId) - 50,
+              `W${String(warehouseId)}-SYS-STAGING`,
+              '적치 대기',
+              'PUTAWAY_STAGING',
+            ),
+            zone(
+              wholeIdOf(warehouseId),
+              `W${String(warehouseId)}-SYS-WHOLE`,
+              '창고 전체',
+              'WAREHOUSE_WHOLE',
+            ),
+            ...(options.undividedTo === true ? [] : [zone(3004, 'R-01', '반품 구역', null)]),
+          ],
+          page,
+        });
+      }
 
       /* 스캔 칸 하나가 두 라벨을 받는다 — 위치가 아닌 코드(자재 LOT)는 0건. */
       if (code !== null && code !== TO_CODE) {
@@ -281,15 +332,10 @@ const scanInto = (label: string, code: string) => {
   field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
 };
 
-/*
- * 위치 라벨을 스캔해 도착 위치를 정한다 — 창고는 위치가 정한다(사용자 결정 2026-12-02, 시안 A).
- *
- * 도착 칸이 설 때까지 기다린다 - 위치 조회가 아직 안 끝난 채로 반출을 누르면 단추가 잠겨 있어 시험이 엉뚱한 자리에서
- * 갈린다.
- */
-const pickDestination = async () => {
-  scanInto(SCAN, TO_CODE);
-  await screen.findByText(TO_CODE);
+/** 도착 창고를 고른다 — 보내는 쪽은 창고만 고른다(QC 2026-12-09). */
+const pickDestination = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(await screen.findByRole('combobox', { name: '도착 창고' }));
+  await user.click(await screen.findByRole('option', { name: 'WH-03 불량창고' }));
 };
 
 /** 받기 탭을 연다 — 도착이 남은 이동은 이 탭에 있다(사용자 결정 2026-12-02, 시안 A). */
@@ -304,18 +350,42 @@ beforeEach(() => {
 });
 
 describe('재고 이동 화면', () => {
-  it('창고를 고르지 않고 위치를 스캔해도 그 위치의 창고가 도착 창고로 정해진다', async () => {
+  it('도착은 창고만 고른다 — 코드 · 이름으로 보이고 외부 창고는 빠진다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByLabelText(SCAN);
+
+    await user.click(await screen.findByRole('combobox', { name: '도착 창고' }));
+
+    expect(await screen.findByRole('option', { name: 'WH-01 자재창고' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'WH-03 불량창고' })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: /외주처/ })).toBeNull();
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+    expect(screen.queryByLabelText(/위치 스캔/)).toBeNull();
+  });
+
+  it('위치 라벨을 찍어도 도착이 되지 않는다 — 자재 LOT 이 아니라고 말한다', async () => {
     mount();
     await screen.findByLabelText(SCAN);
 
     scanInto(SCAN, TO_CODE);
 
-    const card = await screen.findByRole('region', { name: '보낼 곳' });
-    await waitFor(() => {
-      expect(card).toHaveTextContent(TO_CODE);
-    });
-    expect(card).toHaveTextContent('WH-03 불량창고');
-    expect(screen.getByText('도착 위치를 정했습니다')).toBeTruthy();
+    expect(await screen.findByText('등록되지 않은 라벨입니다')).toBeTruthy();
+  });
+
+  it('LOT 을 담으면 그 출발 창고는 도착 창고로 고를 수 없다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByLabelText(SCAN);
+
+    scanInto(SCAN, LOT_NO);
+    await screen.findByLabelText(/반출 수량/);
+    await user.click(screen.getByRole('combobox', { name: '도착 창고' }));
+
+    expect(await screen.findByRole('option', { name: 'WH-01 자재창고' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   });
 
   it('스캔 칸은 하나이고, 탭은 보내기 · 받기 둘이다', async () => {
@@ -324,13 +394,12 @@ describe('재고 이동 화면', () => {
 
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['보내기', '받기']);
     expect(screen.queryByLabelText('반출 LOT 스캔')).toBeNull();
-    expect(screen.queryByRole('combobox', { name: /보낼 창고/ })).toBeNull();
-    /* 아무것도 담지 않았으면 도착은 미정, 반출 단추는 잠겨 있다. */
-    expect(screen.getByText('도착 미정')).toBeTruthy();
+    /* 아무것도 담지 않았으면 반출 단추는 잠겨 있다. */
+    expect(screen.getByRole('combobox', { name: '도착 창고' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '반출' })).toBeDisabled();
   });
 
-  it('위치도 자재 LOT 도 아닌 라벨은 등록되지 않은 라벨이라고 말하고 ✕ 로 닫는다', async () => {
+  it('자재 LOT 이 아닌 라벨은 등록되지 않은 라벨이라고 말하고 ✕ 로 닫는다', async () => {
     const user = userEvent.setup();
     mount();
     await screen.findByLabelText(SCAN);
@@ -414,7 +483,7 @@ describe('재고 이동 화면', () => {
     /* 수량은 재고 전량으로 채워져 온다 — 덜 옮길 때만 고친다(사용자 결정 2026-11-20). */
     await user.clear(await screen.findByLabelText(/반출 수량/));
     await user.type(screen.getByLabelText(/반출 수량/), '80');
-    await pickDestination();
+    await pickDestination(user);
 
     expect(await screen.findByText('보류 중인 자재가 1건 있습니다')).toBeTruthy();
 
@@ -461,11 +530,10 @@ describe('재고 이동 화면', () => {
     mount({ sameWarehouse: true });
     await screen.findByLabelText(SCAN);
 
+    /* 창고를 먼저 고르고 그 창고의 LOT 을 찍은 경우 — 고른 뒤라 선택지로는 막지 못한다. */
+    await pickDestination(user);
     scanInto(SCAN, LOT_NO);
-    /* 수량은 재고 전량으로 채워져 온다 — 덜 옮길 때만 고친다(사용자 결정 2026-11-20). */
-    await user.clear(await screen.findByLabelText(/반출 수량/));
-    await user.type(screen.getByLabelText(/반출 수량/), '80');
-    await pickDestination();
+    await screen.findByLabelText(/반출 수량/);
 
     expect(
       await screen.findByText('같은 창고 안의 위치 이동은 아직 이 화면에서 할 수 없습니다'),
@@ -625,7 +693,7 @@ describe('재고 이동 화면', () => {
     expect(screen.queryByRole('button', { name: '이동 완료' })).toBeNull();
   });
 
-  it('반출하면 도착 위치를 라인마다 실어 보낸다', async () => {
+  it('반출은 도착 창고의 「창고 전체」를 라인마다 싣는다 — 위치는 받는 쪽이 정한다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
     mount({ seen });
@@ -635,7 +703,7 @@ describe('재고 이동 화면', () => {
     /* 수량은 재고 전량으로 채워져 온다 — 덜 옮길 때만 고친다(사용자 결정 2026-11-20). */
     await user.clear(await screen.findByLabelText(/반출 수량/));
     await user.type(screen.getByLabelText(/반출 수량/), '80');
-    await pickDestination();
+    await pickDestination(user);
     await user.click(screen.getByRole('button', { name: /^반출/ }));
 
     await waitFor(() => {
@@ -650,8 +718,44 @@ describe('재고 이동 화면', () => {
 
     expect(body.fromWarehouseId).toBe(1001);
     expect(body.toWarehouseId).toBe(1003);
-    expect(body.lines[0]?.toLocationId).toBe(3005);
+    expect(body.lines[0]?.toLocationId).toBe(wholeIdOf(1003));
     expect(body.lines[0]?.requestedQty).toBe(80);
+  });
+
+  it('위치를 나눈 창고에 도착하면 놓은 자리를 스캔해 그 위치로 받는다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    mount({ unfinished: true, seen });
+    await openReceive(user);
+    await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
+
+    scanInto('도착 위치 스캔', TO_CODE);
+    expect(await screen.findByText(`도착 위치 ${TO_CODE}`)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: '이동 완료' }));
+
+    await waitFor(() => {
+      expect(seen).toHaveLength(1);
+    });
+    const body = (await seen[0]?.json()) as { lines: { toLocationId: number }[] };
+    expect(body.lines[0]?.toLocationId).toBe(3005);
+  });
+
+  it('위치를 나누지 않은 창고에 도착하면 스캔 없이 「창고 전체」로 받는다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    mount({ unfinished: true, undividedTo: true, seen });
+    await openReceive(user);
+    await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
+
+    expect(await screen.findByText('도착 위치 창고 전체')).toBeTruthy();
+    expect(screen.queryByLabelText('도착 위치 스캔')).toBeNull();
+    await user.click(screen.getByRole('button', { name: '이동 완료' }));
+
+    await waitFor(() => {
+      expect(seen).toHaveLength(1);
+    });
+    const body = (await seen[0]?.json()) as { lines: { toLocationId: number }[] };
+    expect(body.lines[0]?.toLocationId).toBe(wholeIdOf(1003));
   });
 
   /* 반출이 서버에 닿으면 표만 비우지 않고 띠로 알린다 — 다음 스캔에서 걷힌다(omf-all-around#345). */
@@ -662,7 +766,7 @@ describe('재고 이동 화면', () => {
 
     scanInto(SCAN, LOT_NO);
     await screen.findByLabelText(/반출 수량/);
-    await pickDestination();
+    await pickDestination(user);
     await user.click(screen.getByRole('button', { name: /^반출/ }));
 
     expect(await screen.findByText('반출했습니다')).toBeTruthy();
@@ -688,7 +792,7 @@ describe('재고 이동 화면', () => {
     /* 수량은 재고 전량으로 채워져 온다 — 덜 옮길 때만 고친다(사용자 결정 2026-11-20). */
     await user.clear(await screen.findByLabelText(/반출 수량/));
     await user.type(screen.getByLabelText(/반출 수량/), '80');
-    await pickDestination();
+    await pickDestination(user);
 
     const button = screen.getByRole('button', { name: /^반출/ });
     button.click();
@@ -714,7 +818,7 @@ describe('재고 이동 화면', () => {
     /* 수량은 재고 전량으로 채워져 온다 — 덜 옮길 때만 고친다(사용자 결정 2026-11-20). */
     await user.clear(await screen.findByLabelText(/반출 수량/));
     await user.type(screen.getByLabelText(/반출 수량/), '80');
-    await pickDestination();
+    await pickDestination(user);
 
     held.failWrite = 'outbox';
     await user.click(screen.getByRole('button', { name: /^반출/ }));

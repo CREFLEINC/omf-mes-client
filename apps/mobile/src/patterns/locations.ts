@@ -28,6 +28,7 @@ export const isStockableLocation = (location: Location): boolean =>
 
 export const locationKeys = {
   inWarehouse: (warehouseId: number | null) => ['locations', warehouseId] as const,
+  zones: (warehouseId: number | null) => ['locations', warehouseId, 'ZONE'] as const,
   byId: (locationId: number | null) => ['location', locationId] as const,
   byCode: (warehouseId: number | null, code: string | null) =>
     ['location-by-code', warehouseId, code] as const,
@@ -53,6 +54,36 @@ export const useLocations = (warehouseId: number | null): UseQueryResult<Locatio
     },
   });
 };
+
+/**
+ * 이 창고의 구역(맨 위 단계) — 서버가 창고마다 두는 「창고 전체」 · 「적치 대기」와 사람이 만든 구역이 다 여기 있다.
+ * 사람이 만든 위치는 늘 구역부터 시작하므로, 켜진 사람 구역이 있으면 위치를 나눈 창고다. 구역은 창고마다 스무 개 안팎이라
+ * 한 번에 받는다 — 셀까지 받으면 큰 자재창고는 천 개가 넘는다.
+ */
+export const useZones = (warehouseId: number | null): UseQueryResult<Location[]> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: locationKeys.zones(warehouseId),
+    enabled: warehouseId !== null,
+    queryFn: async () => {
+      if (warehouseId === null) {
+        throw new Error('창고를 고르기 전에는 구역을 조회하지 않습니다.');
+      }
+
+      const data = await runRequest(() =>
+        client.GET('/mdm/locations', {
+          params: { query: { warehouseId, locationLevelCode: 'ZONE', size: 200 } },
+        }),
+      );
+
+      return data.items;
+    },
+  });
+};
+
+/** 구역 목록에서 「창고 전체」 자리. 창고를 만들면 서버가 함께 만든다. */
+export const wholeOf = (zones: Location[]): Location | null => zones.find(isWarehouseWhole) ?? null;
 
 /**
  * 스캔한 위치 코드가 가리키는 한 건.
