@@ -305,4 +305,20 @@
     padding: 0 6px;
     font-size: 14px;
   }
+
+  /*
+   * 1024 × 768 — 작업 확인 칸의 세로가 모자라 맨 아래 안내(지시량을 채운 작업지시의 마감 안내)가 잘렸다. 칸은 넘기지
+   * 않으므로 구획 · 줄 사이를 좁혀 안내 두 줄까지 한 화면에 둔다.
+   */
+  .ws-side-body.pu-card-body {
+    gap: 8px;
+  }
+
+  .ws-group {
+    gap: 6px;
+  }
+
+  .ws-group .pu-kv {
+    row-gap: 2px;
+  }
 }
