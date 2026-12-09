@@ -72,9 +72,11 @@
   padding: 0;
   list-style: none;
 }
+/* W/O 가 많으면 줄이 수십 개다 — 아래 작업지시 목록을 밀어내지 않게 상자 안에서 굴린다(머리줄은 고정). */
 .erp-wo-release-readiness-box {
+  max-height: 232px;
   margin-top: var(--space-2);
-  overflow-x: auto;
+  overflow: auto;
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -91,6 +93,9 @@
   text-align: start;
 }
 .erp-wo-release-readiness-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   background: var(--surface-container);
   color: var(--on-surface-variant);
   font: var(--type-label-sm);
