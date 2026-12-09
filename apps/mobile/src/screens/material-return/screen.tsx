@@ -36,6 +36,12 @@ import './screen.css';
 
 const t = messages.materialReturn;
 
+/**
+ * 수량 칸의 id — 숫자판이 이 칸을 판 위로 끌어올린다. 넘기지 않으면 칸이 판 밑에 깔려 치는 값이 보이지 않았다
+ * (PDA 최근 화면 정돈 2026-12-10).
+ */
+const QTY_FIELD_ID = 'material-return-qty';
+
 type Step = 'lot' | 'qty' | 'location' | 'done';
 
 /** 위치 단계의 판정 — 서버가 보낼 때 판정한다(지정 품목만 받기 · 미지정 확인 · 적치 009 와 같다). */
@@ -388,6 +394,7 @@ export const MaterialReturnScreen = () => {
       {step === 'qty' && lot !== null ? (
         <section className="mreturn__section">
           <TextField
+            id={QTY_FIELD_ID}
             label={t.pda.qty}
             inputMode="none"
             size="xl"
@@ -502,6 +509,7 @@ export const MaterialReturnScreen = () => {
       {step === 'qty' && padOpen ? (
         <DockedNumberPad
           head={t.pda.qty}
+          fieldId={QTY_FIELD_ID}
           value={qtyInput}
           onChange={setQtyInput}
           onClose={() => {
