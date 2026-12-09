@@ -4,6 +4,8 @@ import {
   type Column,
   EmptyState,
   Icon,
+  Radio,
+  RadioGroup,
   SkeletonText,
   TextField,
   useToast,
@@ -24,7 +26,6 @@ import { SaveErrorBanner, useMasterWrite } from '../../patterns/master';
 import { runRequest, type ApiCallResult } from '../../patterns/request';
 import { Select } from '../../patterns/select';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
-import { Segmented } from '../../patterns/segmented';
 import { defectCodeAdapter } from './adapters';
 import { CodeSelect } from './code-select';
 import { FoldAllHeader } from './fold-all-header';
@@ -65,8 +66,6 @@ interface CheckRow {
   role: 'group' | 'child';
   group: { id: number; code: string; name: string; children: HierarchyCode[] };
   code: HierarchyCode | null;
-  /** 상세 — 묶음의 마지막 줄이면 세로선을 여기서 끝낸다 */
-  isLast: boolean;
 }
 
 interface MappingToggle {
@@ -234,6 +233,7 @@ export const ProcessMappingPane = () => {
   const processQueryId = useId();
   const categoryFieldId = useId();
   const codeFieldId = useId();
+  const viewName = useId();
   const [draft, setDraft] = useState<MappingFilters>(EMPTY_MAPPING_FILTERS);
   const [applied, setApplied] = useState<MappingFilters>(EMPTY_MAPPING_FILTERS);
   const [view, setView] = useState<MappingLink>('all');
@@ -467,17 +467,10 @@ export const ProcessMappingPane = () => {
     const rows: CheckRow[] = [];
     for (const group of groups) {
       const groupKey = `group:${String(group.id)}`;
-      rows.push({ key: groupKey, role: 'group', group, code: null, isLast: false });
+      rows.push({ key: groupKey, role: 'group', group, code: null });
       if (folded.has(group.id)) continue;
-      group.children.forEach((child, index) =>
-        rows.push({
-          key: `code:${String(child.id)}`,
-          role: 'child',
-          group,
-          code: child,
-          isLast: index === group.children.length - 1,
-        }),
-      );
+      for (const child of group.children)
+        rows.push({ key: `code:${String(child.id)}`, role: 'child', group, code: child });
     }
 
     /* 접고 펼 대분류 — 하위가 있는 것만. 머리의 전체 접기 · 펼치기가 다룬다(2026-12-09). */
@@ -485,6 +478,50 @@ export const ProcessMappingPane = () => {
     const anyOpen = foldable.some((group) => !folded.has(group.id));
 
     const columns: Column<CheckRow>[] = [
+      /* 연결 체크는 첫 칸 — 고르는 칸이 맨 앞에 놓인다(사용자 지시 2026-12-09 · 시안). */
+      {
+        key: 'linked',
+        align: 'center',
+        header: t.mappingView.linkedHead,
+        width: '72px',
+        render: (row) => {
+          if (row.code === null) {
+            const state = groupState(row.group.children);
+            const label = `${row.group.code} · ${openProcess.processName} · ${stateLabel[state]}`;
+            return (
+              <button
+                type="button"
+                className="defect-mapping-toggle"
+                data-state={state}
+                aria-pressed={state === 'all' ? true : state === 'some' ? 'mixed' : false}
+                aria-label={label}
+                disabled={isBusy}
+                onClick={() => toggleGroup(row.group.children)}
+              >
+                {state === 'all' && <Icon name="check" size={14} />}
+                {state === 'some' && <Icon name="remove" size={14} />}
+              </button>
+            );
+          }
+          const code = row.code;
+          const assigned = isAssigned(code.id, processId);
+          const label = `${code.code} · ${openProcess.processName} · ${
+            assigned ? t.mapping.assigned : t.mapping.notAssigned
+          }`;
+          return (
+            <button
+              type="button"
+              className="defect-mapping-toggle"
+              aria-pressed={assigned}
+              aria-label={label}
+              disabled={isBusy}
+              onClick={() => toggle(code.id)}
+            >
+              {assigned && <Icon name="check" size={14} />}
+            </button>
+          );
+        },
+      },
       {
         key: 'code',
         align: 'start',
@@ -502,7 +539,7 @@ export const ProcessMappingPane = () => {
         render: (row) => {
           if (row.role === 'child' && row.code !== null) {
             return (
-              <span className="defect-cause-tree-child" data-last={row.isLast ? 'true' : undefined}>
+              <span className="defect-cause-tree-child">
                 <span className="defect-cause-open">{row.code.code}</span>
               </span>
             );
@@ -561,49 +598,6 @@ export const ProcessMappingPane = () => {
           );
         },
       },
-      {
-        key: 'linked',
-        align: 'center',
-        header: t.mappingView.linkedHead,
-        width: '72px',
-        render: (row) => {
-          if (row.code === null) {
-            const state = groupState(row.group.children);
-            const label = `${row.group.code} · ${openProcess.processName} · ${stateLabel[state]}`;
-            return (
-              <button
-                type="button"
-                className="defect-mapping-toggle"
-                data-state={state}
-                aria-pressed={state === 'all' ? true : state === 'some' ? 'mixed' : false}
-                aria-label={label}
-                disabled={isBusy}
-                onClick={() => toggleGroup(row.group.children)}
-              >
-                {state === 'all' && <Icon name="check" size={16} />}
-                {state === 'some' && <Icon name="remove" size={16} />}
-              </button>
-            );
-          }
-          const code = row.code;
-          const assigned = isAssigned(code.id, processId);
-          const label = `${code.code} · ${openProcess.processName} · ${
-            assigned ? t.mapping.assigned : t.mapping.notAssigned
-          }`;
-          return (
-            <button
-              type="button"
-              className="defect-mapping-toggle"
-              aria-pressed={assigned}
-              aria-label={label}
-              disabled={isBusy}
-              onClick={() => toggle(code.id)}
-            >
-              {assigned && <Icon name="check" size={16} />}
-            </button>
-          );
-        },
-      },
     ];
 
     return (
@@ -627,17 +621,21 @@ export const ProcessMappingPane = () => {
             <span className="defect-cause-section-count">
               {t.values.referenceCount(shownDefects.length)}
             </span>
-            <span className="defect-cause-section-action">
-              <Segmented
-                label={t.mappingView.viewLabel}
-                options={[
-                  { value: 'all', label: t.mappingView.viewAll },
-                  { value: 'linked', label: t.mappingView.viewLinked },
-                  { value: 'unlinked', label: t.mappingView.viewUnlinked },
-                ]}
+            {/* 연결 상태 보기는 라디오(사용자 지시 2026-12-09) — 누르면 바로 거른다. */}
+            <span className="defect-cause-section-action defect-mapping-view">
+              <RadioGroup
+                name={viewName}
+                aria-label={t.mappingView.viewLabel}
+                orientation="horizontal"
                 value={view}
-                onChange={setView}
-              />
+                onChange={(next) =>
+                  setView(next === 'linked' || next === 'unlinked' ? next : 'all')
+                }
+              >
+                <Radio value="all">{t.mappingView.viewAll}</Radio>
+                <Radio value="linked">{t.mappingView.viewLinked}</Radio>
+                <Radio value="unlinked">{t.mappingView.viewUnlinked}</Radio>
+              </RadioGroup>
             </span>
           </div>
           <BoardTable

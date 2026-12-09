@@ -66,7 +66,6 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
     defectSearchPlaceholder: 'Nhập mã lỗi hoặc tên lỗi',
     usage: 'Chọn trạng thái sử dụng',
     chipRemoveIncludeInactive: 'Bỏ điều kiện gồm cả mục ngừng dùng',
-    disposition: 'Chọn loại xử lý',
     process: 'Tìm công đoạn',
     all: 'Tất cả',
   },
@@ -78,7 +77,6 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
     kind: 'Phân loại',
     defectCode: 'Mã lỗi',
     defectName: 'Tên lỗi',
-    disposition: 'Loại xử lý',
     process: 'Công đoạn',
     nameKo: 'Tên tiếng Hàn',
     nameVi: 'Tên tiếng Việt',
@@ -105,7 +103,6 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
     clear: 'Xóa tìm công đoạn',
   },
   tree: {
-    childCount: (count: number): string => `${String(count)} mã cấp dưới`,
     collapse: 'Thu gọn mã cấp dưới',
     expand: 'Mở rộng mã cấp dưới',
     collapseAll: 'Thu gọn tất cả',
@@ -185,13 +182,14 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
     nameViPlaceholder: 'Nhập tên tiếng Việt',
   },
   values: {
+    /** 사용 유무 칸 값 — 목록 · 상세 모두 Y · N(사용자 지시 2026-12-09, 단말 관리와 같다). */
+    yes: 'Y',
+    no: 'N',
     active: 'Đang dùng',
     inactive: 'Ngừng dùng',
     noParent: 'Không có (cấp lớn)',
     /** 미사용 항목을 선택지에 남길 때 라벨 뒤에 붙인다. */
     inactiveSuffix: ' (ngừng dùng)',
-    disposition: { REWORKABLE: 'Có thể làm lại', SCRAP: 'Hủy bỏ' },
-    dispositionNone: 'Chưa chọn',
     referenceCount: (count: number): string => `${String(count)} bản ghi`,
     processCount: (count: number): string => `${String(count)} công đoạn`,
     empty: '—',

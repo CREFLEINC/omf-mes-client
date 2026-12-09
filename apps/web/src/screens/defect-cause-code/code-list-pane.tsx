@@ -1,4 +1,4 @@
-import { Button, Chip, type Column, EmptyState, Icon, SkeletonText } from '@crefle/web-ui';
+import { Button, type Column, EmptyState, Icon, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useMemo, useState } from 'react';
 
@@ -52,8 +52,6 @@ interface TreeRow {
   code: HierarchyCode | null;
   /** 머리 — 이 대분류에 딸린 상세 수(전체 목록 기준) */
   childCount: number;
-  /** 가지 — 묶음의 마지막 줄이면 세로선을 여기서 끝낸다 */
-  isLast: boolean;
 }
 
 /**
@@ -83,7 +81,6 @@ const buildTree = (
           head === null
             ? rows.filter((item) => groupKeyOf(item, byId) === ORPHAN_GROUP_KEY).length
             : all.filter((item) => item.parentId === head.id && item.id !== head.id).length,
-        isLast: false,
       });
     }
     if (String(row.id) === groupKey) continue; // 대분류 자신은 머리 줄이 이미 그렸다.
@@ -94,26 +91,15 @@ const buildTree = (
       role: 'child',
       code: row,
       childCount: 0,
-      isLast: false,
     });
-  }
-
-  for (let index = 0; index < out.length; index += 1) {
-    const row = out[index];
-    const next = out[index + 1];
-    if (row !== undefined && row.role === 'child')
-      row.isLast = next === undefined || next.role === 'head';
   }
 
   return out;
 };
 
-/* 처분 유형 · 공정 조건도 센다(#209 버그 수정) — 빠지면 조건에 걸러 빈 목록을 「아직 등록된 코드가 없습니다」로 안내했다. */
+/* 공정 조건도 센다(#209 버그 수정) — 빠지면 조건에 걸러 빈 목록을 「아직 등록된 코드가 없습니다」로 안내했다. */
 const hasAnyFilter = (filters: CodeFilters): boolean =>
-  filters.q !== '' ||
-  filters.includeInactive ||
-  filters.dispositionTypeCode !== '' ||
-  filters.processId !== '';
+  filters.q !== '' || filters.includeInactive || filters.processId !== '';
 
 /** 둥근 바탕 아이콘 — 검사 기준 탭의 빈 안내와 같은 모양(#196). */
 const EmptyIcon = ({ name }: { name: string }) => (
@@ -176,11 +162,7 @@ export const CodeListPane = ({
       );
 
     if (row.role === 'child') {
-      return (
-        <span className="defect-cause-tree-child" data-last={row.isLast ? 'true' : undefined}>
-          {open}
-        </span>
-      );
+      return <span className="defect-cause-tree-child">{open}</span>;
     }
 
     const isOpen = !collapsed.has(row.groupKey);
@@ -196,10 +178,8 @@ export const CodeListPane = ({
         >
           <Icon name={isOpen ? 'expand_more' : 'chevron_right'} size={18} />
         </button>
-        <span className="defect-cause-head-text">
-          {open}
-          <span className="defect-cause-child-count">{t.tree.childCount(row.childCount)}</span>
-        </span>
+        {/* 코드 칸에는 수량을 내지 않는다 — 줄 높이를 상세 줄과 같게(사용자 지시 2026-12-09). */}
+        <span className="defect-cause-head-text">{open}</span>
       </span>
     );
   };
@@ -235,6 +215,16 @@ export const CodeListPane = ({
       width: '180px',
       render: cell((row) => <span title={row.name}>{row.name}</span>),
     },
+    /* 베트남어 불량명은 불량명 바로 뒤 제 칸에(사용자 지시 2026-12-09) — 한 칸에 두 값을 쌓지 않는다. */
+    {
+      key: 'nameVi',
+      header: t.fields.nameVi,
+      width: '160px',
+      render: cell((row) => {
+        const nameVi = row.nameVi ?? '';
+        return nameVi === '' ? t.values.empty : <span title={nameVi}>{nameVi}</span>;
+      }),
+    },
     {
       key: 'kind',
       align: 'center',
@@ -242,21 +232,6 @@ export const CodeListPane = ({
       width: '72px',
       render: cell((row) => (isCategory(row) ? t.detail.kindCategory : t.detail.kindChild)),
     },
-    ...(adapter.hasDisposition
-      ? [
-          {
-            key: 'dispositionTypeCode',
-            align: 'center' as const,
-            header: t.fields.disposition,
-            width: '96px',
-            render: cell((row) =>
-              row.dispositionTypeCode === null || row.dispositionTypeCode === undefined
-                ? t.values.empty
-                : t.values.disposition[row.dispositionTypeCode],
-            ),
-          },
-        ]
-      : []),
     {
       key: 'linkedProcesses',
       align: 'end',
@@ -273,11 +248,7 @@ export const CodeListPane = ({
       align: 'center',
       header: t.listColumns.isActive,
       width: '80px',
-      render: cell((row) => (
-        <Chip variant="status" size="sm" status={row.isActive ? 'success' : 'idle'}>
-          {row.isActive ? t.detail.chipActive : t.detail.chipInactive}
-        </Chip>
-      )),
+      render: cell((row) => (row.isActive ? t.values.yes : t.values.no)),
     },
     {
       key: 'referenceCount',
@@ -337,7 +308,7 @@ export const CodeListPane = ({
         rows={tree}
         getRowId={(row) => row.key}
         /* `:v3` — 한국어명 · 베트남어명 · 관리 칸을 걷은 뒤라 그 전에 남은 폭을 버린다. */
-        widthKey={`omf-mes:defect-cause-code:columns:${adapter.kind}:v3`}
+        widthKey={`omf-mes:defect-cause-code:columns:${adapter.kind}:v5`}
         fit
         pick={{
           label: (row) => row.code?.code ?? '',

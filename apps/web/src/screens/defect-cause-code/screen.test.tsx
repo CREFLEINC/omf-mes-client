@@ -268,23 +268,18 @@ describe('DefectCauseCodeScreen — 목록 조회', () => {
     expect(currentLocation()).toContain('inactive=1');
   });
 
-  it('공정 조건은 서버 요청에 실리고, 처분 유형 조건은 화면이 걸러 그 수로 센다(#209)', async () => {
-    const withDisposition = defectCodeFixtures.map((item, index) => ({
-      ...item,
-      dispositionTypeCode: index % 2 === 0 ? 'SCRAP' : 'REWORKABLE',
-    }));
-    const { requests } = renderScreen([defectListRoute(withDisposition)], '?proc=3001&disp=SCRAP');
+  it('공정 조건은 서버 요청에 실린다 — 처분 유형 조건은 걷어 옛 주소의 disp 는 무시한다(#209 · 2026-12-09)', async () => {
+    const { requests } = renderScreen([defectListRoute()], '?proc=3001&disp=SCRAP');
 
-    const scrap = withDisposition.filter((item) => item.dispositionTypeCode === 'SCRAP');
-    expect(await screen.findByText(`총 ${String(scrap.length)}건`)).toBeInTheDocument();
+    expect(
+      await screen.findByText(`총 ${String(defectCodeFixtures.length)}건`),
+    ).toBeInTheDocument();
     expect(
       pageListRequests(requests, DEFECT_LIST_PATH).every(
         (request) => request.url.searchParams.get('processId') === '3001',
       ),
     ).toBe(true);
-    /* 처분 유형은 줄에 보이는 칸이라 칩 없이 칸에 값이 선다(C-6). */
-    expect(screen.getByRole('combobox', { name: '처분 유형 선택' })).toHaveTextContent('폐기');
-    expect(screen.queryByText('처분 유형: 폐기')).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: '처분 유형 선택' })).toBeNull();
   });
 
   it('주소에 있던 조건이 첫 조회에 그대로 실린다 — 새로고침·공유가 같은 결과를 낸다', async () => {
@@ -370,16 +365,16 @@ describe('DefectCauseCodeScreen — 목록 조회', () => {
     expect(await screen.findByText('조건에 맞는 결과가 없습니다')).toBeInTheDocument();
   });
 
-  /* #209 버그 — 처분 유형 · 공정 조건만 건 0건도 「조건에 맞는 결과가 없습니다」다. */
-  it.each([
-    ['처분 유형', '?disp=SCRAP'],
-    ['공정', '?proc=3001'],
-  ])('%s 조건만 건 0건도 조건을 고치라고 안내한다', async (_label, search) => {
-    renderScreen([defectListRoute([])], search);
+  /* #209 버그 — 공정 조건만 건 0건도 「조건에 맞는 결과가 없습니다」다. */
+  it.each([['공정', '?proc=3001']])(
+    '%s 조건만 건 0건도 조건을 고치라고 안내한다',
+    async (_label, search) => {
+      renderScreen([defectListRoute([])], search);
 
-    expect(await screen.findByText('조건에 맞는 결과가 없습니다')).toBeInTheDocument();
-    expect(screen.queryByText('아직 등록된 코드가 없습니다')).not.toBeInTheDocument();
-  });
+      expect(await screen.findByText('조건에 맞는 결과가 없습니다')).toBeInTheDocument();
+      expect(screen.queryByText('아직 등록된 코드가 없습니다')).not.toBeInTheDocument();
+    },
+  );
 });
 
 describe('DefectCauseCodeScreen — 2계층 표시', () => {
@@ -445,7 +440,7 @@ describe('DefectCauseCodeScreen — 2계층 표시', () => {
     expect(screen.getByRole('heading', { name: '불량코드 목록' })).toBeInTheDocument();
   });
 
-  it('목록에는 한국어명 · 베트남어명 · 관리 칸이 없고 연결 공정 수를 낸다(2026-12-09)', async () => {
+  it('목록에는 한국어명 · 관리 칸이 없고 베트남어명 · 연결 공정 수를 낸다(2026-12-09)', async () => {
     renderScreen([
       {
         match: (request) => isGet(request, '/quality/defect-codes/1002/processes'),
@@ -463,7 +458,7 @@ describe('DefectCauseCodeScreen — 2계층 표시', () => {
     await within(list).findByText('DF-11');
 
     expect(within(list).queryByRole('columnheader', { name: '한국어명' })).toBeNull();
-    expect(within(list).queryByRole('columnheader', { name: '베트남어명' })).toBeNull();
+    expect(within(list).getByRole('columnheader', { name: '베트남어명' })).toBeInTheDocument();
     expect(within(list).queryByRole('columnheader', { name: '관리' })).toBeNull();
     expect(within(list).getByRole('columnheader', { name: '연결 공정' })).toBeInTheDocument();
     expect(await within(await findRow('DF-11')).findByText('2곳')).toBeInTheDocument();
@@ -1069,8 +1064,6 @@ describe('DefectCauseCodeScreen — 수정 저장', () => {
       nameKo: null,
       nameVi: null,
       parentDefectCodeId: null,
-      // 처분 유형도 전체 치환이라 비운 칸은 null 로 보낸다(12-09).
-      dispositionTypeCode: null,
       processId: 3001,
     });
   });
@@ -1759,7 +1752,6 @@ describe.each(CODE_TABS.map((definition) => [definition.adapter.labels.tab, defi
         nameKo: null,
         nameVi: null,
         [editFields.parentId]: null,
-        dispositionTypeCode: null,
         processId: PRESERVED_PROCESS_ID,
       });
     });

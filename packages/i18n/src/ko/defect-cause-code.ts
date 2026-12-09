@@ -97,8 +97,7 @@ export const defectCauseCode = {
     defectSearchPlaceholder: '불량코드 또는 불량명을 입력하세요',
     usage: '사용 유무 선택',
     chipRemoveIncludeInactive: '미사용 포함 조건 제거',
-    /** 처분 유형 · 공정 조건(불량코드 탭 · #209) */
-    disposition: '처분 유형 선택',
+    /** 공정 조건(불량코드 탭 · #209) */
     process: '공정 검색',
     all: '전체',
   },
@@ -111,7 +110,6 @@ export const defectCauseCode = {
     /** 불량코드 탭의 코드 · 이름 칸 이름(창 · 상세 · #209) */
     defectCode: '불량코드',
     defectName: '불량명',
-    disposition: '처분 유형',
     process: '공정',
     nameKo: '한국어명',
     nameVi: '베트남어명',
@@ -141,7 +139,6 @@ export const defectCauseCode = {
   },
   /** 표의 대분류 · 상세 관계(사용자 지시 · #209) */
   tree: {
-    childCount: (count: number): string => `하위 코드 ${String(count)}건`,
     collapse: '하위 코드 접기',
     expand: '하위 코드 펼치기',
     collapseAll: '전체 접기',
@@ -197,14 +194,14 @@ export const defectCauseCode = {
     nameViPlaceholder: '베트남어명을 입력하세요',
   },
   values: {
+    /** 사용 유무 칸 값 — 목록 · 상세 모두 Y · N(사용자 지시 2026-12-09, 단말 관리와 같다). */
+    yes: 'Y',
+    no: 'N',
     active: '사용 중',
     inactive: '미사용',
     noParent: '없음 (대분류)',
     /** 미사용 항목을 선택지에 남길 때 라벨 뒤에 붙인다. */
     inactiveSuffix: ' (미사용)',
-    disposition: { REWORKABLE: '재작업 가능', SCRAP: '폐기' },
-    /** 처분 유형을 고르지 않음(등록 · 수정 창 · 12-09) */
-    dispositionNone: '정하지 않음',
     /** 이 코드를 쓰는 기록 수 — 상세 조회에만 온다(#209) */
     referenceCount: (count: number): string => `${String(count)}건`,
     /** 연결 공정 수 */

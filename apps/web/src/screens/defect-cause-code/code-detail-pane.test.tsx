@@ -14,7 +14,6 @@ const CATEGORY: HierarchyCode = {
   isActive: true,
   nameKo: '외관',
   nameVi: null,
-  dispositionTypeCode: null,
 };
 
 const CHILD: HierarchyCode = {
@@ -25,7 +24,6 @@ const CHILD: HierarchyCode = {
   isActive: true,
   nameKo: '스크래치',
   nameVi: 'Xước mặt',
-  dispositionTypeCode: 'SCRAP',
 };
 
 const renderPane = (overrides: Partial<CodeDetailPaneProps> = {}) => {
@@ -52,7 +50,7 @@ const renderPane = (overrides: Partial<CodeDetailPaneProps> = {}) => {
 };
 
 describe('CodeDetailPane — 격자 표 (2026-12-09)', () => {
-  it('상세 코드는 코드 · 구분 · 사용 유무 · 이름 · 상위 대분류 · 처분 유형 · 한국어명 · 베트남어명 · 사용된 기록을 낸다', () => {
+  it('상세 코드는 코드 · 구분 · 사용 유무 · 이름 · 상위 대분류 · 한국어명 · 베트남어명 · 사용된 기록을 낸다', () => {
     renderPane();
 
     const grid = screen.getByLabelText('불량코드 상세');
@@ -62,7 +60,6 @@ describe('CodeDetailPane — 격자 표 (2026-12-09)', () => {
       '사용 유무',
       '불량명',
       '상위 대분류',
-      '처분 유형',
       '한국어명',
       '베트남어명',
       '사용된 기록',
@@ -70,7 +67,7 @@ describe('CodeDetailPane — 격자 표 (2026-12-09)', () => {
       expect(within(grid).getByText(label)).toBeInTheDocument();
     }
     expect(within(grid).getByText('DF-10 · 외관')).toBeInTheDocument();
-    expect(within(grid).getByText('폐기')).toBeInTheDocument();
+    expect(within(grid).queryByText('처분 유형')).toBeNull();
     expect(within(grid).getByText('Xước mặt')).toBeInTheDocument();
     expect(within(grid).getByText('7건')).toBeInTheDocument();
   });
