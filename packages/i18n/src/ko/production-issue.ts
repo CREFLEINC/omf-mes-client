@@ -15,8 +15,9 @@ export const productionIssue = {
     loading: '지시서를 불러오는 중입니다.',
     loadFailed: '지시서를 불러오지 못했습니다.',
     none: '출고할 지시서가 없습니다',
-    deviceWarehouse: (warehouse: string, count: number) =>
-      `기기 창고, ${warehouse}, 지시서 ${String(count)}`,
+    /** 지시서 표 — 자재 출고·피킹과 같은 번호 표(PDA 최근 화면 정돈 2026-12-10). */
+    columns: { no: 'No', workOrder: 'W/O', items: '자재', picked: '피킹 LOT' },
+    open: (orderNo: string, workOrderNo: string) => `${orderNo} ${workOrderNo} 열기`,
     all: (count: number) => `전체 (${String(count)})`,
     warehouseChip: (warehouse: string, count: number) => `${warehouse} (${String(count)})`,
     chooseWarehouse: '창고 선택',
@@ -24,15 +25,10 @@ export const productionIssue = {
     notProductionTitle: '이 기기에 지정된 창고는 생산 창고가 아닙니다',
     notProductionBody: (warehouse: string) =>
       `지정된 창고는 ${warehouse}입니다. 생산창고 출고는 생산 창고가 지정된 기기에서 할 수 있습니다.`,
-    unpicked: '피킹 0건',
-    picking: (lots: number) => `피킹 중, LOT ${String(lots)}`,
-    items: (count: number) => `자재 ${String(count)}`,
-    workDate: (date: string) => `출고 작업일 ${date}`,
   },
 
   order: {
-    wholeLot: 'LOT 통째',
-    /** 규칙 띠 — 제목 한 줄과 짧은 문장 두 줄(실제 앱 확인 T-3). */
+    /** 작업 카드 「자세히」 — 화면에 띠로 두던 규칙(PDA 최근 화면 정돈 2026-12-10). */
     rule: {
       title: 'LOT 을 통째로 출고합니다',
       scan: '라인을 선택하지 않고 스캔해 주세요.',
@@ -45,28 +41,35 @@ export const productionIssue = {
     loading: '지시서를 불러오는 중입니다.',
     loadFailed: '지시서를 불러오지 못했습니다.',
     change: '다른 지시 선택',
+    /** 자재 · LOT 표 — 자재 줄 아래 그 자재의 피킹한 LOT · 추천 LOT 줄. */
     summary: {
-      heading: '자재 요약',
-      item: '자재',
+      heading: '자재 · LOT',
+      item: '자재 · LOT',
       requested: '요청',
       picked: '피킹',
-      remaining: '피킹할 수량',
-      planned: '출고 예정',
-      excess: '초과',
+      remaining: '남음',
       fullyPicked: '피킹 완료',
       noLotLeft: '피킹할 LOT 없음',
     },
     picked: {
-      heading: '피킹한 LOT',
-      none: '아직 없습니다',
+      mark: '피킹함',
       outside: '추천 LOT 외',
       unpick: '피킹 취소',
       unpickLabel: (lotNo: string) => `${lotNo} 피킹 취소`,
     },
     recommended: {
-      heading: '추천 LOT',
-      sub: '먼저 피킹할 순서',
-      rankLabel: (rank: number) => `${String(rank)}순위`,
+      rankLabel: (rank: number) => `추천 ${String(rank)}순위`,
+    },
+    /** LOT 줄을 누르면 올라오는 시트. */
+    lotSheet: {
+      title: 'LOT',
+      open: (lotNo: string) => `${lotNo} 자세히`,
+      lotNo: 'LOT 번호',
+      item: '자재',
+      location: '위치',
+      qty: '수량',
+      state: '상태',
+      close: '닫기',
     },
     allPicked: '모든 자재를 피킹했습니다',
     allPickedBody: '출고 완료를 눌러 주세요',
@@ -161,7 +164,6 @@ export const productionIssue = {
     requested: '요청',
     issued: '출고',
     excess: '초과',
-    noLabel: '분할 LOT 이 없어 라벨을 출력하지 않아도 됩니다',
     next: '다른 지시 선택',
   },
 } as const;

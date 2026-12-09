@@ -1,11 +1,12 @@
-import { AlertBanner, Chip } from '@crefle/web-ui';
+import { AlertBanner, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
 
 import { Button } from '../../patterns/button';
-import { Card } from '../../patterns/card';
 import { FailureBanner } from '../../patterns/failure-banner';
+import { FitName } from '../../patterns/fit-name';
 import { useLoadFailure } from '../../patterns/load-failure';
+import { rowNumberStyle } from '../../patterns/row-number';
 import { groupOrdersByWarehouse, type ListScope, type PickingOrder } from './model';
 
 const t = messages.productionIssue.list;
@@ -53,9 +54,11 @@ export const OrderList = ({
 
   return (
     <section className="pissue__section" aria-label={t.heading}>
-      {scope.kind === 'device' ? (
-        <p className="pissue__note">{t.deviceWarehouse(scope.warehouseName, all.length)}</p>
-      ) : null}
+      {/* 창고는 앱바에 있다 — 「기기 창고, …, 지시서 n」 문장 대신 자재 출고·피킹처럼 제목과 건수만(PDA 최근 화면 정돈). */}
+      <h2 className="pissue__title">
+        {t.heading}
+        {all.length === 0 ? null : <span className="pissue__count">{all.length}</span>}
+      </h2>
       {scope.kind === 'all' && orders.isSuccess ? (
         <>
           <div className="pissue__chips" role="group" aria-label={t.chooseWarehouse}>
@@ -101,49 +104,84 @@ export const OrderList = ({
           {scope.kind === 'all' ? (
             <h3 className="pissue__group-name">{group.warehouseName}</h3>
           ) : null}
-          {group.orders.map((order) => (
-            <OrderCard key={order.pickingOrderId} order={order} onOpen={onOpen} />
-          ))}
+          <OrderTable orders={group.orders} onOpen={onOpen} />
         </div>
       ))}
     </section>
   );
 };
 
-const OrderCard = ({
-  order,
+/**
+ * 지시서 표 — 자재 출고·피킹과 같은 번호 표(No · W/O · 자재 수 · 피킹한 LOT 수 · ›). 카드마다 붉은 「LOT 통째」 칩 · 쉼표로
+ * 늘어놓은 문장을 세우던 것을 걷었다(PDA 최근 화면 정돈 2026-12-10). 줄을 누르면 그 지시서를 연다.
+ */
+const OrderTable = ({
+  orders,
   onOpen,
 }: {
-  order: PickingOrder;
+  orders: PickingOrder[];
   onOpen: (pickingOrderId: number) => void;
-}) => {
-  const facts = [
-    order.workOrderNo ?? null,
-    order.itemCount === undefined ? null : t.items(order.itemCount),
-    order.issueWorkDate === undefined || order.issueWorkDate === null
-      ? null
-      : t.workDate(order.issueWorkDate),
-  ].filter((each): each is string => each !== null);
-
-  return (
-    <Card
-      bordered
-      interactive
-      onClick={() => {
-        onOpen(order.pickingOrderId);
-      }}
-    >
-      <Card.Body className="card-body pissue__order">
-        <span className="pissue__order-head">
-          <strong>{order.pickingOrderNo}</strong>
-          {order.pickedLotCount === undefined ? null : order.pickedLotCount > 0 ? (
-            <Chip status="warning">{t.picking(order.pickedLotCount)}</Chip>
-          ) : (
-            <Chip>{t.unpicked}</Chip>
-          )}
-        </span>
-        {facts.length === 0 ? null : <span className="pissue__muted">{facts.join(', ')}</span>}
-      </Card.Body>
-    </Card>
-  );
-};
+}) => (
+  <div className="pissue-table__box">
+    <table className="pissue-table" style={rowNumberStyle(orders.length)}>
+      <colgroup>
+        <col className="pissue-table__col-no" />
+        <col />
+        <col className="pissue-table__col-count" />
+        <col className="pissue-table__col-picked" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th scope="col" className="pissue-table__mark">
+            {t.columns.no}
+          </th>
+          <th scope="col">{t.columns.workOrder}</th>
+          <th scope="col" className="pissue-table__num">
+            {t.columns.items}
+          </th>
+          <th scope="col" className="pissue-table__num">
+            {t.columns.picked}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {orders.map((order, index) => (
+          <tr
+            key={order.pickingOrderId}
+            className="pissue-table__order"
+            onClick={() => {
+              onOpen(order.pickingOrderId);
+            }}
+          >
+            <td className="pissue-table__mark">{index + 1}</td>
+            <td className="pissue-table__name">
+              <button
+                type="button"
+                className="pissue-table__open"
+                aria-label={t.open(order.pickingOrderNo, order.workOrderNo ?? '')}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onOpen(order.pickingOrderId);
+                }}
+              >
+                <FitName
+                  className="pissue-table__wo"
+                  text={order.workOrderNo ?? order.pickingOrderNo}
+                  min={11}
+                  lines={1}
+                  whole
+                  plain
+                />
+              </button>
+            </td>
+            <td className="pissue-table__num">{order.itemCount ?? ''}</td>
+            <td className="pissue-table__num pissue-table__go">
+              <span>{order.pickedLotCount ?? 0}</span>
+              <Icon name="chevron_right" size={20} />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);

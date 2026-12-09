@@ -5,8 +5,17 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4, 16px);
-  padding: var(--space-4, 16px);
-  padding-bottom: calc(var(--bottom-action-bar-height, 88px) + var(--space-4, 16px));
+  /*
+   * 화면 높이를 채워야 바(margin-top: auto)가 바닥에 붙는다 — 표가 짧으면 바가 내용 바로 밑에 떠서, 바닥 기준으로 뜨는
+   * 키보드 단추와 겹쳤다(PDA 최근 화면 정돈 2026-12-10). 바는 흐름 안에 있으니 아래를 따로 비우지 않는다.
+   */
+  min-height: 100%;
+  padding: var(--space-4, 16px) var(--space-4, 16px) 0;
+}
+
+/* 표 끝 — 마지막 줄을 오른쪽 아래 키보드 단추 위로 올려 볼 수 있게 단추 높이만큼 비운다. */
+.pissue__table-end {
+  margin-bottom: 56px;
 }
 
 .pissue__section,
@@ -16,14 +25,16 @@
   gap: var(--space-3, 12px);
 }
 
-.pissue__card {
+.pissue__title {
   display: flex;
-  flex-direction: column;
   gap: var(--space-2, 8px);
-  padding: var(--space-3, 12px);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-md, 12px);
-  background: var(--surface, #fff);
+  align-items: baseline;
+  margin: 0;
+  font: var(--type-title-sm);
+}
+
+.pissue__count {
+  font-weight: 700;
 }
 
 .pissue__group-name {
@@ -51,171 +62,221 @@
   gap: var(--space-2, 8px);
 }
 
-.pissue__order {
+/* 작업 카드 본문 — 지시서 · 창고 한 줄(작게), W/O 한 줄. 식별 코드라 굵게 키우지 않는다. */
+.pissue__head-sub,
+.pissue__head-wo,
+.pissue__rule p {
+  margin: 0;
+}
+
+.pissue__head-sub {
+  overflow: hidden;
+  color: var(--on-surface-muted);
+  font: var(--type-body-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pissue__head-wo {
+  /* FitName 은 블록이어야 칸 폭을 넘는지 잰다. */
+  display: block;
+  overflow: hidden;
+  font: var(--type-title-sm);
+  white-space: nowrap;
+}
+
+.pissue__rule {
   display: flex;
   flex-direction: column;
   gap: var(--space-1, 4px);
-  align-items: flex-start;
-  text-align: start;
-}
-
-.pissue__order-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2, 8px);
-  align-items: center;
-  justify-content: space-between;
-  align-self: stretch;
+  font: var(--type-body-sm);
 }
 
 /*
- * 자재 요약 — 자재 한 줄 아래 수치 다섯 칸(실제 앱 확인 T-1). 숫자는 끊지 않고, 자재 이름만 줄바꿈한다.
+ * 한 줄 표 — 지시서 목록 · 자재 · LOT · 결과가 함께 쓴다. 자재 출고·피킹 표(pick-table)와 같은 상자 · 머리 · 줄 높이
+ * (PDA 최근 화면 정돈 2026-12-10).
  */
-.pissue__item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1, 4px);
-  padding-block: var(--space-2, 8px);
-  border-bottom: 1px solid var(--outline-variant);
+.pissue-table__box {
+  overflow: hidden;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
 }
 
-.pissue__item:last-child {
-  border-bottom: 0;
-}
-
-.pissue__item-head {
-  display: flex;
-  gap: var(--space-2, 8px);
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
-.pissue__item-name {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.pissue__figures {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--space-2, 8px);
-  margin: 0;
-}
-
-.pissue__figure {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-end;
-  min-width: 0;
-}
-
-.pissue__figure dt {
-  /* 머리는 줄바꿈 허용 — vi 「Dự kiến xuất」가 옆 칸과 겹쳤다(R2-T-1). 숫자(dd)만 끊지 않는다. */
-  color: var(--on-surface-muted);
-  font: var(--type-label-sm);
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-align: end;
-}
-
-.pissue__figure dd {
-  margin: 0;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* 자재 요약 · 결과 표 — 폭이 좁아 숫자 칸은 오른쪽, 자재 칸만 왼쪽. */
-.pissue__table {
+.pissue-table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
   font: var(--type-body-sm);
-  font-variant-numeric: tabular-nums;
 }
 
-.pissue__table th {
-  white-space: nowrap;
-  padding: var(--space-1, 4px) 2px;
-  text-align: right;
+.pissue-table__col-no {
+  width: calc(var(--row-no-digits, 2) * 1ch + 16px);
+}
+
+.pissue-table__col-mark {
+  width: 32px;
+}
+
+.pissue-table__col-qty {
+  width: 60px;
+}
+
+.pissue-table__col-count {
+  width: 48px;
+}
+
+.pissue-table__col-picked {
+  width: 84px;
+}
+
+.pissue-table thead th {
+  height: 28px;
+  padding: 0 var(--space-1, 4px);
+  border-bottom: 1px solid var(--outline-variant);
+  background: var(--surface-container-low);
   color: var(--on-surface-muted);
-  font-weight: 600;
-  border-bottom: 1px solid var(--outline-variant);
-}
-
-.pissue__table td {
-  padding: var(--space-1, 4px) 2px;
-  text-align: right;
-  border-bottom: 1px solid var(--outline-variant);
+  font: var(--type-label-sm);
+  text-align: start;
   white-space: nowrap;
 }
 
-.pissue__table th:first-child,
-.pissue__table td:first-child {
-  text-align: left;
-  white-space: normal;
+.pissue-table td {
+  height: 44px;
+  padding: 0 var(--space-1, 4px);
+  border-bottom: 1px solid var(--surface-container-high);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.pissue__table tr:last-child td {
+.pissue-table tbody tr:last-child td {
   border-bottom: 0;
 }
 
-.pissue__code {
-  display: block;
-  font-weight: 600;
-}
-
-.pissue__short {
-  color: var(--semantic-error-text);
-  font-weight: 700;
-}
-
-/* LOT 한 덩이 — 순위 · 번호(고정폭) · 위치 · 수량 · 집기 취소. */
-.pissue__lot {
-  display: flex;
-  gap: var(--space-2, 8px);
-  align-items: center;
-  padding-block: var(--space-2, 8px);
-  border-bottom: 1px solid var(--outline-variant);
-  list-style: none;
-}
-
-.pissue__lot:last-child {
-  border-bottom: 0;
-}
-
-.pissue__lot-main {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-}
-
-.pissue__lotno {
-  font-family: var(--font-mono, monospace);
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.pissue__qty {
-  flex: none;
-  font-weight: 700;
+.pissue-table .pissue-table__mark {
+  color: var(--on-surface-muted);
+  text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
-.pissue__rank {
-  flex: none;
-  min-width: 24px;
+.pissue-table .pissue-table__num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.pissue-table__hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 자재 코드 — 품목이라 굵게, 칸 폭에 맞춰 줄여서라도 한 줄. */
+.pissue-table__code {
+  display: block;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pissue-table tr[data-state='full'] .pissue-table__mark {
+  color: var(--semantic-success);
+}
+
+.pissue-table tr[data-state='noLot'] .pissue-table__mark {
+  color: var(--semantic-warning, #b7791f);
+}
+
+.pissue-table__mark [role='img'] {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+/* LOT 줄 — 자재 줄 아래 한 단 낮게. 피킹한 LOT 은 초록 바탕 · ✓, 추천 LOT 은 순번. */
+.pissue-table tr.pissue-table__lot > td {
+  height: 40px;
+  background: var(--surface-container-low);
+  font: var(--type-label-sm);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.pissue-table tr.pissue-table__lot[data-picked='true'] > td {
+  background: var(--semantic-success-container);
+}
+
+.pissue-table tr.pissue-table__lot[data-picked='true'] .pissue-table__mark {
+  color: var(--semantic-success);
+}
+
+.pissue-table__lot,
+.pissue-table__order {
+  cursor: pointer;
+}
+
+.pissue-table__place {
+  color: var(--on-surface-variant);
+}
+
+.pissue-table__rank {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
   padding: 0 4px;
   border: 1px solid var(--outline-variant);
-  border-radius: 6px;
-  text-align: center;
+  border-radius: var(--radius-sm, 6px);
   color: var(--on-surface-muted);
   font: var(--type-label-sm);
 }
 
-/* 출고 완료 시트. */
+/* LOT · W/O 칸의 단추 — 셸의 단추 규칙보다 앞서게 표 클래스를 겹친다. 줄 전체도 누르면 열린다. */
+.pissue-table .pissue-table__open {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* W/O — 줄여서라도 한 줄. FitName 은 블록이어야 잰다. */
+.pissue-table__wo {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* LOT 번호 — 실물 라벨과 대조하는 식별 코드라 고정폭이되 굵게 하지 않는다. */
+.pissue-table__lotno {
+  font-family: var(--font-mono);
+}
+
+.pissue-table__go {
+  color: var(--on-surface-variant);
+}
+
+.pissue-table__go > * {
+  vertical-align: middle;
+}
+
+/* 출고 완료 · LOT 시트. */
+.pissue-sheet__lotno {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
 .pissue-sheet__body {
   display: flex;
   flex-direction: column;

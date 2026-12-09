@@ -1,4 +1,4 @@
-import { AlertBanner, Chip, IconButton } from '@crefle/web-ui';
+import { AlertBanner, IconButton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -7,6 +7,7 @@ import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { playErrorTone } from '../../patterns/error-tone';
 import { FailureBanner } from '../../patterns/failure-banner';
+import { FitName } from '../../patterns/fit-name';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { readLocal, writeLocal } from '../../patterns/local-store';
 import { useOnlineStatus } from '../../patterns/online-status';
@@ -14,7 +15,9 @@ import { createIdempotencyKey } from '../../patterns/outbox';
 import { signal } from '../../patterns/scan-feedback';
 import { useScanQueue } from '../../patterns/scan-queue';
 import { ScanZone } from '../../patterns/scan-zone';
+import { ResultHead } from '../../patterns/result-head';
 import { useScreenTitle } from '../../patterns/screen-title';
+import { TaskHeader } from '../../patterns/task-header';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useWorkerSession } from '../../patterns/worker-session';
 import {
@@ -24,7 +27,7 @@ import {
   PickedSheet,
   UnpickedSheet,
 } from './complete-dialogs';
-import { ItemSummary } from './item-summary';
+import { ItemTable, LotSheet } from './item-table';
 import {
   completeStateOf,
   completionFailureOf,
@@ -40,12 +43,12 @@ import {
   recommendedLotsOf,
   wholeLotFailureOf,
   type Blocker,
+  type LotRow,
   type OrderDetail,
   type Preview,
   type WholeLotItem,
 } from './model';
 import { OrderList } from './order-list';
-import { PickedLots, RecommendedLots } from './picked-lots';
 import {
   CHOSEN_WAREHOUSE_KEY,
   productionIssueKeys,
@@ -118,6 +121,8 @@ export const ProductionIssueScreen = () => {
 
   const [banner, setBanner] = useState<Banner | null>(null);
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  /* 표에서 누른 LOT — 시트로 전체 번호 · 피킹 취소를 본다. */
+  const [openedLot, setOpenedLot] = useState<{ lot: LotRow; picked: boolean } | null>(null);
   const [done, setDone] = useState<Done | null>(null);
   /* 방금 보낸 것이 닿지 않았다 — 다시 닿을 때까지 막는다(대기열에 넣지 않는다). */
   const [lost, setLost] = useState(false);
@@ -161,6 +166,7 @@ export const ProductionIssueScreen = () => {
     setOrderId(null);
     setBanner(null);
     setSheet(null);
+    setOpenedLot(null);
     setDone(null);
     attempt.current = null;
     void queryClient.invalidateQueries({ queryKey: ['production-issue', 'orders'] });
@@ -264,6 +270,7 @@ export const ProductionIssueScreen = () => {
         onSuccess: (next) => {
           attempt.current = null;
           applyDetail(next);
+          setOpenedLot(null);
           setBanner({ variant: 'info', title: t.order.unpickedTitle(lotNo), lines: [] });
         },
         onError: (cause) => {
@@ -448,73 +455,75 @@ export const ProductionIssueScreen = () => {
       ) : null}
       {data === undefined ? null : (
         <>
-          <section
-            className="pissue__card pissue__head"
-            aria-label={data.pickingOrder.pickingOrderNo}
+          {/*
+           * 작업 카드 — 지시서 · 창고 · W/O 와 다 피킹한 자재 수. LOT 통째 규칙은 띠 · 제목 · 설명 세 곳에 같은 말로 있던 것을
+           * 「자세히」 한 곳으로 모았다(PDA 최근 화면 정돈 2026-12-10). 붉은 「LOT 통째」 칩은 걷었다 — 이 화면의 지시서는 모두 그렇다.
+           */}
+          <TaskHeader
+            fields={[]}
+            progress={{
+              done: items.filter((each) => each.fullyPicked).length,
+              total: items.length,
+            }}
+            details={
+              <div className="pissue__rule">
+                <p>{t.order.rule.title}</p>
+                <p>{t.order.rule.scan}</p>
+                <p>{t.order.rule.other}</p>
+              </div>
+            }
           >
-            <span className="pissue__order-head">
-              <strong>{data.pickingOrder.pickingOrderNo}</strong>
-              <Chip status="error">{t.order.wholeLot}</Chip>
-            </span>
-            <span className="pissue__muted">
-              {[data.pickingOrder.workOrderNo ?? null, warehouseName ?? null]
+            <p className="pissue__head-sub">
+              {[data.pickingOrder.pickingOrderNo, warehouseName ?? null]
                 .filter((each): each is string => each !== null && each !== '')
-                .join(', ')}
-            </span>
-          </section>
+                .join(' · ')}
+            </p>
+            {/* W/O 는 글자를 줄여서라도 한 줄에 다 — 끝자리(차수)가 잘리면 다른 W/O 와 헷갈린다. */}
+            <FitName
+              className="pissue__head-wo"
+              text={data.pickingOrder.workOrderNo ?? data.pickingOrder.pickingOrderNo}
+              min={12}
+              lines={1}
+              whole
+              plain
+            />
+          </TaskHeader>
 
           {offline ? (
             <AlertBanner variant="error" title={t.order.offlineTitle}>
               {t.order.offlineBody}
             </AlertBanner>
-          ) : state === 'unpicked' ? (
-            <AlertBanner variant="info" title={t.order.rule.title}>
-              <span className="pissue__block">{t.order.rule.scan}</span>
-              <span className="pissue__block">{t.order.rule.other}</span>
-            </AlertBanner>
           ) : null}
 
-          <section className="pissue__section">
-            <h2>{t.order.scan}</h2>
-            <ScanZone
-              field={lotField}
-              label={t.order.scan}
-              prompt={t.order.scanSub}
-              tools={
-                <IconButton
-                  className="pissue__zone-button"
-                  icon={lotField.manual ? 'keyboard_return' : 'keyboard'}
-                  size="lg"
-                  aria-label={t.order.manual}
-                  disabled={offline}
-                  onClick={lotField.manual ? lotField.submitManual : lotField.openManual}
-                />
-              }
-            />
-            <p className="pissue__note">{t.order.scanSub}</p>
-            {pickLot.isPending ? <p role="status">{t.order.picking}</p> : null}
-            {banner === null ? null : (
-              <AlertBanner variant={banner.variant} title={banner.title}>
-                {banner.lines.length === 0
-                  ? null
-                  : banner.lines.map((each) => (
-                      <span key={each} className="pissue__block">
-                        {each}
-                      </span>
-                    ))}
-              </AlertBanner>
-            )}
-          </section>
-
-          <ItemSummary rows={itemRowsOf(items)} />
-          <PickedLots
-            lots={picked}
-            uomOf={uomOf}
-            disabled={offline || unpickLot.isPending}
-            onUnpick={(lot) => {
-              unpick(lot.lotId, lot.lotNo);
-            }}
+          <ScanZone
+            field={lotField}
+            label={t.order.scan}
+            prompt={t.order.scanSub}
+            standby={picked.length > 0}
+            tools={
+              <IconButton
+                className="pissue__zone-button"
+                icon={lotField.manual ? 'keyboard_return' : 'keyboard'}
+                size="lg"
+                aria-label={t.order.manual}
+                disabled={offline}
+                onClick={lotField.manual ? lotField.submitManual : lotField.openManual}
+              />
+            }
           />
+          {pickLot.isPending ? <p role="status">{t.order.picking}</p> : null}
+          {banner === null ? null : (
+            <AlertBanner variant={banner.variant} title={banner.title}>
+              {banner.lines.length === 0
+                ? null
+                : banner.lines.map((each) => (
+                    <span key={each} className="pissue__block">
+                      {each}
+                    </span>
+                  ))}
+            </AlertBanner>
+          )}
+
           {state === 'allPicked' ? (
             /* 집을 LOT 없는 자재가 있으면 「다 집었습니다」가 아니다(#469) — 출고 완료는 그대로 누를 수 있다. */
             items.some((each) => each.noLotLeft) ? (
@@ -527,7 +536,15 @@ export const ProductionIssueScreen = () => {
               </AlertBanner>
             )
           ) : null}
-          <RecommendedLots lots={recommended} uomOf={uomOf} />
+          <ItemTable
+            className="pissue__table-end"
+            rows={itemRowsOf(items)}
+            picked={picked}
+            recommended={recommended}
+            onOpenLot={(lot) => {
+              setOpenedLot({ lot, picked: picked.some((each) => each.lotId === lot.lotId) });
+            }}
+          />
           {preview.isPending ? <p role="status">{t.complete.previewLoading}</p> : null}
         </>
       )}
@@ -541,6 +558,24 @@ export const ProductionIssueScreen = () => {
         }}
       />
 
+      {openedLot === null ? null : (
+        <LotSheet
+          lot={openedLot.lot}
+          item={(() => {
+            const item = items.find((each) => each.itemId === openedLot.lot.itemId);
+            return item === undefined ? '' : `${item.itemCode} ${item.itemName}`;
+          })()}
+          uomCode={uomOf(openedLot.lot.itemId)}
+          picked={openedLot.picked}
+          unpickDisabled={offline || unpickLot.isPending}
+          onUnpick={() => {
+            unpick(openedLot.lot.lotId, openedLot.lot.lotNo);
+          }}
+          onClose={() => {
+            setOpenedLot(null);
+          }}
+        />
+      )}
       {sheet?.kind === 'confirm' && sheet.preview.mode === 'UNPICKED' ? (
         <UnpickedSheet
           preview={sheet.preview}
@@ -609,39 +644,49 @@ export const ProductionIssueScreen = () => {
   );
 };
 
-/** 결과 — 출고 번호 · LOT 수 · 방식 · 자재별 요청 · 출고 · 초과. 분할 LOT 이 없어 라벨 안내가 없다. */
+/** 결과 — 결과 머리(출고 번호 · LOT 수 · 방식)와 자재별 요청 · 출고 · 초과 표. 분할 LOT 이 없어 라벨 안내가 없다. */
 const DoneView = ({ done, onNext }: { done: Done; onNext: () => void }) => {
   const groups = previewGroupsOf(done.preview, done.items);
   const mode = done.preview.mode === 'UNPICKED' ? t.result.modeUnpicked : t.result.modePicked;
 
   return (
     <div className="pissue">
-      <AlertBanner variant="success" title={t.result.title}>
-        {t.result.summary(done.goodsIssueNo, done.preview.lots.length, mode)}
-      </AlertBanner>
-      <section className="pissue__card" aria-label={t.result.title}>
-        <table className="pissue__table">
+      {/* 끝난 일은 결과 머리 — 다른 등록 화면과 같은 모양(PDA 최근 화면 정돈 2026-12-10). */}
+      <ResultHead
+        tone="success"
+        title={t.result.title}
+        description={t.result.summary(done.goodsIssueNo, done.preview.lots.length, mode)}
+      />
+      <section className="pissue-table__box" aria-label={t.result.title}>
+        <table className="pissue-table pissue-table--result">
           <thead>
             <tr>
               <th scope="col">{t.result.item}</th>
-              <th scope="col">{t.result.requested}</th>
-              <th scope="col">{t.result.issued}</th>
-              <th scope="col">{t.result.excess}</th>
+              <th scope="col" className="pissue-table__num">
+                {t.result.requested}
+              </th>
+              <th scope="col" className="pissue-table__num">
+                {t.result.issued}
+              </th>
+              <th scope="col" className="pissue-table__num">
+                {t.result.excess}
+              </th>
             </tr>
           </thead>
           <tbody>
             {groups.map((group) => (
               <tr key={group.itemId}>
-                <td>{group.itemCode}</td>
-                <td>{qtyText(group.requested)}</td>
-                <td>{qtyText(group.issued)}</td>
-                <td>{qtyText(group.excess)}</td>
+                <td className="pissue-table__name">
+                  <span className="pissue-table__code">{group.itemCode}</span>
+                </td>
+                <td className="pissue-table__num">{qtyText(group.requested)}</td>
+                <td className="pissue-table__num">{qtyText(group.issued)}</td>
+                <td className="pissue-table__num">{qtyText(group.excess)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </section>
-      <p className="pissue__muted">{t.result.noLabel}</p>
       <BottomActionBar primary={{ label: t.result.next, onClick: onNext }} />
     </div>
   );

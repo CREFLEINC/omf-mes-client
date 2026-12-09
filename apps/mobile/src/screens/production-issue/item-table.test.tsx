@@ -1,0 +1,84 @@
+import { messages } from '@omf-mes/i18n';
+import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import { ItemTable } from './item-table';
+import type { ItemRow, LotRow } from './model';
+
+const t = messages.productionIssue.order;
+
+const row = (overrides: Partial<ItemRow>): ItemRow => ({
+  itemId: 10,
+  itemCode: 'RM-1020',
+  itemName: '커버 플레이트',
+  uomCode: 'EA',
+  requested: 150,
+  picked: 0,
+  remaining: 150,
+  planned: 0,
+  excess: 0,
+  fullyPicked: false,
+  noLotLeft: false,
+  ...overrides,
+});
+
+const lot = (overrides: Partial<LotRow>): LotRow => ({
+  lotId: 1,
+  lotNo: 'ML-A',
+  itemId: 10,
+  locations: 'L1-03',
+  qty: 100,
+  outside: false,
+  rank: 1,
+  ...overrides,
+});
+
+const statusOf = (code: string) =>
+  within(screen.getByRole('row', { name: code })).queryByRole('img')?.getAttribute('aria-label') ??
+  null;
+
+describe('M-01-16 자재 · LOT 표', () => {
+  /* omf-all-around#469 — 덜 집은 채로 집을 LOT 이 없으면 「피킹 완료」가 아니라 「피킹할 LOT 없음」. */
+  it('요청을 채우면 피킹 완료, 피킹할 LOT 이 없으면 피킹할 LOT 없음만 보인다', () => {
+    render(
+      <ItemTable
+        rows={[
+          row({ itemId: 1, itemCode: 'FULL', picked: 150, remaining: 0, fullyPicked: true }),
+          row({ itemId: 2, itemCode: 'NOLOT', fullyPicked: true, noLotLeft: true }),
+          row({ itemId: 3, itemCode: 'OPEN' }),
+        ]}
+        picked={[]}
+        recommended={[]}
+        onOpenLot={() => undefined}
+      />,
+    );
+
+    expect(statusOf('FULL')).toBe(t.summary.fullyPicked);
+    expect(statusOf('NOLOT')).toBe(t.summary.noLotLeft);
+    expect(statusOf('OPEN')).toBeNull();
+  });
+
+  it('자재 줄 아래에 그 자재의 피킹한 LOT(✓) 다음 추천 LOT(순번)이 붙는다', () => {
+    render(
+      <ItemTable
+        rows={[row({ itemId: 10, itemCode: 'A' }), row({ itemId: 20, itemCode: 'B' })]}
+        picked={[lot({ lotId: 1, lotNo: 'ML-A', itemId: 10, rank: null, outside: true })]}
+        recommended={[
+          lot({ lotId: 2, lotNo: 'ML-B', itemId: 10, rank: 2 }),
+          lot({ lotId: 3, lotNo: 'ML-C', itemId: 20, rank: 1 }),
+        ]}
+        onOpenLot={() => undefined}
+      />,
+    );
+
+    const order = screen
+      .getAllByRole('row')
+      .slice(1)
+      .map((each) => each.getAttribute('aria-label') ?? each.querySelector('button')?.textContent);
+    expect(order).toEqual(['A', 'ML-A', 'ML-B', 'B', 'ML-C']);
+    const picked = screen.getByRole('button', { name: t.lotSheet.open('ML-A') }).closest('tr');
+    expect(picked).toHaveAttribute('data-picked', 'true');
+    expect(picked).toHaveTextContent(`L1-03 · ${t.picked.outside}`);
+    expect(screen.getByLabelText(t.recommended.rankLabel(2))).toHaveTextContent('2');
+  });
+});
