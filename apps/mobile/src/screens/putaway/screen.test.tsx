@@ -15,6 +15,7 @@ import {
 import { itemRoutes } from '../../test/master-routes';
 import { rememberPlant } from '../../patterns/plant';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { signal } from '../../patterns/scan-feedback';
 import { PutawayScreen } from './screen';
 
 const store = vi.hoisted(() => new Map<string, string>());
@@ -26,6 +27,14 @@ vi.mock('../../patterns/error-tone', () => ({
     tone.played += 1;
   },
 }));
+
+/* 소리 · 진동은 화면에 남지 않는다. 무엇을 알렸는지는 부른 것을 모아 본다. */
+vi.mock('../../patterns/scan-feedback', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../patterns/scan-feedback')>()),
+  signal: vi.fn(),
+}));
+
+const signals = (): string[] => vi.mocked(signal).mock.calls.map(([kind]) => kind);
 
 /* 기기 토큰 — 이 PDA 에 지정된 창고를 묻는 단말 번호가 여기서 나온다. 기본은 없음(창고 모름). */
 const token = vi.hoisted(() => ({ value: null as string | null }));
@@ -273,6 +282,7 @@ beforeEach(() => {
   token.value = null;
   held.failWrite = null;
   tone.played = 0;
+  vi.mocked(signal).mockClear();
   store.clear();
   localStorage.clear();
 });
@@ -440,7 +450,9 @@ describe('적치 화면', () => {
       },
     ]);
 
-    expect(await screen.findByText('사번을 확인할 수 없습니다. 연결을 확인하세요.')).toBeTruthy();
+    expect(
+      await screen.findByText('사번을 확인할 수 없습니다. 연결을 확인해 주세요.'),
+    ).toBeTruthy();
     /* 지시 조회는 사번이 풀려야 나간다. 실패 옆에 불러오는 중이 남으면 기다리게 된다(#1198). */
     expect(screen.queryByText('적치 지시를 불러오는 중입니다')).toBeNull();
   });
@@ -473,11 +485,11 @@ describe('적치 화면', () => {
       expect(screen.queryByText(messages.httpError.deviceRejected)).toBeNull();
     });
     expect(screen.queryByText(messages.httpError.deviceExpired)).toBeNull();
-    expect(screen.queryByText('사번을 확인할 수 없습니다. 연결을 확인하세요.')).toBeNull();
+    expect(screen.queryByText('사번을 확인할 수 없습니다. 연결을 확인해 주세요.')).toBeNull();
     expect(screen.queryByText('적치 지시를 불러오는 중입니다')).toBeNull();
   });
 
-  it('지시를 고르면 보관 위치를 코드로 보인다', async () => {
+  it('지시를 선택하면 보관 위치를 코드로 보인다', async () => {
     const user = userEvent.setup();
     mount();
     await chooseTask(user);
@@ -588,7 +600,8 @@ describe('적치 화면', () => {
     expect(tone.played).toBeGreaterThan(0);
   });
 
-  it('보관 위치를 스캔하면 소리를 내지 않는다', async () => {
+  /* 막혔을 때만 소리가 나면 조용한 것이 통과인지 못 들은 것인지 알 수 없다(PDA 사용성 점검 2-1). */
+  it('보관 위치를 스캔하면 실패음 대신 받아들였다는 신호를 낸다', async () => {
     const user = userEvent.setup();
     mount();
     await chooseTask(user);
@@ -597,6 +610,9 @@ describe('적치 화면', () => {
     await screen.findByText('이 품목의 보관 위치입니다');
 
     expect(tone.played).toBe(0);
+    await waitFor(() => {
+      expect(signals()).toEqual(['confirm']);
+    });
   });
 
   it('이 창고에 없는 코드를 스캔하면 찾지 못했다고 말한다', async () => {
@@ -1093,6 +1109,9 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
     /* 목록 위 배너가 무엇을 어디에 두었는지 말한다 — 아래 「적치됨」 줄은 없다(피처 011). */
     expect(await screen.findAllByText('A-01-03에 적치했습니다')).toHaveLength(1);
     expect(await screen.findByLabelText(/자재 LOT 스캔/)).toBeTruthy();
+    /* LOT 을 받았다 · 기록됐다 — 스캔마다 신호 하나(위치 스캔은 기록 결과가 신호다). */
+    expect(tone.played).toBe(0);
+    expect(signals()).toEqual(['confirm', 'confirm']);
   });
 
   it('보관 위치가 아닌 곳을 스캔하면 기록하지 않는다', async () => {
@@ -1185,7 +1204,7 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
     expect(screen.getByText(messages.putaway.rejected.count('1'))).toBeTruthy();
   });
 
-  it('FR-017b·T054 카드로 고른 지시도 보관 위치 밖을 확인하면 LOT 스캔으로 넘어가 [적치 완료]로 기록한다', async () => {
+  it('FR-017b·T054 카드로 선택한 지시도 보관 위치 밖을 확인하면 LOT 스캔으로 넘어가 [적치 완료]로 기록한다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
     mount([completeRoute(seen)]);
@@ -1215,7 +1234,7 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
     await scanListLot(LOT_NO);
 
     expect(
-      await screen.findByText('스캔한 위치에 바로 기록합니다. 둘 곳을 확인하고 스캔하세요'),
+      await screen.findByText('스캔한 위치에 바로 기록합니다. 둘 곳을 확인하고 스캔해 주세요'),
     ).toBeTruthy();
 
     scan('B-02-01');
@@ -1225,7 +1244,7 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
     });
   });
 
-  it('LOT 의 지시가 여럿이면 그 지시만 남기고, 고르면 LOT 이 확인된 채로 연다', async () => {
+  it('LOT 의 지시가 여럿이면 그 지시만 남기고, 선택하면 LOT 이 확인된 채로 연다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
     const first = task();
@@ -1634,7 +1653,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
   });
 
   /* 아무 LOT 이나 열면 손에 든 것과 다른 LOT 이 그 위치에 기록된다 — 손에 든 라벨과 같은 LOT 을 고른다. */
-  it('그 줄의 LOT 이 여럿이면 고르는 시트를 띄우고, 고른 LOT 을 연다', async () => {
+  it('그 줄의 LOT 이 여럿이면 고르는 시트를 띄우고, 선택한 LOT 을 연다', async () => {
     const user = userEvent.setup();
     const asked: string[] = [];
     mount(

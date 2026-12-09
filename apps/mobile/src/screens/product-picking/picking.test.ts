@@ -66,7 +66,7 @@ const line = (overrides: Partial<ShipmentRequestLine> = {}): ShipmentRequestLine
   ...overrides,
 });
 
-describe('스캔한 LOT 의 라인 고르기', () => {
+describe('스캔한 LOT 의 라인 선택', () => {
   it('US1-1 스캔한 LOT 의 품목으로 라인을 찾는다', () => {
     const lines = [
       line({ shipmentRequestLineId: 1, itemId: 50 }),
@@ -96,7 +96,7 @@ describe('스캔한 LOT 의 라인 고르기', () => {
     expect(chooseLine(lines, 31)?.shipmentRequestLineId).toBe(1);
   });
 
-  it('FR-006 그 품목 라인이 없으면 고르지 않는다', () => {
+  it('FR-006 그 품목 라인이 없으면 선택하지 않는다', () => {
     expect(chooseLine([line()], 99)).toBeNull();
   });
 });
@@ -135,7 +135,7 @@ describe('라인 수치', () => {
     expect(replacedLots(line({ lots })).map((each) => each.shipmentRequestLotId)).toEqual([2]);
   });
 
-  it('US1-1 새로 집은 LOT 이 라인 맨 위에 온다', () => {
+  it('US1-1 새로 피킹한 LOT 이 라인 맨 위에 온다', () => {
     const lots = [
       lot({ shipmentRequestLotId: 1, pickedAt: '2026-11-18T01:00:00Z' }),
       lot({ shipmentRequestLotId: 2, pickedAt: '2026-11-18T03:00:00Z' }),
@@ -291,7 +291,7 @@ describe('partiesText', () => {
 
 /* ── 피처 012 — 이 기기 범위 · 줄 창고 ─────────────────────────────────── */
 
-describe('이 기기 범위 줄 고르기(피처 012)', () => {
+describe('이 기기 범위 줄 선택(피처 012)', () => {
   const inside = (patch: Partial<ShipmentRequestLine>) =>
     line({ inTerminalScope: true, outOfScopeReason: null, ...patch });
   const outside = (patch: Partial<ShipmentRequestLine>) =>
@@ -315,7 +315,7 @@ describe('이 기기 범위 줄 고르기(피처 012)', () => {
     expect(chooseLine(lines, 31)?.shipmentRequestLineId).toBe(3);
   });
 
-  it('그 품목 줄이 범위 밖뿐이면 고르지 않고 「범위 밖」으로 가른다', () => {
+  it('그 품목 줄이 범위 밖뿐이면 선택하지 않고 「범위 밖」으로 가른다', () => {
     const lines = [outside({ shipmentRequestLineId: 1 })];
 
     expect(chooseLine(lines, 31)).toBeNull();
@@ -328,8 +328,12 @@ describe('이 기기 범위 줄 고르기(피처 012)', () => {
   });
 
   it('시안 ⑦ 이 기기 줄이 다 찼고 범위 밖 줄이 남았을 때만 「이 기기 몫은 끝났습니다」', () => {
-    expect(terminalShareDone([inside({ pickedQty: 100 }), outside({ shipmentRequestLineId: 2 })])).toBe(true);
-    expect(terminalShareDone([inside({ pickedQty: 50 }), outside({ shipmentRequestLineId: 2 })])).toBe(false);
+    expect(
+      terminalShareDone([inside({ pickedQty: 100 }), outside({ shipmentRequestLineId: 2 })]),
+    ).toBe(true);
+    expect(
+      terminalShareDone([inside({ pickedQty: 50 }), outside({ shipmentRequestLineId: 2 })]),
+    ).toBe(false);
     expect(terminalShareDone([inside({ pickedQty: 100 })])).toBe(false);
   });
 
@@ -338,7 +342,15 @@ describe('이 기기 범위 줄 고르기(피처 012)', () => {
 
     expect(
       warehouseTagOf(
-        line({ warehouse: { warehouseId: 1, warehouseCode: 'A', warehouseName: '완제품창고 A', plantId: 1, plantName: '1공장' } }),
+        line({
+          warehouse: {
+            warehouseId: 1,
+            warehouseCode: 'A',
+            warehouseName: '완제품창고 A',
+            plantId: 1,
+            plantName: '1공장',
+          },
+        }),
         words,
       ),
     ).toBe('완제품창고 A (1공장)');
@@ -360,7 +372,12 @@ describe('이 기기 범위 줄 고르기(피처 012)', () => {
       warehouses: [{ warehouseId: 2, warehouseName: '완제품창고 B', plantName: '2공장' }],
     });
     expect(
-      pickRejectionOf({ kind: 'conflict', cause: 'user', code: 'LINE_WAREHOUSE_UNAVAILABLE', message: '' }),
+      pickRejectionOf({
+        kind: 'conflict',
+        cause: 'user',
+        code: 'LINE_WAREHOUSE_UNAVAILABLE',
+        message: '',
+      }),
     ).toEqual({ kind: 'code', code: 'LINE_WAREHOUSE_UNAVAILABLE' });
   });
 });

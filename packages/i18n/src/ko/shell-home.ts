@@ -17,7 +17,7 @@ export const shellHome = {
     inbound: { label: '입고', summary: '입하 · 자재 LOT · 입하 오류' },
     warehouse: { label: '창고', summary: '적치 · 이동 · 자재 출고 · 실사' },
     shopfloor: { label: '생산 현장', summary: '생산창고 입고 · 공정 이동 · 설비' },
-    shipping: { label: '제품 출하', summary: '제품 입고 · 피킹 · 포장' },
+    shipping: { label: '제품 출하', summary: '제품 입고 · 피킹' },
     /**
      * 업무 안의 화면 수 — 할 일 수가 아니다. 「작업 N개」로 두었더니 옆 업무의 「남은 작업 N」(할 일 수)과 나란히
      * 놓여 할 일 2건 · 3건으로 읽혔다(omf-all-around#439).
@@ -61,6 +61,15 @@ export const shellHome = {
      * 대신 「기기」로 부른다(`plain-words.test.ts`) — 등록 화면의 「기기 ‹코드›」와 같은 말.
      */
     terminalCode: '기기 코드',
+    /**
+     * 앱 언어. 처음에는 기기 언어를 따르고, 여기서 고르면 그 언어로 고정한다(PDA 사용성 점검 2-8). 행 이름과 언어
+     * 이름은 문구 묶음이 아니라 `LOCALE_WORD` · `LOCALE_NAMES` 로 그린다 - 지금 언어를 못 읽어도 찾을 수 있게.
+     */
+    language: {
+      device: '기기 언어 따름',
+      cancel: '취소',
+      save: '저장',
+    },
     /**
      * 서버 주소. 빌드 주소가 처음 값이고 단말에서 바꿀 수 있다. 설정 · 기기 등록 · 사번 확인
      * 화면(서버에 못 닿을 때)에서 연다.

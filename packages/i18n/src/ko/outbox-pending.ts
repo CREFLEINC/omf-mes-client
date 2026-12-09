@@ -16,7 +16,7 @@ export const outboxPending = {
   sendLocked: '연결되면 보낼 수 있습니다',
   result: {
     sent: (count: number) => `${String(count)}건을 보냈습니다`,
-    unreachable: '보내지 못했습니다. 연결을 확인한 뒤 다시 누르세요.',
+    unreachable: '보내지 못했습니다. 연결을 확인한 뒤 다시 눌러 주세요.',
     rejected: (count: number) =>
       `${String(count)}건은 등록되지 않아 전송 실패한 기록으로 옮겼습니다`,
   },

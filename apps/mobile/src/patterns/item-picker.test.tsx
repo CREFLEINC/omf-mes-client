@@ -172,7 +172,7 @@ describe('품목 찾기', () => {
     try {
       await user.click(screen.getByRole('button', { name: '맨 위로' }));
 
-      expect(scrolled).toEqual(['품목 고르기']);
+      expect(scrolled).toEqual(['품목 선택']);
     } finally {
       if (original === undefined) {
         delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;

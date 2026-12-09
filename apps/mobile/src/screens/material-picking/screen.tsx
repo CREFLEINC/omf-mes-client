@@ -11,6 +11,7 @@ import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useBackStep } from '../../patterns/back-step';
 import { LOT_HOLD_REASON, displayNameOf, useCodeValues } from '../../patterns/code-values';
 import { playErrorTone } from '../../patterns/error-tone';
+import { signal } from '../../patterns/scan-feedback';
 import { useLocation } from '../../patterns/locations';
 import { lifecycleNoticeOf, useScannedLot } from '../../patterns/lots';
 import { uomLabelOf, useUomCodes } from '../../patterns/masters';
@@ -389,6 +390,20 @@ export const MaterialPickingScreen = () => {
   }, [scanMissed, scanSeq]);
 
   /*
+   * 맞는 LOT 을 스캔했다는 것도 알린다 — 틀릴 때만 소리가 나면 조용한 것이 통과인지 알 수 없다. LOT 조회가 끝난
+   * 뒤에 낸다(대기 · 폐기 LOT 은 조회가 와야 걸러진다). 스캔마다 한 번만 낸다.
+   */
+  const lotAccepted = lotMatched && !scannedLot.isFetching;
+  const signaledSeq = useRef(0);
+
+  useEffect(() => {
+    if (lotAccepted && signaledSeq.current !== scanSeq) {
+      signaledSeq.current = scanSeq;
+      signal('confirm');
+    }
+  }, [lotAccepted, scanSeq]);
+
+  /*
    * 소포장이 있는 LOT 은 소포장 단위로 연다(사용자 결정 2026-12-02 시안 B 「− 4 BAG +」) — 기본 단위는 단위 단추로 바꾼다.
    * 넣던 값이 있으면 건드리지 않는다.
    */
@@ -488,6 +503,7 @@ export const MaterialPickingScreen = () => {
         await enqueue(draft);
       } catch {
         setPickSaveFailed(true);
+        playErrorTone();
         return;
       }
 
@@ -516,10 +532,15 @@ export const MaterialPickingScreen = () => {
         isRejected(draft.idempotencyKey)
       ) {
         setPickOutcome('rejected');
+        playErrorTone();
         return;
       }
 
-      setPickOutcome(result === null || result.remaining.some(mine) ? 'queued' : 'sent');
+      const queuedPick = result === null || result.remaining.some(mine);
+
+      setPickOutcome(queuedPick ? 'queued' : 'sent');
+      /* 피킹이 기록됐는지 전송 대기에 들어갔는지 소리로도 가른다. */
+      signal(queuedPick ? 'warn' : 'confirm');
 
       /* 넣은 대로 적어 둔다 — 「피킹 3봉지 → 남은 재고 700 EA (7봉지)」(005 US6). */
       const entered = enteredText(

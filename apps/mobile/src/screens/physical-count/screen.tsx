@@ -1,4 +1,4 @@
-import { AlertBanner, Icon, Progress, Select, TextField } from '@crefle/web-ui';
+import { AlertBanner, Icon, IconButton, Progress, Select, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
@@ -7,8 +7,11 @@ import { useBackStep } from '../../patterns/back-step';
 import { Button } from '../../patterns/button';
 import { Card } from '../../patterns/card';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
+import { playErrorTone } from '../../patterns/error-tone';
 import { ItemPicker } from '../../patterns/item-picker';
 import { useOnlineStatus } from '../../patterns/online-status';
+import { signal } from '../../patterns/scan-feedback';
+import { ScanZone } from '../../patterns/scan-zone';
 import { useCodeValues } from '../../patterns/code-values';
 import { useLocationByCode } from '../../patterns/locations';
 import { uomLabelOf, useUomCodes } from '../../patterns/masters';
@@ -88,6 +91,33 @@ export const PhysicalCountScreen = () => {
   const location = useLocationByCode(count?.warehouseId ?? null, scanned);
   const at = location.data ?? null;
   const planned = useCountLines(countId, at?.locationId ?? null);
+
+  /*
+   * 위치 라벨을 스캔한 결과를 소리 · 진동으로도 알린다. 선반을 보며 스캔하는 사람은 화면을 보고 있지 않다 -
+   * 신호가 없으면 스캔할 때마다 화면을 봐야 한다. 스캔한 값마다 한 번만 낸다(재조회가 돌 때 다시 울리지 않게).
+   */
+  const [scanSeq, setScanSeq] = useState(0);
+  const signaledSeq = useRef(0);
+  const plannedCount = planned.isSuccess ? planned.data.length : null;
+
+  useEffect(() => {
+    if (scanned === null || signaledSeq.current === scanSeq) {
+      return;
+    }
+
+    /* 그 창고에 없는 위치이거나 위치 · 줄을 읽지 못했다. */
+    if (location.data === null || location.isError || planned.isError) {
+      signaledSeq.current = scanSeq;
+      playErrorTone();
+      return;
+    }
+
+    if (plannedCount !== null) {
+      signaledSeq.current = scanSeq;
+      /* 셀 것이 없는 위치는 받았지만 확인할 것이 있다는 뜻으로 알린다. */
+      signal(plannedCount === 0 ? 'warn' : 'confirm');
+    }
+  }, [scanSeq, scanned, location.data, location.isError, planned.isError, plannedCount]);
   const reasons = useCodeValues(VARIANCE_REASON);
   const summary = useCountSummary(countId);
   const remaining = useUncountedLocations(countId);
@@ -192,13 +222,26 @@ export const PhysicalCountScreen = () => {
 
   const scanField = useScanField({
     onScan: (value) => {
+      const code = value.trim();
+
+      /* 같은 라벨을 다시 스캔한 것도 한 회차다 — 신호는 스캔마다 낸다. */
+      setScanSeq((seq) => seq + 1);
+
+      /*
+       * 지금 세는 위치를 다시 스캔했다 — 적어 둔 것을 그대로 둔다. 비우면 같은 위치라 줄을 다시 받아 오지 않아,
+       * 세어 적던 것이 화면에서 사라진다.
+       */
+      if (code === scanned && at !== null) {
+        return;
+      }
+
       /*
        * 더한 줄은 그 위치의 것이다. 두고 옮기면 앞 위치의 번호를 든 채 새 위치 전송에 실려,
        * 엉뚱한 선반에 없는 재고가 생긴다.
        */
       setLines([]);
       setKeypadFor(null);
-      setScanned(value.trim());
+      setScanned(code);
     },
   });
 
@@ -337,6 +380,7 @@ export const PhysicalCountScreen = () => {
         await enqueue(draft);
       } catch {
         setSaveFailed(true);
+        playErrorTone();
         return;
       }
 
@@ -353,10 +397,14 @@ export const PhysicalCountScreen = () => {
         isRejected(draft.idempotencyKey)
       ) {
         setOutcome('rejected');
+        playErrorTone();
         return;
       }
 
-      setOutcome(result === null || result.remaining.some(mine) ? 'held' : 'sent');
+      const held = result === null || result.remaining.some(mine);
+
+      setOutcome(held ? 'held' : 'sent');
+      signal(held ? 'warn' : 'confirm');
     } finally {
       inFlight.current = false;
     }
@@ -517,32 +565,31 @@ export const PhysicalCountScreen = () => {
       {count === null ? null : (
         <section className="physical-count__section">
           <h2>{t.location.legend}</h2>
-          <TextField
-            ref={scanField.ref}
-            label={t.location.scanLabel}
-            placeholder={t.location.scanPlaceholder}
-            size="xl"
-            fullWidth
-          />
           {/*
-           * 스캔 칸 하나로 받는다. 스캐너를 기다리는 동안에는 키보드를 열지 않고, 직접
-           * 입력을 누르면 그 칸이 열린다. 치는 도중 스캔이 오면 스캔값이 이긴다.
+           * 다른 화면과 같은 스캔 구역(PDA 사용성 점검 3-4) - 전에는 이 화면만 글자 칸 모양에 「직접 입력」이 글자
+           * 단추였다. 스캐너를 기다리는 동안에는 키보드를 열지 않고, 구역 아래 자판 아이콘을 누르면 칸이 열린다.
+           * 치는 도중 스캔이 오면 스캔값이 이긴다. 못 찾은 위치는 구역 아래 한 줄로 알린다.
            */}
-          {scanField.manual ? (
-            <Button variant="outlined" size="xl" onClick={scanField.submitManual}>
-              {t.location.manualSubmit}
-            </Button>
-          ) : (
-            <Button variant="text" size="xl" onClick={scanField.openManual}>
-              {t.location.manualLabel}
-            </Button>
-          )}
+          <ScanZone
+            field={scanField}
+            label={t.location.scanLabel}
+            prompt={t.location.scanPlaceholder}
+            error={
+              scanned !== null && location.data === null ? t.location.notFound(scanned) : undefined
+            }
+            standby={at !== null}
+            tools={
+              <IconButton
+                icon={scanField.manual ? 'keyboard_return' : 'keyboard'}
+                size="lg"
+                aria-label={scanField.manual ? t.location.manualSubmit : t.location.manualLabel}
+                onClick={scanField.manual ? scanField.submitManual : scanField.openManual}
+              />
+            }
+          />
 
           {scanned !== null && location.isPending ? (
             <p role="status">{t.location.loading}</p>
-          ) : null}
-          {scanned !== null && location.data === null ? (
-            <AlertBanner variant="error" title={t.location.notFound(scanned)} />
           ) : null}
           {at !== null ? <p>{t.location.picked(at.locationCode)}</p> : null}
           {planned.isError ? (

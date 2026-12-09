@@ -3,7 +3,7 @@ import type { Translated } from './translated';
 
 /** M-04-04 제품 입고·적치. 입고와 적치가 갈려 되돌아올 수 있어 둘을 나눠 말한다. */
 export const productReceipt: Translated<typeof ko.productReceipt> = {
-  title: 'Nhập kho và cất hàng thành phẩm',
+  title: 'Nhập kho thành phẩm',
   record: {
     received: 'Nhập kho thành phẩm',
     putaway: 'Cất hàng thành phẩm',
@@ -14,7 +14,6 @@ export const productReceipt: Translated<typeof ko.productReceipt> = {
     loadFailed: 'Không tải được kho. Hãy kiểm tra kết nối.',
     pick: 'Kho nhập vào',
     pickPlaceholder: 'Hãy chọn kho',
-    hint: 'Đây là kho hàng sẽ vào.',
   },
   unit: {
     legend: 'Quét nhãn LOT',

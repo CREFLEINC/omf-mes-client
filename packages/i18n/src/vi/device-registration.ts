@@ -65,6 +65,18 @@ export const deviceRegistration: Translated<typeof ko.deviceRegistration> = {
       returned: (count: string) => `${count} bản ghi gửi thất bại cũng sẽ mất`,
       counting: 'Đang đếm các bản ghi chưa gửi',
       failed: 'Không thể hủy đăng ký. Hãy thử lại',
+      blocked: {
+        title: 'Không thể hủy đăng ký thiết bị',
+        pending: (count: string) => `Còn ${count} bản ghi chưa gửi`,
+        returned: (count: string) => `Còn ${count} bản ghi gửi thất bại`,
+        notice:
+          'Hãy gửi hết các bản ghi đang chờ gửi và bỏ các bản ghi gửi thất bại khỏi danh sách, rồi thử lại.',
+        close: 'Đóng',
+      },
+      code: {
+        label: 'Mã thiết bị',
+        prompt: (code: string) => `Để hủy đăng ký, hãy nhập mã thiết bị này (${code}).`,
+      },
       confirm: 'Hủy đăng ký',
       cancel: 'Quay lại',
     },

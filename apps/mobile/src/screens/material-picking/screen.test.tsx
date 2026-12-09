@@ -11,7 +11,16 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { signal } from '../../patterns/scan-feedback';
 import { MaterialPickingScreen } from './screen';
+
+/* 소리 · 진동은 화면에 남지 않는다. 무엇을 알렸는지는 부른 것을 모아 본다. */
+vi.mock('../../patterns/scan-feedback', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../patterns/scan-feedback')>()),
+  signal: vi.fn(),
+}));
+
+const signals = (): string[] => vi.mocked(signal).mock.calls.map(([kind]) => kind);
 
 const store = vi.hoisted(() => new Map<string, string>());
 
@@ -440,7 +449,7 @@ const chooseOrder = async (user: ReturnType<typeof userEvent.setup>) => {
  */
 const openManualEntry = async (user: ReturnType<typeof userEvent.setup>) => {
   /* 한 단추가 두 이름을 갖는다. 먼저 그 단추가 설 때까지 기다린 뒤 닫혀 있을 때만 연다. */
-  const button = await screen.findByRole('button', { name: /직접 입력|넣기/ });
+  const button = await screen.findByRole('button', { name: /직접 입력|입력/ });
 
   if (button.getAttribute('aria-label') === '직접 입력') {
     await user.click(button);
@@ -452,7 +461,7 @@ const pickLine = async (user: ReturnType<typeof userEvent.setup>, qty: string) =
   await openManualEntry(user);
 
   await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
-  await user.click(await screen.findByRole('button', { name: '넣기' }));
+  await user.click(await screen.findByRole('button', { name: '입력' }));
   await screen.findByLabelText(/출고 수량/);
   await user.type(await screen.findByLabelText(/출고 수량/), qty);
   await user.click(screen.getByRole('button', { name: '피킹 기록' }));
@@ -463,6 +472,7 @@ beforeEach(() => {
   held.key = null;
   held.release = null;
   held.failWrite = null;
+  vi.mocked(signal).mockClear();
 });
 
 describe('자재 출고·피킹 화면', () => {
@@ -477,10 +487,10 @@ describe('자재 출고·피킹 화면', () => {
 
     expect(
       await screen.findByText(
-        '도착 위치를 확인하지 못했습니다. 연결 문제가 아니니 담당자에게 알리세요.',
+        '도착 위치를 확인하지 못했습니다. 연결 문제가 아니니 담당자에게 알려 주세요.',
       ),
     ).toBeTruthy();
-    expect(screen.queryByText(/연결을 확인하세요/)).toBeNull();
+    expect(screen.queryByText(/연결을 확인해 주세요/)).toBeNull();
   });
 
   it('도착 위치 조회가 끊기면 연결을 확인하라고 말한다', async () => {
@@ -489,7 +499,7 @@ describe('자재 출고·피킹 화면', () => {
     await chooseOrder(user);
 
     expect(
-      await screen.findByText('도착 위치를 확인할 수 없습니다. 연결을 확인하세요.'),
+      await screen.findByText('도착 위치를 확인할 수 없습니다. 연결을 확인해 주세요.'),
     ).toBeTruthy();
   });
 
@@ -510,7 +520,7 @@ describe('자재 출고·피킹 화면', () => {
 
     await openManualEntry(user);
     await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
-    await user.click(await screen.findByRole('button', { name: '넣기' }));
+    await user.click(await screen.findByRole('button', { name: '입력' }));
     await screen.findByLabelText(/출고 수량/);
 
     /* 칸은 LOT 을 확정해야 서고, 숫자판은 그 칸을 눌러야 선다. */
@@ -533,7 +543,7 @@ describe('자재 출고·피킹 화면', () => {
     await user.click(screen.getByRole('button', { name: /ABC-123/ }));
     await openManualEntry(user);
     await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
-    await user.click(await screen.findByRole('button', { name: '넣기' }));
+    await user.click(await screen.findByRole('button', { name: '입력' }));
     await user.click(await screen.findByLabelText(/출고 수량/));
 
     expect(await screen.findByRole('button', { name: '7' })).toBeTruthy();
@@ -567,6 +577,8 @@ describe('자재 출고·피킹 화면', () => {
     expect(sent.picks[0]?.headers.get('X-Worker-No')).toBe(WORKER_NO);
     expect(sent.picks[0]?.headers.get('Idempotency-Key')).toBeTruthy();
     expect(await sent.picks[0]?.json()).toMatchObject({ pickedQty: 50, lotId: 4 });
+    /* 맞는 LOT 을 받았다 · 피킹이 기록됐다 — 틀릴 때만 소리가 나던 화면이다(PDA 사용성 점검 2-1). */
+    expect(signals()).toEqual(['confirm', 'confirm']);
   });
 
   /*
@@ -582,9 +594,11 @@ describe('자재 출고·피킹 화면', () => {
     expect(await screen.findByText(/피킹을 전송 대기에 저장했습니다$/)).toBeTruthy();
     expect(await screen.findByText('50 전송 대기 — 아직 반영되지 않았습니다')).toBeTruthy();
     expect(screen.getByText('50/200')).toBeTruthy();
+    /* 전송 대기에 들어간 것은 기록된 것과 다른 소리로 알린다. */
+    expect(signals()).toEqual(['confirm', 'warn']);
   });
 
-  it('담아 둔 것까지 계획을 채웠으면 그 라인을 다시 집을 수 없다', async () => {
+  it('담아 둔 것까지 계획을 채웠으면 그 라인을 다시 피킹할 수 없다', async () => {
     const user = userEvent.setup();
     mount({ pick: 'offline' });
     await chooseOrder(user);
@@ -617,7 +631,7 @@ describe('자재 출고·피킹 화면', () => {
 
     await user.click(submit);
 
-    expect(await screen.findByText('출고를 전송 대기에 넣었습니다')).toBeTruthy();
+    expect(await screen.findByText('출고를 전송 대기에 저장했습니다')).toBeTruthy();
     expect(sent.issues).toHaveLength(0);
   });
 
@@ -774,7 +788,7 @@ describe('자재 출고·피킹 화면', () => {
    * 목록은 고르기 전에 보는 자리다. 상세만 표시명으로 바꾸면 현장은 코드를 보고 고른 뒤
    * 한글을 보게 되어, 같은 값이 두 이름으로 보인다.
    */
-  it('고르기 전 목록에서도 지시 유형을 표시명으로 보인다', async () => {
+  it('선택 전 목록에서도 지시 유형을 표시명으로 보인다', async () => {
     mount();
 
     const pick = await screen.findByRole('button', { name: /PK-2026-000077/ });
@@ -799,7 +813,7 @@ describe('자재 출고·피킹 화면', () => {
     await user.click(screen.getByRole('button', { name: /ABC-123/ }));
     await openManualEntry(user);
     await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
-    await user.click(await screen.findByRole('button', { name: '넣기' }));
+    await user.click(await screen.findByRole('button', { name: '입력' }));
     await screen.findByLabelText(/출고 수량/);
 
     await user.click(await screen.findByLabelText(/출고 수량/));
@@ -813,7 +827,7 @@ describe('자재 출고·피킹 화면', () => {
    * 집은 것을 어디로 가져가는지는 피킹 지시에 없고 원천 요청에만 있다. 화면이 말하지 않으면
    * 그 자리가 사람의 기억에만 남는다.
    */
-  it('집은 것을 어디로 가져가는지 보인다', async () => {
+  it('피킹한 것을 어디로 가져가는지 보인다', async () => {
     const user = userEvent.setup();
     mount();
     await chooseOrder(user);
@@ -852,7 +866,7 @@ describe('자재 출고·피킹 화면', () => {
   });
 
   /* 목록의 첫 값을 조용히 쓰면 틀린 값을 소리 없이 보내는 것과 같다. */
-  it('생산 투입 유형이 없으면 고르기 전에는 확정을 막는다', async () => {
+  it('생산 투입 유형이 없으면 선택 전에는 확정을 막는다', async () => {
     const user = userEvent.setup();
     mount({
       lines: [line({ pickedQty: 120 })],
@@ -881,7 +895,7 @@ describe('자재 출고·피킹 화면', () => {
     await pickLine(user, '50');
     await screen.findByText(/피킹을 전송 대기에 저장했습니다$/);
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
-    await screen.findByText('출고를 전송 대기에 넣었습니다');
+    await screen.findByText('출고를 전송 대기에 저장했습니다');
 
     await user.click(screen.getByRole('button', { name: '다음 지시' }));
     await chooseOrder(user);
@@ -925,7 +939,7 @@ describe('자재 출고·피킹 화면', () => {
     await pickLine(user, '50');
     await screen.findByText('50 전송 대기 — 아직 반영되지 않았습니다');
 
-    await user.click(screen.getByRole('button', { name: '다른 지시 고르기' }));
+    await user.click(screen.getByRole('button', { name: '다른 지시 선택' }));
     await screen.findByRole('button', { name: /PK-2026-000077/ });
 
     sent.set({ pick: 'ok' });
@@ -961,7 +975,7 @@ describe('자재 출고·피킹 화면', () => {
     await user.click(screen.getByRole('button', { name: /ABC-124/ }));
     await openManualEntry(user);
     await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
-    await user.click(await screen.findByRole('button', { name: '넣기' }));
+    await user.click(await screen.findByRole('button', { name: '입력' }));
     await screen.findByLabelText(/출고 수량/);
     await user.type(screen.getByLabelText(/출고 수량/), '30');
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
@@ -984,10 +998,10 @@ describe('자재 출고·피킹 화면', () => {
     await pickLine(user, '50');
     await screen.findByText(/피킹을 전송 대기에 저장했습니다$/);
 
-    await user.click(screen.getByRole('button', { name: '다른 지시 고르기' }));
+    await user.click(screen.getByRole('button', { name: '다른 지시 선택' }));
     await chooseOrder(user);
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
-    await screen.findByText('출고를 전송 대기에 넣었습니다');
+    await screen.findByText('출고를 전송 대기에 저장했습니다');
 
     sent.set({ pick: 'rejected', issue: 'ok' });
     window.dispatchEvent(new Event('online'));
@@ -1005,7 +1019,7 @@ describe('자재 출고·피킹 화면', () => {
    * 큐를 읽기 전에는 담긴 것이 없는 것과 구별되지 않는다. 그 사이에 집게 두면 이미 담아 둔
    * 라인을 안 집은 것으로 보고 다시 집는다.
    */
-  it('큐를 아직 읽지 못했으면 집을 수 없다', async () => {
+  it('큐를 아직 읽지 못했으면 피킹할 수 없다', async () => {
     const user = userEvent.setup();
     held.key = 'outbox';
     mount();
@@ -1014,7 +1028,7 @@ describe('자재 출고·피킹 화면', () => {
     await user.click(screen.getByRole('button', { name: /ABC-123/ }));
     await openManualEntry(user);
     await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
-    await user.click(await screen.findByRole('button', { name: '넣기' }));
+    await user.click(await screen.findByRole('button', { name: '입력' }));
     await screen.findByLabelText(/출고 수량/);
     await user.type(screen.getByLabelText(/출고 수량/), '50');
 
@@ -1041,7 +1055,7 @@ describe('자재 출고·피킹 화면', () => {
     await user.click(screen.getByRole('button', { name: /ABC-123/ }));
     await openManualEntry(user);
     await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
-    await user.click(await screen.findByRole('button', { name: '넣기' }));
+    await user.click(await screen.findByRole('button', { name: '입력' }));
     await screen.findByLabelText(/출고 수량/);
     await user.type(screen.getByLabelText(/출고 수량/), '50');
 
@@ -1120,7 +1134,7 @@ describe('자재 출고·피킹 화면', () => {
     await chooseOrder(user);
 
     expect(await screen.findByText('이 지시에서 내보낼 것이 남아 있지 않습니다.')).toBeTruthy();
-    expect(screen.queryByText(/집어 둔 수량은 모두 출고했습니다/)).toBeNull();
+    expect(screen.queryByText(/피킹한 수량은 모두 출고했습니다/)).toBeNull();
   });
 
   it('온라인으로 확정한 뒤 같은 지시를 다시 열어도 같은 수량이 다시 나가지 않는다', async () => {
@@ -1139,7 +1153,7 @@ describe('자재 출고·피킹 화면', () => {
      */
     expect(
       await screen.findByText(
-        '집어 둔 수량은 모두 출고했습니다. 아직 피킹이 필요한 라인이 1건 남아 있습니다. 다시 피킹한 후 확정해주세요.',
+        '피킹한 수량은 모두 출고했습니다. 아직 피킹이 필요한 라인이 1건 남아 있습니다. 다시 피킹한 후 확정해 주세요.',
       ),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true);
@@ -1170,7 +1184,7 @@ describe('자재 출고·피킹 화면', () => {
      */
     expect(
       await screen.findByText(
-        '집어 둔 수량은 모두 출고했습니다. 아직 피킹이 필요한 라인이 1건 남아 있습니다. 다시 피킹한 후 확정해주세요.',
+        '피킹한 수량은 모두 출고했습니다. 아직 피킹이 필요한 라인이 1건 남아 있습니다. 다시 피킹한 후 확정해 주세요.',
       ),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true);
@@ -1221,7 +1235,7 @@ describe('자재 출고·피킹 화면', () => {
 
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
 
-    await screen.findByText('출고를 전송 대기에 넣었습니다');
+    await screen.findByText('출고를 전송 대기에 저장했습니다');
     expect(screen.queryByText(new RegExp('출고번호'))).toBeNull();
   });
 
@@ -1253,7 +1267,7 @@ describe('자재 출고·피킹 화면', () => {
 
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
 
-    expect(await screen.findByText('분할 LOT 1개 — POP 에서 라벨을 찍으세요')).toBeTruthy();
+    expect(await screen.findByText('분할 LOT 1개 — POP 에서 라벨을 출력해 주세요')).toBeTruthy();
     const block = screen.getByRole('group', { name: '원래 LOT → 분할 LOT' });
     expect(within(block).getByText(SPLIT_LOT_NO)).toBeTruthy();
     expect(within(block).getByText(ORIGINAL_LOT_NO)).toBeTruthy();
@@ -1284,10 +1298,10 @@ describe('자재 출고·피킹 화면', () => {
 
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
 
-    await screen.findByText('출고를 전송 대기에 넣었습니다');
+    await screen.findByText('출고를 전송 대기에 저장했습니다');
     expect(
       screen.getByText(
-        '부분 출고한 라인은 전송된 뒤 분할 LOT 이 생깁니다. 전송된 뒤 POP 에서 분할 LOT 라벨을 찍으세요.',
+        '부분 출고한 라인은 전송된 뒤 분할 LOT 이 생깁니다. 전송된 뒤 POP 에서 분할 LOT 라벨을 출력해 주세요.',
       ),
     ).toBeTruthy();
     expect(screen.queryByText(SPLIT_LOT_NO)).toBeNull();
@@ -1413,7 +1427,7 @@ describe('자재 출고·피킹 화면', () => {
     const sent = mount({ issue: 'offline', lines: [line({ pickedQty: 120 })] });
     await chooseOrder(user);
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
-    await screen.findByText('출고를 전송 대기에 넣었습니다');
+    await screen.findByText('출고를 전송 대기에 저장했습니다');
 
     sent.set({ issue: 'ok' });
     window.dispatchEvent(new Event('online'));
@@ -1431,7 +1445,7 @@ describe('자재 출고·피킹 화면', () => {
      */
     expect(
       await screen.findByText(
-        '집어 둔 수량은 모두 출고했습니다. 아직 피킹이 필요한 라인이 1건 남아 있습니다. 다시 피킹한 후 확정해주세요.',
+        '피킹한 수량은 모두 출고했습니다. 아직 피킹이 필요한 라인이 1건 남아 있습니다. 다시 피킹한 후 확정해 주세요.',
       ),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true);
@@ -1443,7 +1457,7 @@ describe('자재 출고·피킹 화면', () => {
     const sent = mount({ issue: 'offline', lines: [line({ pickedQty: 120 })] });
     await chooseOrder(user);
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
-    await screen.findByText('출고를 전송 대기에 넣었습니다');
+    await screen.findByText('출고를 전송 대기에 저장했습니다');
 
     sent.set({ issue: 'rejected' });
     window.dispatchEvent(new Event('online'));
@@ -1544,11 +1558,11 @@ describe('자재 출고·피킹 화면', () => {
 
     expect(
       await screen.findByText(
-        '이 기기에 저장하지 못했습니다. 저장 공간을 확인하고 다시 시도하세요.',
+        '이 기기에 저장하지 못했습니다. 저장 공간을 확인하고 다시 시도해 주세요.',
       ),
     ).toBeTruthy();
     expect(screen.queryByText('이 지시에서 내보낼 것이 남아 있지 않습니다.')).toBeNull();
-    expect(screen.queryByText(/집어 둔 수량은 모두 출고했습니다/)).toBeNull();
+    expect(screen.queryByText(/피킹한 수량은 모두 출고했습니다/)).toBeNull();
     expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(false);
     expect(sent.issues).toHaveLength(0);
   });
@@ -1565,7 +1579,7 @@ describe('자재 출고·피킹 화면', () => {
     await user.click(screen.getByRole('button', { name: /ABC-123/ }));
     await openManualEntry(user);
     await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
-    await user.click(await screen.findByRole('button', { name: '넣기' }));
+    await user.click(await screen.findByRole('button', { name: '입력' }));
     await screen.findByLabelText(/출고 수량/);
     await user.type(screen.getByLabelText(/출고 수량/), '50');
 
@@ -1603,7 +1617,7 @@ describe('자재 출고·피킹 화면', () => {
     await user.click(screen.getByRole('button', { name: /ABC-123/ }));
     await openManualEntry(user);
     await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
-    await user.click(await screen.findByRole('button', { name: '넣기' }));
+    await user.click(await screen.findByRole('button', { name: '입력' }));
     await screen.findByLabelText(/출고 수량/);
     await user.type(screen.getByLabelText(/출고 수량/), '50');
 
@@ -1612,7 +1626,7 @@ describe('자재 출고·피킹 화면', () => {
 
     expect(
       await screen.findByText(
-        '이 기기에 저장하지 못했습니다. 저장 공간을 확인하고 다시 시도하세요.',
+        '이 기기에 저장하지 못했습니다. 저장 공간을 확인하고 다시 시도해 주세요.',
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/피킹했습니다$/)).toBeNull();
@@ -1656,7 +1670,7 @@ describe('자재 출고·피킹 화면', () => {
     const before = listAsks();
 
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
-    await screen.findByText('출고를 전송 대기에 넣었습니다');
+    await screen.findByText('출고를 전송 대기에 저장했습니다');
 
     expect(listAsks()).toBe(before);
   });
@@ -1684,7 +1698,7 @@ describe('자재 출고·피킹 화면', () => {
       await user.click(screen.getByRole('button', { name: /ABC-123/ }));
       await openManualEntry(user);
       await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
-      await user.click(await screen.findByRole('button', { name: '넣기' }));
+      await user.click(await screen.findByRole('button', { name: '입력' }));
       await screen.findByLabelText(/출고 수량/);
 
       /* 스크롤은 구획이 그려진 뒤 효과에서 부른다. 글자가 보이는 순간 바로 재면 그 전일 수 있다. */
@@ -1712,7 +1726,7 @@ describe('자재 출고·피킹 화면', () => {
     await chooseOrder(user);
 
     expect(
-      await screen.findByText('고를 수 있는 출고 유형이 없습니다. 관리자에게 문의하세요.'),
+      await screen.findByText('선택할 수 있는 출고 유형이 없습니다. 관리자에게 문의해 주세요.'),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true);
   });
@@ -1834,7 +1848,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await user.click(screen.getByRole('button', { name: /ABC-123/ }));
     await openManualEntry(user);
     await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
-    await user.click(await screen.findByRole('button', { name: '넣기' }));
+    await user.click(await screen.findByRole('button', { name: '입력' }));
     await screen.findByLabelText(/출고 수량/);
   };
 
@@ -1875,9 +1889,9 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     mountPackaged(scannedLot());
     await scanLot(user);
 
-    await user.click(await screen.findByRole('button', { name: '수량 하나 더하기' }));
-    await user.click(screen.getByRole('button', { name: '수량 하나 더하기' }));
-    await user.click(screen.getByRole('button', { name: '수량 하나 빼기' }));
+    await user.click(await screen.findByRole('button', { name: '수량 1 증가' }));
+    await user.click(screen.getByRole('button', { name: '수량 1 증가' }));
+    await user.click(screen.getByRole('button', { name: '수량 1 감소' }));
 
     expect((screen.getByLabelText(/출고 수량/) as HTMLInputElement).value).toBe('1');
     expect(await screen.findByText('= 100 EA (100 EA × 1)')).toBeTruthy();
@@ -1917,7 +1931,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await user.click(screen.getByRole('button', { name: /ABC-123/ }));
     await openManualEntry(user);
     await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
-    await user.click(await screen.findByRole('button', { name: '넣기' }));
+    await user.click(await screen.findByRole('button', { name: '입력' }));
 
     /* 다음 피킹도 소포장 단위로, 빈 칸으로 다시 연다(시안 B). */
     await waitFor(() => {
@@ -1983,7 +1997,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await user.click(screen.getByRole('button', { name: /ABC-123/ }));
     await openManualEntry(user);
     await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
-    await user.click(await screen.findByRole('button', { name: '넣기' }));
+    await user.click(await screen.findByRole('button', { name: '입력' }));
 
     expect(await screen.findByText('아직 입하되지 않은 LOT')).toBeTruthy();
     expect(screen.queryByLabelText(/출고 수량/)).toBeNull();

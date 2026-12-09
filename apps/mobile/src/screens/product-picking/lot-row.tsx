@@ -120,7 +120,7 @@ export const LotRow = ({
             onChange={(event) => {
               onCodeDraft(event.target.value);
             }}
-            helperText={`${t.code.noCheck}, ${t.code.count(code.draft.trim().length)}`}
+            helperText={t.code.count(code.draft.trim().length)}
             error={problem === null ? undefined : t.code.tooLong}
           />
           <div className="picking-lot__code-actions">

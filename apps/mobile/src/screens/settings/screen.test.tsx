@@ -10,6 +10,7 @@ import { OUTBOX_KEY, OUTBOX_REJECTED_KEY } from '../../patterns/outbox';
 import { forgetPlant } from '../../patterns/plant';
 import { createStubFetch, renderWithProviders, type StubRoute } from '../../test/api-harness';
 import { WorkerSignInScreen } from '../device-registration/sign-in';
+import { UnregisterDevice } from '../device-registration/unregister';
 import { SettingsScreen } from './screen';
 
 const store = vi.hoisted(() => new Map<string, string>());
@@ -92,6 +93,24 @@ const mount = (routes: StubRoute[] = []) =>
     { fetch: createStubFetch(routes) },
   );
 
+/*
+ * 등록이 끊긴 기기의 해제 - 사번 확인 화면이 잠금 없이 여는 그 부품이다. 기록을 보낼 길이 없어 막지 않고,
+ * 사라지는 건수를 알린 뒤 함께 버린다.
+ */
+const mountExpired = () =>
+  renderWithProviders(
+    <MemoryRouter>
+      <UnregisterDevice
+        trigger={(open) => (
+          <button type="button" onClick={open}>
+            기기 등록 해제
+          </button>
+        )}
+      />
+    </MemoryRouter>,
+    { fetch: createStubFetch([]) },
+  );
+
 const press = async (user: ReturnType<typeof userEvent.setup>, digits: string) => {
   for (const digit of digits) {
     await user.click(screen.getByRole('button', { name: digit }));
@@ -132,10 +151,10 @@ beforeEach(async () => {
 
 describe('기기 등록 해제', () => {
   /*
-   * 설계 M-CO-01 §5-5 - 누를 때 미동기 건수를 반드시 보인다. 그 수를 모르면 무엇을 잃는지
-   * 모른 채 누르게 되고, 등록을 풀면 담아 둔 것이 함께 사라진다.
+   * 설정에서는 보내지 못한 기록이 남아 있으면 해제를 막는다(PDA 사용성 점검 2-7, 사용자 결정 2026-12-10). 전에는
+   * 건수만 보이고 확인 한 번에 그 기록까지 사라졌다. 누를 때 건수를 보이는 것은 그대로다(설계 M-CO-01 §5-5).
    */
-  it('보내지 못한 기록이 있으면 건수를 보인다', async () => {
+  it('보내지 못한 기록이 있으면 건수를 보이고 해제를 막는다', async () => {
     store.set(OUTBOX_KEY, JSON.stringify([queuedEntry('a'), queuedEntry('b')]));
     const user = userEvent.setup();
     mount();
@@ -144,8 +163,45 @@ describe('기기 등록 해제', () => {
     await user.click(screen.getByRole('button', { name: '기기 등록 해제' }));
 
     /* 닫힌 창의 본문도 DOM 에 남는다 - 창 안에서 재야 열렸는지가 갈린다. */
-    const dialog = within(await screen.findByRole('dialog'));
-    expect(await dialog.findByText(/보내지 못한 기록 2건이 사라집니다/)).toBeInTheDocument();
+    const panel = await screen.findByRole('dialog', { name: '기기 등록을 해제할 수 없습니다' });
+    const dialog = within(panel);
+    expect(dialog.getByText('보내지 못한 기록 2건이 남아 있습니다')).toBeInTheDocument();
+    /* 안내는 낱말마다 조각으로 그려진다 - 글자 전체로 잰다. */
+    expect(panel).toHaveTextContent('전송 대기 기록은 모두 보내고');
+    expect(dialog.queryByRole('button', { name: '등록 해제' })).not.toBeInTheDocument();
+
+    await user.click(dialog.getByRole('button', { name: '닫기' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(token.cleared).toBe(0);
+    expect(JSON.parse(store.get(OUTBOX_KEY) ?? '[]')).toHaveLength(2);
+  });
+
+  /* 전송 실패한 기록도 이 기기에만 남아 있다. 목록에서 내리기 전에는 풀리지 않는다. */
+  it('전송 실패한 기록만 남아 있어도 해제를 막는다', async () => {
+    store.set(
+      OUTBOX_REJECTED_KEY,
+      JSON.stringify([
+        {
+          entry: queuedEntry('b'),
+          error: { kind: 'http', status: 409 },
+          cascaded: false,
+          rejectedAt: '2026-09-01T03:00:00.000Z',
+        },
+      ]),
+    );
+    const user = userEvent.setup();
+    mount();
+    await signedIn(user);
+
+    await user.click(screen.getByRole('button', { name: '기기 등록 해제' }));
+
+    const dialog = within(
+      await screen.findByRole('dialog', { name: '기기 등록을 해제할 수 없습니다' }),
+    );
+    expect(dialog.getByText('전송 실패한 기록 1건이 남아 있습니다')).toBeInTheDocument();
+    expect(dialog.queryByText(/보내지 못한 기록/u)).not.toBeInTheDocument();
+    expect(dialog.queryByRole('button', { name: '등록 해제' })).not.toBeInTheDocument();
   });
 
   /* 담아 둔 것이 없으면 잃을 것이 없다. 없는 위험을 지어 보이지 않는다. */
@@ -238,19 +294,20 @@ describe('기기 등록 해제', () => {
     await user.click(screen.getByRole('button', { name: '기기 등록 해제' }));
 
     const dialog = within(await screen.findByRole('dialog'));
-    expect(await dialog.findByText(/보내지 못한 기록 1건이 사라집니다/)).toBeInTheDocument();
-    expect(dialog.getByText(/전송 실패한 기록 1건도 사라집니다/)).toBeInTheDocument();
+    expect(await dialog.findByText('보내지 못한 기록 1건이 남아 있습니다')).toBeInTheDocument();
+    expect(dialog.getByText('전송 실패한 기록 1건이 남아 있습니다')).toBeInTheDocument();
   });
 
   /*
+   * 아래 셋은 등록이 끊긴 기기(사번 확인 화면)의 길이다 - 설정에서는 기록이 남아 있으면 위에서 막힌다.
+   *
    * 창이 사라진다고 말한 것은 실제로 사라져야 한다. 남겨 두면 토큰 없이 나가 401 로
    * 되돌아오고, 그 사유는 서버의 판정이 아니라 우리가 등록을 푼 결과다.
    */
   it('풀면 담아 둔 것도 함께 버린다', async () => {
     store.set(OUTBOX_KEY, JSON.stringify([queuedEntry('a')]));
     const user = userEvent.setup();
-    mount();
-    await signedIn(user);
+    mountExpired();
 
     await user.click(screen.getByRole('button', { name: '기기 등록 해제' }));
     await user.click(await screen.findByRole('button', { name: '등록 해제' }));
@@ -267,8 +324,7 @@ describe('기기 등록 해제', () => {
   it('토큰을 지우기 전에 담아 둔 것을 먼저 버린다', async () => {
     store.set(OUTBOX_KEY, JSON.stringify([queuedEntry('a')]));
     const user = userEvent.setup();
-    mount();
-    await signedIn(user);
+    mountExpired();
 
     await user.click(screen.getByRole('button', { name: '기기 등록 해제' }));
     await user.click(await screen.findByRole('button', { name: '등록 해제' }));
@@ -286,8 +342,7 @@ describe('기기 등록 해제', () => {
   it('버리지 못하면 등록을 풀지 않고 그렇게 말한다', async () => {
     store.set(OUTBOX_KEY, JSON.stringify([queuedEntry('a')]));
     const user = userEvent.setup();
-    mount();
-    await signedIn(user);
+    mountExpired();
 
     await user.click(screen.getByRole('button', { name: '기기 등록 해제' }));
     refuse.key = OUTBOX_KEY;
@@ -439,11 +494,14 @@ describe('기기 등록 해제', () => {
     await user.click(screen.getByRole('button', { name: '기기 등록 해제' }));
 
     const dialog = await screen.findByRole('dialog');
-    const notice = await within(dialog).findByText(/다시 사용하려면 관리자에게/);
-    const box = notice.closest('.device-unregister__body');
+    const warning = await within(dialog).findByText('보내지 못한 기록 1건이 남아 있습니다');
+    const box = warning.closest('.device-unregister__body');
 
     expect(box).not.toBeNull();
-    expect(box?.contains(within(dialog).getByText(/보내지 못한 기록 1건이 사라집니다/))).toBe(true);
+    /* 안내는 낱말마다 조각으로 그려진다 - 글자 전체로 잰다. */
+    expect(box?.querySelector('.device-unregister__notice')).toHaveTextContent(
+      '다시 시도해 주세요',
+    );
   });
 
   /*
@@ -469,6 +527,121 @@ describe('기기 등록 해제', () => {
     await user.click(await screen.findByRole('button', { name: '등록 해제' }));
 
     expect(await screen.findByRole('group', { name: '사번 입력' })).toBeInTheDocument();
+  });
+});
+
+/*
+ * 설정의 해제는 기기 코드를 입력해야 눌린다(PDA 사용성 점검 2-7, 사용자 결정 2026-12-10). 확인 한 번이면 누구든
+ * 손이 스쳐 풀 수 있었고, 풀린 기기는 관리자의 새 QR 없이는 다시 쓸 수 없다.
+ */
+describe('기기 등록 해제 - 기기 코드 입력', () => {
+  const claims = btoa(JSON.stringify({ sub: 1001, terminalCode: 'SYN-TERM-01', plantId: 7 }))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_');
+  const terminalRoute: StubRoute = {
+    match: (request) => new URL(request.url).pathname === '/mdm/terminals/1001',
+    respond: () =>
+      new Response(JSON.stringify({ terminalId: 1001, terminalCode: 'SYN-TERM-01', plantId: 7 }), {
+        headers: { 'Content-Type': 'application/json' },
+      }),
+  };
+
+  const openDialog = async (user: ReturnType<typeof userEvent.setup>) => {
+    token.value = `header.${claims}.signature`;
+    mount([terminalRoute]);
+    await signedIn(user);
+    await screen.findByText('SYN-TERM-01');
+    await user.click(screen.getByRole('button', { name: '기기 등록 해제' }));
+
+    return screen.findByRole('dialog', { name: '기기 등록을 해제하시겠습니까?' });
+  };
+
+  it('기기 코드를 입력하기 전에는 [등록 해제]가 잠긴다', async () => {
+    const user = userEvent.setup();
+    const panel = await openDialog(user);
+    const dialog = within(panel);
+
+    /* 안내는 낱말마다 조각으로 그려지고 코드의 하이픈은 꺾이지 않는 하이픈이 된다. */
+    expect(panel).toHaveTextContent(/해제하려면 이 기기 코드\(SYN.TERM.01\)를 입력해 주세요\./u);
+    expect(dialog.getByRole('button', { name: '등록 해제' })).toBeDisabled();
+
+    await user.type(dialog.getByRole('textbox', { name: '기기 코드' }), 'SYN-TERM-02');
+
+    expect(dialog.getByRole('button', { name: '등록 해제' })).toBeDisabled();
+    expect(token.cleared).toBe(0);
+  });
+
+  /* 화면 자판은 첫 글자를 제멋대로 올리고 끝에 빈칸을 남긴다. 그것으로 막히면 작업자는 까닭을 모른다. */
+  it('코드가 맞으면 풀린다 - 대소문자와 앞뒤 빈칸은 가리지 않는다', async () => {
+    const user = userEvent.setup();
+    const dialog = within(await openDialog(user));
+
+    await user.type(dialog.getByRole('textbox', { name: '기기 코드' }), ' syn-term-01 ');
+    await user.click(dialog.getByRole('button', { name: '등록 해제' }));
+
+    await waitFor(() => {
+      expect(token.cleared).toBe(1);
+    });
+  });
+
+  /* 닫았다 다시 열었는데 앞서 입력한 코드가 남아 있으면 두 번째는 확인 한 번으로 풀린다. */
+  it('창을 다시 열면 입력한 코드를 비운다', async () => {
+    const user = userEvent.setup();
+    const dialog = within(await openDialog(user));
+
+    await user.type(dialog.getByRole('textbox', { name: '기기 코드' }), 'SYN-TERM-01');
+    await user.click(dialog.getByRole('button', { name: '취소' }));
+    await user.click(screen.getByRole('button', { name: '기기 등록 해제' }));
+
+    const again = within(await screen.findByRole('dialog'));
+    expect(again.getByRole('textbox', { name: '기기 코드' })).toHaveValue('');
+    expect(again.getByRole('button', { name: '등록 해제' })).toBeDisabled();
+  });
+
+  /* 코드를 모르면 맞춰 볼 값이 없다. 칸을 두면 무엇을 입력해도 풀리지 않는 창이 된다. */
+  it('기기 코드를 모르면 입력을 요구하지 않는다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await signedIn(user);
+
+    await user.click(screen.getByRole('button', { name: '기기 등록 해제' }));
+
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(await dialog.findByRole('button', { name: '등록 해제' })).toBeEnabled();
+    expect(dialog.queryByRole('textbox', { name: '기기 코드' })).not.toBeInTheDocument();
+  });
+});
+
+/*
+ * 등록이 끊긴 기기는 막지 않는다 - 기록을 보낼 길도 설정으로 갈 길도 없어, 막으면 새 QR 로 다시 등록할 수 없다.
+ * 사라지는 건수를 알리는 것은 그대로다(설계 M-CO-01 §5-5).
+ */
+describe('등록이 끊긴 기기의 등록 해제', () => {
+  it('보내지 못한 기록이 있어도 막지 않고 사라지는 건수를 보인다', async () => {
+    store.set(OUTBOX_KEY, JSON.stringify([queuedEntry('a'), queuedEntry('b')]));
+    store.set(
+      OUTBOX_REJECTED_KEY,
+      JSON.stringify([
+        {
+          entry: queuedEntry('c'),
+          error: { kind: 'http', status: 401 },
+          cascaded: false,
+          rejectedAt: '2026-09-01T03:00:00.000Z',
+        },
+      ]),
+    );
+    const user = userEvent.setup();
+    mountExpired();
+
+    await user.click(screen.getByRole('button', { name: '기기 등록 해제' }));
+
+    const dialog = within(
+      await screen.findByRole('dialog', { name: '기기 등록을 해제하시겠습니까?' }),
+    );
+    expect(await dialog.findByText(/보내지 못한 기록 2건이 사라집니다/u)).toBeInTheDocument();
+    expect(dialog.getByText(/전송 실패한 기록 1건도 사라집니다/u)).toBeInTheDocument();
+    expect(dialog.getByRole('button', { name: '등록 해제' })).toBeEnabled();
+    expect(dialog.queryByRole('textbox')).not.toBeInTheDocument();
   });
 });
 

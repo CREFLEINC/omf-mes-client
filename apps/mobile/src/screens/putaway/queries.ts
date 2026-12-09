@@ -225,7 +225,7 @@ export interface PendingLots {
   total: number;
 }
 
-/** 서버가 받는 한 쪽의 최대 — 목록은 이 수까지 보이고, 수는 `total` 로 말한다. */
+/** 서버가 받는 한 쪽의 최대. 넘으면 다음 쪽을 이어 받는다. */
 const PENDING_PAGE_SIZE = 100;
 
 /**
@@ -243,13 +243,26 @@ export const usePendingLots = (workerId: number | null): UseQueryResult<PendingL
         throw new Error('작업자를 확인하기 전에는 적치 대기 LOT 을 조회하지 않습니다.');
       }
 
-      const data = await runRequest(() =>
-        client.GET('/logistics/putaway-pending-lots', {
-          params: { query: { size: PENDING_PAGE_SIZE } },
-        }),
-      );
+      /*
+       * 끝 쪽까지 받는다. 한 쪽만 받으면 100건 뒤의 LOT 은 목록에 없는데 건수는 전체로 적혀, 화면의 수와 줄 수가
+       * 어긋났다(PDA 사용성 점검 3-8).
+       */
+      const items: PendingLot[] = [];
 
-      return { items: data.items, total: data.page.total };
+      for (let page = 1; ; page += 1) {
+        const data = await runRequest(() =>
+          client.GET('/logistics/putaway-pending-lots', {
+            params: { query: { page, size: PENDING_PAGE_SIZE } },
+          }),
+        );
+
+        items.push(...data.items);
+
+        /* 빈 쪽도 끝으로 본다. 전체 건수만 믿으면 그 값이 틀렸을 때 영원히 돈다. */
+        if (data.items.length === 0 || items.length >= data.page.total) {
+          return { items, total: data.page.total };
+        }
+      }
     },
   });
 };

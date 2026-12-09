@@ -275,6 +275,8 @@ export const InboundReceiptScreen = () => {
     try {
       await outbox.enqueue(toReceiveDraft(lotNo, now, key, workerNo));
       setTracked((previous) => [...previous, { key, lotNo }]);
+      /* 받았지만 아직 등록된 것은 아니다 — 가운데 음으로 알린다. 소리가 없으면 스캔이 들어갔는지 화면을 봐야 안다. */
+      signal('warn');
       pushLine({ kind: 'offline', id: nextLineId(), lotNo });
     } catch {
       playErrorTone();

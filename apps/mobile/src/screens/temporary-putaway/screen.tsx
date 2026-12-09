@@ -8,6 +8,7 @@ import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { useCodeValues } from '../../patterns/code-values';
 import { playErrorTone } from '../../patterns/error-tone';
+import { signal } from '../../patterns/scan-feedback';
 import { useLocationByCode, useLocations, type Location } from '../../patterns/locations';
 import { uomLabelOf, useItemCodes, useUomCodes } from '../../patterns/masters';
 import { referenceLabel } from '../../patterns/reference';
@@ -175,6 +176,15 @@ const TemporaryTaskMode = () => {
       playErrorTone();
     }
   }, [scanMissed, scanSeq]);
+
+  /* 찾은 것도 알린다 — 못 찾았을 때만 소리가 나면 조용한 것이 통과인지 알 수 없다. */
+  const scanFound = scanned !== null && scannedLocation !== null;
+
+  useEffect(() => {
+    if (scanFound) {
+      signal('confirm');
+    }
+  }, [scanFound, scanSeq]);
 
   /*
    * 뒤로가기는 목록을 먼저 접는다. 두지 않으면 목록을 연 사람이 한 번에 화면 밖으로 나가

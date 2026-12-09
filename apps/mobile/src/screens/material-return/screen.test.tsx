@@ -598,7 +598,7 @@ describe('M-01-15 반납 입고', () => {
         ),
     });
 
-    await user.click(await screen.findByRole('button', { name: t.pop.byWorkOrder }));
+    await user.click(await screen.findByRole('button', { name: t.pda.byWorkOrder }));
     const list = await screen.findByRole('list', { name: t.findByWo.recent });
     expect(within(list).getByText(t.findByWo.unprintedShort(1))).toBeTruthy();
     /* 줄에는 W/O 생산 품목이 아니라 나간 자재 코드 — 다른 품목이 있으면 「외 n」, 없으면 코드만(시안 ⑤). */

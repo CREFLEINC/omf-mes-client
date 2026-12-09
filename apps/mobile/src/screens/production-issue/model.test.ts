@@ -131,7 +131,7 @@ const conflict = (status: number, body: unknown) =>
   new WholeLotRequestError({ kind: 'http', status }, status, body);
 
 describe('M-01-16 자재 요약', () => {
-  it('US2-1 · FR-021 품목마다 요청 · 집음 · 집을 양(0 아래는 0) · 출고 예정 · 초과 · 다 집음', () => {
+  it('US2-1 · FR-021 품목마다 요청 · 집음 · 피킹할 수량(0 아래는 0) · 출고 예정 · 초과 · 피킹 완료', () => {
     const rows = itemRowsOf([
       item({
         pickedQty: 180,
@@ -159,7 +159,7 @@ describe('M-01-16 자재 요약', () => {
     ]);
   });
 
-  it('US2-2 집은 LOT 은 LOT 마다 한 덩이(여러 위치면 위치를 잇고 수량을 더한다), 추천 외 표시', () => {
+  it('US2-2 피킹한 LOT 은 LOT 마다 한 덩이(여러 위치면 위치를 잇고 수량을 더한다), 추천 외 표시', () => {
     const C1 = line({
       pickingLineId: 9,
       lotId: 103,
@@ -191,7 +191,7 @@ describe('M-01-16 자재 요약', () => {
     ]);
   });
 
-  it('추천 LOT 은 집지 않은 추천 줄만 품목 순 · 순위 순, 다 집은 자재의 추천 LOT 은 숨긴다', () => {
+  it('추천 LOT 은 피킹하지 않은 추천 줄만 품목 순 · 순위 순, 다 피킹한 자재의 추천 LOT 은 숨긴다', () => {
     const lots = recommendedLotsOf(
       [S2, B, { ...A, pickedQty: 100 }, S1],
       [item({ fullyPicked: false }), PAD],
@@ -207,7 +207,7 @@ describe('M-01-16 자재 요약', () => {
     ).toEqual(['SP-1']);
   });
 
-  it('#469 집을 LOT 없음은 서버 값 그대로 · 지금 집을 수 없는 추천 LOT(pickable 거짓)은 추천 목록에서 숨긴다', () => {
+  it('#469 피킹할 LOT 없음은 서버 값 그대로 · 지금 피킹할 수 없는 추천 LOT(pickable 거짓)은 추천 목록에서 숨긴다', () => {
     expect(
       itemRowsOf([item({ fullyPicked: true, noLotLeft: true })]).map((row) => [
         row.fullyPicked,
@@ -226,7 +226,7 @@ describe('M-01-16 자재 요약', () => {
 });
 
 describe('M-01-16 출고 완료 단추 상태', () => {
-  it('US3-1 · US3-2 · US3-3 피킹 0건 / 다 집음 / 덜 집음 — 어느 것이든 누를 수 있다', () => {
+  it('US3-1 · US3-2 · US3-3 피킹 0건 / 피킹 완료 / 덜 집음 — 어느 것이든 누를 수 있다', () => {
     expect(completeStateOf([A, B], [item(), PAD])).toBe('unpicked');
     expect(
       completeStateOf(
@@ -240,7 +240,7 @@ describe('M-01-16 출고 완료 단추 상태', () => {
     expect(completeStateOf([{ ...A, pickedQty: 100 }], [item(), PAD])).toBe('partial');
   });
 
-  it('US3-5 집은 LOT 을 모두 취소하면 피킹 0건으로 돌아간다', () => {
+  it('US3-5 피킹한 LOT 을 모두 취소하면 피킹 0건으로 돌아간다', () => {
     expect(completeStateOf([A, B], [item(), PAD])).toBe('unpicked');
   });
 });
@@ -290,7 +290,7 @@ describe('M-01-16 스캔 거절 문구', () => {
 });
 
 describe('M-01-16 선출 순서 경고', () => {
-  it('FR-010 집은 추천 LOT 보다 순위가 앞선 추천 LOT 이 남아 있으면 그 LOT 을 알린다(막지 않음)', () => {
+  it('FR-010 피킹한 추천 LOT 보다 순위가 앞선 추천 LOT 이 남아 있으면 그 LOT 을 알린다(막지 않음)', () => {
     expect(fifoWarningOf([S1, { ...S2, pickedQty: 40 }], 'SP-2')).toBe('SP-1');
     expect(fifoWarningOf([{ ...S1, pickedQty: 40 }, S2], 'SP-1')).toBeNull();
     /* 추천 외 LOT 은 「추천 LOT 외」 표시로 알린다 — 순서 경고는 추천 LOT 사이에서만. */
@@ -464,10 +464,11 @@ describe('M-01-16 목록 범위', () => {
     [31, { name: '1라인 생산창고', typeCode: 'PRODUCTION' }],
     [32, { name: '2라인 생산창고', typeCode: 'PRODUCTION' }],
     [11, { name: '자재창고', typeCode: 'MATERIAL' }],
+    [21, { name: '완제품창고', typeCode: 'PRODUCT' }],
   ]);
   const typeOf = (id: number) => types.get(id);
 
-  it('FR-020a 기기 창고가 생산 창고면 그 창고만 · 연결이 없으면 전체 · 자재창고면 안내', () => {
+  it('FR-020a 기기 창고가 생산 창고면 그 창고만 · 연결이 없으면 전체 · 생산 창고가 아니면 안내', () => {
     expect(listScopeOf({ warehouseId: 31, warehouseName: '1라인 생산창고' }, typeOf)).toEqual({
       kind: 'device',
       warehouseId: 31,
@@ -475,7 +476,13 @@ describe('M-01-16 목록 범위', () => {
     });
     expect(listScopeOf(null, typeOf)).toEqual({ kind: 'all' });
     expect(listScopeOf({ warehouseId: 11, warehouseName: '자재창고' }, typeOf)).toEqual({
-      kind: 'materialDevice',
+      kind: 'notProduction',
+      warehouseName: '자재창고',
+    });
+    /* 자재 창고만이 아니다 — 생산 창고가 아니면 모두 막고, 어느 창고인지 싣는다(PDA 사용성 점검 2-3). */
+    expect(listScopeOf({ warehouseId: 21, warehouseName: '완제품창고' }, typeOf)).toEqual({
+      kind: 'notProduction',
+      warehouseName: '완제품창고',
     });
     expect(listScopeOf(undefined, typeOf)).toEqual({ kind: 'loading' });
     /* 창고 마스터를 못 읽으면 기기 창고로 좁혀 보인다 — 막지 않는다. */

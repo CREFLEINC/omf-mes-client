@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router';
 import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { playErrorTone } from '../../patterns/error-tone';
+import { signal } from '../../patterns/scan-feedback';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { useItem } from '../../patterns/masters';
@@ -183,6 +184,7 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
         await enqueue(entry);
       } catch {
         setSaveFailed(true);
+        playErrorTone();
         return;
       }
 
@@ -198,6 +200,16 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
             : 'sent';
       const response = result?.responses.get(entry.idempotencyKey) as
         PutawayDirectResult | undefined;
+
+      /*
+       * 위치를 스캔하면 단추 없이 기록된다 — 그 결과를 소리 · 진동으로 알린다. 기록됨은 높은 음, 전송 대기는 가운데 음,
+       * 거절은 실패음이다. 전에는 실패음만 있어 조용하면 기록된 것인지 알 수 없었다.
+       */
+      if (outcome === 'rejected') {
+        playErrorTone();
+      } else {
+        signal(outcome === 'sent' ? 'confirm' : 'warn');
+      }
 
       onRecorded({
         key: entry.idempotencyKey,

@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { useTerminalCode } from '../../app/work-counts';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { UnregisterDevice } from '../device-registration/unregister';
+import { LANGUAGE_LABEL, LanguageSetting } from './language';
 import { ServerAddressSetting } from './server-address';
 import './screen.css';
 
@@ -14,7 +15,7 @@ const unregister = messages.deviceRegistration.signIn.unregister;
  * 설정. 작업 목록(홈) 앱바의 사번 칩 오른쪽 아이콘으로 들어온다(사용자 지시 2026-11-23, 홈 맨 아래
  * 단추에서 옮김).
  *
- * 드물게 쓰는 것을 모은다 - 서버 주소와 기기 등록 해제다. 사번 입력 화면에 두었을 때는 교대 때마다
+ * 드물게 쓰는 것을 모은다 - 서버 주소 · 앱 언어 · 기기 등록 해제다. 사번 입력 화면에 두었을 때는 교대 때마다
  * 눈에 걸렸다. 행은 홈의 업무 행과 같은 모양이다.
  */
 export const SettingsScreen = () => {
@@ -53,7 +54,22 @@ export const SettingsScreen = () => {
             </button>
           )}
         />
+        {/* 앱 언어 - 행 이름은 「언어 · Ngôn ngữ」로 어느 언어로 떠 있어도 같다(지금 언어를 못 읽어도 찾을 수 있게). */}
+        <LanguageSetting
+          trigger={(open, current) => (
+            <button type="button" className="settings__row" onClick={open}>
+              <span className="settings__icon">
+                <Icon name="language" size={24} />
+              </span>
+              <strong>{LANGUAGE_LABEL}</strong>
+              <span className="settings__value">{current}</span>
+              <Icon name="chevron_right" size={24} className="settings__chevron" />
+            </button>
+          )}
+        />
+        {/* 쓸 수 있는 기기다 - 보내지 못한 기록이 있으면 막고, 없으면 위 줄의 기기 코드를 입력해야 해제된다. */}
         <UnregisterDevice
+          guard={{ terminalCode }}
           trigger={(open) => (
             <button type="button" className="settings__row" onClick={open}>
               <span className="settings__icon">

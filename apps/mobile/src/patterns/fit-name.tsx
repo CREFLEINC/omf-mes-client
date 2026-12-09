@@ -14,18 +14,21 @@ const overflows = (box: HTMLElement): boolean => box.scrollWidth > box.clientWid
  * - 두 줄(방금 찍은 칸): `min` 까지 줄여도 넘치면 그 크기로 세 줄이 된다 - 자르지 않는다.
  * - 한 줄(표의 행): 「줄여서라도 한 줄로」 - `min` 까지 줄여도 넘칠 때만 CSS 말줄임이 끝을 줄인다. 전체 이름은 품목 시트에 있다.
  * - `whole`: 끝을 자르지 않는다(사용자 지시 2026-11-20 「줄여서라도 전체 다 표시」) - `min` 에서도 넘치면 말줄임 대신 다음 줄로.
+ * - `plain`: 낱말 조각으로 가르지 않고 글자 그대로 그린다 - 위치 코드 · LOT 번호처럼 실물 라벨과 한 자씩 대조하는 값.
  */
 export const FitName = ({
   text,
   min,
   lines = 2,
   whole = false,
+  plain = false,
   className,
 }: {
   text: string;
   min: number;
   lines?: 1 | 2;
   whole?: boolean;
+  plain?: boolean;
   className?: string;
 }) => {
   const ref = useRef<HTMLSpanElement>(null);
@@ -71,7 +74,7 @@ export const FitName = ({
 
   return (
     <span ref={ref} className={className}>
-      <Words text={text} />
+      {plain ? text : <Words text={text} />}
     </span>
   );
 };

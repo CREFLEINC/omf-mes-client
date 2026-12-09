@@ -7,7 +7,7 @@ import type {
 } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { useBackStep } from '../../patterns/back-step';
@@ -42,6 +42,7 @@ import {
   useInboundLotDetail,
   useReopenableLots,
 } from './queries';
+import { loadScannedLotIds } from '../inbound-receipt/today-cards';
 import { CloseSheet } from './close-sheet';
 import { DoneTable, OpenTable } from './close-tables';
 import '../../patterns/item-sheet.css';
@@ -123,6 +124,20 @@ export const InboundCloseScreen = () => {
   const [view, setView] = useState<View>({ kind: 'list' });
   const [tab, setTab] = useState<'open' | 'done'>('open');
   const [dialog, setDialog] = useState<Dialog>(null);
+  /* 이 기기에서 스캔한 입하 LOT 번호. 읽기 전에는 null. */
+  const [scannedIds, setScannedIds] = useState<Set<number> | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+
+    void loadScannedLotIds().then((ids) => {
+      if (alive) setScannedIds(ids);
+    });
+
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [actionError, setActionError] = useState<string | null>(null);
   /* 같은 틱에 두 번 누른 것을 막는다 — 상태는 다음 그리기에서야 바뀐다. */
   const busy = useRef(false);
@@ -218,7 +233,10 @@ export const InboundCloseScreen = () => {
     });
   };
 
-  /** [전체 마감] — 입하 중인 품목을 차례로. 하나라도 막히면 거기서 멈추고 까닭을 보인다(마감된 것은 목록이 보인다). */
+  /**
+   * [전체 마감] — 이 기기에서 스캔한 입하 중 품목을 차례로. 하나라도 막히면 거기서 멈추고 까닭을 보인다(마감된 것은
+   * 목록이 보인다).
+   */
   const confirmCloseAll = (targets: readonly InboundLot[]): void => {
     void run(async (workerNo) => {
       for (const lot of targets) {
@@ -392,6 +410,11 @@ export const InboundCloseScreen = () => {
 
   const done = reopenable.data ?? [];
   const loadError = closable.error ?? reopenable.error;
+  /*
+   * [전체 마감]이 닫는 것 - 입하 중인 품목 가운데 이 기기에서 스캔한 것만(PDA 사용성 점검 2-2). 목록은 공장 전체라
+   * 전에는 다른 작업자가 받고 있던 입하까지 함께 닫혔다.
+   */
+  const mine = receiving.filter((lot) => scannedIds?.has(lot.inboundLotId) === true);
 
   const openPanel = (
     <section className="inbound-close__section" aria-label={t.open.heading}>
@@ -401,10 +424,18 @@ export const InboundCloseScreen = () => {
             variant="outlined"
             size="sm"
             className="inbound-close__close-all"
-            aria-label={t.open.closeAllLabel(receiving.length, lotsOf(receiving))}
-            disabled={lockReason !== null || saving}
+            aria-label={t.open.closeAllLabel(mine.length, lotsOf(mine))}
+            /* 이 기기의 스캔 기록을 읽기 전에는 무엇을 닫을지 모른다. */
+            disabled={lockReason !== null || saving || scannedIds === null}
             onClick={() => {
               setActionError(null);
+
+              /* 닫을 것이 없으면 창을 띄우지 않고 까닭만 알린다 - 다른 기기에서 받은 것은 줄을 눌러 마감한다. */
+              if (mine.length === 0) {
+                toast.show({ variant: 'warning', description: t.open.closeAllNone });
+                return;
+              }
+
               setDialog({ kind: 'closeAll' });
             }}
           >
@@ -470,12 +501,26 @@ export const InboundCloseScreen = () => {
             setDialog(null);
           }}
           onProceed={() => {
-            confirmCloseAll(receiving);
+            confirmCloseAll(mine);
           }}
         >
-          <p className="inbound-close__text">
-            {`${t.closeAllDialog.summary(receiving.length, lotsOf(receiving))} ${t.closeAllDialog.body}`}
-          </p>
+          {/*
+            문장마다 줄을 가른다 - 이어 붙이면 좁은 창에서 무엇을 닫고 무엇이 남는지가 한 덩어리로 읽힌다. 낱말
+            사이에서만 꺾는다(「마감합니 / 다.」가 되지 않게).
+          */}
+          <div className="inbound-close__lines">
+            <p className="inbound-close__text">
+              <Words text={t.closeAllDialog.summary(mine.length, lotsOf(mine))} />
+            </p>
+            {receiving.length > mine.length ? (
+              <p className="inbound-close__text">
+                <Words text={t.closeAllDialog.others(receiving.length - mine.length)} />
+              </p>
+            ) : null}
+            <p className="inbound-close__text">
+              <Words text={t.closeAllDialog.body} />
+            </p>
+          </div>
         </ConfirmDialog>
       ) : null}
 

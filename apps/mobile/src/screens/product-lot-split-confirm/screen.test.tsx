@@ -157,7 +157,7 @@ describe('M-04-05 LOT 분리 확인', () => {
     expect(screen.queryByRole('region', { name: t.pair.label })).toBeNull();
   });
 
-  it('US3-2 · Q15 ② 새 LOT 먼저 → 두 칸, 새 LOT ✓, 「원래 LOT 라벨을 스캔하세요」(수량 70)', async () => {
+  it('US3-2 · Q15 ② 새 LOT 먼저 → 두 칸, 새 LOT ✓, 「원래 LOT 라벨을 스캔해 주세요」(수량 70)', async () => {
     const user = userEvent.setup();
     mount();
 

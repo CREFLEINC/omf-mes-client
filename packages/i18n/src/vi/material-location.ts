@@ -5,18 +5,23 @@ import type { Translated } from './translated';
 export const materialLocation: Translated<typeof ko.materialLocation> = {
   title: 'Kiểm tra vị trí vật tư',
   scan: {
-    label: 'Chờ quét',
+    label: 'Quét nhãn LOT vật tư',
     placeholder: 'Hãy quét nhãn LOT vật tư',
     manualEntry: 'Nhập tay',
     manualSubmit: 'Đưa vào',
+  },
+  head: {
+    item: 'Mặt hàng',
+    itemName: 'Tên mặt hàng',
+    lotNo: 'LOT No.',
   },
   lot: {
     noLot: '(không theo LOT)',
   },
   location: {
     title: 'Vị trí',
-    countSuffix: (count: number): string => `${String(count)} vị trí`,
-    depleted: '(đã hết)',
+    total: (count: number): string => `${String(count)} nơi`,
+    depleted: 'Đã hết',
     emptyTitle: 'Không có vị trí nào còn tồn kho',
     emptyDescription: 'LOT đã đăng ký nhưng hiện không có vị trí nào giữ tồn kho.',
   },
@@ -36,18 +41,12 @@ export const materialLocation: Translated<typeof ko.materialLocation> = {
     quantity: (amount: string): string => `Tạm giữ ${amount}`,
     releaseCondition: (condition: string): string => `Điều kiện gỡ: ${condition}`,
   },
-  nextScan: 'Quét tiếp',
   loading: 'Đang tra cứu',
-  notFound: {
-    title: 'LOT chưa được đăng ký',
-    description: (lotNo: string) => `Số vừa đọc ${lotNo} — hãy kiểm tra rồi quét lại.`,
-  },
+  notFound: (lotNo: string) => `LOT chưa được đăng ký. Số vừa đọc: ${lotNo}`,
   loadFailed: {
     title: 'Không tra cứu được',
     retry: 'Thử lại',
   },
-  invalidFormat: (read: string): string =>
-    `Không đúng định dạng số LOT vật tư (mã sản phẩm|số lượng|ngày|nhà cung cấp|số thứ tự). Giá trị đã đọc: ${read}`,
   offline: {
     title: 'Ngoại tuyến nên không tra cứu được',
     description: 'Không có dữ liệu lưu sẵn. Hãy thử lại khi có kết nối.',

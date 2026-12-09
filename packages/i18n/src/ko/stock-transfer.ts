@@ -20,7 +20,7 @@ export const stockTransfer = {
   unfinished: {
     legend: '도착이 남은 이동',
     loading: '도착이 남은 이동을 찾는 중입니다',
-    loadFailed: '도착이 남은 이동을 확인하지 못했습니다. 연결을 확인하세요.',
+    loadFailed: '도착이 남은 이동을 확인하지 못했습니다. 연결을 확인해 주세요.',
     none: '도착이 남은 이동이 없습니다',
     item: (no: string, count: number) => `${no} (${String(count)}건)`,
     resume: '이어서 하기',
@@ -34,9 +34,9 @@ export const stockTransfer = {
   tabs: { label: '재고 이동', send: '보내기', receive: '받기' },
   scan: {
     label: '자재 LOT 라벨 스캔',
-    prompt: '반출할 자재 LOT 라벨을 스캔하세요',
+    prompt: '반출할 자재 LOT 라벨을 스캔해 주세요',
     manualLabel: '직접 입력',
-    manualSubmit: '넣기',
+    manualSubmit: '입력',
     checking: '라벨을 확인하는 중입니다',
     /** 자재 LOT 이 아닌 값. 본문은 읽은 값. */
     unknown: '등록되지 않은 라벨입니다',
@@ -54,9 +54,9 @@ export const stockTransfer = {
      */
     legend: '반출 스캔',
     scanLabel: '반출 LOT 스캔',
-    scanPlaceholder: 'LOT QR을 스캔하세요',
+    scanPlaceholder: 'LOT QR을 스캔해 주세요',
     manualLabel: '직접 입력',
-    manualSubmit: '넣기',
+    manualSubmit: '입력',
     loading: 'LOT을 불러오는 중입니다',
     notFound: (code: string) => `${code} LOT을 찾지 못했습니다`,
     loadFailed: '자재 LOT을 확인하지 못했습니다. 연결 상태를 확인해 주세요.',
@@ -65,7 +65,7 @@ export const stockTransfer = {
     noStock: '옮길 재고가 없는 자재입니다',
     /** 반출만 되고 아직 도착하지 않은 LOT — 또 내면 앞 이동의 도착이 뺄 재고를 잃는다. */
     inTransit: '아직 도착하지 않은 자재입니다',
-    inTransitWhy: '[받기]에서 도착 처리한 뒤 옮기세요.',
+    inTransitWhy: '[받기]에서 도착 처리한 뒤 옮겨 주세요.',
     /*
      * 재고가 없는 것과 사업장을 못 정한 것을 가른다. 앞의 것은 셈이 틀린 것이고 뒤의 것은
      * 창고 마스터가 덜 선 것이라, 현장이 할 일이 서로 다르다.
@@ -82,9 +82,9 @@ export const stockTransfer = {
     previousLine: '앞 라인',
     nextLine: '다음 라인',
     qtyLabel: (name: string) => `${name} 반출 수량`,
-    remove: '빼기',
+    remove: '삭제',
     problem: {
-      notNumber: '수량을 숫자로 적으세요',
+      notNumber: '수량을 숫자로 입력해 주세요',
       notPositive: '수량은 0보다 커야 합니다',
       overStock: (limit: string) => `재고 ${limit} 을(를) 넘을 수 없습니다`,
     },
@@ -100,14 +100,14 @@ export const stockTransfer = {
      * 위치는 받는 쪽이 도착할 때 찍는다.
      */
     warehouseLabel: '도착 창고',
-    warehousePlaceholder: '창고를 고르세요',
-    warehouseLoadFailed: '창고 목록을 불러오지 못했습니다. 연결을 확인하세요.',
+    warehousePlaceholder: '창고를 선택해 주세요',
+    warehouseLoadFailed: '창고 목록을 불러오지 못했습니다. 연결을 확인해 주세요.',
     arrivedScanLabel: '도착 위치 스캔',
-    scanPlaceholder: '위치 QR을 스캔하세요',
+    scanPlaceholder: '위치 QR을 스캔해 주세요',
     manualLabel: '직접 입력',
-    manualSubmit: '넣기',
+    manualSubmit: '입력',
     loading: '위치를 불러오는 중입니다',
-    loadFailed: '도착 창고의 위치를 불러오지 못했습니다. 연결을 확인하세요.',
+    loadFailed: '도착 창고의 위치를 불러오지 못했습니다. 연결을 확인해 주세요.',
     /** 어느 창고에도 없는 코드 — 위치 코드는 모든 창고를 통틀어 찾는다(사용자 지적 2026-12-02). */
     notFound: (code: string) => `${code} 위치는 등록되어 있지 않습니다`,
     /** 이어서 하기(도착) — 이동의 도착 창고가 아닌 창고의 위치를 스캔했다. */
@@ -150,12 +150,12 @@ export const stockTransfer = {
   /** 바닥 단추 — 담은 자재 수를 함께(시안 A 「반출 (3건)」). */
   submitShip: (count: number) => (count === 0 ? '반출' : `반출 (${String(count)}건)`),
   submitArrive: '이동 완료',
-  noWorker: '사번을 먼저 확인하세요',
-  noLine: '반출할 LOT을 스캔하고 수량을 적으세요',
+  noWorker: '사번을 먼저 확인해 주세요',
+  noLine: '반출할 LOT을 스캔하고 수량을 입력해 주세요',
   /** 단말 보관소가 거절한 경우. 적은 것이 어디에도 없으므로 기록되지 않았다고 말한다. */
   saveFailed: {
     title: '이동을 저장하지 못했습니다',
-    description: '기록되지 않았습니다. 다시 시도하세요.',
+    description: '기록되지 않았습니다. 다시 시도해 주세요.',
   },
   shipped: {
     title: '반출했습니다',
@@ -164,12 +164,12 @@ export const stockTransfer = {
     title: '이동을 마쳤습니다',
   },
   held: {
-    title: '이동을 전송 대기에 넣었습니다',
+    title: '이동을 전송 대기에 저장했습니다',
     description: '연결되면 보냅니다. 반출과 도착은 순서대로 나갑니다.',
   },
   rejected: {
     title: '이동을 전송하지 못했습니다',
-    description: '전송 실패한 기록에서 사유를 확인하세요. ',
+    description: '전송 실패한 기록에서 사유를 확인해 주세요. ',
     action: '전송 실패한 기록 보기',
   },
   another: '다음 이동',
@@ -179,12 +179,12 @@ export const stockTransfer = {
    */
   result: {
     /** 담은 결과 알림(문장 · ✕ 닫기, 사용자 지시 2026-12-02). 자재 LOT 번호는 적지 않는다. */
-    added: (itemCode: string, qty: string) => `${itemCode} ${qty} 반출 목록에 담았습니다`,
-    duplicate: (no: number) => `이미 담은 자재입니다 (No ${String(no)})`,
+    added: (itemCode: string, qty: string) => `${itemCode} ${qty} 반출 목록에 추가했습니다`,
+    duplicate: (no: number) => `이미 추가된 자재입니다 (No ${String(no)})`,
   },
   /** 담은 자재 표 — No · 품목 · 수량, 한 줄(시안 A). 수량은 재고 전량으로 채워 둔다(사용자 결정 2026-11-20). */
   tally: {
-    title: '담은 자재',
+    title: '반출 목록',
     total: (count: number) => `${String(count)}건`,
     columns: { no: 'No', item: '품목', qty: '수량' },
     open: (itemCode: string, lotNo: string) => `${itemCode} ${lotNo} 열기`,
@@ -200,7 +200,7 @@ export const stockTransfer = {
       onHand: '재고',
       qty: '반출 수량',
     },
-    remove: '목록에서 빼기',
+    remove: '목록에서 삭제',
   },
   /** 보낼 곳을 정하면 맨 위 한 줄로 접는다. */
   destination: {

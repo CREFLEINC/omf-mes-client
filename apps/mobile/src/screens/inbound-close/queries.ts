@@ -18,7 +18,7 @@ export const inboundCloseKeys = {
   detail: (id: number | null) => ['inbound-close', 'detail', id] as const,
 };
 
-/** 한 쪽에 받는 건수 — 공장 하나의 입하 중 · 마감 취소 가능 건은 이보다 적다. */
+/** 한 쪽에 받는 건수. 넘으면 다음 쪽을 이어 받는다. */
 const PAGE_SIZE = 100;
 
 const listOf = async (
@@ -26,13 +26,26 @@ const listOf = async (
   plantId: number,
   condition: { closable: true } | { reopenable: true },
 ): Promise<InboundLot[]> => {
-  const data = await runRequest(() =>
-    client.GET('/logistics/inbound-lots', {
-      params: { query: { plantId, ...condition, size: PAGE_SIZE } },
-    }),
-  );
+  /*
+   * 끝 쪽까지 받는다. 한 쪽만 받으면 100건 뒤의 입하는 목록에 없어 마감할 길이 없고, [전체 마감]도 보이는 것만
+   * 닫는다(PDA 사용성 점검 3-8).
+   */
+  const items: InboundLot[] = [];
 
-  return data.items;
+  for (let page = 1; ; page += 1) {
+    const data = await runRequest(() =>
+      client.GET('/logistics/inbound-lots', {
+        params: { query: { plantId, ...condition, page, size: PAGE_SIZE } },
+      }),
+    );
+
+    items.push(...data.items);
+
+    /* 빈 쪽도 끝으로 본다. 전체 건수만 믿으면 그 값이 틀렸을 때 영원히 돈다. */
+    if (data.items.length === 0 || items.length >= data.page.total) {
+      return items;
+    }
+  }
 };
 
 /** 입하 중(마감 대상) — `closable=true`. */

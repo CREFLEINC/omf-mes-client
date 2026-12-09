@@ -15,14 +15,19 @@ export const inboundClose = {
    */
   tabsLabel: '입하 마감 목록',
   /**
-   * 입하 중 탭. 건수는 적지 않는다(사용자 지시 2026-11-23, 「(마감 대상) N」을 걷음). 표 위 오른쪽 [전체 마감]이 입하 중인
-   * 품목을 모두 마감한다. 「마감 취소됨」 칩은 두지 않는다.
+   * 입하 중 탭. 건수는 적지 않는다(사용자 지시 2026-11-23, 「(마감 대상) N」을 걷음). 표 위 오른쪽 [전체 마감]은 입하 중인
+   * 품목 가운데 이 기기에서 스캔한 것을 모두 마감한다 — 목록은 공장 전체라 다른 작업자가 받고 있던 입하까지 닫혔다
+   * (PDA 사용성 점검 2-2, 사용자 결정 2026-12-10). 다른 기기에서 받은 품목은 줄을 눌러 하나씩 마감한다.
+   * 「마감 취소됨」 칩은 두지 않는다.
    */
   open: {
     heading: '입하 중',
     empty: '마감할 입하 LOT가 없습니다',
     closeAll: '전체 마감',
-    closeAllLabel: (items: number, lots: number) => `입하 중 ${items}품목 ${lots}개 전체 마감`,
+    closeAllLabel: (items: number, lots: number) =>
+      `이 기기에서 스캔한 ${items}품목 ${lots}개 전체 마감`,
+    /** 이 기기에서 스캔한 것이 하나도 없을 때 [전체 마감]을 누르면. */
+    closeAllNone: '이 기기에서 스캔한 입하가 없습니다',
   },
   /**
    * 입하 완료 탭. 줄은 마감 시각 · 품목 · 개수 · 수량 · [취소]만(사용자 지시 2026-11-23). 「마감 취소 가능 N」 · 까닭 칩
@@ -37,8 +42,12 @@ export const inboundClose = {
   },
   /** [전체 마감] 확인 창 · 결과. */
   closeAllDialog: {
-    title: '입하 중인 품목을 모두 마감할까요?',
-    summary: (items: number, lots: number) => `${items}품목 ${lots}개를 마감합니다.`,
+    /** 360dp 창 제목은 한 줄에 열여섯 자쯤 들어간다 - 「이 기기에서」는 본문 첫 문장이 말한다. */
+    title: '스캔한 품목을 모두 마감할까요?',
+    summary: (items: number, lots: number) =>
+      `이 기기에서 스캔한 ${items}품목 ${lots}개를 마감합니다.`,
+    /** 다른 기기에서 받은 품목이 함께 입하 중일 때 — 그것은 닫지 않는다고 알린다. */
+    others: (items: number) => `다른 기기에서 받은 ${items}품목은 남습니다.`,
     body: '마감하면 더 받거나 해제할 수 없고, 검사가 필요한 품목은 IQC 요청이 생깁니다.',
     cancel: '취소',
     proceed: '전체 마감',
@@ -76,7 +85,7 @@ export const inboundClose = {
     package: (unit: string, count: number) => ` · ${unit} ${String(count)}`, // ui-check-ignore: C-13 설계 확정 표기 「1,000 EA · 봉지 10」(screens/M-01-01.md)
     close: '마감',
     loading: '입하 LOT를 불러오는 중입니다',
-    gone: '이 입하 LOT는 이미 마감됐거나 없어졌습니다. 목록으로 돌아가세요.',
+    gone: '이 입하 LOT는 이미 마감됐거나 없어졌습니다. 목록으로 돌아가 주세요.',
   },
   unregisterDialog: {
     title: '자재 관리 LOT 등록을 해제할까요?',
@@ -137,12 +146,12 @@ export const inboundClose = {
   errors: {
     conflict: '다른 기기에서 먼저 바꿨습니다. 목록을 다시 불러왔습니다.',
     stateLocked: '이 입하 LOT는 그사이 상태가 바뀌었습니다. 목록을 다시 불러왔습니다.',
-    failed: '저장하지 못했습니다. 연결을 확인한 뒤 다시 하세요.',
+    failed: '저장하지 못했습니다. 연결을 확인한 뒤 다시 해 주세요.',
     loadFailed: '입하 LOT 목록을 불러오지 못했습니다.',
     retry: '다시 불러오기',
   },
   /** 온라인에서만 쓴다(screens/M-01-03.md). */
   offline: '오프라인 — 입하 마감·해제·마감 취소는 연결된 뒤에 할 수 있습니다', // ui-check-ignore: C-13 동작 이름 나열(screens/M-01-03.md 「온라인에서만」)
   noWorker: '사번을 확인한 뒤 할 수 있습니다',
-  noPlant: '이 기기의 공장을 알 수 없어 목록을 불러오지 않습니다. 기기 등록을 확인하세요.',
+  noPlant: '이 기기의 공장을 알 수 없어 목록을 불러오지 않습니다. 기기 등록을 확인해 주세요.',
 } as const;

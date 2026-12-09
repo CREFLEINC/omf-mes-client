@@ -10,6 +10,13 @@ export const LOCALES = { ko, vi } as const;
 
 export type Locale = keyof typeof LOCALES;
 
+/**
+ * 언어 이름과 「언어」라는 낱말 — 그 언어의 글자로 적는다. 묶음(문구)에 두지 않는 까닭: 지금 화면의 언어를 못 읽는
+ * 사람이 언어를 바꾸는 자리라, 어느 묶음이 켜져 있어도 자기 언어의 글자가 보여야 한다.
+ */
+export const LOCALE_NAMES: Record<Locale, string> = { ko: '한국어', vi: 'Tiếng Việt' };
+export const LOCALE_WORD: Record<Locale, string> = { ko: '언어', vi: 'Ngôn ngữ' };
+
 const FALLBACK: Locale = 'ko';
 
 let active: Locale = FALLBACK;
@@ -40,8 +47,8 @@ export const activeLocale = (): Locale => active;
  * 쓸 묶음을 정한다.
  *
  * ⛔ 화면 모듈을 싣기 전에 부른다. 화면 33곳이 `const t = messages.xxx` 로 모듈이 실릴 때
- * 값을 붙잡으므로, 뒤에 부르면 이미 붙잡은 자리는 바뀌지 않는다. 세션 도중 바꿀 일은 없다 -
- * 기기 언어를 바꾸면 운영체제가 앱을 다시 띄운다.
+ * 값을 붙잡으므로, 뒤에 부르면 이미 붙잡은 자리는 바뀌지 않는다. 세션 도중에는 바꾸지 않는다 -
+ * 기기 언어를 바꾸면 운영체제가 앱을 다시 띄우고, 앱 설정에서 고르면 앱이 스스로 다시 뜬다.
  */
 export const setLocale = (locale: Locale): void => {
   active = locale;

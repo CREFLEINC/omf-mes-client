@@ -14,7 +14,7 @@ export const inboundReceipt = {
   scan: {
     label: '자재 관리 LOT 라벨',
     /** 화면에는 보이지 않는다 — 스캔 칸의 설명(화면 낭독기). */
-    prompt: '자재 관리 LOT 라벨을 스캔하세요',
+    prompt: '자재 관리 LOT 라벨을 스캔해 주세요',
     results: '스캔 결과',
     /** 알림 줄 오른쪽 ✕ — 그 줄을 지운다(사용자 지시 2026-11-18). */
     dismiss: '알림 지우기',
@@ -148,14 +148,14 @@ export const inboundReceipt = {
   },
   /** 다른 화면(품목 고르기 부품)이 함께 쓴다 — 지우지 않는다. */
   itemPicker: {
-    title: '품목 고르기',
+    title: '품목 선택',
     searchLabel: '품목 검색',
-    searchPlaceholder: '품목코드나 품목명을 적으세요',
+    searchPlaceholder: '품목코드나 품목명을 입력해 주세요',
     more: (rest: string) => `더보기 (+${rest})`,
     loading: '품목을 찾는 중입니다',
     empty: '찾은 품목이 없습니다',
-    failed: '품목을 찾지 못했습니다. 연결을 확인하세요.',
-    cancel: '고르지 않고 돌아가기',
+    failed: '품목을 찾지 못했습니다. 연결을 확인해 주세요.',
+    cancel: '선택하지 않고 돌아가기',
     toTop: '맨 위로',
   },
 } as const;

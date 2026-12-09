@@ -12,6 +12,7 @@ import { playErrorTone } from '../../patterns/error-tone';
 import { useLocationByCode, useLocations } from '../../patterns/locations';
 import { useItemCodes, useItemLabels } from '../../patterns/masters';
 import { FitName } from '../../patterns/fit-name';
+import { readLocal, writeLocal } from '../../patterns/local-store';
 import { signal } from '../../patterns/scan-feedback';
 import { ScanZone } from '../../patterns/scan-zone';
 import { referenceFromQuery, referenceLabel } from '../../patterns/reference';
@@ -24,7 +25,9 @@ import { useUnsavedGuard } from '../../patterns/unsaved-guard';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure, useQueryErrorOf } from '../../patterns/load-failure';
+import { useTerminalWarehouse } from '../putaway/queries';
 import {
+  CHOSEN_WAREHOUSE_KEY,
   useLocationItemIds,
   useLots,
   useProductLotByNo,
@@ -120,6 +123,67 @@ export const ProductReceiptScreen = () => {
   const warehouses = useWarehouses();
   const warehouse =
     (warehouses.data ?? []).find((each) => each.warehouseId === warehouseId) ?? null;
+
+  /*
+   * 입고 창고를 미리 넣어 둔다 — 지난번에 고른 창고, 없으면 이 기기에 지정된 창고. 전에는 화면에 들어올 때마다
+   * 창고를 다시 골라야 했다(PDA 사용성 점검 2-4). 사람이 고르거나 [바꾸기]를 누른 뒤에는 다시 넣지 않는다.
+   */
+  const terminalWarehouse = useTerminalWarehouse();
+  const warehouseTouched = useRef(false);
+  /* 지난번에 고른 창고. 아직 읽지 못했으면 undefined, 없으면 null. */
+  const [remembered, setRemembered] = useState<number | null | undefined>(undefined);
+
+  useEffect(() => {
+    let alive = true;
+
+    void readLocal(CHOSEN_WAREHOUSE_KEY)
+      .then((value) => {
+        const id = value === null ? Number.NaN : Number(value);
+
+        if (alive) setRemembered(Number.isSafeInteger(id) && id > 0 ? id : null);
+      })
+      .catch(() => {
+        if (alive) setRemembered(null);
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const terminalWarehouseId = terminalWarehouse?.warehouseId ?? null;
+
+  useEffect(() => {
+    const options = warehouses.data;
+
+    if (
+      warehouseTouched.current ||
+      warehouseId !== null ||
+      options === undefined ||
+      remembered === undefined
+    ) {
+      return;
+    }
+
+    /* 목록에 없는 창고(사용 중지 등)는 넣지 않는다 — 고르는 칸이 그대로 남는다. */
+    const next = [remembered, terminalWarehouseId].find(
+      (id) => id !== null && options.some((each) => each.warehouseId === id),
+    );
+
+    if (next !== undefined && next !== null) {
+      setWarehouseId(next);
+    }
+  }, [remembered, terminalWarehouseId, warehouseId, warehouses.data]);
+
+  const chooseWarehouse = (next: number | null): void => {
+    warehouseTouched.current = true;
+    setWarehouseId(next);
+    setScannedLocation(null);
+
+    if (next !== null) {
+      void writeLocal(CHOSEN_WAREHOUSE_KEY, String(next)).catch(() => undefined);
+    }
+  };
 
   const scannedLot = useProductLotByNo(scannedCode);
   const foundLot = scannedLot.data ?? null;
@@ -552,8 +616,7 @@ export const ProductReceiptScreen = () => {
             variant="outlined"
             size="sm"
             onClick={() => {
-              setWarehouseId(null);
-              setScannedLocation(null);
+              chooseWarehouse(null);
             }}
           >
             {t.warehouseChange}
@@ -576,15 +639,13 @@ export const ProductReceiptScreen = () => {
             size="xl"
             value={warehouseId === null ? null : String(warehouseId)}
             onChange={(value) => {
-              setWarehouseId(Number(value));
-              setScannedLocation(null);
+              chooseWarehouse(Number(value));
             }}
             options={(warehouses.data ?? []).map((each) => ({
               value: String(each.warehouseId),
               label: each.warehouseName,
             }))}
           />
-          <p className="product-receipt__note">{t.warehouse.hint}</p>
         </section>
       )}
 

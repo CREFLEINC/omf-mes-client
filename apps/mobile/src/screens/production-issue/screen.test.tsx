@@ -449,7 +449,7 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
     expect(query).toMatchObject({ wholeLot: 'true', statusCode: 'REGISTERED', warehouseId: '31' });
   });
 
-  it('FR-020a · T-4 연결이 없으면 창고별로 묶고 창고 고르기 — 고른 창고는 기기에 기억한다', async () => {
+  it('FR-020a · T-4 연결이 없으면 창고별로 묶고 창고 선택 — 선택한 창고는 기기에 기억한다', async () => {
     const user = userEvent.setup();
     mount({
       orders: [
@@ -494,17 +494,22 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: /PK-45/ })).toBeNull());
   });
 
-  it('FR-020a 자재창고 기기는 안내만 — 목록을 묻지 않는다', async () => {
+  /* 전에는 어느 창고든 「자재창고에 연결되어 있습니다」라고 했다 — 지정된 창고를 그대로 말한다(PDA 사용성 점검 2-3). */
+  it('FR-020a 생산 창고가 아닌 기기는 지정된 창고를 말하는 안내만 — 목록을 묻지 않는다', async () => {
     const { listQueries } = mount({ terminal: { warehouseId: 11, warehouseName: '자재창고' } });
 
-    expect(await screen.findByText(t.list.materialDeviceTitle)).toBeTruthy();
-    expect(screen.getByText(t.list.materialDeviceBody)).toBeTruthy();
+    expect(await screen.findByText('이 기기에 지정된 창고는 생산 창고가 아닙니다')).toBeTruthy();
+    expect(
+      screen.getByText(
+        '지정된 창고는 자재창고입니다. 생산창고 출고는 생산 창고가 지정된 기기에서 할 수 있습니다.',
+      ),
+    ).toBeTruthy();
     expect(listQueries).toHaveLength(0);
   });
 });
 
 describe('M-01-16 생산창고 출고 — 피킹', () => {
-  it('US2-1 · T-1 · T-3 라인을 고르지 않고 스캔하면 LOT 을 통째로 집고 집은 목록 · 집을 양이 바뀐다(수량 입력 없음)', async () => {
+  it('US2-1 · T-1 · T-3 라인을 선택하지 않고 스캔하면 LOT 을 통째로 집고 피킹한 목록 · 피킹할 수량이 바뀐다(수량 입력 없음)', async () => {
     const user = userEvent.setup();
     const { sent } = mount();
     await openOrder(user);
@@ -560,7 +565,7 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
     expect(sent[0]?.headers.get('X-Worker-No')).toBe('900028');
   });
 
-  it('US2-2 추천에 없는 같은 자재 LOT 도 집히고 「추천 LOT 외」 · 다 집음(초과)을 보인다, 남은 추천 LOT 은 사라진다', async () => {
+  it('US2-2 추천에 없는 같은 자재 LOT 도 집히고 「추천 LOT 외」 · 피킹 완료(초과)을 보인다, 남은 추천 LOT 은 사라진다', async () => {
     const user = userEvent.setup();
     mount();
     await openOrder(user);
@@ -587,7 +592,7 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
     expect(within(recommended).queryByText('ML-B')).toBeNull();
   });
 
-  it('US2-3 · US2-4 · US2-5 거절은 사유 문구 · 오류음, 집지 않는다', async () => {
+  it('US2-3 · US2-4 · US2-5 거절은 사유 문구 · 오류음, 피킹하지 않는다', async () => {
     const user = userEvent.setup();
     const reasons: Record<string, unknown> = {
       'X-ELSE': {
@@ -628,7 +633,7 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
     expect(tone.played).toBe(5);
   });
 
-  it('US2-6 이미 집은 LOT 을 다시 스캔하면 알리기만 하고 두 번 세지 않는다', async () => {
+  it('US2-6 이미 피킹한 LOT 을 다시 스캔하면 알리기만 하고 두 번 세지 않는다', async () => {
     const user = userEvent.setup();
     mount();
     await openOrder(user);
@@ -654,7 +659,7 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
     expect(tone.played).toBe(0);
   });
 
-  it('US2-7 집기 취소하면 그 LOT 이 빠지고 집을 양이 다시 는다', async () => {
+  it('US2-7 피킹 취소하면 그 LOT 이 빠지고 피킹할 수량이 다시 는다', async () => {
     const user = userEvent.setup();
     const { sent } = mount();
     await openOrder(user);
@@ -741,7 +746,7 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
     expect(within(sheet).getAllByRole('list')).toHaveLength(2);
   });
 
-  it('US3-2 다 집었으면 알림 없이 일반 확인 — 집은 LOT 만, confirmUnpicked 없이', async () => {
+  it('US3-2 다 집었으면 알림 없이 일반 확인 — 피킹한 LOT 만, confirmUnpicked 없이', async () => {
     const user = userEvent.setup();
     const { sent } = mount();
     await openOrder(user);
@@ -775,7 +780,7 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
     expect(sent.at(-1)?.body.businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   }, 15_000);
 
-  it('US3-3 출고 완료 단추는 덜 집어도 누를 수 있고, 누르면 막힘 안내 · 덜 집은 자재 · 다음 추천 LOT', async () => {
+  it('US3-3 출고 완료 단추는 덜 집어도 누를 수 있고, 누르면 막힘 안내 · 덜 피킹한 자재 · 다음 추천 LOT', async () => {
     const user = userEvent.setup();
     const { sent } = mount();
     await openOrder(user);
@@ -878,7 +883,7 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
     expect(await screen.findByText('출고할 LOT 이 없습니다')).toBeTruthy();
   });
 
-  it('FR-015 · T-5 집은 LOT 에 보류가 걸려 있으면 아무것도 출고하지 않고 LOT · 사유를 보인다', async () => {
+  it('FR-015 · T-5 피킹한 LOT 에 보류가 걸려 있으면 아무것도 출고하지 않고 LOT · 사유를 보인다', async () => {
     const user = userEvent.setup();
     mount({
       preview: () =>
@@ -927,7 +932,7 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
     expect(await screen.findByRole('button', { name: /PK-45/ })).toBeTruthy();
   });
 
-  it('FR-018 연결이 없으면 「연결된 뒤 다시 하세요」 — 스캔 · 출고 완료를 막고 대기열에 넣지 않는다', async () => {
+  it('FR-018 연결이 없으면 「연결된 뒤 다시 해 주세요」 — 스캔 · 출고 완료를 막고 대기열에 넣지 않는다', async () => {
     const user = userEvent.setup();
     const { sent } = mount();
     await openOrder(user);

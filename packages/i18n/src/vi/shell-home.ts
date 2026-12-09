@@ -12,7 +12,7 @@ export const shellHome: Translated<typeof ko.shellHome> = {
       label: 'Hiện trường sản xuất',
       summary: 'Nhập kho sản xuất · Chuyển công đoạn · Thiết bị',
     },
-    shipping: { label: 'Xuất thành phẩm', summary: 'Nhập thành phẩm · Lấy hàng · Đóng gói' },
+    shipping: { label: 'Xuất thành phẩm', summary: 'Nhập thành phẩm · Lấy hàng' },
     count: (count: number) => `${String(count)} màn hình`,
     open: (label: string) => `Xem công việc ${label}`,
   },
@@ -40,6 +40,11 @@ export const shellHome: Translated<typeof ko.shellHome> = {
     label: 'Cài đặt',
     device: 'Thiết bị',
     terminalCode: 'Mã thiết bị',
+    language: {
+      device: 'Theo ngôn ngữ thiết bị',
+      cancel: 'Hủy',
+      save: 'Lưu',
+    },
     server: {
       label: 'Địa chỉ máy chủ',
       change: 'Đổi địa chỉ',

@@ -19,8 +19,8 @@ export const temporaryPutaway = {
   record: '임시 적치',
   /** 지시는 앞 화면이 들고 온다. 이 화면이 따로 찾지 않는다. */
   noTask: {
-    title: '적치 지시를 가지고 오세요',
-    description: '적치 화면에서 지시를 고른 뒤에 오세요.',
+    title: '적치 지시를 가지고 와 주세요',
+    description: '적치 화면에서 지시를 선택한 뒤에 와 주세요.',
     action: '적치로 가기',
   },
   task: {
@@ -49,11 +49,11 @@ export const temporaryPutaway = {
   location: {
     legend: '임시 위치',
     scanLabel: '임시 위치 코드 스캔',
-    scanPlaceholder: '위치 라벨을 스캔하세요',
-    pickLabel: '목록에서 고르기',
-    pickPlaceholder: '위치를 고르세요',
+    scanPlaceholder: '위치 라벨을 스캔해 주세요',
+    pickLabel: '목록에서 선택',
+    pickPlaceholder: '위치를 선택해 주세요',
     loading: '위치를 불러오는 중입니다',
-    loadFailed: '위치를 확인할 수 없습니다. 연결을 확인하세요.',
+    loadFailed: '위치를 확인할 수 없습니다. 연결을 확인해 주세요.',
     none: '이 창고에 등록된 위치가 없습니다',
     notFound: (code: string) => `${code} 위치를 이 창고에서 찾지 못했습니다`,
     chosen: (code: string, name: string) => `${code} ${name}`,
@@ -63,7 +63,7 @@ export const temporaryPutaway = {
     manual: '직접 입력',
     manualSubmit: '입력한 위치로',
     /** 「임시 적치 등록」이 잠긴 이유(공유계약 G-1) — 자리가 아직 없다. */
-    locked: '임시 위치를 스캔하거나 목록에서 고르면 진행합니다',
+    locked: '임시 위치를 스캔하거나 목록에서 선택하면 진행합니다',
   },
   reason: {
     legend: '적치 사유',
@@ -71,10 +71,10 @@ export const temporaryPutaway = {
     loading: '사유를 불러오는 중입니다',
     loadFailed: '사유를 불러오지 못했습니다',
     /** 값이 없으면 고를 것이 없다. 비고로 적게 두고 그 사실을 말한다. */
-    empty: '고를 사유가 아직 없습니다. 비고에 적으세요.',
+    empty: '선택할 사유가 아직 없습니다. 비고에 입력해 주세요.',
     remarksLabel: '비고',
     /** 서버가 둘 다 비면 막는다. 무엇이 있어야 하는지를 먼저 말한다. */
-    needsOne: '사유를 고르거나 비고를 적으세요',
+    needsOne: '사유를 선택하거나 비고를 입력해 주세요',
   },
   submit: '임시 적치 등록',
   sent: {
@@ -83,20 +83,20 @@ export const temporaryPutaway = {
     description: '정위치로 옮기는 것은 이 화면에서 하지 않습니다.',
   },
   queued: {
-    title: '임시 적치를 전송 대기에 넣었습니다',
+    title: '임시 적치를 전송 대기에 저장했습니다',
     description: '연결되면 보냅니다. 아직 보내지 않았습니다.',
   },
   rejected: {
     title: '임시 적치를 전송하지 못했습니다',
-    description: '전송 실패한 기록에서 사유를 확인하세요. ',
+    description: '전송 실패한 기록에서 사유를 확인해 주세요. ',
     action: '전송 실패한 기록 보기',
   },
   /** 단말 보관소가 거절한 경우. 적은 것이 어디에도 없으므로 기록되지 않았다고 말한다. */
   saveFailed: {
     title: '임시 적치를 저장하지 못했습니다',
-    description: '기록되지 않았습니다. 다시 시도하세요.',
+    description: '기록되지 않았습니다. 다시 시도해 주세요.',
   },
-  noWorker: '사번을 먼저 확인하세요',
+  noWorker: '사번을 먼저 확인해 주세요',
   done: '적치 화면으로',
   /**
    * 피처 009 — LOT 모드. M-01-05 의 적치 대기 LOT 화면 [임시 적치]가 LOT 을 넘겨 연다. 위치 없이 창고만 고르고,
@@ -105,15 +105,15 @@ export const temporaryPutaway = {
   lot: {
     /** M-01-05 LOT 화면의 단추. */
     open: '임시 적치',
-    notice: '위치 없이 고른 창고의 「창고 전체」 위치로 입고합니다.',
+    notice: '위치 없이 선택한 창고의 「창고 전체」 위치로 입고합니다.',
     warehouseLegend: '창고',
     designatedCount: (count: string) => `지정 위치 ${count}곳`,
     noDesignated: '이 품목 지정 위치 없음',
     /** 불량 LOT 은 불량창고만 고른다(US4-4). */
-    defectOnly: '불량 LOT 은 불량창고만 고를 수 있습니다.',
-    none: '고를 수 있는 창고가 없습니다',
+    defectOnly: '불량 LOT 은 불량창고만 선택할 수 있습니다.',
+    none: '선택할 수 있는 창고가 없습니다',
     chosen: (warehouse: string, qty: string) => `${warehouse}, 창고 전체 위치에 ${qty}`,
-    locked: '창고를 고르면 진행합니다',
+    locked: '창고를 선택하면 진행합니다',
     /** 등록 뒤 — LOT → 창고. */
     row: (lotNo: string, warehouse: string, qty: string) =>
       `${lotNo} → ${warehouse}, 창고 전체 ${qty}`,

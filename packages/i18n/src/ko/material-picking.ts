@@ -15,11 +15,11 @@ export const materialPicking = {
     /* 담당자로 좁히지 않는다. 내 것이라 부르면 남의 지시를 집을 때 화면이 거짓을 말한다. */
     legend: '피킹 지시',
     loading: '피킹 지시를 불러오는 중입니다',
-    loadFailed: '피킹 지시를 확인할 수 없습니다. 연결을 확인하세요.',
+    loadFailed: '피킹 지시를 확인할 수 없습니다. 연결을 확인해 주세요.',
     none: '피킹할 지시가 없습니다',
     /** 라인의 집은 양이 출고 뒤에도 그대로라, 막지 않으면 같은 수량이 한 번 더 나간다. */
     closed: '이미 출고가 끝난 지시입니다. 다시 내보낼 수 없습니다.',
-    change: '다른 지시 고르기',
+    change: '다른 지시 선택',
     /** 계약은 코드만 내린다. 표시명은 공통코드가 내리고, 못 받으면 코드를 그대로 보인다. */
     type: (name: string) => `유형 ${name}`,
     /** 집은 것을 어디로 가져가는가. 말하지 않으면 그 자리가 사람의 기억에만 남는다. */
@@ -30,8 +30,9 @@ export const materialPicking = {
      * 끊긴 것과 서버가 없다고 답한 것을 가른다. 앞은 자리를 옮기면 풀리고 뒤는 옮겨도
      * 그대로다 - 뭉뚱그리면 될 일 없는 이동을 시킨다.
      */
-    destinationOffline: '도착 위치를 확인할 수 없습니다. 연결을 확인하세요.',
-    destinationUnknown: '도착 위치를 확인하지 못했습니다. 연결 문제가 아니니 담당자에게 알리세요.',
+    destinationOffline: '도착 위치를 확인할 수 없습니다. 연결을 확인해 주세요.',
+    destinationUnknown:
+      '도착 위치를 확인하지 못했습니다. 연결 문제가 아니니 담당자에게 알려 주세요.',
     /** 지시 목록 표(사용자 결정 2026-12-02 시안 B) — No · 지시 번호 · 유형 한 줄. */
     columns: { no: 'No', order: '지시 번호', type: '유형' },
     /** 줄을 누르면 그 지시를 연다 — 낭독 이름. */
@@ -44,7 +45,7 @@ export const materialPicking = {
     /** 분모에 들어가지만 집을 수 없는 라인. 남은 수가 안 줄어 보이는 까닭을 말한다. */
     heldCount: (count: string) => `보류 ${count}`,
     loading: '라인을 불러오는 중입니다',
-    loadFailed: '라인을 확인할 수 없습니다. 연결을 확인하세요.',
+    loadFailed: '라인을 확인할 수 없습니다. 연결을 확인해 주세요.',
     none: '이 지시에 라인이 없습니다',
     planned: (planned: string, picked: string) => `요청 ${planned} / 피킹 ${picked}`,
     /* 담긴 것은 아직 서버에 없다. 끝난 것으로 보이면 같은 라인을 다시 집는다. */
@@ -78,8 +79,8 @@ export const materialPicking = {
   /** 지금 줄 카드 — 품목코드 · 위치, − 수량 + , 환산 「= 100 KG (25 KG × 4)」(시안 B). */
   card: {
     label: '지금 피킹하는 라인',
-    minus: '수량 하나 빼기',
-    plus: '수량 하나 더하기',
+    minus: '수량 1 감소',
+    plus: '수량 1 증가',
     conversion: (base: string, per: string, count: string) => `= ${base} (${per} × ${count})`,
   },
   /**
@@ -95,9 +96,9 @@ export const materialPicking = {
   scan: {
     legend: 'LOT 스캔',
     label: 'LOT 번호',
-    placeholder: 'LOT 라벨을 스캔하세요',
+    placeholder: 'LOT 라벨을 스캔해 주세요',
     manualLabel: '직접 입력',
-    manualSubmit: '넣기',
+    manualSubmit: '입력',
     /** 계획과 다른 LOT 을 집으면 서버도 막는다. 눌러 보고 알게 두지 않는다. */
     mismatch: (expected: string) => `이 라인의 LOT이 아닙니다 (${expected})`,
     /** 지시의 어느 줄에도 없는 LOT 라벨. */
@@ -115,7 +116,7 @@ export const materialPicking = {
   qty: {
     label: '출고 수량',
     problem: {
-      notNumber: '수량을 숫자로 적으세요',
+      notNumber: '수량을 숫자로 입력해 주세요',
       notPositive: '수량은 0보다 커야 합니다',
       overPlanned: (limit: string) => `남은 요청 ${limit} 을(를) 넘을 수 없습니다`,
     },
@@ -145,7 +146,7 @@ export const materialPicking = {
     after: (stock: string) => `피킹하면 남는 재고 ${stock}`,
     log: (entered: string, stock: string) => `피킹 ${entered} → 남은 재고 ${stock}`,
     problem: {
-      notInteger: (unit: string) => `${unit} 수는 정수로 넣으세요`,
+      notInteger: (unit: string) => `${unit} 수는 정수로 입력해 주세요`,
       overPackages: (unit: string, count: string) => `남은 ${unit} ${count}을(를) 넘을 수 없습니다`,
       overPlanned: (limit: string) => `남은 요청 ${limit} 을(를) 넘을 수 없습니다`,
     },
@@ -163,16 +164,16 @@ export const materialPicking = {
    * 값을 소리 없이 보내는 것과 같아, 사람이 고르게 하고 왜 고르는지를 적는다.
    */
   issueTypeLabel: '출고 유형',
-  issueTypePlaceholder: '출고 유형을 고르세요',
+  issueTypePlaceholder: '출고 유형을 선택해 주세요',
   /* 생산에 넣을 자재를 내보내는 자리다. 고객이 그 값을 지웠을 때만 고르게 한다. */
-  issueTypeNote: '생산 투입 유형이 없어 담당자가 고릅니다.',
+  issueTypeNote: '생산 투입 유형이 없어 담당자가 선택합니다.',
   issueTypeLoadFailed: '출고 유형을 불러오지 못했습니다',
-  noIssueType: '고를 수 있는 출고 유형이 없습니다. 관리자에게 문의하세요.',
+  noIssueType: '선택할 수 있는 출고 유형이 없습니다. 관리자에게 문의해 주세요.',
   /* 담긴 것을 끝난 것으로 말하지 않는다. 거부를 조용히 넘기면 왜 안 집혔는지 알 수 없다. */
   pickOutcome: {
     sent: { title: '피킹을 기록했습니다', description: '' },
     queued: {
-      title: '피킹을 전송 대기에 넣었습니다',
+      title: '피킹을 전송 대기에 저장했습니다',
       description: '연결되면 보냅니다. 아직 보내지 않았습니다.',
     },
     rejected: {
@@ -181,7 +182,7 @@ export const materialPicking = {
     },
   },
   /* 단말 보관소가 차면 담기 자체가 실패한다. 조용히 넘기면 적은 것이 어디에도 없다. */
-  saveFailed: '이 기기에 저장하지 못했습니다. 저장 공간을 확인하고 다시 시도하세요.',
+  saveFailed: '이 기기에 저장하지 못했습니다. 저장 공간을 확인하고 다시 시도해 주세요.',
   /* 서버는 출고 뒤에도 집은 양을 그대로 내려준다. 남은 것이 없다는 말을 화면이 대신 한다. */
   /** 계획까지 다 집어 내보낸 경우. **지시가 끝났다**는 뜻이다. */
   allIssued: '이 지시에서 내보낼 것이 남아 있지 않습니다.',
@@ -193,15 +194,15 @@ export const materialPicking = {
    * 남은 것은 **라인 건수**로 센다 — 라인마다 단위가 달라 수량 합계는 뜻이 서지 않는다.
    */
   allPickedIssued: (unpickedLines: number): string =>
-    `집어 둔 수량은 모두 출고했습니다. 아직 피킹이 필요한 라인이 ${String(unpickedLines)}건 남아 있습니다. 다시 피킹한 후 확정해주세요.`,
+    `피킹한 수량은 모두 출고했습니다. 아직 피킹이 필요한 라인이 ${String(unpickedLines)}건 남아 있습니다. 다시 피킹한 후 확정해 주세요.`,
   /* 담긴 출고는 서버가 아직 몰라 조회로 드러나지 않는다. 또 확정하면 재고가 두 번 깎인다. */
   issueQueued: '이 지시의 출고가 이미 전송 대기 중입니다. 연결되면 보냅니다.',
   /* 셸이 배경으로 보내다 거부당한 건은 화면이 스스로 본 적이 없다. 그래도 사유는 보여야 한다. */
   returned: {
     title: (count: string) => `이 지시에서 전송 실패한 건 ${count}`,
-    description: '보냈지만 등록되지 않았습니다. 사유를 확인하세요. ',
+    description: '보냈지만 등록되지 않았습니다. 사유를 확인해 주세요. ',
   },
-  noWorker: '사번을 먼저 확인하세요',
+  noWorker: '사번을 먼저 확인해 주세요',
   sent: {
     title: '출고를 확정했습니다',
     issueNo: (goodsIssueNo: string): string => `출고번호 ${goodsIssueNo}`,
@@ -209,11 +210,12 @@ export const materialPicking = {
      * 부분 출고한 줄은 서버가 분할 LOT 으로 바꿔 냈다(008 · omf-all-around#289). 떼어 낸 봉지에 붙일 라벨은
      * POP(P-01-02)에서 찍는다 — 출고 QR 은 더 발행하지 않는다.
      */
-    splitHead: (count: number): string => `분할 LOT ${String(count)}개 — POP 에서 라벨을 찍으세요`,
+    splitHead: (count: number): string =>
+      `분할 LOT ${String(count)}개 — POP 에서 라벨을 출력해 주세요`,
     splitLegend: '원래 LOT → 분할 LOT',
   },
   queued: {
-    title: '출고를 전송 대기에 넣었습니다',
+    title: '출고를 전송 대기에 저장했습니다',
     /*
      * 되돌릴 수 없는 실물 이동이라 담긴 것을 끝난 것으로 말하지 않는다. 서버가 거부하면
      * 물건은 이미 라인에 가 있고, 되돌리는 것은 화면이 아니라 사람이다.
@@ -221,12 +223,13 @@ export const materialPicking = {
     description: '연결되면 보냅니다. 아직 확정이 아니라 보낸 뒤에 되돌아올 수 있습니다.',
     /** 분할 LOT 번호는 서버가 출고를 받을 때 정한다 — 대기 중에는 번호도 라벨도 없다(008). */
     split:
-      '부분 출고한 라인은 전송된 뒤 분할 LOT 이 생깁니다. 전송된 뒤 POP 에서 분할 LOT 라벨을 찍으세요.',
+      '부분 출고한 라인은 전송된 뒤 분할 LOT 이 생깁니다. 전송된 뒤 POP 에서 분할 LOT 라벨을 출력해 주세요.',
   },
   rejected: {
     title: '출고를 전송하지 못했습니다',
     /** 실물이 이미 나갔을 수 있다. 그 사실을 감추지 않는다. */
-    description: '물건이 이미 나갔다면 회수해야 합니다. 전송 실패한 기록에서 사유를 확인하세요. ',
+    description:
+      '물건이 이미 나갔다면 회수해야 합니다. 전송 실패한 기록에서 사유를 확인해 주세요. ',
     action: '전송 실패한 기록 보기',
   },
   another: '다음 지시',

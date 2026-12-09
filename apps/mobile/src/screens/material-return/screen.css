@@ -118,16 +118,9 @@
   font: var(--type-title-sm);
 }
 
-.mreturn__link {
-  align-self: flex-start;
-  min-height: 48px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--on-surface);
-  font: var(--type-label-lg);
-  text-align: left;
-  text-decoration: underline;
+/* 스캔 구역의 테두리 빛이 단추에 닿지 않게 한 칸 띄운다. */
+.mreturn__by-wo {
+  margin-top: var(--space-2);
 }
 
 /* W/O 로 찾기 */

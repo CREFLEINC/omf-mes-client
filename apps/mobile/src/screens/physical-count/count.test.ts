@@ -101,7 +101,7 @@ describe('완료 가능 여부', () => {
   const lines = [line({ qty: '118', reasonCode: 'COUNT_ERROR' })];
   const reasons = ['COUNT_ERROR'];
 
-  it('위치를 안 고르면 완료할 수 없다', () => {
+  it('위치를 안 선택하면 완료할 수 없다', () => {
     expect(canSubmit(null, lines, true, 0, count(), reasons)).toBe(false);
   });
 

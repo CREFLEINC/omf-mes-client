@@ -19,11 +19,10 @@ export const productPicking = {
     loading: '오늘 출하 지시서를 불러오는 중입니다',
     loadFailed: '오늘 출하 지시서를 확인할 수 없습니다',
     /* 고르던 지시서가 목록에서 빠졌다. 말없이 나가면 무슨 일이 있었는지 알 수 없다. */
-    dropped: '고르던 지시서가 오늘 출하 지시서에서 빠졌습니다',
+    dropped: '선택한 지시서가 오늘 출하 지시서에서 빠졌습니다',
     none: '오늘 이 기기에서 피킹할 출하 지시서가 없습니다',
     /** 피처 012 — 범위가 좁아져 「왜 안 보이지」가 생기므로 빈 문구와 목록 끝에 범위를 적는다(시안 ⑨). */
     scopeHidden: '출하 완료된 지시서와, 이 기기 공장 창고 라인이 없는 지시서는 보이지 않습니다',
-    scopeNote: '이 기기 공장 창고 라인이 있는 지시서만 보입니다',
     /** 카드의 라인 줄 — 이 기기가 피킹할 줄만, 창고 이름을 붙인다(FR-010). */
     lineSummaryAt: (
       lineNo: number,
@@ -49,7 +48,7 @@ export const productPicking = {
     shipTo: '납품처',
     salesOrder: '수주',
     shipDate: '출하 예정',
-    change: '다른 지시서 고르기',
+    change: '다른 지시서 선택',
     showCode: '지시서 코드 보기',
     /** 피처 012 — 지시서는 사업부에 속한다. 사업부가 없는 공장의 옛 지시서는 이 배지(빈 곳 ⑨). */
     noBusinessUnit: '사업부 미지정',
@@ -78,7 +77,7 @@ export const productPicking = {
     picked: '피킹',
     remaining: '남음',
     over: '초과',
-    noLots: '아직 피킹한 LOT 이 없습니다. LOT 라벨을 스캔하세요',
+    noLots: '아직 피킹한 LOT 이 없습니다. LOT 라벨을 스캔해 주세요',
     itemFailed: '품목을 확인할 수 없습니다',
     /* 자유 텍스트라 해석하지 않는다. 사람이 읽고 집는다. */
     customerRequirement: '고객 LOT 요구',
@@ -99,8 +98,8 @@ export const productPicking = {
         ? `불량, ${worker} ${at}`
         : `불량, 부적합 ${nonconformanceNo}, ${worker} ${at}`,
     /** 피킹 빼기(omf-all-around#403) — 불합격이 아닌 피킹 LOT 에 선다. */
-    unpick: '빼기',
-    unpicked: '피킹 뺌',
+    unpick: '피킹 취소',
+    unpicked: '피킹 취소됨',
     unpickedDetail: (reason: string, worker: string, at: string) =>
       worker === '' ? `${reason}, ${at}` : `${reason}, ${worker} ${at}`,
   },
@@ -116,7 +115,7 @@ export const productPicking = {
   scan: {
     label: '제품 LOT 스캔',
     hint: 'LOT 라벨을 스캔하면 그 창고의 라인으로 피킹합니다',
-    placeholder: '제품 LOT QR을 스캔하세요',
+    placeholder: '제품 LOT QR을 스캔해 주세요',
     manualLabel: '직접 입력',
     manualSubmit: '피킹',
     pending: (lotNo: string) => `${lotNo} 피킹 중입니다`,
@@ -140,7 +139,7 @@ export const productPicking = {
     targetReachedDetail: (lineNo: number, target: string, picked: string) =>
       `라인 ${String(lineNo)} 은 목표 ${target} 에 피킹 ${picked} 입니다. LOT 을 더 받지 않습니다`,
     LOT_ALREADY_RESERVED: '다른 작업에 잡힌 LOT 입니다',
-    reservedDetail: '다른 출하 지시서나 출고에 예약된 몫이 있어 통째로 집을 수 없습니다',
+    reservedDetail: '다른 출하 지시서나 출고에 예약된 몫이 있어 통째로 피킹할 수 없습니다',
     LOT_ALREADY_PICKED: '이미 이 지시서에 피킹한 LOT 입니다',
     NO_LINE_FOR_ITEM: '이 지시서에 이 품목 라인이 없습니다',
     /** 피처 012 — 줄 창고에 없는 LOT(409 `LOT_NOT_IN_LINE_WAREHOUSE`). */
@@ -150,7 +149,7 @@ export const productPicking = {
     /** 줄 창고가 비활성이거나 다른 사업부로 옮겨짐(409 `LINE_WAREHOUSE_UNAVAILABLE`). */
     LINE_WAREHOUSE_UNAVAILABLE: '출고 창고를 쓸 수 없습니다',
     lineWarehouseUnavailableDetail:
-      '지시서를 취소하고 다시 만들어야 합니다. 출하 관리자에게 알리세요',
+      '지시서를 취소하고 다시 만들어야 합니다. 출하 관리자에게 알려 주세요',
     /** 그 품목 줄이 다른 공장 · 창고 줄뿐 — 이 기기에서 보내지 않는다. */
     outOfScope: '이 기기에서 피킹할 이 품목 라인이 없습니다',
     outOfScopeDetail: '이 품목은 다른 공장이나 다른 창고의 라인입니다',
@@ -159,11 +158,11 @@ export const productPicking = {
     /** 피처 016(시안 2판 ⑤) — 공정 반제품 LOT(409 `SEMI_FINISHED_LOT`). */
     SEMI_FINISHED_LOT: '반제품 LOT 은 출하할 수 없습니다',
     splitUnconfirmedDetail:
-      'POP 에서 나눈 뒤 PDA 「LOT 분리 확인」을 하지 않았습니다. 두 라벨을 스캔해 확인한 뒤 다시 스캔하세요',
+      'POP 에서 나눈 뒤 PDA 「LOT 분리 확인」을 하지 않았습니다. 두 라벨을 스캔해 확인한 뒤 다시 스캔해 주세요',
     notFound: '이 공장의 LOT 이 아닙니다',
-    notFoundDetail: '번호를 확인하고 다시 스캔하세요',
+    notFoundDetail: '번호를 확인하고 다시 스캔해 주세요',
     failed: '피킹을 기록하지 못했습니다',
-    failedDetail: '연결을 확인하고 같은 LOT 을 다시 스캔하세요. 두 번 기록되지 않습니다',
+    failedDetail: '연결을 확인하고 같은 LOT 을 다시 스캔해 주세요',
     /** 전송 실패 띠의 단추 — 실패한 그 LOT 을 같은 멱등 키로 다시 보낸다(시안 ⑩). */
     retry: '다시 시도',
   },
@@ -180,21 +179,21 @@ export const productPicking = {
     done: (lotNo: string) => `${lotNo} 을 교체했습니다`,
     nonconformance: (no: string) => `부적합 ${no} 이 생겼습니다`,
     receiveMore: (lineNo: number, qty: string, uom: string) =>
-      `라인 ${String(lineNo)} 이 ${qty} ${uom} 를 더 받습니다. 다른 LOT 을 스캔하세요`,
+      `라인 ${String(lineNo)} 이 ${qty} ${uom} 를 더 받습니다. 다른 LOT 을 스캔해 주세요`,
     notRejected: '교체하지 않았습니다',
     notRejectedDetail:
       '교체 전에 이 LOT 의 재검 합격이 들어와 교체할 필요가 없습니다. LOT 은 피킹된 채 남습니다',
-    failed: '교체하지 못했습니다. 연결을 확인하고 다시 누르세요',
+    failed: '교체하지 못했습니다. 연결을 확인하고 다시 눌러 주세요',
   },
   /** 피킹 빼기(omf-all-around#403) — 예약만 풀고 LOT 상태는 그대로다. 사유는 「잘못 스캔」이 미리 골라져 있다. */
   unpick: {
-    confirmTitle: (lotNo: string) => `${lotNo} 을 피킹에서 뺄까요?`,
+    confirmTitle: (lotNo: string) => `${lotNo} 피킹을 취소할까요?`,
     effectPicked: (qty: string, uom: string, lineNo: number, before: string, after: string) =>
       `피킹에서 ${qty} ${uom} 가 빠집니다(라인 ${String(lineNo)} 피킹 ${before} → ${after})`,
     effectStock: 'LOT 상태는 그대로이고 재고로 돌아갑니다',
     effectReceive: (lineNo: number, qty: string, uom: string) =>
       `라인 ${String(lineNo)} 이 ${qty} ${uom} 를 다시 받습니다`,
-    reasonLabel: '빼는 사유',
+    reasonLabel: '취소 사유',
     reasons: {
       WRONG_SCAN: '잘못 스캔',
       FIFO_VIOLATION: '선입선출 어김',
@@ -202,28 +201,28 @@ export const productPicking = {
       OTHER: '기타',
     },
     otherLabel: '기타 사유, 200자 이하',
-    otherRequired: '기타 사유를 적으세요',
-    tooLong: '200자까지 넣을 수 있습니다',
-    cancel: '취소',
-    proceed: '빼기',
-    done: (lotNo: string) => `${lotNo} 을 피킹에서 뺐습니다`,
+    otherRequired: '기타 사유를 입력해 주세요',
+    tooLong: '200자까지 입력할 수 있습니다',
+    /* [취소]와 [피킹 취소]가 나란하면 헷갈린다 - 입하 마감의 [닫기 | 마감 취소]와 같은 꼴. */
+    cancel: '닫기',
+    proceed: '피킹 취소',
+    done: (lotNo: string) => `${lotNo} 피킹을 취소했습니다`,
     receiveMore: (lineNo: number, qty: string, uom: string) =>
-      `라인 ${String(lineNo)} 이 ${qty} ${uom} 를 더 받습니다. 다른 LOT 을 스캔하세요`,
-    refused: '빼지 않았습니다',
-    failed: '빼지 못했습니다. 연결을 확인하고 다시 누르세요',
+      `라인 ${String(lineNo)} 이 ${qty} ${uom} 를 더 받습니다. 다른 LOT 을 스캔해 주세요`,
+    refused: '피킹을 취소하지 않았습니다',
+    failed: '피킹을 취소하지 못했습니다. 연결을 확인하고 다시 눌러 주세요',
   },
   /** 출하 관리 코드(FR-020) — LOT 마다 하나, 선택, 100자 이하, 중복·형식 검사 없음. */
   code: {
     label: '출하 관리 코드(선택)',
     labelLimit: '출하 관리 코드(선택), 100자 이하',
     empty: '없음',
-    edit: (lotNo: string) => `${lotNo} 출하 관리 코드 고치기`,
-    noCheck: '중복과 형식은 검사하지 않습니다',
+    edit: (lotNo: string) => `${lotNo} 출하 관리 코드 수정`,
     count: (length: number) => `${String(length)}/100`,
-    tooLong: '100자까지 넣을 수 있습니다',
+    tooLong: '100자까지 입력할 수 있습니다',
     cancel: '취소',
     save: '저장',
-    failed: '코드를 저장하지 못했습니다. 다시 스캔하거나 입력하세요',
+    failed: '코드를 저장하지 못했습니다. 다시 스캔하거나 입력해 주세요',
   },
   /**
    * 방금 찍은 결과 칸(사용자 지시 2026-11-20 — 입하 등록 시안 A 를 제품 피킹에도). 한 칸이 결과마다 바뀐다:
@@ -237,8 +236,8 @@ export const productPicking = {
     rejected: '피킹 안 됨',
     replaced: '교체됨',
     replaceRefused: '교체 안 됨',
-    unpicked: '피킹 뺌',
-    unpickRefused: '빼지 않음',
+    unpicked: '피킹 취소됨',
+    unpickRefused: '피킹 취소 안 됨',
   },
   /** 피킹 라인 표 — 라인 한 줄씩, 줄을 누르면 그 라인 시트. */
   tally: {
@@ -272,7 +271,7 @@ export const productPicking = {
   qr: {
     title: '지시서 코드',
     label: (no: string) => `출하 지시서 ${no} QR`,
-    guide: 'POP 「출하 완료」 화면의 스캐너에 비추세요',
+    guide: 'POP 「출하 완료」 화면의 스캐너에 비춰 주세요',
     guideDetail: '출하 완료는 POP 에서만 합니다',
     blockedTitle: '아직 완료할 수 없습니다',
     close: '닫기',
@@ -284,7 +283,7 @@ export const productPicking = {
     REJECTED: (lotNo: string) => `불합격 LOT ${lotNo}`,
     HELD: (lotNo: string) => `보류 LOT ${lotNo}`,
     SALES_ORDER_LINE_CANCELLED: (lineNo: number) =>
-      `라인 ${String(lineNo)} 수주 라인이 취소되었습니다. 담당자에게 문의하세요`,
+      `라인 ${String(lineNo)} 수주 라인이 취소되었습니다. 담당자에게 문의해 주세요`,
     ALREADY_COMPLETED: '이미 출하 완료된 지시서입니다',
   },
 } as const;

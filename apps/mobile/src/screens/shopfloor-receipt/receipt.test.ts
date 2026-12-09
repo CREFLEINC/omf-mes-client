@@ -73,7 +73,7 @@ describe('차이와 사유', () => {
     expect(needsReason(line({ receivedQty: '480' }), true)).toBe(true);
   });
 
-  it('사유를 고르면 더 묻지 않는다', () => {
+  it('사유를 선택하면 더 묻지 않는다', () => {
     expect(needsReason(line({ receivedQty: '480', reasonCode: 'DAMAGED' }), true)).toBe(false);
   });
 
@@ -110,7 +110,7 @@ describe('초과 수령은 모자란 것이 아니다', () => {
  * 사유 값 목록은 아직 확정 전이라 실서버에서 빈 목록이 온다. 고를 것이 없는데 요구하면
  * 부족 수령을 영영 확정하지 못한다 - 물건은 이미 와 있다.
  */
-describe('고를 사유가 없을 때', () => {
+describe('선택할 사유가 없을 때', () => {
   it('사유를 요구하지 않는다', () => {
     expect(needsReason(line({ receivedQty: '480' }), false)).toBe(false);
   });
@@ -152,7 +152,7 @@ describe('확정 가능 여부', () => {
     expect(canConfirm(issue(), [line({ receivedQty: '480' })], true, false, 0, true)).toBe(false);
   });
 
-  it('사유를 고르면 모자라도 확정한다', () => {
+  it('사유를 선택하면 모자라도 확정한다', () => {
     const short = [line({ receivedQty: '480', reasonCode: 'DAMAGED' })];
 
     expect(canConfirm(issue(), short, true, false, 0, true)).toBe(true);

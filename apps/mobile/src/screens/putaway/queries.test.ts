@@ -7,7 +7,7 @@ import {
   renderHookWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
-import { usePutawayTasks } from './queries';
+import { usePendingLots, usePutawayTasks } from './queries';
 
 const page = { page: 0, size: 20, totalElements: 0, totalPages: 1 };
 
@@ -59,5 +59,82 @@ describe('적치 지시 조회', () => {
     const { result } = renderHookWithProviders(() => usePutawayTasks(null), { fetch });
 
     expect(result.current.fetchStatus).toBe('idle');
+  });
+});
+
+/*
+ * 한 쪽(100건)만 받으면 그 뒤의 LOT 은 목록에 없는데 건수는 전체로 적혀, 화면의 수와 줄 수가 어긋났다
+ * (PDA 사용성 점검 3-8).
+ */
+describe('적치 대기 LOT 조회', () => {
+  const lot = (lotId: number) => ({ lotId, lotNo: `LOT-${String(lotId)}` });
+
+  const paged = (total: number, seen: number[]): StubRoute => ({
+    match: (request) => new URL(request.url).pathname === '/logistics/putaway-pending-lots',
+    respond: (request) => {
+      const at = Number(new URL(request.url).searchParams.get('page'));
+      const from = (at - 1) * 100;
+      seen.push(at);
+
+      return jsonResponse({
+        items: Array.from({ length: Math.max(0, Math.min(100, total - from)) }, (_, index) =>
+          lot(from + index + 1),
+        ),
+        page: { page: at, size: 100, total },
+      });
+    },
+  });
+
+  it('100건이 넘으면 끝 쪽까지 이어 받는다', async () => {
+    const seen: number[] = [];
+    const { result } = renderHookWithProviders(() => usePendingLots(77), {
+      fetch: createStubFetch([paged(230, seen)]),
+    });
+
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+    expect(seen).toEqual([1, 2, 3]);
+    expect(result.current.data?.items).toHaveLength(230);
+    expect(result.current.data?.total).toBe(230);
+  });
+
+  it('한 쪽에 다 들어오면 한 번만 묻는다', async () => {
+    const seen: number[] = [];
+    const { result } = renderHookWithProviders(() => usePendingLots(77), {
+      fetch: createStubFetch([paged(3, seen)]),
+    });
+
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+    expect(seen).toEqual([1]);
+  });
+
+  /* 전체 건수가 받은 것보다 크게 적혀 와도 빈 쪽에서 멈춘다. */
+  it('빈 쪽이 오면 거기서 멈춘다', async () => {
+    const seen: number[] = [];
+    const { result } = renderHookWithProviders(() => usePendingLots(77), {
+      fetch: createStubFetch([
+        {
+          match: (request) => new URL(request.url).pathname === '/logistics/putaway-pending-lots',
+          respond: (request) => {
+            const at = Number(new URL(request.url).searchParams.get('page'));
+            seen.push(at);
+
+            return jsonResponse({
+              items: at === 1 ? [lot(1)] : [],
+              page: { page: at, size: 100, total: 500 },
+            });
+          },
+        },
+      ]),
+    });
+
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+    expect(seen).toEqual([1, 2]);
+    expect(result.current.data?.items).toHaveLength(1);
   });
 });

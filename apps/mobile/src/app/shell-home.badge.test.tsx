@@ -300,6 +300,26 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     });
   });
 
+  /* 화면은 생산 창고가 아니면 모두 막는다 — 완제품 · 일반 창고 기기는 들어가서야 막혔다(PDA 사용성 점검 2-3). */
+  it('완제품 창고에 연결된 기기에도 생산창고 출고가 목록에 없다', async () => {
+    token.value = tokenFor(9001);
+    const { paths } = setup({
+      path: '/screens/warehouse',
+      warehouseName: '합성 완제품창고',
+      warehouse: { code: 'S310', typeCode: 'PRODUCT' },
+    });
+
+    await screen.findByRole('link', { name: new RegExp(messages.materialPicking.title) });
+    await waitFor(() => {
+      expect(paths).toContain('/mdm/warehouses');
+    });
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('link', { name: new RegExp(messages.productionIssue.title) }),
+      ).toBeNull();
+    });
+  });
+
   it('생산 창고에 연결된 기기에는 생산창고 출고가 목록에 있다', async () => {
     token.value = tokenFor(9001);
     setup({

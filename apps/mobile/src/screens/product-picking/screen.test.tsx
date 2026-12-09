@@ -536,7 +536,7 @@ describe('M-04-01 제품 피킹 — LOT 통째 피킹', () => {
     const banner = await screen.findByRole('alert', { name: '분리 확인 전인 LOT 입니다' });
     expect(
       within(banner).getByText(
-        'POP 에서 나눈 뒤 PDA 「LOT 분리 확인」을 하지 않았습니다. 두 라벨을 스캔해 확인한 뒤 다시 스캔하세요',
+        'POP 에서 나눈 뒤 PDA 「LOT 분리 확인」을 하지 않았습니다. 두 라벨을 스캔해 확인한 뒤 다시 스캔해 주세요',
       ),
     ).toBeTruthy();
     expect(within(banner).getByText('피킹하지 않았습니다')).toBeTruthy();
@@ -861,7 +861,9 @@ describe('M-04-01 제품 피킹 — OQC 판정과 [교체]', () => {
     expect(seen[0]?.headers.get('X-Worker-No')).toBe('900028');
     expect(await screen.findByText('P2611-0003 을 교체했습니다')).toBeTruthy();
     expect(screen.getByText('부적합 NC-261118-0004 이 생겼습니다')).toBeTruthy();
-    expect(screen.getByText('라인 1 이 20 EA 를 더 받습니다. 다른 LOT 을 스캔하세요')).toBeTruthy();
+    expect(
+      screen.getByText('라인 1 이 20 EA 를 더 받습니다. 다른 LOT 을 스캔해 주세요'),
+    ).toBeTruthy();
     expect(screen.getByRole('region', { name: '교체됨' })).toBeTruthy();
     const lots = await openLine(user);
     expect(await within(lots).findByText('교체됨')).toBeTruthy();
@@ -935,9 +937,7 @@ describe('M-04-01 제품 피킹 — 출하 관리 코드', () => {
     ]);
     await openRequest(user);
     await openLine(user);
-    await user.click(
-      await screen.findByRole('button', { name: 'P2611-0001 출하 관리 코드 고치기' }),
-    );
+    await user.click(await screen.findByRole('button', { name: 'P2611-0001 출하 관리 코드 수정' }));
 
     /* 스캐너는 초점이 있는 코드 칸에 글자와 Enter 를 친다. */
     await user.type(
@@ -972,9 +972,7 @@ describe('M-04-01 제품 피킹 — 출하 관리 코드', () => {
     );
     await openRequest(user);
     await openLine(user);
-    await user.click(
-      await screen.findByRole('button', { name: 'P2611-0001 출하 관리 코드 고치기' }),
-    );
+    await user.click(await screen.findByRole('button', { name: 'P2611-0001 출하 관리 코드 수정' }));
 
     const field = screen.getByLabelText('출하 관리 코드(선택), 100자 이하');
     expect(field).toHaveValue('OLD-1');
@@ -987,7 +985,7 @@ describe('M-04-01 제품 피킹 — 출하 관리 코드', () => {
     expect(await seen[0]?.json()).toEqual({ managementCode: null });
   });
 
-  it('US5-2 101자는 「100자까지 넣을 수 있습니다」로 막고 보내지 않는다', async () => {
+  it('US5-2 101자는 「100자까지 입력할 수 있습니다」로 막고 보내지 않는다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
     mount([
@@ -1000,15 +998,13 @@ describe('M-04-01 제품 피킹 — 출하 관리 코드', () => {
     ]);
     await openRequest(user);
     await openLine(user);
-    await user.click(
-      await screen.findByRole('button', { name: 'P2611-0001 출하 관리 코드 고치기' }),
-    );
+    await user.click(await screen.findByRole('button', { name: 'P2611-0001 출하 관리 코드 수정' }));
 
     const field = screen.getByLabelText('출하 관리 코드(선택), 100자 이하');
     await user.click(field);
     await user.paste('a'.repeat(101));
 
-    expect(await screen.findByText('100자까지 넣을 수 있습니다')).toBeTruthy();
+    expect(await screen.findByText('100자까지 입력할 수 있습니다')).toBeTruthy();
     expect(screen.getByRole('button', { name: '저장' }).hasAttribute('disabled')).toBe(true);
     expect(seen).toHaveLength(0);
   });
@@ -1025,16 +1021,14 @@ describe('M-04-01 제품 피킹 — 출하 관리 코드', () => {
     ]);
     await openRequest(user);
     await openLine(user);
-    await user.click(
-      await screen.findByRole('button', { name: 'P2611-0001 출하 관리 코드 고치기' }),
-    );
+    await user.click(await screen.findByRole('button', { name: 'P2611-0001 출하 관리 코드 수정' }));
     await user.type(
       screen.getByLabelText('출하 관리 코드(선택), 100자 이하'),
       'GN-PLT-0009{Enter}',
     );
 
     expect(
-      await screen.findByText('코드를 저장하지 못했습니다. 다시 스캔하거나 입력하세요'),
+      await screen.findByText('코드를 저장하지 못했습니다. 다시 스캔하거나 입력해 주세요'),
     ).toBeTruthy();
   });
 });
@@ -1057,11 +1051,11 @@ describe('M-04-01 제품 피킹 — 지시서 코드 보기', () => {
 
     expect(await screen.findByRole('img', { name: '출하 지시서 SR-261118-001 QR' })).toBeTruthy();
     expect(screen.getByText('SHPREQ:SR-261118-001')).toBeTruthy();
-    expect(screen.getByText('POP 「출하 완료」 화면의 스캐너에 비추세요')).toBeTruthy();
+    expect(screen.getByText('POP 「출하 완료」 화면의 스캐너에 비춰 주세요')).toBeTruthy();
     expect(screen.getByText('아직 완료할 수 없습니다')).toBeTruthy();
     expect(screen.getByText('미검사 LOT P2611-0004')).toBeTruthy();
     expect(
-      screen.getByText('라인 2 수주 라인이 취소되었습니다. 담당자에게 문의하세요'),
+      screen.getByText('라인 2 수주 라인이 취소되었습니다. 담당자에게 문의해 주세요'),
     ).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: '닫기' }));
@@ -1138,9 +1132,27 @@ describe('M-04-01 제품 피킹 — 지시서 코드 보기', () => {
 
 /* ── 피처 012 — 줄 출고 창고 · 이 기기 범위(US2 · quickstart Q6~Q8) ───────────────────────── */
 
-const WH_A = { warehouseId: 1, warehouseCode: 'WH-FG-A', warehouseName: '완제품창고 A', plantId: 1, plantName: '1공장' };
-const WH_B = { warehouseId: 2, warehouseCode: 'WH-FG-B', warehouseName: '완제품창고 B', plantId: 2, plantName: '2공장' };
-const WH_C = { warehouseId: 3, warehouseCode: 'WH-FG-C', warehouseName: '완제품창고 C', plantId: 1, plantName: '1공장' };
+const WH_A = {
+  warehouseId: 1,
+  warehouseCode: 'WH-FG-A',
+  warehouseName: '완제품창고 A',
+  plantId: 1,
+  plantName: '1공장',
+};
+const WH_B = {
+  warehouseId: 2,
+  warehouseCode: 'WH-FG-B',
+  warehouseName: '완제품창고 B',
+  plantId: 2,
+  plantName: '2공장',
+};
+const WH_C = {
+  warehouseId: 3,
+  warehouseCode: 'WH-FG-C',
+  warehouseName: '완제품창고 C',
+  plantId: 1,
+  plantName: '1공장',
+};
 const UNIT_X = { businessUnitId: 7, businessUnitCode: 'BU-X', businessUnitName: '사업부 X' };
 
 /** 줄1 = 창고 A(이 기기) · 줄2 = 창고 B(다른 공장) · 줄3 = 창고 C(같은 공장, 같은 품목). */
@@ -1148,7 +1160,14 @@ const scopedRequest = (overrides: Partial<ShipmentRequest> = {}) =>
   request({
     businessUnit: UNIT_X,
     lines: [
-      line({ warehouse: WH_A, inTerminalScope: true, outOfScopeReason: null, allocatedQty: 60, pickedQty: 0, lots: [] }),
+      line({
+        warehouse: WH_A,
+        inTerminalScope: true,
+        outOfScopeReason: null,
+        allocatedQty: 60,
+        pickedQty: 0,
+        lots: [],
+      }),
       line({
         shipmentRequestLineId: 79,
         lineNo: 2,
@@ -1180,11 +1199,14 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
 
     const card = await screen.findByRole('button', { name: /SR-261118-001/ });
 
-    expect(await within(card).findByText('1. FG-A100 완제품창고 A (1공장) 피킹 0 / 목표 60')).toBeTruthy();
+    expect(
+      await within(card).findByText('1. FG-A100 완제품창고 A (1공장) 피킹 0 / 목표 60'),
+    ).toBeTruthy();
     expect(within(card).getByText('3. FG-A100 완제품창고 C (1공장) 피킹 0 / 목표 40')).toBeTruthy();
     expect(within(card).queryByText(/완제품창고 B/)).toBeNull();
     expect(within(card).getByText('다른 공장 창고 라인 1')).toBeTruthy();
-    expect(screen.getByText(/이 기기 공장 창고 라인이 있는 지시서만 보입니다/)).toBeTruthy();
+    /* 목록 끝의 범위 설명문은 걷었다 - 왜 안 보이는지는 목록이 비었을 때만 말한다(PDA 사용성 점검 3-3). */
+    expect(screen.queryByText(/라인이 있는 지시서만 보입니다/)).toBeNull();
   });
 
   it('US2-2·Q6 지시서 머리에 사업부, 줄마다 출고 창고, 다른 공장 창고 줄은 읽기만 한다', async () => {
@@ -1193,7 +1215,9 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
     await openRequest(user);
 
     expect(screen.getByText('사업부 X')).toBeTruthy();
-    const firstRow = (await screen.findAllByRole('button', { name: /^FG-A100 .*라인 열기$/ }))[0]!.closest('tr')!;
+    const firstRow = (
+      await screen.findAllByRole('button', { name: /^FG-A100 .*라인 열기$/ })
+    )[0]!.closest('tr')!;
     expect(within(firstRow).getByText('완제품창고 A (1공장)')).toBeTruthy();
 
     const outside = screen
@@ -1211,7 +1235,9 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
   it('US2-6·Q8 창고가 지정된 기기는 같은 공장 다른 창고 줄을 「이 기기 창고 밖」으로 읽기만 한다', async () => {
     const user = userEvent.setup();
     const lines = scopedRequest().lines!.map((each) =>
-      each.lineNo === 3 ? { ...each, inTerminalScope: false, outOfScopeReason: 'OTHER_WAREHOUSE' as const } : each,
+      each.lineNo === 3
+        ? { ...each, inTerminalScope: false, outOfScopeReason: 'OTHER_WAREHOUSE' as const }
+        : each,
     );
     mount([], { requests: [scopedRequest({ lines, pickableLineCount: 1 })] });
 
@@ -1224,32 +1250,39 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
     ).toBeTruthy();
   });
 
-  it('US2-4 같은 품목이면 서버가 LOT 창고로 고른 줄(응답 line)로 화면을 갱신한다', async () => {
+  it('US2-4 같은 품목이면 서버가 LOT 창고로 선택한 줄(응답 line)로 화면을 갱신한다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
     let current = scopedRequest();
-    mount(
-      [
-        capture(
-          '/logistics/shipment-requests/5/lines/77:pick-lot',
-          'POST',
-          () => {
-            const picked = { ...current.lines![2]!, pickedQty: 40, lots: [pickedLot({ shipmentRequestLotId: 601, lotNo: 'P2611-0003', lotId: 3 })] };
-            current = { ...current, lines: current.lines!.map((each) => (each.lineNo === 3 ? picked : each)) };
-            return jsonResponse({ pickedLot: picked.lots[0], line: picked });
-          },
-          seen,
-        ),
-        liveList(() => [current]),
-      ],
-    );
+    mount([
+      capture(
+        '/logistics/shipment-requests/5/lines/77:pick-lot',
+        'POST',
+        () => {
+          const picked = {
+            ...current.lines![2]!,
+            pickedQty: 40,
+            lots: [pickedLot({ shipmentRequestLotId: 601, lotNo: 'P2611-0003', lotId: 3 })],
+          };
+          current = {
+            ...current,
+            lines: current.lines!.map((each) => (each.lineNo === 3 ? picked : each)),
+          };
+          return jsonResponse({ pickedLot: picked.lots[0], line: picked });
+        },
+        seen,
+      ),
+      liveList(() => [current]),
+    ]);
     await openRequest(user);
     await scan(user, 'P2611-0003');
 
     /* 경로는 이 기기 줄 중 앞 줄(77)이지만, 서버가 고른 줄 3 이 피킹됐다고 말한다. */
     expect(await screen.findByText('라인 3 목표 40 을 채웠습니다')).toBeTruthy();
     expect(seen).toHaveLength(1);
-    const row3 = screen.getAllByRole('row').find((row) => row.getAttribute('data-current') === 'true')!;
+    const row3 = screen
+      .getAllByRole('row')
+      .find((row) => row.getAttribute('data-current') === 'true')!;
     expect(row3).toHaveTextContent('40/40 EA');
   });
 
@@ -1276,7 +1309,9 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
     await openRequest(user);
     await scan(user, 'P2611-0003');
 
-    const banner = await screen.findByRole('alert', { name: '이 지시서의 출고 창고에 없는 LOT 입니다' });
+    const banner = await screen.findByRole('alert', {
+      name: '이 지시서의 출고 창고에 없는 LOT 입니다',
+    });
     expect(within(banner).getByText('LOT 이 있는 창고: 완제품창고 B(2공장)')).toBeTruthy();
     expect(within(banner).getByText('피킹하지 않았습니다')).toBeTruthy();
   });
@@ -1302,20 +1337,26 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
   it('Edge-span·Q7 두 창고에 걸친 LOT 은 줄 창고 몫만 집고 「다른 창고에 n EA 남음」을 결과와 LOT 줄에 적는다', async () => {
     const user = userEvent.setup();
     let current = scopedRequest();
-    mount(
-      [
-        {
-          match: (req) => new URL(req.url).pathname.endsWith(':pick-lot'),
-          respond: () => {
-            const lot = pickedLot({ shipmentRequestLotId: 602, lotNo: 'P2611-0003', lotId: 3, pickedQty: 20 });
-            const picked = { ...current.lines![0]!, pickedQty: 20, lots: [lot] };
-            current = { ...current, lines: current.lines!.map((each) => (each.lineNo === 1 ? picked : each)) };
-            return jsonResponse({ pickedLot: lot, line: picked, otherWarehouseQty: 15 });
-          },
+    mount([
+      {
+        match: (req) => new URL(req.url).pathname.endsWith(':pick-lot'),
+        respond: () => {
+          const lot = pickedLot({
+            shipmentRequestLotId: 602,
+            lotNo: 'P2611-0003',
+            lotId: 3,
+            pickedQty: 20,
+          });
+          const picked = { ...current.lines![0]!, pickedQty: 20, lots: [lot] };
+          current = {
+            ...current,
+            lines: current.lines!.map((each) => (each.lineNo === 1 ? picked : each)),
+          };
+          return jsonResponse({ pickedLot: lot, line: picked, otherWarehouseQty: 15 });
         },
-        liveList(() => [current]),
-      ],
-    );
+      },
+      liveList(() => [current]),
+    ]);
     await openRequest(user);
     await scan(user, 'P2611-0003');
 
@@ -1333,12 +1374,32 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
     const seen: Request[] = [];
     const only = scopedRequest({
       lines: [
-        line({ itemId: 32, warehouse: WH_A, inTerminalScope: true, outOfScopeReason: null, lots: [] }),
-        line({ shipmentRequestLineId: 79, lineNo: 2, warehouse: WH_B, inTerminalScope: false, outOfScopeReason: 'OTHER_PLANT', lots: [] }),
+        line({
+          itemId: 32,
+          warehouse: WH_A,
+          inTerminalScope: true,
+          outOfScopeReason: null,
+          lots: [],
+        }),
+        line({
+          shipmentRequestLineId: 79,
+          lineNo: 2,
+          warehouse: WH_B,
+          inTerminalScope: false,
+          outOfScopeReason: 'OTHER_PLANT',
+          lots: [],
+        }),
       ],
     });
     mount(
-      [capture('/logistics/shipment-requests/5/lines/79:pick-lot', 'POST', () => jsonResponse({}), seen)],
+      [
+        capture(
+          '/logistics/shipment-requests/5/lines/79:pick-lot',
+          'POST',
+          () => jsonResponse({}),
+          seen,
+        ),
+      ],
       { requests: [only] },
     );
     await openRequest(user);
@@ -1352,8 +1413,21 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
     const user = userEvent.setup();
     const done = scopedRequest({
       lines: [
-        line({ warehouse: WH_A, inTerminalScope: true, outOfScopeReason: null, allocatedQty: 40, pickedQty: 40 }),
-        line({ shipmentRequestLineId: 79, lineNo: 2, warehouse: WH_B, inTerminalScope: false, outOfScopeReason: 'OTHER_PLANT', lots: [] }),
+        line({
+          warehouse: WH_A,
+          inTerminalScope: true,
+          outOfScopeReason: null,
+          allocatedQty: 40,
+          pickedQty: 40,
+        }),
+        line({
+          shipmentRequestLineId: 79,
+          lineNo: 2,
+          warehouse: WH_B,
+          inTerminalScope: false,
+          outOfScopeReason: 'OTHER_PLANT',
+          lots: [],
+        }),
       ],
     });
     mount([], { requests: [done] });
@@ -1376,12 +1450,19 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
 });
 
 describe('M-04-01 제품 피킹 — 피킹 빼기(omf-all-around#403)', () => {
-  const wrong = pickedLot({ shipmentRequestLotId: 504, lotId: 4, lotNo: 'P2611-0004', pickedQty: 30 });
+  const wrong = pickedLot({
+    shipmentRequestLotId: 504,
+    lotId: 4,
+    lotNo: 'P2611-0004',
+    pickedQty: 30,
+  });
 
   it('[빼기]는 「잘못 스캔」이 골라진 확인 창 뒤 :unpick 을 사유와 함께 부르고 뺀 LOT 을 이력으로 보인다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
-    let current = [request({ lines: [line({ pickedQty: 110, lots: [pickedLot({ pickedQty: 80 }), wrong] })] })];
+    let current = [
+      request({ lines: [line({ pickedQty: 110, lots: [pickedLot({ pickedQty: 80 }), wrong] })] }),
+    ];
     const record = {
       shipmentRequestLotId: 504,
       lotId: 4,
@@ -1395,7 +1476,11 @@ describe('M-04-01 제품 피킹 — 피킹 빼기(omf-all-around#403)', () => {
       reasonCode: 'WRONG_SCAN' as const,
       reasonText: null,
     };
-    const after = line({ pickedQty: 80, lots: [pickedLot({ pickedQty: 80 })], unpickedLots: [record] });
+    const after = line({
+      pickedQty: 80,
+      lots: [pickedLot({ pickedQty: 80 })],
+      unpickedLots: [record],
+    });
     mount([
       liveList(() => current),
       capture(
@@ -1410,27 +1495,33 @@ describe('M-04-01 제품 피킹 — 피킹 빼기(omf-all-around#403)', () => {
     ]);
     await openRequest(user);
     await openLine(user);
-    await user.click(await screen.findByRole('button', { name: 'P2611-0004 빼기' }));
+    await user.click(await screen.findByRole('button', { name: 'P2611-0004 피킹 취소' }));
 
-    const dialog = await screen.findByRole('dialog', { name: 'P2611-0004 을 피킹에서 뺄까요?' });
-    expect(within(dialog).getByText('피킹에서 30 EA 가 빠집니다(라인 1 피킹 110 → 80)')).toBeTruthy();
+    const dialog = await screen.findByRole('dialog', { name: 'P2611-0004 피킹을 취소할까요?' });
+    expect(
+      within(dialog).getByText('피킹에서 30 EA 가 빠집니다(라인 1 피킹 110 → 80)'),
+    ).toBeTruthy();
     expect(within(dialog).getByText('라인 1 이 20 EA 를 다시 받습니다')).toBeTruthy();
-    expect((within(dialog).getByRole('radio', { name: '잘못 스캔' }) as HTMLInputElement).checked).toBe(true);
+    expect(
+      (within(dialog).getByRole('radio', { name: '잘못 스캔' }) as HTMLInputElement).checked,
+    ).toBe(true);
     expect(seen).toHaveLength(0);
 
-    await user.click(within(dialog).getByRole('button', { name: '빼기' }));
+    await user.click(within(dialog).getByRole('button', { name: '피킹 취소' }));
 
     await waitFor(() => {
       expect(seen).toHaveLength(1);
     });
     expect(await seen[0]!.json()).toEqual({ reasonCode: 'WRONG_SCAN', reasonText: null });
     expect(seen[0]?.headers.get('X-Worker-No')).toBe('900028');
-    expect(await screen.findByText('P2611-0004 을 피킹에서 뺐습니다')).toBeTruthy();
-    expect(screen.getByText('라인 1 이 20 EA 를 더 받습니다. 다른 LOT 을 스캔하세요')).toBeTruthy();
+    expect(await screen.findByText('P2611-0004 피킹을 취소했습니다')).toBeTruthy();
+    expect(
+      screen.getByText('라인 1 이 20 EA 를 더 받습니다. 다른 LOT 을 스캔해 주세요'),
+    ).toBeTruthy();
     const lots = await openLine(user);
-    expect(await within(lots).findByText('피킹 뺌')).toBeTruthy();
+    expect(await within(lots).findByText('피킹 취소됨')).toBeTruthy();
     expect(within(lots).getByText(/잘못 스캔, 김철수/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'P2611-0004 빼기' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'P2611-0004 피킹 취소' })).toBeNull();
   });
 
   it('기타는 글을 적어야 [빼기]가 풀리고 그 글을 싣는다', async () => {
@@ -1438,17 +1529,24 @@ describe('M-04-01 제품 피킹 — 피킹 빼기(omf-all-around#403)', () => {
     const seen: Request[] = [];
     mount([
       liveList(() => [request({ lines: [line({ lots: [wrong] })] })]),
-      capture('/logistics/shipment-request-lots/504:unpick', 'POST', () => conflict('LOT_NOT_UNPICKABLE'), seen),
+      capture(
+        '/logistics/shipment-request-lots/504:unpick',
+        'POST',
+        () => conflict('LOT_NOT_UNPICKABLE'),
+        seen,
+      ),
     ]);
     await openRequest(user);
     await openLine(user);
-    await user.click(await screen.findByRole('button', { name: 'P2611-0004 빼기' }));
-    const dialog = await screen.findByRole('dialog', { name: 'P2611-0004 을 피킹에서 뺄까요?' });
+    await user.click(await screen.findByRole('button', { name: 'P2611-0004 피킹 취소' }));
+    const dialog = await screen.findByRole('dialog', { name: 'P2611-0004 피킹을 취소할까요?' });
 
     await user.click(within(dialog).getByRole('radio', { name: '기타' }));
-    expect((within(dialog).getByRole('button', { name: '빼기' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      (within(dialog).getByRole('button', { name: '피킹 취소' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
     await user.type(within(dialog).getByRole('textbox'), '고객 요청');
-    await user.click(within(dialog).getByRole('button', { name: '빼기' }));
+    await user.click(within(dialog).getByRole('button', { name: '피킹 취소' }));
 
     await waitFor(() => {
       expect(seen).toHaveLength(1);
@@ -1459,16 +1557,18 @@ describe('M-04-01 제품 피킹 — 피킹 빼기(omf-all-around#403)', () => {
   it('불합격 LOT 에는 [빼기]가 없고 [교체]만 있다', async () => {
     const user = userEvent.setup();
     mount([
-      liveList(() => [request({ lines: [line({ lots: [{ ...wrong, oqcLotStatus: 'REJECTED' }] })] })]),
+      liveList(() => [
+        request({ lines: [line({ lots: [{ ...wrong, oqcLotStatus: 'REJECTED' }] })] }),
+      ]),
     ]);
     await openRequest(user);
     await openLine(user);
 
     expect(await screen.findByRole('button', { name: 'P2611-0004 교체' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'P2611-0004 빼기' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'P2611-0004 피킹 취소' })).toBeNull();
   });
 
-  it('서버가 거절하면 「빼지 않았습니다」와 서버 문구를 보인다', async () => {
+  it('서버가 거절하면 「피킹을 취소하지 않았습니다」와 서버 문구를 보인다', async () => {
     const user = userEvent.setup();
     mount([
       liveList(() => [request({ lines: [line({ lots: [wrong] })] })]),
@@ -1479,11 +1579,11 @@ describe('M-04-01 제품 피킹 — 피킹 빼기(omf-all-around#403)', () => {
     ]);
     await openRequest(user);
     await openLine(user);
-    await user.click(await screen.findByRole('button', { name: 'P2611-0004 빼기' }));
-    const dialog = await screen.findByRole('dialog', { name: 'P2611-0004 을 피킹에서 뺄까요?' });
-    await user.click(within(dialog).getByRole('button', { name: '빼기' }));
+    await user.click(await screen.findByRole('button', { name: 'P2611-0004 피킹 취소' }));
+    const dialog = await screen.findByRole('dialog', { name: 'P2611-0004 피킹을 취소할까요?' });
+    await user.click(within(dialog).getByRole('button', { name: '피킹 취소' }));
 
-    expect(await screen.findByText('빼지 않았습니다')).toBeTruthy();
+    expect(await screen.findByText('피킹을 취소하지 않았습니다')).toBeTruthy();
     expect(screen.getByText('출하가 완료된 LOT 은 뺄 수 없습니다.')).toBeTruthy();
   });
 });
