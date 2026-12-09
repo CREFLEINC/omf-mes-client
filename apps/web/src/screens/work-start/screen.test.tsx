@@ -352,22 +352,25 @@ describe('P-02-01 작업 시작 — 목록 조회 축', () => {
     expect(first).not.toContain('statusCode=');
   });
 
-  /** 목록 정렬 [최신순 | 오래된순](사용자 지시 2026-11-19) — 계획 시작 일시를 서버가 줄 세우고 첫 쪽부터 다시 받는다. */
-  it('목록 정렬은 계획 시작 일시로 서버에 싣는다 — 처음은 최신순', async () => {
+  /**
+   * 목록 정렬 [최신순 | 오래된순](사용자 지시 2026-11-19) — 계획 시작 일시를 서버가 줄 세우고 첫 쪽부터 다시 받는다.
+   * 처음은 오래된순 — 계획 시작이 이른 W/O 부터(사용자 지시 2026-12-10).
+   */
+  it('목록 정렬은 계획 시작 일시로 서버에 싣는다 — 처음은 오래된순', async () => {
     const { recorded, user } = renderScreen();
 
     await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) });
-    expect(listUrls(recorded.urls)[0]).toContain('sort=plannedStartAt%2Cdesc');
-    expect(screen.getByRole('tab', { name: messages.popUniform.order.newest })).toHaveAttribute(
+    expect(listUrls(recorded.urls)[0]).toContain('sort=plannedStartAt%2Casc');
+    expect(screen.getByRole('tab', { name: messages.popUniform.order.oldest })).toHaveAttribute(
       'aria-selected',
       'true',
     );
 
-    await user.click(screen.getByRole('tab', { name: messages.popUniform.order.oldest }));
+    await user.click(screen.getByRole('tab', { name: messages.popUniform.order.newest }));
 
     await waitFor(() => {
       const last = listUrls(recorded.urls).at(-1);
-      expect(last).toContain('sort=plannedStartAt%2Casc');
+      expect(last).toContain('sort=plannedStartAt%2Cdesc');
       expect(last).toContain('page=1');
     });
   });
