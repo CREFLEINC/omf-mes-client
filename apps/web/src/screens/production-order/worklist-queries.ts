@@ -45,10 +45,12 @@ const stateQuery = (state: WorklistFilter) => (state === 'ALL' ? {} : { worklist
 
 const plantQuery = (plant: string) => (plant === '' ? {} : { plantId: Number(plant) });
 
-export const useWorklist = (filters: WorklistFilters) => {
+/** `enabled` 가 거짓이면 조회를 미룬다 — 위 줄 사업부의 공장을 정하는 동안. */
+export const useWorklist = (filters: WorklistFilters, enabled = true) => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: worklistKeys.list(filters),
+    enabled,
     queryFn: async (): Promise<ProductionOrderListResponse> => {
       const data = await runRequest(() =>
         client.GET('/planning/production-orders', {
@@ -77,9 +79,11 @@ export const useWorklistCount = (
   state: WorklistFilter,
   plant: string,
   filters?: WorklistFilters,
+  enabled = true,
 ) => {
   const { client } = useApiClient();
   return useQuery({
+    enabled,
     queryKey: [
       ...worklistKeys.count(state, plant),
       filters?.q,

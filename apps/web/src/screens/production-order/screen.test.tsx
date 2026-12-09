@@ -84,6 +84,8 @@ interface Options {
   forbidden?: boolean;
   /** `/mdm/plants` 응답. 범위 안 공장 선택지와 공장 열의 이름이 된다. */
   plants?: { plantId: number; plantCode: string; plantName: string; isActive: boolean }[];
+  /** OA 공장 코드(`INSPECTION_SHEET_PLANT`). 범위에 OA · 부품 공장이 함께 있으면 위 줄 사업부를 고르게 된다. */
+  oaCodes?: string[];
 }
 
 const stub = ({
@@ -91,6 +93,7 @@ const stub = ({
   released = [],
   forbidden = false,
   plants = [],
+  oaCodes = [],
 }: Options): { fetch: StubFetch; requests: Request[] } => {
   const requests: Request[] = [];
   /* 9004는 배포 시각이 없지만 취소된 W/O다. 배포 전 W/O로 세지 않는다. */
@@ -184,11 +187,14 @@ const stub = ({
       return jsonResponse(page([{ uomId: 8101, uomCode: 'EA', uomName: '개', isActive: true }]));
     }
     if (path(request) === '/mdm/code-values') {
+      const group = new URL(request.url).searchParams.get('codeGroupCode');
       return jsonResponse(
         page(
-          new URL(request.url).searchParams.get('codeGroupCode') === 'ITEM_TYPE'
+          group === 'ITEM_TYPE'
             ? [{ code: 'SEMI_FINISHED', codeName: '반제품' }]
-            : [],
+            : group === 'INSPECTION_SHEET_PLANT'
+              ? oaCodes.map((code) => ({ code, codeName: code }))
+              : [],
         ),
       );
     }
@@ -732,6 +738,20 @@ describe('작업지시 목록 작업함', () => {
     expect(
       within(row).getByRole('checkbox', { name: t.list.checkRow('SYN-PO-703') }),
     ).toBeVisible();
+  });
+
+  it('위 줄 사업부(OA)의 공장 것만 조회한다 — 부품 공장 계획은 섞이지 않는다', async () => {
+    const { requests } = render(
+      { orders: [{ ...REVIEW, plantId: 8401 }], plants: SYN_PLANTS, oaCodes: ['SYN-P1'] },
+      '/production/production-orders',
+    );
+
+    await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
+    /* 사업부를 정하기 전에는 조회하지 않아 공장 없는 조회가 한 번도 나가지 않는다. */
+    expect(listPlantIds(requests)).toEqual(expect.arrayContaining(['8401']));
+    expect(listPlantIds(requests).every((id) => id === '8401')).toBe(true);
+    expect(countPlantIds(requests).every((id) => id === '8401')).toBe(true);
+    expect(screen.getByTestId('location')).not.toHaveTextContent('plant=');
   });
 
   it('범위 안 공장이 하나면 그 공장으로 정해지고 공장 칸 · 공장 열 · 주소 값은 없다', async () => {

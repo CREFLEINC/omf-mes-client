@@ -19,6 +19,8 @@ export interface WorklistFilterBarProps {
   stateOptions: SelectOption[];
   /** 범위 안 공장이 하나뿐이라 그 공장으로 정해져 있다 — 공장 칸은 걷었다(사용자 지시 2026-12-05). */
   plantLocked: boolean;
+  /** 품목 칸을 좁힐 공장 — 위 줄 사업부의 공장. 빈 값이면 전체 품목. */
+  itemPlantId?: string;
   /** 조회 줄 끝의 [생산 오더 직접 등록] — 위쪽 「더보기」 메뉴에서 옮겨 왔다(사용자 지시 2026-12-05). */
   onCreateInternal: () => void;
   onSearch: (draft: Draft) => void;
@@ -48,6 +50,7 @@ export const WorklistFilterBar = ({
   applied,
   stateOptions,
   plantLocked,
+  itemPlantId = '',
   onCreateInternal,
   onSearch,
   onReset,
@@ -128,6 +131,7 @@ export const WorklistFilterBar = ({
           <ItemSelect
             id={itemId}
             includeInactive
+            plantId={itemPlantId}
             leadingOptions={[{ value: '', label: t.allItems }]}
             value={draft.item}
             onChange={(item) => setDraft((current) => ({ ...current, item }))}

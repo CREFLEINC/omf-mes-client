@@ -25,6 +25,7 @@ import { PageNav } from '../../patterns/page-nav';
 import { Select } from '../../patterns/select';
 import { SelectableTable } from '../../patterns/selectable-table';
 import { useSession } from '../../patterns/session';
+import { useMasterDataPlant, useOnMasterDataPlantChange } from '../../patterns/master-data-plant';
 import { usePlantOptions, type DataScope } from '../dashboard/lookups';
 import { useWorklistBulk, type BulkKind, type BulkTarget } from './bulk-actions';
 import { ForbiddenNotice, isForbidden } from './forbidden-notice';
@@ -96,14 +97,20 @@ export const ProductionOrderScreen = ({
     (session?.scopes ?? NO_SCOPES).length > 0 && plants.entries.length === 1
       ? plants.entries[0]?.value
       : undefined;
-  const plant = lockedPlant ?? filters.plant;
-  const list = useWorklist({ ...filters, plant });
-  const actionRequiredCount = useWorklistCount('ACTION_REQUIRED', plant, filters);
-  const releasePendingCount = useWorklistCount('RELEASE_PENDING', plant, filters);
-  const allCount = useWorklistCount('ALL', plant, filters);
-  const beforePlanCount = useWorklistCount('BEFORE_PLAN', plant, filters);
-  const releasedCount = useWorklistCount('RELEASED', plant, filters);
-  const cancelledCount = useWorklistCount('CANCELLED', plant, filters);
+  /*
+   * 위 줄에서 고른 사업부(OA = PL13 · 부품 = PL11)의 공장 것만 보인다(사용자 지시 2026-12-09 「OA 를 골라도 부품사업부
+   * 계획이 보임」). 사업부를 정하는 동안은 조회를 미뤄 다른 사업부 것이 잠깐 보이지 않게 한다.
+   */
+  const unitPlant = useMasterDataPlant(filters.plant);
+  const plant = lockedPlant ?? (unitPlant.plantIds === null ? filters.plant : unitPlant.plantId);
+  const ready = !unitPlant.isChecking;
+  const list = useWorklist({ ...filters, plant }, ready);
+  const actionRequiredCount = useWorklistCount('ACTION_REQUIRED', plant, filters, ready);
+  const releasePendingCount = useWorklistCount('RELEASE_PENDING', plant, filters, ready);
+  const allCount = useWorklistCount('ALL', plant, filters, ready);
+  const beforePlanCount = useWorklistCount('BEFORE_PLAN', plant, filters, ready);
+  const releasedCount = useWorklistCount('RELEASED', plant, filters, ready);
+  const cancelledCount = useWorklistCount('CANCELLED', plant, filters, ready);
   const stateFilters = [
     { state: 'ALL' as const, name: t.counts.allName, count: allCount.data },
     { state: 'BEFORE_PLAN' as const, name: t.status.BEFORE_PLAN, count: beforePlanCount.data },
@@ -173,12 +180,15 @@ export const ProductionOrderScreen = ({
     bulk.clear();
     setResultFilter(null);
     setChecked([]);
+    /* 정해진 공장(계정 범위 · 사업부)은 주소에 남기지 않는다 — 사업부를 바꾸면 그 사업부 공장으로 다시 정해진다. */
     const params = toWorklistSearchParams(
-      lockedPlant === undefined ? next : { ...next, plant: '' },
+      lockedPlant === undefined && unitPlant.plantIds === null ? next : { ...next, plant: '' },
     );
     rememberWorklistSearch(params);
     setSearchParams(params);
   };
+  /* 사업부를 바꾸면 첫 쪽부터, 다른 사업부에서 고른 품목 · 체크는 푼다. */
+  useOnMasterDataPlantChange(unitPlant, () => apply({ ...filters, plant: '', item: '', page: 1 }));
   const checkedRows = liveRows.filter((row) =>
     checked.includes(String(row.fact.productionOrderId)),
   );
@@ -355,7 +365,11 @@ export const ProductionOrderScreen = ({
         <CreateInternalOrderDialog
           plants={
             session?.scopes.length && !plants.truncated
-              ? plants.entries.filter((entry) => entry.isActive !== false)
+              ? plants.entries.filter(
+                  (entry) =>
+                    entry.isActive !== false &&
+                    (unitPlant.plantIds === null || unitPlant.plantIds.has(Number(entry.value))),
+                )
               : []
           }
           plantUnavailableMessage={
@@ -382,6 +396,7 @@ export const ProductionOrderScreen = ({
           /* 처리 상태 선택지는 이름만 — 이름 뒤 건수는 달지 않는다(사용자 지시 2026-12-05). */
           stateOptions={stateFilters.map((entry) => ({ value: entry.state, label: entry.name }))}
           plantLocked={lockedPlant !== undefined}
+          itemPlantId={unitPlant.plantIds === null ? '' : unitPlant.plantId}
           onCreateInternal={() => setCreateInternalOpen(true)}
           onSearch={(draft) => apply({ ...filters, ...draft, page: 1 })}
           onReset={() => apply({ ...DEFAULT_WORKLIST_FILTERS, order: filters.order })}
