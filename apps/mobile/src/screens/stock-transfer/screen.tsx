@@ -34,6 +34,7 @@ import {
   DEFECT_RETURN,
   NORMAL,
   SHIP_LABEL,
+  byDestinationOrder,
   canArrive,
   canShip,
   heldLines,
@@ -643,7 +644,7 @@ export const StockTransferScreen = () => {
 
   const toWarehouseOptions = (warehouses.data ?? [])
     .filter((each) => !each.isExternal)
-    .sort((a, b) => a.warehouseCode.localeCompare(b.warehouseCode))
+    .sort(byDestinationOrder)
     .map((each) => ({
       value: String(each.warehouseId),
       label: `${each.warehouseCode} ${each.warehouseName}`,

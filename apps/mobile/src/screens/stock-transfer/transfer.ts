@@ -227,6 +227,19 @@ export const canArrive = (
 export const isSameWarehouse = (fromWarehouseId: number, toWarehouseId: number): boolean =>
   fromWarehouseId === toWarehouseId;
 
+/** 외주처 창고 — 코드가 OH 로 시작한다. */
+const isOutsideWarehouse = (warehouseCode: string): boolean => warehouseCode.startsWith('OH');
+
+/**
+ * 도착 창고 선택지 차례 — 코드 차례, OH 외주처 창고는 맨 아래(사용자 지시 2026-12-09). 공장 안 창고를 먼저 찾는다.
+ */
+export const byDestinationOrder = (
+  a: { warehouseCode: string },
+  b: { warehouseCode: string },
+): number =>
+  Number(isOutsideWarehouse(a.warehouseCode)) - Number(isOutsideWarehouse(b.warehouseCode)) ||
+  a.warehouseCode.localeCompare(b.warehouseCode);
+
 /**
  * 반출을 만든다.
  *

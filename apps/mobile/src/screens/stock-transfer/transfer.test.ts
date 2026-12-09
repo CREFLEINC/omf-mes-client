@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFECT_RETURN,
   NORMAL,
+  byDestinationOrder,
   canArrive,
   canShip,
   heldLines,
@@ -404,5 +405,16 @@ describe('보낼 것', () => {
     const body = draft.body as { lines: { receivedQty: number }[] };
 
     expect(body.lines[0]?.receivedQty).toBe(80);
+  });
+});
+
+describe('도착 창고 차례', () => {
+  it('코드 차례로 두고 OH 외주처 창고는 맨 아래로 보낸다', () => {
+    const codes = ['OH100073', 'S540', '100667', 'OH10076', 'WH21', 'S210']
+      .map((warehouseCode) => ({ warehouseCode }))
+      .sort(byDestinationOrder)
+      .map((each) => each.warehouseCode);
+
+    expect(codes).toEqual(['100667', 'S210', 'S540', 'WH21', 'OH100073', 'OH10076']);
   });
 });
