@@ -184,6 +184,8 @@ export const terminalProcessMap = {
     nothingToAdd: '추가할 공정이 없습니다.',
     /** 공정 추가 창(omf-all-around#402) — 여러 공정을 한 번에 고른다. */
     pickAll: '모두 선택',
+    processCode: '공정코드',
+    processName: '공정명',
     pickNeeded: '추가할 공정을 고르세요.',
     pickedCount: (count: number): string => `${String(count)}개 선택`,
     /** 공정 행 관리 열 — 기능 칸과 성격이 다르다(이 단말의 구성에서 공정을 뺀다). */

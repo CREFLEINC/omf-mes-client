@@ -78,8 +78,20 @@ export const processLabelOf = (
 ): string =>
   entries.find((entry) => entry.value === String(row.processId))?.label ?? row.processName;
 
+/** 공정 한 줄 — 공정 추가 창이 코드 · 이름을 칸으로 나눠 보인다(사용자 지시 2026-12-09). */
+export interface ProcessEntry extends LookupEntry {
+  code: string;
+  name: string;
+}
+
+export interface ProcessLookupResult extends LookupResult {
+  entries: ProcessEntry[];
+}
+
+const EMPTY_PROCESS_ENTRIES: ProcessEntry[] = [];
+
 /** 표에 더할 공정. **쓰지 않는 공정도 고를 수 있어야 한다** — 새로 여는 자리가 여기다. */
-export const useProcessOptions = (): LookupResult => {
+export const useProcessOptions = (): ProcessLookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.processes,
@@ -92,8 +104,10 @@ export const useProcessOptions = (): LookupResult => {
       data?.items.map((item) => ({
         value: String(item.processId),
         label: `${item.processCode} · ${item.processName}`,
+        code: item.processCode,
+        name: item.processName,
         isActive: item.isActive,
-      })) ?? EMPTY_ENTRIES,
+      })) ?? EMPTY_PROCESS_ENTRIES,
     truncated: data !== undefined && isTruncated(data.page, data.items.length),
     isError: query.isError,
     error: query.error,

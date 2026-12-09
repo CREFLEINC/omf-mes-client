@@ -174,6 +174,8 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
     nothingToAdd: 'Không còn công đoạn để thêm.',
     /** 공정 추가 창(omf-all-around#402) — 여러 공정을 한 번에 고른다. */
     pickAll: 'Chọn tất cả',
+    processCode: 'Mã công đoạn',
+    processName: 'Tên công đoạn',
     pickNeeded: 'Hãy chọn công đoạn cần thêm.',
     pickedCount: (count: number): string => `Đã chọn ${String(count)}`,
     manage: 'Loại trừ công đoạn',

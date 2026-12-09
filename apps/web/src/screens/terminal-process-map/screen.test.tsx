@@ -728,6 +728,17 @@ describe('TerminalProcessMapScreen 사용 공정 저장 (omf-all-around#402 1단
       const picker = await screen.findByRole('dialog', { name: t.grid.add });
       /* 이미 표에 있는 공정은 고를 거리에 없다. */
       expect(within(picker).queryByRole('checkbox', { name: /합성 사출/ })).toBeNull();
+      /* 공정코드 · 공정명은 칸을 나눈다(사용자 지시 2026-12-09). */
+      expect(
+        within(picker)
+          .getAllByRole('columnheader')
+          .map((cell) => cell.textContent),
+      ).toEqual(['', t.grid.processCode, t.grid.processName]);
+      const p12 = within(picker).getByRole('checkbox', { name: 'P12 · 합성 조립' }).closest('tr');
+      expect([...(p12?.children ?? [])].slice(1).map((cell) => cell.textContent)).toEqual([
+        'P12',
+        '합성 조립',
+      ]);
       expect(within(picker).getByRole('button', { name: t.grid.add })).toBeDisabled();
       await user.click(within(picker).getByRole('checkbox', { name: t.grid.pickAll }));
       expect(within(picker).getByText(t.grid.pickedCount(2))).toBeInTheDocument();
