@@ -1,7 +1,7 @@
 import { messages } from '@omf-mes/i18n';
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
-import { PuButton, PuChip, PuInput, PuSection } from '../../patterns/pop-uniform';
+import { PuButton, PuChip, PuSection } from '../../patterns/pop-uniform';
 
 import { toDurationLabel } from './formatting';
 import {
@@ -10,7 +10,9 @@ import {
   toTimeFieldDraft,
   type IntervalDraft,
   type IntervalErrors,
+  type TimeFieldDraft,
 } from './interval';
+import { TimePadDialog } from './time-pad-dialog';
 
 const t = messages.downtimeRegister;
 
@@ -58,11 +60,46 @@ export interface IntervalFieldsProps {
 }
 
 /**
+ * 날짜 · 시각 칸 하나 — 값을 보이고, 누르면 숫자 판 입력 창을 연다(사용자 결정 2026-12-09).
+ * 브라우저의 날짜 · 시각 칸은 단말마다 다르게 뜨고 손으로 누르기에 작아, 지난 시각을 맞추기 어려웠다.
+ */
+const PickBox = ({
+  label,
+  value,
+  hint,
+  need,
+  disabled = false,
+  describedBy,
+  onOpen,
+}: {
+  label: string;
+  value: string;
+  /** 비어 있을 때 흐리게 보이는 칸 이름(「날짜」 · 「시각」). */
+  hint: string;
+  need: boolean;
+  disabled?: boolean;
+  describedBy: string | undefined;
+  onOpen: () => void;
+}) => (
+  <button
+    type="button"
+    className={need && !disabled ? 'pu-input dt-pick is-need' : 'pu-input dt-pick'}
+    aria-label={label}
+    aria-describedby={describedBy}
+    aria-invalid={need || undefined}
+    data-value={value}
+    disabled={disabled}
+    onClick={onOpen}
+  >
+    {value === '' ? <span className="dt-pick-hint">{hint}</span> : value}
+  </button>
+);
+
+/**
  * 시작·종료일시 구획(#295 시안 — 「구간」 제목 자리에 「비가동 시간」).
  *
- * ⭐ **`[지금]`이 기본 경로다**(스펙 §5-2 · §7-1). 날짜·시각 칸의 네이티브 피커는 단말의
- * 브라우저 판에 따라 다르게 뜨고 터치 타겟도 우리 규격을 따르지 않는다 — 손으로 고르는 것은
- * **보정 경로**로 두고, 평소에는 버튼 한 번으로 지금의 공장 시각이 들어간다(#364).
+ * ⭐ **`[지금]`이 기본 경로다**(스펙 §5-2 · §7-1). 손으로 넣는 것은 **보정 경로**다 — 칸을 누르면 숫자 판
+ * 입력 창이 열린다(`TimePadDialog`). 평소에는 버튼 한 번으로 지금의 공장 시각이 들어간다(#364).
  *
  * ⛔ **시각을 보정하지 않는다.** 단말 시계가 몇 분 빠르더라도 그대로 넣는다 — 작업자가 본 값과
  * 저장된 값이 갈리면 나중에 아무도 그 기록을 설명하지 못한다.
@@ -90,12 +127,15 @@ export const IntervalFields = ({ draft, errors, onChange, children }: IntervalFi
    */
   const durationValue = minutes === null ? t.interval.durationAuto : toDurationLabel(minutes);
 
-  const setStarted = (part: 'date' | 'time', value: string): void => {
-    onChange({ ...draft, startedAt: { ...draft.startedAt, [part]: value } });
-  };
+  /** 열려 있는 입력 창 — 어느 칸의 것인지와 처음 숫자가 들어갈 칸. */
+  const [pad, setPad] = useState<{
+    field: 'startedAt' | 'endedAt';
+    first: 'day' | 'hour';
+  } | null>(null);
 
-  const setEnded = (part: 'date' | 'time', value: string): void => {
-    onChange({ ...draft, endedAt: { ...draft.endedAt, [part]: value } });
+  const applyPad = (next: TimeFieldDraft): void => {
+    if (pad !== null) onChange({ ...draft, [pad.field]: next });
+    setPad(null);
   };
 
   return (
@@ -117,24 +157,24 @@ export const IntervalFields = ({ draft, errors, onChange, children }: IntervalFi
         </span>
         <div className="dt-tm">
           {/* ⚠ 읽어 주는 이름은 「시작 날짜」·「시작 시각」이다 — 두 칸이 같은 이름이 되지 않게. */}
-          <PuInput
-            type="date"
-            aria-label={`${t.interval.startedAt} ${t.interval.date}`}
-            aria-describedby={startedError === undefined ? undefined : startedErrorId}
+          <PickBox
+            label={`${t.interval.startedAt} ${t.interval.date}`}
+            describedBy={startedError === undefined ? undefined : startedErrorId}
             value={draft.startedAt.date}
+            hint={t.interval.date}
             need={draft.startedAt.date === '' || startedError !== undefined}
-            onChange={(event) => {
-              setStarted('date', event.target.value);
+            onOpen={() => {
+              setPad({ field: 'startedAt', first: 'day' });
             }}
           />
-          <PuInput
-            type="time"
-            aria-label={`${t.interval.startedAt} ${t.interval.time}`}
-            aria-describedby={startedError === undefined ? undefined : startedErrorId}
+          <PickBox
+            label={`${t.interval.startedAt} ${t.interval.time}`}
+            describedBy={startedError === undefined ? undefined : startedErrorId}
             value={draft.startedAt.time}
+            hint={t.interval.time}
             need={draft.startedAt.time === '' || startedError !== undefined}
-            onChange={(event) => {
-              setStarted('time', event.target.value);
+            onOpen={() => {
+              setPad({ field: 'startedAt', first: 'hour' });
             }}
           />
           <PuButton
@@ -173,26 +213,26 @@ export const IntervalFields = ({ draft, errors, onChange, children }: IntervalFi
           </label>
         </div>
         <div className="dt-tm">
-          <PuInput
-            type="date"
-            aria-label={`${t.interval.endedAt} ${t.interval.date}`}
-            aria-describedby={endedError === undefined ? undefined : endedErrorId}
+          <PickBox
+            label={`${t.interval.endedAt} ${t.interval.date}`}
+            describedBy={endedError === undefined ? undefined : endedErrorId}
             value={draft.endedAt.date}
+            hint={t.interval.date}
             disabled={draft.stillOngoing}
             need={endedError !== undefined}
-            onChange={(event) => {
-              setEnded('date', event.target.value);
+            onOpen={() => {
+              setPad({ field: 'endedAt', first: 'day' });
             }}
           />
-          <PuInput
-            type="time"
-            aria-label={`${t.interval.endedAt} ${t.interval.time}`}
-            aria-describedby={endedError === undefined ? undefined : endedErrorId}
+          <PickBox
+            label={`${t.interval.endedAt} ${t.interval.time}`}
+            describedBy={endedError === undefined ? undefined : endedErrorId}
             value={draft.endedAt.time}
+            hint={t.interval.time}
             disabled={draft.stillOngoing}
             need={endedError !== undefined}
-            onChange={(event) => {
-              setEnded('time', event.target.value);
+            onOpen={() => {
+              setPad({ field: 'endedAt', first: 'hour' });
             }}
           />
           <PuButton
@@ -211,6 +251,17 @@ export const IntervalFields = ({ draft, errors, onChange, children }: IntervalFi
         )}
       </div>
       {children}
+      {pad !== null && (
+        <TimePadDialog
+          title={pad.field === 'startedAt' ? t.interval.startedAtLabel : t.interval.endedAtLabel}
+          initial={draft[pad.field]}
+          first={pad.first}
+          onCancel={() => {
+            setPad(null);
+          }}
+          onConfirm={applyPad}
+        />
+      )}
     </PuSection>
   );
 };

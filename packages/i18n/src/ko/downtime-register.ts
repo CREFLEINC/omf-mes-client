@@ -63,6 +63,16 @@ export const downtimeRegister = {
     /** 시작 구획 제목 줄의 「비가동 시간 n분」(#295 시안 — 「구간」 제목 자리). */
     duration: '비가동 시간',
     durationAuto: '자동 계산',
+    /** 날짜 · 시각을 숫자 판으로 넣는 창(사용자 결정 2026-12-09) — 칸 이름과 없는 값 안내. */
+    pad: {
+      year: '연',
+      month: '월',
+      day: '일',
+      hour: '시',
+      minute: '분',
+      invalidDate: '없는 날짜입니다.',
+      invalidTime: '시각은 00:00 ~ 23:59 로 넣어 주세요.',
+    },
   },
   reason: {
     title: '사유',

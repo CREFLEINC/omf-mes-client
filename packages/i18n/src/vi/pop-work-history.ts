@@ -10,6 +10,7 @@ export const popWorkHistory = {
     dialogTitle: 'Chọn thời gian',
     from: 'Từ ngày',
     to: 'Đến ngày',
+    part: { year: 'năm', month: 'tháng', day: 'ngày' },
     apply: 'Tra cứu',
     range: (from: string, to: string): string => `${from} ~ ${to}`,
     invalidOrder: 'Ngày kết thúc sớm hơn ngày bắt đầu.',
