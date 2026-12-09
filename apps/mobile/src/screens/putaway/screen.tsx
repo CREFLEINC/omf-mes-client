@@ -9,6 +9,7 @@ import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
 import { playErrorTone } from '../../patterns/error-tone';
+import { signal } from '../../patterns/scan-feedback';
 import { uomLabelOf, useItemCodes, useItemLabels, useUomCodes } from '../../patterns/masters';
 import { referenceLabel } from '../../patterns/reference';
 import { useOutbox } from '../../patterns/outbox';
@@ -210,6 +211,22 @@ export const PutawayScreen = () => {
   }, [locationBlocked, scanSeq]);
 
   /*
+   * 스캔한 위치를 받아들였다는 것도 알린다 — 막혔을 때만 소리가 나면 조용한 것이 통과인지 알 수 없다. LOT 으로 연
+   * 지시는 위치가 맞으면 곧바로 기록하므로 그 기록 결과가 신호다(두 번 울리지 않게).
+   */
+  const locationAccepted =
+    !byLot &&
+    scanned !== null &&
+    location !== null &&
+    (verdict === MATCHED || verdict === ANYWHERE);
+
+  useEffect(() => {
+    if (locationAccepted) {
+      signal('confirm');
+    }
+  }, [locationAccepted, scanSeq]);
+
+  /*
    * ⭐ 스캔으로 위치가 정해졌는가(사용자 지정 2026-09-22). 정해지면 스캔 칸을 접고, 판정 줄 옆의
    *   [위치 재스캔]으로만 다시 연다 — 칸이 남아 있으면 다음에 읽는 라벨(LOT)이 위치 칸으로 들어갈
    *   수 있고, 화면도 한 줄 길어진다.
@@ -325,6 +342,8 @@ export const PutawayScreen = () => {
     if (checked.eligible && checked.lot !== undefined) {
       setLookup(null);
       setPendingLot({ ...checked, lot: checked.lot });
+      /* 받아들인 것도 소리로 알린다 — 실패음만 있으면 소리가 안 날 때 됐는지 못 들었는지 가를 수 없다. */
+      signal('confirm');
       return;
     }
 
@@ -360,8 +379,11 @@ export const PutawayScreen = () => {
     } else if (rest.length === 0) {
       setLookup(null);
       openTask(only, found.lotNo);
+      signal('confirm');
     } else {
       setLookup({ code, kind: 'many', lotNo: found.lotNo, tasks: found.tasks });
+      /* 지시가 여럿이라 골라야 한다 — 받았지만 확인할 것이 있다. */
+      signal('warn');
     }
   };
 
@@ -419,8 +441,10 @@ export const PutawayScreen = () => {
       const taken = value.trim();
       setScannedLot(taken);
 
-      /* 화면을 보고 있지 않을 수 있다. 소리로도 알린다(공유계약 D-2). */
-      if (!lotMatches(lotNo.data ?? null, taken)) {
+      /* 화면을 보고 있지 않을 수 있다. 소리로도 알린다(공유계약 D-2) — 맞았을 때도 알린다. */
+      if (lotMatches(lotNo.data ?? null, taken)) {
+        signal('confirm');
+      } else {
         playErrorTone();
       }
     },
@@ -468,6 +492,7 @@ export const PutawayScreen = () => {
         await enqueue(entry);
       } catch {
         setSaveFailed(true);
+        playErrorTone();
         return;
       }
 
@@ -497,6 +522,13 @@ export const PutawayScreen = () => {
         outcome === 'rejected' && rejection !== undefined
           ? rejectionTextOf(errorCodesOf(rejection.error))
           : null;
+      /* 기록됨은 높은 음, 전송 대기는 가운데 음, 거절은 실패음 — 화면을 보지 않아도 결과를 안다. */
+      if (outcome === 'rejected') {
+        playErrorTone();
+      } else {
+        signal(outcome === 'sent' ? 'confirm' : 'warn');
+      }
+
       setRegistered((prev) => [...prev, { ...row, outcome, note, reason }]);
       setLastRecorded({ ...row, outcome, note, reason });
       setLookup(null);

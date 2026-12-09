@@ -12,12 +12,21 @@ import {
 } from '../../test/api-harness';
 import { itemRoutes } from '../../test/master-routes';
 import { runBackStep } from '../../patterns/back-step';
+import { signal } from '../../patterns/scan-feedback';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { ShopfloorReceiptScreen } from './screen';
 
 const store = vi.hoisted(() => new Map<string, string>());
 /** 단말 보관소가 거절하는 상황을 만든다. 담기지 못한 것을 화면이 말하는지 보기 위해서다. */
 const held = vi.hoisted(() => ({ failWrite: null as string | null }));
+
+/* 소리 · 진동은 화면에 남지 않는다. 무엇을 알렸는지는 부른 것을 모아 본다. */
+vi.mock('../../patterns/scan-feedback', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../patterns/scan-feedback')>()),
+  signal: vi.fn(),
+}));
+
+const signals = (): string[] => vi.mocked(signal).mock.calls.map(([kind]) => kind);
 
 vi.mock('../../patterns/local-store', () => ({
   readLocal: (key: string) => Promise.resolve(store.get(key) ?? null),
@@ -463,6 +472,7 @@ beforeEach(() => {
   localStorage.clear();
   /* 연결 상태를 흉내 낸 것이 다음 시험으로 새면 엉뚱한 자리에서 오프라인이 된다. */
   vi.restoreAllMocks();
+  vi.mocked(signal).mockClear();
 });
 
 const OTHER_ISSUE_NO = 'GI-2026-000999';
@@ -715,6 +725,8 @@ describe('생산창고 입고 화면', () => {
     expect(screen.getByText('확인 1/1')).toBeTruthy();
     expect(screen.getByRole('button', { name: '입고 확정' })).toBeEnabled();
     expect(((await receivedField()) as HTMLInputElement).value).toBe('500');
+    /* 전표를 찾았다 · 줄을 확인했다 — 전표를 찾았을 때는 전에 신호가 없었다(PDA 사용성 점검 2-1). */
+    expect(signals()).toEqual(['confirm', 'confirm']);
     /* 호퍼 잔량 구획은 이 화면에 두지 않는다(사용자 지시 2026-12-02). */
     expect(screen.queryByText('호퍼 잔량')).toBeNull();
   });

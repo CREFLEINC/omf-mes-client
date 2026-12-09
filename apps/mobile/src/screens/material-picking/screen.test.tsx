@@ -11,7 +11,16 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { signal } from '../../patterns/scan-feedback';
 import { MaterialPickingScreen } from './screen';
+
+/* 소리 · 진동은 화면에 남지 않는다. 무엇을 알렸는지는 부른 것을 모아 본다. */
+vi.mock('../../patterns/scan-feedback', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../patterns/scan-feedback')>()),
+  signal: vi.fn(),
+}));
+
+const signals = (): string[] => vi.mocked(signal).mock.calls.map(([kind]) => kind);
 
 const store = vi.hoisted(() => new Map<string, string>());
 
@@ -463,6 +472,7 @@ beforeEach(() => {
   held.key = null;
   held.release = null;
   held.failWrite = null;
+  vi.mocked(signal).mockClear();
 });
 
 describe('자재 출고·피킹 화면', () => {
@@ -567,6 +577,8 @@ describe('자재 출고·피킹 화면', () => {
     expect(sent.picks[0]?.headers.get('X-Worker-No')).toBe(WORKER_NO);
     expect(sent.picks[0]?.headers.get('Idempotency-Key')).toBeTruthy();
     expect(await sent.picks[0]?.json()).toMatchObject({ pickedQty: 50, lotId: 4 });
+    /* 맞는 LOT 을 받았다 · 피킹이 기록됐다 — 틀릴 때만 소리가 나던 화면이다(PDA 사용성 점검 2-1). */
+    expect(signals()).toEqual(['confirm', 'confirm']);
   });
 
   /*
@@ -582,6 +594,8 @@ describe('자재 출고·피킹 화면', () => {
     expect(await screen.findByText(/피킹을 전송 대기에 저장했습니다$/)).toBeTruthy();
     expect(await screen.findByText('50 전송 대기 — 아직 반영되지 않았습니다')).toBeTruthy();
     expect(screen.getByText('50/200')).toBeTruthy();
+    /* 전송 대기에 들어간 것은 기록된 것과 다른 소리로 알린다. */
+    expect(signals()).toEqual(['confirm', 'warn']);
   });
 
   it('담아 둔 것까지 계획을 채웠으면 그 라인을 다시 집을 수 없다', async () => {

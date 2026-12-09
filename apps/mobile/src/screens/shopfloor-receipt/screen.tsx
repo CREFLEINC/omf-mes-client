@@ -256,6 +256,8 @@ export const ShopfloorReceiptScreen = () => {
 
         if (value !== issue.issue.goodsIssueNo) {
           setReplaceWith(value);
+          /* 이 전표의 라벨이 아니다 — 바꿀지 묻는 창이 떴다는 것을 소리로도 알린다. */
+          signal('warn');
         }
         return;
       }
@@ -293,6 +295,23 @@ export const ShopfloorReceiptScreen = () => {
       playErrorTone();
     }
   }, [scanMissed, scanSeq]);
+
+  /*
+   * 전표를 찾았다는 것도 알린다 — 못 찾았을 때만 소리가 나면 조용한 것이 통과인지 알 수 없다. 받을 출고가 여럿이라
+   * 골라야 하면 확인할 것이 있다는 소리로 가른다.
+   */
+  const scanFoundKind =
+    scanned !== null &&
+    found.isSuccess &&
+    (found.data.kind === 'issue' || found.data.kind === 'pick')
+      ? found.data.kind
+      : null;
+
+  useEffect(() => {
+    if (scanFoundKind !== null) {
+      signal(scanFoundKind === 'issue' ? 'confirm' : 'warn');
+    }
+  }, [scanFoundKind, scanSeq]);
 
   /*
    * 뒤로가기는 고른 전표를 먼저 놓는다. 두지 않으면 수량을 적던 사람이 한 번에 작업 목록까지
@@ -378,6 +397,7 @@ export const ShopfloorReceiptScreen = () => {
         await enqueue(draft);
       } catch {
         setSaveFailed(true);
+        playErrorTone();
         return;
       }
 
@@ -395,11 +415,16 @@ export const ShopfloorReceiptScreen = () => {
         isRejected(draft.idempotencyKey)
       ) {
         setOutcome('rejected');
+        playErrorTone();
         return;
       }
 
+      const waiting = result === null || result.remaining.some(mine);
+
       setPutawayCount(putawayCountOf(result?.responses.get(draft.idempotencyKey)));
-      setOutcome(result === null || result.remaining.some(mine) ? 'held' : 'sent');
+      setOutcome(waiting ? 'held' : 'sent');
+      /* 입고가 기록됐는지 전송 대기에 들어갔는지 소리로도 가른다. */
+      signal(waiting ? 'warn' : 'confirm');
     } finally {
       inFlight.current = false;
     }

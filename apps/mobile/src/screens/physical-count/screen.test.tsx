@@ -13,6 +13,7 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { runBackStep } from '../../patterns/back-step';
+import { signal } from '../../patterns/scan-feedback';
 import { itemRoutes } from '../../test/master-routes';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { PhysicalCountScreen } from './screen';
@@ -36,6 +37,14 @@ vi.mock('../../patterns/local-store', () => ({
     return Promise.resolve();
   },
 }));
+
+/* 소리 · 진동은 화면에 남지 않는다. 무엇을 알렸는지는 부른 것을 모아 본다. */
+vi.mock('../../patterns/scan-feedback', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../patterns/scan-feedback')>()),
+  signal: vi.fn(),
+}));
+
+const signals = (): string[] => vi.mocked(signal).mock.calls.map(([kind]) => kind);
 
 const page = { page: 1, size: 200, total: 1, totalElements: 1, totalPages: 1 };
 
@@ -396,9 +405,63 @@ beforeEach(() => {
   held.failWrite = null;
   store.clear();
   localStorage.clear();
+  vi.mocked(signal).mockClear();
 });
 
 describe('실물 카운트 화면', () => {
+  /*
+   * 선반을 보며 스캔하는 사람은 화면을 보고 있지 않다. 위치를 받았는지 소리 · 진동으로 알리지 않으면 스캔할 때마다
+   * 화면을 확인해야 한다(PDA 사용성 점검 2-1). 전에는 이 화면만 성공 · 실패 어느 쪽도 신호가 없었다.
+   */
+  it('위치를 스캔해 셀 줄이 뜨면 받아들였다고 알린다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await openLocation(user);
+    await screen.findByLabelText(QTY_LABEL);
+
+    expect(signals()).toEqual(['confirm']);
+  });
+
+  it('셀 줄이 없는 위치는 확인할 것이 있다고 알린다', async () => {
+    const user = userEvent.setup();
+    mount({ emptyLocation: true });
+    await openLocation(user);
+    await screen.findByText(/이 위치에는 실사 라인이 없습니다/);
+
+    await waitFor(() => {
+      expect(signals()).toEqual(['warn']);
+    });
+  });
+
+  it('위치 기록이 전송되면 받아들였다고 알린다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    mount({ seen });
+    await openLocation(user);
+
+    await user.type(await screen.findByLabelText(QTY_LABEL), '120');
+    await user.click(screen.getByRole('button', { name: '이 위치 완료' }));
+
+    await waitFor(() => {
+      expect(signals()).toEqual(['confirm', 'confirm']);
+    });
+  });
+
+  /* 세던 위치를 다시 스캔하면 전에는 줄이 비워지고 다시 오지 않아, 적어 둔 수량이 화면에서 사라졌다. */
+  it('세던 위치를 다시 스캔해도 적어 둔 수량이 남는다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await openLocation(user);
+
+    await user.type(await screen.findByLabelText(QTY_LABEL), '120');
+    scanLocation(LOC_CODE);
+
+    await waitFor(() => {
+      expect(signals()).toEqual(['confirm', 'confirm']);
+    });
+    expect((screen.getByLabelText(QTY_LABEL) as HTMLInputElement).value).toBe('120');
+  });
+
   it('진행 중인 실사를 고르면 위치를 스캔할 수 있다', async () => {
     const user = userEvent.setup();
     mount();

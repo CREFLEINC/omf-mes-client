@@ -1010,6 +1010,8 @@ describe('US2-14 오프라인', () => {
     expect(screen.getByRole('region', { name: t.last.offline })).toHaveTextContent(
       t.last.offlineBody,
     );
+    /* 전송 대기에 들어간 것도 소리로 알린다 — 조용하면 스캔이 들어갔는지 화면을 봐야 안다(PDA 사용성 점검 2-1). */
+    expect(signals()).toEqual(['confirm', 'warn']);
     const closeAll = screen.getByRole('button', { name: t.close.all(1, 1) });
     expect(closeAll).toBeDisabled();
     expect(closeAll).toHaveAccessibleDescription(t.close.blockedOffline);

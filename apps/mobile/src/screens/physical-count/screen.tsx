@@ -7,8 +7,10 @@ import { useBackStep } from '../../patterns/back-step';
 import { Button } from '../../patterns/button';
 import { Card } from '../../patterns/card';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
+import { playErrorTone } from '../../patterns/error-tone';
 import { ItemPicker } from '../../patterns/item-picker';
 import { useOnlineStatus } from '../../patterns/online-status';
+import { signal } from '../../patterns/scan-feedback';
 import { useCodeValues } from '../../patterns/code-values';
 import { useLocationByCode } from '../../patterns/locations';
 import { uomLabelOf, useUomCodes } from '../../patterns/masters';
@@ -88,6 +90,33 @@ export const PhysicalCountScreen = () => {
   const location = useLocationByCode(count?.warehouseId ?? null, scanned);
   const at = location.data ?? null;
   const planned = useCountLines(countId, at?.locationId ?? null);
+
+  /*
+   * 위치 라벨을 스캔한 결과를 소리 · 진동으로도 알린다. 선반을 보며 스캔하는 사람은 화면을 보고 있지 않다 -
+   * 신호가 없으면 스캔할 때마다 화면을 봐야 한다. 스캔한 값마다 한 번만 낸다(재조회가 돌 때 다시 울리지 않게).
+   */
+  const [scanSeq, setScanSeq] = useState(0);
+  const signaledSeq = useRef(0);
+  const plannedCount = planned.isSuccess ? planned.data.length : null;
+
+  useEffect(() => {
+    if (scanned === null || signaledSeq.current === scanSeq) {
+      return;
+    }
+
+    /* 그 창고에 없는 위치이거나 위치 · 줄을 읽지 못했다. */
+    if (location.data === null || location.isError || planned.isError) {
+      signaledSeq.current = scanSeq;
+      playErrorTone();
+      return;
+    }
+
+    if (plannedCount !== null) {
+      signaledSeq.current = scanSeq;
+      /* 셀 것이 없는 위치는 받았지만 확인할 것이 있다는 뜻으로 알린다. */
+      signal(plannedCount === 0 ? 'warn' : 'confirm');
+    }
+  }, [scanSeq, scanned, location.data, location.isError, planned.isError, plannedCount]);
   const reasons = useCodeValues(VARIANCE_REASON);
   const summary = useCountSummary(countId);
   const remaining = useUncountedLocations(countId);
@@ -192,13 +221,26 @@ export const PhysicalCountScreen = () => {
 
   const scanField = useScanField({
     onScan: (value) => {
+      const code = value.trim();
+
+      /* 같은 라벨을 다시 스캔한 것도 한 회차다 — 신호는 스캔마다 낸다. */
+      setScanSeq((seq) => seq + 1);
+
+      /*
+       * 지금 세는 위치를 다시 스캔했다 — 적어 둔 것을 그대로 둔다. 비우면 같은 위치라 줄을 다시 받아 오지 않아,
+       * 세어 적던 것이 화면에서 사라진다.
+       */
+      if (code === scanned && at !== null) {
+        return;
+      }
+
       /*
        * 더한 줄은 그 위치의 것이다. 두고 옮기면 앞 위치의 번호를 든 채 새 위치 전송에 실려,
        * 엉뚱한 선반에 없는 재고가 생긴다.
        */
       setLines([]);
       setKeypadFor(null);
-      setScanned(value.trim());
+      setScanned(code);
     },
   });
 
@@ -337,6 +379,7 @@ export const PhysicalCountScreen = () => {
         await enqueue(draft);
       } catch {
         setSaveFailed(true);
+        playErrorTone();
         return;
       }
 
@@ -353,10 +396,14 @@ export const PhysicalCountScreen = () => {
         isRejected(draft.idempotencyKey)
       ) {
         setOutcome('rejected');
+        playErrorTone();
         return;
       }
 
-      setOutcome(result === null || result.remaining.some(mine) ? 'held' : 'sent');
+      const held = result === null || result.remaining.some(mine);
+
+      setOutcome(held ? 'held' : 'sent');
+      signal(held ? 'warn' : 'confirm');
     } finally {
       inFlight.current = false;
     }

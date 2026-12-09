@@ -13,7 +13,16 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { signal } from '../../patterns/scan-feedback';
 import { TemporaryPutawayScreen } from './screen';
+
+/* 소리 · 진동은 화면에 남지 않는다. 무엇을 알렸는지는 부른 것을 모아 본다. */
+vi.mock('../../patterns/scan-feedback', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../patterns/scan-feedback')>()),
+  signal: vi.fn(),
+}));
+
+const signals = (): string[] => vi.mocked(signal).mock.calls.map(([kind]) => kind);
 
 const store = vi.hoisted(() => new Map<string, string>());
 /** 단말 보관소가 거절하는 상황을 만든다. 담기지 못한 것을 화면이 말하는지 보기 위해서다. */
@@ -189,6 +198,7 @@ beforeEach(() => {
   held.failWrite = null;
   store.clear();
   localStorage.clear();
+  vi.mocked(signal).mockClear();
 });
 
 describe('임시 위치 적재 화면', () => {
@@ -338,6 +348,8 @@ describe('임시 위치 적재 화면', () => {
 
     /* 확인 줄과 선택칸이 같은 자리를 가리킨다 - 둘이 갈리면 어느 쪽을 믿을지 알 수 없다. */
     expect(await screen.findAllByText('TMP-01 여유 자리')).toHaveLength(2);
+    /* 찾았다는 것도 알린다 — 못 찾았을 때만 소리가 났다(PDA 사용성 점검 2-1). */
+    expect(signals()).toEqual(['confirm']);
   });
 
   /*

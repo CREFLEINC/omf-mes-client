@@ -15,6 +15,7 @@ import {
 import { itemRoutes } from '../../test/master-routes';
 import { rememberPlant } from '../../patterns/plant';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { signal } from '../../patterns/scan-feedback';
 import { PutawayScreen } from './screen';
 
 const store = vi.hoisted(() => new Map<string, string>());
@@ -26,6 +27,14 @@ vi.mock('../../patterns/error-tone', () => ({
     tone.played += 1;
   },
 }));
+
+/* 소리 · 진동은 화면에 남지 않는다. 무엇을 알렸는지는 부른 것을 모아 본다. */
+vi.mock('../../patterns/scan-feedback', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../patterns/scan-feedback')>()),
+  signal: vi.fn(),
+}));
+
+const signals = (): string[] => vi.mocked(signal).mock.calls.map(([kind]) => kind);
 
 /* 기기 토큰 — 이 PDA 에 지정된 창고를 묻는 단말 번호가 여기서 나온다. 기본은 없음(창고 모름). */
 const token = vi.hoisted(() => ({ value: null as string | null }));
@@ -273,6 +282,7 @@ beforeEach(() => {
   token.value = null;
   held.failWrite = null;
   tone.played = 0;
+  vi.mocked(signal).mockClear();
   store.clear();
   localStorage.clear();
 });
@@ -588,7 +598,8 @@ describe('적치 화면', () => {
     expect(tone.played).toBeGreaterThan(0);
   });
 
-  it('보관 위치를 스캔하면 소리를 내지 않는다', async () => {
+  /* 막혔을 때만 소리가 나면 조용한 것이 통과인지 못 들은 것인지 알 수 없다(PDA 사용성 점검 2-1). */
+  it('보관 위치를 스캔하면 실패음 대신 받아들였다는 신호를 낸다', async () => {
     const user = userEvent.setup();
     mount();
     await chooseTask(user);
@@ -597,6 +608,9 @@ describe('적치 화면', () => {
     await screen.findByText('이 품목의 보관 위치입니다');
 
     expect(tone.played).toBe(0);
+    await waitFor(() => {
+      expect(signals()).toEqual(['confirm']);
+    });
   });
 
   it('이 창고에 없는 코드를 스캔하면 찾지 못했다고 말한다', async () => {
@@ -1093,6 +1107,9 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
     /* 목록 위 배너가 무엇을 어디에 두었는지 말한다 — 아래 「적치됨」 줄은 없다(피처 011). */
     expect(await screen.findAllByText('A-01-03에 적치했습니다')).toHaveLength(1);
     expect(await screen.findByLabelText(/자재 LOT 스캔/)).toBeTruthy();
+    /* LOT 을 받았다 · 기록됐다 — 스캔마다 신호 하나(위치 스캔은 기록 결과가 신호다). */
+    expect(tone.played).toBe(0);
+    expect(signals()).toEqual(['confirm', 'confirm']);
   });
 
   it('보관 위치가 아닌 곳을 스캔하면 기록하지 않는다', async () => {
