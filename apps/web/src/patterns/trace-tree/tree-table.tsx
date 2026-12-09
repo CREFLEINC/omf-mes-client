@@ -2,6 +2,7 @@ import { AlertBanner, Button, Chip, Icon, Table, type Column } from '@crefle/web
 import { messages, named } from '@omf-mes/i18n';
 import { useEffect, useId, type CSSProperties } from 'react';
 
+import { useColumnWidths } from '../column-resize';
 import { useFitFont } from '../fit-line';
 import { TraceText, iqcTone, lotStatusTone, shortDateTime } from './cells';
 import {
@@ -166,7 +167,10 @@ const atOf = (line: LineageLine): string => {
   }
 };
 
-/** 줄 설명(마우스를 올리면) — 자재는 입하 LOT·공급사·공급사 LOT, 분할은 출고 번호, 분리는 「생산 LOT 분리」. */
+/**
+ * 줄 설명(마우스를 올리면) — 자재는 공급사·공급사 LOT, 분할은 출고 번호, 분리는 「생산 LOT 분리」. 입하 LOT 번호는
+ * 보이지 않는다(사용자 지시 2026-12-09).
+ */
 const noteOf = (line: LineageLine): string => {
   const node = line.node;
   if (node === undefined) return '';
@@ -179,7 +183,6 @@ const noteOf = (line: LineageLine): string => {
   const material = node.material;
   if (material !== undefined) {
     return [
-      material.inboundLotNo,
       material.supplier === null ? null : named(material.supplier.name, material.supplier.code),
       material.supplierLotNo === null ? null : t.supplierLotNote(material.supplierLotNo),
     ]
@@ -254,20 +257,25 @@ const hasFinalizeInfo = (lineage: Lineage): boolean =>
     );
   });
 
-/** 계보 번호 칸 — 한 줄, 길면 글자를 줄인다. LOT 은 누르면 목록에 더해 연다(FR-011). */
+/** 계보에서 누른 LOT. */
+export interface TraceLotRef {
+  lotId: number;
+  lotNo: string;
+  lotTypeCode: string;
+}
+
+/** 계보 번호 칸 — 한 줄, 길면 글자를 줄인다. LOT 은 누르면 연다(FR-011 · `TraceTreeTableProps.lotAction`). */
 const NumberCell = ({
   number,
-  isLot,
   note,
-  onOpenLot,
+  action,
 }: {
   number: string;
-  isLot: boolean;
   note: string;
-  onOpenLot: (lotNo: string) => void;
+  action: { label: string; open: () => void } | null;
 }) => {
   const buttonRef = useFitFont<HTMLButtonElement>(number);
-  if (!isLot) {
+  if (action === null) {
     return (
       <span className="trace-tree-no" title={note === '' ? undefined : note}>
         <TraceText text={number} mono />
@@ -279,8 +287,8 @@ const NumberCell = ({
       ref={buttonRef}
       type="button"
       className="trace-tree-no trace-tree-link mono-cell"
-      title={note === '' ? t.openLot(number) : `${t.openLot(number)}\n${note}`}
-      onClick={() => onOpenLot(number)}
+      title={note === '' ? action.label : `${action.label}\n${note}`}
+      onClick={action.open}
     >
       {number}
     </button>
@@ -291,9 +299,14 @@ export interface TraceTreeTableProps {
   lineage: Lineage;
   view: TreeView;
   onViewChange: (view: TreeView) => void;
-  /** 계보의 LOT 번호를 누르면 그 번호를 스캔한 것처럼 목록에 더해 연다(FR-011). */
-  onOpenLot: (lotNo: string) => void;
+  /**
+   * 계보의 LOT 번호를 누를 때 할 일 — 이 화면 목록에 더해 열거나(FR-011), 반대쪽 화면으로 넘어간다(제품 기준의 자재 LOT ·
+   * 사용자 지시 2026-12-09). `null` 이면 번호를 누를 수 없다.
+   */
+  lotAction: (lot: TraceLotRef) => { label: string; open: () => void } | null;
   names: TraceNames;
+  /** 열 폭을 남기는 열쇠(화면마다). */
+  widthKey: string;
 }
 
 /**
@@ -307,8 +320,9 @@ export const TraceTreeTable = ({
   lineage,
   view,
   onViewChange,
-  onOpenLot,
+  lotAction,
   names,
+  widthKey,
 }: TraceTreeTableProps) => {
   const rows = visibleRows(lineage, view);
   const blockedId = useId();
@@ -419,18 +433,21 @@ export const TraceTreeTable = ({
     row.type === 'node' ? <TraceText text={pick(row.line)} mono={mono} /> : '';
 
   const columns: Column<VisibleRow>[] = [
-    { key: 'stage', header: t.columns.stage, width: '156px', render: stageCell },
+    { key: 'stage', header: t.columns.stage, width: '190px', render: stageCell },
     {
       key: 'number',
       header: t.columns.number,
-      width: '220px',
+      width: '300px',
       render: (row) =>
         row.type === 'node' ? (
           <NumberCell
             number={numberOf(row.line)}
-            isLot={row.line.node?.lot !== undefined && row.line.depth > 0}
             note={noteOf(row.line)}
-            onOpenLot={onOpenLot}
+            action={
+              row.line.node?.lot !== undefined && row.line.depth > 0
+                ? lotAction(row.line.node.lot)
+                : null
+            }
           />
         ) : (
           ''
@@ -439,25 +456,25 @@ export const TraceTreeTable = ({
     {
       key: 'itemCode',
       header: t.columns.itemCode,
-      width: '120px',
+      width: '160px',
       render: (row) => nodeText(row, (line) => line.node?.item?.code ?? ''),
     },
     {
       key: 'itemName',
       header: t.columns.itemName,
-      width: '160px',
+      width: '260px',
       render: (row) => nodeText(row, (line) => line.node?.item?.name ?? ''),
     },
     {
       key: 'partner',
       header: t.columns.partner,
-      width: '100px',
+      width: '200px',
       render: (row) => nodeText(row, partnerOf),
     },
     {
       key: 'qty',
       header: t.columns.qty,
-      width: '96px',
+      width: '120px',
       align: 'end',
       render: (row) => {
         const text =
@@ -493,7 +510,7 @@ export const TraceTreeTable = ({
       key: 'at',
       align: 'center',
       header: t.columns.at,
-      width: '92px',
+      width: '110px',
       render: (row) => nodeText(row, atOf),
     },
     {
@@ -516,6 +533,9 @@ export const TraceTreeTable = ({
         ]
       : []),
   ];
+
+  /* 머리칸 끝을 끌어 열 폭을 바꾼다(사용자 지시 2026-12-09) — 다른 두 표와 같다. 폭은 화면마다 남긴다. */
+  const resizable = useColumnWidths(widthKey, columns, { fitContent: true });
 
   return (
     <section className="trace-tree-panel" aria-labelledby={`${tableId}-title`}>
@@ -560,13 +580,18 @@ export const TraceTreeTable = ({
       <div
         className="trace-tree-table"
         /* 칸 폭 합 — 창이 이보다 좁으면 표가 가로로 구르고, 넓으면 칸이 고르게 늘어난다. */
-        style={{ '--trace-table-min': `${String(minWidthOf(columns))}px` } as CSSProperties}
+        style={
+          {
+            ...resizable.style,
+            '--trace-table-min': `${String(minWidthOf(resizable.columns))}px`,
+          } as CSSProperties
+        }
       >
         <Table
           density="compact"
           zebra={false}
           caption={<span className="visually-hidden">{t.caption}</span>}
-          columns={columns}
+          columns={resizable.columns}
           rows={rows}
           getRowId={(row) => row.key}
         />

@@ -15,7 +15,7 @@ import { PaneHeightSplitter, useSplitOrientation } from '../split-orientation';
 import { TraceExportButton, useTraceExportRun } from './export';
 import { TraceFilterBar } from './filter-bar';
 import { buildLineage, firstView, locate, type LineageStage, type TreeView } from './graph-rows';
-import { traceLotHref, tracePathOf } from './href';
+import { directionOfLotType, traceLotHref, tracePathOf } from './href';
 import {
   SCAN_CAP,
   applyScan,
@@ -46,7 +46,7 @@ import {
   useTraceTree,
   type TraceTree,
 } from './queries';
-import { TraceTreeTable, type TraceNames } from './tree-table';
+import { TraceTreeTable, type TraceLotRef, type TraceNames } from './tree-table';
 import type { TraceDirection, TraceStartMatch } from './types';
 
 const t = messages.traceTree;
@@ -480,6 +480,21 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
     writeUrl({ condition, lot: null });
   };
 
+  /**
+   * 계보의 LOT 번호를 누르면 — 제품 기준에서 자재 LOT 은 알림 없이 자재 기준 생산 추적으로 넘어가 그 LOT 을 연다(사용자 지시
+   * 2026-12-09, 전에는 「자재 LOT 번호입니다」 알림과 [자재 기준 생산 추적에서 열기]가 떴다). 그 화면 권한이 없으면 누를 수
+   * 없다. 그 밖의 LOT 은 이 화면 목록에 더해 연다(FR-011).
+   */
+  const lotAction = (lot: TraceLotRef) => {
+    const other = direction === 'BACKWARD' && directionOfLotType(lot.lotTypeCode) === 'FORWARD';
+    if (!other) return { label: t.tree.openLot(lot.lotNo), open: () => void scan(lot.lotNo) };
+    if (!canOpenOther) return null;
+    return {
+      label: t.tree.openOther(lot.lotNo, words.otherOpen),
+      open: () => void navigate(traceLotHref('FORWARD', lot.lotId)),
+    };
+  };
+
   const selected = entries.find((entry) => entry.row.lot.lotId === lotId) ?? null;
   const listStatus =
     list.mode === 'SCAN'
@@ -552,8 +567,9 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
           lineage={lineage}
           view={view}
           onViewChange={setView}
-          onOpenLot={(lotNo) => void scan(lotNo)}
+          lotAction={lotAction}
           names={names}
+          widthKey={`omf-mes:trace-tree:lineage:${direction}:v1`}
         />
         {renderEnd(context)}
       </div>

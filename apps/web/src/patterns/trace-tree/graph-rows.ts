@@ -174,6 +174,14 @@ const stageOf = (
   return node.kind;
 };
 
+/**
+ * 계보에 줄로 펴지 않는 이음(사용자 지시 2026-12-09) — 자재 LOT 의 입하 LOT(`RECEIVED_FROM`)과 부분 출고 분할 LOT 의
+ * 분할 전 원래 LOT(`SPLIT_FROM`). 분할 LOT 은 원래 LOT 의 공급사 · 입하일을 이미 싣는다. 생산 LOT 분리(013)의 원래 LOT 은
+ * 그 아래로 W/O 가 이어지므로 편다.
+ */
+const isHiddenEdge = (edge: TraceGraphEdge, parentStage: LineageStage): boolean =>
+  edge.kind === 'RECEIVED_FROM' || (edge.kind === 'SPLIT_FROM' && parentStage === 'SPLIT_LOT');
+
 /** 그래프를 계보 줄로 편다 — 깊이 우선, 같은 항목 두 번째부터 「중복」, 조상과 같으면 「순환」. */
 export const buildLineage = (graph: TraceGraph): Lineage => {
   const nodes = new Map(graph.nodes.map((node) => [node.nodeKey, node]));
@@ -225,6 +233,7 @@ export const buildLineage = (graph: TraceGraph): Lineage => {
         line.stocks.push(stock);
         return;
       }
+      if (isHiddenEdge(edge, line.stage)) return;
       const key = `${line.key}.${String(index)}`;
       const mark: LineageMark = path.has(edge.to)
         ? 'cycle'

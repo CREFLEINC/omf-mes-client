@@ -56,7 +56,7 @@ export const traceTree = {
     endTitle: '투입 원자재 LOT',
     endEmpty: '투입 자재 기록이 없습니다',
     endNote:
-      '반제품은 거쳐 가는 단계라 서지 않습니다. 분할 LOT 은 원래 LOT 의 입하와 공급사를 보입니다. 원자재 LOT 이 W/O 둘에 들어갔으면 W/O 마다 한 줄입니다.',
+      '반제품은 거쳐 가는 단계라 서지 않습니다. 분할 LOT 은 원래 LOT 의 공급사와 입하일을 보입니다. 원자재 LOT 이 W/O 둘에 들어갔으면 W/O 마다 한 줄입니다.',
     forbidden: '관리자에게 「제품 기준 역추적」 권한을 요청하세요.',
   },
   filterPane: '조회 조건',
@@ -216,6 +216,8 @@ export const traceTree = {
     cycle: '순환 참조 — 전개 중단',
     located: '선택한 최종 LOT',
     openLot: (lotNo: string): string => `${lotNo} 목록에 더해 열기`,
+    /** 반대쪽 화면으로 넘어가 여는 LOT(제품 기준의 자재 LOT · 2026-12-09) — 「번호 자재 기준 생산 추적에서 열기」. */
+    openOther: (lotNo: string, where: string): string => `${lotNo} ${where}`,
     consumed: (qty: string): string => `투입 ${qty}`,
     produced: (qty: string): string => `실적 ${qty}`,
     received: (date: string): string => `${date} 입하`,
