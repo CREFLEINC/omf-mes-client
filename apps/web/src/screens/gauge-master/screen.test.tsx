@@ -14,6 +14,8 @@ import {
   gaugeItems,
   gaugeNotRequired,
   gaugeValid,
+  historyTypeCodeValues,
+  resultCodeValues,
   calibrationItems,
   calibrationsResponse,
   gaugesResponse,
@@ -37,6 +39,8 @@ const t = messages.gaugeMaster;
 /** 요청한 그룹에 맞는 코드값을 준다 — 세 그룹이 한 경로를 쓴다. */
 const codeValuesFor = (codeGroupCode: string | null): CodeValue[] => {
   if (codeGroupCode === 'CYCLE_TYPE') return cycleCodeValues;
+  if (codeGroupCode === 'CALIBRATION_HISTORY_TYPE') return historyTypeCodeValues;
+  if (codeGroupCode === 'CALIBRATION_RESULT') return resultCodeValues;
 
   /* ⛔ 계측기 계열은 `INSTRUMENT_TYPE` 이다 — `EQUIPMENT_TYPE` 은 설비 계열 몫이다. */
   return codeGroupCode === 'INSTRUMENT_TYPE' ? typeCodeValues : statusCodeValues;
@@ -53,6 +57,7 @@ interface RenderOptions {
   respondCalibrations?: () => Response;
   respondDetail?: (request: Request) => Response;
   respondWrite?: (request: Request) => Response;
+  respondCalibrationWrite?: (request: Request) => Response;
 }
 
 /** 나간 쓰기 하나. 없으면 시험이 거기서 멈추는 편이 낫다 — 다음 단언이 헛통과하지 않는다. */
@@ -115,6 +120,16 @@ const renderScreen = (options: RenderOptions = {}) => {
       respond: (request) => (options.respondDetail ?? defaultDetail)(request),
     },
     {
+      match: (request) => isPath(request, '/maintenance/calibrations') && request.method === 'POST',
+      respond: (request) => {
+        writes.push(request.clone());
+        return (
+          options.respondCalibrationWrite ??
+          (() => jsonResponse(makeCalibration(9999, TODAY), { status: 201 }))
+        )(request);
+      },
+    },
+    {
       match: (request) => isPath(request, '/maintenance/calibrations'),
       respond: (request) => {
         calibrationSent.push(new URL(request.url));
@@ -162,17 +177,25 @@ const listPane = () => screen.getByRole('region', { name: t.paneTitle });
 /** 조회 조건 상자 — 목록과 따로 선다(#350 통일 배치 · #369). 계측기 등록 단추도 여기 있다. */
 const filterPane = () => screen.getByRole('region', { name: messages.common.paneList.filter });
 
-/**
- * 조회 줄의 사용 여부 선택 칸에서 고른다 — 고르는 즉시 걸린다(탭 줄 오른쪽 라벨에서 옮김 · 사용자 지시 2026-12-04).
- */
-const pickUsage = async (user: ReturnType<typeof userEvent.setup>, label: string) => {
-  await user.click(within(filterPane()).getByRole('combobox', { name: t.filters.usageLabel }));
+/** 조회 줄의 상태 칸에서 고른다 — 고르는 즉시 걸린다(사용 여부 · 폐기 포함을 합침 · 2026-12-09 안 B). */
+const pickStatus = async (user: ReturnType<typeof userEvent.setup>, label: string) => {
+  await user.click(within(filterPane()).getByRole('combobox', { name: t.filters.statusLabel }));
   await user.click(await screen.findByRole('option', { name: label }));
 };
 
-/** 조회 줄의 「검교정 밀림만」 확인칸을 켠다 — 켜는 즉시 걸린다(위 줄 라벨에서 옮김 · 사용자 지시 2026-12-04). */
+/** 조회 줄의 검교정 칸에서 「기한 지남」을 고른다 — 고르는 즉시 걸린다. */
 const pickOverdue = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(within(filterPane()).getByRole('checkbox', { name: t.filters.overdueOnly }));
+  await user.click(
+    within(filterPane()).getByRole('combobox', { name: t.filters.calibrationLabel }),
+  );
+  await user.click(await screen.findByRole('option', { name: t.filters.calibrationOverdue }));
+};
+
+/** 줄을 골라 상세 머리의 [수정]으로 수정 창을 연다(관리 열을 걷음 · 2026-12-09 안 B). */
+const openEditOf = async (user: ReturnType<typeof userEvent.setup>, code: string) => {
+  await user.click(within(await rowOf(code)).getByRole('cell', { name: code }));
+  await user.click(await screen.findByRole('button', { name: t.actions.editRow(code) }));
+  return screen.findByRole('dialog');
 };
 
 /* 목록 줄만 짚는다 — 상세 표에도 같은 번호 칸이 선다(#369). */
@@ -211,10 +234,39 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     expect(t.calibration.notRequired).not.toBe(t.calibration.never);
   });
 
-  it('운용상태 코드를 이름으로 푼다', async () => {
+  /* 운용상태 · 사용 여부를 한 칸으로 — 사용 · 사용 중지 · 폐기(2026-12-09 안 B). */
+  it('상태를 사용 · 사용 중지 · 폐기 한 말로 보인다', async () => {
+    renderScreen({
+      respondGauges: () =>
+        jsonResponse(
+          gaugesResponse([
+            makeGauge(3060, 'GA-60'),
+            makeGauge(3061, 'GA-61', { isActive: false }),
+            makeGauge(3062, 'GA-62', { statusCode: 'DISPOSED', isActive: false }),
+          ]),
+        ),
+    });
+
+    expect(within(await rowOf('GA-60')).getByText(t.state.active)).toBeInTheDocument();
+    expect(within(await rowOf('GA-61')).getByText(t.state.inactive)).toBeInTheDocument();
+    expect(within(await rowOf('GA-62')).getByText(t.state.disposed)).toBeInTheDocument();
+  });
+
+  it('목록에 운용상태 · 사용유무 두 열과 관리 열을 두지 않는다', async () => {
     renderScreen();
 
-    expect(within(await rowOf('GA-01')).getByText('사용중')).toBeInTheDocument();
+    await rowOf('GA-01');
+
+    const headers = within(listPane())
+      .getAllByRole('columnheader')
+      .map((cell) => cell.textContent?.replace('drag_indicator', ''));
+    expect(headers).toEqual([
+      t.fields.gaugeCode,
+      t.fields.gaugeName,
+      t.fields.gaugeType,
+      t.fields.calibration,
+      t.fields.status,
+    ]);
   });
 
   it('코드 그룹을 이름으로 부른다 — 정수 식별자를 싣지 않는다', async () => {
@@ -226,40 +278,6 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
       'EQUIPMENT_STATUS',
     );
     expect(codeValueSent.every((url) => url.searchParams.get('codeGroupId') === null)).toBe(true);
-  });
-
-  it('이름을 못 푸는 상태 코드는 코드를 그대로 보인다', async () => {
-    renderScreen({
-      respondGauges: () =>
-        jsonResponse(gaugesResponse([makeGauge(3009, 'GA-09', { statusCode: 'MYSTERY' })])),
-    });
-
-    expect(within(await rowOf('GA-09')).getByText('MYSTERY')).toBeInTheDocument();
-  });
-
-  /*
-   * ⛔ 이름 풀이표를 `isActive` 로 거르면 **쓰지 않기로 한 코드값을 가진 자산의 이름이 사라진다.**
-   * 좁힘은 «고를 목록» 한 자리에만 건다.
-   */
-  it('쓰지 않기로 한 상태 코드도 이름으로 푼다', async () => {
-    renderScreen({
-      respondGauges: () =>
-        jsonResponse(gaugesResponse([makeGauge(3010, 'GA-10', { statusCode: 'RETIRED_CODE' })])),
-    });
-
-    expect(within(await rowOf('GA-10')).getByText('쓰지 않는 상태')).toBeInTheDocument();
-  });
-
-  /* ⛔ 이름이 비었다고 빈 칸을 그리지 않는다 — 코드라도 있어야 무엇인지 알 수 있다. */
-  it('상태 코드의 이름이 비면 코드를 그대로 보인다', async () => {
-    renderScreen({
-      respondGauges: () =>
-        jsonResponse(gaugesResponse([makeGauge(3012, 'GA-12', { statusCode: 'BLANK_NAME' })])),
-      respondCodeValues: () =>
-        jsonResponse(codeValuesResponse([makeCodeValue('BLANK_NAME', '   ')])),
-    });
-
-    expect(within(await rowOf('GA-12')).getByText('BLANK_NAME')).toBeInTheDocument();
   });
 
   /* 공장은 목록에 두지 않는다 — 사용자의 데이터 접근 범위가 보일 것을 정한다(#369 사용자 지시). */
@@ -420,31 +438,40 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     expect(sent.at(-1)?.searchParams.get('statusCode')).toBe('IN_SERVICE');
   });
 
-  it('폐기 포함을 켜면 자산 상태 조건을 뺀다', async () => {
+  it('상태에서 폐기를 고르면 폐기된 것만 조회한다', async () => {
     const { user, sent } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await user.click(
-      within(filterPane()).getByRole('checkbox', { name: t.filters.includeDisposed }),
-    );
+    await pickStatus(user, t.state.disposed);
+
+    await waitFor(() => {
+      expect(sent.at(-1)?.searchParams.get('statusCode')).toBe('DISPOSED');
+    });
+    expect(sent.at(-1)?.searchParams.get('includeInactive')).toBe('true');
+  });
+
+  it('상태에서 전체를 고르면 상태 조건을 빼고 사용 중지까지 조회한다', async () => {
+    const { user, sent } = renderScreen();
+
+    await screen.findByRole('cell', { name: 'GA-01' });
+    await pickStatus(user, t.filters.statusAll);
 
     await waitFor(() => {
       expect(sent.at(-1)?.searchParams.get('statusCode')).toBeNull();
     });
+    expect(sent.at(-1)?.searchParams.get('includeInactive')).toBe('true');
   });
 
   /*
    * ⛔ **모아서 내는 조건이 즉시 적용된 조건을 되돌리면 안 된다.**
-   * 검색칸은 「조회」를 눌러야 나가고 체크칸은 바꾸는 즉시 나간다 — 두 축이 한 벌을 공유하면
-   * 나중에 누른 쪽이 앞서 켠 것을 조용히 끈다.
+   * 검색칸은 「조회」를 눌러야 나가고 상태 칸은 바꾸는 즉시 나간다 — 두 축이 한 벌을 공유하면
+   * 나중에 누른 쪽이 앞서 고른 것을 조용히 되돌린다.
    */
-  it('폐기 포함을 켠 뒤 검색어로 조회해도 폐기 포함이 유지된다', async () => {
+  it('상태를 고른 뒤 검색어로 조회해도 상태가 유지된다', async () => {
     const { user, sent } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await user.click(
-      within(filterPane()).getByRole('checkbox', { name: t.filters.includeDisposed }),
-    );
+    await pickStatus(user, t.filters.statusAll);
 
     await waitFor(() => {
       expect(sent.at(-1)?.searchParams.get('statusCode')).toBeNull();
@@ -458,8 +485,8 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     });
     expect(sent.at(-1)?.searchParams.get('statusCode')).toBeNull();
     expect(
-      within(filterPane()).getByRole('checkbox', { name: t.filters.includeDisposed }),
-    ).toBeChecked();
+      within(filterPane()).getByRole('combobox', { name: t.filters.statusLabel }),
+    ).toHaveTextContent(t.filters.statusAll);
   });
 
   /*
@@ -602,9 +629,8 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
   it('조건에 맞는 것이 없으면 조건을 되돌릴 자리를 준다', async () => {
     const { user } = renderScreen({ respondGauges: () => jsonResponse(gaugesResponse([])) });
 
-    await user.click(
-      within(filterPane()).getByRole('checkbox', { name: t.filters.includeDisposed }),
-    );
+    await screen.findByText(t.empty.noneTitle);
+    await pickStatus(user, t.filters.statusAll);
 
     expect(await screen.findByText(t.empty.noMatchTitle)).toBeInTheDocument();
   });
@@ -616,28 +642,22 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     expect(screen.queryByText(t.empty.noMatchTitle)).not.toBeInTheDocument();
   });
 
-  /* 검교정 밀림 · 사용 여부는 조회 줄의 칸이다 — 위 줄 라벨에서 옮겼다(사용자 지시 2026-12-04). */
-  it('사용 여부는 조회 줄 선택 칸이고 처음엔 「사용」, 검교정 밀림만은 꺼진 확인칸이다', async () => {
+  /* 상태 · 검교정은 조회 줄의 선택 칸이다 — 체크칸 둘을 걷었다(2026-12-09 안 B). */
+  it('상태는 처음엔 「사용」, 검교정은 「전체」이고 체크칸은 없다', async () => {
     renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
 
     expect(
-      within(filterPane()).queryByRole('button', { name: messages.common.filterMore.open }),
-    ).toBeNull();
-    expect(screen.queryByRole('group', { name: t.filters.usageLabel })).toBeNull();
+      within(filterPane()).getByRole('combobox', { name: t.filters.statusLabel }),
+    ).toHaveTextContent(t.state.active);
     expect(
-      within(filterPane()).getByRole('combobox', { name: t.filters.usageLabel }),
-    ).toHaveTextContent(t.filters.usageActive);
-    expect(
-      within(filterPane()).getByRole('checkbox', { name: t.filters.overdueOnly }),
-    ).not.toBeChecked();
-    expect(
-      within(filterPane()).getByRole('checkbox', { name: t.filters.includeDisposed }),
-    ).toBeInTheDocument();
+      within(filterPane()).getByRole('combobox', { name: t.filters.calibrationLabel }),
+    ).toHaveTextContent(t.filters.calibrationAll);
+    expect(within(filterPane()).queryByRole('checkbox')).toBeNull();
   });
 
-  it('사용 여부는 처음에 사용 중인 것만 조회한다', async () => {
+  it('상태는 처음에 사용 중인 것만 조회한다', async () => {
     const { sent } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
@@ -646,26 +666,15 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     expect(sent.some((url) => url.searchParams.get('includeInactive') === 'false')).toBe(true);
   });
 
-  it('사용 여부를 전체로 고르면 미사용까지 함께 조회한다', async () => {
-    const { user, sent } = renderScreen();
-
-    await screen.findByRole('cell', { name: 'GA-01' });
-    await pickUsage(user, t.filters.usageAll);
-
-    await waitFor(() => {
-      expect(sent.at(-1)?.searchParams.get('includeInactive')).toBe('true');
-    });
-  });
-
-  /* 서버에는 「미사용만」 조건이 없다 — 미사용 포함으로 받아 화면이 거른다. */
-  it('사용 여부에서 미사용을 고르면 미사용 계측기만 보인다', async () => {
+  /* 서버에는 「사용 중지만」 조건이 없다 — 사용 중지 포함으로 받아 화면이 거른다. */
+  it('상태에서 사용 중지를 고르면 사용 중지된 계측기만 보인다', async () => {
     const off = makeGauge(3050, 'GA-50', { isActive: false });
     const { user, sent } = renderScreen({
       respondGauges: () => jsonResponse(gaugesResponse([...gaugeItems, off])),
     });
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await pickUsage(user, t.filters.usageInactive);
+    await pickStatus(user, t.state.inactive);
 
     await waitFor(() => {
       expect(screen.queryByRole('cell', { name: 'GA-01' })).not.toBeInTheDocument();
@@ -674,15 +683,15 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     expect(sent.at(-1)?.searchParams.get('includeInactive')).toBe('true');
   });
 
-  /* 미사용은 화면이 거른다 — 목록 제목 건수도 보이는 줄 수를 따른다(서버 전체 수를 적으면 어긋난다). */
-  it('미사용을 고르면 목록 제목 건수가 보이는 줄 수다', async () => {
+  /* 사용 중지는 화면이 거른다 — 목록 제목 건수도 보이는 줄 수를 따른다(서버 전체 수를 적으면 어긋난다). */
+  it('사용 중지를 고르면 목록 제목 건수가 보이는 줄 수다', async () => {
     const off = makeGauge(3050, 'GA-50', { isActive: false });
     const { user } = renderScreen({
       respondGauges: () => jsonResponse(gaugesResponse([...gaugeItems, off])),
     });
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await pickUsage(user, t.filters.usageInactive);
+    await pickStatus(user, t.state.inactive);
 
     await screen.findByRole('cell', { name: 'GA-50' });
     expect(
@@ -692,25 +701,13 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     ).toBeInTheDocument();
   });
 
-  /* 폐기된 계측기는 서버가 수정을 막는다 — 창을 열지 않게 단추를 사유와 함께 잠근다. */
-  it('폐기된 계측기의 수정 단추는 잠기고 사유가 붙는다', async () => {
-    const gone = makeGauge(3041, 'GA-41', { statusCode: 'DISPOSED' });
-    renderScreen({ respondGauges: () => jsonResponse(gaugesResponse([...gaugeItems, gone])) });
-
-    const button = await screen.findByRole('button', { name: t.actions.editRow('GA-41') });
-
-    expect(button).toBeDisabled();
-    expect(button).toHaveAttribute('title', t.actionReasons.disposedNoEdit);
-    expect(screen.getByRole('button', { name: t.actions.editRow('GA-01') })).toBeEnabled();
-  });
-
-  it('목록이 잘린 채 미사용을 고르면 그 조건이 불러온 것만 덮는다고 알린다', async () => {
+  it('목록이 잘린 채 사용 중지를 고르면 그 조건이 불러온 것만 덮는다고 알린다', async () => {
     const { user } = renderScreen({
       respondGauges: () => jsonResponse({ items: gaugeItems, page: pageOf(gaugeItems, 99) }),
     });
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await pickUsage(user, t.filters.usageInactive);
+    await pickStatus(user, t.state.inactive);
 
     expect(await screen.findByText(t.inactiveOnLoadedOnly)).toBeInTheDocument();
   });
@@ -726,7 +723,7 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
 
 /*
  * 목록 | 상세 통일 배치(#350 · omf-all-around#369) — 줄 아무 곳이나 눌러 고르면 오른쪽에 상세가 서고,
- * 수정은 줄 끝 「수정」 단추가 따로 연다.
+ * 수정 · 사용 중지 · 폐기는 상세 머리 단추가 한다(2026-12-09 안 B).
  */
 describe('W-05-11 계측기 마스터 — 고르기·상세', () => {
   const detailPane = () => screen.getByRole('region', { name: t.detail.title });
@@ -745,7 +742,7 @@ describe('W-05-11 계측기 마스터 — 고르기·상세', () => {
     await user.click(within(await rowOf('GA-03')).getByText(gaugeValid.equipmentName));
 
     expect(
-      await within(detailPane()).findByRole('heading', { name: t.detail.title }),
+      await within(detailPane()).findByRole('heading', { name: gaugeValid.equipmentName }),
     ).toBeInTheDocument();
     expect(within(detailPane()).getByText('GA-03')).toBeInTheDocument();
     expect(within(detailPane()).getByText(t.fields.calibrationDueDate)).toBeInTheDocument();
@@ -757,13 +754,25 @@ describe('W-05-11 계측기 마스터 — 고르기·상세', () => {
     expect(within(detailPane()).getByText(t.detail.selectTitle)).toBeInTheDocument();
   });
 
-  it('줄 끝 수정 단추는 줄을 고르지 않고 수정 창만 연다', async () => {
+  it('수정은 상세 머리의 [수정]이 연다', async () => {
     const { user } = renderScreen();
 
-    await user.click(await screen.findByRole('button', { name: t.actions.editRow('GA-03') }));
+    expect(await openEditOf(user, 'GA-03')).toBeInTheDocument();
+  });
 
-    expect(await screen.findByRole('dialog')).toBeInTheDocument();
-    expect(within(detailPane()).getByText(t.detail.selectTitle)).toBeInTheDocument();
+  /* 폐기된 계측기는 서버가 수정을 막는다 — 창을 열지 않게 단추를 사유와 함께 잠근다. */
+  it('폐기된 계측기의 수정 단추는 잠기고 사유가 붙는다', async () => {
+    const gone = makeGauge(3041, 'GA-41', { statusCode: 'DISPOSED' });
+    const { user } = renderScreen({
+      respondGauges: () => jsonResponse(gaugesResponse([...gaugeItems, gone])),
+      respondDetail: () => jsonResponse(gaugeDetail(gone), { headers: { ETag: '9' } }),
+    });
+
+    await user.click(within(await rowOf('GA-41')).getByRole('cell', { name: 'GA-41' }));
+    const button = await screen.findByRole('button', { name: t.actions.editRow('GA-41') });
+
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('title', t.actionReasons.disposedNoEdit);
   });
 
   it('등록 창은 필수 칸을 채우기 전까지 저장을 잠근다', async () => {
@@ -782,9 +791,16 @@ describe('W-05-11 계측기 마스터 — 고르기·상세', () => {
 describe('W-05-11 계측기 마스터 — 등록·수정', () => {
   const form = () => screen.getByRole('dialog');
 
-  const openEdit = async (user: ReturnType<typeof userEvent.setup>, code: string) => {
-    await user.click(await screen.findByRole('button', { name: t.actions.editRow(code) }));
-    return screen.findByRole('dialog');
+  const openEdit = openEditOf;
+
+  /** 검교정 칸 첫 선택 — 대상 · 대상 아님(스위치를 걷음 · 2026-12-09 안 B). */
+  const setTarget = async (user: ReturnType<typeof userEvent.setup>, target: boolean) => {
+    await user.click(within(form()).getByRole('combobox', { name: t.fields.calibration }));
+    await user.click(
+      await screen.findByRole('option', {
+        name: target ? t.form.calibrationTarget : t.form.calibrationNotTarget,
+      }),
+    );
   };
 
   it('코드를 누르면 수정 창이 열린다', async () => {
@@ -822,41 +838,38 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     expect(within(form()).getByLabelText('정밀도')).toBeEnabled();
   });
 
-  /* 대상이 아니면 주기는 뜻이 없다 — 감추지 않고 잠근다(G-2). 잠긴 까닭 문장은 내지 않는다(사용자 지시 · #360). */
-  it('검교정 대상이 아니면 주기 칸을 잠근다', async () => {
+  /* 대상이 아니면 주기는 뜻이 없다 — 한 줄에서 감춘다(2026-12-09 안 B). */
+  it('검교정 대상이 아니면 주기 칸을 감춘다', async () => {
     const { user } = renderScreen();
 
     await openEdit(user, 'GA-01');
 
-    expect(within(form()).getByLabelText(/검교정 주기 간격/)).toBeDisabled();
-    expect(within(form()).getByRole('combobox', { name: /검교정 주기 단위/ })).toBeDisabled();
-    expect(
-      within(form()).queryByText('검교정 대상으로 지정하면 주기를 입력할 수 있습니다.'),
-    ).toBeNull();
+    expect(within(form()).getByRole('combobox', { name: t.fields.calibration })).toHaveTextContent(
+      t.form.calibrationNotTarget,
+    );
+    expect(within(form()).queryByLabelText(/검교정 주기 간격/)).toBeNull();
+    expect(within(form()).queryByRole('combobox', { name: /검교정 주기 단위/ })).toBeNull();
   });
 
   /*
    * ⛔ 형제 화면은 「주기 없이 켜면 거절당한다」는 이유로 켜기를 잠근다.
    * 여기서는 켜는 즉시 주기 칸이 열리므로 잠그면 검교정을 시작할 수가 없다.
    */
-  it('검교정 대상을 켜면 주기 칸이 열린다', async () => {
+  it('검교정 대상을 고르면 주기 칸이 열린다', async () => {
     const { user } = renderScreen();
 
     await openEdit(user, 'GA-01');
-
-    const toggle = within(form()).getByRole('switch', { name: /검교정 대상/ });
-    expect(toggle).toBeEnabled();
-
-    await user.click(toggle);
+    await setTarget(user, true);
 
     expect(within(form()).getByLabelText(/검교정 주기 간격/)).toBeEnabled();
+    expect(within(form()).getByText(t.form.cycleEverySuffix)).toBeInTheDocument();
   });
 
   it('검교정 대상인데 주기를 비우면 저장을 잠근다', async () => {
     const { user, writes } = renderScreen();
 
     await openEdit(user, 'GA-01');
-    await user.click(within(form()).getByRole('switch', { name: /검교정 대상/ }));
+    await setTarget(user, true);
 
     expect(within(form()).getByRole('button', { name: messages.common.save })).toBeDisabled();
     expect(writes).toHaveLength(0);
@@ -932,7 +945,7 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     });
 
     await openEdit(user, 'GA-21');
-    await user.click(within(form()).getByRole('switch', { name: /검교정 대상/ }));
+    await setTarget(user, false);
     await user.click(within(form()).getByRole('button', { name: messages.common.save }));
 
     await waitFor(() => {
@@ -989,35 +1002,25 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     expect(within(form()).getByRole('combobox', { name: /공장/ })).toBeInTheDocument();
   });
 
-  /* ⭐ 검교정 «일자»는 이 화면이 정하지 않는다 — 주기와 헷갈리기 쉬워 사유를 붙인다. */
-  it('검교정 일자는 읽기만 하고 사유를 밝힌다', async () => {
+  /* 상태 · 검교정 날짜는 상세에 있다 — 창에 다시 두지 않는다(2026-12-09 안 B). 날짜는 [+ 검교정] 기록이 바꾼다. */
+  it('수정 창에는 상태 · 검교정 날짜를 두지 않는다', async () => {
     const { user } = renderScreen();
 
     await openEdit(user, 'GA-03');
 
-    /* 이력 표에도 같은 날짜가 서므로 **그 칸을 짚어** 잰다 — 글자만 보면 어느 쪽인지 모른다. */
-    await waitFor(() => {
-      expect(within(form()).getByLabelText(t.fields.lastCalibrationDate)).toHaveTextContent(
-        '2026-01-05',
-      );
-    });
-    expect(
-      within(form()).getByRole('button', { name: t.actionReasons.calibrationDateOwnedElsewhere }),
-    ).toBeInTheDocument();
-    /* 잠긴 입력칸이 아니라 값 표기다 — 잠긴 칸은 「언젠가 여기서 고친다」를 뜻한다. */
-    expect(
-      within(form()).queryByRole('textbox', { name: /최근 검교정일/ }),
-    ).not.toBeInTheDocument();
+    expect(within(form()).queryByText(t.fields.lastCalibrationDate)).toBeNull();
+    expect(within(form()).queryByText(t.fields.calibrationDueDate)).toBeNull();
+    expect(within(form()).queryByText(t.fields.status)).toBeNull();
   });
 
-  it('검교정 이력이 없으면 빈칸이 아니라 「기록 없음」이라 말한다', async () => {
+  it('검교정 이력이 없으면 상세 날짜 칸은 빈칸이 아니라 「-」다', async () => {
     const { user } = renderScreen();
 
-    await openEdit(user, 'GA-02');
+    await user.click(within(await rowOf('GA-02')).getByRole('cell', { name: 'GA-02' }));
 
-    await waitFor(() => {
-      expect(within(form()).getAllByText(t.fields.notRecorded).length).toBeGreaterThan(0);
-    });
+    const detail = screen.getByRole('region', { name: t.detail.title });
+    await within(detail).findByText(t.fields.lastCalibrationDate);
+    expect(within(detail).getAllByText(t.fields.notRecorded).length).toBeGreaterThan(0);
   });
 
   /* 고른 단위가 허용하는 자릿수를 넘기면 서버가 잘라 적은 것과 다른 값이 저장된다. */
@@ -1299,16 +1302,16 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     ).toBeInTheDocument();
   });
 
-  /* 잠금 토큰을 못 얻으면 **보내지 않는다** — 빈 If-Match 는 계약 위반이라 서버가 400을 준다. */
-  it('상세를 못 읽으면 저장을 시작하지 않고 그 사실을 알린다', async () => {
+  /* 잠금 토큰을 못 얻으면 **보내지 않는다** — 상세를 못 읽으면 [수정] 단추 자체가 서지 않는다. */
+  it('상세를 못 읽으면 수정 창을 열 길이 없다', async () => {
     const { user, writes } = renderScreen({
       respondDetail: () => jsonResponse({ message: '서버 오류' }, { status: 500 }),
     });
 
-    await openEdit(user, 'GA-03');
-    await user.click(within(form()).getByRole('button', { name: messages.common.save }));
+    await user.click(within(await rowOf('GA-03')).getByRole('cell', { name: 'GA-03' }));
 
-    expect(await within(form()).findByText(messages.save.staleToken)).toBeInTheDocument();
+    expect(await screen.findByText(messages.httpError.description)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.actions.editRow('GA-03') })).toBeNull();
     expect(writes).toHaveLength(0);
   });
 
@@ -1358,6 +1361,9 @@ describe('W-05-11 계측기 마스터 — 나가는 중인 쓰기', () => {
         );
       }
       if (url.pathname === '/mdm/equipments') return jsonResponse(gaugesResponse());
+      if (url.pathname === '/maintenance/calibrations') {
+        return jsonResponse(calibrationsResponse());
+      }
       if (url.pathname.startsWith('/mdm/equipments/')) {
         return jsonResponse(gaugeDetail(gaugeValid), { headers: { ETag: '9' } });
       }
@@ -1372,8 +1378,7 @@ describe('W-05-11 계측기 마스터 — 나가는 중인 쓰기', () => {
       { session: null, fetch: fetchStub },
     );
 
-    await user.click(await screen.findByRole('button', { name: t.actions.editRow('GA-03') }));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await openEditOf(user, 'GA-03');
     await user.clear(within(dialog).getByLabelText(/계측기명/));
     await user.type(within(dialog).getByLabelText(/계측기명/), '새 이름');
     await user.click(within(dialog).getByRole('button', { name: messages.common.save }));
@@ -1586,8 +1591,7 @@ describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
     ).not.toBeInTheDocument();
     await user.click(within(create).getByRole('button', { name: messages.common.cancel }));
 
-    await user.click(screen.getByRole('button', { name: t.actions.editRow('GA-03') }));
-    const edit = await screen.findByRole('dialog');
+    const edit = await openEditOf(user, 'GA-03');
     expect(
       within(edit).queryByRole('button', { name: t.retire.deactivateConfirm }),
     ).not.toBeInTheDocument();
@@ -1624,7 +1628,9 @@ describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
     await user.click(within(confirm).getByRole('button', { name: t.retire.deactivateConfirm }));
 
     expect(await screen.findByText(messages.common.saved)).toBeInTheDocument();
-    expect(within(detailPane()).getByRole('heading', { name: t.detail.title })).toBeInTheDocument();
+    expect(
+      within(detailPane()).getByRole('heading', { name: gaugeValid.equipmentName }),
+    ).toBeInTheDocument();
   });
 
   it('실패하면 확인 창을 닫지 않고 이유를 보인다', async () => {
@@ -1710,16 +1716,16 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
     expect(within(historyPane()).getByRole('cell', { name: 'CERT-1' })).toBeInTheDocument();
   });
 
-  /* ⚠ 값 목록이 아직 없다(omf-mes#145) — 이름을 지어내지 않고 코드를 그대로 보인다. */
-  it('구분·결과의 값 목록이 없으면 코드를 그대로 보인다', async () => {
+  /* 구분 · 결과는 서버 코드값 이름으로 — 목록에 없는 코드는 지어내지 않고 코드 그대로. */
+  it('구분 · 결과를 이름으로 풀고, 모르는 코드는 그대로 보인다', async () => {
     const { user } = renderScreen();
 
     await selectRow(user, 'GA-03');
 
     await waitFor(() => {
-      expect(within(historyPane()).getAllByRole('cell', { name: 'REGULAR' }).length).toBe(2);
+      expect(within(historyPane()).getAllByRole('cell', { name: '적합' }).length).toBe(2);
     });
-    expect(within(historyPane()).getAllByRole('cell', { name: 'PASS' }).length).toBe(2);
+    expect(within(historyPane()).getAllByRole('cell', { name: 'REGULAR' }).length).toBe(2);
   });
 
   it('없는 값은 빈칸이 아니라 「기록 없음」이라 말한다', async () => {
@@ -1734,23 +1740,16 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
     });
   });
 
-  /* ⭐ 등록은 검교정 이력 등록 화면의 몫이다 — 조작이 없는 것과 「여기서는 못 한다」는 다르다. */
-  it('조작을 두지 않는다 — 읽기 전용 안내 문장도 두지 않는다(#360)', async () => {
+  /* 기록은 이력 머리 [+ 검교정] 하나 — 읽기 전용 안내 문장은 두지 않는다(#360 · 2026-12-09 안 B). */
+  it('이력 머리에 [+ 검교정] 단추 하나만 둔다', async () => {
     const { user } = renderScreen();
 
     await selectRow(user, 'GA-03');
 
     await waitFor(() => {
-      expect(
-        within(detailPane()).getByRole('region', { name: t.history.title }),
-      ).toBeInTheDocument();
+      expect(within(historyPane()).getAllByRole('button')).toHaveLength(1);
     });
-    expect(
-      within(historyPane()).queryByText(
-        '검교정 이력은 검교정 이력 등록에서 남깁니다. 여기서는 볼 수만 있습니다.',
-      ),
-    ).toBeNull();
-    expect(within(historyPane()).queryAllByRole('button')).toHaveLength(0);
+    expect(within(historyPane()).getByRole('button', { name: t.history.add })).toBeEnabled();
   });
 
   it('이력이 없으면 그렇게 말한다', async () => {
@@ -1771,7 +1770,7 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
     await selectRow(user, 'GA-03');
 
     expect(await within(historyPane()).findByText(t.history.loadFailed)).toBeInTheDocument();
-    expect(within(detailPane()).getByText(t.fields.gaugeName)).toBeInTheDocument();
+    expect(within(detailPane()).getByText(t.fields.gaugeType)).toBeInTheDocument();
   });
 
   it('전체 건수를 알고 더 있으면 몇 건 중 몇 건인지 알린다', async () => {
@@ -1807,8 +1806,127 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
     expect(within(create).queryByRole('region', { name: t.history.title })).not.toBeInTheDocument();
     await user.click(within(create).getByRole('button', { name: messages.common.cancel }));
 
-    await user.click(screen.getByRole('button', { name: t.actions.editRow('GA-03') }));
-    const edit = await screen.findByRole('dialog');
+    const edit = await openEditOf(user, 'GA-03');
     expect(within(edit).queryByRole('region', { name: t.history.title })).not.toBeInTheDocument();
+  });
+});
+
+/* 상세에서 바로 남기는 검교정 기록(2026-12-09 사용자 결정 안 B — W-05-10 메뉴는 감춘 채). */
+describe('W-05-11 계측기 마스터 — 검교정 기록', () => {
+  const detailPane = () => screen.getByRole('region', { name: t.detail.title });
+  const tr = t.record;
+
+  const openRecord = async (user: ReturnType<typeof userEvent.setup>, code: string) => {
+    await user.click(within(await rowOf(code)).getByRole('cell', { name: code }));
+    await user.click(await within(detailPane()).findByRole('button', { name: t.history.add }));
+    return screen.findByRole('dialog', { name: tr.title(code) });
+  };
+
+  const pick = async (
+    user: ReturnType<typeof userEvent.setup>,
+    dialog: HTMLElement,
+    label: string,
+    option: string,
+  ) => {
+    await user.click(within(dialog).getByRole('combobox', { name: label }));
+    await user.click(await screen.findByRole('option', { name: option }));
+  };
+
+  it('검교정일은 오늘, 구분은 교정, 차기 예정일은 오늘 + 주기로 미리 채운다', async () => {
+    const { user } = renderScreen();
+
+    const dialog = await openRecord(user, 'GA-03');
+
+    expect(within(dialog).getByRole('combobox', { name: tr.historyType })).toHaveTextContent(
+      '교정',
+    );
+    expect(within(dialog).getByLabelText(tr.performedOn)).toHaveTextContent(TODAY);
+    /* GA-03 은 3개월마다 — 2026-03-10 + 3개월. */
+    expect(within(dialog).getByLabelText(tr.nextDueOn)).toHaveTextContent('2026-06-10');
+  });
+
+  it('저장하면 고른 계측기로 기록을 보내고 창을 닫는다', async () => {
+    const { user, writes } = renderScreen();
+
+    const dialog = await openRecord(user, 'GA-03');
+    await pick(user, dialog, tr.result, '적합');
+    await user.type(within(dialog).getByLabelText(tr.agencyName), '한빛교정원');
+    await user.click(within(dialog).getByRole('button', { name: messages.common.save }));
+
+    await waitFor(() => {
+      expect(writes).toHaveLength(1);
+    });
+    const request = onlyWrite(writes);
+    expect(request.method).toBe('POST');
+    expect(request.headers.get('Idempotency-Key')).not.toBeNull();
+    expect(await request.json()).toEqual({
+      equipmentId: 3003,
+      historyTypeCode: 'CALIBRATION',
+      performedOn: TODAY,
+      resultCode: 'PASS',
+      agencyName: '한빛교정원',
+      nextDueOn: '2026-06-10',
+      blocksUse: false,
+    });
+    expect(await screen.findByText(tr.saved)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+  });
+
+  it('결과를 고르지 않으면 보내지 않고 그 칸에 알린다', async () => {
+    const { user, writes } = renderScreen();
+
+    const dialog = await openRecord(user, 'GA-03');
+    await user.click(within(dialog).getByRole('button', { name: messages.common.save }));
+
+    expect(await within(dialog).findByText(t.validation.resultRequired)).toBeInTheDocument();
+    expect(writes).toHaveLength(0);
+  });
+
+  /* 기관 · 성적서 · 차기 예정일은 교정에만 뜻이 있다 — 점검은 이력만 남는다(서버 규칙). */
+  it('점검을 고르면 기관 · 성적서 · 차기 예정일을 감추고 보내지 않는다', async () => {
+    const { user, writes } = renderScreen();
+
+    const dialog = await openRecord(user, 'GA-03');
+    await pick(user, dialog, tr.historyType, '점검');
+
+    expect(within(dialog).queryByLabelText(tr.agencyName)).toBeNull();
+    expect(within(dialog).queryByLabelText(tr.nextDueOn)).toBeNull();
+
+    await pick(user, dialog, tr.result, '적합');
+    await user.click(within(dialog).getByRole('button', { name: messages.common.save }));
+
+    await waitFor(() => {
+      expect(writes).toHaveLength(1);
+    });
+    const body = (await onlyWrite(writes).json()) as Record<string, unknown>;
+    expect(body.historyTypeCode).toBe('CHECK');
+    expect(body).not.toHaveProperty('nextDueOn');
+  });
+
+  it('부적합으로 기록하면 사용 중지를 권하는 알림을 띄운다', async () => {
+    const { user } = renderScreen({
+      respondCalibrationWrite: () =>
+        jsonResponse(makeCalibration(9999, TODAY, { resultCode: 'FAIL' }), { status: 201 }),
+    });
+
+    const dialog = await openRecord(user, 'GA-03');
+    await pick(user, dialog, tr.result, '부적합');
+    await user.click(within(dialog).getByRole('button', { name: messages.common.save }));
+
+    expect(await screen.findByText(tr.savedFail)).toBeInTheDocument();
+  });
+
+  it('폐기된 계측기에는 기록 단추가 잠긴다', async () => {
+    const gone = makeGauge(3041, 'GA-41', { statusCode: 'DISPOSED' });
+    const { user } = renderScreen({
+      respondGauges: () => jsonResponse(gaugesResponse([...gaugeItems, gone])),
+      respondDetail: () => jsonResponse(gaugeDetail(gone), { headers: { ETag: '9' } }),
+    });
+
+    await user.click(within(await rowOf('GA-41')).getByRole('cell', { name: 'GA-41' }));
+
+    expect(await within(detailPane()).findByRole('button', { name: t.history.add })).toBeDisabled();
   });
 });

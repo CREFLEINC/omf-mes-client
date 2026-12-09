@@ -10449,16 +10449,6 @@ dialog.routing-history-dialog {
   flex: 0 0 176px;
 }
 
-/*
- * 폐기 포함 · 검교정 밀림만 체크칸 — 이름표 없는 칸이라 입력칸 높이에 맞춰 가운데에 선다. 글자 폭만큼만 쓴다(위 176px 규칙보다
- * 무겁게 — 두 칸이 나란히 서면서 사이가 벌어졌다 · 2026-12-04).
- */
-.gauge-master-filter > .field-cell.gauge-master-disposed {
-  flex: 0 0 auto;
-  min-height: 2.5rem;
-  justify-content: center;
-}
-
 /* 흐린 문구 「계측기번호 또는 계측기명을 입력하세요」가 잘리지 않는 폭(품목 검색 칸과 같은 방식). */
 .filter-bar > .gauge-master-search {
   flex: 0 0 19.5rem;
@@ -10538,9 +10528,43 @@ dialog.routing-history-dialog {
 
 .gauge-master-detail-head > .pane-title {
   margin: 0;
+  min-width: 0;
+  overflow: hidden;
   color: var(--on-surface);
   font: var(--type-title-lg);
   letter-spacing: var(--type-title-lg-tracking);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 머리의 계측기번호 — 식별 코드라 굵게 하지 않는다(이름 옆 흐린 글씨). */
+.gauge-master-detail-code {
+  flex: none;
+  color: var(--on-surface-variant);
+  font: var(--type-body-md);
+}
+
+.gauge-master-detail-head > .gauge-master-detail-actions {
+  flex: none;
+}
+
+/* 검교정 이력 머리 — 제목 · 건수 왼쪽, [+ 검교정] 오른쪽. */
+.gauge-master-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.gauge-master-history-head > h3 {
+  margin: 0;
+}
+
+.gauge-master-history-count {
+  margin-left: var(--space-2);
+  color: var(--on-surface-variant);
+  font-weight: 400;
 }
 
 .gauge-master-detail {
@@ -10600,11 +10624,6 @@ dialog.routing-history-dialog {
   border-left: 1px solid var(--outline-variant);
 }
 
-/* 계측기번호 — 이 표의 열쇠라 굵게. */
-.gauge-master-info-table .gauge-master-info-key {
-  font-weight: 700;
-}
-
 /* 상세 자리가 좁으면 항목 | 값 두 칸으로 접는다 — 한 짝이 한 줄(화면 크기에 맞게 · #369 사용자 지시). */
 @container gauge-detail (max-width: 42rem) {
   .gauge-master-info-table,
@@ -10637,44 +10656,37 @@ dialog.routing-history-dialog {
 }
 
 /*
- * 계측기 등록 · 수정 창 본문(#369 사용자 시안) — 유형 오른쪽은 비우고, 검교정 대상은 연회색 상자 하나:
- * 머리(이름 · 켜기 단추) / 구분선 / 주기 간격 · 주기 단위. 창 머리 · 바닥 · 단추는 손대지 않는다.
+ * 계측기 등록 · 수정 창 — 짝 칸을 한 줄로(2026-12-09 안 B): 정밀도 [값][단위], 검교정 [대상][간격][단위] 마다.
  */
-.gauge-form-calibration {
-  grid-column: 1 / -1;
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
-  background: var(--surface-container);
-}
-
-.gauge-form-calibration-head {
+.gauge-form-pair {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--outline-variant);
+  gap: var(--space-2);
 }
 
-.gauge-form-calibration-head > label {
+.gauge-form-pair > .gauge-form-pair-grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.gauge-form-pair > .gauge-form-pair-unit {
+  flex: 0 0 8.5rem;
+  min-width: 0;
+}
+
+.gauge-form-pair-unit > *,
+.gauge-form-pair-unit button {
+  width: 100%;
+}
+
+.gauge-form-pair > .gauge-form-pair-interval {
+  flex: 0 0 5rem;
+}
+
+.gauge-form-pair-suffix {
+  flex: none;
   color: var(--on-surface);
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
-}
-
-.gauge-form-calibration-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3) var(--space-4);
-}
-
-@media (max-width: 600px) {
-  .gauge-form-calibration-fields {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  font: var(--type-body-md);
 }
 
 /* 계측기 검교정 이력 — 조회·목록·등록의 경계를 제목과 공통 구획 간격으로 드러낸다. */

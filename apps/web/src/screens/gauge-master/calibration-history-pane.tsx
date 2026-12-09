@@ -2,7 +2,10 @@ import { AlertBanner, type Column, EmptyState, SkeletonText, Table } from '@cref
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
+import { ListAddButton } from '../../patterns/po-board';
+import type { ActionAvailability } from './asset-actions';
 import { byRecentFirst, historyLimitNote } from './calibration-history';
+import { type CodeOption, codeLabel } from './code-options';
 
 type Calibration = components['schemas']['Calibration'];
 
@@ -15,6 +18,12 @@ export interface CalibrationHistoryPaneProps {
   pageSize: number;
   isLoading: boolean;
   isError: boolean;
+  /** 구분 · 결과 이름 — 서버 코드값(CALIBRATION_HISTORY_TYPE · CALIBRATION_RESULT). 모르는 코드는 코드 그대로 */
+  historyTypeOptions: CodeOption[];
+  resultOptions: CodeOption[];
+  /** [+ 검교정] — 폐기된 계측기면 잠근다 */
+  add: ActionAvailability;
+  onAdd: () => void;
 }
 
 /** 값이 없는 칸. 빈칸으로 두지 않고 「기록 없음」을 밝힌다(공유계약 G-9). */
@@ -24,11 +33,10 @@ const orNotRecorded = (value: string | null | undefined): string =>
     : value;
 
 /**
- * 한 계측기의 검교정 이력 — **읽기만 한다.**
+ * 한 계측기의 검교정 이력과 기록 단추.
  *
- * ⭐ 등록·수정은 검교정 이력 등록 화면(W-05-10)이 한다(공유계약 B-13). 여기에 조작을 두면
- * 같은 자료를 두 화면이 정하게 되고, 그때 어느 쪽이 맞는지 알 수 없다. **그 사실을 밝힌다** —
- * 조작이 없는 것과 「여기서는 못 한다」는 다른 말이다.
+ * 2026-12-09 사용자 결정 안 B — W-05-10 메뉴가 감춰져 날짜를 채울 곳이 없어, 기록은 여기 [+ 검교정]이 연 창에서 한다.
+ * 이력은 고치거나 지우지 않는다(서버가 받지 않는다).
  */
 export const CalibrationHistoryPane = ({
   items,
@@ -36,16 +44,26 @@ export const CalibrationHistoryPane = ({
   pageSize,
   isLoading,
   isError,
+  historyTypeOptions,
+  resultOptions,
+  add,
+  onAdd,
 }: CalibrationHistoryPaneProps) => {
   const columns: Column<Calibration>[] = [
     { key: 'performedOn', header: t.fields.performedOn, align: 'center' },
-    /*
-     * ⚠ **구분·결과의 값 목록이 아직 없다**(설계 추적 `omf-mes#145`). 이름을 지어내지 않고
-     * 코드를 그대로 보인다 — 「알 수 없음」으로 그리면 모르는 값과 없는 값이 같은 모양이
-     * 된다(공유계약 G-9). 목록이 확정되면 여기 두 칸만 이름 풀이를 얹으면 된다.
-     */
-    { key: 'historyTypeCode', header: t.fields.historyType, align: 'center' },
-    { key: 'resultCode', header: t.fields.result, align: 'center' },
+    /* 구분 · 결과는 서버 코드값 이름으로 — 목록에 없는 코드는 코드 그대로(지어내지 않는다). */
+    {
+      key: 'historyTypeCode',
+      header: t.fields.historyType,
+      align: 'center',
+      render: (row) => codeLabel(row.historyTypeCode, historyTypeOptions),
+    },
+    {
+      key: 'resultCode',
+      header: t.fields.result,
+      align: 'center',
+      render: (row) => codeLabel(row.resultCode, resultOptions),
+    },
     {
       key: 'nextDueOn',
       header: t.fields.nextDueOn,
@@ -91,8 +109,15 @@ export const CalibrationHistoryPane = ({
   };
 
   return (
-    <section className="pane" aria-label={t.title}>
-      <h3>{t.title}</h3>
+    <section className="pane gauge-master-history" aria-label={t.title}>
+      <div className="gauge-master-history-head">
+        <h3>
+          {t.title}
+          {totalCount !== null && <span className="gauge-master-history-count">{totalCount}</span>}
+        </h3>
+        {/* 목록 「+ 대상」 단추와 같은 모양(사용자 결정 2026-12-05). */}
+        <ListAddButton label={t.add} disabled={!add.enabled} onClick={onAdd} />
+      </div>
       {/* 읽기 전용 안내 문장은 걷었다 — 검교정 일자 칸 ⓘ 가 같은 말을 한다(사용자 지시 · #360). */}
       {limitNote !== null && <AlertBanner variant="warning">{limitNote}</AlertBanner>}
       {body()}

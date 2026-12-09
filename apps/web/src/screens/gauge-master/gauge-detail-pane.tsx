@@ -4,16 +4,15 @@ import type { ReactNode } from 'react';
 
 import { type LookupSource, lookupDisplayLabel } from '../../patterns/lookup-display';
 import type { ActionAvailability } from './asset-actions';
-import { UsageChip } from '../../patterns/usage-chip';
 import { CalibrationBadge } from './calibration-badge';
-import { StatusChip } from './status-chip';
 import { judgeCalibration } from './calibration-status';
 import { type CodeOption, codeLabel } from './code-options';
+import { StateChip } from './status-chip';
 import type { Equipment } from './types';
 
 const t = messages.gaugeMaster;
 
-/** 값이 없는 칸. 빈칸으로 두지 않고 「기록 없음」을 밝힌다(공유계약 G-9). */
+/** 값이 없는 칸. 빈칸으로 두지 않고 「-」를 넣는다(공유계약 G-9). */
 const orNotRecorded = (value: string | null | undefined): string =>
   value === null || value === undefined || value.trim() === '' ? t.fields.notRecorded : value;
 
@@ -27,24 +26,28 @@ export interface GaugeDetailPaneProps {
   loadError: ReactNode;
   today: string;
   typeOptions: CodeOption[];
-  statusOptions: CodeOption[];
   cycleOptions: CodeOption[];
   uomSource: LookupSource;
-  /** 검교정 이력(읽기 전용) */
+  /** 검교정 이력 */
   history: ReactNode;
+  /** 수정을 지금 할 수 있는가 — 폐기된 계측기는 서버가 막는다 */
+  edit: ActionAvailability;
   /** 사용 중지를 지금 할 수 있는가 — 못 하면 단추를 잠근다(사유는 마우스를 올리면 보인다) */
   deactivate: ActionAvailability;
   /** 폐기를 지금 할 수 있는가 */
   dispose: ActionAvailability;
   /** 사용 중지 · 폐기가 나가는 중 */
   isRetiring: boolean;
+  onEdit: () => void;
   onDeactivate: () => void;
   onDispose: () => void;
 }
 
 /**
- * 계측기 상세(omf-all-around#369) — 값은 읽기만 한다. 고치기는 목록 줄의 「수정」 단추가 여는 창에서 한다.
- * 되돌릴 수 없는 두 처리(사용 중지 · 폐기)는 상자 오른쪽 위에 작게 둔다(공지 상세와 같은 자리).
+ * 계측기 상세 — 머리 한 줄(계측기명 · 번호 · 상태 · [수정][사용 중지][폐기])과 항목 | 값 표, 아래 검교정 이력.
+ *
+ * 2026-12-09 사용자 결정 안 B — 수정 단추를 목록 「관리」 열에서 이 머리로 옮겼고, 번호 · 이름 · 상태는 머리에
+ * 두어 표에서 뺐다. 검교정 대상이 아니면 주기 · 날짜 줄 대신 「대상 아님」 한 칸만 둔다.
  */
 export const GaugeDetailPane = ({
   hasSelection,
@@ -53,13 +56,14 @@ export const GaugeDetailPane = ({
   loadError,
   today,
   typeOptions,
-  statusOptions,
   cycleOptions,
   uomSource,
   history,
+  edit,
   deactivate,
   dispose,
   isRetiring,
+  onEdit,
   onDeactivate,
   onDispose,
 }: GaugeDetailPaneProps) => {
@@ -85,17 +89,35 @@ export const GaugeDetailPane = ({
   const cycle =
     gauge.calibrationCycleTypeCode == null || gauge.calibrationCycleInterval == null
       ? null
-      : `${String(gauge.calibrationCycleInterval)} ${codeLabel(gauge.calibrationCycleTypeCode, cycleOptions)}`;
+      : t.fields.cycleEvery(
+          gauge.calibrationCycleInterval,
+          gauge.calibrationCycleTypeCode,
+          codeLabel(gauge.calibrationCycleTypeCode, cycleOptions),
+        );
   const precision =
     gauge.precisionValue == null || gauge.precisionUomId == null
       ? null
       : `${String(gauge.precisionValue)} ${lookupDisplayLabel(uomSource, String(gauge.precisionUomId))}`;
+  const badge = <CalibrationBadge judgment={judgeCalibration(gauge, today)} />;
 
   return (
     <div className="gauge-master-detail">
       <div className="gauge-master-detail-head">
-        <h2 className="pane-title">{t.detail.title}</h2>
+        <h2 className="pane-title">{gauge.equipmentName}</h2>
+        <span className="gauge-master-detail-code">{gauge.equipmentCode}</span>
+        <StateChip gauge={gauge} />
         <div className="form-actions gauge-master-detail-actions">
+          <Button
+            size="sm"
+            variant="outlined"
+            leadingIcon={<Icon name="edit" size={16} aria-hidden />}
+            aria-label={t.actions.editRow(gauge.equipmentCode)}
+            disabled={!edit.enabled}
+            title={edit.reason ?? undefined}
+            onClick={onEdit}
+          >
+            {t.fields.edit}
+          </Button>
           <Button
             size="sm"
             variant="outlined"
@@ -119,48 +141,36 @@ export const GaugeDetailPane = ({
         </div>
       </div>
 
-      {/*
-       * 상세 정보 표 — 항목 | 값 | 항목 | 값 네 칸(#369 사용자 지시 · 단말 관리 단말 정보 표와 같은 모양).
-       * 좁으면 항목 | 값 두 칸으로 접는다(화면 크기에 맞게 · 사용자 지시).
-       */}
+      {/* 항목 | 값 | 항목 | 값 네 칸(#369 · 단말 관리 단말 정보 표와 같은 모양). 좁으면 두 칸으로 접는다. */}
       <table className="gauge-master-info-table">
         <tbody>
           <tr>
-            <th scope="row">{t.fields.gaugeCode}</th>
-            <td className="gauge-master-info-key">{gauge.equipmentCode}</td>
-            <th scope="row">{t.fields.gaugeName}</th>
-            <td>{gauge.equipmentName}</td>
-          </tr>
-          <tr>
-            <th scope="row">{t.fields.calibrationRequired}</th>
-            <td data-align="center">
-              <CalibrationBadge judgment={judgeCalibration(gauge, today)} />
-            </td>
             <th scope="row">{t.fields.gaugeType}</th>
-            <td data-align="center">{codeLabel(gauge.equipmentTypeCode, typeOptions)}</td>
-          </tr>
-          <tr>
-            <th scope="row">{t.fields.status}</th>
-            <td data-align="center">
-              <StatusChip statusCode={gauge.statusCode} statusOptions={statusOptions} />
-            </td>
-            <th scope="row">{t.fields.usageColumn}</th>
-            <td data-align="center">
-              <UsageChip isActive={gauge.isActive} />
-            </td>
-          </tr>
-          <tr>
+            <td>{codeLabel(gauge.equipmentTypeCode, typeOptions)}</td>
             <th scope="row">{t.fields.precision}</th>
-            <td data-align="end">{orNotRecorded(precision)}</td>
-            <th scope="row">{t.fields.calibrationCycle}</th>
-            <td data-align="end">{orNotRecorded(cycle)}</td>
+            <td>{orNotRecorded(precision)}</td>
           </tr>
-          <tr>
-            <th scope="row">{t.fields.lastCalibrationDate}</th>
-            <td data-align="center">{orNotRecorded(gauge.lastCalibrationDate)}</td>
-            <th scope="row">{t.fields.calibrationDueDate}</th>
-            <td data-align="center">{orNotRecorded(gauge.calibrationDueDate)}</td>
-          </tr>
+          {gauge.calibrationRequired ? (
+            <>
+              <tr>
+                <th scope="row">{t.fields.calibrationCycle}</th>
+                <td>{orNotRecorded(cycle)}</td>
+                <th scope="row">{t.fields.calibration}</th>
+                <td>{badge}</td>
+              </tr>
+              <tr>
+                <th scope="row">{t.fields.lastCalibrationDate}</th>
+                <td>{orNotRecorded(gauge.lastCalibrationDate)}</td>
+                <th scope="row">{t.fields.calibrationDueDate}</th>
+                <td>{orNotRecorded(gauge.calibrationDueDate)}</td>
+              </tr>
+            </>
+          ) : (
+            <tr>
+              <th scope="row">{t.fields.calibration}</th>
+              <td colSpan={3}>{badge}</td>
+            </tr>
+          )}
         </tbody>
       </table>
 

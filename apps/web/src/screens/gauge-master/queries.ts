@@ -3,7 +3,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
-import { IN_SERVICE_STATUS_CODE } from './code-options';
+import { DISPOSED_STATUS_CODE, IN_SERVICE_STATUS_CODE } from './code-options';
 import type { Equipment, GaugeFilters } from './types';
 
 type PageMeta = components['schemas']['PageMeta'];
@@ -105,13 +105,31 @@ export const useGaugeList = (
               ...(filters.q === '' ? {} : { q: filters.q }),
               ...plantIdQuery(filters.plantId),
               ...typeCodeQuery(filters.equipmentTypeCode, instrumentTypeCodes),
-              ...(filters.includeDisposed ? {} : { statusCode: IN_SERVICE_STATUS_CODE }),
-              includeInactive: filters.usage !== 'active',
+              ...statusQuery(filters.status),
             },
           },
         }),
       ),
   });
+};
+
+/**
+ * 상태 조건 → 서버 조건. 「사용 중지만」은 서버에 없어 사용 중지 포함으로 받고 화면이 거른다.
+ * 폐기된 계측기는 사용 여부와 상관없이 잡히도록 늘 사용 중지 포함으로 묻는다.
+ */
+export const statusQuery = (
+  status: GaugeFilters['status'],
+): { statusCode?: string; includeInactive: boolean } => {
+  switch (status) {
+    case 'active':
+      return { statusCode: IN_SERVICE_STATUS_CODE, includeInactive: false };
+    case 'inactive':
+      return { statusCode: IN_SERVICE_STATUS_CODE, includeInactive: true };
+    case 'disposed':
+      return { statusCode: DISPOSED_STATUS_CODE, includeInactive: true };
+    case 'all':
+      return { includeInactive: true };
+  }
 };
 
 /** 받은 건수가 전체보다 적으면 목록이 잘린 것이다. */

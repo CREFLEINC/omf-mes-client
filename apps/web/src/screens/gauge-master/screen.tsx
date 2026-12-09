@@ -1,4 +1,5 @@
 import { AlertBanner, useToast } from '@crefle/web-ui';
+import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useMemo, useState } from 'react';
 
@@ -15,8 +16,24 @@ import {
   selectableOptions,
   toCodeLabels,
 } from './code-options';
-import { deactivateAvailability, disposeAvailability } from './asset-actions';
+import {
+  deactivateAvailability,
+  disposeAvailability,
+  editAvailability,
+  recordAvailability,
+} from './asset-actions';
 import { CalibrationHistoryPane } from './calibration-history-pane';
+import {
+  CALIBRATION_HISTORY_TYPE,
+  type CalibrationRecordDraft,
+  FAIL_RESULT_CODE,
+  type RecordErrors,
+  addCycle,
+  emptyRecordDraft,
+  toRecordBody,
+  validateRecord,
+} from './calibration-record';
+import { CalibrationRecordDialog } from './calibration-record-dialog';
 import { GaugeDetailPane } from './gauge-detail-pane';
 import { GaugeFormDialog } from './gauge-form-dialog';
 import { useGaugeListPane } from './gauge-list-pane';
@@ -50,6 +67,42 @@ import { ListAddButton } from '../../patterns/po-board';
 const t = messages.gaugeMaster;
 
 const NO_ITEMS: never[] = [];
+
+type CalibrationCreate = components['schemas']['CalibrationCreate'];
+type Calibration = components['schemas']['Calibration'];
+
+/** 기록 창이 칸 아래에 붙일 수 있는 서버 오류 — 나머지는 창 위 배너로 */
+const RECORD_FIELDS = [
+  'performedOn',
+  'historyTypeCode',
+  'resultCode',
+  'nextDueOn',
+  'agencyName',
+  'certificateNo',
+  'remarks',
+] as const;
+
+/**
+ * 검교정 기록 쓰기(2026-12-09 안 B). 이력은 되돌릴 수 없는 쓰기라 멱등 키는 `until-applied` —
+ * 끊긴 뒤 다시 눌러도 같은 이력이 두 줄 남지 않는다(W-05-10 과 같다). 계약이 `If-Match` 를 받지 않아 잠금은 없다.
+ */
+const useRecordWrite = (onDone: (saved: Calibration) => void) => {
+  const { client } = useApiClient();
+
+  return useMasterWrite<CalibrationCreate, Calibration>({
+    request: (body, headers) =>
+      client.POST('/maintenance/calibrations', {
+        params: { header: { 'Idempotency-Key': headers['Idempotency-Key'] } },
+        body,
+      }),
+    etagPath: null,
+    /* 마스터의 최종 · 차기 날짜가 바뀌므로 목록 · 상세도 다시 읽는다. */
+    invalidateKeys: [gaugeKeys.all, ['calibrations']],
+    knownFields: RECORD_FIELDS,
+    keyLifetime: 'until-applied',
+    onSuccess: onDone,
+  });
+};
 
 export interface GaugeMasterScreenProps {
   /**
@@ -130,6 +183,9 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
   useOnMasterDataPlantChange(plant, () => setSelectedId(null));
   const [values, setValues] = useState<GaugeFormValues>(() => emptyFormValues(''));
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
+  /** 검교정 기록 창 — 열려 있으면 그 초안, 닫혀 있으면 `null` */
+  const [record, setRecord] = useState<CalibrationRecordDraft | null>(null);
+  const [recordErrors, setRecordErrors] = useState<RecordErrors>({});
   /** 확인 창이 떠 있는가. 두 조작이 같은 창을 쓰되 말은 각자 갖는다 */
   const [retiring, setRetiring] = useState<'deactivate' | 'dispose' | null>(null);
 
@@ -153,6 +209,10 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
     typeValues.data !== undefined && !plant.isChecking,
   );
   const cycleValues = useCodeValues(CODE_GROUPS.cycleType);
+  const historyTypeValues = useCodeValues(CODE_GROUPS.calibrationHistoryType);
+  const resultValues = useCodeValues(CODE_GROUPS.calibrationResult);
+  const historyTypeOptions = toCodeLabels(historyTypeValues.data ?? NO_ITEMS);
+  const resultOptions = toCodeLabels(resultValues.data ?? NO_ITEMS);
 
   /* 창을 열 때만 상세를 조회한다 — 목록 응답에는 잠금 토큰도 코드 편집 가부도 없다. */
   const editingId = dialog?.mode === 'edit' ? dialog.equipmentId : null;
@@ -344,12 +404,10 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
     onApplyFilters: setFilters,
     plantOptions: selectableOptions(plantSource, filters.plantId),
     plant,
-    statusOptions,
     today,
     typeOptions,
     typeOptionsNote,
     isTruncated: listTruncated,
-    onEdit: openEdit,
     selectedId,
     onSelect: setSelectedId,
     /*
@@ -372,6 +430,55 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
   const deactivate = deactivateAvailability(gauge);
   const dispose = disposeAvailability(gauge, statusOptions);
   const retireWriteInFlight = retiring === 'dispose' ? disposeWrite : deactivateWrite;
+
+  const recordWrite = useRecordWrite((saved) => {
+    setRecord(null);
+    toast.show(
+      saved.resultCode === FAIL_RESULT_CODE
+        ? { variant: 'warning', description: t.record.savedFail }
+        : { variant: 'success', description: t.record.saved },
+    );
+  });
+
+  /* 교정이면 차기 예정일을 검교정일 + 주기로 미리 채운다 — 사용자가 고칠 수 있다. */
+  const dueFrom = (performedOn: string): string =>
+    addCycle(performedOn, gauge?.calibrationCycleInterval, gauge?.calibrationCycleTypeCode);
+
+  const openRecord = (): void => {
+    resetIfIdle(recordWrite);
+    setRecordErrors({});
+    const draft = emptyRecordDraft(today);
+    setRecord({ ...draft, nextDueOn: dueFrom(draft.performedOn) });
+  };
+
+  const changeRecord = (patch: Partial<CalibrationRecordDraft>): void => {
+    setRecord((current) => {
+      if (current === null) return current;
+      const next = { ...current, ...patch };
+      /* 검교정일을 바꾸면 차기 예정일을 다시 셈한다 — 손으로 고친 뒤라도 날짜가 바뀌면 새로 맞춘다. */
+      if (patch.performedOn !== undefined && next.historyTypeCode === CALIBRATION_HISTORY_TYPE) {
+        next.nextDueOn = dueFrom(patch.performedOn);
+      }
+      return next;
+    });
+    for (const field of Object.keys(patch)) {
+      setRecordErrors((current) => {
+        if (!(field in current)) return current;
+        const next = { ...current };
+        delete next[field as keyof RecordErrors];
+        return next;
+      });
+      recordWrite.clearFieldError(field);
+    }
+  };
+
+  const saveRecord = (): void => {
+    if (record === null || gauge === null) return;
+    const errors = validateRecord(record);
+    setRecordErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+    recordWrite.write(toRecordBody(gauge.equipmentId, record));
+  };
 
   const codeLockReason =
     dialog?.mode === 'edit' && detail.data !== undefined
@@ -428,9 +535,12 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
               }
               today={today}
               typeOptions={typeOptions}
-              statusOptions={statusOptions}
               cycleOptions={cycleOptions}
               uomSource={uomSource}
+              edit={editAvailability(gauge)}
+              onEdit={() => {
+                if (gauge !== null) openEdit(gauge);
+              }}
               deactivate={deactivate}
               dispose={dispose}
               isRetiring={deactivateWrite.isSaving || disposeWrite.isSaving}
@@ -449,6 +559,10 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
                   pageSize={CALIBRATION_PAGE_SIZE}
                   isLoading={selectedHistory.isLoading}
                   isError={selectedHistory.isError}
+                  historyTypeOptions={historyTypeOptions}
+                  resultOptions={resultOptions}
+                  add={recordAvailability(gauge)}
+                  onAdd={openRecord}
                 />
               }
             />
@@ -474,14 +588,28 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
           cycleOptions={cycleOptions}
           uomOptions={uomOptions}
           optionsNote={optionsNote}
-          statusCode={detail.data?.equipment.statusCode ?? null}
-          statusOptions={statusOptions}
-          lastCalibrationDate={detail.data?.equipment.lastCalibrationDate ?? null}
-          calibrationDueDate={detail.data?.equipment.calibrationDueDate ?? null}
           isSaving={write.isSaving}
           canSave={hasRequiredValues(values, { isCreate })}
           onClose={closeDialog}
           onSave={save}
+        />
+      )}
+
+      {record !== null && gauge !== null && (
+        <CalibrationRecordDialog
+          gaugeCode={gauge.equipmentCode}
+          draft={record}
+          errors={{ ...recordWrite.fieldErrors, ...recordErrors }}
+          historyTypeOptions={ensureOption(historyTypeOptions, record.historyTypeCode)}
+          resultOptions={resultOptions}
+          banner={<SaveErrorBanner error={recordWrite.error} />}
+          isSaving={recordWrite.isSaving}
+          onChange={changeRecord}
+          onClose={() => {
+            resetIfIdle(recordWrite);
+            setRecord(null);
+          }}
+          onSave={saveRecord}
         />
       )}
 
