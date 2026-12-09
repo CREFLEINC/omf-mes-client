@@ -32,9 +32,9 @@ export const workHoldRegister: Translated<typeof ko.workHoldRegister> = {
     unknownValue: 'Không xác nhận được',
   },
   history: {
-    sectionLabel: 'Lịch sử sự kiện',
-    empty: 'Chưa có sự kiện nào được ghi.',
-    loadFailed: 'Không tải được lịch sử sự kiện.',
+    sectionLabel: 'Nhật ký công việc',
+    empty: 'Chưa có ghi nhận nào.',
+    loadFailed: 'Không tải được nhật ký công việc.',
   },
   form: {
     sectionLabel: 'Đăng ký tạm dừng',

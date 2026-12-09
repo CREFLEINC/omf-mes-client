@@ -30,27 +30,27 @@ export const workHoldRegister = {
   },
 
   session: {
-    sectionLabel: '현재 세션',
+    sectionLabel: '진행 중인 작업',
     /** 세션이 없을 때 「현재 세션」 구획의 빈 모양. */
-    empty: '진행 중인 작업 세션이 없습니다.',
-    sessionNo: (no: number) => `세션 #${String(no)}`,
+    empty: '진행 중인 작업이 없습니다.',
+    sessionNo: (no: number) => `작업 #${String(no)}`,
     startedLabel: '시작일시',
     elapsedLabel: '경과 시간',
-    loading: '세션을 확인하는 중입니다.',
-    loadFailed: '현재 세션을 불러오지 못했습니다.',
+    loading: '진행 중인 작업을 확인하는 중입니다.',
+    loadFailed: '진행 중인 작업을 불러오지 못했습니다.',
     /** ⛔ 진입 차단 — 세션이 없으면 중단을 기록할 수 없다(스펙 §6). */
-    none: '진행 중인 작업 세션이 없어 중단을 등록할 수 없습니다. 작업을 먼저 시작하세요.',
+    none: '진행 중인 작업이 없어 중단을 등록할 수 없습니다. 작업을 먼저 시작하세요.',
     /* 방금 이 화면에서 끝낸 세션 — 「먼저 시작하세요」만 남으면 끝낸 일이 실패한 것처럼 읽힌다. */
     ended: (startScreen: string): string =>
-      `작업 세션을 끝냈습니다. 이어서 작업하려면 「${startScreen}」 화면에서 작업을 다시 시작하세요.`,
+      `작업을 종료했습니다. 이어서 작업하려면 「${startScreen}」 화면에서 작업을 다시 시작하세요.`,
     unknownValue: '확인할 수 없음',
   },
 
   /** 이벤트 이력 — 기록 전용이다. 정정 경로가 없다는 사실을 목록 옆에 세운다. */
   history: {
-    sectionLabel: '이벤트 이력',
-    empty: '기록된 이벤트가 없습니다.',
-    loadFailed: '이벤트 이력을 불러오지 못했습니다.',
+    sectionLabel: '작업 기록',
+    empty: '기록이 없습니다.',
+    loadFailed: '작업 기록을 불러오지 못했습니다.',
   },
 
   /** 중단 등록 입력. 사유는 ⓐ 차단이다 — 고르지 않으면 등록할 수 없다(스펙 §6). */
@@ -77,7 +77,7 @@ export const workHoldRegister = {
     stopAction: '중단 등록',
     resumeAction: '재개',
     /** 세션이 이미 중단 상태면 중단을 한 번 더 걸지 않는다(스펙 §6). */
-    alreadyStopped: '이미 중단된 세션입니다. 재개할 수 있습니다.',
+    alreadyStopped: '이미 중단된 작업입니다. 재개할 수 있습니다.',
   },
 
   /**
@@ -85,12 +85,12 @@ export const workHoldRegister = {
    * 연다. 그래서 이 조작만 확인 창을 거친다.
    */
   end: {
-    action: '세션 종료',
+    action: '작업 종료',
     /** ⚠ 잠긴 이유를 말한다 — 「왜 안 눌리나」를 화면에서 알 수 있어야 한다. */
-    blocked: '진행 중인 세션만 종료할 수 있습니다. 중단 중이면 먼저 재개하세요.',
-    confirmTitle: '세션을 종료할까요?',
+    blocked: '진행 중인 작업만 종료할 수 있습니다. 중단 중이면 먼저 재개하세요.',
+    confirmTitle: '작업을 종료할까요?',
     confirmBody: (no: number) =>
-      `세션 #${String(no)}을(를) 종료합니다. 종료한 세션은 다시 열 수 없고, 이어서 작업하려면 새로 시작해야 합니다.`,
+      `작업 #${String(no)}을(를) 종료합니다. 종료한 작업은 다시 열 수 없고, 이어서 작업하려면 새로 시작해야 합니다.`,
     keepWorking: '계속 작업',
     confirmAction: '종료',
   },
@@ -116,10 +116,10 @@ export const workHoldRegister = {
 
   /** 이벤트 유형 표시명. 화면은 코드가 아니라 이 말을 보인다. */
   eventTypes: {
-    START: '세션 시작',
+    START: '작업 시작',
     STOP: '중단',
     RESUME: '재개',
-    END: '세션 종료',
+    END: '작업 종료',
     CONTROL_OVERRIDE: '통제 우회',
   },
 
@@ -140,7 +140,7 @@ export const workHoldRegister = {
   toast: {
     stopped: '중단을 등록했습니다.',
     resumed: '재개를 등록했습니다.',
-    ended: '세션을 종료했습니다.',
+    ended: '작업을 종료했습니다.',
   },
 
   errors: {
