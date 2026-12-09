@@ -102,7 +102,7 @@ const openList = async (user: ReturnType<typeof userEvent.setup>) => {
 const pickFromList = async (user: ReturnType<typeof userEvent.setup>) => {
   await screen.findByLabelText('임시 위치 코드 스캔');
   await openList(user);
-  await user.click(await screen.findByRole('combobox', { name: '목록에서 고르기' }));
+  await user.click(await screen.findByRole('combobox', { name: '목록에서 선택' }));
   await user.click(await screen.findByRole('option', { name: /TMP-01/ }));
 };
 
@@ -206,7 +206,7 @@ describe('임시 위치 적재 화면', () => {
   it('지시 없이 열면 어디서 오는지 알리고 아무것도 열지 않는다', async () => {
     mount(null);
 
-    expect(await screen.findByText('적치 지시를 가지고 오세요')).toBeTruthy();
+    expect(await screen.findByText('적치 지시를 가지고 와 주세요')).toBeTruthy();
     expect(screen.queryByLabelText('임시 위치 코드 스캔')).toBeNull();
   });
 
@@ -254,7 +254,7 @@ describe('임시 위치 적재 화면', () => {
 
     await screen.findByLabelText('임시 위치 코드 스캔');
     await openList(user);
-    await user.click(await screen.findByRole('combobox', { name: '목록에서 고르기' }));
+    await user.click(await screen.findByRole('combobox', { name: '목록에서 선택' }));
 
     expect(await screen.findByRole('option', { name: /TMP-01/ })).toBeTruthy();
     expect(screen.getByRole('option', { name: /A-01-03/ })).toBeTruthy();
@@ -276,7 +276,7 @@ describe('임시 위치 적재 화면', () => {
     mount({ task: task() });
     await pickSpare();
 
-    expect(await screen.findByText('사유를 고르거나 비고를 적으세요')).toBeTruthy();
+    expect(await screen.findByText('사유를 선택하거나 비고를 입력해 주세요')).toBeTruthy();
     expect(screen.getByRole('button', { name: '임시 적치 등록' }).hasAttribute('disabled')).toBe(
       true,
     );
@@ -295,10 +295,12 @@ describe('임시 위치 적재 화면', () => {
   });
 
   /* 값이 없으면 고를 것이 없다. 비고로 적게 두고 그 사실을 말한다. */
-  it('고를 사유가 없으면 그 사실을 말하고 고를 자리를 두지 않는다', async () => {
+  it('선택할 사유가 없으면 그 사실을 말하고 선택할 자리를 두지 않는다', async () => {
     mount({ task: task() }, [], { reasons: [] });
 
-    expect(await screen.findByText('고를 사유가 아직 없습니다. 비고에 적으세요.')).toBeTruthy();
+    expect(
+      await screen.findByText('선택할 사유가 아직 없습니다. 비고에 입력해 주세요.'),
+    ).toBeTruthy();
     expect(screen.queryByRole('radio')).toBeNull();
   });
 
@@ -356,7 +358,7 @@ describe('임시 위치 적재 화면', () => {
    * 선택칸이 등록되는 자리와 다른 자리를 가리키면, 화면이 두 자리를 동시에 말하게 된다.
    * 되돌릴 수 없는 재고 위치 기록이라 작업자가 어느 쪽을 믿을지 정할 근거가 있어야 한다.
    */
-  it('목록에서 고른 뒤 스캔하면 선택칸이 스캔한 자리를 가리킨다', async () => {
+  it('목록에서 선택한 뒤 스캔하면 선택칸이 스캔한 자리를 가리킨다', async () => {
     const user = userEvent.setup();
     mount({ task: task() });
 
@@ -370,7 +372,7 @@ describe('임시 위치 적재 화면', () => {
   });
 
   /* 빗나간 스캔에서는 가리킬 자리가 없다. 목록에서 고른 자리를 그대로 보이면 안 된다. */
-  it('목록에서 고른 뒤 스캔이 빗나가면 고른 자리를 가리키지 않는다', async () => {
+  it('목록에서 선택한 뒤 스캔이 빗나가면 선택한 자리를 가리키지 않는다', async () => {
     const user = userEvent.setup();
     mount({ task: task() });
 
@@ -394,7 +396,7 @@ describe('임시 위치 적재 화면', () => {
    * 스캔을 시작했으면 스캔이 정본이다. 찾지 못한 것을 앞서 고른 자리로 되돌리면, 작업자는
    * 자기가 비춘 자리에 넣었다고 믿는데 장부는 다른 자리를 가리킨다 - 실물을 사람이 찾아야 한다.
    */
-  it('목록에서 고른 뒤 스캔이 빗나가면 고른 자리로 등록하지 않는다', async () => {
+  it('목록에서 선택한 뒤 스캔이 빗나가면 선택한 자리로 등록하지 않는다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
     mount({ task: task() }, [
@@ -430,7 +432,7 @@ describe('임시 위치 적재 화면', () => {
   });
 
   /* 막기만 하고 나갈 길이 없으면 현장이 멈춘다. 빗나간 스캔을 되돌릴 수 있어야 한다. */
-  it('빗나간 스캔 뒤 목록에서 고르면 다시 등록할 수 있다', async () => {
+  it('빗나간 스캔 뒤 목록에서 선택하면 다시 등록할 수 있다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
     mount({ task: task() }, [
@@ -451,7 +453,7 @@ describe('임시 위치 적재 화면', () => {
     await screen.findByText('Z-99 위치를 이 창고에서 찾지 못했습니다');
 
     await openList(user);
-    await user.click(await screen.findByRole('combobox', { name: '목록에서 고르기' }));
+    await user.click(await screen.findByRole('combobox', { name: '목록에서 선택' }));
     await user.click(await screen.findByRole('option', { name: /TMP-01/ }));
 
     await waitFor(() => {
@@ -712,7 +714,7 @@ describe('임시 위치 적재 화면 — 같은 지시를 두 번 적지 않는
     await user.type(screen.getByLabelText('비고'), '통로에 둠');
     await user.click(screen.getByRole('button', { name: '임시 적치 등록' }));
 
-    await screen.findByText('임시 적치를 전송 대기에 넣었습니다');
+    await screen.findByText('임시 적치를 전송 대기에 저장했습니다');
     /*
      * 셸은 서버에 다시 닿을 때도 담긴 것을 보낸다(omf-all-around#440) — 이 시험의 다른 조회가 답하면 같은 건이
      * 한 번 더 나갈 수 있다. 몇 번 나갔는지가 아니라 아래에서 멱등키가 하나인지로 잰다.

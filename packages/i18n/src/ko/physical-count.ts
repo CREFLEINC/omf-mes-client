@@ -7,22 +7,23 @@
  * 전량 손실로 잡는다 - 센 라인만 보낸다.
  */
 export const physicalCount = {
-  title: '실물 카운트',
+  /* 관리웹의 「재고실사」와 같은 이름 - 화면 안에서도 「실사」로 부른다(PDA 사용성 점검 3-1). */
+  title: '재고실사',
   /** 전송 실패한 기록 목록에서 이 기록이 무엇인지 알리는 이름. */
   record: {
-    counted: '실물 카운트',
+    counted: '재고실사',
   },
   plan: {
-    legend: '실사 고르기',
+    legend: '실사 선택',
     loading: '진행 중인 실사를 찾는 중입니다',
-    loadFailed: '실사 목록을 불러오지 못했습니다. 연결을 확인하세요.',
+    loadFailed: '실사 목록을 불러오지 못했습니다. 연결을 확인해 주세요.',
     none: '진행 중인 실사가 없습니다',
     noLabel: '실사 번호',
     warehouseLabel: '창고',
     typeLabel: '유형',
     plannedLabel: '계획일',
     /** 장부를 감추는 실사다. 작업자가 장부 수를 보고 그대로 적는 것을 막는다. */
-    blind: '전산 잔량을 감춘 실사입니다. 실물만 세어 적으세요.',
+    blind: '전산 잔량을 감춘 실사입니다. 실물만 세어 입력해 주세요.',
     /*
      * 창고를 순회하는 일이라 한 번에 끝나지 않는다. 남은 양을 말하지 않으면 언제 끝나는지
      * 모른 채 돌게 된다. 센 라인 수는 서버가 세어 준다.
@@ -43,11 +44,11 @@ export const physicalCount = {
   location: {
     legend: '위치 스캔',
     scanLabel: '위치 스캔',
-    scanPlaceholder: '위치 QR을 스캔하세요',
+    scanPlaceholder: '위치 QR을 스캔해 주세요',
     manualLabel: '직접 입력',
-    manualSubmit: '넣기',
+    manualSubmit: '입력',
     loading: '이 위치의 라인을 불러오는 중입니다',
-    loadFailed: '라인을 불러오지 못했습니다. 연결을 확인하세요.',
+    loadFailed: '라인을 불러오지 못했습니다. 연결을 확인해 주세요.',
     notFound: (code: string) => `${code} 위치를 찾지 못했습니다`,
     picked: (code: string) => `위치 ${code}`,
     /** 장부에 없는 물건이 나올 수 있다. 그것을 적을 길은 이 슬라이스에 없다. */
@@ -107,9 +108,9 @@ export const physicalCount = {
     nextLine: '다음 라인',
     reason: '차이 사유',
     reasonLabel: (name: string) => `${name} 차이 사유`,
-    reasonPlaceholder: '차이 사유를 고르세요',
+    reasonPlaceholder: '차이 사유를 선택해 주세요',
     problem: {
-      notNumber: '수량을 숫자로 적으세요',
+      notNumber: '수량을 숫자로 입력해 주세요',
       negative: '수량은 0보다 작을 수 없습니다',
     },
     /*
@@ -119,25 +120,25 @@ export const physicalCount = {
     atHere: (counted: string, total: string) => `진행 ${counted} / ${total}`,
     atHereLabel: '진행',
     /** 0 은 유효한 답이다. 세어 보니 없더라를 적는 자리다. */
-    zeroHint: '실물이 없으면 0 을 적습니다. 비워 두면 아직 세지 않은 것으로 남습니다.',
+    zeroHint: '실물이 없으면 0 을 입력합니다. 비워 두면 아직 세지 않은 것으로 남습니다.',
   },
   submit: '이 위치 완료',
-  noWorker: '사번을 먼저 확인하세요',
+  noWorker: '사번을 먼저 확인해 주세요',
   /** 단말 보관소가 거절한 경우. 적은 것이 어디에도 없으므로 기록되지 않았다고 말한다. */
   saveFailed: {
     title: '실물 수량을 저장하지 못했습니다',
-    description: '기록되지 않았습니다. 다시 시도하세요.',
+    description: '기록되지 않았습니다. 다시 시도해 주세요.',
   },
   sent: {
     title: '이 위치를 끝냈습니다',
   },
   held: {
-    title: '실물 수량을 전송 대기에 넣었습니다',
+    title: '실물 수량을 전송 대기에 저장했습니다',
     description: '연결되면 보냅니다.',
   },
   rejected: {
     title: '실물 수량을 전송하지 못했습니다',
-    description: '전송 실패한 기록에서 사유를 확인하세요. ',
+    description: '전송 실패한 기록에서 사유를 확인해 주세요. ',
     action: '전송 실패한 기록 보기',
   },
   another: '다음 위치',

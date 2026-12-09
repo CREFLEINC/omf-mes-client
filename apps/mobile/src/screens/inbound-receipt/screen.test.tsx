@@ -440,7 +440,7 @@ afterEach(() => {
 });
 
 describe('M-01-01 입하 등록 — 화면에 없는 것', () => {
-  it('입하 LOT · P/O 고르기, 「LOT 번호 없음」 대체 사유, 직접 입력 단추가 없다 — 스캔 칸 하나', async () => {
+  it('입하 LOT · P/O 선택, 「LOT 번호 없음」 대체 사유, 직접 입력 단추가 없다 — 스캔 칸 하나', async () => {
     mount(createServer());
 
     expect(await screen.findByLabelText(t.scan.label)).toBeInTheDocument();

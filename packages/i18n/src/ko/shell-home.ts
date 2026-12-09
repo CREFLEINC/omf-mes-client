@@ -17,7 +17,7 @@ export const shellHome = {
     inbound: { label: '입고', summary: '입하 · 자재 LOT · 입하 오류' },
     warehouse: { label: '창고', summary: '적치 · 이동 · 자재 출고 · 실사' },
     shopfloor: { label: '생산 현장', summary: '생산창고 입고 · 공정 이동 · 설비' },
-    shipping: { label: '제품 출하', summary: '제품 입고 · 피킹 · 포장' },
+    shipping: { label: '제품 출하', summary: '제품 입고 · 피킹' },
     /**
      * 업무 안의 화면 수 — 할 일 수가 아니다. 「작업 N개」로 두었더니 옆 업무의 「남은 작업 N」(할 일 수)과 나란히
      * 놓여 할 일 2건 · 3건으로 읽혔다(omf-all-around#439).

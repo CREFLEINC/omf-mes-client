@@ -17,7 +17,6 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     none: 'Hôm nay không có phiếu xuất hàng nào cần lấy hàng trên thiết bị này',
     scopeHidden:
       'Không hiện phiếu đã hoàn tất xuất hàng và phiếu không có dòng thuộc kho của nhà máy của thiết bị này',
-    scopeNote: 'Chỉ hiện phiếu có dòng thuộc kho của nhà máy của thiết bị này',
     lineSummaryAt: (
       lineNo: number,
       item: string,
@@ -191,7 +190,6 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     labelLimit: 'Mã quản lý xuất hàng (không bắt buộc), tối đa 100 ký tự',
     empty: 'Không có',
     edit: (lotNo: string) => `Sửa mã quản lý xuất hàng của ${lotNo}`,
-    noCheck: 'Không kiểm tra trùng lặp và định dạng',
     count: (length: number) => `${String(length)}/100`,
     tooLong: 'Chỉ nhập được tối đa 100 ký tự',
     cancel: 'Hủy',

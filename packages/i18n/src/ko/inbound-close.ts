@@ -76,7 +76,7 @@ export const inboundClose = {
     package: (unit: string, count: number) => ` · ${unit} ${String(count)}`, // ui-check-ignore: C-13 설계 확정 표기 「1,000 EA · 봉지 10」(screens/M-01-01.md)
     close: '마감',
     loading: '입하 LOT를 불러오는 중입니다',
-    gone: '이 입하 LOT는 이미 마감됐거나 없어졌습니다. 목록으로 돌아가세요.',
+    gone: '이 입하 LOT는 이미 마감됐거나 없어졌습니다. 목록으로 돌아가 주세요.',
   },
   unregisterDialog: {
     title: '자재 관리 LOT 등록을 해제할까요?',
@@ -137,12 +137,12 @@ export const inboundClose = {
   errors: {
     conflict: '다른 기기에서 먼저 바꿨습니다. 목록을 다시 불러왔습니다.',
     stateLocked: '이 입하 LOT는 그사이 상태가 바뀌었습니다. 목록을 다시 불러왔습니다.',
-    failed: '저장하지 못했습니다. 연결을 확인한 뒤 다시 하세요.',
+    failed: '저장하지 못했습니다. 연결을 확인한 뒤 다시 해 주세요.',
     loadFailed: '입하 LOT 목록을 불러오지 못했습니다.',
     retry: '다시 불러오기',
   },
   /** 온라인에서만 쓴다(screens/M-01-03.md). */
   offline: '오프라인 — 입하 마감·해제·마감 취소는 연결된 뒤에 할 수 있습니다', // ui-check-ignore: C-13 동작 이름 나열(screens/M-01-03.md 「온라인에서만」)
   noWorker: '사번을 확인한 뒤 할 수 있습니다',
-  noPlant: '이 기기의 공장을 알 수 없어 목록을 불러오지 않습니다. 기기 등록을 확인하세요.',
+  noPlant: '이 기기의 공장을 알 수 없어 목록을 불러오지 않습니다. 기기 등록을 확인해 주세요.',
 } as const;

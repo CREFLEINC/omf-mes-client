@@ -14,7 +14,7 @@ export const materialLocation = {
     placeholder: '자재 LOT 라벨을 스캔해 주세요',
     /* 스캔 칸은 스캐너 전용이라 손 입력을 여기서 받는다. */
     manualEntry: '직접 입력',
-    manualSubmit: '넣기',
+    manualSubmit: '입력',
   },
   /** 스캔한 자재 — 품목 코드가 제목, 품목명과 LOT 번호가 그 아래. 이름은 낭독기에 준다. */
   head: {
@@ -46,9 +46,9 @@ export const materialLocation = {
     title: '보류 중',
     checking: '보류 여부를 확인하는 중입니다',
     unconfirmed: '보류 여부를 확인하지 못했습니다',
-    unconfirmedDescription: '묶여 있을 수 있으니 연결된 뒤에 확인하고 옮기세요.',
+    unconfirmedDescription: '묶여 있을 수 있으니 연결된 뒤에 확인하고 옮겨 주세요.',
     /** 연결이 아닌 이유로 확인하지 못했을 때 그 이유 뒤에 붙인다. 주의는 이유와 상관없다. */
-    unconfirmedCaution: '묶여 있을 수 있으니 확인한 뒤에 옮기세요.',
+    unconfirmedCaution: '묶여 있을 수 있으니 확인한 뒤에 옮겨 주세요.',
     wholeLot: '전량 보류',
     quantity: (amount: string): string => `${amount} 보류`,
     releaseCondition: (condition: string): string => `해제 조건: ${condition}`,

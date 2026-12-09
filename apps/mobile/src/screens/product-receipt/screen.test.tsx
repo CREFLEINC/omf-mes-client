@@ -409,7 +409,7 @@ const pickLocation = async (user: ReturnType<typeof userEvent.setup>) => {
   /* 칸은 하나다. 직접 입력을 누르면 그 스캔 칸이 손 입력으로 열린다. */
   await user.click(await screen.findByRole('button', { name: '위치 직접 입력' }));
   await user.type(await screen.findByLabelText(/위치 스캔/), LOC_CODE);
-  await user.click(screen.getByRole('button', { name: '위치 넣기' }));
+  await user.click(screen.getByRole('button', { name: '위치 입력' }));
   await screen.findByText(`위치 ${LOC_CODE}`);
 };
 
@@ -428,12 +428,12 @@ beforeEach(() => {
   tone.played = 0;
 });
 
-describe('제품 입고·적치 화면', () => {
+describe('제품 입고 화면', () => {
   /*
    * 전에는 화면에 들어올 때마다 창고를 다시 골라야 했다(PDA 사용성 점검 2-4). 지난번에 고른 창고, 없으면 이 기기에
    * 지정된 창고를 미리 넣어 두고 [바꾸기]로만 다시 고른다.
    */
-  it('고른 창고를 기기에 적어 두고, 다시 들어오면 그 창고가 잡혀 있다', async () => {
+  it('선택한 창고를 기기에 적어 두고, 다시 들어오면 그 창고가 잡혀 있다', async () => {
     const user = userEvent.setup();
     const first = mount();
     await pickWarehouse(user);
@@ -451,7 +451,7 @@ describe('제품 입고·적치 화면', () => {
     expect(screen.queryByRole('combobox', { name: '입고 창고' })).toBeNull();
   });
 
-  it('고른 적이 없으면 이 기기에 지정된 창고가 잡혀 있다', async () => {
+  it('선택한 적이 없으면 이 기기에 지정된 창고가 잡혀 있다', async () => {
     token.value = tokenFor(55);
     mount();
 
@@ -504,7 +504,7 @@ describe('제품 입고·적치 화면', () => {
     await readyToSubmit();
   });
 
-  it('위치를 안 고르면 완료할 수 없다', async () => {
+  it('위치를 안 선택하면 완료할 수 없다', async () => {
     const user = userEvent.setup();
     mount();
     await openUnit(user);
@@ -826,7 +826,7 @@ describe('제품 입고·적치 화면', () => {
 
     scanUnit(LOT_NO);
 
-    expect(await screen.findByRole('region', { name: '담지 않음' })).toBeTruthy();
+    expect(await screen.findByRole('region', { name: '추가 안 됨' })).toBeTruthy();
     expect(screen.queryByLabelText(/실물 수량/)).toBeNull();
     expect(screen.queryByText(/8201/)).toBeNull();
   });
@@ -861,7 +861,7 @@ describe('제품 입고·적치 화면', () => {
       scanUnit(LOT_NO);
 
       /* 전에는 소리도 알림도 없이 넘어갔다(사용자 지시 2026-11-20). */
-      const already = within(await screen.findByRole('region', { name: '이미 담은 LOT입니다' }));
+      const already = within(await screen.findByRole('region', { name: '이미 추가된 LOT입니다' }));
       expect(already.getByText('인수 대상 No 1에 있습니다')).toBeTruthy();
       expect(screen.getAllByLabelText(/실물 수량/)).toHaveLength(1);
       expect(screen.getByLabelText(/실물 수량/).closest('tr')).toHaveAttribute(
@@ -879,7 +879,7 @@ describe('제품 입고·적치 화면', () => {
 
       expect(field.value).toBe('480');
       /* 결과 칸 초록 「담음」, 양품 실적은 줄을 눌러 연 시트에(사용자 결정 2026-11-20). */
-      expect(await screen.findByRole('region', { name: '담음' })).toBeTruthy();
+      expect(await screen.findByRole('region', { name: '추가됨' })).toBeTruthy();
       await user.click(await screen.findByRole('button', { name: /FG-2026-000311 열기$/ }));
       const sheet = await screen.findByRole('dialog', { name: '인수 대상' });
       expect(within(sheet).getByText('양품 실적')).toBeTruthy();
@@ -967,7 +967,7 @@ describe('제품 입고·적치 화면', () => {
       expect(await screen.findByText('반제품 LOT 은 제품 입고할 수 없습니다')).toBeTruthy();
       expect(
         screen.getByText(
-          `${LOT_NO} · 공정 10 반제품 — 다음 공정에서 POP 자재 투입으로 투입하세요.`,
+          `${LOT_NO} · 공정 10 반제품 — 다음 공정에서 POP 자재 투입으로 투입해 주세요.`,
         ),
       ).toBeTruthy();
       expect(screen.queryByLabelText(/실물 수량/)).toBeNull();

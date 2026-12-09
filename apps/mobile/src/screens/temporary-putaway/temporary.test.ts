@@ -107,7 +107,7 @@ describe('등록 조건', () => {
     expect(canSubmit(task(), draft({ reasonCode: '', remarks: '   ' }), true, 0)).toBe(false);
   });
 
-  it('위치를 고르지 않으면 등록할 수 없다', () => {
+  it('위치를 선택하지 않으면 등록할 수 없다', () => {
     expect(canSubmit(task(), draft({ location: null }), true, 0)).toBe(false);
   });
 
@@ -168,7 +168,7 @@ describe('LOT 모드(피처 009)', () => {
   const lot = { lotId: 41, lotNo: 'RM-LOT-0103', lotStatusCode: 'NORMAL' as const };
   const one = [{ warehouseId: 9, warehouseName: '불량창고', isDefect: true, designatedCount: 1 }];
 
-  it('US4-4 불량 LOT 에 창고가 하나뿐이면 미리 고르고, 정상 LOT 은 고르지 않는다', () => {
+  it('US4-4 불량 LOT 에 창고가 하나뿐이면 미리 고르고, 정상 LOT 은 선택하지 않는다', () => {
     expect(initialWarehouseOf({ lotStatusCode: 'DEFECTIVE' }, one)).toBe(9);
     expect(initialWarehouseOf({ lotStatusCode: 'NORMAL' }, one)).toBeNull();
     expect(

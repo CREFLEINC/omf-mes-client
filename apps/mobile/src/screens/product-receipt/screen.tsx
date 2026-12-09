@@ -646,7 +646,6 @@ export const ProductReceiptScreen = () => {
               label: each.warehouseName,
             }))}
           />
-          <p className="product-receipt__note">{t.warehouse.hint}</p>
         </section>
       )}
 

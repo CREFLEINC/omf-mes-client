@@ -142,7 +142,7 @@ export const materialReturn = {
     menuDescription: '창고로 돌아온 자재를 받아 위치에 놓기',
     steps: { lot: 'LOT', qty: '수량', location: '위치' },
     scan: '자재 LOT 라벨 스캔',
-    scanSub: '창고로 돌아온 자재 LOT 을 스캔하세요',
+    scanSub: '창고로 돌아온 자재 LOT 을 스캔해 주세요',
     lotCard: 'LOT',
     returnable: '반납 가능',
     returnableOf: (qty: string) => `반납 가능 ${qty}`,
@@ -156,29 +156,29 @@ export const materialReturn = {
     undesignatedTitle: (location: string, item: string) =>
       `${location} 에 ${item} 을 처음 놓습니다`,
     undesignatedBody: (item: string) =>
-      `이 위치에는 ${item} 이 지정돼 있지 않습니다. 맞으면 확인하세요.`,
+      `이 위치에는 ${item} 이 지정돼 있지 않습니다. 맞으면 확인해 주세요.`,
     blockedTitle: (location: string) => `${location} · 놓을 수 없음`,
     sendFailedTitle: '보내지 못함',
     doneLocated: '반납 입고 · 적치 끝',
     doneStaged: '반납 입고 끝 · 적치 대기',
-    doneStagedHint: '나중에 「적치」에서 위치에 놓으세요.',
+    doneStagedHint: '나중에 「적치」에서 위치에 놓아 주세요.',
     /** 사람 위치 없는 생산창고(창고 전체)로 받아 적치 지시가 없을 때 — 적치 안내 없이 받은 창고만. */
     doneWhole: '반납 입고 끝',
     stagingOf: (warehouse: string) => `${warehouse} 적치 대기`,
     staging: '적치 대기',
     nextLot: '다음 LOT',
     queued: '보낼 대기열에 넣었습니다',
-    queuedHint: '연결되면 보냅니다. 다음 LOT 을 스캔하세요.',
+    queuedHint: '연결되면 보냅니다. 다음 LOT 을 스캔해 주세요.',
     sending: '보내는 중…',
     /** 스캔한 위치와 그 창고 — 출고 생산창고가 아닌 다른 생산창고 위치일 수 있어 창고를 함께 보인다. */
     locationAt: (code: string, warehouse: string) => `${code} · ${warehouse}`,
     locationNotFound: (code: string) =>
-      `「${code}」 위치를 찾을 수 없습니다. 위치 라벨을 확인하세요.`,
+      `「${code}」 위치를 찾을 수 없습니다. 위치 라벨을 확인해 주세요.`,
     locationNotProduction: (code: string) =>
       `「${code}」 은 생산창고 위치가 아닙니다. 생산창고 위치만 받을 수 있습니다.`,
     /** 연결이 끊겨 위치를 못 읽었을 때만 — 서버가 답한 실패는 PDA 공통 문구(`useLoadFailure`)를 쓴다. */
     locationLookupFailed:
-      '위치를 읽지 못했습니다. 연결을 확인하거나 「적치 대기로 받기」를 누르세요.',
+      '위치를 읽지 못했습니다. 연결을 확인하거나 「적치 대기로 받기」를 눌러 주세요.',
     /** 서버에 닿았지만 위치를 읽지 못했을 때 붙이는 다음 할 일. */
     locationLookupCaution: '「적치 대기로 받기」로 받을 수 있습니다.',
     stepCard: (step: string) => `${step} 다시 하기`,

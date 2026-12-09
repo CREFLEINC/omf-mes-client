@@ -166,7 +166,7 @@ describe('목적지 위치', () => {
 describe('완료 가능 여부', () => {
   const lines = [line()];
 
-  it('창고를 안 고르면 완료할 수 없다', () => {
+  it('창고를 안 선택하면 완료할 수 없다', () => {
     expect(
       canSubmit({
         warehouse: null,

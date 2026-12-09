@@ -489,13 +489,13 @@ describe('재고 이동 화면', () => {
     expect(screen.queryByText('등록되지 않은 라벨입니다')).toBeNull();
   });
 
-  it('자재 LOT 을 스캔하면 「품목코드 수량 반출 목록에 담았습니다」로 알린다', async () => {
+  it('자재 LOT 을 스캔하면 「품목코드 수량 반출 목록에 추가했습니다」로 알린다', async () => {
     mount();
     await screen.findByLabelText(SCAN);
 
     scanInto(SCAN, LOT_NO);
 
-    expect(await screen.findByText('ABC-123 120 EA 반출 목록에 담았습니다')).toBeTruthy();
+    expect(await screen.findByText('ABC-123 120 EA 반출 목록에 추가했습니다')).toBeTruthy();
     expect(screen.getByRole('button', { name: '반출 (1건)' })).toBeDisabled();
   });
 
@@ -507,12 +507,12 @@ describe('재고 이동 화면', () => {
     scanInto(SCAN, LOT_NO);
 
     /* 수량은 재고 전량으로 채워 둔다(사용자 결정 2026-11-20). */
-    expect(await screen.findByText('ABC-123 120 EA 반출 목록에 담았습니다')).toBeTruthy();
+    expect(await screen.findByText('ABC-123 120 EA 반출 목록에 추가했습니다')).toBeTruthy();
     expect(await screen.findByLabelText(/반출 수량/)).toHaveValue('120');
 
     scanInto(SCAN, LOT_NO);
 
-    expect(await screen.findByText('이미 담은 자재입니다 (No 1)')).toBeTruthy();
+    expect(await screen.findByText('이미 추가된 자재입니다 (No 1)')).toBeTruthy();
     expect(screen.getAllByLabelText(/반출 수량/)).toHaveLength(1);
     expect(screen.getByLabelText(/반출 수량/).closest('tr')).toHaveAttribute(
       'data-duplicate',
@@ -520,7 +520,7 @@ describe('재고 이동 화면', () => {
     );
   });
 
-  it('줄을 누르면 시트가 서고 [목록에서 빼기]로 뺀다', async () => {
+  it('줄을 누르면 시트가 서고 [목록에서 삭제]로 뺀다', async () => {
     const user = userEvent.setup();
     mount();
     await screen.findByLabelText(SCAN);
@@ -531,7 +531,7 @@ describe('재고 이동 화면', () => {
 
     const sheet = await screen.findByRole('dialog', { name: '반출 LOT' });
     expect(within(sheet).getByText('하우징')).toBeTruthy();
-    await user.click(within(sheet).getByRole('button', { name: '목록에서 빼기' }));
+    await user.click(within(sheet).getByRole('button', { name: '목록에서 삭제' }));
 
     await waitFor(() => {
       expect(screen.queryByLabelText(/반출 수량/)).toBeNull();
@@ -650,7 +650,7 @@ describe('재고 이동 화면', () => {
   /*
    * 위치 이동은 이 PDA 에 지정된 창고 안에서만 한다(사용자 결정 2026-12-09) — 다른 창고 재고의 위치를 바꾸면 안 된다.
    */
-  it('이 PDA 의 창고가 아닌 창고의 자재는 그 창고를 도착 창고로 고를 수 없다', async () => {
+  it('이 PDA 의 창고가 아닌 창고의 자재는 그 창고를 도착 창고로 선택할 수 없다', async () => {
     const user = userEvent.setup();
     mount({ myWarehouse: 1003 });
     await screen.findByLabelText(SCAN);
@@ -691,7 +691,7 @@ describe('재고 이동 화면', () => {
   });
 
   /* 도착 창고를 먼저 고르고 그 창고의 자재를 스캔한 경우 — 고른 뒤라 선택지로는 막지 못한다. */
-  it('도착 창고를 먼저 고른 뒤 그 창고의 자재를 스캔하면, 이 PDA 의 창고가 아닐 때 막고 그렇다고 알린다', async () => {
+  it('도착 창고를 먼저 선택한 뒤 그 창고의 자재를 스캔하면, 이 PDA 의 창고가 아닐 때 막고 그렇다고 알린다', async () => {
     const user = userEvent.setup();
     mount({ sameWarehouse: true, myWarehouse: 1001 });
     await screen.findByLabelText(SCAN);

@@ -446,7 +446,7 @@ const receivedField = async (): Promise<HTMLElement> => {
   const open = screen.queryByLabelText(/RM-1001 · FLOT-2026-01000 수령 수량/);
   if (open !== null) return open;
 
-  const row = await screen.findByRole('button', { name: /RM-1001 · FLOT-2026-01000 수량 고치기/ });
+  const row = await screen.findByRole('button', { name: /RM-1001 · FLOT-2026-01000 수량 수정/ });
   row.click();
 
   return screen.findByLabelText(/RM-1001 · FLOT-2026-01000 수령 수량/);
@@ -454,7 +454,7 @@ const receivedField = async (): Promise<HTMLElement> => {
 
 /** 표의 줄을 라벨 스캔으로 확인한다 — 전표가 열린 뒤 같은 LOT 라벨을 읽는다. */
 const confirmByLabel = async (lotNo = 'FLOT-2026-01000') => {
-  await screen.findByRole('button', { name: new RegExp(`${lotNo} 수량 고치기`) });
+  await screen.findByRole('button', { name: new RegExp(`${lotNo} 수량 수정`) });
   scan(lotNo);
   await screen.findByText(/확인했습니다$/);
 };
@@ -497,10 +497,10 @@ describe('생산창고 입고 화면', () => {
 
     expect(
       await screen.findByText(
-        '도착 위치를 확인하지 못했습니다. 연결 문제가 아니니 담당자에게 알리세요.',
+        '도착 위치를 확인하지 못했습니다. 연결 문제가 아니니 담당자에게 알려 주세요.',
       ),
     ).toBeTruthy();
-    expect(screen.queryByText('도착 위치를 확인할 수 없습니다. 연결을 확인하세요.')).toBeNull();
+    expect(screen.queryByText('도착 위치를 확인할 수 없습니다. 연결을 확인해 주세요.')).toBeNull();
   });
 
   it('도착 위치 조회가 끊기면 연결을 확인하라고 말한다', async () => {
@@ -518,7 +518,7 @@ describe('생산창고 입고 화면', () => {
     scan(ISSUE_NO);
 
     expect(
-      await screen.findByText('도착 위치를 확인할 수 없습니다. 연결을 확인하세요.'),
+      await screen.findByText('도착 위치를 확인할 수 없습니다. 연결을 확인해 주세요.'),
     ).toBeTruthy();
   });
 
@@ -537,7 +537,7 @@ describe('생산창고 입고 화면', () => {
     expect(await screen.findByText('생산창고 입고 대상이 아닌 출고 전표입니다')).toBeTruthy();
     expect(asked.some((url) => url.includes('/logistics/picking-orders/'))).toBe(false);
     /* 단말 설정과 무관한 일에 조회 권한 문구를 달지 않는다. */
-    expect(screen.queryByText(/기기 설정을 확인하세요/)).toBeNull();
+    expect(screen.queryByText(/기기 설정을 확인해 주세요/)).toBeNull();
   });
 
   /*
@@ -589,7 +589,7 @@ describe('생산창고 입고 화면', () => {
 
     expect(await screen.findByText('생산창고 입고 대상이 아닌 출고 전표입니다')).toBeTruthy();
     expect(asked.some((url) => url.includes('/logistics/material-issue-requests/'))).toBe(false);
-    expect(screen.queryByText(/기기 설정을 확인하세요/)).toBeNull();
+    expect(screen.queryByText(/기기 설정을 확인해 주세요/)).toBeNull();
   });
 
   /* 두 값이 없으면 수령 전표를 만들 수 없다. 지어내면 다른 작업지시에 재고가 붙는다. */
@@ -793,7 +793,7 @@ describe('생산창고 입고 화면', () => {
   });
 
   /* 왜 모자란지를 아는 사람은 물건을 받은 그 자리에 있다. */
-  it('모자라면 사유를 고르기 전에는 확정할 수 없다', async () => {
+  it('모자라면 사유를 선택 전에는 확정할 수 없다', async () => {
     const user = userEvent.setup();
     mount();
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
@@ -816,7 +816,7 @@ describe('생산창고 입고 화면', () => {
    * 사유 값 목록은 아직 확정 전이라 실서버에서 빈 목록이 온다. 고를 것이 없는데 요구하면
    * 부족 수령을 영영 확정하지 못한다 - 물건은 이미 와 있다.
    */
-  it('고를 사유가 없으면 모자라도 확정할 수 있다', async () => {
+  it('선택할 사유가 없으면 모자라도 확정할 수 있다', async () => {
     const user = userEvent.setup();
     mount({ noReasonOptions: true });
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
@@ -1269,7 +1269,7 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
     ).toBe(true);
     expect(asked.some((query) => query.has('q'))).toBe(false);
     /* 줄을 누르면 원래 LOT 을 함께 보인다. 입고 본문의 라인 LOT 은 출고 라인 그대로 — 분할 LOT 이 실린다. */
-    (await screen.findByRole('button', { name: /수량 고치기/ })).click();
+    (await screen.findByRole('button', { name: /수량 수정/ })).click();
     expect(await screen.findByText(`원래 LOT ${ORIGINAL_LOT_NO}에서 분할`)).toBeTruthy();
   });
 
@@ -1286,7 +1286,7 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
 
     expect(await screen.findByRole('region', { name: ISSUE_NO })).toBeTruthy();
     expect(await screen.findByText('확인 1/1')).toBeTruthy();
-    (await screen.findByRole('button', { name: /수량 고치기/ })).click();
+    (await screen.findByRole('button', { name: /수량 수정/ })).click();
     await screen.findByText(/^출고 수량/);
     expect(screen.queryByText(/에서 분할$/u)).toBeNull();
   });
@@ -1301,7 +1301,7 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
     expect(issueQueries.some((query) => new URLSearchParams(query).has('q'))).toBe(false);
   });
 
-  it('Q15 받을 출고가 여럿이면 오래된 순으로 보이고 고른 전표를 연다', async () => {
+  it('Q15 받을 출고가 여럿이면 오래된 순으로 보이고 선택한 전표를 연다', async () => {
     const user = userEvent.setup();
     mount({
       lots: [{ lotId: 1000, lotNo: ORIGINAL_LOT_NO }],

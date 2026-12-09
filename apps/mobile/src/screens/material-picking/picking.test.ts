@@ -59,8 +59,8 @@ const order = (overrides: Partial<PickingOrder> = {}): PickingOrder =>
     ...overrides,
   }) as PickingOrder;
 
-describe('집을 수 있는 라인인가', () => {
-  it('아직 안 집었으면 집을 수 있다', () => {
+describe('피킹할 수 있는 라인인가', () => {
+  it('아직 안 집었으면 피킹할 수 있다', () => {
     expect(lineProblemOf(line())).toBeNull();
   });
 
@@ -69,11 +69,11 @@ describe('집을 수 있는 라인인가', () => {
     expect(lineProblemOf(line({ held: true }))).toBe('held');
   });
 
-  it('계획만큼 다 집었으면 더 집지 않는다', () => {
+  it('계획만큼 다 집었으면 더 피킹하지 않는다', () => {
     expect(lineProblemOf(line({ pickedQty: 200 }))).toBe('done');
   });
 
-  it('남은 요청은 계획에서 집은 만큼을 뺀 것이다', () => {
+  it('남은 요청은 계획에서 피킹한 만큼을 뺀 것이다', () => {
     expect(remainingQtyOf(line({ pickedQty: 80 }))).toBe(120);
   });
 });
@@ -124,7 +124,7 @@ describe('출고 수량', () => {
     expect(qtyProblemOf('201', line())).toBe('overPlanned');
   });
 
-  it('이미 집은 만큼은 남은 요청에서 빠진다', () => {
+  it('이미 피킹한 만큼은 남은 요청에서 빠진다', () => {
     const half = line({ pickedQty: 150 });
 
     expect(qtyProblemOf('50', half)).toBeNull();
@@ -133,20 +133,20 @@ describe('출고 수량', () => {
 });
 
 describe('피킹 가능 여부', () => {
-  it('사번이 없으면 집을 수 없다', () => {
+  it('사번이 없으면 피킹할 수 없다', () => {
     expect(canPick(line(), LOT_NO, '100', false)).toBe(false);
   });
 
-  it('스캔 전에는 집을 수 없다', () => {
+  it('스캔 전에는 피킹할 수 없다', () => {
     expect(canPick(line(), null, '100', true)).toBe(false);
   });
 
-  it('보류 라인은 집을 수 없다', () => {
+  it('보류 라인은 피킹할 수 없다', () => {
     expect(canPick(line({ held: true }), LOT_NO, '100', true)).toBe(false);
   });
 
   /* 계획과 다른 LOT 을 집으면 서버도 막는다. 눌러 보고 알게 두지 않는다. */
-  it('다른 LOT 을 스캔하면 집을 수 없다', () => {
+  it('다른 LOT 을 스캔하면 피킹할 수 없다', () => {
     expect(canPick(line(), '0001234500000012002607310001230009', '100', true)).toBe(false);
   });
 
@@ -211,7 +211,7 @@ describe('보낼 것', () => {
   });
 
   /* 집은 만큼만 나간다. 안 집은 라인은 부족분으로 남는다. */
-  it('출고에는 집은 라인만 싣는다', () => {
+  it('출고에는 피킹한 라인만 싣는다', () => {
     const picked = line({ pickedQty: 120 });
     const untouched = line({ pickingLineId: 42, pickedQty: 0 });
     const draft = toIssueDraft(
@@ -338,7 +338,7 @@ describe('담긴 피킹', () => {
     expect(remainingQtyOf(line({ pickedQty: 30 }), picks)).toBe(120);
   });
 
-  it('담아 둔 것까지 계획을 채웠으면 더 집지 않는다', () => {
+  it('담아 둔 것까지 계획을 채웠으면 더 피킹하지 않는다', () => {
     const picks = queuedPicksOf([entry(7, 41, 200)], 7);
 
     expect(lineProblemOf(line(), picks)).toBe('done');
@@ -418,7 +418,7 @@ describe('담긴 출고', () => {
 describe('이미 내보낸 양', () => {
   const now = new Date('2026-09-02T10:00:00+09:00');
 
-  it('남은 것은 집은 것에서 내보낸 것을 뺀 만큼이다', () => {
+  it('남은 것은 피킹한 것에서 내보낸 것을 뺀 만큼이다', () => {
     const each = line({ pickedQty: 120 });
 
     expect(issuableQtyOf(each, [], new Map([[41, 50]]))).toBe(70);
@@ -477,7 +477,7 @@ describe('부분 출고 뒤의 안내 판정', () => {
     expect(hasIssuedAllPicked([partlyIssued], issuedTen)).toBe(true);
   });
 
-  it('⛔ 그것을 「지시가 끝났다」로 세지 않는다 — 덜 집은 라인이 남아 있다', () => {
+  it('⛔ 그것을 「지시가 끝났다」로 세지 않는다 — 덜 피킹한 라인이 남아 있다', () => {
     expect(unpickedLineCount([partlyIssued])).toBe(1);
   });
 
@@ -499,7 +499,7 @@ describe('부분 출고 뒤의 안내 판정', () => {
     ).toBe(false);
   });
 
-  it('덜 집은 라인만 센다 — 라인마다 단위가 달라 수량 합계는 세지 않는다', () => {
+  it('덜 피킹한 라인만 센다 — 라인마다 단위가 달라 수량 합계는 세지 않는다', () => {
     const lines = [
       line({ pickingLineId: 41, plannedQty: 600, pickedQty: 10 }),
       line({ pickingLineId: 42, plannedQty: 1000, pickedQty: 1000 }),

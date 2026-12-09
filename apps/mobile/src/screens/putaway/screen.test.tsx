@@ -450,7 +450,9 @@ describe('적치 화면', () => {
       },
     ]);
 
-    expect(await screen.findByText('사번을 확인할 수 없습니다. 연결을 확인하세요.')).toBeTruthy();
+    expect(
+      await screen.findByText('사번을 확인할 수 없습니다. 연결을 확인해 주세요.'),
+    ).toBeTruthy();
     /* 지시 조회는 사번이 풀려야 나간다. 실패 옆에 불러오는 중이 남으면 기다리게 된다(#1198). */
     expect(screen.queryByText('적치 지시를 불러오는 중입니다')).toBeNull();
   });
@@ -483,11 +485,11 @@ describe('적치 화면', () => {
       expect(screen.queryByText(messages.httpError.deviceRejected)).toBeNull();
     });
     expect(screen.queryByText(messages.httpError.deviceExpired)).toBeNull();
-    expect(screen.queryByText('사번을 확인할 수 없습니다. 연결을 확인하세요.')).toBeNull();
+    expect(screen.queryByText('사번을 확인할 수 없습니다. 연결을 확인해 주세요.')).toBeNull();
     expect(screen.queryByText('적치 지시를 불러오는 중입니다')).toBeNull();
   });
 
-  it('지시를 고르면 보관 위치를 코드로 보인다', async () => {
+  it('지시를 선택하면 보관 위치를 코드로 보인다', async () => {
     const user = userEvent.setup();
     mount();
     await chooseTask(user);
@@ -1202,7 +1204,7 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
     expect(screen.getByText(messages.putaway.rejected.count('1'))).toBeTruthy();
   });
 
-  it('FR-017b·T054 카드로 고른 지시도 보관 위치 밖을 확인하면 LOT 스캔으로 넘어가 [적치 완료]로 기록한다', async () => {
+  it('FR-017b·T054 카드로 선택한 지시도 보관 위치 밖을 확인하면 LOT 스캔으로 넘어가 [적치 완료]로 기록한다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
     mount([completeRoute(seen)]);
@@ -1232,7 +1234,7 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
     await scanListLot(LOT_NO);
 
     expect(
-      await screen.findByText('스캔한 위치에 바로 기록합니다. 둘 곳을 확인하고 스캔하세요'),
+      await screen.findByText('스캔한 위치에 바로 기록합니다. 둘 곳을 확인하고 스캔해 주세요'),
     ).toBeTruthy();
 
     scan('B-02-01');
@@ -1242,7 +1244,7 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
     });
   });
 
-  it('LOT 의 지시가 여럿이면 그 지시만 남기고, 고르면 LOT 이 확인된 채로 연다', async () => {
+  it('LOT 의 지시가 여럿이면 그 지시만 남기고, 선택하면 LOT 이 확인된 채로 연다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
     const first = task();
@@ -1651,7 +1653,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
   });
 
   /* 아무 LOT 이나 열면 손에 든 것과 다른 LOT 이 그 위치에 기록된다 — 손에 든 라벨과 같은 LOT 을 고른다. */
-  it('그 줄의 LOT 이 여럿이면 고르는 시트를 띄우고, 고른 LOT 을 연다', async () => {
+  it('그 줄의 LOT 이 여럿이면 고르는 시트를 띄우고, 선택한 LOT 을 연다', async () => {
     const user = userEvent.setup();
     const asked: string[] = [];
     mount(

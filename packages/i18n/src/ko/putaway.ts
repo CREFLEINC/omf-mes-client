@@ -10,13 +10,13 @@ export const putaway = {
   record: '적치 완료',
   worker: {
     loading: '사번을 확인하는 중입니다',
-    loadFailed: '사번을 확인할 수 없습니다. 연결을 확인하세요.',
+    loadFailed: '사번을 확인할 수 없습니다. 연결을 확인해 주세요.',
     /** 비우고 물으면 남의 지시까지 온다. 찾지 못하면 목록을 열지 않는다. */
     notFound: (workerNo: string) => `${workerNo} 사번의 작업자를 찾지 못했습니다`,
   },
   tasks: {
     loading: '적치 지시를 불러오는 중입니다',
-    loadFailed: '적치 지시를 확인할 수 없습니다. 연결을 확인하세요.',
+    loadFailed: '적치 지시를 확인할 수 없습니다. 연결을 확인해 주세요.',
     from: (code: string) => `현재 ${code}`,
     /*
      * 라벨과 눈으로 대조할 값이다. 지시 번호만으로는 무엇을 집는지 알 수 없다. 계약이 목록
@@ -52,7 +52,7 @@ export const putaway = {
     allowedAll: (codes: string) => `보관 위치(아무 데나) ${codes}`,
     /** 보관 위치를 정하지 않은 품목. */
     anywhere: '창고 내 아무 위치',
-    change: '다른 지시 고르기',
+    change: '다른 지시 선택',
   },
   /**
    * 목록에서 자재 LOT 라벨을 스캔해 그 지시를 연다(omf-all-around#272). 연 지시는 LOT 이 확인된 채라
@@ -75,17 +75,17 @@ export const putaway = {
     /** 단추 없이 기록한다는 것을 단추 자리에서 말한다. */
     auto: '맞는 위치를 스캔하면 바로 기록합니다',
     /** 보관 위치를 정하지 않은 품목은 어느 위치든 받는다 - 알고 정한 위험(2026-11-14). */
-    autoAnywhere: '스캔한 위치에 바로 기록합니다. 둘 곳을 확인하고 스캔하세요',
+    autoAnywhere: '스캔한 위치에 바로 기록합니다. 둘 곳을 확인하고 스캔해 주세요',
   },
   location: {
     legend: '적치 위치',
     scanLabel: '위치 코드 스캔',
-    scanPlaceholder: '위치 라벨을 스캔하세요',
+    scanPlaceholder: '위치 라벨을 스캔해 주세요',
     /** 「창고 전체」에는 스캔할 라벨이 없어 목록에서 고른다. */
     pickLabel: '적치 위치',
-    pickPlaceholder: '위치를 고르세요',
+    pickPlaceholder: '위치를 선택해 주세요',
     loading: '위치를 불러오는 중입니다',
-    loadFailed: '위치를 확인할 수 없습니다. 연결을 확인하세요.',
+    loadFailed: '위치를 확인할 수 없습니다. 연결을 확인해 주세요.',
     none: '이 창고에 등록된 위치가 없습니다',
     notFound: (code: string) => `${code} 위치를 이 창고에서 찾지 못했습니다`,
     manual: '직접 입력',
@@ -98,11 +98,11 @@ export const putaway = {
   lot: {
     legend: '자재 LOT 스캔',
     scanLabel: 'LOT 라벨 스캔',
-    scanPlaceholder: '자재 라벨을 스캔하세요',
+    scanPlaceholder: '자재 라벨을 스캔해 주세요',
     manual: '직접 입력',
     manualSubmit: '입력한 LOT 으로',
     loading: 'LOT 번호를 불러오는 중입니다',
-    loadFailed: 'LOT 번호를 확인할 수 없습니다. 연결을 확인하세요.',
+    loadFailed: 'LOT 번호를 확인할 수 없습니다. 연결을 확인해 주세요.',
     expected: (lotNo: string) => `지시 LOT ${lotNo}`,
     /** 판정(보조 정보) — 배너 제목의 읽은 LOT 아래에 선다. */
     matched: '지시 LOT 과 일치합니다',
@@ -149,13 +149,13 @@ export const putaway = {
     title: '적치를 기록했습니다',
   },
   queued: {
-    title: '적치를 전송 대기에 넣었습니다',
+    title: '적치를 전송 대기에 저장했습니다',
     description: '연결되면 보냅니다. 아직 보내지 않았습니다.',
   },
   rejected: {
     count: (count: string) => `전송하지 못한 적치 ${count}건`,
     title: '적치를 전송하지 못했습니다',
-    description: '전송 실패한 기록에서 사유를 확인하세요. ',
+    description: '전송 실패한 기록에서 사유를 확인해 주세요. ',
     action: '전송 실패한 기록 보기',
   },
   /** 단말 보관소가 거절한 경우. 적은 것이 어디에도 없으므로 기록되지 않았다고 말한다. */
@@ -174,7 +174,7 @@ export const putaway = {
     item: (itemCode: string, qty: string) => `${itemCode} ${qty}`,
     close: '알림 닫기',
   },
-  noWorker: '사번을 먼저 확인하세요',
+  noWorker: '사번을 먼저 확인해 주세요',
   /** 목록 머리 줄 오른쪽 — 지난 적치는 「적치 기록」(M-01-14)에서 본다(피처 011). */
   historyLink: '적치 기록',
   /**
@@ -211,7 +211,7 @@ export const putaway = {
      * 것과 다른 LOT 이 그 위치에 기록된다.
      */
     pick: {
-      title: '적치할 LOT 고르기',
+      title: '적치할 LOT 선택',
       itemCode: '품목코드',
       itemName: '품목명',
       open: (lotNo: string) => `${lotNo} 적치`,
@@ -244,7 +244,7 @@ export const putaway = {
     inboundLotLabel: '입하 LOT',
     lotLabel: '자재 LOT',
     statusLabel: '판정',
-    change: '다른 LOT 고르기',
+    change: '다른 LOT 선택',
     /** 작업 카드 오른쪽 ⋮ — 자주 쓰지 않는 임시 적치 · 다른 LOT 고르기를 모은다(사용자 결정 2026-12-02, 시안 A). */
     more: '더보기',
     /** 지정 위치 목록 — 창고별. */
@@ -277,7 +277,7 @@ export const putaway = {
       INACTIVE: '사용하지 않는 위치입니다',
       OTHER_PLANT: '다른 공장의 위치입니다',
       STAGING: '적치 대기 위치에는 둘 수 없습니다',
-      NOT_LEAF: '구역이나 랙이 아니라 맨 아래 위치를 스캔하세요',
+      NOT_LEAF: '구역이나 랙이 아니라 맨 아래 위치를 스캔해 주세요',
       DEFECT_LOT_NEEDS_DEFECT_WAREHOUSE: '불량 LOT 은 불량창고에만 둘 수 있습니다',
       NORMAL_LOT_IN_DEFECT_WAREHOUSE: '정상 LOT 은 불량창고에 둘 수 없습니다',
       RESTRICTED_LOCATION: '이 위치는 지정 품목만 받습니다',
@@ -297,6 +297,6 @@ export const putaway = {
     row: (lotNo: string, code: string, qty: string) => `${lotNo} → ${code} ${qty}`,
     receipt: (receiptNo: string, warehouse: string) => `입고 ${receiptNo}, ${warehouse}`,
     /** 전송 실패한 기록 — 서버가 거절한 적치(US2-9 · FR-030). */
-    rejectedHint: 'LOT 은 적치 대기 목록에 그대로 있습니다. 다른 위치에 다시 적치하세요.',
+    rejectedHint: 'LOT 은 적치 대기 목록에 그대로 있습니다. 다른 위치에 다시 적치해 주세요.',
   },
 } as const;

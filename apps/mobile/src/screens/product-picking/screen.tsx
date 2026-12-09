@@ -324,7 +324,11 @@ export const ProductPickingScreen = () => {
       .catch((error: unknown) => {
         keys.settle(ring, error);
         playErrorTone();
-        announce({ kind: 'unpickRefused', lotNo: lot.lotNo, ...unpickRefusalOf(toApiError(error)) });
+        announce({
+          kind: 'unpickRefused',
+          lotNo: lot.lotNo,
+          ...unpickRefusalOf(toApiError(error)),
+        });
       });
   };
 
@@ -457,9 +461,7 @@ export const ProductPickingScreen = () => {
             })}
           </ul>
           {requests.isSuccess && requests.data.length > 0 ? (
-            <p className="picking__note">
-              {t.requests.completedHidden}, {t.requests.scopeNote}
-            </p>
+            <p className="picking__note">{t.requests.completedHidden}</p>
           ) : null}
         </section>
       </div>

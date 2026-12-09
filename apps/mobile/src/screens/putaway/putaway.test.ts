@@ -146,7 +146,7 @@ describe('완료 조건', () => {
     expect(canComplete(input({ hasWorker: false }))).toBe(false);
   });
 
-  it('지시나 위치를 고르지 않으면 완료할 수 없다', () => {
+  it('지시나 위치를 선택하지 않으면 완료할 수 없다', () => {
     expect(canComplete(input({ task: null }))).toBe(false);
     expect(canComplete(input({ location: null }))).toBe(false);
   });

@@ -408,7 +408,7 @@ beforeEach(() => {
   vi.mocked(signal).mockClear();
 });
 
-describe('실물 카운트 화면', () => {
+describe('재고실사 화면', () => {
   /*
    * 선반을 보며 스캔하는 사람은 화면을 보고 있지 않다. 위치를 받았는지 소리 · 진동으로 알리지 않으면 스캔할 때마다
    * 화면을 확인해야 한다(PDA 사용성 점검 2-1). 전에는 이 화면만 성공 · 실패 어느 쪽도 신호가 없었다.
@@ -462,7 +462,7 @@ describe('실물 카운트 화면', () => {
     expect((screen.getByLabelText(QTY_LABEL) as HTMLInputElement).value).toBe('120');
   });
 
-  it('진행 중인 실사를 고르면 위치를 스캔할 수 있다', async () => {
+  it('진행 중인 실사를 선택하면 위치를 스캔할 수 있다', async () => {
     const user = userEvent.setup();
     mount();
 
@@ -655,7 +655,7 @@ describe('실물 카운트 화면', () => {
    * 앞서 센 값은 칸에 담겨 보이는데 사유만 감추면 반쪽이다. 어떤 사유로 저장됐는지 모른 채
    * 그 줄을 다시 보내게 된다.
    */
-  it('앞서 고른 사유를 그대로 보인다', async () => {
+  it('앞서 선택한 사유를 그대로 보인다', async () => {
     const user = userEvent.setup();
     mount({ firstCounted: true, firstReason: 'COUNT_ERROR' });
     await openLocation(user);
@@ -914,7 +914,7 @@ describe('실물 카운트 화면', () => {
    * 창고를 순회하는 일이라 한 번에 끝나지 않는다. 얼마나 남았는지 화면이 말하지 않으면 언제
    * 끝나는지 모른 채 돌게 되고, 다 돌았는지도 스스로 셈해야 한다.
    */
-  it('고른 실사의 진행을 말한다', async () => {
+  it('선택한 실사의 진행을 말한다', async () => {
     const user = userEvent.setup();
     mount();
 
