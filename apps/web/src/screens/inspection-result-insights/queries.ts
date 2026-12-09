@@ -10,7 +10,9 @@ import {
 } from './filters';
 import {
   toDefectDistributionQuery,
+  toDefectRecordListQuery,
   toDefectRateTrendQuery,
+  type DefectRecordScope,
   toInspectionListQuery,
   toInspectionSummaryQuery,
   type DistributionGroup,
@@ -156,6 +158,63 @@ export const useDefectDistribution = (
       );
     },
   });
+};
+
+export type DefectRecord = components['schemas']['DefectRecord'];
+
+export interface DefectRecordList {
+  items: readonly DefectRecord[];
+  page: PageMeta;
+}
+
+/** 고른 불량의 기록 — 분포와 같은 기간 · 출처, 최근 것부터(「불량 분석」 탭 상세). */
+export const useDefectRecords = (
+  filters: InspectionInsightFilters,
+  scope: DefectRecordScope | null,
+  enabled: boolean,
+): UseQueryResult<DefectRecordList> => {
+  const { client } = useApiClient();
+  const query = scope === null ? null : toDefectRecordListQuery(filters, scope);
+  return useQuery({
+    queryKey: ['inspection-result-insights', 'defect-records', query],
+    enabled: enabled && query !== null,
+    queryFn: () => {
+      if (query === null) throw new Error('불량을 고르기 전에는 기록을 조회하지 않습니다.');
+      return runRequest(() => client.GET('/quality/defect-records', { params: { query } }));
+    },
+  });
+};
+
+export interface LotBrief {
+  lotNo: string;
+  itemId: number;
+}
+
+/**
+ * 불량 기록 줄의 LOT 번호 · 품목 — 기록은 LOT 번호(id)만 싣는다. 줄에 보이는 LOT 만 단건으로 받는다.
+ * 못 받은 LOT 은 빠진다(칸은 「—」). `settled` 는 모두 받았거나 실패로 끝났는지 — 품목으로 거를 때 기다린다.
+ */
+export const useLotBriefs = (
+  lotIds: readonly (number | undefined)[],
+): { lots: Map<number, LotBrief>; settled: boolean } => {
+  const { client } = useApiClient();
+  const ids = [...new Set(lotIds.filter((id): id is number => id !== undefined))];
+  const results = useQueries({
+    queries: ids.map((lotId) => ({
+      queryKey: ['inspection-result-insights', 'lot', lotId],
+      queryFn: () =>
+        runRequest(() => client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } })),
+      staleTime: 5 * 60_000,
+    })),
+  });
+  const lots = new Map<number, LotBrief>();
+  results.forEach((result, index) => {
+    const lot = result.data?.lot;
+    const id = ids[index];
+    if (lot !== undefined && id !== undefined)
+      lots.set(id, { lotNo: lot.lotNo, itemId: lot.itemId });
+  });
+  return { lots, settled: results.every((result) => !result.isPending) };
 };
 
 export const useInspectionResultDetail = (

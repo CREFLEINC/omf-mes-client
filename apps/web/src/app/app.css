@@ -40931,20 +40931,7 @@ body:has(
   font-weight: 600;
 }
 
-/* 「불량 분석」 보기 — 불량률 추이 | 불량 분포 나란히, 좁으면 위아래. */
-.inspection-results-analysis-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
-  gap: var(--app-block-gap);
-  align-items: start;
-  min-width: 0;
-}
-
-.inspection-results-analysis-grid > .pane {
-  margin: 0;
-}
-
-/* 「불량 분석」 탭 — 조회 상자와 알림 줄을 한 상자로 묶는다(카드 윗변을 재는 기준). 간격은 작업 영역과 같다. */
+/* 「불량 분석」 탭 — 조회 상자 · 알림 줄 · 추이를 한 상자로 묶는다(아래 구획 윗변을 재는 기준). 간격은 작업 영역과 같다. */
 .inspection-results-above {
   display: grid;
   gap: var(--app-block-gap);
@@ -40952,18 +40939,214 @@ body:has(
 }
 
 /*
- * 「불량 분석」 탭의 두 카드는 창 바닥까지 닿는다 — 검사 결과 탭의 목록 | 상세와 같은 끝선(사용자 지시 2026-12-09).
- * 넘치는 내용은 카드 안에서 구른다. `--split-top` 은 카드 구획의 창 안 윗변(useFitToViewport).
+ * 「불량 분석」 탭(사용자 2026-12-09 개선안 A + C) — 위 추이 한 줄, 아래 불량 분포 목록 | 고른 불량의 기록.
+ * 아래 구획은 검사 결과 탭과 같은 분할(`.inspection-results-split`)이라 창 바닥까지 닿는다.
  */
-.inspection-results-analysis-grid[style*='--split-top'] {
-  grid-auto-rows: minmax(0, 1fr);
-  align-items: stretch;
-  height: max(20rem, calc(100dvh - var(--split-top, 20rem) - var(--app-main-pad)));
+.defect-trend-strip {
+  gap: var(--space-2);
 }
 
-.inspection-results-analysis-grid[style*='--split-top'] > .pane {
-  min-height: 0;
+/* 제목 옆 「검사 결과 기준」 · 「불량 기록 기준」 — 추이와 분포가 세는 대상이 다르다. */
+.defect-analysis-basis {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  white-space: nowrap;
+}
+
+/* 기간 합계 한 줄 — 제목 줄 오른쪽, [그래프 | 표] 앞. */
+.defect-trend-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0 0 0 auto;
+  font: var(--type-body-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.defect-trend-totals > div {
+  display: flex;
+  gap: var(--space-1);
+  align-items: baseline;
+}
+
+.defect-trend-totals dt {
+  color: var(--on-surface-variant);
+}
+
+.defect-trend-totals dd {
+  margin: 0;
+  color: var(--on-surface);
+  font-weight: 600;
+}
+
+.defect-trend-head > .segmented:only-of-type {
+  flex: none;
+}
+
+.defect-trend-head > .inspection-results-refresh + .segmented {
+  margin-left: auto;
+}
+
+/* 막대 그래프 — 카드 폭에 맞춘다(옆으로 밀지 않는다). 왼쪽은 세로축 글자, 오른쪽은 날마다 한 칸(누르는 자리). */
+.defect-trend-chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.defect-trend-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 96px;
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.defect-trend-days {
+  display: flex;
+  min-width: 0;
+}
+
+.defect-trend-day {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-rows: 96px auto;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  cursor: pointer;
+}
+
+.defect-trend-day:disabled {
+  cursor: default;
+}
+
+.defect-trend-day:focus-visible {
+  box-shadow: var(--focus-ring);
+  outline: none;
+}
+
+/* 눈금선 셋(끝 값 · 절반 · 0) — 막대 뒤에 깐다. */
+.defect-trend-plot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-bottom: 1px solid var(--outline-variant);
+  background: linear-gradient(var(--outline-variant), var(--outline-variant)) 0 0 / 100% 1px
+      no-repeat,
+    linear-gradient(var(--outline-variant), var(--outline-variant)) 0 50% / 100% 1px no-repeat;
+}
+
+.defect-trend-bar {
+  width: 56%;
+  max-width: 28px;
+  min-height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--outline);
+}
+
+.defect-trend-day:hover:not(:disabled) > .defect-trend-plot,
+.defect-trend-day[aria-pressed='true'] > .defect-trend-plot {
+  background-color: var(--semantic-info-container);
+}
+
+.defect-trend-day[aria-pressed='true'] .defect-trend-bar {
+  background: var(--semantic-info);
+}
+
+/* 값 글자는 마우스를 올린 날 · 고른 날만 — 막대 위에 뜬다. */
+.defect-trend-value {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: none;
+  transform: translateX(-50%);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--on-surface);
+  font-weight: 600;
+  white-space: nowrap;
+  z-index: 1;
+}
+
+.defect-trend-day:hover .defect-trend-value,
+.defect-trend-day:focus-visible .defect-trend-value,
+.defect-trend-day[aria-pressed='true'] .defect-trend-value {
+  display: block;
+}
+
+.defect-trend-tick {
+  min-height: 1.2em;
+  overflow: visible;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.defect-trend-day[aria-pressed='true'] > .defect-trend-tick {
+  color: var(--on-surface);
+  font-weight: 600;
+}
+
+/* 표로 보기 — 추이 카드가 화면을 다 차지하지 않게 높이를 묶고 안에서 구른다. */
+.defect-trend-table {
+  max-height: 11rem;
   overflow: auto;
+}
+
+/* 분포 제목 줄 — 고른 날 · [전체 기간 보기], 묶음 기준 붙임 단추. */
+.defect-distribution-day {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  font: var(--type-body-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 비중 칸 — 막대 + 수. 막대는 가장 큰 줄을 꽉 채운 길이. */
+.defect-share {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.defect-share-track {
+  display: flex;
+  flex: 1 1 auto;
+  max-width: 96px;
+  height: 8px;
+}
+
+.defect-share-track > span {
+  min-width: 2px;
+  border-radius: 2px;
+  background: var(--outline);
+}
+
+.defect-distribution-total {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 /* 그래프 왼쪽 세로축 글자(「0.75%」)의 앞자리가 칸 밖으로 잘리지 않게 왼쪽 여유. */

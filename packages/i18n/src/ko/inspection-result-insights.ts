@@ -138,6 +138,70 @@ export const inspectionResultInsights = {
     },
     asOf: (asOf: string): string => `기준 ${asOf}`,
   },
+  /*
+   * 「불량 분석」 탭(사용자 2026-12-09 개선안 A + C) — 위 추이 한 줄(막대를 눌러 날을 고른다), 아래 불량 분포 목록 | 고른 불량의 기록.
+   */
+  analysis: {
+    /** 제목 옆 — 추이는 검사 결과를, 분포는 불량 기록을 센다. 두 수가 달라 보이는 까닭을 말한다. */
+    trendBasis: '검사 결과 기준',
+    distributionBasis: '불량 기록 기준',
+    trendViewsLabel: '불량률 추이 보기',
+    trendViews: { chart: '그래프', table: '표' },
+    totals: { inspected: '검사', rejected: '불합격', rate: '불량률' },
+    chartLabel: '일자별 불량률',
+    dayRate: (day: string, rate: string): string => `${day} 불량률 ${rate}`,
+    dayNoInspection: (day: string): string => `${day} 검사 없음`,
+    wholePeriod: '전체 기간 보기',
+    groupLabel: '불량 분포 묶음 기준',
+    columns: {
+      category: '대분류',
+      defectCode: '불량코드',
+      recordCount: '건수',
+      defectQty: '수량',
+      share: '비중',
+    },
+    total: (count: string, qty: string): string => `합계 ${count}건 · 수량 ${qty}`,
+    detailPane: '불량 기록',
+    pickDefect: '불량을 선택하세요.',
+    pickDefectHint: '목록에서 불량을 고르면 그 불량의 기록이 보입니다.',
+    head: {
+      label: '고른 불량',
+      period: '기간',
+      share: '비중',
+      recordCount: '건수',
+      defectQty: '수량',
+    },
+    records: {
+      title: '불량 기록',
+      caption: '불량 기록 목록',
+      loading: '불량 기록을 불러오는 중',
+      failed: '불량 기록을 불러오지 못했습니다.',
+      retry: '다시 시도',
+      empty: '불량 기록이 없습니다',
+      truncated: (shown: number, total: number): string =>
+        `최근 ${String(shown)}건만 표시됩니다(전체 ${String(total)}건).`,
+      columns: {
+        detectedAt: '검출 일시',
+        source: '출처',
+        itemCode: '품목코드',
+        lotNo: 'LOT 번호',
+        qty: '수량',
+        occurrenceProcess: '발생 공정',
+        result: '검사 결과',
+      },
+      openResult: '보기',
+      openResultOf: (detectedAt: string): string => `${detectedAt} 검사 결과 보기`,
+    },
+    /** 불량 기록의 출처 — 서버 코드(DEFECT_RECORD_SOURCE). 모르는 코드는 코드 그대로 보인다. */
+    sources: {
+      FIELD: '현장',
+      IQC: 'IQC',
+      PQC: 'PQC',
+      OQC: 'OQC',
+      REPAIR: '수리',
+      CLAIM: '클레임',
+    },
+  },
   /* 결과 분석 패널 — 불량률 추이와 불량 분포 탭. */
   tabs: {
     pane: '검사 결과 분석',
