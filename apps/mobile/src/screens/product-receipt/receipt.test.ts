@@ -35,6 +35,7 @@ const warehouse = (overrides: Partial<Warehouse> = {}): Warehouse => ({
   isExternal: false,
   isDefect: false,
   isActive: true,
+  replenishSourceWarehouseId: null,
   ...overrides,
 });
 
