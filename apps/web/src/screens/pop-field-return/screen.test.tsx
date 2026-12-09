@@ -7,12 +7,17 @@ import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identi
 import { PuToastHost } from '../../patterns/pop-uniform';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import {
+  canTransfer,
+  defaultTransferQtyText,
   findIssuedLot,
   issuedLotsOf,
   returnQtyProblemOf,
   returnableOf,
+  transferLinesOf,
   workOrderStateOf,
+  type CloseAdjustment,
   type IssuedLotRow,
+  type TransferTargets,
 } from './lines';
 import { PopFieldReturnScreen } from './screen';
 
@@ -112,7 +117,45 @@ interface Options {
   rejectClosedList?: boolean;
   /** W/O 단건 읽기를 401 로 거절한다. */
   rejectWorkOrder?: boolean;
+  /** 넘겨받을 수 있는 W/O 조회 응답(`transfer-targets`). */
+  targets?: TransferTargets;
+  /** 넘김 기록 읽기 응답 — 주지 않으면 401(단말 읽기 범위 밖)이다. */
+  transfers?: CloseAdjustment[];
+  /** 이 단말의 코드 — 기록의 단말 코드와 같아야 [취소] 가 붙는다. */
+  terminalCode?: string;
 }
+
+const target = (extra: Partial<TransferTargets['items'][number]> = {}) => ({
+  workOrderId: 612,
+  workOrderNo: 'SYN-WO-12',
+  statusCode: 'RELEASED',
+  plannedStartAt: '2026-12-01T07:00:00+07:00',
+  itemCode: 'SYN-P',
+  itemName: '합성 제품 P',
+  requiredQty: 80,
+  unpickedQty: 80,
+  ...extra,
+});
+
+const transfer = (extra: Partial<CloseAdjustment> = {}): CloseAdjustment => ({
+  adjustmentId: 7201,
+  workOrderId: WO,
+  workOrderNo: 'SYN-WO-10',
+  toWorkOrderId: 612,
+  toWorkOrderNo: 'SYN-WO-12',
+  kind: 'TRANSFER',
+  lotId: 32,
+  lotNo: 'SYN-A-LOT2',
+  itemId: 1,
+  itemCode: 'SYN-A',
+  itemName: '합성 자재 A',
+  qty: 20,
+  uomCode: 'EA',
+  terminalKindCode: 'POP',
+  terminalCode: 'SYN-POP-7',
+  createdAt: '2026-11-30T16:02:00+07:00',
+  ...extra,
+});
 
 const unauthorized = () =>
   jsonResponse(
@@ -134,7 +177,21 @@ const render = (options: Options = {}) => {
     }),
   ];
   const listQueries: URLSearchParams[] = [];
+  let transfers = options.transfers;
+  const targetQueries: URLSearchParams[] = [];
   const fetch = createStubFetch([
+    {
+      match: (request) => /\/transfer-targets$/u.test(pathOf(request)),
+      respond: (request) => {
+        targetQueries.push(new URL(request.url).searchParams);
+        return jsonResponse(options.targets ?? { surplusQty: null, uomCode: 'EA', items: [] });
+      },
+    },
+    {
+      match: (request) => request.method === 'GET' && /\/close-adjustments$/u.test(pathOf(request)),
+      respond: () =>
+        transfers === undefined ? unauthorized() : jsonResponse({ items: transfers }),
+    },
     {
       match: (request) => pathOf(request) === '/mdm/terminals/7/accessible-screens',
       respond: () =>
@@ -168,10 +225,29 @@ const render = (options: Options = {}) => {
       match: (request) =>
         request.method === 'POST' && /\/close-adjustments$/u.test(pathOf(request)),
       respond: async (request) => {
-        const body = (await request.clone().json()) as { lotId: number; qty: number };
+        const body = (await request.clone().json()) as {
+          kind: string;
+          lotId: number;
+          qty: number;
+          toWorkOrderId?: number;
+        };
         posts.push({ path: pathOf(request), body, headers: request.headers });
         if (options.reject !== undefined)
           return jsonResponse(options.reject.body, { status: options.reject.status });
+        if (body.kind === 'TRANSFER') {
+          lots = lots.map((row) =>
+            row.lotId === body.lotId
+              ? {
+                  ...row,
+                  transferredOutQty: row.transferredOutQty + body.qty,
+                  remainingQty: row.remainingQty - body.qty,
+                }
+              : row,
+          );
+          const record = transfer({ qty: body.qty, toWorkOrderId: body.toWorkOrderId ?? 0 });
+          if (transfers !== undefined) transfers = [...transfers, record];
+          return jsonResponse(record, { status: 201 });
+        }
         lots = lots.map((row) =>
           row.lotId === body.lotId
             ? {
@@ -226,6 +302,7 @@ const render = (options: Options = {}) => {
     equipment: null,
     workerNo: WORKER,
     plantId: 7701,
+    terminalCode: options.terminalCode ?? 'SYN-POP-7',
   };
   renderWithProviders(
     <PopIdentityProvider value={identity}>
@@ -234,7 +311,7 @@ const render = (options: Options = {}) => {
     </PopIdentityProvider>,
     { fetch, route: options.route ?? `/pop/field-return?workOrderId=${String(WO)}` },
   );
-  return { posts, listQueries };
+  return { posts, listQueries, targetQueries };
 };
 
 const press = async (user: ReturnType<typeof userEvent.setup>, digits: string) => {
@@ -385,5 +462,218 @@ describe('P-02-16 반납 처리 화면', () => {
     await waitFor(() => {
       expect(screen.queryByRole('main', { name: t.title })).toBeNull();
     });
+  });
+});
+
+/*
+ * 넘김(서버 #1325 · #1326 · 사용자 결정 2026-12-10) — 라인에 남은 자재 LOT 을 같은 라인의 다음 작업지시로 넘긴다.
+ */
+const tt = t.transfer;
+
+describe('넘김 — 순수 판정', () => {
+  it('넘겨받은 LOT 도 이 작업지시의 LOT 이고, 반납 가능 = 출고 + 넘겨받음 − 넘김 − 현장 반납 − 폐기', () => {
+    const received = lot({ lotId: 40, lotNo: 'SYN-A-LOT4', issuedQty: 0, transferredInQty: 12 });
+    expect(issuedLotsOf([received]).map((row) => row.lotNo)).toEqual(['SYN-A-LOT4']);
+    expect(returnableOf(received)).toBe(12);
+    expect(returnableOf(lot({ transferredOutQty: 20, fieldReturnQty: 5 }))).toBe(75);
+  });
+
+  it('LOT 하나는 한 곳으로만 — 남은 양이 있고 아직 넘기지 않은 LOT 만 넘길 수 있다', () => {
+    expect(canTransfer(lot())).toBe(true);
+    expect(canTransfer(lot({ transferredOutQty: 20, remainingQty: 80 }))).toBe(false);
+    expect(canTransfer(lot({ remainingQty: 0 }))).toBe(false);
+  });
+
+  it('넘길 수량의 처음 값 — 계산상 남는 양, LOT 의 남은 양이 더 적으면 그 값, 모르면 빈칸', () => {
+    expect(defaultTransferQtyText(20, 100)).toBe('20');
+    expect(defaultTransferQtyText(2.184, 8)).toBe('2.184');
+    expect(defaultTransferQtyText(120, 100)).toBe('100');
+    expect(defaultTransferQtyText(null, 100)).toBe('');
+    expect(defaultTransferQtyText(0, 100)).toBe('');
+  });
+
+  it('받은 넘김은 toWorkOrderId 가 조회한 작업지시다 — 취소는 이 단말이 넘긴 줄에만, 취소된 줄은 뺀다', () => {
+    const lines = transferLinesOf(
+      [
+        transfer(),
+        transfer({ adjustmentId: 7202, terminalCode: 'SYN-POP-9' }),
+        transfer({
+          adjustmentId: 7203,
+          workOrderId: 609,
+          workOrderNo: 'SYN-WO-09',
+          toWorkOrderId: WO,
+          toWorkOrderNo: 'SYN-WO-10',
+        }),
+        transfer({ adjustmentId: 7204, cancelledAt: '2026-11-30T16:05:00+07:00' }),
+      ],
+      WO,
+      'SYN-POP-7',
+    );
+    expect(
+      lines.map((line) => [line.adjustmentId, line.direction, line.otherWorkOrderNo, line.mine]),
+    ).toEqual([
+      [7201, 'out', 'SYN-WO-12', true],
+      [7202, 'out', 'SYN-WO-12', false],
+      [7203, 'in', 'SYN-WO-09', false],
+    ]);
+  });
+});
+
+describe('P-02-16 반납 처리 화면 — 다음 작업지시로 넘기기', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('LOT 을 고르면 [다음 작업지시로 넘기기] 가 켜지고, 받을 작업지시가 하나면 골라 두고 남는 양을 채워 둔다', async () => {
+    const user = userEvent.setup();
+    const { posts, targetQueries } = render({
+      targets: { surplusQty: 20, uomCode: 'EA', items: [target()] },
+    });
+    await screen.findByRole('list', { name: t.lotsTitle });
+    expect(screen.getByRole('button', { name: tt.open })).toBeDisabled();
+    await scan(user, 'SYN-A-LOT2');
+    await user.click(screen.getByRole('button', { name: tt.open }));
+    const list = await screen.findByRole('list', { name: tt.title });
+    expect(targetQueries[0]?.get('lotId')).toBe('32');
+    expect(within(list).getByRole('button', { pressed: true })).toHaveTextContent('SYN-WO-12');
+    expect(within(list).getByText('소요 80 EA')).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: tt.qtyLabel })).toHaveValue('20');
+    await user.click(screen.getByRole('button', { name: tt.submit }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]?.body).toEqual({ kind: 'TRANSFER', lotId: 32, qty: 20, toWorkOrderId: 612 });
+    expect(posts[0]?.headers.get('X-Worker-No')).toBe(WORKER);
+    expect(posts[0]?.headers.get('Idempotency-Key')).toBeTruthy();
+    expect(await screen.findByText(tt.done('SYN-A-LOT2', '20 EA', 'SYN-WO-12'))).toBeTruthy();
+    /* 서버 기록을 못 읽는 단말이어도 방금 넘긴 줄은 남고, 그 줄에 [취소] 가 붙는다. */
+    const mine = await screen.findByRole('region', { name: tt.listTitle });
+    expect(within(mine).getByText(tt.toWorkOrder('SYN-WO-12'))).toBeTruthy();
+    expect(within(mine).getByRole('button', { name: tt.cancelOf('SYN-A-LOT2') })).toBeTruthy();
+    expect(await screen.findByText('반납 가능 80 EA')).toBeTruthy();
+  });
+
+  it('받을 작업지시가 여럿이면 고르기 전에는 [넘기기] 가 꺼져 있고, 수량은 고쳐 적을 수 있다', async () => {
+    const user = userEvent.setup();
+    const { posts } = render({
+      targets: {
+        surplusQty: 20,
+        uomCode: 'EA',
+        items: [target(), target({ workOrderId: 613, workOrderNo: 'SYN-WO-13' })],
+      },
+    });
+    await screen.findByRole('list', { name: t.lotsTitle });
+    await scan(user, 'SYN-A-LOT2');
+    await user.click(screen.getByRole('button', { name: tt.open }));
+    const list = await screen.findByRole('list', { name: tt.title });
+    expect(screen.getByRole('button', { name: tt.submit })).toBeDisabled();
+    await user.click(within(list).getByText('SYN-WO-13'));
+    await press(user, '35');
+    expect(screen.getByRole('textbox', { name: tt.qtyLabel })).toHaveValue('35');
+    await user.click(screen.getByRole('button', { name: tt.submit }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]?.body).toEqual({ kind: 'TRANSFER', lotId: 32, qty: 35, toWorkOrderId: 613 });
+  });
+
+  it('남은 양보다 많이 적으면 「가능 n」, [LOT 다시 고르기] 는 보내지 않고 LOT 목록으로 돌아간다', async () => {
+    const user = userEvent.setup();
+    const { posts } = render({ targets: { surplusQty: null, uomCode: 'EA', items: [target()] } });
+    await screen.findByRole('list', { name: t.lotsTitle });
+    await scan(user, 'SYN-A-LOT2');
+    await user.click(screen.getByRole('button', { name: tt.open }));
+    await screen.findByRole('list', { name: tt.title });
+    expect(screen.getByRole('textbox', { name: tt.qtyLabel })).toHaveValue('');
+    expect(screen.getByRole('button', { name: tt.submit })).toBeDisabled();
+    await press(user, '120');
+    expect(await screen.findByText(tt.over('100'))).toBeTruthy();
+    expect(screen.getByRole('button', { name: tt.submit })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: tt.back }));
+    expect(await screen.findByRole('list', { name: t.lotsTitle })).toBeTruthy();
+    expect(posts).toHaveLength(0);
+  });
+
+  it('넘겨받을 작업지시가 없으면 빈 안내를 보이고 [넘기기] 는 꺼져 있다', async () => {
+    const user = userEvent.setup();
+    render({ targets: { surplusQty: 20, uomCode: 'EA', items: [] } });
+    await screen.findByRole('list', { name: t.lotsTitle });
+    await scan(user, 'SYN-A-LOT2');
+    await user.click(screen.getByRole('button', { name: tt.open }));
+    expect(await screen.findByText(tt.empty)).toBeTruthy();
+    expect(screen.getByRole('button', { name: tt.submit })).toBeDisabled();
+  });
+
+  it('서버가 거절하면 그 문구를 그대로 보이고 넘기기 단계에 머문다', async () => {
+    const user = userEvent.setup();
+    render({
+      targets: { surplusQty: 20, uomCode: 'EA', items: [target()] },
+      reject: {
+        status: 409,
+        body: { code: 'ALREADY_TRANSFERRED', message: '이미 다른 작업지시로 넘긴 LOT 입니다.' },
+      },
+    });
+    await screen.findByRole('list', { name: t.lotsTitle });
+    await scan(user, 'SYN-A-LOT2');
+    await user.click(screen.getByRole('button', { name: tt.open }));
+    await screen.findByRole('list', { name: tt.title });
+    await user.click(screen.getByRole('button', { name: tt.submit }));
+    expect(await screen.findByText(/이미 다른 작업지시로 넘긴 LOT 입니다\./)).toBeTruthy();
+    expect(screen.getByRole('list', { name: tt.title })).toBeTruthy();
+  });
+
+  it('이미 넘긴 LOT 은 다시 넘길 수 없다 — 단추가 꺼져 있고 줄에 넘긴 양이 보인다', async () => {
+    const user = userEvent.setup();
+    render({ lots: [lot({ transferredOutQty: 20, remainingQty: 80 })], transfers: [transfer()] });
+    const list = await screen.findByRole('list', { name: t.lotsTitle });
+    expect(within(list).getByText('반납 가능 80 EA')).toBeTruthy();
+    expect(within(list).getByText(/넘김 20/)).toBeTruthy();
+    await scan(user, 'SYN-A-LOT2');
+    expect(screen.getByRole('button', { name: tt.open })).toBeDisabled();
+  });
+
+  it('넘김 목록 — 넘긴 것과 넘겨받은 것을 함께 보이고, 이 단말이 넘긴 줄만 취소한다', async () => {
+    const user = userEvent.setup();
+    const { posts } = render({
+      lots: [
+        lot({ transferredOutQty: 20, remainingQty: 80 }),
+        lot({
+          lotId: 40,
+          lotNo: 'SYN-A-LOT4',
+          issuedQty: 0,
+          transferredInQty: 12,
+          remainingQty: 12,
+        }),
+      ],
+      transfers: [
+        transfer(),
+        transfer({
+          adjustmentId: 7203,
+          workOrderId: 609,
+          workOrderNo: 'SYN-WO-09',
+          toWorkOrderId: WO,
+          toWorkOrderNo: 'SYN-WO-10',
+          lotId: 40,
+          lotNo: 'SYN-A-LOT4',
+          qty: 12,
+        }),
+      ],
+    });
+    const mine = await screen.findByRole('region', { name: tt.listTitle });
+    expect(within(mine).getByText(tt.toWorkOrder('SYN-WO-12'))).toBeTruthy();
+    expect(within(mine).getByText(tt.fromWorkOrder('SYN-WO-09'))).toBeTruthy();
+    expect(within(mine).queryByRole('button', { name: tt.cancelOf('SYN-A-LOT4') })).toBeNull();
+    await user.click(within(mine).getByRole('button', { name: tt.cancelOf('SYN-A-LOT2') }));
+    const dialog = await screen.findByRole('dialog', { name: tt.cancelTitle });
+    await user.click(within(dialog).getByRole('button', { name: tt.cancelConfirm }));
+    await waitFor(() => expect(posts.at(-1)?.path).toMatch(/close-adjustments\/7201:cancel$/u));
+    expect(posts.at(-1)?.headers.get('X-Worker-No')).toBe(WORKER);
+    expect(await screen.findByText(tt.cancelled('SYN-A-LOT2'))).toBeTruthy();
+  });
+
+  it('다른 단말이 넘긴 줄에는 [취소] 가 없다', async () => {
+    render({
+      lots: [lot({ transferredOutQty: 20, remainingQty: 80 })],
+      transfers: [transfer({ terminalCode: 'SYN-POP-9' })],
+    });
+    const mine = await screen.findByRole('region', { name: tt.listTitle });
+    expect(within(mine).getByText(tt.toWorkOrder('SYN-WO-12'))).toBeTruthy();
+    expect(within(mine).queryByRole('button', { name: tt.cancelOf('SYN-A-LOT2') })).toBeNull();
   });
 });
