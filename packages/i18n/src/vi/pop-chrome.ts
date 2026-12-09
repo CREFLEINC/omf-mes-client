@@ -292,4 +292,11 @@ export const popChrome: Translated<typeof ko.popChrome> = {
       ERROR: 'Lỗi',
     },
   },
+  screenError: {
+    title: 'Không thể hiển thị màn hình.',
+    hint: 'Nếu thử lại vẫn không được, hãy báo cho quản trị viên.',
+    retry: 'Thử lại',
+    home: 'Về trang chủ',
+    restart: 'Khởi động lại',
+  },
 };

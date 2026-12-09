@@ -49,6 +49,7 @@ import { RegistrationPanel } from '../screens/pop-home/login/registration-panel'
 import { currentTerminalToken, readTerminalToken } from '../patterns/pop-terminal-token';
 import { AppProviders } from './providers';
 import { POP_ENTRY_PATH, PopChrome } from './pop-chrome';
+import { PopCrash, PopScreenError } from './pop-screen-error';
 import { applyVirtualLabelMedia, createVirtualLabelMedia } from './pop-virtual-label-media';
 
 /**
@@ -216,14 +217,25 @@ function virtualPrinterShell() {
 const popRouter = createBrowserRouter([
   {
     element: <PopChrome />,
+    /* 공통 메뉴까지 멈췄을 때 — 화면 전체에 안내와 [다시 시작]. */
+    errorElement: <PopCrash />,
     children: [
-      { path: '/', element: <Navigate to={POP_ENTRY_PATH} replace /> },
-      ...popRoutes,
-      /*
-       * 알 수 없는 주소는 진입 화면으로 되돌린다. 키오스크에는 주소창도 뒤로가기도 없어,
-       * 여기서 되돌리지 않으면 빈 화면 앞에서 단말이 멈춘다.
-       */
-      { path: '*', element: <Navigate to={POP_ENTRY_PATH} replace /> },
+      {
+        /*
+         * 화면 하나가 그리다 멈춰도 메뉴는 남긴다 — 안내는 화면 자리에만 서고, 다른 탭을 누르면 넘어간다.
+         * 키오스크에는 주소창도 뒤로가기도 없어, 받아 주지 않으면 정비용 키로 껐다 켜야 한다.
+         */
+        errorElement: <PopScreenError />,
+        children: [
+          { path: '/', element: <Navigate to={POP_ENTRY_PATH} replace /> },
+          ...popRoutes,
+          /*
+           * 알 수 없는 주소는 진입 화면으로 되돌린다. 키오스크에는 주소창도 뒤로가기도 없어,
+           * 여기서 되돌리지 않으면 빈 화면 앞에서 단말이 멈춘다.
+           */
+          { path: '*', element: <Navigate to={POP_ENTRY_PATH} replace /> },
+        ],
+      },
     ],
   },
 ]);
