@@ -120,6 +120,13 @@ import {
   nextBatchCount,
   type DocumentIssueCreate,
 } from './flow-state';
+import {
+  appendFlowDiag,
+  formatFlowDiag,
+  isPlanReached,
+  lotExcessQty,
+  resultsGoodQty,
+} from './close-guard';
 import { useOutbox, type OutboxEntry } from './outbox';
 import { buildRoundSummary } from './round-summary';
 import {
@@ -248,6 +255,8 @@ export const ProductionFlowScreen = () => {
   const queryClient = useQueryClient();
   const identity = usePopIdentity();
   const workOrder = useWorkOrder(entry.workOrderId);
+  /* 효과 안에서 부른다 — 조회 결과 객체는 렌더마다 바뀌지만 이 함수는 그대로다. */
+  const refetchWorkOrder = workOrder.refetch;
   const currentLot = useCurrentLot(entry.workOrderId);
   /*
    * ⛔ PQC 는 이 화면에 띄우지 않는다(P-02-04 개선 명세 §1). 의뢰가 있든 없든 실적이 전체 폭을 쓰고,
@@ -487,9 +496,17 @@ export const ProductionFlowScreen = () => {
   const remaining = reportedRemaining === null ? null : Math.max(0, reportedRemaining);
   /** 지금 입력이 잔여를 넘는가. 잔여를 모르면 넘는지도 모른다 — 그때는 묻지 않는다. */
   const isOverrun = exceedsRemaining(actualQty, remaining);
-  /* 달성은 화면이 세지 않는다 — 서버가 W/O 축으로 낸 완료 판정이 정상·초과면 지시 수량에 이르렀다. */
+  /*
+   * 달성은 두 출처로 본다(`close-guard`) — 서버가 W/O 축으로 낸 완료 판정이 정상·초과이거나, 화면이 읽은 실적 목록
+   * (정정 체인의 끝)의 양품 합이 지시 수량 이상이면 이르렀다. 한쪽이 낡거나 비어도 [작업지시 마감]이 서게 한다.
+   */
   const completionJudgment = workOrder.data?.progress?.completionJudgmentCode;
-  const isPlanAchieved = completionJudgment === 'NORMAL' || completionJudgment === 'OVER';
+  const resultsGood = resultsGoodQty(workOrderResults.data);
+  const isPlanAchieved = isPlanReached({
+    judgment: completionJudgment,
+    orderQty: workOrder.data?.orderQty,
+    resultsGood,
+  });
   /* 초과면 얼마나 넘었는지 — 서버의 차이(지시 − 양품)가 음수인 만큼이다. */
   const overVariance = workOrder.data?.progress?.varianceQty;
   const overAchievedQty =
@@ -584,9 +601,10 @@ export const ProductionFlowScreen = () => {
       forgetSentDefects(completedLot.lotId);
       setJustCompletedLotId(completedLot.lotId);
       setCompletedHereWorkOrderId(entry.workOrderId);
-      /* 마감 건수와 LOT별 현황을 다시 읽는다. */
+      /* 마감 건수와 LOT별 현황, 작업지시 진척(달성이면 다음 LOT 에서 [작업지시 마감]이 선다)을 다시 읽는다. */
       void completedLots.refetch();
       void workOrderLots.refetch();
+      void workOrder.refetch();
       setScanValue('');
       setScanMismatch(false);
       /* 마감한 LOT 의 수량을 다음 LOT 이 서기 전까지 남기지 않는다 — 다음 LOT 이 서면 그 계획 수량이 들어온다. */
@@ -936,6 +954,8 @@ export const ProductionFlowScreen = () => {
     const lot = currentLot.data;
     const nextLotId = lot?.lotId ?? null;
     if (currentLotIdRef.current === nextLotId) return;
+    /* 처음 읽은 LOT 이 아니라 LOT 이 «바뀌었으면» 작업지시 진척도 다시 읽는다 — 다른 단말의 실적도 반영된다. */
+    if (currentLotIdRef.current !== null) void refetchWorkOrder();
     currentLotIdRef.current = nextLotId;
     setActualQty(lot === null || lot === undefined ? '' : String(lot.initialQty));
     setOutputPhase('idle');
@@ -965,7 +985,7 @@ export const ProductionFlowScreen = () => {
      *    값이고, 의존성에 없는 값을 읽는 자리만 남는다. **이미 적용된 실적이 있으면 아래
      *    효과가 수량을 그 값으로 다시 세운다.**
      */
-  }, [currentLot.data]);
+  }, [currentLot.data, refetchWorkOrder]);
 
   useEffect(() => {
     if (lot === null || lotIssues.data === undefined || outputPhase !== 'idle') return;
@@ -1598,6 +1618,12 @@ export const ProductionFlowScreen = () => {
   const showsOverrunNote =
     isOverrun && !isQuantityLocked && parsedQty !== null && remaining !== null;
   /*
+   * 이 LOT 기준 수량보다 많이 쳤다(사용자 지시 2026-12-09 — 한 LOT 에 지시 1000 을 다 넣은 잘못 입력). 막지 않고 알리기만
+   * 한다(QA #27). 잔량을 넘는 안내가 서 있으면 그 줄이 이미 말하므로 두지 않는다(알림은 한 자리에 하나).
+   */
+  const lotExcess =
+    showsOverrunNote || isQuantityLocked ? null : lotExcessQty(parsedQty, lot?.initialQty);
+  /*
    * 불량 줄 쪽 넘김(#295 규칙 1) — 구획 높이에 들어가는 만큼 보이고 나머지는 ‹ › 로 본다. 화면 안의 보기일 뿐이고
    * 보내는 줄은 늘 `defectRows` 전부다. 양품 칸과 한 화면이라(omf-all-around#481) 위아래 안내 줄이 수량을 치는
    * 동안 나타났다 사라진다 — 그때마다 다시 재도록 안내 줄의 모양을 `resetKey` 로 준다(진동 막기의 천장에 묶여 남는
@@ -1675,7 +1701,30 @@ export const ProductionFlowScreen = () => {
     !isCloseMode &&
     workOrder.data !== undefined &&
     CLOSABLE_STATUSES.includes(workOrder.data.statusCode) &&
-    (workOrderGoodQty ?? 0) > 0;
+    /* 진척이 낡아 0 으로 남아도 실적 목록에 양품이 있으면 선다(`close-guard`). */
+    ((workOrderGoodQty ?? 0) > 0 || (resultsGood ?? 0) > 0);
+  /*
+   * 진단 기록 — 화면이 본 작업지시 진척과 마감 버튼 판정이 바뀔 때마다 한 줄(단말 `logs/flow.log`). 마감 버튼이 늦게 선
+   * 원인을 서버 기록만으로 못 찾았다(2026-12-09). 같은 값이면 다시 적지 않는다.
+   */
+  const diagLine = formatFlowDiag({
+    workOrderId: entry.workOrderId,
+    lotId: lot?.lotId ?? null,
+    statusCode: workOrder.data?.statusCode ?? null,
+    orderQty: workOrder.data?.orderQty ?? null,
+    serverGoodQty: workOrderGoodQty,
+    judgment: completionJudgment ?? null,
+    resultsGood,
+    step,
+    closeMode: isCloseMode,
+    closeEarly: canCloseEarly,
+  });
+  const lastDiagLine = useRef<string | null>(null);
+  useEffect(() => {
+    if (entry.workOrderId === null || lastDiagLine.current === diagLine) return;
+    lastDiagLine.current = diagLine;
+    appendFlowDiag(diagLine);
+  }, [diagLine, entry.workOrderId]);
   /* 작업지시 마감은 한 자리에만 선다(C-1 같은 이름의 버튼을 두 곳에 두지 않는다). */
   const closeAction = (variant: 'filled' | 'outlined') =>
     entry.workOrderId === null || workOrder.data === undefined ? null : (
@@ -2275,6 +2324,9 @@ export const ProductionFlowScreen = () => {
               ? t.overrun.notice(withUnit(parsedQty - remaining), withUnit(remaining))
               : t.overrun.noticeNoRemaining}
           </PuNote>
+        )}
+        {lotExcess !== null && lot !== null && (
+          <PuNote>{t.overrun.lotExcess(withUnit(lotExcess), withUnit(lot.initialQty))}</PuNote>
         )}
         {/* 양품은 이름 위 · 수량 칸 아래의 칸 하나다 — 아래 불량 칸과 같은 짜임(사용자 지시 2026-12-09). */}
         <PuField className="pr-good" label={t.flow.quantity.actual} required htmlFor={actualQtyId}>

@@ -80,6 +80,13 @@ export const useWorkOrder = (workOrderId: number | null): UseQueryResult<WorkOrd
   return useQuery({
     queryKey: productionResultKeys.workOrder(workOrderId ?? 0),
     enabled: workOrderId !== null,
+    /*
+     * 진척(양품 누계 · 달성 판정)은 실적마다 바뀌고 [작업지시 마감]이 설지를 가른다 — 앱 기본 30초 동안 옛 값을 쓰지
+     * 않게 화면에 들어올 때마다, 창이 다시 보일 때마다 다시 읽는다(2026-12-09 마감 버튼 늦게 선 버그). 이 조회에는
+     * 편집 중인 값이 없어 다시 읽어도 칸이 흔들리지 않는다.
+     */
+    staleTime: 0,
+    refetchOnWindowFocus: true,
     queryFn: () => {
       if (workOrderId === null) {
         throw new Error('작업지시를 모르면 상세를 조회하지 않습니다.');

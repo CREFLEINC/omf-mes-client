@@ -863,6 +863,20 @@ async function main(): Promise<void> {
   });
 
   /*
+   * 생산 작업 진단 기록 — 화면이 본 작업지시 진척을 LOT 이 바뀔 때마다 한 줄씩 남긴다(마감 버튼이 늦게 선 버그 추적).
+   * 키오스크에는 개발자도구가 없어 이 파일이 화면이 무엇을 보고 있었는지 아는 자리다. 크기 상한은 인쇄 기록과 같다.
+   */
+  ipcMain.handle('diag:append', (_event, line: unknown) => {
+    if (typeof line !== 'string' || line.length === 0) return;
+    try {
+      mkdirSync(logDir, { recursive: true });
+      appendPrintLog(join(logDir, 'flow.log'), `${line.slice(0, 2000)}\n`);
+    } catch {
+      /* 기록을 남기지 못한 것이 작업을 막지 않는다. */
+    }
+  });
+
+  /*
    * 설정 탭 › 서버 연결(사용자 지시 2026-12-04). 저장하면 앱을 다시 띄운다 — 단말 등록 확인부터 새 서버로
    * 다시 시작해야 옛 서버의 화면 자료가 남지 않는다.
    */

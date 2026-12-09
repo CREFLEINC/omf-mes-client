@@ -3975,6 +3975,189 @@ describe('ProductionFlowScreen 현재 LOT', () => {
     expect(currentOnly.every((value) => value === 'true')).toBe(true);
   });
 
+  /*
+   * 2026-12-09 버그 — 지시 1000 을 첫 LOT(기준 200)에 다 넣었는데 남은 LOT 을 다 쓸 때까지 [작업지시 마감]이 서지 않았다.
+   * 서버 기록으로는 원인을 못 찾아, 작업지시 진척이 낡아 있어도 마감이 서게 막는다(`close-guard`).
+   */
+  describe('작업지시 마감 방어', () => {
+    const ORDER_QTY = 24;
+    const resultRow = (goodQty: number) => ({
+      productionResultId: 5101,
+      productionResultNo: 'PR-SYN-5101',
+      workOrderId: WORK_ORDER_ID,
+      resultSequence: 1,
+      goodQty,
+      defectQty: 0,
+      holdQty: 0,
+      scrapQty: 0,
+      reworkQty: 0,
+      uomId: 1,
+      resultSourceCode: 'MANUAL',
+      occurredAt: '2026-12-08T06:19:54+00:00',
+      workerId: 1,
+      statusCode: 'RECORDED',
+      defects: [],
+      lotAllocations: [{ lotId: LOT_ID, lotNo: LOT_NO, allocatedQty: goodQty }],
+    });
+
+    /** 진척은 낡은 채(양품 0 · 미달)로 두고, 실적 목록만 저장을 반영한다. */
+    const staleProgressRoutes = (writes: Request[], state: { completed: boolean }) => {
+      const workOrderReads: number[] = [];
+      const saved = () =>
+        writes.some(
+          (request) =>
+            request.method === 'POST' && pathOf(request) === '/production/production-results',
+        );
+      const routesOf: StubRoute[] = [
+        {
+          match: (request) => pathOf(request) === '/mdm/terminals/10/processes',
+          respond: () =>
+            jsonResponse({
+              items: [
+                {
+                  processId: 20,
+                  canInputResult: true,
+                  canPrintLabel: true,
+                  canCompleteWork: true,
+                  canCloseWorkOrder: true,
+                },
+              ],
+            }),
+        },
+        {
+          match: (request) =>
+            pathOf(request) === `/production/work-orders/${String(WORK_ORDER_ID)}`,
+          respond: () => {
+            workOrderReads.push(Date.now());
+            return jsonResponse({
+              workOrderId: WORK_ORDER_ID,
+              workOrderNo: 'WO-SYN-001',
+              productionPlanId: 1,
+              routingOperationId: 1,
+              itemId: 101,
+              itemCode: 'ITEM-SYN-01',
+              orderQty: ORDER_QTY,
+              uomId: 1,
+              workOrderTypeCode: 'NORMAL',
+              statusCode: 'IN_PROGRESS',
+              priorityNo: 1,
+              progress: {
+                goodQty: 0,
+                varianceQty: ORDER_QTY,
+                achievementRate: 0,
+                completionJudgmentCode: 'UNDER',
+              },
+            });
+          },
+        },
+        {
+          match: (request) =>
+            request.method === 'GET' && pathOf(request) === '/production/production-results',
+          respond: () => {
+            const items = saved() ? [resultRow(ORDER_QTY)] : [];
+            return jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
+          },
+        },
+        {
+          match: (request) =>
+            pathOf(request) === '/trace/lots' &&
+            new URL(request.url).searchParams.get('completed') !== 'true' &&
+            new URL(request.url).searchParams.get('size') !== '200',
+          respond: () => {
+            const lot = state.completed
+              ? lotRow(NEXT_LOT_ID, NEXT_LOT_NO)
+              : lotRow(LOT_ID, LOT_NO);
+            return jsonResponse({ items: [lot], page: { page: 1, size: 1, total: 1 } });
+          },
+        },
+        {
+          match: (request) => pathOf(request) === `/trace/lots/${String(NEXT_LOT_ID)}`,
+          respond: () =>
+            jsonResponse(
+              { lot: { lotId: NEXT_LOT_ID, lotNo: NEXT_LOT_NO }, externalReferences: [] },
+              { headers: { ETag: LOT_ETAG } },
+            ),
+        },
+        {
+          match: (request) => pathOf(request) === `/trace/lots/${String(LOT_ID)}:complete`,
+          respond: (request) => {
+            writes.push(request.clone());
+            state.completed = true;
+            return jsonResponse({
+              lotId: LOT_ID,
+              lotNo: LOT_NO,
+              completedAt: new Date().toISOString(),
+            });
+          },
+        },
+      ];
+
+      return { routes: routesOf, workOrderReads };
+    };
+
+    it('진척이 낡아도 실적 합이 지시 수량에 이르면 스캔 단계와 다음 LOT 에서 마감이 선다', async () => {
+      const writes: Request[] = [];
+      const state = { completed: false };
+      const stub = staleProgressRoutes(writes, state);
+      const user = userEvent.setup();
+      renderScreen(writes, stub.routes);
+
+      const good = await screen.findByLabelText(t.flow.quantity.actual);
+      await waitFor(() => expect(good).toBeEnabled());
+      await user.clear(good);
+      await user.type(good, String(ORDER_QTY));
+      await user.click(outputNow());
+
+      /* ② 라벨 스캔 — 서버 진척은 0 이지만 실적 목록에 양품이 있어 테두리 [작업지시 마감]이 선다. */
+      const scan = await screen.findByLabelText(t.flow.scan.label);
+      await waitFor(() => expect(scan).toBeEnabled());
+      expect(
+        await within(actionBarNow()).findByRole('button', { name: t.flow.woClose.button }),
+      ).toBeInTheDocument();
+      const readsBeforeComplete = stub.workOrderReads.length;
+      await user.type(scan, LOT_NO);
+
+      /* 다음 LOT ① — 계획 달성으로 보고 [작업지시 마감]이 주 동작, 「계획 수량 달성」 안내가 선다. */
+      expect(await screen.findByText(t.flow.work.planReached)).toBeInTheDocument();
+      expect(
+        within(actionBarNow()).getByRole('button', { name: t.flow.woClose.button }),
+      ).toBeInTheDocument();
+      /* LOT 을 마감하면 작업지시 진척을 다시 읽는다. */
+      expect(stub.workOrderReads.length).toBeGreaterThan(readsBeforeComplete);
+    });
+
+    it('LOT 기준 수량보다 많이 치면 막지 않고 한 줄로 알린다', async () => {
+      const writes: Request[] = [];
+      const stub = staleProgressRoutes(writes, { completed: false });
+      const user = userEvent.setup();
+      renderScreen(writes, stub.routes);
+
+      const good = await screen.findByLabelText(t.flow.quantity.actual);
+      await waitFor(() => expect(good).toBeEnabled());
+      await user.clear(good);
+      await user.type(good, '20');
+
+      expect(await screen.findByText(/기준 수량/)).toHaveTextContent('12');
+      expect(screen.getByText(/기준 수량/)).toHaveTextContent('8');
+      await waitFor(() => expect(outputNow()).toBeEnabled());
+    });
+
+    it('작업지시 잔량을 넘는 안내가 서면 LOT 기준 수량 안내는 두지 않는다', async () => {
+      const writes: Request[] = [];
+      const stub = staleProgressRoutes(writes, { completed: false });
+      const user = userEvent.setup();
+      renderScreen(writes, stub.routes);
+
+      const good = await screen.findByLabelText(t.flow.quantity.actual);
+      await waitFor(() => expect(good).toBeEnabled());
+      await user.clear(good);
+      await user.type(good, '30');
+
+      expect(await screen.findByText(/초과 생산도 등록할 수 있습니다/)).toBeInTheDocument();
+      expect(screen.queryByText(/기준 수량/)).toBeNull();
+    });
+  });
+
   it('남은 LOT 이 없으면 무엇이 문제이고 어디서 무엇을 할지 말한다', async () => {
     renderScreen(
       [],

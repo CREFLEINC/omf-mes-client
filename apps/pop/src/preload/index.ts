@@ -37,6 +37,10 @@ const api = {
     /** 앱 종료 — 화면 [종료] 확인 뒤에만 부른다(#295 규칙 17). */
     quit: (): Promise<void> => ipcRenderer.invoke('app:quit'),
   },
+  diag: {
+    /** 진단 한 줄을 단말 파일(`logs/flow.log`)에 남긴다. 옛 설치본에는 없다. */
+    append: (line: string): Promise<void> => ipcRenderer.invoke('diag:append', line),
+  },
   deviceToken: {
     get: (): Promise<string | undefined> => ipcRenderer.invoke('device-token:get'),
     set: (value: string): Promise<void> => ipcRenderer.invoke('device-token:set', value),
