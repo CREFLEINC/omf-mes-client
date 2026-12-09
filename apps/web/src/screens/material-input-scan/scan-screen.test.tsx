@@ -1606,8 +1606,17 @@ describe('MaterialInputScanScreen — 출고됐지만 아직 투입 안 한 LOT'
 
   it('#480 출고 목록이 비었으면(추적 시스템 연동 작업지시 등) 막지 않고 판정을 서버에 맡긴다', async () => {
     const user = userEvent.setup();
-    renderScreen([lotsRoute([lot()]), gateRoute(true), scanWorkOrder, issuedRoute([])], GATED);
-    await screen.findByRole('region', { name: t.issuedLots.title });
+    const { requests } = renderScreen(
+      [lotsRoute([lot()]), gateRoute(true), scanWorkOrder, issuedRoute([])],
+      GATED,
+    );
+    /* 출고된 LOT 이 없으면 구획을 그리지 않는다 — 목록을 읽었는지는 요청으로 본다. */
+    await waitFor(() => {
+      expect(requests.some((request) => request.url.pathname === ISSUED_PATH)).toBe(true);
+    });
+    await screen.findByText('SAMPLE-LOT-0001');
+    expect(screen.queryByRole('region', { name: t.issuedLots.title })).toBeNull();
+    expect(screen.queryByText(t.issuedLots.emptyTitle)).toBeNull();
 
     await scanCode(user, 'SAMPLE-LOT-0001');
 

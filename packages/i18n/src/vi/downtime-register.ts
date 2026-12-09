@@ -30,6 +30,15 @@ export const downtimeRegister: Translated<typeof ko.downtimeRegister> = {
     stillOngoing: 'Vẫn đang diễn ra',
     duration: 'Thời gian dừng máy',
     durationAuto: 'Tự tính',
+    pad: {
+      year: 'Năm',
+      month: 'Tháng',
+      day: 'Ngày',
+      hour: 'Giờ',
+      minute: 'Phút',
+      invalidDate: 'Ngày không tồn tại.',
+      invalidTime: 'Nhập giờ trong khoảng 00:00 ~ 23:59.',
+    },
   },
   reason: {
     title: 'Lý do',

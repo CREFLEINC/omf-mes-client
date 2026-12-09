@@ -15,6 +15,8 @@ export const popWorkHistory = {
     dialogTitle: '기간 선택',
     from: '시작일',
     to: '종료일',
+    /** 날짜 칸 셋의 이름 — 숫자 판 위에 「시작일 월」처럼 보인다. */
+    part: { year: '연', month: '월', day: '일' },
     apply: '조회',
     /** 고른 기간 — 단추에 「12-01 ~ 12-05」로 보인다. */
     range: (from: string, to: string): string => `${from} ~ ${to}`,

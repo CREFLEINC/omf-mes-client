@@ -758,6 +758,34 @@ textarea.pu-input {
   flex: 1;
 }
 
+/* ── 숫자 칸 묶음(날짜 · 시각) — 누른 칸(`is-target`)에 숫자 판이 넣는다. 네 자리 칸(연)은 두 배로 넓다. ── */
+.pu-digits {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pu-digits > .pu-input {
+  flex: 1 1 0;
+  width: auto;
+  height: 52px;
+  padding: 0 6px;
+  font-size: 20px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.pu-digits > .pu-input[data-len='4'] {
+  flex-grow: 2;
+}
+
+.pu-digits-sep {
+  flex: none;
+  color: var(--pu-text-3);
+  font-weight: 700;
+}
+
 /* ── 숫자 키패드(규칙 8): 3×4, 키 56, 「.」 포함 ── */
 .pu-keypad-head {
   display: flex;

@@ -20,7 +20,7 @@ import { setWorkerSession, useWorkerSession } from '../../patterns/worker-sessio
 import { ActionBar } from './action-bar';
 import { CrewPanel, type CrewMember } from './crew-panel';
 import { useIsOnline } from './connection';
-import { useStartGate } from './gating';
+import { useCanCloseHere, useStartGate } from './gating';
 import {
   useJoinSession,
   useLeaveSession,
@@ -269,6 +269,7 @@ export const WorkStartScreen = () => {
    */
   const gateProcessId = selected?.processId ?? soleProcessIdOf(identity.processes);
   const gate = useStartGate(identity.terminalId, gateProcessId);
+  const canCloseHere = useCanCloseHere(identity.terminalId, gateProcessId);
 
   /*
    * ⭐ **작업을 시작할 수 없는 단말은 고른 W/O 를 주소에 싣는다**(피처 017 FR-001 · T056, 사용자 결정 2026-11-30).
@@ -651,8 +652,18 @@ export const WorkStartScreen = () => {
   const closeNotice = ((): string | null => {
     if (selected === null || !isOrderQtyFulfilled(selected)) return null;
 
+    /*
+     * 이 단말에서 마감할 수 있으면 마감하는 화면을 가리킨다(사용자 결정 2026-12-09) — 「웹에서」는 POP 에 마감이 없던 때
+     * 정한 말이다. 마감이 꺼진 단말은 종전 문구 그대로다.
+     */
+    const here = messages.productionResult.title;
     /* ⚠ 아직 답을 못 받은 사이(`undefined`)에는 진행 중이라고 말하지 않는다 — 모르는 것이다. */
-    return openSession.data != null ? t.closing.fulfilledWithOpenSession : t.closing.fulfilled;
+    if (openSession.data != null) {
+      return canCloseHere
+        ? t.closing.fulfilledHereWithOpenSession(here)
+        : t.closing.fulfilledWithOpenSession;
+    }
+    return canCloseHere ? t.closing.fulfilledHere(here) : t.closing.fulfilled;
   })();
 
   const retryLabel = gate.verdict === 'unavailable' ? t.blocked.retry : null;

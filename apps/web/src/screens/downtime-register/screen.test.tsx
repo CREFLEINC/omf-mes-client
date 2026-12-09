@@ -177,23 +177,40 @@ const setOnline = (value: boolean): void => {
   Object.defineProperty(globalThis.navigator, 'onLine', { value, configurable: true });
 };
 
+/**
+ * 날짜 · 시각 한 쌍을 숫자 판 입력 창으로 넣는다(사용자 결정 2026-12-09 — 칸을 누르면 창이 열린다).
+ * 칸마다 [전체 삭제]로 비운 뒤 숫자를 누른다 — 빈 글자를 주면 그 칸들은 빈 채로 [확인]한다.
+ */
+const padTimeField = (prefix: string, date: string, time: string): void => {
+  fireEvent.click(screen.getByLabelText(`${prefix} ${t.interval.date}`));
+
+  const dialog = screen.getByRole('dialog');
+  const keypad = screen.getByRole('group', { name: messages.popUniform.keypad.region });
+  const put = (cell: string, digits: string): void => {
+    fireEvent.click(within(dialog).getByRole('button', { name: cell }));
+    fireEvent.click(
+      within(keypad).getByRole('button', { name: messages.popUniform.keypad.clearAll }),
+    );
+    for (const digit of digits) {
+      fireEvent.click(within(keypad).getByRole('button', { name: digit }));
+    }
+  };
+
+  put(t.interval.pad.year, date.slice(0, 4));
+  put(t.interval.pad.month, date.slice(5, 7));
+  put(t.interval.pad.day, date.slice(8, 10));
+  put(t.interval.pad.hour, time.slice(0, 2));
+  put(t.interval.pad.minute, time.slice(3, 5));
+  fireEvent.click(within(dialog).getByRole('button', { name: messages.popUniform.dialog.confirm }));
+};
+
 /** 구간 두 칸을 채운다. `[지금]`이 아닌 손 입력 경로다. */
 const typeInterval = (start: [string, string], end?: [string, string]): void => {
-  fireEvent.change(screen.getByLabelText(`${t.interval.startedAt} ${t.interval.date}`), {
-    target: { value: start[0] },
-  });
-  fireEvent.change(screen.getByLabelText(`${t.interval.startedAt} ${t.interval.time}`), {
-    target: { value: start[1] },
-  });
+  padTimeField(t.interval.startedAt, start[0], start[1]);
 
   if (end === undefined) return;
 
-  fireEvent.change(screen.getByLabelText(`${t.interval.endedAt} ${t.interval.date}`), {
-    target: { value: end[0] },
-  });
-  fireEvent.change(screen.getByLabelText(`${t.interval.endedAt} ${t.interval.time}`), {
-    target: { value: end[1] },
-  });
+  padTimeField(t.interval.endedAt, end[0], end[1]);
 };
 
 /** 사유를 고른다 — **선택칸 하나뿐이다**(스펙 §7 확정 2026-09-03 · 평면 1단). */
@@ -824,18 +841,16 @@ describe('DowntimeRegisterScreen — 고장 연결', () => {
     fireEvent.click(await screen.findByRole('combobox', { name: t.breakdown.title }));
     fireEvent.click(await screen.findByRole('option', { name: /SAMPLE-MLF-0088/ }));
 
-    const startDate = screen.getByLabelText(
-      `${t.interval.startedAt} ${t.interval.date}`,
-    ) as HTMLInputElement;
+    const startDate = screen.getByLabelText(`${t.interval.startedAt} ${t.interval.date}`);
 
     /* 제안이 떠 있을 뿐 칸은 아직 비어 있다 — 작업자가 확인해야 들어간다. */
     expect(screen.getByText(t.breakdown.suggestStart('14:20'))).toBeTruthy();
-    expect(startDate.value).toBe('');
+    expect(startDate).toHaveAttribute('data-value', '');
 
     fireEvent.click(screen.getByRole('button', { name: t.breakdown.applySuggestion }));
 
     await waitFor(() => {
-      expect(startDate.value).toBe('2026-08-11');
+      expect(startDate).toHaveAttribute('data-value', '2026-08-11');
     });
   });
 });
@@ -947,9 +962,7 @@ describe('DowntimeRegisterScreen — 덜 친 종료 시각', () => {
 
     await flush();
     typeInterval(['2026-08-11', '14:20']);
-    fireEvent.change(screen.getByLabelText(`${t.interval.endedAt} ${t.interval.date}`), {
-      target: { value: '2026-08-11' },
-    });
+    padTimeField(t.interval.endedAt, '2026-08-11', '');
     await chooseReason();
     save();
     await flush();
@@ -964,9 +977,7 @@ describe('DowntimeRegisterScreen — 덜 친 종료 시각', () => {
 
     await flush();
     /* 날짜만 치면 「덜 친 것」이 된다. */
-    fireEvent.change(screen.getByLabelText(`${t.interval.startedAt} ${t.interval.date}`), {
-      target: { value: '2026-08-11' },
-    });
+    padTimeField(t.interval.startedAt, '2026-08-11', '');
 
     /* #295 시안: 칸 이름은 칸 위, 오류는 칸 바로 아래 빨간 한 줄(같은 칸 묶음 안). */
     const message = screen.getByText(t.errors.startedIncomplete);
@@ -984,9 +995,7 @@ describe('DowntimeRegisterScreen — 덜 친 종료 시각', () => {
 
     await flush();
     /* 시작은 건드리지 않고 끝 날짜만 넣는다 — 저장을 누르기 전이다. */
-    fireEvent.change(screen.getByLabelText(`${t.interval.endedAt} ${t.interval.date}`), {
-      target: { value: '2026-08-11' },
-    });
+    padTimeField(t.interval.endedAt, '2026-08-11', '');
 
     expect(await screen.findByText(t.errors.endedIncomplete)).toBeTruthy();
   });

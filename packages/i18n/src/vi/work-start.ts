@@ -67,9 +67,10 @@ export const workStart: Translated<typeof ko.workStart> = {
 
     goodLabel: 'Thực tế',
     orderLabel: 'Lệnh',
+    /* 카드 한 줄에 일시 · 수량과 함께 들어야 해서 줄여 쓴다(KH = kế hoạch). 오른쪽 상세는 풀어 쓴 말 그대로다. */
+    plannedStart: 'Bắt đầu KH',
     progress: (good: string, order: string, uom: string | null): string =>
       `${good} / ${order}${uom === null ? '' : ` ${uom}`}`,
-    equipment: 'Thiết bị',
 
     empty: (equipment: string): string => `Không có lệnh sản xuất nào phát hành cho ${equipment}.`,
     emptyHint: 'Chọn 「Tất cả thiết bị」 ở mục Thiết bị để xem lệnh của thiết bị khác.',
@@ -159,6 +160,10 @@ export const workStart: Translated<typeof ko.workStart> = {
       'Lệnh sản xuất này đã hoàn tất đăng ký sản lượng. Vui lòng kết thúc lệnh trên web quản trị.',
     fulfilledWithOpenSession:
       'Đã hoàn tất đăng ký sản lượng nhưng vẫn còn công việc đang làm. Vui lòng hoàn tất công việc đang làm rồi kết thúc lệnh sản xuất trên web quản trị.',
+    fulfilledHere: (screen: string): string =>
+      `Lệnh sản xuất này đã hoàn tất đăng ký sản lượng. Vui lòng kết thúc lệnh tại màn hình ${screen}.`,
+    fulfilledHereWithOpenSession: (screen: string): string =>
+      `Đã hoàn tất đăng ký sản lượng nhưng vẫn còn công việc đang làm. Vui lòng hoàn tất công việc đang làm rồi kết thúc lệnh sản xuất tại màn hình ${screen}.`,
   },
 
   resume: {

@@ -1,6 +1,8 @@
+import { messages } from '@omf-mes/i18n';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { isAdminHandled, pendingIssuedLots } from './issued-lots';
+import { IssuedLotsBlock, isAdminHandled, pendingIssuedLots } from './issued-lots';
 import type { IssuedLotRow } from './queries';
 
 /** 값 없는 칸은 키를 뺀다(서버 관례). */
@@ -48,5 +50,31 @@ describe('미투입 LOT 목록(피처 020 계약 §4)', () => {
     expect(isAdminHandled(row({ inputState: 'FILLED' }))).toBe(true);
     expect(isAdminHandled(row())).toBe(false);
     expect(pendingIssuedLots([row({ inputState: 'CONFIRMED' })])).toHaveLength(1);
+  });
+});
+
+describe('투입 대기 LOT 구획', () => {
+  const t = messages.materialInputScan.issuedLots;
+  const describeItem = (itemId: number): string => `ITEM-${String(itemId)}`;
+
+  it('출고된 LOT 이 하나도 없으면 그리지 않는다 — 「모든 자재 투입 완료」라고 말하지 않는다', () => {
+    const { container } = render(
+      <IssuedLotsBlock rows={[]} isError={false} describeItem={describeItem} />,
+    );
+
+    expect(container.childElementCount).toBe(0);
+    expect(screen.queryByText(t.emptyTitle)).toBeNull();
+  });
+
+  it('출고된 LOT 을 모두 넣었으면 완료를 알린다', () => {
+    render(
+      <IssuedLotsBlock
+        rows={[row({ inputState: 'SCANNED' })]}
+        isError={false}
+        describeItem={describeItem}
+      />,
+    );
+
+    expect(screen.getByText(t.emptyTitle)).toBeTruthy();
   });
 });

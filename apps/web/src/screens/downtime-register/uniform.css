@@ -53,6 +53,28 @@
   padding: 0 16px;
 }
 
+/* 날짜 · 시각 칸 — 누르면 숫자 판 입력 창이 열린다. 값은 왼쪽, 비어 있으면 칸 이름을 흐리게. */
+.dt-u .dt-pick {
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.dt-u .dt-pick:disabled {
+  cursor: not-allowed;
+}
+
+.dt-u .dt-pick-hint {
+  color: var(--pu-text-3);
+}
+
+/* 입력 창 안 — 날짜(연 · 월 · 일)와 시각(시 · 분)을 한 줄에. 날짜 칸이 더 넓다. */
+.dt-pad {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+}
+
 .dt-u .dt-lbl-row {
   display: flex;
   align-items: center;

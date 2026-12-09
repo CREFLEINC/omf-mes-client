@@ -4183,3 +4183,42 @@
 .oqc-u .pop-oqc-shipment-result__seq {
   font-weight: 700;
 }
+
+/*
+ * 화면을 그리다 멈췄을 때의 안내(`app/pop-screen-error`) — 화면 자리 한가운데에 선다.
+ * 손으로 눌러야 하는 자리라 안내 글과 단추를 빈 구획보다 크게 둔다.
+ */
+.pop-screen-error {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: var(--pu-bg);
+}
+
+.pop-screen-error--full {
+  height: 100vh;
+}
+
+.pop-screen-error .pu-empty {
+  gap: 10px;
+}
+
+.pop-screen-error .pu-empty > .pu-ic {
+  width: 44px;
+  height: 44px;
+  color: var(--pu-warn);
+}
+
+.pop-screen-error .pu-empty b {
+  font-size: 20px;
+}
+
+.pop-screen-error .pu-empty span {
+  font-size: 16px;
+}
+
+.pop-screen-error__actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 14px;
+}

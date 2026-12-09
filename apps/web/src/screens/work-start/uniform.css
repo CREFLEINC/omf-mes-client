@@ -78,7 +78,7 @@
 .ws-line {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -88,21 +88,59 @@
   flex: none;
 }
 
+/*
+ * 값은 줄이지 않는다 — 품목 코드가 「AD9…」로 잘리면 작업지시를 가려낼 수 없다. 380 칸에 세 값이 함께 「…」가 되던 것은
+ * 간격을 줄여 들였고, 그래도 모자라면 첫 줄은 맨 끝 값(설비, 없으면 공정)만 줄인다.
+ */
 .ws-line > b {
-  flex: 0 1 auto;
+  flex: none;
   min-width: 0;
-  margin-right: 6px;
+  margin-right: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* 둘째 줄의 일시·수량은 줄이지 않는다 — 좁으면 진행 막대가 먼저 줄어든다. */
-.ws-line + .ws-line > b {
-  flex: none;
+.ws-line > b:last-child {
+  margin-right: 0;
+}
+
+.ws-line:first-child > b:last-child {
+  flex: 0 1 auto;
+}
+
+/* 첫 줄은 이름표 없이 값만 — 값 사이는 가는 세로선으로 가른다(사용자 결정 2026-12-09). */
+.ws-line.ws-vals {
+  gap: 0;
+}
+
+.ws-line.ws-vals > b {
+  margin-right: 0;
+  padding-right: 9px;
+}
+
+.ws-line.ws-vals > b + b {
+  padding-left: 9px;
+  border-left: 1px solid var(--pu-line);
+}
+
+.ws-line.ws-vals > b:last-child {
+  padding-right: 0;
+}
+
+/*
+ * 둘째 줄의 일시·수량은 줄이지 않는다 — 좁으면 진행 막대가 먼저 줄어들고, 그래도 모자라면 맨 앞 이름표가 줄어든다
+ * (베트남어 이름표 · 1024). 수량 끝이 잘려 「280 / 2」로 보이면 틀린 수로 읽힌다.
+ */
+.ws-line + .ws-line > span:first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ws-line > .ws-prog {
-  flex: 1 1 auto;
+  flex: 1 0 auto;
+  gap: 6px;
 }
 
 .ws-line > .ws-prog .pu-progress {
@@ -266,5 +304,21 @@
   .ws-list > .pu-card-head > .pu-seg button {
     padding: 0 6px;
     font-size: 14px;
+  }
+
+  /*
+   * 1024 × 768 — 작업 확인 칸의 세로가 모자라 맨 아래 안내(지시량을 채운 작업지시의 마감 안내)가 잘렸다. 칸은 넘기지
+   * 않으므로 구획 · 줄 사이를 좁혀 안내 두 줄까지 한 화면에 둔다.
+   */
+  .ws-side-body.pu-card-body {
+    gap: 8px;
+  }
+
+  .ws-group {
+    gap: 6px;
+  }
+
+  .ws-group .pu-kv {
+    row-gap: 2px;
   }
 }

@@ -47,3 +47,10 @@ export const useStartGate = (terminalId: number | null, processId: number | null
 
   return { verdict: gate.verdict, retry: gate.retry };
 };
+
+/**
+ * 이 단말이 그 공정의 작업지시를 마감할 수 있는가 — 마감 안내가 「웹에서」와 「생산 작업 화면에서」를 가르는 데만 쓴다.
+ * 같은 매핑 조회를 함께 쓰므로 요청이 늘지 않는다. 모르거나 읽는 중이면 거짓이다(종전 문구).
+ */
+export const useCanCloseHere = (terminalId: number | null, processId: number | null): boolean =>
+  usePopProcessGate({ terminalId, processId, flag: 'canCloseWorkOrder' }).verdict === 'allowed';

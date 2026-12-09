@@ -1,5 +1,7 @@
 import { LOCALES, resolveLocale, type Locale } from '@omf-mes/i18n';
 
+import type { LocalizedLabel } from './localized-label';
+
 /**
  * 이 브라우저가 고른 화면 언어 — **사람이 고르고, 브라우저가 기억한다**(#1113).
  *
@@ -21,6 +23,35 @@ import { LOCALES, resolveLocale, type Locale } from '@omf-mes/i18n';
 export const LOCALE_STORAGE_KEY = 'omf-mes.shell.locale';
 
 const isLocale = (value: string): value is Locale => Object.hasOwn(LOCALES, value);
+
+/**
+ * 언어를 고르는 칸의 접근명.
+ *
+ * ⭐ **고를 언어의 이름(`한국어` · `Tiếng Việt`)과는 다른 것이다** — 그쪽은 아래
+ * `LOCALE_NAMES` 가 갖고 **옮기지 않는다.** 이 이름은 「무엇을 고르는 칸인가」라서 지금 읽고
+ * 있는 언어를 따라간다.
+ *
+ * ⚠ **`@omf-mes/i18n` 이 아니라 여기 있다.** 셸이 제 손으로 드는 이름들과 같은 규칙이다
+ * (`localized-label.ts` 머리말).
+ */
+export const LOCALE_CHOICE: LocalizedLabel = { label: '언어', labelVi: 'Ngôn ngữ' };
+
+/**
+ * 고를 수 있는 언어의 이름 — **각자 제 언어로 적는다.**
+ *
+ * ⛔ **번역하지 않는다.** 지금 화면이 읽히지 않아서 언어를 바꾸러 온 사람인데, 고를 언어의
+ * 이름까지 읽을 수 없는 언어로 적혀 있으면 무엇을 고를지 알 수 없다. 「한국어」는 한국어로,
+ * 「Tiếng Việt」는 베트남어로 선다.
+ *
+ * ⚠ **`LOCALES` 의 키를 그대로 훑는다.** 목록을 손으로 적으면 `packages/i18n` 에 언어가 늘어도
+ * 이 칸에는 나타나지 않고, 그 빠짐은 새 언어를 쓰는 사람에게만 보인다.
+ *
+ * 저장 장치와 함께 여기 둔다 — 관리웹 선택 칸(`locale-select`)과 POP 설정 탭이 같은 이름을 쓴다.
+ */
+export const LOCALE_NAMES: Record<Locale, string> = {
+  ko: '한국어',
+  vi: 'Tiếng Việt',
+};
 
 /**
  * 사람이 골라 둔 언어. 고른 적이 없거나 모르는 값이면 `null`.

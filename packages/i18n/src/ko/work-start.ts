@@ -105,10 +105,10 @@ export const workStart = {
     /** 수량 쌍(C-21). 라벨 「실적」, 값은 「실적 / 지시」 한 쌍이다. 실적을 못 받으면 라벨 「지시」. */
     goodLabel: '양품량',
     orderLabel: '계획량',
+    /** 카드 둘째 줄의 이름표 — 380 칸 한 줄에 일시 · 수량과 함께 든다. 언어마다 카드에 맞는 길이로 둔다. */
+    plannedStart: '계획 시작일시',
     progress: (good: string, order: string, uom: string | null): string =>
       `${good} / ${order}${uom === null ? '' : ` ${uom}`}`,
-    /** 카드의 계획 설비. 「이름 (코드)」 한 줄이고 라벨 「설비」를 붙인다(C-10). */
-    equipment: '설비',
 
     /** 빈 목록은 오류가 아니다. 한 줄 + 할 일(POP 통일 규칙 9). */
     empty: (equipment: string): string => `${equipment}에 배포된 작업지시가 없습니다.`,
@@ -213,6 +213,14 @@ export const workStart = {
     fulfilled: '해당 작업 지시는 실적 등록이 완료되었습니다. 웹에서 마감을 진행해 주세요.',
     fulfilledWithOpenSession:
       '실적 등록이 완료되었지만 진행 중인 작업이 있습니다. 진행 중인 작업을 완료한 후 웹에서 작업지시를 마감해 주세요.',
+    /**
+     * 이 단말에서 작업지시 마감이 허용돼 있을 때(사용자 결정 2026-12-09). 위 두 문장은 POP 에 마감이 없던 때 정한 것이라,
+     * 마감할 수 있는 단말에서까지 「웹에서」라고 하면 어디서 마감하는지 헷갈린다. `screen` 은 생산 작업 화면 이름.
+     */
+    fulfilledHere: (screen: string): string =>
+      `해당 작업 지시는 실적 등록이 완료되었습니다. ${screen} 화면에서 작업지시를 마감해 주세요.`,
+    fulfilledHereWithOpenSession: (screen: string): string =>
+      `실적 등록이 완료되었지만 진행 중인 작업이 있습니다. 진행 중인 작업을 완료한 후 ${screen} 화면에서 작업지시를 마감해 주세요.`,
   },
 
   /** 재개. 새 세션을 열지 않고 같은 세션에 사건을 적재한다. */

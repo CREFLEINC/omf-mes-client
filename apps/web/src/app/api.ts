@@ -1,5 +1,6 @@
 import { createApiClient, type ApiClient } from '@omf-mes/api-client';
 
+import { fetchNotingServerReach } from '../patterns/pop-online';
 import { currentTerminalToken } from '../patterns/pop-terminal-token';
 
 /**
@@ -35,4 +36,9 @@ export const apiClient: ApiClient = createApiClient({
   baseUrl: resolveBaseUrl(),
   credentials: 'include',
   authToken: currentTerminalToken,
+  /*
+   * 요청마다 서버에 닿았는지를 적어 둔다 — POP 맨 위 줄의 연결 표시가 이 신호를 읽는다(`patterns/pop-online`).
+   * 관리웹에는 이 신호를 읽는 자리가 없어 동작이 그대로다.
+   */
+  fetch: fetchNotingServerReach,
 });
