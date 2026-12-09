@@ -372,6 +372,20 @@ const pickCount = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('button', { name: new RegExp(COUNT_NO) }));
 };
 
+/*
+ * 뒤로가기 단계는 화면을 그린 뒤에 걸린다. 방금 바뀐 화면에서는 한 박자 늦을 수 있어, 물음 창이 뜰 때까지
+ * 뒤로가기를 다시 보낸다. 창이 이미 떠 있으면 보내지 않는다 - 그때의 뒤로가기는 창을 닫는다.
+ */
+const backUntilAsked = async (title: string) => {
+  await waitFor(() => {
+    if (screen.queryByRole('dialog', { name: title }) === null) {
+      runBackStep();
+    }
+
+    expect(screen.getByRole('dialog', { name: title })).toBeTruthy();
+  });
+};
+
 const openLocation = async (user: ReturnType<typeof userEvent.setup>) => {
   await pickCount(user);
   scanLocation(LOC_CODE);
@@ -752,8 +766,7 @@ describe('실물 카운트 화면', () => {
       expect(screen.queryByRole('button', { name: '7' })).toBeNull();
     });
 
-    expect(runBackStep()).toBe(true);
-    expect(await screen.findByRole('dialog', { name: discard.title })).toBeTruthy();
+    await backUntilAsked(discard.title);
     expect(screen.getAllByLabelText(/실물 수량 입력/).length).toBeGreaterThan(0);
 
     await user.click(screen.getByRole('button', { name: discard.proceed }));

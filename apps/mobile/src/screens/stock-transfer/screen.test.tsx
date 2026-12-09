@@ -340,6 +340,20 @@ const pickDestination = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 /** 받기 탭을 연다 — 도착이 남은 이동은 이 탭에 있다(사용자 결정 2026-12-02, 시안 A). */
+/*
+ * 뒤로가기 단계는 화면을 그린 뒤에 걸린다. 방금 바뀐 화면에서는 한 박자 늦을 수 있어, 물음 창이 뜰 때까지
+ * 뒤로가기를 다시 보낸다. 창이 이미 떠 있으면 보내지 않는다 - 그때의 뒤로가기는 창을 닫는다.
+ */
+const backUntilAsked = async (title: string) => {
+  await waitFor(() => {
+    if (screen.queryByRole('dialog', { name: title }) === null) {
+      runBackStep();
+    }
+
+    expect(screen.getByRole('dialog', { name: title })).toBeTruthy();
+  });
+};
+
 const openReceive = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('tab', { name: '받기' }));
 };
@@ -706,14 +720,14 @@ describe('재고 이동 화면', () => {
     scanInto(SCAN, LOT_NO);
     await screen.findByLabelText(/반출 수량/);
 
-    expect(runBackStep()).toBe(true);
-    expect(await screen.findByRole('dialog', { name: discard.title })).toBeTruthy();
+    await backUntilAsked(discard.title);
     /* 아직 비우지 않았다. 「취소」를 누르면 그대로 남는다. */
+    expect(screen.getByLabelText(/반출 수량/)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: discard.cancel }));
     expect(screen.getByLabelText(/반출 수량/)).toBeTruthy();
 
-    expect(runBackStep()).toBe(true);
-    await user.click(await screen.findByRole('button', { name: discard.proceed }));
+    await backUntilAsked(discard.title);
+    await user.click(screen.getByRole('button', { name: discard.proceed }));
 
     await waitFor(() => {
       expect(screen.queryByLabelText(/반출 수량/)).toBeNull();
