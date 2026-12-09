@@ -228,7 +228,7 @@ export const HomeAreaScreen = () => {
    * 화면인지 한 줄을 이름 아래에 둔다.
    */
   return (
-    <nav aria-label={area.label} className="shell-home">
+    <nav aria-label={area.label} className="shell-home shell-home--fit">
       <ul className="shell-home__rows">
         {visibleScreens(area, warehouse?.typeCode).map((screen) => (
           <li key={screen.to}>
