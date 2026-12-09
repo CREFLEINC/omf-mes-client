@@ -274,18 +274,19 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
     expect(codeShown(detail, 'DF-11')).toBe(false);
   });
 
-  it('연결 상태 보기로 연결된 것 · 안 된 것만 바로 거른다', async () => {
+  it('연결 상태 보기(라디오)로 연결된 것 · 안 된 것만 바로 거른다', async () => {
     const { user } = renderMapping();
     const detail = await findDetail();
     await within(detail).findByText('스크래치');
 
-    await user.click(within(detail).getByRole('button', { name: '연결됨' }));
+    await user.click(within(detail).getByRole('radio', { name: '연결됨' }));
     expect(codeShown(detail, 'DF-11')).toBe(true);
     expect(codeShown(detail, 'DF-12')).toBe(false);
 
-    await user.click(within(detail).getByRole('button', { name: '연결 안 됨' }));
+    await user.click(within(detail).getByRole('radio', { name: '연결 안 됨' }));
     expect(codeShown(detail, 'DF-11')).toBe(false);
     expect(codeShown(detail, 'DF-12')).toBe(true);
+    expect(within(detail).getByRole('radio', { name: '연결 안 됨' })).toBeChecked();
   });
 
   it('접기 단추를 누르면 그 대분류의 상세 줄을 숨긴다', async () => {

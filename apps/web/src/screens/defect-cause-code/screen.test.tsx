@@ -445,7 +445,7 @@ describe('DefectCauseCodeScreen — 2계층 표시', () => {
     expect(screen.getByRole('heading', { name: '불량코드 목록' })).toBeInTheDocument();
   });
 
-  it('목록에는 한국어명 · 베트남어명 · 관리 칸이 없고 연결 공정 수를 낸다(2026-12-09)', async () => {
+  it('목록에는 한국어명 · 관리 칸이 없고 베트남어명 · 연결 공정 수를 낸다(2026-12-09)', async () => {
     renderScreen([
       {
         match: (request) => isGet(request, '/quality/defect-codes/1002/processes'),
@@ -463,7 +463,7 @@ describe('DefectCauseCodeScreen — 2계층 표시', () => {
     await within(list).findByText('DF-11');
 
     expect(within(list).queryByRole('columnheader', { name: '한국어명' })).toBeNull();
-    expect(within(list).queryByRole('columnheader', { name: '베트남어명' })).toBeNull();
+    expect(within(list).getByRole('columnheader', { name: '베트남어명' })).toBeInTheDocument();
     expect(within(list).queryByRole('columnheader', { name: '관리' })).toBeNull();
     expect(within(list).getByRole('columnheader', { name: '연결 공정' })).toBeInTheDocument();
     expect(await within(await findRow('DF-11')).findByText('2곳')).toBeInTheDocument();

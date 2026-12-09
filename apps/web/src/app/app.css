@@ -541,24 +541,30 @@ dialog.inspection-standard-plan-edit-dialog
 }
 
 /*
- * 불량·원인코드 표의 대분류 · 상세 관계(사용자 지시 · #209) — 대분류 줄이 묶음 머리(접기 단추 · 굵은 코드 ·
- * 「하위 코드 N건」), 상세 줄은 왼쪽 선으로 대분류에 잇는다. 선은 칸(td) 기준으로 그어 줄 사이가 끊기지 않는다.
+ * 불량·원인코드 표의 대분류 · 상세 관계(사용자 지시 · #209) — 대분류 줄이 묶음 머리(접기 단추 · 굵은 코드, 옅은 바탕),
+ * 상세 줄은 한 단 들여 쓴다. 계층 선 · 코드 칸 수량은 걷었다(사용자 지시 2026-12-09 · 시안).
  */
 .defect-cause-rows tbody tr:has(.defect-cause-tree-head) > td {
   background: var(--surface-container);
 }
 
+/* 줄 높이는 compact 로, 대분류 · 상세 줄을 같게 — 위아래 여백을 줄여 접기 단추 · 사용 칩(24px)이 높이를 정한다(2026-12-09). */
+.defect-cause-rows table tbody td {
+  padding-block: var(--space-1);
+}
+
 .defect-cause-tree-head {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 
+/* 접기 단추는 글자 줄 높이(20px) 안에 든다 — 대분류 줄이 상세 줄보다 높아지지 않게(2026-12-09). */
 .defect-cause-fold {
   display: inline-grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
@@ -582,7 +588,7 @@ dialog.inspection-standard-plan-edit-dialog
  */
 .defect-cause-fold-head {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) 24px;
+  grid-template-columns: 20px minmax(0, 1fr) 20px;
   align-items: center;
   width: 100%;
 }
@@ -594,13 +600,13 @@ dialog.inspection-standard-plan-edit-dialog
   white-space: nowrap;
 }
 
+/* 코드 고르기 단추(inline-block)가 글자 기준선에 놓여 줄 상자가 커지지 않게 flex 로 담는다. */
 .defect-cause-head-text {
-  display: grid;
-  justify-items: start;
-  gap: 2px;
+  display: flex;
+  align-items: center;
 }
 
-.defect-cause-head-text > .defect-cause-open {
+.defect-cause-head-text .defect-cause-open {
   font-weight: 600;
 }
 
@@ -620,42 +626,11 @@ dialog.inspection-standard-plan-edit-dialog
   color: var(--on-surface-muted);
 }
 
-.defect-cause-rows td:has(.defect-cause-tree-child) {
-  position: relative;
-}
-
-/* 접기 단추 가운데(칸 왼쪽 여백 + 단추 반폭)에서 세로선, 그 높이 가운데에서 코드 쪽으로 가로선. */
+/* 상세 줄은 대분류 코드보다 한 단 안쪽에서 시작한다 — 접기 단추(20px) + 간격 + 들여쓰기. */
 .defect-cause-tree-child {
-  --tree-x: calc(var(--space-6) + 12px);
-
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  /* 대분류 코드와 같은 자리에서 시작한다 — 접기 단추(24px) + 간격. */
-  padding-left: calc(24px + var(--space-2));
-}
-
-.defect-cause-tree-child::before,
-.defect-cause-tree-child::after {
-  content: '';
-  position: absolute;
-  left: var(--tree-x);
-  pointer-events: none;
-}
-
-.defect-cause-tree-child::before {
-  top: 0;
-  bottom: 0;
-  border-left: 1px solid var(--outline);
-}
-
-.defect-cause-tree-child[data-last='true']::before {
-  bottom: 50%;
-}
-
-.defect-cause-tree-child::after {
-  top: 50%;
-  width: 14px;
-  border-top: 1px solid var(--outline);
+  padding-left: calc(20px + var(--space-2) + var(--space-3));
 }
 
 /* 대분류 상세 아래 하위 코드 목록(#209) — 구분선 아래 제목(「하위 코드 · N건」) + 표. */
@@ -680,15 +655,15 @@ dialog.inspection-standard-plan-edit-dialog
   text-align: center;
 }
 
-/* 공정 연결 체크 목록의 연결 표시(사용자 시안) — 칸 가운데 둥근 선택 표시. */
+/* 공정 연결 체크 목록의 연결 표시 — 첫 칸의 네모 체크(사용자 지시 2026-12-09 · 시안). */
 .defect-mapping-toggle {
   display: inline-grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   padding: 0;
   border: 1.5px solid var(--outline);
-  border-radius: 50%;
+  border-radius: 3px;
   background: var(--surface);
   color: var(--on-primary);
   cursor: pointer;
@@ -794,6 +769,12 @@ dialog.inspection-standard-plan-edit-dialog
 
 .defect-cause-section-action {
   margin-left: auto;
+}
+
+/* 공정 연결 체크 목록의 연결 상태 보기 라디오 — 조건 줄 라디오(check-filter)와 같은 글자 · 간격. */
+.defect-mapping-view label {
+  gap: 6px;
+  font: var(--type-body-sm);
 }
 
 /* 공정 연결 조회 줄 — 공정 검색 칸은 안내 글이 읽히는 만큼만. */

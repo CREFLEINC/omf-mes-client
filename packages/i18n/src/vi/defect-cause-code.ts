@@ -105,7 +105,6 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
     clear: 'Xóa tìm công đoạn',
   },
   tree: {
-    childCount: (count: number): string => `${String(count)} mã cấp dưới`,
     collapse: 'Thu gọn mã cấp dưới',
     expand: 'Mở rộng mã cấp dưới',
     collapseAll: 'Thu gọn tất cả',
@@ -185,6 +184,9 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
     nameViPlaceholder: 'Nhập tên tiếng Việt',
   },
   values: {
+    /** 사용 유무 칸 값 — 목록 · 상세 모두 Y · N(사용자 지시 2026-12-09, 단말 관리와 같다). */
+    yes: 'Y',
+    no: 'N',
     active: 'Đang dùng',
     inactive: 'Ngừng dùng',
     noParent: 'Không có (cấp lớn)',

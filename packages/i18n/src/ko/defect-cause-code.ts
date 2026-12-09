@@ -141,7 +141,6 @@ export const defectCauseCode = {
   },
   /** 표의 대분류 · 상세 관계(사용자 지시 · #209) */
   tree: {
-    childCount: (count: number): string => `하위 코드 ${String(count)}건`,
     collapse: '하위 코드 접기',
     expand: '하위 코드 펼치기',
     collapseAll: '전체 접기',
@@ -197,6 +196,9 @@ export const defectCauseCode = {
     nameViPlaceholder: '베트남어명을 입력하세요',
   },
   values: {
+    /** 사용 유무 칸 값 — 목록 · 상세 모두 Y · N(사용자 지시 2026-12-09, 단말 관리와 같다). */
+    yes: 'Y',
+    no: 'N',
     active: '사용 중',
     inactive: '미사용',
     noParent: '없음 (대분류)',

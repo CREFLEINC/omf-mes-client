@@ -1,4 +1,4 @@
-import { Button, Chip, type Column, EmptyState, Icon, SkeletonText } from '@crefle/web-ui';
+import { Button, type Column, EmptyState, Icon, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
@@ -75,11 +75,7 @@ export const CodeDetailPane = ({
     {
       key: 'isActive',
       label: t.listColumns.isActive,
-      value: (
-        <Chip variant="status" size="sm" status={code.isActive ? 'success' : 'idle'}>
-          {code.isActive ? t.detail.chipActive : t.detail.chipInactive}
-        </Chip>
-      ),
+      value: code.isActive ? t.values.yes : t.values.no,
     },
     { key: 'name', label: adapter.labels.name, value: code.name },
     category
@@ -143,11 +139,7 @@ export const CodeDetailPane = ({
       align: 'center',
       header: t.listColumns.isActive,
       width: '80px',
-      render: (row) => (
-        <Chip variant="status" size="sm" status={row.isActive ? 'success' : 'idle'}>
-          {row.isActive ? t.detail.chipActive : t.detail.chipInactive}
-        </Chip>
-      ),
+      render: (row) => (row.isActive ? t.values.yes : t.values.no),
     },
   ];
 

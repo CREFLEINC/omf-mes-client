@@ -51,25 +51,22 @@ const isHeadRow = (code: string): boolean =>
   screen.getByText(code).closest('.defect-cause-tree-head') !== null;
 
 describe('CodeListPane — 2계층 표시', () => {
-  it('대분류 줄이 묶음 머리가 되고 하위 코드 수를 함께 낸다(#209)', () => {
+  it('대분류 줄이 묶음 머리가 된다 — 코드 칸에 하위 코드 수는 내지 않는다(#209 · 2026-12-09)', () => {
     renderPane();
 
     expect(isHeadRow('DF-10')).toBe(true);
     expect(isHeadRow('DF-20')).toBe(true);
     expect(isHeadRow('DF-90')).toBe(true);
     expect(isHeadRow('DF-11')).toBe(false);
-    expect(screen.getAllByText(/하위 코드 \d+건/).length).toBeGreaterThanOrEqual(3);
+    expect(screen.queryByText(/하위 코드 \d+건/)).toBeNull();
   });
 
-  it('상세 줄은 선으로 대분류에 잇고, 묶음의 마지막 줄에서 선을 끝낸다', () => {
+  it('상세 줄은 계층 선 없이 들여 쓰기만 한다(2026-12-09)', () => {
     renderPane();
 
     const child = screen.getByText('DF-12').closest('.defect-cause-tree-child');
     expect(child).not.toBeNull();
-    expect(child).toHaveAttribute('data-last', 'true');
-    expect(screen.getByText('DF-11').closest('.defect-cause-tree-child')).not.toHaveAttribute(
-      'data-last',
-    );
+    expect(child).not.toHaveAttribute('data-last');
   });
 
   it('접기 단추를 누르면 그 대분류의 상세 줄을 숨기고, 다시 누르면 보인다', async () => {
@@ -107,14 +104,12 @@ describe('CodeListPane — 2계층 표시', () => {
     expect(codes).toEqual(['DF-10', 'DF-11', 'DF-12', 'DF-20', 'DF-21', 'DF-90', 'DF-91']);
   });
 
-  it('사용 여부를 값으로 낸다', () => {
+  it('사용 유무를 Y · N 으로 낸다 — 칩 없이 글자만(2026-12-09)', () => {
     renderPane();
 
-    expect(screen.getByText('미사용')).toBeInTheDocument();
-    // 머리칸 「사용」은 빼고 센다.
-    expect(screen.getAllByText('사용').filter((node) => node.closest('th') === null)).toHaveLength(
-      6,
-    );
+    expect(screen.getAllByText('N')).toHaveLength(1);
+    expect(screen.getAllByText('Y')).toHaveLength(6);
+    expect(screen.queryByText('미사용')).toBeNull();
   });
 
   it('줄을 누르면 그 코드를 고르고, 고른 줄을 다시 누르면 고르기를 푼다(2026-12-09)', async () => {
@@ -230,7 +225,7 @@ describe('CodeListPane — 표에 싣는 값 (2026-12-09)', () => {
     },
   ];
 
-  it('한국어명 · 베트남어명은 싣지 않고, 처분 유형 · 상세 코드의 연결 공정 수를 낸다', () => {
+  it('베트남어명은 불량명 뒤 제 칸에 내고(한국어명은 싣지 않는다), 처분 유형 · 상세 코드의 연결 공정 수를 낸다', () => {
     renderPane({
       rows: rich,
       byId: indexById(rich),
@@ -238,8 +233,10 @@ describe('CodeListPane — 표에 싣는 값 (2026-12-09)', () => {
     });
 
     expect(screen.queryByRole('columnheader', { name: '한국어명' })).toBeNull();
-    expect(screen.queryByRole('columnheader', { name: '베트남어명' })).toBeNull();
-    expect(screen.queryByText('Ngoại quan')).toBeNull();
+    const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent);
+    expect(headers.indexOf('베트남어명')).toBe(headers.indexOf('불량명') + 1);
+    expect(screen.getByText('Ngoại quan')).toBeInTheDocument();
+    expect(screen.getByText('Xước')).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: '처분 유형' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: '연결 공정' })).toBeInTheDocument();
     expect(screen.getByText('재작업 가능')).toBeInTheDocument();
@@ -300,6 +297,5 @@ describe('CodeListPane — 행이 하나뿐인 목록', () => {
     renderPane({ rows: single, byId: indexById(single) });
 
     expect(isHeadRow('DF-01')).toBe(true);
-    expect(screen.getByText('하위 코드 0건')).toBeInTheDocument();
   });
 });
