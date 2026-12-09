@@ -634,6 +634,10 @@ export const MaterialIssueStatusScreen = ({ canCreate = true }: MaterialIssueSta
           key={formKey}
           prefill={readPrefill(searchParams)}
           onClose={closeForm}
+          onShowExisting={(workOrderNo) => {
+            /* 왼쪽 목록을 이 W/O 로 거른다 — 작성 양식은 `go` 가 그대로 둔다. */
+            go('list', { ...filters, q: workOrderNo });
+          }}
           onCreated={() => {
             /* 새 요청이 목록 · 부족에 바로 보이게 다시 받는다. */
             void queryClient.invalidateQueries({ queryKey: statusKeys.all });

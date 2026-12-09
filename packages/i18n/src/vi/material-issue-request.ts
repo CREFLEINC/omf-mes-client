@@ -92,12 +92,11 @@ export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = 
     outsideBomTitle: 'Có mặt hàng không nằm trong BOM',
     outsideBomCount: (count: number) =>
       `Có ${String(count)} mặt hàng không nằm trong BOM. Khi đưa vào có thể bị chặn ở bước kiểm tra sai vật tư. Yêu cầu vẫn không bị chặn.`,
-    existingRequestsTitle: 'Đã có yêu cầu được phát hành cho W/O này',
-    existingRequests: (count: number) =>
-      `Đã có ${String(count)} yêu cầu được phát hành cho W/O này. Yêu cầu trùng không bị chặn — hãy xem danh sách bên dưới rồi tiến hành.`,
-    existingRequestRow: (issueRequestNo: string, statusCode: string, requiredAt: string) =>
-      `${issueRequestNo} · ${statusCode} · ${requiredAt}`,
-    existingRequestsTruncated: 'Chỉ thấy một phần đầu. Toàn bộ xem ở Tình trạng yêu cầu xuất kho.',
+    existingRequests: (count: number, list: string) =>
+      `W/O này đã có ${String(count)} yêu cầu: ${list}`,
+    existingRequestItem: (issueRequestNo: string, status: string) => `${issueRequestNo} ${status}`,
+    existingRequestsMore: (rest: number) => `và ${String(rest)} yêu cầu khác`,
+    existingRequestsShow: 'Xem trong danh sách',
   },
   values: {
     empty: '—',

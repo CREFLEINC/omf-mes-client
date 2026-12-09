@@ -52106,6 +52106,37 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
   margin-bottom: 0;
 }
 
+/*
+ * 같은 W/O 로 이미 낸 요청 — 한 줄(사용자 지시 2026-12-09 「띠를 한 줄로」). 글은 넘치면 줄이고(마우스를 올리면 전부),
+ * 「목록에서 보기」는 줄 끝에 붙인다.
+ */
+.material-issue-request-existing {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  color: var(--semantic-warning-text, var(--on-surface));
+  font: var(--type-body-sm);
+}
+
+.material-issue-request-existing > svg {
+  flex: 0 0 auto;
+  color: var(--semantic-warning);
+}
+
+.material-issue-request-existing-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.material-issue-request-existing > .action-link-button {
+  flex: 0 0 auto;
+  margin-inline-start: var(--space-2);
+}
+
 /* 조회 상자는 `ListDetailWorkspace` 의 상자가 씌운다 — 안쪽 상자의 여백을 걷는다. */
 .list-detail-filter > .material-issue-status-filters {
   margin-bottom: 0;

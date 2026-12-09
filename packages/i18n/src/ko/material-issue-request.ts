@@ -95,12 +95,14 @@ export const materialIssueRequest = {
     outsideBomTitle: 'BOM 에 없는 품목이 있습니다',
     outsideBomCount: (count: number): string =>
       `BOM 에 없는 품목이 ${String(count)}건 있습니다. 투입할 때 오투입으로 걸릴 수 있습니다.`,
-    existingRequestsTitle: '이 W/O 앞으로 이미 발행된 요청이 있습니다',
-    existingRequests: (count: number): string =>
-      `이 W/O로 이미 발행한 요청이 ${String(count)}건 있습니다. 겹치지 않는지 아래 목록을 확인하세요.`,
-    existingRequestRow: (issueRequestNo: string, statusCode: string, requiredAt: string): string =>
-      `${issueRequestNo} · ${statusCode} · ${requiredAt}`,
-    existingRequestsTruncated: '앞쪽 일부만 보입니다. 전체는 출고 요청 현황에서 확인하세요.',
+    /** 같은 W/O 로 이미 낸 요청 — 한 줄(사용자 지시 2026-12-09 「띠를 한 줄로」). 앞 두 건만 적고 나머지는 「외 N건」. */
+    existingRequests: (count: number, list: string): string =>
+      `이 W/O 로 이미 낸 요청 ${String(count)}건: ${list}`,
+    existingRequestItem: (issueRequestNo: string, status: string): string =>
+      `${issueRequestNo} ${status}`,
+    existingRequestsMore: (rest: number): string => `외 ${String(rest)}건`,
+    /** 왼쪽 요청 목록을 이 W/O 로 거른다 — 작성 양식은 그대로 둔다. */
+    existingRequestsShow: '목록에서 보기',
   },
   values: {
     empty: '—',

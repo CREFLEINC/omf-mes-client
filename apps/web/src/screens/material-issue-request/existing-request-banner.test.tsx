@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ExistingRequestBanner, formatRequiredAt } from './existing-request-banner';
 import { existingRequestFixtures } from './fixtures';
@@ -12,42 +13,46 @@ const t = messages.materialIssueRequest;
 
 const requests = existingRequestFixtures.map(toExistingRequestView);
 
-describe('ExistingRequestBanner', () => {
+describe('ExistingRequestBanner — 한 줄(사용자 지시 2026-12-09)', () => {
   it('0건이면 아무것도 그리지 않는다', () => {
     const { container } = render(<ExistingRequestBanner requests={[]} total={0} />);
 
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('2건이면 요청번호 둘이 보인다', () => {
+  it('2건이면 건수와 두 요청번호 · 상태를 한 줄로 보인다', () => {
     render(<ExistingRequestBanner requests={requests} total={requests.length} />);
 
-    expect(screen.getByText(t.warnings.existingRequestsTitle)).toBeInTheDocument();
-    expect(screen.getByText(/SAMPLE-MIR-0001/)).toBeInTheDocument();
-    expect(screen.getByText(/SAMPLE-MIR-0002/)).toBeInTheDocument();
-  });
-
-  it('필요 시각이 없는 요청도 나열한다 — 상태 글자를 그대로 보인다', () => {
-    render(<ExistingRequestBanner requests={requests} total={requests.length} />);
-
-    expect(screen.getByText(/SAMPLE_MIR_S_B/)).toBeInTheDocument();
+    const line = screen.getByRole('status');
+    expect(line).toHaveTextContent(/SAMPLE-MIR-0001/);
+    expect(line).toHaveTextContent(/SAMPLE-MIR-0002/);
+    expect(line).toHaveTextContent(/SAMPLE_MIR_S_B/);
+    expect(line.querySelectorAll('li')).toHaveLength(0);
   });
 
   /**
    * ⚠ **건수는 쪽 길이가 아니라 전체다**(리뷰 m-2). 쪽 크기를 서버가 정하므로 첫 쪽 길이로
    * 말하면 요청이 쌓인 W/O 에서 실제보다 적게 단언한다 — 중복 경고의 값이 그만큼 깎인다.
    */
-  it('보이는 줄보다 전체가 많으면 전체 건수로 말하고 잘렸음을 밝힌다', () => {
+  it('보이는 두 건보다 전체가 많으면 전체 건수로 말하고 나머지는 「외 N건」', () => {
     render(<ExistingRequestBanner requests={requests} total={9} />);
 
-    expect(screen.getByText(t.warnings.existingRequests(9))).toBeInTheDocument();
-    expect(screen.getByText(t.warnings.existingRequestsTruncated)).toBeInTheDocument();
+    const line = screen.getByRole('status');
+    expect(line).toHaveTextContent(new RegExp(`${t.warnings.existingRequests(9, '').trim()}`));
+    expect(line).toHaveTextContent(t.warnings.existingRequestsMore(7));
   });
 
-  it('전체가 보이는 줄과 같으면 잘림 안내를 내지 않는다', () => {
-    render(<ExistingRequestBanner requests={requests} total={requests.length} />);
+  it('「목록에서 보기」는 받은 처리를 부르고, 처리가 없으면 단추를 두지 않는다', async () => {
+    const onShow = vi.fn();
+    const { rerender } = render(
+      <ExistingRequestBanner requests={requests} total={requests.length} onShow={onShow} />,
+    );
 
-    expect(screen.queryByText(t.warnings.existingRequestsTruncated)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: t.warnings.existingRequestsShow }));
+    expect(onShow).toHaveBeenCalledTimes(1);
+
+    rerender(<ExistingRequestBanner requests={requests} total={requests.length} />);
+    expect(screen.queryByRole('button', { name: t.warnings.existingRequestsShow })).toBeNull();
   });
 });
 

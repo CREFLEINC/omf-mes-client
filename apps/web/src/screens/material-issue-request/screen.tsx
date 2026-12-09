@@ -138,6 +138,8 @@ export interface MaterialIssueRequestFormProps {
   onClose: () => void;
   /** 발행했다 — 탭이 요청 목록을 다시 받는다. */
   onCreated?: (result: CreatedRequestView) => void;
+  /** 「이미 낸 요청」 줄의 「목록에서 보기」 — 탭이 왼쪽 요청 목록을 이 W/O 로 거른다. */
+  onShowExisting?: (workOrderNo: string) => void;
 }
 
 /**
@@ -162,6 +164,7 @@ export const MaterialIssueRequestForm = ({
   prefill,
   onClose,
   onCreated,
+  onShowExisting,
 }: MaterialIssueRequestFormProps) => {
   /** 채운 값을 한 번만 세운다 — 사용자가 고친 뒤 다시 덮지 않는다. */
   const [isPrefillApplied, setIsPrefillApplied] = useState(prefill === null);
@@ -627,6 +630,9 @@ export const MaterialIssueRequestForm = ({
           <ExistingRequestBanner
             requests={existing.data?.items ?? EMPTY_EXISTING}
             total={existing.data?.total ?? 0}
+            {...(onShowExisting === undefined
+              ? {}
+              : { onShow: () => onShowExisting(selectedWorkOrder.workOrderNo) })}
           />
 
           <TargetPane
