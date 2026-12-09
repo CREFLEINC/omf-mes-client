@@ -52652,9 +52652,22 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
   white-space: nowrap;
 }
 
-/* 비고는 요청 품목 표와 좌우 끝을 맞춘다(#472 요청 화면 개선). */
+/* 비고는 요청 품목 표와 좌우 끝을 맞춘다(#472 요청 화면 개선). 바탕은 생산 창고 선택 칸과 같은 색(사용자 지시 2026-12-09). */
 .replenishment-remarks > .field-cell {
   max-width: none;
+}
+
+.replenishment-remarks [class*='_areaWrap_'] {
+  background: var(--surface);
+}
+
+/*
+ * 출고 관리 작성 · 상세 칸 — 선택 · 입력 칸 모서리를 덜 둥글게(DS 기본 8 · 12px → 4px, 사용자 지시 2026-12-09).
+ * 자재 창고 출고 작성 양식과 생산 창고 출고 오른쪽 칸에만 건다.
+ */
+:is(.replenishment-request, .material-issue-pane-detail)
+  :is([class*='_trigger_'], [class*='_inputWrap_'], [class*='_areaWrap_']) {
+  border-radius: 4px;
 }
 
 /*
@@ -53026,6 +53039,22 @@ tr.row-drag-drop-after > td {
 }
 
 .replenishment-items-table thead th + th {
+  border-inline-start: 1px solid var(--outline-variant);
+}
+
+/* 자재 창고 출고 상세 출고 전표 표 — 처리 열 머리 옆 ⓘ(수령은 현장 PDA 가 원칙). */
+.replenishment-th-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/*
+ * 아래 머리줄 첫 칸(품목코드)은 앞에 형제 칸이 없어 위 규칙이 닿지 않는다 — No. 칸 오른쪽 선이 위 줄에서 끊겼다.
+ * 본문도 머리와 같은 세로선으로 나눠 품목코드 · 품목명이 붙어 보이지 않게 한다(사용자 지시 2026-12-09).
+ */
+.replenishment-items-table thead tr + tr > th:first-child,
+.replenishment-items-table tbody td + td {
   border-inline-start: 1px solid var(--outline-variant);
 }
 

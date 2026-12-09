@@ -39,7 +39,8 @@ export const productionWarehouseReplenishment = {
     datePlaceholder: '날짜 선택',
   },
   request: {
-    title: '보충 요청 작성',
+    /* 작성 · 등록 단추는 「출고 요청」(탭 이름 「자재 창고 출고」와 짝, 사용자 지시 2026-12-09). */
+    title: '출고 요청 작성',
     lead: '자재 창고에 W/O 없이 자재를 요청합니다. 만들면 바로 자재 창고 피킹 목록에 나갑니다.',
     productionWarehouse: '생산 창고',
     warehousePlaceholder: '생산 창고를 선택하세요',
@@ -89,7 +90,7 @@ export const productionWarehouseReplenishment = {
     loadBelowNone: '보충 기준에 해당하는 품목이 없습니다.',
     loadNoManaged: '등록된 관리 품목이 없습니다.',
     splitNote: '출고 창고가 다른 줄은 요청이 나뉩니다.',
-    submit: '보충 요청',
+    submit: '출고 요청',
     submitBlocked: '필수 항목을 입력해주세요.',
     conflict:
       '자재 창고에 남은 수량이 없어 요청하지 못했습니다. 다른 생산 창고의 보충 요청이 먼저 잡아 둔 양은 가져가지 않습니다. 양을 돌려야 하면 그 요청을 취소하거나 잔량 마감하세요.',
@@ -137,8 +138,8 @@ export const productionWarehouseReplenishment = {
     empty: '창고 보충 요청이 없습니다',
     emptyUnreceived: '도착 대기 중인 요청이 없습니다',
     pickLabel: (no: string): string => `${no} 상세 보기`,
-    /** 목록 제목 줄 「+ 보충 요청」 — 오른쪽 칸에 작성 양식을 연다. */
-    addTarget: '보충 요청',
+    /** 목록 제목 줄 「+ 출고 요청」 — 오른쪽 칸에 작성 양식을 연다. */
+    addTarget: '출고 요청',
     itemCount: (count: number): string => `${String(count)}품목`,
     receipt: (received: number, issued: number): string => `${String(received)}/${String(issued)}`,
   },
@@ -174,11 +175,7 @@ export const productionWarehouseReplenishment = {
       received: '수령',
       receivedYes: '받음',
       receivedNo: '도착 대기',
-      empty: '아직 나간 출고가 없습니다.',
-      count: (issued: number, waiting: number): string =>
-        waiting === 0
-          ? `${String(issued)}장`
-          : `${String(issued)}장 · 도착 대기 ${String(waiting)}장`,
+      empty: '출고 전표가 없습니다',
       elapsed: '경과',
       action: '처리',
       /** 받지 않은 출고 줄의 예외 수령(PDA 를 쓸 수 없을 때). */

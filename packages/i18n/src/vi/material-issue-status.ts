@@ -13,7 +13,7 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
   noSelection: {
     title: 'Hãy chọn yêu cầu xuất kho',
     description: 'Bấm yêu cầu trong danh sách hoặc tạo mới bằng «+ Yêu cầu xuất kho».',
-    shortageTitle: 'Hãy bấm «Yêu cầu bổ sung»',
+    shortageTitle: 'Hãy bấm «Yêu cầu xuất thêm»',
     shortageDescription: 'Mẫu yêu cầu xuất kho đã điền W/O, mặt hàng, số lượng sẽ mở ở đây.',
   },
   views: {

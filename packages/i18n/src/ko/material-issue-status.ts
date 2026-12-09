@@ -17,7 +17,7 @@ export const materialIssueStatus = {
   noSelection: {
     title: '출고 요청을 고르세요',
     description: '목록에서 요청을 누르거나 「+ 출고 요청」으로 새 요청을 만드세요.',
-    shortageTitle: '「보충 요청」을 누르세요',
+    shortageTitle: '「추가 출고 요청」을 누르세요',
     shortageDescription: 'W/O, 품목, 수량을 채운 출고 요청 양식이 여기에 열립니다.',
   },
   views: {

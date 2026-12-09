@@ -37,7 +37,7 @@ export const productionWarehouseReplenishment: Translated<
     datePlaceholder: 'Chọn ngày',
   },
   request: {
-    title: 'Lập yêu cầu bổ sung',
+    title: 'Lập yêu cầu xuất kho',
     lead: 'Yêu cầu vật tư từ kho vật tư mà không cần W/O. Khi tạo, yêu cầu được đưa ngay vào danh sách lấy hàng của kho vật tư.',
     productionWarehouse: 'Kho sản xuất',
     warehousePlaceholder: 'Chọn kho sản xuất',
@@ -85,7 +85,7 @@ export const productionWarehouseReplenishment: Translated<
     loadBelowNone: 'Không có mặt hàng nào đạt chuẩn bổ sung.',
     loadNoManaged: 'Chưa có mặt hàng quản lý nào được đăng ký.',
     splitNote: 'Các dòng có kho xuất khác nhau sẽ được tách thành yêu cầu riêng.',
-    submit: 'Yêu cầu bổ sung',
+    submit: 'Yêu cầu xuất kho',
     submitBlocked: 'Hãy nhập các mục bắt buộc.',
     conflict:
       'Kho vật tư không còn số lượng nên không thể yêu cầu. Lượng đã được yêu cầu bổ sung của kho sản xuất khác giữ trước sẽ không bị lấy. Nếu cần chuyển lượng, hãy hủy hoặc đóng phần còn lại của yêu cầu đó.',
@@ -133,7 +133,7 @@ export const productionWarehouseReplenishment: Translated<
     empty: 'Không có yêu cầu bổ sung kho',
     emptyUnreceived: 'Không có yêu cầu đang chờ hàng đến',
     pickLabel: (no: string): string => `Xem chi tiết ${no}`,
-    addTarget: 'Yêu cầu bổ sung',
+    addTarget: 'Yêu cầu xuất kho',
     itemCount: (count: number): string => `${String(count)} mặt hàng`,
     receipt: (received: number, issued: number): string => `${String(received)}/${String(issued)}`,
   },
@@ -168,11 +168,7 @@ export const productionWarehouseReplenishment: Translated<
       received: 'Đã nhận',
       receivedYes: 'Đã nhận',
       receivedNo: 'Chờ hàng đến',
-      empty: 'Chưa có phiếu xuất kho.',
-      count: (issued: number, waiting: number): string =>
-        waiting === 0
-          ? `${String(issued)} phiếu`
-          : `${String(issued)} phiếu · chờ hàng đến ${String(waiting)} phiếu`,
+      empty: 'Không có phiếu xuất kho',
       elapsed: 'Đã qua',
       action: 'Xử lý',
       receive: 'Nhận',
