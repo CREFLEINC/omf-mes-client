@@ -432,6 +432,8 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       `Nhiều hơn số còn lại ${remaining} là ${over}. Vẫn có thể đăng ký sản xuất vượt.`,
     noticeNoRemaining:
       'Lệnh sản xuất này không còn số lượng còn lại. Vẫn có thể đăng ký sản xuất vượt.',
+    lotExcess: (over: string, planned: string) =>
+      `Nhiều hơn số lượng chuẩn của LOT này ${planned} là ${over}.`,
     achieved: 'Đã đạt số lượng lệnh',
     achievedOver: (over: string): string => `Vượt mức ${over}`,
   },
