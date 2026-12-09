@@ -110,24 +110,24 @@
   flex: none;
 }
 
-/* 넘김 한 줄: [넘김|받음] LOT(줄임) 수량 상대 작업지시. */
+/*
+ * 넘김 한 줄: [넘김|받음] LOT 수량 상대 작업지시. LOT 번호는 자르지 않는다 — 폭이 모자라면(1024) 상대 작업지시가
+ * 아래 줄로 내려간다.
+ */
 .pfr-transfer-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 2px 8px;
   min-width: 0;
   flex: 1 1 0;
 }
 
 .pfr-transfer-lot {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .pfr-transfer-wo {
-  flex: none;
   color: var(--pu-text-2);
 }
