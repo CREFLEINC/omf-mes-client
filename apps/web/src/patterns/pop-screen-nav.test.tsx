@@ -199,6 +199,38 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     expect(within(tabs).queryByRole('button', { name: /^재작업 실적 등록/u })).toBeNull();
   });
 
+  /* 사용자 결정 2026-12-09 — 생산 작업 중에 다른 묶음에 다녀와도 작업지시를 다시 고르지 않는다. */
+  it('다른 묶음에 다녀오면 그 묶음에서 하던 작업 화면으로 돌아간다', async () => {
+    const user = userEvent.setup();
+    setup({
+      session: { ...SESSION, permissions: [...SESSION.permissions, 'P-02-04'] },
+      route: '/pop/production-result?workOrderId=7801',
+    });
+    await screen.findByRole('navigation', { name: nav.screensLabel('생산') });
+
+    await user.click(groupButton('출하'));
+    expect(screen.getByText('지금: /pop/shipment-complete')).toBeInTheDocument();
+
+    await user.click(groupButton('생산'));
+    expect(screen.getByText('지금: /pop/production-result?workOrderId=7801')).toBeInTheDocument();
+  });
+
+  it('작업지시 목록으로 나온 뒤에는 묶음을 눌러도 첫 탭 화면으로 간다 — 스스로 그 작업에서 나온 것이다', async () => {
+    const user = userEvent.setup();
+    setup({
+      session: { ...SESSION, permissions: [...SESSION.permissions, 'P-02-04'] },
+      route: '/pop/production-result?workOrderId=7801',
+    });
+    const tabs = await screen.findByRole('navigation', { name: nav.screensLabel('생산') });
+
+    await user.click(within(tabs).getByRole('button', { name: /^작업지시 목록/u }));
+    expect(screen.getByText('지금: /pop/work-start')).toBeInTheDocument();
+    await user.click(groupButton('출하'));
+    await user.click(groupButton('생산'));
+
+    expect(screen.getByText('지금: /pop/work-start')).toBeInTheDocument();
+  });
+
   it('[새로고침]은 화면을 다시 읽지 않고 자료만 다시 받는다', async () => {
     const user = userEvent.setup();
     const { counted } = setup({ route: '/pop/material-input?workOrderId=7801' });

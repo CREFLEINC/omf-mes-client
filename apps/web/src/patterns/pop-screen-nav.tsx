@@ -537,7 +537,8 @@ export const PopScreenNav = ({
 }): ReactNode => {
   const navigate = useNavigate();
   const { pathname, search, access, workCounts, pending, total, go, tabCount } = usePopNavigation();
-  const isLocked = usePopIdentity().workerNo === null;
+  const { workerNo } = usePopIdentity();
+  const isLocked = workerNo === null;
   const current = access.screens.find((screen) => screen.path === pathname) ?? null;
   const [open, setOpen] = useState(false);
   const currentTab = useRef<HTMLButtonElement | null>(null);
@@ -589,6 +590,41 @@ export const PopScreenNav = ({
   }).filter((group) => group.screens.length > 0);
   const tabs = groups.find((group) => group.key === shownGroup) ?? null;
   const tabsKey = tabs === null ? '' : tabs.screens.map((screen) => screen.path).join('|');
+
+  /*
+   * ⭐ 묶음마다 «하던 작업 화면»의 주소를 기억한다(사용자 결정 2026-12-09). 생산 작업 중에 다른 묶음(라벨 발행 등)에
+   *    다녀오면 작업지시 목록부터 다시 골라 두세 번을 더 눌러야 했다.
+   *
+   * - 작업지시를 달고 있는 주소만 기억한다. 그 묶음에서 작업지시 없는 화면(목록 등)으로 가면 잊는다 — 작업자가 스스로
+   *   그 작업에서 나온 것이다.
+   * - 사번이 바뀌거나 비면 잊는다 — 앞 사람이 하던 작업으로 데려가지 않는다.
+   * - 작업지시 문맥은 여전히 주소 하나로만 흐른다(사용자 승인 2026-09-15). 여기서 기억하는 것도 주소이고,
+   *   화면은 주소에서만 작업지시를 읽는다.
+   */
+  const resume = useRef<{
+    workerNo: string | null;
+    byGroup: Partial<Record<PopScreenGroupKey, string>>;
+  }>({ workerNo, byGroup: {} });
+  const currentAcceptsWorkOrder = current?.acceptsWorkOrderId === true;
+  useEffect(() => {
+    if (resume.current.workerNo !== workerNo) resume.current = { workerNo, byGroup: {} };
+    /* 홈 · 설정처럼 묶음 밖에 있을 때는 그대로 둔다 — 다녀오는 길이다. */
+    if (shownGroup === null) return;
+    const workOrderId = new URLSearchParams(search).get('workOrderId');
+    if (currentAcceptsWorkOrder && workOrderId !== null && workOrderId !== '') {
+      resume.current.byGroup[shownGroup] = `${pathname}${search}`;
+    } else {
+      delete resume.current.byGroup[shownGroup];
+    }
+  }, [pathname, search, workerNo, shownGroup, currentAcceptsWorkOrder]);
+  /** 그 묶음에서 하던 작업 화면 — 없거나 이제 갈 수 없는 화면이면 `null`. */
+  const resumeOf = (group: PopScreenGroupKey): string | null => {
+    const address =
+      resume.current.workerNo === workerNo ? resume.current.byGroup[group] : undefined;
+    if (address === undefined) return null;
+    const path = address.split('?')[0];
+    return access.screens.some((screen) => screen.path === path) ? address : null;
+  };
 
   /*
    * 탭 줄 넘침 — 밀 때 · 줄이나 탭 폭(건수 표시)이 바뀔 때 다시 잰다. 1px 은 반올림 오차로 본다.
@@ -655,9 +691,16 @@ export const PopScreenNav = ({
                 /*
                  * 묶음을 누르면 그 묶음의 첫 화면(첫 탭)으로 간다(사용자 지시 2026-11-17) — 탭만
                  * 바꾸면 화면은 홈에 남아 무엇이 열렸는지 헷갈린다. 이미 그 묶음 화면이면 그대로 둔다.
+                 * 그 묶음에서 하던 작업 화면이 있으면 거기로 돌아간다(사용자 결정 2026-12-09).
                  */
+                if (shownGroup === group.key) return;
+                const back = resumeOf(group.key);
+                if (back !== null) {
+                  void navigate(back);
+                  return;
+                }
                 const first = group.screens[0];
-                if (shownGroup !== group.key && first !== undefined) go(first);
+                if (first !== undefined) go(first);
               }}
             >
               {GROUP_ICONS[group.key]}
