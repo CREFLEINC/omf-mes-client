@@ -24,20 +24,48 @@ export interface ReferenceNames {
   warehouse: ReferenceResolver;
   location: ReferenceResolver;
   item: ReferenceResolver;
+  /** 품목명. 잔액이 실어 오거나 품목을 되짚어 받은 것 — 아직 모르면 null. */
+  itemName: (id: number | null | undefined) => string | null;
   uom: ReferenceResolver;
 }
+
+/**
+ * 위치 표기 — 이름이 코드와 같으면 한 번만 적는다. 사람이 만든 위치는 이름을 따로 주지 않으면 코드가 이름이라
+ * 「RKW9-Z01-R001 (RKW9-Z01-R001)」처럼 같은 값이 두 번 나왔다(PDA 사용성 점검 2-5). 다르면 이름을 앞에 둔다 —
+ * 서버가 만든 위치는 「창고 전체」 같은 이름이 뜻이고 코드는 덧붙는 값이다.
+ */
+export const locationLabelOf = (code: string, name: string | null | undefined): string => {
+  const place = placeOf(code, name);
+
+  return place.sub === null ? place.main : `${place.main} (${place.sub})`;
+};
+
+/** 위치를 앞(크게) · 뒤(작게)로 가른다 — 이름이 코드와 다르면 이름이 앞, 코드가 뒤. 같으면 코드 하나. */
+export const placeOf = (
+  code: string,
+  name: string | null | undefined,
+): { main: string; sub: string | null } => {
+  const named = name?.trim() ?? '';
+
+  return named === '' || named === code ? { main: code, sub: null } : { main: named, sub: code };
+};
 
 export const lookupKeys = {
   item: (id: number) => ['material-location-item', id] as const,
   uoms: () => ['material-location-uoms'] as const,
 };
 
-const fetchItemCode = async (client: Client, itemId: number): Promise<string> => {
+interface ItemLabel {
+  itemCode: string;
+  itemName: string;
+}
+
+const fetchItem = async (client: Client, itemId: number): Promise<ItemLabel> => {
   const data = await runRequest(() =>
     client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
   );
 
-  return data.item.itemCode;
+  return { itemCode: data.item.itemCode, itemName: data.item.itemName };
 };
 
 /** 잔액이 실어 온 이름으로 푼다. 못 찾은 것과 값이 없는 것을 가른다. */
@@ -53,21 +81,23 @@ const fromLabels = (labels: Map<number, string>): ReferenceResolver => {
   };
 };
 
-const useItemNames = (ids: number[]): ReferenceResolver => {
+const useItemNames = (
+  ids: number[],
+): { code: ReferenceResolver; name: (id: number) => string | null } => {
   const { client } = useApiClient();
   const results = useQueries({
     queries: ids.map((id) => ({
       queryKey: lookupKeys.item(id),
-      queryFn: () => fetchItemCode(client, id),
+      queryFn: () => fetchItem(client, id),
     })),
   });
-  const byId = new Map<number, UseQueryResult<string>>(
+  const byId = new Map<number, UseQueryResult<ItemLabel>>(
     ids
       .map((id, index) => [id, results[index]] as const)
-      .filter((entry): entry is [number, UseQueryResult<string>] => entry[1] !== undefined),
+      .filter((entry): entry is [number, UseQueryResult<ItemLabel>] => entry[1] !== undefined),
   );
 
-  return (id) => {
+  const code: ReferenceResolver = (id) => {
     if (id === null || id === undefined) {
       return { kind: 'empty' };
     }
@@ -82,8 +112,12 @@ const useItemNames = (ids: number[]): ReferenceResolver => {
       return { kind: 'failed' };
     }
 
-    return result.data === undefined ? { kind: 'loading' } : { kind: 'named', label: result.data };
+    return result.data === undefined
+      ? { kind: 'loading' }
+      : { kind: 'named', label: result.data.itemCode };
   };
+
+  return { code, name: (id) => byId.get(id)?.data?.itemName ?? null };
 };
 
 const useUomNames = (enabled: boolean): ReferenceResolver => {
@@ -143,6 +177,7 @@ export const useReferenceNames = (
   const warehouseNames = new Map<number, string>();
   const locationLabels = new Map<number, string>();
   const itemCodes = new Map<number, string>();
+  const itemNames = new Map<number, string>();
 
   for (const balance of balances) {
     if (
@@ -160,13 +195,15 @@ export const useReferenceNames = (
       balance.locationCode !== null &&
       balance.locationCode !== undefined
     ) {
-      /* 코드만으로는 어느 자리인지 사람이 못 읽는다. 이름이 오면 함께 보인다. */
+      /* 코드만으로는 어느 위치인지 사람이 못 읽는다. 이름이 코드와 다르면 함께 보인다. */
       locationLabels.set(
         balance.locationId,
-        balance.locationName === null || balance.locationName === undefined
-          ? balance.locationCode
-          : `${balance.locationCode} (${balance.locationName})`,
+        locationLabelOf(balance.locationCode, balance.locationName),
       );
+    }
+
+    if (balance.itemName !== undefined) {
+      itemNames.set(balance.itemId, balance.itemName);
     }
 
     if (balance.itemCode !== undefined) {
@@ -196,8 +233,10 @@ export const useReferenceNames = (
     item: (id) => {
       const found = fromBalances(id);
 
-      return found.kind === 'unknown' ? fetchedItem(id) : found;
+      return found.kind === 'unknown' ? fetchedItem.code(id) : found;
     },
+    itemName: (id) =>
+      id === null || id === undefined ? null : (itemNames.get(id) ?? fetchedItem.name(id)),
     uom: useUomNames(scanned),
   };
 };

@@ -59,7 +59,7 @@ describe('참조 이름 해석', () => {
     const { result } = renderHookWithProviders(() => useReferenceNames([balance()]), { fetch });
 
     expect(result.current.warehouse(11)).toEqual({ kind: 'named', label: '1공장 자재창고' });
-    expect(result.current.location(21)).toEqual({ kind: 'named', label: 'A-01-03 (3단 선반)' });
+    expect(result.current.location(21)).toEqual({ kind: 'named', label: '3단 선반 (A-01-03)' });
     expect(result.current.item(31)).toEqual({ kind: 'named', label: 'ABC-123' });
 
     await waitFor(() => {
@@ -83,6 +83,18 @@ describe('참조 이름 해석', () => {
     expect(result.current.location(21)).toEqual({ kind: 'named', label: 'A-01-03' });
   });
 
+  /* 사람이 만든 위치는 이름을 따로 주지 않으면 코드가 이름이다 - 「A-01-03 (A-01-03)」로 두 번 적혔다(PDA 사용성 점검 2-5). */
+  it('위치 이름이 코드와 같으면 한 번만 적는다', () => {
+    const fetch = createStubFetch(allRoutes());
+
+    const { result } = renderHookWithProviders(
+      () => useReferenceNames([balance({ locationName: 'A-01-03' })]),
+      { fetch },
+    );
+
+    expect(result.current.location(21)).toEqual({ kind: 'named', label: 'A-01-03' });
+  });
+
   it('여러 위치에 나뉜 LOT은 위치마다 이름을 푼다', () => {
     const fetch = createStubFetch(allRoutes());
 
@@ -95,8 +107,8 @@ describe('참조 이름 해석', () => {
       { fetch },
     );
 
-    expect(result.current.location(22)).toEqual({ kind: 'named', label: 'B-02-01 (평치장)' });
-    expect(result.current.location(21)).toEqual({ kind: 'named', label: 'A-01-03 (3단 선반)' });
+    expect(result.current.location(22)).toEqual({ kind: 'named', label: '평치장 (B-02-01)' });
+    expect(result.current.location(21)).toEqual({ kind: 'named', label: '3단 선반 (A-01-03)' });
   });
 
   it('번호가 비면 부르지 않고 빈 값으로 둔다', () => {

@@ -1,68 +1,186 @@
+/*
+ * 자재 위치 확인 — 다른 화면과 같은 짜임이다: 맨 위 스캔 구역, 그 아래 스캔한 자재, 그 아래 위치 표
+ * (PDA 사용성 점검 2-5). 전에는 이 화면만 글자 칸 모양의 스캔 칸 · 위치마다 카드 · 바닥 단추였다.
+ */
 .material-location {
   display: flex;
   flex-direction: column;
-  height: 100%;
-}
-
-.material-location__body {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
   gap: var(--space-4, 16px);
   padding: var(--space-4, 16px);
-  overflow-y: auto;
-}
-
-/*
- * 넘치면 줄이지 말고 흐르게 한다. 본문 높이가 고정되면 글자 한 줄 말고는 속이 없는 것부터
- * 눌려, 버튼이 손가락으로 누를 수 없는 두께가 된다.
- */
-.material-location__body > * {
-  flex: none;
 }
 
 /* 세로 간격은 위 gap 하나로만 준다. 기본 여백이 남으면 그 위에 겹쳐 리듬이 두 배가 된다. */
-.material-location__body > p {
+.material-location > p {
   margin: 0;
+}
+
+.material-location__places {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+}
+
+.material-location__title {
+  margin: 0;
+  font: var(--type-title-sm);
+}
+
+.material-location__total {
+  margin-inline-start: var(--space-1, 4px);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.material-location__box {
+  overflow: hidden;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md, 12px);
+  background: var(--surface);
+}
+
+.material-location__table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--type-body-sm);
+}
+
+/* 스캔한 LOT 번호 - 카드 아래 한 줄. 식별 번호라 크게 · 굵게 세우지 않는다. */
+.material-location__lot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  margin: 0;
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  font-family: var(--font-mono, monospace);
+  letter-spacing: 0;
+}
+
+.material-location__lot > span:last-child {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.material-location__hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.material-location__table thead th {
+  height: 28px;
+  padding: 0 var(--space-2, 8px);
+  border-bottom: 1px solid var(--outline-variant);
+  background: var(--surface-container-low);
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.material-location__table thead th[data-align='end'] {
+  text-align: end;
+}
+
+/* 창고 이름 한 줄 — 그 아래 줄들이 이 창고의 위치다. */
+.material-location__warehouse th {
+  height: 32px;
+  padding: 0 var(--space-2, 8px);
+  border-bottom: 1px solid var(--surface-container-high);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  font-weight: 500;
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.material-location__table td {
+  height: 48px;
+  padding: 0 var(--space-2, 8px);
+  border-bottom: 1px solid var(--surface-container-high);
+  white-space: nowrap;
+}
+
+.material-location__table tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 /*
- * 다음 스캔은 바닥에 남는다. 흐름 안에 두면 결과가 길어질 때 화면 밖으로 밀려,
- * 다음 자재를 찍으려면 먼저 스크롤해야 한다.
+ * 위치가 이 화면의 답이다 — 이 칸만 크고 굵게, 남는 폭을 다 갖는다(수량 칸은 내용만큼만). 길면 글자를 줄여
+ * 한 줄에 다 보인다. 이름이 코드와 다른 위치는 이름이 앞에 크게, 코드가 뒤에 작게 선다(뒤는 자리가 없으면 줄인다).
  */
-.material-location__actions {
-  flex: none;
-  padding: var(--space-2, 8px) var(--space-4, 16px);
-}
-
-.material-location__actions button {
+.material-location__table td.material-location__place {
   width: 100%;
+  max-width: 0;
 }
 
-/* 마디 안에서 줄이 갈리면 라벨과 대조할 때 자릿수를 잘못 센다. 마디 사이에서 끊는다. */
-.material-location__lot-no {
+.material-location__place-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2, 8px);
+  min-width: 0;
+}
+
+.material-location__place-main {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: var(--type-title-sm);
   font-family: var(--font-mono, monospace);
-  overflow-wrap: anywhere;
+  font-weight: 600;
 }
 
-.material-location__quantities {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-2, 8px) var(--space-4, 16px);
-  margin: 0;
+/* 이름(「창고 전체」)은 코드가 아니라 본문 글꼴로 적는다 - 고정폭이면 한글 낱말 사이가 벌어진다. */
+.material-location__place-main--name {
+  font-family: inherit;
 }
 
-.material-location__quantities dt {
-  color: var(--on-surface-muted, inherit);
+.material-location__place-line small {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  font-family: var(--font-mono, monospace);
 }
 
-.material-location__quantities dd {
-  margin: 0;
-  text-align: right;
+.material-location__num {
+  width: 1%;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.material-location__num small {
+  margin-inline-start: 2px;
+  color: var(--on-surface-muted);
+  font-size: 10px;
+}
+
+/* 소진된 위치는 감추지 않고 흐리게 둔다 — 재고가 지나간 곳이다. */
+.material-location__table tr[data-depleted='true'] td {
+  color: var(--on-surface-muted);
+}
+
+.material-location__table tr[data-depleted='true'] .material-location__place-main {
+  font-weight: 400;
 }
 
 /* 마이너스 재고는 정상일 수 있어 오류색을 쓰지 않는다. 확인이 필요하다는 뜻만 준다. */
+.material-location__num[data-negative='true'],
 .material-location__negative {
   color: var(--semantic-warning);
+}
+
+.material-location__negative {
+  margin: 0;
+  font: var(--type-body-sm);
 }
