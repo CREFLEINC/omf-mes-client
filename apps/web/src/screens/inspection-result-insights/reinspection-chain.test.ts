@@ -10,6 +10,7 @@ const result = (
 ): InspectionResult => ({
   inspectionResultId,
   inspectionResultNo: `RESULT-${String(inspectionResultId)}`,
+  defects: [],
   inspectionRequestId: 100,
   inspectionRound: inspectionResultId,
   inspectedQty: 1,

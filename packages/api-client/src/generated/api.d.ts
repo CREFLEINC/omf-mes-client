@@ -52218,6 +52218,10 @@ export interface components {
        * @example true
        */
       rohsFlag?: boolean;
+      /**
+       * @description 이 기준의 불량코드 목록(상세 코드) — IQC · OQC 결과 입력 화면이 고를 코드를 좁히는 데만 쓰고 저장 검증에는 쓰지 않는다. 등록에서 빠지면 빈 목록, :copy 에서 빠지면 원본 기준의 목록을 옮긴다. 없는 코드 · 대분류 · 같은 코드 두 번은 400 defectCodeIds[i]. 최대 200. 근거: omf-mes-server#1278
+       */
+      defectCodeIds?: number[];
     };
     /** @description 검사기준 복사 요청 — 새 기준의 머리(검사기준 등록과 같은 칸)와 내용을 가져올 원본 버전. 근거: omf-all-around#255 */
     InspectionPlanCopy: components['schemas']['InspectionPlanCreate'] & {
@@ -52308,10 +52312,33 @@ export interface components {
        * @example true
        */
       rohsFlag?: boolean;
+      /**
+       * @description 이 기준의 불량코드 목록(상세 코드)을 통째로 바꾼다 — 빠지면 그대로, 빈 배열이면 모두 지운다. 목록은 버전이 아니라 기준에 붙는다. 400 defectCodeIds[i]. 근거: omf-mes-server#1278
+       */
+      defectCodeIds?: number[];
     };
     InspectionPlanDetailResponse: {
       inspectionPlan: components['schemas']['InspectionPlan'];
       editability: components['schemas']['Editability'];
+      /** @description 이 기준의 불량코드 목록 — 대분류 코드, 상세 코드 순. 사용 중지 코드도 싣는다(isActive). 근거: omf-mes-server#1278 */
+      defectCodes: components['schemas']['InspectionPlanDefectCode'][];
+    };
+    /** @description 검사 기준에 붙은 상세 불량코드 한 줄 — 대분류 이름을 함께 싣는다. 결과 입력 화면은 isActive 가 참인 줄만 고르게 한다. 근거: omf-mes-server#1278 */
+    InspectionPlanDefectCode: {
+      /** Format: int64 */
+      defectCodeId: number;
+      defectCode: string;
+      defectName: string;
+      nameKo?: string;
+      nameVi?: string;
+      /** Format: int64 */
+      parentDefectCodeId: number;
+      parentDefectCode: string;
+      parentDefectName: string;
+      parentNameKo?: string;
+      parentNameVi?: string;
+      /** @description 상세 코드의 사용 여부 — 사용 중지된 코드도 목록에 남는다 */
+      isActive: boolean;
     };
     /** @description 샘플 비율(%)이 정본이다(samplingRatio) — 확정 문구가 「샘플 비율(%)」이고 수량은 로트 크기를 알아야 나오는 파생값이라 두지 않는다(A-8). 2026-08-30 되살림. */
     InspectionPlanVersion: {
@@ -52528,6 +52555,8 @@ export interface components {
     InspectionPlanVersionDetailResponse: {
       inspectionPlanVersion: components['schemas']['InspectionPlanVersion'];
       editability: components['schemas']['Editability'];
+      /** @description 이 버전이 속한 기준의 불량코드 목록 — 버전마다 다르지 않다. 검사 의뢰의 inspectionPlanVersionId 로 받는다. 근거: omf-mes-server#1278 */
+      defectCodes: components['schemas']['InspectionPlanDefectCode'][];
     };
     /** @description 버전 목록은 기준당 소수라 페이지네이션을 두지 않는다(Routing Rev 목록과 같은 이유) */
     InspectionPlanVersionListResponse: {
@@ -72149,6 +72178,21 @@ export interface components {
        * @example 사출
        */
       processName?: string | null;
+      /** @description 이 결과에 붙은 불량 기록(불합격 사유) — IQC · 출하 OQC. 등록 순, 없으면 빈 배열. 근거: omf-mes-server#1280 */
+      defects: components['schemas']['InspectionResultDefect'][];
+    };
+    /** @description 검사 결과에 붙은 불량 기록 한 줄. 근거: omf-mes-server#1280 */
+    InspectionResultDefect: {
+      /** Format: int64 */
+      defectRecordId: number;
+      /** Format: int64 */
+      defectCodeId: number;
+      defectCode: string;
+      defectName: string;
+      nameKo?: string;
+      nameVi?: string;
+      defectQty: number;
+      defectDescription?: string;
     };
     /** @description 작성중 → 확정. ⭐ 이 순간 Lot Status 가 전이한다 — 독립 경로를 두지 않는다(결정 10 · B-8) */
     InspectionResultConfirm: {
@@ -72886,7 +72930,7 @@ export interface components {
       /** Format: date-time */
       occurredAt?: string | null;
     };
-    /** @description IQC 불합격 사유 한 줄 — 확정으로 태어나는 저장(오프라인 큐)이 결과와 함께 싣는다(서버 선행 · 장부 P-42). */
+    /** @description IQC · 출하 OQC 불합격 사유 한 줄 — 상세 코드만(대분류 · 사용 중지는 400). 출하 OQC 는 REJECTED 일 때만, 합계를 맞추지 않는다(omf-mes-server#1279 · #1280). */
     InspectionDefectInput: {
       /** Format: int64 */
       defectCodeId: number;
