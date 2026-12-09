@@ -41108,7 +41108,11 @@ body:has(
   overflow: auto;
 }
 
-/* 분포 제목 줄 — 고른 날 · [전체 기간 보기], 묶음 기준 붙임 단추. */
+/* 분포 제목 줄 — 고른 날 · [전체 기간 보기], 묶음 기준 붙임 단추는 오른쪽 끝(사용자 지시 2026-12-09). */
+.defect-distribution-head > .segmented {
+  margin-left: auto;
+}
+
 .defect-distribution-day {
   display: inline-flex;
   gap: var(--space-1);
