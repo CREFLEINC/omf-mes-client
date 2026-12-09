@@ -429,16 +429,17 @@ export const detailOf = (id: number): MaterialIssueRequestDetail => {
     id === 2
       ? [
           {
-            goodsIssueId: 91,
-            goodsIssueNo: 'SYN-GI-91',
+            goodsIssueId: 90,
+            goodsIssueNo: 'SYN-GI-90',
             issuedAt: '2026-11-03T07:20:00Z',
             received: true,
             shopfloorReceiptId: 81,
           },
+          /* 받지 않은 출고 — 도착 대기 91(한 줄 30 KG)과 같은 전표. */
           {
-            goodsIssueId: 92,
-            goodsIssueNo: 'SYN-GI-92',
-            issuedAt: '2026-11-04T10:05:00+07:00',
+            goodsIssueId: 91,
+            goodsIssueNo: 'SYN-GI-91',
+            issuedAt: '2026-11-05T01:10:00Z',
             received: false,
             shopfloorReceiptId: null,
           },
@@ -591,9 +592,9 @@ export const setupScreen = (options: SetupOptions = {}) => {
       match: (req) => isGet(req, '/logistics/material-issue-requests'),
       respond: (req) => {
         const query = new URL(req.url).searchParams;
-        /* 머리 숫자(활성 요청 수)는 한 건만 받는다 — 전체 수만 맞춘다. */
-        if (query.get('size') === '1') {
-          return jsonResponse({ items: [], page: { page: 1, size: 1, total: 3 } });
+        /* 도착 대기만 — 받지 않은 출고가 있는 요청(2)만. */
+        if (query.get('hasUnreceivedIssue') === 'true') {
+          return jsonResponse(page(REQUESTS.filter((row) => row.materialIssueRequestId === 2)));
         }
         return jsonResponse(page(REQUESTS));
       },

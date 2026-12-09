@@ -8,14 +8,6 @@ export const productionWarehouseReplenishment = {
   breadcrumb: { root: '구매 / 자재 관리', parent: '출고 관리' },
   plant: '공장',
   today: (date: string): string => `오늘 ${date}`,
-  views: {
-    label: '업무 구분',
-    request: '요청',
-    progress: '진행',
-    progressCount: (count: number): string => `진행 ${String(count)}`,
-    arrival: '도착 대기',
-    arrivalCount: (count: number): string => `도착 대기 ${String(count)}`,
-  },
   noProductionWarehouse: {
     title: '이 공장에는 생산 창고가 없어 쓸 수 없습니다',
     description:
@@ -46,23 +38,10 @@ export const productionWarehouseReplenishment = {
     datePlaceholder: '날짜 선택',
   },
   request: {
-    filterLabel: '조회 조건',
-    noManaged: '등록된 관리 품목이 없습니다.',
-    noManagedHint: '자동 보충 설정 탭에서 관리 품목을 등록할 수 있습니다.',
-    /* 왼쪽 관리 품목 목록 머리 — 관리 품목 보기(가용 · 출고 예정 · 쓸 수 있는 양)와 따로 둔다(#472 요청 화면 용어). */
-    managedColumns: {
-      usable: '가용 수량',
-      point: '보충 기준 수량',
-      target: '목표 재고 수량',
-    },
-    pickLabel: (itemCode: string): string => `${itemCode} 요청에 더하기`,
-    unpickLabel: (itemCode: string): string => `${itemCode} 요청에서 빼기`,
     title: '보충 요청 작성',
     lead: '자재 창고에 W/O 없이 자재를 요청합니다. 만들면 바로 자재 창고 피킹 목록에 나갑니다.',
     productionWarehouse: '생산 창고',
     warehousePlaceholder: '생산 창고를 선택하세요',
-    /** 생산 창고를 고르기 전 왼쪽 목록 자리(omf-all-around#474). */
-    warehouseFirst: '생산 창고를 선택하거나 오른쪽에서 품목을 선택하면 관리 품목이 표시됩니다.',
     /** 요청 품목이 있는데 생산 창고를 바꿀 때(omf-all-around#474). */
     warehouseChange: {
       title: '생산 창고 변경',
@@ -80,6 +59,9 @@ export const productionWarehouseReplenishment = {
       confirm: '선택',
     },
     remarks: '비고',
+    linesTitle: '요청 품목',
+    linesCount: (count: number): string => `${String(count)}건`,
+    cancel: '취소',
     columns: {
       item: '품목',
       source: '출고 창고',
@@ -122,7 +104,7 @@ export const productionWarehouseReplenishment = {
       skipped: (item: string, qty: string): string =>
         `${item}: 요청 ${qty}, 자재 창고에 남은 수량이 없습니다.`,
       close: '닫기',
-      toProgress: '진행에서 보기',
+      showRequest: '요청 보기',
     },
   },
   progress: {
@@ -134,6 +116,7 @@ export const productionWarehouseReplenishment = {
       status: '상태',
       periodFrom: '요청 시작일',
       periodTo: '요청 종료일',
+      unreceived: '도착 대기만',
     },
     columns: {
       requestNo: '요청번호',
@@ -151,14 +134,19 @@ export const productionWarehouseReplenishment = {
     },
     listLabel: '창고 보충 요청 목록',
     empty: '창고 보충 요청이 없습니다',
+    emptyUnreceived: '도착 대기 중인 요청이 없습니다',
+    pickLabel: (no: string): string => `${no} 상세 보기`,
+    /** 목록 제목 줄 「+ 보충 요청」 — 오른쪽 칸에 작성 양식을 연다. */
+    addTarget: '보충 요청',
     itemCount: (count: number): string => `${String(count)}품목`,
-    issuedPartial: '일부',
-    issuedFull: '전량',
     receipt: (received: number, issued: number): string => `${String(received)}/${String(issued)}`,
   },
   detail: {
     label: '창고 보충 요청 상세',
+    /** 고르기 전 오른쪽 칸. */
+    pickTitle: '요청을 선택하세요',
     head: {
+      origin: '구분',
       productionWarehouse: '생산 창고',
       destination: '도착',
       source: '출고 창고',
@@ -168,6 +156,7 @@ export const productionWarehouseReplenishment = {
     autoActor: '자동 보충',
     lines: {
       label: '요청 줄',
+      count: (count: number): string => `${String(count)}건`,
       itemCode: '품목코드',
       itemName: '품목명',
       requested: '요청',
@@ -185,6 +174,14 @@ export const productionWarehouseReplenishment = {
       receivedYes: '받음',
       receivedNo: '도착 대기',
       empty: '아직 나간 출고가 없습니다.',
+      count: (issued: number, waiting: number): string =>
+        waiting === 0
+          ? `${String(issued)}장`
+          : `${String(issued)}장 · 도착 대기 ${String(waiting)}장`,
+      elapsed: '경과',
+      action: '처리',
+      /** 받지 않은 출고 줄의 예외 수령(PDA 를 쓸 수 없을 때). */
+      receive: '수령',
     },
     history: '이력',
     historyFailed: '이력을 불러오지 못했습니다.',
@@ -319,44 +316,14 @@ export const productionWarehouseReplenishment = {
     emptyFiltered: '조건에 맞는 관리 품목이 없습니다',
   },
   arrival: {
-    filters: {
-      label: '도착 대기 조건',
-      productionWarehouse: '생산 창고',
-      periodFrom: '출고 시작일',
-      periodTo: '출고 종료일',
-    },
-    lead: '창고 보충 요청에서 나간 출고만 보입니다. 생산 현장으로 나간 출고는 모바일 생산창고 입고에서 받습니다.',
-    listLabel: '도착 대기 출고 목록',
-    columns: {
-      goodsIssueNo: '출고번호',
-      requestNo: '요청번호',
-      origin: '구분',
-      productionWarehouse: '생산 창고',
-      destination: '도착 위치',
-      itemLot: '품목, LOT',
-      qty: '출고 수량',
-      issuedAt: '출고일시',
-      elapsed: '경과일',
-      action: '처리',
-    },
-    lotCount: (item: string, count: number): string => `${item}, LOT ${String(count)}개`,
-    itemCount: (count: number): string => `${String(count)}품목`,
-    expand: (no: string): string => `${no} 품목 펼치기`,
     elapsed: (days: number): string => `${String(days)}일`,
-    receiveOne: '수령 처리',
-    sort: {
-      toDesc: '출고일시 내림차순 정렬',
-      toAsc: '출고일시 오름차순 정렬',
-      toNone: '출고일시 정렬 해제',
-    },
     /*
-     * 목록 제목 옆 ⓘ 말풍선(omf-all-around#472 · 사용자 정정 2026-12-08) — 수령은 현장 PDA 가 원칙, 관리 웹은 예외.
+     * 「도착 대기만」 · 상세 출고 전표 옆 ⓘ 말풍선(omf-all-around#472 · 사용자 정정 2026-12-08) — 수령은 현장 PDA 가 원칙, 관리 웹은 예외.
      * 한 문장은 한 줄로 보이게 문장 사이를 줄바꿈으로 나눈다.
      */
     pdaNote:
       '수령은 현장 PDA에서 처리합니다.\nPDA 사용이 불가한 경우에만 관리 웹에서 수령해주세요.',
     footNote: '출고 때 재고는 이미 생산 창고에 들어왔습니다.\n수령은 도착을 기록합니다.',
-    empty: '받을 출고가 없습니다',
   },
   receiveDialog: {
     /** 창 제목 — 출고번호는 옆에 흐리게 따로 둔다(시안 2026-12-08). */

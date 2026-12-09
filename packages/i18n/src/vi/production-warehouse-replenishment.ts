@@ -9,14 +9,6 @@ export const productionWarehouseReplenishment: Translated<
   breadcrumb: { root: 'Mua hàng / Quản lý vật tư', parent: 'Quản lý xuất kho' },
   plant: 'Nhà máy',
   today: (date: string): string => `Hôm nay ${date}`,
-  views: {
-    label: 'Phân loại nghiệp vụ',
-    request: 'Yêu cầu',
-    progress: 'Đang xử lý',
-    progressCount: (count: number): string => `Đang xử lý ${String(count)}`,
-    arrival: 'Chờ hàng đến',
-    arrivalCount: (count: number): string => `Chờ hàng đến ${String(count)}`,
-  },
   noProductionWarehouse: {
     title: 'Nhà máy này không có kho sản xuất nên không dùng được',
     description:
@@ -45,21 +37,10 @@ export const productionWarehouseReplenishment: Translated<
     datePlaceholder: 'Chọn ngày',
   },
   request: {
-    filterLabel: 'Điều kiện tra cứu',
-    noManaged: 'Chưa có mặt hàng quản lý nào được đăng ký.',
-    noManagedHint: 'Có thể đăng ký mặt hàng quản lý ở tab Cài đặt bổ sung tự động.',
-    managedColumns: {
-      usable: 'Số lượng khả dụng',
-      point: 'Số lượng chuẩn bổ sung',
-      target: 'Số lượng tồn kho mục tiêu',
-    },
-    pickLabel: (itemCode: string): string => `${itemCode} thêm vào yêu cầu`,
-    unpickLabel: (itemCode: string): string => `${itemCode} bỏ khỏi yêu cầu`,
     title: 'Lập yêu cầu bổ sung',
     lead: 'Yêu cầu vật tư từ kho vật tư mà không cần W/O. Khi tạo, yêu cầu được đưa ngay vào danh sách lấy hàng của kho vật tư.',
     productionWarehouse: 'Kho sản xuất',
     warehousePlaceholder: 'Chọn kho sản xuất',
-    warehouseFirst: 'Chọn kho sản xuất hoặc chọn mặt hàng bên phải để hiển thị mặt hàng quản lý.',
     warehouseChange: {
       title: 'Đổi kho sản xuất',
       body: 'Đổi kho sản xuất sẽ xóa toàn bộ mặt hàng yêu cầu đã nhập.',
@@ -75,6 +56,9 @@ export const productionWarehouseReplenishment: Translated<
       confirm: 'Chọn',
     },
     remarks: 'Ghi chú',
+    linesTitle: 'Mặt hàng yêu cầu',
+    linesCount: (count: number): string => `${String(count)} dòng`,
+    cancel: 'Hủy',
     columns: {
       item: 'Mặt hàng',
       source: 'Kho xuất',
@@ -117,7 +101,7 @@ export const productionWarehouseReplenishment: Translated<
       skipped: (item: string, qty: string): string =>
         `${item}: yêu cầu ${qty}, kho vật tư không còn số lượng.`,
       close: 'Đóng',
-      toProgress: 'Xem ở đang xử lý',
+      showRequest: 'Xem yêu cầu',
     },
   },
   progress: {
@@ -129,6 +113,7 @@ export const productionWarehouseReplenishment: Translated<
       status: 'Trạng thái',
       periodFrom: 'Từ ngày yêu cầu',
       periodTo: 'Đến ngày yêu cầu',
+      unreceived: 'Chỉ chờ hàng đến',
     },
     columns: {
       requestNo: 'Số yêu cầu',
@@ -146,14 +131,17 @@ export const productionWarehouseReplenishment: Translated<
     },
     listLabel: 'Danh sách yêu cầu bổ sung kho',
     empty: 'Không có yêu cầu bổ sung kho',
+    emptyUnreceived: 'Không có yêu cầu đang chờ hàng đến',
+    pickLabel: (no: string): string => `Xem chi tiết ${no}`,
+    addTarget: 'Yêu cầu bổ sung',
     itemCount: (count: number): string => `${String(count)} mặt hàng`,
-    issuedPartial: 'Một phần',
-    issuedFull: 'Toàn bộ',
     receipt: (received: number, issued: number): string => `${String(received)}/${String(issued)}`,
   },
   detail: {
     label: 'Chi tiết yêu cầu bổ sung kho',
+    pickTitle: 'Hãy chọn yêu cầu',
     head: {
+      origin: 'Phân loại',
       productionWarehouse: 'Kho sản xuất',
       destination: 'Nơi đến',
       source: 'Kho xuất',
@@ -163,6 +151,7 @@ export const productionWarehouseReplenishment: Translated<
     autoActor: 'Bổ sung tự động',
     lines: {
       label: 'Dòng yêu cầu',
+      count: (count: number): string => `${String(count)} dòng`,
       itemCode: 'Mã mặt hàng',
       itemName: 'Tên mặt hàng',
       requested: 'Yêu cầu',
@@ -180,6 +169,13 @@ export const productionWarehouseReplenishment: Translated<
       receivedYes: 'Đã nhận',
       receivedNo: 'Chờ hàng đến',
       empty: 'Chưa có phiếu xuất kho.',
+      count: (issued: number, waiting: number): string =>
+        waiting === 0
+          ? `${String(issued)} phiếu`
+          : `${String(issued)} phiếu · chờ hàng đến ${String(waiting)} phiếu`,
+      elapsed: 'Đã qua',
+      action: 'Xử lý',
+      receive: 'Nhận',
     },
     history: 'Lịch sử',
     historyFailed: 'Không tải được lịch sử.',
@@ -312,40 +308,10 @@ export const productionWarehouseReplenishment: Translated<
     emptyFiltered: 'Không có mặt hàng quản lý phù hợp điều kiện',
   },
   arrival: {
-    filters: {
-      label: 'Điều kiện chờ hàng đến',
-      productionWarehouse: 'Kho sản xuất',
-      periodFrom: 'Từ ngày xuất',
-      periodTo: 'Đến ngày xuất',
-    },
-    lead: 'Chỉ hiển thị phiếu xuất từ yêu cầu bổ sung kho. Phiếu xuất ra hiện trường sản xuất được nhận ở màn hình nhập kho sản xuất trên di động.',
-    listLabel: 'Danh sách phiếu xuất chờ hàng đến',
-    columns: {
-      goodsIssueNo: 'Số phiếu xuất',
-      requestNo: 'Số yêu cầu',
-      origin: 'Phân loại',
-      productionWarehouse: 'Kho sản xuất',
-      destination: 'Vị trí đến',
-      itemLot: 'Mặt hàng, LOT',
-      qty: 'Số lượng xuất',
-      issuedAt: 'Thời điểm xuất',
-      elapsed: 'Số ngày',
-      action: 'Xử lý',
-    },
-    lotCount: (item: string, count: number): string => `${item}, ${String(count)} LOT`,
-    itemCount: (count: number): string => `${String(count)} mặt hàng`,
-    expand: (no: string): string => `Mở mặt hàng của ${no}`,
     elapsed: (days: number): string => `${String(days)} ngày`,
-    receiveOne: 'Xử lý nhận',
-    sort: {
-      toDesc: 'Sắp xếp ngày giờ xuất giảm dần',
-      toAsc: 'Sắp xếp ngày giờ xuất tăng dần',
-      toNone: 'Bỏ sắp xếp ngày giờ xuất',
-    },
     pdaNote:
       'Việc nhận được xử lý tại hiện trường bằng PDA.\nChỉ nhận trên web quản lý khi không thể dùng PDA.',
     footNote: 'Tồn kho đã vào kho sản xuất khi xuất.\nViệc nhận chỉ ghi nhận hàng đã đến.',
-    empty: 'Không có phiếu xuất cần nhận',
   },
   receiveDialog: {
     title: 'Nhận vật tư',

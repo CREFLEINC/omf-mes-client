@@ -16,10 +16,10 @@ import type {
 import {
   toArrivalQuery,
   toItemQuery,
-  toProgressQuery,
+  toRequestQuery,
   type ArrivalFilters,
   type ItemFilters,
-  type ProgressFilters,
+  type RequestFilters,
 } from './filters';
 import {
   toDetailView,
@@ -50,8 +50,8 @@ export const replenishmentKeys = {
     ['production-warehouse-replenishment', 'plant-managed', plantId] as const,
   items: (plantId: number, filters: ItemFilters, page: number, size: number = PAGE_SIZE) =>
     ['production-warehouse-replenishment', 'items', plantId, filters, page, size] as const,
-  progress: (plantId: number, filters: ProgressFilters, page: number, size: number = PAGE_SIZE) =>
-    ['production-warehouse-replenishment', 'progress', plantId, filters, page, size] as const,
+  requests: (plantId: number, filters: RequestFilters, page: number, size: number = PAGE_SIZE) =>
+    ['production-warehouse-replenishment', 'requests', plantId, filters, page, size] as const,
   arrivals: (plantId: number, filters: ArrivalFilters, page: number, size: number = PAGE_SIZE) =>
     ['production-warehouse-replenishment', 'arrivals', plantId, filters, page, size] as const,
   varianceReasons: ['production-warehouse-replenishment', 'variance-reasons'] as const,
@@ -59,7 +59,6 @@ export const replenishmentKeys = {
     ['production-warehouse-replenishment', 'location', locationId] as const,
   runs: (plantId: number, from: string) =>
     ['production-warehouse-replenishment', 'runs', plantId, from] as const,
-  counts: (plantId: number) => ['production-warehouse-replenishment', 'counts', plantId] as const,
   detail: (id: number) => ['production-warehouse-replenishment', 'detail', id] as const,
   history: (id: number) => ['production-warehouse-replenishment', 'history', id] as const,
   closeReasons: ['production-warehouse-replenishment', 'close-reasons'] as const,
@@ -293,9 +292,9 @@ export const useItemList = (
   });
 };
 
-export const useProgressList = (
+export const useRequestList = (
   plantId: number | null,
-  filters: ProgressFilters,
+  filters: RequestFilters,
   page: number,
   enabled: boolean,
   /** 한 쪽 건수 — 쪽 크기 선택(10 · 20 · 50 · #360). 기본은 종전대로 50. */
@@ -303,59 +302,17 @@ export const useProgressList = (
 ): UseQueryResult<{ items: ReplenishmentRequestView[]; page: PageMeta }> => {
   const { client } = useApiClient();
   return useQuery({
-    queryKey: replenishmentKeys.progress(plantId ?? 0, filters, page, size),
+    queryKey: replenishmentKeys.requests(plantId ?? 0, filters, page, size),
     enabled: enabled && plantId !== null,
     queryFn: async () => {
       const data = await runRequest(() =>
         client.GET('/logistics/material-issue-requests', {
-          params: { query: toProgressQuery(plantId ?? 0, filters, page, size) },
+          params: { query: toRequestQuery(plantId ?? 0, filters, page, size) },
         }),
       );
       return {
         items: data.items.map(toRequestView),
         page: data.page,
-      };
-    },
-  });
-};
-
-export interface HeaderCounts {
-  /** 활성 창고 보충 요청 수(배포, 진행 중). */
-  active: number;
-  /** 미수령 출고 전표 수(도착 대기). */
-  arrivals: number;
-}
-
-/** 보기 이름 옆 숫자(screens/W-02-12.md 「머리」) — 한 건만 받아 전체 수를 읽는다. */
-export const useHeaderCounts = (plantId: number | null): UseQueryResult<HeaderCounts> => {
-  const { client } = useApiClient();
-  return useQuery({
-    queryKey: replenishmentKeys.counts(plantId ?? 0),
-    enabled: plantId !== null,
-    queryFn: async () => {
-      const [active, arrivals] = await Promise.all([
-        runRequest(() =>
-          client.GET('/logistics/material-issue-requests', {
-            params: {
-              query: {
-                requestTypeCode: 'REPLENISHMENT',
-                plantId: plantId ?? 0,
-                replenishmentStatus: ['DISPATCHED', 'IN_PROGRESS'],
-                page: 1,
-                size: 1,
-              },
-            },
-          }),
-        ),
-        runRequest(() =>
-          client.GET('/logistics/replenishment-requests/arrivals', {
-            params: { query: { plantId: plantId ?? 0, page: 1, size: 1 } },
-          }),
-        ),
-      ]);
-      return {
-        active: active.page.total,
-        arrivals: arrivals.page.total,
       };
     },
   });
@@ -434,18 +391,21 @@ export const useCloseReasons = (): UseQueryResult<CloseReasons> => {
   });
 };
 
-/** 도착 대기 — 창고 보충 요청에서 나간 `POSTED` 출고 중 수령이 없는 것(계약 §2). */
+/**
+ * 도착 대기 출고 — 창고 보충 요청에서 나간 `POSTED` 출고 중 수령이 없는 것(계약 §2). 상세의 출고 전표 줄이 경과 일수와 [수령]
+ * 창의 줄(품목 · LOT · 수량)을 여기서 찾는다 — 요청 상세의 출고 전표에는 줄이 없다.
+ */
 export const useArrivalList = (
   plantId: number | null,
   filters: ArrivalFilters,
   page: number,
-  /** 한 쪽 건수 — 쪽 크기 선택(10 · 20 · 50 · #360). 기본은 종전대로 50. */
   size: number = PAGE_SIZE,
+  enabled = true,
 ): UseQueryResult<{ items: ReplenishmentArrival[]; page: PageMeta }> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: replenishmentKeys.arrivals(plantId ?? 0, filters, page, size),
-    enabled: plantId !== null,
+    enabled: enabled && plantId !== null,
     /* 모바일 생산창고 입고에서 받은 전표가 바로 빠지게 — 열 때마다 새로 받는다. */
     staleTime: 0,
     refetchOnMount: 'always',
