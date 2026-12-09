@@ -17,7 +17,7 @@ describe('readFilters', () => {
 
   it('조건을 읽는다', () => {
     const params = new URLSearchParams(
-      'customer=8201&from=2026-08-01&to=2026-08-31&unassigned=true',
+      'customer=8201&from=2026-08-01&to=2026-08-31&unassigned=true&cancelled=true',
     );
 
     expect(readFilters(params)).toEqual({
@@ -25,6 +25,7 @@ describe('readFilters', () => {
       orderDateFrom: '2026-08-01',
       orderDateTo: '2026-08-31',
       unassignedOnly: true,
+      includeCancelled: true,
     });
   });
 
@@ -97,7 +98,13 @@ describe('toSearchParams', () => {
 
   it('조건·쪽·대상을 함께 싣는다', () => {
     const params = toSearchParams(
-      { customer: '8201', orderDateFrom: '2026-08-01', orderDateTo: '', unassignedOnly: true },
+      {
+        customer: '8201',
+        orderDateFrom: '2026-08-01',
+        orderDateTo: '',
+        unassignedOnly: true,
+        includeCancelled: true,
+      },
       2,
       { kind: 'order', salesOrderId: 8101, mode: 'fromOrder' },
     );
@@ -106,6 +113,7 @@ describe('toSearchParams', () => {
     expect(params.get('from')).toBe('2026-08-01');
     expect(params.get('to')).toBeNull();
     expect(params.get('unassigned')).toBe('true');
+    expect(params.get('cancelled')).toBe('true');
     expect(params.get('page')).toBe('2');
     expect(params.get('so')).toBe('8101');
   });
@@ -125,13 +133,18 @@ describe('toSearchParams', () => {
 });
 
 describe('toSourceFilterQuery', () => {
-  it('채운 조건만 싣는다', () => {
-    expect(toSourceFilterQuery(EMPTY_FILTERS)).toEqual({});
+  it('채운 조건만 싣고, 처음에는 취소된 S/O 를 뺀다', () => {
+    expect(toSourceFilterQuery(EMPTY_FILTERS)).toEqual({ excludeCancelled: true });
+  });
+
+  it('취소 포함을 켜면 빼는 조건을 싣지 않는다', () => {
+    expect(toSourceFilterQuery({ ...EMPTY_FILTERS, includeCancelled: true })).toEqual({});
   });
 
   it('고객 번호를 숫자로 옮긴다', () => {
     expect(toSourceFilterQuery({ ...EMPTY_FILTERS, customer: '8201' })).toEqual({
       customerId: 8201,
+      excludeCancelled: true,
     });
   });
 

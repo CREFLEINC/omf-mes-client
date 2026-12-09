@@ -6,6 +6,7 @@ import type { AssignmentMode } from './types';
  *
  * 계획이 정한 필터는 셋이다 — 고객·주문일(범위)·미편성만. 지시서 번호 검색(`q`)과 상태 필터는
  * 이번 슬라이스에 없다(작업 슬라이스 「filters.ts — 좌측 3필터 쿼리」).
+ * 여기에 「취소 포함」을 더한다 — 취소된 S/O 는 처음에 숨기고 켜면 보인다(사용자 지시 2026-12-10).
  *
  * 이 화면이 소유한다 — 다른 화면 슬라이스의 같은 이름 파일을 참조하지 않는다.
  */
@@ -15,6 +16,8 @@ export interface SourceFilters {
   orderDateFrom: string;
   orderDateTo: string;
   unassignedOnly: boolean;
+  /** 취소된 S/O 도 보인다. 꺼짐(기본)이면 숨긴다. */
+  includeCancelled: boolean;
 }
 
 export const EMPTY_FILTERS: SourceFilters = {
@@ -22,6 +25,7 @@ export const EMPTY_FILTERS: SourceFilters = {
   orderDateFrom: '',
   orderDateTo: '',
   unassignedOnly: false,
+  includeCancelled: false,
 };
 
 const URL_KEYS = {
@@ -29,6 +33,7 @@ const URL_KEYS = {
   orderDateFrom: 'from',
   orderDateTo: 'to',
   unassignedOnly: 'unassigned',
+  includeCancelled: 'cancelled',
 } as const satisfies Record<keyof SourceFilters, string>;
 
 const PAGE_KEY = 'page';
@@ -53,6 +58,7 @@ export const readFilters = (params: URLSearchParams): SourceFilters => ({
   orderDateFrom: params.get(URL_KEYS.orderDateFrom) ?? '',
   orderDateTo: params.get(URL_KEYS.orderDateTo) ?? '',
   unassignedOnly: params.get(URL_KEYS.unassignedOnly) === 'true',
+  includeCancelled: params.get(URL_KEYS.includeCancelled) === 'true',
 });
 
 export const readPage = (params: URLSearchParams): number => {
@@ -87,7 +93,7 @@ export const targetModeOf = (target: SourceTarget): AssignmentMode | null =>
 
 /**
  * 조건·쪽 전체를 주소로 옮긴다. **빈 조건은 키 자체를 두지 않는다.**
- * **기본값은 적지 않는다** — 첫 쪽 · 미편성만 꺼짐.
+ * **기본값은 적지 않는다** — 첫 쪽 · 미편성만 꺼짐 · 취소 숨김.
  * **`TARGET_KEYS`를 만들지 않는다** — 조건이 바뀌어도 편성 중인 대상은 유지된다(위 설명).
  */
 export const toSearchParams = (
@@ -108,6 +114,7 @@ export const toSearchParams = (
   }
 
   if (filters.unassignedOnly) next.set(URL_KEYS.unassignedOnly, 'true');
+  if (filters.includeCancelled) next.set(URL_KEYS.includeCancelled, 'true');
   if (page > 1) next.set(PAGE_KEY, String(page));
 
   if (target.kind === 'order') next.set(TARGET_KEYS.salesOrder, String(target.salesOrderId));
@@ -122,6 +129,12 @@ export interface SourceFilterQuery {
   orderDateFrom?: string;
   orderDateTo?: string;
   unassignedOnly?: boolean;
+  /**
+   * 취소된 S/O 를 뺀다 — **계약 사본에 아직 없다**(서버 요청 2026-12-10). 서버의 취소 판정은 응답
+   * `shipStatusCode === 'CANCELLED'` 와 같다. 계약 가드는 계약 밖 질의를 막지 않아, 서버가 모르는 동안에는
+   * 무시되고 취소 S/O 도 보일 뿐이다. 계약에 실리면 이 칸을 걷고 계약 타입을 따른다.
+   */
+  excludeCancelled?: boolean;
 }
 
 export const toSourceFilterQuery = (filters: SourceFilters): SourceFilterQuery => {
@@ -132,6 +145,8 @@ export const toSourceFilterQuery = (filters: SourceFilters): SourceFilterQuery =
     ...(filters.orderDateFrom === '' ? {} : { orderDateFrom: filters.orderDateFrom }),
     ...(filters.orderDateTo === '' ? {} : { orderDateTo: filters.orderDateTo }),
     ...(filters.unassignedOnly ? { unassignedOnly: true } : {}),
+    /* 화면에서 거르지 않는다 — 쪽 나누기와 전체 건수가 어긋난다. 서버가 DB 조건으로 거른다. */
+    ...(filters.includeCancelled ? {} : { excludeCancelled: true }),
   };
 };
 

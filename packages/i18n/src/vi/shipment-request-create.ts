@@ -14,6 +14,7 @@ export const shipmentRequestCreate: Translated<typeof ko.shipmentRequestCreate> 
     periodFrom: 'Từ ngày đặt hàng',
     periodTo: 'Đến ngày đặt hàng',
     unassignedOnly: 'Chỉ chưa lập lệnh',
+    includeCancelled: 'Gồm đơn đã hủy',
     search: 'Tra cứu',
     reset: 'Đặt lại',
     all: 'Tất cả',

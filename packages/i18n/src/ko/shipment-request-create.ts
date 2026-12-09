@@ -18,6 +18,8 @@ export const shipmentRequestCreate = {
     periodFrom: '주문 시작일',
     periodTo: '주문 종료일',
     unassignedOnly: '미편성만',
+    /** 끄면(기본) 취소된 S/O 를 숨긴다(사용자 지시 2026-12-10). */
+    includeCancelled: '취소 포함',
     search: '조회',
     reset: '초기화',
     all: '전체',
