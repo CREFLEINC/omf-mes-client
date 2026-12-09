@@ -37,7 +37,7 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
       reason: 'Lý do chưa thể chốt cuối cùng',
       finalized: 'Chốt cuối cùng',
     },
-    empty: (view: string) => `Không có LOT nhập hàng 「${view}」.`,
+    empty: (view: string) => `Không có LOT nhập hàng «${view}».`,
     open: (inboundLotNo: string) => `Mở ${inboundLotNo}`,
     separator: ' · ',
     readyChip: 'Chờ duyệt chốt',

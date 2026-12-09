@@ -26,7 +26,7 @@ export const inspectionSheetPrint = {
   stepColumn: 'Công đoạn',
   itemNo: 'Số hạng mục',
   item: 'Hạng mục kiểm tra',
-  judgment: 'Kết quả phán định',
+  judgment: 'Kết quả đánh giá',
   full: 'Toàn bộ',
   sample: 'Rút mẫu',
   sign: 'Ký tên',

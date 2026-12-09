@@ -68,7 +68,7 @@ export const goodsReceipt: Translated<typeof ko.goodsReceipt> = {
     lineReferencesFailed:
       'Không tải được tên mặt hàng, đơn vị, LOT vật tư và nhà máy. Lý do sẽ hiện ở chỗ của tên.',
     lineReferencesTruncated:
-      'Thông tin chưa xác nhận có thể hiện 「Không xác định」; đó không phải lỗi của giá trị thực.',
+      'Thông tin chưa xác nhận có thể hiện «Không xác định»; đó không phải lỗi của giá trị thực.',
     postOptionsFailed: 'Không tải được danh sách chọn kho nhập và vị trí cất hàng.',
     lineNoLot: 'Chưa tạo LOT vật tư.',
     lineQtyNotPositive: 'Số lượng nhập phải lớn hơn 0 mới chọn được.',
@@ -168,7 +168,7 @@ export const goodsReceipt: Translated<typeof ko.goodsReceipt> = {
       pendingTitle: 'Chưa có kết quả kiểm tra đầu vào IQC nên không thể nhập kho.',
       pendingBody:
         'Hãy đánh giá ở màn hình kiểm tra đầu vào IQC trước. Đạt thì nhập kho được; không đạt thì xử lý xong mới tiếp tục.',
-      otherTitle: (status: string) => `LOT đang ở trạng thái 「${status}」 nên không thể nhập kho.`,
+      otherTitle: (status: string) => `LOT đang ở trạng thái «${status}» nên không thể nhập kho.`,
       otherBody: 'Hãy đưa LOT về bình thường ở màn hình xử lý rồi nhập kho.',
       goToIqc: 'Đi tới kiểm tra đầu vào IQC',
     },
@@ -258,7 +258,7 @@ export const goodsReceipt: Translated<typeof ko.goodsReceipt> = {
       hint: {
         loading: 'Đang tải phiếu nhập hàng.',
         info: 'Hãy chọn kho nhập và vị trí xếp kho.',
-        ready: 'Kiểm tra nội dung rồi nhấn 「Xử lý nhập kho」.',
+        ready: 'Kiểm tra nội dung rồi nhấn «Xử lý nhập kho».',
         gated: 'LOT này hiện chưa thể nhập kho.',
         done: 'Đã tạo phiếu nhập kho. Đóng cửa sổ để dòng LOT chuyển sang bước tiếp theo.',
       },

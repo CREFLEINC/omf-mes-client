@@ -55,7 +55,7 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
     ],
     waitingTitle: 'LOT quản lý vật tư chờ nhập',
     waitingEmpty: 'Không có LOT quản lý vật tư nào đang chờ nhập.',
-    waitingEmptyHint: 'Hãy tạo bằng 「Tạo LOT quản lý vật tư」.',
+    waitingEmptyHint: 'Hãy tạo bằng «Tạo LOT quản lý vật tư».',
     receivedChip: (count: number) => `Đã nhập ${count} · thẻ Phát hành lại`,
     pickPair: 'Hãy chọn nhà cung cấp · mặt hàng ở bên trái.',
     reprintTitle: 'Phát hành lại',
@@ -120,7 +120,7 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
   bar: {
     label: 'Thao tác',
     printedNote: (count: number) =>
-      `${count} nhãn đã in thì hãy chọn lý do ở thẻ 「Phát hành lại」 rồi in lại`,
+      `${count} nhãn đã in thì hãy chọn lý do ở thẻ «Phát hành lại» rồi in lại`,
     selectAll: 'Chọn tất cả',
     selectAllReprint: (count: number) => `Chọn tất cả (${count})`,
     voidIdle: 'Hủy',
@@ -161,7 +161,7 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
         'Giấy nhãn quá nhỏ, nội dung không vừa. Hãy đổi sang giấy nhãn từ 100×50 trở lên rồi phát hành lại',
       other: 'Lát nữa hãy phát hành lại',
       stopped: 'Có thể phát hành tiếp các nhãn còn lại',
-      needsReason: 'Hãy chọn lý do ở thẻ 「Phát hành lại」 rồi in lại',
+      needsReason: 'Hãy chọn lý do ở thẻ «Phát hành lại» rồi in lại',
     },
   },
   device: {
@@ -173,7 +173,7 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
     choose: 'Chọn máy in',
     shellOnly: 'Chỉ chọn được máy in trên bản cài đặt.',
     storedMissing: (name: string) =>
-      `Không tìm thấy máy in đã lưu 「${name}」 nên sẽ in bằng máy in mặc định.`,
+      `Không tìm thấy máy in đã lưu «${name}» nên sẽ in bằng máy in mặc định.`,
     none: 'Không có máy in nào dùng được.',
     unknown: 'Không kiểm tra được trạng thái máy in.',
     retry: 'Kiểm tra lại',
@@ -184,8 +184,8 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
     reasonsFailed: 'Không tải được lý do phát hành lại.',
     action: (count: number) => `In lại ${count} nhãn`,
     actionIdle: 'In lại',
-    notFound: (code: string) => `「${code}」 — không có trong LOT đã in 2 tuần gần đây.`,
-    lotBlocked: (status: string) => `LOT 「Nhập ${status}」 không in lại được`,
+    notFound: (code: string) => `«${code}» — không có trong LOT đã in 2 tuần gần đây.`,
+    lotBlocked: (status: string) => `LOT «Nhập ${status}» không in lại được`,
     lotStatus: { DEFECTIVE: 'Lỗi', SCRAPPED: 'Hủy' } as Record<string, string | undefined>,
   },
   batch: {
@@ -255,7 +255,7 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
     listTitle: 'Nhà cung cấp · mặt hàng',
     scanLabel: 'Quét số LOT · tìm nhà cung cấp/mặt hàng',
     scanClear: 'Xóa',
-    findResult: (q: string, suppliers: number) => `Tìm 「${q}」: ${suppliers} nhà cung cấp`,
+    findResult: (q: string, suppliers: number) => `Tìm «${q}»: ${suppliers} nhà cung cấp`,
     scanManual: 'Số LOT quản lý vật tư hoặc mã/tên nhà cung cấp, mặt hàng',
     tabsLabel: 'Trạng thái LOT quản lý vật tư',
     tabs: {
@@ -429,7 +429,7 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
       empty: 'Không có P/O cần phát hành. Sẽ hiện khi có đơn đặt hàng.',
       noMatch: 'Không có P/O cần tìm.',
       viewLabel: 'Danh sách bên trái',
-      findResult: (q: string, count: number) => `Tìm 「${q}」: ${count} P/O`,
+      findResult: (q: string, count: number) => `Tìm «${q}»: ${count} P/O`,
       noPoHint: 'Vật tư nhập không có P/O: chọn mặt hàng từ nhà cung cấp để tạo',
       toSuppliers: 'Tìm theo nhà cung cấp',
       pickPo: 'Hãy chọn P/O. Chọn P/O sẽ mở các mặt hàng đặt.',

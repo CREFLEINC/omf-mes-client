@@ -7,7 +7,7 @@ export const popShipmentComplete = {
     manualLabel: 'Số lệnh xuất hàng',
     search: 'Tìm lệnh xuất hàng',
     idleTitle: 'Hãy quét QR của lệnh xuất hàng',
-    idleHint: 'Nếu không có QR, hãy tìm bằng 「Tìm lệnh xuất hàng」.',
+    idleHint: 'Nếu không có QR, hãy tìm bằng «Tìm lệnh xuất hàng».',
     looking: 'Đang mở lệnh xuất hàng.',
     notCode: (value: string): string =>
       `Đây không phải mã lệnh xuất hàng. Giá trị đã đọc: ${value}. Hãy quét QR của lệnh, không phải nhãn LOT.`,
@@ -53,7 +53,7 @@ export const popShipmentComplete = {
     },
     HELD: {
       title: 'Có LOT đang tạm giữ',
-      hint: 'Hãy hoàn tất phán định tại màn hình kiểm tra xuất hàng OQC.',
+      hint: 'Hãy hoàn tất đánh giá tại màn hình kiểm tra xuất hàng OQC.',
     },
     SALES_ORDER_LINE_CANCELLED: {
       title: 'Có dòng đơn bán hàng đã bị hủy trên ERP',
@@ -91,11 +91,11 @@ export const popShipmentComplete = {
       `${String(count)} LOT bị loại do thay thế: ${lots}. Không tính vào lô xuất hàng.`,
     replacedLot: (lotNo: string, judgment: string | null): string =>
       judgment === null ? lotNo : `${lotNo} (${judgment})`,
-    caption: 'LOT đã lấy và phán định OQC',
+    caption: 'LOT đã lấy và đánh giá OQC',
     columns: {
       lotNo: 'Số LOT',
       qty: 'SL',
-      oqc: 'Phán định OQC',
+      oqc: 'Đánh giá OQC',
       managementCode: 'Mã quản lý xuất hàng',
     },
     oqc: {

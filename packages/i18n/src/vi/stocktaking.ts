@@ -165,7 +165,7 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     inProgressChip: 'Đang tiến hành',
     savedToast: 'Đã lưu số lượng kiểm kê.',
     noCountsTitle: 'Kho này chưa có kiểm kê',
-    noCountsDescription: 'Bắt đầu bằng [Mở kiểm kê] trong menu 「Thao tác tồn kho」.',
+    noCountsDescription: 'Bắt đầu bằng [Mở kiểm kê] trong menu «Thao tác tồn kho».',
     closeReasons: {
       COUNT_REMAINING: (remaining: number): string =>
         `Còn ${String(remaining)} mục chưa kiểm kê nên không thể chốt.`,

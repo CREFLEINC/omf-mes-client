@@ -78,7 +78,7 @@ export const iqcInspection: Translated<typeof ko.iqcInspection> = {
     },
     level: {
       saveFailed:
-        'Không thể chỉ định mức kiểm tra. Vui lòng mở tiêu chuẩn IQC của mặt hàng này trong Quản lý tiêu chuẩn kiểm tra và chỉ định tại 「Sửa thông tin cơ bản」.',
+        'Không thể chỉ định mức kiểm tra. Vui lòng mở tiêu chuẩn IQC của mặt hàng này trong Quản lý tiêu chuẩn kiểm tra và chỉ định tại «Sửa thông tin cơ bản».',
       unset: 'Chưa chỉ định',
       loadFailed: 'Không tải được',
       set: 'Chỉ định',
@@ -99,7 +99,7 @@ export const iqcInspection: Translated<typeof ko.iqcInspection> = {
     judgmentDetailCancel: 'Hủy',
     judgmentDetailDone: 'Xong',
     confirmDialog: {
-      title: 'Xác nhận phán định?',
+      title: 'Xác nhận đánh giá?',
       irreversible: 'Sau khi xác nhận sẽ không thể sửa.',
       cancel: 'Hủy',
     },
@@ -163,10 +163,10 @@ export const iqcInspection: Translated<typeof ko.iqcInspection> = {
     confirmNote: 'Sau khi xác nhận đánh giá, không thể sửa.',
     confirmBlockedByTotals: 'Tổng số lượng phải khớp với số lượng kiểm tra.',
     workerNotLinked:
-      'Tài khoản này chưa liên kết người lao động nên không lưu được phán định. Hãy liên kết người lao động.',
+      'Tài khoản này chưa liên kết người lao động nên không lưu được đánh giá. Hãy liên kết người lao động.',
     followUp: {
       title: 'LOT không đạt · Không thể kiểm tra lại',
-      body: 'LOT đã xác nhận không đạt thì không thể kiểm tra lại. Vui lòng phán định ở mục xử lý không phù hợp bên dưới hoặc trả hàng nhà cung cấp.',
+      body: 'LOT đã xác nhận không đạt thì không thể kiểm tra lại. Vui lòng đánh giá ở mục xử lý không phù hợp bên dưới hoặc trả hàng nhà cung cấp.',
       toSupplierReturn: 'Trả hàng nhà cung cấp',
       noNonconformance:
         'Không tìm thấy sự không phù hợp đang chờ xử lý. Vui lòng trả hàng nhà cung cấp.',
@@ -300,12 +300,12 @@ export const iqcInspection: Translated<typeof ko.iqcInspection> = {
     calibrationExpired: 'Hết hạn hiệu chuẩn',
     valueLabel: (itemName: string, sampleNo: number): string =>
       `Kết quả đo ${itemName} lần ${String(sampleNo)}`,
-    judgmentLabel: (itemName: string): string => `Phán định ${itemName}`,
+    judgmentLabel: (itemName: string): string => `Đánh giá ${itemName}`,
     selectPlaceholder: 'Chọn',
     blockedInvalid: 'Kết quả theo hạng mục kiểm tra có giá trị đo không phải là số.',
     blockedIncomplete:
-      'Với hạng mục không tự động phán định, nếu đã nhập giá trị đo hãy chọn phán định (OK/NG).',
-    blockedRequired: 'Cần nhập đủ phán định của các hạng mục bắt buộc để xác nhận.',
+      'Với hạng mục không tự động đánh giá, nếu đã nhập giá trị đo hãy chọn đánh giá (OK/NG).',
+    blockedRequired: 'Cần nhập đủ đánh giá của các hạng mục bắt buộc để xác nhận.',
     blockedUnsaved: 'Vui lòng lưu tạm kết quả theo hạng mục kiểm tra trước.',
   },
 

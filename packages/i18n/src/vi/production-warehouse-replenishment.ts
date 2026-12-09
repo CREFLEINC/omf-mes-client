@@ -459,7 +459,7 @@ export const productionWarehouseReplenishment: Translated<
     productionWarehousePlaceholder: 'Chọn kho sản xuất',
     pointPlaceholder: 'Hãy nhập số lượng chuẩn bổ sung',
     targetPlaceholder: 'Hãy nhập số lượng tồn kho mục tiêu',
-    help: 'Khi số lượng khả dụng ở kho sản xuất (tồn kho hiện tại − số lượng dự kiến xuất) nhỏ hơn số lượng chuẩn bổ sung, đến giờ chạy sẽ yêu cầu 「số lượng tồn kho mục tiêu − số lượng khả dụng」.',
+    help: 'Khi số lượng khả dụng ở kho sản xuất (tồn kho hiện tại − số lượng dự kiến xuất) nhỏ hơn số lượng chuẩn bổ sung, đến giờ chạy sẽ yêu cầu «số lượng tồn kho mục tiêu − số lượng khả dụng».',
     required: 'Hãy điền các ô trống',
     delete: 'Xóa',
     cancel: 'Hủy',

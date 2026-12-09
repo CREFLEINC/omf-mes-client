@@ -4,7 +4,7 @@ import type { Translated } from './translated';
 /** W-04-03 OQC 출하검사 판정. 저장은 한 번이고 되돌릴 수 없다 — 번복은 재검사 회차다. */
 export const oqcInspection: Translated<typeof ko.oqcInspection> = {
   title: 'OQC (kiểm tra xuất hàng) tra cứu · đánh giá',
-  kind: { label: 'Phân loại', inspection: 'Kiểm tra OQC', request: 'Yêu cầu phán định' },
+  kind: { label: 'Phân loại', inspection: 'Kiểm tra OQC', request: 'Yêu cầu đánh giá' },
   breadcrumbRoot: 'Chất lượng',
 
   queue: {
@@ -276,7 +276,7 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
   shipment: {
     queue: {
       pickedLotsColumn: 'LOT đã lấy',
-      judgmentColumn: 'Phán định LOT',
+      judgmentColumn: 'Đánh giá LOT',
       pickedLots: (count: number): string => `${String(count)} LOT`,
       noLots: 'Không có',
     },
@@ -311,12 +311,11 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
     targetPicked: (target: string, picked: string, uom: string): string =>
       `${target} / ${picked} ${uom}`,
     over: (qty: string): string => `Vượt ${qty}`,
-    note: 'Phán định được xác nhận khi「Hoàn tất xuất hàng」 trên POP. Không có nút xác nhận. Trước đó vẫn có thể thêm hoặc sửa kết quả, và kết quả cuối cùng liên kết với mỗi LOT là phán định của LOT đó.',
+    note: 'Đánh giá được xác nhận khi «Hoàn tất xuất hàng» trên POP. Không có nút xác nhận. Trước đó vẫn có thể thêm hoặc sửa kết quả, và kết quả cuối cùng liên kết với mỗi LOT là đánh giá của LOT đó.',
     skipped: 'Yêu cầu này đã đóng do bỏ qua OQC.',
     skippedMore:
       'Mọi LOT đã lấy được coi là thông qua, kể cả LOT lấy sau khi bỏ qua (bao gồm LOT thay thế).',
-    completed:
-      'Phán định đã được xác nhận khi hoàn tất xuất hàng. Không thể thêm hoặc sửa kết quả.',
+    completed: 'Đánh giá đã được xác nhận khi hoàn tất xuất hàng. Không thể thêm hoặc sửa kết quả.',
     lots: {
       title: 'LOT đã lấy',
       count: (count: number): string => `(${String(count)})`,
@@ -326,7 +325,7 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
         lotNo: 'Số LOT',
         qty: 'SL đã lấy',
         portions: 'Kho · Vị trí',
-        judgment: 'Phán định',
+        judgment: 'Đánh giá',
         applied: 'Lần áp dụng',
       },
       applied: (seqNo: number): string => `Lần ${String(seqNo)}`,
@@ -340,7 +339,7 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
         nonconformanceNo: string | null,
       ): string =>
         `${judgment} · Thay thế trên PDA ${at} ${worker}${nonconformanceNo === null ? '' : ` · Không phù hợp ${nonconformanceNo}`}`,
-      replacedFallback: 'Đã thay thế trên PDA nên không còn là đối tượng phán định.',
+      replacedFallback: 'Đã thay thế trên PDA nên không còn là đối tượng đánh giá.',
       portion: (warehouse: string, location: string | null, qty: string): string =>
         location === null ? `${warehouse} ${qty}` : `${warehouse} ${location} ${qty}`,
       emptyTitle: 'Chưa có LOT nào được lấy.',
@@ -357,7 +356,7 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
       addBlocked: 'Chưa có LOT nào được lấy nên không thể thêm kết quả.',
       columns: {
         seq: 'Lần kiểm tra',
-        judgment: 'Phán định',
+        judgment: 'Đánh giá',
         matched: 'LOT áp dụng',
         inspector: 'Người kiểm tra',
         inspectedAt: 'Thời điểm kiểm tra',
@@ -378,10 +377,10 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
       selectAll: 'Chọn tất cả',
       selectNone: 'Bỏ chọn tất cả',
       alsoMatched: (seqNos: string): string => `Cũng liên kết với lần ${seqNos}`,
-      judgmentHeading: 'Phán định',
+      judgmentHeading: 'Đánh giá',
       reasonHeading: 'Lý do kiểm tra lại',
       reasonHelp:
-        'Kết quả này thay đổi phán định của các LOT đã lấy bên dưới. Hãy chọn lý do kiểm tra lại.',
+        'Kết quả này thay đổi đánh giá của các LOT đã lấy bên dưới. Hãy chọn lý do kiểm tra lại.',
       reasonLine: (lotNo: string, seqNo: number, before: string, after: string): string =>
         `LOT ${lotNo}: lần ${String(seqNo)} ${before} → lần này ${after}`,
       reasonPlaceholder: 'Chọn lý do kiểm tra lại',
@@ -389,7 +388,7 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
       ruleErrors: {
         MATCHED_LOT_REQUIRED: 'Hãy chọn ít nhất 1 LOT đã lấy',
         REINSPECTION_REASON_REQUIRED:
-          'Kết quả này thay đổi phán định Không đạt hoặc Giữ lại. Hãy chọn lý do kiểm tra lại',
+          'Kết quả này thay đổi đánh giá Không đạt hoặc Giữ lại. Hãy chọn lý do kiểm tra lại',
       },
       cancel: 'Hủy',
       save: 'Gửi',
@@ -397,11 +396,11 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
       updated: (seqNo: number): string => `Đã sửa kết quả kiểm tra lần ${String(seqNo)}.`,
       loading: 'Đang tải kết quả',
       confirmedByShipment:
-        'Phán định đã được xác nhận khi hoàn tất xuất hàng nên không thể ghi kết quả.',
+        'Đánh giá đã được xác nhận khi hoàn tất xuất hàng nên không thể ghi kết quả.',
       saveFailed: 'Không lưu được kết quả.',
       planVersionNote:
         'Tiêu chuẩn kiểm tra đã thay đổi được áp dụng từ các phiếu kiểm tra xuất hàng phát hành mới. Các phiếu đã phát hành áp dụng tiêu chuẩn tại thời điểm phát hành.',
-      noPlan: 'Không có tiêu chuẩn kiểm tra được áp dụng. Chỉ nhập phán định tổng hợp.',
+      noPlan: 'Không có tiêu chuẩn kiểm tra được áp dụng. Chỉ nhập đánh giá tổng hợp.',
       inspectedQtyHint: 'Là tổng số lượng các LOT đã lấy hàng được ghép.',
     },
   },

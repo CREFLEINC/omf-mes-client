@@ -65,7 +65,7 @@ export const screenPatterns: Translated<typeof ko.screenPatterns> = {
     pickReason: 'Hãy chọn một mục trong danh sách',
     searching: 'Đang tìm',
     empty: (term: string): string =>
-      term === '' ? 'Không có kết quả' : `Không có kết quả cho 「${term}」`,
+      term === '' ? 'Không có kết quả' : `Không có kết quả cho «${term}»`,
     failed: 'Không tải được danh sách. Hãy tìm lại.',
   },
   dateTimeField: {

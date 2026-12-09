@@ -138,7 +138,7 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
     already: 'Phiếu này đã hoàn tất xuất kho',
     alreadyBy: (name: string, time: string) => `${name}, ${time}`,
     toList: 'Về danh sách',
-    confirmRequired: 'Xuất kho không có dữ liệu lấy hàng phải bấm 「Đã kiểm tra」',
+    confirmRequired: 'Xuất kho không có dữ liệu lấy hàng phải bấm «Đã kiểm tra»',
     failed: 'Không xuất kho được. Hãy bấm lại.',
     previewLoading: 'Đang kiểm tra danh sách xuất kho.',
     previewFailed: 'Không đọc được danh sách xuất kho. Hãy bấm lại.',

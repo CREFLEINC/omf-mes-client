@@ -132,10 +132,10 @@ export const inspectionSheet = {
       remarks: 'Ghi chú',
     },
     steps: 'Kiểm tra theo công đoạn',
-    stepsCaption: 'Phán định và chữ ký theo công đoạn',
+    stepsCaption: 'Đánh giá và chữ ký theo công đoạn',
     stepColumns: {
       step: 'Công đoạn',
-      judgment: 'Phán định',
+      judgment: 'Đánh giá',
       inspector: 'Người kiểm tra',
       inspectedAt: 'Thời điểm kiểm tra',
       signRequired: 'Cần ký',
@@ -146,7 +146,7 @@ export const inspectionSheet = {
     signRequiredYes: 'Cần',
     signRequiredNo: 'Không cần',
     oqc: '(màn hình kiểm tra xuất hàng)',
-    items: (name: string) => `Phán định hạng mục ${name}`,
+    items: (name: string) => `Đánh giá hạng mục ${name}`,
     stepDetail: {
       button: 'Xem chi tiết',
       open: (name: string): string => `Xem chi tiết ${name}`,
@@ -157,7 +157,7 @@ export const inspectionSheet = {
       code: 'Số hạng mục',
       name: 'Hạng mục kiểm tra',
       method: 'Toàn bộ/Rút mẫu',
-      judgment: 'Phán định',
+      judgment: 'Đánh giá',
     },
     methods: { FULL: 'Toàn bộ', SAMPLE: 'Rút mẫu' } as Record<string, string>,
     ngs: 'Ghi NG · sửa · kiểm tra lại',
@@ -199,7 +199,7 @@ export const inspectionSheet = {
     blockedUnsigned: (steps: string): string =>
       `Còn công đoạn cần ký nên chưa thể phê duyệt · xác nhận: ${steps}`,
     blockedNg: (steps: string): string =>
-      `Có công đoạn phán định cuối NG nên chưa thể phê duyệt · xác nhận: ${steps}`,
+      `Có công đoạn đánh giá cuối NG nên chưa thể phê duyệt · xác nhận: ${steps}`,
     signed: (step: string) => `Đã ký ${step}.`,
     approved: 'Đã phê duyệt.',
     checked: 'Đã xác nhận.',

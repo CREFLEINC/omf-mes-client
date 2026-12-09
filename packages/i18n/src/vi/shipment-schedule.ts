@@ -137,26 +137,26 @@ export const shipmentSchedule: Translated<typeof ko.shipmentSchedule> = {
       completedBy: 'Hoàn tất',
     },
     noPickingWarehouse: 'Chưa có',
-    popOnly: 'Việc hoàn tất xuất hàng chỉ thực hiện trên POP 「Hoàn tất xuất hàng」.',
+    popOnly: 'Việc hoàn tất xuất hàng chỉ thực hiện trên POP «Hoàn tất xuất hàng».',
     completed: (shipmentNo: string, completedAt: string): string =>
-      `Đã hoàn tất xuất hàng trên POP (${shipmentNo}, ${completedAt}). Trừ tồn kho và số lượng đã xuất của đơn bán hàng đã được ghi cùng lúc. Mã quản lý xuất hàng không thể sửa nữa. Yêu cầu hủy được trình ở 「Lịch sử xuất hàng」.`,
+      `Đã hoàn tất xuất hàng trên POP (${shipmentNo}, ${completedAt}). Trừ tồn kho và số lượng đã xuất của đơn bán hàng đã được ghi cùng lúc. Mã quản lý xuất hàng không thể sửa nữa. Yêu cầu hủy được trình ở «Lịch sử xuất hàng».`,
     shipmentLink: (shipmentNo: string): string => `${shipmentNo} → Lịch sử xuất hàng`,
     completedBy: (at: string, terminal: string, worker: string): string =>
       `${at}, ${terminal}, ${worker}`,
     codeLocked: 'Sau khi hoàn tất xuất hàng thì không thể sửa mã quản lý xuất hàng',
     noLotsBanner:
-      'Chưa lấy LOT nào. Quét nhãn LOT ở PDA 「Lấy hàng thành phẩm」 thì LOT sẽ hiện ở đây.',
+      'Chưa lấy LOT nào. Quét nhãn LOT ở PDA «Lấy hàng thành phẩm» thì LOT sẽ hiện ở đây.',
     remainingTitle: (count: number): string =>
       `Còn ${String(count)} việc trước khi hoàn tất xuất hàng`,
     blockers: {
       PICKING_SHORT: (lineNo: string): string =>
-        `Lấy hàng chưa đủ: dòng ${lineNo}. Hãy quét thêm LOT ở màn hình PDA 「Lấy hàng thành phẩm」.`,
+        `Lấy hàng chưa đủ: dòng ${lineNo}. Hãy quét thêm LOT ở màn hình PDA «Lấy hàng thành phẩm».`,
       NOT_INSPECTED: (lotNo: string): string =>
-        `Chưa kiểm tra: LOT ${lotNo}. Hãy ghép LOT này vào một kết quả OQC và nhập phán định.`,
+        `Chưa kiểm tra: LOT ${lotNo}. Hãy ghép LOT này vào một kết quả OQC và nhập đánh giá.`,
       REJECTED: (lotNo: string): string =>
         `Không đạt: LOT ${lotNo}. Hãy dùng [Thay thế] trên PDA để loại LOT này và lấy LOT khác.`,
       HELD: (lotNo: string): string =>
-        `Tạm giữ: LOT ${lotNo}. Hãy đổi phán định bằng kết quả kiểm tra lại OQC, nếu không đạt thì thay thế.`,
+        `Tạm giữ: LOT ${lotNo}. Hãy đổi đánh giá bằng kết quả kiểm tra lại OQC, nếu không đạt thì thay thế.`,
       SALES_ORDER_LINE_CANCELLED: (lineNo: string): string =>
         `Dòng đơn bán hàng đã hủy: dòng đơn bán hàng của dòng ${lineNo} đã bị hủy trên ERP. Hãy liên hệ người phụ trách.`,
       ALREADY_COMPLETED: 'Lệnh xuất hàng này đã hoàn tất xuất hàng.',
@@ -195,7 +195,7 @@ export const shipmentSchedule: Translated<typeof ko.shipmentSchedule> = {
       qty: 'Số lượng',
       portions: 'Phần theo kho, vị trí',
       status: 'Trạng thái',
-      oqc: 'Phán định OQC',
+      oqc: 'Đánh giá OQC',
       code: 'Mã quản lý xuất hàng',
       picked: 'Lấy hàng, thay thế',
     },
@@ -253,7 +253,7 @@ export const shipmentSchedule: Translated<typeof ko.shipmentSchedule> = {
     pickTitle: 'Hãy chọn lệnh xuất hàng',
     pickHint: 'Nhấn một dòng ở danh sách bên trái để xem mặt hàng và LOT đã lấy.',
     pickedTarget: 'Đã lấy / Mục tiêu',
-    noLotsHint: 'Quét nhãn LOT ở PDA 「Lấy hàng thành phẩm」 thì LOT sẽ hiện ở đây.',
+    noLotsHint: 'Quét nhãn LOT ở PDA «Lấy hàng thành phẩm» thì LOT sẽ hiện ở đây.',
     readiness: 'Sẵn sàng xuất',
     overHint: (qty: string): string => `Đã lấy vượt mục tiêu ${qty}`,
     chipErp: (value: string): string => `Gửi ERP: ${value}`,
@@ -270,7 +270,7 @@ export const shipmentSchedule: Translated<typeof ko.shipmentSchedule> = {
     check: {
       remaining: (count: number): string => `Còn ${String(count)} việc`,
       ready: 'Sẵn sàng hoàn tất xuất hàng',
-      readyNote: 'Quét lệnh xuất hàng ở POP 「Hoàn tất xuất hàng」 là xong',
+      readyNote: 'Quét lệnh xuất hàng ở POP «Hoàn tất xuất hàng» là xong',
       completed: 'Đã xuất hàng',
       completedItem: 'Đã ghi trừ tồn kho, số lượng xuất theo đơn',
       completedNote: 'Yêu cầu hủy ở tab [Xuất hàng]',
@@ -325,7 +325,7 @@ export const shipmentSchedule: Translated<typeof ko.shipmentSchedule> = {
   print: {
     title: 'Lệnh xuất hàng',
     qrLabel: 'QR mã lệnh xuất hàng',
-    scanHint: 'Hãy quét QR này ở màn hình POP 「Hoàn tất xuất hàng」.',
+    scanHint: 'Hãy quét QR này ở màn hình POP «Hoàn tất xuất hàng».',
     shipmentRequestNo: 'Số lệnh xuất hàng',
     customer: 'Khách hàng',
     shipToPartner: 'Nơi giao hàng',
@@ -363,7 +363,7 @@ export const shipmentSchedule: Translated<typeof ko.shipmentSchedule> = {
     printedAt: (value: string): string => `In lúc ${value}`,
     printedByValue: (at: string, user: string): string => `${at}, Web quản trị ${user}`,
     footnote:
-      'Quét QR ở trên tại POP 「Hoàn tất xuất hàng」 thì lệnh xuất hàng này sẽ mở ra. Có hoàn tất được hay không sẽ do trạng thái lệnh xuất hàng lúc đó quyết định.',
+      'Quét QR ở trên tại POP «Hoàn tất xuất hàng» thì lệnh xuất hàng này sẽ mở ra. Có hoàn tất được hay không sẽ do trạng thái lệnh xuất hàng lúc đó quyết định.',
   },
   bu012: {
     businessUnit: 'Đơn vị kinh doanh',

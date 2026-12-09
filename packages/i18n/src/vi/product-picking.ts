@@ -134,7 +134,7 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     LOT_SPLIT_UNCONFIRMED: 'LOT chưa xác nhận tách',
     SEMI_FINISHED_LOT: 'LOT bán thành phẩm không thể xuất hàng',
     splitUnconfirmedDetail:
-      'LOT đã tách trên POP nhưng chưa xác nhận trên PDA 「Xác nhận tách LOT」. Hãy quét hai nhãn để xác nhận rồi quét lại',
+      'LOT đã tách trên POP nhưng chưa xác nhận trên PDA «Xác nhận tách LOT». Hãy quét hai nhãn để xác nhận rồi quét lại',
     notFound: 'Không phải LOT của nhà máy này',
     notFoundDetail: 'Hãy kiểm tra số và quét lại',
     failed: 'Không ghi nhận được việc lấy hàng',
@@ -236,7 +236,7 @@ export const productPicking: Translated<typeof ko.productPicking> = {
   qr: {
     title: 'Mã phiếu xuất hàng',
     label: (no: string) => `QR phiếu xuất hàng ${no}`,
-    guide: 'Hãy đưa vào máy quét ở màn hình POP 「Hoàn tất xuất hàng」',
+    guide: 'Hãy đưa vào máy quét ở màn hình POP «Hoàn tất xuất hàng»',
     guideDetail: 'Chỉ hoàn tất xuất hàng trên POP',
     blockedTitle: 'Chưa thể hoàn tất',
     close: 'Đóng',

@@ -18,14 +18,14 @@ export const inspectionHistory = {
   round: (round: number): string => `Lần ${String(round)}`,
   quantities: (accepted: number, rejected: number, held: number): string =>
     `Đạt ${String(accepted)} · Không đạt ${String(rejected)} · Tạm giữ ${String(held)}`,
-  judgment: (code: string): string => `Phán định ${code}`,
+  judgment: (code: string): string => `Đánh giá ${code}`,
   lotStatus: (lotNo: string, from: string, to: string): string => `${lotNo} ${from} → ${to}`,
   by: (name: string): string => `Người xử lý ${name}`,
   columns: {
     round: 'Lần',
     at: 'Thời gian kiểm tra',
     actor: 'Người kiểm tra',
-    judgment: 'Phán định',
+    judgment: 'Đánh giá',
     event: 'Phân loại',
     note: 'Ghi chú',
   },

@@ -465,7 +465,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       createdBy: (at: string, by: string): string => (by === '' ? at : `${at} · ${by}`),
       cancel: 'Hủy bỏ',
       cancelOf: (kind: string, lot: string): string => `Hủy bỏ mục ${kind} ${lot}`,
-      note: 'Trả tại xưởng và chuyển lệnh đăng ký trên POP cũng hiện ở đây. Nhập trả về kho chỉ hiện ở cột 「Trả về kho」 của bảng LOT.',
+      note: 'Trả tại xưởng và chuyển lệnh đăng ký trên POP cũng hiện ở đây. Nhập trả về kho chỉ hiện ở cột «Trả về kho» của bảng LOT.',
     },
     adjust: {
       workOrder: 'Lệnh SX',
@@ -529,9 +529,9 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
         title: 'Xác nhận tồn kho',
         body: 'Không xác nhận được tồn kho thực tế. Bạn vẫn muốn đăng ký?',
         detail: (lot: string, available: string, qty: string): string =>
-          `${lot} có thể dùng ${available}, bổ sung ${qty}. Khi đăng ký, tồn kho không bị trừ (kể cả phần đang có) và chỉ lưu với trạng thái 「Chưa xác nhận tồn kho」.`,
+          `${lot} có thể dùng ${available}, bổ sung ${qty}. Khi đăng ký, tồn kho không bị trừ (kể cả phần đang có) và chỉ lưu với trạng thái «Chưa xác nhận tồn kho».`,
         detailUnknown: (lot: string, qty: string): string =>
-          `${lot} bổ sung ${qty}. Khi đăng ký, tồn kho không bị trừ (kể cả phần đang có) và chỉ lưu với trạng thái 「Chưa xác nhận tồn kho」.`,
+          `${lot} bổ sung ${qty}. Khi đăng ký, tồn kho không bị trừ (kể cả phần đang có) và chỉ lưu với trạng thái «Chưa xác nhận tồn kho».`,
         cancel: 'Quay lại',
         confirm: 'Đăng ký',
       },
@@ -540,7 +540,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
         fillPosted: (qty: string): string =>
           `Hoàn lại ${qty} tồn kho đã trừ (ghi hoàn theo ngày nghiệp vụ gốc).`,
         fillUnconfirmed: 'Bổ sung chưa xác nhận tồn kho chỉ hủy bỏ bản ghi.',
-        keep: 'Mục đã hủy bỏ không bị xóa mà vẫn hiện là 「Đã hủy bỏ」.',
+        keep: 'Mục đã hủy bỏ không bị xóa mà vẫn hiện là «Đã hủy bỏ».',
         close: 'Đóng',
         confirm: 'Hủy bỏ mục',
         failed: 'Không hủy bỏ được. Hãy thử lại.',
@@ -582,7 +582,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     success: (workOrderNo: string): string => `Đã chốt cuối ${workOrderNo}.`,
     closeAndFinalize: 'Đóng và chốt cuối',
     closeAndFinalizeBlocked:
-      'Đối chiếu không khớp nên không thể 「Đóng và chốt cuối」. Vẫn đóng lệnh sản xuất được; sau khi đóng, hãy điều chỉnh ở phần chốt cuối.',
+      'Đối chiếu không khớp nên không thể «Đóng và chốt cuối». Vẫn đóng lệnh sản xuất được; sau khi đóng, hãy điều chỉnh ở phần chốt cuối.',
     closeAndFinalizeNote: 'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa.',
     wipReconcile: {
       title: 'Đối chiếu bán thành phẩm',

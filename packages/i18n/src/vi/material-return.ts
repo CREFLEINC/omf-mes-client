@@ -10,7 +10,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     manualLabel: 'Số LOT vật tư',
     byWorkOrder: 'Không có nhãn · Tìm theo W/O',
     looking: 'Đang tìm LOT.',
-    notFound: (lotNo: string) => `Không có LOT 「${lotNo}」 tại nhà máy này. Hãy kiểm tra nhãn.`,
+    notFound: (lotNo: string) => `Không có LOT «${lotNo}» tại nhà máy này. Hãy kiểm tra nhãn.`,
     lookupFailed: 'Không đọc được LOT. Hãy kiểm tra kết nối rồi quét lại.',
     destination: (warehouse: string) =>
       `Nơi nhận: khu chờ cất của kho sản xuất đã xuất LOT (kho này: ${warehouse})`,
@@ -101,7 +101,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     loading: 'Đang tải.',
     loadFailed: 'Không tải được danh sách. Hãy kiểm tra kết nối rồi mở lại.',
     emptyWorkOrders: 'Không có W/O nào còn số lượng để trả.',
-    emptySearch: (query: string) => `Không có W/O nào chứa 「${query}」.`,
+    emptySearch: (query: string) => `Không có W/O nào chứa «${query}».`,
     emptyLots: 'Không có LOT nào của W/O này còn số lượng để trả.',
     next: 'Tiếp',
   },
@@ -155,9 +155,9 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     sending: 'Đang gửi…',
     locationAt: (code: string, warehouse: string) => `${code} · ${warehouse}`,
     locationNotFound: (code: string) =>
-      `Không tìm thấy vị trí 「${code}」. Hãy kiểm tra nhãn vị trí.`,
+      `Không tìm thấy vị trí «${code}». Hãy kiểm tra nhãn vị trí.`,
     locationNotProduction: (code: string) =>
-      `「${code}」 không phải vị trí của kho sản xuất. Chỉ nhận vị trí thuộc kho sản xuất.`,
+      `«${code}» không phải vị trí của kho sản xuất. Chỉ nhận vị trí thuộc kho sản xuất.`,
     locationLookupFailed:
       'Không đọc được vị trí. Hãy kiểm tra kết nối hoặc nhấn «Nhận vào khu chờ cất».',
     locationLookupCaution: 'Có thể nhận bằng «Nhận vào khu chờ cất».',

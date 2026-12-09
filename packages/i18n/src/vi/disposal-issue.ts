@@ -140,7 +140,7 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
     lineReferencesFailed:
       'Không tải được tên mặt hàng, đơn vị, LOT vật tư và vị trí. Lý do sẽ hiện ở chỗ của tên.',
     lineReferencesTruncated:
-      'Danh sách tên mặt hàng, đơn vị, LOT vật tư và vị trí chỉ về một phần. 「Không xác định」 ở chỗ của tên có thể không phải là giá trị sai mà là chưa có trong danh sách này.',
+      'Danh sách tên mặt hàng, đơn vị, LOT vật tư và vị trí chỉ về một phần. «Không xác định» ở chỗ của tên có thể không phải là giá trị sai mà là chưa có trong danh sách này.',
     lineMissingValues:
       'Dòng này thiếu các giá trị cần cho việc hủy (mặt hàng, LOT vật tư, đơn vị, vị trí).',
     lineQtyNotPositive: 'Số lượng nhập kho từ 0 trở xuống nên không có gì để hủy.',
@@ -276,13 +276,13 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
     createdTitle: (goodsIssueNo: string): string => `Đã tạo phiếu yêu cầu hủy ${goodsIssueNo}`,
     submittedTitle: (goodsIssueNo: string): string => `Đã trình ${goodsIssueNo} lên phê duyệt`,
     submittedDescription:
-      'Việc phê duyệt đã bắt đầu. Phê duyệt xong thì trừ tồn kho bằng 「Xử lý xuất khác」.',
+      'Việc phê duyệt đã bắt đầu. Phê duyệt xong thì trừ tồn kho bằng «Xử lý xuất khác».',
     submittedNoRequestNo:
-      'Số yêu cầu phê duyệt xem được ở tiến trình phê duyệt trong tab 「Lịch sử xử lý」.',
+      'Số yêu cầu phê duyệt xem được ở tiến trình phê duyệt trong tab «Lịch sử xử lý».',
     partialTitle: (goodsIssueNo: string): string =>
       `Phiếu ${goodsIssueNo} đã được tạo nhưng yêu cầu phê duyệt thất bại`,
     partialDescription:
-      'Không cần tạo lại phiếu. Hãy bấm 「Mở yêu cầu này」 để yêu cầu tiếp ở tab 「Lịch sử xử lý」.',
+      'Không cần tạo lại phiếu. Hãy bấm «Mở yêu cầu này» để yêu cầu tiếp ở tab «Lịch sử xử lý».',
     lineCount: (count: number): string => `${String(count)} dòng đã ghi trên phiếu`,
     linePair: (item: string, lot: string, qty: string): string => `${item} · ${lot} · ${qty}`,
     statusCode: 'Trạng thái',
@@ -306,13 +306,13 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
   },
   notes: {
     submitRecheck:
-      'Không xác nhận được đã gửi đến nơi hay chưa. Hãy kiểm tra ở tab 「Lịch sử xử lý」 xem phiếu đã được tạo chưa rồi mới thử lại.',
+      'Không xác nhận được đã gửi đến nơi hay chưa. Hãy kiểm tra ở tab «Lịch sử xử lý» xem phiếu đã được tạo chưa rồi mới thử lại.',
     reloadFailed:
-      'Không tải được trạng thái mới nhất. Hãy thử lại sau ít phút hoặc yêu cầu tiếp ở tab 「Lịch sử xử lý」.',
+      'Không tải được trạng thái mới nhất. Hãy thử lại sau ít phút hoặc yêu cầu tiếp ở tab «Lịch sử xử lý».',
     postRecheck:
       'Không xác nhận được đã gửi đến nơi hay chưa. Hãy tra cứu lại để kiểm tra các dòng của phiếu này đã ghi sổ chưa rồi mới thử lại.',
     lotHold:
-      'LOT vật tư có dấu 「Tạm giữ」 đang bị tạm giữ vì chất lượng. Màn hình này không gỡ được.',
+      'LOT vật tư có dấu «Tạm giữ» đang bị tạm giữ vì chất lượng. Màn hình này không gỡ được.',
   },
   codeNames: {
     sourceDocumentType: { GOODS_RECEIPT: 'Phiếu nhập kho' },
@@ -395,7 +395,7 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
     loadFailedNote:
       'Dù không đọc được tiến trình phê duyệt thì những việc làm được với yêu cầu hủy này cũng không thay đổi.',
     approvedNotPostedNote:
-      'Đã được phê duyệt. Tồn kho chưa bị trừ — hãy tiến hành 「Xử lý xuất khác」.',
+      'Đã được phê duyệt. Tồn kho chưa bị trừ — hãy tiến hành «Xử lý xuất khác».',
   },
   pageNav: {
     label: 'Chuyển trang',

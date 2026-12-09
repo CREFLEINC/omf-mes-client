@@ -73,7 +73,7 @@ export const workStart: Translated<typeof ko.workStart> = {
       `${good} / ${order}${uom === null ? '' : ` ${uom}`}`,
 
     empty: (equipment: string): string => `Không có lệnh sản xuất nào phát hành cho ${equipment}.`,
-    emptyHint: 'Chọn 「Tất cả thiết bị」 ở mục Thiết bị để xem lệnh của thiết bị khác.',
+    emptyHint: 'Chọn «Tất cả thiết bị» ở mục Thiết bị để xem lệnh của thiết bị khác.',
     emptyOther: (equipment: string): string =>
       `Không có lệnh sản xuất nào phát hành cho ${equipment}.`,
     emptyAll: 'Không có lệnh sản xuất nào có thể thực hiện.',
@@ -89,10 +89,10 @@ export const workStart: Translated<typeof ko.workStart> = {
     emergencyScope: 'Lệnh khẩn của mọi thiết bị.',
     emergencyEmpty: 'Không có lệnh sản xuất khẩn.',
     emergencyEmptyHint:
-      'Lệnh sản xuất khẩn được phát hành tại 「Phát hành lệnh khẩn」 trên Web quản trị.',
+      'Lệnh sản xuất khẩn được phát hành tại «Phát hành lệnh khẩn» trên Web quản trị.',
 
     equipmentUnknown:
-      'Không xác nhận được thiết bị của máy trạm này. Chọn 「Tất cả thiết bị」 ở mục Thiết bị để tiếp tục.',
+      'Không xác nhận được thiết bị của máy trạm này. Chọn «Tất cả thiết bị» ở mục Thiết bị để tiếp tục.',
   },
 
   side: {

@@ -60,8 +60,8 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
   access: {
     forbiddenTitle: `Không có quyền ${SCREEN_NAME}`,
     forbidden: (menuPath: string): string =>
-      `Cần quyền 「${SCREEN_NAME}」 để xem màn hình này. Quản trị viên có thể cấp quyền này cho vai trò ở menu 「${menuPath}」, hãy đề nghị quản trị viên.`,
-    forbiddenNoMenu: `Cần quyền 「${SCREEN_NAME}」 để xem màn hình này. Hãy đề nghị quản trị viên cấp quyền.`,
+      `Cần quyền «${SCREEN_NAME}» để xem màn hình này. Quản trị viên có thể cấp quyền này cho vai trò ở menu «${menuPath}», hãy đề nghị quản trị viên.`,
+    forbiddenNoMenu: `Cần quyền «${SCREEN_NAME}» để xem màn hình này. Hãy đề nghị quản trị viên cấp quyền.`,
   },
 
   counts: {
@@ -147,7 +147,7 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
     emptyTitle: 'Không có ERP W/O khớp điều kiện',
     emptyDescription: 'Hãy đổi điều kiện tra cứu rồi tra cứu lại.',
     emptyActionRequiredTitle: 'Không có ERP W/O cần xử lý',
-    emptyActionRequiredDescription: `Mục 「${status.RELEASE_PENDING}」 hãy chọn ở điều kiện đó rồi phát hành hàng loạt.`,
+    emptyActionRequiredDescription: `Mục «${status.RELEASE_PENDING}» hãy chọn ở điều kiện đó rồi phát hành hàng loạt.`,
   },
 
   bulk: {
