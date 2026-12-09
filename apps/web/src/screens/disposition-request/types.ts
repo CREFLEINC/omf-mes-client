@@ -155,19 +155,31 @@ export const toNonconformanceRow = (nonconformance: Nonconformance): TargetRow =
 export interface DecisionRow {
   dispositionDecisionId: number;
   dispositionTypeCode: DispositionDecision['dispositionTypeCode'];
+  /** 판정 수량 — 처분별 합(바닥 점검 줄)에 쓴다 */
+  decisionQty: number;
   qtyText: string;
   uomId: number;
   reason: string;
+  /** 판정자 이름 — 서버가 안 실으면 `null` */
+  decidedByName: string | null;
   decidedAtText: string;
   hasApproval: boolean;
+  /** 처분 뒤 일(재작업 실적 · 폐기 · 재고 재등록)이 어디까지 왔는가 */
+  followUpStatusCode: DispositionDecision['followUpStatusCode'];
 }
 
 export const toDecisionRow = (decision: DispositionDecision): DecisionRow => ({
   dispositionDecisionId: decision.dispositionDecisionId,
   dispositionTypeCode: decision.dispositionTypeCode,
+  decisionQty: decision.decisionQty,
   qtyText: formatQty(decision.decisionQty),
   uomId: decision.uomId,
   reason: decision.reason,
+  decidedByName:
+    decision.decidedByName === undefined || decision.decidedByName === ''
+      ? null
+      : decision.decidedByName,
   decidedAtText: formatDateTime(decision.decidedAt),
   hasApproval: decision.approvalRequestId !== null && decision.approvalRequestId !== undefined,
+  followUpStatusCode: decision.followUpStatusCode,
 });

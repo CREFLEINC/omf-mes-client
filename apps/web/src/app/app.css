@@ -21502,102 +21502,181 @@ dialog.terminal-map-wizard:has(.terminal-map-matrix) {
 }
 
 /*
- * W-04-07 재작업/폐기 판정 의뢰 — 이 화면에만 적용되는 조합 배치.
- * 좌측 목록 · 우측(선택한 대상 → ① 등록 → ② 의뢰 → ③ 결과)의 2단이다. W-03-10과 같은 골격이되
- * 우측이 넷이라 세로로 쌓는다. DS 컴포넌트의 내부 클래스는 겨냥하지 않는다.
+ * W-04-07 재작업/폐기 판정 의뢰(사용자 결정 2026-12-09 안 A) — 입고 관리와 같은 짜임이다. 위 조회 상자, 왼쪽 판정 대상 목록,
+ * 오른쪽 판정 의뢰 한 장(대상 머리 표 → 부적합 머리 표 → 의뢰 내용 또는 처분 목록 → 바닥 점검 줄).
  */
-.disposition-request-side,
-.disposition-request-pane,
-.disposition-request-list,
-.disposition-request-target,
-.disposition-request-subsection,
-.disposition-request-form,
-.disposition-request-result,
-.disposition-request-progress {
+
+/* 조회 줄의 검색어 칸 — 흐린 문구 「LOT 번호, 입고번호, 품목」이 잘리지 않는 폭. */
+.disposition-request-filter .disposition-request-keyword {
+  flex: 0 1 17rem;
+  min-width: 13rem;
+}
+
+/* LOT 번호가 칸보다 길면 앞을 줄인다 — LOT 을 가르는 끝 번호가 남는다. 글자 차례는 그대로(`<bdi>`). */
+.disposition-request-lot-no {
+  direction: rtl;
+  text-align: left;
+}
+
+.disposition-request-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
   min-width: 0;
 }
 
-.disposition-request-pane {
+/* 머리 표 · 구획이 위에서 아래로 — 구획 사이는 구획 안보다 조금 넓게. */
+.disposition-request-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--space-4);
-  padding: var(--app-pane-pad);
+  min-width: 0;
 }
 
-.disposition-request-pane > .pane-title {
-  margin: 0;
-  color: var(--on-surface);
-  font: var(--type-title-lg);
-  letter-spacing: var(--type-title-lg-tracking);
+/* 부적합 내용은 여러 줄일 수 있다 — 적은 줄바꿈 그대로 보인다. */
+.detail-head .disposition-request-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.disposition-request-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
 }
 
 /*
- * 조회 조건 한 줄(C-6) — 세 칸과 단추 묶음. 칸 폭을 하나로 고정해 「조건 더보기」의 창고 칸이 위 줄 원천 칸과
- * 같은 세로선에 놓인다. 목록이 좁아지면(2단 배치) 단추 묶음부터 다음 줄로 내려간다.
+ * 심각도 · 담당 부서 · 의뢰 수량 한 줄(의뢰 전이면 의뢰 수량 · 비고). 선택 칸 폭은 조회 줄 공용 규칙(176px)을 따르고,
+ * 의뢰 수량은 숫자가 보이는 만큼, 비고는 남는 폭을 다 쓴다.
  */
-.filter-bar.disposition-request-filter {
-  margin-bottom: 0;
-}
-
-.disposition-request-filter > .field-cell {
-  flex: 0 0 13rem;
-  align-items: stretch;
-  min-width: 0;
-}
-
-.disposition-request-filter-actions {
-  display: flex;
-  margin-inline-start: auto;
-}
-
-.disposition-request-pane .filter-more-chips {
-  margin-bottom: 0;
-}
-
-.disposition-request-list-pane > .banner-slot,
-.disposition-request-subsection > .banner-slot {
-  margin-bottom: 0;
-}
-
-.disposition-request-list,
-.disposition-request-target,
-.disposition-request-subsection,
-.disposition-request-form,
-.disposition-request-result {
-  display: grid;
-  align-content: start;
-  gap: var(--space-4);
-}
-
-.disposition-request-table {
-  overflow-x: auto;
-  min-width: 0;
-}
-
-.disposition-request-table-caption {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-/* 내용은 여러 줄이라 정의 목록의 한 칸이 아니라 줄 전체를 쓴다. */
-.disposition-request-description {
-  grid-column: 1 / -1;
-}
-
-/* 후속 버튼 넷은 각자 사유를 아래에 단다(규범 4) — 한 줄에 흐르게 두되 사유 폭은 셀이 가둔다. */
-.disposition-request-follow-ups {
+.filter-bar.disposition-request-fields {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4);
   align-items: flex-start;
+  gap: var(--space-3);
+  margin-bottom: 0;
 }
 
-.disposition-request-follow-ups .field-cell {
-  max-width: 20rem;
+.filter-bar.disposition-request-fields > .field-cell.disposition-request-qty {
+  flex: 0 0 9rem;
+  min-width: 0;
+}
+
+.filter-bar.disposition-request-fields > .field-cell.disposition-request-remarks {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+:is(.disposition-request-fields, .disposition-request-form)
+  > .field-cell
+  > :not(.field-label, .info-label, span) {
+  width: 100%;
+  min-width: 0;
+}
+
+/* 칸 글자는 위 조회 줄과 같은 14px — 머리 표 글자 옆에서 입력 칸만 커 보이지 않게. */
+.disposition-request-fields [role='combobox'],
+.disposition-request-fields [role='combobox'] [class*='_value_'],
+:is(.disposition-request-fields, .disposition-request-form) :is(input, textarea) {
+  font-size: 14px;
+}
+
+.filter-bar.disposition-request-fields > .field-cell.disposition-request-remarks {
+  flex: 1 1 14rem;
+  max-width: none;
+}
+
+.filter-bar.disposition-request-fields > .field-cell > :not(.field-label, .info-label, span) {
+  width: 100%;
+  min-width: 0;
+}
+
+.disposition-request-qty input {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * 바닥 점검 줄 — 왼쪽은 글(좁으면 그 안에서 줄을 바꾼다), 오른쪽은 단추(늘 같은 자리 · 32px).
+ * 줄 머리 하나뿐이면 세로선을 긋지 않는다(반품·클레임 입고 등록의 점검 줄과 같은 생김새).
+ */
+.disposition-request-check {
+  flex-wrap: nowrap;
+  padding: var(--space-2) var(--space-3);
+  font: var(--type-body-sm);
+}
+
+.disposition-request-check-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+
+.disposition-request-check-text > .iqc-verdict-band-state {
+  padding-inline-end: var(--space-2);
+}
+
+.disposition-request-check-text > .iqc-verdict-band-item {
+  white-space: normal;
+}
+
+.disposition-request-check-text > .iqc-verdict-band-item + .iqc-verdict-band-item {
+  padding-inline-start: var(--space-2);
+}
+
+.disposition-request-check-text > .iqc-verdict-band-state.is-alone {
+  padding-inline-end: 0;
+  border-inline-end: 0;
+  font-weight: 500;
+  white-space: normal;
+}
+
+.disposition-request-check > .iqc-verdict-band-end {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* 확인 창 — 사실 상자 · 내용 · 무엇이 일어나는지 한 줄. 바닥의 「되돌릴 수 없습니다」는 단추 왼쪽에 흐리게. */
+.disposition-request-confirm {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.disposition-request-confirm > p {
+  margin: 0;
+}
+
+.disposition-request-confirm-note {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+
+@media (min-width: 1440px) {
+  /*
+   * 오른쪽 구획 안에서 머리 표 · 구획만 구른다 — 제목 줄은 위, 점검 줄은 아래에 늘 보인다.
+   * 좁은 화면에서는 문서가 구르므로 손대지 않는다.
+   */
+  .po-board-pane > .disposition-request-detail {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .disposition-request-detail > .disposition-request-body {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  /* 점검 줄은 구획 바닥에 붙는다 — 내용이 짧아도 단추 자리가 흔들리지 않는다. */
+  .disposition-request-detail > .disposition-request-check {
+    margin-top: auto;
+  }
 }
 
 /* ── W-04-06 반품·클레임 입고 등록 ─────────────────────────────── */
@@ -44613,8 +44692,7 @@ body:has(
   margin-bottom: 0;
 }
 
-.pane:is(.work-order-close-list-pane, .suspicious-material-hold-pane, .disposition-request-pane)
-  > .po-board-list-head {
+.pane:is(.work-order-close-list-pane, .suspicious-material-hold-pane) > .po-board-list-head {
   margin-bottom: calc(var(--space-3) - var(--space-4));
 }
 
@@ -46589,7 +46667,8 @@ button.locked-field-icon {
     .tool-pm-order-item-row,
     .tool-pm-result-tool-grid,
     .material-issue-request-target-group,
-    .return-receipt-target
+    .return-receipt-target,
+    .disposition-request-fields
   )
   :is(.required-mark, [class*='requiredMark']) {
   display: revert;

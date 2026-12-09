@@ -203,7 +203,12 @@ export const requestStub = (options: RequestStubOptions = {}): StubFetch => {
 
   const detailOf = (nonconformanceId: number): Nonconformance | undefined => {
     const created = state.created.find((each) => each.nonconformanceId === nonconformanceId);
-    if (created !== undefined) return created;
+    if (created !== undefined) {
+      /* 방금 등록한 부적합도 의뢰하면 판정 대기로 넘어간다 — 등록과 의뢰를 이어서 하는 길을 따라간다. */
+      return state.requested.has(nonconformanceId)
+        ? { ...created, statusCode: 'PENDING_DECISION' }
+        : created;
+    }
     if (nonconformanceId === 7001) {
       return nonconformanceFixture({
         statusCode: state.requested.has(7001) ? 'PENDING_DECISION' : 'NOT_REQUESTED',
@@ -237,7 +242,9 @@ export const requestStub = (options: RequestStubOptions = {}): StubFetch => {
                   ...candidate,
                   nonconformanceId: created.nonconformanceId,
                   nonconformanceNo: created.nonconformanceNo,
-                  nonconformanceStatusCode: created.statusCode,
+                  nonconformanceStatusCode: state.requested.has(created.nonconformanceId)
+                    ? 'PENDING_DECISION'
+                    : created.statusCode,
                 };
           })
           .filter(

@@ -30,12 +30,12 @@ export interface NonconformanceFormErrors {
 export const validateNonconformanceForm = (
   value: NonconformanceFormValue,
 ): NonconformanceFormErrors => {
-  const t = messages.dispositionRequest.register;
+  const t = messages.dispositionRequest.check;
   const errors: NonconformanceFormErrors = {};
 
-  if (value.severityCode.trim() === '') errors.severityCode = t.severityRequired;
+  if (value.severityCode.trim() === '') errors.severityCode = t.noSeverity;
   /* NOT NULL — 「무엇이 잘못됐는지」가 없으면 판정자가 판단할 수 없다(스펙 §5-3). */
-  if (value.description.trim() === '') errors.description = t.descriptionRequired;
+  if (value.description.trim() === '') errors.description = t.noDescription;
 
   return errors;
 };
@@ -50,7 +50,7 @@ export const hasBlockingError = (errors: NonconformanceFormErrors): boolean =>
 export const descriptionWarning = (value: NonconformanceFormValue): string | undefined => {
   const trimmed = value.description.trim();
   return trimmed !== '' && trimmed.length < DESCRIPTION_SHORT_THRESHOLD
-    ? messages.dispositionRequest.register.descriptionShort
+    ? messages.dispositionRequest.check.shortDescription
     : undefined;
 };
 
