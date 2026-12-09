@@ -117,7 +117,6 @@ export const materialIssueStatus = {
       '피킹이 시작돼 출고 작업일, 출발지, 입고지를 바꾸거나 취소할 수 없습니다. 요청 수량만 기출고량 이상으로 고칠 수 있습니다.',
     legacy: '생산 창고 규칙 전에 만든 요청이라 고칠 수 없습니다.',
     cancelled: '취소된 요청입니다. 고칠 수 없습니다.',
-    done: '출고를 마친 요청입니다. 고칠 수 없습니다.',
     closed: (reason: string, picked: string): string =>
       picked === ''
         ? `${reason}로 미출고분을 닫았습니다.`
@@ -168,6 +167,28 @@ export const materialIssueStatus = {
         `요청보다 ${qty} 많이 나갔습니다. 남는 자재는 현장 반납, 창고 반납, 최종 마감의 사용 후 폐기로 정리합니다.`,
     },
     history: '이력',
+    /** 상세 아래 탭(사용자 결정 2026-12-09 시안 C) — 요청 품목 | 이력 N. */
+    itemsTab: '요청 품목',
+    historyTab: (count: string): string => (count === '' ? '이력' : `이력 ${count}`),
+    historyHead: { at: '일시', actor: '작업자', kind: '구분', content: '내용' },
+    /** 이력 표 「구분」 칸 — 사건 이름만. 바뀐 값 · 사유는 「내용」 칸에 둔다. */
+    eventKinds: {
+      CREATED: '생성',
+      RELEASED: '배포',
+      RELEASE_FAILED: '배포 실패',
+      REVERTED_TO_WAITING: '대기로 되돌림',
+      ISSUE_DATE_CHANGED: '출고 작업일 변경',
+      SOURCE_CHANGED: '출발 생산 창고 변경',
+      DESTINATION_CHANGED: '입고지 변경',
+      QTY_CHANGED: '요청 수량 변경',
+      CANCELLED: '취소',
+      CLOSED: '미출고분 닫음',
+      PLANNED_OVERRIDE: '예정분 가져감',
+    },
+    revertedDetail: '피킹 지시 닫음',
+    overrideDetail: (reason: string): string => `다른 W/O 의 출고 예정분, 사유 ${reason}`,
+    overrideDetailNoReason: '다른 W/O 의 출고 예정분',
+    shortageDetail: (before: string, after: string): string => `부족 ${before} → ${after}`,
     historyFailed: '이력을 불러오지 못했습니다.',
     loadFailed: '출고 요청을 불러오지 못했습니다.',
     notFound: '이 출고 요청을 찾을 수 없습니다. 목록에서 다시 고르세요.',
