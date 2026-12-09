@@ -66,10 +66,10 @@ export const workStartKeys = {
     includeUnplanned: boolean,
     page: number,
     size: number = LIST_SIZE,
-    order: ListOrder = 'newest',
+    order: ListOrder = 'oldest',
   ) => [...ALL_KEY, 'work-orders', equipmentId, includeUnplanned, page, size, order] as const,
   /** 「긴급」 보기 — 설비 축이 없는 다른 목록이라 키를 따로 둔다(#295). */
-  emergencyWorkOrders: (page: number, size: number = LIST_SIZE, order: ListOrder = 'newest') =>
+  emergencyWorkOrders: (page: number, size: number = LIST_SIZE, order: ListOrder = 'oldest') =>
     [...ALL_KEY, 'emergency-work-orders', page, size, order] as const,
   /** 설비 고르기 팝업의 공장 설비 목록. */
   equipments: (plantId: number) => [...ALL_KEY, 'equipments', plantId] as const,
@@ -176,7 +176,7 @@ export const useWorkOrders = (
   page = 1,
   includeUnplanned = equipmentId !== null,
   size = LIST_SIZE,
-  order: ListOrder = 'newest',
+  order: ListOrder = 'oldest',
 ): UseQueryResult<WorkOrderListResponse> => {
   const { client } = useApiClient();
 
@@ -200,7 +200,7 @@ export const useWorkOrders = (
 export const useEmergencyWorkOrders = (
   page = 1,
   size = LIST_SIZE,
-  order: ListOrder = 'newest',
+  order: ListOrder = 'oldest',
 ): UseQueryResult<WorkOrderListResponse> => {
   const { client } = useApiClient();
 

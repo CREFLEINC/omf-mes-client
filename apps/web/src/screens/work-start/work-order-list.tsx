@@ -126,7 +126,7 @@ export interface WorkOrderListProps {
  * - 기본 목록은 단말 설비의 작업지시다. 목록 위 설비 칸(선택 창)에서 「전체 설비」나 다른 설비를
  *   고른다. 기본이 아니면 칸 옆에 [기본 설비로]가 선다(PG-37).
  * - 카드는 행 전체 터치로 고른다(C-1). 제목 줄(W/O 번호, 오른쪽 끝 칩)과 정보(「라벨 값」 쌍).
- * - 서버가 계획 시작 일시로 [최신순 | 오래된순] 줄 세운 쪽에서 진행 중인 W/O를 위에 둔다(받은 쪽 안에서).
+ * - 서버가 계획 시작 일시로 [최신순 | 오래된순] 줄 세운 차례 그대로 보인다. 처음은 오래된순(사용자 지시 2026-12-10).
  * - 빈 목록은 오류가 아니다. 「받는 중」, 「없다」, 「실패」를 다른 문장으로 말한다.
  * - 제목 줄 끝 [|<]로 왼쪽으로 접는다(접으면 오른쪽 구획이 넓어진다).
  */
@@ -152,7 +152,7 @@ export const WorkOrderList = ({
   uomCodeOf,
   fitRef,
   terminalEquipmentId = null,
-  order = 'newest',
+  order = 'oldest',
   onOrderChange,
   kind = 'all',
   emergencyCount,

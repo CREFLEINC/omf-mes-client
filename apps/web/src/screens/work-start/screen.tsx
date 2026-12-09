@@ -234,8 +234,11 @@ export const WorkStartScreen = () => {
   const [listFirstRow, setListFirstRow] = useState(0);
   const listPage = Math.floor(listFirstRow / listSize) + 1;
   /* 설비를 정하지 않은 지시는 단말 설비 목록에만 함께 받는다(PG-38). */
-  /* 목록 정렬 [최신순 | 오래된순] — 계획 시작 일시, 서버가 줄 세운다(사용자 지시 2026-11-19). 처음은 최신순. */
-  const [listOrder, setListOrder] = useState<ListOrder>('newest');
+  /*
+   * 목록 정렬 [최신순 | 오래된순] — 계획 시작 일시, 서버가 줄 세운다(사용자 지시 2026-11-19). 처음은 오래된순 — 계획 시작이
+   * 이른 W/O 부터 보인다(사용자 지시 2026-12-10). 홈 「다음 작업」과 같은 차례다.
+   */
+  const [listOrder, setListOrder] = useState<ListOrder>('oldest');
   const allList = useWorkOrders(
     listEquipmentId,
     isListAsked && !isEmergencyView,
