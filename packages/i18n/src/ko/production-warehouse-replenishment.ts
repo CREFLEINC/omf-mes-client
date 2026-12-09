@@ -275,6 +275,20 @@ export const productionWarehouseReplenishment = {
     plantSave: '공장 기본 시각 저장',
     warehouseSave: (name: string): string => `${name} 실행 시각 저장`,
   },
+  /* 실행 시각 저장 전 확인 — 오늘 이미 실행했거나, 저장하면 곧바로 실행되는 경우에만 띄운다. */
+  runTimeConfirm: {
+    title: '실행 시각 저장',
+    ranToday: (ranAt: string, next: string): string =>
+      `오늘은 ${ranAt}에 이미 실행했습니다. 새 시각(${next})은 내일부터 적용됩니다.`,
+    runsSoon: (next: string, now: string): string =>
+      `새 시각(${next})이 지금(${now})보다 이릅니다. 저장하면 1분 안에 자동 보충을 실행합니다.`,
+    plantRanToday: (count: number): string =>
+      `공장 기본 시각을 따르는 창고 중 ${count}곳은 오늘 이미 실행해, 내일부터 적용됩니다.`,
+    plantRunsSoon: (count: number, now: string): string =>
+      `공장 기본 시각을 따르는 창고 중 ${count}곳은 아직 실행 전이고 새 시각이 지금(${now})보다 일러, 저장하면 1분 안에 실행합니다.`,
+    cancel: '취소',
+    confirm: '저장',
+  },
   items: {
     filters: {
       label: '관리 품목 조건',

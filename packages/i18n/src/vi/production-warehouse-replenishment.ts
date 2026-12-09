@@ -267,6 +267,19 @@ export const productionWarehouseReplenishment: Translated<
     plantSave: 'Lưu giờ mặc định nhà máy',
     warehouseSave: (name: string): string => `Lưu giờ chạy ${name}`,
   },
+  runTimeConfirm: {
+    title: 'Lưu giờ chạy',
+    ranToday: (ranAt: string, next: string): string =>
+      `Hôm nay đã chạy lúc ${ranAt}. Giờ mới (${next}) áp dụng từ ngày mai.`,
+    runsSoon: (next: string, now: string): string =>
+      `Giờ mới (${next}) sớm hơn bây giờ (${now}). Sau khi lưu, bổ sung tự động sẽ chạy trong vòng 1 phút.`,
+    plantRanToday: (count: number): string =>
+      `${count} kho theo giờ mặc định nhà máy đã chạy hôm nay, giờ mới áp dụng từ ngày mai.`,
+    plantRunsSoon: (count: number, now: string): string =>
+      `${count} kho theo giờ mặc định nhà máy chưa chạy hôm nay và giờ mới sớm hơn bây giờ (${now}), sẽ chạy trong vòng 1 phút sau khi lưu.`,
+    cancel: 'Hủy',
+    confirm: 'Lưu',
+  },
   items: {
     filters: {
       label: 'Điều kiện mặt hàng quản lý',

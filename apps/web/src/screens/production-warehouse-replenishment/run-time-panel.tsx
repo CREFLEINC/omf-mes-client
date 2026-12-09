@@ -1,4 +1,4 @@
-import { AlertBanner, Button, Chip, type Column, useToast } from '@crefle/web-ui';
+import { Button, Chip, type Column, Dialog, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
@@ -11,8 +11,9 @@ import { SaveErrorBanner } from '../../patterns/master';
 import { plantToday } from '../../patterns/plant-time';
 import { Select } from '../../patterns/select';
 import type { ReplenishmentRun, ReplenishmentSettings } from './api-types';
-import { useSaveRunTimes } from './mutations';
+import { type RunTimeSave, useSaveRunTimes } from './mutations';
 import { RunLogDialog } from './run-log-dialog';
+import { plantRunTimeNotice, warehouseRunTimeNotice } from './run-time-effect';
 import { lastRunFacts, runsOfWarehouse } from './run-table';
 import { warehouseText } from './types';
 
@@ -20,6 +21,7 @@ const t = messages.productionWarehouseReplenishment;
 const tt = t.runTime;
 const tu = t.runs;
 const ta = t.autoSettings;
+const tc = t.runTimeConfirm;
 
 type SettingsWarehouse = ReplenishmentSettings['warehouses'][number];
 
@@ -47,6 +49,57 @@ const ResultText = ({ failed, result }: { failed: boolean; result: string }) =>
     <>{result}</>
   );
 
+/** 저장 전 확인 — 오늘 이미 돌았거나(내일부터), 저장하면 곧바로 도는 경우(사용자 요청 2026-12-09 안 A). */
+const RunTimeConfirmDialog = ({
+  lines,
+  onConfirm,
+  onClose,
+}: {
+  lines: readonly string[];
+  onConfirm: () => void;
+  onClose: () => void;
+}) => (
+  <Dialog
+    open
+    size="sm"
+    onClose={onClose}
+    title={tc.title}
+    footer={
+      <>
+        <Button variant="outlined" onClick={onClose}>
+          {tc.cancel}
+        </Button>
+        <Button onClick={onConfirm}>{tc.confirm}</Button>
+      </>
+    }
+  >
+    {lines.map((line) => (
+      <p key={line}>{line}</p>
+    ))}
+  </Dialog>
+);
+
+/** 확인이 필요하면 창을 띄우고, 아니면 바로 저장한다. */
+const useConfirmedSave = (write: (save: RunTimeSave) => void) => {
+  const [pending, setPending] = useState<{ save: RunTimeSave; lines: string[] } | null>(null);
+  const request = (save: RunTimeSave, lines: string[] | null) => {
+    if (lines === null) write(save);
+    else setPending({ save, lines });
+  };
+  const dialog =
+    pending === null ? null : (
+      <RunTimeConfirmDialog
+        lines={pending.lines}
+        onClose={() => setPending(null)}
+        onConfirm={() => {
+          write(pending.save);
+          setPending(null);
+        }}
+      />
+    );
+  return { request, dialog };
+};
+
 /* ───────────────────────── 조회 상자 오른쪽 — 공장 기본 시각 ───────────────────────── */
 
 export interface PlantDefaultTimeProps {
@@ -72,6 +125,7 @@ export const PlantDefaultTime = ({ plantId, settings }: PlantDefaultTimeProps) =
     toast.show({ variant: 'success', description: t.toast.runTimeSaved });
   });
   const dirty = value !== settings.plantDefaultRunTime;
+  const confirmed = useConfirmedSave(save.write);
 
   return (
     <div className="replenishment-plant-time">
@@ -99,13 +153,17 @@ export const PlantDefaultTime = ({ plantId, settings }: PlantDefaultTimeProps) =
           loading={save.isSaving}
           aria-label={ta.plantSave}
           onClick={() =>
-            save.write({ plantId, today: plantToday(), plantDefault: value, warehouses: [] })
+            confirmed.request(
+              { plantId, today: plantToday(), plantDefault: value, warehouses: [] },
+              plantRunTimeNotice(settings, value),
+            )
           }
         >
           {ta.save}
         </Button>
       </div>
       {save.error !== null && <SaveErrorBanner error={save.error} />}
+      {confirmed.dialog}
     </div>
   );
 };
@@ -203,7 +261,7 @@ export interface WarehouseRunHeadProps {
 
 /**
  * 고른 생산 창고의 머리 격자 표(입고 관리 상세와 같은 `DetailHead`) — 생산 창고 · 실행 시각(고르고 [저장]) · 마지막 실행 ·
- * 결과 + [기록 보기]. 「지금 실행」은 두지 않는다(FR-034).
+ * 결과 + [기록 보기]. 「지금 실행」은 두지 않는다(FR-034) — 대신 저장 전에 언제 적용되는지 확인 창으로 알린다.
  */
 export const WarehouseRunHead = ({ plantId, settings, warehouse, runs }: WarehouseRunHeadProps) => {
   const toast = useToast();
@@ -220,6 +278,7 @@ export const WarehouseRunHead = ({ plantId, settings, warehouse, runs }: Warehou
     toast.show({ variant: 'success', description: t.toast.runTimeSaved });
   });
   const dirty = value !== saved;
+  const confirmed = useConfirmedSave(save.write);
   const facts = lastRunFacts(warehouse, runs);
 
   return (
@@ -260,18 +319,24 @@ export const WarehouseRunHead = ({ plantId, settings, warehouse, runs }: Warehou
                   loading={save.isSaving}
                   aria-label={ta.warehouseSave(name)}
                   onClick={() =>
-                    save.write({
-                      plantId,
-                      today: plantToday(),
-                      plantDefault: null,
-                      warehouses: [
-                        {
-                          warehouseId: warehouse.warehouseId,
-                          runTime: value === PLANT_DEFAULT ? null : value,
-                          versionNo: warehouse.versionNo,
-                        },
-                      ],
-                    })
+                    confirmed.request(
+                      {
+                        plantId,
+                        today: plantToday(),
+                        plantDefault: null,
+                        warehouses: [
+                          {
+                            warehouseId: warehouse.warehouseId,
+                            runTime: value === PLANT_DEFAULT ? null : value,
+                            versionNo: warehouse.versionNo,
+                          },
+                        ],
+                      },
+                      warehouseRunTimeNotice(
+                        warehouse,
+                        value === PLANT_DEFAULT ? settings.plantDefaultRunTime : value,
+                      ),
+                    )
                   }
                 >
                   {ta.save}
@@ -302,8 +367,8 @@ export const WarehouseRunHead = ({ plantId, settings, warehouse, runs }: Warehou
           },
         ]}
       />
-      {dirty && <AlertBanner variant="info">{tt.changedNote}</AlertBanner>}
       {save.error !== null && <SaveErrorBanner error={save.error} />}
+      {confirmed.dialog}
       {logOpen && (
         <RunLogDialog
           warehouseName={name}
