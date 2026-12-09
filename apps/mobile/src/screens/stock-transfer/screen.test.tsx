@@ -1,3 +1,4 @@
+import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, type ReactNode } from 'react';
@@ -691,6 +692,32 @@ describe('재고 이동 화면', () => {
     /* 미완 목록으로 돌아온다 - 화면 밖으로 나가지 않는다. */
     expect(await screen.findByRole('button', { name: '이어서 하기' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: '이동 완료' })).toBeNull();
+  });
+
+  /*
+   * 전에는 뒤로가기 한 번에 스캔해 둔 자재가 묻지 않고 전부 비워져, 처음부터 다시 스캔해야 했다.
+   */
+  it('스캔해 둔 자재가 있으면 뒤로가기가 바로 비우지 않고 먼저 묻는다', async () => {
+    const user = userEvent.setup();
+    const discard = messages.taskFlow.discard;
+    mount();
+    await screen.findByLabelText(SCAN);
+
+    scanInto(SCAN, LOT_NO);
+    await screen.findByLabelText(/반출 수량/);
+
+    expect(runBackStep()).toBe(true);
+    expect(await screen.findByRole('dialog', { name: discard.title })).toBeTruthy();
+    /* 아직 비우지 않았다. 「취소」를 누르면 그대로 남는다. */
+    await user.click(screen.getByRole('button', { name: discard.cancel }));
+    expect(screen.getByLabelText(/반출 수량/)).toBeTruthy();
+
+    expect(runBackStep()).toBe(true);
+    await user.click(await screen.findByRole('button', { name: discard.proceed }));
+
+    await waitFor(() => {
+      expect(screen.queryByLabelText(/반출 수량/)).toBeNull();
+    });
   });
 
   it('반출은 도착 창고의 「창고 전체」를 라인마다 싣는다 — 위치는 받는 쪽이 정한다', async () => {

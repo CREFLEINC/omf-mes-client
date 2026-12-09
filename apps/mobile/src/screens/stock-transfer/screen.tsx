@@ -22,6 +22,7 @@ import { useBackStep } from '../../patterns/back-step';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
+import { useUnsavedGuard } from '../../patterns/unsaved-guard';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
@@ -294,13 +295,20 @@ export const StockTransferScreen = () => {
   useBackStep(shipped !== null, () => {
     restart();
   });
-  useBackStep(shipped === null && lines.length > 0, () => {
+  const clearLines = () => {
     setLines([]);
     setScannedLot(null);
     setAddedLotId(null);
     setDuplicateLotId(null);
     setStockGap(false);
-  });
+  };
+  /*
+   * 반출 전에 스캔해 둔 자재가 있으면 뒤로가기 · 홈으로 나가기 전에 한 번 묻는다. 전에는 묻지 않고 비워,
+   * 뒤로가기 한 번에 처음부터 다시 스캔했다.
+   */
+  const holding = shipped === null && lines.length > 0;
+  useBackStep(holding && outcome !== null, clearLines);
+  const unsavedGuard = useUnsavedGuard(holding && outcome === null, clearLines);
   useBackStep(viewLotId !== null, () => {
     setViewLotId(null);
   });
@@ -886,6 +894,7 @@ export const StockTransferScreen = () => {
           allowDecimal
         />
       )}
+      {unsavedGuard}
     </div>
   );
 };

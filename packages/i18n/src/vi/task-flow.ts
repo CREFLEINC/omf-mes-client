@@ -10,4 +10,10 @@ export const taskFlow: Translated<typeof ko.taskFlow> = {
   },
   scanZone: 'SCAN',
   step: (index: number, total: number) => `Bước ${String(index)}/${String(total)}`,
+  discard: {
+    title: 'Xóa nội dung đang làm?',
+    body: 'Nội dung đã quét hoặc đã nhập sẽ không được lưu.',
+    cancel: 'Hủy',
+    proceed: 'Xóa',
+  },
 };

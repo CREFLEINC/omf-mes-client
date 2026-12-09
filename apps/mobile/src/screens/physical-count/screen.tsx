@@ -16,6 +16,7 @@ import { referenceFromQuery, referenceLabel, type ReferenceState } from '../../p
 import { useOutbox } from '../../patterns/outbox';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
+import { useUnsavedGuard } from '../../patterns/unsaved-guard';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
@@ -34,6 +35,7 @@ import {
   needsReason,
   qtyProblemOf,
   queuedForLocationOf,
+  hasUnsentEntry,
   toCountDraft,
   type DraftLine,
   type InventoryCount,
@@ -213,11 +215,20 @@ export const PhysicalCountScreen = () => {
   useBackStep(!addingItem && keypadFor !== null, () => {
     setKeypadFor(null);
   });
-  useBackStep(!addingItem && keypadFor === null && countId !== null && scanned !== null, () => {
+  const leaveLocation = () => {
     setScanned(null);
     setLines([]);
     setKeypadFor(null);
-  });
+  };
+  /*
+   * 세어 적은 것이 있으면 위치를 놓기 전에 한 번 묻는다. 전에는 묻지 않고 비워, 한 위치를 다 센 사람이
+   * 뒤로가기 한 번에 처음부터 다시 셌다. 아직 적은 것이 없으면 묻지 않고 놓는다.
+   */
+  const atLocation = countId !== null && scanned !== null;
+  const innermost = !addingItem && keypadFor === null;
+  const unsaved = atLocation && lines.some(hasUnsentEntry);
+  useBackStep(innermost && atLocation && !unsaved, leaveLocation);
+  const unsavedGuard = useUnsavedGuard(unsaved, leaveLocation, { back: innermost });
   useBackStep(!addingItem && keypadFor === null && countId !== null && scanned === null, () => {
     setCountId(null);
   });
@@ -349,44 +360,48 @@ export const PhysicalCountScreen = () => {
    */
   if (addingItem) {
     return (
-      <ItemPicker
-        onPick={(picked) => {
-          /* 위치가 없으면 어느 선반의 재고인지 정할 수 없다 - 0 으로 두면 엉뚱한 곳에 생긴다. */
-          if (at === null) {
-            setAddingItem(false);
-            return;
-          }
+      <>
+        {/* 품목을 찾는 동안 홈으로 나가도 세어 적은 것을 묻고 나간다. */}
+        {unsavedGuard}
+        <ItemPicker
+          onPick={(picked) => {
+            /* 위치가 없으면 어느 선반의 재고인지 정할 수 없다 - 0 으로 두면 엉뚱한 곳에 생긴다. */
+            if (at === null) {
+              setAddingItem(false);
+              return;
+            }
 
-          added.current += 1;
-          setLines((current) => [
-            ...current,
-            {
-              key: `added-${String(added.current)}`,
-              /* 서버가 채번한다. 화면이 지어내면 다른 줄을 덮어쓴다. */
-              inventoryCountLineId: null,
-              locationId: at.locationId,
-              itemId: picked.itemId,
-              /* LOT 은 계획에 없던 재고라 아직 모른다. 계약이 빈 값을 받는다. */
-              lotId: null,
-              uomId: picked.baseUomId,
-              itemCode: picked.itemCode,
-              lotNo: null,
-              /* 장부에 없어 견줄 것이 없다. 차이는 센 값 그대로다. */
-              systemQty: 0,
-              counted: false,
-              previousQty: null,
-              previousCountedAt: null,
-              previousReasonCode: null,
-              qty: '',
-              reasonCode: '',
-            },
-          ]);
-          setAddingItem(false);
-        }}
-        onCancel={() => {
-          setAddingItem(false);
-        }}
-      />
+            added.current += 1;
+            setLines((current) => [
+              ...current,
+              {
+                key: `added-${String(added.current)}`,
+                /* 서버가 채번한다. 화면이 지어내면 다른 줄을 덮어쓴다. */
+                inventoryCountLineId: null,
+                locationId: at.locationId,
+                itemId: picked.itemId,
+                /* LOT 은 계획에 없던 재고라 아직 모른다. 계약이 빈 값을 받는다. */
+                lotId: null,
+                uomId: picked.baseUomId,
+                itemCode: picked.itemCode,
+                lotNo: null,
+                /* 장부에 없어 견줄 것이 없다. 차이는 센 값 그대로다. */
+                systemQty: 0,
+                counted: false,
+                previousQty: null,
+                previousCountedAt: null,
+                previousReasonCode: null,
+                qty: '',
+                reasonCode: '',
+              },
+            ]);
+            setAddingItem(false);
+          }}
+          onCancel={() => {
+            setAddingItem(false);
+          }}
+        />
+      </>
     );
   }
 
@@ -414,6 +429,7 @@ export const PhysicalCountScreen = () => {
 
   return (
     <div className={keypad === null ? 'physical-count' : 'physical-count docked-pad-open'}>
+      {unsavedGuard}
       <section className="physical-count__section">
         <h2>{t.plan.legend}</h2>
         {counts.isPending ? <p role="status">{t.plan.loading}</p> : null}

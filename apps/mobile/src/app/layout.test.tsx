@@ -11,6 +11,7 @@ import { useBackStep } from '../patterns/back-step';
 import { noteServerSilent } from '../patterns/online-status';
 import { ApiRequestError } from '../patterns/request';
 import { useScreenTitle } from '../patterns/screen-title';
+import { useUnsavedGuard } from '../patterns/unsaved-guard';
 import { OutboxProvider, useOutbox, type OutboxTransport } from '../patterns/outbox';
 import { WorkerSessionProvider, useWorkerSession } from '../patterns/worker-session';
 import { AppLayout } from './layout';
@@ -415,6 +416,43 @@ describe('AppLayout', () => {
     );
 
     await user.click(screen.getByRole('button', { name: '작업 목록' }));
+
+    expect(await screen.findByText('작업 목록 화면')).toBeInTheDocument();
+  });
+
+  /*
+   * 화면 안 상태는 나가는 순간 사라진다. 스캔해 둔 것이 있는 화면에서는 홈 단추가 먼저 묻는다.
+   */
+  it('저장하지 않은 것이 있는 화면에서 홈 단추는 묻고 나서 작업 목록으로 간다', async () => {
+    const user = userEvent.setup();
+    const Holding = () => (
+      <>
+        <p>스캔해 둔 화면</p>
+        {useUnsavedGuard(true, () => undefined)}
+      </>
+    );
+    render(
+      <Shell path="/stock-transfer">
+        <Routes>
+          <Route path="/stock-transfer" element={<Holding />} />
+          <Route path="/screens" element={<p>작업 목록 화면</p>} />
+        </Routes>
+      </Shell>,
+    );
+
+    await user.click(screen.getByRole('button', { name: '작업 목록' }));
+
+    /* 아직 떠나지 않았다. */
+    expect(
+      await screen.findByRole('dialog', { name: '작업 중인 내용을 지울까요?' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('스캔해 둔 화면')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '취소' }));
+    expect(screen.getByText('스캔해 둔 화면')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '작업 목록' }));
+    await user.click(await screen.findByRole('button', { name: '지우기' }));
 
     expect(await screen.findByText('작업 목록 화면')).toBeInTheDocument();
   });

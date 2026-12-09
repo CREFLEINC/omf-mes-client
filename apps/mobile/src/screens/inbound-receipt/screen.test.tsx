@@ -508,12 +508,10 @@ describe('US2-1 스캔마다 바로 등록', () => {
     const server = createServer();
     /* 등록 응답을 붙잡아 둔다 - 문을 열어야 그 스캔의 등록이 끝난다. */
     const gates: (() => void)[] = [];
-    const heldFetch: typeof fetch = async (...args) => {
-      const response = await server.fetch(...args);
-      const target = args[0];
-      const url = target instanceof Request ? target.url : String(target);
+    const heldFetch = async (request: Request): Promise<Response> => {
+      const response = await server.fetch(request);
 
-      if (new URL(url, 'http://localhost').pathname === '/logistics/inbound-lots:receive') {
+      if (new URL(request.url).pathname === '/logistics/inbound-lots:receive') {
         await new Promise<void>((resolve) => {
           gates.push(resolve);
         });

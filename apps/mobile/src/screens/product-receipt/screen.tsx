@@ -20,6 +20,7 @@ import { useOutbox } from '../../patterns/outbox';
 import { currentPlantId } from '../../patterns/plant';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
+import { useUnsavedGuard } from '../../patterns/unsaved-guard';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure, useQueryErrorOf } from '../../patterns/load-failure';
@@ -267,7 +268,7 @@ export const ProductReceiptScreen = () => {
    * 뒤로가기는 담은 줄을 먼저 놓는다. 두지 않으면 수량을 적던 사람이 한 번에 작업
    * 목록까지 나가 LOT 을 다시 스캔해야 한다.
    */
-  useBackStep(lines.length > 0, () => {
+  const clearLines = () => {
     setScannedCode(null);
     setScannedLocation(null);
     setLines([]);
@@ -275,7 +276,13 @@ export const ProductReceiptScreen = () => {
     setAddedKey(null);
     setDuplicateKey(null);
     unitScan.focus();
-  });
+  };
+  /*
+   * 입고 전에 스캔해 둔 LOT 이 있으면 뒤로가기 · 홈으로 나가기 전에 한 번 묻는다. 전에는 묻지 않고 비워,
+   * 뒤로가기 한 번에 처음부터 다시 스캔했다.
+   */
+  useBackStep(lines.length > 0 && outcome !== null, clearLines);
+  const unsavedGuard = useUnsavedGuard(lines.length > 0 && outcome === null, clearLines);
   useBackStep(viewKey !== null, () => {
     setViewKey(null);
   });
@@ -521,6 +528,7 @@ export const ProductReceiptScreen = () => {
 
   return (
     <div className={keypad === null ? 'product-receipt' : 'product-receipt docked-pad-open'}>
+      {unsavedGuard}
       {/* 창고를 고르면 맨 위 한 줄로 접는다 — [바꾸기]로 다시 고른다(사용자 지시 2026-11-20). */}
       {warehouse !== null ? (
         <section className="product-receipt__dest" aria-label={t.warehouse.pick}>

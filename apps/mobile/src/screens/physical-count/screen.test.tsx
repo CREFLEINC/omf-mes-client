@@ -1,3 +1,4 @@
+import { messages } from '@omf-mes/i18n';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, type ReactNode } from 'react';
@@ -638,9 +639,7 @@ describe('실물 카운트 화면', () => {
     await openLocation(user);
     await user.click(await screen.findByLabelText(QTY_LABEL));
 
-    const pad = (await screen.findByRole('button', { name: '7' })).closest(
-      '.docked-pad',
-    );
+    const pad = (await screen.findByRole('button', { name: '7' })).closest('.docked-pad');
 
     expect(pad?.textContent).toContain(LOT_NO);
   });
@@ -734,6 +733,36 @@ describe('실물 카운트 화면', () => {
    * 숫자판이 화면 아래를 덮고 있으면 그것이 가장 안쪽 단계다. 그대로 두고 위치를 되돌리면
    * 적던 자리를 잃고, 사람은 뒤로가기가 무엇을 닫는지 모른 채 누르게 된다.
    */
+  /*
+   * 전에는 뒤로가기 한 번에 세어 적은 것이 묻지 않고 전부 비워져, 그 위치를 처음부터 다시 셌다.
+   */
+  it('세어 적은 것이 있으면 뒤로가기가 위치를 바로 놓지 않고 먼저 묻는다', async () => {
+    const user = userEvent.setup();
+    const discard = messages.taskFlow.discard;
+    mount();
+    await openLocation(user);
+
+    const fields = await screen.findAllByLabelText(/실물 수량 입력/);
+    await user.click(fields[0] as HTMLInputElement);
+    await user.click(await screen.findByRole('button', { name: '7' }));
+
+    /* 첫 뒤로가기는 숫자판을 닫는다. */
+    expect(runBackStep()).toBe(true);
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: '7' })).toBeNull();
+    });
+
+    expect(runBackStep()).toBe(true);
+    expect(await screen.findByRole('dialog', { name: discard.title })).toBeTruthy();
+    expect(screen.getAllByLabelText(/실물 수량 입력/).length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole('button', { name: discard.proceed }));
+
+    await waitFor(() => {
+      expect(screen.queryAllByLabelText(/실물 수량 입력/)).toHaveLength(0);
+    });
+  });
+
   it('숫자판이 열려 있으면 뒤로가기가 그것부터 닫는다', async () => {
     const user = userEvent.setup();
     mount();
