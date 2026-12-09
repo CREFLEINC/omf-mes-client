@@ -9,7 +9,7 @@ export const inspectionSheet = {
     heading: 'Danh sách phiếu kiểm tra',
     caption: 'Danh sách phiếu kiểm tra sản phẩm',
     scan: 'Quét LOT',
-    scanPlaceholder: 'Quét mã vạch LOT · sê-ri hoặc nhập đầy đủ số',
+    scanPlaceholder: 'Quét mã vạch LOT · serial hoặc nhập đầy đủ số',
     statuses: 'Trạng thái phiếu kiểm tra',
     statusAll: 'Tất cả',
     from: 'Chọn ngày bắt đầu',
@@ -33,19 +33,19 @@ export const inspectionSheet = {
   },
 
   create: {
-    button: 'Thêm theo số sê-ri',
+    button: 'Thêm theo số serial',
     addTarget: 'Phiếu kiểm tra',
     title: 'Lập phiếu kiểm tra',
-    serial: 'Số sê-ri thiết bị',
-    placeholder: 'Quét hoặc nhập số sê-ri',
-    note: 'Nếu số sê-ri này đã có phiếu kiểm tra thì mở phiếu đó.',
+    serial: 'Số serial thiết bị',
+    placeholder: 'Quét hoặc nhập số serial',
+    note: 'Nếu số serial này đã có phiếu kiểm tra thì mở phiếu đó.',
     open: 'Mở',
     close: 'Đóng',
     opened: 'Đã mở phiếu kiểm tra.',
   },
 
   columns: {
-    serialNo: 'Sê-ri',
+    serialNo: 'Serial',
     model: 'Model',
     modelCode: 'Mã model',
     modelName: 'Tên model',
@@ -88,7 +88,7 @@ export const inspectionSheet = {
       ngSteps: 'Công đoạn không đạt',
       waitInspection: 'Có thể phê duyệt khi đã hoàn tất mọi kiểm tra công đoạn.',
     },
-    serialNo: 'Số sê-ri',
+    serialNo: 'Số serial',
     modelCode: 'Mã model',
     modelName: 'Tên model',
     lot: 'LOT sản xuất',
@@ -120,10 +120,10 @@ export const inspectionSheet = {
     rohs: (on: boolean): string => (on ? 'Có hiển thị RoHS' : 'Không hiển thị RoHS'),
     fourM: 'Hàng thay đổi (theo lịch sử đưa vào)',
     fourMNote:
-      'Vật tư thay đổi 4M đang dùng khi làm ra số sê-ri này (ước tính theo thời điểm đưa vào). Lệnh trước khi có ghi chép phả hệ thì tính theo lệnh sản xuất.',
+      'Vật tư thay đổi 4M đang dùng khi làm ra số serial này (ước tính theo thời điểm đưa vào). Lệnh trước khi có ghi chép phả hệ thì tính theo lệnh sản xuất.',
     fourMNone: 'Không có hàng thay đổi đã đưa vào.',
     fourMNotFinalized:
-      'Lệnh sản xuất chưa chốt cuối nên chưa xem được vật tư thay đổi trong số sê-ri này. Sau khi chốt cuối sẽ hiển thị.',
+      'Lệnh sản xuất chưa chốt cuối nên chưa xem được vật tư thay đổi trong số serial này. Sau khi chốt cuối sẽ hiển thị.',
     fourMColumns: {
       changeType: 'Loại thay đổi',
       itemCode: 'Mã vật tư',
@@ -132,10 +132,10 @@ export const inspectionSheet = {
       remarks: 'Ghi chú',
     },
     steps: 'Kiểm tra theo công đoạn',
-    stepsCaption: 'Phán định và chữ ký theo công đoạn',
+    stepsCaption: 'Đánh giá và chữ ký theo công đoạn',
     stepColumns: {
       step: 'Công đoạn',
-      judgment: 'Phán định',
+      judgment: 'Đánh giá',
       inspector: 'Người kiểm tra',
       inspectedAt: 'Thời điểm kiểm tra',
       signRequired: 'Cần ký',
@@ -146,7 +146,7 @@ export const inspectionSheet = {
     signRequiredYes: 'Cần',
     signRequiredNo: 'Không cần',
     oqc: '(màn hình kiểm tra xuất hàng)',
-    items: (name: string) => `Phán định hạng mục ${name}`,
+    items: (name: string) => `Đánh giá hạng mục ${name}`,
     stepDetail: {
       button: 'Xem chi tiết',
       open: (name: string): string => `Xem chi tiết ${name}`,
@@ -157,7 +157,7 @@ export const inspectionSheet = {
       code: 'Số hạng mục',
       name: 'Hạng mục kiểm tra',
       method: 'Toàn bộ/Rút mẫu',
-      judgment: 'Phán định',
+      judgment: 'Đánh giá',
     },
     methods: { FULL: 'Toàn bộ', SAMPLE: 'Rút mẫu' } as Record<string, string>,
     ngs: 'Ghi NG · sửa · kiểm tra lại',
@@ -199,7 +199,7 @@ export const inspectionSheet = {
     blockedUnsigned: (steps: string): string =>
       `Còn công đoạn cần ký nên chưa thể phê duyệt · xác nhận: ${steps}`,
     blockedNg: (steps: string): string =>
-      `Có công đoạn phán định cuối NG nên chưa thể phê duyệt · xác nhận: ${steps}`,
+      `Có công đoạn đánh giá cuối NG nên chưa thể phê duyệt · xác nhận: ${steps}`,
     signed: (step: string) => `Đã ký ${step}.`,
     approved: 'Đã phê duyệt.',
     checked: 'Đã xác nhận.',

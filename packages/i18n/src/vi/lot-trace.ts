@@ -57,7 +57,7 @@ export const lotTrace: Translated<typeof ko.lotTrace> = {
   access: {
     forbiddenTitle: 'Không có quyền tra cứu lịch sử sản xuất LOT',
     forbidden: (menuPath: string): string =>
-      `Quản trị viên có thể cấp quyền tra cứu lịch sử sản xuất LOT cho vai trò ở menu 「${menuPath}」. Hãy đề nghị quản trị viên cấp quyền.`,
+      `Quản trị viên có thể cấp quyền tra cứu lịch sử sản xuất LOT cho vai trò ở menu «${menuPath}». Hãy đề nghị quản trị viên cấp quyền.`,
     forbiddenNoMenu: 'Hãy đề nghị quản trị viên cấp quyền tra cứu lịch sử sản xuất LOT.',
     notFoundTitle: 'Không tìm thấy LOT',
     notFound: 'Hãy chọn lại LOT trong danh sách.',

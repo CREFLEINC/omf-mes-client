@@ -6,7 +6,7 @@ export const shipmentConfirm: Translated<typeof ko.shipmentConfirm> = {
   title: 'Lịch sử xuất hàng',
   breadcrumbRoot: 'Xuất hàng',
   flowRule:
-    'Việc xuất hàng kết thúc ở màn hình POP 「Hoàn tất xuất hàng」. Chỉ những lô xuất hàng chưa xác nhận được tạo theo luồng cũ hoặc xuất thẳng khẩn mới được xác nhận tại đây.',
+    'Việc xuất hàng kết thúc ở màn hình POP «Hoàn tất xuất hàng». Chỉ những lô xuất hàng chưa xác nhận được tạo theo luồng cũ hoặc xuất thẳng khẩn mới được xác nhận tại đây.',
   panes: {
     list: 'Danh sách xuất hàng',
     detail: 'Chi tiết xuất hàng',
@@ -54,7 +54,7 @@ export const shipmentConfirm: Translated<typeof ko.shipmentConfirm> = {
       erp: 'Gửi ERP',
     },
     warehouseCount: (count: number): string => `${String(count)} kho`,
-    webCreated: 'Web quản lý',
+    webCreated: 'Web quản trị',
     open: (shipmentNo: string): string => `Xem chi tiết ${shipmentNo}`,
     page: (page: number, total: number): string =>
       `Trang ${String(page)}, tổng ${String(total)} mục`,
@@ -124,7 +124,7 @@ export const shipmentConfirm: Translated<typeof ko.shipmentConfirm> = {
     cancelPendingBanner:
       'Yêu cầu hủy đang chờ phê duyệt nên lô xuất hàng này chưa được gửi sang ERP mà phải chờ. Nếu được duyệt và việc hủy được thực thi thì phần chờ gửi cũng bị xóa. Nếu bị từ chối thì sẽ gửi ở lần tiếp theo.',
     legacyBanner:
-      'Lô xuất hàng này được tạo bằng chức năng xử lý xuất hàng trên web quản lý trước khi triển khai. Cần xác nhận như trước đây thì việc gửi xuất kho sang ERP mới được đưa vào hàng đợi. Trước khi xác nhận có thể yêu cầu hủy.',
+      'Lô xuất hàng này được tạo bằng chức năng xử lý xuất hàng trên Web quản trị trước khi triển khai. Cần xác nhận như trước đây thì việc gửi xuất kho sang ERP mới được đưa vào hàng đợi. Trước khi xác nhận có thể yêu cầu hủy.',
     expeditedBanner:
       'Lô xuất hàng này được tạo bằng xuất thẳng khẩn. Cần xác nhận thì việc gửi xuất kho sang ERP mới được đưa vào hàng đợi. Trước khi xác nhận có thể yêu cầu hủy.',
   },
@@ -190,7 +190,7 @@ export const shipmentConfirm: Translated<typeof ko.shipmentConfirm> = {
       documents: 'Các phiếu xuất kho bị hủy và phần chờ gửi ERP bị xóa.',
       salesOrder: 'Số lượng đã xuất của đơn bán hàng giảm tương ứng.',
       request: (shipmentRequestNo: string): string =>
-        `Lệnh xuất hàng ${shipmentRequestNo} trở về 「Trước khi hoàn tất xuất hàng」. Bản ghi lấy hàng · OQC được giữ lại và các LOT đã lấy được đặt giữ lại (LOT nào không giữ lại được sẽ hiện là đã nhả).`,
+        `Lệnh xuất hàng ${shipmentRequestNo} trở về «Trước khi hoàn tất xuất hàng». Bản ghi lấy hàng · OQC được giữ lại và các LOT đã lấy được đặt giữ lại (LOT nào không giữ lại được sẽ hiện là đã nhả).`,
     },
     reasonLabel: 'Lý do hủy',
     reasonPlaceholder: 'Hãy nhập lý do hủy',

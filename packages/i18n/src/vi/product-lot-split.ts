@@ -7,7 +7,7 @@ export const productLotSplit = {
     scanLabel: 'Nhãn LOT sản xuất',
     manualLabel: 'Số LOT',
     looking: 'Đang tìm LOT.',
-    notFound: (lotNo: string) => `Không có LOT 「${lotNo}」 tại nhà máy này. Hãy kiểm tra nhãn.`,
+    notFound: (lotNo: string) => `Không có LOT «${lotNo}» tại nhà máy này. Hãy kiểm tra nhãn.`,
     lookupFailed: 'Không đọc được LOT. Hãy kiểm tra kết nối rồi quét lại.',
     idleHint: 'Quét nhãn LOT sản xuất rồi nhập vị trí và số lượng.',
   },
@@ -77,9 +77,9 @@ export const productLotSplit = {
     LOT_SPLIT_UNCONFIRMED: {
       title: 'Hãy xác nhận tách trước',
       body: (at: string) =>
-        `LOT này đã tách lúc ${at} nhưng chưa xác nhận trên PDA 「Xác nhận tách LOT」. Có thể in lại nhãn trong danh sách chờ xác nhận.`,
+        `LOT này đã tách lúc ${at} nhưng chưa xác nhận trên PDA «Xác nhận tách LOT». Có thể in lại nhãn trong danh sách chờ xác nhận.`,
       bodyNoTime:
-        'LOT này đã tách nhưng chưa xác nhận trên PDA 「Xác nhận tách LOT」. Có thể in lại nhãn trong danh sách chờ xác nhận.',
+        'LOT này đã tách nhưng chưa xác nhận trên PDA «Xác nhận tách LOT». Có thể in lại nhãn trong danh sách chờ xác nhận.',
     },
     LOT_ALREADY_RESERVED: {
       title: 'Không thể tách. LOT đang được giữ cho công việc khác',
@@ -114,7 +114,7 @@ export const productLotSplit = {
 
   queue: {
     title: 'Chờ xác nhận',
-    hint: 'Quét hai nhãn trên PDA 「Xác nhận tách LOT」 thì mục sẽ biến mất.',
+    hint: 'Quét hai nhãn trên PDA «Xác nhận tách LOT» thì mục sẽ biến mất.',
     label: 'Lần tách chờ xác nhận',
     cols: {
       lots: 'LOT gốc, LOT mới',
@@ -147,7 +147,7 @@ export const productLotSplit = {
   dialog: {
     splitTitle: '2 nhãn — dán lại nhãn LOT gốc với số lượng mới',
     reprintTitle: 'Lý do in lại',
-    parentCaption: (seq: number) => `LOT gốc in lại #${String(seq)} (lý do 「Tách LOT」 tự động)`,
+    parentCaption: (seq: number) => `LOT gốc in lại #${String(seq)} (lý do «Tách LOT» tự động)`,
     parentFirstCaption: (seq: number) => `LOT gốc in lần đầu #${String(seq)}`,
     childCaption: (seq: number) => `LOT mới in lần đầu #${String(seq)}`,
     parentReprint: 'In lại LOT gốc',
@@ -164,7 +164,7 @@ export const productLotSplit = {
     split: (childLotNo: string) => `Đã tách. LOT mới ${childLotNo}`,
     printedTitle: 'Đã in 2 nhãn',
     printedBody:
-      'Tách hàng thực tế, dán nhãn rồi quét hai nhãn trên PDA 「Xác nhận tách LOT」. Trước khi xác nhận, cả hai LOT đều không lấy hàng xuất được.',
+      'Tách hàng thực tế, dán nhãn rồi quét hai nhãn trên PDA «Xác nhận tách LOT». Trước khi xác nhận, cả hai LOT đều không lấy hàng xuất được.',
     reprinted: 'Đã in lại 2 nhãn',
     failedTitle: (count: number, which: string) => `Không in được ${String(count)} nhãn (${which})`,
     failedBody: 'Đã tách xong. Chọn lần tách trong danh sách chờ xác nhận để in lại.',

@@ -342,7 +342,7 @@ export const productionWarehouseReplenishment: Translated<
   arrival: {
     elapsed: (days: number): string => `${String(days)} ngày`,
     pdaNote:
-      'Việc nhận được xử lý tại hiện trường bằng PDA.\nChỉ nhận trên web quản lý khi không thể dùng PDA.',
+      'Việc nhận được xử lý tại hiện trường bằng PDA.\nChỉ nhận trên Web quản trị khi không thể dùng PDA.',
     footNote: 'Tồn kho đã vào kho sản xuất khi xuất.\nViệc nhận chỉ ghi nhận hàng đã đến.',
   },
   receiveDialog: {
@@ -360,10 +360,10 @@ export const productionWarehouseReplenishment: Translated<
     reasonLabel: (item: string): string => `Lý do chênh lệch ${item}`,
     reasonPlaceholder: 'Chọn lý do',
     receivedPlaceholder: 'Hãy nhập số lượng',
-    exceptionTitle: 'Hướng dẫn nhận trên web quản lý',
+    exceptionTitle: 'Hướng dẫn nhận trên Web quản trị',
     exceptionWarning: 'Chỉ có thể nhận khi không thể dùng PDA. Hãy nhập số lượng thực tế đã nhận.',
-    exceptionConfirm: 'Không thể dùng PDA nên nhận trên web quản lý.',
-    exceptionRequired: 'Hãy đánh dấu ô xác nhận để nhận trên web quản lý.',
+    exceptionConfirm: 'Không thể dùng PDA nên nhận trên Web quản trị.',
+    exceptionRequired: 'Hãy đánh dấu ô xác nhận để nhận trên Web quản trị.',
     qtyInvalid: (item: string, issued: string): string =>
       `${item}: số lượng nhận phải từ 0 đến ${issued} đã xuất.`,
     reasonRequired: (item: string): string =>
@@ -459,7 +459,7 @@ export const productionWarehouseReplenishment: Translated<
     productionWarehousePlaceholder: 'Chọn kho sản xuất',
     pointPlaceholder: 'Hãy nhập số lượng chuẩn bổ sung',
     targetPlaceholder: 'Hãy nhập số lượng tồn kho mục tiêu',
-    help: 'Khi số lượng khả dụng ở kho sản xuất (tồn kho hiện tại − số lượng dự kiến xuất) nhỏ hơn số lượng chuẩn bổ sung, đến giờ chạy sẽ yêu cầu 「số lượng tồn kho mục tiêu − số lượng khả dụng」.',
+    help: 'Khi số lượng khả dụng ở kho sản xuất (tồn kho hiện tại − số lượng dự kiến xuất) nhỏ hơn số lượng chuẩn bổ sung, đến giờ chạy sẽ yêu cầu «số lượng tồn kho mục tiêu − số lượng khả dụng».',
     required: 'Hãy điền các ô trống',
     delete: 'Xóa',
     cancel: 'Hủy',

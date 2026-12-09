@@ -105,7 +105,7 @@ export const supplierReturn: Translated<typeof ko.supplierReturn> = {
     lineReferencesFailed:
       'Không tải được tên mặt hàng, đơn vị, LOT vật tư và vị trí. Lý do sẽ hiện ở chỗ của tên.',
     lineReferencesTruncated:
-      'Danh sách tên mặt hàng, đơn vị, LOT vật tư và vị trí chỉ về một phần. 「Không xác định」 ở chỗ của tên có thể không phải là giá trị sai mà là chưa có trong danh sách này.',
+      'Danh sách tên mặt hàng, đơn vị, LOT vật tư và vị trí chỉ về một phần. «Không xác định» ở chỗ của tên có thể không phải là giá trị sai mà là chưa có trong danh sách này.',
     lineMissingValues:
       'Dòng này thiếu các giá trị cần cho việc trả hàng (mặt hàng, LOT vật tư, đơn vị, vị trí).',
     lineQtyNotPositive: 'Số lượng nhập kho từ 0 trở xuống nên không có gì để trả về.',
@@ -193,7 +193,7 @@ export const supplierReturn: Translated<typeof ko.supplierReturn> = {
   },
   notes: {
     lotHold:
-      'LOT vật tư có dấu 「Tạm giữ」 đang bị tạm giữ vì chất lượng. Màn hình này không gỡ được.',
+      'LOT vật tư có dấu «Tạm giữ» đang bị tạm giữ vì chất lượng. Màn hình này không gỡ được.',
     submitRecheck:
       'Không xác nhận được đã gửi đến máy chủ hay chưa. Hãy tra cứu lại danh sách để xem phiếu trả hàng đã được tạo chưa rồi mới thử lại.',
     businessDateDerived: 'Ngày làm việc được gửi kèm theo giá trị lấy từ ngày xuất kho.',

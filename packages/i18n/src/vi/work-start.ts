@@ -73,7 +73,7 @@ export const workStart: Translated<typeof ko.workStart> = {
       `${good} / ${order}${uom === null ? '' : ` ${uom}`}`,
 
     empty: (equipment: string): string => `Không có lệnh sản xuất nào phát hành cho ${equipment}.`,
-    emptyHint: 'Chọn 「Tất cả thiết bị」 ở mục Thiết bị để xem lệnh của thiết bị khác.',
+    emptyHint: 'Chọn «Tất cả thiết bị» ở mục Thiết bị để xem lệnh của thiết bị khác.',
     emptyOther: (equipment: string): string =>
       `Không có lệnh sản xuất nào phát hành cho ${equipment}.`,
     emptyAll: 'Không có lệnh sản xuất nào có thể thực hiện.',
@@ -89,10 +89,10 @@ export const workStart: Translated<typeof ko.workStart> = {
     emergencyScope: 'Lệnh khẩn của mọi thiết bị.',
     emergencyEmpty: 'Không có lệnh sản xuất khẩn.',
     emergencyEmptyHint:
-      'Lệnh sản xuất khẩn được phát hành tại 「Phát hành lệnh khẩn」 trên Web quản trị.',
+      'Lệnh sản xuất khẩn được phát hành tại «Phát hành lệnh khẩn» trên Web quản trị.',
 
     equipmentUnknown:
-      'Không xác nhận được thiết bị của máy trạm này. Chọn 「Tất cả thiết bị」 ở mục Thiết bị để tiếp tục.',
+      'Không xác nhận được thiết bị của máy trạm này. Chọn «Tất cả thiết bị» ở mục Thiết bị để tiếp tục.',
   },
 
   side: {
@@ -157,9 +157,9 @@ export const workStart: Translated<typeof ko.workStart> = {
 
   closing: {
     fulfilled:
-      'Lệnh sản xuất này đã hoàn tất đăng ký sản lượng. Vui lòng kết thúc lệnh trên web quản trị.',
+      'Lệnh sản xuất này đã hoàn tất đăng ký sản lượng. Vui lòng kết thúc lệnh trên Web quản trị.',
     fulfilledWithOpenSession:
-      'Đã hoàn tất đăng ký sản lượng nhưng vẫn còn công việc đang làm. Vui lòng hoàn tất công việc đang làm rồi kết thúc lệnh sản xuất trên web quản trị.',
+      'Đã hoàn tất đăng ký sản lượng nhưng vẫn còn công việc đang làm. Vui lòng hoàn tất công việc đang làm rồi kết thúc lệnh sản xuất trên Web quản trị.',
     fulfilledHere: (screen: string): string =>
       `Lệnh sản xuất này đã hoàn tất đăng ký sản lượng. Vui lòng kết thúc lệnh tại màn hình ${screen}.`,
     fulfilledHereWithOpenSession: (screen: string): string =>

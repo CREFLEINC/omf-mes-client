@@ -1,20 +1,20 @@
 /** P-04-06 OQC 출하검사 판정(POP). */
 export const popOqcInspection = {
   queue: {
-    heading: 'Chờ phán định',
-    doneHeading: 'Đã phán định',
-    viewLabel: 'Chọn danh sách phán định',
-    listName: 'Danh sách phán định',
-    caption: 'Danh sách yêu cầu chờ phán định',
+    heading: 'Chờ đánh giá',
+    doneHeading: 'Đã đánh giá',
+    viewLabel: 'Chọn danh sách đánh giá',
+    listName: 'Danh sách đánh giá',
+    caption: 'Danh sách yêu cầu chờ đánh giá',
     columns: {
       item: 'Mặt hàng',
       qty: 'SL kiểm tra',
     },
     selectRow: (requestNo: string): string => `Chọn yêu cầu ${requestNo}`,
-    loading: 'Đang tải danh sách chờ phán định.',
-    doneEmpty: 'Không có yêu cầu kiểm tra xuất hàng đã phán định.',
-    empty: 'Không có yêu cầu kiểm tra xuất hàng cần phán định.',
-    pageNav: 'Chuyển trang danh sách chờ phán định',
+    loading: 'Đang tải danh sách chờ đánh giá.',
+    doneEmpty: 'Không có yêu cầu kiểm tra xuất hàng đã đánh giá.',
+    empty: 'Không có yêu cầu kiểm tra xuất hàng cần đánh giá.',
+    pageNav: 'Chuyển trang danh sách chờ đánh giá',
   },
 
   detail: {
@@ -49,15 +49,15 @@ export const popOqcInspection = {
 
   result: {
     quantityTitle: 'Nhập số lượng',
-    judgmentTitle: 'Phán định cuối',
-    resultTitle: 'Kết quả phán định',
+    judgmentTitle: 'Đánh giá cuối',
+    resultTitle: 'Kết quả đánh giá',
     flowLabel: 'Các bước OQC',
     round: (round: number): string => `Lần ${String(round)}`,
     reinspectRound: (round: number): string => `Lần ${String(round)} · kiểm tra lại`,
     reinspectNote: (round: number): string =>
       `Khi lưu sẽ thêm lần ${String(round)}. Các lần trước vẫn được giữ nguyên.`,
     draftElsewhere:
-      'Lần này đang được soạn ở nơi khác nên không thể sửa tại đây. Để phán định lại, hãy nhấn [Thêm lần kiểm tra lại].',
+      'Lần này đang được soạn ở nơi khác nên không thể sửa tại đây. Để đánh giá lại, hãy nhấn [Thêm lần kiểm tra lại].',
     loading: 'Đang tải kết quả kiểm tra.',
     fields: {
       accepted: 'SL đạt',
@@ -66,10 +66,10 @@ export const popOqcInspection = {
     },
     quantityInvalid: 'Chỉ nhập số từ 0 trở lên (tối đa 6 chữ số thập phân).',
     keypadTitle: 'Nhập',
-    judgmentStep: 'Phán định tổng',
-    judgmentUnavailable: 'Danh sách giá trị phán định chưa sẵn sàng. Hãy liên hệ người phụ trách.',
+    judgmentStep: 'Đánh giá tổng',
+    judgmentUnavailable: 'Danh sách giá trị đánh giá chưa sẵn sàng. Hãy liên hệ người phụ trách.',
     judgmentUnknown: (code: string): string =>
-      `Phán định đã lưu (${code}) không có trong danh sách.`,
+      `Đánh giá đã lưu (${code}) không có trong danh sách.`,
     summary: {
       inspectedQty: 'SL kiểm tra',
       accepted: 'Đạt',
@@ -84,12 +84,12 @@ export const popOqcInspection = {
     open: 'Ghi kiểm tra serial',
     summary: (count: number, ng: number): string =>
       `Đã kiểm ${String(count)} máy · NG ${String(ng)} máy`,
-    summaryHint: 'Được lưu cùng phán định',
+    summaryHint: 'Được lưu cùng đánh giá',
     label: 'Số serial',
     count: (count: number, ng: number): string => `${String(count)} máy · NG ${String(ng)} máy`,
     manualLabel: 'Số serial',
     emptyTitle: 'Chưa quét serial nào',
-    emptyHint: 'Có thể chỉ lưu phán định LOT mà không cần serial.',
+    emptyHint: 'Có thể chỉ lưu đánh giá LOT mà không cần serial.',
     remove: (serialNo: string): string => `Bỏ ${serialNo}`,
     pageNav: 'Chuyển trang danh sách serial',
   },
@@ -114,30 +114,30 @@ export const popOqcInspection = {
   bar: {
     next: 'Lưu',
     prev: 'Trước',
-    save: 'Lưu phán định',
+    save: 'Lưu đánh giá',
     saving: 'Đang lưu…',
     saved: (requestNo: string, judgment: string): string =>
-      `Đã lưu phán định ${requestNo} (${judgment}).`,
+      `Đã lưu đánh giá ${requestNo} (${judgment}).`,
     blocked: {
       noSelection: 'Hãy chọn yêu cầu trong danh sách bên trái.',
       loading: 'Đang tải thông tin yêu cầu.',
       worker: 'Chưa chỉ định mã nhân viên. Hãy nhập mã ở [Chuyển người dùng].',
-      confirmed: 'Lần này đã xác nhận. Để phán định lại, hãy thêm lần kiểm tra lại.',
+      confirmed: 'Lần này đã xác nhận. Để đánh giá lại, hãy thêm lần kiểm tra lại.',
       draftElsewhere:
-        'Lần này đang được soạn ở nơi khác. Để phán định lại, hãy thêm lần kiểm tra lại.',
+        'Lần này đang được soạn ở nơi khác. Để đánh giá lại, hãy thêm lần kiểm tra lại.',
       totals: 'Đạt + Không đạt + Tạm giữ phải bằng SL kiểm tra.',
       judgmentOptions:
-        'Không có danh sách giá trị phán định nên không thể lưu. Hãy liên hệ người phụ trách.',
-      judgment: 'Hãy chọn phán định tổng.',
+        'Không có danh sách giá trị đánh giá nên không thể lưu. Hãy liên hệ người phụ trách.',
+      judgment: 'Hãy chọn đánh giá tổng.',
     },
     reinspect: 'Thêm lần kiểm tra lại',
     reinspectCancel: 'Hủy kiểm tra lại',
   },
 
   confirm: {
-    title: 'Lưu phán định?',
+    title: 'Lưu đánh giá?',
     request: 'Số yêu cầu',
-    judgment: 'Phán định tổng',
+    judgment: 'Đánh giá tổng',
     inspectedQty: 'SL kiểm tra',
     accepted: 'Đạt',
     rejected: 'Không đạt',
@@ -146,12 +146,12 @@ export const popOqcInspection = {
     effects: 'Khi lưu',
     caution: 'Lưu ý',
     cancel: 'Hủy',
-    confirm: 'Lưu phán định',
+    confirm: 'Lưu đánh giá',
   },
   shipment: {
     cardLots: (count: number, qty: string): string => `${String(count)} LOT đã lấy · ${qty}`,
     cardStatus: (label: string): string => `Kiểm tra: ${label}`,
-    cannotJudge: 'Không thể phán định',
+    cannotJudge: 'Không thể đánh giá',
     lotsTitle: 'Tình trạng LOT đã lấy',
     results: {
       serials: (count: number): string => `${String(count)} serial`,
@@ -184,7 +184,7 @@ export const popOqcInspection = {
       plan: 'Tiêu chuẩn kiểm tra',
       requestedAt: 'Thời điểm yêu cầu',
     },
-    lotsReplacedHeading: 'LOT đã bị thay thế — không còn là đối tượng phán định',
+    lotsReplacedHeading: 'LOT đã bị thay thế — không còn là đối tượng đánh giá',
     appliedNone: 'Chưa có lần áp dụng',
     form: {
       heading: (seqNo: number): string => `Đăng ký kết quả kiểm tra lần ${String(seqNo)}`,
@@ -195,24 +195,24 @@ export const popOqcInspection = {
         selectAll: 'Chọn tất cả',
         selectNone: 'Bỏ chọn',
       },
-      serialHeading: 'Số sê-ri đã kiểm tra',
+      serialHeading: 'Số serial đã kiểm tra',
       serialOptional: '(tùy chọn)',
-      noLots: 'Chưa có LOT nào được lấy nên không thể phán định.',
+      noLots: 'Chưa có LOT nào được lấy nên không thể đánh giá.',
     },
     bar: {
       save: 'Lưu kết quả',
       reinspect: 'Thêm tái kiểm tra',
       saving: 'Đang lưu…',
       saved: (seqNo: number): string => `Đã lưu kết quả lần ${String(seqNo)}.`,
-      ready: 'Có thể lưu. Phán định sẽ được xác nhận khi hoàn tất xuất hàng.',
+      ready: 'Có thể lưu. Đánh giá sẽ được xác nhận khi hoàn tất xuất hàng.',
       blocked: {
         match: 'Hãy chọn ít nhất 1 LOT cần kiểm tra.',
-        judgment: 'Hãy chọn phán định.',
+        judgment: 'Hãy chọn đánh giá.',
         reason:
-          'Kết quả này thay đổi phán định Không đạt hoặc Giữ lại. Hãy chọn lý do kiểm tra lại.',
-        noLots: 'Chưa có LOT nào được lấy nên không thể phán định.',
+          'Kết quả này thay đổi đánh giá Không đạt hoặc Giữ lại. Hãy chọn lý do kiểm tra lại.',
+        noLots: 'Chưa có LOT nào được lấy nên không thể đánh giá.',
         skipped: 'Yêu cầu này đã đóng do bỏ qua OQC. Không thêm kết quả.',
-        completed: 'Phán định đã được xác nhận khi hoàn tất xuất hàng. Không thêm kết quả.',
+        completed: 'Đánh giá đã được xác nhận khi hoàn tất xuất hàng. Không thêm kết quả.',
         measurement: 'Hãy sửa lỗi giá trị đo của hạng mục kiểm tra rồi mới lưu được.',
       },
     },

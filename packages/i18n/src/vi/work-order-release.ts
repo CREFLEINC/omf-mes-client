@@ -140,7 +140,7 @@ export const workOrderRelease: Translated<typeof ko.workOrderRelease> = {
     page: { label: 'Chuyển trang ứng viên phát hành', prev: 'Trước', next: 'Sau' },
     empty: {
       notSearchedTitle: 'Hãy tìm lệnh sản xuất ứng viên phát hành.',
-      notSearchedDescription: 'Chọn điều kiện tìm rồi bấm 「Tìm」.',
+      notSearchedDescription: 'Chọn điều kiện tìm rồi bấm «Tìm».',
       title: 'Không có lệnh sản xuất ứng viên phát hành.',
       description: 'Hãy sang trang khác rồi xem lại.',
       beyondTitle: 'Trang hiện tại không có lệnh sản xuất ứng viên phát hành.',

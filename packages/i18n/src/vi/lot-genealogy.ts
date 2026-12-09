@@ -21,17 +21,17 @@ export const lotGenealogy = {
     loadFailed: 'Không tải được lịch sử đưa vào sản xuất.',
     none: 'Không có lịch sử đưa vào sản xuất',
     lotsCaption: 'LOT sản xuất đã dùng',
-    serialsCaption: 'Số sê-ri đã dùng',
+    serialsCaption: 'Số serial đã dùng',
     lotColumns: { lotNo: 'LOT sản xuất', workOrderNo: 'Lệnh sản xuất', sourceLots: 'LOT đầu vào' },
     serialColumns: {
-      serialNo: 'Số sê-ri',
+      serialNo: 'Số serial',
       lotNo: 'LOT sản xuất',
       producedAt: 'Thời điểm sản xuất',
     },
     serialRange: (from: number, to: number, total: number): string =>
-      `${from}–${to} / ${total} số sê-ri`,
-    prev: 'Số sê-ri trước',
-    next: 'Số sê-ri sau',
+      `${from}–${to} / ${total} số serial`,
+    prev: 'Số serial trước',
+    next: 'Số serial sau',
   },
   empty: '—',
 };

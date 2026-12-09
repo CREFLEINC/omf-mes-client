@@ -24,7 +24,7 @@ export const dispositionDecision: Translated<typeof ko.dispositionDecision> = {
     count === undefined ? label : `${label} ${String(count)}`,
   panes: {
     filter: 'Điều kiện tra cứu',
-    list: 'Danh sách yêu cầu phán định',
+    list: 'Danh sách yêu cầu đánh giá',
     detail: 'Mục không phù hợp đã chọn',
     detailDecision: 'Chi tiết không phù hợp',
     decision: 'Đánh giá',
@@ -115,7 +115,7 @@ export const dispositionDecision: Translated<typeof ko.dispositionDecision> = {
     qtyLabel: 'Số lượng',
     reasonLabel: 'Lý do',
     wholeEffect: (count: number, typeLabel: string): string =>
-      `Khi lưu, phán định ‘${typeLabel}’ sẽ được áp dụng cho tất cả ${String(count)} LOT quản lý vật tư.`,
+      `Khi lưu, đánh giá ‘${typeLabel}’ sẽ được áp dụng cho tất cả ${String(count)} LOT quản lý vật tư.`,
     effect: {
       NORMAL: 'đều chuyển sang bình thường.',
       SCRAP: 'đều chuyển sang hủy.',
@@ -237,7 +237,7 @@ export const dispositionDecision: Translated<typeof ko.dispositionDecision> = {
     previewIqc: (inspectionRequestNo: string): string =>
       `Yêu cầu kiểm tra ban đầu ${inspectionRequestNo}`,
   },
-  loading: 'Đang tải danh sách yêu cầu phán định',
+  loading: 'Đang tải danh sách yêu cầu đánh giá',
   empty: {
     title: 'Không có mục không phù hợp nào khớp điều kiện',
     description: 'Hãy nới rộng khoảng thời gian hoặc tra cứu với điều kiện khác.',

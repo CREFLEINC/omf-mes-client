@@ -12,9 +12,9 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
   },
   search: {
     label: 'Số LOT, số phiếu xuất hoặc mã hàng',
-    filtered: (query: string) => `Kết quả tìm theo 「${query}」.`,
+    filtered: (query: string) => `Kết quả tìm theo «${query}».`,
     clearFilter: 'Xóa hết',
-    notFound: (code: string) => `Không có LOT tách nào ứng với 「${code}」 — hãy kiểm tra lại số.`,
+    notFound: (code: string) => `Không có LOT tách nào ứng với «${code}» — hãy kiểm tra lại số.`,
   },
   periods: {
     label: 'Ngày xuất kho',
@@ -69,12 +69,12 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     unprintedBody: 'Khi xuất kho một phần, LOT sẽ hiện ở đây.',
     printedTitle: (period: string) => `Không có LOT tách nào đã in nhãn trong ${period}.`,
     printedBody: 'Hãy mở rộng khoảng ngày xuất kho.',
-    searchTitle: (tab: string) => `Không có LOT cần tìm trong 「${tab}」.`,
+    searchTitle: (tab: string) => `Không có LOT cần tìm trong «${tab}».`,
     searchNone: 'Hãy kiểm tra lại số.',
     searchInPrinted: (lotNo: string) => `LOT này đã in nhãn (${lotNo}).`,
     searchInUnprinted: (lotNo: string) => `LOT này chưa in nhãn (${lotNo}).`,
-    showInPrinted: 'Xem ở 「Phát hành lại」',
-    showInUnprinted: 'Xem ở 「Chờ phát hành」',
+    showInPrinted: 'Xem ở «Phát hành lại»',
+    showInUnprinted: 'Xem ở «Chờ phát hành»',
     loadFailedTitle: 'Không tải được danh sách LOT tách.',
     loadFailedBody: 'Hãy kiểm tra kết nối rồi tải lại. Ở trạng thái này không phát hành nhãn được.',
     retry: 'Tải lại',
@@ -122,7 +122,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     reprinted: (count: number) =>
       `Đã in lại ${String(count)} nhãn. Hãy bóc nhãn cũ và dán nhãn mới.`,
     partial: (total: number, printed: number, failed: number) =>
-      `Đã in ${String(printed)}/${String(total)} nhãn · ${String(failed)} nhãn in lỗi — hãy kiểm tra kết nối máy in và giấy. LOT in lỗi vẫn ở 「Chờ phát hành」, hãy chọn lý do rồi in lại.`,
+      `Đã in ${String(printed)}/${String(total)} nhãn · ${String(failed)} nhãn in lỗi — hãy kiểm tra kết nối máy in và giấy. LOT in lỗi vẫn ở «Chờ phát hành», hãy chọn lý do rồi in lại.`,
     notSent: (count: number) => ` ${String(count)} nhãn chưa gửi vẫn còn nguyên.`,
     forbidden: 'Máy trạm này không có quyền phát hành nhãn. Hãy báo cho quản trị viên.',
     issueFailed: (count: number, reason: string) =>

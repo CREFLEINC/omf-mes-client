@@ -16,7 +16,7 @@ export const inspectionLevel = {
     reason: 'Lý do',
     reasonPlaceholder: 'Nhập lý do (không bắt buộc)',
     duplicate:
-      'Vật tư này đã được chỉ định mức kiểm tra. Vui lòng mở tiêu chuẩn IQC của mặt hàng này trong Quản lý tiêu chuẩn kiểm tra và đổi tại 「Sửa thông tin cơ bản」.',
+      'Vật tư này đã được chỉ định mức kiểm tra. Vui lòng mở tiêu chuẩn IQC của mặt hàng này trong Quản lý tiêu chuẩn kiểm tra và đổi tại «Sửa thông tin cơ bản».',
   },
 
   history: {

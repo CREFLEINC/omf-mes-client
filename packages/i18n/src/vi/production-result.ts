@@ -330,10 +330,10 @@ export const productionResult: Translated<typeof ko.productionResult> = {
         workerValue: (name: string, workerNo: string): string => `${name} (${workerNo})`,
         here: (holdScreen: string): string => `Màn hình «${holdScreen}» của máy này`,
         other: (webMenu: string): string =>
-          `Máy đó, hoặc buộc kết thúc ở ${webMenu} trên web quản lý`,
+          `Máy đó, hoặc buộc kết thúc ở ${webMenu} trên Web quản trị`,
       },
       endForbidden:
-        'Máy này không có quyền kết thúc phiên làm việc nên chưa đóng. Vui lòng nhờ quản trị viên buộc kết thúc phiên trên web quản lý.',
+        'Máy này không có quyền kết thúc phiên làm việc nên chưa đóng. Vui lòng nhờ quản trị viên buộc kết thúc phiên trên Web quản trị.',
       endNotFound:
         'Không tìm thấy phiên làm việc của máy này nên chưa đóng. Có thể đã kết thúc rồi, vui lòng đóng cửa sổ và mở lại.',
       endedButNotClosed:
@@ -344,7 +344,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
         `Đã đóng ${workOrderNo}. Quay lại màn hình danh sách lệnh sản xuất.`,
       blocked: {
         denied: (webMenu: string, terminalMenu: string): string =>
-          `Máy này không được phép đóng lệnh sản xuất. Vui lòng đóng ở ${webMenu} trên web quản lý, hoặc nhờ quản trị viên bật «Đóng lệnh sản xuất» ở ${terminalMenu}.`,
+          `Máy này không được phép đóng lệnh sản xuất. Vui lòng đóng ở ${webMenu} trên Web quản trị, hoặc nhờ quản trị viên bật «Đóng lệnh sản xuất» ở ${terminalMenu}.`,
         checking: 'Đang kiểm tra quyền đóng của máy này.',
         unavailable:
           'Chưa kiểm tra được quyền đóng của máy này. Vui lòng kiểm tra kết nối rồi mở lại màn hình.',

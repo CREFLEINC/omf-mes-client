@@ -289,7 +289,7 @@ export const routing: Translated<typeof ko.routing> = {
     processCodePlaceholder: 'Hãy nhập mã công đoạn',
     processTypePlaceholder: 'Hãy chọn loại công đoạn',
     inputScanHelp:
-      'Công đoạn mới bật sẵn 「Quét nạp vật tư」. Nếu tắt, POP không nhận nạp LOT vật tư và khi chốt cuối, vật tư được nối theo thứ tự xuất kho. Bán thành phẩm của công đoạn trước luôn được nạp.',
+      'Công đoạn mới bật sẵn «Quét nạp vật tư». Nếu tắt, POP không nhận nạp LOT vật tư và khi chốt cuối, vật tư được nối theo thứ tự xuất kho. Bán thành phẩm của công đoạn trước luôn được nạp.',
     /* 되돌리기 어려운 전이라 무엇이 일어나는지와 그 뒤에 무엇을 할 수 있는지를 먼저 밝힌다. */
     confirmTitle: 'Xác nhận Rev',
     confirmCaption: 'Đối tượng xác nhận',

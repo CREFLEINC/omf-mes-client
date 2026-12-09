@@ -74,7 +74,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     inventoryStatus: 'Trạng thái tồn kho',
     ownership: 'Phân loại sở hữu',
     includeZero: 'Gồm cả tồn kho bằng 0',
-    pendingOnly: 'Chỉ xem chờ xử lý sau phán định',
+    pendingOnly: 'Chỉ xem chờ xử lý sau đánh giá',
     inboundLotNo: 'Số LOT nhập hàng',
     inboundLotNoPlaceholder: 'IL-YYYYMMDD-NNNN',
   },

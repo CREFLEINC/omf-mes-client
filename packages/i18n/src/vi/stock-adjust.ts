@@ -187,9 +187,9 @@ export const stockAdjust: Translated<typeof ko.stockAdjust> = {
     excludedZero: (lineCount: number): string =>
       `${String(lineCount)} dòng có chênh lệch bằng 0 sẽ bị loại khỏi đăng ký.`,
     networkUnconfirmed:
-      'Không nhận được phản hồi nên không biết phiếu điều chỉnh đã được tạo hay chưa. Đừng đăng ký lại ngay cùng nội dung — hãy vào tab 「Lịch sử xử lý」, lọc theo lý do điều chỉnh để kiểm tra trước xem phiếu đó đã được tạo chưa.',
+      'Không nhận được phản hồi nên không biết phiếu điều chỉnh đã được tạo hay chưa. Đừng đăng ký lại ngay cùng nội dung — hãy vào tab «Lịch sử xử lý», lọc theo lý do điều chỉnh để kiểm tra trước xem phiếu đó đã được tạo chưa.',
     unconfirmedRegisterNote:
-      'Một lần đăng ký đã gửi trước đó không nhận được phản hồi nên không biết phiếu đã được tạo hay chưa. Hãy kiểm tra ở tab 「Lịch sử xử lý」.',
+      'Một lần đăng ký đã gửi trước đó không nhận được phản hồi nên không biết phiếu đã được tạo hay chưa. Hãy kiểm tra ở tab «Lịch sử xử lý».',
   },
   values: {
     empty: '—',
@@ -266,7 +266,7 @@ export const stockAdjust: Translated<typeof ko.stockAdjust> = {
     erpNotQueued: 'Chưa vào hàng đợi gửi',
     erpUnknown: 'Không xác định',
     unboundCreatedNote: (adjustmentNos: string): string =>
-      `Lần đăng ký đã gửi trước đó đã kết thúc và phiếu điều chỉnh được tạo — ${adjustmentNos}. Việc đó tách biệt với bản nháp đang dựng, và tìm lại được ở tab 「Lịch sử xử lý」.`,
+      `Lần đăng ký đã gửi trước đó đã kết thúc và phiếu điều chỉnh được tạo — ${adjustmentNos}. Việc đó tách biệt với bản nháp đang dựng, và tìm lại được ở tab «Lịch sử xử lý».`,
     submitting: 'Đang trình phê duyệt.',
     submittedTitle: (adjustmentNo: string): string =>
       `Đã trình phê duyệt phiếu điều chỉnh ${adjustmentNo}.`,
@@ -275,7 +275,7 @@ export const stockAdjust: Translated<typeof ko.stockAdjust> = {
     submitFailedDescription:
       'Đừng tạo lại phiếu. Bạn có thể sửa lý do rồi trình lại — đăng ký lại thì sẽ còn lại hai phiếu điều chỉnh.',
     unboundSubmittedNote: (adjustmentNos: string): string =>
-      `Lần trình đã gửi trước đó đã kết thúc và phiếu điều chỉnh đã lên phê duyệt — ${adjustmentNos}. Việc đó tách biệt với thứ đang xem, và tìm lại được ở tab 「Lịch sử xử lý」.`,
+      `Lần trình đã gửi trước đó đã kết thúc và phiếu điều chỉnh đã lên phê duyệt — ${adjustmentNos}. Việc đó tách biệt với thứ đang xem, và tìm lại được ở tab «Lịch sử xử lý».`,
   },
   post: {
     label: 'Ghi sổ',
@@ -291,9 +291,9 @@ export const stockAdjust: Translated<typeof ko.stockAdjust> = {
     failedDescription:
       'Tồn kho chưa chuyển động. Đừng tạo lại phiếu — sửa nguyên nhân rồi ghi sổ lại được.',
     networkUnconfirmed:
-      'Không nhận được phản hồi nên không biết tồn kho đã chuyển động hay chưa. Đừng ghi sổ lại ngay cùng một phiếu — hãy vào tab 「Lịch sử xử lý」 kiểm tra ngày ghi sổ của phiếu đó trước.',
+      'Không nhận được phản hồi nên không biết tồn kho đã chuyển động hay chưa. Đừng ghi sổ lại ngay cùng một phiếu — hãy vào tab «Lịch sử xử lý» kiểm tra ngày ghi sổ của phiếu đó trước.',
     unboundPostedNote: (adjustmentNos: string): string =>
-      `Lần ghi sổ đã gửi trước đó đã kết thúc và tồn kho đã chuyển động — ${adjustmentNos}. Việc đó tách biệt với thứ đang xem, và tìm lại được ở tab 「Lịch sử xử lý」.`,
+      `Lần ghi sổ đã gửi trước đó đã kết thúc và tồn kho đã chuyển động — ${adjustmentNos}. Việc đó tách biệt với thứ đang xem, và tìm lại được ở tab «Lịch sử xử lý».`,
   },
   progress: {
     label: 'Tiến trình phê duyệt',

@@ -62,7 +62,7 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
   finalizedDetail: 'Vật tư được kho nhận bằng nhập trả (không tính vào tiêu hao của lệnh này).',
   offline: 'Không thể đăng ký trả khi ngoại tuyến.',
   offlineDetail:
-    'Hãy làm lại khi có kết nối. Nếu gấp, quản lý có thể đăng ký thay tại màn hình chốt cuối trên web quản lý.',
+    'Hãy làm lại khi có kết nối. Nếu gấp, quản lý có thể đăng ký thay tại màn hình chốt cuối trên Web quản trị.',
   failed: 'Không đăng ký trả được. Hãy thử lại.',
   mineTitle: 'Trả vừa đăng ký trên máy này',
   mineLine: (lotNo: string, qtyWithUnit: string): string => `${lotNo} ${qtyWithUnit}`,

@@ -44,7 +44,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
       mold: (moldWithObject: string): string => `Đã chỉ định khuôn ${moldWithObject}.`,
       duplicate: (itemWithTopic: string): string => `${itemWithTopic} đã được thêm rồi.`,
       blockedStatus: (itemWithTopic: string, statusName: string): string =>
-        `${itemWithTopic} đang ở trạng thái 「${statusName}」 nên không thêm được.`,
+        `${itemWithTopic} đang ở trạng thái «${statusName}» nên không thêm được.`,
       blockedStatusUnknown: (item: string): string =>
         `Không xác nhận được trạng thái của ${item}. Vui lòng quét lại.`,
       waitingLot: 'LOT chưa nhập hàng',

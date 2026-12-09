@@ -94,7 +94,7 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     reasonRequired: 'Mặt hàng bị thiếu thì phải chọn lý do',
     overIssuedTitle: 'Không nhận được nhiều hơn số lượng xuất kho',
     overIssuedGuide:
-      'Nếu hàng thực tế đến nhiều hơn số lượng xuất kho thì phải đính chính phiếu xuất kho trước. Hãy yêu cầu hủy phiếu xuất kho đó tại màn hình Tra cứu · hủy chứng từ logistics trên web quản trị, hoặc nếu chỉ xử lý riêng phần vượt thì phát hành thêm phiếu xuất bằng Yêu cầu xuất kho bổ sung.',
+      'Nếu hàng thực tế đến nhiều hơn số lượng xuất kho thì phải đính chính phiếu xuất kho trước. Hãy yêu cầu hủy phiếu xuất kho đó tại màn hình Tra cứu · hủy chứng từ logistics trên Web quản trị, hoặc nếu chỉ xử lý riêng phần vượt thì phát hành thêm phiếu xuất bằng Yêu cầu xuất kho bổ sung.',
   },
   submit: 'Xác nhận nhập kho',
   noWorker: 'Hãy xác nhận mã nhân viên trước',

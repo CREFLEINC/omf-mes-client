@@ -18,7 +18,7 @@ export const materialDefect = {
     optional: '(tùy chọn)',
     major: 'Nhóm lỗi',
     minor: 'Chi tiết lỗi',
-    none: 'Chưa có mã lỗi. Hãy đăng ký tại 「Mã lỗi」 trên Web quản trị trước.',
+    none: 'Chưa có mã lỗi. Hãy đăng ký tại «Mã lỗi» trên Web quản trị trước.',
     loadFailed: 'Không tải được mã lỗi.',
   },
 

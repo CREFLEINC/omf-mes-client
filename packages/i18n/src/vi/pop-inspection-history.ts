@@ -35,15 +35,15 @@ export const popInspectionHistory = {
   },
 
   lots: {
-    label: 'Phán định LOT',
+    label: 'Đánh giá LOT',
     no: 'No.',
     lotNo: 'LOT No.',
     qty: 'Số lượng',
-    judgment: 'Phán định',
+    judgment: 'Đánh giá',
     inspectedAt: 'Thời điểm kiểm tra',
     inspector: 'Người kiểm tra',
     defects: 'Loại lỗi',
-    empty: 'Không có LOT đã phán định.',
+    empty: 'Không có LOT đã đánh giá.',
   },
 
   none: '-',

@@ -155,7 +155,7 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
       measurementCount: 'Nhập số lần đo',
     },
     requiredFlagLabel: 'Hạng mục kiểm tra bắt buộc',
-    automaticJudgmentLabel: 'Sử dụng tự động phán định',
+    automaticJudgmentLabel: 'Sử dụng đánh giá tự động',
   },
   /** 되돌리기 어려운 상태 변경은 일반 저장과 구별해 방금 끝난 일을 그대로 말한다. */
   result: {

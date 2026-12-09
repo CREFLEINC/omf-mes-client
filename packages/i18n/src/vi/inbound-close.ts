@@ -65,7 +65,7 @@ export const inboundClose: Translated<typeof ko.inboundClose> = {
     title: (no: string) => `Chốt ${no}?`,
     total: (count: number, qty: string) => `${count} LOT quản lý vật tư · ${qty}.`,
     withIqc: 'yêu cầu IQC sẽ được tạo',
-    withoutIqc: 'mặt hàng không cần kiểm tra nên IQC được ghi 「Bỏ qua kiểm tra」',
+    withoutIqc: 'mặt hàng không cần kiểm tra nên IQC được ghi «Bỏ qua kiểm tra»',
     withoutIqcRecord: 'mặt hàng không cần kiểm tra nên không tạo bản ghi IQC',
     rest: ', và không nhận thêm hay gỡ được nữa.',
     cancel: 'Hủy',
@@ -80,9 +80,9 @@ export const inboundClose: Translated<typeof ko.inboundClose> = {
     title: 'Hủy chốt?',
     effect: {
       NO_IQC_RESULT: (iqcNo: string) =>
-        `Yêu cầu IQC (${iqcNo}) bị hủy và LOT nhập hàng quay về 「Đang nhập hàng」. LOT quản lý vật tư vẫn giữ trạng thái chờ kiểm tra hoặc tạm giữ.`,
+        `Yêu cầu IQC (${iqcNo}) bị hủy và LOT nhập hàng quay về «Đang nhập hàng». LOT quản lý vật tư vẫn giữ trạng thái chờ kiểm tra hoặc tạm giữ.`,
       INSPECTION_NOT_REQUIRED: () =>
-        'Bản ghi IQC 「Bỏ qua kiểm tra」 bị hủy và LOT nhập hàng quay về 「Đang nhập hàng」. LOT quản lý vật tư vẫn Bình thường (mặt hàng không cần kiểm tra).',
+        'Bản ghi IQC «Bỏ qua kiểm tra» bị hủy và LOT nhập hàng quay về «Đang nhập hàng». LOT quản lý vật tư vẫn Bình thường (mặt hàng không cần kiểm tra).',
     },
     cancel: 'Đóng',
     proceed: 'Hủy chốt',

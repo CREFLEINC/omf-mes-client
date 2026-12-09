@@ -209,7 +209,7 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
     } as Record<string, string>,
     empty: 'Không có lịch sử.',
     total: (count: number) => `Tổng ${String(count)}`,
-    noJudgment: 'Chưa có phán định',
+    noJudgment: 'Chưa có đánh giá',
     reasonLabel: 'Lý do',
     changedNames: { inspectedQty: 'Số lượng kiểm tra', matchedLots: 'LOT khớp' },
     changed: (names: readonly string[]) => `Đã đổi ${names.join(', ')}`,
@@ -253,7 +253,7 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
   split: {
     open: 'Tách LOT quản lý vật tư',
     title: 'Tách LOT quản lý vật tư',
-    intro: 'Tách các LOT đã chọn sang LOT nhập hàng riêng để phán định.',
+    intro: 'Tách các LOT đã chọn sang LOT nhập hàng riêng để đánh giá.',
     lotList: 'LOT cần tách',
     pickedCount: (picked: number, total: number) => `Đã chọn ${String(picked)}/${String(total)}`,
     resultChip: (seqNo: number) => `Kết quả ${String(seqNo)}`,
@@ -286,8 +286,8 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
     cancel: 'Hủy',
     submit: 'Tách',
     done: (newInboundLotNo: string, count: number) =>
-      `Đã tách ${String(count)} LOT quản lý vật tư sang ${newInboundLotNo}. Hãy xác nhận phán định riêng cho từng LOT nhập hàng.`,
-    lockedConfirmed: 'Không thể tách sau khi đã xác nhận phán định',
+      `Đã tách ${String(count)} LOT quản lý vật tư sang ${newInboundLotNo}. Hãy xác nhận đánh giá riêng cho từng LOT nhập hàng.`,
+    lockedConfirmed: 'Không thể tách sau khi đã xác nhận đánh giá',
     lockedSingle: 'Cần có từ 2 LOT quản lý vật tư trở lên',
     finalized: 'Không thể tách LOT nhập hàng đã chốt cuối cùng',
     conflict: 'Người khác đã thay đổi trước. Hãy đóng cửa sổ, tải lại rồi tách.',

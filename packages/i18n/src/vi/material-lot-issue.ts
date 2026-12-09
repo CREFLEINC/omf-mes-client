@@ -37,7 +37,7 @@ export const materialLotIssue: Translated<typeof ko.materialLotIssue> = {
   defaults: {
     noPackage: (qty: string) => `Không đóng gói · ${qty}`,
     missing: 'Chưa có thông tin mặc định',
-    fromStorage: (unit: string) => `Điền theo đơn vị bảo quản mặc định của mặt hàng 「${unit}」`,
+    fromStorage: (unit: string) => `Điền theo đơn vị bảo quản mặc định của mặt hàng «${unit}»`,
     manual: 'Nhập tay',
   },
   detail: {
