@@ -104,6 +104,23 @@
   max-width: 340px;
 }
 
+/*
+ * 넓은 화면(1920): 기존 LOT 번호가 `|` 마다 세 줄로 접히고 품목명은 잘리는데 도착 창고 칸만 500 넘게 비어 있었다
+ * (작업자 관점 점검 2026-12-09). 기존 LOT 번호는 한 줄로 두고, 도착 창고는 글자만큼만 갖게 해 남는 폭을 품목에 준다.
+ * 1024 는 아래 규칙이 따로 정한다.
+ */
+@media (min-width: 1101px) {
+  .giq-table .giq-one wbr {
+    display: none;
+  }
+
+  .giq-table .pu-table th.giq-destcol,
+  .giq-table .pu-table td.giq-destcol {
+    width: 1%;
+    max-width: 320px;
+  }
+}
+
 /* 줄 종류(분할 · 남은 원래 · #407) 표시와 LOT 번호를 한 칸에 위아래로. */
 .giq-kind {
   display: flex;
