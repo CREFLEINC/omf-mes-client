@@ -1,25 +1,28 @@
 import { AlertBanner, Icon, IconButton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
 
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
+import { FitName } from '../../patterns/fit-name';
 import { createIdempotencyKey } from '../../patterns/outbox';
 import { plantShortDateTime } from '../../patterns/plant-time';
 import { toApiError } from '../../patterns/request';
+import { ResultHead } from '../../patterns/result-head';
 import { signal } from '../../patterns/scan-feedback';
 import { useScanQueue } from '../../patterns/scan-queue';
 import { ScanZone } from '../../patterns/scan-zone';
 import { useScreenTitle } from '../../patterns/screen-title';
+import { TaskHeader } from '../../patterns/task-header';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { confirmFailureOf, lotOf, roleOf, type SplitRole } from './confirm';
 import { useConfirmSplit, useFindSplit, type ProductLotSplit } from './queries';
+import '../../patterns/scan-result.css';
 import './screen.css';
 
 const t = messages.productLotSplitConfirm;
 
-/** 결과 띠 — 한 번에 하나. */
+/** 결과 — 한 번에 하나. */
 type Notice =
   | { kind: 'half'; scanned: SplitRole }
   | { kind: 'done' }
@@ -42,7 +45,6 @@ type Notice =
 export const ProductLotSplitConfirmScreen = () => {
   useScreenTitle(t.title);
 
-  const navigate = useNavigate();
   const { worker } = useWorkerSession();
   const find = useFindSplit();
   const confirm = useConfirmSplit();
@@ -178,26 +180,37 @@ export const ProductLotSplitConfirmScreen = () => {
   const scanField = useScanField({ onScan: useScanQueue(accept) });
   const busy = find.isPending || confirm.isPending;
 
-  const exit = { label: t.actions.exit, onClick: () => void navigate('/') };
+  /*
+   * 바닥 단추는 많아야 하나 — [나가기]는 앱바의 ← · 홈과 겹쳐 걷었다(PDA 최근 화면 정돈 2026-12-10). 진행 중이면
+   * [처음부터], 끝나면 [다른 분리 확인], 연결이 끊기면 [다시 시도].
+   */
   const bar =
     notice?.kind === 'offline' ? (
-      <BottomActionBar
-        primary={{ label: t.actions.retry, onClick: notice.retry, busy }}
-        secondary={exit}
-      />
+      <BottomActionBar primary={{ label: t.actions.retry, onClick: notice.retry, busy }} />
     ) : isSettled ? (
-      <BottomActionBar primary={{ label: t.actions.next, onClick: reset }} secondary={exit} />
+      <BottomActionBar primary={{ label: t.actions.next, onClick: reset }} />
     ) : inPair ? (
       <BottomActionBar secondary={{ label: t.actions.reset, onClick: reset, disabled: busy }} />
-    ) : (
-      <BottomActionBar secondary={exit} />
-    );
+    ) : null;
+  const confirmed = isSettled || split?.status === 'CONFIRMED';
 
   return (
     <div className="split-confirm">
       <div className="split-confirm__body">
-        {/* 두 칸이 서면 안내 글은 띠가 대신한다 — 좁은 폭(320)에서 두 칸이 떠 있는 [키보드] 단추 밑으로 가지 않게. */}
-        {split === null ? <p className="split-confirm__guide">{t.guide}</p> : null}
+        {/* 무엇을 확인하는가 — 품목 · 분리 시각 · 위치와 라벨 몇 장째. 다른 PDA 화면의 작업 카드와 같다. */}
+        {split === null ? null : (
+          <TaskHeader
+            fields={[
+              { label: t.head.item, value: split.item.itemCode, strong: true },
+              { label: t.head.itemName, value: split.item.itemName, caption: true },
+              {
+                label: t.head.split,
+                value: `${plantShortDateTime(split.splitAt)} · ${split.location.locationCode}`,
+              },
+            ]}
+            progress={{ done: confirmed ? 2 : scanned === null ? 0 : 1, total: 2 }}
+          />
+        )}
         <ScanZone
           field={scanField}
           label={t.scan.label}
@@ -216,14 +229,8 @@ export const ProductLotSplitConfirmScreen = () => {
           {find.isPending ? <p>{t.scan.looking(find.variables)}</p> : null}
           {confirm.isPending ? <p>{t.scan.confirming}</p> : null}
         </div>
-        {notice === null ? null : <NoticeBanner notice={notice} split={split} />}
-        {split === null ? null : (
-          <PairCard
-            split={split}
-            scanned={scanned}
-            confirmed={isSettled || split.status === 'CONFIRMED'}
-          />
-        )}
+        {notice === null ? null : <NoticeView notice={notice} />}
+        {split === null ? null : <PairTable split={split} scanned={scanned} confirmed={confirmed} />}
       </div>
       {bar}
     </div>
@@ -232,44 +239,50 @@ export const ProductLotSplitConfirmScreen = () => {
 
 const qtyText = (qty: number, uomCode: string): string => `${String(qty)} ${uomCode}`;
 
-const NoticeBanner = ({ notice, split }: { notice: Notice; split: ProductLotSplit | null }) => {
+/**
+ * 결과 — 한 장 읽으면 방금 찍은 결과 칸(남은 라벨), 끝나면 결과 머리, 오류만 빨간 띠(PDA 최근 화면 정돈 2026-12-10).
+ * 수량 · 어느 칸이 남았는지는 아래 두 LOT 표가 말한다.
+ */
+const NoticeView = ({ notice }: { notice: Notice }) => {
   const n = t.notice;
+  const p = t.pair;
 
   switch (notice.kind) {
-    case 'half': {
-      if (split === null) return null;
-      const uom = split.item.uomCode;
-      return notice.scanned === 'child' ? (
-        <AlertBanner variant="info" title={n.needParentTitle}>
-          {n.needParent(qtyText(split.parentLot.qty, uom))}
-        </AlertBanner>
-      ) : (
-        <AlertBanner variant="info" title={n.needChildTitle}>
-          {n.needChild(qtyText(split.childLot.qty, uom))}
-        </AlertBanner>
-      );
-    }
-    case 'done':
+    case 'half':
       return (
-        <AlertBanner variant="success" title={n.doneTitle}>
-          {n.done}
-        </AlertBanner>
+        <section className="last-scan">
+          <p className="last-scan__bar">
+            <Icon name="check" size={20} />
+            <span>{`${notice.scanned === 'child' ? p.child : p.parent} ${p.scanned}`}</span>
+          </p>
+          <div className="last-scan__body">
+            <p className="split-confirm__next">
+              {notice.scanned === 'child' ? n.needParentTitle : n.needChildTitle}
+            </p>
+          </div>
+        </section>
+      );
+    case 'done':
+      return <ResultHead tone="success" title={n.doneTitle} description={n.done} />;
+    case 'already':
+      return (
+        <ResultHead
+          tone="success"
+          title={n.alreadyTitle}
+          description={
+            notice.split?.confirmedAt == null
+              ? n.alreadyNoDetail
+              : n.already(
+                  plantShortDateTime(notice.split.confirmedAt),
+                  notice.split.confirmedWorkerNo,
+                )
+          }
+        />
       );
     case 'wrong':
       return (
         <AlertBanner variant="error" title={n.wrongTitle}>
           {n.wrong(notice.lotNo)}
-        </AlertBanner>
-      );
-    case 'already':
-      return (
-        <AlertBanner variant="info" title={n.alreadyTitle}>
-          {notice.split?.confirmedAt == null
-            ? n.alreadyNoDetail
-            : n.already(
-                plantShortDateTime(notice.split.confirmedAt),
-                notice.split.confirmedWorkerNo,
-              )}
         </AlertBanner>
       );
     case 'none':
@@ -293,8 +306,11 @@ const NoticeBanner = ({ notice, split }: { notice: Notice; split: ProductLotSpli
   }
 };
 
-/** 분리 두 칸 — 스캔한 쪽은 ✓ 와 「스캔함」, 남은 쪽은 「스캔 기다림」. 확인됐으면 둘 다 ✓. */
-const PairCard = ({
+/**
+ * 두 LOT 표 — 원래 · 새 LOT 한 줄씩(✓ · 구분 · LOT · 수량). 읽은 줄은 ✓ 와 초록 바탕, 남은 줄은 상자 아이콘.
+ * 확인됐으면 둘 다 ✓. LOT 번호는 줄여서라도 한 줄에 다 보인다 — 라벨과 한 자씩 대조한다.
+ */
+const PairTable = ({
   split,
   scanned,
   confirmed,
@@ -311,36 +327,52 @@ const PairCard = ({
   ];
 
   return (
-    <section className="split-confirm__pair" aria-label={p.label}>
-      <p className="split-confirm__pair-head">
-        <span>{p.head(plantShortDateTime(split.splitAt), split.location.locationCode)}</span>
-        <span>{split.item.itemCode}</span>
-      </p>
-      <ul className="split-confirm__slots">
-        {slots.map(({ role, label }) => {
-          const lot = lotOf(split, role);
-          const isDone = confirmed || scanned === role;
+    <div className="split-confirm__box">
+      <table className="split-confirm__table" aria-label={p.label}>
+        <colgroup>
+          <col className="split-confirm__col-mark" />
+          <col className="split-confirm__col-role" />
+          <col />
+          <col className="split-confirm__col-qty" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">
+              <span className="split-confirm__hidden">{p.columns.state}</span>
+            </th>
+            <th scope="col">{p.columns.role}</th>
+            <th scope="col">{p.columns.lot}</th>
+            <th scope="col" className="split-confirm__num">
+              {p.columns.qty}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {slots.map(({ role, label }) => {
+            const lot = lotOf(split, role);
+            const isDone = confirmed || scanned === role;
 
-          return (
-            <li
-              key={role}
-              className="split-confirm__slot"
-              data-done={isDone ? 'true' : 'false'}
-              aria-label={`${label} ${isDone ? p.scanned : p.waiting}`}
-            >
-              <span className="split-confirm__mark" aria-hidden="true">
-                <Icon name={isDone ? 'check' : 'inventory_2'} size={20} />
-              </span>
-              <span className="split-confirm__lot">
-                <b>{label}</b>
-                <span className="split-confirm__chip">{isDone ? p.scanned : p.waiting}</span>
-                <span className="split-confirm__no">{lot.lotNo}</span>
-              </span>
-              <span className="split-confirm__qty">{qtyText(lot.qty, uom)}</span>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+            return (
+              <tr
+                key={role}
+                data-done={isDone ? 'true' : 'false'}
+                aria-label={`${label} ${isDone ? p.scanned : p.waiting}`}
+              >
+                <td className="split-confirm__mark">
+                  <span role="img" aria-label={isDone ? p.scanned : p.waiting}>
+                    <Icon name={isDone ? 'check' : 'inventory_2'} size={18} />
+                  </span>
+                </td>
+                <td>{label}</td>
+                <td className="split-confirm__no">
+                  <FitName text={lot.lotNo} min={9} lines={1} whole plain />
+                </td>
+                <td className="split-confirm__num">{qtyText(lot.qty, uom)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 };

@@ -2,8 +2,6 @@
 export const productLotSplitConfirm = {
   /* 앱바 360 폭에서 잘리지 않게 짧게 — 「LOT」은 안내 · 칸 이름이 말한다(검증 둘러보기 9). */
   title: 'Xác nhận tách',
-  guide:
-    'Sau khi dán nhãn cho hai LOT đã tách trên POP, hãy quét lần lượt hai nhãn. Thứ tự không quan trọng',
 
   scan: {
     label: 'Quét nhãn tách',
@@ -14,9 +12,15 @@ export const productLotSplitConfirm = {
     confirming: 'Đang xác nhận tách',
   },
 
+  head: {
+    item: 'Vật tư',
+    itemName: 'Tên vật tư',
+    split: 'Tách trên POP',
+  },
+
   pair: {
     label: 'Lần tách cần xác nhận',
-    head: (at: string, location: string) => `Tách trên POP ${at}, ${location}`,
+    columns: { state: 'Trạng thái', role: 'Loại', lot: 'LOT', qty: 'SL' },
     parent: 'LOT gốc',
     child: 'LOT mới',
     scanned: 'Đã quét',
@@ -25,10 +29,7 @@ export const productLotSplitConfirm = {
 
   notice: {
     needParentTitle: 'Hãy quét nhãn LOT gốc',
-    needParent: (qty: string) =>
-      `Đã đọc nhãn LOT mới. Quét nhãn đã dán lại trên thùng gốc (SL ${qty})`,
     needChildTitle: 'Hãy quét nhãn LOT mới',
-    needChild: (qty: string) => `Đã đọc nhãn LOT gốc. Quét nhãn trên thùng mới (SL ${qty})`,
     doneTitle: 'Đã xác nhận tách',
     done: 'Từ giờ cả hai LOT đều có thể lấy hàng xuất',
     wrongTitle: 'Không phải nhãn của lần tách này',
@@ -48,7 +49,6 @@ export const productLotSplitConfirm = {
   },
 
   actions: {
-    exit: 'Thoát',
     next: 'Xác nhận lần tách khác',
     retry: 'Thử lại',
     reset: 'Làm lại',

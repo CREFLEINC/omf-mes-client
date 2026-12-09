@@ -5,8 +5,6 @@
  */
 export const productLotSplitConfirm = {
   title: 'LOT 분리 확인',
-  guide:
-    'POP 에서 나눈 두 LOT 의 라벨을 붙였으면 두 라벨을 차례로 스캔해 주세요. 순서는 상관없습니다',
 
   scan: {
     label: '분리 라벨 스캔',
@@ -17,9 +15,16 @@ export const productLotSplitConfirm = {
     confirming: '분리를 확인하는 중입니다',
   },
 
+  /** 작업 카드 — 품목과 POP 에서 나눈 시각 · 위치. */
+  head: {
+    item: '품목',
+    itemName: '품목명',
+    split: 'POP 분리',
+  },
+
   pair: {
     label: '확인할 분리',
-    head: (at: string, location: string) => `분리 POP ${at}, ${location}`,
+    columns: { state: '상태', role: '구분', lot: 'LOT', qty: '수량' },
     parent: '원래 LOT',
     child: '새 LOT',
     scanned: '스캔함',
@@ -28,11 +33,7 @@ export const productLotSplitConfirm = {
 
   notice: {
     needParentTitle: '원래 LOT 라벨을 스캔해 주세요',
-    needParent: (qty: string) =>
-      `새 LOT 라벨을 읽었습니다. 원래 상자의 바꿔 붙인 라벨(수량 ${qty})을 스캔해 주세요`,
     needChildTitle: '새 LOT 라벨을 스캔해 주세요',
-    needChild: (qty: string) =>
-      `원래 LOT 라벨을 읽었습니다. 새 상자의 라벨(수량 ${qty})을 스캔해 주세요`,
     doneTitle: '분리를 확인했습니다',
     done: '두 LOT 모두 이제 출하 피킹을 할 수 있습니다',
     wrongTitle: '이 분리의 라벨이 아닙니다',
@@ -53,7 +54,6 @@ export const productLotSplitConfirm = {
   },
 
   actions: {
-    exit: '나가기',
     next: '다른 분리 확인',
     retry: '다시 시도',
     reset: '처음부터',
