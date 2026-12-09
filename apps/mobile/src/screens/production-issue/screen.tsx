@@ -36,6 +36,7 @@ import {
   isBlockedOffline,
   itemRowsOf,
   listScopeOf,
+  pickedItemCountOf,
   pickedLotsOf,
   pickRejectionText,
   previewGroupsOf,
@@ -462,7 +463,7 @@ export const ProductionIssueScreen = () => {
           <TaskHeader
             fields={[]}
             progress={{
-              done: items.filter((each) => each.fullyPicked).length,
+              done: pickedItemCountOf(items),
               total: items.length,
             }}
             details={
