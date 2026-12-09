@@ -481,6 +481,8 @@ export const workOrderClose = {
         SCRAP: '사용 후 폐기',
         FILL: '채움',
         INPUT_CONFIRM: '투입 확인',
+        /** 남은 생산 LOT 을 재고로 되돌린 기록(서버 #1286 · #1287). 이 화면이 등록하지는 않고 목록에서 읽기만 한다. */
+        PRODUCTION_LOT_RETURN: '생산 LOT 되돌림',
       },
       empty: '등록한 기록이 없습니다.',
       cancelled: '취소됨',

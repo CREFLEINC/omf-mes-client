@@ -445,6 +445,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
         SCRAP: 'Hủy sau sử dụng',
         FILL: 'Bổ sung',
         INPUT_CONFIRM: 'Xác nhận nạp',
+        PRODUCTION_LOT_RETURN: 'Trả lại LOT sản xuất',
       },
       empty: 'Chưa có mục điều chỉnh nào.',
       cancelled: 'Đã hủy bỏ',
