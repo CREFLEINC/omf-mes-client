@@ -42,6 +42,8 @@ export interface StandaloneCreateDialogProps {
   onChangeWarehouse: (key: string, warehouseId: string) => void;
   clearedWarehouseCount: number;
   businessUnitName: string;
+  /** 그 품목에 OQC 검사 기준이 없는가 — 검사 요청을 켠 줄에 「기준 없음」(사용자 결정 2026-12-09). */
+  isInspectionPlanMissing?: (itemId: string) => boolean;
 
   /** 나가는 중 · 편성 뒤 잠금. */
   isLocked: boolean;
@@ -94,6 +96,7 @@ export const StandaloneCreateDialog = ({
   onChangeWarehouse,
   clearedWarehouseCount,
   businessUnitName,
+  isInspectionPlanMissing,
   isLocked,
   isSubmitBlocked,
   isSaving,
@@ -230,6 +233,7 @@ export const StandaloneCreateDialog = ({
           onChangeWarehouse={onChangeWarehouse}
           onSplit={() => undefined}
           salesOrderNo={null}
+          isInspectionPlanMissing={isInspectionPlanMissing}
         />
 
         <ShortageBanner count={countShortageLines(lines, availableQty)} />

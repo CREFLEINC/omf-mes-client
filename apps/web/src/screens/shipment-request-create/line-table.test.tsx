@@ -350,3 +350,53 @@ describe('LineTable — 단독 생성', () => {
     );
   });
 });
+
+/* 사용자 결정 2026-12-09 안 A — 검사를 켠 줄의 품목에 OQC 기준이 없으면 체크 뒤에 「기준 없음」. */
+describe('LineTable — 검사 기준 없음 표시', () => {
+  const draft = (patch: Partial<ReturnType<typeof emptyLineDraft>>) => ({
+    ...emptyLineDraft(),
+    itemId: '8301',
+    uomId: '8401',
+    ...patch,
+  });
+
+  const renderStandalone = (
+    rows: ReturnType<typeof emptyLineDraft>[],
+    isInspectionPlanMissing?: (itemId: string) => boolean,
+  ) =>
+    render(
+      <LineTable
+        mode="standalone"
+        rows={rows}
+        errors={{}}
+        itemNames={itemNames}
+        uomLookup={uomLookup}
+        onSelectItem={vi.fn()}
+        uomOptions={uomOptions}
+        availableQty={noAvailableQty}
+        onPatch={vi.fn()}
+        onRemove={vi.fn()}
+        {...warehouseProps}
+        isInspectionPlanMissing={isInspectionPlanMissing}
+      />,
+    );
+
+  it('검사를 켠 줄이고 기준이 없을 때만 붙는다', () => {
+    renderStandalone(
+      [
+        draft({ shippingInspectionRequired: true }),
+        draft({ shippingInspectionRequired: false }),
+        draft({ itemId: '8302', shippingInspectionRequired: true }),
+      ],
+      (itemId) => itemId === '8301',
+    );
+
+    expect(screen.getAllByText(t.lineTable.inspectionPlanMissing)).toHaveLength(1);
+  });
+
+  it('기준 상태를 모르면(묻는 중 · 실패) 아무것도 붙지 않는다', () => {
+    renderStandalone([draft({ shippingInspectionRequired: true })]);
+
+    expect(screen.queryByText(t.lineTable.inspectionPlanMissing)).toBeNull();
+  });
+});

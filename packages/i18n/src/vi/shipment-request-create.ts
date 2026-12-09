@@ -111,6 +111,7 @@ export const shipmentRequestCreate: Translated<typeof ko.shipmentRequestCreate> 
     inspection: 'Kiểm tra',
     inspectionLabel: (rowIndex: number): string =>
       `Thuộc diện kiểm tra xuất hàng dòng ${String(rowIndex)}`,
+    inspectionPlanMissing: 'Chưa có tiêu chuẩn',
     rowActions: 'Thao tác dòng',
     warehouse: 'Kho xuất',
     warehouseLabel: (rowIndex: number): string => `Kho xuất dòng ${String(rowIndex)}`,
@@ -185,6 +186,19 @@ export const shipmentRequestCreate: Translated<typeof ko.shipmentRequestCreate> 
     summary: (count: number, qty: string): string =>
       qty === '' ? `${String(count)} dòng` : `${String(count)} dòng · tổng phân bổ ${qty}`,
     shortage: (count: number): string => `Thiếu tồn khả dụng ${String(count)} dòng`,
+    inspectionSkipped: (count: number): string => `Bỏ qua kiểm tra ${String(count)} dòng`,
+  },
+  inspectionSkip: {
+    title: 'Bỏ qua kiểm tra xuất hàng',
+    description:
+      'Các mặt hàng dưới đây chưa có tiêu chuẩn kiểm tra OQC nên sẽ bỏ qua kiểm tra xuất hàng.',
+    itemCode: 'Mã mặt hàng',
+    itemName: 'Tên mặt hàng',
+    allocatedQty: 'Phân bổ',
+    note: 'Dù đăng ký tiêu chuẩn kiểm tra sau này, lệnh xuất hàng này cũng không được áp dụng.',
+    cancel: 'Hủy',
+    confirm: 'Bỏ qua và lập lệnh',
+    confirmStandalone: 'Bỏ qua và tạo lệnh',
   },
   blocked: {
     cancelled: 'S/O đã bị hủy trên ERP nên không lập lệnh được.',

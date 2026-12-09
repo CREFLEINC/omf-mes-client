@@ -16390,6 +16390,81 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/quality/inspection-plans:readiness': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 검사 기준 준비 상태(품목별)
+     * @description 서버 PR omf-mes-server#1304(contracts/mdm-기준정보.json) — 머지 전 손으로 옮겨 적었다(2026-12-09). 품목마다 그날 유효한 품목 전용 검사 기준이 어떤 상태인지 낸다 — 출하작업지시 편성(OQC)이 쓰는 판정과 같다. READY = 확정 버전 하나(기본 생략 꺼짐, 검사 의뢰가 선다) · MISSING = 없음(생략 SKIPPED · DEFAULT, omf-all-around#366) · DEFAULT_SKIP = 하나이고 기본 생략 켜짐(생략) · MULTIPLE = 둘 이상(편성이 400). W-04-01 이 편성 전에 「검사 생략」을 알리는 데 쓴다.
+     */
+    get: {
+      parameters: {
+        query: {
+          /** @description `OQC` 만 받는다 — IQC·PQC 는 기준이 없거나 여럿일 때 동작이 달라 400. */
+          inspectionTypeCode: 'OQC';
+          /** @description 품목 번호 — 여럿은 쉼표로 이어 보낸다. 1~200개, 같은 번호는 한 줄만 돌려준다. */
+          itemIds: number[];
+          /** @description 기준일(YYYY-MM-DD) — 편성 본문의 requestedShipDate 와 같은 값. */
+          effectiveDate: string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 요청한 품목마다 한 줄 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              items: components['schemas']['InspectionPlanReadiness'][];
+            };
+          };
+        };
+        /** @description itemIds 없음·숫자 아님·0 이하·201개 이상 / effectiveDate 형식 틀림 / inspectionTypeCode 가 OQC 아님 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description W-04-01 권한 없음(W-06-02 만으로는 403) */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/inventory/adjustments': {
     parameters: {
       query?: never;
@@ -52236,6 +52311,12 @@ export interface components {
        * @example true
        */
       rohsFlag: boolean;
+    };
+    /** @description 서버 PR omf-mes-server#1304 — 품목 하나의 검사 기준 준비 상태. `GET /quality/inspection-plans:readiness` 의 한 줄. */
+    InspectionPlanReadiness: {
+      itemId: number;
+      /** @enum {string} */
+      readinessCode: 'READY' | 'MISSING' | 'DEFAULT_SKIP' | 'MULTIPLE';
     };
     /** @description 검사기준 헤더 등록 요청. isActive 는 받지 않는다. 근거: W-06-02 §4-A·§5-1 */
     InspectionPlanCreate: {
