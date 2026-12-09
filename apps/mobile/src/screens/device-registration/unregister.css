@@ -80,6 +80,15 @@
   white-space: pre-line;
 }
 
+/* 기기 코드 입력 - 안내 한 줄과 칸. 안내는 위 안내 영역과 같은 크기다. */
+.device-unregister__code {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+  font-size: 15px;
+  line-height: 24px;
+}
+
 /* 두 단추를 같은 폭·높이로 나란히 둔다. 글자는 접지 않고(셸 규칙) 가운데에 선다. */
 .device-unregister__actions {
   display: flex;

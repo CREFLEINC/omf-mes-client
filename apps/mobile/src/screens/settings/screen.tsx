@@ -67,7 +67,9 @@ export const SettingsScreen = () => {
             </button>
           )}
         />
+        {/* 쓸 수 있는 기기다 - 보내지 못한 기록이 있으면 막고, 없으면 위 줄의 기기 코드를 입력해야 해제된다. */}
         <UnregisterDevice
+          guard={{ terminalCode }}
           trigger={(open) => (
             <button type="button" className="settings__row" onClick={open}>
               <span className="settings__icon">
