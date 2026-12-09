@@ -4,9 +4,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
+import { useApiClient } from './api-context';
 import { useAccessiblePopScreens } from './pop-access';
 import { usePopIdentity } from './pop-identity';
-import { usePopOnline } from './pop-online';
+import { usePopConnection } from './pop-online';
 import {
   POP_ENTRY_SCREEN_PATH,
   POP_HOME_PATH,
@@ -269,7 +270,8 @@ const TopBar = ({
   const { workerNo, equipment } = usePopIdentity();
   const warehouse = useTerminalWarehouse();
   const session = useWorkerSession();
-  const isOnline = usePopOnline();
+  const { baseUrl } = useApiClient();
+  const connection = usePopConnection(`${baseUrl}/health`);
   const queryClient = useQueryClient();
   /* 화면 자료를 마지막으로 받은 때 — 화면을 열 때와 [새로고침]이 끝날 때 적는다. */
   const [refreshedAt, setRefreshedAt] = useState(() => new Date());
@@ -335,8 +337,19 @@ const TopBar = ({
   return (
     <div className="pop-nav-top" ref={topRef}>
       {/* 연결 표시는 모든 화면에 같게 선다(사용자 지시 2026-11-17 · #291) — 줄 맨 앞, 제품 이름 왼쪽(사용자 지시 2026-11-20 · #334). */}
-      <Chip variant="status" size="md" status={isOnline ? 'success' : 'warning'}>
-        {isOnline ? common.online : common.offline}
+      {/* 망이 끊긴 것과 서버가 답하지 않는 것을 가른다 — 볼 곳이 다르다(PDA 와 같은 세 갈래). */}
+      <Chip
+        variant="status"
+        size="md"
+        status={
+          connection === 'online' ? 'success' : connection === 'offline' ? 'warning' : 'error'
+        }
+      >
+        {connection === 'online'
+          ? common.online
+          : connection === 'offline'
+            ? common.offline
+            : common.serverDown}
       </Chip>
       <span className="pop-nav-top__brand">{nav.brand}</span>
       {/* 단말은 제품 이름 바로 오른쪽(사용자 지시 2026-11-17). 나머지 상태·작업자는 오른쪽 끝에 모은다. */}
