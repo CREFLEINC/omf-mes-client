@@ -186,7 +186,7 @@ describe('계보 줄 만들기(graph → rows)', () => {
     expect(lineage.all.find((line) => line.nodeKey === 'L:21')?.children).toEqual([]);
   });
 
-  it('경계-여러 길 같은 LOT 에 두 길로 닿으면 두 번째부터 「중복 — 위와 같음」이고 아래를 펴지 않는다', () => {
+  it('경계-여러 길 같은 LOT 에 두 길로 닿으면 두 번째부터 「위와 같음」이고 아래를 펴지 않는다', () => {
     const twoWays = graph(
       'L:1',
       [lot(1, 'MATERIAL_LOT'), wo(1), lot(2, 'SPLIT_LOT'), lot(11)],
@@ -205,7 +205,7 @@ describe('계보 줄 만들기(graph → rows)', () => {
     expect(last?.type === 'node' && last.line.children).toEqual([]);
   });
 
-  it('Q15 조상과 같은 항목은 「순환 참조 — 전개 중단」으로 멈춘다', () => {
+  it('Q15 조상과 같은 항목은 「같은 LOT 이 다시 나와 더 펼치지 않음」으로 멈춘다', () => {
     const cycle = graph(
       'L:1',
       [lot(1), wo(1)],

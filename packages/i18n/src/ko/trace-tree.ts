@@ -108,10 +108,10 @@ export const traceTree = {
   scan: {
     added: (kind: string, label: string, count: number, selected: boolean): string =>
       selected
-        ? `${kind} ${label} — LOT ${num(count)}개를 목록에 넣고 선택했습니다`
-        : `${kind} ${label} — LOT ${num(count)}개를 목록에 넣었습니다`,
+        ? `${kind} ${label} 의 LOT ${num(count)}개를 목록에 넣고 선택했습니다`
+        : `${kind} ${label} 의 LOT ${num(count)}개를 목록에 넣었습니다`,
     existing: (kind: string, label: string): string =>
-      `${kind} ${label} — 이미 목록에 있어 선택했습니다`,
+      `${kind} ${label} 의 LOT 이 이미 목록에 있어 선택했습니다`,
     notFoundTitle: '찾을 수 없는 번호입니다',
     fullTitle: (cap: number): string => `목록이 가득 찼습니다 (${num(cap)}개)`,
     fullBody: (label: string, skipped: number): string =>
@@ -130,7 +130,7 @@ export const traceTree = {
     notFoundTitle: '없는 LOT 입니다',
     notFound: 'LOT 이 지워졌거나 다른 공장의 LOT 입니다. 목록에서 다른 LOT 을 선택하세요.',
     forbiddenTitle: '이 화면을 볼 권한이 없습니다',
-    partialTitle: '더 있습니다 — 일부만 보입니다',
+    partialTitle: 'LOT 이 많아 일부만 보입니다',
     partialBody: (lotCap: number): string =>
       `이 LOT 에서 이어지는 LOT 이 ${num(lotCap)}개를 넘거나 단계가 너무 깊어 멈췄습니다. 표의 건수는 본 데까지만 셌습니다. 중간 반제품 LOT 번호를 눌러 그 LOT 부터 다시 보세요.`,
     partialChip: '일부',
@@ -212,8 +212,8 @@ export const traceTree = {
         : `나머지 ${num(remaining)}개 보기`,
     expand: (label: string): string => `${label} 펼치기`,
     collapse: (label: string): string => `${label} 접기`,
-    duplicate: '중복 — 위와 같음',
-    cycle: '순환 참조 — 전개 중단',
+    duplicate: '위와 같음',
+    cycle: '같은 LOT 이 다시 나와 더 펼치지 않음',
     located: '선택한 최종 LOT',
     openLot: (lotNo: string): string => `${lotNo} 목록에 더해 열기`,
     /** 반대쪽 화면으로 넘어가 여는 LOT(제품 기준의 자재 LOT · 2026-12-09) — 「번호 자재 기준 생산 추적에서 열기」. */
@@ -234,11 +234,12 @@ export const traceTree = {
     /** W/O 줄 최종 마감 칩(피처 017 · screens/W-02-13-W-02-14 노트). */
     finalizeChips: { notFinalized: '최종 마감 전', finalized: '최종 마감' },
     /** 최종 마감 전 W/O 에서 멈춘 계보 — 계보 위 경고 하나(FR-005 · 사용자 결정 2026-12-08). */
-    blockedTitle: '최종 마감 전 작업지시가 있어 계보가 멈췄습니다',
+    blockedTitle: '아직 최종 마감하지 않은 작업지시가 있습니다',
+    /** 어느 자재 LOT 이 어느 생산 LOT 에 들어갔는지는 최종 마감 때 정해진다 — 그 전에는 서버가 W/O 아래를 펼치지 않는다. */
     blockedBody: (workOrders: string, forward: boolean): string =>
       forward
-        ? `작업지시 ${workOrders} — 최종 마감하면 만들어진 생산 LOT 이 이어집니다.`
-        : `작업지시 ${workOrders} — 최종 마감하면 투입된 자재 LOT 이 이어집니다.`,
+        ? `${workOrders} 최종 마감 후에 생산한 LOT 이 보입니다.`
+        : `${workOrders} 최종 마감 후에 사용한 자재 LOT 이 보입니다.`,
     /** W/O 번호 — 셋까지는 모두, 넘으면 「외 n건」. */
     workOrderList: (nos: readonly string[]): string =>
       nos.length <= 3
@@ -265,7 +266,7 @@ export const traceTree = {
     /** LOT 현황 생산 LOT 투입 자재 · 자재 LOT 사용 시리얼(피처 020 FR-023 · 시안 ⑥). */
     notFinalizedInputs:
       '최종 마감 전이라 투입 자재를 볼 수 없습니다. 이 작업지시를 최종 마감하면 LOT 계보로 보입니다.',
-    notFinalizedSerials: '최종 마감 전 작업지시의 시리얼은 넣지 않았습니다 — 최종 마감 뒤에 보입니다.',
+    notFinalizedSerials: '아직 최종 마감하지 않은 작업지시의 시리얼은 최종 마감 후에 보입니다.',
     forward: {
       lotNo: '제품 LOT',
       itemCode: '품목코드',
@@ -316,9 +317,9 @@ export const traceTree = {
     busy: '파일을 만드는 중',
     tooMany: (cap: number): string =>
       `LOT 이 ${num(cap)}개를 넘어 내보낼 수 없습니다. 조건을 좁히세요.`,
-    tooLargeTitle: 'LOT 이 너무 많습니다 — 조건을 좁히세요',
+    tooLargeTitle: 'LOT 이 너무 많아 조건을 좁혀 주세요',
     tooLarge: '계보 줄이 100,000줄을 넘어 파일을 만들지 않았습니다.',
-    tooLargeScanTitle: 'LOT 이 너무 많습니다 — 대상 LOT 을 줄이세요',
+    tooLargeScanTitle: 'LOT 이 너무 많아 대상 LOT 을 줄여 주세요',
     failedTitle: '파일을 만들지 못했습니다',
     empty: '내보낼 LOT 이 없습니다',
   },
