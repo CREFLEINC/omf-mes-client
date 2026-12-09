@@ -3,7 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useId, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router';
 
-import { masterName } from '../../patterns/master-name';
+import { localName, masterName } from '../../patterns/master-name';
 import { SaveErrorBanner } from '../../patterns/master';
 import { PopSelect } from '../../patterns/pop-select';
 import {
@@ -82,6 +82,17 @@ export const blockedReason = (props: CloseBlockInput): string | null => {
 
   return null;
 };
+
+/**
+ * 반제품 투입 부족 안내에 적는 앞 공정(예: 「10 가공」). 베트남어 화면에는 공정의 베트남어 이름(서버 #1328)이 나오고,
+ * 그 이름이 없으면 원래 이름이 나온다.
+ */
+export const wipSourceOperationText = (operation: {
+  operationSeq: number;
+  processName: string;
+  processNameVi?: string | null;
+}): string =>
+  `${String(operation.operationSeq)} ${localName(operation.processName, operation.processNameVi)}`.trim();
 
 /**
  * P-02-04 의 작업지시 마감 — 관리웹 W/O 마감과 같은 판정·입력을 현장에서 한다.
@@ -440,7 +451,7 @@ export const WorkOrderCloseAction = (props: WorkOrderCloseActionProps) => {
                         {t.wipShortageDetail(
                           formatQty(wipShortage.producedQty),
                           `${formatQty(wipShortage.wipInputQty)} ${wipShortage.uomCode}`.trim(),
-                          `${String(wipShortage.sourceOperation.operationSeq)} ${wipShortage.sourceOperation.processName}`.trim(),
+                          wipSourceOperationText(wipShortage.sourceOperation),
                         )}
                       </span>
                     </PuNote>

@@ -1,10 +1,10 @@
-import { messages } from '@omf-mes/i18n';
+import { messages, setLocale } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { jsonResponse } from '../../test/api-harness';
-import { initialLotId } from './find-by-wo';
+import { initialLotId, processOf } from './find-by-wo';
 import {
   lookupOf,
   pressKeys,
@@ -253,5 +253,29 @@ describe('P-01-03 W/O 로 찾기', () => {
     await user.click(await within(dialog).findByText('WO-SYN-0002'));
 
     expect(await within(dialog).findByText(t.findByWo.finalizedNote)).toBeTruthy();
+  });
+});
+
+/* W/O 줄의 공정 · 생산라인은 베트남어 화면에서 베트남어 이름(서버 #1328)으로 나온다. 그 이름이 없으면 원래 이름이 나온다. */
+describe('P-01-03 W/O 줄의 공정 · 생산라인 이름', () => {
+  afterEach(() => setLocale('ko'));
+
+  const named = workOrderOf({ processNameVi: 'Lắp ráp', lineNameVi: 'Chuyền 2' });
+
+  it('베트남어 화면에는 베트남어 이름이 나온다', () => {
+    setLocale('vi');
+    expect(processOf(named)).toBe('Lắp ráp · Chuyền 2');
+  });
+
+  it('한국어 화면에는 원래 이름이 나온다', () => {
+    expect(processOf(named)).toBe('공정 20 조립 · L2');
+  });
+
+  it('베트남어 이름이 없으면 베트남어 화면에도 원래 이름이 나온다', () => {
+    setLocale('vi');
+    expect(processOf(workOrderOf({ processNameVi: null }))).toBe('공정 20 조립 · L2');
+    expect(processOf(workOrderOf({ processNameVi: 'Lắp ráp', lineNameVi: null }))).toBe(
+      'Lắp ráp · L2',
+    );
   });
 });
