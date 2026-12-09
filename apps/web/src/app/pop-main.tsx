@@ -43,6 +43,7 @@ import { Navigate, RouterProvider, createBrowserRouter } from 'react-router';
 
 import { popRoutes } from '../routes/pop';
 import { applyPopFit } from '../patterns/pop-fit';
+import { installPopScanCapture } from '../patterns/pop-scan-capture';
 import { PopRegistrationProvider, usePopRegistration } from '../patterns/pop-registration';
 import { RegistrationPanel } from '../screens/pop-home/login/registration-panel';
 import { currentTerminalToken, readTerminalToken } from '../patterns/pop-terminal-token';
@@ -232,6 +233,12 @@ const popRouter = createBrowserRouter([
  * 열자마자 넘쳤다가 줄어드는 것이 보이지 않는다(`patterns/pop-fit`).
  */
 applyPopFit();
+
+/*
+ * 스캐너 입력을 스캔 칸으로 모은다 — 커서가 빈 곳이나 단추에 있어도 읽은 값이 버려지지 않는다
+ * (`patterns/pop-scan-capture`). 단말이 켜져 있는 동안 한 번만 걸면 된다.
+ */
+installPopScanCapture();
 
 const container = document.getElementById('root');
 if (!container) {

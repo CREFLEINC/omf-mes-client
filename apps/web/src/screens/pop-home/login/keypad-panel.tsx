@@ -92,6 +92,11 @@ export const KeypadPanel = ({
             need={!isConfirmed && workerNo === ''}
             inputMode="numeric"
             autoComplete="off"
+            /*
+             * 창을 연 직후에는 커서가 이 칸에 없다 — 사번 카드를 찍으면 첫 글자부터 이 칸이 받는다
+             * (`patterns/pop-scan-capture`). 키패드를 누를 때마다 커서를 끌어오지는 않는다(`keys`).
+             */
+            data-pop-scan="keys"
             readOnly={isConfirmed}
             onChange={(event) => {
               onChange(event.target.value.replace(/\D/gu, ''));
