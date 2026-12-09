@@ -94,6 +94,8 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
     alreadyThere: 'Vật tư này đã ở vị trí đến',
     unknownStatus: (no: number) =>
       `Không xác định được trạng thái tồn kho của vật tư (No ${String(no)})`,
+    notMyWarehouse: 'Không thể chuyển vị trí vật tư của kho khác',
+    notMyWarehouseWhy: 'Chỉ chuyển vị trí được trong kho đã gán cho thiết bị này.',
     heldDescription: 'Sẽ gửi khi có kết nối.',
   },
   submitShip: (count: number) => (count === 0 ? 'Xuất đi' : `Xuất đi (${String(count)})`),

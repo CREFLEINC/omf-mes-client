@@ -16,6 +16,18 @@ import { itemRoutes } from '../../test/master-routes';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { StockTransferScreen } from './screen';
 
+/* 기기 토큰 — 이 PDA 에 지정된 창고를 묻는 단말 번호가 여기서 나온다. 기본은 없음(창고 모름). */
+const token = vi.hoisted(() => ({ value: null as string | null }));
+vi.mock('../../patterns/device-token', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../../patterns/device-token')>();
+
+  return { ...original, currentDeviceToken: () => token.value ?? original.currentDeviceToken() };
+});
+
+/** 단말 번호(sub)만 든 합성 토큰. 서명은 보지 않는다. */
+const tokenFor = (terminalId: number): string =>
+  `x.${btoa(JSON.stringify({ sub: String(terminalId) })).replaceAll('=', '')}.y`;
+
 const store = vi.hoisted(() => new Map<string, string>());
 /** 단말 보관소가 거절하는 상황을 만든다. 담기지 못한 것을 화면이 말하는지 보기 위해서다. */
 const held = vi.hoisted(() => ({ failWrite: null as string | null }));
@@ -63,6 +75,8 @@ interface Options {
   upperPlace?: boolean;
   /** 둘째 LOT 이 스캔할 위치(TO_CODE)에 이미 있다고 답한다. */
   otherLotAtPlace?: boolean;
+  /** 이 PDA 에 지정된 창고. 주지 않으면 단말을 묻지 않는다(창고 모름). */
+  myWarehouse?: number;
   /** 도착 창고가 위치를 나누지 않았다고 답한다 — 구역은 「창고 전체」 · 「적치 대기」뿐이다. */
   undividedTo?: boolean;
   /** 반출됐으나 도착하지 않은 이동을 하나 답한다. */
@@ -74,6 +88,21 @@ interface Options {
 }
 
 const routes = (options: Options = {}): StubRoute[] => [
+  {
+    match: (req) => new URL(req.url).pathname === '/mdm/terminals/55',
+    respond: () =>
+      jsonResponse({
+        terminalId: 55,
+        terminalCode: 'SYN-MOB',
+        plantId: 1001,
+        terminalTypeCode: 'MOBILE',
+        statusCode: 'RUNNING',
+        isActive: true,
+        versionNo: 1,
+        warehouseId: options.myWarehouse,
+        warehouseName: options.myWarehouse === 1003 ? '불량창고' : '자재창고',
+      }),
+  },
   {
     match: (req) => new URL(req.url).pathname === '/mdm/warehouses',
     respond: () =>
@@ -337,8 +366,10 @@ const SignedIn = ({ children }: { children: ReactNode }) => {
   return worker === null ? null : children;
 };
 
-const mount = (options: Options = {}) =>
-  renderWithProviders(
+const mount = (options: Options = {}) => {
+  token.value = options.myWarehouse === undefined ? null : tokenFor(55);
+
+  return renderWithProviders(
     <MemoryRouter>
       <SignedIn>
         <StockTransferScreen />
@@ -346,6 +377,7 @@ const mount = (options: Options = {}) =>
     </MemoryRouter>,
     { fetch: createStubFetch(routes(options)) },
   );
+};
 
 const scanInto = (label: string, code: string) => {
   const field = screen.getByLabelText(label) as HTMLInputElement;
@@ -380,6 +412,7 @@ const openReceive = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 beforeEach(() => {
+  token.value = null;
   held.failWrite = null;
   store.clear();
   localStorage.clear();
@@ -414,7 +447,7 @@ describe('재고 이동 화면', () => {
    */
   it('자재가 있는 창고를 도착 창고로 선택하면 도착 위치를 스캔하라고 알리고 단추가 [위치 이동]이 된다', async () => {
     const user = userEvent.setup();
-    mount();
+    mount({ myWarehouse: 1001 });
     await screen.findByLabelText(SCAN);
 
     scanInto(SCAN, LOT_NO);
@@ -567,7 +600,7 @@ describe('재고 이동 화면', () => {
   it('같은 창고 안에서는 도착 위치를 스캔해 한 번에 옮긴다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
-    mount({ sameWarehouse: true, seen });
+    mount({ sameWarehouse: true, myWarehouse: 1003, seen });
     await screen.findByLabelText(SCAN);
 
     await pickDestination(user);
@@ -604,7 +637,7 @@ describe('재고 이동 화면', () => {
 
   /* 도착 창고를 고르지 않았어도, 자재가 있는 창고의 위치 라벨을 스캔하면 그 창고 안 위치 이동이다. */
   it('자재를 스캔한 뒤 그 창고의 위치 라벨을 스캔하면 도착 창고와 도착 위치가 함께 정해진다', async () => {
-    mount({ sameWarehouse: true });
+    mount({ sameWarehouse: true, myWarehouse: 1003 });
     await screen.findByLabelText(SCAN);
 
     scanInto(SCAN, LOT_NO);
@@ -614,6 +647,50 @@ describe('재고 이동 화면', () => {
     expect(await screen.findByRole('button', { name: '위치 이동 (1건)' })).toBeEnabled();
     expect(screen.getByRole('combobox', { name: '도착 창고' })).toHaveTextContent('WH-03 불량창고');
     expect(screen.getByText(TO_CODE)).toBeTruthy();
+  });
+
+  /*
+   * 위치 이동은 이 PDA 에 지정된 창고 안에서만 한다(사용자 결정 2026-12-09) — 다른 창고 재고의 위치를 바꾸면 안 된다.
+   */
+  it('이 PDA 의 창고가 아닌 창고의 자재는 그 창고를 도착 창고로 고를 수 없다', async () => {
+    const user = userEvent.setup();
+    mount({ myWarehouse: 1003 });
+    await screen.findByLabelText(SCAN);
+
+    scanInto(SCAN, LOT_NO);
+    await screen.findByLabelText(/반출 수량/);
+    await user.click(screen.getByRole('combobox', { name: '도착 창고' }));
+
+    expect(await screen.findByRole('option', { name: 'WH-01 자재창고' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+  });
+
+  it('이 PDA 의 창고가 아닌 창고에서는 그 창고의 위치 라벨을 스캔해도 받지 않는다', async () => {
+    mount({ sameWarehouse: true, myWarehouse: 1001 });
+    await screen.findByLabelText(SCAN);
+
+    scanInto(SCAN, LOT_NO);
+    await screen.findByLabelText(/반출 수량/);
+    scanInto(SCAN, TO_CODE);
+
+    expect(await screen.findByText('다른 창고의 자재는 위치를 옮길 수 없습니다')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^위치 이동/ })).toBeNull();
+  });
+
+  /* 도착 창고를 먼저 고르고 그 창고의 자재를 스캔한 경우 — 고른 뒤라 선택지로는 막지 못한다. */
+  it('도착 창고를 먼저 고른 뒤 그 창고의 자재를 스캔하면, 이 PDA 의 창고가 아닐 때 막고 그렇다고 알린다', async () => {
+    const user = userEvent.setup();
+    mount({ sameWarehouse: true, myWarehouse: 1001 });
+    await screen.findByLabelText(SCAN);
+
+    await pickDestination(user);
+    scanInto(SCAN, LOT_NO);
+    await screen.findByLabelText(/반출 수량/);
+
+    expect(await screen.findByText('다른 창고의 자재는 위치를 옮길 수 없습니다')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^반출/ })).toBeDisabled();
   });
 
   /* 다른 창고로 보낼 때는 받는 쪽이 위치를 정한다(QC 2026-12-09) — 보내는 쪽이 스캔한 위치는 받지 않는다. */
@@ -630,7 +707,7 @@ describe('재고 이동 화면', () => {
   });
 
   it('목록의 자재가 이미 있는 위치는 도착 위치로 받지 않고 몇 번 자재인지 알린다', async () => {
-    mount({ sameWarehouse: true, sameSpot: true });
+    mount({ sameWarehouse: true, myWarehouse: 1003, sameSpot: true });
     await screen.findByLabelText(SCAN);
 
     scanInto(SCAN, LOT_NO);
@@ -642,7 +719,7 @@ describe('재고 이동 화면', () => {
   });
 
   it('도착 위치를 정한 뒤, 이미 그 위치에 있는 자재를 스캔하면 목록에 넣지 않는다', async () => {
-    mount({ sameWarehouse: true, otherLotAtPlace: true });
+    mount({ sameWarehouse: true, myWarehouse: 1003, otherLotAtPlace: true });
     await screen.findByLabelText(SCAN);
 
     scanInto(SCAN, LOT_NO);
@@ -658,7 +735,7 @@ describe('재고 이동 화면', () => {
 
   /* 하위 위치를 둔 위치에는 재고가 들어가지 않는다 — 서버가 되돌리기 전에 화면이 받지 않는다. */
   it('자재를 둘 수 없는 위치 라벨은 도착 위치로 받지 않는다', async () => {
-    mount({ sameWarehouse: true, upperPlace: true });
+    mount({ sameWarehouse: true, myWarehouse: 1003, upperPlace: true });
     await screen.findByLabelText(SCAN);
 
     scanInto(SCAN, LOT_NO);

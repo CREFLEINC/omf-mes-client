@@ -29,6 +29,7 @@ import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { rowNumberStyle } from '../../patterns/row-number';
+import { useTerminalWarehouse } from '../putaway/queries';
 import { ArriveLots } from './arrive-lots';
 import { useLotBalances, useLotsById, useUnfinishedTransfers, useWarehouses } from './queries';
 import { TransferSheet } from './transfer-sheet';
@@ -72,7 +73,9 @@ type PlaceProblem =
   /** 스캔한 위치에 이미 있는 자재가 목록에 있다 — 몇 번 자재인지. */
   | { kind: 'samePlace'; no: number }
   /** 방금 스캔한 자재가 이미 도착 위치에 있다. */
-  | { kind: 'alreadyThere' };
+  | { kind: 'alreadyThere' }
+  /** 자재가 이 PDA 에 지정된 창고가 아닌 창고에 있다 — 그 창고 안에서는 옮기지 못한다. */
+  | { kind: 'notMyWarehouse' };
 
 const TYPES: { value: TransferType; label: string }[] = [
   { value: NORMAL, label: t.type.normal },
@@ -159,6 +162,12 @@ export const StockTransferScreen = () => {
    * 자재를 스캔해 둔 뒤에는 자재 LOT 이 아닌 라벨을 위치로도 찾아본다 — 같은 창고 안 위치 이동의 도착 위치다.
    * 자재가 없으면 어느 창고 안에서 옮기는지 몰라 찾지 않는다.
    */
+  /*
+   * 위치 이동은 이 PDA 에 지정된 창고 안에서만 한다(사용자 결정 2026-12-09) — 다른 창고 재고의 위치를 바꾸면 안 된다.
+   * 창고가 지정되지 않은 PDA 는 옮기지 못한다. 서버도 같은 기준으로 거절한다.
+   */
+  const myWarehouse = useTerminalWarehouse();
+  const moveAllowed = sourceWarehouseId !== null && myWarehouse?.warehouseId === sourceWarehouseId;
   const lotMissing = scannedLot !== null && foundLot.data === null;
   const tryPlace = lotMissing && sourceWarehouseId !== null && shipped === null;
   const scannedPlaceToMove = useLocationByCodeAnywhere(tryPlace ? scannedLot : null);
@@ -201,11 +210,11 @@ export const StockTransferScreen = () => {
   const sameWarehouse =
     source !== null && toWarehouseId !== null && isSameWarehouse(source.warehouseId, toWarehouseId);
   const mixed = mixedSourceWarehouses(lines);
+  /* 같은 창고 안 위치 이동을 하는 중인가 — 도착 창고가 자재가 있는 창고이고, 그 창고가 이 PDA 의 창고다. */
+  const moving = sameWarehouse && moveAllowed;
   /* 도착 위치는 자재가 있는 창고의 위치일 때만 쓴다 — 자재를 바꿔 스캔해 창고가 달라지면 버린다. */
   const moveTo =
-    sameWarehouse && movePlace !== null && movePlace.warehouseId === source.warehouseId
-      ? movePlace
-      : null;
+    moving && movePlace !== null && movePlace.warehouseId === source.warehouseId ? movePlace : null;
   const moveProblem = moveTo === null ? null : moveProblemOf(lines, moveTo.locationId);
 
   const shipReady =
@@ -213,8 +222,7 @@ export const StockTransferScreen = () => {
     toWarehouse !== undefined &&
     shipLocation !== null &&
     !sameWarehouse;
-  const moveReady =
-    sameWarehouse && canMove(lines, moveTo?.locationId ?? null, worker !== null, queued);
+  const moveReady = moving && canMove(lines, moveTo?.locationId ?? null, worker !== null, queued);
   const arriveReady = canArrive(
     shipped?.transfer ?? null,
     arriveLocation?.locationId ?? null,
@@ -331,6 +339,12 @@ export const StockTransferScreen = () => {
       return;
     }
 
+    if (!moveAllowed) {
+      setPlaceProblem({ kind: 'notMyWarehouse' });
+      playErrorTone();
+      return;
+    }
+
     if (!place.isActive || !isStockableLocation(place)) {
       setPlaceProblem({ kind: 'notStockable' });
       playErrorTone();
@@ -350,7 +364,7 @@ export const StockTransferScreen = () => {
     setMovePlace(place);
     setPlacedNotice(true);
     signal('confirm');
-  }, [scannedPlaceToMove.data, tryPlace, sourceWarehouseId]);
+  }, [scannedPlaceToMove.data, tryPlace, sourceWarehouseId, moveAllowed]);
 
   /* 찾지 못한 번호 — 담지 않음 빨강과 거부음. 위치로도 찾아보는 동안에는 아직 모른다. */
   const notFound = lotMissing && (!tryPlace || scannedPlaceToMove.data === null);
@@ -585,7 +599,7 @@ export const StockTransferScreen = () => {
         {outcome === 'held' ? (
           <AlertBanner variant="warning" title={t.held.title}>
             {/* 위치 이동은 한 건으로 끝난다 — 반출과 도착의 순서를 말하지 않는다. */}
-            {shipped === null && sameWarehouse ? t.move.heldDescription : t.held.description}
+            {shipped === null && moving ? t.move.heldDescription : t.held.description}
           </AlertBanner>
         ) : null}
         {outcome === 'rejected' ? (
@@ -647,6 +661,8 @@ export const StockTransferScreen = () => {
           return { title: t.move.samePlace(placeProblem.no), body: null, clear };
         case 'alreadyThere':
           return { title: t.move.alreadyThere, body: null, clear };
+        case 'notMyWarehouse':
+          return { title: t.move.notMyWarehouse, body: t.move.notMyWarehouseWhy, clear };
       }
     }
     if (lifecycleNotice !== null) {
@@ -818,6 +834,8 @@ export const StockTransferScreen = () => {
     .map((each) => ({
       value: String(each.warehouseId),
       label: `${each.warehouseCode} ${each.warehouseName}`,
+      /* 자재가 있는 창고는 이 PDA 의 창고일 때만 고를 수 있다 — 그 안에서 위치를 옮긴다. */
+      disabled: source !== null && each.warehouseId === source.warehouseId && !moveAllowed,
     }));
 
   const sendPanel = (
@@ -830,7 +848,7 @@ export const StockTransferScreen = () => {
             value={each.value}
             checked={type === each.value}
             /* 같은 창고 안 위치 이동에는 유형이 없다 — 재고의 상태를 그대로 옮긴다. */
-            disabled={sameWarehouse}
+            disabled={moving}
             onChange={() => {
               setType(each.value);
             }}
@@ -860,7 +878,7 @@ export const StockTransferScreen = () => {
           }}
           options={toWarehouseOptions}
         />
-        {sameWarehouse ? (
+        {moving ? (
           <p className="stock-transfer__move-place">
             <span className="stock-transfer__move-place-label">{t.move.placeLabel}</span>
             {moveTo === null ? (
@@ -881,6 +899,12 @@ export const StockTransferScreen = () => {
         <FailureBanner variant="error" title={failureText(toZones.error, t.to.loadFailed)} />
       ) : null}
 
+      {/* 도착 창고를 먼저 고른 뒤 그 창고의 자재를 스캔했는데, 이 PDA 의 창고가 아니다 — 선택지로는 막지 못한 경우다. */}
+      {sameWarehouse && !moveAllowed ? (
+        <AlertBanner variant="error" title={t.move.notMyWarehouse}>
+          {t.move.notMyWarehouseWhy}
+        </AlertBanner>
+      ) : null}
       {/*
        * 옮길 수 없는 자재가 목록에 남아 있다 — 몇 번 자재인지 말한다. 이미 그 위치에 있는 자재는 스캔할 때 걸러
        * 여기까지 오지 않는다. 남는 것은 재고 상태를 모르는 자재다.
@@ -997,7 +1021,7 @@ export const StockTransferScreen = () => {
         field={sendField}
         label={t.scan.label}
         /* 같은 창고 안 위치 이동이면 이 칸이 도착 위치 라벨도 받는다. */
-        prompt={sameWarehouse ? t.move.scanPrompt : t.scan.prompt}
+        prompt={moving ? t.move.scanPrompt : t.scan.prompt}
         tools={manualTool(sendField, t.scan.manualLabel, t.scan.manualSubmit)}
         standby
       />
@@ -1033,7 +1057,7 @@ export const StockTransferScreen = () => {
       {tab === 'send' ? (
         <BottomActionBar
           primary={
-            sameWarehouse
+            moving
               ? {
                   label: t.move.submit(lines.length),
                   disabled: !moveReady,
