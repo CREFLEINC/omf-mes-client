@@ -81,7 +81,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       /** 이 화면에서 방금 마감한 LOT 표시(사용자 지시 2026-11-16). */
       justCompleted: 'Đã đóng',
       unreliable: (lotNos: string): string =>
-        `Máy chủ không xác định được một LOT hiện tại (LOT ${lotNos}). Đã chặn nhập để kết quả không gắn vào LOT khác. Vui lòng nhờ quản trị viên kiểm tra máy chủ đã là bản mới nhất chưa.`,
+        `Không xác định được một LOT hiện tại (LOT ${lotNos}). Đã chặn nhập để kết quả không gắn vào LOT khác. Vui lòng báo cho quản trị viên.`,
       loadFailed: 'Không tải được LOT hiện tại. Vui lòng kiểm tra kết nối rồi bấm «Thử lại».',
     },
     quantity: {

@@ -464,6 +464,8 @@ describe('ProductionFlowScreen', () => {
     expect(save).toHaveBeenCalledTimes(1);
     const writesBefore = writes.length;
 
+    /* 이 단계의 할 일은 라벨 스캔이다 — 재인쇄는 빨간 주 버튼이 아니다. */
+    expect(screen.getByRole('button', { name: t.flow.output.reprint })).not.toHaveClass('primary');
     await user.click(screen.getByRole('button', { name: t.flow.output.reprint }));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.getByLabelText(t.flow.scan.label)).toBeEnabled());

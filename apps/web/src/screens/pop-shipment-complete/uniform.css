@@ -49,6 +49,11 @@
   flex: none;
 }
 
+/* 첫 화면 안내 — 남는 높이 가운데에 둔다. */
+.psc-content > .pu-empty {
+  flex: 1 1 auto;
+}
+
 /* ── 표 두 개: 출하 품목 · 피킹 LOT ── */
 .psc-tables {
   display: grid;

@@ -21,7 +21,7 @@ export const popUniform: Translated<typeof ko.popUniform> = {
     region: 'Bàn phím chữ',
     shift: 'Chữ hoa',
     shiftLocked: 'Khóa chữ hoa',
-    lang: '한/EN',
+    lang: 'EN/VI/한',
     symbols: 'Ký hiệu',
     space: 'Dấu cách',
   },

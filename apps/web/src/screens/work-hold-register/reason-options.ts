@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 import { HOLD_REASON_GROUP_CODE } from './codes';
 import { readHoldReasons, writeHoldReasons, type HoldReason as CachedReason } from './reason-cache';
@@ -88,7 +89,10 @@ export const useHoldReasons = (): HoldReasonsResult => {
           }),
         );
 
-        const reasons = data.items.map((item) => ({ code: item.code, name: item.codeName }));
+        const reasons = data.items.map((item) => ({
+          code: item.code,
+          name: masterName(item, item.codeName),
+        }));
 
         /*
          * ⭐ **닿은 김에 받아 둔다**(#1005). 끊긴 뒤에 사유를 고를 근거는 이것뿐이다.

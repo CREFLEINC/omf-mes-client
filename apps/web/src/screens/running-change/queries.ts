@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
+import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 import { toCurrentInputView, type CurrentInputView } from './types';
 
@@ -160,7 +161,10 @@ export const useChangeReasons = (): ChangeReasonsResult => {
         }),
       );
 
-      return data.items.map((item) => ({ code: item.code, codeName: item.codeName }));
+      return data.items.map((item) => ({
+        code: item.code,
+        codeName: masterName(item, item.codeName),
+      }));
     },
   });
 
@@ -204,7 +208,7 @@ export const useLotStatusNames = (): LookupSource => {
        */
       return data.items.map((item) => ({
         value: item.code,
-        label: item.codeName,
+        label: masterName(item, item.codeName),
         isActive: item.isActive,
       }));
     },

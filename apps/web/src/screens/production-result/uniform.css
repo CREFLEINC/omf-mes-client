@@ -517,11 +517,31 @@
   min-width: 0;
 }
 
-.pr-uniform .pr-item-title > .cut-hint-text {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/*
+ * 1024: 「계획량 달성」 칩이 제목 옆에 붙으면 품목 이름 자리가 158 로 줄어, 글자를 가장 작게(10px) 줄여도 끝이
+ * 잘렸다(작업자 관점 점검 2026-12-09). 칩을 제목 아래 줄로 내려 이름이 접기 단추 앞까지 다 쓴다.
+ * 접기 단추(36)가 두 줄에 걸쳐 서므로 머리 줄 높이는 2px 만 는다 — 아래 LOT 표의 쪽당 줄 수가 그대로다.
+ */
+@media (max-width: 1100px) {
+  .pr-uniform .pr-lot > .pu-card-head:has(> .meta) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 2px;
+    height: auto;
+  }
+
+  .pr-uniform .pr-lot > .pu-card-head:has(> .meta) > .meta {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+    margin-left: 0;
+  }
+
+  .pr-uniform .pr-lot > .pu-card-head:has(> .meta) > .pu-fold-btn {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
 }
 
 /* 좁은 가운데 구획(1024): 불량 제목 줄을 한 줄로 — [불량 추가]는 ＋ 아이콘만, 합계 글자는 조금 작게. */

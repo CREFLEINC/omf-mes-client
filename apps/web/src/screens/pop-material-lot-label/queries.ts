@@ -1,6 +1,7 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { masterName } from '../../patterns/master-name';
 import { shellSelectsPrinter, terminalPrinters } from '../../patterns/pop-terminal-printers';
 import { runRequest } from '../../patterns/request';
 import { REISSUE_REASON_CODE_GROUP } from './codes';
@@ -93,7 +94,7 @@ export const useReissueReasons = (enabled: boolean): UseQueryResult<ReissueReaso
 
       /* 서버만 쓰는 사유(`LOT_SPLIT`)는 사람이 고르지 않는다(피처 013). */
       return withoutSystemReissueReasons(
-        data.items.map((item) => ({ code: item.code, name: item.codeName })),
+        data.items.map((item) => ({ code: item.code, name: masterName(item, item.codeName) })),
       );
     },
   });

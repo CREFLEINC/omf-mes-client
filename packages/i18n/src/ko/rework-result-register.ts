@@ -75,8 +75,8 @@ export const reworkResultRegister = {
     defect: '불량 등록',
   },
   quantities: {
-    goodQty: '양품량',
-    defectQty: '불량량',
+    goodQty: '양품 수량',
+    defectQty: '불량 수량',
     holdQty: '보류량',
     scrapQty: '폐기량',
   },

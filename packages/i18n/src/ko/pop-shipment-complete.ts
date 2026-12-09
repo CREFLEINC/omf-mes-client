@@ -15,6 +15,9 @@ export const popShipmentComplete = {
     /** [직접 입력] 창에 넣을 값의 이름 — 창 칸 안내가 「출하 지시서 번호를 입력하세요」다. */
     manualLabel: '출하 지시서 번호',
     search: '지시서 검색',
+    /* 아직 아무 지시서도 열지 않았을 때 — 빈 화면 대신 할 일을 말한다. */
+    idleTitle: '출하 지시서 QR 을 스캔하세요',
+    idleHint: 'QR 이 없으면 「지시서 검색」으로 찾습니다.',
     looking: '지시서를 여는 중입니다.',
     notCode: (value: string): string =>
       `출하 지시서 코드가 아닙니다. 읽은 값: ${value}. LOT 라벨이 아니라 지시서 QR 을 스캔하세요.`,
@@ -213,13 +216,22 @@ export const popShipmentComplete = {
     warehouseLines: (plant: string, lines: string): string => `${plant}, 라인 ${lines}`,
     /** 403 BUSINESS_UNIT_MISMATCH — 지시서 내용 · 상대 사업부 이름은 보이지 않는다(US3-1). */
     otherBusinessUnit: '다른 사업부의 출하 지시서입니다',
-    otherBusinessUnitDetail: '이 POP 사업부의 지시서가 아닙니다. 지시서 사업부의 POP 에서 완료하세요.',
+    otherBusinessUnitDetail:
+      '이 POP 사업부의 지시서가 아닙니다. 지시서 사업부의 POP 에서 완료하세요.',
     /** 피킹 부족 라인에 창고를 붙인다(US3-3). */
-    pickingShortLine: (lineNo: number, itemCode: string, warehouse: string, picked: string, target: string): string =>
+    pickingShortLine: (
+      lineNo: number,
+      itemCode: string,
+      warehouse: string,
+      picked: string,
+      target: string,
+    ): string =>
       `라인 ${String(lineNo)}(${warehouse}) ${itemCode}, 피킹량 ${picked} / 지시량 ${target}`,
-    pickingShortHint: '그 창고 공장의 PDA 제품 피킹에서 그 창고의 출하 LOT을 확인해 주세요. 부분 완료는 없습니다.',
+    pickingShortHint:
+      '그 창고 공장의 PDA 제품 피킹에서 그 창고의 출하 LOT을 확인해 주세요. 부분 완료는 없습니다.',
     goodsIssues: '창고별 출고 전표',
-    goodsIssue: (no: string, warehouse: string, plant: string): string => `${no} ${warehouse} (${plant})`,
+    goodsIssue: (no: string, warehouse: string, plant: string): string =>
+      `${no} ${warehouse} (${plant})`,
   },
   failure: {
     /* 409 ALREADY_COMPLETED 인데 다시 읽어도 완료되지 않은 지시서(검증 1회차 F-3) — 아무 말 없이 두지 않는다. */

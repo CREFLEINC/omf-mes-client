@@ -10,14 +10,16 @@ const STORAGE_KEY = 'omf.pop.home.shortcuts';
 export const MAX_SHORTCUTS = 6;
 
 /**
- * 기본 바로가기(확정 시안의 여섯 칸 — PQC 제품 검사를 없애 다섯 칸, omf-all-around#293).
- * 피처 010 — 출하 포장(P-04-01)을 빼 넷이다(화면은 2026-12-03 걷어 냄).
+ * 기본 바로가기 넷 — 작업지시를 고르지 않아도 바로 열리는 화면이다(사용자 결정 2026-12-10).
+ *
+ * 종전 기본(생산 작업 · 작업지시 목록 · 작업 중단 · 자재 투입)은 작업지시를 고르기 전에는 넷 모두 작업지시
+ * 목록으로 가서, 칸 넷이 한 화면을 가리켰다. 단말에서 [편집]으로 고른 바로가기는 그대로 둔다.
  */
 export const DEFAULT_SHORTCUT_PATHS: readonly string[] = [
-  '/pop/production-result',
   '/pop/work-start',
-  '/pop/work-hold',
-  '/pop/material-input',
+  '/pop/work-history',
+  '/pop/material-defect',
+  '/pop/rework-results',
 ];
 
 /** 고른 것이 없거나 읽지 못하면 `null` — 기본을 쓴다. */

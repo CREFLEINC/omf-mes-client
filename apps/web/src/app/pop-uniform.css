@@ -1791,6 +1791,32 @@ textarea.pu-input {
   grid-column: span 10;
 }
 
+/*
+ * 판이 셋(영문 · 베트남어 · 한글)일 때 [한/영] 키 — 판 이름을 나란히 적고 지금 판만 짙게.
+ * 글자판 폭에 맞춰 글자 · 틈을 줄인다 — 구획 안에 펴는 좁은 글자판(1024 에서 키 57)에서도 세 이름이 다 들어간다.
+ */
+.pu-tkbd {
+  container-type: inline-size;
+}
+
+.pu-tkbd-langs {
+  display: inline-flex;
+  align-items: baseline;
+  gap: clamp(4px, 0.9cqw, 10px);
+  font-size: clamp(12px, 2.2cqw, 16px);
+}
+
+.pu-tkbd-langs > span {
+  opacity: 0.4;
+}
+
+.pu-tkbd-langs > .is-now {
+  opacity: 1;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
 .pu-tkbd-gap {
   grid-column: 1 / span 17;
 }

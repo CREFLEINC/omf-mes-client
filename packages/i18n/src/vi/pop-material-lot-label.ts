@@ -409,7 +409,7 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
       pickSupplier: 'Hãy chọn nhà cung cấp.',
       pickSupplierHint:
         '«Chưa in N» ở cột nhà cung cấp là tổng số chưa in của các mặt hàng của nhà cung cấp đó (gồm cả phần chưa tạo, chưa chọn thì chưa tạo).',
-      pickItem: 'Hãy chọn mặt hàng. Chọn mặt hàng sẽ mở bốn tab.',
+      pickItem: 'Hãy chọn mặt hàng.',
       emptySuppliers: 'Không có nhà cung cấp cần phát hành. Sẽ hiện khi có đơn đặt hàng.',
       noMatchSuppliers: 'Không có nhà cung cấp cần tìm.',
       emptyItems: 'Nhà cung cấp này không có mặt hàng cần tìm.',

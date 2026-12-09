@@ -475,7 +475,7 @@ export const popMaterialLotLabel = {
       pickSupplier: '공급사를 고르세요.',
       pickSupplierHint:
         '공급사 칸의 「미출력 N」은 그 공급사 품목들의 미출력 합입니다(아직 만들지 않은 몫 포함, 고르기 전에는 만들지 않음).',
-      pickItem: '품목을 고르세요. 품목을 고르면 탭 넷이 열립니다.',
+      pickItem: '품목을 고르세요.',
       emptySuppliers: '발행할 공급사가 없습니다. 발주가 등록되면 나타납니다.',
       noMatchSuppliers: '찾는 공급사가 없습니다.',
       emptyItems: '이 공급사에 찾는 품목이 없습니다.',

@@ -15,7 +15,8 @@ const SESSION = {
   loginId: 'pop.terminal',
   userName: '합성 단말',
   scopes: [{ businessUnitId: 1001 }],
-  permissions: ['P-02-01', 'P-02-04', 'P-05-02'],
+  /* 작업지시 목록 · 생산 작업 · 작업 이력 · 비가동 실적 입력 — 기본 바로가기 넷 가운데 둘만 갈 수 있다. */
+  permissions: ['P-02-01', 'P-02-04', 'P-02-17', 'P-05-02'],
 };
 
 const Here = () => {
@@ -113,7 +114,7 @@ describe('PopHomeScreen — 홈(#291)', () => {
         .getAllByRole('button')
         .filter((button) => button.classList.contains('home-tile'))
         .map((tile) => tile.querySelector('.name')?.textContent),
-    ).toEqual(['생산 작업', '작업지시 목록']);
+    ).toEqual(['작업지시 목록', '작업 이력']);
   });
 
   it('남은 작업·바로가기를 누르면 그 화면으로 간다', async () => {
@@ -317,11 +318,11 @@ describe('PopHomeScreen — 홈(#291)', () => {
         .map((tile) => tile.querySelector('.name')?.textContent);
 
     await waitFor(() => {
-      expect(tileNames()).toEqual(['생산 작업', '작업지시 목록']);
+      expect(tileNames()).toEqual(['작업지시 목록', '작업 이력']);
     });
 
     await user.click(shortcuts().getByRole('button', { name: t.edit }));
-    await user.click(shortcuts().getByRole('button', { name: t.editPicked('생산 작업') }));
+    await user.click(shortcuts().getByRole('button', { name: t.editPicked('작업 이력') }));
     await user.click(shortcuts().getByRole('button', { name: '비가동 실적 입력' }));
     await user.click(shortcuts().getByRole('button', { name: t.editDone }));
 
@@ -334,7 +335,7 @@ describe('PopHomeScreen — 홈(#291)', () => {
     await user.click(shortcuts().getByRole('button', { name: t.edit }));
     await user.click(shortcuts().getByRole('button', { name: t.editReset }));
     await user.click(shortcuts().getByRole('button', { name: t.editDone }));
-    expect(tileNames()).toEqual(['생산 작업', '작업지시 목록']);
+    expect(tileNames()).toEqual(['작업지시 목록', '작업 이력']);
     expect(window.localStorage.getItem('omf.pop.home.shortcuts')).toBeNull();
   });
 });
