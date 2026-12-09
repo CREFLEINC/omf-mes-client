@@ -128,7 +128,7 @@ describe('GrTable — 고르기', () => {
   it('행 아무 곳이나 누르면 그 전표를 고른다 — 행 이름이 어느 건인지 밝힌다', async () => {
     const { onToggleSelect, user } = renderTable();
 
-    await user.click(screen.getByRole('row', { name: t.actions.selectRow('GR-2026-900001') }));
+    await user.click(screen.getByRole('button', { name: t.actions.selectRow('GR-2026-900001') }));
 
     expect(onToggleSelect).toHaveBeenCalledWith(9001);
   });
@@ -137,8 +137,8 @@ describe('GrTable — 고르기', () => {
     renderTable({ selectedReceiptId: 9001 });
 
     expect(
-      screen.getByRole('row', { name: t.actions.deselectRow('GR-2026-900001') }),
-    ).toHaveAttribute('aria-selected', 'true');
+      screen.getByRole('button', { name: t.actions.deselectRow('GR-2026-900001') }),
+    ).toHaveAttribute('aria-current', 'true');
   });
 });
 

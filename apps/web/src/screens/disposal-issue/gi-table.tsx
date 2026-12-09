@@ -2,7 +2,7 @@ import { Button, type Column, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { SelectableTable } from '../../patterns/selectable-table';
+import { BoardTable } from '../../patterns/board-table';
 import { readSubmission } from './approval-progress';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import { formatDateTime, type IssueView } from './types';
@@ -180,28 +180,34 @@ export const GiTable = ({
        * `.wide-table`이 표에 최소 폭을 준다 — 폭이 모자라면 짓누르는 대신 가로로 넘긴다.
        * 스크롤 상자는 디자인 시스템 `Table`이 이미 갖고 있어 우리가 만들지 않는다.
        */}
-      <div className="wide-table">
-        {/*
-         * 행 아무 곳이나 누르면 그 품의를 고른다(사용자 지시 2026-11-26 「선택 단추가 아니라 행 클릭」 · 공용
-         * `SelectableTable`). 고른 행을 다시 누르면 선택을 푼다 — 종전 [선택 해제] 단추와 같은 동작. 전송 중에는 누르지 않는다.
-         */}
-        <SelectableTable
-          columns={columns}
-          rows={rows}
-          getRowId={(row) => String(row.goodsIssueId)}
-          activeId={selectedIssueId === null ? null : String(selectedIssueId)}
-          rowLabel={(row) =>
+      {/*
+       * 자재 창고 출고 목록과 같은 공용 표(사용자 지시 2026-12-10 「목록 테이블 스타일 통일」) — 머리칸 끝을 끌어 열 폭을 바꾸고,
+       * 줄 아무 곳이나 누르면 그 품의를 고른다. 고른 줄을 다시 누르면 푼다(#360). 전송 중에는 누르지 않는다 — 적던 입력이 있으면
+       * 화면이 먼저 묻는다.
+       */}
+      <BoardTable
+        label={t.panes.historyList}
+        widthKey="omf-mes:disposal-issue:columns:issues"
+        minWidth={`${String(HISTORY_TABLE_MIN_WIDTH_PX)}px`}
+        columns={columns}
+        rows={rows}
+        getRowId={(row) => String(row.goodsIssueId)}
+        pick={{
+          columnKey: 'goodsIssueNo',
+          label: (row) =>
             row.goodsIssueId === selectedIssueId
               ? t.actions.deselectIssueRow(row.goodsIssueNo)
-              : t.actions.selectIssueRow(row.goodsIssueNo)
-          }
-          /* 고른 행을 다시 누르면 푼다(사용자 지시 2026-11-27 · #360) — 적던 입력이 있으면 화면이 먼저 묻는다. */
-          onActivate={(row) => {
+              : t.actions.selectIssueRow(row.goodsIssueNo),
+          currentId: selectedIssueId === null ? null : String(selectedIssueId),
+          onPick: (row) => {
             if (!isLocked) onToggleSelect(row.goodsIssueId);
-          }}
-          empty={emptySlot()}
-        />
-      </div>
+          },
+          onUnpick: () => {
+            if (!isLocked && selectedIssueId !== null) onToggleSelect(selectedIssueId);
+          },
+        }}
+        empty={emptySlot()}
+      />
 
       {warehouseLookup.isError && (
         <div className="field-cell">
