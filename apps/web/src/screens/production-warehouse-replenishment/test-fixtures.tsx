@@ -76,6 +76,8 @@ export const SETTINGS: ReplenishmentSettings = {
         status: 'DONE',
         finishedAt: '2026-11-04T18:00:30Z',
         createdRequestCount: 0,
+        triggerCode: 'SCHEDULED',
+        triggeredByUserName: null,
       },
     },
   ],
@@ -299,6 +301,8 @@ export const RUNS: ReplenishmentRun[] = [
     finishedAt: '2026-11-04T00:00:30Z',
     checkedItemCount: 12,
     createdRequestCount: 2,
+    triggerCode: 'SCHEDULED',
+    triggeredByUserName: null,
     errorText: null,
     lines: [
       runLine(601, 'CREATED', 40, 160, 0, 'SYN-MIR-31'),
@@ -318,6 +322,8 @@ export const RUNS: ReplenishmentRun[] = [
     finishedAt: '2026-11-05T00:00:12Z',
     checkedItemCount: 0,
     createdRequestCount: 0,
+    triggerCode: 'SCHEDULED',
+    triggeredByUserName: null,
     errorText: '출고 자재 창고를 쓰지 않습니다',
     lines: [],
   },
@@ -332,6 +338,8 @@ export const RUNS: ReplenishmentRun[] = [
     finishedAt: '2026-11-04T18:00:30Z',
     checkedItemCount: 5,
     createdRequestCount: 0,
+    triggerCode: 'SCHEDULED',
+    triggeredByUserName: null,
     errorText: null,
     lines: [],
   },
@@ -618,6 +626,7 @@ export const setupScreen = (options: SetupOptions = {}) => {
         if (path.endsWith(':close-remaining')) return jsonResponse(request(2));
         if (path.endsWith(':cancel')) return jsonResponse(detailOf(1));
         if (req.method === 'DELETE') return jsonResponse({ inProgressRequestCount: 0 });
+        if (path.endsWith(':run')) return jsonResponse(RUNS[0]);
         if (path.startsWith('/logistics/replenishment-settings')) {
           return jsonResponse(SETTINGS.warehouses[0]);
         }

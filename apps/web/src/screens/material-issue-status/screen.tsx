@@ -13,6 +13,7 @@ import {
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
+import type { Column } from '@crefle/web-ui';
 import { useSearchParams } from 'react-router';
 
 import {
@@ -22,6 +23,7 @@ import {
   useFilterMore,
 } from '../../patterns/filter-more';
 import { CheckFilter } from '../../patterns/check-filter';
+import { useColumnWidths } from '../../patterns/column-resize';
 import { DateRangeFields } from '../../patterns/date-range-fields';
 import { FilterField } from '../../patterns/filter-field';
 import { InfoTip } from '../../patterns/info-tip';
@@ -37,7 +39,9 @@ import { MaterialIssueRequestForm, readPrefill } from '../material-issue-request
 import { DetailPanel } from './detail-panel';
 import {
   EMPTY_FILTERS,
-  nextCompletedSort,
+  nextSort,
+  sortOf,
+  type SortColumn,
   readFilters,
   readSelectedId,
   readView,
@@ -68,6 +72,8 @@ import type { MaterialIssueRequestView } from './api-types';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
 
 const t = messages.materialIssueStatus;
+
+type SortTexts = { toDesc: string; toAsc: string; toNone: string };
 
 /**
  * 오른쪽 칸 작성 양식의 주소 열쇠 — `new=1` 이 양식을 열고, 나머지는 「보충 요청」이 채울 값이다(`readPrefill`).
@@ -224,10 +230,70 @@ export const MaterialIssueStatusScreen = ({ canCreate = true }: MaterialIssueSta
   /* 초기화는 공장을 남긴다. 주소가 그대로여도(이미 처음 값) 조건 줄의 고친 값은 되돌린다. */
   /* 초기화는 「출고 완료일」 정렬도 풀어 서버 기본 순서로 돌아간다(FR-023a · 사용자 결정 2026-12-01). */
   const resetFilters: StatusFilters = { ...EMPTY_FILTERS, plant: filters.plant };
-  /* FR-023a — 「출고 완료일」 열 제목: 내림차순 → 오름차순 → 기본. 정렬이 바뀌면 1쪽으로. */
-  const sortCompleted = (): void => {
-    go(view, { ...filters, sort: nextCompletedSort(filters.sort) });
+  /* 「출고 예정일」 · 「출고 완료일」 열 제목: 내림차순 → 오름차순 → 기본(FR-023a · 사용자 지시 2026-12-09). 1쪽으로. */
+  const sortBy = (column: SortColumn): void => {
+    go(view, { ...filters, sort: nextSort(filters.sort, column) });
   };
+  const sortHeader = (column: SortColumn, label: string, texts: SortTexts): ReactNode => {
+    const direction = sortOf(filters.sort, column);
+    return (
+      <button
+        type="button"
+        className="material-issue-status-sort"
+        aria-label={
+          direction === 'none'
+            ? texts.toDesc
+            : direction === 'descending'
+              ? texts.toAsc
+              : texts.toNone
+        }
+        onClick={() => sortBy(column)}
+      >
+        {label}
+        <Icon
+          name={
+            direction === 'descending'
+              ? 'arrow_downward'
+              : direction === 'ascending'
+                ? 'arrow_upward'
+                : 'unfold_more'
+          }
+          size={16}
+        />
+      </button>
+    );
+  };
+  /*
+   * 목록 열 — 상태가 맨 앞, W/O 열은 뺐다(상세에 있음) · 폭은 머리칸 끝을 끌어 바꾸고 브라우저에 남는다(사용자 지시 2026-12-09).
+   */
+  const listColumns = useColumnWidths<MaterialIssueRequestView>(
+    'omf-mes:material-issue-status:columns:list',
+    [
+      { key: 'status', header: t.columns.status, width: '96px', align: 'center' },
+      { key: 'requestNo', header: t.columns.requestNo, width: '184px' },
+      {
+        key: 'issueWorkDate',
+        header: sortHeader('wd', t.columns.issueWorkDate, t.sort.issueWorkDate),
+        width: '112px',
+        align: 'center',
+      },
+      {
+        key: 'issueCompletedDate',
+        header: sortHeader('cd', t.columns.issueCompletedDate, t.sort.issueCompletedDate),
+        width: '112px',
+        align: 'center',
+      },
+      { key: 'sourceWarehouse', header: t.columns.sourceWarehouse },
+      { key: 'lineCount', header: t.columns.lineCount, width: '72px', align: 'end' },
+      { key: 'shortage', header: t.columns.shortage, width: '112px', align: 'end' },
+    ] satisfies Column<MaterialIssueRequestView>[],
+  );
+  const sortedAria = (key: string): 'descending' | 'ascending' | 'none' | undefined =>
+    key === 'issueWorkDate'
+      ? sortOf(filters.sort, 'wd')
+      : key === 'issueCompletedDate'
+        ? sortOf(filters.sort, 'cd')
+        : undefined;
   const reset = (): void => {
     setDraft(resetFilters);
     go(view, resetFilters);
@@ -437,6 +503,18 @@ export const MaterialIssueStatusScreen = ({ canCreate = true }: MaterialIssueSta
       key={request.materialIssueRequestId}
       aria-selected={request.materialIssueRequestId === selectedId}
     >
+      <td data-align="center">
+        <span className="material-issue-status-chips">
+          <Chip size="sm" status={STATUS_TONE[request.displayStatus]}>
+            {statusLabel(request)}
+          </Chip>
+          {isReleaseFailed(request) && (
+            <Chip size="sm" status="error">
+              {t.releaseFailed}
+            </Chip>
+          )}
+        </span>
+      </td>
       <td>
         <button
           type="button"
@@ -452,7 +530,6 @@ export const MaterialIssueStatusScreen = ({ canCreate = true }: MaterialIssueSta
           {request.issueRequestNo}
         </button>
       </td>
-      <td>{request.workOrderNo}</td>
       <td data-align="center">{formatDay(request.issueWorkDate)}</td>
       <td data-align="center">
         {request.issueCompletedDate === null || request.issueCompletedDate === undefined
@@ -461,18 +538,6 @@ export const MaterialIssueStatusScreen = ({ canCreate = true }: MaterialIssueSta
       </td>
       <td>{request.sourceWarehouseName ?? '—'}</td>
       <td data-align="end">{String(request.lineCount)}</td>
-      <td data-align="center">
-        <span className="material-issue-status-chips">
-          <Chip size="sm" status={STATUS_TONE[request.displayStatus]}>
-            {statusLabel(request)}
-          </Chip>
-          {isReleaseFailed(request) && (
-            <Chip size="sm" status="error">
-              {t.releaseFailed}
-            </Chip>
-          )}
-        </span>
-      </td>
       <td data-align="end">
         {requestShortage(request) > 0 && (
           <Chip size="sm" status="warning">
@@ -501,68 +566,43 @@ export const MaterialIssueStatusScreen = ({ canCreate = true }: MaterialIssueSta
          * 오른쪽에 상세가 서며 열을 줄였다(사용자 결정 2026-12-09): 생산일 · 입고지는 상세로. 출고 완료일은 정렬(FR-023a)이
          * 걸린 열이라 남긴다.
          */}
-        <div className="material-issue-status-box">
+        <div className="material-issue-status-box" style={listColumns.style}>
           <table
-            className="material-issue-status-table"
+            className="material-issue-status-table is-resizable"
             aria-label={t.views.list}
             {...rowPickHandlers}
           >
+            <colgroup>
+              {listColumns.columns.map((column) => (
+                <col
+                  key={column.key}
+                  style={column.width === undefined ? undefined : { width: column.width }}
+                />
+              ))}
+            </colgroup>
             <thead>
               <tr>
-                <th scope="col">{t.columns.requestNo}</th>
-                <th scope="col">{t.columns.workOrder}</th>
-                <th scope="col">{t.columns.issueWorkDate}</th>
-                <th
-                  scope="col"
-                  aria-sort={
-                    filters.sort === 'cd-desc'
-                      ? 'descending'
-                      : filters.sort === 'cd-asc'
-                        ? 'ascending'
-                        : 'none'
-                  }
-                >
-                  <button
-                    type="button"
-                    className="material-issue-status-sort"
-                    aria-label={
-                      filters.sort === ''
-                        ? t.sort.issueCompletedDate.toDesc
-                        : filters.sort === 'cd-desc'
-                          ? t.sort.issueCompletedDate.toAsc
-                          : t.sort.issueCompletedDate.toNone
-                    }
-                    onClick={sortCompleted}
-                  >
-                    {t.columns.issueCompletedDate}
-                    <Icon
-                      name={
-                        filters.sort === 'cd-desc'
-                          ? 'arrow_downward'
-                          : filters.sort === 'cd-asc'
-                            ? 'arrow_upward'
-                            : 'unfold_more'
-                      }
-                      size={16}
-                    />
-                  </button>
-                </th>
-                <th scope="col">{t.columns.sourceWarehouse}</th>
-                <th scope="col">{t.columns.lineCount}</th>
-                <th scope="col">{t.columns.status}</th>
-                <th scope="col">{t.columns.shortage}</th>
+                {listColumns.columns.map((column) => (
+                  <th key={column.key} scope="col" aria-sort={sortedAria(column.key)}>
+                    {column.header}
+                  </th>
+                ))}
               </tr>
             </thead>
             {items.length === 0 ? (
               <tbody>
-                <ListEmptyRow colSpan={8} title={t.empty.title} description={t.empty.description} />
+                <ListEmptyRow
+                  colSpan={listColumns.columns.length}
+                  title={t.empty.title}
+                  description={t.empty.description}
+                />
               </tbody>
             ) : null}
             {groups.map((group) => (
               <tbody key={group.key}>
                 {filters.groupByPlan && (
                   <tr className="material-issue-status-group">
-                    <th scope="rowgroup" colSpan={8}>
+                    <th scope="rowgroup" colSpan={listColumns.columns.length}>
                       <strong>{group.title}</strong>{' '}
                       <span className="field-note">
                         {t.planGroup.meta(

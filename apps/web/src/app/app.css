@@ -15745,6 +15745,24 @@ dialog.layout-editor-dialog {
   font-family: var(--font-mono);
 }
 
+/*
+ * 생산 창고 출고 요청 목록 — 열 폭 조절(patterns/column-resize.tsx · 사용자 지시 2026-12-09). 열 폭은 colgroup 이 정하고, 좁힌
+ * 칸은 말줄임한다. 표는 고정 폭 열의 합보다 좁아지지 않고 상자 안에서 가로로 민다.
+ */
+.material-issue-status-table.is-resizable {
+  min-width: var(--col-floor, 0);
+  table-layout: fixed;
+}
+
+.material-issue-status-table.is-resizable thead th {
+  position: relative;
+}
+
+.material-issue-status-table.is-resizable :is(th, td) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* 피처 021 FR-023a — 「출고 완료일」 정렬 열 제목. 제목 글자 그대로에 정렬 표시만 붙인다. */
 .material-issue-status-sort {
   display: inline-flex;
@@ -52665,6 +52683,8 @@ tr.row-drag-drop-after > td {
 }
 
 .replenishment-head-end {
+  display: inline-flex;
+  gap: var(--space-2);
   margin-inline-start: auto;
 }
 
@@ -52704,7 +52724,7 @@ tr.row-drag-drop-after > td {
  * 오른쪽 끝에 붙인다(선택 표 has-sticky-last 와 같은 방식).
  */
 .replenishment-auto-detail .replenishment-items-table {
-  min-width: 62rem;
+  min-width: 65rem;
 }
 
 /* 열이 열둘이라 칸 좌우 여백을 8px 로 — 「보충 기준」(55px)이 4.5rem 칸에서 한 줄에 든다. */
@@ -52724,9 +52744,19 @@ tr.row-drag-drop-after > td {
 }
 
 /* 관리 품목 표 — 고정 비율 폭, 칸은 한 줄(넘치면 말줄임), 묶음 머리는 아래 머리와 줄로 나눈다. */
+/* 자재 창고 출고 상세 이력 표 — colgroup 폭대로(일시 · 구분 좁게, 작업자가 남는 폭). */
+.replenishment-history-table {
+  table-layout: fixed;
+}
+
+/* 실행 기록 창 — 기본 폭을 넓힌다(품목명 · 요청번호가 덜 잘리게). 좌우 손잡이로 더 넓히거나 줄인다(사용자 지시 2026-12-09). */
+.replenishment-run-log-dialog {
+  --dialog-max-lg: 72rem;
+}
+
 .replenishment-items-table {
   /* 이보다 좁으면 머리 글이 글자 단위로 끊긴다 — 그때만 표 상자 안에서 가로로 민다. */
-  min-width: 68rem;
+  min-width: 71rem;
   table-layout: fixed;
 }
 

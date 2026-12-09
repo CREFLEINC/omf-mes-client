@@ -2,6 +2,7 @@ import { AlertBanner, Button, Chip, Dialog, EmptyState } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import type { ReplenishmentRun } from './api-types';
+import { DialogWidthGrip } from '../../patterns/dialog-width-grip';
 import { formatDay, formatQty, plantMinute } from './types';
 
 const t = messages.productionWarehouseReplenishment;
@@ -24,7 +25,7 @@ export interface RunLogDialogProps {
  */
 export const RunLogDialog = ({ warehouseName, runs, onClose }: RunLogDialogProps) => (
   <Dialog
-    className="dialog-icon-history"
+    className="dialog-icon-history replenishment-run-log-dialog"
     open
     onClose={onClose}
     title={tl.title(warehouseName)}
@@ -35,6 +36,8 @@ export const RunLogDialog = ({ warehouseName, runs, onClose }: RunLogDialogProps
       </Button>
     }
   >
+    {/* 기본 폭을 넓히고, 좌우 가장자리 손잡이로 폭을 바꾼다(사용자 지시 2026-12-09). */}
+    <DialogWidthGrip label={tl.widthGrip} storageKey="omf-mes:replenishment-run-log:width" />
     <div className="replenishment-detail">
       {runs.length === 0 ? <EmptyState size="sm" title={tl.empty} /> : null}
       {runs.map((run) => {
@@ -44,6 +47,9 @@ export const RunLogDialog = ({ warehouseName, runs, onClose }: RunLogDialogProps
           <section key={run.replenishmentRunId} aria-label={tl.linesLabel(when)}>
             <h3 className="subsection-title replenishment-chips">
               <span>{when}</span>
+              <span className="field-note">
+                {run.triggerCode === 'MANUAL' ? tl.manual(run.triggeredByUserName) : tl.scheduled}
+              </span>
               <Chip size="sm" status={failed ? 'error' : 'success'}>
                 {failed ? tl.statusFailed : tl.statusDone}
               </Chip>
@@ -58,7 +64,9 @@ export const RunLogDialog = ({ warehouseName, runs, onClose }: RunLogDialogProps
                 <span className="replenishment-banner-line">
                   {tl.failedText(run.errorText ?? '')}
                 </span>
-                <span className="replenishment-banner-line">{tl.noRerun}</span>
+                {run.triggerCode === 'SCHEDULED' ? (
+                  <span className="replenishment-banner-line">{tl.noRerun}</span>
+                ) : null}
               </AlertBanner>
             ) : null}
             {run.lines.length === 0 ? null : (

@@ -129,7 +129,7 @@ export const productionWarehouseReplenishment: Translated<
       status: 'Trạng thái',
       requestedAt: 'Ngày yêu cầu',
     },
-    listLabel: 'Danh sách yêu cầu bổ sung kho',
+    listLabel: 'Danh sách yêu cầu xuất kho vật tư',
     empty: 'Không có yêu cầu bổ sung kho',
     emptyUnreceived: 'Không có yêu cầu đang chờ hàng đến',
     pickLabel: (no: string): string => `Xem chi tiết ${no}`,
@@ -178,6 +178,12 @@ export const productionWarehouseReplenishment: Translated<
       receive: 'Nhận',
     },
     history: 'Lịch sử',
+    tabs: {
+      lines: (count: number): string => `Mặt hàng yêu cầu ${String(count)}`,
+      issues: (count: number): string => `Phiếu xuất ${String(count)}`,
+      history: (count: string): string => (count === '' ? 'Lịch sử' : `Lịch sử ${count}`),
+    },
+    historyHead: { at: 'Thời gian', actor: 'Người thực hiện', kind: 'Loại' },
     historyFailed: 'Không tải được lịch sử.',
     noHistory: 'Không có lịch sử.',
     systemActor: 'Tự động',
@@ -267,6 +273,35 @@ export const productionWarehouseReplenishment: Translated<
     plantSave: 'Lưu giờ mặc định nhà máy',
     warehouseSave: (name: string): string => `Lưu giờ chạy ${name}`,
   },
+  runTimeConfirm: {
+    title: 'Lưu giờ chạy',
+    ranToday: (ranAt: string, next: string): string =>
+      `Hôm nay đã chạy lúc ${ranAt}. Giờ mới (${next}) áp dụng từ ngày mai.`,
+    runsSoon: (next: string, now: string): string =>
+      `Giờ mới (${next}) sớm hơn bây giờ (${now}). Sau khi lưu, bổ sung tự động sẽ chạy trong vòng 1 phút.`,
+    plantRanToday: (count: number): string =>
+      `${count} kho theo giờ mặc định nhà máy đã chạy hôm nay, giờ mới áp dụng từ ngày mai.`,
+    plantRunsSoon: (count: number, now: string): string =>
+      `${count} kho theo giờ mặc định nhà máy chưa chạy hôm nay và giờ mới sớm hơn bây giờ (${now}), sẽ chạy trong vòng 1 phút sau khi lưu.`,
+    cancel: 'Hủy',
+    confirm: 'Lưu',
+    saveAndRun: 'Lưu rồi chạy ngay',
+  },
+  runNow: {
+    action: 'Chạy ngay',
+    actionLabel: (name: string): string => `Chạy ngay bổ sung tự động ${name}`,
+    title: 'Chạy ngay bổ sung tự động',
+    lead: (name: string): string => `Chạy ngay bổ sung tự động cho ${name}.`,
+    note: 'Chỉ yêu cầu mặt hàng dưới số lượng chuẩn bổ sung, bỏ qua mặt hàng đang bổ sung. Yêu cầu đã tạo có thể hủy trước khi lấy hàng.',
+    cancel: 'Hủy',
+    confirm: 'Chạy',
+    done: (count: number): string =>
+      count === 0
+        ? 'Đã chạy bổ sung tự động. Không có yêu cầu bổ sung mới.'
+        : `Đã chạy bổ sung tự động. Đã tạo ${String(count)} yêu cầu bổ sung.`,
+    failed: 'Đã chạy bổ sung tự động nhưng thất bại. Hãy xem nguyên nhân trong lịch sử.',
+    running: 'Bổ sung tự động của kho này đang chạy. Hãy kiểm tra kết quả sau ít phút.',
+  },
   items: {
     filters: {
       label: 'Điều kiện mặt hàng quản lý',
@@ -279,6 +314,7 @@ export const productionWarehouseReplenishment: Translated<
     addTarget: 'Đăng ký mặt hàng quản lý',
     listLabel: 'Danh sách mặt hàng quản lý',
     columns: {
+      no: 'No.',
       productionWarehouse: 'Kho sản xuất',
       itemCode: 'Mã mặt hàng',
       itemName: 'Tên mặt hàng',
@@ -380,7 +416,12 @@ export const productionWarehouseReplenishment: Translated<
     checked: (checked: number, below: number): string =>
       `${String(below)} cần bổ sung trong ${String(checked)} mặt hàng quản lý`,
     failedText: (error: string): string => `Lỗi khi chạy: ${error}`,
-    noRerun: 'Hôm nay sẽ không chạy lại. Nếu cần, hãy yêu cầu trực tiếp.',
+    noRerun: 'Lần chạy theo giờ đã định sẽ không chạy lại hôm nay. Nếu cần, hãy bấm [Chạy ngay].',
+    widthGrip: 'Điều chỉnh độ rộng cửa sổ lịch sử chạy',
+    manualShort: 'Thủ công',
+    manual: (name: string | null): string =>
+      name === null ? 'Chạy thủ công' : `Chạy thủ công · ${name}`,
+    scheduled: 'Theo giờ đã định',
     linesLabel: (when: string): string => `Kết quả chạy ${when}`,
     columns: {
       itemCode: 'Mã mặt hàng',

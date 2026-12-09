@@ -8,7 +8,7 @@ export const materialIssueStatus = {
   breadcrumb: { root: '구매 / 자재 관리', parent: '출고 관리' },
   today: (date: string): string => `오늘 ${date}`,
   /** 목록 상자 제목(입고 관리 「구매발주 목록」과 같은 자리). */
-  listTitle: '출고 요청 목록',
+  listTitle: '생산 창고 출고 요청 목록',
   /** 목록 제목 줄 맨 오른쪽 「+ 출고 요청」 — 오른쪽 칸에 작성 양식을 연다. */
   add: '출고 요청',
   /** 「부족」 보기의 목록 제목. */
@@ -66,6 +66,11 @@ export const materialIssueStatus = {
   },
   /** FR-023a — 「출고 완료일」 열 제목 단추의 이름은 누르면 일어날 일이다(내림차순 → 오름차순 → 기본). */
   sort: {
+    issueWorkDate: {
+      toDesc: '출고 예정일 내림차순 정렬',
+      toAsc: '출고 예정일 오름차순 정렬',
+      toNone: '출고 예정일 정렬 해제',
+    },
     issueCompletedDate: {
       toDesc: '출고 완료일 내림차순 정렬',
       toAsc: '출고 완료일 오름차순 정렬',

@@ -474,11 +474,13 @@ const openHistory = async (user: ReturnType<typeof setup>['user']) => {
 };
 
 describe('W-02-11 출고 요청 현황 — 목록', () => {
-  it('US1-5 요청마다 W/O · 출고 예정일 · 출발 생산 창고 · 상태를 보이고, 생산일 · 입고지는 상세에서 본다', async () => {
+  it('US1-5 요청마다 상태(맨 앞) · 출고 예정일 · 출발 생산 창고를 보이고, W/O · 생산일 · 입고지는 상세에서 본다', async () => {
     const { user } = setup();
 
     const row = await rowOf('SYN-MIR-01');
-    expect(row.getByText('SYN-WO-1')).toBeInTheDocument();
+    /* W/O 열은 뺐다(사용자 지시 2026-12-09) — 상세 격자 표에 있다. */
+    expect(row.queryByText('SYN-WO-1')).toBeNull();
+    expect(row.getAllByRole('cell')[0]).toHaveTextContent('대기');
     expect(row.getByText('11-20(금)')).toBeInTheDocument();
     expect(row.getByText('합성 생산창고 A')).toBeInTheDocument();
     expect(row.getByText('대기')).toBeInTheDocument();
@@ -489,6 +491,7 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
     const detail = await panel();
     /* 요청 정보는 이름표 | 값 격자 표(입고 관리 상세와 같은 표 · 사용자 지시 2026-12-09). */
     expect(await detail.findByText('11-23(월)')).toBeInTheDocument();
+    expect(detail.getByText('SYN-WO-1')).toBeInTheDocument();
     expect(detail.getByText(t.columns.productionDate)).toBeInTheDocument();
     expect(detail.getByText(t.columns.issueCompletedDate)).toBeInTheDocument();
     expect(detail.getByText(t.detail.planLabel)).toBeInTheDocument();
@@ -501,13 +504,14 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
     setup();
 
     const table = await listTable();
-    /* 「출고 완료일」 제목에는 정렬 표시(FR-023a)가 붙어 있어 앞글자로 찾는다. */
+    /* 두 날짜 제목에는 정렬 표시(FR-023a)가 붙어 있어 앞글자로 찾는다. */
     const headers = table
       .getAllByRole('columnheader')
-      .map((each) =>
-        each.textContent?.startsWith(t.columns.issueCompletedDate)
-          ? t.columns.issueCompletedDate
-          : each.textContent,
+      .map(
+        (each) =>
+          [t.columns.issueCompletedDate, t.columns.issueWorkDate].find((label) =>
+            each.textContent?.startsWith(label),
+          ) ?? each.textContent,
       );
     expect(headers).toContain(t.columns.issueWorkDate);
     expect(t.columns.issueWorkDate).toBe('출고 예정일');
@@ -596,12 +600,31 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
     await user.click(await sortButton(t.sort.issueCompletedDate.toNone));
     await waitFor(() => expect(lists.at(-1)?.searchParams.has('sort')).toBe(false));
     await waitFor(async () => expect(await header()).toHaveAttribute('aria-sort', 'none'));
-    /* 다른 열은 정렬하지 않는다. */
+    /* 정렬하는 열은 출고 예정일 · 출고 완료일 둘뿐이다. */
     expect(
       (await listTable())
         .getAllByRole('columnheader')
         .filter((each) => each.hasAttribute('aria-sort')),
-    ).toHaveLength(1);
+    ).toHaveLength(2);
+  });
+
+  it('출고 예정일 열 제목도 내림차순 → 오름차순 → 기본으로 돌고, 다른 열 정렬은 풀린다(사용자 지시 2026-12-09)', async () => {
+    const { user, lists } = setup({ route: '/production/material-issue-requests?sort=cd-desc' });
+    const header = async (name: string) =>
+      (await listTable()).getByRole('columnheader', { name: new RegExp(name) });
+    const sortButton = async (name: string) => (await listTable()).getByRole('button', { name });
+
+    await user.click(await sortButton(t.sort.issueWorkDate.toDesc));
+    await waitFor(() => expect(lists.at(-1)?.searchParams.get('sort')).toBe('issueWorkDate,desc'));
+    await waitFor(async () =>
+      expect(await header(t.columns.issueWorkDate)).toHaveAttribute('aria-sort', 'descending'),
+    );
+    expect(await header(t.columns.issueCompletedDate)).toHaveAttribute('aria-sort', 'none');
+
+    await user.click(await sortButton(t.sort.issueWorkDate.toAsc));
+    await waitFor(() => expect(lists.at(-1)?.searchParams.get('sort')).toBe('issueWorkDate,asc'));
+    await user.click(await sortButton(t.sort.issueWorkDate.toNone));
+    await waitFor(() => expect(lists.at(-1)?.searchParams.has('sort')).toBe(false));
   });
 
   it('FR-023a 초기화하면 정렬도 풀림 — 주소의 sort 를 지우고 서버 기본 순서로', async () => {

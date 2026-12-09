@@ -133,7 +133,7 @@ export const productionWarehouseReplenishment = {
       status: '상태',
       requestedAt: '요청일',
     },
-    listLabel: '창고 보충 요청 목록',
+    listLabel: '자재 창고 출고 요청 목록',
     empty: '창고 보충 요청이 없습니다',
     emptyUnreceived: '도착 대기 중인 요청이 없습니다',
     pickLabel: (no: string): string => `${no} 상세 보기`,
@@ -185,6 +185,12 @@ export const productionWarehouseReplenishment = {
       receive: '수령',
     },
     history: '이력',
+    tabs: {
+      lines: (count: number): string => `요청 품목 ${String(count)}`,
+      issues: (count: number): string => `출고 전표 ${String(count)}`,
+      history: (count: string): string => (count === '' ? '이력' : `이력 ${count}`),
+    },
+    historyHead: { at: '일시', actor: '작업자', kind: '구분' },
     historyFailed: '이력을 불러오지 못했습니다.',
     noHistory: '이력이 없습니다.',
     systemActor: '자동',
@@ -275,6 +281,37 @@ export const productionWarehouseReplenishment = {
     plantSave: '공장 기본 시각 저장',
     warehouseSave: (name: string): string => `${name} 실행 시각 저장`,
   },
+  /* 실행 시각 저장 전 확인 — 오늘 이미 실행했거나, 저장하면 곧바로 실행되는 경우에만 띄운다. */
+  runTimeConfirm: {
+    title: '실행 시각 저장',
+    ranToday: (ranAt: string, next: string): string =>
+      `오늘은 ${ranAt}에 이미 실행했습니다. 새 시각(${next})은 내일부터 적용됩니다.`,
+    runsSoon: (next: string, now: string): string =>
+      `새 시각(${next})이 지금(${now})보다 이릅니다. 저장하면 1분 안에 자동 보충을 실행합니다.`,
+    plantRanToday: (count: number): string =>
+      `공장 기본 시각을 따르는 창고 중 ${count}곳은 오늘 이미 실행해, 내일부터 적용됩니다.`,
+    plantRunsSoon: (count: number, now: string): string =>
+      `공장 기본 시각을 따르는 창고 중 ${count}곳은 아직 실행 전이고 새 시각이 지금(${now})보다 일러, 저장하면 1분 안에 실행합니다.`,
+    cancel: '취소',
+    confirm: '저장',
+    saveAndRun: '저장 후 지금 실행',
+  },
+  /* [지금 실행] — 고른 생산 창고 하나를 지금 돌린다(사용자 결정 2026-12-09 B안). */
+  runNow: {
+    action: '지금 실행',
+    actionLabel: (name: string): string => `${name} 자동 보충 지금 실행`,
+    title: '자동 보충 지금 실행',
+    lead: (name: string): string => `${name} 자동 보충을 지금 실행합니다.`,
+    note: '보충 기준 수량보다 적은 품목만 요청하고, 보충이 진행 중인 품목은 건너뜁니다. 만든 요청은 피킹 전이면 취소할 수 있습니다.',
+    cancel: '취소',
+    confirm: '실행',
+    done: (count: number): string =>
+      count === 0
+        ? '자동 보충을 실행했습니다. 새로 만든 보충 요청은 없습니다.'
+        : `자동 보충을 실행했습니다. 보충 요청 ${String(count)}건을 만들었습니다.`,
+    failed: '자동 보충을 실행했지만 실패했습니다. 기록 보기에서 원인을 확인하세요.',
+    running: '같은 창고의 자동 보충이 지금 실행 중입니다. 잠시 뒤 결과를 확인하세요.',
+  },
   items: {
     filters: {
       label: '관리 품목 조건',
@@ -287,6 +324,7 @@ export const productionWarehouseReplenishment = {
     addTarget: '관리 품목 등록',
     listLabel: '관리 품목 목록',
     columns: {
+      no: 'No.',
       productionWarehouse: '생산 창고',
       itemCode: '품목코드',
       itemName: '품목명',
@@ -394,7 +432,11 @@ export const productionWarehouseReplenishment = {
     checked: (checked: number, below: number): string =>
       `관리 품목 ${String(checked)} 중 보충 필요 ${String(below)}`,
     failedText: (error: string): string => `실행 중 오류: ${error}`,
-    noRerun: '오늘은 다시 실행하지 않습니다. 필요하면 직접 요청하세요.',
+    noRerun: '정해진 시각 실행은 오늘 다시 돌지 않습니다. 필요하면 [지금 실행]을 누르세요.',
+    widthGrip: '실행 기록 창 폭 조절',
+    manualShort: '수동',
+    manual: (name: string | null): string => (name === null ? '수동 실행' : `수동 실행 · ${name}`),
+    scheduled: '정해진 시각',
     linesLabel: (when: string): string => `${when} 실행 결과`,
     columns: {
       itemCode: '품목코드',

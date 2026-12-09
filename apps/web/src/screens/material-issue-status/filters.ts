@@ -17,23 +17,34 @@ export interface StatusFilters {
   shortageOnly: boolean;
   failedOnly: boolean;
   groupByPlan: boolean;
-  /** FR-023a — 「출고 완료일」 정렬. 비우면 서버 기본 순서. */
-  sort: CompletedSort;
+  /** FR-023a — 「출고 완료일」 · 「출고 예정일」 정렬(한 번에 하나). 비우면 서버 기본 순서. */
+  sort: ListSort;
 }
 
-/** 주소 값 — cd-desc(내림차순) · cd-asc(오름차순) · ''(기본). */
-export type CompletedSort = '' | 'cd-desc' | 'cd-asc';
+/** 정렬 열 — cd 출고 완료일 · wd 출고 예정일(사용자 지시 2026-12-09). */
+export type SortColumn = 'cd' | 'wd';
 
-/** 열 제목을 누를 때의 순환 — 내림차순 → 오름차순 → 기본. */
-export const nextCompletedSort = (sort: CompletedSort): CompletedSort =>
-  sort === '' ? 'cd-desc' : sort === 'cd-desc' ? 'cd-asc' : '';
+/** 주소 값 — `<열>-desc`(내림차순) · `<열>-asc`(오름차순) · ''(기본). */
+export type ListSort = '' | `${SortColumn}-desc` | `${SortColumn}-asc`;
+
+const SORTS: readonly Exclude<ListSort, ''>[] = ['cd-desc', 'cd-asc', 'wd-desc', 'wd-asc'];
+
+/** 열 제목을 누를 때의 순환 — 내림차순 → 오름차순 → 기본. 다른 열을 누르면 그 열 내림차순부터. */
+export const nextSort = (sort: ListSort, column: SortColumn): ListSort =>
+  sort === `${column}-desc` ? `${column}-asc` : sort === `${column}-asc` ? '' : `${column}-desc`;
+
+/** 그 열의 지금 방향 — 다른 열로 정렬 중이면 `none`. */
+export const sortOf = (sort: ListSort, column: SortColumn): 'descending' | 'ascending' | 'none' =>
+  sort === `${column}-desc` ? 'descending' : sort === `${column}-asc` ? 'ascending' : 'none';
 
 const SORT_QUERY: Record<
-  Exclude<CompletedSort, ''>,
+  Exclude<ListSort, ''>,
   NonNullable<MaterialIssueRequestListQuery['sort']>
 > = {
   'cd-desc': 'issueCompletedDate,desc',
   'cd-asc': 'issueCompletedDate,asc',
+  'wd-desc': 'issueWorkDate,desc',
+  'wd-asc': 'issueWorkDate,asc',
 };
 
 export type StatusView = 'list' | 'shortage';
@@ -100,7 +111,7 @@ export const readFilters = (params: URLSearchParams): StatusFilters => ({
   shortageOnly: params.get(KEYS.shortageOnly) === '1',
   failedOnly: params.get(KEYS.failedOnly) === '1',
   groupByPlan: params.get(KEYS.groupByPlan) === '1',
-  sort: (['cd-desc', 'cd-asc'] as const).find((value) => value === params.get(KEYS.sort)) ?? '',
+  sort: SORTS.find((value) => value === params.get(KEYS.sort)) ?? '',
 });
 
 /** 기본값은 주소에 적지 않는다. 고른 요청(`id`)과 쪽은 조건이 바뀌면 비운다. */
@@ -113,7 +124,15 @@ export const toSearchParams = (
 ): URLSearchParams => {
   const params = new URLSearchParams();
   if (view === 'shortage') params.set('view', 'shortage');
-  for (const key of ['plant', 'workDate', 'doneDate', 'prodFrom', 'prodTo', 'q', 'warehouse'] as const) {
+  for (const key of [
+    'plant',
+    'workDate',
+    'doneDate',
+    'prodFrom',
+    'prodTo',
+    'q',
+    'warehouse',
+  ] as const) {
     if (filters[key] !== '') params.set(KEYS[key], filters[key]);
   }
   for (const status of filters.statuses) params.append(KEYS.statuses, status);

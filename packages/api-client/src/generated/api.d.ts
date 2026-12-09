@@ -20211,7 +20211,11 @@ export interface paths {
           /** @description 참이면 생산 창고가 아직 받지 않은(수령 기록 없는) POSTED 출고가 있는 창고 보충 요청만 — 생산 창고 보충의 「도착 대기만」. 서버 요청 중(2026-12-09). */
           hasUnreceivedIssue?: boolean;
           /** @description 출고 완료일(issueCompletedDate) 정렬 — desc 최신순 · asc 오래된순. 출고 완료일이 없는 요청은 방향과 상관없이 맨 뒤, 같은 날은 materialIssueRequestId 역순. 없으면 지금처럼 materialIssueRequestId 역순. 근거: 피처 021 FR-023a · omf-all-around#374 */
-          sort?: 'issueCompletedDate,desc' | 'issueCompletedDate,asc';
+          sort?:
+            | 'issueCompletedDate,desc'
+            | 'issueCompletedDate,asc'
+            | 'issueWorkDate,desc'
+            | 'issueWorkDate,asc';
           /** @description 출고 완료일(issueCompletedDate)이 이 날인 요청만 — 목록 칸 issueCompletedDate 와 같은 규칙. 없으면 거르지 않는다. 근거: 피처 021 FR-023b · omf-all-around#374 */
           issueCompletedDate?: string;
         };
@@ -25272,6 +25276,88 @@ export interface paths {
       };
     };
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/logistics/replenishment-settings/warehouses/{warehouseId}:run': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        warehouseId: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 생산 창고 자동 보충 지금 실행(수동)
+     * @description 시각 · 오늘 실행 여부와 상관없이 이 창고 하나를 지금 돌린다. 진행 중 보충이 있는 품목은 건너뛴다. 실행 중 오류는 FAILED 기록을 남기고 200 으로 그 기록을 돌려준다. 같은 Idempotency-Key 재전송은 처음 기록을 돌려준다. 근거: 피처 004 생산 창고 보충 · omf-all-around#230
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+        };
+        path: {
+          warehouseId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 만든 실행 기록 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ReplenishmentRun'];
+          };
+        };
+        /** @description INVALID(field warehouseId) — 없는 창고이거나 사용 중인 생산창고가 아님 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — W-02-12 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description REPLENISHMENT_RUNNING — 같은 창고의 실행이 돌고 있다. 기록은 남지 않는다 */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
     delete?: never;
     options?: never;
     head?: never;
@@ -61824,6 +61910,10 @@ export interface components {
         /** Format: date-time */
         finishedAt: string | null;
         createdRequestCount: number;
+        /** @enum {string} */
+        triggerCode: 'SCHEDULED' | 'MANUAL';
+        /** @description 지금 실행한 사용자 이름. SCHEDULED 면 null */
+        triggeredByUserName: string | null;
       } | null;
     };
     /** @description 근거: 피처 004 생산 창고 보충 · omf-all-around#230 */
@@ -61982,7 +62072,14 @@ export interface components {
       /** @description 살펴본 관리 품목 수 */
       checkedItemCount: number;
       createdRequestCount: number;
-      /** @description FAILED 일 때 원인 — 그 창고는 그날 다시 돌지 않는다 */
+      /**
+       * @description SCHEDULED 정해진 시각 실행(창고 · 날짜마다 한 번) · MANUAL 지금 실행(같은 날 여러 번)
+       * @enum {string}
+       */
+      triggerCode: 'SCHEDULED' | 'MANUAL';
+      /** @description 지금 실행한 사용자 이름. SCHEDULED 면 null */
+      triggeredByUserName: string | null;
+      /** @description FAILED 일 때 원인 — 정해진 시각 실행은 그날 다시 돌지 않는다 */
       errorText: string | null;
       lines: {
         /** Format: int64 */

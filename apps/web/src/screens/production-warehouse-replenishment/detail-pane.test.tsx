@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { jsonResponse } from '../../test/api-harness';
@@ -14,11 +14,25 @@ const BASE = '/production/warehouse-replenishment';
 
 const detail = async () => {
   const region = within(await screen.findByRole('region', { name: td.label }));
-  await region.findByRole('table', { name: td.lines.label });
+  /* 다 받으면 아래 탭이 선다 — 처음 탭(요청 품목)이 아니어도 된다. */
+  await region.findByRole('tablist');
+  return region;
+};
+/** 출고 전표는 상세 아래 탭 안(사용자 지시 2026-12-09) — 탭을 열고 상세를 돌려준다. */
+const issuesTab = async () => {
+  const region = await detail();
+  fireEvent.click(
+    region.getByRole('tab', {
+      name: new RegExp(`^${td.tabs.issues(0).replace(/\d+$/u, '')}`, 'u'),
+    }),
+  );
+  await region.findByRole('tabpanel');
   return region;
 };
 const issueRows = async () => {
-  const table = within((await detail()).getByRole('table', { name: td.goodsIssues.label }));
+  const table = within(
+    await (await issuesTab()).findByRole('table', { name: td.goodsIssues.label }),
+  );
   return table
     .getAllByRole('row')
     .slice(1)
@@ -48,7 +62,7 @@ describe('W-02-12 생산 창고 보충 — 요청 상세(오른쪽 칸)', () => 
   it('FR-023 출고 전표마다 번호 · 출고 시각 · 경과 · 수령 여부를 보이고, 받지 않은 줄에만 [수령]이 있다', async () => {
     setupScreen({ route: `${BASE}?id=2` });
 
-    const region = await detail();
+    const region = await issuesTab();
     expect(region.getByText(td.goodsIssues.count(2, 1))).toBeInTheDocument();
     const [received, waiting] = await issueRows();
     expect(received!.getByText('SYN-GI-90')).toBeInTheDocument();
@@ -88,7 +102,7 @@ describe('W-02-12 생산 창고 보충 — 요청 상세(오른쪽 칸)', () => 
   it('수령은 PDA 가 원칙이라는 ⓘ 를 출고 전표 제목 옆에 두고, 일괄 수령은 없다', async () => {
     const { writes } = setupScreen({ route: `${BASE}?id=2` });
 
-    const region = await detail();
+    const region = await issuesTab();
     expect(
       region.getByRole('button', {
         name: (name) =>

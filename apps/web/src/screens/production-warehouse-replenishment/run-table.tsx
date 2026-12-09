@@ -61,6 +61,10 @@ export const runsOfWarehouse = (
     .filter((run) => run.productionWarehouseId === warehouseId)
     .sort((left, right) => right.runDate.localeCompare(left.runDate));
 
+/** 지금 실행이면 일시 뒤에 「수동」만 붙인다 — 머리 표 칸이 한 줄에 들게, 실행한 사람은 [기록 보기]에서 본다. */
+const withTrigger = (when: string, run: Pick<ReplenishmentRun, 'triggerCode'>): string =>
+  run.triggerCode === 'MANUAL' ? `${when} · ${t.runLog.manualShort}` : when;
+
 /**
  * 마지막 실행 · 결과 — 실행 기록(최근 7일)이 있으면 그 맨 앞 것, 받기 전이거나 없으면 설정 응답의 `lastRun`.
  */
@@ -72,7 +76,7 @@ export const lastRunFacts = (
   if (latest !== undefined)
     return {
       ran: true,
-      when: runWhen(latest),
+      when: withTrigger(runWhen(latest), latest),
       result: runSummary(latest),
       failed: latest.status === 'FAILED',
     };
@@ -80,7 +84,7 @@ export const lastRunFacts = (
   if (last === null) return { ran: false, when: tu.never, result: t.common.none, failed: false };
   return {
     ran: true,
-    when: lastRunWhen(last),
+    when: withTrigger(lastRunWhen(last), last),
     result: lastRunSummary(last),
     failed: last.status === 'FAILED',
   };

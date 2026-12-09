@@ -34,6 +34,8 @@ describe('자동 보충 설정 — 고른 생산 창고의 관리 품목', () =>
     const label = await rowOf('SYN-IT-2');
     const cells = label.getAllByRole('cell').map((cell) => cell.textContent);
     expect(cells).toEqual([
+      /* 행 번호(사용자 지시 2026-12-09) — SYN-IT-1 다음 줄. */
+      '2',
       'SYN-IT-2',
       '합성 라벨지',
       '400',
