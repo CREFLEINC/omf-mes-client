@@ -162,5 +162,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
       'Không đọc được vị trí. Hãy kiểm tra kết nối hoặc nhấn «Nhận vào khu chờ cất».',
     locationLookupCaution: 'Có thể nhận bằng «Nhận vào khu chờ cất».',
     stepCard: (step: string) => `Làm lại bước ${step}`,
+    itemName: 'Tên vật tư',
+    doneFields: { item: 'Vật tư', lot: 'LOT', qty: 'Số lượng', location: 'Vị trí' },
   },
 };

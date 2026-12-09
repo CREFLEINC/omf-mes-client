@@ -108,8 +108,8 @@ const joinByLot = (
     }
 
     found.qty += qtyOf(each);
-    if (!found.locations.split(', ').includes(location)) {
-      found.locations = `${found.locations}, ${location}`;
+    if (!found.locations.split(' · ').includes(location)) {
+      found.locations = `${found.locations} · ${location}`;
     }
   }
 

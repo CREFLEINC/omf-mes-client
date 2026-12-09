@@ -396,7 +396,7 @@ type User = ReturnType<typeof userEvent.setup>;
 
 const openOrder = async (user: User) => {
   await user.click(await screen.findByRole('button', { name: /PK-45/ }));
-  await screen.findByRole('heading', { name: t.order.summary.heading });
+  await screen.findByRole('table', { name: t.order.summary.heading });
 };
 
 const scan = async (user: User, value: string) => {
@@ -407,18 +407,26 @@ const scan = async (user: User, value: string) => {
   await user.click(screen.getByRole('button', { name: t.order.manual }));
 };
 
-/** 자재 요약의 한 자재 — [자재, 요청, 집음, 집을 양, 출고 예정, 초과, 다 집음]. */
+/** 자재 · LOT 표의 자재 줄 — [자재, 요청, 피킹, 남음, 상태(피킹 완료 · 피킹할 LOT 없음)]. */
 const summaryRow = (itemCode: string) => {
-  const group = screen.getByRole('group', { name: itemCode });
-  const figures = within(group)
-    .getAllByRole('definition')
-    .map((each) => each.textContent);
-  return [
-    group.querySelector('.pissue__item-name')?.textContent,
-    ...figures,
-    within(group).queryByText(t.order.summary.fullyPicked)?.textContent ?? '',
-  ];
+  const row = screen.getByRole('row', { name: itemCode });
+  const cells = within(row)
+    .getAllByRole('cell')
+    /* 끝 칸의 › 는 아이콘 글꼴 글자라 뺀다. */
+    .map((each) => each.textContent?.replace('chevron_right', ''));
+  return [...cells.slice(1), within(row).queryByRole('img')?.getAttribute('aria-label') ?? ''];
 };
+
+/** LOT 줄 — 자재 줄 아래 붙는 한 줄(피킹한 LOT 은 data-picked). */
+const lotLine = (lotNo: string) =>
+  screen.getByRole('button', { name: t.order.lotSheet.open(lotNo) }).closest('tr');
+
+/** 지시서 표의 한 줄 — [No, W/O, 자재, 피킹 LOT]. */
+const orderRow = async (orderNo: RegExp) =>
+  within((await screen.findByRole('button', { name: orderNo })).closest('tr') as HTMLElement)
+    .getAllByRole('cell')
+    /* 끝 칸의 › 는 아이콘 글꼴 글자라 뺀다. */
+    .map((each) => each.textContent?.replace('chevron_right', ''));
 
 const setOnline = (value: boolean): void => {
   Object.defineProperty(globalThis.navigator, 'onLine', { value, configurable: true });
@@ -441,10 +449,9 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
       terminal: { warehouseId: 31, warehouseName: '1라인 생산창고' },
     });
 
-    expect(await screen.findByText(t.list.deviceWarehouse('1라인 생산창고', 1))).toBeTruthy();
-    const card = await screen.findByRole('button', { name: /PK-45/ });
-    expect(card).toHaveTextContent('WO-31, 자재 2, 출고 작업일 2026-12-02');
-    expect(within(card).getByText(t.list.unpicked)).toBeTruthy();
+    /* 창고는 앱바가 말한다 — 「기기 창고, …」 문장 없이 제목과 번호 표(PDA 최근 화면 정돈 2026-12-10). */
+    expect(await orderRow(/PK-45/)).toEqual(['1', 'WO-31', '2', '0']);
+    expect(screen.getByRole('heading', { name: `${t.list.heading}1` })).toBeTruthy();
     const query = Object.fromEntries(listQueries.at(-1) ?? []);
     expect(query).toMatchObject({ wholeLot: 'true', statusCode: 'REGISTERED', warehouseId: '31' });
   });
@@ -472,9 +479,7 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
     expect(screen.getByText(t.list.noDeviceWarehouse)).toBeTruthy();
     expect(screen.getByRole('heading', { name: '1라인 생산창고' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: '2라인 생산창고' })).toBeTruthy();
-    expect(
-      within(screen.getByRole('button', { name: /PK-46/ })).getByText(t.list.picking(2)),
-    ).toBeTruthy();
+    expect((await orderRow(/PK-46/)).at(-1)).toBe('2');
 
     await user.click(
       screen.getByRole('button', { name: t.list.warehouseChip('2라인 생산창고', 1) }),
@@ -514,47 +519,33 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
     const { sent } = mount();
     await openOrder(user);
 
-    /* T-3 규칙 띠는 제목과 짧은 문장 둘. */
-    expect(screen.getByText(t.order.rule.title)).toBeTruthy();
-    expect(screen.getByText(t.order.rule.scan)).toBeTruthy();
-    expect(screen.getByText(t.order.rule.other)).toBeTruthy();
-    /* T-1 수치 다섯 칸은 이름표(요청 · 집음 · 집을 양 · 출고 예정 · 초과) 아래 숫자. */
+    /* LOT 통째 규칙은 작업 카드 「자세히」 안에만 — 띠로 펼쳐 두지 않는다(PDA 최근 화면 정돈 2026-12-10). */
+    expect(screen.getByText(t.order.rule.title)).not.toBeVisible();
+    await user.click(screen.getByRole('button', { name: messages.taskFlow.header.more }));
+    expect(screen.getByText(t.order.rule.title)).toBeVisible();
+    expect(screen.getByText(t.order.rule.scan)).toBeVisible();
+    expect(screen.getByText(t.order.rule.other)).toBeVisible();
+    /* 자재 줄은 요청 · 피킹 · 남음 세 칸 — 출고 예정 · 초과는 출고 완료 확인 창이 말한다. */
     expect(
-      within(screen.getByRole('group', { name: 'RM-1020' }))
-        .getAllByRole('term')
+      within(screen.getByRole('table', { name: t.order.summary.heading }))
+        .getAllByRole('columnheader')
         .map((each) => each.textContent),
     ).toEqual([
+      'No',
+      t.order.summary.item,
       t.order.summary.requested,
       t.order.summary.picked,
       t.order.summary.remaining,
-      t.order.summary.planned,
-      t.order.summary.excess,
     ]);
-    expect(summaryRow('RM-1020')).toEqual([
-      'RM-1020커버 플레이트, EA',
-      '150',
-      '0',
-      '150',
-      '200',
-      '50',
-      '',
-    ]);
+    expect(summaryRow('RM-1020')).toEqual(['RM-1020', '150', '0', '150', '']);
+    expect(lotLine('ML-A')?.getAttribute('data-picked')).toBeNull();
     expect(screen.queryByRole('spinbutton')).toBeNull();
 
     await scan(user, 'ML-A');
 
     expect(await screen.findByText(t.order.pickedTitle('ML-A', '100 EA'))).toBeTruthy();
-    expect(summaryRow('RM-1020')).toEqual([
-      'RM-1020커버 플레이트, EA',
-      '150',
-      '100',
-      '50',
-      '100',
-      '0',
-      '',
-    ]);
-    const picked = screen.getByRole('region', { name: t.order.picked.heading });
-    expect(within(picked).getByText('ML-A')).toBeTruthy();
+    expect(summaryRow('RM-1020')).toEqual(['RM-1020', '150', '100', '50', '']);
+    expect(lotLine('ML-A')?.getAttribute('data-picked')).toBe('true');
     expect(sent[0]?.path).toBe('/logistics/picking-orders/45:pick-lot');
     expect(Object.keys(sent[0]?.body ?? {}).sort()).toEqual([
       'businessDate',
@@ -575,21 +566,19 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
 
     expect(await screen.findByText(t.order.pickedTitle('ML-C', '80 EA'))).toBeTruthy();
     expect(
-      screen.getByText(`${t.order.pickedOutside}, ${t.order.pickedFull('커버 플레이트', '30')}`),
+      screen.getByText(`${t.order.pickedOutside} · ${t.order.pickedFull('커버 플레이트', '30')}`),
     ).toBeTruthy();
-    const picked = screen.getByRole('region', { name: t.order.picked.heading });
-    expect(within(picked).getByText(t.order.picked.outside)).toBeTruthy();
+    expect(lotLine('ML-C')?.getAttribute('data-picked')).toBe('true');
+    expect(lotLine('ML-C')).toHaveTextContent(t.order.picked.outside);
     expect(summaryRow('RM-1020')).toEqual([
-      'RM-1020커버 플레이트, EA',
+      'RM-1020',
       '150',
       '180',
       '0',
-      '180',
-      '30',
       t.order.summary.fullyPicked,
     ]);
-    const recommended = screen.getByRole('region', { name: t.order.recommended.heading });
-    expect(within(recommended).queryByText('ML-B')).toBeNull();
+    /* 다 피킹한 자재의 남은 추천 LOT 은 표에서 빠진다. */
+    expect(screen.queryByRole('button', { name: t.order.lotSheet.open('ML-B') })).toBeNull();
   });
 
   it('US2-3 · US2-4 · US2-5 거절은 사유 문구 · 오류음, 피킹하지 않는다', async () => {
@@ -653,7 +642,7 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
 
     expect(await screen.findByText(t.order.fifoWarn)).toBeTruthy();
     expect(
-      screen.getByText(`${t.order.pickedTitle('SP-2', '40 EA')}, ${t.order.fifoAhead('SP-1')}`),
+      screen.getByText(`${t.order.pickedTitle('SP-2', '40 EA')} · ${t.order.fifoAhead('SP-1')}`),
     ).toBeTruthy();
     expect(summaryRow('RM-2210')[2]).toBe('40');
     expect(tone.played).toBe(0);
@@ -666,15 +655,22 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
     await scan(user, 'ML-A');
     await screen.findByText(t.order.pickedTitle('ML-A', '100 EA'));
 
-    await user.click(screen.getByRole('button', { name: t.order.picked.unpickLabel('ML-A') }));
+    /* 피킹 취소는 LOT 줄을 눌러 여는 시트에 — 줄마다 단추를 세우지 않는다. */
+    await user.click(screen.getByRole('button', { name: t.order.lotSheet.open('ML-A') }));
+    const sheet = await screen.findByRole('dialog', { name: t.order.lotSheet.title });
+    expect(within(sheet).getByText('ML-A')).toBeTruthy();
+    await user.click(
+      within(sheet).getByRole('button', { name: t.order.picked.unpickLabel('ML-A') }),
+    );
 
     expect(await screen.findByText(t.order.unpickedTitle('ML-A'))).toBeTruthy();
+    expect(screen.queryByRole('dialog', { name: t.order.lotSheet.title })).toBeNull();
     expect(sent.at(-1)).toMatchObject({
       path: '/logistics/picking-orders/45:unpick-lot',
       body: { lotId: 101 },
     });
     expect(summaryRow('RM-1020')[3]).toBe('150');
-    expect(screen.getByText(t.order.picked.none)).toBeTruthy();
+    expect(lotLine('ML-A')?.getAttribute('data-picked')).toBeNull();
   });
 });
 
@@ -700,7 +696,7 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
     expect(
       screen.getByText(t.result.summary('GI-2612-0112', 4, t.result.modeUnpicked)),
     ).toBeTruthy();
-    expect(screen.getByText(t.result.noLabel)).toBeTruthy();
+    expect(screen.queryByText(/라벨/)).toBeNull();
     expect(sent.at(-1)).toMatchObject({
       path: '/logistics/picking-orders/45:complete',
       body: { token: 't1', confirmUnpicked: true },
@@ -927,7 +923,7 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
 
     const sheet = await screen.findByRole('dialog', { name: t.complete.title });
     expect(await within(sheet).findByText(t.complete.already)).toBeTruthy();
-    expect(within(sheet).getByText(/^2041, /)).toBeTruthy();
+    expect(within(sheet).getByText(/^2041 · /)).toBeTruthy();
     await user.click(within(sheet).getByRole('button', { name: t.complete.toList }));
     expect(await screen.findByRole('button', { name: /PK-45/ })).toBeTruthy();
   });

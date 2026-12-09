@@ -184,7 +184,7 @@ describe('M-01-16 자재 요약', () => {
       expect.objectContaining({
         lotId: 103,
         lotNo: 'ML-C',
-        locations: 'L1-05, L2-02',
+        locations: 'L1-05 · L2-02',
         qty: 80,
         outside: true,
       }),
@@ -516,14 +516,15 @@ describe('M-01-16 오프라인', () => {
 });
 
 describe('M-01-16 화면 CSS(실제 앱 확인)', () => {
-  it('T-1 · T-2 · R2-T-1 · R2-T-2 수치 칸 숫자는 끊지 않고, 알림 시트 자재 머리는 줄바꿈해 넘치지 않는다', async () => {
+  it('T-1 · R2-T-2 표 칸은 한 줄로 끊지 않고, 알림 시트 자재 머리는 줄바꿈해 넘치지 않는다', async () => {
     const { readFileSync } = await import('node:fs');
     const { dirname, join } = await import('node:path');
     const { fileURLToPath } = await import('node:url');
     const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'screen.css'), 'utf8');
-    expect(css).toMatch(/\.pissue__figure dd \{[^}]*white-space: nowrap/);
-    /* R2-T-1 머리(dt)는 줄바꿈 허용 · R2-T-2 셸 단추 nowrap 을 더 높은 특이도로 되돌린다. */
-    expect(css).toMatch(/\.pissue__figure dt \{[^}]*white-space: normal/);
+    /* T-1 자재 · LOT 표(PDA 최근 화면 정돈 2026-12-10)는 고정 칸 · 한 줄 — 숫자가 글자 단위로 끊기지 않는다. */
+    expect(css).toMatch(/\.pissue-table \{[^}]*table-layout: fixed/);
+    expect(css).toMatch(/\.pissue-table td \{[^}]*white-space: nowrap/);
+    /* R2-T-2 셸 단추 nowrap 을 더 높은 특이도로 되돌린다. */
     expect(css).toMatch(
       /\.mobile-shell button\.pissue-sheet__group-head,[^{]*\{[^}]*white-space: normal[^}]*text-align: left/,
     );

@@ -258,6 +258,10 @@ const scan = async (user: User, label: string, manual: string, value: string) =>
   await user.click(screen.getByRole('button', { name: manual }));
 };
 
+/** 끝난 한 건의 이름표 · 값 — [품목, LOT, 수량, 위치]의 값. */
+const doneFacts = () =>
+  [...document.querySelectorAll('.mreturn__done dd')].map((each) => each.textContent);
+
 const scanLot = (user: User, value = LOT_NO) => scan(user, t.pda.scan, t.pop.manualLabel, value);
 const scanLocation = (user: User, value: string) =>
   scan(user, t.pda.location, messages.putaway.location.manual, value);
@@ -294,9 +298,13 @@ describe('M-01-15 반납 입고', () => {
 
     await typeQty(user, '20');
     await user.click(screen.getByRole('button', { name: t.pda.next }));
-    expect(await screen.findByRole('heading', { name: t.pda.location })).toBeTruthy();
+    expect(await screen.findByLabelText(t.pda.location)).toBeTruthy();
+    /* 작업 카드가 품목 · LOT · 고른 수량을 위에 붙여 두고, [LOT 다시 하기]로 처음으로 돌아간다. */
+    const header = screen.getByRole('group', { name: messages.taskFlow.header.label });
+    expect(within(header).getByText('SYN-A100')).toBeTruthy();
+    expect(within(header).getByText(LOT_NO)).toBeTruthy();
+    expect(within(header).getByText('20 EA')).toBeTruthy();
     expect(screen.getByRole('button', { name: t.pda.stepCard(t.pda.steps.lot) })).toBeTruthy();
-    expect(screen.getByRole('button', { name: t.pda.stepCard(t.pda.steps.qty) })).toBeTruthy();
 
     await scanLocation(user, 'G-S-01-03');
 
@@ -305,11 +313,11 @@ describe('M-01-15 반납 입고', () => {
     expect(locationQueries.map((query) => Object.fromEntries(query))).toEqual([
       { locationCode: 'G-S-01-03' },
     ]);
-    expect(
-      screen.getByText(
-        `SYN-A100 · ${LOT_NO} · 20 EA → ${t.pda.locationAt('G-S-01-03', 'G 생산창고')}`,
-      ),
-    ).toBeTruthy();
+    expect(doneFacts().slice(1)).toEqual([
+      LOT_NO,
+      '20 EA',
+      t.pda.locationAt('G-S-01-03', 'G 생산창고'),
+    ]);
     expect(sent).toHaveLength(1);
     expect(sent[0]?.body).toMatchObject({
       lines: [{ lotId: 501, returnQty: 20, destinationLocationId: 812 }],
@@ -322,7 +330,7 @@ describe('M-01-15 반납 입고', () => {
     expect(screen.queryByText('WO-SYN-0010')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: t.pda.nextLot }));
-    expect(await screen.findByRole('heading', { name: t.pda.scan })).toBeTruthy();
+    expect(await screen.findByLabelText(t.pda.scan)).toBeTruthy();
   });
 
   it('US2-2 「적치 대기로 받기」는 위치 없이 보내고 「반납 입고 끝 · 적치 대기」와 적치 안내를 보인다', async () => {
@@ -335,9 +343,7 @@ describe('M-01-15 반납 입고', () => {
     await user.click(await screen.findByRole('button', { name: t.pda.skip }));
 
     expect(await screen.findByText(t.pda.doneStaged)).toBeTruthy();
-    expect(
-      screen.getByText(`SYN-A100 · ${LOT_NO} · 20 EA → ${t.pda.stagingOf('G 생산창고')}`),
-    ).toBeTruthy();
+    expect(doneFacts().slice(1)).toEqual([LOT_NO, '20 EA', t.pda.stagingOf('G 생산창고')]);
     expect(screen.getByText(t.pda.doneStagedHint)).toBeTruthy();
     expect((sent[0]?.body as { lines: unknown[] }).lines).toEqual([{ lotId: 501, returnQty: 20 }]);
   });
@@ -365,7 +371,7 @@ describe('M-01-15 반납 입고', () => {
     await user.click(await screen.findByRole('button', { name: t.pda.skip }));
 
     expect(await screen.findByText(t.pda.doneWhole)).toBeTruthy();
-    expect(screen.getByText(`SYN-A100 · ${LOT_NO} · 20 EA → G 생산창고`)).toBeTruthy();
+    expect(doneFacts().slice(1)).toEqual([LOT_NO, '20 EA', 'G 생산창고']);
     expect(screen.queryByText(t.pda.doneStaged)).toBeNull();
     expect(screen.queryByText(t.pda.doneStagedHint)).toBeNull();
   });
@@ -494,11 +500,7 @@ describe('M-01-15 반납 입고', () => {
 
     expect(await screen.findByText(t.pda.doneLocated)).toBeTruthy();
     expect(confirmed).toBe(true);
-    expect(
-      screen.getByText(
-        `SYN-A100 · ${LOT_NO} · 20 EA → ${t.pda.locationAt('H-S-01-01', 'H 생산창고')}`,
-      ),
-    ).toBeTruthy();
+    expect(doneFacts().at(-1)).toBe(t.pda.locationAt('H-S-01-01', 'H 생산창고'));
     expect(sent.at(-1)?.body).toMatchObject({
       lines: [{ lotId: 501, destinationLocationId: 821, confirmUndesignated: true }],
     });

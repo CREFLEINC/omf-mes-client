@@ -234,8 +234,8 @@
   padding-inline-end: var(--space-1, 4px);
 }
 
-/* 한 줄 품목코드 — 넘치는지 재야 FitName 이 글자를 줄인다. */
-.close-table__item--static .close-table__code.close-table__code--fit {
+/* 한 줄 품목코드 — 넘치는지 재야 FitName 이 글자를 줄인다(입하 중 · 입하 완료 표 둘 다). */
+.close-table .close-table__code.close-table__code--fit {
   display: block;
   overflow: hidden;
   white-space: nowrap;

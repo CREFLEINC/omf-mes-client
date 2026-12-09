@@ -63,7 +63,8 @@
 }
 
 .putaway-history__col-place {
-  width: 34%;
+  /* 위치는 마지막 마디(별칭)만이라 좁게 — 남는 폭은 품목 칸이 쓴다(PDA 최근 화면 정돈 2026-12-10). */
+  width: 64px;
 }
 
 .putaway-history__col-qty {
@@ -126,6 +127,8 @@
 }
 
 .putaway-history__code {
+  /* 블록이어야 칸 폭을 넘는지 잰다 — 인라인이면 글씨가 줄지 않고 옆 칸 글자와 겹쳤다. */
+  display: block;
   overflow: hidden;
   font-family: var(--font-mono);
   font-weight: 700;

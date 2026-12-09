@@ -2161,10 +2161,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
   it('FR-003 조회 실패·연결 끊김에도 적치 기록 입구가 보인다', async () => {
     const failed = mount([], { tasksStatus: 500 });
     expect(await screen.findByText(messages.httpError.loadServer)).toBeTruthy();
-    expect(screen.getByRole('link', { name: messages.putaway.historyLink })).toHaveAttribute(
-      'href',
-      '/putaway-history',
-    );
+    expect(screen.getByRole('button', { name: messages.putaway.historyLink })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: /^적치 대기 자재 목록/u })).toBeNull();
     failed.unmount();
 
@@ -2180,15 +2177,15 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     expect(
       await screen.findByText(messages.putaway.worker.loadFailed, { exact: false }),
     ).toBeTruthy();
-    expect(screen.getByRole('link', { name: messages.putaway.historyLink })).toBeTruthy();
+    expect(screen.getByRole('button', { name: messages.putaway.historyLink })).toBeTruthy();
   });
 
-  it('US2-4 · SC-001 목록 머리 「적치 기록」 입구를 한 번 누르면 적치 기록 화면으로 간다', async () => {
+  it('US2-4 · SC-001 바닥 「적치 기록」 단추를 한 번 누르면 적치 기록 화면으로 간다', async () => {
     const user = userEvent.setup();
     mount([], { pendingLots: [pendingLot()] });
     await screen.findByText('RM-1001');
 
-    const link = screen.getByRole('link', { name: messages.putaway.historyLink });
+    const link = screen.getByRole('button', { name: messages.putaway.historyLink });
 
     await user.click(link);
 

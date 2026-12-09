@@ -104,7 +104,18 @@ export const OpenTable = ({
                   onOpen(lot.inboundLotId);
                 }}
               >
-                <span className="close-table__code">{lot.itemCode}</span>
+                {/*
+                 * 코드는 입하 완료 표처럼 줄여서라도 한 줄 — 「AD0303-」 「00037」로 꺾였다(PDA 최근 화면 정돈 2026-12-10).
+                 * 품목명은 줄여서라도 전체(사용자 지시 2026-11-20 · 12-10 다시 확인).
+                 */}
+                <FitName
+                  className="close-table__code close-table__code--fit"
+                  text={lot.itemCode}
+                  min={10}
+                  lines={1}
+                  whole
+                  plain
+                />
                 <FitName
                   className="close-table__name"
                   text={lot.itemName}

@@ -145,16 +145,16 @@ const scan = async (user: User, value: string) => {
   await user.click(screen.getByRole('button', { name: t.scan.manualSubmit }));
 };
 
-const slot = (label: string) =>
-  screen.findByRole('listitem', { name: new RegExp(`^${label} `, 'u') });
+const slot = (label: string) => screen.findByRole('row', { name: new RegExp(`^${label} `, 'u') });
 
 describe('M-04-05 LOT 분리 확인', () => {
-  it('① 첫 스캔 대기 — 안내 글과 [나가기]만 있다', async () => {
+  it('① 첫 스캔 대기 — 스캔 구역만 있다(안내 글 · [나가기] 없음, PDA 최근 화면 정돈 2026-12-10)', async () => {
     mount();
 
-    expect(await screen.findByText(t.guide)).toBeTruthy();
-    expect(screen.getByRole('button', { name: t.actions.exit })).toBeTruthy();
-    expect(screen.queryByRole('region', { name: t.pair.label })).toBeNull();
+    expect(await screen.findByLabelText(t.scan.label)).toBeTruthy();
+    expect(screen.queryByRole('table', { name: t.pair.label })).toBeNull();
+    expect(screen.queryByRole('button', { name: t.actions.reset })).toBeNull();
+    expect(screen.queryByRole('button', { name: t.actions.next })).toBeNull();
   });
 
   it('US3-2 · Q15 ② 새 LOT 먼저 → 두 칸, 새 LOT ✓, 「원래 LOT 라벨을 스캔해 주세요」(수량 70)', async () => {
@@ -163,7 +163,11 @@ describe('M-04-05 LOT 분리 확인', () => {
 
     await scan(user, CHILD);
     expect(await screen.findByText(t.notice.needParentTitle)).toBeTruthy();
-    expect(screen.getByText(t.notice.needParent('70 EA'))).toBeTruthy();
+    /* 방금 찍은 결과 칸 — 읽은 라벨과 남은 라벨. 수량은 두 LOT 표가 말한다. */
+    expect(screen.getByText(`${t.pair.child} ${t.pair.scanned}`)).toBeTruthy();
+    expect(within(await slot(t.pair.parent)).getByText('70 EA')).toBeTruthy();
+    /* 작업 카드 — 품목과 라벨 몇 장째. */
+    expect(screen.getByText(messages.taskFlow.header.progress(1, 2))).toBeTruthy();
     expect((await slot(t.pair.child)).getAttribute('aria-label')).toBe(
       `${t.pair.child} ${t.pair.scanned}`,
     );
@@ -196,7 +200,8 @@ describe('M-04-05 LOT 분리 확인', () => {
 
     await scan(user, PARENT);
     expect(await screen.findByText(t.notice.needChildTitle)).toBeTruthy();
-    expect(screen.getByText(t.notice.needChild('30 EA'))).toBeTruthy();
+    expect(screen.getByText(`${t.pair.parent} ${t.pair.scanned}`)).toBeTruthy();
+    expect(within(await slot(t.pair.child)).getByText('30 EA')).toBeTruthy();
     await scan(user, CHILD);
 
     expect(await screen.findByText(t.notice.doneTitle)).toBeTruthy();
@@ -332,9 +337,9 @@ describe('M-04-05 LOT 분리 확인', () => {
     await user.click(screen.getByRole('button', { name: t.actions.reset }));
 
     await waitFor(() => {
-      expect(screen.queryByRole('region', { name: t.pair.label })).toBeNull();
+      expect(screen.queryByRole('table', { name: t.pair.label })).toBeNull();
     });
-    expect(screen.getByRole('button', { name: t.actions.exit })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t.actions.reset })).toBeNull();
   });
 
   it('[다른 분리 확인]은 확인한 분리를 비우고 다음 첫 스캔을 받는다', async () => {
@@ -350,7 +355,7 @@ describe('M-04-05 LOT 분리 확인', () => {
     await waitFor(() => {
       expect(screen.queryByText(t.notice.doneTitle)).toBeNull();
     });
-    const pair = screen.queryByRole('region', { name: t.pair.label });
+    const pair = screen.queryByRole('table', { name: t.pair.label });
     expect(pair === null ? null : within(pair).queryAllByRole('listitem')).toBeNull();
   });
 });
