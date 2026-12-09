@@ -1,4 +1,5 @@
-import { Button, Chip, type Column, Dialog, useToast } from '@crefle/web-ui';
+import type { ApiError } from '@omf-mes/api-client';
+import { AlertBanner, Button, Chip, type Column, Dialog, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useRef, useState } from 'react';
 
@@ -129,6 +130,12 @@ const useConfirmedSave = (
   return { request, dialog };
 };
 
+/** 409 `REPLENISHMENT_RUNNING` — 같은 창고의 실행(정해진 시각 · 다른 지금 실행)이 돌고 있다. 기록은 남지 않는다. */
+const isRunning = (error: ApiError): boolean =>
+  (error.kind === 'conflict' && error.code === 'REPLENISHMENT_RUNNING') ||
+  ((error.kind === 'stateLocked' || error.kind === 'validation') &&
+    error.errors.some((item) => item.code === 'REPLENISHMENT_RUNNING'));
+
 /** [지금 실행] 확인 — 무엇을 하고 무엇을 건너뛰는지 적는다(B안). */
 const RunNowDialog = ({
   name,
@@ -167,13 +174,15 @@ const RunNowDialog = ({
 export interface PlantDefaultTimeProps {
   plantId: number;
   settings: ReplenishmentSettings;
+  /** 최근 실행 기록 — 오늘 정해진 시각 실행이 돌았는지 본다. 받기 전이면 설정의 `lastRun` 으로. */
+  runs?: readonly ReplenishmentRun[] | undefined;
 }
 
 /**
  * 공장 기본 시각 — 창고별 시각을 따로 정하지 않은 창고가 이 시각에 돈다. 공장 단위 값이라 창고 상세가 아니라 조회 상자 오른쪽
  * 끝에 둔다(사용자 결정 2026-12-09 안 A). 「하루 한 번 · 오늘 이미 돌았으면 내일부터」는 ⓘ 로.
  */
-export const PlantDefaultTime = ({ plantId, settings }: PlantDefaultTimeProps) => {
+export const PlantDefaultTime = ({ plantId, settings, runs }: PlantDefaultTimeProps) => {
   const toast = useToast();
   const fieldId = useId();
   const [value, setValue] = useState(settings.plantDefaultRunTime);
@@ -217,7 +226,7 @@ export const PlantDefaultTime = ({ plantId, settings }: PlantDefaultTimeProps) =
           onClick={() =>
             confirmed.request(
               { plantId, today: plantToday(), plantDefault: value, warehouses: [] },
-              plantRunTimeNotice(settings, value),
+              plantRunTimeNotice(settings, runs, value),
             )
           }
         >
@@ -417,6 +426,7 @@ export const WarehouseRunHead = ({ plantId, settings, warehouse, runs }: Warehou
                       },
                       warehouseRunTimeNotice(
                         warehouse,
+                        runs,
                         value === PLANT_DEFAULT ? settings.plantDefaultRunTime : value,
                       ),
                     )
@@ -464,7 +474,12 @@ export const WarehouseRunHead = ({ plantId, settings, warehouse, runs }: Warehou
         ]}
       />
       {save.error !== null && <SaveErrorBanner error={save.error} />}
-      {runNow.error !== null && <SaveErrorBanner error={runNow.error} />}
+      {runNow.error !== null &&
+        (isRunning(runNow.error) ? (
+          <AlertBanner variant="warning">{tr.running}</AlertBanner>
+        ) : (
+          <SaveErrorBanner error={runNow.error} />
+        ))}
       {confirmed.dialog}
       {runOpen && (
         <RunNowDialog

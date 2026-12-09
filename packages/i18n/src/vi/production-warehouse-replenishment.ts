@@ -294,6 +294,7 @@ export const productionWarehouseReplenishment: Translated<
         ? 'Đã chạy bổ sung tự động. Không có yêu cầu bổ sung mới.'
         : `Đã chạy bổ sung tự động. Đã tạo ${String(count)} yêu cầu bổ sung.`,
     failed: 'Đã chạy bổ sung tự động nhưng thất bại. Hãy xem nguyên nhân trong lịch sử.',
+    running: 'Bổ sung tự động của kho này đang chạy. Hãy kiểm tra kết quả sau ít phút.',
   },
   items: {
     filters: {
@@ -408,7 +409,10 @@ export const productionWarehouseReplenishment: Translated<
     checked: (checked: number, below: number): string =>
       `${String(below)} cần bổ sung trong ${String(checked)} mặt hàng quản lý`,
     failedText: (error: string): string => `Lỗi khi chạy: ${error}`,
-    noRerun: 'Hôm nay sẽ không chạy lại. Nếu cần, hãy yêu cầu trực tiếp.',
+    noRerun: 'Lần chạy theo giờ đã định sẽ không chạy lại hôm nay. Nếu cần, hãy bấm [Chạy ngay].',
+    manual: (name: string | null): string =>
+      name === null ? 'Chạy thủ công' : `Chạy thủ công · ${name}`,
+    scheduled: 'Theo giờ đã định',
     linesLabel: (when: string): string => `Kết quả chạy ${when}`,
     columns: {
       itemCode: 'Mã mặt hàng',

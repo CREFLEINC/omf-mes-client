@@ -153,7 +153,9 @@ export const AutoReplenishmentSettingsScreen = () => {
                 plantId={plantId}
                 filters={state.items}
                 onSearch={(items) => go({ items })}
-                trailing={<PlantDefaultTime plantId={plantId} settings={settings.data} />}
+                trailing={
+                  <PlantDefaultTime plantId={plantId} settings={settings.data} runs={runs.data} />
+                }
               />
             </div>
           ),

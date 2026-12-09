@@ -58,6 +58,8 @@ describe('자동 보충 설정 — 자동 보충 실행', () => {
           finishedAt: '2026-11-05T00:00:30Z',
           checkedItemCount: 12,
           createdRequestCount: 1,
+          triggerCode: 'SCHEDULED',
+          triggeredByUserName: null,
           errorText: null,
           lines: [
             {
@@ -199,6 +201,8 @@ describe('자동 보충 설정 — 자동 보충 실행', () => {
           finishedAt: '2026-11-04T18:00:30Z',
           checkedItemCount: 0,
           createdRequestCount: 0,
+          triggerCode: 'SCHEDULED',
+          triggeredByUserName: null,
           errorText: null,
           lines: [],
         },

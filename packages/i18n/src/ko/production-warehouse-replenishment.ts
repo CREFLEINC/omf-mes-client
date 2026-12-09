@@ -304,6 +304,7 @@ export const productionWarehouseReplenishment = {
         ? '자동 보충을 실행했습니다. 새로 만든 보충 요청은 없습니다.'
         : `자동 보충을 실행했습니다. 보충 요청 ${String(count)}건을 만들었습니다.`,
     failed: '자동 보충을 실행했지만 실패했습니다. 기록 보기에서 원인을 확인하세요.',
+    running: '같은 창고의 자동 보충이 지금 실행 중입니다. 잠시 뒤 결과를 확인하세요.',
   },
   items: {
     filters: {
@@ -424,7 +425,9 @@ export const productionWarehouseReplenishment = {
     checked: (checked: number, below: number): string =>
       `관리 품목 ${String(checked)} 중 보충 필요 ${String(below)}`,
     failedText: (error: string): string => `실행 중 오류: ${error}`,
-    noRerun: '오늘은 다시 실행하지 않습니다. 필요하면 직접 요청하세요.',
+    noRerun: '정해진 시각 실행은 오늘 다시 돌지 않습니다. 필요하면 [지금 실행]을 누르세요.',
+    manual: (name: string | null): string => (name === null ? '수동 실행' : `수동 실행 · ${name}`),
+    scheduled: '정해진 시각',
     linesLabel: (when: string): string => `${when} 실행 결과`,
     columns: {
       itemCode: '품목코드',

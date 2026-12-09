@@ -25291,7 +25291,7 @@ export interface paths {
     put?: never;
     /**
      * 생산 창고 자동 보충 지금 실행(수동)
-     * @description 시각 · 오늘 실행 여부와 상관없이 이 창고 하나를 지금 돌린다. 진행 중 보충이 있는 품목은 건너뛴다. 근거: 피처 004 생산 창고 보충 · omf-all-around#230
+     * @description 시각 · 오늘 실행 여부와 상관없이 이 창고 하나를 지금 돌린다. 진행 중 보충이 있는 품목은 건너뛴다. 실행 중 오류는 FAILED 기록을 남기고 200 으로 그 기록을 돌려준다. 같은 Idempotency-Key 재전송은 처음 기록을 돌려준다. 근거: 피처 004 생산 창고 보충 · omf-all-around#230
      */
     post: {
       parameters: {
@@ -25316,7 +25316,7 @@ export interface paths {
             'application/json': components['schemas']['ReplenishmentRun'];
           };
         };
-        /** @description INVALID(생산 창고 아님) */
+        /** @description INVALID(field warehouseId) — 없는 창고이거나 사용 중인 생산창고가 아님 */
         400: {
           headers: {
             [name: string]: unknown;
@@ -25343,7 +25343,7 @@ export interface paths {
             'application/json': components['schemas']['ErrorResponse'];
           };
         };
-        /** @description 같은 창고가 지금 돌고 있다 */
+        /** @description REPLENISHMENT_RUNNING — 같은 창고의 실행이 돌고 있다. 기록은 남지 않는다 */
         409: {
           headers: {
             [name: string]: unknown;
@@ -61906,6 +61906,10 @@ export interface components {
         /** Format: date-time */
         finishedAt: string | null;
         createdRequestCount: number;
+        /** @enum {string} */
+        triggerCode: 'SCHEDULED' | 'MANUAL';
+        /** @description 지금 실행한 사용자 이름. SCHEDULED 면 null */
+        triggeredByUserName: string | null;
       } | null;
     };
     /** @description 근거: 피처 004 생산 창고 보충 · omf-all-around#230 */
@@ -62064,7 +62068,14 @@ export interface components {
       /** @description 살펴본 관리 품목 수 */
       checkedItemCount: number;
       createdRequestCount: number;
-      /** @description FAILED 일 때 원인 — 그 창고는 그날 다시 돌지 않는다 */
+      /**
+       * @description SCHEDULED 정해진 시각 실행(창고 · 날짜마다 한 번) · MANUAL 지금 실행(같은 날 여러 번)
+       * @enum {string}
+       */
+      triggerCode: 'SCHEDULED' | 'MANUAL';
+      /** @description 지금 실행한 사용자 이름. SCHEDULED 면 null */
+      triggeredByUserName: string | null;
+      /** @description FAILED 일 때 원인 — 정해진 시각 실행은 그날 다시 돌지 않는다 */
       errorText: string | null;
       lines: {
         /** Format: int64 */

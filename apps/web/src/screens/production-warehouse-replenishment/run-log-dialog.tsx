@@ -44,6 +44,9 @@ export const RunLogDialog = ({ warehouseName, runs, onClose }: RunLogDialogProps
           <section key={run.replenishmentRunId} aria-label={tl.linesLabel(when)}>
             <h3 className="subsection-title replenishment-chips">
               <span>{when}</span>
+              <span className="field-note">
+                {run.triggerCode === 'MANUAL' ? tl.manual(run.triggeredByUserName) : tl.scheduled}
+              </span>
               <Chip size="sm" status={failed ? 'error' : 'success'}>
                 {failed ? tl.statusFailed : tl.statusDone}
               </Chip>
@@ -58,7 +61,9 @@ export const RunLogDialog = ({ warehouseName, runs, onClose }: RunLogDialogProps
                 <span className="replenishment-banner-line">
                   {tl.failedText(run.errorText ?? '')}
                 </span>
-                <span className="replenishment-banner-line">{tl.noRerun}</span>
+                {run.triggerCode === 'SCHEDULED' ? (
+                  <span className="replenishment-banner-line">{tl.noRerun}</span>
+                ) : null}
               </AlertBanner>
             ) : null}
             {run.lines.length === 0 ? null : (
