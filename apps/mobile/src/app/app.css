@@ -217,6 +217,15 @@ body {
   color: var(--on-surface-variant);
 }
 
+/* 이 기기의 창고 코드 — 아래 줄 왼쪽 끝(사용자 지시 2026-12-09). 사번 칩과 같은 글자 크기, 줄지 않는다. */
+.mobile-shell__warehouse {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
 /*
  * 사번 · 설정 묶음은 오른쪽 끝이다(사용자 지시 2026-11-23). 보내지 못한 건수가 없어도 오른쪽에
  * 머물도록 앞을 밀어 둔다 - 칸 사이 벌리기만으로는 혼자 남은 칸이 왼쪽으로 붙는다.

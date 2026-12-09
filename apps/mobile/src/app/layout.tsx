@@ -17,7 +17,8 @@ import {
 } from '../patterns/screen-title';
 import { useOutbox } from '../patterns/outbox';
 import { useWorkerSession } from '../patterns/worker-session';
-import { areaOfScreen, isWorkScreen, parentScreenOf } from './home-menu';
+import { areaOfScreen, parentScreenOf } from './home-menu';
+import { useTerminalWarehouse } from './work-counts';
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -26,6 +27,7 @@ interface AppLayoutProps {
 const t = messages.common.connection;
 const shell = messages.common.shell;
 const settings = messages.shellHome.settings;
+const basis = messages.shellHome.workCount;
 
 /** 작업 목록. 사번 확인(`/`) 다음에 서는 첫 화면이다. */
 const HOME_PATH = '/screens';
@@ -80,6 +82,11 @@ const ShellTopbar = () => {
    * 단추에서 옮김). 작업 화면에 두면 적던 것을 두고 기기 설정으로 빠지는 길이 생긴다.
    */
   const showSettings = pathname === HOME_PATH;
+  /*
+   * 이 기기의 창고 코드는 아래 줄 왼쪽 끝에 늘 둔다(사용자 지시 2026-12-09) — 어느 창고 단말로 기록되는지를 홈에 가지
+   * 않고도 본다. 창고가 없는 단말은 「공장 전체」, 단말 응답을 못 받았으면 비운다.
+   */
+  const warehouse = useTerminalWarehouse();
 
   return (
     <Topbar
@@ -179,14 +186,15 @@ const ShellTopbar = () => {
         /*
          * ⭐ 앱바는 두 줄이다(사용자 지시 2026-09-14 · 2026-09-21). 아래 줄은 「누구로, 무엇이
          * 아직 안 갔나」 - 사번과 보내지 못한 건수다(사용자 결정 2026-10-21, 개편 제안 v2 ③).
-         * 둘 다 이 단말에 쌓이는 기록의 귀속과 도달이라 한 줄에서 함께 읽는다.
+         * 둘 다 이 단말에 쌓이는 기록의 귀속과 도달이라 한 줄에서 함께 읽는다. 왼쪽 끝은 이 기기의 창고 코드다 -
+         * 사번이 없어도 줄은 늘 선다(사용자 지시 2026-12-09).
          *
          * ⭐ 사번 확인 화면은 사번을 싣지 않는다 - 확인한 사번은 본문이 보여 준다(사용자 지시
          * 2026-09-14). 그 화면을 떠나면 다시 싣는다.
          */
-        compact ||
-        (worker === null && pending === 0 && rejected.length === 0 && !showSettings) ? null : (
+        compact ? null : (
           <div className="mobile-shell__statusbar">
+            <WarehouseCode warehouse={warehouse} />
             <QueueLinks pending={pending} rejected={rejected.length} />
             {/* 사번은 오른쪽 끝, 설정은 그 오른쪽이다(사용자 지시 2026-11-23). */}
             <span className="mobile-shell__who">
@@ -217,6 +225,20 @@ const ShellTopbar = () => {
         )
       }
     />
+  );
+};
+
+/** 이 기기의 창고 코드. 코드를 못 읽었으면 이름으로, 창고 없는 단말은 「공장 전체」. */
+const WarehouseCode = ({ warehouse }: { warehouse: ReturnType<typeof useTerminalWarehouse> }) => {
+  if (warehouse === undefined) return null;
+
+  const text = warehouse === null ? basis.basisPlant : (warehouse.code ?? warehouse.name);
+
+  return (
+    <span className="mobile-shell__warehouse" aria-label={shell.terminalWarehouse(text)}>
+      <Icon name="warehouse" size={16} />
+      <span>{text}</span>
+    </span>
   );
 };
 
@@ -268,11 +290,12 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   /* 앱바 바로 아래 알림 자리. 화면이 띄운 알림(`ScreenNotice`)이 여기로 온다. */
   const [noticeSlot, setNoticeSlot] = useState<HTMLDivElement | null>(null);
   /*
-   * 사번 없이 작업 화면에 들어오면 들어서자마자 알린다(사용자 지시 2026-10-21) - 화면마다 등록
-   * 직전에 띄우던 것을 셸이 한 번에 한다. 사번 확인 화면으로 가는 단추를 함께 둔다.
+   * 사번이 없으면 들어서자마자 알린다(사용자 지시 2026-10-21) - 화면마다 등록 직전에 띄우던 것을 셸이 한 번에
+   * 한다. 사번 확인 화면으로 가는 단추를 함께 둔다. 작업 화면만이 아니라 작업 목록 · 설정 · 전송 현황 어디서든
+   * 띄운다(사용자 지시 2026-12-09). 사번을 넣는 화면(`/`) 자신만 뺀다.
    */
   const { worker } = useWorkerSession();
-  const needsWorker = worker === null && isWorkScreen(pathname);
+  const needsWorker = worker === null && pathname !== '/';
 
   return (
     <ScreenTitleProvider>

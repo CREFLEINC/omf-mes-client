@@ -1,3 +1,4 @@
+import { createApiClient } from '@omf-mes/api-client';
 import { act, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
@@ -5,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ApiClientProvider } from '../patterns/api-context';
 import { useBackStep } from '../patterns/back-step';
 import { noteServerSilent } from '../patterns/online-status';
 import { ApiRequestError } from '../patterns/request';
@@ -30,6 +32,55 @@ vi.mock('@capacitor/app', () => ({
     exitApp: backKey.exitApp,
   },
 }));
+
+/* 기기 토큰 — 앱바의 창고 코드를 묻는 단말 번호가 여기서 나온다. 기본은 없음(단말을 묻지 않는다). */
+const token = vi.hoisted(() => ({ value: null as string | null }));
+vi.mock('../patterns/device-token', () => ({ currentDeviceToken: () => token.value }));
+
+/** 단말 번호(sub)만 든 합성 토큰. 서명은 보지 않는다. */
+const tokenFor = (terminalId: number): string =>
+  `x.${btoa(JSON.stringify({ sub: String(terminalId) })).replaceAll('=', '')}.y`;
+
+/** 단말은 창고 3001(이름만 싣는다), 코드는 창고 목록에서. 창고 없는 단말은 `warehouseName: null`. */
+const terminalFetch =
+  (warehouseName: string | null) =>
+  (request: Request): Promise<Response> => {
+    const json = (body: unknown) =>
+      Promise.resolve(
+        new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } }),
+      );
+    const { pathname } = new URL(request.url);
+
+    if (pathname === '/mdm/terminals/9001') {
+      return json({
+        terminalId: 9001,
+        terminalCode: 'SYN-MOB',
+        plantId: 1,
+        terminalTypeCode: 'MOBILE',
+        statusCode: 'RUNNING',
+        isActive: true,
+        versionNo: 1,
+        warehouseName,
+        ...(warehouseName === null ? {} : { warehouseId: 3001 }),
+      });
+    }
+    if (pathname === '/mdm/warehouses') {
+      return json({
+        items: [
+          {
+            warehouseId: 3001,
+            plantId: 1,
+            businessUnitId: 1,
+            warehouseCode: 'S540',
+            warehouseName,
+            warehouseTypeCode: 'MATERIAL',
+          },
+        ],
+        page: { page: 1, size: 200, total: 1 },
+      });
+    }
+    return Promise.reject(new Error(`스텁에 없는 요청입니다: ${request.method} ${request.url}`));
+  };
 
 const Screen = ({ title }: { title: string }) => {
   useScreenTitle(title);
@@ -85,19 +136,25 @@ const Shell = ({
   children,
   path = '/inbound-receipt',
   send = () => Promise.resolve(),
+  warehouseName = '합성 자재창고',
 }: {
   children: ReactNode;
   path?: string;
   send?: OutboxTransport;
+  warehouseName?: string | null;
 }) => (
   <QueryClientProvider client={new QueryClient()}>
-    <MemoryRouter initialEntries={[path]}>
-      <OutboxProvider send={send}>
-        <WorkerSessionProvider>
-          <AppLayout>{children}</AppLayout>
-        </WorkerSessionProvider>
-      </OutboxProvider>
-    </MemoryRouter>
+    <ApiClientProvider
+      client={createApiClient({ baseUrl: 'http://api.test', fetch: terminalFetch(warehouseName) })}
+    >
+      <MemoryRouter initialEntries={[path]}>
+        <OutboxProvider send={send}>
+          <WorkerSessionProvider>
+            <AppLayout>{children}</AppLayout>
+          </WorkerSessionProvider>
+        </OutboxProvider>
+      </MemoryRouter>
+    </ApiClientProvider>
   </QueryClientProvider>
 );
 
@@ -108,6 +165,7 @@ const renderLayout = (children: string) => {
 /* 큐는 단말 보관소에 남는다. 비우지 않으면 앞 시험이 담은 것을 다음 시험이 함께 센다. */
 beforeEach(() => {
   localStorage.clear();
+  token.value = null;
 });
 
 afterEach(() => {
@@ -449,10 +507,91 @@ describe('AppLayout', () => {
     expect(await screen.findByText('사번 확인 화면')).toBeInTheDocument();
   });
 
-  it.each(['/screens', '/'])('%s 에는 사번 알림을 띄우지 않는다', (path) => {
-    render(<Shell path={path}>본문 자리</Shell>);
+  /* 작업 화면만이 아니라 어느 화면에서든 띄운다(사용자 지시 2026-12-09). */
+  it.each(['/screens', '/screens/warehouse', '/settings', '/outbox', '/rejections'])(
+    '사번이 없으면 %s 에서도 사번 알림을 띄운다',
+    (path) => {
+      render(<Shell path={path}>본문 자리</Shell>);
+
+      expect(screen.getByText('사번을 먼저 확인하세요')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: '사번 확인' })).toHaveAttribute('href', '/');
+    },
+  );
+
+  it('사번을 넣는 화면(/)에는 사번 알림을 띄우지 않는다', () => {
+    render(<Shell path="/">본문 자리</Shell>);
 
     expect(screen.queryByText('사번을 먼저 확인하세요')).toBeNull();
+  });
+
+  it('사번을 넣으면 알림이 걷힌다', async () => {
+    const user = userEvent.setup();
+    render(
+      <Shell path="/screens">
+        <SignedInScreen />
+      </Shell>,
+    );
+    expect(screen.getByText('사번을 먼저 확인하세요')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '사번 세우기' }));
+
+    expect(screen.queryByText('사번을 먼저 확인하세요')).toBeNull();
+  });
+
+  /* 사번 줄 왼쪽 끝에 이 기기의 창고 코드를 늘 둔다(사용자 지시 2026-12-09). */
+  it('아래 줄 왼쪽 끝에 이 기기의 창고 코드를 사번 없이도 보인다', async () => {
+    token.value = tokenFor(9001);
+    render(<Shell path="/stock-transfer">본문 자리</Shell>);
+
+    const code = await screen.findByLabelText('이 기기 창고 S540');
+    const statusRow = screen.getByRole('banner').querySelector('.mobile-shell__statusbar');
+    expect(statusRow?.firstElementChild).toBe(code);
+    expect(code).toHaveTextContent('S540');
+  });
+
+  it('사번 · 보내지 못한 건수가 있어도 창고 코드가 맨 앞이다', async () => {
+    token.value = tokenFor(9001);
+    const user = userEvent.setup();
+    render(
+      <Shell send={() => Promise.reject(new ApiRequestError({ kind: 'network' }))}>
+        <SignedInScreen />
+        <EnqueueScreen />
+      </Shell>,
+    );
+    await user.click(screen.getByRole('button', { name: '사번 세우기' }));
+    await user.click(screen.getByRole('button', { name: '담기' }));
+
+    const code = await screen.findByLabelText('이 기기 창고 S540');
+    const statusRow = screen.getByRole('banner').querySelector('.mobile-shell__statusbar');
+    expect(statusRow?.firstElementChild).toBe(code);
+    expect(statusRow).toHaveTextContent('작업자 2 · 900029');
+  });
+
+  it('창고 없는 단말은 창고 코드 자리에 「공장 전체」', async () => {
+    token.value = tokenFor(9001);
+    render(
+      <Shell path="/screens" warehouseName={null}>
+        본문 자리
+      </Shell>,
+    );
+
+    expect(await screen.findByLabelText('이 기기 창고 공장 전체')).toBeInTheDocument();
+  });
+
+  it('한 줄 앱바(사번 확인)에는 창고 코드를 싣지 않는다', async () => {
+    token.value = tokenFor(9001);
+    const CompactScreen = () => {
+      useScreenTitle('사번 확인', { compact: true });
+      return <p>본문 자리</p>;
+    };
+    render(
+      <Shell path="/">
+        <CompactScreen />
+      </Shell>,
+    );
+
+    await screen.findByText('본문 자리');
+    expect(screen.queryByLabelText(/이 기기 창고/)).toBeNull();
   });
 
   /* 사번 확인 화면으로 가는 길이 없었다(사용자 지적 2026-10-21). 앱바의 사번 칩이 그 길이다. */
