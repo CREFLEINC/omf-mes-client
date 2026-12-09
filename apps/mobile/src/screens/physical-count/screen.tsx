@@ -1,4 +1,4 @@
-import { AlertBanner, Icon, Progress, Select, TextField } from '@crefle/web-ui';
+import { AlertBanner, Icon, IconButton, Progress, Select, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
@@ -11,6 +11,7 @@ import { playErrorTone } from '../../patterns/error-tone';
 import { ItemPicker } from '../../patterns/item-picker';
 import { useOnlineStatus } from '../../patterns/online-status';
 import { signal } from '../../patterns/scan-feedback';
+import { ScanZone } from '../../patterns/scan-zone';
 import { useCodeValues } from '../../patterns/code-values';
 import { useLocationByCode } from '../../patterns/locations';
 import { uomLabelOf, useUomCodes } from '../../patterns/masters';
@@ -564,32 +565,31 @@ export const PhysicalCountScreen = () => {
       {count === null ? null : (
         <section className="physical-count__section">
           <h2>{t.location.legend}</h2>
-          <TextField
-            ref={scanField.ref}
-            label={t.location.scanLabel}
-            placeholder={t.location.scanPlaceholder}
-            size="xl"
-            fullWidth
-          />
           {/*
-           * 스캔 칸 하나로 받는다. 스캐너를 기다리는 동안에는 키보드를 열지 않고, 직접
-           * 입력을 누르면 그 칸이 열린다. 치는 도중 스캔이 오면 스캔값이 이긴다.
+           * 다른 화면과 같은 스캔 구역(PDA 사용성 점검 3-4) - 전에는 이 화면만 글자 칸 모양에 「직접 입력」이 글자
+           * 단추였다. 스캐너를 기다리는 동안에는 키보드를 열지 않고, 구역 아래 자판 아이콘을 누르면 칸이 열린다.
+           * 치는 도중 스캔이 오면 스캔값이 이긴다. 못 찾은 위치는 구역 아래 한 줄로 알린다.
            */}
-          {scanField.manual ? (
-            <Button variant="outlined" size="xl" onClick={scanField.submitManual}>
-              {t.location.manualSubmit}
-            </Button>
-          ) : (
-            <Button variant="text" size="xl" onClick={scanField.openManual}>
-              {t.location.manualLabel}
-            </Button>
-          )}
+          <ScanZone
+            field={scanField}
+            label={t.location.scanLabel}
+            prompt={t.location.scanPlaceholder}
+            error={
+              scanned !== null && location.data === null ? t.location.notFound(scanned) : undefined
+            }
+            standby={at !== null}
+            tools={
+              <IconButton
+                icon={scanField.manual ? 'keyboard_return' : 'keyboard'}
+                size="lg"
+                aria-label={scanField.manual ? t.location.manualSubmit : t.location.manualLabel}
+                onClick={scanField.manual ? scanField.submitManual : scanField.openManual}
+              />
+            }
+          />
 
           {scanned !== null && location.isPending ? (
             <p role="status">{t.location.loading}</p>
-          ) : null}
-          {scanned !== null && location.data === null ? (
-            <AlertBanner variant="error" title={t.location.notFound(scanned)} />
           ) : null}
           {at !== null ? <p>{t.location.picked(at.locationCode)}</p> : null}
           {planned.isError ? (
