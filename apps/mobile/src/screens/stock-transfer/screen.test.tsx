@@ -339,7 +339,6 @@ const pickDestination = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('option', { name: 'WH-03 불량창고' }));
 };
 
-/** 받기 탭을 연다 — 도착이 남은 이동은 이 탭에 있다(사용자 결정 2026-12-02, 시안 A). */
 /*
  * 뒤로가기 단계는 화면을 그린 뒤에 걸린다. 방금 바뀐 화면에서는 한 박자 늦을 수 있어, 물음 창이 뜰 때까지
  * 뒤로가기를 다시 보낸다. 창이 이미 떠 있으면 보내지 않는다 - 그때의 뒤로가기는 창을 닫는다.
@@ -354,6 +353,7 @@ const backUntilAsked = async (title: string) => {
   });
 };
 
+/** 받기 탭을 연다 — 도착이 남은 이동은 이 탭에 있다(사용자 결정 2026-12-02, 시안 A). */
 const openReceive = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('tab', { name: '받기' }));
 };
