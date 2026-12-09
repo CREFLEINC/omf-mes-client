@@ -6,6 +6,7 @@ import { setWorkerSession } from '../../patterns/worker-session';
 import {
   EQUIPMENT_ID,
   IDENTITY,
+  OPEN_PROCESS,
   PQC_REQUEST,
   PROCESS_ID,
   TERMINAL,
@@ -1690,6 +1691,38 @@ describe('P-02-01 작업 시작 — 지시 수량을 채운 작업지시(#45)', 
     await selectWorkOrder(rendered);
 
     expect(await screen.findByText(t.closing.fulfilled)).toBeInTheDocument();
+  });
+
+  /* 사용자 결정 2026-12-09 — 「웹에서」는 POP 에 마감이 없던 때 정한 말이다. */
+  it('이 단말에서 마감할 수 있으면 생산 작업 화면에서 마감하라고 알린다', async () => {
+    const rendered = renderScreen({
+      workOrders: [FULFILLED],
+      processes: [{ ...OPEN_PROCESS, canCloseWorkOrder: true }],
+    });
+
+    await selectWorkOrder(rendered);
+
+    expect(
+      await screen.findByText(t.closing.fulfilledHere(messages.productionResult.title)),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(t.closing.fulfilled)).not.toBeInTheDocument();
+  });
+
+  it('마감할 수 있는 단말에서 열린 세션까지 있으면 그 사실과 마감할 화면을 한 문장으로 말한다', async () => {
+    const rendered = renderScreen({
+      workOrders: [FULFILLED],
+      openSessions: [OPEN_SESSION],
+      processes: [{ ...OPEN_PROCESS, canCloseWorkOrder: true }],
+    });
+
+    await selectWorkOrder(rendered);
+
+    expect(
+      await screen.findByText(
+        t.closing.fulfilledHereWithOpenSession(messages.productionResult.title),
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(t.closing.fulfilledWithOpenSession)).not.toBeInTheDocument();
   });
 
   /** ⛔ 안내는 막는 말이 아니다 — 더 돌릴 수 있어야 한다. */
