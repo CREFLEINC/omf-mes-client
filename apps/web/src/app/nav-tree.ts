@@ -255,17 +255,14 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         label: '출고 관리',
         labelVi: 'Quản lý xuất kho',
         tabs: [
+          /*
+           * 「출고 요청」 — 「추가 출고 요청」(W-02-10)과 「출고 요청 현황」(W-02-11)을 한 탭으로 합쳤다(사용자 결정 2026-12-09).
+           * 같은 문서를 만들고 보는 두 탭이었다. 요청 목록 · 상세 · 부족 옆 오른쪽 칸에서 새 요청을 만든다.
+           */
           {
             to: '/production/material-issue-requests',
-            /* #76 표기 통일(피처 003, 검토 1) — 옆 탭 「출고 요청 현황」과 겹쳐 읽히지 않게 「추가」를 붙인다. */
-            label: '추가 출고 요청',
-            labelVi: 'Yêu cầu xuất kho bổ sung',
-          },
-          /* W-02-11 — 출고 요청을 보고 고치고 취소하고 부족을 본다(피처 003, 확정 항목 3). */
-          {
-            to: '/production/material-issue-status',
-            label: '출고 요청 현황',
-            labelVi: 'Tình trạng yêu cầu xuất kho',
+            label: '출고 요청',
+            labelVi: 'Yêu cầu xuất kho',
           },
           /* W-02-12 — 생산 창고가 자재 창고에 W/O 없이 자재를 요청한다(피처 004, 시안 검토 1). */
           {

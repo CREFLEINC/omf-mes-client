@@ -414,10 +414,9 @@ describe('AppLayout', () => {
       'href',
       '/logistics/disposal-issue',
     );
-    /* W-02-11 출고 요청 현황(003) — W-02-10 다음 탭이다(확정 항목 3). */
+    /* 「출고 요청」 — 추가 출고 요청(W-02-10)과 출고 요청 현황(W-02-11)을 한 탭으로 합쳤다(사용자 결정 2026-12-09). */
     expect(hubTabHrefs('출고 관리')).toEqual([
       '/production/material-issue-requests',
-      '/production/material-issue-status',
       '/production/warehouse-replenishment',
       '/production/warehouse-replenishment-settings',
       '/logistics/supplier-return',
@@ -457,8 +456,9 @@ describe('AppLayout', () => {
     );
     const first = within(tabs).getAllByRole('link')[0];
 
-    /* #76 표기 통일(피처 003, 검토 1) — 「자재 불출 요청」 → 「추가 출고 요청」. */
-    expect(first).toHaveTextContent('추가 출고 요청');
+    /* 「추가 출고 요청」 · 「출고 요청 현황」을 한 탭 「출고 요청」으로 합쳤다(사용자 결정 2026-12-09). */
+    expect(first).toHaveTextContent(/^출고 요청$/);
+    expect(within(tabs).queryByRole('link', { name: '출고 요청 현황' })).toBeNull();
     expect(first).toHaveAttribute('href', '/production/material-issue-requests');
     expect(first).toHaveAttribute('aria-current', 'page');
   });
@@ -1024,7 +1024,6 @@ describe('AppLayout', () => {
       '창고·위치': ['/master-data/warehouse-location', '/master-data/warehouse-layout'],
       '출고 관리': [
         '/production/material-issue-requests',
-        '/production/material-issue-status',
         '/production/warehouse-replenishment',
         '/production/warehouse-replenishment-settings',
         '/logistics/supplier-return',
@@ -1506,20 +1505,20 @@ describe('AppLayout — 화면 검색', () => {
 
     await user.type(searchBox(), '출고');
 
-    expect(within(navSidebar()).getByRole('link', { name: '출고 요청 현황' })).toHaveAttribute(
+    expect(within(navSidebar()).getByRole('link', { name: '폐기 품의·기타출고' })).toHaveAttribute(
       'href',
-      '/production/material-issue-status',
+      '/logistics/disposal-issue',
     );
     expect(visibleLinkNames()).not.toContainEqual(expect.stringContaining('출고 관리'));
   });
 
-  /** 첫 탭도 이름이 걸리면 따로 선다 — 「출고」에 「추가 출고 요청」(omf-all-around#387). */
+  /** 첫 탭도 이름이 걸리면 따로 선다 — 「출고」에 「출고 요청」(omf-all-around#387). */
   it('묶음 이름이 걸려도 이름이 걸린 첫 탭이 따로 선다', async () => {
     const { user } = renderLayout('본문 내용', { expandGroups: false });
 
     await user.type(searchBox(), '출고');
 
-    expect(within(navSidebar()).getByRole('link', { name: '추가 출고 요청' })).toHaveAttribute(
+    expect(within(navSidebar()).getByRole('link', { name: '출고 요청' })).toHaveAttribute(
       'href',
       '/production/material-issue-requests',
     );
@@ -2018,12 +2017,13 @@ describe('셸 — 기능 권한으로 사이드바 거르기', () => {
    * 메뉴 한 줄이 되어(omf-all-around#400) 탭이 여럿인 「출고 관리」로 잰다.
    */
   it('탭 막대에는 볼 수 있는 탭만 선다', async () => {
+    /* 「출고 요청」 탭은 출고 요청 현황(W-02-11)만 있어도 보인다 — 두 화면을 합친 탭이다(`WEB_SCREEN_MERGED`). */
     await renderWithPermissions(['W-02-11', 'W-02-12'], {
-      route: '/production/material-issue-status',
+      route: '/production/material-issue-requests',
     });
 
     expect(hubTabHrefsOf('출고 관리')).toEqual([
-      '/production/material-issue-status',
+      '/production/material-issue-requests',
       '/production/warehouse-replenishment',
       '/production/warehouse-replenishment-settings',
     ]);
@@ -2131,7 +2131,7 @@ describe('AppLayout — 탭 막대', () => {
   it('묶음의 둘째 탭으로 들어오면 그 섹션이 처음부터 펼쳐져 있다', () => {
     renderLayout('본문 내용', {
       expandGroups: false,
-      route: '/production/material-issue-status',
+      route: '/production/warehouse-replenishment',
     });
 
     expect(groupToggle('구매 / 자재 관리')).toHaveAttribute('aria-expanded', 'true');

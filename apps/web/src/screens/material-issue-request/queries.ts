@@ -1,7 +1,7 @@
 import type { ApiClient, components } from '@omf-mes/api-client';
 
 type WorkOrder = components['schemas']['WorkOrder'];
-import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
@@ -30,8 +30,7 @@ export const WORK_ORDER_SEARCH_SIZE = 50;
 
 export const materialIssueRequestKeys = {
   all: ['material-issue-request'] as const,
-  workOrders: (q: string, page: number, size: number) =>
-    ['material-issue-request', 'work-orders', q, page, size] as const,
+  workOrders: ['material-issue-request', 'work-orders'] as const,
   shortage: (workOrderId: number) => ['material-issue-request', 'shortage', workOrderId] as const,
   existingAll: ['material-issue-request', 'existing'] as const,
   existing: (workOrderId: number) => ['material-issue-request', 'existing', workOrderId] as const,
@@ -109,17 +108,34 @@ export const useItemBaseUom = (itemId: number | null): UseQueryResult<number | n
   });
 };
 
-const fetchWorkOrders = async (
+/**
+ * 요청을 만들 수 있는 W/O 상태 — 편성 · 확정 · 배포 · 진행 · 중단. 완료 · 마감 · 취소는 뺀다.
+ * 취소된 W/O 는 계획이 지워져 「BOM 소요량 불러오기」가 「BOM 을 풀 계획이 없는 W/O」로 거절됐다(2026-12-09).
+ * 배포 전 W/O 는 남긴다(스펙 §5-6).
+ */
+const REQUESTABLE_STATUSES = 'PLANNED,CONFIRMED,RELEASED,IN_PROGRESS,SUSPENDED';
+
+/**
+ * 대상 W/O 한 쪽 — 작성 양식의 W/O 선택 칸(`WorkOrderSelect`)이 펼칠 때 · 검색어마다 · 목록 끝에서 부른다.
+ *
+ * **끝난 W/O 는 빼고 받는다**(`statusCode`, 서버가 쉼표로 여러 값을 받는다). 완료 · 마감 · 취소 W/O 는 더 낼 출고가 없고,
+ * 취소 W/O 는 계획이 지워져 「BOM 소요량 불러오기」가 400 으로 거절됐다(사용자 보고 2026-12-09).
+ *
+ * ⛔ **`open=true` 로 좁히지 않는다** — 아직 배포되지 않은 W/O 가 빠져 그 W/O 의 부족 자재를 미리 요청할 길이 없어진다
+ * (스펙 §5-6).
+ */
+export const fetchWorkOrderPage = async (
   client: Client,
   q: string,
   page: number,
-  size: number,
+  size: number = WORK_ORDER_SEARCH_SIZE,
 ): Promise<WorkOrderListResult> => {
   const data = await runRequest(() =>
     client.GET('/production/work-orders', {
       params: {
         query: {
           ...(q === '' ? {} : { q }),
+          statusCode: REQUESTABLE_STATUSES,
           /* 실적 누계는 이 화면이 쓰지 않는다 — 켜면 줄마다 집계를 세게 된다. */
           withProgress: false,
           page,
@@ -133,30 +149,6 @@ const fetchWorkOrders = async (
     items: data.items.map(toWorkOrderView),
     page: data.page,
   };
-};
-
-/**
- * 대상 W/O 검색.
- *
- * ⛔ **상태로 좁히지 않는다.** 스펙 §5-6 이 W/O 검색·선택을 항상 열어 두라고 적었고, `open=true`
- * 로 좁히면 아직 배포되지 않은 W/O 가 목록에서 사라진다 — 그 W/O 의 부족 자재를 미리 요청할
- * 길이 없어진다.
- *
- * **글자마다 찾지 않는다.** 확정된 검색어(`q`)만 받는다 — 확정 전에는 화면이 부르지 않는다.
- */
-export const useWorkOrderSearch = (
-  q: string,
-  page = 1,
-  size: number = WORK_ORDER_SEARCH_SIZE,
-): UseQueryResult<WorkOrderListResult> => {
-  const { client } = useApiClient();
-
-  return useQuery({
-    queryKey: materialIssueRequestKeys.workOrders(q, page, size),
-    queryFn: () => fetchWorkOrders(client, q, page, size),
-    /* 쪽을 옮기는 동안 앞 쪽 줄을 그대로 둔다 — 목록이 비었다 차는 깜박임을 막는다. */
-    placeholderData: keepPreviousData,
-  });
 };
 
 /**

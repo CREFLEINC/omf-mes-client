@@ -1,4 +1,4 @@
-import { WEB_SCREEN_TABS, WEB_SCREENS } from './web-screen-catalog';
+import { WEB_SCREEN_MERGED, WEB_SCREEN_TABS, WEB_SCREENS } from './web-screen-catalog';
 
 /**
  * **이 사람이 갈 수 있는 관리웹 화면**을 판정한다.
@@ -53,6 +53,13 @@ for (const tab of WEB_SCREEN_TABS) {
 
 const ALWAYS_VISIBLE = new Set(ALWAYS_VISIBLE_SCREEN_CODES);
 
+/** 합친 탭 주소 → 합쳐 들어온 화면의 코드 — 그 코드만 있어도 탭이 보인다(`WEB_SCREEN_MERGED`). */
+const alsoCodeByPath = new Map<string, string>();
+for (const merged of WEB_SCREEN_MERGED) {
+  const alsoCode = codeByPath.get(merged.alsoPath);
+  if (alsoCode !== undefined) alsoCodeByPath.set(merged.path, alsoCode);
+}
+
 /**
  * 세션의 권한 코드로 판정기를 만든다.
  *
@@ -73,7 +80,10 @@ export const toWebAccess = (permissions: readonly string[] | undefined): WebAcce
 
       if (code === undefined) return true;
 
-      return ALWAYS_VISIBLE.has(code) || granted.has(code);
+      if (ALWAYS_VISIBLE.has(code) || granted.has(code)) return true;
+
+      const alsoCode = alsoCodeByPath.get(path);
+      return alsoCode !== undefined && granted.has(alsoCode);
     },
   };
 };

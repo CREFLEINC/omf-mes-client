@@ -1376,14 +1376,14 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     expect(first).toHaveLength(2);
     expect(first[0]).toHaveAttribute(
       'href',
-      '/production/material-issue-status?q=SYN-WO-9001&id=90010',
+      '/production/material-issue-requests?q=SYN-WO-9001&id=90010',
     );
     const list = screen.getByRole('region', { name: '배포 작업지시' });
     await user.click(within(list).getByRole('row', { name: 'SYN-WO-9002 배포 상세' }));
     await waitFor(() =>
       expect(within(detail).getAllByRole('link')[0]).toHaveAttribute(
         'href',
-        '/production/material-issue-status?q=SYN-WO-9002&id=90020',
+        '/production/material-issue-requests?q=SYN-WO-9002&id=90020',
       ),
     );
   });

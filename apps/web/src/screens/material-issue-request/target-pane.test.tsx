@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { LookupResult } from './lookups';
-import { TargetPane, WorkOrderHead, WorkOrderSearch } from './target-pane';
+import { TargetPane, WorkOrderHead } from './target-pane';
 import { toWorkOrderView } from './types';
 import { workOrderFixtures } from './fixtures';
 
@@ -69,23 +69,6 @@ describe('TargetPane', () => {
     expect(screen.getByRole('group', { name: t.panes.target })).toBeInTheDocument();
     expect(screen.getByText('120 SAMPLE-UOM-EA · 개')).toBeInTheDocument();
     expect(screen.getByText(workOrder.workOrderTypeCode)).toBeInTheDocument();
-  });
-
-  it('조회 상자는 W/O 검색칸과 [조회]를 갖고, [조회]가 치던 검색어로 찾는다', async () => {
-    const onSearch = vi.fn();
-    render(
-      <WorkOrderSearch
-        searchDraft="WO-01"
-        onChangeSearchDraft={vi.fn()}
-        onSearch={onSearch}
-        isSearching={false}
-        isLocked={false}
-      />,
-    );
-
-    expect(screen.getByLabelText(t.formFields.workOrderSearch)).toBeInTheDocument();
-    screen.getByRole('button', { name: messages.common.search }).click();
-    expect(onSearch).toHaveBeenCalledWith('WO-01');
   });
 
   it('필요 시각 오류를 보이는 글자로 낸다', () => {

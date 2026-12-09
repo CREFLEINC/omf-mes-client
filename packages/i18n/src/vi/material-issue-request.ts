@@ -6,6 +6,10 @@ import type { Translated } from './translated';
  */
 export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = {
   title: 'Yêu cầu xuất kho bổ sung',
+  form: {
+    title: 'Yêu cầu xuất kho mới',
+    close: 'Đóng',
+  },
   breadcrumbRoot: 'Mua / vật tư',
   panes: {
     detail: 'Lập yêu cầu',
@@ -88,12 +92,11 @@ export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = 
     outsideBomTitle: 'Có mặt hàng không nằm trong BOM',
     outsideBomCount: (count: number) =>
       `Có ${String(count)} mặt hàng không nằm trong BOM. Khi đưa vào có thể bị chặn ở bước kiểm tra sai vật tư. Yêu cầu vẫn không bị chặn.`,
-    existingRequestsTitle: 'Đã có yêu cầu được phát hành cho W/O này',
-    existingRequests: (count: number) =>
-      `Đã có ${String(count)} yêu cầu được phát hành cho W/O này. Yêu cầu trùng không bị chặn — hãy xem danh sách bên dưới rồi tiến hành.`,
-    existingRequestRow: (issueRequestNo: string, statusCode: string, requiredAt: string) =>
-      `${issueRequestNo} · ${statusCode} · ${requiredAt}`,
-    existingRequestsTruncated: 'Chỉ thấy một phần đầu. Toàn bộ xem ở Tình trạng yêu cầu xuất kho.',
+    existingRequests: (count: number, list: string) =>
+      `W/O này đã có ${String(count)} yêu cầu: ${list}`,
+    existingRequestItem: (issueRequestNo: string, status: string) => `${issueRequestNo} ${status}`,
+    existingRequestsMore: (rest: number) => `và ${String(rest)} yêu cầu khác`,
+    existingRequestsShow: 'Xem trong danh sách',
   },
   values: {
     empty: '—',
@@ -116,10 +119,12 @@ export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = 
   },
   empty: {
     noWorkOrderTitle: 'Hãy chọn W/O',
-    noWorkOrderDescription: 'Bấm W/O ở danh sách bên trái để ghi mặt hàng yêu cầu và lý do.',
+    noWorkOrderDescription: 'Chọn W/O ở ô phía trên để ghi mặt hàng yêu cầu và lý do.',
     noWorkOrderOption: 'Không có kết quả tìm kiếm.',
     noLinesTitle: 'Không có mặt hàng để yêu cầu',
     noLinesDescription: 'Hãy tải lượng cần theo BOM hoặc tự thêm mặt hàng.',
+    noBomLinesTitle: 'Công đoạn này không có vật tư BOM',
+    noBomLinesDescription: 'Hãy tự thêm mặt hàng.',
   },
   notes: {},
   result: {
@@ -137,7 +142,7 @@ export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = 
   sourceWarehouse: {
     none: 'Nhà máy này chưa có kho sản xuất đang sử dụng nên không yêu cầu được. Hãy đặt loại kho là kho sản xuất ở Kho · vị trí.',
     label: 'Kho sản xuất xuất đi',
-    auto: 'Tự động — kho sản xuất còn tồn và có lượng dùng được nhiều nhất cho từng vật tư',
+    auto: 'Tự động',
     autoHelp: (count: number): string =>
       `Trong ${String(count)} kho sản xuất đã liên kết, mỗi vật tư xuất từ kho còn tồn và có lượng dùng được nhiều nhất. Bằng nhau thì kho có tồn cũ hơn. Kho khác nhau thì yêu cầu được tách theo kho.`,
     fixedHelp: (warehouse: string): string => `Mọi mặt hàng xuất từ ${warehouse}.`,
@@ -146,8 +151,7 @@ export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = 
   },
   reasonHelp:
     'Ứng phó khẩn cấp và bổ sung thiếu: nếu số còn lại không đủ, có thể lấy phần dự kiến của yêu cầu khác sau khi xác nhận cảnh báo. Lý do khác chỉ yêu cầu được đến số còn lại.',
-  prefilled:
-    'Yêu cầu mở từ mục Thiếu của Tình trạng yêu cầu xuất kho. Đã điền W/O, mặt hàng, số lượng, lý do.',
+  prefilled: 'Yêu cầu mở từ mục Thiếu. Đã điền W/O, mặt hàng, số lượng, lý do.',
   override: {
     title: 'Lấy phần dự kiến xuất của W/O khác',
     body: 'Đã yêu cầu nhiều hơn số còn lại. Nếu vẫn yêu cầu, sẽ lấy phần dự kiến của các yêu cầu bên dưới và các yêu cầu đó hiển thị thiếu.',

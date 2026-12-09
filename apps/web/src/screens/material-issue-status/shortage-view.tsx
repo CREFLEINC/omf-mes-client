@@ -10,7 +10,7 @@ import { LoadErrorAlert } from '../../patterns/load-error-banner';
 
 const t = messages.materialIssueStatus;
 
-/** W-02-10 추가 출고 요청 — 보충 요청이 여는 자리. */
+/** 「출고 요청」 탭 — 보충 요청이 같은 탭 오른쪽 칸에 작성 양식을 연다(사용자 결정 2026-12-09). */
 export const MATERIAL_ISSUE_REQUEST_PATH = '/production/material-issue-requests';
 
 /** 「부족 보충」 사유 코드(계약 §1 409 `overridable` 판단과 같은 값). */
@@ -26,11 +26,15 @@ export interface ReplenishTarget {
 }
 
 /**
- * 보충 요청 → W-02-10 을 W/O · 품목 · 수량 · 사유 「부족 보충」 · 출발 생산 창고를 채워 연다(검토 3).
- * 「재고 있는 생산 창고 없음」 행이면 `unsourced` 를 실어 발행이 그 행을 「보충 요청됨」으로 바꾼다.
+ * 보충 요청 → 같은 탭 「부족」 보기 그대로 오른쪽 칸에 작성 양식을 W/O · 품목 · 수량 · 사유 「부족 보충」 · 출발 생산 창고를
+ * 채워 연다(검토 3). 「재고 있는 생산 창고 없음」 행이면 `unsourced` 를 실어 발행이 그 행을 「보충 요청됨」으로 바꾼다.
+ * 조회 중인 공장(`plant`)은 남긴다 — 빠지면 첫 공장의 부족으로 넘어간다.
  */
-export const replenishLink = (target: ReplenishTarget): string => {
+export const replenishLink = (target: ReplenishTarget, plant = ''): string => {
   const params = new URLSearchParams();
+  params.set('view', 'shortage');
+  if (plant !== '') params.set('plant', plant);
+  params.set('new', '1');
   if (target.workOrderId !== undefined) params.set('wo', String(target.workOrderId));
   params.set('woNo', target.workOrderNo);
   params.set('item', String(target.itemId));
@@ -50,13 +54,25 @@ export interface ShortageViewProps {
   /** 조회 실패의 원인. 권한 없음(403)이면 다시 시도를 두지 않는다. */
   error: unknown;
   onRetry: () => void;
+  /** 조회 중인 공장 — 「보충 요청」 주소에 남긴다. */
+  plant?: string;
+  /** 「보충 요청」을 둘 것인가 — 만들기 권한(W-02-10)이 없으면 끈다. */
+  canReplenish?: boolean;
 }
 
 /**
  * 「부족」 보기 — 맨 위 「재고 있는 생산 창고 없음」 묶음(FR-007a, W/O 단위)과 생산 창고별 부족(FR-016).
  * 요청 배분 줄마다 「보충 요청 →」(검토 3).
  */
-export const ShortageView = ({ data, isPending, isError, error, onRetry }: ShortageViewProps) => {
+export const ShortageView = ({
+  data,
+  isPending,
+  isError,
+  error,
+  onRetry,
+  plant = '',
+  canReplenish = true,
+}: ShortageViewProps) => {
   const reasons = useReasonNames();
   const overrideNotes = useOverrideNotes(
     (data?.items ?? []).flatMap((row) =>
@@ -129,21 +145,24 @@ export const ShortageView = ({ data, isPending, isError, error, onRetry }: Short
                     <Chip size="sm" status="success">
                       {t.shortage.replenished(row.resolvedRequestNo)}
                     </Chip>
-                  ) : (
+                  ) : canReplenish ? (
                     <Link
                       className="action-link-button"
-                      to={replenishLink({
-                        workOrderId: row.workOrderId,
-                        workOrderNo: row.workOrderNo,
-                        itemId: row.itemId,
-                        qty: row.shortageQty,
-                        unsourcedShortageId: row.unsourcedShortageId,
-                      })}
+                      to={replenishLink(
+                        {
+                          workOrderId: row.workOrderId,
+                          workOrderNo: row.workOrderNo,
+                          itemId: row.itemId,
+                          qty: row.shortageQty,
+                          unsourcedShortageId: row.unsourcedShortageId,
+                        },
+                        plant,
+                      )}
                       aria-label={t.shortage.replenishLabel(`${row.workOrderNo} ${row.itemCode}`)}
                     >
                       {t.shortage.replenish}
                     </Link>
-                  )}
+                  ) : null}
                 </span>
               </td>
             </tr>
@@ -209,23 +228,28 @@ export const ShortageView = ({ data, isPending, isError, error, onRetry }: Short
                       <Chip size="sm" status="warning">
                         {t.shortageChip(formatQty(request.shortageQty))}
                       </Chip>
-                      <Link
-                        className="action-link-button"
-                        to={replenishLink({
-                          ...(request.workOrderId === undefined
-                            ? {}
-                            : { workOrderId: request.workOrderId }),
-                          workOrderNo: request.workOrderNo,
-                          itemId: row.itemId,
-                          qty: request.shortageQty,
-                          sourceWarehouseId: row.sourceWarehouseId,
-                        })}
-                        aria-label={t.shortage.replenishLabel(
-                          `${request.issueRequestNo} ${row.itemCode}`,
-                        )}
-                      >
-                        {t.shortage.replenish}
-                      </Link>
+                      {canReplenish && (
+                        <Link
+                          className="action-link-button"
+                          to={replenishLink(
+                            {
+                              ...(request.workOrderId === undefined
+                                ? {}
+                                : { workOrderId: request.workOrderId }),
+                              workOrderNo: request.workOrderNo,
+                              itemId: row.itemId,
+                              qty: request.shortageQty,
+                              sourceWarehouseId: row.sourceWarehouseId,
+                            },
+                            plant,
+                          )}
+                          aria-label={t.shortage.replenishLabel(
+                            `${request.issueRequestNo} ${row.itemCode}`,
+                          )}
+                        >
+                          {t.shortage.replenish}
+                        </Link>
+                      )}
                     </span>
                   ))}
               </td>

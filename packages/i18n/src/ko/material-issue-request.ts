@@ -7,6 +7,11 @@
  */
 export const materialIssueRequest = {
   title: '추가 출고 요청',
+  /** 「출고 요청」 탭 오른쪽 칸의 작성 양식(사용자 결정 2026-12-09 — 두 탭을 합쳤다). */
+  form: {
+    title: '새 출고 요청',
+    close: '닫기',
+  },
   breadcrumbRoot: '구매 / 자재 관리',
   panes: {
     detail: '요청 작성',
@@ -90,12 +95,14 @@ export const materialIssueRequest = {
     outsideBomTitle: 'BOM 에 없는 품목이 있습니다',
     outsideBomCount: (count: number): string =>
       `BOM 에 없는 품목이 ${String(count)}건 있습니다. 투입할 때 오투입으로 걸릴 수 있습니다.`,
-    existingRequestsTitle: '이 W/O 앞으로 이미 발행된 요청이 있습니다',
-    existingRequests: (count: number): string =>
-      `이 W/O로 이미 발행한 요청이 ${String(count)}건 있습니다. 겹치지 않는지 아래 목록을 확인하세요.`,
-    existingRequestRow: (issueRequestNo: string, statusCode: string, requiredAt: string): string =>
-      `${issueRequestNo} · ${statusCode} · ${requiredAt}`,
-    existingRequestsTruncated: '앞쪽 일부만 보입니다. 전체는 출고 요청 현황에서 확인하세요.',
+    /** 같은 W/O 로 이미 낸 요청 — 한 줄(사용자 지시 2026-12-09 「띠를 한 줄로」). 앞 두 건만 적고 나머지는 「외 N건」. */
+    existingRequests: (count: number, list: string): string =>
+      `이 W/O 로 이미 낸 요청 ${String(count)}건: ${list}`,
+    existingRequestItem: (issueRequestNo: string, status: string): string =>
+      `${issueRequestNo} ${status}`,
+    existingRequestsMore: (rest: number): string => `외 ${String(rest)}건`,
+    /** 왼쪽 요청 목록을 이 W/O 로 거른다 — 작성 양식은 그대로 둔다. */
+    existingRequestsShow: '목록에서 보기',
   },
   values: {
     empty: '—',
@@ -118,10 +125,13 @@ export const materialIssueRequest = {
   },
   empty: {
     noWorkOrderTitle: 'W/O 를 고르세요',
-    noWorkOrderDescription: '왼쪽 목록에서 W/O 를 누르면 요청 품목과 사유를 적을 수 있습니다.',
+    noWorkOrderDescription: '위 W/O 칸에서 고르면 요청 품목과 사유를 적을 수 있습니다.',
     noWorkOrderOption: '검색 결과가 없습니다.',
     noLinesTitle: '요청할 품목이 없습니다',
     noLinesDescription: 'BOM 소요량을 불러오거나 품목을 직접 추가하세요.',
+    /** 불러왔는데 이 W/O 공정에 걸린 BOM 자재가 없다 — 눌러도 아무 일이 없는 것처럼 보이지 않게. */
+    noBomLinesTitle: '이 공정에 걸린 BOM 자재가 없습니다',
+    noBomLinesDescription: '품목을 직접 추가하세요.',
   },
   notes: {},
   result: {
@@ -141,7 +151,7 @@ export const materialIssueRequest = {
   sourceWarehouse: {
     none: '이 공장에 사용 중인 생산 창고가 없어 요청할 수 없습니다. 창고·위치에서 창고 유형을 생산창고로 지정하세요.',
     label: '출발 생산 창고',
-    auto: '자동 — 자재마다 재고가 있고 쓸 수 있는 양이 많은 생산 창고',
+    auto: '자동',
     autoHelp: (count: number): string =>
       `연결한 생산 창고 ${String(count)}곳 중 자재마다 재고가 있고 쓸 수 있는 양이 가장 많은 곳에서 냅니다. 같으면 오래된 재고가 있는 곳입니다. 창고가 다르면 요청이 창고별로 나뉩니다.`,
     fixedHelp: (warehouse: string): string => `모든 품목을 ${warehouse}에서 냅니다.`,
@@ -150,7 +160,7 @@ export const materialIssueRequest = {
   },
   reasonHelp:
     '긴급 대응과 부족 보충은 남은 수량이 모자라면 경고를 확인한 뒤 다른 요청의 예정분을 가져갈 수 있습니다. 그 밖의 사유는 남은 수량까지만 요청할 수 있습니다.',
-  prefilled: '출고 요청 현황의 부족에서 연 요청입니다. W/O, 품목, 수량, 사유를 채웠습니다.',
+  prefilled: '부족에서 연 요청입니다. W/O, 품목, 수량, 사유를 채웠습니다.',
   override: {
     title: '다른 W/O 의 출고 예정분을 가져갑니다',
     body: '남은 수량보다 많이 요청했습니다. 그래도 요청하면 아래 요청의 예정분을 가져가고, 그 요청에 부족이 표시됩니다.',

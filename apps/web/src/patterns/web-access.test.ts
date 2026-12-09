@@ -79,6 +79,15 @@ describe('toWebAccess', () => {
   });
 
   /** ⛔ 예외가 늘면 「허용된 화면만 보인다」는 말이 사실이 아니게 된다. */
+  /* 「출고 요청」 — 추가 출고 요청(W-02-10) · 출고 요청 현황(W-02-11)을 한 탭으로 합쳤다(사용자 결정 2026-12-09). */
+  it('합친 탭은 두 화면 코드 중 하나만 있어도 보이고, 둘 다 없으면 막는다', () => {
+    const merged = '/production/material-issue-requests';
+
+    expect(toWebAccess(['W-02-10']).allows(merged)).toBe(true);
+    expect(toWebAccess(['W-02-11']).allows(merged)).toBe(true);
+    expect(toWebAccess(['W-02-12']).allows(merged)).toBe(false);
+  });
+
   it('늘 보이는 화면은 둘뿐이고 둘 다 대응표에 있다', () => {
     expect(ALWAYS_VISIBLE_SCREEN_CODES).toEqual(['W-CO-05', 'W-CO-10']);
 

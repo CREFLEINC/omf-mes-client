@@ -56,6 +56,8 @@ export interface LineTableProps {
    * 서고, 요청이 남은 수량을 넘으면 노랑 「+N」(screens/W-02-10.md, 검토 4). 지금 방식 공장은 주지 않는다.
    */
   sourceOf?: (row: MaterialIssueLineDraft) => LineSource | null;
+  /** 「BOM 소요량 불러오기」가 0줄을 냈다 — 빈 표 문구를 「이 공정에 걸린 BOM 자재가 없습니다」로 바꾼다. */
+  isBomEmpty?: boolean;
 }
 
 /** 한 줄의 출발 생산 창고와 그 창고의 남은 수량. `warehouse` 가 null 이면 재고 있는 생산 창고가 없다. */
@@ -96,6 +98,7 @@ export const LineTable = ({
   onPatch,
   onRemove,
   sourceOf,
+  isBomEmpty = false,
 }: LineTableProps) => {
   const errorOf = (row: MaterialIssueLineDraft, field: LineFieldName): string | undefined =>
     errors[lineFieldId(row.key, field)];
@@ -291,8 +294,8 @@ export const LineTable = ({
           <EmptyState
             size="sm"
             live
-            title={t.empty.noLinesTitle}
-            description={t.empty.noLinesDescription}
+            title={isBomEmpty ? t.empty.noBomLinesTitle : t.empty.noLinesTitle}
+            description={isBomEmpty ? t.empty.noBomLinesDescription : t.empty.noLinesDescription}
           />
         }
       />

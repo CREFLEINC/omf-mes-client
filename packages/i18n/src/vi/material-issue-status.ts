@@ -3,11 +3,19 @@ import type { Translated } from './translated';
 
 /** W-02-11 tình trạng yêu cầu xuất kho (003). Tên màn hình trùng với tên tab. */
 export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
-  title: 'Tình trạng yêu cầu xuất kho',
+  title: 'Yêu cầu xuất kho',
   breadcrumb: { root: 'Mua hàng / Quản lý vật tư', parent: 'Quản lý xuất kho' },
   today: (date: string): string => `Hôm nay ${date}`,
   /** 목록 상자 제목(입고 관리 「구매발주 목록」과 같은 자리). */
   listTitle: 'Danh sách yêu cầu xuất kho',
+  add: 'Yêu cầu xuất kho',
+  shortageTitle: 'Mặt hàng thiếu',
+  noSelection: {
+    title: 'Hãy chọn yêu cầu xuất kho',
+    description: 'Bấm yêu cầu trong danh sách hoặc tạo mới bằng «+ Yêu cầu xuất kho».',
+    shortageTitle: 'Hãy bấm «Yêu cầu bổ sung»',
+    shortageDescription: 'Mẫu yêu cầu xuất kho đã điền W/O, mặt hàng, số lượng sẽ mở ở đây.',
+  },
   views: {
     label: 'Chế độ xem',
     list: 'Danh sách yêu cầu',
@@ -89,8 +97,8 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
   detail: {
     label: 'Chi tiết yêu cầu xuất kho',
     close: 'Đóng',
-    plan: (planNo: string): string => `Kế hoạch sản xuất ${planNo}`,
-    productionDate: (date: string): string => `Ngày sản xuất ${date}`,
+    headLabel: 'Thông tin yêu cầu',
+    planLabel: 'Kế hoạch sản xuất',
     releaseFailed: (text: string): string =>
       `Không phát hành được. Nguyên nhân: ${text} Sửa nguyên nhân thì lần xử lý sau sẽ phát hành lại.`,
     locked:
@@ -233,7 +241,7 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
   },
   shortage: {
     intro:
-      'Nhóm trên là vật tư không đưa vào yêu cầu vì không có kho sản xuất còn tồn (theo W/O), bên dưới là mặt hàng có dự kiến xuất lớn hơn tồn khả dụng của kho sản xuất. Bổ sung kho sản xuất bằng chuyển kho; nếu gấp, mở yêu cầu xuất kho bổ sung bằng «Yêu cầu bổ sung».',
+      'Nhóm trên là vật tư không đưa vào yêu cầu vì không có kho sản xuất còn tồn (theo W/O), bên dưới là mặt hàng có dự kiến xuất lớn hơn tồn khả dụng của kho sản xuất. Bổ sung kho sản xuất bằng chuyển kho; nếu gấp, bấm «Yêu cầu bổ sung» để mở yêu cầu xuất kho đã điền sẵn ở bên phải.',
     warehouse: 'Kho sản xuất',
     item: 'Mặt hàng',
     itemPlaceholder: 'Mã hoặc tên mặt hàng',

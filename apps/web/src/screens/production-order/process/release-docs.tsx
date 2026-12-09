@@ -22,8 +22,8 @@ interface LinkedDoc {
   issueWorkDate: string | null;
 }
 
-/** 출고 요청 현황(W-02-11) — 그 작업지시의 요청을 걸러 열고 이 요청을 고른다. */
-const MATERIAL_ISSUE_STATUS_PATH = '/production/material-issue-status';
+/** 「출고 요청」 탭(W-02-11 목록) — 그 작업지시의 요청을 걸러 열고 이 요청을 고른다. */
+const MATERIAL_ISSUE_STATUS_PATH = '/production/material-issue-requests';
 
 /** 문서가 이만큼 이상이면 「연결 문서」 줄을 접어 둔다(사용자 지시 2026-12-03 「많아지면 기본은 접기」). */
 const DOC_FOLD_AT = 4;

@@ -1,12 +1,8 @@
-import { AlertBanner, Breadcrumb, EmptyState, PageHeader } from '@crefle/web-ui';
+import { AlertBanner, Button, EmptyState } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
 
 import { SaveErrorBanner } from '../../patterns/master';
-import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
-import { PageNav, type PageSize } from '../../patterns/page-nav';
-import { ScreenHeader } from '../../patterns/screen-header';
 import { resolveLineOrigins } from './bom-origin';
 import { ExistingRequestBanner } from './existing-request-banner';
 import { addLineDraft, patchLineDraft, removeLineDraft, replaceShortageDrafts } from './line-draft';
@@ -36,14 +32,12 @@ import {
   useFreeStock,
   useShortage,
   useWorkOrderDetail,
-  useWorkOrderSearch,
-  WORK_ORDER_SEARCH_SIZE,
 } from './queries';
 import { ReasonPane } from './reason-pane';
 import { useReasonOptions } from './reason-options';
 import { ResultPane } from './result-pane';
-import { TargetPane, WorkOrderHead, WorkOrderSearch } from './target-pane';
-import { WorkOrderList } from './work-order-list';
+import { TargetPane, WorkOrderHead } from './target-pane';
+import { WorkOrderSelect } from './work-order-select';
 import {
   toWorkOrderView,
   type CreatedRequestView,
@@ -64,7 +58,6 @@ import {
 const t = messages.materialIssueRequest;
 
 /** 참조가 매 렌더 새로 만들어지면 이 값을 의존성에 둔 계산이 멈추지 않는다. */
-const EMPTY_WORK_ORDERS: WorkOrderView[] = [];
 const EMPTY_SHORTAGE: ShortageLineView[] = [];
 const EMPTY_EXISTING: ExistingRequestView[] = [];
 
@@ -105,10 +98,10 @@ interface CreatedBinding {
 }
 
 /**
- * W-02-11 「보충 요청 →」이 실어 온 값(검토 3) — W/O · 품목 · 수량 · 사유 · 출발 생산 창고 · 미배정 부족 행.
- * 들어올 때 한 번만 읽는다(이 화면은 주소가 상태를 소유하지 않는다).
+ * 「부족」 보기 「보충 요청」이 실어 온 값(검토 3) — W/O · 품목 · 수량 · 사유 · 출발 생산 창고 · 미배정 부족 행.
+ * 양식을 열 때 한 번만 읽는다(양식의 초안은 주소가 갖지 않는다). 값이 바뀌면 탭이 양식을 새로 연다(`key`).
  */
-interface Prefill {
+export interface Prefill {
   workOrderId: number;
   itemId: number | null;
   qty: string;
@@ -122,7 +115,7 @@ const ID = /^[1-9]\d*$/;
 /** 「자동」 선택지의 값 — 빈 값은 선택칸이 「고르지 않음」으로 그린다. 본문에는 싣지 않는다. */
 const AUTO_SOURCE = 'auto';
 
-const readPrefill = (params: URLSearchParams): Prefill | null => {
+export const readPrefill = (params: URLSearchParams): Prefill | null => {
   const wo = params.get('wo') ?? '';
   if (!ID.test(wo)) return null;
   const item = params.get('item') ?? '';
@@ -138,10 +131,22 @@ const readPrefill = (params: URLSearchParams): Prefill | null => {
   };
 };
 
+export interface MaterialIssueRequestFormProps {
+  /** 「보충 요청」으로 열었을 때 채울 값 — 없으면 빈 양식. */
+  prefill: Prefill | null;
+  /** [닫기] — 탭이 오른쪽 칸을 상세 · 빈 칸으로 되돌린다. */
+  onClose: () => void;
+  /** 발행했다 — 탭이 요청 목록을 다시 받는다. */
+  onCreated?: (result: CreatedRequestView) => void;
+  /** 「이미 낸 요청」 줄의 「목록에서 보기」 — 탭이 왼쪽 요청 목록을 이 W/O 로 거른다. */
+  onShowExisting?: (workOrderNo: string) => void;
+}
+
 /**
- * W-02-10 컨테이너 — **긴급 W/O 등으로 부족한 자재를 무절차 반출 없이 정식 출고로 경유시킨다.**
+ * W-02-10 작성 양식 — **긴급 W/O 등으로 부족한 자재를 무절차 반출 없이 정식 출고로 경유시킨다.**
+ * 「출고 요청」 탭(W-02-11 목록과 합쳤다, 사용자 결정 2026-12-09)의 「+ 출고 요청」 · 「보충 요청」이 오른쪽 칸에 연다.
  *
- * 구획 셋과 액션 하나다 — ① 대상 W/O · ② 요청 품목 · ③ 사유 / [요청 발행].
+ * 구획 셋과 액션 하나다 — ① 대상 W/O(검색 선택 칸) · ② 요청 품목 · ③ 사유 / [요청 발행].
  *
  * ⛔ **원인 W/O 칸을 만들지 않는다**(스펙 §5-2). `workOrderId` 는 투입 대상을 가리키고,
  * 발생 원인은 사유 코드가 대신한다.
@@ -149,20 +154,21 @@ const readPrefill = (params: URLSearchParams): Prefill | null => {
  * ⛔ **오프라인 큐가 없다.** 관리웹 셸이다(공유계약 C-5). `Idempotency-Key` 는 오프라인 때문이
  * 아니라 **재시도 중복을 막기 위해** 붙는다.
  *
- * ⭐ **주소가 이 화면의 상태를 소유하지 않는다.** 목록 화면이 아니라 폼이고, 되돌릴 수 없는
- * 쓰기가 걸린 초안을 주소로 되살리면 「무엇을 발행하려던 것인가」가 흐려진다.
+ * ⭐ **주소가 이 양식의 초안을 소유하지 않는다.** 되돌릴 수 없는 쓰기가 걸린 초안을 주소로 되살리면
+ * 「무엇을 발행하려던 것인가」가 흐려진다. 주소는 「양식이 열렸다」와 채울 값만 갖는다.
  *
  * **되돌릴 수 없는 쓰기를 두 겹으로 막는다** — ① 전송 중 잠금 ② 성공 뒤 잠금. 확인 창은 두지
  * 않는다(재고를 움직이지 않는 요청 발행이다).
  */
-export const MaterialIssueRequestScreen = () => {
-  const [searchParams] = useSearchParams();
-  const [prefill] = useState<Prefill | null>(() => readPrefill(searchParams));
+export const MaterialIssueRequestForm = ({
+  prefill,
+  onClose,
+  onCreated,
+  onShowExisting,
+}: MaterialIssueRequestFormProps) => {
   /** 채운 값을 한 번만 세운다 — 사용자가 고친 뒤 다시 덮지 않는다. */
   const [isPrefillApplied, setIsPrefillApplied] = useState(prefill === null);
   const [conflict, setConflict] = useState<PlannedStockConflict | null>(null);
-  const [searchDraft, setSearchDraft] = useState('');
-  const [appliedQuery, setAppliedQuery] = useState('');
   const [selectedWorkOrder, setSelectedWorkOrder] = useState<WorkOrderView | null>(null);
   const [form, setForm] = useState<FormDraft>(EMPTY_FORM);
   const [lines, setLines] = useState<MaterialIssueLineDraft[]>([]);
@@ -174,6 +180,8 @@ export const MaterialIssueRequestScreen = () => {
    * 표식으로 판정하면 실패로 굳은 표식을 **배경 재조회가 소비**해 편집을 덮는다.
    */
   const [isLoadPending, setIsLoadPending] = useState(false);
+  /** 마지막 불러오기가 0줄이었다 — 빈 표가 「눌러도 아무 일 없음」으로 읽히지 않게 문구를 바꾼다. */
+  const [isBomEmpty, setIsBomEmpty] = useState(false);
   const [createdBinding, setCreatedBinding] = useState<CreatedBinding | null>(null);
   /** 사용자가 만진 칸(오류의 열쇠로 적는다) · 발행을 한 번이라도 눌렀는가 — 오류 노출의 문이다. */
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -183,12 +191,6 @@ export const MaterialIssueRequestScreen = () => {
 
   const workOrderId = selectedWorkOrder === null ? '' : String(selectedWorkOrder.workOrderId);
   const targetSignature: TargetSignature = `wo:${workOrderId}`;
-
-  /* W/O 목록 쪽 — 입고 관리 발주 목록과 같은 쪽 이동 줄(사용자 지시 2026-12-06). 검색어를 바꾸면 첫 쪽으로 간다. */
-  const [workOrderPage, setWorkOrderPage] = useState(1);
-  const [workOrderPageSize, setWorkOrderPageSize] = useState<PageSize>(WORK_ORDER_SEARCH_SIZE);
-  const workOrders = useWorkOrderSearch(appliedQuery, workOrderPage, workOrderPageSize);
-  const workOrderRows = workOrders.data?.items ?? EMPTY_WORK_ORDERS;
 
   const warehouses = useWarehouseOptions();
   const warehouseId = form.warehouseId === '' ? null : Number(form.warehouseId);
@@ -283,6 +285,7 @@ export const MaterialIssueRequestScreen = () => {
       setCreatedBinding(
         boundSignature === null ? null : { targetSignature: boundSignature, result },
       );
+      onCreated?.(result);
     },
   });
 
@@ -313,6 +316,7 @@ export const MaterialIssueRequestScreen = () => {
     setLines([]);
     setIsShortageRequested(false);
     setIsLoadPending(false);
+    setIsBomEmpty(false);
     /*
      * ⭐ **앞 대상을 겨눈 불러오기는 이제 남의 것이다.** 비우지 않으면 나가 있던 조회가 돌아와
      * **누르지도 않은 새 대상**의 줄을 세운다 — `queries.ts` 가 못 박은 「버튼을 눌러야 부른다」가
@@ -428,8 +432,8 @@ export const MaterialIssueRequestScreen = () => {
     for (const field of Object.keys(patch)) create.clearFieldError(field);
   };
 
-  const selectWorkOrder = (value: string): void => {
-    setSelectedWorkOrder(workOrderRows.find((row) => String(row.workOrderId) === value) ?? null);
+  const selectWorkOrder = (workOrder: WorkOrderView): void => {
+    setSelectedWorkOrder(workOrder);
     create.clearFieldError('workOrderId');
   };
 
@@ -494,6 +498,7 @@ export const MaterialIssueRequestScreen = () => {
 
         if (result.isSuccess && result.data !== undefined) {
           setLines((prev) => replaceShortageDrafts(prev, result.data));
+          setIsBomEmpty(result.data.length === 0);
         }
       } catch {
         /*
@@ -588,262 +593,195 @@ export const MaterialIssueRequestScreen = () => {
   const warehouseNote = (): string | undefined => failureNote(warehouses);
 
   return (
-    <>
-      <ScreenHeader
-        title={t.title}
-        breadcrumb={
-          <Breadcrumb
-            items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
-            aria-label={messages.common.shell.breadcrumb}
-          />
-        }
-      />
+    <div className="material-issue-request-form">
+      {/* 양식 머리 — 제목 · [닫기]. 상세 칸의 머리와 같은 자리(사용자 결정 2026-12-09 시안 ②). */}
+      <div className="material-issue-request-form-head">
+        <h2 className="pane-title">{t.form.title}</h2>
+        <Button variant="outlined" size="sm" disabled={create.isSaving} onClick={onClose}>
+          {t.form.close}
+        </Button>
+      </div>
+      {/* 「절차를 거치지 않은 자재 반출은 금지」 상시 띠는 걷었다 — 필수가 아닌 문장은 두지 않는다(사용자 지시 2026-11-20). */}
+      {prefill !== null && (
+        <div className="banner-slot">
+          <AlertBanner variant="info">{t.prefilled}</AlertBanner>
+        </div>
+      )}
 
-      <div className="material-issue-request-workspace">
-        {/* 「절차를 거치지 않은 자재 반출은 금지」 상시 띠는 걷었다 — 필수가 아닌 문장은 두지 않는다(사용자 지시 2026-11-20). */}
-        {prefill !== null && (
-          <div className="banner-slot">
-            <AlertBanner variant="info">{t.prefilled}</AlertBanner>
-          </div>
-        )}
-
-        {workOrders.isError && (
-          <LoadErrorBanner
-            error={workOrders.error}
-            onRetry={() => {
-              void workOrders.refetch();
-            }}
-          />
-        )}
-
-        {/*
-         * 입고 관리 짜임(사용자 지시 2026-12-06) — 위 조회 상자(W/O 검색), 왼쪽 W/O 목록, 오른쪽 요청 작성(W/O 머리 표 · 창고 ·
-         * 도착 위치 · 일시 · 요청 품목 · 사유 · [요청 발행]). 예전엔 W/O 선택 칸이 든 한 줄 막대 아래에 구획을 쌓았다.
-         */}
-        <ListDetailWorkspace
-          storageKey="omf-mes:material-issue-request"
-          filter={{
-            label: t.panes.search,
-            content: (
-              <WorkOrderSearch
-                searchDraft={searchDraft}
-                onChangeSearchDraft={setSearchDraft}
-                onSearch={(value) => {
-                  setAppliedQuery(value);
-                  setWorkOrderPage(1);
-                }}
-                isSearching={workOrders.isFetching}
-                isLocked={isLocked}
-              />
-            ),
-          }}
-          list={{
-            label: t.panes.workOrders,
-            title: t.panes.workOrders,
-            count: workOrders.data?.page.total,
-            content: (
-              <>
-                <WorkOrderList
-                  rows={workOrderRows}
-                  selectedId={selectedWorkOrder?.workOrderId ?? null}
-                  uomLookup={uoms}
-                  isLocked={isLocked}
-                  onSelect={selectWorkOrder}
-                />
-                {workOrders.data !== undefined && (
-                  <PageNav
-                    meta={{
-                      page: workOrderPage,
-                      size: workOrderPageSize,
-                      total: workOrders.data.page.total,
-                    }}
-                    onChangePage={setWorkOrderPage}
-                    onChangeSize={(size) => {
-                      setWorkOrderPageSize(size);
-                      setWorkOrderPage(1);
-                    }}
-                    iconSteps
-                  />
-                )}
-              </>
-            ),
-          }}
-          detail={{
-            label: t.panes.detail,
-            className: 'material-issue-request-detail',
-            content:
-              selectedWorkOrder === null ? (
-                <EmptyState
-                  size="sm"
-                  title={t.empty.noWorkOrderTitle}
-                  description={t.empty.noWorkOrderDescription}
-                />
-              ) : (
-                <>
-                  <WorkOrderHead workOrder={selectedWorkOrder} uomLookup={uoms} />
-                  {/* 서버가 W/O 칸을 짚어 거절하면(400 field) 머리 표 바로 아래에 그 문구를 낸다 — 예전엔 W/O 선택 칸 아래였다. */}
-                  {headerErrors.workOrderId !== undefined && (
-                    <span className="field-error" role="alert">
-                      {headerErrors.workOrderId}
-                    </span>
-                  )}
-                  {/* 실패해도 배너를 세우지 않는다 — 중복 확인은 알림이지 관문이 아니다(스펙 §6). */}
-                  <ExistingRequestBanner
-                    requests={existing.data?.items ?? EMPTY_EXISTING}
-                    total={existing.data?.total ?? 0}
-                  />
-
-                  <TargetPane
-                    warehouseOptions={toSelectOptions(warehouses)}
-                    warehouseNote={warehouseNote()}
-                    warehouseId={form.warehouseId}
-                    onChangeWarehouse={(value) => {
-                      /*
-                       * 창고가 바뀌면 그 창고에 없는 위치가 남지 않게 도착 위치를 비운다.
-                       * **비운 것은 화면이므로 만짐으로 적지 않는다** — 사용자는 창고만 건드렸다.
-                       */
-                      changeForm({ warehouseId: value, destinationLocationId: '' }, [
-                        'destinationLocationId',
-                      ]);
-                    }}
-                    locationOptions={toSelectOptions(locations)}
-                    locationNote={failureNote(locations)}
-                    destinationLocationId={form.destinationLocationId}
-                    onChangeDestination={(value) => {
-                      changeForm({ destinationLocationId: value });
-                    }}
-                    requiredDate={form.requiredDate}
-                    requiredTime={form.requiredTime}
-                    onChangeRequiredDate={(value) => {
-                      changeForm({ requiredDate: value });
-                    }}
-                    onChangeRequiredTime={(value) => {
-                      changeForm({ requiredTime: value });
-                    }}
-                    headerErrors={headerErrors}
-                    isLocked={isLocked}
-                    sourceWarehouse={
-                      usesProductionWarehouses
-                        ? {
-                            options: [
-                              { value: AUTO_SOURCE, label: t.sourceWarehouse.auto },
-                              ...productionWarehouses.map((warehouse) => ({
-                                value: String(warehouse.warehouseId),
-                                label: `${warehouse.warehouseCode} ${warehouse.warehouseName}`,
-                              })),
-                            ],
-                            value:
-                              form.sourceWarehouseId === '' ? AUTO_SOURCE : form.sourceWarehouseId,
-                            note: lacksProductionWarehouse ? t.sourceWarehouse.none : undefined,
-                            info: lacksProductionWarehouse
-                              ? undefined
-                              : form.sourceWarehouseId === ''
-                                ? t.sourceWarehouse.autoHelp(productionWarehouses.length)
-                                : t.sourceWarehouse.fixedHelp(
-                                    productionWarehouses.find(
-                                      (warehouse) =>
-                                        String(warehouse.warehouseId) === form.sourceWarehouseId,
-                                    )?.warehouseName ?? form.sourceWarehouseId,
-                                  ),
-                            onChange: (value) => {
-                              changeForm({ sourceWarehouseId: value === AUTO_SOURCE ? '' : value });
-                            },
-                          }
-                        : undefined
-                    }
-                  />
-
-                  <LinePane
-                    rows={resolvedLines}
-                    errors={lineErrors}
-                    itemLookup={items}
-                    itemNameSources={itemNameSources}
-                    uomLookup={uoms}
-                    uomOptions={toSelectOptions(uoms)}
-                    isLocked={isLocked}
-                    isLoadingShortage={isLoadPending && shortage.isFetching}
-                    linesError={headerErrors.lines}
-                    /*
-                     * 「다시 시도」는 다시 누르는 것과 같다 — 같은 길(`loadShortage`)로 보낸다. 조회만
-                     * 다시 부르면 그 응답을 반영할 자리가 없어 표가 그대로 남는다.
-                     */
-                    shortageErrorBanner={
-                      shortage.isError ? (
-                        <LoadErrorBanner error={shortage.error} onRetry={loadShortage} />
-                      ) : null
-                    }
-                    onLoadShortage={loadShortage}
-                    onAddLine={addLine}
-                    onPatchLine={patchLine}
-                    onRemoveLine={removeLine}
-                    {...(usesProductionWarehouses ? { sourceOf } : {})}
-                  />
-
-                  <div className="material-issue-request-footer">
-                    <ReasonPane
-                      reasons={reasons}
-                      info={usesProductionWarehouses ? t.reasonHelp : undefined}
-                      reasonCode={form.reasonCode}
-                      onChangeReason={(value) => {
-                        changeForm({ reasonCode: value });
-                      }}
-                      remarks={form.remarks}
-                      onChangeRemarks={(value) => {
-                        changeForm({ remarks: value });
-                      }}
-                      reasonError={headerErrors.reasonCode}
-                      remarksError={headerErrors.remarks}
-                      isLocked={isLocked}
-                    />
-
-                    <ResultPane
-                      publishBlockReason={
-                        lacksProductionWarehouse
-                          ? t.sourceWarehouse.none
-                          : publishBlockReason({
-                              header,
-                              lines: resolvedLines,
-                              isSaving: create.isSaving,
-                              hasPublished: boundCreated !== null,
-                              destinationOptional: usesProductionWarehouses,
-                            })
-                      }
-                      banner={conflict === null ? <SaveErrorBanner error={create.error} /> : null}
-                      created={boundCreated}
-                      onPublish={openPublishConfirm}
-                    />
-                    {confirmSummary !== null && (
-                      <PublishConfirmDialog
-                        summary={confirmSummary}
-                        onClose={() => setConfirmSummary(null)}
-                        onConfirm={() => {
-                          setConfirmSummary(null);
-                          publish();
-                        }}
-                      />
-                    )}
-                    {conflict !== null && (
-                      <PlannedStockDialog
-                        conflict={conflict}
-                        itemLabel={(itemId) =>
-                          items.entries.find((entry) => entry.value === String(itemId))?.label
-                        }
-                        warehouseLabel={(warehouseId) =>
-                          productionWarehouses.find(
-                            (warehouse) => warehouse.warehouseId === warehouseId,
-                          )?.warehouseName ?? String(warehouseId)
-                        }
-                        isSaving={create.isSaving}
-                        onFix={() => setConflict(null)}
-                        onOverride={() => publish(true)}
-                      />
-                    )}
-                  </div>
-                </>
-              ),
-          }}
+      <div className="filter-bar material-issue-request-wo-row">
+        <WorkOrderSelect
+          value={selectedWorkOrder}
+          onChange={selectWorkOrder}
+          disabled={isLocked}
+          error={headerErrors.workOrderId}
         />
       </div>
-    </>
+
+      {selectedWorkOrder === null ? (
+        <EmptyState
+          size="sm"
+          title={t.empty.noWorkOrderTitle}
+          description={t.empty.noWorkOrderDescription}
+        />
+      ) : (
+        <>
+          <WorkOrderHead workOrder={selectedWorkOrder} uomLookup={uoms} />
+          {/* 실패해도 배너를 세우지 않는다 — 중복 확인은 알림이지 관문이 아니다(스펙 §6). */}
+          <ExistingRequestBanner
+            requests={existing.data?.items ?? EMPTY_EXISTING}
+            total={existing.data?.total ?? 0}
+            {...(onShowExisting === undefined
+              ? {}
+              : { onShow: () => onShowExisting(selectedWorkOrder.workOrderNo) })}
+          />
+
+          <TargetPane
+            warehouseOptions={toSelectOptions(warehouses)}
+            warehouseNote={warehouseNote()}
+            warehouseId={form.warehouseId}
+            onChangeWarehouse={(value) => {
+              /*
+               * 창고가 바뀌면 그 창고에 없는 위치가 남지 않게 도착 위치를 비운다.
+               * **비운 것은 화면이므로 만짐으로 적지 않는다** — 사용자는 창고만 건드렸다.
+               */
+              changeForm({ warehouseId: value, destinationLocationId: '' }, [
+                'destinationLocationId',
+              ]);
+            }}
+            locationOptions={toSelectOptions(locations)}
+            locationNote={failureNote(locations)}
+            destinationLocationId={form.destinationLocationId}
+            onChangeDestination={(value) => {
+              changeForm({ destinationLocationId: value });
+            }}
+            requiredDate={form.requiredDate}
+            requiredTime={form.requiredTime}
+            onChangeRequiredDate={(value) => {
+              changeForm({ requiredDate: value });
+            }}
+            onChangeRequiredTime={(value) => {
+              changeForm({ requiredTime: value });
+            }}
+            headerErrors={headerErrors}
+            isLocked={isLocked}
+            sourceWarehouse={
+              usesProductionWarehouses
+                ? {
+                    options: [
+                      { value: AUTO_SOURCE, label: t.sourceWarehouse.auto },
+                      ...productionWarehouses.map((warehouse) => ({
+                        value: String(warehouse.warehouseId),
+                        label: `${warehouse.warehouseCode} ${warehouse.warehouseName}`,
+                      })),
+                    ],
+                    value: form.sourceWarehouseId === '' ? AUTO_SOURCE : form.sourceWarehouseId,
+                    note: lacksProductionWarehouse ? t.sourceWarehouse.none : undefined,
+                    info: lacksProductionWarehouse
+                      ? undefined
+                      : form.sourceWarehouseId === ''
+                        ? t.sourceWarehouse.autoHelp(productionWarehouses.length)
+                        : t.sourceWarehouse.fixedHelp(
+                            productionWarehouses.find(
+                              (warehouse) =>
+                                String(warehouse.warehouseId) === form.sourceWarehouseId,
+                            )?.warehouseName ?? form.sourceWarehouseId,
+                          ),
+                    onChange: (value) => {
+                      changeForm({ sourceWarehouseId: value === AUTO_SOURCE ? '' : value });
+                    },
+                  }
+                : undefined
+            }
+          />
+
+          <LinePane
+            rows={resolvedLines}
+            errors={lineErrors}
+            itemLookup={items}
+            itemNameSources={itemNameSources}
+            uomLookup={uoms}
+            uomOptions={toSelectOptions(uoms)}
+            isLocked={isLocked}
+            isLoadingShortage={isLoadPending && shortage.isFetching}
+            linesError={headerErrors.lines}
+            /*
+             * 「다시 시도」는 다시 누르는 것과 같다 — 같은 길(`loadShortage`)로 보낸다. 조회만
+             * 다시 부르면 그 응답을 반영할 자리가 없어 표가 그대로 남는다.
+             */
+            shortageErrorBanner={
+              shortage.isError ? (
+                <LoadErrorBanner error={shortage.error} onRetry={loadShortage} />
+              ) : null
+            }
+            onLoadShortage={loadShortage}
+            onAddLine={addLine}
+            onPatchLine={patchLine}
+            onRemoveLine={removeLine}
+            isBomEmpty={isBomEmpty}
+            {...(usesProductionWarehouses ? { sourceOf } : {})}
+          />
+
+          <div className="material-issue-request-footer">
+            <ReasonPane
+              reasons={reasons}
+              info={usesProductionWarehouses ? t.reasonHelp : undefined}
+              reasonCode={form.reasonCode}
+              onChangeReason={(value) => {
+                changeForm({ reasonCode: value });
+              }}
+              remarks={form.remarks}
+              onChangeRemarks={(value) => {
+                changeForm({ remarks: value });
+              }}
+              reasonError={headerErrors.reasonCode}
+              remarksError={headerErrors.remarks}
+              isLocked={isLocked}
+            />
+
+            <ResultPane
+              publishBlockReason={
+                lacksProductionWarehouse
+                  ? t.sourceWarehouse.none
+                  : publishBlockReason({
+                      header,
+                      lines: resolvedLines,
+                      isSaving: create.isSaving,
+                      hasPublished: boundCreated !== null,
+                      destinationOptional: usesProductionWarehouses,
+                    })
+              }
+              banner={conflict === null ? <SaveErrorBanner error={create.error} /> : null}
+              created={boundCreated}
+              onPublish={openPublishConfirm}
+            />
+            {confirmSummary !== null && (
+              <PublishConfirmDialog
+                summary={confirmSummary}
+                onClose={() => setConfirmSummary(null)}
+                onConfirm={() => {
+                  setConfirmSummary(null);
+                  publish();
+                }}
+              />
+            )}
+            {conflict !== null && (
+              <PlannedStockDialog
+                conflict={conflict}
+                itemLabel={(itemId) =>
+                  items.entries.find((entry) => entry.value === String(itemId))?.label
+                }
+                warehouseLabel={(warehouseId) =>
+                  productionWarehouses.find((warehouse) => warehouse.warehouseId === warehouseId)
+                    ?.warehouseName ?? String(warehouseId)
+                }
+                isSaving={create.isSaving}
+                onFix={() => setConflict(null)}
+                onOverride={() => publish(true)}
+              />
+            )}
+          </div>
+        </>
+      )}
+    </div>
   );
 };
