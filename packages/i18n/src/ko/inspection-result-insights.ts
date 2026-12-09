@@ -69,7 +69,7 @@ export const inspectionResultInsights = {
       itemCode: '품목코드',
       itemName: '품목명',
       lotNo: 'LOT 번호',
-      quantities: '검사 수량 / 판정 수량',
+      quantities: '검사/판정 수량',
       judgment: '종합 판정',
       inspector: '검사자',
       inspectedAt: '검사 일시 / 회차',

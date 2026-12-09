@@ -118,13 +118,16 @@ describe('검사 결과 요약·목록', () => {
       '의뢰번호',
       '품목코드',
       '품목명',
-      '검사 수량 / 판정 수량',
+      '검사/판정 수량',
       'LOT 번호',
       '검사자',
       '검사 일시 / 회차',
     ]);
     expect(within(table).getAllByRole('row')[1]).toHaveTextContent('SAMPLE-REQ-B');
     expect(within(table).getAllByRole('row')[2]).toHaveTextContent('SAMPLE-REQ-A');
+    // 검사 유형 칸은 코드만 — 「IQC (수입검사)」 같은 풀이를 붙이지 않는다(사용자 지시 2026-12-09).
+    expect(within(table).getAllByRole('cell', { name: 'IQC' }).length).toBeGreaterThan(0);
+    expect(within(table).queryByText(/수입검사/)).toBeNull();
     expect(within(table).getByRole('columnheader', { name: /검사 일시 \/ 회차/ })).toHaveAttribute(
       'aria-sort',
       'descending',
