@@ -39514,7 +39514,7 @@ export interface paths {
           /** @description POP 작업 이력(P-02-17)이 부른다 — 마감한 작업지시의 반납 기록까지, 단말 공장 범위 */
           workHistory?: boolean;
           /** @description 이 종류의 기록만 */
-          kind?: 'FIELD_RETURN' | 'SCRAP' | 'FILL' | 'INPUT_CONFIRM';
+          kind?: 'FIELD_RETURN' | 'SCRAP' | 'FILL' | 'INPUT_CONFIRM' | 'PRODUCTION_LOT_RETURN';
         };
         header?: never;
         path: {
@@ -71210,7 +71210,7 @@ export interface components {
        * @example SCRAP
        * @enum {string}
        */
-      kind: 'FIELD_RETURN' | 'SCRAP' | 'FILL' | 'INPUT_CONFIRM';
+      kind: 'FIELD_RETURN' | 'SCRAP' | 'FILL' | 'INPUT_CONFIRM' | 'PRODUCTION_LOT_RETURN';
       /**
        * Format: int64
        * @example 2001
@@ -77214,8 +77214,8 @@ export interface components {
       occurredAt: string;
       /** @example 3391 */
       recordedByWorkerNo: string;
-      /** @description 입력한 작업자 이름 */
-      recordedByWorkerName?: string;
+      /** @description 입력한 작업자 이름 — 화면이 「이름 (사번)」으로 그린다 */
+      recordedByWorkerName: string;
       /**
        * @description 서버가 더한 뒤의 누계다
        * @example 413550
