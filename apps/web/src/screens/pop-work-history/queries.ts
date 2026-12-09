@@ -13,6 +13,8 @@ export type Lot = components['schemas']['Lot'];
 export type ProductionResult = components['schemas']['ProductionResult'];
 export type MaterialConsumption = components['schemas']['MaterialConsumption'];
 export type DocumentIssueSummary = components['schemas']['DocumentIssueSummary'];
+export type ToolUsage = components['schemas']['ToolUsage'];
+export type CloseAdjustment = components['schemas']['WorkOrderCloseAdjustment'];
 
 const ALL_KEY = ['pop-work-history'] as const;
 
@@ -24,6 +26,8 @@ export const workHistoryKeys = {
   results: (workOrderId: number) => [...ALL_KEY, 'results', workOrderId] as const,
   inputs: (workOrderId: number) => [...ALL_KEY, 'inputs', workOrderId] as const,
   events: (workOrderId: number) => [...ALL_KEY, 'events', workOrderId] as const,
+  tools: (workOrderId: number) => [...ALL_KEY, 'tools', workOrderId] as const,
+  returns: (workOrderId: number) => [...ALL_KEY, 'returns', workOrderId] as const,
   issueSummary: (lotIds: readonly number[]) => [...ALL_KEY, 'issue-summary', ...lotIds] as const,
 };
 
@@ -145,6 +149,65 @@ export const useHistoryInputs = (
       );
 
       return { items: all.items, truncated: all.truncated };
+    },
+  });
+};
+
+/** 「툴 사용」 탭 — 이 작업지시에 입력한 툴 사용실적 전부(P-05-01 에서 입력한 것). */
+export const useHistoryToolUsages = (
+  workOrderId: number | null,
+  enabled: boolean,
+): UseQueryResult<AllRows<ToolUsage>> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: workHistoryKeys.tools(workOrderId ?? 0),
+    enabled: enabled && workOrderId !== null,
+    queryFn: async () => {
+      if (workOrderId === null) throw new Error('작업지시가 없으면 조회하지 않습니다.');
+
+      const all = await fetchAllPages(async (page, size) => {
+        const data = await runRequest(() =>
+          client.GET('/maintenance/tool-usages', {
+            params: { query: { workOrderId, workHistory: true, page, size } },
+          }),
+        );
+
+        return {
+          items: data.items,
+          page: data.page ?? { page, size, total: data.totalCount ?? data.items.length },
+        };
+      });
+
+      return { items: all.items, truncated: all.truncated };
+    },
+  });
+};
+
+/**
+ * 「반납」 탭 — 이 작업지시에서 반납 처리한 자재(P-02-16). 같은 조회가 관리웹 최종 마감의 폐기 · 채움 · 투입 확인도
+ * 함께 주므로 현장 반납만 남긴다. 취소한 줄도 남긴다(흐리게 보인다).
+ */
+export const useHistoryReturns = (
+  workOrderId: number | null,
+  enabled: boolean,
+): UseQueryResult<CloseAdjustment[]> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: workHistoryKeys.returns(workOrderId ?? 0),
+    enabled: enabled && workOrderId !== null,
+    queryFn: async () => {
+      const data = await runRequest(() =>
+        client.GET('/production/work-orders/{workOrderId}/close-adjustments', {
+          params: {
+            path: { workOrderId: workOrderId ?? 0 },
+            query: { workHistory: true, kind: 'FIELD_RETURN' },
+          },
+        }),
+      );
+
+      return data.items.filter((row) => row.kind === 'FIELD_RETURN');
     },
   });
 };

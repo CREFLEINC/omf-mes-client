@@ -5,7 +5,9 @@ import { GoodsIssueQrScreen } from '../screens/goods-issue-qr/screen';
 import { MaterialInputScanScreen } from '../screens/material-input-scan/screen';
 import { PopLocationLabelScreen } from '../screens/pop-location-label/screen';
 import { PopDirectLotLabelScreen } from '../screens/pop-direct-lot-label/screen';
+import { PopInspectionHistoryScreen } from '../screens/pop-inspection-history/screen';
 import { PopLabelHistoryScreen } from '../screens/pop-label-history/screen';
+import { PopShipmentHistoryScreen } from '../screens/pop-shipment-history/screen';
 import { PopStockInquiryScreen } from '../screens/pop-stock-inquiry/screen';
 import { PopWorkHistoryScreen } from '../screens/pop-work-history/screen';
 import { PopMaterialLotLabelScreen } from '../screens/pop-material-lot-label/screen';
@@ -254,6 +256,18 @@ export const popRoutes: RouteObject[] = [
    * ⚠ **진입에 질의 문자열이 없다** — 최근 7일로 시작한다.
    */
   { path: '/pop/label-history', element: <PopLabelHistoryScreen /> },
+  /*
+   * P-04-09 — 출하 이력(사용자 결정 2026-12-09 · 2차). 출하를 마친 전표를 기간으로 찾아 고객 · 품목 · LOT 을 본다.
+   *
+   * ⚠ **진입에 질의 문자열이 없다** — 최근 7일로 시작한다.
+   */
+  { path: '/pop/shipment-history', element: <PopShipmentHistoryScreen /> },
+  /*
+   * P-04-10 — 검사 이력(사용자 결정 2026-12-09 · 2차). 출하검사에서 판정한 의뢰를 기간으로 찾아 LOT 별 판정을 본다.
+   *
+   * ⚠ **진입에 질의 문자열이 없다** — 최근 7일로 시작한다.
+   */
+  { path: '/pop/inspection-history', element: <PopInspectionHistoryScreen /> },
   /*
    * P-04-06 — OQC 출하검사 판정(omf-all-around#109 · 설계보다 앞선 화면, 서버 장부 P-80).
    * 관리웹 W-04-03 과 같은 판정을 현장 단말에서 낸다. 화면 코드도 사용자 결정으로 부여했다.

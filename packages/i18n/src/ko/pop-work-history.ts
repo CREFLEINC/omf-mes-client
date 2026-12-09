@@ -68,6 +68,8 @@ export const popWorkHistory = {
     results: '실적',
     inputs: '자재 투입',
     events: '작업 기록',
+    tools: '툴 사용',
+    returns: '반납',
   },
 
   lots: {
@@ -117,6 +119,30 @@ export const popWorkHistory = {
     worker: '작업자',
     cancelled: '취소',
     empty: '투입된 자재가 없습니다.',
+  },
+
+  /** 「툴 사용」 탭 — 이 작업지시에 입력한 툴 사용실적(P-05-01). */
+  tools: {
+    label: '툴 사용 목록',
+    no: 'No.',
+    occurredAt: '입력 일시',
+    moldCode: '금형 코드',
+    shotCount: '타발수',
+    worker: '작업자',
+    empty: '툴 사용실적이 없습니다.',
+  },
+
+  /** 「반납」 탭 — 이 작업지시에서 반납 처리한 자재(P-02-16). 취소한 줄은 흐리게 보인다. */
+  returns: {
+    label: '반납 목록',
+    no: 'No.',
+    createdAt: '반납 일시',
+    itemCode: '품목 코드',
+    itemName: '품목명',
+    lotNo: 'LOT No.',
+    qty: '수량',
+    worker: '작업자',
+    empty: '반납한 자재가 없습니다.',
   },
 
   events: {

@@ -62,6 +62,8 @@ export const popWorkHistory = {
     results: 'Sản lượng',
     inputs: 'Nạp vật tư',
     events: 'Nhật ký',
+    tools: 'Dùng khuôn',
+    returns: 'Trả lại',
   },
 
   lots: {
@@ -111,6 +113,28 @@ export const popWorkHistory = {
     worker: 'Công nhân',
     cancelled: 'Đã hủy',
     empty: 'Chưa nạp vật tư.',
+  },
+
+  tools: {
+    label: 'Danh sách dùng khuôn',
+    no: 'No.',
+    occurredAt: 'Thời điểm nhập',
+    moldCode: 'Mã khuôn',
+    shotCount: 'Số lần dập',
+    worker: 'Công nhân',
+    empty: 'Không có kết quả dùng khuôn.',
+  },
+
+  returns: {
+    label: 'Danh sách trả lại',
+    no: 'No.',
+    createdAt: 'Thời điểm trả',
+    itemCode: 'Mã hàng',
+    itemName: 'Tên hàng',
+    lotNo: 'LOT No.',
+    qty: 'Số lượng',
+    worker: 'Công nhân',
+    empty: 'Không có vật tư trả lại.',
   },
 
   events: {

@@ -59,9 +59,13 @@ import {
   useHistoryInputs,
   useHistoryLots,
   useHistoryResults,
+  useHistoryReturns,
+  useHistoryToolUsages,
   useHistoryWorkOrders,
   useLotIssueSummary,
+  type CloseAdjustment,
   type MaterialConsumption,
+  type ToolUsage,
   type WorkOrder,
 } from './queries';
 import { useLotReprint, type ReprintLot, type ReprintResult } from './reprint';
@@ -70,7 +74,7 @@ import './uniform.css';
 
 const t = messages.popWorkHistory;
 
-type HistoryTab = 'lots' | 'results' | 'inputs' | 'events';
+type HistoryTab = 'lots' | 'results' | 'inputs' | 'tools' | 'returns' | 'events';
 
 const LIST_FALLBACK = 6;
 
@@ -198,6 +202,8 @@ export const PopWorkHistoryScreen = () => {
           formatBaseQty(selected.progress.defectQty ?? 0, uom.labelOf(selected.uomId)),
         );
   const events = useHistoryEvents(workOrderId, closedNote, tab === 'events');
+  const tools = useHistoryToolUsages(workOrderId, tab === 'tools');
+  const returns = useHistoryReturns(workOrderId, tab === 'returns');
 
   const summary = useMemo(
     () =>
@@ -449,6 +455,8 @@ export const PopWorkHistoryScreen = () => {
                     { value: 'lots', label: t.tabs.lots, disabled: isBusy },
                     { value: 'results', label: t.tabs.results, disabled: isBusy },
                     { value: 'inputs', label: t.tabs.inputs, disabled: isBusy },
+                    { value: 'tools', label: t.tabs.tools, disabled: isBusy },
+                    { value: 'returns', label: t.tabs.returns, disabled: isBusy },
                     { value: 'events', label: t.tabs.events, disabled: isBusy },
                   ]}
                 />
@@ -492,6 +500,20 @@ export const PopWorkHistoryScreen = () => {
                   rows={inputs.data?.items ?? []}
                   isPending={inputs.isPending}
                   isError={inputs.isError}
+                />
+              ) : tab === 'tools' ? (
+                <ToolTable
+                  key={`tools-${String(selected.workOrderId)}`}
+                  rows={tools.data?.items ?? []}
+                  isPending={tools.isPending}
+                  isError={tools.isError}
+                />
+              ) : tab === 'returns' ? (
+                <ReturnTable
+                  key={`returns-${String(selected.workOrderId)}`}
+                  rows={returns.data ?? []}
+                  isPending={returns.isPending}
+                  isError={returns.isError}
                 />
               ) : (
                 <EventTable
@@ -1021,6 +1043,176 @@ const eventToneOf = (typeCode: string): PuChipTone =>
     : typeCode === 'STOP' || typeCode === 'FORCE_END' || typeCode === 'CONTROL_OVERRIDE'
       ? 'warn'
       : 'idle';
+
+const ToolTable = ({
+  rows,
+  isPending,
+  isError,
+}: {
+  rows: readonly ToolUsage[];
+  isPending: boolean;
+  isError: boolean;
+}) => {
+  const sorted = useMemo(
+    () =>
+      [...rows]
+        .sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt))
+        .map((row, index) => ({ ...row, no: index + 1 })),
+    [rows],
+  );
+  const { fitRef, page } = useTablePage(sorted, 'tools');
+
+  if (isError || isPending || rows.length === 0) {
+    return (
+      <div className="pwh-table">
+        <TableState
+          isPending={isPending}
+          isError={isError}
+          isEmpty={rows.length === 0}
+          empty={t.tools.empty}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div ref={fitRef} className="pwh-table" role="group" aria-label={t.tools.label}>
+        <div className="pu-table-wrap">
+          <table className="pu-table">
+            <thead>
+              <tr>
+                <th className="fit mid">{t.tools.no}</th>
+                <th className="fit mid">{t.tools.occurredAt}</th>
+                <th className="mid">{t.tools.moldCode}</th>
+                <th className="fit mid">{t.tools.shotCount}</th>
+                <th className="mid">{t.tools.worker}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {page.items.map((row) => {
+                const worker =
+                  workerText(row.recordedByWorkerName, row.recordedByWorkerNo) ?? t.none;
+
+                return (
+                  <tr key={row.toolUsageId}>
+                    <td className="fit mid">{row.no}</td>
+                    <td className="fit mid">{at(row.occurredAt)}</td>
+                    <td>
+                      <span className="pu-mono">{row.moldCode ?? t.none}</span>
+                    </td>
+                    <td className="fit num">{formatQty(row.shotCount)}</td>
+                    <td title={worker}>{worker}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div className="pwh-foot">
+        <PuPager
+          label={t.tools.label}
+          total={page.total}
+          page={page.page}
+          pages={page.pages}
+          onPage={page.setPage}
+        />
+      </div>
+    </>
+  );
+};
+
+const ReturnTable = ({
+  rows,
+  isPending,
+  isError,
+}: {
+  rows: readonly CloseAdjustment[];
+  isPending: boolean;
+  isError: boolean;
+}) => {
+  const sorted = useMemo(
+    () =>
+      [...rows]
+        .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
+        .map((row, index) => ({ ...row, no: index + 1 })),
+    [rows],
+  );
+  const { fitRef, page } = useTablePage(sorted, 'returns');
+
+  if (isError || isPending || rows.length === 0) {
+    return (
+      <div className="pwh-table">
+        <TableState
+          isPending={isPending}
+          isError={isError}
+          isEmpty={rows.length === 0}
+          empty={t.returns.empty}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div ref={fitRef} className="pwh-table" role="group" aria-label={t.returns.label}>
+        <div className="pu-table-wrap">
+          <table className="pu-table">
+            <thead>
+              <tr>
+                <th className="fit mid">{t.returns.no}</th>
+                <th className="fit mid">{t.returns.createdAt}</th>
+                <th className="fit mid">{t.returns.itemCode}</th>
+                <th className="mid pwh-wide">{t.returns.itemName}</th>
+                <th className="mid">{t.returns.lotNo}</th>
+                <th className="fit mid">{t.returns.qty}</th>
+                <th className="mid">{t.returns.worker}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {page.items.map((row) => {
+                const worker = row.workerName ?? row.createdByName ?? t.none;
+
+                return (
+                  <tr
+                    key={row.adjustmentId}
+                    className={row.cancelledAt === undefined ? undefined : 'is-dim'}
+                  >
+                    <td className="fit mid">{row.no}</td>
+                    <td className="fit mid">{at(row.createdAt)}</td>
+                    <td className="fit">
+                      <span className="pu-mono">{row.itemCode}</span>
+                    </td>
+                    <td className="pwh-wide" title={row.itemName}>
+                      <b>{row.itemName}</b>
+                    </td>
+                    <td className="pwh-lotcol">
+                      <LotNoText lotNo={row.lotNo} />
+                    </td>
+                    <td className="fit num">
+                      {row.qty === undefined ? t.none : formatBaseQty(row.qty, row.uomCode ?? null)}
+                    </td>
+                    <td title={worker}>{worker}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div className="pwh-foot">
+        <PuPager
+          label={t.returns.label}
+          total={page.total}
+          page={page.page}
+          pages={page.pages}
+          onPage={page.setPage}
+        />
+      </div>
+    </>
+  );
+};
 
 const EventTable = ({
   rows,
