@@ -125,6 +125,7 @@ export const ResultDrawer = ({
           inspectedAt: full.data.inspectedAt ?? editing.inspectedAt,
           overallJudgmentCode: full.data.overallJudgmentCode,
           remarks: full.data.remarks ?? '',
+          defects: full.data.defects,
           measured: measurements.data ?? [],
         };
 

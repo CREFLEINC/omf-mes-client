@@ -65,6 +65,7 @@ export const CodeFormPane = ({
   const nameId = useId();
   const nameKoId = useId();
   const nameViId = useId();
+  const dispositionId = useId();
   const codeLocked = codeLockReason !== null;
 
   const parentError = fieldErrors.parentId;
@@ -189,6 +190,25 @@ export const CodeFormPane = ({
             maxLength={200}
           />
         </div>
+
+        {/* 처분 유형(재작업 가능 · 폐기) — 불량코드만. 목록 · 조회 칸에는 있었으나 고칠 칸이 없었다(12-09). */}
+        {adapter.hasDisposition && (
+          <div className="field-cell">
+            {fieldLabel(dispositionId, t.fields.disposition, false)}
+            <Select
+              id={dispositionId}
+              options={[
+                { value: '', label: t.values.dispositionNone },
+                { value: 'REWORKABLE', label: t.values.disposition.REWORKABLE },
+                { value: 'SCRAP', label: t.values.disposition.SCRAP },
+              ]}
+              value={values.disposition}
+              onChange={(value) =>
+                onChange({ disposition: value as CodeFormValues['disposition'] })
+              }
+            />
+          </div>
+        )}
 
         {/* 상위 대분류는 줄 전체 폭(사용자 시안 · #209). */}
         <div className="field-cell defect-cause-form-wide">

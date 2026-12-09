@@ -14,9 +14,21 @@ import type {
   InspectionResultSummaryForward,
 } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useReducer, useState } from 'react';
 
+import { useApiClient } from '../../patterns/api-context';
+import {
+  DefectReasonRows,
+  hasIncompleteDefectRow,
+  sameDefectRows,
+  toDefectInputs,
+  toDefectRows,
+  useDefectChoices,
+  type DefectRowDraft,
+} from '../../patterns/defect-reason-rows';
 import { FitLine } from '../../patterns/fit-line';
+import { runRequest } from '../../patterns/request';
 import { InfoTip } from '../../patterns/info-tip';
 import { InspectionGuideNotice } from '../../patterns/inspection-guide';
 import { SaveErrorBanner } from '../../patterns/master';
@@ -112,6 +124,22 @@ export interface ShipmentResultDrawerProps {
  * 판정 변경 사유를 받지 않는다). 검사 수량은 서버가 매칭한 피킹 LOT 수량의 합으로 채우므로 읽기 전용으로 보인다.
  * 결과는 작성중으로 쌓이고 출하 완료 때 확정된다. 시리얼은 결과를 더할 때만(서버가 작성중 저장에서 받는다).
  */
+/** 결과 상세 — 저장된 불합격 사유(`defects`)를 읽는다. 새로 더할 때는 부르지 않는다. */
+const useStoredResult = (resultId: number | null) => {
+  const { client } = useApiClient();
+  return useQuery({
+    queryKey: ['oqc-shipment', 'result', resultId ?? 0] as const,
+    enabled: resultId !== null,
+    staleTime: 0,
+    queryFn: () =>
+      runRequest(() =>
+        client.GET('/quality/inspection-results/{inspectionResultId}', {
+          params: { path: { inspectionResultId: resultId ?? 0 } },
+        }),
+      ),
+  });
+};
+
 export const ShipmentResultDrawer = (props: ShipmentResultDrawerProps) => {
   const { inspectionRequestId, editing, seqNo, onClose, onSaved, planVersionId } = props;
   const resultId = editing?.inspectionResultId ?? null;
@@ -121,6 +149,8 @@ export const ShipmentResultDrawer = (props: ShipmentResultDrawerProps) => {
   const plan = useInspectionPlan(version.data?.inspectionPlanId ?? null);
   const drawings = useDrawings(versionId);
   const measured = useMeasurements(versionId === null ? null : resultId);
+  /* 고칠 결과의 불합격 사유(서버 #1280) — 결과 요약에는 이름만 실려 상세를 한 번 읽는다. */
+  const storedResult = useStoredResult(resultId);
   const save = useSaveShipmentResult(inspectionRequestId, () => onSaved(seqNo, editing !== null));
 
   const [dirty, setDirty] = useState(false);
@@ -134,9 +164,12 @@ export const ShipmentResultDrawer = (props: ShipmentResultDrawerProps) => {
 
   const title = editing === null ? d.addTitle(seqNo) : d.editTitle(seqNo);
   const loading =
-    versionId !== null &&
-    (version.isPending || specs.isPending || (resultId !== null && measured.isPending));
-  const failed = versionId !== null && (version.isError || specs.isError || measured.isError);
+    (versionId !== null &&
+      (version.isPending || specs.isPending || (resultId !== null && measured.isPending))) ||
+    (resultId !== null && storedResult.isPending);
+  const failed =
+    (versionId !== null && (version.isError || specs.isError || measured.isError)) ||
+    storedResult.isError;
 
   return (
     <>
@@ -162,6 +195,7 @@ export const ShipmentResultDrawer = (props: ShipmentResultDrawerProps) => {
             planLabel={plan.data?.inspectionPlanCode ?? '-'}
             drawings={drawings.data ?? []}
             measured={resultId === null ? [] : (measured.data ?? [])}
+            storedDefects={storedResult.data?.defects ?? []}
             save={save}
             onDirtyChange={setDirty}
             onCancel={requestClose}
@@ -206,6 +240,8 @@ interface FormProps extends ShipmentResultDrawerProps {
   planLabel: string;
   drawings: { attachmentId: number; blob: Blob }[];
   measured: readonly Measured[];
+  /** 고칠 결과에 저장된 불합격 사유 — 새로 더하면 빈 배열. */
+  storedDefects: readonly { defectCodeId: number; defectQty: number; defectDescription?: string }[];
   save: ReturnType<typeof useSaveShipmentResult>;
   onDirtyChange: (dirty: boolean) => void;
   onCancel: () => void;
@@ -227,6 +263,7 @@ const ShipmentResultForm = ({
   planLabel,
   drawings,
   measured,
+  storedDefects,
   save,
   onDirtyChange,
   onCancel,
@@ -249,6 +286,9 @@ const ShipmentResultForm = ({
   const initialReason = editing?.reinspectionReasonCode ?? null;
   const [reason, setReason] = useState<string | null>(initialReason);
   const [serialRows, setSerialRows] = useState<SerialRow[]>([]);
+  /* 불합격 사유(사용자 결정 2026-12-09 · 서버 #1280) — 불합격 판정일 때만 보이고 싣는다. 합계는 맞추지 않는다. */
+  const [initialDefects] = useState(() => toDefectRows(storedDefects));
+  const [defectRows, setDefectRows] = useState<DefectRowDraft[]>(initialDefects);
   const [planOpen, setPlanOpen] = useState(false);
   const inspectedAtId = useId();
   const inspectedQtyId = useId();
@@ -307,6 +347,8 @@ const ShipmentResultForm = ({
   const suggested = noPlan ? null : suggestedJudgmentOf(input);
   const rejectedQty = rejectedQtyOf(input);
   const overall = chosen ?? suggested;
+  const rejected = overall === 'REJECTED';
+  const defectChoices = useDefectChoices(version?.inspectionPlanVersionId ?? null, rejected);
 
   const [inspectedDate = '', inspectedTimeRaw = ''] = form.inspectedAt.split('T');
   const inspectedTime = inspectedTimeRaw.slice(0, 5);
@@ -343,6 +385,7 @@ const ShipmentResultForm = ({
     matchDirty ||
     reason !== initialReason ||
     chosen !== initialChosen ||
+    !sameDefectRows(defectRows, initialDefects) ||
     serialRows.length > 0;
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
@@ -360,6 +403,7 @@ const ShipmentResultForm = ({
     /* 기준 항목이 있으면 필수 항목이 다 차 자동 판정이 나와야 한다 — 판정만 골라 제출하지 못한다. */
     (suggested === null && !noPlan) ||
     manualUnjudged.length > 0 ||
+    (rejected && hasIncompleteDefectRow(defectRows)) ||
     (needsReason && reason === null);
 
   const submit = () => {
@@ -375,6 +419,14 @@ const ShipmentResultForm = ({
       /* 검사 기준 · 항목이 없으면 싣지 않는다 — 서버가 그대로 둔다(고칠 때 빈 배열은 저장된 측정치를 지운다). */
       measurements: specs.length === 0 ? undefined : measurementsOf(inspectedAt),
       serials: toSerialInputs(serialRows),
+      /*
+       * 불합격이고 줄을 고쳤을 때만 싣는다(빈 배열이면 지움) — 안 실으면 서버가 그대로 둔다. 판정을 불합격이 아닌 값으로 고치면
+       * 서버가 남은 기록을 지운다.
+       */
+      defects:
+        overall === 'REJECTED' && !sameDefectRows(defectRows, initialDefects)
+          ? toDefectInputs(defectRows)
+          : undefined,
       editing:
         editing === null
           ? null
@@ -387,6 +439,7 @@ const ShipmentResultForm = ({
   const clearForm = () => {
     change(emptyForm(form.inspectedAt));
     setChosen(null);
+    setDefectRows([]);
   };
 
   /* 규칙 오류는 칸 옆에 문구로 — 나머지만 띠로(서버 원문을 삼키지 않는다). */
@@ -593,6 +646,18 @@ const ShipmentResultForm = ({
               )}
             </div>
           </section>
+
+          {rejected && (
+            <section className="iqc-result-sec">
+              <DefectReasonRows
+                choices={defectChoices}
+                rows={defectRows}
+                onChange={setDefectRows}
+                disabled={save.isSaving}
+                uomCode={uomCode}
+              />
+            </section>
+          )}
 
           {/* 시리얼별 OK/NG — 출하 검사에만 있다. 고침(PUT)은 시리얼을 받지 않아 더할 때만. */}
           {editing === null ? (

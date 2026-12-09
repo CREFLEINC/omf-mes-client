@@ -1028,6 +1028,8 @@ describe('DefectCauseCodeScreen — 수정 저장', () => {
       nameKo: null,
       nameVi: null,
       parentDefectCodeId: null,
+      // 처분 유형도 전체 치환이라 비운 칸은 null 로 보낸다(12-09).
+      dispositionTypeCode: null,
       processId: 3001,
     });
   });
@@ -1717,6 +1719,7 @@ describe.each(CODE_TABS.map((definition) => [definition.adapter.labels.tab, defi
         nameKo: null,
         nameVi: null,
         [editFields.parentId]: null,
+        dispositionTypeCode: null,
         processId: PRESERVED_PROCESS_ID,
       });
     });

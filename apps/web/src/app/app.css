@@ -751,6 +751,22 @@ dialog.inspection-standard-plan-edit-dialog
   background: var(--primary);
 }
 
+/* 대분류 줄(12-09) — 일부만 매핑되면 테두리만 파랑, 「−」 표시. */
+.defect-mapping-toggle[aria-pressed='mixed'] {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* 대분류 줄은 옅은 바탕 · 굵게, 상세 줄은 한 단 들여 쓴다. */
+.defect-mapping-table .defect-mapping-group :is(th, td) {
+  background: var(--surface-container-low);
+}
+
+.defect-mapping-box tbody .defect-mapping-child th {
+  padding-inline-start: calc(var(--space-6) + var(--space-5));
+  font-weight: 400;
+}
+
 .defect-mapping-toggle:disabled {
   cursor: progress;
   opacity: 0.6;
@@ -1542,6 +1558,55 @@ h2:has(> .inspection-standard-dialog-title) {
 /* 운영 조건(사용자 결정 2026-12-07) — 제목 줄 [수정] · [취소][저장]은 오른쪽 끝. */
 .inspection-standard-version-settings-block > .detail-section-head {
   justify-content: space-between;
+}
+
+/* 검사 기준 불량코드(12-09) — 제목 · 개수 · 오른쪽 [수정]. 목록은 대분류 | 상세 코드들 격자 표. */
+.inspection-standard-defect-codes > .detail-section-head {
+  gap: var(--space-2);
+}
+
+.inspection-standard-defect-count {
+  color: var(--on-surface-muted);
+  font: var(--type-label-md);
+}
+
+.inspection-standard-defect-edit {
+  margin-left: auto;
+}
+
+.inspection-standard-defect-empty {
+  margin: 0;
+  color: var(--on-surface-muted);
+  font: var(--type-body-sm);
+}
+
+/* 고르기 창 — 대분류마다 머리 체크 한 줄, 그 아래 상세 체크가 옆으로 흐른다. */
+.inspection-standard-defect-pick {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.inspection-standard-defect-pick-group {
+  margin: 0;
+  padding: 0 0 var(--space-3);
+  border: 0;
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.inspection-standard-defect-pick-group:last-child {
+  border-bottom: 0;
+}
+
+.inspection-standard-defect-pick-group > legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.inspection-standard-defect-pick-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-2) 0 0 var(--space-6);
 }
 
 /* 검사 생략 안내 — 제목 바로 오른쪽, 글 길이만큼(omf-all-around#482). */
@@ -52602,3 +52667,51 @@ tr.row-drag-drop-after > td {
   gap: 2px;
   font: var(--type-label-md);
 }
+
+/* 불합격 사유 줄(12-09) — IQC · 출하 OQC 결과 입력. 머리 줄: 제목 · 안내 · 오른쪽 [+ 불량], 줄: 코드 · 수량 · 내용 · 휴지통. */
+.defect-reason {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.defect-reason-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.defect-reason-head > h4 {
+  margin: 0;
+  font: var(--type-title-sm);
+}
+
+.defect-reason-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--on-surface-muted);
+  font: var(--type-body-sm);
+}
+
+.defect-reason-add {
+  margin-left: auto;
+}
+
+.defect-reason-rows {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.defect-reason-row {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1.4fr) 8rem minmax(8rem, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.defect-reason-uom {
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+}
+

@@ -263,6 +263,19 @@ export const inspectionStandard = {
     rohsLabel: 'RoHS',
     activeLabel: '사용 유무',
   },
+  /** 기준의 불량코드 목록(사용자 결정 2026-12-09 · 서버 #1278) — IQC · OQC 결과 입력이 이 목록에서 고른다. 버전과 따로 바뀐다. */
+  defectCodes: {
+    title: '불량코드',
+    count: (count: number): string => `${String(count)}개`,
+    empty: '등록된 불량코드가 없습니다. 결과 입력에서는 전체 불량코드가 표시됩니다.',
+    edit: '수정',
+    /** 버전 띠 [수정]과 구분하는 접근 이름 */
+    editLabel: '불량코드 수정',
+    dialogTitle: '불량코드 선택',
+    picked: (count: number): string => `${String(count)}개 선택`,
+    inactive: '사용 중지',
+    pickAll: (group: string): string => `${group} 모두 선택`,
+  },
   /* 상세 카드의 버전 구획(omf-all-around#196) — 버전 고르기 · 요약 · 탭(검사 항목 / 버전 설정 / 이력). */
   versionSection: {
     /** 버전 설정 이름 | 값 표의 제목(사용자 결정 2026-12-07 시안 B). */

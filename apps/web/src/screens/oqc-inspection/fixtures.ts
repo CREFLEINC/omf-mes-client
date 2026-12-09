@@ -101,6 +101,7 @@ export const queueResponse = (
 export const confirmedRound: InspectionResultResponse = {
   inspectionResultId: 9101,
   inspectionResultNo: 'IRS-OQC-0001',
+  defects: [],
   inspectionRequestId: waitingRequest.inspectionRequestId,
   inspectionRound: 1,
   inspectedQty: 500,

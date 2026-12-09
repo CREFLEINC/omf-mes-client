@@ -33,6 +33,7 @@ const filters: InspectionInsightFilters = {
 const row = (id: number, no: string): components['schemas']['InspectionResult'] => ({
   inspectionResultId: id,
   inspectionResultNo: `SAMPLE-RESULT-${id}`,
+  defects: [],
   inspectionRequestId: 900 + id,
   inspectionRequestNo: no,
   inspectionTypeCode: 'IQC',

@@ -218,6 +218,8 @@ export interface InspectionResultRound {
   inspectedAt: string;
   /** 판 번호 — 연 회차를 고칠 때 잠금 토큰(`If-Match`). 그사이 다른 사람이 고쳤으면 서버가 막는다(#247). */
   versionNo: number;
+  /** 불합격 사유(서버 #1280) — 임시 저장한 회차를 다시 열 때 줄을 채운다. 옛 응답은 싣지 않아 빈 배열. */
+  defects: { defectCodeId: number; defectQty: number; defectDescription?: string | null }[];
 }
 
 export const toInspectionResultRound = (item: InspectionResultResponse): InspectionResultRound => ({
@@ -234,6 +236,11 @@ export const toInspectionResultRound = (item: InspectionResultResponse): Inspect
   remarks: item.remarks ?? '',
   inspectedAt: item.inspectedAt,
   versionNo: item.versionNo ?? 0,
+  defects: (item.defects ?? []).map((defect) => ({
+    defectCodeId: defect.defectCodeId,
+    defectQty: defect.defectQty,
+    defectDescription: defect.defectDescription ?? null,
+  })),
 });
 
 /**

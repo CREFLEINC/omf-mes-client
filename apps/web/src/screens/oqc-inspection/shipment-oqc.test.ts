@@ -160,6 +160,33 @@ describe('결과 저장 몸통', () => {
     });
   });
 
+  it('불합격 사유는 더할 때 있을 때만, 고칠 때는 실으면 통째로 바꾼다(빈 배열 = 지움 · 서버 #1280)', () => {
+    const defects = [{ defectCodeId: 101, defectQty: 2, defectDescription: '윗면' }];
+    const base = {
+      judgmentCode: 'REJECTED',
+      matchedLotIds: [7004],
+      reinspectionReasonCode: null,
+      inspectedAt: '2026-11-18T03:00:00.000Z',
+    };
+    expect(
+      toShipmentResultBody({ ...base, inspectionRequestId: 4201, uomId: 10, serials: [], defects })
+        .defects,
+    ).toEqual(defects);
+    expect(
+      toShipmentResultBody({
+        ...base,
+        inspectionRequestId: 4201,
+        uomId: 10,
+        serials: [],
+        defects: [],
+      }),
+    ).not.toHaveProperty('defects');
+    expect(toShipmentResultUpdateBody({ ...base, defects: [] }).defects).toEqual([]);
+    expect(toShipmentResultUpdateBody({ ...base, judgmentCode: 'ACCEPTED' })).not.toHaveProperty(
+      'defects',
+    );
+  });
+
   it('US3-3 재검 사유 · 시리얼은 있을 때만 싣는다', () => {
     const body = toShipmentResultBody({
       inspectionRequestId: 4201,

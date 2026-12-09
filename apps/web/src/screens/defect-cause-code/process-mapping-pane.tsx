@@ -1,8 +1,8 @@
 import { AlertBanner, Button, EmptyState, Icon, SkeletonText, useToast } from '@crefle/web-ui';
-import type { ApiClient, components } from '@omf-mes/api-client';
+import { createIdempotencyKey, type ApiClient, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { useId, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useId, useMemo, useState, type ReactNode } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
@@ -47,6 +47,17 @@ interface MappingToggle {
   processId: number;
   intent: 'assign' | 'revoke';
 }
+
+/**
+ * 한 번 누름에 바꿀 칸들 — 상세 줄은 한 칸, 대분류 줄은 그 아래 상세 코드 여러 칸(사용자 결정 2026-12-09).
+ * 서버는 상세 코드 단위 API 만 있어 한 칸씩 차례로 보낸다.
+ */
+interface MappingBatch {
+  toggles: MappingToggle[];
+}
+
+/** 대분류 줄 칸의 상태 — 아래 상세 코드가 모두 · 일부 · 하나도 매핑 안 됨. */
+type GroupState = 'all' | 'some' | 'none';
 
 const toToggleResult = <T,>(result: {
   data?: T;
@@ -154,11 +165,21 @@ export const ProcessMappingPane = () => {
     [defects, mappingQueries],
   );
 
-  const write = useMasterWrite<MappingToggle, DefectCodeProcess | null>({
-    request: (input, headers) =>
-      input.intent === 'assign'
-        ? assignMapping(client, input, headers['Idempotency-Key'])
-        : revokeMapping(client, input, headers['Idempotency-Key']),
+  const write = useMasterWrite<MappingBatch, DefectCodeProcess | null>({
+    /* 차례로 보내고 처음 실패에서 멈춘다 — 앞서 바뀐 칸은 다시 받은 표에 그대로 보인다. 첫 칸은 훅의 키, 나머지는 칸마다 새 키. */
+    request: async ({ toggles }, headers) => {
+      let last: ApiCallResult<DefectCodeProcess | null> | null = null;
+      for (const [index, toggle] of toggles.entries()) {
+        const key = index === 0 ? headers['Idempotency-Key'] : createIdempotencyKey();
+        last =
+          toggle.intent === 'assign'
+            ? await assignMapping(client, toggle, key)
+            : await revokeMapping(client, toggle, key);
+        if (!last.response.ok) return last;
+      }
+      if (last === null) throw new Error('empty mapping batch');
+      return last;
+    },
     etagPath: null,
     // 불량코드 탭 목록도 공정 조건으로 걸러 캐시하므로 함께 무효화한다(omf-all-around#388).
     invalidateKeys: [mappingKeys.all, defectCodeAdapter.keys.all],
@@ -303,10 +324,63 @@ export const ProcessMappingPane = () => {
      * 저장 뒤 연결 상태를 다시 받는 동안에도 막는다(#209 버그 수정) — 옛 상태로 같은 요청이 한 번 더 나갔다.
      */
     const isBusy = write.isSaving || mappingQueries.some((query) => query.isFetching);
+    const isAssigned = (defectCodeId: number, processId: number): boolean =>
+      mappedByDefect.get(defectCodeId)?.has(processId) === true;
     const toggle = (defectCodeId: number, processId: number): void => {
       if (isBusy) return;
-      const assigned = mappedByDefect.get(defectCodeId)?.has(processId) === true;
-      write.write({ defectCodeId, processId, intent: assigned ? 'revoke' : 'assign' });
+      write.write({
+        toggles: [
+          {
+            defectCodeId,
+            processId,
+            intent: isAssigned(defectCodeId, processId) ? 'revoke' : 'assign',
+          },
+        ],
+      });
+    };
+    /*
+     * 대분류 줄(사용자 결정 2026-12-09) — 줄에 보이는 상세 코드를 묶는다. 조회 조건으로 거른 코드만 바꾼다.
+     * 모두 매핑됐으면 모두 해제, 아니면 빠진 것만 매핑한다.
+     */
+    const groups: { id: number; code: string; name: string; children: typeof shownDefects }[] = [];
+    for (const defect of shownDefects) {
+      const parentId = defect.parentId ?? 0;
+      let group = groups.find((item) => item.id === parentId);
+      if (group === undefined) {
+        const category = categories.get(parentId);
+        group = {
+          id: parentId,
+          code: category?.code ?? '',
+          name: category?.name ?? t.groupHeaderOrphan,
+          children: [],
+        };
+        groups.push(group);
+      }
+      group.children.push(defect);
+    }
+    groups.sort((a, b) => a.code.localeCompare(b.code));
+    for (const group of groups) group.children.sort((a, b) => a.code.localeCompare(b.code));
+    const groupState = (children: typeof shownDefects, processId: number): GroupState => {
+      const count = children.filter((child) => isAssigned(child.id, processId)).length;
+      if (count === 0) return 'none';
+      return count === children.length ? 'all' : 'some';
+    };
+    const toggleGroup = (children: typeof shownDefects, processId: number): void => {
+      if (isBusy) return;
+      const revoke = groupState(children, processId) === 'all';
+      const toggles = children
+        .filter((child) => isAssigned(child.id, processId) === revoke)
+        .map((child): MappingToggle => ({
+          defectCodeId: child.id,
+          processId,
+          intent: revoke ? 'revoke' : 'assign',
+        }));
+      if (toggles.length > 0) write.write({ toggles });
+    };
+    const stateLabel: Record<GroupState, string> = {
+      all: t.mapping.assigned,
+      some: t.mapping.partial,
+      none: t.mapping.notAssigned,
     };
 
     content =
@@ -337,43 +411,70 @@ export const ProcessMappingPane = () => {
             </tr>
           </thead>
           <tbody>
-            {shownDefects.map((defect) => (
-              <tr key={defect.id}>
-                <th scope="row">
-                  <span className="defect-mapping-row">
-                    <span className="defect-mapping-row-code">{`${defect.code} · ${defect.name}`}</span>
-                    <span className="defect-mapping-row-parent">
-                      {categories.get(defect.parentId ?? 0)?.name ?? t.groupHeaderOrphan}
+            {groups.map((group) => (
+              <Fragment key={group.id}>
+                <tr className="defect-mapping-group">
+                  <th scope="row">
+                    <span className="defect-mapping-row-code">
+                      {group.code === '' ? group.name : `${group.code} · ${group.name}`}
                     </span>
-                  </span>
-                </th>
-                {shownProcesses.map((process) => {
-                  const assigned = mappedByDefect.get(defect.id)?.has(process.processId) === true;
-                  const label = `${defect.code} · ${process.processName} · ${
-                    assigned ? t.mapping.assigned : t.mapping.notAssigned
-                  }`;
-                  return (
-                    <td
-                      key={process.processId}
-                      aria-label={label}
-                      data-align="center"
-                      data-status={assigned ? 'success' : undefined}
-
-                      onClick={() => toggle(defect.id, process.processId)}
-                    >
-                      <button
-                        type="button"
-                        className="defect-mapping-toggle"
-                        aria-pressed={assigned}
+                  </th>
+                  {shownProcesses.map((process) => {
+                    const state = groupState(group.children, process.processId);
+                    const label = `${group.code} · ${process.processName} · ${stateLabel[state]}`;
+                    return (
+                      <td
+                        key={process.processId}
                         aria-label={label}
-                        disabled={isBusy}
+                        data-align="center"
+                        onClick={() => toggleGroup(group.children, process.processId)}
                       >
-                        {assigned && <Icon name="check" size={16} />}
-                      </button>
-                    </td>
-                  );
-                })}
-              </tr>
+                        <button
+                          type="button"
+                          className="defect-mapping-toggle"
+                          data-state={state}
+                          aria-pressed={state === 'all' ? true : state === 'some' ? 'mixed' : false}
+                          aria-label={label}
+                          disabled={isBusy}
+                        >
+                          {state === 'all' && <Icon name="check" size={16} />}
+                          {state === 'some' && <Icon name="remove" size={16} />}
+                        </button>
+                      </td>
+                    );
+                  })}
+                </tr>
+                {group.children.map((defect) => (
+                  <tr key={defect.id} className="defect-mapping-child">
+                    <th scope="row">{`${defect.code} · ${defect.name}`}</th>
+                    {shownProcesses.map((process) => {
+                      const assigned = isAssigned(defect.id, process.processId);
+                      const label = `${defect.code} · ${process.processName} · ${
+                        assigned ? t.mapping.assigned : t.mapping.notAssigned
+                      }`;
+                      return (
+                        <td
+                          key={process.processId}
+                          aria-label={label}
+                          data-align="center"
+                          data-status={assigned ? 'success' : undefined}
+                          onClick={() => toggle(defect.id, process.processId)}
+                        >
+                          <button
+                            type="button"
+                            className="defect-mapping-toggle"
+                            aria-pressed={assigned}
+                            aria-label={label}
+                            disabled={isBusy}
+                          >
+                            {assigned && <Icon name="check" size={16} />}
+                          </button>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </Fragment>
             ))}
           </tbody>
         </table>

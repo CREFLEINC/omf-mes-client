@@ -25,6 +25,7 @@ import { commonCode } from './common-code';
 import { conflict } from './conflict';
 import { dashboard } from './dashboard';
 import { defectCauseCode } from './defect-cause-code';
+import { defectReason } from './defect-reason';
 import { deviceRegistration } from './device-registration';
 import { disposalIssue } from './disposal-issue';
 import { dispositionDecision } from './disposition-decision';
@@ -198,6 +199,7 @@ export const vi: Translated<Messages> = {
   conflict,
   dashboard,
   defectCauseCode,
+  defectReason,
   deviceRegistration,
   disposalIssue,
   dispositionDecision,

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { defectCodeAdapter } from './adapters';
 import { defectCodeFixtures } from './fixtures';
+import type { CodeFormValues } from './types';
 import {
   defectToHierarchyCode,
   emptyCodeFormValues,
@@ -64,6 +65,7 @@ describe('emptyCodeFormValues', () => {
       nameKo: '',
       nameVi: '',
       parentId: '',
+      disposition: '',
     });
   });
 
@@ -74,18 +76,26 @@ describe('emptyCodeFormValues', () => {
 
 describe('isSameCodeValues', () => {
   it('세 값이 모두 같아야 같다고 본다', () => {
-    const values = { code: 'DF-10', name: '외관', nameKo: '', nameVi: '', parentId: '' };
+    const values: CodeFormValues = {
+      code: 'DF-10',
+      name: '외관',
+      nameKo: '',
+      nameVi: '',
+      parentId: '',
+      disposition: '',
+    };
 
     expect(isSameCodeValues(values, { ...values })).toBe(true);
     expect(isSameCodeValues(values, { ...values, name: '외관 불량' })).toBe(false);
     expect(isSameCodeValues(values, { ...values, parentId: '1001' })).toBe(false);
+    expect(isSameCodeValues(values, { ...values, disposition: 'SCRAP' })).toBe(false);
   });
 });
 
 describe('toWritePayload', () => {
   it('앞뒤 공백을 떼어 낸다 — 눈으로 구분되지 않는 다른 코드가 되면 안 된다', () => {
     const payload = toWritePayload(
-      { code: '  DF-10 ', name: ' 외관 ', nameKo: '', nameVi: '', parentId: '' },
+      { code: '  DF-10 ', name: ' 외관 ', nameKo: '', nameVi: '', parentId: '', disposition: '' },
       null,
     );
 
@@ -95,15 +105,19 @@ describe('toWritePayload', () => {
 
   it('상위가 비어 있으면 대분류다', () => {
     expect(
-      toWritePayload({ code: 'A', name: '가', nameKo: '', nameVi: '', parentId: '' }, null)
-        .parentId,
+      toWritePayload(
+        { code: 'A', name: '가', nameKo: '', nameVi: '', parentId: '', disposition: '' },
+        null,
+      ).parentId,
     ).toBeNull();
   });
 
   it('상위 문자열을 숫자로 옮긴다', () => {
     expect(
-      toWritePayload({ code: 'A', name: '가', nameKo: '', nameVi: '', parentId: '1001' }, null)
-        .parentId,
+      toWritePayload(
+        { code: 'A', name: '가', nameKo: '', nameVi: '', parentId: '1001', disposition: '' },
+        null,
+      ).parentId,
     ).toBe(1001);
   });
 
@@ -113,12 +127,16 @@ describe('toWritePayload', () => {
    */
   it('보존해야 할 공정 번호를 그대로 들고 간다', () => {
     expect(
-      toWritePayload({ code: 'A', name: '가', nameKo: '', nameVi: '', parentId: '' }, 3001)
-        .processId,
+      toWritePayload(
+        { code: 'A', name: '가', nameKo: '', nameVi: '', parentId: '', disposition: '' },
+        3001,
+      ).processId,
     ).toBe(3001);
     expect(
-      toWritePayload({ code: 'A', name: '가', nameKo: '', nameVi: '', parentId: '' }, null)
-        .processId,
+      toWritePayload(
+        { code: 'A', name: '가', nameKo: '', nameVi: '', parentId: '', disposition: '' },
+        null,
+      ).processId,
     ).toBeNull();
   });
 });

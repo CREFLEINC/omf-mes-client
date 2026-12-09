@@ -35,6 +35,7 @@ export const codeToFormValues = (code: HierarchyCode): CodeFormValues => ({
   nameKo: code.nameKo ?? '',
   nameVi: code.nameVi ?? '',
   parentId: code.parentId === null ? '' : String(code.parentId),
+  disposition: code.dispositionTypeCode ?? '',
 });
 
 /** 신규 등록 폼의 초기값. 「상세 추가」로 열면 고른 대분류가 상위로 채워진 채 시작한다. */
@@ -44,6 +45,7 @@ export const emptyCodeFormValues = (parentId = ''): CodeFormValues => ({
   nameKo: '',
   nameVi: '',
   parentId,
+  disposition: '',
 });
 
 /** 기준값과 현재 값의 비교. 「고친 것이 있는가」의 판정 근거다. */
@@ -52,7 +54,8 @@ export const isSameCodeValues = (a: CodeFormValues, b: CodeFormValues): boolean 
   a.name === b.name &&
   a.nameKo === b.nameKo &&
   a.nameVi === b.nameVi &&
-  a.parentId === b.parentId;
+  a.parentId === b.parentId &&
+  a.disposition === b.disposition;
 
 /** 쓰기 요청의 화면 쪽 표현. 계약 필드 이름으로 옮기는 것은 어댑터가 한다. */
 export interface CodeWritePayload {
@@ -62,6 +65,7 @@ export interface CodeWritePayload {
   nameKo: string | null;
   nameVi: string | null;
   parentId: number | null;
+  disposition: 'REWORKABLE' | 'SCRAP' | null;
   /** 화면에 입력칸이 없는 값. 수정에서만 채워 보낸다. */
   processId: number | null;
 }
@@ -82,6 +86,7 @@ export const toWritePayload = (
   nameKo: values.nameKo.trim() === '' ? null : values.nameKo.trim(),
   nameVi: values.nameVi.trim() === '' ? null : values.nameVi.trim(),
   parentId: values.parentId === '' ? null : Number(values.parentId),
+  disposition: values.disposition === '' ? null : values.disposition,
   processId: preservedProcessId,
 });
 
@@ -123,5 +128,7 @@ export const toServerFieldName = (
     case 'nameKo':
     case 'nameVi':
       return field;
+    case 'disposition':
+      return 'dispositionTypeCode';
   }
 };

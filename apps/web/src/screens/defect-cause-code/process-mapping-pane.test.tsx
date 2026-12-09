@@ -128,7 +128,16 @@ describe('DefectCauseCodeScreen — 공정 매핑', () => {
     expect(await screen.findByRole('columnheader', { name: /사출\s*OP-INJ/ })).toBeInTheDocument();
     expect(screen.getByRole('grid', { name: '공정별 상세 불량코드 매핑' })).toBeInTheDocument();
     expect(screen.getByRole('rowheader', { name: /DF-11 · 스크래치/ })).toBeInTheDocument();
-    expect(screen.queryByRole('rowheader', { name: /DF-10 · 외관/ })).not.toBeInTheDocument();
+    // 대분류는 상세 줄 위 묶음 줄로 선다 — 칸은 아래 상세의 매핑 상태(모두 · 일부 · 없음)를 보인다(12-09).
+    expect(screen.getByRole('rowheader', { name: 'DF-10 · 외관' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'DF-10 · 사출 · 일부 매핑됨' })).toHaveAttribute(
+      'aria-pressed',
+      'mixed',
+    );
+    expect(screen.getByRole('button', { name: 'DF-10 · 조립 · 매핑 안 됨' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
     expect(screen.getByRole('cell', { name: 'DF-11 · 사출 · 매핑됨' })).toHaveAttribute(
       'data-status',
       'success',
@@ -288,8 +297,9 @@ describe('DefectCauseCodeScreen — 공정 매핑', () => {
     ]);
 
     expect(
-      await screen.findByRole('rowheader', { name: /DF-81 · 살아 있는 상세\s*중지된 대분류/ }),
+      await screen.findByRole('rowheader', { name: 'DF-81 · 살아 있는 상세' }),
     ).toBeInTheDocument();
+    expect(screen.getByRole('rowheader', { name: /중지된 대분류/ })).toBeInTheDocument();
     // 미사용 상세는 줄로 세우지 않는다(종전과 같다).
     expect(screen.queryByRole('rowheader', { name: /DF-82/ })).not.toBeInTheDocument();
     const list = requests.find((request) => request.url.pathname === DEFECT_LIST_PATH);
@@ -325,6 +335,65 @@ describe('DefectCauseCodeScreen — 공정 매핑', () => {
     expect(post?.headers.get('Idempotency-Key')).toMatch(UUID_PATTERN);
     expect(post?.headers.has('If-Match')).toBe(false);
     expect(JSON.parse(post?.body ?? '{}')).toEqual({ processId: 3002 });
+  });
+
+  it('대분류 줄 칸을 누르면 아래 상세 중 빠진 것만 차례로 매핑한다(12-09)', async () => {
+    const { requests, user } = renderMapping([
+      {
+        match: (request) =>
+          request.method === 'POST' && new URL(request.url).pathname === mappingPath(1003),
+        respond: () =>
+          jsonResponse(
+            { defectCodeId: 1003, processId: 3001, processName: '사출' },
+            { status: 201 },
+          ),
+      },
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: 'DF-10 · 사출 · 일부 매핑됨' }));
+
+    await waitFor(() => {
+      expect(
+        requests.some(
+          (request) => request.method === 'POST' && request.url.pathname === mappingPath(1003),
+        ),
+      ).toBe(true);
+    });
+    const writes = requests.filter((request) => request.method !== 'GET');
+    expect(writes).toHaveLength(1);
+    expect(JSON.parse(writes[0]?.body ?? '{}')).toEqual({ processId: 3001 });
+  });
+
+  it('대분류 줄 칸이 모두 매핑이면 아래 상세를 모두 해제한다(12-09)', async () => {
+    const { requests, user } = renderMapping([
+      {
+        match: (request) =>
+          request.method === 'DELETE' &&
+          new URL(request.url).pathname === `${mappingPath(1002)}/3001`,
+        respond: () => new Response(null, { status: 204 }),
+      },
+      {
+        match: (request) =>
+          request.method === 'DELETE' &&
+          new URL(request.url).pathname === `${mappingPath(1003)}/3001`,
+        respond: () => new Response(null, { status: 204 }),
+      },
+      ...[1002, 1003].map<StubRoute>((defectCodeId) => ({
+        match: (request) =>
+          request.method === 'GET' && new URL(request.url).pathname === mappingPath(defectCodeId),
+        respond: () =>
+          jsonResponse(listBody([{ defectCodeId, processId: 3001, processName: '사출' }])),
+      })),
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: /^DF-10 · 사출 · 매핑됨$/ }));
+
+    await waitFor(() => {
+      expect(requests.filter((request) => request.method === 'DELETE')).toHaveLength(2);
+    });
+    const deletes = requests.filter((request) => request.method === 'DELETE');
+    // 칸마다 다른 멱등 키
+    expect(new Set(deletes.map((request) => request.headers.get('Idempotency-Key'))).size).toBe(2);
   });
 
   /* 불량코드 탭은 공정 조건으로 거른 목록을 따로 캐시한다 — 매핑을 바꾸면 함께 무효화한다(omf-all-around#388). */
