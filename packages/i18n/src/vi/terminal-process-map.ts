@@ -77,6 +77,7 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
     registration: 'Đăng ký',
     /** 단말 정보 카드 — 설비 · 창고를 정하지 않았을 때(사용자 지시 2026-11-20 · #333). */
     unassigned: 'Chưa chỉ định',
+    allProcesses: 'Tất cả công đoạn',
     registeredAt: 'Thời điểm đăng ký',
     equipment: 'Thiết bị lắp đặt',
     equipmentNone: 'Chưa chỉ định',
@@ -116,6 +117,7 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
     autoMark: 'Tự động',
     warehouseNeedsPlant: 'Chọn nhà máy trước',
     equipmentPopOnly: 'Chỉ máy quét POP',
+    equipmentWarehouseSet: 'Không chọn khi đã chỉ định kho',
     codeNeedsType: 'Tự điền khi chọn loại',
     codePlaceholder: 'Nhập mã máy quét',
     typeHints: { POP: 'Máy quét tại xưởng', MOBILE: 'Máy quét cầm tay kho' },

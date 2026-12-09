@@ -20485,6 +20485,33 @@ dialog.terminal-map-wizard:has(.terminal-map-matrix) {
   margin-right: auto;
 }
 
+/* 수정 창의 사용 공정(POP 만 · 사용자 지시 2026-12-09) — 단말 칸들과 구분선으로 가른다. */
+.terminal-map-edit-processes {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--outline-variant);
+}
+
+.terminal-map-edit-processes > .terminal-map-any-process-block {
+  margin: 0 0 var(--space-1);
+}
+
+/* 단말 목록 「유형」 칸 — 유형 카드와 같은 아이콘을 글자 앞에(사용자 지시 2026-12-09). */
+.terminal-map-type-cell {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: var(--space-1);
+  color: var(--on-surface);
+}
+
+.terminal-map-type-cell > [class*='_icon_'] {
+  color: var(--on-surface-variant);
+}
+
 /* 수정 창의 사용 중지 · 재개 — 본문 맨 아래, 칸들과 구분선으로 가른다. */
 .terminal-map-edit-danger {
   display: flex;

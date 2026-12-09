@@ -41,15 +41,7 @@ import {
   toSearchParams,
   type ListPageSize,
 } from './filters';
-import { DiscardDialog, LeaveGuard } from '../routing/leave-guard';
-import {
-  addProcesses,
-  isDirty,
-  removeProcess,
-  splitRowErrors,
-  toReplaceBody,
-  type GridDraft,
-} from './grid-draft';
+import { isDirty, splitRowErrors, toReplaceBody, type GridDraft } from './grid-draft';
 import { LoadErrorBanner } from './load-error-banner';
 import {
   codeSelectOptions,
@@ -59,11 +51,12 @@ import {
   useTerminalCodeNames,
 } from './lookups';
 import { PagedSelectField } from './paged-select-field';
-import { ProcessGrid } from './process-grid';
+import { ProcessSection } from './process-section';
 import {
   useProcessesReplace,
   useEquipmentLabel,
   useEquipmentPages,
+  useWarehouseCode,
   useWarehouseLabel,
   useWarehousePages,
   useTerminalDetail,
@@ -76,12 +69,12 @@ import {
   useTerminalUpdate,
   useTokenIssue,
 } from './queries';
-import { ProcessPickerDialog } from './process-picker-dialog';
 import { SelectField } from './select-field';
 import {
   EMPTY_TERMINAL,
   hasTerminalErrors,
-  terminalCodePrefix,
+  POP_TYPE,
+  terminalCodeRule,
   toTerminalDraft,
   toUpdateBody,
   validateTerminal,
@@ -90,6 +83,7 @@ import {
 } from './terminal-draft';
 import { TerminalCreateWizard } from './terminal-create-wizard';
 import { TerminalForm } from './terminal-form';
+import { typeIcon } from './terminal-form';
 import { TokenDialog } from './token-dialog';
 import {
   formatMoment,
@@ -101,11 +95,7 @@ import {
 import './layout.css';
 
 const t = messages.terminalProcessMap;
-const leave = messages.common.unsavedLeave;
-
 const EMPTY_ROWS: TerminalView[] = [];
-/** 공정별 기능 구성을 쓰는 단말 유형 — 작업장 단말만 공정에서 일한다. */
-const POP_TYPE = 'POP';
 const EMPTY_GRID: GridDraft = [];
 
 /** 폼이 무엇을 하고 있는가. 닫힘·등록·수정 셋뿐이다. */
@@ -139,17 +129,19 @@ export const TerminalProcessMapScreen = () => {
   const [formMode, setFormMode] = useState<FormMode>('closed');
   const [terminalDraft, setTerminalDraft] = useState<TerminalDraft>(EMPTY_TERMINAL);
   const [terminalErrors, setTerminalErrors] = useState<TerminalErrors>({});
-  const [grid, setGrid] = useState<GridDraft>(EMPTY_GRID);
-  /** 공정 추가 창(여러 공정을 한 번에 — omf-all-around#402). */
-  const [pickerOpen, setPickerOpen] = useState(false);
+  /**
+   * 수정 창에서 고친 사용 공정 — 고치기 전에는 `null` 이고 저장된 구성을 그대로 보인다.
+   * 저장 뒤 구성이 다시 와도 고치던 표를 덮지 않는다(창을 열고 닫을 때만 비운다).
+   */
+  const [gridEdit, setGridEdit] = useState<GridDraft | null>(null);
+  /** 수정 창의 「어디서든 사용 가능한 단말」(omf-all-around#402 · 사용자 지시 2026-12-09). */
+  const [editAnyProcess, setEditAnyProcess] = useState(false);
   const [token, setToken] = useState<TokenView | null>(null);
   /* 저장 · 중지 결과는 오른쪽 아래 알림으로(사용자 지시 2026-11-20 · #333). */
   const toast = useToast();
   const notify = (description: string): void => {
     toast.show({ variant: 'success', description });
   };
-  /** 저장하지 않은 기능 구성이 있을 때 미뤄 둔 이동(사용자 역할 권한 관리와 같다 · #333). */
-  const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
 
   /* 사용자 역할 권한 관리와 같은 배치 — 위 조회 묶음 · 아래 목록 | 상세(좌우 · 상하 배치, 폭 · 높이 끌기, 목록 접기). */
   const { splitRef, aboveRef } = useFitToViewport();
@@ -180,10 +172,18 @@ export const TerminalProcessMapScreen = () => {
    * 단말 유형을 고르면 단말 코드를 `유형-일련번호` 로 채운다 — 고칠 수 있다(사용자 지시 2026-11-20 · #333).
    * 칸이 비었거나 앞서 채운 값 그대로일 때만 바꾼다 — 사용자가 고친 코드는 덮지 않는다.
    * 유형을 고르기 전에는 코드 칸이 잠겨 있다 — 위에서 채운 코드가 유형을 고를 때 바뀌지 않게 칸을 맨 끝에 둔다.
+   * 창고를 고른 POP 은 `POP-창고코드-01`, 같은 창고에 또 있으면 끝 번호에 1을 더한다(사용자 지시 2026-12-09).
    */
   const [autoCode, setAutoCode] = useState<string | null>(null);
+  const draftWarehouseCode = useWarehouseCode(
+    formMode === 'create' && terminalDraft.terminalTypeCode === POP_TYPE
+      ? terminalDraft.warehouse
+      : '',
+  );
+  const codeRule = terminalCodeRule(terminalDraft.terminalTypeCode, draftWarehouseCode);
   const codeSuggestion = useNextTerminalCode(
-    formMode === 'create' ? terminalCodePrefix(terminalDraft.terminalTypeCode) : '',
+    formMode === 'create' ? codeRule.prefix : '',
+    codeRule.digits,
   );
   if (
     formMode === 'create' &&
@@ -209,18 +209,7 @@ export const TerminalProcessMapScreen = () => {
   const processRows = useTerminalProcesses(selectedId);
 
   const original = processRows.data ?? EMPTY_GRID;
-
-  /*
-   * 서버가 준 구성이 새로 오면 편집 상태를 그것으로 되돌린다.
-   *
-   * ⭐ **참조가 아니라 「어느 단말의 어느 조회 결과인가」로 판정한다** — 참조로 보면 다시
-   * 그릴 때마다 사람이 고치던 표가 사라지고, 값으로 보면 저장 뒤 되돌아온 같은 표를
-   * 반영하지 못한다.
-   */
-  useEffect(() => {
-    setGrid(original);
-    setPickerOpen(false);
-  }, [original]);
+  const grid = gridEdit ?? original;
 
   /*
    * 새 단말 줄이 그려지면 보이는 자리로 — 목록이 길면 고른 줄이 화면 밖에 있어 어느 줄이 골라졌는지 찾아야
@@ -239,8 +228,29 @@ export const TerminalProcessMapScreen = () => {
   /** 단말 추가 창을 열 때마다 새로 — 지난 등록의 단계 · 표 · 오류를 들고 오지 않는다. */
   const [wizardKey, setWizardKey] = useState(0);
 
-  const update = useTerminalUpdate(selectedId, () => {
+  /*
+   * 단말 정보와 사용 공정은 서버에서 같은 잠금(단말 version_no)을 쓴다. 둘 다 고쳤으면 단말 정보를 먼저
+   * 보내고, 구성 조회가 새 잠금 토큰을 받아 온 뒤 공정을 보낸다 — 한꺼번에 보내면 뒤의 것이 막힌다.
+   */
+  /** 단말 정보 저장 뒤 보낼 공정 줄 — 보낼 것이 없으면 `null`. */
+  const rowsToSave = useRef<GridDraft | null>(null);
+  /** 단말 정보를 보낸 때의 구성 조회 시각 — 이보다 새 조회가 와야 공정을 보낸다. */
+  const processesReadAt = useRef(0);
+  const [awaitingLock, setAwaitingLock] = useState(false);
+
+  const closeEdit = (): void => {
     setFormMode('closed');
+    setGridEdit(null);
+    rowsToSave.current = null;
+    setAwaitingLock(false);
+  };
+
+  const update = useTerminalUpdate(selectedId, () => {
+    if (rowsToSave.current !== null) {
+      setAwaitingLock(true);
+      return;
+    }
+    closeEdit();
     notify(t.terminal.saved);
   });
 
@@ -250,7 +260,7 @@ export const TerminalProcessMapScreen = () => {
    */
   const [isDeactivating, setDeactivating] = useState(false);
   const activate = useTerminalActivate(selectedId, () => {
-    setFormMode('closed');
+    closeEdit();
     notify(t.terminal.activated);
   });
   const deactivate = useTerminalDeactivate(selectedId, () => {
@@ -258,15 +268,27 @@ export const TerminalProcessMapScreen = () => {
     notify(t.terminal.deactivated);
   });
 
-  /* 어디서든 사용 가능한 단말 켬 · 끔(omf-all-around#402) — 단말 수정으로 보낸다. 구성 조회도 함께 다시 읽힌다. */
-  const anyProcess = useTerminalUpdate(selectedId, () => {
+  const replace = useProcessesReplace(selectedId, () => {
+    closeEdit();
     notify(t.terminal.saved);
   });
 
-  const replace = useProcessesReplace(selectedId, () => {
-    notify(t.grid.saved);
-    /* 저장한 구성을 다시 읽는다 — 새 잠금 토큰이 그 조회에 실려 온다. */
-    void processRows.refetch();
+  const sendProcesses = (rows: GridDraft): void => {
+    rowsToSave.current = null;
+    sentProcessIds.current = rows.map((row) => row.processId);
+    setEditedSinceSave(new Set());
+    replace.write(toReplaceBody(rows));
+  };
+
+  /* 단말 정보 저장 뒤 — 구성 조회가 새로 오면 공정을 보낸다. 조회가 실패하면 멈추고 창에 띠를 보인다. */
+  useEffect(() => {
+    if (!awaitingLock || processRows.isFetching) return;
+    if (processRows.dataUpdatedAt > processesReadAt.current) {
+      setAwaitingLock(false);
+      if (rowsToSave.current !== null) sendProcesses(rowsToSave.current);
+      return;
+    }
+    if (processRows.errorUpdatedAt > processesReadAt.current) setAwaitingLock(false);
   });
 
   const issueToken = useTokenIssue(selectedId, (issued) => {
@@ -295,29 +317,10 @@ export const TerminalProcessMapScreen = () => {
     setSearchParams(toSearchParams(merged, keepSelection ? selectedId : null));
   };
 
-  const resetGrid = (): void => {
-    setGrid(original);
-    replace.reset();
-  };
-
-  /*
-   * 저장하지 않은 기능 구성이 있으면 단말 · 조건 · 쪽을 바꾸기 전에 묻는다(사용자 역할 권한 관리와 같다 · #333).
-   * 다른 단말로 옮기면 그 구성은 조용히 사라진다 — 고르던 단말이 목록에서 빠지는 조건 변경도 같다.
-   */
-  const leaveSafely = (action: () => void): void => {
-    if (selectedId !== null && isDirty(grid, original)) {
-      setPendingLeave(() => action);
-      return;
-    }
-
-    action();
-  };
-
   const selectTerminal = (terminalId: number | null): void => {
     setSearchParams(toSearchParams(filters, terminalId));
-    setFormMode('closed');
+    closeEdit();
     update.reset();
-    anyProcess.reset();
     replace.reset();
     issueToken.reset();
   };
@@ -336,8 +339,12 @@ export const TerminalProcessMapScreen = () => {
 
     setTerminalDraft(toTerminalDraft(selected));
     setTerminalErrors({});
+    setGridEdit(null);
+    setEditAnyProcess(selected.isAnyProcess);
+    rowsToSave.current = null;
     setFormMode('edit');
     update.reset();
+    replace.reset();
   };
 
   /** 칸을 검사해 오류를 건다 — 넘어가도 되면 `true`. */
@@ -349,8 +356,29 @@ export const TerminalProcessMapScreen = () => {
     return !hasTerminalErrors(errors);
   };
 
+  /*
+   * [저장] 하나로 단말 정보 · 어디서든 사용 · 사용 공정을 함께 저장한다(사용자 지시 2026-12-09).
+   * 바뀐 것만 보낸다 — 공정만 고쳤으면 공정만, 둘 다 고쳤으면 단말 정보 → 공정 차례로.
+   */
   const submitEdit = (): void => {
-    if (checkTerminal()) update.write(toUpdateBody(terminalDraft));
+    if (selected === null || !checkTerminal()) return;
+
+    const isPop = selected.terminalTypeCode === POP_TYPE;
+    const body = toUpdateBody(terminalDraft);
+    const anyProcessChanged = isPop && editAnyProcess !== selected.isAnyProcess;
+    const infoChanged =
+      anyProcessChanged ||
+      JSON.stringify(body) !== JSON.stringify(toUpdateBody(toTerminalDraft(selected)));
+    const sendsProcesses = isPop && !editAnyProcess && isDirty(grid, original);
+
+    if (!infoChanged && sendsProcesses) {
+      sendProcesses(grid);
+      return;
+    }
+
+    rowsToSave.current = sendsProcesses ? grid : null;
+    processesReadAt.current = processRows.dataUpdatedAt;
+    update.write(anyProcessChanged ? { ...body, isAnyProcess: editAnyProcess } : body);
   };
 
   const changeDraft = (patch: Partial<TerminalDraft>): void => {
@@ -359,10 +387,6 @@ export const TerminalProcessMapScreen = () => {
     setTerminalErrors((prev) =>
       Object.fromEntries(Object.entries(prev).filter(([key]) => !(key in patch))),
     );
-  };
-
-  const addRows = (entries: readonly { value: string; label: string }[]): void => {
-    setGrid(addProcesses(grid, entries));
   };
 
   /*
@@ -406,9 +430,7 @@ export const TerminalProcessMapScreen = () => {
    * 저장하지 않은 기능 구성이 있으면 먼저 묻는다 — 다른 단말로 옮기면 그 구성이 사라진다.
    */
   const pickTerminal = (terminalId: number): void => {
-    leaveSafely(() => {
-      selectTerminal(terminalId === selectedId ? null : terminalId);
-    });
+    selectTerminal(terminalId === selectedId ? null : terminalId);
   };
 
   const baseColumns: Column<TerminalView>[] = [
@@ -434,8 +456,14 @@ export const TerminalProcessMapScreen = () => {
       key: 'type',
       align: 'center',
       header: t.list.type,
-      width: '64px',
-      render: (row) => codeNames.type(row.terminalTypeCode),
+      width: '88px',
+      /* 단말 추가 창 유형 카드와 같은 아이콘을 글자 앞에 — 유형이 한눈에 갈린다(사용자 지시 2026-12-09). */
+      render: (row) => (
+        <span className="terminal-map-type-cell">
+          <Icon name={typeIcon(row.terminalTypeCode)} size={18} aria-hidden />
+          {codeNames.type(row.terminalTypeCode)}
+        </span>
+      ),
     },
     {
       key: 'active',
@@ -477,22 +505,15 @@ export const TerminalProcessMapScreen = () => {
    * 폭 기본값을 바꾸며 저장 열쇠를 v3 으로 — 예전에 끌어 둔 폭이 새 기본값을 덮지 않게.
    */
   const ordered = useColumnOrder('omf-mes:terminal-process-map:columns:order', baseColumns);
-  const resizable = useColumnWidths('omf-mes:terminal-process-map:columns:v3', ordered);
+  const resizable = useColumnWidths('omf-mes:terminal-process-map:columns:v4', ordered);
   const fit = useFitColumns(resizable.columns);
 
   const serverRowErrors = splitRowErrors(replace.error, sentProcessIds.current);
   const rowErrors = new Map(
     [...serverRowErrors.rows].filter(([processId]) => !editedSinceSave.has(processId)),
   );
-  /* 잠금 토큰이 아직 없으면 구성을 보내도 막힌다 — 누르기 전에 잠근다. */
-  const canSaveGrid =
-    selectedId !== null && !processRows.isPending && !processRows.isError && !replace.isSaving;
-
-  const isGridDirty = selectedId !== null && isDirty(grid, original);
-  /* 이미 표에 있는 공정은 고를 거리에서 뺀다(사용자 지시 2026-11-20 · #333). */
-  const addableProcesses = processes.entries.filter(
-    (entry) => !grid.some((row) => String(row.processId) === entry.value),
-  );
+  /** 수정 창이 저장하는 중 — 단말 정보 · 잠금 토큰 기다림 · 공정 어느 쪽이든. */
+  const isEditSaving = update.isSaving || replace.isSaving || awaitingLock;
 
   /** 조회 실패 → 로딩 → 표 순서로 하나만 낸다. 실패했는데 빈 표를 함께 보이면 안 된다. */
   const listSlot = (): ReactNode => {
@@ -570,6 +591,17 @@ export const TerminalProcessMapScreen = () => {
     }
 
     if (selected === null) return <Skeleton variant="rect" height="12rem" />;
+
+    /* 단말 정보 표의 사용 공정 — 어디서든 사용이면 「전체 공정」, 아니면 공정 이름을 쉼표로. */
+    const processesText = selected.isAnyProcess
+      ? t.terminal.allProcesses
+      : processRows.isError
+        ? t.grid.loadFailed
+        : processRows.isPending
+          ? ''
+          : original.length === 0
+            ? t.list.notAvailable
+            : original.map((row) => row.processName).join(', ');
 
     return (
       <>
@@ -653,166 +685,16 @@ export const TerminalProcessMapScreen = () => {
                       : (selected.warehouseName ?? t.list.notAvailable)}
                 </td>
               </tr>
+              {/* 사용 공정은 POP 만 — 고치는 곳은 [단말 수정] 창(사용자 지시 2026-12-09). */}
+              {selected.terminalTypeCode === POP_TYPE && (
+                <tr>
+                  <th scope="row">{t.panes.grid}</th>
+                  <td>{processesText}</td>
+                </tr>
+              )}
             </tbody>
           </table>
         </section>
-
-        {/*
-         * 공정별 기능 구성은 POP 단말만 — 창고에서 쓰는 단말(PDA 등)은 공정이 뜻이 없다(사용자 지시 2026-11-24).
-         */}
-        {selected.terminalTypeCode === POP_TYPE && (
-          <>
-            <section className="terminal-map-settings-block" aria-label={t.panes.grid}>
-              {/* 제목 옆 안내는 두지 않는다 — 제목과 [공정 추가]가 목적과 첫 행동을 말한다(사용자 지시 2026-11-20 · #333). */}
-              <div className="terminal-map-settings-head terminal-map-grid-head">
-                <h3 className="terminal-map-settings-title">{t.panes.grid}</h3>
-                {/* 공정 추가는 같은 줄 오른쪽 끝, 칸 이름은 선택칸 왼쪽(사용자 지시 2026-11-20 · #333). */}
-                {!selected.isAnyProcess &&
-                  !processRows.isError &&
-                  !processRows.isPending &&
-                  (addableProcesses.length === 0 && !processes.isLoading && !processes.isError ? (
-                    /* 다 추가했으면 빈 선택칸 대신 안내 라벨(사용자 지시 2026-11-20 · #333). */
-                    <p
-                      className="iqc-inspection-action-note terminal-map-add-done"
-                      data-tone="info"
-                    >
-                      <Icon name="info" size={16} aria-hidden />
-                      {t.grid.nothingToAdd}
-                    </p>
-                  ) : (
-                    <div className="terminal-map-add-field">
-                      <Button
-                        variant="outlined"
-                        leadingIcon={<Icon name="add" size={18} aria-hidden />}
-                        disabled={processes.isLoading || processes.isError}
-                        onClick={() => {
-                          setPickerOpen(true);
-                        }}
-                      >
-                        {t.grid.add}
-                      </Button>
-                      {lookupNote(processes, t.grid.processLookupFailed) !== undefined && (
-                        <p className="field-note">
-                          {lookupNote(processes, t.grid.processLookupFailed)}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-              </div>
-
-              {pickerOpen && (
-                <ProcessPickerDialog
-                  entries={addableProcesses}
-                  onClose={() => {
-                    setPickerOpen(false);
-                  }}
-                  onConfirm={(entries) => {
-                    setPickerOpen(false);
-                    addRows(entries);
-                  }}
-                />
-              )}
-
-              {/*
-               * 어디서든 사용 가능한 단말(omf-all-around#402) — 켜면 공정을 고르지 않는다. 새 공정도 서버가 자동으로 붙인다.
-               * 1단계 — 공정별 기능 권한은 고르지 않는다. 배정한 공정에서는 모든 기능을 쓴다.
-               */}
-              <div className="terminal-map-any-process-block">
-                <Checkbox
-                  className="terminal-map-any-process"
-                  checked={selected.isAnyProcess}
-                  disabled={anyProcess.isSaving || replace.isSaving}
-                  onChange={(event) => {
-                    const next = event.currentTarget.checked;
-                    leaveSafely(() => {
-                      anyProcess.write({
-                        ...toUpdateBody(toTerminalDraft(selected)),
-                        isAnyProcess: next,
-                      });
-                    });
-                  }}
-                >
-                  {t.grid.anyProcess}
-                </Checkbox>
-                <SaveErrorBanner error={anyProcess.error} />
-                <p className="iqc-inspection-action-note" data-tone="info">
-                  <Icon name="info" size={16} aria-hidden />
-                  {selected.isAnyProcess ? t.grid.anyProcessNote : t.grid.allFunctionsNote}
-                </p>
-              </div>
-              {selected.isAnyProcess ? null : processRows.isError ? (
-                <LoadErrorBanner
-                  error={processRows.error}
-                  onRetry={() => {
-                    void processRows.refetch();
-                  }}
-                />
-              ) : processRows.isPending ? (
-                <Skeleton variant="rect" height="10rem" />
-              ) : (
-                <>
-                  <SaveErrorBanner error={serverRowErrors.rest} />
-                  {processes.isError ? (
-                    <LoadErrorBanner error={processes.error} onRetry={processes.refetch} />
-                  ) : null}
-
-                  {/*
-                   * 공정이 없어도 표 머리는 그대로 두고 표 안에 빈 상태를 낸다 — 목록 표와 같은 모양(사용자 지시 2026-11-20 · #333).
-                   * ⭐ 0건이 정상인 단말이 있다 — 오류처럼 그리지 않는다.
-                   */}
-                  <div className="terminal-map-grid-table">
-                    <ProcessGrid
-                      rows={grid}
-                      rowErrors={rowErrors}
-                      disabled={replace.isSaving}
-                      onRemove={(processId) => {
-                        setGrid(removeProcess(grid, processId));
-                      }}
-                      empty={
-                        /* 오른쪽 「단말을 선택해 주세요」와 같은 아이콘 원 + 한 줄(사용자 지시 2026-11-20 · #333). */
-                        <EmptyState
-                          size="sm"
-                          className="terminal-map-grid-empty"
-                          icon={
-                            <span className="inspection-standard-empty-icon">
-                              <Icon name="checklist" size={20} />
-                            </span>
-                          }
-                          title={t.grid.emptyTitle}
-                        />
-                      }
-                    />
-                  </div>
-                </>
-              )}
-            </section>
-
-            {!selected.isAnyProcess && (
-              <div className="form-actions terminal-map-settings-footer">
-                {replace.isSaving && (
-                  <p className="field-note form-actions-secondary">{t.grid.saving}</p>
-                )}
-                <Button
-                  variant="outlined"
-                  disabled={replace.isSaving || !isGridDirty}
-                  onClick={resetGrid}
-                >
-                  {t.grid.reset}
-                </Button>
-                <Button
-                  disabled={!canSaveGrid || !isGridDirty}
-                  onClick={() => {
-                    sentProcessIds.current = grid.map((row) => row.processId);
-                    setEditedSinceSave(new Set());
-                    replace.write(toReplaceBody(grid));
-                  }}
-                >
-                  {t.grid.save}
-                </Button>
-              </div>
-            )}
-          </>
-        )}
       </>
     );
   };
@@ -842,9 +724,7 @@ export const TerminalProcessMapScreen = () => {
               placeholder={t.filters.all}
               className="terminal-map-filter-field"
               onChange={(type) => {
-                leaveSafely(() => {
-                  apply({ type }, true);
-                });
+                apply({ type }, true);
               }}
             />
             <div className="terminal-map-filter-field">
@@ -856,9 +736,7 @@ export const TerminalProcessMapScreen = () => {
                 queryKey={['terminal-process-map', 'equipment-filter']}
                 fetchPage={fetchEquipments}
                 onChange={(equipment) => {
-                  leaveSafely(() => {
-                    apply({ equipment }, true);
-                  });
+                  apply({ equipment }, true);
                 }}
               />
             </div>
@@ -871,9 +749,7 @@ export const TerminalProcessMapScreen = () => {
                 queryKey={['terminal-process-map', 'warehouse-filter']}
                 fetchPage={fetchWarehouses}
                 onChange={(warehouse) => {
-                  leaveSafely(() => {
-                    apply({ warehouse }, true);
-                  });
+                  apply({ warehouse }, true);
                 }}
               />
             </div>
@@ -887,9 +763,7 @@ export const TerminalProcessMapScreen = () => {
                 setSearch(event.target.value);
               }}
               onSearch={(value) => {
-                leaveSafely(() => {
-                  apply({ q: value }, true);
-                });
+                apply({ q: value }, true);
               }}
               clearLabel={messages.common.clear}
             />
@@ -899,9 +773,7 @@ export const TerminalProcessMapScreen = () => {
                 checked={filters.includeInactive}
                 onChange={(event) => {
                   const includeInactive = event.target.checked;
-                  leaveSafely(() => {
-                    apply({ includeInactive }, true);
-                  });
+                  apply({ includeInactive }, true);
                 }}
               >
                 {t.filters.includeInactive}
@@ -911,9 +783,7 @@ export const TerminalProcessMapScreen = () => {
             <div className="filter-actions field-cell-unlabeled">
               <Button
                 onClick={() => {
-                  leaveSafely(() => {
-                    apply({ q: search }, true);
-                  });
+                  apply({ q: search }, true);
                 }}
               >
                 {t.filters.apply}
@@ -926,12 +796,10 @@ export const TerminalProcessMapScreen = () => {
                 <Button
                   variant="outlined"
                   onClick={() => {
-                    leaveSafely(() => {
-                      setSearch('');
-                      setSearchParams(
-                        toSearchParams({ ...EMPTY_FILTERS, size: filters.size }, selectedId),
-                      );
-                    });
+                    setSearch('');
+                    setSearchParams(
+                      toSearchParams({ ...EMPTY_FILTERS, size: filters.size }, selectedId),
+                    );
                   }}
                 >
                   {t.filters.clear}
@@ -964,14 +832,10 @@ export const TerminalProcessMapScreen = () => {
                 sizes={LIST_PAGE_SIZES}
                 buttonSize="md"
                 onChangePage={(page) => {
-                  leaveSafely(() => {
-                    apply({ page }, true);
-                  });
+                  apply({ page }, true);
                 }}
                 onChangeSize={(size) => {
-                  leaveSafely(() => {
-                    apply({ size }, true);
-                  });
+                  apply({ size }, true);
                 }}
               />
             )}
@@ -1051,24 +915,16 @@ export const TerminalProcessMapScreen = () => {
         closeOnBackdropClick={false}
         /* 닫기는 [취소] 하나(사용자 지시 2026-11-20 · #333). */
         showCloseButton={false}
-        onClose={() => {
-          setFormMode('closed');
-        }}
+        onClose={closeEdit}
         footer={
           <>
-            {update.isSaving && (
+            {isEditSaving && (
               <p className="field-note form-actions-secondary">{t.terminal.saving}</p>
             )}
-            <Button
-              variant="outlined"
-              disabled={update.isSaving}
-              onClick={() => {
-                setFormMode('closed');
-              }}
-            >
+            <Button variant="outlined" disabled={isEditSaving} onClick={closeEdit}>
               {t.terminal.cancel}
             </Button>
-            <Button disabled={update.isSaving} onClick={submitEdit}>
+            <Button disabled={isEditSaving} onClick={submitEdit}>
               {t.terminal.save}
             </Button>
           </>
@@ -1084,6 +940,31 @@ export const TerminalProcessMapScreen = () => {
           codeNames={codeNames}
           onChange={changeDraft}
         />
+        {/*
+         * 사용 공정 — POP 만, 단말 상세에서 옮겨 왔다(사용자 지시 2026-12-09). [저장] 하나가 함께 저장한다.
+         * 창고에서 쓰는 단말(PDA 등)은 공정이 뜻이 없다(사용자 지시 2026-11-24).
+         */}
+        {selected !== null && selected.terminalTypeCode === POP_TYPE && (
+          <>
+            <SaveErrorBanner error={serverRowErrors.rest} />
+            <ProcessSection
+              anyProcess={editAnyProcess}
+              onAnyProcessChange={setEditAnyProcess}
+              grid={grid}
+              onGridChange={setGridEdit}
+              processes={processes}
+              rowErrors={rowErrors}
+              disabled={isEditSaving}
+              load={{
+                isPending: processRows.isPending,
+                error: processRows.isError ? processRows.error : null,
+                onRetry: () => {
+                  void processRows.refetch();
+                },
+              }}
+            />
+          </>
+        )}
         {/* 사용 중지 · 재개 — 칸들과 구분선으로 가른 본문 맨 아래(사용자 지시 2026-11-24). */}
         {selected !== null && (
           <div className="terminal-map-edit-danger">
@@ -1091,9 +972,9 @@ export const TerminalProcessMapScreen = () => {
               <Button
                 variant="outlined"
                 leadingIcon={<Icon name="block" size={18} aria-hidden />}
-                disabled={update.isSaving || deactivate.isSaving}
+                disabled={isEditSaving || deactivate.isSaving}
                 onClick={() => {
-                  setFormMode('closed');
+                  closeEdit();
                   setDeactivating(true);
                 }}
               >
@@ -1104,7 +985,7 @@ export const TerminalProcessMapScreen = () => {
                 variant="outlined"
                 leadingIcon={<Icon name="restart_alt" size={18} aria-hidden />}
                 loading={activate.isSaving}
-                disabled={update.isSaving || activate.isSaving}
+                disabled={isEditSaving || activate.isSaving}
                 onClick={() => {
                   activate.write({});
                 }}
@@ -1175,38 +1056,6 @@ export const TerminalProcessMapScreen = () => {
           </p>
         </div>
       </Dialog>
-
-      {/* 저장하지 않은 기능 구성을 두고 다른 화면으로(사이드바 · 뒤로가기) 갈 때 묻는다(#358). */}
-      <LeaveGuard
-        when={isGridDirty}
-        discardTitle={leave.title}
-        discardBody={leave.body}
-        stayLabel={leave.keep}
-        leaveLabel={leave.confirm}
-        showCloseButton={false}
-        size="sm"
-      />
-
-      {/* 저장하지 않은 기능 구성 — 다른 화면과 같은 나가기 확인 창 · 문구(#333 · #358). */}
-      {pendingLeave !== null && (
-        <DiscardDialog
-          title={leave.title}
-          body={leave.body}
-          stayLabel={leave.keep}
-          leaveLabel={leave.confirm}
-          showCloseButton={false}
-          size="sm"
-          onStay={() => {
-            setPendingLeave(null);
-          }}
-          onLeave={() => {
-            const action = pendingLeave;
-            setPendingLeave(null);
-            resetGrid();
-            action();
-          }}
-        />
-      )}
     </>
   );
 };

@@ -62,6 +62,16 @@ export const toTerminalDraft = (view: TerminalView): TerminalDraft => ({
   warehouseLabel: view.warehouseName ?? '',
 });
 
+/** 공정 기능 · 설치 설비를 쓰는 단말 유형 — 작업장 단말. */
+export const POP_TYPE = 'POP';
+
+/**
+ * 창고를 고른 POP 은 설비를 고르지 않는다 — 창고에서 쓰는 POP 이다(사용자 지시 2026-12-09).
+ * 설비 칸이 잠기고, 저장할 때도 설비를 떼어 보낸다.
+ */
+export const equipmentLockedByWarehouse = (draft: TerminalDraft): boolean =>
+  draft.terminalTypeCode === POP_TYPE && draft.warehouse !== '';
+
 /**
  * 단말 추가에서 유형을 고르면 채울 단말 코드 — `접두어-일련번호`(예: POP-003), 쓰이지 않은 다음 번호
  * (사용자 지시 2026-11-20 · #333). 고칠 수 있고, 겹치면 서버가 막는다.
@@ -71,9 +81,27 @@ export const toTerminalDraft = (view: TerminalView): TerminalDraft => ({
  */
 const CODE_PREFIXES: Readonly<Record<string, string>> = { MOBILE: 'PDA' };
 
-export const terminalCodePrefix = (typeCode: string): string => CODE_PREFIXES[typeCode] ?? typeCode;
+/**
+ * 창고를 고른 POP 은 `POP-창고코드`, 번호는 두 자리(`POP-창고코드-01` · 사용자 지시 2026-12-09).
+ * 같은 창고에 POP 이 여럿이면 마지막 번호에 1을 더한다(nextTerminalCode).
+ */
+export interface CodeRule {
+  prefix: string;
+  digits: number;
+}
 
-export const nextTerminalCode = (typeCode: string, codes: readonly string[]): string => {
+export const terminalCodeRule = (typeCode: string, warehouseCode = ''): CodeRule =>
+  typeCode === POP_TYPE && warehouseCode !== ''
+    ? { prefix: `${POP_TYPE}-${warehouseCode}`, digits: 2 }
+    : { prefix: CODE_PREFIXES[typeCode] ?? typeCode, digits: 3 };
+
+export const terminalCodePrefix = (typeCode: string): string => terminalCodeRule(typeCode).prefix;
+
+export const nextTerminalCode = (
+  typeCode: string,
+  codes: readonly string[],
+  digits = 3,
+): string => {
   const pattern = new RegExp(`^${typeCode.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-(\\d+)$`);
   const numbers = codes
     .map((code) => pattern.exec(code)?.[1])
@@ -81,7 +109,7 @@ export const nextTerminalCode = (typeCode: string, codes: readonly string[]): st
     .map(Number);
   const next = numbers.length === 0 ? 1 : Math.max(...numbers) + 1;
 
-  return `${typeCode}-${String(next).padStart(3, '0')}`;
+  return `${typeCode}-${String(next).padStart(digits, '0')}`;
 };
 
 export type TerminalErrors = Partial<Record<keyof TerminalDraft, string>>;
@@ -108,7 +136,8 @@ export const hasTerminalErrors = (errors: TerminalErrors): boolean =>
  * 설비를 떼는 뜻을 전할 길이 없다 — 계약이 이 칸을 널 허용으로 둔 이유가 그것이다.
  */
 const equipmentField = (draft: TerminalDraft): { equipmentId: number | null } => ({
-  equipmentId: draft.equipment === '' ? null : Number(draft.equipment),
+  equipmentId:
+    draft.equipment === '' || equipmentLockedByWarehouse(draft) ? null : Number(draft.equipment),
 });
 
 export const toCreateBody = (draft: TerminalDraft): TerminalCreate => ({

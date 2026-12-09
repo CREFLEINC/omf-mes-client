@@ -14,6 +14,7 @@ import {
   EMPTY_TERMINAL,
   nextTerminalCode,
   terminalCodePrefix,
+  terminalCodeRule,
   type TerminalDraft,
 } from './terminal-draft';
 import { TerminalForm } from './terminal-form';
@@ -186,6 +187,22 @@ describe('단말 코드 자동 채움 (사용자 지시 2026-11-20 · #333)', ()
     expect(nextTerminalCode(terminalCodePrefix('MOBILE'), ['PDA-002', 'MOBILE-009'])).toBe(
       'PDA-003',
     );
+  });
+
+  it('창고를 고른 POP 은 `POP-창고코드-01`, 같은 창고에 또 있으면 끝 번호에 1을 더한다(사용자 지시 2026-12-09)', () => {
+    const rule = terminalCodeRule('POP', 'WH01');
+    expect(rule).toEqual({ prefix: 'POP-WH01', digits: 2 });
+    expect(nextTerminalCode(rule.prefix, [], rule.digits)).toBe('POP-WH01-01');
+    expect(
+      nextTerminalCode(
+        rule.prefix,
+        ['POP-WH01-01', 'POP-WH01-02', 'POP-WH011-07', 'POP-001'],
+        rule.digits,
+      ),
+    ).toBe('POP-WH01-03');
+    /* 창고가 없으면 예전대로 `POP-001`, PDA 는 창고와 관계없이 `PDA-001`. */
+    expect(terminalCodeRule('POP')).toEqual({ prefix: 'POP', digits: 3 });
+    expect(terminalCodeRule('MOBILE', 'WH01')).toEqual({ prefix: 'PDA', digits: 3 });
   });
 });
 
