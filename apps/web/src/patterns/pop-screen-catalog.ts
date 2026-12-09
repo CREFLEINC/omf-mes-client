@@ -153,6 +153,18 @@ export const POP_SCREENS: readonly PopScreen[] = [
       return messages.popDirectLotLabel.title;
     },
   },
+  /*
+   * 라벨 발행 이력(사용자 결정 2026-12-09) — 이 단말 공장에서 찍은 라벨을 기간 · 종류 · 결과로 찾아본다.
+   * 서버가 모든 POP 단말에 준다(P-01-01 과 같은 기준). 이름은 단말 언어를 따른다.
+   */
+  {
+    path: '/pop/label-history',
+    code: 'P-06-04',
+    group: 'warehouse',
+    get name(): string {
+      return messages.popLabelHistory.title;
+    },
+  },
   {
     path: '/pop/work-start',
     code: 'P-02-01',
@@ -222,6 +234,18 @@ export const POP_SCREENS: readonly PopScreen[] = [
       return messages.fieldReturn.title;
     },
     acceptsWorkOrderId: true,
+  },
+  /*
+   * 작업 이력(사용자 결정 2026-12-09) — 마감된 작업지시를 다시 찾아 LOT 라벨을 재출력하고 실적 · 자재 투입 · 작업 기록을 본다.
+   * 생산 묶음 하위 탭. 작업지시 목록(P-02-01)이 보이는 단말에 서버가 함께 준다. 이름은 단말 언어를 따른다.
+   */
+  {
+    path: '/pop/work-history',
+    code: 'P-02-17',
+    group: 'production',
+    get name(): string {
+      return messages.popWorkHistory.title;
+    },
   },
   /* 작업지시를 주소로 받는다(`tool-usage/entry-context`) — 작업 단계 줄에서 고른 W/O 를 싣는다(#291). */
   {
