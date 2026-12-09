@@ -693,9 +693,9 @@ describe('WorkOrderCloseCandidateScreen', () => {
     const api = makeApi();
     api.setDetailMode('pending-ready');
     renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch });
-    expect(screen.getByText('마감할 MES W/O를 선택하세요.')).toBeVisible();
+    expect(screen.getByText('마감할 MES W/O를 선택해 주세요.')).toBeVisible();
     expect(
-      screen.getByText('후보 목록에서 MES W/O를 선택하면 상세 집계를 확인할 수 있습니다.'),
+      screen.getByText('목록에서 MES W/O를 선택하면 마감 내용이 표시됩니다.'),
     ).toBeVisible();
     const row = await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
     expect(detailUrls(api.urls)).toHaveLength(0);
@@ -707,7 +707,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
       ['withProgress', 'true'],
       ['withPreIssuedLots', 'true'],
     ]);
-    expect(screen.queryByText('마감할 MES W/O를 선택하세요.')).not.toBeInTheDocument();
+    expect(screen.queryByText('마감할 MES W/O를 선택해 주세요.')).not.toBeInTheDocument();
     api.releaseDetail();
     const pane = screen.getByRole('region', { name: t.detailSummary.pane });
     expect(await within(pane).findByText('SYN-WO-DETAIL-701')).toBeVisible();
@@ -1101,7 +1101,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
     await waitFor(() =>
       expect(candidateUrls(api.urls).at(-1)?.searchParams.get('productionOrderId')).toBe('501'),
     );
-    expect(screen.getByText('마감할 MES W/O를 선택하세요.')).toBeVisible();
+    expect(screen.getByText('마감할 MES W/O를 선택해 주세요.')).toBeVisible();
     expect(screen.queryByRole('region', { name: t.todo.pane })).not.toBeInTheDocument();
     expect(screen.queryByText('SYN-WO-DETAIL-701')).not.toBeInTheDocument();
     row = screen.getByRole('button', { name: 'SYN-WO-701 선택' });
@@ -1112,12 +1112,12 @@ describe('WorkOrderCloseCandidateScreen', () => {
     expect(await screen.findByRole('button', { name: 'SYN-WO-702 선택' })).not.toHaveAttribute(
       'aria-current',
     );
-    expect(screen.getByText('마감할 MES W/O를 선택하세요.')).toBeVisible();
+    expect(screen.getByText('마감할 MES W/O를 선택해 주세요.')).toBeVisible();
     expect(screen.queryByRole('region', { name: t.todo.pane })).not.toBeInTheDocument();
     expect(candidateUrls(api.urls).at(-1)?.searchParams.get('page')).toBe('2');
     await user.click(screen.getByRole('button', { name: t.filter.reset }));
     await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
-    expect(screen.getByText('마감할 MES W/O를 선택하세요.')).toBeVisible();
+    expect(screen.getByText('마감할 MES W/O를 선택해 주세요.')).toBeVisible();
     expect(screen.queryByRole('region', { name: t.todo.pane })).not.toBeInTheDocument();
     expect(candidateUrls(api.urls).at(-1)?.searchParams.has('productionOrderId')).toBe(false);
     expect(candidateUrls(api.urls).at(-1)?.searchParams.get('page')).toBe('1');
@@ -1134,7 +1134,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
 
     await user.click(row);
     expect(row).not.toHaveAttribute('aria-current');
-    expect(screen.getByText('마감할 MES W/O를 선택하세요.')).toBeVisible();
+    expect(screen.getByText('마감할 MES W/O를 선택해 주세요.')).toBeVisible();
     expect(screen.queryByText('SYN-WO-DETAIL-701')).not.toBeInTheDocument();
   });
 

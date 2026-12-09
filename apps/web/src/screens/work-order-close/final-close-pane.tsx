@@ -180,9 +180,8 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
               <AlertBanner key={banner.code} variant="error">
                 <p>
                   <b>{banner.title}</b>
-                  {` — ${banner.lines[0] ?? ''}`}
                 </p>
-                {banner.lines.slice(1).map((line) => (
+                {banner.lines.map((line) => (
                   <p key={line}>{line}</p>
                 ))}
               </AlertBanner>

@@ -144,18 +144,18 @@ export const WorkOrderCloseExecution = (props: WorkOrderCloseExecutionProps) => 
       {reconcileBlocked && preview.data !== undefined && (
         <div id={reconcileId} className="work-order-final-close-blockers">
           <ReconcileTable preview={preview.data} canWrite={false} onAction={() => undefined} />
-          {reconcileBanners.map((banner) => (
-            <AlertBanner key={banner.code} variant="error">
-              <p>
+          {/*
+           * 마감 전에는 무엇이 안 맞는지(제목)와 할 일 한 줄만 — 맞추는 방법은 마감 뒤 최종 마감 구역이 줄마다 보인다
+           * (사용자 지시 2026-12-10, 같은 안내를 두 번 쓰지 않는다).
+           */}
+          <AlertBanner variant="error">
+            {reconcileBanners.map((banner) => (
+              <p key={banner.code}>
                 <b>{banner.title}</b>
-                {` — ${banner.lines[0] ?? ''}`}
               </p>
-              {banner.lines.slice(1).map((line) => (
-                <p key={line}>{line}</p>
-              ))}
-            </AlertBanner>
-          ))}
-          <p className="field-note">{messages.workOrderClose.finalClose.closeAndFinalizeBlocked}</p>
+            ))}
+            <p>{messages.workOrderClose.finalClose.closeAndFinalizeBlocked}</p>
+          </AlertBanner>
         </div>
       )}
       {/*

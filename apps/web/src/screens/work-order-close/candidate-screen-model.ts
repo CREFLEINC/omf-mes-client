@@ -1,5 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 
+import { formatPlantDateTime } from '../../patterns/plant-time';
 import type { WorkOrderCloseCandidateRow } from './candidate-list-pane';
 import {
   describeWorkOrderCloseItemReference,
@@ -229,6 +230,7 @@ export const toWorkOrderCloseCandidateRows = (
     return {
       workOrderId: candidate.workOrderId,
       workOrderNo: candidate.workOrderNo,
+      plannedStartLabel: formatPlantDateTime(candidate.plannedStartAt) ?? '',
       itemLabel,
       statusLabel: statusLabel(candidate.statusCode),
       ...(candidate.statusCode !== 'CLOSED'

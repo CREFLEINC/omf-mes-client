@@ -13,6 +13,8 @@ const t = messages.workOrderClose.candidateList;
 export interface WorkOrderCloseCandidateRow {
   workOrderId: number;
   workOrderNo: string;
+  /** 계획 시작 일시(공장 시각). 없으면 빈 칸. */
+  plannedStartLabel: string;
   itemLabel: string | null;
   statusLabel: string;
   quantityLabel: string;
@@ -66,9 +68,14 @@ export const WorkOrderCloseCandidateListPane = ({
           ? messages.workOrderClose.consumptionMismatchCandidateList
           : t;
   const columns: Column<WorkOrderCloseCandidateRow>[] = [
+    /*
+     * 첫 열은 계획 시작(사용자 지시 2026-12-10). MES W/O 번호 열은 뺐고, 줄 고르기 단추는 이 칸이 맡는다(보조기기에는
+     * 「{번호} 선택」으로 읽힌다).
+     */
     {
-      key: 'workOrderNo',
-      header: t.fields.workOrderNo,
+      key: 'plannedStart',
+      header: t.fields.plannedStart,
+      align: 'center',
       render: (row) => (
         <button
           type="button"
@@ -79,7 +86,7 @@ export const WorkOrderCloseCandidateListPane = ({
             onSelect(row.workOrderId);
           }}
         >
-          {row.workOrderNo}
+          {row.plannedStartLabel}
         </button>
       ),
     },

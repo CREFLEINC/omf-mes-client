@@ -46,13 +46,14 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       progress: 'Kết quả sản xuất',
     },
     judgments: { UNDER: 'Thiếu', NORMAL: 'Bình thường', OVER: 'Vượt' },
-    values: { notConfirmed: 'Chưa chốt', unitNotConfirmed: 'Chưa rõ đơn vị', blank: '—' },
+    values: { notConfirmed: 'Chưa chốt', unitNotConfirmed: 'Chưa rõ đơn vị', blank: '' },
     units: { percent: '%', count: 'mục' },
   },
   candidateList: {
     pane: 'Danh sách lệnh sản xuất ứng viên đóng',
     fields: {
       workOrderNo: 'Số MES W/O',
+      plannedStart: 'Bắt đầu kế hoạch',
       item: 'Mặt hàng',
       itemCode: 'Mã mặt hàng',
       itemName: 'Tên mặt hàng',
@@ -70,7 +71,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       INPUT_UNCONFIRMED: 'Chưa xác nhận nạp',
       WIP_INPUT_SHORTAGE: 'Thiếu nạp bán thành phẩm',
     },
-    values: { missingItem: 'Không có tên hiển thị mặt hàng', unknown: '—' },
+    values: { missingItem: 'Không có tên hiển thị mặt hàng', unknown: '' },
     loading: 'Đang tải danh sách lệnh sản xuất ứng viên đóng.',
     empty: {
       title: 'Không có lệnh sản xuất ứng viên đóng.',
@@ -234,7 +235,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       CARRY_OVER: 'Chuyển sang kỳ sau',
       WRITE_OFF: 'Xóa bỏ',
       carryOverNote: (menuPath: string): string =>
-        `MES W/O chuyển sang kỳ sau không được tạo tự động — hãy lập mới ở ${menuPath}.`,
+        `MES W/O chuyển sang kỳ sau không được tạo tự động. Hãy lập mới ở ${menuPath}.`,
     },
     reason: {
       label: 'Lý do chênh lệch',
@@ -398,7 +399,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       mismatchTitle: 'Số lượng vật tư không khớp với sản lượng',
       mismatchDetail: 'Hãy trả lại hoặc hủy sau sử dụng phần dư, bổ sung phần thiếu rồi chốt cuối.',
       unconvertible: (item: string): string =>
-        `${item} — Không quy đổi được đơn vị BOM sang đơn vị tồn kho. Hãy đăng ký quy đổi đơn vị mặt hàng rồi chốt cuối.`,
+        `${item}: Không quy đổi được đơn vị BOM sang đơn vị tồn kho. Hãy đăng ký quy đổi đơn vị mặt hàng rồi chốt cuối.`,
       inputTitle: 'Có LOT vật tư chưa xác nhận nạp liệu',
       inputDetail: (lotNos: string): string =>
         lotNos === ''
@@ -407,9 +408,9 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     },
     notTarget: {
       legacy:
-        'Lệnh sản xuất này được triển khai trước bản 020 nên không đối chiếu tiêu hao — chốt cuối như hiện nay.',
+        'Lệnh sản xuất này được triển khai trước bản 020 nên không đối chiếu tiêu hao và chốt cuối như hiện nay.',
       tracking:
-        'Lệnh sản xuất liên kết hệ thống truy xuất không đối chiếu tiêu hao — chốt cuối luôn khi báo cáo đóng.',
+        'Lệnh sản xuất liên kết hệ thống truy xuất không đối chiếu tiêu hao, chốt cuối luôn khi báo cáo đóng.',
     },
     auto: (days: number, date: string): string =>
       `Sau ${String(days)} ngày kể từ khi đóng trên POP (cài đặt nhà máy), hệ thống sẽ tự động chốt cuối vào ${date}.`,
@@ -582,7 +583,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     success: (workOrderNo: string): string => `Đã chốt cuối ${workOrderNo}.`,
     closeAndFinalize: 'Đóng và chốt cuối',
     closeAndFinalizeBlocked:
-      'Đối chiếu không khớp nên không thể «Đóng và chốt cuối». Vẫn đóng lệnh sản xuất được; sau khi đóng, hãy điều chỉnh ở phần chốt cuối.',
+      'Không thể «Đóng và chốt cuối». Hãy đóng lệnh sản xuất rồi điều chỉnh ở phần chốt cuối.',
     closeAndFinalizeNote: 'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa.',
     wipReconcile: {
       title: 'Đối chiếu bán thành phẩm',
@@ -603,9 +604,9 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       unconvertible: 'Có lượng nạp không đổi được đơn vị',
       notTarget: {
         legacy:
-          'Lệnh này được phát trước khi có đối chiếu bán thành phẩm nên không đối chiếu lượng nạp — khi chốt cuối, bán thành phẩm công đoạn trước được nối theo thứ tự sản xuất.',
+          'Lệnh này được phát trước khi có đối chiếu bán thành phẩm nên không đối chiếu lượng nạp. Khi chốt cuối, bán thành phẩm công đoạn trước được nối theo thứ tự sản xuất.',
         tracking:
-          'Lệnh liên kết hệ thống truy xuất không đối chiếu nạp bán thành phẩm — chốt cuối luôn khi báo cáo đóng.',
+          'Lệnh liên kết hệ thống truy xuất không đối chiếu nạp bán thành phẩm, chốt cuối luôn khi báo cáo đóng.',
       },
       blockerTitle: (qty: string): string => `Thiếu nạp bán thành phẩm ${qty}`,
       blockerDetail: (qty: string): string =>

@@ -310,13 +310,13 @@ describe('소모 대조 — 순수 판정', () => {
     );
     expect(banners.map((banner) => banner.title)).toEqual([
       '자재 수량이 실적과 맞지 않습니다',
-      '투입 확인 안 된 자재 LOT 이 있습니다',
+      '투입 확인되지 않은 자재 LOT 이 있습니다',
     ]);
     expect(banners[0]?.lines[1]).toBe(
-      'SYN-D — BOM 단위를 재고 단위로 바꿀 수 없습니다. 품목 단위 환산을 등록한 뒤 최종 마감하세요.',
+      '품목 SYN-D의 BOM 단위를 재고 단위로 환산할 수 없습니다. 품목 단위 환산을 먼저 등록해 주세요.',
     );
     expect(banners[1]?.lines[0]).toBe(
-      '쓰지 않았으면 반납·폐기하고, 썼으면 투입 확인하세요. (SYN-A-LOT2)',
+      '사용하지 않은 LOT 은 반납하거나 폐기하고, 사용한 LOT 은 투입 확인해 주세요. (SYN-A-LOT2)',
     );
   });
 
@@ -339,7 +339,7 @@ describe('소모 대조 — 순수 판정', () => {
 
   it('US6-9 확인 대화 요약 — 대조표 LOT 줄 수(채움 LOT 포함)를 잇고, 반제품 품목은 따로 말한다', () => {
     expect(toFinalCloseSummary(matchedPreview())).toEqual([
-      '출고 순서로 자재 LOT 4개를 생산 LOT SYN-P1·SYN-P2 에 잇습니다.',
+      '출고 순서로 자재 LOT 4개를 생산 LOT SYN-P1·SYN-P2에 연결합니다.',
     ]);
     /* 020 검증 O2 — 출고 없는 채움 LOT(남은 양 0)도 LOT 표의 한 줄이라 센다. */
     const filled = matchedPreview();
@@ -361,7 +361,7 @@ describe('소모 대조 — 순수 판정', () => {
           ),
         ],
       }),
-    ).toEqual(['출고 순서로 자재 LOT 5개를 생산 LOT SYN-P1·SYN-P2 에 잇습니다.']);
+    ).toEqual(['출고 순서로 자재 LOT 5개를 생산 LOT SYN-P1·SYN-P2에 연결합니다.']);
     const lines = toFinalCloseSummary(
       previewOf({
         materials: [material({ itemId: 9, itemCode: 'SYN-S', judgement: 'NOT_RECONCILED' })],
@@ -369,19 +369,19 @@ describe('소모 대조 — 순수 판정', () => {
       }),
     );
     expect(lines).toEqual([
-      '생산 LOT SYN-P1·SYN-P2 에 이을 자재 LOT 이 없습니다.',
-      'SYN-S는 앞 공정 반제품이라 투입 스캔으로 잇습니다.',
+      '생산 LOT SYN-P1·SYN-P2에 연결할 자재 LOT 이 없습니다.',
+      'SYN-S는 앞 공정 반제품이라 투입 스캔 기록으로 연결합니다.',
     ]);
   });
 
   it('017-US5-1 US5-1 자동 최종 마감 한 줄 — 평소 날짜, 막혔으면 「건너뜁니다」', () => {
     expect(autoFinalizeText('2026-11-27T17:40:00+07:00', '2026-11-30')).toBe(
-      'POP 마감 뒤 2일(공장 설정)이 지나면 11-30 에 자동으로 최종 마감됩니다.',
+      'POP 마감 후 2일(공장 설정)이 지나면 11-30에 자동으로 최종 마감됩니다.',
     );
-    expect(autoFinalizeText(null, '2026-11-30')).toBe('11-30 에 자동으로 최종 마감됩니다.');
+    expect(autoFinalizeText(null, '2026-11-30')).toBe('11-30에 자동으로 최종 마감됩니다.');
     expect(autoFinalizeText('2026-11-27T17:40:00+07:00', null)).toBeNull();
     expect(autoFinalizeBlockedText('2026-12-03')).toBe(
-      '소모가 맞지 않으면 12-03 자동 최종 마감도 이 작업지시를 건너뜁니다.',
+      '소모가 맞지 않으면 12-03 자동 최종 마감에서 이 작업지시는 제외됩니다.',
     );
   });
 
@@ -758,7 +758,7 @@ describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
     expect(within(dialog).queryByText(f.dialog.alsoClose)).not.toBeInTheDocument();
     expect(
       await within(dialog).findByText(
-        '출고 순서로 자재 LOT 4개를 생산 LOT SYN-P1·SYN-P2 에 잇습니다.',
+        '출고 순서로 자재 LOT 4개를 생산 LOT SYN-P1·SYN-P2에 연결합니다.',
       ),
     ).toBeVisible();
     await user.click(within(dialog).getByRole('button', { name: f.dialog.confirm }));
@@ -849,7 +849,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(within(pane).queryByRole('table', { name: f.toggle.expand('SYN-B') })).toBeNull();
     expect(within(pane).getByText(f.reconcileBlockers.mismatchTitle)).toBeVisible();
     expect(
-      within(pane).getByText('소모가 맞지 않으면 12-03 자동 최종 마감도 이 작업지시를 건너뜁니다.'),
+      within(pane).getByText('소모가 맞지 않으면 12-03 자동 최종 마감에서 이 작업지시는 제외됩니다.'),
     ).toBeVisible();
     expect(within(pane).getByRole('button', { name: f.action })).toBeDisabled();
     /* 접힌 품목을 펼친다. */
@@ -1075,7 +1075,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(within(lots).getByText(f.inputStates.SCANNED)).toBeVisible();
     expect(
       within(pane).getByText(
-        /쓰지 않았으면 반납·폐기하고, 썼으면 투입 확인하세요\. \(SYN-A-LOT2\)/,
+        /사용하지 않은 LOT 은 반납하거나 폐기하고, 사용한 LOT 은 투입 확인해 주세요\. \(SYN-A-LOT2\)/,
       ),
     ).toBeVisible();
     expect(within(pane).queryByRole('button', { name: 'SYN-A-LOT1 투입 확인' })).toBeNull();
@@ -1329,7 +1329,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(row).not.toBeNull();
     expect(within(row as HTMLElement).getByText('—')).toBeVisible();
     expect(within(row as HTMLElement).getByText(f.judgements.UOM_UNCONVERTIBLE)).toBeVisible();
-    expect(within(pane).getByText(/SYN-D — BOM 단위를 재고 단위로 바꿀 수 없습니다/)).toBeVisible();
+    expect(within(pane).getByText(/품목 SYN-D의 BOM 단위를 재고 단위로 환산할 수 없습니다/)).toBeVisible();
   });
 
   it('US5-3·US2-6 「최종 마감 대기 · 소모 불일치」 보기 — consumptionMismatch=true 로 묻고 줄마다 까닭 칩(반제품 투입 부족 포함)', async () => {

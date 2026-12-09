@@ -28,6 +28,7 @@ const page = (overrides: Partial<WorkOrderPageView> = {}): WorkOrderPageView => 
 const row = (overrides: Partial<WorkOrderCloseCandidateRow> = {}): WorkOrderCloseCandidateRow => ({
   workOrderId: 701,
   workOrderNo: 'SYN-WO-ALPHA',
+  plannedStartLabel: '2026-12-01 08:00',
   itemLabel: 'SYN-ITEM-ALPHA',
   statusLabel: '진행',
   quantityLabel: '12.5 SYN-EA',
@@ -75,9 +76,15 @@ describe('WorkOrderCloseCandidateListPane', () => {
       within(screen.getByRole('table', { name: t.pane }))
         .getAllByRole('columnheader')
         .map((header) => header.textContent ?? ''),
-    ).toEqual(['MES W/O 번호', '품목코드', '품목명', '상태', '지시 수량', '양품', '달성률', '판정']);
-    expect(bodyRows()[0]).toHaveTextContent('SYN-WO-BRAVO');
-    expect(bodyRows()[1]).toHaveTextContent('SYN-WO-ALPHA');
+    ).toEqual(['계획 시작', '품목코드', '품목명', '상태', '지시 수량', '양품', '달성률', '판정']);
+    /* MES W/O 번호 열은 없고, 첫 열(계획 시작) 단추가 번호로 읽힌다. */
+    expect(bodyRows()[0]).not.toHaveTextContent('SYN-WO-BRAVO');
+    expect(
+      within(bodyRows()[0]!).getByRole('button', { name: 'SYN-WO-BRAVO 선택' }),
+    ).toHaveTextContent('2026-12-01 08:00');
+    expect(
+      within(bodyRows()[1]!).getByRole('button', { name: 'SYN-WO-ALPHA 선택' }),
+    ).toBeVisible();
   });
 
   it('selects only through the W/O button with the stable ID exactly once', async () => {
