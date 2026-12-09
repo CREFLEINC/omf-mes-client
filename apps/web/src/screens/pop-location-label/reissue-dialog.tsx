@@ -1,5 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 
+import { masterName } from '../../patterns/master-name';
 import { PuButton, PuDialog, PuField, PuNote, PuTiles } from '../../patterns/pop-uniform';
 import type { CodeValue } from './types';
 
@@ -54,7 +55,10 @@ export const ReissueDialog = ({
             label={t.reason}
             cols={Math.min(3, Math.max(1, reasons.length))}
             value={value === '' ? null : value}
-            options={reasons.map((reason) => ({ value: reason.code, label: reason.codeName }))}
+            options={reasons.map((reason) => ({
+              value: reason.code,
+              label: masterName(reason, reason.codeName),
+            }))}
             onChange={onChange}
           />
         </PuField>

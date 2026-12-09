@@ -478,7 +478,7 @@ export const PopMaterialDefectScreen = () => {
                     placeholder={t.hold.reasonPlaceholder}
                     options={(reasons.data ?? []).map((reason) => ({
                       value: reason.code,
-                      label: reason.codeName,
+                      label: masterName(reason, reason.codeName),
                     }))}
                     value={holdReason === '' ? null : holdReason}
                     disabled={disabled}

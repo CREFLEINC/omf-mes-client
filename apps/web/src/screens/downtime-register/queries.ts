@@ -2,6 +2,7 @@ import type { ApiClient } from '@omf-mes/api-client';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { masterName } from '../../patterns/master-name';
 import { plantToday } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
 import {
@@ -338,7 +339,10 @@ export const useReasonOptions = (): ReasonOptionsResult => {
         }),
       );
 
-      return data.items.map((item) => ({ code: item.code, name: item.codeName }));
+      return data.items.map((item) => ({
+        code: item.code,
+        name: masterName(item, item.codeName),
+      }));
     },
   });
 
