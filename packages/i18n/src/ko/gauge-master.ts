@@ -33,7 +33,7 @@ export const gaugeMaster = {
   overdueOnLoadedOnly:
     '검교정 밀림 조건은 지금 불러온 목록에만 적용됩니다. 잘린 부분에 밀린 계측기가 더 있을 수 있으니 조건을 좁혀 조회하세요.',
   inactiveOnLoadedOnly:
-    '미사용 조건은 지금 불러온 목록에만 적용됩니다. 잘린 부분에 미사용 계측기가 더 있을 수 있으니 조건을 좁혀 조회하세요.',
+    '사용 중지 조건은 지금 불러온 목록에만 적용됩니다. 잘린 부분에 사용 중지된 계측기가 더 있을 수 있으니 조건을 좁혀 조회하세요.',
   empty: {
     noneTitle: '등록된 계측기가 없습니다',
     noneDescription: '계측기를 등록하면 여기에 나타납니다.',
@@ -49,27 +49,28 @@ export const gaugeMaster = {
      * 계측기 계열 그룹(`INSTRUMENT_TYPE`)의 값을 통째로 조건에 실은 상태를 가리킨다.
      */
     typeAll: '계측기 전체',
-    includeDisposed: '폐기 포함',
-    /** 위 줄 라벨(#369 사용자 지시) — 누르면 걸리고 다시 누르면 풀린다. 묶음 이름은 읽기 도구용. */
+    /** 상태 한 칸(2026-12-09 안 B) — 사용 여부 · 폐기 포함을 합쳤다. */
+    statusLabel: '상태',
+    statusAll: '전체',
+    /** 검교정 한 칸 — 「기한 지남」은 만료와 이력 없음을 함께 잡는다(옛 「검교정 밀림만」). */
     calibrationLabel: '검교정',
-    chipOverdue: '검교정 밀림',
-    usageAll: '전체',
-    overdueOnly: '검교정 밀림만',
-    usageLabel: '사용 여부',
-    usageActive: '사용',
-    usageInactive: '미사용',
+    calibrationAll: '전체',
+    calibrationOverdue: '기한 지남',
   },
   form: {
     typePlaceholder: '계측기 유형을 고르세요',
     createTitle: '계측기 등록',
     editTitle: '계측기 수정',
     plantPlaceholder: '공장을 고르세요',
-    cyclePlaceholder: '주기 단위를 고르세요',
-    uomPlaceholder: '단위를 고르세요',
+    cyclePlaceholder: '단위',
+    uomPlaceholder: '단위',
     codePlaceholder: '계측기번호를 입력하세요',
     namePlaceholder: '계측기명을 입력하세요',
-    cycleIntervalPlaceholder: '주기 간격을 입력하세요',
-    precisionValuePlaceholder: '정밀도를 입력하세요',
+    cycleIntervalPlaceholder: '간격',
+    calibrationTarget: '대상',
+    calibrationNotTarget: '대상 아님',
+    cycleEverySuffix: '마다',
+    precisionValuePlaceholder: '0.01',
   },
   /** ⭐ 감추지 않고 「왜 여기서 못 하는지」를 말한다(공유계약 G-2). */
   actionReasons: {
@@ -124,18 +125,30 @@ export const gaugeMaster = {
     gaugeCode: '계측기번호',
     gaugeName: '계측기명',
     gaugeType: '계측기 유형',
-    status: '운용상태',
-    calibration: '검교정 상태',
+    status: '상태',
+    calibration: '검교정',
     edit: '수정',
-    /** 목록 줄 단추 칸 머리 — 다른 목록과 같은 「관리」. */
-    manage: '관리',
-    /** 목록 열 머리 · 상세 항목 — 「사용」보다 뜻이 분명하게(#369 사용자 지시). */
-    usageColumn: '사용유무',
     calibrationCycle: '검교정 주기',
+    /**
+     * 「12개월마다」 — 주기 간격 · 단위를 한 말로. 코드값 이름 「월」을 그대로 붙이면 「12월마다」(12월에)로
+     * 읽혀 단위 코드로 낱말을 고른다. 모르는 코드는 코드값 이름을 띄어 붙인다.
+     */
+    cycleEvery: (interval: number, unitCode: string, unitLabel: string): string => {
+      const unit = ({ DAY: '일', WEEK: '주', MONTH: '개월', YEAR: '년' } as Record<string, string>)[
+        unitCode
+      ];
+      return unit === undefined ? `${interval} ${unitLabel}마다` : `${interval}${unit}마다`;
+    },
     precision: '정밀도',
   },
   values: {
-    inactiveSuffix: ' (미사용)',
+    inactiveSuffix: ' (사용 중지)',
+  },
+  /** 상태 칩 — 운용상태(운용 · 폐기)와 사용 여부를 한 말로(2026-12-09 안 B). */
+  state: {
+    active: '사용',
+    inactive: '사용 중지',
+    disposed: '폐기',
   },
   /**
    * ⭐ 검교정을 네 모양으로 그린다(스펙 §5-5 · 공유계약 G-13 확장).
@@ -153,7 +166,8 @@ export const gaugeMaster = {
     title: '검교정 이력',
     loading: '검교정 이력을 불러오는 중',
     emptyTitle: '검교정 이력이 없습니다',
-    emptyDescription: '검교정을 하고 이력을 남기면 여기에 나타납니다.',
+    emptyDescription: '[+ 검교정]으로 기록하면 여기에 나타납니다.',
+    add: '검교정',
     loadFailed: '검교정 이력을 불러오지 못했습니다.',
     /**
      * ⛔ **「최근」이라 말하지 않는다.** 계약에 정렬 조건이 없어 **어느 20건을 받았는지
@@ -161,23 +175,44 @@ export const gaugeMaster = {
      * 서버가 오래된 것부터 준다면 그 말은 거짓이다. 화면은 받은 것을 세어 말할 뿐이다.
      */
     truncated: (shown: number, total: number): string =>
-      `전체 ${total}건 중 ${shown}건을 표시합니다. 전체는 검교정 이력 화면에서 확인하세요.`,
+      `전체 ${total}건 중 ${shown}건을 표시합니다.`,
     /** ⛔ 「다 보여 주고 있다」고 말하지 않는다 — 이 응답만으로는 알 수 없다. */
     mayHaveMore: (shown: number): string => `${shown}건을 표시합니다. 더 있을 수 있습니다.`,
     fields: {
-      performedOn: '실시일',
+      performedOn: '검교정일',
       historyType: '구분',
       result: '결과',
       nextDueOn: '차기 예정일',
-      agency: '검교정 기관',
+      agency: '기관',
       certificateNo: '성적서 번호',
     },
+  },
+  /** 상세에서 바로 남기는 검교정 기록 창(2026-12-09 안 B — W-05-10 메뉴는 감춘 채). */
+  record: {
+    title: (code: string): string => `검교정 기록 · ${code}`,
+    performedOn: '검교정일',
+    historyType: '구분',
+    result: '결과',
+    nextDueOn: '차기 예정일',
+    agencyName: '기관',
+    certificateNo: '성적서 번호',
+    remarks: '비고',
+    selectPlaceholder: '고르세요',
+    agencyPlaceholder: '기관명',
+    certificatePlaceholder: '성적서 번호',
+    saved: '검교정을 기록했습니다.',
+    /** 부적합 — 저장 뒤 사용 중지를 권한다(창을 따로 띄우지 않고 알림 한 줄). */
+    savedFail: '부적합으로 기록했습니다. 쓰지 않을 계측기라면 [사용 중지]를 누르세요.',
   },
   validation: {
     required: '필수 항목입니다.',
     codeBlank: '공백만으로는 계측기번호를 만들 수 없습니다.',
     /** ⭐ 짝 제약 — 하나만으로는 다음 예정일을 셀 수 없다 */
     cycleRequired: '검교정 대상이면 주기 단위와 간격을 함께 입력하세요.',
+    performedOnRequired: '검교정일을 고르세요.',
+    historyTypeRequired: '구분을 고르세요.',
+    resultRequired: '결과를 고르세요.',
+    nextDueBeforePerformed: '차기 예정일은 검교정일보다 빠를 수 없습니다.',
     intervalPositiveInteger: '주기 간격은 1 이상의 정수로 입력하세요.',
     precisionUomRequired: '정밀도 값을 입력했으면 단위도 고르세요.',
     precisionValueRequired: '단위를 골랐으면 정밀도 값도 입력하세요.',

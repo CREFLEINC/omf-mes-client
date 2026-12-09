@@ -48,26 +48,26 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
     /** ⭐ 뜻은 「이 그룹의 값 전부」다 — 「전체 설비」가 아니라 계측기 계열 유형 전부다. */
     typeAll: 'Tất cả loại thiết bị đo',
     /** 「아직 안 함」과 「만료」를 함께 잡는다 — 둘 다 채워야 할 것이다. */
-    includeDisposed: 'Gồm cả mục đã thanh lý',
+    statusLabel: 'Trạng thái',
+    statusAll: 'Tất cả',
     calibrationLabel: 'Hiệu chuẩn',
-    chipOverdue: 'Trễ hiệu chuẩn',
-    usageAll: 'Tất cả',
-    overdueOnly: 'Chỉ trễ hiệu chuẩn',
-    usageLabel: 'Trạng thái sử dụng',
-    usageActive: 'Đang dùng',
-    usageInactive: 'Ngừng dùng',
+    calibrationAll: 'Tất cả',
+    calibrationOverdue: 'Quá hạn',
   },
   form: {
     typePlaceholder: 'Hãy chọn loại thiết bị đo',
     createTitle: 'Đăng ký thiết bị đo',
     editTitle: 'Sửa thiết bị đo',
     plantPlaceholder: 'Hãy chọn nhà máy',
-    cyclePlaceholder: 'Hãy chọn đơn vị chu kỳ',
-    uomPlaceholder: 'Hãy chọn đơn vị',
+    cyclePlaceholder: 'Đơn vị',
+    uomPlaceholder: 'Đơn vị',
     codePlaceholder: 'Hãy nhập mã thiết bị đo',
     namePlaceholder: 'Hãy nhập tên thiết bị đo',
-    cycleIntervalPlaceholder: 'Hãy nhập khoảng chu kỳ hiệu chuẩn',
-    precisionValuePlaceholder: 'Hãy nhập độ chính xác',
+    cycleIntervalPlaceholder: 'Khoảng',
+    calibrationTarget: 'Đối tượng',
+    calibrationNotTarget: 'Không thuộc đối tượng',
+    cycleEverySuffix: 'một lần',
+    precisionValuePlaceholder: '0.01',
   },
   /** ⭐ 감추지 않고 「왜 여기서 못 하는지」를 말한다. */
   actionReasons: {
@@ -119,16 +119,25 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
     gaugeCode: 'Mã thiết bị đo',
     gaugeName: 'Tên thiết bị đo',
     gaugeType: 'Loại thiết bị đo',
-    status: 'Trạng thái vận hành',
-    calibration: 'Trạng thái hiệu chuẩn',
+    status: 'Trạng thái',
+    calibration: 'Hiệu chuẩn',
     edit: 'Sửa',
-    manage: 'Quản lý',
-    usageColumn: 'Trạng thái sử dụng',
     calibrationCycle: 'Chu kỳ hiệu chuẩn',
+    cycleEvery: (interval: number, unitCode: string, unitLabel: string): string => {
+      const unit = (
+        { DAY: 'ngày', WEEK: 'tuần', MONTH: 'tháng', YEAR: 'năm' } as Record<string, string>
+      )[unitCode];
+      return `Mỗi ${interval} ${unit ?? unitLabel}`;
+    },
     precision: 'Độ chính xác',
   },
   values: {
     inactiveSuffix: ' (ngừng dùng)',
+  },
+  state: {
+    active: 'Đang dùng',
+    inactive: 'Ngừng dùng',
+    disposed: 'Đã thanh lý',
   },
   /**
    * ⭐ 검교정을 네 모양으로 그린다. 「아직 안 함」과 「대상 아님」은 다른 말이어야 한다 —
@@ -144,30 +153,50 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
     title: 'Lịch sử hiệu chuẩn',
     loading: 'Đang tải lịch sử hiệu chuẩn',
     emptyTitle: 'Không có lịch sử hiệu chuẩn',
-    emptyDescription: 'Hiệu chuẩn xong và ghi lại lịch sử thì sẽ hiện ở đây.',
+    emptyDescription: 'Ghi bằng [+ Hiệu chuẩn] thì sẽ hiện ở đây.',
+    add: 'Hiệu chuẩn',
     loadFailed: 'Không tải được lịch sử hiệu chuẩn.',
     /**
      * ⛔ 「최근」이라 말하지 않는다 — 계약에 정렬 조건이 없어 어느 20건을 받았는지 화면이
      * 알 수 없다. 받은 것을 세어 말할 뿐이다.
      */
     truncated: (shown: number, total: number): string =>
-      `Hiển thị ${shown} trong tổng ${total} mục. Toàn bộ thì xem ở màn hình lịch sử hiệu chuẩn.`,
+      `Hiển thị ${shown} trong tổng ${total} mục.`,
     /** ⛔ 「다 보여 주고 있다」고 말하지 않는다 — 이 응답만으로는 알 수 없다. */
     mayHaveMore: (shown: number): string => `Hiển thị ${shown} mục. Có thể còn nữa.`,
     fields: {
-      performedOn: 'Ngày thực hiện',
+      performedOn: 'Ngày hiệu chuẩn',
       historyType: 'Phân loại',
       result: 'Kết quả',
       nextDueOn: 'Ngày dự kiến kế tiếp',
-      agency: 'Tổ chức hiệu chuẩn',
+      agency: 'Tổ chức',
       certificateNo: 'Số giấy chứng nhận',
     },
+  },
+  record: {
+    title: (code: string): string => `Ghi hiệu chuẩn · ${code}`,
+    performedOn: 'Ngày hiệu chuẩn',
+    historyType: 'Phân loại',
+    result: 'Kết quả',
+    nextDueOn: 'Ngày dự kiến kế tiếp',
+    agencyName: 'Tổ chức',
+    certificateNo: 'Số giấy chứng nhận',
+    remarks: 'Ghi chú',
+    selectPlaceholder: 'Hãy chọn',
+    agencyPlaceholder: 'Tên tổ chức',
+    certificatePlaceholder: 'Số giấy chứng nhận',
+    saved: 'Đã ghi hiệu chuẩn.',
+    savedFail: 'Đã ghi là không đạt. Nếu không dùng thiết bị đo này nữa, hãy bấm [Ngừng dùng].',
   },
   validation: {
     required: 'Mục bắt buộc.',
     codeBlank: 'Không thể tạo mã thiết bị đo chỉ bằng khoảng trắng.',
     /** ⭐ 짝 제약 — 하나만으로는 다음 예정일을 셀 수 없다. */
     cycleRequired: 'Nếu là đối tượng hiệu chuẩn thì hãy nhập cả đơn vị chu kỳ và khoảng chu kỳ.',
+    performedOnRequired: 'Hãy chọn ngày hiệu chuẩn.',
+    historyTypeRequired: 'Hãy chọn phân loại.',
+    resultRequired: 'Hãy chọn kết quả.',
+    nextDueBeforePerformed: 'Ngày dự kiến kế tiếp không được sớm hơn ngày hiệu chuẩn.',
     intervalPositiveInteger: 'Hãy nhập khoảng chu kỳ là số nguyên từ 1 trở lên.',
     precisionUomRequired: 'Đã nhập giá trị độ chính xác thì hãy chọn cả đơn vị.',
     precisionValueRequired: 'Đã chọn đơn vị thì hãy nhập cả giá trị độ chính xác.',

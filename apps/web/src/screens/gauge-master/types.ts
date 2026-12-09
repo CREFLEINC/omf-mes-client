@@ -16,14 +16,14 @@ export interface GaugeFilters {
   /** 검교정이 밀린 것만 본다 — 「아직 안 함」과 「만료」를 함께 잡는 조건은 계약에 없어 화면이 거른다 */
   overdueOnly: boolean;
   /**
-   * 사용 여부(#369 사용자 지시). `active` 는 사용 중인 것만(처음 값), `all` 은 미사용 포함,
-   * `inactive` 는 미사용만 — 서버에 「미사용만」 조건이 없어 미사용 포함으로 받아 화면이 거른다.
+   * 상태 하나로 거른다(2026-12-09 사용자 결정 안 B — 사용 여부 · 폐기 포함 두 칸을 합쳤다).
+   * `active` 는 사용 중인 것만(처음 값), `inactive` 는 사용 중지만 — 서버에 「사용 중지만」 조건이 없어
+   * 사용 중지 포함으로 받아 화면이 거른다. `disposed` 는 폐기만, `all` 은 셋 다.
    */
-  usage: GaugeUsageFilter;
-  includeDisposed: boolean;
+  status: GaugeStatusFilter;
 }
 
-export type GaugeUsageFilter = 'active' | 'inactive' | 'all';
+export type GaugeStatusFilter = 'active' | 'inactive' | 'disposed' | 'all';
 
 /**
  * 폼이 들고 있는 값. **수는 문자열로 든다** — 빈 칸과 `0` 을 가르고, 지우는 도중의

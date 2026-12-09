@@ -21,6 +21,8 @@ export interface CodeOption {
  */
 export const CODE_GROUPS = {
   cycleType: 'CYCLE_TYPE',
+  calibrationHistoryType: 'CALIBRATION_HISTORY_TYPE',
+  calibrationResult: 'CALIBRATION_RESULT',
   equipmentStatus: 'EQUIPMENT_STATUS',
   /**
    * 계측기 세부유형. ⭐ **설계가 값을 확정해 알려 준 그룹이다**(`omf-mes#195` 회신 · 시드
@@ -57,8 +59,7 @@ export const defaultGaugeFilters: GaugeFilters = {
   plantId: '',
   equipmentTypeCode: '',
   overdueOnly: false,
-  usage: 'active',
-  includeDisposed: false,
+  status: 'active',
 };
 
 /**

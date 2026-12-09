@@ -62,3 +62,21 @@ export const disposeAvailability = (
     ? { enabled: false, reason: t.alreadyDisposed }
     : ALLOWED;
 };
+
+/** 수정 — 폐기된 계측기는 서버가 막는다. 창을 열어 헛걸음하지 않게 사유와 함께 잠근다. */
+export const editAvailability = (target: RetireTarget | null): ActionAvailability => {
+  if (target === null) return unknown();
+
+  return target.statusCode === DISPOSED_STATUS_CODE
+    ? { enabled: false, reason: t.disposedNoEdit }
+    : ALLOWED;
+};
+
+/** 검교정 기록 — 폐기된 계측기에는 남기지 않는다. */
+export const recordAvailability = (target: RetireTarget | null): ActionAvailability => {
+  if (target === null) return unknown();
+
+  return target.statusCode === DISPOSED_STATUS_CODE
+    ? { enabled: false, reason: t.alreadyDisposed }
+    : ALLOWED;
+};

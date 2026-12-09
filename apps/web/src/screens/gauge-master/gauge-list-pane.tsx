@@ -1,10 +1,8 @@
 import {
   AlertBanner,
   Button,
-  Checkbox,
   type Column,
   EmptyState,
-  Icon,
   SearchInput,
   SkeletonText,
 } from '@crefle/web-ui';
@@ -14,18 +12,12 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import { ManagedTable } from '../../patterns/managed-table';
 import { type MasterDataPlant, plantSelectOf } from '../../patterns/master-data-plant';
-import { UsageChip } from '../../patterns/usage-chip';
 import { CalibrationBadge } from './calibration-badge';
 import { judgeCalibration } from './calibration-status';
-import {
-  type CodeOption,
-  codeLabel,
-  defaultGaugeFilters,
-  DISPOSED_STATUS_CODE,
-} from './code-options';
+import { type CodeOption, codeLabel, defaultGaugeFilters } from './code-options';
 import { SelectField } from './select-field';
-import { StatusChip } from './status-chip';
-import type { Equipment, GaugeFilters, GaugeUsageFilter } from './types';
+import { StateChip, gaugeStateOf } from './status-chip';
+import type { Equipment, GaugeFilters, GaugeStatusFilter } from './types';
 
 export interface GaugeListPaneProps {
   items: Equipment[];
@@ -35,7 +27,6 @@ export interface GaugeListPaneProps {
   plantOptions: CodeOption[];
   /** 사용자 데이터 범위의 공장 — 고를 공장이 하나뿐이면 칸을 감춘다 */
   plant: MasterDataPlant;
-  statusOptions: CodeOption[];
   /** 오늘. **인자로 받는다** — 화면이 시각을 읽으면 시험이 날짜에 흔들린다 */
   today: string;
   /** 고를 수 있는 계측기 유형. 서버의 코드값 목록에서 온다 */
@@ -44,7 +35,6 @@ export interface GaugeListPaneProps {
   typeOptionsNote?: string;
   /** 서버가 목록을 잘랐는가 — 밀림 조건이 무엇을 덮는지가 달라진다 */
   isTruncated: boolean;
-  onEdit: (gauge: Equipment) => void;
   /** 고른 계측기. 없으면 `null` */
   selectedId: number | null;
   /** 줄을 누르면 고른다 — 고른 줄을 다시 누르면 `null` 로 푼다 */
@@ -55,7 +45,7 @@ export interface GaugeListPaneProps {
 const t = messages.gaugeMaster;
 
 /**
- * 「조회」를 눌러야 나가는 조건. **「폐기 포함」 · 위 줄 라벨(검교정 밀림 · 사용 여부)은 여기 없다** — 바꾸는 즉시 나간다.
+ * 「조회」를 눌러야 나가는 조건. **상태 · 검교정 칸은 여기 없다** — 바꾸는 즉시 나간다.
  *
  * ⛔ **한 벌을 나눠 갖지 않는다.** 초안이 즉시 적용되는 조건까지 품으면, 체크칸을 켠 뒤
  * 「조회」를 누를 때 초안에 남아 있던 옛 값이 방금 켠 것을 조용히 되돌린다.
@@ -73,11 +63,18 @@ const draftOf = (filters: GaugeFilters): DraftFilters => ({
   equipmentTypeCode: filters.equipmentTypeCode,
 });
 
-/** 사용 여부 라벨 — 「사용」이 눌린 것이 처음 값(사용 중인 것만). 눌린 라벨을 다시 누르면 풀려 전체가 된다. */
-const USAGE_OPTIONS: readonly { value: GaugeUsageFilter; label: string }[] = [
-  { value: 'all', label: t.filters.usageAll },
-  { value: 'active', label: t.filters.usageActive },
-  { value: 'inactive', label: t.filters.usageInactive },
+/** 상태 칸 — 「사용」이 처음 값(사용 중인 것만). 운용상태 · 사용 여부를 한 칸으로(2026-12-09 안 B). */
+const STATUS_OPTIONS: readonly { value: GaugeStatusFilter; label: string }[] = [
+  { value: 'active', label: t.state.active },
+  { value: 'inactive', label: t.state.inactive },
+  { value: 'disposed', label: t.state.disposed },
+  { value: 'all', label: t.filters.statusAll },
+];
+
+/** 검교정 칸 — 「기한 지남」은 만료와 이력 없음을 함께 잡는다. */
+const CALIBRATION_OPTIONS: readonly CodeOption[] = [
+  { value: 'all', label: t.filters.calibrationAll },
+  { value: 'overdue', label: t.filters.calibrationOverdue },
 ];
 
 const hasAnyFilter = (filters: GaugeFilters): boolean =>
@@ -85,8 +82,7 @@ const hasAnyFilter = (filters: GaugeFilters): boolean =>
   filters.plantId !== '' ||
   filters.equipmentTypeCode !== '' ||
   filters.overdueOnly ||
-  filters.usage !== 'active' ||
-  filters.includeDisposed;
+  filters.status !== 'active';
 
 /** 밀린 것 — 「아직 안 함」과 「만료」를 함께 잡는다. 둘 다 채워야 할 것이다. */
 const isOverdue = (gauge: Equipment, today: string): boolean => {
@@ -105,12 +101,10 @@ export const useGaugeListPane = ({
   onApplyFilters,
   plantOptions,
   plant,
-  statusOptions,
   today,
   typeOptions,
   typeOptionsNote,
   isTruncated,
-  onEdit,
   selectedId,
   onSelect,
   loadError,
@@ -120,7 +114,7 @@ export const useGaugeListPane = ({
   /** 목록 제목 건수 — 화면이 거르는 조건(검교정 밀림 · 미사용)이 걸리면 보이는 줄 수, 아니면 `undefined` */
   visibleCount: number | undefined;
 } => {
-  // 트리거 모델: 편집은 모아서 적용, 「폐기 포함」 · 위 줄 라벨은 즉시.
+  // 트리거 모델: 편집은 모아서 적용, 상태 · 검교정 칸은 즉시.
   const [draft, setDraft] = useState<DraftFilters>(draftOf(appliedFilters));
   const { q: appliedQ, plantId: appliedPlantId, equipmentTypeCode: appliedType } = appliedFilters;
 
@@ -161,11 +155,11 @@ export const useGaugeListPane = ({
     ...plantOptions,
   ]);
 
-  /* 「미사용」만 보기도 화면이 거른다 — 서버에는 「미사용 포함」만 있다. */
+  /* 「사용 중지」만 보기도 화면이 거른다 — 서버에는 「사용 중지 포함」만 있다. */
   const visible = items.filter(
     (gauge) =>
       (!appliedFilters.overdueOnly || isOverdue(gauge, today)) &&
-      (appliedFilters.usage !== 'inactive' || !gauge.isActive),
+      (appliedFilters.status !== 'inactive' || gaugeStateOf(gauge) === 'inactive'),
   );
 
   /* 코드 · 이름은 왼쪽, 유형 · 상태 · 단추 칸은 가운데(표 정렬 규칙 2026-12-05). 공장은
@@ -182,7 +176,7 @@ export const useGaugeListPane = ({
         </span>
       ),
     },
-    { key: 'equipmentName', header: t.fields.gaugeName, width: '120px' },
+    { key: 'equipmentName', header: t.fields.gaugeName, width: '180px' },
     {
       key: 'equipmentTypeCode',
       header: t.fields.gaugeType,
@@ -202,42 +196,7 @@ export const useGaugeListPane = ({
       header: t.fields.status,
       width: '90px',
       align: 'center',
-      render: (row) => <StatusChip statusCode={row.statusCode} statusOptions={statusOptions} />,
-    },
-    {
-      key: 'isActive',
-      header: t.fields.usageColumn,
-      width: '70px',
-      align: 'center',
-      render: (row) => <UsageChip isActive={row.isActive} />,
-    },
-    {
-      key: 'manage',
-      header: t.fields.manage,
-      width: '110px',
-      align: 'center',
-      /*
-       * 수정은 줄 고르기와 따로 둔다(#369 사용자 지시) — 단추 누름은 줄 고르기로 번지지 않는다.
-       * 모양 · 자리는 다른 목록의 「관리」 칸(공통코드 관리 · 불량코드)과 같게: 표와 함께 구르는 테두리 작은 단추.
-       */
-      /* 폐기된 계측기는 서버가 수정을 막는다 — 창을 열어 헛걸음하지 않게 사유와 함께 잠근다. */
-      render: (row) => (
-        <span className="gauge-master-edit-cell">
-          <Button
-            variant="outlined"
-            size="sm"
-            leadingIcon={<Icon name="edit" size={16} aria-hidden />}
-            aria-label={t.actions.editRow(row.equipmentCode)}
-            disabled={row.statusCode === DISPOSED_STATUS_CODE}
-            title={
-              row.statusCode === DISPOSED_STATUS_CODE ? t.actionReasons.disposedNoEdit : undefined
-            }
-            onClick={() => onEdit(row)}
-          >
-            {t.fields.edit}
-          </Button>
-        </span>
-      ),
+      render: (row) => <StateChip gauge={row} />,
     },
   ];
 
@@ -270,7 +229,7 @@ export const useGaugeListPane = ({
 
     return (
       <ManagedTable
-        storageKey="omf-mes:gauge-master:columns:v2"
+        storageKey="omf-mes:gauge-master:columns:v3"
         className="gauge-master-table"
         caption={<span className="gauge-master-table-caption">{t.paneTitle}</span>}
         columns={columns}
@@ -286,9 +245,8 @@ export const useGaugeListPane = ({
   const filter =
     (
       /*
-       * 차례: 공장 · 계측기 유형 · 계측기 검색 · 사용 여부 · 폐기 포함 · 검교정 밀림만, 단추 묶음은 줄 오른쪽 끝(#369 사용자 지시).
-       * 사용 여부 · 검교정 밀림은 위 줄 라벨에서 옮겼다(사용자 지시 2026-12-04 — 상태 건수 칩을 걷고 거르기는 조회 조건으로).
-       * 둘 다 고르면 바로 조회한다(종전 라벨과 같다).
+       * 차례: 공장 · 계측기 유형 · 계측기 검색 · 상태 · 검교정, 단추 묶음은 줄 오른쪽 끝(#369 사용자 지시).
+       * 상태 · 검교정은 고르면 바로 조회한다 — 사용 여부 · 폐기 포함 · 검교정 밀림만 세 칸을 두 칸으로 합쳤다(2026-12-09 안 B).
        */
       <div className="filter-bar gauge-master-filter">
         {/* 공장은 사용자 데이터 범위로 정해진다 — 고를 공장이 하나뿐이면 칸을 두지 않는다(툴 마스터와 같다). */}
@@ -317,34 +275,21 @@ export const useGaugeListPane = ({
           clearLabel={messages.common.clear}
         />
         <SelectField
-          label={t.filters.usageLabel}
-          options={USAGE_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
-          value={appliedFilters.usage}
+          label={t.filters.statusLabel}
+          options={STATUS_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
+          value={appliedFilters.status}
           onChange={(value) =>
-            onApplyFilters({ ...appliedFilters, usage: value as GaugeUsageFilter })
+            onApplyFilters({ ...appliedFilters, status: value as GaugeStatusFilter })
           }
         />
-        {/* 해제 축이라 변경 즉시 적용한다 — 접지 않고 늘 보인다(#369 사용자 지시 · 공통코드의 「미사용 포함」과 같은 자리). */}
-        <div className="field-cell field-cell-unlabeled gauge-master-disposed">
-          <Checkbox
-            checked={appliedFilters.includeDisposed}
-            onChange={(event) =>
-              onApplyFilters({ ...appliedFilters, includeDisposed: event.target.checked })
-            }
-          >
-            {t.filters.includeDisposed}
-          </Checkbox>
-        </div>
-        <div className="field-cell field-cell-unlabeled gauge-master-disposed">
-          <Checkbox
-            checked={appliedFilters.overdueOnly}
-            onChange={(event) =>
-              onApplyFilters({ ...appliedFilters, overdueOnly: event.target.checked })
-            }
-          >
-            {t.filters.overdueOnly}
-          </Checkbox>
-        </div>
+        <SelectField
+          label={t.filters.calibrationLabel}
+          options={[...CALIBRATION_OPTIONS]}
+          value={appliedFilters.overdueOnly ? 'overdue' : 'all'}
+          onChange={(value) =>
+            onApplyFilters({ ...appliedFilters, overdueOnly: value === 'overdue' })
+          }
+        />
         <div className="field-cell field-cell-unlabeled gauge-master-filter-actions">
           <div className="filter-actions">
             <Button onClick={() => applyDraft()}>{messages.common.search}</Button>
@@ -367,7 +312,7 @@ export const useGaugeListPane = ({
       {appliedFilters.overdueOnly && isTruncated && (
         <AlertBanner variant="warning">{t.overdueOnLoadedOnly}</AlertBanner>
       )}
-      {appliedFilters.usage === 'inactive' && isTruncated && (
+      {appliedFilters.status === 'inactive' && isTruncated && (
         <AlertBanner variant="warning">{t.inactiveOnLoadedOnly}</AlertBanner>
       )}
 
@@ -376,7 +321,7 @@ export const useGaugeListPane = ({
   );
 
   /* 서버 건수는 화면이 거르기 전 수라, 화면이 거를 때는 보이는 줄 수로 센다(잘렸으면 위 안내가 따로 알린다). */
-  const isScreenFiltered = appliedFilters.overdueOnly || appliedFilters.usage === 'inactive';
+  const isScreenFiltered = appliedFilters.overdueOnly || appliedFilters.status === 'inactive';
 
   return {
     filter,

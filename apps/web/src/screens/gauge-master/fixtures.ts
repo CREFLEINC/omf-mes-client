@@ -125,6 +125,18 @@ export const makeCodeValue = (code: string, codeName: string, isActive = true): 
  * ⚠ **쓰지 않기로 한 코드값도 이름은 남아야 한다** — 그 값을 가진 자산이 이미 있다.
  * 목록이 «고를 것»이 아니라 «읽는 값의 이름표»라 거르지 않는 이유가 그것이다.
  */
+/** 검교정 이력 구분 · 결과 — 서버 코드값(CALIBRATION_HISTORY_TYPE · CALIBRATION_RESULT)과 같은 이름. */
+export const historyTypeCodeValues: CodeValue[] = [
+  makeCodeValue('CALIBRATION', '교정'),
+  makeCodeValue('CHECK', '점검'),
+];
+
+export const resultCodeValues: CodeValue[] = [
+  makeCodeValue('PASS', '적합'),
+  makeCodeValue('ADJUSTED', '조정 후 적합'),
+  makeCodeValue('FAIL', '부적합'),
+];
+
 export const statusCodeValues: CodeValue[] = [
   makeCodeValue('IN_SERVICE', '사용중'),
   makeCodeValue('DISPOSED', '폐기'),
