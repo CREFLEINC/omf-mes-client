@@ -15885,6 +15885,12 @@ dialog.layout-editor-dialog {
   padding-inline: var(--space-1);
 }
 
+/* 요청 품목 표는 한 칸 한 줄 — 품목명 · 위치가 접혀 줄이 높아지지 않게. 칸이 모자라면 상자 안에서 가로로 민다. */
+.material-issue-status-lines tr.material-issue-status-line-row > td,
+.material-issue-status-lines tr.material-issue-status-lot > td {
+  white-space: nowrap;
+}
+
 /* 요청 품목 줄 높이 = 출고 요청 목록 줄 높이(41px · 사용자 지시 2026-12-10). 수량 입력칸(32px)이 든 줄도 같다. */
 .material-issue-status-lines tr.material-issue-status-line-row > td {
   box-sizing: border-box;

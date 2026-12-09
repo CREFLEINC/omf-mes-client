@@ -118,6 +118,7 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
       label: 'Mặt hàng yêu cầu',
       itemCode: 'Mã mặt hàng',
       itemName: 'Tên mặt hàng',
+      location: 'Vị trí',
       requested: 'Yêu cầu',
       picked: 'Đã lấy',
       issued: 'Đã xuất',

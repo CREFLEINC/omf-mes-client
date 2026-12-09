@@ -128,6 +128,8 @@ export const materialIssueStatus = {
       label: '요청 품목',
       itemCode: '품목코드',
       itemName: '품목명',
+      /** LOT 줄의 위치 — 별칭이 있으면 별칭(사용자 지시 2026-12-10). */
+      location: '위치',
       requested: '요청',
       picked: '집음',
       issued: '출고',

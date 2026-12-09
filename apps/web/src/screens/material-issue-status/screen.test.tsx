@@ -293,6 +293,30 @@ const setup = (options: SetupOptions = {}) => {
         jsonResponse({ location: { locationId: 501, warehouseId: 7101 }, editability: {} }),
     },
     {
+      /* 위치 코드 한 건 찾기(LOT 줄 「위치」 칸) — L1-03 만 별칭이 있다. */
+      match: (request) =>
+        isGet(request, '/mdm/locations') && new URL(request.url).searchParams.has('locationCode'),
+      respond: (request) => {
+        const code = new URL(request.url).searchParams.get('locationCode');
+        return jsonResponse({
+          items:
+            code === 'L1-03'
+              ? [
+                  {
+                    locationId: 601,
+                    warehouseId: 7101,
+                    locationCode: 'L1-03',
+                    locationName: 'L1-03',
+                    aliasName: '자재 선반 A',
+                    isActive: true,
+                  },
+                ]
+              : [],
+          page: { page: 1, size: 50, total: code === 'L1-03' ? 1 : 0 },
+        });
+      },
+    },
+    {
       match: (request) => isGet(request, '/mdm/locations'),
       respond: () =>
         jsonResponse({
@@ -858,6 +882,17 @@ describe('W-02-11 출고 요청 현황 — LOT 통째(피처 021)', () => {
     expect(detail.getByText(t.detail.wholeLot.excessPlanned('70 EA'))).toBeInTheDocument();
     /* 출고 전 LOT 은 「추천」. */
     expect(lotRow(detail, 'SYN-ML-B').getByText(t.detail.wholeLot.recommended)).toBeInTheDocument();
+    expect(lotRow(detail, 'SYN-ML-B').getByText('L2-01')).toBeInTheDocument();
+  });
+
+  it('LOT 줄 위치는 「위치」 칸에 — 별칭이 있으면 별칭, 없으면 코드', async () => {
+    setup({ route: '/production/material-issue-requests?id=21' });
+    const detail = await panel();
+
+    const table = within(await detail.findByRole('table', { name: t.detail.lines.label }));
+    expect(table.getByRole('columnheader', { name: t.detail.lines.location })).toBeInTheDocument();
+    expect(await lotRow(detail, 'SYN-ML-A').findByText('자재 선반 A')).toBeInTheDocument();
+    expect(lotRow(detail, 'SYN-ML-A').queryByText('L1-03')).not.toBeInTheDocument();
     expect(lotRow(detail, 'SYN-ML-B').getByText('L2-01')).toBeInTheDocument();
   });
 
