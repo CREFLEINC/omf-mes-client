@@ -2,6 +2,7 @@ import { Checkbox, Chip, type Column, EmptyState, SkeletonText, Table } from '@c
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
+import { CutHint } from '../../patterns/cut-hint';
 import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 import { splitCodeName } from '../../patterns/split-code-name';
 import { PageNav } from '../work-order/page-nav';
@@ -148,7 +149,15 @@ export const WorkOrderCloseCandidateListPane = ({
     {
       key: 'itemName',
       header: t.fields.itemName,
-      render: (row) => splitCodeName(itemLabel(row.itemLabel), t.values.unknown).name,
+      /* 한 행 한 줄(사용자 지시 2026-12-10) — 긴 품목명은 말줄임, 잘리면 커서를 올려 전체를 본다. */
+      render: (row) => {
+        const name = splitCodeName(itemLabel(row.itemLabel), t.values.unknown).name;
+        return (
+          <CutHint className="cut-hint-text work-order-close-list-item-name" text={name}>
+            {name}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'statusLabel',
@@ -159,7 +168,7 @@ export const WorkOrderCloseCandidateListPane = ({
           row.statusLabel
         ) : (
           <span className="work-order-close-status-cell">
-            {row.statusLabel}{' '}
+            {row.statusLabel}
             {row.consumptionChip !== undefined && row.finalizeChip === 'NOT_FINALIZED' ? (
               <Chip
                 variant="status"
