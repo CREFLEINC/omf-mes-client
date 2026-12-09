@@ -210,13 +210,14 @@ describe('둘러보기 보완(T055)', () => {
     expect(directCodeOf('shpreq:SR-261118-001')).toBe('SHPREQ:SR-261118-001');
   });
 
-  it('W-7 「출하 완료」 탭 이름은 단말 언어를 따른다 — 다른 탭은 그대로', () => {
+  /* 다른 탭 이름도 단말 언어를 따른다(작업자 관점 점검 2026-12-09 — 전에는 이 탭만 따랐다). */
+  it('W-7 「출하 완료」 탭 이름은 단말 언어를 따른다 — 다른 탭도 같다', () => {
     const entry = POP_SCREENS.find((screen) => screen.code === 'P-04-07');
     const rework = POP_SCREENS.find((screen) => screen.code === 'P-04-03');
     try {
       setLocale('vi');
       expect(entry?.name).toBe(vi.popShipmentComplete.title);
-      expect(rework?.name).toBe('재작업 실적 등록');
+      expect(rework?.name).toBe(vi.reworkResultRegister.title);
     } finally {
       setLocale('ko');
     }

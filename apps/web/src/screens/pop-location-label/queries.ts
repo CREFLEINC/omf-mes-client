@@ -39,6 +39,17 @@ export const popLocationLabelKeys = {
  * ⚠ **사용 중지된 창고는 받지 않는다.** 라벨은 지금 선반에 붙이러 가는 것이라, 쓰지 않는 창고를
  * 고를 자리는 없다. 위치 쪽과 판단이 갈리는 점은 아래 `useLocations` 가 적는다.
  */
+/**
+ * 창고를 고르는 차례 — 사내 창고를 앞에, 외부(외주처) 창고를 뒤에 두고 각 묶음 안은 코드순이다.
+ * 코드순으로만 두면 외주처 창고(OH…)가 사내 창고보다 앞에 나왔다 — 선반 라벨은 대개 사내 창고의 것이다.
+ */
+export const orderWarehouses = (warehouses: readonly Warehouse[]): Warehouse[] =>
+  [...warehouses].sort(
+    (left, right) =>
+      Number(left.isExternal) - Number(right.isExternal) ||
+      left.warehouseCode.localeCompare(right.warehouseCode),
+  );
+
 export const useWarehouses = (): UseQueryResult<Warehouse[]> => {
   const { client } = useApiClient();
 
@@ -49,7 +60,7 @@ export const useWarehouses = (): UseQueryResult<Warehouse[]> => {
         client.GET('/mdm/warehouses', { params: { query: { includeInactive: false } } }),
       );
 
-      return data.items;
+      return orderWarehouses(data.items);
     },
   });
 };

@@ -6,6 +6,7 @@ import { usePopIdentity } from '../../patterns/pop-identity';
 import {
   PuActionBar,
   PuButton,
+  PuEmpty,
   PuNote,
   PuScanField,
   PuScreen,
@@ -345,6 +346,10 @@ export const PopShipmentCompleteScreen = () => {
           <div className="psc-content">
             {lookup.isPending && <PuNote live>{t.scan.looking}</PuNote>}
             {failure !== null && <PuNote tone="bad">{failure}</PuNote>}
+            {/* 아무 지시서도 열지 않았으면 빈 화면 대신 할 일을 말한다(작업자 관점 점검 2026-12-09). */}
+            {view.kind === 'idle' && !lookup.isPending && failure === null && (
+              <PuEmpty icon="scan" title={t.scan.idleTitle} hint={t.scan.idleHint} />
+            )}
             {/* 다른 지시서를 열면 피킹 LOT 쪽이 1쪽부터(새로고침은 같은 지시서라 그대로). */}
             {view.kind === 'confirm' && (
               <ConfirmView key={view.completion.code} completion={view.completion} />
