@@ -29,6 +29,7 @@ export const warehouseFixtures: Warehouse[] = [
     isExternal: false,
     isDefect: false,
     isActive: true,
+    replenishSourceWarehouseId: null,
   },
   {
     warehouseId: 1002,
@@ -41,6 +42,7 @@ export const warehouseFixtures: Warehouse[] = [
     isExternal: false,
     isDefect: false,
     isActive: true,
+    replenishSourceWarehouseId: null,
   },
   {
     warehouseId: 1003,
@@ -53,6 +55,7 @@ export const warehouseFixtures: Warehouse[] = [
     isExternal: false,
     isDefect: false,
     isActive: false,
+    replenishSourceWarehouseId: null,
   },
 ];
 
@@ -173,6 +176,7 @@ export const lookupFixtures: LookupOptions = {
     { value: 'GENERAL', label: '일반' },
   ],
   reissueReasons: [{ value: 'DAMAGED', label: '라벨 훼손' }],
+  replenishSources: [],
 };
 
 export const warehouseFormInitialValues: WarehouseFormValues = {
@@ -184,6 +188,7 @@ export const warehouseFormInitialValues: WarehouseFormValues = {
   warehouseTypeCode: 'MATERIAL',
   isExternal: false,
   isDefect: false,
+  replenishSourceWarehouseId: '',
 };
 
 export const locationFormInitialValues: LocationFormValues = {

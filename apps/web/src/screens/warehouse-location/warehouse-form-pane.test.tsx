@@ -53,6 +53,32 @@ describe('WarehouseFormPane', () => {
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   });
 
+  /* 채워 주는 자재 창고(서버 #1311) — 생산창고에만 뜻이 있는 짝이라 다른 유형에는 칸이 없다. */
+  it('채워 주는 자재 창고 칸은 생산창고에만 있다', () => {
+    renderPane();
+    expect(screen.queryByText('채워 주는 자재 창고')).not.toBeInTheDocument();
+  });
+
+  it('생산창고면 채워 주는 자재 창고를 보이고 연필로 고친다', () => {
+    renderPane({
+      values: {
+        ...warehouseFormInitialValues,
+        warehouseTypeCode: 'PRODUCTION',
+        replenishSourceWarehouseId: '1005',
+      },
+      lookups: {
+        ...lookupFixtures,
+        replenishSources: [
+          { value: '', label: '지정 안 함' },
+          { value: '1005', label: 'WH31 · 자재 창고' },
+        ],
+      },
+    });
+
+    expect(screen.getByText('WH31 · 자재 창고')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '채워 주는 자재 창고 수정' })).toBeInTheDocument();
+  });
+
   it('저장된 값과 다른 칸만 이름 옆에 점을 찍는다', () => {
     renderPane({
       baseline: warehouseFormInitialValues,

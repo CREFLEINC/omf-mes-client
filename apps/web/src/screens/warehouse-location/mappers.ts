@@ -3,6 +3,10 @@ import type { components } from '@omf-mes/api-client';
 import { isSystemLocation } from '../../patterns/system-location';
 import type { Location, LocationFormValues, Warehouse, WarehouseFormValues } from './types';
 
+/** 생산창고 — 「채워 주는 자재 창고」는 이 유형에만 있다(서버 #1311). */
+export const PRODUCTION_WAREHOUSE_TYPE = 'PRODUCTION';
+const MATERIAL_WAREHOUSE_TYPE = 'MATERIAL';
+
 type WarehouseUpdate = components['schemas']['WarehouseUpdate'];
 type LocationUpdate = components['schemas']['LocationUpdate'];
 
@@ -26,6 +30,7 @@ export const warehouseToFormValues = (warehouse: Warehouse): WarehouseFormValues
   warehouseTypeCode: warehouse.warehouseTypeCode,
   isExternal: warehouse.isExternal,
   isDefect: warehouse.isDefect,
+  replenishSourceWarehouseId: optionalIdToText(warehouse.replenishSourceWarehouseId),
 });
 
 /** 상세를 받기 전 폼의 빈 값 — 수정 창은 상세가 온 뒤에만 열린다. */
@@ -38,6 +43,7 @@ export const emptyWarehouseFormValues = (): WarehouseFormValues => ({
   warehouseTypeCode: '',
   isExternal: false,
   isDefect: false,
+  replenishSourceWarehouseId: '',
 });
 
 /**
@@ -53,7 +59,60 @@ export const toWarehouseUpdate = (values: WarehouseFormValues): WarehouseUpdate 
   isExternal: values.isExternal,
   /* 화면이 고치지 않은 값을 그대로 되돌려 보낸다 — 여기서 지어내면 서버 값이 덮인다. */
   isDefect: values.isDefect,
+  /*
+   * 채워 주는 자재 창고는 생산창고일 때만 싣는다 — 다른 유형에 값을 실으면 서버가 400 으로 막고, 빼면 서버가 스스로 비운다.
+   * 빈 글은 「지정 안 함」이라 null 로 보낸다.
+   */
+  ...(values.warehouseTypeCode === PRODUCTION_WAREHOUSE_TYPE
+    ? {
+        replenishSourceWarehouseId:
+          values.replenishSourceWarehouseId === ''
+            ? null
+            : Number(values.replenishSourceWarehouseId),
+      }
+    : {}),
 });
+
+type SourceCandidate = Pick<
+  Warehouse,
+  | 'warehouseId'
+  | 'plantId'
+  | 'warehouseCode'
+  | 'warehouseName'
+  | 'warehouseTypeCode'
+  | 'isDefect'
+  | 'isActive'
+  | 'replenishSourceWarehouseId'
+>;
+
+/**
+ * 「채워 주는 자재 창고」로 고를 수 있는 창고 — 같은 공장의 사용 중인 자재창고(불량 아님) 가운데 다른 생산창고가 아직 짝으로
+ * 쓰지 않는 것(1:1, 서버 #1311). 지금 고른 값은 조건을 벗어나도 남긴다 — 값이 사라진 것처럼 보이면 안 된다.
+ */
+export const replenishSourceOptions = (
+  warehouses: readonly SourceCandidate[],
+  self: { warehouseId: number; plantId: string; current: string },
+): { value: string; label: string }[] => {
+  const taken = new Set(
+    warehouses
+      .filter((w) => w.warehouseId !== self.warehouseId && w.replenishSourceWarehouseId !== null)
+      .map((w) => w.replenishSourceWarehouseId),
+  );
+  return warehouses
+    .filter(
+      (w) =>
+        String(w.warehouseId) === self.current ||
+        (String(w.plantId) === self.plantId &&
+          w.warehouseTypeCode === MATERIAL_WAREHOUSE_TYPE &&
+          w.isActive &&
+          !w.isDefect &&
+          !taken.has(w.warehouseId)),
+    )
+    .map((w) => ({
+      value: String(w.warehouseId),
+      label: `${w.warehouseCode} · ${w.warehouseName}`,
+    }));
+};
 
 export const locationToFormValues = (location: Location): LocationFormValues => ({
   parentLocationId: optionalIdToText(location.parentLocationId),
@@ -124,7 +183,8 @@ export const isSameWarehouseValues = (a: WarehouseFormValues, b: WarehouseFormVa
   a.locationPrefix === b.locationPrefix &&
   a.warehouseTypeCode === b.warehouseTypeCode &&
   a.isExternal === b.isExternal &&
-  a.isDefect === b.isDefect;
+  a.isDefect === b.isDefect &&
+  a.replenishSourceWarehouseId === b.replenishSourceWarehouseId;
 
 /** 위치 폼의 기준값과 현재 값의 비교 — 수정 창이 「고친 것이 있는가」를 이것과 보관 품목으로 판정한다. */
 export const isSameLocationValues = (a: LocationFormValues, b: LocationFormValues): boolean =>

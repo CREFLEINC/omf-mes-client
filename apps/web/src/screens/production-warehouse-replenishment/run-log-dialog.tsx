@@ -20,8 +20,9 @@ export interface RunLogDialogProps {
 }
 
 /**
- * [기록 보기] — 날짜별 결과 표(screens/W-02-12.md 보기 2, 시안 States ③). 줄은 보충 시점 아래 품목뿐이고 기준 이상은
- * 「관리 품목 N 중 기준 아래 M」 수로만 보인다(R-10). 실패면 오류 글과 「오늘은 다시 실행하지 않습니다」.
+ * [기록 보기] — 날짜별 결과 표(screens/W-02-12.md 보기 2, 시안 States ③). 줄은 채울 품목뿐이고 나머지는
+ * 「대상 품목 N 중 보충 필요 M」 수로만 보인다(R-10). 대상은 관리 품목 + 3근무일 안 W/O 출고 예정 품목(서버 #1315) —
+ * 「구분」 칸이 어느 쪽인지, 「W/O 출고 예정」 칸이 그 양을 보인다. 실패면 오류 글과 「오늘은 다시 실행하지 않습니다」.
  */
 export const RunLogDialog = ({ warehouseName, runs, onClose }: RunLogDialogProps) => (
   <Dialog
@@ -76,7 +77,11 @@ export const RunLogDialog = ({ warehouseName, runs, onClose }: RunLogDialogProps
                     <tr>
                       <th scope="col">{tl.columns.itemCode}</th>
                       <th scope="col">{tl.columns.itemName}</th>
+                      <th scope="col">{tl.columns.basis}</th>
                       <th scope="col">{tl.columns.result}</th>
+                      <th scope="col" className="is-number">
+                        {tl.columns.demand}
+                      </th>
                       <th scope="col" className="is-number">
                         {tl.columns.usable}
                       </th>
@@ -94,7 +99,11 @@ export const RunLogDialog = ({ warehouseName, runs, onClose }: RunLogDialogProps
                       <tr key={line.itemId}>
                         <td className="replenishment-code">{line.itemCode}</td>
                         <td className="is-wrap">{line.itemName}</td>
+                        <td data-align="center">{tl.basis[line.basisCode]}</td>
                         <td data-align="center">{tl.results[line.resultCode]}</td>
+                        <td data-align="center">
+                          {line.demandQty === 0 ? t.common.none : formatQty(line.demandQty)}
+                        </td>
                         <td data-align="center">{formatQty(line.usableQty)}</td>
                         <td data-align="center">
                           {line.requestedQty === 0 ? t.common.none : formatQty(line.requestedQty)}

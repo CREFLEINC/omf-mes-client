@@ -101,6 +101,8 @@ export interface LocationFact {
   error?: string | undefined;
   /** 저장 전에 바꾼 값이면 참 — 이름 옆에 점을 찍는다. */
   changed?: boolean | undefined;
+  /** 판의 한 줄을 다 쓰는 값(채워 주는 자재 창고) — 이름 · 값이 좁은 칸에서 두 줄로 꺾이지 않게. */
+  wide?: boolean | undefined;
   /** 글자 대신 둘 컨트롤(창고의 불량 · 외부 스위치). 이름은 컨트롤이 스스로 갖는다. */
   control?: ReactNode;
   /**
@@ -214,9 +216,13 @@ export const LocationFacts = ({ facts }: { facts: readonly LocationFact[] }) => 
         return (
           <div
             key={fact.label}
-            className={
-              fact.changed === true ? 'location-facts-row is-changed' : 'location-facts-row'
-            }
+            className={[
+              'location-facts-row',
+              fact.changed === true ? 'is-changed' : '',
+              fact.wide === true ? 'is-wide' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
           >
             <dt>
               <span id={id}>{fact.label}</span>

@@ -50670,6 +50670,12 @@ export interface components {
        * @example K7QX
        */
       locationPrefix: string;
+      /**
+       * Format: int64
+       * @description 이 생산창고를 채워 주는 자재 창고. 생산창고가 아니면 늘 null. W/O 출고 요청의 출발 생산 창고를 고를 때 쓴다 — 생산 창고에 그 자재 재고가 없으면 재고가 있는 자재 창고의 짝 생산 창고에서 나간다. 생산 창고 채우기(자동 보충)의 원천은 이 칸이 아니라 재고가 가장 많은 자재 창고다. 근거: 사용자 결정 2026-12-09
+       * @example 1002
+       */
+      replenishSourceWarehouseId: number | null;
     };
     /** @description 창고 등록 요청. isActive 는 받지 않는다(신규는 항상 사용 중). 근거: W-06-07 §4-A · §5-1 「창고 추가」 */
     WarehouseCreate: {
@@ -50712,6 +50718,12 @@ export interface components {
        * @example K7QX
        */
       locationPrefix?: string;
+      /**
+       * Format: int64
+       * @description 이 생산창고를 채워 주는 자재 창고 — 선택. 생산창고(warehouseTypeCode=PRODUCTION)만 둔다. 같은 공장의 사용 중인 자재창고(MATERIAL · 불량창고 아님)여야 하고, 자재 창고 하나는 생산창고 하나에만 짝이 된다(1:1). 어기면 400 INVALID, 다른 생산창고가 이미 짝으로 쓰면 400 UNIQUE_VIOLATION(uniqueScope [replenishSourceWarehouseId]). 근거: 사용자 결정 2026-12-09
+       * @example 1002
+       */
+      replenishSourceWarehouseId?: number | null;
     };
     /** @description 창고 수정 요청. plantId 는 신규만(편집 불가) — 근거: W-06-07 §4-A 편집 열. isActive 는 별도 사용 중지 액션(:deactivate)으로만 바꾼다 — 근거: W-06-07 §5-1. 낙관적 잠금은 공유계약 B-1. */
     WarehouseUpdate: {
@@ -50744,6 +50756,12 @@ export interface components {
        * @example K7QX
        */
       locationPrefix?: string;
+      /**
+       * Format: int64
+       * @description 이 생산창고를 채워 주는 자재 창고. 빼면 지금 값을 둔다(창고 유형을 생산창고가 아닌 것으로 바꾸면 비운다), null 이면 비운다. 생산창고(warehouseTypeCode=PRODUCTION)만 둔다. 같은 공장의 사용 중인 자재창고(MATERIAL · 불량창고 아님)여야 하고, 자재 창고 하나는 생산창고 하나에만 짝이 된다(1:1). 어기면 400 INVALID, 다른 생산창고가 이미 짝으로 쓰면 400 UNIQUE_VIOLATION(uniqueScope [replenishSourceWarehouseId]). 근거: 사용자 결정 2026-12-09
+       * @example 1002
+       */
+      replenishSourceWarehouseId?: number | null;
     };
     WarehouseDetailResponse: {
       warehouse: components['schemas']['Warehouse'];
@@ -62071,7 +62089,7 @@ export interface components {
       startedAt: string;
       /** Format: date-time */
       finishedAt: string | null;
-      /** @description 살펴본 관리 품목 수 */
+      /** @description 살펴본 품목 수 — 관리 품목과, 생산일이 3근무일 뒤까지인 배포된 W/O 의 출고 예정이 있는 품목(겹치면 하나) */
       checkedItemCount: number;
       createdRequestCount: number;
       /**
@@ -62089,7 +62107,7 @@ export interface components {
         itemCode: string;
         itemName: string;
         /**
-         * @description CREATED 요청함 · SHORTAGE 일부만(쓸 수 있는 양까지) · IN_PROGRESS 진행 중 보충 있음 · NO_SOURCE_STOCK 자재 창고 남은 수량 0 · SOURCE_INACTIVE 출고 자재 창고 사용 중지
+         * @description CREATED 요청함 · SHORTAGE 일부만(자재 창고의 쓸 수 있는 양까지 — 나머지는 다음 실행 때 다시 본다) · NO_SOURCE_STOCK 자재 창고에 남은 수량 0 · SOURCE_INACTIVE 출고 자재 창고 사용 중지. IN_PROGRESS(진행 중 보충 있어 건너뜀)는 2026-12-09 전 기록에만 있다 — 지금은 들어오는 중인 양을 빼고 모자란 만큼 요청한다
          * @enum {string}
          */
         resultCode: 'CREATED' | 'SHORTAGE' | 'IN_PROGRESS' | 'NO_SOURCE_STOCK' | 'SOURCE_INACTIVE';
@@ -62098,6 +62116,13 @@ export interface components {
         requestedQty: number;
         shortageQty: number;
         issueRequestNo: string | null;
+        /**
+         * @description 무엇 때문에 본 품목인가 — MANAGED 관리 품목(유지량까지) · DEMAND 관리 품목이 아니고 배포된 W/O 의 출고 예정 때문 · BOTH 둘 다. 요청 수량은 「가용 + 들어오는 중 − 출고 예정(demandQty)」의 모자란 양과 관리 품목의 유지량까지 양 가운데 큰 쪽. 근거: 사용자 결정 2026-12-09
+         * @enum {string}
+         */
+        basisCode: 'MANAGED' | 'DEMAND' | 'BOTH';
+        /** @description 계산 당시 이 생산 창고의 출고 예정 가운데 생산일이 3근무일 뒤까지인 배포된 W/O 의 양(반제품·제품 제외). 2026-12-09 전 기록은 0 */
+        demandQty: number;
       }[];
     };
     /** @description 자재 관리 LOT 한 개(발행·대기 목록 화면이 그리는 값 · 피처 005 §1) */

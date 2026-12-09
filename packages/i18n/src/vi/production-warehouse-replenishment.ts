@@ -397,8 +397,9 @@ export const productionWarehouseReplenishment: Translated<
       count > 0 ? `${String(count)} yêu cầu` : 'Không có yêu cầu',
     skipped: (count: number, detail: string): string => `Bỏ qua ${String(count)} (${detail})`,
     skippedPart: (name: string, count: number): string => `${name} ${String(count)}`,
-    noItems: 'Không có mặt hàng quản lý',
-    allAbove: 'Mọi mặt hàng quản lý đều không cần bổ sung',
+    /* 관리 품목도, 3근무일 안 W/O 출고 예정 품목도 없을 때(서버 #1315). */
+    noItems: 'Không có mặt hàng cần xem',
+    allAbove: 'Không có mặt hàng cần bổ sung',
     showLog: 'Xem nhật ký',
     showLogLabel: (name: string): string => `Xem nhật ký chạy của ${name}`,
     loadFailed: 'Không tải được nhật ký chạy.',
@@ -410,7 +411,7 @@ export const productionWarehouseReplenishment: Translated<
     statusDone: 'Hoàn tất',
     statusFailed: 'Thất bại',
     checked: (checked: number, below: number): string =>
-      `${String(below)} cần bổ sung trong ${String(checked)} mặt hàng quản lý`,
+      `${String(below)} cần bổ sung trong ${String(checked)} mặt hàng`,
     failedText: (error: string): string => `Lỗi khi chạy: ${error}`,
     noRerun: 'Lần chạy theo giờ đã định sẽ không chạy lại hôm nay. Nếu cần, hãy bấm [Chạy ngay].',
     widthGrip: 'Điều chỉnh độ rộng cửa sổ lịch sử chạy',
@@ -427,6 +428,14 @@ export const productionWarehouseReplenishment: Translated<
       requested: 'Yêu cầu',
       shortage: 'Thiếu',
       requestNo: 'Số yêu cầu',
+      /* 왜 본 품목인가(서버 `basisCode`) · 3근무일 안 W/O 가 이 생산 창고에서 가져갈 양(`demandQty`). */
+      basis: 'Phân loại',
+      demand: 'Dự kiến xuất W/O',
+    },
+    basis: {
+      MANAGED: 'Mặt hàng quản lý',
+      DEMAND: 'W/O',
+      BOTH: 'Mặt hàng quản lý · W/O',
     },
     results: {
       CREATED: 'Đã yêu cầu',

@@ -30,6 +30,7 @@ const warehouse: components['schemas']['Warehouse'] = {
   isExternal: false,
   isDefect: false,
   isActive: true,
+  replenishSourceWarehouseId: null,
 };
 const earlierWarehouse: components['schemas']['Warehouse'] = {
   ...warehouse,

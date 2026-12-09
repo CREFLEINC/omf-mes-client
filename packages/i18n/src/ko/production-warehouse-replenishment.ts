@@ -414,8 +414,9 @@ export const productionWarehouseReplenishment = {
     created: (count: number): string => (count > 0 ? `요청 ${String(count)}장` : '요청 없음'),
     skipped: (count: number, detail: string): string => `건너뜀 ${String(count)}(${detail})`,
     skippedPart: (name: string, count: number): string => `${name} ${String(count)}`,
-    noItems: '관리 품목 없음',
-    allAbove: '모든 관리 품목이 보충 불필요',
+    /* 관리 품목도, 3근무일 안 W/O 출고 예정 품목도 없을 때(서버 #1315). */
+    noItems: '대상 품목 없음',
+    allAbove: '보충할 품목 없음',
     showLog: '기록 보기',
     showLogLabel: (name: string): string => `${name} 실행 기록 보기`,
     loadFailed: '실행 기록을 불러오지 못했습니다.',
@@ -427,7 +428,7 @@ export const productionWarehouseReplenishment = {
     statusDone: '완료',
     statusFailed: '실패',
     checked: (checked: number, below: number): string =>
-      `관리 품목 ${String(checked)} 중 보충 필요 ${String(below)}`,
+      `대상 품목 ${String(checked)} 중 보충 필요 ${String(below)}`,
     failedText: (error: string): string => `실행 중 오류: ${error}`,
     noRerun: '정해진 시각 실행은 오늘 다시 돌지 않습니다. 필요하면 [지금 실행]을 누르세요.',
     widthGrip: '실행 기록 창 폭 조절',
@@ -443,6 +444,14 @@ export const productionWarehouseReplenishment = {
       requested: '요청',
       shortage: '부족',
       requestNo: '요청번호',
+      /* 왜 본 품목인가(서버 `basisCode`) · 3근무일 안 W/O 가 이 생산 창고에서 가져갈 양(`demandQty`). */
+      basis: '구분',
+      demand: 'W/O 출고 예정',
+    },
+    basis: {
+      MANAGED: '관리 품목',
+      DEMAND: 'W/O',
+      BOTH: '관리 품목 · W/O',
     },
     results: {
       CREATED: '요청함',

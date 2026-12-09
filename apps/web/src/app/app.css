@@ -33701,6 +33701,15 @@ dialog.layout-editor-dialog .layout-editor-body {
   grid-template-columns: 1fr 1.2fr 1.4fr 0.8fr 0.8fr;
 }
 
+/* 생산창고의 「채워 주는 자재 창고」 — 판의 둘째 줄을 다 쓴다(다섯 칸 한 줄은 그대로). 선택칸은 창고 이름이 다 보이는 폭까지만. */
+.warehouse-info .location-facts-row.is-wide {
+  grid-column: 1 / -1;
+}
+
+.warehouse-info .location-facts-row.is-wide .location-facts-edit > :first-child {
+  flex: 0 1 22rem;
+}
+
 /* 수정 창 본문 맨 아래 「사용 상태」 줄 — 이름 · 지금 상태 칩 · 바꾸는 단추(사용자 지시 2026-11-24). */
 .warehouse-info-state {
   display: flex;
@@ -33722,13 +33731,14 @@ dialog.layout-editor-dialog .layout-editor-body {
 /*
  * 위치 창 — 머리(제목)와 본문을 또렷이 가른다(사용자 지시 2026-10-29). 창 바탕(--surface-container-high)은 머리 · 바닥에
  * 남기고 본문만 밝은 바탕으로, 머리 아래에 선을 긋는다. DS 창은 dialog > 판 > 머리 · 본문 · 바닥 차례다.
+ * 창 안 선택칸의 펼침 목록도 dialog 바로 아래 div 라 빼 둔다 — 첫 · 둘째 선택지에 이 여백 · 선 · 바탕이 붙었었다.
  */
-.location-dialog > div > :first-child {
+.location-dialog > div:not([role='listbox']) > :first-child {
   padding-bottom: var(--space-4);
   border-bottom: 1px solid var(--outline-variant);
 }
 
-.location-dialog > div > :nth-child(2) {
+.location-dialog > div:not([role='listbox']) > :nth-child(2) {
   padding-top: var(--space-4);
   background: var(--surface);
 }
