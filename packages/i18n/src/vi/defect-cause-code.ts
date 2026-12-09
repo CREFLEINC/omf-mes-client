@@ -108,6 +108,8 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
     childCount: (count: number): string => `${String(count)} mã cấp dưới`,
     collapse: 'Thu gọn mã cấp dưới',
     expand: 'Mở rộng mã cấp dưới',
+    collapseAll: 'Thu gọn tất cả',
+    expandAll: 'Mở rộng tất cả',
   },
   usage: {
     label: 'Lọc theo trạng thái sử dụng',

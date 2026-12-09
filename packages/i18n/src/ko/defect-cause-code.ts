@@ -144,6 +144,8 @@ export const defectCauseCode = {
     childCount: (count: number): string => `하위 코드 ${String(count)}건`,
     collapse: '하위 코드 접기',
     expand: '하위 코드 펼치기',
+    collapseAll: '전체 접기',
+    expandAll: '전체 펼치기',
   },
   /** 탭 줄 오른쪽 사용 여부 칩(사용자 지시 2026-10-29 · #209) */
   usage: {

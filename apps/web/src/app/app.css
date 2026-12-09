@@ -576,6 +576,24 @@ dialog.inspection-standard-plan-edit-dialog
   visibility: hidden;
 }
 
+/*
+ * 코드 열 머리 — 전체 접기 · 펼치기 단추는 줄의 접기 단추와 같은 자리(왼쪽), 제목은 칸 가운데(2026-12-09).
+ * 오른쪽에 단추 폭만큼 빈칸을 두어 제목이 다른 머리칸처럼 가운데에 놓인다.
+ */
+.defect-cause-fold-head {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 24px;
+  align-items: center;
+  width: 100%;
+}
+
+.defect-cause-fold-head-title {
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .defect-cause-head-text {
   display: grid;
   justify-items: start;

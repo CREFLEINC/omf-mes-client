@@ -128,6 +128,18 @@ describe('CodeListPane — 2계층 표시', () => {
     expect(props.onUnpick).toHaveBeenCalled();
   });
 
+  it('머리의 전체 접기 · 펼치기로 모든 대분류를 한 번에 접고 편다(2026-12-09)', async () => {
+    const { user } = renderPane();
+
+    expect(screen.getByRole('button', { name: 'DF-11' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '전체 접기' }));
+    expect(screen.queryByRole('button', { name: 'DF-11' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'DF-10' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '전체 펼치기' }));
+    expect(screen.getByRole('button', { name: 'DF-11' })).toBeInTheDocument();
+  });
+
   it('대분류 줄도 고를 수 있다 — 접기 단추는 고르지 않는다', async () => {
     const { props, user } = renderPane();
 

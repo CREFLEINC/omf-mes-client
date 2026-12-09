@@ -5,6 +5,7 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { BoardTable, BoardTablePickButton } from '../../patterns/board-table';
 import { PageNav, type PageNavMeta, type PageSize } from '../../patterns/page-nav';
 import type { CodeAdapter } from './adapters';
+import { FoldAllHeader } from './fold-all-header';
 import { DEFAULT_CODE_FILTERS } from './code-options';
 import { ORPHAN_GROUP_KEY, groupKeyOf, isCategory } from './hierarchy';
 import type { CodeFilters, HierarchyCode } from './types';
@@ -155,6 +156,9 @@ export const CodeListPane = ({
    */
   const tree = useMemo(() => buildTree(rows, byId, collapsed), [rows, byId, collapsed]);
   /* 고른 코드의 줄 — 이미 3계층인 기존 데이터는 한 코드가 두 줄에 설 수 있어 첫 줄만 칠한다. */
+  /* 접고 펼 대분류 — 하위가 있는 머리 줄. 머리의 전체 접기 · 펼치기가 이것만 다룬다(2026-12-09). */
+  const foldable = tree.filter((row) => row.role === 'head' && row.childCount > 0);
+  const anyOpen = foldable.some((row) => !collapsed.has(row.groupKey));
   const currentKey =
     selectedId === null ? null : (tree.find((row) => row.code?.id === selectedId)?.key ?? null);
 
@@ -212,7 +216,16 @@ export const CodeListPane = ({
     {
       key: 'code',
       align: 'start',
-      header: adapter.labels.listCode,
+      header: (
+        <FoldAllHeader
+          anyOpen={anyOpen}
+          disabled={foldable.length === 0}
+          onCollapseAll={() => setCollapsed(new Set(foldable.map((row) => row.groupKey)))}
+          onExpandAll={() => setCollapsed(new Set())}
+        >
+          {adapter.labels.listCode}
+        </FoldAllHeader>
+      ),
       width: '180px',
       render: codeCell,
     },

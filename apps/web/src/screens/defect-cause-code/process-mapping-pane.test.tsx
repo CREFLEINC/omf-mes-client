@@ -301,6 +301,21 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
     expect(codeShown(detail, 'DF-10')).toBe(true);
   });
 
+  it('머리의 전체 접기 · 펼치기로 모든 대분류를 한 번에 접고 편다(2026-12-09)', async () => {
+    const { user } = renderMapping();
+    const detail = await findDetail();
+    await within(detail).findByText('스크래치');
+
+    await user.click(within(detail).getByRole('button', { name: '전체 접기' }));
+    expect(codeShown(detail, 'DF-11')).toBe(false);
+    expect(codeShown(detail, 'DF-21')).toBe(false);
+    expect(codeShown(detail, 'DF-10')).toBe(true);
+
+    await user.click(within(detail).getByRole('button', { name: '전체 펼치기' }));
+    expect(codeShown(detail, 'DF-11')).toBe(true);
+    expect(codeShown(detail, 'DF-21')).toBe(true);
+  });
+
   it('상위 대분류만 미사용이어도 상세 코드 줄 위에 대분류를 낸다(#209)', async () => {
     const { requests } = renderMapping([
       {

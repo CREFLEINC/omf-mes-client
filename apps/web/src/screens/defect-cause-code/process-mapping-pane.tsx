@@ -27,6 +27,7 @@ import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { Segmented } from '../../patterns/segmented';
 import { defectCodeAdapter } from './adapters';
 import { CodeSelect } from './code-select';
+import { FoldAllHeader } from './fold-all-header';
 import { defectToHierarchyCode } from './mappers';
 import { mappingKeys } from './queries';
 import type { HierarchyCode } from './types';
@@ -479,11 +480,24 @@ export const ProcessMappingPane = () => {
       );
     }
 
+    /* 접고 펼 대분류 — 하위가 있는 것만. 머리의 전체 접기 · 펼치기가 다룬다(2026-12-09). */
+    const foldable = groups.filter((group) => group.children.length > 0);
+    const anyOpen = foldable.some((group) => !folded.has(group.id));
+
     const columns: Column<CheckRow>[] = [
       {
         key: 'code',
         align: 'start',
-        header: t.listColumns.defectCode,
+        header: (
+          <FoldAllHeader
+            anyOpen={anyOpen}
+            disabled={foldable.length === 0}
+            onCollapseAll={() => setFolded(new Set(foldable.map((group) => group.id)))}
+            onExpandAll={() => setFolded(new Set())}
+          >
+            {t.listColumns.defectCode}
+          </FoldAllHeader>
+        ),
         width: '200px',
         render: (row) => {
           if (row.role === 'child' && row.code !== null) {
