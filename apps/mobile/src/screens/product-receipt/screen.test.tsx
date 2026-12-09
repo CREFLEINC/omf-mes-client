@@ -12,6 +12,7 @@ import {
 } from '../../test/api-harness';
 import { itemRoutes } from '../../test/master-routes';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { CHOSEN_WAREHOUSE_KEY } from './queries';
 import { ProductReceiptScreen } from './screen';
 
 const store = vi.hoisted(() => new Map<string, string>());
@@ -22,6 +23,18 @@ vi.mock('../../patterns/error-tone', () => ({
     tone.played += 1;
   },
 }));
+/* 기기 토큰 — 이 PDA 에 지정된 창고를 묻는 단말 번호가 여기서 나온다. 기본은 없음(창고 모름). */
+const token = vi.hoisted(() => ({ value: null as string | null }));
+vi.mock('../../patterns/device-token', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../../patterns/device-token')>();
+
+  return { ...original, currentDeviceToken: () => token.value ?? original.currentDeviceToken() };
+});
+
+/** 단말 번호(sub)만 든 합성 토큰. 서명은 보지 않는다. */
+const tokenFor = (terminalId: number): string =>
+  `x.${btoa(JSON.stringify({ sub: String(terminalId) })).replaceAll('=', '')}.y`;
+
 /** 단말 보관소가 거절하는 상황을 만든다. 담기지 못한 것을 화면이 말하는지 보기 위해서다. */
 const held = vi.hoisted(() => ({ failWrite: null as string | null }));
 const claims = vi.hoisted(() => ({ plantId: 1001 as number | null }));
@@ -103,6 +116,11 @@ interface Options {
 }
 
 const routes = (options: Options = {}): StubRoute[] => [
+  {
+    /* 이 기기(단말 55)에 지정된 창고. */
+    match: (req) => new URL(req.url).pathname === '/mdm/terminals/55',
+    respond: () => jsonResponse({ terminalId: 55, warehouseId: 1002, warehouseName: '완제품창고' }),
+  },
   {
     match: (req) => new URL(req.url).pathname === '/mdm/warehouses',
     respond: () =>
@@ -404,12 +422,63 @@ const readyToSubmit = async () => {
 beforeEach(() => {
   held.failWrite = null;
   claims.plantId = 1001;
+  token.value = null;
   store.clear();
   localStorage.clear();
   tone.played = 0;
 });
 
 describe('제품 입고·적치 화면', () => {
+  /*
+   * 전에는 화면에 들어올 때마다 창고를 다시 골라야 했다(PDA 사용성 점검 2-4). 지난번에 고른 창고, 없으면 이 기기에
+   * 지정된 창고를 미리 넣어 두고 [바꾸기]로만 다시 고른다.
+   */
+  it('고른 창고를 기기에 적어 두고, 다시 들어오면 그 창고가 잡혀 있다', async () => {
+    const user = userEvent.setup();
+    const first = mount();
+    await pickWarehouse(user);
+
+    await waitFor(() => {
+      expect(store.get(CHOSEN_WAREHOUSE_KEY)).toBe('1002');
+    });
+    first.unmount();
+
+    mount();
+
+    /* 고르는 칸 없이 곧바로 LOT 라벨을 스캔할 수 있다. */
+    expect(await screen.findByLabelText(/LOT 라벨 스캔/)).toBeTruthy();
+    expect(screen.getByText('완제품창고')).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: '입고 창고' })).toBeNull();
+  });
+
+  it('고른 적이 없으면 이 기기에 지정된 창고가 잡혀 있다', async () => {
+    token.value = tokenFor(55);
+    mount();
+
+    expect(await screen.findByLabelText(/LOT 라벨 스캔/)).toBeTruthy();
+    expect(screen.getByText('완제품창고')).toBeTruthy();
+  });
+
+  it('[바꾸기]를 누르면 창고를 다시 고르고, 미리 넣던 창고를 도로 넣지 않는다', async () => {
+    const user = userEvent.setup();
+    token.value = tokenFor(55);
+    mount();
+    await screen.findByLabelText(/LOT 라벨 스캔/);
+
+    await user.click(screen.getByRole('button', { name: '바꾸기' }));
+
+    expect(await screen.findByRole('combobox', { name: '입고 창고' })).toBeTruthy();
+    expect(screen.queryByLabelText(/LOT 라벨 스캔/)).toBeNull();
+  });
+
+  it('지난번 창고가 목록에 없으면 넣지 않고 고르게 둔다', async () => {
+    store.set(CHOSEN_WAREHOUSE_KEY, '9999');
+    mount();
+
+    expect(await screen.findByRole('combobox', { name: '입고 창고' })).toBeTruthy();
+    expect(screen.queryByLabelText(/LOT 라벨 스캔/)).toBeNull();
+  });
+
   it('수량이 0 이면 완료할 수 없다', async () => {
     const user = userEvent.setup();
     mount();

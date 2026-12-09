@@ -7,6 +7,9 @@ import type { Lot, StockedCheck, Warehouse } from './receipt';
 
 const PAGE_SIZE = 200;
 
+/** 지난번에 고른 입고 창고를 기기에 적어 두는 자리. */
+export const CHOSEN_WAREHOUSE_KEY = 'product-receipt.warehouse';
+
 /** 물건이 들어갈 창고. */
 export const useWarehouses = (): UseQueryResult<Warehouse[]> => {
   const { client } = useApiClient();
