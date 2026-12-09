@@ -7,7 +7,7 @@ import { MAX_AUTO_ATTEMPTS, isRejected, retryDelayOf } from '../../patterns/outb
 import { splitError, type SplitError } from '../../patterns/master';
 import { runRequest, toApiError } from '../../patterns/request';
 import { SAVE_FIELDS } from './queries';
-import type { ProductionResultCreate } from './types';
+import type { ProductionResult, ProductionResultCreate } from './types';
 
 /**
  * 작업실적 outbox — **공유계약 C-1** · 스펙 §5-3.
@@ -108,8 +108,8 @@ const writeStored = (entries: readonly OutboxEntry[]): void => {
   }
 };
 
-const postEntry = async (client: Client, entry: OutboxEntry): Promise<void> => {
-  await runRequest(() =>
+const postEntry = async (client: Client, entry: OutboxEntry): Promise<ProductionResult> =>
+  runRequest(() =>
     client.POST('/production/production-results', {
       params: {
         header: {
@@ -122,7 +122,6 @@ const postEntry = async (client: Client, entry: OutboxEntry): Promise<void> => {
       body: entry.body,
     }),
   );
-};
 
 export interface Outbox {
   /** 아직 서버에 닿지 않은 건수. **상시 표시가 필수 요건이다**(C-1 #4). */
@@ -148,7 +147,8 @@ export interface Outbox {
 
 export interface OutboxOptions {
   /** 서버가 같은 멱등 키의 실적을 수락한 뒤 호출한다. 큐 적재만으로 호출하지 않는다. */
-  onApplied?: (entry: OutboxEntry) => void;
+  /** 두 번째 인자는 서버 응답 — 작업지시 진척(`workOrderProgress`)이 실려 올 수 있다. */
+  onApplied?: (entry: OutboxEntry, result: ProductionResult) => void;
 }
 
 /**
@@ -226,11 +226,10 @@ export const useOutbox = (options: OutboxOptions = {}): Outbox => {
         const entry = entries[0];
         if (entry === undefined) return;
 
-        let isApplied = false;
+        let applied: ProductionResult | null = null;
 
         try {
-          await postEntry(client, entry);
-          isApplied = true;
+          applied = await postEntry(client, entry);
         } catch (error) {
           /*
            * 통신이 끊긴 것이면 큐에 그대로 둔다 — 기다리면 풀린다. 다만 **가만히 두지는
@@ -278,7 +277,7 @@ export const useOutbox = (options: OutboxOptions = {}): Outbox => {
         });
 
         /* 출력·마감 같은 후속 단계는 서버 적용 뒤에만 이어진다. 큐 적재 성공과 섞지 않는다. */
-        if (isApplied) onAppliedRef.current?.(entry);
+        if (applied !== null) onAppliedRef.current?.(entry, applied);
       } finally {
         draining.current = false;
       }

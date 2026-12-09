@@ -1,12 +1,12 @@
 import type { components } from '@omf-mes/api-client';
-import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
 import { productionFlowKeys } from './flow-queries';
-import { productionResultKeys } from './queries';
+import { applyResultProgress, productionResultKeys } from './queries';
 import type { ProductionResult, ProductionResultCorrect } from './result-correction-model';
 
 type CodeValue = components['schemas']['CodeValue'];
@@ -195,6 +195,7 @@ export const useResultCorrect = ({
   onSuccess: (result: ProductionResult) => void;
 }): MasterWriteResult<ProductionResultCorrect> => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
 
   return useMasterWrite<ProductionResultCorrect, ProductionResult>({
     request: (body, headers) =>
@@ -210,6 +211,10 @@ export const useResultCorrect = ({
     invalidateKeys: [resultCorrectionKeys.all, productionFlowKeys.all, productionResultKeys.all],
     knownFields: CORRECT_FIELDS,
     keyLifetime: 'until-applied',
-    onSuccess,
+    /* 응답에 실린 작업지시 진척(서버 #1305)을 먼저 넣는다 — 위 무효화의 다시 읽기는 예비로 그대로 돈다. */
+    onSuccess: (result) => {
+      applyResultProgress(queryClient, result);
+      onSuccess(result);
+    },
   });
 };

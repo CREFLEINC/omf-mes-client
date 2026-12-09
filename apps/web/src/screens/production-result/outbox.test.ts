@@ -127,6 +127,8 @@ describe('useOutbox — 끝나지 않는 장애에서 멈추되 실적은 남긴
 
     expect(onApplied).toHaveBeenCalledTimes(1);
     expect(onApplied.mock.calls[0]?.[0].body).toEqual(withLot);
+    /* 서버 응답을 함께 넘긴다 — 작업지시 진척(`workOrderProgress`)이 실려 올 수 있다. */
+    expect(onApplied.mock.calls[0]?.[1]).toEqual({ productionResultId: 501 });
     expect(result.current.isPendingForLot(90101)).toBe(false);
   });
 

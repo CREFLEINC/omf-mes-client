@@ -1735,6 +1735,72 @@ describe('ProductionFlowScreen — 잔여수량 초과', () => {
   });
 
   /*
+   * 서버 #1305 — 실적 등록 응답에 작업지시 진척이 실려 오면 그 값을 바로 쓴다. 저장 뒤 작업지시 다시 읽기가 늦거나
+   * 닿지 않아도 「계획 수량 달성」이 선다(2026-12-09 마감 버튼 늦게 선 버그).
+   */
+  it('실적 응답에 실린 작업지시 진척으로 다시 읽기를 기다리지 않고 달성을 말한다', async () => {
+    const writes: Request[] = [];
+    const user = userEvent.setup();
+    const underWorkOrder = {
+      workOrderId: WORK_ORDER_ID,
+      workOrderNo: 'WO-SYN-001',
+      productionPlanId: 1,
+      routingOperationId: 1,
+      itemId: 101,
+      itemCode: 'ITEM-SYN-01',
+      orderQty: 12,
+      uomId: 1,
+      workOrderTypeCode: 'NORMAL',
+      statusCode: 'IN_PROGRESS',
+      priorityNo: 1,
+      progress: {
+        goodQty: 0,
+        varianceQty: 12,
+        achievementRate: 0,
+        completionJudgmentCode: 'UNDER',
+      },
+    };
+    /* 저장 뒤의 작업지시 다시 읽기는 끝나지 않는다 — 화면이 달성을 말한다면 응답의 진척을 쓴 것이다. */
+    const slowAfterSave: StubRoute = {
+      ...workOrderWith(undefined),
+      respond: () =>
+        savedCount(writes) > 0
+          ? new Promise<Response>(() => undefined)
+          : jsonResponse(underWorkOrder),
+    };
+    const saveWithProgress: StubRoute = {
+      match: (request) =>
+        request.method === 'POST' && pathOf(request) === '/production/production-results',
+      respond: (request) => {
+        writes.push(request.clone());
+
+        return jsonResponse(
+          {
+            productionResultId: 501,
+            workOrderId: WORK_ORDER_ID,
+            workOrderProgress: {
+              goodQty: 12,
+              varianceQty: 0,
+              achievementRate: 1,
+              completionJudgmentCode: 'NORMAL',
+            },
+          },
+          { status: 201 },
+        );
+      },
+    };
+    renderScreen(writes, [slowAfterSave, saveWithProgress]);
+
+    const output = await findOutput();
+    await waitFor(() => expect(output).toBeEnabled());
+    expect(screen.queryByText(t.overrun.achieved)).toBeNull();
+    await user.click(output);
+
+    expect(await screen.findByText(t.overrun.achieved)).toBeInTheDocument();
+    expect(savedCount(writes)).toBe(1);
+  });
+
+  /*
    * 계획을 달성해도 LOT이 남으면 [작업지시 마감]이 주 동작이고 [생산 라벨 출력]은 테두리로 남는다.
    * 그 버튼이 잠기면 「남은 일」이 마감 안내 뒤에 잠긴 사유를 잇는다(C-4).
    */
@@ -4064,9 +4130,7 @@ describe('ProductionFlowScreen 현재 LOT', () => {
             new URL(request.url).searchParams.get('completed') !== 'true' &&
             new URL(request.url).searchParams.get('size') !== '200',
           respond: () => {
-            const lot = state.completed
-              ? lotRow(NEXT_LOT_ID, NEXT_LOT_NO)
-              : lotRow(LOT_ID, LOT_NO);
+            const lot = state.completed ? lotRow(NEXT_LOT_ID, NEXT_LOT_NO) : lotRow(LOT_ID, LOT_NO);
             return jsonResponse({ items: [lot], page: { page: 1, size: 1, total: 1 } });
           },
         },
