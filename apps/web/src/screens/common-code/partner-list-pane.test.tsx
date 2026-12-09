@@ -241,7 +241,9 @@ describe('PartnerListPane — 만들 수 없는 것', () => {
 
     expect(screen.getByRole('button', { name: 'SAMPLE-PTNR-A' })).toBeInTheDocument();
 
-    const buttonNames = screen.getAllByRole('button').map((button) => button.textContent);
+    const buttonNames = screen
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label') ?? button.textContent);
     expect(buttonNames).toEqual([
       '조회',
       'SAMPLE-PTNR-A',

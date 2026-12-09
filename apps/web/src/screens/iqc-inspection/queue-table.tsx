@@ -247,6 +247,7 @@ const columnsOf = (
           <button
             type="button"
             className="link-cell iqc-inspection-queue-item"
+            data-row-pick
             aria-current={row.inspectionRequestId === selectedId ? 'true' : undefined}
             aria-label={t.openRow(
               parts === null ? label : `${parts.name} ${parts.code}`,

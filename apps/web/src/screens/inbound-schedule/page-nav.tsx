@@ -20,7 +20,5 @@ export const PageNav = ({ view, onChange, sizes, onChangeSize }: PageNavProps) =
     onChangePage={onChange}
     sizes={sizes}
     onChangeSize={onChangeSize}
-    /* 이전 · 다음은 아이콘(사용자 지시 2026-12-06) — 좁은 목록 칸에서 단추 묶음이 칸 밖으로 나가지 않게. */
-    iconSteps
   />
 );

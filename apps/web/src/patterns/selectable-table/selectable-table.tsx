@@ -95,6 +95,9 @@ export const SelectableTable = <T,>({
       const label = rowLabel?.(row);
       if (label !== undefined) tr.setAttribute('aria-label', label);
       if (rowRole !== undefined) tr.setAttribute('role', rowRole);
+      /* 고르는 줄 — 접힌 목록의 [▲ | 위치 | ▼]가 찾는다(`ROW_PICK_SELECTOR`). 다른 화면으로 가는 줄(작업함)은 뺀다. */
+      if (onActivate !== undefined && rowRole === undefined) tr.dataset.rowPick = '';
+      else delete tr.dataset.rowPick;
       const box =
         checkLabel === undefined ? null : tr.cells[0]?.querySelector('input[type="checkbox"]');
       if (box != null && checkLabel !== undefined) box.setAttribute('aria-label', checkLabel(row));

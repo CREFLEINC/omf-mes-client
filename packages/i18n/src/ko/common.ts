@@ -139,6 +139,15 @@ export const common = {
     tab: '목록',
     /* 쉼표 없이 — 쪽 이동 줄 「총 N건」 등 앱 전체 건수 표기와 같다(#350 리뷰). */
     count: (count: number): string => `${String(count)}건`,
+    /** 접힌 「목록」 탭 아래 [▲ | 위치 | ▼](사용자 선택 2026-12-09 시안 B) — 감춘 목록에서 고른 줄을 위아래로 옮긴다. */
+    stepGroup: '목록 줄 이동',
+    stepPrev: '이전 줄',
+    stepNext: '다음 줄',
+    /** 위치 칸의 마우스 올림 글 — `index` 는 1부터, 고른 줄이 없으면 0. */
+    stepPosition: (index: number, count: number): string =>
+      index < 1
+        ? `고른 줄 없음 (${String(count)}줄)`
+        : `${String(count)}줄 중 ${String(index)}번째`,
   },
   inspectionHub: {
     /** 검사 기준 안내 문구 띠(omf-all-around#252). */
