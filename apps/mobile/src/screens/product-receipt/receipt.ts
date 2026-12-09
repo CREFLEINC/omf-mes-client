@@ -238,6 +238,34 @@ export const verdictOf = (
  */
 export type StockedCheck = 'stocked' | 'clear' | 'unknown' | 'checking';
 
+/** 재공창고 — 실적이 생산 LOT 재고를 잡는 자리다(서버 `IN_PROCESS_WAREHOUSE`). */
+export const IN_PROCESS_WAREHOUSE = 'IN_PROCESS';
+
+/** 재고 여부 판정에 쓰는 잔액 한 줄. */
+export interface StockProbeRow {
+  warehouseId?: number | null;
+  onHandQty: number;
+}
+
+/**
+ * 이 LOT 이 이미 입고됐는가.
+ *
+ * 재공창고가 있는 공장에서는 실적 등록이 생산 LOT 재고를 재공창고에 먼저 잡는다. 그 잔액은
+ * 아직 창고에 넣기 전이라 입고할 수 있고, 서버도 재공에서 꺼내 옮긴다. 재공에 남은 양이 있으면
+ * 입고 전으로 보고, 재공 밖에만 잔액이 있으면 이미 입고한 것이다.
+ */
+export const isStocked = (
+  rows: readonly StockProbeRow[],
+  inProcessWarehouseIds: ReadonlySet<number>,
+): boolean => {
+  const held = rows.filter((row) => row.onHandQty > 0);
+  const inProcess = held.some(
+    (row) => row.warehouseId != null && inProcessWarehouseIds.has(row.warehouseId),
+  );
+
+  return !inProcess && held.length > 0;
+};
+
 /**
  * 이미 입고돼 다시 세울 수 없는 LOT.
  *

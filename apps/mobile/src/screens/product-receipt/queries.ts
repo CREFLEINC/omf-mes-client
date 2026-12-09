@@ -3,7 +3,14 @@ import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query
 import { useApiClient } from '../../patterns/api-context';
 import { findLot } from '../../patterns/lots';
 import { runRequest } from '../../patterns/request';
-import type { Lot, StockedCheck, Warehouse } from './receipt';
+import {
+  IN_PROCESS_WAREHOUSE,
+  isStocked,
+  type Lot,
+  type StockProbeRow,
+  type StockedCheck,
+  type Warehouse,
+} from './receipt';
 
 const PAGE_SIZE = 200;
 
@@ -116,26 +123,49 @@ export const useLocationItemIds = (locationId: number | null): UseQueryResult<nu
   });
 };
 
-/** 잔액이 하나라도 있으면 이미 선 것이다. 세어 볼 것이 아니라 있는지만 보면 된다. */
-const PROBE_SIZE = 1;
+/** 한 LOT 의 잔액 줄은 몇 줄이다. 재공 줄과 창고 줄을 함께 보아야 해서 한 줄만 묻지 않는다. */
+const PROBE_SIZE = 50;
 
-const verdictOf = (result: { isPending: boolean; data?: boolean } | undefined): StockedCheck => {
+/**
+ * 재공창고 목록(`inProcess`)이 없으면 아직 판정하지 않는다 — 재공 잔액을 입고로 잘못 볼 수 있다.
+ * 창고 목록을 끝내 못 읽었으면 확인하지 못한 것이다.
+ */
+const verdictOf = (
+  result: { isPending: boolean; data?: StockProbeRow[] } | undefined,
+  inProcess: ReadonlySet<number> | null,
+  warehousesFailed: boolean,
+): StockedCheck => {
   if (result === undefined || result.isPending) {
     return 'checking';
   }
+  if (result.data === undefined) {
+    return 'unknown';
+  }
+  if (inProcess === null) {
+    return warehousesFailed ? 'unknown' : 'checking';
+  }
 
-  return result.data === undefined ? 'unknown' : result.data ? 'stocked' : 'clear';
+  return isStocked(result.data, inProcess) ? 'stocked' : 'clear';
 };
 
 /**
  * 이 LOT 이 이미 재고로 서 있는가.
  *
  * 큐만 보면 다른 단말이 먼저 입고한 것을 놓친다 - 이 화면이 재고를 세우는 지점이라 두 번
- * 서면 같은 제품이 두 벌이 된다.
+ * 서면 같은 제품이 두 벌이 된다. 재공창고에 남은 잔액은 입고 전이다(`isStocked`).
  */
 export const useStockedLots = (lotIds: number[]): Map<number, StockedCheck> => {
   const { client } = useApiClient();
+  const warehouses = useWarehouses();
   const ids = [...new Set(lotIds)];
+  const inProcess =
+    warehouses.data === undefined
+      ? null
+      : new Set(
+          warehouses.data
+            .filter((each) => each.warehouseTypeCode === IN_PROCESS_WAREHOUSE)
+            .map((each) => each.warehouseId),
+        );
 
   return useQueries({
     queries: ids.map((lotId) => ({
@@ -151,10 +181,15 @@ export const useStockedLots = (lotIds: number[]): Map<number, StockedCheck> => {
           client.GET('/inventory/balances', { params: { query: { lotId, size: PROBE_SIZE } } }),
         );
 
-        return data.items.length > 0;
+        return data.items;
       },
     })),
     combine: (results) =>
-      new Map(ids.map((lotId, index) => [lotId, verdictOf(results[index])] as const)),
+      new Map(
+        ids.map(
+          (lotId, index) =>
+            [lotId, verdictOf(results[index], inProcess, warehouses.isError)] as const,
+        ),
+      ),
   });
 };

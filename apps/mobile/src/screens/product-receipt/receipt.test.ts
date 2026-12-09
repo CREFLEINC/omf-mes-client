@@ -9,6 +9,7 @@ import {
   canSubmit,
   destinationOf,
   differsFromExpected,
+  isStocked,
   lotLineOf,
   lotRefusalOf,
   managesLocations,
@@ -488,5 +489,45 @@ describe('생산 LOT 라벨 입고 (omf-all-around#293)', () => {
     expect(withLotLine([], first)).toEqual([first]);
     expect(withLotLine([first], second)).toEqual([first, second]);
     expect(withLotLine([first, second], first)).toEqual([first, second]);
+  });
+});
+
+describe('isStocked', () => {
+  const inProcess = new Set([51]);
+
+  it('재공창고에만 잔액이 있는 LOT 은 아직 입고 전이다', () => {
+    expect(isStocked([{ warehouseId: 51, onHandQty: 250 }], inProcess)).toBe(false);
+  });
+
+  it('재공에 남은 양이 있으면 창고에 일부 넣었어도 나머지를 입고할 수 있다', () => {
+    expect(
+      isStocked(
+        [
+          { warehouseId: 20, onHandQty: 100 },
+          { warehouseId: 51, onHandQty: 150 },
+        ],
+        inProcess,
+      ),
+    ).toBe(false);
+  });
+
+  it('재공 밖에만 잔액이 있으면 이미 입고한 LOT 이다', () => {
+    expect(isStocked([{ warehouseId: 20, onHandQty: 250 }], inProcess)).toBe(true);
+  });
+
+  it('재공 잔액이 0 이면 재공에 남은 것이 없다', () => {
+    expect(
+      isStocked(
+        [
+          { warehouseId: 51, onHandQty: 0 },
+          { warehouseId: 20, onHandQty: 250 },
+        ],
+        inProcess,
+      ),
+    ).toBe(true);
+  });
+
+  it('잔액이 없으면 입고 전이다', () => {
+    expect(isStocked([], inProcess)).toBe(false);
   });
 });

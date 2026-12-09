@@ -109,6 +109,8 @@ interface Options {
   secondLot?: boolean;
   /** 이 LOT 들만 이미 재고로 서 있다(`alreadyStocked` 는 전부). */
   stockedLotIds?: number[];
+  /** 이 LOT 들은 재공창고(1051)에만 잔액이 있다 — 실적이 잡은 재고라 입고 전이다. */
+  inProcessLotIds?: number[];
   /** 스캔한 위치가 「지정 품목만 받기」를 켰다(피처 009 T058). */
   restricted?: boolean;
   /** 적치 완료를 「지정 품목만 받기」 위치라 서버가 거절한다(LOCATION_ITEM_RESTRICTED). */
@@ -133,6 +135,17 @@ const routes = (options: Options = {}): StubRoute[] => [
             warehouseCode: 'FG',
             warehouseName: '완제품창고',
             warehouseTypeCode: 'PRODUCT',
+            isExternal: false,
+            isDefect: false,
+            isActive: true,
+          },
+          {
+            warehouseId: 1051,
+            plantId: 1001,
+            businessUnitId: 1001,
+            warehouseCode: 'WIP',
+            warehouseName: '재공창고',
+            warehouseTypeCode: 'IN_PROCESS',
             isExternal: false,
             isDefect: false,
             isActive: true,
@@ -333,6 +346,13 @@ const routes = (options: Options = {}): StubRoute[] => [
     match: (req) => new URL(req.url).pathname === '/inventory/balances',
     respond: (req) => {
       const lotId = Number(new URL(req.url).searchParams.get('lotId'));
+
+      if (options.inProcessLotIds?.includes(lotId) === true) {
+        return jsonResponse({
+          items: [{ balanceId: 7002, lotId, warehouseId: 1051, locationId: 5101, onHandQty: 500 }],
+          page,
+        });
+      }
 
       if (options.stockedLotIds !== undefined) {
         const stocked = options.stockedLotIds.includes(lotId);
@@ -1016,6 +1036,28 @@ describe('제품 입고 화면', () => {
       scanUnit(LOT_NO_2);
       expect(await screen.findByText(`${LOT_NO_2} 은(는) 이미 입고한 LOT입니다`)).toBeTruthy();
       expect(screen.getAllByLabelText(/실물 수량/)).toHaveLength(1);
+
+      await pickLocation(user);
+      await readyToSubmit();
+      await user.click(screen.getByRole('button', { name: '입고·적치 완료' }));
+      expect(await screen.findByText('입고하고 적치했습니다')).toBeTruthy();
+
+      const receipt = seen.find(
+        (each) => new URL(each.url).pathname === '/logistics/goods-receipts',
+      );
+      const body = (await receipt?.json()) as { lines: { lotId: number }[] };
+
+      expect(body.lines.map((line) => line.lotId)).toEqual([8201]);
+    });
+
+    it('재공창고에만 잔액이 있는 LOT 은 입고 전이라 받는다 — 실적이 재공 재고를 먼저 잡는다', async () => {
+      const user = userEvent.setup();
+      const seen: Request[] = [];
+      mount({ scanLot: {}, inProcessLotIds: [8201], seen });
+      await scanLotLabel(user);
+      await findLotField();
+
+      expect(screen.queryByText(`${LOT_NO} 은(는) 이미 입고한 LOT입니다`)).toBeNull();
 
       await pickLocation(user);
       await readyToSubmit();
