@@ -9,7 +9,8 @@ export const inboundClose: Translated<typeof ko.inboundClose> = {
     empty: 'Không có LOT nhập hàng nào cần chốt',
     closeAll: 'Chốt tất cả',
     closeAllLabel: (items: number, lots: number) =>
-      `Chốt tất cả ${items} mặt hàng ${lots} LOT đang nhập hàng`,
+      `Chốt tất cả ${items} mặt hàng ${lots} LOT đã quét trên thiết bị này`,
+    closeAllNone: 'Chưa quét lô nhập hàng nào trên thiết bị này',
   },
   done: {
     heading: 'Đã nhập hàng xong',
@@ -18,8 +19,9 @@ export const inboundClose: Translated<typeof ko.inboundClose> = {
     reopenLabel: (itemCode: string, itemName: string) => `Hủy chốt ${itemCode} ${itemName}`,
   },
   closeAllDialog: {
-    title: 'Chốt tất cả mặt hàng đang nhập hàng?',
+    title: 'Chốt tất cả mặt hàng đã quét trên thiết bị này?',
     summary: (items: number, lots: number) => `Chốt ${items} mặt hàng ${lots} LOT.`,
+    others: (items: number) => `${items} mặt hàng nhận trên thiết bị khác sẽ được giữ nguyên.`,
     body: 'Sau khi chốt không thể nhận thêm hoặc gỡ, mặt hàng cần kiểm tra sẽ tạo yêu cầu IQC.',
     cancel: 'Hủy',
     proceed: 'Chốt tất cả',

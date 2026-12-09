@@ -29,6 +29,27 @@ const isStoredLot = (value: unknown): value is StoredLot =>
   typeof (value as StoredLot).inboundLotId === 'number' &&
   typeof (value as StoredLot).inboundLotNo === 'string';
 
+/**
+ * 이 기기에서 스캔한 입하 LOT 의 번호 — 입하 마감의 [전체 마감]이 닫을 범위다(PDA 사용성 점검 2-2, 사용자 결정
+ * 2026-12-10 「이 PDA 것만」). 날짜는 보지 않는다. 자정을 넘겨 마감하러 와도 조금 전에 스캔한 것은 이 기기의 것이고,
+ * 이미 닫힌 옛 번호는 입하 중 목록에 없어 닫을 것에 들지 않는다. 읽을 수 없으면 빈 묶음.
+ */
+export const loadScannedLotIds = async (): Promise<Set<number>> => {
+  try {
+    const stored = JSON.parse(
+      (await readLocal(TODAY_CARDS_KEY)) ?? 'null',
+    ) as Partial<Stored> | null;
+
+    return new Set(
+      Array.isArray(stored?.lots)
+        ? stored.lots.filter(isStoredLot).map((lot) => lot.inboundLotId)
+        : [],
+    );
+  } catch {
+    return new Set();
+  }
+};
+
 /** 기기에 남긴 표 — 날짜가 다르거나 읽을 수 없으면 빈 표. */
 export const parseTodayCards = (raw: string | null, businessDate: string): CardState[] => {
   if (raw === null) return [];

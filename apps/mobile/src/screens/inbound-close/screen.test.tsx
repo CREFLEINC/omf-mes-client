@@ -441,15 +441,28 @@ describe('US2-10 입하 중 목록 · 상세 · 해제 · 마감', () => {
   });
 });
 
+/** 이 기기에서 스캔한 입하 LOT — 입하 등록 화면이 기기에 남기는 표와 같은 꼴. */
+const scannedOnThisDevice = (ids: number[], businessDate = '2026-12-10'): void => {
+  store.set(
+    'inbound-receipt-today',
+    JSON.stringify({
+      businessDate,
+      lots: ids.map((id) => ({ inboundLotId: id, inboundLotNo: `IL-${String(id)}` })),
+    }),
+  );
+};
+
 describe('입하 중 전체 마감', () => {
-  /* 띠 오른쪽 [전체 마감] — 확인 뒤 입하 중인 품목을 차례로 마감한다(사용자 지시 2026-11-23). */
-  it('[전체 마감]은 확인 뒤 입하 중인 품목을 모두 마감한다', async () => {
+  /* 띠 오른쪽 [전체 마감] — 확인 뒤 이 기기에서 스캔한 입하 중 품목을 차례로 마감한다(사용자 지시 2026-11-23). */
+  it('[전체 마감]은 확인 뒤 이 기기에서 스캔한 품목을 모두 마감한다', async () => {
     const user = userEvent.setup();
+    scannedOnThisDevice([3, 4]);
     const { sent } = mount({ closable: [inboundLot(3), inboundLot(4)], reopenable: [] });
 
     await user.click(await screen.findByRole('button', { name: t.open.closeAllLabel(2, 4) }));
     const dialog = await screen.findByRole('dialog', { name: t.closeAllDialog.title });
     expect(dialog).toHaveTextContent(t.closeAllDialog.summary(2, 4));
+    expect(dialog).not.toHaveTextContent(/다른 기기에서 받은/u);
     await user.click(within(dialog).getByRole('button', { name: t.closeAllDialog.proceed }));
 
     expect(await screen.findByText(t.closeAllDialog.done(2))).toBeInTheDocument();
@@ -459,6 +472,54 @@ describe('입하 중 전체 마감', () => {
       '/logistics/inbound-lots/3:close-receipt',
       '/logistics/inbound-lots/4:close-receipt',
     ]);
+  });
+
+  /*
+   * 목록은 공장 전체의 입하 중 품목이다. 전에는 [전체 마감]이 그 전부를 닫아, 다른 작업자가 받고 있던 입하까지
+   * 함께 닫혔다(PDA 사용성 점검 2-2, 사용자 결정 2026-12-10 「이 PDA 것만」).
+   */
+  it('다른 기기에서 받은 품목은 닫지 않고 남는다고 알린다', async () => {
+    const user = userEvent.setup();
+    scannedOnThisDevice([3]);
+    const { sent } = mount({
+      closable: [inboundLot(3), inboundLot(4), inboundLot(5)],
+      reopenable: [],
+    });
+
+    await user.click(await screen.findByRole('button', { name: t.open.closeAllLabel(1, 2) }));
+    const dialog = await screen.findByRole('dialog', { name: t.closeAllDialog.title });
+    expect(dialog).toHaveTextContent(t.closeAllDialog.summary(1, 2));
+    expect(dialog).toHaveTextContent(t.closeAllDialog.others(2));
+    await user.click(within(dialog).getByRole('button', { name: t.closeAllDialog.proceed }));
+
+    expect(await screen.findByText(t.closeAllDialog.done(1))).toBeInTheDocument();
+    expect(
+      sent.filter((each) => each.path.endsWith(':close-receipt')).map((each) => each.path),
+    ).toEqual(['/logistics/inbound-lots/3:close-receipt']);
+  });
+
+  it('이 기기에서 스캔한 것이 없으면 창을 띄우지 않고 알린다', async () => {
+    const user = userEvent.setup();
+    const { sent } = mount({ closable: [inboundLot(3), inboundLot(4)], reopenable: [] });
+
+    await user.click(await screen.findByRole('button', { name: t.open.closeAllLabel(0, 0) }));
+
+    expect(await screen.findByText(t.open.closeAllNone)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: t.closeAllDialog.title })).toBeNull();
+    expect(sent.filter((each) => each.path.endsWith(':close-receipt'))).toEqual([]);
+  });
+
+  /* 자정을 넘겨 마감하러 와도 조금 전에 스캔한 것은 이 기기의 것이다. 닫힌 옛 번호는 입하 중 목록에 없다. */
+  it('날짜가 지난 스캔 기록도 이 기기의 것으로 본다', async () => {
+    const user = userEvent.setup();
+    scannedOnThisDevice([3, 99], '2026-12-09');
+    mount({ closable: [inboundLot(3), inboundLot(4)], reopenable: [] });
+
+    await user.click(await screen.findByRole('button', { name: t.open.closeAllLabel(1, 2) }));
+
+    expect(await screen.findByRole('dialog', { name: t.closeAllDialog.title })).toHaveTextContent(
+      t.closeAllDialog.others(1),
+    );
   });
 
   it('입하 중이 없으면 [전체 마감]이 없다', async () => {
