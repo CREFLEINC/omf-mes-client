@@ -122,6 +122,7 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
       issued: 'Đã xuất',
       outstanding: 'Chưa xuất',
       incoming: 'Đang chuyển đến',
+      transferredIn: 'Nhận chuyển',
       shortage: 'Thiếu',
       qtyLabel: (item: string): string => `Số lượng yêu cầu ${item}`,
       belowIssued: (item: string, issued: string): string =>

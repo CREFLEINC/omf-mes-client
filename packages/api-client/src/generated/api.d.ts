@@ -60175,6 +60175,8 @@ export interface components {
       shortageQty?: number;
       /** @description 생산 창고에서 나가는 활성 요청 줄만 — 그 생산 창고로 들어오는 중인 창고 보충(미출고) 가운데 이 줄 몫. 출고 작업일이 이른 줄부터 나눈다. 그 밖 줄은 0. 조회 응답(목록·상세)만 싣는다. 근거: W/O 배포 자재 부족 개편(사용자 결정 2026-12-09) */
       incomingQty?: number;
+      /** @description 그 W/O 가 이 품목으로 넘겨받은 양(W/O 자재 넘김 — 소모 조정 TRANSFER · 취소 제외 · 파생). W/O · 품목 합이라 같은 W/O 의 같은 품목 줄은 같은 값이다. requestedQty 는 소요 전량 그대로 두고, 창고에서 더 나갈 양(예정 = requestedQty − pickedQty − 받은 넘김, 0 아래는 0)에서만 뺀다 — shortageQty · incomingQty · 출고 예정 재고 · 자동 보충 수요가 이 예정으로 계산된다. 이미 집었거나 출고한 양은 그대로 둔다. 넘김 수량은 LOT 재고 단위라 요청 줄 단위와 같을 때만 센다. 창고 보충 요청 줄은 0. 조회 응답(목록·상세)만 싣는다. 근거: W/O 배포 자재 부족 개편 ⑥(사용자 결정 2026-12-10) */
+      transferredInQty?: number;
       /** @description 집은 양(취소 안 된 피킹 줄의 합 · 파생). 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
       pickedQty?: number;
       /** @description 미출고 = requestedQty − issuedQty(파생). 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
