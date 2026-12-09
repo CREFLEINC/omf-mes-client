@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useSearchParams } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -18,9 +19,28 @@ import {
   warehouseFixtures,
   workOrderFixtures,
 } from './fixtures';
-import { MaterialIssueRequestScreen } from './screen';
+import { MaterialIssueRequestForm, readPrefill } from './screen';
 
 const t = messages.materialIssueRequest;
+
+/** 「출고 요청」 탭이 여는 그대로 — 주소의 채울 값을 읽어 작성 양식을 띄운다. */
+const FormUnderTest = () => {
+  const [params] = useSearchParams();
+  return <MaterialIssueRequestForm prefill={readPrefill(params)} onClose={() => {}} />;
+};
+
+/** 작성 양식 위 W/O 선택 칸을 펼쳐 그 W/O 를 고른다(선택지 글자는 「W/O 번호 · 품목코드」). */
+const pickWorkOrder = async (
+  user: ReturnType<typeof userEvent.setup>,
+  workOrderNo: string,
+): Promise<void> => {
+  await user.click(screen.getByLabelText(t.formFields.workOrder));
+  await user.click(
+    await screen.findByRole('option', {
+      name: new RegExp(`^${workOrderNo}( ·|$)`),
+    }),
+  );
+};
 
 /** [요청 발행] 확인 창에서 [요청 발행]을 누른다(#360). */
 const confirmPublish = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
@@ -34,7 +54,7 @@ const confirmPublish = async (user: ReturnType<typeof userEvent.setup>): Promise
  */
 
 const WORK_ORDER = workOrderFixtures[0]!;
-/* 왼쪽 W/O 목록 줄의 단추 이름 — W/O 번호(입고 관리 짜임 · 2026-12-06). */
+/* 작성 양식 W/O 선택 칸에서 고를 W/O 번호. */
 const WORK_ORDER_LABEL = WORK_ORDER.workOrderNo;
 
 const PRODUCTION_WAREHOUSES = [
@@ -195,7 +215,7 @@ const setup = (
     },
   ];
 
-  renderWithProviders(<MaterialIssueRequestScreen />, {
+  renderWithProviders(<FormUnderTest />, {
     fetch: createStubFetch(routes),
     route,
   });
@@ -205,7 +225,7 @@ const setup = (
 type User = ReturnType<typeof userEvent.setup>;
 
 const readyToPublish = async (user: User): Promise<void> => {
-  await user.click(await screen.findByRole('button', { name: WORK_ORDER_LABEL }));
+  await pickWorkOrder(user, WORK_ORDER_LABEL);
   await screen.findByLabelText(t.sourceWarehouse.label);
   await user.click(screen.getByRole('button', { name: t.actions.loadShortage }));
   await waitFor(() =>
@@ -351,7 +371,7 @@ describe('W-02-10 생산 창고 공장', () => {
   it('새 규칙 공장인데 라인 부서에 생산 창고가 없으면(빈 배열) 알리고 발행을 막는다', async () => {
     const { user, posts } = setup(() => created(1), undefined, []);
 
-    await user.click(await screen.findByRole('button', { name: WORK_ORDER_LABEL }));
+    await pickWorkOrder(user, WORK_ORDER_LABEL);
 
     expect((await screen.findAllByText(t.sourceWarehouse.none)).length).toBeGreaterThan(0);
     expect(screen.queryByLabelText(t.formFields.warehouse)).not.toBeInTheDocument();

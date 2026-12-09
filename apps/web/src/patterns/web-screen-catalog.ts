@@ -331,6 +331,15 @@ export const WEB_SCREENS: readonly WebScreen[] = [
   { path: '/system/password-change', code: 'W-CO-10', name: '비밀번호 변경' },
 ];
 
+/**
+ * **설계 화면 둘을 한 탭으로 합친 자리** — 탭 주소(`path`)는 그 화면의 코드를 갖고, 합쳐 들어온 화면(`alsoPath`)의 코드만
+ * 있어도 탭이 보인다. 화면 안에서 권한마다 할 일을 가른다. 합쳐 들어온 화면의 옛 주소는 탭 주소로 넘긴다(routes).
+ */
+export const WEB_SCREEN_MERGED: readonly { path: string; alsoPath: string }[] = [
+  /* 「출고 요청」 — 추가 출고 요청(W-02-10, 만들기) + 출고 요청 현황(W-02-11, 보기 · 고치기)(사용자 결정 2026-12-09). */
+  { path: '/production/material-issue-requests', alsoPath: '/production/material-issue-status' },
+];
+
 /** 묶음 화면 하나를 탭으로 나눈 자리 — 탭 주소가 **묶음 화면의 코드를 그대로 따른다.** */
 export interface WebScreenTab {
   /** 탭 주소(`NavEntry.tabs[].to`). */

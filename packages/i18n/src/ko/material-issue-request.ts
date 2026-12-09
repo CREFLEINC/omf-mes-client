@@ -7,6 +7,11 @@
  */
 export const materialIssueRequest = {
   title: '추가 출고 요청',
+  /** 「출고 요청」 탭 오른쪽 칸의 작성 양식(사용자 결정 2026-12-09 — 두 탭을 합쳤다). */
+  form: {
+    title: '새 출고 요청',
+    close: '닫기',
+  },
   breadcrumbRoot: '구매 / 자재 관리',
   panes: {
     detail: '요청 작성',
@@ -118,7 +123,7 @@ export const materialIssueRequest = {
   },
   empty: {
     noWorkOrderTitle: 'W/O 를 고르세요',
-    noWorkOrderDescription: '왼쪽 목록에서 W/O 를 누르면 요청 품목과 사유를 적을 수 있습니다.',
+    noWorkOrderDescription: '위 W/O 칸에서 고르면 요청 품목과 사유를 적을 수 있습니다.',
     noWorkOrderOption: '검색 결과가 없습니다.',
     noLinesTitle: '요청할 품목이 없습니다',
     noLinesDescription: 'BOM 소요량을 불러오거나 품목을 직접 추가하세요.',
@@ -153,7 +158,7 @@ export const materialIssueRequest = {
   },
   reasonHelp:
     '긴급 대응과 부족 보충은 남은 수량이 모자라면 경고를 확인한 뒤 다른 요청의 예정분을 가져갈 수 있습니다. 그 밖의 사유는 남은 수량까지만 요청할 수 있습니다.',
-  prefilled: '출고 요청 현황의 부족에서 연 요청입니다. W/O, 품목, 수량, 사유를 채웠습니다.',
+  prefilled: '부족에서 연 요청입니다. W/O, 품목, 수량, 사유를 채웠습니다.',
   override: {
     title: '다른 W/O 의 출고 예정분을 가져갑니다',
     body: '남은 수량보다 많이 요청했습니다. 그래도 요청하면 아래 요청의 예정분을 가져가고, 그 요청에 부족이 표시됩니다.',

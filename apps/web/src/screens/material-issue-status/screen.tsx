@@ -11,6 +11,7 @@ import {
   TextField,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
@@ -24,12 +25,15 @@ import { CheckFilter } from '../../patterns/check-filter';
 import { DateRangeFields } from '../../patterns/date-range-fields';
 import { FilterField } from '../../patterns/filter-field';
 import { InfoTip } from '../../patterns/info-tip';
+import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { ListEmptyRow } from '../../patterns/list-empty';
+import { ListAddButton } from '../../patterns/po-board';
 import { PageNav } from '../../patterns/page-nav';
 import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 import { ScreenHeader } from '../../patterns/screen-header';
 import { Segmented } from '../../patterns/segmented';
 import { Select } from '../../patterns/select';
+import { MaterialIssueRequestForm, readPrefill } from '../material-issue-request/screen';
 import { DetailPanel } from './detail-panel';
 import {
   EMPTY_FILTERS,
@@ -45,6 +49,7 @@ import {
   LIST_PAGE_SIZES,
   PAGE_SIZE,
   usePlannedShortage,
+  statusKeys,
   usePlants,
   useRequestList,
   useWarehouseOptions,
@@ -63,6 +68,15 @@ import type { MaterialIssueRequestView } from './api-types';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
 
 const t = messages.materialIssueStatus;
+
+/**
+ * 오른쪽 칸 작성 양식의 주소 열쇠 — `new=1` 이 양식을 열고, 나머지는 「보충 요청」이 채울 값이다(`readPrefill`).
+ * 조회 · 쪽을 옮겨도 양식은 그대로 둔다(아래 `go`). 옛 주소(`?wo=…`)도 양식을 연다.
+ */
+const FORM_KEYS = ['new', 'wo', 'woNo', 'item', 'qty', 'reason', 'src', 'unsourced'] as const;
+
+const isFormOpen = (params: URLSearchParams): boolean =>
+  params.get('new') === '1' || params.has('wo');
 
 const readPage = (params: URLSearchParams): number => {
   const page = Number(params.get('page'));
@@ -104,15 +118,26 @@ const groupByPlan = (rows: readonly MaterialIssueRequestView[]): PlanGroup[] => 
 type HiddenFilterKey = 'plant' | 'warehouse' | 'shortageOnly' | 'failedOnly' | 'groupByPlan';
 
 /**
- * W-02-11 출고 요청 현황(003 계획 기반 출고 요청 · US5 · US6). 「구매 / 자재 관리 › 출고 관리」의 탭.
- * 보기(`view`) · 조건 · 쪽 · 고른 요청(`id`)은 주소가 갖는다(screens/W-02-11.md 「진입」).
+ * 「출고 요청」 탭 — W-02-11 출고 요청 현황(003 · US5 · US6)과 W-02-10 추가 출고 요청을 한 탭으로 합쳤다(사용자 결정
+ * 2026-12-09). 입고 관리 짜임: 위 조회 상자, 왼쪽 요청 목록(보기 「부족」이면 부족 품목), 오른쪽 상세 · 작성 양식.
+ * 목록 제목 줄 「+ 출고 요청」과 부족 줄의 「보충 요청」이 오른쪽 칸에 작성 양식을 연다 — 탭을 건너가지 않는다.
+ * 보기(`view`) · 조건 · 쪽 · 고른 요청(`id`) · 열린 양식(`new`)은 주소가 갖는다(screens/W-02-11.md 「진입」).
  *
  * **조회 조건 줄에 보이는 칸은 셋이다**(C-6) — 출고 작업일 · 생산일 · W/O. 공장 · 출발 생산 창고와 세 확인칸은
  * 「조건 더보기」에 접고, 처음 값과 다른 것만 칩으로 알린다(공장은 첫 공장이 처음 값이다). 상태 줄은 그대로 둔다.
  * 「초기화」는 처음 값(공장은 지금 공장)과 다를 때만 보인다.
  */
-export const MaterialIssueStatusScreen = () => {
+export interface MaterialIssueStatusScreenProps {
+  /** 새 요청을 만들 수 있는가(W-02-10) — 아니면 「+ 출고 요청」 · 「보충 요청」을 두지 않는다(`route.tsx`). */
+  canCreate?: boolean;
+}
+
+export const MaterialIssueStatusScreen = ({ canCreate = true }: MaterialIssueStatusScreenProps) => {
+  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
+  const formOpen = canCreate && isFormOpen(searchParams);
+  /* 채울 값이 바뀌면(다른 줄의 「보충 요청」) 양식을 새로 연다 — 양식은 채울 값을 열 때 한 번만 읽는다. */
+  const formKey = FORM_KEYS.map((key) => searchParams.get(key) ?? '').join('|');
   const view = readView(searchParams);
   const applied = readFilters(searchParams);
   const page = readPage(searchParams);
@@ -156,6 +181,11 @@ export const MaterialIssueStatusScreen = () => {
   ): void => {
     const params = toSearchParams(nextView, next, nextPage, nextSize);
     if (id !== undefined) params.set('id', String(id));
+    /* 열린 작성 양식은 조회 · 쪽 · 보기를 옮겨도 그대로 둔다 — 적던 초안이 사라지지 않게. */
+    for (const key of FORM_KEYS) {
+      const value = searchParams.get(key);
+      if (value !== null) params.set(key, value);
+    }
     setSearchParams(params);
   };
 
@@ -167,10 +197,27 @@ export const MaterialIssueStatusScreen = () => {
     go(view, { ...draft, plant: draft.plant === '' ? filters.plant : draft.plant });
   };
 
+  /* 요청을 고르면 오른쪽 칸은 그 상세다 — 열려 있던 작성 양식은 닫는다. */
   const select = (id: number | null): void => {
     const params = new URLSearchParams(searchParams);
+    for (const key of FORM_KEYS) params.delete(key);
     if (id === null) params.delete('id');
     else params.set('id', String(id));
+    setSearchParams(params);
+  };
+
+  /* 「+ 출고 요청」 — 고른 요청을 풀고 빈 양식을 연다. */
+  const openForm = (): void => {
+    const params = new URLSearchParams(searchParams);
+    for (const key of FORM_KEYS) params.delete(key);
+    params.delete('id');
+    params.set('new', '1');
+    setSearchParams(params);
+  };
+
+  const closeForm = (): void => {
+    const params = new URLSearchParams(searchParams);
+    for (const key of FORM_KEYS) params.delete(key);
     setSearchParams(params);
   };
 
@@ -259,11 +306,9 @@ export const MaterialIssueStatusScreen = () => {
     </div>
   );
 
+  /* 조회 상자의 안 — 상자(`pane`)는 `ListDetailWorkspace` 가 씌운다. */
   const filterBar = (
-    <section
-      className="pane material-issue-status-filters filter-field-surface"
-      aria-label={t.filters.label}
-    >
+    <div className="material-issue-status-filters filter-field-surface">
       <div className="filter-bar material-issue-status-filter-row">
         {viewSwitch}
         {/* FR-023 — 출고 예정일 하나(범위 아님). 비우면 날짜로 거르지 않는다. */}
@@ -373,7 +418,7 @@ export const MaterialIssueStatusScreen = () => {
         </div>
       </div>
       <HiddenFilterChips open={more.isOpen} chips={hiddenChips} onRemove={removeHidden} />
-    </section>
+    </div>
   );
 
   /* 상태 — 표 바로 위 한 줄(W/O 진행현황의 상태 줄과 같은 자리). 여럿 고를 수 있고, 누르면 바로 조회한다. */
@@ -408,7 +453,6 @@ export const MaterialIssueStatusScreen = () => {
         </button>
       </td>
       <td>{request.workOrderNo}</td>
-      <td data-align="center">{formatDay(request.productionDate)}</td>
       <td data-align="center">{formatDay(request.issueWorkDate)}</td>
       <td data-align="center">
         {request.issueCompletedDate === null || request.issueCompletedDate === undefined
@@ -416,7 +460,6 @@ export const MaterialIssueStatusScreen = () => {
           : formatDay(request.issueCompletedDate)}
       </td>
       <td>{request.sourceWarehouseName ?? '—'}</td>
-      <td>{request.destinationLabel}</td>
       <td data-align="end">{String(request.lineCount)}</td>
       <td data-align="center">
         <span className="material-issue-status-chips">
@@ -453,7 +496,11 @@ export const MaterialIssueStatusScreen = () => {
 
     return (
       <>
-        {/* 표는 테두리 상자 안(W/O 진행현황 · 작업계획과 같은 회색 머리줄) — 좁으면 상자 안에서 가로로 민다. */}
+        {/*
+         * 표는 테두리 상자 안(W/O 진행현황 · 작업계획과 같은 회색 머리줄) — 좁으면 상자 안에서 가로로 민다.
+         * 오른쪽에 상세가 서며 열을 줄였다(사용자 결정 2026-12-09): 생산일 · 입고지는 상세로. 출고 완료일은 정렬(FR-023a)이
+         * 걸린 열이라 남긴다.
+         */}
         <div className="material-issue-status-box">
           <table
             className="material-issue-status-table"
@@ -464,7 +511,6 @@ export const MaterialIssueStatusScreen = () => {
               <tr>
                 <th scope="col">{t.columns.requestNo}</th>
                 <th scope="col">{t.columns.workOrder}</th>
-                <th scope="col">{t.columns.productionDate}</th>
                 <th scope="col">{t.columns.issueWorkDate}</th>
                 <th
                   scope="col"
@@ -502,7 +548,6 @@ export const MaterialIssueStatusScreen = () => {
                   </button>
                 </th>
                 <th scope="col">{t.columns.sourceWarehouse}</th>
-                <th scope="col">{t.columns.destination}</th>
                 <th scope="col">{t.columns.lineCount}</th>
                 <th scope="col">{t.columns.status}</th>
                 <th scope="col">{t.columns.shortage}</th>
@@ -510,18 +555,14 @@ export const MaterialIssueStatusScreen = () => {
             </thead>
             {items.length === 0 ? (
               <tbody>
-                <ListEmptyRow
-                  colSpan={10}
-                  title={t.empty.title}
-                  description={t.empty.description}
-                />
+                <ListEmptyRow colSpan={8} title={t.empty.title} description={t.empty.description} />
               </tbody>
             ) : null}
             {groups.map((group) => (
               <tbody key={group.key}>
                 {filters.groupByPlan && (
                   <tr className="material-issue-status-group">
-                    <th scope="rowgroup" colSpan={10}>
+                    <th scope="rowgroup" colSpan={8}>
                       <strong>{group.title}</strong>{' '}
                       <span className="field-note">
                         {t.planGroup.meta(
@@ -548,50 +589,69 @@ export const MaterialIssueStatusScreen = () => {
     );
   };
 
-  const body = (): ReactNode => {
+  /* 공장을 아직 모르면 목록 · 부족을 그리지 않는다 — 공장으로 거르는 조회다. */
+  const plantGate = (): ReactNode => {
     if (plants.isError) {
       return <LoadErrorAlert error={plants.error} onRetry={() => void plants.refetch()} />;
     }
     if (plants.isPending) return <Skeleton variant="rect" height="16rem" />;
     if (plantId === null) return <EmptyState size="sm" title={t.empty.noPlant} />;
+    return null;
+  };
 
+  const listContent = (): ReactNode => {
+    const gate = plantGate();
+    if (gate !== null) return gate;
     if (view === 'shortage') {
       return (
-        <>
-          {/* 「부족」 보기는 거를 조건이 없다 — 조회 상자에 보기 단추만 둔다(요청 목록과 같은 자리). */}
-          <section
-            className="pane material-issue-status-filters filter-field-surface"
-            aria-label={t.filters.label}
-          >
-            <div className="filter-bar material-issue-status-filter-row">{viewSwitch}</div>
-          </section>
-          <ShortageView
-            data={shortage.data}
-            isPending={shortage.isPending}
-            isError={shortage.isError}
-            error={shortage.error}
-            onRetry={() => void shortage.refetch()}
-          />
-        </>
+        <ShortageView
+          data={shortage.data}
+          isPending={shortage.isPending}
+          isError={shortage.isError}
+          error={shortage.error}
+          onRetry={() => void shortage.refetch()}
+          plant={filters.plant}
+          canReplenish={canCreate}
+        />
       );
     }
-    /* 조회 상자 아래 목록 상자 — 맨 위 「이름 · 건수」 제목 줄, 상태 줄, 표. 입고 관리 목록과 같은 짜임(사용자 지시 2026-12-06). */
     return (
       <>
-        {filterBar}
-        <section className="pane list-only-pane" aria-label={t.listTitle}>
-          <div className="po-board-list-head">
-            <h2 className="pane-title">{t.listTitle}</h2>
-            {list.data !== undefined && (
-              <span className="po-board-list-count">
-                {messages.common.paneList.count(list.data.page.total)}
-              </span>
-            )}
-          </div>
-          {statusChecks}
-          {listBody()}
-        </section>
+        {statusChecks}
+        {listBody()}
       </>
+    );
+  };
+
+  /*
+   * 오른쪽 칸 — 열린 작성 양식이 먼저, 그다음 고른 요청의 상세(요청 목록 보기만), 둘 다 없으면 고르라는 빈 칸.
+   * 상세는 예전엔 덮는 창이었다(2026-12-04 결정) — 두 탭을 합치며 입고 관리 짜임 좌우로 바꿨다(사용자 결정 2026-12-09).
+   */
+  const detailContent = (): ReactNode => {
+    if (formOpen) {
+      return (
+        <MaterialIssueRequestForm
+          key={formKey}
+          prefill={readPrefill(searchParams)}
+          onClose={closeForm}
+          onCreated={() => {
+            /* 새 요청이 목록 · 부족에 바로 보이게 다시 받는다. */
+            void queryClient.invalidateQueries({ queryKey: statusKeys.all });
+          }}
+        />
+      );
+    }
+    if (view === 'list' && selectedId !== null) {
+      return <DetailPanel key={selectedId} requestId={selectedId} />;
+    }
+    return view === 'shortage' ? (
+      <EmptyState
+        size="sm"
+        title={t.noSelection.shortageTitle}
+        description={t.noSelection.shortageDescription}
+      />
+    ) : (
+      <EmptyState size="sm" title={t.noSelection.title} description={t.noSelection.description} />
     );
   };
 
@@ -610,10 +670,43 @@ export const MaterialIssueStatusScreen = () => {
           />
         }
       />
-      {body()}
-      {view === 'list' && selectedId !== null && (
-        <DetailPanel requestId={selectedId} onClose={() => select(null)} />
-      )}
+      {/*
+       * 조회 상자 · 목록 · 오른쪽 칸 — 입고 관리 짜임(사용자 결정 2026-12-09 「출고 요청」 탭 합치기 시안 ①~③).
+       * 「부족」 보기는 거를 조건이 없어 조회 상자에 보기 단추만 둔다.
+       */}
+      <ListDetailWorkspace
+        storageKey="omf-mes:material-issue"
+        filter={{
+          label: t.filters.label,
+          content:
+            view === 'shortage' ? (
+              <div className="material-issue-status-filters filter-field-surface">
+                <div className="filter-bar material-issue-status-filter-row">{viewSwitch}</div>
+              </div>
+            ) : (
+              filterBar
+            ),
+        }}
+        list={{
+          label: view === 'shortage' ? t.shortageTitle : t.listTitle,
+          title: view === 'shortage' ? t.shortageTitle : t.listTitle,
+          count:
+            view === 'shortage'
+              ? shortage.data === undefined
+                ? undefined
+                : shortageCount
+              : list.data?.page.total,
+          content: listContent(),
+          ...(view === 'list' && canCreate
+            ? { add: <ListAddButton label={t.add} onClick={openForm} /> }
+            : {}),
+        }}
+        detail={{
+          label: formOpen ? messages.materialIssueRequest.form.title : t.detail.label,
+          className: 'material-issue-pane-detail',
+          content: detailContent(),
+        }}
+      />
     </>
   );
 };

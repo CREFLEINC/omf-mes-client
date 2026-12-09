@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useSearchParams } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -20,10 +21,29 @@ import {
   workOrderFixtures,
 } from './fixtures';
 import { materialIssueRequestKeys } from './queries';
-import { MaterialIssueRequestScreen } from './screen';
+import { MaterialIssueRequestForm, readPrefill } from './screen';
 import { HEADER_FORM_FIELDS } from './validation';
 
 const t = messages.materialIssueRequest;
+
+/** 「출고 요청」 탭이 여는 그대로 — 주소의 채울 값을 읽어 작성 양식을 띄운다. */
+const FormUnderTest = () => {
+  const [params] = useSearchParams();
+  return <MaterialIssueRequestForm prefill={readPrefill(params)} onClose={() => {}} />;
+};
+
+/** 작성 양식 위 W/O 선택 칸을 펼쳐 그 W/O 를 고른다(선택지 글자는 「W/O 번호 · 품목코드」). */
+const pickWorkOrder = async (
+  user: ReturnType<typeof userEvent.setup>,
+  workOrderNo: string,
+): Promise<void> => {
+  await user.click(screen.getByLabelText(t.formFields.workOrder));
+  await user.click(
+    await screen.findByRole('option', {
+      name: new RegExp(`^${workOrderNo}( ·|$)`),
+    }),
+  );
+};
 
 /** [요청 발행] 확인 창에서 [요청 발행]을 누른다(#360). */
 const confirmPublish = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
@@ -48,12 +68,12 @@ const confirmPublish = async (user: ReturnType<typeof userEvent.setup>): Promise
  */
 
 const WORK_ORDER = workOrderFixtures[0]!;
-/* 왼쪽 W/O 목록 줄의 단추 이름 — W/O 번호(입고 관리 짜임 · 2026-12-06). */
+/* 작성 양식 W/O 선택 칸에서 고를 W/O 번호. */
 const WORK_ORDER_LABEL = WORK_ORDER.workOrderNo;
 
 /** 옮겨 갈 대상. 다른 작업지시도 선택할 수 있다. */
 const SECOND_WORK_ORDER = workOrderFixtures[1]!;
-/* 왼쪽 W/O 목록 줄의 단추 이름 — W/O 번호(입고 관리 짜임 · 2026-12-06). */
+/* 작성 양식 W/O 선택 칸에서 고를 W/O 번호. */
 const SECOND_WORK_ORDER_LABEL = SECOND_WORK_ORDER.workOrderNo;
 
 const pageOf = (items: readonly unknown[]) => ({
@@ -158,7 +178,7 @@ type User = ReturnType<typeof userEvent.setup>;
 
 /** ① 대상 W/O — 기존 위치 출고 방식에서는 창고·도착 위치를 직접 고른다. */
 const selectWorkOrder = async (user: User): Promise<void> => {
-  await user.click(await screen.findByRole('button', { name: WORK_ORDER_LABEL }));
+  await pickWorkOrder(user, WORK_ORDER_LABEL);
 
   await user.click(screen.getByLabelText(t.formFields.warehouse));
   await user.click(await screen.findByRole('option', { name: /SAMPLE-WH-01/ }));
@@ -209,7 +229,7 @@ describe('발행 배선 — 같은 제출을 두 번 시도하면 같은 멱등 
     const capture: PostCapture = { keys: [] };
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
-    renderWithProviders(<MaterialIssueRequestScreen />, {
+    renderWithProviders(<FormUnderTest />, {
       fetch: createStubFetch(routesFor(capture)),
     });
 
@@ -263,7 +283,7 @@ describe('발행 배선 — 같은 제출을 두 번 시도하면 같은 멱등 
   });
 
   it('진입 직후에는 도착 위치 오류가 서지 않는다 — 아직 아무 일도 하지 않았다', () => {
-    renderWithProviders(<MaterialIssueRequestScreen />, {
+    renderWithProviders(<FormUnderTest />, {
       fetch: createStubFetch(routesFor({ keys: [] })),
     });
 
@@ -280,7 +300,7 @@ describe('발행 배선 — 같은 제출을 두 번 시도하면 같은 멱등 
   it('창고를 바꿔 화면이 도착 위치를 비워도 그 칸이 붉어지지 않는다', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
-    renderWithProviders(<MaterialIssueRequestScreen />, {
+    renderWithProviders(<FormUnderTest />, {
       fetch: createStubFetch(routesFor({ keys: [] })),
     });
 
@@ -327,7 +347,7 @@ describe('거부가 침묵하지 않는다 — 아는 이름마다 문구가 선
       const message = `합성 거부 문구 ${field}`;
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
-      renderWithProviders(<MaterialIssueRequestScreen />, {
+      renderWithProviders(<FormUnderTest />, {
         fetch: createStubFetch(routesFor({ keys: [] }, fieldRejection(field, message))),
       });
 
@@ -364,7 +384,7 @@ describe('불러오기 재실행 배선 — 서버 값이 같아도 누름이 �
   it('고쳐 둔 요청 수량이 다시 부족량으로 선다', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
-    renderWithProviders(<MaterialIssueRequestScreen />, {
+    renderWithProviders(<FormUnderTest />, {
       fetch: createStubFetch(routesFor({ keys: [] })),
     });
 
@@ -417,7 +437,7 @@ describe('불러오기 재실행 배선 — 서버 값이 같아도 누름이 �
     };
 
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    const { queryClient } = renderWithProviders(<MaterialIssueRequestScreen />, {
+    const { queryClient } = renderWithProviders(<FormUnderTest />, {
       fetch: createStubFetch([changingShortage, ...routesWithoutShortage()]),
     });
 
@@ -482,7 +502,7 @@ describe('불러오기 재실행 배선 — 서버 값이 같아도 누름이 �
     };
 
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    const { queryClient } = renderWithProviders(<MaterialIssueRequestScreen />, {
+    const { queryClient } = renderWithProviders(<FormUnderTest />, {
       fetch: createStubFetch([flakyShortage, ...routesWithoutShortage()]),
     });
 
@@ -540,7 +560,7 @@ describe('불러오기 재실행 배선 — 서버 값이 같아도 누름이 �
 
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
-    renderWithProviders(<MaterialIssueRequestScreen />, {
+    renderWithProviders(<FormUnderTest />, {
       fetch: createStubFetch([changingShortage, ...routesWithoutShortage()]),
     });
 
@@ -596,7 +616,7 @@ describe('불러오기 재실행 배선 — 서버 값이 같아도 누름이 �
 
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
-    renderWithProviders(<MaterialIssueRequestScreen />, { fetch: gatedFetch });
+    renderWithProviders(<FormUnderTest />, { fetch: gatedFetch });
 
     await selectWorkOrder(user);
     await user.click(screen.getByRole('button', { name: t.actions.loadShortage }));
@@ -606,7 +626,7 @@ describe('불러오기 재실행 배선 — 서버 값이 같아도 누름이 �
     });
 
     /* 응답을 기다리지 않고 대상을 바꾼다. */
-    await user.click(await screen.findByRole('button', { name: SECOND_WORK_ORDER_LABEL }));
+    await pickWorkOrder(user, SECOND_WORK_ORDER_LABEL);
 
     releaseFirstLoad();
     await settle();
@@ -618,7 +638,7 @@ describe('불러오기 재실행 배선 — 서버 값이 같아도 누름이 �
   it('손으로 더한 줄은 재실행에도 남는다', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
-    renderWithProviders(<MaterialIssueRequestScreen />, {
+    renderWithProviders(<FormUnderTest />, {
       fetch: createStubFetch(routesFor({ keys: [] })),
     });
 
@@ -671,7 +691,7 @@ describe('BOM 유래 줄의 품목 이름 — 품목 목록 한 쪽에 없어도
       ),
     ];
 
-    renderWithProviders(<MaterialIssueRequestScreen />, { fetch: createStubFetch(routes) });
+    renderWithProviders(<FormUnderTest />, { fetch: createStubFetch(routes) });
 
     await selectWorkOrder(user);
     await loadShortage(user);
@@ -688,11 +708,11 @@ describe('BOM 유래 줄의 품목 이름 — 품목 목록 한 쪽에 없어도
 
 it('대상을 바꾸면 앞 작업지시에서 직접 고른 도착 위치를 비운다', async () => {
   const user = userEvent.setup();
-  renderWithProviders(<MaterialIssueRequestScreen />, {
+  renderWithProviders(<FormUnderTest />, {
     fetch: createStubFetch(routesFor({ keys: [] })),
   });
   await selectWorkOrder(user);
-  await user.click(await screen.findByRole('button', { name: SECOND_WORK_ORDER_LABEL }));
+  await pickWorkOrder(user, SECOND_WORK_ORDER_LABEL);
   await waitFor(() =>
     expect(screen.getByLabelText(t.formFields.destinationLocation)).not.toHaveTextContent(
       'SAMPLE-LOC-01',
@@ -702,10 +722,10 @@ it('대상을 바꾸면 앞 작업지시에서 직접 고른 도착 위치를 �
 
 /** 2026-12-09 — 「BOM 소요량 불러오기가 안 된다」: 취소된 W/O 가 목록에 섞여 서버가 거절했고, 0줄은 아무 일 없는 것처럼 보였다. */
 describe('BOM 소요량 불러오기 — 끝난 W/O 빼기 · 0줄 알림', () => {
-  it('W/O 목록은 끝난 W/O(완료 · 마감 · 취소)를 빼고 묻는다', async () => {
+  it('W/O 선택지는 끝난 W/O(완료 · 마감 · 취소)를 빼고 묻는다', async () => {
     const urls: string[] = [];
     const routes = routesFor({ keys: [] });
-    renderWithProviders(<MaterialIssueRequestScreen />, {
+    renderWithProviders(<FormUnderTest />, {
       fetch: createStubFetch([
         {
           match: (request) => {
@@ -719,7 +739,9 @@ describe('BOM 소요량 불러오기 — 끝난 W/O 빼기 · 0줄 알림', () =
       ]),
     });
 
-    await screen.findByRole('button', { name: WORK_ORDER_LABEL });
+    const user = userEvent.setup();
+    await user.click(screen.getByLabelText(t.formFields.workOrder));
+    await screen.findByRole('option', { name: new RegExp(`^${WORK_ORDER_LABEL}`) });
     const statusCode = new URLSearchParams(urls[0]).get('statusCode') ?? '';
     expect(statusCode.split(',')).toEqual([
       'PLANNED',
@@ -732,7 +754,7 @@ describe('BOM 소요량 불러오기 — 끝난 W/O 빼기 · 0줄 알림', () =
 
   it('불러온 BOM 자재가 0줄이면 빈 표가 그렇다고 말한다', async () => {
     const user = userEvent.setup();
-    renderWithProviders(<MaterialIssueRequestScreen />, {
+    renderWithProviders(<FormUnderTest />, {
       fetch: createStubFetch([
         {
           match: (request) =>
@@ -743,7 +765,7 @@ describe('BOM 소요량 불러오기 — 끝난 W/O 빼기 · 0줄 알림', () =
       ]),
     });
 
-    await user.click(await screen.findByRole('button', { name: WORK_ORDER_LABEL }));
+    await pickWorkOrder(user, WORK_ORDER_LABEL);
     expect(screen.getByText(t.empty.noLinesTitle)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: t.actions.loadShortage }));

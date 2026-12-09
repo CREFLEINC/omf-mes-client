@@ -20,8 +20,7 @@ import { ToolMasterScreen } from '../screens/tool-master/screen';
 import { WorkCalendarScreen } from '../screens/work-calendar/screen';
 import { WorkOrderCloseScreen } from '../screens/work-order-close/screen';
 import { EmergencyWorkOrderScreen } from '../screens/emergency-work-order/screen';
-import { MaterialIssueRequestScreen } from '../screens/material-issue-request/screen';
-import { MaterialIssueStatusScreen } from '../screens/material-issue-status/screen';
+import { MaterialIssueRoute } from '../screens/material-issue-status/route';
 import { ProductionWarehouseReplenishmentScreen } from '../screens/production-warehouse-replenishment/screen';
 import { AutoReplenishmentSettingsScreen } from '../screens/production-warehouse-replenishment/auto-settings-screen';
 import { WorkOrderProgressScreen } from '../screens/work-order-progress/screen';
@@ -120,6 +119,22 @@ const StockAdjustRedirect = ({ scope }: { scope: StockScope }) => {
           ? STOCK_SCOPE_PATHS[scope].status
           : `${STOCK_SCOPE_PATHS[scope].stocktaking}?ct=${encodeURIComponent(count)}`
       }
+    />
+  );
+};
+
+/**
+ * 옛 「출고 요청 현황」 주소 — 「추가 출고 요청」과 한 탭 「출고 요청」으로 합쳤다(사용자 결정 2026-12-09). 북마크 · 옛 링크의
+ * 보기 · 조건 · 고른 요청(`?view=shortage` · `?id=` 등)은 그대로 싣고 간다.
+ */
+const MaterialIssueStatusRedirect = () => {
+  const [params] = useSearchParams();
+  const query = params.toString();
+
+  return (
+    <Navigate
+      replace
+      to={`/production/material-issue-requests${query === '' ? '' : `?${query}`}`}
     />
   );
 };
@@ -404,12 +419,11 @@ export const appRouter = createBrowserRouter([
        */
       { path: 'production/emergency-work-orders', element: <EmergencyWorkOrderScreen /> },
       /*
-       * W-02-10 — 긴급 W/O 등으로 부족한 자재를 무절차 반출 없이 정식 출고로 경유시킨다.
-       * 긴급 발행 바로 뒤에 둔다 — 그 화면이 만든 W/O 의 부족분을 여기서 잇는다.
+       * 「출고 요청」 탭 — W-02-11 출고 요청 현황(피처 003)과 W-02-10 추가 출고 요청을 한 탭으로 합쳤다(사용자 결정 2026-12-09).
+       * 요청 목록 · 상세 · 부족 옆 오른쪽 칸에서 새 요청을 만든다(긴급 W/O 의 부족분도 여기서 잇는다).
        */
-      { path: 'production/material-issue-requests', element: <MaterialIssueRequestScreen /> },
-      /* W-02-11 — 출고 요청 현황(피처 003). */
-      { path: 'production/material-issue-status', element: <MaterialIssueStatusScreen /> },
+      { path: 'production/material-issue-requests', element: <MaterialIssueRoute /> },
+      { path: 'production/material-issue-status', element: <MaterialIssueStatusRedirect /> },
       /* W-02-12 — 생산 창고 보충(피처 004). */
       {
         path: 'production/warehouse-replenishment',

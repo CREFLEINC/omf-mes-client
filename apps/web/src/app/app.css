@@ -5992,14 +5992,6 @@ dialog.routing-history-dialog {
  * 「참고해서 compact 하게」): 대상은 칸 위에 이름이 붙는 한 줄 막대, 품목 구획은 제목 · 지시수량 · 단추가 한 줄,
  * 사유 · 비고 · [요청 발행]은 아래 한 줄 막대.
  */
-.material-issue-request-workspace {
-  display: grid;
-  align-content: start;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.material-issue-request-workspace > .banner-slot,
 .material-issue-request-pane > .banner-slot {
   margin-bottom: 0;
 }
@@ -6031,16 +6023,6 @@ dialog.routing-history-dialog {
   flex-wrap: nowrap;
   gap: var(--space-3);
   margin-bottom: 0;
-}
-
-.material-issue-request-wo-search {
-  flex: 0 0 15rem;
-  width: 15rem;
-}
-
-.material-issue-request-wo-search > * {
-  box-sizing: border-box;
-  width: 100%;
 }
 
 .material-issue-request-time {
@@ -52059,17 +52041,53 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
 }
 
 /*
- * 추가 출고 요청 상세 — 입고 관리 상세처럼 한 상자(사용자 지시 2026-12-06): W/O 머리 표 · 요청 위치 · 일시 · 요청 품목 · 사유와
- * [요청 발행]이 한 상자 안에 이어진다. 안쪽 구획의 테두리 · 바탕은 걷고 구획 사이는 옅은 선 하나로 가른다.
+ * 「출고 요청」 탭 오른쪽 칸(사용자 결정 2026-12-09 — 추가 출고 요청 · 출고 요청 현황을 합쳤다). 작성 양식은 입고 관리 상세처럼
+ * 한 상자: 머리(제목 · [닫기]) · W/O 선택 칸 · W/O 머리 표 · 요청 위치 · 일시 · 요청 품목 · 사유와 [요청 발행]이 이어진다.
+ * 안쪽 구획의 테두리 · 바탕은 걷고 구획 사이는 옅은 선 하나로 가른다. 요청 상세도 같은 머리 줄을 쓴다.
  */
-.material-issue-request-detail {
+.list-detail-detail.material-issue-pane-detail {
+  align-content: start;
+}
+
+.material-issue-request-form,
+.material-issue-status-panel {
   display: grid;
   align-content: start;
   gap: var(--space-3);
+  min-width: 0;
 }
 
-.material-issue-request-detail .material-issue-request-pane,
-.material-issue-request-detail .material-issue-request-footer {
+.material-issue-request-form-head,
+.material-issue-status-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 2rem;
+}
+
+.material-issue-request-form-head > .pane-title,
+.material-issue-status-panel-head > .pane-title {
+  margin: 0;
+}
+
+.material-issue-request-form > .banner-slot {
+  margin-bottom: 0;
+}
+
+.filter-bar.material-issue-request-wo-row {
+  margin-bottom: 0;
+}
+
+/* W/O 칸 — 「W/O 번호 · 품목코드」가 잘리지 않을 폭. 칸 안 글자는 넘치면 줄인다(`fitValue`). */
+.material-issue-request-wo-field {
+  flex: 0 1 24rem;
+  width: 24rem;
+  max-width: 100%;
+}
+
+.material-issue-request-form .material-issue-request-pane,
+.material-issue-request-form .material-issue-request-footer {
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -52077,19 +52095,21 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
   box-shadow: none;
 }
 
-.material-issue-request-detail > .material-issue-request-pane,
-.material-issue-request-detail > .material-issue-request-footer {
+.material-issue-request-form > .material-issue-request-pane,
+.material-issue-request-form > .material-issue-request-footer {
   padding-top: var(--space-3);
   border-top: 1px solid var(--outline-variant);
 }
 
-.material-issue-request-detail .material-issue-request-target .filter-bar {
+.material-issue-request-form .material-issue-request-target .filter-bar {
   flex-wrap: wrap;
   margin-bottom: 0;
 }
 
-.material-issue-request-wo-list td {
-  white-space: nowrap;
+/* 조회 상자는 `ListDetailWorkspace` 의 상자가 씌운다 — 안쪽 상자의 여백을 걷는다. */
+.list-detail-filter > .material-issue-status-filters {
+  margin-bottom: 0;
+  padding: 0;
 }
 
 /* 창고 보충 요청 상세(입고 관리 짜임 · 2026-12-06) — 줄을 위로 모으고, 제목 줄 오른쪽 끝에 [품목 추가]. */

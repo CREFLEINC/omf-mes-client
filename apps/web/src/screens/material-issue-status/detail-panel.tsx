@@ -60,14 +60,14 @@ type DialogState = 'date' | 'holiday' | 'cancel' | null;
 
 export interface DetailPanelProps {
   requestId: number;
-  onClose: () => void;
 }
 
 /**
- * W-02-11 상세 — 오른쪽 덮개(screens/W-02-11.md 레이아웃). 대기 · 배포는 출고 작업일 · 출발 생산 창고 ·
- * 입고지 · 수량 · 취소, 진행 중은 수량만(기출고 이상), 완료 · 취소 · 지금 방식 요청은 보기만.
+ * W-02-11 상세 — 「출고 요청」 탭 오른쪽 칸(사용자 결정 2026-12-09 — 두 탭을 합치며 덮는 창을 좌우 짜임으로 바꿨다).
+ * 대기 · 배포는 출고 작업일 · 출발 생산 창고 · 입고지 · 수량 · 취소, 진행 중은 수량만(기출고 이상), 완료 · 취소 ·
+ * 지금 방식 요청은 보기만. 목록에서 뺀 생산일 · 출고 완료일 · 입고지는 여기서 본다.
  */
-export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
+export const DetailPanel = ({ requestId }: DetailPanelProps) => {
   const toast = useToast();
   const queryClient = useQueryClient();
   const titleId = useId();
@@ -381,6 +381,13 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
             ) : (
               (request.sourceWarehouseName ?? '—')
             )}
+          </dd>
+          {/* 출고 완료일 — 목록 열에서 옮겨 왔다(합친 탭의 목록은 좁다). 끝나지 않았으면 비운다. */}
+          <dt>{t.columns.issueCompletedDate}</dt>
+          <dd>
+            {request.issueCompletedDate === null || request.issueCompletedDate === undefined
+              ? '—'
+              : formatDay(request.issueCompletedDate)}
           </dd>
           <dt>{t.detail.destination}</dt>
           <dd>
@@ -705,33 +712,24 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
   };
 
   return (
-    <Dialog
-      open
-      onClose={onClose}
-      placement="right"
-      size="lg"
-      className="material-issue-status-panel"
-      aria-label={t.detail.label}
-      title={
-        request === undefined ? (
-          t.detail.label
-        ) : (
-          <span className="material-issue-status-title">
-            <span>{request.issueRequestNo}</span>
-            {request.wholeLot === true ? (
-              <Chip size="sm" status="error">
-                {t.detail.wholeLot.chip}
-              </Chip>
-            ) : null}
+    <div className="material-issue-status-panel">
+      <div className="material-issue-status-panel-head">
+        <h2 id={titleId} className="pane-title material-issue-status-title">
+          <span>{request === undefined ? t.detail.label : request.issueRequestNo}</span>
+          {request?.wholeLot === true ? (
+            <Chip size="sm" status="error">
+              {t.detail.wholeLot.chip}
+            </Chip>
+          ) : null}
+          {request !== undefined && (
             <Chip size="sm" status={STATUS_TONE[request.displayStatus]}>
               {statusLabel(request)}
             </Chip>
-          </span>
-        )
-      }
-    >
+          )}
+        </h2>
+      </div>
       {body()}
-    </Dialog>
+    </div>
   );
 };
 

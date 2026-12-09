@@ -6,6 +6,10 @@ import type { Translated } from './translated';
  */
 export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = {
   title: 'Yêu cầu xuất kho bổ sung',
+  form: {
+    title: 'Yêu cầu xuất kho mới',
+    close: 'Đóng',
+  },
   breadcrumbRoot: 'Mua / vật tư',
   panes: {
     detail: 'Lập yêu cầu',
@@ -116,7 +120,7 @@ export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = 
   },
   empty: {
     noWorkOrderTitle: 'Hãy chọn W/O',
-    noWorkOrderDescription: 'Bấm W/O ở danh sách bên trái để ghi mặt hàng yêu cầu và lý do.',
+    noWorkOrderDescription: 'Chọn W/O ở ô phía trên để ghi mặt hàng yêu cầu và lý do.',
     noWorkOrderOption: 'Không có kết quả tìm kiếm.',
     noLinesTitle: 'Không có mặt hàng để yêu cầu',
     noLinesDescription: 'Hãy tải lượng cần theo BOM hoặc tự thêm mặt hàng.',
@@ -148,8 +152,7 @@ export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = 
   },
   reasonHelp:
     'Ứng phó khẩn cấp và bổ sung thiếu: nếu số còn lại không đủ, có thể lấy phần dự kiến của yêu cầu khác sau khi xác nhận cảnh báo. Lý do khác chỉ yêu cầu được đến số còn lại.',
-  prefilled:
-    'Yêu cầu mở từ mục Thiếu của Tình trạng yêu cầu xuất kho. Đã điền W/O, mặt hàng, số lượng, lý do.',
+  prefilled: 'Yêu cầu mở từ mục Thiếu. Đã điền W/O, mặt hàng, số lượng, lý do.',
   override: {
     title: 'Lấy phần dự kiến xuất của W/O khác',
     body: 'Đã yêu cầu nhiều hơn số còn lại. Nếu vẫn yêu cầu, sẽ lấy phần dự kiến của các yêu cầu bên dưới và các yêu cầu đó hiển thị thiếu.',

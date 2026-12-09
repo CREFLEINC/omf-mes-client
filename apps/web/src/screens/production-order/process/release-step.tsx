@@ -62,8 +62,8 @@ const pw = t.productionWarehouse;
 
 const c = t.checks;
 
-/** W-02-11 부족 보기 — 배포 결과의 「재고 있는 생산 창고 없음」 안내가 가리킨다. */
-export const MATERIAL_ISSUE_SHORTAGE_PATH = '/production/material-issue-status?view=shortage';
+/** 「출고 요청」 탭의 부족 보기(W-02-11) — 배포 결과의 「재고 있는 생산 창고 없음」 안내가 가리킨다. */
+export const MATERIAL_ISSUE_SHORTAGE_PATH = '/production/material-issue-requests?view=shortage';
 
 /** 배포 막힘 사유마다 고칠 자리(screens/W-02-01-release.md 「배포 막힘 사유」, 검토 6 가정 포함). */
 export const RELEASE_BLOCK_LINKS: Record<string, string> = {

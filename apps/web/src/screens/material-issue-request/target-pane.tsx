@@ -1,4 +1,4 @@
-import { Button, DatePicker, SearchInput, TextField } from '@crefle/web-ui';
+import { DatePicker, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
@@ -42,7 +42,7 @@ export interface TargetPaneProps {
 }
 
 /**
- * 상세의 요청 위치 · 일시 — 창고 · 도착 위치 · 필요 일자 · 시각. W/O 는 왼쪽 목록에서 고른다(입고 관리 짜임 · 사용자 지시 2026-12-06).
+ * 작성 양식의 요청 위치 · 일시 — 창고 · 도착 위치 · 필요 일자 · 시각. W/O 는 위 W/O 선택 칸에서 고른다(사용자 결정 2026-12-09).
  *
  * ⭐ **창고칸이 스펙 §3 에 없는 칸이다.** `GET /mdm/locations` 가 `warehouseId` 를 필수로
  * 요구하므로 선택한 창고의 위치만 조회한다.
@@ -197,46 +197,5 @@ export const WorkOrderHead = ({ workOrder, uomLookup }: WorkOrderHeadProps) => (
         <dd>{workOrder.workOrderTypeCode}</dd>
       </div>
     </dl>
-  </div>
-);
-
-export interface WorkOrderSearchProps {
-  searchDraft: string;
-  onChangeSearchDraft: (value: string) => void;
-  onSearch: (value: string) => void;
-  isSearching: boolean;
-  isLocked: boolean;
-}
-
-/** 조회 상자 — W/O 검색 칸 · [조회]. 확정(Enter · [조회])해야 요청이 나간다. */
-export const WorkOrderSearch = ({
-  searchDraft,
-  onChangeSearchDraft,
-  onSearch,
-  isSearching,
-  isLocked,
-}: WorkOrderSearchProps) => (
-  <div className="filter-bar">
-    <div className="field-cell material-issue-request-wo-search">
-      <SearchInput
-        label={t.formFields.workOrderSearch}
-        placeholder={t.placeholders.workOrderSearch}
-        value={searchDraft}
-        loading={isSearching}
-        disabled={isLocked}
-        onChange={(event) => {
-          onChangeSearchDraft(event.target.value);
-        }}
-        onSearch={onSearch}
-        clearLabel={messages.common.clear}
-      />
-    </div>
-    <div className="field-cell field-cell-unlabeled filter-actions-end">
-      <div className="filter-actions">
-        <Button disabled={isLocked} onClick={() => onSearch(searchDraft)}>
-          {messages.common.search}
-        </Button>
-      </div>
-    </div>
   </div>
 );
