@@ -76,6 +76,8 @@ export const terminalProcessMap = {
     registration: '등록',
     /** 단말 정보 카드 — 설비 · 창고를 정하지 않았을 때(사용자 지시 2026-11-20 · #333). */
     unassigned: '미지정',
+    /** 단말 정보 표 「사용 공정」 — 어디서든 사용 가능한 단말일 때. */
+    allProcesses: '전체 공정',
     registeredAt: '등록 일시',
     equipment: '설치 설비',
     equipmentNone: '미지정',
@@ -119,6 +121,8 @@ export const terminalProcessMap = {
     /** 칸을 고를 수 없을 때 칸 안에 보이는 사유(칸은 처음부터 자리를 지킨다). */
     warehouseNeedsPlant: '공장 먼저 선택',
     equipmentPopOnly: 'POP 단말만',
+    /** POP 은 창고를 고르면 설비를 고르지 않는다 — 창고에서 쓰는 POP 이다(사용자 지시 2026-12-09). */
+    equipmentWarehouseSet: '창고 지정 시 선택 불가',
     codeNeedsType: '유형을 고르면 채워짐',
     /** 유형을 고른 뒤 단말 코드를 비웠을 때의 흐린 안내(사용자 지시 2026-11-26 「흐린 문구 추가」). */
     codePlaceholder: '단말 코드를 입력하세요',

@@ -17,13 +17,15 @@ import {
 import { PagedSelectField } from './paged-select-field';
 import { useEquipmentPages } from './queries';
 import { SelectField } from './select-field';
-import type { TerminalDraft, TerminalErrors } from './terminal-draft';
+import {
+  equipmentLockedByWarehouse,
+  POP_TYPE,
+  type TerminalDraft,
+  type TerminalErrors,
+} from './terminal-draft';
 import type { SelectOption } from './types';
 
 const t = messages.terminalProcessMap;
-
-/** 설치 설비를 고르는 단말 유형(공통코드 TERMINAL_TYPE) — 고정 스테이션만 설비에 붙는다. */
-const POP_TYPE = 'POP';
 
 /** 설비 · 창고 선택칸이 한 번에 받는 건수. */
 const PICK_PAGE_SIZE = 50;
@@ -49,8 +51,8 @@ const toOptions = (entries: { value: string; label: string }[]): SelectOption[] 
 /** 먼저 보이는 유형 — POP(작업장) · MOBILE(PDA). 나머지는 [더보기] 뒤. */
 const PRIMARY_TYPES: readonly string[] = [POP_TYPE, 'MOBILE'];
 
-/** 유형 카드 아이콘 — 공통코드에 새 유형이 생기면 연동 아이콘으로 둔다. */
-const typeIcon = (code: string): string =>
+/** 유형 카드 아이콘 — 공통코드에 새 유형이 생기면 연동 아이콘으로 둔다. 목록 「유형」 열도 같은 아이콘. */
+export const typeIcon = (code: string): string =>
   code === POP_TYPE ? 'desktop_windows' : code === 'MOBILE' ? 'smartphone' : 'hub';
 
 /**
@@ -251,19 +253,33 @@ export const TerminalForm = ({
       fetchPage={fetchWarehouses}
       error={fieldErrors.warehouseId}
       onChange={(warehouse, warehouseLabel) => {
-        onChange({ warehouse, warehouseLabel });
+        /* POP 은 창고를 고르면 설비를 떼고 칸을 잠근다(사용자 지시 2026-12-09). */
+        onChange(
+          isPop && warehouse !== ''
+            ? { warehouse, warehouseLabel, equipment: '', equipmentLabel: '' }
+            : { warehouse, warehouseLabel },
+        );
       }}
     />
   );
 
-  /* 설치 설비는 POP 단말일 때만 고른다(선택 · 사용자 지시 2026-11-20 · #333). */
+  /*
+   * 설치 설비는 POP 단말일 때만 고른다(선택 · 사용자 지시 2026-11-20 · #333).
+   * 창고를 고른 POP 은 설비를 고르지 않는다(사용자 지시 2026-12-09).
+   */
   const equipmentField = (
     <PagedSelectField
       ref={equipmentRef}
       label={t.terminal.equipment}
       optionalMark={t.terminal.optionalMark}
       emptyLabel={t.terminal.equipmentNone}
-      disabledLabel={isPop ? undefined : t.terminal.equipmentPopOnly}
+      disabledLabel={
+        !isPop
+          ? t.terminal.equipmentPopOnly
+          : equipmentLockedByWarehouse(draft)
+            ? t.terminal.equipmentWarehouseSet
+            : undefined
+      }
       value={draft.equipment}
       valueLabel={draft.equipmentLabel}
       queryKey={['terminal-process-map', 'equipment-select']}

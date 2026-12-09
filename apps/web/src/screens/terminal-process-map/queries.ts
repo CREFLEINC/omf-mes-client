@@ -150,7 +150,7 @@ const CODE_SCAN_SIZE = 200;
  * 단말 추가 팝업이 채울 다음 단말 코드(`접두어-일련번호` · 사용자 지시 2026-11-20 · #333).
  * 미사용까지 모든 단말 중 접두어가 든 코드를 받아 센다. 팝업이 닫혀 있거나, 못 받았거나, 잘려 왔으면 `null`.
  */
-export const useNextTerminalCode = (typeCode: string): string | null => {
+export const useNextTerminalCode = (typeCode: string, digits = 3): string | null => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: [...terminalKeys.all, 'next-code', typeCode] as const,
@@ -171,6 +171,7 @@ export const useNextTerminalCode = (typeCode: string): string | null => {
   return nextTerminalCode(
     typeCode,
     data.items.map((item) => item.terminalCode),
+    digits,
   );
 };
 
@@ -347,10 +348,10 @@ export const useWarehousePages = () => {
 };
 
 /** 주소에 실린 창고 조건의 이름 — 새로고침해도 칸에 이름이 보이게. */
-export const useWarehouseLabel = (warehouseId: string): string => {
+const useWarehouseOne = (warehouseId: string) => {
   const { client } = useApiClient();
-  const query = useQuery({
-    queryKey: ['terminal-process-map', 'warehouse-label', warehouseId],
+  return useQuery({
+    queryKey: ['terminal-process-map', 'warehouse-one', warehouseId],
     enabled: warehouseId !== '',
     staleTime: 300_000,
     queryFn: () =>
@@ -358,11 +359,19 @@ export const useWarehouseLabel = (warehouseId: string): string => {
         client.GET('/mdm/warehouses/{warehouseId}', {
           params: { path: { warehouseId: Number(warehouseId) } },
         }),
-      ).then(({ warehouse }) => `${warehouse.warehouseCode} ${warehouse.warehouseName}`),
+      ).then(({ warehouse }) => warehouse),
   });
-
-  return query.data ?? '';
 };
+
+export const useWarehouseLabel = (warehouseId: string): string => {
+  const warehouse = useWarehouseOne(warehouseId).data;
+
+  return warehouse === undefined ? '' : `${warehouse.warehouseCode} ${warehouse.warehouseName}`;
+};
+
+/** 고른 창고의 코드 — POP 단말 코드(`POP-창고코드-01`)를 채운다(사용자 지시 2026-12-09). 받기 전에는 빈 값. */
+export const useWarehouseCode = (warehouseId: string): string =>
+  useWarehouseOne(warehouseId).data?.warehouseCode ?? '';
 
 /** 주소에 실린 설치 설비 조건의 이름 — 새로고침해도 칸에 이름이 보이게. */
 export const useEquipmentLabel = (equipmentId: string): string => {

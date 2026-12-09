@@ -102,7 +102,63 @@ describe('W-CO-06 단말 창고(피처 002)', () => {
 
     await user.click(screen.getByRole('combobox', { name: t.terminal.plant }));
     await user.click(await screen.findByRole('option', { name: 'G2 합성 2공장' }));
-    expect(onChange).toHaveBeenLastCalledWith({ plant: '2', warehouse: '', warehouseLabel: '' });
+    expect(onChange).toHaveBeenLastCalledWith({
+      plant: '2',
+      warehouse: '',
+      warehouseLabel: '',
+    });
+  });
+
+  it('POP 은 창고를 고르면 설비를 떼고, 창고가 있는 동안 설비 칸이 잠긴다(사용자 지시 2026-12-09)', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const props = {
+      errors: {},
+      isNew: true,
+      saveError: null,
+      fieldErrors: {},
+      plants: lookup([{ value: '1', label: 'G1 합성 1공장', isActive: true }]),
+      codeNames: noCodes,
+      onChange,
+    };
+    const stub = createStubFetch([
+      {
+        match: (request) => path(request) === '/mdm/warehouses',
+        respond: () => jsonResponse(page(WAREHOUSES)),
+      },
+    ]);
+    const popDraft = {
+      ...EMPTY_TERMINAL,
+      plant: '1',
+      terminalTypeCode: 'POP',
+      equipment: '5',
+      equipmentLabel: 'EQ5 합성 설비',
+    };
+    const { unmount } = renderWithProviders(<TerminalForm draft={popDraft} {...props} />, {
+      fetch: stub,
+    });
+
+    expect(screen.getByRole('combobox', { name: t.terminal.equipment })).toBeEnabled();
+    await user.click(screen.getByRole('combobox', { name: t.terminal.warehouse }));
+    await user.click(await screen.findByRole('option', { name: 'P01 합성 제품창고 P' }));
+    expect(onChange).toHaveBeenLastCalledWith({
+      warehouse: '12',
+      warehouseLabel: 'P01 합성 제품창고 P',
+      equipment: '',
+      equipmentLabel: '',
+    });
+    unmount();
+
+    renderWithProviders(
+      <TerminalForm
+        draft={{ ...popDraft, equipment: '', equipmentLabel: '', warehouse: '12' }}
+        {...props}
+      />,
+      { fetch: stub },
+    );
+    const equipment = screen.getByRole('combobox', { name: t.terminal.equipment });
+    expect(equipment).toBeDisabled();
+    expect(equipment).toHaveTextContent(t.terminal.equipmentWarehouseSet);
   });
 
   it('공장을 고르기 전에는 창고 칸이 잠겨 「공장 먼저 선택」을 보인다', () => {
