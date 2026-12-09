@@ -15,9 +15,19 @@ import {
 import { COMPLETED_LOT_PAGE_SIZE, productionFlowKeys } from './flow-queries';
 import { ProductionFlowScreen } from './screen';
 import { STORAGE_KEY } from './outbox';
+import { INPUT_DRAFT_STORAGE_KEY } from './input-draft';
 import { rememberSentDefects, storedSentDefects } from './sent-defects';
 
 const t = messages.productionResult;
+
+/* 보내지 않은 입력은 세션 저장소에 남는다(`input-draft`) — 앞 시험이 치던 값이 다음 시험에서 되살아나지 않게 비운다. */
+beforeEach(() => {
+  globalThis.sessionStorage.clear();
+});
+afterEach(() => {
+  globalThis.sessionStorage.clear();
+});
+
 const LOT_ID = 90101;
 const LOT_NO = 'LOT-SYN-0001';
 /** 상세 조회가 내려주는 판 번호. 마감이 `If-Match` 로 되돌려 보내야 하는 값이다(#1005). */
@@ -3017,6 +3027,64 @@ describe('ProductionFlowScreen 불량', () => {
     expect(body).not.toHaveProperty('lotAllocations');
     expect(writes.some((write) => pathOf(write) === '/app/document-issues')).toBe(false);
     /* 줄은 그대로 두고 수량만 비운다. */
+    expect(defectQty('찍힘')).toHaveValue('');
+  });
+
+  /*
+   * 입력 중에 다른 화면에 다녀오면 치던 값이 지워졌다(사용자 지시 2026-12-10). 같은 작업자 · 같은 작업지시 · 같은 LOT
+   * 이면 떠날 때의 양품 수량 · 불량 수량을 그대로 되살린다.
+   */
+  it('다른 화면에 다녀와도 보내지 않은 양품 · 불량 수량이 남는다', async () => {
+    const user = userEvent.setup();
+    const first = renderScreen([], defectRoutes);
+    const good = await screen.findByLabelText(t.flow.quantity.actual);
+    await waitFor(() => expect(good).toBeEnabled());
+    await user.clear(good);
+    await user.type(good, '7');
+    await user.type(defectQty('찍힘'), '2');
+    first.unmount();
+
+    renderScreen([], defectRoutes);
+    await openDefectStep();
+    await waitFor(() => expect(screen.getByLabelText(t.flow.quantity.actual)).toHaveValue('7'));
+    expect(defectQty('찍힘')).toHaveValue('2');
+  });
+
+  it('다른 작업자로 들어오면 앞사람이 치던 값을 되살리지 않는다', async () => {
+    const user = userEvent.setup();
+    const first = renderScreen([], defectRoutes);
+    const good = await screen.findByLabelText(t.flow.quantity.actual);
+    await waitFor(() => expect(good).toBeEnabled());
+    await user.clear(good);
+    await user.type(good, '7');
+    first.unmount();
+
+    renderScreen([], defectRoutes, { workerNo: '100030' });
+    await openDefectStep();
+    await waitFor(() => expect(screen.getByLabelText(t.flow.quantity.actual)).toHaveValue('12'));
+  });
+
+  it('보낸 입력은 다녀와도 다시 서지 않는다', async () => {
+    const writes: Request[] = [];
+    const user = userEvent.setup();
+    const first = renderScreen(writes, defectRoutes);
+    const good = await screen.findByLabelText(t.flow.quantity.actual);
+    await waitFor(() => expect(good).toBeEnabled());
+    await user.clear(good);
+    await user.type(good, '0');
+    await user.type(defectQty('찍힘'), '2');
+    await user.click(outputNow());
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: t.flow.defects.confirmSave,
+      }),
+    );
+    expect(await screen.findByText(t.flow.defects.saved)).toBeInTheDocument();
+    first.unmount();
+
+    expect(globalThis.sessionStorage.getItem(INPUT_DRAFT_STORAGE_KEY) ?? '').not.toContain('"2"');
+    renderScreen(writes, defectRoutes);
+    await openDefectStep();
     expect(defectQty('찍힘')).toHaveValue('');
   });
 

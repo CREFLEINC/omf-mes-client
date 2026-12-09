@@ -67,10 +67,10 @@ const listOf = (
             ? {}
             : { plannedEquipmentId: equipmentId, includeUnplannedEquipment: true }),
           /*
-           * 작업 지시 목록(P-02-01)과 같은 순서(우선순위)로 고른다 — 다음 작업을 누르면 그 목록에서 이 W/O 를
-           * 골라 연다(#291). 순서가 다르면 다음 작업이 목록 첫 쪽에 없을 수 있다.
+           * 생산계획 순서는 계획 시작 일시다(사용자 지시 2026-12-10) — 이른 것부터. 「다음 작업」은 대기 중 계획 시작이
+           * 가장 이른 W/O 이고, 칸 아래 목록도 같은 순서다.
            */
-          sort: 'priorityNo,asc',
+          sort: 'plannedStartAt,asc',
           /* 수는 `page.total` 이 말한다 — 수만 셀 때 줄은 「다음 작업」 하나만 필요하다. */
           page,
           size,

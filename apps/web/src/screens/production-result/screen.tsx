@@ -105,6 +105,7 @@ import {
   useTagIssueSummary,
 } from './flow-queries';
 import { lotTargetsOf, type LotLabelSource } from './lot-label-targets';
+import { keepInputDraft, nextDefectKeyAfter, readInputDraft, type InputDraft } from './input-draft';
 import { forgetSentDefects, rememberSentDefects, storedSentDefects } from './sent-defects';
 import {
   buildLotComplete,
@@ -298,12 +299,23 @@ export const ProductionFlowScreen = () => {
   );
   const workOrderDefectQty = workOrder.data?.progress?.defectQty ?? null;
 
-  const [actualQty, setActualQty] = useState('');
+  /*
+   * 다른 화면에 다녀오기 전에 보내지 않은 입력(사용자 지시 2026-12-10) — 화면이 설 때 한 번 읽어 수량 칸 · 불량 줄의
+   * 처음 값으로 쓴다. 아래 LOT 전환 효과가 같은 LOT 이면 계획 수량으로 덮지 않는다(`input-draft`).
+   */
+  const [restoredDraft] = useState<InputDraft | null>(() =>
+    entry.workerNo === null || entry.workOrderId === null
+      ? null
+      : readInputDraft(entry.workerNo, entry.workOrderId),
+  );
+  /** 되살린 입력이 아직 LOT 과 맞춰 보지 않은 채인가 — LOT 전환 효과가 한 번 쓰고 비운다. */
+  const pendingRestoreRef = useRef<InputDraft | null>(restoredDraft);
+  const [actualQty, setActualQty] = useState(restoredDraft?.goodQty ?? '');
   /*
    * 불량 줄. 수량 칸이 여럿이라 키패드는 하나만 두고 지금 고른 칸(`activeQty`)에 친다 — 양품이면
    * `'good'`, 불량이면 그 줄의 키다.
    */
-  const [defectRows, setDefectRows] = useState<DefectRowDraft[]>([]);
+  const [defectRows, setDefectRows] = useState<DefectRowDraft[]>(restoredDraft?.defectRows ?? []);
   const [activeQty, setActiveQty] = useState<string>('good');
   /** 이 화면에서 작업지시를 마감했다. */
   const [closedHere, setClosedHere] = useState(false);
@@ -319,7 +331,7 @@ export const ProductionFlowScreen = () => {
   const [defectOpenWorkOrderId, setDefectOpenWorkOrderId] = useState<number | null>(null);
   /** 이 화면에서 LOT 을 마감한 작업지시 — 마감된 LOT 목록을 다시 읽기 전에도 「작업을 끝냈다」를 안다. */
   const [completedHereWorkOrderId, setCompletedHereWorkOrderId] = useState<number | null>(null);
-  const nextDefectKey = useRef(1);
+  const nextDefectKey = useRef(nextDefectKeyAfter(restoredDraft?.defectRows ?? []));
   const noProcessId = useId();
   /** 라벨로 이어지는 저장에 실린 불량 줄 — 그 항목이 적용될 때 그 줄만 비운다(멱등 키 → 줄 키) */
   const sentDefectRowKeys = useRef(new Map<string, string[]>());
@@ -962,7 +974,14 @@ export const ProductionFlowScreen = () => {
     /* 처음 읽은 LOT 이 아니라 LOT 이 «바뀌었으면» 작업지시 진척도 다시 읽는다 — 다른 단말의 실적도 반영된다. */
     if (currentLotIdRef.current !== null) void refetchWorkOrder();
     currentLotIdRef.current = nextLotId;
-    setActualQty(lot === null || lot === undefined ? '' : String(lot.initialQty));
+    /*
+     * 다른 화면에 다녀왔고 그때와 같은 LOT 이면 치던 값을 그대로 둔다(사용자 지시 2026-12-10). 다녀온 사이 LOT 이
+     * 바뀌었으면 새 LOT 의 계획 수량으로 선다.
+     */
+    const restore = pendingRestoreRef.current;
+    pendingRestoreRef.current = null;
+    const isRestored = restore !== null && restore.lotId === nextLotId;
+    if (!isRestored) setActualQty(lot === null || lot === undefined ? '' : String(lot.initialQty));
     setOutputPhase('idle');
     setSentDefects(nextLotId === null ? null : storedSentDefects(nextLotId));
     setIsScanBack(false);
@@ -970,7 +989,9 @@ export const ProductionFlowScreen = () => {
     isLotLabelPrinted.current = false;
     setIsLabelInHand(false);
     /* 손대지 않은 빈 줄(LOT 없음 때 미리 넣은 줄)은 새 LOT 으로 넘기지 않는다 — [LOT 라벨 출력]을 막지 않게. */
-    setDefectRows((rows) => rows.filter((row) => row.defectCodeId !== null || row.qty !== ''));
+    if (!isRestored) {
+      setDefectRows((rows) => rows.filter((row) => row.defectCodeId !== null || row.qty !== ''));
+    }
     setScanValue('');
     setScanMismatch(false);
     setLotPrintTargets([]);
@@ -991,6 +1012,25 @@ export const ProductionFlowScreen = () => {
      *    효과가 수량을 그 값으로 다시 세운다.**
      */
   }, [currentLot.data, refetchWorkOrder]);
+
+  /*
+   * 보내지 않은 입력을 단말에 붙들어 둔다(사용자 지시 2026-12-10) — 다른 화면에 다녀와도 되살린다. 입력 단계(`idle`)
+   * 에서만 적는다. 보낼 때 지우므로(아래 `queueOutput` · `queueDefectsOnly`) 보낸 값이 다시 살아나 두 번 나가지 않는다.
+   * 칸이 처음 값(계획 수량 · 불량 없음) 그대로면 지운다.
+   */
+  const draftLot = currentLot.data;
+  useEffect(() => {
+    if (entry.workerNo === null || entry.workOrderId === null) return;
+    /* LOT 을 아직 모르면 어느 LOT 의 입력인지 모른다 — 적지 않는다. */
+    if (draftLot === undefined || outputPhase !== 'idle') return;
+    const planned = draftLot === null ? '' : String(draftLot.initialQty);
+    const isTouched = actualQty !== planned || defectRows.some((row) => row.qty !== '');
+    keepInputDraft(
+      entry.workerNo,
+      entry.workOrderId,
+      isTouched ? { lotId: draftLot?.lotId ?? null, goodQty: actualQty, defectRows } : null,
+    );
+  }, [entry.workerNo, entry.workOrderId, draftLot, outputPhase, actualQty, defectRows]);
 
   useEffect(() => {
     if (lot === null || lotIssues.data === undefined || outputPhase !== 'idle') return;
@@ -1134,6 +1174,8 @@ export const ProductionFlowScreen = () => {
     );
     setDefectRows((rows) => rows.map((row) => ({ ...row, qty: '' })));
     setActiveQty('good');
+    /* 보냈다 — 붙들어 둔 입력을 지운다(다녀와서 같은 불량이 다시 서지 않게). */
+    keepInputDraft(entry.workerNo, entry.workOrderId, null);
     setDefectNotice(outbox.isOnline ? 'saved' : 'queued');
     puToast(outbox.isOnline ? t.flow.defects.saved : t.flow.defects.queued);
   };
@@ -1193,6 +1235,8 @@ export const ProductionFlowScreen = () => {
         session: openSession.session,
       }),
     );
+    /* 보냈다 — 붙들어 둔 입력을 지운다. 서버가 거부해 입력 단계로 돌아오면 남은 칸을 다시 적는다. */
+    keepInputDraft(entry.workerNo, entry.workOrderId, null);
     if (filledDefectRows.length > 0) {
       sentDefectRowKeys.current.set(
         sentKey,

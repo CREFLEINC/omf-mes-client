@@ -251,13 +251,14 @@ describe('P-02-01 작업지시 카드 — T-P-W 카드 정보', () => {
     expect(within(card).queryByRole('progressbar')).toBeNull();
   });
 
-  it('진행 중인 W/O 를 위에 둔다', () => {
+  /* 계획 시작 일시 순서는 서버가 정한다 — 진행 중이어도 위로 끌어올리지 않는다(사용자 지시 2026-12-10). */
+  it('서버가 준 계획 시작 일시 순서를 그대로 둔다', () => {
     render(<WorkOrderList {...base} workOrders={[row(1, 'RELEASED'), row(2, 'IN_PROGRESS')]} />);
 
     const cards = screen.getAllByRole('button', { name: /^SYN-WO-/ });
     expect(cards.map((card) => card.getAttribute('aria-label'))).toEqual([
-      t.select('SYN-WO-2'),
       t.select('SYN-WO-1'),
+      t.select('SYN-WO-2'),
     ]);
   });
 });
