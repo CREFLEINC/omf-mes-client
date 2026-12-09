@@ -108,8 +108,9 @@ export const materialIssueStatus = {
   detail: {
     label: '출고 요청 상세',
     close: '닫기',
-    plan: (planNo: string): string => `생산계획 ${planNo}`,
-    productionDate: (date: string): string => `생산일 ${date}`,
+    /** 상세 머리 격자 표의 이름표(입고 관리 상세와 같은 표 · 사용자 지시 2026-12-09). */
+    headLabel: '요청 정보',
+    planLabel: '생산계획',
     releaseFailed: (text: string): string =>
       `배포하지 못했습니다. 원인: ${text} 원인을 고치면 다음 처리 때 다시 배포합니다.`,
     locked:

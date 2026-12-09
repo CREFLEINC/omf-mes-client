@@ -97,8 +97,8 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
   detail: {
     label: 'Chi tiết yêu cầu xuất kho',
     close: 'Đóng',
-    plan: (planNo: string): string => `Kế hoạch sản xuất ${planNo}`,
-    productionDate: (date: string): string => `Ngày sản xuất ${date}`,
+    headLabel: 'Thông tin yêu cầu',
+    planLabel: 'Kế hoạch sản xuất',
     releaseFailed: (text: string): string =>
       `Không phát hành được. Nguyên nhân: ${text} Sửa nguyên nhân thì lần xử lý sau sẽ phát hành lại.`,
     locked:

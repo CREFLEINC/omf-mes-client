@@ -481,8 +481,11 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
     expect(row.queryByText('합성 조립 현장')).toBeNull();
     await user.click(row.getByRole('button', { name: 'SYN-MIR-01' }));
     const detail = await panel();
-    expect(await detail.findByText(/생산일 11-23\(월\)/)).toBeInTheDocument();
+    /* 요청 정보는 이름표 | 값 격자 표(입고 관리 상세와 같은 표 · 사용자 지시 2026-12-09). */
+    expect(await detail.findByText('11-23(월)')).toBeInTheDocument();
+    expect(detail.getByText(t.columns.productionDate)).toBeInTheDocument();
     expect(detail.getByText(t.columns.issueCompletedDate)).toBeInTheDocument();
+    expect(detail.getByText(t.detail.planLabel)).toBeInTheDocument();
     expect((await rowOf('SYN-MIR-02')).getByText('진행')).toBeInTheDocument();
     expect((await rowOf('SYN-MIR-04')).getByText('완료, W/O 취소')).toBeInTheDocument();
     expect((await rowOf('SYN-MIR-05')).getByText(t.releaseFailed)).toBeInTheDocument();
