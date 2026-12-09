@@ -33,7 +33,7 @@ describe('WorkOrderCloseConfirmDialog', () => {
 
     expect(t.title).toBe('작업지시 마감');
     expect(t.irreversible).toBe(
-      '마감 후에는 작업지시 마감을 취소할 수 없고 실적을 추가하거나 수량을 정정할 수도 없습니다. 수량 정정은 마감 전에 POP 「생산 작업」에서 해 주세요.',
+      '마감 후에는 작업지시 마감을 취소할 수 없고 실적을 추가하거나 수량을 정정할 수도 없습니다. 수량 정정은 마감 전에 POP 생산 작업 화면에서 해 주세요.',
     );
     expect(t.cancel).toBe('취소');
     expect(t.confirm).toBe('작업지시 마감');

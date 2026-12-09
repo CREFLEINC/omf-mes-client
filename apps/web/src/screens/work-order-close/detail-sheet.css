@@ -209,3 +209,106 @@
 .work-order-close-action-note.is-ready {
   color: var(--semantic-success-text);
 }
+
+/* 일괄 마감(사용자 결정 2026-12-10 안 B) — 선택 요약 창 · 확인 창. */
+.work-order-batch-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.work-order-batch-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.work-order-batch-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.work-order-batch-counts > div {
+  border: 1px solid var(--outline-variant);
+  border-radius: 6px;
+  padding: 8px 10px;
+  text-align: center;
+}
+.work-order-batch-counts dt {
+  font-size: 12px;
+  color: var(--on-surface-variant);
+}
+.work-order-batch-counts dd {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.work-order-batch-counts > [data-judgment='UNDER'] dd,
+.work-order-batch-counts > [data-judgment='OVER'] dd {
+  color: var(--on-semantic-warning-container);
+}
+.work-order-batch-counts > [data-tone='error'] dd,
+.work-order-batch-failed {
+  color: var(--semantic-error-text);
+}
+.work-order-batch-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.work-order-batch-dialog p {
+  margin: 0;
+}
+.work-order-batch-input {
+  border: 1px solid var(--outline-variant);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.work-order-batch-input legend {
+  font-weight: 700;
+  font-size: 13px;
+  padding: 0 4px;
+}
+.work-order-batch-input-row {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.work-order-batch-state[data-state='working'],
+.work-order-batch-state[data-state='unknown'] {
+  color: var(--on-surface-variant);
+}
+
+/* 마감된 작업지시 상세(사용자 지시 2026-12-10) — 자재 정산 단추 줄. 단추가 없으면(정산 완료) 줄도 없다. */
+.work-order-close-sheet > .work-order-close-actions:empty {
+  display: none;
+}
+
+.work-order-close-action-note.is-info {
+  color: var(--on-surface-variant);
+}
+
+/* 칸 안 구획(마감 결과 · 자재 정산)은 마감 전 상세처럼 상자 없이 제목 + 격자 표. */
+.work-order-close-sheet > .work-order-final-close-pane {
+  gap: var(--space-3);
+}
+
+/* 자재 정산 대조표 — 한 행에 한 줄(사용자 지시 2026-12-10). 자재명은 칸 폭에서 말줄임, 잘리면 힌트. */
+.work-order-close-sheet .wide-table.work-order-final-close-table > table > tbody > tr:not(.work-order-final-close-sub) > td {
+  white-space: nowrap;
+}
+
+.work-order-final-close-name > .cut-hint-text {
+  max-width: 11rem;
+}
+
+.work-order-close-sheet .wide-table.work-order-final-close-table > table > thead th {
+  white-space: nowrap;
+}

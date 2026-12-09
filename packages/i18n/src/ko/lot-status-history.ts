@@ -307,7 +307,7 @@ export const lotStatusHistory = {
       remaining: '남은 수량',
       minus: (qtyWithUnit: string): string => `− ${qtyWithUnit}`,
       chainedNote:
-        '옛 자동 연결은 이 기능 배포 전 작업지시의 최종 마감이 생산 순서로 이은 양입니다.',
+        '옛 자동 연결은 이 기능 배포 전 작업지시의 자재 정산이 생산 순서로 이은 양입니다.',
       producedOn: '생산일',
       adjust: '조정',
     },
@@ -326,7 +326,7 @@ export const lotStatusHistory = {
       kinds: { RESULT: '실적', INPUT: '투입', CHAIN: '옛 자동 연결', ADJUST: '조정' },
       paths: { SCAN: '스캔', LIST: '목록', ADMIN_CONFIRM: '관리자 확인' },
       /** 옛 자동 연결 줄의 처리자 칸 — 사람이 아니라 최종 마감이 이었다. */
-      chainActor: '(최종 마감)',
+      chainActor: '(자재 정산)',
       loading: '수량 이력을 불러오는 중입니다.',
       failed: '수량 이력을 불러오지 못했습니다.',
       empty: '수량 이력이 없습니다.',

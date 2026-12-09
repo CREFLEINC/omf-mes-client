@@ -310,13 +310,13 @@ describe('소모 대조 — 순수 판정', () => {
     );
     expect(banners.map((banner) => banner.title)).toEqual([
       '자재 수량이 실적과 맞지 않습니다',
-      '투입 확인 안 된 자재 LOT 이 있습니다',
+      '투입 확인되지 않은 자재 LOT 이 있습니다',
     ]);
     expect(banners[0]?.lines[1]).toBe(
-      'SYN-D — BOM 단위를 재고 단위로 바꿀 수 없습니다. 품목 단위 환산을 등록한 뒤 최종 마감하세요.',
+      '품목 SYN-D의 BOM 단위를 재고 단위로 환산할 수 없습니다. 품목 단위 환산을 먼저 등록해 주세요.',
     );
     expect(banners[1]?.lines[0]).toBe(
-      '쓰지 않았으면 반납·폐기하고, 썼으면 투입 확인하세요. (SYN-A-LOT2)',
+      '사용하지 않은 LOT 은 반납하거나 폐기하고, 사용한 LOT 은 투입 확인해 주세요. (SYN-A-LOT2)',
     );
   });
 
@@ -339,7 +339,7 @@ describe('소모 대조 — 순수 판정', () => {
 
   it('US6-9 확인 대화 요약 — 대조표 LOT 줄 수(채움 LOT 포함)를 잇고, 반제품 품목은 따로 말한다', () => {
     expect(toFinalCloseSummary(matchedPreview())).toEqual([
-      '출고 순서로 자재 LOT 4개를 생산 LOT SYN-P1·SYN-P2 에 잇습니다.',
+      '출고 순서로 자재 LOT 4개를 생산 LOT SYN-P1·SYN-P2에 연결합니다.',
     ]);
     /* 020 검증 O2 — 출고 없는 채움 LOT(남은 양 0)도 LOT 표의 한 줄이라 센다. */
     const filled = matchedPreview();
@@ -361,7 +361,7 @@ describe('소모 대조 — 순수 판정', () => {
           ),
         ],
       }),
-    ).toEqual(['출고 순서로 자재 LOT 5개를 생산 LOT SYN-P1·SYN-P2 에 잇습니다.']);
+    ).toEqual(['출고 순서로 자재 LOT 5개를 생산 LOT SYN-P1·SYN-P2에 연결합니다.']);
     const lines = toFinalCloseSummary(
       previewOf({
         materials: [material({ itemId: 9, itemCode: 'SYN-S', judgement: 'NOT_RECONCILED' })],
@@ -369,19 +369,19 @@ describe('소모 대조 — 순수 판정', () => {
       }),
     );
     expect(lines).toEqual([
-      '생산 LOT SYN-P1·SYN-P2 에 이을 자재 LOT 이 없습니다.',
-      'SYN-S는 앞 공정 반제품이라 투입 스캔으로 잇습니다.',
+      '생산 LOT SYN-P1·SYN-P2에 연결할 자재 LOT 이 없습니다.',
+      'SYN-S는 앞 공정 반제품이라 투입 스캔 기록으로 연결합니다.',
     ]);
   });
 
   it('017-US5-1 US5-1 자동 최종 마감 한 줄 — 평소 날짜, 막혔으면 「건너뜁니다」', () => {
     expect(autoFinalizeText('2026-11-27T17:40:00+07:00', '2026-11-30')).toBe(
-      'POP 마감 뒤 2일(공장 설정)이 지나면 11-30 에 자동으로 최종 마감됩니다.',
+      '마감 후 2일이 지나 11-30에 자동으로 정산됩니다.',
     );
-    expect(autoFinalizeText(null, '2026-11-30')).toBe('11-30 에 자동으로 최종 마감됩니다.');
+    expect(autoFinalizeText(null, '2026-11-30')).toBe('11-30에 자동으로 정산됩니다.');
     expect(autoFinalizeText('2026-11-27T17:40:00+07:00', null)).toBeNull();
     expect(autoFinalizeBlockedText('2026-12-03')).toBe(
-      '소모가 맞지 않으면 12-03 자동 최종 마감도 이 작업지시를 건너뜁니다.',
+      '수량을 맞추지 않으면 12-03 자동 정산에서 빠집니다.',
     );
   });
 
@@ -752,13 +752,12 @@ describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
     api.setPreview(matchedPreview());
     render(api);
     const pane = await openNotFinalized(user);
-    await user.click(await within(pane).findByRole('button', { name: f.action }));
-    const dialog = await screen.findByRole('dialog', { name: 'SYN-WO-801을 최종 마감할까요?' });
+    await user.click(await screen.findByRole('button', { name: f.action }));
+    const dialog = await screen.findByRole('dialog', { name: 'SYN-WO-801 자재 정산을 할까요?' });
     expect(within(dialog).getByText(f.lead)).toBeVisible();
-    expect(within(dialog).queryByText(f.dialog.alsoClose)).not.toBeInTheDocument();
     expect(
       await within(dialog).findByText(
-        '출고 순서로 자재 LOT 4개를 생산 LOT SYN-P1·SYN-P2 에 잇습니다.',
+        '출고 순서로 자재 LOT 4개를 생산 LOT SYN-P1·SYN-P2에 연결합니다.',
       ),
     ).toBeVisible();
     await user.click(within(dialog).getByRole('button', { name: f.dialog.confirm }));
@@ -769,29 +768,10 @@ describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
     expect(await within(done).findByText(f.chips.finalized)).toBeVisible();
     expect(within(done).getByText('합성 관리자')).toBeVisible();
     expect(within(done).getByText(f.done.byMethod.MANUAL)).toBeVisible();
-    expect(within(done).queryByRole('button', { name: f.action })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: f.action })).not.toBeInTheDocument();
   });
 
-  it('017-US4-1 마감 전 상세 「마감하고 최종 마감」 — 대화 첫 줄 「마감도 함께 합니다.」, :finalize 하나', async () => {
-    const user = userEvent.setup();
-    const api = makeApi();
-    api.setPreview({ ...matchedPreview(), closed: false });
-    render(api);
-    await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
-    /* 최종 마감하면 더 고칠 수 없다는 것은 단추 옆 ⓘ 로 읽힌다. */
-    expect(await screen.findByRole('button', { name: f.closeAndFinalizeNote })).toBeVisible();
-    const both = await screen.findByRole('button', { name: f.closeAndFinalize });
-    await waitFor(() => expect(both).toBeEnabled());
-    await user.click(both);
-    const dialog = await screen.findByRole('dialog', { name: 'SYN-WO-701을 최종 마감할까요?' });
-    expect(within(dialog).getByText(f.dialog.alsoClose)).toBeVisible();
-    await user.click(within(dialog).getByRole('button', { name: f.dialog.confirm }));
-    await waitFor(() => expect(api.finalizeRequests).toHaveLength(1));
-    expect(api.finalizeRequests[0]).toMatchObject({ etag, body: {} });
-    expect(api.urls.some((url) => url.pathname.endsWith(':close'))).toBe(false);
-  });
-
-  it('017-US4-1 열린 작업 세션이면 「작업지시 마감」과 「마감하고 최종 마감」이 함께 막힌다', async () => {
+  it('안 D(2026-12-10) 마감 전 상세에는 작업지시 마감 단추 하나만, 열린 세션이면 막힌다', async () => {
     const user = userEvent.setup();
     const api = makeApi();
     api.setHasOpenSession(true);
@@ -800,26 +780,22 @@ describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
     /* 마감 전 할 일 「작업 세션 종료」 줄에 열린 세션이 보인다. */
     await screen.findByRole('button', { name: t.status.sessions.recheck });
     expect(screen.getByRole('button', { name: t.confirm.confirm })).toBeDisabled();
-    expect(screen.getByRole('button', { name: f.closeAndFinalize })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /자재 정산/ })).not.toBeInTheDocument();
   });
 });
 
 describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
-  it('FR-004 진행 W/O 「마감하고 최종 마감」도 대조가 막히면 대조표·막힘 줄을 보이고 그 단추만 끈다', async () => {
+  it('안 D(2026-12-10) 진행 W/O 는 대조가 막혀도 대조표 · 막힘 줄 없이 작업지시 마감만 된다', async () => {
     const user = userEvent.setup();
     const api = makeApi();
     api.setPreview({ ...previewOf(), closed: false });
     render(api);
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
-    expect(await screen.findByText(f.closeAndFinalizeBlocked)).toBeVisible();
-    expect(screen.getByText('남음 20')).toBeVisible();
-    expect(screen.getByText(f.reconcileBlockers.mismatchTitle)).toBeVisible();
-    const both = screen.getByRole('button', { name: f.closeAndFinalize });
-    expect(both).toBeDisabled();
-    /* 작업지시 마감은 대조와 상관없다. */
     await waitFor(() =>
       expect(screen.getByRole('button', { name: t.confirm.confirm })).toBeEnabled(),
     );
+    expect(screen.queryByText(f.reconcileBlockers.mismatchTitle)).not.toBeInTheDocument();
+    expect(screen.queryByText('남음 20')).not.toBeInTheDocument();
   });
 
   it('US1-2 US1-3 US2-1 대조표 8칸 · 차이 칩 · 남는 품목은 펼쳐 LOT 표(나중 LOT 위) · 막힘 배너 · 단추 막힘', async () => {
@@ -836,7 +812,6 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(within(pane).queryByRole('columnheader', { name: transferredOut })).toBeNull();
     expect(within(pane).getByText('남음 20')).toBeVisible();
     expect(within(pane).getByText('모자람 10')).toBeVisible();
-    expect(within(pane).getByText(f.reconcileLead)).toBeVisible();
     /* A(남음)는 펼침, B(모자람)는 접힘 — 시안 ②. */
     const lots = within(pane).getByRole('table', { name: f.toggle.expand('SYN-A') });
     const lotNos = within(lots)
@@ -849,9 +824,9 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(within(pane).queryByRole('table', { name: f.toggle.expand('SYN-B') })).toBeNull();
     expect(within(pane).getByText(f.reconcileBlockers.mismatchTitle)).toBeVisible();
     expect(
-      within(pane).getByText('소모가 맞지 않으면 12-03 자동 최종 마감도 이 작업지시를 건너뜁니다.'),
+      screen.getByText('수량을 맞추지 않으면 12-03 자동 정산에서 빠집니다.'),
     ).toBeVisible();
-    expect(within(pane).getByRole('button', { name: f.action })).toBeDisabled();
+    expect(screen.getByRole('button', { name: f.action })).toBeDisabled();
     /* 접힌 품목을 펼친다. */
     await user.click(within(pane).getByRole('button', { name: f.toggle.expand('SYN-B') }));
     expect(within(pane).getByRole('table', { name: f.toggle.expand('SYN-B') })).toBeVisible();
@@ -1075,7 +1050,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(within(lots).getByText(f.inputStates.SCANNED)).toBeVisible();
     expect(
       within(pane).getByText(
-        /쓰지 않았으면 반납·폐기하고, 썼으면 투입 확인하세요\. \(SYN-A-LOT2\)/,
+        /사용하지 않은 LOT 은 반납하거나 폐기하고, 사용한 LOT 은 투입 확인해 주세요\. \(SYN-A-LOT2\)/,
       ),
     ).toBeVisible();
     expect(within(pane).queryByRole('button', { name: 'SYN-A-LOT1 투입 확인' })).toBeNull();
@@ -1152,7 +1127,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(within(records).getByText(f.records.cancelled)).toBeVisible();
     expect(within(records).getByText('5건')).toBeVisible();
     /* 맞춘 뒤 — 막힘이 없어 최종 마감 단추가 선다(US1-1). */
-    expect(within(pane).getByRole('button', { name: f.action })).toBeEnabled();
+    expect(screen.getByRole('button', { name: f.action })).toBeEnabled();
     await user.click(within(records).getByRole('button', { name: 'SYN-B-LOT5 채움 기록 취소' }));
     const ask = await screen.findByRole('alertdialog', { name: '채움 기록을 취소할까요?' });
     expect(
@@ -1261,14 +1236,13 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     ).toBe(true);
   });
 
-  it('FR-026 W-02-05-FINAL 이 없으면 표·기록은 보이고 등록·취소·최종 마감 단추가 없다, 「마감하고 최종 마감」도 없다', async () => {
+  it('FR-026 W-02-05-FINAL 이 없으면 표·기록은 보이고 등록·취소·자재 정산 단추가 없다', async () => {
     const user = userEvent.setup();
     const api = makeApi();
     api.setRecords([record()]);
     render(api, withoutFinal);
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
     await screen.findByRole('button', { name: t.confirm.confirm });
-    expect(screen.queryByRole('button', { name: f.closeAndFinalize })).not.toBeInTheDocument();
     await user.click(screen.getByRole('combobox', { name: t.filter.status }));
     await user.click(await screen.findByRole('option', { name: f.chips.notFinalized }));
     await user.click(screen.getByRole('button', { name: t.filter.search }));
@@ -1276,8 +1250,8 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     const pane = await screen.findByRole('region', { name: f.pane });
     expect(await within(pane).findByText('SYN-A')).toBeVisible();
     expect(await within(pane).findByText('공정 중 오염')).toBeVisible();
-    expect(within(pane).getByText(f.noPermission)).toBeVisible();
-    expect(within(pane).queryByRole('button', { name: f.action })).not.toBeInTheDocument();
+    expect(screen.getByText(f.noPermission)).toBeVisible();
+    expect(screen.queryByRole('button', { name: f.action })).not.toBeInTheDocument();
     expect(
       within(pane).queryByRole('button', { name: /현장 반납|사용 후 폐기|채움|투입 확인/ }),
     ).toBeNull();
@@ -1294,7 +1268,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(within(pane).getByText(f.chips.notReconciled)).toBeVisible();
     expect(within(pane).queryByText(f.reconcileBlockers.mismatchTitle)).toBeNull();
     expect(within(pane).queryByRole('button', { name: 'SYN-B 채움 10' })).toBeNull();
-    expect(within(pane).getByRole('button', { name: f.action })).toBeEnabled();
+    expect(screen.getByRole('button', { name: f.action })).toBeEnabled();
   });
 
   it('US1-6 반제품 줄은 칸을 합쳐 「반제품 · 대조 안 함」, 환산 불가 줄은 기대 소모 「—」와 빨간 칩', async () => {
@@ -1329,7 +1303,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(row).not.toBeNull();
     expect(within(row as HTMLElement).getByText('—')).toBeVisible();
     expect(within(row as HTMLElement).getByText(f.judgements.UOM_UNCONVERTIBLE)).toBeVisible();
-    expect(within(pane).getByText(/SYN-D — BOM 단위를 재고 단위로 바꿀 수 없습니다/)).toBeVisible();
+    expect(within(pane).getByText(/품목 SYN-D의 BOM 단위를 재고 단위로 환산할 수 없습니다/)).toBeVisible();
   });
 
   it('US5-3·US2-6 「최종 마감 대기 · 소모 불일치」 보기 — consumptionMismatch=true 로 묻고 줄마다 까닭 칩(반제품 투입 부족 포함)', async () => {

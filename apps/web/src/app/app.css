@@ -5499,9 +5499,8 @@ dialog.routing-history-dialog {
 }
 
 /*
- * 작업지시 목록 — 1440 폭 목록 칸(약 404px)에서 상태 칸(+ 최종 마감 칩)이 가로 스크롤 뒤에 숨지 않게(실제 앱 확인 O8).
- * 공용 `.wide-table` 하한(58rem)을 걷고 칸 안 여백을 줄이며, 품목명은 칸 안에서 접는다. 상태 칩은 상태 아래 줄로.
- * 뒤쪽 수량·달성률·판정 칸은 여전히 가로 스크롤 뒤일 수 있다(칸 순서는 그대로).
+ * 작업지시 목록 — 공용 `.wide-table` 하한(58rem)을 걷고 칸 안 여백을 줄인다. 한 행은 한 줄(사용자 지시 2026-12-10): 머리 · 칸 모두
+ * 접지 않고, 품목명은 말줄임 + 잘린 글 힌트, 상태 칩은 상태 옆에 둔다. 넘치는 칸은 가로 스크롤이 맡는다.
  */
 .work-order-close-list-pane > .wide-table.work-order-close-table table {
   min-width: 0;
@@ -5512,25 +5511,21 @@ dialog.routing-history-dialog {
 }
 
 .work-order-close-list-pane > .wide-table.work-order-close-table th {
-  white-space: normal;
-  word-break: keep-all;
+  white-space: nowrap;
 }
 
 .work-order-close-list-pane > .wide-table.work-order-close-table td {
   white-space: nowrap;
 }
 
-.work-order-close-list-pane > .wide-table.work-order-close-table td:nth-child(3) {
-  min-width: 6rem;
-  white-space: normal;
-  word-break: keep-all;
+.cut-hint-text.work-order-close-list-item-name {
+  max-width: 12rem;
 }
 
 .work-order-close-status-cell {
   display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  align-items: center;
+  gap: var(--space-1);
   white-space: nowrap;
 }
 

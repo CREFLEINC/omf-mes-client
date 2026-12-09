@@ -372,7 +372,7 @@ describe('P-02-16 반납 처리 화면', () => {
       .map((button) => within(button).getByText(/SYN-A-LOT/).textContent);
     expect(lotNos).toEqual(['SYN-A-LOT2', 'SYN-A-LOT1']);
     expect(within(list).getByText('반납 가능 100 EA')).toBeTruthy();
-    expect(screen.getByText('마감 · 최종 마감 전')).toBeTruthy();
+    expect(screen.getByText('마감 (정산 전)')).toBeTruthy();
   });
 
   it('US4-2 LOT 스캔 → 수량 → 등록 — kind FIELD_RETURN · 사번 헤더, 재고는 그대로라는 안내', async () => {

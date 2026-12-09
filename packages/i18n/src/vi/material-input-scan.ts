@@ -136,15 +136,15 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
   },
   inputScanOff: {
     title:
-      'Công đoạn này không dùng quét nạp vật tư — vật tư đã xuất kho sẽ được ghép khi chốt cuối.',
-    body: 'Không cần nạp vật tư. Khi chốt cuối, vật tư đã xuất kho được nối với LOT sản xuất theo thứ tự xuất kho.',
+      'Công đoạn này không dùng quét nạp vật tư — vật tư đã xuất kho sẽ được ghép khi quyết toán vật tư.',
+    body: 'Không cần nạp vật tư. Khi quyết toán vật tư, vật tư đã xuất kho được nối với LOT sản xuất theo thứ tự xuất kho.',
     field: 'Không quét',
     wipOnlyTitle:
       'Công đoạn này không dùng quét nạp vật tư — chỉ đưa vào bán thành phẩm của công đoạn trước.',
     wipOnlyBody:
-      'Vật tư được nối với LOT sản xuất theo thứ tự xuất kho khi chốt cuối. Phải đưa vào bán thành phẩm thì mới chốt cuối được.',
+      'Vật tư được nối với LOT sản xuất theo thứ tự xuất kho khi quyết toán vật tư. Phải đưa vào bán thành phẩm thì mới quyết toán vật tư được.',
     materialRejected: (itemWithTopic: string): string =>
-      `Công đoạn này không dùng quét nạp vật tư — vật tư đã xuất kho sẽ được ghép khi chốt cuối. ${itemWithTopic} là LOT vật tư.`,
+      `Công đoạn này không dùng quét nạp vật tư — vật tư đã xuất kho sẽ được ghép khi quyết toán vật tư. ${itemWithTopic} là LOT vật tư.`,
   },
   wipPick: {
     open: 'Chọn từ danh sách bán thành phẩm',

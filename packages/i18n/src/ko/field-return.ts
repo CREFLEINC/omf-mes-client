@@ -9,7 +9,7 @@ export const fieldReturn = {
   searchLabel: 'W/O 번호',
   searchPlaceholder: 'W/O 번호 스캔 또는 검색',
   chooseNote:
-    '진행 중이거나 마감(최종 마감 전)된 작업지시입니다. 작업 단계 줄에서 넘어오면 이 단계를 건너뜁니다.',
+    '진행 중이거나 마감 후 자재 정산 전인 작업지시입니다. 작업 단계 줄에서 넘어오면 이 단계를 건너뜁니다.',
   noWorkOrders: '반납할 수 있는 작업지시가 없습니다.',
   noWorkOrdersHint: 'W/O 번호를 바꿔 다시 찾으세요.',
   loadingWorkOrders: '작업지시를 불러오는 중입니다.',
@@ -26,10 +26,10 @@ export const fieldReturn = {
   },
   states: {
     open: '진행',
-    notFinalized: '마감 · 최종 마감 전', // ui-check-ignore: C-13 승인 시안 문구(020 mockups ⑤)
-    finalized: '마감 · 최종 마감', // ui-check-ignore: C-13 승인 시안 문구(020 mockups ⑤)
+    notFinalized: '마감 (정산 전)',
+    finalized: '마감 (정산 완료)',
   },
-  chips: { notFinalized: '최종 마감 전', open: '진행' },
+  chips: { notFinalized: '정산 전', open: '진행' },
   changeWorkOrder: 'W/O 바꾸기',
   scanLabel: '자재 LOT 스캔',
   manualLabel: '자재 LOT 번호',
@@ -58,11 +58,11 @@ export const fieldReturn = {
   done: (lotNo: string, qtyWithUnit: string): string =>
     `반납 처리했습니다. ${lotNo} ${qtyWithUnit}`,
   doneDetail: '재고는 그대로입니다. 자재를 창고로 가져가면 창고에서 반납 입고하세요.',
-  finalized: '최종 마감된 작업지시라 반납 처리할 수 없습니다.',
+  finalized: '자재 정산을 마친 작업지시라 반납 처리할 수 없습니다.',
   finalizedDetail: '자재는 창고에서 반납 입고로 받습니다(이 작업지시 소모에는 붙지 않습니다).',
   offline: '오프라인에서는 반납 처리를 할 수 없습니다.',
   offlineDetail:
-    '연결되면 다시 하세요. 급하면 관리자가 관리웹 최종 마감 화면에서 대신 등록할 수 있습니다.',
+    '연결되면 다시 하세요. 급하면 관리자가 관리웹 W/O 마감 화면에서 대신 등록할 수 있습니다.',
   failed: '반납 처리하지 못했습니다. 다시 시도하세요.',
   mineTitle: '이 단말에서 방금 등록한 반납',
   mineLine: (lotNo: string, qtyWithUnit: string): string => `${lotNo} ${qtyWithUnit}`,

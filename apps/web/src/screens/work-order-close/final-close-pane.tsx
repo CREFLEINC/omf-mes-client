@@ -2,7 +2,9 @@ import { AlertBanner, Button, Chip, SkeletonText, useToast } from '@crefle/web-u
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
+import { DetailHead } from '../../patterns/detail-head';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { AdjustmentDialog, type AdjustTarget } from './adjustment-dialog';
 import { AdjustmentList } from './adjustment-list';
@@ -10,7 +12,6 @@ import { WorkOrderFinalCloseDialog } from './final-close-dialog';
 import {
   autoFinalizeBlockedText,
   autoFinalizeText,
-  finalCloseLeadOf,
   finalizeErrorText,
   finalizedByText,
   isFinalizeConflict,
@@ -36,6 +37,11 @@ export interface WorkOrderFinalClosePaneProps {
   detail: WorkOrderCloseDetailFact;
   /** `W-02-05-FINAL` 이 있는가 — 없으면 표·기록은 보이고 등록·취소·최종 마감 단추가 없다(017 FR-006 · 020 FR-026). */
   canFinalize: boolean;
+  /**
+   * 단추 줄을 놓을 자리 — 마감된 작업지시 상세 칸 바닥의 단추 줄(마감 전 상세와 같은 자리, 사용자 지시 2026-12-10). 없으면 구역 끝에
+   * 그대로 둔다.
+   */
+  actionSlot?: HTMLElement | null;
 }
 
 /**
@@ -47,11 +53,16 @@ export interface WorkOrderFinalClosePaneProps {
  * - 대조 대상이 아니면(020 전 배포 · 연동) 까닭 한 줄을 보이고 대조로 막지 않는다.
  * - 409 거절은 서버 문구를 구역 위 오류 줄로 보이고 미리보기를 다시 읽는다.
  */
-export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalClosePaneProps) => {
+export const WorkOrderFinalClosePane = ({
+  detail,
+  canFinalize,
+  actionSlot,
+}: WorkOrderFinalClosePaneProps) => {
   const toast = useToast();
   const queryClient = useQueryClient();
   const preview = useWorkOrderFinalClosePreview(detail.workOrderId);
   const blockersId = useId();
+  const actionNoteId = useId();
   const [confirming, setConfirming] = useState(false);
   const [rejection, setRejection] = useState<string | null>(null);
   const [adjusting, setAdjusting] = useState<AdjustTarget | null>(null);
@@ -97,6 +108,7 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
   );
 
   let body: ReactNode;
+  let actions: ReactNode = null;
   if (preview.data === undefined) {
     body = preview.isError ? (
       <AlertBanner
@@ -115,23 +127,28 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
     const doneWip = wipReconcileOf(preview.data);
     body = (
       <>
-        <dl className="work-order-close-confirm-details">
-          <div>
-            <dt>{t.done.finalizedAt}</dt>
-            <dd>{formatPlantDateTime(detail.finalizedAt) ?? t.done.unknown}</dd>
-          </div>
-          <div>
-            <dt>{t.done.finalizedBy}</dt>
-            <dd>{finalizedByText(detail)}</dd>
-          </div>
-          <div>
-            <dt>{t.done.method}</dt>
-            <dd>{method === null ? t.done.unknown : t.done.byMethod[method]}</dd>
-          </div>
-        </dl>
-        <p className="field-note">
-          {t.done.note(preview.data.trackingSystem ? t.methods.INPUT : t.methods.ISSUE)}
-        </p>
+        <DetailHead
+          label={t.pane}
+          className="work-order-close-head"
+          cells={[
+            {
+              key: 'finalizedAt',
+              label: t.done.finalizedAt,
+              value: formatPlantDateTime(detail.finalizedAt) ?? t.done.unknown,
+            },
+            { key: 'finalizedBy', label: t.done.finalizedBy, value: finalizedByText(detail) },
+            {
+              key: 'method',
+              label: t.done.method,
+              value: method === null ? t.done.unknown : t.done.byMethod[method],
+            },
+            {
+              key: 'linkMethod',
+              label: t.done.linkMethod,
+              value: preview.data.trackingSystem ? t.methods.INPUT : t.methods.ISSUE,
+            },
+          ]}
+        />
         <ReconcileTable preview={preview.data} canWrite={false} onAction={() => undefined} />
         {doneWip !== null && (
           <WipReconcileTable
@@ -142,7 +159,6 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
           />
         )}
         <AdjustmentList workOrderId={detail.workOrderId} canWrite={false} />
-        <AlertBanner variant="info">{t.done.after}</AlertBanner>
       </>
     );
   } else {
@@ -160,10 +176,46 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
     const wip = wipReconcileOf(data);
     const notTarget = notTargetTextOf(data);
     const canWrite = canFinalize && data.reconcileTarget;
+    const note = canFinalize ? auto : t.noPermission;
+    /* 단추 줄 — 왼쪽은 자동 정산 날짜(막혔으면 빠진다는 말), 오른쪽은 [자재 정산]. 마감 전 상세의 단추 줄과 같은 모양. */
+    const actionBar = (
+      <>
+        {note !== null && (
+          <span
+            id={actionNoteId}
+            className={`work-order-close-action-note${blocked && canFinalize ? '' : ' is-info'}`}
+          >
+            {note}
+          </span>
+        )}
+        {canFinalize && (
+          <Button
+            aria-describedby={
+              [blocked ? blockersId : null, note === null ? null : actionNoteId]
+                .filter((id) => id !== null)
+                .join(' ') || undefined
+            }
+            disabled={blocked || finalize.isSaving}
+            onClick={() => {
+              finalize.reset();
+              setRejection(null);
+              setConfirming(true);
+            }}
+          >
+            {t.action}
+          </Button>
+        )}
+      </>
+    );
+    actions =
+      actionSlot === undefined || actionSlot === null ? (
+        <div className="work-order-close-actions">{actionBar}</div>
+      ) : (
+        createPortal(actionBar, actionSlot)
+      );
     body = (
       <>
-        {notTarget !== null && <AlertBanner variant="info">{notTarget}</AlertBanner>}
-        <p className="field-note">{finalCloseLeadOf(data)}</p>
+        {notTarget !== null && <p className="field-note">{notTarget}</p>}
         <ReconcileTable preview={data} canWrite={canWrite} onAction={setAdjusting} />
         {/* 반제품 대조 — 자재 소모 대조표 아래 따로 작은 표(피처 018 시안 ③). 앞 공정이 없으면 없다. */}
         {wip !== null && (
@@ -180,9 +232,8 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
               <AlertBanner key={banner.code} variant="error">
                 <p>
                   <b>{banner.title}</b>
-                  {` — ${banner.lines[0] ?? ''}`}
                 </p>
-                {banner.lines.slice(1).map((line) => (
+                {banner.lines.map((line) => (
                   <p key={line}>{line}</p>
                 ))}
               </AlertBanner>
@@ -196,29 +247,7 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
             )}
           </div>
         )}
-        {auto !== null && (
-          <AlertBanner variant={reconcileBanners.length > 0 ? 'warning' : 'info'}>
-            {auto}
-          </AlertBanner>
-        )}
         <AdjustmentList workOrderId={detail.workOrderId} canWrite={canWrite} />
-        <div className="work-order-close-actions">
-          {canFinalize ? (
-            <Button
-              aria-describedby={blocked ? blockersId : undefined}
-              disabled={blocked || finalize.isSaving}
-              onClick={() => {
-                finalize.reset();
-                setRejection(null);
-                setConfirming(true);
-              }}
-            >
-              {t.action}
-            </Button>
-          ) : (
-            <span className="field-note">{t.noPermission}</span>
-          )}
-        </div>
       </>
     );
   }
@@ -236,6 +265,7 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
         </AlertBanner>
       )}
       {body}
+      {actions}
       {adjusting !== null && (
         <AdjustmentDialog
           workOrderId={detail.workOrderId}
@@ -256,7 +286,6 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
         <WorkOrderFinalCloseDialog
           workOrderId={detail.workOrderId}
           workOrderNo={detail.workOrderNo}
-          alsoClose={false}
           isSubmitting={finalize.isSaving}
           banner={
             failure === null || isFinalizeConflict(failure) ? null : (

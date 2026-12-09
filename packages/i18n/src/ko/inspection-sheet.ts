@@ -131,7 +131,7 @@ export const inspectionSheet = {
     fourMNone: '투입된 변경 자재가 없습니다.',
     /** 최종 마감 전 W/O(피처 020 FR-023 · 시안 ⑥) — 계보가 없어 변경품 자재를 보이지 않는다. */
     fourMNotFinalized:
-      '최종 마감 전이라 이 시리얼에 들어간 변경품 자재를 볼 수 없습니다. 작업지시를 최종 마감하면 보입니다.',
+      '자재 정산 전이라 이 시리얼에 들어간 변경품 자재를 볼 수 없습니다. 작업지시의 자재 정산을 마치면 보입니다.',
     fourMColumns: {
       changeType: '변경 유형',
       itemCode: '자재코드',

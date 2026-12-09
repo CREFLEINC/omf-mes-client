@@ -198,6 +198,7 @@ describe('work-order close candidate projections', () => {
       plannedStartTo: '2026-08-25T00:00:00+07:00',
       page: 3,
       size: 50,
+      plannedStartSort: 'asc',
     });
     expect(
       toWorkOrderCloseCandidateFilters(
@@ -264,22 +265,26 @@ describe('work-order close candidate projections', () => {
       {
         workOrderId: 702,
         workOrderNo: 'SYN-WO-702',
+        plannedStartLabel: '',
         itemLabel: 'SYN-ITEM-2 · Synthetic Item 2',
         statusLabel: 'IN_PROGRESS',
         quantityLabel: '12.5 SYN-KG · Synthetic Kilogram',
-        goodQtyLabel: '—',
-        achievementLabel: '—',
-        judgmentLabel: '—',
+        goodQtyLabel: '',
+        achievementLabel: '',
+        judgmentCode: null,
+        judgmentLabel: '',
       },
       {
         workOrderId: 701,
         workOrderNo: 'SYN-WO-701',
+        plannedStartLabel: '',
         itemLabel: 'SYN-ITEM · Synthetic Item',
         statusLabel: 'IN_PROGRESS',
         quantityLabel: '12.5 SYN-EA · Synthetic Each',
-        goodQtyLabel: '—',
-        achievementLabel: '—',
-        judgmentLabel: '—',
+        goodQtyLabel: '',
+        achievementLabel: '',
+        judgmentCode: null,
+        judgmentLabel: '',
       },
     ]);
     expect({ candidates, namedReferences, source }).toEqual(snapshot);
@@ -307,12 +312,14 @@ describe('work-order close candidate projections', () => {
         {
           workOrderId: 701,
           workOrderNo: 'SYN-WO-701',
+          plannedStartLabel: '',
           itemLabel,
           statusLabel: 'IN_PROGRESS',
           quantityLabel: `12.5 ${uomLabel}`,
-          goodQtyLabel: '—',
-          achievementLabel: '—',
-          judgmentLabel: '—',
+          goodQtyLabel: '',
+          achievementLabel: '',
+          judgmentCode: null,
+        judgmentLabel: '',
         },
       ]);
       expect(JSON.stringify(rows)).not.toMatch(/910001|920001/);

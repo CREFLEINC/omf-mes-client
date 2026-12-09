@@ -54,20 +54,20 @@ describe('WorkOrderCloseFilterBar', () => {
       status: '마감 상태',
       judgment: '판정',
       closableStatuses: '진행 또는 중단',
-      notFinalized: '최종 마감 전',
-      consumptionMismatch: '최종 마감 대기 · 소모 불일치',
+      notFinalized: '자재 정산 전',
+      consumptionMismatch: '정산 대기 (소모 불일치)',
       all: '전체',
       search: '조회',
       reset: '초기화',
       chipJudgment: expect.any(Function),
-      statusRequired: '마감 상태를 선택하세요.',
+      statusRequired: '마감 상태를 선택해 주세요.',
       dateRange: '계획 시작일은 종료일보다 늦을 수 없습니다.',
       statusLookupLoading: '마감 상태 목록을 불러오는 중입니다.',
       statusLookupFailed: '마감 상태 목록을 불러오지 못했습니다.',
       statusLookupEmpty: '사용 가능한 마감 상태가 없습니다.',
       statusLookupTruncated: '마감 상태 목록 일부만 불러와 최초 조회를 시작할 수 없습니다.',
       inProgressStatusMissing:
-        '진행 상태를 확인할 수 없어 처음 조회를 시작할 수 없습니다. 새로고침한 뒤에도 같으면 시스템 관리자에게 알리세요.',
+        '진행 상태를 확인할 수 없어 처음 조회를 시작할 수 없습니다. 새로고침한 뒤에도 같으면 시스템 관리자에게 문의해 주세요.',
     });
   });
 

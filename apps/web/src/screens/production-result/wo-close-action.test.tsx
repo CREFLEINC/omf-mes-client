@@ -695,7 +695,7 @@ describe('WorkOrderCloseAction — 반제품 투입 부족 안내(피처 018)', 
     const dialog = await openDialog(user);
     expect(await within(dialog).findByText(t.wipShortage('15 EA'))).toBeVisible();
     expect(t.wipShortage('15')).toBe(
-      '반제품 투입이 실적보다 15 적습니다. 최종 마감 전에 투입하세요.',
+      '반제품 투입이 실적보다 15 적습니다. 자재 정산 전에 투입해 주세요.',
     );
     expect(within(dialog).getByText(t.wipShortageDetail('75', '60 EA', '10 가공'))).toBeVisible();
     expect(urls.at(-1)?.searchParams.get('withWipReconcile')).toBe('true');

@@ -872,7 +872,7 @@ describe('ReworkResultRegisterScreen — 서버 거부', () => {
 
   /* 피처 017 FR-012 — 최종 마감된 재작업 W/O 실적은 서버가 400 STATE_LOCKED 로 거절한다. 문구를 그대로. */
   it('US3-2 최종 마감된 작업지시 실적 거절(400 STATE_LOCKED)은 서버 문구를 그대로 보인다', async () => {
-    const message = '최종 마감된 작업지시라 실적을 등록할 수 없습니다';
+    const message = '자재 정산을 마친 작업지시라 실적을 등록할 수 없습니다';
     const user = userEvent.setup();
     renderWithProviders(
       <PopIdentityProvider

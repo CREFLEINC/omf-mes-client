@@ -86,6 +86,8 @@ export interface WorkOrderCloseFilters {
   finalized?: boolean;
   /** 「최종 마감 대기 · 소모 불일치」 보기(피처 020)만 `true` 를 싣는다. */
   consumptionMismatch?: boolean;
+  /** 계획 시작 정렬 방향(사용자 결정 2026-12-10 처음은 오래된순, 머리를 누르면 최신순). 없으면 보내지 않는다. */
+  plannedStartSort?: 'asc' | 'desc';
 }
 
 /** 목록 줄도 진척을 싣는다 — 미달 건을 열어 보지 않고 찾게 한다. */
@@ -152,6 +154,7 @@ export const workOrderCloseKeys = {
       ...(filters.finalized === undefined ? [] : [filters.finalized]),
       /* 「소모 불일치」 보기만 키를 늘린다(피처 020). */
       ...(filters.consumptionMismatch === undefined ? [] : ['consumption-mismatch']),
+      ...(filters.plannedStartSort === undefined ? [] : [`plannedStartAt,${filters.plannedStartSort}`]),
     ] as const,
   detail: (workOrderId: number | null) => ['work-order-close', 'detail', workOrderId] as const,
   /** 반제품 후보(피처 018) — 정렬 · 생산일마다. */
@@ -267,6 +270,9 @@ export const useWorkOrderCloseCandidates = (
               ...(filters.size === undefined || filters.size === WORK_ORDER_CLOSE_PAGE_SIZE
                 ? {}
                 : { size: filters.size }),
+              ...(filters.plannedStartSort === undefined
+                ? {}
+                : { sort: `plannedStartAt,${filters.plannedStartSort}` as const }),
             },
           },
         }),
@@ -310,6 +316,31 @@ export const useWorkOrderCloseDetail = (
   });
 };
 
+/** 작업지시 하나의 열린 작업 세션 — 상세(한 건)와 일괄 마감 확인 창(여러 건)이 같이 쓴다. */
+export const fetchWorkOrderCloseOpenSession = async (
+  client: ReturnType<typeof useApiClient>['client'],
+  workOrderId: number,
+): Promise<WorkOrderCloseOpenSessionState> => {
+  const data = await runRequest(() =>
+    client.GET('/production/work-sessions', {
+      params: { query: { open: true, workOrderId, page: 1, size: OPEN_SESSION_PAGE_SIZE } },
+    }),
+  );
+  const items = data.items as WorkSession[];
+
+  return {
+    hasOpenSession: items.length > 0,
+    sessions: items.map((session) => ({
+      workSessionId: session.workSessionId,
+      terminalCode: session.terminalCode ?? null,
+      workerName: session.workerName ?? null,
+      workerNo: session.workerNo ?? null,
+      startedAt: session.startedAt,
+      statusCode: session.statusCode,
+    })),
+  };
+};
+
 export const useWorkOrderCloseOpenSession = (
   workOrderId: number | null,
 ): UseQueryResult<WorkOrderCloseOpenSessionState> => {
@@ -323,24 +354,7 @@ export const useWorkOrderCloseOpenSession = (
         throw new Error('A work order is required to load its open session state.');
       }
 
-      const data = await runRequest(() =>
-        client.GET('/production/work-sessions', {
-          params: { query: { open: true, workOrderId, page: 1, size: OPEN_SESSION_PAGE_SIZE } },
-        }),
-      );
-      const items = data.items as WorkSession[];
-
-      return {
-        hasOpenSession: items.length > 0,
-        sessions: items.map((session) => ({
-          workSessionId: session.workSessionId,
-          terminalCode: session.terminalCode ?? null,
-          workerName: session.workerName ?? null,
-          workerNo: session.workerNo ?? null,
-          startedAt: session.startedAt,
-          statusCode: session.statusCode,
-        })),
-      };
+      return fetchWorkOrderCloseOpenSession(client, workOrderId);
     },
   });
 };

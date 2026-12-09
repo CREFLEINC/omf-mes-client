@@ -10,11 +10,13 @@ import {
   judgementOf,
   lotsOfMaterial,
 } from './final-close-model';
+import { CutHint } from '../../patterns/cut-hint';
 import { LotReviewTable } from './lot-review-table';
 import type { WorkOrderFinalClosePreview, WorkOrderFinalClosePreviewMaterial } from './queries';
 
 const t = messages.workOrderClose.finalClose;
-const BASE_COLUMN_COUNT = 8;
+/** 자재코드 · 자재명 · 단위 + 수량 일곱 칸. */
+const BASE_COLUMN_COUNT = 10;
 
 const qty = (value: number | null): string => (value === null ? '—' : formatQtyNumber(value));
 
@@ -41,7 +43,11 @@ export const ReconcileTable = ({
   const showTransfer = preview.materials.some(
     (material) => material.transferredInQty > 0 || material.transferredOutQty > 0,
   );
-  const columnCount = BASE_COLUMN_COUNT + (showTransfer ? 2 : 0);
+  /* 처리 칸은 줄 단추(채움)가 하나라도 있을 때만 — 한 행에 한 줄(사용자 지시 2026-12-10). */
+  const fillOf = (material: WorkOrderFinalClosePreviewMaterial): number | null =>
+    canWrite && material.judgement !== 'NOT_RECONCILED' ? fillQtyOf(material) : null;
+  const showActions = preview.materials.some((material) => fillOf(material) !== null);
+  const columnCount = BASE_COLUMN_COUNT + (showTransfer ? 2 : 0) + (showActions ? 1 : 0);
   const expanded = (material: WorkOrderFinalClosePreviewMaterial): boolean =>
     isExpandedByDefault(material, preview.lots) !== toggled.has(material.itemId);
   const toggle = (itemId: number): void =>
@@ -58,7 +64,10 @@ export const ReconcileTable = ({
         <caption className="visually-hidden">{t.pane}</caption>
         <thead>
           <tr>
-            <th scope="col">{t.columns.material}</th>
+            {showActions && <th scope="col">{t.lotColumns.actions}</th>}
+            <th scope="col">{t.columns.itemCode}</th>
+            <th scope="col">{t.columns.itemName}</th>
+            <th scope="col">{t.columns.unit}</th>
             <th scope="col" className="is-number">
               {t.columns.expected}
             </th>
@@ -97,13 +106,17 @@ export const ReconcileTable = ({
             if (material.judgement === 'NOT_RECONCILED')
               return (
                 <tr key={material.itemId}>
+                  {showActions && <td />}
                   <td>
-                    <span className="work-order-final-close-item">
-                      <b>{material.itemCode}</b>
-                      <span className="field-note">{material.itemName}</span>
-                    </span>
+                    <b>{material.itemCode}</b>
                   </td>
-                  <td colSpan={columnCount - 1} data-align="center">
+                  <td className="work-order-final-close-name">
+                    <CutHint className="cut-hint-text" text={material.itemName}>
+                      {material.itemName}
+                    </CutHint>
+                  </td>
+                  <td>{material.uomCode}</td>
+                  <td colSpan={columnCount - 3 - (showActions ? 1 : 0)} data-align="center">
                     <Chip variant="status" size="sm" status="idle">
                       {t.judgements.NOT_RECONCILED}
                     </Chip>
@@ -113,10 +126,28 @@ export const ReconcileTable = ({
             const lots = lotsOfMaterial(preview.lots, material.itemId);
             const open = expanded(material);
             const judgement = judgementOf(material);
-            const fill = canWrite ? fillQtyOf(material) : null;
+            const fill = fillOf(material);
             return (
               <Fragment key={material.itemId}>
                 <tr>
+                  {/* 처리 칸은 맨 앞(사용자 지시 2026-12-10). */}
+                  {showActions && (
+                    <td>
+                      {fill !== null && (
+                        <Button
+                          size="sm"
+                          variant="outlined"
+                          aria-label={t.rowActions.on(
+                            t.rowActions.fill(formatQtyNumber(fill)),
+                            material.itemCode,
+                          )}
+                          onClick={() => onAction({ kind: 'FILL', material, shortageQty: fill })}
+                        >
+                          {t.rowActions.fill(formatQtyNumber(fill))}
+                        </Button>
+                      )}
+                    </td>
+                  )}
                   <td>
                     <span className="work-order-final-close-item-row">
                       {lots.length > 0 && (
@@ -133,29 +164,15 @@ export const ReconcileTable = ({
                           onClick={() => toggle(material.itemId)}
                         />
                       )}
-                      <span className="work-order-final-close-item">
-                        <b>{material.itemCode}</b>
-                        <span className="field-note">{`${material.itemName} ${t.unit(material.uomCode)}`}</span>
-                        {fill !== null && (
-                          <span>
-                            <Button
-                              size="sm"
-                              variant="outlined"
-                              aria-label={t.rowActions.on(
-                                t.rowActions.fill(formatQtyNumber(fill)),
-                                material.itemCode,
-                              )}
-                              onClick={() =>
-                                onAction({ kind: 'FILL', material, shortageQty: fill })
-                              }
-                            >
-                              {t.rowActions.fill(formatQtyNumber(fill))}
-                            </Button>
-                          </span>
-                        )}
-                      </span>
+                      <b>{material.itemCode}</b>
                     </span>
                   </td>
+                  <td className="work-order-final-close-name">
+                    <CutHint className="cut-hint-text" text={material.itemName}>
+                      {material.itemName}
+                    </CutHint>
+                  </td>
+                  <td>{material.uomCode}</td>
                   <td className="is-number" data-align="end">
                     {qty(material.expectedQty)}
                   </td>
