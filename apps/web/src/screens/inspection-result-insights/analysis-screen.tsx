@@ -1,6 +1,8 @@
 import { EmptyState, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import type { RefObject } from 'react';
 
+import { useFitToViewport } from '../../patterns/po-board';
 import {
   todayFilters,
   useInsightConditions,
@@ -26,31 +28,34 @@ export const DefectAnalysisScreen = ({ lookups }: DefectAnalysisScreenProps) => 
     'analysis',
   );
   const ready = queriesEnabled && filters.from !== '' && filters.to !== '';
+  /* 두 카드가 창 바닥까지 닿고 넘치는 내용은 카드 안에서 구른다 — 검사 결과 탭의 목록 | 상세와 같다(사용자 지시 2026-12-09). */
+  const { splitRef, aboveRef } = useFitToViewport(ready ? 'ready' : 'empty');
 
   return (
     <section className="inspection-results-workspace" aria-label={t.tabs.paneTitle}>
-      <section className="pane inspection-results-pane" aria-label={t.filter.analysisPane}>
-        <InspectionInsightFilterBar
-          tab="analysis"
-          appliedFilters={filters}
-          options={options}
-          onSearch={search}
-          defaults={todayFilters()}
-          onReset={reset}
-        />
-      </section>
+      {/* 조회 상자와 알림 줄을 한 상자로 — 알림이 늦게 붙어 카드가 내려가면 윗변을 다시 잰다. */}
+      <div ref={aboveRef as RefObject<HTMLDivElement>} className="inspection-results-above">
+        <section className="pane inspection-results-pane" aria-label={t.filter.analysisPane}>
+          <InspectionInsightFilterBar
+            tab="analysis"
+            appliedFilters={filters}
+            options={options}
+            onSearch={search}
+            defaults={todayFilters()}
+            onReset={reset}
+          />
+        </section>
+        {/* 추이는 검교정 만료 장비 측정도 센다 — 섞였으면 검사 결과 목록과 같은 알림 한 줄. */}
+        {ready && filters.calibrationExpired === '' && (
+          <CalibrationNotice
+            filters={filters}
+            queriesEnabled={queriesEnabled}
+            onViewExpiredCalibration={() => search({ ...filters, calibrationExpired: 'only' })}
+          />
+        )}
+      </div>
       {ready ? (
-        <>
-          {/* 추이는 검교정 만료 장비 측정도 센다 — 섞였으면 검사 결과 목록과 같은 알림 한 줄. */}
-          {filters.calibrationExpired === '' && (
-            <CalibrationNotice
-              filters={filters}
-              queriesEnabled={queriesEnabled}
-              onViewExpiredCalibration={() => search({ ...filters, calibrationExpired: 'only' })}
-            />
-          )}
-          <DefectAnalysis filters={filters} queriesEnabled={queriesEnabled} />
-        </>
+        <DefectAnalysis gridRef={splitRef} filters={filters} queriesEnabled={queriesEnabled} />
       ) : (
         /* 주소의 기간 · 코드가 맞지 않으면 집계를 하지 않는다 — 아이콘 + 한 줄(사용자 시안 · omf-all-around#217). */
         <section className="pane inspection-results-pane inspection-results-empty-pane">

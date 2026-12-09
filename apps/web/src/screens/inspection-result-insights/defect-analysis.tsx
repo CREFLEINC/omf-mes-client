@@ -1,6 +1,6 @@
 import { AlertBanner, Button, type Column, EmptyState, Icon, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 
 import { ManagedTable } from '../../patterns/managed-table';
 import { Select } from '../../patterns/select';
@@ -23,13 +23,19 @@ const GROUP_OPTIONS = [
 interface DefectAnalysisProps {
   filters: InspectionInsightFilters;
   queriesEnabled?: boolean;
+  /** 두 카드를 창 바닥까지 채우려고 화면이 윗변을 재는 자리(`useFitToViewport`). */
+  gridRef?: Ref<HTMLDivElement>;
 }
 
 /**
  * 「불량 분석」 보기 — 불량률 추이 | 불량 분포를 한 화면에 나란히(사용자 2026-12-07 개편 안 A). 종전에는 목록 오른쪽 창의 탭 둘이었고
  * 요약 유형 탭을 몰래 따라갔다 — 이제 조회 줄 조건(검사 유형 포함)을 그대로 쓴다.
  */
-export const DefectAnalysis = ({ filters, queriesEnabled = true }: DefectAnalysisProps) => {
+export const DefectAnalysis = ({
+  filters,
+  queriesEnabled = true,
+  gridRef,
+}: DefectAnalysisProps) => {
   const sourceAxisCode = filters.inspectionTypeCode;
   const [group, setGroup] = useState<DistributionGroup>('defectCode');
   /*
@@ -130,7 +136,7 @@ export const DefectAnalysis = ({ filters, queriesEnabled = true }: DefectAnalysi
     </section>
   );
   return (
-    <div className="inspection-results-analysis-grid">
+    <div ref={gridRef} className="inspection-results-analysis-grid">
       <section className="pane inspection-results-pane" aria-label={t.trend}>
         <div className="po-board-list-head inspection-results-pane-head">
           <h2 className="pane-title">{t.trend}</h2>

@@ -40944,6 +40944,28 @@ body:has(
   margin: 0;
 }
 
+/* 「불량 분석」 탭 — 조회 상자와 알림 줄을 한 상자로 묶는다(카드 윗변을 재는 기준). 간격은 작업 영역과 같다. */
+.inspection-results-above {
+  display: grid;
+  gap: var(--app-block-gap);
+  min-width: 0;
+}
+
+/*
+ * 「불량 분석」 탭의 두 카드는 창 바닥까지 닿는다 — 검사 결과 탭의 목록 | 상세와 같은 끝선(사용자 지시 2026-12-09).
+ * 넘치는 내용은 카드 안에서 구른다. `--split-top` 은 카드 구획의 창 안 윗변(useFitToViewport).
+ */
+.inspection-results-analysis-grid[style*='--split-top'] {
+  grid-auto-rows: minmax(0, 1fr);
+  align-items: stretch;
+  height: max(20rem, calc(100dvh - var(--split-top, 20rem) - var(--app-main-pad)));
+}
+
+.inspection-results-analysis-grid[style*='--split-top'] > .pane {
+  min-height: 0;
+  overflow: auto;
+}
+
 /* 그래프 왼쪽 세로축 글자(「0.75%」)의 앞자리가 칸 밖으로 잘리지 않게 왼쪽 여유. */
 .inspection-results-trend-chart {
   padding-left: var(--space-3);
