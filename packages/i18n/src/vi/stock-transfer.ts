@@ -91,6 +91,7 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
     notStockable: 'Không thể đặt vật tư tại vị trí này',
     notStockableWhy: 'Hãy quét nhãn của vị trí dùng để đặt vật tư.',
     samePlace: (no: number) => `Vật tư đã ở vị trí này (No ${String(no)})`,
+    alreadyThere: 'Vật tư này đã ở vị trí đến',
     unknownStatus: (no: number) =>
       `Không xác định được trạng thái tồn kho của vật tư (No ${String(no)})`,
     heldDescription: 'Sẽ gửi khi có kết nối.',

@@ -61,6 +61,8 @@ interface Options {
   sameSpot?: boolean;
   /** 스캔한 위치가 하위 위치를 둔 위치(구역)라고 답한다 — 재고를 둘 수 없다. */
   upperPlace?: boolean;
+  /** 둘째 LOT 이 스캔할 위치(TO_CODE)에 이미 있다고 답한다. */
+  otherLotAtPlace?: boolean;
   /** 도착 창고가 위치를 나누지 않았다고 답한다 — 구역은 「창고 전체」 · 「적치 대기」뿐이다. */
   undividedTo?: boolean;
   /** 반출됐으나 도착하지 않은 이동을 하나 답한다. */
@@ -206,7 +208,7 @@ const routes = (options: Options = {}): StubRoute[] => [
   },
   {
     match: (req) => new URL(req.url).pathname === '/inventory/balances',
-    respond: () =>
+    respond: (req) =>
       jsonResponse({
         items:
           options.noStock === true
@@ -218,7 +220,11 @@ const routes = (options: Options = {}): StubRoute[] => [
                   plantId: 1001,
                   businessUnitId: 1001,
                   warehouseId: options.sameWarehouse === true ? 1003 : 1001,
-                  locationId: 3001,
+                  locationId:
+                    options.otherLotAtPlace === true &&
+                    new URL(req.url).searchParams.get('lotId') === '8002'
+                      ? 3005
+                      : 3001,
                   itemId: 2002,
                   lotId: 8001,
                   onHandQty: 120,
@@ -623,7 +629,7 @@ describe('재고 이동 화면', () => {
     expect(screen.getByRole('button', { name: /^반출/ })).toBeDisabled();
   });
 
-  it('이미 그 위치에 있는 자재는 옮기지 않고 몇 번 자재인지 알린다', async () => {
+  it('목록의 자재가 이미 있는 위치는 도착 위치로 받지 않고 몇 번 자재인지 알린다', async () => {
     mount({ sameWarehouse: true, sameSpot: true });
     await screen.findByLabelText(SCAN);
 
@@ -632,7 +638,22 @@ describe('재고 이동 화면', () => {
     scanInto(SCAN, TO_CODE);
 
     expect(await screen.findByText('이미 이 위치에 있는 자재입니다 (No 1)')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '위치 이동 (1건)' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /^위치 이동/ })).toBeNull();
+  });
+
+  it('도착 위치를 정한 뒤, 이미 그 위치에 있는 자재를 스캔하면 목록에 넣지 않는다', async () => {
+    mount({ sameWarehouse: true, otherLotAtPlace: true });
+    await screen.findByLabelText(SCAN);
+
+    scanInto(SCAN, LOT_NO);
+    await screen.findByLabelText(/반출 수량/);
+    scanInto(SCAN, TO_CODE);
+    await screen.findByRole('button', { name: '위치 이동 (1건)' });
+
+    scanInto(SCAN, OTHER_LOT_NO);
+
+    expect(await screen.findByText('이미 도착 위치에 있는 자재입니다')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '위치 이동 (1건)' })).toBeEnabled();
   });
 
   /* 하위 위치를 둔 위치에는 재고가 들어가지 않는다 — 서버가 되돌리기 전에 화면이 받지 않는다. */

@@ -65,6 +65,15 @@ const t = messages.stockTransfer;
 
 type Outcome = 'held' | 'sent' | 'rejected';
 
+/** 같은 창고 안 위치 이동에서 방금 스캔한 것을 받지 못한 까닭. */
+type PlaceProblem =
+  | { kind: 'otherWarehouse' }
+  | { kind: 'notStockable' }
+  /** 스캔한 위치에 이미 있는 자재가 목록에 있다 — 몇 번 자재인지. */
+  | { kind: 'samePlace'; no: number }
+  /** 방금 스캔한 자재가 이미 도착 위치에 있다. */
+  | { kind: 'alreadyThere' };
+
 const TYPES: { value: TransferType; label: string }[] = [
   { value: NORMAL, label: t.type.normal },
   { value: DEFECT_RETURN, label: t.type.defect },
@@ -94,7 +103,7 @@ export const StockTransferScreen = () => {
    */
   const [movePlace, setMovePlace] = useState<Location | null>(null);
   /** 스캔한 위치를 도착 위치로 받지 못한 까닭. */
-  const [placeProblem, setPlaceProblem] = useState<'otherWarehouse' | 'notStockable' | null>(null);
+  const [placeProblem, setPlaceProblem] = useState<PlaceProblem | null>(null);
   /** 방금 도착 위치를 정했다 — 다음 스캔까지 초록 알림. */
   const [placedNotice, setPlacedNotice] = useState(false);
   const [lines, setLines] = useState<DraftLine[]>([]);
@@ -130,6 +139,8 @@ export const StockTransferScreen = () => {
   /* 효과 안에서 지금 담긴 줄을 본다 — 상태 갱신 함수 안에서 소리를 내면 두 번 울릴 수 있다. */
   const linesRef = useRef<DraftLine[]>([]);
   linesRef.current = lines;
+  const movePlaceRef = useRef<Location | null>(null);
+  movePlaceRef.current = movePlace;
 
   const warehouses = useWarehouses();
   const unfinished = useUnfinishedTransfers();
@@ -261,6 +272,19 @@ export const StockTransferScreen = () => {
       return;
     }
 
+    /* 도착 위치를 정해 둔 뒤 — 이미 그 위치에 있는 자재는 옮길 것이 없다. 목록에 넣지 않는다. */
+    const target = movePlaceRef.current;
+
+    if (
+      target !== null &&
+      target.warehouseId === warehouseId &&
+      target.locationId === fromLocationId
+    ) {
+      setPlaceProblem({ kind: 'alreadyThere' });
+      playErrorTone();
+      return;
+    }
+
     setAddedLotId(lot.lotId);
     signal('confirm');
     setLines((current) =>
@@ -302,13 +326,22 @@ export const StockTransferScreen = () => {
     setScanKey((key) => key + 1);
 
     if (place.warehouseId !== sourceWarehouseId) {
-      setPlaceProblem('otherWarehouse');
+      setPlaceProblem({ kind: 'otherWarehouse' });
       playErrorTone();
       return;
     }
 
     if (!place.isActive || !isStockableLocation(place)) {
-      setPlaceProblem('notStockable');
+      setPlaceProblem({ kind: 'notStockable' });
+      playErrorTone();
+      return;
+    }
+
+    /* 목록의 자재가 이미 그 위치에 있다 — 도착 위치로 받지 않고 몇 번 자재인지 말한다(서버도 출발 = 도착을 받지 않는다). */
+    const same = linesRef.current.findIndex((line) => line.fromLocationId === place.locationId);
+
+    if (same !== -1) {
+      setPlaceProblem({ kind: 'samePlace', no: same + 1 });
       playErrorTone();
       return;
     }
@@ -602,19 +635,19 @@ export const StockTransferScreen = () => {
     if (notFound && scannedLot !== null) {
       return { title: t.scan.unknown, body: scannedLot, clear: () => setScannedLot(null) };
     }
-    if (placeProblem === 'otherWarehouse') {
-      return {
-        title: t.move.otherWarehouse,
-        body: t.move.otherWarehouseWhy,
-        clear: () => setPlaceProblem(null),
-      };
-    }
-    if (placeProblem === 'notStockable') {
-      return {
-        title: t.move.notStockable,
-        body: t.move.notStockableWhy,
-        clear: () => setPlaceProblem(null),
-      };
+    if (placeProblem !== null) {
+      const clear = () => setPlaceProblem(null);
+
+      switch (placeProblem.kind) {
+        case 'otherWarehouse':
+          return { title: t.move.otherWarehouse, body: t.move.otherWarehouseWhy, clear };
+        case 'notStockable':
+          return { title: t.move.notStockable, body: t.move.notStockableWhy, clear };
+        case 'samePlace':
+          return { title: t.move.samePlace(placeProblem.no), body: null, clear };
+        case 'alreadyThere':
+          return { title: t.move.alreadyThere, body: null, clear };
+      }
     }
     if (lifecycleNotice !== null) {
       return { title: lifecycleNotice, body: null, clear: () => setLifecycleNotice(null) };
@@ -664,7 +697,8 @@ export const StockTransferScreen = () => {
         onDismiss={() => setDuplicateLotId(null)}
         dismissLabel={t.scan.close}
       />
-    ) : placedNotice && moveTo !== null ? (
+    ) : /* 옮길 수 없는 위치면 「선택되었습니다」를 말하지 않는다 — 아래 빨간 알림 하나만 남긴다. */
+    placedNotice && moveTo !== null && moveProblem === null ? (
       <AlertBanner
         variant="success"
         title={t.move.picked(moveTo.locationCode)}
@@ -847,7 +881,10 @@ export const StockTransferScreen = () => {
         <FailureBanner variant="error" title={failureText(toZones.error, t.to.loadFailed)} />
       ) : null}
 
-      {/* 이미 그 위치에 있는 자재 · 상태를 모르는 자재는 옮길 수 없다 — 몇 번 자재인지 말한다. */}
+      {/*
+       * 옮길 수 없는 자재가 목록에 남아 있다 — 몇 번 자재인지 말한다. 이미 그 위치에 있는 자재는 스캔할 때 걸러
+       * 여기까지 오지 않는다. 남는 것은 재고 상태를 모르는 자재다.
+       */}
       {moveProblem === null ? null : (
         <AlertBanner
           variant="error"

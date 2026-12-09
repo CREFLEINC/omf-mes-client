@@ -131,7 +131,10 @@ export const stockTransfer = {
     /** 하위 위치가 있는 위치(구역 등)와 적치 대기 위치에는 재고를 둘 수 없다. */
     notStockable: '자재를 둘 수 없는 위치입니다',
     notStockableWhy: '자재를 두는 위치의 라벨을 스캔해 주세요.',
+    /** 스캔한 위치에 목록의 자재가 이미 있다 — 도착 위치로 받지 않는다. */
     samePlace: (no: number) => `이미 이 위치에 있는 자재입니다 (No ${String(no)})`,
+    /** 도착 위치를 정한 뒤 스캔한 자재가 이미 그 위치에 있다 — 목록에 넣지 않는다. */
+    alreadyThere: '이미 도착 위치에 있는 자재입니다',
     unknownStatus: (no: number) => `재고 상태를 확인할 수 없는 자재입니다 (No ${String(no)})`,
     heldDescription: '연결되면 전송됩니다.',
   },
