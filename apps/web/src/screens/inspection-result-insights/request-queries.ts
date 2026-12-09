@@ -23,6 +23,9 @@ export type DefectDistributionQuery = NonNullable<
   NonNullable<paths['/quality/defect-records/distribution']['get']>['parameters']['query']
 >;
 export type DistributionGroup = NonNullable<DefectDistributionQuery['groupBy']>;
+export type DefectRecordListQuery = NonNullable<
+  paths['/quality/defect-records']['get']['parameters']['query']
+>;
 
 const pad = (value: number): string => String(value).padStart(2, '0');
 
@@ -130,6 +133,37 @@ const withoutPeriod = (filters: InspectionInsightFilters): InspectionListQuery =
   if (processId !== undefined) query.processId = processId;
   if (filters.overallJudgmentCode !== '') query.overallJudgmentCode = filters.overallJudgmentCode;
   if (filters.calibrationExpired !== '') query.calibrationExpired = filters.calibrationExpired;
+  return query;
+};
+
+/** 불량 기록 목록 한 번에 받는 수 — 고른 불량의 기록을 쪽 없이 본다(넘으면 최근 것만 · 화면이 알린다). */
+export const DEFECT_RECORD_FETCH_SIZE = 100;
+
+export interface DefectRecordScope {
+  defectCodeId: number;
+  /** 공정으로 묶은 분포에서 고른 줄이면 그 공정으로 좁힌다. */
+  occurrenceProcessId?: number;
+  detectionProcessId?: number;
+}
+
+/** 고른 불량의 기록 — 분포와 같은 기간 · 출처 · 품목으로 좁힌다(품목 조건은 서버 #1314 부터). */
+export const toDefectRecordListQuery = (
+  filters: InspectionInsightFilters,
+  scope: DefectRecordScope,
+): DefectRecordListQuery | null => {
+  if (!hasValidPeriod(filters)) return null;
+  const query: DefectRecordListQuery = {
+    defectCodeId: scope.defectCodeId,
+    detectedFrom: startOfDay(filters.from),
+    detectedTo: endOfDay(filters.to),
+    size: DEFECT_RECORD_FETCH_SIZE,
+  };
+  if (scope.occurrenceProcessId !== undefined)
+    query.occurrenceProcessId = scope.occurrenceProcessId;
+  if (scope.detectionProcessId !== undefined) query.detectionProcessId = scope.detectionProcessId;
+  const itemId = toIdentifier(filters.itemId);
+  if (itemId !== undefined) query.itemId = itemId;
+  if (filters.inspectionTypeCode !== '') query.sourceCode = filters.inspectionTypeCode;
   return query;
 };
 

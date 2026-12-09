@@ -388,4 +388,6 @@ export const WEB_SCREEN_TABS: readonly WebScreenTab[] = [
     path: '/production/warehouse-replenishment-settings',
     ownerPath: '/production/warehouse-replenishment',
   },
+  /* 불량 분석 — 검사 실적·결과(W-03-05)의 보기 단추를 탭으로 뗐다(사용자 지시 2026-12-09). */
+  { path: '/quality/defect-analysis', ownerPath: '/quality/inspection-results' },
 ];

@@ -1,6 +1,6 @@
 import { Button, Checkbox, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState } from 'react';
 
 import {
   FIT_PLACEHOLDER_CLASS,
@@ -45,8 +45,8 @@ interface InspectionInsightFilterBarProps {
   options: InspectionFilterOptions;
   onSearch: (filters: InspectionInsightFilters) => void;
   onReset: () => void;
-  /** 조회 상자 맨 앞 「보기」 칸(검사 결과 | 불량 분석) — 화면이 그린다. */
-  viewSwitch?: ReactNode;
+  /** 「불량 분석」 탭이면 분석이 쓰지 않는 판정 · LOT 번호 칸을 두지 않는다. 기본은 「검사 결과」 탭. */
+  tab?: 'results' | 'analysis';
 }
 
 const optional = (options: readonly InspectionFilterOption[]): InspectionFilterOption[] => [
@@ -71,8 +71,9 @@ export const InspectionInsightFilterBar = ({
   options,
   onSearch,
   onReset,
-  viewSwitch,
+  tab = 'results',
 }: InspectionInsightFilterBarProps) => {
+  const isAnalysis = tab === 'analysis';
   const [draft, setDraft] = useState(appliedFilters);
   const id = useId();
   /*
@@ -132,10 +133,12 @@ export const InspectionInsightFilterBar = ({
    */
   const note = reason;
   /* 윗줄 선택 칸 — 검사 유형 → 판정(판정은 주소 · 조건에만 있고 칸이 없었다 · 사용자 2026-12-07). */
-  const selects = [
-    [t.inspectionType, 'inspectionTypeCode', optional(options.inspectionType)],
-    [t.judgment, 'overallJudgmentCode', optional(options.judgment)],
-  ] as const;
+  const selects = (
+    [
+      [t.inspectionType, 'inspectionTypeCode', optional(options.inspectionType)],
+      [t.judgment, 'overallJudgmentCode', optional(options.judgment)],
+    ] as const
+  ).filter(([, key]) => !(isAnalysis && key === 'overallJudgmentCode'));
 
   /* 접힌 칸 칩의 값 — 펼친 칸이 보이는 글자와 같다(품목은 품목코드 · 품목명). */
   const appliedItemId = itemId === '' ? undefined : Number(itemId);
@@ -187,11 +190,11 @@ export const InspectionInsightFilterBar = ({
   return (
     <div className="filter-bar inspection-results-filter">
       {/*
-       * 윗줄 — 보기 → 시작일 · 종료일 → 검사 유형 → 판정 → LOT 번호, 바로 뒤 [조회] [초기화] [조건 더보기]
+       * 윗줄 — 시작일 · 종료일 → 검사 유형 → 판정 → LOT 번호, 바로 뒤 [조회] [초기화] [조건 더보기]
        * (사용자 2026-12-07 개편 안 A). LOT 옆 따로 서던 [검색]은 [조회]와 같은 일이라 뺐다 — 스캐너의 Enter 는 그대로 조회한다.
+       * 「불량 분석」 탭에는 판정 · LOT 번호 칸이 없다(사용자 지시 2026-12-09 탭 분리).
        */}
       <div className="inspection-results-filter-row">
-        {viewSwitch}
         {/* LOT 번호가 없으면 기간 없이 조회하지 못한다(`periodProblem`) — 그때만 필수 표시. */}
         <DateRangeFields
           startLabel={t.from}
@@ -215,18 +218,20 @@ export const InspectionInsightFilterBar = ({
           </div>
         ))}
         {/* LOT 칸은 흐린 글자가 다 보이는 폭(`useFitPlaceholderWidth`) — 바코드 스캐너의 Enter 는 바로 조회한다. */}
-        <TextField
-          leadingIcon={<Icon name="search" size={18} />}
-          containerClassName={`${FIT_PLACEHOLDER_CLASS} inspection-results-lot`}
-          ref={fitSearchRef}
-          label={t.lotNo}
-          placeholder={t.lotNoPlaceholder}
-          value={draft.lotNo}
-          onChange={(event) => setDraft((current) => ({ ...current, lotNo: event.target.value }))}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && reason === null) onSearch(draft);
-          }}
-        />
+        {!isAnalysis && (
+          <TextField
+            leadingIcon={<Icon name="search" size={18} />}
+            containerClassName={`${FIT_PLACEHOLDER_CLASS} inspection-results-lot`}
+            ref={fitSearchRef}
+            label={t.lotNo}
+            placeholder={t.lotNoPlaceholder}
+            value={draft.lotNo}
+            onChange={(event) => setDraft((current) => ({ ...current, lotNo: event.target.value }))}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && reason === null) onSearch(draft);
+            }}
+          />
+        )}
         <div className="form-actions inspection-results-filter-actions">
           <Button disabled={reason !== null} onClick={() => onSearch(draft)}>
             {t.search}

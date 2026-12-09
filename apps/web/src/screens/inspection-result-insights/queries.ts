@@ -10,7 +10,9 @@ import {
 } from './filters';
 import {
   toDefectDistributionQuery,
+  toDefectRecordListQuery,
   toDefectRateTrendQuery,
+  type DefectRecordScope,
   toInspectionListQuery,
   toInspectionSummaryQuery,
   type DistributionGroup,
@@ -154,6 +156,31 @@ export const useDefectDistribution = (
       return runRequest(() =>
         client.GET('/quality/defect-records/distribution', { params: { query } }),
       );
+    },
+  });
+};
+
+export type DefectRecord = components['schemas']['DefectRecord'];
+
+export interface DefectRecordList {
+  items: readonly DefectRecord[];
+  page: PageMeta;
+}
+
+/** 고른 불량의 기록 — 분포와 같은 기간 · 출처, 최근 것부터(「불량 분석」 탭 상세). */
+export const useDefectRecords = (
+  filters: InspectionInsightFilters,
+  scope: DefectRecordScope | null,
+  enabled: boolean,
+): UseQueryResult<DefectRecordList> => {
+  const { client } = useApiClient();
+  const query = scope === null ? null : toDefectRecordListQuery(filters, scope);
+  return useQuery({
+    queryKey: ['inspection-result-insights', 'defect-records', query],
+    enabled: enabled && query !== null,
+    queryFn: () => {
+      if (query === null) throw new Error('불량을 고르기 전에는 기록을 조회하지 않습니다.');
+      return runRequest(() => client.GET('/quality/defect-records', { params: { query } }));
     },
   });
 };

@@ -233,6 +233,7 @@ describe('주 메뉴 트리', () => {
       '/master-data/defect-cause-code → report',
       '/master-data/defect-process-mapping → report',
       '/quality/inspection-results → analytics',
+      '/quality/defect-analysis → analytics',
       '/quality/inspection-sheets → analytics',
       '/quality/lot-status → history',
       '/quality/suspicious-material-hold → history',

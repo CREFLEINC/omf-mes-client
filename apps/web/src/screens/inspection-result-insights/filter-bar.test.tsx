@@ -72,7 +72,7 @@ describe('검사 결과 공통 필터', () => {
     });
   });
 
-  it('윗줄은 보기 → 시작일 → 종료일 → 검사 유형 → 판정 → LOT 번호, 나머지는 조건 더보기 안이다', async () => {
+  it('윗줄은 시작일 → 종료일 → 검사 유형 → 판정 → LOT 번호, 나머지는 조건 더보기 안이다', async () => {
     const user = userEvent.setup();
     const onSearch = vi.fn();
     render(
@@ -82,7 +82,6 @@ describe('검사 결과 공통 필터', () => {
         options={options}
         onSearch={onSearch}
         onReset={() => undefined}
-        viewSwitch={<span>보기 칸</span>}
       />,
       { wrapper },
     );
@@ -95,12 +94,9 @@ describe('검사 결과 공통 필터', () => {
       '2026-08-31',
     );
     // 칸 이름은 대상 이름만 — 「선택 · 검색 · 스캔」을 붙이지 않는다(사용자 2026-12-07 개편 안 A).
-    const order = [
-      screen.getByText('보기 칸'),
-      ...['시작일', '종료일', '검사 유형', '판정', 'LOT 번호'].map((label) =>
-        screen.getByLabelText(label),
-      ),
-    ];
+    const order = ['시작일', '종료일', '검사 유형', '판정', 'LOT 번호'].map((label) =>
+      screen.getByLabelText(label),
+    );
     for (let index = 1; index < order.length; index += 1)
       expect(
         order[index - 1]!.compareDocumentPosition(order[index]!) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -136,6 +132,26 @@ describe('검사 결과 공통 필터', () => {
       calibrationExpired: 'only',
     });
     expect(screen.queryByText('101')).not.toBeInTheDocument();
+  });
+
+  /* 「불량 분석」 탭 — 분석이 쓰지 않는 판정 · LOT 번호 칸이 없다(사용자 지시 2026-12-09 탭 분리). */
+  it('불량 분석 탭의 조회 줄에는 판정 · LOT 번호 칸이 없고, 기간이 비면 조회를 막는다', () => {
+    render(
+      <InspectionInsightFilterBar
+        tab="analysis"
+        appliedFilters={EMPTY_INSPECTION_INSIGHT_FILTERS}
+        defaults={TODAY}
+        options={options}
+        onSearch={() => undefined}
+        onReset={() => undefined}
+      />,
+      { wrapper },
+    );
+
+    expect(screen.getByLabelText('검사 유형')).toBeInTheDocument();
+    expect(screen.queryByLabelText('판정')).toBeNull();
+    expect(screen.queryByLabelText('LOT 번호')).toBeNull();
+    expect(screen.getByRole('button', { name: '조회' })).toBeDisabled();
   });
 
   /* LOT 번호가 있으면 기간 없이 조회된다 — 바코드 스캐너는 번호 뒤에 Enter 를 보낸다(#217). */

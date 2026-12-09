@@ -17,6 +17,8 @@ export const inspectionResultInsights = {
   /* 조회 조건 패널과 조건 막대. */
   filter: {
     pane: '검사 결과 조회 조건',
+    /** 「불량 분석」 탭의 조회 상자. */
+    analysisPane: '불량 분석 조회 조건',
     /* 칸 이름은 대상 이름만 — 「선택 · 검색 · 스캔」 같은 동작 낱말을 붙이지 않는다(사용자 2026-12-07 개편 안 A). */
     from: '시작일',
     to: '종료일',
@@ -37,10 +39,6 @@ export const inspectionResultInsights = {
     finalRoundOnly: '최종 회차만',
     /** 「최종 회차만」을 끈 채 접혀 있을 때의 칩. */
     allRounds: '모든 회차',
-    /** 조회 상자 맨 앞 「보기」 칸 — 검사 결과(목록 · 상세) | 불량 분석(사용자 2026-12-07 개편 안 A). */
-    viewLabel: '보기',
-    viewsLabel: '검사 결과 보기 방식',
-    views: { results: '검사 결과', analysis: '불량 분석' },
     periodRequired: '조회 기간을 선택하세요.',
     periodReversed: '종료일은 시작일보다 빠를 수 없습니다.',
     periodPair: '기간은 시작일과 종료일을 함께 선택하세요.',
@@ -71,7 +69,7 @@ export const inspectionResultInsights = {
       itemCode: '품목코드',
       itemName: '품목명',
       lotNo: 'LOT 번호',
-      quantities: '검사 수량 / 판정 수량',
+      quantities: '검사/판정 수량',
       judgment: '종합 판정',
       inspector: '검사자',
       inspectedAt: '검사 일시 / 회차',
@@ -140,12 +138,81 @@ export const inspectionResultInsights = {
     },
     asOf: (asOf: string): string => `기준 ${asOf}`,
   },
+  /*
+   * 「불량 분석」 탭(사용자 2026-12-09 개선안 A + C) — 위 추이 한 줄(막대를 눌러 날을 고른다), 아래 불량 분포 목록 | 고른 불량의 기록.
+   */
+  analysis: {
+    /** 제목 옆 — 추이는 검사 결과를, 분포는 불량 기록을 센다. 두 수가 달라 보이는 까닭을 말한다. */
+    trendBasis: '검사 결과 기준',
+    distributionBasis: '불량 기록 기준',
+    trendViewsLabel: '불량률 추이 보기',
+    trendViews: { chart: '그래프', table: '표' },
+    totals: { inspected: '검사', rejected: '불합격', rate: '불량률' },
+    chartLabel: '일자별 불량률',
+    dayRate: (day: string, rate: string): string => `${day} 불량률 ${rate}`,
+    dayNoInspection: (day: string): string => `${day} 검사 없음`,
+    wholePeriod: '전체 기간 보기',
+    /* 공정으로 묶었을 때의 ⓘ 설명 — 종전 경고 줄 「공정별 분포는 중복 계상될 수 있습니다.」를 풀어 썼다. */
+    processTotal: {
+      label: '공정별 합계',
+      text: '불량코드 하나가 여러 공정에 연결돼 있으면 같은 불량이 공정마다 따로 기록될 수 있습니다. 그래서 공정별 수를 더한 값이 실제 불량 수보다 클 수 있습니다.',
+    },
+    groupLabel: '불량 분포 묶음 기준',
+    columns: {
+      category: '대분류',
+      defectCode: '불량코드',
+      recordCount: '건수',
+      defectQty: '수량',
+      share: '비중',
+    },
+    total: (count: string, qty: string): string => `합계 ${count}건 · 수량 ${qty}`,
+    detailPane: '불량 기록',
+    pickDefect: '불량을 선택하세요.',
+    pickDefectHint: '목록에서 불량을 고르면 그 불량의 기록이 보입니다.',
+    head: {
+      label: '고른 불량',
+      period: '기간',
+      share: '비중',
+      recordCount: '건수',
+      defectQty: '수량',
+    },
+    records: {
+      title: '불량 기록',
+      caption: '불량 기록 목록',
+      loading: '불량 기록을 불러오는 중',
+      failed: '불량 기록을 불러오지 못했습니다.',
+      retry: '다시 시도',
+      empty: '불량 기록이 없습니다',
+      truncated: (shown: number, total: number): string =>
+        `최근 ${String(shown)}건만 표시됩니다(전체 ${String(total)}건).`,
+      columns: {
+        detectedAt: '검출 일시',
+        source: '출처',
+        itemCode: '품목코드',
+        lotNo: 'LOT 번호',
+        qty: '수량',
+        occurrenceProcess: '발생 공정',
+        result: '검사 결과',
+      },
+      openResult: '보기',
+      openResultOf: (detectedAt: string): string => `${detectedAt} 검사 결과 보기`,
+    },
+    /** 불량 기록의 출처 — 서버 코드(DEFECT_RECORD_SOURCE). 모르는 코드는 코드 그대로 보인다. */
+    sources: {
+      FIELD: '현장',
+      IQC: 'IQC',
+      PQC: 'PQC',
+      OQC: 'OQC',
+      REPAIR: '수리',
+      CLAIM: '클레임',
+    },
+  },
   /* 결과 분석 패널 — 불량률 추이와 불량 분포 탭. */
   tabs: {
     pane: '검사 결과 분석',
     paneTitle: '불량 분석',
     notReady: '조회 후 분석 결과가 표시됩니다.',
-    /** LOT 만으로 조회했을 때 — 불량 분석은 기간이 있어야 선다. */
+    /** 기간 없이 열었을 때 — 불량 분석은 기간이 있어야 집계한다. */
     needsPeriod: '불량 분석은 시작일과 종료일을 넣어 조회하세요.',
     label: '검사 결과 인사이트',
     trend: '불량률 추이',
@@ -159,7 +226,6 @@ export const inspectionResultInsights = {
       occurrenceProcess: '발생 공정',
       detectionProcess: '검출 공정',
     },
-    duplicateWarning: '공정별 분포는 중복 계상될 수 있습니다.',
     failed: '불량 분포를 불러오지 못했습니다.',
     retry: '다시 시도',
     caption: '불량코드 분포',

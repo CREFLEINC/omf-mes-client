@@ -41632,6 +41632,8 @@ export interface paths {
           lotId?: number;
           /** @description 그 검사 결과에 붙은 불량만. 주면 기간(detectedFrom·detectedTo)이 필요 없다. 서버 선행 · 장부 P-42 · omf-all-around#106 */
           inspectionResultId?: number;
+          /** @description LOT 의 품목으로 거른다 — 분포(GET /quality/defect-records/distribution)의 itemId 와 같은 조건이다. LOT 이 없는 기록은 빠진다. */
+          itemId?: number;
           defectCodeId?: number;
           occurrenceProcessId?: number;
           detectionProcessId?: number;
@@ -71755,6 +71757,17 @@ export interface components {
        * @example true
        */
       duplicateRisk?: boolean;
+      /**
+       * Format: int64
+       * @description 이 노드를 묶은 공정 — groupBy=occurrenceProcess 면 발생 공정, detectionProcess 면 검출 공정이다. 목록(GET /quality/defect-records)을 같은 공정 조건으로 좁힐 때 쓴다. groupBy=defectCode 면 키가 없다.
+       * @example 1001
+       */
+      readonly processId?: number;
+      /**
+       * @description processId 의 공정명. groupBy=defectCode 면 키가 없다.
+       * @example 사출
+       */
+      readonly processName?: string;
     };
     /** @description 불량률 추이. ⛔ 관리도 통계(Xbar-R · Cp/Cpk)는 없다 — Analytics 이연(결정 11) */
     DefectRatePoint: {
@@ -71819,6 +71832,27 @@ export interface components {
        */
       lotId?: number;
       /**
+       * @description lotId 의 LOT 번호. LOT 이 없는 기록은 키가 없다.
+       * @example LOT-SAMPLE-0001
+       */
+      readonly lotNo?: string;
+      /**
+       * Format: int64
+       * @description LOT 의 품목 — 목록의 itemId 조건과 같은 축이다. LOT 이 없는 기록은 키가 없다.
+       * @example 1001
+       */
+      readonly itemId?: number;
+      /**
+       * @description itemId 의 품목 코드. LOT 이 없는 기록은 키가 없다.
+       * @example 값
+       */
+      readonly itemCode?: string;
+      /**
+       * @description itemId 의 품목명. LOT 이 없는 기록은 키가 없다.
+       * @example 값
+       */
+      readonly itemName?: string;
+      /**
        * Format: int64
        * @example 1001
        */
@@ -71856,10 +71890,20 @@ export interface components {
        */
       occurrenceProcessId: number;
       /**
+       * @description occurrenceProcessId 의 공정명.
+       * @example 사출
+       */
+      readonly occurrenceProcessName?: string;
+      /**
        * Format: int64
        * @example 1001
        */
       detectionProcessId: number;
+      /**
+       * @description detectionProcessId 의 공정명.
+       * @example 사출
+       */
+      readonly detectionProcessName?: string;
       /**
        * Format: int64
        * @example 1001
