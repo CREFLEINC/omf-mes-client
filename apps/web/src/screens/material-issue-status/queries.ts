@@ -1,5 +1,5 @@
 import type { ApiError, components } from '@omf-mes/api-client';
-import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
@@ -12,9 +12,8 @@ import type {
   MaterialIssueRequestHistoryItem,
   MaterialIssueRequestUpdate,
   MaterialIssueRequestView,
-  PlannedStockResponse,
 } from './api-types';
-import { toDetailView, toPlannedShortageView, toRequestView } from './api-types';
+import { toDetailView, toRequestView } from './api-types';
 import { locationOptionLabel } from '../../patterns/location-label';
 
 type Plant = components['schemas']['Plant'];
@@ -26,7 +25,7 @@ export const PAGE_SIZE = 50;
 export const LIST_PAGE_SIZES = [10, 20, PAGE_SIZE] as const;
 export type ListPageSize = (typeof LIST_PAGE_SIZES)[number];
 
-/** 이 화면이 소유하는 캐시 키. 쓰기가 성공하면 `all` 을 무효화해 목록 · 상세 · 부족을 함께 다시 받는다. */
+/** 이 화면이 소유하는 캐시 키. 쓰기가 성공하면 `all` 을 무효화해 목록 · 상세를 함께 다시 받는다. */
 export const statusKeys = {
   all: ['material-issue-status'] as const,
   plants: ['material-issue-status', 'plants'] as const,
@@ -34,7 +33,6 @@ export const statusKeys = {
     ['material-issue-status', 'list', filters, page, size] as const,
   detail: (id: number) => ['material-issue-status', 'detail', id] as const,
   history: (id: number) => ['material-issue-status', 'history', id] as const,
-  shortage: (plantId: number) => ['material-issue-status', 'shortage', plantId] as const,
   warehouses: (plantId: number) => ['material-issue-status', 'warehouses', plantId] as const,
   locations: (locationId: number) => ['material-issue-status', 'locations', locationId] as const,
 };
@@ -110,26 +108,6 @@ export const useRequestHistory = (
           }),
         )
       ).items,
-  });
-};
-
-/** 부족 보기 — 부족 행만(`onlyShortage=true`)과 「재고 있는 생산 창고 없음」 묶음. W/O 요청만. */
-export const usePlannedShortage = (
-  plantId: number | null,
-): UseQueryResult<PlannedStockResponse> => {
-  const { client } = useApiClient();
-  return useQuery({
-    queryKey: statusKeys.shortage(plantId ?? 0),
-    enabled: plantId !== null,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/logistics/material-issue-requests/planned-stock', {
-          /* W/O 요청만 배분 줄에 싣는다 — 004 창고 보충 요청이 섞이지 않게(계약 §1 G1 보완, Q21). */
-          params: {
-            query: { plantId: plantId ?? 0, onlyShortage: true, requestTypeCode: 'WORK_ORDER' },
-          },
-        }),
-      ).then(toPlannedShortageView),
   });
 };
 
@@ -252,36 +230,6 @@ export const useCancelRequest = (
     knownFields: [],
     onSuccess: (raw) => onSuccess(toDetailView(raw)),
   });
-};
-
-/**
- * 부족 보기의 「예정분을 가져간 이력 한 줄」 — 배분된 요청마다 이력을 받아 가장 최근 `PLANNED_OVERRIDE` 를 낸다.
- * 이력을 못 받은 요청은 빠진다(안내 한 줄일 뿐 부족 표시를 막지 않는다).
- */
-export const useOverrideNotes = (
-  requestIds: readonly number[],
-): Map<number, MaterialIssueRequestHistoryItem> => {
-  const { client } = useApiClient();
-  const results = useQueries({
-    queries: requestIds.map((id) => ({
-      queryKey: statusKeys.history(id),
-      retry: false,
-      queryFn: async () =>
-        (
-          await runRequest(() =>
-            client.GET('/logistics/material-issue-requests/{materialIssueRequestId}/history', {
-              params: { path: { materialIssueRequestId: id } },
-            }),
-          )
-        ).items,
-    })),
-  });
-  const notes = new Map<number, MaterialIssueRequestHistoryItem>();
-  requestIds.forEach((id, index) => {
-    const entry = results[index]?.data?.find((item) => item.eventCode === 'PLANNED_OVERRIDE');
-    if (entry !== undefined) notes.set(id, entry);
-  });
-  return notes;
 };
 
 /** 출고 요청 사유 코드 → 이름 — 이력 「예정분을 가져감」의 사유를 이름으로 보인다. */

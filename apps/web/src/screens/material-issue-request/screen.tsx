@@ -98,7 +98,8 @@ interface CreatedBinding {
 }
 
 /**
- * 「부족」 보기 「보충 요청」이 실어 온 값(검토 3) — W/O · 품목 · 수량 · 사유 · 출발 생산 창고 · 미배정 부족 행.
+ * 주소가 실어 온 값 — W/O · 품목 · 수량 · 사유 · 출발 생산 창고. 「부족」 보기의 「추가 출고 요청」이 쓰던 길이고, 그 보기를
+ * 없앤 뒤에도(사용자 결정 2026-12-09) 옛 주소 · 다른 화면의 바로가기를 위해 읽는다.
  * 양식을 열 때 한 번만 읽는다(양식의 초안은 주소가 갖지 않는다). 값이 바뀌면 탭이 양식을 새로 연다(`key`).
  */
 export interface Prefill {
@@ -107,7 +108,6 @@ export interface Prefill {
   qty: string;
   reasonCode: string;
   sourceWarehouseId: string;
-  unsourcedShortageId: string;
 }
 
 const ID = /^[1-9]\d*$/;
@@ -120,14 +120,12 @@ export const readPrefill = (params: URLSearchParams): Prefill | null => {
   if (!ID.test(wo)) return null;
   const item = params.get('item') ?? '';
   const src = params.get('src') ?? '';
-  const unsourced = params.get('unsourced') ?? '';
   return {
     workOrderId: Number(wo),
     itemId: ID.test(item) ? Number(item) : null,
     qty: params.get('qty') ?? '',
     reasonCode: params.get('reason') ?? '',
     sourceWarehouseId: ID.test(src) ? src : '',
-    unsourcedShortageId: ID.test(unsourced) ? unsourced : '',
   };
 };
 
@@ -534,7 +532,6 @@ export const MaterialIssueRequestForm = ({
           sourceWarehouseId: form.sourceWarehouseId,
           destinationOptional: true,
           acceptPlannedOverride,
-          unsourcedShortageId: prefill?.unsourcedShortageId ?? '',
         }
       : {}),
   });

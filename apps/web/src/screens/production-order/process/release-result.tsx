@@ -1,4 +1,5 @@
-import { AlertBanner, Button, SkeletonText } from '@crefle/web-ui';
+import { AlertBanner, Button, Chip, SkeletonText } from '@crefle/web-ui';
+import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { toPlantDateTimeParts } from '../../../patterns/plant-time';
@@ -8,7 +9,11 @@ import type { OrderWorkOrder } from './queries';
 import { AdjustableNativeTable } from './adjustable-table';
 import { formatQty } from './process-model';
 import { useLinkedDocTotal } from './release-docs';
-import { MATERIAL_ISSUE_SHORTAGE_PATH } from './release-step';
+import {
+  MATERIAL_ISSUE_SHORTAGE_PATH,
+  READINESS_KINDS,
+  type ReadinessNotice,
+} from './release-step';
 import './release-result.css';
 
 interface Props {
@@ -20,7 +25,8 @@ interface Props {
   pending: boolean;
   failed: boolean;
   attempts: ReleaseAttempt[];
-  shortages: string[];
+  /** 배포 순간의 자재 준비 안내 — 알릴 것이 없으면 `null`. */
+  readiness: ReadinessNotice | null;
   uomLabelOf: (id: number) => string;
   lineNameOf: (id: number | null) => string;
   statusName: (code: string) => string;
@@ -28,6 +34,86 @@ interface Props {
   onRetry: () => void;
   onEdit: () => void;
 }
+const tr = messages.erpWorkOrderFlow.process.release.productionWarehouse.readiness;
+
+/**
+ * 자재 준비 안내(사용자 결정 2026-12-09) — 묶음마다 한 줄 요약만 먼저 보이고 W/O · 품목 줄은 [자세히]를 눌러야 편다.
+ * 자재 창고에도 없거나 채울 날이 지난 것이 있을 때만 경고 색 · 「부족 있는 출고 요청 보기」. 채울 자재 · 생산 전 반제품뿐이면
+ * 알림 색 — 자동 보충과 앞 공정이 알아서 채우는 평소 흐름이다.
+ */
+export const ReadinessBanner = ({ notice }: { notice: ReadinessNotice }) => {
+  const [open, setOpen] = useState(false);
+  const tableId = useId();
+  const warn = notice.counts.unavailable > 0 || notice.passedWorkOrders > 0;
+  return (
+    <AlertBanner
+      variant={warn ? 'warning' : 'info'}
+      title={tr.title}
+      action={
+        warn ? (
+          <Link className="action-link-button" to={MATERIAL_ISSUE_SHORTAGE_PATH}>
+            {tr.openShortage}
+          </Link>
+        ) : undefined
+      }
+    >
+      <ul className="erp-wo-release-readiness-summary">
+        {READINESS_KINDS.filter((kind) => notice.counts[kind] > 0).map((kind) => (
+          <li key={kind}>{tr.summary[kind](notice.counts[kind])}</li>
+        ))}
+        {notice.passedWorkOrders > 0 && <li>{tr.passed(notice.passedWorkOrders)}</li>}
+      </ul>
+      <Button
+        variant="text"
+        size="sm"
+        aria-expanded={open}
+        aria-controls={tableId}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        {open ? tr.hideDetail : tr.showDetail}
+      </Button>
+      {open && (
+        <div className="erp-wo-release-readiness-box" id={tableId}>
+          <table className="erp-wo-release-readiness-table" aria-label={tr.tableLabel}>
+            <thead>
+              <tr>
+                <th scope="col">{tr.columns.workOrder}</th>
+                <th scope="col">{tr.columns.kind}</th>
+                <th scope="col">{tr.columns.itemCode}</th>
+                <th scope="col">{tr.columns.itemName}</th>
+                <th scope="col">{tr.columns.qty}</th>
+                <th scope="col">{tr.columns.readyBy}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {notice.rows.map((row) => (
+                <tr key={row.key}>
+                  <td>{row.workOrderNo}</td>
+                  <td data-align="center">{tr.kinds[row.kind]}</td>
+                  <td>{row.itemCode}</td>
+                  <td>{row.itemName}</td>
+                  <td data-align="end">{`${formatQty(row.qty)} ${row.uomCode}`}</td>
+                  <td data-align="center">
+                    {row.readyByDate === '' ? (
+                      ''
+                    ) : row.readyByPassed ? (
+                      <Chip size="sm" status="warning">
+                        {tr.passedChip(row.readyByDate.slice(5))}
+                      </Chip>
+                    ) : (
+                      row.readyByDate.slice(5)
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </AlertBanner>
+  );
+};
+
 export const releasePresence = (status: string, releasedAt?: string | null) =>
   releasedAt
     ? '배포됨'
@@ -220,23 +306,7 @@ export const ReleaseResult = (props: Props) => {
           </section>
         ))
       )}
-      {props.shortages.length > 0 && (
-        <AlertBanner
-          variant="warning"
-          title="배포 완료 / 자재 확인 필요"
-          action={
-            <Link className="action-link-button" to={MATERIAL_ISSUE_SHORTAGE_PATH}>
-              자재 부족분 확인
-            </Link>
-          }
-        >
-          <ul>
-            {props.shortages.map((text) => (
-              <li key={text}>{text}</li>
-            ))}
-          </ul>
-        </AlertBanner>
-      )}
+      {props.readiness !== null && <ReadinessBanner notice={props.readiness} />}
       {row && (
         <SelectedNotes
           key={row.workOrderId}

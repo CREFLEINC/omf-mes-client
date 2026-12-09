@@ -345,10 +345,10 @@ describe('W-02-10 생산 창고 공장', () => {
     expect(posts).toHaveLength(1);
   });
 
-  it('US4-6 · US2-12 W-02-11 「보충 요청」으로 열면 W/O · 품목 · 수량 · 사유를 채우고 미배정 부족 행을 함께 보낸다', async () => {
+  it('US4-6 주소가 실어 온 W/O · 품목 · 수량 · 사유를 채워 연다', async () => {
     const { user, posts } = setup(
       () => created(1),
-      `/production/material-issue-requests?wo=${String(WORK_ORDER.workOrderId)}&woNo=${WORK_ORDER.workOrderNo}&item=7401&qty=20&reason=SAMPLE_MIR_R_B&unsourced=71`,
+      `/production/material-issue-requests?wo=${String(WORK_ORDER.workOrderId)}&woNo=${WORK_ORDER.workOrderNo}&item=7401&qty=20&reason=SAMPLE_MIR_R_B`,
     );
 
     expect(await screen.findByText(t.prefilled)).toBeInTheDocument();
@@ -362,10 +362,9 @@ describe('W-02-10 생산 창고 공장', () => {
     expect(posts[0]).toMatchObject({
       workOrderId: WORK_ORDER.workOrderId,
       reasonCode: 'SAMPLE_MIR_R_B',
-      unsourcedShortageId: 71,
       lines: [{ itemId: 7401, requestedQty: 20, uomId: 7501 }],
     });
-    expect(await screen.findByText(t.result.unsourcedNote)).toBeInTheDocument();
+    expect(posts[0]).not.toHaveProperty('unsourcedShortageId');
   });
 
   it('새 규칙 공장인데 라인 부서에 생산 창고가 없으면(빈 배열) 알리고 발행을 막는다', async () => {

@@ -10,12 +10,7 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { MaterialIssueStatusScreen } from './screen';
-import { replenishLink } from './shortage-view';
-import type {
-  MaterialIssueRequestDetailView,
-  MaterialIssueRequestView,
-  PlannedStockResponse,
-} from './api-types';
+import type { MaterialIssueRequestDetailView, MaterialIssueRequestView } from './api-types';
 
 const t = messages.materialIssueStatus;
 
@@ -214,59 +209,11 @@ const detailOf = (id: number): MaterialIssueRequestDetailView =>
         requestedQty: 100,
         issuedQty: id === 2 ? 40 : 0,
         pickedQty: id === 2 ? 60 : 0,
+        /* 요청 3 — 자재 창고가 보낸 12 가 생산 창고로 들어오는 중이다(서버 `incomingQty`). */
+        ...(id === 3 ? { incomingQty: 12 } : {}),
       },
     ],
   };
-
-const SHORTAGE: PlannedStockResponse = {
-  items: [
-    {
-      sourceWarehouseId: 7001,
-      sourceWarehouseName: '합성 생산창고 A',
-      itemId: 601,
-      itemCode: 'SYN-IT-1',
-      itemName: '합성 커넥터',
-      availableQty: 80,
-      plannedQty: 100,
-      freeQty: 0,
-      shortageQty: 20,
-      requests: [
-        {
-          materialIssueRequestId: 3,
-          issueRequestNo: 'SYN-MIR-03',
-          workOrderId: 103,
-          workOrderNo: 'SYN-WO-3',
-          issueWorkDate: '2026-11-20',
-          plannedQty: 100,
-          shortageQty: 20,
-        },
-      ],
-    },
-  ],
-  unsourced: [
-    {
-      unsourcedShortageId: 71,
-      workOrderId: 201,
-      workOrderNo: 'SYN-WO-21',
-      itemId: 602,
-      itemCode: 'SYN-IT-2',
-      itemName: '합성 도료',
-      shortageQty: 20,
-      uomCode: 'KG',
-    },
-    {
-      unsourcedShortageId: 72,
-      workOrderId: 202,
-      workOrderNo: 'SYN-WO-22',
-      itemId: 603,
-      itemCode: 'SYN-IT-3',
-      itemName: '합성 패드',
-      shortageQty: 50,
-      uomCode: 'EA',
-      resolvedRequestNo: 'SYN-MIR-15',
-    },
-  ],
-};
 
 interface Recorded {
   method: string;
@@ -369,10 +316,6 @@ const setup = (options: SetupOptions = {}) => {
         }),
     },
     {
-      match: (request) => isGet(request, '/logistics/material-issue-requests/planned-stock'),
-      respond: () => jsonResponse(SHORTAGE),
-    },
-    {
       match: (request) => isGet(request, '/logistics/material-issue-requests'),
       respond: (request) => {
         lists.push(new URL(request.url));
@@ -458,7 +401,7 @@ const setup = (options: SetupOptions = {}) => {
   return { user: userEvent.setup(), writes, lists };
 };
 
-const listTable = async () => within(await screen.findByRole('table', { name: t.views.list }));
+const listTable = async () => within(await screen.findByRole('table', { name: t.listTitle }));
 const rowOf = async (requestNo: string) => {
   const found = (await listTable()).getByRole('button', { name: requestNo }).closest('tr');
   if (found === null) throw new Error(`${requestNo} 줄이 없다`);
@@ -661,6 +604,22 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
     await user.keyboard('{Enter}');
     await waitFor(() => expect(lists.at(-1)?.searchParams.has('sort')).toBe(false));
     expect(lists.at(-1)?.searchParams.get('page')).toBe('1');
+  });
+
+  it('생산 창고로 들어오는 중인 양이 있는 요청에만 「들어오는 중」 칸을 보인다', async () => {
+    const { user } = setup();
+
+    await user.click((await listTable()).getByRole('button', { name: 'SYN-MIR-03' }));
+    const lines = within(await (await panel()).findByRole('table', { name: t.detail.lines.label }));
+    expect(lines.getByRole('columnheader', { name: t.detail.lines.incoming })).toBeInTheDocument();
+    expect(lines.getByRole('cell', { name: '12' })).toBeInTheDocument();
+
+    await user.click((await listTable()).getByRole('button', { name: 'SYN-MIR-01' }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('columnheader', { name: t.detail.lines.incoming }),
+      ).not.toBeInTheDocument(),
+    );
   });
 
   it('US6-2 부족이 있는 요청에 「부족 N」을 보이고, 조건이 계약 조건으로 나간다', async () => {
@@ -1000,55 +959,14 @@ describe('W-02-11 출고 요청 현황 — LOT 통째(피처 021)', () => {
   });
 });
 
-describe('W-02-11 출고 요청 현황 — 부족', () => {
-  it('US2-9 · US2-12 「재고 있는 생산 창고 없음」 묶음은 W/O 단위로 보이고, 보충한 행은 「보충 요청됨」', async () => {
+describe('W-02-11 출고 요청 현황 — 「부족」 보기 없음', () => {
+  /* 배포가 소요 전량으로 요청을 만들고 모자란 양은 자동 보충이 채운다(사용자 결정 2026-12-09 · 서버 #1312 · #1315). */
+  it('보기 단추가 없고, 옛 주소(?view=shortage)는 요청 목록을 연다', async () => {
     setup({ route: '/production/material-issue-requests?view=shortage' });
 
-    const table = within(await screen.findByRole('table', { name: t.shortage.tableLabel }));
-    expect(table.getByText(t.shortage.unsourcedTitle)).toBeInTheDocument();
-    expect(table.getByText(t.shortage.unsourcedCount(2))).toBeInTheDocument();
-    /* 묶음의 뜻은 제목 옆 ⓘ 의 설명으로 읽힌다(관리웹 정리 시안 A). */
-    expect(table.getByRole('button', { name: t.shortage.unsourcedNote })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.shortage.intro })).toBeInTheDocument();
-    expect(table.getByText(t.shortage.replenished('SYN-MIR-15'))).toBeInTheDocument();
-    expect(
-      table.getByRole('link', { name: t.shortage.replenishLabel('SYN-WO-21 SYN-IT-2') }),
-    ).toHaveAttribute(
-      'href',
-      replenishLink(
-        {
-          workOrderId: 201,
-          workOrderNo: 'SYN-WO-21',
-          itemId: 602,
-          qty: 20,
-          unsourcedShortageId: 71,
-        },
-        '8401',
-      ),
-    );
-  });
-
-  it('US4-6 생산 창고별 부족의 요청 배분 줄마다 「보충 요청 →」이 같은 탭 오른쪽에 작성 양식을 채워 연다', async () => {
-    setup({ route: '/production/material-issue-requests?view=shortage' });
-
-    const table = within(await screen.findByRole('table', { name: t.shortage.tableLabel }));
-    const link = table.getByRole('link', {
-      name: t.shortage.replenishLabel('SYN-MIR-03 SYN-IT-1'),
-    });
-    const href = new URL(link.getAttribute('href') ?? '', 'http://x');
-    expect(href.pathname).toBe('/production/material-issue-requests');
-    expect(Object.fromEntries(href.searchParams)).toEqual({
-      view: 'shortage',
-      plant: '8401',
-      new: '1',
-      wo: '103',
-      woNo: 'SYN-WO-3',
-      item: '601',
-      qty: '20',
-      reason: 'SHORTAGE_SUPPLEMENT',
-      src: '7001',
-    });
-    expect(screen.getByRole('button', { name: t.views.shortageCount(3) })).toBeInTheDocument();
+    expect((await listTable()).getByRole('button', { name: 'SYN-MIR-01' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: '보기' })).toBeNull();
+    expect(screen.getByRole('button', { name: t.add })).toBeInTheDocument();
   });
 });
 
@@ -1188,22 +1106,6 @@ describe('W-02-11 출고 요청 현황 — G2 확인', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('US4-7 부족 보기에 예정분을 가져간 이력 한 줄을 보인다', async () => {
-    setup({ route: '/production/material-issue-requests?view=shortage' });
-
-    const table = within(await screen.findByRole('table', { name: t.shortage.tableLabel }));
-    expect(
-      await table.findByText(
-        t.shortage.overrideNote(
-          '11-03 09:15',
-          '합성 관리자',
-          'SYN-MIR-03',
-          t.detail.events.PLANNED_OVERRIDE('합성 긴급 대응'),
-        ),
-      ),
-    ).toBeInTheDocument();
-  });
-
   const editQty = async (user: ReturnType<typeof userEvent.setup>, id: number, value: string) => {
     const detail = await panel();
     const field = await detail.findByRole('textbox', {
@@ -1318,22 +1220,14 @@ describe('출고 요청 탭 — 오른쪽 칸 작성 양식', () => {
     expect(await panel()).toBeDefined();
     expect(screen.queryByRole('region', { name: form.title })).toBeNull();
   });
-
-  it('「부족」 보기에서는 아무것도 열지 않았으면 「보충 요청」을 누르라고 알린다', async () => {
-    setup({ route: '/production/material-issue-requests?view=shortage' });
-
-    await screen.findByRole('table', { name: t.shortage.tableLabel });
-    expect(screen.getByText(t.noSelection.shortageTitle)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.add })).toBeNull();
-  });
 });
 
 describe('출고 요청 탭 — 만들기 권한(W-02-10)이 없으면', () => {
-  it('「+ 출고 요청」과 「보충 요청」을 두지 않는다 — 목록 · 부족은 그대로 본다', async () => {
-    setup({ canCreate: false, route: '/production/material-issue-requests?view=shortage&new=1' });
+  it('「+ 출고 요청」을 두지 않고 작성 양식도 열지 않는다 — 목록은 그대로 본다', async () => {
+    setup({ canCreate: false, route: '/production/material-issue-requests?new=1' });
 
-    await screen.findByRole('table', { name: t.shortage.tableLabel });
-    expect(screen.queryByRole('link', { name: /보충 요청|Yêu cầu bổ sung/ })).toBeNull();
+    await listTable();
+    expect(screen.queryByRole('button', { name: t.add })).toBeNull();
     expect(
       screen.queryByRole('region', { name: messages.materialIssueRequest.form.title }),
     ).toBeNull();

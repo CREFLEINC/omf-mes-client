@@ -372,7 +372,7 @@ export interface components {
         conversionRate?: number | null;
       }[];
     };
-    /** @description 배포된 W/O 와, 생산 창고 공장이면 만든 출고 요청·미배정 자재. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
+    /** @description 배포된 W/O 와, 생산 창고 공장이면 만든 출고 요청 · 자재 준비 상태. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 · W/O 배포 자재 부족 개편 */
     WorkOrderReleaseResult: components['schemas']['WorkOrder'] & {
       /** @description 생산 창고를 쓰는 공장에서만 싣는다 — 출발 창고별로 만든 출고 요청 요약(창고 id 순). 출고 작업일이 공장 오늘 이하면 이미 배포(REGISTERED)됐다. 생산 창고를 연결하지 않은 공장은 칸이 없다(지금 방식). 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
       materialIssueRequests?: {
@@ -389,15 +389,44 @@ export interface components {
          */
         issueWorkDate: string;
       }[];
-      /** @description 부서 생산 창고 어디에도 가용 재고가 없어 요청에 넣지 못한 자재(FR-007a) — 배포는 성공이다. W-02-11 부족 목록에도 남는다. 생산 창고를 쓰는 공장에서만 싣는다. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
-      unsourcedShortages?: {
-        /** Format: int64 */
-        itemId: number;
-        itemCode: string;
-        itemName: string;
-        shortageQty: number;
-        uomCode: string;
-      }[];
+      /** @description 생산 창고를 쓰는 공장에서만 싣는다 — 이 W/O 자재가 생산일까지 준비되는지 품목별 요약. 배포 순간의 값이다(요청 줄 incomingQty·shortageQty 는 읽을 때마다 다시 센다). 근거: W/O 배포 자재 부족 개편(사용자 결정 2026-12-09) */
+      materialReadiness?: {
+        /** @description 생산 창고에 아직 없어 채울 자재 — 들어오는 중(창고 보충) + 자재창고에서 채울 수 있는 양. 생산 창고 채우기(자동 보충)가 생산일 3근무일 전부터 요청한다. */
+        toReplenish: {
+          /** Format: int64 */
+          itemId: number;
+          itemCode: string;
+          itemName: string;
+          qty: number;
+          uomCode: string;
+        }[];
+        /** @description 자재창고에도 없어 채울 수 없는 자재 — 구매·입고가 필요하다. 배포는 성공이다. */
+        unavailable: {
+          /** Format: int64 */
+          itemId: number;
+          itemCode: string;
+          itemName: string;
+          qty: number;
+          uomCode: string;
+        }[];
+        /** @description 반제품·제품 자재 가운데 재공 재고와 제품창고로 덮지 못한 양 — 생산 창고 요청에 담지 않는다. 앞 공정 실적으로 재공에 생기면 투입 스캔으로 받는다. */
+        semiFinishedPending: {
+          /** Format: int64 */
+          itemId: number;
+          itemCode: string;
+          itemName: string;
+          qty: number;
+          uomCode: string;
+        }[];
+        /**
+         * Format: date
+         * @description 채울 날 — 생산일 D-2 근무일(공장 주간 근무일 정책). 그날까지 생산 창고에 있어야 한다.
+         * @example 2026-12-12
+         */
+        readyByDate: string;
+        /** @description 채울 날이 공장 오늘보다 앞이다 — 생산 창고에 없는 양이 모두 부족으로 보인다. */
+        readyByPassed: boolean;
+      };
     };
     WorkOrder: {
       /** @description 상세(GET /production/work-orders/{id})에만 — 이 W/O 공장이 생산 창고 규칙(FR-009a 공장 모드 · 공장 기준)인가. W-02-10 출발 창고 칸이 쓴다. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */

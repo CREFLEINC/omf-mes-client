@@ -663,11 +663,41 @@ export const erpWorkOrderFlow = {
           PRODUCTION_WAREHOUSE_MISSING: '창고·위치에서 창고 유형 지정',
           PRODUCTION_FLOOR_LOCATION_MISSING: '4M 자원배정에서 설정',
         } as Record<string, string>,
-        unsourced: (workOrderNo: string, count: number, items: string): string =>
-          `${workOrderNo}: 재고 있는 생산 창고가 없어 출고 요청에 넣지 못한 자재 ${String(count)}종, ${items}. 생산 창고를 채운 뒤 「출고 요청 현황 › 부족」에서 보충 요청하세요.`,
-        unsourcedItem: (code: string, name: string, qty: string, uom: string): string =>
-          `${code} ${name} ${qty} ${uom}`,
-        openShortage: '출고 요청 현황 › 부족 열기',
+        /*
+         * 배포 결과의 자재 준비 안내(사용자 결정 2026-12-09 · 서버 `materialReadiness`). 배포는 소요 전량으로 출고 요청을
+         * 만들고, 생산 창고에 모자란 양은 자동 보충이 생산일 3근무일 전부터 자재 창고에 요청한다. 준비 기한 = 생산일 2근무일 전.
+         */
+        readiness: {
+          title: '배포 완료 / 자재 준비 상태',
+          summary: {
+            toReplenish: (count: number): string =>
+              `생산 창고에 채울 자재 ${String(count)}종. 생산일 3근무일 전부터 자동 보충이 자재 창고에 요청합니다.`,
+            unavailable: (count: number): string =>
+              `자재 창고에도 없는 자재 ${String(count)}종. 입고가 필요합니다.`,
+            semiFinishedPending: (count: number): string =>
+              `아직 생산 전인 반제품 ${String(count)}종. 앞 공정에서 만들면 투입 스캔으로 받습니다.`,
+          },
+          passed: (count: number): string =>
+            `자재 준비 기한(생산일 2근무일 전)이 지난 W/O ${String(count)}건. 자동 보충 설정의 [지금 실행]으로 바로 요청하세요.`,
+          showDetail: '자세히',
+          hideDetail: '접기',
+          tableLabel: '자재 준비 상태 자세히',
+          columns: {
+            workOrder: 'W/O',
+            kind: '구분',
+            itemCode: '품목코드',
+            itemName: '품목명',
+            qty: '수량',
+            readyBy: '준비 기한',
+          },
+          kinds: {
+            toReplenish: '채울 자재',
+            unavailable: '자재 창고에도 없음',
+            semiFinishedPending: '생산 전 반제품',
+          },
+          passedChip: (day: string): string => `${day} 지남`,
+          openShortage: '부족 있는 출고 요청 보기',
+        },
       },
     },
     done: {

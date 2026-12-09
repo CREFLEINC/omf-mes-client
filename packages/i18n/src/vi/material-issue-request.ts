@@ -137,7 +137,6 @@ export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = 
         ? `Đã phát hành ${String(count)} phiếu yêu cầu xuất kho. Đã tách theo kho sản xuất xuất đi`
         : 'Đã phát hành yêu cầu xuất kho',
     overrideNote: 'Yêu cầu bị lấy phần dự kiến đã hiển thị thiếu và ghi lịch sử.',
-    unsourcedNote: 'Dòng đó trong danh sách thiếu sẽ đổi thành «Đã yêu cầu bổ sung».',
   },
   sourceWarehouse: {
     none: 'Nhà máy này chưa có kho sản xuất đang sử dụng nên không yêu cầu được. Hãy đặt loại kho là kho sản xuất ở Kho · vị trí.',
@@ -151,7 +150,7 @@ export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = 
   },
   reasonHelp:
     'Ứng phó khẩn cấp và bổ sung thiếu: nếu số còn lại không đủ, có thể lấy phần dự kiến của yêu cầu khác sau khi xác nhận cảnh báo. Lý do khác chỉ yêu cầu được đến số còn lại.',
-  prefilled: 'Yêu cầu mở từ mục Thiếu. Đã điền W/O, mặt hàng, số lượng, lý do.',
+  prefilled: 'Đã điền W/O, mặt hàng, số lượng, lý do.',
   override: {
     title: 'Lấy phần dự kiến xuất của W/O khác',
     body: 'Đã yêu cầu nhiều hơn số còn lại. Nếu vẫn yêu cầu, sẽ lấy phần dự kiến của các yêu cầu bên dưới và các yêu cầu đó hiển thị thiếu.',

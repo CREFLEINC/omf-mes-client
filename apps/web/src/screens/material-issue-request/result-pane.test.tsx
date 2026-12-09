@@ -61,7 +61,6 @@ describe('ResultPane', () => {
             },
           ],
           overridden: false,
-          fromUnsourced: false,
         }}
         onPublish={vi.fn()}
       />,

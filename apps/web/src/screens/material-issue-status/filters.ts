@@ -47,8 +47,6 @@ const SORT_QUERY: Record<
   'wd-asc': 'issueWorkDate,asc',
 };
 
-export type StatusView = 'list' | 'shortage';
-
 export const EMPTY_FILTERS: StatusFilters = {
   plant: '',
   workDate: '',
@@ -86,9 +84,6 @@ const readDate = (value: string | null): string =>
   value !== null && DATE.test(value) ? value : '';
 const readId = (value: string | null): string => (value !== null && ID.test(value) ? value : '');
 
-export const readView = (params: URLSearchParams): StatusView =>
-  params.get('view') === 'shortage' ? 'shortage' : 'list';
-
 export const readSelectedId = (params: URLSearchParams): number | null => {
   const id = readId(params.get('id'));
   return id === '' ? null : Number(id);
@@ -116,14 +111,12 @@ export const readFilters = (params: URLSearchParams): StatusFilters => ({
 
 /** 기본값은 주소에 적지 않는다. 고른 요청(`id`)과 쪽은 조건이 바뀌면 비운다. */
 export const toSearchParams = (
-  view: StatusView,
   filters: StatusFilters,
   page = 1,
   /** 고른 쪽 크기 — 기본(50)이면 적지 않는다(#360). */
   size = 50,
 ): URLSearchParams => {
   const params = new URLSearchParams();
-  if (view === 'shortage') params.set('view', 'shortage');
   for (const key of [
     'plant',
     'workDate',
