@@ -3,31 +3,31 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 
+import { BoardFrame } from '../../patterns/board-frame';
 import { ListEmpty } from '../../patterns/list-empty';
+import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { usePageSizeSearchParams } from '../../patterns/page-nav/page-size-param';
+import { ListAddButton } from '../../patterns/po-board';
 import { ScreenHeader } from '../../patterns/screen-header';
-import { Segmented } from '../../patterns/segmented';
-import { ArrivalView } from './arrival-view';
+import { DetailPane } from './detail-pane';
 import {
-  EMPTY_ARRIVAL,
-  EMPTY_PROGRESS,
   ITEMS_VIEW_PARAM,
-  readArrival,
+  readCreating,
+  readLegacyView,
   readPage,
   readPlant,
-  readProgress,
+  readRequestFilters,
   readSelectedId,
-  readView,
   toSearchParams,
-  type ReplenishmentView,
   type ScreenState,
 } from './filters';
-import { ProgressView } from './progress-view';
-import { PAGE_SIZE, useHeaderCounts, usePlants, useSettings } from './queries';
-import { RequestView } from './request-view';
-import { LoadErrorAlert } from '../../patterns/load-error-banner';
+import { PAGE_SIZE, usePlants, useSettings } from './queries';
+import { RequestForm } from './request-form';
+import { RequestFilterBar, RequestList, useRequestCount } from './request-list';
 
 const t = messages.productionWarehouseReplenishment;
+const tp = t.progress;
+const hub = messages.common.inspectionHub;
 
 /** 창고·위치(창고 유형을 생산창고로 지정) — W-06-07. */
 export const WAREHOUSE_PATH = '/master-data/warehouse-location';
@@ -37,23 +37,23 @@ export const AUTO_SETTINGS_PATH = '/production/warehouse-replenishment-settings'
 
 /**
  * W-02-12 생산 창고 보충(004, omf-all-around#230). 「구매 / 자재 관리 › 출고 관리」의 탭, W-02-11 다음.
- * 보기(`view`) · 공장 · 조건 · 쪽 · 고른 요청(`id`)은 주소가 갖는다(screens/W-02-12.md 「진입·이동」).
- * 보충 업무(요청 · 진행 · 도착 대기)만 둔다 — 자동 보충의 실행 시각 · 실행 결과 · 관리 품목은 「자동 보충 설정」 탭이다
- * (사용자 지시 2026-12-09). 옛 관리 품목 보기 주소는 그 탭으로 넘긴다.
+ *
+ * 요청 · 진행 · 도착 대기 세 보기를 창고 보충 요청 목록 하나로 합쳤다(사용자 결정 2026-12-09) — 입고 관리 짜임:
+ * 위 조회 상자(생산 창고 · 품목 · 기간 · 구분 · 상태 · 도착 대기만), 왼쪽 요청 목록, 오른쪽 고른 요청 상세. 작성은 목록 제목 줄
+ * [+ 보충 요청]이 오른쪽 칸에 연다. 공장 · 조건 · 쪽 · 고른 요청(`id`) · 작성 중(`new`)은 주소가 갖는다.
+ * 자동 보충의 실행 시각 · 실행 결과 · 관리 품목은 「자동 보충 설정」 탭이다.
  */
 export const ProductionWarehouseReplenishmentScreen = () => {
   const navigate = useNavigate();
   /* 쪽 크기(10 · 20 · 50)는 주소 `size` — 기본 50건은 적지 않고, 바꾸면 첫 쪽으로 간다(품질 화면과 같다 · #360). */
   const { searchParams, setSearchParams, pageSize, changePageSize, pageSizes } =
     usePageSizeSearchParams(PAGE_SIZE);
-  const sizeProps = { pageSize, pageSizes, onPageSize: (size: number) => changePageSize(size) };
   const state: ScreenState = {
-    view: readView(searchParams),
     plant: readPlant(searchParams),
-    progress: readProgress(searchParams),
-    arrival: readArrival(searchParams),
+    filters: readRequestFilters(searchParams),
     page: readPage(searchParams),
     id: readSelectedId(searchParams),
+    creating: readCreating(searchParams),
   };
 
   const plants = usePlants();
@@ -62,44 +62,25 @@ export const ProductionWarehouseReplenishmentScreen = () => {
     plants.data?.[0]?.plantId ??
     null;
   const settings = useSettings(plantId);
-  const counts = useHeaderCounts(plantId);
+  const count = useRequestCount(plantId, state.filters, state.page, pageSize);
   const productionWarehouses = settings.data?.warehouses ?? [];
 
-  const go = (next: Partial<ScreenState>): void => {
-    setSearchParams(toSearchParams({ ...state, page: 1, id: null, ...next }));
+  const update = (next: Partial<ScreenState>): void => {
+    setSearchParams(toSearchParams({ ...state, ...next }));
   };
-  const showView = (view: ReplenishmentView, id: number | null = null): void => go({ view, id });
 
-  const active = counts.data?.active ?? 0;
-  const arrivals = counts.data?.arrivals ?? 0;
-
-  /*
-   * 보기 전환은 조회 상자 맨 앞 칸(사용자 지시 2026-12-06 「필터 카드로」) — 예전엔 탭 막대 오른쪽에 공장 · 오늘 날짜와 함께 있었다.
-   * 공장 선택 · 날짜는 뺐다: 공장은 주소 `plant` 또는 첫 공장을 쓴다.
-   */
-  const viewSwitch = (
-    <div className="field-cell replenishment-view-switch">
-      <span className="field-label" aria-hidden="true">
-        {t.views.label}
-      </span>
-      <Segmented
-        label={t.views.label}
-        options={[
-          { value: 'request', label: t.views.request },
-          {
-            value: 'progress',
-            label: active > 0 ? t.views.progressCount(active) : t.views.progress,
-          },
-          {
-            value: 'arrival',
-            label: arrivals > 0 ? t.views.arrivalCount(arrivals) : t.views.arrival,
-          },
-        ]}
-        value={state.view}
-        onChange={(view: ReplenishmentView) => showView(view)}
-      />
-    </div>
-  );
+  /* 옛 관리 품목 보기 주소(`?view=items`) — 공장 · 관리 품목 조건을 들고 자동 보충 설정 탭으로 넘긴다. */
+  if (searchParams.get('view') === ITEMS_VIEW_PARAM) {
+    const moved = new URLSearchParams(searchParams);
+    moved.delete('view');
+    const query = moved.toString();
+    return (
+      <Navigate replace to={query === '' ? AUTO_SETTINGS_PATH : `${AUTO_SETTINGS_PATH}?${query}`} />
+    );
+  }
+  /* 옛 보기 주소(요청 · 진행 · 도착 대기) — 한 목록의 주소로 바꾼다. */
+  const legacy = readLegacyView(searchParams);
+  if (legacy !== null) return <Navigate replace to={{ search: legacy.toString() }} />;
 
   const body = (): ReactNode => {
     if (plants.isError || settings.isError) {
@@ -124,63 +105,76 @@ export const ProductionWarehouseReplenishmentScreen = () => {
       );
     }
 
-    switch (state.view) {
-      case 'progress':
-        return (
-          <ProgressView
-            viewSwitch={viewSwitch}
-            plantId={plantId}
-            productionWarehouses={productionWarehouses}
-            filters={state.progress}
-            page={state.page}
-            selectedId={state.id}
-            onSearch={(progress) => go({ view: 'progress', progress })}
-            onReset={() => go({ view: 'progress', progress: EMPTY_PROGRESS })}
-            onPage={(page) => go({ view: 'progress', page })}
-            {...sizeProps}
-            /* 고른 줄을 한 번 더 누르면 고르기를 푼다(사용자 지시 2026-11-27 · #360). */
-            onSelect={(id) =>
-              setSearchParams(
-                toSearchParams({ ...state, view: 'progress', id: id === state.id ? null : id }),
-              )
-            }
-          />
-        );
-      case 'arrival':
-        return (
-          <ArrivalView
-            viewSwitch={viewSwitch}
-            plantId={plantId}
-            productionWarehouses={productionWarehouses}
-            filters={state.arrival}
-            page={state.page}
-            onSearch={(arrival) => go({ view: 'arrival', arrival })}
-            onReset={() => go({ view: 'arrival', arrival: EMPTY_ARRIVAL })}
-            onPage={(page) => go({ view: 'arrival', page })}
-            {...sizeProps}
-          />
-        );
-      default:
-        return (
-          <RequestView
-            viewSwitch={viewSwitch}
-            plantId={plantId}
-            productionWarehouses={productionWarehouses}
-            onShowProgress={(id) => showView('progress', id)}
-          />
-        );
-    }
-  };
-
-  /* 옛 관리 품목 보기 주소(`?view=items`) — 공장 · 관리 품목 조건을 들고 자동 보충 설정 탭으로 넘긴다. */
-  if (searchParams.get('view') === ITEMS_VIEW_PARAM) {
-    const moved = new URLSearchParams(searchParams);
-    moved.delete('view');
-    const query = moved.toString();
     return (
-      <Navigate replace to={query === '' ? AUTO_SETTINGS_PATH : `${AUTO_SETTINGS_PATH}?${query}`} />
+      <BoardFrame
+        splitKey="omf-mes:replenishment:split"
+        /* 오른쪽 상세(요청 줄 · 출고 전표)와 작성 양식이 열이 많아 목록은 좁게 시작한다. */
+        initialRatio={0.42}
+        splitter={{
+          label: hub.splitter,
+          collapseLabel: hub.listCollapse,
+          expandLabel: hub.listExpand,
+        }}
+        above={{
+          label: tp.filters.label,
+          content: (
+            <div className="pane po-board-filter">
+              <RequestFilterBar
+                productionWarehouses={productionWarehouses}
+                filters={state.filters}
+                /* 조건을 바꾸면 첫 쪽으로 — 고른 요청 · 작성 중인 양식은 그대로 둔다([조회]가 열린 상세도 새로 받는다). */
+                onSearch={(filters) => update({ filters, page: 1 })}
+              />
+            </div>
+          ),
+        }}
+        list={{
+          label: tp.listLabel,
+          count,
+          action: (
+            <ListAddButton
+              label={tp.addTarget}
+              onClick={() => update({ id: null, creating: true })}
+            />
+          ),
+          content: (
+            <RequestList
+              plantId={plantId}
+              productionWarehouses={productionWarehouses}
+              filters={state.filters}
+              page={state.page}
+              onPage={(page) => update({ page })}
+              pageSize={pageSize}
+              pageSizes={pageSizes}
+              onPageSize={(size) => changePageSize(size)}
+              selectedId={state.id}
+              onPick={(id) => update({ id, creating: false })}
+              /* 고른 줄을 한 번 더 누르면 고르기를 푼다(사용자 지시 2026-11-27 · #360). */
+              onUnpick={() => update({ id: null })}
+            />
+          ),
+        }}
+        detail={{
+          label: state.creating ? t.request.title : t.detail.label,
+          content: state.creating ? (
+            <RequestForm
+              plantId={plantId}
+              productionWarehouses={productionWarehouses}
+              onCancel={() => update({ creating: false })}
+              onShowRequest={(id) => update({ page: 1, id, creating: false })}
+            />
+          ) : (
+            <DetailPane
+              plantId={plantId}
+              requestId={state.id}
+              productionWarehouses={productionWarehouses}
+            />
+          ),
+          openKey: state.creating ? 'new' : state.id === null ? null : String(state.id),
+        }}
+      />
     );
-  }
+  };
 
   return (
     <>

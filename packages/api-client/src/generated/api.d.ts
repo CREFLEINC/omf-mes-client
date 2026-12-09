@@ -20133,6 +20133,8 @@ export interface paths {
           replenishmentStatus?: (
             'DISPATCHED' | 'IN_PROGRESS' | 'COMPLETED' | 'REMAINDER_CLOSED' | 'CANCELLED'
           )[];
+          /** @description 참이면 생산 창고가 아직 받지 않은(수령 기록 없는) POSTED 출고가 있는 창고 보충 요청만 — 생산 창고 보충의 「도착 대기만」. 서버 요청 중(2026-12-09). */
+          hasUnreceivedIssue?: boolean;
           /** @description 출고 완료일(issueCompletedDate) 정렬 — desc 최신순 · asc 오래된순. 출고 완료일이 없는 요청은 방향과 상관없이 맨 뒤, 같은 날은 materialIssueRequestId 역순. 없으면 지금처럼 materialIssueRequestId 역순. 근거: 피처 021 FR-023a · omf-all-around#374 */
           sort?: 'issueCompletedDate,desc' | 'issueCompletedDate,asc';
           /** @description 출고 완료일(issueCompletedDate)이 이 날인 요청만 — 목록 칸 issueCompletedDate 와 같은 규칙. 없으면 거르지 않는다. 근거: 피처 021 FR-023b · omf-all-around#374 */
