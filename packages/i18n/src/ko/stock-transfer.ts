@@ -136,7 +136,6 @@ export const stockTransfer = {
     samePlace: (no: number) => `이미 이 위치에 있는 자재입니다 (No ${String(no)})`,
     /** 도착 위치를 정한 뒤 스캔한 자재가 이미 그 위치에 있다 — 목록에 넣지 않는다. */
     alreadyThere: '이미 도착 위치에 있는 자재입니다',
-    unknownStatus: (no: number) => `재고 상태를 확인할 수 없는 자재입니다 (No ${String(no)})`,
     /** 위치 이동은 이 PDA 에 지정된 창고 안에서만 한다(사용자 결정 2026-12-09). 창고가 지정되지 않은 PDA 도 여기 든다. */
     notMyWarehouse: '다른 창고의 자재는 위치를 옮길 수 없습니다',
     notMyWarehouseWhy: '위치 이동은 이 기기에 지정된 창고 안에서만 할 수 있습니다.',

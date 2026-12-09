@@ -22410,7 +22410,7 @@ export interface paths {
     put?: never;
     /**
      * 위치 이동 — 같은 창고 안에서 한 번에 확정
-     * @description 400: 위치가 그 창고의 켜진 위치가 아니거나 출발 = 도착(lines[i].fromLocationId·toLocationId INVALID) · 옮길 수 있는 수량(예약·피킹·보류를 뺀 수량)보다 많음(lines[i].qty NEGATIVE_BALANCE) · HU 에 담긴 재고(lines[i].lotId STATE_LOCKED) · 도착에 켜진 하위가 있음(STATE_LOCKED, 화면 오류)
+     * @description 세션 또는 MOBILE 단말(기기 토큰 + X-Worker-No + Idempotency-Key)이 부른다. 단말은 «자기에게 지정된 창고» 안에서만 옮긴다 — 창고가 지정되지 않은 단말이거나 본문 창고가 그 창고가 아니면 401(사용자 결정 2026-12-09). 줄의 품질·재고 상태를 안 보내면 서버가 출발 위치의 그 LOT 잔고에서 읽는다. 400: 위치가 그 창고의 켜진 위치가 아니거나 출발 = 도착(lines[i].fromLocationId·toLocationId INVALID) · 출발 위치에 그 LOT 재고가 없음(lines[i].lotId NEGATIVE_BALANCE) · 아직 도착하지 않은 이동 중(IN_TRANSIT) 재고이거나 상태가 다른 잔고가 둘 이상(lines[i].lotId INVALID) · 옮길 수 있는 수량(예약·피킹·보류를 뺀 수량)보다 많음(lines[i].qty NEGATIVE_BALANCE) · 도착에 켜진 하위가 있음(STATE_LOCKED, 화면 오류) · 도착이 지정 품목만 받는 위치(LOCATION_ITEM_RESTRICTED, 화면 오류)
      */
     post: {
       parameters: {
@@ -22418,6 +22418,11 @@ export interface paths {
         header: {
           /** @description 전 쓰기 API 필수. */
           'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /**
+           * @description 관리웹도 같은 오퍼레이션을 부르는 자리에서는 선택이다 — 관리웹은 계정 토큰으로 오므로 서버가 인증 주체에서 행위자를 푼다. 단말 토큰으로 온 요청에 이 헤더가 없으면 서버가 거부한다. 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
+           * @example 100027
+           */
+          'X-Worker-No'?: components['parameters']['WorkerNoOptional'];
         };
         path?: never;
         cookie?: never;
@@ -22446,7 +22451,7 @@ export interface paths {
             'application/json': components['schemas']['ErrorResponse'];
           };
         };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        /** @description 로그인이 필요하다 — 단말은 작업자 사번·멱등 키가 필요하고, 지정된 창고 안에서만 옮긴다 */
         401: {
           headers: {
             [name: string]: unknown;
@@ -61661,10 +61666,16 @@ export interface components {
        * @example 1002
        */
       toLocationId: number;
-      /** @example NORMAL */
-      qualityStatusCode: string;
-      /** @example AVAILABLE */
-      inventoryStatusCode: string;
+      /**
+       * @description 원장에 적힌 품질 상태. 안 보내면 서버가 출발 위치의 그 LOT 잔고에서 읽는다 — 잔고 조회(GET /inventory/balances)의 qualityStatusCode 는 LOT 판정을 따른 화면용 값이라 여기에 그대로 실으면 안 맞을 수 있다
+       * @example NORMAL
+       */
+      qualityStatusCode?: string;
+      /**
+       * @description 원장에 적힌 재고 상태. 안 보내면 서버가 잔고에서 읽는다. 이동 중(IN_TRANSIT) 재고는 옮기지 않는다
+       * @example AVAILABLE
+       */
+      inventoryStatusCode?: string;
       /** @example 10 */
       qty: number;
     };

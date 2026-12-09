@@ -624,19 +624,13 @@ describe('재고 이동 화면', () => {
 
     expect(new URL(sent.url).pathname).toBe('/logistics/location-moves');
     expect(sent.headers.get('X-Worker-No')).toBe('100028');
-    expect(await sent.json()).toMatchObject({
-      warehouseId: 1003,
-      lines: [
-        {
-          lotId: 8001,
-          fromLocationId: 3001,
-          toLocationId: 3005,
-          qualityStatusCode: 'NORMAL',
-          inventoryStatusCode: 'AVAILABLE',
-          qty: 120,
-        },
-      ],
-    });
+    const body = (await sent.json()) as { warehouseId: number; lines: unknown[] };
+
+    expect(body.warehouseId).toBe(1003);
+    /* 줄에 품질 · 재고 상태를 싣지 않는다 — 서버가 잔고에서 읽는다(omf-mes-server#1316). 실으면 재고를 못 찾는다. */
+    expect(body.lines).toEqual([
+      { lotId: 8001, fromLocationId: 3001, toLocationId: 3005, qty: 120 },
+    ]);
   });
 
   /* 도착 창고를 고르지 않았어도, 자재가 있는 창고의 위치 라벨을 스캔하면 그 창고 안 위치 이동이다. */

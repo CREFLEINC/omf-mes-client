@@ -161,13 +161,7 @@ describe('같은 창고 안 이동', () => {
 
 describe('같은 창고 안 위치 이동', () => {
   const now = new Date('2026-09-07T09:12:00+09:00');
-  const known = (overrides: Partial<DraftLine> = {}) =>
-    line({
-      qty: '80',
-      qualityStatusCode: 'NORMAL',
-      inventoryStatusCode: 'AVAILABLE',
-      ...overrides,
-    });
+  const known = (overrides: Partial<DraftLine> = {}) => line({ qty: '80', ...overrides });
 
   it('도착 위치가 없으면 옮길 수 없다', () => {
     expect(canMove([known()], null, true, 0)).toBe(false);
@@ -180,11 +174,6 @@ describe('같은 창고 안 위치 이동', () => {
 
     expect(moveProblemOf(lines, 3005)).toEqual({ kind: 'samePlace', at: 1 });
     expect(canMove(lines, 3005, true, 0)).toBe(false);
-  });
-
-  /* 위치 이동은 재고의 상태를 그대로 싣는다. 모르면 어느 재고를 옮기는지 적을 수 없다. */
-  it('재고 상태를 모르는 자재는 옮길 수 없다', () => {
-    expect(moveProblemOf([line({ qty: '80' })], 3005)).toEqual({ kind: 'unknownStatus', at: 0 });
   });
 
   it('아직 전송되지 않은 이동이 있는 LOT 은 또 옮길 수 없다', () => {
@@ -212,8 +201,6 @@ describe('같은 창고 안 위치 이동', () => {
           lotId: 8001,
           fromLocationId: 3001,
           toLocationId: 3005,
-          qualityStatusCode: 'NORMAL',
-          inventoryStatusCode: 'AVAILABLE',
           qty: 80,
         },
       ],

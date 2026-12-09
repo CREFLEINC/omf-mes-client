@@ -328,8 +328,6 @@ export const StockTransferScreen = () => {
               businessUnitId,
               onHandQty: at.onHandQty,
               held: lot.held === true,
-              qualityStatusCode: at.qualityStatusCode ?? null,
-              inventoryStatusCode: at.inventoryStatusCode ?? null,
               /* 재고 전량으로 채워 둔다 — 덜 옮길 때만 고친다(사용자 결정 2026-11-20). */
               qty: String(at.onHandQty),
             },
@@ -924,18 +922,11 @@ export const StockTransferScreen = () => {
         </AlertBanner>
       ) : null}
       {/*
-       * 옮길 수 없는 자재가 목록에 남아 있다 — 몇 번 자재인지 말한다. 이미 그 위치에 있는 자재는 스캔할 때 걸러
-       * 여기까지 오지 않는다. 남는 것은 재고 상태를 모르는 자재다.
+       * 도착 위치에 이미 있는 자재가 목록에 남아 있다 — 몇 번 자재인지 말한다. 스캔할 때 거르므로 보통은 여기까지
+       * 오지 않는다. 거르지 못하고 남았을 때 보내기 전에 막는 마지막 방어다.
        */}
       {moveProblem === null ? null : (
-        <AlertBanner
-          variant="error"
-          title={
-            moveProblem.kind === 'samePlace'
-              ? t.move.samePlace(moveProblem.at + 1)
-              : t.move.unknownStatus(moveProblem.at + 1)
-          }
-        />
+        <AlertBanner variant="error" title={t.move.samePlace(moveProblem.at + 1)} />
       )}
       {/* 헤더는 출발 창고를 하나만 받는다. 섞으면 없는 자리에서 빼는 것이 된다. */}
       {mixed ? <AlertBanner variant="error" title={t.from.mixedWarehouse} /> : null}

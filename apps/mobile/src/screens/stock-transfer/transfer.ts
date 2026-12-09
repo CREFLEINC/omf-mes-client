@@ -51,12 +51,6 @@ export interface DraftLine {
   businessUnitId: number;
   onHandQty: number;
   held: boolean;
-  /**
-   * 이 재고의 품질 · 재고 상태. 같은 창고 안 위치 이동은 상태를 바꾸지 않고 그대로 싣는다(창고 이동은 싣지 않는다).
-   * 잔고가 주지 않으면 null — 그 줄로는 위치 이동을 만들지 않는다.
-   */
-  qualityStatusCode?: string | null;
-  inventoryStatusCode?: string | null;
   qty: string;
 }
 
@@ -73,7 +67,6 @@ export interface BalanceRow {
   warehouseId?: number | null;
   businessUnitId?: number | null;
   inventoryStatusCode?: string | null;
-  qualityStatusCode?: string | null;
 }
 
 /**
@@ -209,34 +202,19 @@ export const canShip = (lines: DraftLine[], hasWorker: boolean, queuedShips: num
   return entered.length > 0 && entered.every((line) => qtyProblemOf(line) === null);
 };
 
-/** 위치 이동에 싣는 상태를 아는 줄인가. */
-const hasStatus = (line: DraftLine): boolean =>
-  typeof line.qualityStatusCode === 'string' && typeof line.inventoryStatusCode === 'string';
-
-export type MoveProblem = 'samePlace' | 'unknownStatus';
-
 /**
  * 이 위치로 옮길 수 없는 까닭 — 없으면 null.
  *
- * 이미 그 위치에 있는 재고는 옮길 것이 없다(서버도 출발 = 도착을 받지 않는다). 상태를 모르는 줄은 어느 재고를
- * 옮기는지 적을 수 없다.
+ * 이미 그 위치에 있는 재고는 옮길 것이 없다(서버도 출발 = 도착을 받지 않는다).
  */
 export const moveProblemOf = (
   lines: DraftLine[],
   toLocationId: number,
-): { kind: MoveProblem; at: number } | null => {
+): { kind: 'samePlace'; at: number } | null => {
   const entered = filled(lines);
   const same = entered.findIndex((line) => line.fromLocationId === toLocationId);
 
-  if (same !== -1) {
-    return { kind: 'samePlace', at: lines.indexOf(entered[same] as DraftLine) };
-  }
-
-  const unknown = entered.findIndex((line) => !hasStatus(line));
-
-  return unknown === -1
-    ? null
-    : { kind: 'unknownStatus', at: lines.indexOf(entered[unknown] as DraftLine) };
+  return same === -1 ? null : { kind: 'samePlace', at: lines.indexOf(entered[same] as DraftLine) };
 };
 
 /**
@@ -376,7 +354,10 @@ export const toShipDraft = (
 /**
  * 같은 창고 안 위치 이동을 만든다.
  *
- * 반출 · 도착으로 나뉘지 않는다 - 받는 쪽이 따로 없어 한 번에 끝난다. 품질 · 재고 상태는 바꾸지 않고 그대로 싣는다.
+ * 반출 · 도착으로 나뉘지 않는다 - 받는 쪽이 따로 없어 한 번에 끝난다.
+ *
+ * 줄에 품질 · 재고 상태를 싣지 않는다(omf-mes-server#1316) - 안 실으면 서버가 출발 위치의 그 LOT 잔고에서 읽어
+ * 상태를 그대로 옮긴다. 잔고 조회의 품질 상태는 LOT 판정을 따른 화면용 값이라, 실으면 서버가 재고를 못 찾는다.
  */
 export const toMoveDraft = (
   warehouseId: number,
@@ -394,8 +375,6 @@ export const toMoveDraft = (
       lotId: line.lotId,
       fromLocationId: line.fromLocationId,
       toLocationId: to.locationId,
-      qualityStatusCode: line.qualityStatusCode ?? '',
-      inventoryStatusCode: line.inventoryStatusCode ?? '',
       qty: Number(line.qty.trim()),
     })),
   };
