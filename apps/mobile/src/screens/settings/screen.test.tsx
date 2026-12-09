@@ -163,11 +163,11 @@ describe('기기 등록 해제', () => {
     await user.click(screen.getByRole('button', { name: '기기 등록 해제' }));
 
     /* 닫힌 창의 본문도 DOM 에 남는다 - 창 안에서 재야 열렸는지가 갈린다. */
-    const dialog = within(
-      await screen.findByRole('dialog', { name: '기기 등록을 해제할 수 없습니다' }),
-    );
+    const panel = await screen.findByRole('dialog', { name: '기기 등록을 해제할 수 없습니다' });
+    const dialog = within(panel);
     expect(dialog.getByText('보내지 못한 기록 2건이 남아 있습니다')).toBeInTheDocument();
-    expect(dialog.getByText(/모두 보내고/u)).toBeInTheDocument();
+    /* 안내는 낱말마다 조각으로 그려진다 - 글자 전체로 잰다. */
+    expect(panel).toHaveTextContent('전송 대기 기록은 모두 보내고');
     expect(dialog.queryByRole('button', { name: '등록 해제' })).not.toBeInTheDocument();
 
     await user.click(dialog.getByRole('button', { name: '닫기' }));
@@ -494,12 +494,13 @@ describe('기기 등록 해제', () => {
     await user.click(screen.getByRole('button', { name: '기기 등록 해제' }));
 
     const dialog = await screen.findByRole('dialog');
-    const notice = await within(dialog).findByText(/다시 시도해 주세요/u);
-    const box = notice.closest('.device-unregister__body');
+    const warning = await within(dialog).findByText('보내지 못한 기록 1건이 남아 있습니다');
+    const box = warning.closest('.device-unregister__body');
 
     expect(box).not.toBeNull();
-    expect(box?.contains(within(dialog).getByText('보내지 못한 기록 1건이 남아 있습니다'))).toBe(
-      true,
+    /* 안내는 낱말마다 조각으로 그려진다 - 글자 전체로 잰다. */
+    expect(box?.querySelector('.device-unregister__notice')).toHaveTextContent(
+      '다시 시도해 주세요',
     );
   });
 
@@ -552,16 +553,16 @@ describe('기기 등록 해제 - 기기 코드 입력', () => {
     await screen.findByText('SYN-TERM-01');
     await user.click(screen.getByRole('button', { name: '기기 등록 해제' }));
 
-    return within(await screen.findByRole('dialog', { name: '기기 등록을 해제하시겠습니까?' }));
+    return screen.findByRole('dialog', { name: '기기 등록을 해제하시겠습니까?' });
   };
 
   it('기기 코드를 입력하기 전에는 [등록 해제]가 잠긴다', async () => {
     const user = userEvent.setup();
-    const dialog = await openDialog(user);
+    const panel = await openDialog(user);
+    const dialog = within(panel);
 
-    expect(
-      dialog.getByText('해제하려면 이 기기 코드(SYN-TERM-01)를 입력해 주세요.'),
-    ).toBeInTheDocument();
+    /* 안내는 낱말마다 조각으로 그려지고 코드의 하이픈은 꺾이지 않는 하이픈이 된다. */
+    expect(panel).toHaveTextContent(/해제하려면 이 기기 코드\(SYN.TERM.01\)를 입력해 주세요\./u);
     expect(dialog.getByRole('button', { name: '등록 해제' })).toBeDisabled();
 
     await user.type(dialog.getByRole('textbox', { name: '기기 코드' }), 'SYN-TERM-02');
@@ -573,7 +574,7 @@ describe('기기 등록 해제 - 기기 코드 입력', () => {
   /* 화면 자판은 첫 글자를 제멋대로 올리고 끝에 빈칸을 남긴다. 그것으로 막히면 작업자는 까닭을 모른다. */
   it('코드가 맞으면 풀린다 - 대소문자와 앞뒤 빈칸은 가리지 않는다', async () => {
     const user = userEvent.setup();
-    const dialog = await openDialog(user);
+    const dialog = within(await openDialog(user));
 
     await user.type(dialog.getByRole('textbox', { name: '기기 코드' }), ' syn-term-01 ');
     await user.click(dialog.getByRole('button', { name: '등록 해제' }));
@@ -586,7 +587,7 @@ describe('기기 등록 해제 - 기기 코드 입력', () => {
   /* 닫았다 다시 열었는데 앞서 입력한 코드가 남아 있으면 두 번째는 확인 한 번으로 풀린다. */
   it('창을 다시 열면 입력한 코드를 비운다', async () => {
     const user = userEvent.setup();
-    const dialog = await openDialog(user);
+    const dialog = within(await openDialog(user));
 
     await user.type(dialog.getByRole('textbox', { name: '기기 코드' }), 'SYN-TERM-01');
     await user.click(dialog.getByRole('button', { name: '취소' }));

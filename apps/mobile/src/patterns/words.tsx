@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 
 import { keepHyphens } from './keep-hyphens';
+import './words.css';
 
 /**
  * 품목명 · 공급사명 — 낱말마다 꺾이지 않는 조각으로 그린다. 한글은 음절 사이에서도 꺾여 「검사불 / 필요」가 되는데,

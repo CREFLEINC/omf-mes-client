@@ -19,8 +19,9 @@ export const inboundClose: Translated<typeof ko.inboundClose> = {
     reopenLabel: (itemCode: string, itemName: string) => `Hủy chốt ${itemCode} ${itemName}`,
   },
   closeAllDialog: {
-    title: 'Chốt tất cả mặt hàng đã quét trên thiết bị này?',
-    summary: (items: number, lots: number) => `Chốt ${items} mặt hàng ${lots} LOT.`,
+    title: 'Chốt tất cả mặt hàng đã quét?',
+    summary: (items: number, lots: number) =>
+      `Chốt ${items} mặt hàng ${lots} LOT đã quét trên thiết bị này.`,
     others: (items: number) => `${items} mặt hàng nhận trên thiết bị khác sẽ được giữ nguyên.`,
     body: 'Sau khi chốt không thể nhận thêm hoặc gỡ, mặt hàng cần kiểm tra sẽ tạo yêu cầu IQC.',
     cancel: 'Hủy',

@@ -504,15 +504,23 @@ export const InboundCloseScreen = () => {
             confirmCloseAll(mine);
           }}
         >
-          <p className="inbound-close__text">
-            {[
-              t.closeAllDialog.summary(mine.length, lotsOf(mine)),
-              ...(receiving.length > mine.length
-                ? [t.closeAllDialog.others(receiving.length - mine.length)]
-                : []),
-              t.closeAllDialog.body,
-            ].join(' ')}
-          </p>
+          {/*
+            문장마다 줄을 가른다 - 이어 붙이면 좁은 창에서 무엇을 닫고 무엇이 남는지가 한 덩어리로 읽힌다. 낱말
+            사이에서만 꺾는다(「마감합니 / 다.」가 되지 않게).
+          */}
+          <div className="inbound-close__lines">
+            <p className="inbound-close__text">
+              <Words text={t.closeAllDialog.summary(mine.length, lotsOf(mine))} />
+            </p>
+            {receiving.length > mine.length ? (
+              <p className="inbound-close__text">
+                <Words text={t.closeAllDialog.others(receiving.length - mine.length)} />
+              </p>
+            ) : null}
+            <p className="inbound-close__text">
+              <Words text={t.closeAllDialog.body} />
+            </p>
+          </div>
         </ConfirmDialog>
       ) : null}
 

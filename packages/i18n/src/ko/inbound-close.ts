@@ -42,10 +42,12 @@ export const inboundClose = {
   },
   /** [전체 마감] 확인 창 · 결과. */
   closeAllDialog: {
-    title: '이 기기에서 스캔한 품목을 모두 마감할까요?',
-    summary: (items: number, lots: number) => `${items}품목 ${lots}개를 마감합니다.`,
+    /** 360dp 창 제목은 한 줄에 열여섯 자쯤 들어간다 - 「이 기기에서」는 본문 첫 문장이 말한다. */
+    title: '스캔한 품목을 모두 마감할까요?',
+    summary: (items: number, lots: number) =>
+      `이 기기에서 스캔한 ${items}품목 ${lots}개를 마감합니다.`,
     /** 다른 기기에서 받은 품목이 함께 입하 중일 때 — 그것은 닫지 않는다고 알린다. */
-    others: (items: number) => `다른 기기에서 받은 ${items}품목은 그대로 남습니다.`,
+    others: (items: number) => `다른 기기에서 받은 ${items}품목은 남습니다.`,
     body: '마감하면 더 받거나 해제할 수 없고, 검사가 필요한 품목은 IQC 요청이 생깁니다.',
     cancel: '취소',
     proceed: '전체 마감',

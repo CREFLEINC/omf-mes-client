@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '../../patterns/button';
 import { useDeviceRegistration } from '../../patterns/device-registration';
 import { useOutbox } from '../../patterns/outbox';
+import { Words } from '../../patterns/words';
 import { useWorkerSession } from '../../patterns/worker-session';
 import './unregister.css';
 
@@ -156,7 +157,7 @@ export const UnregisterDevice = ({ trigger, guard }: UnregisterDeviceProps) => {
           서로 붙는다.
         */}
         <div className="device-unregister__body">
-          <p className="device-unregister__notice">{blocked ? t.blocked.notice : t.notice}</p>
+          {blocked ? null : <p className="device-unregister__notice">{t.notice}</p>}
           {!loaded ? <p>{t.counting}</p> : null}
           {/*
             앱바가 둘로 가른 것을 창에서 합치지 않는다. 기다리면 가는 것과 기다려도 가지
@@ -178,10 +179,18 @@ export const UnregisterDevice = ({ trigger, guard }: UnregisterDeviceProps) => {
               }
             />
           ) : null}
+          {/* 막힌 창은 까닭(건수)이 먼저고 할 일이 그 아래다. */}
+          {blocked ? (
+            <p className="device-unregister__notice">
+              <Words text={t.blocked.notice} />
+            </p>
+          ) : null}
           {/* 기록이 없을 때만 닿는다 - 설정에서는 기록이 남아 있으면 위에서 막힌다. */}
           {guard !== undefined && loaded && !blocked && code !== null ? (
             <div className="device-unregister__code">
-              <p>{t.code.prompt(code)}</p>
+              <p>
+                <Words text={t.code.prompt(code)} />
+              </p>
               <TextField
                 aria-label={t.code.label}
                 value={typed}
