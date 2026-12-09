@@ -5,7 +5,6 @@ import { itemText, plannedEquipmentText, qtyNumber, qtyText } from './row-view';
 import type { WorkOrder } from './types';
 
 const t = messages.workStart.list;
-const labels = messages.workStart.selection;
 
 /**
  * 실적 「120 / 500 EA」와 진행 막대(C-21 「진행 / 기준」). 지시를 넘기면 막대가 노랑이다.
@@ -60,6 +59,9 @@ export interface WorkOrderInfoProps {
  * 목록 카드의 정보는 두 줄(사용자 지시 2026-11-19): 「품목 · 공정 · 설비(이 단말과 다를 때만)」, 「계획 시작 · 실적」.
  * 설비는 계획 설비 「이름 (코드)」 — 정해지지 않은 W/O 는 줄을 두지 않고 「설비 미지정」 칩이 말한다.
  * 품목은 계약이 품목명을 주지 않아 코드만 보인다(C-15 계약 대기, PG-28).
+ *
+ * 첫 줄은 이름표 없이 값만 둔다(사용자 결정 2026-12-09) — 380 칸에 「품목 · 공정 · 설비」 이름표까지 넣으면 베트남어 ·
+ * 1024 화면에서 설비가 보이지 않았다. 값 사이는 가는 세로선이 가른다. 둘째 줄은 일시와 수량이 나란해 이름표를 둔다.
  */
 export const WorkOrderInfo = ({
   workOrder,
@@ -70,20 +72,17 @@ export const WorkOrderInfo = ({
   const isSameEquipment =
     terminalEquipmentId !== null && workOrder.plannedEquipmentId === terminalEquipmentId;
   const equipment = isSameEquipment ? null : plannedEquipmentText(workOrder);
+  const processName = (workOrder.processName ?? '').trim();
   const start = listDateTimeText(workOrder.plannedStartAt);
   const progress = <WorkOrderProgress workOrder={workOrder} uom={uom} />;
   const hasProgress = workOrder.progress?.goodQty !== undefined;
 
   return (
     <span className="pu-item-sub ws-item-sub">
-      <span className="ws-line">
-        <span>{labels.item}</span> <b>{itemText(workOrder)}</b>
-        <span>{labels.process}</span> <b>{(workOrder.processName ?? '').trim()}</b>
-        {equipment !== null && (
-          <>
-            <span>{t.equipment}</span> <b title={equipment}>{equipment}</b>
-          </>
-        )}
+      <span className="ws-line ws-vals">
+        <b>{itemText(workOrder)}</b>
+        {processName !== '' && <b>{processName}</b>}
+        {equipment !== null && <b title={equipment}>{equipment}</b>}
       </span>
       <span className="ws-line">
         {start !== null && (

@@ -109,8 +109,6 @@ export const workStart = {
     plannedStart: '계획 시작일시',
     progress: (good: string, order: string, uom: string | null): string =>
       `${good} / ${order}${uom === null ? '' : ` ${uom}`}`,
-    /** 카드의 계획 설비. 「이름 (코드)」 한 줄이고 라벨 「설비」를 붙인다(C-10). */
-    equipment: '설비',
 
     /** 빈 목록은 오류가 아니다. 한 줄 + 할 일(POP 통일 규칙 9). */
     empty: (equipment: string): string => `${equipment}에 배포된 작업지시가 없습니다.`,

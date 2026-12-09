@@ -667,7 +667,8 @@ describe('P-02-01 작업 시작 — 목록 조회 축', () => {
         { ...WORK_ORDER, workOrderId: 8103, workOrderNo: 'SYN-WO-0103' },
       ],
     });
-    const equipmentPair = `${t.list.equipment} 합성 프레스 1호기 (SYN-PRS-01)`;
+    /* 카드 첫 줄은 이름표 없이 값만 둔다(사용자 결정 2026-12-09). */
+    const equipmentPair = '합성 프레스 1호기 (SYN-PRS-01)';
     const card = (workOrderNo: string) =>
       screen.getByRole('button', { name: selectName(workOrderNo) });
 
@@ -680,7 +681,7 @@ describe('P-02-01 작업 시작 — 목록 조회 축', () => {
       within(card(WORK_ORDER.workOrderNo)).queryByText(t.list.unassignedEquipmentBadge),
     ).toBeNull();
     /* 이 단말 설비와 같은 계획 설비는 카드마다 되풀이하지 않는다(사용자 지시 2026-11-19). */
-    expect(card('SYN-WO-0103')).not.toHaveTextContent(t.list.equipment);
+    expect(card('SYN-WO-0103').querySelectorAll('.ws-vals > b')).toHaveLength(1);
 
     await chooseEquipment(user, t.list.allOption);
 
@@ -699,7 +700,7 @@ describe('P-02-01 작업 시작 — 목록 조회 축', () => {
 
     const card = await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) });
     /* 이름을 못 받았으면 코드만 보인다(`named`). */
-    expect(card).toHaveTextContent(`${t.list.equipment} SYN-PRS-01`);
+    expect(within(card).getByText('SYN-PRS-01')).toBeInTheDocument();
   });
 
   /** ⚠ 설비를 모르는 것은 「지시가 없다」와 다른 사실이다. */

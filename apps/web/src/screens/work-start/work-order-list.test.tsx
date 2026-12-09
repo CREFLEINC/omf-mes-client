@@ -149,7 +149,7 @@ describe('P-02-01 작업지시 카드 — T-P-W 카드 정보', () => {
   });
 
   /** 제목 줄과 정보 영역을 나눈다(C-21, 사용자 결정 2026-10-26). */
-  it('제목 줄은 W/O 번호와 오른쪽 끝 상태 칩, 정보 영역은 「라벨 값」 쌍이다', () => {
+  it('제목 줄은 W/O 번호와 오른쪽 끝 상태 칩, 정보 영역은 값 줄과 「라벨 값」 줄이다', () => {
     render(
       <WorkOrderList
         {...base}
@@ -175,19 +175,24 @@ describe('P-02-01 작업지시 카드 — T-P-W 카드 정보', () => {
     expect(chips.lastElementChild).toHaveTextContent(t.status.inProgress);
     expect(within(head).queryByText('SYN-ITEM-01')).toBeNull();
 
-    /* 두 줄: 「품목 · 공정 · 설비」, 「계획 시작 · 실적」 — 라벨은 줄마다 값 앞에 선다(사용자 지시 2026-11-19). */
-    const lines = [...info.querySelectorAll('.ws-line')].map((line) =>
-      [...line.children]
+    /*
+     * 두 줄: 「품목 · 공정 · 설비」, 「계획 시작 · 실적」(사용자 지시 2026-11-19). 첫 줄은 이름표 없이 값만,
+     * 둘째 줄은 라벨이 값 앞에 선다(사용자 결정 2026-12-09).
+     */
+    const [first, second] = [...info.querySelectorAll('.ws-line')];
+    expect([...(first?.children ?? [])].map((el) => [el.tagName, el.textContent])).toEqual([
+      ['B', 'SYN-ITEM-01'],
+      ['B', '합성 사출'],
+      ['B', '합성 프레스 1호기 (SYN-PRS-01)'],
+    ]);
+    expect(
+      [...(second?.children ?? [])]
         .filter((el) => el.tagName === 'SPAN' && !el.classList.contains('ws-prog'))
         .map((el) => el.textContent),
-    );
-    expect(lines).toEqual([
-      [messages.workStart.selection.item, messages.workStart.selection.process, t.equipment],
-      [messages.workStart.selection.plannedStart, t.goodLabel],
-    ]);
+    ).toEqual([t.plannedStart, t.goodLabel]);
     /* 계획 시작은 목록 일시 모양(공장 시각 MM-DD HH:mm — +09:00 08시는 공장 06시)이다. */
-    expect(info).toHaveTextContent(`${messages.workStart.selection.plannedStart} 09-02 06:00`);
-    expect(info).toHaveTextContent(`${t.equipment} 합성 프레스 1호기 (SYN-PRS-01)`);
+    expect(info).toHaveTextContent(`${t.plannedStart} 09-02 06:00`);
+    expect(info).not.toHaveTextContent(messages.workStart.selection.item);
     /* 수량은 「실적 / 지시」 한 쌍과 막대다. 가운뎃점이나 「지시」 글자를 잇지 않는다. */
     expect(within(info).getByText(t.progress('120', '500', 'EA'))).toBeInTheDocument();
     expect(within(info).getByRole('progressbar')).toBeInTheDocument();

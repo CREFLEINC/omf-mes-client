@@ -71,7 +71,6 @@ export const workStart: Translated<typeof ko.workStart> = {
     plannedStart: 'Bắt đầu KH',
     progress: (good: string, order: string, uom: string | null): string =>
       `${good} / ${order}${uom === null ? '' : ` ${uom}`}`,
-    equipment: 'Thiết bị',
 
     empty: (equipment: string): string => `Không có lệnh sản xuất nào phát hành cho ${equipment}.`,
     emptyHint: 'Chọn 「Tất cả thiết bị」 ở mục Thiết bị để xem lệnh của thiết bị khác.',
