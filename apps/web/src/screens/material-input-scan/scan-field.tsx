@@ -136,6 +136,8 @@ export const ScanField = ({
             id={inputId}
             value={value}
             autoComplete="off"
+            /* 커서가 다른 데 있어도 스캐너 입력은 이 칸이 받는다(`patterns/pop-scan-capture`). */
+            data-pop-scan=""
             readOnly={isLocked}
             disabled={lockedText !== undefined}
             placeholder={lockedText}

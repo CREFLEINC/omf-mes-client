@@ -205,6 +205,8 @@ export const PuScanField = ({
             disabled={disabled}
             autoFocus={autoFocus}
             autoComplete="off"
+            /* 커서가 다른 데 있어도 스캐너 입력은 이 칸이 받는다(`patterns/pop-scan-capture`). */
+            data-pop-scan=""
             aria-label={ariaLabel}
             aria-invalid={error !== undefined && error !== null ? true : undefined}
             aria-describedby={error !== undefined && error !== null ? errorId : undefined}
