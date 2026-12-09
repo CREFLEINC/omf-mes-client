@@ -15,10 +15,28 @@ const bootWith = async (languages: readonly string[]) => {
   return import('@omf-mes/i18n');
 };
 
-describe('POP 언어 — 운영체제 표시 언어를 따른다', () => {
+describe('POP 언어 — 설정에서 고른 언어가 먼저, 없으면 운영체제 표시 언어를 따른다', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    window.localStorage.clear();
     document.documentElement.lang = 'ko';
+  });
+
+  /* 사용자 결정 2026-12-09 — 설정 › 단말에서 고른 언어를 이 단말이 기억한다. */
+  it('설정에서 베트남어를 골라 두었으면 한국어 Windows 에서도 베트남어다', async () => {
+    window.localStorage.setItem('omf-mes.shell.locale', 'vi');
+    const { activeLocale, messages, vi: viMessages } = await bootWith(['ko-KR']);
+
+    expect(activeLocale()).toBe('vi');
+    expect(document.documentElement.lang).toBe('vi');
+    expect(messages.workStart).toBe(viMessages.workStart);
+  });
+
+  it('저장된 값이 모르는 언어면 운영체제 표시 언어를 따른다', async () => {
+    window.localStorage.setItem('omf-mes.shell.locale', 'ja');
+    const { activeLocale } = await bootWith(['vi-VN']);
+
+    expect(activeLocale()).toBe('vi');
   });
 
   it('베트남어 Windows 면 POP 화면 문구가 베트남어다', async () => {

@@ -248,6 +248,40 @@ describe('설정 › 단말', () => {
     expect(screen.getByText('SYN-POP-9')).toBeInTheDocument();
   });
 
+  /* 사용자 결정 2026-12-09 — 표시 언어를 설정에서 고른다. 고르면 이 단말이 기억하고 화면을 다시 연다. */
+  it('표시 언어를 고르면 기억해 두고 화면을 다시 연다 — 사번이 있어도 고를 수 있다', async () => {
+    const user = userEvent.setup();
+    const reload = vi.fn();
+    window.localStorage.removeItem('omf-mes.shell.locale');
+    renderWithProviders(
+      withIdentity(
+        { workerNo: '900001' },
+        <TerminalSettings
+          terminalCode="SYN-POP-9"
+          terminalTypeCode="POP"
+          onReRegister={vi.fn()}
+          reload={reload}
+        />,
+      ),
+      { fetch: fetch() },
+    );
+
+    const choice = screen.getByRole('tablist', { name: '언어' });
+    expect(within(choice).getByRole('tab', { name: '한국어' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+
+    /* 지금 언어를 다시 눌러도 화면을 다시 열지 않는다. */
+    await user.click(within(choice).getByRole('tab', { name: '한국어' }));
+    expect(reload).not.toHaveBeenCalled();
+
+    await user.click(within(choice).getByRole('tab', { name: 'Tiếng Việt' }));
+    expect(window.localStorage.getItem('omf-mes.shell.locale')).toBe('vi');
+    expect(reload).toHaveBeenCalledTimes(1);
+    window.localStorage.removeItem('omf-mes.shell.locale');
+  });
+
   it('지금 소속이 외부 창고면 그것도 남긴다 — 무엇이 골라져 있는지 보여야 한다', () => {
     expect(
       selectableWarehouses(WAREHOUSES, 31).map((warehouse) => warehouse.warehouseCode),

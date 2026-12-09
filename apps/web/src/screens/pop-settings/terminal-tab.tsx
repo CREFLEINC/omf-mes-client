@@ -1,13 +1,15 @@
-import { messages, named } from '@omf-mes/i18n';
+import { LOCALES, activeLocale, messages, named, type Locale } from '@omf-mes/i18n';
 import { useState } from 'react';
 
 import { quitPopScreen } from '../../patterns/pop-screen-nav';
 
+import { LOCALE_CHOICE, LOCALE_NAMES, rememberLocale } from '../../patterns/locale-preference';
+import { localizedLabel } from '../../patterns/localized-label';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { usePopRegistration } from '../../patterns/pop-registration';
 import { PopSelect } from '../../patterns/pop-select';
 import { usePopWarehouses, type PopWarehouse } from '../../patterns/pop-terminal-warehouse';
-import { PuButton, PuConfirm, PuKv, PuNote, PuSection } from '../../patterns/pop-uniform';
+import { PuButton, PuConfirm, PuKv, PuNote, PuSection, PuSeg } from '../../patterns/pop-uniform';
 import { ServerSettings } from './server-settings';
 
 const t = messages.popChrome.settingsScreen.terminal;
@@ -53,15 +55,22 @@ export const TerminalTab = () => {
   );
 };
 
+const reloadPage = (): void => {
+  globalThis.location.reload();
+};
+
 /** 단말 탭 본문 — 등록 겹(`usePopRegistration`) 밖에서도 그려 볼 수 있게 값을 받는다. */
 export const TerminalSettings = ({
   terminalCode,
   terminalTypeCode,
   onReRegister,
+  reload = reloadPage,
 }: {
   terminalCode: string | null;
   terminalTypeCode: string | null;
   onReRegister: () => void;
+  /** 언어를 고른 뒤 화면을 다시 세우는 일. 시험에서만 갈아 끼운다(jsdom 은 새로고침을 구현하지 않는다). */
+  reload?: () => void;
 }) => {
   const { terminalId, processes, equipment, workerNo, warehouseId = null } = usePopIdentity();
   const warehouses = usePopWarehouses(terminalId !== null);
@@ -103,6 +112,27 @@ export const TerminalSettings = ({
             },
           ]}
         />
+        {/*
+         * 표시 언어(사용자 결정 2026-12-09) — 전에는 Windows 표시 언어만 따랐다. 고르면 이 단말이 기억하고 화면을 다시
+         * 연다(문구를 모듈이 실릴 때 붙잡으므로 그 자리에서 바꿀 수 없다 — `patterns/locale-preference`).
+         * 사번이 있어도 바꿀 수 있다 — 작업자마다 읽는 언어가 다르다. 언어 이름은 각자 제 언어로 적는다.
+         */}
+        <div className="settings-terminal__locale">
+          <span className="pu-label">{localizedLabel(LOCALE_CHOICE)}</span>
+          <PuSeg<Locale>
+            label={localizedLabel(LOCALE_CHOICE)}
+            value={activeLocale()}
+            options={(Object.keys(LOCALES) as Locale[]).map((locale) => ({
+              value: locale,
+              label: LOCALE_NAMES[locale],
+            }))}
+            onChange={(next) => {
+              if (next === activeLocale()) return;
+              rememberLocale(next);
+              reload();
+            }}
+          />
+        </div>
         <div className="pop-settings__stack">
           <PuButton icon="reset" disabled={isLocked} onClick={onReRegister}>
             {messages.workerAssignment.registration.reRegister}
