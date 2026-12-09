@@ -13,8 +13,8 @@ import type { CloseAdjustment, IssuedLotRow, TransferTargets } from './lines';
  * | W/O 고르기 — 진행 중 · 마감(최종 마감 전) | `GET /production/work-orders?open=true&fieldReturn=true` · `?statusCode=CLOSED&finalized=false&fieldReturn=true` |
  * | 고른 W/O | `GET /production/work-orders/{id}` |
  * | 그 W/O 로 나간 자재 LOT(반납 가능 양) | `GET /production/work-orders/{id}/issued-lots`(`can_return_material`) |
- * | 그 LOT 을 넘겨받을 수 있는 W/O | `GET /production/work-orders/{id}/transfer-targets?lotId=`(서버 #1326) |
- * | 그 W/O 의 넘김(넘긴 것 · 넘겨받은 것) | `GET /production/work-orders/{id}/close-adjustments?workHistory=true&kind=TRANSFER` |
+ * | 그 LOT 을 이관 받을 수 있는 W/O | `GET /production/work-orders/{id}/transfer-targets?lotId=`(서버 #1326) |
+ * | 그 W/O 의 이관(이관한 것 · 이관 받은 것) | `GET /production/work-orders/{id}/close-adjustments?workHistory=true&kind=TRANSFER` |
  */
 
 type WorkOrder = components['schemas']['WorkOrder'];
@@ -117,8 +117,8 @@ export const useFieldReturnLots = (workOrderId: number | null, enabled: boolean)
 };
 
 /**
- * 그 LOT 을 넘겨받을 수 있는 W/O — 같은 라인 · 배포됨 · 최종 마감 전 · 자재 명세에 그 품목이 있는 것(서버가 고른다).
- * 계획 시작이 이른 순. `surplusQty` 는 넘길 수량 칸의 처음 값이다.
+ * 그 LOT 을 이관 받을 수 있는 W/O — 같은 라인 · 배포됨 · 최종 마감 전 · 자재 명세에 그 품목이 있는 것(서버가 고른다).
+ * 계획 시작이 이른 순. `surplusQty` 는 이관할 수량 칸의 처음 값이다.
  */
 export const useTransferTargets = (workOrderId: number, lotId: number) => {
   const { client } = useApiClient();
@@ -135,9 +135,9 @@ export const useTransferTargets = (workOrderId: number, lotId: number) => {
 };
 
 /**
- * 그 W/O 의 넘김 기록 — 넘긴 것과 넘겨받은 것이 함께 온다(취소한 줄 포함). 단말은 `workHistory=true` 로만 읽는다.
+ * 그 W/O 의 이관 기록 — 이관한 것과 이관 받은 것이 함께 온다(취소한 줄 포함). 단말은 `workHistory=true` 로만 읽는다.
  * ⚠ 이 읽기는 단말에 배정된 공정의 W/O 만 열려 있어 반납 단말이 못 읽는 W/O 가 있다 — 못 읽으면 목록 없이 간다
- *    (이 단말이 방금 넘긴 것은 화면이 따로 들고 있다).
+ *    (이 단말이 방금 이관한 것은 화면이 따로 들고 있다).
  */
 export const useFieldReturnTransfers = (workOrderId: number) => {
   const { client } = useApiClient();

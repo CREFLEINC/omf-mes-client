@@ -117,9 +117,9 @@ interface Options {
   rejectClosedList?: boolean;
   /** W/O 단건 읽기를 401 로 거절한다. */
   rejectWorkOrder?: boolean;
-  /** 넘겨받을 수 있는 W/O 조회 응답(`transfer-targets`). */
+  /** 이관 받을 수 있는 W/O 조회 응답(`transfer-targets`). */
   targets?: TransferTargets;
-  /** 넘김 기록 읽기 응답 — 주지 않으면 401(단말 읽기 범위 밖)이다. */
+  /** 이관 기록 읽기 응답 — 주지 않으면 401(단말 읽기 범위 밖)이다. */
   transfers?: CloseAdjustment[];
   /** 이 단말의 코드 — 기록의 단말 코드와 같아야 [취소] 가 붙는다. */
   terminalCode?: string;
@@ -466,25 +466,25 @@ describe('P-02-16 반납 처리 화면', () => {
 });
 
 /*
- * 넘김(서버 #1325 · #1326 · 사용자 결정 2026-12-10) — 라인에 남은 자재 LOT 을 같은 라인의 다음 작업지시로 넘긴다.
+ * 이관(서버 #1325 · #1326 · 사용자 결정 2026-12-10) — 라인에 남은 자재 LOT 을 같은 라인의 다음 작업지시로 이관한다.
  */
 const tt = t.transfer;
 
-describe('넘김 — 순수 판정', () => {
-  it('넘겨받은 LOT 도 이 작업지시의 LOT 이고, 반납 가능 = 출고 + 넘겨받음 − 넘김 − 현장 반납 − 폐기', () => {
+describe('이관 — 순수 판정', () => {
+  it('이관 받은 LOT 도 이 작업지시의 LOT 이고, 반납 가능 = 출고 + 이관 받음 − 이관 보냄 − 현장 반납 − 폐기', () => {
     const received = lot({ lotId: 40, lotNo: 'SYN-A-LOT4', issuedQty: 0, transferredInQty: 12 });
     expect(issuedLotsOf([received]).map((row) => row.lotNo)).toEqual(['SYN-A-LOT4']);
     expect(returnableOf(received)).toBe(12);
     expect(returnableOf(lot({ transferredOutQty: 20, fieldReturnQty: 5 }))).toBe(75);
   });
 
-  it('LOT 하나는 한 곳으로만 — 남은 양이 있고 아직 넘기지 않은 LOT 만 넘길 수 있다', () => {
+  it('LOT 하나는 한 곳으로만 — 남은 양이 있고 아직 이관하지 않은 LOT 만 이관할 수 있다', () => {
     expect(canTransfer(lot())).toBe(true);
     expect(canTransfer(lot({ transferredOutQty: 20, remainingQty: 80 }))).toBe(false);
     expect(canTransfer(lot({ remainingQty: 0 }))).toBe(false);
   });
 
-  it('넘길 수량의 처음 값 — 계산상 남는 양, LOT 의 남은 양이 더 적으면 그 값, 모르면 빈칸', () => {
+  it('이관할 수량의 처음 값 — 계산상 남는 양, LOT 의 남은 양이 더 적으면 그 값, 모르면 빈칸', () => {
     expect(defaultTransferQtyText(20, 100)).toBe('20');
     expect(defaultTransferQtyText(2.184, 8)).toBe('2.184');
     expect(defaultTransferQtyText(120, 100)).toBe('100');
@@ -492,7 +492,7 @@ describe('넘김 — 순수 판정', () => {
     expect(defaultTransferQtyText(0, 100)).toBe('');
   });
 
-  it('받은 넘김은 toWorkOrderId 가 조회한 작업지시다 — 취소는 이 단말이 넘긴 줄에만, 취소된 줄은 뺀다', () => {
+  it('받은 이관은 toWorkOrderId 가 조회한 작업지시다 — 취소는 이 단말이 이관한 줄에만, 취소된 줄은 뺀다', () => {
     const lines = transferLinesOf(
       [
         transfer(),
@@ -519,12 +519,12 @@ describe('넘김 — 순수 판정', () => {
   });
 });
 
-describe('P-02-16 반납 처리 화면 — 다음 작업지시로 넘기기', () => {
+describe('P-02-16 반납 처리 화면 — 다음 작업지시로 이관', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('LOT 을 고르면 [다음 작업지시로 넘기기] 가 켜지고, 받을 작업지시가 하나면 골라 두고 남는 양을 채워 둔다', async () => {
+  it('LOT 을 고르면 [다음 작업지시로 이관] 이 켜지고, 받을 작업지시가 하나면 골라 두고 남는 양을 채워 둔다', async () => {
     const user = userEvent.setup();
     const { posts, targetQueries } = render({
       targets: { surplusQty: 20, uomCode: 'EA', items: [target()] },
@@ -544,14 +544,14 @@ describe('P-02-16 반납 처리 화면 — 다음 작업지시로 넘기기', ()
     expect(posts[0]?.headers.get('X-Worker-No')).toBe(WORKER);
     expect(posts[0]?.headers.get('Idempotency-Key')).toBeTruthy();
     expect(await screen.findByText(tt.done('SYN-A-LOT2', '20 EA', 'SYN-WO-12'))).toBeTruthy();
-    /* 서버 기록을 못 읽는 단말이어도 방금 넘긴 줄은 남고, 그 줄에 [취소] 가 붙는다. */
+    /* 서버 기록을 못 읽는 단말이어도 방금 이관한 줄은 남고, 그 줄에 [취소] 가 붙는다. */
     const mine = await screen.findByRole('region', { name: tt.listTitle });
     expect(within(mine).getByText(tt.toWorkOrder('SYN-WO-12'))).toBeTruthy();
     expect(within(mine).getByRole('button', { name: tt.cancelOf('SYN-A-LOT2') })).toBeTruthy();
     expect(await screen.findByText('반납 가능 80 EA')).toBeTruthy();
   });
 
-  it('받을 작업지시가 여럿이면 고르기 전에는 [넘기기] 가 꺼져 있고, 수량은 고쳐 적을 수 있다', async () => {
+  it('받을 작업지시가 여럿이면 고르기 전에는 [이관] 이 꺼져 있고, 수량은 고쳐 적을 수 있다', async () => {
     const user = userEvent.setup();
     const { posts } = render({
       targets: {
@@ -590,7 +590,7 @@ describe('P-02-16 반납 처리 화면 — 다음 작업지시로 넘기기', ()
     expect(posts).toHaveLength(0);
   });
 
-  it('넘겨받을 작업지시가 없으면 빈 안내를 보이고 [넘기기] 는 꺼져 있다', async () => {
+  it('이관 받을 작업지시가 없으면 빈 안내를 보이고 [이관] 은 꺼져 있다', async () => {
     const user = userEvent.setup();
     render({ targets: { surplusQty: 20, uomCode: 'EA', items: [] } });
     await screen.findByRole('list', { name: t.lotsTitle });
@@ -600,13 +600,13 @@ describe('P-02-16 반납 처리 화면 — 다음 작업지시로 넘기기', ()
     expect(screen.getByRole('button', { name: tt.submit })).toBeDisabled();
   });
 
-  it('서버가 거절하면 그 문구를 그대로 보이고 넘기기 단계에 머문다', async () => {
+  it('서버가 거절하면 그 문구를 그대로 보이고 이관 단계에 머문다', async () => {
     const user = userEvent.setup();
     render({
       targets: { surplusQty: 20, uomCode: 'EA', items: [target()] },
       reject: {
         status: 409,
-        body: { code: 'ALREADY_TRANSFERRED', message: '이미 다른 작업지시로 넘긴 LOT 입니다.' },
+        body: { code: 'ALREADY_TRANSFERRED', message: '이미 다른 작업지시로 이관한 LOT 입니다.' },
       },
     });
     await screen.findByRole('list', { name: t.lotsTitle });
@@ -614,21 +614,21 @@ describe('P-02-16 반납 처리 화면 — 다음 작업지시로 넘기기', ()
     await user.click(screen.getByRole('button', { name: tt.open }));
     await screen.findByRole('list', { name: tt.title });
     await user.click(screen.getByRole('button', { name: tt.submit }));
-    expect(await screen.findByText(/이미 다른 작업지시로 넘긴 LOT 입니다\./)).toBeTruthy();
+    expect(await screen.findByText(/이미 다른 작업지시로 이관한 LOT 입니다\./)).toBeTruthy();
     expect(screen.getByRole('list', { name: tt.title })).toBeTruthy();
   });
 
-  it('이미 넘긴 LOT 은 다시 넘길 수 없다 — 단추가 꺼져 있고 줄에 넘긴 양이 보인다', async () => {
+  it('이미 이관한 LOT 은 다시 이관할 수 없다 — 단추가 꺼져 있고 줄에 이관한 양이 보인다', async () => {
     const user = userEvent.setup();
     render({ lots: [lot({ transferredOutQty: 20, remainingQty: 80 })], transfers: [transfer()] });
     const list = await screen.findByRole('list', { name: t.lotsTitle });
     expect(within(list).getByText('반납 가능 80 EA')).toBeTruthy();
-    expect(within(list).getByText(/넘김 20/)).toBeTruthy();
+    expect(within(list).getByText(/이관 보냄 20/)).toBeTruthy();
     await scan(user, 'SYN-A-LOT2');
     expect(screen.getByRole('button', { name: tt.open })).toBeDisabled();
   });
 
-  it('넘김 목록 — 넘긴 것과 넘겨받은 것을 함께 보이고, 이 단말이 넘긴 줄만 취소한다', async () => {
+  it('이관 목록 — 이관한 것과 이관 받은 것을 함께 보이고, 이 단말이 이관한 줄만 취소한다', async () => {
     const user = userEvent.setup();
     const { posts } = render({
       lots: [
@@ -667,7 +667,7 @@ describe('P-02-16 반납 처리 화면 — 다음 작업지시로 넘기기', ()
     expect(await screen.findByText(tt.cancelled('SYN-A-LOT2'))).toBeTruthy();
   });
 
-  it('다른 단말이 넘긴 줄에는 [취소] 가 없다', async () => {
+  it('다른 단말이 이관한 줄에는 [취소] 가 없다', async () => {
     render({
       lots: [lot({ transferredOutQty: 20, remainingQty: 80 })],
       transfers: [transfer({ terminalCode: 'SYN-POP-9' })],

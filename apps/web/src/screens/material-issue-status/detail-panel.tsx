@@ -362,8 +362,8 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
      */
     const showIncoming = lines.some((line) => (line.incomingQty ?? 0) > 0);
     /*
-     * 「넘겨받음」 — 이 작업지시가 같은 라인의 앞 작업지시에서 넘겨받은 양(서버 `transferredInQty` · 사용자 결정 2026-12-10).
-     * 요청 수량은 소요 전량 그대로이고, 창고가 더 내보낼 양만 이만큼 준다. 넘겨받은 것이 있는 요청에만 칸을 낸다.
+     * 「이관 받음」 — 이 작업지시가 같은 라인의 앞 작업지시에서 이관 받은 양(서버 `transferredInQty` · 사용자 결정 2026-12-10).
+     * 요청 수량은 소요 전량 그대로이고, 창고가 더 내보낼 양만 이만큼 준다. 이관 받은 것이 있는 요청에만 칸을 낸다.
      */
     const showTransferredIn = lines.some((line) => (line.transferredInQty ?? 0) > 0);
 

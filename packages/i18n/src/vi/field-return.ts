@@ -78,7 +78,7 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
   cancelFailed: 'Không hủy bỏ được. Hãy thử lại.',
   workerMissing: 'Hãy xác nhận mã nhân viên rồi đăng ký trả.',
 
-  /* 「넘김」 = `chuyển sang lệnh khác` (vật tư còn lại ở chuyền chuyển cho lệnh kế tiếp, tồn kho không đổi). */
+  /* 「이관」 = `chuyển sang lệnh khác` (vật tư còn lại ở chuyền chuyển cho lệnh kế tiếp, tồn kho không đổi). */
   transfer: {
     open: 'Chuyển sang lệnh kế tiếp',
     title: 'Lệnh sản xuất nhận vật tư',

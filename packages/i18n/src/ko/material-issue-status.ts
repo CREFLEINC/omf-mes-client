@@ -134,8 +134,8 @@ export const materialIssueStatus = {
       outstanding: '미출고',
       /** 생산 창고로 들어오는 중인 양 가운데 이 줄 몫(서버 `incomingQty`) — 자재 창고가 보낸 뒤 생산 창고가 받기 전까지. */
       incoming: '들어오는 중',
-      /** 같은 라인의 앞 작업지시에서 넘겨받은 양(서버 `transferredInQty`) — 창고가 더 내보낼 양이 이만큼 준다. */
-      transferredIn: '넘겨받음',
+      /** 같은 라인의 앞 작업지시에서 이관 받은 양(서버 `transferredInQty`) — 창고가 더 내보낼 양이 이만큼 준다. */
+      transferredIn: '이관 받음',
       shortage: '부족',
       qtyLabel: (item: string): string => `${item} 요청 수량`,
       belowIssued: (item: string, issued: string): string =>

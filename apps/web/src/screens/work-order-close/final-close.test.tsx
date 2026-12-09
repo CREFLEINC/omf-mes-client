@@ -828,7 +828,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     render(api);
     const pane = await openNotFinalized(user);
     expect(await within(pane).findByText('SYN-A')).toBeVisible();
-    /* 넘김이 없는 작업지시 — 「넘겨받음 · 넘김」 칸은 없다(8칸 그대로). */
+    /* 이관이 없는 작업지시 — 「이관 받음 · 이관 보냄」 칸은 없다(8칸 그대로). */
     const { transferredIn, transferredOut, ...baseColumns } = f.columns;
     for (const column of Object.values(baseColumns))
       expect(within(pane).getAllByRole('columnheader', { name: column }).length).toBeGreaterThan(0);
@@ -1164,7 +1164,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(await within(records).findAllByText(f.records.cancelled)).toHaveLength(2);
   });
 
-  it('넘김 — 넘김이 있는 작업지시는 대조표 · LOT 표에 「넘겨받음 · 넘김」 칸, 조정 기록에 넘긴 줄 · 넘겨받은 줄, 넘겨받은 줄 취소는 보낸 작업지시로', async () => {
+  it('이관 — 이관이 있는 작업지시는 대조표 · LOT 표에 「이관 받음 · 이관 보냄」 칸, 조정 기록에 이관한 줄 · 이관 받은 줄, 이관 받은 줄 취소는 보낸 작업지시로', async () => {
     const user = userEvent.setup();
     const api = makeApi();
     api.setPreview(
@@ -1247,9 +1247,9 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(within(received).getByText(f.records.kindReceived)).toBeVisible();
     expect(within(received).getByText('보낸 작업지시 SYN-WO-800')).toBeVisible();
 
-    /* 넘겨받은 줄의 취소 — 기록은 보낸 작업지시(800)의 것이라 그 경로로 보낸다. */
+    /* 이관 받은 줄의 취소 — 기록은 보낸 작업지시(800)의 것이라 그 경로로 보낸다. */
     await user.click(
-      within(received).getByRole('button', { name: 'SYN-B-LOT7 넘겨받음 기록 취소' }),
+      within(received).getByRole('button', { name: 'SYN-B-LOT7 이관 받음 기록 취소' }),
     );
     const ask = await screen.findByRole('alertdialog');
     await user.click(within(ask).getByRole('button', { name: f.adjust.cancelRecord.confirm }));

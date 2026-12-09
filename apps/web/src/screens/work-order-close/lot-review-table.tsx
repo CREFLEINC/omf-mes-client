@@ -25,7 +25,7 @@ export interface LotReviewTableProps {
   lots: readonly IssuedLotRow[];
   /** 자재 투입 스캔 공정 — 「투입」 칸을 둔다(피처 018 FR-014 이름). */
   scanProcess: boolean;
-  /** 넘김이 있는 작업지시 — 출고 옆에 「넘겨받음 · 넘김」 칸을 둔다(대조표와 같이 켜진다). */
+  /** 이관이 있는 작업지시 — 출고 옆에 「이관 받음 · 이관 보냄」 칸을 둔다(대조표와 같이 켜진다). */
   showTransfer: boolean;
   canWrite: boolean;
   onAction: (target: AdjustTarget) => void;

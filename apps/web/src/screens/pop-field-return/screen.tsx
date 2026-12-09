@@ -83,8 +83,8 @@ export const fieldReturnErrorText = (cause: unknown, fallback: string): string =
  *    │ [자재 LOT 스캔]            │ 반납 수량 *                        │
  *    │ 이 작업지시로 나간 자재 LOT │ [  15 ] EA  반납 가능 100 EA       │
  *    │  LOT · 출고 · 반납 · 반납 가능 │ [키패드]                          │
- *    └ 작업 줄: [W/O 바꾸기]          [다음 작업지시로 넘기기] [반납 처리] ┘
- * ③ 다음 작업지시로 넘기기 — 받을 작업지시 · 넘길 수량(`transfer.tsx`)
+ *    └ 작업 줄: [W/O 바꾸기]          [다음 작업지시로 이관] [반납 처리] ┘
+ * ③ 다음 작업지시로 이관 — 받을 작업지시 · 이관할 수량(`transfer.tsx`)
  * ```
  *
  * ⭐ 재고는 움직이지 않는다 — 그 W/O 소모 계산에서만 반납으로 잡힌다. 창고로 가져간 자재는 창고가 019 반납 입고로 받는다.
@@ -215,7 +215,7 @@ interface Registered {
   qtyText: string;
 }
 
-/** ② LOT 스캔 · 수량 · 등록 · 내 등록 취소 · ③ 넘기기로 들어가는 자리. */
+/** ② LOT 스캔 · 수량 · 등록 · 내 등록 취소 · ③ 이관으로 들어가는 자리. */
 const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: () => void }) => {
   const t = words();
   const tt = t.transfer;
@@ -240,11 +240,11 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
   const [selected, setSelected] = useState<IssuedLotRow | null>(null);
   const [qtyText, setQtyText] = useState('');
   const [error, setError] = useState<{ title: string; detail?: string } | null>(null);
-  /* 끝난 일의 알림 한 줄과 덧말 — 반납은 「창고에서 반납 입고」까지 말한다. 넘김은 덧말이 없다(자재가 라인에 그대로 있다). */
+  /* 끝난 일의 알림 한 줄과 덧말 — 반납은 「창고에서 반납 입고」까지 말한다. 이관은 덧말이 없다(자재가 라인에 그대로 있다). */
   const [done, setDone] = useState<{ text: string; detail?: string } | null>(null);
   const [mine, setMine] = useState<Registered[]>([]);
   const [cancelling, setCancelling] = useState<Registered | null>(null);
-  /* ③ 넘기기 — 넘길 LOT 을 들고 있는 동안 그 단계를 그린다. */
+  /* ③ 이관 — 이관할 LOT 을 들고 있는 동안 그 단계를 그린다. */
   const [transferLot, setTransferLot] = useState<IssuedLotRow | null>(null);
   const [sent, setSent] = useState<Transferred[]>([]);
   const [cancellingTransfer, setCancellingTransfer] = useState<TransferLine | null>(null);
@@ -268,8 +268,8 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
     !finalized &&
     !isBusy;
   /*
-   * 이 작업지시의 넘김 — 서버 기록을 읽었으면 그것(넘긴 것 · 넘겨받은 것), 못 읽었으면(단말 읽기 범위 밖) 이 화면에서
-   * 방금 넘긴 것만. 취소는 이 단말이 등록한 넘김에만 둔다.
+   * 이 작업지시의 이관 — 서버 기록을 읽었으면 그것(이관한 것 · 이관 받은 것), 못 읽었으면(단말 읽기 범위 밖) 이 화면에서
+   * 방금 이관한 것만. 취소는 이 단말이 등록한 이관에만 둔다.
    */
   const sentIds = new Set(sent.map((item) => item.adjustmentId));
   const transferLines: TransferLine[] =

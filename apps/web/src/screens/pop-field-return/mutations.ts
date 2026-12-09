@@ -61,7 +61,7 @@ export interface TransferInput {
 }
 
 /**
- * [넘기기] — 넘김 기록 하나(`kind=TRANSFER` · 서버 #1325). 경로의 W/O 가 보내는 쪽이고 재고는 움직이지 않는다.
+ * [이관] — 이관 기록 하나(`kind=TRANSFER` · 서버 #1325). 경로의 W/O 가 보내는 쪽이고 재고는 움직이지 않는다.
  * 멱등 키는 현장 반납과 같이 한 시도에 하나 — LOT · 수량 · 받는 W/O 가 바뀌면 새 시도다.
  */
 export const useTransferCreate = () => {
@@ -108,7 +108,7 @@ export const useTransferCreate = () => {
   });
 };
 
-/** 이 단말이 만든 현장 반납 · 넘김 취소(계약 §3 — POP 은 자기 단말이 만든 것만). */
+/** 이 단말이 만든 현장 반납 · 이관 취소(계약 §3 — POP 은 자기 단말이 만든 것만). */
 export const useFieldReturnCancel = () => {
   const { client } = useApiClient();
   const queryClient = useQueryClient();
