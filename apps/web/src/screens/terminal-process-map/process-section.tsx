@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { addProcesses, removeProcess, type GridDraft } from './grid-draft';
 import { LoadErrorBanner } from './load-error-banner';
-import { lookupNote, type LookupResult } from './lookups';
+import { lookupNote, processLabelOf, type ProcessLookupResult } from './lookups';
 import { ProcessGrid } from './process-grid';
 import { ProcessPickerDialog } from './process-picker-dialog';
 
@@ -17,7 +17,7 @@ export interface ProcessSectionProps {
   grid: GridDraft;
   onGridChange: (next: GridDraft) => void;
   /** 고를 거리 — 공정 목록. */
-  processes: LookupResult;
+  processes: ProcessLookupResult;
   /** 공정 번호 → 그 줄의 서버 오류 문구 */
   rowErrors: ReadonlyMap<number, string>;
   disabled: boolean;
@@ -111,6 +111,7 @@ export const ProcessSection = ({
               rows={grid}
               rowErrors={rowErrors}
               disabled={disabled}
+              labelOf={(row) => processLabelOf(processes.entries, row)}
               onRemove={(processId) => {
                 onGridChange(removeProcess(grid, processId));
               }}

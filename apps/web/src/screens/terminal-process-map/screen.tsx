@@ -18,6 +18,7 @@ import { useSearchParams } from 'react-router';
 import { useFitColumns } from '../../patterns/column-fit';
 import { useColumnOrder } from '../../patterns/column-grip-order';
 import { useColumnWidths } from '../../patterns/column-resize';
+import { DialogWidthGrip } from '../../patterns/dialog-width-grip';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import {
   FIT_PLACEHOLDER_CLASS,
@@ -46,6 +47,7 @@ import { LoadErrorBanner } from './load-error-banner';
 import {
   codeSelectOptions,
   lookupNote,
+  processLabelOf,
   usePlantOptions,
   useProcessOptions,
   useTerminalCodeNames,
@@ -433,7 +435,21 @@ export const TerminalProcessMapScreen = () => {
     selectTerminal(terminalId === selectedId ? null : terminalId);
   };
 
+  /* 유형 열을 맨 앞에(사용자 지시 2026-12-09). */
   const baseColumns: Column<TerminalView>[] = [
+    {
+      key: 'type',
+      align: 'center',
+      header: t.list.type,
+      width: '88px',
+      /* 단말 추가 창 유형 카드와 같은 아이콘을 글자 앞에 — 유형이 한눈에 갈린다(사용자 지시 2026-12-09). */
+      render: (row) => (
+        <span className="terminal-map-type-cell">
+          <Icon name={typeIcon(row.terminalTypeCode)} size={18} aria-hidden />
+          {codeNames.type(row.terminalTypeCode)}
+        </span>
+      ),
+    },
     {
       key: 'code',
       header: t.list.code,
@@ -450,19 +466,6 @@ export const TerminalProcessMapScreen = () => {
         >
           {row.terminalCode}
         </button>
-      ),
-    },
-    {
-      key: 'type',
-      align: 'center',
-      header: t.list.type,
-      width: '88px',
-      /* 단말 추가 창 유형 카드와 같은 아이콘을 글자 앞에 — 유형이 한눈에 갈린다(사용자 지시 2026-12-09). */
-      render: (row) => (
-        <span className="terminal-map-type-cell">
-          <Icon name={typeIcon(row.terminalTypeCode)} size={18} aria-hidden />
-          {codeNames.type(row.terminalTypeCode)}
-        </span>
       ),
     },
     {
@@ -503,8 +506,9 @@ export const TerminalProcessMapScreen = () => {
    * 폭은 지금 자료(MOBILE-002-WH31 · 설비 이름 · 베트남어 창고 이름)가 13px 글자로 잘리지 않는 만큼, 라벨 열은 Y · N 폭만
    * (사용자 지시 2026-12-04) — 목록 구획이 좁으면 표가 가로로 구른다.
    * 폭 기본값을 바꾸며 저장 열쇠를 v3 으로 — 예전에 끌어 둔 폭이 새 기본값을 덮지 않게.
+   * 순서 열쇠도 유형 열을 맨 앞으로 옮기며 v2 로 — 예전에 끌어 둔 순서가 새 기본 순서를 덮지 않게.
    */
-  const ordered = useColumnOrder('omf-mes:terminal-process-map:columns:order', baseColumns);
+  const ordered = useColumnOrder('omf-mes:terminal-process-map:columns:order:v2', baseColumns);
   const resizable = useColumnWidths('omf-mes:terminal-process-map:columns:v4', ordered);
   const fit = useFitColumns(resizable.columns);
 
@@ -592,7 +596,7 @@ export const TerminalProcessMapScreen = () => {
 
     if (selected === null) return <Skeleton variant="rect" height="12rem" />;
 
-    /* 단말 정보 표의 사용 공정 — 어디서든 사용이면 「전체 공정」, 아니면 공정 이름을 쉼표로. */
+    /* 단말 정보 표의 사용 공정 — 어디서든 사용이면 「전체 공정」, 아니면 「코드 · 이름」을 쉼표로(사용자 지시 2026-12-09). */
     const processesText = selected.isAnyProcess
       ? t.terminal.allProcesses
       : processRows.isError
@@ -601,7 +605,7 @@ export const TerminalProcessMapScreen = () => {
           ? ''
           : original.length === 0
             ? t.list.notAvailable
-            : original.map((row) => row.processName).join(', ');
+            : original.map((row) => processLabelOf(processes.entries, row)).join(', ');
 
     return (
       <>
@@ -930,6 +934,12 @@ export const TerminalProcessMapScreen = () => {
           </>
         }
       >
+        {/* 창 폭은 좌우 가장자리 손잡이로(IQC 결과 입력 창과 같은 손잡이 · 사용자 지시 2026-12-09). */}
+        <DialogWidthGrip
+          label={t.terminal.widthGrip}
+          storageKey="omf-mes:terminal-edit-dialog:width"
+          minWidth={560}
+        />
         <TerminalForm
           draft={terminalDraft}
           errors={terminalErrors}

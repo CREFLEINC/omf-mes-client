@@ -109,13 +109,13 @@ describe('TerminalProcessMapScreen 표시', () => {
     const table = await screen.findByRole('table');
     await within(table).findAllByText('합성 유형');
 
-    /* 열 순서: 단말 코드 · 단말 유형 · 사용 · 등록 · 설치 설비 · 창고(용어 정리 2026-11-20 · #333, 2026-12-04) */
+    /* 열 순서: 유형 · 단말 코드 · 사용 · 등록 · 설치 설비 · 창고(용어 정리 2026-11-20 · #333, 2026-12-04 · 유형 맨 앞 2026-12-09) */
     const headers = within(table)
       .getAllByRole('columnheader')
       .map((cell) => (cell.textContent ?? '').replace('drag_indicator', ''));
     expect(headers.slice(0, 4)).toEqual([
-      t.list.code,
       t.list.type,
+      t.list.code,
       t.list.activeHeader,
       t.list.registration,
     ]);
@@ -598,6 +598,10 @@ describe('TerminalProcessMapScreen 사용 공정 저장 (omf-all-around#402 1단
       within(dialog).queryByRole('checkbox', { name: `합성 사출 ${t.flags.canStartWork}` }),
     ).toBeNull();
     expect(within(dialog).getByText(t.grid.allFunctionsNote)).toBeInTheDocument();
+    /* 창 폭은 좌우 가장자리 손잡이로 바꾼다(IQC 결과 입력 창과 같은 손잡이). */
+    expect(within(dialog).getAllByRole('separator', { name: t.terminal.widthGrip })).toHaveLength(
+      2,
+    );
     expect(within(dialog).getByRole('checkbox', { name: t.grid.anyProcess })).not.toBeChecked();
   });
 
@@ -622,6 +626,33 @@ describe('TerminalProcessMapScreen 사용 공정 저장 (omf-all-around#402 1단
       expect(screen.queryByRole('dialog', { name: t.terminal.edit })).not.toBeInTheDocument(),
     );
     expect(puts).toHaveLength(0);
+  });
+
+  it('공정 이름이 겹쳐도 가를 수 있게 단말 정보 표 · 수정 창에 「코드 · 이름」으로 보인다', async () => {
+    routes.unshift({
+      match: (request) => path(request) === '/mdm/processes',
+      respond: () =>
+        jsonResponse(
+          page([
+            { processId: 11, processCode: 'P11', processName: '합성 사출', isActive: true },
+            { processId: 12, processCode: 'P12', processName: '합성 사출', isActive: true },
+          ]),
+        ),
+    });
+    try {
+      const { user } = renderWith([processRow(11, '합성 사출'), processRow(12, '합성 사출')]);
+
+      await screen.findByRole('rowheader', { name: t.panes.grid });
+      await waitFor(() =>
+        expect(processesCell()).toHaveTextContent('P11 · 합성 사출, P12 · 합성 사출'),
+      );
+
+      const dialog = await openEdit(user);
+      expect(within(dialog).getByText('P11 · 합성 사출')).toBeInTheDocument();
+      expect(removeButton('P12 · 합성 사출')).toBeInTheDocument();
+    } finally {
+      routes.shift();
+    }
   });
 
   it('어디서든 사용 가능한 단말은 정보 표에 「전체 공정」, 수정 창은 공정 표 · 공정 추가를 감춘다', async () => {
@@ -697,6 +728,17 @@ describe('TerminalProcessMapScreen 사용 공정 저장 (omf-all-around#402 1단
       const picker = await screen.findByRole('dialog', { name: t.grid.add });
       /* 이미 표에 있는 공정은 고를 거리에 없다. */
       expect(within(picker).queryByRole('checkbox', { name: /합성 사출/ })).toBeNull();
+      /* 공정코드 · 공정명은 칸을 나눈다(사용자 지시 2026-12-09). */
+      expect(
+        within(picker)
+          .getAllByRole('columnheader')
+          .map((cell) => cell.textContent),
+      ).toEqual(['', t.grid.processCode, t.grid.processName]);
+      const p12 = within(picker).getByRole('checkbox', { name: 'P12 · 합성 조립' }).closest('tr');
+      expect([...(p12?.children ?? [])].slice(1).map((cell) => cell.textContent)).toEqual([
+        'P12',
+        '합성 조립',
+      ]);
       expect(within(picker).getByRole('button', { name: t.grid.add })).toBeDisabled();
       await user.click(within(picker).getByRole('checkbox', { name: t.grid.pickAll }));
       expect(within(picker).getByText(t.grid.pickedCount(2))).toBeInTheDocument();

@@ -67,6 +67,7 @@ export const terminalProcessMap = {
     create: '단말 추가',
     addTarget: '단말',
     edit: '단말 수정',
+    widthGrip: '끌어서 창 폭 조절',
     code: '단말 코드',
     /** ⛔ 등록 뒤에는 못 바꾼다 — 키다. */
     codeLocked: '등록 후 변경할 수 없습니다.',
@@ -183,6 +184,8 @@ export const terminalProcessMap = {
     nothingToAdd: '추가할 공정이 없습니다.',
     /** 공정 추가 창(omf-all-around#402) — 여러 공정을 한 번에 고른다. */
     pickAll: '모두 선택',
+    processCode: '공정코드',
+    processName: '공정명',
     pickNeeded: '추가할 공정을 고르세요.',
     pickedCount: (count: number): string => `${String(count)}개 선택`,
     /** 공정 행 관리 열 — 기능 칸과 성격이 다르다(이 단말의 구성에서 공정을 뺀다). */

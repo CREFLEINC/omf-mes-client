@@ -11,7 +11,12 @@ import {
   type GridDraft,
 } from './grid-draft';
 import { LoadErrorBanner } from './load-error-banner';
-import { lookupNote, type LookupResult, type TerminalCodeNames } from './lookups';
+import {
+  lookupNote,
+  type LookupResult,
+  type ProcessLookupResult,
+  type TerminalCodeNames,
+} from './lookups';
 import { ProcessGrid } from './process-grid';
 import {
   useProcessesReplace,
@@ -41,7 +46,7 @@ export interface TerminalCreateWizardProps {
   errors: TerminalErrors;
   codeIsAuto: boolean;
   plants: LookupResult;
-  processes: LookupResult;
+  processes: ProcessLookupResult;
   codeNames: TerminalCodeNames;
   onChange: (patch: Partial<TerminalDraft>) => void;
   /** 첫 단계 칸을 검사한다 — 오류를 칸에 걸고, 넘어가도 되면 `true`. */
