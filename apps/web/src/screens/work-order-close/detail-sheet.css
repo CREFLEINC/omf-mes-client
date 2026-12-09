@@ -285,3 +285,17 @@
 .work-order-batch-state[data-state='unknown'] {
   color: var(--on-surface-variant);
 }
+
+/* 마감된 작업지시 상세(사용자 지시 2026-12-10) — 자재 정산 단추 줄. 단추가 없으면(정산 완료) 줄도 없다. */
+.work-order-close-sheet > .work-order-close-actions:empty {
+  display: none;
+}
+
+.work-order-close-action-note.is-info {
+  color: var(--on-surface-variant);
+}
+
+/* 칸 안 구획(마감 결과 · 자재 정산)은 마감 전 상세처럼 상자 없이 제목 + 격자 표. */
+.work-order-close-sheet > .work-order-final-close-pane {
+  gap: var(--space-3);
+}

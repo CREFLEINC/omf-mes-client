@@ -245,10 +245,6 @@ export const toFinalCloseBlockers = (preview: WorkOrderFinalClosePreview): strin
 export const isFinalCloseBlocked = (preview: WorkOrderFinalClosePreview): boolean =>
   toFinalCloseBlockers(preview).length > 0 || toReconcileBlockerBanners(preview).length > 0;
 
-/** 구역 첫 줄 — 대조 대상이면 대조 규칙, 아니면 방식 중립. */
-export const finalCloseLeadOf = (preview: WorkOrderFinalClosePreview | null): string =>
-  preview !== null && preview.reconcileTarget ? t.reconcileLead : t.lead;
-
 /** 대조 대상이 아닌 까닭 한 줄 — 연동 · 020 전 배포. 대상이면 `null`. */
 export const notTargetTextOf = (preview: WorkOrderFinalClosePreview): string | null => {
   if (preview.reconcileTarget) return null;

@@ -18,10 +18,13 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
   menuPath: 'Sản xuất › Đóng W/O',
   detailSummary: {
     pane: 'Tóm tắt chi tiết đóng lệnh sản xuất',
+    closedPane: 'Chi tiết lệnh sản xuất đã đóng',
     loading: 'Đang tải chi tiết đóng lệnh sản xuất.',
     selection: {
       title: 'Hãy chọn MES W/O để đóng.',
       description: 'Chọn một MES W/O trong danh sách ứng viên để xem tổng hợp chi tiết.',
+      closedTitle: 'Hãy chọn MES W/O.',
+      closedDescription: 'Chọn một MES W/O trong danh sách để xem kết quả đóng và quyết toán vật tư.',
     },
     fields: {
       workOrderNo: 'Số MES W/O',
@@ -391,8 +394,6 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       scanProcess: 'Công đoạn quét nạp vật tư',
     },
     lead: 'Sau khi quyết toán vật tư, không thể sửa lệnh sản xuất này nữa và LOT vật tư sẽ được nối với LOT sản xuất. Không thể hoàn tác.',
-    reconcileLead:
-      'Mỗi vật tư, lượng tiêu hao dự kiến tính theo sản lượng phải bằng lượng tiêu hao thực tế (xuất − trả − hủy sau sử dụng + bổ sung) mới quyết toán vật tư được. Sau khi quyết toán vật tư, không thể sửa lệnh này nữa và LOT vật tư được nối với LOT sản xuất theo thứ tự xuất kho.',
     columns: {
       material: 'Vật tư',
       expected: 'Dự kiến',
@@ -451,18 +452,16 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
           : `Nếu không dùng hãy trả lại/hủy, nếu đã dùng hãy xác nhận nạp liệu. (${lotNos})`,
     },
     notTarget: {
-      legacy:
-        'Lệnh sản xuất này được triển khai trước bản 020 nên không đối chiếu tiêu hao và quyết toán vật tư như hiện nay.',
-      tracking:
-        'Lệnh sản xuất liên kết hệ thống truy xuất không đối chiếu tiêu hao, quyết toán vật tư luôn khi báo cáo đóng.',
+      legacy: 'Lệnh sản xuất này được triển khai trước khi có đối chiếu tiêu hao nên không đối chiếu.',
+      tracking: 'Lệnh sản xuất liên kết hệ thống truy xuất nên không đối chiếu.',
     },
     auto: (days: number, date: string): string =>
-      `Sau ${String(days)} ngày kể từ khi đóng trên POP (cài đặt nhà máy), hệ thống sẽ tự động quyết toán vật tư vào ${date}.`,
-    autoDateOnly: (date: string): string => `Hệ thống sẽ tự động quyết toán vật tư vào ${date}.`,
+      `Sau ${String(days)} ngày kể từ khi đóng, tự động quyết toán vào ${date}.`,
+    autoDateOnly: (date: string): string => `Tự động quyết toán vào ${date}.`,
     autoBlocked: (date: string): string =>
-      `Nếu tiêu hao không khớp, lần quyết toán vật tư tự động ngày ${date} cũng sẽ bỏ qua lệnh này.`,
+      `Nếu chưa khớp số lượng, lệnh này bị bỏ qua khi tự động quyết toán ngày ${date}.`,
     autoBlockedWip: (date: string): string =>
-      `Nếu tiêu hao không khớp hoặc thiếu nạp bán thành phẩm, lần quyết toán vật tư tự động ngày ${date} cũng sẽ bỏ qua lệnh này.`,
+      `Nếu chưa khớp số lượng hoặc thiếu nạp bán thành phẩm, lệnh này bị bỏ qua khi tự động quyết toán ngày ${date}.`,
     blockers: {
       openSession: (count: number): string =>
         `Còn ${String(count)} phiên làm việc đang mở (kể cả tạm dừng) nên không thể quyết toán vật tư. Hãy kết thúc phiên trên máy đó rồi kiểm tra lại.`,
@@ -594,9 +593,10 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       cancelled: (kind: string, lot: string): string => `Đã hủy bỏ ${kind} của ${lot}.`,
     },
     done: {
-      finalizedAt: 'Thời điểm quyết toán vật tư',
-      finalizedBy: 'Người quyết toán vật tư',
-      method: 'Cách',
+      finalizedAt: 'Thời điểm quyết toán',
+      finalizedBy: 'Người quyết toán',
+      method: 'Cách quyết toán',
+      linkMethod: 'Cách nối',
       by: { AUTO: 'Tự động', TRACKING: 'Liên kết', LEGACY: 'Đóng trước khi triển khai' },
       byMethod: {
         MANUAL: 'Web quản trị',
@@ -605,10 +605,6 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
         LEGACY: 'Đóng trước khi triển khai',
       },
       unknown: 'Không xác định được',
-      note: (method: string): string =>
-        `Cách ghép: ${method} · độ chính xác ước tính. Xem tại màn hình truy xuất (W-02-13 · W-02-14).`,
-      after:
-        'Sau khi quyết toán vật tư không nhận nạp liệu, sản lượng, sửa sản lượng, lỗi nữa. Hàng trả lại muộn vẫn nhận nhưng không gắn vào lệnh này.',
     },
     dialog: {
       title: (workOrderNo: string): string => `Quyết toán vật tư ${workOrderNo}?`,

@@ -20,10 +20,13 @@ export const workOrderClose = {
   menuPath: '생산 관리 › W/O 마감',
   detailSummary: {
     pane: '작업지시 마감 상세 요약',
+    closedPane: '마감된 작업지시 상세',
     loading: '작업지시 마감 상세를 불러오는 중입니다.',
     selection: {
       title: '마감할 MES W/O를 선택해 주세요.',
       description: '목록에서 MES W/O를 선택하면 마감 내용이 표시됩니다.',
+      closedTitle: 'MES W/O를 선택해 주세요.',
+      closedDescription: '목록에서 MES W/O를 선택하면 마감 결과와 자재 정산 내용이 표시됩니다.',
     },
     fields: {
       workOrderNo: 'MES W/O 번호',
@@ -429,9 +432,6 @@ export const workOrderClose = {
     },
     /** 확인 대화 본문·대조 대상 아닌 W/O 의 첫 줄. */
     lead: '자재 정산을 하면 자재 LOT 과 생산 LOT 이 연결되고, 이 작업지시는 더 이상 수정할 수 없습니다.',
-    /** 대조 대상 W/O 구역 첫 줄(020 시안 ②). */
-    reconcileLead:
-      '품목마다 실적 기준 소요량과 실제 사용량(출고 − 반납 − 사용 후 폐기 + 채움)이 같아야 자재 정산할 수 있습니다. 자재 정산을 하면 출고 순서대로 자재 LOT 과 생산 LOT 이 연결되고, 이 작업지시는 더 이상 수정할 수 없습니다.',
     columns: {
       material: '자재',
       expected: '기대 소모',
@@ -490,19 +490,16 @@ export const workOrderClose = {
     },
     /** 대조 대상이 아닌 W/O(020 전 배포 · 연동). */
     notTarget: {
-      legacy:
-        '이 작업지시는 소모 대조 기능이 생기기 전에 배포되어 대조 없이 자재 정산됩니다.',
-      tracking:
-        '추적 시스템과 연동된 작업지시라 소모를 대조하지 않습니다. 마감 보고를 받으면 자재 정산까지 자동으로 처리됩니다.',
+      legacy: '소모 대조 기능이 생기기 전에 배포된 작업지시라 대조하지 않습니다.',
+      tracking: '추적 시스템과 연동된 작업지시라 대조하지 않습니다.',
     },
     auto: (days: number, date: string): string =>
-      `POP 마감 후 ${String(days)}일(공장 설정)이 지나면 ${date}에 자동으로 자재 정산됩니다.`,
-    autoDateOnly: (date: string): string => `${date}에 자동으로 자재 정산됩니다.`,
-    autoBlocked: (date: string): string =>
-      `소모가 맞지 않으면 ${date} 자동 자재 정산에서 이 작업지시는 제외됩니다.`,
+      `마감 후 ${String(days)}일이 지나 ${date}에 자동으로 정산됩니다.`,
+    autoDateOnly: (date: string): string => `${date}에 자동으로 정산됩니다.`,
+    autoBlocked: (date: string): string => `수량을 맞추지 않으면 ${date} 자동 정산에서 빠집니다.`,
     /** 반제품 투입 부족도 막힐 때(피처 018 · 시안 ② 시안 가정). */
     autoBlockedWip: (date: string): string =>
-      `소모가 맞지 않거나 반제품 투입이 모자라면 ${date} 자동 자재 정산에서 이 작업지시는 제외됩니다.`,
+      `수량을 맞추지 않거나 반제품 투입이 모자라면 ${date} 자동 정산에서 빠집니다.`,
     blockers: {
       openSession: (count: number): string =>
         `아직 끝나지 않은 작업(중단 포함)이 ${String(count)}건 있어 자재 정산을 할 수 없습니다. 해당 단말에서 작업을 종료한 뒤 다시 확인해 주세요.`,
@@ -637,17 +634,14 @@ export const workOrderClose = {
       cancelled: (kind: string, lot: string): string => `${lot} ${kind} 기록을 취소했습니다.`,
     },
     done: {
-      finalizedAt: '자재 정산 일시',
-      finalizedBy: '자재 정산한 사람',
-      method: '방식',
+      finalizedAt: '정산 일시',
+      finalizedBy: '정산한 사람',
+      method: '정산 방식',
+      linkMethod: '연결 방식',
       /** 한 사람이 없는 최종 마감 — 자동·연동·배포 전. */
       by: { AUTO: '자동', TRACKING: '연동', LEGACY: '배포 전 마감' },
       byMethod: { MANUAL: '관리웹', AUTO: '자동', TRACKING: '연동', LEGACY: '배포 전 마감' },
       unknown: '확인할 수 없음',
-      note: (method: string): string =>
-        `매칭 방식 ${method} · 정확도 추정. 추적 화면에서 볼 수 있습니다.`, // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
-      after:
-        '자재 정산 뒤에는 투입·실적·실적 정정·불량을 받지 않습니다. 늦은 반납은 받지만 이 작업지시에 붙지 않습니다.', // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
     },
     dialog: {
       title: (workOrderNo: string): string => `${workOrderNo} 자재 정산을 할까요?`,

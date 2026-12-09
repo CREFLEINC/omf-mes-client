@@ -376,12 +376,12 @@ describe('소모 대조 — 순수 판정', () => {
 
   it('017-US5-1 US5-1 자동 최종 마감 한 줄 — 평소 날짜, 막혔으면 「건너뜁니다」', () => {
     expect(autoFinalizeText('2026-11-27T17:40:00+07:00', '2026-11-30')).toBe(
-      'POP 마감 후 2일(공장 설정)이 지나면 11-30에 자동으로 자재 정산됩니다.',
+      '마감 후 2일이 지나 11-30에 자동으로 정산됩니다.',
     );
-    expect(autoFinalizeText(null, '2026-11-30')).toBe('11-30에 자동으로 자재 정산됩니다.');
+    expect(autoFinalizeText(null, '2026-11-30')).toBe('11-30에 자동으로 정산됩니다.');
     expect(autoFinalizeText('2026-11-27T17:40:00+07:00', null)).toBeNull();
     expect(autoFinalizeBlockedText('2026-12-03')).toBe(
-      '소모가 맞지 않으면 12-03 자동 자재 정산에서 이 작업지시는 제외됩니다.',
+      '수량을 맞추지 않으면 12-03 자동 정산에서 빠집니다.',
     );
   });
 
@@ -752,7 +752,7 @@ describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
     api.setPreview(matchedPreview());
     render(api);
     const pane = await openNotFinalized(user);
-    await user.click(await within(pane).findByRole('button', { name: f.action }));
+    await user.click(await screen.findByRole('button', { name: f.action }));
     const dialog = await screen.findByRole('dialog', { name: 'SYN-WO-801 자재 정산을 할까요?' });
     expect(within(dialog).getByText(f.lead)).toBeVisible();
     expect(
@@ -768,7 +768,7 @@ describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
     expect(await within(done).findByText(f.chips.finalized)).toBeVisible();
     expect(within(done).getByText('합성 관리자')).toBeVisible();
     expect(within(done).getByText(f.done.byMethod.MANUAL)).toBeVisible();
-    expect(within(done).queryByRole('button', { name: f.action })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: f.action })).not.toBeInTheDocument();
   });
 
   it('안 D(2026-12-10) 마감 전 상세에는 작업지시 마감 단추 하나만, 열린 세션이면 막힌다', async () => {
@@ -812,7 +812,6 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(within(pane).queryByRole('columnheader', { name: transferredOut })).toBeNull();
     expect(within(pane).getByText('남음 20')).toBeVisible();
     expect(within(pane).getByText('모자람 10')).toBeVisible();
-    expect(within(pane).getByText(f.reconcileLead)).toBeVisible();
     /* A(남음)는 펼침, B(모자람)는 접힘 — 시안 ②. */
     const lots = within(pane).getByRole('table', { name: f.toggle.expand('SYN-A') });
     const lotNos = within(lots)
@@ -825,9 +824,9 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(within(pane).queryByRole('table', { name: f.toggle.expand('SYN-B') })).toBeNull();
     expect(within(pane).getByText(f.reconcileBlockers.mismatchTitle)).toBeVisible();
     expect(
-      within(pane).getByText('소모가 맞지 않으면 12-03 자동 자재 정산에서 이 작업지시는 제외됩니다.'),
+      screen.getByText('수량을 맞추지 않으면 12-03 자동 정산에서 빠집니다.'),
     ).toBeVisible();
-    expect(within(pane).getByRole('button', { name: f.action })).toBeDisabled();
+    expect(screen.getByRole('button', { name: f.action })).toBeDisabled();
     /* 접힌 품목을 펼친다. */
     await user.click(within(pane).getByRole('button', { name: f.toggle.expand('SYN-B') }));
     expect(within(pane).getByRole('table', { name: f.toggle.expand('SYN-B') })).toBeVisible();
@@ -1128,7 +1127,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(within(records).getByText(f.records.cancelled)).toBeVisible();
     expect(within(records).getByText('5건')).toBeVisible();
     /* 맞춘 뒤 — 막힘이 없어 최종 마감 단추가 선다(US1-1). */
-    expect(within(pane).getByRole('button', { name: f.action })).toBeEnabled();
+    expect(screen.getByRole('button', { name: f.action })).toBeEnabled();
     await user.click(within(records).getByRole('button', { name: 'SYN-B-LOT5 채움 기록 취소' }));
     const ask = await screen.findByRole('alertdialog', { name: '채움 기록을 취소할까요?' });
     expect(
@@ -1251,8 +1250,8 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     const pane = await screen.findByRole('region', { name: f.pane });
     expect(await within(pane).findByText('SYN-A')).toBeVisible();
     expect(await within(pane).findByText('공정 중 오염')).toBeVisible();
-    expect(within(pane).getByText(f.noPermission)).toBeVisible();
-    expect(within(pane).queryByRole('button', { name: f.action })).not.toBeInTheDocument();
+    expect(screen.getByText(f.noPermission)).toBeVisible();
+    expect(screen.queryByRole('button', { name: f.action })).not.toBeInTheDocument();
     expect(
       within(pane).queryByRole('button', { name: /현장 반납|사용 후 폐기|채움|투입 확인/ }),
     ).toBeNull();
@@ -1269,7 +1268,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(within(pane).getByText(f.chips.notReconciled)).toBeVisible();
     expect(within(pane).queryByText(f.reconcileBlockers.mismatchTitle)).toBeNull();
     expect(within(pane).queryByRole('button', { name: 'SYN-B 채움 10' })).toBeNull();
-    expect(within(pane).getByRole('button', { name: f.action })).toBeEnabled();
+    expect(screen.getByRole('button', { name: f.action })).toBeEnabled();
   });
 
   it('US1-6 반제품 줄은 칸을 합쳐 「반제품 · 대조 안 함」, 환산 불가 줄은 기대 소모 「—」와 빨간 칩', async () => {

@@ -3,6 +3,7 @@ import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import type { JSX } from 'react';
 
+import { DetailHead } from '../../patterns/detail-head';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import type { WorkOrderCloseDetailFact } from './queries';
 
@@ -107,14 +108,12 @@ export const WorkOrderCloseResultPane = ({
   return (
     <section aria-label={t.pane} className="pane work-order-close-summary-pane">
       <h2 className="pane-title">{t.pane}</h2>
-      <dl className="work-order-close-confirm-details">
-        {fields.map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
+      {/* 이름표 | 값 격자 표 — 마감 전 상세 머리 표 · 입고 관리 상세와 같은 생김새(사용자 지시 2026-12-10). */}
+      <DetailHead
+        label={t.pane}
+        className="work-order-close-head"
+        cells={fields.map(([label, value]) => ({ key: label, label, value }))}
+      />
     </section>
   );
 };

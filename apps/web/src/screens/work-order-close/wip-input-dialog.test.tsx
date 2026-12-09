@@ -201,7 +201,7 @@ describe('W-02-05 반제품 대조 — 모델(피처 018)', () => {
     expect(isFinalCloseBlocked(previewOf())).toBe(true);
     expect(isFinalCloseBlocked(previewOf({ blockers: [] }))).toBe(false);
     expect(autoFinalizeBlockedText('2026-12-03', true)).toBe(
-      '소모가 맞지 않거나 반제품 투입이 모자라면 12-03 자동 자재 정산에서 이 작업지시는 제외됩니다.',
+      '수량을 맞추지 않거나 반제품 투입이 모자라면 12-03 자동 정산에서 빠집니다.',
     );
   });
 });

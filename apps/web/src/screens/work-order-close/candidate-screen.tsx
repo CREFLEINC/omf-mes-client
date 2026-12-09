@@ -308,6 +308,8 @@ export const WorkOrderCloseCandidateScreen = () => {
   /* 「최종 마감 대기 · 소모 불일치」 보기(피처 020 FR-018). */
   const mismatchView = state.appliedFilters.statusCode === CONSUMPTION_MISMATCH_STATUS_FILTER;
   const canFinalize = useCanFinalizeWorkOrder();
+  /* 마감된 작업지시 상세의 단추 줄 자리 — 자재 정산 구역이 단추를 여기로 보낸다. */
+  const [closedActionSlot, setClosedActionSlot] = useState<HTMLDivElement | null>(null);
   const closeSelectedWorkOrderId = closedView ? null : state.selectedWorkOrderId;
   const candidate = useWorkOrderCloseCandidates(filters);
   const candidates = candidate.data?.items ?? [];
@@ -707,8 +709,21 @@ export const WorkOrderCloseCandidateScreen = () => {
           />
         )}
         {closedView ? (
-          <div className="work-order-close-detail">
-            {state.selectedWorkOrderId === null ? null : (
+          /*
+           * 마감된 작업지시 상세도 마감 전 상세와 같은 한 칸(사용자 지시 2026-12-10 「다른 화면이랑 톤앤매너」) — 마감 결과 격자 표 →
+           * 자재 정산 → 일자별 실적을 쌓고, 자재 정산 단추 줄은 칸 바닥에 붙는다.
+           */
+          <section
+            aria-label={messages.workOrderClose.detailSummary.closedPane}
+            className="pane po-board-pane work-order-close-sheet"
+          >
+            {state.selectedWorkOrderId === null ? (
+              <EmptyState
+                size="sm"
+                title={messages.workOrderClose.detailSummary.selection.closedTitle}
+                description={messages.workOrderClose.detailSummary.selection.closedDescription}
+              />
+            ) : (
               <WorkOrderCloseResultPane
                 state={
                   detail.isPending
@@ -734,10 +749,12 @@ export const WorkOrderCloseCandidateScreen = () => {
                 key={`final-${String(detail.data.workOrderId)}`}
                 detail={detail.data}
                 canFinalize={canFinalize}
+                actionSlot={closedActionSlot}
               />
             )}
             {dailyResultsPane}
-          </div>
+            <div ref={setClosedActionSlot} className="work-order-close-actions" />
+          </section>
         ) : checkedTargets.length > 0 ? (
           /* 체크한 줄이 있으면 상세 자리에 선택 요약(사용자 결정 2026-12-10 안 B). 체크를 풀면 상세로 돌아온다. */
           <WorkOrderBatchSelectionPane
