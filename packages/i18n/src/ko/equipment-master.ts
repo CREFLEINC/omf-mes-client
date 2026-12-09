@@ -133,6 +133,7 @@ export const equipmentMaster = {
     plantPlaceholder: '공장을 선택하세요',
     codePlaceholder: '생산라인 코드를 입력하세요',
     namePlaceholder: '생산라인 이름을 입력하세요',
+    nameViPlaceholder: '베트남어명을 입력하세요',
     typePlaceholder: '선택하세요',
     /** 알림 대상 판정 근거 — 상위 그룹에서 이어받지 않는다는 것을 함께 밝힌다(001 W-05-12). */
     departmentHelp:
@@ -146,6 +147,7 @@ export const equipmentMaster = {
     lineLabel: '소속 생산라인',
     codePlaceholder: '설비코드를 입력하세요',
     namePlaceholder: '설비명을 입력하세요',
+    nameViPlaceholder: '베트남어명을 입력하세요',
     typePlaceholder: '설비유형을 고르세요',
   },
   validation: {
@@ -203,6 +205,8 @@ export const equipmentMaster = {
     notRecorded: '기록 없음',
     equipmentCode: '설비코드',
     equipmentName: '설비명',
+    /** 베트남어 화면(POP)이 설비명 · 생산라인 이름 대신 보이는 이름 — 비워 두면 한국어 이름이 보인다. 낱말은 품질 코드 관리의 「베트남어명」과 같다. */
+    nameVi: '베트남어명',
     equipmentType: '설비유형',
     line: '생산라인',
     status: '운용상태',

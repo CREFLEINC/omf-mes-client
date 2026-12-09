@@ -4,7 +4,12 @@ import type { ProcessFormValues } from './types';
 
 const t = messages.routing.validation;
 
-export const PROCESS_FORM_FIELDS = ['processCode', 'processName', 'processTypeCode'] as const;
+export const PROCESS_FORM_FIELDS = [
+  'processCode',
+  'processName',
+  'nameVi',
+  'processTypeCode',
+] as const;
 
 export const validateProcess = (
   values: ProcessFormValues,

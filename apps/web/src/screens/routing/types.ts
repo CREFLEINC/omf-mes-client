@@ -27,6 +27,8 @@ export type ProcessActiveState = 'ACTIVE' | 'INACTIVE' | '';
 export interface ProcessFormValues {
   processCode: string;
   processName: string;
+  /** 베트남어 이름 — 비워 둘 수 있다. 베트남어 화면(POP)이 공정명 대신 보인다. */
+  nameVi: string;
   processTypeCode: string;
 }
 

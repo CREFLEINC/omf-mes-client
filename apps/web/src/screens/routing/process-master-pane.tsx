@@ -65,6 +65,8 @@ const DEFAULT_FILTERS: ProcessFilters = { q: '', processTypeCode: '', activeStat
 
 /** 공정 검색 칸이 한 번에 받는 건수 — 목록 끝에 닿으면 다음 쪽을 받는다. */
 const PROCESS_SEARCH_PAGE_SIZE = 20;
+/** 베트남어명 길이 — 서버 칸이 200자다. */
+const NAME_VI_MAX = 200;
 
 interface ProcessFormState {
   source: 'create' | ProcessDetailResponse;
@@ -291,6 +293,12 @@ export const ProcessMasterPane = () => {
       ),
     },
     { key: 'processName', header: t.fields.processName },
+    /* 베트남어 화면(POP)이 공정명 대신 보이는 이름 — 비어 있으면 공정명이 보인다. */
+    {
+      key: 'nameVi',
+      header: t.fields.processNameVi,
+      render: (process) => <span lang="vi">{process.nameVi ?? ''}</span>,
+    },
     {
       key: 'processTypeCode',
       header: t.fields.processType,
@@ -716,6 +724,7 @@ const ProcessEditDialog = ({
   const typeId = useId();
   const codeId = useId();
   const nameId = useId();
+  const nameViId = useId();
   const codeLockNoteId = useId();
   const typeErrorId = `${typeId}-error`;
 
@@ -783,6 +792,17 @@ const ProcessEditDialog = ({
           />
         </div>
         <div className="field-cell">
+          <FieldLabel htmlFor={nameViId} label={t.fields.processNameVi} />
+          <TextField
+            id={nameViId}
+            lang="vi"
+            maxLength={NAME_VI_MAX}
+            value={values.nameVi}
+            onChange={(event) => onChange({ nameVi: event.target.value })}
+            error={fieldErrors.nameVi}
+          />
+        </div>
+        <div className="field-cell">
           <FieldLabel htmlFor={typeId} label={t.fields.processType} required />
           <Select
             id={typeId}
@@ -818,6 +838,7 @@ const ProcessCreateDialog = ({ typeOptions, onClose, onCreated }: ProcessCreateD
   const { client } = useApiClient();
   const codeId = useId();
   const nameId = useId();
+  const nameViId = useId();
   const typeId = useId();
   const [values, setValues] = useState<ProcessFormValues>(emptyProcessFormValues);
   const [localErrors, setLocalErrors] = useState<Partial<Record<keyof ProcessFormValues, string>>>(
@@ -909,6 +930,18 @@ const ProcessCreateDialog = ({ typeOptions, onClose, onCreated }: ProcessCreateD
               containerClassName={
                 values.processName.trim() === '' ? 'routing-required-empty' : undefined
               }
+            />
+          </div>
+          <div className="field-cell">
+            <FieldLabel htmlFor={nameViId} label={t.fields.processNameVi} />
+            <TextField
+              id={nameViId}
+              lang="vi"
+              maxLength={NAME_VI_MAX}
+              placeholder={t.dialog.processNameViPlaceholder}
+              value={values.nameVi}
+              onChange={(event) => change({ nameVi: event.target.value })}
+              error={errors.nameVi}
             />
           </div>
           <div className="field-cell">

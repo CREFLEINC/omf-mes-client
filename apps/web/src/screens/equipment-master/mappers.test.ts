@@ -31,6 +31,7 @@ describe('groupToFormValues', () => {
       plantId: '11',
       groupCode: 'GRP-A',
       groupName: 'GRP-A 그룹',
+      nameVi: '',
       groupTypeCode: 'LINE',
       parentGroupId: '99',
       defaultFgLocationId: '',
@@ -74,6 +75,7 @@ describe('emptyGroupFormValues', () => {
       plantId: '',
       groupCode: '',
       groupName: '',
+      nameVi: '',
       groupTypeCode: '',
       parentGroupId: '',
       defaultFgLocationId: '',
@@ -87,6 +89,7 @@ describe('toGroupUpdate', () => {
     plantId: '11',
     groupCode: '  GRP-A  ',
     groupName: '  프레스 구역  ',
+    nameVi: '',
     groupTypeCode: 'LINE',
     parentGroupId: '99',
     defaultFgLocationId: '',
@@ -133,10 +136,7 @@ describe('toGroupUpdate', () => {
   });
 
   it('기본 위치는 고른 것은 숫자로, 비운 것은 널로 보낸다 — 비우면 서버가 지운다', () => {
-    const body = toGroupUpdate(
-      { ...values, defaultFgLocationId: '' },
-      true,
-    );
+    const body = toGroupUpdate({ ...values, defaultFgLocationId: '' }, true);
 
     expect(body).toMatchObject({
       defaultFgLocationId: null,
@@ -150,11 +150,52 @@ describe('toGroupUpdate', () => {
   });
 });
 
+describe('베트남어명', () => {
+  const group = {
+    plantId: '11',
+    groupCode: 'GRP-A',
+    groupName: '프레스 구역',
+    nameVi: '',
+    groupTypeCode: 'LINE',
+    parentGroupId: '',
+    defaultFgLocationId: '',
+    departmentId: '',
+  };
+
+  it('받은 값이 없으면 빈 칸으로, 있으면 그대로 폼에 싣는다', () => {
+    expect(groupToFormValues(makeGroup(101, 'GRP-A')).nameVi).toBe('');
+    expect(groupToFormValues({ ...makeGroup(101, 'GRP-A'), nameVi: 'Dây chuyền A' }).nameVi).toBe(
+      'Dây chuyền A',
+    );
+    expect(equipmentToFormValues({ ...makeEquipment(1, 'EQ-01'), nameVi: 'Máy ép 1' }).nameVi).toBe(
+      'Máy ép 1',
+    );
+  });
+
+  it('앞뒤 공백을 떼고 보낸다', () => {
+    expect(toGroupUpdate({ ...group, nameVi: '  Dây chuyền A ' }, true).nameVi).toBe(
+      'Dây chuyền A',
+    );
+  });
+
+  /* 생략하면 서버가 그대로 두므로, 지우려면 null 을 보내야 한다. */
+  it('비우면 null 로 보낸다 — 지운 값이 서버에 남지 않게', () => {
+    expect(toGroupUpdate(group, true).nameVi).toBeNull();
+    expect(toGroupUpdate({ ...group, nameVi: '   ' }, true).nameVi).toBeNull();
+    expect(toGroupCreate(group).nameVi).toBeNull();
+  });
+
+  it('베트남어명만 달라도 고친 것으로 본다', () => {
+    expect(isSameGroupValues(group, { ...group, nameVi: 'Dây chuyền A' })).toBe(false);
+  });
+});
+
 describe('toGroupCreate', () => {
   const values = {
     plantId: '11',
     groupCode: 'GRP-A',
     groupName: '프레스 구역',
+    nameVi: '',
     groupTypeCode: 'LINE',
     parentGroupId: '',
     defaultFgLocationId: '',
@@ -166,6 +207,7 @@ describe('toGroupCreate', () => {
       plantId: 11,
       groupCode: 'GRP-A',
       groupName: '프레스 구역',
+      nameVi: null,
       groupTypeCode: 'LINE',
       parentGroupId: null,
       defaultFgLocationId: null,
@@ -184,6 +226,7 @@ describe('isSameGroupValues', () => {
     plantId: '11',
     groupCode: 'GRP-A',
     groupName: '가',
+    nameVi: '',
     groupTypeCode: 'LINE',
     parentGroupId: '',
     defaultFgLocationId: '',
@@ -221,6 +264,7 @@ describe('설비 매퍼', () => {
     expect(equipmentToFormValues(equipment)).toEqual({
       equipmentCode: 'EQ-01',
       equipmentName: 'EQ-01 설비',
+      nameVi: '',
       equipmentTypeCode: 'PENDING',
       productionLineId: '101',
       processId: '21',

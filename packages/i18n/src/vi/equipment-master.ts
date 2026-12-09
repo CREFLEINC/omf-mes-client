@@ -105,6 +105,7 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     plantPlaceholder: 'Hãy chọn nhà máy',
     codePlaceholder: 'Hãy nhập mã dây chuyền',
     namePlaceholder: 'Hãy nhập tên dây chuyền',
+    nameViPlaceholder: 'Hãy nhập tên tiếng Việt',
     typePlaceholder: 'Hãy chọn',
     departmentHelp:
       'Thông báo phát sinh từ W/O và thiết bị của dây chuyền này sẽ đi theo thiết lập thông báo của phòng ban này. Không kế thừa phòng ban của dây chuyền cấp trên.',
@@ -117,6 +118,7 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     lineLabel: 'Dây chuyền trực thuộc',
     codePlaceholder: 'Hãy nhập mã thiết bị',
     namePlaceholder: 'Hãy nhập tên thiết bị',
+    nameViPlaceholder: 'Hãy nhập tên tiếng Việt',
     typePlaceholder: 'Hãy chọn loại thiết bị',
   },
   validation: {
@@ -166,6 +168,7 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     notRecorded: 'Không có ghi nhận',
     equipmentCode: 'Mã thiết bị',
     equipmentName: 'Tên thiết bị',
+    nameVi: 'Tên tiếng Việt',
     equipmentType: 'Loại thiết bị',
     line: 'Dây chuyền',
     status: 'Trạng thái vận hành',

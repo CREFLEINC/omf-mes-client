@@ -53758,6 +53758,11 @@ export interface components {
       /** @example 표시명 */
       lineName: string;
       /**
+       * @description 생산라인 · 작업구역 베트남어 이름 — 베트남어 화면(POP 포함)이 lineName 대신 보인다. 없으면 null 이고 화면은 lineName 을 대신 보인다. 사용자 결정 2026-12-10
+       * @example Dây chuyền ép A
+       */
+      nameVi?: string | null;
+      /**
        * @description 라인 계층 유형 — 라인(LINE)과 작업구역(WORK_AREA)을 가른다. ⚠ ProductionLine.lineTypeCode 와 EquipmentGroup.groupTypeCode 는 «같은 물리 컬럼»(mdm.production_line.line_type_code)을 다른 API 이름으로 노출한 것이라 같은 값집합이다. ⛔ 계층 모델링 개념이라 고객이 늘리지 않는다
        * @default LINE
        * @example LINE
@@ -53806,6 +53811,11 @@ export interface components {
       /** @example 사출 */
       processName: string;
       /**
+       * @description 공정 베트남어 이름 — 베트남어 화면(POP 포함)이 processName 대신 보인다. 없으면 null 이고 화면은 processName 을 대신 보인다. 사용자 결정 2026-12-10
+       * @example Ép phun
+       */
+      nameVi?: string | null;
+      /**
        * @description 공통코드 — 값 = MACHINING·ASSEMBLY·INSPECTION·PACKAGING (2026-09-03 코드 사전 등재) — ⭐ 고객이 늘린다 — 위 값은 초기 시드다(공유계약 G-31) ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=PROCESS_TYPE 로 받는다(공유계약 G-32 · omf-mes#198 확정). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다.
        * @example MACHINING
        */
@@ -53826,6 +53836,11 @@ export interface components {
       /** @example 사출 */
       processName: string;
       /**
+       * @description 공정 베트남어 이름(선택). 생략하거나 null · 빈 글이면 비운다. 사용자 결정 2026-12-10
+       * @example Ép phun
+       */
+      nameVi?: string | null;
+      /**
        * @description 공통코드 — 값 = MACHINING·ASSEMBLY·INSPECTION·PACKAGING (2026-09-03 코드 사전 등재) — ⭐ 고객이 늘린다 — 위 값은 초기 시드다(공유계약 G-31) ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=PROCESS_TYPE 로 받는다(공유계약 G-32 · omf-mes#198 확정). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다.
        * @example MACHINING
        */
@@ -53840,6 +53855,11 @@ export interface components {
       processCode: string;
       /** @example 사출 */
       processName: string;
+      /**
+       * @description 공정 베트남어 이름(선택). 생략하면 그대로 두고, null · 빈 글이면 지운다. 사용자 결정 2026-12-10
+       * @example Ép phun
+       */
+      nameVi?: string | null;
       /**
        * @description 공통코드 — 값 = MACHINING·ASSEMBLY·INSPECTION·PACKAGING (2026-09-03 코드 사전 등재) — ⭐ 고객이 늘린다 — 위 값은 초기 시드다(공유계약 G-31) ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=PROCESS_TYPE 로 받는다(공유계약 G-32 · omf-mes#198 확정). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다.
        * @example MACHINING
@@ -53869,6 +53889,11 @@ export interface components {
       equipmentCode: string;
       /** @example 사출기 3호 */
       equipmentName: string;
+      /**
+       * @description 설비 베트남어 이름 — 베트남어 화면(POP 포함)이 equipmentName 대신 보인다. 없으면 null 이고 화면은 equipmentName 을 대신 보인다. 사용자 결정 2026-12-10
+       * @example Máy ép số 3
+       */
+      nameVi?: string | null;
       /**
        * @description 공통코드 — 계열마다 그룹이 다르다. ⭐ 계측기 계열은 GET /mdm/code-values?codeGroupCode=INSTRUMENT_TYPE 로 받는다(CALIPER·MICROMETER·GAUGE). 설비 계열은 codeGroupCode=EQUIPMENT_TYPE 이며 INJECTION_MOLDING(사출기)·PRESS(프레스)·WATER_HEATER(온수기) 세 값이다. ⚠ 한 컬럼에 두 계열이 착지하므로 화면은 «자기 계열의 그룹만» 부른다
        * @example CALIPER
@@ -54338,6 +54363,11 @@ export interface components {
       /** @example 프레스라인 A */
       groupName: string;
       /**
+       * @description 설비 그룹(생산라인 · 작업구역) 베트남어 이름 — 베트남어 화면(POP 포함)이 groupName 대신 보인다. 없으면 null 이고 화면은 groupName 을 대신 보인다. 사용자 결정 2026-12-10
+       * @example Dây chuyền ép A
+       */
+      nameVi?: string | null;
+      /**
        * @description 라인 계층 유형 — 라인(LINE)과 작업구역(WORK_AREA)을 가른다. ⚠ ProductionLine.lineTypeCode 와 EquipmentGroup.groupTypeCode 는 «같은 물리 컬럼»(mdm.production_line.line_type_code)을 다른 API 이름으로 노출한 것이라 같은 값집합이다. ⛔ 계층 모델링 개념이라 고객이 늘리지 않는다
        * @example LINE
        * @enum {string}
@@ -54393,6 +54423,11 @@ export interface components {
       /** @example 프레스라인 A */
       groupName: string;
       /**
+       * @description 설비 그룹(생산라인 · 작업구역) 베트남어 이름(선택). 생략하거나 null · 빈 글이면 비운다. 사용자 결정 2026-12-10
+       * @example Dây chuyền ép A
+       */
+      nameVi?: string | null;
+      /**
        * @description 라인 계층 유형 — 라인과 작업구역을 가른다. ⚠ ProductionLine.lineTypeCode 와 «같은 물리 컬럼»이다
        * @example LINE
        * @enum {string}
@@ -54429,6 +54464,11 @@ export interface components {
       groupCode?: string;
       /** @example 프레스라인 A */
       groupName: string;
+      /**
+       * @description 설비 그룹(생산라인 · 작업구역) 베트남어 이름(선택). 생략하면 그대로 두고, null · 빈 글이면 지운다. 사용자 결정 2026-12-10
+       * @example Dây chuyền ép A
+       */
+      nameVi?: string | null;
       /**
        * @description 라인 계층 유형 — 라인과 작업구역을 가른다. ⚠ ProductionLine.lineTypeCode 와 «같은 물리 컬럼»이다
        * @example LINE
@@ -54484,6 +54524,11 @@ export interface components {
       /** @example 프레스 1호기 */
       equipmentName: string;
       /**
+       * @description 설비 베트남어 이름(선택). 생략하거나 null · 빈 글이면 비운다. 사용자 결정 2026-12-10
+       * @example Máy ép số 3
+       */
+      nameVi?: string | null;
+      /**
        * @description 공통코드 — 계열마다 그룹이 다르다. ⭐ 계측기 계열은 GET /mdm/code-values?codeGroupCode=INSTRUMENT_TYPE 로 받는다(CALIPER·MICROMETER·GAUGE). 설비 계열은 codeGroupCode=EQUIPMENT_TYPE 이며 INJECTION_MOLDING(사출기)·PRESS(프레스)·WATER_HEATER(온수기) 세 값이다. ⚠ 한 컬럼에 두 계열이 착지하므로 화면은 «자기 계열의 그룹만» 부른다 — 합치면 계측기 등록 선택칸에 설비 유형이 뜬다
        * @example CALIPER
        */
@@ -54532,6 +54577,11 @@ export interface components {
       equipmentCode?: string;
       /** @example 프레스 1호기 */
       equipmentName: string;
+      /**
+       * @description 설비 베트남어 이름(선택). 생략하면 그대로 두고, null · 빈 글이면 지운다. 사용자 결정 2026-12-10
+       * @example Máy ép số 3
+       */
+      nameVi?: string | null;
       /**
        * @description 공통코드 — 계열마다 그룹이 다르다. ⭐ 계측기 계열은 GET /mdm/code-values?codeGroupCode=INSTRUMENT_TYPE 로 받는다(CALIPER·MICROMETER·GAUGE). 설비 계열은 codeGroupCode=EQUIPMENT_TYPE 이며 INJECTION_MOLDING(사출기)·PRESS(프레스)·WATER_HEATER(온수기) 세 값이다. ⚠ 한 컬럼에 두 계열이 착지하므로 화면은 «자기 계열의 그룹만» 부른다 — 합치면 계측기 등록 선택칸에 설비 유형이 뜬다
        * @example CALIPER

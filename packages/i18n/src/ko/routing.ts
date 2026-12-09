@@ -155,6 +155,8 @@ export const routing = {
     process: '공정',
     processCode: '공정코드',
     processName: '공정명',
+    /** 베트남어 화면(POP)이 공정명 대신 보이는 이름 — 비워 두면 공정명이 보인다. 낱말은 품질 코드 관리의 「베트남어명」과 같다. */
+    processNameVi: '베트남어명',
     processType: '공정 유형',
     isActive: '사용 유무',
     /** 목록 행 끝 단추 열(사용 중지/재사용 · 수정 · #360). */
@@ -304,6 +306,7 @@ export const routing = {
     /** 공정 추가 · 수정 창 칸 안 흐린 안내(사용자 지시 2026-11-26). */
     processPlaceholder: '공정을 선택하세요',
     operationNamePlaceholder: '공정명을 입력하세요',
+    processNameViPlaceholder: '베트남어명을 입력하세요',
     cycleTimePlaceholder: '표준 C/T를 입력하세요',
     yieldRatePlaceholder: '표준 수율을 입력하세요',
     processCodePlaceholder: '공정코드를 입력하세요',

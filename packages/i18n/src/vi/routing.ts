@@ -145,6 +145,7 @@ export const routing: Translated<typeof ko.routing> = {
     process: 'Công đoạn',
     processCode: 'Mã công đoạn',
     processName: 'Tên công đoạn',
+    processNameVi: 'Tên tiếng Việt',
     processType: 'Loại công đoạn',
     isActive: 'Trạng thái sử dụng',
     /** 목록 행 끝 단추 열(사용 중지/재사용 · 수정 · #360). */
@@ -282,6 +283,7 @@ export const routing: Translated<typeof ko.routing> = {
     operationEditTitle: 'Sửa công đoạn',
     processPlaceholder: 'Hãy chọn công đoạn',
     operationNamePlaceholder: 'Hãy nhập tên công đoạn',
+    processNameViPlaceholder: 'Hãy nhập tên tiếng Việt',
     cycleTimePlaceholder: 'Hãy nhập C/T tiêu chuẩn',
     yieldRatePlaceholder: 'Hãy nhập tỷ lệ đạt tiêu chuẩn',
     processCodePlaceholder: 'Hãy nhập mã công đoạn',

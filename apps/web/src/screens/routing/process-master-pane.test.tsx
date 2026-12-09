@@ -194,6 +194,9 @@ describe('RoutingScreen — 공정 관리 탭', () => {
     const name = within(form).getByLabelText('공정명');
     await user.clear(name);
     await user.type(name, '정밀 사출');
+    /* 베트남어명은 선택 칸 — 앞뒤 공백을 떼고 보낸다. */
+    expect(within(form).getByLabelText('베트남어명')).toHaveValue('');
+    await user.type(within(form).getByLabelText('베트남어명'), ' Ép phun ');
     await user.click(within(form).getByRole('button', { name: '저장' }));
 
     await waitFor(() => {
@@ -208,6 +211,7 @@ describe('RoutingScreen — 공정 관리 탭', () => {
     expect(JSON.parse(update?.body ?? '{}')).toEqual({
       processCode: 'OP-INJ',
       processName: '정밀 사출',
+      nameVi: 'Ép phun',
       processTypeCode: 'MACHINING',
     });
     /* 저장하면 팝업이 닫힌다. */
@@ -346,6 +350,8 @@ describe('RoutingScreen — 공정 관리 탭', () => {
     expect(JSON.parse(create?.body ?? '{}')).toEqual({
       processCode: 'OP-CUT',
       processName: '절단',
+      /* 베트남어명을 비워 두면 null 로 보낸다. */
+      nameVi: null,
       processTypeCode: 'MACHINING',
     });
     expect(create?.headers.get('If-Match')).toBeNull();

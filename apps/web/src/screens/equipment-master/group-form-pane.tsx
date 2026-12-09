@@ -6,6 +6,7 @@ import { useId } from 'react';
 import { CodeLockTextField } from '../../patterns/master';
 import { GROUP_TYPE_OPTIONS, type CodeOption } from './code-options';
 import { SelectField } from './select-field';
+import { NAME_VI_MAX } from './mappers';
 import type { GroupFormValues } from './types';
 
 export type LocationField = 'defaultFgLocationId';
@@ -110,6 +111,17 @@ export const GroupFormPane = ({
           value={values.groupName}
           onChange={(event) => onChange({ groupName: event.target.value })}
           error={fieldErrors.groupName}
+        />
+
+        {/* 베트남어 화면(POP)이 생산라인 이름 대신 보이는 이름 — 비워 두면 생산라인 이름이 보인다. */}
+        <TextField
+          label={t.fields.nameVi}
+          placeholder={t.form.nameViPlaceholder}
+          lang="vi"
+          maxLength={NAME_VI_MAX}
+          value={values.nameVi}
+          onChange={(event) => onChange({ nameVi: event.target.value })}
+          error={fieldErrors.nameVi}
         />
 
         <SelectField

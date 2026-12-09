@@ -9,6 +9,7 @@ import { CodeLockTextField } from '../../patterns/master';
 import { FieldLabel } from './field-label';
 import { groupAssignmentNote, hierarchyText, type EquipmentHierarchy } from './hierarchy-text';
 import { SelectField } from './select-field';
+import { NAME_VI_MAX } from './mappers';
 import type { EquipmentFormValues } from './types';
 
 export interface EquipmentFormDialogProps {
@@ -192,6 +193,17 @@ export const EquipmentFormDialog = ({
           value={values.equipmentName}
           onChange={(event) => onChange({ equipmentName: event.target.value })}
           error={fieldErrors.equipmentName}
+        />
+
+        {/* 베트남어 화면(POP)이 설비명 대신 보이는 이름 — 비워 두면 설비명이 보인다. */}
+        <TextField
+          label={t.fields.nameVi}
+          placeholder={t.equipmentForm.nameViPlaceholder}
+          lang="vi"
+          maxLength={NAME_VI_MAX}
+          value={values.nameVi}
+          onChange={(event) => onChange({ nameVi: event.target.value })}
+          error={fieldErrors.nameVi}
         />
 
         <SelectField
