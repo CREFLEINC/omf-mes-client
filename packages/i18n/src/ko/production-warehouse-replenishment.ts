@@ -288,6 +288,22 @@ export const productionWarehouseReplenishment = {
       `공장 기본 시각을 따르는 창고 중 ${count}곳은 아직 실행 전이고 새 시각이 지금(${now})보다 일러, 저장하면 1분 안에 실행합니다.`,
     cancel: '취소',
     confirm: '저장',
+    saveAndRun: '저장 후 지금 실행',
+  },
+  /* [지금 실행] — 고른 생산 창고 하나를 지금 돌린다(사용자 결정 2026-12-09 B안). */
+  runNow: {
+    action: '지금 실행',
+    actionLabel: (name: string): string => `${name} 자동 보충 지금 실행`,
+    title: '자동 보충 지금 실행',
+    lead: (name: string): string => `${name} 자동 보충을 지금 실행합니다.`,
+    note: '보충 기준 수량보다 적은 품목만 요청하고, 보충이 진행 중인 품목은 건너뜁니다. 만든 요청은 피킹 전이면 취소할 수 있습니다.',
+    cancel: '취소',
+    confirm: '실행',
+    done: (count: number): string =>
+      count === 0
+        ? '자동 보충을 실행했습니다. 새로 만든 보충 요청은 없습니다.'
+        : `자동 보충을 실행했습니다. 보충 요청 ${String(count)}건을 만들었습니다.`,
+    failed: '자동 보충을 실행했지만 실패했습니다. 기록 보기에서 원인을 확인하세요.',
   },
   items: {
     filters: {

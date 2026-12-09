@@ -279,6 +279,21 @@ export const productionWarehouseReplenishment: Translated<
       `${count} kho theo giờ mặc định nhà máy chưa chạy hôm nay và giờ mới sớm hơn bây giờ (${now}), sẽ chạy trong vòng 1 phút sau khi lưu.`,
     cancel: 'Hủy',
     confirm: 'Lưu',
+    saveAndRun: 'Lưu rồi chạy ngay',
+  },
+  runNow: {
+    action: 'Chạy ngay',
+    actionLabel: (name: string): string => `Chạy ngay bổ sung tự động ${name}`,
+    title: 'Chạy ngay bổ sung tự động',
+    lead: (name: string): string => `Chạy ngay bổ sung tự động cho ${name}.`,
+    note: 'Chỉ yêu cầu mặt hàng dưới số lượng chuẩn bổ sung, bỏ qua mặt hàng đang bổ sung. Yêu cầu đã tạo có thể hủy trước khi lấy hàng.',
+    cancel: 'Hủy',
+    confirm: 'Chạy',
+    done: (count: number): string =>
+      count === 0
+        ? 'Đã chạy bổ sung tự động. Không có yêu cầu bổ sung mới.'
+        : `Đã chạy bổ sung tự động. Đã tạo ${String(count)} yêu cầu bổ sung.`,
+    failed: 'Đã chạy bổ sung tự động nhưng thất bại. Hãy xem nguyên nhân trong lịch sử.',
   },
   items: {
     filters: {

@@ -28,13 +28,22 @@ describe('실행 시각 바꿈의 효과 — 서버 isDue 와 같은 규칙', ()
   });
 
   it('창고 하나 — 오늘 실행한 시각을 공장 시각으로 적는다', () => {
-    expect(warehouseRunTimeNotice(B, '12:00', NOW)).toEqual([tc.ranToday('01:00', '12:00')]);
-    expect(warehouseRunTimeNotice(A, '08:00', NOW)).toEqual([tc.runsSoon('08:00', '10:00')]);
+    expect(warehouseRunTimeNotice(B, '12:00', NOW)).toEqual({
+      lines: [tc.ranToday('01:00', '12:00')],
+      ranToday: true,
+    });
+    expect(warehouseRunTimeNotice(A, '08:00', NOW)).toEqual({
+      lines: [tc.runsSoon('08:00', '10:00')],
+      ranToday: false,
+    });
     expect(warehouseRunTimeNotice(A, '12:00', NOW)).toBeNull();
   });
 
   it('공장 기본 — 창고 시각을 따로 정하지 않은 창고만 센다', () => {
-    expect(plantRunTimeNotice(SETTINGS, '02:30', NOW)).toEqual([tc.plantRanToday(1)]);
+    expect(plantRunTimeNotice(SETTINGS, '02:30', NOW)).toEqual({
+      lines: [tc.plantRanToday(1)],
+      ranToday: false,
+    });
     const fresh = {
       ...SETTINGS,
       warehouses: SETTINGS.warehouses.map((warehouse) => ({
@@ -43,7 +52,10 @@ describe('실행 시각 바꿈의 효과 — 서버 isDue 와 같은 규칙', ()
         lastRun: null,
       })),
     };
-    expect(plantRunTimeNotice(fresh, '02:30', NOW)).toEqual([tc.plantRunsSoon(2, '10:00')]);
+    expect(plantRunTimeNotice(fresh, '02:30', NOW)).toEqual({
+      lines: [tc.plantRunsSoon(2, '10:00')],
+      ranToday: false,
+    });
     expect(plantRunTimeNotice(fresh, '23:00', NOW)).toBeNull();
   });
 });

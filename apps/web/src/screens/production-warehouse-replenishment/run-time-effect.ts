@@ -36,16 +36,23 @@ const nowOf = (now: Date): { today: string; clock: string } => ({
   clock: formatPlantClock(now).slice(0, 5),
 });
 
+export interface RunTimeNotice {
+  lines: string[];
+  /** 오늘 이미 돌아 새 시각이 내일부터다 — 확인 창에 [저장 후 지금 실행]을 함께 둔다. */
+  ranToday: boolean;
+}
+
 /** 창고 하나의 시각을 바꿀 때 확인 창에 적을 말. 알릴 것이 없으면 `null` — 바로 저장한다. */
 export const warehouseRunTimeNotice = (
   warehouse: SettingsWarehouse,
   nextTime: string,
   now: Date = new Date(),
-): string[] | null => {
+): RunTimeNotice | null => {
   const { today, clock } = nowOf(now);
   const effect = runTimeEffect(warehouse, nextTime, today, clock);
-  if (effect === 'ranToday') return [tc.ranToday(ranAtOf(warehouse), nextTime)];
-  if (effect === 'runsSoon') return [tc.runsSoon(nextTime, clock)];
+  if (effect === 'ranToday')
+    return { lines: [tc.ranToday(ranAtOf(warehouse), nextTime)], ranToday: true };
+  if (effect === 'runsSoon') return { lines: [tc.runsSoon(nextTime, clock)], ranToday: false };
   return null;
 };
 
@@ -57,7 +64,7 @@ export const plantRunTimeNotice = (
   settings: ReplenishmentSettings,
   nextTime: string,
   now: Date = new Date(),
-): string[] | null => {
+): RunTimeNotice | null => {
   const { today, clock } = nowOf(now);
   const following = settings.warehouses.filter((warehouse) => warehouse.runTime === null);
   const effects = following.map((warehouse) => runTimeEffect(warehouse, nextTime, today, clock));
@@ -67,5 +74,6 @@ export const plantRunTimeNotice = (
     ...(ran > 0 ? [tc.plantRanToday(ran)] : []),
     ...(soon > 0 ? [tc.plantRunsSoon(soon, clock)] : []),
   ];
-  return lines.length === 0 ? null : lines;
+  /* 공장 기본은 여러 창고라 [저장 후 지금 실행]을 두지 않는다. */
+  return lines.length === 0 ? null : { lines, ranToday: false };
 };

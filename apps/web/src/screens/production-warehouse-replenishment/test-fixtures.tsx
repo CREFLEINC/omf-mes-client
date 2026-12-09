@@ -618,6 +618,7 @@ export const setupScreen = (options: SetupOptions = {}) => {
         if (path.endsWith(':close-remaining')) return jsonResponse(request(2));
         if (path.endsWith(':cancel')) return jsonResponse(detailOf(1));
         if (req.method === 'DELETE') return jsonResponse({ inProgressRequestCount: 0 });
+        if (path.endsWith(':run')) return jsonResponse(RUNS[0]);
         if (path.startsWith('/logistics/replenishment-settings')) {
           return jsonResponse(SETTINGS.warehouses[0]);
         }

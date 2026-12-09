@@ -1,6 +1,6 @@
 import { Button, Chip, type Column, Dialog, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import { BoardTable } from '../../patterns/board-table';
 import { CutHint } from '../../patterns/cut-hint';
@@ -11,9 +11,9 @@ import { SaveErrorBanner } from '../../patterns/master';
 import { plantToday } from '../../patterns/plant-time';
 import { Select } from '../../patterns/select';
 import type { ReplenishmentRun, ReplenishmentSettings } from './api-types';
-import { type RunTimeSave, useSaveRunTimes } from './mutations';
+import { type RunTimeSave, useRunNow, useSaveRunTimes } from './mutations';
 import { RunLogDialog } from './run-log-dialog';
-import { plantRunTimeNotice, warehouseRunTimeNotice } from './run-time-effect';
+import { plantRunTimeNotice, type RunTimeNotice, warehouseRunTimeNotice } from './run-time-effect';
 import { lastRunFacts, runsOfWarehouse } from './run-table';
 import { warehouseText } from './types';
 
@@ -22,6 +22,7 @@ const tt = t.runTime;
 const tu = t.runs;
 const ta = t.autoSettings;
 const tc = t.runTimeConfirm;
+const tr = t.runNow;
 
 type SettingsWarehouse = ReplenishmentSettings['warehouses'][number];
 
@@ -49,14 +50,19 @@ const ResultText = ({ failed, result }: { failed: boolean; result: string }) =>
     <>{result}</>
   );
 
-/** 저장 전 확인 — 오늘 이미 돌았거나(내일부터), 저장하면 곧바로 도는 경우(사용자 요청 2026-12-09 안 A). */
+/**
+ * 저장 전 확인 — 오늘 이미 돌았거나(내일부터), 저장하면 곧바로 도는 경우(사용자 요청 2026-12-09 안 A). 창고 하나가 오늘
+ * 이미 돌았으면 [저장 후 지금 실행]도 둔다(B안).
+ */
 const RunTimeConfirmDialog = ({
   lines,
   onConfirm,
+  onSaveAndRun,
   onClose,
 }: {
   lines: readonly string[];
   onConfirm: () => void;
+  onSaveAndRun?: (() => void) | undefined;
   onClose: () => void;
 }) => (
   <Dialog
@@ -69,7 +75,16 @@ const RunTimeConfirmDialog = ({
         <Button variant="outlined" onClick={onClose}>
           {tc.cancel}
         </Button>
-        <Button onClick={onConfirm}>{tc.confirm}</Button>
+        {onSaveAndRun === undefined ? (
+          <Button onClick={onConfirm}>{tc.confirm}</Button>
+        ) : (
+          <>
+            <Button variant="outlined" onClick={onConfirm}>
+              {tc.confirm}
+            </Button>
+            <Button onClick={onSaveAndRun}>{tc.saveAndRun}</Button>
+          </>
+        )}
       </>
     }
   >
@@ -79,26 +94,73 @@ const RunTimeConfirmDialog = ({
   </Dialog>
 );
 
-/** 확인이 필요하면 창을 띄우고, 아니면 바로 저장한다. */
-const useConfirmedSave = (write: (save: RunTimeSave) => void) => {
-  const [pending, setPending] = useState<{ save: RunTimeSave; lines: string[] } | null>(null);
-  const request = (save: RunTimeSave, lines: string[] | null) => {
-    if (lines === null) write(save);
-    else setPending({ save, lines });
+/**
+ * 확인이 필요하면 창을 띄우고, 아니면 바로 저장한다. `saveAndRun` 을 주면 오늘 이미 돈 창고의 확인 창에
+ * [저장 후 지금 실행]이 붙는다.
+ */
+const useConfirmedSave = (
+  write: (save: RunTimeSave) => void,
+  saveAndRun?: (save: RunTimeSave) => void,
+) => {
+  const [pending, setPending] = useState<{ save: RunTimeSave; notice: RunTimeNotice } | null>(null);
+  const request = (save: RunTimeSave, notice: RunTimeNotice | null) => {
+    if (notice === null) write(save);
+    else setPending({ save, notice });
   };
   const dialog =
     pending === null ? null : (
       <RunTimeConfirmDialog
-        lines={pending.lines}
+        lines={pending.notice.lines}
         onClose={() => setPending(null)}
         onConfirm={() => {
           write(pending.save);
           setPending(null);
         }}
+        onSaveAndRun={
+          saveAndRun !== undefined && pending.notice.ranToday
+            ? () => {
+                saveAndRun(pending.save);
+                setPending(null);
+              }
+            : undefined
+        }
       />
     );
   return { request, dialog };
 };
+
+/** [지금 실행] 확인 — 무엇을 하고 무엇을 건너뛰는지 적는다(B안). */
+const RunNowDialog = ({
+  name,
+  running,
+  onConfirm,
+  onClose,
+}: {
+  name: string;
+  running: boolean;
+  onConfirm: () => void;
+  onClose: () => void;
+}) => (
+  <Dialog
+    open
+    size="sm"
+    onClose={onClose}
+    title={tr.title}
+    footer={
+      <>
+        <Button variant="outlined" onClick={onClose}>
+          {tr.cancel}
+        </Button>
+        <Button loading={running} onClick={onConfirm}>
+          {tr.confirm}
+        </Button>
+      </>
+    }
+  >
+    <p>{tr.lead(name)}</p>
+    <p>{tr.note}</p>
+  </Dialog>
+);
 
 /* ───────────────────────── 조회 상자 오른쪽 — 공장 기본 시각 ───────────────────────── */
 
@@ -261,7 +323,7 @@ export interface WarehouseRunHeadProps {
 
 /**
  * 고른 생산 창고의 머리 격자 표(입고 관리 상세와 같은 `DetailHead`) — 생산 창고 · 실행 시각(고르고 [저장]) · 마지막 실행 ·
- * 결과 + [기록 보기]. 「지금 실행」은 두지 않는다(FR-034) — 대신 저장 전에 언제 적용되는지 확인 창으로 알린다.
+ * 결과 + [지금 실행] · [기록 보기]. 시각을 저장하기 전에 언제 적용되는지 확인 창으로 알린다(2026-12-09 A · B안).
  */
 export const WarehouseRunHead = ({ plantId, settings, warehouse, runs }: WarehouseRunHeadProps) => {
   const toast = useToast();
@@ -274,11 +336,32 @@ export const WarehouseRunHead = ({ plantId, settings, warehouse, runs }: Warehou
     setValue(saved);
   }
   const [logOpen, setLogOpen] = useState(false);
+  const [runOpen, setRunOpen] = useState(false);
+  const runNow = useRunNow((run) => {
+    setRunOpen(false);
+    if (run.status === 'FAILED') toast.show({ variant: 'error', description: tr.failed });
+    else toast.show({ variant: 'success', description: tr.done(run.createdRequestCount) });
+  });
+  /* [저장 후 지금 실행] — 저장이 끝나면 이어서 돌린다. 저장이 실패하면 돌리지 않는다. */
+  const runAfterSave = useRef(false);
   const save = useSaveRunTimes(() => {
     toast.show({ variant: 'success', description: t.toast.runTimeSaved });
+    if (runAfterSave.current) {
+      runAfterSave.current = false;
+      runNow.write(warehouse.warehouseId);
+    }
   });
   const dirty = value !== saved;
-  const confirmed = useConfirmedSave(save.write);
+  const confirmed = useConfirmedSave(
+    (next) => {
+      runAfterSave.current = false;
+      save.write(next);
+    },
+    (next) => {
+      runAfterSave.current = true;
+      save.write(next);
+    },
+  );
   const facts = lastRunFacts(warehouse, runs);
 
   return (
@@ -353,22 +436,44 @@ export const WarehouseRunHead = ({ plantId, settings, warehouse, runs }: Warehou
             value: (
               <>
                 <ResultText failed={facts.failed} result={facts.result} />
-                <Button
-                  variant="outlined"
-                  size="sm"
-                  className="replenishment-head-end"
-                  aria-label={tu.showLogLabel(name)}
-                  onClick={() => setLogOpen(true)}
-                >
-                  {tu.showLog}
-                </Button>
+                <span className="replenishment-head-end">
+                  <Button
+                    variant="outlined"
+                    size="sm"
+                    loading={runNow.isSaving}
+                    aria-label={tr.actionLabel(name)}
+                    onClick={() => {
+                      runNow.reset();
+                      setRunOpen(true);
+                    }}
+                  >
+                    {tr.action}
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    size="sm"
+                    aria-label={tu.showLogLabel(name)}
+                    onClick={() => setLogOpen(true)}
+                  >
+                    {tu.showLog}
+                  </Button>
+                </span>
               </>
             ),
           },
         ]}
       />
       {save.error !== null && <SaveErrorBanner error={save.error} />}
+      {runNow.error !== null && <SaveErrorBanner error={runNow.error} />}
       {confirmed.dialog}
+      {runOpen && (
+        <RunNowDialog
+          name={name}
+          running={runNow.isSaving}
+          onConfirm={() => runNow.write(warehouse.warehouseId)}
+          onClose={() => setRunOpen(false)}
+        />
+      )}
       {logOpen && (
         <RunLogDialog
           warehouseName={name}

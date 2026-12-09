@@ -14,6 +14,7 @@ import type {
   ReplenishmentItemUpdate,
   ReplenishmentRequestCreate,
   ReplenishmentRequestCreated,
+  ReplenishmentRun,
   ReplenishmentSettings,
   ShopfloorReceiptDetail,
 } from './api-types';
@@ -217,6 +218,29 @@ export const useSaveRunTimes = (onSuccess: () => void): MasterWriteResult<RunTim
       if (last === undefined) throw new Error('바꾼 시각이 없으면 저장하지 않는다.');
       return last;
     },
+    etagPath: null,
+    invalidateKeys: [replenishmentKeys.all],
+    knownFields: [],
+    onSuccess,
+  });
+};
+
+/**
+ * 고른 생산 창고 자동 보충을 지금 실행(수동). 시각 · 오늘 실행 여부와 상관없이 돈다 — 진행 중 보충이 있는 품목은 서버가
+ * 건너뛴다(사용자 결정 2026-12-09 B안).
+ */
+export const useRunNow = (
+  onSuccess: (run: ReplenishmentRun) => void,
+): MasterWriteResult<number> => {
+  const { client } = useApiClient();
+  return useMasterWrite<number, ReplenishmentRun>({
+    request: (warehouseId, headers) =>
+      client.POST('/logistics/replenishment-settings/warehouses/{warehouseId}:run', {
+        params: {
+          path: { warehouseId },
+          header: { 'Idempotency-Key': headers['Idempotency-Key'] },
+        },
+      }),
     etagPath: null,
     invalidateKeys: [replenishmentKeys.all],
     knownFields: [],

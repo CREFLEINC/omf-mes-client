@@ -9,6 +9,8 @@ const t = messages.productionWarehouseReplenishment;
 const tt = t.runTime;
 const ta = t.autoSettings;
 const tc = t.runTimeConfirm;
+const tr = t.runNow;
+const B = 'SYN-PW-B 합성 생산창고 B';
 
 const ROUTE = '/production/warehouse-replenishment-settings';
 const A = 'SYN-PW-A 합성 생산창고 A';
@@ -131,5 +133,46 @@ describe('자동 보충 설정 탭 — 입고 관리 짜임(안 A)', () => {
     });
     expect(writesTo(writes, 'PUT', '/replenishment-settings/warehouses/7001')).toHaveLength(0);
     expect(writesTo(writes, 'PUT', '/replenishment-settings/warehouses/7002')).toHaveLength(0);
+  });
+
+  it('[지금 실행]은 확인 창에서 [실행]을 눌러야 그 창고 하나를 돌린다', async () => {
+    const { user, writes } = setup(`${ROUTE}?ipw=7001`);
+    await detailHead();
+    await user.click(screen.getByRole('button', { name: tr.actionLabel(A) }));
+    const dialog = within(await screen.findByRole('dialog', { name: tr.title }));
+    expect(dialog.getByText(tr.lead(A))).toBeInTheDocument();
+    expect(writesTo(writes, 'POST', '/warehouses/7001:run')).toHaveLength(0);
+
+    await user.click(dialog.getByRole('button', { name: tr.confirm }));
+    await waitFor(() => expect(writesTo(writes, 'POST', '/warehouses/7001:run')).toHaveLength(1));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: tr.title })).not.toBeInTheDocument(),
+    );
+  });
+
+  it('오늘 이미 돈 창고는 확인 창의 [저장 후 지금 실행]으로 저장한 뒤 이어서 돌린다', async () => {
+    const { user, writes } = setup(`${ROUTE}?ipw=7002`);
+    const head = await detailHead();
+    await user.click(head.getByRole('combobox', { name: tt.warehouseLabel(B) }));
+    await user.click(await screen.findByRole('option', { name: '23:30' }));
+    await user.click(screen.getByRole('button', { name: ta.warehouseSave(B) }));
+    const dialog = within(await screen.findByRole('dialog', { name: tc.title }));
+    await user.click(dialog.getByRole('button', { name: tc.saveAndRun }));
+
+    await waitFor(() => expect(writesTo(writes, 'POST', '/warehouses/7002:run')).toHaveLength(1));
+    const order = writes.map((write) => `${write.method} ${write.url.pathname}`);
+    expect(order.findIndex((line) => line.endsWith('/warehouses/7002'))).toBeLessThan(
+      order.findIndex((line) => line.endsWith('/warehouses/7002:run')),
+    );
+  });
+
+  it('지금보다 이른 시각 확인 창에는 [저장 후 지금 실행]이 없다 — 저장만으로 곧 돈다', async () => {
+    const { user } = setup(`${ROUTE}?ipw=7001`);
+    const head = await detailHead();
+    await user.click(head.getByRole('combobox', { name: tt.warehouseLabel(A) }));
+    await user.click(await screen.findByRole('option', { name: '08:00' }));
+    await user.click(screen.getByRole('button', { name: ta.warehouseSave(A) }));
+    const dialog = within(await screen.findByRole('dialog', { name: tc.title }));
+    expect(dialog.queryByRole('button', { name: tc.saveAndRun })).not.toBeInTheDocument();
   });
 });
