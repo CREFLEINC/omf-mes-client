@@ -269,7 +269,7 @@ export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
       remaining: 'Số lượng còn lại',
       minus: (qtyWithUnit: string): string => `− ${qtyWithUnit}`,
       chainedNote:
-        'Nối tự động cũ là lượng mà lần chốt cuối của lệnh phát trước khi có chức năng này đã nối theo thứ tự sản xuất.',
+        'Nối tự động cũ là lượng mà lần quyết toán vật tư của lệnh phát trước khi có chức năng này đã nối theo thứ tự sản xuất.',
       producedOn: 'Ngày sản xuất',
       adjust: 'Điều chỉnh',
     },
@@ -286,7 +286,7 @@ export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
       },
       kinds: { RESULT: 'Sản lượng', INPUT: 'Nạp', CHAIN: 'Nối tự động cũ', ADJUST: 'Điều chỉnh' },
       paths: { SCAN: 'Quét', LIST: 'Danh sách', ADMIN_CONFIRM: 'QL xác nhận' },
-      chainActor: '(chốt cuối)',
+      chainActor: '(quyết toán vật tư)',
       loading: 'Đang tải lịch sử số lượng.',
       failed: 'Không tải được lịch sử số lượng.',
       empty: 'Không có lịch sử số lượng.',

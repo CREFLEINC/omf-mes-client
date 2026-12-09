@@ -88,9 +88,9 @@ export const materialReturn = {
     recent: '최근 출고',
     unprinted: (count: number) => `라벨 미발행 ${count}`,
     unprintedShort: (count: number) => `미발행 ${count}`,
-    finalized: '최종 마감',
+    finalized: '정산 완료',
     finalizedNote:
-      '이 W/O 는 최종 마감됐습니다. 반납하면 재고는 돌아오지만 이 W/O 에는 붙지 않습니다.',
+      '이 W/O 는 자재 정산을 마쳤습니다. 반납하면 재고는 돌아오지만 이 W/O 에는 붙지 않습니다.',
     workOrderLine: (item: string, process: string, issuedAt: string) =>
       `${item} · ${process} · 출고 ${issuedAt}`,
     /** W/O 로 나간 자재 — 「B-220 하우징 커버(좌) 외 2」, 다른 품목이 없으면 품목만. */

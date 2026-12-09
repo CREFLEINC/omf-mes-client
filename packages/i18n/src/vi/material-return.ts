@@ -76,9 +76,9 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     recent: 'Xuất gần đây',
     unprinted: (count: number) => `Chưa in nhãn ${count}`,
     unprintedShort: (count: number) => `Chưa in ${count}`,
-    finalized: 'Đã chốt cuối',
+    finalized: 'Đã quyết toán vật tư',
     finalizedNote:
-      'W/O này đã chốt cuối. Nếu trả, tồn kho sẽ quay lại nhưng không gắn vào W/O này.',
+      'W/O này đã quyết toán vật tư. Nếu trả, tồn kho sẽ quay lại nhưng không gắn vào W/O này.',
     workOrderLine: (item: string, process: string, issuedAt: string) =>
       `${item} · ${process} · Xuất ${issuedAt}`,
     withOthers: (item: string, others: number) => (others > 0 ? `${item} và ${others} khác` : item),

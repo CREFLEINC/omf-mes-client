@@ -96,7 +96,7 @@ describe('describeRecordError', () => {
   it('US4-1 「자재 투입 스캔」 끔 공정 거절(400 STATE_LOCKED)은 서버 문구를 그대로 낸다', () => {
     for (const message of [
       '이 공정은 자재 투입 스캔을 쓰지 않습니다 — 출고된 자재로 매칭합니다',
-      '배포 전 작업지시라 반제품은 최종 마감 때 앞 공정에서 자동으로 잇습니다',
+      '배포 전 작업지시라 반제품은 자재 정산 때 앞 공정에서 자동으로 잇습니다',
     ]) {
       const error = new ApiRequestError(
         normalizeApiError(400, {
@@ -116,13 +116,13 @@ describe('describeRecordError', () => {
             scope: 'field',
             field: 'workOrderId',
             code: 'STATE_LOCKED',
-            message: '최종 마감된 작업지시라 투입할 수 없습니다',
+            message: '자재 정산을 마친 작업지시라 투입할 수 없습니다',
           },
         ],
       }),
     );
 
-    expect(describeRecordError(error, 'EA')).toBe('최종 마감된 작업지시라 투입할 수 없습니다');
+    expect(describeRecordError(error, 'EA')).toBe('자재 정산을 마친 작업지시라 투입할 수 없습니다');
   });
 
   it('US6-4 투입 스캔 미사용 공정 투입 거절(400 STATE_LOCKED)도 서버 문구를 그대로 낸다', () => {

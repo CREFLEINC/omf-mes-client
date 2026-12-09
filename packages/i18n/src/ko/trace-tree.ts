@@ -183,7 +183,7 @@ export const traceTree = {
       method: '매칭 방식',
       at: '일시',
       status: '상태',
-      finalize: '최종 마감',
+      finalize: '자재 정산',
     },
     stages: {
       MATERIAL_LOT: '자재 LOT',
@@ -232,14 +232,14 @@ export const traceTree = {
     iqc: (name: string): string => `IQC ${name}`,
     shipped: '출하',
     /** W/O 줄 최종 마감 칩(피처 017 · screens/W-02-13-W-02-14 노트). */
-    finalizeChips: { notFinalized: '최종 마감 전', finalized: '최종 마감' },
+    finalizeChips: { notFinalized: '정산 전', finalized: '정산 완료' },
     /** 최종 마감 전 W/O 에서 멈춘 계보 — 계보 위 경고 하나(FR-005 · 사용자 결정 2026-12-08). */
-    blockedTitle: '아직 최종 마감하지 않은 작업지시가 있습니다',
+    blockedTitle: '아직 자재 정산을 하지 않은 작업지시가 있습니다',
     /** 어느 자재 LOT 이 어느 생산 LOT 에 들어갔는지는 최종 마감 때 정해진다 — 그 전에는 서버가 W/O 아래를 펼치지 않는다. */
     blockedBody: (workOrders: string, forward: boolean): string =>
       forward
-        ? `${workOrders} 최종 마감 후에 생산한 LOT 이 보입니다.`
-        : `${workOrders} 최종 마감 후에 사용한 자재 LOT 이 보입니다.`,
+        ? `${workOrders} 자재 정산 후에 생산한 LOT 이 보입니다.`
+        : `${workOrders} 자재 정산 후에 사용한 자재 LOT 이 보입니다.`,
     /** W/O 번호 — 셋까지는 모두, 넘으면 「외 n건」. */
     workOrderList: (nos: readonly string[]): string =>
       nos.length <= 3
@@ -253,7 +253,7 @@ export const traceTree = {
       FINAL_CLOSE_WIP_CHAIN: '앞 공정 반제품',
     },
     /** 방식을 모르는 최종 마감 매칭(서버가 방식 칸을 싣지 않을 때). */
-    methodUnknown: '최종 마감 매칭',
+    methodUnknown: '자재 정산 매칭',
     estimated: (method: string): string => `${method} · 추정`, // ui-check-ignore: C-13 승인 시안 ④ 「투입 스캔 순서 · 추정」(017 screens/W-02-13-W-02-14)
   },
   end: {
@@ -261,12 +261,12 @@ export const traceTree = {
     locateHint: '줄을 선택하면 계보에서 그 LOT 까지 펼칩니다',
     openRow: (lotNo: string): string => `${lotNo} 계보에서 찾기`,
     /** 끝 표 아래 — 최종 마감 전 W/O 몫은 넣지 않는다(피처 017). */
-    notFinalizedForward: '최종 마감 전 작업지시의 생산 LOT 은 넣지 않습니다.',
-    notFinalizedBackward: '최종 마감 전 작업지시의 자재는 넣지 않습니다.',
+    notFinalizedForward: '자재 정산 전 작업지시의 생산 LOT 은 넣지 않습니다.',
+    notFinalizedBackward: '자재 정산 전 작업지시의 자재는 넣지 않습니다.',
     /** LOT 현황 생산 LOT 투입 자재 · 자재 LOT 사용 시리얼(피처 020 FR-023 · 시안 ⑥). */
     notFinalizedInputs:
-      '최종 마감 전이라 투입 자재를 볼 수 없습니다. 이 작업지시를 최종 마감하면 LOT 계보로 보입니다.',
-    notFinalizedSerials: '아직 최종 마감하지 않은 작업지시의 시리얼은 최종 마감 후에 보입니다.',
+      '자재 정산 전이라 투입 자재를 볼 수 없습니다. 이 작업지시의 자재 정산을 마치면 LOT 계보로 보입니다.',
+    notFinalizedSerials: '아직 자재 정산을 하지 않은 작업지시의 시리얼은 자재 정산 후에 보입니다.',
     forward: {
       lotNo: '제품 LOT',
       itemCode: '품목코드',
@@ -302,7 +302,7 @@ export const traceTree = {
       /** 피처 016 — 다음 공정에 아직 투입되지 않은 반제품. */
       WIP_PENDING: '다음 공정 투입 전',
       /** 계약 값 목록에만 있다(피처 017) — 서버 최종 줄 계산은 이 값을 내지 않는다. 엑셀 「추정(최종 마감)」과 같은 글. */
-      FINAL_CLOSE_ESTIMATE: '추정(최종 마감)',
+      FINAL_CLOSE_ESTIMATE: '추정(자재 정산)',
     },
     count: (count: number): string => num(count),
   },

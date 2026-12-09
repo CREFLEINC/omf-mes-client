@@ -8,7 +8,6 @@ const finalOf = (word: string): number => {
   if (code >= 0 && code <= 11171) return code % 28;
   return /[013678LMNRlmnr]/.test(last) ? (/[178lLrR]/.test(last) ? 8 : 1) : 0;
 };
-const withObject = (word: string): string => `${word}${finalOf(word) === 0 ? '를' : '을'}`;
 const withTopic = (word: string): string => `${word}${finalOf(word) === 0 ? '는' : '은'}`;
 const withTo = (word: string): string =>
   `${word}${finalOf(word) === 0 || finalOf(word) === 8 ? '로' : '으로'}`;
@@ -71,7 +70,7 @@ export const workOrderClose = {
     },
     actions: { select: (workOrderNo: string): string => `${workOrderNo} 선택` },
     /** 마감된 줄의 최종 마감 칩(피처 017). */
-    finalizeChips: { finalized: '최종 마감', notFinalized: '최종 마감 전' },
+    finalizeChips: { finalized: '정산 완료', notFinalized: '정산 전' },
     /** 「최종 마감 대기 · 소모 불일치」 까닭 칩(피처 020 시안 ①) — 소모 불일치가 먼저. */
     consumptionChips: {
       CONSUMPTION_MISMATCH: '소모 불일치',
@@ -148,18 +147,18 @@ export const workOrderClose = {
   },
   /** 「최종 마감 전」 보기(피처 017 FR-010) — 마감됐고 최종 마감되지 않은 W/O. */
   notFinalizedCandidateList: {
-    pane: '최종 마감 전 작업지시 목록',
-    loading: '최종 마감 전 작업지시 목록을 불러오는 중입니다.',
+    pane: '자재 정산 전 작업지시 목록',
+    loading: '자재 정산 전 작업지시 목록을 불러오는 중입니다.',
     empty: {
-      title: '최종 마감 전 작업지시가 없습니다.',
+      title: '자재 정산 전 작업지시가 없습니다.',
       description: '조회 조건을 바꿔 다시 조회해 주세요.',
-      beyondTitle: '현재 쪽에 최종 마감 전 작업지시가 없습니다.',
+      beyondTitle: '현재 쪽에 자재 정산 전 작업지시가 없습니다.',
       beyondDescription: '첫 쪽이나 이전 쪽으로 이동해 주세요.',
     },
   },
   /** 「최종 마감 대기 · 소모 불일치」 보기(피처 020 FR-018) — 마감됐고 최종 마감되지 않았으며 소모가 맞지 않거나 투입 확인 안 된 W/O. */
   consumptionMismatchCandidateList: {
-    pane: '최종 마감 대기 · 소모 불일치 작업지시 목록', // ui-check-ignore: C-13 승인 시안 문구(020 mockups ①)
+    pane: '정산 대기 (소모 불일치) 작업지시 목록',
     loading: '소모 불일치 작업지시 목록을 불러오는 중입니다.',
     empty: {
       title: '소모가 맞지 않는 작업지시가 없습니다.',
@@ -192,8 +191,8 @@ export const workOrderClose = {
     /** 처음 조회하는 진행·중단을 한 선택지로 — 마감할 수 있는 작업지시가 머무는 상태다. */
     closableStatuses: '진행 또는 중단',
     /** 「마감」 아래 합성 보기(피처 017) — 마감 + 최종 마감 없음. 상태 값이 아니다. */
-    notFinalized: '최종 마감 전',
-    consumptionMismatch: '최종 마감 대기 · 소모 불일치', // ui-check-ignore: C-13 승인 시안 문구(020 mockups ①)
+    notFinalized: '자재 정산 전',
+    consumptionMismatch: '정산 대기 (소모 불일치)',
     all: '전체',
     search: '조회',
     reset: '초기화',
@@ -418,21 +417,21 @@ export const workOrderClose = {
    * 투입 확인 안 된 자재 LOT 이 없어야 최종 마감된다 — 맞추는 수단이 현장 반납·사용 후 폐기·채움·투입 확인 기록이다.
    */
   finalClose: {
-    pane: '최종 마감',
-    loading: '최종 마감 미리보기를 불러오는 중입니다.',
-    loadFailed: '최종 마감 미리보기를 불러오지 못했습니다. 다시 시도해 주세요.',
+    pane: '자재 정산',
+    loading: '자재 정산 미리보기를 불러오는 중입니다.',
+    loadFailed: '자재 정산 미리보기를 불러오지 못했습니다. 다시 시도해 주세요.',
     chips: {
-      notFinalized: '최종 마감 전',
-      finalized: '최종 마감됨',
+      notFinalized: '자재 정산 전',
+      finalized: '정산 완료',
       notReconciled: '대조 안 함',
       /** 피처 018 FR-014 — 칸 이름 「자재 투입 스캔」(옛 「투입 스캔 사용」). */
       scanProcess: '자재 투입 스캔 공정',
     },
     /** 확인 대화 본문·대조 대상 아닌 W/O 의 첫 줄. */
-    lead: '최종 마감하면 자재 LOT 과 생산 LOT 이 연결되고, 이 작업지시는 더 이상 수정할 수 없습니다.',
+    lead: '자재 정산을 하면 자재 LOT 과 생산 LOT 이 연결되고, 이 작업지시는 더 이상 수정할 수 없습니다.',
     /** 대조 대상 W/O 구역 첫 줄(020 시안 ②). */
     reconcileLead:
-      '품목마다 실적 기준 소요량과 실제 사용량(출고 − 반납 − 사용 후 폐기 + 채움)이 같아야 최종 마감할 수 있습니다. 최종 마감하면 출고 순서대로 자재 LOT 과 생산 LOT 이 연결되고, 이 작업지시는 더 이상 수정할 수 없습니다.',
+      '품목마다 실적 기준 소요량과 실제 사용량(출고 − 반납 − 사용 후 폐기 + 채움)이 같아야 자재 정산할 수 있습니다. 자재 정산을 하면 출고 순서대로 자재 LOT 과 생산 LOT 이 연결되고, 이 작업지시는 더 이상 수정할 수 없습니다.',
     columns: {
       material: '자재',
       expected: '기대 소모',
@@ -492,24 +491,24 @@ export const workOrderClose = {
     /** 대조 대상이 아닌 W/O(020 전 배포 · 연동). */
     notTarget: {
       legacy:
-        '이 작업지시는 소모 대조 기능이 생기기 전에 배포되어 대조 없이 최종 마감됩니다.',
+        '이 작업지시는 소모 대조 기능이 생기기 전에 배포되어 대조 없이 자재 정산됩니다.',
       tracking:
-        '추적 시스템과 연동된 작업지시라 소모를 대조하지 않습니다. 마감 보고를 받으면 최종 마감까지 자동으로 처리됩니다.',
+        '추적 시스템과 연동된 작업지시라 소모를 대조하지 않습니다. 마감 보고를 받으면 자재 정산까지 자동으로 처리됩니다.',
     },
     auto: (days: number, date: string): string =>
-      `POP 마감 후 ${String(days)}일(공장 설정)이 지나면 ${date}에 자동으로 최종 마감됩니다.`,
-    autoDateOnly: (date: string): string => `${date}에 자동으로 최종 마감됩니다.`,
+      `POP 마감 후 ${String(days)}일(공장 설정)이 지나면 ${date}에 자동으로 자재 정산됩니다.`,
+    autoDateOnly: (date: string): string => `${date}에 자동으로 자재 정산됩니다.`,
     autoBlocked: (date: string): string =>
-      `소모가 맞지 않으면 ${date} 자동 최종 마감에서 이 작업지시는 제외됩니다.`,
+      `소모가 맞지 않으면 ${date} 자동 자재 정산에서 이 작업지시는 제외됩니다.`,
     /** 반제품 투입 부족도 막힐 때(피처 018 · 시안 ② 시안 가정). */
     autoBlockedWip: (date: string): string =>
-      `소모가 맞지 않거나 반제품 투입이 모자라면 ${date} 자동 최종 마감에서 이 작업지시는 제외됩니다.`,
+      `소모가 맞지 않거나 반제품 투입이 모자라면 ${date} 자동 자재 정산에서 이 작업지시는 제외됩니다.`,
     blockers: {
       openSession: (count: number): string =>
-        `아직 끝나지 않은 작업(중단 포함)이 ${String(count)}건 있어 최종 마감할 수 없습니다. 해당 단말에서 작업을 종료한 뒤 다시 확인해 주세요.`,
+        `아직 끝나지 않은 작업(중단 포함)이 ${String(count)}건 있어 자재 정산을 할 수 없습니다. 해당 단말에서 작업을 종료한 뒤 다시 확인해 주세요.`,
     },
-    action: '최종 마감',
-    noPermission: '최종 마감 권한이 없습니다. 관리자에게 권한을 요청해 주세요.',
+    action: '자재 정산',
+    noPermission: '자재 정산 권한이 없습니다. 관리자에게 권한을 요청해 주세요.',
     /** 줄 단추(020 시안 ② 「정한 것」 ① — 줄마다 그 줄에 맞는 것만). */
     rowActions: {
       fieldReturn: '현장 반납',
@@ -638,8 +637,8 @@ export const workOrderClose = {
       cancelled: (kind: string, lot: string): string => `${lot} ${kind} 기록을 취소했습니다.`,
     },
     done: {
-      finalizedAt: '최종 마감 일시',
-      finalizedBy: '최종 마감한 사람',
+      finalizedAt: '자재 정산 일시',
+      finalizedBy: '자재 정산한 사람',
       method: '방식',
       /** 한 사람이 없는 최종 마감 — 자동·연동·배포 전. */
       by: { AUTO: '자동', TRACKING: '연동', LEGACY: '배포 전 마감' },
@@ -648,11 +647,10 @@ export const workOrderClose = {
       note: (method: string): string =>
         `매칭 방식 ${method} · 정확도 추정. 추적 화면에서 볼 수 있습니다.`, // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
       after:
-        '최종 마감 뒤에는 투입·실적·실적 정정·불량을 받지 않습니다. 늦은 반납은 받지만 이 작업지시에 붙지 않습니다.', // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
+        '자재 정산 뒤에는 투입·실적·실적 정정·불량을 받지 않습니다. 늦은 반납은 받지만 이 작업지시에 붙지 않습니다.', // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
     },
     dialog: {
-      title: (workOrderNo: string): string => `${withObject(workOrderNo)} 최종 마감할까요?`,
-      alsoClose: '마감도 함께 합니다.',
+      title: (workOrderNo: string): string => `${workOrderNo} 자재 정산을 할까요?`,
       summary: (method: string, lotCount: number, productionLots: string): string =>
         `${withTo(method)} 자재 LOT ${String(lotCount)}개를 생산 LOT ${productionLots}에 연결합니다.`,
       noProductionLots: '생산 LOT 이 없어 연결할 자재 LOT 이 없습니다.',
@@ -663,14 +661,9 @@ export const workOrderClose = {
         `${withTopic(item)} 앞 공정 반제품이라 투입 스캔 기록으로 연결합니다.`,
       previewUnavailable: '미리보기를 불러오지 못해 연결할 LOT 수를 표시할 수 없습니다.',
       cancel: '취소',
-      confirm: '최종 마감',
+      confirm: '자재 정산',
     },
-    success: (workOrderNo: string): string => `${withObject(workOrderNo)} 최종 마감했습니다.`,
-    closeAndFinalize: '마감하고 최종 마감',
-    /* 마감 전 상세에서는 막힘 제목만 보이고 맞추는 방법은 이 한 줄로 — 맞추기는 마감 뒤 최종 마감 구역에서만 된다(사용자 지시 2026-12-10, 같은 안내 두 번 금지). */
-    closeAndFinalizeBlocked:
-      '지금은 작업지시 마감만 할 수 있습니다. 마감한 뒤 최종 마감에서 처리해 주세요.',
-    closeAndFinalizeNote: '최종 마감하면 이 작업지시는 더 이상 수정할 수 없습니다.',
+    success: (workOrderNo: string): string => `${workOrderNo} 자재 정산을 마쳤습니다.`,
     /**
      * 반제품 대조(피처 018 FR-008a~c · 시안 ③ 소모 대조표 아래 따로 작은 표 · ④ 투입 확인 수량 처음 값). 숫자는 서버
      * 미리보기 `wipReconcile` 그대로다.
@@ -695,13 +688,13 @@ export const workOrderClose = {
       unconvertible: '단위를 바꿀 수 없는 투입이 있습니다',
       notTarget: {
         legacy:
-          '이 작업지시는 반제품 대조 기능이 생기기 전에 배포되어 반제품 투입을 대조하지 않습니다. 최종 마감 때 앞 공정 반제품을 생산 순서대로 연결합니다.',
+          '이 작업지시는 반제품 대조 기능이 생기기 전에 배포되어 반제품 투입을 대조하지 않습니다. 자재 정산 때 앞 공정 반제품을 생산 순서대로 연결합니다.',
         tracking:
-          '추적 시스템과 연동된 작업지시라 반제품 투입을 대조하지 않습니다. 마감 보고를 받으면 최종 마감까지 자동으로 처리됩니다.',
+          '추적 시스템과 연동된 작업지시라 반제품 투입을 대조하지 않습니다. 마감 보고를 받으면 자재 정산까지 자동으로 처리됩니다.',
       },
       blockerTitle: (qty: string): string => `반제품 투입 부족 ${qty}`,
       blockerDetail: (qty: string): string =>
-        `반제품 투입이 실적보다 ${qty} 모자랍니다. 반제품 투입 확인으로 채운 뒤 최종 마감해 주세요.`,
+        `반제품 투입이 실적보다 ${qty} 모자랍니다. 반제품 투입 확인으로 채운 뒤 자재 정산을 해 주세요.`,
       confirmAction: '반제품 투입 확인',
       /** [반제품 투입 확인] 창. */
       dialog: {
@@ -769,11 +762,11 @@ export const workOrderClose = {
     },
     /** 서버가 문구를 주지 않았을 때만 쓴다 — 있으면 서버 문구를 그대로 보인다. */
     errors: {
-      ALREADY_FINALIZED: '이미 최종 마감된 작업지시입니다.',
-      OPEN_SESSION_EXISTS: '아직 끝나지 않은 작업이 있어 최종 마감할 수 없습니다.',
+      ALREADY_FINALIZED: '이미 자재 정산을 마친 작업지시입니다.',
+      OPEN_SESSION_EXISTS: '아직 끝나지 않은 작업이 있어 자재 정산을 할 수 없습니다.',
       FINAL_CLOSE_BLOCKED:
-        '자재 수량이 실적과 맞지 않거나 투입 확인되지 않은 자재 LOT 이 있어 최종 마감할 수 없습니다.',
-      failed: '최종 마감하지 못했습니다. 다시 시도해 주세요.',
+        '자재 수량이 실적과 맞지 않거나 투입 확인되지 않은 자재 LOT 이 있어 자재 정산을 할 수 없습니다.',
+      failed: '자재 정산을 하지 못했습니다. 다시 시도해 주세요.',
     },
   },
 } as const;

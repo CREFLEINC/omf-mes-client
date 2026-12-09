@@ -10,8 +10,6 @@ const t = messages.workOrderClose.finalClose;
 export interface WorkOrderFinalCloseDialogProps {
   workOrderId: number;
   workOrderNo: string;
-  /** 마감 전 W/O 를 바로 최종 마감한다(「마감하고 최종 마감」) — 첫 줄 「마감도 함께 합니다.」 */
-  alsoClose: boolean;
   /** 거절 문구 자리(대화 안). */
   banner?: ReactNode;
   isSubmitting: boolean;
@@ -26,7 +24,6 @@ export interface WorkOrderFinalCloseDialogProps {
 export const WorkOrderFinalCloseDialog = ({
   workOrderId,
   workOrderNo,
-  alsoClose,
   banner,
   isSubmitting,
   onClose,
@@ -55,7 +52,6 @@ export const WorkOrderFinalCloseDialog = ({
     >
       <div className="work-order-final-close-dialog-body">
         <AlertBanner variant="warning">
-          {alsoClose && <p>{t.dialog.alsoClose}</p>}
           <p>{t.lead}</p>
         </AlertBanner>
         {summary !== null ? (

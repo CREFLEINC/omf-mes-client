@@ -793,7 +793,6 @@ export const WorkOrderCloseCandidateScreen = () => {
                 onReloadCandidates={candidate.refetch}
                 onReloadDetail={detail.refetch}
                 onReloadSessions={openSession.refetch}
-                canFinalize={canFinalize}
               />
             )}
           </section>

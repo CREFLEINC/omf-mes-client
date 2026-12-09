@@ -64,7 +64,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       judgment: 'Đánh giá',
     },
     actions: { select: (workOrderNo: string) => `Chọn ${workOrderNo}` },
-    finalizeChips: { finalized: 'Đã chốt cuối', notFinalized: 'Chưa chốt cuối' },
+    finalizeChips: { finalized: 'Đã quyết toán vật tư', notFinalized: 'Chưa quyết toán vật tư' },
     /* Ngắn hơn 「Chưa chốt cuối」 — cột trạng thái của danh sách hẹp (1440) không bị cuộn ngang che chip. */
     consumptionChips: {
       CONSUMPTION_MISMATCH: 'Lệch tiêu hao',
@@ -135,17 +135,17 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     },
   },
   notFinalizedCandidateList: {
-    pane: 'Danh sách lệnh sản xuất chưa chốt cuối',
-    loading: 'Đang tải danh sách lệnh sản xuất chưa chốt cuối.',
+    pane: 'Danh sách lệnh sản xuất chưa quyết toán vật tư',
+    loading: 'Đang tải danh sách lệnh sản xuất chưa quyết toán vật tư.',
     empty: {
-      title: 'Không có lệnh sản xuất nào chưa chốt cuối.',
+      title: 'Không có lệnh sản xuất nào chưa quyết toán vật tư.',
       description: 'Hãy đổi điều kiện tra cứu rồi xem lại.',
-      beyondTitle: 'Trang hiện tại không có lệnh sản xuất chưa chốt cuối.',
+      beyondTitle: 'Trang hiện tại không có lệnh sản xuất chưa quyết toán vật tư.',
       beyondDescription: 'Hãy về trang đầu hoặc trang trước rồi xem lại.',
     },
   },
   consumptionMismatchCandidateList: {
-    pane: 'Danh sách lệnh sản xuất chờ chốt cuối · tiêu hao không khớp',
+    pane: 'Danh sách lệnh sản xuất chờ quyết toán vật tư · tiêu hao không khớp',
     loading: 'Đang tải danh sách lệnh sản xuất tiêu hao không khớp.',
     empty: {
       title: 'Không có lệnh sản xuất nào tiêu hao không khớp.',
@@ -175,8 +175,8 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     status: 'Trạng thái đóng',
     judgment: 'Đánh giá',
     closableStatuses: 'Đang làm hoặc tạm dừng',
-    notFinalized: 'Chưa chốt cuối',
-    consumptionMismatch: 'Chờ chốt cuối · tiêu hao không khớp',
+    notFinalized: 'Chưa quyết toán vật tư',
+    consumptionMismatch: 'Chờ quyết toán vật tư · tiêu hao không khớp',
     all: 'Tất cả',
     search: 'Tra cứu',
     reset: 'Đặt lại',
@@ -381,18 +381,18 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
    * (처분 판정의 취소와 같다), 폐기 칸이 있는 대화의 닫기 단추는 `Quay lại`(입하 차이·단말 등록 대화와 같다).
    */
   finalClose: {
-    pane: 'Chốt cuối',
-    loading: 'Đang tải xem trước chốt cuối.',
-    loadFailed: 'Không tải được xem trước chốt cuối. Hãy bấm thử lại.',
+    pane: 'Quyết toán vật tư',
+    loading: 'Đang tải xem trước quyết toán vật tư.',
+    loadFailed: 'Không tải được xem trước quyết toán vật tư. Hãy bấm thử lại.',
     chips: {
-      notFinalized: 'Chưa chốt cuối',
-      finalized: 'Đã chốt cuối',
+      notFinalized: 'Chưa quyết toán vật tư',
+      finalized: 'Đã quyết toán vật tư',
       notReconciled: 'Không đối chiếu',
       scanProcess: 'Công đoạn quét nạp vật tư',
     },
-    lead: 'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa và LOT vật tư sẽ được nối với LOT sản xuất. Không thể hoàn tác.',
+    lead: 'Sau khi quyết toán vật tư, không thể sửa lệnh sản xuất này nữa và LOT vật tư sẽ được nối với LOT sản xuất. Không thể hoàn tác.',
     reconcileLead:
-      'Mỗi vật tư, lượng tiêu hao dự kiến tính theo sản lượng phải bằng lượng tiêu hao thực tế (xuất − trả − hủy sau sử dụng + bổ sung) mới chốt cuối được. Sau khi chốt cuối, không thể sửa lệnh này nữa và LOT vật tư được nối với LOT sản xuất theo thứ tự xuất kho.',
+      'Mỗi vật tư, lượng tiêu hao dự kiến tính theo sản lượng phải bằng lượng tiêu hao thực tế (xuất − trả − hủy sau sử dụng + bổ sung) mới quyết toán vật tư được. Sau khi quyết toán vật tư, không thể sửa lệnh này nữa và LOT vật tư được nối với LOT sản xuất theo thứ tự xuất kho.',
     columns: {
       material: 'Vật tư',
       expected: 'Dự kiến',
@@ -441,9 +441,9 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     },
     reconcileBlockers: {
       mismatchTitle: 'Số lượng vật tư không khớp với sản lượng',
-      mismatchDetail: 'Hãy trả lại hoặc hủy sau sử dụng phần dư, bổ sung phần thiếu rồi chốt cuối.',
+      mismatchDetail: 'Hãy trả lại hoặc hủy sau sử dụng phần dư, bổ sung phần thiếu rồi quyết toán vật tư.',
       unconvertible: (item: string): string =>
-        `${item}: Không quy đổi được đơn vị BOM sang đơn vị tồn kho. Hãy đăng ký quy đổi đơn vị mặt hàng rồi chốt cuối.`,
+        `${item}: Không quy đổi được đơn vị BOM sang đơn vị tồn kho. Hãy đăng ký quy đổi đơn vị mặt hàng rồi quyết toán vật tư.`,
       inputTitle: 'Có LOT vật tư chưa xác nhận nạp liệu',
       inputDetail: (lotNos: string): string =>
         lotNos === ''
@@ -452,23 +452,23 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     },
     notTarget: {
       legacy:
-        'Lệnh sản xuất này được triển khai trước bản 020 nên không đối chiếu tiêu hao và chốt cuối như hiện nay.',
+        'Lệnh sản xuất này được triển khai trước bản 020 nên không đối chiếu tiêu hao và quyết toán vật tư như hiện nay.',
       tracking:
-        'Lệnh sản xuất liên kết hệ thống truy xuất không đối chiếu tiêu hao, chốt cuối luôn khi báo cáo đóng.',
+        'Lệnh sản xuất liên kết hệ thống truy xuất không đối chiếu tiêu hao, quyết toán vật tư luôn khi báo cáo đóng.',
     },
     auto: (days: number, date: string): string =>
-      `Sau ${String(days)} ngày kể từ khi đóng trên POP (cài đặt nhà máy), hệ thống sẽ tự động chốt cuối vào ${date}.`,
-    autoDateOnly: (date: string): string => `Hệ thống sẽ tự động chốt cuối vào ${date}.`,
+      `Sau ${String(days)} ngày kể từ khi đóng trên POP (cài đặt nhà máy), hệ thống sẽ tự động quyết toán vật tư vào ${date}.`,
+    autoDateOnly: (date: string): string => `Hệ thống sẽ tự động quyết toán vật tư vào ${date}.`,
     autoBlocked: (date: string): string =>
-      `Nếu tiêu hao không khớp, lần chốt cuối tự động ngày ${date} cũng sẽ bỏ qua lệnh này.`,
+      `Nếu tiêu hao không khớp, lần quyết toán vật tư tự động ngày ${date} cũng sẽ bỏ qua lệnh này.`,
     autoBlockedWip: (date: string): string =>
-      `Nếu tiêu hao không khớp hoặc thiếu nạp bán thành phẩm, lần chốt cuối tự động ngày ${date} cũng sẽ bỏ qua lệnh này.`,
+      `Nếu tiêu hao không khớp hoặc thiếu nạp bán thành phẩm, lần quyết toán vật tư tự động ngày ${date} cũng sẽ bỏ qua lệnh này.`,
     blockers: {
       openSession: (count: number): string =>
-        `Còn ${String(count)} phiên làm việc đang mở (kể cả tạm dừng) nên không thể chốt cuối. Hãy kết thúc phiên trên máy đó rồi kiểm tra lại.`,
+        `Còn ${String(count)} phiên làm việc đang mở (kể cả tạm dừng) nên không thể quyết toán vật tư. Hãy kết thúc phiên trên máy đó rồi kiểm tra lại.`,
     },
-    action: 'Chốt cuối',
-    noPermission: 'Bạn không có quyền chốt cuối. Hãy liên hệ quản trị viên.',
+    action: 'Quyết toán vật tư',
+    noPermission: 'Bạn không có quyền quyết toán vật tư. Hãy liên hệ quản trị viên.',
     rowActions: {
       fieldReturn: 'Trả tại xưởng',
       scrap: 'Hủy sau sử dụng',
@@ -594,8 +594,8 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       cancelled: (kind: string, lot: string): string => `Đã hủy bỏ ${kind} của ${lot}.`,
     },
     done: {
-      finalizedAt: 'Thời điểm chốt cuối',
-      finalizedBy: 'Người chốt cuối',
+      finalizedAt: 'Thời điểm quyết toán vật tư',
+      finalizedBy: 'Người quyết toán vật tư',
       method: 'Cách',
       by: { AUTO: 'Tự động', TRACKING: 'Liên kết', LEGACY: 'Đóng trước khi triển khai' },
       byMethod: {
@@ -608,11 +608,10 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       note: (method: string): string =>
         `Cách ghép: ${method} · độ chính xác ước tính. Xem tại màn hình truy xuất (W-02-13 · W-02-14).`,
       after:
-        'Sau khi chốt cuối không nhận nạp liệu, sản lượng, sửa sản lượng, lỗi nữa. Hàng trả lại muộn vẫn nhận nhưng không gắn vào lệnh này.',
+        'Sau khi quyết toán vật tư không nhận nạp liệu, sản lượng, sửa sản lượng, lỗi nữa. Hàng trả lại muộn vẫn nhận nhưng không gắn vào lệnh này.',
     },
     dialog: {
-      title: (workOrderNo: string): string => `Chốt cuối ${workOrderNo}?`,
-      alsoClose: 'Đồng thời đóng lệnh sản xuất.',
+      title: (workOrderNo: string): string => `Quyết toán vật tư ${workOrderNo}?`,
       summary: (method: string, lotCount: number, productionLots: string): string =>
         `${method}, nối ${String(lotCount)} LOT vật tư với LOT sản xuất ${productionLots}.`,
       noProductionLots: 'Không có LOT sản xuất nên không có LOT vật tư nào được nối.',
@@ -622,13 +621,9 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
         `${item} là bán thành phẩm công đoạn trước nên được nối theo quét nạp.`,
       previewUnavailable: 'Không tải được xem trước nên không hiển thị được số LOT sẽ nối.',
       cancel: 'Hủy',
-      confirm: 'Chốt cuối',
+      confirm: 'Quyết toán vật tư',
     },
-    success: (workOrderNo: string): string => `Đã chốt cuối ${workOrderNo}.`,
-    closeAndFinalize: 'Đóng và chốt cuối',
-    closeAndFinalizeBlocked:
-      'Không thể «Đóng và chốt cuối». Hãy đóng lệnh sản xuất rồi điều chỉnh ở phần chốt cuối.',
-    closeAndFinalizeNote: 'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa.',
+    success: (workOrderNo: string): string => `Đã quyết toán vật tư ${workOrderNo}.`,
     wipReconcile: {
       title: 'Đối chiếu bán thành phẩm',
       lead: 'Bán thành phẩm của công đoạn trước phải được nạp bằng sản lượng.',
@@ -648,13 +643,13 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       unconvertible: 'Có lượng nạp không đổi được đơn vị',
       notTarget: {
         legacy:
-          'Lệnh này được phát trước khi có đối chiếu bán thành phẩm nên không đối chiếu lượng nạp. Khi chốt cuối, bán thành phẩm công đoạn trước được nối theo thứ tự sản xuất.',
+          'Lệnh này được phát trước khi có đối chiếu bán thành phẩm nên không đối chiếu lượng nạp. Khi quyết toán vật tư, bán thành phẩm công đoạn trước được nối theo thứ tự sản xuất.',
         tracking:
-          'Lệnh liên kết hệ thống truy xuất không đối chiếu nạp bán thành phẩm, chốt cuối luôn khi báo cáo đóng.',
+          'Lệnh liên kết hệ thống truy xuất không đối chiếu nạp bán thành phẩm, quyết toán vật tư luôn khi báo cáo đóng.',
       },
       blockerTitle: (qty: string): string => `Thiếu nạp bán thành phẩm ${qty}`,
       blockerDetail: (qty: string): string =>
-        `Lượng nạp bán thành phẩm ít hơn sản lượng ${qty}. Hãy bổ sung bằng xác nhận nạp bán thành phẩm rồi chốt cuối.`,
+        `Lượng nạp bán thành phẩm ít hơn sản lượng ${qty}. Hãy bổ sung bằng xác nhận nạp bán thành phẩm rồi quyết toán vật tư.`,
       confirmAction: 'Xác nhận nạp bán thành phẩm',
       dialog: {
         title: 'Xác nhận nạp bán thành phẩm',
@@ -721,11 +716,11 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       failed: 'Không đăng ký được nạp bán thành phẩm. Hãy thử lại.',
     },
     errors: {
-      ALREADY_FINALIZED: 'Lệnh sản xuất này đã được chốt cuối.',
-      OPEN_SESSION_EXISTS: 'Còn phiên làm việc đang mở nên không thể chốt cuối.',
+      ALREADY_FINALIZED: 'Lệnh sản xuất này đã được quyết toán vật tư.',
+      OPEN_SESSION_EXISTS: 'Còn phiên làm việc đang mở nên không thể quyết toán vật tư.',
       FINAL_CLOSE_BLOCKED:
-        'Số lượng vật tư không khớp với sản lượng hoặc còn LOT vật tư chưa xác nhận nạp liệu nên không thể chốt cuối.',
-      failed: 'Không chốt cuối được. Hãy thử lại.',
+        'Số lượng vật tư không khớp với sản lượng hoặc còn LOT vật tư chưa xác nhận nạp liệu nên không thể quyết toán vật tư.',
+      failed: 'Không quyết toán vật tư được. Hãy thử lại.',
     },
   },
 };

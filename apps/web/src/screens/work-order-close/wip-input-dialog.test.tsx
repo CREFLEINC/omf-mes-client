@@ -196,12 +196,12 @@ describe('W-02-05 반제품 대조 — 모델(피처 018)', () => {
     expect(banners.map((banner) => banner.code)).toEqual(['WIP_INPUT_SHORTAGE']);
     expect(banners[0]?.title).toBe(w.blockerTitle('15 EA'));
     expect(banners[0]?.lines[0]).toBe(
-      '반제품 투입이 실적보다 15 EA 모자랍니다. 반제품 투입 확인으로 채운 뒤 최종 마감해 주세요.',
+      '반제품 투입이 실적보다 15 EA 모자랍니다. 반제품 투입 확인으로 채운 뒤 자재 정산을 해 주세요.',
     );
     expect(isFinalCloseBlocked(previewOf())).toBe(true);
     expect(isFinalCloseBlocked(previewOf({ blockers: [] }))).toBe(false);
     expect(autoFinalizeBlockedText('2026-12-03', true)).toBe(
-      '소모가 맞지 않거나 반제품 투입이 모자라면 12-03 자동 최종 마감에서 이 작업지시는 제외됩니다.',
+      '소모가 맞지 않거나 반제품 투입이 모자라면 12-03 자동 자재 정산에서 이 작업지시는 제외됩니다.',
     );
   });
 });

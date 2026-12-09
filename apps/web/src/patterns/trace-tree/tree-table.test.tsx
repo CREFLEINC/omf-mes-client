@@ -75,7 +75,7 @@ describe('최종 마감 전 · 뒤 계보(피처 017)', () => {
     const table = screen.getByRole('table');
     expect(within(table).getByText(tt.finalizeChips.notFinalized)).toBeInTheDocument();
     /* 표 안 안내 줄 대신 계보 위 경고 하나(사용자 결정 2026-12-08). */
-    expect(within(table).queryByText(/최종 마감하면/)).not.toBeInTheDocument();
+    expect(within(table).queryByText(/자재 정산을 하면/)).not.toBeInTheDocument();
     expect(within(table).getAllByRole('row')).toHaveLength(3);
     expect(screen.getByText(tt.blockedTitle)).toBeInTheDocument();
     const body = screen.getByText(tt.blockedBody('SYN-WO-1', false));

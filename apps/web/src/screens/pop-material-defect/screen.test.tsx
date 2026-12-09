@@ -316,7 +316,7 @@ describe('PopMaterialDefectScreen (P-02-14)', () => {
               scope: 'field',
               field: 'workOrderId',
               code: 'STATE_LOCKED',
-              message: '최종 마감된 작업지시라 불량을 등록할 수 없습니다',
+              message: '자재 정산을 마친 작업지시라 불량을 등록할 수 없습니다',
             },
           ],
         },
@@ -328,7 +328,7 @@ describe('PopMaterialDefectScreen (P-02-14)', () => {
     await user.click(screen.getByRole('button', { name: t.submit }));
 
     expect(
-      await screen.findByText('최종 마감된 작업지시라 불량을 등록할 수 없습니다', { exact: false }),
+      await screen.findByText('자재 정산을 마친 작업지시라 불량을 등록할 수 없습니다', { exact: false }),
     ).toBeInTheDocument();
     expect(screen.queryByText(t.recorded)).toBeNull();
   });

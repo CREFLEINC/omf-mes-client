@@ -255,7 +255,6 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
         <WorkOrderFinalCloseDialog
           workOrderId={detail.workOrderId}
           workOrderNo={detail.workOrderNo}
-          alsoClose={false}
           isSubmitting={finalize.isSaving}
           banner={
             failure === null || isFinalizeConflict(failure) ? null : (

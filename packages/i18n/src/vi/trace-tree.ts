@@ -190,7 +190,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
       method: 'Cách ghép',
       at: 'Thời điểm',
       status: 'Trạng thái',
-      finalize: 'Chốt cuối',
+      finalize: 'Quyết toán vật tư',
     },
     stages: {
       MATERIAL_LOT: 'LOT vật tư',
@@ -235,13 +235,13 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     supplierLotNote: (no: string): string => `LOT nhà cung cấp ${no}`,
     iqc: (name: string): string => `IQC ${name}`,
     shipped: 'Đã xuất',
-    finalizeChips: { notFinalized: 'Chưa chốt cuối', finalized: 'Đã chốt cuối' },
+    finalizeChips: { notFinalized: 'Chưa quyết toán vật tư', finalized: 'Đã quyết toán vật tư' },
     /** Phả hệ dừng ở lệnh chưa chốt cuối — một cảnh báo phía trên phả hệ. */
-    blockedTitle: 'Có lệnh sản xuất chưa chốt cuối',
+    blockedTitle: 'Có lệnh sản xuất chưa quyết toán vật tư',
     blockedBody: (workOrders: string, forward: boolean): string =>
       forward
-        ? `Sau khi chốt cuối ${workOrders}, LOT đã sản xuất sẽ hiện ra.`
-        : `Sau khi chốt cuối ${workOrders}, LOT vật tư đã dùng sẽ hiện ra.`,
+        ? `Sau khi quyết toán vật tư ${workOrders}, LOT đã sản xuất sẽ hiện ra.`
+        : `Sau khi quyết toán vật tư ${workOrders}, LOT vật tư đã dùng sẽ hiện ra.`,
     workOrderList: (nos: readonly string[]): string =>
       nos.length <= 3
         ? nos.join(', ')
@@ -252,19 +252,19 @@ export const traceTree: Translated<typeof ko.traceTree> = {
       FINAL_CLOSE_ISSUE_ORDER: 'Theo thứ tự xuất kho',
       FINAL_CLOSE_WIP_CHAIN: 'Bán thành phẩm công đoạn trước',
     },
-    methodUnknown: 'Ghép khi chốt cuối',
+    methodUnknown: 'Ghép khi quyết toán vật tư',
     estimated: (method: string): string => `${method} · ước tính`,
   },
   end: {
     caption: (title: string): string => title,
     locateHint: 'Chọn dòng để mở phả hệ đến LOT đó',
     openRow: (lotNo: string): string => `Tìm ${lotNo} trong phả hệ`,
-    notFinalizedForward: 'Không gồm LOT sản xuất của lệnh chưa chốt cuối.',
-    notFinalizedBackward: 'Không gồm vật tư của lệnh chưa chốt cuối.',
+    notFinalizedForward: 'Không gồm LOT sản xuất của lệnh chưa quyết toán vật tư.',
+    notFinalizedBackward: 'Không gồm vật tư của lệnh chưa quyết toán vật tư.',
     notFinalizedInputs:
-      'Lệnh sản xuất chưa chốt cuối nên chưa xem được vật tư đã nạp. Sau khi chốt cuối sẽ hiển thị theo phả hệ LOT.',
+      'Lệnh sản xuất chưa quyết toán vật tư nên chưa xem được vật tư đã nạp. Sau khi quyết toán vật tư sẽ hiển thị theo phả hệ LOT.',
     notFinalizedSerials:
-      'Số serial của lệnh chưa chốt cuối sẽ hiển thị sau khi chốt cuối.',
+      'Số serial của lệnh chưa quyết toán vật tư sẽ hiển thị sau khi quyết toán vật tư.',
     forward: {
       lotNo: 'LOT sản phẩm',
       itemCode: 'Mã mặt hàng',
@@ -298,7 +298,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
       CONSUMED_OUT: 'Đã dùng hết',
       VOIDED: 'Hủy bỏ',
       WIP_PENDING: 'Chờ CĐ sau',
-      FINAL_CLOSE_ESTIMATE: 'Ước tính (chốt cuối)',
+      FINAL_CLOSE_ESTIMATE: 'Ước tính (quyết toán vật tư)',
     },
     count: (count: number): string => num(count),
   },
