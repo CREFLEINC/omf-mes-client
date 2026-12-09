@@ -8,12 +8,23 @@ import { common } from './common';
 
 export const popChrome = {
   /**
-   * 화면 위 공통 이동 메뉴(#291) — 맨 위 줄 · 업무 묶음 줄 · 화면 탭 줄. 묶음 이름은
-   * `patterns/pop-screen-catalog` 의 `POP_SCREEN_GROUPS` 가 정한다.
+   * 화면 위 공통 이동 메뉴(#291) — 맨 위 줄 · 업무 묶음 줄 · 화면 탭 줄. 묶음의 순서는
+   * `patterns/pop-screen-catalog` 의 `POP_SCREEN_GROUPS` 가, 이름은 아래 `groups` 가 정한다.
    */
   nav: {
     brand: 'OMF-MES POP',
     home: '홈',
+    /** 묶음 줄의 묶음 이름 — 단말 언어를 따른다(`patterns/pop-screen-catalog` 의 `POP_SCREEN_GROUPS`). */
+    groups: { warehouse: '창고', production: '생산', quality: '품질', shipping: '출하' },
+    /**
+     * 화면 탭 이름 가운데 화면 문구에 같은 말의 제목이 없는 것. 나머지 화면은 화면 제목(`<화면>.title`)을
+     * 그대로 탭 이름으로 쓴다.
+     */
+    screens: {
+      locationLabel: '창고 적재 위치 라벨',
+      downtime: '비가동 실적 입력',
+      oqcInspection: 'OQC 출하검사',
+    },
     groupsLabel: '업무 묶음',
     screensLabel: (group: string): string => `${group} 화면`,
     /** 묶음 이름 뒤 숫자의 숨은 글 — 보이는 것은 배지다. */

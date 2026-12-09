@@ -8,6 +8,17 @@ export const popChrome: Translated<typeof ko.popChrome> = {
   nav: {
     brand: 'OMF-MES POP',
     home: 'Trang chủ',
+    groups: {
+      warehouse: 'Kho',
+      production: 'Sản xuất',
+      quality: 'Chất lượng',
+      shipping: 'Xuất hàng',
+    },
+    screens: {
+      locationLabel: 'Nhãn vị trí kho',
+      downtime: 'Nhập kết quả dừng máy',
+      oqcInspection: 'Kiểm tra xuất hàng OQC',
+    },
     groupsLabel: 'Nhóm công việc',
     screensLabel: (group: string): string => `Màn hình ${group}`,
     groupCount: (group: string, count: number): string => `${group}, còn ${String(count)} việc`,
