@@ -277,7 +277,9 @@ const runLine = (
   requestedQty = 0,
   shortageQty = 0,
   issueRequestNo: string | null = null,
-) => ({
+  basisCode: ReplenishmentRun['lines'][number]['basisCode'] = 'MANAGED',
+  demandQty = 0,
+): ReplenishmentRun['lines'][number] => ({
   itemId,
   itemCode: `SYN-IT-${String(itemId - 600)}`,
   itemName: `합성 품목 ${String(itemId - 600)}`,
@@ -286,6 +288,8 @@ const runLine = (
   requestedQty,
   shortageQty,
   issueRequestNo,
+  basisCode,
+  demandQty,
 });
 
 /** 실행 기록 — 창고 A: 11-05 실패, 11-04 완료(기준 아래 4), 창고 B: 11-05 완료(모두 기준 이상). */
@@ -306,7 +310,7 @@ export const RUNS: ReplenishmentRun[] = [
     errorText: null,
     lines: [
       runLine(601, 'CREATED', 40, 160, 0, 'SYN-MIR-31'),
-      runLine(602, 'SHORTAGE', 40, 100, 60, 'SYN-MIR-32'),
+      runLine(602, 'SHORTAGE', 40, 100, 60, 'SYN-MIR-32', 'BOTH', 140),
       runLine(603, 'IN_PROGRESS', 60),
       runLine(604, 'NO_SOURCE_STOCK', 12),
     ],

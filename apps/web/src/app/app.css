@@ -33701,6 +33701,15 @@ dialog.layout-editor-dialog .layout-editor-body {
   grid-template-columns: 1fr 1.2fr 1.4fr 0.8fr 0.8fr;
 }
 
+/* 생산창고의 「연결 자재 창고」 — 판의 둘째 줄을 다 쓴다(다섯 칸 한 줄은 그대로). 선택칸은 창고 이름이 다 보이는 폭까지만. */
+.warehouse-info .location-facts-row.is-wide {
+  grid-column: 1 / -1;
+}
+
+.warehouse-info .location-facts-row.is-wide .location-facts-edit > :first-child {
+  flex: 0 1 22rem;
+}
+
 /* 수정 창 본문 맨 아래 「사용 상태」 줄 — 이름 · 지금 상태 칩 · 바꾸는 단추(사용자 지시 2026-11-24). */
 .warehouse-info-state {
   display: flex;
@@ -33722,13 +33731,14 @@ dialog.layout-editor-dialog .layout-editor-body {
 /*
  * 위치 창 — 머리(제목)와 본문을 또렷이 가른다(사용자 지시 2026-10-29). 창 바탕(--surface-container-high)은 머리 · 바닥에
  * 남기고 본문만 밝은 바탕으로, 머리 아래에 선을 긋는다. DS 창은 dialog > 판 > 머리 · 본문 · 바닥 차례다.
+ * 창 안 선택칸의 펼침 목록도 dialog 바로 아래 div 라 빼 둔다 — 첫 · 둘째 선택지에 이 여백 · 선 · 바탕이 붙었었다.
  */
-.location-dialog > div > :first-child {
+.location-dialog > div:not([role='listbox']) > :first-child {
   padding-bottom: var(--space-4);
   border-bottom: 1px solid var(--outline-variant);
 }
 
-.location-dialog > div > :nth-child(2) {
+.location-dialog > div:not([role='listbox']) > :nth-child(2) {
   padding-top: var(--space-4);
   background: var(--surface);
 }
@@ -52652,9 +52662,22 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
   white-space: nowrap;
 }
 
-/* 비고는 요청 품목 표와 좌우 끝을 맞춘다(#472 요청 화면 개선). */
+/* 비고는 요청 품목 표와 좌우 끝을 맞춘다(#472 요청 화면 개선). 바탕은 생산 창고 선택 칸과 같은 색(사용자 지시 2026-12-09). */
 .replenishment-remarks > .field-cell {
   max-width: none;
+}
+
+.replenishment-remarks [class*='_areaWrap_'] {
+  background: var(--surface);
+}
+
+/*
+ * 출고 관리 작성 · 상세 칸 — 선택 · 입력 칸 모서리를 덜 둥글게(DS 기본 8 · 12px → 4px, 사용자 지시 2026-12-09).
+ * 자재 창고 출고 작성 양식과 생산 창고 출고 오른쪽 칸에만 건다.
+ */
+:is(.replenishment-request, .material-issue-pane-detail)
+  :is([class*='_trigger_'], [class*='_inputWrap_'], [class*='_areaWrap_']) {
+  border-radius: 4px;
 }
 
 /*
@@ -53026,6 +53049,22 @@ tr.row-drag-drop-after > td {
 }
 
 .replenishment-items-table thead th + th {
+  border-inline-start: 1px solid var(--outline-variant);
+}
+
+/* 자재 창고 출고 상세 출고 전표 표 — 처리 열 머리 옆 ⓘ(수령은 현장 PDA 가 원칙). */
+.replenishment-th-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/*
+ * 아래 머리줄 첫 칸(품목코드)은 앞에 형제 칸이 없어 위 규칙이 닿지 않는다 — No. 칸 오른쪽 선이 위 줄에서 끊겼다.
+ * 본문도 머리와 같은 세로선으로 나눠 품목코드 · 품목명이 붙어 보이지 않게 한다(사용자 지시 2026-12-09).
+ */
+.replenishment-items-table thead tr + tr > th:first-child,
+.replenishment-items-table tbody td + td {
   border-inline-start: 1px solid var(--outline-variant);
 }
 

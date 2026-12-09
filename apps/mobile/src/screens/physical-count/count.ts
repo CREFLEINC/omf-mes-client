@@ -1,7 +1,7 @@
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
-import { createIdempotencyKey, type OutboxDraft } from '../../patterns/outbox';
+import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
 import { businessDateOf } from '../putaway/putaway';
 
 export type InventoryCount = components['schemas']['InventoryCount'];
@@ -24,6 +24,16 @@ export const COUNT_LABEL = messages.physicalCount.record.counted;
  * 수량이 빈 글자면 아직 세지 않은 것이다. 0 은 세었더니 없더라는 뜻이라 서로 다르다 -
  * 안 센 것을 0 으로 보내면 관리웹이 그것을 전량 손실로 잡는다.
  */
+/**
+ * 이 줄에 아직 보내지 않은 입력이 있는가 - 화면에서 더한 줄이거나, 불러온 값과 다르게 적었다.
+ *
+ * 뒤로가기 · 홈으로 나가기 전에 물을지 정한다. 손대지 않은 위치는 묻지 않고 되돌린다.
+ */
+export const hasUnsentEntry = (line: DraftLine): boolean =>
+  line.inventoryCountLineId === null ||
+  line.qty.trim() !== (line.previousQty === null ? '' : String(line.previousQty)) ||
+  line.reasonCode !== (line.previousReasonCode ?? '');
+
 export interface DraftLine {
   /*
    * 화면 안에서 줄을 가르는 열쇠. 계획에 없던 재고를 더한 줄은 서버 번호가 없어, 번호로
@@ -184,6 +194,8 @@ export const toCountDraft = (
   lines: DraftLine[],
   now: Date,
   workerNo: string,
+  /** 센 위치의 코드 - 전송 대기 · 전송 실패 목록에서 어느 위치의 기록인지 알린다. */
+  locationCode?: string,
 ): OutboxDraft => {
   const occurredAt = now.toISOString();
   const body: InventoryCountLineReplace = {
@@ -224,6 +236,7 @@ export const toCountDraft = (
 
   return {
     label: COUNT_LABEL,
+    summary: joinSummary(count.inventoryCountNo, locationCode),
     workerNo,
     idempotencyKey: createIdempotencyKey(),
     method: 'PUT',

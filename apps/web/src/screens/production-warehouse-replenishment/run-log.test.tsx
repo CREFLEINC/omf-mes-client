@@ -71,6 +71,8 @@ describe('자동 보충 설정 — 자동 보충 실행', () => {
               requestedQty: 160,
               shortageQty: 0,
               issueRequestNo: 'SYN-MIR-31',
+              basisCode: 'MANAGED',
+              demandQty: 0,
             },
             {
               itemId: 602,
@@ -81,6 +83,8 @@ describe('자동 보충 설정 — 자동 보충 실행', () => {
               requestedQty: 100,
               shortageQty: 60,
               issueRequestNo: 'SYN-MIR-31',
+              basisCode: 'MANAGED',
+              demandQty: 0,
             },
             {
               itemId: 603,
@@ -91,6 +95,8 @@ describe('자동 보충 설정 — 자동 보충 실행', () => {
               requestedQty: 0,
               shortageQty: 0,
               issueRequestNo: null,
+              basisCode: 'MANAGED',
+              demandQty: 0,
             },
             {
               itemId: 604,
@@ -101,6 +107,8 @@ describe('자동 보충 설정 — 자동 보충 실행', () => {
               requestedQty: 0,
               shortageQty: 0,
               issueRequestNo: null,
+              basisCode: 'MANAGED',
+              demandQty: 0,
             },
           ],
         },
@@ -149,7 +157,10 @@ describe('자동 보충 설정 — 자동 보충 실행', () => {
     expect(shortRow.getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
       'SYN-IT-2',
       '합성 품목 2',
+      /* 관리 품목이면서 3근무일 안 W/O 도 가져가는 품목 — 구분 · W/O 출고 예정(서버 #1315). */
+      tl.basis.BOTH,
       tl.results.SHORTAGE,
+      '140',
       '40',
       '100',
       '60',

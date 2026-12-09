@@ -1,13 +1,20 @@
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
-import { createIdempotencyKey, type OutboxDraft } from '../../patterns/outbox';
+import {
+  createIdempotencyKey,
+  joinSummary,
+  summaryOfNames,
+  type OutboxDraft,
+} from '../../patterns/outbox';
 
 export type StockTransfer = components['schemas']['StockTransfer'];
 export type StockTransferCreate = components['schemas']['StockTransferCreate'];
 export type StockTransferLine = components['schemas']['StockTransferLine'];
 export type StockTransferLineUpsert = components['schemas']['StockTransferLineUpsert'];
 export type StockTransferArrive = components['schemas']['StockTransferArrive'];
+export type LocationMoveCreate = components['schemas']['LocationMoveCreate'];
+export type LocationMoveLine = components['schemas']['LocationMoveLine'];
 
 /**
  * 담는 경로의 이름.
@@ -17,6 +24,8 @@ export type StockTransferArrive = components['schemas']['StockTransferArrive'];
  */
 export const SHIP_LABEL = messages.stockTransfer.record.shipped;
 export const ARRIVE_LABEL = messages.stockTransfer.record.arrived;
+/** 같은 창고 안 위치 이동 — 반출 · 도착으로 나뉘지 않고 한 번에 끝난다. */
+export const MOVE_LABEL = messages.stockTransfer.record.moved;
 
 /** 계약이 여는 두 유형. 불량 반출도 이동이고 도착지가 불량창고일 뿐이다. */
 export const NORMAL = 'NORMAL';
@@ -194,6 +203,54 @@ export const canShip = (lines: DraftLine[], hasWorker: boolean, queuedShips: num
 };
 
 /**
+ * 이 위치로 옮길 수 없는 까닭 — 없으면 null.
+ *
+ * 이미 그 위치에 있는 재고는 옮길 것이 없다(서버도 출발 = 도착을 받지 않는다).
+ */
+export const moveProblemOf = (
+  lines: DraftLine[],
+  toLocationId: number,
+): { kind: 'samePlace'; at: number } | null => {
+  const entered = filled(lines);
+  const same = entered.findIndex((line) => line.fromLocationId === toLocationId);
+
+  return same === -1 ? null : { kind: 'samePlace', at: lines.indexOf(entered[same] as DraftLine) };
+};
+
+/**
+ * 같은 창고 안 위치 이동을 이 PDA 가 하지 못하는 까닭.
+ *
+ * 위치 이동은 이 PDA 에 지정된 창고 안에서만 한다(사용자 결정 2026-12-09) — 다른 창고 재고의 위치를 바꾸면 안 된다.
+ * 서버도 같은 기준으로 거절하므로, 보내기 전에 화면에서 먼저 거른다.
+ * - `other`: 자재가 이 PDA 의 창고가 아닌 창고에 있다.
+ * - `unassigned`: 이 PDA 에 창고가 지정되어 있지 않다.
+ * - `unknown`: 이 PDA 의 창고를 아직 모른다(조회 전이거나 조회 실패).
+ */
+export type MoveBlock = 'other' | 'unassigned' | 'unknown';
+
+/** `myWarehouseId` 는 이 PDA 의 창고 — 지정이 없으면 null, 모르면 undefined. 막을 까닭이 없으면 null. */
+export const moveBlockOf = (
+  myWarehouseId: number | null | undefined,
+  sourceWarehouseId: number | null,
+): MoveBlock | null => {
+  if (myWarehouseId === undefined) return 'unknown';
+  if (myWarehouseId === null) return 'unassigned';
+
+  return sourceWarehouseId !== null && sourceWarehouseId !== myWarehouseId ? 'other' : null;
+};
+
+/** 같은 창고 안 위치 이동을 보낼 수 있는가 — 반출 조건에 도착 위치가 더해진다. */
+export const canMove = (
+  lines: DraftLine[],
+  toLocationId: number | null,
+  hasWorker: boolean,
+  queued: number,
+): boolean =>
+  toLocationId !== null &&
+  canShip(lines, hasWorker, queued) &&
+  moveProblemOf(lines, toLocationId) === null;
+
+/**
  * 이 이동을 이 단말이 이미 반출해 큐에 담아 두었는가.
  *
  * 서버 응답에는 아직 안 간 건이 없다. 오프라인에서 같은 LOT 을 두 번 반출하면 둘 다 통과해
@@ -221,8 +278,8 @@ export const canArrive = (
 /**
  * 같은 창고 안의 이동인가.
  *
- * 이동 헤더가 창고 간만 받는다. 같은 창고 안은 수불에 직접 적어야 하는데 계약에 그 쓰기
- * 경로가 없어, 이 슬라이스는 받지 않고 그 사실을 말한다.
+ * 창고 이동 헤더는 창고 간만 받는다. 같은 창고 안은 반출 · 도착으로 나누지 않고 위치 이동
+ * (`POST /logistics/location-moves`)으로 한 번에 적는다.
  */
 export const isSameWarehouse = (fromWarehouseId: number, toWarehouseId: number): boolean =>
   fromWarehouseId === toWarehouseId;
@@ -254,6 +311,8 @@ export const toShipDraft = (
   lines: DraftLine[],
   now: Date,
   workerNo: string,
+  /** 도착 창고 이름 - 전송 대기 · 전송 실패 목록에서 어디로 보낸 기록인지 알린다. */
+  toWarehouseName?: string,
 ): OutboxDraft => {
   const body: StockTransferCreate = {
     transferTypeCode: type,
@@ -277,12 +336,63 @@ export const toShipDraft = (
 
   return {
     label: SHIP_LABEL,
+    summary: joinSummary(
+      summaryOfNames(filled(lines).map((line) => line.lotNo)),
+      toWarehouseName === undefined ? undefined : '→',
+      toWarehouseName,
+    ),
     workerNo,
     idempotencyKey: createIdempotencyKey(),
     method: 'POST',
     path: '/logistics/stock-transfers',
     body,
     occurredAt: now.toISOString(),
+    confirmation: 'pending',
+  };
+};
+
+/**
+ * 같은 창고 안 위치 이동을 만든다.
+ *
+ * 반출 · 도착으로 나뉘지 않는다 - 받는 쪽이 따로 없어 한 번에 끝난다.
+ *
+ * 줄에 품질 · 재고 상태를 싣지 않는다(omf-mes-server#1316) - 안 실으면 서버가 출발 위치의 그 LOT 잔고에서 읽어
+ * 상태를 그대로 옮긴다. 잔고 조회의 품질 상태는 LOT 판정을 따른 화면용 값이라, 실으면 서버가 재고를 못 찾는다.
+ */
+export const toMoveDraft = (
+  warehouseId: number,
+  to: { locationId: number; locationCode: string },
+  lines: DraftLine[],
+  now: Date,
+  workerNo: string,
+): OutboxDraft => {
+  const body: LocationMoveCreate = {
+    warehouseId,
+    /* 오프라인에서 늦게 닿아도 언제 한 일인지가 남아야 수불이 그날로 선다. */
+    businessDate: now.toISOString().slice(0, 10),
+    occurredAt: now.toISOString(),
+    lines: filled(lines).map((line): LocationMoveLine => ({
+      lotId: line.lotId,
+      fromLocationId: line.fromLocationId,
+      toLocationId: to.locationId,
+      qty: Number(line.qty.trim()),
+    })),
+  };
+
+  return {
+    label: MOVE_LABEL,
+    summary: joinSummary(
+      summaryOfNames(filled(lines).map((line) => line.lotNo)),
+      '→',
+      to.locationCode,
+    ),
+    workerNo,
+    idempotencyKey: createIdempotencyKey(),
+    method: 'POST',
+    path: '/logistics/location-moves',
+    body,
+    occurredAt: now.toISOString(),
+    /* 실물이 움직이는 쓰기다 — 서버가 받아야 옮긴 것이다. */
     confirmation: 'pending',
   };
 };
@@ -310,6 +420,8 @@ export const toArriveDraft = (
 
   return {
     label: ARRIVE_LABEL,
+    /* 전송 대기 · 전송 실패 목록에서 어느 이동 전표의 도착인지 알린다. */
+    summary: joinSummary(transfer.stockTransferNo, messages.taskFlow.record.count(lines.length)),
     workerNo,
     idempotencyKey: createIdempotencyKey(),
     method: 'POST',

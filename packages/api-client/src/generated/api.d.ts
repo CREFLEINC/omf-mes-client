@@ -22410,7 +22410,7 @@ export interface paths {
     put?: never;
     /**
      * 위치 이동 — 같은 창고 안에서 한 번에 확정
-     * @description 400: 위치가 그 창고의 켜진 위치가 아니거나 출발 = 도착(lines[i].fromLocationId·toLocationId INVALID) · 옮길 수 있는 수량(예약·피킹·보류를 뺀 수량)보다 많음(lines[i].qty NEGATIVE_BALANCE) · HU 에 담긴 재고(lines[i].lotId STATE_LOCKED) · 도착에 켜진 하위가 있음(STATE_LOCKED, 화면 오류)
+     * @description 세션 또는 MOBILE 단말(기기 토큰 + X-Worker-No + Idempotency-Key)이 부른다. 단말은 «자기에게 지정된 창고» 안에서만 옮긴다 — 창고가 지정되지 않은 단말이거나 본문 창고가 그 창고가 아니면 401(사용자 결정 2026-12-09). 줄의 품질·재고 상태를 안 보내면 서버가 출발 위치의 그 LOT 잔고에서 읽는다. 400: 위치가 그 창고의 켜진 위치가 아니거나 출발 = 도착(lines[i].fromLocationId·toLocationId INVALID) · 출발 위치에 그 LOT 재고가 없음(lines[i].lotId NEGATIVE_BALANCE) · 아직 도착하지 않은 이동 중(IN_TRANSIT) 재고이거나 상태가 다른 잔고가 둘 이상(lines[i].lotId INVALID) · 옮길 수 있는 수량(예약·피킹·보류를 뺀 수량)보다 많음(lines[i].qty NEGATIVE_BALANCE) · 도착에 켜진 하위가 있음(STATE_LOCKED, 화면 오류) · 도착이 지정 품목만 받는 위치(LOCATION_ITEM_RESTRICTED, 화면 오류)
      */
     post: {
       parameters: {
@@ -22418,6 +22418,11 @@ export interface paths {
         header: {
           /** @description 전 쓰기 API 필수. */
           'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /**
+           * @description 관리웹도 같은 오퍼레이션을 부르는 자리에서는 선택이다 — 관리웹은 계정 토큰으로 오므로 서버가 인증 주체에서 행위자를 푼다. 단말 토큰으로 온 요청에 이 헤더가 없으면 서버가 거부한다. 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
+           * @example 100027
+           */
+          'X-Worker-No'?: components['parameters']['WorkerNoOptional'];
         };
         path?: never;
         cookie?: never;
@@ -22446,7 +22451,7 @@ export interface paths {
             'application/json': components['schemas']['ErrorResponse'];
           };
         };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        /** @description 로그인이 필요하다 — 단말은 작업자 사번·멱등 키가 필요하고, 지정된 창고 안에서만 옮긴다 */
         401: {
           headers: {
             [name: string]: unknown;
@@ -50670,6 +50675,12 @@ export interface components {
        * @example K7QX
        */
       locationPrefix: string;
+      /**
+       * Format: int64
+       * @description 이 생산창고를 채워 주는 자재 창고. 생산창고가 아니면 늘 null. W/O 출고 요청의 출발 생산 창고를 고를 때 쓴다 — 생산 창고에 그 자재 재고가 없으면 재고가 있는 자재 창고의 짝 생산 창고에서 나간다. 생산 창고 채우기(자동 보충)의 원천은 이 칸이 아니라 재고가 가장 많은 자재 창고다. 근거: 사용자 결정 2026-12-09
+       * @example 1002
+       */
+      replenishSourceWarehouseId: number | null;
     };
     /** @description 창고 등록 요청. isActive 는 받지 않는다(신규는 항상 사용 중). 근거: W-06-07 §4-A · §5-1 「창고 추가」 */
     WarehouseCreate: {
@@ -50712,6 +50723,12 @@ export interface components {
        * @example K7QX
        */
       locationPrefix?: string;
+      /**
+       * Format: int64
+       * @description 이 생산창고를 채워 주는 자재 창고 — 선택. 생산창고(warehouseTypeCode=PRODUCTION)만 둔다. 같은 공장의 사용 중인 자재창고(MATERIAL · 불량창고 아님)여야 하고, 자재 창고 하나는 생산창고 하나에만 짝이 된다(1:1). 어기면 400 INVALID, 다른 생산창고가 이미 짝으로 쓰면 400 UNIQUE_VIOLATION(uniqueScope [replenishSourceWarehouseId]). 근거: 사용자 결정 2026-12-09
+       * @example 1002
+       */
+      replenishSourceWarehouseId?: number | null;
     };
     /** @description 창고 수정 요청. plantId 는 신규만(편집 불가) — 근거: W-06-07 §4-A 편집 열. isActive 는 별도 사용 중지 액션(:deactivate)으로만 바꾼다 — 근거: W-06-07 §5-1. 낙관적 잠금은 공유계약 B-1. */
     WarehouseUpdate: {
@@ -50744,6 +50761,12 @@ export interface components {
        * @example K7QX
        */
       locationPrefix?: string;
+      /**
+       * Format: int64
+       * @description 이 생산창고를 채워 주는 자재 창고. 빼면 지금 값을 둔다(창고 유형을 생산창고가 아닌 것으로 바꾸면 비운다), null 이면 비운다. 생산창고(warehouseTypeCode=PRODUCTION)만 둔다. 같은 공장의 사용 중인 자재창고(MATERIAL · 불량창고 아님)여야 하고, 자재 창고 하나는 생산창고 하나에만 짝이 된다(1:1). 어기면 400 INVALID, 다른 생산창고가 이미 짝으로 쓰면 400 UNIQUE_VIOLATION(uniqueScope [replenishSourceWarehouseId]). 근거: 사용자 결정 2026-12-09
+       * @example 1002
+       */
+      replenishSourceWarehouseId?: number | null;
     };
     WarehouseDetailResponse: {
       warehouse: components['schemas']['Warehouse'];
@@ -61643,10 +61666,16 @@ export interface components {
        * @example 1002
        */
       toLocationId: number;
-      /** @example NORMAL */
-      qualityStatusCode: string;
-      /** @example AVAILABLE */
-      inventoryStatusCode: string;
+      /**
+       * @description 원장에 적힌 품질 상태. 안 보내면 서버가 출발 위치의 그 LOT 잔고에서 읽는다 — 잔고 조회(GET /inventory/balances)의 qualityStatusCode 는 LOT 판정을 따른 화면용 값이라 여기에 그대로 실으면 안 맞을 수 있다
+       * @example NORMAL
+       */
+      qualityStatusCode?: string;
+      /**
+       * @description 원장에 적힌 재고 상태. 안 보내면 서버가 잔고에서 읽는다. 이동 중(IN_TRANSIT) 재고는 옮기지 않는다
+       * @example AVAILABLE
+       */
+      inventoryStatusCode?: string;
       /** @example 10 */
       qty: number;
     };
@@ -62071,7 +62100,7 @@ export interface components {
       startedAt: string;
       /** Format: date-time */
       finishedAt: string | null;
-      /** @description 살펴본 관리 품목 수 */
+      /** @description 살펴본 품목 수 — 관리 품목과, 생산일이 3근무일 뒤까지인 배포된 W/O 의 출고 예정이 있는 품목(겹치면 하나) */
       checkedItemCount: number;
       createdRequestCount: number;
       /**
@@ -62089,7 +62118,7 @@ export interface components {
         itemCode: string;
         itemName: string;
         /**
-         * @description CREATED 요청함 · SHORTAGE 일부만(쓸 수 있는 양까지) · IN_PROGRESS 진행 중 보충 있음 · NO_SOURCE_STOCK 자재 창고 남은 수량 0 · SOURCE_INACTIVE 출고 자재 창고 사용 중지
+         * @description CREATED 요청함 · SHORTAGE 일부만(자재 창고의 쓸 수 있는 양까지 — 나머지는 다음 실행 때 다시 본다) · NO_SOURCE_STOCK 자재 창고에 남은 수량 0 · SOURCE_INACTIVE 출고 자재 창고 사용 중지. IN_PROGRESS(진행 중 보충 있어 건너뜀)는 2026-12-09 전 기록에만 있다 — 지금은 들어오는 중인 양을 빼고 모자란 만큼 요청한다
          * @enum {string}
          */
         resultCode: 'CREATED' | 'SHORTAGE' | 'IN_PROGRESS' | 'NO_SOURCE_STOCK' | 'SOURCE_INACTIVE';
@@ -62098,6 +62127,13 @@ export interface components {
         requestedQty: number;
         shortageQty: number;
         issueRequestNo: string | null;
+        /**
+         * @description 무엇 때문에 본 품목인가 — MANAGED 관리 품목(유지량까지) · DEMAND 관리 품목이 아니고 배포된 W/O 의 출고 예정 때문 · BOTH 둘 다. 요청 수량은 「가용 + 들어오는 중 − 출고 예정(demandQty)」의 모자란 양과 관리 품목의 유지량까지 양 가운데 큰 쪽. 근거: 사용자 결정 2026-12-09
+         * @enum {string}
+         */
+        basisCode: 'MANAGED' | 'DEMAND' | 'BOTH';
+        /** @description 계산 당시 이 생산 창고의 출고 예정 가운데 생산일이 3근무일 뒤까지인 배포된 W/O 의 양(반제품·제품 제외). 2026-12-09 전 기록은 0 */
+        demandQty: number;
       }[];
     };
     /** @description 자재 관리 LOT 한 개(발행·대기 목록 화면이 그리는 값 · 피처 005 §1) */

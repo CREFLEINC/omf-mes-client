@@ -44,6 +44,8 @@ import {
   emptyWarehouseFormValues,
   isSameLocationValues,
   isSameWarehouseValues,
+  PRODUCTION_WAREHOUSE_TYPE,
+  replenishSourceOptions,
   locationAliasOrCode,
   locationToFormValues,
   toLocationUpdate,
@@ -178,6 +180,15 @@ export const WarehouseLocationScreen = () => {
   const formValues = formState?.values ?? emptyWarehouseFormValues();
   const isDirty =
     formState !== null && !isSameWarehouseValues(formState.values, formState.baseline);
+
+  /*
+   * 「연결 자재 창고」 선택지 — 생산창고일 때만 그 공장의 창고를 조건 없이 받는다(목록은 조회 조건에 걸러져 있어 못 쓴다).
+   * 미사용까지 받는 것은 지금 짝인 창고가 꺼져 있어도 이름을 보이려는 것이고, 고를 수 있는 것은 `replenishSourceOptions` 가 거른다.
+   */
+  const pairCandidates = useWarehouseList(
+    { q: '', plantId: formValues.plantId, warehouseTypeCode: '', includeInactive: true },
+    formValues.warehouseTypeCode === PRODUCTION_WAREHOUSE_TYPE && formValues.plantId !== '',
+  );
 
   /** 보내기 전에 화면에서 잡은 오류. 저장을 누른 뒤에만 세운다 — 입력 도중에 붉은 글씨를 띄우지 않는다. */
   const [localFieldErrors, setLocalFieldErrors] = useState<Record<string, string>>({});
@@ -650,6 +661,17 @@ export const WarehouseLocationScreen = () => {
     businessUnits: selectableOptions(lookups.sources.businessUnits, formValues.businessUnitId),
     warehouseTypes: selectableOptions(lookups.sources.warehouseTypes, formValues.warehouseTypeCode),
     reissueReasons: selectableOptions(lookups.sources.reissueReasons, ''),
+    replenishSources:
+      formValues.warehouseTypeCode !== PRODUCTION_WAREHOUSE_TYPE || selectedWarehouseId === null
+        ? []
+        : [
+            { value: '', label: t.values.noReplenishSource },
+            ...replenishSourceOptions(pairCandidates.data?.items ?? [], {
+              warehouseId: selectedWarehouseId,
+              plantId: formValues.plantId,
+              current: formValues.replenishSourceWarehouseId,
+            }),
+          ],
   };
 
   const handleToggleExpand = (locationId: number) => {

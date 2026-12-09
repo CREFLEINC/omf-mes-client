@@ -8,6 +8,7 @@ import {
   locationAliasOrCode,
   locationToFormValues,
   toLocationUpdate,
+  replenishSourceOptions,
   toWarehouseUpdate,
   warehouseToFormValues,
 } from './mappers';
@@ -24,6 +25,7 @@ const base: Warehouse = {
   isExternal: false,
   isDefect: false,
   isActive: true,
+  replenishSourceWarehouseId: null,
 };
 
 describe('warehouseToFormValues', () => {
@@ -234,5 +236,74 @@ describe('isSameWarehouseValues', () => {
     expect(isSameWarehouseValues(values, { ...values, isExternal: !values.isExternal })).toBe(
       false,
     );
+  });
+});
+
+/* 연결 자재 창고(서버 #1311) — 생산창고에만 있는 짝. */
+describe('연결 자재 창고', () => {
+  const production = warehouseToFormValues({
+    ...base,
+    warehouseTypeCode: 'PRODUCTION',
+    replenishSourceWarehouseId: 1005,
+  });
+
+  it('생산창고면 고른 창고를 숫자로, 비우면 null 로 싣는다', () => {
+    expect(production.replenishSourceWarehouseId).toBe('1005');
+    expect(toWarehouseUpdate(production).replenishSourceWarehouseId).toBe(1005);
+    expect(
+      toWarehouseUpdate({ ...production, replenishSourceWarehouseId: '' })
+        .replenishSourceWarehouseId,
+    ).toBeNull();
+  });
+
+  /* 다른 유형에 값을 실으면 서버가 400 으로 막는다 — 빼면 서버가 스스로 비운다. */
+  it('생산창고가 아니면 싣지 않는다', () => {
+    expect(toWarehouseUpdate({ ...production, warehouseTypeCode: 'MATERIAL' })).not.toHaveProperty(
+      'replenishSourceWarehouseId',
+    );
+  });
+
+  it('값이 다르면 고친 것으로 본다', () => {
+    expect(
+      isSameWarehouseValues(production, { ...production, replenishSourceWarehouseId: '' }),
+    ).toBe(false);
+  });
+
+  const candidate = (warehouseId: number, overrides: Partial<Warehouse> = {}): Warehouse => ({
+    ...base,
+    warehouseId,
+    warehouseCode: `WH-${String(warehouseId)}`,
+    warehouseName: `창고 ${String(warehouseId)}`,
+    ...overrides,
+  });
+
+  it('같은 공장의 사용 중인 자재창고 가운데 다른 생산창고가 짝으로 쓰지 않는 것만 낸다', () => {
+    const options = replenishSourceOptions(
+      [
+        candidate(1, { warehouseTypeCode: 'PRODUCTION', replenishSourceWarehouseId: null }),
+        candidate(2, { warehouseTypeCode: 'PRODUCTION', replenishSourceWarehouseId: 12 }),
+        candidate(11),
+        candidate(12),
+        candidate(13, { isActive: false }),
+        candidate(14, { isDefect: true }),
+        candidate(15, { plantId: 99 }),
+        candidate(16, { warehouseTypeCode: 'PRODUCT' }),
+      ],
+      { warehouseId: 1, plantId: '11', current: '' },
+    );
+
+    expect(options).toEqual([{ value: '11', label: 'WH-11 · 창고 11' }]);
+  });
+
+  it('지금 고른 값은 조건을 벗어나도 남긴다', () => {
+    const options = replenishSourceOptions(
+      [
+        candidate(1, { warehouseTypeCode: 'PRODUCTION', replenishSourceWarehouseId: 13 }),
+        candidate(13, { isActive: false }),
+      ],
+      { warehouseId: 1, plantId: '11', current: '13' },
+    );
+
+    expect(options).toEqual([{ value: '13', label: 'WH-13 · 창고 13' }]);
   });
 });

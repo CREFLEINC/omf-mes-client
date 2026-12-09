@@ -24,6 +24,7 @@ import { ScanZone } from '../../patterns/scan-zone';
 import { FitName } from '../../patterns/fit-name';
 import { useScanField, type ScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
+import { useUnsavedGuard } from '../../patterns/unsaved-guard';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure, useQueryErrorOf } from '../../patterns/load-failure';
@@ -297,13 +298,20 @@ export const ShopfloorReceiptScreen = () => {
    * 뒤로가기는 고른 전표를 먼저 놓는다. 두지 않으면 수량을 적던 사람이 한 번에 작업 목록까지
    * 나가 전표를 다시 스캔해야 한다.
    */
-  useBackStep(issue !== null || lookup?.kind === 'pick', () => {
+  const dropIssue = () => {
     setScanned(null);
     setChosenIssueId(null);
     setLines([]);
     setKeypadFor(null);
     setNotice(null);
-  });
+  };
+  /*
+   * 확인하거나 수량을 수정한 것이 있으면 전표를 놓기 전에 한 번 묻는다. 전에는 묻지 않고 비워, 뒤로가기 한 번에
+   * 확인한 것을 처음부터 다시 스캔했다. 아직 손대지 않았으면 묻지 않고 놓는다.
+   */
+  const unsaved = outcome === null && lines.some(resolved);
+  useBackStep((issue !== null || lookup?.kind === 'pick') && !unsaved, dropIssue);
+  const unsavedGuard = useUnsavedGuard(unsaved, dropIssue);
 
   /* 손으로 고친 수량 — 고친 줄은 확인한 것으로 센다(못 찍은 것을 0 으로 적는 길). */
   const setReceived = (goodsIssueLineId: number, value: string) => {
@@ -730,6 +738,7 @@ export const ShopfloorReceiptScreen = () => {
       )}
 
       <ScanReplaceDialog field={replaceField} />
+      {unsavedGuard}
 
       {linePad === null ? null : (
         <DockedNumberPad

@@ -63,7 +63,8 @@ describe('W-02-12 생산 창고 보충 — 요청 상세(오른쪽 칸)', () => 
     setupScreen({ route: `${BASE}?id=2` });
 
     const region = await issuesTab();
-    expect(region.getByText(td.goodsIssues.count(2, 1))).toBeInTheDocument();
+    /* 건수는 탭 이름에만 — 표 위 「N장」 줄은 걷었다(사용자 지적 2026-12-09). */
+    expect(region.queryByText(/장$/)).toBeNull();
     const [received, waiting] = await issueRows();
     expect(received!.getByText('SYN-GI-90')).toBeInTheDocument();
     /* UTC 로 와도 공장 현지 시각(UTC+7). */

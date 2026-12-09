@@ -11,6 +11,7 @@ import {
   type LocationFact,
   LocationFacts,
 } from './location-identity';
+import { PRODUCTION_WAREHOUSE_TYPE } from './mappers';
 import type { LookupOptions, WarehouseFormValues } from './types';
 
 export interface WarehouseFormPaneProps {
@@ -214,6 +215,28 @@ export const WarehouseFormPane = ({
         />
       ),
     },
+    /* 생산창고에만 — 이 창고에 자재가 없을 때 어느 자재 창고의 자재를 여기서 내보낼지 정하는 짝(사용자 결정 2026-12-09). */
+    ...(values.warehouseTypeCode === PRODUCTION_WAREHOUSE_TYPE
+      ? [
+          {
+            label: t.fields.replenishSource,
+            value:
+              values.replenishSourceWarehouseId === ''
+                ? ''
+                : labelOf(lookups.replenishSources, values.replenishSourceWarehouseId),
+            error: fieldErrors.replenishSourceWarehouseId,
+            changed: changed('replenishSourceWarehouseId'),
+            wide: true,
+            edit: {
+              onChange: (value: string) => onChange({ replenishSourceWarehouseId: value }),
+              select: {
+                value: values.replenishSourceWarehouseId,
+                options: lookups.replenishSources,
+              },
+            },
+          } satisfies LocationFact,
+        ]
+      : []),
   ];
 
   /* 코드 · 창고명은 고칠 수 없어 머리로 올린다. 서버가 그 칸에 붙여 보낸 오류는 머리 밑에 둔다. */

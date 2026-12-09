@@ -32,6 +32,7 @@ const warehouse = (
   warehouseTypeCode: 'MATERIAL',
   isDefect: false,
   isActive: true,
+  replenishSourceWarehouseId: null,
   locationPrefix: '',
   ...fields,
 });

@@ -203,7 +203,8 @@ export const ManagedItemsSection = ({
             <colgroup>
               {/* 행 번호(사용자 지시 2026-12-09). */}
               <col style={{ width: '2.75rem' }} />
-              <col style={{ width: '6.5rem' }} />
+              {/* 품목코드(040101-00064 · 고정폭 글꼴)가 칸 안에 들게 — 6.5rem 에선 품목명 칸으로 넘쳐 붙어 보였다. */}
+              <col style={{ width: '7.5rem' }} />
               <col />
               <col style={{ width: '4.5rem' }} />
               <col style={{ width: '4.5rem' }} />

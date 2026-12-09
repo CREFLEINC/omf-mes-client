@@ -1,7 +1,7 @@
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
-import { createIdempotencyKey, type OutboxDraft } from '../../patterns/outbox';
+import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
 
 export type GoodsIssue = components['schemas']['GoodsIssue'];
 export type GoodsIssueLine = components['schemas']['GoodsIssueLine'];
@@ -153,6 +153,8 @@ export const toReceiptDraft = (
 
   return {
     label: RECEIPT_LABEL,
+    /* 전송 대기 · 전송 실패 목록에서 어느 출고 전표의 입고인지 알린다. */
+    summary: joinSummary(issue.goodsIssueNo, messages.taskFlow.record.count(body.lines.length)),
     workerNo,
     idempotencyKey: createIdempotencyKey(),
     method: 'POST',

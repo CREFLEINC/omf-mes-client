@@ -23,6 +23,7 @@ const warehouse = (overrides: Partial<Parameters<typeof toWarehouseOptions>[0][n
   isExternal: false,
   isDefect: false,
   isActive: true,
+  replenishSourceWarehouseId: null,
   ...overrides,
 });
 

@@ -5,15 +5,19 @@ import {
   NORMAL,
   byDestinationOrder,
   canArrive,
+  canMove,
+  moveBlockOf,
   canShip,
   heldLines,
   isSameWarehouse,
   mixedSourceWarehouses,
+  moveProblemOf,
   sourceEndOf,
   sourcePickOf,
   qtyProblemOf,
   queuedShipsFor,
   toArriveDraft,
+  toMoveDraft,
   toShipDraft,
   type DraftLine,
   type StockTransfer,
@@ -152,6 +156,68 @@ describe('같은 창고 안 이동', () => {
   it('출발과 도착 창고가 같으면 같은 창고 안이다', () => {
     expect(isSameWarehouse(1001, 1001)).toBe(true);
     expect(isSameWarehouse(1001, 1003)).toBe(false);
+  });
+});
+
+describe('같은 창고 안 위치 이동', () => {
+  const now = new Date('2026-09-07T09:12:00+09:00');
+  const known = (overrides: Partial<DraftLine> = {}) => line({ qty: '80', ...overrides });
+
+  it('도착 위치가 없으면 옮길 수 없다', () => {
+    expect(canMove([known()], null, true, 0)).toBe(false);
+    expect(canMove([known()], 3005, true, 0)).toBe(true);
+  });
+
+  /* 서버도 출발 = 도착을 받지 않는다. 되돌아오기 전에 몇 번 자재인지 말한다. */
+  it('이미 그 위치에 있는 자재가 있으면 옮길 수 없고 몇 번째인지 낸다', () => {
+    const lines = [known(), known({ lotId: 8002, lotNo: 'B', fromLocationId: 3005 })];
+
+    expect(moveProblemOf(lines, 3005)).toEqual({ kind: 'samePlace', at: 1 });
+    expect(canMove(lines, 3005, true, 0)).toBe(false);
+  });
+
+  it('아직 전송되지 않은 이동이 있는 LOT 은 또 옮길 수 없다', () => {
+    expect(canMove([known()], 3005, true, 1)).toBe(false);
+  });
+
+  it('입력한 자재만, 상태를 바꾸지 않고 도착 위치와 함께 싣는다', () => {
+    const draft = toMoveDraft(
+      1001,
+      { locationId: 3005, locationCode: 'A-01-02' },
+      [known(), line({ lotId: 8002 })],
+      now,
+      '100028',
+    );
+
+    expect(draft.method).toBe('POST');
+    expect(draft.path).toBe('/logistics/location-moves');
+    expect(draft.workerNo).toBe('100028');
+    expect(draft.body).toEqual({
+      warehouseId: 1001,
+      businessDate: '2026-09-07',
+      occurredAt: now.toISOString(),
+      lines: [
+        {
+          lotId: 8001,
+          fromLocationId: 3001,
+          toLocationId: 3005,
+          qty: 80,
+        },
+      ],
+    });
+  });
+
+  /* 전송 대기 · 전송 실패 목록은 이 한 줄로 어느 기록인지 가린다. */
+  it('어느 LOT 을 어느 위치로 옮긴 기록인지 한 줄로 싣는다', () => {
+    const draft = toMoveDraft(
+      1001,
+      { locationId: 3005, locationCode: 'A-01-02' },
+      [known(), known({ lotId: 8002, lotNo: 'B' })],
+      now,
+      '100028',
+    );
+
+    expect(draft.summary).toBe('MLOT-2026-0001 외 1건 → A-01-02');
   });
 });
 
@@ -346,6 +412,25 @@ describe('보낼 것', () => {
     expect(body.lines[0]?.lotId).toBe(8001);
   });
 
+  /*
+   * 전송 대기 · 전송 실패 목록은 이 한 줄로 어느 기록인지 가린다. 없으면 「재고 이동」 이름만 남아 무엇을
+   * 다시 처리해야 하는지 알 수 없다.
+   */
+  it('어느 LOT 을 어디로 보낸 기록인지 한 줄로 싣는다', () => {
+    const draft = toShipDraft(
+      NORMAL,
+      from,
+      to,
+      3005,
+      [line({ qty: '80' }), line({ lotId: 8002, lotNo: 'LOT-B', qty: '5' }), line({ lotId: 8003 })],
+      now,
+      '100028',
+      '합성 생산창고',
+    );
+
+    expect(draft.summary).toBe(`${line().lotNo} 외 1건 → 합성 생산창고`);
+  });
+
   /* 계약이 라인마다 도착 위치를 필수로 요구한다. 빠지면 반출 자체가 서지 않는다. */
   it('도착 위치를 라인마다 싣는다', () => {
     const draft = toShipDraft(NORMAL, from, to, 3005, [line({ qty: '80' })], now, '100028');
@@ -416,5 +501,28 @@ describe('도착 창고 차례', () => {
       .map((each) => each.warehouseCode);
 
     expect(codes).toEqual(['100667', 'S210', 'S540', 'WH21', 'OH100073', 'OH10076']);
+  });
+});
+
+/* 위치 이동은 이 PDA 에 지정된 창고 안에서만 한다(사용자 결정 2026-12-09). */
+describe('위치 이동을 막는 까닭', () => {
+  it('자재가 이 PDA 의 창고에 있으면 막지 않는다', () => {
+    expect(moveBlockOf(1003, 1003)).toBeNull();
+  });
+
+  it('자재가 다른 창고에 있으면 막는다', () => {
+    expect(moveBlockOf(1001, 1003)).toBe('other');
+  });
+
+  it('이 PDA 에 창고가 지정되어 있지 않으면 막는다', () => {
+    expect(moveBlockOf(null, 1003)).toBe('unassigned');
+  });
+
+  it('이 PDA 의 창고를 아직 모르면 막는다', () => {
+    expect(moveBlockOf(undefined, 1003)).toBe('unknown');
+  });
+
+  it('스캔한 자재가 없으면 다른 창고라고 하지 않는다', () => {
+    expect(moveBlockOf(1001, null)).toBeNull();
   });
 });
