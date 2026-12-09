@@ -111,11 +111,11 @@ describe('불량 분석 탭', () => {
     ).toBe('PQC');
   });
 
-  it('불량 줄을 고르면 그 불량의 기록을 같은 기간 · 출처로 부르고, 검사 결과로 가는 연결을 둔다', async () => {
+  it('불량 줄을 고르면 그 불량의 기록을 같은 기간 · 출처 · 품목으로 부르고, 검사 결과로 가는 연결을 둔다', async () => {
     const user = userEvent.setup();
     const calls: URL[] = [];
     renderWithProviders(<DefectAnalysisScreen lookups={lookups} />, {
-      route: '/quality/defect-analysis?from=2026-08-01&to=2026-08-31&type=PQC',
+      route: '/quality/defect-analysis?from=2026-08-01&to=2026-08-31&type=PQC&item=101',
       fetch: createStubFetch([
         ...analysisRoutes(calls).filter(
           (route) =>
@@ -149,24 +149,24 @@ describe('불량 분석 탭', () => {
                 sourceCode: 'PQC',
                 workOrderId: null,
                 lotId: 201,
+                // LOT 번호 · 품목 · 공정 이름은 기록에 실려 온다(서버 #1314) — LOT 을 따로 읽지 않는다.
+                lotNo: 'SAMPLE-LOT-201',
+                itemId: 101,
+                itemCode: 'SAMPLE-ITEM-101',
+                itemName: '합성 품목',
                 defectCodeId: 901,
                 defectQty: 2,
                 uomId: 301,
                 occurrenceProcessId: 501,
+                occurrenceProcessName: '합성 사출',
                 detectionProcessId: 501,
+                detectionProcessName: '합성 사출',
                 detectedAt: '2026-08-12T10:22:00+07:00',
               },
             ],
             page: { page: 1, size: 100, total: 1 },
           });
         }),
-        pathRoute('/trace/lots/201', () =>
-          jsonResponse({
-            lot: { lotId: 201, lotNo: 'SAMPLE-LOT-201', itemId: 101 },
-            externalIdentifiers: [],
-            holds: [],
-          }),
-        ),
       ]),
     });
 
@@ -178,8 +178,13 @@ describe('불량 분석 탭', () => {
     await user.click(within(list).getByRole('button', { name: '스크래치' }));
     const detail = screen.getByRole('region', { name: '불량 기록' });
     expect(await within(detail).findByText('SAMPLE-LOT-201')).toBeInTheDocument();
+    expect(within(detail).getByText('SAMPLE-ITEM-101')).toBeInTheDocument();
+    expect(within(detail).getByText('합성 사출')).toBeInTheDocument();
+    expect(calls.some((url) => url.pathname.startsWith('/trace/lots'))).toBe(false);
     const records = calls.find((url) => url.pathname === '/quality/defect-records');
     expect(records?.searchParams.get('defectCodeId')).toBe('901');
+    // 품목 조건은 서버가 거른다 — 분포와 같은 값을 보낸다.
+    expect(records?.searchParams.get('itemId')).toBe('101');
     expect(records?.searchParams.get('sourceCode')).toBe('PQC');
     expect(records?.searchParams.get('detectedFrom')).toMatch(/^2026-08-01T00:00:00/);
     expect(records?.searchParams.get('detectedTo')).toMatch(/^2026-08-31T23:59:59/);
@@ -187,6 +192,57 @@ describe('불량 분석 탭', () => {
       'href',
       '/quality/inspection-results?from=2026-08-01&to=2026-08-31&selected=701',
     );
+  });
+
+  it('공정으로 묶은 줄을 고르면 분포가 준 공정 번호로 기록을 좁힌다', async () => {
+    const user = userEvent.setup();
+    const calls: URL[] = [];
+    renderWithProviders(<DefectAnalysisScreen lookups={lookups} />, {
+      route: '/quality/defect-analysis?from=2026-08-01&to=2026-08-31&type=PQC',
+      fetch: createStubFetch([
+        ...analysisRoutes(calls).filter(
+          (route) =>
+            !route.match(new Request('http://test.invalid/quality/defect-records/distribution')),
+        ),
+        pathRoute('/quality/defect-records/distribution', (request) => {
+          const url = new URL(request.url);
+          calls.push(url);
+          const groupBy = url.searchParams.get('groupBy');
+          return jsonResponse({
+            nodes:
+              groupBy === 'defectCode'
+                ? [{ defectCodeId: 901, label: '합성 분포', recordCount: 1, defectQty: 2 }]
+                : [
+                    {
+                      defectCodeId: 901,
+                      processId: 777,
+                      processName: '합성 조립',
+                      label: '합성 조립 · 스크래치',
+                      recordCount: 1,
+                      defectQty: 2,
+                    },
+                  ],
+            groupBy,
+            asOf: '2026-08-31T09:32:00+09:00',
+          });
+        }),
+        pathRoute('/quality/defect-records', (request) => {
+          calls.push(new URL(request.url));
+          return jsonResponse({ items: [], page: { page: 1, size: 100, total: 0 } });
+        }),
+      ]),
+    });
+
+    await screen.findByRole('button', { name: '합성 분포' });
+    await user.click(screen.getByRole('button', { name: '검출 공정' }));
+    await user.click(await screen.findByRole('button', { name: '스크래치' }));
+    await waitFor(() =>
+      expect(calls.some((url) => url.pathname === '/quality/defect-records')).toBe(true),
+    );
+    const records = calls.find((url) => url.pathname === '/quality/defect-records');
+    expect(records?.searchParams.get('defectCodeId')).toBe('901');
+    expect(records?.searchParams.get('detectionProcessId')).toBe('777');
+    expect(records?.searchParams.has('occurrenceProcessId')).toBe(false);
   });
 
   it('추이에서 날을 고르면 분포를 그 하루로 다시 부르고, [전체 기간 보기]로 되돌린다', async () => {
@@ -261,8 +317,11 @@ describe('불량 분석 탭', () => {
     );
   });
 
-  it('조건 없이 열면 기간을 오늘로 채운다', async () => {
+  it('조건 없이 열면 기간을 오늘까지 7일로 채운다', async () => {
     const today = plantToday();
+    const weekAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 6 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
     renderWithProviders(
       <>
         <DefectAnalysisScreen lookups={lookups} />
@@ -272,7 +331,51 @@ describe('불량 분석 탭', () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByLabelText('현재 주소')).toHaveTextContent(`from=${today}&to=${today}`),
+      expect(screen.getByLabelText('현재 주소')).toHaveTextContent(`from=${weekAgo}&to=${today}`),
+    );
+  });
+
+  it('검사 결과 탭에서 기간을 고치지 않았으면 이어받지 않고 7일로 연다(검사 유형은 이어받는다)', async () => {
+    const today = plantToday();
+    const weekAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 6 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const calls: URL[] = [];
+    renderWithProviders(<InspectionResultInsightsScreen lookups={lookups} />, {
+      route: `/quality/inspection-results?from=${today}&to=${today}&type=PQC`,
+      fetch: createStubFetch(analysisRoutes(calls)),
+    });
+    await waitFor(() =>
+      expect(calls.some((url) => url.pathname === '/quality/inspection-results')).toBe(true),
+    );
+    cleanup();
+
+    renderWithProviders(
+      <>
+        <DefectAnalysisScreen lookups={lookups} />
+        <LocationProbe />
+      </>,
+      { route: '/quality/defect-analysis', fetch: createStubFetch(analysisRoutes(calls)) },
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText('현재 주소')).toHaveTextContent(
+        `?from=${weekAgo}&to=${today}&type=PQC`,
+      ),
+    );
+    cleanup();
+
+    // 돌아온 검사 결과 탭은 7일이 아니라 그 탭의 처음 기간(오늘)이다.
+    renderWithProviders(
+      <>
+        <InspectionResultInsightsScreen lookups={lookups} />
+        <LocationProbe />
+      </>,
+      { route: '/quality/inspection-results', fetch: createStubFetch(analysisRoutes(calls)) },
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText('현재 주소')).toHaveTextContent(
+        `?from=${today}&to=${today}&type=PQC`,
+      ),
     );
   });
 

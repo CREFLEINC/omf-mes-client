@@ -5,7 +5,7 @@ import { useState, type ReactNode, type RefObject } from 'react';
 import { PaneSplitter, useFitToViewport, usePaneSplit } from '../../patterns/po-board';
 import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import {
-  todayFilters,
+  defaultFilters,
   useInsightConditions,
   type InspectionResultLookupSources,
 } from './conditions';
@@ -156,7 +156,6 @@ const AnalysisBoard = ({
               filters={scoped}
               period={{ from: filters.from, to: filters.to }}
               group={group}
-              process={lookups.process}
               enabled
             />
           )}
@@ -183,7 +182,7 @@ export const DefectAnalysisScreen = ({ lookups }: DefectAnalysisScreenProps) => 
         appliedFilters={filters}
         options={options}
         onSearch={search}
-        defaults={todayFilters()}
+        defaults={defaultFilters('analysis')}
         onReset={reset}
       />
     </section>

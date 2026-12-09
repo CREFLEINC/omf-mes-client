@@ -3,13 +3,11 @@ import { messages } from '@omf-mes/i18n';
 import { Link } from 'react-router';
 
 import { DetailHead } from '../../patterns/detail-head';
-import { type LookupSource } from '../../patterns/lookup-display';
 import { ManagedTable } from '../../patterns/managed-table';
 import { formatPlantShortDateTime } from '../../patterns/plant-time';
 import type { DistributionRow } from './distribution-rows';
 import type { InspectionInsightFilters } from './filters';
-import { useItemNames } from './item-names';
-import { useDefectRecords, useLotBriefs, type DefectRecord } from './queries';
+import { useDefectRecords, type DefectRecord } from './queries';
 import {
   DEFECT_RECORD_FETCH_SIZE,
   type DefectRecordScope,
@@ -30,61 +28,29 @@ interface DefectRecordsDetailProps {
   /** 조회 줄의 기간(날을 골랐어도 전체 기간) — 검사 결과 탭으로 넘어갈 때 쓴다. */
   period: { from: string; to: string };
   group: DistributionGroup;
-  process: LookupSource;
   enabled: boolean;
 }
-
-/** 공정 이름 → 번호. 공정으로 묶은 분포 줄은 공정 이름만 싣는다(서버) — 이름이 하나로 풀릴 때만 그 공정으로 좁힌다. */
-const processIdOf = (process: LookupSource, name: string): number | undefined => {
-  const found = process.entries.filter(
-    (entry) => entry.label === name || entry.label.endsWith(` · ${name}`),
-  );
-  return found.length === 1 ? Number(found[0]?.value) : undefined;
-};
-
-const processNameOf = (process: LookupSource, id: number): string => {
-  const label = process.entries.find((entry) => entry.value === String(id))?.label;
-  if (label === undefined) return EMPTY;
-  const at = label.indexOf(' · ');
-  return at < 0 ? label : label.slice(at + 3);
-};
 
 /**
  * 고른 불량의 기록 — 「불량 분석」 탭의 오른쪽(사용자 2026-12-09 개선안 A). 어느 LOT · 검사에서 나온 불량인지 본다.
  * 머리 격자 표(대분류 · 기간 · 건수 · 수량 · 비중) 아래에 기록 표, 최근 것부터. [보기]는 검사 결과 탭에서 그 결과를 연다.
  *
- * ⚠ 기록 목록은 품목 조건을 받지 않는다(계약) — 품목 조건이 있으면 LOT 의 품목으로 화면이 거른다.
+ * LOT 번호 · 품목 · 공정 이름은 기록에 실려 오고, 품목 · 공정 조건도 서버가 거른다(서버 #1314) — 분포 줄의 건수와 목록이 같다.
  */
 export const DefectRecordsDetail = ({
   row,
   filters,
   period,
   group,
-  process,
   enabled,
 }: DefectRecordsDetailProps) => {
   const scope: DefectRecordScope = { defectCodeId: row.defectCodeId };
-  if (group !== 'defectCode') {
-    const processId = processIdOf(process, row.group);
-    if (processId !== undefined)
-      scope[group === 'occurrenceProcess' ? 'occurrenceProcessId' : 'detectionProcessId'] =
-        processId;
-  }
+  if (group !== 'defectCode' && row.processId !== undefined)
+    scope[group === 'occurrenceProcess' ? 'occurrenceProcessId' : 'detectionProcessId'] =
+      row.processId;
   const records = useDefectRecords(filters, scope, enabled);
   const items = records.data?.items ?? [];
-  const { lots, settled } = useLotBriefs(items.map((record) => record.lotId));
-  const itemNames = useItemNames([...lots.values()].map((lot) => lot.itemId));
   const uomCodeOf = useUomCodeOf(items.length > 0);
-  const itemFilter = filters.itemId === '' ? null : Number(filters.itemId);
-  const shown =
-    itemFilter === null
-      ? items
-      : items.filter(
-          (record) => record.lotId !== undefined && lots.get(record.lotId)?.itemId === itemFilter,
-        );
-  const waitingLots = itemFilter !== null && !settled;
-  const lotOf = (record: DefectRecord) =>
-    record.lotId === undefined ? undefined : lots.get(record.lotId);
 
   const columns: Column<DefectRecord>[] = [
     {
@@ -109,17 +75,14 @@ export const DefectRecordsDetail = ({
       header: t.records.columns.itemCode,
       align: 'start',
       width: '130px',
-      render: (record) => {
-        const lot = lotOf(record);
-        return lot === undefined ? EMPTY : (itemNames.get(lot.itemId)?.code ?? EMPTY);
-      },
+      render: (record) => record.itemCode ?? EMPTY,
     },
     {
       key: 'lotNo',
       header: t.records.columns.lotNo,
       align: 'start',
       width: '170px',
-      render: (record) => lotOf(record)?.lotNo ?? EMPTY,
+      render: (record) => record.lotNo ?? EMPTY,
     },
     {
       key: 'defectQty',
@@ -136,7 +99,7 @@ export const DefectRecordsDetail = ({
       header: t.records.columns.occurrenceProcess,
       align: 'start',
       width: '120px',
-      render: (record) => processNameOf(process, record.occurrenceProcessId),
+      render: (record) => record.occurrenceProcessName ?? EMPTY,
     },
     {
       key: 'inspectionResultId',
@@ -191,7 +154,7 @@ export const DefectRecordsDetail = ({
           { key: 'defectQty', label: t.head.defectQty, value: number(row.defectQty) },
         ]}
       />
-      {(records.isPending || waitingLots) && (
+      {records.isPending && (
         <div role="status" aria-label={t.records.loading}>
           <SkeletonText lines={3} />
         </div>
@@ -207,14 +170,14 @@ export const DefectRecordsDetail = ({
           }
         />
       )}
-      {!records.isError && records.data !== undefined && !waitingLots && (
+      {!records.isError && records.data !== undefined && (
         <>
           <ManagedTable
             storageKey="omf-mes:inspection-results:columns:defect-records"
             className="inspection-results-table"
             caption={t.records.caption}
             columns={columns}
-            rows={[...shown]}
+            rows={[...items]}
             getRowId={(record) => String(record.defectRecordId)}
             empty={<EmptyState size="sm" title={t.records.empty} />}
           />

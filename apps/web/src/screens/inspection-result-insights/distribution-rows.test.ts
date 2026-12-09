@@ -66,6 +66,35 @@ describe('불량 분포 목록 줄', () => {
       ['조립|11', '조립', '스크래치'],
     ]);
   });
+
+  it('공정 번호 · 이름이 오면 그것으로 줄을 가르고, 공정 이름에 가운뎃점이 있어도 불량 이름이 어긋나지 않는다', () => {
+    const rows = toDistributionRows(
+      [
+        {
+          defectCodeId: 11,
+          processId: 501,
+          processName: '사출 · 1호',
+          label: '사출 · 1호 · 스크래치',
+          recordCount: 1,
+          defectQty: 3,
+        },
+        {
+          defectCodeId: 11,
+          processId: 502,
+          processName: '조립',
+          label: '조립 · 스크래치',
+          recordCount: 1,
+          defectQty: 1,
+        },
+      ],
+      'detectionProcess',
+    );
+
+    expect(rows.map((row) => [row.key, row.group, row.name, row.processId])).toEqual([
+      ['501|11', '사출 · 1호', '스크래치', 501],
+      ['502|11', '조립', '스크래치', 502],
+    ]);
+  });
 });
 
 describe('불량률 추이 축', () => {
