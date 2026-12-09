@@ -143,6 +143,8 @@ export const materialReturn = {
     steps: { lot: 'LOT', qty: '수량', location: '위치' },
     scan: '자재 LOT 라벨 스캔',
     scanSub: '창고로 돌아온 자재 LOT 을 스캔해 주세요',
+    /** 라벨이 없는 자재를 W/O 로 찾는 단추. POP 의 글자(「라벨이 없어요 · …」)는 PDA 에서 밑줄 글자로 나와 단추로 보이지 않았다. */
+    byWorkOrder: '라벨이 없으면 W/O 로 찾기',
     lotCard: 'LOT',
     returnable: '반납 가능',
     returnableOf: (qty: string) => `반납 가능 ${qty}`,

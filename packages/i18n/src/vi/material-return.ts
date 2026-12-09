@@ -127,6 +127,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     steps: { lot: 'LOT', qty: 'Số lượng', location: 'Vị trí' },
     scan: 'Quét nhãn LOT vật tư',
     scanSub: 'Quét LOT vật tư cần trả về kho',
+    byWorkOrder: 'Không có nhãn thì tìm theo W/O',
     lotCard: 'LOT',
     returnable: 'Có thể trả',
     returnableOf: (qty: string) => `Có thể trả ${qty}`,

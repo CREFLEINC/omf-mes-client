@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 
 import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
+import { Button } from '../../patterns/button';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { createIdempotencyKey, useOutbox } from '../../patterns/outbox';
@@ -370,15 +371,17 @@ export const MaterialReturnScreen = () => {
             tools={manualButton(lotField, t.pop.manualLabel)}
           />
           {lookup.isPending ? <p role="status">{t.pop.looking}</p> : null}
-          <button
-            type="button"
-            className="mreturn__link"
+          {/* 밑줄 글자가 아니라 단추로 - 누를 수 있는 것인지 보여야 한다(PDA 사용성 점검 3-6). */}
+          <Button
+            variant="outlined"
+            size="xl"
+            className="mreturn__by-wo"
             onClick={() => {
               setFinding(true);
             }}
           >
-            {t.pop.byWorkOrder}
-          </button>
+            {t.pda.byWorkOrder}
+          </Button>
         </section>
       ) : null}
 
