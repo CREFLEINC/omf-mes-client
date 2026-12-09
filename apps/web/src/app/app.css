@@ -4886,6 +4886,17 @@ dialog.routing-history-dialog {
   color: var(--semantic-error-text);
 }
 
+/* 「+ 재공창고」 창 — 안내 한 줄 · 공장 · 코드 · 이름을 위아래로(사용자 지시 2026-12-10). */
+.warehouse-create-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.warehouse-create-body > .field-note {
+  margin: 0;
+}
+
 /*
  * 필수 입력 칸은 이름 옆 빨간 *(사용자 지시 2026-11-24 · 전 화면).
  * 직접 만든 라벨의 `.required-mark` 는 어느 화면에 있어도 DS 내장 표시와 같은 빨강이다.
