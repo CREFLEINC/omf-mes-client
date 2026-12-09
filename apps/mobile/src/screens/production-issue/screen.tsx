@@ -12,6 +12,7 @@ import { readLocal, writeLocal } from '../../patterns/local-store';
 import { useOnlineStatus } from '../../patterns/online-status';
 import { createIdempotencyKey } from '../../patterns/outbox';
 import { signal } from '../../patterns/scan-feedback';
+import { useScanQueue } from '../../patterns/scan-queue';
 import { ScanZone } from '../../patterns/scan-zone';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useScanField } from '../../patterns/use-scan-field';
@@ -182,74 +183,71 @@ export const ProductionIssueScreen = () => {
     return false;
   };
 
-  const scanLot = (value: string): void => {
+  const scanLot = async (value: string): Promise<void> => {
     const lotNo = value.trim();
-    if (lotNo === '' || orderId === null || worker === null || pickLot.isPending) return;
+    if (lotNo === '' || orderId === null || worker === null) return;
     if (offline) {
       playErrorTone();
       return;
     }
     const pickingOrderId = orderId;
-    pickLot.mutate(
-      {
+    let response: Awaited<ReturnType<typeof pickLot.mutateAsync>>;
+    try {
+      response = await pickLot.mutateAsync({
         pickingOrderId,
         lotNo,
         workerNo: worker.workerNo,
         idempotencyKey: keyFor(`pick:${String(pickingOrderId)}:${lotNo}`),
-      },
-      {
-        onSuccess: (response) => {
-          attempt.current = null;
-          const { alreadyPicked, ...next } = response;
-          applyDetail(next);
-          if (alreadyPicked) {
-            signal('warn');
-            setBanner({ variant: 'info', title: t.order.alreadyPicked, lines: [lotNo] });
-            return;
-          }
-          const lot = pickedLotsOf(next.lines).find((each) => each.lotNo === lotNo);
-          const item = (next.items ?? []).find((each) => each.itemId === lot?.itemId);
-          const picked = t.order.pickedTitle(lotNo, qtyText(lot?.qty ?? 0, item?.uomCode));
-          const ahead = fifoWarningOf(next.lines, lotNo);
-          if (ahead !== null) {
-            signal('warn');
-            setBanner({
-              variant: 'warning',
-              title: t.order.fifoWarn,
-              lines: [`${picked}, ${t.order.fifoAhead(ahead)}`],
-            });
-            return;
-          }
-          signal('confirm');
-          const notes = [
-            lot?.outside === true ? t.order.pickedOutside : null,
-            item?.noLotLeft === true
-              ? t.order.pickedNoLot(item.itemName)
-              : item?.fullyPicked === true
-                ? t.order.pickedFull(item.itemName, qtyText(Math.max(0, item.excessQty)))
-                : null,
-          ].filter((each): each is string => each !== null);
-          setBanner({
-            variant: 'success',
-            title: picked,
-            lines: notes.length === 0 ? [] : [notes.join(', ')],
-          });
-        },
-        onError: (cause) => {
-          if (noteFailure(cause)) {
-            playErrorTone();
-            return;
-          }
-          attempt.current = null;
-          playErrorTone();
-          setBanner({
-            variant: 'error',
-            title: pickRejectionText(wholeLotFailureOf(cause)),
-            lines: [t.order.notPicked(lotNo)],
-          });
-        },
-      },
-    );
+      });
+    } catch (cause) {
+      if (noteFailure(cause)) {
+        playErrorTone();
+        return;
+      }
+      attempt.current = null;
+      playErrorTone();
+      setBanner({
+        variant: 'error',
+        title: pickRejectionText(wholeLotFailureOf(cause)),
+        lines: [t.order.notPicked(lotNo)],
+      });
+      return;
+    }
+    attempt.current = null;
+    const { alreadyPicked, ...next } = response;
+    applyDetail(next);
+    if (alreadyPicked) {
+      signal('warn');
+      setBanner({ variant: 'info', title: t.order.alreadyPicked, lines: [lotNo] });
+      return;
+    }
+    const lot = pickedLotsOf(next.lines).find((each) => each.lotNo === lotNo);
+    const item = (next.items ?? []).find((each) => each.itemId === lot?.itemId);
+    const picked = t.order.pickedTitle(lotNo, qtyText(lot?.qty ?? 0, item?.uomCode));
+    const ahead = fifoWarningOf(next.lines, lotNo);
+    if (ahead !== null) {
+      signal('warn');
+      setBanner({
+        variant: 'warning',
+        title: t.order.fifoWarn,
+        lines: [`${picked}, ${t.order.fifoAhead(ahead)}`],
+      });
+      return;
+    }
+    signal('confirm');
+    const notes = [
+      lot?.outside === true ? t.order.pickedOutside : null,
+      item?.noLotLeft === true
+        ? t.order.pickedNoLot(item.itemName)
+        : item?.fullyPicked === true
+          ? t.order.pickedFull(item.itemName, qtyText(Math.max(0, item.excessQty)))
+          : null,
+    ].filter((each): each is string => each !== null);
+    setBanner({
+      variant: 'success',
+      title: picked,
+      lines: notes.length === 0 ? [] : [notes.join(', ')],
+    });
   };
 
   const unpick = (lotId: number, lotNo: string): void => {
@@ -404,7 +402,11 @@ export const ProductionIssueScreen = () => {
     );
   };
 
-  const lotField = useScanField({ onScan: scanLot });
+  /*
+   * 앞 LOT 을 피킹하는 동안 들어온 스캔은 버리지 않고 차례로 피킹한다 - 이어서 스캔하면 뒤의 것이 소리 없이
+   * 빠졌다.
+   */
+  const lotField = useScanField({ onScan: useScanQueue(scanLot) });
 
   if (orderId === null) {
     return (

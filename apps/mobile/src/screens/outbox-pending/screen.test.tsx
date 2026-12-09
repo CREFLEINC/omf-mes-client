@@ -88,6 +88,15 @@ describe('전송 대기 기록 화면', () => {
     expect(screen.getAllByText(/09-01 .*사번 100027/)).toHaveLength(2);
   });
 
+  /* 같은 작업의 기록이 여럿이면 이름만으로는 어느 LOT 의 것인지 가려지지 않는다. */
+  it('기록마다 무엇의 기록인지 한 줄을 보인다', async () => {
+    seed([entry({ label: '재고 이동 반출', summary: 'MLOT-2026-0001 외 1건 → 합성 생산창고' })]);
+
+    render(backend().fetch);
+
+    expect(await screen.findByText('MLOT-2026-0001 외 1건 → 합성 생산창고')).toBeInTheDocument();
+  });
+
   /* 무선은 붙어 있는데 받는 쪽만 살아나면 셸이 스스로 보낼 신호가 오지 않는다. */
   it('「지금 보내기」로 묶인 것을 보내고 몇 건이 갔는지 말한다', async () => {
     seed([entry(), entry({ id: 'e-2', idempotencyKey: 'key-2', label: '입하 등록' })]);

@@ -46,6 +46,8 @@ export const toReceiveDraft = (
   workerNo: string,
 ): OutboxDraft => ({
   label: RECEIVE_LABEL,
+  /* 전송 대기 · 전송 실패 목록에서 어느 라벨인지 알린다. */
+  summary: lotNo,
   idempotencyKey,
   method: 'POST',
   path: RECEIVE_PATH,

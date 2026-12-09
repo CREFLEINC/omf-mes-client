@@ -346,6 +346,25 @@ describe('보낼 것', () => {
     expect(body.lines[0]?.lotId).toBe(8001);
   });
 
+  /*
+   * 전송 대기 · 전송 실패 목록은 이 한 줄로 어느 기록인지 가린다. 없으면 「재고 이동」 이름만 남아 무엇을
+   * 다시 처리해야 하는지 알 수 없다.
+   */
+  it('어느 LOT 을 어디로 보낸 기록인지 한 줄로 싣는다', () => {
+    const draft = toShipDraft(
+      NORMAL,
+      from,
+      to,
+      3005,
+      [line({ qty: '80' }), line({ lotId: 8002, lotNo: 'LOT-B', qty: '5' }), line({ lotId: 8003 })],
+      now,
+      '100028',
+      '합성 생산창고',
+    );
+
+    expect(draft.summary).toBe(`${line().lotNo} 외 1건 → 합성 생산창고`);
+  });
+
   /* 계약이 라인마다 도착 위치를 필수로 요구한다. 빠지면 반출 자체가 서지 않는다. */
   it('도착 위치를 라인마다 싣는다', () => {
     const draft = toShipDraft(NORMAL, from, to, 3005, [line({ qty: '80' })], now, '100028');

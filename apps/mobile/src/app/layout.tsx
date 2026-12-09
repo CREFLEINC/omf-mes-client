@@ -1,11 +1,12 @@
 import { AppShell, Icon, IconButton, Topbar } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
 import { exitApp, listenBackButton, runBackStep, useHasBackStep } from '../patterns/back-step';
 import { ConfirmDialog } from '../patterns/confirm-dialog';
+import { hasUnsavedWork, leaveWith } from '../patterns/unsaved-guard';
 import { keepListboxesInSafeArea } from '../patterns/listbox-safe-area';
 import { useConnection } from '../patterns/online-status';
 import { ScanFlashHost } from '../patterns/scan-feedback';
@@ -32,12 +33,31 @@ const basis = messages.shellHome.workCount;
 /** 작업 목록. 사번 확인(`/`) 다음에 서는 첫 화면이다. */
 const HOME_PATH = '/screens';
 
+/**
+ * 화면을 떠나는 링크에 건다. 저장하지 않은 스캔 · 입력이 있으면 이동을 멈추고 먼저 묻는다.
+ */
+const useGuardLink = () => {
+  const navigate = useNavigate();
+
+  return (to: string) => (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!hasUnsavedWork()) {
+      return;
+    }
+
+    event.preventDefault();
+    leaveWith(() => {
+      void navigate(to);
+    });
+  };
+};
+
 const ShellTopbar = () => {
   const connection = useConnection();
   const title = useCurrentScreenTitle();
   const compact = useCompactTopbar();
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const guardLink = useGuardLink();
   /*
    * 작업 화면에서 작업 목록으로 돌아가는 길. 전에는 단말의 뒤로가기 키뿐이라, 단계가 깊은 화면은
    * 그 키를 여러 번 눌러야 했다. 작업 목록 자신과 사번 확인(한 줄 앱바)에는 갈 곳이 없어 두지 않는다.
@@ -123,11 +143,13 @@ const ShellTopbar = () => {
                   return;
                 }
 
-                if (parentScreen !== undefined) {
-                  void navigate(parentScreen.to);
-                } else if (parentArea !== undefined) {
-                  void navigate(`/screens/${parentArea.id}`);
-                }
+                leaveWith(() => {
+                  if (parentScreen !== undefined) {
+                    void navigate(parentScreen.to);
+                  } else if (parentArea !== undefined) {
+                    void navigate(`/screens/${parentArea.id}`);
+                  }
+                });
               }}
             />
           ) : null}
@@ -138,7 +160,10 @@ const ShellTopbar = () => {
               size="lg"
               aria-label={shell.home}
               onClick={() => {
-                void navigate(HOME_PATH);
+                /* 스캔해 둔 것이 있으면 묻고 나서 나간다 - 화면 안 상태는 나가는 순간 사라진다. */
+                leaveWith(() => {
+                  void navigate(HOME_PATH);
+                });
               }}
             />
           ) : null}
@@ -203,7 +228,12 @@ const ShellTopbar = () => {
                  * 사번 칩을 누르면 사번 확인 화면으로 간다 - 사용자 전환이 거기 있다. 전에는 그
                  * 화면으로 가는 길이 없었다(사용자 지적 2026-10-21).
                  */
-                <Link to="/" className="mobile-shell__worker" aria-label={shell.changeWorker}>
+                <Link
+                  to="/"
+                  className="mobile-shell__worker"
+                  aria-label={shell.changeWorker}
+                  onClick={guardLink('/')}
+                >
                   <Icon name="person" size={16} />
                   <b>{worker.workerName}</b>
                   {` · ${worker.workerNo}`}
@@ -249,11 +279,13 @@ const WarehouseCode = ({ warehouse }: { warehouse: ReturnType<typeof useTerminal
  * 화면을 떠난 뒤에 생긴다 - 셸이 이고 다니지 않으면 그것을 적은 사람은 되돌아왔다는 사실 자체를
  * 만날 자리가 없다.
  */
-const QueueLinks = ({ pending, rejected }: { pending: number; rejected: number }) =>
-  pending === 0 && rejected === 0 ? null : (
+const QueueLinks = ({ pending, rejected }: { pending: number; rejected: number }) => {
+  const guardLink = useGuardLink();
+
+  return pending === 0 && rejected === 0 ? null : (
     <span className="mobile-shell__queue">
       {pending === 0 ? null : (
-        <Link to="/outbox" className="mobile-shell__queue-link">
+        <Link to="/outbox" className="mobile-shell__queue-link" onClick={guardLink('/outbox')}>
           <Icon name="cloud_upload" size={16} />
           <span>{t.unsent(pending)}</span>
         </Link>
@@ -262,6 +294,7 @@ const QueueLinks = ({ pending, rejected }: { pending: number; rejected: number }
         <Link
           to="/rejections"
           className="mobile-shell__queue-link mobile-shell__queue-link--failed"
+          onClick={guardLink('/rejections')}
         >
           <Icon name="error" size={16} />
           <span>{t.returned(rejected)}</span>
@@ -269,6 +302,7 @@ const QueueLinks = ({ pending, rejected }: { pending: number; rejected: number }
       )}
     </span>
   );
+};
 
 export const AppLayout = ({ children }: AppLayoutProps) => {
   /*

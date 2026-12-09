@@ -8,6 +8,7 @@ import { createIdempotencyKey } from '../../patterns/outbox';
 import { plantShortDateTime } from '../../patterns/plant-time';
 import { toApiError } from '../../patterns/request';
 import { signal } from '../../patterns/scan-feedback';
+import { useScanQueue } from '../../patterns/scan-queue';
 import { ScanZone } from '../../patterns/scan-zone';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useScanField } from '../../patterns/use-scan-field';
@@ -144,12 +145,12 @@ export const ProductLotSplitConfirmScreen = () => {
     }
   };
 
-  const accept = (value: string): void => {
+  const accept = async (value: string): Promise<void> => {
     const lotNo = value.trim();
     if (lotNo === '' || worker === null) return;
 
     if (!inPair) {
-      void lookup(lotNo);
+      await lookup(lotNo);
       return;
     }
 
@@ -167,10 +168,14 @@ export const ProductLotSplitConfirmScreen = () => {
       signal('reject');
       return;
     }
-    void sendConfirm(split, lotNo);
+    await sendConfirm(split, lotNo);
   };
 
-  const scanField = useScanField({ onScan: accept });
+  /*
+   * 첫 라벨을 찾는 동안 읽은 둘째 라벨은 버리지 않고 이어서 처리한다 - 두 라벨을 잇달아 스캔하면 둘째가
+   * 소리 없이 빠졌다.
+   */
+  const scanField = useScanField({ onScan: useScanQueue(accept) });
   const busy = find.isPending || confirm.isPending;
 
   const exit = { label: t.actions.exit, onClick: () => void navigate('/') };

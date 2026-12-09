@@ -1,3 +1,4 @@
+import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, type ReactNode } from 'react';
@@ -336,6 +337,20 @@ const scanInto = (label: string, code: string) => {
 const pickDestination = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('combobox', { name: '도착 창고' }));
   await user.click(await screen.findByRole('option', { name: 'WH-03 불량창고' }));
+};
+
+/*
+ * 뒤로가기 단계는 화면을 그린 뒤에 걸린다. 방금 바뀐 화면에서는 한 박자 늦을 수 있어, 물음 창이 뜰 때까지
+ * 뒤로가기를 다시 보낸다. 창이 이미 떠 있으면 보내지 않는다 - 그때의 뒤로가기는 창을 닫는다.
+ */
+const backUntilAsked = async (title: string) => {
+  await waitFor(() => {
+    if (screen.queryByRole('dialog', { name: title }) === null) {
+      runBackStep();
+    }
+
+    expect(screen.getByRole('dialog', { name: title })).toBeTruthy();
+  });
 };
 
 /** 받기 탭을 연다 — 도착이 남은 이동은 이 탭에 있다(사용자 결정 2026-12-02, 시안 A). */
@@ -691,6 +706,32 @@ describe('재고 이동 화면', () => {
     /* 미완 목록으로 돌아온다 - 화면 밖으로 나가지 않는다. */
     expect(await screen.findByRole('button', { name: '이어서 하기' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: '이동 완료' })).toBeNull();
+  });
+
+  /*
+   * 전에는 뒤로가기 한 번에 스캔해 둔 자재가 묻지 않고 전부 비워져, 처음부터 다시 스캔해야 했다.
+   */
+  it('스캔해 둔 자재가 있으면 뒤로가기가 바로 비우지 않고 먼저 묻는다', async () => {
+    const user = userEvent.setup();
+    const discard = messages.taskFlow.discard;
+    mount();
+    await screen.findByLabelText(SCAN);
+
+    scanInto(SCAN, LOT_NO);
+    await screen.findByLabelText(/반출 수량/);
+
+    await backUntilAsked(discard.title);
+    /* 아직 비우지 않았다. 「취소」를 누르면 그대로 남는다. */
+    expect(screen.getByLabelText(/반출 수량/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: discard.cancel }));
+    expect(screen.getByLabelText(/반출 수량/)).toBeTruthy();
+
+    await backUntilAsked(discard.title);
+    await user.click(screen.getByRole('button', { name: discard.proceed }));
+
+    await waitFor(() => {
+      expect(screen.queryByLabelText(/반출 수량/)).toBeNull();
+    });
   });
 
   it('반출은 도착 창고의 「창고 전체」를 라인마다 싣는다 — 위치는 받는 쪽이 정한다', async () => {

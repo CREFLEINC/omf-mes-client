@@ -2,7 +2,12 @@ import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
 import { isDividingLocation, isWarehouseWhole } from '../../patterns/locations';
-import { createIdempotencyKey, type OutboxDraft } from '../../patterns/outbox';
+import {
+  createIdempotencyKey,
+  joinSummary,
+  summaryOfNames,
+  type OutboxDraft,
+} from '../../patterns/outbox';
 import { businessDateOf } from '../putaway/putaway';
 
 export type Warehouse = components['schemas']['Warehouse'];
@@ -342,6 +347,8 @@ export const toReceiptDraft = (
   plantId: number,
   now: Date,
   workerNo: string,
+  /** 받는 LOT 번호들 - 전송 대기 · 전송 실패 목록에서 어느 LOT 의 입고인지 알린다. */
+  lotNos: readonly string[] = [],
 ): OutboxDraft => {
   const body: GoodsReceiptCreate = {
     receiptTypeCode: PRODUCT,
@@ -363,6 +370,7 @@ export const toReceiptDraft = (
 
   return {
     label: RECEIPT_LABEL,
+    summary: joinSummary(summaryOfNames(lotNos), '→', warehouse.warehouseName),
     workerNo,
     idempotencyKey: createIdempotencyKey(),
     method: 'POST',
@@ -385,6 +393,8 @@ export const toPutawayDraft = (
   destination: Location,
   now: Date,
   workerNo: string,
+  /** 함께 입고한 LOT 번호들 - 적치 지시 번호만으로는 어느 LOT 인지 알 수 없다. */
+  lotNos: readonly string[] = [],
 ): OutboxDraft => {
   const body: PutawayTaskComplete = {
     actualLocationId: destination.locationId,
@@ -394,6 +404,7 @@ export const toPutawayDraft = (
 
   return {
     label: PUTAWAY_LABEL,
+    summary: joinSummary(summaryOfNames(lotNos), '→', destination.locationCode),
     workerNo,
     idempotencyKey: createIdempotencyKey(),
     method: 'POST',

@@ -1,3 +1,4 @@
+import { messages } from '@omf-mes/i18n';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, type ReactNode } from 'react';
@@ -371,6 +372,20 @@ const pickCount = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('button', { name: new RegExp(COUNT_NO) }));
 };
 
+/*
+ * 뒤로가기 단계는 화면을 그린 뒤에 걸린다. 방금 바뀐 화면에서는 한 박자 늦을 수 있어, 물음 창이 뜰 때까지
+ * 뒤로가기를 다시 보낸다. 창이 이미 떠 있으면 보내지 않는다 - 그때의 뒤로가기는 창을 닫는다.
+ */
+const backUntilAsked = async (title: string) => {
+  await waitFor(() => {
+    if (screen.queryByRole('dialog', { name: title }) === null) {
+      runBackStep();
+    }
+
+    expect(screen.getByRole('dialog', { name: title })).toBeTruthy();
+  });
+};
+
 const openLocation = async (user: ReturnType<typeof userEvent.setup>) => {
   await pickCount(user);
   scanLocation(LOC_CODE);
@@ -638,9 +653,7 @@ describe('실물 카운트 화면', () => {
     await openLocation(user);
     await user.click(await screen.findByLabelText(QTY_LABEL));
 
-    const pad = (await screen.findByRole('button', { name: '7' })).closest(
-      '.docked-pad',
-    );
+    const pad = (await screen.findByRole('button', { name: '7' })).closest('.docked-pad');
 
     expect(pad?.textContent).toContain(LOT_NO);
   });
@@ -734,6 +747,35 @@ describe('실물 카운트 화면', () => {
    * 숫자판이 화면 아래를 덮고 있으면 그것이 가장 안쪽 단계다. 그대로 두고 위치를 되돌리면
    * 적던 자리를 잃고, 사람은 뒤로가기가 무엇을 닫는지 모른 채 누르게 된다.
    */
+  /*
+   * 전에는 뒤로가기 한 번에 세어 적은 것이 묻지 않고 전부 비워져, 그 위치를 처음부터 다시 셌다.
+   */
+  it('세어 적은 것이 있으면 뒤로가기가 위치를 바로 놓지 않고 먼저 묻는다', async () => {
+    const user = userEvent.setup();
+    const discard = messages.taskFlow.discard;
+    mount();
+    await openLocation(user);
+
+    const fields = await screen.findAllByLabelText(/실물 수량 입력/);
+    await user.click(fields[0] as HTMLInputElement);
+    await user.click(await screen.findByRole('button', { name: '7' }));
+
+    /* 첫 뒤로가기는 숫자판을 닫는다. */
+    expect(runBackStep()).toBe(true);
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: '7' })).toBeNull();
+    });
+
+    await backUntilAsked(discard.title);
+    expect(screen.getAllByLabelText(/실물 수량 입력/).length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole('button', { name: discard.proceed }));
+
+    await waitFor(() => {
+      expect(screen.queryAllByLabelText(/실물 수량 입력/)).toHaveLength(0);
+    });
+  });
+
   it('숫자판이 열려 있으면 뒤로가기가 그것부터 닫는다', async () => {
     const user = userEvent.setup();
     mount();
