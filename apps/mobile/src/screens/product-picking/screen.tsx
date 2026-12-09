@@ -9,6 +9,7 @@ import { Card } from '../../patterns/card';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { playErrorTone } from '../../patterns/error-tone';
 import { signal } from '../../patterns/scan-feedback';
+import { useScanQueue } from '../../patterns/scan-queue';
 import { ScanZone } from '../../patterns/scan-zone';
 import { uomLabelOf, useCustomerNames, useItemLabels, useUomCodes } from '../../patterns/masters';
 import { useOnlineStatus } from '../../patterns/online-status';
@@ -118,8 +119,6 @@ export const ProductPickingScreen = () => {
    */
   const [otherQtyByLot, setOtherQtyByLot] = useState<ReadonlyMap<number, number>>(new Map());
   const [, setRetried] = useState(0);
-  /* 보내는 동안 잠근다 — 스캐너가 같은 값을 잇달아 보내도 한 건만 나간다. */
-  const inFlight = useRef(false);
   const keys = useKeyRing();
 
   const requests = useTodayRequests(today);
@@ -191,7 +190,7 @@ export const ProductPickingScreen = () => {
   };
 
   const pickScanned = async (lotNo: string) => {
-    if (target === null || worker === null || inFlight.current) {
+    if (target === null || worker === null) {
       return;
     }
 
@@ -203,7 +202,6 @@ export const ProductPickingScreen = () => {
       return;
     }
 
-    inFlight.current = true;
     const ring = `pick:${String(target.shipmentRequestId)}:${lotNo}`;
 
     try {
@@ -252,16 +250,20 @@ export const ProductPickingScreen = () => {
             ? { kind: error.reason }
             : pickRejectionOf(toApiError(cause)),
       });
-    } finally {
-      inFlight.current = false;
     }
   };
+
+  /*
+   * 앞 LOT 을 피킹하는 동안 들어온 스캔은 버리지 않고 차례로 피킹한다. 같은 값을 잇달아 보낸 것은 한 건만
+   * 나간다(`useScanQueue`).
+   */
+  const queuePick = useScanQueue(pickScanned);
 
   /* 스캔은 늘 LOT 이다 — 시트가 열려 있으면 닫고 피킹한다. 출하 관리 코드는 ✎ 로 연 칸만 받는다(사용자 결정 2026-11-20). */
   const takeScan = (value: string) => {
     setViewLineId(null);
     setCodeTarget(null);
-    void pickScanned(value);
+    queuePick(value);
   };
 
   const scanField = useScanField({ onScan: takeScan });
@@ -552,7 +554,7 @@ export const ProductPickingScreen = () => {
             notice={notice}
             itemOf={(itemId) => items.get(itemId)}
             uomOf={uomOf}
-            onRetry={(lotNo) => void pickScanned(lotNo)}
+            onRetry={queuePick}
           />
         )}
       </div>

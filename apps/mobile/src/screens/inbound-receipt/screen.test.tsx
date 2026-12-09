@@ -382,7 +382,7 @@ const mount = (server: ReturnType<typeof createServer>) =>
     { fetch: server.fetch },
   );
 
-/** 찍고 방금 찍은 칸에 그 번호가 설 때까지 — 앞 스캔이 끝나기 전 스캔은 화면이 받지 않는다. */
+/** 스캔하고 방금 스캔한 칸에 그 번호가 나올 때까지 기다린다. */
 const scanDone = async (code: string): Promise<void> => {
   await scan(code);
   await waitFor(() => expect(lastScan()).toHaveTextContent(code));
@@ -502,6 +502,53 @@ describe('US2-1 스캔마다 바로 등록', () => {
     expect(within(row).getByText('2')).toBeInTheDocument();
     expect(row).toHaveTextContent('2,000EA');
     expect(signals()).toEqual(['confirm', 'confirm']);
+  });
+
+  it('앞 스캔을 등록하는 동안 이어서 스캔한 라벨도 빠지지 않고 차례로 등록된다', async () => {
+    const server = createServer();
+    /* 등록 응답을 붙잡아 둔다 - 문을 열어야 그 스캔의 등록이 끝난다. */
+    const gates: (() => void)[] = [];
+    const heldFetch: typeof fetch = async (...args) => {
+      const response = await server.fetch(...args);
+      const target = args[0];
+      const url = target instanceof Request ? target.url : String(target);
+
+      if (new URL(url, 'http://localhost').pathname === '/logistics/inbound-lots:receive') {
+        await new Promise<void>((resolve) => {
+          gates.push(resolve);
+        });
+      }
+
+      return response;
+    };
+    mount({ ...server, fetch: heldFetch });
+    /* 스캐너가 값을 끊어 내보낼 만큼 기다린다. */
+    const settle = () =>
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, 250);
+      });
+
+    await scan(A(1));
+    await waitFor(() => expect(gates).toHaveLength(1));
+    /* 앞 등록이 끝나기 전에 이어서 스캔한다 - 전에는 둘 다 소리 없이 버려졌다. */
+    await scan(A(2));
+    await settle();
+    await scan(A(3));
+    await settle();
+    expect(gates).toHaveLength(1);
+
+    gates[0]?.();
+    await waitFor(() => expect(gates).toHaveLength(2));
+    gates[1]?.();
+    await waitFor(() => expect(gates).toHaveLength(3));
+    gates[2]?.();
+
+    await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(3)));
+    expect(receives(server.sent).map((entry) => (entry.body as InboundLotReceive).lots)).toEqual([
+      [{ lotNo: A(1) }],
+      [{ lotNo: A(2) }],
+      [{ lotNo: A(3) }],
+    ]);
   });
 
   it('US2-4 공급사·품목이 섞이면 공급사 묶음 아래 줄이 늘고, 줄은 처음 찍은 차례에 행 번호로 선다 — 다른 품목은 경고음', async () => {

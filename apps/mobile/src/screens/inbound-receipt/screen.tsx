@@ -18,6 +18,7 @@ import { useOnlineStatus } from '../../patterns/online-status';
 import { useOutbox } from '../../patterns/outbox';
 import { ApiRequestError, toApiError } from '../../patterns/request';
 import { signal } from '../../patterns/scan-feedback';
+import { useScanQueue } from '../../patterns/scan-queue';
 import { ScanZone } from '../../patterns/scan-zone';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useScanField } from '../../patterns/use-scan-field';
@@ -128,8 +129,6 @@ export const InboundReceiptScreen = () => {
   } | null>(null);
   const [sheetSaving, setSheetSaving] = useState(false);
   const [sheetError, setSheetError] = useState<string | null>(null);
-  /* 같은 틱의 두 번 스캔을 막는다 — 상태는 다음 그리기에서야 바뀐다. */
-  const inFlight = useRef(false);
 
   const details = useInboundLotDetails(cards.map((card) => card.inboundLotId));
   const pending = outbox.loaded ? outbox.pendingOf(RECEIVE_LABEL) : [];
@@ -292,7 +291,7 @@ export const InboundReceiptScreen = () => {
   const scan = async (raw: string): Promise<void> => {
     const lotNo = raw.trim();
 
-    if (lotNo === '' || workerNo === null || inFlight.current) return;
+    if (lotNo === '' || workerNo === null) return;
 
     const known = tallyLotIdOf(groups, lotNo);
 
@@ -324,7 +323,6 @@ export const InboundReceiptScreen = () => {
       return;
     }
 
-    inFlight.current = true;
     try {
       apply(await receiveLot(client, lotNo, now, key, workerNo), lotNo);
     } catch (cause) {
@@ -334,16 +332,14 @@ export const InboundReceiptScreen = () => {
       } else {
         reject(lotNo, cause);
       }
-    } finally {
-      inFlight.current = false;
     }
   };
 
-  const scanField = useScanField({
-    onScan: (value) => {
-      void scan(value);
-    },
-  });
+  /*
+   * 앞 스캔을 등록하는 동안 들어온 스캔은 버리지 않고 차례로 등록한다 - 박스를 이어 스캔할 때 통신이 느리면
+   * 소리 없이 빠졌다.
+   */
+  const scanField = useScanField({ onScan: useScanQueue(scan) });
 
   /*
    * 전송 대기에서 빠진 건 — 아웃박스가 연결되자 저절로 보낸 것이다. 응답으로 카드를 채우고, 결과는 한 줄로 센다
