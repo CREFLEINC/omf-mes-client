@@ -819,8 +819,13 @@ dialog.inspection-standard-plan-edit-dialog
 }
 
 /* 상세 — 위 [사용 중지] [수정], 격자 표, 딸린 표(하위 코드 · 연결 공정 · 불량코드 체크 목록). */
+/*
+ * 열을 minmax(0, 1fr) 로 둔다 — 기본(auto) 열은 안의 표보다 좁아지지 못해, 상세 창을 넓혔다 좁히면
+ * 맞춤 표(fit)가 넓어진 폭에 머물렀다(사용자 보고 2026-12-09).
+ */
 .defect-cause-detail {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   align-content: start;
 }
@@ -833,6 +838,7 @@ dialog.inspection-standard-plan-edit-dialog
 
 .defect-cause-section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
 
