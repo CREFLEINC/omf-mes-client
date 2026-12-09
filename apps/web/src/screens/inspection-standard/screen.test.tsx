@@ -439,7 +439,11 @@ const planDetailRoute = (
   etag = '"7"',
 ): StubRoute => ({
   match: (request) => isGet(request, `${PLANS_PATH}/${String(plan.inspectionPlanId)}`),
-  respond: () => jsonResponse({ inspectionPlan: plan, editability }, { headers: { ETag: etag } }),
+  respond: () =>
+    jsonResponse(
+      { inspectionPlan: plan, editability, defectCodes: [] },
+      { headers: { ETag: etag } },
+    ),
 });
 
 const itemOptionsRoute = (): StubRoute => ({
@@ -3854,5 +3858,138 @@ describe('InspectionStandardScreen — 품목 검사 수준(#357)', () => {
     expect(within(dialog).queryByRole('tab')).not.toBeInTheDocument();
     expect(within(dialog).getByText('최근 1년')).toBeInTheDocument();
     expect(within(dialog).queryByText('합성 최초 지정')).not.toBeInTheDocument();
+  });
+});
+
+/* 기준의 불량코드 목록(사용자 결정 2026-12-09 · 서버 #1278). */
+describe('InspectionStandardScreen — 불량코드 목록', () => {
+  const planDefect = (
+    id: number,
+    code: string,
+    name: string,
+    parent: [number, string, string],
+    isActive = true,
+  ) => ({
+    defectCodeId: id,
+    defectCode: code,
+    defectName: name,
+    parentDefectCodeId: parent[0],
+    parentDefectCode: parent[1],
+    parentDefectName: parent[2],
+    isActive,
+  });
+  const APP: [number, string, string] = [100, 'APP', '외관'];
+  const MLD: [number, string, string] = [200, 'MLD', '성형'];
+
+  const detailWithDefects = (defectCodes: unknown[]): StubRoute => ({
+    match: (request) => isGet(request, PLAN_DETAIL_PATH),
+    respond: () =>
+      jsonResponse(
+        {
+          inspectionPlan: inspectionPlanFixtures[0],
+          editability: DEFAULT_EDITABILITY,
+          defectCodes,
+        },
+        { headers: { ETag: '"7"' } },
+      ),
+  });
+  const masterRoute: StubRoute = {
+    match: (request) => isGet(request, '/quality/defect-codes'),
+    respond: () =>
+      jsonResponse({
+        items: [
+          {
+            defectCodeId: 100,
+            defectCode: 'APP',
+            defectName: '외관',
+            parentDefectCodeId: null,
+            isActive: true,
+          },
+          {
+            defectCodeId: 101,
+            defectCode: 'APP-01',
+            defectName: '스크래치',
+            parentDefectCodeId: 100,
+            isActive: true,
+          },
+          {
+            defectCodeId: 102,
+            defectCode: 'APP-02',
+            defectName: '얼룩',
+            parentDefectCodeId: 100,
+            isActive: true,
+          },
+          {
+            defectCodeId: 200,
+            defectCode: 'MLD',
+            defectName: '성형',
+            parentDefectCodeId: null,
+            isActive: true,
+          },
+          {
+            defectCodeId: 201,
+            defectCode: 'MLD-01',
+            defectName: '미성형',
+            parentDefectCodeId: 200,
+            isActive: true,
+          },
+        ],
+        page: { page: 1, size: 200, total: 5 },
+      }),
+  };
+  const putRoute: StubRoute = {
+    match: (request) =>
+      request.method === 'PUT' && new URL(request.url).pathname === PLAN_DETAIL_PATH,
+    respond: () => jsonResponse(inspectionPlanFixtures[0], { headers: { ETag: '"8"' } }),
+  };
+
+  it('대분류마다 한 줄로 상세 코드를 보이고 사용 중지 코드는 표시를 붙인다', async () => {
+    renderSelectedVersion([
+      detailWithDefects([
+        planDefect(101, 'APP-01', '스크래치', APP),
+        planDefect(102, 'APP-02', '얼룩', APP, false),
+        planDefect(201, 'MLD-01', '미성형', MLD),
+      ]),
+    ]);
+
+    const section = await screen.findByRole('region', { name: '불량코드' });
+    expect(within(section).getByText('3개')).toBeInTheDocument();
+    expect(within(section).getByText('스크래치 · 얼룩(사용 중지)')).toBeInTheDocument();
+    expect(within(section).getByText('미성형')).toBeInTheDocument();
+  });
+
+  it('목록이 비면 결과 입력에서 전체가 보인다고 알린다', async () => {
+    renderSelectedVersion([detailWithDefects([])]);
+
+    const section = await screen.findByRole('region', { name: '불량코드' });
+    expect(within(section).getByText(t.defectCodes.empty)).toBeInTheDocument();
+  });
+
+  it('[수정]에서 대분류를 모두 고르면 그 상세가 목록으로 저장되고 사용 중지 코드는 남는다', async () => {
+    const { user, requests } = renderSelectedVersion([
+      putRoute,
+      masterRoute,
+      detailWithDefects([planDefect(103, 'APP-03', '옛 코드', APP, false)]),
+    ]);
+
+    const section = await screen.findByRole('region', { name: '불량코드' });
+    await user.click(within(section).getByRole('button', { name: '불량코드 수정' }));
+    const dialog = await screen.findByRole('dialog', { name: '불량코드 선택' });
+    await user.click(await within(dialog).findByRole('checkbox', { name: '외관 모두 선택' }));
+    await user.click(within(dialog).getByRole('checkbox', { name: '미성형' }));
+    expect(within(dialog).getByText('3개 선택')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: messages.common.save }));
+
+    await waitFor(() => {
+      expect(requests.some((request) => request.method === 'PUT')).toBe(true);
+    });
+    const put = requests.find((request) => request.method === 'PUT');
+    expect(put?.headers.get('If-Match')).toBe('"7"');
+    const body = JSON.parse(put?.body ?? '{}') as {
+      defectCodeIds: number[];
+      inspectionPlanCode: string;
+    };
+    expect([...body.defectCodeIds].sort()).toEqual([101, 102, 103, 201]);
+    expect(body.inspectionPlanCode).toBe(inspectionPlanFixtures[0]!.inspectionPlanCode);
   });
 });

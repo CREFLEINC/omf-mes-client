@@ -76,6 +76,7 @@ import { PlanActionDialog, type PlanActionKind } from './plan-action-dialog';
 import { ItemLevelHistoryTable } from '../inspection-level/history-table';
 import { inspectionLevelKeys, useItemInspectionLevel } from '../inspection-level/queries';
 import { type LevelDraft, OperatingConditions, planConditionCells } from './operating-conditions';
+import { PlanDefectCodes } from './plan-defect-codes';
 import { PlanDetailHead } from './plan-detail-head';
 import { PlanFilterBar } from './plan-filter-bar';
 import type { TemplateBasics } from '../inspection-sheet-template/basic-dialog';
@@ -2075,6 +2076,12 @@ export const InspectionStandardScreen = () => {
           )}
         />
         {renderOperatingConditions()}
+        {/* 불량코드 목록(사용자 결정 2026-12-09) — 기준에 붙어 버전과 따로 [수정]으로 고친다. */}
+        <PlanDefectCodes
+          plan={planDetail.data.inspectionPlan}
+          defectCodes={planDetail.data.defectCodes}
+          canEdit={!isEditing}
+        />
 
         {/*
          * 버전 구획 — 탭 없이 한 장(사용자 결정 2026-12-07 시안 B · dx-vina 검사 기준서처럼 위에서 아래로).

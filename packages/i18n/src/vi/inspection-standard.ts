@@ -230,6 +230,17 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     rohsLabel: 'RoHS',
     activeLabel: 'Trạng thái sử dụng',
   },
+  defectCodes: {
+    title: 'Mã lỗi',
+    count: (count: number): string => `${String(count)} mã`,
+    empty: 'Chưa đăng ký mã lỗi. Khi nhập kết quả sẽ hiển thị toàn bộ mã lỗi.',
+    edit: 'Sửa',
+    editLabel: 'Sửa mã lỗi',
+    dialogTitle: 'Chọn mã lỗi',
+    picked: (count: number): string => `Đã chọn ${String(count)}`,
+    inactive: 'Ngừng sử dụng',
+    pickAll: (group: string): string => `Chọn tất cả ${group}`,
+  },
   versionSection: {
     inspectionMethodText: 'Phương pháp kiểm tra',
     inspectionMethodPlaceholder: 'Phương pháp kiểm tra (vd: Kiểm tra bằng mắt)',
