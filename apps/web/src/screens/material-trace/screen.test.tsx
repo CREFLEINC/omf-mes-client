@@ -201,7 +201,7 @@ describe('W-02-13 자재 기준 생산 추적', () => {
     expect(await within(detail()).findByText(t.material.endEmpty)).toBeInTheDocument();
   });
 
-  it('Q15 상한에 걸린 계보는 「더 있습니다 — 일부만 보입니다」', async () => {
+  it('Q15 상한에 걸린 계보는 「LOT 이 많아 일부만 보입니다」', async () => {
     setup(`/production/material-trace?lot=${String(A.lot.lotId)}`, {
       tree: (lotId) => ({
         ...forwardTreeOf(lotId, A.lot.lotNo),

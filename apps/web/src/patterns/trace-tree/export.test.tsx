@@ -92,7 +92,7 @@ describe('엑셀 내보내기 단추', () => {
     expect(button).toHaveAccessibleDescription(t.exporting.tooMany(EXPORT_CAP));
   });
 
-  it('US4-3 서버가 422 로 거절하면 「LOT 이 너무 많습니다 — 조건을 좁히세요」', async () => {
+  it('US4-3 서버가 422 로 거절하면 「LOT 이 너무 많아 조건을 좁혀 주세요」', async () => {
     const run = vi.fn(() => Promise.reject(new Error('too large')));
     setup({ isTooLarge: () => true }, run);
     await userEvent.click(screen.getByRole('button', { name: t.export }));

@@ -356,7 +356,7 @@ describe('최종 마감 전 W/O(피처 020)', () => {
     expect(screen.queryByText(trace.end.notFinalizedInputs)).toBeNull();
   });
 
-  it('US7-1 자재 LOT 사용 시리얼 — NOT_FINALIZED 면 「최종 마감 전 작업지시의 시리얼은 넣지 않았습니다」', async () => {
+  it('US7-1 자재 LOT 사용 시리얼 — NOT_FINALIZED 면 「아직 최종 마감하지 않은 작업지시의 시리얼은 최종 마감 후에 보입니다」', async () => {
     renderWithProviders(<MaterialLotUsage lotId={77} />, {
       fetch: createStubFetch([
         {

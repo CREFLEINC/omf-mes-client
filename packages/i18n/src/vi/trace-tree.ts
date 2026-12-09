@@ -115,10 +115,10 @@ export const traceTree: Translated<typeof ko.traceTree> = {
   scan: {
     added: (kind: string, label: string, count: number, selected: boolean): string =>
       selected
-        ? `${kind} ${label} — đã thêm ${num(count)} LOT vào danh sách và chọn`
-        : `${kind} ${label} — đã thêm ${num(count)} LOT vào danh sách`,
+        ? `Đã thêm ${num(count)} LOT của ${kind} ${label} vào danh sách và chọn`
+        : `Đã thêm ${num(count)} LOT của ${kind} ${label} vào danh sách`,
     existing: (kind: string, label: string): string =>
-      `${kind} ${label} — đã có trong danh sách nên đã chọn`,
+      `LOT của ${kind} ${label} đã có trong danh sách nên đã chọn`,
     notFoundTitle: 'Không tìm thấy số này',
     fullTitle: (cap: number): string => `Danh sách đã đầy (${num(cap)})`,
     fullBody: (label: string, skipped: number): string =>
@@ -137,7 +137,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     notFoundTitle: 'LOT không tồn tại',
     notFound: 'LOT đã bị xóa hoặc thuộc nhà máy khác. Hãy chọn LOT khác trong danh sách.',
     forbiddenTitle: 'Bạn không có quyền xem màn hình này',
-    partialTitle: 'Còn nữa — chỉ hiển thị một phần',
+    partialTitle: 'Nhiều LOT nên chỉ hiển thị một phần',
     partialBody: (lotCap: number): string =>
       `Số LOT nối tiếp từ LOT này vượt quá ${num(lotCap)} hoặc quá nhiều công đoạn nên đã dừng. Số lượng trong bảng chỉ đếm đến chỗ đã xem. Hãy nhấn số LOT bán thành phẩm ở giữa để xem lại từ LOT đó.`,
     partialChip: 'Một phần',
@@ -217,8 +217,8 @@ export const traceTree: Translated<typeof ko.traceTree> = {
         : `Xem ${num(remaining)} còn lại`,
     expand: (label: string): string => `Mở rộng ${label}`,
     collapse: (label: string): string => `Thu gọn ${label}`,
-    duplicate: 'Trùng — giống phía trên',
-    cycle: 'Tham chiếu vòng — dừng mở rộng',
+    duplicate: 'Giống phía trên',
+    cycle: 'LOT lặp lại nên không mở rộng thêm',
     located: 'LOT cuối đã chọn',
     openLot: (lotNo: string): string => `Thêm ${lotNo} vào danh sách và mở`,
     openOther: (lotNo: string, where: string): string => `${lotNo}: ${where}`,
@@ -237,11 +237,11 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     shipped: 'Đã xuất',
     finalizeChips: { notFinalized: 'Chưa chốt cuối', finalized: 'Đã chốt cuối' },
     /** Phả hệ dừng ở lệnh chưa chốt cuối — một cảnh báo phía trên phả hệ. */
-    blockedTitle: 'Phả hệ dừng ở lệnh sản xuất chưa chốt cuối',
+    blockedTitle: 'Có lệnh sản xuất chưa chốt cuối',
     blockedBody: (workOrders: string, forward: boolean): string =>
       forward
-        ? `Lệnh ${workOrders} — sau khi chốt cuối, các LOT sản xuất đã tạo sẽ được nối.`
-        : `Lệnh ${workOrders} — sau khi chốt cuối, các LOT vật tư đã nạp sẽ được nối.`,
+        ? `Sau khi chốt cuối ${workOrders}, LOT đã sản xuất sẽ hiện ra.`
+        : `Sau khi chốt cuối ${workOrders}, LOT vật tư đã dùng sẽ hiện ra.`,
     workOrderList: (nos: readonly string[]): string =>
       nos.length <= 3
         ? nos.join(', ')
@@ -264,7 +264,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     notFinalizedInputs:
       'Lệnh sản xuất chưa chốt cuối nên chưa xem được vật tư đã nạp. Sau khi chốt cuối sẽ hiển thị theo phả hệ LOT.',
     notFinalizedSerials:
-      'Chưa gồm số serial của lệnh chưa chốt cuối — sẽ hiển thị sau khi chốt cuối.',
+      'Số serial của lệnh chưa chốt cuối sẽ hiển thị sau khi chốt cuối.',
     forward: {
       lotNo: 'LOT sản phẩm',
       itemCode: 'Mã mặt hàng',
@@ -313,9 +313,9 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     busy: 'Đang tạo tệp',
     tooMany: (cap: number): string =>
       `Quá ${num(cap)} LOT nên không xuất được. Hãy thu hẹp điều kiện.`,
-    tooLargeTitle: 'Quá nhiều LOT — hãy thu hẹp điều kiện',
+    tooLargeTitle: 'Quá nhiều LOT, hãy thu hẹp điều kiện',
     tooLarge: 'Phả hệ vượt quá 100.000 dòng nên không tạo tệp.',
-    tooLargeScanTitle: 'Quá nhiều LOT — hãy giảm số LOT',
+    tooLargeScanTitle: 'Quá nhiều LOT, hãy giảm số LOT',
     failedTitle: 'Không tạo được tệp',
     empty: 'Không có LOT để xuất',
   },
