@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { documentTypeName } from './document-types';
 import type { CodeNameOf } from './queries';
+import { ItemsPane } from './items-pane';
 import { judgeScreenOpen, type ScreenRouteTable } from './screen-routes';
 import { StepsPane } from './steps-pane';
 import { SuccessorsPane } from './successors-pane';
@@ -26,7 +27,7 @@ export interface DetailPaneProps {
 
 /**
  * 고른 전표 — **다른 목록 · 상세 화면과 같은 사실 칸 짜임**(오른쪽 구획 · #360). 머리(유형 · 문서번호 + 사실 칸) 다음에
- * 취소 구획, 처리 경과, 후속 문서가 이어진다. 구획이 통째로 스크롤한다.
+ * 품목 표(2026-12-09), 취소 구획, 처리 경과, 후속 문서가 이어진다. 구획이 통째로 스크롤한다.
  *
  * ⭐ **요약은 상세 응답의 값이다**(계약 `DocumentProgressDetail.progress`) — 왼쪽 목록 행을 다시 그리지 않는다.
  *
@@ -89,6 +90,8 @@ export const DetailPane = ({
           </Button>
         </div>
       ) : null}
+
+      <ItemsPane items={detail.items} />
 
       {children}
 

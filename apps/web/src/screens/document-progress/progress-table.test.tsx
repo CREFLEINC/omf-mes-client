@@ -39,10 +39,10 @@ const renderTable = (overrides: Partial<ProgressTableProps> = {}) => {
  * 열 차례(0부터). **수치 열은 글자가 겹칠 수 있어 자리로 견뎌야 한다** — 잔여 0과 후속 0이
  * 같은 글자라 글자로만 찾으면 두 열이 뒤바뀌어도 감지기가 통과한다.
  */
-const PLANNED_QTY_CELL = 3;
-const PROCESSED_QTY_CELL = 4;
-const REMAINING_QTY_CELL = 5;
-const SUCCESSOR_COUNT_CELL = 6;
+const PLANNED_QTY_CELL = 4;
+const PROCESSED_QTY_CELL = 5;
+const REMAINING_QTY_CELL = 6;
+const SUCCESSOR_COUNT_CELL = 7;
 
 /** 줄 — 문서번호 열이 없어 고르기 단추(접근 이름에 문서번호)로 찾는다. */
 const rowOf = (documentNo: string): HTMLElement =>
@@ -63,9 +63,10 @@ describe('buildProgressColumns — 열 구성과 폭 예산', () => {
    * ⛔ **문서 유형 열이 없다.** 계약이 `documentTypeCode`를 필수 질의값으로 두어 한 응답의
    * 모든 행이 같은 유형이다 — 값이 하나뿐인 열은 폭만 먹고 아무것도 말하지 않는다.
    */
-  it('여덟 열이고 문서번호 · 유형 · 선택 열이 없다', () => {
+  it('아홉 열이고 문서번호 · 유형 · 선택 열이 없다', () => {
     expect(columns.map((column) => column.key)).toEqual([
       'documentDate',
+      'itemCode',
       'documentSubTypeCode',
       'statusCode',
       'plannedQty',
@@ -85,11 +86,11 @@ describe('buildProgressColumns — 열 구성과 폭 예산', () => {
     expect(keys).toContain('cancelAvailability');
   });
 
-  /* 취소 가능 열만 폭을 비워 남는 폭을 받는다 — 사유 문면이 가장 길다. */
-  it('취소 가능 열만 남는 폭을 받는다', () => {
+  /* 품목코드 열만 폭을 비워 남는 폭을 받는다 — 취소 가능 열은 Y/N 한 글자다. */
+  it('품목코드 열만 남는 폭을 받는다', () => {
     expect(
       columns.filter((column) => column.width === undefined).map((column) => column.key),
-    ).toEqual(['cancelAvailability']);
+    ).toEqual(['itemCode']);
   });
 
   /* 선언(상수)과 산출물(`<col>`) 두 자리를 각각 잰다 — 한 자리만 재면 둘이 어긋나도 안 잡힌다. */
@@ -162,44 +163,62 @@ describe('ProgressTable — 행 그리기', () => {
   });
 });
 
+describe('ProgressTable — 품목코드 열', () => {
+  const ITEM_CELL = 1;
+
+  it('품목이 하나면 품목코드만 낸다', () => {
+    renderTable({ rows: [documentProgress({ itemCode: 'SYN-ITEM-001', itemCount: 1 })] });
+
+    expect(cellTextsOf('SYN-GR-2026-0001')[ITEM_CELL]).toBe('SYN-ITEM-001');
+  });
+
+  it('품목이 여럿이면 「외 n」 을 붙인다', () => {
+    renderTable({ rows: [documentProgress({ itemCode: 'SYN-ITEM-001', itemCount: 3 })] });
+
+    expect(cellTextsOf('SYN-GR-2026-0001')[ITEM_CELL]).toBe(t.items.more('SYN-ITEM-001', 2));
+  });
+
+  it('품목 줄이 없으면 값 없음 표식을 낸다', () => {
+    renderTable({ rows: [documentProgress({ itemCode: null, itemCount: 0 })] });
+
+    expect(cellTextsOf('SYN-GR-2026-0001')[ITEM_CELL]).toBe(t.values.empty);
+  });
+});
+
 describe('ProgressTable — 취소 가능 열', () => {
-  it('취소할 수 있으면 그렇게 적는다', () => {
+  const CANCEL_CELL = 8;
+
+  it('취소할 수 있으면 Y 다', () => {
     renderTable({ rows: [documentProgress({ cancellable: true })] });
 
-    expect(screen.getByText(t.cancel.available)).toBeInTheDocument();
-    expect(screen.queryByText(t.cancel.blocked)).not.toBeInTheDocument();
+    expect(cellTextsOf('SYN-GR-2026-0001')[CANCEL_CELL]).toBe('Y');
   });
 
-  /* 사유가 곧 불가의 뜻이다 — 「취소 불가」를 따로 앞에 붙이지 않는다. */
-  it('막혔으면 아는 코드의 사유 문면만 낸다', () => {
-    renderTable({
-      rows: [documentProgress({ cancellable: false, cancelBlockedReasonCode: 'SUCCESSOR_EXISTS' })],
-    });
-
-    expect(screen.getByText(t.blockReasons.SUCCESSOR_EXISTS)).toBeInTheDocument();
-    expect(screen.queryByText(t.cancel.blocked)).not.toBeInTheDocument();
-  });
-
-  /* ⭐ 모르는 코드는 코드 문자열을 그대로 낸다 — 화면이 뜻을 지어내지 않는다. */
-  it('계약에 없는 코드가 오면 그 코드 문자열이 그대로 보인다', () => {
+  /* 막힌 사유는 상세 「취소 요청」 칸이 말한다 — 목록에는 사유 문면을 내지 않는다(사용자 지시 2026-12-09). */
+  it('막혔으면 사유 코드와 상관없이 N 이고 사유 문면은 내지 않는다', () => {
     renderTable({
       rows: [
+        documentProgress({ cancellable: false, cancelBlockedReasonCode: 'SUCCESSOR_EXISTS' }),
         documentProgress({
+          documentId: 9002,
+          documentNo: 'SYN-GR-2026-0002',
           cancellable: false,
           cancelBlockedReasonCode: 'SYN_UNKNOWN_BLOCK_REASON',
+        }),
+        documentProgress({
+          documentId: 9003,
+          documentNo: 'SYN-GR-2026-0003',
+          cancellable: false,
+          cancelBlockedReasonCode: null,
         }),
       ],
     });
 
-    expect(screen.getByText('SYN_UNKNOWN_BLOCK_REASON')).toBeInTheDocument();
-  });
-
-  it('사유 코드가 없으면 받지 못했다고 적는다', () => {
-    renderTable({
-      rows: [documentProgress({ cancellable: false, cancelBlockedReasonCode: null })],
-    });
-
-    expect(screen.getByText(t.values.noBlockReason)).toBeInTheDocument();
+    expect(cellTextsOf('SYN-GR-2026-0001')[CANCEL_CELL]).toBe('N');
+    expect(cellTextsOf('SYN-GR-2026-0002')[CANCEL_CELL]).toBe('N');
+    expect(cellTextsOf('SYN-GR-2026-0003')[CANCEL_CELL]).toBe('N');
+    expect(screen.queryByText(t.blockReasons.SUCCESSOR_EXISTS)).not.toBeInTheDocument();
+    expect(screen.queryByText('SYN_UNKNOWN_BLOCK_REASON')).not.toBeInTheDocument();
   });
 });
 

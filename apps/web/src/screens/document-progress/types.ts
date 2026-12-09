@@ -71,6 +71,10 @@ export interface DocumentProgressView {
   cancellable: boolean;
   /** `cancellable`이 거짓인 이유. 계약이 선택으로 두어 **오지 않는 갈래가 따로 있다.** */
   cancelBlockedReasonCode: string | null;
+  /** 대표 품목코드(줄 번호가 가장 작은 줄). 줄이 없으면 없다. */
+  itemCode: string | null;
+  /** 전표 안 서로 다른 품목 수. 줄이 없으면 0. */
+  itemCount: number;
 }
 
 /** 응답 한 건을 화면 타입으로 옮기는 **유일한 지점**이다. */
@@ -87,6 +91,8 @@ export const toDocumentProgressView = (data: DocumentProgressResponse): Document
   successorCount: data.successorCount,
   cancellable: data.cancellable,
   cancelBlockedReasonCode: data.cancelBlockedReasonCode ?? null,
+  itemCode: data.itemCode ?? null,
+  itemCount: data.itemCount,
 });
 
 /** 목록 조회 결과. `page`는 쪽 이동과 위치 표시의 정본이다. */
@@ -144,6 +150,15 @@ export interface DocumentSuccessorView {
   screenId: string | null;
 }
 
+/** 전표 줄 하나의 품목 — 줄 번호 오름차순으로 온다. 계약이 다섯 값 모두 필수로 두었다. */
+export interface DocumentProgressItemView {
+  itemCode: string;
+  itemName: string;
+  plannedQty: number;
+  processedQty: number;
+  unitCode: string;
+}
+
 /**
  * 고른 문서의 상세.
  *
@@ -171,6 +186,7 @@ export interface DocumentProgressDetailView {
   cancelApprovalRequestId: number | null;
   steps: DocumentProgressStepView[];
   successors: DocumentSuccessorView[];
+  items: DocumentProgressItemView[];
 }
 
 /** 상세 응답 한 건을 화면 타입으로 옮기는 **유일한 지점**이다. */
@@ -194,6 +210,13 @@ export const toDocumentProgressDetailView = (
     successorNo: successor.successorNo,
     qty: successor.qty,
     screenId: successor.screenId ?? null,
+  })),
+  items: data.items.map((item) => ({
+    itemCode: item.itemCode,
+    itemName: item.itemName,
+    plannedQty: item.plannedQty,
+    processedQty: item.processedQty,
+    unitCode: item.unitCode,
   })),
 });
 
