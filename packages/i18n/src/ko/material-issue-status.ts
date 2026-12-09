@@ -11,20 +11,10 @@ export const materialIssueStatus = {
   listTitle: '생산 창고 출고 요청 목록',
   /** 목록 제목 줄 맨 오른쪽 「+ 출고 요청」 — 오른쪽 칸에 작성 양식을 연다. */
   add: '출고 요청',
-  /** 「부족」 보기의 목록 제목. */
-  shortageTitle: '부족 품목',
   /** 아무것도 고르지 않았을 때 오른쪽 칸. */
   noSelection: {
     title: '출고 요청을 고르세요',
     description: '목록에서 요청을 누르거나 「+ 출고 요청」으로 새 요청을 만드세요.',
-    shortageTitle: '「추가 출고 요청」을 누르세요',
-    shortageDescription: 'W/O, 품목, 수량을 채운 출고 요청 양식이 여기에 열립니다.',
-  },
-  views: {
-    label: '보기',
-    list: '요청 목록',
-    shortage: '부족',
-    shortageCount: (count: number): string => `부족 ${String(count)}`,
   },
   filters: {
     label: '조회 조건',
@@ -142,6 +132,8 @@ export const materialIssueStatus = {
       picked: '집음',
       issued: '출고',
       outstanding: '미출고',
+      /** 생산 창고로 들어오는 중인 양 가운데 이 줄 몫(서버 `incomingQty`) — 자재 창고가 보낸 뒤 생산 창고가 받기 전까지. */
+      incoming: '들어오는 중',
       shortage: '부족',
       qtyLabel: (item: string): string => `${item} 요청 수량`,
       belowIssued: (item: string, issued: string): string =>
@@ -200,41 +192,6 @@ export const materialIssueStatus = {
     noHistory: '이력이 없습니다.',
     /** 러너 배포처럼 사람이 없는 사건(`actorName` null). */
     systemActor: '자동 배포',
-    /**
-     * 이력 문장 — 서버는 `eventCode` 와 `detail` 만 준다(계약 §1 history). 값이 없으면 그 부분을 뺀다.
-     */
-    events: {
-      CREATED: (): string => '생성, 대기',
-      RELEASED: (): string => '배포',
-      RELEASE_FAILED: (error: string): string =>
-        error === '' ? '배포 실패' : `배포 실패: ${error}`,
-      REVERTED_TO_WAITING: (): string => '대기로 되돌림(피킹 지시 닫음)',
-      ISSUE_DATE_CHANGED: (before: string, after: string): string =>
-        `출고 작업일 변경 ${before} → ${after}`,
-      SOURCE_CHANGED: (before: string, after: string): string =>
-        `출발 생산 창고 변경 ${before} → ${after}`,
-      DESTINATION_CHANGED: (before: string, after: string): string =>
-        `입고지 변경 ${before} → ${after}`,
-      QTY_CHANGED: (item: string, before: string, after: string): string =>
-        `${item} 요청 수량 변경 ${before} → ${after}`,
-      /** 부족(상한에 걸려 줄인 양)도 바뀐 수량 변경(서버 S9 `shortageBefore` · `shortageAfter`). */
-      QTY_CHANGED_SHORTAGE: (
-        item: string,
-        before: string,
-        after: string,
-        shortageBefore: string,
-        shortageAfter: string,
-      ): string =>
-        `${item} 요청 수량 변경 ${before} → ${after}, 부족 ${shortageBefore} → ${shortageAfter}`,
-      CANCELLED: (reason: string): string => (reason === '' ? '취소' : `취소: ${reason}`),
-      CLOSED: (reason: string): string =>
-        reason === '' ? '미출고분 닫음' : `미출고분 닫음: ${reason}`,
-      /** 다른 W/O 의 출고 예정분을 가져감(FR-018) — 사유는 요청 사유 이름. */
-      PLANNED_OVERRIDE: (reason: string): string =>
-        reason === ''
-          ? '다른 W/O 의 출고 예정분을 가져감'
-          : `다른 W/O 의 출고 예정분을 가져감, 사유 ${reason}`,
-    },
     cancel: '요청 취소',
     revert: '되돌리기',
     save: '저장',
@@ -286,42 +243,5 @@ export const materialIssueStatus = {
     versionConflict: '다른 사람이 먼저 이 요청을 바꿨습니다. 다시 불러온 뒤 고치세요.',
     stateLocked: '그 사이 피킹이 시작돼 이 변경을 저장할 수 없습니다. 다시 불러왔습니다.',
     reload: '다시 불러오기',
-  },
-  shortage: {
-    intro:
-      '위 묶음은 재고 있는 생산 창고가 없어 요청에 넣지 못한 자재(W/O 단위), 아래는 생산 창고의 가용 재고보다 출고 예정이 많은 품목입니다. 생산 창고는 「자재 창고 출고」로 채우고, 급하면 「추가 출고 요청」으로 오른쪽에 출고 요청을 채워 엽니다.',
-    warehouse: '생산 창고',
-    item: '품목',
-    itemPlaceholder: '품목 코드 또는 이름',
-    tableLabel: '생산 창고 부족',
-    columns: {
-      warehouse: '생산 창고',
-      itemCode: '품목코드',
-      itemName: '품목명',
-      available: '가용',
-      planned: '출고 예정',
-      shortage: '부족',
-      allocation: '요청 배분 (출고 작업일 늦은 요청부터 부족)',
-    },
-    unsourcedTitle: '재고 있는 생산 창고 없음',
-    unsourcedCount: (count: number): string => `W/O ${String(count)}건`,
-    /** 묶음 제목 옆 ⓘ. */
-    unsourcedNote:
-      '배포 때 어느 생산 창고에도 재고가 없어 출고 요청에 넣지 못한 자재입니다. 「자재 창고 출고」로 생산 창고를 채운 뒤 추가 출고 요청하세요. 재고가 생겨도 자동으로 요청하지 않습니다.',
-    none: '없음',
-    warehouseGroup: '생산 창고별 부족',
-    warehouseGroupCount: (count: number): string => `품목 ${String(count)}건`,
-    workOrderLine: (workOrderNo: string, date: string): string =>
-      date === '' ? workOrderNo : `${workOrderNo}, 생산일 ${date}`,
-    allocation: (workOrderNo: string, date: string, planned: string): string =>
-      `${workOrderNo}, 출고 ${date}, 예정 ${planned}`,
-    /* 「추가 출고 요청」 — 같은 W/O 의 출고 요청을 하나 더 만든다. 「보충」은 자재 창고 출고(생산 창고 보충)와 헷갈려 뺐다(2026-12-09). */
-    replenish: '추가 출고 요청 →',
-    replenishLabel: (target: string): string => `${target} 추가 출고 요청`,
-    replenished: (requestNo: string): string => `추가 출고 요청됨 (${requestNo})`,
-    /** 예정분을 가져간 이력 한 줄(screens/W-02-11.md 「부족」 보기). */
-    overrideNote: (at: string, actor: string, requestNo: string, text: string): string =>
-      `${at} ${actor}, ${requestNo}: ${text}`,
-    empty: '부족한 품목이 없습니다.',
   },
 };

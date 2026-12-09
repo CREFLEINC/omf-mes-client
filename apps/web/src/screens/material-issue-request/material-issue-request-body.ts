@@ -139,8 +139,6 @@ export interface MaterialIssueRequestInput {
   destinationOptional?: boolean;
   /** 경고 창에서 「그래도 요청」을 눌렀다(US4-7). */
   acceptPlannedOverride?: boolean;
-  /** W-02-11 「재고 있는 생산 창고 없음」 행에서 열었다(US2-12). */
-  unsourcedShortageId?: string;
 }
 
 /**
@@ -163,7 +161,6 @@ export const toMaterialIssueRequestBody = (
   if (destinationLocationId === null && input.destinationOptional !== true) return null;
 
   const sourceWarehouseId = readId(input.sourceWarehouseId ?? '');
-  const unsourcedShortageId = readId(input.unsourcedShortageId ?? '');
 
   const lines: MaterialIssueRequestCreateLine[] = [];
 
@@ -194,7 +191,6 @@ export const toMaterialIssueRequestBody = (
     ...(destinationLocationId === null ? {} : { destinationLocationId }),
     ...(sourceWarehouseId === null ? {} : { sourceWarehouseId }),
     ...(input.acceptPlannedOverride === true ? { acceptPlannedOverride: true } : {}),
-    ...(unsourcedShortageId === null ? {} : { unsourcedShortageId }),
     ...(requiredAt === null ? {} : { requiredAt }),
     ...(reasonCode === '' ? {} : { reasonCode }),
     ...(remarks === '' ? {} : { remarks }),
@@ -234,7 +230,6 @@ const fingerprintOf = (input: MaterialIssueRequestInput): string =>
     remarks: input.remarks,
     sourceWarehouseId: input.sourceWarehouseId ?? '',
     acceptPlannedOverride: input.acceptPlannedOverride === true,
-    unsourcedShortageId: input.unsourcedShortageId ?? '',
     lines: input.lines.map((line) => ({
       bomComponentId:
         line.bomComponentId ??

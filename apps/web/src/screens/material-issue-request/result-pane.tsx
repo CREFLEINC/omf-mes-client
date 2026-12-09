@@ -56,7 +56,6 @@ export const ResultPane = ({ publishBlockReason, banner, created, onPublish }: R
               ))}
             </ul>
             {created.overridden && <p className="field-note">{t.result.overrideNote}</p>}
-            {created.fromUnsourced && <p className="field-note">{t.result.unsourcedNote}</p>}
           </AlertBanner>
         </div>
       )}

@@ -581,11 +581,37 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
           PRODUCTION_WAREHOUSE_MISSING: 'Chỉ định loại kho ở Kho · vị trí',
           PRODUCTION_FLOOR_LOCATION_MISSING: 'Thiết lập ở phân bổ tài nguyên 4M',
         } as Record<string, string>,
-        unsourced: (workOrderNo: string, count: number, items: string): string =>
-          `${workOrderNo}: ${String(count)} loại vật tư không đưa được vào yêu cầu xuất kho vì không có kho sản xuất còn tồn, ${items}. Hãy bổ sung kho sản xuất rồi yêu cầu bổ sung ở 「Tình trạng yêu cầu xuất kho › Thiếu」.`,
-        unsourcedItem: (code: string, name: string, qty: string, uom: string): string =>
-          `${code} ${name} ${qty} ${uom}`,
-        openShortage: 'Mở Tình trạng yêu cầu xuất kho › Thiếu',
+        readiness: {
+          title: 'Đã phát hành / Tình trạng chuẩn bị vật tư',
+          summary: {
+            toReplenish: (count: number): string =>
+              `${String(count)} loại vật tư cần bổ sung vào kho sản xuất. Bổ sung tự động sẽ yêu cầu kho vật tư từ 3 ngày làm việc trước ngày sản xuất.`,
+            unavailable: (count: number): string =>
+              `${String(count)} loại vật tư kho vật tư cũng không có. Cần nhập kho.`,
+            semiFinishedPending: (count: number): string =>
+              `${String(count)} loại bán thành phẩm chưa sản xuất. Khi công đoạn trước làm xong sẽ nhận bằng quét đầu vào.`,
+          },
+          passed: (count: number): string =>
+            `${String(count)} W/O đã quá hạn chuẩn bị vật tư (2 ngày làm việc trước ngày sản xuất). Hãy bấm [Chạy ngay] ở Cài đặt bổ sung tự động.`,
+          showDetail: 'Chi tiết',
+          hideDetail: 'Thu gọn',
+          tableLabel: 'Chi tiết tình trạng chuẩn bị vật tư',
+          columns: {
+            workOrder: 'W/O',
+            kind: 'Phân loại',
+            itemCode: 'Mã mặt hàng',
+            itemName: 'Tên mặt hàng',
+            qty: 'Số lượng',
+            readyBy: 'Hạn chuẩn bị',
+          },
+          kinds: {
+            toReplenish: 'Vật tư cần bổ sung',
+            unavailable: 'Kho vật tư cũng không có',
+            semiFinishedPending: 'Bán thành phẩm chưa sản xuất',
+          },
+          passedChip: (day: string): string => `Quá hạn ${day}`,
+          openShortage: 'Xem yêu cầu xuất kho bị thiếu',
+        },
       },
     },
     done: {

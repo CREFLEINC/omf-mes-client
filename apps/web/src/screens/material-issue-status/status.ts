@@ -109,54 +109,6 @@ export const plantMinute = (value: string): string => {
   return parts === null ? value : `${parts.date.slice(5)} ${parts.time}`;
 };
 
-/** 이력 한 줄의 문장 — 서버는 사건 코드와 값만 준다(계약 §1 history). 날짜 값은 `MM-DD(요일)` 로. */
-export const historyText = (
-  entry: MaterialIssueRequestHistoryItem,
-  /** 요청 사유 코드 → 이름(공통코드). 모르면 코드 그대로. */
-  reasonName: (code: string) => string = (code) => code,
-): string => {
-  const e = t.detail.events;
-  const d = entry.detail;
-  const text = (value: unknown): string =>
-    typeof value === 'string' || typeof value === 'number' ? String(value) : '';
-  const dayOrText = (value: unknown): string => {
-    const raw = text(value);
-    return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? formatDay(raw) : raw;
-  };
-  switch (entry.eventCode) {
-    case 'RELEASE_FAILED':
-      return e.RELEASE_FAILED(d.errorText ?? '');
-    case 'ISSUE_DATE_CHANGED':
-      return e.ISSUE_DATE_CHANGED(dayOrText(d.before), dayOrText(d.after));
-    case 'SOURCE_CHANGED':
-      return e.SOURCE_CHANGED(text(d.before), text(d.after));
-    case 'DESTINATION_CHANGED':
-      return e.DESTINATION_CHANGED(text(d.before), text(d.after));
-    case 'QTY_CHANGED':
-      return d.shortageBefore === undefined || d.shortageAfter === undefined
-        ? e.QTY_CHANGED(d.itemCode ?? '', text(d.before), text(d.after))
-        : e.QTY_CHANGED_SHORTAGE(
-            d.itemCode ?? '',
-            text(d.before),
-            text(d.after),
-            String(d.shortageBefore),
-            String(d.shortageAfter),
-          );
-    case 'CANCELLED':
-      return e.CANCELLED(d.reason ?? '');
-    case 'CLOSED':
-      return e.CLOSED(
-        d.reason === undefined || d.reason === null ? '' : (t.closeReasons[d.reason] ?? d.reason),
-      );
-    case 'PLANNED_OVERRIDE':
-      return e.PLANNED_OVERRIDE(
-        d.reason === undefined || d.reason === null ? '' : reasonName(d.reason),
-      );
-    default:
-      return e[entry.eventCode]();
-  }
-};
-
 /** 이력 표 「구분」 칸 — 사건 이름(사용자 결정 2026-12-09 시안 C). */
 export const historyKind = (entry: MaterialIssueRequestHistoryItem): string =>
   t.detail.eventKinds[entry.eventCode];

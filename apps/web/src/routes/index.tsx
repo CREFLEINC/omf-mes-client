@@ -128,7 +128,7 @@ const StockAdjustRedirect = ({ scope }: { scope: StockScope }) => {
 
 /**
  * 옛 「출고 요청 현황」 주소 — 「추가 출고 요청」과 한 탭 「출고 요청」으로 합쳤다(사용자 결정 2026-12-09). 북마크 · 옛 링크의
- * 보기 · 조건 · 고른 요청(`?view=shortage` · `?id=` 등)은 그대로 싣고 간다.
+ * 조건 · 고른 요청(`?short=1` · `?id=` 등)은 그대로 싣고 간다. 옛 「부족」 보기(`?view=shortage`)는 없어져 요청 목록이 열린다.
  */
 const MaterialIssueStatusRedirect = () => {
   const [params] = useSearchParams();

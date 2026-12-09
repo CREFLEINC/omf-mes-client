@@ -12,7 +12,7 @@ import {
   RELEASE_BLOCK_LINKS,
   ReleaseStep,
   toReleaseFailures,
-  unsourcedNotices,
+  readinessNotice,
   type IssueDates,
   type ReleaseLine,
 } from './release-step';
@@ -231,27 +231,74 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     expect(screen.queryByText(pw.productionDate)).not.toBeInTheDocument();
   });
 
-  it('US2-9 배포 결과의 「재고 있는 생산 창고 없음」 자재를 W/O 마다 한 줄로 안내한다(막힘 아님)', () => {
-    const lines = unsourcedNotices([
+  /* 배포 순간의 자재 준비 안내(사용자 결정 2026-12-09 · 서버 #1318) — 배포는 막지 않는다. */
+  it('배포 결과의 자재 준비 상태를 묶음별 품목 종 수와 W/O · 품목 줄로 모은다', () => {
+    const item = (itemId: number, qty: number) => ({
+      itemId,
+      itemCode: `SYN-IT-${String(itemId)}`,
+      itemName: '합성 자재',
+      qty,
+      uomCode: 'KG',
+    });
+    const notice = readinessNotice([
       attempt({
         status: 'released',
         reason: null,
-        unsourced: [
-          {
-            itemId: 1,
-            itemCode: 'SYN-IT-1',
-            itemName: '합성 도료',
-            shortageQty: 20,
-            uomCode: 'KG',
-          },
-        ],
+        readiness: {
+          toReplenish: [item(1, 20)],
+          unavailable: [item(2, 5)],
+          semiFinishedPending: [item(3, 7)],
+          readyByDate: '2026-12-08',
+          readyByPassed: true,
+        },
       }),
-      attempt({ workOrderId: 2, workOrderNo: 'SYN-WO-2', status: 'released', reason: null }),
+      /* 같은 품목을 쓰는 다른 W/O — 종 수는 한 번만 센다. 채울 날은 아직 안 지났다. */
+      attempt({
+        workOrderId: 2,
+        workOrderNo: 'SYN-WO-2',
+        status: 'released',
+        reason: null,
+        readiness: {
+          toReplenish: [item(1, 10)],
+          unavailable: [],
+          semiFinishedPending: [],
+          readyByDate: '2026-12-14',
+          readyByPassed: false,
+        },
+      }),
+      /* 생산 창고가 없는 공장 — 준비 상태가 오지 않는다. */
+      attempt({ workOrderId: 3, workOrderNo: 'SYN-WO-3', status: 'released', reason: null }),
     ]);
 
-    expect(lines).toEqual([
-      pw.unsourced('SYN-WO-1', 1, pw.unsourcedItem('SYN-IT-1', '합성 도료', '20', 'KG')),
+    expect(notice?.counts).toEqual({ toReplenish: 1, unavailable: 1, semiFinishedPending: 1 });
+    expect(notice?.passedWorkOrders).toBe(1);
+    expect(notice?.rows.map((row) => [row.workOrderNo, row.kind, row.itemCode, row.qty])).toEqual([
+      ['SYN-WO-1', 'toReplenish', 'SYN-IT-1', 20],
+      ['SYN-WO-1', 'unavailable', 'SYN-IT-2', 5],
+      ['SYN-WO-1', 'semiFinishedPending', 'SYN-IT-3', 7],
+      ['SYN-WO-2', 'toReplenish', 'SYN-IT-1', 10],
     ]);
+    /* 반제품 줄은 채울 날과 무관하다. */
+    expect(notice?.rows[2]).toMatchObject({ readyByDate: '', readyByPassed: false });
+    expect(notice?.rows[0]).toMatchObject({ readyByDate: '2026-12-08', readyByPassed: true });
+  });
+
+  it('모두 생산 창고에 있으면 자재 준비 안내를 내지 않는다', () => {
+    expect(
+      readinessNotice([
+        attempt({
+          status: 'released',
+          reason: null,
+          readiness: {
+            toReplenish: [],
+            unavailable: [],
+            semiFinishedPending: [],
+            readyByDate: '2026-12-08',
+            readyByPassed: true,
+          },
+        }),
+      ]),
+    ).toBeNull();
   });
 
   it('계획 시작일이 없는 W/O 는 오늘로 보고 바로 배포한다(빈 문구를 내지 않는다)', () => {

@@ -20395,7 +20395,7 @@ export interface paths {
     };
     /**
      * 생산 창고 출고 예정 재고·부족
-     * @description 생산 창고의 출고 예정 재고(FR-015)와 부족(FR-016). 행 = (출발 창고, 품목) — 가용 · 예정 · 여유(가용 − 예정, 0 미만은 0) · 부족(예정 − 가용, 0 미만은 0) · 그 쌍을 잡은 요청 배분(부족은 출고 작업일이 늦은 요청부터). onlyShortage=true 면 부족 > 0 인 행만, 그리고 unsourced(재고 있는 생산 창고가 없어 요청에 넣지 못한 자재 — W/O 가 취소·마감이 아닌 것)를 함께 싣는다. 기존 …/shortage(W/O BOM 대비 부족)와 다르다. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 창고 보충 요청도 출발 창고의 예정에 든다(requests[].requestTypeCode). 권한: W-02-10·W-02-11·W-02-12. 근거: 피처 004 생산 창고 보충 · omf-all-around#230
+     * @description 생산 창고의 출고 예정 재고(FR-015)와 부족(FR-016). 행 = (출발 창고, 품목) — 가용 · 예정 · 여유(가용 − 예정, 0 미만은 0) · 부족(예정 − 가용, 0 미만은 0) · 그 쌍을 잡은 요청 배분(부족은 출고 작업일이 늦은 요청부터). onlyShortage=true 면 부족 > 0 인 행만. 기존 …/shortage(W/O BOM 대비 부족)와 다르다. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 창고 보충 요청도 출발 창고의 예정에 든다(requests[].requestTypeCode). 권한: W-02-10·W-02-11·W-02-12. 근거: 피처 004 생산 창고 보충 · omf-all-around#230
      */
     get: {
       parameters: {
@@ -20406,7 +20406,7 @@ export interface paths {
           sourceWarehouseId?: number;
           /** @description 품목 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
           itemId?: number;
-          /** @description 부족 행만 + 미배정 자재 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
+          /** @description 부족 행만. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
           onlyShortage?: boolean;
           /** @description 참이면 예정 줄이 없어도 가용 잔액이 있는 (창고, 품목) 쌍을 행으로 싣는다(plannedQty 0 · requests 빈 배열). sourceWarehouseId·itemId 중 하나 이상이 있어야 한다(없으면 400 REQUIRED). 이때 행이 없는 쌍은 가용 0·예정 0 이다. W-02-12 요청 보기가 쓴다. 근거: 피처 004 생산 창고 보충 G1 보완 · omf-all-around#230 */
           includeUnplanned?: boolean;
@@ -59948,11 +59948,6 @@ export interface components {
       sourceWarehouseId?: number | null;
       /** @description 409 PLANNED_STOCK_CONFLICT(overridable=true)를 보고 다른 W/O 의 예정분을 가져가겠다고 확인했다 — 사유가 URGENT_WO_RESPONSE·SHORTAGE_SUPPLEMENT 일 때만 받는다. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
       acceptPlannedOverride?: boolean;
-      /**
-       * Format: int64
-       * @description 「재고 있는 생산 창고 없음」 부족 행에서 연 보충 요청 — 만들면 그 행 resolvedRequestId 를 채운다. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66
-       */
-      unsourcedShortageId?: number | null;
     };
     /** @description 출고 요청 라인. bomComponentId 가 비면 BOM 밖 품목이다 — 모델이 허용하므로 계약도 허용하되 화면이 경고를 붙인다. 근거: W-02-10 §5-3 */
     MaterialIssueRequestCreateLine: {
@@ -60028,15 +60023,17 @@ export interface components {
        */
       uomId: number;
       /**
-       * @description 만들 때 생산 창고의 쓸 수 있는 양(가용 − 출고 예정)에 걸려 줄인 양. 소요 = requestedQty + shortageQty. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66
+       * @description 부족 = 만들 때 줄인 양(저장 값) + 생산 창고에서 나가는 활성 요청 줄이면 자재창고에도 없어 채울 수 없는 양 + 채울 날(출고 작업일 직전 근무일 = 생산일 D-2)이 지났는데 아직 생산 창고에 없는 양(들어오는 중 포함). 뒤의 둘은 읽을 때 계산한다 — 출고 작업일이 이른 줄부터 생산 창고 가용 → 들어오는 중 → 공장 자재창고 여유(가용 − 예정) 순으로 덮는다. 근거: W/O 배포 자재 부족 개편(사용자 결정 2026-12-09)
        * @example 20
        */
       shortageQty?: number;
+      /** @description 생산 창고에서 나가는 활성 요청 줄만 — 그 생산 창고로 들어오는 중인 창고 보충(미출고) 가운데 이 줄 몫. 출고 작업일이 이른 줄부터 나눈다. 그 밖 줄은 0. 조회 응답(목록·상세)만 싣는다. 근거: W/O 배포 자재 부족 개편(사용자 결정 2026-12-09) */
+      incomingQty?: number;
       /** @description 집은 양(취소 안 된 피킹 줄의 합 · 파생). 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
       pickedQty?: number;
       /** @description 미출고 = requestedQty − issuedQty(파생). 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
       outstandingQty?: number;
-      /** @description 지금 예정이 가용을 넘어 이 줄에 배분된 부족(파생 · FR-018). 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
+      /** @description 지금 예정이 가용을 넘어 이 줄에 배분된 부족(파생 · FR-018). 생산 창고에서 나가는 활성 요청 줄은 0 이다 — 소요 전량 요청이라 shortageQty 가 부족을 맡는다. 근거: 피처 003 계획 기반 출고 요청 · W/O 배포 자재 부족 개편 */
       dynamicShortageQty?: number;
       /** @description 품목 코드. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
       itemCode?: string;
@@ -61755,8 +61752,6 @@ export interface components {
     };
     PlannedStockResponse: {
       items: components['schemas']['PlannedStockRow'][];
-      /** @description onlyShortage=true 일 때만 — 재고 있는 생산 창고 없음(FR-007a). */
-      unsourced?: components['schemas']['UnsourcedShortage'][];
     };
     PlannedStockRow: {
       /** Format: int64 */
@@ -61807,25 +61802,6 @@ export interface components {
       plannedQty: number;
       /** @description 쓸 수 있는 양 = 가용 − 예정, 0 미만은 0 */
       freeQty: number;
-    };
-    UnsourcedShortage: {
-      /** Format: int64 */
-      unsourcedShortageId: number;
-      /** Format: int64 */
-      workOrderId: number;
-      workOrderNo: string;
-      /** Format: date */
-      productionDate?: string | null;
-      /** Format: int64 */
-      itemId: number;
-      itemCode: string;
-      itemName: string;
-      shortageQty: number;
-      uomCode: string;
-      /** Format: int64 */
-      resolvedRequestId?: number | null;
-      /** @description 보충 요청을 만들었으면 그 요청 번호(「보충 요청됨」) */
-      resolvedRequestNo?: string | null;
     };
     MaterialIssueRequestCreated: components['schemas']['MaterialIssueRequestDetailResponse'] & {
       /** @description 만든 요청 전부(출발 창고별). 첫 요청은 materialIssueRequest·lines 와 같다. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
@@ -69855,7 +69831,7 @@ export interface components {
       /** @example 2 */
       warnCount: number;
     };
-    /** @description 배포된 W/O 와, 생산 창고 공장이면 만든 출고 요청·미배정 자재. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
+    /** @description 배포된 W/O 와, 생산 창고 공장이면 만든 출고 요청 · 자재 준비 상태. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 · W/O 배포 자재 부족 개편 */
     WorkOrderReleaseResult: components['schemas']['WorkOrder'] & {
       /** @description 생산 창고를 쓰는 공장에서만 싣는다 — 출발 창고별로 만든 출고 요청 요약(창고 id 순). 출고 작업일이 공장 오늘 이하면 이미 배포(REGISTERED)됐다. 생산창고가 없는 공장은 칸이 없다(지금 방식). 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
       materialIssueRequests?: {
@@ -69872,15 +69848,44 @@ export interface components {
          */
         issueWorkDate: string;
       }[];
-      /** @description 생산 창고 어디에도 가용 재고가 없어 요청에 넣지 못한 자재(FR-007a) — 배포는 성공이다. W-02-11 부족 목록에도 남는다. 생산 창고를 쓰는 공장에서만 싣는다. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
-      unsourcedShortages?: {
-        /** Format: int64 */
-        itemId: number;
-        itemCode: string;
-        itemName: string;
-        shortageQty: number;
-        uomCode: string;
-      }[];
+      /** @description 생산 창고를 쓰는 공장에서만 싣는다 — 이 W/O 자재가 생산일까지 준비되는지 품목별 요약. 배포 순간의 값이다(요청 줄 incomingQty·shortageQty 는 읽을 때마다 다시 센다). 근거: W/O 배포 자재 부족 개편(사용자 결정 2026-12-09) */
+      materialReadiness?: {
+        /** @description 생산 창고에 아직 없어 채울 자재 — 들어오는 중(창고 보충) + 자재창고에서 채울 수 있는 양. 생산 창고 채우기(자동 보충)가 생산일 3근무일 전부터 요청한다. */
+        toReplenish: {
+          /** Format: int64 */
+          itemId: number;
+          itemCode: string;
+          itemName: string;
+          qty: number;
+          uomCode: string;
+        }[];
+        /** @description 자재창고에도 없어 채울 수 없는 자재 — 구매·입고가 필요하다. 배포는 성공이다. */
+        unavailable: {
+          /** Format: int64 */
+          itemId: number;
+          itemCode: string;
+          itemName: string;
+          qty: number;
+          uomCode: string;
+        }[];
+        /** @description 반제품·제품 자재 가운데 재공 재고와 제품창고로 덮지 못한 양 — 생산 창고 요청에 담지 않는다. 앞 공정 실적으로 재공에 생기면 투입 스캔으로 받는다. */
+        semiFinishedPending: {
+          /** Format: int64 */
+          itemId: number;
+          itemCode: string;
+          itemName: string;
+          qty: number;
+          uomCode: string;
+        }[];
+        /**
+         * Format: date
+         * @description 채울 날 — 생산일 D-2 근무일(공장 주간 근무일 정책). 그날까지 생산 창고에 있어야 한다.
+         * @example 2026-12-12
+         */
+        readyByDate: string;
+        /** @description 채울 날이 공장 오늘보다 앞이다 — 생산 창고에 없는 양이 모두 부족으로 보인다. */
+        readyByPassed: boolean;
+      };
     };
     WorkOrder: {
       /** @description 상세(GET /production/work-orders/{id})에만 — 이 W/O 공장이 생산 창고 규칙(FR-009a 공장 모드 · 공장 기준)인가. W-02-10 출발 창고 칸이 쓴다. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */

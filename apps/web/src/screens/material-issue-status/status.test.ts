@@ -5,7 +5,6 @@ import { EMPTY_FILTERS, readFilters, toListQuery, toSearchParams } from './filte
 import {
   dateEffect,
   editScope,
-  historyText,
   isReleaseFailed,
   lineShortage,
   quantityError,
@@ -109,7 +108,7 @@ describe('W-02-11 고칠 수 있는 범위', () => {
 describe('W-02-11 조회 조건', () => {
   it('US6-1 · US6-2 주소 조건을 계약 조건으로 옮긴다(묶음 보기는 싣지 않는다)', () => {
     const filters = readFilters(
-      toSearchParams('list', {
+      toSearchParams({
         ...EMPTY_FILTERS,
         plant: '8401',
         prodFrom: '2026-11-09',
@@ -131,47 +130,6 @@ describe('W-02-11 조회 조건', () => {
       size: 50,
     });
     expect(filters.groupByPlan).toBe(true);
-  });
-});
-
-describe('W-02-11 이력 문장', () => {
-  it('US2-6 사건 코드와 값으로 ko 문장을 만든다(서버는 문장을 주지 않는다)', () => {
-    const entry = (eventCode: Parameters<typeof historyText>[0]['eventCode'], detail = {}) => ({
-      occurredAt: '2026-11-03T10:00:00+07:00',
-      actorName: null,
-      eventCode,
-      detail,
-    });
-    expect(historyText(entry('DESTINATION_CHANGED', { before: '현장 A', after: '현장 B' }))).toBe(
-      t.detail.events.DESTINATION_CHANGED('현장 A', '현장 B'),
-    );
-    expect(
-      historyText(entry('QTY_CHANGED', { itemCode: 'SYN-IT-1', before: '80', after: '60' })),
-    ).toBe(t.detail.events.QTY_CHANGED('SYN-IT-1', '80', '60'));
-    expect(historyText(entry('RELEASE_FAILED', { errorText: '창고 비활성' }))).toBe(
-      '배포 실패: 창고 비활성',
-    );
-    expect(historyText(entry('CLOSED', { reason: 'WO_CANCELLED' }))).toBe(
-      '미출고분 닫음: W/O 취소',
-    );
-    expect(historyText(entry('RELEASED'))).toBe('배포');
-    /* 서버 S9 — 수량 변경에 부족 변화가 함께 오면 그것도 보인다. */
-    expect(
-      historyText(
-        entry('QTY_CHANGED', {
-          itemCode: 'SYN-IT-1',
-          before: 60,
-          after: 80,
-          shortageBefore: 0,
-          shortageAfter: 20,
-        }),
-      ),
-    ).toBe('SYN-IT-1 요청 수량 변경 60 → 80, 부족 0 → 20');
-    expect(
-      historyText(entry('PLANNED_OVERRIDE', { reason: 'SYN_URGENT' }), (code) =>
-        code === 'SYN_URGENT' ? '합성 긴급 대응' : code,
-      ),
-    ).toBe('다른 W/O 의 출고 예정분을 가져감, 사유 합성 긴급 대응');
   });
 });
 

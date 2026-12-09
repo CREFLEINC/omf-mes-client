@@ -62,8 +62,8 @@ const pw = t.productionWarehouse;
 
 const c = t.checks;
 
-/** 「출고 요청」 탭의 부족 보기(W-02-11) — 배포 결과의 「재고 있는 생산 창고 없음」 안내가 가리킨다. */
-export const MATERIAL_ISSUE_SHORTAGE_PATH = '/production/material-issue-requests?view=shortage';
+/** 「출고 요청」 탭에서 부족이 있는 요청만(W-02-11 `short=1`) — 배포 결과의 자재 준비 안내가 가리킨다. */
+export const MATERIAL_ISSUE_SHORTAGE_PATH = '/production/material-issue-requests?short=1';
 
 /** 배포 막힘 사유마다 고칠 자리(screens/W-02-01-release.md 「배포 막힘 사유」, 검토 6 가정 포함). */
 export const RELEASE_BLOCK_LINKS: Record<string, string> = {
@@ -103,27 +103,76 @@ export const toReleaseFailures = (
     }));
   });
 
-/** 배포 결과의 미배정 자재 안내(US2-9) — W/O 마다 한 줄. */
-export const unsourcedNotices = (attempts: readonly ReleaseAttempt[]): string[] =>
-  attempts
-    .filter((attempt) => (attempt.unsourced?.length ?? 0) > 0)
-    .map((attempt) => {
-      const items = attempt.unsourced ?? [];
-      return pw.unsourced(
-        attempt.workOrderNo,
-        items.length,
-        items
-          .map((item) =>
-            pw.unsourcedItem(
-              item.itemCode,
-              item.itemName,
-              formatQty(item.shortageQty),
-              item.uomCode,
-            ),
-          )
-          .join(', '),
-      );
-    });
+/** 자재 준비 안내의 구분 — 서버 `materialReadiness` 의 세 묶음. */
+export const READINESS_KINDS = ['toReplenish', 'unavailable', 'semiFinishedPending'] as const;
+export type ReadinessKind = (typeof READINESS_KINDS)[number];
+
+/** 자재 준비 안내의 한 줄 — W/O · 구분 · 품목 · 수량. */
+export interface ReadinessRow {
+  key: string;
+  workOrderNo: string;
+  kind: ReadinessKind;
+  itemCode: string;
+  itemName: string;
+  qty: number;
+  uomCode: string;
+  /** 채울 날(생산일 2근무일 전 · `YYYY-MM-DD`). 반제품 줄은 채울 날과 무관해 빈 글. */
+  readyByDate: string;
+  /** 채울 날이 이미 지났다 — 반제품 줄은 늘 거짓. */
+  readyByPassed: boolean;
+}
+
+/**
+ * 배포 결과의 자재 준비 안내(사용자 결정 2026-12-09 · 서버 #1318). 요약은 묶음마다 품목 종 수(W/O 가 달라도 같은 품목은
+ * 하나)와 채울 날이 지난 W/O 수, 자세히는 W/O · 품목 줄. 알릴 것이 없으면 `null` — 안내를 그리지 않는다.
+ * 배포 순간의 값이다 — 그 뒤의 준비 상태는 「출고 요청」 탭의 「들어오는 중」 · 「부족」이 보인다.
+ */
+export interface ReadinessNotice {
+  counts: Record<ReadinessKind, number>;
+  /** 채울 날이 지났는데 생산 창고에 아직 없는 자재가 있는 W/O 수. */
+  passedWorkOrders: number;
+  rows: ReadinessRow[];
+}
+
+export const readinessNotice = (attempts: readonly ReleaseAttempt[]): ReadinessNotice | null => {
+  const rows: ReadinessRow[] = [];
+  let passedWorkOrders = 0;
+  for (const attempt of attempts) {
+    const readiness = attempt.readiness;
+    if (readiness === undefined) continue;
+    const late =
+      readiness.readyByPassed && readiness.toReplenish.length + readiness.unavailable.length > 0;
+    if (late) passedWorkOrders += 1;
+    for (const kind of READINESS_KINDS) {
+      const dated = kind !== 'semiFinishedPending';
+      for (const item of readiness[kind]) {
+        rows.push({
+          key: `${String(attempt.workOrderId)}-${kind}-${String(item.itemId)}`,
+          workOrderNo: attempt.workOrderNo,
+          kind,
+          itemCode: item.itemCode,
+          itemName: item.itemName,
+          qty: item.qty,
+          uomCode: item.uomCode,
+          readyByDate: dated ? readiness.readyByDate : '',
+          readyByPassed: dated && readiness.readyByPassed,
+        });
+      }
+    }
+  }
+  if (rows.length === 0) return null;
+  const kinds = (kind: ReadinessKind): number =>
+    new Set(rows.filter((row) => row.kind === kind).map((row) => row.itemCode)).size;
+  return {
+    counts: {
+      toReplenish: kinds('toReplenish'),
+      unavailable: kinds('unavailable'),
+      semiFinishedPending: kinds('semiFinishedPending'),
+    },
+    passedWorkOrders,
+    rows,
+  };
+};
 
 /** 생산 창고 공장의 W/O 마다 생산일 · 출고 작업일(생산일의 1근무일 전, 공장 주간 근무일). */
 export interface IssueDates {

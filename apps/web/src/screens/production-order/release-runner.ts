@@ -23,11 +23,9 @@ const t = messages.erpWorkOrderFlow.bulk.outcomeReasons;
 
 type Client = ApiClient['client'];
 
-/** 배포 응답(계약 §2) — 생산 창고 공장은 출고 요청 요약과 미배정 자재를 싣는다. */
+/** 배포 응답(계약 §2) — 생산 창고 공장은 출고 요청 요약과 자재 준비 상태를 싣는다. */
 type WorkOrderReleaseResult = components['schemas']['WorkOrderReleaseResult'];
-export type ReleaseUnsourcedShortage = NonNullable<
-  WorkOrderReleaseResult['unsourcedShortages']
->[number];
+export type ReleaseMaterialReadiness = NonNullable<WorkOrderReleaseResult['materialReadiness']>;
 
 /** 배포 400 의 출고 요청 기준정보 사유(계약 §2) — 화면이 문구와 바로가기를 고르는 차례. */
 export const RELEASE_BLOCK_CODES = [
@@ -54,8 +52,11 @@ export interface ReleaseAttempt extends ReleaseTarget {
    */
   blocks?: string[];
   materialErrors?: { field?: string; message: string }[];
-  /** 배포는 됐지만 재고 있는 생산 창고가 없어 요청에 넣지 못한 자재(FR-007a). */
-  unsourced?: ReleaseUnsourcedShortage[];
+  /**
+   * 배포 순간의 자재 준비 상태(생산 창고 공장만 · 서버 #1318) — 생산 창고에 채울 자재 · 자재 창고에도 없는 자재 ·
+   * 아직 생산 전인 반제품 · 채울 날(생산일 2근무일 전). 배포는 막지 않는다.
+   */
+  readiness?: ReleaseMaterialReadiness;
   materialIssueRequests?: WorkOrderReleaseResult['materialIssueRequests'];
 }
 
@@ -88,10 +89,7 @@ export const judgeRelease = (
   item: { baseUomId: number; defaultProductionLotSize?: number | null },
   lotSize: number | null,
 ): ReleaseVerdict => {
-  if (
-    fact.productionLineId === null ||
-    fact.defaultFgLocationId === null
-  ) {
+  if (fact.productionLineId === null || fact.defaultFgLocationId === null) {
     return { ready: false, reason: t.setupMissing };
   }
   if (lotSize !== null) return { ready: true, lotSize };
@@ -194,10 +192,11 @@ export const releaseWorkOrder = async (
         },
       }),
     );
-    const unsourced = released.unsourcedShortages ?? [];
     return {
       ...outcome('released', null),
-      unsourced,
+      ...(released.materialReadiness === undefined
+        ? {}
+        : { readiness: released.materialReadiness }),
       materialIssueRequests: released.materialIssueRequests,
     };
   } catch (cause) {

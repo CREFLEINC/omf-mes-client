@@ -149,13 +149,11 @@ export interface CreatedRequestView {
   requests: CreatedRequestItem[];
   /** 예정분을 가져가고 발행했다(US4-7) — 결과에 「부족이 표시되고 이력이 남았습니다」. */
   overridden: boolean;
-  /** 「재고 있는 생산 창고 없음」 행에서 열어 만들었다(US2-12). */
-  fromUnsourced: boolean;
 }
 
 export const toCreatedRequestView = (
   data: MaterialIssueRequestCreated,
-  body: Pick<MaterialIssueRequestCreate, 'acceptPlannedOverride' | 'unsourcedShortageId'>,
+  body: Pick<MaterialIssueRequestCreate, 'acceptPlannedOverride'>,
 ): CreatedRequestView => ({
   /* 옛 단건 응답(첫 요청)도 읽는다 — `requests` 가 없으면 그 한 장. */
   requests: (data.requests ?? [data.materialIssueRequest]).map((request) => ({
@@ -165,7 +163,6 @@ export const toCreatedRequestView = (
     lineCount: request.lineCount ?? null,
   })),
   overridden: body.acceptPlannedOverride === true,
-  fromUnsourced: body.unsourcedShortageId !== undefined,
 });
 
 /**

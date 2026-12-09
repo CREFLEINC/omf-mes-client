@@ -78,13 +78,13 @@ import {
 } from './process-model';
 import { useAllOrderWorkOrders, useUnreleasedWorkOrders, useWorkOrderReadiness } from './queries';
 import {
-  MATERIAL_ISSUE_SHORTAGE_PATH,
   ReleaseStep,
   toReleaseFailures,
   toReleaseLines,
-  unsourcedNotices,
+  readinessNotice,
   useDefaultLotSizes,
   useReleaseIssueDates,
+  type ReadinessNotice,
   type ReleaseFailure,
 } from './release-step';
 
@@ -403,8 +403,8 @@ export const ProcessWorkspace = ({
   const issueDates = useReleaseIssueDates(unreleased.data ?? [], order.plantId);
   const [lotSizeTexts, setLotSizeTexts] = useState<Record<number, string>>({});
   const [failures, setFailures] = useState<ReleaseFailure[]>([]);
-  /** 피처 003 — 배포는 됐지만 재고 있는 생산 창고가 없어 요청에 넣지 못한 자재 안내(US2-9). */
-  const [unsourcedLines, setUnsourcedLines] = useState<string[]>([]);
+  /** 배포 순간의 자재 준비 안내 — 채울 자재 · 자재 창고에도 없는 자재 · 생산 전 반제품(서버 #1318). */
+  const [materialReadiness, setMaterialReadiness] = useState<ReadinessNotice | null>(null);
   const [releasing, setReleasing] = useState(false);
   /* 같은 W/O와 LOT 크기의 배포는 반영될 때까지 같은 멱등 키를 다시 쓴다(옛 배포 화면의 until-applied 수명). */
   const releaseKeys = useRef(new Map<string, string>());
@@ -460,13 +460,23 @@ export const ProcessWorkspace = ({
     unreleased.isPending ||
     allWorkOrders.isPending ||
     readiness === undefined;
-  const cancellation = useProductionOrderDetail(confirmedPlans.length > 0 ? order.productionOrderId : null);
+  const cancellation = useProductionOrderDetail(
+    confirmedPlans.length > 0 ? order.productionOrderId : null,
+  );
   const canUnconfirm =
     confirmedPlans.length > 0 &&
-    cancellation.isSuccess && !cancellation.isFetching && cancellation.data.canUnconfirmPlans === true &&
-    !allWorkOrders.isPending && !allWorkOrders.isError &&
-    !(allWorkOrders.data ?? []).some((work) => work.releasedAt || !['PLANNED', 'CANCELLED'].includes(work.statusCode)) &&
-    !planDirty && !distributionDirty && !assignDirty && !lotDirty;
+    cancellation.isSuccess &&
+    !cancellation.isFetching &&
+    cancellation.data.canUnconfirmPlans === true &&
+    !allWorkOrders.isPending &&
+    !allWorkOrders.isError &&
+    !(allWorkOrders.data ?? []).some(
+      (work) => work.releasedAt || !['PLANNED', 'CANCELLED'].includes(work.statusCode),
+    ) &&
+    !planDirty &&
+    !distributionDirty &&
+    !assignDirty &&
+    !lotDirty;
   /*
    * 확정한 뒤에는 생산계획 단계의 수동 · 자동 분배 단추 자리에 확정 취소를 둔다(사용자 지시 2026-12-03). 취소할 수 없는 상태
    * (배포 · 진행한 W/O, 편집 중 등)면 그 자리를 비운다. 확정 계획이 있어도 미계획 수량이 남았으면(W/O 취소 · ERP 수량 변경,
@@ -492,7 +502,9 @@ export const ProcessWorkspace = ({
     !loading &&
     plan.complete &&
     (unreleased.data?.length ?? 0) === 0 &&
-    (order.liveWorkOrderCount ?? allWorkOrders.data?.filter((work) => work.statusCode !== 'CANCELLED').length ?? 0) > 0;
+    (order.liveWorkOrderCount ??
+      allWorkOrders.data?.filter((work) => work.statusCode !== 'CANCELLED').length ??
+      0) > 0;
   useEffect(() => {
     if (step !== null || loading) return;
     /* 처음 한 번만 정한다(T-W-C 처음 여는 단계). 이후 이동은 사용자가 한다. */
@@ -689,7 +701,7 @@ export const ProcessWorkspace = ({
       ),
       ...attempts,
     ];
-    setUnsourcedLines(unsourcedNotices(combined));
+    setMaterialReadiness(readinessNotice(combined));
     setReleaseAttempts(combined);
     const problems = attempts.filter((attempt) => attempt.status !== 'released');
     if (problems.length === 0) {
@@ -903,7 +915,11 @@ export const ProcessWorkspace = ({
                 })
               }
               addBlockedReason={
-                !draftBomId ? 'ERP 기본 BOM 확인 필요' : !routingId ? 'Routing 확인 필요' : undefined
+                !draftBomId
+                  ? 'ERP 기본 BOM 확인 필요'
+                  : !routingId
+                    ? 'Routing 확인 필요'
+                    : undefined
               }
               confirmedActionBeside={
                 /* 확정만 있고 미계획 수량이 없으면 분배 단추 자리를 확정 취소로 바꾼다(계획일이 지난 것과는 상관없다). */
@@ -1057,7 +1073,7 @@ export const ProcessWorkspace = ({
               pending={allWorkOrders.isPending}
               failed={allWorkOrders.isError}
               attempts={releaseAttempts}
-              shortages={unsourcedLines}
+              readiness={materialReadiness}
               uomLabelOf={uomLabelOf}
               lineNameOf={(id) => (id === null ? '미지정' : (lineName(id) ?? `ID ${id}`))}
               statusName={codeNames.workOrderStatus}
@@ -1218,13 +1234,20 @@ export const ProcessWorkspace = ({
             {order.isMesInternal ? (
               <PopoverButton
                 className="production-order-more"
-                trigger={<>더보기 <Icon name="expand_more" size={16} aria-hidden /></>}
+                trigger={
+                  <>
+                    더보기 <Icon name="expand_more" size={16} aria-hidden />
+                  </>
+                }
               >
                 {(close) => (
-                  <Button variant="text" onClick={() => {
-                    close();
-                    setLinkOpen(true);
-                  }}>
+                  <Button
+                    variant="text"
+                    onClick={() => {
+                      close();
+                      setLinkOpen(true);
+                    }}
+                  >
                     {order.erpOrderNo ? 'ERP W/O 연결 정보' : 'ERP W/O 연결'}
                   </Button>
                 )}

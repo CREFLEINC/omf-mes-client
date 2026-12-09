@@ -9,18 +9,9 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
   /** 목록 상자 제목(입고 관리 「구매발주 목록」과 같은 자리). */
   listTitle: 'Danh sách yêu cầu xuất kho sản xuất',
   add: 'Yêu cầu xuất kho',
-  shortageTitle: 'Mặt hàng thiếu',
   noSelection: {
     title: 'Hãy chọn yêu cầu xuất kho',
     description: 'Bấm yêu cầu trong danh sách hoặc tạo mới bằng «+ Yêu cầu xuất kho».',
-    shortageTitle: 'Hãy bấm «Yêu cầu xuất thêm»',
-    shortageDescription: 'Mẫu yêu cầu xuất kho đã điền W/O, mặt hàng, số lượng sẽ mở ở đây.',
-  },
-  views: {
-    label: 'Chế độ xem',
-    list: 'Danh sách yêu cầu',
-    shortage: 'Thiếu',
-    shortageCount: (count: number): string => `Thiếu ${String(count)}`,
   },
   filters: {
     label: 'Điều kiện tra cứu',
@@ -130,6 +121,7 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
       picked: 'Đã lấy',
       issued: 'Đã xuất',
       outstanding: 'Chưa xuất',
+      incoming: 'Đang chuyển đến',
       shortage: 'Thiếu',
       qtyLabel: (item: string): string => `Số lượng yêu cầu ${item}`,
       belowIssued: (item: string, issued: string): string =>
@@ -184,36 +176,6 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
     notFound: 'Không tìm thấy yêu cầu xuất kho này. Hãy chọn lại từ danh sách.',
     noHistory: 'Không có lịch sử.',
     systemActor: 'Phát hành tự động',
-    events: {
-      CREATED: (): string => 'Tạo, chờ',
-      RELEASED: (): string => 'Phát hành',
-      RELEASE_FAILED: (error: string): string =>
-        error === '' ? 'Phát hành lỗi' : `Phát hành lỗi: ${error}`,
-      REVERTED_TO_WAITING: (): string => 'Trở về chờ (đóng chỉ thị lấy hàng)',
-      ISSUE_DATE_CHANGED: (before: string, after: string): string =>
-        `Đổi ngày xuất kho ${before} → ${after}`,
-      SOURCE_CHANGED: (before: string, after: string): string =>
-        `Đổi kho sản xuất xuất đi ${before} → ${after}`,
-      DESTINATION_CHANGED: (before: string, after: string): string =>
-        `Đổi nơi nhận ${before} → ${after}`,
-      QTY_CHANGED: (item: string, before: string, after: string): string =>
-        `Đổi số lượng yêu cầu ${item} ${before} → ${after}`,
-      QTY_CHANGED_SHORTAGE: (
-        item: string,
-        before: string,
-        after: string,
-        shortageBefore: string,
-        shortageAfter: string,
-      ): string =>
-        `Đổi số lượng yêu cầu ${item} ${before} → ${after}, thiếu ${shortageBefore} → ${shortageAfter}`,
-      CANCELLED: (reason: string): string => (reason === '' ? 'Hủy' : `Hủy: ${reason}`),
-      CLOSED: (reason: string): string =>
-        reason === '' ? 'Đóng phần chưa xuất' : `Đóng phần chưa xuất: ${reason}`,
-      PLANNED_OVERRIDE: (reason: string): string =>
-        reason === ''
-          ? 'Lấy phần dự kiến xuất của W/O khác'
-          : `Lấy phần dự kiến xuất của W/O khác, lý do ${reason}`,
-    },
     cancel: 'Hủy yêu cầu',
     revert: 'Hoàn tác',
     save: 'Lưu',
@@ -262,39 +224,5 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
     versionConflict: 'Người khác đã đổi yêu cầu này trước. Hãy tải lại rồi sửa.',
     stateLocked: 'Trong lúc đó đã bắt đầu lấy hàng nên không lưu được thay đổi này. Đã tải lại.',
     reload: 'Tải lại',
-  },
-  shortage: {
-    intro:
-      'Nhóm trên là vật tư không đưa vào yêu cầu vì không có kho sản xuất còn tồn (theo W/O), bên dưới là mặt hàng có dự kiến xuất lớn hơn tồn khả dụng của kho sản xuất. Bổ sung kho sản xuất ở «Xuất kho vật tư»; nếu gấp, bấm «Yêu cầu xuất thêm» để mở yêu cầu xuất kho đã điền sẵn ở bên phải.',
-    warehouse: 'Kho sản xuất',
-    item: 'Mặt hàng',
-    itemPlaceholder: 'Mã hoặc tên mặt hàng',
-    tableLabel: 'Thiếu ở kho sản xuất',
-    columns: {
-      warehouse: 'Kho sản xuất',
-      itemCode: 'Mã mặt hàng',
-      itemName: 'Tên mặt hàng',
-      available: 'Khả dụng',
-      planned: 'Dự kiến xuất',
-      shortage: 'Thiếu',
-      allocation: 'Phân bổ yêu cầu (thiếu từ yêu cầu có ngày xuất muộn nhất)',
-    },
-    unsourcedTitle: 'Không có kho sản xuất còn tồn',
-    unsourcedCount: (count: number): string => `${String(count)} W/O`,
-    unsourcedNote:
-      'Vật tư không đưa vào yêu cầu xuất vì khi phát hành không kho sản xuất nào còn tồn. Hãy bổ sung kho sản xuất ở «Xuất kho vật tư» rồi yêu cầu xuất thêm. Có tồn rồi cũng không tự yêu cầu.',
-    none: 'Không có',
-    warehouseGroup: 'Thiếu theo kho sản xuất',
-    warehouseGroupCount: (count: number): string => `${String(count)} mặt hàng`,
-    workOrderLine: (workOrderNo: string, date: string): string =>
-      date === '' ? workOrderNo : `${workOrderNo}, ngày sản xuất ${date}`,
-    allocation: (workOrderNo: string, date: string, planned: string): string =>
-      `${workOrderNo}, xuất ${date}, dự kiến ${planned}`,
-    replenish: 'Yêu cầu xuất thêm →',
-    replenishLabel: (target: string): string => `Yêu cầu xuất thêm ${target}`,
-    replenished: (requestNo: string): string => `Đã yêu cầu xuất thêm (${requestNo})`,
-    overrideNote: (at: string, actor: string, requestNo: string, text: string): string =>
-      `${at} ${actor}, ${requestNo}: ${text}`,
-    empty: 'Không có mặt hàng thiếu.',
   },
 };

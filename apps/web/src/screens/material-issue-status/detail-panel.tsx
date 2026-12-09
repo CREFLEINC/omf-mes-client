@@ -356,6 +356,11 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
     const wholeLot = request.wholeLot === true;
     /* 설계 ⑧ — 집기만 하고 출고가 없는 통째 요청은 피킹이 시작돼도 취소할 수 있다(서버가 거절하면 서버 문구). */
     const issued = isIssued(request);
+    /*
+     * 「들어오는 중」 — 자재 창고가 이 생산 창고로 보내는 중인 양 가운데 이 줄 몫(서버 `incomingQty` · 사용자 결정 2026-12-09).
+     * 그런 줄이 있는 요청에만 칸을 낸다 — 생산 창고가 없는 공장 · 이미 다 있는 요청에 빈 칸을 늘리지 않는다.
+     */
+    const showIncoming = lines.some((line) => (line.incomingQty ?? 0) > 0);
 
     return (
       <div className="material-issue-status-detail">
@@ -518,6 +523,7 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
                                 <th scope="col">{t.detail.lines.outstanding}</th>
                               </>
                             )}
+                            {showIncoming ? <th scope="col">{t.detail.lines.incoming}</th> : null}
                             <th scope="col">{t.detail.lines.shortage}</th>
                             {wholeLot ? (
                               <th scope="col" aria-label={t.detail.wholeLot.chip} />
@@ -573,6 +579,13 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
                                     </td>
                                   </>
                                 )}
+                                {showIncoming ? (
+                                  <td data-align="end">
+                                    {(line.incomingQty ?? 0) > 0
+                                      ? formatQty(line.incomingQty ?? 0)
+                                      : ''}
+                                  </td>
+                                ) : null}
                                 <td data-align="end">
                                   {lineShortage(line) > 0 && (
                                     <Chip size="sm" status="warning">
@@ -587,7 +600,7 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
                                   line={line}
                                   picking={lines.some((each) => (each.pickedQty ?? 0) > 0)}
                                   qtyColumn={4}
-                                  columns={8}
+                                  columns={showIncoming ? 9 : 8}
                                 />
                               ) : null}
                             </Fragment>
