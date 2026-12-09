@@ -4067,6 +4067,22 @@
     gap: 2px;
     font-size: 12px;
   }
+
+  /*
+   * 베트남어 묶음 이름(「Chất lượng」 · 「Xuất hàng」)은 한국어보다 길어 묶음 줄이 [설정]과 겹쳤다(2026-12-09).
+   * 단추 안 여백과 글자를 조금 줄여 한 줄에 넣는다. 한국어 화면은 그대로 둔다.
+   */
+  :lang(vi) .pop-nav-group {
+    gap: var(--space-1);
+    padding-inline: 10px;
+    font-size: 16px;
+  }
+
+  /* 베트남어 탭 이름이 세 줄로 접혀 위아래가 잘리지 않게 글자를 줄인다 — 두 줄까지는 탭 높이에 들어간다. */
+  :lang(vi) .pop-nav-tab {
+    padding-inline: 8px;
+    font-size: 14px;
+  }
 }
 
 /*
