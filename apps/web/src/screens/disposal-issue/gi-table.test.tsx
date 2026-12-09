@@ -202,7 +202,9 @@ describe('GiTable — 고르기', () => {
   it('행 아무 곳이나 누르면 그 품의를 고른다 — 행 이름이 어느 건인지 밝힌다', async () => {
     const { onToggleSelect, user } = renderTable();
 
-    await user.click(screen.getByRole('row', { name: t.actions.selectIssueRow('GI-2026-950001') }));
+    await user.click(
+      screen.getByRole('button', { name: t.actions.selectIssueRow('GI-2026-950001') }),
+    );
 
     expect(onToggleSelect).toHaveBeenCalledWith(9501);
   });
@@ -211,10 +213,10 @@ describe('GiTable — 고르기', () => {
     renderTable({ selectedIssueId: 9501 });
 
     expect(
-      screen.getByRole('row', { name: t.actions.deselectIssueRow('GI-2026-950001') }),
-    ).toHaveAttribute('aria-selected', 'true');
+      screen.getByRole('button', { name: t.actions.deselectIssueRow('GI-2026-950001') }),
+    ).toHaveAttribute('aria-current', 'true');
     expect(
-      screen.getByRole('row', { name: t.actions.selectIssueRow('GI-2026-950002') }),
+      screen.getByRole('button', { name: t.actions.selectIssueRow('GI-2026-950002') }),
     ).toBeInTheDocument();
   });
 
@@ -222,7 +224,7 @@ describe('GiTable — 고르기', () => {
   it('행 이름에 내부 번호가 없다', () => {
     renderTable();
 
-    for (const row of screen.getAllByRole('row')) {
+    for (const row of [...screen.getAllByRole('row'), ...screen.getAllByRole('button')]) {
       for (const id of INTERNAL_IDS) {
         expect(row.getAttribute('aria-label') ?? '').not.toContain(id);
       }

@@ -299,7 +299,7 @@ export const DisposalForm = ({
        * **요청 사유는 폼의 마지막 칸이고 폭을 다 쓴다.** 결재함 목록의 요약을 겸하는 문장이라
        * (공유계약 A-12) 다른 칸과 같은 격자에 두면 반 폭에 갇혀 쓴 글을 다시 읽을 수 없다.
        */}
-      <div className="field-cell">
+      <div className="field-cell disposal-issue-reason">
         <TextField
           fullWidth
           label={t.formFields.submitReason}

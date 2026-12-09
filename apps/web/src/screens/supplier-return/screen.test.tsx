@@ -147,9 +147,10 @@ const WAREHOUSE_LABEL = 'SAMPLE-WH-01 · 합성 창고 가';
 const ITEM_LABEL = 'SAMPLE-ITEM-01 · 합성 품목 가';
 const ITEM_LABEL_B = 'SAMPLE-ITEM-02 · 합성 품목 나';
 /* 라인 표는 품목코드 · 품목명을 두 열로 나눠 보인다(사용자 지시 2026-11-24). */
-const ITEM_NAME = '합성 품목 가';
-const ITEM_NAME_B = '합성 품목 나';
-const UOM_LABEL = 'SAMPLE-EA · 합성 단위 개';
+/* 줄 표는 품목코드만 보인다(품목명 열 없음 · 2026-12-10) — 줄이 그려졌는지는 코드로 잰다. */
+const ITEM_CODE = 'SAMPLE-ITEM-01';
+const ITEM_CODE_B = 'SAMPLE-ITEM-02';
+const UOM_LABEL = 'SAMPLE-EA';
 const LOCATION_LABEL = 'SAMPLE-LOC-A1 · 합성 열 가1';
 
 interface RecordedRequest {
@@ -643,7 +644,7 @@ const selectReceipt = async (
   user: ReturnType<typeof userEvent.setup>,
   goodsReceiptNo: string,
 ): Promise<void> => {
-  await user.click(screen.getByRole('row', { name: t.actions.selectRow(goodsReceiptNo) }));
+  await user.click(screen.getByRole('button', { name: t.actions.selectRow(goodsReceiptNo) }));
 };
 
 const search = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
@@ -666,7 +667,7 @@ const openReceipt = async (
   goodsReceiptNo = 'GR-2026-900001',
 ): Promise<void> => {
   await selectReceipt(user, goodsReceiptNo);
-  await screen.findAllByText(ITEM_NAME);
+  await screen.findAllByText(ITEM_CODE);
 };
 
 /**
@@ -760,7 +761,7 @@ const setupReadyToSubmit = async (
    * 도로 푼다. 아래 구획이 열린 신호(참조 이름이 풀린 것)를 두 길에서 똑같이 기다린다.
    */
   if (search.includes(`${SELECTION_KEYS.goodsReceipt}=`)) {
-    await screen.findAllByText(ITEM_NAME);
+    await screen.findAllByText(ITEM_CODE);
   } else {
     await screen.findByText('GR-2026-900001');
     await openReceipt(rendered.user);
@@ -856,7 +857,7 @@ describe('SupplierReturnScreen — 첫 진입 조회', () => {
 
     await screen.findByText('GR-2026-900001');
     await selectReceipt(user, 'GR-2026-900001');
-    await screen.findAllByText(ITEM_NAME);
+    await screen.findAllByText(ITEM_CODE);
 
     expect(requestsTo(requests, ISSUES_PATH)).toHaveLength(0);
     expect(requests.map((request) => request.method)).toEqual(requests.map(() => 'GET'));
@@ -1072,8 +1073,8 @@ describe('SupplierReturnScreen — 수명 표', () => {
   it('고른 전표를 다시 누르면 풀린다', async () => {
     const { user } = renderScreen(allRoutes(), '?gr=9001');
 
-    await screen.findAllByText(ITEM_NAME);
-    await user.click(screen.getByRole('row', { name: t.actions.deselectRow('GR-2026-900001') }));
+    await screen.findAllByText(ITEM_CODE);
+    await user.click(screen.getByRole('button', { name: t.actions.deselectRow('GR-2026-900001') }));
 
     await waitFor(() => {
       expect(currentLocation()).toBe(ROUTE);
@@ -1106,7 +1107,7 @@ describe('SupplierReturnScreen — 전표를 고른 뒤', () => {
 
     await screen.findByText('GR-2026-900001');
     await selectReceipt(user, 'GR-2026-900001');
-    await screen.findAllByText(ITEM_NAME);
+    await screen.findAllByText(ITEM_CODE);
 
     expect(requestsTo(requests, DETAIL_PATH)).toHaveLength(1);
     expect(within(lineTable()).getAllByRole('row')).toHaveLength(
@@ -1123,7 +1124,7 @@ describe('SupplierReturnScreen — 전표를 고른 뒤', () => {
 
     await screen.findByText('GR-2026-900001');
     await selectReceipt(user, 'GR-2026-900001');
-    await screen.findAllByText(ITEM_NAME);
+    await screen.findAllByText(ITEM_CODE);
 
     expect(requestsTo(requests, LINES_PATH)).toHaveLength(0);
     /* 짝 방향 — 그 경로에만 있는 수량이 화면 어디에도 없다. */
@@ -1275,7 +1276,7 @@ describe('SupplierReturnScreen — 전표를 고른 뒤', () => {
     await screen.findByText('GR-2026-900001');
     await selectReceipt(user, 'GR-2026-900001');
 
-    await screen.findAllByText(ITEM_NAME);
+    await screen.findAllByText(ITEM_CODE);
 
     expect(screen.getAllByText(WAREHOUSE_LABEL).length).toBeGreaterThan(0);
     expect(screen.getByText(t.lineTable.receiptQtyPair(100, UOM_LABEL))).toBeInTheDocument();
@@ -1298,7 +1299,7 @@ describe('SupplierReturnScreen — 전표를 고른 뒤', () => {
 
     release();
 
-    expect(await screen.findAllByText(ITEM_NAME)).toHaveLength(2);
+    expect(await screen.findAllByText(ITEM_CODE)).toHaveLength(2);
   });
 
   /**
@@ -1319,11 +1320,11 @@ describe('SupplierReturnScreen — 전표를 고른 뒤', () => {
     await selectReceipt(user, 'GR-2026-900001');
 
     await waitFor(() => {
-      expect(screen.getAllByText(ITEM_NAME).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(ITEM_CODE).length).toBeGreaterThan(0);
     });
 
     /* 그 줄의 이름만 사라진다 — 다른 줄의 이름은 그대로다. */
-    expect(screen.queryByText(ITEM_NAME_B)).not.toBeInTheDocument();
+    expect(screen.queryByText(ITEM_CODE_B)).not.toBeInTheDocument();
     expect(screen.getAllByText(t.values.unknown).length).toBeGreaterThan(0);
     /* 404는 다시 불러도 같은 답이라 복구 수단을 세우지 않는다. */
     expect(screen.queryByText(t.reasons.lineReferencesFailed)).not.toBeInTheDocument();
@@ -1363,7 +1364,7 @@ describe('SupplierReturnScreen — 전표를 고른 뒤', () => {
     expect(screen.queryByText(t.filters.lookupTruncated)).not.toBeInTheDocument();
 
     await selectReceipt(user, 'GR-2026-900001');
-    await screen.findAllByText(ITEM_NAME);
+    await screen.findAllByText(ITEM_CODE);
 
     expect(screen.queryByText(t.reasons.lineReferencesTruncated)).not.toBeInTheDocument();
   });
@@ -1524,7 +1525,7 @@ describe('SupplierReturnScreen — 다시 조회', () => {
   it('조건·쪽·고른 전표를 바꾸지 않는다', async () => {
     const { user } = renderScreen(allRoutes([changingListRoute()]), '?q=GR&page=2&gr=9001');
 
-    await screen.findAllByText(ITEM_NAME);
+    await screen.findAllByText(ITEM_CODE);
     await refresh(user);
 
     expect(currentLocation()).toBe(`${ROUTE}?q=GR&page=2&gr=9001`);
@@ -2154,7 +2155,7 @@ describe('SupplierReturnScreen — 줄 선택과 반품 수량', () => {
     await user.click(selectBox(1));
     await user.type(qtyBox(1), '10');
 
-    expect(screen.getAllByText(ITEM_NAME).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(ITEM_CODE).length).toBeGreaterThan(0);
     expectNoInternalIds();
   });
 });
@@ -2252,7 +2253,7 @@ describe('SupplierReturnScreen — 줄 초안의 수명', () => {
     await screen.findByText(t.empty.noLinesTitle);
 
     await selectReceipt(user, 'GR-2026-900001');
-    await screen.findAllByText(ITEM_NAME);
+    await screen.findAllByText(ITEM_CODE);
 
     expect(qtyBox(1)).toHaveValue('');
     expect(selectBox(1)).not.toBeChecked();
@@ -2265,7 +2266,7 @@ describe('SupplierReturnScreen — 줄 초안의 수명', () => {
   it('주소로 대상을 바꿔도 초안이 비워진다', async () => {
     const { user } = renderScreen(allRoutes(), '?gr=9001', '?gr=9002');
 
-    await screen.findAllByText(ITEM_NAME);
+    await screen.findAllByText(ITEM_CODE);
 
     await user.click(selectBox(1));
     await user.type(qtyBox(1), '10');
@@ -2273,8 +2274,8 @@ describe('SupplierReturnScreen — 줄 초안의 수명', () => {
     await user.click(screen.getByRole('button', { name: '주소 이동' }));
     await screen.findByText(t.empty.noLinesTitle);
 
-    await user.click(screen.getByRole('row', { name: t.actions.selectRow('GR-2026-900001') }));
-    await screen.findAllByText(ITEM_NAME);
+    await user.click(screen.getByRole('button', { name: t.actions.selectRow('GR-2026-900001') }));
+    await screen.findAllByText(ITEM_CODE);
 
     expect(qtyBox(1)).toHaveValue('');
     expect(selectBox(1)).not.toBeChecked();
@@ -2284,7 +2285,7 @@ describe('SupplierReturnScreen — 줄 초안의 수명', () => {
   it('조건을 바꾸면 초안이 비워진다', async () => {
     const { user } = renderScreen(allRoutes(), '?gr=9001');
 
-    await screen.findAllByText(ITEM_NAME);
+    await screen.findAllByText(ITEM_CODE);
 
     await user.click(selectBox(1));
     await user.type(qtyBox(1), '10');
@@ -2294,8 +2295,8 @@ describe('SupplierReturnScreen — 줄 초안의 수명', () => {
 
     await screen.findByText(t.empty.noSelectionTitle);
 
-    await user.click(screen.getByRole('row', { name: t.actions.selectRow('GR-2026-900001') }));
-    await screen.findAllByText(ITEM_NAME);
+    await user.click(screen.getByRole('button', { name: t.actions.selectRow('GR-2026-900001') }));
+    await screen.findAllByText(ITEM_CODE);
 
     expect(qtyBox(1)).toHaveValue('');
     expect(selectBox(1)).not.toBeChecked();
@@ -2601,7 +2602,7 @@ describe('SupplierReturnScreen — 확인 창', () => {
       '?gr=9001',
     );
 
-    await screen.findAllByText(ITEM_NAME);
+    await screen.findAllByText(ITEM_CODE);
     /* 상한(120) 안이지만 **한 번 줄면 넘는** 수량이다 — 그 사이가 이 잣대의 자리다. */
     await pickLine(user, 1, '115');
     await fillReturnForm(user);
@@ -2801,7 +2802,7 @@ describe('SupplierReturnScreen — 전송 중', () => {
     expect(screen.getByRole('button', { name: messages.common.search })).toBeDisabled();
     expect(screen.getByRole('button', { name: t.actions.refresh })).toBeDisabled();
     /* 행에는 disabled 가 없다(행 클릭 · 사용자 지시 2026-11-26) — 눌러도 고른 전표가 바뀌지 않음을 잰다. */
-    await user.click(screen.getByRole('row', { name: t.actions.selectRow('GR-2026-900002') }));
+    await user.click(screen.getByRole('button', { name: t.actions.selectRow('GR-2026-900002') }));
     expect(currentLocation()).toContain('gr=9001');
     expect(currentLocation()).not.toContain('gr=9002');
     expect(selectBox(1)).toBeDisabled();
@@ -3110,7 +3111,7 @@ describe('SupplierReturnScreen — 실패 배너의 수명', () => {
   it('다른 전표로 옮기면 배너가 사라진다', async () => {
     const { user } = await failOnce('?gr=9001');
 
-    await user.click(screen.getByRole('row', { name: t.actions.selectRow('GR-2026-900002') }));
+    await user.click(screen.getByRole('button', { name: t.actions.selectRow('GR-2026-900002') }));
 
     await waitFor(() => {
       expect(currentLocation()).toContain('gr=9002');
@@ -3201,7 +3202,7 @@ describe('SupplierReturnScreen — 대상이 바뀔 때 두 초안', () => {
     const rendered = await setupReadyToSubmit(allRoutes(), '?gr=9001');
 
     await rendered.user.click(
-      screen.getByRole('row', { name: t.actions.selectRow('GR-2026-900002') }),
+      screen.getByRole('button', { name: t.actions.selectRow('GR-2026-900002') }),
     );
 
     await waitFor(() => {
@@ -3246,8 +3247,8 @@ describe('SupplierReturnScreen — 대상이 바뀔 때 두 초안', () => {
   it('전표를 옮기면 줄과 수량은 비워진다', async () => {
     const { user } = await moveToOtherReceipt();
 
-    await user.click(screen.getByRole('row', { name: t.actions.selectRow('GR-2026-900001') }));
-    await screen.findAllByText(ITEM_NAME);
+    await user.click(screen.getByRole('button', { name: t.actions.selectRow('GR-2026-900001') }));
+    await screen.findAllByText(ITEM_CODE);
 
     expect(selectBox(1)).not.toBeChecked();
     expect(qtyBox(1)).toHaveValue('');
@@ -3281,7 +3282,7 @@ describe('SupplierReturnScreen — 대상이 바뀔 때 두 초안', () => {
     await confirmSubmit(user);
     await screen.findByRole('status', { name: t.result.label });
 
-    await user.click(screen.getByRole('row', { name: t.actions.selectRow('GR-2026-900002') }));
+    await user.click(screen.getByRole('button', { name: t.actions.selectRow('GR-2026-900002') }));
 
     await waitFor(() => {
       expect(currentLocation()).toContain('gr=9002');
@@ -3476,7 +3477,7 @@ describe('SupplierReturnScreen — 서버 필드 오류의 자리', () => {
       expect.stringContaining('합성 사유 오류'),
     );
 
-    await user.click(screen.getByRole('row', { name: t.actions.selectRow('GR-2026-900002') }));
+    await user.click(screen.getByRole('button', { name: t.actions.selectRow('GR-2026-900002') }));
 
     await waitFor(() => {
       expect(currentLocation()).toContain('gr=9002');
@@ -3497,14 +3498,14 @@ describe('SupplierReturnScreen — 서버 필드 오류의 자리', () => {
   it('대상을 떠났다가 되돌아와도 앞 필드 오류가 되살아나지 않는다', async () => {
     const { user } = await failWithFieldError('reasonCode', '합성 사유 오류');
 
-    await user.click(screen.getByRole('row', { name: t.actions.selectRow('GR-2026-900002') }));
+    await user.click(screen.getByRole('button', { name: t.actions.selectRow('GR-2026-900002') }));
 
     await waitFor(() => {
       expect(currentLocation()).toContain('gr=9002');
     });
 
-    await user.click(screen.getByRole('row', { name: t.actions.selectRow('GR-2026-900001') }));
-    await screen.findAllByText(ITEM_NAME);
+    await user.click(screen.getByRole('button', { name: t.actions.selectRow('GR-2026-900001') }));
+    await screen.findAllByText(ITEM_CODE);
 
     /* 짝 방향 — 되돌아온 것이 실제로 그 전표다. */
     expect(currentLocation()).toContain('gr=9001');
@@ -3592,8 +3593,8 @@ describe('SupplierReturnScreen — 전송 중 주소가 바뀌면', () => {
     });
 
     /* 되돌아가도 남의 결과가 되살아나지 않는다 — 그 반품의 결과를 볼 자리는 이미 없다. */
-    await user.click(screen.getByRole('row', { name: t.actions.selectRow('GR-2026-900001') }));
-    await screen.findAllByText(ITEM_NAME);
+    await user.click(screen.getByRole('button', { name: t.actions.selectRow('GR-2026-900001') }));
+    await screen.findAllByText(ITEM_CODE);
 
     expect(screen.queryByRole('status', { name: t.result.label })).not.toBeInTheDocument();
   });
@@ -3656,7 +3657,7 @@ describe('SupplierReturnScreen — 전송 중 주소가 바뀌면', () => {
     await confirmSubmit(user);
     await screen.findByText(messages.httpError.forbidden);
 
-    await user.click(screen.getByRole('row', { name: t.actions.selectRow('GR-2026-900002') }));
+    await user.click(screen.getByRole('button', { name: t.actions.selectRow('GR-2026-900002') }));
 
     await waitFor(() => {
       expect(currentLocation()).toContain('gr=9002');
@@ -3664,8 +3665,8 @@ describe('SupplierReturnScreen — 전송 중 주소가 바뀌면', () => {
 
     expect(screen.queryByText(messages.httpError.forbidden)).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('row', { name: t.actions.selectRow('GR-2026-900001') }));
-    await screen.findAllByText(ITEM_NAME);
+    await user.click(screen.getByRole('button', { name: t.actions.selectRow('GR-2026-900001') }));
+    await screen.findAllByText(ITEM_CODE);
 
     /* 짝 방향 — 되돌아온 것이 실제로 그 전표다(화면이 열려 있다). */
     expect(currentLocation()).toContain('gr=9001');

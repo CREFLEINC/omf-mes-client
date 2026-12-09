@@ -316,7 +316,7 @@ describe('useItemNames · useUomOptions', () => {
         label: 'SAMPLE-ITEM-02 · 합성 자재 나',
       });
     });
-    expect(result.current.uoms.entries[0]?.label).toBe('SAMPLE-UOM-EA · 합성 낱개');
+    expect(result.current.uoms.entries[0]?.label).toBe('SAMPLE-UOM-EA');
 
     expect(urls.filter((url) => url.pathname === itemPath(9301))).toHaveLength(1);
   });

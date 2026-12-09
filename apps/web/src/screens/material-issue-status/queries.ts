@@ -1,5 +1,5 @@
 import type { ApiError, components } from '@omf-mes/api-client';
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
@@ -35,6 +35,7 @@ export const statusKeys = {
   history: (id: number) => ['material-issue-status', 'history', id] as const,
   warehouses: (plantId: number) => ['material-issue-status', 'warehouses', plantId] as const,
   locations: (locationId: number) => ['material-issue-status', 'locations', locationId] as const,
+  locationByCode: (code: string) => ['material-issue-status', 'location-code', code] as const,
 };
 
 export const usePlants = (): UseQueryResult<Plant[]> => {
@@ -187,6 +188,31 @@ export const useDestinationOptions = (locationId: number | null): UseQueryResult
       }));
     },
   });
+};
+
+/**
+ * LOT 줄 「위치」 칸의 글 — 위치 코드마다 별칭이 있으면 별칭, 없으면 코드(사용자 지시 2026-12-10). 위치 코드는 모든 창고를
+ * 통틀어 유일해서 코드 하나로 한 건을 찾는다(`locationCode` 정확 일치). 받기 전 · 못 받으면 코드 그대로다.
+ */
+export const useLocationAliases = (codes: readonly string[]): ((code: string) => string) => {
+  const { client } = useApiClient();
+  const unique = [...new Set(codes)].sort();
+  const results = useQueries({
+    queries: unique.map((code) => ({
+      queryKey: statusKeys.locationByCode(code),
+      staleTime: 5 * 60_000,
+      queryFn: async () => {
+        const list = await runRequest(() =>
+          client.GET('/mdm/locations', {
+            params: { query: { locationCode: code, includeInactive: true } },
+          }),
+        );
+        return list.items.find((item) => item.locationCode === code)?.aliasName?.trim() ?? '';
+      },
+    })),
+  });
+  const aliases = new Map(unique.map((code, index) => [code, results[index]?.data ?? '']));
+  return (code) => aliases.get(code) || code;
 };
 
 /** 수정(PUT, 본문 `versionNo`). 진행 있음이면 `lines` 만 싣는다 — 화면이 고르는 칸을 정한다. */

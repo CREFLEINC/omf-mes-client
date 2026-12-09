@@ -213,7 +213,7 @@ const WAREHOUSE_LABEL = 'SAMPLE-WH-01 · 합성 폐기창고 가';
 const OTHER_WAREHOUSE_LABEL = 'SAMPLE-WH-02 · 합성 자재창고 나';
 /* 라인 표는 품목코드 · 품목명을 두 열로 나눠 보인다(사용자 지시 2026-11-24). */
 const ITEM_NAME = '합성 자재 가';
-const UOM_LABEL = 'SAMPLE-UOM-EA · 합성 낱개';
+const UOM_LABEL = 'SAMPLE-UOM-EA';
 const LOCATION_LABEL = 'SAMPLE-LOC-01 · 합성 적치 가';
 
 /** 라인 전용 경로의 응답에만 있는 수량. 화면이 그 경로를 쓰지 않음을 **두 방향으로** 굳힌다. */
@@ -843,7 +843,7 @@ const selectReceipt = async (
   user: ReturnType<typeof userEvent.setup>,
   goodsReceiptNo: string,
 ): Promise<void> => {
-  await user.click(screen.getByRole('row', { name: t.actions.selectRow(goodsReceiptNo) }));
+  await user.click(screen.getByRole('button', { name: t.actions.selectRow(goodsReceiptNo) }));
 };
 
 const search = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
@@ -1194,7 +1194,7 @@ describe('DisposalIssueScreen — 수명 표', () => {
     const { user } = renderScreen(allRoutes(), '?gr=9001');
 
     await waitForList();
-    await user.click(screen.getByRole('row', { name: t.actions.deselectRow('GR-2026-900001') }));
+    await user.click(screen.getByRole('button', { name: t.actions.deselectRow('GR-2026-900001') }));
 
     await waitFor(() => {
       expect(currentLocation()).toBe(ROUTE);
@@ -1887,7 +1887,9 @@ describe('DisposalIssueScreen — 라인 표와 폐기 수량', () => {
     const pane = linesPane();
 
     expect(within(pane).getByText('GR-2026-900001')).toBeInTheDocument();
-    expect(within(pane).getAllByText(ITEM_NAME).length).toBeGreaterThan(0);
+    /* 줄 표는 품목코드만(품목명 열 없음 · 2026-12-10). */
+    expect(within(pane).getAllByText('SAMPLE-ITEM-01').length).toBeGreaterThan(0);
+    expect(within(pane).queryByText(ITEM_NAME)).not.toBeInTheDocument();
     expect(within(pane).getByText('SAMPLE-LOT-0001')).toBeInTheDocument();
     expect(within(pane).getAllByText(LOCATION_LABEL).length).toBeGreaterThan(0);
     expect(within(pane).getByText(t.lineTable.receiptQtyPair(100, UOM_LABEL))).toBeInTheDocument();
@@ -2155,7 +2157,7 @@ describe('DisposalIssueScreen — 줄 초안의 수명', () => {
      * 같은 전표를 풀었다 다시 고르는 것도 「대상이 바뀐 것」이다. 친 값이 있어 풀기 전에 확인 팝업을 거친다
      * (사용자 지시 2026-11-27 · #360) — [취소]면 그대로, [해제]면 풀린다.
      */
-    await user.click(screen.getByRole('row', { name: t.actions.deselectRow('GR-2026-900001') }));
+    await user.click(screen.getByRole('button', { name: t.actions.deselectRow('GR-2026-900001') }));
     const confirm = messages.common.deselectConfirm;
     await user.click(
       within(await screen.findByRole('dialog', { name: confirm.title })).getByRole('button', {
@@ -2165,7 +2167,7 @@ describe('DisposalIssueScreen — 줄 초안의 수명', () => {
     expect(currentLocation()).toBe(`${ROUTE}?gr=9001`);
     expect(qtyInput(1)).toHaveValue('5');
 
-    await user.click(screen.getByRole('row', { name: t.actions.deselectRow('GR-2026-900001') }));
+    await user.click(screen.getByRole('button', { name: t.actions.deselectRow('GR-2026-900001') }));
     await user.click(
       within(await screen.findByRole('dialog', { name: confirm.title })).getByRole('button', {
         name: confirm.confirm,
@@ -2254,7 +2256,7 @@ const selectIssue = async (
   user: ReturnType<typeof userEvent.setup>,
   goodsIssueNo: string,
 ): Promise<void> => {
-  await user.click(screen.getByRole('row', { name: t.actions.selectIssueRow(goodsIssueNo) }));
+  await user.click(screen.getByRole('button', { name: t.actions.selectIssueRow(goodsIssueNo) }));
 };
 
 const openTab = async (user: ReturnType<typeof userEvent.setup>, label: string): Promise<void> => {
@@ -3323,7 +3325,8 @@ describe('DisposalIssueScreen — 확인 창을 지나야 나간다', () => {
     expect(within(dialog).getByText('SAMPLE-ITEM-01')).toBeInTheDocument();
     expect(within(dialog).getByText(`${t.lineTable.lot} SAMPLE-LOT-0001`)).toBeInTheDocument();
     expect(within(dialog).getByText('10 SAMPLE-UOM-EA')).toBeInTheDocument();
-    expect(within(dialog).queryByText(new RegExp(UOM_LABEL))).not.toBeInTheDocument();
+    /* 단위 이름(「합성 낱개」)은 붙지 않는다. */
+    expect(within(dialog).queryByText(/합성 낱개/)).not.toBeInTheDocument();
     expect(within(dialog).getByText(t.dialog.submitEffects)).toBeInTheDocument();
   });
 
@@ -3844,7 +3847,7 @@ describe('DisposalIssueScreen — 배너와 결과의 매임', () => {
     await confirmSubmit(user);
     await screen.findByText(messages.httpError.forbidden);
 
-    await user.click(screen.getByRole('row', { name: t.actions.selectRow('GR-2026-900002') }));
+    await user.click(screen.getByRole('button', { name: t.actions.selectRow('GR-2026-900002') }));
 
     await waitFor(() => {
       expect(screen.queryByText(messages.httpError.forbidden)).not.toBeInTheDocument();
@@ -4754,7 +4757,9 @@ describe('DisposalIssueScreen — 복구 경로를 끝까지 밟은 뒤', () => 
       }),
     );
     await screen.findByText('GI-2026-950002');
-    await user.click(screen.getByRole('row', { name: t.actions.selectIssueRow('GI-2026-950002') }));
+    await user.click(
+      screen.getByRole('button', { name: t.actions.selectIssueRow('GI-2026-950002') }),
+    );
     await screen.findByRole('region', { name: t.resubmit.label });
     await user.type(screen.getByLabelText(t.formFields.submitReason), '다른 전표를 올린다');
     await user.click(resubmitButton());
@@ -5128,7 +5133,7 @@ describe('DisposalIssueScreen — 떠난 뒤 돌아왔을 때', () => {
      * 고를 수 있는 시점(행 버튼의 잠금 해제)을 기다린다. 임의 시간 대신 화면 계약을 동기화
      * 지점으로 삼아 「잠긴 버튼을 눌러 아무 일도 없었던」경쟁 조건을 만들지 않는다.
      */
-    const previousReceipt = screen.getByRole('row', {
+    const previousReceipt = screen.getByRole('button', {
       name: t.actions.selectRow('GR-2026-900001'),
     });
 
@@ -6410,12 +6415,9 @@ describe('DisposalIssueScreen — 폐기 거래처 선택지가 열리는 조건
 
     await waitForLines();
     await waitFor(() => {
-      expect(partnerBox()).toHaveAccessibleDescription(
-        expect.stringContaining(t.form.partnerEmptyNote),
-      );
+      expect(partnerBox()).toHaveTextContent(t.form.partnerEmptyPlaceholder);
     });
 
-    expect(partnerBox()).toHaveTextContent(t.form.partnerEmptyPlaceholder);
     expect(partnerBox()).not.toHaveTextContent(messages.pendingCode.placeholder);
 
     await user.click(lineCheckbox(1));

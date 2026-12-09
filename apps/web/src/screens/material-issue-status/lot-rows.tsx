@@ -33,6 +33,7 @@ export const LotRows = ({
   picking,
   qtyColumn,
   columns,
+  locationText,
 }: {
   line: MaterialIssueRequestLineView;
   /** 요청의 피킹이 시작됐다 — 그때 서버는 나가지 않은 LOT 으로 집은 LOT 만 싣는다(집음). */
@@ -40,6 +41,8 @@ export const LotRows = ({
   /** 수량을 세울 열 번호(0부터) — 출고 예정/출고 열. */
   qtyColumn: number;
   columns: number;
+  /** 위치 칸 글 — 별칭이 있으면 별칭, 없으면 코드(`useLocationAliases`). */
+  locationText: (code: string) => string;
 }) => (
   <>
     {(line.lots ?? []).map((lot) => (
@@ -51,9 +54,6 @@ export const LotRows = ({
         <td colSpan={2}>
           <span className="material-issue-status-lot-name">
             <span className="material-issue-status-code">{lot.lotNo}</span>
-            {lot.locationCode === undefined || lot.locationCode === null ? null : (
-              <span>{lot.locationCode}</span>
-            )}
             {lot.recommended ? null : (
               <Chip size="sm" status="warning">
                 {t.outside}
@@ -61,8 +61,14 @@ export const LotRows = ({
             )}
           </span>
         </td>
-        {Array.from({ length: columns - 2 }, (_, index) => {
-          const column = index + 2;
+        {/* 위치는 LOT 번호 뒤에 붙이지 않고 「위치」 칸에(사용자 지시 2026-12-10). */}
+        <td>
+          {lot.locationCode === undefined || lot.locationCode === null
+            ? ''
+            : locationText(lot.locationCode)}
+        </td>
+        {Array.from({ length: columns - 3 }, (_, index) => {
+          const column = index + 3;
           if (column === qtyColumn)
             return (
               <td key={column} data-align="end">

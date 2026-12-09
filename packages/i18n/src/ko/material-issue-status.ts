@@ -14,7 +14,7 @@ export const materialIssueStatus = {
   /** 아무것도 고르지 않았을 때 오른쪽 칸. */
   noSelection: {
     title: '출고 요청을 고르세요',
-    description: '목록에서 요청을 누르거나 「+ 출고 요청」으로 새 요청을 만드세요.',
+    description: '목록에서 요청을 선택하거나 「+ 출고 요청」으로 새 요청을 만들어 주세요.',
   },
   filters: {
     label: '조회 조건',
@@ -97,7 +97,7 @@ export const materialIssueStatus = {
   },
   empty: {
     title: '조건에 맞는 출고 요청이 없습니다',
-    description: '조건을 줄이거나 초기화한 뒤 다시 조회하세요.',
+    description: '조회 조건을 줄이거나 초기화한 뒤 다시 조회해 주세요.',
     noPlant: '조회할 공장이 없습니다.',
   },
   detail: {
@@ -107,27 +107,29 @@ export const materialIssueStatus = {
     headLabel: '요청 정보',
     planLabel: '생산계획',
     releaseFailed: (text: string): string =>
-      `배포하지 못했습니다. 원인: ${text} 원인을 고치면 다음 처리 때 다시 배포합니다.`,
+      `배포하지 못했습니다. 원인: ${text} 원인을 해결하면 자동으로 다시 배포합니다.`,
     locked:
-      '피킹이 시작돼 출고 작업일, 출발지, 입고지를 바꾸거나 취소할 수 없습니다. 요청 수량만 기출고량 이상으로 고칠 수 있습니다.',
-    legacy: '생산 창고 규칙 전에 만든 요청이라 고칠 수 없습니다.',
-    cancelled: '취소된 요청입니다. 고칠 수 없습니다.',
+      '창고에서 자재를 집기 시작해 출고 작업일, 출발 생산 창고, 입고지는 바꿀 수 없고 요청을 취소할 수도 없습니다. 요청 수량은 이미 출고한 양 이상으로만 바꿀 수 있습니다.',
+    legacy: '예전 방식으로 만든 요청이라 수정할 수 없습니다.',
+    cancelled: '취소된 요청이라 수정할 수 없습니다.',
     closed: (reason: string, picked: string): string =>
       picked === ''
-        ? `${reason}로 미출고분을 닫았습니다.`
-        : `${reason}로 미출고분을 닫았습니다. 집었지만 출고하지 않은 ${picked} 은 그대로 있습니다.`,
+        ? `${reason} 처리되어 아직 출고하지 않은 양은 더 출고하지 않습니다.`
+        : `${reason} 처리되어 아직 출고하지 않은 양은 더 출고하지 않습니다. 이미 집어 둔 자재(${picked})는 그대로 남아 있습니다.`,
     issueWorkDate: '출고 작업일',
     changeDate: '변경',
     sourceWarehouse: '출발 생산 창고',
     destination: '입고지',
     hints: {
-      WAITING: '그날 00:00 에 배포됩니다',
-      RELEASED: '미래로 미루면 대기로 돌아갑니다',
+      WAITING: '출고 작업일 0시에 자동으로 배포됩니다',
+      RELEASED: '내일 이후로 미루면 「대기」 상태로 돌아갑니다',
     } as Record<string, string>,
     lines: {
       label: '요청 품목',
       itemCode: '품목코드',
       itemName: '품목명',
+      /** LOT 줄의 위치 — 별칭이 있으면 별칭(사용자 지시 2026-12-10). */
+      location: '위치',
       requested: '요청',
       picked: '집음',
       issued: '출고',
@@ -139,7 +141,7 @@ export const materialIssueStatus = {
       shortage: '부족',
       qtyLabel: (item: string): string => `${item} 요청 수량`,
       belowIssued: (item: string, issued: string): string =>
-        `${item} 요청 수량은 기출고량(${issued})보다 적을 수 없습니다.`,
+        `${item} 요청 수량은 이미 출고한 양(${issued})보다 적게 할 수 없습니다.`,
     },
     /** 피처 021 — 생산 창고 W/O 출고 지시서(LOT 통째) 요청만. 지금 규칙 요청은 지금 표 그대로(시안 ④). */
     wholeLot: {
@@ -153,17 +155,17 @@ export const materialIssueStatus = {
       issuedChip: '출고됨',
       pickedChip: '집음',
       locked:
-        '피킹이 시작된 LOT 통째 요청은 수량을 고칠 수 없습니다. PDA 에서 집기를 모두 취소하면 고칠 수 있습니다.',
+        '창고에서 LOT 을 집기 시작해 수량을 바꿀 수 없습니다. PDA 에서 집은 LOT 을 모두 취소하면 바꿀 수 있습니다.',
       saveLocked:
-        'LOT 이 집혀 수량을 고칠 수 없습니다. PDA 에서 집기를 모두 취소한 뒤 다시 고치세요.',
+        '그 사이 창고에서 LOT 을 집어 수량을 바꿀 수 없습니다. PDA 에서 집은 LOT 을 모두 취소한 뒤 다시 바꿔 주세요.',
       completionTitle: { PICKED: '피킹 출고', UNPICKED: '피킹 없이 완료' },
       completionAction: { PICKED: '완료', UNPICKED: '확인 완료' },
       completionWorker: (name: string, device: string): string =>
         device === '' ? `작업자 ${name}` : `작업자 ${name}(${device})`,
       excessPlanned: (qty: string): string =>
-        `요청보다 ${qty} 많이 나갈 예정입니다. 남는 자재는 현장 반납, 창고 반납, 최종 마감의 사용 후 폐기로 정리합니다.`,
+        `LOT 을 통째로 내보내서 요청보다 ${qty} 더 나갈 예정입니다.`,
       excessIssued: (qty: string): string =>
-        `요청보다 ${qty} 많이 나갔습니다. 남는 자재는 현장 반납, 창고 반납, 최종 마감의 사용 후 폐기로 정리합니다.`,
+        `LOT 을 통째로 내보내서 요청보다 ${qty} 더 나갔습니다.`,
     },
     history: '이력',
     /** 상세 아래 탭(사용자 결정 2026-12-09 시안 C) — 요청 품목 | 이력 N. */
@@ -202,48 +204,49 @@ export const materialIssueStatus = {
     title: '출고 작업일 변경',
     current: (requestNo: string, date: string): string => `${requestNo}, 지금 ${date}`,
     field: '새 출고 작업일',
-    pickFirst: '날짜를 고르세요.',
+    pickFirst: '날짜를 선택해 주세요.',
     releaseNow:
-      '오늘이거나 지난 날짜라 저장하면 바로 배포됩니다(피킹 지시가 생기고 담당자에게 알림).',
+      '오늘이나 지난 날짜라 저장하면 바로 배포됩니다. 창고 담당자에게 피킹 지시와 알림이 갑니다.',
     backToWaiting: (date: string): string =>
-      `${date} 로 미루면 「대기」로 돌아가고 피킹 지시가 닫혀 현장 목록과 배지에서 빠집니다.`,
-    scheduled: (date: string): string => `${date} 00:00 에 배포됩니다.`,
+      `${date} 로 미루면 「대기」 상태로 돌아갑니다. 창고에 보낸 피킹 지시도 취소되어 창고 작업 목록에서 사라집니다.`,
+    scheduled: (date: string): string => `${date} 0시에 자동으로 배포됩니다.`,
     cancel: '취소',
     submit: '변경',
   },
   holidayDialog: {
     title: '휴일입니다',
     body: (date: string): string =>
-      `${date} 은 이 공장의 휴일입니다. 그래도 이 날을 출고 작업일로 할까요?`,
-    note: '그날 00:00 에 배포되고, 생산 창고 담당자에게 인계 작업 알림이 갑니다.',
+      `고른 날짜(${date})는 이 공장의 휴일입니다. 그래도 이 날을 출고 작업일로 할까요?`,
+    note: '그날 0시에 배포되고, 생산 창고 담당자에게 작업 알림이 갑니다.',
     back: '날짜 다시 고르기',
     submit: '그래도 변경',
   },
   cancelDialog: {
-    title: (requestNo: string): string => `${requestNo} 를 취소할까요?`,
+    title: (requestNo: string): string => `${requestNo} 요청을 취소할까요?`,
     released:
-      '배포된 요청입니다. 취소하면 피킹 지시도 닫히고 출고 예정이 풀립니다. 되돌릴 수 없습니다.',
-    waiting: '취소하면 출고 예정이 풀립니다. 되돌릴 수 없습니다.',
+      '이미 배포된 요청입니다. 취소하면 창고에 보낸 피킹 지시도 함께 취소되고, 잡아 둔 출고 예정 수량이 풀립니다. 취소한 요청은 되돌릴 수 없습니다.',
+    waiting: '취소하면 잡아 둔 출고 예정 수량이 풀립니다. 취소한 요청은 되돌릴 수 없습니다.',
     reason: '취소 사유',
     reasonPlaceholder: '예: 계획 변경',
     close: '닫기',
     submit: '요청 취소',
   },
   toast: {
-    saved: '요청을 저장했습니다. 출고 예정을 맞췄습니다',
+    saved: '요청을 저장하고 출고 예정 수량을 맞췄습니다',
     releasedNow: (date: string): string => `출고 작업일을 ${date}로 바꾸고 바로 배포했습니다`,
     dateChanged: (date: string): string => `출고 작업일을 ${date}로 바꿨습니다`,
     cancelled: (requestNo: string): string =>
-      `${requestNo} 를 취소했습니다. 출고 예정을 풀었습니다`,
+      `${requestNo} 요청을 취소하고 잡아 둔 출고 예정 수량을 풀었습니다`,
   },
   errors: {
     /** 400 `sourceWarehouseId` INVALID(서버 S9) — 이 공장의 생산 창고가 아니다. */
     sourceWarehouseInvalid:
-      '출발 생산 창고는 이 W/O 공장의 생산 창고만 고를 수 있습니다. 다시 불러온 뒤 고르세요.',
+      '출발 생산 창고는 이 W/O 공장의 생산 창고만 선택할 수 있습니다. 다시 불러온 뒤 선택해 주세요.',
     /** 400 `RANGE` — 기출고 미만 수량. */
-    belowIssued: '요청 수량은 기출고량보다 적을 수 없습니다.',
-    versionConflict: '다른 사람이 먼저 이 요청을 바꿨습니다. 다시 불러온 뒤 고치세요.',
-    stateLocked: '그 사이 피킹이 시작돼 이 변경을 저장할 수 없습니다. 다시 불러왔습니다.',
+    belowIssued: '요청 수량은 이미 출고한 양보다 적게 할 수 없습니다.',
+    versionConflict: '다른 사람이 먼저 이 요청을 수정했습니다. 다시 불러온 뒤 수정해 주세요.',
+    stateLocked:
+      '그 사이 창고에서 자재를 집기 시작해 저장하지 못했습니다. 최신 내용으로 다시 불러왔습니다.',
     reload: '다시 불러오기',
   },
 };

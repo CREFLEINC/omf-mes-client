@@ -453,10 +453,12 @@ export const MaterialIssueStatusScreen = ({ canCreate = true }: MaterialIssueSta
     />
   );
 
-  const row = (request: MaterialIssueRequestView): ReactNode => (
+  /* 줄 차례(묶음마다 1부터)로 짝수 줄에 옅은 바탕을 깐다 — 공용 표(DS Table zebra)와 같은 `data-parity`. */
+  const row = (request: MaterialIssueRequestView, index: number): ReactNode => (
     <tr
       key={request.materialIssueRequestId}
       aria-selected={request.materialIssueRequestId === selectedId}
+      data-parity={index % 2 === 0 ? 'odd' : 'even'}
     >
       <td data-align="center">
         <span className="material-issue-status-chips">
@@ -517,11 +519,12 @@ export const MaterialIssueStatusScreen = ({ canCreate = true }: MaterialIssueSta
     return (
       <>
         {/*
-         * 표는 테두리 상자 안(W/O 진행현황 · 작업계획과 같은 회색 머리줄) — 좁으면 상자 안에서 가로로 민다.
+         * 표 모양은 자재 창고 출고 목록의 공용 표와 같다(사용자 지시 2026-12-10 「목록 테이블 스타일 통일」) — 테두리 상자 없이
+         * 회색 머리줄 · 짝수 줄 옅은 바탕 · 같은 칸 여백. 생산계획별 묶음 줄 때문에 공용 표 대신 직접 그린다. 좁으면 가로로 민다.
          * 오른쪽에 상세가 서며 열을 줄였다(사용자 결정 2026-12-09): 생산일 · 입고지는 상세로. 출고 완료일은 정렬(FR-023a)이
          * 걸린 열이라 남긴다.
          */}
-        <div className="material-issue-status-box" style={listColumns.style}>
+        <div className="material-issue-status-list-box" style={listColumns.style}>
           <table
             className="material-issue-status-table is-resizable"
             aria-label={t.listTitle}

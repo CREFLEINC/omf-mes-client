@@ -196,7 +196,6 @@ export const PickedSheet = ({
   onConfirm: () => void;
 }) => {
   const groups = previewGroupsOf(preview, items);
-  const excess = groups.some((group) => group.excess > 0);
 
   return (
     <Sheet
@@ -220,7 +219,6 @@ export const PickedSheet = ({
           {group.shortage > 0 ? `, ${t.shortage(qtyText(group.shortage))}` : ''}
         </p>
       ))}
-      {excess ? <AlertBanner variant="info" title={t.leftover} /> : null}
       {dropped.map((lotNo) => (
         <p key={lotNo} className="pissue__muted">
           {t.dropped(lotNo)}

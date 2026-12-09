@@ -26,6 +26,7 @@ import {
   statusKeys,
   useCancelRequest,
   useDestinationOptions,
+  useLocationAliases,
   useRequestDetail,
   useReasonNames,
   useRequestHistory,
@@ -128,6 +129,14 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
   );
   const destinations = useDestinationOptions(
     scope === 'all' ? (request?.destinationLocationId ?? null) : null,
+  );
+  /* LOT 줄 「위치」 칸 — 위치 코드마다 별칭을 받아 별칭이 있으면 별칭을 보인다(사용자 지시 2026-12-10). */
+  const locationText = useLocationAliases(
+    (detail.data?.lines ?? []).flatMap((line) =>
+      (line.lots ?? []).flatMap((lot) =>
+        lot.locationCode === undefined || lot.locationCode === null ? [] : [lot.locationCode],
+      ),
+    ),
   );
 
   /*
@@ -366,6 +375,11 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
      * 요청 수량은 소요 전량 그대로이고, 창고가 더 내보낼 양만 이만큼 준다. 이관 받은 것이 있는 요청에만 칸을 낸다.
      */
     const showTransferredIn = lines.some((line) => (line.transferredInQty ?? 0) > 0);
+    /*
+     * 「위치」 — LOT 줄의 위치(별칭이 있으면 별칭 · 사용자 지시 2026-12-10). LOT 줄은 LOT 통째 요청에만 있어 LOT 줄이 있을 때만
+     * 칸을 낸다. 품목 줄의 위치 칸은 비운다(위치는 LOT 마다 다르다).
+     */
+    const showLocation = lines.some((line) => (line.lots ?? []).length > 0);
 
     return (
       <div className="material-issue-status-detail">
@@ -409,9 +423,10 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
               value: (
                 <>
                   <span>{formatDay(request.issueWorkDate)}</span>
+                  {/* 외곽선 없는 글자 단추 — 격자 표 줄 높이를 다른 줄과 같게(사용자 지시 2026-12-10). */}
                   {scope === 'all' && (
                     <Button
-                      variant="outlined"
+                      variant="text"
                       size="sm"
                       onClick={() => {
                         update.reset();
@@ -505,6 +520,7 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
                           <tr>
                             <th scope="col">{t.detail.lines.itemCode}</th>
                             <th scope="col">{t.detail.lines.itemName}</th>
+                            {showLocation ? <th scope="col">{t.detail.lines.location}</th> : null}
                             <th scope="col">
                               {t.detail.lines.requested}
                               {scope !== 'none' && !qtyLocked && (
@@ -541,13 +557,14 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
                         <tbody>
                           {lines.map((line) => (
                             <Fragment key={line.materialIssueRequestLineId}>
-                              <tr>
+                              <tr className="material-issue-status-line-row">
                                 <td>
                                   <span className="material-issue-status-code">
                                     {itemText(line)}
                                   </span>
                                 </td>
                                 <td>{line.itemName}</td>
+                                {showLocation ? <td /> : null}
                                 <td data-align="end">
                                   {scope === 'none' || qtyLocked ? (
                                     formatQty(line.requestedQty)
@@ -614,8 +631,10 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
                                 <LotRows
                                   line={line}
                                   picking={lines.some((each) => (each.pickedQty ?? 0) > 0)}
-                                  qtyColumn={4}
-                                  columns={8 + (showIncoming ? 1 : 0) + (showTransferredIn ? 1 : 0)}
+                                  /* 위치 칸(LOT 줄이 있으면 늘 있음) 뒤 — 품목코드 · 품목명 · 위치 · 요청 · 집음 · 출고 예정. */
+                                  qtyColumn={5}
+                                  columns={9 + (showIncoming ? 1 : 0) + (showTransferredIn ? 1 : 0)}
+                                  locationText={locationText}
                                 />
                               ) : null}
                             </Fragment>

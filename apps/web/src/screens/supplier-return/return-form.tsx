@@ -213,7 +213,8 @@ export const ReturnForm = ({
           />
         </div>
 
-        <div className="field-cell">
+        {/* 비고 바탕은 같은 양식의 선택 칸과 같은 색(사용자 지시 2026-12-10) — app.css `.supplier-return-remarks`. */}
+        <div className="field-cell supplier-return-remarks">
           <TextField
             fullWidth
             label={t.fields.remarks}
