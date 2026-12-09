@@ -7,6 +7,7 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
   record: {
     shipped: 'Chuyển tồn kho - xuất đi',
     arrived: 'Chuyển tồn kho - đã đến',
+    moved: 'Chuyển vị trí tồn kho',
   },
   unfinished: {
     legend: 'Lượt chuyển còn chờ đến nơi',
@@ -78,7 +79,21 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
     notFound: (code: string) => `Vị trí ${code} chưa được đăng ký`,
     otherWarehouse: (warehouse: string) => `Không phải vị trí của ${warehouse}`,
     picked: (place: string) => `Vị trí đến ${place}`,
-    sameWarehouse: 'Chuyển vị trí trong cùng một kho hiện chưa làm được ở màn hình này.',
+  },
+  move: {
+    scanPrompt: 'Hãy quét nhãn LOT vật tư hoặc nhãn vị trí đến',
+    placeLabel: 'Vị trí đến',
+    placeEmpty: 'Hãy quét nhãn vị trí',
+    picked: (place: string) => `Đã chọn vị trí đến ${place}`,
+    submit: (count: number) => (count === 0 ? 'Chuyển vị trí' : `Chuyển vị trí (${String(count)})`),
+    otherWarehouse: 'Vị trí thuộc kho khác',
+    otherWarehouseWhy: 'Khi chuyển sang kho khác, chỉ cần chọn kho đến.',
+    notStockable: 'Không thể đặt vật tư tại vị trí này',
+    notStockableWhy: 'Hãy quét nhãn của vị trí dùng để đặt vật tư.',
+    samePlace: (no: number) => `Vật tư đã ở vị trí này (No ${String(no)})`,
+    unknownStatus: (no: number) =>
+      `Không xác định được trạng thái tồn kho của vật tư (No ${String(no)})`,
+    heldDescription: 'Sẽ gửi khi có kết nối.',
   },
   submitShip: (count: number) => (count === 0 ? 'Xuất đi' : `Xuất đi (${String(count)})`),
   submitArrive: 'Xong chuyển kho',

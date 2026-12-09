@@ -4,8 +4,8 @@
  * 반출과 도착 사이에 시간이 있다. 그 사이에 그만두거나 앱이 꺼지면 반쪽만 저장된 이동이
  * 남는데, 데이터베이스가 그것을 막지 않는다 - 화면이 되살려 보여야 한다.
  *
- * 같은 창고 안의 위치 이동은 이 슬라이스에 없다. 계약에 그것을 적을 쓰기 경로가 없다.
- * 파렛트 단위도 없다 - 단위 정책 값 목록이 아직 확정 전이다.
+ * 같은 창고 안의 위치 이동도 여기서 한다 - 도착 창고로 자재가 있는 창고를 선택하고 도착 위치 라벨을 스캔한다.
+ * 파렛트 단위는 없다 - 단위 정책 값 목록이 아직 확정 전이다.
  */
 export const stockTransfer = {
   title: '재고 이동',
@@ -13,6 +13,7 @@ export const stockTransfer = {
   record: {
     shipped: '재고 이동 반출',
     arrived: '재고 이동 도착',
+    moved: '재고 위치 이동',
   },
   /** 반출과 도착 사이에 남은 것. 진입에서 먼저 보이지 않으면 같은 물건을 또 반출한다. */
   unfinished: {
@@ -112,8 +113,27 @@ export const stockTransfer = {
     otherWarehouse: (warehouse: string) => `${warehouse}의 위치가 아닙니다`,
     /** 위치를 나눈 창고는 스캔한 위치 코드, 나누지 않은 창고는 「창고 전체」. */
     picked: (place: string) => `도착 위치 ${place}`,
-    /** 같은 창고 안 이동은 이 슬라이스에 없다. 계약에 적을 자리가 없다. */
-    sameWarehouse: '같은 창고 안의 위치 이동은 아직 이 화면에서 할 수 없습니다',
+  },
+  /**
+   * 같은 창고 안 위치 이동 — 도착 창고로 자재가 있는 창고를 선택하면 스캔 칸이 위치 라벨도 받는다. 받는 쪽이 따로 없어
+   * 반출과 도착으로 나뉘지 않고 한 번에 끝난다.
+   */
+  move: {
+    scanPrompt: '자재 LOT 또는 도착 위치 라벨을 스캔해 주세요',
+    placeLabel: '도착 위치',
+    placeEmpty: '위치 라벨을 스캔해 주세요',
+    /** 위치 라벨을 읽은 결과 알림. */
+    picked: (place: string) => `${place} 위치가 도착 위치로 선택되었습니다`,
+    submit: (count: number) => (count === 0 ? '위치 이동' : `위치 이동 (${String(count)}건)`),
+    /** 자재가 있는 창고가 아닌 창고의 위치 — 다른 창고로 보낼 때는 위치를 받는 쪽이 정한다(QC 2026-12-09). */
+    otherWarehouse: '다른 창고의 위치입니다',
+    otherWarehouseWhy: '다른 창고로 보낼 때는 도착 창고만 선택해 주세요.',
+    /** 하위 위치가 있는 위치(구역 등)와 적치 대기 위치에는 재고를 둘 수 없다. */
+    notStockable: '자재를 둘 수 없는 위치입니다',
+    notStockableWhy: '자재를 두는 위치의 라벨을 스캔해 주세요.',
+    samePlace: (no: number) => `이미 이 위치에 있는 자재입니다 (No ${String(no)})`,
+    unknownStatus: (no: number) => `재고 상태를 확인할 수 없는 자재입니다 (No ${String(no)})`,
+    heldDescription: '연결되면 전송됩니다.',
   },
   /** 바닥 단추 — 담은 자재 수를 함께(시안 A 「반출 (3건)」). */
   submitShip: (count: number) => (count === 0 ? '반출' : `반출 (${String(count)}건)`),

@@ -13,6 +13,8 @@ export type StockTransferCreate = components['schemas']['StockTransferCreate'];
 export type StockTransferLine = components['schemas']['StockTransferLine'];
 export type StockTransferLineUpsert = components['schemas']['StockTransferLineUpsert'];
 export type StockTransferArrive = components['schemas']['StockTransferArrive'];
+export type LocationMoveCreate = components['schemas']['LocationMoveCreate'];
+export type LocationMoveLine = components['schemas']['LocationMoveLine'];
 
 /**
  * 담는 경로의 이름.
@@ -22,6 +24,8 @@ export type StockTransferArrive = components['schemas']['StockTransferArrive'];
  */
 export const SHIP_LABEL = messages.stockTransfer.record.shipped;
 export const ARRIVE_LABEL = messages.stockTransfer.record.arrived;
+/** 같은 창고 안 위치 이동 — 반출 · 도착으로 나뉘지 않고 한 번에 끝난다. */
+export const MOVE_LABEL = messages.stockTransfer.record.moved;
 
 /** 계약이 여는 두 유형. 불량 반출도 이동이고 도착지가 불량창고일 뿐이다. */
 export const NORMAL = 'NORMAL';
@@ -47,6 +51,12 @@ export interface DraftLine {
   businessUnitId: number;
   onHandQty: number;
   held: boolean;
+  /**
+   * 이 재고의 품질 · 재고 상태. 같은 창고 안 위치 이동은 상태를 바꾸지 않고 그대로 싣는다(창고 이동은 싣지 않는다).
+   * 잔고가 주지 않으면 null — 그 줄로는 위치 이동을 만들지 않는다.
+   */
+  qualityStatusCode?: string | null;
+  inventoryStatusCode?: string | null;
   qty: string;
 }
 
@@ -63,6 +73,7 @@ export interface BalanceRow {
   warehouseId?: number | null;
   businessUnitId?: number | null;
   inventoryStatusCode?: string | null;
+  qualityStatusCode?: string | null;
 }
 
 /**
@@ -198,6 +209,47 @@ export const canShip = (lines: DraftLine[], hasWorker: boolean, queuedShips: num
   return entered.length > 0 && entered.every((line) => qtyProblemOf(line) === null);
 };
 
+/** 위치 이동에 싣는 상태를 아는 줄인가. */
+const hasStatus = (line: DraftLine): boolean =>
+  typeof line.qualityStatusCode === 'string' && typeof line.inventoryStatusCode === 'string';
+
+export type MoveProblem = 'samePlace' | 'unknownStatus';
+
+/**
+ * 이 위치로 옮길 수 없는 까닭 — 없으면 null.
+ *
+ * 이미 그 위치에 있는 재고는 옮길 것이 없다(서버도 출발 = 도착을 받지 않는다). 상태를 모르는 줄은 어느 재고를
+ * 옮기는지 적을 수 없다.
+ */
+export const moveProblemOf = (
+  lines: DraftLine[],
+  toLocationId: number,
+): { kind: MoveProblem; at: number } | null => {
+  const entered = filled(lines);
+  const same = entered.findIndex((line) => line.fromLocationId === toLocationId);
+
+  if (same !== -1) {
+    return { kind: 'samePlace', at: lines.indexOf(entered[same] as DraftLine) };
+  }
+
+  const unknown = entered.findIndex((line) => !hasStatus(line));
+
+  return unknown === -1
+    ? null
+    : { kind: 'unknownStatus', at: lines.indexOf(entered[unknown] as DraftLine) };
+};
+
+/** 같은 창고 안 위치 이동을 보낼 수 있는가 — 반출 조건에 도착 위치가 더해진다. */
+export const canMove = (
+  lines: DraftLine[],
+  toLocationId: number | null,
+  hasWorker: boolean,
+  queued: number,
+): boolean =>
+  toLocationId !== null &&
+  canShip(lines, hasWorker, queued) &&
+  moveProblemOf(lines, toLocationId) === null;
+
 /**
  * 이 이동을 이 단말이 이미 반출해 큐에 담아 두었는가.
  *
@@ -226,8 +278,8 @@ export const canArrive = (
 /**
  * 같은 창고 안의 이동인가.
  *
- * 이동 헤더가 창고 간만 받는다. 같은 창고 안은 수불에 직접 적어야 하는데 계약에 그 쓰기
- * 경로가 없어, 이 슬라이스는 받지 않고 그 사실을 말한다.
+ * 창고 이동 헤더는 창고 간만 받는다. 같은 창고 안은 반출 · 도착으로 나누지 않고 위치 이동
+ * (`POST /logistics/location-moves`)으로 한 번에 적는다.
  */
 export const isSameWarehouse = (fromWarehouseId: number, toWarehouseId: number): boolean =>
   fromWarehouseId === toWarehouseId;
@@ -295,6 +347,51 @@ export const toShipDraft = (
     path: '/logistics/stock-transfers',
     body,
     occurredAt: now.toISOString(),
+    confirmation: 'pending',
+  };
+};
+
+/**
+ * 같은 창고 안 위치 이동을 만든다.
+ *
+ * 반출 · 도착으로 나뉘지 않는다 - 받는 쪽이 따로 없어 한 번에 끝난다. 품질 · 재고 상태는 바꾸지 않고 그대로 싣는다.
+ */
+export const toMoveDraft = (
+  warehouseId: number,
+  to: { locationId: number; locationCode: string },
+  lines: DraftLine[],
+  now: Date,
+  workerNo: string,
+): OutboxDraft => {
+  const body: LocationMoveCreate = {
+    warehouseId,
+    /* 오프라인에서 늦게 닿아도 언제 한 일인지가 남아야 수불이 그날로 선다. */
+    businessDate: now.toISOString().slice(0, 10),
+    occurredAt: now.toISOString(),
+    lines: filled(lines).map((line): LocationMoveLine => ({
+      lotId: line.lotId,
+      fromLocationId: line.fromLocationId,
+      toLocationId: to.locationId,
+      qualityStatusCode: line.qualityStatusCode ?? '',
+      inventoryStatusCode: line.inventoryStatusCode ?? '',
+      qty: Number(line.qty.trim()),
+    })),
+  };
+
+  return {
+    label: MOVE_LABEL,
+    summary: joinSummary(
+      summaryOfNames(filled(lines).map((line) => line.lotNo)),
+      '→',
+      to.locationCode,
+    ),
+    workerNo,
+    idempotencyKey: createIdempotencyKey(),
+    method: 'POST',
+    path: '/logistics/location-moves',
+    body,
+    occurredAt: now.toISOString(),
+    /* 실물이 움직이는 쓰기다 — 서버가 받아야 옮긴 것이다. */
     confirmation: 'pending',
   };
 };
