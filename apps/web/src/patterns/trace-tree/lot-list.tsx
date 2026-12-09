@@ -71,12 +71,15 @@ export const TraceLotList = ({
   const sourceOf = (entry: ListEntry): string | null =>
     entry.source === null || entry.source.label === entry.row.lot.lotNo ? null : entry.source.label;
   const hasSource = mode === 'SCAN' && entries.some((entry) => sourceOf(entry) !== null);
-  /* 한 칸에 값 하나 — LOT 번호 · 품목코드 · 품목명 · 상대를 따로 둔다(사용자 지시 2026-12-08). 길면 글자를 줄인다. */
+  /*
+   * 한 칸에 값 하나 — LOT 번호 · 품목코드 · 품목명 · 상대를 따로 둔다(사용자 지시 2026-12-08). 기본 폭은 흔한 값이 글자를 줄이지
+   * 않고 다 보이는 폭이다(「목록 글자 잘림」 사용자 지시 2026-12-09) — 칸이 좁으면 표가 옆으로 구른다. 더 길면 글자를 줄인다.
+   */
   const columns: Column<ListEntry>[] = [
     {
       key: 'lotNo',
       header: t.list.columns.lotNo,
-      width: '230px',
+      width: direction === 'BACKWARD' ? '270px' : '300px',
       render: (entry) => <TraceText text={entry.row.lot.lotNo} mono />,
     },
     ...(hasSource
@@ -99,19 +102,19 @@ export const TraceLotList = ({
     {
       key: 'itemCode',
       header: t.list.columns.itemCode,
-      width: '120px',
+      width: '160px',
       render: (entry) => <TraceText text={entry.row.item.code} />,
     },
     {
       key: 'itemName',
       header: t.list.columns.itemName,
-      width: '160px',
+      width: '260px',
       render: (entry) => <TraceText text={entry.row.item.name} />,
     },
     {
       key: 'partner',
       header: words.partner,
-      width: '110px',
+      width: '200px',
       render: (entry) => <TraceText text={entry.row.partner?.name ?? ''} />,
     },
     {
@@ -149,7 +152,7 @@ export const TraceLotList = ({
       ),
     },
   ];
-  const resizable = useColumnWidths(`omf-mes:trace-tree:list:${direction}:${mode}:v2`, columns, {
+  const resizable = useColumnWidths(`omf-mes:trace-tree:list:${direction}:${mode}:v3`, columns, {
     fitContent: true,
   });
 

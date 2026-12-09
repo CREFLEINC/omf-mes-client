@@ -58,7 +58,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     endTitle: 'LOT nguyên vật liệu đã đưa vào',
     endEmpty: 'Không có ghi nhận đưa vật tư vào',
     endNote:
-      'Bán thành phẩm là công đoạn trung gian nên không hiện ở đây. LOT tách hiển thị nhập hàng và nhà cung cấp của LOT gốc. LOT nguyên vật liệu đưa vào hai W/O thì mỗi W/O một dòng.',
+      'Bán thành phẩm là công đoạn trung gian nên không hiện ở đây. LOT tách hiển thị nhà cung cấp và ngày nhập hàng của LOT gốc. LOT nguyên vật liệu đưa vào hai W/O thì mỗi W/O một dòng.',
     forbidden: 'Hãy đề nghị quản trị viên cấp quyền «Truy vết ngược theo sản phẩm».',
   },
   filterPane: 'Điều kiện tra cứu',
@@ -221,6 +221,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     cycle: 'Tham chiếu vòng — dừng mở rộng',
     located: 'LOT cuối đã chọn',
     openLot: (lotNo: string): string => `Thêm ${lotNo} vào danh sách và mở`,
+    openOther: (lotNo: string, where: string): string => `${lotNo}: ${where}`,
     consumed: (qty: string): string => `Đưa vào ${qty}`,
     produced: (qty: string): string => `Sản lượng ${qty}`,
     received: (date: string): string => `${date} nhập hàng`,

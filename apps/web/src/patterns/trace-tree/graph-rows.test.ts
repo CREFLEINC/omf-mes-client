@@ -160,6 +160,32 @@ describe('계보 줄 만들기(graph → rows)', () => {
     expect(lineage.all.map((line) => line.stage)).toEqual(['SEPARATED_LOT', 'SEPARATED_ORIGIN']);
   });
 
+  it('2026-12-09 입하 LOT 과 부분 출고 분할의 원래 LOT 은 계보 줄로 펴지 않는다(분리의 원래 LOT 은 편다)', () => {
+    const split = graph(
+      'L:9',
+      [
+        lot(9),
+        wo(1),
+        { ...lot(21, 'SPLIT_LOT'), lot: { ...lot(21).lot, lotTypeCode: 'MATERIAL' } },
+        lot(20, 'MATERIAL_LOT'),
+        { nodeKey: 'I:1', kind: 'INBOUND_LOT' },
+        lot(22, 'MATERIAL_LOT'),
+        { nodeKey: 'I:2', kind: 'INBOUND_LOT' },
+      ],
+      [
+        edge('L:9', 'W:1', 'PRODUCED_BY'),
+        edge('W:1', 'L:21', 'CONSUMED'),
+        edge('L:21', 'L:20', 'SPLIT_FROM'),
+        edge('L:20', 'I:1', 'RECEIVED_FROM'),
+        edge('W:1', 'L:22', 'CONSUMED'),
+        edge('L:22', 'I:2', 'RECEIVED_FROM'),
+      ],
+    );
+    const lineage = buildLineage(split);
+    expect(lineage.all.map((line) => line.nodeKey)).toEqual(['L:9', 'W:1', 'L:21', 'L:22']);
+    expect(lineage.all.find((line) => line.nodeKey === 'L:21')?.children).toEqual([]);
+  });
+
   it('경계-여러 길 같은 LOT 에 두 길로 닿으면 두 번째부터 「중복 — 위와 같음」이고 아래를 펴지 않는다', () => {
     const twoWays = graph(
       'L:1',

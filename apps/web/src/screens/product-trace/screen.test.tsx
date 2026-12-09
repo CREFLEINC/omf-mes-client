@@ -92,12 +92,15 @@ describe('W-02-14 제품 기준 역추적', () => {
     await user.type(scanBox(), `${P3.lot.lotNo}{Enter}`);
     await waitFor(() => expect(search().get('lot')).toBe(String(P3.lot.lotId)));
     const tree = await within(detail()).findByRole('table', { name: t.tree.caption });
-    expect(within(tree).getByText('IL-1')).toBeInTheDocument();
+    /* 입하 LOT 은 계보 줄로도, 끝 표 칸으로도 보이지 않는다(사용자 지시 2026-12-09). */
+    expect(within(tree).queryByText('IL-1')).toBeNull();
+    expect(within(tree).queryByText(t.tree.stages.INBOUND_LOT)).toBeNull();
     const end = within(detail()).getByRole('table', { name: t.product.endTitle });
-    /* 한 칸에 값 하나 — 공급사 · 공급사 LOT · 입하 LOT · 입하일이 따로(사용자 지시 2026-12-08) */
+    /* 한 칸에 값 하나 — 공급사 · 공급사 LOT · 입하일이 따로(사용자 지시 2026-12-08) */
     expect(within(end).getByText('공급사 S')).toBeInTheDocument();
     expect(within(end).getByText('SUP-A')).toBeInTheDocument();
-    expect(within(end).getByText('IL-1')).toBeInTheDocument();
+    expect(within(end).queryByText('IL-1')).toBeNull();
+    expect(within(end).queryByRole('columnheader', { name: t.end.backward.inboundLot })).toBeNull();
     expect(within(end).getByText(/^(2026-)?11-01$/)).toBeInTheDocument();
     expect(within(end).getByText('합격')).toBeInTheDocument();
     expect(within(detail()).getByText(/SH-SYN-0001/)).toBeInTheDocument();
@@ -143,6 +146,22 @@ describe('W-02-14 제품 기준 역추적', () => {
     expect(await screen.findByText(t.product.otherTitle)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.product.otherOpen })).toBeInTheDocument();
     expect(listRows()).toHaveLength(2);
+  });
+
+  it('계보의 자재 LOT 번호를 누르면 알림 없이 자재 기준 생산 추적에서 그 LOT 을 연다(2026-12-09)', async () => {
+    const { user } = setup(`/production/product-trace?lot=${String(P3.lot.lotId)}`);
+    const tree = await within(detail()).findByRole('table', { name: t.tree.caption });
+    await user.click(
+      within(tree).getByRole('button', {
+        name: new RegExp(`^${A.lot.lotNo.replace(/[|]/g, '\\|')}`),
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('location').textContent).toBe(
+        `/production/material-trace?lot=${String(A.lot.lotId)}`,
+      ),
+    );
+    expect(screen.queryByText(t.product.otherTitle)).toBeNull();
   });
 
   it('US4-1 시리얼로 들어온 줄은 내보낼 때 시리얼을 함께 보낸다', async () => {

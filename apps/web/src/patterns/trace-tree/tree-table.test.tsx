@@ -57,8 +57,9 @@ const renderTree = (graph: TraceGraph) => {
       lineage={lineage}
       view={firstView(lineage)}
       onViewChange={() => undefined}
-      onOpenLot={() => undefined}
+      lotAction={() => null}
       names={names}
+      widthKey="test:lineage"
     />,
   );
 };
@@ -181,8 +182,9 @@ describe('계보 펼치기 · 접기 한 단추 · 창고 칸(사용자 지시 2
         lineage={lineage}
         view={view}
         onViewChange={setView}
-        onOpenLot={() => undefined}
+        lotAction={() => null}
         names={names}
+        widthKey="test:lineage"
       />
     );
   };

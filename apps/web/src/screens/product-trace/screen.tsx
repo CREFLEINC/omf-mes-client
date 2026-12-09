@@ -105,8 +105,8 @@ const Summary = ({ tree, names, entry, stageOf }: TraceDetailContext) => {
 };
 
 /**
- * 투입 원자재 LOT 칸 — 한 칸에 값 하나(사용자 지시 2026-12-08): 자재 LOT · 품목코드 · 품목명 · 공급사 · 공급사 LOT · 입하 LOT ·
- * 입하일 · IQC · 투입 W/O · 투입량.
+ * 투입 원자재 LOT 칸 — 한 칸에 값 하나(사용자 지시 2026-12-08): 자재 LOT · 품목코드 · 품목명 · 공급사 · 공급사 LOT · 입하일 ·
+ * IQC · 투입 W/O · 투입량. 입하 LOT 칸은 뺐다(사용자 지시 2026-12-09). 기본 폭은 흔한 값이 줄이지 않고 다 보이는 폭이다.
  */
 const columns = (iqcName: (code: string) => string): Column<BackwardEndRow>[] => {
   const c = t.end.backward;
@@ -114,44 +114,38 @@ const columns = (iqcName: (code: string) => string): Column<BackwardEndRow>[] =>
     {
       key: 'lotNo',
       header: c.lotNo,
-      width: '230px',
+      width: '300px',
       render: (row) => <TraceText text={row.lot.lotNo} mono />,
     },
     {
       key: 'itemCode',
       header: c.itemCode,
-      width: '120px',
+      width: '160px',
       render: (row) => <TraceText text={row.item.code} />,
     },
     {
       key: 'itemName',
       header: c.itemName,
-      width: '160px',
+      width: '260px',
       render: (row) => <TraceText text={row.item.name} />,
     },
     {
       key: 'supplier',
       header: c.supplier,
-      width: '120px',
+      width: '200px',
       render: (row) => <TraceText text={row.supplier?.name ?? ''} />,
     },
     {
       key: 'supplierLot',
       header: c.supplierLot,
-      width: '120px',
+      width: '150px',
       render: (row) => <TraceText text={row.supplierLotNo ?? ''} mono />,
-    },
-    {
-      key: 'inboundLot',
-      header: c.inboundLot,
-      width: '130px',
-      render: (row) => <TraceText text={row.inboundLot?.inboundLotNo ?? ''} mono />,
     },
     {
       key: 'receivedAt',
       header: c.receivedAt,
       align: 'center',
-      width: '80px',
+      width: '90px',
       render: (row) =>
         row.inboundLot === null ? '' : shortDateTime(row.inboundLot.receivedDate, true),
     },
@@ -174,13 +168,13 @@ const columns = (iqcName: (code: string) => string): Column<BackwardEndRow>[] =>
     {
       key: 'workOrder',
       header: c.workOrder,
-      width: '130px',
+      width: '170px',
       render: (row) => <TraceText text={row.workOrder.workOrderNo} mono />,
     },
     {
       key: 'qty',
       header: c.qty,
-      width: '96px',
+      width: '120px',
       align: 'end',
       render: (row) =>
         row.consumedQty === null ? (
@@ -207,7 +201,7 @@ const EndRows = ({ tree, names, activeEnd, onLocate, partial }: TraceDetailConte
       note={t.product.endNote}
       blockedNote={hasNotFinalized(tree) ? t.end.notFinalizedBackward : null}
       partial={partial}
-      widthKey="omf-mes:product-trace:end:v2"
+      widthKey="omf-mes:product-trace:end:v3"
     />
   );
 };
