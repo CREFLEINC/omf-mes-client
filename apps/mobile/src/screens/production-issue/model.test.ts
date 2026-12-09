@@ -11,6 +11,7 @@ import {
   isBlockedOffline,
   itemRowsOf,
   listScopeOf,
+  pickedItemCountOf,
   pickedLotsOf,
   pickRejectionText,
   previewGroupsOf,
@@ -222,6 +223,20 @@ describe('M-01-16 자재 요약', () => {
   it('수량은 천 단위 쉼표와 단위', () => {
     expect(qtyText(1000, 'EA')).toBe('1,000 EA');
     expect(qtyText(12.5)).toBe('12.5');
+  });
+});
+
+describe('M-01-16 작업 카드 완료 수', () => {
+  it('다 피킹한 자재만 센다 — 집을 LOT 이 없는 자재는 fullyPicked 가 참이어도 완료가 아니다', () => {
+    expect(pickedItemCountOf([item(), PAD])).toBe(0);
+    expect(pickedItemCountOf([item({ fullyPicked: true }), PAD])).toBe(1);
+    expect(pickedItemCountOf([item({ fullyPicked: true, noLotLeft: true })])).toBe(0);
+    expect(
+      pickedItemCountOf([
+        item({ fullyPicked: true }),
+        { ...PAD, fullyPicked: true, noLotLeft: true },
+      ]),
+    ).toBe(1);
   });
 });
 

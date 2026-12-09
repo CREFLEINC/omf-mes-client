@@ -157,6 +157,13 @@ export const recommendedLotsOf = (
   );
 };
 
+/**
+ * 작업 카드 「n/N 완료」의 n — 다 피킹한 자재 수. 집을 LOT 이 없는 자재(`noLotLeft`)는 서버가 `fullyPicked` 도 참으로 주지만
+ * 피킹한 것이 아니라 막힌 것이라 세지 않는다(계약: 참이면 화면은 「다 집음」 대신 「집을 LOT 없음」).
+ */
+export const pickedItemCountOf = (items: readonly WholeLotItem[]): number =>
+  items.filter((each) => each.fullyPicked && !each.noLotLeft).length;
+
 /* ── 출고 완료 단추 ────────────────────────────────────────── */
 
 /**
