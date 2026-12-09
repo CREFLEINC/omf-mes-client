@@ -6,7 +6,7 @@ import type { Translated } from './translated';
  * 보유 수량을 못 구한 줄은 「확인하지 못함」이라 적고 그 줄을 막지 않는다.
  */
 export const supplierReturn: Translated<typeof ko.supplierReturn> = {
-  title: 'Xử lý trả hàng nhà cung cấp',
+  title: 'Trả hàng nhà cung cấp',
   breadcrumbRoot: 'Mua / vật tư',
   panes: {
     filter: 'Điều kiện tra cứu',

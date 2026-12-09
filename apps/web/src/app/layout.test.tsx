@@ -401,20 +401,29 @@ describe('AppLayout', () => {
    * 출고 관리 — 셋 다 **출고 전표를 만든다**: 생산으로 내보내고(자재 불출 W-02-10) · 공급사로
    * 되돌려 보내고(반품 W-01-05) · 못 쓰게 된 것을 장부에서 덜어낸다(폐기 W-01-06).
    */
-  it('출고 관리 탭 막대가 자재 불출 요청 → 공급사 반품 처리 → 폐기 품의·기타출고 차례다', () => {
+  it('출고 관리 탭 막대가 생산 창고 출고 → 자재 창고 출고 → 자동 보충 설정 → 공급사 반품 → 폐기 및 기타출고 차례다', () => {
     renderLayout('본문 내용', { route: '/logistics/disposal-issue' });
 
     const tabs = screen.getByRole('navigation', { name: '출고 관리' });
 
-    expect(within(tabs).getByRole('link', { name: '공급사 반품 처리' })).toHaveAttribute(
+    /* 앞 두 탭은 자재가 나가는 창고 이름이다(사용자 결정 2026-12-09). */
+    expect(within(tabs).getByRole('link', { name: '생산 창고 출고' })).toHaveAttribute(
+      'href',
+      '/production/material-issue-requests',
+    );
+    expect(within(tabs).getByRole('link', { name: '자재 창고 출고' })).toHaveAttribute(
+      'href',
+      '/production/warehouse-replenishment',
+    );
+    expect(within(tabs).getByRole('link', { name: '공급사 반품' })).toHaveAttribute(
       'href',
       '/logistics/supplier-return',
     );
-    expect(within(tabs).getByRole('link', { name: '폐기 품의·기타출고' })).toHaveAttribute(
+    expect(within(tabs).getByRole('link', { name: '폐기 및 기타출고' })).toHaveAttribute(
       'href',
       '/logistics/disposal-issue',
     );
-    /* 「출고 요청」 — 추가 출고 요청(W-02-10)과 출고 요청 현황(W-02-11)을 한 탭으로 합쳤다(사용자 결정 2026-12-09). */
+    /* 「생산 창고 출고」 — 추가 출고 요청(W-02-10)과 출고 요청 현황(W-02-11)을 한 탭으로 합쳤다(사용자 결정 2026-12-09). */
     expect(hubTabHrefs('출고 관리')).toEqual([
       '/production/material-issue-requests',
       '/production/warehouse-replenishment',
@@ -456,8 +465,9 @@ describe('AppLayout', () => {
     );
     const first = within(tabs).getAllByRole('link')[0];
 
-    /* 「추가 출고 요청」 · 「출고 요청 현황」을 한 탭 「출고 요청」으로 합쳤다(사용자 결정 2026-12-09). */
-    expect(first).toHaveTextContent(/^출고 요청$/);
+    /* 「추가 출고 요청」 · 「출고 요청 현황」을 한 탭으로 합치고 이름을 나가는 창고로 바꿨다(사용자 결정 2026-12-09). */
+    expect(first).toHaveTextContent(/^생산 창고 출고$/);
+    expect(within(tabs).queryByRole('link', { name: '출고 요청' })).toBeNull();
     expect(within(tabs).queryByRole('link', { name: '출고 요청 현황' })).toBeNull();
     expect(first).toHaveAttribute('href', '/production/material-issue-requests');
     expect(first).toHaveAttribute('aria-current', 'page');
@@ -1505,20 +1515,20 @@ describe('AppLayout — 화면 검색', () => {
 
     await user.type(searchBox(), '출고');
 
-    expect(within(navSidebar()).getByRole('link', { name: '폐기 품의·기타출고' })).toHaveAttribute(
+    expect(within(navSidebar()).getByRole('link', { name: '폐기 및 기타출고' })).toHaveAttribute(
       'href',
       '/logistics/disposal-issue',
     );
     expect(visibleLinkNames()).not.toContainEqual(expect.stringContaining('출고 관리'));
   });
 
-  /** 첫 탭도 이름이 걸리면 따로 선다 — 「출고」에 「출고 요청」(omf-all-around#387). */
+  /** 첫 탭도 이름이 걸리면 따로 선다 — 「출고」에 「생산 창고 출고」(omf-all-around#387). */
   it('묶음 이름이 걸려도 이름이 걸린 첫 탭이 따로 선다', async () => {
     const { user } = renderLayout('본문 내용', { expandGroups: false });
 
     await user.type(searchBox(), '출고');
 
-    expect(within(navSidebar()).getByRole('link', { name: '출고 요청' })).toHaveAttribute(
+    expect(within(navSidebar()).getByRole('link', { name: '생산 창고 출고' })).toHaveAttribute(
       'href',
       '/production/material-issue-requests',
     );
@@ -2208,7 +2218,7 @@ describe('AppLayout — 탭 묶음 검색', () => {
   });
 
   /*
-   * 「폐기」를 치면 출고 관리의 「폐기 품의·기타출고」 탭, 반품·클레임의 「재작업/폐기 판정 의뢰」 탭이 각자 제 이름으로
+   * 「폐기」를 치면 출고 관리의 「폐기 및 기타출고」 탭, 반품·클레임의 「재작업/폐기 판정 의뢰」 탭이 각자 제 이름으로
    * 선다(omf-all-around#465 — 묶음 이름은 붙이지 않는다. 어느 묶음인지는 그 줄이 선 섹션이 말한다).
    * 두 재고 관리의 「폐기 처리」 탭은 없앴다(omf-all-around#395 — 현황 관리의 [일괄 폐기] · 「폐기」 탭으로 옮김).
    */
@@ -2217,7 +2227,7 @@ describe('AppLayout — 탭 묶음 검색', () => {
 
     await user.type(searchBox(), '폐기');
 
-    expect(within(navSidebar()).getByRole('link', { name: '폐기 품의·기타출고' })).toHaveAttribute(
+    expect(within(navSidebar()).getByRole('link', { name: '폐기 및 기타출고' })).toHaveAttribute(
       'href',
       '/logistics/disposal-issue',
     );

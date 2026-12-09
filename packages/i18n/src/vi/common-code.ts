@@ -305,7 +305,7 @@ export const commonCode: Translated<typeof ko.commonCode> = {
         'Có thể chọn làm khách hàng ở Đăng ký nhập hàng trả lại·khiếu nại và Tra cứu lịch sử sản xuất LOT.',
       supplier: 'Có thể chọn làm nhà cung cấp ở Tra cứu lịch sử sản xuất LOT.',
       disposal:
-        'Có thể chọn làm đơn vị xử lý hủy ở Phê duyệt hủy·xuất khác và Yêu cầu hủy sản phẩm.',
+        'Có thể chọn làm đơn vị xử lý hủy ở «Xuất hủy và xuất khác» và «Yêu cầu hủy sản phẩm».',
     },
     /* 통째 교체 저장에서 목록에 없는 역할은 조용히 해제되므로 감추지 않는다. */
     unknownBadge: 'Vai trò màn hình này không biết',

@@ -13,7 +13,7 @@
  * 함께 밝힌다 — 막는 쪽이 더 안전해 보이지만 LOT이 많은 창고에서 정당한 반품을 영영 막는다.
  */
 export const supplierReturn = {
-  title: '공급사 반품 처리',
+  title: '공급사 반품',
   breadcrumbRoot: '구매 / 자재 관리',
   panes: {
     filter: '조회 조건',

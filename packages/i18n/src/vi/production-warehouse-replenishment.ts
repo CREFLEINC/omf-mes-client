@@ -5,7 +5,7 @@ import type { Translated } from './translated';
 export const productionWarehouseReplenishment: Translated<
   typeof ko.productionWarehouseReplenishment
 > = {
-  title: 'Bổ sung kho sản xuất',
+  title: 'Xuất kho vật tư',
   breadcrumb: { root: 'Mua hàng / Quản lý vật tư', parent: 'Quản lý xuất kho' },
   plant: 'Nhà máy',
   today: (date: string): string => `Hôm nay ${date}`,

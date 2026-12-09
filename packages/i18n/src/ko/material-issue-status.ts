@@ -3,8 +3,8 @@
  * 피킹 전 요청을 고치거나 취소하고, 생산 창고 부족을 본다.
  */
 export const materialIssueStatus = {
-  /* 탭 이름과 같은 글자 — 「추가 출고 요청」과 「출고 요청 현황」을 한 탭으로 합쳤다(사용자 결정 2026-12-09). */
-  title: '출고 요청',
+  /* 탭 이름과 같은 글자 — 「추가 출고 요청」과 「출고 요청 현황」을 한 탭으로 합쳤고(2026-12-09), 탭 이름은 나가는 창고로 바꿨다(같은 날). */
+  title: '생산 창고 출고',
   breadcrumb: { root: '구매 / 자재 관리', parent: '출고 관리' },
   today: (date: string): string => `오늘 ${date}`,
   /** 목록 상자 제목(입고 관리 「구매발주 목록」과 같은 자리). */
@@ -284,7 +284,7 @@ export const materialIssueStatus = {
   },
   shortage: {
     intro:
-      '위 묶음은 재고 있는 생산 창고가 없어 요청에 넣지 못한 자재(W/O 단위), 아래는 생산 창고의 가용 재고보다 출고 예정이 많은 품목입니다. 생산 창고 보충은 창고 이동으로 하고, 급하면 「보충 요청」으로 오른쪽에 출고 요청을 채워 엽니다.',
+      '위 묶음은 재고 있는 생산 창고가 없어 요청에 넣지 못한 자재(W/O 단위), 아래는 생산 창고의 가용 재고보다 출고 예정이 많은 품목입니다. 생산 창고는 「자재 창고 출고」로 채우고, 급하면 「추가 출고 요청」으로 오른쪽에 출고 요청을 채워 엽니다.',
     warehouse: '생산 창고',
     item: '품목',
     itemPlaceholder: '품목 코드 또는 이름',
@@ -302,7 +302,7 @@ export const materialIssueStatus = {
     unsourcedCount: (count: number): string => `W/O ${String(count)}건`,
     /** 묶음 제목 옆 ⓘ. */
     unsourcedNote:
-      '배포 때 어느 생산 창고에도 재고가 없어 출고 요청에 넣지 못한 자재입니다. 생산 창고를 채운 뒤 보충 요청하세요. 재고가 생겨도 자동으로 요청하지 않습니다.',
+      '배포 때 어느 생산 창고에도 재고가 없어 출고 요청에 넣지 못한 자재입니다. 「자재 창고 출고」로 생산 창고를 채운 뒤 추가 출고 요청하세요. 재고가 생겨도 자동으로 요청하지 않습니다.',
     none: '없음',
     warehouseGroup: '생산 창고별 부족',
     warehouseGroupCount: (count: number): string => `품목 ${String(count)}건`,
@@ -310,9 +310,10 @@ export const materialIssueStatus = {
       date === '' ? workOrderNo : `${workOrderNo}, 생산일 ${date}`,
     allocation: (workOrderNo: string, date: string, planned: string): string =>
       `${workOrderNo}, 출고 ${date}, 예정 ${planned}`,
-    replenish: '보충 요청 →',
-    replenishLabel: (target: string): string => `${target} 보충 요청`,
-    replenished: (requestNo: string): string => `보충 요청됨 (${requestNo})`,
+    /* 「추가 출고 요청」 — 같은 W/O 의 출고 요청을 하나 더 만든다. 「보충」은 자재 창고 출고(생산 창고 보충)와 헷갈려 뺐다(2026-12-09). */
+    replenish: '추가 출고 요청 →',
+    replenishLabel: (target: string): string => `${target} 추가 출고 요청`,
+    replenished: (requestNo: string): string => `추가 출고 요청됨 (${requestNo})`,
     /** 예정분을 가져간 이력 한 줄(screens/W-02-11.md 「부족」 보기). */
     overrideNote: (at: string, actor: string, requestNo: string, text: string): string =>
       `${at} ${actor}, ${requestNo}: ${text}`,

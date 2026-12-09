@@ -256,19 +256,23 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         labelVi: 'Quản lý xuất kho',
         tabs: [
           /*
-           * 「출고 요청」 — 「추가 출고 요청」(W-02-10)과 「출고 요청 현황」(W-02-11)을 한 탭으로 합쳤다(사용자 결정 2026-12-09).
+           * 탭 이름은 자재가 나가는 창고다(사용자 결정 2026-12-09) — W/O 자재는 생산 창고에서 라인으로, 보충은 자재 창고에서
+           * 생산 창고로 나간다. 둘 다 서버의 같은 출고 요청 문서이고 유형(WORK_ORDER · REPLENISHMENT)만 다르다.
+           * PDA 메뉴 「생산창고 출고」 · 「자재 출고·피킹」과 짝이다.
+           *
+           * 「생산 창고 출고」 — 「추가 출고 요청」(W-02-10)과 「출고 요청 현황」(W-02-11)을 한 탭으로 합쳤다(사용자 결정 2026-12-09).
            * 같은 문서를 만들고 보는 두 탭이었다. 요청 목록 · 상세 · 부족 옆 오른쪽 칸에서 새 요청을 만든다.
            */
           {
             to: '/production/material-issue-requests',
-            label: '출고 요청',
-            labelVi: 'Yêu cầu xuất kho',
+            label: '생산 창고 출고',
+            labelVi: 'Xuất kho sản xuất',
           },
-          /* W-02-12 — 생산 창고가 자재 창고에 W/O 없이 자재를 요청한다(피처 004, 시안 검토 1). */
+          /* 「자재 창고 출고」 W-02-12 생산 창고 보충 — 생산 창고가 자재 창고에 W/O 없이 자재를 요청한다(피처 004, 시안 검토 1). */
           {
             to: '/production/warehouse-replenishment',
-            label: '생산 창고 보충',
-            labelVi: 'Bổ sung kho sản xuất',
+            label: '자재 창고 출고',
+            labelVi: 'Xuất kho vật tư',
           },
           /* 생산 창고 보충의 자동 보충 실행 시각 — 관리 품목 보기 위에서 탭으로 뗐다(사용자 지시 2026-12-09). */
           {
@@ -278,13 +282,14 @@ export const NAV_GROUPS: readonly NavGroup[] = [
           },
           {
             to: '/logistics/supplier-return',
-            label: '공급사 반품 처리',
-            labelVi: 'Xử lý trả hàng nhà cung cấp',
+            label: '공급사 반품',
+            labelVi: 'Trả hàng nhà cung cấp',
           },
           {
             to: '/logistics/disposal-issue',
-            label: '폐기 품의·기타출고',
-            labelVi: 'Đề nghị hủy · xuất khác',
+            /* 두 이름은 가운뎃점 대신 「및」(사용자 지시 2026-11-27). */
+            label: '폐기 및 기타출고',
+            labelVi: 'Xuất hủy và xuất khác',
           },
         ],
       },

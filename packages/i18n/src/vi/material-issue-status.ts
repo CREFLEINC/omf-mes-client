@@ -3,7 +3,7 @@ import type { Translated } from './translated';
 
 /** W-02-11 tình trạng yêu cầu xuất kho (003). Tên màn hình trùng với tên tab. */
 export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
-  title: 'Yêu cầu xuất kho',
+  title: 'Xuất kho sản xuất',
   breadcrumb: { root: 'Mua hàng / Quản lý vật tư', parent: 'Quản lý xuất kho' },
   today: (date: string): string => `Hôm nay ${date}`,
   /** 목록 상자 제목(입고 관리 「구매발주 목록」과 같은 자리). */
@@ -260,7 +260,7 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
   },
   shortage: {
     intro:
-      'Nhóm trên là vật tư không đưa vào yêu cầu vì không có kho sản xuất còn tồn (theo W/O), bên dưới là mặt hàng có dự kiến xuất lớn hơn tồn khả dụng của kho sản xuất. Bổ sung kho sản xuất bằng chuyển kho; nếu gấp, bấm «Yêu cầu bổ sung» để mở yêu cầu xuất kho đã điền sẵn ở bên phải.',
+      'Nhóm trên là vật tư không đưa vào yêu cầu vì không có kho sản xuất còn tồn (theo W/O), bên dưới là mặt hàng có dự kiến xuất lớn hơn tồn khả dụng của kho sản xuất. Bổ sung kho sản xuất ở «Xuất kho vật tư»; nếu gấp, bấm «Yêu cầu xuất thêm» để mở yêu cầu xuất kho đã điền sẵn ở bên phải.',
     warehouse: 'Kho sản xuất',
     item: 'Mặt hàng',
     itemPlaceholder: 'Mã hoặc tên mặt hàng',
@@ -277,7 +277,7 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
     unsourcedTitle: 'Không có kho sản xuất còn tồn',
     unsourcedCount: (count: number): string => `${String(count)} W/O`,
     unsourcedNote:
-      'Vật tư không đưa vào yêu cầu xuất vì khi phát hành không kho sản xuất nào còn tồn. Hãy bổ sung kho sản xuất rồi yêu cầu bổ sung. Có tồn rồi cũng không tự yêu cầu.',
+      'Vật tư không đưa vào yêu cầu xuất vì khi phát hành không kho sản xuất nào còn tồn. Hãy bổ sung kho sản xuất ở «Xuất kho vật tư» rồi yêu cầu xuất thêm. Có tồn rồi cũng không tự yêu cầu.',
     none: 'Không có',
     warehouseGroup: 'Thiếu theo kho sản xuất',
     warehouseGroupCount: (count: number): string => `${String(count)} mặt hàng`,
@@ -285,9 +285,9 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
       date === '' ? workOrderNo : `${workOrderNo}, ngày sản xuất ${date}`,
     allocation: (workOrderNo: string, date: string, planned: string): string =>
       `${workOrderNo}, xuất ${date}, dự kiến ${planned}`,
-    replenish: 'Yêu cầu bổ sung →',
-    replenishLabel: (target: string): string => `Yêu cầu bổ sung ${target}`,
-    replenished: (requestNo: string): string => `Đã yêu cầu bổ sung (${requestNo})`,
+    replenish: 'Yêu cầu xuất thêm →',
+    replenishLabel: (target: string): string => `Yêu cầu xuất thêm ${target}`,
+    replenished: (requestNo: string): string => `Đã yêu cầu xuất thêm (${requestNo})`,
     overrideNote: (at: string, actor: string, requestNo: string, text: string): string =>
       `${at} ${actor}, ${requestNo}: ${text}`,
     empty: 'Không có mặt hàng thiếu.',

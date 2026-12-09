@@ -6,7 +6,7 @@ import type { Translated } from './translated';
  * 승인 요청 한 번에 요청 둘이 나가므로 중간 상태(전표만 생김)를 결과 구획이 정확히 말한다.
  */
 export const disposalIssue: Translated<typeof ko.disposalIssue> = {
-  title: 'Đề nghị hủy · xuất khác',
+  title: 'Xuất hủy và xuất khác',
   breadcrumbRoot: 'Mua / vật tư',
   panes: {
     filter: 'Điều kiện tra cứu',
