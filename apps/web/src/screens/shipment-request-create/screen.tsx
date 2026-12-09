@@ -8,8 +8,11 @@ import { SaveErrorBanner } from '../../patterns/master';
 import { PAGE_SIZES } from '../../patterns/page-nav';
 import { usePageSizeSearchParams } from '../../patterns/page-nav/page-size-param';
 import { useSession } from '../../patterns/session';
+import { splitCodeName } from '../../patterns/split-code-name';
 import { AssignmentFormPane } from './assignment-form-pane';
 import { EmptyFormPlaceholder } from './empty-form-placeholder';
+import { InspectionSkipDialog, type SkippedItemRow } from './inspection-skip-dialog';
+import { skippedItemRowsOf } from './inspection-skip';
 import {
   EMPTY_FILTERS,
   readFilters,
@@ -49,6 +52,7 @@ import {
   type DataScope,
   type LookupResult,
 } from './lookups';
+import { useOqcReadiness } from './oqc-readiness';
 import { PageNav } from './page-nav';
 import { toPageView } from './pagination';
 import { useSalesOrderDetail, useSalesOrderList } from './source-queries';
@@ -127,9 +131,9 @@ interface CreatedBinding {
  * 조회 조건·쪽은 주소가 소유한다. **편성 대상(`so`·`mode`)도 주소가 소유하되 조건과는 독립
  * 이다** — 조건을 바꿔도 편성 중인 대상은 사라지지 않는다(`filters.ts`의 `TARGET_KEYS` 설명).
  *
- * **되돌릴 수 없는 쓰기를 두 겹으로 막는다.** ① 전송 중 잠금 ② 성공 뒤 폼 잠금. 이 화면에는
- * 확인 창이 없다 — 계획서의 작업 슬라이스 목록에 그 부품이 없고, 검증 수준도 「보통」으로
- * 낙관적 잠금이 걸리는 상태 전이가 아닌 단순 생성이라 판정됐다.
+ * **되돌릴 수 없는 쓰기를 두 겹으로 막는다.** ① 전송 중 잠금 ② 성공 뒤 폼 잠금. 편성 확인 창은 두지 않는다 —
+ * 단순 생성이라 판정됐다. 단 **검사를 켠 품목에 OQC 기준이 없을 때만** 「출하검사 생략」을 한 번 확인받는다
+ * (사용자 결정 2026-12-09 안 B · `inspection-skip-dialog.tsx`).
  *
  * **되먹임은 대상 매임을 지난다**(`boundCreated`). 나가는 중에 사용자가 다른 지시서로
  * 옮겨 간 뒤 늦게 도착한 성공이 새 대상 위에 「편성했습니다」로 서지 않게 한다.
@@ -181,6 +185,15 @@ export const ShipmentRequestCreateScreen = () => {
 
   const items = useItemNames(
     lines.map((line) => (line.itemId === '' ? null : Number(line.itemId))),
+  );
+
+  /*
+   * 품목마다 OQC 검사 기준이 있는가(사용자 결정 2026-12-09 안 A + B) — 기준이 없으면 편성 때 서버가 검사를 생략으로 남긴다.
+   * 출하 요청일을 고르기 전에는 오늘로 묻는다 — 검사를 켜는 순간 바로 보이게. 날짜를 고르면 그 날로 다시 묻는다.
+   */
+  const oqcReadiness = useOqcReadiness(
+    lines.map((line) => line.itemId),
+    header.requestedShipDate === '' ? localTodayIso() : header.requestedShipDate,
   );
 
   /* 고른 창고 기준 가용(피처 012 FR-006a) — 품목 × 창고. */
@@ -422,24 +435,71 @@ export const ShipmentRequestCreateScreen = () => {
     );
   };
 
-  /** 확인 창 없이 곧바로 보낸다 — 전송 중 잠금과 성공 후 잠금 두 겹이 연타를 막는다(계획서). */
-  const submit = (): void => {
-    if (mode === null) return;
+  /** 편성 직전 「출하검사 생략」 확인 창에 보일 품목(안 B) — `null` 이면 창이 닫혀 있다. */
+  const [skipRows, setSkipRows] = useState<SkippedItemRow[] | null>(null);
+  /** 기준을 묻는 동안 단추를 또 눌러도 두 번 보내지 않는다 — 묻는 사이에는 전송 중 잠금이 아직 서지 않았다. */
+  const checkingSkipRef = useRef(false);
 
-    const body = toShipmentRequestCreateBody({
-      mode,
-      salesOrderId: target.kind === 'order' ? target.salesOrderId : null,
-      businessUnitId: header.businessUnitId,
-      customerId: header.customerId,
-      shipToPartnerId: header.shipToPartnerId,
-      requestedShipDate: header.requestedShipDate,
-      lines,
-    });
+  const buildBody = () =>
+    mode === null
+      ? null
+      : toShipmentRequestCreateBody({
+          mode,
+          salesOrderId: target.kind === 'order' ? target.salesOrderId : null,
+          businessUnitId: header.businessUnitId,
+          customerId: header.customerId,
+          shipToPartnerId: header.shipToPartnerId,
+          requestedShipDate: header.requestedShipDate,
+          lines,
+        });
+
+  /** 곧바로 보낸다 — 전송 중 잠금과 성공 후 잠금 두 겹이 연타를 막는다(계획서). */
+  const send = (): void => {
+    const body = buildBody();
 
     if (body === null) return;
 
     submittingTargetRef.current = targetSignature;
     create.write(body);
+  };
+
+  const itemLabelOf = (itemId: number): { code: string; name: string } => {
+    const state = items.of(itemId);
+
+    return state.kind === 'named'
+      ? splitCodeName(state.label, '')
+      : { code: String(itemId), name: describeReference(state) };
+  };
+
+  const uomCodeOf = (uomId: number): string =>
+    splitCodeName(uoms.entries.find((entry) => entry.value === String(uomId))?.label ?? '', '')
+      .code;
+
+  /**
+   * ⭐ 검사를 켠 줄의 품목에 OQC 기준이 없으면 보내기 전에 한 번 확인받는다(사용자 결정 2026-12-09 안 B). 생략 의뢰는 편성 때
+   *    한 번 서고 뒤에 기준을 등록해도 다시 판정하지 않는다. 기준을 묻지 못하면(서버가 아직 이 조회를 모르는 등) 종전처럼 보낸다.
+   */
+  const submit = (): void => {
+    const body = buildBody();
+
+    if (body === null || checkingSkipRef.current) return;
+
+    if (!body.lines.some((line) => line.shippingInspectionRequired === true)) {
+      send();
+
+      return;
+    }
+
+    checkingSkipRef.current = true;
+    void oqcReadiness.ensure().then((missing) => {
+      checkingSkipRef.current = false;
+
+      const rows =
+        missing === null ? [] : skippedItemRowsOf(body.lines, missing, itemLabelOf, uomCodeOf);
+
+      if (rows.length === 0) send();
+      else setSkipRows(rows);
+    });
   };
 
   const applyFilters = (nextFilters: SourceFilters): void => {
@@ -616,6 +676,7 @@ export const ShipmentRequestCreateScreen = () => {
         onChangeWarehouse={changeWarehouse}
         onChangeAllWarehouses={changeAllWarehouses}
         onSetAllInspection={changeAllInspection}
+        isInspectionPlanMissing={oqcReadiness.isMissing}
         onSplit={splitLine}
         splitGroups={splitGroups}
         warehouseNameOf={warehouses.nameOf}
@@ -740,6 +801,7 @@ export const ShipmentRequestCreateScreen = () => {
           onChangeWarehouse={changeWarehouse}
           clearedWarehouseCount={lines.filter((line) => line.warehouseCleared).length}
           businessUnitName={businessUnitName}
+          isInspectionPlanMissing={oqcReadiness.isMissing}
           isLocked={isLocked}
           isSubmitBlocked={submitBlockReason() !== null}
           isSaving={isSaving}
@@ -782,6 +844,21 @@ export const ShipmentRequestCreateScreen = () => {
         >
           <p>{messages.common.unsavedLeave.body}</p>
         </Dialog>
+      )}
+      {skipRows !== null && (
+        <InspectionSkipDialog
+          rows={skipRows}
+          confirmLabel={
+            isStandalone ? t.inspectionSkip.confirmStandalone : t.inspectionSkip.confirm
+          }
+          onCancel={() => {
+            setSkipRows(null);
+          }}
+          onConfirm={() => {
+            setSkipRows(null);
+            send();
+          }}
+        />
       )}
       {deselectConfirm.dialog}
     </>

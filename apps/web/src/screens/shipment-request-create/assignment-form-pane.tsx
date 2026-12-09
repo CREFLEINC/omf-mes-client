@@ -77,6 +77,8 @@ export interface AssignmentFormPaneProps {
   onChangeAllWarehouses: (warehouseId: string) => void;
   /** 검사 머리 칸 — 모든 줄을 켜고 끈다. */
   onSetAllInspection: (required: boolean) => void;
+  /** 그 품목에 OQC 검사 기준이 없는가(`oqc-readiness.ts`) — 검사를 켠 줄에 「기준 없음」, 단추 줄에 「검사 생략 N줄」. */
+  isInspectionPlanMissing?: (itemId: string) => boolean;
   onSplit: (key: string) => void;
   /** 나눈 줄 묶음 합계(FR-005) — 표 아래 묶음마다 한 줄. */
   splitGroups: SplitGroup[];
@@ -126,6 +128,7 @@ export const AssignmentFormPane = ({
   onChangeWarehouse,
   onChangeAllWarehouses,
   onSetAllInspection,
+  isInspectionPlanMissing,
   onSplit,
   splitGroups,
   warehouseNameOf,
@@ -248,6 +251,9 @@ export const AssignmentFormPane = ({
       ? t.blocked.noRemaining
       : null;
   const shortageCount = countShortageLines(lines, availableQty);
+  const skippedCount = lines.filter(
+    (line) => line.shippingInspectionRequired && isInspectionPlanMissing?.(line.itemId) === true,
+  ).length;
 
   return (
     <section className="pane sr-create-sheet" aria-label={t.panes.header}>
@@ -308,6 +314,7 @@ export const AssignmentFormPane = ({
               onSplit={onSplit}
               salesOrderNo={order.salesOrderNo}
               onSetAllInspection={onSetAllInspection}
+              isInspectionPlanMissing={isInspectionPlanMissing}
             />
           </section>
 
@@ -341,6 +348,9 @@ export const AssignmentFormPane = ({
           <HeaderActions
             summary={t.actionBar.summary(lines.length, allocatedTotalOf(lines, uomCodeOf))}
             shortage={shortageCount > 0 ? t.actionBar.shortage(shortageCount) : null}
+            inspectionSkipped={
+              skippedCount > 0 ? t.actionBar.inspectionSkipped(skippedCount) : null
+            }
             submitBlockReason={submitBlockReason}
             banner={banner}
             created={created}

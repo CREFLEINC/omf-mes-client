@@ -70,6 +70,25 @@ const listBody = (items: unknown[]) => ({
   page: { page: 1, size: 50, total: items.length },
 });
 
+const READINESS_PATH = '/quality/inspection-plans:readiness';
+
+/** 묻는 품목마다 같은 상태로 답한다 — 쉼표로 이은 `itemIds` 를 푼다. */
+const readinessRoute = (readinessCode: 'READY' | 'MISSING', seen?: URL[]): StubRoute => ({
+  match: (request) => isGet(request, READINESS_PATH),
+  respond: (request) => {
+    const url = new URL(request.url);
+
+    seen?.push(url);
+
+    return jsonResponse({
+      items: (url.searchParams.get('itemIds') ?? '')
+        .split(',')
+        .filter((id) => id !== '')
+        .map((id) => ({ itemId: Number(id), readinessCode })),
+    });
+  },
+});
+
 /** 이 화면이 부르는 참조 조회 전부에 응답하는 기본 경로 목록. */
 const baseRoutes = (): StubRoute[] => [
   {
@@ -134,6 +153,8 @@ const baseRoutes = (): StubRoute[] => [
     match: (request) => isGet(request, UOMS_PATH),
     respond: () => jsonResponse(listBody(uomFixtures)),
   },
+  /* OQC 검사 기준 준비 상태(2026-12-09) — 기본은 모든 품목에 기준이 있다. 기준 없음을 재는 시험은 앞에 경로를 얹는다. */
+  readinessRoute('READY'),
   {
     match: (request) => isGet(request, BALANCES_PATH),
     respond: (request) => {
@@ -873,5 +894,155 @@ describe('ShipmentRequestCreateScreen — ERP S/O 없이 생성 팝업(#360)', (
       ).getByRole('button', { name: messages.common.unsavedLeave.confirm }),
     );
     expect(screen.queryByRole('dialog', { name: t.dialog.standaloneTitle })).toBeNull();
+  });
+});
+
+/*
+ * ⭐ 검사를 켠 줄의 품목에 OQC 검사 기준이 없으면 편성 때 서버가 검사를 생략으로 남긴다(omf-all-around#366) — 화면이 미리
+ *    「기준 없음」 · 「검사 생략 N줄」로 보이고(안 A), 편성 단추를 누르면 한 번 확인받는다(안 B · 사용자 결정 2026-12-09).
+ */
+describe('ShipmentRequestCreateScreen — OQC 검사 생략 안내(2026-12-09)', () => {
+  const POST_PATH = '/logistics/shipment-requests';
+
+  const postRoute = (bodies: unknown[]): StubRoute => ({
+    match: (request) => request.method === 'POST' && new URL(request.url).pathname === POST_PATH,
+    respond: async (request) => {
+      bodies.push(await request.json());
+
+      return jsonResponse(
+        {
+          shipmentRequestId: 1,
+          shipmentRequestNo: 'SAMPLE-SR-0001',
+          statusCode: 'CREATED',
+          lines: [{}],
+        },
+        { status: 201 },
+      );
+    },
+  });
+
+  /** S/O 를 고르고 창고 · 출하 요청일을 채워 편성할 수 있게 한다. 검사는 켜지 않은 채다. */
+  const fillOrder = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(
+      await screen.findByRole('button', { name: t.table.selectRow('SAMPLE-SO-0001') }),
+    );
+    await screen.findByRole('region', { name: t.panes.lines });
+    await screen.findByText('합성 사업부 X');
+    await user.click(screen.getByRole('combobox', { name: t.lineTable.warehouseLabel(1) }));
+    await user.click(await screen.findByRole('option', { name: 'SAMPLE-WH-9101 · 합성 창고 A' }));
+    await pickDate(
+      user,
+      screen.getByLabelText(new RegExp(t.dialog.requestedShipDate, 'u')),
+      '2026-12-10',
+    );
+  };
+
+  it('기준이 없으면 검사를 켠 줄에 「기준 없음」, 단추 줄에 「검사 생략 1줄」이 보이고, 검사를 끄면 사라진다', async () => {
+    const user = userEvent.setup();
+
+    renderScreen({ fetch: createStubFetch([readinessRoute('MISSING'), ...baseRoutes()]) });
+    await fillOrder(user);
+
+    /* 검사를 켜기 전에는 아무 표시도 없다 — 검사를 하지 않는 줄은 생략될 것도 없다. */
+    expect(screen.queryByText(t.lineTable.inspectionPlanMissing)).toBeNull();
+
+    await user.click(screen.getByRole('checkbox', { name: t.lineTable.inspectionLabel(1) }));
+
+    expect(await screen.findByText(t.lineTable.inspectionPlanMissing)).toBeInTheDocument();
+    expect(screen.getByText(t.actionBar.inspectionSkipped(1))).toBeInTheDocument();
+
+    await user.click(screen.getByRole('checkbox', { name: t.lineTable.inspectionLabel(1) }));
+
+    expect(screen.queryByText(t.lineTable.inspectionPlanMissing)).toBeNull();
+    expect(screen.queryByText(t.actionBar.inspectionSkipped(1))).toBeNull();
+  });
+
+  it('출하 요청일로 묻는다 — 품목은 쉼표로 이어 OQC 로', async () => {
+    const user = userEvent.setup();
+    const seen: URL[] = [];
+
+    renderScreen({ fetch: createStubFetch([readinessRoute('READY', seen), ...baseRoutes()]) });
+    await fillOrder(user);
+
+    await waitFor(() => {
+      expect(seen.some((url) => url.searchParams.get('effectiveDate') === '2026-12-10')).toBe(true);
+    });
+    const last = seen.at(-1)!;
+
+    expect(last.searchParams.get('inspectionTypeCode')).toBe('OQC');
+    expect(last.searchParams.get('itemIds')).toBe('8301');
+  });
+
+  it('편성을 누르면 생략될 품목을 확인받는다 — [취소]면 보내지 않고, [생략하고 편성]이면 보낸다', async () => {
+    const user = userEvent.setup();
+    const bodies: unknown[] = [];
+
+    renderScreen({
+      fetch: createStubFetch([readinessRoute('MISSING'), postRoute(bodies), ...baseRoutes()]),
+    });
+    await fillOrder(user);
+    await user.click(screen.getByRole('checkbox', { name: t.lineTable.inspectionLabel(1) }));
+    await screen.findByText(t.lineTable.inspectionPlanMissing);
+
+    await user.click(screen.getByRole('button', { name: t.actions.submit }));
+
+    let confirm = within(await screen.findByRole('dialog', { name: t.inspectionSkip.title }));
+
+    expect(confirm.getByText('SAMPLE-ITEM-01')).toBeInTheDocument();
+    expect(confirm.getByText('합성 품목 가')).toBeInTheDocument();
+    expect(confirm.getByText('80 SAMPLE-UOM-EA')).toBeInTheDocument();
+    expect(confirm.getByText(t.inspectionSkip.note)).toBeInTheDocument();
+
+    await user.click(confirm.getByRole('button', { name: t.inspectionSkip.cancel }));
+    expect(screen.queryByRole('dialog', { name: t.inspectionSkip.title })).toBeNull();
+    expect(bodies).toHaveLength(0);
+
+    await user.click(screen.getByRole('button', { name: t.actions.submit }));
+    confirm = within(await screen.findByRole('dialog', { name: t.inspectionSkip.title }));
+    await user.click(confirm.getByRole('button', { name: t.inspectionSkip.confirm }));
+
+    await waitFor(() => {
+      expect(bodies).toHaveLength(1);
+    });
+    expect(bodies[0]).toMatchObject({
+      lines: [{ itemId: 8301, allocatedQty: 80, shippingInspectionRequired: true }],
+    });
+  });
+
+  it('기준이 있으면 표시도 확인 창도 없이 곧바로 보낸다', async () => {
+    const user = userEvent.setup();
+    const bodies: unknown[] = [];
+
+    renderScreen({
+      fetch: createStubFetch([readinessRoute('READY'), postRoute(bodies), ...baseRoutes()]),
+    });
+    await fillOrder(user);
+    await user.click(screen.getByRole('checkbox', { name: t.lineTable.inspectionLabel(1) }));
+    await user.click(screen.getByRole('button', { name: t.actions.submit }));
+
+    await waitFor(() => {
+      expect(bodies).toHaveLength(1);
+    });
+    expect(screen.queryByRole('dialog', { name: t.inspectionSkip.title })).toBeNull();
+    expect(screen.queryByText(t.lineTable.inspectionPlanMissing)).toBeNull();
+  });
+
+  it('기준을 묻지 못하면(서버가 아직 이 조회를 모르는 등) 종전처럼 확인 없이 보낸다', async () => {
+    const user = userEvent.setup();
+    const bodies: unknown[] = [];
+    const failing: StubRoute = {
+      match: (request) => isGet(request, READINESS_PATH),
+      respond: () => jsonResponse({ message: '없는 경로' }, { status: 404 }),
+    };
+
+    renderScreen({ fetch: createStubFetch([failing, postRoute(bodies), ...baseRoutes()]) });
+    await fillOrder(user);
+    await user.click(screen.getByRole('checkbox', { name: t.lineTable.inspectionLabel(1) }));
+    await user.click(screen.getByRole('button', { name: t.actions.submit }));
+
+    await waitFor(() => {
+      expect(bodies).toHaveLength(1);
+    });
+    expect(screen.queryByRole('dialog', { name: t.inspectionSkip.title })).toBeNull();
   });
 });

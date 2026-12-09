@@ -94,3 +94,36 @@ describe('HeaderActions', () => {
     expect(screen.getByText('가용 부족 5줄')).toBeInTheDocument();
   });
 });
+
+describe('HeaderActions — 검사 생략 줄 수(2026-12-09 안 A)', () => {
+  it('생략될 줄이 있으면 요약 옆에 「검사 생략 N줄」을 보인다', () => {
+    render(
+      <HeaderActions
+        summary="2줄"
+        shortage={null}
+        inspectionSkipped={t.actionBar.inspectionSkipped(2)}
+        submitBlockReason={null}
+        banner={null}
+        created={null}
+        onSubmit={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(t.actionBar.inspectionSkipped(2))).toBeInTheDocument();
+  });
+
+  it('없으면 보이지 않는다', () => {
+    render(
+      <HeaderActions
+        summary="2줄"
+        shortage={null}
+        submitBlockReason={null}
+        banner={null}
+        created={null}
+        onSubmit={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText(t.actionBar.inspectionSkipped(1))).toBeNull();
+  });
+});

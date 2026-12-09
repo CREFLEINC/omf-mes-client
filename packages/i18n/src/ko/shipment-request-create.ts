@@ -125,6 +125,11 @@ export const shipmentRequestCreate = {
     allocatedQtyLabel: (rowIndex: number): string => `${String(rowIndex)}행 배정 수량`,
     inspection: '검사',
     inspectionLabel: (rowIndex: number): string => `${String(rowIndex)}행 출하검사 대상`,
+    /**
+     * 검사를 켰는데 그 품목에 출하 요청일 기준 OQC 검사 기준(확정 버전)이 없다 — 편성하면 서버가 검사를 생략으로 남긴다
+     * (omf-all-around#366 · 사용자 결정 2026-12-09 안 A). 「기본 생략」 기준은 알리지 않는다.
+     */
+    inspectionPlanMissing: '기준 없음',
     rowActions: '행 조작',
     warehouse: '출고 창고',
     warehouseLabel: (rowIndex: number): string => `${String(rowIndex)}행 출고 창고`,
@@ -208,6 +213,22 @@ export const shipmentRequestCreate = {
     summary: (count: number, qty: string): string =>
       qty === '' ? `${String(count)}줄` : `${String(count)}줄 · 배정 합 ${qty}`, // ui-check-ignore: C-13 안 A 확정 표기 「27줄 · 배정 합 4,103 EA」
     shortage: (count: number): string => `가용 부족 ${String(count)}줄`,
+    /** 검사를 켰지만 OQC 검사 기준이 없어 생략될 줄 수(사용자 결정 2026-12-09 안 A). */
+    inspectionSkipped: (count: number): string => `검사 생략 ${String(count)}줄`,
+  },
+  /** 편성 · 생성 단추를 누를 때 기준 없는 품목을 한 번 더 확인받는 창(사용자 결정 2026-12-09 안 B). */
+  inspectionSkip: {
+    title: '출하검사 생략',
+    description: '아래 품목은 OQC 검사 기준이 없어 출하검사가 생략됩니다.',
+    itemCode: '품목코드',
+    itemName: '품목명',
+    allocatedQty: '배정',
+    /** 생략 의뢰는 편성 때 한 번 서고 다시 판정하지 않는다(서버 `writeOqcRequests`). */
+    note: '나중에 검사 기준을 등록해도 이 출하작업지시에는 적용되지 않습니다.',
+    cancel: '취소',
+    confirm: '생략하고 편성',
+    /** ERP S/O 없이 생성 팝업 — 그 단추가 「생성」이다. */
+    confirmStandalone: '생략하고 생성',
   },
   /** 편성할 수 없는 S/O — 표 자리에 한 줄. */
   blocked: {

@@ -31,9 +31,9 @@ const t = messages.shipmentRequestCreate;
  * | 단위 | 144px | 이름 표기(지시서 경유) 또는 `sm` 선택칸(단독 생성) |
  * | 가용 | 96px | 수만(로딩·실패 문구도 이 폭 안) |
  * | 배정 | 152px | `sm` 입력칸 + 오류 + 「부족」 표식 |
- * | 검사 | 88px | 스위치 하나 |
+ * | 검사 | 120px | 체크 + 「기준 없음」(2026-12-09 — OQC 기준이 없으면 붙는다) |
  * | 행 조작(단독 생성만) | 64px | 아이콘 버튼 하나 |
- * | **지정 폭 합** | **592 · 656px** | 흡수 열 예산 272px 을 더하면 864 · **928px** — `58rem`(928px)에 맞는다 |
+ * | **지정 폭 합** | **624 · 688px** | 흡수 열 예산 272px 을 더하면 896 · 960px (2026-12-09 검사 칸 +32px) |
  *
  * ⭐ **두 열을 걷어 품목 열이 넓어졌다**(사용자 결정 2026-09-18). 종전에는 「고객 LOT 요구」
  * 200px·「잔여 유효기간」 128px 이 더 있어 지정 폭 합이 **984px** 이었고, 담는 칸 928px 을
@@ -55,13 +55,13 @@ const WIDTH = {
   uom: '144px',
   availableQty: '96px',
   allocatedQty: '152px',
-  inspection: '88px',
+  inspection: '120px',
   rowActions: '64px',
 } as const;
 
 /**
  * 단독 생성(ERP S/O 없이 생성 팝업 · #360) — 넓은 팝업(80rem)이라 남는 폭을 품목 · 출고 창고에 먼저 준다
- * (사용자 지시 2026-11-27). 지정 폭 합 1,192px — 팝업 본문 폭 안이다. S/O 편성 폼은 위 폭 그대로.
+ * (사용자 지시 2026-11-27). 지정 폭 합 1,224px(2026-12-09 검사 칸 +32px) — 팝업 본문 폭 안이다. S/O 편성 폼은 위 폭 그대로.
  */
 const STANDALONE_WIDTH = {
   item: '296px',
@@ -71,8 +71,8 @@ const STANDALONE_WIDTH = {
 /**
  * S/O 편성 표(사용자 결정 2026-12-08 안 A) — **칸마다 값 하나, 줄은 한 줄.** 종전에는 「코드 · 이름」이 240px 칸에서 세 줄로
  * 접히고 그 밑에 ERP 창고 · 「첫 줄 창고로 채움」이 붙어 줄 하나가 93~113px 였다(27줄 S/O 의 상세 3,132px).
- * 품목명만 폭을 정하지 않아 남는 폭을 받고, 잘리면 잘린 글 힌트로 본다. 지정 폭 합 624px — 품목명 최소 120px 을 더한
- * 744px 보다 좁으면 표만 가로로 민다(`.sr-create-sheet .wide-table table`).
+ * 품목명만 폭을 정하지 않아 남는 폭을 받고, 잘리면 잘린 글 힌트로 본다. 지정 폭 합 684px — 품목명 최소 120px 을 더한
+ * 804px 보다 좁으면 표만 가로로 민다(`.sr-create-sheet .wide-table table`).
  */
 const ORDER_WIDTH = {
   itemCode: '120px',
@@ -81,7 +81,8 @@ const ORDER_WIDTH = {
   uom: '44px',
   availableQty: '64px',
   warehouse: '148px',
-  inspection: '52px',
+  /* 체크 + 「기준 없음」 한 줄(사용자 결정 2026-12-09 안 A) — 종전 52px 은 체크 하나 폭이었다. */
+  inspection: '112px',
   split: '60px',
 } as const;
 
@@ -100,6 +101,11 @@ export interface LineTableProps {
   onRemove: (key: string) => void;
   /** 검사 머리 칸 — 모든 줄의 출하검사 대상을 한 번에 켜거나 끈다. S/O 편성 표에서만 쓰인다. */
   onSetAllInspection?: (required: boolean) => void;
+  /**
+   * 그 품목에 출하 요청일 기준 OQC 검사 기준이 없는가(`oqc-readiness.ts`). 검사를 켠 줄에만 「기준 없음」이 붙는다
+   * (사용자 결정 2026-12-09 안 A). 모르면 `false` 라 아무것도 붙지 않는다.
+   */
+  isInspectionPlanMissing?: (itemId: string) => boolean;
   /** 그 줄의 품목을 고르거나 바꿨다(검색 선택칸 · #360). 단독 생성에서만 쓰인다. 기준 단위도 함께 넘긴다. */
   onSelectItem: (key: string, item: { itemId: number; baseUomId: number }) => void;
   /** 출고 창고 선택지(피처 012 FR-003) — 고른 사업부의 활성 창고. 묶음 제목에 사업부가 붙는다. */
@@ -149,6 +155,7 @@ export const LineTable = ({
   onSplit,
   salesOrderNo,
   onSetAllInspection,
+  isInspectionPlanMissing,
 }: LineTableProps) => {
   const isFromOrder = mode === 'fromOrder';
 
@@ -194,6 +201,26 @@ export const LineTable = ({
 
     return splitCodeName(state.label, '');
   };
+
+  /**
+   * 검사 칸 — 체크 뒤에 「기준 없음」을 한 줄로 붙인다(사용자 결정 2026-12-09 안 A). 칸은 왼쪽 정렬이라 표시가 붙었다
+   * 떨어져도 체크 자리가 움직이지 않는다.
+   */
+  const inspectionCell = (row: ShipmentRequestLineDraft, rowIndex: number) => (
+    <span className="sr-inspection-cell">
+      <Checkbox
+        aria-label={t.lineTable.inspectionLabel(rowIndex + 1)}
+        checked={row.shippingInspectionRequired}
+        disabled={isLocked}
+        onChange={(event) => {
+          onPatch(row.key, { shippingInspectionRequired: event.target.checked });
+        }}
+      />
+      {row.shippingInspectionRequired && isInspectionPlanMissing?.(row.itemId) === true && (
+        <span className="sr-inspection-missing">{t.lineTable.inspectionPlanMissing}</span>
+      )}
+    </span>
+  );
 
   const allInspection = rows.length > 0 && rows.every((row) => row.shippingInspectionRequired);
   const someInspection = rows.some((row) => row.shippingInspectionRequired);
@@ -343,18 +370,9 @@ export const LineTable = ({
           {t.lineTable.inspection}
         </span>
       ),
-      align: 'center',
+      align: 'start',
       width: ORDER_WIDTH.inspection,
-      render: (row, rowIndex) => (
-        <Checkbox
-          aria-label={t.lineTable.inspectionLabel(rowIndex + 1)}
-          checked={row.shippingInspectionRequired}
-          disabled={isLocked}
-          onChange={(event) => {
-            onPatch(row.key, { shippingInspectionRequired: event.target.checked });
-          }}
-        />
-      ),
+      render: inspectionCell,
     },
     {
       key: 'rowActions',
@@ -583,18 +601,9 @@ export const LineTable = ({
       key: 'shippingInspectionRequired',
       /* 단독 생성 팝업은 「검사 요청」(이 줄을 출하검사에 넘길지 · #360). */
       header: t.dialog.inspection,
-      align: 'center',
+      align: 'start',
       width: WIDTH.inspection,
-      render: (row, rowIndex) => (
-        <Checkbox
-          aria-label={t.lineTable.inspectionLabel(rowIndex + 1)}
-          checked={row.shippingInspectionRequired}
-          disabled={isLocked}
-          onChange={(event) => {
-            onPatch(row.key, { shippingInspectionRequired: event.target.checked });
-          }}
-        />
-      ),
+      render: inspectionCell,
     },
     {
       key: 'rowActions',

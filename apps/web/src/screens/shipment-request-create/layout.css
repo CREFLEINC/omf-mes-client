@@ -72,7 +72,7 @@ dialog.sr-create-dialog {
 
 /* 좁은 화면 — 표만 가로로 민다(열 폭 합만큼 최소 폭). 팝업 본문 세로 넘침은 DS 팝업이 본문만 스크롤한다. */
 .sr-create-dialog .wide-table table {
-  min-width: 74.5rem;
+  min-width: 76.5rem;
 }
 
 /* 가용 부족(사용자 개선안 · #360) — 줄은 배정 칸 아래 작은 황갈색 글자(칸 높이는 다른 줄과 같게 겹쳐 띄움), 표 아래는 한 줄 안내. */
@@ -172,9 +172,9 @@ tr:has(.sr-shortage-note) > td {
   width: 14rem;
 }
 
-/* 한 줄 표 — 칸마다 값 하나. 품목명 열이 120px 아래로 줄면 표만 가로로 민다(지정 폭 합 624px + 120px). */
+/* 한 줄 표 — 칸마다 값 하나. 품목명 열이 120px 아래로 줄면 표만 가로로 민다(지정 폭 합 684px + 120px). */
 .sr-order-lines table {
-  min-width: 46.5rem;
+  min-width: 50.25rem;
 }
 
 .sr-order-lines td {
@@ -231,6 +231,37 @@ tr:has(.sr-shortage-note) > td {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+}
+
+/* 검사 칸 — 체크 + 「기준 없음」 한 줄(사용자 결정 2026-12-09 안 A). 단추 줄 「검사 생략 N줄」은 가용 부족과 같은 황갈색. */
+.sr-inspection-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.sr-inspection-missing,
+.sr-create-skipped {
+  color: color-mix(in srgb, var(--semantic-warning) 70%, var(--on-semantic-warning-container));
+}
+
+.sr-inspection-missing {
+  font: var(--type-label-sm);
+}
+
+.sr-create-skipped {
+  font: var(--type-label-lg);
+}
+
+/* 편성 직전 「출하검사 생략」 확인 창(안 B) — 설명 · 품목 표 · 경고 한 줄. */
+.sr-skip-confirm {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.sr-skip-confirm > p {
+  margin: 0;
 }
 
 /* 취소된 S/O · 남은 수량 없음 — 표 자리에 한 줄. */
