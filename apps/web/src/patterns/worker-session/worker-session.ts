@@ -48,6 +48,11 @@ export interface WorkerSession {
   assignedAt: string;
   /** ⚠ 다른 공장 소속인가 — 막지 않고 표시만 한다(§6) */
   isOtherPlant: boolean;
+  /**
+   * 이 사번을 넣었거나 「계속 작업」으로 다시 확인한 순간(단말 시계 · ms). 교대 시각이 이보다 뒤면 작업자를 다시
+   * 묻는다(`pop-shift-worker-check`). 넣는 쪽이 비우면 `setWorkerSession` 이 지금으로 채운다.
+   */
+  confirmedAtMs?: number;
 }
 
 const STORAGE_KEY = 'omf.pop.workerSession';
@@ -60,7 +65,8 @@ const restore = (): WorkerSession | null => {
     const candidate = raw as Partial<WorkerSession>;
     return typeof candidate.worker?.workerNo === 'string' &&
       typeof candidate.assignedAt === 'string' &&
-      typeof candidate.isOtherPlant === 'boolean'
+      typeof candidate.isOtherPlant === 'boolean' &&
+      (candidate.confirmedAtMs === undefined || typeof candidate.confirmedAtMs === 'number')
       ? (candidate as WorkerSession)
       : null;
   } catch {
@@ -85,14 +91,19 @@ const subscribe = (listener: () => void): (() => void) => {
 };
 
 export const setWorkerSession = (next: WorkerSession | null): void => {
-  session = next;
+  session = next === null ? null : { ...next, confirmedAtMs: next.confirmedAtMs ?? Date.now() };
   try {
-    if (next === null) window.sessionStorage.removeItem(STORAGE_KEY);
-    else window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    if (session === null) window.sessionStorage.removeItem(STORAGE_KEY);
+    else window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
   } catch {
     /* 저장하지 못해도 이번 화면에서는 쓴다 — 새로 고치면 사번을 다시 묻는다. */
   }
   emit();
+};
+
+/** 지금 작업자가 그대로임을 확인했다 — 확인한 순간만 지금으로 바꾼다. 지정된 작업자가 없으면 아무 일도 없다. */
+export const confirmWorkerSession = (): void => {
+  if (session !== null) setWorkerSession({ ...session, confirmedAtMs: Date.now() });
 };
 
 /** 지금 지정된 작업자. 아무도 지정되지 않았으면 `null`. */

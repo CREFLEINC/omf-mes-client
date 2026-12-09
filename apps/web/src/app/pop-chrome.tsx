@@ -14,8 +14,10 @@ import {
 } from '../patterns/pop-registration';
 import { POP_SETTINGS_PATH } from '../patterns/pop-screen-catalog';
 import { PopScreenNav } from '../patterns/pop-screen-nav';
+import { PopShiftWorkerCheck } from '../patterns/pop-shift-worker-check';
 import { PopTopPrinterTarget, PopTopStatusTarget } from '../patterns/pop-top-status';
 import { PuToastHost } from '../patterns/pop-uniform';
+import { setWorkerSession } from '../patterns/worker-session';
 import { HeaderPrinter } from '../screens/pop-home/login/header-printer';
 import { PopLoginDialog } from '../screens/pop-home/login/login-panel';
 
@@ -29,7 +31,8 @@ export const POP_ENTRY_PATH = '/pop/home';
 
 /**
  * 화면 위에 늘 서 있는 것 — **공통 이동 메뉴**(맨 위 줄·업무 묶음·화면 탭, #291)다. [사용자 전환]도
- * 그 맨 위 줄에 있다.
+ * 그 맨 위 줄에 있다. 교대 시각이 지나면 작업자를 다시 묻는 창(`PopShiftWorkerCheck`)도 여기 둔다 — 어느
+ * 화면에 있든 떠야 한다.
  *
  * ⭐ **길 위에 두어야 길을 안다.** 라우터 «안» 겹이라 지금 어느 화면인지 알 수 있고, 그래야
  * 진입 화면에서 스스로 빠질 수 있다. 라우터 밖에 두면 주소를 직접 읽어야 하고, 화면을 옮겨도
@@ -83,6 +86,16 @@ export const PopChrome = () => {
           }}
         />
       )}
+      {/*
+       * [작업자 변경]은 맨 위 줄 [전환]과 같다 — 지금 작업자를 지우고 사번 입력 창을 연다. 사번이 없어지면
+       * 위에서 홈으로 보낸다.
+       */}
+      <PopShiftWorkerCheck
+        onChangeWorker={() => {
+          setWorkerSession(null);
+          setLoginOpen(true);
+        }}
+      />
       <div className="pop-frame__body">
         <PopTopStatusTarget.Provider value={statusSlot}>
           <PopTopPrinterTarget.Provider value={printerSlot}>
