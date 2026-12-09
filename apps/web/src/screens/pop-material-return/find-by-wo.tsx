@@ -2,6 +2,7 @@ import { isForbidden } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
+import { localName } from '../../patterns/master-name';
 import { formatBaseQty, isCountUom, parseQtyInput } from '../../patterns/package-qty';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import {
@@ -55,8 +56,15 @@ const materialOf = ({ returnableMaterial: material }: ReturnWorkOrder): string =
     material.otherItemCount,
   );
 
-const processOf = (workOrder: ReturnWorkOrder): string =>
-  [workOrder.processName, workOrder.lineName]
+/**
+ * W/O 줄에 적는 공정 · 생산라인(예: 「사출 · 사출 1라인」). 베트남어 화면에는 베트남어 이름(서버 #1328)이 나오고,
+ * 그 이름이 없으면 원래 이름이 나온다.
+ */
+export const processOf = (workOrder: ReturnWorkOrder): string =>
+  [
+    localName(workOrder.processName, workOrder.processNameVi),
+    localName(workOrder.lineName, workOrder.lineNameVi),
+  ]
     .filter((part) => part !== null && part !== undefined && part !== '')
     .join(' · ');
 

@@ -66729,7 +66729,11 @@ export interface components {
         itemName: string;
       };
       processName?: string | null;
+      /** @description 공정 베트남어 이름(공정 마스터 nameVi) — 베트남어 화면(POP 포함)이 processName 대신 보인다. 없으면 null 이고 화면은 processName 을 보인다. 사용자 결정 2026-12-10 */
+      processNameVi?: string | null;
       lineName?: string | null;
+      /** @description 생산라인 베트남어 이름(설비 그룹 nameVi) — 없으면 null 이고 화면은 lineName 을 보인다. 사용자 결정 2026-12-10 */
+      lineNameVi?: string | null;
       /**
        * Format: date-time
        * @description 반납 남은 LOT 의 최근 출고 시각
@@ -71177,6 +71181,11 @@ export interface components {
        * @example 가공
        */
       processName: string;
+      /**
+       * @description 앞 공정의 베트남어 이름(공정 마스터 nameVi) — 베트남어 화면(POP 마감의 재공 부족 안내 포함)이 processName 대신 보인다. 없으면 null 이고 화면은 processName 을 보인다. 사용자 결정 2026-12-10
+       * @example Gia công
+       */
+      processNameVi?: string | null;
     };
     /** @description 반제품 후보 한 줄(피처 018 FR-009b) */
     WipCandidate: {

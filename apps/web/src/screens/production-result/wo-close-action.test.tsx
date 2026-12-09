@@ -1,7 +1,7 @@
-import { messages } from '@omf-mes/i18n';
+import { messages, setLocale } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   createStubFetch,
@@ -9,7 +9,11 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
-import { WorkOrderCloseAction, type WorkOrderCloseActionProps } from './wo-close-action';
+import {
+  WorkOrderCloseAction,
+  wipSourceOperationText,
+  type WorkOrderCloseActionProps,
+} from './wo-close-action';
 
 const t = messages.productionResult.flow.woClose;
 const WORK_ORDER_ID = 701;
@@ -728,5 +732,27 @@ describe('WorkOrderCloseAction — 반제품 투입 부족 안내(피처 018)', 
     await waitFor(() => expect(confirmOf(dialog)).toBeEnabled());
     await user.click(confirmOf(dialog));
     await waitFor(() => expect(writes).toHaveLength(1));
+  });
+});
+
+/* 반제품 투입 부족 안내의 앞 공정은 베트남어 화면에서 공정의 베트남어 이름(서버 #1328)으로 나온다. 그 이름이 없으면 원래 이름이 나온다. */
+describe('wipSourceOperationText', () => {
+  afterEach(() => setLocale('ko'));
+
+  const operation = { operationSeq: 10, processCode: 'SYN-P10', processName: '가공' };
+
+  it('베트남어 화면에는 베트남어 이름이 나온다', () => {
+    setLocale('vi');
+    expect(wipSourceOperationText({ ...operation, processNameVi: 'Gia công' })).toBe('10 Gia công');
+  });
+
+  it('한국어 화면에는 원래 이름이 나온다', () => {
+    expect(wipSourceOperationText({ ...operation, processNameVi: 'Gia công' })).toBe('10 가공');
+  });
+
+  it('베트남어 이름이 없으면 베트남어 화면에도 원래 이름이 나온다', () => {
+    setLocale('vi');
+    expect(wipSourceOperationText({ ...operation, processNameVi: null })).toBe('10 가공');
+    expect(wipSourceOperationText(operation)).toBe('10 가공');
   });
 });
