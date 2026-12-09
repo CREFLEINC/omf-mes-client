@@ -64,6 +64,7 @@ export const ReconcileTable = ({
         <caption className="visually-hidden">{t.pane}</caption>
         <thead>
           <tr>
+            {showActions && <th scope="col">{t.lotColumns.actions}</th>}
             <th scope="col">{t.columns.itemCode}</th>
             <th scope="col">{t.columns.itemName}</th>
             <th scope="col">{t.columns.unit}</th>
@@ -98,7 +99,6 @@ export const ReconcileTable = ({
             <th scope="col" className="is-number">
               {t.columns.diff}
             </th>
-            {showActions && <th scope="col">{t.lotColumns.actions}</th>}
           </tr>
         </thead>
         <tbody>
@@ -106,6 +106,7 @@ export const ReconcileTable = ({
             if (material.judgement === 'NOT_RECONCILED')
               return (
                 <tr key={material.itemId}>
+                  {showActions && <td />}
                   <td>
                     <b>{material.itemCode}</b>
                   </td>
@@ -115,7 +116,7 @@ export const ReconcileTable = ({
                     </CutHint>
                   </td>
                   <td>{material.uomCode}</td>
-                  <td colSpan={columnCount - 3} data-align="center">
+                  <td colSpan={columnCount - 3 - (showActions ? 1 : 0)} data-align="center">
                     <Chip variant="status" size="sm" status="idle">
                       {t.judgements.NOT_RECONCILED}
                     </Chip>
@@ -129,6 +130,24 @@ export const ReconcileTable = ({
             return (
               <Fragment key={material.itemId}>
                 <tr>
+                  {/* 처리 칸은 맨 앞(사용자 지시 2026-12-10). */}
+                  {showActions && (
+                    <td>
+                      {fill !== null && (
+                        <Button
+                          size="sm"
+                          variant="outlined"
+                          aria-label={t.rowActions.on(
+                            t.rowActions.fill(formatQtyNumber(fill)),
+                            material.itemCode,
+                          )}
+                          onClick={() => onAction({ kind: 'FILL', material, shortageQty: fill })}
+                        >
+                          {t.rowActions.fill(formatQtyNumber(fill))}
+                        </Button>
+                      )}
+                    </td>
+                  )}
                   <td>
                     <span className="work-order-final-close-item-row">
                       {lots.length > 0 && (
@@ -187,23 +206,6 @@ export const ReconcileTable = ({
                       {judgement.text}
                     </Chip>
                   </td>
-                  {showActions && (
-                    <td>
-                      {fill !== null && (
-                        <Button
-                          size="sm"
-                          variant="outlined"
-                          aria-label={t.rowActions.on(
-                            t.rowActions.fill(formatQtyNumber(fill)),
-                            material.itemCode,
-                          )}
-                          onClick={() => onAction({ kind: 'FILL', material, shortageQty: fill })}
-                        >
-                          {t.rowActions.fill(formatQtyNumber(fill))}
-                        </Button>
-                      )}
-                    </td>
-                  )}
                 </tr>
                 {open && lots.length > 0 && (
                   <tr className="work-order-final-close-sub">
