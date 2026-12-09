@@ -807,9 +807,8 @@ describe('목록이 그려진다', () => {
     expect(
       await screen.findByRole('button', { name: t.actions.selectRow('SYN-GR-2026-0002') }),
     ).toBeInTheDocument();
-    expect(screen.getByText(t.blockReasons.SUCCESSOR_EXISTS)).toBeInTheDocument();
-    expect(screen.getByText('SYN_UNKNOWN_BLOCK_REASON')).toBeInTheDocument();
-    expect(screen.getAllByText(t.cancel.available).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('cell', { name: 'N' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('cell', { name: 'Y' }).length).toBeGreaterThan(0);
   });
 
   it('0건이면 빈 상태 문구가 보인다', async () => {

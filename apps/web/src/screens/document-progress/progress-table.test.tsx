@@ -85,11 +85,9 @@ describe('buildProgressColumns — 열 구성과 폭 예산', () => {
     expect(keys).toContain('cancelAvailability');
   });
 
-  /* 취소 가능 열만 폭을 비워 남는 폭을 받는다 — 사유 문면이 가장 길다. */
-  it('취소 가능 열만 남는 폭을 받는다', () => {
-    expect(
-      columns.filter((column) => column.width === undefined).map((column) => column.key),
-    ).toEqual(['cancelAvailability']);
+  /* 모든 열이 폭을 가진다 — 취소 가능 열은 Y/N 한 글자라 남는 폭을 받지 않는다. */
+  it('모든 열이 폭을 가진다', () => {
+    expect(columns.filter((column) => column.width === undefined)).toEqual([]);
   });
 
   /* 선언(상수)과 산출물(`<col>`) 두 자리를 각각 잰다 — 한 자리만 재면 둘이 어긋나도 안 잡힌다. */
@@ -163,43 +161,39 @@ describe('ProgressTable — 행 그리기', () => {
 });
 
 describe('ProgressTable — 취소 가능 열', () => {
-  it('취소할 수 있으면 그렇게 적는다', () => {
+  const CANCEL_CELL = 7;
+
+  it('취소할 수 있으면 Y 다', () => {
     renderTable({ rows: [documentProgress({ cancellable: true })] });
 
-    expect(screen.getByText(t.cancel.available)).toBeInTheDocument();
-    expect(screen.queryByText(t.cancel.blocked)).not.toBeInTheDocument();
+    expect(cellTextsOf('SYN-GR-2026-0001')[CANCEL_CELL]).toBe('Y');
   });
 
-  /* 사유가 곧 불가의 뜻이다 — 「취소 불가」를 따로 앞에 붙이지 않는다. */
-  it('막혔으면 아는 코드의 사유 문면만 낸다', () => {
-    renderTable({
-      rows: [documentProgress({ cancellable: false, cancelBlockedReasonCode: 'SUCCESSOR_EXISTS' })],
-    });
-
-    expect(screen.getByText(t.blockReasons.SUCCESSOR_EXISTS)).toBeInTheDocument();
-    expect(screen.queryByText(t.cancel.blocked)).not.toBeInTheDocument();
-  });
-
-  /* ⭐ 모르는 코드는 코드 문자열을 그대로 낸다 — 화면이 뜻을 지어내지 않는다. */
-  it('계약에 없는 코드가 오면 그 코드 문자열이 그대로 보인다', () => {
+  /* 막힌 사유는 상세 「취소 요청」 칸이 말한다 — 목록에는 사유 문면을 내지 않는다(사용자 지시 2026-12-09). */
+  it('막혔으면 사유 코드와 상관없이 N 이고 사유 문면은 내지 않는다', () => {
     renderTable({
       rows: [
+        documentProgress({ cancellable: false, cancelBlockedReasonCode: 'SUCCESSOR_EXISTS' }),
         documentProgress({
+          documentId: 9002,
+          documentNo: 'SYN-GR-2026-0002',
           cancellable: false,
           cancelBlockedReasonCode: 'SYN_UNKNOWN_BLOCK_REASON',
+        }),
+        documentProgress({
+          documentId: 9003,
+          documentNo: 'SYN-GR-2026-0003',
+          cancellable: false,
+          cancelBlockedReasonCode: null,
         }),
       ],
     });
 
-    expect(screen.getByText('SYN_UNKNOWN_BLOCK_REASON')).toBeInTheDocument();
-  });
-
-  it('사유 코드가 없으면 받지 못했다고 적는다', () => {
-    renderTable({
-      rows: [documentProgress({ cancellable: false, cancelBlockedReasonCode: null })],
-    });
-
-    expect(screen.getByText(t.values.noBlockReason)).toBeInTheDocument();
+    expect(cellTextsOf('SYN-GR-2026-0001')[CANCEL_CELL]).toBe('N');
+    expect(cellTextsOf('SYN-GR-2026-0002')[CANCEL_CELL]).toBe('N');
+    expect(cellTextsOf('SYN-GR-2026-0003')[CANCEL_CELL]).toBe('N');
+    expect(screen.queryByText(t.blockReasons.SUCCESSOR_EXISTS)).not.toBeInTheDocument();
+    expect(screen.queryByText('SYN_UNKNOWN_BLOCK_REASON')).not.toBeInTheDocument();
   });
 });
 

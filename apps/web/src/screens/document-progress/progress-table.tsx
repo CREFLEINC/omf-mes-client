@@ -3,7 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { BoardTable } from '../../patterns/board-table';
-import { describeCancelBlockReason, readCancelAvailability } from './cancel-availability';
+import { readCancelAvailability } from './cancel-availability';
 import type { CodeNameOf } from './queries';
 import type { DocumentProgressView } from './types';
 
@@ -83,17 +83,12 @@ export const buildProgressColumns = ({
     key: 'cancelAvailability',
     header: t.table.cancelAvailability,
     align: 'center',
+    width: '72px',
     /*
-     * 가능하면 「취소 요청 가능」, 막혔으면 사유 한 줄. 「취소 불가」를 따로 앞에 붙이지 않는다 — 사유가 곧
-     * 불가의 뜻이다. 사유 코드가 문면을 갖지 않으면 코드 문자열 그대로다(`describeCancelBlockReason`).
+     * Y/N 만 낸다(사용자 지시 2026-12-09) — 막힌 사유는 오른쪽 상세 「취소 요청」 칸이 말한다. 판정은 서버가
+     * 내려준 `cancellable` 그대로다.
      */
-    render: (row) => {
-      const availability = readCancelAvailability(row);
-
-      return availability.kind === 'available'
-        ? t.cancel.available
-        : describeCancelBlockReason(availability);
-    },
+    render: (row) => (readCancelAvailability(row).kind === 'available' ? 'Y' : 'N'),
   },
 ];
 
