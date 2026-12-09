@@ -21661,50 +21661,6 @@ dialog.terminal-map-wizard:has(.terminal-map-matrix) {
   }
 }
 
-.return-receipt-form,
-.return-receipt-outcome {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.return-receipt-filters {
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-}
-
-.return-receipt-direct {
-  margin-top: var(--space-3);
-}
-
-.return-receipt-lines .pane-subtitle {
-  margin: 0 0 var(--space-2);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-}
-
-.return-receipt-lot-entry {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-3);
-  align-items: start;
-}
-
-.return-receipt-effect {
-  margin: 0;
-  padding-left: var(--space-4);
-  display: grid;
-  gap: var(--space-1);
-}
-
-.return-receipt-table-caption {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
 /* ---------------------------------------------------------------------------
  * P-02-02 작업 전 점검 이력 확인·통제 — `P-02-01` 위에 덮이는 게이트.
  *
@@ -46620,7 +46576,8 @@ button.locked-field-icon {
     .maintenance-result-part-picker,
     .tool-pm-order-item-row,
     .tool-pm-result-tool-grid,
-    .material-issue-request-target-group
+    .material-issue-request-target-group,
+    .return-receipt-target
   )
   :is(.required-mark, [class*='requiredMark']) {
   display: revert;
@@ -52877,3 +52834,203 @@ tr.row-drag-drop-after > td {
   font: var(--type-label-sm);
 }
 
+/*
+ * W-04-06 반품·클레임 입고 등록(사용자 결정 2026-12-09 안 A) — 입고 관리와 같은 짜임이다. 위 조회 상자, 왼쪽 원 출하 목록,
+ * 오른쪽 반품 입고 한 장(머리 표 → 입고 창고 · 위치 · 사유 한 줄 → 반품 LOT 표 → 비고 한 줄 → 바닥 점검 줄).
+ */
+
+/* 조회 줄의 검색어 칸 — 흐린 문구 「출하번호, 지시서 번호, 고객」이 잘리지 않는 폭. */
+.return-receipt-filter .return-receipt-keyword {
+  flex: 0 1 17rem;
+  min-width: 13rem;
+}
+
+.return-receipt-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* 제목 옆 「원 출하 없이」 — 지금 어느 길로 등록하는지. 제목보다 흐리게. */
+.return-receipt-detail > .detail-section-head > h3 > .detail-section-count {
+  margin-inline-start: var(--space-1);
+}
+
+/* 입고 창고 · 입고 위치 · 반품 사유 한 줄 — 창고는 「코드 · 이름」이라 넓게, 나머지는 값이 보이는 만큼. */
+.filter-bar.return-receipt-target {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.filter-bar.return-receipt-target > .field-cell {
+  flex: 0 1 8rem;
+  min-width: 7rem;
+  max-width: 10rem;
+}
+
+/* 입고 위치는 「코드 · 별칭」 — 사유보다 넓게. */
+.filter-bar.return-receipt-target > .field-cell:nth-child(2) {
+  flex-basis: 12rem;
+  min-width: 9rem;
+  max-width: 14rem;
+}
+
+/* 선택 칸 글자는 위 조회 줄과 같은 14px — 줄어든 창고 이름 옆에서 위치 · 사유만 커 보이지 않게. */
+.filter-bar.return-receipt-target [role='combobox'],
+.filter-bar.return-receipt-target [role='combobox'] [class*='_value_'] {
+  font-size: 14px;
+}
+
+.filter-bar.return-receipt-target > .field-cell > :not(.field-label, .info-label, span) {
+  width: 100%;
+  min-width: 0;
+}
+
+.filter-bar.return-receipt-target > .field-cell.wide-select {
+  flex: 1 1 16rem;
+  min-width: 13rem;
+  max-width: 24rem;
+}
+
+/* LOT 번호 입력 한 줄 — 칸 이름 · 번호 칸 · [추가], 못 찾았을 때만 그 옆에 까닭. 단추는 32px. */
+.return-receipt-lot-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  --control-height-md: var(--control-height-sm);
+}
+
+.return-receipt-lot-entry > .return-receipt-lot-input {
+  flex: 0 1 20rem;
+  min-width: 12rem;
+}
+
+.return-receipt-lot-entry > .field-error,
+.return-receipt-lot-entry > .field-note {
+  margin: 0;
+}
+
+/* 반품 LOT 표 — 품목코드만 굵게(LOT 번호는 굵게 하지 않는다). */
+.return-receipt-item-code {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* LOT 번호가 칸보다 길면 앞을 줄인다 — LOT 을 가르는 끝 번호가 남는다. 글자 차례는 그대로(`<bdi>`). */
+.return-receipt-lot-no {
+  direction: rtl;
+  text-align: left;
+}
+
+/* 반품 수량 칸 — 줄 높이를 키우지 않는 28px, 오른쪽 맞춤. 틀린 값은 테두리만 빨갛다(까닭은 바닥 점검 줄). */
+.return-receipt-lines .return-receipt-qty {
+  --control-height-sm: 28px;
+}
+
+.return-receipt-lines .return-receipt-qty input {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 초점 테두리도 빨강(브랜드 색)이라 테두리만으로는 가르지 못한다 — 틀린 칸은 바탕도 옅은 빨강. */
+.return-receipt-lines .return-receipt-qty input[aria-invalid='true'] {
+  border-color: var(--semantic-error);
+  outline-color: var(--semantic-error);
+  background: var(--semantic-error-container);
+}
+
+.return-receipt-lines .return-receipt-remove {
+  min-width: 0;
+  padding-inline: 0;
+  color: var(--on-surface-variant);
+}
+
+/* 비고 한 줄 — 칸 이름이 왼쪽, 칸이 남는 폭을 다 쓴다. */
+.return-receipt-remarks {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.return-receipt-remarks > .field-label {
+  flex: none;
+  margin: 0;
+}
+
+.return-receipt-remarks > :not(.field-label) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/*
+ * 바닥 점검 줄 — 왼쪽은 글(좁으면 그 안에서 줄을 바꾼다), 오른쪽은 단추(늘 같은 자리 · 32px).
+ * 줄 머리 하나뿐이면 세로선을 긋지 않는다.
+ */
+.return-receipt-check {
+  flex-wrap: nowrap;
+  padding: var(--space-2) var(--space-3);
+  font: var(--type-body-sm);
+}
+
+.return-receipt-check-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+
+.return-receipt-check-text > .iqc-verdict-band-state {
+  padding-inline-end: var(--space-2);
+}
+
+.return-receipt-check-text > .iqc-verdict-band-item + .iqc-verdict-band-item {
+  padding-inline-start: var(--space-2);
+}
+
+.return-receipt-check-text > .iqc-verdict-band-state.is-alone {
+  padding-inline-end: 0;
+  border-inline-end: 0;
+  font-weight: 500;
+  white-space: normal;
+}
+
+.return-receipt-check > .iqc-verdict-band-end {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* 확인 창 바닥의 「되돌릴 수 없습니다」 — 단추 왼쪽에 흐리게. */
+.return-receipt-confirm-note {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+
+@media (min-width: 1440px) {
+  /*
+   * 오른쪽 구획 안에서 반품 LOT 표만 구른다 — 머리 표 · 입고 정보 줄 위, 비고 · 점검 줄 아래가 늘 보인다.
+   * 좁은 화면에서는 문서가 구르므로 손대지 않는다.
+   */
+  .po-board-pane > .return-receipt-detail {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .return-receipt-detail > .return-receipt-lines {
+    flex: 0 1 auto;
+    min-height: 6rem;
+    overflow: auto;
+  }
+
+  /* 점검 줄은 구획 바닥에 붙는다 — LOT 이 적어도 단추 자리가 흔들리지 않는다. */
+  .return-receipt-detail > .return-receipt-check {
+    margin-top: auto;
+  }
+}

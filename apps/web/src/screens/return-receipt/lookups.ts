@@ -10,6 +10,7 @@ import {
   CUSTOMER_ROLE,
   LOOKUP_PAGE_SIZE,
   REASON_CODE_GROUP,
+  RETURN_REASON_CODES,
   SHIPMENT_STATUS_CODE_GROUP,
   type CodeOption,
 } from './codes';
@@ -227,9 +228,13 @@ export const useReasonOptions = (): CodeOptionSource => {
         client.GET('/mdm/code-values', { params: { query: { codeGroupCode: REASON_CODE_GROUP } } }),
       );
 
-      return data.items
+      const options = data.items
         .filter((item) => item.isActive)
         .map((item) => ({ value: item.code, label: nameOr(masterName(item, item.codeName)) }));
+      /* 고객 반품 · 클레임만(사용자 결정 2026-12-09). 그 값이 없는 환경이면 묶음 전체를 보인다. */
+      const returns = options.filter((option) => RETURN_REASON_CODES.includes(option.value));
+
+      return returns.length > 0 ? returns : options;
     },
   });
 

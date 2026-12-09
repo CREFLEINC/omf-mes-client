@@ -1,5 +1,3 @@
-import { messages } from '@omf-mes/i18n';
-
 import { plantToday } from '../../patterns/plant-time';
 
 import {
@@ -22,7 +20,7 @@ import type { GoodsReceiptCreate, GoodsReceiptLineCreate, WarehouseView } from '
  * | `receiptTypeCode` | `RETURN` 고정 | 스펙 §4-A |
  * | `plantId` | **고른 입고 창고의 공장** | 이 입고의 근거 문서는 창고다 — 원 출하가 없는 갈래에도 같은 규칙이 선다 |
  * | `sourceDocumentTypeCode`·`sourceDocumentId` | 원 출하를 찾았을 때만 `SHIPMENT`+출하 번호. 못 찾으면 **둘 다 싣지 않는다** | §5-3 · A-10 — 한쪽만 채우지 않는다. 「없음」 값을 두지 않는다 |
- * | `reasonCode` | 고른 반품 사유. 비면 싣지 않는다 | §4-A — 선택. 원천을 접어 넣지 않는다(§5-2) |
+ * | `reasonCode` | 고른 반품 사유. 비면 싣지 않는다 | 화면은 사유를 고르게 한다(사용자 결정 2026-12-09) — 코드 묶음이 빈 환경에서만 빈다. 원천을 접어 넣지 않는다(§5-2) |
  * | `receiptDatetime`·`businessDate` | **제출 순간** | 스펙에 입고 일시 입력칸이 없다 — 반품은 받은 그 자리에서 등록한다 |
  * | 라인 `inventoryStatusCode` | `ON_HOLD` 고정 | §5-5 — 판정 전에는 출하·피킹이 막힌다 |
  * | 라인 `qualityStatusCode` | `INSPECTION_PENDING` | ⚠ 가정(`codes.ts`) — 정보 요청 중 |
@@ -102,15 +100,3 @@ export const toGoodsReceiptBody = (input: ReceiptInput): GoodsReceiptCreate => (
   ...(input.draft.remarks.trim() === '' ? {} : { remarks: input.draft.remarks.trim() }),
   lines: input.lines.map((line) => toLine(line, input.locationId)),
 });
-
-/** 머리 검증 — 위치만 필수다(`destination_location_id` NOT NULL). 창고는 위치가 딸려 있으니 함께 선다. */
-export const validateDraft = (draft: ReceiptDraft): Record<string, string> => {
-  const errors: Record<string, string> = {};
-  if (draft.locationId === '')
-    errors.destinationLocationId = messages.returnReceipt.form.locationRequired;
-
-  return errors;
-};
-
-export const hasDraftInput = (draft: ReceiptDraft): boolean =>
-  draft.reasonCode !== '' || draft.remarks.trim() !== '' || draft.locationId !== '';

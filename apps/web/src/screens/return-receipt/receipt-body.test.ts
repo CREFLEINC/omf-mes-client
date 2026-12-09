@@ -3,13 +3,12 @@ import { describe, expect, it } from 'vitest';
 
 import { lotFixture, shipmentFixture } from './fixtures';
 import { activeLines, setLineQty, toLineDrafts } from './line-draft';
-import { toSubmitLock } from './lock';
+import { toCheck, type CheckInput } from './lock';
 import {
   EMPTY_RECEIPT_DRAFT,
   toGoodsReceiptBody,
   toLocalDate,
   toOffsetDateTime,
-  validateDraft,
 } from './receipt-body';
 import { toLotLineSource, toReturnLineSources, type WarehouseView } from './types';
 
@@ -92,46 +91,84 @@ describe('toGoodsReceiptBody — 되돌릴 수 없는 본문', () => {
   });
 });
 
-describe('validateDraft · toSubmitLock', () => {
-  it('위치가 비면 필수 오류다', () => {
-    expect(validateDraft(EMPTY_RECEIPT_DRAFT).destinationLocationId).toBe(
-      messages.returnReceipt.form.locationRequired,
-    );
-    expect(validateDraft({ ...EMPTY_RECEIPT_DRAFT, locationId: '3102' })).toEqual({});
+describe('toCheck — 바닥 점검 줄', () => {
+  const t = messages.returnReceipt;
+  const base: CheckInput = {
+    isDirect: false,
+    isCancelled: false,
+    lineCount: 0,
+    activeLineCount: 0,
+    totalText: null,
+    lineErrors: [],
+    warehouse: null,
+    locationCode: null,
+    needsReason: false,
+    isSaving: false,
+    writeError: null,
+  };
+  const filled: CheckInput = {
+    ...base,
+    lineCount: 2,
+    activeLineCount: 1,
+    totalText: '120 EA',
+    warehouse: { code: 'SYN-WH-3', isDefect: true },
+    locationCode: 'R-01-02',
+  };
+
+  it('남은 일은 줄 없음 → 수량 오류 → 수량 없음 → 창고 → 위치 → 사유 차례로 하나씩 말한다', () => {
+    expect(toCheck(base).text).toBe(t.check.noLines);
+    expect(toCheck({ ...base, isDirect: true }).text).toBe(t.check.noLotYet);
+    expect(toCheck({ ...base, lineCount: 2 }).text).toBe(t.check.noQty);
+    expect(toCheck({ ...base, lineCount: 2, activeLineCount: 1 }).text).toBe(t.check.noWarehouse);
+    expect(toCheck({ ...filled, locationCode: null }).text).toBe(t.check.noLocation);
+    expect(toCheck({ ...filled, needsReason: true }).text).toBe(t.check.noReason);
+    expect(toCheck({ ...filled, needsReason: true }).canSubmit).toBe(false);
   });
 
-  it('잠금 사유는 줄 없음 → 수량 오류 → 수량 없음 → 위치 없음 차례다', () => {
-    const t = messages.returnReceipt.lock;
-    const base = {
-      lineCount: 0,
-      activeLineCount: 0,
-      hasLineErrors: false,
-      hasLocation: false,
-      isSaving: false,
-      writeError: null,
-    };
+  it('수량이 틀린 줄은 빨강이고 첫 줄의 번호와 까닭을 적는다', () => {
+    const check = toCheck({
+      ...filled,
+      lineErrors: [
+        { lineNo: 4, reason: t.lines.qtyExceeds('191') },
+        { lineNo: 6, reason: t.lines.qtyNotNumber },
+      ],
+    });
 
-    expect(toSubmitLock(base).reason).toBe(t.noLines);
-    expect(toSubmitLock({ ...base, lineCount: 2, hasLineErrors: true }).reason).toBe(t.lineErrors);
-    expect(toSubmitLock({ ...base, lineCount: 2 }).reason).toBe(t.noQty);
-    expect(toSubmitLock({ ...base, lineCount: 2, activeLineCount: 1 }).reason).toBe(t.noLocation);
-    expect(toSubmitLock({ ...base, lineCount: 2, activeLineCount: 1, hasLocation: true })).toEqual({
-      reason: undefined,
+    expect(check).toMatchObject({ tone: 'error', canSubmit: false });
+    expect(check.text).toBe(t.check.lineErrors(2));
+    expect(check.items).toEqual([t.check.lineError(4, t.lines.qtyExceeds('191'))]);
+  });
+
+  it('다 적으면 등록할 수 있다 — 줄 수 · 수량 · 창고 › 위치 · 보류를 적는다', () => {
+    expect(toCheck(filled)).toEqual({
+      tone: 'ready',
+      text: t.check.ready(1),
+      items: ['120 EA', 'SYN-WH-3 › R-01-02', t.check.hold],
+      canSubmit: true,
       isUncertain: false,
     });
   });
 
-  it('응답 없이 끝난 등록은 불확실 잠금이다', () => {
-    const lock = toSubmitLock({
-      lineCount: 1,
-      activeLineCount: 1,
-      hasLineErrors: false,
-      hasLocation: true,
-      isSaving: false,
-      writeError: { kind: 'network' },
-    });
+  it('불량창고가 아니면 노랑으로 알리되 막지 않는다', () => {
+    const check = toCheck({ ...filled, warehouse: { code: 'SYN-WH-2', isDefect: false } });
 
-    expect(lock.isUncertain).toBe(true);
-    expect(lock.reason).toBe(messages.returnReceipt.lock.uncertain);
+    expect(check).toMatchObject({ tone: 'warning', canSubmit: true });
+    expect(check.items).toContain(t.check.notDefect);
+  });
+
+  it('취소된 출하는 등록하지 않는다', () => {
+    expect(toCheck({ ...filled, isCancelled: true })).toMatchObject({
+      tone: 'error',
+      text: t.target.cancelled,
+      canSubmit: false,
+    });
+  });
+
+  it('응답 없이 끝난 등록은 결과를 모르는 잠금이다', () => {
+    const check = toCheck({ ...filled, writeError: { kind: 'network' } });
+
+    expect(check.isUncertain).toBe(true);
+    expect(check.canSubmit).toBe(false);
+    expect(check.text).toBe(t.check.uncertain);
   });
 });
