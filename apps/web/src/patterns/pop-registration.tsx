@@ -23,6 +23,7 @@ import {
 } from './pop-terminal-token';
 import { ApiRequestError, runRequest, toApiError } from './request';
 import { useWorkerSession } from './worker-session';
+import { localName } from './master-name';
 
 /**
  * POP 단말 등록 — **셸 선행 상태 A**(P-CO-01 §3-A · 공유계약 F-4).
@@ -78,6 +79,8 @@ export interface VerifiedTerminal {
 export interface TerminalProcessRow {
   processId: number;
   processName?: string;
+  /** 공정의 베트남어 이름 — 없으면 null(서버 #1323). */
+  processNameVi?: string | null;
   canStartWork?: boolean;
   canCompleteWork?: boolean;
   canInputMaterial?: boolean;
@@ -306,7 +309,8 @@ const fetchTerminal = (client: Client, terminalId: number): Promise<VerifiedTerm
     terminalTypeCode: data.terminalTypeCode,
     equipmentId: data.equipmentId ?? null,
     equipmentCode: data.equipmentCode ?? null,
-    equipmentName: data.equipmentName ?? null,
+    /* 베트남어 화면이면 설비의 베트남어 이름 — 머리 줄 · 설정 · 등록 확인이 모두 이 값을 쓴다. */
+    equipmentName: localName(data.equipmentName, data.equipmentNameVi) ?? null,
     locationId: data.locationId ?? null,
     warehouseId: data.warehouseId ?? null,
   }));
@@ -484,7 +488,11 @@ export const PopRegistrationProvider = ({ children }: { children: ReactNode }) =
 
         /* 공정 이름은 보여 주기용이다 — 받지 못해도 확인을 실패로 돌리지 않는다. */
         const verifiedProcessNames = await fetchProcesses(client, terminalId)
-          .then((rows) => rows.map((row) => row.processName ?? String(row.processId)))
+          .then((rows) =>
+            rows.map(
+              (row) => localName(row.processName, row.processNameVi) ?? String(row.processId),
+            ),
+          )
           .catch(() => null);
 
         const verifiedWarehouse = await fetchWarehouse(client, terminal.warehouseId ?? null);

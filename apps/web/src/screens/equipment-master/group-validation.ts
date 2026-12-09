@@ -12,6 +12,7 @@ export const GROUP_FORM_FIELDS: readonly string[] = [
   'plantId',
   'groupCode',
   'groupName',
+  'nameVi',
   'groupTypeCode',
   'parentGroupId',
   'defaultFgLocationId',

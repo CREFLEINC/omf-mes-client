@@ -14,6 +14,7 @@ import { WorkOrderChips } from './work-order-list';
 import { isEmergency } from './work-order-type';
 
 import { PuChip, PuEmpty, PuKv, PuNote } from '../../patterns/pop-uniform';
+import { localName } from '../../patterns/master-name';
 
 const t = messages.workStart.selection;
 const list = messages.workStart.list;
@@ -71,7 +72,10 @@ export const SelectionCard = ({
   const released = emergency ? dateTimeText(workOrder.releasedAt ?? undefined) : null;
   const items = [
     { label: t.item, value: itemText(workOrder) },
-    { label: t.process, value: (workOrder.processName ?? '').trim() },
+    {
+      label: t.process,
+      value: (localName(workOrder.processName, workOrder.processNameVi) ?? '').trim(),
+    },
     ...(shownEquipment === null
       ? []
       : [

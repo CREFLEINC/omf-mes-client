@@ -7,6 +7,7 @@ import { soleProcessIdOf } from './pop-identity';
 import type { TerminalProcessRow } from './pop-registration';
 import { runRequest, toApiError } from './request';
 import { serverReasonOf } from './server-reason';
+import { localName } from './master-name';
 
 type TerminalProcess = components['schemas']['TerminalProcess'];
 type WorkOrder = components['schemas']['WorkOrder'];
@@ -123,7 +124,7 @@ export const usePopProcessGate = ({
 
   return {
     verdict,
-    processName: row?.processName ?? workOrder?.processName ?? null,
+    processName: localName(row?.processName, row?.processNameVi) ?? workOrder?.processName ?? null,
     retry: () => {
       void query.refetch();
       workOrder?.refetch?.();
@@ -191,7 +192,7 @@ export const usePopWorkOrderProcess = (workOrderId: number | null): PopWorkOrder
 
   return {
     processId: query.data?.processId ?? null,
-    processName: query.data?.processName ?? null,
+    processName: localName(query.data?.processName, query.data?.processNameVi) ?? null,
     isPending: workOrderId !== null && query.isPending,
     isError: query.isError,
     failureReason: error !== null && isUnauthorized ? (serverReasonOf(error) ?? '') : null,

@@ -13,6 +13,7 @@ const t = messages.equipmentMaster;
 const values: EquipmentFormValues = {
   equipmentCode: 'EQ-01',
   equipmentName: '프레스 1호기',
+  nameVi: '',
   equipmentTypeCode: 'PRESS',
   productionLineId: '101',
   processId: '',

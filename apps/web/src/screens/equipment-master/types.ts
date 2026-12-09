@@ -28,6 +28,8 @@ export interface GroupFormValues {
   plantId: string;
   groupCode: string;
   groupName: string;
+  /** 베트남어 이름 — 비워 둘 수 있다. 베트남어 화면(POP)이 생산라인 이름 대신 보인다. */
+  nameVi: string;
   groupTypeCode: string;
   parentGroupId: string;
   /** 라인 기본 위치 셋 — 계획 확정·4M 라인 선택 때 W/O 기본 위치로 복사된다. */
@@ -64,6 +66,8 @@ export interface EquipmentFilters {
 export interface EquipmentFormValues {
   equipmentCode: string;
   equipmentName: string;
+  /** 베트남어 이름 — 비워 둘 수 있다. 베트남어 화면(POP)이 설비명 대신 보인다. */
+  nameVi: string;
   equipmentTypeCode: string;
   productionLineId: string;
   processId: string;

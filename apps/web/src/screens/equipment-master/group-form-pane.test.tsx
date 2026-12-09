@@ -12,6 +12,7 @@ const values: GroupFormValues = {
   plantId: '11',
   groupCode: 'GRP-A',
   groupName: '프레스 구역',
+  nameVi: '',
   groupTypeCode: 'LINE',
   parentGroupId: '',
   defaultFgLocationId: '',

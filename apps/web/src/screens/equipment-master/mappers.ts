@@ -31,10 +31,20 @@ const optionalIdToText = (id: number | null | undefined): string =>
 /** 빈 문자열은 「고르지 않음」이므로 널로 되돌린다. 0은 유효한 id가 아니다. */
 const textToOptionalId = (value: string): number | null => (value === '' ? null : Number(value));
 
+/** 베트남어명 길이 — 서버 칸이 200자다. */
+export const NAME_VI_MAX = 200;
+
+/** 베트남어 이름은 비우면 null 로 보낸다 — 서버가 null 을 「지움」으로 읽는다(생략하면 그대로 둔다). */
+const nameViOrNull = (value: string): string | null => {
+  const trimmed = value.trim();
+  return trimmed === '' ? null : trimmed;
+};
+
 export const groupToFormValues = (group: EquipmentGroup): GroupFormValues => ({
   plantId: String(group.plantId),
   groupCode: group.groupCode,
   groupName: group.groupName,
+  nameVi: group.nameVi ?? '',
   groupTypeCode: group.groupTypeCode,
   parentGroupId: optionalIdToText(group.parentGroupId),
   defaultFgLocationId: optionalIdToText(group.defaultFgLocationId),
@@ -53,6 +63,7 @@ export const emptyGroupFormValues = (): GroupFormValues => ({
   plantId: '',
   groupCode: '',
   groupName: '',
+  nameVi: '',
   groupTypeCode: '',
   parentGroupId: '',
   defaultFgLocationId: '',
@@ -76,6 +87,7 @@ export const toGroupUpdate = (
   // 앞뒤 공백이 붙은 코드는 눈으로 구분되지 않는 다른 코드가 된다.
   ...(codeEditable ? { groupCode: values.groupCode.trim() } : {}),
   groupName: values.groupName.trim(),
+  nameVi: nameViOrNull(values.nameVi),
   /* 선택칸의 값은 서버 코드값 목록에서 온다 — 계약이 닫은 두 값(`LINE`·`WORK_AREA`)으로 좁혀 싣는다. */
   groupTypeCode: values.groupTypeCode as EquipmentGroupUpdate['groupTypeCode'],
   parentGroupId: textToOptionalId(values.parentGroupId),
@@ -99,6 +111,7 @@ export const isSameGroupValues = (a: GroupFormValues, b: GroupFormValues): boole
   a.plantId === b.plantId &&
   a.groupCode === b.groupCode &&
   a.groupName === b.groupName &&
+  a.nameVi === b.nameVi &&
   a.groupTypeCode === b.groupTypeCode &&
   a.parentGroupId === b.parentGroupId &&
   a.defaultFgLocationId === b.defaultFgLocationId &&
@@ -109,6 +122,7 @@ export const isSameGroupValues = (a: GroupFormValues, b: GroupFormValues): boole
 export const equipmentToFormValues = (equipment: Equipment): EquipmentFormValues => ({
   equipmentCode: equipment.equipmentCode,
   equipmentName: equipment.equipmentName,
+  nameVi: equipment.nameVi ?? '',
   equipmentTypeCode: equipment.equipmentTypeCode,
   productionLineId: optionalIdToText(equipment.productionLineId),
   processId: optionalIdToText(equipment.processId),
@@ -135,6 +149,7 @@ export const carriedFrom = (equipment: Equipment): CarriedEquipmentValues => ({
 export const emptyEquipmentFormValues = (productionLineId: string): EquipmentFormValues => ({
   equipmentCode: '',
   equipmentName: '',
+  nameVi: '',
   equipmentTypeCode: '',
   productionLineId,
   processId: '',
@@ -168,6 +183,7 @@ export const toEquipmentUpdate = (
 ): EquipmentUpdate => ({
   ...(codeEditable ? { equipmentCode: values.equipmentCode.trim() } : {}),
   equipmentName: values.equipmentName.trim(),
+  nameVi: nameViOrNull(values.nameVi),
   equipmentTypeCode: values.equipmentTypeCode,
   productionLineId: textToOptionalId(values.productionLineId),
   processId: textToOptionalId(values.processId),
@@ -194,6 +210,7 @@ export const toEquipmentCreate = (
 export const isSameEquipmentValues = (a: EquipmentFormValues, b: EquipmentFormValues): boolean =>
   a.equipmentCode === b.equipmentCode &&
   a.equipmentName === b.equipmentName &&
+  a.nameVi === b.nameVi &&
   a.equipmentTypeCode === b.equipmentTypeCode &&
   a.productionLineId === b.productionLineId &&
   a.processId === b.processId &&

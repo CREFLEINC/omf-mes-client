@@ -71,6 +71,7 @@ import {
 import { useLotReprint, type ReprintLot, type ReprintResult } from './reprint';
 import { ReprintReasonDialog } from './reprint-dialog';
 import './uniform.css';
+import { localName } from '../../patterns/master-name';
 
 const t = messages.popWorkHistory;
 
@@ -91,7 +92,9 @@ const statusOf = (workOrder: WorkOrder): { text: string; tone: PuChipTone } => {
 };
 
 const equipmentText = (workOrder: WorkOrder): string | null => {
-  const name = (workOrder.plannedEquipmentName ?? '').trim();
+  const name = (
+    localName(workOrder.plannedEquipmentName, workOrder.plannedEquipmentNameVi) ?? ''
+  ).trim();
   const code = (workOrder.plannedEquipmentCode ?? '').trim();
 
   if (name === '' && code === '') return null;
@@ -637,7 +640,9 @@ const WorkOrderSummary = ({
       <dt>{t.detail.workOrder}</dt>
       <dd className="pu-mono">{workOrder.workOrderNo}</dd>
       <dt className="pwh-wide">{t.detail.process}</dt>
-      <dd className="pwh-wide">{(workOrder.processName ?? '').trim() || t.none}</dd>
+      <dd className="pwh-wide">
+        {(localName(workOrder.processName, workOrder.processNameVi) ?? '').trim() || t.none}
+      </dd>
       <dt className="pwh-wide">{t.detail.equipment}</dt>
       <dd className="pwh-wide">{equipmentText(workOrder) ?? t.none}</dd>
       <dt className="pwh-wide">{t.detail.orderQty}</dt>

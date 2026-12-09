@@ -2,6 +2,7 @@ import { named } from '@omf-mes/i18n';
 
 import type { WorkOrder } from './types';
 import { formatPlantDateTime } from '../../patterns/plant-time';
+import { localName } from '../../patterns/master-name';
 
 const QTY_FORMAT = new Intl.NumberFormat('ko-KR');
 
@@ -37,7 +38,9 @@ export const itemText = (workOrder: WorkOrder): string | null =>
 export const plannedEquipmentText = (workOrder: WorkOrder): string | null => {
   const code = (workOrder.plannedEquipmentCode ?? '').trim();
 
-  return code === '' ? null : named(workOrder.plannedEquipmentName, code);
+  return code === ''
+    ? null
+    : named(localName(workOrder.plannedEquipmentName, workOrder.plannedEquipmentNameVi), code);
 };
 
 /**

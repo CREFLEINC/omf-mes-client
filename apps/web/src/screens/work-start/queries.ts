@@ -14,6 +14,7 @@ import type {
 } from './types';
 import { EMERGENCY_WORK_ORDER_TYPE_CODE } from './work-order-type';
 import type { ListOrder } from '../../patterns/pop-list-order';
+import { localName } from '../../patterns/master-name';
 
 /**
  * 이 화면이 부르는 조회.
@@ -258,7 +259,7 @@ export const useEquipmentChoices = (
       return data.items.map((item) => ({
         equipmentId: item.equipmentId,
         equipmentCode: item.equipmentCode,
-        equipmentName: item.equipmentName,
+        equipmentName: localName(item.equipmentName, item.nameVi),
       }));
     },
   });

@@ -4,10 +4,10 @@
  * ⛔ **화면 전체가 아니라 이 구획만 세워 잰다.** 「받는 중」은 조회가 답하기 전 한 순간이라
  * 서버 스텁 위에서는 재현이 들쭉날쭉하다 — 상태를 직접 넣어야 네 갈래가 다 잡힌다.
  */
-import { messages } from '@omf-mes/i18n';
+import { messages, setLocale } from '@omf-mes/i18n';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { WorkOrderList } from './work-order-list';
 
@@ -196,6 +196,49 @@ describe('P-02-01 작업지시 카드 — T-P-W 카드 정보', () => {
     /* 수량은 「실적 / 지시」 한 쌍과 막대다. 가운뎃점이나 「지시」 글자를 잇지 않는다. */
     expect(within(info).getByText(t.progress('120', '500', 'EA'))).toBeInTheDocument();
     expect(within(info).getByRole('progressbar')).toBeInTheDocument();
+  });
+
+  /* 작업자 관점 점검 하-8 — 베트남어 화면에 공정 · 설비 이름이 한국어로만 나왔다(서버 #1323). */
+  describe('공정 · 설비의 베트남어 이름', () => {
+    afterEach(() => setLocale('ko'));
+
+    const named = {
+      ...row(1, 'IN_PROGRESS'),
+      processNameVi: 'Ép phun',
+      plannedEquipmentCode: 'SYN-PRS-01',
+      plannedEquipmentName: '합성 프레스 1호기',
+      plannedEquipmentNameVi: 'Máy ép số 1',
+    };
+
+    it('베트남어 화면은 베트남어 이름을 보인다', () => {
+      setLocale('vi');
+      render(<WorkOrderList {...base} workOrders={[named]} />);
+
+      expect(screen.getByText('Ép phun')).toBeInTheDocument();
+      expect(screen.getByText('Máy ép số 1 (SYN-PRS-01)')).toBeInTheDocument();
+      expect(screen.queryByText('합성 사출')).not.toBeInTheDocument();
+    });
+
+    it('한국어 화면은 한국어 이름 그대로다', () => {
+      render(<WorkOrderList {...base} workOrders={[named]} />);
+
+      expect(screen.getByText('합성 사출')).toBeInTheDocument();
+      expect(screen.getByText('합성 프레스 1호기 (SYN-PRS-01)')).toBeInTheDocument();
+    });
+
+    /* 마스터에 베트남어 이름을 아직 넣지 않았으면 한국어 이름이라도 보여야 한다. */
+    it('베트남어 이름이 없으면 베트남어 화면도 한국어 이름을 보인다', () => {
+      setLocale('vi');
+      render(
+        <WorkOrderList
+          {...base}
+          workOrders={[{ ...named, processNameVi: null, plannedEquipmentNameVi: null }]}
+        />,
+      );
+
+      expect(screen.getByText('합성 사출')).toBeInTheDocument();
+      expect(screen.getByText('합성 프레스 1호기 (SYN-PRS-01)')).toBeInTheDocument();
+    });
   });
 
   it('실적을 못 받으면 지시 수량만 보이고 막대를 두지 않는다', () => {

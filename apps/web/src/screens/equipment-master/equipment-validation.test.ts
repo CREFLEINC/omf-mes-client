@@ -9,6 +9,7 @@ const t = messages.equipmentMaster.validation;
 const valid: EquipmentFormValues = {
   equipmentCode: 'EQ-01',
   equipmentName: '프레스 1호기',
+  nameVi: '',
   equipmentTypeCode: 'PRESS',
   productionLineId: '101',
   processId: '',
@@ -23,6 +24,7 @@ describe('EQUIPMENT_FORM_FIELDS', () => {
         'equipmentCode',
         'equipmentName',
         'equipmentTypeCode',
+        'nameVi',
         'processId',
         'productionLineId',
       ].sort(),

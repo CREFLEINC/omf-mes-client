@@ -11,6 +11,7 @@ const t = messages.equipmentMaster.validation;
 export const EQUIPMENT_FORM_FIELDS: readonly string[] = [
   'equipmentCode',
   'equipmentName',
+  'nameVi',
   'equipmentTypeCode',
   'productionLineId',
   'processId',
