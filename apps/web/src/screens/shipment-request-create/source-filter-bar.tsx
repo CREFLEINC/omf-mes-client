@@ -54,12 +54,13 @@ export interface SourceFilterBarProps {
 }
 
 /**
- * 좌측 목록의 조회 조건 줄 — 고객·주문일(범위)·미편성만 셋뿐이다(계획서 「필터+페이지이동」).
+ * 좌측 목록의 조회 조건 줄 — 고객·주문일(범위)·미편성만·취소 포함 넷이다(계획서 「필터+페이지이동」 ·
+ * 취소 포함은 사용자 지시 2026-12-10). 취소 포함은 꺼진 채 열려 취소된 S/O 를 숨긴다.
  *
  * 트리거 모델은 「모아서 적용, 해제는 즉시」다 — 「조회」를 누를 때만 주소가 바뀌고, 조건 칩의
  * ×는 그 조건 하나만 풀고 곧바로 다시 조회한다.
  *
- * 보이는 조건이 셋이라 「조건 더보기」가 없고, 칸에 값이 보이는 조건은 칩으로 겹쳐 적지 않는다(C-6).
+ * 보이는 조건이 넷뿐이라 「조건 더보기」가 없고, 칸에 값이 보이는 조건은 칩으로 겹쳐 적지 않는다(C-6).
  * 칩이 남는 것은 주소로 들어온 끝만 있는 주문일뿐이다 — 범위 달력은 시작일이 없으면 칸을 비워 둔다.
  * 「초기화」는 바뀐 것이 있을 때만 보인다.
  *
@@ -86,6 +87,7 @@ export const SourceFilterBar = ({
     orderDateFrom: appliedFrom,
     orderDateTo: appliedTo,
     unassignedOnly: appliedUnassignedOnly,
+    includeCancelled: appliedIncludeCancelled,
   } = appliedFilters;
 
   useEffect(() => {
@@ -94,8 +96,9 @@ export const SourceFilterBar = ({
       orderDateFrom: appliedFrom,
       orderDateTo: appliedTo,
       unassignedOnly: appliedUnassignedOnly,
+      includeCancelled: appliedIncludeCancelled,
     });
-  }, [appliedCustomer, appliedFrom, appliedTo, appliedUnassignedOnly]);
+  }, [appliedCustomer, appliedFrom, appliedTo, appliedUnassignedOnly, appliedIncludeCancelled]);
 
   const withAll = (options: readonly SelectOption[]): SelectOption[] => [
     { value: '', label: t.filters.all },
@@ -153,6 +156,17 @@ export const SourceFilterBar = ({
             }}
           >
             {t.filters.unassignedOnly}
+          </Checkbox>
+        </div>
+
+        <div className="field-cell field-cell-unlabeled">
+          <Checkbox
+            checked={filters.includeCancelled}
+            onChange={(event) => {
+              setFilters((prev) => ({ ...prev, includeCancelled: event.target.checked }));
+            }}
+          >
+            {t.filters.includeCancelled}
           </Checkbox>
         </div>
 

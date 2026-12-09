@@ -33,6 +33,31 @@ describe('SourceFilterBar', () => {
     expect(onSearch).toHaveBeenCalledWith({ ...EMPTY_FILTERS, unassignedOnly: true });
   });
 
+  it('취소 포함은 꺼진 채 열리고, 켜고 조회하면 그 값으로 onSearch를 부른다', async () => {
+    const onSearch = vi.fn<(filters: typeof EMPTY_FILTERS) => void>();
+    const user = userEvent.setup();
+
+    render(
+      <SourceFilterBar
+        appliedFilters={EMPTY_FILTERS}
+        customerOptions={customerOptions}
+        customerName={t.values.empty}
+        onSearch={onSearch}
+        onRemoveFilter={vi.fn()}
+        onReset={vi.fn()}
+        onStartStandalone={vi.fn()}
+      />,
+    );
+
+    const includeCancelled = screen.getByRole('checkbox', { name: t.filters.includeCancelled });
+    expect(includeCancelled).not.toBeChecked();
+
+    await user.click(includeCancelled);
+    await user.click(screen.getByRole('button', { name: t.filters.search }));
+
+    expect(onSearch).toHaveBeenCalledWith({ ...EMPTY_FILTERS, includeCancelled: true });
+  });
+
   it('「초기화」는 처음 값과 달라진 것이 있을 때만 보이고, 누르면 상위에 알린다', async () => {
     const onReset = vi.fn<() => void>();
     const user = userEvent.setup();
@@ -67,6 +92,7 @@ describe('SourceFilterBar', () => {
           orderDateFrom: '2026-08-01',
           orderDateTo: '2026-08-31',
           unassignedOnly: true,
+          includeCancelled: true,
         }}
         customerOptions={customerOptions}
         customerName={customerOptions[0]?.label ?? ''}

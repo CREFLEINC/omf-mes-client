@@ -211,6 +211,35 @@ describe('ShipmentRequestCreateScreen — 좌측 목록(완료 조건 C1)', () =
       expect(requests.some((url) => url.searchParams.get('unassignedOnly') === 'true')).toBe(true);
     });
   });
+
+  it('처음에는 취소된 S/O 를 빼고 부르고, 취소 포함을 켜면 빼지 않는다', async () => {
+    const requests: URL[] = [];
+    const routes = baseRoutes();
+    const fetch = createStubFetch(
+      routes.map((route) => ({
+        ...route,
+        respond: (request) => {
+          if (isGet(request, LIST_PATH)) requests.push(new URL(request.url));
+
+          return route.respond(request);
+        },
+      })),
+    );
+
+    const user = userEvent.setup();
+
+    renderScreen({ fetch });
+    await screen.findByText('SAMPLE-SO-0001');
+
+    expect(requests[0]?.searchParams.get('excludeCancelled')).toBe('true');
+
+    await user.click(screen.getByRole('checkbox', { name: t.filters.includeCancelled }));
+    await user.click(screen.getByRole('button', { name: t.filters.search }));
+
+    await waitFor(() => {
+      expect(requests.at(-1)?.searchParams.has('excludeCancelled')).toBe(false);
+    });
+  });
 });
 
 describe('ShipmentRequestCreateScreen — 지시서 경유(완료 조건 C2)', () => {
