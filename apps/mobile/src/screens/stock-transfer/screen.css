@@ -299,6 +299,34 @@
   font: var(--type-label-sm);
 }
 
+/* 같은 창고 안 위치 이동 — 도착 위치 한 줄. 이름표는 흐리게, 스캔한 위치 코드는 본문 글자로. */
+.stock-transfer__move-place {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2, 8px);
+  margin: 0;
+  min-width: 0;
+}
+
+.stock-transfer__move-place-label {
+  flex: none;
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+}
+
+.stock-transfer__move-place-empty {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+
+.stock-transfer__move-place-code {
+  min-width: 0;
+  font: var(--type-body-sm);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 /* ── 보낼 곳 한 줄 — 유형 · 창고 · 위치, 오른쪽 [바꾸기](사용자 지시 2026-11-20). ── */
 .stock-transfer__dest {
   display: flex;
