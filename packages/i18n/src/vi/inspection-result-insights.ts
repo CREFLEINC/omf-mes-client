@@ -22,6 +22,7 @@ export const inspectionResultInsights: Translated<typeof ko.inspectionResultInsi
   },
   filter: {
     pane: 'Điều kiện tra cứu kết quả kiểm tra',
+    analysisPane: 'Điều kiện tra cứu phân tích lỗi',
     from: 'Ngày bắt đầu',
     to: 'Ngày kết thúc',
     inspectionType: 'Loại kiểm tra',
@@ -40,9 +41,6 @@ export const inspectionResultInsights: Translated<typeof ko.inspectionResultInsi
     calibrationExclude: 'Trừ hết hạn hiệu chuẩn',
     finalRoundOnly: 'Chỉ lần cuối',
     allRounds: 'Tất cả các lần',
-    viewLabel: 'Xem',
-    viewsLabel: 'Cách xem kết quả kiểm tra',
-    views: { results: 'Kết quả kiểm tra', analysis: 'Phân tích lỗi' },
     periodRequired: 'Hãy chọn khoảng thời gian tra cứu.',
     periodReversed: 'Ngày kết thúc không được sớm hơn ngày bắt đầu.',
     periodPair: 'Hãy chọn cả ngày bắt đầu và ngày kết thúc.',

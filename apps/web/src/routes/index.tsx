@@ -46,7 +46,10 @@ import { ErpPartnerScreen } from '../screens/erp-partner/screen';
 import { ErpProductionOrderScreen } from '../screens/erp-production-order/screen';
 import { ErpPurchaseOrderScreen } from '../screens/erp-purchase-order/screen';
 import { ErpSalesOrderScreen } from '../screens/erp-sales-order/screen';
-import { InspectionResultInsightsPage } from '../screens/inspection-result-insights/page';
+import {
+  DefectAnalysisPage,
+  InspectionResultInsightsPage,
+} from '../screens/inspection-result-insights/page';
 import { CollectionChannelScreen } from '../screens/collection-channel/screen';
 import { DashboardScreen } from '../screens/dashboard/screen';
 import { DowntimeSummaryScreen } from '../screens/downtime-summary/screen';
@@ -469,6 +472,8 @@ export const appRouter = createBrowserRouter([
       { path: 'quality/suspicious-material-hold', element: <SuspiciousMaterialHoldScreen /> },
       /* W-03-05 — 측정치는 검사 결과 상세 안의 표로 본다(따로 여는 쪽 없음 · omf-all-around#217). */
       { path: 'quality/inspection-results', element: <InspectionResultInsightsPage /> },
+      /* 불량 분석 — 검사 실적·결과(W-03-05)의 보기 단추를 탭으로 뗐다(사용자 지시 2026-12-09). */
+      { path: 'quality/defect-analysis', element: <DefectAnalysisPage /> },
       /*
        * W-03-10 — 「부적합 처분 관리」 메뉴는 없앴다(omf-all-around#354). 처분은 검사 조회·판정의 IQC · OQC 탭 안
        * 처분 상자가 한다. 옛 주소(`?nonconformanceId=` · `?item=`)는 그 부적합이 속한 탭으로 넘긴다.

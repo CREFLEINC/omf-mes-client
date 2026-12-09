@@ -17,6 +17,8 @@ export const inspectionResultInsights = {
   /* 조회 조건 패널과 조건 막대. */
   filter: {
     pane: '검사 결과 조회 조건',
+    /** 「불량 분석」 탭의 조회 상자. */
+    analysisPane: '불량 분석 조회 조건',
     /* 칸 이름은 대상 이름만 — 「선택 · 검색 · 스캔」 같은 동작 낱말을 붙이지 않는다(사용자 2026-12-07 개편 안 A). */
     from: '시작일',
     to: '종료일',
@@ -37,10 +39,6 @@ export const inspectionResultInsights = {
     finalRoundOnly: '최종 회차만',
     /** 「최종 회차만」을 끈 채 접혀 있을 때의 칩. */
     allRounds: '모든 회차',
-    /** 조회 상자 맨 앞 「보기」 칸 — 검사 결과(목록 · 상세) | 불량 분석(사용자 2026-12-07 개편 안 A). */
-    viewLabel: '보기',
-    viewsLabel: '검사 결과 보기 방식',
-    views: { results: '검사 결과', analysis: '불량 분석' },
     periodRequired: '조회 기간을 선택하세요.',
     periodReversed: '종료일은 시작일보다 빠를 수 없습니다.',
     periodPair: '기간은 시작일과 종료일을 함께 선택하세요.',
@@ -145,7 +143,7 @@ export const inspectionResultInsights = {
     pane: '검사 결과 분석',
     paneTitle: '불량 분석',
     notReady: '조회 후 분석 결과가 표시됩니다.',
-    /** LOT 만으로 조회했을 때 — 불량 분석은 기간이 있어야 선다. */
+    /** 기간 없이 열었을 때 — 불량 분석은 기간이 있어야 집계한다. */
     needsPeriod: '불량 분석은 시작일과 종료일을 넣어 조회하세요.',
     label: '검사 결과 인사이트',
     trend: '불량률 추이',

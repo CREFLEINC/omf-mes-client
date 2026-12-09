@@ -1200,9 +1200,13 @@ describe('appRouter — 검사실적·검사결과 조회의 진입 경로', () 
      * 「검사 결과 조회」 묶음 안이다 — 탭 막대가 화면 이름을 말하고, 화면은 경로·제목을 세우지 않는다(#217).
      */
     const tabs = screen.getByRole('navigation', { name: '검사 실적·결과' });
-    expect(within(tabs).getByRole('link', { name: '검사 실적·결과' })).toHaveAttribute(
+    expect(within(tabs).getByRole('link', { name: '검사 결과' })).toHaveAttribute(
       'aria-current',
       'page',
+    );
+    expect(within(tabs).getByRole('link', { name: '불량 분석' })).toHaveAttribute(
+      'href',
+      '/quality/defect-analysis',
     );
     expect(
       screen.queryByRole('heading', { level: 1, name: '검사실적·검사결과 조회' }),
