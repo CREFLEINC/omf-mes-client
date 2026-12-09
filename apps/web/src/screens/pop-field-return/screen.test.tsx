@@ -37,6 +37,8 @@ const lot = (extra: Partial<IssuedLotRow> = {}): IssuedLotRow => ({
   returnedQty: 0,
   scrappedQty: 0,
   filledQty: 0,
+  transferredInQty: 0,
+  transferredOutQty: 0,
   remainingQty: 100,
   inputState: 'NONE',
   inputRequired: false,

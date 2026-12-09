@@ -16,8 +16,29 @@ const isCancelled = (record: WorkOrderCloseAdjustment): boolean =>
 const qtyText = (record: WorkOrderCloseAdjustment): string =>
   record.qty === undefined ? '—' : formatFinalCloseQty(record.qty, record.uomCode ?? '');
 
-/** 「사유 · 재고」 칸 — 채움은 재고 차감 여부, POP 현장 반납은 단말·작업자, 그 밖은 사유. */
-const DetailCell = ({ record }: { record: WorkOrderCloseAdjustment }) => {
+/** 넘김 줄 가운데 이 작업지시가 받은 것 — 받은 넘김은 `toWorkOrderId` 가 조회한 작업지시다(방향 칸은 없다). */
+const isReceived = (record: WorkOrderCloseAdjustment, workOrderId: number): boolean =>
+  record.kind === 'TRANSFER' && record.toWorkOrderId === workOrderId;
+
+const kindText = (record: WorkOrderCloseAdjustment, workOrderId: number): string =>
+  isReceived(record, workOrderId) ? r.kindReceived : r.kinds[record.kind];
+
+/** 「사유 · 재고」 칸 — 채움은 재고 차감 여부, 넘김은 상대 작업지시, POP 현장 반납은 단말·작업자, 그 밖은 사유. */
+const DetailCell = ({
+  record,
+  workOrderId,
+}: {
+  record: WorkOrderCloseAdjustment;
+  workOrderId: number;
+}) => {
+  if (record.kind === 'TRANSFER')
+    return (
+      <>
+        {isReceived(record, workOrderId)
+          ? r.transferFrom(record.workOrderNo ?? '')
+          : r.transferTo(record.toWorkOrderNo ?? '')}
+      </>
+    );
   if (record.kind === 'FILL') {
     if (record.stockPosted === false)
       return (
@@ -46,8 +67,11 @@ export interface AdjustmentListProps {
 }
 
 /**
- * 조정 기록(020 시안 ② 아래) — 등록한 현장 반납(POP 포함)·사용 후 폐기·채움·투입 확인. 취소한 기록은 지우지 않고
+ * 조정 기록(020 시안 ② 아래) — 등록한 현장 반납(POP 포함)·사용 후 폐기·채움·투입 확인·넘김. 취소한 기록은 지우지 않고
  * 「취소됨」으로 남는다. 창고 반납 입고(019)는 여기 없다 — LOT 표 「창고 반납」 칸에만 보인다.
+ *
+ * ⭐ 넘김은 이 작업지시가 넘긴 것과 넘겨받은 것이 함께 온다(서버 #1325). 넘겨받은 줄의 취소는 보낸 작업지시 쪽
+ *    기록이라, 취소 요청은 줄의 `workOrderId`(보낸 작업지시)로 보낸다.
  */
 export const AdjustmentList = ({ workOrderId, canWrite }: AdjustmentListProps): JSX.Element => {
   const records = useWorkOrderCloseAdjustments(workOrderId);
@@ -100,13 +124,13 @@ export const AdjustmentList = ({ workOrderId, canWrite }: AdjustmentListProps): 
                       key={record.adjustmentId}
                       className={cancelled ? 'is-cancelled' : undefined}
                     >
-                      <td data-align="center">{r.kinds[record.kind]}</td>
+                      <td data-align="center">{kindText(record, workOrderId)}</td>
                       <td className="is-mono">{record.lotNo}</td>
                       <td className="is-number" data-align="end">
                         {qtyText(record)}
                       </td>
                       <td>
-                        <DetailCell record={record} />
+                        <DetailCell record={record} workOrderId={workOrderId} />
                       </td>
                       <td data-align="center">{createdText(record)}</td>
                       <td data-align="center">
@@ -118,7 +142,7 @@ export const AdjustmentList = ({ workOrderId, canWrite }: AdjustmentListProps): 
                           <Button
                             size="sm"
                             variant="outlined"
-                            aria-label={r.cancelOf(r.kinds[record.kind], record.lotNo)}
+                            aria-label={r.cancelOf(kindText(record, workOrderId), record.lotNo)}
                             onClick={() => setCancelling(record)}
                           >
                             {r.cancel}
@@ -136,7 +160,7 @@ export const AdjustmentList = ({ workOrderId, canWrite }: AdjustmentListProps): 
       )}
       {cancelling !== null && (
         <CancelRecordDialog
-          workOrderId={workOrderId}
+          workOrderId={cancelling.workOrderId}
           record={cancelling}
           onClose={() => setCancelling(null)}
         />

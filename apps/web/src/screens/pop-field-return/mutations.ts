@@ -52,7 +52,63 @@ export const useFieldReturnCreate = () => {
   });
 };
 
-/** 이 단말이 만든 현장 반납 취소(계약 §3 — POP 은 자기 단말이 만든 `FIELD_RETURN` 만). */
+export interface TransferInput {
+  workOrderId: number;
+  lotId: number;
+  qty: number;
+  toWorkOrderId: number;
+  workerNo: string;
+}
+
+/**
+ * [넘기기] — 넘김 기록 하나(`kind=TRANSFER` · 서버 #1325). 경로의 W/O 가 보내는 쪽이고 재고는 움직이지 않는다.
+ * 멱등 키는 현장 반납과 같이 한 시도에 하나 — LOT · 수량 · 받는 W/O 가 바뀌면 새 시도다.
+ */
+export const useTransferCreate = () => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+  const attempt = useRef<{ target: string; key: string } | null>(null);
+
+  return useMutation({
+    mutationFn: async (input: TransferInput): Promise<Adjustment> => {
+      const target = JSON.stringify([
+        input.workOrderId,
+        input.lotId,
+        input.qty,
+        input.toWorkOrderId,
+      ]);
+      if (attempt.current === null || attempt.current.target !== target)
+        attempt.current = { target, key: createIdempotencyKey() };
+      const result = await runRequest(() =>
+        client.POST('/production/work-orders/{workOrderId}/close-adjustments', {
+          params: {
+            path: { workOrderId: input.workOrderId },
+            header: {
+              'Idempotency-Key': attempt.current?.key ?? createIdempotencyKey(),
+              'X-Worker-No': input.workerNo,
+            },
+          },
+          body: {
+            kind: 'TRANSFER',
+            lotId: input.lotId,
+            qty: input.qty,
+            toWorkOrderId: input.toWorkOrderId,
+          },
+        }),
+      );
+      attempt.current = null;
+      return result;
+    },
+    onSuccess: (_data, input) => {
+      void queryClient.invalidateQueries({ queryKey: fieldReturnKeys.lots(input.workOrderId) });
+      void queryClient.invalidateQueries({
+        queryKey: fieldReturnKeys.transfers(input.workOrderId),
+      });
+    },
+  });
+};
+
+/** 이 단말이 만든 현장 반납 · 넘김 취소(계약 §3 — POP 은 자기 단말이 만든 것만). */
 export const useFieldReturnCancel = () => {
   const { client } = useApiClient();
   const queryClient = useQueryClient();
@@ -85,6 +141,9 @@ export const useFieldReturnCancel = () => {
     },
     onSuccess: (_data, input) => {
       void queryClient.invalidateQueries({ queryKey: fieldReturnKeys.lots(input.workOrderId) });
+      void queryClient.invalidateQueries({
+        queryKey: fieldReturnKeys.transfers(input.workOrderId),
+      });
     },
   });
 };

@@ -93,12 +93,12 @@ export interface TransferLine {
 
 /**
  * 조정 기록에서 이 W/O 의 살아 있는 넘김을 추린다. 받은 넘김은 `toWorkOrderId` 가 이 W/O 다(방향 칸은 없다).
- * `myAdjustmentIds` — 이 단말이 방금 등록한 넘김의 id(취소 단추를 둘 줄).
+ * 취소 단추는 이 W/O 가 넘긴 것 가운데 이 단말이 등록한 줄에만 둔다 — 기록의 단말 코드가 이 단말 코드와 같다.
  */
 export const transferLinesOf = (
   records: readonly CloseAdjustment[],
   workOrderId: number,
-  myAdjustmentIds: ReadonlySet<number>,
+  terminalCode: string | null,
 ): TransferLine[] =>
   records
     .filter((record) => record.kind === 'TRANSFER' && record.cancelledAt === undefined)
@@ -112,6 +112,10 @@ export const transferLinesOf = (
         direction,
         otherWorkOrderNo:
           (direction === 'in' ? record.workOrderNo : record.toWorkOrderNo) ?? '',
-        mine: direction === 'out' && myAdjustmentIds.has(record.adjustmentId),
+        mine:
+          direction === 'out' &&
+          terminalCode !== null &&
+          record.terminalKindCode === 'POP' &&
+          record.terminalCode === terminalCode,
       };
     });

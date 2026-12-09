@@ -25,6 +25,8 @@ export interface LotReviewTableProps {
   lots: readonly IssuedLotRow[];
   /** 자재 투입 스캔 공정 — 「투입」 칸을 둔다(피처 018 FR-014 이름). */
   scanProcess: boolean;
+  /** 넘김이 있는 작업지시 — 출고 옆에 「넘겨받음 · 넘김」 칸을 둔다(대조표와 같이 켜진다). */
+  showTransfer: boolean;
   canWrite: boolean;
   onAction: (target: AdjustTarget) => void;
 }
@@ -37,6 +39,7 @@ export const LotReviewTable = ({
   material,
   lots,
   scanProcess,
+  showTransfer,
   canWrite,
   onAction,
 }: LotReviewTableProps): JSX.Element => (
@@ -47,6 +50,16 @@ export const LotReviewTable = ({
         <th scope="col" className="is-number">
           {t.lotColumns.issued}
         </th>
+        {showTransfer && (
+          <>
+            <th scope="col" className="is-number">
+              {t.lotColumns.transferredIn}
+            </th>
+            <th scope="col" className="is-number">
+              {t.lotColumns.transferredOut}
+            </th>
+          </>
+        )}
         <th scope="col" className="is-number">
           {t.lotColumns.fieldReturn}
         </th>
@@ -74,6 +87,16 @@ export const LotReviewTable = ({
             <td className="is-number" data-align="end">
               {formatQtyNumber(lot.issuedQty)}
             </td>
+            {showTransfer && (
+              <>
+                <td className="is-number" data-align="end">
+                  {formatQtyNumber(lot.transferredInQty)}
+                </td>
+                <td className="is-number" data-align="end">
+                  {formatQtyNumber(lot.transferredOutQty)}
+                </td>
+              </>
+            )}
             <td className="is-number" data-align="end">
               {formatQtyNumber(lot.fieldReturnQty)}
             </td>

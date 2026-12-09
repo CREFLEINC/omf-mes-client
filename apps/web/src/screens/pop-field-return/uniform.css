@@ -88,3 +88,46 @@
   flex-direction: column;
   gap: 6px;
 }
+
+/* ── 넘김(서버 #1325 · #1326) ── */
+
+/* 받을 작업지시 줄의 둘째 줄: 품목(줄임) · 계획 시작 · 소요(오른쪽 끝). */
+.pfr-target-sub {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.pfr-target-item {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfr-target-sub > :not(.pfr-target-item) {
+  flex: none;
+}
+
+/* 넘김 한 줄: [넘김|받음] LOT(줄임) 수량 상대 작업지시. */
+.pfr-transfer-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 0;
+}
+
+.pfr-transfer-lot {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pfr-transfer-wo {
+  flex: none;
+  color: var(--pu-text-2);
+}

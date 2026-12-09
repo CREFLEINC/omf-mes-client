@@ -646,6 +646,7 @@ export const PopRegistrationProvider = ({ children }: { children: ReactNode }) =
           workerNo: session?.worker.workerNo ?? null,
           plantId: state.phase === 'ready' ? (state.terminal?.plantId ?? null) : null,
           warehouseId: state.phase === 'ready' ? (state.terminal?.warehouseId ?? null) : null,
+          terminalCode: state.phase === 'ready' ? (state.terminal?.terminalCode ?? null) : null,
         }}
       >
         {children}

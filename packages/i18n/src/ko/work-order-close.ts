@@ -387,6 +387,9 @@ export const workOrderClose = {
       material: '자재',
       expected: '기대 소모',
       issued: '출고',
+      /** 넘김(서버 #1325) — 다른 작업지시에서 넘겨받은 양 · 다른 작업지시로 넘긴 양. 넘김이 있는 작업지시에만 칸이 생긴다. */
+      transferredIn: '넘겨받음',
+      transferredOut: '넘김',
       returned: '반납',
       scrapped: '폐기',
       filled: '채움',
@@ -396,6 +399,8 @@ export const workOrderClose = {
     lotColumns: {
       lot: '자재 LOT',
       issued: '출고',
+      transferredIn: '넘겨받음',
+      transferredOut: '넘김',
       fieldReturn: '현장 반납',
       warehouseReturn: '창고 반납',
       scrapped: '폐기',
@@ -483,7 +488,13 @@ export const workOrderClose = {
         INPUT_CONFIRM: '투입 확인',
         /** 남은 생산 LOT 을 재고로 되돌린 기록(서버 #1286 · #1287). 이 화면이 등록하지는 않고 목록에서 읽기만 한다. */
         PRODUCTION_LOT_RETURN: '생산 LOT 되돌림',
+        /** 남은 자재 LOT 을 같은 라인의 다음 작업지시로 넘긴 기록(서버 #1325). POP 반납 처리 화면이 등록한다. */
+        TRANSFER: '넘김',
       },
+      /** 넘김 줄 가운데 이 작업지시가 받은 것의 종류 이름 — 보낸 것(「넘김」)과 가른다. */
+      kindReceived: '넘겨받음',
+      transferTo: (workOrderNo: string): string => `받는 작업지시 ${workOrderNo}`,
+      transferFrom: (workOrderNo: string): string => `보낸 작업지시 ${workOrderNo}`,
       empty: '등록한 기록이 없습니다.',
       cancelled: '취소됨',
       stockPosted: '재고 차감',
@@ -494,7 +505,7 @@ export const workOrderClose = {
       createdBy: (at: string, by: string): string => (by === '' ? at : `${at} · ${by}`), // ui-check-ignore: C-13 승인 시안 문구(020 mockups ②)
       cancel: '취소',
       cancelOf: (kind: string, lot: string): string => `${lot} ${kind} 기록 취소`,
-      note: 'POP 에서 등록한 현장 반납도 여기 보입니다. 창고 반납 입고는 LOT 표의 「창고 반납」 칸에만 보입니다.',
+      note: 'POP 에서 등록한 현장 반납과 넘김도 여기 보입니다. 창고 반납 입고는 LOT 표의 「창고 반납」 칸에만 보입니다.',
     },
     adjust: {
       workOrder: '작업지시',
