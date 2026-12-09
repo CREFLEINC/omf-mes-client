@@ -88,7 +88,7 @@ export const WorkOrderInfo = ({
       <span className="ws-line">
         {start !== null && (
           <>
-            <span>{labels.plannedStart}</span> <b>{start}</b>
+            <span>{t.plannedStart}</span> <b>{start}</b>
           </>
         )}
         {hasProgress ? (

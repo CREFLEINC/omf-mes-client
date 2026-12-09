@@ -67,6 +67,8 @@ export const workStart: Translated<typeof ko.workStart> = {
 
     goodLabel: 'Thực tế',
     orderLabel: 'Lệnh',
+    /* 카드 한 줄에 일시 · 수량과 함께 들어야 해서 줄여 쓴다(KH = kế hoạch). 오른쪽 상세는 풀어 쓴 말 그대로다. */
+    plannedStart: 'Bắt đầu KH',
     progress: (good: string, order: string, uom: string | null): string =>
       `${good} / ${order}${uom === null ? '' : ` ${uom}`}`,
     equipment: 'Thiết bị',

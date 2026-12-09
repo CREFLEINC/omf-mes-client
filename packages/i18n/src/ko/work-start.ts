@@ -105,6 +105,8 @@ export const workStart = {
     /** 수량 쌍(C-21). 라벨 「실적」, 값은 「실적 / 지시」 한 쌍이다. 실적을 못 받으면 라벨 「지시」. */
     goodLabel: '양품량',
     orderLabel: '계획량',
+    /** 카드 둘째 줄의 이름표 — 380 칸 한 줄에 일시 · 수량과 함께 든다. 언어마다 카드에 맞는 길이로 둔다. */
+    plannedStart: '계획 시작일시',
     progress: (good: string, order: string, uom: string | null): string =>
       `${good} / ${order}${uom === null ? '' : ` ${uom}`}`,
     /** 카드의 계획 설비. 「이름 (코드)」 한 줄이고 라벨 「설비」를 붙인다(C-10). */
