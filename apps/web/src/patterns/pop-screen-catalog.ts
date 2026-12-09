@@ -277,6 +277,18 @@ export const POP_SCREENS: readonly PopScreen[] = [
     },
     countKey: 'shipmentCompletion',
   },
+  /*
+   * 출하 이력(사용자 결정 2026-12-09 · 2차) — 출하를 마친 전표를 기간으로 찾아 고객 · 품목 · LOT 을 본다.
+   * 출하 처리가 보이는 단말에 함께 나온다. 이름은 단말 언어를 따른다.
+   */
+  {
+    path: '/pop/shipment-history',
+    code: 'P-04-09',
+    group: 'shipping',
+    get name(): string {
+      return messages.popShipmentHistory.title;
+    },
+  },
   /* ⭐ 설계보다 앞선 화면이다(omf-all-around#109) — 화면 코드는 사용자 결정으로 부여했다. */
   {
     path: '/pop/oqc-inspection',
@@ -284,6 +296,18 @@ export const POP_SCREENS: readonly PopScreen[] = [
     group: 'quality',
     name: 'OQC 출하검사',
     countKey: 'oqcInspection',
+  },
+  /*
+   * 검사 이력(사용자 결정 2026-12-09 · 2차) — 출하검사에서 판정한 의뢰를 기간으로 찾아 LOT 별 판정을 본다.
+   * 출하검사 판정이 보이는 단말에 함께 나온다. 이름은 단말 언어를 따른다.
+   */
+  {
+    path: '/pop/inspection-history',
+    code: 'P-04-10',
+    group: 'quality',
+    get name(): string {
+      return messages.popInspectionHistory.title;
+    },
   },
 ];
 

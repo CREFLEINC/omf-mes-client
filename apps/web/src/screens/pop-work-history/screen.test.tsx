@@ -229,6 +229,53 @@ const routes = (sent: Sent[]): StubRoute[] => [
     },
   },
   {
+    match: (request) => pathOf(request) === '/maintenance/tool-usages',
+    respond: (request) => {
+      sent.push({ path: 'tools', search: searchOf(request), body: null });
+
+      return jsonResponse({
+        items: [
+          {
+            toolUsageId: 1,
+            moldId: 31,
+            moldCode: 'SYN-MOLD-1',
+            workOrderId: 71,
+            shotCount: 1200,
+            collectionMethodCode: 'DIRECT',
+            occurredAt: '2026-12-08T02:00:00Z',
+            recordedByWorkerNo: '3391',
+            recordedByWorkerName: '합성 작업자',
+          },
+        ],
+        page: { page: 1, size: 200, total: 1 },
+      });
+    },
+  },
+  {
+    match: (request) => pathOf(request) === '/production/work-orders/71/close-adjustments',
+    respond: (request) => {
+      sent.push({ path: 'returns', search: searchOf(request), body: null });
+
+      const row = {
+        workOrderId: 71,
+        lotId: 9001,
+        lotNo: 'SYN-MAT-1|50|261130|SYN-P|0001',
+        itemId: 801,
+        itemCode: 'SYN-MAT-1',
+        itemName: '합성 원료 1',
+        uomCode: 'KG',
+        createdAt: '2026-12-08T03:00:00Z',
+      };
+
+      return jsonResponse({
+        items: [
+          { ...row, adjustmentId: 1, kind: 'FIELD_RETURN', qty: 7, workerName: '합성 작업자' },
+          { ...row, adjustmentId: 2, kind: 'SCRAP', qty: 3, reason: '합성 사유' },
+        ],
+      });
+    },
+  },
+  {
     match: (request) => pathOf(request) === '/production/work-orders/71/work-log',
     respond: () =>
       jsonResponse([
@@ -462,7 +509,7 @@ describe('P-02-17 작업 이력', () => {
     expect(printed[0]).toContain('99');
   });
 
-  it('실적 · 자재 투입 · 작업 기록 탭을 보인다', async () => {
+  it('실적 · 자재 투입 · 툴 사용 · 반납 · 작업 기록 탭을 보인다', async () => {
     const user = userEvent.setup();
     const { sent } = renderScreen();
 
@@ -480,6 +527,22 @@ describe('P-02-17 작업 이력', () => {
     expect(await screen.findByText('합성 원료 1')).toBeTruthy();
     expect(screen.getByText('25 KG')).toBeTruthy();
     expect(sent.find((each) => each.path === 'inputs')?.search.get('workHistory')).toBe('true');
+
+    await user.click(screen.getByRole('tab', { name: t.tabs.tools }));
+
+    expect(await screen.findByText('SYN-MOLD-1')).toBeTruthy();
+    expect(screen.getByText('1,200')).toBeTruthy();
+    expect(screen.getByText('합성 작업자 (3391)')).toBeTruthy();
+    expect(sent.find((each) => each.path === 'tools')?.search.get('workHistory')).toBe('true');
+    expect(sent.find((each) => each.path === 'tools')?.search.get('workOrderId')).toBe('71');
+
+    await user.click(screen.getByRole('tab', { name: t.tabs.returns }));
+
+    /* 현장 반납만 — 같은 조회가 주는 폐기 줄(3 KG)은 보이지 않는다. */
+    expect(await screen.findByText('7 KG')).toBeTruthy();
+    expect(screen.queryByText('3 KG')).toBeNull();
+    expect(sent.find((each) => each.path === 'returns')?.search.get('workHistory')).toBe('true');
+    expect(sent.find((each) => each.path === 'returns')?.search.get('kind')).toBe('FIELD_RETURN');
 
     await user.click(screen.getByRole('tab', { name: t.tabs.events }));
 

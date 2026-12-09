@@ -39510,7 +39510,12 @@ export interface paths {
      */
     get: {
       parameters: {
-        query?: never;
+        query?: {
+          /** @description POP 작업 이력(P-02-17)이 부른다 — 마감한 작업지시의 반납 기록까지, 단말 공장 범위 */
+          workHistory?: boolean;
+          /** @description 이 종류의 기록만 */
+          kind?: 'FIELD_RETURN' | 'SCRAP' | 'FILL' | 'INPUT_CONFIRM';
+        };
         header?: never;
         path: {
           workOrderId: number;
@@ -41912,6 +41917,12 @@ export interface paths {
           requestedAtFrom?: string;
           /** @description 의뢰 시각 끝(미만). */
           requestedAtTo?: string;
+          /** @description POP 검사 이력(P-04-10)이 부른다 — 판정이 하나라도 있는 의뢰만, 마지막 검사가 늦은 것부터. inspectedFrom · inspectedTo 와 함께 */
+          inspectionHistory?: boolean;
+          /** @description inspectionHistory=true 와 함께. 마지막 검사 시각 시작(이상) — 오프셋이 붙은 시각 */
+          inspectedFrom?: string;
+          /** @description 마지막 검사 시각 끝(미만). 92일 이하 */
+          inspectedTo?: string;
           workOrderId?: number;
           /** @description 의뢰번호 검색. ⛔ 범위는 inspection_request_no «하나»다 — 공급사·품목은 훑지 않는다(넓히면 인덱스 없는 다형 조인이 검색어마다 돈다). 공급사로 좁히려면 supplierId 를, 품목은 itemId 를 쓴다. 근거: omf-mes#170 질문 2 */
           q?: string;
@@ -45998,7 +46009,7 @@ export interface paths {
            *
            *     서버 구현 기준 허용 키는 shippedAt·shipmentNo다(통보 219).
            */
-          sort?: 'shippedAt' | 'shipmentNo';
+          sort?: 'shippedAt' | 'shipmentNo' | 'shippedAtDesc';
           /** @description 1 부터 */
           page?: number;
           /** @description 기본 50 */
@@ -49647,6 +49658,8 @@ export interface paths {
           workOrderId?: number;
           occurredFrom?: string;
           occurredTo?: string;
+          /** @description POP 작업 이력(P-02-17)이 부른다 — workOrderId 와 함께. 마감한 작업지시의 사용실적까지, 단말 공장 범위 */
+          workHistory?: boolean;
           /** @description 1 부터 */
           page?: number;
           /** @description 기본 50 */
@@ -72153,6 +72166,8 @@ export interface components {
        * @example 2026-08-12T10:22:00+09:00
        */
       requestedAt: string;
+      /** @description 마지막 검사 시각 — 검사 이력(inspectionHistory=true) 줄에 실린다 */
+      lastInspectedAt?: string;
       /** @example 1 */
       versionNo?: number;
       /** @description ⭐ 의뢰 LOT 의 4M 변경품 기록 — 변경품이 아니면 칸이 없다. 서버 선행 · 장부 P-86 · omf-all-around#63 */
@@ -74587,6 +74602,8 @@ export interface components {
        * @example ABC-123
        */
       itemCode: string;
+      /** @description 품목 이름 */
+      itemName: string;
       /**
        * Format: int64
        * @example 1001
@@ -77195,6 +77212,8 @@ export interface components {
       occurredAt: string;
       /** @example 3391 */
       recordedByWorkerNo: string;
+      /** @description 입력한 작업자 이름 */
+      recordedByWorkerName?: string;
       /**
        * @description 서버가 더한 뒤의 누계다
        * @example 413550

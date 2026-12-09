@@ -656,6 +656,8 @@ const APP_PERMISSIONS = [
   { code: 'P-06-02', name: '재고 조회', groupCode: '06' },
   { code: 'P-02-17', name: '작업 이력', groupCode: '02' },
   { code: 'P-06-04', name: '라벨 발행 이력', groupCode: '06' },
+  { code: 'P-04-09', name: '출하 이력', groupCode: '04' },
+  { code: 'P-04-10', name: '검사 이력', groupCode: '04' },
   /* ⭐ 설계보다 앞서 만든 화면이다 — 화면 코드는 사용자 결정(omf-all-around#109 · 서버 장부 P-80). */
   { code: 'P-04-06', name: 'OQC 출하검사 판정', groupCode: '04' },
   { code: 'W-06-08', name: '예비품 마스터', groupCode: '06' },
@@ -1052,6 +1054,8 @@ const POP_FIXED_PERMISSIONS = [
   'P-06-02',
   'P-02-17',
   'P-06-04',
+  'P-04-09',
+  'P-04-10',
 ];
 
 /**
@@ -2738,6 +2742,8 @@ on('GET', '/mdm/terminals/{terminalId}/accessible-screens', () => ({
     'P-06-02',
     'P-02-17',
     'P-06-04',
+    'P-04-09',
+    'P-04-10',
   ],
 }));
 

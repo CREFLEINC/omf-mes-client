@@ -145,6 +145,8 @@ import { shellNav } from './shell-nav';
 import { workerAssignment } from './worker-assignment';
 import { popLocationLabel } from './pop-location-label';
 import { popLabelHistory } from './pop-label-history';
+import { popInspectionHistory } from './pop-inspection-history';
+import { popShipmentHistory } from './pop-shipment-history';
 import { popStockInquiry } from './pop-stock-inquiry';
 import { popWorkHistory } from './pop-work-history';
 import { inspectionDocuments } from './inspection-documents';
@@ -309,6 +311,8 @@ export const ko = {
   workerAssignment,
   popLocationLabel,
   popLabelHistory,
+  popInspectionHistory,
+  popShipmentHistory,
   popStockInquiry,
   popWorkHistory,
   inspectionDocuments,
