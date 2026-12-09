@@ -157,6 +157,54 @@ export const historyText = (
   }
 };
 
+/** 이력 표 「구분」 칸 — 사건 이름(사용자 결정 2026-12-09 시안 C). */
+export const historyKind = (entry: MaterialIssueRequestHistoryItem): string =>
+  t.detail.eventKinds[entry.eventCode];
+
+/** 이력 표 「내용」 칸 — 바뀐 값(전 → 후) · 사유 · 오류. 없으면 빈 글. */
+export const historyDetail = (
+  entry: MaterialIssueRequestHistoryItem,
+  reasonName: (code: string) => string = (code) => code,
+): string => {
+  const d = entry.detail;
+  const text = (value: unknown): string =>
+    typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+  const dayOrText = (value: unknown): string => {
+    const raw = text(value);
+    return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? formatDay(raw) : raw;
+  };
+  const change = (before: string, after: string): string => `${before} → ${after}`;
+  switch (entry.eventCode) {
+    case 'RELEASE_FAILED':
+      return d.errorText ?? '';
+    case 'REVERTED_TO_WAITING':
+      return t.detail.revertedDetail;
+    case 'ISSUE_DATE_CHANGED':
+      return change(dayOrText(d.before), dayOrText(d.after));
+    case 'SOURCE_CHANGED':
+    case 'DESTINATION_CHANGED':
+      return change(text(d.before), text(d.after));
+    case 'QTY_CHANGED': {
+      const qty = `${d.itemCode ?? ''} ${change(text(d.before), text(d.after))}`.trim();
+      return d.shortageBefore === undefined || d.shortageAfter === undefined
+        ? qty
+        : `${qty}, ${t.detail.shortageDetail(String(d.shortageBefore), String(d.shortageAfter))}`;
+    }
+    case 'CANCELLED':
+      return d.reason ?? '';
+    case 'CLOSED':
+      return d.reason === undefined || d.reason === null
+        ? ''
+        : (t.closeReasons[d.reason] ?? d.reason);
+    case 'PLANNED_OVERRIDE':
+      return d.reason === undefined || d.reason === null
+        ? t.detail.overrideDetailNoReason
+        : t.detail.overrideDetail(reasonName(d.reason));
+    default:
+      return '';
+  }
+};
+
 /** 출고 작업일을 고르면 무엇이 일어나는가(날짜 변경 창 안내). */
 export const dateEffect = (
   next: string,

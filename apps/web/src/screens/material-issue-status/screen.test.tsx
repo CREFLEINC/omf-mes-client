@@ -466,6 +466,12 @@ const rowOf = async (requestNo: string) => {
 };
 /* 상세는 오른쪽 칸(덮는 창이던 것을 두 탭을 합치며 좌우 짜임으로 · 사용자 결정 2026-12-09). */
 const panel = async () => within(await screen.findByRole('region', { name: t.detail.label }));
+/** 이력은 상세 아래 [이력 N] 탭에 있다(시안 C · 2026-12-09). */
+const openHistory = async (user: ReturnType<typeof setup>['user']) => {
+  const detail = await panel();
+  await user.click(await detail.findByRole('tab', { name: /^이력/u }));
+  return detail;
+};
 
 describe('W-02-11 출고 요청 현황 — 목록', () => {
   it('US1-5 요청마다 W/O · 출고 예정일 · 출발 생산 창고 · 상태를 보이고, 생산일 · 입고지는 상세에서 본다', async () => {
@@ -795,19 +801,18 @@ describe('W-02-11 출고 요청 현황 — 상세', () => {
     expect(detail.getByRole('button', { name: t.errors.reload })).toBeInTheDocument();
   });
 
-  it('이력은 사건 코드로 문장을 만들고, 사람이 없는 사건은 「자동 배포」로 보인다', async () => {
-    setup({ route: '/production/material-issue-requests?id=1' });
-    const detail = await panel();
+  it('이력은 [이력 N] 탭의 일시 · 작업자 · 구분 · 내용 표, 사람이 없는 사건은 「자동 배포」', async () => {
+    const { user } = setup({ route: '/production/material-issue-requests?id=1' });
+    const detail = await openHistory(user);
 
-    expect(
-      await detail.findByText(t.detail.events.ISSUE_DATE_CHANGED('11-19(목)', '11-20(금)')),
-    ).toBeInTheDocument();
-    expect(detail.getByText(/자동 배포/)).toBeInTheDocument();
-    expect(detail.getByText(t.detail.events.CREATED())).toBeInTheDocument();
+    const table = within(await detail.findByRole('table', { name: t.detail.history }));
+    expect(detail.getByRole('tab', { name: t.detail.historyTab('3') })).toBeInTheDocument();
+    const changed = within(table.getByText(t.detail.eventKinds.ISSUE_DATE_CHANGED).closest('tr')!);
+    expect(changed.getByText('11-19(목) → 11-20(금)')).toBeInTheDocument();
+    expect(table.getAllByText(t.detail.systemActor).length).toBeGreaterThan(0);
+    expect(table.getByText(t.detail.eventKinds.CREATED)).toBeInTheDocument();
     /* FR-018 — 예정분을 가져간 사건은 요청 사유를 이름으로 보인다. */
-    expect(
-      await detail.findByText(t.detail.events.PLANNED_OVERRIDE('합성 긴급 대응')),
-    ).toBeInTheDocument();
+    expect(await table.findByText(t.detail.overrideDetail('합성 긴급 대응'))).toBeInTheDocument();
   });
 
   it('배포 실패 요청은 상세 위에 원인을 보인다', async () => {
@@ -1106,15 +1111,18 @@ describe('W-02-11 출고 요청 현황 — G2 확인', () => {
   });
 
   it('US2-6 이력 시각은 공장 현지 시각이다(UTC 로 와도)', async () => {
-    setup({ route: '/production/material-issue-requests?id=1' });
-    const detail = await panel();
+    const { user } = setup({ route: '/production/material-issue-requests?id=1' });
+    const detail = await openHistory(user);
 
-    expect(await detail.findByText(`11-03 00:00 ${t.detail.systemActor}`)).toBeInTheDocument();
+    expect(await detail.findByText('11-03 00:00')).toBeInTheDocument();
   });
 
   it('이력 조회가 403 이면 「이력이 없습니다」가 아니라 권한 안내를 보인다', async () => {
-    setup({ route: '/production/material-issue-requests?id=1', historyStatus: 403 });
-    const detail = await panel();
+    const { user } = setup({
+      route: '/production/material-issue-requests?id=1',
+      historyStatus: 403,
+    });
+    const detail = await openHistory(user);
 
     expect(await detail.findByText(messages.httpError.forbidden)).toBeInTheDocument();
     expect(detail.queryByText(t.detail.noHistory)).not.toBeInTheDocument();
@@ -1122,7 +1130,7 @@ describe('W-02-11 출고 요청 현황 — G2 확인', () => {
 
   /* omf-all-around#242 — 실제 서버는 403 을 오류 봉투에 담아 보내 정규화가 validation 으로 접는다. */
   it('오류 봉투에 담긴 403 도 이력 자리에 권한 안내를 보인다', async () => {
-    setup({
+    const { user } = setup({
       route: '/production/material-issue-requests?id=1',
       historyStatus: 403,
       historyErrorBody: {
@@ -1131,7 +1139,7 @@ describe('W-02-11 출고 요청 현황 — G2 확인', () => {
         ],
       },
     });
-    const detail = await panel();
+    const detail = await openHistory(user);
 
     expect(await detail.findByText(messages.httpError.forbidden)).toBeInTheDocument();
     expect(detail.queryByText(t.detail.historyFailed)).not.toBeInTheDocument();
@@ -1235,7 +1243,9 @@ describe('W-02-11 출고 요청 현황 — G2 확인', () => {
     });
     const detail = await editQty(user, 2, '40');
 
-    expect(await detail.findByText(t.detail.done)).toBeInTheDocument();
+    /* 완료 안내 문구는 없앴다(12-09) — 상태 칩이 「완료」로 바뀌고 안내 띠는 없다. */
+    expect(await detail.findByText(t.status.DONE)).toBeInTheDocument();
+    expect(detail.queryByText('출고를 마친 요청입니다. 고칠 수 없습니다.')).not.toBeInTheDocument();
   });
 });
 

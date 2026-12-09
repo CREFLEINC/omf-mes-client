@@ -6,6 +6,7 @@ import {
   Dialog,
   Icon,
   Skeleton,
+  Tabs,
   TextField,
   useToast,
 } from '@crefle/web-ui';
@@ -36,7 +37,8 @@ import {
   editScope,
   formatDay,
   formatQty,
-  historyText,
+  historyDetail,
+  historyKind,
   plantMinute,
   isReleaseFailed,
   lineShortage,
@@ -68,12 +70,24 @@ export interface DetailPanelProps {
  * 대기 · 배포는 출고 작업일 · 출발 생산 창고 · 입고지 · 수량 · 취소, 진행 중은 수량만(기출고 이상), 완료 · 취소 ·
  * 지금 방식 요청은 보기만. 목록에서 뺀 생산일 · 출고 완료일 · 입고지는 여기서 본다.
  */
+type DetailTab = 'items' | 'history';
+
+/** 이력 「구분」 칩 색 — 배포는 파랑, 실패 · 취소는 빨강, 나머지는 회색. */
+const EVENT_TONE: Partial<Record<string, 'info' | 'error' | 'idle'>> = {
+  RELEASED: 'info',
+  RELEASE_FAILED: 'error',
+  CANCELLED: 'error',
+};
+
 export const DetailPanel = ({ requestId }: DetailPanelProps) => {
   const toast = useToast();
   const queryClient = useQueryClient();
   const titleId = useId();
   const detail = useRequestDetail(requestId);
   const history = useRequestHistory(requestId);
+  /* 아래 탭(시안 C) — 다른 요청을 고르면 「요청 품목」으로 돌아간다. */
+  const [pickedTab, setPickedTab] = useState<{ requestId: number; tab: DetailTab } | null>(null);
+  const tab: DetailTab = pickedTab?.requestId === requestId ? pickedTab.tab : 'items';
   const reasons = useReasonNames();
   const reasonName = (code: string): string => reasons.data?.get(code) ?? code;
   const today = plantToday();
@@ -254,11 +268,11 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
           (sum, line) => sum + Math.max(0, (line.pickedQty ?? 0) - line.issuedQty),
           0,
         );
+        /* 출고를 마친 요청은 안내 없이 둔다(사용자 지시 2026-12-09) — 미출고분을 닫았을 때만 그 사유를 알린다. */
+        if (reason === undefined) return null;
         return (
           <AlertBanner variant="info">
-            {reason === undefined
-              ? t.detail.done
-              : t.detail.closed(reason, picked > 0 ? formatQty(picked) : '')}
+            {t.detail.closed(reason, picked > 0 ? formatQty(picked) : '')}
           </AlertBanner>
         );
       }
@@ -338,6 +352,10 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
 
     return (
       <div className="material-issue-status-detail">
+        {/* 완료 기록 띠는 상세 맨 위(사용자 지시 2026-12-09). */}
+        {wholeLot && request.completion !== undefined && request.completion !== null ? (
+          <CompletionBand completion={request.completion} />
+        ) : null}
         {notice}
         {errorBanner}
 
@@ -444,156 +462,215 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
           ]}
         />
 
-        {wholeLot && request.completion !== undefined && request.completion !== null ? (
-          <CompletionBand completion={request.completion} />
-        ) : null}
-
-        {/* 요청 품목 — 테두리 상자 안 회색 머리줄 표(목록 · 입고 관리 상세 표와 같은 생김새). */}
-        <div className="material-issue-status-box">
-          <table className="material-issue-status-lines" aria-label={t.detail.lines.label}>
-            <thead>
-              <tr>
-                <th scope="col">{t.detail.lines.itemCode}</th>
-                <th scope="col">{t.detail.lines.itemName}</th>
-                <th scope="col">
-                  {t.detail.lines.requested}
-                  {scope !== 'none' && !qtyLocked && (
-                    <span className="required-mark" aria-hidden="true">
-                      {' *'}
-                    </span>
-                  )}
-                </th>
-                <th scope="col">{t.detail.lines.picked}</th>
-                {wholeLot ? (
-                  <>
-                    {/* 피처 021 — LOT 통째 요청은 출고 예정(출고 뒤에는 출고) · 초과를 보인다(시안 ④). */}
-                    <th scope="col">
-                      {issued ? t.detail.wholeLot.issued : t.detail.wholeLot.planned}
-                    </th>
-                    <th scope="col">{t.detail.wholeLot.excess}</th>
-                  </>
-                ) : (
-                  <>
-                    <th scope="col">{t.detail.lines.issued}</th>
-                    <th scope="col">{t.detail.lines.outstanding}</th>
-                  </>
-                )}
-                <th scope="col">{t.detail.lines.shortage}</th>
-                {wholeLot ? <th scope="col" aria-label={t.detail.wholeLot.chip} /> : null}
-              </tr>
-            </thead>
-            <tbody>
-              {lines.map((line) => (
-                <Fragment key={line.materialIssueRequestLineId}>
-                  <tr>
-                    <td>
-                      <span className="material-issue-status-code">{itemText(line)}</span>
-                    </td>
-                    <td>{line.itemName}</td>
-                    <td data-align="end">
-                      {scope === 'none' || qtyLocked ? (
-                        formatQty(line.requestedQty)
-                      ) : (
-                        <TextField
-                          size="sm"
-                          inputMode="decimal"
-                          aria-label={t.detail.lines.qtyLabel(itemText(line))}
-                          aria-required="true"
-                          value={qty.get(line.materialIssueRequestLineId) ?? ''}
-                          onChange={(event) => {
-                            update.reset();
-                            setQty((prev) =>
-                              new Map(prev).set(
-                                line.materialIssueRequestLineId,
-                                event.target.value,
-                              ),
-                            );
-                          }}
-                        />
-                      )}
-                    </td>
-                    <td data-align="end">{formatQty(line.pickedQty ?? 0)}</td>
-                    {wholeLot ? (
-                      <>
-                        <td data-align="end">{formatQty(issueQtyOf(line, issued))}</td>
-                        <td data-align="end">{formatQty(line.excessQty ?? 0)}</td>
-                      </>
-                    ) : (
-                      <>
-                        <td data-align="end">{formatQty(line.issuedQty)}</td>
-                        <td data-align="end">
-                          {formatQty(
-                            line.outstandingQty ?? Math.max(0, line.requestedQty - line.issuedQty),
-                          )}
-                        </td>
-                      </>
+        {/* 아래 탭 — 요청 품목 | 이력 N(사용자 결정 2026-12-09 시안 C). 상세 길이가 이력 건수와 상관없이 고정된다. */}
+        <Tabs
+          className="material-issue-status-tabs"
+          size="md"
+          aria-label={t.detail.label}
+          value={tab}
+          onChange={(next) =>
+            setPickedTab({ requestId, tab: next === 'history' ? 'history' : 'items' })
+          }
+          items={[
+            {
+              value: 'items',
+              label: t.detail.itemsTab,
+              content:
+                tab === 'items' ? (
+                  <div className="material-issue-status-tab-body">
+                    {/* 요청 품목 — 테두리 상자 안 회색 머리줄 표(목록 · 입고 관리 상세 표와 같은 생김새). */}
+                    <div className="material-issue-status-box">
+                      <table
+                        className="material-issue-status-lines"
+                        aria-label={t.detail.lines.label}
+                      >
+                        <thead>
+                          <tr>
+                            <th scope="col">{t.detail.lines.itemCode}</th>
+                            <th scope="col">{t.detail.lines.itemName}</th>
+                            <th scope="col">
+                              {t.detail.lines.requested}
+                              {scope !== 'none' && !qtyLocked && (
+                                <span className="required-mark" aria-hidden="true">
+                                  {' *'}
+                                </span>
+                              )}
+                            </th>
+                            <th scope="col">{t.detail.lines.picked}</th>
+                            {wholeLot ? (
+                              <>
+                                {/* 피처 021 — LOT 통째 요청은 출고 예정(출고 뒤에는 출고) · 초과를 보인다(시안 ④). */}
+                                <th scope="col">
+                                  {issued ? t.detail.wholeLot.issued : t.detail.wholeLot.planned}
+                                </th>
+                                <th scope="col">{t.detail.wholeLot.excess}</th>
+                              </>
+                            ) : (
+                              <>
+                                <th scope="col">{t.detail.lines.issued}</th>
+                                <th scope="col">{t.detail.lines.outstanding}</th>
+                              </>
+                            )}
+                            <th scope="col">{t.detail.lines.shortage}</th>
+                            {wholeLot ? (
+                              <th scope="col" aria-label={t.detail.wholeLot.chip} />
+                            ) : null}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {lines.map((line) => (
+                            <Fragment key={line.materialIssueRequestLineId}>
+                              <tr>
+                                <td>
+                                  <span className="material-issue-status-code">
+                                    {itemText(line)}
+                                  </span>
+                                </td>
+                                <td>{line.itemName}</td>
+                                <td data-align="end">
+                                  {scope === 'none' || qtyLocked ? (
+                                    formatQty(line.requestedQty)
+                                  ) : (
+                                    <TextField
+                                      size="sm"
+                                      inputMode="decimal"
+                                      aria-label={t.detail.lines.qtyLabel(itemText(line))}
+                                      aria-required="true"
+                                      value={qty.get(line.materialIssueRequestLineId) ?? ''}
+                                      onChange={(event) => {
+                                        update.reset();
+                                        setQty((prev) =>
+                                          new Map(prev).set(
+                                            line.materialIssueRequestLineId,
+                                            event.target.value,
+                                          ),
+                                        );
+                                      }}
+                                    />
+                                  )}
+                                </td>
+                                <td data-align="end">{formatQty(line.pickedQty ?? 0)}</td>
+                                {wholeLot ? (
+                                  <>
+                                    <td data-align="end">{formatQty(issueQtyOf(line, issued))}</td>
+                                    <td data-align="end">{formatQty(line.excessQty ?? 0)}</td>
+                                  </>
+                                ) : (
+                                  <>
+                                    <td data-align="end">{formatQty(line.issuedQty)}</td>
+                                    <td data-align="end">
+                                      {formatQty(
+                                        line.outstandingQty ??
+                                          Math.max(0, line.requestedQty - line.issuedQty),
+                                      )}
+                                    </td>
+                                  </>
+                                )}
+                                <td data-align="end">
+                                  {lineShortage(line) > 0 && (
+                                    <Chip size="sm" status="warning">
+                                      {formatQty(lineShortage(line))}
+                                    </Chip>
+                                  )}
+                                </td>
+                                {wholeLot ? <td /> : null}
+                              </tr>
+                              {wholeLot ? (
+                                <LotRows
+                                  line={line}
+                                  picking={lines.some((each) => (each.pickedQty ?? 0) > 0)}
+                                  qtyColumn={4}
+                                  columns={8}
+                                />
+                              ) : null}
+                            </Fragment>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    {qtyError !== null && (
+                      <p className="field-error" role="alert">
+                        {qtyError}
+                      </p>
                     )}
-                    <td data-align="end">
-                      {lineShortage(line) > 0 && (
-                        <Chip size="sm" status="warning">
-                          {formatQty(lineShortage(line))}
-                        </Chip>
-                      )}
-                    </td>
-                    {wholeLot ? <td /> : null}
-                  </tr>
-                  {wholeLot ? (
-                    <LotRows
-                      line={line}
-                      picking={lines.some((each) => (each.pickedQty ?? 0) > 0)}
-                      qtyColumn={4}
-                      columns={8}
-                    />
-                  ) : null}
-                </Fragment>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {qtyError !== null && (
-          <p className="field-error" role="alert">
-            {qtyError}
-          </p>
-        )}
-        {wholeLot ? <ExcessNotice lines={lines} issued={issued} /> : null}
-
-        <section aria-labelledby={`${titleId}-history`}>
-          <h3 id={`${titleId}-history`} className="subsection-title">
-            {t.detail.history}
-          </h3>
-          {history.isError ? (
-            /* 403 · 오류는 「이력이 없습니다」가 아니다(G2 4). */
-            <AlertBanner
-              variant="error"
-              action={
-                <Button variant="outlined" size="sm" onClick={() => void history.refetch()}>
-                  {messages.common.retry}
-                </Button>
-              }
-            >
-              {(() => {
-                const error = toApiError(history.error);
-                return isForbidden(error) ? messages.httpError.forbidden : t.detail.historyFailed;
-              })()}
-            </AlertBanner>
-          ) : history.isPending ? (
-            <Skeleton variant="rect" height="3rem" />
-          ) : history.data.length === 0 ? (
-            <p className="field-note">{t.detail.noHistory}</p>
-          ) : (
-            <ul className="material-issue-status-history">
-              {history.data.map((entry, index) => (
-                <li key={`${entry.occurredAt}-${String(index)}`}>
-                  <span className="field-note">
-                    {/* 공장 현지 시각(G2 3) — 응답은 UTC 일 수 있다. */}
-                    {`${plantMinute(entry.occurredAt)} ${entry.actorName ?? t.detail.systemActor}`}
-                  </span>
-                  <span>{historyText(entry, reasonName)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+                    {wholeLot ? <ExcessNotice lines={lines} issued={issued} /> : null}
+                  </div>
+                ) : null,
+            },
+            {
+              value: 'history',
+              label: t.detail.historyTab(
+                history.data === undefined ? '' : String(history.data.length),
+              ),
+              content:
+                tab === 'history' ? (
+                  <div className="material-issue-status-tab-body">
+                    {history.isError ? (
+                      /* 403 · 오류는 「이력이 없습니다」가 아니다(G2 4). */
+                      <AlertBanner
+                        variant="error"
+                        action={
+                          <Button
+                            variant="outlined"
+                            size="sm"
+                            onClick={() => void history.refetch()}
+                          >
+                            {messages.common.retry}
+                          </Button>
+                        }
+                      >
+                        {(() => {
+                          const error = toApiError(history.error);
+                          return isForbidden(error)
+                            ? messages.httpError.forbidden
+                            : t.detail.historyFailed;
+                        })()}
+                      </AlertBanner>
+                    ) : history.isPending ? (
+                      <Skeleton variant="rect" height="3rem" />
+                    ) : history.data.length === 0 ? (
+                      <p className="field-note">{t.detail.noHistory}</p>
+                    ) : (
+                      /* 일시 | 작업자 | 구분 | 내용 — 요청 품목 표와 같은 회색 머리줄 표(시안 C 안의 A 표). 최신이 위(서버 순서). */
+                      <div className="material-issue-status-box">
+                        <table
+                          className="material-issue-status-lines material-issue-status-history"
+                          aria-label={t.detail.history}
+                        >
+                          <thead>
+                            <tr>
+                              <th scope="col">{t.detail.historyHead.at}</th>
+                              <th scope="col">{t.detail.historyHead.actor}</th>
+                              <th scope="col">{t.detail.historyHead.kind}</th>
+                              <th scope="col">{t.detail.historyHead.content}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {history.data.map((entry, index) => {
+                              const content = historyDetail(entry, reasonName);
+                              return (
+                                <tr key={`${entry.occurredAt}-${String(index)}`}>
+                                  {/* 공장 현지 시각(G2 3) — 응답은 UTC 일 수 있다. */}
+                                  <td data-align="center">{plantMinute(entry.occurredAt)}</td>
+                                  <td>{entry.actorName ?? t.detail.systemActor}</td>
+                                  <td data-align="center">
+                                    <Chip size="sm" status={EVENT_TONE[entry.eventCode] ?? 'idle'}>
+                                      {historyKind(entry)}
+                                    </Chip>
+                                  </td>
+                                  <td>{content === '' ? '—' : content}</td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                ) : null,
+            },
+          ]}
+        />
 
         <div className="form-actions">
           {(scope === 'all' || cancelWholeLot) && (
