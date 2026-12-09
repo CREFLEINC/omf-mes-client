@@ -46,6 +46,11 @@ export const IssuedLotsBlock = ({
   describeUom,
 }: IssuedLotsBlockProps): JSX.Element | null => {
   if (rows === undefined) return isError ? <PuNote tone="warn">{t.loadFailed}</PuNote> : null;
+  /*
+   * 출고된 LOT 이 하나도 없으면 그리지 않는다 — 「모든 자재 투입이 완료되었습니다」는 출고된 것을 다 넣었을 때의 말이다.
+   * 위 목록의 「불출된 자재가 없습니다」와 함께 나오면 끝난 것인지 기다릴 것인지 알 수 없다.
+   */
+  if (rows.length === 0) return null;
   const pending = pendingIssuedLots(rows);
   return (
     <section className="mi-issued" aria-label={t.title}>
