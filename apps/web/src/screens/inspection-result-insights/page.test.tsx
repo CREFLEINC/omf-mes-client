@@ -1,13 +1,14 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { useLocation } from 'react-router';
+import { Route, Routes, useLocation } from 'react-router';
 
 import { jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { INSPECTION_TYPE_GROUP, OVERALL_JUDGMENT_GROUP } from './lookups';
-import { InspectionResultInsightsPage } from './page';
+import { DefectAnalysisPage, InspectionResultInsightsPage } from './page';
 
 const LocationProbe = () => <output aria-label="현재 경로">{useLocation().pathname}</output>;
+const SearchProbe = () => <output aria-label="현재 조건">{useLocation().search}</output>;
 const codeValue = (code: string, codeName: string, displayOrder: number) => ({
   codeValueId: displayOrder,
   codeGroupId: 1,
@@ -160,14 +161,37 @@ describe('검사실적·검사결과 공개 페이지 셸', () => {
       await within(dialog).findByRole('tab', { name: '항목별 측정 결과' }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('현재 경로')).not.toHaveTextContent('/measurements');
-    // 「불량 분석」 보기 — 조회 줄의 검사 유형(PQC)으로 분포를 부른다.
-    await user.click(screen.getByRole('button', { name: '불량 분석' }));
-    await waitFor(() =>
-      expect(
-        calls
-          .find((url) => url.pathname === '/quality/defect-records/distribution')
-          ?.searchParams.get('sourceCode'),
-      ).toBe('PQC'),
+  });
+
+  /* 「불량 분석」은 보기 단추에서 탭으로 옮겼다(사용자 지시 2026-12-09) — 옛 주소는 새 탭으로 넘긴다. */
+  it('옛 주소 view=analysis 는 불량 분석 탭으로 넘기고 분석이 쓰는 조건만 가져간다', async () => {
+    renderWithProviders(
+      <Routes>
+        <Route path="/quality/inspection-results" element={<InspectionResultInsightsPage />} />
+        <Route
+          path="/quality/defect-analysis"
+          element={
+            <>
+              <DefectAnalysisPage />
+              <LocationProbe />
+              <SearchProbe />
+            </>
+          }
+        />
+      </Routes>,
+      {
+        route:
+          '/quality/inspection-results?view=analysis&from=2026-08-01&to=2026-08-31&type=PQC&judgment=REJECTED&selected=701',
+        fetch: async () => jsonResponse({ items: [], page: { page: 1, size: 50, total: 0 } }),
+      },
     );
+
+    expect(await screen.findByRole('heading', { level: 1, name: '불량 분석' })).toBeInTheDocument();
+    expect(screen.getByLabelText('현재 경로')).toHaveTextContent('/quality/defect-analysis');
+    expect(screen.getByLabelText('현재 조건')).toHaveTextContent(
+      '?from=2026-08-01&to=2026-08-31&type=PQC',
+    );
+    expect(screen.getByLabelText('현재 조건')).not.toHaveTextContent('judgment=');
+    expect(screen.getByLabelText('현재 조건')).not.toHaveTextContent('view=');
   });
 });

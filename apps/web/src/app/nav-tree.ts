@@ -398,11 +398,19 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         labelVi: 'Tra cứu kết quả kiểm tra',
         sidebarLabelVi: 'Kết quả kiểm tra',
         tabs: [
+          /*
+           * 「검사 실적·결과」 한 탭 안의 보기 단추(검사 결과 | 불량 분석)를 탭 둘로 나눴다(사용자 지시 2026-12-09).
+           * 불량 분석은 화면 코드가 따로 없어 권한은 검사 실적·결과(W-03-05)를 따른다(`web-screen-catalog.ts`).
+           */
           {
             to: '/quality/inspection-results',
-            // 「검사 실적·검사 결과」 → 「검사 실적·결과」(사용자 지시 2026-11-02 · #217)
-            label: '검사 실적·결과',
-            labelVi: 'Thực hiện · kết quả kiểm tra',
+            label: '검사 결과',
+            labelVi: 'Kết quả kiểm tra',
+          },
+          {
+            to: '/quality/defect-analysis',
+            label: '불량 분석',
+            labelVi: 'Phân tích lỗi',
           },
           {
             to: '/quality/inspection-sheets',

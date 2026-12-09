@@ -201,7 +201,9 @@ describe('검사 결과 상세(오른쪽 창)', () => {
     expect(within(table).getByText('12.07')).toBeInTheDocument();
     expect(within(table).queryByText('검교정 만료')).not.toBeInTheDocument();
     expect(within(table).getByRole('columnheader', { name: '측정 일시' })).toBeInTheDocument();
-    expect(within(dialog).queryByRole('combobox', { name: '교정 상태 필터' })).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole('combobox', { name: '교정 상태 필터' }),
+    ).not.toBeInTheDocument();
     expect(
       within(dialog).queryByRole('button', { name: '측정 결과 보기' }),
     ).not.toBeInTheDocument();

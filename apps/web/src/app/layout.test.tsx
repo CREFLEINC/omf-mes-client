@@ -562,18 +562,18 @@ describe('AppLayout', () => {
   });
 
   /* omf-all-around#217 — 검사가 끝난 결과를 보는 두 화면을 한 묶음으로. 제품 검사표는 OA 전용이다. */
-  it('검사 실적·결과 탭 막대가 검사실적·검사결과 → 제품 검사표 차례다', () => {
+  /* 검사 결과 | 불량 분석은 한 탭 안의 보기 단추였다 — 탭 둘로 나눴다(사용자 지시 2026-12-09). */
+  it('검사 실적·결과 탭 막대가 검사 결과 → 불량 분석 → 제품 검사표 차례다', () => {
     renderLayout('본문 내용', { route: '/quality/inspection-results' });
 
     expect(hubTabHrefs('검사 실적·결과')).toEqual([
       '/quality/inspection-results',
+      '/quality/defect-analysis',
       '/quality/inspection-sheets',
     ]);
-    expect(
-      within(screen.getByRole('navigation', { name: '검사 실적·결과' })).getByRole('link', {
-        name: '검사 실적·결과',
-      }),
-    ).toHaveAttribute('aria-current', 'page');
+    const tabs = within(screen.getByRole('navigation', { name: '검사 실적·결과' }));
+    expect(tabs.getByRole('link', { name: '검사 결과' })).toHaveAttribute('aria-current', 'page');
+    expect(tabs.getByRole('link', { name: '불량 분석' })).not.toHaveAttribute('aria-current');
   });
 
   /*
@@ -1040,7 +1040,11 @@ describe('AppLayout', () => {
         '/logistics/disposal-issue',
       ],
       '품질 코드 관리': ['/master-data/defect-cause-code', '/master-data/defect-process-mapping'],
-      '검사 실적·결과': ['/quality/inspection-results', '/quality/inspection-sheets'],
+      '검사 실적·결과': [
+        '/quality/inspection-results',
+        '/quality/defect-analysis',
+        '/quality/inspection-sheets',
+      ],
       'LOT 상태': ['/quality/lot-status', '/quality/suspicious-material-hold'],
       '반품·클레임': ['/shipment/return-receipts', '/shipment/disposition-requests'],
       /* 연동 로그가 첫 탭, 그 뒤가 받은 데이터 — 기준 데이터 다음 전표 차례다. */

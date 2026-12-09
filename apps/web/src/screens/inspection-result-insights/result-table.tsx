@@ -19,10 +19,6 @@ export const lotCellOf = (result: {
   lotNo?: string | null;
   inboundLotNo?: string | null;
 }): string => result.lotNo ?? result.inboundLotNo ?? EMPTY;
-/* 목록의 유형 열은 요약·추이의 모집단 이름과 같은 말을 쓴다. */
-const TYPE_LABELS = new Map<string, string>(
-  Object.entries(messages.inspectionResultInsights.inspectionTypes),
-);
 
 const dateTime = (value: string): string => formatPlantDateTime(value) ?? value;
 const number = (value: number): string => new Intl.NumberFormat('ko-KR').format(value);
@@ -78,8 +74,9 @@ export const ResultTable = ({
       key: 'inspectionTypeCode',
       header: t.columns.inspectionType,
       align: 'center',
-      width: '140px',
-      render: (row) => TYPE_LABELS.get(row.result.inspectionTypeCode ?? '') ?? EMPTY,
+      width: '90px',
+      /* 목록은 코드만 — IQC · PQC · OQC(사용자 지시 2026-12-09). 풀이(「수입검사」)는 조회 칸 · 상세가 보인다. */
+      render: (row) => row.result.inspectionTypeCode ?? EMPTY,
     },
     {
       key: 'inspectionRequestNo',

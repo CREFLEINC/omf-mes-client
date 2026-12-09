@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useLocation, useNavigate } from 'react-router';
 
 import {
@@ -12,6 +12,7 @@ import {
 import type { InspectionLookup } from './lookups';
 import { plantToday } from '../../patterns/plant-time';
 import { pickDateRange } from '../../test/date-picker';
+import { forgetCarriedConditions } from './conditions';
 import { InspectionResultInsightsScreen } from './screen';
 
 const source = (value: string, label: string): InspectionLookup => ({
@@ -67,6 +68,9 @@ const InvalidRouteButton = () => {
     </button>
   );
 };
+
+/* 조회한 조건은 탭 사이에 이어받는다 — 시험끼리 섞이지 않게 비운다. */
+afterEach(() => forgetCarriedConditions());
 
 describe('검사실적·검사결과 조회 조립', () => {
   it('재검 전체 보기를 주소 rounds=all로 보존한다', async () => {
@@ -134,7 +138,6 @@ describe('검사실적·검사결과 조회 조립', () => {
     ['비실재 날짜', '?from=2026-02-30&to=2026-03-31&type=PQC'],
     ['미확정 검사유형', '?from=2026-08-01&to=2026-08-31&type=UNKNOWN'],
   ])('%s 주소는 모든 집계 요청을 fail-closed한다', async (_name, search) => {
-    const user = userEvent.setup();
     const calls: Request[] = [];
     renderWithProviders(<InspectionResultInsightsScreen lookups={lookups} />, {
       route: `/quality/inspection-results${search}`,
@@ -142,12 +145,10 @@ describe('검사실적·검사결과 조회 조립', () => {
     });
 
     expect(screen.getByText('주소의 날짜 또는 코드 조건이 유효하지 않습니다')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '불량 분석' }));
     expect(calls).toHaveLength(0);
   });
 
   it('option에 없는 판정 주소값은 모든 집계 요청을 fail-closed한다', async () => {
-    const user = userEvent.setup();
     const calls: Request[] = [];
     renderWithProviders(<InspectionResultInsightsScreen lookups={lookups} />, {
       route: '/quality/inspection-results?from=2026-08-01&to=2026-08-31&type=PQC&judgment=UNKNOWN',
@@ -157,7 +158,6 @@ describe('검사실적·검사결과 조회 조립', () => {
     expect(
       await screen.findByText('주소의 날짜 또는 코드 조건이 유효하지 않습니다'),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '불량 분석' }));
     expect(calls).toHaveLength(0);
   });
 
@@ -277,9 +277,8 @@ describe('검사실적·검사결과 조회 조립', () => {
     // 고른 결과의 상세는 오른쪽 창(종전 팝업 · 사용자 2026-12-07 개편 안 A).
     const detail = screen.getByRole('region', { name: '검사 결과 상세' });
     expect(await within(detail).findByText('SAMPLE-REQUEST-801')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '불량 분석' }));
-    expect(await screen.findByRole('img', { name: /08-01 10%/ })).toBeInTheDocument();
-    expect(await screen.findByText('합성 분포')).toBeInTheDocument();
+    // 「불량 분석」은 다른 탭이다(사용자 지시 2026-12-09) — 이 화면은 추이 · 분포를 부르지 않는다.
+    expect(screen.queryByRole('button', { name: '불량 분석' })).toBeNull();
     const validCallCount = calls.length;
 
     await user.click(screen.getByRole('button', { name: '무효 주소로 이동' }));
@@ -287,8 +286,6 @@ describe('검사실적·검사결과 조회 조립', () => {
       await screen.findByText('주소의 날짜 또는 코드 조건이 유효하지 않습니다'),
     ).toBeInTheDocument();
     expect(screen.queryByText('SAMPLE-REQUEST-801')).not.toBeInTheDocument();
-    expect(screen.queryByText('합성 분포')).not.toBeInTheDocument();
-    expect(screen.queryByRole('img', { name: /08-01 10%/ })).not.toBeInTheDocument();
     expect(calls).toHaveLength(validCallCount);
   });
 
@@ -343,7 +340,7 @@ describe('검사실적·검사결과 조회 조립', () => {
     );
 
     await screen.findByText('SAMPLE-REQUEST-801');
-    // 목록 보기는 목록과 검교정 만료 건수(요약)만 부른다 — 추이는 「불량 분석」 보기에서.
+    // 검사 결과 탭은 목록과 검교정 만료 건수(요약)만 부른다 — 추이는 「불량 분석」 탭에서.
     expect(calls.some((url) => url.pathname.endsWith('/defect-rate-trend'))).toBe(false);
     for (const path of ['/quality/inspection-results', '/quality/inspection-results/summary']) {
       const request = calls.find((url) => url.pathname === path);

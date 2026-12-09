@@ -40,19 +40,22 @@ describe('AppLayout — 검사 이력 조회 묶음의 OA 전용 탭', () => {
     oa.access = 'checking';
   });
 
-  it('OA 공장이 있으면 검사실적 → 제품 검사표 탭이 선다', () => {
+  it('OA 공장이 있으면 검사 결과 → 불량 분석 → 제품 검사표 탭이 선다', () => {
     oa.access = 'oa';
     renderAt('/quality/inspection-results');
 
-    expect(hubTabHrefs()).toEqual(['/quality/inspection-results', '/quality/inspection-sheets']);
+    expect(hubTabHrefs()).toEqual([
+      '/quality/inspection-results',
+      '/quality/defect-analysis',
+      '/quality/inspection-sheets',
+    ]);
   });
 
-  it('OA 공장이 없으면 제품 검사표 탭이 없고, 탭 막대에는 검사실적 한 탭만 선다', () => {
+  it('OA 공장이 없으면 제품 검사표 탭이 없고, 탭 막대에는 검사 결과 · 불량 분석만 선다', () => {
     oa.access = 'not-oa';
     renderAt('/quality/inspection-results');
 
-    /* 탭이 하나여도 막대는 선다(omf-all-around#228). */
-    expect(hubTabHrefs()).toEqual(['/quality/inspection-results']);
+    expect(hubTabHrefs()).toEqual(['/quality/inspection-results', '/quality/defect-analysis']);
     /* 사이드바 줄은 그대로 남아 검사실적으로 건다. */
     expect(
       within(screen.getByRole('navigation', { name: '주 메뉴' })).getByRole('link', {
