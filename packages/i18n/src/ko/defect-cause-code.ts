@@ -170,6 +170,8 @@ export const defectCauseCode = {
     /** 미사용 항목을 선택지에 남길 때 라벨 뒤에 붙인다. */
     inactiveSuffix: ' (미사용)',
     disposition: { REWORKABLE: '재작업 가능', SCRAP: '폐기' },
+    /** 처분 유형을 고르지 않음(등록 · 수정 창 · 12-09) */
+    dispositionNone: '정하지 않음',
     /** 이 코드를 쓰는 기록 수 — 상세 조회에만 온다(#209) */
     referenceCount: (count: number): string => `${String(count)}건`,
     empty: '—',
@@ -208,6 +210,8 @@ export const defectCauseCode = {
   mapping: {
     assigned: '매핑됨',
     notAssigned: '매핑 안 됨',
+    /** 대분류 줄 — 아래 상세 코드 중 일부만 매핑됐을 때(12-09 대분류 단위 켜고 끄기) */
+    partial: '일부 매핑됨',
     saved: '공정 매핑을 반영했습니다',
     truncated: '불량코드 또는 공정 목록이 일부만 표시되어 전체 매핑을 편집할 수 없습니다.',
   },

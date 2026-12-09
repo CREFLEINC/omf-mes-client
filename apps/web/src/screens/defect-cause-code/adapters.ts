@@ -125,6 +125,7 @@ const toDefectCreate = (payload: CodeWritePayload): DefectCodeCreate => ({
   ...(payload.nameKo === null ? {} : { nameKo: payload.nameKo }),
   ...(payload.nameVi === null ? {} : { nameVi: payload.nameVi }),
   ...(payload.parentId === null ? {} : { parentDefectCodeId: payload.parentId }),
+  ...(payload.disposition === null ? {} : { dispositionTypeCode: payload.disposition }),
 });
 
 /**
@@ -142,6 +143,8 @@ const toDefectUpdate = (payload: CodeWritePayload): DefectCodeUpdate => ({
   nameKo: payload.nameKo,
   nameVi: payload.nameVi,
   parentDefectCodeId: payload.parentId,
+  // 처분 유형도 전체 치환이라 비운 칸은 null 로 보낸다(12-09 등록 · 수정 창에 칸을 둠).
+  dispositionTypeCode: payload.disposition,
   ...(payload.processId === null ? {} : { processId: payload.processId }),
 });
 

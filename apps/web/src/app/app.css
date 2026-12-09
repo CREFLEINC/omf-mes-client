@@ -751,6 +751,22 @@ dialog.inspection-standard-plan-edit-dialog
   background: var(--primary);
 }
 
+/* 대분류 줄(12-09) — 일부만 매핑되면 테두리만 파랑, 「−」 표시. */
+.defect-mapping-toggle[aria-pressed='mixed'] {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* 대분류 줄은 옅은 바탕 · 굵게, 상세 줄은 한 단 들여 쓴다. */
+.defect-mapping-table .defect-mapping-group :is(th, td) {
+  background: var(--surface-container-low);
+}
+
+.defect-mapping-box tbody .defect-mapping-child th {
+  padding-inline-start: calc(var(--space-6) + var(--space-5));
+  font-weight: 400;
+}
+
 .defect-mapping-toggle:disabled {
   cursor: progress;
   opacity: 0.6;

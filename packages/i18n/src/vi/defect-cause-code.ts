@@ -161,6 +161,7 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
     /** 미사용 항목을 선택지에 남길 때 라벨 뒤에 붙인다. */
     inactiveSuffix: ' (ngừng dùng)',
     disposition: { REWORKABLE: 'Có thể làm lại', SCRAP: 'Hủy bỏ' },
+    dispositionNone: 'Chưa chọn',
     referenceCount: (count: number): string => `${String(count)} bản ghi`,
     empty: '—',
     /** 그룹 머리글 — 대분류의 코드와 명칭을 함께 낸다. */
@@ -195,6 +196,7 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
   mapping: {
     assigned: 'Đã ánh xạ',
     notAssigned: 'Chưa ánh xạ',
+    partial: 'Ánh xạ một phần',
     saved: 'Đã áp dụng ánh xạ công đoạn',
     truncated:
       'Danh sách mã lỗi hoặc công đoạn chỉ hiển thị một phần nên không sửa được toàn bộ ánh xạ.',

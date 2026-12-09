@@ -59,6 +59,8 @@ export interface CodeFormValues {
   nameKo: string;
   nameVi: string;
   parentId: string;
+  /** 처분 유형(불량코드만 · 12-09). 비우면 정하지 않음 */
+  disposition: '' | 'REWORKABLE' | 'SCRAP';
 }
 
 /**

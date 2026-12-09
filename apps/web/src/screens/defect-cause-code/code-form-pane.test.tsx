@@ -15,7 +15,7 @@ const renderPane = (overrides: Partial<CodeFormPaneProps> = {}) => {
     adapter: defectCodeAdapter,
     mode: 'create',
     title: '불량코드 대분류 추가',
-    values: { code: '', name: '', nameKo: '', nameVi: '', parentId: '' },
+    values: { code: '', name: '', nameKo: '', nameVi: '', parentId: '', disposition: '' },
     onChange: vi.fn(),
     fieldErrors: {},
     banner: null,
@@ -48,7 +48,7 @@ describe('CodeFormPane — 입력칸', () => {
 
   it('상위 선택지 맨 앞에 대분류로 두는 선택지가 있다', async () => {
     const { props, user } = renderPane({
-      values: { code: 'A', name: '가', nameKo: '', nameVi: '', parentId: '1001' },
+      values: { code: 'A', name: '가', nameKo: '', nameVi: '', parentId: '1001', disposition: '' },
     });
 
     await user.click(screen.getByRole('combobox', { name: '상위 대분류' }));
@@ -64,6 +64,15 @@ describe('CodeFormPane — 입력칸', () => {
     await user.click(screen.getByRole('option', { name: 'DF-20 · 치수' }));
 
     expect(props.onChange).toHaveBeenCalledWith({ parentId: '1004' });
+  });
+
+  it('처분 유형을 고르면 그 값이 올라간다(12-09)', async () => {
+    const { props, user } = renderPane();
+
+    await user.click(screen.getByRole('combobox', { name: '처분 유형' }));
+    await user.click(screen.getByRole('option', { name: '폐기' }));
+
+    expect(props.onChange).toHaveBeenCalledWith({ disposition: 'SCRAP' });
   });
 
   it('상위 대분류 이름 옆 ⓘ 에 임시 목록 안내가 있다(#360)', () => {
@@ -92,7 +101,9 @@ describe('CodeFormPane — 대분류 경고', () => {
   });
 
   it('상위를 고른 상세 등록에는 그 경고가 없다', () => {
-    renderPane({ values: { code: '', name: '', nameKo: '', nameVi: '', parentId: '1001' } });
+    renderPane({
+      values: { code: '', name: '', nameKo: '', nameVi: '', parentId: '1001', disposition: '' },
+    });
 
     expect(
       screen.queryByText(/대분류는 모든 현장에서 공통으로 사용됩니다/),
