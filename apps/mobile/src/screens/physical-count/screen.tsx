@@ -226,7 +226,8 @@ export const PhysicalCountScreen = () => {
    */
   const atLocation = countId !== null && scanned !== null;
   const innermost = !addingItem && keypadFor === null;
-  const unsaved = atLocation && lines.some(hasUnsentEntry);
+  /* 결과 화면에는 이 창이 그려지지 않는다 - 저장이 끝난 뒤에는 묻지 않는다. */
+  const unsaved = outcome === null && atLocation && lines.some(hasUnsentEntry);
   useBackStep(innermost && atLocation && !unsaved, leaveLocation);
   const unsavedGuard = useUnsavedGuard(unsaved, leaveLocation, { back: innermost });
   useBackStep(!addingItem && keypadFor === null && countId !== null && scanned === null, () => {
