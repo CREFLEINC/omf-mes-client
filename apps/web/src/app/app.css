@@ -680,77 +680,7 @@ dialog.inspection-standard-plan-edit-dialog
   text-align: center;
 }
 
-/* 공정 매핑 탭(#209) — 불량코드 탭과 같은 카드 짜임. 표는 테두리 상자 안에서 가로로 구른다. */
-.defect-mapping-box {
-  overflow-x: auto;
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-md);
-}
-
-/* 표를 카드 폭만큼 편다 — DS 매트릭스가 감싸개 안에서 내용 폭으로 줄어든다. */
-.defect-mapping-box table {
-  width: 100%;
-}
-
-.defect-mapping-box > * {
-  width: 100%;
-}
-
-/* 불량코드 칸(행 머리)은 왼쪽 정렬 · 폭 고정, 남는 폭은 공정 칸이 나눈다. 양쪽 끝 여백은 목록 표와 같다. */
-.defect-mapping-box tbody th,
-.defect-mapping-box thead th:first-child {
-  width: 280px;
-  padding-inline-start: var(--space-6);
-  text-align: start;
-}
-
-.defect-mapping-box :is(th, td):last-child {
-  padding-inline-end: var(--space-6);
-}
-
-.defect-mapping-row,
-.defect-mapping-col {
-  display: inline-grid;
-  justify-items: start;
-  gap: 2px;
-  text-align: start;
-}
-
-.defect-mapping-col {
-  justify-items: center;
-  text-align: center;
-}
-
-.defect-mapping-row-code {
-  font-weight: 600;
-}
-
-/* 사용자 시안 — 줄 사이는 옅은 선, 칸은 가운데 둥근 선택 표시. */
-.defect-mapping-table {
-  border-collapse: collapse;
-}
-
-.defect-mapping-table :is(th, td) {
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--outline-variant);
-  font: var(--type-body-sm);
-  text-align: center;
-  vertical-align: middle;
-}
-
-.defect-mapping-table tbody tr:last-child :is(th, td) {
-  border-bottom: 0;
-}
-
-.defect-mapping-table thead th {
-  background: var(--surface-container-low);
-  font-weight: 600;
-}
-
-.defect-mapping-table td {
-  cursor: pointer;
-}
-
+/* 공정 연결 체크 목록의 연결 표시(사용자 시안) — 칸 가운데 둥근 선택 표시. */
 .defect-mapping-toggle {
   display: inline-grid;
   place-items: center;
@@ -775,25 +705,9 @@ dialog.inspection-standard-plan-edit-dialog
   color: var(--primary);
 }
 
-/* 대분류 줄은 옅은 바탕 · 굵게, 상세 줄은 한 단 들여 쓴다. */
-.defect-mapping-table .defect-mapping-group :is(th, td) {
-  background: var(--surface-container-low);
-}
-
-.defect-mapping-box tbody .defect-mapping-child th {
-  padding-inline-start: calc(var(--space-6) + var(--space-5));
-  font-weight: 400;
-}
-
 .defect-mapping-toggle:disabled {
   cursor: progress;
   opacity: 0.6;
-}
-
-.defect-mapping-row-parent,
-.defect-mapping-col-code {
-  color: var(--on-surface-muted);
-  font: var(--type-label-sm);
 }
 
 /*
@@ -2822,13 +2736,6 @@ div.inspection-standard-cell-input > div {
  * ② 오른쪽 상세 칸이 카드 하나뿐이면(선택 전 안내 등) 목록 칸과 같은 높이로 채운다. 카드가 여럿이면 종전처럼 위에서부터 쌓는다.
  * 상하 배치·좁은 화면에서 내용 높이인 칸은 그대로다.
  */
-
-/* ① 불량·원인코드 · 판정 유형 — 빈 안내를 표 밖에 낸다. */
-.defect-cause-list-pane > .defect-cause-list-empty {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-}
 
 /* ① LOT 상태 이력 · LOT 상태 변경 · 의심자재 보류 목록 — 격자 칸을 세로 흐름으로 바꿔 쪽 이동을 바닥에 둔다. */
 .lot-status-split > .lot-status-pane:has(> .page-nav) {
