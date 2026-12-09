@@ -789,18 +789,6 @@ export const PutawayScreen = () => {
           ) : null}
 
           {/*
-           * 머리 줄 오른쪽이 「적치 기록」(M-01-14) 입구다 — 지난 적치는 거기서 본다(피처 011). 입구는 사번 미확인 · 조회
-           * 실패 · 연결 끊김에도 늘 선다(FR-003, T031). 왼쪽에 서던 요약(「적치 대기 LOT N건」)은 걷고 수는 목록 제목 줄
-           * 오른쪽으로 옮겼다(사용자 지시 2026-11-23).
-           */}
-          <div className="putaway__head">
-            <Link className="putaway__history-link" to="/putaway-history">
-              {t.historyLink}
-              <Icon name="chevron_right" size={18} />
-            </Link>
-          </div>
-
-          {/*
            * 적치 대기 자재 목록(피처 009) — 입하 LOT · 품목으로 묶는다(입하 마감 오래된 순). 줄을 누르면 적치(위치 스캔)로
            * 간다 — 그 줄의 LOT 이 여럿이면 고르는 시트를 먼저 띄운다. 여럿을 추린 지시 목록을 보는 동안은 접는다.
            */}
@@ -1204,7 +1192,19 @@ export const PutawayScreen = () => {
           }}
           secondary={{ label: messages.putaway.direct.rescan, onClick: rescanLocation }}
         />
-      ) : task === null ? null : byLot ? (
+      ) : task === null ? (
+        /*
+         * 「적치 기록」(M-01-14) 입구 — 바닥 보조 단추. 적치 기록 화면의 [적치로] 단추와 같은 자리 · 모양이라 둘 사이를
+         * 같은 손가락으로 오간다(PDA 최근 화면 정돈 2026-12-10 결정 3 안 A). 목록 위 알약 링크를 옮겼다. 사번 미확인 ·
+         * 조회 실패 · 연결 끊김에도 늘 있다(FR-003).
+         */
+        <BottomActionBar
+          secondary={{
+            label: t.historyLink,
+            onClick: () => void navigate('/putaway-history'),
+          }}
+        />
+      ) : byLot ? (
         <BottomActionBar
           prompt={
             <p
