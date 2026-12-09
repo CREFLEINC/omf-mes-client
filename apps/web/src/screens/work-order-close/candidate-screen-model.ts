@@ -28,6 +28,8 @@ export interface WorkOrderCloseCandidateScreenState {
   page: number;
   /** 한 쪽 건수 — 품질 화면과 같은 10 · 20 · 50(#360). 기본은 서버 기본(50)이라 보내지 않는다. */
   pageSize?: number;
+  /** 계획 시작 정렬 — 처음은 오래된순(사용자 결정 2026-12-10). 목록 머리를 누르면 뒤집는다. */
+  plannedStartSort?: 'asc' | 'desc';
   selectedWorkOrderId: number | null;
 }
 
@@ -46,6 +48,7 @@ export type WorkOrderCloseCandidateScreenAction =
   | { type: 'RESET' }
   | { type: 'CHANGE_PAGE'; page: number }
   | { type: 'CHANGE_PAGE_SIZE'; pageSize: number }
+  | { type: 'TOGGLE_PLANNED_START_SORT' }
   | { type: 'SELECT'; workOrderId: number }
   | { type: 'CLEAR_SELECTION' }
   | { type: 'CLEAR_MISSING_SELECTION'; snapshot: WorkOrderCloseCandidateSnapshot };
@@ -106,6 +109,14 @@ export const reduceWorkOrderCloseCandidateScreen = (
     case 'CHANGE_PAGE_SIZE':
       if (state.initializationKind !== 'READY') return state;
       return { ...state, pageSize: action.pageSize, page: 1, selectedWorkOrderId: null };
+    case 'TOGGLE_PLANNED_START_SORT':
+      if (state.initializationKind !== 'READY') return state;
+      /* 고른 줄은 둔다 — 새 쪽에 없으면 CLEAR_MISSING_SELECTION 이 지운다. */
+      return {
+        ...state,
+        plannedStartSort: (state.plannedStartSort ?? 'asc') === 'asc' ? 'desc' : 'asc',
+        page: 1,
+      };
     case 'SELECT':
       if (state.initializationKind !== 'READY') return state;
       return { ...state, selectedWorkOrderId: action.workOrderId };
@@ -189,6 +200,7 @@ export const toWorkOrderCloseCandidateFilters = (
     ...(statusQuery.consumptionMismatch === undefined
       ? {}
       : { consumptionMismatch: statusQuery.consumptionMismatch }),
+    plannedStartSort: state.plannedStartSort ?? 'asc',
     completionJudgmentCode: canFilterByJudgment(state.appliedFilters.statusCode)
       ? optionalFilter(state.appliedFilters.judgmentCode)
       : null,

@@ -198,6 +198,7 @@ describe('work-order close candidate projections', () => {
       plannedStartTo: '2026-08-25T00:00:00+07:00',
       page: 3,
       size: 50,
+      plannedStartSort: 'asc',
     });
     expect(
       toWorkOrderCloseCandidateFilters(

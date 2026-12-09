@@ -1028,6 +1028,23 @@ describe('WorkOrderCloseCandidateScreen', () => {
     expect(screen.queryByText(t.todo.allDone)).not.toBeInTheDocument();
   });
 
+  it('계획 시작 오래된순으로 처음 읽고, 머리를 누르면 최신순으로 다시 읽는다(사용자 결정 2026-12-10)', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch });
+    expect(await screen.findByRole('button', { name: 'SYN-WO-701 선택' })).toBeVisible();
+    expect(candidateUrls(api.urls).at(-1)?.searchParams.get('sort')).toBe('plannedStartAt,asc');
+    await user.click(screen.getByRole('button', { name: t.candidateList.fields.plannedStart }));
+    await waitFor(() =>
+      expect(candidateUrls(api.urls).at(-1)?.searchParams.get('sort')).toBe('plannedStartAt,desc'),
+    );
+    expect(candidateUrls(api.urls).at(-1)?.searchParams.get('page')).toBe('1');
+    await user.click(screen.getByRole('button', { name: t.candidateList.fields.plannedStart }));
+    await waitFor(() =>
+      expect(candidateUrls(api.urls).at(-1)?.searchParams.get('sort')).toBe('plannedStartAt,asc'),
+    );
+  });
+
   it('holds candidates until exact IN_PROGRESS is ready and resolves only current-page references', async () => {
     const api = makeApi('pending');
     renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch });

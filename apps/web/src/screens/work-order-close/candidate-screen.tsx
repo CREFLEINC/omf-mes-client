@@ -676,6 +676,10 @@ export const WorkOrderCloseCandidateScreen = () => {
           onChangePage={(nextPage) => dispatch({ type: 'CHANGE_PAGE', page: nextPage })}
           pageSizes={PAGE_SIZES}
           onChangePageSize={(pageSize) => dispatch({ type: 'CHANGE_PAGE_SIZE', pageSize })}
+          plannedStartSort={{
+            direction: filters.plannedStartSort ?? 'asc',
+            onToggle: () => dispatch({ type: 'TOGGLE_PLANNED_START_SORT' }),
+          }}
           check={
             closedView
               ? undefined

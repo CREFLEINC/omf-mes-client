@@ -43,6 +43,8 @@ export interface WorkOrderCloseCandidateListPaneProps {
   variant?: 'close' | 'closed' | 'notFinalized' | 'consumptionMismatch';
   /** 목록 맨 위 제목 줄(「이름 · 건수 · 목록 접기」 · #350). 화면이 `PaneListHead` 로 넘긴다 — 없으면 종전 제목. */
   head?: ReactNode;
+  /** 계획 시작 정렬 방향과 머리 누름(사용자 결정 2026-12-10). 주면 계획 시작 머리로 오래된순 · 최신순을 바꾼다. */
+  plannedStartSort?: { direction: 'asc' | 'desc'; onToggle: () => void };
   /** 일괄 마감 체크(사용자 결정 2026-12-10 안 B). 주면 맨 앞에 체크 칸 열이 생긴다. */
   check?: {
     checkedIds: ReadonlySet<number>;
@@ -71,6 +73,7 @@ export const WorkOrderCloseCandidateListPane = ({
   variant = 'close',
   head,
   check,
+  plannedStartSort,
 }: WorkOrderCloseCandidateListPaneProps) => {
   const copy =
     variant === 'closed'
@@ -121,6 +124,7 @@ export const WorkOrderCloseCandidateListPane = ({
       key: 'plannedStart',
       header: t.fields.plannedStart,
       align: 'center',
+      sortable: plannedStartSort !== undefined,
       render: (row) => (
         <button
           type="button"
@@ -214,7 +218,16 @@ export const WorkOrderCloseCandidateListPane = ({
           columns={columns}
           rows={rows}
           getRowId={(row) => String(row.workOrderId)}
-          sort={null}
+          sort={
+            plannedStartSort === undefined
+              ? null
+              : {
+                  key: 'plannedStart',
+                  direction: plannedStartSort.direction === 'desc' ? 'descending' : 'ascending',
+                }
+          }
+          /* 정렬 열은 하나라 누를 때마다 뒤집는다 — DS 표의 「정렬 없음」(null)도 뒤집기로 받는다. */
+          onSortChange={() => plannedStartSort?.onToggle()}
           empty={
             <EmptyState
               size="sm"

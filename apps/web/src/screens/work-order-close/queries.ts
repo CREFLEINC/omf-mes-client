@@ -86,6 +86,8 @@ export interface WorkOrderCloseFilters {
   finalized?: boolean;
   /** 「최종 마감 대기 · 소모 불일치」 보기(피처 020)만 `true` 를 싣는다. */
   consumptionMismatch?: boolean;
+  /** 계획 시작 정렬 방향(사용자 결정 2026-12-10 처음은 오래된순, 머리를 누르면 최신순). 없으면 보내지 않는다. */
+  plannedStartSort?: 'asc' | 'desc';
 }
 
 /** 목록 줄도 진척을 싣는다 — 미달 건을 열어 보지 않고 찾게 한다. */
@@ -152,6 +154,7 @@ export const workOrderCloseKeys = {
       ...(filters.finalized === undefined ? [] : [filters.finalized]),
       /* 「소모 불일치」 보기만 키를 늘린다(피처 020). */
       ...(filters.consumptionMismatch === undefined ? [] : ['consumption-mismatch']),
+      ...(filters.plannedStartSort === undefined ? [] : [`plannedStartAt,${filters.plannedStartSort}`]),
     ] as const,
   detail: (workOrderId: number | null) => ['work-order-close', 'detail', workOrderId] as const,
   /** 반제품 후보(피처 018) — 정렬 · 생산일마다. */
@@ -267,6 +270,9 @@ export const useWorkOrderCloseCandidates = (
               ...(filters.size === undefined || filters.size === WORK_ORDER_CLOSE_PAGE_SIZE
                 ? {}
                 : { size: filters.size }),
+              ...(filters.plannedStartSort === undefined
+                ? {}
+                : { sort: `plannedStartAt,${filters.plannedStartSort}` as const }),
             },
           },
         }),
