@@ -145,8 +145,7 @@ const scan = async (user: User, value: string) => {
   await user.click(screen.getByRole('button', { name: t.scan.manualSubmit }));
 };
 
-const slot = (label: string) =>
-  screen.findByRole('row', { name: new RegExp(`^${label} `, 'u') });
+const slot = (label: string) => screen.findByRole('row', { name: new RegExp(`^${label} `, 'u') });
 
 describe('M-04-05 LOT 분리 확인', () => {
   it('① 첫 스캔 대기 — 스캔 구역만 있다(안내 글 · [나가기] 없음, PDA 최근 화면 정돈 2026-12-10)', async () => {

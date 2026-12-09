@@ -34,8 +34,9 @@ const lot = (overrides: Partial<LotRow>): LotRow => ({
 });
 
 const statusOf = (code: string) =>
-  within(screen.getByRole('row', { name: code })).queryByRole('img')?.getAttribute('aria-label') ??
-  null;
+  within(screen.getByRole('row', { name: code }))
+    .queryByRole('img')
+    ?.getAttribute('aria-label') ?? null;
 
 describe('M-01-16 자재 · LOT 표', () => {
   /* omf-all-around#469 — 덜 집은 채로 집을 LOT 이 없으면 「피킹 완료」가 아니라 「피킹할 LOT 없음」. */

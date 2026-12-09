@@ -27,18 +27,14 @@ export interface ItemTableProps {
  * 출고 예정 · 초과는 [출고 완료] 확인 창이 보인다. LOT 은 목록 안에서 가를 수 있는 가장 짧은 번호로 한 줄, 전체 번호 ·
  * 피킹 취소는 줄을 누르면 올라오는 시트에 있다.
  */
-export const ItemTable = ({
-  className,
-  rows,
-  picked,
-  recommended,
-  onOpenLot,
-}: ItemTableProps) => {
+export const ItemTable = ({ className, rows, picked, recommended, onOpenLot }: ItemTableProps) => {
   const short = shortLotNos([...picked, ...recommended].map((lot) => lot.lotNo));
   const s = t.summary;
 
   return (
-    <div className={className === undefined ? 'pissue-table__box' : `pissue-table__box ${className}`}>
+    <div
+      className={className === undefined ? 'pissue-table__box' : `pissue-table__box ${className}`}
+    >
       <table className="pissue-table" aria-label={s.heading}>
         <colgroup>
           <col className="pissue-table__col-mark" />

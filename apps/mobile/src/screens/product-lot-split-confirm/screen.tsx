@@ -230,7 +230,9 @@ export const ProductLotSplitConfirmScreen = () => {
           {confirm.isPending ? <p>{t.scan.confirming}</p> : null}
         </div>
         {notice === null ? null : <NoticeView notice={notice} />}
-        {split === null ? null : <PairTable split={split} scanned={scanned} confirmed={confirmed} />}
+        {split === null ? null : (
+          <PairTable split={split} scanned={scanned} confirmed={confirmed} />
+        )}
       </div>
       {bar}
     </div>
