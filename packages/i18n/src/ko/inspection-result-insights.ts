@@ -152,6 +152,11 @@ export const inspectionResultInsights = {
     dayRate: (day: string, rate: string): string => `${day} 불량률 ${rate}`,
     dayNoInspection: (day: string): string => `${day} 검사 없음`,
     wholePeriod: '전체 기간 보기',
+    /* 공정으로 묶었을 때의 ⓘ 설명 — 종전 경고 줄 「공정별 분포는 중복 계상될 수 있습니다.」를 풀어 썼다. */
+    processTotal: {
+      label: '공정별 합계',
+      text: '불량코드 하나가 여러 공정에 연결돼 있으면 같은 불량이 공정마다 따로 기록될 수 있습니다. 그래서 공정별 수를 더한 값이 실제 불량 수보다 클 수 있습니다.',
+    },
     groupLabel: '불량 분포 묶음 기준',
     columns: {
       category: '대분류',
@@ -221,7 +226,6 @@ export const inspectionResultInsights = {
       occurrenceProcess: '발생 공정',
       detectionProcess: '검출 공정',
     },
-    duplicateWarning: '공정별 분포는 중복 계상될 수 있습니다.',
     failed: '불량 분포를 불러오지 못했습니다.',
     retry: '다시 시도',
     caption: '불량코드 분포',

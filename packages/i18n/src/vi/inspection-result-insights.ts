@@ -144,6 +144,10 @@ export const inspectionResultInsights: Translated<typeof ko.inspectionResultInsi
     dayRate: (day: string, rate: string): string => `${day} tỷ lệ lỗi ${rate}`,
     dayNoInspection: (day: string): string => `${day} không kiểm tra`,
     wholePeriod: 'Xem toàn bộ kỳ',
+    processTotal: {
+      label: 'Tổng theo công đoạn',
+      text: 'Nếu một mã lỗi được gắn với nhiều công đoạn thì cùng một lỗi có thể được ghi riêng ở từng công đoạn. Vì vậy tổng cộng theo công đoạn có thể lớn hơn số lỗi thực tế.',
+    },
     groupLabel: 'Tiêu chí nhóm phân bố lỗi',
     columns: {
       category: 'Nhóm lớn',
@@ -209,7 +213,6 @@ export const inspectionResultInsights: Translated<typeof ko.inspectionResultInsi
       occurrenceProcess: 'Công đoạn phát sinh',
       detectionProcess: 'Công đoạn phát hiện',
     },
-    duplicateWarning: 'Phân bố theo công đoạn có thể bị tính trùng.',
     failed: 'Không tải được phân bố lỗi.',
     retry: 'Thử lại',
     caption: 'Phân bố mã lỗi',

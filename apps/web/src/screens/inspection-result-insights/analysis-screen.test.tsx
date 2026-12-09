@@ -221,6 +221,29 @@ describe('불량 분석 탭', () => {
     );
   });
 
+  it('공정으로 묶으면 경고 줄 없이 ⓘ 단추를 두고, 누르면 합계 설명이 뜬다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<DefectAnalysisScreen lookups={lookups} />, {
+      route: '/quality/defect-analysis?from=2026-08-01&to=2026-08-31&type=PQC',
+      fetch: createStubFetch(analysisRoutes([])),
+    });
+
+    await screen.findByRole('button', { name: '합성 분포' });
+    // 불량코드 묶음에는 단추가 없다.
+    expect(screen.queryByRole('button', { name: '공정별 합계' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: '발생 공정' }));
+    const info = await screen.findByRole('button', { name: '공정별 합계' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    expect(screen.queryByText(/중복 계상/)).toBeNull();
+
+    await user.click(info);
+    expect(screen.getByRole('tooltip')).toHaveTextContent(
+      '같은 불량이 공정마다 따로 기록될 수 있습니다',
+    );
+    await user.click(info);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
   it('수입검사(IQC)는 분포 표 대신 안내를 두고 분포를 부르지 않는다', async () => {
     const calls: URL[] = [];
     renderWithProviders(

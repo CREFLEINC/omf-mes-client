@@ -5,6 +5,7 @@ import { ManagedTable } from '../../patterns/managed-table';
 import { PaneListHead, type PaneCollapse } from '../../patterns/po-board';
 import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 import { Segmented } from '../../patterns/segmented';
+import { InfoTip, LONG_TIP_MS } from './aggregation-basis';
 import type { DistributionRow } from './distribution-rows';
 import type { DefectDistribution } from './queries';
 import type { DistributionGroup } from './request-queries';
@@ -113,9 +114,6 @@ export const DefectDistributionList = ({
       ),
     },
   ];
-  const duplicateWarning =
-    group !== 'defectCode' ||
-    distribution.data?.nodes.some((node) => node.duplicateRisk === true) === true;
   const totalCount = rows.reduce((sum, row) => sum + row.recordCount, 0);
   const totalQty = rows.reduce((sum, row) => sum + row.defectQty, 0);
 
@@ -132,6 +130,17 @@ export const DefectDistributionList = ({
         className="inspection-results-pane-head defect-distribution-head"
       >
         <span className="defect-analysis-basis">{a.distributionBasis}</span>
+        {/*
+         * 공정으로 묶으면 합계가 실제보다 클 수 있다 — 종전의 노란 경고 줄 대신 ⓘ 단추 뒤에 풀어 쓴 설명
+         * (사용자 지시 2026-12-09).
+         */}
+        {!iqcOnly && group !== 'defectCode' && (
+          <InfoTip
+            label={a.processTotal.label}
+            text={a.processTotal.text}
+            durationMs={LONG_TIP_MS}
+          />
+        )}
         {pickedDay !== null && (
           <span className="defect-distribution-day">
             {pickedDay}
@@ -156,12 +165,6 @@ export const DefectDistributionList = ({
         </p>
       ) : (
         <>
-          {/* 공정별 중복 계상 경고는 그대로다(사용자 2026-10-30). */}
-          {duplicateWarning && distribution.data !== undefined && rows.length > 0 && (
-            <div className="inspection-results-banner-stack">
-              <AlertBanner variant="warning">{t.duplicateWarning}</AlertBanner>
-            </div>
-          )}
           {distribution.isPending && <SkeletonText lines={3} />}
           {distribution.isError && (
             <AlertBanner
