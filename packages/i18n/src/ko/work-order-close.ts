@@ -433,7 +433,9 @@ export const workOrderClose = {
     /** 확인 대화 본문·대조 대상 아닌 W/O 의 첫 줄. */
     lead: '자재 정산을 하면 자재 LOT 과 생산 LOT 이 연결되고, 이 작업지시는 더 이상 수정할 수 없습니다.',
     columns: {
-      material: '자재',
+      itemCode: '자재코드',
+      itemName: '자재명',
+      unit: '단위',
       expected: '기대 소모',
       issued: '출고',
       /** 이관(서버 #1325) — 다른 작업지시에서 이관 받은 양 · 다른 작업지시로 이관한 양. 이관이 있는 작업지시에만 칸이 생긴다. */
@@ -457,7 +459,6 @@ export const workOrderClose = {
       input: '투입',
       actions: '처리',
     },
-    unit: (uom: string): string => `단위 ${uom}`,
     judgements: {
       MATCH: '일치',
       SURPLUS: (qty: string): string => `남음 ${qty}`,

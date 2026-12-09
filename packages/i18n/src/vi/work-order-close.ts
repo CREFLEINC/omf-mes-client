@@ -395,7 +395,9 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     },
     lead: 'Sau khi quyết toán vật tư, không thể sửa lệnh sản xuất này nữa và LOT vật tư sẽ được nối với LOT sản xuất. Không thể hoàn tác.',
     columns: {
-      material: 'Vật tư',
+      itemCode: 'Mã vật tư',
+      itemName: 'Tên vật tư',
+      unit: 'Đơn vị',
       expected: 'Dự kiến',
       issued: 'Xuất kho',
       transferredIn: 'Nhận chuyển',
@@ -418,7 +420,6 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       input: 'Nạp liệu',
       actions: 'Xử lý',
     },
-    unit: (uom: string): string => `Đơn vị ${uom}`,
     judgements: {
       MATCH: 'Khớp',
       SURPLUS: (qty: string): string => `Dư ${qty}`,
