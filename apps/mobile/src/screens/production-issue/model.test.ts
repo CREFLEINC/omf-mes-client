@@ -464,10 +464,11 @@ describe('M-01-16 목록 범위', () => {
     [31, { name: '1라인 생산창고', typeCode: 'PRODUCTION' }],
     [32, { name: '2라인 생산창고', typeCode: 'PRODUCTION' }],
     [11, { name: '자재창고', typeCode: 'MATERIAL' }],
+    [21, { name: '완제품창고', typeCode: 'PRODUCT' }],
   ]);
   const typeOf = (id: number) => types.get(id);
 
-  it('FR-020a 기기 창고가 생산 창고면 그 창고만 · 연결이 없으면 전체 · 자재창고면 안내', () => {
+  it('FR-020a 기기 창고가 생산 창고면 그 창고만 · 연결이 없으면 전체 · 생산 창고가 아니면 안내', () => {
     expect(listScopeOf({ warehouseId: 31, warehouseName: '1라인 생산창고' }, typeOf)).toEqual({
       kind: 'device',
       warehouseId: 31,
@@ -475,7 +476,13 @@ describe('M-01-16 목록 범위', () => {
     });
     expect(listScopeOf(null, typeOf)).toEqual({ kind: 'all' });
     expect(listScopeOf({ warehouseId: 11, warehouseName: '자재창고' }, typeOf)).toEqual({
-      kind: 'materialDevice',
+      kind: 'notProduction',
+      warehouseName: '자재창고',
+    });
+    /* 자재 창고만이 아니다 — 생산 창고가 아니면 모두 막고, 어느 창고인지 싣는다(PDA 사용성 점검 2-3). */
+    expect(listScopeOf({ warehouseId: 21, warehouseName: '완제품창고' }, typeOf)).toEqual({
+      kind: 'notProduction',
+      warehouseName: '완제품창고',
     });
     expect(listScopeOf(undefined, typeOf)).toEqual({ kind: 'loading' });
     /* 창고 마스터를 못 읽으면 기기 창고로 좁혀 보인다 — 막지 않는다. */

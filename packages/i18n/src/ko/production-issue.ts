@@ -21,9 +21,9 @@ export const productionIssue = {
     warehouseChip: (warehouse: string, count: number) => `${warehouse} (${String(count)})`,
     chooseWarehouse: '창고 고르기',
     noDeviceWarehouse: '기기에 연결된 창고가 없습니다. 고른 창고는 이 기기에 기억됩니다',
-    materialDeviceTitle: '이 기기는 자재창고에 연결되어 있습니다',
-    materialDeviceBody:
-      '생산 창고 출고는 생산 창고 기기에서 하세요. 자재창고 출고와 보충은 자재 출고 화면에서 합니다.',
+    notProductionTitle: '이 기기에 지정된 창고는 생산 창고가 아닙니다',
+    notProductionBody: (warehouse: string) =>
+      `지정된 창고는 ${warehouse}입니다. 생산창고 출고는 생산 창고가 지정된 기기에서 할 수 있습니다.`,
     unpicked: '피킹 0건',
     picking: (lots: number) => `피킹 중, LOT ${String(lots)}`,
     items: (count: number) => `자재 ${String(count)}`,

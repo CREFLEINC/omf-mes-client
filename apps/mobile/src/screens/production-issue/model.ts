@@ -453,10 +453,11 @@ export type ListScope =
   | { kind: 'loading' }
   | { kind: 'all' }
   | { kind: 'device'; warehouseId: number; warehouseName: string }
-  | { kind: 'materialDevice' };
+  | { kind: 'notProduction'; warehouseName: string };
 
 /**
- * 기기 창고 연결을 따른다 — 생산 창고면 그 창고만, 연결이 없으면 공장 전체(창고별 묶음), 다른 창고(자재창고)면 안내만.
+ * 기기 창고 연결을 따른다 — 생산 창고면 그 창고만, 연결이 없으면 공장 전체(창고별 묶음), 생산 창고가 아니면(자재 ·
+ * 완제품 · 일반 창고) 안내만. 안내는 어느 창고가 지정되어 있는지 말한다 — 전에는 모두 「자재창고에 연결」이라고 했다.
  * 창고 유형을 못 읽으면 기기 창고로 좁혀 보인다(막지 않는다 — 판정은 서버 목록이다).
  */
 export const listScopeOf = (
@@ -467,7 +468,7 @@ export const listScopeOf = (
   if (device === null) return { kind: 'all' };
   const facts = factsOf(device.warehouseId);
   if (facts !== undefined && facts.typeCode !== PRODUCTION_WAREHOUSE)
-    return { kind: 'materialDevice' };
+    return { kind: 'notProduction', warehouseName: device.warehouseName };
   return { kind: 'device', warehouseId: device.warehouseId, warehouseName: device.warehouseName };
 };
 

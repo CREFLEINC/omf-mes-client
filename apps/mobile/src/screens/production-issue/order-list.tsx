@@ -34,11 +34,11 @@ export const OrderList = ({
 }: OrderListProps) => {
   const failureText = useLoadFailure();
 
-  if (scope.kind === 'materialDevice') {
+  if (scope.kind === 'notProduction') {
     return (
       <section className="pissue__section">
-        <AlertBanner variant="info" title={t.materialDeviceTitle}>
-          {t.materialDeviceBody}
+        <AlertBanner variant="info" title={t.notProductionTitle}>
+          {t.notProductionBody(scope.warehouseName)}
         </AlertBanner>
       </section>
     );

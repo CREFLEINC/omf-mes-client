@@ -494,11 +494,16 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: /PK-45/ })).toBeNull());
   });
 
-  it('FR-020a 자재창고 기기는 안내만 — 목록을 묻지 않는다', async () => {
+  /* 전에는 어느 창고든 「자재창고에 연결되어 있습니다」라고 했다 — 지정된 창고를 그대로 말한다(PDA 사용성 점검 2-3). */
+  it('FR-020a 생산 창고가 아닌 기기는 지정된 창고를 말하는 안내만 — 목록을 묻지 않는다', async () => {
     const { listQueries } = mount({ terminal: { warehouseId: 11, warehouseName: '자재창고' } });
 
-    expect(await screen.findByText(t.list.materialDeviceTitle)).toBeTruthy();
-    expect(screen.getByText(t.list.materialDeviceBody)).toBeTruthy();
+    expect(await screen.findByText('이 기기에 지정된 창고는 생산 창고가 아닙니다')).toBeTruthy();
+    expect(
+      screen.getByText(
+        '지정된 창고는 자재창고입니다. 생산창고 출고는 생산 창고가 지정된 기기에서 할 수 있습니다.',
+      ),
+    ).toBeTruthy();
     expect(listQueries).toHaveLength(0);
   });
 });
