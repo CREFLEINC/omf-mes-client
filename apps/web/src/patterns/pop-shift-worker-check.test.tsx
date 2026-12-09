@@ -186,6 +186,10 @@ describe('PopShiftWorkerCheck — 교대 뒤 작업자 확인', () => {
     expect(dialog.contains(document.activeElement)).toBe(true);
     expect(document.activeElement?.tagName).toBe('P');
 
+    /* 창이 떠 있는 동안 뒤 화면이 커서를 가져가도 다시 창 안으로 옮긴다. */
+    behind.focus();
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
     await user.click(screen.getByRole('button', { name: t.keep }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(behind).toHaveFocus();

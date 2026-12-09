@@ -117,15 +117,27 @@ const CheckDialog = ({
 
   /*
    * 창이 뜨면 커서를 창 안 글로 옮긴다 — 뒤 화면의 스캔 칸이나 방금 누른 단추에 커서가 남아 있으면 스캔한 값이
-   * 그대로 들어가거나 스캔 끝의 Enter 가 그 단추를 누른다. [계속 작업]으로 닫으면 있던 칸으로 돌려준다.
+   * 그대로 들어가거나 스캔 끝의 Enter 가 그 단추를 누른다. 창이 떠 있는 동안 뒤 화면이 커서를 가져가도(조회가
+   * 끝나면 스캔 칸으로 등) 다시 창 안으로 옮긴다. [계속 작업]으로 닫으면 마지막에 있던 칸으로 돌려준다.
+   * ⛔ 다른 창 안의 칸은 건드리지 않는다 — 이 창 위에 겹쳐 뜬 창이 입력을 받아야 한다.
    */
   useEffect(() => {
-    const previous = document.activeElement;
-    textRef.current?.focus({ preventScroll: true });
+    const text = textRef.current;
+    let outside = document.activeElement;
+    text?.focus({ preventScroll: true });
+
+    const keepInside = (event: FocusEvent): void => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || target.closest('[role="dialog"]') !== null) return;
+      outside = target;
+      text?.focus({ preventScroll: true });
+    };
+    document.addEventListener('focusin', keepInside);
 
     return () => {
-      if (previous instanceof HTMLElement && previous.isConnected) {
-        previous.focus({ preventScroll: true });
+      document.removeEventListener('focusin', keepInside);
+      if (outside instanceof HTMLElement && outside.isConnected) {
+        outside.focus({ preventScroll: true });
       }
     };
   }, []);
