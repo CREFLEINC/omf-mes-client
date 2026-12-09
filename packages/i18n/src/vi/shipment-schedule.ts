@@ -361,7 +361,7 @@ export const shipmentSchedule: Translated<typeof ko.shipmentSchedule> = {
     noLots: 'Chưa lấy LOT nào.',
     signatures: ['Người lập', 'Lấy hàng', 'Kiểm tra xuất hàng', 'Xác nhận xuất hàng'],
     printedAt: (value: string): string => `In lúc ${value}`,
-    printedByValue: (at: string, user: string): string => `${at}, web quản lý ${user}`,
+    printedByValue: (at: string, user: string): string => `${at}, Web quản trị ${user}`,
     footnote:
       'Quét QR ở trên tại POP 「Hoàn tất xuất hàng」 thì lệnh xuất hàng này sẽ mở ra. Có hoàn tất được hay không sẽ do trạng thái lệnh xuất hàng lúc đó quyết định.',
   },

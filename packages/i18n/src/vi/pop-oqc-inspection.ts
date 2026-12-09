@@ -195,7 +195,7 @@ export const popOqcInspection = {
         selectAll: 'Chọn tất cả',
         selectNone: 'Bỏ chọn',
       },
-      serialHeading: 'Số sê-ri đã kiểm tra',
+      serialHeading: 'Số serial đã kiểm tra',
       serialOptional: '(tùy chọn)',
       noLots: 'Chưa có LOT nào được lấy nên không thể phán định.',
     },

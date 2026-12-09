@@ -204,12 +204,12 @@ export const popChrome: Translated<typeof ko.popChrome> = {
   },
   processGate: {
     denied: (process: string, feature: string, menuPath: string): string =>
-      `Máy này đang tắt «${feature}» của công đoạn ${process}. Vui lòng nhờ quản trị viên bật «${feature}» của công đoạn ${process} ở ${menuPath} trên web quản lý.`,
+      `Máy này đang tắt «${feature}» của công đoạn ${process}. Vui lòng nhờ quản trị viên bật «${feature}» của công đoạn ${process} ở ${menuPath} trên Web quản trị.`,
     checkMapping: (menuPath: string): string =>
-      `Nếu vẫn vậy, vui lòng nhờ quản trị viên kiểm tra ở ${menuPath} trên web quản lý xem công đoạn của lệnh sản xuất này đã được ánh xạ cho máy này chưa.`,
+      `Nếu vẫn vậy, vui lòng nhờ quản trị viên kiểm tra ở ${menuPath} trên Web quản trị xem công đoạn của lệnh sản xuất này đã được ánh xạ cho máy này chưa.`,
     serverReason: (reason: string): string => `(Máy chủ trả lời: ${reason})`,
     deniedUnknownProcess: (feature: string, menuPath: string): string =>
-      `Máy này đang tắt «${feature}» của công đoạn thuộc lệnh sản xuất này. Vui lòng nhờ quản trị viên bật «${feature}» của công đoạn đó ở ${menuPath} trên web quản lý.`,
+      `Máy này đang tắt «${feature}» của công đoạn thuộc lệnh sản xuất này. Vui lòng nhờ quản trị viên bật «${feature}» của công đoạn đó ở ${menuPath} trên Web quản trị.`,
   },
   select: 'Chọn',
 
@@ -258,7 +258,7 @@ export const popChrome: Translated<typeof ko.popChrome> = {
       cancel: 'Hủy',
       saved: 'Đã đổi kho trực thuộc.',
       saveFailed: 'Không đổi được kho trực thuộc.',
-      notReady: 'Hiện chỉ đổi được kho trực thuộc ở Quản lý máy trạm trên web quản lý.',
+      notReady: 'Hiện chỉ đổi được kho trực thuộc ở Quản lý máy trạm trên Web quản trị.',
     },
     server: {
       title: 'Kết nối máy chủ',

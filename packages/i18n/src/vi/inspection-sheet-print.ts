@@ -4,7 +4,7 @@ export const inspectionSheetPrint = {
   model: 'Model',
   spec: 'Hướng',
   destination: 'Nơi gửi',
-  serial: 'Số sê-ri máy',
+  serial: 'Số serial máy',
   material: 'Vật liệu',
   structure: 'Cấu tạo · Trọng lượng',
   productName: 'Tên sản phẩm',

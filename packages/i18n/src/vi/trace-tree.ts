@@ -36,7 +36,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
   product: {
     title: 'Truy vết ngược theo sản phẩm',
     scanLabel: 'Số',
-    scanPlaceholder: 'LOT sản phẩm, số xuất hàng, sê-ri',
+    scanPlaceholder: 'LOT sản phẩm, số xuất hàng, serial',
     partner: 'Khách hàng',
     /** 상대 선택 칸의 흐린 문구 — 조회 줄 선택칸 폭(176px)에 잘리지 않는 길이. */
     partnerPlaceholder: 'Hãy chọn',
@@ -51,7 +51,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     pickHint:
       'Hiển thị sản phẩm đã chọn được làm từ những vật tư nào.',
     notFoundHint:
-      'Hãy kiểm tra đó có phải số xuất hàng đã hoàn tất, LOT sản phẩm, số sê-ri của nhà máy này không.',
+      'Hãy kiểm tra đó có phải số xuất hàng đã hoàn tất, LOT sản phẩm, số serial của nhà máy này không.',
     otherTitle: 'Đây là số LOT vật tư',
     otherBody: 'Để xem vật tư đã đi đâu, hãy mở ở Truy vết sản xuất theo vật tư.',
     otherOpen: 'Mở ở Truy vết sản xuất theo vật tư',
@@ -110,7 +110,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     SUPPLIER_LOT_NO: 'LOT nhà cung cấp',
     PRODUCT_LOT_NO: 'LOT sản phẩm',
     SHIPMENT_NO: 'Xuất hàng',
-    SERIAL_NO: 'Sê-ri',
+    SERIAL_NO: 'Serial',
   },
   scan: {
     added: (kind: string, label: string, count: number, selected: boolean): string =>
@@ -147,7 +147,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     lotNo: 'Số LOT',
     lotKind: 'Loại LOT',
     status: 'Trạng thái',
-    serial: 'Số sê-ri',
+    serial: 'Số serial',
     itemCode: 'Mã mặt hàng',
     itemName: 'Tên mặt hàng',
     qty: 'Số lượng',
@@ -203,8 +203,8 @@ export const traceTree: Translated<typeof ko.traceTree> = {
       SEMI_LOT: 'LOT bán thành phẩm',
       SHIPMENT: 'Xuất hàng',
       STOCK: 'Tồn kho',
-      SERIAL: 'Sê-ri',
-      COMPONENT_SERIAL: 'Sê-ri linh kiện',
+      SERIAL: 'Serial',
+      COMPONENT_SERIAL: 'Serial linh kiện',
       INBOUND_LOT: 'LOT nhập hàng',
     },
     stageOperation: (stage: string, operationSeq: number): string =>
@@ -264,7 +264,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     notFinalizedInputs:
       'Lệnh sản xuất chưa chốt cuối nên chưa xem được vật tư đã nạp. Sau khi chốt cuối sẽ hiển thị theo phả hệ LOT.',
     notFinalizedSerials:
-      'Chưa gồm số sê-ri của lệnh chưa chốt cuối — sẽ hiển thị sau khi chốt cuối.',
+      'Chưa gồm số serial của lệnh chưa chốt cuối — sẽ hiển thị sau khi chốt cuối.',
     forward: {
       lotNo: 'LOT sản phẩm',
       itemCode: 'Mã mặt hàng',

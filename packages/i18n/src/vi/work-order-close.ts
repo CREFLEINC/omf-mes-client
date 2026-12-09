@@ -325,7 +325,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       none: 'Không có',
       unknown: 'Không xác định được',
       pop: 'POP',
-      web: 'Web quản lý',
+      web: 'Web quản trị',
     },
   },
   /**
@@ -554,7 +554,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       method: 'Cách',
       by: { AUTO: 'Tự động', TRACKING: 'Liên kết', LEGACY: 'Đóng trước khi triển khai' },
       byMethod: {
-        MANUAL: 'Web quản lý',
+        MANUAL: 'Web quản trị',
         AUTO: 'Tự động',
         TRACKING: 'Liên kết',
         LEGACY: 'Đóng trước khi triển khai',

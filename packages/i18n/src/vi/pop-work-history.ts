@@ -38,7 +38,7 @@ export const popWorkHistory = {
   },
 
   status: {
-    closed: 'Đã chốt',
+    closed: 'Đã đóng',
     completed: 'Hoàn thành',
     inProgress: 'Đang làm',
     suspended: 'Tạm dừng',
@@ -53,7 +53,7 @@ export const popWorkHistory = {
     orderQty: 'SL kế hoạch',
     goodQty: 'SL đạt',
     defectQty: 'SL lỗi',
-    closed: 'Chốt',
+    closed: 'Đóng',
     loadFailed: 'Không tải được nội dung.',
   },
 
