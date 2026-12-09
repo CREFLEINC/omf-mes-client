@@ -36,6 +36,25 @@ export const warehouseKeys = {
 };
 
 /** ETag가 보관된 경로. 쓰기의 If-Match는 언제나 이 경로에서 꺼낸다(사용 중지도 마찬가지다). */
+/** 「+ 창고」 창이 보는 재공창고 — 고른 공장에 이미 있으면 [추가]를 막는다. 창을 열었을 때만 묻는다. */
+export const useInProcessWarehouses = (enabled: boolean): UseQueryResult<Warehouse[]> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: [...warehouseKeys.all, 'in-process'] as const,
+    enabled,
+    staleTime: 0,
+    queryFn: async () => {
+      const data = await runRequest(() =>
+        client.GET('/mdm/warehouses', {
+          params: { query: { warehouseTypeCode: 'IN_PROCESS', size: 200 } },
+        }),
+      );
+      return data.items;
+    },
+  });
+};
+
 export const warehouseDetailPath = (warehouseId: number): string =>
   `/mdm/warehouses/${String(warehouseId)}`;
 
@@ -323,6 +342,18 @@ const EMPTY_ENTRIES: LookupEntry[] = [];
  * 선택 목록 4종. includeInactive=true로 한 번 받아 두고 화면이 표시 규칙을 정한다 —
  * 기본 조회는 사용 중인 것만 내려주므로, 미사용 값을 참조하는 창고를 열면 선택칸이 비어 보인다.
  */
+/** 공장 원본(코드 · 사업부 포함). 선택 목록과 같은 캐시를 쓴다 — 한 번만 받는다. */
+export const usePlantRows = (): UseQueryResult<components['schemas']['Plant'][]> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: lookupKeys.list('plants'),
+    queryFn: () =>
+      runRequest(() => client.GET('/mdm/plants', { params: { query: { includeInactive: true } } })),
+    select: (data) => data.items,
+  });
+};
+
 export const useLookupOptions = (): LookupResult => {
   const { client } = useApiClient();
 

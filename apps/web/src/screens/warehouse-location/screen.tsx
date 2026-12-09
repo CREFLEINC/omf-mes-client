@@ -14,6 +14,7 @@ import {
 } from '../../patterns/location-tree';
 import { SaveErrorBanner, useMasterWrite } from '../../patterns/master';
 import { useMasterDataPlant, useOnMasterDataPlantChange } from '../../patterns/master-data-plant';
+import { ListAddButton } from '../../patterns/po-board';
 import { ApiRequestError, runRequest } from '../../patterns/request';
 import { isPutawayStaging, isSystemLocation } from '../../patterns/system-location';
 import { visibleWarehouses, WarehouseFilterBar } from '../../patterns/warehouse-filter-bar';
@@ -87,6 +88,7 @@ import {
 } from './leaf-rows';
 import { WarehouseEditDialog } from './warehouse-edit-dialog';
 import { WarehouseHeader } from './warehouse-header';
+import { WarehouseCreateDialog } from './warehouse-create-dialog';
 import { WarehouseListPane } from './warehouse-list-pane';
 import { WAREHOUSE_FORM_FIELDS, validateWarehouse } from './warehouse-validation';
 
@@ -279,6 +281,8 @@ export const WarehouseLocationScreen = () => {
   const [selectedLocationIds, setSelectedLocationIds] = useState<string[]>([]);
   /** 일괄 생성 창 — 열 때만 그려 닫으면 입력 · 계획이 함께 사라진다(#267 R-3). */
   const [bulkCreateOpen, setBulkCreateOpen] = useState(false);
+  /* 「+ 재공창고」(사용자 지시 2026-12-10) — MES 에서 만드는 창고는 재공창고뿐이다. */
+  const [warehouseCreateOpen, setWarehouseCreateOpen] = useState(false);
   const [dialogState, setDialogState] = useState<LocationDialogState>(CLOSED_LOCATION_DIALOG);
   const [locationValues, setLocationValues] = useState<LocationFormValues>(emptyLocationFormValues);
   const [locationFieldErrors, setLocationFieldErrors] = useState<Record<string, string>>({});
@@ -1315,6 +1319,12 @@ export const WarehouseLocationScreen = () => {
         list={{
           label: t.panes.list,
           count: listPage?.total,
+          action: canWriteLocations ? (
+            <ListAddButton
+              label={t.warehouseCreate.addTarget}
+              onClick={() => setWarehouseCreateOpen(true)}
+            />
+          ) : undefined,
           content: (
             /* 조회 조건은 목록 위에 좁게(사용자 지시 2026-10-29) — 화면 위 상자를 두지 않는다. 표는 구획의 바로 아래 자식이라 남은 높이에서 스크롤한다. */
             <>
@@ -1374,6 +1384,18 @@ export const WarehouseLocationScreen = () => {
         }}
         detail={{ label: t.panes.detail, content: renderDetailPane() }}
       />
+
+      {warehouseCreateOpen && (
+        <WarehouseCreateDialog
+          onClose={() => setWarehouseCreateOpen(false)}
+          onCreated={(warehouseId) => {
+            setWarehouseCreateOpen(false);
+            updateParams({ wh: String(warehouseId), tab: null });
+          }}
+          plantIds={plant.plantIds}
+          initialPlantId={plant.plantId}
+        />
+      )}
 
       {warehouseEditOpen && selectedWarehouse !== null && formState !== null && (
         <WarehouseEditDialog

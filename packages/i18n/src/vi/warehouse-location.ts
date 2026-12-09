@@ -39,6 +39,17 @@ export const warehouseLocation: Translated<typeof ko.warehouseLocation> = {
     count: (count: number): string => `Đã chọn ${String(count)}`,
     clear: 'Bỏ chọn',
   },
+  warehouseCreate: {
+    addTarget: 'Kho bán thành phẩm',
+    title: 'Thêm kho bán thành phẩm',
+    note: 'Kho MES không có trong ERP. Hàng đạt của kết quả sản xuất được ghi vào tồn kho này.',
+    defaultName: 'Kho bán thành phẩm',
+    alreadyExists: (code: string, name: string): string =>
+      `Nhà máy này đã có kho bán thành phẩm ${code} (${name}). Mỗi nhà máy chỉ có một kho bán thành phẩm.`,
+    erpCode: 'Đây là mã kho ERP. Hãy nhập mã không có trong ERP.',
+    codeTaken: 'Mã kho đã được dùng.',
+    submit: 'Thêm',
+  },
   warehouseInfo: {
     editTitle: 'Sửa thông tin kho',
     countLabel: 'Số vị trí',

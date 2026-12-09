@@ -3450,3 +3450,140 @@ describe('WarehouseLocationScreen — 창고 머리 · 창고 정보 수정 창 
     expect(screen.getByRole('dialog', { name: '불량 창고에서 해제할까요?' })).toBeInTheDocument();
   });
 });
+
+describe('WarehouseLocationScreen — + 재공창고(사용자 지시 2026-12-10)', () => {
+  const plants = plantFixtures.map((plant) => ({ ...plant, businessUnitId: 21 }));
+
+  const inProcessRoute = (items: Warehouse[] = []): StubRoute => ({
+    match: (request) =>
+      isGet(request, '/mdm/warehouses') &&
+      new URL(request.url).searchParams.get('warehouseTypeCode') === 'IN_PROCESS',
+    respond: () => jsonResponse(listBody(items)),
+  });
+
+  const created: Warehouse = {
+    ...warehouseFixtures[0]!,
+    warehouseId: 1900,
+    warehouseCode: 'WIP-PLT-01',
+    warehouseName: '재공창고',
+    warehouseTypeCode: 'IN_PROCESS',
+    locationPrefix: 'Q8RT',
+  };
+
+  it('목록 제목 줄 [재공창고]로 연 창은 공장 · 코드 · 이름을 채우고, 재공창고 유형으로 등록한 뒤 그 창고를 고른다', async () => {
+    const { requests, user } = renderScreen([
+      inProcessRoute(),
+      {
+        match: (request) =>
+          request.method === 'POST' && new URL(request.url).pathname === '/mdm/warehouses',
+        respond: () => jsonResponse(created, { status: 201 }),
+      },
+      warehouseDetailRoute(created),
+      warehouseListRoute(),
+      locationListRoute([]),
+      ...lookupRoutes(undefined, plants),
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: '재공창고' }));
+    const dialog = await screen.findByRole('dialog', { name: '재공창고 추가' });
+
+    expect(within(dialog).getByText(messages.warehouseLocation.warehouseCreate.note)).toBeTruthy();
+    await waitFor(() => {
+      expect(within(dialog).getByLabelText(/창고 코드/)).toHaveProperty('value', 'WIP-PLT-01');
+    });
+    expect(within(dialog).getByLabelText(/창고명/)).toHaveProperty('value', '재공창고');
+
+    await user.click(within(dialog).getByRole('button', { name: '추가' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: '재공창고 추가' })).toBeNull();
+    });
+    const post = requests.find(
+      (request) => request.method === 'POST' && request.url.pathname === '/mdm/warehouses',
+    );
+    expect(JSON.parse(post?.body ?? '{}')).toEqual({
+      plantId: 11,
+      businessUnitId: 21,
+      warehouseCode: 'WIP-PLT-01',
+      warehouseName: '재공창고',
+      warehouseTypeCode: 'IN_PROCESS',
+      isExternal: false,
+      isDefect: false,
+    });
+    await waitFor(() => {
+      expect(requests.some((request) => request.url.pathname === '/mdm/warehouses/1900')).toBe(
+        true,
+      );
+    });
+  });
+
+  it('고른 공장에 사용 중인 재공창고가 있으면 알리고 [추가]를 막는다', async () => {
+    const existing: Warehouse = { ...created, warehouseCode: 'WH51', warehouseName: 'MFG ESL WH' };
+    const { user } = renderScreen([
+      inProcessRoute([existing]),
+      warehouseListRoute(),
+      ...lookupRoutes(undefined, plants),
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: '재공창고' }));
+    const dialog = await screen.findByRole('dialog', { name: '재공창고 추가' });
+
+    expect(
+      await within(dialog).findByText(
+        messages.warehouseLocation.warehouseCreate.alreadyExists('WH51', 'MFG ESL WH'),
+      ),
+    ).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: '추가' })).toHaveProperty('disabled', true);
+
+    /* 다른 공장을 고르면 막힘이 풀린다. */
+    await user.click(within(dialog).getByLabelText(/공장/));
+    await user.click(await screen.findByRole('option', { name: '2공장' }));
+    await waitFor(() => {
+      expect(within(dialog).getByRole('button', { name: '추가' })).toHaveProperty(
+        'disabled',
+        false,
+      );
+    });
+    expect(within(dialog).getByLabelText(/창고 코드/)).toHaveProperty('value', 'WIP-PLT-02');
+  });
+
+  it('ERP 창고 코드를 넣어 서버가 막으면 코드 칸에 ERP 에 없는 코드를 넣으라고 알린다', async () => {
+    const { user } = renderScreen([
+      inProcessRoute(),
+      {
+        match: (request) =>
+          request.method === 'POST' && new URL(request.url).pathname === '/mdm/warehouses',
+        respond: () =>
+          jsonResponse(
+            {
+              errors: [
+                {
+                  scope: 'field',
+                  field: 'warehouseName',
+                  code: 'STATE_LOCKED',
+                  message: 'ERP 창고 이름은 ERP 를 따릅니다 — 현장 이름은 별칭에 둡니다.',
+                },
+              ],
+            },
+            { status: 400 },
+          ),
+      },
+      warehouseListRoute(),
+      ...lookupRoutes(undefined, plants),
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: '재공창고' }));
+    const dialog = await screen.findByRole('dialog', { name: '재공창고 추가' });
+    const code = await within(dialog).findByLabelText(/창고 코드/);
+    await user.clear(code);
+    await user.type(code, 'WH20');
+    await user.click(within(dialog).getByRole('button', { name: '추가' }));
+
+    expect(
+      await within(dialog).findByText(messages.warehouseLocation.warehouseCreate.erpCode),
+    ).toBeTruthy();
+    expect(
+      within(dialog).getAllByText(messages.warehouseLocation.warehouseCreate.erpCode),
+    ).toHaveLength(1);
+  });
+});

@@ -44,6 +44,22 @@ export const warehouseLocation = {
     count: (count: number): string => `${String(count)}개 선택됨`,
     clear: '선택 해제',
   },
+  /**
+   * 「+ 재공창고」 창(사용자 지시 2026-12-10). MES 에서 만드는 창고는 재공창고뿐이다 — 다른 창고는 ERP 에서 받는다.
+   * ERP 에 없는 창고라 ERP 로 보내는 값에는 쓰이지 않는다.
+   */
+  warehouseCreate: {
+    addTarget: '재공창고',
+    title: '재공창고 추가',
+    note: 'ERP 에 없는 MES 창고입니다. 생산 실적의 양품이 이 창고 재고로 잡힙니다.',
+    defaultName: '재공창고',
+    /** 고른 공장에 이미 재공창고가 있으면 [추가]를 막는다. */
+    alreadyExists: (code: string, name: string): string =>
+      `이 공장에는 재공창고 ${code}(${name})가 이미 있습니다. 재공창고는 공장에 하나만 둡니다.`,
+    erpCode: 'ERP 창고 코드입니다. ERP 에 없는 코드를 넣어 주세요.',
+    codeTaken: '이미 쓰는 창고 코드입니다.',
+    submit: '추가',
+  },
   /** 창고 머리 · 창고 정보 수정 창(안 B, 사용자 결정 2026-11-24). */
   warehouseInfo: {
     editTitle: '창고 정보 수정',
