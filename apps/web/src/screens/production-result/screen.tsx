@@ -1883,8 +1883,12 @@ export const ProductionFlowScreen = () => {
       );
     }
     if (outputPhase === 'scanReady') {
+      /*
+       * 흰 버튼이다 — 이 단계에서 할 일은 라벨 스캔이고(빨간 테두리의 스캔 칸), 재인쇄는 라벨이 잘못 나왔을
+       * 때만 쓰는 보조 동작이다. 빨간 버튼이면 스캔 대신 눌러야 할 것처럼 읽힌다.
+       */
       return (
-        <PuButton variant={look} disabled={complete.isSaving} onClick={retryLotPrint}>
+        <PuButton disabled={complete.isSaving} onClick={retryLotPrint}>
           {t.flow.output.reprint}
         </PuButton>
       );
