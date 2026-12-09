@@ -4,7 +4,8 @@
  */
 export const productionWarehouseReplenishment = {
   /* 탭 이름과 같은 글자다(시안 검토 1). */
-  title: '생산 창고 보충',
+  /* 탭 이름 — 자재가 나가는 창고(사용자 결정 2026-12-09). 문서는 그대로 「보충 요청」이다. */
+  title: '자재 창고 출고',
   breadcrumb: { root: '구매 / 자재 관리', parent: '출고 관리' },
   plant: '공장',
   today: (date: string): string => `오늘 ${date}`,

@@ -218,7 +218,7 @@ describe('PartnerRolePane — 역할 체크칸', () => {
     const texts = [
       '반품·클레임 입고 등록과 LOT 생산 이력 조회에서 고객사로 고를 수 있습니다.',
       'LOT 생산 이력 조회에서 공급사로 고를 수 있습니다.',
-      '폐기 품의·기타출고와 제품 폐기 요청에서 폐기 업체로 고를 수 있습니다.',
+      '「폐기 및 기타출고」와 「제품 폐기 요청」에서 폐기 업체로 고를 수 있습니다.',
     ];
     const tips = pane.getAllByRole('button', { name: /고를 수 있습니다\.$/ });
     expect(tips.map((tip) => tip.getAttribute('aria-label'))).toEqual(texts);

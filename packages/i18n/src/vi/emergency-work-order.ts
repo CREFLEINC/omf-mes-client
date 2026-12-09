@@ -33,7 +33,7 @@ export const emergencyWorkOrder: Translated<typeof ko.emergencyWorkOrder> = {
     materialRequest: {
       label: 'Yêu cầu xuất kho',
       value: 'Không tự phát hành',
-      note: 'Vật tư cần thiết hãy yêu cầu ở «Yêu cầu xuất kho bổ sung».',
+      note: 'Vật tư cần thiết hãy yêu cầu ở «Xuất kho sản xuất».',
     },
     resource: {
       label: 'Phân bổ nguồn lực',
@@ -42,7 +42,7 @@ export const emergencyWorkOrder: Translated<typeof ko.emergencyWorkOrder> = {
     },
 
     /** 갈 곳이 있는 항목의 이동 단추. 나머지 셋에는 갈 곳이 없어 두지 않는다. */
-    materialRequestLink: 'Đi tới màn hình yêu cầu xuất kho',
+    materialRequestLink: 'Đi tới màn hình xuất kho sản xuất',
 
     internalOrder: 'W/O khẩn không gắn với P/O của ERP và được phát hành bằng số quản lý riêng.',
   },

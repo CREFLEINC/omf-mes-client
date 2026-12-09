@@ -52,7 +52,7 @@ export const emergencyWorkOrder = {
     materialRequest: {
       label: '출고 요청',
       value: '자동 발행하지 않음',
-      note: '필요한 자재는 「추가 출고 요청」에서 요청하세요.',
+      note: '필요한 자재는 「생산 창고 출고」에서 요청하세요.',
     },
     resource: {
       label: '자원 배정',
@@ -65,7 +65,7 @@ export const emergencyWorkOrder = {
      * 발주번호 모양의 번호를 보면 잘못 발행한 줄 안다 — 생기기 전에 미리 적는다.
      */
     /** 갈 곳이 있는 항목의 이동 단추. 나머지 셋에는 갈 곳이 없어 두지 않는다. */
-    materialRequestLink: '출고 요청 화면으로 이동',
+    materialRequestLink: '생산 창고 출고 화면으로 이동',
 
     internalOrder: '긴급 W/O 는 ERP P/O 에 연결되지 않고 별도 관리번호로 발행됩니다.',
   },

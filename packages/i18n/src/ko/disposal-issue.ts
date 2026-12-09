@@ -13,7 +13,7 @@
  * 값 목록이 아직 없어 화면이 그것을 판정할 근거가 없다.
  */
 export const disposalIssue = {
-  title: '폐기 품의·기타출고',
+  title: '폐기 및 기타출고',
   breadcrumbRoot: '구매 / 자재 관리',
   panes: {
     filter: '조회 조건',
