@@ -1242,7 +1242,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     const records = await within(pane).findByRole('region', { name: f.records.title });
     const sent = (await within(records).findByText('SYN-A-LOT2')).closest('tr') as HTMLElement;
     expect(within(sent).getByText(f.records.kinds.TRANSFER)).toBeVisible();
-    expect(within(sent).getByText('받는 작업지시 SYN-WO-802')).toBeVisible();
+    expect(within(sent).getByText('받은 작업지시 SYN-WO-802')).toBeVisible();
     const received = within(records).getByText('SYN-B-LOT7').closest('tr') as HTMLElement;
     expect(within(received).getByText(f.records.kindReceived)).toBeVisible();
     expect(within(received).getByText('보낸 작업지시 SYN-WO-800')).toBeVisible();
@@ -1255,7 +1255,9 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     await user.click(within(ask).getByRole('button', { name: f.adjust.cancelRecord.confirm }));
     await waitFor(() => expect(api.cancelPosts).toEqual(['7102']));
     expect(
-      api.urls.some((url) => url.pathname.endsWith('/work-orders/800/close-adjustments/7102:cancel')),
+      api.urls.some((url) =>
+        url.pathname.endsWith('/work-orders/800/close-adjustments/7102:cancel'),
+      ),
     ).toBe(true);
   });
 

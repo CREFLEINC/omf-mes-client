@@ -240,8 +240,8 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
   const [selected, setSelected] = useState<IssuedLotRow | null>(null);
   const [qtyText, setQtyText] = useState('');
   const [error, setError] = useState<{ title: string; detail?: string } | null>(null);
-  /* 끝난 일의 알림 한 줄과 덧말 — 반납은 「창고에서 반납 입고」까지, 넘김은 재고가 그대로라는 것만 말한다. */
-  const [done, setDone] = useState<{ text: string; detail: string } | null>(null);
+  /* 끝난 일의 알림 한 줄과 덧말 — 반납은 「창고에서 반납 입고」까지 말한다. 넘김은 덧말이 없다(자재가 라인에 그대로 있다). */
+  const [done, setDone] = useState<{ text: string; detail?: string } | null>(null);
   const [mine, setMine] = useState<Registered[]>([]);
   const [cancelling, setCancelling] = useState<Registered | null>(null);
   /* ③ 넘기기 — 넘길 LOT 을 들고 있는 동안 그 단계를 그린다. */
@@ -393,12 +393,7 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
         onDone={(record) => {
           setSent((list) => [...list, record]);
           setDone({
-            text: tt.done(
-              record.lotNo,
-              withUnit(record.qty, record.uomCode),
-              record.workOrderNo,
-            ),
-            detail: tt.doneDetail,
+            text: tt.done(record.lotNo, withUnit(record.qty, record.uomCode), record.workOrderNo),
           });
           setTransferLot(null);
           setSelected(null);
@@ -450,7 +445,8 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                 />
                 {done !== null && (
                   <PuNote tone="ok" live>
-                    {done.text} <small>{done.detail}</small>
+                    {done.text}
+                    {done.detail !== undefined && <small> {done.detail}</small>}
                   </PuNote>
                 )}
                 <div className="pfr-lots-head">{t.lotsTitle}</div>
@@ -660,7 +656,7 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                   setSent((list) =>
                     list.filter((item) => item.adjustmentId !== target.adjustmentId),
                   );
-                  setDone({ text: tt.cancelled(target.lotNo), detail: tt.doneDetail });
+                  setDone({ text: tt.cancelled(target.lotNo) });
                   setCancellingTransfer(null);
                 },
                 onError: (cause) => {
@@ -671,7 +667,10 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
             );
           }}
         >
-          {tt.cancelBody(cancellingTransfer.lotNo, withUnit(cancellingTransfer.qty, cancellingTransfer.uomCode))}
+          {tt.cancelBody(
+            cancellingTransfer.lotNo,
+            withUnit(cancellingTransfer.qty, cancellingTransfer.uomCode),
+          )}
         </PuConfirm>
       )}
     </>

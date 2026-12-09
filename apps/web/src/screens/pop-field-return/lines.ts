@@ -110,8 +110,7 @@ export const transferLinesOf = (
         qty: record.qty ?? 0,
         uomCode: record.uomCode ?? '',
         direction,
-        otherWorkOrderNo:
-          (direction === 'in' ? record.workOrderNo : record.toWorkOrderNo) ?? '',
+        otherWorkOrderNo: (direction === 'in' ? record.workOrderNo : record.toWorkOrderNo) ?? '',
         mine:
           direction === 'out' &&
           terminalCode !== null &&

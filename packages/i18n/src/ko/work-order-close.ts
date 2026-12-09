@@ -493,7 +493,7 @@ export const workOrderClose = {
       },
       /** 넘김 줄 가운데 이 작업지시가 받은 것의 종류 이름 — 보낸 것(「넘김」)과 가른다. */
       kindReceived: '넘겨받음',
-      transferTo: (workOrderNo: string): string => `받는 작업지시 ${workOrderNo}`,
+      transferTo: (workOrderNo: string): string => `받은 작업지시 ${workOrderNo}`,
       transferFrom: (workOrderNo: string): string => `보낸 작업지시 ${workOrderNo}`,
       empty: '등록한 기록이 없습니다.',
       cancelled: '취소됨',

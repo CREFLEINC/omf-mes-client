@@ -388,7 +388,7 @@ describe('P-02-16 반납 처리 화면', () => {
     expect(posts[0]?.body).toEqual({ kind: 'FIELD_RETURN', lotId: 32, qty: 15 });
     expect(posts[0]?.headers.get('X-Worker-No')).toBe(WORKER);
     expect(posts[0]?.headers.get('Idempotency-Key')).toBeTruthy();
-    expect(await screen.findByText(/반납 처리했습니다 — SYN-A-LOT2 15 EA/)).toBeTruthy();
+    expect(await screen.findByText(/반납 처리했습니다\. SYN-A-LOT2 15 EA/)).toBeTruthy();
     expect(await screen.findByText('반납 가능 85 EA')).toBeTruthy();
   });
 
@@ -573,7 +573,7 @@ describe('P-02-16 반납 처리 화면 — 다음 작업지시로 넘기기', ()
     expect(posts[0]?.body).toEqual({ kind: 'TRANSFER', lotId: 32, qty: 35, toWorkOrderId: 613 });
   });
 
-  it('남은 양보다 많이 적으면 「가능 n」, [LOT 다시 고르기] 는 보내지 않고 LOT 목록으로 돌아간다', async () => {
+  it('남은 양보다 많이 적으면 「가능 n」, [LOT 다시 선택] 은 보내지 않고 LOT 목록으로 돌아간다', async () => {
     const user = userEvent.setup();
     const { posts } = render({ targets: { surplusQty: null, uomCode: 'EA', items: [target()] } });
     await screen.findByRole('list', { name: t.lotsTitle });
