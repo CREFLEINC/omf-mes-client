@@ -41,6 +41,7 @@ import {
 import { useFieldReturnCancel, useFieldReturnCreate } from './mutations';
 import { useFieldReturnLots, useFieldReturnWorkOrder, useFieldReturnWorkOrders } from './queries';
 import './uniform.css';
+import { localName } from '../../patterns/master-name';
 
 /* 부를 때 읽는다 — 단말 언어를 모듈이 실릴 때 붙잡지 않는다. */
 const words = () => messages.fieldReturn;
@@ -175,7 +176,11 @@ const ChooseWorkOrder = ({ onChoose }: { onChoose: (workOrderId: number) => void
                       </span>
                     </span>
                     <span className="pu-item-sub">
-                      {[workOrder.itemCode, workOrder.itemName, workOrder.processName]
+                      {[
+                        workOrder.itemCode,
+                        workOrder.itemName,
+                        localName(workOrder.processName, workOrder.processNameVi),
+                      ]
                         .filter((part) => part !== undefined && part !== null && part !== '')
                         .join(' ')}
                     </span>
@@ -298,7 +303,10 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
       title={t.band.workOrder}
       no={workOrderNo}
       items={[
-        { label: t.band.process, value: workOrder.data?.processName ?? '' },
+        {
+          label: t.band.process,
+          value: localName(workOrder.data?.processName, workOrder.data?.processNameVi) ?? '',
+        },
         { label: t.band.item, value: workOrder.data?.itemCode ?? '' },
         { label: t.band.status, value: state === null ? '' : t.states[state] },
       ]}

@@ -35,3 +35,19 @@ export const masterName = (names: LocalizedName, original: string): string => {
 
   return localized === '' ? original : localized;
 };
+
+/**
+ * 한국어 이름 한 칸과 베트남어 이름 한 칸을 따로 받는 자리 — 공정 · 설비 · 생산라인(서버 #1322 · #1323).
+ *
+ * 이 마스터들은 `nameKo` · `nameVi` 짝이 아니라 원래 이름(`processName` · `equipmentName`) 옆에
+ * 베트남어 이름(`…NameVi`)만 따로 온다. 베트남어 화면이면 그 이름을, 비었으면 원래 이름을 보인다.
+ * 원래 이름이 없으면(`null` · 없음) 그대로 돌려준다 — 부르는 쪽의 「없음」 처리가 그대로 듣게.
+ */
+export const localName = <T extends string | null | undefined>(
+  name: T,
+  nameVi: string | null | undefined,
+): T | string => {
+  const localized = masterName({ nameVi }, '');
+
+  return localized === '' ? name : localized;
+};

@@ -1,7 +1,7 @@
 import { setLocale } from '@omf-mes/i18n';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { masterName } from './master-name';
+import { localName, masterName } from './master-name';
 
 /**
  * ⚠ **고른 언어를 되돌려 놓는다.** `setLocale` 은 모듈 하나가 든 전역이라, 두고 나가면 같은
@@ -51,5 +51,37 @@ describe('마스터 명칭', () => {
     setLocale('vi');
 
     expect(masterName({ nameVi: '  Đạt  ' }, '원본')).toBe('Đạt');
+  });
+});
+
+describe('한국어 이름 옆에 베트남어 이름만 따로 오는 마스터 — 공정 · 설비 · 생산라인', () => {
+  it('한국어 화면은 베트남어 이름이 있어도 원래 이름을 보인다', () => {
+    setLocale('ko');
+
+    expect(localName('사출', 'Ép phun')).toBe('사출');
+  });
+
+  it('베트남어 화면은 베트남어 이름을 보인다', () => {
+    setLocale('vi');
+
+    expect(localName('사출', ' Ép phun ')).toBe('Ép phun');
+  });
+
+  /** 마스터에 아직 베트남어 이름을 넣지 않았으면 한국어 이름이라도 보여야 한다. */
+  it('베트남어 이름이 비었으면 원래 이름을 보인다', () => {
+    setLocale('vi');
+
+    expect(localName('사출', null)).toBe('사출');
+    expect(localName('사출', undefined)).toBe('사출');
+    expect(localName('사출', '  ')).toBe('사출');
+  });
+
+  /** 부르는 쪽이 `?? '미지정'` 처럼 「없음」을 처리한다 — 빈 글로 바꾸면 그 처리가 듣지 않는다. */
+  it('원래 이름이 없으면 없는 그대로 돌려준다', () => {
+    setLocale('vi');
+
+    expect(localName(null, null)).toBeNull();
+    expect(localName(undefined, null)).toBeUndefined();
+    expect(localName(null, 'Máy ép 1')).toBe('Máy ép 1');
   });
 });

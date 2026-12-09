@@ -54039,6 +54039,11 @@ export interface components {
        * @example 프레스 1호기
        */
       equipmentName?: string | null;
+      /**
+       * @description 설비 베트남어 이름(설비 마스터 nameVi). 설비가 없거나 이름이 없으면 null 이고 화면은 equipmentName 을 보인다. 사용자 결정 2026-12-10
+       * @example Máy ép số 1
+       */
+      equipmentNameVi?: string | null;
       /** @description 단말 유형 — 고정 스테이션(POP · Electron 키오스크 · 산업용 패널 PC) · 손에 드는 기기(MOBILE · Capacitor Android) · 추적 시스템 연동(TRACKING_SYSTEM · 2026-11-12). ⚠ 관리웹은 단말 마스터에 등록하지 않는다. ⛔ 시스템 소유다 — 고객이 W-06-06 에서 이 값을 편집하면 안 된다. 값 목록은 GET /mdm/code-values?codeGroupCode=TERMINAL_TYPE 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. */
       terminalTypeCode: string;
       /** @description 단말의 가동 상태 — 가동중(RUNNING) · 정지(STOPPED) 둘뿐이다(사용자 결정 2026-09-02 — 폐기·분실은 이 축이 아니다). ⛔ isActive 와 «다른 축»이다 — isActive 는 켬/끔 스위치이고 폐기 수단이 아니다(W-CO-06 §5-4 — 끄고 다시 켜면 유출 토큰이 되살아난다. 실측 200 → 401 → 200). 분실·폐기는 이 값도 isActive 도 아닌 «재발급»이 담당한다(§5-4). ⛔ 시스템 소유다 — 고객이 W-06-06 공통코드 마스터에서 이 값을 편집하면 안 된다. ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=TERMINAL_STATUS 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. 근거: W-CO-06 §3 목업이 「가동중」을 그린다. */
@@ -54167,6 +54172,11 @@ export interface components {
       processId: number;
       /** @example 사출 */
       processName?: string;
+      /**
+       * @description 공정 베트남어 이름(공정 마스터 nameVi). 없으면 null 이고 화면은 processName 을 보인다. 사용자 결정 2026-12-10
+       * @example Ép phun
+       */
+      processNameVi?: string | null;
       /**
        * @description 작업 시작을 이 단말에서 할 수 있나. 기본은 닫힘이다
        * @example false
@@ -70223,6 +70233,11 @@ export interface components {
        */
       processName?: string;
       /**
+       * @description 공정 베트남어 이름(공정 마스터 nameVi) — 베트남어 화면(POP 포함)이 processName 대신 보인다. 없으면 null 이고 화면은 processName 을 보인다. 사용자 결정 2026-12-10
+       * @example Ép phun
+       */
+      processNameVi?: string | null;
+      /**
        * @description 계획 설비의 설비 코드 — 계획 설비가 없으면 키가 없다(옛 응답 호환으로 null 도 허용). 설비 없는 POP 단말이 이 설비로 작업 전 점검을 한다. 장부 P-84
        * @example EQ-INJ-01
        */
@@ -70232,6 +70247,11 @@ export interface components {
        * @example 사출기 1호
        */
       plannedEquipmentName?: string | null;
+      /**
+       * @description 계획 설비의 베트남어 이름(설비 마스터 nameVi). 계획 설비가 없거나 이름이 없으면 null 이고 화면은 plannedEquipmentName 을 보인다. 사용자 결정 2026-12-10
+       * @example Máy ép số 1
+       */
+      plannedEquipmentNameVi?: string | null;
       /**
        * @description 품목 코드 — 목록의 「품목」 열이 쓴다
        * @example ITM-0001

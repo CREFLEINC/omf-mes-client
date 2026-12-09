@@ -55,6 +55,7 @@ import { WorkerPanel } from './worker-panel';
 import { verifyWorker } from './worker-verify';
 import { entryStateOf } from './entry-state';
 import './uniform.css';
+import { localName } from '../../patterns/master-name';
 
 /**
  * `P-02-01` 작업 시작(작업지시 선택).
@@ -102,7 +103,8 @@ export const WorkStartScreen = () => {
 
   const equipmentId = terminal.data?.equipmentId ?? null;
   const equipmentCode = terminal.data?.equipmentCode ?? null;
-  const equipmentName = terminal.data?.equipmentName ?? null;
+  const equipmentName =
+    localName(terminal.data?.equipmentName, terminal.data?.equipmentNameVi) ?? null;
   /*
    * ⭐ **설비가 매핑되지 않은 단말.** 조회가 실패해 «모르는» 것과 가른다 — 서버가 답했고 그 답이
    *    「설비 없음」이다. 이 단말은 설비 축 없이 목록을 받는다(서버가 단말의 공정으로 거른다).
@@ -617,7 +619,7 @@ export const WorkStartScreen = () => {
       return other(
         selected?.processName === undefined
           ? t.blocked.denied
-          : t.blocked.deniedProcess(selected.processName),
+          : t.blocked.deniedProcess(localName(selected.processName, selected.processNameVi)),
       );
     }
     /* 오프라인은 큐가 아니라 거부다. */
@@ -1094,7 +1096,12 @@ export const WorkStartScreen = () => {
             equipmentId === null ? (attempt.workOrder.plannedEquipmentCode ?? null) : equipmentCode
           }
           equipmentName={
-            equipmentId === null ? (attempt.workOrder.plannedEquipmentName ?? null) : equipmentName
+            equipmentId === null
+              ? (localName(
+                  attempt.workOrder.plannedEquipmentName,
+                  attempt.workOrder.plannedEquipmentNameVi,
+                ) ?? null)
+              : equipmentName
           }
           plantId={terminal.data?.plantId ?? null}
           processId={attempt.workOrder.processId ?? soleProcessIdOf(identity.processes)}

@@ -141,6 +141,7 @@ import './uniform.css';
 import { buildSaveBody } from './save-request';
 import { useUomLookup } from './uom-lookup';
 import { isEmergency } from './work-order-type';
+import { localName } from '../../patterns/master-name';
 
 const t = messages.productionResult;
 /**
@@ -2526,7 +2527,9 @@ export const ProductionFlowScreen = () => {
                     {workOrder.data.processName != null && workOrder.data.processName !== '' && (
                       <>
                         <dt>{t.flow.work.process}</dt>
-                        <dd>{workOrder.data.processName}</dd>
+                        <dd>
+                          {localName(workOrder.data.processName, workOrder.data.processNameVi)}
+                        </dd>
                       </>
                     )}
                   </dl>

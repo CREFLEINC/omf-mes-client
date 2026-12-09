@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { listDateTimeText } from '../../patterns/pop-list-order';
 import { itemText, plannedEquipmentText, qtyNumber, qtyText } from './row-view';
 import type { WorkOrder } from './types';
+import { localName } from '../../patterns/master-name';
 
 const t = messages.workStart.list;
 
@@ -72,7 +73,7 @@ export const WorkOrderInfo = ({
   const isSameEquipment =
     terminalEquipmentId !== null && workOrder.plannedEquipmentId === terminalEquipmentId;
   const equipment = isSameEquipment ? null : plannedEquipmentText(workOrder);
-  const processName = (workOrder.processName ?? '').trim();
+  const processName = (localName(workOrder.processName, workOrder.processNameVi) ?? '').trim();
   const start = listDateTimeText(workOrder.plannedStartAt);
   const progress = <WorkOrderProgress workOrder={workOrder} uom={uom} />;
   const hasProgress = workOrder.progress?.goodQty !== undefined;

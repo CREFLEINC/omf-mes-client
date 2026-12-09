@@ -11,6 +11,7 @@ import { PopSelect } from '../../patterns/pop-select';
 import { usePopWarehouses, type PopWarehouse } from '../../patterns/pop-terminal-warehouse';
 import { PuButton, PuConfirm, PuKv, PuNote, PuSection, PuSeg } from '../../patterns/pop-uniform';
 import { ServerSettings } from './server-settings';
+import { localName } from '../../patterns/master-name';
 
 const t = messages.popChrome.settingsScreen.terminal;
 const settingsText = messages.popChrome.settingsScreen;
@@ -89,7 +90,7 @@ export const TerminalSettings = ({
         })();
 
   const processNames = (processes ?? [])
-    .map((row) => row.processName ?? `#${String(row.processId)}`)
+    .map((row) => localName(row.processName, row.processNameVi) ?? `#${String(row.processId)}`)
     .join(', ');
 
   return (
