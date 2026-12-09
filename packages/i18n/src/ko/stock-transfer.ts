@@ -27,16 +27,16 @@ export const stockTransfer = {
   },
   /**
    * 보내기 · 받기 탭(사용자 결정 2026-12-02, 시안 A). 받기 탭 이름표에 남은 건수는 적지 않는다. 스캔 칸은 탭 위 하나 —
-   * 위치 라벨이면 도착 위치, 자재 LOT 라벨이면 반출 목록에 담는다.
+   * 자재 LOT 라벨을 반출 목록에 담는다. 도착 위치는 받는 쪽이 정한다(QC 2026-12-09).
    */
   tabs: { label: '재고 이동', send: '보내기', receive: '받기' },
   scan: {
-    label: '위치 또는 자재 LOT 라벨 스캔',
-    prompt: '도착 위치 라벨이나 반출할 자재 LOT 라벨을 스캔하세요',
+    label: '자재 LOT 라벨 스캔',
+    prompt: '반출할 자재 LOT 라벨을 스캔하세요',
     manualLabel: '직접 입력',
     manualSubmit: '넣기',
     checking: '라벨을 확인하는 중입니다',
-    /** 위치도 자재 LOT 도 아닌 값. 본문은 읽은 값. */
+    /** 자재 LOT 이 아닌 값. 본문은 읽은 값. */
     unknown: '등록되지 않은 라벨입니다',
     close: '알림 닫기',
   },
@@ -94,27 +94,24 @@ export const stockTransfer = {
   },
   to: {
     /*
-     * 반출할 때 찍는 것은 어디로 보낼지이고, 이어서 할 때 찍는 것은 물건을 놓은 자리다.
-     * 한 이름으로 부르면 반출 단계에서 벌써 도착한 것으로 읽힌다.
+     * 보낼 때는 도착 창고만 고른다 — 자재창고와 생산창고는 부서가 달라 보내는 쪽이 받는 쪽의 위치를 모른다(QC 2026-12-09).
+     * 위치는 받는 쪽이 도착할 때 찍는다.
      */
-    legend: '보낼 곳',
-    warehouseLabel: '보낼 창고',
+    warehouseLabel: '도착 창고',
     warehousePlaceholder: '창고를 고르세요',
-    scanLabel: '보낼 위치 스캔',
+    warehouseLoadFailed: '창고 목록을 불러오지 못했습니다. 연결을 확인하세요.',
     arrivedScanLabel: '도착 위치 스캔',
     scanPlaceholder: '위치 QR을 스캔하세요',
     manualLabel: '직접 입력',
     manualSubmit: '넣기',
     loading: '위치를 불러오는 중입니다',
+    loadFailed: '도착 창고의 위치를 불러오지 못했습니다. 연결을 확인하세요.',
     /** 어느 창고에도 없는 코드 — 위치 코드는 모든 창고를 통틀어 찾는다(사용자 지적 2026-12-02). */
     notFound: (code: string) => `${code} 위치는 등록되어 있지 않습니다`,
     /** 이어서 하기(도착) — 이동의 도착 창고가 아닌 창고의 위치를 스캔했다. */
     otherWarehouse: (warehouse: string) => `${warehouse}의 위치가 아닙니다`,
-    picked: (code: string) => `도착 위치 ${code}`,
-    /** 보내기 탭의 도착 칸 — 위치 라벨을 스캔하면 창고 · 위치가 선다(사용자 결정 2026-12-02, 시안 A). */
-    cardLabel: '도착',
-    unset: '도착 미정',
-    set: '도착 위치를 정했습니다',
+    /** 위치를 나눈 창고는 스캔한 위치 코드, 나누지 않은 창고는 「창고 전체」. */
+    picked: (place: string) => `도착 위치 ${place}`,
     /** 같은 창고 안 이동은 이 슬라이스에 없다. 계약에 적을 자리가 없다. */
     sameWarehouse: '같은 창고 안의 위치 이동은 아직 이 화면에서 할 수 없습니다',
   },
@@ -123,7 +120,6 @@ export const stockTransfer = {
   submitArrive: '이동 완료',
   noWorker: '사번을 먼저 확인하세요',
   noLine: '반출할 LOT을 스캔하고 수량을 적으세요',
-  noDestination: '도착 위치를 스캔하세요',
   /** 단말 보관소가 거절한 경우. 적은 것이 어디에도 없으므로 기록되지 않았다고 말한다. */
   saveFailed: {
     title: '이동을 저장하지 못했습니다',

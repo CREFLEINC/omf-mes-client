@@ -1,4 +1,4 @@
-import { AlertBanner, Icon, IconButton, Radio, Tabs } from '@crefle/web-ui';
+import { AlertBanner, IconButton, Radio, Select, Tabs } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { playErrorTone } from '../../patterns/error-tone';
@@ -8,7 +8,12 @@ import { Link } from 'react-router';
 
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
-import { useLocationByCodeAnywhere } from '../../patterns/locations';
+import {
+  isDividingLocation,
+  useLocationByCodeAnywhere,
+  useZones,
+  wholeOf,
+} from '../../patterns/locations';
 import { lifecycleNoticeOf, useScannedLot } from '../../patterns/lots';
 import { uomLabelOf, useItemLabels, useUomCodes } from '../../patterns/masters';
 import { useOnlineStatus } from '../../patterns/online-status';
@@ -69,12 +74,9 @@ export const StockTransferScreen = () => {
   /** 보내기 · 받기 탭(사용자 결정 2026-12-02, 시안 A). */
   const [tab, setTab] = useState<'send' | 'receive'>('send');
   /**
-   * 스캔 칸 하나가 두 라벨을 받는다 — 방금 읽은 값을 먼저 위치 코드로 묻고, 위치가 아니면 자재 LOT 으로 묻는다. 위치 코드는
-   * 창고 위치 코드로 시작하고 모든 창고를 통틀어 유일하다(서버 #292).
+   * 보낼 때는 도착 창고만 고른다(QC 2026-12-09) — 자재창고와 생산창고는 부서가 달라 보내는 쪽이 받는 쪽의 위치를 모른다.
+   * 위치는 받는 쪽이 도착할 때 정한다.
    */
-  const [probeCode, setProbeCode] = useState<string | null>(null);
-  /** 방금 도착 위치가 정해졌다 — 알림 한 줄(✕ 로 닫는다). */
-  const [destNotice, setDestNotice] = useState(false);
   const [toWarehouseId, setToWarehouseId] = useState<number | null>(null);
   const [scannedLocation, setScannedLocation] = useState<string | null>(null);
   const [scannedLot, setScannedLot] = useState<string | null>(null);
@@ -115,12 +117,12 @@ export const StockTransferScreen = () => {
   const warehouses = useWarehouses();
   const unfinished = useUnfinishedTransfers();
   /*
-   * 위치는 창고를 가리지 않고 코드로 찾는다(사용자 지적 2026-12-02 「분명 location 이 존재하는데 위치를 찾지 못했습니다」) —
-   * 고른 창고 안에서만 찾으면 이름이 같은 창고를 잘못 고른 것만으로 있는 위치가 없다고 나왔다. 보낼 때는 찾은 위치가 도착
-   * 창고를 정하고, 이어서 하기(도착)는 이동의 도착 창고 위치인지 본다.
+   * 도착할 때 스캔한 위치는 창고를 가리지 않고 코드로 찾는다(사용자 지적 2026-12-02 「분명 location 이 존재하는데 위치를
+   * 찾지 못했습니다」) — 그런 뒤 이동의 도착 창고 위치인지 본다.
    */
   const destination = useLocationByCodeAnywhere(scannedLocation);
-  const probe = useLocationByCodeAnywhere(probeCode);
+  /* 도착 창고의 구역 — 「창고 전체」 자리와 위치를 나눈 창고인지가 여기서 나온다. */
+  const toZones = useZones(shipped?.transfer.toWarehouseId ?? toWarehouseId);
   const foundLot = useScannedLot(scannedLot);
   const balances = useLotBalances(foundLot.data?.lotId ?? null);
   const itemLabels = useItemLabels(lines.map((line) => line.itemId));
@@ -129,21 +131,22 @@ export const StockTransferScreen = () => {
   const arriveLots = useLotsById(shipped?.lines.map((line) => line.lotId) ?? []);
 
   const toWarehouse = (warehouses.data ?? []).find((each) => each.warehouseId === toWarehouseId);
+  const whole = wholeOf(toZones.data ?? []);
+  /* 사람이 만든 구역이 있으면 위치를 나눈 창고 — 받는 쪽이 놓은 자리를 스캔한다. 없으면 「창고 전체」 하나뿐이다. */
+  const divided = (toZones.data ?? []).some(isDividingLocation);
   const scannedPlace = destination.data ?? null;
   /* 이어서 하기 — 이동의 도착 창고가 아닌 위치는 받지 않는다. */
   const wrongArrival =
     shipped !== null &&
     scannedPlace !== null &&
     scannedPlace.warehouseId !== shipped.transfer.toWarehouseId;
-  const toLocation = wrongArrival ? null : scannedPlace;
-
-  /* 보낼 때 — 스캔한 위치의 창고가 도착 창고다. 고른 창고와 다르면 라벨이 이긴다. */
-  useEffect(() => {
-    if (shipped === null && scannedPlace !== null && scannedPlace.warehouseId !== toWarehouseId) {
-      setToWarehouseId(scannedPlace.warehouseId);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 새 위치를 찾았을 때만 돈다
-  }, [scannedPlace?.locationId]);
+  /*
+   * 반출 계약은 라인마다 도착 위치를 요구한다. 보내는 쪽은 위치를 모르므로 도착 창고의 「창고 전체」를 싣고, 받는 쪽이
+   * 도착에서 놓은 자리로 고쳐 적는다.
+   */
+  const shipLocation = whole;
+  /* 도착 — 위치를 나눈 창고는 스캔한 자리, 나누지 않은 창고는 「창고 전체」(붙일 라벨이 없다). */
+  const arriveLocation = divided ? (wrongArrival ? null : scannedPlace) : whole;
   const held = heldLines(lines);
 
   /*
@@ -163,10 +166,13 @@ export const StockTransferScreen = () => {
   const mixed = mixedSourceWarehouses(lines);
 
   const shipReady =
-    canShip(lines, worker !== null, queuedShips) && toLocation !== null && !sameWarehouse;
+    canShip(lines, worker !== null, queuedShips) &&
+    toWarehouse !== undefined &&
+    shipLocation !== null &&
+    !sameWarehouse;
   const arriveReady = canArrive(
     shipped?.transfer ?? null,
-    toLocation?.locationId ?? null,
+    arriveLocation?.locationId ?? null,
     worker !== null,
   );
 
@@ -255,22 +261,6 @@ export const StockTransferScreen = () => {
     }
   }, [notFound]);
 
-  /* 읽은 값이 위치면 도착 위치로, 아니면(또는 위치를 묻지 못했으면) 자재 LOT 으로 묻는다. */
-  useEffect(() => {
-    if (probeCode === null || (!probe.isSuccess && !probe.isError)) {
-      return;
-    }
-
-    if (probe.isSuccess && probe.data !== null) {
-      setScannedLocation(probeCode);
-      setDestNotice(true);
-      signal('confirm');
-    } else {
-      setScannedLot(probeCode);
-    }
-    setProbeCode(null);
-  }, [probeCode, probe.isSuccess, probe.isError, probe.data]);
-
   const sendField = useScanField({
     onScan: (value) => {
       setTab('send');
@@ -281,9 +271,7 @@ export const StockTransferScreen = () => {
       setUnknownBusinessUnit(false);
       setLifecycleNotice(null);
       setShipNotice(false);
-      setDestNotice(false);
-      setScannedLot(null);
-      setProbeCode(value.trim());
+      setScannedLot(value.trim());
     },
   });
 
@@ -333,8 +321,6 @@ export const StockTransferScreen = () => {
   const restart = () => {
     setLines([]);
     setScannedLot(null);
-    setProbeCode(null);
-    setDestNotice(false);
     setScannedLocation(null);
     setShipped(null);
     setOutcome(null);
@@ -375,7 +361,7 @@ export const StockTransferScreen = () => {
   };
 
   const ship = async () => {
-    if (worker === null || toWarehouse === undefined || toLocation === null || inFlight.current) {
+    if (worker === null || toWarehouse === undefined || shipLocation === null || inFlight.current) {
       return;
     }
 
@@ -392,7 +378,7 @@ export const StockTransferScreen = () => {
         type,
         source,
         { warehouseId: toWarehouse.warehouseId, businessUnitId: toWarehouse.businessUnitId },
-        toLocation.locationId,
+        shipLocation.locationId,
         lines,
         new Date(),
         worker.workerNo,
@@ -418,7 +404,6 @@ export const StockTransferScreen = () => {
       setLines([]);
       setAddedLotId(null);
       setDuplicateLotId(null);
-      setDestNotice(false);
       setShipNotice(true);
     } finally {
       inFlight.current = false;
@@ -426,7 +411,7 @@ export const StockTransferScreen = () => {
   };
 
   const arrive = async () => {
-    if (worker === null || shipped === null || toLocation === null || inFlight.current) {
+    if (worker === null || shipped === null || arriveLocation === null || inFlight.current) {
       return;
     }
 
@@ -437,7 +422,7 @@ export const StockTransferScreen = () => {
       const draft = toArriveDraft(
         shipped.transfer,
         shipped.lines,
-        toLocation.locationId,
+        arriveLocation.locationId,
         new Date(),
         worker.workerNo,
       );
@@ -489,7 +474,7 @@ export const StockTransferScreen = () => {
   const added = lines.find((line) => line.lotId === addedLotId) ?? null;
   const duplicateAt = lines.findIndex((line) => line.lotId === duplicateLotId);
 
-  /* 담지 못한 까닭 — 위치도 자재 LOT 도 아닌 값 · 대기 · 폐기 · 재고 없음 · 사업장 모름. */
+  /* 담지 못한 까닭 — 자재 LOT 이 아닌 값 · 대기 · 폐기 · 재고 없음 · 사업장 모름. */
   const rejectOf = (): { title: string; body: string | null; clear: () => void } | null => {
     if (foundLot.isError) {
       return {
@@ -528,10 +513,10 @@ export const StockTransferScreen = () => {
 
   /*
    * 스캔 칸 바로 아래 알림 한 자리(사용자 지시 2026-12-02) — 문장으로, 오른쪽 ✕ 로 닫는다. 담음 · 이미 담음 · 담지 않음 ·
-   * 도착 위치 · 반출 결과 가운데 마지막 하나만. 자재 LOT 번호는 적지 않는다.
+   * 반출 결과 가운데 마지막 하나만. 자재 LOT 번호는 적지 않는다.
    */
   const notice =
-    probeCode !== null || (scannedLot !== null && foundLot.isPending) ? (
+    scannedLot !== null && foundLot.isPending ? (
       <p role="status">{t.scan.checking}</p>
     ) : reject !== null ? (
       <AlertBanner
@@ -556,13 +541,6 @@ export const StockTransferScreen = () => {
         onDismiss={() => setAddedLotId(null)}
         dismissLabel={t.scan.close}
       />
-    ) : destNotice && toLocation !== null ? (
-      <AlertBanner
-        variant="success"
-        title={t.to.set}
-        onDismiss={() => setDestNotice(false)}
-        dismissLabel={t.scan.close}
-      />
     ) : shipNotice ? (
       <AlertBanner
         variant="success"
@@ -585,24 +563,31 @@ export const StockTransferScreen = () => {
   /*
    * 도착(이어서 하기) — 무엇을 옮기는 중인지(도착할 LOT 표)를 보이고 놓은 자리만 찍는다(사용자 지시 2026-11-20).
    * LOT 을 하나씩 다시 찍지는 않는다 — 계약상 도착은 위치 하나와 반출한 라인 전체다. 스캔 칸은 보내기와 같은 맨 위 자리.
+   * 위치를 나누지 않은 창고는 찍을 라벨이 없어 스캔 칸 없이 「창고 전체」로 받는다.
    */
   if (shipped !== null) {
     return (
       <div className="stock-transfer with-bottom-action-bar">
-        <ScanZone
-          field={locationField}
-          label={t.to.arrivedScanLabel}
-          prompt={t.to.scanPlaceholder}
-          error={
-            scannedLocation !== null && destination.data === null
-              ? t.to.notFound(scannedLocation)
-              : wrongArrival
-                ? t.to.otherWarehouse(warehouseNameOf(shipped.transfer.toWarehouseId) ?? '')
-                : undefined
-          }
-          tools={manualTool(locationField, t.to.manualLabel, t.to.manualSubmit)}
-          standby
-        />
+        {toZones.isPending ? <p role="status">{t.to.loading}</p> : null}
+        {toZones.isError ? (
+          <FailureBanner variant="error" title={failureText(toZones.error, t.to.loadFailed)} />
+        ) : null}
+        {divided ? (
+          <ScanZone
+            field={locationField}
+            label={t.to.arrivedScanLabel}
+            prompt={t.to.scanPlaceholder}
+            error={
+              scannedLocation !== null && destination.data === null
+                ? t.to.notFound(scannedLocation)
+                : wrongArrival
+                  ? t.to.otherWarehouse(warehouseNameOf(shipped.transfer.toWarehouseId) ?? '')
+                  : undefined
+            }
+            tools={manualTool(locationField, t.to.manualLabel, t.to.manualSubmit)}
+            standby
+          />
+        ) : null}
         {scannedLocation !== null && destination.isPending ? (
           <p role="status">{t.to.loading}</p>
         ) : null}
@@ -628,9 +613,9 @@ export const StockTransferScreen = () => {
               warehouseNameOf(shipped.transfer.toWarehouseId) ?? '',
             )}
           </span>
-          {toLocation === null ? null : (
+          {arriveLocation === null ? null : (
             <span className="stock-transfer__dest-location">
-              {t.to.picked(toLocation.locationCode)}
+              {t.to.picked(divided ? arriveLocation.locationCode : arriveLocation.locationName)}
             </span>
           )}
         </section>
@@ -656,6 +641,15 @@ export const StockTransferScreen = () => {
     );
   }
 
+  const toWarehouseOptions = (warehouses.data ?? [])
+    .filter((each) => !each.isExternal)
+    .sort((a, b) => a.warehouseCode.localeCompare(b.warehouseCode))
+    .map((each) => ({
+      value: String(each.warehouseId),
+      label: `${each.warehouseCode} ${each.warehouseName}`,
+      disabled: source !== null && each.warehouseId === source.warehouseId,
+    }));
+
   const sendPanel = (
     <div className="stock-transfer__tab">
       <fieldset className="stock-transfer__types" aria-label={t.type.legend}>
@@ -674,20 +668,32 @@ export const StockTransferScreen = () => {
         ))}
       </fieldset>
 
-      {/* 도착 칸 — 위치 라벨을 스캔하면 창고 · 위치가 선다. 다른 위치를 스캔하면 바뀐다. */}
-      <section className="stock-transfer__dest-card" aria-label={t.to.legend}>
-        <span className="stock-transfer__dest-label">{t.to.cardLabel}</span>
-        {toLocation !== null && toWarehouse !== undefined ? (
-          <>
-            <span className="stock-transfer__dest-warehouse">
-              {`${toWarehouse.warehouseCode} ${toWarehouse.warehouseName}`}
-            </span>
-            <span className="stock-transfer__dest-location">{toLocation.locationCode}</span>
-          </>
-        ) : (
-          <span className="stock-transfer__dest-unset">{t.to.unset}</span>
-        )}
-      </section>
+      {/*
+       * 도착 창고만 고른다(QC 2026-12-09) — 위치는 받는 쪽이 정한다. 이름이 같은 창고가 있어(제품 창고 (영업) 둘) 코드를
+       * 앞에 둔다. 출발 창고는 고를 수 없다 — 같은 창고 안 이동은 계약에 적을 자리가 없다.
+       */}
+      <div className="stock-transfer__dest-field">
+        <label htmlFor="stock-transfer-to-warehouse">{t.to.warehouseLabel}</label>
+        <Select
+          id="stock-transfer-to-warehouse"
+          size="xl"
+          placeholder={t.to.warehousePlaceholder}
+          value={toWarehouseId === null ? null : String(toWarehouseId)}
+          onChange={(value) => {
+            setToWarehouseId(Number(value));
+          }}
+          options={toWarehouseOptions}
+        />
+      </div>
+      {warehouses.isError ? (
+        <FailureBanner
+          variant="error"
+          title={failureText(warehouses.error, t.to.warehouseLoadFailed)}
+        />
+      ) : null}
+      {toZones.isError ? (
+        <FailureBanner variant="error" title={failureText(toZones.error, t.to.loadFailed)} />
+      ) : null}
 
       {/* 이동 헤더가 창고 간만 받는다. 같은 창고 안은 적을 자리가 없다. */}
       {sameWarehouse ? <AlertBanner variant="error" title={t.to.sameWarehouse} /> : null}
@@ -765,7 +771,6 @@ export const StockTransferScreen = () => {
                       onClick={() => {
                         setShipNotice(false);
                         setShipped(each);
-                        setToWarehouseId(each.transfer.toWarehouseId);
                         setScannedLocation(null);
                       }}
                     >
@@ -789,7 +794,7 @@ export const StockTransferScreen = () => {
           : 'stock-transfer with-bottom-action-bar docked-pad-open'
       }
     >
-      {/* 스캔 칸은 맨 위 하나 — 위치 라벨이면 도착 위치, 자재 LOT 라벨이면 반출 목록에 담는다(시안 A). */}
+      {/* 스캔 칸은 맨 위 하나 — 자재 LOT 라벨을 반출 목록에 담는다(시안 A). */}
       <ScanZone
         field={sendField}
         label={t.scan.label}

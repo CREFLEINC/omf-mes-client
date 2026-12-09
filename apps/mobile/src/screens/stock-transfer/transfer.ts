@@ -230,8 +230,8 @@ export const isSameWarehouse = (fromWarehouseId: number, toWarehouseId: number):
 /**
  * 반출을 만든다.
  *
- * 도착 위치를 반출 시점에 싣는다 - 계약이 라인마다 그것을 필수로 요구한다. 실제로 어디에
- * 놓았는지가 계획과 다르면 도착에서 고쳐 적는다.
+ * 도착 위치를 반출 시점에 싣는다 - 계약이 라인마다 그것을 필수로 요구한다. 보내는 쪽은 위치를
+ * 모르므로 도착 창고의 「창고 전체」를 싣고(QC 2026-12-09), 받는 쪽이 도착에서 놓은 자리로 고쳐 적는다.
  */
 export const toShipDraft = (
   type: TransferType,

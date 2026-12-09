@@ -287,9 +287,16 @@
   font-family: var(--font-mono);
 }
 
-.stock-transfer__dest-unset {
+/* 보내기 — 도착 창고 선택 칸(QC 2026-12-09). 위치는 받는 쪽이 정한다. */
+.stock-transfer__dest-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1, 4px);
+}
+
+.stock-transfer__dest-field > label {
   color: var(--on-surface-muted);
-  font: var(--type-title-sm);
+  font: var(--type-label-sm);
 }
 
 /* ── 보낼 곳 한 줄 — 유형 · 창고 · 위치, 오른쪽 [바꾸기](사용자 지시 2026-11-20). ── */
