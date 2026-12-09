@@ -426,6 +426,7 @@ export const productionWarehouseReplenishment = {
       `관리 품목 ${String(checked)} 중 보충 필요 ${String(below)}`,
     failedText: (error: string): string => `실행 중 오류: ${error}`,
     noRerun: '정해진 시각 실행은 오늘 다시 돌지 않습니다. 필요하면 [지금 실행]을 누르세요.',
+    manualShort: '수동',
     manual: (name: string | null): string => (name === null ? '수동 실행' : `수동 실행 · ${name}`),
     scheduled: '정해진 시각',
     linesLabel: (when: string): string => `${when} 실행 결과`,

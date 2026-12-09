@@ -410,6 +410,7 @@ export const productionWarehouseReplenishment: Translated<
       `${String(below)} cần bổ sung trong ${String(checked)} mặt hàng quản lý`,
     failedText: (error: string): string => `Lỗi khi chạy: ${error}`,
     noRerun: 'Lần chạy theo giờ đã định sẽ không chạy lại hôm nay. Nếu cần, hãy bấm [Chạy ngay].',
+    manualShort: 'Thủ công',
     manual: (name: string | null): string =>
       name === null ? 'Chạy thủ công' : `Chạy thủ công · ${name}`,
     scheduled: 'Theo giờ đã định',
