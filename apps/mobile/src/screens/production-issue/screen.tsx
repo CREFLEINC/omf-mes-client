@@ -236,7 +236,7 @@ export const ProductionIssueScreen = () => {
       setBanner({
         variant: 'warning',
         title: t.order.fifoWarn,
-        lines: [`${picked}, ${t.order.fifoAhead(ahead)}`],
+        lines: [`${picked} · ${t.order.fifoAhead(ahead)}`],
       });
       return;
     }
@@ -252,7 +252,7 @@ export const ProductionIssueScreen = () => {
     setBanner({
       variant: 'success',
       title: picked,
-      lines: notes.length === 0 ? [] : [notes.join(', ')],
+      lines: notes.length === 0 ? [] : [notes.join(' · ')],
     });
   };
 

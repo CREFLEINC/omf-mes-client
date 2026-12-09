@@ -104,14 +104,20 @@ export const OpenTable = ({
                   onOpen(lot.inboundLotId);
                 }}
               >
-                <span className="close-table__code">{lot.itemCode}</span>
+                {/*
+                 * 코드는 입하 완료 표처럼 줄여서라도 한 줄 — 「AD0303-」 「00037」로 꺾였다. 품목명은 읽을 만한 크기까지만
+                 * 줄이고 넘치면 끝을 줄인다 — 7px 까지 줄어 읽히지 않았다. 전체 이름은 줄을 누르면 뜨는 품목 시트에
+                 * 있다(PDA 최근 화면 정돈 2026-12-10).
+                 */}
                 <FitName
-                  className="close-table__name"
-                  text={lot.itemName}
-                  min={7}
+                  className="close-table__code close-table__code--fit"
+                  text={lot.itemCode}
+                  min={10}
                   lines={1}
                   whole
+                  plain
                 />
+                <FitName className="close-table__name" text={lot.itemName} min={11} lines={1} />
               </button>
             </td>
             <td className="close-table__num close-table__count">{lot.lotCount}</td>

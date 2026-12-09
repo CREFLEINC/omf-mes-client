@@ -62,7 +62,8 @@ export const homeAreas: HomeArea[] = [
       {
         to: '/inbound-close',
         label: messages.inboundClose.title,
-        icon: 'inventory',
+        /* 제품 피킹(inventory)과 겹치지 않게 — 입하를 끝맺는 일(PDA 최근 화면 정돈 2026-12-10). */
+        icon: 'assignment_turned_in',
         description: t.screens.inboundClose,
       },
     ],
