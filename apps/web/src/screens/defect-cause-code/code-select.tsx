@@ -37,7 +37,6 @@ export const CodeSelect = ({ id, adapter, includeInactive, value, onPick }: Code
           q,
           includeInactive,
           inactiveOnly: false,
-          dispositionTypeCode: '',
           processId: '',
           page,
           size: CODE_SELECT_PAGE_SIZE,

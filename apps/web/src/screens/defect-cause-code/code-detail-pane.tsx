@@ -89,18 +89,6 @@ export const CodeDetailPane = ({
           label: t.fields.parent,
           value: parent === null ? t.values.empty : t.values.groupHeader(parent.code, parent.name),
         },
-    ...(adapter.hasDisposition
-      ? [
-          {
-            key: 'disposition',
-            label: t.fields.disposition,
-            value:
-              code.dispositionTypeCode === null || code.dispositionTypeCode === undefined
-                ? t.values.empty
-                : t.values.disposition[code.dispositionTypeCode],
-          },
-        ]
-      : []),
     { key: 'nameKo', label: t.fields.nameKo, value: orEmpty(code.nameKo) },
     { key: 'nameVi', label: t.fields.nameVi, value: orEmpty(code.nameVi) },
     {

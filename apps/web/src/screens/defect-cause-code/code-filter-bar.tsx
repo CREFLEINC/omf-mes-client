@@ -40,13 +40,10 @@ export const CodeFilterBar = ({
   onApplyFilters,
   processLabelOf,
 }: CodeFilterBarProps) => {
-  const dispositionId = useId();
   const codeSelectId = useId();
   const processSelectId = useId();
   const usageSelectId = useId();
   const { client } = useApiClient();
-  /* 처분 유형은 처분 값이 있는 코드에만, 공정 검색은 늘(사용자 지시 · #209). */
-  const showDisposition = adapter.hasDisposition;
   const processLabel = (id: string): string =>
     id === '' ? '' : (processLabelOf(Number(id)) ?? id);
   // 트리거 모델: 편집은 모아서 적용, 해제는 즉시. 편집 중인 값은 draft에만 있다.
@@ -55,7 +52,6 @@ export const CodeFilterBar = ({
     q: appliedQ,
     includeInactive: appliedIncludeInactive,
     inactiveOnly: appliedInactiveOnly,
-    dispositionTypeCode: appliedDisposition,
     processId: appliedProcessId,
     page: appliedPage,
     size: appliedSize,
@@ -66,7 +62,6 @@ export const CodeFilterBar = ({
       q: appliedQ,
       includeInactive: appliedIncludeInactive,
       inactiveOnly: appliedInactiveOnly,
-      dispositionTypeCode: appliedDisposition,
       processId: appliedProcessId,
       page: appliedPage,
       size: appliedSize,
@@ -75,7 +70,6 @@ export const CodeFilterBar = ({
     appliedQ,
     appliedIncludeInactive,
     appliedInactiveOnly,
-    appliedDisposition,
     appliedProcessId,
     appliedPage,
     appliedSize,
@@ -94,29 +88,7 @@ export const CodeFilterBar = ({
   return (
     <>
       <div className="filter-bar">
-        {/* 순서: 처분 유형 · 불량코드 검색 · 공정 검색 · 사용 유무(사용자 지시 2026-10-29 · #209 · 2026-12-04). */}
-        {showDisposition && (
-          <div className="field-cell defect-cause-filter-select">
-            <span className="field-label">
-              <label htmlFor={dispositionId}>{t.filters.disposition}</label>
-            </span>
-            <Select
-              id={dispositionId}
-              options={[
-                { value: '', label: t.filters.all },
-                { value: 'REWORKABLE', label: t.values.disposition.REWORKABLE },
-                { value: 'SCRAP', label: t.values.disposition.SCRAP },
-              ]}
-              value={draft.dispositionTypeCode}
-              onChange={(value) =>
-                setDraft((prev) => ({
-                  ...prev,
-                  dispositionTypeCode: value as CodeFilters['dispositionTypeCode'],
-                }))
-              }
-            />
-          </div>
-        )}
+        {/* 순서: 불량코드 검색 · 공정 검색 · 사용 유무(사용자 지시 2026-10-29 · #209 · 2026-12-04). 처분 유형은 쓰는 곳이 없어 걷었다(2026-12-09). */}
         {/*
          * 코드는 **칸에서 바로 검색해서 고른다**(omf-all-around#226) — 고른 코드가 검색어로 들어간다. 「전체」는 종전 × 자리다.
          * 조회를 눌러야 목록에 걸린다(다른 조건과 같은 트리거).

@@ -25,7 +25,6 @@ export const defectToHierarchyCode = (raw: DefectCode): HierarchyCode => ({
   nameKo: raw.nameKo ?? null,
   nameVi: raw.nameVi ?? null,
   processId: raw.processId ?? null,
-  dispositionTypeCode: raw.dispositionTypeCode ?? null,
 });
 
 /** 상세 응답을 폼 값으로 옮긴다. 대분류는 「고르지 않음」인 빈 문자열이 된다. */
@@ -35,7 +34,6 @@ export const codeToFormValues = (code: HierarchyCode): CodeFormValues => ({
   nameKo: code.nameKo ?? '',
   nameVi: code.nameVi ?? '',
   parentId: code.parentId === null ? '' : String(code.parentId),
-  disposition: code.dispositionTypeCode ?? '',
 });
 
 /** 신규 등록 폼의 초기값. 「상세 추가」로 열면 고른 대분류가 상위로 채워진 채 시작한다. */
@@ -45,7 +43,6 @@ export const emptyCodeFormValues = (parentId = ''): CodeFormValues => ({
   nameKo: '',
   nameVi: '',
   parentId,
-  disposition: '',
 });
 
 /** 기준값과 현재 값의 비교. 「고친 것이 있는가」의 판정 근거다. */
@@ -54,8 +51,7 @@ export const isSameCodeValues = (a: CodeFormValues, b: CodeFormValues): boolean 
   a.name === b.name &&
   a.nameKo === b.nameKo &&
   a.nameVi === b.nameVi &&
-  a.parentId === b.parentId &&
-  a.disposition === b.disposition;
+  a.parentId === b.parentId;
 
 /** 쓰기 요청의 화면 쪽 표현. 계약 필드 이름으로 옮기는 것은 어댑터가 한다. */
 export interface CodeWritePayload {
@@ -65,7 +61,6 @@ export interface CodeWritePayload {
   nameKo: string | null;
   nameVi: string | null;
   parentId: number | null;
-  disposition: 'REWORKABLE' | 'SCRAP' | null;
   /** 화면에 입력칸이 없는 값. 수정에서만 채워 보낸다. */
   processId: number | null;
 }
@@ -86,7 +81,6 @@ export const toWritePayload = (
   nameKo: values.nameKo.trim() === '' ? null : values.nameKo.trim(),
   nameVi: values.nameVi.trim() === '' ? null : values.nameVi.trim(),
   parentId: values.parentId === '' ? null : Number(values.parentId),
-  disposition: values.disposition === '' ? null : values.disposition,
   processId: preservedProcessId,
 });
 
@@ -128,7 +122,5 @@ export const toServerFieldName = (
     case 'nameKo':
     case 'nameVi':
       return field;
-    case 'disposition':
-      return 'dispositionTypeCode';
   }
 };

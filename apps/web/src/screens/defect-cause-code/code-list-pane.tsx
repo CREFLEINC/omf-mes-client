@@ -97,12 +97,9 @@ const buildTree = (
   return out;
 };
 
-/* 처분 유형 · 공정 조건도 센다(#209 버그 수정) — 빠지면 조건에 걸러 빈 목록을 「아직 등록된 코드가 없습니다」로 안내했다. */
+/* 공정 조건도 센다(#209 버그 수정) — 빠지면 조건에 걸러 빈 목록을 「아직 등록된 코드가 없습니다」로 안내했다. */
 const hasAnyFilter = (filters: CodeFilters): boolean =>
-  filters.q !== '' ||
-  filters.includeInactive ||
-  filters.dispositionTypeCode !== '' ||
-  filters.processId !== '';
+  filters.q !== '' || filters.includeInactive || filters.processId !== '';
 
 /** 둥근 바탕 아이콘 — 검사 기준 탭의 빈 안내와 같은 모양(#196). */
 const EmptyIcon = ({ name }: { name: string }) => (
@@ -235,21 +232,6 @@ export const CodeListPane = ({
       width: '72px',
       render: cell((row) => (isCategory(row) ? t.detail.kindCategory : t.detail.kindChild)),
     },
-    ...(adapter.hasDisposition
-      ? [
-          {
-            key: 'dispositionTypeCode',
-            align: 'center' as const,
-            header: t.fields.disposition,
-            width: '96px',
-            render: cell((row) =>
-              row.dispositionTypeCode === null || row.dispositionTypeCode === undefined
-                ? t.values.empty
-                : t.values.disposition[row.dispositionTypeCode],
-            ),
-          },
-        ]
-      : []),
     {
       key: 'linkedProcesses',
       align: 'end',
@@ -326,7 +308,7 @@ export const CodeListPane = ({
         rows={tree}
         getRowId={(row) => row.key}
         /* `:v3` — 한국어명 · 베트남어명 · 관리 칸을 걷은 뒤라 그 전에 남은 폭을 버린다. */
-        widthKey={`omf-mes:defect-cause-code:columns:${adapter.kind}:v4`}
+        widthKey={`omf-mes:defect-cause-code:columns:${adapter.kind}:v5`}
         fit
         pick={{
           label: (row) => row.code?.code ?? '',

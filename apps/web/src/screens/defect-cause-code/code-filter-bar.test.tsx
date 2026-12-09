@@ -12,7 +12,6 @@ const NO_FILTERS: CodeFilters = {
   q: '',
   includeInactive: false,
   inactiveOnly: false,
-  dispositionTypeCode: '',
   processId: '',
   page: 1,
   size: 20,
@@ -67,7 +66,6 @@ describe('CodeFilterBar — 조회 조건', () => {
       q: '',
       includeInactive: false,
       inactiveOnly: false,
-      dispositionTypeCode: '',
       processId: '',
       page: 1,
       size: 20,
@@ -86,7 +84,6 @@ describe('CodeFilterBar — 조회 조건', () => {
         q: 'DF-1',
         includeInactive: true,
         inactiveOnly: false,
-        dispositionTypeCode: '',
         processId: '',
         page: 1,
         size: 20,
@@ -99,7 +96,6 @@ describe('CodeFilterBar — 조회 조건', () => {
       q: '',
       includeInactive: false,
       inactiveOnly: false,
-      dispositionTypeCode: '',
       processId: '',
       page: 1,
       size: 20,
@@ -113,7 +109,6 @@ describe('CodeFilterBar — 조회 조건', () => {
         q: 'DF-1',
         includeInactive: true,
         inactiveOnly: false,
-        dispositionTypeCode: '',
         processId: '',
         page: 1,
         size: 20,
@@ -130,7 +125,6 @@ describe('CodeFilterBar — 조회 조건', () => {
         q: '',
         includeInactive: false,
         inactiveOnly: false,
-        dispositionTypeCode: '',
         processId: '',
         page: 3,
         size: 50,
@@ -146,17 +140,10 @@ describe('CodeFilterBar — 조회 조건', () => {
     expect(screen.getByLabelText('불량코드 검색')).toBeInTheDocument();
   });
 
-  it('불량코드 탭에는 처분 유형 · 공정 조건이 있고, 조회를 눌러야 적용된다(#209)', async () => {
-    const { props, user } = renderBar();
+  it('처분 유형 조건은 없다 — 쓰는 곳이 없어 걷었다(2026-12-09)', () => {
+    renderBar();
 
-    await user.click(screen.getByRole('combobox', { name: '처분 유형 선택' }));
-    await user.click(screen.getByRole('option', { name: '폐기' }));
-    expect(props.onApplyFilters).not.toHaveBeenCalled();
-
-    await user.click(screen.getByRole('button', { name: '조회' }));
-    expect(props.onApplyFilters).toHaveBeenCalledWith(
-      expect.objectContaining({ dispositionTypeCode: 'SCRAP' }),
-    );
+    expect(screen.queryByRole('combobox', { name: '처분 유형 선택' })).toBeNull();
   });
 
   it('공정 칸은 고른 공정 이름을 보이고, 칸에서 바로 검색해 고른다(#209 · #226)', async () => {
@@ -165,7 +152,6 @@ describe('CodeFilterBar — 조회 조건', () => {
         q: '',
         includeInactive: false,
         inactiveOnly: false,
-        dispositionTypeCode: '',
         processId: '7001',
         page: 1,
         size: 20,

@@ -12,7 +12,6 @@ const NO_FILTERS: CodeFilters = {
   q: '',
   includeInactive: false,
   inactiveOnly: false,
-  dispositionTypeCode: '',
   processId: '',
   page: 1,
   size: 20,
@@ -178,7 +177,6 @@ describe('CodeListPane — 상태별 표시', () => {
         q: 'ZZ',
         includeInactive: false,
         inactiveOnly: false,
-        dispositionTypeCode: '',
         processId: '',
         page: 1,
         size: 20,
@@ -194,7 +192,6 @@ describe('CodeListPane — 상태별 표시', () => {
       q: '',
       includeInactive: false,
       inactiveOnly: false,
-      dispositionTypeCode: '',
       processId: '',
       page: 1,
       size: 20,
@@ -212,7 +209,6 @@ describe('CodeListPane — 표에 싣는 값 (2026-12-09)', () => {
       isActive: true,
       nameKo: '외관 한글',
       nameVi: 'Ngoại quan',
-      dispositionTypeCode: 'REWORKABLE',
     },
     {
       id: 6002,
@@ -221,11 +217,10 @@ describe('CodeListPane — 표에 싣는 값 (2026-12-09)', () => {
       parentId: 6001,
       isActive: true,
       nameVi: 'Xước',
-      dispositionTypeCode: null,
     },
   ];
 
-  it('베트남어명은 불량명 뒤 제 칸에 내고(한국어명은 싣지 않는다), 처분 유형 · 상세 코드의 연결 공정 수를 낸다', () => {
+  it('베트남어명은 불량명 뒤 제 칸에 내고(한국어명 · 처분 유형은 싣지 않는다), 상세 코드의 연결 공정 수를 낸다', () => {
     renderPane({
       rows: rich,
       byId: indexById(rich),
@@ -237,9 +232,8 @@ describe('CodeListPane — 표에 싣는 값 (2026-12-09)', () => {
     expect(headers.indexOf('베트남어명')).toBe(headers.indexOf('불량명') + 1);
     expect(screen.getByText('Ngoại quan')).toBeInTheDocument();
     expect(screen.getByText('Xước')).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: '처분 유형' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: '처분 유형' })).toBeNull();
     expect(screen.getByRole('columnheader', { name: '연결 공정' })).toBeInTheDocument();
-    expect(screen.getByText('재작업 가능')).toBeInTheDocument();
     expect(screen.getByText('2곳')).toBeInTheDocument();
     // 대분류 줄은 연결 대상이 아니라 칸을 비운다.
     expect(screen.queryByText('9곳')).toBeNull();

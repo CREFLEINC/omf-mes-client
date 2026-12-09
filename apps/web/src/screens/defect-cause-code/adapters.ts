@@ -62,8 +62,6 @@ export interface CodeAdapter {
   /** 서버가 쓰는 필드 이름. 400 응답의 `field`를 폼 입력칸에 잇는 기준이다. */
   serverFields: ServerFieldNames;
   labels: CodeLabels;
-  /** 처분 유형(재작업 가능 / 폐기)을 갖는가 — 불량코드만(#209) */
-  hasDisposition: boolean;
   /** 서버 목록이 공정 조건(`processId`)을 받는가 — 불량코드만. 받지 않는 목록은 화면이 거른다(#209) */
   serverProcessFilter: boolean;
   fetchList: (client: Client, filters: CodeFilters) => Promise<CodeListResult>;
@@ -125,7 +123,6 @@ const toDefectCreate = (payload: CodeWritePayload): DefectCodeCreate => ({
   ...(payload.nameKo === null ? {} : { nameKo: payload.nameKo }),
   ...(payload.nameVi === null ? {} : { nameVi: payload.nameVi }),
   ...(payload.parentId === null ? {} : { parentDefectCodeId: payload.parentId }),
-  ...(payload.disposition === null ? {} : { dispositionTypeCode: payload.disposition }),
 });
 
 /**
@@ -143,8 +140,6 @@ const toDefectUpdate = (payload: CodeWritePayload): DefectCodeUpdate => ({
   nameKo: payload.nameKo,
   nameVi: payload.nameVi,
   parentDefectCodeId: payload.parentId,
-  // 처분 유형도 전체 치환이라 비운 칸은 null 로 보낸다(12-09 등록 · 수정 창에 칸을 둠).
-  dispositionTypeCode: payload.disposition,
   ...(payload.processId === null ? {} : { processId: payload.processId }),
 });
 
@@ -173,7 +168,6 @@ export const defectCodeAdapter: CodeAdapter = {
     options: ['defect-codes', 'options'],
   },
   serverFields: { code: 'defectCode', name: 'defectName', parentId: 'parentDefectCodeId' },
-  hasDisposition: true,
   serverProcessFilter: true,
   labels: {
     tab: t.tabs.defect,

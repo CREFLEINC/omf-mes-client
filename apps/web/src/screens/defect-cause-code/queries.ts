@@ -41,16 +41,14 @@ export const useCodeList = (
   return useQuery({
     queryKey: adapter.keys.list(filters),
     queryFn: () =>
-      filters.inactiveOnly ||
-      filters.dispositionTypeCode !== '' ||
-      (!adapter.serverProcessFilter && filters.processId !== '')
+      filters.inactiveOnly || (!adapter.serverProcessFilter && filters.processId !== '')
         ? fetchFilteredOnScreen(adapter, client, filters)
         : adapter.fetchList(client, filters),
   });
 };
 
 /**
- * 서버에 없는 조건 — 「미사용」 칩 · 처분 유형 · (서버가 받지 않는 목록의) 공정(#209). 서버가 받는 조건(검색어 · 공정 · 미사용 포함)으로
+ * 서버에 없는 조건 — 「미사용」 칩 · (서버가 받지 않는 목록의) 공정(#209). 서버가 받는 조건(검색어 · 공정 · 미사용 포함)으로
  * 끝까지 받아 화면이 거르고, 쪽도 화면이 나눈다. 코드 마스터라 건수가 적어 끝까지 받아도 부담이 작다.
  */
 const fetchFilteredOnScreen = async (
@@ -69,8 +67,6 @@ const fetchFilteredOnScreen = async (
   const matched = all.items.filter(
     (item) =>
       (!filters.inactiveOnly || !item.isActive) &&
-      (filters.dispositionTypeCode === '' ||
-        item.dispositionTypeCode === filters.dispositionTypeCode) &&
       // 서버가 공정 조건을 받지 않는 목록은 화면이 거른다.
       (adapter.serverProcessFilter ||
         filters.processId === '' ||

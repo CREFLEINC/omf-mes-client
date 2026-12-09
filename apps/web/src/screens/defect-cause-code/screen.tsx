@@ -100,12 +100,7 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
       includeInactive: searchParams.get('inactive') === '1',
       // `usage=off` 는 미사용만 — 미사용 포함이 켜져 있을 때만 뜻이 있다(#209).
       inactiveOnly: searchParams.get('inactive') === '1' && searchParams.get('usage') === 'off',
-      // 처분 유형 · 공정 조건(불량코드 탭 · #209) — 주소가 소유한다(새로고침 · 공유가 같은 결과).
-      dispositionTypeCode:
-        adapter.hasDisposition &&
-        (searchParams.get('disp') === 'REWORKABLE' || searchParams.get('disp') === 'SCRAP')
-          ? (searchParams.get('disp') as 'REWORKABLE' | 'SCRAP')
-          : '',
+      // 공정 조건(불량코드 탭 · #209) — 주소가 소유한다(새로고침 · 공유가 같은 결과).
       // 숫자가 아닌 값은 버린다 — 그대로 보내면 서버가 거절해 목록이 실패한다(#209 버그 수정).
       processId: /^\d+$/.test(searchParams.get('proc') ?? '')
         ? (searchParams.get('proc') ?? '')
@@ -113,7 +108,7 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
       page: Math.max(1, Number(searchParams.get('page')) || 1),
       size: PAGE_SIZES.find((size) => String(size) === searchParams.get('size')) ?? 20,
     }),
-    [searchParams, adapter.hasDisposition],
+    [searchParams],
   );
 
   const isCreateMode = searchParams.get('mode') === 'create';
@@ -256,7 +251,6 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
       q: next.q === '' ? null : next.q,
       inactive: next.includeInactive ? '1' : null,
       usage: next.includeInactive && next.inactiveOnly ? 'off' : null,
-      disp: next.dispositionTypeCode === '' ? null : next.dispositionTypeCode,
       proc: next.processId === '' ? null : next.processId,
       page: null,
       size: next.size === 20 ? null : String(next.size),
