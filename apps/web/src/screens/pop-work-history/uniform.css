@@ -1,0 +1,298 @@
+/* P-02-17 작업 이력 — 시안 안 A(화면 전용 `pwh-*`). 공통 모양은 `app/pop-uniform.css`. */
+
+.pwh-title {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: 0;
+}
+
+/* 왼쪽 구획: 검색 칸 · 작업지시 카드(남는 높이) · 쪽 넘김 */
+.pwh-list-body.pu-card-body {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-content: stretch;
+  gap: 10px;
+  padding-bottom: 10px;
+}
+
+/* 머리의 기간 단추 — 제목 없이 머리 폭을 다 쓴다. 고른 기간(「12-01 ~ 12-05」)도 잘리지 않게 글자만큼 나눈다. */
+.pwh-list > .pu-card-head > .pu-seg button {
+  flex: 1 1 auto;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.pwh-list-area {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pwh-list-area > * {
+  flex: none;
+}
+
+.pwh-list-area > .pu-empty {
+  min-height: 0;
+  padding: 14px 16px;
+}
+
+/* 한 쪽 건수를 재는 칸 — 남는 높이를 다 갖는다 */
+.pwh-list-area > .pwh-list-rows {
+  flex: 1 1 0;
+  min-height: 0;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+
+.pwh-cell {
+  display: block;
+  min-width: 0;
+}
+
+.pwh-item.pu-item {
+  padding: 8px 12px;
+  gap: 4px;
+}
+
+.pwh-item .pu-item-top .no {
+  white-space: nowrap;
+}
+
+/* 카드 정보는 두 줄 — 「품목 · 설비」, 「마감(계획 시작) · 양품 수량」. 넘치면 값이 한 줄 말줄임. */
+.pwh-item-sub.pu-item-sub {
+  display: grid;
+  gap: 2px;
+}
+
+.pwh-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.pwh-line > span {
+  flex: none;
+}
+
+.pwh-line > b {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-right: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 첫 줄의 품목 코드는 줄이지 않는다 — 좁으면 설비 이름이 말줄임된다. */
+.pwh-line:first-child > b:first-of-type {
+  flex: none;
+}
+
+.pwh-foot {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 36px;
+  flex: none;
+}
+
+/* 오른쪽 구획: 요약 · 탭 줄 · 표(남는 높이) · 쪽 넘김 */
+.pwh-body.pu-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 10px;
+}
+
+.pwh-body > * {
+  flex: none;
+}
+
+/* 요약 — 한 줄에 네 쌍. 값은 한 줄, 넘치면 말줄임. */
+.pwh-summary.pu-kv {
+  grid-template-columns: repeat(4, max-content minmax(0, 1fr));
+  gap: 8px 16px;
+  align-items: baseline;
+}
+
+.pwh-summary.pu-kv dd {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: normal;
+}
+
+.pwh-summary .pwh-narrow {
+  display: none;
+}
+
+.pwh-tabs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pwh-tabs > .pu-seg {
+  flex: none;
+}
+
+.pwh-tabs > .pu-seg button {
+  flex: none;
+  height: 38px;
+  padding: 0 18px;
+}
+
+.pwh-picked {
+  margin-left: auto;
+  color: var(--pu-text-3);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.pwh-picked b {
+  color: var(--pu-text);
+}
+
+/* 표: 바깥 칸(`pwh-table`)이 남는 높이를 갖고 쪽 건수를 잰다. */
+.pwh-body > .pwh-table {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pwh-table > .pu-table-wrap {
+  max-height: 100%;
+}
+
+.pwh-table > .pu-empty {
+  height: 100%;
+}
+
+/* 머리칸은 가운데(표 정렬 규칙) — 본문 칸은 칸마다 정한다. */
+.pwh-table .pu-table th {
+  text-align: center;
+}
+
+.pwh-lotno {
+  font-family: var(--pu-mono);
+  font-size: 13px;
+}
+
+.pwh-table .pwh-box.pwh-box {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid var(--pu-line);
+  border-radius: 6px;
+  background: var(--pu-field);
+  color: var(--pu-on-primary);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.pwh-table .pwh-box.pwh-box[aria-checked='true'] {
+  background: var(--pu-primary);
+  border-color: var(--pu-primary);
+}
+
+.pwh-table .pwh-box.pwh-box:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pwh-box .pu-ic {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
+}
+
+/* 기간 선택 창 — 시작일 · 종료일 두 칸 */
+.pwh-period {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.pwh-period .pu-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* 재출력 창 — 긴 사유(「재구성으로 수량 변경」)가 잘리지 않게 두 칸씩 */
+.pwh-reasons {
+  display: grid;
+  gap: 14px;
+}
+
+.pwh-reasons .pu-tiles {
+  --cols: 2 !important;
+}
+
+/* 1024 단말: 요약은 두 쌍씩, 덜 급한 칸(기준 · 상태 · 불량 유형 · 품목명)은 접고 LOT 번호는 두 줄로. */
+@media (max-width: 1100px) {
+  /* 카드 둘째 줄(「마감 12-09 06:52 · 양품 수량 388 / 390 EA」)이 잘리지 않게 목록을 공통 320 보다 넓힌다. */
+  .pwh-root .pu-cols.list {
+    grid-template-columns: 360px minmax(0, 1fr);
+  }
+
+  .pwh-list > .pu-card-head > .pu-seg button {
+    padding: 0 6px;
+    font-size: 14px;
+  }
+
+  .pwh-summary.pu-kv {
+    grid-template-columns: repeat(2, max-content minmax(0, 1fr));
+    gap: 6px 12px;
+  }
+
+  .pwh-summary .pwh-wide {
+    display: none;
+  }
+
+  .pwh-summary .pwh-narrow {
+    display: inline;
+  }
+
+  /* 마감 일시 + 마감한 사람은 한 줄을 다 쓴다 — 반 칸에서는 이름이 잘린다. */
+  .pwh-summary.pu-kv dd.pwh-span {
+    grid-column: 2 / -1;
+  }
+
+  .pwh-body.pu-card-body {
+    gap: 10px;
+  }
+
+  .pwh-tabs > .pu-seg button {
+    padding: 0 12px;
+  }
+
+  .pwh-table .pu-table .pwh-wide {
+    display: none;
+  }
+
+  /* 좁은 화면에서는 LOT 번호 · 작업 기록 내용을 두 줄로 — 잘라 내면 뒤쪽 값(불량 수량 등)이 안 보인다. */
+  .pwh-table .pu-table td.pwh-lotcol,
+  .pwh-table .pu-table td.pwh-notecol {
+    white-space: normal;
+    line-height: 16px;
+  }
+
+  .pwh-lotno {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+}

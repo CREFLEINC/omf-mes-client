@@ -1,0 +1,182 @@
+/* P-06-04 라벨 발행 이력 — 화면 전용 `plh-*`. 공통 모양은 `app/pop-uniform.css`. */
+
+.plh-title {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: 0;
+}
+
+/* 위 조건 줄은 제 높이, 아래 표 구획이 남는 높이를 갖는다. */
+.plh-body .pu-stack.fill {
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+
+/* 조건 줄 — 기간 · 라벨 · 결과 단추 묶음과 검색 칸을 한 줄에. 칸 이름은 묶음 왼쪽. */
+.plh-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
+
+.plh-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.plh-name {
+  color: var(--pu-text-2);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.plh-group .pu-seg button {
+  flex: none;
+  height: 38px;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+
+/* 검색 칸 — 이름은 칸 왼쪽에 두어 조건 줄 높이를 한 줄로 지킨다. */
+.plh-search {
+  margin-left: auto;
+  flex: 0 1 380px;
+  min-width: 0;
+}
+
+.plh-search > .pu-field {
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+}
+
+.plh-search .pu-label {
+  margin: 0;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+/* 표 구획: 표(남는 높이) · 쪽 넘김 */
+.plh-list-body.pu-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 10px;
+}
+
+.plh-list-body > * {
+  flex: none;
+}
+
+.plh-list-body > .plh-table,
+.plh-list-body > .pu-empty {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.plh-table {
+  overflow: hidden;
+}
+
+.plh-table > .pu-table-wrap {
+  max-height: 100%;
+}
+
+/* 머리칸은 가운데(표 정렬 규칙) — 본문 칸은 칸마다 정한다. */
+.plh-table .pu-table th {
+  text-align: center;
+}
+
+.plh-target {
+  font-family: var(--pu-mono);
+  font-size: 13px;
+}
+
+.plh-foot {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 36px;
+}
+
+.plh-picked {
+  margin-right: auto;
+  color: var(--pu-text-3);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.plh-picked b {
+  color: var(--pu-text);
+}
+
+.plh-table .plh-box.plh-box {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid var(--pu-line);
+  border-radius: 6px;
+  background: var(--pu-field);
+  color: var(--pu-on-primary);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.plh-table .plh-box.plh-box[aria-checked='true'] {
+  background: var(--pu-primary);
+  border-color: var(--pu-primary);
+}
+
+.plh-table .plh-box.plh-box:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.plh-box .pu-ic {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
+}
+
+/* 1024 단말: 조건은 두 줄(기간 · 라벨 / 결과 · 검색), 품목명 · 재발행 사유 칸은 접고 대상은 두 줄로. */
+@media (max-width: 1100px) {
+  .plh-filter-row {
+    flex-wrap: wrap;
+    gap: 10px 14px;
+  }
+
+  .plh-group .pu-seg button {
+    padding: 0 10px;
+    font-size: 14px;
+  }
+
+  .plh-search {
+    flex: 1 1 260px;
+  }
+
+  .plh-table .pu-table .plh-wide {
+    display: none;
+  }
+
+  .plh-table .pu-table td.plh-targetcol {
+    white-space: normal;
+    line-height: 16px;
+  }
+
+  .plh-target {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+}

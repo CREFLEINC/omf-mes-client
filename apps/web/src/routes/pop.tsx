@@ -5,7 +5,9 @@ import { GoodsIssueQrScreen } from '../screens/goods-issue-qr/screen';
 import { MaterialInputScanScreen } from '../screens/material-input-scan/screen';
 import { PopLocationLabelScreen } from '../screens/pop-location-label/screen';
 import { PopDirectLotLabelScreen } from '../screens/pop-direct-lot-label/screen';
+import { PopLabelHistoryScreen } from '../screens/pop-label-history/screen';
 import { PopStockInquiryScreen } from '../screens/pop-stock-inquiry/screen';
+import { PopWorkHistoryScreen } from '../screens/pop-work-history/screen';
 import { PopMaterialLotLabelScreen } from '../screens/pop-material-lot-label/screen';
 import { PopFieldReturnScreen } from '../screens/pop-field-return/screen';
 import { PopMaterialReturnScreen } from '../screens/pop-material-return/screen';
@@ -172,6 +174,13 @@ export const popRoutes: RouteObject[] = [
   /* P-02-16 — 반납 처리(현장 반납 · 피처 020 · omf-all-around#370). 「반납 가능」 단말만(화면 안에서 홈으로 보냄). */
   { path: '/pop/field-return', element: <PopFieldReturnScreen /> },
   /*
+   * P-02-17 — 작업 이력(사용자 결정 2026-12-09 · 시안 안 A). 기간으로 작업지시(마감 + 진행 중)를 골라 LOT 라벨을
+   * 재출력하고 실적 · 자재 투입 · 작업 기록을 본다. 쓰기는 라벨 재출력 하나다.
+   *
+   * ⚠ **진입에 질의 문자열이 없다** — 최근 7일로 시작한다.
+   */
+  { path: '/pop/work-history', element: <PopWorkHistoryScreen /> },
+  /*
    * P-02-04 — 생산 실적·인식표·생산 LOT 출력·스캔 마감을 한 흐름으로 처리한다.
    *
    * ⭐ **이 화면의 세로 예산에는 슬랙이 0 이다**(헤더 64 + 본문 616 + 액션바 88 = 768 — 스펙
@@ -238,6 +247,13 @@ export const popRoutes: RouteObject[] = [
    * 자재는 자재 LOT 라벨, 생산·반제품은 생산 LOT 라벨이다(서버 `documentTypeCode`). 진입에 질의 문자열이 없다.
    */
   { path: '/pop/direct-lot-label', element: <PopDirectLotLabelScreen /> },
+  /*
+   * P-06-04 — 라벨 발행 이력(사용자 결정 2026-12-09). 이 단말 공장에서 찍은 자재 LOT · 생산 LOT · 위치 라벨의
+   * 발행 기록을 기간 · 종류 · 결과로 찾아본다.
+   *
+   * ⚠ **진입에 질의 문자열이 없다** — 최근 7일로 시작한다.
+   */
+  { path: '/pop/label-history', element: <PopLabelHistoryScreen /> },
   /*
    * P-04-06 — OQC 출하검사 판정(omf-all-around#109 · 설계보다 앞선 화면, 서버 장부 P-80).
    * 관리웹 W-04-03 과 같은 판정을 현장 단말에서 낸다. 화면 코드도 사용자 결정으로 부여했다.

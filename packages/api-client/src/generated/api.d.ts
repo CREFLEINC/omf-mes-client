@@ -23447,6 +23447,8 @@ export interface paths {
     get: {
       parameters: {
         query?: {
+          /** @description 「작업 이력」 읽기 — workOrderId 와 함께, 이력 범위 W/O(마감 포함)의 LOT 목록 */
+          workHistory?: boolean;
           itemId?: number;
           plantId?: number;
           /** @description LOT 유형으로 거른다. ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=LOT_TYPE 로 받는다(MATERIAL·PRODUCTION·WIP·PRODUCT) — 마지막 공정 생산LOT 만 볼 때는 PRODUCTION, 공정 반제품은 WIP 다(피처 016). 근거: 공유계약 G-32 */
@@ -36630,6 +36632,8 @@ export interface paths {
     get: {
       parameters: {
         query?: {
+          /** @description 「작업 이력」 읽기 — 이력 범위 W/O(마감 포함)의 투입 목록 */
+          workHistory?: boolean;
           workOrderId?: number;
           workSessionId?: number;
           lotId?: number;
@@ -38288,6 +38292,11 @@ export interface paths {
           plannedStartTo?: string;
           /** @description 이 시각 이후(같은 시각 포함)에 바뀐 W/O 만 낸다 — 기준은 응답의 updatedAt 이다. 완료·마감·취소된 W/O 도 실린다. 추적 시스템 연동(flowtrack)이 닫힌 W/O 를 옮겨 받는 축이다(2026-11-16). ⚠ updatedAt 은 커밋 시각이 아니라 행을 고친 순간이다 — 긴 트랜잭션이 늦게 커밋하면 지난 시각으로 보인다. 마지막으로 받은 시각보다 앞당겨 겹쳐 읽는다 */
           updatedSince?: string;
+          /** @description POP 「작업 이력」 목록(P-02-17). closedFrom · closedTo 와 함께 준다 — 마감 시각이 기간 안인 W/O + 지금 진행 · 중단 중인 W/O. 정렬은 고정(진행 중 먼저, 그다음 마감 시각 최신순)이라 sort 를 함께 주면 400 */
+          workHistory?: boolean;
+          /** @description workHistory=true 와 함께. From 이상 · To 미만, 92일 이하 */
+          closedFrom?: string;
+          closedTo?: string;
           /** @description W/O 번호 검색. ⚠ P/O 번호는 이 축으로 검색되지 않는다 — P/O 는 productionOrderId 로 좁힌다 */
           q?: string;
           /** @description W/O 번호·계획 시작 시각·상태·우선순위 및 달성률(achievementRate)을 받는다. 방향은 asc·desc이며 생략하면 asc다. 달성률 정렬은 plannedStartFrom과 plannedStartTo를 모두 지정한 92일 이하의 계획 시작기간에서만 허용한다. 전체 필터 결과의 실적 합계/지시량으로 정렬한 다음 페이지를 나눈다. */
@@ -38446,6 +38455,8 @@ export interface paths {
           withPreIssuedLots?: boolean;
           /** @description 반제품 대조(wipReconcileResult)를 함께 받는다 — POP 마감 확인 창의 반제품 투입 부족 안내(피처 018 FR-008d). 없으면 셈도 칸도 없다 */
           withWipReconcile?: boolean;
+          /** @description 「작업 이력」 읽기 — 이력 범위의 W/O(마감 포함)를 읽는다. 붙이지 않으면 지금과 같다 */
+          workHistory?: boolean;
         };
         header?: never;
         path: {
@@ -39262,6 +39273,70 @@ export interface paths {
         };
       };
     };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/production/work-orders/{workOrderId}/work-log': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 작업지시의 작업 기록
+     * @description 이력 범위의 W/O(단말 공장 · 단말 공정 · 배포됨 · 마감됐거나 진행 · 중단 중)만. 세션 여러 개의 사건과 W/O 마감을 시각 오름차순 한 배열로 낸다(쪽 없음).
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['WorkLogEntry'][];
+          };
+        };
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -64056,6 +64131,52 @@ export interface components {
       printOutcome: 'PENDING' | 'SUCCEEDED' | 'FAILED';
       /** @example null */
       remarks?: string | null;
+      /** @description 단말의 기간 조회에서 실린다 — LOT 대상일 때 그 LOT 의 품목. LOT 이 없는 줄은 null */
+      itemCode?: string | null;
+      itemName?: string | null;
+      /** @description 단말의 기간 조회에서만 실린다(모든 줄) — 발행과 같은 대상 자격 규칙으로 본 값. 폐기 · 불량 LOT, 실적이 없는 생산 LOT, 지워진 위치는 false. 단말의 라벨 공정 권한은 보지 않는다(발행 때 403) */
+      reprintable?: boolean;
+      /** @description 단말의 기간 조회에서만 실린다 — POP 이 라벨을 다시 그릴 값. reprintable 이 true 인 자재 LOT 라벨 · 위치 라벨 줄에만 있다(생산 LOT 라벨은 없다) */
+      label?: components['schemas']['DocumentIssueLabel'];
+    };
+    /** @description 라벨 면의 값. 자재 LOT 라벨은 수량 · 단위 · 공급사 · 패키징, 위치 라벨은 창고 · 위치 코드 · 별칭. 값이 없는 칸은 키가 없다 */
+    DocumentIssueLabel: {
+      /** @description 자재 LOT 라벨에 찍을 수량 — MaterialLotSummary.labelQty 와 같은 식(부분 출고분을 뺀다) */
+      labelQty?: number;
+      /** @description 그 LOT 의 처음 수량 — labelQty 와 같으면 「처음 수량」으로 찍는다 */
+      lotQty?: number;
+      uomCode?: string;
+      /** @description 입하의 공급사 — 입하 전 대기 LOT 은 발행 묶음의 공급사. 못 찾으면 키가 없다 */
+      supplierCode?: string;
+      supplierName?: string;
+      supplierLotNo?: string;
+      package?: components['schemas']['MaterialPackage'];
+      /** Format: date-time */
+      lotCreatedAt?: string;
+      warehouseCode?: string;
+      locationCode?: string;
+      aliasName?: string;
+    };
+    /** @description 작업지시의 작업 기록 한 줄 — 세션 사건(시작 · 중단 · 재개 · 종료 · 강제 종료 · 통제 우회)과 W/O 마감(CLOSE)을 시각 오름차순으로 합친 것. POP 「작업 이력」(P-02-17)이 읽는다 */
+    WorkLogEntry: {
+      /**
+       * @description 세션 사건 유형(공통코드 WORK_SESSION_EVENT_TYPE) 그대로이고, W/O 마감 줄만 CLOSE 다
+       * @enum {string}
+       */
+      entryTypeCode: 'START' | 'STOP' | 'RESUME' | 'END' | 'FORCE_END' | 'CONTROL_OVERRIDE' | 'CLOSE';
+      /** Format: date-time */
+      occurredAt: string;
+      /** Format: int64 */
+      workSessionId?: number;
+      /** @description CLOSE 줄에는 없다 */
+      sessionNo?: number;
+      reasonCode?: string;
+      reasonName?: string;
+      performedByName?: string;
+      /** @description 관리웹 계정이 한 것은 이름만 있고 사번이 없다 */
+      performedByWorkerNo?: string;
+      terminalCode?: string;
+      remarks?: string;
     };
     /** @description 발행 요청. 대상이 여럿이면 한 번에 보낸다 — 개체 단위 출력물은 수백 건이 한 작업이라 건별 호출로 나누면 부분 실패가 생긴다. 단말은 요청을 인증한 단말 토큰에서 서버가 푼다 — 화면이 보내지 않는다. */
     DocumentIssueCreate: {
@@ -66029,6 +66150,14 @@ export interface components {
       statusCode: string;
       /** @example 값 */
       remarks?: string;
+      /** @description 표시 칸 — 투입 품목 코드 */
+      itemCode?: string;
+      itemName?: string;
+      lotNo?: string;
+      uomCode?: string;
+      /** @description 투입한 작업자. 작업자 없는 줄(관리자 투입 확인)에는 없다 */
+      workerNo?: string;
+      workerName?: string;
     };
     MaterialConsumptionCreate: {
       /**
@@ -77411,6 +77540,8 @@ export interface operations {
         lotId?: number;
         issuedFrom?: string;
         issuedTo?: string;
+        /** @description LOT 번호 · 위치 코드 부분 일치(대소문자 무시). 단말의 기간 조회(대상 없이 issuedFrom · issuedTo)에서 쓴다 */
+        q?: string;
         printOutcome?: 'PENDING' | 'SUCCEEDED' | 'FAILED';
         page?: number;
         size?: number;
