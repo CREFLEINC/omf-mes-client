@@ -11,7 +11,8 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
   add: 'Yêu cầu xuất kho',
   noSelection: {
     title: 'Hãy chọn yêu cầu xuất kho',
-    description: 'Bấm yêu cầu trong danh sách hoặc tạo mới bằng «+ Yêu cầu xuất kho».',
+    description:
+      'Hãy chọn một yêu cầu trong danh sách hoặc tạo yêu cầu mới bằng «+ Yêu cầu xuất kho».',
   },
   filters: {
     label: 'Điều kiện tra cứu',
@@ -87,7 +88,7 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
   },
   empty: {
     title: 'Không có yêu cầu xuất kho phù hợp điều kiện',
-    description: 'Hãy nới điều kiện hoặc đặt lại rồi tra cứu lại.',
+    description: 'Hãy nới điều kiện tra cứu hoặc đặt lại rồi tra cứu lại.',
     noPlant: 'Không có nhà máy để tra cứu.',
   },
   detail: {
@@ -96,22 +97,22 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
     headLabel: 'Thông tin yêu cầu',
     planLabel: 'Kế hoạch sản xuất',
     releaseFailed: (text: string): string =>
-      `Không phát hành được. Nguyên nhân: ${text} Sửa nguyên nhân thì lần xử lý sau sẽ phát hành lại.`,
+      `Không phát hành được. Nguyên nhân: ${text} Khi khắc phục nguyên nhân, hệ thống sẽ tự phát hành lại.`,
     locked:
-      'Đã bắt đầu lấy hàng nên không thể đổi ngày xuất kho, nơi xuất, nơi nhận hoặc hủy. Chỉ sửa được số lượng yêu cầu không nhỏ hơn số đã xuất.',
-    legacy: 'Yêu cầu tạo trước quy tắc kho sản xuất nên không sửa được.',
-    cancelled: 'Yêu cầu đã hủy. Không sửa được.',
+      'Kho đã bắt đầu lấy vật tư nên không thể đổi ngày xuất kho, kho sản xuất xuất đi, nơi nhận và cũng không thể hủy yêu cầu. Chỉ đổi được số lượng yêu cầu, không nhỏ hơn số đã xuất.',
+    legacy: 'Yêu cầu tạo theo cách cũ nên không sửa được.',
+    cancelled: 'Yêu cầu đã hủy nên không sửa được.',
     closed: (reason: string, picked: string): string =>
       picked === ''
-        ? `Đã đóng phần chưa xuất do ${reason}.`
-        : `Đã đóng phần chưa xuất do ${reason}. ${picked} đã lấy nhưng chưa xuất vẫn giữ nguyên.`,
+        ? `Do ${reason}, phần chưa xuất sẽ không xuất nữa.`
+        : `Do ${reason}, phần chưa xuất sẽ không xuất nữa. Vật tư đã lấy (${picked}) vẫn giữ nguyên.`,
     issueWorkDate: 'Ngày xuất kho',
     changeDate: 'Đổi',
     sourceWarehouse: 'Kho sản xuất xuất đi',
     destination: 'Nơi nhận',
     hints: {
-      WAITING: 'Sẽ phát hành lúc 00:00 ngày đó',
-      RELEASED: 'Lùi sang tương lai thì trở về trạng thái chờ',
+      WAITING: 'Tự động phát hành lúc 0 giờ ngày xuất kho',
+      RELEASED: 'Lùi sang ngày mai trở đi thì trở về trạng thái «Chờ»',
     },
     lines: {
       label: 'Mặt hàng yêu cầu',
@@ -139,17 +140,17 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
       issuedChip: 'Đã xuất',
       pickedChip: 'Đã lấy',
       locked:
-        'Yêu cầu nguyên LOT đã bắt đầu lấy hàng nên không sửa được số lượng. Hủy lấy tất cả LOT trên PDA thì sửa được.',
+        'Kho đã bắt đầu lấy LOT nên không đổi được số lượng. Hủy hết các LOT đã lấy trên PDA thì đổi được.',
       saveLocked:
-        'LOT đã được lấy nên không sửa được số lượng. Hãy hủy lấy tất cả LOT trên PDA rồi sửa lại.',
+        'Trong lúc đó kho đã lấy LOT nên không đổi được số lượng. Hãy hủy hết các LOT đã lấy trên PDA rồi đổi lại.',
       completionTitle: { PICKED: 'Xuất có lấy hàng', UNPICKED: 'Hoàn tất không lấy hàng' },
       completionAction: { PICKED: 'Hoàn tất', UNPICKED: 'Đã kiểm tra' },
       completionWorker: (name: string, device: string): string =>
         device === '' ? `Công nhân ${name}` : `Công nhân ${name} (${device})`,
       excessPlanned: (qty: string): string =>
-        `Dự kiến xuất nhiều hơn yêu cầu ${qty}. Vật tư dư được xử lý bằng trả tại hiện trường, trả kho hoặc hủy sau sử dụng khi đóng cuối.`,
+        `Xuất nguyên LOT nên dự kiến xuất nhiều hơn yêu cầu ${qty}. Vật tư dùng còn dư hãy trả lại, hoặc hủy khi chốt cuối W/O.`,
       excessIssued: (qty: string): string =>
-        `Đã xuất nhiều hơn yêu cầu ${qty}. Vật tư dư được xử lý bằng trả tại hiện trường, trả kho hoặc hủy sau sử dụng khi đóng cuối.`,
+        `Xuất nguyên LOT nên đã xuất nhiều hơn yêu cầu ${qty}. Vật tư dùng còn dư hãy trả lại, hoặc hủy khi chốt cuối W/O.`,
     },
     history: 'Lịch sử',
     itemsTab: 'Vật tư yêu cầu',
@@ -187,43 +188,46 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
     field: 'Ngày xuất kho mới',
     pickFirst: 'Hãy chọn ngày.',
     releaseNow:
-      'Là hôm nay hoặc ngày đã qua nên lưu sẽ phát hành ngay (tạo chỉ thị lấy hàng và thông báo người phụ trách).',
+      'Là hôm nay hoặc ngày đã qua nên lưu sẽ phát hành ngay. Người phụ trách kho sẽ nhận chỉ thị lấy hàng và thông báo.',
     backToWaiting: (date: string): string =>
-      `Lùi sang ${date} thì trở về «Chờ», chỉ thị lấy hàng bị đóng và biến khỏi danh sách hiện trường.`,
-    scheduled: (date: string): string => `Sẽ phát hành lúc 00:00 ngày ${date}.`,
+      `Lùi sang ${date} thì trở về trạng thái «Chờ». Chỉ thị lấy hàng đã gửi cũng bị hủy và biến khỏi danh sách công việc của kho.`,
+    scheduled: (date: string): string => `Tự động phát hành lúc 0 giờ ngày ${date}.`,
     cancel: 'Hủy',
     submit: 'Đổi',
   },
   holidayDialog: {
     title: 'Là ngày nghỉ',
     body: (date: string): string =>
-      `${date} là ngày nghỉ của nhà máy này. Vẫn lấy ngày này làm ngày xuất kho?`,
-    note: 'Sẽ phát hành lúc 00:00 ngày đó và gửi thông báo công việc bàn giao cho người phụ trách kho sản xuất.',
+      `Ngày đã chọn (${date}) là ngày nghỉ của nhà máy này. Vẫn lấy ngày này làm ngày xuất kho?`,
+    note: 'Phát hành lúc 0 giờ ngày đó và gửi thông báo công việc cho người phụ trách kho sản xuất.',
     back: 'Chọn lại ngày',
     submit: 'Vẫn đổi',
   },
   cancelDialog: {
-    title: (requestNo: string): string => `Hủy ${requestNo}?`,
+    title: (requestNo: string): string => `Hủy yêu cầu ${requestNo}?`,
     released:
-      'Yêu cầu đã phát hành. Hủy sẽ đóng cả chỉ thị lấy hàng và giải phóng dự kiến xuất. Không thể hoàn tác.',
-    waiting: 'Hủy sẽ giải phóng dự kiến xuất. Không thể hoàn tác.',
+      'Yêu cầu đã phát hành. Hủy thì chỉ thị lấy hàng đã gửi cho kho cũng bị hủy và số lượng dự kiến xuất đã giữ được giải phóng. Yêu cầu đã hủy không thể khôi phục.',
+    waiting:
+      'Hủy thì số lượng dự kiến xuất đã giữ được giải phóng. Yêu cầu đã hủy không thể khôi phục.',
     reason: 'Lý do hủy',
     reasonPlaceholder: 'Ví dụ: đổi kế hoạch',
     close: 'Đóng',
     submit: 'Hủy yêu cầu',
   },
   toast: {
-    saved: 'Đã lưu yêu cầu. Đã điều chỉnh dự kiến xuất',
+    saved: 'Đã lưu yêu cầu và điều chỉnh số lượng dự kiến xuất',
     releasedNow: (date: string): string => `Đã đổi ngày xuất kho sang ${date} và phát hành ngay`,
     dateChanged: (date: string): string => `Đã đổi ngày xuất kho sang ${date}`,
-    cancelled: (requestNo: string): string => `Đã hủy ${requestNo}. Đã giải phóng dự kiến xuất`,
+    cancelled: (requestNo: string): string =>
+      `Đã hủy yêu cầu ${requestNo} và giải phóng số lượng dự kiến xuất`,
   },
   errors: {
     sourceWarehouseInvalid:
-      'Kho sản xuất xuất đi chỉ được chọn trong các kho sản xuất của nhà máy của W/O này. Hãy tải lại rồi chọn.',
+      'Kho sản xuất xuất đi chỉ được chọn trong các kho sản xuất của nhà máy của W/O này. Hãy tải lại rồi chọn lại.',
     belowIssued: 'Số lượng yêu cầu không được nhỏ hơn số đã xuất.',
-    versionConflict: 'Người khác đã đổi yêu cầu này trước. Hãy tải lại rồi sửa.',
-    stateLocked: 'Trong lúc đó đã bắt đầu lấy hàng nên không lưu được thay đổi này. Đã tải lại.',
+    versionConflict: 'Người khác đã sửa yêu cầu này trước. Hãy tải lại rồi sửa.',
+    stateLocked:
+      'Trong lúc đó kho đã bắt đầu lấy vật tư nên không lưu được. Đã tải lại nội dung mới nhất.',
     reload: 'Tải lại',
   },
 };

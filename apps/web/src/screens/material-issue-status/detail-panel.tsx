@@ -409,9 +409,10 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
               value: (
                 <>
                   <span>{formatDay(request.issueWorkDate)}</span>
+                  {/* 외곽선 없는 글자 단추 — 격자 표 줄 높이를 다른 줄과 같게(사용자 지시 2026-12-10). */}
                   {scope === 'all' && (
                     <Button
-                      variant="outlined"
+                      variant="text"
                       size="sm"
                       onClick={() => {
                         update.reset();
@@ -541,7 +542,7 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
                         <tbody>
                           {lines.map((line) => (
                             <Fragment key={line.materialIssueRequestLineId}>
-                              <tr>
+                              <tr className="material-issue-status-line-row">
                                 <td>
                                   <span className="material-issue-status-code">
                                     {itemText(line)}
