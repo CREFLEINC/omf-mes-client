@@ -109,13 +109,13 @@ describe('TerminalProcessMapScreen 표시', () => {
     const table = await screen.findByRole('table');
     await within(table).findAllByText('합성 유형');
 
-    /* 열 순서: 단말 코드 · 단말 유형 · 사용 · 등록 · 설치 설비 · 창고(용어 정리 2026-11-20 · #333, 2026-12-04) */
+    /* 열 순서: 유형 · 단말 코드 · 사용 · 등록 · 설치 설비 · 창고(용어 정리 2026-11-20 · #333, 2026-12-04 · 유형 맨 앞 2026-12-09) */
     const headers = within(table)
       .getAllByRole('columnheader')
       .map((cell) => (cell.textContent ?? '').replace('drag_indicator', ''));
     expect(headers.slice(0, 4)).toEqual([
-      t.list.code,
       t.list.type,
+      t.list.code,
       t.list.activeHeader,
       t.list.registration,
     ]);
@@ -598,6 +598,10 @@ describe('TerminalProcessMapScreen 사용 공정 저장 (omf-all-around#402 1단
       within(dialog).queryByRole('checkbox', { name: `합성 사출 ${t.flags.canStartWork}` }),
     ).toBeNull();
     expect(within(dialog).getByText(t.grid.allFunctionsNote)).toBeInTheDocument();
+    /* 창 폭은 좌우 가장자리 손잡이로 바꾼다(IQC 결과 입력 창과 같은 손잡이). */
+    expect(within(dialog).getAllByRole('separator', { name: t.terminal.widthGrip })).toHaveLength(
+      2,
+    );
     expect(within(dialog).getByRole('checkbox', { name: t.grid.anyProcess })).not.toBeChecked();
   });
 

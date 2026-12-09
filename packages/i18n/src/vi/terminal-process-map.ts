@@ -68,6 +68,7 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
     create: 'Thêm máy quét',
     addTarget: 'Máy quét',
     edit: 'Sửa máy quét',
+    widthGrip: 'Kéo để chỉnh độ rộng cửa sổ',
     code: 'Mã máy quét',
     /** ⛔ 등록 뒤에는 못 바꾼다 — 키다. */
     codeLocked: 'Không thể thay đổi sau khi đăng ký.',

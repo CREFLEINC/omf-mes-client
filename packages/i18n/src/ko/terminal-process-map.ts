@@ -67,6 +67,7 @@ export const terminalProcessMap = {
     create: '단말 추가',
     addTarget: '단말',
     edit: '단말 수정',
+    widthGrip: '끌어서 창 폭 조절',
     code: '단말 코드',
     /** ⛔ 등록 뒤에는 못 바꾼다 — 키다. */
     codeLocked: '등록 후 변경할 수 없습니다.',

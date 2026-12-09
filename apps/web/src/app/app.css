@@ -20234,6 +20234,11 @@ dialog.terminal-map-form-dialog {
   max-width: min(60rem, calc(100vw - 2rem));
 }
 
+/* 손잡이로 폭을 정했으면(창에 width 가 붙음) 60rem 상한을 풀어 화면 폭까지 넓힌다(사용자 지시 2026-12-09). */
+dialog.terminal-map-form-dialog[style*='width'] {
+  max-width: calc(100vw - 2rem);
+}
+
 .terminal-map-form-dialog [class*='_panel_'] {
   background: var(--surface);
 }
