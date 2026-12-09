@@ -1544,6 +1544,11 @@ textarea.pu-input {
   margin: 0;
 }
 
+/* 묻는 창이 커서를 글에 둘 때(교대 뒤 작업자 확인) — 글은 누르는 것이 아니라 테두리를 그리지 않는다. */
+.pu-dialog-text:focus {
+  outline: none;
+}
+
 .pu-dialog-foot {
   display: flex;
   justify-content: flex-end;

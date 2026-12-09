@@ -1,4 +1,5 @@
 import { createApiClient, type ApiClient } from '@omf-mes/api-client';
+import { activeLocale } from '@omf-mes/i18n';
 
 import { fetchNotingServerReach } from '../patterns/pop-online';
 import { currentTerminalToken } from '../patterns/pop-terminal-token';
@@ -12,6 +13,20 @@ const DEFAULT_BASE_URL = 'http://127.0.0.1:4010';
 const resolveBaseUrl = (): string => {
   const configured: unknown = import.meta.env.VITE_API_BASE_URL;
   return typeof configured === 'string' && configured !== '' ? configured : DEFAULT_BASE_URL;
+};
+
+/**
+ * 요청에 **고른 화면 언어**(`ko` · `vi`)를 싣는다 — 서버가 거절 문구를 그 언어로 답한다(작업자 관점 점검
+ * 2026-12-09 상-3 · 사용자 결정 2026-12-10). 번역이 없는 문구는 서버가 한국어로 답한다.
+ *
+ * ⭐ 브라우저가 스스로 붙이는 `Accept-Language` 는 운영체제 언어라, 설정에서 고른 언어와 다를 수 있다
+ *    (베트남어 Windows 에서 한국어를 고른 단말 등). 그래서 고른 값으로 바꿔 보낸다.
+ * ⭐ 관리웹과 POP 이 클라이언트 한 벌을 함께 쓰므로 관리웹 요청에도 실린다 — 화면 언어와 서버 문구의 언어가
+ *    같아야 하는 것은 두 쪽이 같다.
+ */
+export const fetchInChosenLanguage = (request: Request): Promise<Response> => {
+  request.headers.set('Accept-Language', activeLocale());
+  return fetchNotingServerReach(request);
 };
 
 /**
@@ -38,7 +53,7 @@ export const apiClient: ApiClient = createApiClient({
   authToken: currentTerminalToken,
   /*
    * 요청마다 서버에 닿았는지를 적어 둔다 — POP 맨 위 줄의 연결 표시가 이 신호를 읽는다(`patterns/pop-online`).
-   * 관리웹에는 이 신호를 읽는 자리가 없어 동작이 그대로다.
+   * 관리웹에는 이 신호를 읽는 자리가 없어 동작이 그대로다. 그 앞에서 고른 화면 언어를 싣는다.
    */
-  fetch: fetchNotingServerReach,
+  fetch: fetchInChosenLanguage,
 });

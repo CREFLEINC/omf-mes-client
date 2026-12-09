@@ -195,6 +195,13 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     lookupFailed: 'Không xác nhận được mã nhân viên. Vui lòng thử lại.',
     retry: 'Thử lại',
   },
+  shiftCheck: {
+    title: 'Vui lòng xác nhận người làm',
+    body: (time: string, worker: string): string =>
+      `Đã qua giờ đổi ca ${time}. ${worker} vẫn đang làm việc phải không?`,
+    keep: 'Tiếp tục làm việc',
+    change: 'Đổi người làm',
+  },
   processGate: {
     denied: (process: string, feature: string, menuPath: string): string =>
       `Máy này đang tắt «${feature}» của công đoạn ${process}. Vui lòng nhờ quản trị viên bật «${feature}» của công đoạn ${process} ở ${menuPath} trên web quản lý.`,

@@ -7,4 +7,9 @@
  * ⚠ **아직 읽는 곳은 없다** — 그 화면들은 지금 각자 다른 출처를 쓴다. 자세한 사정은
  * `worker-session.ts` 머리에 있다.
  */
-export { setWorkerSession, useWorkerSession, type WorkerSession } from './worker-session';
+export {
+  confirmWorkerSession,
+  setWorkerSession,
+  useWorkerSession,
+  type WorkerSession,
+} from './worker-session';

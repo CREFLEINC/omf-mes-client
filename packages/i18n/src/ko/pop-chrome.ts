@@ -254,6 +254,17 @@ export const popChrome = {
     lookupFailed: '사번을 확인하지 못했습니다. 다시 시도해 주세요.',
     retry: '다시 시도',
   },
+  /**
+   * 교대 시각이 지난 뒤 작업자를 다시 묻는 창(`patterns/pop-shift-worker-check`). [작업자 변경]은 맨 위 줄
+   * [전환]과 같은 일이다.
+   */
+  shiftCheck: {
+    title: '작업자를 확인해 주세요',
+    body: (time: string, worker: string): string =>
+      `교대 시각 ${time} 이 지났습니다. 지금도 ${worker} 님이 작업하고 있나요?`,
+    keep: '계속 작업',
+    change: '작업자 변경',
+  },
   /** 단말 기능 판정(`patterns/pop-process-gate`) — 어느 공정의 무슨 기능이 꺼졌는지와 켜는 곳. */
   processGate: {
     denied: (process: string, feature: string, menuPath: string): string =>
