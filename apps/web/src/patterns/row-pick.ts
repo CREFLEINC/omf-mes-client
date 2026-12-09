@@ -15,6 +15,27 @@ import type { KeyboardEvent, MouseEvent } from 'react';
  */
 export const ROW_PICK_CLASS = 'row-pick';
 
+/**
+ * 줄을 고르는 자리 전체 — 공용 `.row-pick` 과, 그보다 먼저 생겨 같은 일을 하는 표마다의 단추 · 줄. 접힌 목록의
+ * [▲ | 위치 | ▼](`po-board.tsx` `ListStep`)가 감춘 목록에서 이것들을 차례로 찾아 누른다. 새 표는 `.row-pick` 을 쓰고,
+ * 단추가 아닌 자리(줄 · 글자)로 고르는 표는 그 자리에 `data-row-pick` 을 단다.
+ */
+export const ROW_PICK_SELECTOR = [
+  `.${ROW_PICK_CLASS}`,
+  '.board-table-pick',
+  '.users-roles-row-pick',
+  '.inspection-standard-plan-open',
+  '.inspection-sheet-template-open',
+  '.inspection-sheet-open',
+  '[data-row-pick]',
+].join(', ');
+
+/** 고른 줄인가 — 고르는 자리의 `aria-current` · `aria-pressed`, 또는 그 줄의 `aria-selected`. */
+export const isRowPicked = (picker: Element): boolean =>
+  picker.getAttribute('aria-current') === 'true' ||
+  picker.getAttribute('aria-pressed') === 'true' ||
+  picker.closest('tr')?.getAttribute('aria-selected') === 'true';
+
 const INTERACTIVE =
   'button, a, input, select, textarea, label, [role="checkbox"], [role="combobox"], [role="button"]';
 

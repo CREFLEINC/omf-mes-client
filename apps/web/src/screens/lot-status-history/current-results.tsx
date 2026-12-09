@@ -155,6 +155,7 @@ export const CurrentResults = ({
           <span
             className="lot-status-one-line"
             title={row.lotNo}
+            data-row-pick
             aria-current={row.lotId === selectedLotId ? 'true' : undefined}
           >
             {row.lotNo.includes('|') ? <LotNo lotNo={row.lotNo} /> : row.lotNo}

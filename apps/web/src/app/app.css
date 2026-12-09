@@ -13221,6 +13221,14 @@ dd > .bom-tree-code,
   }
 
   /*
+   * 제목 줄(「목록 N건 · 목록 접기」)이 있는 목록은 위아래로 쌓여도 접힌다(#350) — 바로 위 옛 규칙이 접기 규칙을 이겨 목록이
+   * 그대로 보이던 것을 바로잡는다(2026-12-09, 접힌 목록 줄 이동과 함께).
+   */
+  .po-board-split.is-stacked[data-left-collapsed] > .po-board-pane:first-child:has(> .po-board-list-head) {
+    display: none;
+  }
+
+  /*
    * 위아래 배치에서도 목록 | 상세 높이를 끌어 나눈다(사용자 지시 2026-10-27 · #193) — 가로 막대(`orientation="horizontal"`)
    * 를 두는 화면만이다. 비율은 `usePaneSplit` 의 `--split-upper`·`--split-lower`. 막대는 막대 자리(gutter) 안에 선다.
    * 모양은 좌우 손잡이(짧은 막대)를 눕힌 것이다(손잡이 B안 2026-12-06).
@@ -26374,7 +26382,7 @@ button.row-pick:focus-visible {
   margin-inline-start: auto;
 }
 
-/* 이전 · 다음 아이콘 단추 — 글자 단추와 같은 높이의 정사각형. */
+/* 처음 · 이전 · 다음 · 마지막 아이콘 단추(« ‹ › ») — 옆 크기 선택과 같은 높이에 좁은 폭. */
 .page-nav-step {
   min-width: 0;
   padding-inline: var(--space-1);
@@ -45101,6 +45109,194 @@ body:has(
   .list-collapsible.list-collapsible[data-left-collapsed] {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/*
+ * 접힌 「목록」 탭의 줄 이동 [▲ | 위치 | ▼](사용자 선택 2026-12-09 시안 B · `ListStep`) — [좌우 | 상하] 붙임 단추와 같은 연한
+ * 테두리 · 작은 글자. 탭이 보이는 자리에서만 함께 보인다: 좌우면 탭 아래 6px 에 세로로, 상하(또는 좁은 창)면 「목록 N건」
+ * 오른쪽 6px 에 가로로 선다. 위치 칸은 고른 줄 번호(굵게) / 줄 수.
+ */
+.po-board-list-step {
+  display: none;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+}
+
+.po-board-list-step > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.po-board-list-step > button:hover:not(:disabled) {
+  background: var(--state-hover-neutral);
+  color: var(--on-surface);
+}
+
+.po-board-list-step > button:disabled {
+  color: var(--state-disabled-text);
+  cursor: default;
+}
+
+/* 초점 고리는 칸 안쪽에 — 묶음이 넘침을 잘라 바깥 고리는 보이지 않는다(붙임 단추와 같다). */
+.po-board-list-step > button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.po-board-list-step-place {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 var(--space-2);
+  border-inline: 1px solid var(--outline-variant);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.po-board-list-step-place > b {
+  color: var(--on-surface);
+  font-weight: 700;
+}
+
+/* 가로(상하 배치 · 좁은 창) — 탭과 한 줄. */
+.po-board-split.is-stacked[data-left-collapsed]:has(.po-board-list-head)
+  > .po-board-gutter:has(> .po-board-list-step) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.po-board-split.is-stacked[data-left-collapsed]:has(.po-board-list-head)
+  > .po-board-gutter
+  > .po-board-list-step {
+  display: inline-flex;
+  height: 28px;
+}
+
+@media (max-width: 1439.98px) {
+  .po-board-split[data-left-collapsed]:has(.po-board-list-head)
+    > .po-board-gutter:has(> .po-board-list-step) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .po-board-split[data-left-collapsed]:has(.po-board-list-head)
+    > .po-board-gutter
+    > .po-board-list-step {
+    display: inline-flex;
+    height: 28px;
+  }
+}
+
+/* 세로(좌우 배치) — 28px 칸에서 탭 아래. 탭은 칸을 다 덮지 않고 제 크기만 차지한다. */
+@media (min-width: 1440px) {
+  .po-board-split:has(.po-board-list-head)[data-left-collapsed]:not(.is-stacked)
+    > .po-board-gutter:has(> .po-board-list-step) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .po-board-split:has(.po-board-list-head):not(.is-stacked)
+    > .po-board-gutter
+    > .po-board-list-tab:has(+ .po-board-list-step) {
+    position: static;
+    flex: 0 0 auto;
+  }
+
+  .po-board-split:has(.po-board-list-head):not(.is-stacked)
+    > .po-board-gutter
+    > .po-board-list-step {
+    display: flex;
+    flex-direction: column;
+    width: 28px;
+  }
+}
+
+.erp-wo-adjustable-grid.is-side > .po-board-gutter:has(> .po-board-list-step) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.erp-wo-adjustable-grid.is-side > .po-board-gutter > .po-board-list-tab:has(+ .po-board-list-step) {
+  position: static;
+  flex: 0 0 auto;
+}
+
+.erp-wo-adjustable-grid.is-side > .po-board-gutter > .po-board-list-step {
+  display: flex;
+  flex-direction: column;
+  width: 28px;
+}
+
+/*
+ * 세로 묶음의 칸 — 단추는 칸 폭, 위치는 「번호 / 줄 수」를 위아래로 쌓고 빗금 대신 짧은 가로선. 좌우 배치(1440px~)와
+ * ERP W/O 좌우 배치에서만이다 — 좁은 창은 `.is-stacked` 가 없어도 위아래로 쌓여 가로 묶음이다.
+ */
+@media (min-width: 1440px) {
+  .po-board-split:not(.is-stacked) > .po-board-gutter > .po-board-list-step > button {
+    width: 100%;
+    height: 28px;
+  }
+
+  .po-board-split:not(.is-stacked) > .po-board-gutter > .po-board-list-step > .po-board-list-step-place {
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 0;
+    border-inline: 0;
+    border-block: 1px solid var(--outline-variant);
+    font-size: 11px;
+    line-height: 14px;
+  }
+
+  .po-board-split:not(.is-stacked) > .po-board-gutter .po-board-list-step-slash {
+    width: 12px;
+    height: 1px;
+    overflow: hidden;
+    background: var(--on-surface-muted);
+    color: transparent;
+  }
+}
+
+.erp-wo-adjustable-grid.is-side > .po-board-gutter > .po-board-list-step > button {
+  width: 100%;
+  height: 28px;
+}
+
+.erp-wo-adjustable-grid.is-side > .po-board-gutter > .po-board-list-step > .po-board-list-step-place {
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 0;
+  border-inline: 0;
+  border-block: 1px solid var(--outline-variant);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.erp-wo-adjustable-grid.is-side > .po-board-gutter .po-board-list-step-slash {
+  width: 12px;
+  height: 1px;
+  overflow: hidden;
+  background: var(--on-surface-muted);
+  color: transparent;
 }
 
 /* 시스템 관리 화면 통일(omf-all-around#358) — erp-link 묶음. */

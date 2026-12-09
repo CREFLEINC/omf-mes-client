@@ -147,6 +147,7 @@ export const PqcQueueTable = ({
       render: (row) => (
         <span
           title={row.inspectionRequestNo}
+          data-row-pick
           aria-current={row.inspectionRequestId === selectedId ? 'true' : undefined}
         >
           {row.inspectionRequestNo}

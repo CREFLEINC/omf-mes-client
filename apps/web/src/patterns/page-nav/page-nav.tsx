@@ -4,7 +4,9 @@ import { messages } from '@omf-mes/i18n';
 import { Select } from '../select';
 
 /**
- * C-8 페이지 이동 공용 부품. 목록 아래 한 줄: 왼쪽에 총 건수와 페이지 크기, 오른쪽에 [처음] [이전] n/N [다음] [마지막].
+ * C-8 페이지 이동 공용 부품. 목록 아래 한 줄: 왼쪽에 총 건수와 페이지 크기, 오른쪽에 [«] [‹] n/N [›] [»].
+ * 네 단추는 모두 아이콘이다(사용자 지시 2026-12-09 — 입고 관리 목록 모양을 모든 메뉴에, 처음 · 마지막은 « · »).
+ * 접근 이름 · 마우스 올림 글은 「처음 · 이전 · 다음 · 마지막」 그대로다.
  * 비활성 버튼에는 사유를 붙이지 않는다(위치로 자명, C-8).
  */
 const t = messages.screenPatterns.pageNav;
@@ -31,8 +33,6 @@ export interface PageNavProps<S extends number = PageSize> {
   controlSize?: 'sm' | 'md';
   /** 저장 중 등 쪽을 옮기면 안 될 때 단추 · 크기 선택을 모두 끈다(#197). */
   disabled?: boolean;
-  /** 이전 · 다음을 글자 대신 화살표 아이콘으로 — 좁은 칸의 목록(입고 관리 발주 목록 · 사용자 지시 2026-12-06). 이름은 그대로 읽힌다. */
-  iconSteps?: boolean;
 }
 
 export const totalPagesOf = (meta: PageNavMeta): number => {
@@ -49,10 +49,29 @@ export const PageNav = <S extends number = PageSize>({
   buttonSize,
   controlSize = 'sm',
   disabled = false,
-  iconSteps = false,
 }: PageNavProps<S>) => {
   const totalPages = totalPagesOf(meta);
   const page = Math.min(Math.max(1, meta.page), totalPages);
+
+  /** 아이콘 단추 하나 — 이름(접근 이름 · 마우스 올림 글)은 「처음 · 이전 · 다음 · 마지막」. */
+  const step = (
+    name: 'first' | 'prev' | 'next' | 'last',
+    icon: string,
+    target: number,
+    locked: boolean,
+  ) => (
+    <Button
+      size={buttonSize ?? controlSize}
+      variant="outlined"
+      disabled={disabled || locked}
+      onClick={() => onChangePage(target)}
+      className="page-nav-step"
+      aria-label={t[name]}
+      title={t[name]}
+    >
+      <Icon name={icon} size={18} aria-hidden />
+    </Button>
+  );
 
   return (
     /* 0건이면 표시만 단다 — 감출지는 화면 쪽 CSS 가 정한다(품질 화면 · omf-all-around#228). */
@@ -78,45 +97,13 @@ export const PageNav = <S extends number = PageSize>({
         )}
       </div>
       <div className="page-nav-right">
-        <Button
-          size={buttonSize ?? controlSize}
-          variant="outlined"
-          disabled={disabled || page <= 1}
-          onClick={() => onChangePage(1)}
-        >
-          {t.first}
-        </Button>
-        <Button
-          size={buttonSize ?? controlSize}
-          variant="outlined"
-          disabled={disabled || page <= 1}
-          onClick={() => onChangePage(page - 1)}
-          className={iconSteps ? 'page-nav-step' : undefined}
-          aria-label={iconSteps ? t.prev : undefined}
-        >
-          {iconSteps ? <Icon name="chevron_left" size={18} aria-hidden /> : t.prev}
-        </Button>
+        {step('first', 'keyboard_double_arrow_left', 1, page <= 1)}
+        {step('prev', 'chevron_left', page - 1, page <= 1)}
         <span className="page-nav-position" aria-live="polite">
           {t.position(page, totalPages)}
         </span>
-        <Button
-          size={buttonSize ?? controlSize}
-          variant="outlined"
-          disabled={disabled || page >= totalPages}
-          onClick={() => onChangePage(page + 1)}
-          className={iconSteps ? 'page-nav-step' : undefined}
-          aria-label={iconSteps ? t.next : undefined}
-        >
-          {iconSteps ? <Icon name="chevron_right" size={18} aria-hidden /> : t.next}
-        </Button>
-        <Button
-          size={buttonSize ?? controlSize}
-          variant="outlined"
-          disabled={disabled || page >= totalPages}
-          onClick={() => onChangePage(totalPages)}
-        >
-          {t.last}
-        </Button>
+        {step('next', 'chevron_right', page + 1, page >= totalPages)}
+        {step('last', 'keyboard_double_arrow_right', totalPages, page >= totalPages)}
       </div>
     </nav>
   );

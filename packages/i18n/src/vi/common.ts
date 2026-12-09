@@ -101,6 +101,13 @@ export const common: Translated<typeof ko.common> = {
     foldGroup: 'Thu gọn danh sách và chi tiết',
     tab: 'Danh sách',
     count: (count: number): string => `${String(count)} mục`,
+    stepGroup: 'Di chuyển dòng danh sách',
+    stepPrev: 'Dòng trước',
+    stepNext: 'Dòng sau',
+    stepPosition: (index: number, count: number): string =>
+      index < 1
+        ? `Chưa chọn dòng (${String(count)} dòng)`
+        : `Dòng ${String(index)}/${String(count)}`,
   },
   inspectionHub: {
     guide: 'Hướng dẫn kiểm tra',

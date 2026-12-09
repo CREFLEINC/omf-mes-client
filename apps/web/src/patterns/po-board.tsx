@@ -1,8 +1,17 @@
 import { Button, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { createPortal } from 'react-dom';
 
+import { isRowPicked, ROW_PICK_SELECTOR } from './row-pick';
 import { Segmented } from './segmented';
 import { SplitOrientationToggle, type SplitOrientation } from './split-orientation';
 
@@ -492,38 +501,170 @@ export const ListAddButton = ({
 );
 
 /**
- * 끌기 막대가 없는 좌우 두 칸 화면의 접힌 「목록」 탭(#350). 목록 구획 바로 뒤에 둔다 — 접혀 있을 때만 선다.
- * 그 두 칸 상자에 `list-collapsible` 과 `data-left-collapsed` 를 달면 app.css 가 왼쪽 28px 탭 + 상세로 바꾼다.
+ * 접힌 목록 상자 — 막대 자리(`.po-board-gutter`)의 부모가 두 구획을 담은 상자이고, 그 안에서 제목 줄(`PaneListHead`)을
+ * 바로 품은 칸이 목록이다(없으면 첫 칸). 접혀도 목록은 그려진 채 CSS 로만 감춰져 있다.
+ */
+const foldedListOf = (anchor: Element | null): Element | null => {
+  const box = anchor?.closest('.po-board-gutter')?.parentElement;
+  if (box == null) return null;
+  const panes = [...box.children];
+
+  return (
+    panes.find((pane) =>
+      [...pane.children].some((child) => child.classList.contains('po-board-list-head')),
+    ) ??
+    panes[0] ??
+    null
+  );
+};
+
+/**
+ * 목록의 줄 고르는 자리 — 줄마다 하나(한 줄에 둘이면 앞의 것). 고른 줄이 있으면 그 표의 줄만, 없으면 첫 표의 줄만 센다
+ * (상자 안의 다른 표가 섞이지 않게). 잠긴 단추는 건너뛴다.
+ */
+const rowPickersOf = (list: Element): HTMLElement[] => {
+  const all = [...list.querySelectorAll<HTMLElement>(ROW_PICK_SELECTOR)].filter(
+    (picker) => !(picker instanceof HTMLButtonElement && picker.disabled),
+  );
+  const table = (all.find(isRowPicked) ?? all[0])?.closest('table') ?? null;
+  const rows = new Set<Element>();
+
+  return all.filter((picker) => {
+    if (table !== null && picker.closest('table') !== table) return false;
+    const row = picker.closest('tr') ?? picker;
+    if (rows.has(row)) return false;
+    rows.add(row);
+    return true;
+  });
+};
+
+/**
+ * 감춘 목록에서 고른 줄의 자리(`index`, 없으면 -1)와 줄 수 — 고르기 · 쪽 넘김 · 다시 받기로 목록이 바뀌면 다시 센다.
+ * `step` 은 고른 줄의 앞뒤 줄의 고르는 자리를 누른다 — 화면이 줄을 누를 때와 같은 길이다(저장 안 한 입력의 확인 창 등).
+ */
+const useListStep = (anchor: RefObject<HTMLElement | null>) => {
+  const [place, setPlace] = useState({ index: -1, count: 0 });
+
+  useEffect(() => {
+    /* 두 구획 상자를 지켜본다 — 화면이 목록 칸을 갈아 끼워도 놓치지 않게 읽을 때마다 목록 칸을 다시 찾는다. */
+    const box = anchor.current?.closest('.po-board-gutter')?.parentElement;
+    if (box == null) return undefined;
+    const read = (): void => {
+      const list = foldedListOf(anchor.current);
+      const pickers = list === null ? [] : rowPickersOf(list);
+      const index = pickers.findIndex(isRowPicked);
+      setPlace((prev) =>
+        prev.index === index && prev.count === pickers.length
+          ? prev
+          : { index, count: pickers.length },
+      );
+    };
+    read();
+    const watcher = new MutationObserver(read);
+    watcher.observe(box, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['aria-current', 'aria-pressed', 'aria-selected', 'disabled'],
+    });
+
+    return () => watcher.disconnect();
+  }, [anchor]);
+
+  const step = (delta: 1 | -1): void => {
+    const list = foldedListOf(anchor.current);
+    if (list === null) return;
+    const pickers = rowPickersOf(list);
+    const index = pickers.findIndex(isRowPicked);
+    /* 고른 줄이 없으면 ▼ 가 첫 줄을 고른다. */
+    pickers[index < 0 ? 0 : index + delta]?.click();
+  };
+
+  return { ...place, step };
+};
+
+/**
+ * 접힌 「목록」 탭 아래 [▲ | 위치 | ▼](사용자 선택 2026-12-09 시안 B) — 목록을 펴지 않고 앞뒤 줄로 옮겨 상세를 본다.
+ * 모양은 [좌우 | 상하] 붙임 단추와 같은 연한 테두리다. 좌우면 탭 아래 세로로, 상하면 「목록 N건」 오른쪽에 가로로 선다(app.css).
+ * 고를 줄이 없는 목록(빈 목록 · 줄을 고르지 않는 표)이면 서지 않는다.
+ */
+const ListStep = ({ anchor }: { anchor: RefObject<HTMLElement | null> }) => {
+  const { index, count, step } = useListStep(anchor);
+  if (count === 0) return null;
+
+  return (
+    <div className="po-board-list-step" role="group" aria-label={paneText.stepGroup}>
+      <button
+        type="button"
+        aria-label={paneText.stepPrev}
+        title={paneText.stepPrev}
+        disabled={index <= 0}
+        onClick={() => step(-1)}
+      >
+        <Icon name="keyboard_arrow_up" size={18} aria-hidden />
+      </button>
+      <span className="po-board-list-step-place" title={paneText.stepPosition(index + 1, count)}>
+        <b>{index < 0 ? '—' : index + 1}</b>
+        <span className="po-board-list-step-slash" aria-hidden>
+          /
+        </span>
+        <span>{count}</span>
+      </span>
+      <button
+        type="button"
+        aria-label={paneText.stepNext}
+        title={paneText.stepNext}
+        disabled={index >= count - 1}
+        onClick={() => step(1)}
+      >
+        <Icon name="keyboard_arrow_down" size={18} aria-hidden />
+      </button>
+    </div>
+  );
+};
+
+/** 접힌 「목록」 탭과 그 아래 줄 이동 — 접혀 있을 때만 그린다. */
+const FoldedListTab = ({ collapse }: { collapse: PaneCollapse }) => {
+  const tabRef = useRef<HTMLButtonElement>(null);
+
+  return (
+    <>
+      <button
+        ref={tabRef}
+        type="button"
+        className="po-board-list-tab"
+        aria-label={collapse.expandLabel}
+        aria-expanded={false}
+        /* 좌우로 설 때는 세로 탭이 좁아 건수를 감춘다 — 마우스를 올리면 함께 읽힌다(app.css). */
+        title={
+          collapse.count === undefined
+            ? collapse.expandLabel
+            : `${collapse.expandLabel} (${paneText.count(collapse.count)})`
+        }
+        onClick={collapse.onToggle}
+      >
+        <span className="po-board-list-tab-body">
+          <Icon
+            name={collapse.layout?.orientation === 'column' ? 'top_panel_open' : 'left_panel_open'}
+            size={16}
+          />
+          <b>{paneText.tab}</b>
+          {collapse.count !== undefined && (
+            <span className="po-board-list-count">{paneText.count(collapse.count)}</span>
+          )}
+        </span>
+      </button>
+      <ListStep anchor={tabRef} />
+    </>
+  );
+};
+
+/**
+ * 접힌 「목록」 탭(#350) — 막대 자리(`PaneSplitter`) 안, 목록 구획 바로 뒤에 선다. 접혀 있을 때만 그린다.
+ * 탭 아래(상하 배치면 오른쪽)에 앞뒤 줄로 옮기는 [▲ | 위치 | ▼]가 붙는다.
  */
 export const ListCollapseTab = ({ collapse }: { collapse: PaneCollapse }) =>
-  collapse.collapsed ? (
-    <button
-      type="button"
-      className="po-board-list-tab"
-      aria-label={collapse.expandLabel}
-      aria-expanded={false}
-      /* 좌우로 설 때는 세로 탭이 좁아 건수를 감춘다 — 마우스를 올리면 함께 읽힌다(app.css). */
-      title={
-        collapse.count === undefined
-          ? collapse.expandLabel
-          : `${collapse.expandLabel} (${messages.common.paneList.count(collapse.count)})`
-      }
-      onClick={collapse.onToggle}
-    >
-      <span className="po-board-list-tab-body">
-        <Icon
-          name={collapse.layout?.orientation === 'column' ? 'top_panel_open' : 'left_panel_open'}
-          size={16}
-        />
-        <b>{messages.common.paneList.tab}</b>
-        {collapse.count !== undefined && (
-          <span className="po-board-list-count">
-            {messages.common.paneList.count(collapse.count)}
-          </span>
-        )}
-      </span>
-    </button>
-  ) : null;
+  collapse.collapsed ? <FoldedListTab collapse={collapse} /> : null;
 
 /**
  * 두 구획 사이의 **막대 자리** — 끌기 막대와, 왼쪽 표를 접고 펴는 단추(사용자 지시 2026-10-24).

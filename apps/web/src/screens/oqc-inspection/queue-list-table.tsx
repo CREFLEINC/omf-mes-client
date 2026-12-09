@@ -97,6 +97,7 @@ const columnsOf = (
         <button
           type="button"
           className="link-cell oqc-inspection-queue-open"
+          data-row-pick
           aria-current={row.inspectionRequestId === selectedId ? 'true' : undefined}
           aria-label={t.openRow(row.inspectionRequestNo)}
           onClick={() => onSelect(row.inspectionRequestId)}

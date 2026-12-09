@@ -94,6 +94,7 @@ export const ResultTable = ({
           data-depth={row.depth}
           style={{ paddingInlineStart: `${String(row.depth)}rem` }}
           title={row.result.inspectionRequestNo ?? EMPTY}
+          data-row-pick
           aria-current={row.result.inspectionResultId === selectedId ? 'true' : undefined}
         >
           {row.result.inspectionRequestNo ?? EMPTY}
