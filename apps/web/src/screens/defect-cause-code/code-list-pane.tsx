@@ -1,12 +1,11 @@
-import { Button, Chip, type Column, EmptyState, Icon, SkeletonText, Table } from '@crefle/web-ui';
+import { Button, Chip, type Column, EmptyState, Icon, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useMemo, useState } from 'react';
 
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { BoardTable, BoardTablePickButton } from '../../patterns/board-table';
 import { PageNav, type PageNavMeta, type PageSize } from '../../patterns/page-nav';
 import type { CodeAdapter } from './adapters';
+import { FoldAllHeader } from './fold-all-header';
 import { DEFAULT_CODE_FILTERS } from './code-options';
 import { ORPHAN_GROUP_KEY, groupKeyOf, isCategory } from './hierarchy';
 import type { CodeFilters, HierarchyCode } from './types';
@@ -29,23 +28,20 @@ export interface CodeListPaneProps {
   pageMeta: PageNavMeta;
   onChangePage: (page: number) => void;
   onChangePageSize: (size: PageSize) => void;
-  /** 공정 번호 → 「공정코드 · 공정명」. 공정이 없으면 null */
-  processLabelOf: (processId: number | null | undefined) => string | null;
   /**
    * 조회 실패 표시. null이 아니면 표·빈 상태 대신 이것을 낸다 —
    * 실패를 「등록된 코드가 없습니다」로 보이면 사실과 다른 안내가 된다.
    */
   loadError: ReactNode;
-  /** 목록 맨 위 제목 줄(「이름 · 건수 · 목록 접기」 · #350). 화면이 `PaneListHead` 로 넘긴다. */
-  head?: ReactNode;
   /** 코드별 「사용된 기록」 건수 — 못 받았거나 서버가 셀 수 없으면 null(「—」). */
   referenceCountOf: (id: number) => number | null;
-  /** 행 끝 「수정」 — 그 코드의 수정 창을 연다(상세 카드에서 옮겨 옴 · #360). */
-  onEdit: (id: number) => void;
-  /** 행 끝 「사용 중지」 · 「재사용」 — 그 코드의 확인 창을 연다. */
-  onToggleActive: (id: number) => void;
-  /** 사용 중인 대분류 줄 끝 「하위 코드 추가」 — 그 대분류를 상위로 등록 창을 연다(상세 카드에서 옮겨 옴 · #360). */
-  onAddChild: (id: number) => void;
+  /** 상세 코드에 연결된 공정 수 — 못 받았으면 null(「—」). 대분류 줄은 칸을 비운다. */
+  linkedProcessCountOf: (id: number) => number | null;
+  /** 지금 고른 코드(주소 `open`). 줄을 누르면 오른쪽 상세에 그 코드가 선다(입고 관리 짜임 · 2026-12-09). */
+  selectedId: number | null;
+  onPick: (id: number) => void;
+  /** 고른 줄을 한 번 더 누르면 고르기를 푼다. */
+  onUnpick: () => void;
 }
 
 /** 표의 한 줄 — 대분류(머리)이거나 그 아래 상세(가지). 머리의 `code` 가 없으면 대분류를 못 찾은 묶음이다. */
@@ -126,7 +122,7 @@ const EmptyIcon = ({ name }: { name: string }) => (
   </span>
 );
 
-/** 목록 — 코드를 대분류별로 묶어 보인다. 줄을 눌러 고르지 않고, 동작은 행 끝 단추로 한다(#360). */
+/** 목록 — 코드를 대분류별로 묶어 보인다. 줄을 누르면 오른쪽 상세에 그 코드가 선다(입고 관리 짜임 · 2026-12-09). */
 export const CodeListPane = ({
   adapter,
   rows,
@@ -137,17 +133,13 @@ export const CodeListPane = ({
   pageMeta,
   onChangePage,
   onChangePageSize,
-  processLabelOf,
   loadError,
-  head,
   referenceCountOf,
-  onEdit,
-  onToggleActive,
-  onAddChild,
+  linkedProcessCountOf,
+  selectedId,
+  onPick,
+  onUnpick,
 }: CodeListPaneProps) => {
-  const orEmpty = (value: string | null | undefined): string =>
-    value === null || value === undefined || value === '' ? t.values.empty : value;
-
   /* 접어 둔 대분류(그룹 키). 이 화면에 머무는 동안만 기억한다. */
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const toggle = (key: string): void =>
@@ -163,16 +155,24 @@ export const CodeListPane = ({
    * 대분류가 다른 쪽에 있으면 그 대분류를 머리로 세워 관계가 끊겨 보이지 않게 한다.
    */
   const tree = useMemo(() => buildTree(rows, byId, collapsed), [rows, byId, collapsed]);
+  /* 고른 코드의 줄 — 이미 3계층인 기존 데이터는 한 코드가 두 줄에 설 수 있어 첫 줄만 칠한다. */
+  /* 접고 펼 대분류 — 하위가 있는 머리 줄. 머리의 전체 접기 · 펼치기가 이것만 다룬다(2026-12-09). */
+  const foldable = tree.filter((row) => row.role === 'head' && row.childCount > 0);
+  const anyOpen = foldable.some((row) => !collapsed.has(row.groupKey));
+  const currentKey =
+    selectedId === null ? null : (tree.find((row) => row.code?.id === selectedId)?.key ?? null);
 
   const codeCell = (row: TreeRow): ReactNode => {
     const open =
       row.code === null ? (
         <span className="defect-cause-orphan">{t.groupHeaderOrphan}</span>
       ) : (
-        /* 코드는 본문 글자다 — 줄을 눌러 상세를 여는 동작은 걷었다(사용자 지시 · #360). */
-        <span className="defect-cause-open" title={row.code.code}>
-          {row.code.code}
-        </span>
+        /* 줄 고르기 단추 — 칸 안에 접기 단추가 있어 칸을 통째로 감싸지 않고 코드 글자만 감싼다. */
+        <BoardTablePickButton id={row.key} label={row.code.code} current={currentKey === row.key}>
+          <span className="defect-cause-open" title={row.code.code}>
+            {row.code.code}
+          </span>
+        </BoardTablePickButton>
       );
 
     if (row.role === 'child') {
@@ -208,42 +208,38 @@ export const CodeListPane = ({
   const cell = (render: (code: HierarchyCode) => ReactNode) => (row: TreeRow) =>
     row.code === null ? null : render(row.code);
 
+  /*
+   * 한국어명 · 베트남어명은 오른쪽 상세로 옮기고, 줄 끝 단추(수정 · 사용 중지 · 하위 코드 추가)는 상세 위로 옮겼다(2026-12-09).
+   * 「공정」 칸(코드 자신의 공정 — 늘 비어 있었다)은 연결된 공정 수로 바꿨다.
+   */
   const columns: Column<TreeRow>[] = [
     {
       key: 'code',
       align: 'start',
-      header: adapter.labels.listCode,
-      width: '200px',
+      header: (
+        <FoldAllHeader
+          anyOpen={anyOpen}
+          disabled={foldable.length === 0}
+          onCollapseAll={() => setCollapsed(new Set(foldable.map((row) => row.groupKey)))}
+          onExpandAll={() => setCollapsed(new Set())}
+        >
+          {adapter.labels.listCode}
+        </FoldAllHeader>
+      ),
+      width: '180px',
       render: codeCell,
     },
     {
       key: 'name',
       header: adapter.labels.listName,
-      /*
-       * 폭을 정한다(#209 버그 수정) — 정하지 않으면 좁은 화면에서 가로 넘김이 생길 때 이 열이 0 폭으로 사라졌다.
-       * 넓은 화면에서는 `useFitColumns` 가 모든 열을 같은 비율로 늘려 줄을 채운다.
-       */
       width: '180px',
       render: cell((row) => <span title={row.name}>{row.name}</span>),
-    },
-    /* 서버가 목록에 주는 값을 모두 싣는다(사용자 지시 · #209) — 한국어명 · 베트남어명 · 처분 유형 · 공정. */
-    {
-      key: 'nameKo',
-      header: t.fields.nameKo,
-      width: '140px',
-      render: cell((row) => <span title={row.nameKo ?? undefined}>{orEmpty(row.nameKo)}</span>),
-    },
-    {
-      key: 'nameVi',
-      header: t.fields.nameVi,
-      width: '140px',
-      render: cell((row) => <span title={row.nameVi ?? undefined}>{orEmpty(row.nameVi)}</span>),
     },
     {
       key: 'kind',
       align: 'center',
       header: t.listColumns.kind,
-      width: '96px',
+      width: '72px',
       render: cell((row) => (isCategory(row) ? t.detail.kindCategory : t.detail.kindChild)),
     },
     ...(adapter.hasDisposition
@@ -252,7 +248,7 @@ export const CodeListPane = ({
             key: 'dispositionTypeCode',
             align: 'center' as const,
             header: t.fields.disposition,
-            width: '112px',
+            width: '96px',
             render: cell((row) =>
               row.dispositionTypeCode === null || row.dispositionTypeCode === undefined
                 ? t.values.empty
@@ -262,98 +258,38 @@ export const CodeListPane = ({
         ]
       : []),
     {
-      key: 'processId',
-      header: t.fields.process,
-      width: '160px',
+      key: 'linkedProcesses',
+      align: 'end',
+      header: t.listColumns.linkedProcesses,
+      width: '88px',
       render: cell((row) => {
-        const label = processLabelOf(row.processId);
-        return <span title={label ?? undefined}>{orEmpty(label)}</span>;
+        if (isCategory(row)) return null;
+        const count = linkedProcessCountOf(row.id);
+        return count === null || count === 0 ? t.values.empty : t.values.processCount(count);
       }),
     },
     {
       key: 'isActive',
       align: 'center',
       header: t.listColumns.isActive,
-      width: '96px',
+      width: '80px',
       render: cell((row) => (
         <Chip variant="status" size="sm" status={row.isActive ? 'success' : 'idle'}>
           {row.isActive ? t.detail.chipActive : t.detail.chipInactive}
         </Chip>
       )),
     },
-    /* 상세 카드에 있던 「사용된 기록」 · 사용 중지/재사용 · 수정을 목록으로 옮겼다(사용자 지시 · #360). */
     {
       key: 'referenceCount',
       align: 'end',
       header: t.fields.referenceCount,
-
-      width: '104px',
+      width: '96px',
       render: cell((row) => {
         const count = referenceCountOf(row.id);
         return count === null ? t.values.empty : t.values.referenceCount(count);
       }),
     },
-    {
-      key: 'manage',
-      align: 'center',
-      header: t.listColumns.manage,
-      width: '360px',
-      render: cell((row) => (
-        <span className="defect-cause-row-actions">
-          {/*
-           * 상세 카드의 「하위 코드 추가」를 사용 중인 대분류 줄로 옮겼다(#360) — 미사용 대분류 · 상세 코드에는 내지 않는다(#209).
-           */}
-          {row.isActive && isCategory(row) && (
-            <Button
-              variant="outlined"
-              size="sm"
-              leadingIcon={<Icon name="add" size={16} aria-hidden />}
-              onClick={() => onAddChild(row.id)}
-            >
-              {t.actions.addChild}
-            </Button>
-          )}
-          {/* 사용 중이면 사용 중지, 미사용이면 같은 자리에 재사용(#209) — 앱의 다른 사용 중지 · 재사용 단추와 같은 아이콘(#360). */}
-          <Button
-            variant="outlined"
-            size="sm"
-            leadingIcon={
-              <Icon name={row.isActive ? 'block' : 'restart_alt'} size={16} aria-hidden />
-            }
-            onClick={() => onToggleActive(row.id)}
-          >
-            {row.isActive ? messages.common.deactivate : t.activate.confirm}
-          </Button>
-          <Button
-            variant="outlined"
-            size="sm"
-            leadingIcon={<Icon name="edit" size={16} aria-hidden />}
-            onClick={() => onEdit(row.id)}
-          >
-            {t.detail.edit}
-          </Button>
-        </span>
-      )),
-    },
   ];
-
-  /*
-   * 열 순서·폭은 사용자가 바꾸고 브라우저에 남는다 — 검사 기준 탭과 같다(#209). 탭마다 따로 남긴다.
-   * `:v2` — 한국어명 · 베트남어명 · 처분 유형 · 공정 칸을 더한 뒤라, 그 전에 남은 순서를 버리고 새로 시작한다.
-   */
-  const ordered = useColumnOrder(
-    `omf-mes:defect-cause-code:columns:${adapter.kind}:order:v2`,
-    columns,
-  );
-  const resizable = useColumnWidths(
-    `omf-mes:defect-cause-code:columns:${adapter.kind}:v2`,
-    ordered,
-    {
-      fitContent: true,
-    },
-  );
-  /* 상자 폭을 넘지 않는다 — 넓혀 둔 열이 많으면 비율대로 줄여 맞춘다. 더 넓히면 표 안에서 가로로 구른다. */
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
 
   const emptySlot = hasAnyFilter(appliedFilters) ? (
     <EmptyState
@@ -379,57 +315,47 @@ export const CodeListPane = ({
   );
 
   /** 조회 실패 → 로딩 → 표 순서로 하나만 낸다. 실패했는데 빈 표를 함께 보이면 안 된다. */
-  const listSlot = (): ReactNode => {
-    if (loadError !== null && loadError !== undefined) return loadError;
+  if (loadError !== null && loadError !== undefined) return <>{loadError}</>;
 
-    if (isLoading) {
-      return (
-        <div role="status" aria-label={t.loading.codes}>
-          <SkeletonText lines={3} />
-        </div>
-      );
-    }
-
-    /*
-     * 빈 목록 안내는 표 밖에 낸다(#209 버그 수정) — 표 안에 두면 가로로 넓은 표 전체 폭의 가운데에 서서
-     * 좁은 화면에서 문장 · 「초기화」 단추가 잘렸다.
-     */
-    if (tree.length === 0) return <div className="defect-cause-list-empty">{emptySlot}</div>;
-
+  if (isLoading) {
     return (
-      /* 줄을 눌러 고르는 동작은 걷었다 — 행 끝 단추만 동작한다(사용자 지시 · #360). */
-      <div
-        ref={fit.ref}
-        className="inspection-queue-table inspection-standard-plan-rows inspection-standard-table-box defect-cause-rows"
-        style={resizable.style}
-      >
-        <Table
-          density="compact"
-          columns={fit.columns}
-          rows={tree}
-          getRowId={(row) => row.key}
-          empty={emptySlot}
-        />
+      <div role="status" aria-label={t.loading.codes}>
+        <SkeletonText lines={3} />
       </div>
     );
-  };
+  }
+
+  /* 빈 목록 안내는 표 밖에 낸다(#209 버그 수정) — 표 안에 두면 넓은 표 가운데에 서서 좁은 화면에서 잘렸다. */
+  if (tree.length === 0) return <div className="defect-cause-list-empty">{emptySlot}</div>;
 
   return (
-    <section
-      className="pane inspection-standard-list-pane defect-cause-list-pane"
-      aria-label={t.panes.list(adapter.labels.tab)}
-    >
-      {head}
-      {listSlot()}
-
-      {(loadError === null || loadError === undefined) && !isLoading && (
-        <PageNav
-          meta={pageMeta}
-          buttonSize="md"
-          onChangePage={onChangePage}
-          onChangeSize={onChangePageSize}
-        />
-      )}
-    </section>
+    <>
+      <BoardTable
+        label={t.panes.list(adapter.labels.tab)}
+        className="defect-cause-rows"
+        columns={columns}
+        rows={tree}
+        getRowId={(row) => row.key}
+        /* `:v3` — 한국어명 · 베트남어명 · 관리 칸을 걷은 뒤라 그 전에 남은 폭을 버린다. */
+        widthKey={`omf-mes:defect-cause-code:columns:${adapter.kind}:v3`}
+        fit
+        pick={{
+          label: (row) => row.code?.code ?? '',
+          currentId: currentKey,
+          canPick: (row) => row.code !== null,
+          onPick: (row) => {
+            if (row.code !== null) onPick(row.code.id);
+          },
+          onUnpick,
+        }}
+        empty={emptySlot}
+      />
+      <PageNav
+        meta={pageMeta}
+        buttonSize="md"
+        onChangePage={onChangePage}
+        onChangeSize={onChangePageSize}
+      />
+    </>
   );
 };

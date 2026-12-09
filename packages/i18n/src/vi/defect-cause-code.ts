@@ -61,6 +61,7 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
       'Hãy đăng ký công đoạn sẽ dùng ở tab dữ liệu gốc công đoạn của màn hình Routing trước.',
   },
   filters: {
+    label: 'Điều kiện tra cứu mã lỗi',
     defectSearchLabel: 'Tìm mã lỗi',
     defectSearchPlaceholder: 'Nhập mã lỗi hoặc tên lỗi',
     usage: 'Chọn trạng thái sử dụng',
@@ -107,6 +108,8 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
     childCount: (count: number): string => `${String(count)} mã cấp dưới`,
     collapse: 'Thu gọn mã cấp dưới',
     expand: 'Mở rộng mã cấp dưới',
+    collapseAll: 'Thu gọn tất cả',
+    expandAll: 'Mở rộng tất cả',
   },
   usage: {
     label: 'Lọc theo trạng thái sử dụng',
@@ -120,6 +123,7 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
     kind: 'Phân loại',
     isActive: 'Sử dụng',
     manage: 'Quản lý',
+    linkedProcesses: 'Công đoạn liên kết',
   },
   mappingView: {
     searchLabel: 'Tìm mã lỗi',
@@ -134,6 +138,26 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
     noMatchDescription: 'Hãy rút gọn từ khóa hoặc đặt lại rồi tìm lại.',
     counts: (defects: number, processes: number): string =>
       `${String(defects)} mã lỗi chi tiết · ${String(processes)} công đoạn`,
+    filterLabel: 'Điều kiện tra cứu liên kết công đoạn',
+    processSearchLabel: 'Công đoạn',
+    processSearchPlaceholder: 'Mã · tên công đoạn',
+    processListLabel: 'Danh sách công đoạn',
+    processName: 'Công đoạn',
+    processCode: 'Mã công đoạn',
+    linkedColumn: 'Mã lỗi liên kết',
+    linkedOf: (linked: number, total: number): string => `${String(linked)} / ${String(total)}`,
+    processNoMatchTitle: 'Không có công đoạn khớp điều kiện',
+    detailLabel: 'Chi tiết công đoạn',
+    pickTitle: 'Hãy chọn công đoạn',
+    pickHint: 'Chọn trong danh sách để xem mã lỗi cần liên kết.',
+    linkedHead: 'Liên kết',
+    codesTitle: 'Mã lỗi',
+    viewLabel: 'Xem theo trạng thái liên kết',
+    viewAll: 'Tất cả',
+    viewLinked: 'Đã liên kết',
+    viewUnlinked: 'Chưa liên kết',
+    groupLinked: (linked: number, total: number): string =>
+      `Đã liên kết ${String(linked)}/${String(total)} mã cấp dưới`,
   },
   detail: {
     title: (tab: string): string => `Chi tiết ${tab}`,
@@ -144,6 +168,12 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
     kindChild: 'Chi tiết',
     childrenTitle: 'Mã cấp dưới',
     childrenNone: 'Chưa có mã cấp dưới nào.',
+    processesTitle: 'Công đoạn liên kết',
+    processesNone: 'Chưa liên kết công đoạn nào.',
+    goMapping: 'Sửa ở tab liên kết công đoạn',
+    processName: 'Công đoạn',
+    processCode: 'Mã công đoạn',
+    childCountValue: (count: number): string => `${String(count)} mã`,
   },
   dialog: {
     createCategoryTitle: (tab: string): string => `Thêm cấp lớn ${tab}`,
@@ -163,6 +193,7 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
     disposition: { REWORKABLE: 'Có thể làm lại', SCRAP: 'Hủy bỏ' },
     dispositionNone: 'Chưa chọn',
     referenceCount: (count: number): string => `${String(count)} bản ghi`,
+    processCount: (count: number): string => `${String(count)} công đoạn`,
     empty: '—',
     /** 그룹 머리글 — 대분류의 코드와 명칭을 함께 낸다. */
     groupHeader: (code: string, name: string): string => `${code} · ${name}`,

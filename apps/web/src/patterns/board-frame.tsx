@@ -17,7 +17,11 @@ interface BoardFrameBase {
    * 왼쪽(상세가 없으면 전체 폭) — 목록. 표가 구획 안에서 스크롤하고(머리줄 고정) 표 아래 쪽 이동은 바닥에 선다.
    * 두 구획이면 맨 위에 「이름 · 건수 · 목록 접기」 제목 줄이 선다(#350) — `count` 는 그 건수(조회 전이면 비운다).
    */
-  list: BoardFramePane & { count?: number };
+  list: BoardFramePane & {
+    count?: number;
+    /** 목록에 새 줄을 더하는 단추(`ListAddButton`) — 두 구획일 때 제목 줄 맨 오른쪽에 선다. */
+    action?: ReactNode;
+  };
 }
 
 /** 목록 | 상세 두 구획. */
@@ -123,7 +127,7 @@ export const BoardFrame = ({
           data-left-collapsed={split.collapsed ? 'true' : undefined}
         >
           <section className="pane po-board-pane" aria-label={list.label}>
-            <PaneListHead title={list.label} collapse={collapse} />
+            <PaneListHead title={list.label} collapse={collapse} action={list.action} />
             {list.content}
           </section>
 

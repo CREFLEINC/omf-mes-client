@@ -31,6 +31,27 @@ export const defectCauseCode = {
     noMatchDescription: '검색어를 줄이거나 초기화한 뒤 다시 찾으세요.',
     counts: (defects: number, processes: number): string =>
       `상세 불량코드 ${String(defects)}건 · 공정 ${String(processes)}건`,
+    /** 왼쪽 공정 목록 · 오른쪽 불량코드 체크 목록(입고 관리 짜임 · 2026-12-09) */
+    filterLabel: '공정 연결 조회 조건',
+    processSearchLabel: '공정',
+    processSearchPlaceholder: '공정 코드 · 공정명',
+    processListLabel: '공정 목록',
+    processName: '공정',
+    processCode: '공정 코드',
+    linkedColumn: '연결 불량코드',
+    linkedOf: (linked: number, total: number): string => `${String(linked)} / ${String(total)}`,
+    processNoMatchTitle: '조건에 맞는 공정이 없습니다',
+    detailLabel: '공정 상세',
+    pickTitle: '공정을 고르세요',
+    pickHint: '목록에서 고르면 연결할 불량코드가 표시됩니다.',
+    linkedHead: '연결',
+    codesTitle: '불량코드',
+    viewLabel: '연결 상태로 보기',
+    viewAll: '전체',
+    viewLinked: '연결됨',
+    viewUnlinked: '연결 안 됨',
+    groupLinked: (linked: number, total: number): string =>
+      `하위 ${String(total)}건 중 ${String(linked)}건 연결`,
   },
   actions: {
     addCategory: '대분류 추가',
@@ -71,6 +92,7 @@ export const defectCauseCode = {
     processNoneDescription: 'Routing 화면의 공정 마스터 탭에서 사용할 공정을 먼저 등록하세요.',
   },
   filters: {
+    label: '불량코드 조회 조건',
     defectSearchLabel: '불량코드 검색',
     defectSearchPlaceholder: '불량코드 또는 불량명을 입력하세요',
     usage: '사용 유무 선택',
@@ -122,6 +144,8 @@ export const defectCauseCode = {
     childCount: (count: number): string => `하위 코드 ${String(count)}건`,
     collapse: '하위 코드 접기',
     expand: '하위 코드 펼치기',
+    collapseAll: '전체 접기',
+    expandAll: '전체 펼치기',
   },
   /** 탭 줄 오른쪽 사용 여부 칩(사용자 지시 2026-10-29 · #209) */
   usage: {
@@ -139,6 +163,8 @@ export const defectCauseCode = {
     isActive: '사용 유무',
     /** 행 끝 동작 단추 열(사용 중지 · 재사용 · 수정). */
     manage: '관리',
+    /** 상세 코드에 연결된 공정 수(2026-12-09 — 늘 비어 있던 「공정」 칸 대신) */
+    linkedProcesses: '연결 공정',
   },
   /** 상세 카드(omf-all-around#209) — 제목 · 상태 칩 · 이름표 상자, 수정은 창에서. */
   detail: {
@@ -151,6 +177,13 @@ export const defectCauseCode = {
     /** 대분류 상세 아래 하위 코드 목록(#209) */
     childrenTitle: '하위 코드',
     childrenNone: '아직 등록된 하위 코드가 없습니다.',
+    /** 상세 코드의 연결 공정 표(읽기만 · 고치기는 공정 연결 탭) */
+    processesTitle: '연결 공정',
+    processesNone: '연결된 공정이 없습니다.',
+    goMapping: '공정 연결 탭에서 바꾸기',
+    processName: '공정',
+    processCode: '공정 코드',
+    childCountValue: (count: number): string => `${String(count)}건`,
   },
   /** 등록 · 수정 창(#209). 닫기는 「취소」로 한다. */
   dialog: {
@@ -174,6 +207,8 @@ export const defectCauseCode = {
     dispositionNone: '정하지 않음',
     /** 이 코드를 쓰는 기록 수 — 상세 조회에만 온다(#209) */
     referenceCount: (count: number): string => `${String(count)}건`,
+    /** 연결 공정 수 */
+    processCount: (count: number): string => `${String(count)}곳`,
     empty: '—',
     /** 그룹 머리글 — 대분류의 코드와 명칭을 함께 낸다. */
     groupHeader: (code: string, name: string): string => `${code} · ${name}`,

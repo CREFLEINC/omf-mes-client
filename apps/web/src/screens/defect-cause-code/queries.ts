@@ -206,3 +206,40 @@ export const useProcessLabels = (): ((processId: number | null | undefined) => s
     return byId.get(processId) ?? String(processId);
   };
 };
+
+/**
+ * 상세 코드마다 연결된 공정(2026-12-09 — 목록 「연결 공정」 열 · 상세 연결 공정 표). 공정 연결 탭과 같은 캐시 키라
+ * 두 탭이 요청을 나눠 쓰고, 연결을 바꾸면 함께 새로 받는다. 아직 못 받았으면 null.
+ */
+export const useLinkedProcesses = (
+  ids: readonly number[],
+): ReadonlyMap<number, readonly { processId: number; processName?: string }[] | null> => {
+  const { client } = useApiClient();
+
+  const results = useQueries({
+    queries: ids.map((id) => ({
+      queryKey: mappingKeys.row(id),
+      queryFn: () =>
+        runRequest(() =>
+          client.GET('/quality/defect-codes/{defectCodeId}/processes', {
+            params: { path: { defectCodeId: id } },
+          }),
+        ),
+    })),
+  });
+
+  return new Map(ids.map((id, index) => [id, results[index]?.data?.items ?? null]));
+};
+
+/** 공정 목록 전체 — 공정 연결 탭과 같은 캐시 키(끝까지 받는다). */
+export const useAllProcesses = () => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: mappingKeys.processes,
+    queryFn: () =>
+      fetchAllPages((page, size) =>
+        runRequest(() => client.GET('/mdm/processes', { params: { query: { page, size } } })),
+      ),
+  });
+};

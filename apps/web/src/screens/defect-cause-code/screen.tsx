@@ -1,12 +1,14 @@
-import { AlertBanner, Breadcrumb, PageHeader, useToast } from '@crefle/web-ui';
+import { AlertBanner, Breadcrumb, PageHeader, SkeletonText, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useMemo, useState } from 'react';
-import { Navigate, useSearchParams } from 'react-router';
+import { Navigate, useNavigate, useSearchParams } from 'react-router';
 
 import { useApiClient } from '../../patterns/api-context';
 import { SaveErrorBanner, codeLockMessage, useMasterWrite } from '../../patterns/master';
+import { BoardFrame } from '../../patterns/board-frame';
 import { PAGE_SIZES } from '../../patterns/page-nav';
-import { ListAddButton, useFitToViewport } from '../../patterns/po-board';
+import { ListAddButton } from '../../patterns/po-board';
+import { CodeDetailEmpty, CodeDetailPane, type LinkedProcess } from './code-detail-pane';
 import { CodeFilterBar } from './code-filter-bar';
 import { CodeFormPane } from './code-form-pane';
 import { CodeListPane } from './code-list-pane';
@@ -33,7 +35,9 @@ import {
   useCodeDetail,
   useCodeList,
   useCodeOptions,
+  useAllProcesses,
   useCodeReferenceCounts,
+  useLinkedProcesses,
   useProcessLabels,
 } from './queries';
 import { ProcessMappingPane } from './process-mapping-pane';
@@ -50,6 +54,7 @@ import { usePageHub } from '../../patterns/page-hub';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 
 const t = messages.defectCauseCode;
+const hub = messages.common.inspectionHub;
 
 /**
  * 코드 잠금 사유 — 다른 기록에서 쓰는 코드는 짧은 한 줄로(사용자 시안 · #209), 그 밖(ERP 수신 등)은 공용 문구 그대로.
@@ -74,8 +79,8 @@ interface CodeFormState {
 }
 
 /**
- * W-06-03 컨테이너. 불량 코드를 목록 하나로 그리고(오른쪽 상세 상자 · 줄 고르기는 걷었다 · 사용자 지시 #360),
- * 조회 조건을 주소에 둔다. 어느 코드를 다룰지는 주소(경로)가 정한다(#208).
+ * W-06-03 컨테이너. 입고 관리 짜임 — 위 조회 조건, 왼쪽 목록 | 오른쪽 상세(사용자 결정 2026-12-09, #360 의 목록 한 구획을 되돌림).
+ * 조회 조건과 고른 코드(`open`)를 주소에 둔다. 어느 코드를 다룰지는 주소(경로)가 정한다(#208).
  */
 const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -85,15 +90,9 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
   const tab = resolveTab(kind);
   const adapter = tab.adapter;
 
-  /* 목록이 화면 폭을 다 쓰고 창 바닥에서 멈춘다 — 표만 상자 안에서 구른다(#360). */
-  const { splitRef, aboveRef } = useFitToViewport();
-  /* 「수정」 창 — 행 끝 단추로 고른 코드의 값을 고친다(#209 · #360). 등록 창은 주소(`mode=create`)가 연다. */
+  const navigate = useNavigate();
+  /* 「수정」 창 — 상세 위 [수정]으로 고른 코드의 값을 고친다(#209). 등록 창은 주소(`mode=create`)가 연다. */
   const [isEditOpen, setIsEditOpen] = useState(false);
-  /*
-   * 행 끝 단추(수정 · 사용 중지/재사용)가 다루는 코드 — 상세(잠금 토큰 · 사용 여부)를 이 번호로 받는다.
-   * 줄 고르기를 걷었으므로 주소에 두지 않는다(#360).
-   */
-  const [targetId, setTargetId] = useState<number | null>(null);
 
   const filters = useMemo<CodeFilters>(
     () => ({
@@ -118,7 +117,11 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
   );
 
   const isCreateMode = searchParams.get('mode') === 'create';
-  const selectedId = isCreateMode ? null : targetId;
+  /* 고른 코드 — 목록 줄을 누르면 주소에 남는다(새로고침 · 공유가 같은 코드를 연다). 숫자가 아니면 버린다. */
+  const openParam = searchParams.get('open') ?? '';
+  const openId = /^\d+$/.test(openParam) ? Number(openParam) : null;
+  /* 수정 창이 다루는 코드 — 등록 중에는 없다. */
+  const selectedId = isCreateMode ? null : openId;
   /*
    * 「하위 코드 추가」(대분류 줄 끝 단추 · #360)는 `parent=<대분류 번호>` 로 연다 — 그 대분류가 상위 초기값이 된다.
    * 「대분류 추가」는 `as=category` 로 연다 — 상위 씨앗이 없다.
@@ -140,7 +143,8 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
 
   const selected = selectedId === null ? null : (byId.get(selectedId) ?? null);
 
-  const detail = useCodeDetail(adapter, selectedId);
+  /* 등록 창을 여는 동안에도 오른쪽 상세는 고른 코드를 그대로 보인다. */
+  const detail = useCodeDetail(adapter, openId);
 
   /*
    * 폼의 기준값 출처. 수정은 상세 응답 객체가, 등록은 「어느 탭에서 어느 상위로 여는가」가 정한다.
@@ -194,8 +198,8 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
       setLocalFieldErrors({});
 
       if (isCreateMode) {
-        // 등록하면 창을 닫는다 — 줄 고르기는 걷었다(#360).
-        updateParams({ mode: null, as: null, parent: null });
+        // 등록하면 창을 닫고 새 코드를 고른다 — 오른쪽 상세에 바로 선다.
+        updateParams({ mode: null, as: null, parent: null, open: String(saved.id) });
         toast.show({ variant: 'success', description: messages.common.created });
         return;
       }
@@ -208,14 +212,6 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
   });
 
   const [isDeactivateOpen, setIsDeactivateOpen] = useState(false);
-  /*
-   * 목록 행 끝 단추(수정 · 사용 중지/재사용 · #360) — 그 코드의 상세(잠금 토큰 · 사용 여부)를 받으면 창을 연다.
-   * 상세 없이 열면 사용 중지/재사용 판정과 잠금 토큰이 비어 저장이 실패한다.
-   */
-  const [pendingAction, setPendingAction] = useState<{
-    id: number;
-    kind: 'edit' | 'status';
-  } | null>(null);
   /* 확인 창이 사용 중지인지 재사용인지 — 고른 코드의 사용 여부가 정한다(#209). */
   const statusMode: 'deactivate' | 'activate' =
     detail.data?.code.isActive === false ? 'activate' : 'deactivate';
@@ -240,12 +236,6 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
       toast.show({ variant: 'success', description: messages.common.saved });
     },
   });
-
-  if (pendingAction !== null && detail.data?.code.id === pendingAction.id) {
-    setPendingAction(null);
-    if (pendingAction.kind === 'edit') setIsEditOpen(true);
-    else setIsDeactivateOpen(true);
-  }
 
   const updateParams = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(searchParams);
@@ -390,49 +380,86 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
       : 0;
   const deactivateChildCount = activeChildCount > 0 ? activeChildCount : null;
 
-  /* 「사용된 기록」 열 — 보이는 줄과 그 대분류 머리 줄의 상세를 읽는다(#360). */
+  /* 「사용된 기록」 열 — 보이는 줄과 그 대분류 머리 줄, 고른 코드의 상세를 읽는다(#360). */
   const referenceIds = useMemo(
     () => [
-      ...new Set(
-        rows.flatMap((row) => (row.parentId === null ? [row.id] : [row.id, row.parentId])),
-      ),
+      ...new Set([
+        ...rows.flatMap((row) => (row.parentId === null ? [row.id] : [row.id, row.parentId])),
+        ...(openId === null ? [] : [openId]),
+      ]),
     ],
-    [rows],
+    [rows, openId],
   );
   const referenceCounts = useCodeReferenceCounts(adapter, referenceIds);
 
-  /** 행 끝 단추 — 그 코드를 대상으로 정하고 상세를 받은 뒤 창을 연다. */
-  const startRowAction = (id: number, kind: 'edit' | 'status') => {
+  /* 오른쪽 상세에 설 코드 — 목록 줄이 있으면 바로, 다른 쪽에 있으면 상세 응답으로 그린다. */
+  const openCode = openId === null ? null : (byId.get(openId) ?? detail.data?.code ?? null);
+  const openChildren = useMemo(
+    () =>
+      openCode === null || !isCategory(openCode)
+        ? []
+        : options.items
+            .filter((item) => item.parentId === openCode.id && item.id !== openCode.id)
+            .sort((left, right) => left.code.localeCompare(right.code)),
+    [openCode, options.items],
+  );
+
+  /*
+   * 「연결 공정」 — 보이는 상세 줄 · 고른 대분류의 하위 · 고른 상세 코드의 연결 공정(공정 연결 탭과 같은 캐시).
+   * 대분류는 연결 대상이 아니라 읽지 않는다.
+   */
+  const linkedIds = useMemo(
+    () => [
+      ...new Set([
+        ...rows.filter((row) => !isCategory(row)).map((row) => row.id),
+        ...openChildren.map((child) => child.id),
+        ...(openCode === null || isCategory(openCode) ? [] : [openCode.id]),
+      ]),
+    ],
+    [rows, openChildren, openCode],
+  );
+  const linked = useLinkedProcesses(linkedIds);
+  const linkedCountOf = (id: number): number | null => linked.get(id)?.length ?? null;
+  const allProcesses = useAllProcesses();
+  const processById = useMemo(
+    () => new Map((allProcesses.data?.items ?? []).map((process) => [process.processId, process])),
+    [allProcesses.data],
+  );
+  const openLinkedProcesses: LinkedProcess[] | null =
+    openCode === null
+      ? null
+      : (linked.get(openCode.id)?.map((mapping) => {
+          const process = processById.get(mapping.processId);
+          return {
+            processId: mapping.processId,
+            processName: process?.processName ?? mapping.processName ?? String(mapping.processId),
+            processCode: process?.processCode ?? '',
+          };
+        }) ?? null);
+
+  /** 목록 줄을 고른다 — 열린 수정 창은 닫는다(다른 코드의 값이 남지 않게). */
+  const pickCode = (id: number | null): void => {
     setIsEditOpen(false);
-    if (kind === 'edit') {
-      write.reset();
-      setLocalFieldErrors({});
-    } else {
-      deactivateWrite.reset();
-    }
-    setPendingAction({ id, kind });
-    setTargetId(id);
+    write.reset();
+    setLocalFieldErrors({});
+    updateParams({ open: id === null ? null : String(id) });
+  };
+
+  /* 상세 위 [수정] · [사용 중지] — 상세 응답(잠금 토큰 · 사용 여부)을 받은 뒤에 누를 수 있다. */
+  const actionsReady = openId !== null && detail.data?.code.id === openId;
+  const openEditForm = (): void => {
+    write.reset();
+    setLocalFieldErrors({});
+    setIsEditOpen(true);
+  };
+  const openStatusConfirm = (): void => {
+    deactivateWrite.reset();
+    setIsDeactivateOpen(true);
   };
 
   const listTotal = list.data?.page.total;
   const codeListPane = (
     <CodeListPane
-      /* 목록 제목 줄 — 「불량코드 목록 N건」. 접을 상세가 없어 「목록 접기」는 걷었다(#360). */
-      head={
-        <div className="po-board-list-head">
-          <h2 className="pane-title">{t.panes.list(adapter.labels.tab)}</h2>
-          {listTotal !== undefined && (
-            <span className="po-board-list-count">{messages.common.paneList.count(listTotal)}</span>
-          )}
-          {/* 대분류 추가는 제목 줄 맨 오른쪽 「+ 대분류」(사용자 결정 2026-12-05). 상세 추가는 대분류 줄 끝 단추로 한다(#360). */}
-          <div className="po-board-list-action">
-            <ListAddButton
-              label={t.actions.addCategoryTarget}
-              onClick={() => openCreateForm({ as: 'category' })}
-            />
-          </div>
-        </div>
-      }
       adapter={adapter}
       rows={rows}
       byId={byId}
@@ -444,12 +471,11 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
       onChangePageSize={(size) =>
         updateParams({ page: null, size: size === 20 ? null : String(size) })
       }
-      processLabelOf={processLabelOf}
       referenceCountOf={(id) => referenceCounts.get(id) ?? null}
-      onEdit={(id) => startRowAction(id, 'edit')}
-      onToggleActive={(id) => startRowAction(id, 'status')}
-      /* 상세 카드의 「하위 코드 추가」를 대분류 줄 끝으로 옮겼다 — 그 대분류가 상위 초기값이 된다(#360). */
-      onAddChild={(id) => openCreateForm({ parent: String(id) })}
+      linkedProcessCountOf={linkedCountOf}
+      selectedId={openId}
+      onPick={(id) => pickCode(id)}
+      onUnpick={() => pickCode(null)}
       loadError={
         list.isError ? (
           <LoadErrorBanner error={list.error} onRetry={() => void list.refetch()} />
@@ -457,6 +483,44 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
       }
     />
   );
+
+  const detailPane = (): ReactNode => {
+    if (openId === null) return <CodeDetailEmpty />;
+    if (openCode === null) {
+      if (detail.isError)
+        return <LoadErrorBanner error={detail.error} onRetry={() => void detail.refetch()} />;
+      return (
+        <div role="status" aria-label={t.loading.codeDetail}>
+          <SkeletonText lines={4} />
+        </div>
+      );
+    }
+    return (
+      <>
+        {/* 상세(잠금 토큰)를 못 받으면 [수정] · [사용 중지]를 누를 수 없다 — 까닭을 알린다. */}
+        {detail.isError && (
+          <div className="banner-slot">
+            <LoadErrorBanner error={detail.error} onRetry={() => void detail.refetch()} />
+          </div>
+        )}
+        <CodeDetailPane
+          adapter={adapter}
+          code={openCode}
+          parent={openCode.parentId === null ? null : (byId.get(openCode.parentId) ?? null)}
+          children={openChildren}
+          referenceCountOf={(id) => referenceCounts.get(id) ?? null}
+          linkedProcessCountOf={linkedCountOf}
+          linkedProcesses={openLinkedProcesses}
+          actionsReady={actionsReady}
+          onEdit={openEditForm}
+          onToggleActive={openStatusConfirm}
+          onAddChild={() => openCreateForm({ parent: String(openCode.id) })}
+          onPickChild={(id) => pickCode(id)}
+          onGoMapping={() => void navigate(TAB_PATHS.mapping)}
+        />
+      </>
+    );
+  };
 
   const formTitle = (): string => {
     if (!isCreateMode) return t.dialog.editTitle(adapter.labels.tab);
@@ -514,37 +578,48 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
 
   return (
     <>
-      {/* 조회 조건 — 검사 기준 탭처럼 목록과 다른 카드에 둔다(#209). */}
-      <section
-        ref={aboveRef}
-        className="pane inspection-standard-search defect-cause-search"
-        role="search"
-      >
-        <CodeFilterBar
-          adapter={adapter}
-          appliedFilters={filters}
-          onApplyFilters={handleApplyFilters}
-          processLabelOf={processLabelOf}
-        />
-      </section>
-
-      {/*
-       * 줄 끝 단추로 받던 상세가 실패하면 알린다 — 상세 상자가 하던 실패 안내를 이어받는다(#360).
-       * 다시 시도로 받으면 기다리던 창이 그대로 열린다.
-       */}
-      {pendingAction !== null && detail.isError && (
-        <div className="banner-slot">
-          <LoadErrorBanner error={detail.error} onRetry={() => void detail.refetch()} />
-        </div>
-      )}
-
-      {/* 목록 하나 — 오른쪽 상세 상자 · 가운데 막대 · 높이 막대를 걷었다(사용자 지시 · #360). */}
-      <div
-        ref={splitRef}
-        className="po-board-split inspection-split inspection-standard-split defect-cause-split"
-      >
-        {codeListPane}
-      </div>
+      <BoardFrame
+        splitKey="omf-mes:defect-cause-code:split"
+        initialRatio={0.55}
+        splitter={{
+          label: hub.splitter,
+          collapseLabel: hub.listCollapse,
+          expandLabel: hub.listExpand,
+        }}
+        above={{
+          label: t.filters.label,
+          content: (
+            <div
+              className="pane po-board-filter inspection-standard-search defect-cause-search"
+              role="search"
+            >
+              <CodeFilterBar
+                adapter={adapter}
+                appliedFilters={filters}
+                onApplyFilters={handleApplyFilters}
+                processLabelOf={processLabelOf}
+              />
+            </div>
+          ),
+        }}
+        list={{
+          label: t.panes.list(adapter.labels.tab),
+          count: listTotal,
+          /* 대분류 추가는 제목 줄 맨 오른쪽 「+ 대분류」(사용자 결정 2026-12-05). 하위 코드 추가는 대분류 상세에서 한다. */
+          action: (
+            <ListAddButton
+              label={t.actions.addCategoryTarget}
+              onClick={() => openCreateForm({ as: 'category' })}
+            />
+          ),
+          content: codeListPane,
+        }}
+        detail={{
+          label: t.detail.title(adapter.labels.tab),
+          content: detailPane(),
+          openKey: openId === null ? null : String(openId),
+        }}
+      />
 
       {renderFormDialog()}
 
