@@ -40,13 +40,20 @@ export const popLocationLabelKeys = {
  * 고를 자리는 없다. 위치 쪽과 판단이 갈리는 점은 아래 `useLocations` 가 적는다.
  */
 /**
- * 창고를 고르는 차례 — 사내 창고를 앞에, 외부(외주처) 창고를 뒤에 두고 각 묶음 안은 코드순이다.
+ * 외주처 창고 — 외부 창고로 표시됐거나 코드가 OH 로 시작한다. 외부 표시가 꺼진 외주처 창고가 있어 코드도 함께
+ * 본다(PDA 재고 이동의 도착 창고 차례와 같은 기준 · 사용자 지시 2026-12-09).
+ */
+const isOutsideWarehouse = (warehouse: Warehouse): boolean =>
+  warehouse.isExternal || warehouse.warehouseCode.startsWith('OH');
+
+/**
+ * 창고를 고르는 차례 — 사내 창고를 앞에, 외주처 창고를 뒤에 두고 각 묶음 안은 코드순이다.
  * 코드순으로만 두면 외주처 창고(OH…)가 사내 창고보다 앞에 나왔다 — 선반 라벨은 대개 사내 창고의 것이다.
  */
 export const orderWarehouses = (warehouses: readonly Warehouse[]): Warehouse[] =>
   [...warehouses].sort(
     (left, right) =>
-      Number(left.isExternal) - Number(right.isExternal) ||
+      Number(isOutsideWarehouse(left)) - Number(isOutsideWarehouse(right)) ||
       left.warehouseCode.localeCompare(right.warehouseCode),
   );
 
