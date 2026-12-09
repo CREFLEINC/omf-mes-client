@@ -147,27 +147,45 @@ const pickCode = async (
 
 /** 대분류 줄이 묶음 머리다(#209) — 그 코드 글자가 머리 칸(접기 단추 옆)에 있는가. */
 const isHeadRow = (code: string): boolean =>
-  screen.getByText(code).closest('.defect-cause-tree-head') !== null;
+  screen.getByText(code, { selector: '.defect-cause-open' }).closest('.defect-cause-tree-head') !==
+  null;
+
+const LIST_REGION = '불량코드 목록';
+const DETAIL_REGION = '불량코드 상세';
 
 /**
  * 그 코드 줄(목록 표의 tr). 목록을 받은 뒤에 찾는다.
- * 이미 3계층인 기존 데이터는 가운데 코드가 가지 줄 · 머리 줄 두 번 서므로 첫 줄을 쓴다(두 줄의 단추는 같은 코드를 부른다).
+ * 이미 3계층인 기존 데이터는 가운데 코드가 가지 줄 · 머리 줄 두 번 서므로 첫 줄을 쓴다.
  */
 const findRow = async (code: string): Promise<HTMLElement> => {
-  const [cell] = await screen.findAllByText(code, { selector: '.defect-cause-open' });
+  const list = await screen.findByRole('region', { name: LIST_REGION });
+  const [cell] = await within(list).findAllByText(code, { selector: '.defect-cause-open' });
   const row = cell?.closest('tr') ?? null;
   if (row === null) throw new Error(`${code} 줄이 없습니다.`);
   return row;
 };
 
-/**
- * 그 코드 줄 끝의 동작 단추 — 수정 · 사용 중지 · 재사용 · 하위 코드 추가(#360).
- * 줄 고르기 · 상세 상자는 걷었다 — 창은 단추를 누른 뒤 상세 · 잠금 토큰을 받으면 열린다.
- */
-const findRowButton = async (code: string, name: string): Promise<HTMLElement> =>
-  within(await findRow(code)).getByRole('button', { name });
+/** 그 코드 줄을 골라 오른쪽 상세에 세운다(입고 관리 짜임 · 2026-12-09). 이미 골랐으면 그대로 둔다(다시 누르면 풀린다). */
+const pickRow = async (code: string): Promise<void> => {
+  const row = await findRow(code);
+  const pick = within(row).getByRole('button', { name: code });
+  if (pick.getAttribute('aria-current') === 'true') return;
+  await userEvent.setup().click(pick);
+};
 
-/** 고치기는 줄 끝 「수정」 창에서 한다(#209 · #360) — 수정 흐름 시험은 먼저 창을 연다. */
+/**
+ * 고른 코드 상세 위의 동작 단추 — 수정 · 사용 중지 · 재사용 · 하위 코드 추가(2026-12-09, 줄 끝에서 옮김).
+ * 수정 · 사용 중지 · 재사용은 상세(잠금 토큰)를 받은 뒤에 눌린다 — 눌릴 때까지 기다린다.
+ */
+const findRowButton = async (code: string, name: string): Promise<HTMLElement> => {
+  await pickRow(code);
+  const detail = await screen.findByRole('region', { name: DETAIL_REGION });
+  const button = await within(detail).findByRole('button', { name });
+  await waitFor(() => expect(button).toBeEnabled());
+  return button;
+};
+
+/** 고치기는 상세 위 「수정」 창에서 한다 — 수정 흐름 시험은 먼저 창을 연다. */
 const openEdit = async (code: string): Promise<void> => {
   await userEvent.setup().click(await findRowButton(code, '수정'));
 };
@@ -392,38 +410,63 @@ describe('DefectCauseCodeScreen — 2계층 표시', () => {
   });
 
   /* 줄을 눌러 상세를 여는 동작은 걷었다(사용자 지시 · #360) — 코드 · 줄을 눌러도 주소 · 창 · 요청이 그대로다. */
-  it('줄을 눌러도 아무 일이 없다 — 고르기 · 주소 선택값 · 상세 상자가 없다(#360)', async () => {
+  it('줄을 누르면 주소에 고른 코드가 남고 오른쪽 상세에 격자 표가 선다 — 다시 누르면 풀린다(2026-12-09)', async () => {
     const { user } = renderScreen([
       defectOptionsRoute(),
       defectListRoute(),
       defectDetailRoute(defectCodeFixtures[1]),
     ]);
-    const before = currentLocation();
 
-    await user.click(await screen.findByText('DF-11'));
     await user.click(within(await findRow('DF-11')).getByText('스크래치'));
 
-    expect(screen.queryByRole('button', { name: 'DF-11' })).not.toBeInTheDocument();
-    expect(currentLocation()).toBe(before);
-    expect(document.querySelector('[aria-current="true"]')).toBeNull();
+    expect(currentLocation()).toContain('open=1002');
+    const detail = screen.getByRole('region', { name: '불량코드 상세' });
+    expect(within(detail).getByText('상위 대분류')).toBeInTheDocument();
+    expect(await within(detail).findByText('DF-10 · 외관')).toBeInTheDocument();
+    expect(within(detail).getByText('연결 공정')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: '불량코드 상세' })).not.toBeInTheDocument();
+
+    await user.click(within(await findRow('DF-11')).getByText('스크래치'));
+
+    expect(currentLocation()).not.toContain('open=');
+    expect(await screen.findByText('코드를 선택하세요')).toBeInTheDocument();
   });
 
-  it('목록만 화면 폭을 다 쓴다 — 상세 상자 · 폭/높이 막대 · 목록 접기가 없다(#360)', async () => {
+  it('목록 | 상세 두 구획 — 고르기 전에는 상세에 안내가 서고, 목록 접기가 있다(2026-12-09)', async () => {
     renderScreen([defectListRoute()]);
     await screen.findByText('DF-10');
 
-    const split = document.querySelector('.defect-cause-split');
-    expect(split?.children).toHaveLength(1);
-    expect(screen.getByRole('region', { name: '불량코드 목록' }).parentElement).toBe(split);
-    expect(screen.queryByText('코드를 선택하세요')).not.toBeInTheDocument();
-    expect(document.querySelector('.po-board-gutter, .inspection-height-splitter')).toBeNull();
+    expect(screen.getByRole('region', { name: '불량코드 목록' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '불량코드 상세' })).toBeInTheDocument();
+    expect(screen.getByText('코드를 선택하세요')).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: messages.common.inspectionHub.listCollapse }),
-    ).not.toBeInTheDocument();
-    // 목록 제목 줄의 이름 · 건수는 남는다.
+      screen.getAllByRole('button', { name: messages.common.inspectionHub.listCollapse }).length,
+    ).toBeGreaterThan(0);
     expect(screen.getByRole('heading', { name: '불량코드 목록' })).toBeInTheDocument();
+  });
+
+  it('목록에는 한국어명 · 베트남어명 · 관리 칸이 없고 연결 공정 수를 낸다(2026-12-09)', async () => {
+    renderScreen([
+      {
+        match: (request) => isGet(request, '/quality/defect-codes/1002/processes'),
+        respond: () =>
+          jsonResponse({
+            items: [
+              { defectCodeId: 1002, processId: 1, processName: '사출' },
+              { defectCodeId: 1002, processId: 2, processName: '조립' },
+            ],
+          }),
+      },
+      defectListRoute(),
+    ]);
+    const list = await screen.findByRole('region', { name: '불량코드 목록' });
+    await within(list).findByText('DF-11');
+
+    expect(within(list).queryByRole('columnheader', { name: '한국어명' })).toBeNull();
+    expect(within(list).queryByRole('columnheader', { name: '베트남어명' })).toBeNull();
+    expect(within(list).queryByRole('columnheader', { name: '관리' })).toBeNull();
+    expect(within(list).getByRole('columnheader', { name: '연결 공정' })).toBeInTheDocument();
+    expect(await within(await findRow('DF-11')).findByText('2곳')).toBeInTheDocument();
   });
 });
 
@@ -503,23 +546,23 @@ describe('DefectCauseCodeScreen — 등록 폼 열기', () => {
     });
   });
 
-  it('하위 코드 추가는 조회 카드에 없고, 사용 중인 대분류 줄 끝에만 선다(#360)', async () => {
-    renderScreen([defectListRoute(activeDefectFixtures)]);
+  it('하위 코드 추가는 조회 카드에 없고, 사용 중인 대분류 상세에만 선다(2026-12-09)', async () => {
+    renderScreen([defectOptionsRoute(), defectListRoute(activeDefectFixtures)]);
     await screen.findByText('DF-10');
 
     const search = screen.getByRole('search');
     expect(within(search).queryByRole('button', { name: '하위 코드 추가' })).toBeNull();
-    expect(
-      within(await findRow('DF-10')).getByRole('button', { name: '하위 코드 추가' }),
-    ).toBeInTheDocument();
+    expect(await findRowButton('DF-10', '하위 코드 추가')).toBeInTheDocument();
   });
 
-  it('상세 코드 줄에는 하위 코드 추가가 없다 — 3계층이 된다', async () => {
+  it('상세 코드 상세에는 하위 코드 추가가 없다 — 3계층이 된다', async () => {
     renderScreen([defectOptionsRoute(), defectListRoute(activeDefectFixtures)]);
 
-    expect(
-      within(await findRow('DF-11')).queryByRole('button', { name: '하위 코드 추가' }),
-    ).not.toBeInTheDocument();
+    await pickRow('DF-11');
+
+    const detail = await screen.findByRole('region', { name: '불량코드 상세' });
+    expect(await within(detail).findByText('연결 공정')).toBeInTheDocument();
+    expect(within(detail).queryByRole('button', { name: '하위 코드 추가' })).toBeNull();
   });
 
   it('주소의 공정 값이 숫자가 아니면 조건에서 뺀다(#209 버그 수정)', async () => {
@@ -533,7 +576,7 @@ describe('DefectCauseCodeScreen — 등록 폼 열기', () => {
     ).toBe(true);
   });
 
-  it('대분류 줄 끝 「하위 코드 추가」를 누르면 상위가 그 대분류로 채워진 폼이 열린다(#360)', async () => {
+  it('대분류 상세의 「하위 코드 추가」를 누르면 상위가 그 대분류로 채워진 폼이 열린다(2026-12-09)', async () => {
     const { user } = renderScreen([defectOptionsRoute(), defectListRoute(activeDefectFixtures)]);
 
     await user.click(await findRowButton('DF-10', '하위 코드 추가'));
@@ -819,7 +862,7 @@ const editFlowRoutes = (...extra: StubRoute[]): StubRoute[] => [
 
 describe('DefectCauseCodeScreen — 상세 조회', () => {
   /* 목록 「사용된 기록」 열은 보이는 줄의 상세를 읽어 채운다(#360) — 고르기 전에도 읽지만 상세 카드는 열지 않는다. */
-  it('고르기 전에는 상세 카드를 열지 않고, 목록 「사용된 기록」에 건수를 낸다(#360)', async () => {
+  it('고르기 전에도 목록 「사용된 기록」에 건수를 낸다(#360)', async () => {
     const { requests } = renderScreen([
       defectListRoute(activeDefectFixtures),
       defectDetailRoute(defectCodeFixtures[1], { ...DEFAULT_EDITABILITY, referenceCount: 4 }),
@@ -832,7 +875,7 @@ describe('DefectCauseCodeScreen — 상세 조회', () => {
     expect(requestsTo(requests, `${DEFECT_LIST_PATH}/1002`)).toHaveLength(1);
   });
 
-  it('줄 끝 「수정」을 누르면 그 코드의 상세를 받은 뒤 수정 창을 연다 — 주소에 선택값을 남기지 않는다(#360)', async () => {
+  it('상세 위 「수정」을 누르면 그 코드의 값이 채워진 수정 창을 연다(2026-12-09)', async () => {
     const { requests, user } = renderScreen(
       editFlowRoutes(defectDetailRoute(defectCodeFixtures[1])),
     );
@@ -842,7 +885,6 @@ describe('DefectCauseCodeScreen — 상세 조회', () => {
     expect(await screen.findByLabelText('불량코드')).toHaveValue('DF-11');
     expect(screen.getByLabelText('불량명')).toHaveValue('스크래치');
     expect(screen.getByRole('dialog', { name: '불량코드 수정' })).toBeInTheDocument();
-    expect(currentLocation()).not.toContain('sel=');
     expect(requestsTo(requests, `${DEFECT_LIST_PATH}/1002`).length).toBeGreaterThan(0);
   });
 
@@ -878,8 +920,8 @@ describe('DefectCauseCodeScreen — 상세 조회', () => {
   });
 
   /* 상세 상자를 걷어도 실패는 알린다(#360) — 줄 끝 단추로 받던 상세가 실패하면 목록 위에 배너를 낸다. */
-  it('줄 끝 「수정」의 상세 조회에 실패하면 창 대신 오류 배너와 다시 시도가 뜬다', async () => {
-    const { user } = renderScreen(
+  it('상세 조회에 실패하면 상세에 오류 배너와 다시 시도가 서고 수정을 누를 수 없다', async () => {
+    renderScreen(
       editFlowRoutes({
         match: (request) => isGet(request, `${DEFECT_LIST_PATH}/1001`),
         // 서버가 빈 message를 주는 일이 실제로 있다.
@@ -887,14 +929,13 @@ describe('DefectCauseCodeScreen — 상세 조회', () => {
       }),
     );
 
-    await user.click(await findRowButton('DF-10', '수정'));
+    await pickRow('DF-10');
 
-    expect(await screen.findByText('목록을 불러오지 못했습니다')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
-    expect(
-      screen.getByText('잠시 뒤 재시도하세요. 지속적인 요청 불가 시 담당자에게 문의하세요.'),
-    ).toBeInTheDocument();
-    expect(screen.queryByLabelText('불량코드')).not.toBeInTheDocument();
+    const detail = await screen.findByRole('region', { name: '불량코드 상세' });
+    expect(await within(detail).findByText('목록을 불러오지 못했습니다')).toBeInTheDocument();
+    expect(within(detail).getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
+    expect(within(detail).getByRole('button', { name: '수정' })).toBeDisabled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
 
@@ -1528,10 +1569,9 @@ describe('DefectCauseCodeScreen — 사용 중지', () => {
       '?inactive=1',
     );
 
-    const restore = await findRowButton('DF-90', '재사용');
-    expect(
-      within(restore.closest('tr')!).queryByRole('button', { name: '사용 중지' }),
-    ).not.toBeInTheDocument();
+    await findRowButton('DF-90', '재사용');
+    const detail = screen.getByRole('region', { name: '불량코드 상세' });
+    expect(within(detail).queryByRole('button', { name: '사용 중지' })).not.toBeInTheDocument();
   });
 
   it('미사용 코드는 재사용 확인 뒤 :activate 를 잠금 토큰과 함께 보낸다(#209)', async () => {

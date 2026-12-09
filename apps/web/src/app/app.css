@@ -527,11 +527,11 @@ dialog.inspection-standard-plan-edit-dialog
  * 공용 표 규칙(`.inspection-queue-table table th:first-child:nth-child(n):nth-child(n)` — 첫 칸 여백을 다른 칸과 같게)보다
  * 무거워야 왼쪽 여백이 선다. 자리(첫 칸 · 끝 칸) 기준이라 열을 옮겨도 양쪽 끝 여백은 그대로다.
  */
-.inspection-queue-table.defect-cause-rows table :is(th, td):first-child:nth-child(n):nth-child(n) {
+.defect-cause-rows table :is(th, td):first-child:nth-child(n):nth-child(n) {
   padding-inline-start: var(--space-6);
 }
 
-.inspection-queue-table.defect-cause-rows table :is(th, td):last-child:nth-child(n):nth-child(n) {
+.defect-cause-rows table :is(th, td):last-child:nth-child(n):nth-child(n) {
   padding-inline-end: var(--space-6);
 }
 
@@ -544,7 +544,7 @@ dialog.inspection-standard-plan-edit-dialog
  * 불량·원인코드 표의 대분류 · 상세 관계(사용자 지시 · #209) — 대분류 줄이 묶음 머리(접기 단추 · 굵은 코드 ·
  * 「하위 코드 N건」), 상세 줄은 왼쪽 선으로 대분류에 잇는다. 선은 칸(td) 기준으로 그어 줄 사이가 끊기지 않는다.
  */
-.inspection-queue-table.defect-cause-rows tbody tr:has(.defect-cause-tree-head) > td {
+.defect-cause-rows tbody tr:has(.defect-cause-tree-head) > td {
   background: var(--surface-container);
 }
 
@@ -602,7 +602,7 @@ dialog.inspection-standard-plan-edit-dialog
   color: var(--on-surface-muted);
 }
 
-.inspection-queue-table.defect-cause-rows td:has(> .defect-cause-tree-child) {
+.defect-cause-rows td:has(.defect-cause-tree-child) {
   position: relative;
 }
 
@@ -818,6 +818,52 @@ dialog.inspection-standard-plan-edit-dialog
   min-width: 10rem;
 }
 
+/* 상세 — 위 [사용 중지] [수정], 격자 표, 딸린 표(하위 코드 · 연결 공정 · 불량코드 체크 목록). */
+.defect-cause-detail {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.defect-cause-detail-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.defect-cause-section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.defect-cause-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+}
+
+.defect-cause-section-title {
+  margin: 0;
+  font: var(--type-title-sm);
+}
+
+.defect-cause-section-count {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+
+.defect-cause-section-action {
+  margin-left: auto;
+}
+
+/* 공정 연결 조회 줄 — 공정 검색 칸은 안내 글이 읽히는 만큼만. */
+.inspection-standard-search.defect-cause-search .filter-bar > .defect-mapping-process-field {
+  flex: 0 1 14rem;
+  min-width: 10rem;
+}
+
 .defect-cause-head-actions {
   display: flex;
   flex-wrap: wrap;
@@ -834,17 +880,9 @@ dialog.inspection-standard-plan-edit-dialog
 }
 
 /*
- * 불량코드 — 오른쪽 상세 상자와 줄 고르기를 걷었다(사용자 지시 · #360). 목록이 화면 폭을 다 쓰고,
- * 줄은 누르는 자리가 아니라 손가락 커서를 걷는다. 코드는 단추가 아닌 글자라 칸 안에서 말줄임한다.
+ * 불량코드 · 공정 연결 — 입고 관리 짜임(왼쪽 목록 | 오른쪽 상세 · 사용자 결정 2026-12-09).
+ * 코드는 칸 안에서 말줄임한다.
  */
-.po-board-split.defect-cause-split {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.inspection-standard-plan-rows.defect-cause-rows tbody tr {
-  cursor: default;
-}
-
 .defect-cause-rows .defect-cause-open {
   display: block;
   max-width: 100%;

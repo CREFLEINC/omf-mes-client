@@ -29,15 +29,15 @@ const renderPane = (overrides: Partial<CodeListPaneProps> = {}) => {
     isLoading: false,
     appliedFilters: NO_FILTERS,
     onApplyFilters: vi.fn(),
-    processLabelOf: (processId) => (processId === 7001 ? 'P-10 · 조립' : null),
     pageMeta: { page: 1, size: 20, total: orderedRows.length },
     onChangePage: vi.fn(),
     onChangePageSize: vi.fn(),
     loadError: null,
     referenceCountOf: () => null,
-    onEdit: vi.fn(),
-    onToggleActive: vi.fn(),
-    onAddChild: vi.fn(),
+    linkedProcessCountOf: () => null,
+    selectedId: null,
+    onPick: vi.fn(),
+    onUnpick: vi.fn(),
     ...overrides,
   };
 
@@ -117,11 +117,26 @@ describe('CodeListPane — 2계층 표시', () => {
     );
   });
 
-  it('코드와 줄은 누르는 자리가 아니다 — 단추로 그리지 않는다(#360)', () => {
-    renderPane();
+  it('줄을 누르면 그 코드를 고르고, 고른 줄을 다시 누르면 고르기를 푼다(2026-12-09)', async () => {
+    const { props, user } = renderPane({ selectedId: 1003 });
 
-    expect(screen.queryByRole('button', { name: 'DF-11' })).not.toBeInTheDocument();
-    expect(document.querySelector('[aria-current]')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'DF-11' }));
+    expect(props.onPick).toHaveBeenCalledWith(1002);
+
+    expect(screen.getByRole('button', { name: 'DF-12' })).toHaveAttribute('aria-current', 'true');
+    await user.click(screen.getByRole('button', { name: 'DF-12' }));
+    expect(props.onUnpick).toHaveBeenCalled();
+  });
+
+  it('대분류 줄도 고를 수 있다 — 접기 단추는 고르지 않는다', async () => {
+    const { props, user } = renderPane();
+
+    await user.click(screen.getByRole('button', { name: 'DF-10' }));
+    expect(props.onPick).toHaveBeenCalledWith(1001);
+
+    const [fold] = screen.getAllByRole('button', { name: '하위 코드 접기' });
+    await user.click(fold!);
+    expect(props.onPick).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -164,13 +179,9 @@ describe('CodeListPane — 상태별 표시', () => {
     });
 
     expect(screen.getByText('조건에 맞는 결과가 없습니다')).toBeInTheDocument();
-    // 빈 안내는 표 밖에 선다(#209) — 좁은 화면에서 넓은 표 가운데에 서서 잘리지 않게. 목록 구획 안의 것을 고른다.
+    // 빈 안내는 표 밖에 선다(#209) — 좁은 화면에서 넓은 표 가운데에 서서 잘리지 않게.
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    await user.click(
-      within(screen.getByRole('region', { name: '불량코드 목록' })).getByRole('button', {
-        name: '초기화',
-      }),
-    );
+    await user.click(screen.getByRole('button', { name: '초기화' }));
 
     expect(props.onApplyFilters).toHaveBeenCalledWith({
       q: '',
@@ -184,7 +195,7 @@ describe('CodeListPane — 상태별 표시', () => {
   });
 });
 
-describe('CodeListPane — 표에 싣는 값 (#209)', () => {
+describe('CodeListPane — 표에 싣는 값 (2026-12-09)', () => {
   const rich: HierarchyCode[] = [
     {
       id: 6001,
@@ -194,21 +205,35 @@ describe('CodeListPane — 표에 싣는 값 (#209)', () => {
       isActive: true,
       nameKo: '외관 한글',
       nameVi: 'Ngoại quan',
-      processId: 7001,
       dispositionTypeCode: 'REWORKABLE',
+    },
+    {
+      id: 6002,
+      code: 'DF-51',
+      name: '긁힘',
+      parentId: 6001,
+      isActive: true,
+      nameVi: 'Xước',
+      dispositionTypeCode: null,
     },
   ];
 
-  it('불량코드 표는 한국어명 · 베트남어명 · 처분 유형 · 공정을 함께 낸다', () => {
-    renderPane({ rows: rich, byId: indexById(rich) });
+  it('한국어명 · 베트남어명은 싣지 않고, 처분 유형 · 상세 코드의 연결 공정 수를 낸다', () => {
+    renderPane({
+      rows: rich,
+      byId: indexById(rich),
+      linkedProcessCountOf: (id) => (id === 6002 ? 2 : 9),
+    });
 
-    for (const header of ['한국어명', '베트남어명', '처분 유형', '공정']) {
-      expect(screen.getByRole('columnheader', { name: header })).toBeInTheDocument();
-    }
-    expect(screen.getByText('외관 한글')).toBeInTheDocument();
-    expect(screen.getByText('Ngoại quan')).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: '한국어명' })).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: '베트남어명' })).toBeNull();
+    expect(screen.queryByText('Ngoại quan')).toBeNull();
+    expect(screen.getByRole('columnheader', { name: '처분 유형' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: '연결 공정' })).toBeInTheDocument();
     expect(screen.getByText('재작업 가능')).toBeInTheDocument();
-    expect(screen.getByText('P-10 · 조립')).toBeInTheDocument();
+    expect(screen.getByText('2곳')).toBeInTheDocument();
+    // 대분류 줄은 연결 대상이 아니라 칸을 비운다.
+    expect(screen.queryByText('9곳')).toBeNull();
   });
 });
 
@@ -231,8 +256,7 @@ describe('CodeListPane — 조회 조건', () => {
   });
 });
 
-/* 상세 카드에 있던 사용된 기록 · 사용 중지/재사용 · 수정을 목록 줄로 옮겼다(#360). */
-describe('CodeListPane — 행 끝 동작 · 사용된 기록 (#360)', () => {
+describe('CodeListPane — 사용된 기록 (#360)', () => {
   const rowOf = (code: string): HTMLElement => {
     const row = screen.getByText(code).closest('tr');
     if (row === null) throw new Error(`${code} 줄이 없습니다.`);
@@ -246,51 +270,12 @@ describe('CodeListPane — 행 끝 동작 · 사용된 기록 (#360)', () => {
     expect(within(rowOf('DF-12')).queryByText(/건$/)).not.toBeInTheDocument();
   });
 
-  it('사용 중인 줄의 사용 중지 · 수정은 그 코드로 부른다', async () => {
-    const { props, user } = renderPane();
-
-    await user.click(within(rowOf('DF-11')).getByRole('button', { name: '사용 중지' }));
-    await user.click(within(rowOf('DF-11')).getByRole('button', { name: '수정' }));
-
-    expect(props.onToggleActive).toHaveBeenCalledWith(1002);
-    expect(props.onEdit).toHaveBeenCalledWith(1002);
-  });
-
-  it('사용 중인 대분류 줄에만 하위 코드 추가를 내고, 그 대분류로 부른다(상세 카드에서 옮겨 옴)', async () => {
-    const { props, user } = renderPane();
-
-    expect(within(rowOf('DF-11')).queryByRole('button', { name: '하위 코드 추가' })).toBeNull();
-    // 미사용 대분류에는 내지 않는다(#209).
-    expect(within(rowOf('DF-90')).queryByRole('button', { name: '하위 코드 추가' })).toBeNull();
-    await user.click(within(rowOf('DF-10')).getByRole('button', { name: '하위 코드 추가' }));
-
-    expect(props.onAddChild).toHaveBeenCalledWith(1001);
-  });
-
-  it('사용 중지 · 재사용 · 수정 단추에 아이콘이 붙는다(#360)', () => {
+  it('줄 끝 동작 단추(수정 · 사용 중지 · 하위 코드 추가)는 목록에 없다 — 상세 위로 옮겼다(2026-12-09)', () => {
     renderPane();
 
-    for (const [code, name, icon] of [
-      ['DF-11', '사용 중지', 'block'],
-      ['DF-90', '재사용', 'restart_alt'],
-      ['DF-11', '수정', 'edit'],
-    ] as const) {
-      const button = within(rowOf(code)).getByRole('button', { name });
-      // 세 단추의 아이콘은 같은 크기다.
-      const glyph = button.querySelector<HTMLElement>('[aria-hidden="true"]');
-      expect(glyph).toHaveTextContent(icon);
-      expect(glyph).toHaveStyle({ fontSize: '16px' });
+    for (const name of ['수정', '사용 중지', '재사용', '하위 코드 추가']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     }
-  });
-
-  it('미사용 줄은 사용 중지 자리에 재사용을 낸다', async () => {
-    const { props, user } = renderPane();
-
-    const inactive = rowOf('DF-90');
-    expect(within(inactive).queryByRole('button', { name: '사용 중지' })).not.toBeInTheDocument();
-    await user.click(within(inactive).getByRole('button', { name: '재사용' }));
-
-    expect(props.onToggleActive).toHaveBeenCalledWith(1006);
   });
 });
 
