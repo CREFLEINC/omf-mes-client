@@ -127,7 +127,7 @@ export const FindByWorkOrder = ({
                   }}
                 >
                   <span className="mreturn__wo-head">
-                    <b className="mreturn__code">{workOrder.workOrderNo}</b>
+                    <span className="mreturn__wo-no">{workOrder.workOrderNo}</span>
                     {workOrder.unprintedLotCount > 0 ? (
                       <span className="mreturn__chip mreturn__chip--info">
                         {t.findByWo.unprintedShort(workOrder.unprintedLotCount)}
@@ -148,7 +148,7 @@ export const FindByWorkOrder = ({
       ) : (
         <>
           <p className="mreturn__wo-picked">
-            <b className="mreturn__code">{picked.workOrderNo}</b>
+            <span className="mreturn__wo-no">{picked.workOrderNo}</span>
             {picked.finalized ? (
               <span className="mreturn__chip mreturn__chip--warn">{t.findByWo.finalized}</span>
             ) : null}

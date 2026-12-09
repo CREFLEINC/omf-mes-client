@@ -184,5 +184,8 @@ export const materialReturn = {
     /** 서버에 닿았지만 위치를 읽지 못했을 때 붙이는 다음 할 일. */
     locationLookupCaution: '「적치 대기로 받기」로 받을 수 있습니다.',
     stepCard: (step: string) => `${step} 다시 하기`,
+    /** 끝난 한 건의 이름표. */
+    itemName: '품목명',
+    doneFields: { item: '품목', lot: 'LOT', qty: '수량', location: '위치' },
   },
 };

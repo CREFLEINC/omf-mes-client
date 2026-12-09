@@ -1,8 +1,11 @@
-import { AlertBanner, IconButton, TextField } from '@crefle/web-ui';
+import { AlertBanner, Icon, IconButton, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useRef, useState } from 'react';
 
 import { useBackStep } from '../../patterns/back-step';
+import { FitName } from '../../patterns/fit-name';
+import { ResultHead } from '../../patterns/result-head';
+import { TaskHeader } from '../../patterns/task-header';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
@@ -66,7 +69,8 @@ type LocationError =
  * 위치를 스캔하면 입고와 적치가 한 번에 끝나고, 「적치 대기로 받기」는 출고 생산창고 적치 대기로 들어가 적치 지시가
  * 생긴다(「적치·입고 완료」에서 옮긴다 · 2026-11-28 사용자 결정).
  *
- * ⭐ 단계 막대 세 칸, 지난 단계는 카드로 접혀 남고 누르면 그 단계로 돌아간다.
+ * ⭐ LOT 을 읽으면 작업 카드(품목 · LOT · 반납 가능, 단계 세 칸)가 위에 남는다 — 다른 PDA 화면과 같은 짜임(PDA 최근
+ *    화면 정돈 2026-12-10). 앞 단계는 뒤로 가기 · 카드의 [LOT 다시 하기]로 돌아간다.
  * ⭐ 귀속 W/O 는 그리지 않는다(FR-013). 거절 문구는 오류 코드로 단말 언어 문구를 꺼낸다(모르는 코드만 서버 문구).
  * ⭐ 위치 코드는 공장의 생산창고 어디서든 찾는다 — 출고 생산창고가 아니어도 받고, 그 창고 이름을 카드에 함께 보인다
  *    (2026-11-28 사용자 결정 · 반납 전용 위치 조회). 생산창고 위치가 아니면 받지 않는다.
@@ -305,70 +309,44 @@ export const MaterialReturnScreen = () => {
             : failureText(locationError.cause, t.pda.locationLookupFailed, {
                 caution: t.pda.locationLookupCaution,
               });
-  const stepIndex = step === 'lot' ? 1 : step === 'qty' ? 2 : 3;
 
   return (
-    <div className={padOpen && step === 'qty' ? 'mreturn docked-pad-open' : 'mreturn'}>
-      <ol className="mreturn__bar" aria-label={t.pda.title}>
-        {[t.pda.steps.lot, t.pda.steps.qty, t.pda.steps.location].map((name, index) => (
-          <li
-            key={name}
-            className={
-              index + 1 < stepIndex || step === 'done'
-                ? 'mreturn__bar-cell is-done'
-                : index + 1 === stepIndex
-                  ? 'mreturn__bar-cell is-on'
-                  : 'mreturn__bar-cell'
-            }
-            aria-current={index + 1 === stepIndex && step !== 'done' ? 'step' : undefined}
-          >
-            {name}
-          </li>
-        ))}
-      </ol>
-
-      {/* 지난 단계 — 카드로 접혀 남고, 누르면 그 단계로 돌아간다(완료 뒤에는 「다음 LOT」으로만). */}
+    <div
+      className={
+        padOpen && step === 'qty'
+          ? 'mreturn with-bottom-action-bar docked-pad-open'
+          : 'mreturn with-bottom-action-bar'
+      }
+    >
       {lot !== null && step !== 'lot' && step !== 'done' ? (
-        <button
-          type="button"
-          className="mreturn__card"
-          aria-label={t.pda.stepCard(t.pda.steps.lot)}
-          disabled={busy}
-          onClick={() => {
-            backTo('lot');
+        <TaskHeader
+          fields={[
+            { label: t.pda.doneFields.item, value: lot.itemCode, strong: true },
+            { label: t.pda.itemName, value: lot.itemName, caption: true },
+            step === 'location' && qty !== null
+              ? { label: t.pda.qty, value: qtyText(qty, lot.uomCode) }
+              : { label: t.pda.returnable, value: qtyText(lot.returnableQty, lot.uomCode) },
+          ]}
+          step={{ index: step === 'qty' ? 2 : 3, total: 3 }}
+          action={{
+            icon: 'restart_alt',
+            label: t.pda.stepCard(t.pda.steps.lot),
+            onClick: () => {
+              if (!busy) backTo('lot');
+            },
           }}
         >
-          <span className="mreturn__card-head">
-            <b className="mreturn__code">{lot.itemCode}</b>
-            <span>{lot.itemName}</span>
-          </span>
-          <span className="mreturn__lotno">
-            {t.pda.lotCard} {lot.lotNo}
-          </span>
-          <span className="mreturn__sub">
-            {t.pda.returnableOf(qtyText(lot.returnableQty, lot.uomCode))}
-          </span>
-        </button>
-      ) : null}
-      {lot !== null && qty !== null && step === 'location' ? (
-        <button
-          type="button"
-          className="mreturn__card"
-          aria-label={t.pda.stepCard(t.pda.steps.qty)}
-          disabled={busy}
-          onClick={() => {
-            backTo('qty');
-          }}
-        >
-          <span className="mreturn__sub">{t.pda.qty}</span>
-          <b className="mreturn__qty">{qtyText(qty, lot.uomCode)}</b>
-        </button>
+          {/* LOT 번호는 글자를 줄여서라도 한 줄에 다 — 두 줄로 꺾이면 카드가 높아져 숫자판 위 수량 칸을 덮었다. */}
+          <p className="mreturn__head-lot">
+            <Icon name="qr_code_2" size={16} />
+            <span className="mreturn__hidden">{t.pda.lotCard}</span>
+            <FitName text={lot.lotNo} min={9} lines={1} whole plain />
+          </p>
+        </TaskHeader>
       ) : null}
 
       {step === 'lot' ? (
         <section className="mreturn__section">
-          <h2 className="mreturn__title">{t.pda.scan}</h2>
-          <p className="mreturn__note">{t.pda.scanSub}</p>
           <ScanZone
             field={lotField}
             label={t.pda.scan}
@@ -414,9 +392,6 @@ export const MaterialReturnScreen = () => {
                   : t.pop.qtyOver(qtyText(lot.returnableQty, lot.uomCode))
             }
           />
-          <p className="mreturn__note">
-            {t.pda.returnableOf(qtyText(lot.returnableQty, lot.uomCode))}
-          </p>
         </section>
       ) : null}
 
@@ -434,8 +409,6 @@ export const MaterialReturnScreen = () => {
             </AlertBanner>
           ) : (
             <>
-              <h2 className="mreturn__title">{t.pda.location}</h2>
-              <p className="mreturn__note">{t.pda.locationSub}</p>
               {location?.kind === 'blocked' ? (
                 <AlertBanner variant="error" title={t.pda.blockedTitle(location.code)}>
                   {location.message}
@@ -522,37 +495,50 @@ export const MaterialReturnScreen = () => {
   );
 };
 
+/**
+ * 끝난 한 건 — 결과 머리와 품목 · LOT · 수량 · 위치 한 줄씩(PDA 최근 화면 정돈 2026-12-10). 전에는 초록 띠 안에
+ * 「품목 · LOT · 수량 → 위치」를 한 문장으로 이어 붙여, 긴 LOT 번호가 몇 줄로 꺾였다.
+ */
 const DoneCard = ({ done }: { done: Done }) => {
-  const what = `${done.lot.itemCode} · ${done.lot.lotNo} · ${qtyText(done.qty, done.lot.uomCode)}`;
+  const f = t.pda.doneFields;
+  const head =
+    done.kind === 'located'
+      ? { tone: 'success' as const, title: t.pda.doneLocated }
+      : done.kind === 'staged'
+        ? { tone: 'success' as const, title: t.pda.doneStaged, description: t.pda.doneStagedHint }
+        : done.kind === 'whole'
+          ? { tone: 'success' as const, title: t.pda.doneWhole }
+          : { tone: 'pending' as const, title: t.pda.queued, description: t.pda.queuedHint };
+  const place =
+    done.kind === 'located'
+      ? t.pda.locationAt(done.locationCode, done.warehouseName)
+      : done.kind === 'staged'
+        ? t.pda.stagingOf(done.lot.issueWarehouseName)
+        : done.kind === 'whole'
+          ? done.warehouseName
+          : null;
 
-  switch (done.kind) {
-    case 'located':
-      return (
-        <AlertBanner variant="success" title={t.pda.doneLocated}>
-          <span className="mreturn__done-line">{`${what} → ${t.pda.locationAt(done.locationCode, done.warehouseName)}`}</span>
-        </AlertBanner>
-      );
-    case 'staged':
-      return (
-        <AlertBanner variant="success" title={t.pda.doneStaged}>
-          <span className="mreturn__done-line">
-            {`${what} → ${t.pda.stagingOf(done.lot.issueWarehouseName)}`}
-          </span>
-          <span className="mreturn__done-line">{t.pda.doneStagedHint}</span>
-        </AlertBanner>
-      );
-    case 'whole':
-      return (
-        <AlertBanner variant="success" title={t.pda.doneWhole}>
-          <span className="mreturn__done-line">{`${what} → ${done.warehouseName}`}</span>
-        </AlertBanner>
-      );
-    case 'queued':
-      return (
-        <AlertBanner variant="warning" title={t.pda.queued}>
-          <span className="mreturn__done-line">{what}</span>
-          <span className="mreturn__done-line">{t.pda.queuedHint}</span>
-        </AlertBanner>
-      );
-  }
+  return (
+    <>
+      <ResultHead {...head} />
+      <dl className="sheet-facts mreturn__done">
+        <dt>{f.item}</dt>
+        <dd>
+          <span className="sheet-facts__code">{done.lot.itemCode}</span> {done.lot.itemName}
+        </dd>
+        <dt>{f.lot}</dt>
+        <dd className="mreturn__done-lot">
+          <FitName text={done.lot.lotNo} min={9} lines={1} whole plain />
+        </dd>
+        <dt>{f.qty}</dt>
+        <dd>{qtyText(done.qty, done.lot.uomCode)}</dd>
+        {place === null ? null : (
+          <>
+            <dt>{f.location}</dt>
+            <dd>{place}</dd>
+          </>
+        )}
+      </dl>
+    </>
+  );
 };
