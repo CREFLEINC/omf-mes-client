@@ -130,9 +130,8 @@ export interface SourceFilterQuery {
   orderDateTo?: string;
   unassignedOnly?: boolean;
   /**
-   * 취소된 S/O 를 뺀다 — **계약 사본에 아직 없다**(서버 요청 2026-12-10). 서버의 취소 판정은 응답
-   * `shipStatusCode === 'CANCELLED'` 와 같다. 계약 가드는 계약 밖 질의를 막지 않아, 서버가 모르는 동안에는
-   * 무시되고 취소 S/O 도 보일 뿐이다. 계약에 실리면 이 칸을 걷고 계약 타입을 따른다.
+   * 취소된 S/O 를 뺀다 — 서버 #1353 이 계약에 넣었으나 **이 저장소의 계약 사본에는 아직 없다**. 서버의 취소
+   * 판정은 응답 `shipStatusCode === 'CANCELLED'` 와 같다. 사본을 당겨 질의 타입에 실리면 이 칸을 걷고 계약 타입을 따른다.
    */
   excludeCancelled?: boolean;
 }
