@@ -43,7 +43,9 @@ export const WorkOrderBatchSelectionPane = ({
         <div className="wide-table">
           <Table
             density="compact"
-            caption={t.pane(targets.length)}
+            caption={
+              <span className="work-order-close-table-caption">{t.pane(targets.length)}</span>
+            }
             columns={columns}
             rows={[...targets]}
             getRowId={(row) => String(row.workOrderId)}

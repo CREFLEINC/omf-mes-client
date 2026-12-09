@@ -89,6 +89,7 @@ export const WorkOrderBatchCloseDialog = ({
     ];
     return (
       <Dialog
+        size="md"
         closeOnBackdropClick={false}
         footer={
           <Button onClick={() => onClose(failed.map((outcome) => outcome.workOrderId))}>
@@ -113,7 +114,7 @@ export const WorkOrderBatchCloseDialog = ({
           </dl>
           <Table
             density="compact"
-            caption={t.resultTitle}
+            caption={<span className="work-order-close-table-caption">{t.resultTitle}</span>}
             columns={resultColumns}
             rows={outcomes}
             getRowId={(row) => String(row.workOrderId)}
@@ -149,6 +150,7 @@ export const WorkOrderBatchCloseDialog = ({
 
   return (
     <Dialog
+      size="md"
       className="dialog-icon-lock"
       closeOnBackdropClick={false}
       footer={
@@ -184,7 +186,9 @@ export const WorkOrderBatchCloseDialog = ({
         <p>{t.question}</p>
         <Table
           density="compact"
-          caption={t.dialogTitle(targets.length)}
+          caption={
+            <span className="work-order-close-table-caption">{t.dialogTitle(targets.length)}</span>
+          }
           columns={columns}
           rows={checked}
           getRowId={(row) => String(row.workOrderId)}
