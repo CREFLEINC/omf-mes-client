@@ -52710,6 +52710,11 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
   background: var(--surface);
 }
 
+/* 공급사 반품 반품 정보의 비고 — 바탕을 같은 양식의 선택 칸과 같은 색으로(사용자 지시 2026-12-10). */
+.supplier-return-remarks [class*='_inputWrap_'] {
+  background: var(--surface);
+}
+
 /*
  * 출고 관리 작성 · 상세 칸 — 선택 · 입력 칸 모서리를 덜 둥글게(DS 기본 8 · 12px → 4px, 사용자 지시 2026-12-09).
  * 자재 창고 출고 작성 양식과 생산 창고 출고 오른쪽 칸에만 건다.
