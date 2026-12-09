@@ -22,6 +22,17 @@
   flex: none;
 }
 
+/*
+ * 빈 목록 안내 — 공용 규칙은 구획 높이를 다 쓰게(100%) 하는데, 여기는 위에 검색 칸 · 아래에 안내 줄이 있어 그만큼
+ * 넘쳐 빈 화면에도 스크롤 막대가 보였다(작업자 관점 점검 2026-12-09). 남는 높이만 쓴다.
+ */
+.pfr-choose .pu-card-body.grow > .pu-empty,
+.pu-card-body.grow.pfr-work-body > .pu-empty {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+}
+
 .pfr-lots-head {
   font-size: 13px;
   font-weight: 700;
