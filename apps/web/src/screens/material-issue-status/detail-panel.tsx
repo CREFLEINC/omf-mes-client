@@ -130,6 +130,17 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
     scope === 'all' ? (request?.destinationLocationId ?? null) : null,
   );
 
+  /*
+   * [요청 취소] — 상세 제목 줄 오른쪽 끝(사용자 지시 2026-12-09). 고칠 수 있는 요청(대기 · 배포)이거나, 집기만 하고 출고가 없는
+   * 통째 요청(피처 021 설계 ⑧ — 서버가 거절하면 서버 문구)일 때만.
+   */
+  const canCancel =
+    request !== undefined &&
+    (scope === 'all' ||
+      (request.wholeLot === true &&
+        request.displayStatus === 'IN_PROGRESS' &&
+        (detail.data?.lines ?? []).every((line) => line.issuedQty === 0)));
+
   const update = useUpdateRequest(requestId, (saved) => {
     setDialog(null);
     const date = pendingDateRef.current;
@@ -344,10 +355,6 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
     /* 피처 021 — 생산 창고 W/O 출고 지시서(LOT 통째) 요청만 출고 예정 · 초과 · LOT 행 · 완료 기록을 보인다. */
     const wholeLot = request.wholeLot === true;
     /* 설계 ⑧ — 집기만 하고 출고가 없는 통째 요청은 피킹이 시작돼도 취소할 수 있다(서버가 거절하면 서버 문구). */
-    const cancelWholeLot =
-      wholeLot &&
-      request.displayStatus === 'IN_PROGRESS' &&
-      lines.every((line) => line.issuedQty === 0);
     const issued = isIssued(request);
 
     return (
@@ -673,19 +680,6 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
         />
 
         <div className="form-actions">
-          {(scope === 'all' || cancelWholeLot) && (
-            <Button
-              variant="outlined"
-              className="form-actions-secondary"
-              onClick={() => {
-                cancel.reset();
-                setCancelReason('');
-                setDialog('cancel');
-              }}
-            >
-              {t.detail.cancel}
-            </Button>
-          )}
           {scope !== 'none' && !qtyLocked && (
             <>
               <Button
@@ -846,6 +840,19 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
             </Chip>
           )}
         </h2>
+        {canCancel && (
+          <Button
+            variant="outlined"
+            size="sm"
+            onClick={() => {
+              cancel.reset();
+              setCancelReason('');
+              setDialog('cancel');
+            }}
+          >
+            {t.detail.cancel}
+          </Button>
+        )}
       </div>
       {body()}
     </div>

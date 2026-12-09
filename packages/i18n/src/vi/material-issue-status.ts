@@ -7,7 +7,7 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
   breadcrumb: { root: 'Mua hàng / Quản lý vật tư', parent: 'Quản lý xuất kho' },
   today: (date: string): string => `Hôm nay ${date}`,
   /** 목록 상자 제목(입고 관리 「구매발주 목록」과 같은 자리). */
-  listTitle: 'Danh sách yêu cầu xuất kho',
+  listTitle: 'Danh sách yêu cầu xuất kho sản xuất',
   add: 'Yêu cầu xuất kho',
   shortageTitle: 'Mặt hàng thiếu',
   noSelection: {
@@ -56,6 +56,11 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
     shortage: 'Thiếu',
   },
   sort: {
+    issueWorkDate: {
+      toDesc: 'Sắp xếp ngày xuất dự kiến giảm dần',
+      toAsc: 'Sắp xếp ngày xuất dự kiến tăng dần',
+      toNone: 'Bỏ sắp xếp ngày xuất dự kiến',
+    },
     issueCompletedDate: {
       toDesc: 'Sắp xếp ngày hoàn tất xuất kho giảm dần',
       toAsc: 'Sắp xếp ngày hoàn tất xuất kho tăng dần',

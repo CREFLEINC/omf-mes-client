@@ -129,7 +129,7 @@ export const productionWarehouseReplenishment: Translated<
       status: 'Trạng thái',
       requestedAt: 'Ngày yêu cầu',
     },
-    listLabel: 'Danh sách yêu cầu bổ sung kho',
+    listLabel: 'Danh sách yêu cầu xuất kho vật tư',
     empty: 'Không có yêu cầu bổ sung kho',
     emptyUnreceived: 'Không có yêu cầu đang chờ hàng đến',
     pickLabel: (no: string): string => `Xem chi tiết ${no}`,
@@ -178,6 +178,12 @@ export const productionWarehouseReplenishment: Translated<
       receive: 'Nhận',
     },
     history: 'Lịch sử',
+    tabs: {
+      lines: (count: number): string => `Mặt hàng yêu cầu ${String(count)}`,
+      issues: (count: number): string => `Phiếu xuất ${String(count)}`,
+      history: (count: string): string => (count === '' ? 'Lịch sử' : `Lịch sử ${count}`),
+    },
+    historyHead: { at: 'Thời gian', actor: 'Người thực hiện', kind: 'Loại' },
     historyFailed: 'Không tải được lịch sử.',
     noHistory: 'Không có lịch sử.',
     systemActor: 'Tự động',
@@ -308,6 +314,7 @@ export const productionWarehouseReplenishment: Translated<
     addTarget: 'Đăng ký mặt hàng quản lý',
     listLabel: 'Danh sách mặt hàng quản lý',
     columns: {
+      no: 'No.',
       productionWarehouse: 'Kho sản xuất',
       itemCode: 'Mã mặt hàng',
       itemName: 'Tên mặt hàng',
@@ -410,6 +417,7 @@ export const productionWarehouseReplenishment: Translated<
       `${String(below)} cần bổ sung trong ${String(checked)} mặt hàng quản lý`,
     failedText: (error: string): string => `Lỗi khi chạy: ${error}`,
     noRerun: 'Lần chạy theo giờ đã định sẽ không chạy lại hôm nay. Nếu cần, hãy bấm [Chạy ngay].',
+    widthGrip: 'Điều chỉnh độ rộng cửa sổ lịch sử chạy',
     manualShort: 'Thủ công',
     manual: (name: string | null): string =>
       name === null ? 'Chạy thủ công' : `Chạy thủ công · ${name}`,

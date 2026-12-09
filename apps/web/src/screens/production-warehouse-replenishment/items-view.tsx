@@ -201,6 +201,8 @@ export const ManagedItemsSection = ({
              * 좁으면 표 상자 안에서 가로로 민다(app.css 최소 폭). 그때도 [수정]이 보이게 처리 칸은 오른쪽에 붙는다.
              */}
             <colgroup>
+              {/* 행 번호(사용자 지시 2026-12-09). */}
+              <col style={{ width: '2.75rem' }} />
               <col style={{ width: '6.5rem' }} />
               <col />
               <col style={{ width: '4.5rem' }} />
@@ -217,6 +219,9 @@ export const ManagedItemsSection = ({
             </colgroup>
             <thead>
               <tr>
+                <th scope="col" rowSpan={2}>
+                  {ti.columns.no}
+                </th>
                 <th scope="colgroup" colSpan={2}>
                   {ti.groups.item}
                 </th>
@@ -250,14 +255,15 @@ export const ManagedItemsSection = ({
             <tbody>
               {list.data.items.length === 0 ? (
                 <ListEmptyRow
-                  colSpan={12}
+                  colSpan={13}
                   title={filtered ? ti.emptyFiltered : ti.empty}
                   description={filtered ? messages.common.listEmptyHint : ti.emptyHint}
                 />
               ) : null}
-              {list.data.items.map((row) => (
+              {list.data.items.map((row, index) => (
                 /* 수정 창은 줄 끝 [수정] 단추로만 연다 — 행 누르기 · 품목코드 링크와 겹치지 않게(사용자 지시 2026-12-08 · #472). */
                 <tr key={row.replenishmentItemId}>
+                  <td data-align="end">{(page - 1) * pageSize + index + 1}</td>
                   <td className="replenishment-code">{row.itemCode}</td>
                   <td>
                     <CutHint className="cut-hint-text" text={row.itemName}>

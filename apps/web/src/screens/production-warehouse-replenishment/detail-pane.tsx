@@ -1,4 +1,13 @@
-import { AlertBanner, Button, Chip, Dialog, EmptyState, Skeleton, useToast } from '@crefle/web-ui';
+import {
+  AlertBanner,
+  Button,
+  Chip,
+  Dialog,
+  EmptyState,
+  Skeleton,
+  Tabs,
+  useToast,
+} from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
@@ -28,6 +37,8 @@ import {
 
 const t = messages.productionWarehouseReplenishment;
 const td = t.detail;
+
+type DetailTab = 'lines' | 'issues' | 'history';
 
 type DialogState = 'cancel' | 'close' | null;
 
@@ -127,6 +138,9 @@ const DetailBody = ({
   const reasons = useCloseReasons();
   const [dialog, setDialog] = useState<DialogState>(null);
   const [receiving, setReceiving] = useState<ReplenishmentArrival | null>(null);
+  /* 고른 탭 — 다른 요청을 고르면 「요청 품목」으로 돌아간다. */
+  const [pickedTab, setPickedTab] = useState<{ requestId: number; tab: DetailTab } | null>(null);
+  const tab: DetailTab = pickedTab?.requestId === requestId ? pickedTab.tab : 'lines';
   const request = detail.data?.request;
   const arrivals = useRequestArrivals(plantId, request);
 
@@ -325,158 +339,214 @@ const DetailBody = ({
         ]}
       />
 
-      <section className="iwr-section" aria-label={td.lines.label}>
-        <div className="iwr-section-head">
-          <h3 className="iwr-section-title">{td.lines.label}</h3>
-          <span className="iwr-section-count">{td.lines.count(lines.length)}</span>
-        </div>
-        <div className="replenishment-table-scroll replenishment-box">
-          <table className="replenishment-table" aria-label={td.lines.label}>
-            <thead>
-              <tr>
-                <th scope="col">{td.lines.itemCode}</th>
-                <th scope="col">{td.lines.itemName}</th>
-                <th scope="col" className="is-number">
-                  {td.lines.requested}
-                </th>
-                <th scope="col" className="is-number">
-                  {td.lines.picked}
-                </th>
-                <th scope="col" className="is-number">
-                  {td.lines.issued}
-                </th>
-                <th scope="col" className="is-number">
-                  {td.lines.closed}
-                </th>
-                <th scope="col" className="is-number">
-                  {td.lines.shortage}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {lines.map((line) => {
-                const closedQty = lineClosedQty(request, line);
-                return (
-                  <tr key={line.id}>
-                    <td className="replenishment-code">{line.itemCode}</td>
-                    <td>{line.itemName}</td>
-                    <td data-align="center">{qtyWithUom(line.requested, line.uomCode)}</td>
-                    <td data-align="center">{formatQty(line.picked)}</td>
-                    <td data-align="center">{formatQty(line.issued)}</td>
-                    <td data-align="center">
-                      {closedQty > 0 ? formatQty(closedQty) : t.common.none}
-                    </td>
-                    <td data-align="center">
-                      {line.shortage > 0 ? formatQty(line.shortage) : t.common.none}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section className="iwr-section" aria-label={td.goodsIssues.title}>
-        <div className="iwr-section-head">
-          <h3 className="iwr-section-title">{td.goodsIssues.title}</h3>
-          {request.goodsIssues.length > 0 && (
-            <span className="iwr-section-count">
-              {td.goodsIssues.count(request.goodsIssues.length, waiting)}
-            </span>
-          )}
-          {/* 수령은 현장 PDA 가 원칙 · 수령은 도착만 기록한다 — 옛 도착 대기 보기의 ⓘ(#472 사용자 지시). */}
-          <InfoTip text={`${t.arrival.pdaNote}\n${t.arrival.footNote}`} />
-        </div>
-        {request.goodsIssues.length === 0 ? (
-          <p className="field-note">{td.goodsIssues.empty}</p>
-        ) : (
-          <div className="replenishment-table-scroll replenishment-box">
-            <table className="replenishment-table" aria-label={td.goodsIssues.label}>
-              <thead>
-                <tr>
-                  <th scope="col">{td.goodsIssues.no}</th>
-                  <th scope="col">{td.goodsIssues.issuedAt}</th>
-                  <th scope="col">{td.goodsIssues.elapsed}</th>
-                  <th scope="col">{td.goodsIssues.received}</th>
-                  <th scope="col">{td.goodsIssues.action}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {request.goodsIssues.map((issue) => {
-                  const arrival = issue.received
-                    ? undefined
-                    : arrivals.byId.get(issue.goodsIssueId);
-                  const late = arrival !== undefined && arrival.elapsedDays >= ELAPSED_WARN_DAYS;
-                  return (
-                    <tr key={issue.goodsIssueId}>
-                      <td className="replenishment-code">{issue.goodsIssueNo}</td>
-                      <td data-align="center">{plantMinute(issue.issuedAt)}</td>
-                      <td data-align="center" className={late ? 'replenishment-late' : undefined}>
-                        {arrival === undefined
-                          ? t.common.none
-                          : t.arrival.elapsed(arrival.elapsedDays)}
-                      </td>
-                      <td data-align="center">
-                        <Chip size="sm" status={issue.received ? 'success' : 'info'}>
-                          {issue.received ? td.goodsIssues.receivedYes : td.goodsIssues.receivedNo}
-                        </Chip>
-                      </td>
-                      <td data-align="center">
-                        {/* 수령 창은 [수령] 단추로만 연다 — 받은 줄 · 아직 줄을 못 찾은 줄은 「—」. */}
-                        {arrival === undefined ? (
-                          t.common.none
-                        ) : (
-                          <Button
-                            variant="outlined"
-                            size="sm"
-                            onClick={() => setReceiving(arrival)}
-                          >
-                            {td.goodsIssues.receive}
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      <section className="iwr-section" aria-label={td.history}>
-        <div className="iwr-section-head">
-          <h3 className="iwr-section-title">{td.history}</h3>
-        </div>
-        {history.isError ? (
-          <AlertBanner
-            variant="error"
-            action={
-              <Button variant="outlined" size="sm" onClick={() => void history.refetch()}>
-                {messages.common.retry}
-              </Button>
-            }
-          >
-            {td.historyFailed}
-          </AlertBanner>
-        ) : history.isPending ? (
-          <Skeleton variant="rect" height="3rem" />
-        ) : history.data.length === 0 ? (
-          <p className="field-note">{td.noHistory}</p>
-        ) : (
-          <ul className="replenishment-history">
-            {history.data.map((entry, index) => (
-              <li key={`${entry.occurredAt}-${String(index)}`}>
-                <span className="field-note">
-                  {`${plantMinute(entry.occurredAt)} ${entry.actorName ?? td.systemActor}`}
-                </span>
-                <span>{td.events[entry.eventCode] ?? entry.eventCode}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {/*
+       * 아래 탭 — 요청 품목 | 출고 전표 N | 이력 N(생산 창고 출고 상세와 같은 짜임 · 사용자 지시 2026-12-09). 상세 길이가 이력 ·
+       * 전표 건수와 상관없이 고정된다.
+       */}
+      <Tabs
+        className="material-issue-status-tabs"
+        size="md"
+        aria-label={td.label}
+        value={tab}
+        onChange={(next) =>
+          setPickedTab({
+            requestId,
+            tab: next === 'history' ? 'history' : next === 'issues' ? 'issues' : 'lines',
+          })
+        }
+        items={[
+          {
+            value: 'lines',
+            label: td.tabs.lines(lines.length),
+            content:
+              tab === 'lines' ? (
+                <div className="material-issue-status-tab-body">
+                  <div className="replenishment-table-scroll replenishment-box">
+                    <table className="replenishment-table" aria-label={td.lines.label}>
+                      <thead>
+                        <tr>
+                          <th scope="col">{td.lines.itemCode}</th>
+                          <th scope="col">{td.lines.itemName}</th>
+                          <th scope="col" className="is-number">
+                            {td.lines.requested}
+                          </th>
+                          <th scope="col" className="is-number">
+                            {td.lines.picked}
+                          </th>
+                          <th scope="col" className="is-number">
+                            {td.lines.issued}
+                          </th>
+                          <th scope="col" className="is-number">
+                            {td.lines.closed}
+                          </th>
+                          <th scope="col" className="is-number">
+                            {td.lines.shortage}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {lines.map((line) => {
+                          const closedQty = lineClosedQty(request, line);
+                          return (
+                            <tr key={line.id}>
+                              <td className="replenishment-code">{line.itemCode}</td>
+                              <td>{line.itemName}</td>
+                              <td data-align="center">
+                                {qtyWithUom(line.requested, line.uomCode)}
+                              </td>
+                              <td data-align="center">{formatQty(line.picked)}</td>
+                              <td data-align="center">{formatQty(line.issued)}</td>
+                              <td data-align="center">
+                                {closedQty > 0 ? formatQty(closedQty) : t.common.none}
+                              </td>
+                              <td data-align="center">
+                                {line.shortage > 0 ? formatQty(line.shortage) : t.common.none}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : null,
+          },
+          {
+            value: 'issues',
+            label: td.tabs.issues(request.goodsIssues.length),
+            content:
+              tab === 'issues' ? (
+                <div className="material-issue-status-tab-body">
+                  {/* 수령은 현장 PDA 가 원칙 · 수령은 도착만 기록한다 — 옛 도착 대기 보기의 ⓘ(#472 사용자 지시). */}
+                  <p className="field-note replenishment-issues-note">
+                    {request.goodsIssues.length > 0 &&
+                      td.goodsIssues.count(request.goodsIssues.length, waiting)}
+                    <InfoTip text={`${t.arrival.pdaNote}\n${t.arrival.footNote}`} />
+                  </p>
+                  {request.goodsIssues.length === 0 ? (
+                    <p className="field-note">{td.goodsIssues.empty}</p>
+                  ) : (
+                    <div className="replenishment-table-scroll replenishment-box">
+                      <table className="replenishment-table" aria-label={td.goodsIssues.label}>
+                        <thead>
+                          <tr>
+                            <th scope="col">{td.goodsIssues.no}</th>
+                            <th scope="col">{td.goodsIssues.issuedAt}</th>
+                            <th scope="col">{td.goodsIssues.elapsed}</th>
+                            <th scope="col">{td.goodsIssues.received}</th>
+                            <th scope="col">{td.goodsIssues.action}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {request.goodsIssues.map((issue) => {
+                            const arrival = issue.received
+                              ? undefined
+                              : arrivals.byId.get(issue.goodsIssueId);
+                            const late =
+                              arrival !== undefined && arrival.elapsedDays >= ELAPSED_WARN_DAYS;
+                            return (
+                              <tr key={issue.goodsIssueId}>
+                                <td className="replenishment-code">{issue.goodsIssueNo}</td>
+                                <td data-align="center">{plantMinute(issue.issuedAt)}</td>
+                                <td
+                                  data-align="center"
+                                  className={late ? 'replenishment-late' : undefined}
+                                >
+                                  {arrival === undefined
+                                    ? t.common.none
+                                    : t.arrival.elapsed(arrival.elapsedDays)}
+                                </td>
+                                <td data-align="center">
+                                  <Chip size="sm" status={issue.received ? 'success' : 'info'}>
+                                    {issue.received
+                                      ? td.goodsIssues.receivedYes
+                                      : td.goodsIssues.receivedNo}
+                                  </Chip>
+                                </td>
+                                <td data-align="center">
+                                  {/* 수령 창은 [수령] 단추로만 연다 — 받은 줄 · 아직 줄을 못 찾은 줄은 「—」. */}
+                                  {arrival === undefined ? (
+                                    t.common.none
+                                  ) : (
+                                    <Button
+                                      variant="outlined"
+                                      size="sm"
+                                      onClick={() => setReceiving(arrival)}
+                                    >
+                                      {td.goodsIssues.receive}
+                                    </Button>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              ) : null,
+          },
+          {
+            value: 'history',
+            label: td.tabs.history(history.data === undefined ? '' : String(history.data.length)),
+            content:
+              tab === 'history' ? (
+                <div className="material-issue-status-tab-body">
+                  {history.isError ? (
+                    <AlertBanner
+                      variant="error"
+                      action={
+                        <Button variant="outlined" size="sm" onClick={() => void history.refetch()}>
+                          {messages.common.retry}
+                        </Button>
+                      }
+                    >
+                      {td.historyFailed}
+                    </AlertBanner>
+                  ) : history.isPending ? (
+                    <Skeleton variant="rect" height="3rem" />
+                  ) : history.data.length === 0 ? (
+                    <p className="field-note">{td.noHistory}</p>
+                  ) : (
+                    /* 이력 표 — 생산 창고 출고 상세 이력과 같은 표(일시 · 작업자 · 구분). */
+                    <div className="material-issue-status-box">
+                      <table
+                        className="material-issue-status-lines material-issue-status-history replenishment-history-table"
+                        aria-label={td.history}
+                      >
+                        {/* 일시 · 구분은 좁게, 작업자가 남는 폭을 쓴다. */}
+                        <colgroup>
+                          <col style={{ width: '8rem' }} />
+                          <col />
+                          <col style={{ width: '7rem' }} />
+                        </colgroup>
+                        <thead>
+                          <tr>
+                            <th scope="col">{td.historyHead.at}</th>
+                            <th scope="col">{td.historyHead.actor}</th>
+                            <th scope="col">{td.historyHead.kind}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {history.data.map((entry, index) => (
+                            <tr key={`${entry.occurredAt}-${String(index)}`}>
+                              <td data-align="center">{plantMinute(entry.occurredAt)}</td>
+                              <td>{entry.actorName ?? td.systemActor}</td>
+                              <td data-align="center">
+                                {td.events[entry.eventCode] ?? entry.eventCode}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              ) : null,
+          },
+        ]}
+      />
 
       <Dialog
         className="dialog-icon-cancel"
