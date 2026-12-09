@@ -33,6 +33,16 @@ export const CUSTOMER_ROLE = 'CUSTOMER' satisfies PartnerRoleCode;
 export const REASON_CODE_GROUP = 'GOODS_RECEIPT_REASON';
 export const SHIPMENT_STATUS_CODE_GROUP = 'SHIPMENT_STATUS';
 
+/**
+ * 이 화면에서 고르는 반품 사유(사용자 결정 2026-12-09) — 입고 사유 코드 묶음에는 공급사 대체 입고 · 재작업 후 재입고처럼
+ * 고객 반품과 상관없는 값이 함께 있다. 대시보드의 고객 반품 수량은 `CUSTOMER_RETURN` 만 센다.
+ * 코드 묶음에 이 값이 하나도 없으면(다른 환경) 묶음 전체를 그대로 보인다 — 선택지를 지어내지 않는다.
+ */
+export const RETURN_REASON_CODES: readonly string[] = ['CUSTOMER_RETURN', 'CLAIM'];
+
+/** 취소된 출하 — 목록에는 나오지만 반품 입고 대상으로 고를 수 없다. */
+export const SHIPMENT_STATUS_CANCELLED = 'CANCELLED';
+
 /** 선택지 목록 한 번에 받는 크기 — 이보다 많으면 「잘렸다」를 말한다. */
 export const LOOKUP_PAGE_SIZE = 200;
 

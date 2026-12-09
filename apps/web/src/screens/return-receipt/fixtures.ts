@@ -125,6 +125,15 @@ export const secondShipmentFixture = (): Shipment =>
     ],
   });
 
+/** 취소된 출하 — 목록에는 나오지만 반품 입고를 등록할 수 없다. */
+export const cancelledShipmentFixture = (): Shipment => ({
+  ...secondShipmentFixture(),
+  shipmentId: 9903,
+  shipmentNo: 'SH-TEST-0440',
+  statusCode: 'CANCELLED',
+  shippedAt: '2026-08-21T10:00:00+09:00',
+});
+
 export const lotFixture = (overrides: Partial<Lot> = {}): Lot => ({
   lotId: 8309,
   lotNo: 'LOT-TEST-0199',
@@ -152,15 +161,28 @@ const warehouses = [
     isDefect: true,
     isActive: true,
   },
+  /* 원 출하의 출고 창고 — 불량창고와 같은 공장(11)이다. */
   {
     warehouseId: 1002,
-    plantId: 12,
+    plantId: 11,
     businessUnitId: 1,
     warehouseCode: 'SYN-WH-2',
     warehouseName: '합성 완제품창고',
     warehouseTypeCode: 'FINISHED',
     isExternal: false,
     isDefect: false,
+    isActive: true,
+  },
+  /* 다른 공장(12)의 창고 — 공장 11 출하의 입고 창고 선택지에 나오지 않는다. */
+  {
+    warehouseId: 1004,
+    plantId: 12,
+    businessUnitId: 1,
+    warehouseCode: 'SYN-WH-4',
+    warehouseName: '합성 타공장 불량창고',
+    warehouseTypeCode: 'DEFECT',
+    isExternal: false,
+    isDefect: true,
     isActive: true,
   },
 ];
@@ -197,13 +219,16 @@ const locationsOf = (warehouseId: number): unknown[] =>
       ];
 
 const codeValues: Record<string, [string, string][]> = {
+  /* 입고 사유 묶음에는 고객 반품과 상관없는 값도 있다 — 화면은 고객반품 · 클레임만 보인다. */
   GOODS_RECEIPT_REASON: [
-    ['QUALITY_DEFECT', '품질 불량'],
-    ['WRONG_DELIVERY', '오배송'],
+    ['CUSTOMER_RETURN', '고객반품'],
+    ['CLAIM', '클레임'],
+    ['SUPPLIER_REPLACEMENT', '공급사대체입고'],
   ],
   SHIPMENT_STATUS: [
     ['SHIPPED', '출하 완료'],
     ['CONFIRMED', '확정'],
+    ['CANCELLED', '취소'],
   ],
   RECEIPT_TYPE: [['RETURN', '반품 입고']],
 };
@@ -234,7 +259,7 @@ const receiptResponse = (): GoodsReceiptDetailResponse => ({
 
 export const returnStub = (options: ReturnStubOptions = {}): StubFetch => {
   sent = [];
-  const shipments = [shipmentFixture(), secondShipmentFixture()];
+  const shipments = [shipmentFixture(), secondShipmentFixture(), cancelledShipmentFixture()];
 
   const inner = createStubFetch([
     {
