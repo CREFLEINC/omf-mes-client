@@ -1,132 +1,110 @@
-import { Chip, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import type { ReactNode } from 'react';
 
+import type { DetailHeadCell } from '../../patterns/detail-head';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
+import { OneLine } from '../../patterns/po-board';
 import { splitCodeName } from '../../patterns/split-code-name';
-import { sourceCodeLabel, stageLabel } from './codes';
-import { LoadErrorBanner } from './load-error';
-import type { RequestLookup } from './lookups';
-import type { Nonconformance, TargetRow } from './types';
+import { sourceCodeLabel } from './codes';
+import type { CodeOptionSource, RequestLookup } from './lookups';
+import { formatDateTime, type Nonconformance, type TargetRow } from './types';
 
-export interface TargetDetailState {
-  isPending: boolean;
-  isError: boolean;
-  isNotFound: boolean;
-  error: unknown;
-  view: Nonconformance | null;
-}
-
-export interface TargetHeaderProps {
-  row: TargetRow | null;
-  detail: TargetDetailState;
-  uoms: RequestLookup;
-  onRetry: () => void;
-}
+const t = messages.dispositionRequest;
+const dash = t.values.notAvailable;
 
 /**
- * 선택한 대상의 머리 — 목업(§3 우측 상단)의 「LOT · 품목 · 수량 · 창고 · 원천」이다.
- * 원천은 **읽기 표시**다 — 화면이 고르지 않고 서버가 입고 유형으로 정한다(스펙 §5-1-1).
- * 반품 갈래는 입고 전표(입고번호·입고일·거래처)가, 제품 갈래는 OQC 불합격 검사 결과가 근거다.
+ * 대상 머리 표의 칸 — LOT No. / 품목코드 · 수량 / 품목명 / 원천 · 입고일 / 입고번호 · 거래처 / 창고(두 짝 폭에서의 줄).
+ *
+ * 원천은 **읽기 표시**다 — 화면이 고르지 않고 서버가 입고 경로로 정한다(스펙 §5-1-1). 반품은 입고 전표(입고번호 · 거래처)가
+ * 근거라 그 칸이 서고, OQC 불합격은 전표가 없어 그 칸을 두지 않는다. 굵게는 품목코드만 — LOT 번호는 굵게 하지 않는다.
  */
-export const TargetHeader = ({ row, detail, uoms, onRetry }: TargetHeaderProps): ReactNode => {
-  const t = messages.dispositionRequest;
+export const targetCells = (row: TargetRow, uoms: RequestLookup): DetailHeadCell[] => {
+  const item = splitCodeName(row.itemText, dash);
+  const cells: DetailHeadCell[] = [
+    { key: 'lotNo', label: t.fields.lotNo, value: <OneLine text={row.lotNo} />, size: 'wide' },
+    { key: 'itemCode', label: t.fields.itemCode, value: item.code, code: true },
+    {
+      key: 'qty',
+      label: t.fields.qty,
+      value: `${row.qtyText} ${lookupDisplayLabel(uoms, row.uomId)}`.trim(),
+    },
+    {
+      key: 'itemName',
+      label: t.fields.itemName,
+      value: <OneLine text={item.name} />,
+      size: 'wide',
+    },
+    { key: 'source', label: t.fields.sourceCode, value: sourceCodeLabel(row.sourceCode) },
+  ];
 
-  if (row === null) {
-    return <EmptyState size="sm" title={t.target.select} />;
+  if (row.sourceCode === 'RETURN') {
+    cells.push(
+      { key: 'receivedAt', label: t.fields.receivedAt, value: row.receivedAtText ?? dash },
+      { key: 'receiptNo', label: t.fields.receiptNo, value: row.receiptNo ?? dash },
+      {
+        key: 'partner',
+        label: t.fields.partner,
+        value: <OneLine text={row.partnerName ?? dash} />,
+      },
+      {
+        key: 'warehouse',
+        label: t.fields.warehouse,
+        value: <OneLine text={row.warehouseName ?? dash} />,
+        size: 'wide',
+      },
+    );
+  } else {
+    cells.push(
+      {
+        key: 'receivedAt',
+        label: t.fields.receivedAt,
+        value: row.receivedAtText ?? dash,
+        size: 'wide',
+      },
+      {
+        key: 'warehouse',
+        label: t.fields.warehouse,
+        value: <OneLine text={row.warehouseName ?? dash} />,
+        size: 'row',
+      },
+    );
   }
 
-  const uomLabel = lookupDisplayLabel(uoms, row.uomId);
-  const sourceParts: (string | null)[] =
-    row.sourceCode === 'RETURN'
-      ? [t.target.returnSource, row.receiptNo, row.receivedAtText, row.partnerName]
-      : [
-          t.target.productSource,
-          row.inspectionResultId === null ? null : t.fields.inspectionResult,
-        ];
-  const sourceDetail = sourceParts
-    .filter((part): part is string => part !== null && part !== '')
-    .join(' · ');
-
-  return (
-    <div className="disposition-request-target">
-      <dl className="filter-bar">
-        <div className="field-cell">
-          <dt className="field-label">{t.fields.lotNo}</dt>
-          <dd>{row.lotNo}</dd>
-        </div>
-        <div className="field-cell">
-          <dt className="field-label">{t.fields.itemCode}</dt>
-          <dd>{splitCodeName(row.itemText, t.values.notAvailable).code}</dd>
-        </div>
-        <div className="field-cell">
-          <dt className="field-label">{t.fields.itemName}</dt>
-          <dd>{splitCodeName(row.itemText, t.values.notAvailable).name}</dd>
-        </div>
-        <div className="field-cell">
-          <dt className="field-label">{t.fields.qty}</dt>
-          <dd>{`${row.qtyText} ${uomLabel}`.trim()}</dd>
-        </div>
-        <div className="field-cell">
-          <dt className="field-label">{t.fields.warehouse}</dt>
-          <dd>{row.warehouseName ?? t.values.notAvailable}</dd>
-        </div>
-        <div className="field-cell">
-          <dt className="field-label">{t.fields.sourceCode}</dt>
-          <dd>
-            <Chip variant="status" size="sm">
-              {sourceCodeLabel(row.sourceCode)}
-            </Chip>{' '}
-            {sourceDetail}
-          </dd>
-        </div>
-        <div className="field-cell">
-          <dt className="field-label">{t.fields.stage}</dt>
-          <dd>
-            <Chip variant="status" size="sm">
-              {stageLabel(row.stage, row.stageCodeText)}
-            </Chip>
-          </dd>
-        </div>
-      </dl>
-      {/* 원천은 묻지 않는다(§5-1-1) — 고를 칸이 없으니 서버가 정한다는 사정도 적지 않는다(관리웹 정리 시안 A). */}
-
-      {row.nonconformanceId !== null && (
-        <div className="disposition-request-subsection" aria-label={t.fields.nonconformanceNo}>
-          {detail.isError && !detail.isNotFound && (
-            <LoadErrorBanner error={detail.error} isDetail onRetry={onRetry} />
-          )}
-          {detail.isNotFound && (
-            <EmptyState
-              size="sm"
-              live
-              title={t.target.notFound}
-              description={t.target.notFoundDescription}
-            />
-          )}
-          {detail.isPending && !detail.isError && (
-            <div role="status" aria-label={t.target.loading}>
-              <SkeletonText lines={2} />
-            </div>
-          )}
-          {detail.view !== null && (
-            <dl className="filter-bar">
-              <div className="field-cell">
-                <dt className="field-label">{t.fields.nonconformanceNo}</dt>
-                <dd>{detail.view.nonconformanceNo}</dd>
-              </div>
-              <div className="field-cell">
-                <dt className="field-label">{t.fields.severity}</dt>
-                <dd>{detail.view.severityCode}</dd>
-              </div>
-              <div className="field-cell disposition-request-description">
-                <dt className="field-label">{t.fields.description}</dt>
-                <dd>{detail.view.description}</dd>
-              </div>
-            </dl>
-          )}
-        </div>
-      )}
-    </div>
-  );
+  return cells;
 };
+
+const optionLabel = (source: CodeOptionSource, value: string): string | null =>
+  source.options.find((option) => option.value === value)?.label ?? null;
+
+/**
+ * 부적합 머리 표의 칸 — 부적합 번호 · 심각도 · 등록 일시 / 담당 부서 / 내용. 심각도는 코드값 이름으로 적는다 —
+ * 이름을 못 찾으면 코드를 그대로 보인다(지어내지 않는다).
+ */
+export const nonconformanceCells = (
+  detail: Nonconformance,
+  severity: CodeOptionSource,
+  departments: CodeOptionSource,
+): DetailHeadCell[] => [
+  { key: 'no', label: t.fields.nonconformanceNo, value: detail.nonconformanceNo },
+  {
+    key: 'severity',
+    label: t.fields.severity,
+    value: optionLabel(severity, detail.severityCode) ?? detail.severityCode,
+  },
+  { key: 'openedAt', label: t.fields.openedAt, value: formatDateTime(detail.openedAt) },
+  {
+    key: 'department',
+    label: t.fields.department,
+    value:
+      detail.responsibleDepartmentId === null || detail.responsibleDepartmentId === undefined
+        ? dash
+        : (optionLabel(departments, String(detail.responsibleDepartmentId)) ?? dash),
+    size: 'row',
+  },
+  {
+    key: 'description',
+    label: t.fields.description,
+    value: detail.description,
+    size: 'row',
+    valueClassName: 'disposition-request-description',
+  },
+];

@@ -23,8 +23,8 @@ describe('부적합 등록 폼', () => {
   it('심각도와 내용이 비면 필수 오류다', () => {
     const errors = validateNonconformanceForm(EMPTY_NONCONFORMANCE_FORM);
 
-    expect(errors.severityCode).toBe(t.register.severityRequired);
-    expect(errors.description).toBe(t.register.descriptionRequired);
+    expect(errors.severityCode).toBe(t.check.noSeverity);
+    expect(errors.description).toBe(t.check.noDescription);
   });
 
   /* A-12 — 짧은 내용은 막지 않고 경고한다. 「불량」 두 글자를 잡는 것이 목적이다. */
@@ -32,7 +32,7 @@ describe('부적합 등록 폼', () => {
     const short = { ...filled, description: '불량' };
 
     expect(validateNonconformanceForm(short)).toEqual({});
-    expect(descriptionWarning(short)).toBe(t.register.descriptionShort);
+    expect(descriptionWarning(short)).toBe(t.check.shortDescription);
     expect(descriptionWarning(filled)).toBeUndefined();
   });
 
@@ -74,16 +74,16 @@ describe('판정 의뢰 폼', () => {
 
   it('1 미만·초과·숫자 아님을 각각 다른 말로 막는다', () => {
     expect(validateRequestForm({ qty: '', remarks: '' }, 200).requestedQty).toBe(
-      t.request.qtyRequired,
+      t.form.qtyRequired,
     );
     expect(validateRequestForm({ qty: 'x', remarks: '' }, 200).requestedQty).toBe(
-      t.request.qtyNotNumber,
+      t.form.qtyNotNumber,
     );
     expect(validateRequestForm({ qty: '0', remarks: '' }, 200).requestedQty).toBe(
-      t.request.qtyTooSmall,
+      t.form.qtyTooSmall,
     );
     expect(validateRequestForm({ qty: '201', remarks: '' }, 200).requestedQty).toBe(
-      t.request.qtyExceeds('200'),
+      t.form.qtyExceeds('200'),
     );
     expect(validateRequestForm({ qty: '200', remarks: '' }, 200)).toEqual({});
   });

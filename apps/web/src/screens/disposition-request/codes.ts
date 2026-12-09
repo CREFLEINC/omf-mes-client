@@ -6,7 +6,7 @@ import { messages } from '@omf-mes/i18n';
  * | 값 | 상태 | 근거 |
  * | --- | :-: | --- |
  * | 원천 `PRODUCT`·`RETURN` | ✅ 계약 `enum` | `DispositionCandidate.sourceCode` |
- * | 처분 `REWORK`·`SCRAP`·`NORMAL` | ✅ 계약 `enum` | `DispositionDecision.dispositionTypeCode` |
+ * | 처분 `REWORK`·`SCRAP`·`NORMAL`·`SORT`·`CONCESSION` | ✅ 계약 `enum` | `DispositionDecision.dispositionTypeCode` |
  * | 부적합 상태 셋 | ✅ 코드 사전 등재 · 값은 서버 코드값 | `NONCONFORMANCE_STATUS` — 고객이 편집할 수 없다 |
  * | 심각도 | 서버 코드값 | `NONCONFORMANCE_SEVERITY` — 고객이 늘린다. 화면이 외우지 않는다 |
  */
@@ -33,7 +33,7 @@ export const sourceCodeLabel = (code: string): string =>
   isSourceCode(code) ? messages.dispositionRequest.values.sourceCode[code] : code;
 
 /**
- * 진입 목록의 단계 배지 넷 — 부적합 유무와 그 상태가 한 목록에서 나온다(스펙 §5-7).
+ * 목록의 상태 넷 — 부적합 유무와 그 상태가 한 목록에서 나온다(스펙 §5-7).
  * `NONE`은 계약 값이 아니라 «부적합이 없다»는 사실의 이름이고, 나머지 셋은 `NONCONFORMANCE_STATUS`다.
  */
 export const STAGES = ['NONE', 'NOT_REQUESTED', 'PENDING_DECISION', 'DECIDED'] as const;
@@ -57,12 +57,35 @@ export const stageOf = (statusCode: string | null | undefined): Stage | null => 
 export const stageLabel = (stage: Stage | null, rawCode: string | null | undefined): string =>
   stage === null ? (rawCode ?? '') : messages.dispositionRequest.values.stage[stage];
 
-export const DISPOSITION_TYPE_CODES = ['REWORK', 'SCRAP', 'NORMAL'] as const;
+export const DISPOSITION_TYPE_CODES = ['REWORK', 'SCRAP', 'NORMAL', 'SORT', 'CONCESSION'] as const;
 export type DispositionTypeCode = (typeof DISPOSITION_TYPE_CODES)[number];
 
 export const dispositionTypeLabel = (code: string): string =>
   (DISPOSITION_TYPE_CODES as readonly string[]).includes(code)
     ? messages.dispositionRequest.values.dispositionType[code as DispositionTypeCode]
+    : code;
+
+/** 상태 칩의 색 — 부적합 없음 회색 · 의뢰 전 노랑(할 일이 남았다) · 판정 대기 파랑 · 판정 완료 초록. 모르는 상태는 회색. */
+export const stageTone = (stage: Stage | null): 'idle' | 'warning' | 'info' | 'success' => {
+  switch (stage) {
+    case 'NOT_REQUESTED':
+      return 'warning';
+    case 'PENDING_DECISION':
+      return 'info';
+    case 'DECIDED':
+      return 'success';
+    case 'NONE':
+    case null:
+      return 'idle';
+  }
+};
+
+export const FOLLOW_UP_CODES = ['NOT_STARTED', 'PARTIAL', 'COMPLETED'] as const;
+export type FollowUpCode = (typeof FOLLOW_UP_CODES)[number];
+
+export const followUpLabel = (code: string): string =>
+  (FOLLOW_UP_CODES as readonly string[]).includes(code)
+    ? messages.dispositionRequest.values.followUp[code as FollowUpCode]
     : code;
 
 /** 코드값 그룹 — 채번 식별자(`codeGroupId`)가 아니라 코드로 부른다(계약 명시 · 환경마다 다르다). */

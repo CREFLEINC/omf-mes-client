@@ -30,7 +30,7 @@ export const validateRequestForm = (
   value: RequestFormValue,
   maxQty: number | null,
 ): RequestFormErrors => {
-  const t = messages.dispositionRequest.request;
+  const t = messages.dispositionRequest.form;
   const raw = value.qty.trim();
 
   if (raw === '') return { requestedQty: t.qtyRequired };
