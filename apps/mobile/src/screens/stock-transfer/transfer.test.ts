@@ -6,6 +6,7 @@ import {
   byDestinationOrder,
   canArrive,
   canMove,
+  moveBlockOf,
   canShip,
   heldLines,
   isSameWarehouse,
@@ -513,5 +514,28 @@ describe('도착 창고 차례', () => {
       .map((each) => each.warehouseCode);
 
     expect(codes).toEqual(['100667', 'S210', 'S540', 'WH21', 'OH100073', 'OH10076']);
+  });
+});
+
+/* 위치 이동은 이 PDA 에 지정된 창고 안에서만 한다(사용자 결정 2026-12-09). */
+describe('위치 이동을 막는 까닭', () => {
+  it('자재가 이 PDA 의 창고에 있으면 막지 않는다', () => {
+    expect(moveBlockOf(1003, 1003)).toBeNull();
+  });
+
+  it('자재가 다른 창고에 있으면 막는다', () => {
+    expect(moveBlockOf(1001, 1003)).toBe('other');
+  });
+
+  it('이 PDA 에 창고가 지정되어 있지 않으면 막는다', () => {
+    expect(moveBlockOf(null, 1003)).toBe('unassigned');
+  });
+
+  it('이 PDA 의 창고를 아직 모르면 막는다', () => {
+    expect(moveBlockOf(undefined, 1003)).toBe('unknown');
+  });
+
+  it('스캔한 자재가 없으면 다른 창고라고 하지 않는다', () => {
+    expect(moveBlockOf(1001, null)).toBeNull();
   });
 });

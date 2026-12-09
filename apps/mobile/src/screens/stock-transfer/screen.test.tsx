@@ -75,8 +75,8 @@ interface Options {
   upperPlace?: boolean;
   /** 둘째 LOT 이 스캔할 위치(TO_CODE)에 이미 있다고 답한다. */
   otherLotAtPlace?: boolean;
-  /** 이 PDA 에 지정된 창고. 주지 않으면 단말을 묻지 않는다(창고 모름). */
-  myWarehouse?: number;
+  /** 이 PDA 에 지정된 창고. null 이면 창고 지정이 없는 PDA, 주지 않으면 단말을 묻지 않는다(창고 모름). */
+  myWarehouse?: number | null;
   /** 도착 창고가 위치를 나누지 않았다고 답한다 — 구역은 「창고 전체」 · 「적치 대기」뿐이다. */
   undividedTo?: boolean;
   /** 반출됐으나 도착하지 않은 이동을 하나 답한다. */
@@ -99,8 +99,12 @@ const routes = (options: Options = {}): StubRoute[] => [
         statusCode: 'RUNNING',
         isActive: true,
         versionNo: 1,
-        warehouseId: options.myWarehouse,
-        warehouseName: options.myWarehouse === 1003 ? '불량창고' : '자재창고',
+        ...(options.myWarehouse === undefined || options.myWarehouse === null
+          ? {}
+          : {
+              warehouseId: options.myWarehouse,
+              warehouseName: options.myWarehouse === 1003 ? '불량창고' : '자재창고',
+            }),
       }),
   },
   {
@@ -676,6 +680,19 @@ describe('재고 이동 화면', () => {
     scanInto(SCAN, TO_CODE);
 
     expect(await screen.findByText('다른 창고의 자재는 위치를 옮길 수 없습니다')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^위치 이동/ })).toBeNull();
+  });
+
+  it('창고가 지정되지 않은 PDA 는 위치 라벨을 스캔해도 받지 않고 그렇다고 알린다', async () => {
+    mount({ sameWarehouse: true, myWarehouse: null });
+    await screen.findByLabelText(SCAN);
+
+    scanInto(SCAN, LOT_NO);
+    await screen.findByLabelText(/반출 수량/);
+    scanInto(SCAN, TO_CODE);
+
+    expect(await screen.findByText('이 기기에는 창고가 지정되어 있지 않습니다')).toBeTruthy();
+    expect(screen.queryByText('다른 창고의 자재는 위치를 옮길 수 없습니다')).toBeNull();
     expect(screen.queryByRole('button', { name: /^위치 이동/ })).toBeNull();
   });
 

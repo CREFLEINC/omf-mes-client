@@ -239,6 +239,28 @@ export const moveProblemOf = (
     : { kind: 'unknownStatus', at: lines.indexOf(entered[unknown] as DraftLine) };
 };
 
+/**
+ * 같은 창고 안 위치 이동을 이 PDA 가 하지 못하는 까닭.
+ *
+ * 위치 이동은 이 PDA 에 지정된 창고 안에서만 한다(사용자 결정 2026-12-09) — 다른 창고 재고의 위치를 바꾸면 안 된다.
+ * 서버도 같은 기준으로 거절하므로, 보내기 전에 화면에서 먼저 거른다.
+ * - `other`: 자재가 이 PDA 의 창고가 아닌 창고에 있다.
+ * - `unassigned`: 이 PDA 에 창고가 지정되어 있지 않다.
+ * - `unknown`: 이 PDA 의 창고를 아직 모른다(조회 전이거나 조회 실패).
+ */
+export type MoveBlock = 'other' | 'unassigned' | 'unknown';
+
+/** `myWarehouseId` 는 이 PDA 의 창고 — 지정이 없으면 null, 모르면 undefined. 막을 까닭이 없으면 null. */
+export const moveBlockOf = (
+  myWarehouseId: number | null | undefined,
+  sourceWarehouseId: number | null,
+): MoveBlock | null => {
+  if (myWarehouseId === undefined) return 'unknown';
+  if (myWarehouseId === null) return 'unassigned';
+
+  return sourceWarehouseId !== null && sourceWarehouseId !== myWarehouseId ? 'other' : null;
+};
+
 /** 같은 창고 안 위치 이동을 보낼 수 있는가 — 반출 조건에 도착 위치가 더해진다. */
 export const canMove = (
   lines: DraftLine[],

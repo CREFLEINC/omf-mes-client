@@ -42,6 +42,8 @@ import {
   byDestinationOrder,
   canArrive,
   canMove,
+  moveBlockOf,
+  type MoveBlock,
   canShip,
   heldLines,
   isSameWarehouse,
@@ -64,6 +66,18 @@ import './screen.css';
 
 const t = messages.stockTransfer;
 
+/** 이 PDA 가 위치 이동을 하지 못하는 까닭을 알리는 말. */
+const moveBlockText = (why: MoveBlock): { title: string; body: string } => {
+  switch (why) {
+    case 'unassigned':
+      return { title: t.move.noWarehouse, body: t.move.noWarehouseWhy };
+    case 'unknown':
+      return { title: t.move.unknownWarehouse, body: t.move.unknownWarehouseWhy };
+    case 'other':
+      return { title: t.move.notMyWarehouse, body: t.move.notMyWarehouseWhy };
+  }
+};
+
 type Outcome = 'held' | 'sent' | 'rejected';
 
 /** 같은 창고 안 위치 이동에서 방금 스캔한 것을 받지 못한 까닭. */
@@ -75,7 +89,7 @@ type PlaceProblem =
   /** 방금 스캔한 자재가 이미 도착 위치에 있다. */
   | { kind: 'alreadyThere' }
   /** 자재가 이 PDA 에 지정된 창고가 아닌 창고에 있다 — 그 창고 안에서는 옮기지 못한다. */
-  | { kind: 'notMyWarehouse' };
+  | { kind: 'notMyWarehouse'; why: MoveBlock };
 
 const TYPES: { value: TransferType; label: string }[] = [
   { value: NORMAL, label: t.type.normal },
@@ -167,7 +181,11 @@ export const StockTransferScreen = () => {
    * 창고가 지정되지 않은 PDA 는 옮기지 못한다. 서버도 같은 기준으로 거절한다.
    */
   const myWarehouse = useTerminalWarehouse();
-  const moveAllowed = sourceWarehouseId !== null && myWarehouse?.warehouseId === sourceWarehouseId;
+  const moveBlock = moveBlockOf(
+    myWarehouse === undefined || myWarehouse === null ? myWarehouse : myWarehouse.warehouseId,
+    sourceWarehouseId,
+  );
+  const moveAllowed = sourceWarehouseId !== null && moveBlock === null;
   const lotMissing = scannedLot !== null && foundLot.data === null;
   const tryPlace = lotMissing && sourceWarehouseId !== null && shipped === null;
   const scannedPlaceToMove = useLocationByCodeAnywhere(tryPlace ? scannedLot : null);
@@ -340,7 +358,7 @@ export const StockTransferScreen = () => {
     }
 
     if (!moveAllowed) {
-      setPlaceProblem({ kind: 'notMyWarehouse' });
+      setPlaceProblem({ kind: 'notMyWarehouse', why: moveBlock ?? 'other' });
       playErrorTone();
       return;
     }
@@ -364,7 +382,7 @@ export const StockTransferScreen = () => {
     setMovePlace(place);
     setPlacedNotice(true);
     signal('confirm');
-  }, [scannedPlaceToMove.data, tryPlace, sourceWarehouseId, moveAllowed]);
+  }, [scannedPlaceToMove.data, tryPlace, sourceWarehouseId, moveAllowed, moveBlock]);
 
   /* 찾지 못한 번호 — 담지 않음 빨강과 거부음. 위치로도 찾아보는 동안에는 아직 모른다. */
   const notFound = lotMissing && (!tryPlace || scannedPlaceToMove.data === null);
@@ -662,7 +680,7 @@ export const StockTransferScreen = () => {
         case 'alreadyThere':
           return { title: t.move.alreadyThere, body: null, clear };
         case 'notMyWarehouse':
-          return { title: t.move.notMyWarehouse, body: t.move.notMyWarehouseWhy, clear };
+          return { ...moveBlockText(placeProblem.why), clear };
       }
     }
     if (lifecycleNotice !== null) {
@@ -900,9 +918,9 @@ export const StockTransferScreen = () => {
       ) : null}
 
       {/* 도착 창고를 먼저 고른 뒤 그 창고의 자재를 스캔했는데, 이 PDA 의 창고가 아니다 — 선택지로는 막지 못한 경우다. */}
-      {sameWarehouse && !moveAllowed ? (
-        <AlertBanner variant="error" title={t.move.notMyWarehouse}>
-          {t.move.notMyWarehouseWhy}
+      {sameWarehouse && moveBlock !== null ? (
+        <AlertBanner variant="error" title={moveBlockText(moveBlock).title}>
+          {moveBlockText(moveBlock).body}
         </AlertBanner>
       ) : null}
       {/*
