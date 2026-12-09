@@ -32,3 +32,11 @@
   font: inherit;
   font-weight: 600;
 }
+
+/* 무엇의 기록인가(LOT 번호 · 수량). 전송 실패 목록과 같은 모양 - 번호라 글자 사이에서 끊는다. */
+.outbox-pending__summary {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}

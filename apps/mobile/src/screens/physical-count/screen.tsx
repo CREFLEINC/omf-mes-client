@@ -322,7 +322,14 @@ export const PhysicalCountScreen = () => {
     setSaveFailed(false);
 
     try {
-      const draft = toCountDraft(count, at.locationId, lines, new Date(), worker.workerNo);
+      const draft = toCountDraft(
+        count,
+        at.locationId,
+        lines,
+        new Date(),
+        worker.workerNo,
+        at.locationCode,
+      );
 
       /* 담기지 못하면 적은 것이 어디에도 없다. 말하지 않으면 사람은 센 줄 안다. */
       try {

@@ -1,7 +1,12 @@
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
-import { createIdempotencyKey, type OutboxDraft } from '../../patterns/outbox';
+import {
+  createIdempotencyKey,
+  joinSummary,
+  summaryOfNames,
+  type OutboxDraft,
+} from '../../patterns/outbox';
 
 export type StockTransfer = components['schemas']['StockTransfer'];
 export type StockTransferCreate = components['schemas']['StockTransferCreate'];
@@ -254,6 +259,8 @@ export const toShipDraft = (
   lines: DraftLine[],
   now: Date,
   workerNo: string,
+  /** 도착 창고 이름 - 전송 대기 · 전송 실패 목록에서 어디로 보낸 기록인지 알린다. */
+  toWarehouseName?: string,
 ): OutboxDraft => {
   const body: StockTransferCreate = {
     transferTypeCode: type,
@@ -277,6 +284,11 @@ export const toShipDraft = (
 
   return {
     label: SHIP_LABEL,
+    summary: joinSummary(
+      summaryOfNames(filled(lines).map((line) => line.lotNo)),
+      toWarehouseName === undefined ? undefined : '→',
+      toWarehouseName,
+    ),
     workerNo,
     idempotencyKey: createIdempotencyKey(),
     method: 'POST',
@@ -310,6 +322,8 @@ export const toArriveDraft = (
 
   return {
     label: ARRIVE_LABEL,
+    /* 전송 대기 · 전송 실패 목록에서 어느 이동 전표의 도착인지 알린다. */
+    summary: joinSummary(transfer.stockTransferNo, messages.taskFlow.record.count(lines.length)),
     workerNo,
     idempotencyKey: createIdempotencyKey(),
     method: 'POST',

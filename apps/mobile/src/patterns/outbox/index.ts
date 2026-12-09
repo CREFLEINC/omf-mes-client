@@ -1,4 +1,5 @@
 export { createIdempotencyKey } from './key';
+export { joinSummary, summaryOfNames } from './summary';
 export {
   OUTBOX_BROKEN_KEY,
   OUTBOX_KEY,

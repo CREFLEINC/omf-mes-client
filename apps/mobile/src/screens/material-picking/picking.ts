@@ -1,7 +1,7 @@
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
-import { createIdempotencyKey, type OutboxDraft } from '../../patterns/outbox';
+import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
 import { packagesToBase, type EntryUnit, type PackageUnit } from '../../patterns/package-qty';
 
 export type PickingOrder = components['schemas']['PickingOrder'];
@@ -334,6 +334,8 @@ export const toPickDraft = (
 
   return {
     label: messages.materialPicking.record.picked,
+    /* 전송 대기 · 전송 실패 목록에서 어느 LOT 을 얼마나 피킹한 기록인지 알린다. */
+    summary: joinSummary(line.lotNo ?? line.itemCode, qty),
     workerNo,
     idempotencyKey: createIdempotencyKey(),
     method: 'POST',
@@ -402,6 +404,8 @@ export const toIssueDraft = (
 
   return {
     label: messages.materialPicking.record.issued,
+    /* 전송 대기 · 전송 실패 목록에서 어느 피킹 지시의 출고인지 알린다. */
+    summary: joinSummary(order.pickingOrderNo, messages.taskFlow.record.count(issued.length)),
     workerNo,
     idempotencyKey: createIdempotencyKey(),
     method: 'POST',

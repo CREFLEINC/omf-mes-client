@@ -23,6 +23,14 @@ export const taskFlow = {
    * 저장하지 않은 스캔 · 입력이 있는데 뒤로가기나 홈으로 나가려 할 때 한 번 묻는 창. 전에는 묻지 않고 비워,
    * LOT 을 여러 개 스캔한 사람이 뒤로가기 한 번에 처음부터 다시 스캔했다.
    */
+  /**
+   * 전송 대기 · 전송 실패 목록에서 그 기록이 무엇인지 알리는 한 줄에 쓴다. 대상이 여럿이면 첫 대상과
+   * 나머지 건수만 적는다 - 이름만으로는 어느 LOT 의 기록인지 알 수 없어 다시 처리할 수 없었다.
+   */
+  record: {
+    andMore: (first: string, rest: number) => `${first} 외 ${String(rest)}건`,
+    count: (count: number) => `${String(count)}건`,
+  },
   discard: {
     title: '작업 중인 내용을 지울까요?',
     body: '스캔하거나 입력한 내용이 저장되지 않습니다.',

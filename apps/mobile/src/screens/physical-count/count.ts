@@ -1,7 +1,7 @@
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
-import { createIdempotencyKey, type OutboxDraft } from '../../patterns/outbox';
+import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
 import { businessDateOf } from '../putaway/putaway';
 
 export type InventoryCount = components['schemas']['InventoryCount'];
@@ -194,6 +194,8 @@ export const toCountDraft = (
   lines: DraftLine[],
   now: Date,
   workerNo: string,
+  /** 센 위치의 코드 - 전송 대기 · 전송 실패 목록에서 어느 위치의 기록인지 알린다. */
+  locationCode?: string,
 ): OutboxDraft => {
   const occurredAt = now.toISOString();
   const body: InventoryCountLineReplace = {
@@ -234,6 +236,7 @@ export const toCountDraft = (
 
   return {
     label: COUNT_LABEL,
+    summary: joinSummary(count.inventoryCountNo, locationCode),
     workerNo,
     idempotencyKey: createIdempotencyKey(),
     method: 'PUT',

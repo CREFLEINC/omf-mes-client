@@ -329,7 +329,21 @@ export const ProductReceiptScreen = () => {
 
     try {
       const now = new Date();
-      const draft = toReceiptDraft(warehouse, destination, lines, plantId, now, worker.workerNo);
+      /* 조회가 덜 돼 번호를 모르는 줄은 빈 이름으로 넘긴다 - 요약이 건수만 적는다. */
+      const lotNos = lines.map((line) => {
+        const found = lotNo(line.lotId);
+
+        return found.kind === 'named' ? found.label : '';
+      });
+      const draft = toReceiptDraft(
+        warehouse,
+        destination,
+        lines,
+        plantId,
+        now,
+        worker.workerNo,
+        lotNos,
+      );
 
       /* 담기지 못하면 입고가 어디에도 없다. 말하지 않으면 사람은 입고된 줄 안다. */
       try {
@@ -375,7 +389,7 @@ export const ProductReceiptScreen = () => {
       }
 
       const putawayDrafts = taskIds.map((taskId) =>
-        toPutawayDraft(taskId, destination, now, worker.workerNo),
+        toPutawayDraft(taskId, destination, now, worker.workerNo, lotNos),
       );
 
       for (const putawayDraft of putawayDrafts) {

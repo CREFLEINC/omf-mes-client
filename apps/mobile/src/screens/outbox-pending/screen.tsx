@@ -62,6 +62,10 @@ export const OutboxPendingScreen = () => {
                 <Card bordered>
                   <Card.Body className="card-body outbox-pending__item">
                     <h2 className="outbox-pending__label">{entry.label}</h2>
+                    {/* 어느 LOT 의 기록인지 - 이름만으로는 같은 작업의 기록이 가려지지 않는다. */}
+                    {entry.summary === undefined ? null : (
+                      <p className="outbox-pending__summary">{entry.summary}</p>
+                    )}
                     <p className="outbox-pending__meta">
                       {t.occurredAt(whenOf(entry.occurredAt))}
                       {entry.workerNo === undefined ? null : ` · ${t.worker(entry.workerNo)}`}

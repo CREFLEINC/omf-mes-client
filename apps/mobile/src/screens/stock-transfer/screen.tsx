@@ -391,6 +391,7 @@ export const StockTransferScreen = () => {
         lines,
         new Date(),
         worker.workerNo,
+        toWarehouse.warehouseName,
       );
 
       const result = await send(draft);
