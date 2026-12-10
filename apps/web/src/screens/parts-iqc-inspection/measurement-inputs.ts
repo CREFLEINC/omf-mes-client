@@ -1,6 +1,6 @@
 import type { components } from '@omf-mes/api-client';
 
-import { defectsFromMeasured, numberOf, type PartsIqcForm } from './form-state';
+import { defectsFromMeasured, denseRow, numberOf, type PartsIqcForm } from './form-state';
 import { judgeDimension, kindOf, type ItemJudgment, type JudgmentInput } from './judgment';
 import { isManualDimension } from './measurement-table';
 
@@ -60,7 +60,8 @@ export const restoreMeasured = (
       m.judgmentCode === 'ACCEPTED' || m.judgmentCode === 'REJECTED' ? m.judgmentCode : null;
     if (kindOf(spec) === 'dimension') {
       if (m.numericValue == null) continue;
-      const row = [...(form.values[id] ?? [])];
+      /* 저장된 시료가 띄엄띄엄이어도 줄에 빈자리를 남기지 않는다(현장 오류 2026-12-11). */
+      const row = denseRow(form.values[id], m.sampleNo);
       row[m.sampleNo - 1] = String(m.numericValue);
       form.values[id] = row;
       if (isManualDimension(spec)) settle(id, picked);

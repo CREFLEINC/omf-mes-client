@@ -6,6 +6,7 @@ import {
   emptyForm,
   historyReducer,
   numberOf,
+  sameForm,
   startHistory,
   withValue,
 } from './form-state';
@@ -209,6 +210,29 @@ describe('입력 되돌리기·다시 실행', () => {
     const form = emptyForm('2026-10-29T00:00:00.000Z');
     expect(withValue(form, 1, 0, '.').values[1]?.[0]).toBe('0.');
     expect(withValue(form, 1, 0, '0.6').values[1]?.[0]).toBe('0.6');
+  });
+
+  /*
+   * 현장 오류(2026-12-11 · mes.crefle.ai 「Cannot read properties of undefined (reading 'trim')」) — 앞 칸을 비운 채 뒤 시료부터
+   * 적으면 줄에 빈자리가 생기고, 다음 글자에서 그 빈자리가 `undefined` 로 바뀌어 「고친 것」 비교가 터지며 화면째 날아갔다.
+   */
+  it('⭐ 앞 시료를 비운 채 뒤 시료부터 적어도 줄에 빈자리 · undefined 가 없고 「고친 것」 비교가 터지지 않는다', () => {
+    const start = emptyForm('2026-12-11T00:00:00.000Z');
+    const first = withValue(start, 1, 2, '6');
+    const second = withValue(first, 1, 2, '6.7');
+    const row = second.values[1] ?? [];
+    expect(row).toEqual(['', '', '6.7']);
+    expect(row.every((text) => typeof text === 'string')).toBe(true);
+    expect(() => sameForm(second, start)).not.toThrow();
+    expect(sameForm(second, start)).toBe(false);
+    expect(sameForm(withValue(second, 1, 2, ''), start)).toBe(true);
+  });
+
+  it('줄에 빈자리가 남은 옛 값(저장값 되살리기 등)이 와도 「고친 것」 비교는 터지지 않는다', () => {
+    const start = emptyForm('2026-12-11T00:00:00.000Z');
+    const holes = { ...start, values: { 1: [undefined, undefined, '6.7'] as unknown as string[] } };
+    expect(() => sameForm(holes, start)).not.toThrow();
+    expect(sameForm(holes, { ...start, values: { 1: ['', '', '6.7'] } })).toBe(true);
   });
 });
 

@@ -88,6 +88,15 @@ export const stepTarget = <T>(state: FormHistory<T>, type: 'undo' | 'redo'): T |
 /** 빈 칸에서 「.」부터 치면 「0.」으로 채운다(omf-all-around#476). */
 export const withLeadingZero = (text: string): string => (text === '.' ? '0.' : text);
 
+/**
+ * 시료 줄을 빈자리 없이 `length` 칸 이상으로 — 비운 칸은 ''. 앞 시료를 비운 채 뒤 시료부터 적으면 줄에 빈자리가 생기고, 다음
+ * 복사에서 그 자리가 `undefined` 가 되어 「고친 것」 비교가 터지며 입력이 다 날아갔다(현장 오류 2026-12-11).
+ */
+export const denseRow = (
+  row: readonly (string | undefined)[] | undefined,
+  length: number,
+): string[] => Array.from({ length: Math.max(length, row?.length ?? 0) }, (_, i) => row?.[i] ?? '');
+
 /** 측정값 칸 하나를 바꾼다. */
 export const withValue = (
   form: PartsIqcForm,
@@ -95,7 +104,7 @@ export const withValue = (
   index: number,
   text: string,
 ): PartsIqcForm => {
-  const row = [...(form.values[itemId] ?? [])];
+  const row = denseRow(form.values[itemId], index + 1);
   row[index] = withLeadingZero(text);
   return { ...form, values: { ...form.values, [itemId]: row } };
 };
@@ -123,7 +132,8 @@ export const sameForm = (a: PartsIqcForm, b: PartsIqcForm): boolean => {
       ...form,
       values: Object.fromEntries(
         Object.entries(form.values)
-          .map(([id, row]) => [id, row.map((text) => text.trim())] as const)
+          /* 빈자리 · undefined 가 남은 줄이 와도 빈 칸으로 본다(현장 오류 2026-12-11). */
+          .map(([id, row]) => [id, Array.from(row, (text) => (text ?? '').trim())] as const)
           .filter(([, row]) => row.some((text) => text !== ''))
           .map(([id, row]) => [id, row.join('|').replace(/\|+$/, '')]),
       ),
