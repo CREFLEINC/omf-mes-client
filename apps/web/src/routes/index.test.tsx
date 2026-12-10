@@ -1835,14 +1835,11 @@ describe('appRouter — 타발수 환산 파라미터 설정의 진입 경로', 
   it('첫 진입에 비율 정책이 실제로 그려진다', async () => {
     renderRoutedApp('/equipment/shot-conversion', shotConversionRoutes());
 
-    expect(
-      await screen.findByText(
-        messages.shotConversion.scope.entry(
-          messages.shotConversion.scope.itemId,
-          'ITM-201 · 가상 하우징',
-        ),
-      ),
-    ).toBeInTheDocument();
+    /* 목록은 범위 · 대상을 두 칸으로 나눠 그린다(#2092 안 A) — 대상 칸의 값 이름이 서면 조회가 돈 것이다. */
+    const list = await screen.findByRole('table', {
+      name: messages.shotConversion.board.listLabel,
+    });
+    expect(await within(list).findByText('ITM-201 · 가상 하우징')).toBeInTheDocument();
   });
 
   /* 비율을 정할 수 없는 「설정」 화면을 노출하지 않는다(정책 §5.2). */
