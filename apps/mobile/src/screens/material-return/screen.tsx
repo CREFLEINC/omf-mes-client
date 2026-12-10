@@ -391,7 +391,7 @@ export const MaterialReturnScreen = () => {
                   ? t.pop.qtyInteger
                   : t.pop.qtyOver(qtyText(lot.returnableQty, lot.uomCode))
             }
-            /* 실적으로 쓴 양을 뺀 남은 양 — 칸은 비워 두고 안내로만(서버 #1359 · 사용자 결정 2026-12-10 나안). */
+            /* 실적으로 쓴 양을 뺀 남은 양 — 칸은 비워 두고 안내로만(서버 #1361 · 사용자 결정 2026-12-10 나안). */
             helperText={t.pda.leftOf(qtyText(lot.suggestedQty, lot.uomCode))}
           />
         </section>

@@ -67134,7 +67134,7 @@ export interface components {
       };
       /**
        * Format: double
-       * @description 받는 상한(> 0) = min(LOT 상한, 품목 남은 양 + 기대 사용량 × 허용 %) — LOT 상한 = 가진 양 − 그 뒤 반납, 품목 남은 양 = 가진 W/O 의 그 품목 LOT 들의 Σ(가진 양 − 폐기 − 창고 반납) + Σ 채움 − 기대 사용량(최종 마감 대조와 같은 BOM × 실적 합), 허용 % = 운영 정책 MATERIAL_RETURN_TOLERANCE_PCT(없으면 0). 기대 사용량을 재고 단위로 못 바꾸면 LOT 상한만 본다. LOT 단위 자릿수에서 버린다
+       * @description 받는 상한(> 0) = min(LOT 상한, 품목 남은 양 + 기대 사용량 × 허용 %) — LOT 상한 = 가진 양 − 그 뒤 반납, 품목 남은 양 = 가진 W/O 의 그 품목 LOT 들의 Σ(가진 양 − 폐기 − 창고 반납) + Σ 채움 − 기대 사용량(최종 마감 대조와 같은 BOM × 실적 합), 허용 % = 10(서버 상수 · 사용자 지시 2026-12-10). 기대 사용량을 재고 단위로 못 바꾸면 LOT 상한만 본다. LOT 단위 자릿수에서 버린다
        */
       returnableQty: number;
       /**
