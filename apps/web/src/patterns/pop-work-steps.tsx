@@ -161,6 +161,7 @@ export const PopWorkSteps = ({
                   workOrderId={workOrderId}
                   screens={tabScreens}
                   pathname={pathname}
+                  search={search}
                   go={go}
                 />
               </li>

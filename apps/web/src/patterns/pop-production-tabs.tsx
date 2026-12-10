@@ -1,9 +1,11 @@
 import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { useNavigate } from 'react-router';
 
 import { useOngoingDowntime } from '../screens/downtime-register/queries';
 import { useNow } from '../screens/downtime-register/use-now';
+import { usePurgeList } from '../screens/production-result/purge/purge-api';
 import { formatQty } from '../screens/production-result/quantity-draft';
 
 import { useApiClient } from './api-context';
@@ -20,13 +22,27 @@ export const PRODUCTION_TAB_PATHS = {
   downtime: '/pop/downtime',
 } as const;
 
-type TabKey = keyof typeof PRODUCTION_TAB_PATHS;
+type TabKey = keyof typeof PRODUCTION_TAB_PATHS | 'purge';
 
-const TAB_ORDER: readonly TabKey[] = ['result', 'input', 'downtime'];
+const TAB_ORDER: readonly TabKey[] = ['result', 'input', 'purge', 'downtime'];
+
+/** 퍼지는 실적 화면(P-02-04) 안의 탭이다 — 화면 권한을 따로 두지 않고 주소에 `tab=purge` 만 붙인다. */
+export const PURGE_TAB_PARAM = 'purge';
+
+export const isPurgeTab = (pathname: string, search: string): boolean =>
+  pathname === PRODUCTION_TAB_PATHS.result &&
+  new URLSearchParams(search).get('tab') === PURGE_TAB_PARAM;
+
+export const purgeTabUrl = (workOrderId: number): string =>
+  `${PRODUCTION_TAB_PATHS.result}?workOrderId=${String(workOrderId)}&tab=${PURGE_TAB_PARAM}`;
+
+const pathOfTab = (key: TabKey): string =>
+  key === 'purge' ? PRODUCTION_TAB_PATHS.result : PRODUCTION_TAB_PATHS[key];
 
 /** 이 주소가 생산 작업 탭 가운데 하나인가. 비가동은 작업지시를 달고 왔을 때만 탭이다 — 메뉴로 열면 따로 된 화면이다. */
 export const isProductionTabPath = (pathname: string, search: string): boolean => {
-  if (pathname === PRODUCTION_TAB_PATHS.result || pathname === PRODUCTION_TAB_PATHS.input) return true;
+  if (pathname === PRODUCTION_TAB_PATHS.result || pathname === PRODUCTION_TAB_PATHS.input)
+    return true;
   return (
     pathname === PRODUCTION_TAB_PATHS.downtime && new URLSearchParams(search).has('workOrderId')
   );
@@ -86,8 +102,20 @@ const useDowntimeStatus = (equipmentId: number | null): string | null => {
   return t.downtimeRunning(minutes);
 };
 
-const tabKeyOf = (pathname: string): TabKey | null =>
-  TAB_ORDER.find((key) => PRODUCTION_TAB_PATHS[key] === pathname) ?? null;
+/** 퍼지 탭 옆 「이 W/O 퍼지 합계」. 취소한 것은 빼고, 단위가 섞이면 적지 않는다. */
+const usePurgeStatus = (workOrderId: number): string | null => {
+  const list = usePurgeList(workOrderId);
+  const live = (list.data ?? []).filter((row) => row.cancelledAt == null);
+  if (live.length === 0) return null;
+  const uomIds = new Set(live.map((row) => row.uomId));
+  if (uomIds.size > 1) return null;
+  return formatQty(live.reduce((sum, row) => sum + row.purgeQty, 0));
+};
+
+const tabKeyOf = (pathname: string, search: string): TabKey | null =>
+  isPurgeTab(pathname, search)
+    ? 'purge'
+    : (TAB_ORDER.find((key) => key !== 'purge' && pathOfTab(key) === pathname) ?? null);
 
 /**
  * ② 생산 작업의 탭(사용자 결정 2026-12-11) — 실적 · 투입 · 비가동을 한 단계 안에서 오간다. 탭마다 짧은 상태를 붙여
@@ -99,22 +127,26 @@ export const PopProductionTabs = ({
   workOrderId,
   screens,
   pathname,
+  search,
   go,
 }: {
   workOrderId: number;
   /** 이 단말이 열 수 있는 탭 화면(실적 · 투입 · 비가동). */
   screens: readonly PopScreen[];
   pathname: string;
+  search: string;
   go: (screen: PopScreen) => void;
 }): ReactNode => {
+  const navigate = useNavigate();
   const { equipment } = usePopIdentity();
   const result = useResultStatus(workOrderId);
   const input = useInputStatus(workOrderId);
   const downtime = useDowntimeStatus(equipment?.equipmentId ?? null);
-  const active = tabKeyOf(pathname);
+  const purge = usePurgeStatus(workOrderId);
+  const active = tabKeyOf(pathname, search);
 
   const tabs = TAB_ORDER.flatMap((key) => {
-    const screen = screens.find((one) => one.path === PRODUCTION_TAB_PATHS[key]);
+    const screen = screens.find((one) => one.path === pathOfTab(key));
     return screen === undefined ? [] : [{ key, screen }];
   });
 
@@ -123,7 +155,11 @@ export const PopProductionTabs = ({
       case 'result':
         return result === null ? null : { text: result };
       case 'input':
-        return input === null ? null : { text: input.text, tone: input.isShort ? 'warn' : undefined };
+        return input === null
+          ? null
+          : { text: input.text, tone: input.isShort ? 'warn' : undefined };
+      case 'purge':
+        return purge === null ? null : { text: purge };
       case 'downtime':
         return downtime === null ? null : { text: downtime, tone: 'bad' };
     }
@@ -143,7 +179,15 @@ export const PopProductionTabs = ({
             className="pop-prod-tab"
             data-on={on ? 'true' : undefined}
             onClick={() => {
-              if (!on) go(screen);
+              if (on) return;
+              /* 퍼지와 실적은 같은 화면 주소라 메뉴의 이동(같은 주소면 멈춤)을 쓰지 않는다. */
+              if (key === 'purge') {
+                void navigate(purgeTabUrl(workOrderId));
+              } else if (active === 'purge' && key === 'result') {
+                void navigate(`${PRODUCTION_TAB_PATHS.result}?workOrderId=${String(workOrderId)}`);
+              } else {
+                go(screen);
+              }
             }}
           >
             <span className="pop-prod-tab__name">{t[key]}</span>

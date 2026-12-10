@@ -460,6 +460,41 @@ export const productionResult = {
     },
   },
 
+  /** 생산 작업 「퍼지」 탭(사용자 결정 2026-12-11 · 서버 계약 12-11). 퍼지는 이 W/O 에 남은 LOT 양에서 빠진다. */
+  purge: {
+    lots: '수지 LOT',
+    lotsHint: '이 작업지시로 나온 자재 LOT',
+    lotsEmpty: '이 작업지시로 나온 자재 LOT 이 없습니다',
+    lotsFailed: '자재 LOT 을 불러오지 못했습니다',
+    left: (qty: string, uom: string): string => `남은 양 ${qty} ${uom}`,
+    entry: '퍼지 입력',
+    reason: '퍼지 사유',
+    reasonsEmpty: '등록된 퍼지 사유가 없습니다. 관리자에게 사유 등록을 요청하세요.',
+    qty: '퍼지량',
+    pickLot: '왼쪽에서 LOT 을 고르세요',
+    over: (qty: string, uom: string): string => `남은 양(${qty} ${uom})보다 많습니다`,
+    keypadTarget: '퍼지량',
+    submit: '퍼지 등록',
+    saved: '퍼지를 등록했습니다',
+    history: '이 작업지시 퍼지',
+    historyEmpty: '등록한 퍼지가 없습니다',
+    historyFailed: '퍼지 기록을 불러오지 못했습니다',
+    total: (qty: string, uom: string): string => `합계 ${qty} ${uom}`,
+    columns: { at: '시각', lot: 'LOT', reason: '사유', qty: '퍼지량' },
+    cancel: '취소',
+    cancelled: '취소됨',
+    cancelDone: '퍼지를 취소했습니다',
+    cancelTitle: '퍼지 취소',
+    cancelBody: (lotNo: string, qty: string): string =>
+      `${lotNo} 의 퍼지 ${qty} 을 취소합니다. 남은 양이 그만큼 돌아옵니다.`,
+    cancelConfirm: '퍼지 취소',
+    cancelKeep: '닫기',
+    errors: {
+      exceeded: (qty: string): string =>
+        `남은 양보다 많습니다. 지금 퍼지할 수 있는 양은 ${qty} 입니다.`,
+      locked: '마감된 작업지시이거나 이미 취소된 퍼지라 처리할 수 없습니다.',
+    },
+  },
   entry: {
     workOrderLabel: '작업지시',
     itemLabel: '품목',

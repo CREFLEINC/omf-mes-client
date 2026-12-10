@@ -49,8 +49,10 @@ import {
   type PuTone,
 } from '../../patterns/pop-uniform';
 import { usePopWorkerEntry } from '../../patterns/pop-worker-entry';
+import { isPurgeTab } from '../../patterns/pop-production-tabs';
 import { isLeftoverStep, leftoverStepUrl, workOrderIdOf } from '../../patterns/pop-work-steps';
 import { LeftoverMaterialStep } from '../pop-field-return/leftover-step';
+import { PurgeScreen } from './purge/purge-screen';
 import { CancelStartButton } from '../work-start/cancel-start-button';
 import { PrinterChip } from '../pop-material-lot-label/printer-chip';
 import {
@@ -260,6 +262,10 @@ export const ProductionFlowScreen = () => {
         <LeftoverMaterialStep workOrderId={workOrderId} onLeave={leave} />
       </main>
     );
+  }
+  /* 생산 작업 「퍼지」 탭(사용자 결정 2026-12-11) — 같은 화면 권한(P-02-04) 안의 탭이라 주소에 `tab=purge` 만 붙인다. */
+  if (workOrderId !== null && isPurgeTab(location.pathname, location.search)) {
+    return <PurgeScreen workOrderId={workOrderId} />;
   }
   return <ProductionWorkScreen />;
 };
