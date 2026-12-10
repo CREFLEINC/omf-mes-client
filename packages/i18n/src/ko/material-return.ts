@@ -36,6 +36,8 @@ export const materialReturn = {
     byWorkOrderChip: 'W/O 로 찾음',
     qtyLabel: '반납 수량',
     returnableHint: (qty: string) => `반납 가능 ${qty}`,
+    /** 수량 칸 옆 안내 — 생산 실적으로 쓴 양을 뺀 남은 양. 칸은 채우지 않는다(서버 #1361 · 사용자 결정 2026-12-10). */
+    leftHint: (qty: string) => `남은 양 ${qty}`,
     qtyOver: (qty: string) => `반납 수량은 반납 가능 ${qty} 이하로 적으세요.`,
     qtyInteger: '이 단위는 소수로 적을 수 없습니다.',
     noLine: '목록에서 LOT 을 고르면 수량을 적습니다.',

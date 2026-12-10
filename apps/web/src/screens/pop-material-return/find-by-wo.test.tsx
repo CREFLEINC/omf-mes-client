@@ -151,6 +151,25 @@ describe('P-01-03 W/O 로 찾기', () => {
     ).toBe('');
   });
 
+  it('서버 #1361 고른 LOT 의 수량 칸은 빈칸이고, 칸 아래에 남은 양 · 반납 가능 양이 보인다', async () => {
+    const user = userEvent.setup();
+    renderReturn({
+      workOrders: () => WORK_ORDERS,
+      workOrderLots: () => [woLotOf({ issueQty: 120, suggestedQty: 20, returnableQty: 30 })],
+    });
+
+    const dialog = await openFind(user);
+    await user.click(await within(dialog).findByText('WO-SYN-0011'));
+    await within(dialog).findByRole('group', { name: t.findByWo.lotTable.label });
+
+    expect(
+      (within(dialog).getByRole('textbox', { name: t.findByWo.qty }) as HTMLInputElement).value,
+    ).toBe('');
+    expect(
+      within(dialog).getByText(`${t.pop.leftHint('20 EA')}, ${t.pop.returnableHint('30 EA')}`),
+    ).toBeTruthy();
+  });
+
   it('US4-3 미발행 LOT 이 여럿이면 자동으로 고르지 않는다', () => {
     expect(initialLotId([woLotOf({ lotId: 1 }), woLotOf({ lotId: 2 })])).toBeNull();
     expect(

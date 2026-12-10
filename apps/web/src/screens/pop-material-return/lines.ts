@@ -1,4 +1,5 @@
 import type { components } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
 
 import { formatBaseQty, isCountUom, parseQtyInput } from '../../patterns/package-qty';
 import { plantToday } from '../../patterns/plant-time';
@@ -20,7 +21,13 @@ export interface ReturnLine {
   itemCode: string;
   itemName: string;
   uomCode: string;
+  /** 받는 상한 — 「반납 가능」 표시와 수량 검사. 실적으로 쓴 양을 빼고 허용 10% 를 더한 값(서버 #1361). */
   returnableQty: number;
+  /**
+   * 실적으로 쓴 양을 뺀 남은 양(허용 % 없음) — 수량 칸 옆 「남은 양」 안내로만 보인다. 칸은 채우지 않는다(위 「확인 2」 ·
+   * 서버 #1361 · 사용자 결정 2026-12-10 나안). 서버가 아직 보내지 않으면 `null` 이고 안내를 감춘다.
+   */
+  suggestedQty: number | null;
   /** 그 LOT 을 출고한 생산창고 — 위치 없이 받으면 이 창고 적치 대기로 들어간다. */
   issueWarehouse: { warehouseId: number; warehouseName: string };
   /** 「W/O 로 찾기」로 담은 줄만 — 고른 W/O. LOT 스캔 줄은 `null`(서버가 자동 귀속). */
@@ -40,6 +47,8 @@ export const lineOf = (
   itemName: lookup.item.itemName,
   uomCode: lookup.uom.uomCode,
   returnableQty: lookup.returnableQty,
+  /* 계약은 필수지만 서버 #1361 전 응답에는 없다 — 없으면 null 로 받아 안내를 감춘다(PDA 와 같다). */
+  suggestedQty: (lookup.suggestedQty as number | undefined) ?? null,
   issueWarehouse: {
     warehouseId: lookup.issueWarehouse.warehouseId,
     warehouseName: lookup.issueWarehouse.warehouseName,
@@ -47,6 +56,23 @@ export const lineOf = (
   pickedWorkOrderId,
   qtyText,
 });
+
+/**
+ * 수량 칸 밑 한 줄 안내 — 「남은 양 n, 반납 가능 m」(반납 입고 창 · W/O 로 찾기 창 공용). 남은 양을 모르면(서버 #1361 전)
+ * 지금처럼 반납 가능만 보인다.
+ */
+export const qtyHintOf = (
+  suggestedQty: number | null,
+  returnableQty: number,
+  uomCode: string,
+): string => {
+  const t = messages.materialReturn.pop;
+  const returnable = t.returnableHint(formatBaseQty(returnableQty, uomCode));
+
+  return suggestedQty === null
+    ? returnable
+    : `${t.leftHint(formatBaseQty(suggestedQty, uomCode))}, ${returnable}`;
+};
 
 /**
  * 스캔·담기 — 같은 LOT 이 이미 있으면 새 줄을 만들지 않고 그 줄을 고른다(화면 설계 「같은 LOT 두 번 스캔」).
@@ -63,10 +89,11 @@ export const addLine = (
   const current = lines[index] as ReturnLine;
   const merged: ReturnLine =
     line.pickedWorkOrderId === null
-      ? { ...current, returnableQty: line.returnableQty }
+      ? { ...current, returnableQty: line.returnableQty, suggestedQty: line.suggestedQty }
       : {
           ...current,
           returnableQty: line.returnableQty,
+          suggestedQty: line.suggestedQty,
           pickedWorkOrderId: line.pickedWorkOrderId,
           qtyText: line.qtyText === '' ? current.qtyText : line.qtyText,
         };

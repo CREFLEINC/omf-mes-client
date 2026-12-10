@@ -57,11 +57,13 @@ describe('P-01-03 반납 입고', () => {
     expect(within(row).getByText(t.pop.staging)).toBeTruthy();
     expect(screen.getByText(t.pop.destination(TERMINAL_WAREHOUSE.warehouseName))).toBeTruthy();
 
-    /* 수량 처음 값은 빈칸, 반납 가능 양은 칸 아래에. */
+    /* 수량 처음 값은 빈칸, 남은 양 · 반납 가능 양은 칸 아래에. */
     expect((screen.getByRole('textbox', { name: t.pop.qtyLabel }) as HTMLInputElement).value).toBe(
       '',
     );
-    expect(screen.getByText(t.pop.returnableHint('100 EA'))).toBeTruthy();
+    expect(
+      screen.getByText(`${t.pop.leftHint('100 EA')}, ${t.pop.returnableHint('100 EA')}`),
+    ).toBeTruthy();
     expect(submitButton(1)).toHaveProperty('disabled', true);
 
     /* W/O 를 묻는 칸이 없고, 귀속될 W/O 번호도 그리지 않는다(FR-013). */
@@ -220,6 +222,76 @@ describe('P-01-03 반납 입고', () => {
     const rows = within(table()).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(2);
     expect(rows[0]?.getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('서버 #1361 실적으로 쓴 양을 뺀 남은 양은 칸 아래 안내로만 보이고 칸은 비어 있으며, 수량 검사는 허용 10% 를 더한 반납 가능 양으로 한다', async () => {
+    const user = userEvent.setup();
+    /* 120 출고 · 실적으로 100 사용 → 남은 양 20 · 반납 가능 30(허용 10%). */
+    renderReturn({
+      lookup: (lotNo) => jsonResponse(lookupOf({ lotNo, suggestedQty: 20, returnableQty: 30 })),
+    });
+
+    await scanLot(user, LOT_A);
+
+    const qty = screen.getByRole('textbox', { name: t.pop.qtyLabel }) as HTMLInputElement;
+    expect(qty.value).toBe('');
+    expect(
+      screen.getByText(`${t.pop.leftHint('20 EA')}, ${t.pop.returnableHint('30 EA')}`),
+    ).toBeTruthy();
+
+    await pressKeys(user, '25');
+    expect(screen.queryByText(t.pop.qtyOver('30 EA'))).toBeNull();
+    expect(submitButton(1)).toHaveProperty('disabled', false);
+
+    await pressKeys(user, '0');
+    expect(screen.getByText(t.pop.qtyOver('30 EA'))).toBeTruthy();
+    expect(submitButton(1)).toHaveProperty('disabled', true);
+  });
+
+  it('서버 #1361 전 응답(남은 양 없음)이면 반납 가능 양만 보인다', async () => {
+    const user = userEvent.setup();
+    const before: Partial<ReturnType<typeof lookupOf>> = lookupOf();
+    delete before.suggestedQty;
+    renderReturn({ lookup: () => jsonResponse(before) });
+
+    await scanLot(user, LOT_A);
+
+    expect(screen.getByText(t.pop.returnableHint('100 EA'))).toBeTruthy();
+    expect(screen.queryByText(t.pop.leftHint('100 EA'), { exact: false })).toBeNull();
+  });
+
+  it('서버 #1361 같은 W/O · 같은 품목 LOT 둘을 보내 뒤 줄이 남은 양을 넘으면(400) 그 줄을 고르고 그 줄에 남은 반납 가능 양으로 알린다', async () => {
+    const user = userEvent.setup();
+    const over = '실적으로 쓴 양을 빼고 남은 양보다 많이 반납할 수 없습니다 (반납 가능 5)';
+    renderReturn({
+      lookup: (lotNo) =>
+        jsonResponse(
+          lookupOf({
+            lotId: lotNo === LOT_A ? 501 : 502,
+            lotNo,
+            suggestedQty: 20,
+            returnableQty: 30,
+          }),
+        ),
+      receive: () =>
+        jsonResponse(
+          {
+            errors: [{ scope: 'field', field: 'lines[1].returnQty', code: 'RANGE', message: over }],
+          },
+          { status: 400 },
+        ),
+    });
+
+    await scanLot(user, LOT_A);
+    await pressKeys(user, '30');
+    await scanLot(user, LOT_B);
+    await pressKeys(user, '20');
+    await user.click(submitButton(2));
+
+    await screen.findByText(t.reason.overReturnable('5 EA'));
+    const rows = within(table()).getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(2);
+    expect(rows[1]?.getAttribute('aria-selected')).toBe('true');
   });
 
   it('US1-4 반납 대상이 아닌 LOT 은 오류 코드의 문구를 스캔 칸 아래 빨간 줄로 보인다', async () => {
