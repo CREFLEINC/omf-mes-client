@@ -292,7 +292,7 @@ export const ProcessMasterPane = () => {
     setActivationIntent('deactivate');
   }, [activationWrite.error]);
   /* 바로 보낸 중지가 끝나기 전에 다른 줄을 누르면 두 바꿈이 겹친다 — 끝날 때까지 줄 단추를 잠근다. */
-  const rowActionsLocked = activationWrite.isSaving || pendingAction !== null || deactivateNow;
+  const rowActionsLocked = activationWrite.isSaving || deactivateNow;
   const startRowAction = (id: number, kind: 'edit' | 'status') => {
     setIsEditing(false);
     if (kind === 'edit') {
