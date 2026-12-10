@@ -35,13 +35,13 @@ export const ShiftWarningDialog = ({
       </>
     }
   >
-    <p>
+    <p className="pu-dialog-text">
       <b>{workOrderNo}</b>{' '}
       {t.selection.shiftMismatch(
         shift.shiftName,
         `${clockText(shift.startTime)} ~ ${clockText(shift.endTime)}`,
       )}
     </p>
-    <p>{t.shiftWarning.question}</p>
+    <p className="pu-dialog-text">{t.shiftWarning.question}</p>
   </PuDialog>
 );

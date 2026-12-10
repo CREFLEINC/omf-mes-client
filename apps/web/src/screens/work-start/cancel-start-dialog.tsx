@@ -35,6 +35,6 @@ export const CancelStartDialog = ({
     }
   >
     {error !== null && <PuNote tone="bad">{error}</PuNote>}
-    <p>{t.cancelStart.body(workOrderNo)}</p>
+    <p className="pu-dialog-text">{t.cancelStart.body(workOrderNo)}</p>
   </PuDialog>
 );
