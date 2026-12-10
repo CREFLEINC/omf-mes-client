@@ -598,7 +598,7 @@ export const workOrderClose = {
         materialValue: (code: string, name: string, shortage: string): string =>
           `${code} ${name} · 모자람 ${shortage}`, // ui-check-ignore: C-13 승인 시안 문구(020 mockups ③)
         lotPlaceholder: '자재 LOT 번호를 스캔하거나 입력해 주세요',
-        lotHint: '스캔하거나 번호를 입력합니다. 같은 품목의 자재 LOT 만 받습니다.',
+        lotHint: '같은 품목의 자재 LOT 만 받습니다.',
         lotFind: 'LOT 확인',
         lotNotFound: '그 번호의 LOT 이 없습니다.',
         lotLookupFailed: 'LOT 을 확인하지 못했습니다. 다시 시도해 주세요.',
