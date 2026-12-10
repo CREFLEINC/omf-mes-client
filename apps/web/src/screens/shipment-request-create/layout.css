@@ -172,9 +172,9 @@ tr:has(.sr-shortage-note) > td {
   width: 14rem;
 }
 
-/* 한 줄 표 — 칸마다 값 하나. 품목명 열이 120px 아래로 줄면 표만 가로로 민다(지정 폭 합 684px + 120px). */
+/* 한 줄 표 — 칸마다 값 하나. 품목명 열이 120px 아래로 줄면 표만 가로로 민다(지정 폭 합 712px + 120px). */
 .sr-order-lines table {
-  min-width: 50.25rem;
+  min-width: 52rem;
 }
 
 .sr-order-lines td {
@@ -212,6 +212,12 @@ tr:has(.sr-shortage-note) > td {
 
 .sr-order-lines td input[inputmode='decimal'] {
   text-align: right;
+}
+
+/* 배정 입력칸 — 숫자 6자리 아래로 줄지 않는다(사용자 지시 2026-12-10). 열도 104px 고정이다. */
+.sr-order-lines td [class*='_inputWrap_']:has(input[inputmode='decimal']) {
+  flex-shrink: 0;
+  min-width: calc(7ch + 2 * var(--space-3));
 }
 
 /* 비어 있는 출고 창고 칸 — 연한 빨간 바탕(직접 생성 창과 같다). 막는 사유는 단추 줄이 한 번 말한다. */
