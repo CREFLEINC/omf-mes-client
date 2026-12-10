@@ -217,6 +217,10 @@
   gap: var(--space-3);
   min-width: 0;
 }
+/* 묶음(작업지시별 section)도 그리드 칸이라 기본 최소 폭이 표 폭이다 — 0 으로 두어야 표가 상자 안에서 가로로 굴러간다. */
+.release-materials-plain > * {
+  min-width: 0;
+}
 .release-materials-plain .section-heading-row:empty {
   display: none;
 }
