@@ -1,10 +1,11 @@
-import { AlertBanner, useToast } from '@crefle/web-ui';
+import { AlertBanner, SkeletonText, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { useMasterDataPlant } from '../../patterns/master-data-plant';
 import { useApiClient } from '../../patterns/api-context';
-import type { LookupSource } from '../../patterns/lookup-display';
+import { BoardFrame } from '../../patterns/board-frame';
+import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
 import { SaveErrorBanner, codeLockMessage, useMasterWrite } from '../../patterns/master';
 import { toApiError } from '../../patterns/request';
 import {
@@ -15,6 +16,7 @@ import {
 } from './asset-actions';
 import {
   CODE_GROUPS,
+  codeLabel,
   codeOptionsNote,
   defaultToolFilters,
   selectableOptions,
@@ -25,13 +27,14 @@ import type { BatchResult } from './import-result';
 import { LoadErrorBanner } from './load-error-banner';
 import { RetireConfirmDialog } from './retire-confirm-dialog';
 import { emptyFormValues, formValuesFrom, toToolCreate, toToolUpdate } from './mappers';
+import { ToolDetailEmpty, ToolDetailPane } from './tool-detail-pane';
 import { ToolFormDialog } from './tool-form-dialog';
 import { ToolImportDialog } from './tool-import-dialog';
 import { useToolListPane } from './tool-list-pane';
 import { TOOL_FORM_FIELDS, validateTool } from './tool-validation';
 import './layout.css';
 import {
-  isTruncated,
+  type ToolPaging,
   toolDetailPath,
   toolKeys,
   useCodeValues,
@@ -43,6 +46,10 @@ import type { Mold, ToolFilters, ToolFormValues } from './types';
 import { ListAddButton } from '../../patterns/po-board';
 
 const t = messages.toolMaster;
+const hub = messages.common.inspectionHub;
+
+/** 처음 쪽 크기 — 다른 목록 · 상세 화면과 같다. */
+const FIRST_PAGING: ToolPaging = { page: 1, size: 20 };
 
 /**
  * 샷 환산 화면이 미리보기용 툴 목록을 제 키로 들고 있다 — 툴 쓰기 뒤 함께 무효화한다(omf-all-around#388).
@@ -164,13 +171,19 @@ const useRetireWrite = (
 export const ToolMasterScreen = () => {
   const { client } = useApiClient();
   const toast = useToast();
-  const [requestedFilters, setFilters] = useState<ToolFilters>(defaultToolFilters);
+  const [requestedFilters, setRequestedFilters] = useState<ToolFilters>(defaultToolFilters);
+  /** 목록의 쪽 — 조건을 바꾸면 첫 쪽으로 돌아간다. */
+  const [paging, setPaging] = useState<ToolPaging>(FIRST_PAGING);
   const plant = useMasterDataPlant(requestedFilters.plantId);
   const filters = { ...requestedFilters, plantId: plant.picked };
+  const setFilters = (next: ToolFilters): void => {
+    setRequestedFilters(next);
+    setPaging((current) => ({ ...current, page: 1 }));
+  };
   const [dialog, setDialog] = useState<DialogState | null>(null);
   /**
-   * 목록에서 고른 줄(파랑) — 창을 닫아도 남아 어느 툴을 봤는지 보인다. 같은 줄을 다시 누르면 푼다(사용자 지시
-   * 2026-11-27 · #360). 창은 모달이라 열려 있는 동안 목록을 누를 수 없어, 풀 때 적던 입력이 남아 있는 경우가 없다.
+   * 목록에서 고른 줄(파랑) — 오른쪽 상세 구획이 이 툴을 보인다(입고 관리 짜임 · 사용자 지시 2026-12-11). 같은 줄을 다시
+   * 누르면 푼다(#360). 수정 창은 상세 위 [수정]이 연다.
    */
   const [pickedId, setPickedId] = useState<number | null>(null);
   const [values, setValues] = useState<ToolFormValues>(() => emptyFormValues(''));
@@ -184,17 +197,19 @@ export const ToolMasterScreen = () => {
   /** 서버가 돌려준 올리기 결과. 아직 안 올렸으면 `null` */
   const [importResult, setImportResult] = useState<BatchResult | null>(null);
 
-  const tools = useToolList({ ...filters, plantId: plant.plantId }, !plant.isChecking);
+  const tools = useToolList({ ...filters, plantId: plant.plantId }, paging, !plant.isChecking);
   const plants = usePlantLookup();
   const statusValues = useCodeValues(CODE_GROUPS.assetStatus);
   const typeValues = useCodeValues(CODE_GROUPS.toolType);
 
-  /* 창을 열 때만 상세를 조회한다 — 목록 응답에는 잠금 토큰도 코드 편집 가부도 없다. */
+  /*
+   * 고른 툴의 상세 — 오른쪽 구획이 그린다. 목록 응답에는 잠금 토큰도 코드 편집 가부도 라벨 회차도 없어 따로 받는다.
+   * 수정 창 · 사용 중지 · 폐기도 이 상세(잠금 토큰)로 나간다.
+   */
   const editingId = dialog?.mode === 'edit' ? dialog.moldId : null;
-  const detail = useToolDetail(editingId);
+  const detail = useToolDetail(pickedId);
 
   const items = tools.data?.items ?? NO_ITEMS;
-  const listTruncated = tools.data !== undefined && isTruncated(tools.data.page, items.length);
   const statusOptions = toCodeLabels(statusValues.data ?? NO_ITEMS);
   const plantSource: LookupSource = {
     entries: plants.plants,
@@ -247,26 +262,24 @@ export const ToolMasterScreen = () => {
     etagPath: editingId === null ? null : toolDetailPath(editingId),
     invalidateKeys: TOOL_WRITE_KEYS,
     knownFields: TOOL_FORM_FIELDS,
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      /* 새로 만든 툴은 곧바로 골라 상세에 세운다 — 무엇이 생겼는지 바로 보인다. */
+      if (isCreate) setPickedId(saved.moldId);
       setDialog(null);
       toast.show({ variant: 'success', description: messages.common.saved });
     },
   });
 
-  const deactivateWrite = useRetireWrite('deactivate', editingId, () => {
-    /* 창은 열어 둔다 — 중지된 툴도 이름·주기는 계속 고칠 수 있다. */
+  /* 사용 중지 · 폐기는 상세 위 단추가 부른다 — 대상은 고른 툴이다. 성공하면 상세를 다시 읽어 바뀐 상태를 보인다. */
+  const deactivateWrite = useRetireWrite('deactivate', pickedId, () => {
     void detail.refetch();
     setRetiring(null);
     toast.show({ variant: 'success', description: messages.common.saved });
   });
 
-  const disposeWrite = useRetireWrite('dispose', editingId, () => {
-    /*
-     * ⛔ **창도 함께 닫는다.** 폐기된 자산은 편집이 풀리지 않으므로, 열린 폼을 남기면
-     * 사용자가 고칠 수 있다고 믿고 치다가 저장에서 거절당한다.
-     */
+  const disposeWrite = useRetireWrite('dispose', pickedId, () => {
+    void detail.refetch();
     setRetiring(null);
-    setDialog(null);
     toast.show({ variant: 'success', description: messages.common.saved });
   });
 
@@ -305,18 +318,13 @@ export const ToolMasterScreen = () => {
   };
 
   /**
-   * 목록 행으로 폼을 채운다.
-   *
-   * ⭐ **고칠 값이 모두 화면에 보인다는 것이 이 선택의 근거다.** 목록은 캐시라 낡을 수 있고
-   * 잠금 토큰은 상세에서 온 최신이라 충돌로 걸리지 않는데, 그래도 안전한 것은 사용자가 **본
-   * 값을 저장**하기 때문이다. 형제 화면(W-05-11)이 보이지 않는 값(소속)만 상세에서 뜬 이유가
-   * 그것이다 — 이 화면에는 그런 값이 없다(계약의 수정 본문이 전부 이 화면 소유다).
+   * 상세가 준 툴로 폼을 채운다 — 상세 구획에 보이는 값과 같은 값이고, 잠금 토큰도 같은 응답에서 왔다.
    */
-  const openEdit = (row: Mold): void => {
+  const openEdit = (target: Mold): void => {
     resetEditing();
     setLocalErrors({});
-    setValues(formValuesFrom(row));
-    setDialog({ mode: 'edit', moldId: row.moldId });
+    setValues(formValuesFrom(target));
+    setDialog({ mode: 'edit', moldId: target.moldId });
   };
 
   const closeDialog = (): void => {
@@ -369,14 +377,11 @@ export const ToolMasterScreen = () => {
     typeNote,
     statusOptions,
     selectedId: pickedId,
-    onPick: (row) => {
-      if (row.moldId === pickedId) {
-        setPickedId(null);
-        return;
-      }
-      setPickedId(row.moldId);
-      openEdit(row);
-    },
+    onPick: (row) => setPickedId(row.moldId),
+    onUnpick: () => setPickedId(null),
+    pageMeta: tools.data !== undefined && !tools.isError ? tools.data.page : null,
+    onChangePage: (page) => setPaging((current) => ({ ...current, page })),
+    onChangePageSize: (size) => setPaging({ page: 1, size }),
     onImport: () => {
       resetIfIdle(importWrite);
       setImportFile(null);
@@ -389,50 +394,82 @@ export const ToolMasterScreen = () => {
     ) : null,
   });
 
+  const detailPane = (): ReactNode => {
+    if (pickedId === null) return <ToolDetailEmpty />;
+    if (tool === null) {
+      if (detail.isError) {
+        return (
+          <LoadErrorBanner error={toApiError(detail.error)} onRetry={() => void detail.refetch()} />
+        );
+      }
+      return (
+        <div role="status" aria-label={t.loading.detail}>
+          <SkeletonText lines={4} />
+        </div>
+      );
+    }
+    return (
+      <ToolDetailPane
+        tool={tool}
+        plantName={lookupDisplayLabel(plantSource, String(tool.plantId))}
+        typeLabel={codeLabel(tool.toolTypeCode, typeSource.entries)}
+        statusLabel={codeLabel(tool.statusCode, statusOptions)}
+        labelIssueCount={detail.data?.labelIssueCount ?? null}
+        deactivate={deactivate}
+        dispose={dispose}
+        onEdit={() => openEdit(tool)}
+        onDeactivate={() => {
+          resetIfIdle(deactivateWrite);
+          setRetiring('deactivate');
+        }}
+        onDispose={() => {
+          resetIfIdle(disposeWrite);
+          setRetiring('dispose');
+        }}
+      />
+    );
+  };
+
   return (
-    <div className="screen tool-master-screen">
+    <>
       {/*
-       * 화면 제목 줄은 두지 않는다 — 조회 조건 · 목록 통일 배치(검사 조회·판정과 같다 · #350).
-       * 상세 상자는 두지 않는다 — 툴의 등록 · 수정은 창(`ToolFormDialog`)에서 한다. 줄을 고르면 그 창이 열리고,
-       * 고른 줄은 파랗게 남는다. 창을 상세 상자로 옮기면 여닫기 · 저장 흐름이 바뀐다.
+       * 입고 관리 짜임(사용자 지시 2026-12-11) — 위 조회 조건, 왼쪽 툴 목록(쪽 이동) | 오른쪽 툴 상세.
+       * 등록 · 수정은 창(`ToolFormDialog`)에서 한다 — 등록은 목록 제목 줄 「+ 툴」, 수정은 상세 위 [수정].
        */}
-      {optionsNote !== undefined && (
-        <div className="banner-slot">
-          <AlertBanner variant="warning">{optionsNote}</AlertBanner>
-        </div>
-      )}
-
-      {listTruncated && (
-        <div className="banner-slot">
-          <AlertBanner variant="warning">
-            {t.listTruncated(items.length, tools.data?.page.total ?? items.length)}
-          </AlertBanner>
-        </div>
-      )}
-
-      <div className="list-detail-workspace">
-        <section
-          className="pane po-board-filter list-detail-filter tool-master-filter-box"
-          aria-label={messages.common.paneList.filter}
-        >
-          {toolPane.filter}
-        </section>
-        <section className="pane tool-master-pane" aria-label={t.paneTitle}>
-          <div className="po-board-list-head">
-            <h2 className="pane-title">{t.paneTitle}</h2>
-            {/* 건수는 서버가 센 전체다 — 불러오는 중 · 실패일 때는 셀 수 없으니 세우지 않는다. */}
-            {tools.data !== undefined && !tools.isError && (
-              <span className="po-board-list-count" aria-live="polite">
-                {messages.common.paneList.count(tools.data.page.total)}
-              </span>
-            )}
-            <div className="po-board-list-action">
-              <ListAddButton label={t.actions.addToolTarget} onClick={openCreate} />
-            </div>
-          </div>
-          {toolPane.list}
-        </section>
-      </div>
+      <BoardFrame
+        splitKey="omf-mes:tool-master:split"
+        initialRatio={0.55}
+        splitter={{
+          label: hub.splitter,
+          collapseLabel: hub.listCollapse,
+          expandLabel: hub.listExpand,
+        }}
+        above={{
+          label: messages.common.paneList.filter,
+          content: (
+            <>
+              {optionsNote !== undefined && (
+                <div className="banner-slot">
+                  <AlertBanner variant="warning">{optionsNote}</AlertBanner>
+                </div>
+              )}
+              <div className="pane po-board-filter tool-master-filter-box">{toolPane.filter}</div>
+            </>
+          ),
+        }}
+        list={{
+          label: t.paneTitle,
+          /* 건수는 서버가 센 전체다 — 불러오는 중 · 실패일 때는 셀 수 없으니 세우지 않는다. */
+          count: tools.data !== undefined && !tools.isError ? tools.data.page.total : undefined,
+          action: <ListAddButton label={t.actions.addToolTarget} onClick={openCreate} />,
+          content: toolPane.list,
+        }}
+        detail={{
+          label: t.detail.title,
+          content: detailPane(),
+          openKey: pickedId === null ? null : String(pickedId),
+        }}
+      />
 
       {dialog !== null && (
         <ToolFormDialog
@@ -446,30 +483,12 @@ export const ToolMasterScreen = () => {
           }
           codeLockReason={codeLockReason}
           plantOptions={selectableOptions(plantSource, values.plantId)}
-          plantSource={plantSource}
           typeSource={typeSource}
           typeNote={typeNote}
           optionsNote={optionsNote}
-          statusCode={tool?.statusCode ?? null}
-          statusOptions={statusOptions}
-          currentShotCount={tool?.currentShotCount ?? null}
-          figures={tool}
-          lastPmDate={tool?.lastPmDate ?? null}
-          nextPmDate={tool?.nextPmDate ?? null}
-          labelIssueCount={detail.data?.labelIssueCount ?? null}
           isSaving={write.isSaving}
-          deactivate={deactivate}
-          dispose={dispose}
           onClose={closeDialog}
           onSave={save}
-          onDeactivate={() => {
-            resetIfIdle(deactivateWrite);
-            setRetiring('deactivate');
-          }}
-          onDispose={() => {
-            resetIfIdle(disposeWrite);
-            setRetiring('dispose');
-          }}
         />
       )}
 
@@ -540,6 +559,6 @@ export const ToolMasterScreen = () => {
           }}
         />
       )}
-    </div>
+    </>
   );
 };

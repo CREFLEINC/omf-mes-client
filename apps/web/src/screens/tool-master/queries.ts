@@ -1,5 +1,5 @@
 import type { components } from '@omf-mes/api-client';
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
@@ -14,9 +14,15 @@ export interface ToolListResponse {
   page: PageMeta;
 }
 
+/** 목록의 쪽 — 조회 조건과 따로 든다(쪽을 옮겨도 「초기화」가 서지 않는다). */
+export interface ToolPaging {
+  page: number;
+  size: number;
+}
+
 export const toolKeys = {
   all: ['tools'] as const,
-  list: (filters: ToolFilters) => ['tools', 'list', filters] as const,
+  list: (filters: ToolFilters, paging: ToolPaging) => ['tools', 'list', filters, paging] as const,
   detail: (moldId: number) => ['tools', 'detail', moldId] as const,
 };
 
@@ -42,13 +48,16 @@ const plantIdQuery = (value: string): { plantId: number } | Record<string, never
  */
 export const useToolList = (
   filters: ToolFilters,
+  paging: ToolPaging,
   enabled = true,
 ): UseQueryResult<ToolListResponse> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: toolKeys.list(filters),
+    queryKey: toolKeys.list(filters, paging),
     enabled,
+    /* 쪽을 옮기는 동안 앞 쪽을 그대로 둔다 — 쪽마다 표가 뼈대로 깜빡이지 않게. */
+    placeholderData: keepPreviousData,
     queryFn: () =>
       runRequest(() =>
         client.GET('/mdm/molds', {
@@ -61,6 +70,8 @@ export const useToolList = (
               ...(filters.pmDueOnly ? { pmDueOnly: true } : {}),
               sort: filters.sort,
               includeInactive: filters.includeInactive,
+              page: paging.page,
+              size: paging.size,
             },
           },
         }),
@@ -68,11 +79,9 @@ export const useToolList = (
   });
 };
 
-/** 받은 건수가 전체보다 적으면 목록이 잘린 것이다. */
-export const isTruncated = (page: PageMeta, shown: number): boolean => page.total > shown;
-
+/** 받은 건수가 전체보다 적으면 목록이 잘린 것이다 — 선택 목록(공장)만 본다. 툴 목록은 쪽으로 넘긴다. */
 const isListTruncated = (data: { items: unknown[]; page: PageMeta } | undefined): boolean =>
-  data !== undefined && isTruncated(data.page, data.items.length);
+  data !== undefined && data.page.total > data.items.length;
 
 /** 한 코드 그룹의 값 수 상한. */
 const CODE_VALUES_PAGE_SIZE = 200;

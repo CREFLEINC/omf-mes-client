@@ -806,12 +806,63 @@ describe('W-05-13 툴 마스터 — 빈 상태와 실패', () => {
     expect(screen.queryByRole('button', { name: messages.common.retry })).not.toBeInTheDocument();
   });
 
-  it('서버가 목록을 자르면 그 사실을 밝힌다', async () => {
+  /*
+   * 목록은 서버가 쪽으로 나눠 준다(사용자 지시 2026-12-11) — 「전체 N건 중 M건을 표시합니다」 잘림 안내 대신 쪽 이동이 선다.
+   */
+  it('전체가 받은 건수보다 많아도 잘림 안내를 세우지 않고 쪽 이동을 세운다', async () => {
     renderScreen({
       respondTools: () => jsonResponse({ items: toolItems, page: pageOf(toolItems, 99) }),
     });
 
-    expect(await screen.findByText(t.listTruncated(toolItems.length, 99))).toBeInTheDocument();
+    await screen.findByRole('cell', { name: 'TL-01' });
+    expect(screen.queryByText(/조건을 좁혀 조회하세요/)).not.toBeInTheDocument();
+    expect(within(listPane()).getByRole('button', { name: '다음' })).toBeInTheDocument();
+  });
+
+  it('처음에는 첫 쪽 20건을 묻는다', async () => {
+    const { sent } = renderScreen();
+
+    await screen.findByRole('cell', { name: 'TL-01' });
+    expect(sent.at(-1)?.searchParams.get('page')).toBe('1');
+    expect(sent.at(-1)?.searchParams.get('size')).toBe('20');
+  });
+
+  it('다음 쪽을 누르면 그 쪽을 서버에 묻는다', async () => {
+    const { user, sent } = renderScreen({
+      respondTools: (request) => {
+        const page = Number(new URL(request.url).searchParams.get('page'));
+        return jsonResponse({ items: toolItems, page: { page, size: 20, total: 45 } });
+      },
+    });
+
+    await screen.findByRole('cell', { name: 'TL-01' });
+    await user.click(within(listPane()).getByRole('button', { name: '다음' }));
+
+    await waitFor(() => {
+      expect(sent.at(-1)?.searchParams.get('page')).toBe('2');
+    });
+  });
+
+  it('조건을 바꿔 조회하면 첫 쪽으로 돌아간다', async () => {
+    const { user, sent } = renderScreen({
+      respondTools: (request) => {
+        const page = Number(new URL(request.url).searchParams.get('page'));
+        return jsonResponse({ items: toolItems, page: { page, size: 20, total: 45 } });
+      },
+    });
+
+    await screen.findByRole('cell', { name: 'TL-01' });
+    await user.click(within(listPane()).getByRole('button', { name: '다음' }));
+    await waitFor(() => {
+      expect(sent.at(-1)?.searchParams.get('page')).toBe('2');
+    });
+
+    await user.type(within(filterBox()).getByLabelText(t.filters.searchLabel), 'TL{Enter}');
+
+    await waitFor(() => {
+      expect(sent.at(-1)?.searchParams.get('q')).toBe('TL');
+    });
+    expect(sent.at(-1)?.searchParams.get('page')).toBe('1');
   });
 
   it('선택 목록을 못 불러오면 그 사실을 밝힌다', async () => {
@@ -838,18 +889,28 @@ describe('W-05-13 툴 마스터 — 빈 상태와 실패', () => {
 /** 지금 떠 있는 폼 창. 필터 바에도 같은 이름의 선택칸이 있어 **범위를 좁혀 찾는다.** */
 const formDialog = () => screen.getByRole('dialog');
 
-/** 「현재 상태」 정보 상자(공용 InfoFacts)에서 이름 아래 값 칸. */
+/** 오른쪽 상세 구획(입고 관리 짜임 · 2026-12-11). */
+const detailPane = () => screen.getByRole('region', { name: t.detail.title });
+
+/** 상세 격자 표에서 이름 옆 값 칸. */
 const statusValue = (label: string): HTMLElement => {
-  const region = screen.getByRole('region', { name: t.form.sections.status });
-  const term = within(region).getByText(label, { selector: 'dt' });
+  const term = within(detailPane()).getByText(label, { selector: 'dt' });
   return term.nextElementSibling as HTMLElement;
 };
 
+/** 목록에서 툴을 골라 상세가 다 설 때까지 기다린다. */
+const pickTool = async (user: ReturnType<typeof userEvent.setup>, code: string): Promise<void> => {
+  await user.click(await screen.findByRole('button', { name: code }));
+  await within(detailPane()).findByRole('button', { name: t.detail.edit });
+};
+
+/** 수정 창은 상세 위 [수정]이 연다. */
 const openEditOf = async (
   user: ReturnType<typeof userEvent.setup>,
   code: string,
 ): Promise<void> => {
-  await user.click(await screen.findByRole('button', { name: code }));
+  await pickTool(user, code);
+  await user.click(within(detailPane()).getByRole('button', { name: t.detail.edit }));
   await screen.findByRole('dialog', { name: t.form.editTitle });
 };
 
@@ -860,7 +921,7 @@ const openCreate = async (user: ReturnType<typeof userEvent.setup>): Promise<voi
 };
 
 describe('W-05-13 툴 마스터 — 등록·수정 창', () => {
-  it('툴코드를 누르면 수정 창이 열린다', async () => {
+  it('상세 위 [수정]을 누르면 수정 창이 열린다', async () => {
     const { user } = renderScreen();
 
     await openEditOf(user, 'TL-01');
@@ -868,21 +929,24 @@ describe('W-05-13 툴 마스터 — 등록·수정 창', () => {
     expect(screen.getByRole('textbox', { name: /툴코드/ })).toHaveValue('TL-01');
   });
 
-  /* 줄 아무 곳이나 눌러 고른다 · 고른 줄을 다시 누르면 푼다(사용자 지시 2026-11-27 · #360). */
-  it('줄의 빈 칸을 눌러도 고르고 창이 열리며, 고른 줄을 다시 누르면 풀린다', async () => {
+  /*
+   * 줄 아무 곳이나 눌러 고르면 오른쪽 상세에 선다 — 창은 열리지 않는다(입고 관리 짜임 · 2026-12-11).
+   * 고른 줄을 다시 누르면 푼다(사용자 지시 2026-11-27 · #360).
+   */
+  it('줄의 빈 칸을 눌러도 고르고 상세가 서며, 고른 줄을 다시 누르면 풀린다', async () => {
     const { user } = renderScreen();
 
-    await user.click(within(await rowOf('TL-01')).getByText('TL-01 툴'));
-    await screen.findByRole('dialog', { name: t.form.editTitle });
-    expect(screen.getByRole('button', { name: 'TL-01' })).toHaveAttribute('aria-current', 'true');
+    expect(within(detailPane()).getByText(t.detail.notSelectedTitle)).toBeInTheDocument();
 
-    await user.click(within(formDialog()).getByRole('button', { name: messages.common.cancel }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await user.click(within(await rowOf('TL-01')).getByText('TL-01 툴'));
+    await within(detailPane()).findByRole('button', { name: t.detail.edit });
     expect(screen.getByRole('button', { name: 'TL-01' })).toHaveAttribute('aria-current', 'true');
+    expect(statusValue(t.fields.toolCode)).toHaveTextContent('TL-01');
+    expect(screen.queryByRole('dialog')).toBeNull();
 
     await user.click(within(await rowOf('TL-01')).getByText('TL-01 툴'));
     expect(screen.getByRole('button', { name: 'TL-01' })).not.toHaveAttribute('aria-current');
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(within(detailPane()).getByText(t.detail.notSelectedTitle)).toBeInTheDocument();
   });
 
   it('툴 등록을 누르면 빈 창이 열린다', async () => {
@@ -906,7 +970,7 @@ describe('W-05-13 툴 마스터 — 등록·수정 창', () => {
    * ⛔ **누계 타발수에 입력칸을 만들지 않는다**(스펙 §6). 더하는 것은 툴 사용실적 입력이고
    * 되돌리는 것은 툴 예방보전 실적 등록이다 — 여기서 고칠 수 있으면 실적과 마스터가 어긋난다.
    */
-  it('누계 타발수는 고칠 수 없고 「현재 상태」에 값으로 선다', async () => {
+  it('누계 타발수는 고칠 수 없고 상세에 값으로 선다', async () => {
     const { user } = renderScreen();
 
     await openEditOf(user, 'TL-01');
@@ -915,12 +979,10 @@ describe('W-05-13 툴 마스터 — 등록·수정 창', () => {
       screen.queryByRole('textbox', { name: new RegExp(t.fields.currentShotCount) }),
     ).not.toBeInTheDocument();
     expect(statusValue(t.fields.currentShotCount)).toHaveTextContent('128,400');
-    /* 칸마다 붙던 「어디서 정해지는가」 설명 대신 구획이 그 뜻을 맡는다(사용자 지정). */
-    expect(statusValue(t.fields.currentShotCount)).toBeInTheDocument();
   });
 
   /* 마지막 시행일도 같다 — 예방보전 실적 등록이 정한다(스펙 §6). */
-  it('마지막 예방보전일은 고칠 수 없고 「현재 상태」에 값으로 선다', async () => {
+  it('마지막 예방보전일은 고칠 수 없고 상세에 값으로 선다', async () => {
     const { user } = renderScreen();
 
     await openEditOf(user, 'TL-03');
@@ -933,24 +995,22 @@ describe('W-05-13 툴 마스터 — 등록·수정 창', () => {
   });
 
   /* ⛔ 없는 값을 빈칸으로 두면 「없다」와 「아직 안 불러왔다」가 같은 모양이 된다(G-9). */
-  /* 빈 값은 시안 정보 상자의 회색 「—」(공용 InfoFacts · #360). */
-  it('마지막 예방보전일이 없으면 회색 「—」로 밝힌다', async () => {
+  it('마지막 예방보전일이 없으면 「—」로 밝힌다', async () => {
     const { user } = renderScreen();
 
-    await openEditOf(user, 'TL-01');
+    await pickTool(user, 'TL-01');
 
     expect(statusValue(t.fields.lastPmDate)).toHaveTextContent('—');
-    expect(statusValue(t.fields.lastPmDate).querySelector('.info-fact-empty')).not.toBeNull();
   });
 
-  it('「현재 상태」는 시안 정보 상자이고 운용상태는 칩이다', async () => {
+  /* 보기만 하는 값은 상세 구획이 맡는다 — 창에 「현재 상태」를 또 두지 않는다(같은 값이 두 번 선다). */
+  it('수정 창에는 「현재 상태」 구획이 없고 운용상태는 상세가 이름으로 보인다', async () => {
     const { user } = renderScreen();
 
     await openEditOf(user, 'TL-01');
 
-    const region = screen.getByRole('region', { name: t.form.sections.status });
-    expect(region.querySelector('.info-facts')).not.toBeNull();
-    expect(statusValue(t.fields.status).firstElementChild).not.toBeNull();
+    expect(screen.queryByRole('region', { name: t.form.sections.status })).not.toBeInTheDocument();
+    expect(statusValue(t.fields.status)).toHaveTextContent('사용중');
   });
 
   /* 「금형에만 적용됩니다.」 도움말은 걷었다(사용자 지시 2026-11-27 · #360) — 칸은 그대로 필수다. */
@@ -963,7 +1023,7 @@ describe('W-05-13 툴 마스터 — 등록·수정 창', () => {
     expect(screen.queryByText('금형에만 적용됩니다.')).toBeNull();
   });
 
-  it('사용 가능 타수와 초과율을 창에서도 셈한 대로 보인다', async () => {
+  it('사용 가능 타수와 초과율을 상세에서도 셈한 대로 보인다', async () => {
     const { user } = renderScreen();
 
     await openEditOf(user, 'TL-04');
@@ -1035,8 +1095,7 @@ describe('W-05-13 툴 마스터 — 등록·수정 창', () => {
     await openEditOf(user, 'TL-01');
 
     expect(within(formDialog()).queryByRole('combobox', { name: /공장/ })).not.toBeInTheDocument();
-    expect(statusValue(t.fields.plant)).toHaveTextContent('제1공장');
-    /* 긴 설명 대신 「현재 상태」의 글자로 전한다(사용자 지정). */
+    /* 공장은 오른쪽 상세가 글자로 보인다. */
     expect(statusValue(t.fields.plant)).toHaveTextContent('제1공장');
   });
 
@@ -1129,17 +1188,16 @@ describe('W-05-13 툴 마스터 — 예방보전 주기 짝', () => {
   /*
    * ⭐ 상태를 바꾸는 두 액션은 **정보 목록 밖**에 선다 — 목록의 한 항목처럼 읽히지 않게(사용자 지정).
    */
-  it('사용 중지·폐기는 현재 상태 목록 밖에 선다', async () => {
+  it('사용 중지·폐기는 상세 격자 표 밖에 선다', async () => {
     const { user } = renderScreen();
 
-    await openEditOf(user, 'TL-01');
+    await pickTool(user, 'TL-01');
 
-    const region = screen.getByRole('region', { name: t.form.sections.status });
-    const list = region.querySelector('.info-facts');
+    const grid = statusValue(t.fields.toolCode).closest('dl');
 
-    expect(list).not.toBeNull();
-    expect(list).not.toContainElement(
-      within(region).getByRole('button', { name: t.retire.deactivateConfirm }),
+    expect(grid).not.toBeNull();
+    expect(grid).not.toContainElement(
+      within(detailPane()).getByRole('button', { name: t.retire.deactivateConfirm }),
     );
   });
 
@@ -1208,9 +1266,10 @@ describe('W-05-13 툴 마스터 — 예방보전 주기 짝', () => {
    *    사라진 줄 알고 다시 고르고, 원래 값은 그렇게 조용히 바뀐다.
    */
   it('사용 중지된 도구 유형이 걸려 있어도 그 값을 남긴다', async () => {
+    const retired = makeTool(7014, 'TL-14', { toolTypeCode: 'RETIRED_TYPE' });
     const { user } = renderScreen({
-      respondTools: () =>
-        jsonResponse(toolsResponse([makeTool(7014, 'TL-14', { toolTypeCode: 'RETIRED_TYPE' })])),
+      respondTools: () => jsonResponse(toolsResponse([retired])),
+      respondDetail: () => jsonResponse(toolDetail(retired), { headers: { ETag: '9' } }),
     });
 
     await openEditOf(user, 'TL-14');
@@ -1449,9 +1508,9 @@ const openRetire = async (
   code: string,
   action: 'deactivate' | 'dispose',
 ): Promise<void> => {
-  await openEditOf(user, code);
+  await pickTool(user, code);
   await user.click(
-    within(formDialog()).getByRole('button', {
+    within(detailPane()).getByRole('button', {
       name: action === 'dispose' ? t.retire.disposeConfirm : t.retire.deactivateConfirm,
     }),
   );
@@ -1460,22 +1519,25 @@ const openRetire = async (
   });
 };
 
-/** 확인 창. 폼 창이 뒤에 남아 있어 **가장 나중에 열린 창**을 고른다. */
+/** 확인 창 — 가장 나중에 열린 창을 고른다. */
 const confirmDialog = () => screen.getAllByRole('dialog').at(-1) as HTMLElement;
 
 describe('W-05-13 툴 마스터 — 사용 중지·폐기', () => {
-  /* 되돌릴 수 없는 두 조작은 폼 «본문»에 둔다 — 바닥에 두면 저장·취소가 밀려난다. */
-  it('수정 창에 두 조작이 선다', async () => {
+  /* 사용 중지 · 폐기는 상세 위 [수정] 옆에 선다(입고 관리 짜임 · 2026-12-11). 수정 창에는 서지 않는다. */
+  it('상세 위에 두 조작이 서고 수정 창에는 서지 않는다', async () => {
     const { user } = renderScreen();
 
     await openEditOf(user, 'TL-01');
 
     expect(
-      within(formDialog()).getByRole('button', { name: t.retire.deactivateConfirm }),
+      within(detailPane()).getByRole('button', { name: t.retire.deactivateConfirm }),
     ).toBeEnabled();
     expect(
-      within(formDialog()).getByRole('button', { name: t.retire.disposeConfirm }),
+      within(detailPane()).getByRole('button', { name: t.retire.disposeConfirm }),
     ).toBeEnabled();
+    expect(
+      within(formDialog()).queryByRole('button', { name: t.retire.deactivateConfirm }),
+    ).not.toBeInTheDocument();
   });
 
   it('등록 창에는 두 조작이 서지 않는다', async () => {
@@ -1492,10 +1554,10 @@ describe('W-05-13 툴 마스터 — 사용 중지·폐기', () => {
   it('이미 중지된 툴은 사용 중지를 잠근다(사유 문장 없음)', async () => {
     const { user } = renderScreen();
 
-    await openEditOf(user, 'TL-06');
+    await pickTool(user, 'TL-06');
 
     expect(
-      within(formDialog()).getByRole('button', { name: t.retire.deactivateConfirm }),
+      within(detailPane()).getByRole('button', { name: t.retire.deactivateConfirm }),
     ).toBeDisabled();
     expect(screen.queryByText(t.actionReasons.alreadyInactive)).not.toBeInTheDocument();
   });
@@ -1503,10 +1565,10 @@ describe('W-05-13 툴 마스터 — 사용 중지·폐기', () => {
   it('이미 폐기된 툴은 폐기를 잠근다(사유 문장 없음)', async () => {
     const { user } = renderScreen();
 
-    await openEditOf(user, 'TL-06');
+    await pickTool(user, 'TL-06');
 
     expect(
-      within(formDialog()).getByRole('button', { name: t.retire.disposeConfirm }),
+      within(detailPane()).getByRole('button', { name: t.retire.disposeConfirm }),
     ).toBeDisabled();
     expect(screen.queryByText(t.actionReasons.alreadyDisposed)).not.toBeInTheDocument();
   });
@@ -1535,10 +1597,10 @@ describe('W-05-13 툴 마스터 — 사용 중지·폐기', () => {
         jsonResponse(codeValuesResponse([makeCodeValue('IN_SERVICE', '사용중')])),
     });
 
-    await openEditOf(user, 'TL-01');
+    await pickTool(user, 'TL-01');
 
     expect(
-      within(formDialog()).getByRole('button', { name: t.retire.disposeConfirm }),
+      within(detailPane()).getByRole('button', { name: t.retire.disposeConfirm }),
     ).toBeDisabled();
     expect(screen.queryByText(t.actionReasons.disposeUnavailable)).not.toBeInTheDocument();
   });
@@ -1614,7 +1676,7 @@ describe('W-05-13 툴 마스터 — 사용 중지·폐기', () => {
     ).not.toBeInTheDocument();
 
     await user.click(within(confirmDialog()).getByRole('button', { name: messages.common.cancel }));
-    await user.click(within(formDialog()).getByRole('button', { name: t.retire.disposeConfirm }));
+    await user.click(within(detailPane()).getByRole('button', { name: t.retire.disposeConfirm }));
     await screen.findByRole('dialog', { name: t.retire.disposeTitle });
 
     expect(within(confirmDialog()).getByText(t.retire.disposeNotReversible)).toBeInTheDocument();
@@ -1654,8 +1716,8 @@ describe('W-05-13 툴 마스터 — 사용 중지·폐기', () => {
     expect(new URL(onlyWrite(writes).url).pathname).toBe('/mdm/molds/7001:dispose');
   });
 
-  /* 중지된 툴도 이름·주기는 계속 고칠 수 있다 — 창을 닫을 이유가 없다. */
-  it('사용 중지 뒤에는 수정 창을 열어 둔다', async () => {
+  /* 중지된 툴도 상세에 그대로 남는다 — 이어서 [수정]으로 이름 · 주기를 고칠 수 있다. */
+  it('사용 중지 뒤에는 확인 창을 닫고 상세를 남긴다', async () => {
     const { user } = renderScreen();
 
     await openRetire(user, 'TL-01', 'deactivate');
@@ -1668,14 +1730,10 @@ describe('W-05-13 툴 마스터 — 사용 중지·폐기', () => {
         screen.queryByRole('dialog', { name: t.retire.deactivateTitle }),
       ).not.toBeInTheDocument();
     });
-    expect(screen.getByRole('dialog', { name: t.form.editTitle })).toBeInTheDocument();
+    expect(within(detailPane()).getByRole('button', { name: t.detail.edit })).toBeInTheDocument();
   });
 
-  /*
-   * ⛔ **폐기 뒤에는 창도 함께 닫는다.** 폐기된 자산은 편집이 풀리지 않으므로, 열린 폼을
-   * 남기면 사용자가 고칠 수 있다고 믿고 치다가 저장에서 거절당한다.
-   */
-  it('폐기 뒤에는 수정 창도 닫는다', async () => {
+  it('폐기 뒤에는 확인 창을 닫는다', async () => {
     const { user } = renderScreen();
 
     await openRetire(user, 'TL-01', 'dispose');

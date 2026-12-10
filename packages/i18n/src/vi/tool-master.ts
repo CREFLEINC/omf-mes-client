@@ -41,9 +41,19 @@ export const toolMaster: Translated<typeof ko.toolMaster> = {
   },
   loading: {
     tools: 'Đang tải danh sách công cụ',
+    detail: 'Đang tải chi tiết công cụ',
   },
-  listTruncated: (shown: number, total: number): string =>
-    `Hiển thị ${shown} trong tổng ${total} mục. Hãy thu hẹp điều kiện rồi tra cứu.`,
+  detail: {
+    title: 'Chi tiết công cụ',
+    edit: 'Sửa',
+    notSelectedTitle: 'Hãy chọn công cụ',
+    notSelectedDescription: 'Chọn trong danh sách thì thông tin chi tiết sẽ hiển thị.',
+    labels: {
+      activeCavityReason: 'Lý do giảm cavity',
+      pmTriggerType: 'Tiêu chí bảo trì',
+      nextPmDate: 'Bảo trì kế tiếp',
+    },
+  },
   /* ⛔ 「못 받았다」와 가른다 — 사용자가 할 일이 다르다(omf-all-around#52). */
   typeOptionsEmpty: 'Chưa có giá trị loại công cụ · Hãy đăng ký trong mã chung',
   optionsTruncated:
@@ -95,6 +105,8 @@ export const toolMaster: Translated<typeof ko.toolMaster> = {
     lastPmDate: 'Ngày bảo trì phòng ngừa gần nhất',
     nextPmDate: 'Ngày dự kiến bảo trì phòng ngừa kế tiếp',
     labelIssueCount: 'Số lần đã phát hành nhãn',
+    isActive: 'Sử dụng',
+    pmCycle: 'Chu kỳ bảo trì phòng ngừa',
   },
   form: {
     /** 창의 세 구획 — 「고칠 값 → 예방보전 설정 → 보기만 하는 값」 차례로 읽힌다. */

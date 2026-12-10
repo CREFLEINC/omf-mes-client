@@ -1,26 +1,21 @@
-import { Button, Chip, Dialog, TextField } from '@crefle/web-ui';
+import { Button, Dialog, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, type ReactNode } from 'react';
 
-import { InfoFacts } from '../../patterns/info-facts';
 import { InfoLabel } from '../../patterns/info-tip';
-import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
+import type { LookupSource } from '../../patterns/lookup-display';
 import { CodeLockTextField } from '../../patterns/master';
-import type { ActionAvailability } from './asset-actions';
 
 import {
   PM_CYCLE_UNIT_OPTIONS,
   PM_TRIGGER_OPTIONS,
   type CodeOption,
-  codeLabel,
   ensureOption,
   selectableOptions,
   usesDateAxis,
   usesShotAxis,
 } from './code-options';
 import { SelectField } from './select-field';
-import { availableShots, shotUsage, type ShotTarget } from './shot-counts';
-import { countText, figureText, ratioText } from './shot-text';
 import type { ToolFormValues } from './types';
 
 const t = messages.toolMaster;
@@ -34,33 +29,15 @@ export interface ToolFormDialogProps {
   /** null이면 툴코드 편집 가능 */
   codeLockReason: string | null;
   plantOptions: CodeOption[];
-  /** 공장 이름과 조회 상태 — 수정에서는 고르지 않고 읽는다 */
-  plantSource: LookupSource;
   /** 도구 유형 — 서버 공통코드가 정본이다(omf-all-around#52). */
   typeSource: LookupSource;
   /** 유형 선택지의 한계 안내(값 없음·조회 실패). 없으면 붙이지 않는다 */
   typeNote?: string;
   /** 선택 목록의 한계(잘림·실패) 안내. 없으면 붙이지 않는다 */
   optionsNote?: string;
-  /** 읽기 전용 값들 — 이 화면이 정하지 않는다 */
-  statusCode: string | null;
-  statusOptions: CodeOption[];
-  currentShotCount: number | null;
-  /** 사용 가능 타수·초과율의 근거가 되는 서버 값. **셈은 서버가 한다** */
-  figures: ShotTarget | null;
-  lastPmDate: string | null;
-  nextPmDate: string | null;
-  /** 이 툴로 발행된 라벨 회차 수. 코드가 잠긴 이유를 사용자가 잇게 한다 */
-  labelIssueCount: number | null;
   isSaving: boolean;
-  /** 사용 중지를 지금 할 수 있는가. 못 하면 사유가 함께 온다 */
-  deactivate: ActionAvailability;
-  /** 폐기를 지금 할 수 있는가 */
-  dispose: ActionAvailability;
   onClose: () => void;
   onSave: () => void;
-  onDeactivate: () => void;
-  onDispose: () => void;
 }
 
 /**
@@ -81,24 +58,12 @@ export const ToolFormDialog = ({
   banner,
   codeLockReason,
   plantOptions,
-  plantSource,
   typeSource,
   typeNote,
   optionsNote,
-  statusCode,
-  statusOptions,
-  currentShotCount,
-  figures,
-  lastPmDate,
-  nextPmDate,
-  labelIssueCount,
   isSaving,
-  deactivate,
-  dispose,
   onClose,
   onSave,
-  onDeactivate,
-  onDispose,
 }: ToolFormDialogProps) => {
   const sectionId = useId();
   /*
@@ -108,7 +73,6 @@ export const ToolFormDialog = ({
    */
   const emptyRequired = (value: string, required: boolean, disabled = false): string | undefined =>
     required && !disabled && value.trim() === '' ? 'tool-form-empty-required' : undefined;
-  const plantName = lookupDisplayLabel(plantSource, values.plantId);
 
   const onDateAxis = usesDateAxis(values.pmTriggerTypeCode);
   const onShotAxis = usesShotAxis(values.pmTriggerTypeCode);
@@ -139,8 +103,8 @@ export const ToolFormDialog = ({
        */
       showCloseButton={false}
       /*
-       * ⭐ 한 단계 넓은 창(lg) — 예방보전 세 칸을 한 줄에, 현재 상태를 4열로 담으려면 기본 폭(md)
-       *   에서는 칸이 좁아 이름이 접힌다. 칸 수가 줄어 창 높이도 함께 준다(사용자 지정 2026-09-22).
+       * ⭐ 한 단계 넓은 창(lg) — 예방보전 세 칸을 한 줄에 담으려면 기본 폭(md)에서는 칸이 좁아 이름이
+       *   접힌다. 칸 수가 줄어 창 높이도 함께 준다(사용자 지정 2026-09-22).
        */
       size="lg"
       title={mode === 'create' ? t.form.createTitle : t.form.editTitle}
@@ -157,10 +121,10 @@ export const ToolFormDialog = ({
     >
       {/*
        * ⭐ **사용자 지정 배치(2026-09-22) — 되돌리지 않는다.** 모든 칸이 같은 2열에 섞여 «고칠 값»과
-       *   «보기만 하는 값»이 갈리지 않았다. 「기본 정보 → 예방보전 설정 → 현재 상태」 세 구획으로
-       *   나누고, 구획은 상자 대신 제목과 선 하나로 가른다.
-       * ⭐ 칸마다 붙던 「어디서 정해지는가」 설명(공장·운용상태·누계 타발수·예방보전일)은 걷었다 —
-       *   값이 「현재 상태」 구획에 입력칸이 아닌 글자로 서는 것으로 전한다(사용자 지정).
+       *   «보기만 하는 값»이 갈리지 않았다. 「기본 정보 → 예방보전 설정」 구획으로 나누고, 구획은 상자 대신
+       *   제목과 선 하나로 가른다.
+       * ⭐ 보기만 하는 값(공장 · 운용상태 · 누계 타발수 · 예방보전일 · 라벨 회차)과 사용 중지 · 폐기는 오른쪽 상세 구획이
+       *   맡는다(입고 관리 짜임 · 2026-12-11) — 창에 「현재 상태」를 또 두면 같은 값이 두 번 선다.
        */}
       <div className="dialog-scroll tool-form">
         {banner}
@@ -276,7 +240,7 @@ export const ToolFormDialog = ({
 
             {/*
              * ⭐ **공장은 등록에서만 고른다.** 계약이 수정 본문에 받지 않는다 — 공장을 옮기는 것은
-             * 자산을 옮기는 일이라 이 화면의 일이 아니다. 수정에서는 「현재 상태」에 글자로 선다.
+             * 자산을 옮기는 일이라 이 화면의 일이 아니다. 수정에서는 오른쪽 상세 구획이 글자로 보인다.
              */}
             {mode === 'create' && (
               <SelectField
@@ -342,97 +306,6 @@ export const ToolFormDialog = ({
             />
           </div>
         </section>
-
-        {mode === 'edit' && (
-          <section className="tool-form-section" aria-labelledby={`${sectionId}-status`}>
-            <div className="tool-form-section-head">
-              <h3 id={`${sectionId}-status`} className="tool-form-section-title">
-                {t.form.sections.status}
-              </h3>
-              {/*
-               * ⭐ **되돌릴 수 없는 두 조작은 폼 «본문»에 둔다** — 바닥 줄이 아니다. 바닥에 두면 사유
-               * 줄까지 함께 붙어 줄이 두 층이 되고, 창이 뷰포트를 넘어 「저장」과 「취소」까지 화면 밖으로
-               * 밀려난다(W-05-11 브라우저 확인에서 실측). 운용상태를 바꾸는 자리라 「현재 상태」에 둔다.
-               *
-               * ⭐ **감추지 않고 잠근다**(공유계약 G-2). 잠긴 단추 아래 까닭 문장은 걷었다(사용자 지시 · #360).
-               */}
-              {/*
-               * ⭐ 상태를 바꾸는 두 액션은 **「현재 상태」 제목 줄 오른쪽**에 둔다(사용자 지정 2026-09-22) —
-               *   정보 목록의 한 항목처럼 읽히지 않고, 이 구획의 값을 바꾸는 손잡이로 읽힌다. 작은
-               *   외곽선이라 바닥 줄의 [저장]보다 앞서지 않는다.
-               */}
-              <div className="tool-form-retire">
-                {/* 잠긴 까닭은 마우스를 올리면 뜬다 — 잠긴 단추는 마우스 이벤트를 받지 않아 감싼 칸에 단다(#360). */}
-                <div
-                  className="tool-form-retire-action"
-                  title={deactivate.enabled ? undefined : (deactivate.reason ?? undefined)}
-                >
-                  <Button
-                    variant="outlined"
-                    size="sm"
-                    disabled={isSaving || !deactivate.enabled}
-                    onClick={onDeactivate}
-                  >
-                    {t.retire.deactivateConfirm}
-                  </Button>
-                </div>
-                <div className="tool-form-retire-action">
-                  <Button
-                    variant="outlined"
-                    size="sm"
-                    disabled={isSaving || !dispose.enabled}
-                    onClick={onDispose}
-                  >
-                    {t.retire.disposeConfirm}
-                  </Button>
-                </div>
-              </div>
-            </div>
-            {/*
-             * ⭐ 보기만 하는 값을 한곳에 모은다. 스펙 §6 의 목록 그대로이고 하나도 빼지 않는다 —
-             * 초과율·예방보전일·라벨 발행 회차도 이 자리에 선다(라벨 회차는 참조 0건인데도 코드가
-             * 잠기는 까닭이다).
-             */}
-            {/*
-             * 시안 정보 상자(공용 InfoFacts — 팝업 디자인 시안 2026-11-27 · #360): 연회색 둥근 상자, 이름 위 · 값 아래,
-             * 세로선으로 가른다. 운용상태는 칩, 빈 값은 회색 「—」.
-             */}
-            <InfoFacts
-              rows={[
-                [
-                  { label: t.fields.plant, value: plantName },
-                  {
-                    label: t.fields.status,
-                    value:
-                      statusCode === null ? null : (
-                        <Chip size="sm">{codeLabel(statusCode, statusOptions)}</Chip>
-                      ),
-                  },
-                  {
-                    label: t.fields.currentShotCount,
-                    value: currentShotCount === null ? null : countText(currentShotCount),
-                  },
-                  {
-                    label: t.fields.availableShotCount,
-                    value: figures === null ? null : figureText(availableShots(figures), countText),
-                  },
-                ],
-                [
-                  {
-                    label: t.fields.shotUsageRatio,
-                    value: figures === null ? null : figureText(shotUsage(figures), ratioText),
-                  },
-                  {
-                    label: t.fields.labelIssueCount,
-                    value: labelIssueCount === null ? null : t.form.labelIssued(labelIssueCount),
-                  },
-                  { label: t.fields.lastPmDate, value: lastPmDate },
-                  { label: t.fields.nextPmDate, value: nextPmDate },
-                ],
-              ]}
-            />
-          </section>
-        )}
       </div>
     </Dialog>
   );

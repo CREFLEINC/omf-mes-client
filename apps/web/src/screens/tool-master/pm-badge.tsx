@@ -63,7 +63,7 @@ export const PmBadge = ({ judgment }: PmBadgeProps) =>
   judgment.status === 'notRequired' ? (
     <span className="tool-master-pm-plain">{label(judgment)}</span>
   ) : (
-    <Chip variant="status" status={STATUS[judgment.status]}>
+    <Chip variant="status" status={STATUS[judgment.status]} size="sm">
       {label(judgment)}
     </Chip>
   );
