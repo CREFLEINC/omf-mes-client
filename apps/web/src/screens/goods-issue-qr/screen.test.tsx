@@ -202,7 +202,9 @@ describe('P-01-02 분할 LOT 라벨', () => {
 
     await loaded();
     expect(screen.getAllByText(t.table.qtyChanged)).toHaveLength(1);
-    expect(screen.getByText(t.table.qtyChanged).closest('.giq-chips')?.textContent).toContain(t.table.kindSplit);
+    expect(screen.getByText(t.table.qtyChanged).closest('.giq-chips')?.textContent).toContain(
+      t.table.kindSplit,
+    );
   });
 
   it('US2-5 미발행이 없으면 건수 0 과 빈 안내를 보인다', async () => {

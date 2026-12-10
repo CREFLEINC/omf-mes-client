@@ -161,9 +161,7 @@ describe('HeaderPane', () => {
 
     expect(screen.getByRole('button', { name: 'Rev 비교' })).toBeDisabled();
     expect(screen.getByRole('button', { name: '변경 이력' })).toBeDisabled();
-    expect(
-      screen.getByText('Rev 비교는 아직 할 수 없습니다.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Rev 비교는 아직 할 수 없습니다.')).toBeInTheDocument();
   });
 
   it('Rev 1 에는 견줄 앞 판이 없어 Rev 비교 · 변경 이력을 세우지 않는다(#231)', () => {
@@ -204,8 +202,7 @@ describe('HeaderPane', () => {
   it('확정 Rev에서는 폐기를 눌러 상위에 올린다', async () => {
     const { onObsolete, user } = renderPane({
       status: resolveRoutingStatus('CONFIRMED'),
-      confirmDisabledReason:
-        '작성중 Rev만 확정할 수 있습니다.',
+      confirmDisabledReason: '작성중 Rev만 확정할 수 있습니다.',
       obsoleteDisabledReason: null,
     });
 

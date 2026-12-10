@@ -46,9 +46,7 @@ export const EMPTY_LINE_DRAFT: LineDraft = { selectedLineIds: [], qtyTexts: {} }
  * 미입력을 오류와 뭉개면 전표를 여는 순간 전 줄이 붉은 글씨가 된다.
  */
 export type QtyParse =
-  | { kind: 'empty' }
-  | { kind: 'invalid'; message: string }
-  | { kind: 'qty'; value: number };
+  { kind: 'empty' } | { kind: 'invalid'; message: string } | { kind: 'qty'; value: number };
 
 /**
  * 친 글자를 반품 수량으로 읽는다.
@@ -103,8 +101,7 @@ export const setDraftQty = (
  * 모른다.
  */
 export const hasAnyLineDraftValue = (draft: LineDraft): boolean =>
-  draft.selectedLineIds.length > 0 ||
-  Object.values(draft.qtyTexts).some((text) => text !== '');
+  draft.selectedLineIds.length > 0 || Object.values(draft.qtyTexts).some((text) => text !== '');
 
 /** 그 줄이 초안에서 골라져 있는가. **고를 수 있는 줄인지는 여기서 보지 않는다**(`return-selection.ts`의 몫). */
 export const isLineSelected = (draft: LineDraft, goodsReceiptLineId: number): boolean =>

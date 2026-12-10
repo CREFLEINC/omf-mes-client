@@ -1,7 +1,7 @@
 import { AlertBanner, Button, Chip, Dialog, EmptyState } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
-import type { ReplenishmentHistoryItem, ReplenishmentRun } from './api-types';
+import type { ReplenishmentHistoryRow, ReplenishmentRun } from './api-types';
 import { useWarehouseHistory } from './queries';
 import { DialogWidthGrip } from '../../patterns/dialog-width-grip';
 import { formatDay, formatQty, plantMinute } from './types';
@@ -11,11 +11,11 @@ const tl = t.runLog;
 const th = t.history;
 
 /** 기록 한 줄의 「구분」 — 설정 · 정해진 시각 · 수동. */
-const historyKind = (row: ReplenishmentHistoryItem): string =>
+const historyKind = (row: ReplenishmentHistoryRow): string =>
   row.kind === 'SETTING' ? th.kinds.SETTING : th.kinds[row.triggerCode ?? 'SCHEDULED'];
 
 /** 기록 한 줄의 「내용」 — 켬 · 끔 · 시각 바꿈, 또는 실행 결과. */
-export const historyContent = (row: ReplenishmentHistoryItem): string => {
+export const historyContent = (row: ReplenishmentHistoryRow): string => {
   if (row.kind === 'SETTING') {
     if (row.changeCode === 'AUTO_OFF') return th.autoOff;
     if (row.changeCode === 'RUN_TIME') return th.runTime(row.runTimeAfter);
@@ -25,7 +25,7 @@ export const historyContent = (row: ReplenishmentHistoryItem): string => {
 };
 
 /**
- * 실행 · 설정 기록 표(서버 선행 계약 12-10 · 서버 PR ②) — 「정해진 시각에 안 돌았다」를 볼 때 그때 꺼져 있었는지 바로
+ * 실행 · 설정 기록 표(서버 #1356) — 「정해진 시각에 안 돌았다」를 볼 때 그때 꺼져 있었는지 바로
  * 보이게 실행 줄과 켜고 끈 줄을 시간 역순으로 섞는다. 서버가 아직 이 목록을 주지 않으면 안내 한 줄만 둔다.
  */
 const HistoryTable = ({ warehouseId }: { warehouseId: number }) => {

@@ -13,10 +13,7 @@ const RESOURCE_FIELDS = [
   'plannedMoldId',
   'plannedShiftId',
 ] as const;
-const LOCATION_FIELDS = [
-  'defaultFgLocationId',
-  'defaultScrapLocationId',
-] as const;
+const LOCATION_FIELDS = ['defaultFgLocationId', 'defaultScrapLocationId'] as const;
 const DATE_TIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 
 export interface WorkOrderAssignmentDraft {
@@ -141,10 +138,7 @@ export const workOrderAssignmentDraftFrom = (fact: WorkOrderFact): WorkOrderAssi
 });
 
 /** 저장 전에 반드시 골라야 하는 칸 — 화면의 필수 표시와 같은 목록이다. */
-export const REQUIRED_ASSIGNMENT_FIELDS = [
-  'productionLineId',
-  'defaultFgLocationId',
-] as const;
+export const REQUIRED_ASSIGNMENT_FIELDS = ['productionLineId', 'defaultFgLocationId'] as const;
 
 export const validateWorkOrderAssignmentDraft = (
   draft: WorkOrderAssignmentDraft,

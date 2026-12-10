@@ -292,11 +292,7 @@ export const HistoryPane = ({
       detail={{
         label: t.approval.title,
         content: (
-          <IssueSelectionPanel
-            issues={selected}
-            approvalOf={approvalOf}
-            onChanged={onChanged}
-          />
+          <IssueSelectionPanel issues={selected} approvalOf={approvalOf} onChanged={onChanged} />
         ),
       }}
     />

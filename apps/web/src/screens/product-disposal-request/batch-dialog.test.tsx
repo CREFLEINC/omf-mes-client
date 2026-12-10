@@ -111,7 +111,8 @@ const buildFetch = (options: StubOptions = {}): StubFetch => {
       respond: (r) =>
         jsonResponse({
           items: (options.balances as { lotId?: number }[] | undefined)?.filter(
-            (one) => String(one.lotId) === (new URL(r.url).searchParams.get('lotId') ?? String(one.lotId)),
+            (one) =>
+              String(one.lotId) === (new URL(r.url).searchParams.get('lotId') ?? String(one.lotId)),
           ) ?? [
             {
               groupBy: 'LOCATION',
@@ -694,9 +695,7 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
     openScreen({ decisions: [] });
 
     await screen.findByRole('table', { name: t.panes.history });
-    await waitFor(() =>
-      expect(screen.queryByRole('button', { name: t.request.open })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole('button', { name: t.request.open })).toBeNull());
   });
 
   /** 요청 창은 [폐기 요청]을 누를 때만 선다 — 열기 전에는 폐기 대상 목록이 없다. */
@@ -744,7 +743,9 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
     await screen.findByRole('heading', { name: titled(t.panes.targets) });
 
     expect(
-      within(screen.getByRole('dialog', { name: t.panes.request })).queryByRole('button', { name: t.issue.submit }),
+      within(screen.getByRole('dialog', { name: t.panes.request })).queryByRole('button', {
+        name: t.issue.submit,
+      }),
     ).not.toBeInTheDocument();
   });
 
@@ -755,7 +756,9 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
     await screen.findByRole('heading', { name: titled(t.panes.targets) });
 
     expect(
-      within(screen.getByRole('dialog', { name: t.panes.request })).queryByRole('button', { name: t.approvalWhere }),
+      within(screen.getByRole('dialog', { name: t.panes.request })).queryByRole('button', {
+        name: t.approvalWhere,
+      }),
     ).toBeNull();
     expect(screen.queryByRole('button', { name: '승인' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '반려' })).not.toBeInTheDocument();
@@ -909,7 +912,9 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
     /* 체크 안내는 아이콘 툴팁이다(사용자 지시). */
     expect(await screen.findByRole('button', { name: t.tab.checkGuide })).toBeInTheDocument();
     await screen.findByText(t.state.waiting);
-    expect(screen.queryByRole('checkbox', { name: t.tab.checkRow(DETAIL.goodsIssue.goodsIssueNo) })).toBeNull();
+    expect(
+      screen.queryByRole('checkbox', { name: t.tab.checkRow(DETAIL.goodsIssue.goodsIssueNo) }),
+    ).toBeNull();
     expect(screen.getByRole('checkbox', { name: t.tab.checkAll })).toBeDisabled();
 
     await pickRow(user);
@@ -1082,15 +1087,19 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
     expect(lists.at(-1)).toContain('size=50');
 
     await user.click(
-      within(screen.getByRole('columnheader', { name: new RegExp(t.history.fields.issuedAt) })).getByRole(
-        'button',
-      ),
+      within(
+        screen.getByRole('columnheader', { name: new RegExp(t.history.fields.issuedAt) }),
+      ).getByRole('button'),
     );
     await waitFor(() => expect(lists.at(-1)).toContain('sort=issuedAt,asc'));
 
-    await user.click(screen.getByRole('combobox', { name: messages.screenPatterns.pageNav.pageSize }));
     await user.click(
-      await screen.findByRole('option', { name: messages.screenPatterns.pageNav.pageSizeOption(10) }),
+      screen.getByRole('combobox', { name: messages.screenPatterns.pageNav.pageSize }),
+    );
+    await user.click(
+      await screen.findByRole('option', {
+        name: messages.screenPatterns.pageNav.pageSizeOption(10),
+      }),
     );
     await waitFor(() => expect(lists.at(-1)).toContain('size=10'));
     expect(lists.at(-1)).toContain('sort=issuedAt,asc');
@@ -1118,7 +1127,11 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
     document.body.append(hub);
     try {
       renderWithProviders(
-        <DisposalBatchDialog scope="product" onClose={() => undefined} onChanged={() => undefined} />,
+        <DisposalBatchDialog
+          scope="product"
+          onClose={() => undefined}
+          onChanged={() => undefined}
+        />,
         { fetch: buildFetch({ historyRows: [DETAIL.goodsIssue] }) },
       );
 

@@ -154,7 +154,12 @@ describe('W-01-01 결과 드로어 저장', () => {
 
     await waitFor(() => expect(done).toHaveBeenCalled());
     expect(sent[0]?.method).toBe('PUT');
-    expect(sent[0]?.body).toMatchObject({ inspectedQty: 4, acceptedQty: 4, rejectedQty: 0, heldQty: 0 });
+    expect(sent[0]?.body).toMatchObject({
+      inspectedQty: 4,
+      acceptedQty: 4,
+      rejectedQty: 0,
+      heldQty: 0,
+    });
   });
 
   it('옛 IQC · PQC · OQC 저장은 매칭 칸을 싣지 않는다(지금 동작 그대로)', async () => {

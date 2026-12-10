@@ -128,7 +128,12 @@ export const WorkOrderBatchCloseDialog = ({
 
   const columns: Column<CheckedTarget>[] = [
     { key: 'workOrderNo', header: t.columns.workOrderNo, render: (row) => row.workOrderNo },
-    { key: 'judgment', header: t.columns.judgment, align: 'center', render: (row) => row.judgmentLabel },
+    {
+      key: 'judgment',
+      header: t.columns.judgment,
+      align: 'center',
+      render: (row) => row.judgmentLabel,
+    },
     {
       key: 'achievement',
       header: messages.workOrderClose.candidateList.fields.achievementRate,

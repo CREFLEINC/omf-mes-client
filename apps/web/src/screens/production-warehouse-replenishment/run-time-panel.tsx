@@ -275,7 +275,7 @@ export const WarehouseList = ({
         </CutHint>
       ),
     },
-    /* 서버 PR ① 뒤에만 — 생산 창고마다 켜짐 · 꺼짐(사용자 결정 2026-12-10). */
+    /* 서버 #1355 뒤에만 — 생산 창고마다 켜짐 · 꺼짐(사용자 결정 2026-12-10). */
     ...(settings.warehouses.some(hasAutoFields)
       ? [
           {

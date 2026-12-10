@@ -313,10 +313,7 @@ export const toFilterChips = (filters: ReceiptFilters, names: FilterChipNames): 
       },
       readNumberFilter(filters.warehouse),
     ],
-    [
-      { key: 'period', label: periodLabel(from, to), removeLabel: null },
-      from === '' ? to : from,
-    ],
+    [{ key: 'period', label: periodLabel(from, to), removeLabel: null }, from === '' ? to : from],
     [
       {
         key: 'receiptType',

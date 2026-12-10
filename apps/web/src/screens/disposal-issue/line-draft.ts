@@ -43,9 +43,7 @@ export const EMPTY_LINE_DRAFT: LineDraft = { selectedLineIds: [], qtyTexts: {} }
  * 미입력을 오류와 뭉개면 전표를 여는 순간 전 줄이 붉은 글씨가 된다.
  */
 export type QtyParse =
-  | { kind: 'empty' }
-  | { kind: 'invalid'; message: string }
-  | { kind: 'qty'; value: number };
+  { kind: 'empty' } | { kind: 'invalid'; message: string } | { kind: 'qty'; value: number };
 
 /**
  * 친 글자를 폐기 수량으로 읽는다.

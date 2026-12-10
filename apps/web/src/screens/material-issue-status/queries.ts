@@ -41,10 +41,10 @@ export const statusKeys = {
 };
 
 export type ReleaseSetting = components['schemas']['MaterialIssueReleaseSetting'];
-export type ReleaseSettingUpdated = components['schemas']['MaterialIssueReleaseSettingUpdated'];
+export type ReleaseSettingResult = components['schemas']['MaterialIssueReleaseSettingResult'];
 
 /**
- * 공장 0시 자동 배포 설정(서버 선행 계약 12-10 · 서버 PR ③). 서버가 아직 이 경로를 주지 않으면 실패로 끝나고, 화면은
+ * 공장 0시 자동 배포 설정(서버 #1357). 서버가 아직 이 경로를 주지 않으면 실패로 끝나고, 화면은
  * 스위치를 두지 않는다 — 다시 시도하지 않는다.
  */
 export const useReleaseSetting = (plantId: number | null): UseQueryResult<ReleaseSetting> => {
@@ -71,10 +71,10 @@ export interface ReleaseSave {
 
 /** 0시 자동 배포 켜고 끄기 — `NOW` 면 밀린 대기 요청을 바로 배포하고 그 결과(`release`)를 돌려준다. */
 export const useSaveReleaseSetting = (
-  onSuccess: (saved: ReleaseSettingUpdated) => void,
+  onSuccess: (saved: ReleaseSettingResult) => void,
 ): MasterWriteResult<ReleaseSave> => {
   const { client } = useApiClient();
-  return useMasterWrite<ReleaseSave, ReleaseSettingUpdated>({
+  return useMasterWrite<ReleaseSave, ReleaseSettingResult>({
     request: ({ plantId, enabled, start, versionNo }, headers) =>
       client.PUT('/logistics/material-issue-release-settings/plants/{plantId}', {
         params: {

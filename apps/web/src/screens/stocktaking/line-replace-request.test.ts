@@ -29,9 +29,7 @@ describe('toBusinessDate · toOccurredAt — 시각을 인자로 받는다', () 
   });
 
   it('발생 시각이 초와 offset을 갖춘다', () => {
-    expect(toOccurredAt(BEFORE_MIDNIGHT)).toMatch(
-      /^2026-08-11T23:59:59[+-]\d{2}:\d{2}$/,
-    );
+    expect(toOccurredAt(BEFORE_MIDNIGHT)).toMatch(/^2026-08-11T23:59:59[+-]\d{2}:\d{2}$/);
   });
 
   /** 발생 시각은 offset 을 갖춘 **같은 순간**이다 — 어느 시간대에서 돌려도 그 순간을 가리킨다. */

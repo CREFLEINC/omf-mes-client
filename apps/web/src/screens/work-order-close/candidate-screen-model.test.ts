@@ -319,7 +319,7 @@ describe('work-order close candidate projections', () => {
           goodQtyLabel: '',
           achievementLabel: '',
           judgmentCode: null,
-        judgmentLabel: '',
+          judgmentLabel: '',
         },
       ]);
       expect(JSON.stringify(rows)).not.toMatch(/910001|920001/);

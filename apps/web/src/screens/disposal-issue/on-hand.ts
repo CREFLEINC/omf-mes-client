@@ -125,9 +125,7 @@ export const toOnHand = (source: BalanceSource, line: ReceiptLineView): OnHand =
  * 줄이 「통과했다」로 읽혀, 화면이 확인한 적 없는 것을 확인한 척하게 된다.
  */
 export type QtyLimit =
-  | { kind: 'within' }
-  | { kind: 'over'; message: string }
-  | { kind: 'unmeasured' };
+  { kind: 'within' } | { kind: 'over'; message: string } | { kind: 'unmeasured' };
 
 /**
  * 친 수량이 상한 안인가.

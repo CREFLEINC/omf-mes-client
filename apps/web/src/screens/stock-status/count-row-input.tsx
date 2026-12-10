@@ -150,7 +150,9 @@ export const CountRowInput = ({
 
   /* 잠김은 서버 판정(`adjustmentLockCode`)만 쓴다 — 결재 상세를 따로 읽지 않는다(상신자 · 승인자가 아니면 못 읽는다). */
   const lockedIds: ReadonlySet<number> = new Set(
-    loadedLines.filter((line) => line.adjustmentLockCode !== null).map((line) => line.inventoryCountLineId),
+    loadedLines
+      .filter((line) => line.adjustmentLockCode !== null)
+      .map((line) => line.inventoryCountLineId),
   );
   const approvedIds: ReadonlySet<number> = new Set(
     loadedLines
@@ -252,7 +254,10 @@ export const CountRowInput = ({
       isBlind,
       starts: sending.starts,
       currentBooks,
-      warehouseId: state.column.countId === inventoryCountId ? state.column.detail?.count.warehouseId : undefined,
+      warehouseId:
+        state.column.countId === inventoryCountId
+          ? state.column.detail?.count.warehouseId
+          : undefined,
     });
 
     state.clearDrafts(outcome.savedLineIds);

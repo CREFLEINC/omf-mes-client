@@ -79,7 +79,12 @@ interface World {
   equipmentRequired?: boolean;
   moldRequired?: boolean;
   /** `/mdm/equipments` 목록 — 라인에 설정된 설비. */
-  equipments?: { equipmentId: number; equipmentCode: string; equipmentName: string; productionLineId: number }[];
+  equipments?: {
+    equipmentId: number;
+    equipmentCode: string;
+    equipmentName: string;
+    productionLineId: number;
+  }[];
   /** `/mdm/molds` 목록. */
   molds?: { moldId: number; moldCode: string; moldName: string }[];
 }
@@ -159,7 +164,11 @@ const workOrderBody = (workOrder: WorkOrder, state: World) => ({
   uomId: 8101,
   workOrderTypeCode: 'NORMAL',
   priorityNo: 100,
-  statusCode: workOrder.cancelled ? 'CANCELLED' : state.released.includes(workOrder.workOrderId) ? 'RELEASED' : 'PLANNED',
+  statusCode: workOrder.cancelled
+    ? 'CANCELLED'
+    : state.released.includes(workOrder.workOrderId)
+      ? 'RELEASED'
+      : 'PLANNED',
   ...(workOrder.productionLineId === undefined
     ? {}
     : { productionLineId: workOrder.productionLineId }),
@@ -208,13 +217,17 @@ const serve = (state: World) => {
     }
     if (at === '/planning/production-orders') {
       if (url.searchParams.has('linkTargetFor')) {
-        return jsonResponse(page([{
-          ...orderBody(state),
-          productionOrderId: 702,
-          productionOrderNo: 'ERP-702',
-          erpOrderNo: 'ERP-702',
-          orderQty: 500,
-        }]));
+        return jsonResponse(
+          page([
+            {
+              ...orderBody(state),
+              productionOrderId: 702,
+              productionOrderNo: 'ERP-702',
+              erpOrderNo: 'ERP-702',
+              orderQty: 500,
+            },
+          ]),
+        );
       }
       const q = url.searchParams.get('q');
       return jsonResponse(page(q === null || ORDER_NO.includes(q) ? [orderBody(state)] : []));
@@ -351,7 +364,10 @@ const serve = (state: World) => {
       }
       if (method === 'PUT') {
         workOrder.located = true;
-        workOrderPuts.push({ path: at, body: (await request.clone().json()) as Record<string, unknown> });
+        workOrderPuts.push({
+          path: at,
+          body: (await request.clone().json()) as Record<string, unknown>,
+        });
       }
       return jsonResponse(workOrderBody(workOrder, state), { headers: { ETag: '1' } });
     }
@@ -621,7 +637,10 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     },
   );
 
-  it.each([[null, '미연결'], ['ERP-701', 'ERP-701']] as const)(
+  it.each([
+    [null, '미연결'],
+    ['ERP-701', 'ERP-701'],
+  ] as const)(
     '직접 등록한 계획은 내부 번호를 숨기고 ERP 연결 상태 %s를 표시한다',
     async (erpOrderNo, expected) => {
       renderAt(`${WORKLIST}/${ORDER_NO}`, world({ isMesInternal: true, erpOrderNo }));
@@ -631,25 +650,38 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     },
   );
 
-  it.each([false, true])('연결 전 마감 실적이 있을 때만 실적 표와 선택 송신을 표시한다 (%s)', async (hasReceipt) => {
-    const user = userEvent.setup();
-    const receipts = hasReceipt
-      ? [{ workOrderId: 501, workOrderNo: 'WO-501', closedAt: '2026-11-30T03:00:00Z', status: 'AWAITING_APPROVAL' }]
-      : [];
-    renderAt(`${WORKLIST}/${ORDER_NO}`, world({ isMesInternal: true, erpOrderNo: 'ERP-701', receipts }));
-    await user.click(await screen.findByRole('button', { name: '더보기' }));
-    await user.click(screen.getByRole('button', { name: 'ERP W/O 연결 정보' }));
-    const dialog = within(await screen.findByRole('dialog', { name: 'ERP W/O 연결 정보' }));
-    if (hasReceipt) {
-      expect(dialog.getByRole('table', { name: '연결 전 마감 실적' })).toBeVisible();
-      await user.click(dialog.getByRole('checkbox', { name: 'WO-501' }));
-      expect(dialog.getByRole('button', { name: '선택 실적 송신 요청' })).toBeEnabled();
-    } else {
-      expect(dialog.queryByText('연결 전 마감 실적')).toBeNull();
-      expect(dialog.queryByText('송신할 실적이 없습니다.')).toBeNull();
-      expect(dialog.queryByRole('button', { name: '선택 실적 송신 요청' })).toBeNull();
-    }
-  });
+  it.each([false, true])(
+    '연결 전 마감 실적이 있을 때만 실적 표와 선택 송신을 표시한다 (%s)',
+    async (hasReceipt) => {
+      const user = userEvent.setup();
+      const receipts = hasReceipt
+        ? [
+            {
+              workOrderId: 501,
+              workOrderNo: 'WO-501',
+              closedAt: '2026-11-30T03:00:00Z',
+              status: 'AWAITING_APPROVAL',
+            },
+          ]
+        : [];
+      renderAt(
+        `${WORKLIST}/${ORDER_NO}`,
+        world({ isMesInternal: true, erpOrderNo: 'ERP-701', receipts }),
+      );
+      await user.click(await screen.findByRole('button', { name: '더보기' }));
+      await user.click(screen.getByRole('button', { name: 'ERP W/O 연결 정보' }));
+      const dialog = within(await screen.findByRole('dialog', { name: 'ERP W/O 연결 정보' }));
+      if (hasReceipt) {
+        expect(dialog.getByRole('table', { name: '연결 전 마감 실적' })).toBeVisible();
+        await user.click(dialog.getByRole('checkbox', { name: 'WO-501' }));
+        expect(dialog.getByRole('button', { name: '선택 실적 송신 요청' })).toBeEnabled();
+      } else {
+        expect(dialog.queryByText('연결 전 마감 실적')).toBeNull();
+        expect(dialog.queryByText('송신할 실적이 없습니다.')).toBeNull();
+        expect(dialog.queryByRole('button', { name: '선택 실적 송신 요청' })).toBeNull();
+      }
+    },
+  );
 
   it('후보 목록 아래 비교표를 유지하고 선택한 ERP W/O의 값만 채운다', async () => {
     const user = userEvent.setup();
@@ -1080,9 +1112,9 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     await user.click(screen.getByRole('button', { name: '금형 일괄 적용' }));
     const dialog = await screen.findByRole('dialog', { name: '금형 라인 일괄 적용' });
     // 라인이 하나면 미리 골라 둔다.
-    expect(within(dialog).getByRole('combobox', { name: '금형을 넣을 생산 라인' })).toHaveTextContent(
-      '합성 라인 (SYN-LN) (W/O 2건)',
-    );
+    expect(
+      within(dialog).getByRole('combobox', { name: '금형을 넣을 생산 라인' }),
+    ).toHaveTextContent('합성 라인 (SYN-LN) (W/O 2건)');
     await user.click(within(dialog).getByRole('combobox', { name: '넣을 금형' }));
     await user.click(await screen.findByRole('option', { name: '금형1 (MD-1)' }));
     await user.click(within(dialog).getByRole('button', { name: '적용' }));
@@ -1436,13 +1468,21 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     await user.type(qty, '250');
 
     await user.click(actionBar());
-    const stepDialog = await screen.findByRole('dialog', { name: messages.common.unsavedLeave.title });
-    await user.click(within(stepDialog).getByRole('button', { name: messages.common.unsavedLeave.keep }));
+    const stepDialog = await screen.findByRole('dialog', {
+      name: messages.common.unsavedLeave.title,
+    });
+    await user.click(
+      within(stepDialog).getByRole('button', { name: messages.common.unsavedLeave.keep }),
+    );
     await currentStep(tp.steps.plan);
 
     await user.click(screen.getByRole('button', { name: tp.back }));
-    const leaveDialog = await screen.findByRole('dialog', { name: messages.common.unsavedLeave.title });
-    await user.click(within(leaveDialog).getByRole('button', { name: messages.common.unsavedLeave.confirm }));
+    const leaveDialog = await screen.findByRole('dialog', {
+      name: messages.common.unsavedLeave.title,
+    });
+    await user.click(
+      within(leaveDialog).getByRole('button', { name: messages.common.unsavedLeave.confirm }),
+    );
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(WORKLIST));
   });
 

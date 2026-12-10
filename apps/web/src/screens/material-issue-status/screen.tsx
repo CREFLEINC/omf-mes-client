@@ -175,7 +175,7 @@ export const MaterialIssueStatusScreen = ({
 
   const list = useRequestList(filters, page, pageSize, plantId !== null);
   const warehouses = useWarehouseOptions(plantId);
-  /* 0시 자동 배포(서버 PR ③) — 서버가 아직 주지 않으면 스위치 · 「배포」 줄을 두지 않는다. */
+  /* 0시 자동 배포(서버 #1357) — 서버가 아직 주지 않으면 스위치 · 「배포」 줄을 두지 않는다. */
   const releaseSetting = useReleaseSetting(plantId);
 
   const go = (next: StatusFilters, nextPage = 1, id?: number, nextSize = pageSize): void => {

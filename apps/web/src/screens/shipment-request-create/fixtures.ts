@@ -127,7 +127,11 @@ export const createdShipmentRequestFixture: ShipmentRequestResponse = {
   completedShipment: null,
   /* 피처 012 — 사업부·줄 창고 요약·ERP 송신·출하. 이 화면은 읽지 않는다. */
   businessUnitId: 7001,
-  businessUnit: { businessUnitId: 7001, businessUnitCode: 'SAMPLE-BU-01', businessUnitName: '합성 사업부 가' },
+  businessUnit: {
+    businessUnitId: 7001,
+    businessUnitCode: 'SAMPLE-BU-01',
+    businessUnitName: '합성 사업부 가',
+  },
   warehouses: [],
   erpSendStatus: null,
   shipments: [],
@@ -180,15 +184,54 @@ export const availableBalanceFixtures: Record<number, { availableQty: number }[]
  * 사업부 Y(3공장: 창고 Y).
  */
 export const businessUnitFixtures = [
-  { businessUnitId: 7001, legalEntityId: 1, businessUnitCode: 'SAMPLE-BU-X', businessUnitName: '합성 사업부 X', isActive: true },
-  { businessUnitId: 7002, legalEntityId: 1, businessUnitCode: 'SAMPLE-BU-Y', businessUnitName: '합성 사업부 Y', isActive: true },
-  { businessUnitId: 7003, legalEntityId: 1, businessUnitCode: 'SAMPLE-BU-Z', businessUnitName: '합성 사업부 Z', isActive: false },
+  {
+    businessUnitId: 7001,
+    legalEntityId: 1,
+    businessUnitCode: 'SAMPLE-BU-X',
+    businessUnitName: '합성 사업부 X',
+    isActive: true,
+  },
+  {
+    businessUnitId: 7002,
+    legalEntityId: 1,
+    businessUnitCode: 'SAMPLE-BU-Y',
+    businessUnitName: '합성 사업부 Y',
+    isActive: true,
+  },
+  {
+    businessUnitId: 7003,
+    legalEntityId: 1,
+    businessUnitCode: 'SAMPLE-BU-Z',
+    businessUnitName: '합성 사업부 Z',
+    isActive: false,
+  },
 ];
 
 export const plantFixtures = [
-  { plantId: 7101, legalEntityId: 1, businessUnitId: 7001, plantCode: 'SAMPLE-P1', plantName: '합성 1공장', isActive: true },
-  { plantId: 7102, legalEntityId: 1, businessUnitId: 7001, plantCode: 'SAMPLE-P2', plantName: '합성 2공장', isActive: true },
-  { plantId: 7103, legalEntityId: 1, businessUnitId: 7002, plantCode: 'SAMPLE-P3', plantName: '합성 3공장', isActive: true },
+  {
+    plantId: 7101,
+    legalEntityId: 1,
+    businessUnitId: 7001,
+    plantCode: 'SAMPLE-P1',
+    plantName: '합성 1공장',
+    isActive: true,
+  },
+  {
+    plantId: 7102,
+    legalEntityId: 1,
+    businessUnitId: 7001,
+    plantCode: 'SAMPLE-P2',
+    plantName: '합성 2공장',
+    isActive: true,
+  },
+  {
+    plantId: 7103,
+    legalEntityId: 1,
+    businessUnitId: 7002,
+    plantCode: 'SAMPLE-P3',
+    plantName: '합성 3공장',
+    isActive: true,
+  },
 ];
 
 const warehouse = (

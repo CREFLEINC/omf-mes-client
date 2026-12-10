@@ -396,7 +396,11 @@ const LotLine = ({
       ? ''
       : place.warehouseName === null || place.plantName === null
         ? messages.popOqcInspection.bu012.lotLineOnly(place.lineNo)
-        : messages.popOqcInspection.bu012.lotPlace(place.lineNo, place.warehouseName, place.plantName);
+        : messages.popOqcInspection.bu012.lotPlace(
+            place.lineNo,
+            place.warehouseName,
+            place.plantName,
+          );
 
   return (
     <li className="pop-oqc-shipment-lot">

@@ -41,11 +41,10 @@ export const toFreeFormValues = (
  * 없는 값은 전부 `null`로 모은다 — 키가 없는 경우와 `null`인 경우를 화면이 갈라 다루면
  * 같은 「받지 못했다」가 두 갈래로 흩어진다.
  */
-export interface AuditEventView
-  extends Omit<
-    AuditEventResponse,
-    'beforeValue' | 'afterValue' | 'reason' | 'performedBy' | 'terminalId' | 'correlationId'
-  > {
+export interface AuditEventView extends Omit<
+  AuditEventResponse,
+  'beforeValue' | 'afterValue' | 'reason' | 'performedBy' | 'terminalId' | 'correlationId'
+> {
   beforeValue: FreeFormValues | null;
   afterValue: FreeFormValues | null;
   reason: string | null;

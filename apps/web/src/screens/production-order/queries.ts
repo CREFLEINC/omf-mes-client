@@ -38,7 +38,9 @@ export const productionOrderKeys = {
 
 export const toProductionOrderFact = (order: ProductionOrder): ProductionOrderFact => ({
   productionOrderId: order.productionOrderId,
-  ...(typeof order.canUnconfirmPlans === 'boolean' ? { canUnconfirmPlans: order.canUnconfirmPlans } : {}),
+  ...(typeof order.canUnconfirmPlans === 'boolean'
+    ? { canUnconfirmPlans: order.canUnconfirmPlans }
+    : {}),
   productionOrderNo: order.productionOrderNo,
   erpOrderNo: order.erpOrderNo ?? null,
   ...('isMesInternal' in order && order.isMesInternal === true ? { isMesInternal: true } : {}),

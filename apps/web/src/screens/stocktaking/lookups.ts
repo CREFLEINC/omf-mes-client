@@ -73,10 +73,7 @@ export interface LookupResult extends ReferenceSource {
  * **어느 갈래에도 번호를 담지 않는다**(#44). 담을 자리가 없으면 화면으로 샐 경로도 없다.
  */
 export type ReferenceState =
-  | { kind: 'named'; label: string }
-  | { kind: 'unknown' }
-  | { kind: 'loading' }
-  | { kind: 'failed' };
+  { kind: 'named'; label: string } | { kind: 'unknown' } | { kind: 'loading' } | { kind: 'failed' };
 
 /**
  * 참조 하나를 표기 상태로 옮긴다.
@@ -310,7 +307,8 @@ export const useItemNames = (itemIds: readonly number[], enabled: boolean): Item
 
       if (result === undefined) return { kind: 'loading' };
       /* 없는 품목은 실패가 아니다 — 다시 불러도 같은 답이 온다. */
-      if (result.isError) return isNotFound(result.error) ? { kind: 'unknown' } : { kind: 'failed' };
+      if (result.isError)
+        return isNotFound(result.error) ? { kind: 'unknown' } : { kind: 'failed' };
 
       return result.data === undefined
         ? { kind: 'loading' }

@@ -185,7 +185,9 @@ export const ConfirmView = ({ completion }: ConfirmViewProps) => {
                           {t.bu012.warehouseLines(
                             warehouse.plantName,
                             completion.lines
-                              .filter((line) => line.warehouse?.warehouseId === warehouse.warehouseId)
+                              .filter(
+                                (line) => line.warehouse?.warehouseId === warehouse.warehouseId,
+                              )
                               .map((line) => String(line.lineNo))
                               .join(', ') || '-',
                           )}
@@ -259,7 +261,10 @@ export const ConfirmView = ({ completion }: ConfirmViewProps) => {
                       <td>
                         {line.warehouse === null || line.warehouse === undefined
                           ? t.bu012.warehouseUnassigned
-                          : t.bu012.warehouse(line.warehouse.warehouseName, line.warehouse.plantName)}
+                          : t.bu012.warehouse(
+                              line.warehouse.warehouseName,
+                              line.warehouse.plantName,
+                            )}
                       </td>
                       <td className="fit psc-c">{qtyWithUom(line.targetQty, line.uomCode)}</td>
                       <td className="fit psc-c">

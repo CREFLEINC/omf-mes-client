@@ -86,10 +86,7 @@ export interface LotLookupResult extends LotReferenceSource {
  * **어느 갈래에도 번호를 담지 않는다**(#44). 담을 자리가 없으면 화면으로 샐 경로도 없다.
  */
 export type ReferenceState =
-  | { kind: 'named'; label: string }
-  | { kind: 'unknown' }
-  | { kind: 'loading' }
-  | { kind: 'failed' };
+  { kind: 'named'; label: string } | { kind: 'unknown' } | { kind: 'loading' } | { kind: 'failed' };
 
 /**
  * 참조 하나를 표기 상태로 옮긴다.
@@ -192,7 +189,8 @@ export const lookupKeys = {
   /** LOT은 **품목마다** 캐시가 갈린다 — 한 요청이 한 품목의 LOT만 담기 때문이다. */
   lots: (itemId: number) => ['supplier-return-lookups', 'lots', itemId] as const,
   /** 위치는 **창고마다** 갈린다 — 계약이 창고를 필수 조건으로 둔다. */
-  locations: (warehouseId: number) => ['supplier-return-lookups', 'locations', warehouseId] as const,
+  locations: (warehouseId: number) =>
+    ['supplier-return-lookups', 'locations', warehouseId] as const,
   partners: ['supplier-return-lookups', 'partners'] as const,
   /** 입고 전표의 원천 입하 — 그 공급사로 반품 정보의 공급사 칸을 미리 채운다(#360). */
   inboundSupplier: (inboundReceiptId: number) =>
@@ -307,7 +305,8 @@ export const useItemNames = (itemIds: readonly number[], enabled: boolean): Item
 
       if (result === undefined) return { kind: 'loading' };
       /* 없는 품목은 실패가 아니다 — 다시 불러도 같은 답이 온다. */
-      if (result.isError) return isNotFound(result.error) ? { kind: 'unknown' } : { kind: 'failed' };
+      if (result.isError)
+        return isNotFound(result.error) ? { kind: 'unknown' } : { kind: 'failed' };
 
       return result.data === undefined
         ? { kind: 'loading' }
@@ -370,10 +369,7 @@ export const useUomOptions = (enabled: boolean): LookupResult => {
  *
  * **보류 여부는 이 응답이 함께 준다**(`held`) — 표식을 위해 요청을 더 보내지 않는다.
  */
-export const useLotOptions = (
-  itemIds: readonly number[],
-  enabled: boolean,
-): LotLookupResult => {
+export const useLotOptions = (itemIds: readonly number[], enabled: boolean): LotLookupResult => {
   const { client } = useApiClient();
 
   /*

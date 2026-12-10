@@ -89,7 +89,9 @@ export interface InProgressWarehouses {
  * 서버는 한 창고에 진행 중 실사를 겹쳐 열 수 있게 두지만, 화면은 한 창고에 하나만 열게 한다(사용자 결정 2026-12-03).
  * 메뉴 범위(자재 · 제품)의 품목 유형으로 거른다 — 실사 목록과 같다.
  */
-export const useInProgressWarehouseIds = (enabled: boolean): UseQueryResult<InProgressWarehouses> => {
+export const useInProgressWarehouseIds = (
+  enabled: boolean,
+): UseQueryResult<InProgressWarehouses> => {
   const { client } = useApiClient();
   const itemTypeCode = useStockScopeItemTypes();
 
@@ -166,7 +168,8 @@ export const useCountLineSets = (
       queryKey: lineSetKey(inventoryCountId, filter),
       enabled: inventoryCountId !== null,
       queryFn: () => {
-        if (inventoryCountId === null) throw new Error('실사를 고르기 전에는 줄을 조회하지 않습니다.');
+        if (inventoryCountId === null)
+          throw new Error('실사를 고르기 전에는 줄을 조회하지 않습니다.');
 
         return fetchAllCountLines(client, inventoryCountId, filter);
       },
@@ -197,7 +200,8 @@ const POSTED = 'POSTED';
 
 /** 반영된 조정이 걸린 실사 줄 조회 키(omf-all-around#451) — 저장 · 조정 뒤 무효화한다. */
 export const postedCountLineKeys = {
-  of: (inventoryCountId: number | null) => ['inventory-counts', 'posted-lines', inventoryCountId] as const,
+  of: (inventoryCountId: number | null) =>
+    ['inventory-counts', 'posted-lines', inventoryCountId] as const,
 };
 
 /**
@@ -213,14 +217,17 @@ export const usePostedCountLines = (
     queryKey: postedCountLineKeys.of(inventoryCountId),
     enabled: inventoryCountId !== null,
     queryFn: async () => {
-      if (inventoryCountId === null) throw new Error('실사를 고르기 전에는 조정을 조회하지 않습니다.');
+      if (inventoryCountId === null)
+        throw new Error('실사를 고르기 전에는 조정을 조회하지 않습니다.');
 
       const posted: number[] = [];
 
       for (let page = 1; ; page += 1) {
         const data = await runRequest(() =>
           client.GET('/inventory/adjustments', {
-            params: { query: { inventoryCountId, statusCode: POSTED, page, size: ADJUSTMENT_PAGE_SIZE } },
+            params: {
+              query: { inventoryCountId, statusCode: POSTED, page, size: ADJUSTMENT_PAGE_SIZE },
+            },
           }),
         );
 
@@ -262,7 +269,9 @@ export const useCountStatusNames = (): ReadonlyMap<string, string> => {
     queryFn: async () => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: COUNT_STATUS_GROUP, includeInactive: true, size: 100 } },
+          params: {
+            query: { codeGroupCode: COUNT_STATUS_GROUP, includeInactive: true, size: 100 },
+          },
         }),
       );
 
@@ -379,7 +388,14 @@ export const useCountLocationSave = (inventoryCountId: number | null): CountLoca
         try {
           const set = await fetchAllCountLines(client, inventoryCountId, { locationId });
           const currentBooks = await freshBooksAt(locationId, set.items, cachedBooks, warehouseId);
-          const plan = planLocationSave({ locationId, set, drafts, isBlind, now: new Date(), currentBooks });
+          const plan = planLocationSave({
+            locationId,
+            set,
+            drafts,
+            isBlind,
+            now: new Date(),
+            currentBooks,
+          });
 
           if (plan.kind === 'blocked') {
             results.push({ locationId, ok: false, reason: plan.reason });
@@ -473,7 +489,9 @@ export const useCountLocationSave = (inventoryCountId: number | null): CountLoca
       /* 조정 이력 탭의 목록 · 상세도 맞춘 전표 버전 · 수량을 들고 있다 — 낡은 버전으로 재상신하면 409(omf-all-around#454). */
       void queryClient.invalidateQueries({ queryKey: stockAdjustKeys.history });
       void queryClient.invalidateQueries({ queryKey: postedCountLineKeys.of(inventoryCountId) });
-      void queryClient.invalidateQueries({ queryKey: stockAdjustKeys.varianceLines(inventoryCountId) });
+      void queryClient.invalidateQueries({
+        queryKey: stockAdjustKeys.varianceLines(inventoryCountId),
+      });
       /*
        * 못 보낸 위치가 있으면(서버 400 · 새로 읽은 재고로 막힘) 화면이 낡은 재고로 가른 것일 수 있다 — 잔액을 다시 읽어 사유 칸 ·
        * 차이를 새 재고로 보이고, 다시 저장할 때 맞게 가른다.
@@ -588,7 +606,9 @@ export const useLotNumbers = (
     if (fallback.isError) {
       const error = toApiError(fallback.error);
 
-      return error.kind === 'http' && error.status === 404 ? { kind: 'unknown' } : { kind: 'failed' };
+      return error.kind === 'http' && error.status === 404
+        ? { kind: 'unknown' }
+        : { kind: 'failed' };
     }
 
     return fallback.data === undefined
@@ -633,7 +653,8 @@ export const useAdjustableVariance = (
     queryKey: stockAdjustKeys.varianceLines(inventoryCountId),
     enabled: enabled && inventoryCountId !== null,
     queryFn: () => {
-      if (inventoryCountId === null) throw new Error('실사가 없으면 실사 차이를 조회하지 않습니다.');
+      if (inventoryCountId === null)
+        throw new Error('실사가 없으면 실사 차이를 조회하지 않습니다.');
 
       return fetchVarianceLines(client, inventoryCountId);
     },

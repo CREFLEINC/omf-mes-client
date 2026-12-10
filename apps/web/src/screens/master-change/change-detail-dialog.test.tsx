@@ -148,7 +148,9 @@ describe('ChangeDetailDialog — 전후 비교', () => {
       }),
     );
 
-    expect(within(screen.getByRole('group', { name: 'sampleFieldA' })).getByText('0')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('group', { name: 'sampleFieldA' })).getByText('0'),
+    ).toBeInTheDocument();
     expect(
       within(screen.getByRole('group', { name: 'sampleFieldB' })).getByText('false'),
     ).toBeInTheDocument();

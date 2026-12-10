@@ -73,9 +73,7 @@ describe('validateQualificationDraft', () => {
     const existing = draft();
     const candidate = draft();
 
-    expect(validateQualificationDraft(candidate, [existing]).processId).not.toBe(
-      undefined,
-    );
+    expect(validateQualificationDraft(candidate, [existing]).processId).not.toBe(undefined);
   });
 
   it('공정이 다르면 겹치지 않는다', () => {

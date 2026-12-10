@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 import { SaveErrorBanner } from '../../patterns/master';
 import { formatPlantClock, plantToday } from '../../patterns/plant-time';
-import type { ReplenishmentAutoUpdated, ReplenishmentSettings } from './api-types';
+import type { ReplenishmentAutoResult, ReplenishmentSettings } from './api-types';
 import { useSaveAuto } from './mutations';
 import { hasErrorCode, plantMinute } from './types';
 
@@ -18,7 +18,7 @@ type SettingsWarehouse = ReplenishmentSettings['warehouses'][number];
 export const RUN_TIME_PASSED = 'REPLENISHMENT_RUN_TIME_PASSED';
 
 /**
- * 서버가 켜고 끄기 칸을 싣는가 — 서버 PR ① 전에는 없다. 없으면 스위치 · 열을 두지 않는다(옛 서버에 붙은 화면이 깨지지
+ * 서버가 켜고 끄기 칸을 싣는가 — 서버 #1355 전에는 없다. 없으면 스위치 · 열을 두지 않는다(옛 서버에 붙은 화면이 깨지지
  * 않게).
  */
 export const hasAutoFields = (warehouse: SettingsWarehouse): boolean =>
@@ -160,7 +160,7 @@ const AutoDialog = ({
   );
 };
 
-const runDoneText = (saved: ReplenishmentAutoUpdated): string => {
+const runDoneText = (saved: ReplenishmentAutoResult): string => {
   const run = saved.run;
   if (run === null) return tz.toastOn;
   if (run.status === 'FAILED') return t.runNow.failed;

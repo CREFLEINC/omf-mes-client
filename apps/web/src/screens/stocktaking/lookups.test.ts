@@ -44,7 +44,9 @@ describe('toReference', () => {
    * *값이 잘못됐다*는 뜻이 되어 사용자에게 반대로 읽힌다. 미도착은 미도착으로 낸다.
    */
   it('아직 오지 않았으면 목록에 없음과 갈라 낸다', () => {
-    expect(toReference(source({ isLoading: true, entries: [] }), 9101)).toEqual({ kind: 'loading' });
+    expect(toReference(source({ isLoading: true, entries: [] }), 9101)).toEqual({
+      kind: 'loading',
+    });
   });
 
   /* 순서가 뜻을 정한다 — **실패·미도착이 「목록에 없음」보다 앞선다.** */
@@ -93,7 +95,12 @@ describe('describeReference', () => {
       describeReference({ kind: 'failed' }),
     ];
 
-    expect(labels).toEqual(['이름', t.values.unknown, t.values.referenceLoading, t.values.referenceFailed]);
+    expect(labels).toEqual([
+      '이름',
+      t.values.unknown,
+      t.values.referenceLoading,
+      t.values.referenceFailed,
+    ]);
     expect(new Set(labels).size).toBe(4);
   });
 });

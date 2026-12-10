@@ -208,9 +208,13 @@ describe('CountInputTable — 차이를 입력하는 대로 보인다(omf-all-ar
   });
 
   it('지금 재고가 주어진 줄은 장부 · 차이를 그 값으로 보인다(omf-all-around#451)', () => {
-    renderTable([line({ counted: true, countedQty: 20, varianceQty: -5 })], {}, {
-      currentBooks: new Map([[1, 22]]),
-    });
+    renderTable(
+      [line({ counted: true, countedQty: 20, varianceQty: -5 })],
+      {},
+      {
+        currentBooks: new Map([[1, 22]]),
+      },
+    );
 
     const row = screen.getAllByRole('row').find((r) => r.textContent?.includes('LOT-900'))!;
     expect(row).toHaveTextContent('22 KG');

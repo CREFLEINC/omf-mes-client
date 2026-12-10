@@ -113,7 +113,14 @@ describe('businessUnitInScope — 사업부 선택지(FR-002)', () => {
 });
 
 describe('warehouseSelectable — 출고 창고 선택지(FR-003)', () => {
-  const warehouse = (patch: Partial<{ businessUnitId: number; plantId: number; isActive: boolean; isDefect: boolean }> = {}) => ({
+  const warehouse = (
+    patch: Partial<{
+      businessUnitId: number;
+      plantId: number;
+      isActive: boolean;
+      isDefect: boolean;
+    }> = {},
+  ) => ({
     businessUnitId: 7001,
     plantId: 7101,
     isActive: true,

@@ -9,7 +9,7 @@ import type {
   MaterialIssueRequestDetail,
   ReplenishmentArrivalReceive,
   ReplenishmentAutoStart,
-  ReplenishmentAutoUpdated,
+  ReplenishmentAutoResult,
   ReplenishmentItem,
   ReplenishmentItemCreate,
   ReplenishmentItemDeleted,
@@ -259,14 +259,14 @@ export interface AutoSave {
 }
 
 /**
- * 고른 생산 창고의 자동 보충 켜고 끄기(서버 선행 계약 12-10 · 서버 PR ①). `NOW` 는 켜고 바로 지금 실행하고 내일부터
+ * 고른 생산 창고의 자동 보충 켜고 끄기(서버 #1355). `NOW` 는 켜고 바로 지금 실행하고 내일부터
  * 정해진 시각에 돈다. `TODAY` 는 오늘 시각이 이미 지났으면 409 `REPLENISHMENT_RUN_TIME_PASSED`.
  */
 export const useSaveAuto = (
-  onSuccess: (saved: ReplenishmentAutoUpdated) => void,
+  onSuccess: (saved: ReplenishmentAutoResult) => void,
 ): MasterWriteResult<AutoSave> => {
   const { client } = useApiClient();
-  return useMasterWrite<AutoSave, ReplenishmentAutoUpdated>({
+  return useMasterWrite<AutoSave, ReplenishmentAutoResult>({
     request: ({ warehouseId, enabled, start, versionNo }, headers) =>
       client.PUT('/logistics/replenishment-settings/warehouses/{warehouseId}/auto', {
         params: {

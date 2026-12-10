@@ -9,7 +9,7 @@ import { runRequest } from '../../patterns/request';
 import { SYSTEM_LOCATION_ROLE } from '../../patterns/system-location';
 import type {
   ReplenishmentArrival,
-  ReplenishmentHistoryItem,
+  ReplenishmentHistoryRow,
   ReplenishmentItem,
   ReplenishmentRun,
   ReplenishmentSettings,
@@ -481,12 +481,12 @@ export const useRuns = (
 export const WAREHOUSE_HISTORY_SIZE = 50;
 
 /**
- * 생산 창고 하나의 자동 보충 기록(서버 선행 계약 12-10 · 서버 PR ②) — 실행 줄과 켜고 끈 · 시각을 바꾼 설정 줄이 시간
+ * 생산 창고 하나의 자동 보충 기록(서버 #1356) — 실행 줄과 켜고 끈 · 시각을 바꾼 설정 줄이 시간
  * 역순으로 섞여 온다. 품목 결과 줄은 싣지 않는다(실행 기록 목록에 있음).
  */
 export const useWarehouseHistory = (
   warehouseId: number | null,
-): UseQueryResult<ReplenishmentHistoryItem[]> => {
+): UseQueryResult<ReplenishmentHistoryRow[]> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: replenishmentKeys.warehouseHistory(warehouseId ?? 0),

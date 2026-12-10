@@ -122,10 +122,7 @@ export const BatchPostPanel = ({ issues, approvalOf, onChanged }: BatchPostPanel
       {failed.length > 0 && (
         <AlertBanner
           variant="error"
-          title={t.batchPost.summary(
-            (batch.outcomes?.length ?? 0) - failed.length,
-            failed.length,
-          )}
+          title={t.batchPost.summary((batch.outcomes?.length ?? 0) - failed.length, failed.length)}
           action={
             retryable.length > 0 && !batch.isRunning ? (
               <Button variant="outlined" size="sm" onClick={() => void send(retryable)}>

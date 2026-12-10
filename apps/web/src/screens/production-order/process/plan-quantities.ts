@@ -6,12 +6,10 @@ export const planQuantities = (
 ) => {
   const round = (value: number) => Number(value.toFixed(6));
   const confirmed = round(
-    (
-      serverConfirmed ??
+    serverConfirmed ??
       rows
         .filter((row) => row.confirmed)
-        .reduce((sum, row) => sum + (Number(row.draft.plannedQty) || 0), 0)
-    ),
+        .reduce((sum, row) => sum + (Number(row.draft.plannedQty) || 0), 0),
   );
   const draft = round(
     rows

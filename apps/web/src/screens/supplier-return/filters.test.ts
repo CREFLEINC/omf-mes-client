@@ -28,7 +28,9 @@ const NAMES = { warehouse: 'SAMPLE-WH-01 · 합성 창고 가' };
 describe('readFilters', () => {
   it('주소의 다섯 조건을 읽는다', () => {
     expect(
-      readFilters(params('wh=9701&from=2026-08-01&to=2026-08-05&ty=SAMPLE_A&st=SAMPLE_B&q=GR-2026')),
+      readFilters(
+        params('wh=9701&from=2026-08-01&to=2026-08-05&ty=SAMPLE_A&st=SAMPLE_B&q=GR-2026'),
+      ),
     ).toEqual({
       warehouse: '9701',
       from: '2026-08-01',

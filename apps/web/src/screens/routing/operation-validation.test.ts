@@ -40,8 +40,9 @@ describe('validateOperationDraft', () => {
 
   /** 계약이 표준 C/T에 CHECK > 0을 걸었다 — 0은 「없음」이 아니라 위반이다. */
   it('표준 C/T가 0이면 걸린다', () => {
-    expect(validateOperationDraft(validDraft({ standardCycleTimeSec: '0' })).standardCycleTimeSec)
-      .toBe('표준 C/T는 0보다 큰 초 단위 숫자여야 합니다.');
+    expect(
+      validateOperationDraft(validDraft({ standardCycleTimeSec: '0' })).standardCycleTimeSec,
+    ).toBe('표준 C/T는 0보다 큰 초 단위 숫자여야 합니다.');
   });
 
   it('표준 C/T가 음수거나 숫자가 아니면 걸린다', () => {
@@ -83,11 +84,7 @@ describe('validateOperationDraft', () => {
       validDraft({ processId: '', operationName: '', standardYieldRate: '200' }),
     );
 
-    expect(Object.keys(errors).sort()).toEqual([
-      'operationName',
-      'processId',
-      'standardYieldRate',
-    ]);
+    expect(Object.keys(errors).sort()).toEqual(['operationName', 'processId', 'standardYieldRate']);
   });
 });
 

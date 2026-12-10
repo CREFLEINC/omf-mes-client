@@ -164,7 +164,12 @@ describe('describeDisposalSelection', () => {
    * 어떤 뜻도 없고, 화면이 확인하지 않은 것을 말하는 것이 된다. **줄 수는 그대로 낸다.**
    */
   it('단위가 섞이면 합계를 내지 않고 줄 수만 낸다', () => {
-    const otherUom = line({ goodsReceiptLineId: LINE_B, itemId: ITEM_B, lotId: LOT_B, uomId: OTHER_UOM });
+    const otherUom = line({
+      goodsReceiptLineId: LINE_B,
+      itemId: ITEM_B,
+      lotId: LOT_B,
+      uomId: OTHER_UOM,
+    });
     const draft = pick(pick(EMPTY_LINE_DRAFT, LINE_A, '5'), LINE_B, '7');
     const balances: BalanceSource = {
       ...BALANCES,

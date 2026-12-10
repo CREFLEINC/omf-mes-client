@@ -113,7 +113,9 @@ describe('checkRow — 서버 전기 검사와 같은 규칙', () => {
     const heldLot = row({ onHand: 490, blocked: 490, countLineId: 7 });
     expect(checkRow(heldLot, '-2', true).error).toBeNull();
     /* 손으로 넣는 줄은 종전대로 막는다. */
-    expect(checkRow({ ...heldLot, countLineId: null }, '-2', true).error).toBe(t.errors.belowProtected);
+    expect(checkRow({ ...heldLot, countLineId: null }, '-2', true).error).toBe(
+      t.errors.belowProtected,
+    );
     /* 예약 · 피킹은 실사 줄이어도 막는다(서버도 막는다). */
     expect(checkRow(row({ onHand: 100, reserved: 99, countLineId: 7 }), '-2', true).error).toBe(
       t.errors.belowProtected,

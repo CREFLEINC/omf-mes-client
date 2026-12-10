@@ -166,7 +166,9 @@ const qtyOf = (raw: string): number => {
 /** 나눈 줄이 하나라도 있는 원 줄마다 묶음을 낸다 — 나누지 않은 줄은 줄 단위 검사(배정 ≤ 요청)로 충분하다. */
 export const splitGroupsOf = (lines: readonly ShipmentRequestLineDraft[]): SplitGroup[] =>
   lines
-    .filter((origin) => origin.splitOf === null && lines.some((line) => line.splitOf === origin.key))
+    .filter(
+      (origin) => origin.splitOf === null && lines.some((line) => line.splitOf === origin.key),
+    )
     .map((origin) => {
       const group = lines.filter((line) => line.key === origin.key || line.splitOf === origin.key);
       const remaining = qtyOf(origin.requestedQty);

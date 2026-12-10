@@ -16,13 +16,13 @@ import {
 } from './fixtures';
 import { TABLE_MIN_WIDTH_PX } from './gr-table';
 import { buildGrLineColumns, GrLineTable, type GrLineTableProps } from './gr-line-table';
-import {
-  EMPTY_LINE_DRAFT,
-  setDraftQty,
-  toggleLineSelection,
-  type LineDraft,
-} from './line-draft';
-import type { ItemNameLookup, LotReferenceSource, ReferenceSource, ReferenceState } from './lookups';
+import { EMPTY_LINE_DRAFT, setDraftQty, toggleLineSelection, type LineDraft } from './line-draft';
+import type {
+  ItemNameLookup,
+  LotReferenceSource,
+  ReferenceSource,
+  ReferenceState,
+} from './lookups';
 import type { BalanceSource, ItemBalance } from './on-hand';
 import { describeReturnSelection, toReturnLineRows, type ReturnLineRow } from './return-selection';
 import { toBalanceView } from './types';
@@ -125,8 +125,10 @@ const balanceSource = (overrides: Partial<ItemBalance> = {}): BalanceSource => {
   };
 };
 
-const rowsFrom = (draft: LineDraft = EMPTY_LINE_DRAFT, balances = balanceSource()): ReturnLineRow[] =>
-  toReturnLineRows(goodsReceiptLineFixtures, draft, balances);
+const rowsFrom = (
+  draft: LineDraft = EMPTY_LINE_DRAFT,
+  balances = balanceSource(),
+): ReturnLineRow[] => toReturnLineRows(goodsReceiptLineFixtures, draft, balances);
 
 const columnInput = () => ({
   itemNames: itemNames(),
@@ -328,7 +330,9 @@ describe('GrLineTable — LOT 보류 표식', () => {
   });
 
   it('보류가 아닌 LOT에는 표식이 없다', () => {
-    renderTable({ rows: toReturnLineRows([goodsReceiptLine()], EMPTY_LINE_DRAFT, balanceSource()) });
+    renderTable({
+      rows: toReturnLineRows([goodsReceiptLine()], EMPTY_LINE_DRAFT, balanceSource()),
+    });
 
     expect(screen.queryByText(t.values.lotHeld)).not.toBeInTheDocument();
   });
@@ -349,7 +353,9 @@ describe('GrLineTable — LOT 보류 표식', () => {
   });
 
   it('보류가 없으면 그 안내도 없다', () => {
-    renderTable({ rows: toReturnLineRows([goodsReceiptLine()], EMPTY_LINE_DRAFT, balanceSource()) });
+    renderTable({
+      rows: toReturnLineRows([goodsReceiptLine()], EMPTY_LINE_DRAFT, balanceSource()),
+    });
 
     expect(screen.queryByText(t.notes.lotHold)).not.toBeInTheDocument();
   });
@@ -460,7 +466,9 @@ describe('GrLineTable — 줄 선택', () => {
 
     /* 같은 `id`가 둘 이상 생기지 않는다 — 무엇을 가리키는지가 갈린다. */
     for (const id of [firstId, secondId]) {
-      expect([...document.querySelectorAll('[id]')].filter((node) => node.id === id)).toHaveLength(1);
+      expect([...document.querySelectorAll('[id]')].filter((node) => node.id === id)).toHaveLength(
+        1,
+      );
     }
 
     expect(document.getElementById(firstId)?.textContent).toBe(t.reasons.lineMissingValues);
@@ -673,7 +681,11 @@ describe('GrLineTable — 고른 줄 요약', () => {
 
     renderTable({ rows: rowsFrom(draft) });
 
-    for (const reason of [t.reasons.selectNone, t.reasons.selectQtyMissing, t.reasons.selectQtyInvalid]) {
+    for (const reason of [
+      t.reasons.selectNone,
+      t.reasons.selectQtyMissing,
+      t.reasons.selectQtyInvalid,
+    ]) {
       expect(screen.queryByText(reason)).not.toBeInTheDocument();
     }
   });
@@ -682,7 +694,11 @@ describe('GrLineTable — 고른 줄 요약', () => {
   it('단위가 섞이면 합계 대신 그 사실을 낸다', () => {
     const lines = [goodsReceiptLine(), goodsReceiptLine({ goodsReceiptLineId: 9402, uomId: 9599 })];
     const draft = setDraftQty(
-      setDraftQty(toggleLineSelection(toggleLineSelection(EMPTY_LINE_DRAFT, 9401), 9402), 9401, '10'),
+      setDraftQty(
+        toggleLineSelection(toggleLineSelection(EMPTY_LINE_DRAFT, 9401), 9402),
+        9401,
+        '10',
+      ),
       9402,
       '5',
     );
@@ -743,12 +759,15 @@ describe('GrLineTable — 빈 상태와 실패', () => {
     ['위치', () => ({ locationLookup: locationSource({ truncated: true }) })],
   ];
 
-  it.each(eachTruncated)('%s 목록만 잘려도 사실을 밝히고 복구 버튼을 붙이지 않는다', (_name, overrides) => {
-    renderTable(overrides());
+  it.each(eachTruncated)(
+    '%s 목록만 잘려도 사실을 밝히고 복구 버튼을 붙이지 않는다',
+    (_name, overrides) => {
+      renderTable(overrides());
 
-    expect(screen.getByText(t.reasons.lineReferencesTruncated)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: messages.common.retry })).not.toBeInTheDocument();
-  });
+      expect(screen.getByText(t.reasons.lineReferencesTruncated)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: messages.common.retry })).not.toBeInTheDocument();
+    },
+  );
 
   it('정상이면 실패·잘림 안내가 없다', () => {
     renderTable();

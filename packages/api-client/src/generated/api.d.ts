@@ -25805,7 +25805,7 @@ export interface paths {
       };
       cookie?: never;
     };
-    /** 생산 창고 자동 보충 켜고 끄기(서버 선행 계약 12-10 · 서버 PR ① 머지 전 손으로 넣음) */
+    /** 생산 창고 자동 보충 켜고 끄기(서버 #1355 · 계약 logistics-01자재창고 손으로 옮김) */
     put: {
       parameters: {
         query?: never;
@@ -25829,7 +25829,7 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['ReplenishmentAutoUpdated'];
+            'application/json': components['schemas']['ReplenishmentAutoResult'];
           };
         };
         400: {
@@ -25883,7 +25883,7 @@ export interface paths {
       };
       cookie?: never;
     };
-    /** 생산 창고 자동 보충 기록 — 실행 줄과 설정 줄(서버 선행 계약 12-10 · 서버 PR ②) */
+    /** 생산 창고 자동 보충 기록 — 실행 줄과 설정 줄(서버 #1356) */
     get: {
       parameters: {
         query: {
@@ -25903,7 +25903,10 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['ReplenishmentHistoryPage'];
+            'application/json': {
+              items: components['schemas']['ReplenishmentHistoryRow'][];
+              page: components['schemas']['PageMeta'];
+            };
           };
         };
         400: {
@@ -25947,7 +25950,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** 공장 0시 자동 배포 설정(서버 선행 계약 12-10 · 서버 PR ③) */
+    /** 공장 0시 자동 배포 설정(서버 #1357) */
     get: {
       parameters: {
         query: {
@@ -26010,7 +26013,7 @@ export interface paths {
       };
       cookie?: never;
     };
-    /** 공장 0시 자동 배포 켜고 끄기(서버 선행 계약 12-10 · 서버 PR ③) */
+    /** 공장 0시 자동 배포 켜고 끄기(서버 #1357) */
     put: {
       parameters: {
         query?: never;
@@ -26034,7 +26037,7 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['MaterialIssueReleaseSettingUpdated'];
+            'application/json': components['schemas']['MaterialIssueReleaseSettingResult'];
           };
         };
         400: {
@@ -62353,7 +62356,7 @@ export interface components {
         /** @description 지금 실행한 사용자 이름. SCHEDULED 면 null */
         triggeredByUserName: string | null;
       } | null;
-      /** @description 자동 보충 켜짐(서버 선행 계약 12-10). 설정 행이 없으면 false */
+      /** @description 자동 보충 켜짐(서버 #1355~#1357). 설정 행이 없으면 false */
       autoEnabled: boolean;
       /**
        * Format: date
@@ -62366,7 +62369,7 @@ export interface components {
     };
     /** @description 근거: 피처 004 생산 창고 보충 · omf-all-around#230 */
     ReplenishmentSettings: {
-      /** @description 서버 비상 스위치 REPLENISHMENT_ENABLED === 'true'(서버 선행 계약 12-10) */
+      /** @description 서버 비상 스위치 REPLENISHMENT_ENABLED === 'true'(서버 #1355~#1357) */
       serverEnabled: boolean;
       /** @description 공장 기본 실행 시각(운영 정책 REPLENISHMENT_RUN_TIME, 없으면 01:00) */
       plantDefaultRunTime: string;
@@ -62375,7 +62378,7 @@ export interface components {
       /** @description 공장 생산 창고(유형이 생산창고인 활성 창고) 전부 */
       warehouses: components['schemas']['ReplenishmentWarehouseSetting'][];
     };
-    /** @description 자동 보충 켜고 끄기(서버 선행 계약 12-10). enabled=true 면 start 필수, false 면 보내지 않는다(어기면 400). TODAY 인데 오늘 실행 시각이 지났으면 409 REPLENISHMENT_RUN_TIME_PASSED */
+    /** @description 자동 보충 켜고 끄기(서버 #1355~#1357). enabled=true 면 start 필수, false 면 보내지 않는다(어기면 400). TODAY 인데 오늘 실행 시각이 지났으면 409 REPLENISHMENT_RUN_TIME_PASSED */
     ReplenishmentAutoUpdate: {
       enabled: boolean;
       /** @enum {string} */
@@ -62383,13 +62386,13 @@ export interface components {
       /** @description 실행 시각 저장과 같은 versionNo. 설정 행이 없으면 0 */
       versionNo: number;
     };
-    ReplenishmentAutoUpdated: {
+    ReplenishmentAutoResult: {
       warehouse: components['schemas']['ReplenishmentWarehouseSetting'];
       /** @description NOW 일 때만. 같은 창고 실행이 돌고 있으면 켜기만 저장하고 null */
       run: components['schemas']['ReplenishmentRun'] | null;
     };
-    /** @description 창고 자동 보충 기록 한 줄 — 실행(RUN) 또는 설정 변경(SETTING), 시간 역순(서버 선행 계약 12-10) */
-    ReplenishmentHistoryItem: {
+    /** @description 창고 자동 보충 기록 한 줄 — 실행(RUN) 또는 설정 변경(SETTING), 시간 역순(서버 #1355~#1357) */
+    ReplenishmentHistoryRow: {
       /** @enum {string} */
       kind: 'RUN' | 'SETTING';
       /** Format: date-time */
@@ -62414,11 +62417,7 @@ export interface components {
       runTimeBefore: string | null;
       runTimeAfter: string | null;
     };
-    ReplenishmentHistoryPage: {
-      items: components['schemas']['ReplenishmentHistoryItem'][];
-      page: components['schemas']['PageMeta'];
-    };
-    /** @description 공장 0시 자동 배포 설정(서버 선행 계약 12-10) */
+    /** @description 공장 0시 자동 배포 설정(서버 #1355~#1357) */
     MaterialIssueReleaseSetting: {
       /** Format: int64 */
       plantId: number;
@@ -62442,8 +62441,20 @@ export interface components {
       start?: 'NOW' | 'TOMORROW';
       versionNo: number;
     };
-    MaterialIssueReleaseSettingUpdated: components['schemas']['MaterialIssueReleaseSetting'] & {
-      /** @description NOW 일 때만 */
+    /** @description 저장한 설정(GET 과 같은 칸)과 지금 배포 결과 */
+    MaterialIssueReleaseSettingResult: {
+      /** Format: int64 */
+      plantId: number;
+      autoEnabled: boolean;
+      /** Format: date */
+      autoFrom: string | null;
+      /** Format: date-time */
+      changedAt: string | null;
+      changedByName: string | null;
+      versionNo: number;
+      serverEnabled: boolean;
+      overdueWaitingCount: number;
+      /** @description NOW 일 때만 — 다른 작업이 쥐고 있던 요청은 어느 쪽에도 세지 않는다 */
       release: {
         releasedCount: number;
         failedCount: number;

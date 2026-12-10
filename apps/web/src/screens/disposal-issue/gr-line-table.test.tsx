@@ -24,7 +24,12 @@ import {
   type GrLineTableProps,
 } from './gr-line-table';
 import { EMPTY_LINE_DRAFT, setDraftQty, toggleLineSelection, type LineDraft } from './line-draft';
-import type { ItemNameLookup, LotReferenceSource, ReferenceSource, ReferenceState } from './lookups';
+import type {
+  ItemNameLookup,
+  LotReferenceSource,
+  ReferenceSource,
+  ReferenceState,
+} from './lookups';
 import type { BalanceSource, ItemBalance } from './on-hand';
 import { toBalanceView, type ReceiptLineView } from './types';
 
@@ -97,7 +102,12 @@ const locationSource = (overrides: Partial<ReferenceSource> = {}): ReferenceSour
 const lotSource = (overrides: Partial<LotReferenceSource> = {}): LotReferenceSource => ({
   entries: Object.values(lotFixturesByItem)
     .flat()
-    .map((lot) => ({ value: String(lot.lotId), label: lot.lotNo, isActive: true, held: lot.held ?? false })),
+    .map((lot) => ({
+      value: String(lot.lotId),
+      label: lot.lotNo,
+      isActive: true,
+      held: lot.held ?? false,
+    })),
   isError: false,
   isLoading: false,
   truncated: false,
@@ -324,9 +334,9 @@ describe('GrLineTable — 폐기 수량 칸', () => {
     renderTable();
 
     for (const ordinal of [1, 2, 3]) {
-      expect(screen.getByRole('textbox', { name: t.lineTable.disposalQtyLabel(ordinal) })).toHaveValue(
-        '',
-      );
+      expect(
+        screen.getByRole('textbox', { name: t.lineTable.disposalQtyLabel(ordinal) }),
+      ).toHaveValue('');
     }
   });
 
