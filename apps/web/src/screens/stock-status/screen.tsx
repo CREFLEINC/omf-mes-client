@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { useDeselectConfirm } from '../../patterns/deselect-confirm';
+import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import {
   STOCK_SCOPE_ITEM_TYPES,
   StockScopeContext,
@@ -134,7 +135,7 @@ import {
 } from './sort';
 import { TransactionLineTable } from './transaction-line-table';
 import { TransactionPane } from './transaction-pane';
-import type { BalanceView, SelectOption, TransactionView } from './types';
+import type { BalanceView, LookupEntry, SelectOption, TransactionView } from './types';
 import { readViewAxis, toGroupByQuery, VIEW_AXES, type ViewAxis } from './view-axis';
 import { useStockCount } from './use-stock-count';
 
@@ -186,8 +187,11 @@ const EMPTY_TRANSACTIONS: TransactionView[] = [];
  * **표 칸에는 붙이지 않는다** — `ReferenceState`가 사용 여부를 나르지 않고, 표는 그 값의
  * 이름만 말하면 된다. 표식이 필요한 자리는 「고를 때」다.
  */
-const toSelectOptions = (lookup: LookupResult): SelectOption[] =>
-  lookup.entries.map((entry) => ({
+const toSelectOptions = (
+  lookup: LookupResult,
+  keep: (entry: LookupEntry) => boolean = () => true,
+): SelectOption[] =>
+  lookup.entries.filter(keep).map((entry) => ({
     value: entry.value,
     label: entry.isActive ? entry.label : `${entry.label}${t.values.inactiveSuffix}`,
   }));
@@ -615,6 +619,7 @@ const StockStatusBody = ({
   const asOf = formatAsOf(list.data === undefined ? null : list.dataUpdatedAt);
 
   const warehouses = useWarehouseOptions();
+  const inCurrentPlant = useCurrentPlantFilter();
   /* 매달림은 `enabled`로만 표현한다 — 화면이 조건을 다시 계산하면 두 곳이 어긋난다. */
   const locations = useLocationOptions(warehouseId);
   /* 「폐기」 탭(위치별)의 위치 칸 — 전표 줄의 출발 위치를 이 창고의 위치 이름으로 푼다. */
@@ -1559,8 +1564,12 @@ const StockStatusBody = ({
   );
   const warehouseLabel =
     warehouseId === null ? '' : describeReference(toReference(warehouses, warehouseId));
+  /* 창고 선택지는 위 줄 사업부의 공장 것만(사용자 지시 2026-12-10). 이름 풀이는 `warehouses` 그대로 쓴다. */
+  const plantWarehouseOptions = toSelectOptions(warehouses, (entry) =>
+    inCurrentPlant(entry.plantId),
+  );
   /* [실사 개시] 창의 창고 — 진행 중 실사가 있는 창고는 뺀다(사용자 결정 2026-12-03). 못 읽으면 빼지 않는다(서버가 겹침을 허용한다). */
-  const openWarehouseOptions = toSelectOptions(warehouses).filter(
+  const openWarehouseOptions = plantWarehouseOptions.filter(
     (option) => !(inProgressWarehouses.data?.all.has(Number(option.value)) ?? false),
   );
 
@@ -1746,7 +1755,7 @@ const StockStatusBody = ({
         {/* 결과가 없어도 조건 줄은 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. */}
         <BalanceFilterBar
           appliedFilters={filters}
-          warehouseOptions={toSelectOptions(warehouses)}
+          warehouseOptions={plantWarehouseOptions}
           lotOptions={toSelectOptions(lots)}
           locationOptions={toSelectOptions(draftLocations)}
           qualityStatusOptions={toCodeOptions(

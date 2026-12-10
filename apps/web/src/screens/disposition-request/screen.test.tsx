@@ -7,6 +7,7 @@ import { renderWithProviders } from '../../test/api-harness';
 import { dispositionEntryPath } from '../disposition-decision/filters';
 import { requestedPaths, requestsSent, requestStub, type RequestStubOptions } from './fixtures';
 import { DispositionRequestScreen } from './screen';
+import { SessionProvider } from '../../patterns/session';
 
 const t = messages.dispositionRequest;
 const DESCRIPTION = '외관 스크래치 · 상단 모서리 · 200개 중 40개 육안 확인';
@@ -14,10 +15,16 @@ const DESCRIPTION = '외관 스크래치 · 상단 모서리 · 200개 중 40개
 const renderScreen = (
   options: RequestStubOptions & { route?: string } = {},
 ): { user: ReturnType<typeof userEvent.setup> } => {
-  renderWithProviders(<DispositionRequestScreen />, {
-    fetch: requestStub(options),
-    route: options.route ?? '/shipment/disposition-requests',
-  });
+  renderWithProviders(
+    <SessionProvider>
+      <DispositionRequestScreen />
+    </SessionProvider>,
+    {
+      session: null,
+      fetch: requestStub(options),
+      route: options.route ?? '/shipment/disposition-requests',
+    },
+  );
 
   return { user: userEvent.setup() };
 };

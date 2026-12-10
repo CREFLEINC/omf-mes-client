@@ -33,6 +33,7 @@ import { SELECTION_KEYS } from './filters';
 import { LOT_PAGE_SIZE } from './lookups';
 import { BALANCE_PAGE_SIZE, balanceKeys, receiptKeys } from './queries';
 import { SupplierReturnScreen } from './screen';
+import { SessionProvider } from '../../patterns/session';
 
 const t = messages.supplierReturn;
 
@@ -556,12 +557,14 @@ const renderScreen = (
 
   const { queryClient } = renderWithProviders(
     <>
-      <SupplierReturnScreen />
+      <SessionProvider>
+        <SupplierReturnScreen />
+      </SessionProvider>
       <LocationProbe />
       <BackProbe />
       <SearchProbe to={navigateTo} />
     </>,
-    { fetch, route: `${ROUTE}${search}` },
+    { fetch, route: `${ROUTE}${search}`, session: null },
   );
 
   return { requests, queryClient, release, user: userEvent.setup() };

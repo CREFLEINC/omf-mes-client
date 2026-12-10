@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
+import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { usePageHub } from '../../patterns/page-hub';
 import { PaneSplitter, useFitToViewport, usePaneSplit } from '../../patterns/po-board';
 import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
@@ -77,6 +78,8 @@ const LotBoard = ({
   const lotTypes = useLotTypeOptions();
   const lotStatuses = useLotStatusOptions();
   const warehouses = useWarehouseReferenceOptions();
+  /* 창고 선택지는 위 줄 사업부의 공장 것만(사용자 지시 2026-12-10). */
+  const inCurrentPlant = useCurrentPlantFilter();
 
   const { splitRef, aboveRef } = useFitToViewport();
   const split = usePaneSplit('omf-mes:lot-status:split', 0.5);
@@ -98,7 +101,9 @@ const LotBoard = ({
         <LotFilterBar
           appliedFilters={filters}
           lotTypeOptions={toCodeOptions(lotTypes.data?.items)}
-          warehouseOptions={toReferenceOptions(warehouses.data?.entries)}
+          warehouseOptions={toReferenceOptions(
+            warehouses.data?.entries.filter((entry) => inCurrentPlant(entry.plantId)),
+          )}
           onSearch={onSearch}
           onReset={onReset}
         />

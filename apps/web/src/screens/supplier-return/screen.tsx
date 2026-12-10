@@ -11,6 +11,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 import { useSearchParams } from 'react-router';
 
 import { useDeselectConfirm } from '../../patterns/deselect-confirm';
+import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { SaveErrorBanner } from '../../patterns/master';
 import { plantNowLocal } from '../../patterns/plant-time';
@@ -112,8 +113,11 @@ const NO_FIELD_ERRORS: Record<string, string> = {};
  * 미사용 창고로 들어온 과거 입고의 이름을 풀기 위해서인데, 그 입고들을 **조건으로 찾으려면**
  * 선택지에도 있어야 한다.
  */
-const toSelectOptions = (lookup: LookupResult): SelectOption[] =>
-  lookup.entries.map((entry) => ({
+const toSelectOptions = (
+  lookup: LookupResult,
+  keep: (entry: LookupResult['entries'][number]) => boolean = () => true,
+): SelectOption[] =>
+  lookup.entries.filter(keep).map((entry) => ({
     value: entry.value,
     label: entry.isActive ? entry.label : `${entry.label}${t.values.inactiveSuffix}`,
   }));
@@ -257,6 +261,8 @@ export const SupplierReturnScreen = () => {
 
   /* 창고만 미리 받는다 — 조건 줄과 목록 표가 첫 화면부터 이 이름을 쓴다(`lookups.ts`의 표). */
   const warehouses = useWarehouseOptions();
+  /* 창고 선택지는 위 줄 사업부의 공장 것만(사용자 지시 2026-12-10). 이름 풀이는 `warehouses` 그대로. */
+  const inCurrentPlant = useCurrentPlantFilter();
 
   const detail = useGoodsReceiptDetail(selectedReceiptId);
   const detailData = detail.data;
@@ -1205,7 +1211,9 @@ export const SupplierReturnScreen = () => {
                 />
               }
               appliedFilters={filters}
-              warehouseOptions={toSelectOptions(warehouses)}
+              warehouseOptions={toSelectOptions(warehouses, (entry) =>
+                inCurrentPlant(entry.plantId),
+              )}
               receiptTypeOptions={codeOptions.receiptType}
               statusOptions={codeOptions.status}
               chipNames={{

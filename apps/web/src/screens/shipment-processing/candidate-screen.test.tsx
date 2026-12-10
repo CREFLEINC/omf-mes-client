@@ -14,6 +14,7 @@ import {
   toShipmentProcessingCandidateSnapshot,
   toSubmitBlockers,
 } from './candidate-screen';
+import { SessionProvider } from '../../patterns/session';
 
 const t = {
   submit: '출하 처리',
@@ -304,7 +305,12 @@ describe('ShipmentProcessingCandidateScreen', () => {
   it('선택 전에는 안내를 보이고, 선택하면 3구획이 채워진다(C-2)', async () => {
     const user = userEvent.setup();
     const { fetch } = recordingFetch(baseRoutes());
-    renderWithProviders(<ShipmentProcessingCandidateScreen />, { fetch });
+    renderWithProviders(
+      <SessionProvider>
+        <ShipmentProcessingCandidateScreen />
+      </SessionProvider>,
+      { session: null, fetch },
+    );
 
     expect(screen.getByText('출하작업지시를 선택하세요.')).toBeInTheDocument();
 
@@ -318,7 +324,12 @@ describe('ShipmentProcessingCandidateScreen', () => {
   it('고른 줄을 한 번 더 누르면 선택이 풀리고 안내로 돌아간다', async () => {
     const user = userEvent.setup();
     const { fetch } = recordingFetch(baseRoutes());
-    renderWithProviders(<ShipmentProcessingCandidateScreen />, { fetch });
+    renderWithProviders(
+      <SessionProvider>
+        <ShipmentProcessingCandidateScreen />
+      </SessionProvider>,
+      { session: null, fetch },
+    );
 
     await searchAndSelect(user);
     const row = screen.getByRole('button', { name: 'SYN-SR-501 선택' });
@@ -332,7 +343,12 @@ describe('ShipmentProcessingCandidateScreen', () => {
   it('LOT을 고르지 않으면 [출하 처리]가 막혀 있고 사유를 낸다(C-3·C-4)', async () => {
     const user = userEvent.setup();
     const { fetch } = recordingFetch(baseRoutes());
-    renderWithProviders(<ShipmentProcessingCandidateScreen />, { fetch });
+    renderWithProviders(
+      <SessionProvider>
+        <ShipmentProcessingCandidateScreen />
+      </SessionProvider>,
+      { session: null, fetch },
+    );
 
     await searchAndSelect(user);
     await screen.findByText('LOT 추가');
@@ -344,7 +360,12 @@ describe('ShipmentProcessingCandidateScreen', () => {
   it('held LOT은 선택 목록에서 잠겨 있다(C-3)', async () => {
     const user = userEvent.setup();
     const { fetch } = recordingFetch(baseRoutes());
-    renderWithProviders(<ShipmentProcessingCandidateScreen />, { fetch });
+    renderWithProviders(
+      <SessionProvider>
+        <ShipmentProcessingCandidateScreen />
+      </SessionProvider>,
+      { session: null, fetch },
+    );
 
     await searchAndSelect(user);
     await user.click(await screen.findByRole('button', { name: 'LOT 추가' }));
@@ -376,7 +397,12 @@ describe('ShipmentProcessingCandidateScreen', () => {
       ),
     ];
     const { fetch, posts } = recordingFetch(routes);
-    renderWithProviders(<ShipmentProcessingCandidateScreen />, { fetch });
+    renderWithProviders(
+      <SessionProvider>
+        <ShipmentProcessingCandidateScreen />
+      </SessionProvider>,
+      { session: null, fetch },
+    );
 
     await searchAndSelect(user);
     await user.click(await screen.findByRole('button', { name: 'LOT 추가' }));
@@ -453,9 +479,12 @@ describe('ShipmentProcessingCandidateScreen', () => {
       ),
     ];
     const { fetch: badFetch } = recordingFetch(badRoutes);
-    const { unmount } = renderWithProviders(<ShipmentProcessingCandidateScreen />, {
-      fetch: badFetch,
-    });
+    const { unmount } = renderWithProviders(
+      <SessionProvider>
+        <ShipmentProcessingCandidateScreen />
+      </SessionProvider>,
+      { session: null, fetch: badFetch },
+    );
     const badDialog = await fillAndOpenConfirm();
     await user.click(within(badDialog).getByRole('button', { name: t.submit }));
 
@@ -472,7 +501,12 @@ describe('ShipmentProcessingCandidateScreen', () => {
       ),
     ];
     const { fetch: conflictFetch } = recordingFetch(conflictRoutes);
-    renderWithProviders(<ShipmentProcessingCandidateScreen />, { fetch: conflictFetch });
+    renderWithProviders(
+      <SessionProvider>
+        <ShipmentProcessingCandidateScreen />
+      </SessionProvider>,
+      { session: null, fetch: conflictFetch },
+    );
     const conflictDialog = await fillAndOpenConfirm();
     await user.click(within(conflictDialog).getByRole('button', { name: t.submit }));
 

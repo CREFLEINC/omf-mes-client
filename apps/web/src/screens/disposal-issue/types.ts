@@ -465,6 +465,8 @@ export interface LookupEntry {
  */
 export interface WarehouseEntry extends LookupEntry {
   warehouseTypeCode: string;
+  /** 창고 선택지를 지금 공장 것만 남길 때 쓴다(이름 풀이는 거르지 않는다). */
+  plantId?: number;
 }
 
 /**

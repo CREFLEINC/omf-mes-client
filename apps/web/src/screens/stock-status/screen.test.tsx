@@ -32,6 +32,7 @@ import {
 } from './fixtures';
 import { StockStatusScreen } from './screen';
 import type { LotDetailView } from './types';
+import { SessionProvider } from '../../patterns/session';
 
 const t = messages.stockStatus;
 
@@ -315,12 +316,14 @@ const renderScreen = (
 
   renderWithProviders(
     <>
-      <StockStatusScreen />
+      <SessionProvider>
+        <StockStatusScreen />
+      </SessionProvider>
       <LocationProbe />
       <BackProbe />
       <SearchProbe to={navigateTo} />
     </>,
-    { fetch, route: `${ROUTE}${search}` },
+    { fetch, route: `${ROUTE}${search}`, session: null },
   );
 
   return { requests, user: userEvent.setup() };
@@ -364,10 +367,12 @@ const renderScreenHolding = (
 
   renderWithProviders(
     <>
-      <StockStatusScreen />
+      <SessionProvider>
+        <StockStatusScreen />
+      </SessionProvider>
       <LocationProbe />
     </>,
-    { fetch, route: `${ROUTE}${search}` },
+    { fetch, route: `${ROUTE}${search}`, session: null },
   );
 
   return { release, user: userEvent.setup() };

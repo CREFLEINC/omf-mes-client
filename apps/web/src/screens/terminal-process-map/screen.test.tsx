@@ -10,6 +10,7 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { TerminalProcessMapScreen } from './screen';
+import { SessionProvider } from '../../patterns/session';
 
 const t = messages.terminalProcessMap;
 const path = (request: Request): string => new URL(request.url).pathname;
@@ -82,12 +83,17 @@ const routes: StubRoute[] = [
 ];
 
 const renderScreen = (route = '/system/terminal-process-map') =>
-  renderWithProviders(<TerminalProcessMapScreen />, {
-    fetch: createStubFetch(routes),
-    route,
-    session: null,
-    dataRouter: true,
-  });
+  renderWithProviders(
+    <SessionProvider>
+      <TerminalProcessMapScreen />
+    </SessionProvider>,
+    {
+      fetch: createStubFetch(routes),
+      route,
+      session: null,
+      dataRouter: true,
+    },
+  );
 
 describe('TerminalProcessMapScreen 표시', () => {
   it('선택 전에는 오른쪽 카드가 고르라는 안내 하나만 보이고 기능 구성은 아직 없다', async () => {
@@ -168,38 +174,43 @@ describe('TerminalProcessMapScreen 표시', () => {
       warehouseId: 9,
       warehouseName: '합성 창고',
     });
-    renderWithProviders(<TerminalProcessMapScreen />, {
-      fetch: createStubFetch([
-        {
-          match: (request) => path(request) === '/mdm/terminals/703',
-          respond: () => jsonResponse(withWarehouse, { headers: { ETag: '"1"' } }),
-        },
-        {
-          match: (request) => path(request) === '/mdm/plants',
-          respond: () =>
-            jsonResponse(
-              page([{ plantId: 1, plantCode: 'SYN-PL', plantName: '합성 공장', isActive: true }]),
-            ),
-        },
-        {
-          match: (request) => path(request) === '/mdm/warehouses/9',
-          respond: () =>
-            jsonResponse({
-              warehouse: {
-                warehouseId: 9,
-                warehouseCode: 'SYN-WH',
-                warehouseName: '합성 창고',
-                plantId: 1,
-                isActive: true,
-              },
-            }),
-        },
-        ...routes,
-      ]),
-      route: '/system/terminal-process-map?terminal=703',
-      session: null,
-      dataRouter: true,
-    });
+    renderWithProviders(
+      <SessionProvider>
+        <TerminalProcessMapScreen />
+      </SessionProvider>,
+      {
+        fetch: createStubFetch([
+          {
+            match: (request) => path(request) === '/mdm/terminals/703',
+            respond: () => jsonResponse(withWarehouse, { headers: { ETag: '"1"' } }),
+          },
+          {
+            match: (request) => path(request) === '/mdm/plants',
+            respond: () =>
+              jsonResponse(
+                page([{ plantId: 1, plantCode: 'SYN-PL', plantName: '합성 공장', isActive: true }]),
+              ),
+          },
+          {
+            match: (request) => path(request) === '/mdm/warehouses/9',
+            respond: () =>
+              jsonResponse({
+                warehouse: {
+                  warehouseId: 9,
+                  warehouseCode: 'SYN-WH',
+                  warehouseName: '합성 창고',
+                  plantId: 1,
+                  isActive: true,
+                },
+              }),
+          },
+          ...routes,
+        ]),
+        route: '/system/terminal-process-map?terminal=703',
+        session: null,
+        dataRouter: true,
+      },
+    );
 
     const plant = await screen.findByRole('rowheader', { name: t.terminal.plant });
     await waitFor(() => expect(plant.nextElementSibling?.textContent).toBe('SYN-PL · 합성 공장'));
@@ -333,77 +344,82 @@ describe('TerminalProcessMapScreen 단말 추가 단계 (사용자 결정 2026-1
   const renderWizard = (extra: StubRoute[] = []) => {
     const calls: string[] = [];
     const puts: { body: unknown; ifMatch: string | null }[] = [];
-    const view = renderWithProviders(<TerminalProcessMapScreen />, {
-      fetch: createStubFetch([
-        ...extra,
-        {
-          match: (request) => request.method === 'POST' && path(request) === '/mdm/terminals',
-          respond: () => {
-            calls.push('create');
-            return jsonResponse(created, { status: 201, headers: { ETag: '"1"' } });
+    const view = renderWithProviders(
+      <SessionProvider>
+        <TerminalProcessMapScreen />
+      </SessionProvider>,
+      {
+        fetch: createStubFetch([
+          ...extra,
+          {
+            match: (request) => request.method === 'POST' && path(request) === '/mdm/terminals',
+            respond: () => {
+              calls.push('create');
+              return jsonResponse(created, { status: 201, headers: { ETag: '"1"' } });
+            },
           },
-        },
-        {
-          match: (request) => request.method === 'PUT' && path(request).endsWith('/processes'),
-          respond: async (request) => {
-            calls.push('processes');
-            puts.push({ body: await request.json(), ifMatch: request.headers.get('If-Match') });
-            return jsonResponse(page([]), { headers: { ETag: '"2"' } });
+          {
+            match: (request) => request.method === 'PUT' && path(request).endsWith('/processes'),
+            respond: async (request) => {
+              calls.push('processes');
+              puts.push({ body: await request.json(), ifMatch: request.headers.get('If-Match') });
+              return jsonResponse(page([]), { headers: { ETag: '"2"' } });
+            },
           },
-        },
-        {
-          match: (request) => path(request).endsWith(':issue-token'),
-          respond: () => {
-            calls.push('token');
-            return jsonResponse(issuedToken, { status: 201 });
+          {
+            match: (request) => path(request).endsWith(':issue-token'),
+            respond: () => {
+              calls.push('token');
+              return jsonResponse(issuedToken, { status: 201 });
+            },
           },
-        },
-        {
-          match: (request) => path(request) === '/mdm/code-values',
-          respond: (request) => {
-            const group = new URL(request.url).searchParams.get('codeGroupCode') ?? '';
-            const values =
-              group === 'TERMINAL_TYPE'
-                ? [
-                    { code: 'POP', codeName: 'POP' },
-                    { code: 'MOBILE', codeName: 'PDA' },
-                  ]
-                : [];
-            return jsonResponse(
-              page(
-                values.map((value, index) => ({
-                  ...value,
-                  codeValueId: index + 1,
-                  displayOrder: index + 1,
-                  isActive: true,
-                })),
+          {
+            match: (request) => path(request) === '/mdm/code-values',
+            respond: (request) => {
+              const group = new URL(request.url).searchParams.get('codeGroupCode') ?? '';
+              const values =
+                group === 'TERMINAL_TYPE'
+                  ? [
+                      { code: 'POP', codeName: 'POP' },
+                      { code: 'MOBILE', codeName: 'PDA' },
+                    ]
+                  : [];
+              return jsonResponse(
+                page(
+                  values.map((value, index) => ({
+                    ...value,
+                    codeValueId: index + 1,
+                    displayOrder: index + 1,
+                    isActive: true,
+                  })),
+                ),
+              );
+            },
+          },
+          {
+            match: (request) => path(request) === '/mdm/plants',
+            respond: () =>
+              jsonResponse(
+                page([{ plantId: 1, plantCode: 'G1', plantName: '합성 1공장', isActive: true }]),
               ),
-            );
           },
-        },
-        {
-          match: (request) => path(request) === '/mdm/plants',
-          respond: () =>
-            jsonResponse(
-              page([{ plantId: 1, plantCode: 'G1', plantName: '합성 1공장', isActive: true }]),
-            ),
-        },
-        {
-          match: (request) => path(request) === '/mdm/processes',
-          respond: () =>
-            jsonResponse(
-              page([
-                { processId: 31, processCode: 'SYN-P', processName: '합성 사출', isActive: true },
-              ]),
-            ),
-        },
-        ...routes,
-      ]),
-      route: '/system/terminal-process-map',
-      session: null,
-      /* 기능 구성 나가기 확인(LeaveGuard · #358)은 데이터 라우터가 있어야 선다. */
-      dataRouter: true,
-    });
+          {
+            match: (request) => path(request) === '/mdm/processes',
+            respond: () =>
+              jsonResponse(
+                page([
+                  { processId: 31, processCode: 'SYN-P', processName: '합성 사출', isActive: true },
+                ]),
+              ),
+          },
+          ...routes,
+        ]),
+        route: '/system/terminal-process-map',
+        session: null,
+        /* 기능 구성 나가기 확인(LeaveGuard · #358)은 데이터 라우터가 있어야 선다. */
+        dataRouter: true,
+      },
+    );
     return { calls, puts, router: view.router };
   };
 
@@ -571,12 +587,17 @@ describe('TerminalProcessMapScreen 사용 공정 저장 (omf-all-around#402 1단
           jsonResponse({ ...unregistered, ...terminalOverrides }, { headers: { ETag: '"1"' } }),
       },
     ];
-    const view = renderWithProviders(<TerminalProcessMapScreen />, {
-      fetch: createStubFetch([...extra, ...routes]),
-      route: '/system/terminal-process-map?terminal=701',
-      session: null,
-      dataRouter: true,
-    });
+    const view = renderWithProviders(
+      <SessionProvider>
+        <TerminalProcessMapScreen />
+      </SessionProvider>,
+      {
+        fetch: createStubFetch([...extra, ...routes]),
+        route: '/system/terminal-process-map?terminal=701',
+        session: null,
+        dataRouter: true,
+      },
+    );
     return { puts, terminalPuts, user: userEvent.setup(), router: view.router };
   };
   const removeButton = (processName: string) =>

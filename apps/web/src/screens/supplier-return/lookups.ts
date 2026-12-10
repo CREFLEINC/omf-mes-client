@@ -225,6 +225,7 @@ export const useWarehouseOptions = (): LookupResult => {
         value: String(item.warehouseId),
         label: `${item.warehouseCode} · ${item.warehouseName}`,
         isActive: item.isActive,
+        plantId: item.plantId,
       })) ?? EMPTY_ENTRIES,
     truncated: data !== undefined && isTruncated(data.page, data.items.length),
     isError: query.isError,

@@ -11,6 +11,7 @@ import {
 } from '../../test/api-harness';
 import { MaterialIssueStatusScreen } from './screen';
 import type { MaterialIssueRequestDetailView, MaterialIssueRequestView } from './api-types';
+import { SessionProvider } from '../../patterns/session';
 
 const t = messages.materialIssueStatus;
 
@@ -443,11 +444,14 @@ const setup = (options: SetupOptions = {}) => {
   ];
 
   renderWithProviders(
-    <MaterialIssueStatusScreen
-      canCreate={options.canCreate ?? true}
-      canToggleRelease={options.canToggleRelease ?? true}
-    />,
+    <SessionProvider>
+      <MaterialIssueStatusScreen
+        canCreate={options.canCreate ?? true}
+        canToggleRelease={options.canToggleRelease ?? true}
+      />
+    </SessionProvider>,
     {
+      session: null,
       fetch: createStubFetch(routes),
       route: options.route ?? '/production/material-issue-requests',
     },

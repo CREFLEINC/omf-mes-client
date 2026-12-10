@@ -1,6 +1,7 @@
 import type { components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
+import { plantIdQuery, useMasterDataPlant } from '../../patterns/master-data-plant';
 import { useApiClient } from '../../patterns/api-context';
 import { requireIfMatch, useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
@@ -325,14 +326,21 @@ export const useEquipmentPages = () => {
   };
 };
 
-/** 조회 줄 창고 선택칸의 쪽 받기 — 사용 중인 창고 전체(공장 무관), 검색은 서버(코드 · 이름). */
+/**
+ * 조회 줄 창고 선택칸의 쪽 받기 — 위 줄 사업부의 공장 창고 중 사용 중인 것(사용자 지시 2026-12-10), 검색은 서버(코드 · 이름).
+ * 쪽으로 받으므로 공장 조건은 서버로 보낸다. 공장을 정하지 못하면 싣지 않는다.
+ */
 export const useWarehousePages = () => {
   const { client } = useApiClient();
+  const { plantIds, plantId } = useMasterDataPlant();
+  const plant = plantIds === null ? {} : plantIdQuery(plantId);
 
   return async (q: string, page: number) => {
     const data = await runRequest(() =>
       client.GET('/mdm/warehouses', {
-        params: { query: { ...(q === '' ? {} : { q }), page, size: EQUIPMENT_PAGE_SIZE } },
+        params: {
+          query: { ...plant, ...(q === '' ? {} : { q }), page, size: EQUIPMENT_PAGE_SIZE },
+        },
       }),
     );
     return {

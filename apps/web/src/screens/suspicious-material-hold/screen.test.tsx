@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { SuspiciousMaterialHoldFlow, SuspiciousMaterialHoldScreen } from './screen';
+import { SessionProvider } from '../../patterns/session';
 
 type Lot = components['schemas']['LotQualityStatus'];
 const lot = (id: number, overrides: Partial<Lot> = {}): Lot => ({
@@ -78,12 +79,14 @@ const renderScreen = (target: string | null, publicScreen = false) => {
     },
   ]);
   const view = renderWithProviders(
-    publicScreen ? (
-      <SuspiciousMaterialHoldScreen />
-    ) : (
-      <SuspiciousMaterialHoldFlow targetLotStatusCode={target} />
-    ),
-    { fetch },
+    <SessionProvider>
+      {publicScreen ? (
+        <SuspiciousMaterialHoldScreen />
+      ) : (
+        <SuspiciousMaterialHoldFlow targetLotStatusCode={target} />
+      )}
+    </SessionProvider>,
+    { fetch, session: null },
   );
   return {
     ...view,

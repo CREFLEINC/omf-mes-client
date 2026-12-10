@@ -16,6 +16,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import {
   FilterMoreButton,
   HiddenFilterChips,
@@ -161,6 +162,7 @@ export const SuspiciousMaterialCandidatePane = ({
    */
   const more = useFilterMore();
   const warehouses = useWarehouseReferenceOptions();
+  const inCurrentPlant = useCurrentPlantFilter();
   const rows = candidates.data?.items ?? [];
   /* 이름은 보이는 행으로 푼다 — 품목은 상세로, 위치는 행의 창고마다(품목 목록은 첫 쪽만 받아 거의 다 「미확인」이었다). */
   const itemNames = useItemNameSources(rows.map((row) => row.itemId));
@@ -577,7 +579,13 @@ export const SuspiciousMaterialCandidatePane = ({
               <Select
                 id={warehouseFieldId}
                 value={draft.warehouseId}
-                options={[{ value: '', label: t.values.all }, ...options(warehouses.data)]}
+                options={[
+                  { value: '', label: t.values.all },
+                  /* 창고 선택지는 위 줄 사업부의 공장 것만(사용자 지시 2026-12-10). 줄 이름 풀이는 거르지 않는다. */
+                  ...(warehouses.data?.entries ?? [])
+                    .filter((entry) => inCurrentPlant(entry.plantId))
+                    .map(({ value, label }) => ({ value, label })),
+                ]}
                 disabled={isLocked}
                 /* 칸 안에서 글자로 찾는다(omf-all-around#228). */
                 searchable

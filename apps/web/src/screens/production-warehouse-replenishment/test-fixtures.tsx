@@ -16,6 +16,7 @@ import type {
   ReplenishmentSettings,
 } from './api-types';
 import { ProductionWarehouseReplenishmentScreen } from './screen';
+import { SessionProvider } from '../../patterns/session';
 
 /**
  * W-02-12 화면 시험 받침 — 공장 · 창고 · 품목 · 요청은 모두 합성 값이다(시험 전용, 화면이 쓰지 않는다).
@@ -682,8 +683,11 @@ export const setupScreen = (options: SetupOptions = {}) => {
   ];
 
   const { router } = renderWithProviders(
-    options.screen ?? <ProductionWarehouseReplenishmentScreen />,
+    <SessionProvider>
+      {options.screen ?? <ProductionWarehouseReplenishmentScreen />}
+    </SessionProvider>,
     {
+      session: null,
       fetch: createStubFetch(routes),
       route: options.route ?? '/production/warehouse-replenishment',
       dataRouter: options.dataRouter,

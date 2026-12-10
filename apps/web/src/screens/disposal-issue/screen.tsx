@@ -11,6 +11,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 import { useSearchParams } from 'react-router';
 
 import { useDeselectConfirm } from '../../patterns/deselect-confirm';
+import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { SaveErrorBanner } from '../../patterns/master';
 import { plantNowLocal } from '../../patterns/plant-time';
@@ -504,6 +505,7 @@ export const DisposalIssueScreen = () => {
 
   /* 창고는 첫 진입에 받는다 — **두 탭의 목록 표가 모두 이 이름을 쓴다.** */
   const warehouses = useWarehouseOptions();
+  const inCurrentPlant = useCurrentPlantFilter();
 
   const detail = useGoodsReceiptDetail(selectedReceiptId, isDisposalTab);
   const detailData = detail.data;
@@ -1366,7 +1368,9 @@ export const DisposalIssueScreen = () => {
    * 않는다 — 그래도 **조건은 걸려 있고 조건 칩이 그 사실을 이름으로 말한다.**
    */
   const warehouseOptions = toSelectOptions(
-    narrowToDefectWarehouses(warehouses.entries, DEFECT_WAREHOUSE_TYPE_CODES),
+    narrowToDefectWarehouses(warehouses.entries, DEFECT_WAREHOUSE_TYPE_CODES).filter((entry) =>
+      inCurrentPlant(entry.plantId),
+    ),
   );
 
   /**
