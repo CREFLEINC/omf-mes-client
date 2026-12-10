@@ -1,21 +1,23 @@
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { localName } from '../../patterns/master-name';
+import { formatPlantDateTime } from '../../patterns/plant-time';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { usePopOnline } from '../../patterns/pop-online';
 import {
   PuActionBar,
-  PuBand,
   PuButton,
+  PuChip,
+  PuCount,
   PuDialog,
-  PuField,
+  PuEmpty,
+  PuIcon,
   PuInput,
   PuKeypad,
   PuNote,
   PuScreen,
   PuSection,
-  PuSeg,
   applyKeypadKey,
   puToast,
 } from '../../patterns/pop-uniform';
@@ -31,11 +33,11 @@ import {
   type LeftoverChoice,
   type LeftoverLot,
 } from './leftover';
-import { parseReturnQty, workOrderStateOf } from './lines';
+import { canTransfer, parseReturnQty, type TransferTarget } from './lines';
 import { useTransferCreate, useTransferPlanSettle } from './mutations';
 import { useFieldReturnLots, useFieldReturnWorkOrder, useTransferTargetsOfLots } from './queries';
 import { fieldReturnErrorText } from './screen';
-import { TargetRow } from './transfer';
+import { TARGET_STATUS, TargetRow } from './transfer';
 import './uniform.css';
 
 /* 부를 때 읽는다 — 단말 언어를 모듈이 실릴 때 붙잡지 않는다. */
@@ -47,6 +49,7 @@ const withUnit = (qty: number, uom: string): string =>
 const NO_LOTS: readonly LeftoverLot[] = [];
 
 interface Done {
+  itemName: string;
   lotNo: string;
   qty: number;
   uomCode: string;
@@ -56,13 +59,15 @@ interface Done {
  * 작업지시 마감 뒤 「남은 자재」 단계(생산 작업 P-02-04 의 ④ · 사용자 결정 2026-12-10 · 서버 회신 msg_8e62904ef01a).
  *
  * ```
- * ┌ W/O 띠: 번호 · 공정 · 품목 · 상태(마감 정산 전) ─────────────────────────┐
- * │ 남은 자재                            LOT n개 │ 입력           단위 KG │
- * │ ✓ 작업지시를 마감했습니다 …                   │ 품목 이관 수량 [전체 삭제] │
- * │ 이관 받을 작업지시 [W/O · 상태 · 계획 시작][바꾸기] │ [키패드]               │
- * │ 품목 · 자재 LOT · 남은 양 · [이관|반납] · [수량] │                       │
- * └ 작업 줄: [나중에]                         이관 n  반납 n  [확인] ┘
+ * ┌ 흐름 띠: [마감한 작업지시] → [받을 작업지시 · 계획 시작 · 상태 · 소요][바꾸기] ──────────────┐
+ * │ 남은 자재 LOT n                                           │ 이관 수량        단위 KG │
+ * │ ┌ 품목 · 자재 LOT(끝 번호 굵게) │ 남은 양 │ [이관][반납] │ 이관 수량 ┐ │ 품목 · 끝 번호 [전체 삭제] │
+ * │ └──────────────────────────────────────────────┘ │ [키패드]                 │
+ * └ 작업 줄: [나중에]                     이관 n LOT · 합 │ 반납 n LOT  [확인] ┘
  * ```
+ *
+ * A안(시안 CnBfdPYBC7QYMP8vY91SGX · 사용자 선택 2026-12-11): LOT 마다 카드 한 장, 이관 · 반납은 어디로 가는지 적힌
+ * 큰 단추, 이관할 수 없으면 이관 단추에 까닭을 적고 끈다. 마감 안내 문장은 두지 않는다.
  *
  * ⭐ 이관만 등록한다(소모 조정 TRANSFER). 반납은 기록하지 않고 결과 화면의 「창고로 반납할 LOT」으로만 알린다 — 창고가
  *    반납 입고(수량 빈칸)로 받는다(사용자 결정 ③).
@@ -150,21 +155,50 @@ export const LeftoverMaterialStep = ({
   const problem = leftoverProblemOf(rows);
   const uomCode = current?.lot.uomCode ?? lots[0]?.uomCode ?? '';
 
-  const state = workOrder.data === undefined ? 'notFinalized' : workOrderStateOf(workOrder.data);
-  const band = (
-    <PuBand
-      label={words().band.workOrder}
-      title={words().band.workOrder}
-      no={workOrderNo}
-      items={[
-        {
-          label: words().band.process,
-          value: localName(workOrder.data?.processName, workOrder.data?.processNameVi) ?? '',
-        },
-        { label: words().band.item, value: workOrder.data?.itemCode ?? '' },
-        { label: words().band.status, value: words().states[state] },
-      ]}
-    />
+  const process = localName(workOrder.data?.processName, workOrder.data?.processNameVi) ?? '';
+  const targetStatus = target === null ? undefined : TARGET_STATUS[target.statusCode];
+  const targetStart = target === null ? null : formatPlantDateTime(target.plannedStartAt);
+  const flow = (
+    <div className="plm-flow" role="group" aria-label={t.title}>
+      <div className="plm-flow-wo">
+        <span className="plm-flow-label">{t.closedWorkOrder}</span>
+        <span className="plm-flow-no">{workOrderNo}</span>
+        <span className="plm-flow-sub">
+          {process !== '' && <span>{process}</span>}
+          {workOrder.data?.itemCode !== undefined && <span>{workOrder.data.itemCode}</span>}
+        </span>
+      </div>
+      <PuIcon name="arrow" className="plm-flow-arrow" />
+      <div className="plm-flow-wo grow">
+        <span className="plm-flow-label">{t.target}</span>
+        {target !== null ? (
+          <>
+            <span className="plm-flow-no">{target.workOrderNo}</span>
+            <span className="plm-flow-sub">
+              {targetStart !== null && <span>{words().transfer.plannedStart(targetStart)}</span>}
+              {targetStatus !== undefined && (
+                <PuChip tone={targetStatus.tone}>
+                  {messages.workStart.list.status[targetStatus.key]}
+                </PuChip>
+              )}
+              <span>{words().transfer.required(withUnit(target.requiredQty, uomCode))}</span>
+            </span>
+          </>
+        ) : (
+          <span className="plm-flow-none">
+            {targetsLoaded ? t.noTarget : words().transfer.loading}
+          </span>
+        )}
+      </div>
+      <PuButton
+        disabled={busy || union.length === 0}
+        onClick={() => {
+          setPickerOpen(true);
+        }}
+      >
+        {t.changeTarget}
+      </PuButton>
+    </div>
   );
 
   const confirm = async (): Promise<void> => {
@@ -190,7 +224,12 @@ export const LeftoverMaterialStep = ({
           toWorkOrderId: target.workOrderId,
           workerNo,
         });
-        doneRef.current.set(row.lot.lotId, { lotNo: row.lot.lotNo, qty, uomCode: row.lot.uomCode });
+        doneRef.current.set(row.lot.lotId, {
+          itemName: row.lot.itemName,
+          lotNo: row.lot.lotNo,
+          qty,
+          uomCode: row.lot.uomCode,
+        });
       } catch (cause) {
         setSelected(row.lot.lotId);
         setError(fieldReturnErrorText(cause, t.failed));
@@ -216,8 +255,7 @@ export const LeftoverMaterialStep = ({
   if (result !== null) {
     return (
       <LeftoverResult
-        band={band}
-        targetNo={target?.workOrderNo ?? ''}
+        target={target}
         transferred={result.transferred}
         returned={result.returned}
         onLeave={onLeave}
@@ -225,6 +263,9 @@ export const LeftoverMaterialStep = ({
     );
   }
 
+  const transferSum = sumOf(
+    transferRows.map((row) => ({ qtyText: row.qtyText, uomCode: row.lot.uomCode })),
+  );
   const actionBar = (
     <PuActionBar
       label={t.title}
@@ -235,7 +276,11 @@ export const LeftoverMaterialStep = ({
       }
     >
       <span className="plm-sum">
-        <span>{t.summaryTransfer(transferRows.length)}</span>
+        <span>
+          {t.summaryTransfer(transferRows.length)}
+          {transferSum !== null && <b>{transferSum}</b>}
+        </span>
+        <span className="plm-sum-bar" aria-hidden="true" />
         <span>{t.summaryReturn(returnRows.length)}</span>
       </span>
       <PuButton
@@ -257,19 +302,25 @@ export const LeftoverMaterialStep = ({
     setError(null);
   };
 
+  /** 이관 단추가 꺼진 까닭 — 받을 W/O 가 없다 · 받을 W/O 의 BOM 에 없다 · 이미 이관한 LOT. */
+  const whyNoTransfer = (lot: LeftoverLot): string =>
+    !canTransfer(lot)
+      ? t.cannotTransfer.transferred
+      : target === null
+        ? t.cannotTransfer.noTarget
+        : t.cannotTransfer.notInTarget;
+
   return (
     <>
       <PopWorkerMissingBanner workerNo={workerNo} />
       <PuScreen className="pfr-body plm-screen" band actionBar={actionBar}>
-        {band}
+        {flow}
         <div className="pu-cols k2">
-          <PuSection
-            title={t.title}
-            meta={lots.length > 0 ? t.lotCount(lots.length) : undefined}
-            className="pfr-work"
-            bodyClassName="pfr-work-body"
-          >
-            <PuNote tone="ok">{t.closed}</PuNote>
+          <section className="plm-list" aria-labelledby="plm-lots-title">
+            <div className="plm-list-head">
+              <h2 id="plm-lots-title">{t.lotsTitle}</h2>
+              {lots.length > 0 && <PuCount>{lots.length}</PuCount>}
+            </div>
             {!isOnline && (
               <PuNote tone="bad">
                 {words().offline} <small>{words().offlineDetail}</small>
@@ -281,125 +332,97 @@ export const LeftoverMaterialStep = ({
             ) : lotsAtOpen === null ? (
               <PuNote tone="bad">{fieldReturnErrorText(lotsQuery.error, t.loadFailed)}</PuNote>
             ) : (
-              <>
-                <PuField label={t.target}>
-                  <div className="pu-row">
-                    {target !== null ? (
-                      <TargetRow
-                        item={target}
-                        uomCode={uomCode}
-                        selected
-                        disabled={busy}
-                        onPick={() => {
-                          setPickerOpen(true);
-                        }}
-                      />
-                    ) : (
-                      <span className="plm-no-target">
-                        {targetsLoaded ? t.noTarget : words().transfer.loading}
-                      </span>
-                    )}
-                    <PuButton
-                      disabled={busy || union.length === 0}
-                      onClick={() => {
-                        setPickerOpen(true);
-                      }}
-                    >
-                      {t.changeTarget}
-                    </PuButton>
-                  </div>
-                </PuField>
-                <div className="pu-table-wrap">
-                  <table className="pu-table plm-table">
-                    <colgroup>
-                      <col className="c-item" />
-                      <col className="c-lot" />
-                      <col className="c-qty" />
-                      <col className="c-act" />
-                      <col className="c-move" />
-                    </colgroup>
-                    <thead>
-                      <tr>
-                        <th scope="col">{t.columns.item}</th>
-                        <th scope="col">{t.columns.lot}</th>
-                        <th scope="col" className="num">
-                          {t.columns.left}
-                        </th>
-                        <th scope="col" className="mid">
-                          {t.columns.action}
-                        </th>
-                        <th scope="col" className="num">
-                          {t.columns.qty}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((row) => {
-                        const isCurrent = current?.lot.lotId === row.lot.lotId;
-                        const left = row.lot.leftoverQty ?? row.lot.remainingQty;
-                        return (
-                          <tr key={row.lot.lotId} className={isCurrent ? 'is-selected' : undefined}>
-                            <td>{row.lot.itemName}</td>
-                            <td title={row.lot.lotNo}>
-                              <span className="plm-lot plm-lot-full">{row.lot.lotNo}</span>
-                              <span className="plm-lot plm-lot-end">
-                                {lotTailOf(row.lot.lotNo)}
-                              </span>
-                            </td>
-                            <td className="num">{withUnit(left, row.lot.uomCode)}</td>
-                            <td className="mid act">
-                              <PuSeg<LeftoverChoice>
-                                label={t.actionLabel(row.lot.lotNo)}
-                                value={row.choice}
-                                options={[
-                                  {
-                                    value: 'transfer',
-                                    label: t.actions.transfer,
-                                    disabled: busy || !row.canTransfer,
-                                  },
-                                  { value: 'return', label: t.actions.return, disabled: busy },
-                                ]}
-                                onChange={(choice) => {
-                                  setChoice(row.lot.lotId, choice);
-                                }}
-                              />
-                            </td>
-                            <td className="num move">
-                              {row.choice === 'transfer' ? (
-                                <span className="plm-cell">
-                                  <PuInput
-                                    value={row.qtyText}
-                                    aria-label={t.qtyOf(row.lot.itemName)}
-                                    numeric
-                                    target={isCurrent}
-                                    need={row.qtyText === ''}
-                                    inputMode="none"
-                                    readOnly
-                                    disabled={busy}
-                                    onFocus={() => {
-                                      setSelected(row.lot.lotId);
-                                    }}
-                                    onClick={() => {
-                                      setSelected(row.lot.lotId);
-                                    }}
-                                  />
-                                  <span className="pu-unit">{row.lot.uomCode}</span>
-                                </span>
-                              ) : (
-                                <span className="plm-off">{t.toWarehouse}</span>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </>
+              <ul className="plm-lots" aria-label={t.lotsTitle}>
+                {rows.map((row) => {
+                  const isCurrent = current?.lot.lotId === row.lot.lotId;
+                  const left = row.lot.leftoverQty ?? row.lot.remainingQty;
+                  const tail = lotTailOf(row.lot.lotNo);
+                  const isTransfer = row.choice === 'transfer';
+                  return (
+                    <li key={row.lot.lotId} className={`plm-card${isCurrent ? ' is-current' : ''}`}>
+                      <div className="plm-name">
+                        <b>{row.lot.itemName}</b>
+                        <span className="plm-lot" title={row.lot.lotNo}>
+                          <span className="plm-lot-head">
+                            {row.lot.lotNo.slice(0, -tail.length)}
+                          </span>
+                          <span className="plm-lot-end">{tail}</span>
+                        </span>
+                      </div>
+                      <div className="plm-left">
+                        <span>{t.left}</span>
+                        <b>
+                          {qtyFormat.format(left)} <small>{row.lot.uomCode}</small>
+                        </b>
+                      </div>
+                      <div
+                        className="plm-choice"
+                        role="radiogroup"
+                        aria-label={t.actionLabel(row.lot.lotNo)}
+                      >
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={isTransfer}
+                          className={isTransfer ? 'is-on' : undefined}
+                          disabled={busy || !row.canTransfer}
+                          onClick={() => {
+                            setChoice(row.lot.lotId, 'transfer');
+                          }}
+                        >
+                          {t.actions.transfer}
+                          <small>
+                            {row.canTransfer ? t.actions.transferTo : whyNoTransfer(row.lot)}
+                          </small>
+                        </button>
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={!isTransfer}
+                          className={isTransfer ? undefined : 'is-on'}
+                          disabled={busy}
+                          onClick={() => {
+                            setChoice(row.lot.lotId, 'return');
+                          }}
+                        >
+                          {t.actions.return}
+                          <small>{t.actions.returnTo}</small>
+                        </button>
+                      </div>
+                      <div className="plm-qty">
+                        <span>{isTransfer ? t.qty : t.returnQty}</span>
+                        {isTransfer ? (
+                          <span className="plm-cell">
+                            <PuInput
+                              value={row.qtyText}
+                              aria-label={t.qtyOf(row.lot.itemName)}
+                              numeric
+                              target={isCurrent}
+                              need={row.qtyText === ''}
+                              inputMode="none"
+                              readOnly
+                              disabled={busy}
+                              onFocus={() => {
+                                setSelected(row.lot.lotId);
+                              }}
+                              onClick={() => {
+                                setSelected(row.lot.lotId);
+                              }}
+                            />
+                            <span className="pu-unit">{row.lot.uomCode}</span>
+                          </span>
+                        ) : (
+                          <span className="plm-whole">{t.wholeLot}</span>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
-          </PuSection>
+          </section>
           <PuSection
-            title={t.inputTitle}
+            title={t.qty}
             meta={uomCode === '' ? undefined : t.unit(uomCode)}
             disabled={current === null}
           >
@@ -409,7 +432,11 @@ export const LeftoverMaterialStep = ({
               }}
             >
               <PuKeypad
-                targetLabel={current === null ? null : t.qtyOf(current.lot.itemName)}
+                targetLabel={
+                  current === null
+                    ? null
+                    : `${current.lot.itemName} ${lotTailOf(current.lot.lotNo)}`
+                }
                 decimal
                 disabled={busy}
                 onKey={(key) => {
@@ -467,22 +494,50 @@ export const LeftoverMaterialStep = ({
   );
 };
 
-/** [확인] 뒤 — 이관 내역과 창고로 반납할 LOT. */
+/** 이관 수량 합 — 단위가 모두 같고 칸이 모두 숫자일 때만(「7.934 KG」). */
+const sumOf = (rows: readonly { qtyText: string; uomCode: string }[]): string | null => {
+  if (rows.length === 0) return null;
+  const uom = rows[0]?.uomCode ?? '';
+  let total = 0;
+  for (const row of rows) {
+    const qty = parseReturnQty(row.qtyText);
+    if (qty === null || row.uomCode !== uom) return null;
+    total += qty;
+  }
+  return withUnit(Number(total.toFixed(6)), uom);
+};
+
+/** 결과 한 줄 — 품목 · 자재 LOT(끝 번호 굵게) · 수량. */
+const ResultRow = ({ itemName, lotNo, qty }: { itemName: string; lotNo: string; qty: string }) => {
+  const tail = lotTailOf(lotNo);
+  return (
+    <li className="plm-result-row">
+      <span className="plm-name">
+        <b>{itemName}</b>
+        <span className="plm-lot">
+          <span className="plm-lot-head">{lotNo.slice(0, -tail.length)}</span>
+          <span className="plm-lot-end">{tail}</span>
+        </span>
+      </span>
+      <b className="plm-result-qty">{qty}</b>
+    </li>
+  );
+};
+
+/** [확인] 뒤 — 「이관함」 | 「창고로 가져갈 LOT」 두 칸(A안 · 사용자 선택 2026-12-11). 안내 문장은 두지 않는다. */
 const LeftoverResult = ({
-  band,
-  targetNo,
+  target,
   transferred,
   returned,
   onLeave,
 }: {
-  band: ReactNode;
-  targetNo: string;
+  target: TransferTarget | null;
   transferred: readonly Done[];
   returned: readonly LeftoverLot[];
   onLeave: () => void;
 }) => {
   const t = words().leftover;
-  const tt = words().transfer;
+  const start = target === null ? null : formatPlantDateTime(target.plannedStartAt);
   const actionBar = (
     <PuActionBar label={t.resultTitle}>
       <PuButton variant="primary" icon="list" onClick={onLeave}>
@@ -492,65 +547,60 @@ const LeftoverResult = ({
   );
 
   return (
-    <PuScreen className="pfr-body plm-screen" band actionBar={actionBar}>
-      {band}
-      <div className="pu-cols">
-        <PuSection title={t.resultTitle} className="pfr-work" bodyClassName="pfr-work-body">
-          <PuNote tone={transferred.length > 0 ? 'ok' : 'info'}>
-            {transferred.length > 0 ? t.resultDone(targetNo, transferred.length) : t.resultNone}
-          </PuNote>
-          {transferred.length > 0 && (
+    <PuScreen className="pfr-body plm-screen" actionBar={actionBar}>
+      <div className="pu-cols c2">
+        <PuSection
+          title={t.transferredTitle}
+          meta={<PuCount>{transferred.length}</PuCount>}
+          labelId="plm-done-title"
+          bodyClassName="plm-result-body"
+        >
+          {transferred.length === 0 || target === null ? (
+            <PuEmpty icon="arrow" title={t.noneTransferred} />
+          ) : (
             <>
-              <div className="plm-sec">
-                <div className="pfr-lots-head">{t.transferList}</div>
-                <span>{t.cases(transferred.length)}</span>
+              <div className="plm-result-to">
+                <span>{t.receivedBy}</span>
+                <b>{target.workOrderNo}</b>
+                {start !== null && <span>{words().transfer.plannedStart(start)}</span>}
               </div>
-              <ul className="pfr-mine-list">
+              <ul className="plm-result-list" aria-labelledby="plm-done-title">
                 {transferred.map((done) => (
-                  <li key={done.lotNo}>
-                    <span className="pfr-transfer-line">
-                      <span className="pu-chip info">{tt.sent}</span>
-                      <span className="pfr-transfer-lot">{done.lotNo}</span>
-                      <span className="pfr-returnable">{withUnit(done.qty, done.uomCode)}</span>
-                      <span className="pfr-transfer-wo">{tt.toWorkOrder(targetNo)}</span>
-                    </span>
-                  </li>
+                  <ResultRow
+                    key={done.lotNo}
+                    itemName={done.itemName}
+                    lotNo={done.lotNo}
+                    qty={withUnit(done.qty, done.uomCode)}
+                  />
                 ))}
               </ul>
             </>
           )}
-          {returned.length > 0 && (
+        </PuSection>
+        <PuSection
+          title={t.returnList}
+          meta={<PuCount>{returned.length}</PuCount>}
+          labelId="plm-return-title"
+          bodyClassName="plm-result-body"
+        >
+          {returned.length === 0 ? (
+            <PuEmpty icon="store" title={t.noneReturned} />
+          ) : (
             <>
-              <div className="plm-sec">
-                <div className="pfr-lots-head">{t.returnList}</div>
-                <span>{t.lots(returned.length)}</span>
+              <div className="plm-result-to">
+                <span>{t.returnPlace}</span>
+                <b>{t.returnPlaceName}</b>
               </div>
-              <div className="pu-table-wrap">
-                <table className="pu-table plm-table plm-return-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">{t.columns.item}</th>
-                      <th scope="col">{t.columns.lot}</th>
-                      <th scope="col" className="num">
-                        {t.columns.left}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {returned.map((lot) => (
-                      <tr key={lot.lotId}>
-                        <td>{lot.itemName}</td>
-                        <td>
-                          <span className="plm-lot">{lot.lotNo}</span>
-                        </td>
-                        <td className="num">
-                          {withUnit(lot.leftoverQty ?? lot.remainingQty, lot.uomCode)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <ul className="plm-result-list" aria-labelledby="plm-return-title">
+                {returned.map((lot) => (
+                  <ResultRow
+                    key={lot.lotId}
+                    itemName={lot.itemName}
+                    lotNo={lot.lotNo}
+                    qty={withUnit(lot.leftoverQty ?? lot.remainingQty, lot.uomCode)}
+                  />
+                ))}
+              </ul>
             </>
           )}
         </PuSection>

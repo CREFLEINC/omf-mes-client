@@ -133,125 +133,436 @@
 }
 
 /*
- * ── 작업지시 마감 뒤 「남은 자재」 단계(생산 작업 ④ · 사용자 결정 2026-12-10 · 시안 2J9vWzAVz8FXA6rNPYAHvm) ──
- * 표 한 줄이 LOT 하나: 품목 · 자재 LOT · 남은 양 · 처리(이관|반납) · 이관 수량(칸이 곧 입력, 키패드는 오른쪽).
- * 1024 폭은 자재 LOT 칸에 끝 번호만 보인다.
+ * ── 작업지시 마감 뒤 「남은 자재」 단계(생산 작업 ④ · A안 시안 CnBfdPYBC7QYMP8vY91SGX · 사용자 선택 2026-12-11) ──
+ * 위 흐름 띠 [마감한 작업지시] → [받을 작업지시][바꾸기], 아래 LOT 마다 카드 한 장(품목 · 자재 LOT │ 남은 양 │
+ * [이관][반납] 큰 단추 │ 이관 수량), 키패드는 오른쪽. 식별 번호는 키우거나 굵게 하지 않는다.
  */
-.plm-table col.c-lot {
-  width: 34%;
-}
-
-.plm-table col.c-qty {
-  width: 120px;
-}
-
-.plm-table col.c-act {
-  width: 196px;
-}
-
-.plm-table col.c-move {
-  width: 170px;
-}
-
-.plm-table td.act,
-.plm-table td.move {
-  padding-block: 0;
-  text-overflow: clip;
-}
-
-.plm-table td.act .pu-seg {
+.plm-flow {
   display: flex;
-  width: 100%;
+  align-items: center;
+  gap: 24px;
+  min-width: 0;
+  padding: 12px 20px;
+  border: 1px solid var(--pu-line-2);
+  border-radius: var(--radius-lg, 16px);
+  background: var(--pu-field);
+}
+
+.plm-flow-wo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.plm-flow-wo.grow {
+  flex: 1 1 0;
+}
+
+.plm-flow-label {
+  font-size: 13px;
+  color: var(--pu-text-3);
+}
+
+.plm-flow-no {
+  font-family: var(--pu-mono);
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+.plm-flow-sub {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  color: var(--pu-text-2);
+  white-space: nowrap;
+}
+
+.plm-flow-none {
+  padding-block: 6px;
+  font-size: 15px;
+  color: var(--pu-text-3);
+}
+
+.plm-flow .pu-ic.plm-flow-arrow {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  color: var(--pu-text);
+}
+
+.plm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.plm-list > * {
+  flex: none;
+}
+
+.plm-list-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.plm-list-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.plm-list > .plm-lots {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.plm-card {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px 360px 220px;
+  column-gap: 24px;
+  align-items: center;
+  padding: 14px 20px;
+  border: 1px solid var(--pu-line-2);
+  border-radius: var(--radius-lg, 16px);
+  background: var(--pu-field);
+}
+
+/* 키패드가 숫자를 넣는 카드 — 차콜 두 겹 선(빨강은 주 단추 · 오류에만). */
+.plm-card.is-current {
+  border-color: var(--pu-text);
+  box-shadow: inset 0 0 0 1px var(--pu-text);
+}
+
+.plm-name {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.plm-name > b {
+  font-size: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .plm-lot {
+  font-size: 14px;
+  color: var(--pu-text-3);
   font-variant-numeric: tabular-nums;
-  color: var(--pu-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .plm-lot-end {
-  display: none;
+  color: var(--pu-text-2);
+}
+
+.plm-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.plm-left > span,
+.plm-qty > span:first-child {
+  font-size: 13px;
+  color: var(--pu-text-3);
+}
+
+.plm-left > b {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.plm-left small {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--pu-text-2);
+}
+
+.plm-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.plm-choice > button {
+  min-width: 0;
+  height: 76px;
+  padding: 0 8px;
+  border: 1px solid var(--pu-line);
+  border-radius: var(--radius-md, 12px);
+  background: var(--pu-field);
+  color: var(--pu-text);
+  font: inherit;
+  font-size: 19px;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.plm-choice > button small {
+  max-width: 100%;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--pu-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.plm-choice > button.is-on {
+  border-color: var(--pu-text);
+  background: var(--pu-text);
+  color: var(--pu-field);
+}
+
+.plm-choice > button.is-on small {
+  color: inherit;
+  opacity: 0.85;
+}
+
+.plm-choice > button:disabled {
+  cursor: not-allowed;
+}
+
+.plm-choice > button:disabled:not(.is-on) {
+  border-style: dashed;
+  background: var(--pu-card-2);
+  color: var(--pu-text-3);
+}
+
+.plm-choice > button:disabled:not(.is-on) small {
+  color: var(--pu-text-3);
+}
+
+.plm-choice > button.is-on:disabled {
+  opacity: 0.6;
+}
+
+.plm-qty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 
 .plm-cell {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .plm-cell .pu-input {
-  height: 36px;
-  padding: 0 10px;
-  font-weight: 700;
+  height: 60px;
+  font-size: 26px;
 }
 
-.plm-off {
-  color: var(--pu-text-3);
+.plm-whole {
+  height: 60px;
+  padding: 0 14px;
+  border-radius: var(--radius-md, 12px);
+  background: var(--pu-card-2);
+  color: var(--pu-text-2);
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
 }
 
-.plm-no-target {
-  flex: 1 1 0;
-  min-width: 0;
-  color: var(--pu-text-3);
+/* 키패드: 생산 작업보다 키를 키운다(1920 · 칸이 하나뿐인 단계). 대상 이름은 빨강 대신 글자색. */
+.plm-screen {
+  --pu-key: 72px;
 }
 
-.plm-screen .pu-row > .pu-item {
-  flex: 1 1 0;
-  min-width: 0;
-  text-align: start;
-}
-
-/* 키패드 대상 이름(품목명 + 이관 수량)이 길면 말줄임 — 1024 폭 280 칸을 밀어내지 않게. */
 .plm-screen .pu-keypad-head,
 .plm-screen .pu-keypad-target {
   min-width: 0;
 }
 
-.plm-sum {
-  display: inline-flex;
-  gap: 14px;
-  margin-inline-end: 8px;
-  color: var(--pu-text-2);
-  font-weight: 600;
-}
-
-.plm-sec {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.plm-sec .pfr-lots-head {
+.plm-screen .pu-keypad-target {
   font-size: 15px;
 }
 
-.plm-sec > span {
+.plm-screen .pu-keypad-target b {
+  color: var(--pu-text);
+}
+
+.plm-sum {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-inline-end: 12px;
+  font-size: 18px;
+  color: var(--pu-text-2);
+  white-space: nowrap;
+}
+
+.plm-sum > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.plm-sum b {
+  color: var(--pu-text);
+}
+
+.plm-sum-bar {
+  width: 1px;
+  height: 20px;
+  background: var(--pu-line);
+}
+
+/* [확인] 뒤 결과: 「이관함」 | 「창고로 가져갈 LOT」. */
+.plm-result-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+}
+
+.plm-result-body > * {
+  flex: none;
+}
+
+.plm-result-to {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md, 12px);
+  background: var(--pu-card-2);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.plm-result-to > span {
   color: var(--pu-text-3);
-  font-size: 13px;
+}
+
+.plm-result-to > b {
+  font-weight: 500;
+}
+
+.plm-result-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plm-result-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--pu-line-2);
+}
+
+.plm-result-row .plm-name {
+  flex: 1 1 0;
+}
+
+.plm-result-qty {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 @media (max-width: 1100px) {
-  .plm-table col.c-lot {
-    width: 84px;
+  .plm-screen {
+    --pu-key: 48px;
   }
 
-  .plm-table .plm-lot-full {
+  .plm-flow {
+    gap: 14px;
+    padding: 8px 14px;
+  }
+
+  .plm-flow-no {
+    font-size: 15px;
+  }
+
+  .plm-flow-sub {
+    font-size: 13px;
+  }
+
+  .plm-flow .pu-ic.plm-flow-arrow {
+    width: 26px;
+    height: 26px;
+  }
+
+  .plm-card {
+    grid-template-columns: minmax(0, 1fr) 92px 220px 140px;
+    column-gap: 12px;
+    padding: 10px 14px;
+  }
+
+  /* 1024 는 자재 LOT 끝 번호만(번호 전체는 title). */
+  .plm-lot-head {
     display: none;
   }
 
-  .plm-table .plm-lot-end {
-    display: inline;
+  .plm-name > b {
+    font-size: 16px;
   }
 
-  .plm-table col.c-act {
-    width: 170px;
+  .plm-left > b {
+    font-size: 20px;
   }
 
-  .plm-table col.c-move {
-    width: 124px;
+  .plm-choice > button {
+    height: 60px;
+    font-size: 16px;
   }
 
-  .plm-table col.c-qty {
-    width: 96px;
+  .plm-choice > button small {
+    font-size: 12px;
+  }
+
+  .plm-cell .pu-input,
+  .plm-whole {
+    height: 48px;
+  }
+
+  .plm-cell .pu-input {
+    font-size: 20px;
+  }
+
+  .plm-whole {
+    font-size: 14px;
+  }
+
+  .plm-sum {
+    gap: 10px;
+    font-size: 15px;
+  }
+
+  .plm-result-qty {
+    font-size: 18px;
   }
 }
