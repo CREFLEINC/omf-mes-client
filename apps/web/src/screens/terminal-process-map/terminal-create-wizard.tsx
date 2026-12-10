@@ -400,12 +400,6 @@ export const TerminalCreateWizard = ({
               <Icon name="info" size={16} aria-hidden />
               {anyProcess ? t.grid.anyProcessNote : t.grid.allFunctionsNote}
             </p>
-            {mustPickProcess && (
-              <p className="iqc-inspection-action-note" data-tone="info" role="status">
-                <Icon name="info" size={16} aria-hidden />
-                {t.grid.processRequired}
-              </p>
-            )}
           </div>
           {!anyProcess && (
             <div className="terminal-map-grid-table">
