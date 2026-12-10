@@ -16,6 +16,7 @@ import {
   leftoverQtyTextOf,
   lotTailOf,
   targetsUnionOf,
+  transferableLot,
 } from './leftover';
 import { LeftoverMaterialStep } from './leftover-step';
 import type { TransferTarget, TransferTargets } from './lines';
@@ -85,8 +86,23 @@ describe('남은 자재 — 순수 판정', () => {
       lot({ lotId: 34, lotNo: 'SYN-R-3', remainingQty: 0 }),
     ];
     expect(leftoverLotsOf(rows).map((row) => row.lotId)).toEqual([32]);
-    /* 서버가 남는 양을 모르면(키 없음) 보인다. */
+    /* 서버가 남는 양을 모르면(키 없음) 남은 양이 있고 이관하지 않은 LOT 만. */
     expect(leftoverLotsOf([pin()]).map((row) => row.lotId)).toEqual([41]);
+    expect(leftoverLotsOf([pin({ transferredOutQty: 5, remainingQty: 495 })])).toEqual([]);
+  });
+
+  it('앞서 이관한 LOT 도 남는 양이 있으면 보이고, 다시 이관할 수는 없어 반납 줄', () => {
+    /* 실데이터(로컬 W/O 573): 50 kg 출고 · 12.5 kg 이관 · 실적 없음 → 남는 양 37.5. */
+    const sent = lot({
+      issuedQty: 50,
+      transferredOutQty: 12.5,
+      remainingQty: 37.5,
+      leftoverQty: 37.5,
+    });
+    expect(leftoverLotsOf([sent]).map((row) => row.lotId)).toEqual([32]);
+    expect(transferableLot(sent, true)).toBe(false);
+    expect(transferableLot(lot({ leftoverQty: 16.9 }), true)).toBe(true);
+    expect(transferableLot(lot({ leftoverQty: 16.9 }), false)).toBe(false);
   });
 
   it('이관 수량 처음 값 = LOT 별 남는 양, 없으면 품목 LOT 이 하나뿐일 때만 품목 남는 양', () => {

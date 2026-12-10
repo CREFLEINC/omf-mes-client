@@ -27,6 +27,7 @@ import {
   leftoverQtyTextOf,
   lotTailOf,
   targetsUnionOf,
+  transferableLot,
   type LeftoverChoice,
   type LeftoverLot,
 } from './leftover';
@@ -126,7 +127,7 @@ export const LeftoverMaterialStep = ({
     );
 
   const rows = lots.map((lot) => {
-    const canTransfer = accepts(lot);
+    const canTransfer = transferableLot(lot, accepts(lot));
     const choice: LeftoverChoice = canTransfer ? (choices[lot.lotId] ?? 'transfer') : 'return';
     const qtyText =
       typed[lot.lotId] ?? leftoverQtyTextOf(lot, lots, targetsByLot.get(lot.lotId)?.surplusQty);

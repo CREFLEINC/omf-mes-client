@@ -6,8 +6,9 @@ import type { TransferTarget } from './lines';
 /**
  * 작업지시 마감 뒤 「남은 자재」 단계의 순수 판정(사용자 결정 2026-12-10 · 서버 회신 msg_8e62904ef01a).
  *
- * - 줄 = 이 W/O 가 가진 자재 LOT 가운데 남은 양이 있고 아직 이관하지 않은 것. 실적 기준 남는 양(`leftoverQty`)이 0 이면
- *   다 쓴 LOT 이라 뺀다. 서버가 남는 양을 모르면(키 없음) 보인다.
+ * - 줄 = 이 W/O 가 가진 자재 LOT 가운데 실적 기준 남는 양(`leftoverQty`)이 있는 것. 0 이면 다 쓴 LOT 이라 뺀다.
+ *   앞서 다른 W/O 로 이관한 LOT 도 남는 양이 있으면 보인다 — 다시 이관할 수는 없어(LOT 하나에 이관 하나) 반납 줄이다.
+ *   서버가 남는 양을 모르면(키 없음 · 환산 불가) 남은 양이 있고 이관하지 않은 LOT 만 보인다.
  * - 이관 받을 작업지시는 화면에 하나 — 이관 예정(`transferPlan`)이 있으면 그 W/O, 없으면 같은 라인에서 계획 시작이 이
  *   W/O 보다 늦은 것 가운데 가장 이른 W/O.
  * - 이관 수량의 처음 값 = 그 LOT 의 남는 양. 상한은 그 LOT 의 남은 양(`remainingQty`) — 막는 것은 서버다.
@@ -19,9 +20,13 @@ export type LeftoverChoice = 'transfer' | 'return';
 
 /** 「남은 자재」 줄 — 나중에 나간(이관 받은) LOT 이 위(반납 처리 목록과 같은 순서). */
 export const leftoverLotsOf = (rows: readonly LeftoverLot[]): LeftoverLot[] =>
-  issuedLotsOf(rows).filter(
-    (row) => canTransfer(row) && (row.leftoverQty === undefined || row.leftoverQty > 0),
+  issuedLotsOf(rows).filter((row) =>
+    row.leftoverQty === undefined ? canTransfer(row) : row.leftoverQty > 0 && row.remainingQty > 0,
   );
+
+/** 이 줄을 이관할 수 있나 — 받을 W/O 가 이 LOT 을 받고, 이 LOT 을 아직 이관하지 않았다(서버 409 `ALREADY_TRANSFERRED`). */
+export const transferableLot = (lot: LeftoverLot, targetAccepts: boolean): boolean =>
+  targetAccepts && canTransfer(lot);
 
 /**
  * 이관 수량 칸의 처음 값. 서버가 LOT 별 남는 양을 주면 그 값, 아니면(서버 #1367 전 서버 · 환산 불가) 품목의 남는 양
