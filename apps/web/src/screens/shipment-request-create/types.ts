@@ -68,6 +68,11 @@ export interface SalesOrderLineView {
   /** 누적 출하 수량. 서버가 유지한다 — 화면이 다시 세지 않는다(공유계약 L-2) */
   shippedQty: number;
   /**
+   * 이미 편성한 수량 — 이 줄을 가리키는 출하작업지시 줄의 배정 합(서버 #1376). 남은 수량 = 주문 − 이것.
+   * 출하 수량은 이 안에 들어 있다. 서버 편성 잔여 검사와 같은 식이다.
+   */
+  assignedQty: number;
+  /**
    * ERP 창고 코드 — 같은 코드의 MES 창고가 고른 사업부에 있으면 출고 창고를 그것으로 미리 채운다
    * (사용자 결정 2026-12-08). 없으면 빈칸이다.
    */
@@ -83,6 +88,7 @@ const toSalesOrderLineView = (data: SalesOrderLineResponse): SalesOrderLineView 
   orderedQty: data.orderedQty,
   uomId: data.uomId,
   shippedQty: data.shippedQty,
+  assignedQty: data.assignedQty,
   erpStorageLocationCode: data.erpStorageLocationCode ?? null,
   cancelledAt: data.cancelledAt ?? null,
 });

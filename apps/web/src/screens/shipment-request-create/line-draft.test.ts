@@ -31,17 +31,64 @@ describe('lineDraftsFromSalesOrder', () => {
     const detail = toSalesOrderDetailView(salesOrderDetailFixture);
     const [draft] = lineDraftsFromSalesOrder(detail.lines);
 
-    /* 주문 100 · 출하 20 → 잔여 80. */
+    /* 주문 100 · 편성 20 → 잔여 80. */
     expect(draft?.requestedQty).toBe('80');
     expect(draft?.allocatedQty).toBe('80');
+  });
+
+  it('잔여는 출하가 아니라 이미 편성한 수량을 뺀다 — 다 편성한 줄은 빠진다', () => {
+    const detail = toSalesOrderDetailView({
+      ...salesOrderDetailFixture,
+      lines: [
+        {
+          salesOrderLineId: 1,
+          lineNo: 1,
+          itemId: 1,
+          orderedQty: 2000,
+          uomId: 1,
+          shippedQty: 0,
+          assignedQty: 1500,
+        },
+        {
+          salesOrderLineId: 2,
+          lineNo: 2,
+          itemId: 2,
+          orderedQty: 2000,
+          uomId: 1,
+          shippedQty: 0,
+          assignedQty: 2000,
+        },
+      ],
+    });
+    const drafts = lineDraftsFromSalesOrder(detail.lines);
+
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0]?.requestedQty).toBe('500');
+    expect(drafts[0]?.allocatedQty).toBe('500');
   });
 
   it('줄마다 서로 다른 안정 키를 만든다', () => {
     const detail = toSalesOrderDetailView({
       ...salesOrderDetailFixture,
       lines: [
-        { salesOrderLineId: 1, lineNo: 1, itemId: 1, orderedQty: 10, uomId: 1, shippedQty: 0 },
-        { salesOrderLineId: 2, lineNo: 2, itemId: 2, orderedQty: 10, uomId: 1, shippedQty: 0 },
+        {
+          salesOrderLineId: 1,
+          lineNo: 1,
+          itemId: 1,
+          orderedQty: 10,
+          uomId: 1,
+          shippedQty: 0,
+          assignedQty: 0,
+        },
+        {
+          salesOrderLineId: 2,
+          lineNo: 2,
+          itemId: 2,
+          orderedQty: 10,
+          uomId: 1,
+          shippedQty: 0,
+          assignedQty: 0,
+        },
       ],
     });
     const drafts = lineDraftsFromSalesOrder(detail.lines);
@@ -220,6 +267,7 @@ describe('ERP 창고 · 한꺼번에 바꾸기(상세 개선안 A · 2026-12-08)
         orderedQty: 10,
         uomId: 1,
         shippedQty: 0,
+        assignedQty: 0,
         erpStorageLocationCode: 'WH10',
         cancelledAt: null,
       },
@@ -230,6 +278,7 @@ describe('ERP 창고 · 한꺼번에 바꾸기(상세 개선안 A · 2026-12-08)
         orderedQty: 10,
         uomId: 1,
         shippedQty: 0,
+        assignedQty: 0,
         erpStorageLocationCode: 'WH99',
         cancelledAt: null,
       },
@@ -240,6 +289,7 @@ describe('ERP 창고 · 한꺼번에 바꾸기(상세 개선안 A · 2026-12-08)
         orderedQty: 10,
         uomId: 1,
         shippedQty: 0,
+        assignedQty: 0,
         erpStorageLocationCode: null,
         cancelledAt: null,
       },
@@ -254,6 +304,7 @@ describe('ERP 창고 · 한꺼번에 바꾸기(상세 개선안 A · 2026-12-08)
         orderedQty: 10,
         uomId: 1,
         shippedQty: 0,
+        assignedQty: 0,
         erpStorageLocationCode: null,
         cancelledAt: '2026-10-20T08:17:52.481Z',
       },
@@ -264,6 +315,7 @@ describe('ERP 창고 · 한꺼번에 바꾸기(상세 개선안 A · 2026-12-08)
         orderedQty: 10,
         uomId: 1,
         shippedQty: 0,
+        assignedQty: 0,
         erpStorageLocationCode: null,
         cancelledAt: null,
       },

@@ -25,7 +25,7 @@ const nextKey = (prefix: string): string => {
 /**
  * 지시서 라인에서 잔여 라인을 뽑아 초안으로 세운다(완료 조건 C2).
  *
- * **잔여 = 주문수량 − 누적 출하수량.** 잔여가 0 이하인 라인은 이미 다 나갔으므로 빼낸다 —
+ * **잔여 = 주문수량 − 이미 편성한 수량(`assignedQty`).** 잔여가 0 이하인 라인은 이미 다 편성했으므로 빼낸다 —
  * 남기면 배정할 것이 없는 줄에 사용자가 값을 칠 수 있는 것처럼 보인다. **ERP 가 취소한 라인(`cancelledAt`)도
  * 뺀다** — 서버 출하 진행도 취소 라인을 세지 않는다.
  *
@@ -38,7 +38,8 @@ export const lineDraftsFromSalesOrder = (
 ): ShipmentRequestLineDraft[] =>
   lines
     .filter((line) => line.cancelledAt === null)
-    .map((line) => ({ line, remaining: line.orderedQty - line.shippedQty }))
+    /* 남은 수량은 「주문 − 이미 편성한 수량」이다 — 출하만 빼면 편성해 둔 수량이 다시 열려 같은 S/O 로 거듭 만들어진다(12-10). */
+    .map((line) => ({ line, remaining: line.orderedQty - line.assignedQty }))
     .filter(({ remaining }) => remaining > 0)
     .map(({ line, remaining }) => ({
       key: nextKey('order'),

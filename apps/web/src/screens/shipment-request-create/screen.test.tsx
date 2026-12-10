@@ -1074,4 +1074,47 @@ describe('ShipmentRequestCreateScreen — OQC 검사 생략 안내(2026-12-09)',
     });
     expect(screen.queryByRole('dialog', { name: t.inspectionSkip.title })).toBeNull();
   });
+
+  it('편성한 S/O 를 다시 고르면 새로 받은 남은 수량으로 연다 — 다 편성했으면 같은 수량으로 또 만들 수 없다(12-10)', async () => {
+    const user = userEvent.setup();
+    const bodies: unknown[] = [];
+    /* 서버처럼 편성한 만큼 `assignedQty` 가 는다 — 편성 전 20(잔여 80), 편성 뒤 100(잔여 0). */
+    const detailRoute: StubRoute = {
+      match: (request) => isGet(request, DETAIL_PATH),
+      respond: () =>
+        jsonResponse({
+          ...salesOrderDetailFixture,
+          lines: (salesOrderDetailFixture.lines ?? []).map((line) =>
+            line.salesOrderLineId === 8601 && bodies.length > 0
+              ? { ...line, assignedQty: line.orderedQty }
+              : line,
+          ),
+        }),
+    };
+
+    const { queryClient } = renderScreen({
+      fetch: createStubFetch([detailRoute, postRoute(bodies), ...baseRoutes()]),
+    });
+
+    /* 앱과 같은 신선도 30초(`app/providers.tsx`) — 시험 도구 기본(0)이면 다시 고를 때 늘 새로 받아 버그가 가려진다. */
+    queryClient.setDefaultOptions({
+      ...queryClient.getDefaultOptions(),
+      queries: { ...queryClient.getDefaultOptions().queries, staleTime: 30_000 },
+    });
+    await fillOrder(user);
+    await user.click(screen.getByRole('button', { name: t.actions.submit }));
+    await waitFor(() => {
+      expect(bodies).toHaveLength(1);
+    });
+    expect(await screen.findByText(t.result.title)).toBeInTheDocument();
+
+    /* 풀었다 다시 고른다. */
+    const row = screen.getByRole('button', { name: t.table.selectRow('SAMPLE-SO-0001') });
+    await user.click(row);
+    await user.click(row);
+
+    expect(await screen.findByText(t.blocked.noRemaining)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.actions.submit })).toBeNull();
+    expect(bodies).toHaveLength(1);
+  });
 });
