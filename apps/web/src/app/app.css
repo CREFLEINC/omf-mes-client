@@ -53560,3 +53560,11 @@ tr.row-drag-drop-after > td {
     margin-top: auto;
   }
 }
+
+/* 공정 사용 중지 경고의 라우팅 예시 — 안내 줄 아래 들여 쓴 짧은 목록. */
+.routing-process-usage {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 2px;
+}

@@ -54424,6 +54424,31 @@ export interface components {
     ProcessDetailResponse: {
       process: components['schemas']['Process'];
       editability: components['schemas']['Editability'];
+      routingUsage?: components['schemas']['ProcessRoutingUsage'];
+    };
+    /** @description 이 공정을 쓰는 라우팅 — 폐기(OBSOLETE) Rev 를 뺀 작성 중·확정 Rev. 공정 사용 중지 확인 창이 「이 공정을 쓰는 라우팅이 N건」을 보이는 근거다. 중지는 막지 않는다(경고는 화면 몫). editability.referenceCount 는 단말·설비 등 다른 참조까지 세어 라우팅 건수로 쓰지 않는다. */
+    ProcessRoutingUsage: {
+      /** @example 2 */
+      routingCount: number;
+      /** @description 라우팅 코드·Rev 순 앞 3건 */
+      examples: {
+        /**
+         * Format: int64
+         * @example 3
+         */
+        routingId: number;
+        /** @example AA322-FIELD */
+        routingCode: string;
+        /** @example 1 */
+        routingVersion: number;
+        /** @example SMHAADTA865033 */
+        itemCode: string;
+        /**
+         * @description DRAFT·CONFIRMED
+         * @example CONFIRMED
+         */
+        statusCode: string;
+      }[];
     };
     /** @description 설비 마스터. 계측기도 설비의 한 종류이며 equipmentTypeCode 가 가른다 — 계측기 전용 자원을 두지 않는 이유는 한 행을 두 경로가 쓰게 되기 때문이다(W-05-11 §3-2). 유효성 판정은 서버가 하며 기본은 유효한 것만 내린다. 과거 데이터 표시용은 includeInactive=true 로 켜고 isActive 표식을 함께 본다. statusCode 는 운용·폐기 두 값이다 — 고장·보전 중·비가동은 거래가 만드는 조건이라 마스터에 적지 않는다(W-05-12 §5-2). lastCalibrationDate·calibrationDueDate 는 읽기 전용이며 검교정 이력 등록이 정한다. 근거: W-05-12 §4-B · W-05-11 §4-A · W-06-02 §4-C */
     Equipment: {

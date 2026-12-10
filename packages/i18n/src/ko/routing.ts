@@ -351,6 +351,18 @@ export const routing = {
       count === null
         ? '기존 확정 경로에는 영향이 없습니다.'
         : `기존 확정 경로에는 영향이 없습니다. 현재 참조 ${String(count)}건.`,
+    /** 쓰는 라우팅이 있을 때의 경고 — 막지 않고 확인을 받는다. 없으면 창 없이 바로 바꾼다. */
+    deactivateProcessRoutingWarning: (count: number): string =>
+      `이 공정을 쓰는 라우팅이 ${String(count)}건 있습니다. 사용 안 함으로 바꾸면 새 라우팅에서는 이 공정을 고를 수 없고, 기존 라우팅에는 미사용으로 표시됩니다.`,
+    deactivateProcessRoutingExample: (
+      code: string,
+      version: number,
+      itemCode: string,
+      status: string,
+    ): string => `${code} Rev ${String(version)} (품목 ${itemCode}, ${status})`,
+    deactivateProcessRoutingMore: (count: number): string => `외 ${String(count)}건`,
+    deactivateProcessContinueQuestion: '계속하시겠습니까?',
+    deactivateProcessContinue: '계속',
     activateProcessTitle: '공정 재사용',
     activateProcessCaption: '재사용 대상',
     activateProcessQuestion: '이 공정을 재사용하시겠습니까?',

@@ -53,7 +53,10 @@ import {
   useProcessList,
   useProcessTypeOptions,
 } from './queries';
+import { resolveRoutingStatus } from './routing-status';
 import type { Process, ProcessDetailResponse, ProcessFilters, ProcessFormValues } from './types';
+
+type ProcessRoutingUsage = NonNullable<ProcessDetailResponse['routingUsage']>;
 import './layout.css';
 
 const t = messages.routing;
@@ -178,6 +181,10 @@ export const ProcessMasterPane = () => {
   });
 
   const [activationIntent, setActivationIntent] = useState<ActivationIntent | null>(null);
+  /** 마지막으로 보낸 바꿈 — 확인 창 없이 바로 바꾼 경우에도 알림 문구를 고르는 근거다. */
+  const sentIntent = useRef<ActivationIntent | null>(null);
+  /** 쓰는 라우팅이 없는 공정의 사용 중지는 창 없이 바로 보낸다 — 그리기 도중에 보낼 수 없어 표시만 해 둔다. */
+  const [deactivateNow, setDeactivateNow] = useState(false);
   const activationWrite = useMasterWrite<ActivationIntent, Process>({
     request: (intent, headers) =>
       intent === 'deactivate'
@@ -203,7 +210,7 @@ export const ProcessMasterPane = () => {
     invalidateKeys: [processKeys.all],
     knownFields: [],
     onSuccess: () => {
-      const intent = activationIntent;
+      const intent = sentIntent.current;
       setActivationIntent(null);
       toast.show({
         variant: 'success',
@@ -267,8 +274,27 @@ export const ProcessMasterPane = () => {
   if (pendingAction !== null && detail.data?.process.processId === pendingAction.id) {
     setPendingAction(null);
     if (pendingAction.kind === 'edit') setIsEditing(true);
-    else setActivationIntent(detail.data.process.isActive === false ? 'activate' : 'deactivate');
+    else if (detail.data.process.isActive === false) setActivationIntent('activate');
+    /* 쓰는 라우팅이 있으면 경고하고 확인을 받는다. 없으면 막을 까닭이 없어 바로 바꾼다. */
+    else if ((detail.data.routingUsage?.routingCount ?? 0) > 0) setActivationIntent('deactivate');
+    else setDeactivateNow(true);
   }
+  useEffect(() => {
+    if (!deactivateNow) return;
+    setDeactivateNow(false);
+    sentIntent.current = 'deactivate';
+    activationWrite.write('deactivate');
+  }, [deactivateNow, activationWrite]);
+  /* 바로 바꾸다 실패하면 오류를 보일 자리가 없다 — 확인 창을 열어 오류 띠를 보인다. */
+  useEffect(() => {
+    if (
+      activationWrite.error != null &&
+      activationIntent === null &&
+      sentIntent.current === 'deactivate'
+    ) {
+      setActivationIntent('deactivate');
+    }
+  }, [activationWrite.error, activationIntent]);
   const startRowAction = (id: number, kind: 'edit' | 'status') => {
     setIsEditing(false);
     if (kind === 'edit') {
@@ -466,12 +492,15 @@ export const ProcessMasterPane = () => {
       <ProcessActivationDialog
         intent={activationIntent}
         referenceCount={detail.data?.editability.referenceCount ?? null}
+        routingUsage={detail.data?.routingUsage ?? null}
         process={detail.data?.process ?? null}
         isSaving={activationWrite.isSaving}
         banner={<SaveErrorBanner error={activationWrite.error} onReload={reloadDetail} />}
         onClose={() => setActivationIntent(null)}
         onConfirm={() => {
-          if (activationIntent !== null) activationWrite.write(activationIntent);
+          if (activationIntent === null) return;
+          sentIntent.current = activationIntent;
+          activationWrite.write(activationIntent);
         }}
       />
     </>
@@ -973,6 +1002,8 @@ const ProcessCreateDialog = ({ typeOptions, onClose, onCreated }: ProcessCreateD
 interface ProcessActivationDialogProps {
   intent: ActivationIntent | null;
   referenceCount: number | null;
+  /** 이 공정을 쓰는 라우팅 — 있으면 사용 중지 창이 경고가 된다. */
+  routingUsage: ProcessRoutingUsage | null;
   /** 대상 상자에 담을 공정 — 상세를 받기 전이면 상자를 두지 않는다. */
   process: { processCode: string; processName: string } | null;
   isSaving: boolean;
@@ -984,6 +1015,7 @@ interface ProcessActivationDialogProps {
 const ProcessActivationDialog = ({
   intent,
   referenceCount,
+  routingUsage,
   process,
   isSaving,
   banner,
@@ -991,6 +1023,8 @@ const ProcessActivationDialog = ({
   onConfirm,
 }: ProcessActivationDialogProps) => {
   const isDeactivate = intent === 'deactivate';
+  const routingCount = routingUsage?.routingCount ?? 0;
+  const warnRoutings = isDeactivate && routingCount > 0;
 
   return (
     <Dialog
@@ -1008,7 +1042,11 @@ const ProcessActivationDialog = ({
             {messages.common.cancel}
           </Button>
           <Button loading={isSaving} disabled={isSaving} onClick={onConfirm}>
-            {isDeactivate ? messages.common.deactivate : t.actions.activateProcess}
+            {warnRoutings
+              ? t.dialog.deactivateProcessContinue
+              : isDeactivate
+                ? messages.common.deactivate
+                : t.actions.activateProcess}
           </Button>
         </>
       }
@@ -1025,10 +1063,39 @@ const ProcessActivationDialog = ({
             <span>{process.processCode}</span>
           </div>
         )}
-        <p>
-          {isDeactivate ? t.dialog.deactivateProcessQuestion : t.dialog.activateProcessQuestion}
-        </p>
-        {isDeactivate ? (
+        {warnRoutings ? (
+          <>
+            <p className="iqc-inspection-action-note users-roles-dialog-note" data-tone="warning">
+              <Icon name="warning" size={16} aria-hidden />
+              {t.dialog.deactivateProcessRoutingWarning(routingCount)}
+            </p>
+            <ul className="routing-process-usage">
+              {(routingUsage?.examples ?? []).map((example) => (
+                <li key={example.routingId}>
+                  {t.dialog.deactivateProcessRoutingExample(
+                    example.routingCode,
+                    example.routingVersion,
+                    example.itemCode,
+                    resolveRoutingStatus(example.statusCode).label,
+                  )}
+                </li>
+              ))}
+              {routingCount > (routingUsage?.examples.length ?? 0) && (
+                <li>
+                  {t.dialog.deactivateProcessRoutingMore(
+                    routingCount - (routingUsage?.examples.length ?? 0),
+                  )}
+                </li>
+              )}
+            </ul>
+            <p>{t.dialog.deactivateProcessContinueQuestion}</p>
+          </>
+        ) : (
+          <p>
+            {isDeactivate ? t.dialog.deactivateProcessQuestion : t.dialog.activateProcessQuestion}
+          </p>
+        )}
+        {warnRoutings ? null : isDeactivate ? (
           <>
             <p className="iqc-inspection-action-note users-roles-dialog-note" data-tone="warning">
               <Icon name="warning" size={16} aria-hidden />

@@ -13,6 +13,8 @@ import {
 import { processFixtures } from './fixtures';
 import { RoutingScreen } from './screen';
 
+const t = messages.routing;
+
 interface RecordedRequest {
   method: string;
   url: URL;
@@ -22,6 +24,34 @@ interface RecordedRequest {
 
 const process = { ...processFixtures[0]!, processTypeCode: 'MACHINING' };
 const inactiveProcess = { ...processFixtures[2]!, processTypeCode: 'INSPECTION' };
+/* 이 공정을 쓰는 라우팅 4건 — 예시는 앞 3건만 온다. */
+const routingUsage = {
+  routingCount: 4,
+  examples: [
+    {
+      routingId: 1,
+      routingCode: 'RT-A',
+      routingVersion: 1,
+      itemCode: 'ITEM-A',
+      statusCode: 'CONFIRMED',
+    },
+    {
+      routingId: 2,
+      routingCode: 'RT-A',
+      routingVersion: 2,
+      itemCode: 'ITEM-A',
+      statusCode: 'DRAFT',
+    },
+    {
+      routingId: 3,
+      routingCode: 'RT-B',
+      routingVersion: 1,
+      itemCode: 'ITEM-B',
+      statusCode: 'CONFIRMED',
+    },
+  ],
+};
+
 const editability = { codeEditable: false, reason: 'REFERENCED', referenceCount: 12 };
 
 const routes = (): StubRoute[] => [
@@ -75,7 +105,8 @@ const routes = (): StubRoute[] => [
   {
     match: (request) =>
       request.method === 'GET' && new URL(request.url).pathname === '/mdm/processes/9001',
-    respond: () => jsonResponse({ process, editability }, { headers: { ETag: '"7"' } }),
+    respond: () =>
+      jsonResponse({ process, editability, routingUsage }, { headers: { ETag: '"7"' } }),
   },
   {
     match: (request) =>
@@ -233,18 +264,23 @@ describe('RoutingScreen — 공정 관리 탭', () => {
     expect(recorded.some((request) => request.method === 'PUT')).toBe(false);
   });
 
-  it('줄 끝 [사용 중지]는 참조 건수와 기존 Routing 보존 범위를 확인하고 If-Match를 보낸다', async () => {
+  it('쓰는 라우팅이 있는 공정의 [사용 중지]는 라우팅 건수·예시로 경고하고 [계속]하면 If-Match와 함께 보낸다', async () => {
     const { recorded, user } = renderScreen();
     await user.click(await findRowButton('OP-INJ', '사용 중지'));
 
     const dialog = await screen.findByRole('dialog');
-    /* 대상 상자 · 질문 · 영향 한 줄 — 기존 확정 경로는 영향 없음, 현재 참조 건수(#231 · #360). */
     expect(within(dialog).getByText('사출')).toBeInTheDocument();
-    expect(within(dialog).getByText('이 공정의 사용을 중지하시겠습니까?')).toBeInTheDocument();
     expect(
-      within(dialog).getByText('기존 확정 경로에는 영향이 없습니다. 현재 참조 12건.'),
+      within(dialog).getByText(t.dialog.deactivateProcessRoutingWarning(4)),
     ).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: '사용 중지' }));
+    expect(
+      within(dialog).getByText(
+        t.dialog.deactivateProcessRoutingExample('RT-A', 2, 'ITEM-A', '작성중'),
+      ),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(t.dialog.deactivateProcessRoutingMore(1))).toBeInTheDocument();
+    expect(recorded.some((request) => request.url.pathname.endsWith(':deactivate'))).toBe(false);
+    await user.click(within(dialog).getByRole('button', { name: '계속' }));
 
     await waitFor(() => {
       expect(
@@ -254,6 +290,31 @@ describe('RoutingScreen — 공정 관리 탭', () => {
     const request = recorded.find((item) => item.url.pathname.endsWith(':deactivate'));
     expect(request?.headers.get('If-Match')).toBe('"7"');
     expect(request?.body).toBe('');
+  });
+
+  it('쓰는 라우팅이 없는 공정의 [사용 중지]는 창 없이 바로 보낸다', async () => {
+    const { recorded, user } = renderScreen([
+      {
+        match: (request) =>
+          request.method === 'GET' && new URL(request.url).pathname === '/mdm/processes/9001',
+        respond: () =>
+          jsonResponse(
+            { process, editability, routingUsage: { routingCount: 0, examples: [] } },
+            { headers: { ETag: '"7"' } },
+          ),
+      },
+    ]);
+    await user.click(await findRowButton('OP-INJ', '사용 중지'));
+
+    await waitFor(() => {
+      expect(
+        recorded.filter((request) => request.url.pathname.endsWith(':deactivate')),
+      ).toHaveLength(1);
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(
+      recorded.find((item) => item.url.pathname.endsWith(':deactivate'))?.headers.get('If-Match'),
+    ).toBe('"7"');
   });
 
   it('미사용 공정은 줄 끝 [재사용]으로 별도 activate 경로를 부른다', async () => {
