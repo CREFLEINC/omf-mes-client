@@ -2,7 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { CancelStartStep } from './cancel-start-step';
+import { CancelStartButton } from './cancel-start-button';
 import { IDENTITY, TERMINAL_ID, WORKER, WORK_ORDER, renderScreen } from './screen-harness';
 
 const t = messages.workStart;
@@ -21,7 +21,7 @@ const renderStep = (options: Parameters<typeof renderScreen>[0] = {}) => {
   const rendered = renderScreen({
     identity: { ...IDENTITY, workerNo: WORKER.workerNo },
     element: (
-      <CancelStartStep
+      <CancelStartButton
         workOrderId={WORK_ORDER.workOrderId}
         workOrderNo={WORK_ORDER.workOrderNo}
         onCancelled={onCancelled}
@@ -33,7 +33,7 @@ const renderStep = (options: Parameters<typeof renderScreen>[0] = {}) => {
   return { ...rendered, onCancelled };
 };
 
-describe('작업 단계 줄 [작업 시작 취소](omf-all-around#484)', () => {
+describe('자재 투입 아래 줄 [작업 시작 취소](omf-all-around#484)', () => {
   it('이 단말이 연 첫 작업이면 서고, 확인하면 취소한 뒤 작업지시 선택으로 돌려보낸다', async () => {
     const rendered = renderStep({ openSessions: [OPEN_SESSION] });
 

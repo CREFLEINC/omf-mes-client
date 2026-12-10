@@ -76,6 +76,7 @@ import {
   type QtyDrafts,
 } from './input-qty';
 import { toMaterialConsumption } from './post-request';
+import { CancelStartButton } from '../work-start/cancel-start-button';
 import { readWorkOrderId } from './screen-params';
 import { appendToStoredOutbox, useOutbox } from './outbox';
 import {
@@ -1327,6 +1328,16 @@ export const MaterialInputScanScreen = () => {
               ) : undefined
             }
           >
+            {/* 시작한 직후 잘못 시작했으면 여기서 되돌린다(omf-all-around#484). 조건·거절은 단추가 스스로 본다. */}
+            {workOrderId !== null && (
+              <CancelStartButton
+                workOrderId={workOrderId}
+                workOrderNo={workOrder?.workOrderNo ?? `#${String(workOrderId)}`}
+                onCancelled={() => {
+                  void navigate('/pop/work-start');
+                }}
+              />
+            )}
             <PuButton
               disabled={!canSubmit}
               aria-describedby={canSubmit ? undefined : remainingId}

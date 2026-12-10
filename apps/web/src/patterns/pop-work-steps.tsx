@@ -2,7 +2,6 @@ import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
-import { CancelStartStep } from '../screens/work-start/cancel-start-step';
 import { useApiClient } from './api-context';
 import type { PopScreen } from './pop-screen-catalog';
 import { ApiRequestError, runRequest } from './request';
@@ -137,16 +136,6 @@ export const PopWorkSteps = ({
       <div className="pop-work-steps__side">
         {showWorkOrder && (
           <span className="pop-work-steps__wo">{workOrderNo ?? `#${String(workOrderId)}`}</span>
-        )}
-        {/* 시작한 직후(자재 투입 등)에도 되돌릴 수 있게 둔다(omf-all-around#484). */}
-        {workOrderId !== null && !isEnded && entry !== null && (
-          <CancelStartStep
-            workOrderId={workOrderId}
-            workOrderNo={workOrderNo ?? `#${String(workOrderId)}`}
-            onCancelled={() => {
-              go(entry);
-            }}
-          />
         )}
         {during.map((screen) => (
           <button
