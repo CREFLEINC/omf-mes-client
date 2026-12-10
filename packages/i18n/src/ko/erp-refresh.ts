@@ -8,11 +8,11 @@ export const erpRefresh = {
   button: 'ERP 새로고침',
   /** 받기를 기다리는 동안 단추 글자. */
   busy: 'ERP 확인 중',
-  /** 알림 문장에 넣는 자료 이름. 받기 표 이름(integration-sync `interfaceNames`)과 같다. */
+  /** 알림 문장에 넣는 자료 이름. 그 화면 목록이 부르는 이름과 같다(구매발주 목록 · ERP W/O 번호 · ERP S/O 목록). */
   targets: {
     purchaseOrder: '구매발주',
     productionOrder: 'ERP W/O',
-    salesOrder: '수주',
+    salesOrder: 'ERP S/O',
   },
   done: {
     applied: (name: string, count: number): string =>

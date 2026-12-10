@@ -8,7 +8,7 @@ export const erpRefresh: Translated<typeof ko.erpRefresh> = {
   targets: {
     purchaseOrder: 'Đơn mua hàng',
     productionOrder: 'ERP W/O',
-    salesOrder: 'Đơn bán hàng',
+    salesOrder: 'ERP S/O',
   },
   done: {
     applied: (name: string, count: number): string =>
