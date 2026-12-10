@@ -67139,7 +67139,7 @@ export interface components {
       returnableQty: number;
       /**
        * Format: double
-       * @description 기본 입력값(≥ 0) = min(LOT 상한, 품목 남은 양) — 허용 % 를 더하지 않은 값이다. 화면은 수량 칸을 이 값으로 채운다(사용자 결정 2026-12-10)
+       * @description 남은 양 참고값(≥ 0) = min(LOT 상한, 품목 남은 양) — 허용 % 를 더하지 않은 값이다. ⛔ 화면은 수량 칸을 이 값으로 채우지 않는다 — 칸은 빈칸에서 시작하고 이 값은 「남은 양 n」 안내로만 보인다(채워 두면 확인 없이 「다 돌려줬다」로 보낼 수 있다 · 사용자 결정 2026-12-10)
        */
       suggestedQty: number;
       /** @description 귀속될 W/O(가장 최근 W/O 출고). 화면은 보이지 않는다(FR-013) */
@@ -67258,7 +67258,7 @@ export interface components {
       returnableQty: number;
       /**
        * Format: double
-       * @description 기본 입력값(≥ 0) — LOT 조회의 suggestedQty 와 같은 셈이다
+       * @description 남은 양 참고값(≥ 0) — LOT 조회의 suggestedQty 와 같은 셈·쓰임이다
        */
       suggestedQty: number;
       labelUnprinted: boolean;

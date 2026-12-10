@@ -60,8 +60,9 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
 
   reason: {
     NOT_RETURNABLE: 'Đây không phải LOT vật tư có thể trả — LOT này chưa từng được xuất cho W/O.',
-    NOTHING_TO_RETURN: 'Không còn số lượng để trả — LOT này đã trả hết số lượng đã xuất.',
-    overReturnable: (qty: string) => `Không thể trả nhiều hơn số lượng đã xuất (có thể trả ${qty})`,
+    NOTHING_TO_RETURN:
+      'Không còn số lượng để trả. LOT này đã trả hết hoặc đã dùng hết theo sản lượng.',
+    overReturnable: (qty: string) => `Vượt quá số lượng có thể trả (có thể trả ${qty})`,
     WORK_ORDER_MISMATCH:
       'W/O đã chọn không phải W/O xuất gần nhất của LOT này. Hãy tìm và chọn lại.',
     lotMissing: 'LOT không tồn tại. Hãy kiểm tra nhãn.',
@@ -102,7 +103,8 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     loadFailed: 'Không tải được danh sách. Hãy kiểm tra kết nối rồi mở lại.',
     emptyWorkOrders: 'Không có W/O nào còn số lượng để trả.',
     emptySearch: (query: string) => `Không có W/O nào chứa «${query}».`,
-    emptyLots: 'Không có LOT nào của W/O này còn số lượng để trả.',
+    emptyLots:
+      'Không có LOT nào còn số lượng để trả. Vật tư của W/O này đã dùng hết theo sản lượng hoặc đã trả.',
     next: 'Tiếp',
   },
 
@@ -131,6 +133,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     lotCard: 'LOT',
     returnable: 'Có thể trả',
     returnableOf: (qty: string) => `Có thể trả ${qty}`,
+    leftOf: (qty: string) => `Còn lại ${qty}`,
     qty: 'Số lượng trả',
     next: 'Tiếp',
     location: 'Quét vị trí đặt',

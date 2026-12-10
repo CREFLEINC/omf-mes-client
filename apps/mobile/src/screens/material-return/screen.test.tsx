@@ -37,7 +37,9 @@ const lookupOf = (overrides: Partial<MaterialReturnLotLookup> = {}): MaterialRet
   lotNo: LOT_NO,
   item: { itemId: 11, itemCode: 'SYN-A100', itemName: '합성 볼트 M4×10' },
   uom: { uomId: 1, uomCode: 'EA' },
+  /* 실적으로 쓴 양을 뺀 남은 양 — 수량 칸 밑 안내로만 보인다(서버 #1359). */
   returnableQty: 100,
+  suggestedQty: 80,
   workOrder: { workOrderId: 610, workOrderNo: 'WO-SYN-0010', finalized: false },
   issueWarehouse: { warehouseId: 31, warehouseName: 'G 생산창고' },
   labelUnprinted: false,
@@ -85,6 +87,7 @@ const WO_LOT: ReturnWorkOrderLot = {
   issuedAt: '2026-11-27T02:40:00Z',
   issueQty: 300,
   returnableQty: 300,
+  suggestedQty: 300,
   labelUnprinted: true,
 };
 
@@ -290,9 +293,13 @@ describe('M-01-15 반납 입고', () => {
     const { sent, locationQueries } = mount();
 
     await scanLot(user);
-    /* 수량은 빈칸에서 시작하고, 반납 가능 양은 칸 아래에. */
+    /*
+     * 수량은 빈칸에서 시작하고, 실적으로 쓴 양을 뺀 남은 양은 칸 밑 안내로만 보인다 — 채워 두면 확인 없이 보낼 수
+     * 있다(서버 #1359 · 사용자 결정 2026-12-10 나안).
+     */
     const qty = (await screen.findByLabelText(t.pda.qty)) as HTMLInputElement;
     expect(qty.value).toBe('');
+    expect(screen.getByText(t.pda.leftOf('80 EA'))).toBeTruthy();
     expect(screen.getByRole('button', { name: t.pda.next })).toBeDisabled();
     expect(screen.queryByText('WO-SYN-0010')).toBeNull();
 
