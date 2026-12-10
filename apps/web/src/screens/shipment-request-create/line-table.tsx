@@ -71,13 +71,15 @@ const STANDALONE_WIDTH = {
 /**
  * S/O 편성 표(사용자 결정 2026-12-08 안 A) — **칸마다 값 하나, 줄은 한 줄.** 종전에는 「코드 · 이름」이 240px 칸에서 세 줄로
  * 접히고 그 밑에 ERP 창고 · 「첫 줄 창고로 채움」이 붙어 줄 하나가 93~113px 였다(27줄 S/O 의 상세 3,132px).
- * 품목명만 폭을 정하지 않아 남는 폭을 받고, 잘리면 잘린 글 힌트로 본다. 지정 폭 합 684px — 품목명 최소 120px 을 더한
- * 804px 보다 좁으면 표만 가로로 민다(`.sr-create-sheet .wide-table table`).
+ * 품목명만 폭을 정하지 않아 남는 폭을 받고, 잘리면 잘린 글 힌트로 본다. 지정 폭 합 712px — 품목명 최소 120px 을 더한
+ * 832px 보다 좁으면 표만 가로로 민다(`.sr-create-sheet .wide-table table`).
  */
 const ORDER_WIDTH = {
   itemCode: '120px',
   requestedQty: '60px',
-  allocatedQty: '76px',
+  /* 숫자 6자리가 늘 들어가는 고정 폭(사용자 지시 2026-12-10) — 입력칸 안 글자 자리 59px(6자리 51px + 여유).
+     종전 76px 은 글자 자리가 6자리보다 좁았다. */
+  allocatedQty: '104px',
   uom: '44px',
   availableQty: '64px',
   warehouse: '148px',
