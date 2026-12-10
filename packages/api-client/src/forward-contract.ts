@@ -835,34 +835,7 @@ export type InspectionGuideForward = components['schemas']['InspectionGuide'];
 type PlansPath = paths['/quality/inspection-plans'];
 type PlanItemsPath = paths['/quality/inspection-plan-versions/{inspectionPlanVersionId}/items'];
 
-/**
- * 서버 선행(POP 작업지시 마감 뒤 「남은 자재」 단계 · 서버 회신 2026-12-10 msg_8e62904ef01a 요청 ⑤).
- * `issued-lots` 줄에 살아 있는 이관 예정(`transferPlan`)이 붙는다 — 이 W/O 에서 그 품목으로 나가는 이관 예정이 있을
- * 때만. 받을 W/O 의 기본값이다. LOT 별 남는 양(`leftoverQty`)은 서버 #1367 로 머지되어 생성 형에 있다.
- */
-export interface IssuedLotTransferPlanForward {
-  transferPlanId: number;
-  toWorkOrderId: number;
-  toWorkOrderNo: string;
-  /** 예정 양을 같은 순서로 이 LOT 에 나눈 몫. */
-  plannedQty: number;
-}
-
-export type IssuedLotRowForward = components['schemas']['IssuedLotRow'] & {
-  transferPlan?: IssuedLotTransferPlanForward;
-};
-
-type IssuedLotsPath = paths['/production/work-orders/{workOrderId}/issued-lots'];
-
 export interface ForwardPaths {
-  /** W/O 출고 LOT — 줄마다 이관 예정(`IssuedLotRowForward`). */
-  '/production/work-orders/{workOrderId}/issued-lots': Omit<IssuedLotsPath, 'get'> & {
-    get: Omit<IssuedLotsPath['get'], 'responses'> & {
-      responses: Omit<IssuedLotsPath['get']['responses'], 200> & {
-        200: Json<{ items: IssuedLotRowForward[] }>;
-      };
-    };
-  };
   /** 기준 등록 — 기준코드를 비우면 자동 등록(#262). */
   '/quality/inspection-plans': Omit<PlansPath, 'post'> & {
     post: Omit<PlansPath['post'], 'requestBody'> & {

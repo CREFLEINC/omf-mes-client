@@ -1,7 +1,11 @@
-import type { IssuedLotRowForward } from '@omf-mes/api-client';
-
-import { canTransfer, defaultTransferQtyText, issuedLotsOf, parseReturnQty } from './lines';
-import type { TransferTarget } from './lines';
+import {
+  canTransfer,
+  defaultTransferQtyText,
+  issuedLotsOf,
+  parseReturnQty,
+  type IssuedLotRow,
+  type TransferTarget,
+} from './lines';
 
 /**
  * 작업지시 마감 뒤 「남은 자재」 단계의 순수 판정(사용자 결정 2026-12-10 · 서버 회신 msg_8e62904ef01a).
@@ -15,7 +19,7 @@ import type { TransferTarget } from './lines';
  * - 반납은 기록하지 않는다(창고가 반납 입고로 받는다).
  */
 
-export type LeftoverLot = IssuedLotRowForward;
+export type LeftoverLot = IssuedLotRow;
 export type LeftoverChoice = 'transfer' | 'return';
 
 /** 「남은 자재」 줄 — 나중에 나간(이관 받은) LOT 이 위(반납 처리 목록과 같은 순서). */

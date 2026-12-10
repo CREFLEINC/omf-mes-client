@@ -72130,10 +72130,31 @@ export interface components {
        */
       lastIssuedAt?: string;
       /**
-       * @description 실적 기준으로 이 LOT 에 남는 양의 기본값(LOT 재고 단위). 품목 surplusQty 를 투입 기록 없는 LOT 통째(늦게 출고된 것 먼저) → 마지막 투입이 늦은 LOT → 관리자 투입 확인만 있는 LOT 순으로 나눈 몫이고 LOT 마다 remainingQty 를 넘지 않는다. 환산 불가(surplusQty null)면 키가 없다. 서버 #1367
-       * @example 16.9
+       * @description 실적 기준으로 이 LOT 에 남는 양의 기본값(POP 「남은 자재」 단계 · 사용자 결정 2026-12-10) — LOT 재고 단위. 그 품목이 계산상 남는 양(transfer-targets 의 surplusQty · 최종 마감 대조의 실제 − 기대, 0 아래는 0)을 LOT 에 나눈 몫이다. LOT 별 실제 소모는 기록이 없어 순서로 나눈다 — 투입 기록(스캔·관리자 투입 확인)이 없는 LOT 에 먼저 통째로(늦게 출고된 것부터), 나머지는 마지막 투입이 늦은 LOT 부터(투입 확인만 있는 LOT 은 투입한 LOT 의 맨 뒤). LOT 마다 remainingQty 를 넘지 않는다 — 그래서 한 품목의 합은 surplusQty 와 같고, 채움이 많아 surplusQty 가 그 품목 remainingQty 합보다 크면 remainingQty 합에서 멈춘다. 화면 기본값일 뿐 등록을 막지 않는다. 기대 소모를 구할 수 없는 품목(환산 불가 — surplusQty 가 null)은 키가 없다
+       * @example 16
        */
       leftoverQty?: number;
+      /** @description 이 W/O 에서 이 LOT 품목으로 나가는 살아 있는 이관 예정(C안 · 사용자 결정 2026-12-10) — 있을 때만 키가 있다. 화면은 처리 「이관」 · 받을 W/O · 이관 수량(leftoverQty)의 기본값으로 쓴다. 예정은 출고 요청 배포 때 같은 라인 바로 앞 W/O 의 남길 양으로 잡히고, [마침](transfer-plans:settle)·받는 W/O 작업 시작 등에서 닫히면 키가 빠진다. LOT 단위가 예정 단위와 다르면 키가 없다 */
+      transferPlan?: {
+        /**
+         * Format: int64
+         * @example 7001
+         */
+        transferPlanId: number;
+        /**
+         * Format: int64
+         * @description 받을 W/O
+         * @example 1002
+         */
+        toWorkOrderId: number;
+        /** @example WO-20261210-0002 */
+        toWorkOrderNo: string;
+        /**
+         * @description 예정 양을 leftoverQty 와 같은 순서로 이 LOT 에 나눈 몫 — LOT 마다 remainingQty 를 넘지 않는다. 0 일 수 있다
+         * @example 16
+         */
+        plannedQty: number;
+      };
     };
     TransferPlanSettleResult: {
       /** @description 이번에 닫은 이관 예정 — 예정 id 순 */

@@ -1,4 +1,3 @@
-import type { IssuedLotRowForward } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -19,7 +18,7 @@ import {
   transferableLot,
 } from './leftover';
 import { LeftoverMaterialStep } from './leftover-step';
-import type { TransferTarget, TransferTargets } from './lines';
+import type { IssuedLotRow, TransferTarget, TransferTargets } from './lines';
 
 /*
  * 작업지시 마감 뒤 「남은 자재」 단계(사용자 결정 2026-12-10 · 서버 회신 msg_8e62904ef01a). 값은 모두 합성값이다.
@@ -28,7 +27,7 @@ const t = messages.fieldReturn.leftover;
 const WORKER = '900031';
 const WO = 610;
 
-const lot = (extra: Partial<IssuedLotRowForward> = {}): IssuedLotRowForward => ({
+const lot = (extra: Partial<IssuedLotRow> = {}): IssuedLotRow => ({
   lotId: 32,
   lotNo: 'SYN-R|25|261209|1|0001-S1',
   itemId: 1,
@@ -51,7 +50,7 @@ const lot = (extra: Partial<IssuedLotRowForward> = {}): IssuedLotRowForward => (
   ...extra,
 });
 
-const pin = (extra: Partial<IssuedLotRowForward> = {}): IssuedLotRowForward =>
+const pin = (extra: Partial<IssuedLotRow> = {}): IssuedLotRow =>
   lot({
     lotId: 41,
     lotNo: 'SYN-P|500|261208|1|0001-S1',
@@ -163,7 +162,7 @@ describe('남은 자재 — 순수 판정', () => {
 });
 
 interface Options {
-  lots?: IssuedLotRowForward[];
+  lots?: IssuedLotRow[];
   targets?: Record<number, TransferTargets>;
   settleStatus?: number;
 }

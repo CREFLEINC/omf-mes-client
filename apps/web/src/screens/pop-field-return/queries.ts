@@ -15,7 +15,7 @@ import type { CloseAdjustment, IssuedLotRow, TransferTargets } from './lines';
  * | 그 W/O 로 나간 자재 LOT(반납 가능 양) | `GET /production/work-orders/{id}/issued-lots`(`can_return_material`) |
  * | 그 LOT 을 이관 받을 수 있는 W/O | `GET /production/work-orders/{id}/transfer-targets?lotId=`(서버 #1326) |
  * | 그 W/O 의 이관(이관한 것 · 이관 받은 것) | `GET /production/work-orders/{id}/close-adjustments?workHistory=true&kind=TRANSFER` |
- * | 마감 뒤 「남은 자재」 — LOT 별 남는 양 · 이관 예정 | `issued-lots` 의 `leftoverQty`(서버 #1367) · `transferPlan`(서버 회신 2026-12-10 ⑤) |
+ * | 마감 뒤 「남은 자재」 — LOT 별 남는 양 · 이관 예정 | `issued-lots` 의 `leftoverQty`(서버 #1367) · `transferPlan`(서버 #1373) |
  */
 
 type WorkOrder = components['schemas']['WorkOrder'];
