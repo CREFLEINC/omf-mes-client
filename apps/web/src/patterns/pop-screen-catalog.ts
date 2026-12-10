@@ -111,7 +111,7 @@ export const POP_SCREENS: readonly PopScreen[] = [
   },
   /*
    * 피처 019(omf-all-around#367) — 반납 입고. 분할 LOT 라벨 바로 뒤(반납 직후 라벨을 이어 찍는 일과 묶음 · plan 결정 2).
-   * 「반납 가능」(`can_return_material`) 단말에만 서버가 이 화면 코드를 준다. 이름은 단말 언어를 따른다.
+   * 창고를 지정한 단말(자재창고 포함)에만 서버가 이 화면 코드를 준다(서버 #1363). 이름은 단말 언어를 따른다.
    */
   {
     path: '/pop/material-return',

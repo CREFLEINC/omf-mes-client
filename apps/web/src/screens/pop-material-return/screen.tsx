@@ -110,16 +110,18 @@ const rejectedLineOf = (error: ApiError): number | null =>
  * ```
  * ┌───────────────────────────────────────────────────────────┐ ┌ 반납 수량 * ┐
  * │ [스캔 칸 ──────── ● 스캔 대기][직접 입력][라벨이 없어요 · W/O 로 찾기] │ │ [   20 ] EA │
- * │ 받는 곳: 그 LOT 을 출고한 생산창고의 적치 대기 (이 창고 G)              │ │ 반납 가능 n │
- * │ No │ 품목 │ LOT 번호(+W/O 로 찾음) │ 반납 가능 │ 반납 수량 │ 받는 곳 │ × │ │ [키패드]    │
+ * │ No │ 품목 │ LOT 번호(+W/O 로 찾음) │ 반납 가능 │ 반납 수량 │ 받는 곳 │ × │ │ 반납 가능 n │
+ * │                                                           │ │ [키패드]    │
  * │ n줄 · 합 …                                                │ │             │
  * ├ 작업 줄: [목록 비우기]                          [반납 입고 (n건)] ─────────────┤
  * ```
  *
+ * ⭐ 받는 곳은 표의 「받는 곳」 칸에 줄마다 보인다. 목록 위 안내 줄은 같은 말을 되풀이하고, 자재창고 POP 에서는
+ *    「이 창고」가 받는 곳처럼 읽혀서 뺐다(2026-12-10).
  * ⭐ 사람이 주는 것은 LOT 과 수량뿐이다(FR-001). 귀속 W/O 는 어디에도 그리지 않는다(FR-013) — 「W/O 로 찾기」로
  *    담은 줄에만 「W/O 로 찾음」 칩이 붙는다.
  * ⭐ 수량 처음 값은 빈칸, 여러 줄을 한 건으로 보낸다(시안 확정). 오류는 서버 문구 그대로 스캔 칸 아래 빨간 줄.
- * ⭐ 「반납 가능」(`can_return_material`)이 꺼진 단말은 이 탭이 없다 — 서버 화면 정책이 거른다(`pop-access`).
+ * ⭐ 창고를 지정하지 않은 단말은 이 탭이 없다 — 서버 화면 정책이 거른다(`pop-access` · 서버 #1363).
  *    주소로 들어와도 홈으로 보낸다(화면 설계 P-01-03 「권한 없음」 · 실제 앱 확인 F-09). 판정을 못 했으면(`loading` ·
  *    `unknown`) 막지 않는다 — 집행은 서버 403 이고, 그때는 「이 단말에는 … 권한이 없습니다」를 보인다.
  */
@@ -154,7 +156,6 @@ const ReturnWork = () => {
 
   const terminal = useTerminalWarehouse(terminalId);
   const terminalWarehouseId = terminal.data?.warehouseId ?? null;
-  const terminalWarehouseName = terminal.data?.warehouseName ?? null;
 
   const lookup = useReturnLookup();
   const receive = useReceiveMaterialReturn();
@@ -378,11 +379,6 @@ const ReturnWork = () => {
               <PuEmpty icon="scan" title={t.emptyTitle} hint={t.emptyHint} />
             ) : (
               <>
-                <p className="pmr-dest">
-                  {terminalWarehouseName === null
-                    ? t.destinationPlain
-                    : t.destination(terminalWarehouseName)}
-                </p>
                 <LineTable
                   lines={lines}
                   selected={selected}
