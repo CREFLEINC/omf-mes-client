@@ -20,6 +20,10 @@ export interface InspectionItemsPaneProps {
   /** 부여를 고칠 수 있는가. 못 하면 감추지 않고 사유와 함께 잠근다(G-2) */
   canEdit: boolean;
   editDisabledReason?: string;
+  /** 단추 옆 한 줄 — 설비 상세에서는 지금 도는 항목이 어디서 왔는지(적용 근거). */
+  note?: string;
+  /** 빈 표의 설명 — 설비 상세는 생산라인과 말이 다르다. */
+  emptyDescription?: string;
   onEdit: () => void;
   loadError: ReactNode;
 }
@@ -37,6 +41,8 @@ export const InspectionItemsPane = ({
   typeLabels,
   canEdit,
   editDisabledReason,
+  note,
+  emptyDescription = t.emptyDescription,
   onEdit,
   loadError,
 }: InspectionItemsPaneProps) => {
@@ -94,9 +100,7 @@ export const InspectionItemsPane = ({
           columns={resizable.columns}
           rows={assignments}
           getRowId={(row) => String(row.equipmentInspectionItemId)}
-          empty={
-            <EmptyState size="sm" live title={t.emptyTitle} description={t.emptyDescription} />
-          }
+          empty={<EmptyState size="sm" live title={t.emptyTitle} description={emptyDescription} />}
         />
       </div>
     );
@@ -115,6 +119,7 @@ export const InspectionItemsPane = ({
         {!canEdit && editDisabledReason !== undefined && (
           <span className="field-note">{editDisabledReason}</span>
         )}
+        {note !== undefined && <span className="field-note">{note}</span>}
       </div>
 
       {listSlot()}

@@ -45,7 +45,11 @@ const renderPane = (overrides: Partial<Parameters<typeof GroupListPane>[0]> = {}
       onToggleExpand={onToggleExpand}
       selectedGroupId={null}
       onSelect={onSelect}
+      onUnselect={vi.fn()}
       onAddGroup={onAddGroup}
+      pageMeta={{ page: 1, size: 20, total: groupItems.length }}
+      onChangePage={vi.fn()}
+      onChangePageSize={vi.fn()}
       loadError={null}
       {...overrides}
     />,

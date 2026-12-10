@@ -254,7 +254,8 @@ describe('EquipmentMasterScreen', () => {
 
     expect(await screen.findByRole('button', { name: 'GRP-A' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: t.panes.groupList })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: t.panes.groupDetail })).toBeInTheDocument();
+    /* 상세 제목은 두지 않는다 — 품목 탭처럼 고르기 전 안내가 선다(2026-12-11). */
+    expect(screen.getByText(t.empty.groupNotSelected)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'GRP-A-01' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'GRP-A-02' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'GRP-B' })).toBeInTheDocument();
@@ -519,20 +520,22 @@ describe('EquipmentMasterScreen', () => {
     expect(screen.queryByRole('button', { name: messages.common.retry })).toBeNull();
   });
 
-  /* 잘렸다는 사실을 감추면 사용자는 없는 그룹을 찾아 헤맨다. */
-  it('목록이 잘리면 전체 건수와 함께 알린다', async () => {
-    renderScreen({
+  /* 품목 탭처럼 쪽 이동(사용자 지시 2026-12-11) — 처음엔 1쪽 20건을 부르고, [다음]이 2쪽을 부른다. */
+  it('목록이 한 쪽을 넘으면 쪽 이동으로 다음 쪽을 부른다', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderScreen({
       respondGroups: () => jsonResponse({ items: groupItems, page: pageOf(groupItems, 120) }),
     });
 
-    expect(await screen.findByText(t.listTruncated(groupItems.length, 120))).toBeInTheDocument();
-  });
-
-  it('잘리지 않았으면 안내를 내지 않는다', async () => {
-    renderScreen();
-
     await screen.findByRole('button', { name: 'GRP-A' });
-    expect(screen.queryByText(t.listTruncated(groupItems.length, 120))).toBeNull();
+    expect(lastQuery(sent).get('page')).toBe('1');
+    expect(lastQuery(sent).get('size')).toBe('20');
+
+    await user.click(screen.getByRole('button', { name: messages.screenPatterns.pageNav.next }));
+
+    await waitFor(() => {
+      expect(lastQuery(sent).get('page')).toBe('2');
+    });
   });
 
   /* 선택 목록 실패를 삼키면 공장 칸이 이유 없이 비어 보인다. */
@@ -1867,18 +1870,22 @@ describe('EquipmentMasterScreen — 설비 목록 탭', () => {
     );
   });
 
-  it('설비 목록이 잘리면 전체 건수와 함께 알린다', async () => {
+  it('설비 목록이 한 쪽을 넘으면 쪽 이동으로 다음 쪽을 부른다', async () => {
     const user = userEvent.setup();
-    renderScreen({
+    const { equipmentSent } = renderScreen({
       respondEquipments: () =>
         jsonResponse({ items: equipmentItems, page: pageOf(equipmentItems, 300) }),
     });
 
-    await openEquipmentTab(user);
+    const pane = within(await openEquipmentTab(user));
+    await pane.findByRole('button', { name: 'EQ-01' });
+    expect((equipmentSent.at(-1) as URL).searchParams.get('size')).toBe('20');
 
-    expect(
-      await screen.findByText(t.equipmentListTruncated(equipmentItems.length, 300)),
-    ).toBeInTheDocument();
+    await user.click(pane.getByRole('button', { name: messages.screenPatterns.pageNav.next }));
+
+    await waitFor(() => {
+      expect((equipmentSent.at(-1) as URL).searchParams.get('page')).toBe('2');
+    });
   });
 
   it('설비 조회에 실패하면 배너를 내고 빈 상태를 내지 않는다', async () => {
@@ -1936,8 +1943,24 @@ describe('EquipmentMasterScreen — 설비 등록·수정', () => {
   const openEquipment = async (user: ReturnType<typeof userEvent.setup>, code = 'EQ-01') => {
     const pane = within(await openEquipmentTab(user));
     await user.click(pane.getByRole('button', { name: code }));
+    /* 줄을 고르면 상세가 서고, 수정 창은 상세 [수정]이 연다(품목 탭처럼 · 2026-12-11). */
+    await user.click(await pane.findByRole('button', { name: t.detail.edit }));
     await screen.findByRole('dialog', { name: t.equipmentForm.editTitle });
   };
+
+  /* 품목 탭처럼 줄을 고르면 오른쪽 상세에 격자 표와 「점검 항목」 탭이 선다(사용자 지시 2026-12-11). */
+  it('설비 줄을 고르면 상세 격자 표가 선다', async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    const pane = within(await openEquipmentTab(user));
+    expect(pane.getByText(t.empty.equipmentNotSelected)).toBeInTheDocument();
+    await user.click(pane.getByRole('button', { name: 'EQ-01' }));
+
+    const facts = within(await pane.findByLabelText(t.panes.equipmentFacts));
+    expect(facts.getByText('EQ-01 설비')).toBeInTheDocument();
+    expect(pane.getByRole('tab', { name: t.inspection.equipmentPaneTitle })).toBeInTheDocument();
+  });
 
   it('설비 코드를 누르면 그 설비의 폼이 뜬다', async () => {
     const user = userEvent.setup();
@@ -2263,7 +2286,7 @@ describe('EquipmentMasterScreen — 설비 등록·수정', () => {
    * ⭐ **모르면 잠근다.** 상세를 받지 못했으면 코드 편집 가부를 알 수 없다 —
    * 열어 두면 사용자가 고친 값이 저장 시점에야 거부되고 그 사유를 화면이 말할 수 없다.
    */
-  it('상세를 받지 못하면 코드를 잠그고 그 사실을 배너로 낸다', async () => {
+  it('상세를 받지 못하면 상세 자리에 그 사실을 내고 수정 창을 열 길을 두지 않는다', async () => {
     const user = userEvent.setup();
     renderScreen({
       respondEquipmentDetail: () => jsonResponse({ message: '서버 오류' }, { status: 500 }),
@@ -2271,17 +2294,9 @@ describe('EquipmentMasterScreen — 설비 등록·수정', () => {
 
     const pane = within(await openEquipmentTab(user));
     await user.click(pane.getByRole('button', { name: 'EQ-01' }));
-    await screen.findByRole('dialog', { name: t.equipmentForm.editTitle });
 
-    expect(
-      equipmentForm().getByRole('textbox', { name: new RegExp(t.fields.equipmentCode) }),
-    ).toBeDisabled();
-    /* 칸 이름 옆 「변경 불가」 라벨은 두지 않는다(omf-all-around#360) — 사유는 숨긴 설명으로만. */
-    expect(equipmentForm().queryByText('변경 불가')).toBeNull();
-    expect(
-      equipmentForm().getByRole('textbox', { name: new RegExp(t.fields.equipmentCode) }),
-    ).toHaveAccessibleDescription(t.actionReasons.codeLockUnknown);
-    expect(await equipmentForm().findByText(messages.httpError.loadTitle)).toBeInTheDocument();
+    expect(await pane.findByText(messages.httpError.loadTitle)).toBeInTheDocument();
+    expect(pane.queryByRole('button', { name: t.detail.edit })).toBeNull();
   });
 
   /* 신규에는 참조가 있을 수 없어 코드가 언제나 열려 있다 — 없는 제약을 말하면 안 된다. */
@@ -2329,6 +2344,8 @@ describe('EquipmentMasterScreen — 설비 사용 중지·폐기', () => {
   const openDeactivate = async (user: ReturnType<typeof userEvent.setup>) => {
     const pane = within(await openEquipmentTab(user));
     await user.click(pane.getByRole('button', { name: 'EQ-01' }));
+    /* 줄을 고르면 상세가 서고, 수정 창은 상세 [수정]이 연다(품목 탭처럼 · 2026-12-11). */
+    await user.click(await pane.findByRole('button', { name: t.detail.edit }));
     const form = within(await screen.findByRole('dialog', { name: t.equipmentForm.editTitle }));
     await user.click(await form.findByRole('button', { name: messages.common.deactivate }));
   };
@@ -2472,11 +2489,16 @@ describe('EquipmentMasterScreen — 설비 사용 중지·폐기', () => {
     const pane = within(await screen.findByRole('region', { name: t.views.equipment }));
     await user.click(pane.getByRole('button', { name: 'EQ-01' }));
 
-    const form = within(await screen.findByRole('dialog', { name: t.equipmentForm.editTitle }));
-    expect(form.queryByRole('button', { name: messages.common.deactivate })).toBeNull();
+    /* 상세가 오기 전에는 [수정]도 서지 않는다 — 수정 창(그 안의 수명주기 액션)은 잠금 토큰을 받은 뒤에만 열린다. */
+    expect(
+      await pane.findByRole('status', { name: t.loading.equipmentDetail }),
+    ).toBeInTheDocument();
+    expect(pane.queryByRole('button', { name: t.detail.edit })).toBeNull();
 
     releaseDetail();
 
+    await user.click(await pane.findByRole('button', { name: t.detail.edit }));
+    const form = within(await screen.findByRole('dialog', { name: t.equipmentForm.editTitle }));
     expect(
       await form.findByRole('button', { name: messages.common.deactivate }),
     ).toBeInTheDocument();
@@ -2560,6 +2582,8 @@ describe('EquipmentMasterScreen — 설비 사용 중지·폐기', () => {
 
     const pane = within(await openEquipmentTab(user));
     await user.click(pane.getByRole('button', { name: 'EQ-01' }));
+    /* 줄을 고르면 상세가 서고, 수정 창은 상세 [수정]이 연다(품목 탭처럼 · 2026-12-11). */
+    await user.click(await pane.findByRole('button', { name: t.detail.edit }));
     const dialog = within(await screen.findByRole('dialog', { name: t.equipmentForm.editTitle }));
 
     expect(await dialog.findByRole('button', { name: t.actions.disposeEquipment })).toBeEnabled();
@@ -2575,6 +2599,8 @@ describe('EquipmentMasterScreen — 설비 사용 중지·폐기', () => {
 
     const pane = within(await openEquipmentTab(user));
     await user.click(pane.getByRole('button', { name: 'EQ-01' }));
+    /* 줄을 고르면 상세가 서고, 수정 창은 상세 [수정]이 연다(품목 탭처럼 · 2026-12-11). */
+    await user.click(await pane.findByRole('button', { name: t.detail.edit }));
     const dialog = within(await screen.findByRole('dialog', { name: t.equipmentForm.editTitle }));
 
     const dispose = dialog.getByRole('button', { name: t.actions.disposeEquipment });
@@ -2594,6 +2620,8 @@ describe('EquipmentMasterScreen — 설비 사용 중지·폐기', () => {
 
     const pane = within(await openEquipmentTab(user));
     await user.click(pane.getByRole('button', { name: 'EQ-01' }));
+    /* 줄을 고르면 상세가 서고, 수정 창은 상세 [수정]이 연다(품목 탭처럼 · 2026-12-11). */
+    await user.click(await pane.findByRole('button', { name: t.detail.edit }));
     const dialog = within(await screen.findByRole('dialog', { name: t.equipmentForm.editTitle }));
 
     await waitFor(() => {
@@ -2613,6 +2641,8 @@ describe('EquipmentMasterScreen — 설비 사용 중지·폐기', () => {
 
     const pane = within(await openEquipmentTab(user));
     await user.click(pane.getByRole('button', { name: 'EQ-01' }));
+    /* 줄을 고르면 상세가 서고, 수정 창은 상세 [수정]이 연다(품목 탭처럼 · 2026-12-11). */
+    await user.click(await pane.findByRole('button', { name: t.detail.edit }));
     const dialog = within(await screen.findByRole('dialog', { name: t.equipmentForm.editTitle }));
 
     const save = await dialog.findByRole('button', { name: messages.common.save });
@@ -2628,6 +2658,8 @@ describe('EquipmentMasterScreen — 설비 사용 중지·폐기', () => {
 
     const pane = within(await openEquipmentTab(user));
     await user.click(pane.getByRole('button', { name: 'EQ-01' }));
+    /* 줄을 고르면 상세가 서고, 수정 창은 상세 [수정]이 연다(품목 탭처럼 · 2026-12-11). */
+    await user.click(await pane.findByRole('button', { name: t.detail.edit }));
     const form = within(await screen.findByRole('dialog', { name: t.equipmentForm.editTitle }));
     await user.click(await form.findByRole('button', { name: t.actions.disposeEquipment }));
 
@@ -2644,6 +2676,8 @@ describe('EquipmentMasterScreen — 설비 사용 중지·폐기', () => {
 
     const pane = within(await openEquipmentTab(user));
     await user.click(pane.getByRole('button', { name: 'EQ-01' }));
+    /* 줄을 고르면 상세가 서고, 수정 창은 상세 [수정]이 연다(품목 탭처럼 · 2026-12-11). */
+    await user.click(await pane.findByRole('button', { name: t.detail.edit }));
     const form = within(await screen.findByRole('dialog', { name: t.equipmentForm.editTitle }));
     await user.click(await form.findByRole('button', { name: t.actions.disposeEquipment }));
     await user.click(
@@ -2672,6 +2706,8 @@ describe('EquipmentMasterScreen — 설비 사용 중지·폐기', () => {
 
     const pane = within(await openEquipmentTab(user));
     await user.click(pane.getByRole('button', { name: 'EQ-01' }));
+    /* 줄을 고르면 상세가 서고, 수정 창은 상세 [수정]이 연다(품목 탭처럼 · 2026-12-11). */
+    await user.click(await pane.findByRole('button', { name: t.detail.edit }));
     const form = within(await screen.findByRole('dialog', { name: t.equipmentForm.editTitle }));
     await user.click(await form.findByRole('button', { name: t.actions.disposeEquipment }));
     await user.click(
@@ -2703,6 +2739,8 @@ describe('EquipmentMasterScreen — 설비 사용 중지·폐기', () => {
 
     const pane = within(await openEquipmentTab(user));
     await user.click(pane.getByRole('button', { name: 'EQ-01' }));
+    /* 줄을 고르면 상세가 서고, 수정 창은 상세 [수정]이 연다(품목 탭처럼 · 2026-12-11). */
+    await user.click(await pane.findByRole('button', { name: t.detail.edit }));
     const form = within(await screen.findByRole('dialog', { name: t.equipmentForm.editTitle }));
     await user.click(await form.findByRole('button', { name: t.actions.disposeEquipment }));
     await user.click(
@@ -2766,7 +2804,7 @@ describe('EquipmentMasterScreen — 목록 접기(#350)', () => {
     const name = await openGroup(user);
     await user.type(name, ' 수정');
     await user.type(screen.getByLabelText(t.filters.searchLabel), 'GRP');
-    const split = document.querySelector('.list-detail-split')!;
+    const split = document.querySelector('.board-frame-split')!;
 
     await user.click(
       screen.getAllByRole('button', { name: messages.common.inspectionHub.listCollapse })[0]!,
@@ -2895,6 +2933,10 @@ describe('EquipmentMasterScreen — 설비 쓰기 뒤 그룹 캐시(#388)', () =
     region: HTMLElement,
   ): Promise<void> => {
     await user.click(await within(region).findByRole('button', { name: 'EQ-01' }));
+    /* 설비 탭은 줄을 고른 뒤 상세 [수정]이 창을 연다. 생산라인 상세의 설비 탭은 줄의 코드가 바로 연다. */
+    if (region.classList.contains('equipment-master-view')) {
+      await user.click(await within(region).findByRole('button', { name: t.detail.edit }));
+    }
     const dialog = within(await screen.findByRole('dialog', { name: t.equipmentForm.editTitle }));
     await user.click(await dialog.findByRole('button', { name: messages.common.deactivate }));
     const confirm = await screen.findByRole('dialog', { name: deactivateT.equipmentTitle });

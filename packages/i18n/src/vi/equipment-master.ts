@@ -36,11 +36,8 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     groups: 'Đang tải dây chuyền',
     groupDetail: 'Đang tải thông tin dây chuyền',
     equipments: 'Đang tải danh sách thiết bị',
+    equipmentDetail: 'Đang tải thông tin thiết bị',
   },
-  listTruncated: (shown: number, total: number): string =>
-    `Hiển thị ${shown} trong tổng ${total} mục. Hãy thu hẹp điều kiện rồi tra cứu.`,
-  equipmentListTruncated: (shown: number, total: number): string =>
-    `Hiển thị ${shown} trong tổng ${total} thiết bị. Hãy thu hẹp điều kiện rồi tra cứu.`,
   optionsTruncated:
     'Danh sách lựa chọn chỉ hiển thị một phần. Không thấy giá trị cần tìm thì hãy báo người phụ trách.',
   optionsLoadFailed: 'Không tải được danh sách lựa chọn. Chỉ hiển thị giá trị đang lưu.',
@@ -50,7 +47,9 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
       'Phải đăng ký dây chuyền trước thì mới đặt được thiết bị vào dưới dây chuyền.',
     groupNoMatchTitle: 'Không có kết quả khớp điều kiện',
     groupNoMatchDescription: 'Hãy bớt điều kiện hoặc đặt lại rồi tra cứu lại.',
-    groupNotSelected: 'Hãy chọn dây chuyền ở bên trái trước',
+    groupNotSelected: 'Hãy chọn dây chuyền',
+    equipmentNotSelected: 'Hãy chọn thiết bị',
+    notSelectedDescription: 'Chọn trong danh sách thì thông tin chi tiết sẽ hiển thị.',
     equipmentNoneTitle: 'Chưa có thiết bị nào được đăng ký',
     equipmentNoneDescription: 'Đăng ký thiết bị thì thiết bị sẽ hiện trong danh sách này.',
     equipmentNoMatchTitle: 'Không có thiết bị khớp điều kiện',
@@ -64,6 +63,12 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     groupList: 'Danh sách dây chuyền',
     groupDetail: 'Chi tiết dây chuyền',
     equipmentList: 'Danh sách thiết bị',
+    equipmentDetail: 'Chi tiết thiết bị',
+    groupFacts: 'Thông tin cơ bản của dây chuyền',
+    equipmentFacts: 'Thông tin cơ bản của thiết bị',
+  },
+  detail: {
+    edit: 'Sửa',
   },
   tabs: {
     group: 'Thông tin dây chuyền',
@@ -181,6 +186,7 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     defaultScrapLocation: 'Vị trí phế liệu mặc định',
     department: 'Phòng ban phụ trách',
     isActive: 'Sử dụng',
+    memberCount: 'Thiết bị trực thuộc',
   },
   /** 계약이 닫은 두 값. 라인은 생산 라인이라 `chuyền sản xuất`, 작업구역은 `khu vực làm việc`. */
   groupTypes: {
@@ -196,6 +202,7 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     calibrationNo: 'Không phải đối tượng',
     calibrationCycle: (interval: number, unitLabel: string): string => `${interval} ${unitLabel}`,
     noGroupAssigned: 'Không có dây chuyền trực thuộc',
+    memberCount: (count: number): string => `${count} thiết bị`,
   },
   groupTable: {
     expand: 'Mở rộng dây chuyền con',
@@ -249,9 +256,6 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     },
     equipmentPaneTitle: 'Hạng mục kiểm tra định kỳ',
     equipmentDescription: 'Đây là hạng mục kiểm tra định kỳ mà thiết bị này thực hiện.',
-    equipmentEditAction: 'Gán cho thiết bị này',
-    equipmentOpenLabel: (equipmentCode: string): string =>
-      `Gán hạng mục kiểm tra định kỳ của ${equipmentCode}`,
     equipmentDialogTitle: 'Gán hạng mục kiểm tra định kỳ của thiết bị',
     equipmentDialogLead:
       'Hạng mục gán cho thiết bị này thắng hạng mục của dây chuyền trực thuộc. Xóa hết thì hạng mục của dây chuyền trực thuộc lại được áp dụng.',
@@ -259,6 +263,10 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
   inspectionItem: {
     tabLabel: 'Hạng mục kiểm tra định kỳ',
     paneTitle: 'Dữ liệu gốc hạng mục kiểm tra định kỳ',
+    detailTitle: 'Chi tiết hạng mục kiểm tra định kỳ',
+    factsLabel: 'Thông tin cơ bản của hạng mục kiểm tra định kỳ',
+    notSelected: 'Hãy chọn hạng mục kiểm tra định kỳ',
+    detailLoading: 'Đang tải thông tin hạng mục kiểm tra định kỳ',
     loading: 'Đang tải hạng mục kiểm tra định kỳ',
     emptyTitle: 'Không có hạng mục kiểm tra định kỳ nào được đăng ký',
     emptyDescription: 'Tạo hạng mục kiểm tra định kỳ thì gán được cho thiết bị / dây chuyền.',
@@ -271,7 +279,7 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     searchLabel: 'Tìm hạng mục kiểm tra định kỳ',
     searchPlaceholder: 'Mã hạng mục hoặc tên hạng mục',
     typeAll: 'Tất cả loại',
-    openLabel: (itemCode: string, itemName: string): string => `Sửa ${itemCode} ${itemName}`,
+    pickLabel: (itemCode: string, itemName: string): string => `Chọn ${itemCode} ${itemName}`,
     fields: {
       plant: 'Nhà máy',
       itemCode: 'Mã hạng mục',
@@ -285,6 +293,7 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
       inspectionPoint: 'Vị trí kiểm tra định kỳ',
       sequenceNo: 'Thứ tự hiển thị',
       isActive: 'Sử dụng',
+      assignmentCount: 'Nơi đã gán',
     },
     placeholders: {
       plant: 'Hãy chọn nhà máy',
@@ -311,6 +320,7 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     values: {
       requiredYes: 'Bắt buộc',
       requiredNo: 'Tùy chọn',
+      assignmentCount: (count: number): string => `${count} nơi`,
     },
   },
 };

@@ -23,6 +23,15 @@ type EquipmentGroupDetailResponse = components['schemas']['EquipmentGroupDetailR
 type Equipment = components['schemas']['Equipment'];
 type EquipmentDetailResponse = components['schemas']['EquipmentDetailResponse'];
 
+/** 목록 한 쪽 — 쪽 번호(1부터)와 쪽 크기. 조건을 바꾸면 첫 쪽으로 돌아간다. */
+export interface ListPaging {
+  page: number;
+  size: number;
+}
+
+/** 처음 쪽 — 품목 탭 쪽 크기 고르기(10 · 20 · 50)의 가운데. */
+export const FIRST_PAGE: ListPaging = { page: 1, size: 20 };
+
 export interface GroupListResponse {
   items: EquipmentGroup[];
   page: PageMeta;
@@ -40,7 +49,8 @@ const isListTruncated = (data: { items: unknown[]; page: PageMeta } | undefined)
 
 export const groupKeys = {
   all: ['equipment-groups'] as const,
-  list: (filters: GroupFilters) => ['equipment-groups', 'list', filters] as const,
+  list: (filters: GroupFilters, paging: ListPaging) =>
+    ['equipment-groups', 'list', filters, paging] as const,
   detail: (equipmentGroupId: number) => ['equipment-groups', 'detail', equipmentGroupId] as const,
 };
 
@@ -70,16 +80,17 @@ const plantIdQuery = (value: string): { plantId: number } | Record<string, never
  * ⛔ **`parentGroupId` 를 보내지 않는다.** 계약의 그 조건은 「하위 그룹만 본다」인데,
  * 화면은 계층 전체를 받아 스스로 접었다 편다 — 좁혀 받으면 상위가 빠져 계층이 성립하지 않는다.
  *
- * size는 보내지 않고 서버 기본값을 따른다. 잘림은 page.total로 드러내 안내한다.
+ * 쪽 나눔은 서버가 한다(품목 탭처럼 쪽 이동 · 사용자 지시 2026-12-11) — 상위가 다른 쪽에 있는 줄은 그 쪽에서 최상위로 선다.
  */
 export const useGroupList = (
   filters: GroupFilters,
+  paging: ListPaging,
   enabled = true,
 ): UseQueryResult<GroupListResponse> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: groupKeys.list(filters),
+    queryKey: groupKeys.list(filters, paging),
     enabled,
     queryFn: () =>
       runRequest(() =>
@@ -89,6 +100,8 @@ export const useGroupList = (
               ...(filters.q === '' ? {} : { q: filters.q }),
               ...plantIdQuery(filters.plantId),
               includeInactive: filters.includeInactive,
+              page: paging.page,
+              size: paging.size,
             },
           },
         }),
@@ -170,8 +183,9 @@ export interface EquipmentListResponse {
   page: PageMeta;
 }
 
-/** 설비 목록 한 번에 받는 수. */
+/** 설비 목록 한 번에 받는 수 — 쪽 이동이 없는 자리(생산라인의 설비 탭 · 설비 선택 창). */
 const EQUIPMENT_LIST_PAGE_SIZE = 200;
+const WHOLE_EQUIPMENT_LIST: ListPaging = { page: 1, size: EQUIPMENT_LIST_PAGE_SIZE };
 
 export const equipmentKeys = {
   all: ['equipments'] as const,
@@ -179,8 +193,12 @@ export const equipmentKeys = {
    * ⛔ **유형 조건도 열쇠에 든다.** 조건이 «조회 뒤에» 도착하는데(코드값 그룹을 따로 받는다)
    * 열쇠가 그것을 모르면 조건 없이 한 번 나간 결과가 그대로 굳는다 — 계측기가 섞인 채로.
    */
-  list: (plantId: string, filters: EquipmentFilters, typeCodes: readonly string[]) =>
-    ['equipments', 'list', plantId, filters, [...typeCodes]] as const,
+  list: (
+    plantId: string,
+    filters: EquipmentFilters,
+    typeCodes: readonly string[],
+    paging: ListPaging,
+  ) => ['equipments', 'list', plantId, filters, [...typeCodes], paging] as const,
   detail: (equipmentId: number) => ['equipments', 'detail', equipmentId] as const,
 };
 
@@ -252,11 +270,13 @@ export const useEquipmentList = (
   typeCodesLoaded: boolean,
   /** 설비 탭을 보고 있고 공장이 정해졌는가 */
   enabled: boolean,
+  /** 쪽 — 설비 탭만 넘긴다. 없으면 한 번에 200대 */
+  paging: ListPaging = WHOLE_EQUIPMENT_LIST,
 ): UseQueryResult<EquipmentListResponse> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: equipmentKeys.list(plantId, filters, equipmentTypeCodes),
+    queryKey: equipmentKeys.list(plantId, filters, equipmentTypeCodes, paging),
     /*
      * ⛔ **코드 목록을 받기 «전»에는 조회하지 않는다.** 먼저 조건 없이 나가면 계측기가 섞인
      * 목록이 잠깐 서고, 그것을 본 사용자는 이 화면을 「전체 설비 목록」으로 읽는다.
@@ -291,9 +311,9 @@ export const useEquipmentList = (
                */
               ...(filters.includeDisposed ? {} : { statusCode: IN_SERVICE_STATUS_CODE }),
               includeInactive: filters.includeInactive,
-              /* 공장 전체를 한 번에 본다 — 서버 기본 쪽수로는 금방 잘린다. 넘치면 잘림 안내가 표시된다. */
-              page: 1,
-              size: EQUIPMENT_LIST_PAGE_SIZE,
+              /* 설비 탭은 쪽 이동으로 넘긴다. 쪽 이동이 없는 자리는 한 번에 200대까지 받는다. */
+              page: paging.page,
+              size: paging.size,
             },
           },
         }),
@@ -437,8 +457,8 @@ export const useDepartmentOptions = (): DepartmentOptionsResult => {
 export const inspectionKeys = {
   all: ['equipment-inspection-items'] as const,
   master: (q: string) => ['equipment-inspection-items', 'master', q] as const,
-  masterList: (filters: InspectionItemFilters, plantId: string) =>
-    ['equipment-inspection-items', 'master-list', filters, plantId] as const,
+  masterList: (filters: InspectionItemFilters, plantId: string, paging: ListPaging) =>
+    ['equipment-inspection-items', 'master-list', filters, plantId, paging] as const,
   masterDetail: (equipmentInspectionItemId: number) =>
     ['equipment-inspection-items', 'master-detail', equipmentInspectionItemId] as const,
   groupAssignments: (equipmentGroupId: number) =>
@@ -545,12 +565,13 @@ export const useInspectionItemList = (
   filters: InspectionItemFilters,
   /** 이 뷰가 열려 있는가. ⛔ 보이지 않는 목록을 미리 부르지 않는다 */
   enabled: boolean,
-  plantId = '',
+  plantId: string,
+  paging: ListPaging,
 ): UseQueryResult<{ items: EquipmentInspectionItem[]; page: PageMeta }> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: inspectionKeys.masterList(filters, plantId),
+    queryKey: inspectionKeys.masterList(filters, plantId, paging),
     enabled,
     queryFn: () =>
       runRequest(() =>
@@ -563,6 +584,8 @@ export const useInspectionItemList = (
                 ? {}
                 : { inspectionTypeCode: filters.inspectionTypeCode }),
               includeInactive: filters.includeInactive,
+              page: paging.page,
+              size: paging.size,
             },
           },
         }),

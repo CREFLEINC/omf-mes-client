@@ -24,6 +24,8 @@ import {
   plantsResponse,
   processesResponse,
   statusCodeValues,
+  equipmentDetail,
+  equipmentItems,
   equipmentsResponse,
 } from './fixtures';
 import { EquipmentMasterScreen } from './screen';
@@ -140,6 +142,19 @@ const routes = (options: Options): StubRoute[] => [
   {
     match: (request) => isPath(request, '/mdm/equipments'),
     respond: () => jsonResponse(equipmentsResponse()),
+  },
+  /* 줄을 고르면 상세가 선다(2026-12-11) — 설비 상세를 받아야 상세의 「점검 항목」 탭이 그려진다. */
+  {
+    match: (request) =>
+      request.method === 'GET' &&
+      new URL(request.url).pathname.startsWith('/mdm/equipments/') &&
+      !new URL(request.url).pathname.endsWith('/inspection-items'),
+    respond: (request) => {
+      const found = equipmentItems.find((item) => item.equipmentId === idOf(request));
+      return found === undefined
+        ? jsonResponse({ message: '없는 설비' }, { status: 404 })
+        : jsonResponse(equipmentDetail(found), { headers: { ETag: '9' } });
+    },
   },
   {
     match: (request) => isPath(request, '/mdm/plants'),
@@ -449,14 +464,29 @@ describe('W-05-12 점검 항목 — 설비의 부여', () => {
     options: Options = {},
   ): Promise<void> => {
     renderEquipmentTab(options);
-    await user.click(await screen.findByRole('button', { name: ti.equipmentOpenLabel('EQ-01') }));
+    await user.click(await screen.findByRole('button', { name: 'EQ-01' }));
+    await user.click(await detailTab().findByRole('button', { name: ti.editAction }));
   };
 
-  it('줄마다 점검 항목을 여는 자리가 있다', async () => {
-    renderEquipmentTab();
+  /** 고른 설비 상세의 「점검 항목」 탭 — 부여 창은 여기 [+ 점검 항목]이 연다(품목 탭처럼 · 2026-12-11). */
+  const detailTab = () => within(screen.getByRole('tabpanel', { name: ti.equipmentPaneTitle }));
 
+  it('고른 설비의 상세에 점검 항목 탭이 서고 지금 도는 항목과 그 근거를 보인다', async () => {
+    const user = userEvent.setup();
+    renderEquipmentTab({
+      equipmentAssignments: {
+        assigned: [],
+        effective: [makeAssignment(inspectionItems[0] as never)],
+        resolvedFromLevelCode: 'EQUIPMENT_GROUP',
+        resolvedFromGroupId: 101,
+      },
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'EQ-01' }));
+
+    expect(await detailTab().findByText(/벨트 장력/)).toBeInTheDocument();
     expect(
-      await screen.findByRole('button', { name: ti.equipmentOpenLabel('EQ-01') }),
+      await detailTab().findByText(ti.resolution.group('GRP-A · GRP-A 그룹')),
     ).toBeInTheDocument();
   });
 

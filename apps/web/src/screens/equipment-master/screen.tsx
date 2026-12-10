@@ -1,4 +1,4 @@
-import { AlertBanner, EmptyState, SkeletonText, Tabs, useToast } from '@crefle/web-ui';
+import { AlertBanner, SkeletonText, Tabs, useToast } from '@crefle/web-ui';
 import { createIdempotencyKey, type ApiError, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -12,17 +12,25 @@ import { useApiClient } from '../../patterns/api-context';
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
 import { SaveErrorBanner, codeLockMessage, useMasterWrite } from '../../patterns/master';
 import { runRequest, toApiError } from '../../patterns/request';
-import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
+import { BoardFrame } from '../../patterns/board-frame';
 import {
   CODE_GROUPS,
   type CodeOption,
   defaultEquipmentFilters,
   groupDeactivateImpact,
   lineLocationLabel,
+  lookupLabel,
   selectableOptions,
+  statusLabel,
   toCodeLabels,
 } from './code-options';
 import { DeactivateConfirmDialog } from './deactivate-confirm-dialog';
+import {
+  DetailNotSelected,
+  EquipmentDetailHead,
+  InspectionItemDetailHead,
+  LineFacts,
+} from './detail-panes';
 import { DiscardConfirmDialog } from './discard-confirm-dialog';
 import { EquipmentFormDialog } from './equipment-form-dialog';
 import { EquipmentPickDialog } from './equipment-pick-dialog';
@@ -70,6 +78,8 @@ import {
   toInspectionItemUpdate,
 } from './mappers';
 import {
+  FIRST_PAGE,
+  type ListPaging,
   equipmentDetailPath,
   equipmentInspectionPath,
   equipmentKeys,
@@ -78,7 +88,6 @@ import {
   groupKeys,
   inspectionItemDetailPath,
   inspectionKeys,
-  isTruncated,
   useCodeValues,
   useEquipmentDetail,
   useEquipmentInspectionItems,
@@ -225,7 +234,21 @@ export const EquipmentMasterScreen = () => {
   const listSelectedGroupId = Number(searchParams.get('grp') ?? '') || null;
   const selectedGroupId = isCreateMode ? null : listSelectedGroupId;
 
-  const groupList = useGroupList({ ...filters, plantId: plant.plantId }, !plant.isChecking);
+  /*
+   * 세 목록의 쪽 — 품목 탭처럼 쪽 이동(사용자 지시 2026-12-11). 조건을 바꾸면 첫 쪽으로 돌아간다. 주소에는 싣지 않는다
+   * (툴·금형과 같다).
+   */
+  const [groupPaging, setGroupPaging] = useState<ListPaging>(FIRST_PAGE);
+  const [equipmentPaging, setEquipmentPaging] = useState<ListPaging>(FIRST_PAGE);
+  const [inspectionItemPaging, setInspectionItemPaging] = useState<ListPaging>(FIRST_PAGE);
+  const toFirstPage = (paging: ListPaging): ListPaging =>
+    paging.page === 1 ? paging : { ...paging, page: 1 };
+
+  const groupList = useGroupList(
+    { ...filters, plantId: plant.plantId },
+    groupPaging,
+    !plant.isChecking,
+  );
   const groupItems = useMemo(() => groupList.data?.items ?? [], [groupList.data]);
   const lookups = useLookupOptions();
   const departments = useDepartmentOptions();
@@ -250,6 +273,14 @@ export const EquipmentMasterScreen = () => {
     equipmentTypeCodes,
     equipmentTypeValues.data !== undefined,
     activeView === 'equipment' && !plant.isChecking,
+    equipmentPaging,
+  );
+  /** 설비 탭에서 고른 설비 — 오른쪽 상세가 그 설비를 보인다. */
+  const [selectedEquipmentId, setSelectedEquipmentId] = useState<number | null>(null);
+  const pickedEquipment = useEquipmentDetail(selectedEquipmentId);
+  /** 고른 설비의 점검 항목(적용 근거 포함) — 상세의 「점검 항목」 탭. 부여 창과 같은 조회라 열 때 다시 받지 않는다. */
+  const pickedEquipmentInspections = useEquipmentInspectionItems(
+    activeView === 'equipment' ? selectedEquipmentId : null,
   );
   /** 고른 생산라인에 속한 설비 — 생산라인 상세의 설비 탭. */
   const lineMembers = useEquipmentList(
@@ -286,15 +317,16 @@ export const EquipmentMasterScreen = () => {
     new Map(options.map((option) => [option.value, option.label]));
   const cycleLabels = labelMapOf(cycleOptions);
   /* 해석 근거가 가리키는 그룹의 이름 — 못 찾으면 층까지만 말한다(G-9). */
+  /* 생산라인 목록은 한 쪽뿐이라 공장의 생산라인 전부(설비 탭 선택지와 같은 조회)에서도 찾는다. */
   const groupLabels = useMemo(
     () =>
       new Map(
-        (groupList.data?.items ?? []).map((group) => [
+        [...groupItems, ...plantLines.groups].map((group) => [
           group.equipmentGroupId,
           `${group.groupCode} · ${group.groupName}`,
         ]),
       ),
-    [groupList.data],
+    [groupItems, plantLines.groups],
   );
   const inspectionTypeLabels = labelMapOf(toCodeLabels(inspectionTypeValues.data ?? []));
   const equipmentItems = equipmentList.data?.items ?? [];
@@ -531,7 +563,15 @@ export const EquipmentMasterScreen = () => {
     inspectionItemFilters,
     activeView === 'inspection-items' && !plant.isChecking,
     plant.plantId,
+    inspectionItemPaging,
   );
+  /** 점검 항목 탭에서 고른 항목 — 오른쪽 상세가 그 항목을 보인다. */
+  const [selectedInspectionItemId, setSelectedInspectionItemId] = useState<number | null>(null);
+  const pickedInspectionItem = useInspectionItemDetail(selectedInspectionItemId);
+  const applyInspectionItemFilters = (next: InspectionItemFilters): void => {
+    setInspectionItemFilters(next);
+    setInspectionItemPaging(toFirstPage);
+  };
   const editingItemId =
     inspectionItemDialog?.mode === 'edit' ? inspectionItemDialog.equipmentInspectionItemId : null;
   const inspectionItemDetail = useInspectionItemDetail(editingItemId);
@@ -592,7 +632,9 @@ export const EquipmentMasterScreen = () => {
     etagPath: editingItemId === null ? null : inspectionItemDetailPath(editingItemId),
     invalidateKeys: [inspectionKeys.all],
     knownFields: INSPECTION_ITEM_FIELDS,
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      /* 새로 만든 항목은 곧바로 골라 상세에 세운다 — 무엇이 생겼는지 바로 보인다. */
+      if (editingItemId === null) setSelectedInspectionItemId(saved.equipmentInspectionItemId);
       setInspectionItemDialog(null);
       setInspectionItemErrors({});
       toast.show({
@@ -922,8 +964,10 @@ export const EquipmentMasterScreen = () => {
         : null,
     invalidateKeys: equipmentWriteKeys,
     knownFields: EQUIPMENT_FORM_FIELDS,
-    onSuccess: () => {
+    onSuccess: (saved) => {
       markGroupsStaleWhileEditing();
+      /* 새로 등록한 설비는 곧바로 골라 상세에 세운다. */
+      if (equipmentDialog?.mode === 'create') setSelectedEquipmentId(saved.equipmentId);
       setEquipmentDialog(null);
       setEquipmentFieldErrors({});
       toast.show({
@@ -1118,11 +1162,19 @@ export const EquipmentMasterScreen = () => {
 
   /* 사업부를 바꾸면 다른 공장의 그룹 선택을 푼다 — 고치던 값이 있으면 그대로 둔다. */
   useOnMasterDataPlantChange(plant, () => {
-    if (!isDirty) updateParams({ grp: null, plant: null, eqline: null });
+    setSelectedEquipmentId(null);
+    setSelectedInspectionItemId(null);
+    setEquipmentPaging(toFirstPage);
+    setInspectionItemPaging(toFirstPage);
+    if (!isDirty) {
+      setGroupPaging(toFirstPage);
+      updateParams({ grp: null, plant: null, eqline: null });
+    }
   });
 
   // 조회 조건은 화면 상태가 아니라 URL이 소유한다 — 새로고침·뒤로가기·공유가 같은 결과를 낸다.
   const handleApplyFilters = (next: GroupFilters) => {
+    setGroupPaging(toFirstPage);
     updateParams({
       q: next.q === '' ? null : next.q,
       plant: next.plantId === '' ? null : next.plantId,
@@ -1257,6 +1309,7 @@ export const EquipmentMasterScreen = () => {
   };
 
   const handleApplyEquipmentFilters = (next: EquipmentFilters) => {
+    setEquipmentPaging(toFirstPage);
     updateParams({
       eq: next.q === '' ? null : next.q,
       eqtype: next.equipmentTypeCode === '' ? null : next.equipmentTypeCode,
@@ -1362,37 +1415,45 @@ export const EquipmentMasterScreen = () => {
   const renderDetailPane = () => {
     /* 등록은 팝업(`GroupFormDialog`)이 맡는다 — 그동안 상세 자리는 고른 그룹이 없는 모습이다. */
     if (selectedGroupId === null) {
-      return (
-        <div className="pane equipment-master-pane equipment-master-detail-pane">
-          <h2 className="pane-title">{t.panes.groupDetail}</h2>
-          <EmptyState size="sm" title={t.empty.groupNotSelected} />
-        </div>
-      );
+      return <DetailNotSelected title={t.empty.groupNotSelected} />;
     }
 
     if (detail.isError) {
       return (
-        <div className="pane equipment-master-pane equipment-master-detail-pane">
-          <h2 className="pane-title">{t.panes.groupDetail}</h2>
-          <LoadErrorBanner error={toApiError(detail.error)} onRetry={() => void detail.refetch()} />
-        </div>
+        <LoadErrorBanner error={toApiError(detail.error)} onRetry={() => void detail.refetch()} />
       );
     }
 
     if (detail.data === undefined || formState === null) {
       return (
-        <div className="pane equipment-master-pane equipment-master-detail-pane">
-          <h2 className="pane-title">{t.panes.groupDetail}</h2>
-          <div role="status" aria-label={t.loading.groupDetail}>
-            <SkeletonText lines={5} />
-          </div>
+        <div role="status" aria-label={t.loading.groupDetail}>
+          <SkeletonText lines={5} />
         </div>
       );
     }
 
+    const group = detail.data.equipmentGroup;
+    const parentGroup =
+      group.parentGroupId === null || group.parentGroupId === undefined
+        ? null
+        : (groupOptions.groups.find((each) => each.equipmentGroupId === group.parentGroupId) ??
+          null);
+
+    /* 품목 탭과 같은 짜임 — 위 격자 표(기본 정보), 아래 탭(사용자 지시 2026-12-11). 상세 제목은 두지 않는다. */
     return (
-      <div className="pane equipment-master-pane equipment-master-detail-pane">
-        <h2 className="pane-title">{t.panes.groupDetail}</h2>
+      <div className="equipment-master-detail equipment-master-detail-pane">
+        <LineFacts
+          group={group}
+          plantName={lookupLabel(lookups.sources.plants, String(group.plantId))}
+          parentName={
+            parentGroup === null
+              ? group.parentGroupId === null || group.parentGroupId === undefined
+                ? null
+                : messages.common.reference.empty
+              : parentGroup.groupName
+          }
+          memberCount={detail.data.memberEquipmentCount}
+        />
         <Tabs
           aria-label={t.title}
           value={activeTab}
@@ -1463,7 +1524,6 @@ export const EquipmentMasterScreen = () => {
   };
 
   const listPage = groupList.data?.page;
-  const listTruncated = listPage !== undefined && isTruncated(listPage, groupItems.length);
   /* 설비 그룹 목록 — 조회 줄과 목록을 따로 받아 통일 배치의 조회 상자 · 목록 상자에 세운다(#350). */
   const groupPane = useGroupListPane({
     rows: groupRows,
@@ -1476,13 +1536,14 @@ export const EquipmentMasterScreen = () => {
     expandedIds,
     onToggleExpand: handleToggleExpand,
     selectedGroupId: listSelectedGroupId,
-    /* 고른 줄을 다시 누르면 고르기를 푼다(사용자 지시 2026-11-24) — 고치던 것이 있으면 같은 확인을 지난다. */
     onSelect: (equipmentGroupId) =>
-      navigateWithDraftGuard({
-        grp: equipmentGroupId === selectedGroupId ? null : String(equipmentGroupId),
-        mode: null,
-      }),
+      navigateWithDraftGuard({ grp: String(equipmentGroupId), mode: null }),
+    /* 고른 줄을 다시 누르면 고르기를 푼다(사용자 지시 2026-11-24) — 고치던 것이 있으면 같은 확인을 지난다. */
+    onUnselect: () => navigateWithDraftGuard({ grp: null, mode: null }),
     onAddGroup: handleAddGroup,
+    pageMeta: groupList.data !== undefined && !groupList.isError ? groupList.data.page : null,
+    onChangePage: (page) => setGroupPaging((current) => ({ ...current, page })),
+    onChangePageSize: (size) => setGroupPaging({ page: 1, size }),
     loadError: groupList.isError ? (
       <LoadErrorBanner
         error={toApiError(groupList.error)}
@@ -1495,10 +1556,18 @@ export const EquipmentMasterScreen = () => {
     items: inspectionItemList.data?.items ?? [],
     isLoading: inspectionItemList.isPending,
     appliedFilters: inspectionItemFilters,
-    onApplyFilters: setInspectionItemFilters,
+    onApplyFilters: applyInspectionItemFilters,
     typeOptions: inspectionTypeOptions,
     methodOptions: judgmentMethodOptions,
-    onEdit: openInspectionItemEdit,
+    selectedId: selectedInspectionItemId,
+    onSelect: (item) => setSelectedInspectionItemId(item.equipmentInspectionItemId),
+    onUnselect: () => setSelectedInspectionItemId(null),
+    pageMeta:
+      inspectionItemList.data !== undefined && !inspectionItemList.isError
+        ? inspectionItemList.data.page
+        : null,
+    onChangePage: (page) => setInspectionItemPaging((current) => ({ ...current, page })),
+    onChangePageSize: (size) => setInspectionItemPaging({ page: 1, size }),
     loadError: inspectionItemList.isError ? (
       <LoadErrorBanner
         error={toApiError(inspectionItemList.error)}
@@ -1507,46 +1576,44 @@ export const EquipmentMasterScreen = () => {
     ) : null,
   });
 
+  /** 막대 이름 · 접기 단추 이름 — 다른 목록 · 상세 화면과 같은 말. */
+  const splitterLabels = {
+    label: messages.common.inspectionHub.splitter,
+    collapseLabel: messages.common.inspectionHub.listCollapse,
+    expandLabel: messages.common.inspectionHub.listExpand,
+  };
+
   /**
-   * 자산 뷰 — 설비 그룹과 설비. 조회 조건 · 목록 · 상세 통일 배치(#350).
+   * 생산라인 뷰 — 품목 탭과 같은 짜임(사용자 지시 2026-12-11): 위 조회 조건, 왼쪽 목록(쪽 이동) | 오른쪽 상세(격자 표 + 탭).
    *
    * ⭐ **점검 항목 마스터와 «나란히» 선다**(스펙 §5-1-1). 마스터는 그룹에 매이지 않으므로
    * 그룹을 고른 뒤의 안쪽 탭이 아니라 화면 수준에서 갈린다 — 안쪽에 두면 「이 그룹의 점검
    * 항목」으로 읽히고, 그것은 부여지 마스터가 아니다.
    */
   const renderAssetsView = () => (
-    <ListDetailWorkspace
-      storageKey="omf-mes:equipment-master"
-      visible={activeView === 'assets'}
-      filter={{ label: messages.common.paneList.filter, content: groupPane.filter }}
+    <BoardFrame
+      splitKey="omf-mes:equipment-master:lines:split"
+      initialRatio={0.4}
+      splitter={splitterLabels}
+      above={{
+        label: messages.common.paneList.filter,
+        content: <div className="pane po-board-filter">{groupPane.filter}</div>,
+      }}
       list={{
         label: t.panes.groupList,
-        title: t.panes.groupList,
         count: listPage?.total,
         /* 새 줄 추가는 목록 제목 줄 맨 오른쪽 「+ 대상」(사용자 결정 2026-12-05). */
-        add: <ListAddButton label={t.actions.addGroupTarget} onClick={handleAddGroup} />,
-        content: (
-          <>
-            {/*
-             * 목록이 잘렸다는 사실을 감추지 않는다. 페이지 이동 컨트롤은 아직 없으므로
-             * 조건을 좁히는 것이 사용자가 할 수 있는 조치다.
-             */}
-            {listTruncated && listPage !== undefined && (
-              <AlertBanner variant="warning">
-                {t.listTruncated(groupItems.length, listPage.total)}
-              </AlertBanner>
-            )}
-            {groupPane.list}
-          </>
-        ),
+        action: <ListAddButton label={t.actions.addGroupTarget} onClick={handleAddGroup} />,
+        content: groupPane.list,
       }}
-      detail={{ label: t.panes.groupDetail, content: renderDetailPane(), bare: true }}
+      detail={{
+        label: t.panes.groupDetail,
+        content: renderDetailPane(),
+        openKey: selectedGroupId === null ? null : String(selectedGroupId),
+      }}
     />
   );
 
-  const equipmentPage = equipmentList.data?.page;
-  const equipmentTruncated =
-    equipmentPage !== undefined && isTruncated(equipmentPage, equipmentItems.length);
   const equipmentPane = useEquipmentListPane({
     items: equipmentItems,
     /* 유형 목록을 기다리는 동안도 「불러오는 중」이다 — 조건이 그것을 기다린다. */
@@ -1555,8 +1622,13 @@ export const EquipmentMasterScreen = () => {
     onApplyFilters: handleApplyEquipmentFilters,
     statusOptions,
     onAdd: openEquipmentCreate,
-    onEdit: openEquipmentEdit,
-    onOpenInspection: openEquipmentInspection,
+    selectedId: selectedEquipmentId,
+    onSelect: (equipment) => setSelectedEquipmentId(equipment.equipmentId),
+    onUnselect: () => setSelectedEquipmentId(null),
+    pageMeta:
+      equipmentList.data !== undefined && !equipmentList.isError ? equipmentList.data.page : null,
+    onChangePage: (page) => setEquipmentPaging((current) => ({ ...current, page })),
+    onChangePageSize: (size) => setEquipmentPaging({ page: 1, size }),
     typeOptions: equipmentTypeOptions,
     lineOptions: plantLineOptions,
     /*
@@ -1577,77 +1649,203 @@ export const EquipmentMasterScreen = () => {
     ) : null,
   });
 
+  /** 이름을 모르는 코드는 지어내지 않고 그대로 쓴다(G-9). */
+  const optionLabel = (options: readonly CodeOption[], code: string): string =>
+    options.find((option) => option.value === code)?.label ?? code;
+
+  /** 설비 상세 — 위 [수정] + 격자 표, 아래 「점검 항목」 탭(품목 탭처럼). */
+  const renderEquipmentDetail = () => {
+    if (selectedEquipmentId === null) {
+      return <DetailNotSelected title={t.empty.equipmentNotSelected} />;
+    }
+    if (pickedEquipment.isError) {
+      return (
+        <LoadErrorBanner
+          error={toApiError(pickedEquipment.error)}
+          onRetry={() => void pickedEquipment.refetch()}
+        />
+      );
+    }
+    if (pickedEquipment.data === undefined) {
+      return (
+        <div role="status" aria-label={t.loading.equipmentDetail}>
+          <SkeletonText lines={4} />
+        </div>
+      );
+    }
+
+    const equipment = pickedEquipment.data.equipment;
+    const lineId = equipment.productionLineId;
+    const processId = equipment.processId;
+    const inspections = pickedEquipmentInspections.data;
+    const isNone = inspections !== undefined && inspections.resolvedFromLevelCode === 'NONE';
+
+    return (
+      <div className="equipment-master-detail">
+        <EquipmentDetailHead
+          equipment={equipment}
+          typeLabel={optionLabel(equipmentTypeOptions, equipment.equipmentTypeCode)}
+          lineLabel={
+            lineId === null || lineId === undefined
+              ? t.equipmentForm.groupNone
+              : optionLabel(plantLineOptions, String(lineId))
+          }
+          processLabel={
+            processId === null || processId === undefined
+              ? t.equipmentForm.processNone
+              : lookupLabel(lookups.sources.processes, String(processId))
+          }
+          statusLabel={statusLabel(equipment.statusCode, statusOptions)}
+          onEdit={() => openEquipmentEdit(equipment)}
+        />
+        <Tabs
+          aria-label={t.panes.equipmentDetail}
+          value="inspection"
+          onChange={() => undefined}
+          items={[
+            {
+              value: 'inspection',
+              label: t.inspection.equipmentPaneTitle,
+              content:
+                (
+                  /*
+                   * 지금 도는 항목(effective)과 어디서 왔는지를 보인다. [+ 점검 항목]은 이 설비 «자신의» 부여 창을 연다 —
+                   * 설비 상세와 다른 자원이라 수정 창과 따로 연다.
+                   */
+                  <InspectionItemsPane
+                    assignments={inspections?.effective ?? []}
+                    isLoading={pickedEquipmentInspections.isPending}
+                    cycleLabels={cycleLabels}
+                    typeLabels={inspectionTypeLabels}
+                    canEdit={inspections !== undefined}
+                    note={
+                      inspections === undefined || isNone
+                        ? undefined
+                        : resolutionText(inspections, groupLabels)
+                    }
+                    emptyDescription={t.inspection.resolution.none}
+                    onEdit={() => openEquipmentInspection(equipment)}
+                    loadError={
+                      pickedEquipmentInspections.isError ? (
+                        <LoadErrorBanner
+                          error={toApiError(pickedEquipmentInspections.error)}
+                          onRetry={() => void pickedEquipmentInspections.refetch()}
+                        />
+                      ) : null
+                    }
+                  />
+                ),
+            },
+          ]}
+        />
+      </div>
+    );
+  };
+
   /**
-   * 설비 뷰 — 조회 조건 상자 + 목록 상자(#350). 생산라인을 고르지 않아도 공장의 설비를 보고 등록한다.
-   * 등록 · 수정은 창(`EquipmentFormDialog`)이 맡아 상세 상자는 두지 않는다(점검 항목 뷰와 같다).
+   * 설비 뷰 — 품목 탭과 같은 짜임(사용자 지시 2026-12-11). 생산라인을 고르지 않아도 공장의 설비를 보고 등록한다.
+   * 등록 · 수정은 창(`EquipmentFormDialog`)이 맡는다 — 등록은 목록 제목 줄 「+ 설비」, 수정은 상세 위 [수정].
    */
   const renderEquipmentView = () => (
-    <section className="list-detail-workspace" aria-label={t.views.equipment}>
-      <section
-        className="pane po-board-filter list-detail-filter"
-        aria-label={messages.common.paneList.filter}
-      >
-        {equipmentPane.filter}
-      </section>
-      <section
-        className="pane equipment-master-pane equipment-master-equipment-pane"
-        aria-label={t.panes.equipmentList}
-      >
-        <div className="po-board-list-head">
-          <h2 className="pane-title">{t.panes.equipmentList}</h2>
-          {equipmentList.data !== undefined && !equipmentList.isError && (
-            <span className="po-board-list-count" aria-live="polite">
-              {messages.common.paneList.count(equipmentList.data.page.total)}
-            </span>
-          )}
-          <div className="po-board-list-action">
+    /* 뷰 이름을 붙이는 껍데기 — 상자를 그리지 않는다(display: contents). */
+    <section className="equipment-master-view" aria-label={t.views.equipment}>
+      <BoardFrame
+        splitKey="omf-mes:equipment-master:equipment:split"
+        initialRatio={0.5}
+        splitter={splitterLabels}
+        above={{
+          label: messages.common.paneList.filter,
+          content: <div className="pane po-board-filter">{equipmentPane.filter}</div>,
+        }}
+        list={{
+          label: t.panes.equipmentList,
+          /* 건수는 서버가 센 전체다 — 불러오는 중 · 실패일 때는 셀 수 없으니 세우지 않는다. */
+          count:
+            equipmentList.data !== undefined && !equipmentList.isError
+              ? equipmentList.data.page.total
+              : undefined,
+          action: (
             <ListAddButton label={t.actions.addEquipmentTarget} onClick={openEquipmentCreate} />
-          </div>
-        </div>
-        {/* 잘렸다는 사실을 감추지 않는다 — 조건을 좁히는 것이 사용자가 할 수 있는 조치다. */}
-        {equipmentTruncated && equipmentPage !== undefined && (
-          <AlertBanner variant="warning">
-            {t.equipmentListTruncated(equipmentItems.length, equipmentPage.total)}
-          </AlertBanner>
-        )}
-        {equipmentPane.list}
-      </section>
+          ),
+          content: equipmentPane.list,
+        }}
+        detail={{
+          label: t.panes.equipmentDetail,
+          content: renderEquipmentDetail(),
+          openKey: selectedEquipmentId === null ? null : String(selectedEquipmentId),
+        }}
+      />
     </section>
   );
 
-  /**
-   * 점검 항목 마스터 뷰 — 조회 조건 상자 + 목록 상자(#350).
-   *
-   * 상세 상자는 두지 않는다 — 항목의 등록 · 수정은 창(`InspectionItemDialog`)에서 하고, 이 뷰에는
-   * 고른 줄을 붙잡아 두는 상태가 없다. 창을 상세 상자로 옮기면 여닫기 · 저장 흐름이 바뀐다.
-   */
-  const renderInspectionItemsView = () => (
-    <div className="list-detail-workspace">
-      <section
-        className="pane po-board-filter list-detail-filter"
-        aria-label={messages.common.paneList.filter}
-      >
-        {inspectionItemPane.filter}
-      </section>
-      <section
-        className="pane equipment-master-pane equipment-master-inspection-master-pane"
-        aria-label={t.inspectionItem.paneTitle}
-      >
-        <div className="po-board-list-head">
-          <h2 className="pane-title">{t.inspectionItem.paneTitle}</h2>
-          {/* 건수는 서버가 센 전체다 — 불러오는 중 · 실패일 때는 셀 수 없으니 세우지 않는다(툴 목록과 같다). */}
-          {inspectionItemList.data !== undefined && !inspectionItemList.isError && (
-            <span className="po-board-list-count" aria-live="polite">
-              {messages.common.paneList.count(inspectionItemList.data.page.total)}
-            </span>
-          )}
-          <div className="po-board-list-action">
-            <ListAddButton label={t.inspectionItem.addTarget} onClick={openInspectionItemCreate} />
-          </div>
+  /** 점검 항목 상세 — 위 [수정] + 격자 표. 등록 · 수정은 창(`InspectionItemDialog`)이 맡는다. */
+  const renderInspectionItemDetail = () => {
+    if (selectedInspectionItemId === null) {
+      return <DetailNotSelected title={t.inspectionItem.notSelected} />;
+    }
+    if (pickedInspectionItem.isError) {
+      return (
+        <LoadErrorBanner
+          error={toApiError(pickedInspectionItem.error)}
+          onRetry={() => void pickedInspectionItem.refetch()}
+        />
+      );
+    }
+    if (pickedInspectionItem.data === undefined) {
+      return (
+        <div role="status" aria-label={t.inspectionItem.detailLoading}>
+          <SkeletonText lines={4} />
         </div>
-        {inspectionItemPane.list}
-      </section>
-    </div>
+      );
+    }
+
+    const item = pickedInspectionItem.data.equipmentInspectionItem;
+    const uomId = item.uomId;
+
+    return (
+      <InspectionItemDetailHead
+        item={item}
+        plantName={lookupLabel(lookups.sources.plants, String(item.plantId))}
+        typeLabel={optionLabel(inspectionTypeOptions, item.inspectionTypeCode)}
+        methodLabel={optionLabel(judgmentMethodOptions, item.judgmentMethodCode)}
+        uomLabel={
+          uomId === null || uomId === undefined
+            ? messages.common.reference.empty
+            : lookupLabel(uomSource, String(uomId))
+        }
+        assignmentCount={pickedInspectionItem.data.assignmentCount}
+        onEdit={() => openInspectionItemEdit(item)}
+      />
+    );
+  };
+
+  /** 점검 항목 마스터 뷰 — 품목 탭과 같은 짜임(사용자 지시 2026-12-11). 등록은 목록 제목 줄 「+ 점검 항목」. */
+  const renderInspectionItemsView = () => (
+    <BoardFrame
+      splitKey="omf-mes:equipment-master:inspection-items:split"
+      initialRatio={0.5}
+      splitter={splitterLabels}
+      above={{
+        label: messages.common.paneList.filter,
+        content: <div className="pane po-board-filter">{inspectionItemPane.filter}</div>,
+      }}
+      list={{
+        label: t.inspectionItem.paneTitle,
+        count:
+          inspectionItemList.data !== undefined && !inspectionItemList.isError
+            ? inspectionItemList.data.page.total
+            : undefined,
+        action: (
+          <ListAddButton label={t.inspectionItem.addTarget} onClick={openInspectionItemCreate} />
+        ),
+        content: inspectionItemPane.list,
+      }}
+      detail={{
+        label: t.inspectionItem.detailTitle,
+        content: renderInspectionItemDetail(),
+        openKey: selectedInspectionItemId === null ? null : String(selectedInspectionItemId),
+      }}
+    />
   );
 
   return (
@@ -1662,24 +1860,23 @@ export const EquipmentMasterScreen = () => {
         onChange={(value) => updateParams({ view: value === 'assets' ? null : value })}
         items={[
           /*
-           * 자산 뷰는 점검 항목 탭을 보는 동안에도 내리지 않는다 — 적어 두고 아직 조회하지 않은 설비 검색어 · 목록
-           * 스크롤이 탭을 오가도 남는다. 다만 그동안은 배치 단추를 탭 줄에서 내려 점검 항목 뷰의 것으로 읽히지 않게
-           * 한다(`visible` · #350 리뷰).
+           * 보는 탭만 그린다 — 화면 틀(BoardFrame)이 그릴 때 창 바닥까지의 높이를 재므로, 감춘 탭에서 미리 그리면 높이가 0 으로
+           * 잡힌다. 고치던 생산라인 값 · 고른 줄은 화면이 들고 있어 탭을 오가도 남는다.
            */
           {
             value: 'assets',
             label: t.views.assets,
-            content: renderAssetsView(),
+            content: activeView === 'assets' ? renderAssetsView() : null,
           },
           {
             value: 'equipment',
             label: t.views.equipment,
-            content: renderEquipmentView(),
+            content: activeView === 'equipment' ? renderEquipmentView() : null,
           },
           {
             value: 'inspection-items',
             label: t.inspectionItem.tabLabel,
-            content: renderInspectionItemsView(),
+            content: activeView === 'inspection-items' ? renderInspectionItemsView() : null,
           },
         ]}
       />

@@ -59,7 +59,8 @@ const routes = (options: Options): StubRoute[] => [
     respond: () =>
       jsonResponse(
         {
-          equipmentInspectionItem: inspectionItems[0],
+          /* 목록에 준 항목이 있으면 그것이 상세다 — 수정 창은 상세 값으로 열린다. */
+          equipmentInspectionItem: options.items?.[0] ?? inspectionItems[0],
           editability: {
             codeEditable: options.codeEditable ?? true,
             reason: options.codeEditable === false ? 'REFERENCED' : 'EDITABLE',
@@ -356,10 +357,29 @@ describe('W-05-12 점검 항목 마스터 — 고친다', () => {
     renderAt(options);
     await user.click(
       await within(await pane()).findByRole('button', {
-        name: ti.openLabel('INS-01', '벨트 장력'),
+        name: ti.pickLabel('INS-01', '벨트 장력'),
       }),
     );
+    /* 줄을 고르면 상세가 서고, 수정 창은 상세 [수정]이 연다(품목 탭처럼 · 2026-12-11). */
+    await user.click(await screen.findByRole('button', { name: t.detail.edit }));
   };
+
+  /* 품목 탭처럼 줄을 고르면 오른쪽 상세에 격자 표가 선다(사용자 지시 2026-12-11). */
+  it('줄을 고르면 상세 격자 표에 항목 값과 부여된 곳 수가 선다', async () => {
+    const user = userEvent.setup();
+    renderAt({ assignmentCount: 3 });
+
+    await user.click(
+      await within(await pane()).findByRole('button', {
+        name: ti.pickLabel('INS-01', '벨트 장력'),
+      }),
+    );
+
+    const facts = within(await screen.findByLabelText(ti.factsLabel));
+    expect(facts.getByText('INS-01')).toBeInTheDocument();
+    expect(facts.getByText(ti.values.assignmentCount(3))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.detail.edit })).toBeInTheDocument();
+  });
 
   it('수정 창이 지금 값으로 열린다', async () => {
     const user = userEvent.setup();
@@ -418,9 +438,11 @@ describe('W-05-12 점검 항목 마스터 — 고친다', () => {
     });
     await user.click(
       await within(await pane()).findByRole('button', {
-        name: ti.openLabel('INS-01', '벨트 장력'),
+        name: ti.pickLabel('INS-01', '벨트 장력'),
       }),
     );
+    /* 줄을 고르면 상세가 서고, 수정 창은 상세 [수정]이 연다(품목 탭처럼 · 2026-12-11). */
+    await user.click(await screen.findByRole('button', { name: t.detail.edit }));
 
     const uom = within(dialog()).getByRole('combobox', { name: /측정 단위/ });
     expect(uom).toHaveTextContent(messages.common.reference.unknown);

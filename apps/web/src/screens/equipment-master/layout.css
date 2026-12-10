@@ -1,8 +1,26 @@
 /*
- * 설비·설비그룹 마스터 — 조회 조건 · 목록 · 상세 통일 배치(#350).
- * 상세는 상자를 씌우지 않은 자리(`bare`)에 화면의 상세 상자가 그대로 서므로, 그 상자가 아래 끝까지 차게 한다.
+ * 생산라인 관리 — 세 탭 모두 품목 탭과 같은 짜임(사용자 지시 2026-12-11): 위 조회 조건, 왼쪽 목록(쪽 이동) | 오른쪽 상세.
+ * 상세는 위 격자 표(생산라인은 그 아래 탭, 설비는 [수정] + 격자 표 + 「점검 항목」 탭, 점검 항목은 [수정] + 격자 표).
  */
-.list-detail-detail.is-bare > .equipment-master-detail-pane {
-  flex: 1 1 auto;
-  min-height: 0;
+.equipment-master-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.equipment-master-detail-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* 탭 줄은 격자 표 아래 간격(gap)만 — 옛 상세 제목 밑에서 당겨 올리던 값은 쓰지 않는다. */
+.equipment-master-detail > [role='tablist'] {
+  margin-top: 0;
+}
+
+/* 뷰 이름만 붙이는 껍데기 — 화면 틀(BoardFrame)의 상자들이 탭 내용 바로 아래 있는 것처럼 선다. */
+.equipment-master-view {
+  display: contents;
 }
