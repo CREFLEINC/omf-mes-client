@@ -566,7 +566,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
         materialValue: (code: string, name: string, shortage: string): string =>
           `${code} ${name} · Thiếu ${shortage}`,
         lotPlaceholder: 'Quét hoặc nhập số LOT vật tư',
-        lotHint: 'Quét hoặc nhập số LOT. Chỉ LOT cùng vật tư.',
+        lotHint: 'Chỉ nhận LOT cùng vật tư.',
         lotFind: 'Kiểm tra LOT',
         lotNotFound: 'Không có LOT với số này.',
         lotLookupFailed: 'Không kiểm tra được LOT. Hãy thử lại.',
