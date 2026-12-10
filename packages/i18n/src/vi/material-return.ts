@@ -31,6 +31,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     byWorkOrderChip: 'Tìm theo W/O',
     qtyLabel: 'Số lượng trả',
     returnableHint: (qty: string) => `Có thể trả ${qty}`,
+    leftHint: (qty: string) => `Còn lại ${qty}`,
     qtyOver: (qty: string) => `Số lượng trả phải không quá ${qty}.`,
     qtyInteger: 'Đơn vị này không nhập số lẻ.',
     noLine: 'Chọn một LOT trong danh sách để nhập số lượng.',

@@ -18,7 +18,7 @@ import {
 } from '../../patterns/pop-uniform';
 import { PuSearchBox } from '../../patterns/pop-uniform/search-box';
 import { toApiError } from '../../patterns/request';
-import { lineOf, type ReturnLine } from './lines';
+import { lineOf, qtyHintOf, type ReturnLine } from './lines';
 import {
   useReturnLookup,
   useReturnWorkOrderLots,
@@ -240,8 +240,13 @@ export const FindByWorkOrderDialog = ({
                       <span className="pu-unit">{lot.uom.uomCode}</span>
                     </div>
                   </PuField>
+                  {/* 남은 양은 안내로만 — 칸은 비워 둔다(서버 #1361 · 사용자 결정 2026-12-10 나안). #1361 전 응답이면 감춘다. */}
                   <span className="pmr-hint">
-                    {words().pop.returnableHint(formatBaseQty(lot.returnableQty, lot.uom.uomCode))}
+                    {qtyHintOf(
+                      (lot.suggestedQty as number | undefined) ?? null,
+                      lot.returnableQty,
+                      lot.uom.uomCode,
+                    )}
                   </span>
                   {qtyProblem === null ? null : (
                     <PuNote tone="bad">

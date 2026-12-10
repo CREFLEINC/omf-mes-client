@@ -42,6 +42,7 @@ import {
   destinationOf,
   lineIndexOfField,
   lineOf,
+  qtyHintOf,
   qtyProblemOf,
   removeLine,
   totalsOf,
@@ -418,8 +419,9 @@ const ReturnWork = () => {
                     <span className="pu-unit">{current.uomCode}</span>
                   </div>
                 </PuField>
+                {/* 남은 양은 안내로만 — 칸은 비워 둔다(「확인 2」 · 서버 #1361 · 사용자 결정 2026-12-10 나안). */}
                 <span className="pmr-hint">
-                  {t.returnableHint(formatBaseQty(current.returnableQty, current.uomCode))}
+                  {qtyHintOf(current.suggestedQty, current.returnableQty, current.uomCode)}
                 </span>
                 {currentProblem === null ? null : (
                   <PuNote tone="bad">
