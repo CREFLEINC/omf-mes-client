@@ -124,7 +124,8 @@ export const workOrderClose = {
       `${String(count)}건은 작업 중이거나 확인하지 못해 이번 마감에서 빠집니다.`,
     nothing: '마감할 수 있는 작업지시가 없습니다.',
     cancel: '취소',
-    running: (done: number, total: number): string => `마감하는 중 (${String(done)}/${String(total)})`,
+    running: (done: number, total: number): string =>
+      `마감하는 중 (${String(done)}/${String(total)})`,
     resultTitle: '마감 결과',
     resultDone: '마감 완료',
     resultFailed: '마감 못 함',
@@ -466,6 +467,8 @@ export const workOrderClose = {
       MATCH: '일치',
       SURPLUS: (qty: string): string => `남음 ${qty}`,
       SHORTAGE: (qty: string): string => `모자람 ${qty}`,
+      /* 모자라지만 허용량(기대의 10%) 안 — 최종 마감을 막지 않는다(사용자 결정 2026-12-10). */
+      SHORTAGE_WITHIN_TOLERANCE: (qty: string): string => `허용 범위 안 · 모자람 ${qty}`,
       UOM_UNCONVERTIBLE: '환산 불가',
       NOT_RECONCILED: '반제품 · 대조 안 함 (자재 투입 스캔 기준)', // ui-check-ignore: C-13 승인 시안 문구(020 mockups ② · 018 시안 ② 이름 바꿈)
     },
