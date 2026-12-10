@@ -1517,6 +1517,12 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     await screen.findByRole('tree', { name: messages.putaway.direct.designatedLabel });
   };
 
+  /* 위치를 스캔하고 확인 단추를 한 번 누른다(사용자 지시 2026-12-10 — 지정 위치도 곧바로 기록하지 않는다). */
+  const putAt = async (code: string, confirm = '이 위치에 적치') => {
+    scan(code);
+    await userEvent.setup().click(await screen.findByRole('button', { name: confirm }));
+  };
+
   /** 입하 LOT 상세 — 표의 진척(적치 완료 / 자재 관리 LOT)과 수량을 여기서 읽는다. */
   const inboundLotRoute = (
     inboundLotId: number,
@@ -1652,49 +1658,184 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     expect(asked).toEqual([PENDING_NO]);
   });
 
-  /* 아무 LOT 이나 열면 손에 든 것과 다른 LOT 이 그 위치에 기록된다 — 손에 든 라벨과 같은 LOT 을 고른다. */
-  it('그 줄의 LOT 이 여럿이면 고르는 시트를 띄우고, 선택한 LOT 을 연다', async () => {
+  /** 여러 LOT 을 아는 `:lookup` — 목록에 없는 번호는 찾지 못한다. */
+  const lotsLookup = (
+    lots: ReturnType<typeof pendingLot>[],
+    asked: string[] = [],
+    notEligible: Record<string, Record<string, unknown>> = {},
+  ) =>
+    lookupRoute((lotNo) => {
+      const reason = notEligible[lotNo];
+      if (reason !== undefined) return { lotNo, found: true, eligible: false, ...reason };
+      const lot = lots.find((each) => each.lotNo === lotNo);
+      return lot === undefined
+        ? { lotNo, found: false, eligible: false }
+        : { lotId: lot.lotId, lotNo, found: true, eligible: true, lot, designated };
+    }, asked);
+
+  const SECOND = pendingLot({ lotId: 42, lotNo: 'RM-LOT-0102', qty: 500 });
+  const DEFECT = pendingLot({ lotId: 43, lotNo: 'RM-LOT-0103', lotStatusCode: 'DEFECTIVE' });
+  const OTHER = pendingLot({
+    lotId: 44,
+    lotNo: 'RM-LOT-0201',
+    itemId: 32,
+    itemCode: 'RM-2002',
+    itemName: '수지B',
+  });
+
+  /* 체크 칸으로 여럿을 골라 한 위치에 함께 적치한다(사용자 지시 2026-12-10). 정상과 불량은 함께 고르지 못한다. */
+  it('그 줄의 LOT 이 여럿이면 고르는 시트를 띄우고, 체크한 LOT 을 담은 채 연다', async () => {
     const user = userEvent.setup();
     const asked: string[] = [];
-    mount(
-      [
-        lookupRoute(
-          (lotNo) => ({
-            lotId: 42,
-            lotNo,
-            found: true,
-            eligible: true,
-            lot: pendingLot({ lotId: 42, lotNo }),
-            designated,
-          }),
-          asked,
-        ),
-      ],
-      {
-        pendingLots: [
-          pendingLot(),
-          pendingLot({ lotId: 42, lotNo: 'RM-LOT-0102', lotStatusCode: 'DEFECTIVE' }),
-        ],
-      },
-    );
+    mount([lotsLookup([pendingLot(), SECOND, DEFECT], asked)], {
+      pendingLots: [pendingLot(), SECOND, DEFECT],
+    });
 
     await user.click(
       await screen.findByRole('button', { name: messages.putaway.direct.open('RM-1001', '수지A') }),
     );
     const sheet = await screen.findByRole('dialog', { name: messages.putaway.direct.pick.title });
     expect(asked).toEqual([]);
-    const second = within(sheet).getByRole('button', {
-      name: messages.putaway.direct.pick.open('RM-LOT-0102'),
+    const submit = within(sheet).getByRole('button', {
+      name: messages.putaway.direct.pick.submit(0),
     });
-    expect(second).toHaveTextContent(messages.putaway.direct.defective);
+    expect(submit).toBeDisabled();
 
-    await user.click(second);
-
+    await user.click(
+      within(sheet).getByRole('checkbox', { name: messages.putaway.direct.pick.check(PENDING_NO) }),
+    );
+    /* 정상을 골랐으니 불량 LOT 은 함께 고르지 못한다. */
     expect(
-      await screen.findByRole('tree', { name: messages.putaway.direct.designatedLabel }),
-    ).toBeTruthy();
-    expect(asked).toEqual(['RM-LOT-0102']);
+      within(sheet).getByRole('checkbox', {
+        name: messages.putaway.direct.pick.check('RM-LOT-0103'),
+      }),
+    ).toBeDisabled();
+    await user.click(
+      within(sheet).getByRole('checkbox', { name: messages.putaway.direct.pick.checkAll }),
+    );
+    expect(
+      within(sheet).getByRole('checkbox', {
+        name: messages.putaway.direct.pick.check('RM-LOT-0102'),
+      }),
+    ).toBeChecked();
+    expect(
+      within(sheet).getByRole('checkbox', {
+        name: messages.putaway.direct.pick.check('RM-LOT-0103'),
+      }),
+    ).not.toBeChecked();
+
+    await user.click(
+      within(sheet).getByRole('button', { name: messages.putaway.direct.pick.submit(2) }),
+    );
+
+    const table = await screen.findByRole('table', { name: messages.putaway.direct.lotList });
+    expect(within(table).getAllByRole('row')).toHaveLength(3);
+    expect(asked).toEqual([PENDING_NO]);
     expect(screen.queryByRole('dialog', { name: messages.putaway.direct.pick.title })).toBeNull();
+  });
+
+  it('같은 품목 LOT 을 더 스캔하면 목록에 쌓고, 위치를 스캔해 [n개 적치]를 누르면 LOT 마다 기록한다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    mount([lotsLookup([pendingLot(), SECOND]), checkRoute(), putawayRoute(seen)], {
+      pendingLots: [pendingLot(), SECOND],
+    });
+    await openPending();
+    /* LOT 하나면 표 없이 지금 모양 그대로. */
+    expect(screen.queryByRole('table', { name: messages.putaway.direct.lotList })).toBeNull();
+
+    scan('RM-LOT-0102');
+
+    const table = await screen.findByRole('table', { name: messages.putaway.direct.lotList });
+    expect(within(table).getAllByRole('row')).toHaveLength(3);
+    expect(screen.getByText(messages.putaway.direct.lotCount(2))).toBeTruthy();
+    /* 카드 수량은 합계. */
+    expect(screen.getByText('1,500 EA')).toBeTruthy();
+
+    scan('WH01-A01-03');
+    await user.click(
+      await screen.findByRole('button', { name: messages.putaway.direct.confirmCount(2) }),
+    );
+
+    await waitFor(() => {
+      expect(seen).toHaveLength(2);
+    });
+    expect(seen.map((req) => new URL(req.url).pathname)).toEqual([
+      '/logistics/putaway-pending-lots/41:putaway',
+      '/logistics/putaway-pending-lots/42:putaway',
+    ]);
+    const banner = (await screen.findByText('WH01-A01-03에 적치했습니다')).closest(
+      '[role="status"]',
+    ) as HTMLElement;
+    expect(banner).toHaveTextContent(messages.putaway.direct.lotsQty(2, '1,500 EA'));
+  });
+
+  it('LOT 표의 ✕ 로 목록에서 빼고, 하나 남으면 표를 접는다', async () => {
+    const user = userEvent.setup();
+    mount([lotsLookup([pendingLot(), SECOND]), checkRoute()], {
+      pendingLots: [pendingLot(), SECOND],
+    });
+    await openPending();
+    scan('RM-LOT-0102');
+    await screen.findByRole('table', { name: messages.putaway.direct.lotList });
+
+    await user.click(
+      screen.getByRole('button', { name: messages.putaway.direct.remove('RM-LOT-0102') }),
+    );
+
+    expect(screen.queryByRole('table', { name: messages.putaway.direct.lotList })).toBeNull();
+  });
+
+  it('다른 품목 · 다른 판정 · 이미 담은 LOT 은 목록에 더하지 않고 알린다', async () => {
+    mount([lotsLookup([pendingLot(), DEFECT, OTHER]), checkRoute()], {
+      pendingLots: [pendingLot(), DEFECT, OTHER],
+    });
+    await openPending();
+
+    scan('RM-LOT-0201');
+    expect(await screen.findByText(messages.putaway.direct.sameItemOnly)).toBeTruthy();
+    expect(screen.getByText('RM-2002 수지B')).toBeTruthy();
+    expect(tone.played).toBeGreaterThan(0);
+
+    scan('RM-LOT-0103');
+    expect(await screen.findByText(messages.putaway.direct.sameStatusOnly)).toBeTruthy();
+
+    scan(PENDING_NO);
+    expect(await screen.findByText(messages.putaway.direct.alreadyListed)).toBeTruthy();
+
+    expect(screen.queryByRole('table', { name: messages.putaway.direct.lotList })).toBeNull();
+  });
+
+  it('여럿 중 일부가 거절되면 「n개 중 m개 적치」와 거절된 LOT 의 까닭을 보인다', async () => {
+    const seen: Request[] = [];
+    mount(
+      [
+        lotsLookup([pendingLot(), SECOND]),
+        checkRoute(),
+        putawayRoute(seen, () =>
+          seen.length === 2
+            ? jsonResponse(
+                { code: 'ALREADY_PUT_AWAY', message: '이미 적치됐습니다' },
+                { status: 409 },
+              )
+            : jsonResponse(
+                { goodsReceiptNo: 'GR-1', warehouseName: '원자재창고' },
+                { status: 201 },
+              ),
+        ),
+      ],
+      { pendingLots: [pendingLot(), SECOND] },
+    );
+    await openPending();
+    scan('RM-LOT-0102');
+    await screen.findByRole('table', { name: messages.putaway.direct.lotList });
+
+    await putAt('WH01-A01-03', messages.putaway.direct.confirmCount(2));
+
+    const banner = (
+      await screen.findByText(messages.putaway.direct.partial('WH01-A01-03', 1, 2))
+    ).closest('[role="alert"], [role="status"]') as HTMLElement;
+    expect(banner).toHaveTextContent(messages.putaway.direct.reason.ALREADY_PUT_AWAY);
   });
 
   it('US1-2·Q2 LOT 을 스캔하면 그 LOT 을 열고 지정 위치를 창고 › 구역 › 랙 › 위치 나무로 보인다', async () => {
@@ -1738,7 +1879,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
       ]),
     );
     expect(screen.queryByText(/공장 안 모든 창고/u)).toBeNull();
-    expect(screen.getByText(messages.putaway.direct.auto)).toBeTruthy();
+    expect(screen.getByText(messages.putaway.direct.scanMore)).toBeTruthy();
   });
 
   /* 품목의 지정 위치가 없으면 이 PDA 에 지정된 창고만(사용자 지시 2026-11-23). */
@@ -1844,7 +1985,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     expect(await screen.findByText(`LOT 넘김 ${PENDING_NO}`)).toBeTruthy();
   });
 
-  it('US1-3·US1-4·Q3 지정 위치를 스캔하면 단추 없이 `:putaway` 로 기록하고 목록을 다시 읽는다', async () => {
+  it('US1-3·US1-4·Q3 지정 위치를 스캔하고 확인을 누르면 `:putaway` 로 기록하고 목록을 다시 읽는다', async () => {
     const seen: Request[] = [];
     let listed = 0;
     mount(
@@ -1866,6 +2007,13 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     await openPending();
 
     scan('WH01-A01-03');
+
+    /* 지정 위치여도 확인 단추를 누르기 전에는 기록하지 않는다(사용자 지시 2026-12-10). */
+    expect(await screen.findByText(messages.putaway.direct.verdict.DESIGNATED)).toBeTruthy();
+    expect(screen.getByText('원자재창고 › A구역 › 랙 01 › 3단')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '취소' })).toBeTruthy();
+    expect(seen).toHaveLength(0);
+    await userEvent.setup().click(screen.getByRole('button', { name: '이 위치에 적치' }));
 
     await waitFor(() => {
       expect(seen).toHaveLength(1);
@@ -2090,7 +2238,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     );
     await openPending();
 
-    scan('WH01-A01-03');
+    await putAt('WH01-A01-03');
 
     expect((await screen.findAllByText(messages.putaway.rejected.title)).length).toBeGreaterThan(0);
     expect(seen).toHaveLength(1);
@@ -2109,7 +2257,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
       pendingLots: [pendingLot()],
     });
     await openPending();
-    scan('WH01-A01-03');
+    await putAt('WH01-A01-03');
     await screen.findByText(/에 적치했습니다$/);
 
     await openPending();
@@ -2128,7 +2276,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
       pendingLots: [pendingLot()],
     });
     await openPending();
-    scan('WH01-A01-03');
+    await putAt('WH01-A01-03');
     await screen.findByText(/에 적치했습니다$/);
 
     await user.click(await screen.findByRole('button', { name: /PT-2026-0007/ }));
@@ -2143,7 +2291,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     const seen: Request[] = [];
     mount([eligible(), checkRoute(), putawayRoute(seen)], { pendingLots: [pendingLot()] });
     await openPending();
-    scan('WH01-A01-03');
+    await putAt('WH01-A01-03');
 
     const banner = (await screen.findByText('WH01-A01-03에 적치했습니다')).closest(
       '[role="status"]',

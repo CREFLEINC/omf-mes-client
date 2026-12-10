@@ -3,6 +3,8 @@ import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
 import {
+  addVerdictOf,
+  totalQtyText,
   groupPendingLots,
   modeTextOf,
   putawayProgressOf,
@@ -153,5 +155,38 @@ describe('적치 기록 대기열 건(피처 009)', () => {
     );
 
     expect(draft.body).toMatchObject({ locationId: 9, confirmUndesignated: true });
+  });
+});
+
+describe('addVerdictOf — 함께 적치할 목록에 더하기(사용자 지시 2026-12-10)', () => {
+  const lot = (lotId: number, itemId = 31, lotStatusCode: 'NORMAL' | 'DEFECTIVE' = 'NORMAL') => ({
+    lotId,
+    itemId,
+    lotStatusCode,
+  });
+
+  it('같은 품목 · 같은 판정이면 더한다', () => {
+    expect(addVerdictOf([lot(1)], lot(2))).toBe('ok');
+    expect(addVerdictOf([], lot(2))).toBe('ok');
+  });
+
+  it('이미 있으면 다시 더하지 않는다', () => {
+    expect(addVerdictOf([lot(1), lot(2)], lot(2))).toBe('alreadyListed');
+  });
+
+  it('다른 품목 · 다른 판정은 더하지 않는다', () => {
+    expect(addVerdictOf([lot(1)], lot(2, 32))).toBe('sameItemOnly');
+    expect(addVerdictOf([lot(1)], lot(2, 31, 'DEFECTIVE'))).toBe('sameStatusOnly');
+  });
+});
+
+describe('totalQtyText', () => {
+  it('합계에 천 단위 쉼표와 단위를 붙인다', () => {
+    expect(
+      totalQtyText([
+        { qty: 1200, uomCode: 'EA' },
+        { qty: 600.5, uomCode: 'EA' },
+      ]),
+    ).toBe('1,800.5 EA');
   });
 });

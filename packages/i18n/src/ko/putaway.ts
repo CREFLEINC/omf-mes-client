@@ -214,7 +214,11 @@ export const putaway = {
       title: '적치할 LOT 선택',
       itemCode: '품목코드',
       itemName: '품목명',
-      open: (lotNo: string) => `${lotNo} 적치`,
+      /** 체크 칸의 이름(낭독) — 고른 LOT 을 한 위치에 함께 적치한다(사용자 지시 2026-12-10). */
+      check: (lotNo: string) => `${lotNo} 선택`,
+      checkAll: '모두 선택',
+      lotColumn: '자재 LOT',
+      submit: (count: number) => `선택한 ${String(count)}개 적치`,
     },
     defective: '불량',
     normal: '정상',
@@ -291,8 +295,25 @@ export const putaway = {
     /** 미지정 위치 확인 창의 두 단추(사용자 지시 2026-12-02) — 다시 스캔은 위 스캔 칸이 늘 받으므로 「취소」. */
     confirmUndesignated: '이 위치에 적치',
     cancelUndesignated: '취소',
-    /** 단추 없이 기록한다는 것을 단추 자리에서 말한다. */
-    auto: '지정 위치를 스캔하면 바로 적치됩니다',
+    /**
+     * 같은 품목 LOT 을 모아 한 위치에 적치한다(사용자 지시 2026-12-10). 위치를 스캔한 뒤에는 확인 단추를 한 번 누른다 —
+     * 지정 위치도 곧바로 기록하지 않는다.
+     */
+    scanMore: '같은 품목 LOT 을 더 스캔하거나 위치를 스캔해 주세요',
+    lotList: '적치할 LOT 목록',
+    lotCount: (count: number) => `${String(count)}개`,
+    remove: (lotNo: string) => `${lotNo} 목록에서 삭제`,
+    removeColumn: '삭제',
+    /** 지정 위치 확인 단추 — LOT 이 여럿이면 개수를 붙인다. */
+    confirmCount: (count: number) => `${String(count)}개 적치`,
+    sameItemOnly: '같은 품목만 함께 적치할 수 있습니다',
+    sameStatusOnly: '판정이 다른 LOT 은 함께 적치할 수 없습니다',
+    alreadyListed: '이미 목록에 있는 LOT 입니다',
+    /** 결과 알림의 품목 아래 — LOT 이 여럿이면 개수와 합계 수량. */
+    lotsQty: (count: number, qty: string) => `LOT ${String(count)}개, ${qty}`,
+    /** 일부만 적치됐을 때 결과 알림 제목. */
+    partial: (location: string, done: number, total: number) =>
+      `${location}에 ${String(total)}개 중 ${String(done)}개 적치했습니다`,
     /** 방금 기록한 것 — LOT → 위치 수량. */
     row: (lotNo: string, code: string, qty: string) => `${lotNo} → ${code} ${qty}`,
     receipt: (receiptNo: string, warehouse: string) => `입고 ${receiptNo}, ${warehouse}`,

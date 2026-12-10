@@ -405,33 +405,21 @@
   gap: var(--space-3, 12px);
 }
 
-.putaway-pick__list {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.putaway-pick__table th {
+  text-align: center;
 }
 
-.putaway-pick .putaway-pick__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto 20px;
-  align-items: center;
-  gap: var(--space-3, 12px);
-  width: 100%;
-  min-height: 48px;
-  padding: 0 var(--space-1, 4px);
-  border: 0;
-  border-bottom: 1px solid var(--surface-container-high);
-  background: transparent;
-  color: var(--on-surface);
-  font: var(--type-body-sm);
-  text-align: start;
+.putaway-pick__table td {
+  height: 48px;
+}
+
+.putaway-pick__table tr {
   cursor: pointer;
 }
 
-.putaway-pick__list li:last-child .putaway-pick__row {
-  border-bottom: 0;
+.putaway-pick__table .putaway-pick__check {
+  width: 44px;
+  text-align: center;
 }
 
 .putaway-pick__no {
@@ -440,15 +428,23 @@
 }
 
 .putaway-pick__qty {
+  text-align: end;
   font-variant-numeric: tabular-nums;
 }
 
 .putaway-pick__status {
   color: var(--on-surface-variant);
+  text-align: center;
 }
 
-.putaway-pick__chevron {
-  color: var(--on-surface-muted);
+/* 고른 것과 판정이 달라 함께 고를 수 없는 줄. */
+.putaway-pick__table tr.putaway-pick__off {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.putaway-pick__submit {
+  width: 100%;
 }
 
 .putaway-table .putaway-table__num {
@@ -644,4 +640,31 @@
 .putaway__menu-item:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: -2px;
+}
+
+/* 함께 적치할 LOT 표(사용자 지시 2026-12-10) — No · 자재 LOT 끝 번호 · 수량 · ✕. 방금 더한 줄은 lot-table 의 data-latest 로 돋운다. */
+.putaway-lots th,
+.putaway-lots td {
+  padding-inline: var(--space-2, 8px);
+}
+
+/* 표 머리칸은 가운데(표 정렬 규칙 2026-12-05). */
+.putaway-lots th {
+  text-align: center;
+}
+
+.putaway-lots .putaway-lots__no {
+  width: calc(2ch + 16px);
+  color: var(--on-surface-muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.putaway-lots .putaway-lots__qty {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.putaway-lots tr[data-latest='true'] > td {
+  background: var(--semantic-success-container);
 }
