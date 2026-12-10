@@ -5,7 +5,6 @@ import {
   EmptyState,
   SearchInput,
   SkeletonText,
-  Table,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useState, type ReactNode } from 'react';
@@ -14,7 +13,9 @@ import { UsageChip } from '../../patterns/usage-chip';
 import type { CodeOption } from './code-options';
 import { SelectField } from './select-field';
 import type { EquipmentInspectionItem, InspectionItemFilters } from './types';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { BoardTable } from '../../patterns/board-table';
+import { OneLine } from '../../patterns/po-board';
+import { PAGE_SIZES, PageNav, type PageNavMeta } from '../../patterns/page-nav';
 
 const t = messages.equipmentMaster.inspectionItem;
 
@@ -25,7 +26,15 @@ export interface InspectionItemPaneProps {
   onApplyFilters: (next: InspectionItemFilters) => void;
   typeOptions: CodeOption[];
   methodOptions: CodeOption[];
-  onEdit: (item: EquipmentInspectionItem) => void;
+  /** 지금 고른 항목 — 오른쪽 상세가 그 항목을 보인다. */
+  selectedId: number | null;
+  onSelect: (item: EquipmentInspectionItem) => void;
+  /** 고른 줄을 다시 누르면 고르기를 푼다. */
+  onUnselect: () => void;
+  /** 서버가 준 쪽 정보 — 받기 전 · 실패면 `null`. */
+  pageMeta: PageNavMeta | null;
+  onChangePage: (page: number) => void;
+  onChangePageSize: (size: number) => void;
   loadError: ReactNode;
 }
 
@@ -51,7 +60,12 @@ export const useInspectionItemPane = ({
   onApplyFilters,
   typeOptions,
   methodOptions,
-  onEdit,
+  selectedId,
+  onSelect,
+  onUnselect,
+  pageMeta,
+  onChangePage,
+  onChangePageSize,
   loadError,
 }: InspectionItemPaneProps): { filter: ReactNode; list: ReactNode } => {
   /* 편집은 모아서 적용하고 해제는 즉시 — 형제 목록들과 같은 방아쇠 규약이다. */
@@ -72,20 +86,15 @@ export const useInspectionItemPane = ({
     {
       key: 'itemCode',
       header: t.fields.itemCode,
-      width: '140px',
-      /* 이름이 곧 여는 손잡이다 — 줄마다 「수정」 단추를 세우면 표가 조작으로 덮인다. */
-      render: (row) => (
-        <button
-          type="button"
-          className="link-cell"
-          onClick={() => onEdit(row)}
-          aria-label={t.openLabel(row.itemCode, row.itemName)}
-        >
-          {row.itemCode}
-        </button>
-      ),
+      width: '128px',
+      /* 고르는 단추 자리 — 코드는 굵게(품목 탭과 같다). 수정은 고른 항목의 상세 [수정]이 연다. */
+      render: (row) => <span className="bom-tree-code">{row.itemCode}</span>,
     },
-    { key: 'itemName', header: t.fields.itemName },
+    {
+      key: 'itemName',
+      header: t.fields.itemName,
+      render: (row) => <OneLine text={row.itemName} />,
+    },
     {
       key: 'inspectionTypeCode',
       header: t.fields.inspectionType,
@@ -122,8 +131,6 @@ export const useInspectionItemPane = ({
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
   ];
-  /* 머리칸 오른쪽 끝을 끌어 열 폭을 바꾼다 — 표마다 브라우저에 남는다(사용자 지시 2026-11-30). */
-  const resizable = useColumnWidths('omf-mes:equipment-master:columns:inspection-items', columns);
 
   const emptySlot = hasAnyFilter(appliedFilters) ? (
     <EmptyState size="sm" live title={t.noMatchTitle} description={t.noMatchDescription} />
@@ -143,19 +150,32 @@ export const useInspectionItemPane = ({
     }
 
     return (
-      <div
-        className="equipment-master-table equipment-master-inspection-master-table"
-        style={resizable.style}
-      >
-        <Table
-          density="compact"
-          caption={<span className="equipment-master-table-caption">{t.paneTitle}</span>}
-          columns={resizable.columns}
+      <>
+        <BoardTable
+          label={t.paneTitle}
+          widthKey="omf-mes:equipment-master:columns:inspection-items"
+          minWidth="36rem"
+          columns={columns}
           rows={items}
           getRowId={(row) => String(row.equipmentInspectionItemId)}
+          pick={{
+            columnKey: 'itemCode',
+            label: (row) => t.pickLabel(row.itemCode, row.itemName),
+            currentId: selectedId === null ? null : String(selectedId),
+            onPick: onSelect,
+            onUnpick: onUnselect,
+          }}
           empty={emptySlot}
         />
-      </div>
+        {pageMeta !== null && (
+          <PageNav
+            meta={pageMeta}
+            onChangePage={onChangePage}
+            sizes={PAGE_SIZES}
+            onChangeSize={onChangePageSize}
+          />
+        )}
+      </>
     );
   };
 

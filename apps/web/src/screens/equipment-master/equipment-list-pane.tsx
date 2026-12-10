@@ -1,12 +1,10 @@
 import {
-  AlertBanner,
   Button,
   Checkbox,
   type Column,
   EmptyState,
   SearchInput,
   SkeletonText,
-  Table,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -23,7 +21,9 @@ import { UsageChip } from '../../patterns/usage-chip';
 import { type CodeOption, defaultEquipmentFilters, statusLabel } from './code-options';
 import { SelectField } from './select-field';
 import type { Equipment, EquipmentFilters } from './types';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { BoardTable } from '../../patterns/board-table';
+import { OneLine } from '../../patterns/po-board';
+import { PAGE_SIZES, PageNav, type PageNavMeta } from '../../patterns/page-nav';
 
 export interface EquipmentListPaneProps {
   items: Equipment[];
@@ -35,10 +35,15 @@ export interface EquipmentListPaneProps {
   statusOptions: CodeOption[];
   /** 등록 폼을 여는 주 액션 */
   onAdd: () => void;
-  /** 설비 하나를 편집한다 — 수명주기 액션도 그 창 안에 있다 */
-  onEdit: (equipment: Equipment) => void;
-  /** 그 설비의 점검 항목 창을 연다. 설비 상세와 «다른» 자원이라 따로 연다 */
-  onOpenInspection: (equipment: Equipment) => void;
+  /** 지금 고른 설비 — 오른쪽 상세가 그 설비를 보인다. */
+  selectedId: number | null;
+  onSelect: (equipment: Equipment) => void;
+  /** 고른 줄을 다시 누르면 고르기를 푼다. */
+  onUnselect: () => void;
+  /** 서버가 준 쪽 정보 — 받기 전 · 실패면 `null`. */
+  pageMeta: PageNavMeta | null;
+  onChangePage: (page: number) => void;
+  onChangePageSize: (size: number) => void;
   /** 고를 수 있는 설비 유형. 서버의 코드값 그룹에서 온다 */
   typeOptions: CodeOption[];
   /** 공장의 생산라인 — 조건 선택지와 표의 생산라인 열 이름에 쓴다 */
@@ -94,8 +99,12 @@ export const useEquipmentListPane = ({
   onApplyFilters,
   statusOptions,
   onAdd,
-  onEdit,
-  onOpenInspection,
+  selectedId,
+  onSelect,
+  onUnselect,
+  pageMeta,
+  onChangePage,
+  onChangePageSize,
   typeOptions,
   lineOptions,
   loadError,
@@ -173,26 +182,30 @@ export const useEquipmentListPane = ({
   );
 
   const columns: Column<Equipment>[] = [
+    /* 고르는 단추 자리 — 코드는 굵게(품목 탭과 같다). */
     {
       key: 'equipmentCode',
       header: t.fields.equipmentCode,
-      render: (row) => (
-        <button type="button" className="link-cell" onClick={() => onEdit(row)}>
-          {row.equipmentCode}
-        </button>
-      ),
+      width: '128px',
+      render: (row) => <span className="bom-tree-code">{row.equipmentCode}</span>,
     },
-    { key: 'equipmentName', header: t.fields.equipmentName },
+    {
+      key: 'equipmentName',
+      header: t.fields.equipmentName,
+      render: (row) => <OneLine text={row.equipmentName} />,
+    },
     {
       key: 'equipmentTypeCode',
       header: t.fields.equipmentType,
       align: 'center',
+      width: '96px',
       render: (row) => typeLabelOf(row.equipmentTypeCode),
     },
     {
       key: 'productionLineId',
       header: t.fields.line,
-      render: (row) => lineLabelOf(row.productionLineId),
+      width: '128px',
+      render: (row) => <OneLine text={lineLabelOf(row.productionLineId)} />,
     },
     {
       /*
@@ -202,38 +215,21 @@ export const useEquipmentListPane = ({
       key: 'statusCode',
       header: t.fields.status,
       align: 'center',
+      width: '80px',
       render: (row) => statusLabel(row.statusCode, statusOptions),
     },
+    /*
+     * 점검 항목 열(「이 설비에 부여」 단추)은 뺐다 — 고른 설비의 상세 「점검 항목」 탭이 그 자리다(사용자 지시 2026-12-11
+     * 「품목 탭처럼 상세 화면」).
+     */
     {
       key: 'isActive',
       header: t.fields.isActive,
       align: 'center',
+      width: '72px',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
-    {
-      key: 'inspection',
-      header: t.inspection.equipmentPaneTitle,
-      align: 'center',
-      width: '132px',
-      /*
-       * ⭐ **설비마다 다른 자원이다** — 설비 상세와 부여가 다른 경로를 쓰고 잠금 토큰도
-       * 따로다. 그래서 설비 창 «안»에 넣지 않고 줄에서 바로 연다: 한 창에서 두 자원을
-       * 저장하면 어느 쪽이 충돌했는지 사용자가 알 수 없다.
-       */
-      render: (row) => (
-        <Button
-          variant="outlined"
-          size="sm"
-          onClick={() => onOpenInspection(row)}
-          aria-label={t.inspection.equipmentOpenLabel(row.equipmentCode)}
-        >
-          {t.inspection.equipmentEditAction}
-        </Button>
-      ),
-    },
   ];
-  /* 머리칸 오른쪽 끝을 끌어 열 폭을 바꾼다 — 표마다 브라우저에 남는다(사용자 지시 2026-11-30). */
-  const resizable = useColumnWidths('omf-mes:equipment-master:columns:equipments', columns);
 
   const emptySlot = hasAnyFilter(appliedFilters) ? (
     <EmptyState
@@ -270,19 +266,32 @@ export const useEquipmentListPane = ({
     }
 
     return (
-      <div
-        className="equipment-master-table equipment-master-equipment-table"
-        style={resizable.style}
-      >
-        <Table
-          density="compact"
-          caption={<span className="equipment-master-table-caption">{t.panes.equipmentList}</span>}
-          columns={resizable.columns}
+      <>
+        <BoardTable
+          label={t.panes.equipmentList}
+          widthKey="omf-mes:equipment-master:columns:equipments"
+          minWidth="32rem"
+          columns={columns}
           rows={items}
           getRowId={(row) => String(row.equipmentId)}
+          pick={{
+            columnKey: 'equipmentCode',
+            label: (row) => row.equipmentCode,
+            currentId: selectedId === null ? null : String(selectedId),
+            onPick: onSelect,
+            onUnpick: onUnselect,
+          }}
           empty={emptySlot}
         />
-      </div>
+        {pageMeta !== null && (
+          <PageNav
+            meta={pageMeta}
+            onChangePage={onChangePage}
+            sizes={PAGE_SIZES}
+            onChangeSize={onChangePageSize}
+          />
+        )}
+      </>
     );
   };
 

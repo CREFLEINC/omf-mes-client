@@ -13,8 +13,7 @@ const t = messages.equipmentMaster;
 const renderPane = (overrides: Partial<Parameters<typeof EquipmentListPane>[0]> = {}) => {
   const onApplyFilters = vi.fn();
   const onAdd = vi.fn();
-  const onEdit = vi.fn();
-  const onOpenInspection = vi.fn();
+  const onSelect = vi.fn();
   const typeOptions = [
     { value: 'INJECTION_MOLDING', label: '사출기' },
     { value: 'PRESS', label: '프레스' },
@@ -29,8 +28,12 @@ const renderPane = (overrides: Partial<Parameters<typeof EquipmentListPane>[0]> 
       onApplyFilters={onApplyFilters}
       statusOptions={[]}
       onAdd={onAdd}
-      onEdit={onEdit}
-      onOpenInspection={onOpenInspection}
+      selectedId={null}
+      onSelect={onSelect}
+      onUnselect={vi.fn()}
+      pageMeta={{ page: 1, size: 20, total: equipmentItems.length }}
+      onChangePage={vi.fn()}
+      onChangePageSize={vi.fn()}
       typeOptions={typeOptions}
       lineOptions={[{ value: '101', label: '프레스라인 A' }]}
       loadError={null}
@@ -38,7 +41,7 @@ const renderPane = (overrides: Partial<Parameters<typeof EquipmentListPane>[0]> 
     />,
   );
 
-  return { onApplyFilters, onAdd, onEdit, onOpenInspection };
+  return { onApplyFilters, onAdd, onSelect };
 };
 
 describe('EquipmentListPane', () => {
@@ -80,13 +83,14 @@ describe('EquipmentListPane', () => {
     });
   });
 
-  it('코드 셀을 누르면 그 설비로 onEdit을 부른다', async () => {
+  /* 줄을 고르면 오른쪽 상세가 그 설비를 보인다(품목 탭처럼 · 2026-12-11) — 수정 창은 상세 [수정]이 연다. */
+  it('코드 셀을 누르면 그 설비를 고른다', async () => {
     const user = userEvent.setup();
-    const { onEdit } = renderPane();
+    const { onSelect } = renderPane();
 
     await user.click(screen.getByRole('button', { name: 'EQ-02' }));
 
-    expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ equipmentId: 2002 }));
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ equipmentId: 2002 }));
   });
 
   /* 조회 줄의 추가 단추는 목록 제목 줄로 옮겼다(사용자 결정 2026-12-05) — 이 부품에는 빈 상태 단추만 남는다. */

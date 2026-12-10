@@ -54,12 +54,8 @@ export const equipmentMaster = {
     groups: '생산라인을 불러오는 중',
     groupDetail: '생산라인 정보를 불러오는 중',
     equipments: '설비 목록을 불러오는 중',
+    equipmentDetail: '설비 정보를 불러오는 중',
   },
-  /** 서버가 목록을 잘라 내려보냈을 때. 잘림을 감추지 않고 조건을 좁힐 방법을 함께 알린다. */
-  listTruncated: (shown: number, total: number): string =>
-    `전체 ${total}건 중 ${shown}건을 표시합니다. 조건을 좁혀 조회하세요.`,
-  equipmentListTruncated: (shown: number, total: number): string =>
-    `설비 전체 ${total}건 중 ${shown}건을 표시합니다. 조건을 좁혀 조회하세요.`,
   optionsTruncated: '선택 목록이 일부만 표시됩니다. 찾는 값이 없으면 담당자에게 알려 주세요.',
   optionsLoadFailed: '선택 목록을 불러오지 못했습니다. 지금 저장된 값만 표시됩니다.',
   empty: {
@@ -67,7 +63,10 @@ export const equipmentMaster = {
     groupNoneDescription: '생산라인을 먼저 등록해야 설비를 그 아래에 둘 수 있습니다.',
     groupNoMatchTitle: '조건에 맞는 결과가 없습니다',
     groupNoMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회하세요.',
-    groupNotSelected: '좌측에서 생산라인을 먼저 고르세요',
+    /* 품목 탭 빈 상세와 같은 말(사용자 지시 2026-12-11 「품목 탭처럼」) — 제목 + 설명. */
+    groupNotSelected: '생산라인을 선택하세요',
+    equipmentNotSelected: '설비를 선택하세요',
+    notSelectedDescription: '목록에서 선택하면 상세 정보가 표시됩니다.',
     equipmentNoneTitle: '아직 등록된 설비가 없습니다',
     equipmentNoneDescription: '설비를 등록하면 이 목록에 나타납니다.',
     equipmentNoMatchTitle: '조건에 맞는 설비가 없습니다',
@@ -85,6 +84,14 @@ export const equipmentMaster = {
     groupList: '생산라인 목록',
     groupDetail: '생산라인 상세',
     equipmentList: '설비 목록',
+    equipmentDetail: '설비 상세',
+    /** 상세 머리 격자 표의 접근 이름. */
+    groupFacts: '생산라인 기본 정보',
+    equipmentFacts: '설비 기본 정보',
+  },
+  /** 상세 위 단추 — 수정은 창이 연다. */
+  detail: {
+    edit: '수정',
   },
   tabs: {
     group: '생산라인 정보',
@@ -219,6 +226,7 @@ export const equipmentMaster = {
     defaultScrapLocation: '기본 스크랩 위치',
     department: '담당 부서',
     isActive: '사용',
+    memberCount: '소속 설비',
   },
   /**
    * 그룹유형 값의 표시명. 계약이 `LINE`·`WORK_AREA` 둘로 닫았고(코드 사전 2026-09-03) 설명이
@@ -248,6 +256,7 @@ export const equipmentMaster = {
     calibrationCycle: (interval: number, unitLabel: string): string => `${interval} ${unitLabel}`,
     /** 소속 그룹이 없을 때. 빈칸으로 두지 않는다 — 비어 있음이 보여야 채운다(G-9). */
     noGroupAssigned: '소속 생산라인 없음',
+    memberCount: (count: number): string => `${count}대`,
   },
   groupTable: {
     expand: '하위 생산라인 펼치기',
@@ -324,9 +333,6 @@ export const equipmentMaster = {
     },
     equipmentPaneTitle: '점검 항목',
     equipmentDescription: '이 설비가 도는 점검 항목입니다.',
-    equipmentEditAction: '이 설비에 부여',
-    /** 줄이 여럿일 때 「부여」만으로는 어느 설비인지 알 수 없다 — 접근 이름에 대상을 담는다. */
-    equipmentOpenLabel: (equipmentCode: string): string => `${equipmentCode} 의 점검 항목 부여`,
     equipmentDialogTitle: '설비의 점검 항목 부여',
     /**
      * ⛔ **「지우면 아무것도 안 돈다」가 아니다.** 설비의 부여를 비우면 해석이 한 층 위로
@@ -345,6 +351,10 @@ export const equipmentMaster = {
   inspectionItem: {
     tabLabel: '점검 항목',
     paneTitle: '점검 항목 마스터',
+    detailTitle: '점검 항목 상세',
+    factsLabel: '점검 항목 기본 정보',
+    notSelected: '점검 항목을 선택하세요',
+    detailLoading: '점검 항목 정보를 불러오는 중',
     loading: '점검 항목을 불러오는 중',
     emptyTitle: '등록된 점검 항목이 없습니다',
     emptyDescription: '점검 항목을 만들면 설비/생산라인에 부여할 수 있습니다.',
@@ -357,8 +367,8 @@ export const equipmentMaster = {
     searchLabel: '점검 항목 검색',
     searchPlaceholder: '항목코드 또는 항목명',
     typeAll: '전체 유형',
-    /** 행이 곧 손잡이다 — 접근 이름에 무엇이 열리는지 담는다. */
-    openLabel: (itemCode: string, itemName: string): string => `${itemCode} ${itemName} 수정`,
+    /** 줄 고르기 단추의 접근 이름 — 어느 항목인지 담는다. */
+    pickLabel: (itemCode: string, itemName: string): string => `${itemCode} ${itemName} 선택`,
     fields: {
       plant: '공장',
       itemCode: '항목코드',
@@ -372,6 +382,7 @@ export const equipmentMaster = {
       inspectionPoint: '점검 부위',
       sequenceNo: '표시 순서',
       isActive: '사용',
+      assignmentCount: '부여된 곳',
     },
     placeholders: {
       plant: '공장을 선택하세요',
@@ -407,6 +418,7 @@ export const equipmentMaster = {
     values: {
       requiredYes: '필수',
       requiredNo: '선택',
+      assignmentCount: (count: number): string => `${count}곳`,
     },
   },
 } as const;

@@ -6,7 +6,6 @@ import {
   IconButton,
   SearchInput,
   SkeletonText,
-  Table,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -15,12 +14,12 @@ import { type MasterDataPlant, plantSelectOf } from '../../patterns/master-data-
 import { hasChangedFilters } from '../../patterns/filter-more';
 import type { LookupSource } from '../../patterns/lookup-display';
 import { UsageChip } from '../../patterns/usage-chip';
-import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
+import { BoardTable, BoardTablePickButton } from '../../patterns/board-table';
+import { PAGE_SIZES, PageNav, type PageNavMeta } from '../../patterns/page-nav';
 import { type CodeOption, defaultGroupFilters, groupTypeLabel, lookupLabel } from './code-options';
 import type { GroupTreeRow } from './group-tree';
 import { SelectField } from './select-field';
 import type { GroupFilters, LookupEntry } from './types';
-import { useColumnWidths } from '../../patterns/column-resize';
 
 export interface GroupListPaneProps {
   /** buildGroupRows의 결과 */
@@ -40,8 +39,14 @@ export interface GroupListPaneProps {
   onToggleExpand: (equipmentGroupId: number) => void;
   selectedGroupId: number | null;
   onSelect: (equipmentGroupId: number) => void;
+  /** 고른 줄을 다시 누르면 고르기를 푼다. */
+  onUnselect: () => void;
   /** 빈 상태에서 등록으로 이끄는 주 액션 */
   onAddGroup: () => void;
+  /** 서버가 준 쪽 정보 — 받기 전 · 실패면 `null`(쪽 이동 줄을 세우지 않는다). */
+  pageMeta: PageNavMeta | null;
+  onChangePage: (page: number) => void;
+  onChangePageSize: (size: number) => void;
   /**
    * 조회 실패 표시. null이 아니면 표·빈 상태 대신 이것을 낸다 —
    * 실패를 「등록된 설비 그룹이 없습니다」로 보이면 사실과 다른 안내가 된다.
@@ -87,7 +92,11 @@ export const useGroupListPane = ({
   onToggleExpand,
   selectedGroupId,
   onSelect,
+  onUnselect,
   onAddGroup,
+  pageMeta,
+  onChangePage,
+  onChangePageSize,
   loadError,
 }: GroupListPaneProps): { filter: ReactNode; list: ReactNode } => {
   // 트리거 모델: 편집은 모아서 적용, 해제는 즉시.
@@ -143,14 +152,14 @@ export const useGroupListPane = ({
             ) : hasTree ? (
               <span aria-hidden="true" style={{ display: 'inline-block', width: '32px' }} />
             ) : null}
-            <button
-              type="button"
-              className={`link-cell ${ROW_PICK_CLASS}`}
-              aria-current={row.group.equipmentGroupId === selectedGroupId ? 'true' : undefined}
-              onClick={() => onSelect(row.group.equipmentGroupId)}
+            {/* 칸 안에 펼치기 단추가 있어 칸을 통째로 감싸지 않고 코드만 고르는 단추로 감싼다(단추 안의 단추). */}
+            <BoardTablePickButton
+              id={String(row.group.equipmentGroupId)}
+              label={row.group.groupCode}
+              current={row.group.equipmentGroupId === selectedGroupId}
             >
-              {row.group.groupCode}
-            </button>
+              <span className="bom-tree-code">{row.group.groupCode}</span>
+            </BoardTablePickButton>
           </div>
         );
       },
@@ -160,11 +169,13 @@ export const useGroupListPane = ({
       key: 'groupTypeCode',
       header: t.fields.groupType,
       align: 'center',
+      width: '120px',
       render: (row) => groupTypeLabel(row.group.groupTypeCode),
     },
     {
       key: 'plantId',
       header: t.fields.plant,
+      width: '128px',
       render: (row) => lookupLabel(plants, String(row.group.plantId)),
     },
     /* 담당 부서 열은 뺐다(사용자 지시 2026-11-30) — 상세의 생산라인 정보에서 본다. */
@@ -172,11 +183,10 @@ export const useGroupListPane = ({
       key: 'isActive',
       header: t.fields.isActive,
       align: 'center',
+      width: '72px',
       render: (row) => <UsageChip isActive={row.group.isActive} />,
     },
   ];
-  /* 머리칸 오른쪽 끝을 끌어 열 폭을 바꾼다 — 표마다 브라우저에 남는다(사용자 지시 2026-11-30). */
-  const resizable = useColumnWidths('omf-mes:equipment-master:columns:lines', columns);
 
   const emptySlot = hasAnyFilter(appliedFilters) ? (
     <EmptyState
@@ -212,21 +222,33 @@ export const useGroupListPane = ({
       );
     }
 
+    /* 품목 탭 목록과 같은 표 · 쪽 이동(사용자 지시 2026-12-11) — 줄 어디를 눌러도 고르고, 고른 줄을 다시 누르면 푼다. */
     return (
-      <div
-        className="equipment-master-table equipment-master-group-table"
-        {...rowPickHandlers}
-        style={resizable.style}
-      >
-        <Table
-          density="compact"
-          caption={<span className="equipment-master-table-caption">{t.panes.groupList}</span>}
-          columns={resizable.columns}
+      <>
+        <BoardTable
+          label={t.panes.groupList}
+          widthKey="omf-mes:equipment-master:columns:lines"
+          minWidth="30rem"
+          columns={columns}
           rows={rows}
           getRowId={(row) => String(row.group.equipmentGroupId)}
+          pick={{
+            label: (row) => row.group.groupCode,
+            currentId: selectedGroupId === null ? null : String(selectedGroupId),
+            onPick: (row) => onSelect(row.group.equipmentGroupId),
+            onUnpick: onUnselect,
+          }}
           empty={emptySlot}
         />
-      </div>
+        {pageMeta !== null && (
+          <PageNav
+            meta={pageMeta}
+            onChangePage={onChangePage}
+            sizes={PAGE_SIZES}
+            onChangeSize={onChangePageSize}
+          />
+        )}
+      </>
     );
   };
 
