@@ -245,8 +245,11 @@ describe('작업 목록', () => {
         .getAllByRole('link')
         .map((link) => link.getAttribute('href')),
     ).toEqual(['/screens/inbound', '/screens/warehouse', '/screens/shipping']);
-    /* 창고 9 — 피처 011 이 적치 기록(M-01-14)을, 피처 019 가 반납 입고(M-01-15)를, 피처 021 이 생산창고 출고(M-01-16)를 더했다. */
-    expect(screen.getByRole('link', { name: /^창고/ })).toHaveTextContent('화면 9개');
+    /*
+     * 창고 10 — 피처 011 이 적치 기록(M-01-14)을, 피처 019 가 반납 입고(M-01-15)를, 피처 021 이 생산창고 출고(M-01-16)를,
+     * 재고 이동에서 떼어 낸 위치 이동(2026-12-10)을 더했다. 이 기기의 창고를 아직 모르면 위치 이동도 건다.
+     */
+    expect(screen.getByRole('link', { name: /^창고/ })).toHaveTextContent('화면 10개');
   });
 
   it('업무를 누르면 그 업무의 작업들이 선다', async () => {
@@ -261,7 +264,28 @@ describe('작업 목록', () => {
 
     const list = screen.getByRole('navigation', { name: '창고' });
     expect(within(list).getByRole('link', { name: /^적치$/ })).toHaveAttribute('href', '/putaway');
-    expect(within(list).getAllByRole('link')).toHaveLength(9);
+    expect(within(list).getAllByRole('link')).toHaveLength(10);
+  });
+
+  /* 재고 이동 「보내기」 탭에 섞여 있던 같은 창고 안 위치 이동을 따로 된 메뉴로 떼어 냈다(사용자 결정 2026-12-10, 개선안 A). */
+  it('창고 업무에 「위치 이동」이 「재고 이동」 바로 다음에 나타난다', async () => {
+    const user = userEvent.setup();
+    render(
+      <Shell>
+        <HomeRoutes />
+      </Shell>,
+    );
+
+    await user.click(screen.getByRole('link', { name: /^창고/ }));
+
+    const hrefs = within(screen.getByRole('navigation', { name: '창고' }))
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'));
+    expect(hrefs.indexOf('/location-move')).toBe(hrefs.indexOf('/stock-transfer') + 1);
+    expect(screen.getByRole('link', { name: /^위치 이동/ })).toHaveAttribute(
+      'href',
+      '/location-move',
+    );
   });
 
   /* 피처 019 — 반납 입고(M-01-15)가 적치 바로 아래, 그 다음이 적치 기록이다(시안 ④). */

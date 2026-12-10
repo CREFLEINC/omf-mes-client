@@ -468,7 +468,11 @@ export const LocationMoveScreen = () => {
 
       switch (problem.kind) {
         case 'otherWarehouse':
-          return { title: t.problem.otherWarehouse, body: t.problem.otherWarehouseWhy, clear: close };
+          return {
+            title: t.problem.otherWarehouse,
+            body: t.problem.otherWarehouseWhy,
+            clear: close,
+          };
         case 'notStockable':
           return { title: t.problem.notStockable, body: t.problem.notStockableWhy, clear: close };
         case 'samePlace':

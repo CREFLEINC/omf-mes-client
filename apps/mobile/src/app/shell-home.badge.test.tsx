@@ -207,8 +207,8 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
 
     await waitFor(() => expect(counted).toHaveLength(1));
     expect(screen.queryByText(t.workCount.left)).toBeNull();
-    /* 창고 9 — 피처 021 이 생산창고 출고(M-01-16)를 더했다. */
-    expect(screen.getByRole('link', { name: areaName })).toHaveTextContent(t.areas.count(9));
+    /* 창고 10 — 피처 021 이 생산창고 출고(M-01-16)를, 2026-12-10 위치 이동을 더했다. 창고를 모르는 기기라 위치 이동도 건다. */
+    expect(screen.getByRole('link', { name: areaName })).toHaveTextContent(t.areas.count(10));
   });
 
   it('FR-018 조회가 실패하면 배지를 숨기고 오류 문구 없이 업무 줄은 그대로 누를 수 있다', async () => {
@@ -331,6 +331,38 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     expect(
       await screen.findByRole('link', { name: new RegExp(messages.productionIssue.title) }),
     ).toBeInTheDocument();
+  });
+
+  /* 위치 이동은 이 기기의 창고 안에서만 한다 — 창고가 지정되지 않은 기기에는 걸지 않는다(사용자 결정 2026-12-10). */
+  it('창고가 지정되지 않은 기기에는 위치 이동이 목록에 없다', async () => {
+    token.value = tokenFor(9001);
+    const { paths } = setup({ path: '/screens/warehouse' });
+
+    await screen.findByRole('link', { name: new RegExp(messages.materialPicking.title) });
+    await waitFor(() => {
+      expect(paths).toContain('/mdm/terminals/9001');
+    });
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('link', { name: new RegExp(messages.locationMove.title) }),
+      ).toBeNull();
+    });
+    expect(
+      screen.getByRole('link', { name: new RegExp(messages.stockTransfer.title) }),
+    ).toBeInTheDocument();
+  });
+
+  it('창고가 지정된 기기에는 위치 이동이 목록에 있다', async () => {
+    token.value = tokenFor(9001);
+    setup({
+      path: '/screens/warehouse',
+      warehouseName: '합성 자재창고 A',
+      warehouse: { code: 'S110', typeCode: 'MATERIAL' },
+    });
+
+    expect(
+      await screen.findByRole('link', { name: new RegExp(messages.locationMove.title) }),
+    ).toHaveAttribute('href', '/location-move');
   });
 
   it('남은 작업 수를 못 받아도 창고 줄은 보인다(사용자 결정 2026-12-02)', async () => {
