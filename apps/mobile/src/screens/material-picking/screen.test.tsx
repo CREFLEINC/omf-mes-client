@@ -209,6 +209,23 @@ const rest = (options: Options, serverPicked: Map<number, number>): StubRoute[] 
     },
   },
   {
+    /* 도착은 위치가 아니라 그 위치의 창고 코드로 보인다(사용자 지시 2026-12-11). */
+    match: (req) => new URL(req.url).pathname === '/mdm/warehouses',
+    respond: () =>
+      jsonResponse({
+        items: [
+          {
+            warehouseId: 12,
+            warehouseCode: 'WH21',
+            warehouseName: '생산창고',
+            warehouseTypeCode: 'PRODUCTION',
+            isDefect: false,
+          },
+        ],
+        page,
+      }),
+  },
+  {
     match: (req) => new URL(req.url).pathname === '/mdm/locations/55',
     respond: () =>
       jsonResponse({
@@ -480,26 +497,35 @@ describe('자재 출고·피킹 화면', () => {
    * 서버가 없다고 답한 것을 연결 탓으로 말하면, 붙어 있는 사람이 신호를 찾아 자리를 옮긴다.
    * 옮겨도 그대로라 시간만 버리고 정작 누구에게 알려야 하는지는 끝내 모른다.
    */
-  it('도착 위치가 404 면 연결을 확인하라고 말하지 않는다', async () => {
+  it('도착 창고가 404 면 연결을 확인하라고 말하지 않는다', async () => {
     const user = userEvent.setup();
     mount({ destination: 'missing' });
     await chooseOrder(user);
 
     expect(
       await screen.findByText(
-        '도착 위치를 확인하지 못했습니다. 연결 문제가 아니니 담당자에게 알려 주세요.',
+        '도착 창고를 확인하지 못했습니다. 연결 문제가 아니니 담당자에게 알려 주세요.',
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/연결을 확인해 주세요/)).toBeNull();
   });
 
-  it('도착 위치 조회가 끊기면 연결을 확인하라고 말한다', async () => {
+  it('도착은 위치 코드 대신 창고 코드로 보인다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await chooseOrder(user);
+
+    expect(await screen.findByText('도착 WH21')).toBeTruthy();
+    expect(screen.queryByText(/L1-STG/)).toBeNull();
+  });
+
+  it('도착 창고 조회가 끊기면 연결을 확인하라고 말한다', async () => {
     const user = userEvent.setup();
     mount({ destination: 'offline' });
     await chooseOrder(user);
 
     expect(
-      await screen.findByText('도착 위치를 확인할 수 없습니다. 연결을 확인해 주세요.'),
+      await screen.findByText('도착 창고를 확인할 수 없습니다. 연결을 확인해 주세요.'),
     ).toBeTruthy();
   });
 
@@ -827,14 +853,6 @@ describe('자재 출고·피킹 화면', () => {
    * 집은 것을 어디로 가져가는지는 피킹 지시에 없고 원천 요청에만 있다. 화면이 말하지 않으면
    * 그 자리가 사람의 기억에만 남는다.
    */
-  it('피킹한 것을 어디로 가져가는지 보인다', async () => {
-    const user = userEvent.setup();
-    mount();
-    await chooseOrder(user);
-
-    expect(await screen.findByText(/L1-STG/)).toBeTruthy();
-  });
-
   /*
    * 유효기한이 없는 품목의 선출 근거는 제조일이다. 비워 두면 왜 이 줄이 먼저인지 알 수 없다.
    */
