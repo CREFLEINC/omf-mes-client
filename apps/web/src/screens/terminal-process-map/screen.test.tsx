@@ -260,7 +260,7 @@ describe('TerminalProcessMapScreen 조회 조건', () => {
     expect(document.querySelector('.po-board-split.is-stacked')).not.toBeNull();
   });
 
-  it('단말 추가 팝업은 닫기(X) 없이 [취소]로만 닫히고, 칸을 고치면 그 칸의 오류가 지워진다', async () => {
+  it('단말 추가 팝업은 닫기(X) 없이 [취소]로만 닫히고, 필수 칸이 비면 [다음] · [등록]이 잠긴다', async () => {
     const user = userEvent.setup();
     renderScreen();
     await screen.findByRole('button', { name: 'SYN-TERM-01' });
@@ -268,8 +268,10 @@ describe('TerminalProcessMapScreen 조회 조건', () => {
     await user.click(screen.getByRole('button', { name: '단말' }));
     const dialog = await screen.findByRole('dialog', { name: t.terminal.create });
     expect(within(dialog).queryByRole('button', { name: /닫기|close/i })).not.toBeInTheDocument();
+    /* 아무것도 고르지 않았다 — [다음]이 잠긴다(사용자 지시 2026-12-10). */
+    expect(within(dialog).getByRole('button', { name: t.wizard.next })).toBeDisabled();
 
-    /* 단말 코드는 유형을 고르면 채워진다(사용자 결정 2026-11-24) — 지워야 빈 칸 오류를 본다. */
+    /* 단말 코드는 유형을 고르면 채워진다(사용자 결정 2026-11-24). */
     const code = within(dialog).getByRole('textbox', { name: t.terminal.code });
     expect(code).toBeDisabled();
     /* 자주 쓰지 않는 유형은 [더보기] 뒤에 있다(사용자 지시 2026-11-24). */
@@ -279,12 +281,8 @@ describe('TerminalProcessMapScreen 조회 조건', () => {
     await waitFor(() => {
       expect(code).not.toHaveValue('');
     });
-    await user.clear(code);
-    /* POP 이 아니면 공정 단계를 건너뛰어 첫 단계에서 바로 [등록]. */
-    await user.click(within(dialog).getByRole('button', { name: t.wizard.register }));
-    expect(within(dialog).getByText(t.terminal.requiredCode)).toBeInTheDocument();
-    await user.type(within(dialog).getByRole('textbox', { name: t.terminal.code }), 'SYN-NEW');
-    expect(within(dialog).queryByText(t.terminal.requiredCode)).not.toBeInTheDocument();
+    /* POP 이 아니면 공정 단계를 건너뛰어 첫 단계에서 바로 [등록] — 공장이 비어 아직 잠긴다. */
+    expect(within(dialog).getByRole('button', { name: t.wizard.register })).toBeDisabled();
 
     await user.click(within(dialog).getByRole('button', { name: t.terminal.cancel }));
     expect(screen.queryByRole('dialog', { name: t.terminal.create })).not.toBeInTheDocument();
@@ -456,7 +454,14 @@ describe('TerminalProcessMapScreen 단말 추가 단계 (사용자 결정 2026-1
 
     expect(within(dialog).getByText(t.wizard.popOnly)).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: t.wizard.next })).not.toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: t.wizard.register }));
+    /* 필수 칸(단말 코드)을 비우면 [등록]이 잠기고, 채우면 풀린다(사용자 지시 2026-12-10). */
+    const register = within(dialog).getByRole('button', { name: t.wizard.register });
+    expect(register).toBeEnabled();
+    const code = within(dialog).getByRole('textbox', { name: t.terminal.code });
+    await user.clear(code);
+    expect(register).toBeDisabled();
+    await user.type(code, 'POP-001');
+    await user.click(register);
 
     expect(await within(dialog).findByText(t.wizard.registered('POP-001'))).toBeInTheDocument();
     expect(calls).toEqual(['create', 'token']);

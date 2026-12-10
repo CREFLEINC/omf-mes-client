@@ -25,7 +25,13 @@ import {
   useTokenIssue,
 } from './queries';
 import { ProcessPickerDialog } from './process-picker-dialog';
-import { toCreateBody, type TerminalDraft, type TerminalErrors } from './terminal-draft';
+import {
+  hasTerminalErrors,
+  toCreateBody,
+  validateTerminal,
+  type TerminalDraft,
+  type TerminalErrors,
+} from './terminal-draft';
 import { TerminalForm } from './terminal-form';
 import { TokenPanel } from './token-dialog';
 import type { TokenView } from './types';
@@ -82,6 +88,8 @@ export const TerminalCreateWizard = ({
   const isPop = draft.terminalTypeCode === POP_TYPE;
   /** 유형을 고른 뒤에야 공정 단계를 건너뛸지 안다 — 고르기 전에는 [다음]. */
   const skipsProcesses = draft.terminalTypeCode !== '' && !isPop;
+  /** 필수 칸(유형 · 공장 · 단말 코드)을 다 채워야 [다음] · [등록]이 풀린다(사용자 지시 2026-12-10). */
+  const infoFilled = !hasTerminalErrors(validateTerminal(draft, true));
   /* 단계는 늘 셋 — 창고에서 쓰는 단말은 공정 기능 단계를 흐리게 두고 건너뛴다(자리가 바뀌지 않게). */
   const steps: Step[] = ['info', 'processes', 'connect'];
 
@@ -228,12 +236,13 @@ export const TerminalCreateWizard = ({
           {t.terminal.cancel}
         </Button>
         {skipsProcesses ? (
-          <Button loading={isBusy} disabled={isBusy} onClick={goNext}>
+          <Button loading={isBusy} disabled={isBusy || !infoFilled} onClick={goNext}>
             {registerLabel}
           </Button>
         ) : (
           <Button
             trailingIcon={<Icon name="arrow_forward" size={18} aria-hidden />}
+            disabled={!infoFilled}
             onClick={goNext}
           >
             {t.wizard.next}
