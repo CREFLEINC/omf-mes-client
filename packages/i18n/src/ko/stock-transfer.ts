@@ -23,6 +23,8 @@ export const stockTransfer = {
     none: '도착이 남은 이동이 없습니다',
     item: (no: string, count: number) => `${no} (${String(count)}건)`,
     resume: '이어서 하기',
+    /** 받기 탭에서 찍은 LOT 이 도착 대기 이동 어디에도 없다. */
+    noMatch: '이 LOT 이 든 도착 대기 이동이 없습니다',
     /** 다른 단말이 반출한 것은 오프라인에서 오지 않는다. 없다고 단정하면 안 된다. */
     offline: '연결이 없어 다른 기기에서 반출한 이동은 보이지 않습니다.',
   },
@@ -34,6 +36,8 @@ export const stockTransfer = {
   scan: {
     label: '자재 LOT 라벨 스캔',
     prompt: '반출할 자재 LOT 라벨을 스캔해 주세요',
+    /** 받기 탭 — 찍은 LOT 이 든 이동을 연다. */
+    receivePrompt: '받을 자재 LOT 라벨을 스캔해 주세요',
     manualLabel: '직접 입력',
     manualSubmit: '입력',
     checking: '라벨을 확인하는 중입니다',
