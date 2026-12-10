@@ -152,8 +152,13 @@ export const materialReturn = {
     lotCard: 'LOT',
     returnable: '반납 가능',
     returnableOf: (qty: string) => `반납 가능 ${qty}`,
-    /** 수량 칸 밑 안내 — 생산 실적으로 쓴 양을 뺀 남은 양. 칸은 채우지 않는다(사용자 결정 2026-12-10). */
+    /**
+     * 생산 실적으로 쓴 양을 뺀 남은 양. 화면에는 이 값 하나만 보이고 수량 칸은 채우지 않는다(사용자 결정 2026-12-10).
+     * 받는 상한(남은 양 + 허용 %)은 넘겨 적었을 때 `qtyMax` 로만 나온다(12-11 — 두 값이 따로 떠 안 맞아 보였다).
+     */
+    left: '남은 양',
     leftOf: (qty: string) => `남은 양 ${qty}`,
+    qtyMax: (qty: string) => `반납 수량은 ${qty} 이하로 적으세요.`,
     qty: '반납 수량',
     next: '다음',
     location: '놓을 위치 스캔',

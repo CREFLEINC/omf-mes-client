@@ -325,7 +325,13 @@ export const MaterialReturnScreen = () => {
             { label: t.pda.itemName, value: lot.itemName, caption: true },
             step === 'location' && qty !== null
               ? { label: t.pda.qty, value: qtyText(qty, lot.uomCode) }
-              : { label: t.pda.returnable, value: qtyText(lot.returnableQty, lot.uomCode) },
+              : /*
+                 * 남은 양 하나만 보인다 — 「반납 가능」(남은 양 + 허용 %)을 함께 두면 두 값이 안 맞아 보였다(12-11).
+                 * 서버가 남은 양을 아직 보내지 않으면(#1361 전) 반납 가능을 보인다.
+                 */
+                lot.suggestedQty === null
+                ? { label: t.pda.returnable, value: qtyText(lot.returnableQty, lot.uomCode) }
+                : { label: t.pda.left, value: qtyText(lot.suggestedQty, lot.uomCode) },
           ]}
           step={{ index: step === 'qty' ? 2 : 3, total: 3 }}
           action={{
@@ -389,15 +395,10 @@ export const MaterialReturnScreen = () => {
                 ? undefined
                 : qtyProblem === 'integer'
                   ? t.pop.qtyInteger
-                  : t.pop.qtyOver(qtyText(lot.returnableQty, lot.uomCode))
+                  : lot.suggestedQty === null
+                    ? t.pop.qtyOver(qtyText(lot.returnableQty, lot.uomCode))
+                    : t.pda.qtyMax(qtyText(lot.returnableQty, lot.uomCode))
             }
-            /*
-             * 실적으로 쓴 양을 뺀 남은 양 — 칸은 비워 두고 안내로만(서버 #1361 · 사용자 결정 2026-12-10 나안). 서버가
-             * 아직 그 칸을 보내지 않으면(#1361 전) 안내를 감춘다.
-             */
-            {...(lot.suggestedQty === null
-              ? {}
-              : { helperText: t.pda.leftOf(qtyText(lot.suggestedQty, lot.uomCode)) })}
           />
         </section>
       ) : null}

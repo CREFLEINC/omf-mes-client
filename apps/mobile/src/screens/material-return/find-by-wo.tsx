@@ -191,7 +191,10 @@ export const FindByWorkOrder = ({
                     {`${t.findByWo.lotTable.issued} ${plantShortDateTime(lot.issuedAt)} · ${qtyText(lot.issueQty, lot.uom.uomCode)}`}
                   </span>
                   <span className="mreturn__sub">
-                    {t.pda.returnableOf(qtyText(lot.returnableQty, lot.uom.uomCode))}
+                    {/* 수량 단계 머리 카드와 같은 값 — 남은 양. 서버가 아직 보내지 않으면(#1361 전) 반납 가능. */}
+                    {(lot.suggestedQty as number | undefined) === undefined
+                      ? t.pda.returnableOf(qtyText(lot.returnableQty, lot.uom.uomCode))
+                      : t.pda.leftOf(qtyText(lot.suggestedQty, lot.uom.uomCode))}
                   </span>
                 </button>
               </li>
