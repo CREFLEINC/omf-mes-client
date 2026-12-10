@@ -156,12 +156,7 @@ export const PopWorkSteps = ({
             <span className="pop-work-steps__sep" aria-hidden="true">
               ›
             </span>
-            <button
-              type="button"
-              className="pop-work-step"
-              aria-current="step"
-              data-on="true"
-            >
+            <button type="button" className="pop-work-step" aria-current="step" data-on="true">
               <span className="pop-work-step__no" aria-hidden="true">
                 {all.length + 1}
               </span>

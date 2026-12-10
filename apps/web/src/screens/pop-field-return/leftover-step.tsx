@@ -113,16 +113,17 @@ export const LeftoverMaterialStep = ({
   const targetsByLot = new Map(
     lots.map((lot, index) => [lot.lotId, targetQueries[index]?.data] as const),
   );
-  const union = targetsUnionOf(
-    [...targetsByLot.values()].map((data) => data?.items ?? []),
-  );
+  const union = targetsUnionOf([...targetsByLot.values()].map((data) => data?.items ?? []));
   const targetsLoaded = targetQueries.every((query) => !query.isPending);
   const targetId =
-    pickedTarget ?? (targetsLoaded ? defaultTargetIdOf(lots, union, workOrder.data?.plannedStartAt) : null);
+    pickedTarget ??
+    (targetsLoaded ? defaultTargetIdOf(lots, union, workOrder.data?.plannedStartAt) : null);
   const target = union.find((item) => item.workOrderId === targetId) ?? null;
   const accepts = (lot: LeftoverLot): boolean =>
     target !== null &&
-    (targetsByLot.get(lot.lotId)?.items ?? []).some((item) => item.workOrderId === target.workOrderId);
+    (targetsByLot.get(lot.lotId)?.items ?? []).some(
+      (item) => item.workOrderId === target.workOrderId,
+    );
 
   const rows = lots.map((lot) => {
     const canTransfer = accepts(lot);
@@ -133,8 +134,7 @@ export const LeftoverMaterialStep = ({
   });
   const transferRows = rows.filter((row) => row.choice === 'transfer');
   const returnRows = rows.filter((row) => row.choice === 'return');
-  const current =
-    transferRows.find((row) => row.lot.lotId === selected) ?? transferRows[0] ?? null;
+  const current = transferRows.find((row) => row.lot.lotId === selected) ?? transferRows[0] ?? null;
   const problem = leftoverProblemOf(rows);
   const uomCode = current?.lot.uomCode ?? lots[0]?.uomCode ?? '';
 
@@ -330,7 +330,9 @@ export const LeftoverMaterialStep = ({
                             <td>{row.lot.itemName}</td>
                             <td title={row.lot.lotNo}>
                               <span className="plm-lot plm-lot-full">{row.lot.lotNo}</span>
-                              <span className="plm-lot plm-lot-end">{lotTailOf(row.lot.lotNo)}</span>
+                              <span className="plm-lot plm-lot-end">
+                                {lotTailOf(row.lot.lotNo)}
+                              </span>
                             </td>
                             <td className="num">{withUnit(left, row.lot.uomCode)}</td>
                             <td className="mid act">

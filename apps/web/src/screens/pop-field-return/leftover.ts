@@ -32,7 +32,8 @@ export const leftoverQtyTextOf = (
   lots: readonly LeftoverLot[],
   itemSurplusQty: number | null | undefined,
 ): string => {
-  if (lot.leftoverQty !== undefined) return defaultTransferQtyText(lot.leftoverQty, lot.remainingQty);
+  if (lot.leftoverQty !== undefined)
+    return defaultTransferQtyText(lot.leftoverQty, lot.remainingQty);
   const sameItem = lots.filter((row) => row.itemId === lot.itemId).length;
   return sameItem === 1 ? defaultTransferQtyText(itemSurplusQty ?? null, lot.remainingQty) : '';
 };
@@ -75,7 +76,8 @@ export const leftoverProblemOf = (
   for (const row of rows) {
     if (row.choice !== 'transfer') continue;
     const qty = parseReturnQty(row.qtyText);
-    if (qty === null) return { kind: 'empty', lotNo: row.lot.lotNo, remainingQty: row.lot.remainingQty };
+    if (qty === null)
+      return { kind: 'empty', lotNo: row.lot.lotNo, remainingQty: row.lot.remainingQty };
     if (qty > row.lot.remainingQty)
       return { kind: 'over', lotNo: row.lot.lotNo, remainingQty: row.lot.remainingQty };
   }

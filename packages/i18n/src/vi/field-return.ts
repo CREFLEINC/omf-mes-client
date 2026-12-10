@@ -116,8 +116,7 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
   leftover: {
     title: 'Vật tư còn lại',
     lotCount: (count: number): string => `${String(count)} LOT`,
-    closed:
-      'Đã đóng lệnh sản xuất. Hãy chọn chuyển vật tư còn lại sang lệnh kế tiếp hoặc trả lại.',
+    closed: 'Đã đóng lệnh sản xuất. Hãy chọn chuyển vật tư còn lại sang lệnh kế tiếp hoặc trả lại.',
     target: 'Lệnh sản xuất nhận vật tư',
     noTarget: 'Không có lệnh sản xuất nào có thể nhận vật tư.',
     changeTarget: 'Đổi',
