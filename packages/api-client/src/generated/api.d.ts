@@ -71649,7 +71649,7 @@ export interface components {
        */
       diffQty: number | null;
       /**
-       * @description 모자람 허용량 = 기대 × 10%(서버 상수). 판정이 SHORTAGE 여도 모자란 양(−diffQty)이 이 안이면 최종 마감을 막지 않는다(blockers 에서 빠짐). 0 이면(기대 0 · 환산 불가) 키가 없다. 서버 선행 계약 12-10 · 사용자 결정 2026-12-10
+       * @description 모자람 허용량 = 기대 × 10%(서버 상수). 판정이 SHORTAGE 여도 모자란 양(−diffQty)이 이 안이면 최종 마감을 막지 않는다(blockers 에서 빠짐). 0 이면(기대 0 · 환산 불가) 키가 없다. 서버 #1362 · 사용자 결정 2026-12-10
        */
       toleranceQty?: number;
       /**
