@@ -1,7 +1,9 @@
 import type { components } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { plantIdQuery } from '../../patterns/master-data-plant';
 import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
@@ -409,14 +411,32 @@ const EMPTY_ENTRIES: LookupEntry[] = [];
 
 /**
  * 라우팅 화면에서 공정을 부르는 이름 — 「공정명 (공정코드)」. 이름이 같은 공정을 코드로 가른다.
- * 공정 코드가 비어 있으면 괄호 없이 이름만 둔다.
+ * 공정 코드가 비어 있으면 괄호 없이 이름만 둔다. 미사용 공정은 이름 앞에 표식을 둔다 — 괄호는 코드에만 쓴다.
  */
 export const processDisplayName = (process: {
   processName: string;
   processCode?: string | null;
+  isActive?: boolean;
 }): string => {
   const code = process.processCode?.trim() ?? '';
-  return code === '' ? process.processName : `${process.processName} (${code})`;
+  const name = code === '' ? process.processName : `${process.processName} (${code})`;
+  return process.isActive === false ? `${messages.routing.values.inactiveMarker} ${name}` : name;
+};
+
+/**
+ * 공정 선택지 — 「사용 중인 것 + 지금 고른 값」. 미사용 표식은 이름이 이미 달고 있어
+ * 공용 선택지처럼 접미를 더 붙이지 않는다.
+ */
+export const processSelectOptions = (
+  source: ProcessLookupResult,
+  selected: string,
+): { value: string; label: string }[] => {
+  const options = source.entries
+    .filter((entry) => entry.isActive || entry.value === selected)
+    .map((entry) => ({ value: entry.value, label: entry.label }));
+  return selected === '' || options.some((option) => option.value === selected)
+    ? options
+    : [...options, { value: selected, label: lookupDisplayLabel(source, selected) }];
 };
 
 /**
