@@ -510,6 +510,18 @@ describe('자재 출고·피킹 화면', () => {
     expect(screen.queryByText(/연결을 확인해 주세요/)).toBeNull();
   });
 
+  it('지시 목록은 줄 어디를 눌러도 그 지시를 연다', async () => {
+    const user = userEvent.setup();
+    mount();
+
+    const button = await screen.findByRole('button', { name: /PK-2026-000077/ });
+    const type = button.closest('tr')?.querySelector('.pick-table__type');
+    expect(type).toBeTruthy();
+    await user.click(type as HTMLElement);
+
+    expect(await screen.findByRole('button', { name: /ABC-123/ })).toBeTruthy();
+  });
+
   it('도착은 위치 코드 대신 창고 코드로 보인다', async () => {
     const user = userEvent.setup();
     mount();

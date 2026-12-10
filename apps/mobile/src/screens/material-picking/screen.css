@@ -241,6 +241,11 @@
   cursor: pointer;
 }
 
+/* 지시 목록은 줄 전체가 누르는 곳이다. */
+.pick-table__row-open {
+  cursor: pointer;
+}
+
 .pick-table__open:disabled {
   cursor: default;
 }
