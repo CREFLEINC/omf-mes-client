@@ -2,6 +2,39 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { createKeyboardWedgeScanner, type ScannerAdapter } from './scanner';
 
+/**
+ * 이 훅이 붙인 스캔 칸 표시. 스캔 칸도 자판을 끈 칸이라 표시가 없으면 숫자판 칸과 갈리지
+ * 않고, 한 화면에 스캔 칸이 둘이면 서로 상대 칸의 글자를 빼 간다.
+ */
+const SCAN_FIELD_MARK = 'data-scan-field';
+
+/** 숫자판 칸이 받는 글자. 이것 말고 다른 글자가 오면 사람이 아니라 스캐너가 넣은 것이다. */
+const PAD_CHAR = /^[\d.,]$/;
+
+/**
+ * 숫자판 칸에 글자가 이만큼 붙어 오면 한 번에 들어온 것으로 본다. 스캐너는 글자 사이가 수
+ * ms 라 넉넉히 덮고, 사람이 하드웨어 자판으로 치는 간격보다는 짧다.
+ */
+const PAD_RUN_GAP_MS = 100;
+
+/**
+ * 숫자판으로만 채우는 칸인가. 운영체제 자판을 끈 칸이라 사람이 글자를 칠 길이 없다 - 이
+ * 칸에 키로 들어오는 글자는 스캐너가 넣은 것이다.
+ */
+const isPadField = (element: Element | null): element is HTMLInputElement =>
+  element instanceof HTMLInputElement &&
+  element.inputMode === 'none' &&
+  !element.hasAttribute(SCAN_FIELD_MARK);
+
+/**
+ * React 가 쥔 칸의 값을 바꾼다. value 를 그냥 넣으면 React 가 바뀐 줄 모르고 onChange 를
+ * 부르지 않아 화면 상태는 그대로 남는다.
+ */
+const setFieldValue = (field: HTMLInputElement, value: string) => {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, value);
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+};
+
 export interface UseScanFieldOptions {
   onScan: (value: string) => void;
   scanner?: ScannerAdapter;
@@ -16,7 +49,8 @@ export interface UseScanFieldOptions {
 
 export interface ScanField {
   ref: (node: HTMLInputElement | null) => void;
-  focus: () => void;
+  /** 스캔 칸으로 포커스를 돌린다. 화면이 움직이면 안 되는 자리는 `{ preventScroll: true }` 를 준다. */
+  focus: (options?: FocusOptions) => void;
   /** 손으로 칠 수 있는 상태인가. */
   manual: boolean;
   /** 칸을 손 입력으로 연다. 소프트 키보드가 뜬다. */
@@ -92,8 +126,8 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
     setPending(null);
   }, []);
 
-  const focus = useCallback(() => {
-    fieldRef.current?.focus();
+  const focus = useCallback((options?: FocusOptions) => {
+    fieldRef.current?.focus(options);
   }, []);
 
   /*
@@ -228,9 +262,23 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
    * 첫 글자가 올 때 칸으로 포커스를 되돌리고 그 글자를 칸에 넣는다. 두 번째부터는 칸이
    * 포커스를 쥐고 있으므로 여기를 거치지 않고, 판정도 종전 경로 그대로 돈다.
    *
-   * 사람이 치고 있는 칸에서는 가져오지 않는다. 수량이나 비고를 치는 중에 글자를 빼앗으면
-   * 적은 값이 어디에도 남지 않는다 - 스캔을 놓치는 것보다 나쁘다.
+   * 사람이 치고 있는 칸에서는 가져오지 않는다. 비고를 치는 중에 글자를 빼앗으면 적은 값이
+   * 어디에도 남지 않는다 - 스캔을 놓치는 것보다 나쁘다.
+   *
+   * 숫자판 칸(자판을 끈 수량 칸)은 다르다. 수량을 넣고 나면 포커스가 그 칸에 남는데, 그대로
+   * 다음 LOT 을 스캔하면 LOT 번호가 수량 칸에 들어가 스캔은 사라지고 수량은 망가진다(현장
+   * 요청 2026-12-10 · 자재출고 피킹). 숫자판 칸이 받지 못하는 글자가 오면 스캐너로 보고, 바로
+   * 앞에 붙어 들어온 숫자까지 거둬 스캔 칸으로 옮긴다 - 품목코드가 숫자로 시작하는 LOT 은
+   * 앞 숫자가 수량 칸에 먼저 들어가 있다.
    */
+  const padRun = useRef<{
+    field: HTMLInputElement;
+    /** 이번에 붙어 든 글자가 들어가기 전 칸의 값. */
+    before: string;
+    typed: string;
+    at: number;
+  } | null>(null);
+
   useEffect(() => {
     const onDocumentKey = (event: KeyboardEvent) => {
       const field = fieldRef.current;
@@ -245,8 +293,33 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
         return;
       }
 
-      /* 사람이 글자를 넣고 있는 자리는 건드리지 않는다. */
-      if (
+      /* 글자 하나로 오는 키만 옮긴다. Tab·Escape 같은 것은 제자리에 둔다. */
+      if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+
+      let carried = '';
+
+      if (isPadField(active)) {
+        const now = performance.now();
+        const run = padRun.current;
+        const going = run !== null && run.field === active && now - run.at <= PAD_RUN_GAP_MS;
+
+        if (PAD_CHAR.test(event.key)) {
+          padRun.current = going
+            ? { ...run, typed: run.typed + event.key, at: now }
+            : { field: active, before: active.value, typed: event.key, at: now };
+          return;
+        }
+
+        padRun.current = null;
+
+        if (going) {
+          carried = run.typed;
+          setFieldValue(active, run.before);
+        }
+      } else if (
+        /* 사람이 글자를 넣고 있는 자리는 건드리지 않는다. */
         active instanceof HTMLInputElement ||
         active instanceof HTMLTextAreaElement ||
         active instanceof HTMLSelectElement ||
@@ -255,14 +328,9 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
         return;
       }
 
-      /* 글자 하나로 오는 키만 옮긴다. Tab·Escape 같은 것은 제자리에 둔다. */
-      if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) {
-        return;
-      }
-
       event.preventDefault();
       field.focus();
-      field.value += event.key;
+      field.value += carried + event.key;
       field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
     };
 
@@ -290,6 +358,7 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
        * 화면마다 따로 둔다.
        */
       node.inputMode = 'none';
+      node.setAttribute(SCAN_FIELD_MARK, '');
       node.addEventListener('blur', handleBlur);
       detachRef.current =
         adapterRef.current?.attach(node, (value) => {

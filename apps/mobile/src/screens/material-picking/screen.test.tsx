@@ -2022,3 +2022,108 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     expect(screen.getByText('700 EA (7봉지)')).toBeTruthy();
   });
 });
+
+/*
+ * 현장 요청(2026-12-10) — LOT 스캔 칸에 포커스가 없어도 스캔이 바로 들어가야 한다. 수량을 넣고
+ * 나면 포커스가 수량 칸에 남아, 그대로 다음 LOT 을 스캔하면 LOT 번호가 수량 칸에 들어갔다.
+ */
+describe('포커스가 스캔 칸에 없을 때의 스캔', () => {
+  const LOT_A = 'ABC-123|200|261210|100129|0001';
+  /* 품목코드가 숫자로 시작하는 LOT — 앞 숫자가 수량 칸에 먼저 들어간다. */
+  const LOT_B = '0092060200|16000|261123|100129|0001';
+
+  const mountTwo = () =>
+    mount({
+      lines: [
+        line({ lotNo: LOT_A }),
+        line({
+          pickingLineId: 42,
+          lineNo: 2,
+          lotId: 5,
+          itemCode: 'ABC-124',
+          itemName: '하우징 커버 B',
+          lotNo: LOT_B,
+          pickSequenceRank: 2,
+        }),
+      ],
+    });
+
+  /* 화면 아래 숫자판. 수량은 이것으로만 넣는다 - 단말에는 하드웨어 숫자 키가 없다. */
+  const pad = () => {
+    const node = document.querySelector<HTMLElement>('.docked-pad');
+
+    if (node === null) {
+      throw new Error('숫자판이 떠 있지 않다');
+    }
+
+    return within(node);
+  };
+
+  const scanFirst = async (user: ReturnType<typeof userEvent.setup>) => {
+    await chooseOrder(user);
+    await user.keyboard(`${LOT_A}{Enter}`);
+    const qty = await screen.findByLabelText(/출고 수량/);
+    await user.click(qty);
+    await user.click(pad().getByRole('button', { name: '5' }));
+    expect(qty).toHaveValue('5');
+
+    return qty;
+  };
+
+  it('수량 칸에 포커스가 있어도 다음 LOT 스캔이 그 줄을 연다', async () => {
+    const user = userEvent.setup();
+    mountTwo();
+    const qty = await scanFirst(user);
+
+    /* 수량 칸을 다시 눌러 포커스가 그 칸에 있는 채로 다음 LOT 을 스캔한다. */
+    await user.click(qty);
+    expect(qty).toHaveFocus();
+    await user.keyboard(`${LOT_B}{Enter}`);
+
+    const card = await screen.findByRole('region', { name: '지금 피킹하는 라인' });
+    await waitFor(() => {
+      expect(within(card).getByText('ABC-124')).toBeTruthy();
+    });
+    expect(await screen.findByLabelText(/출고 수량/)).toHaveValue('');
+    expect(screen.getByLabelText(/LOT 번호/)).toHaveFocus();
+    expect(screen.queryByText(/이 라인의 LOT이 아닙니다/)).toBeNull();
+  });
+
+  it('숫자판을 닫으면 스캔 칸이 포커스를 되찾는다', async () => {
+    const user = userEvent.setup();
+    mountTwo();
+    await scanFirst(user);
+
+    await user.click(pad().getByRole('button', { name: '닫기' }));
+
+    expect(document.querySelector('.docked-pad')).toBeNull();
+    expect(screen.getByLabelText(/LOT 번호/)).toHaveFocus();
+  });
+
+  it('피킹을 기록하면 스캔 칸이 포커스를 되찾는다', async () => {
+    const user = userEvent.setup();
+    mountTwo();
+    await scanFirst(user);
+
+    await user.click(pad().getByRole('button', { name: '닫기' }));
+    await user.click(screen.getByRole('button', { name: '피킹 기록' }));
+
+    await waitFor(() => {
+      expect(screen.queryByLabelText(/출고 수량/)).toBeNull();
+    });
+    expect(screen.getByLabelText(/LOT 번호/)).toHaveFocus();
+  });
+
+  it('단추를 누른 뒤에도 스캔이 스캔 칸으로 간다', async () => {
+    const user = userEvent.setup();
+    mountTwo();
+    await chooseOrder(user);
+
+    await user.click(screen.getByRole('button', { name: /ABC-124/ }));
+    await user.keyboard(`${LOT_B}{Enter}`);
+
+    const card = await screen.findByRole('region', { name: '지금 피킹하는 라인' });
+    expect(within(card).getByText('ABC-124')).toBeTruthy();
+    expect(await screen.findByLabelText(/출고 수량/)).toHaveValue('');
+  });
+});

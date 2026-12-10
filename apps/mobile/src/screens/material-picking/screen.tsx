@@ -454,6 +454,8 @@ export const MaterialPickingScreen = () => {
     setScanned(null);
     setQty('');
     setEntryUnit(BASE_UNIT);
+    /* 줄을 골랐으면 다음은 그 줄의 LOT 스캔이다. 누른 줄 단추에 포커스를 두지 않는다. */
+    scanField.focus({ preventScroll: true });
   };
 
   const restart = () => {
@@ -572,6 +574,11 @@ export const MaterialPickingScreen = () => {
       setScanned(null);
       setQty('');
       setEntryUnit(BASE_UNIT);
+      /*
+       * 다음 LOT 을 스캔할 차례다. 누른 단추는 카드와 함께 사라지니 스캔 칸으로 포커스를 돌려,
+       * 스캔 구역이 받을 준비가 된 것으로 보이게 한다(현장 요청 2026-12-10). 화면은 움직이지 않는다.
+       */
+      scanField.focus({ preventScroll: true });
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -1355,6 +1362,12 @@ export const MaterialPickingScreen = () => {
           onChange={setQty}
           onClose={() => {
             setKeypadOpen(false);
+            /*
+             * 수량을 다 넣었다. 포커스가 수량 칸에 남으면 스캔 구역이 멈춘 채로 보여 스캔이 안
+             * 되는 줄 안다(현장 요청 2026-12-10). 바로 아래 [피킹 기록]을 눌러야 하니 화면은
+             * 움직이지 않는다.
+             */
+            scanField.focus({ preventScroll: true });
           }}
           max={stepLimit}
           allowDecimal={!byPackage}
