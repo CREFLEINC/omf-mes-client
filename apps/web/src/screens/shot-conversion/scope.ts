@@ -92,3 +92,40 @@ export const formulaText = (policy: OperationPolicy): string | null => {
 
   return ratio === null || ratio === undefined ? null : t.formula(ratio);
 };
+
+/**
+ * 범위 칸 — 가장 좁은 단계 하나(품목 · 공정 · 공장 · 사업부), 지정한 단계가 없으면 「전체」(2026-12-11 사용자 결정).
+ */
+export const scopeLevelText = (policy: OperationPolicy): string => {
+  const axis = narrowestAxis(policy);
+
+  return axis === null ? t.scope.all : t.scope[axis];
+};
+
+/**
+ * 대상 칸 — 지정한 단계의 값 이름만 우선순위 차례로 잇는다(단계 이름은 범위 칸이 말한다). 전체 범위면 빈 글.
+ */
+export const scopeTargetText = (policy: OperationPolicy, lookups: ScopeLookups): string =>
+  specifiedAxes(policy)
+    .map((axis) => lookupDisplayLabelWithInactive(lookups[axis], String(axisValue(policy, axis))))
+    .join(t.scope.join);
+
+/** 목록 상태 — 예정(시작 전) · 적용 중 · 종료(종료일이 오늘보다 앞). 오늘은 밖에서 받는다. */
+export type PolicyStatus = 'planned' | 'active' | 'ended';
+
+export const policyStatus = (policy: OperationPolicy, today: string): PolicyStatus => {
+  if (isEnded(policy, today)) return 'ended';
+
+  return policy.effectiveFrom > today ? 'planned' : 'active';
+};
+
+/** 범위 조건의 값 — 빈 글은 「고르지 않음」, `ALL` 은 단계를 하나도 지정하지 않은 정책. */
+export type ScopeFilter = '' | 'ALL' | ScopeAxis;
+
+export const matchesScopeFilter = (policy: OperationPolicy, filter: ScopeFilter): boolean => {
+  if (filter === '') return true;
+
+  const axis = narrowestAxis(policy);
+
+  return filter === 'ALL' ? axis === null : axis === filter;
+};

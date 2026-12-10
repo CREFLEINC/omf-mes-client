@@ -1,15 +1,82 @@
 /*
- * 타발수 환산 파라미터 설정 — 조회 조건 · 목록 · 상세 통일 배치(#350).
- * 「환산 사용」은 조회 조건 상자 안에 서므로 제 안쪽 여백을 겹쳐 두지 않는다.
+ * 타발수 환산 파라미터 설정 — 입고 관리 짜임(2026-12-11 안 A): 위 조회 줄, 왼쪽 비율 정책 목록 | 오른쪽 정책 상세.
  */
-.list-detail-filter > .shot-conversion-enabled {
-  padding: 0;
+
+/* 조회 줄 — [적용 확인]은 오른쪽 끝. */
+.shot-conversion-filter > .shot-conversion-date-field {
+  flex: 0 0 auto;
 }
 
-/*
- * 「적용 범위」 ⓘ 말풍선은 묶음 이름 줄 아래에 창 폭으로 띄운다 — 옆으로 띄우면 창 본문 맨 위라
- * 첫 줄이 잘린다(선택 목록 안내를 합쳐 세 줄이 됐다 · omf-all-around#360).
- */
+.shot-conversion-filter > .shot-conversion-scope-field {
+  flex: 0 0 9rem;
+}
+
+.shot-conversion-filter > .shot-conversion-preview-open {
+  margin-left: auto;
+}
+
+/* 목록 제목 줄의 「환산 사용」 — 건수 뒤에서 오른쪽으로 밀어 배치 단추 앞에 둔다. */
+.shot-conversion-enabled {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+  white-space: nowrap;
+  font: var(--type-body-sm);
+}
+
+.shot-conversion-enabled-warn {
+  color: var(--semantic-warning);
+  font: var(--type-label-sm);
+}
+
+.shot-conversion-list-empty {
+  padding-block: var(--space-4);
+}
+
+/* 상세 — 위 [정책 종료] [수정], 격자 표, 「이 비율로 계산」. 열은 minmax(0, 1fr) — 창을 줄이면 표도 따라 준다. */
+.shot-conversion-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.shot-conversion-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.shot-conversion-calc {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.shot-conversion-section-title {
+  margin: 0;
+  font: var(--type-title-sm);
+}
+
+.shot-conversion-calc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.shot-conversion-calc-row > .text-field,
+.shot-conversion-calc-row input {
+  width: 8rem;
+}
+
+.shot-conversion-calc-result {
+  font: var(--type-title-sm);
+}
+
+/* 「적용 범위」 ⓘ 말풍선은 묶음 이름 줄 아래에 창 폭으로 띄운다 — 옆으로 띄우면 창 본문 맨 위라 첫 줄이 잘린다(omf-all-around#360). */
 .shot-conversion-scope > legend {
   position: relative;
   width: 100%;

@@ -21,6 +21,8 @@ interface BoardFrameBase {
     count?: number;
     /** 목록에 새 줄을 더하는 단추(`ListAddButton`) — 두 구획일 때 제목 줄 맨 오른쪽에 선다. */
     action?: ReactNode;
+    /** 건수 뒤 · 배치 단추 앞에 둘 것(타발수 환산의 「환산 사용」 스위치) — 두 구획일 때만. */
+    extra?: ReactNode;
   };
 }
 
@@ -127,7 +129,9 @@ export const BoardFrame = ({
           data-left-collapsed={split.collapsed ? 'true' : undefined}
         >
           <section className="pane po-board-pane" aria-label={list.label}>
-            <PaneListHead title={list.label} collapse={collapse} action={list.action} />
+            <PaneListHead title={list.label} collapse={collapse} action={list.action}>
+              {list.extra}
+            </PaneListHead>
             {list.content}
           </section>
 
