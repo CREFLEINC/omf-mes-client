@@ -9,6 +9,7 @@ import { PopInspectionHistoryScreen } from '../screens/pop-inspection-history/sc
 import { PopLabelHistoryScreen } from '../screens/pop-label-history/screen';
 import { PopShipmentHistoryScreen } from '../screens/pop-shipment-history/screen';
 import { PopStockInquiryScreen } from '../screens/pop-stock-inquiry/screen';
+import { PopToolLabelScreen } from '../screens/pop-tool-label/screen';
 import { PopWorkHistoryScreen } from '../screens/pop-work-history/screen';
 import { PopMaterialLotLabelScreen } from '../screens/pop-material-lot-label/screen';
 import { PopFieldReturnScreen } from '../screens/pop-field-return/screen';
@@ -99,6 +100,13 @@ export const popRoutes: RouteObject[] = [
    * 호환 경로로 유지한다. 사번은 셸 값이 없으면 P-CO-01의 작업자 메모리를 읽는다.
    */
   { path: '/pop/tool-usage', element: <ToolUsageScreen /> },
+  /*
+   * P-05-03 — 금형 QR 라벨 발행(사용자 지시 2026-12-11). 툴 마스터에 등록된 툴에 붙일 QR 라벨을 찍는다. QR 에는 툴코드만
+   * 싣고 툴 사용실적(P-05-01)이 그 QR 을 스캔한다. P-06-01 처럼 설계보다 앞선 화면이고 화면 코드도 클라이언트가 이었다.
+   *
+   * ⚠ **진입에 질의 문자열이 없다** — 단말 공장의 툴 목록으로 시작한다.
+   */
+  { path: '/pop/tool-label', element: <PopToolLabelScreen /> },
   /*
    * P-02-12 긴급 작업지시는 「작업지시 목록」(P-02-01)의 「긴급」 보기로 합쳤다(#295). 옛 주소는 그 보기로
    * 보낸다 — 단말에 남은 즐겨찾기·바로가기가 진입 화면으로 튕기지 않게. 화면 목록에는 넣지 않는다.
