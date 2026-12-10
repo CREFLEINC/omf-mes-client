@@ -4430,7 +4430,8 @@ describe('ProductionFlowScreen — 보조 동작 자리', () => {
       within(bar())
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual([t.flow.work.extraInput.action, CONFIRM]);
+      /* 작업 시작 뒤 먼저 서는 곳이라 실적 전에는 [작업 시작 취소]가 선다(사용자 결정 2026-12-11). */
+    ).toEqual([messages.workStart.actions.cancelStart, CONFIRM]);
     /* 입력이 다 되면 하단 바는 비운다 — 「~출력할 수 있습니다」 같은 문장을 두지 않는다(개선 명세 §1). */
     const output = await findOutput();
     await waitFor(() => expect(output).toBeEnabled());
@@ -4472,7 +4473,6 @@ describe('ProductionFlowScreen — 보조 동작 자리', () => {
         .getAllByRole('button')
         .map((button) => button.textContent),
     ).toEqual([
-      t.flow.work.extraInput.action,
       t.flow.correction.button,
       t.flow.woClose.button,
       CONFIRM,
@@ -4553,42 +4553,14 @@ describe('ProductionFlowScreen — 보조 동작 자리', () => {
   });
 });
 
-/** omf-all-around#480 — 투입 기록이 있는 작업지시는 이 화면으로 바로 온다. 자재를 더 넣을 때는 확인 뒤 자재 투입으로. */
-describe('ProductionFlowScreen — [추가 투입](#480)', () => {
+/** 사용자 결정 2026-12-11 — 자재를 더 넣는 일은 생산 작업의 「투입」 탭이 맡는다. 아래 작업 줄에 [추가 투입]을 두지 않는다. */
+describe('ProductionFlowScreen — [추가 투입]은 투입 탭으로', () => {
   const bar = () => screen.getByRole('region', { name: messages.screenPatterns.actionBar.region });
 
-  it('누르면 확인 창이 서고, [추가 투입]을 누르면 그 작업지시의 자재 투입 화면으로 간다', async () => {
-    const rendered = renderScreen([], [], { dataRouter: true });
-    const user = userEvent.setup();
+  it('작업 줄에 [추가 투입]이 없다', async () => {
+    renderScreen([]);
 
-    await user.click(
-      await within(bar()).findByRole('button', { name: t.flow.work.extraInput.action }),
-    );
-    const dialog = await screen.findByRole('dialog', { name: t.flow.work.extraInput.title });
-    expect(within(dialog).getByText(t.flow.work.extraInput.note)).toBeInTheDocument();
-
-    await user.click(within(dialog).getByRole('button', { name: t.flow.work.extraInput.confirm }));
-
-    await waitFor(() => {
-      expect(rendered.router?.state.location.pathname).toBe('/pop/material-input');
-    });
-    expect(rendered.router?.state.location.search).toBe(`?workOrderId=${String(WORK_ORDER_ID)}`);
-  });
-
-  it('[취소]하면 창만 닫고 이 화면에 남는다', async () => {
-    const rendered = renderScreen([], [], { dataRouter: true });
-    const user = userEvent.setup();
-    const before = rendered.router?.state.location.pathname;
-
-    await user.click(
-      await within(bar()).findByRole('button', { name: t.flow.work.extraInput.action }),
-    );
-    const dialog = await screen.findByRole('dialog', { name: t.flow.work.extraInput.title });
-    await user.click(within(dialog).getByRole('button', { name: t.flow.work.extraInput.cancel }));
-
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: t.flow.work.extraInput.title })).toBeNull();
-    });
-    expect(rendered.router?.state.location.pathname).toBe(before);
+    await within(bar()).findByRole('button', { name: CONFIRM });
+    expect(within(bar()).queryByRole('button', { name: t.flow.work.extraInput.action })).toBeNull();
   });
 });

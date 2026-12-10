@@ -108,7 +108,16 @@ export const PopWorkSteps = ({
   const workOrderId = workOrderIdOf(search);
   const showWorkOrder = workOrderId !== null && !WO_IN_PANE.has(pathname);
   const { workOrderNo, isEnded } = useStepWorkOrder(workOrderId);
-  const all = entry === null ? steps : [entry, ...steps];
+  /*
+   * ② 생산 작업 자리 — 실적 화면이 그 단계다. 실적 화면을 못 여는 단말이면 첫 탭 화면이 그 자리를 맡는다.
+   */
+  const tabAnchor =
+    steps.find((screen) => screen.path === PRODUCTION_TAB_PATHS.result) ?? tabs[0] ?? null;
+  const stepScreens =
+    tabAnchor !== null && !steps.includes(tabAnchor) ? [...steps, tabAnchor] : steps;
+  const tabScreens =
+    tabAnchor === null ? tabs : [tabAnchor, ...tabs.filter((screen) => screen !== tabAnchor)];
+  const all = entry === null ? stepScreens : [entry, ...stepScreens];
   const hasWorkOrder = workOrderId !== null;
   /*
    * 지난 단계는 초록 ✓(POP 통일 규칙 12 · #295). 작업 중 화면(작업 중단 등)에 있으면 앞 두 단계(작업지시 선택 ·
@@ -117,7 +126,9 @@ export const PopWorkSteps = ({
   const leftover = isLeftoverStep(pathname, search);
   /* 탭 화면(자재 투입 · 비가동)에 있으면 ② 생산 작업 단계에 있는 것이다. */
   const stepPath =
-    !leftover && isProductionTabPath(pathname, search) ? PRODUCTION_TAB_PATHS.result : pathname;
+    !leftover && tabAnchor !== null && isProductionTabPath(pathname, search)
+      ? tabAnchor.path
+      : pathname;
   const nowIndex = leftover ? -1 : all.findIndex((screen) => screen.path === stepPath);
   const isDuring = during.some((screen) => screen.path === pathname);
   const doneBefore = leftover
@@ -135,7 +146,7 @@ export const PopWorkSteps = ({
           const on = !leftover && screen.path === stepPath;
           const isEntry = screen === entry;
           const locked = !isEntry && !hasWorkOrder;
-          if (on && workOrderId !== null && screen.path === PRODUCTION_TAB_PATHS.result) {
+          if (on && workOrderId !== null && screen === tabAnchor) {
             return (
               <li key={screen.path} className="pop-work-steps__item">
                 {index > 0 && (
@@ -148,7 +159,7 @@ export const PopWorkSteps = ({
                 </span>
                 <PopProductionTabs
                   workOrderId={workOrderId}
-                  screens={[screen, ...tabs]}
+                  screens={tabScreens}
                   pathname={pathname}
                   go={go}
                 />

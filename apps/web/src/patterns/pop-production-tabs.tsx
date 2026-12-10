@@ -48,7 +48,8 @@ const useResultStatus = (workOrderId: number): string | null => {
       ),
   });
   const data = query.data;
-  if (data === undefined) return null;
+  /* 계획 수량을 모르면(받기 전 · 모양이 다른 답) 적지 않는다 — 「0/?」 같은 반쪽 값을 세우지 않는다. */
+  if (data === undefined || typeof data.orderQty !== 'number') return null;
   const good = data.progress?.goodQty ?? 0;
   return `${formatQty(good)}/${formatQty(data.orderQty)}`;
 };

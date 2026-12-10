@@ -248,7 +248,6 @@ describe('P-02-03 「자재 투입 스캔」 끔 공정 — 반제품 대조 대
     /* 018 실제 앱 확인 P20 — 반제품만 받으니 칸 이름도 「반제품 LOT 번호」. */
     expect(screen.getByLabelText(t.scan.wipLabel)).toBeEnabled();
     expect(screen.queryByLabelText(t.scan.label)).toBeNull();
-    expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toBeEnabled();
     /* 「남은 일」(읽어 주기)은 반제품 투입을 말한다. */
     expect(screen.getByText(t.remaining.wip)).toBeTruthy();
   });
@@ -272,14 +271,14 @@ describe('P-02-03 「자재 투입 스캔」 끔 공정 — 반제품 대조 대
     expect(posts).toHaveLength(0);
   });
 
-  it('US4-2 반제품 라벨은 받고(남은 전량을 채움) 다음 동작에서 길 없이(스캔) 보낸다', async () => {
+  it('US4-2 반제품 라벨은 받고(남은 전량을 채움) [투입 등록]에서 길 없이(스캔) 보낸다', async () => {
     const user = userEvent.setup();
     const { posts } = renderScreen(WIP_ONLY);
     await screen.findByText(t.inputScanOff.wipOnlyTitle);
 
     await scan(user, WIP_S1);
     expect(await screen.findByLabelText(t.scanned.qtyLabel(WIP_S1))).toHaveProperty('value', '60');
-    await user.click(screen.getByRole('button', { name: t.confirm.goToProductionResult }));
+    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
 
     await waitFor(() => {
       expect(posts).toHaveLength(1);
@@ -458,7 +457,7 @@ describe('P-02-03 「반제품 목록에서 고르기」(피처 018 이야기 5)
 
     await user.clear(field);
     await user.type(field, '15');
-    await user.click(screen.getByRole('button', { name: t.confirm.goToProductionResult }));
+    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
 
     await waitFor(() => {
       expect(posts).toHaveLength(1);

@@ -261,7 +261,15 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
 
     const steps = await screen.findByRole('list', { name: messages.popChrome.workSteps.label });
     expect(screen.queryByText('WO-SYN-7801')).toBeNull();
-    await user.click(within(steps).getByRole('button', { name: /생산 작업/u }));
+    /* 자재 투입은 ② 생산 작업의 「투입」 탭이다(사용자 결정 2026-12-11) — 「실적」 탭으로 W/O 를 싣고 간다. */
+    const tabs = within(steps).getByRole('tablist', {
+      name: messages.popChrome.workSteps.tabs.label,
+    });
+    expect(within(tabs).getByRole('tab', { name: /^투입/u })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await user.click(within(tabs).getByRole('tab', { name: /^실적/u }));
     expect(screen.getByText('지금: /pop/production-result?workOrderId=7801')).toBeInTheDocument();
 
     await user.click(
@@ -285,7 +293,8 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
         name: new RegExp(messages.popChrome.workSteps.pickWorkOrder, 'u'),
       }),
     ).toHaveAttribute('aria-current', 'step');
-    expect(within(steps).getByRole('button', { name: /자재 투입/u })).toBeDisabled();
+    /* 자재 투입은 따로 된 단계가 아니다(사용자 결정 2026-12-11) — ② 생산 작업 하나만 잠긴 채 선다. */
+    expect(within(steps).queryByRole('button', { name: /자재 투입/u })).toBeNull();
     expect(within(steps).getByRole('button', { name: /생산 작업/u })).toBeDisabled();
     expect(screen.getByRole('button', { name: '작업 중단' })).toBeDisabled();
   });
