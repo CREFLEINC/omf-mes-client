@@ -67134,9 +67134,14 @@ export interface components {
       };
       /**
        * Format: double
-       * @description 반납 가능 양(> 0)
+       * @description 받는 상한(> 0) = min(LOT 상한, 품목 남은 양 + 기대 사용량 × 허용 %) — LOT 상한 = 가진 양 − 그 뒤 반납, 품목 남은 양 = 가진 W/O 의 그 품목 LOT 들의 Σ(가진 양 − 폐기 − 창고 반납) + Σ 채움 − 기대 사용량(최종 마감 대조와 같은 BOM × 실적 합), 허용 % = 운영 정책 MATERIAL_RETURN_TOLERANCE_PCT(없으면 0). 기대 사용량을 재고 단위로 못 바꾸면 LOT 상한만 본다. LOT 단위 자릿수에서 버린다
        */
       returnableQty: number;
+      /**
+       * Format: double
+       * @description 기본 입력값(≥ 0) = min(LOT 상한, 품목 남은 양) — 허용 % 를 더하지 않은 값이다. 화면은 수량 칸을 이 값으로 채운다(사용자 결정 2026-12-10)
+       */
+      suggestedQty: number;
       /** @description 귀속될 W/O(가장 최근 W/O 출고). 화면은 보이지 않는다(FR-013) */
       workOrder: {
         /** Format: int64 */
@@ -67246,8 +67251,16 @@ export interface components {
       issuedAt: string;
       /** Format: double */
       issueQty: number;
-      /** Format: double */
+      /**
+       * Format: double
+       * @description 받는 상한(> 0) — LOT 조회의 returnableQty 와 같은 셈이다
+       */
       returnableQty: number;
+      /**
+       * Format: double
+       * @description 기본 입력값(≥ 0) — LOT 조회의 suggestedQty 와 같은 셈이다
+       */
+      suggestedQty: number;
       labelUnprinted: boolean;
     };
     OperationHandover: {
