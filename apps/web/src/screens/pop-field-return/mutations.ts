@@ -7,6 +7,7 @@ import { runRequest } from '../../patterns/request';
 import { fieldReturnKeys } from './queries';
 
 type Adjustment = components['schemas']['WorkOrderCloseAdjustment'];
+type SettledPlans = components['schemas']['TransferPlanSettleResult'];
 
 export interface FieldReturnInput {
   workOrderId: number;
@@ -144,6 +145,34 @@ export const useFieldReturnCancel = () => {
       void queryClient.invalidateQueries({
         queryKey: fieldReturnKeys.transfers(input.workOrderId),
       });
+    },
+  });
+};
+
+/**
+ * 「남은 자재」 단계 [확인]의 끝 — 이 W/O 에서 나가는 살아 있는 이관 예정을 닫는다(서버 #1371 · #1372).
+ * 이관을 다 등록한 뒤 부르고, 반납만 골랐어도 부른다(예정보다 덜 이관한 양은 서버가 받는 W/O 로 피킹을 다시 낸다).
+ * 다시 불러도 이미 닫힌 예정은 그대로라 멱등 키는 한 W/O 에 하나다.
+ */
+export const useTransferPlanSettle = () => {
+  const { client } = useApiClient();
+  const attempt = useRef<{ target: number; key: string } | null>(null);
+
+  return useMutation({
+    mutationFn: async (input: { workOrderId: number; workerNo: string }): Promise<SettledPlans> => {
+      if (attempt.current === null || attempt.current.target !== input.workOrderId)
+        attempt.current = { target: input.workOrderId, key: createIdempotencyKey() };
+      return runRequest(() =>
+        client.POST('/production/work-orders/{workOrderId}/transfer-plans:settle', {
+          params: {
+            path: { workOrderId: input.workOrderId },
+            header: {
+              'Idempotency-Key': attempt.current?.key ?? createIdempotencyKey(),
+              'X-Worker-No': input.workerNo,
+            },
+          },
+        }),
+      );
     },
   });
 };

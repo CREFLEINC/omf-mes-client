@@ -244,7 +244,7 @@ export const TransferTo = ({
   );
 };
 
-const TargetRow = ({
+export const TargetRow = ({
   item,
   uomCode,
   selected,

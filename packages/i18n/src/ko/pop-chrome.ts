@@ -49,6 +49,8 @@ export const popChrome = {
   workSteps: {
     label: '작업 단계',
     pickWorkOrder: '작업지시 선택',
+    /** 생산 작업 화면이 작업지시 마감 뒤 보이는 ④ 단계(주소 `step=leftover` · 사용자 결정 2026-12-10). */
+    leftover: '남은 자재',
     /** 단계 줄 오른쪽 작업 중 화면 버튼의 짧은 이름(승인 시안). 없는 화면은 화면 이름 그대로. */
     during: {
       '/pop/work-hold': '작업 중단',

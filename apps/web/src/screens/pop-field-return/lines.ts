@@ -25,7 +25,7 @@ export const returnableOf = (lot: IssuedLotRow): number =>
  * 이 W/O 가 가진 자재 LOT — 출고됐거나 다른 W/O 에서 이관 받은 것. 채움만 있는 LOT 은 현장 반납 · 이관 대상이 아니다.
  * 나중에 나간(이관 받은) LOT 이 위.
  */
-export const issuedLotsOf = (rows: readonly IssuedLotRow[]): IssuedLotRow[] =>
+export const issuedLotsOf = <Row extends IssuedLotRow>(rows: readonly Row[]): Row[] =>
   rows
     .filter((row) => row.issuedQty + row.transferredInQty > 0)
     .sort((left, right) => {

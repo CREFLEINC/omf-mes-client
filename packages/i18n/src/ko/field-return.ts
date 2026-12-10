@@ -118,4 +118,52 @@ export const fieldReturn = {
     cancelled: (lotNo: string): string => `${lotNo} 이관을 취소했습니다.`,
     cancelFailed: '이관을 취소하지 못했습니다. 다시 시도하세요.',
   },
+  /**
+   * 작업지시 마감 뒤 「남은 자재」 단계(생산 작업 P-02-04 안 · 사용자 결정 2026-12-10 · 서버 회신 msg_8e62904ef01a).
+   * LOT 마다 다음 작업지시로 이관 또는 반납을 고른다. 이관만 등록하고 반납은 기록하지 않는다(창고가 반납 입고로 받는다).
+   * 생산 단말은 모두 자재 반납 권한이 있다고 본다(사용자 2026-12-10) — 권한 없는 단말용 문구는 두지 않는다.
+   */
+  leftover: {
+    /** 작업 단계 줄 ④ · 화면 제목. */
+    title: '남은 자재',
+    lotCount: (count: number): string => `LOT ${String(count)}개`,
+    closed: '작업지시를 마감했습니다. 남은 자재를 다음 작업지시로 이관할지 반납할지 선택해 주세요.',
+    target: '이관 받을 작업지시',
+    noTarget: '이관 받을 수 있는 작업지시가 없습니다.',
+    changeTarget: '바꾸기',
+    pickTarget: '이관 받을 작업지시 선택',
+    columns: {
+      item: '품목',
+      lot: '자재 LOT',
+      left: '남은 양',
+      action: '처리',
+      qty: '이관 수량',
+    },
+    actionLabel: (lotNo: string): string => `${lotNo} 처리`,
+    actions: { transfer: '이관', return: '반납' },
+    toWarehouse: '창고 반납',
+    inputTitle: '입력',
+    unit: (uom: string): string => `단위 ${uom}`,
+    qtyOf: (item: string): string => `${item} 이관 수량`,
+    summaryTransfer: (count: number): string => `이관 ${String(count)}`,
+    summaryReturn: (count: number): string => `반납 ${String(count)}`,
+    later: '나중에',
+    confirm: '확인',
+    confirming: '처리하는 중',
+    loading: '남은 자재를 불러오는 중입니다.',
+    loadFailed: '남은 자재를 불러오지 못했습니다.',
+    needQty: (lotNo: string): string => `${lotNo} 이관 수량을 입력해 주세요.`,
+    failed: '이관하지 못했습니다. 다시 시도해 주세요.',
+    resultTitle: '처리 결과',
+    resultDone: (workOrderNo: string, count: number): string =>
+      `${workOrderNo} 작업지시로 LOT ${String(count)}개를 이관했습니다.`,
+    resultNone: '이관한 LOT 이 없습니다.',
+    transferList: '이관 내역',
+    returnList: '창고로 반납할 LOT',
+    cases: (count: number): string => `${String(count)}건`,
+    lots: (count: number): string => `${String(count)}개`,
+    toList: '작업지시 목록',
+    nothingLeft: (workOrderNo: string): string =>
+      `${workOrderNo}를 마감했습니다. 남은 자재가 없어 작업지시 목록으로 돌아갑니다.`,
+  },
 } as const;
