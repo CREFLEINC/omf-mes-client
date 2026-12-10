@@ -270,26 +270,37 @@ const render = (options: Options = {}) => {
 describe('남은 자재 단계', () => {
   it('LOT 마다 남은 양 · 이관 수량(처음 값)이 보이고, 받을 작업지시는 계획 시작이 다음인 W/O', async () => {
     render();
-    const table = await screen.findByRole('table');
-    expect(await within(table).findByRole('textbox', { name: t.qtyOf('합성 레진') })).toHaveValue(
+    const lots = await screen.findByRole('list', { name: t.lotsTitle });
+    expect(await within(lots).findByRole('textbox', { name: t.qtyOf('합성 레진') })).toHaveValue(
       '16.9',
     );
-    expect(within(table).getByText('110 EA')).toBeInTheDocument();
+    expect(within(lots).getAllByRole('listitem')).toHaveLength(2);
     expect(await screen.findByText('SYN-WO-12')).toBeInTheDocument();
+    /* 이관을 고른 LOT 은 이관 단추가 눌린 채, 마감 안내 문장은 없다. */
+    const resin = within(lots).getByRole('radiogroup', {
+      name: t.actionLabel('SYN-R|25|261209|1|0001-S1'),
+    });
+    expect(within(resin).getByRole('radio', { name: /이관/u })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
   });
 
   it('확인 — 이관할 LOT 만 등록하고 예정을 닫은 뒤, 반납을 고른 LOT 을 창고로 반납할 LOT 으로 보인다', async () => {
     const user = userEvent.setup();
     const { posts, onLeave } = render();
-    const table = await screen.findByRole('table');
-    await within(table).findByRole('textbox', { name: t.qtyOf('합성 레진') });
-    const pinSeg = within(table).getByRole('tablist', {
+    const lots = await screen.findByRole('list', { name: t.lotsTitle });
+    await within(lots).findByRole('textbox', { name: t.qtyOf('합성 레진') });
+    const pinChoice = within(lots).getByRole('radiogroup', {
       name: t.actionLabel('SYN-P|500|261208|1|0001-S1'),
     });
-    await user.click(within(pinSeg).getByRole('tab', { name: t.actions.return }));
+    await user.click(within(pinChoice).getByRole('radio', { name: /반납/u }));
+    expect(screen.getByText(t.summaryReturn(1))).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: t.confirm }));
 
-    expect(await screen.findByText(t.resultDone('SYN-WO-12', 1))).toBeInTheDocument();
+    const done = await screen.findByRole('list', { name: t.transferredTitle });
+    expect(within(done).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(done).getByText('16.9 KG')).toBeInTheDocument();
     await waitFor(() => {
       expect(onLeave).not.toHaveBeenCalled();
     });
@@ -297,29 +308,47 @@ describe('남은 자재 단계', () => {
       { path: 'transfer', body: { kind: 'TRANSFER', lotId: 32, qty: 16.9, toWorkOrderId: 612 } },
       { path: 'settle', body: null },
     ]);
-    expect(screen.getByText(t.returnList)).toBeInTheDocument();
-    expect(screen.getByText('SYN-P|500|261208|1|0001-S1')).toBeInTheDocument();
+    const back = screen.getByRole('list', { name: t.returnList });
+    expect(within(back).getByText('합성 핀')).toBeInTheDocument();
+    expect(within(back).getByText('0001-S1')).toBeInTheDocument();
   });
 
   it('예정 닫기가 실패해도(서버 안전망) 결과로 넘어간다', async () => {
     const user = userEvent.setup();
     render({ settleStatus: 404 });
-    const table = await screen.findByRole('table');
-    await within(table).findByRole('textbox', { name: t.qtyOf('합성 레진') });
+    const lots = await screen.findByRole('list', { name: t.lotsTitle });
+    await within(lots).findByRole('textbox', { name: t.qtyOf('합성 레진') });
     await user.click(screen.getByRole('button', { name: t.confirm }));
-    expect(await screen.findByText(t.resultDone('SYN-WO-12', 2))).toBeInTheDocument();
+    const done = await screen.findByRole('list', { name: t.transferredTitle });
+    expect(within(done).getAllByRole('listitem')).toHaveLength(2);
   });
 
   it('이관 수량이 비면 막고 그 LOT 을 알린다', async () => {
     const user = userEvent.setup();
     const { posts } = render({ lots: [lot()] });
-    const table = await screen.findByRole('table');
+    const lots = await screen.findByRole('list', { name: t.lotsTitle });
     await waitFor(() => {
-      expect(within(table).getByRole('textbox', { name: t.qtyOf('합성 레진') })).toHaveValue('');
+      expect(within(lots).getByRole('textbox', { name: t.qtyOf('합성 레진') })).toHaveValue('');
     });
     await user.click(screen.getByRole('button', { name: t.confirm }));
     expect(await screen.findByText(t.needQty('SYN-R|25|261209|1|0001-S1'))).toBeInTheDocument();
     expect(posts).toEqual([]);
+  });
+
+  it('이미 이관한 LOT 은 이관 단추를 끄고 까닭을 적은 채 반납으로 둔다', async () => {
+    render({ lots: [lot({ transferredOutQty: 5, remainingQty: 20, leftoverQty: 4 })] });
+    const lots = await screen.findByRole('list', { name: t.lotsTitle });
+    const choice = await within(lots).findByRole('radiogroup', {
+      name: t.actionLabel('SYN-R|25|261209|1|0001-S1'),
+    });
+    const transfer = within(choice).getByRole('radio', { name: /이관/u });
+    expect(transfer).toBeDisabled();
+    expect(transfer).toHaveTextContent(t.cannotTransfer.transferred);
+    expect(within(choice).getByRole('radio', { name: /반납/u })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(within(lots).getByText(t.wholeLot)).toBeInTheDocument();
   });
 
   it('남은 자재가 없으면 이 단계를 건너뛰고 작업지시 목록으로 간다', async () => {
