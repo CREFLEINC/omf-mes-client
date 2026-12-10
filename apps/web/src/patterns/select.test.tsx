@@ -153,6 +153,7 @@ describe('PagedSelect — 서버에서 쪽 단위로', () => {
     initial = null as string | null,
     selectedOption = null as SelectOption | null,
     onOptionChange = (() => {}) as (option: PagedOption) => void,
+    onSearchEnter = undefined as ((query: string) => void) | undefined,
   }) => {
     const [value, setValue] = useState<string | null>(initial);
     return (
@@ -170,6 +171,7 @@ describe('PagedSelect — 서버에서 쪽 단위로', () => {
           selectedOption={selectedOption}
           leadingOptions={[{ value: '', label: '전체' }]}
           placeholder="고르세요"
+          {...(onSearchEnter !== undefined ? { onSearchEnter } : {})}
         />
         <output data-testid="value">{value ?? ''}</output>
       </QueryClientProvider>
@@ -237,6 +239,37 @@ describe('PagedSelect — 서버에서 쪽 단위로', () => {
     expect(screen.getByTestId('value')).toHaveTextContent('113');
     expect(onOptionChange).toHaveBeenCalledWith(expect.objectContaining({ data: { id: 113 } }));
     expect(screen.getByRole('combobox', { name: '품목 칸' })).toHaveTextContent('ITEM-113');
+  });
+
+  /* 조회 줄의 품목 검색 — 친 글자로 바로 찾는다(사용자 지시 2026-12-10 · 라우팅). */
+  it('onSearchEnter 를 주면 검색창의 Enter 가 줄을 고르지 않고 친 글자를 넘기고 닫는다', async () => {
+    const user = userEvent.setup();
+    const onSearchEnter = vi.fn();
+    render(<PagedHarness onSearchEnter={onSearchEnter} />);
+
+    await user.click(screen.getByRole('combobox', { name: '품목 칸' }));
+    await screen.findByRole('searchbox', { name: messages.common.selectSearch });
+    /* 받기 전에 바로 Enter — 종전에는 「전체」를 골랐다. */
+    await user.keyboard(' item-11 {Enter}');
+
+    expect(onSearchEnter).toHaveBeenCalledWith('item-11');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(screen.getByTestId('value')).toHaveTextContent('');
+  });
+
+  it('onSearchEnter 가 있어도 ↓ 로 줄을 옮긴 뒤의 Enter 는 그 줄을 고른다', async () => {
+    const user = userEvent.setup();
+    const onSearchEnter = vi.fn();
+    render(<PagedHarness onSearchEnter={onSearchEnter} />);
+
+    await user.click(screen.getByRole('combobox', { name: '품목 칸' }));
+    await screen.findByRole('searchbox', { name: messages.common.selectSearch });
+    await user.keyboard('item-11');
+    await waitFor(() => expect(optionTexts()[0]).toBe('ITEM-110'));
+    await user.keyboard('{ArrowDown}{Enter}');
+
+    expect(onSearchEnter).not.toHaveBeenCalled();
+    expect(screen.getByTestId('value')).toHaveTextContent('111');
   });
 
   it('맞는 것이 없으면 알린다', async () => {

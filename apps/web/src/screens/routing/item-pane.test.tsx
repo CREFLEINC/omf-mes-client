@@ -149,6 +149,21 @@ describe('ItemPane', () => {
     });
   });
 
+  /* 「Enter 가 동작하지 않는다」(사용자 지시 2026-12-10) — 친 글자(품목코드 · 품목명 일부)로 바로 조회한다. */
+  it('품목 검색창에 글자를 치고 Enter 를 누르면 그 글자로 바로 조회한다', async () => {
+    const { onApplyFilters, user } = renderPane();
+
+    await user.click(screen.getByLabelText('품목 검색'));
+    await user.type(await screen.findByRole('searchbox'), '브래킷{Enter}');
+
+    expect(onApplyFilters).toHaveBeenCalledWith({
+      q: '브래킷',
+      onlyWithoutRouting: false,
+      latestStatus: '',
+    });
+    expect(screen.getByLabelText('품목 검색')).toHaveTextContent('브래킷');
+  });
+
   it('같은 필터 값의 새 객체로 다시 그려도 고른 품목을 보존한다', async () => {
     const { rerenderWithFilters, user } = renderPane();
 
