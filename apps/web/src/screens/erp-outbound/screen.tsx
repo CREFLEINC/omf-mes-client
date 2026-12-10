@@ -96,7 +96,7 @@ const matchesFilters = (item: OutboundItem, filters: OutboundFilters): boolean =
   return stateOk && item.outboundItemName.toLowerCase().includes(filters.q.trim().toLowerCase());
 };
 
-/** 왼쪽 — 송신 항목 다섯. 줄 어디를 눌러도 고른다(입고 관리의 발주 목록과 같다). */
+/** 왼쪽 — 송신 항목 여섯. 줄 어디를 눌러도 고른다(입고 관리의 발주 목록과 같다). */
 const ItemTable = ({ items, counts, selectedCode, onSelect, onUnselect }: ItemTableProps) => {
   const columns: Column<OutboundItem>[] = [
     {
@@ -242,7 +242,7 @@ const PendingTable = ({ rows }: { rows: IntegrationMessageRow[] }) => {
 
 /**
  * W-06-12 ERP 송신 — 「ERP 연동 현황·이력」 묶음의 탭(사용자 지시 2026-10-27). 입고 관리와 같은 짜임이다: 탭 막대
- * 오른쪽에 송신 상태 칩, 왼쪽에 송신 항목 다섯, 오른쪽에 고른 항목의 송신 예정 목록. 두 구획은 창 바닥에서 멈추고
+ * 오른쪽에 송신 상태 칩, 왼쪽에 송신 항목 여섯, 오른쪽에 고른 항목의 송신 예정 목록. 두 구획은 창 바닥에서 멈추고
  * 넘치는 줄은 구획 안에서 스크롤한다.
  *
  * 고른 항목(`item`)과 쪽(`page`)은 주소가 갖는다. 고르지 않았으면 첫 항목을 연다 — 비어 있는 오른쪽보다 낫다.

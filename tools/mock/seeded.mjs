@@ -445,7 +445,7 @@ on('POST', '/integration/erp-sync/tables/{interfaceCode}:run', (params) => {
 });
 
 /*
- * ERP 송신 — 송신 항목 다섯(생산 실적 · 입고 · 출하 · 반품 · 실사 조정 · #358). Prism 예시는 「입고」 한 줄뿐이었다.
+ * ERP 송신 — 송신 항목 여섯(생산 실적 · 입고 · 출하 · 반품 · 자재 소모·기타출고 · 재고이동 · #358 · 서버 #1387). Prism 예시는 「입고」 한 줄뿐이었다.
  * 짝인 송신 인터페이스가 있는 셋은 연동 이력 목의 건수를 그대로 센다. 송신 대기 건이 몇 개 안 돼 항목마다 6건씩 보탠다.
  */
 const OUTBOUND_ITEM_SETTINGS = [
@@ -460,12 +460,26 @@ const OUTBOUND_ITEM_SETTINGS = [
   ['GOODS_RECEIPT', '입고', 'IF-GR-SEND', true, false, '수입검사 합격 직후 건별 송신'],
   ['SHIPMENT_PGI', '출하', 'IF-SHIPMENT-PGI-SEND', true, false, '출하 처리 완료 직후 건별 송신'],
   ['RETURN', '반품', null, false, false, null],
-  ['STOCK_ADJUSTMENT', '실사 조정', null, false, false, null],
+  [
+    'OTHER_ISSUE',
+    '자재 소모·기타출고',
+    'IF-OTHER-ISSUE-SEND',
+    true,
+    false,
+    'W/O 출고·백플러시 · 마감 채움 · 폐기 · 재고조정 감소 전기 때 건별 송신',
+  ],
+  ['STOCK_TRANSFER', '재고이동', 'IF-MAT-MOVE-SEND', true, false, '창고 간 이동 전기 때 건별 송신'],
 ];
 
 (() => {
   const now = Date.now();
-  const prefixOf = { 'IF-WO-CLOSE-SEND': 'WO', 'IF-GR-SEND': 'GR', 'IF-SHIPMENT-PGI-SEND': 'PGI' };
+  const prefixOf = {
+    'IF-WO-CLOSE-SEND': 'WO',
+    'IF-GR-SEND': 'GR',
+    'IF-SHIPMENT-PGI-SEND': 'PGI',
+    'IF-OTHER-ISSUE-SEND': 'GI',
+    'IF-MAT-MOVE-SEND': 'MV',
+  };
   let id = 70501;
   for (const [, , interfaceCode] of OUTBOUND_ITEM_SETTINGS) {
     if (interfaceCode === null) continue;

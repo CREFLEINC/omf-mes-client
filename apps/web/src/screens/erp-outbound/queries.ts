@@ -128,7 +128,7 @@ export const useOutboundCounts = (enabled = true): OutboundCounts => {
 /** 연계 메시지 목록의 조회 조건(계약 사본 그대로). */
 type MessageListQuery = NonNullable<paths['/integration/messages']['get']['parameters']['query']>;
 
-/** 고른 송신 항목의 송신 예정 목록. 짝이 없는 항목(반품 · 실사 조정)은 부르지 않는다. */
+/** 고른 송신 항목의 송신 예정 목록. 짝이 없는 항목(반품)은 부르지 않는다. */
 export const usePendingMessages = (
   interfaceCode: string | null,
   page: number,
