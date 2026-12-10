@@ -60444,6 +60444,16 @@ export interface components {
        * @example 100
        */
       requestedQty: number;
+            /**
+             * @description 요청 수량을 품목 소포장 배수로 맞추기 전 필요 수량(재고 단위). 맞춘 줄만 있고 맞추지 않은 줄(소포장 정보 없음·LOT 통째 출고·이전 줄)은 null — 화면이 「필요 250 EA → 요청 300 EA」를 보인다.
+             * @example 250
+             */
+            requiredQty?: number | null;
+            /**
+             * @description 요청 수량을 맞출 때 쓴 소포장 크기 = 품목 LOT 기본 크기 ÷ LOT 당 패키징 수량(재고 단위). requiredQty 와 함께 있거나 함께 null.
+             * @example 100
+             */
+            packageQty?: number | null;
       /**
        * @description 누적 출고 수량. 요청 수량을 넘지 않는다 — 통째 줄(피처 021)은 LOT 통째라 넘을 수 있다
        * @example 0
@@ -60574,6 +60584,16 @@ export interface components {
       locationId: number;
       /** @example 100 */
       plannedQty: number;
+            /**
+             * @description 이 줄이 나온 출고 요청 줄의 requiredQty — 소포장 배수로 맞추기 전 필요 수량. 맞추지 않은 요청이면 null. PDA 가 「소포장 단위 100 EA에 맞춘 수량입니다(필요 250 EA)」를 보인다.
+             * @example 250
+             */
+            requiredQty?: number | null;
+            /**
+             * @description 이 줄이 나온 출고 요청 줄의 packageQty — 요청을 맞출 때 쓴 품목 소포장 크기. 실제 LOT 봉지 크기와 다를 수 있다(분할은 LOT 봉지를 따른다).
+             * @example 100
+             */
+            packageQty?: number | null;
       /** @example 0 */
       pickedQty: number;
       /**
