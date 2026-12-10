@@ -2,6 +2,8 @@ import { AlertBanner, Button, Chip } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, type ReactNode } from 'react';
 
+import { PackageFitItems } from '../../patterns/package-fit-tip';
+
 import type { CreatedRequestView } from './types';
 
 const t = messages.materialIssueRequest;
@@ -56,11 +58,7 @@ export const ResultPane = ({ publishBlockReason, banner, created, onPublish }: R
               ))}
             </ul>
             {created.overridden && <p className="field-note">{t.result.overrideNote}</p>}
-            {created.packageNotes.map((note) => (
-              <p key={note} className="field-note">
-                {note}
-              </p>
-            ))}
+            <PackageFitItems notes={created.packageNotes} />
           </AlertBanner>
         </div>
       )}

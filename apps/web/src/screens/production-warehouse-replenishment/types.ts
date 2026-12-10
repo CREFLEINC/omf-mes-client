@@ -1,6 +1,7 @@
 import type { ApiError, components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
+import type { PackageFitNote } from '../../patterns/package-fit-tip';
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
 import { destinationLocationLabel } from '../../patterns/system-location';
 import type {
@@ -268,18 +269,21 @@ export const packageFitDetailOf = (line: ReplenishmentLineView): string | null =
         line.uomCode,
       );
 
-/** 요청 결과의 소포장 안내 — 맞춘 품목마다 한 줄. */
-export const packageFitNotesOf = (lines: readonly ReplenishmentLineView[]): string[] =>
-  lines.flatMap((line) =>
-    line.required === null || line.packageQty === null
-      ? []
-      : [
-          messages.packageFit.requested(
-            line.itemName === '' ? line.itemCode : line.itemName,
-            formatQty(line.requested),
-            formatQty(line.required),
-            formatQty(line.packageQty),
-            line.uomCode,
-          ),
-        ],
-  );
+/** 요청 결과의 소포장 안내 — 맞춘 품목마다 이름과 ⓘ 문장. */
+export const packageFitNotesOf = (lines: readonly ReplenishmentLineView[]): PackageFitNote[] =>
+  lines.flatMap((line) => {
+    if (line.required === null || line.packageQty === null) return [];
+    const item = line.itemName === '' ? line.itemCode : line.itemName;
+    return [
+      {
+        item,
+        note: messages.packageFit.requested(
+          item,
+          formatQty(line.requested),
+          formatQty(line.required),
+          formatQty(line.packageQty),
+          line.uomCode,
+        ),
+      },
+    ];
+  });

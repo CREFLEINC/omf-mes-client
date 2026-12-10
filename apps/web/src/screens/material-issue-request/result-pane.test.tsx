@@ -104,9 +104,11 @@ describe('ResultPane', () => {
       <ResultPane publishBlockReason={null} banner={null} created={view} onPublish={vi.fn()} />,
     );
 
-    expect(
-      screen.getByText(messages.packageFit.requested('원자재 A', '300', '250', '100', 'EA')),
-    ).toBeInTheDocument();
+    /* 문장은 늘 펴 두지 않고 품목 옆 ⓘ 에 둔다 — 단추 이름이 곧 그 문장이다. */
+    const note = messages.packageFit.requested('원자재 A', '300', '250', '100', 'EA');
+    expect(screen.getByText('원자재 A')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: note })).toBeInTheDocument();
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
     expect(view.packageNotes).toHaveLength(1);
   });
 

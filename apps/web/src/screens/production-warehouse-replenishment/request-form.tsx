@@ -17,6 +17,7 @@ import { useId, useState } from 'react';
 import { itemOptionLabel } from '../../patterns/item-select';
 import { InfoTip } from '../../patterns/info-tip';
 import { SaveErrorBanner } from '../../patterns/master';
+import { PackageFitItems } from '../../patterns/package-fit-tip';
 import { plantToday } from '../../patterns/plant-time';
 import { Select } from '../../patterns/select';
 import type {
@@ -714,13 +715,5 @@ const PackageFitNotes = ({ requestId }: { requestId: number }) => {
   const detail = useDetail(requestId);
   const notes = detail.data === undefined ? [] : packageFitNotesOf(detail.data.lines);
 
-  return notes.length === 0 ? null : (
-    <ul className="replenishment-result-list">
-      {notes.map((note) => (
-        <li key={note} className="field-note">
-          {note}
-        </li>
-      ))}
-    </ul>
-  );
+  return <PackageFitItems notes={notes} />;
 };

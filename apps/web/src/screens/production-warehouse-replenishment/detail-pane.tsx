@@ -14,6 +14,7 @@ import { useId, useState } from 'react';
 import { DetailHead } from '../../patterns/detail-head';
 import { InfoTip } from '../../patterns/info-tip';
 import { SaveErrorBanner } from '../../patterns/master';
+import { QtyWithPackageFit } from '../../patterns/package-fit-tip';
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
 import { toApiError } from '../../patterns/request';
 import type { ApiError } from '@omf-mes/api-client';
@@ -392,12 +393,10 @@ const DetailBody = ({
                               <td className="replenishment-code">{line.itemCode}</td>
                               <td>{line.itemName}</td>
                               <td data-align="center">
-                                {qtyWithUom(line.requested, line.uomCode)}
-                                {packageFitDetailOf(line) === null ? null : (
-                                  <span className="field-note replenishment-package-fit">
-                                    {packageFitDetailOf(line)}
-                                  </span>
-                                )}
+                                <QtyWithPackageFit
+                                  qty={qtyWithUom(line.requested, line.uomCode)}
+                                  note={packageFitDetailOf(line)}
+                                />
                               </td>
                               <td data-align="center">{formatQty(line.picked)}</td>
                               <td data-align="center">{formatQty(line.issued)}</td>
