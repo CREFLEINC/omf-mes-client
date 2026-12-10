@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { EMPTY_TERMINAL, toCreateBody, toUpdateBody, validateTerminal } from './terminal-draft';
+import {
+  EMPTY_TERMINAL,
+  processRequired,
+  toCreateBody,
+  toUpdateBody,
+  validateTerminal,
+} from './terminal-draft';
 
 const filled = {
   ...EMPTY_TERMINAL,
@@ -27,5 +33,21 @@ describe('단말 운영 상태', () => {
       validateTerminal({ ...filled, statusCode: 'STOPPED' }, false).statusCode,
     ).toBeUndefined();
     expect(toUpdateBody({ ...filled, statusCode: 'STOPPED' }).statusCode).toBe('STOPPED');
+  });
+});
+
+describe('설비를 고른 POP 의 사용 공정 (omf-all-around#490)', () => {
+  const pop = { ...filled, equipment: '5' };
+
+  it('설비를 고른 POP 이 공정 없이 어디서든 사용도 아니면 공정이 필요하다', () => {
+    expect(processRequired(pop, false, 0)).toBe(true);
+  });
+
+  it('공정이 있거나 · 어디서든 사용이거나 · 설비가 없거나 · 창고 POP 이거나 · POP 이 아니면 필요 없다', () => {
+    expect(processRequired(pop, false, 1)).toBe(false);
+    expect(processRequired(pop, true, 0)).toBe(false);
+    expect(processRequired(filled, false, 0)).toBe(false);
+    expect(processRequired({ ...pop, warehouse: '9' }, false, 0)).toBe(false);
+    expect(processRequired({ ...pop, terminalTypeCode: 'MOBILE' }, false, 0)).toBe(false);
   });
 });

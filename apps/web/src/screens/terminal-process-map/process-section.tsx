@@ -21,6 +21,8 @@ export interface ProcessSectionProps {
   /** 공정 번호 → 그 줄의 서버 오류 문구 */
   rowErrors: ReadonlyMap<number, string>;
   disabled: boolean;
+  /** 설비를 고른 POP 인데 사용 공정이 없다 — 안내를 띄운다(저장은 창이 막는다 · omf-all-around#490). */
+  processRequired?: boolean;
   /** 저장된 구성 조회 — 받는 중이면 표 대신 자리, 못 받았으면 다시 시도 띠. */
   load: { isPending: boolean; error: unknown; onRetry: () => void };
 }
@@ -38,6 +40,7 @@ export const ProcessSection = ({
   processes,
   rowErrors,
   disabled,
+  processRequired = false,
   load,
 }: ProcessSectionProps) => {
   /** 공정 추가 창(여러 공정을 한 번에 — omf-all-around#402). */
@@ -94,6 +97,12 @@ export const ProcessSection = ({
           <Icon name="info" size={16} aria-hidden />
           {anyProcess ? t.grid.anyProcessNote : t.grid.allFunctionsNote}
         </p>
+        {processRequired && (
+          <p className="iqc-inspection-action-note" data-tone="info" role="status">
+            <Icon name="info" size={16} aria-hidden />
+            {t.grid.processRequired}
+          </p>
+        )}
       </div>
 
       {anyProcess ? null : load.error !== null ? (

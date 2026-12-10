@@ -73,6 +73,22 @@ export const equipmentLockedByWarehouse = (draft: TerminalDraft): boolean =>
   draft.terminalTypeCode === POP_TYPE && draft.warehouse !== '';
 
 /**
+ * 설비를 고른 POP 은 사용 공정이 하나는 있어야 한다 — POP 작업지시 목록은 단말의 사용 공정 안에서만 찾아,
+ * 없으면 늘 비어 보인다(omf-all-around#490). 어디서든 사용 가능한 단말은 공정을 고르지 않으니 빼고,
+ * 창고를 고른 POP 은 설비가 떼어지니 뺀다. 없으면 [등록] · [저장]을 막는다.
+ */
+export const processRequired = (
+  draft: TerminalDraft,
+  anyProcess: boolean,
+  processCount: number,
+): boolean =>
+  draft.terminalTypeCode === POP_TYPE &&
+  draft.equipment !== '' &&
+  !equipmentLockedByWarehouse(draft) &&
+  !anyProcess &&
+  processCount === 0;
+
+/**
  * 단말 추가에서 유형을 고르면 채울 단말 코드 — `접두어-일련번호`(예: POP-003), 쓰이지 않은 다음 번호
  * (사용자 지시 2026-11-20 · #333). 고칠 수 있고, 겹치면 서버가 막는다.
  *

@@ -170,6 +170,9 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
     /** 1단계(omf-all-around#402) — 공정별 기능 권한은 고르지 않는다. */
     allFunctionsNote:
       'Ở công đoạn được gán, dùng được mọi chức năng (bắt đầu, nạp liệu, kết quả, đóng lệnh, trả liệu…).',
+    /** 설비를 고른 POP 은 사용 공정이 있어야 W/O 목록이 보인다 — 없으면 저장을 막는다(omf-all-around#490). */
+    processRequired:
+      'Máy POP đã gắn thiết bị cần chọn công đoạn sử dụng. Không có công đoạn thì danh sách lệnh sản xuất sẽ không hiển thị.',
     add: 'Thêm công đoạn',
     nothingToAdd: 'Không còn công đoạn để thêm.',
     /** 공정 추가 창(omf-all-around#402) — 여러 공정을 한 번에 고른다. */

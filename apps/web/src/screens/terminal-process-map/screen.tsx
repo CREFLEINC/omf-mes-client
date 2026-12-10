@@ -77,6 +77,7 @@ import {
   EMPTY_TERMINAL,
   hasTerminalErrors,
   POP_TYPE,
+  processRequired,
   codeUsesWarehouse,
   terminalCodeRule,
   toTerminalDraft,
@@ -366,8 +367,15 @@ export const TerminalProcessMapScreen = () => {
    * [저장] 하나로 단말 정보 · 어디서든 사용 · 사용 공정을 함께 저장한다(사용자 지시 2026-12-09).
    * 바뀐 것만 보낸다 — 공정만 고쳤으면 공정만, 둘 다 고쳤으면 단말 정보 → 공정 차례로.
    */
+  /** 설비를 고른 POP 은 사용 공정을 다 빼고 저장하지 않는다(omf-all-around#490) — 구성을 받은 뒤에만 센다. */
+  const editNeedsProcess =
+    selected !== null &&
+    selected.terminalTypeCode === POP_TYPE &&
+    processRows.isSuccess &&
+    processRequired(terminalDraft, editAnyProcess, grid.length);
+
   const submitEdit = (): void => {
-    if (selected === null || !checkTerminal()) return;
+    if (selected === null || editNeedsProcess || !checkTerminal()) return;
 
     const isPop = selected.terminalTypeCode === POP_TYPE;
     const body = toUpdateBody(terminalDraft);
@@ -932,7 +940,7 @@ export const TerminalProcessMapScreen = () => {
             <Button variant="outlined" disabled={isEditSaving} onClick={closeEdit}>
               {t.terminal.cancel}
             </Button>
-            <Button disabled={isEditSaving} onClick={submitEdit}>
+            <Button disabled={isEditSaving || editNeedsProcess} onClick={submitEdit}>
               {t.terminal.save}
             </Button>
           </>
@@ -969,6 +977,7 @@ export const TerminalProcessMapScreen = () => {
               processes={processes}
               rowErrors={rowErrors}
               disabled={isEditSaving}
+              processRequired={editNeedsProcess}
               load={{
                 isPending: processRows.isPending,
                 error: processRows.isError ? processRows.error : null,

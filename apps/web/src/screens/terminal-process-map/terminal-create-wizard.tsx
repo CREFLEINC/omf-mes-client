@@ -27,6 +27,7 @@ import {
 import { ProcessPickerDialog } from './process-picker-dialog';
 import {
   hasTerminalErrors,
+  processRequired,
   toCreateBody,
   validateTerminal,
   type TerminalDraft,
@@ -109,6 +110,8 @@ export const TerminalCreateWizard = ({
   const sentProcessIds = useRef<number[]>([]);
 
   const createdId = created?.id ?? null;
+  /** 설비를 고른 POP 은 사용 공정 없이 등록하지 않는다(omf-all-around#490). */
+  const mustPickProcess = createdId === null && processRequired(draft, anyProcess, grid.length);
 
   const token = useTokenIssue(createdId, (view) => {
     setIssued(view);
@@ -265,7 +268,7 @@ export const TerminalCreateWizard = ({
         </Button>
         {isBusy && <p className="field-note form-actions-secondary">{t.wizard.saving}</p>}
         {/* 어디서든 사용 가능한 단말이면 고를 공정이 없다 — 건너뛰기가 뜻이 없다. */}
-        {createdId === null && !anyProcess && (
+        {createdId === null && !anyProcess && !processRequired(draft, false, 0) && (
           <Button
             variant="text"
             disabled={isBusy}
@@ -279,7 +282,7 @@ export const TerminalCreateWizard = ({
         )}
         <Button
           loading={isBusy}
-          disabled={isBusy}
+          disabled={isBusy || mustPickProcess}
           onClick={() => {
             register(anyProcess ? [] : grid);
           }}
@@ -389,6 +392,12 @@ export const TerminalCreateWizard = ({
               <Icon name="info" size={16} aria-hidden />
               {anyProcess ? t.grid.anyProcessNote : t.grid.allFunctionsNote}
             </p>
+            {mustPickProcess && (
+              <p className="iqc-inspection-action-note" data-tone="info" role="status">
+                <Icon name="info" size={16} aria-hidden />
+                {t.grid.processRequired}
+              </p>
+            )}
           </div>
           {!anyProcess && (
             <div className="terminal-map-grid-table">
