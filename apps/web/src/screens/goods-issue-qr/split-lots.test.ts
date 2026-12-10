@@ -177,14 +177,14 @@ describe('소포장 묶음', () => {
 
     expect([...notes.keys()]).toEqual([familyKey(piece(1, 100))]);
     expect(notes.get(familyKey(piece(1, 100)))).toBe(
-      `${messages.packageFit.labelGroup('250', '100', 3, 'EA')} · ${messages.packageFit.remainder('50', 'EA')}`,
+      messages.packageFit.labelGroup('100', 2, '50', 'EA'),
     );
   });
 
   it('나머지가 없으면 소포장 안내만', () => {
     expect(
       packageGroupNotes([piece(1, 100), piece(2, 100)], String).get(familyKey(piece(1, 100))),
-    ).toBe(messages.packageFit.labelGroup('200', '100', 2, 'EA'));
+    ).toBe(messages.packageFit.labelGroup('100', 2, null, 'EA'));
   });
 
   it('소포장 크기가 아닌 조각이 둘 이상이면 봉지 크기를 지어내지 않고 안내하지 않는다', () => {

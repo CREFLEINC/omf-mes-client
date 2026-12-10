@@ -9,7 +9,6 @@ export const packageFit: Translated<typeof ko.packageFit> = {
   picking: (pack, need, uom) => `Số lượng theo đơn vị gói nhỏ ${pack} ${uom} (cần ${need} ${uom}).`,
   lotBagDiffers: (bag, count, rest, uom) =>
     `LOT này có gói nhỏ ${bag} ${uom}. Khi xuất được chia: ${bag} ${uom} × ${String(count)}${rest === null ? '' : ` + ${rest} ${uom}`}`,
-  labelGroup: (total, bag, count, uom) =>
-    `Chia ${total} ${uom} thành gói nhỏ ${bag} ${uom}, ${String(count)} tem`,
-  remainder: (rest, uom) => `${rest} ${uom} cuối cùng là phần còn lại nhỏ hơn gói nhỏ.`,
+  labelGroup: (bag, count, rest, uom) =>
+    `Gói nhỏ ${bag} ${uom} × ${String(count)}${rest === null ? '' : ` + phần còn lại ${rest} ${uom}`}`,
 };

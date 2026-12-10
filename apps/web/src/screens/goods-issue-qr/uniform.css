@@ -325,7 +325,9 @@
  */
 .giq-table .giq-pack {
   display: block;
-  max-width: 100%;
+  /* 칸 너비를 따르기만 하고 칸을 넓히지 않는다. */
+  width: 0;
+  min-width: 100%;
   margin-top: 2px;
   overflow: hidden;
   color: var(--pu-text-2);
