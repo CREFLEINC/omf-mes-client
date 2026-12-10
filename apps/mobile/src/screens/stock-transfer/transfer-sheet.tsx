@@ -15,6 +15,8 @@ interface TransferSheetProps {
   uom: string;
   onRemove: () => void;
   onDismiss: () => void;
+  /** 시트 제목과 수량 이름표 — 주지 않으면 「반출 LOT」 · 「반출 수량」. 위치 이동은 「이동 LOT」 · 「이동 수량」. */
+  labels?: { title: string; qty: string };
 }
 
 /**
@@ -28,8 +30,9 @@ export const TransferSheet = ({
   uom,
   onRemove,
   onDismiss,
+  labels = { title: t.sheet.title, qty: t.sheet.fields.qty },
 }: TransferSheetProps) => (
-  <Dialog open onClose={onDismiss} title={t.sheet.title} size="sm" className="item-sheet">
+  <Dialog open onClose={onDismiss} title={labels.title} size="sm" className="item-sheet">
     <section className="transfer-sheet" aria-label={line.lotNo}>
       <dl className="sheet-facts">
         <dt>{t.sheet.fields.itemCode}</dt>
@@ -48,7 +51,7 @@ export const TransferSheet = ({
         )}
         <dt>{t.sheet.fields.onHand}</dt>
         <dd>{`${String(line.onHandQty)} ${uom}`}</dd>
-        <dt>{t.sheet.fields.qty}</dt>
+        <dt>{labels.qty}</dt>
         <dd>{line.qty === '' ? '-' : `${line.qty} ${uom}`}</dd>
       </dl>
       <Button variant="outlined" className="transfer-sheet__remove" onClick={onRemove}>

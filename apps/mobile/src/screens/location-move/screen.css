@@ -1,0 +1,59 @@
+/*
+ * 위치 이동 — 스캔 칸 · 도착 위치 칸 · 이동 목록 · 바닥 단추(사용자 결정 2026-12-10, 개선안 A). 바깥 짜임과 표는 재고
+ * 이동(`stock-transfer/screen.css`)과 같다.
+ */
+
+/* 도착 위치 칸 — 비었을 때는 얇은 테두리와 흐린 안내, 정해지면 굵은 테두리와 큰 위치 코드. */
+.location-move__place {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 12px);
+  min-height: 64px;
+  padding: var(--space-2, 8px) var(--space-4, 16px);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--on-surface-variant);
+}
+
+.location-move__place[data-set='true'] {
+  border: 2px solid var(--on-surface);
+  padding: calc(var(--space-2, 8px) - 1px) calc(var(--space-4, 16px) - 1px);
+  color: var(--on-surface);
+}
+
+.location-move__place-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.location-move__place-label {
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+}
+
+.location-move__place-empty {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+
+.location-move__place-code {
+  overflow: hidden;
+  font: var(--type-title-lg);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 아직 담은 자재가 없다 — 점선 상자 안에 무엇을 스캔할지. */
+.location-move__empty {
+  margin: 0;
+  padding: var(--space-4, 16px);
+  border: 1px dashed var(--outline-variant);
+  border-radius: var(--radius-lg);
+  color: var(--on-surface-muted);
+  font: var(--type-body-sm);
+  text-align: center;
+}

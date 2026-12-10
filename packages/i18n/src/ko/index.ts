@@ -173,6 +173,7 @@ import { runningChange } from './running-change';
 import { workHoldRegister } from './work-hold-register';
 import { shopfloorReceipt } from './shopfloor-receipt';
 import { stockTransfer } from './stock-transfer';
+import { locationMove } from './location-move';
 import { physicalCount } from './physical-count';
 import { lotStatusHistory } from './lot-status-history';
 import { inspectionResultInsights } from './inspection-result-insights';
@@ -341,6 +342,7 @@ export const ko = {
   workHoldRegister,
   shopfloorReceipt,
   stockTransfer,
+  locationMove,
   physicalCount,
   productDisposalRequest,
   productionPlan,

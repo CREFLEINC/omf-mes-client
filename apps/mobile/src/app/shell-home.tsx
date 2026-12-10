@@ -165,7 +165,7 @@ export const ShellHome = () => {
         <h2>{t.areas.label}</h2>
         <ul className="shell-home__areas">
           {homeAreas.map((area) => {
-            const screens = visibleScreens(area, warehouse?.typeCode);
+            const screens = visibleScreens(area, warehouse);
             /* 남은 일이 있으면 「작업 N개」 자리에 「남은 작업 [합]」(확정 2026-10-28). 0·실패면 지금처럼. */
             const left = sumOf(screens, counts);
             const hasLeft = left !== undefined && left > 0;
@@ -230,7 +230,7 @@ export const HomeAreaScreen = () => {
   return (
     <nav aria-label={area.label} className="shell-home shell-home--fit">
       <ul className="shell-home__rows">
-        {visibleScreens(area, warehouse?.typeCode).map((screen) => (
+        {visibleScreens(area, warehouse).map((screen) => (
           <li key={screen.to}>
             <ScreenRow screen={screen} count={countOf(screen, counts)} />
           </li>

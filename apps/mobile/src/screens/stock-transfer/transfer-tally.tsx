@@ -26,6 +26,12 @@ export interface TransferTallyProps {
   onQty: (lotId: number, value: string) => void;
   onKeypad: (lotId: number) => void;
   onOpen: (lotId: number) => void;
+  /** 표 제목 — 주지 않으면 「반출 목록」. 위치 이동은 「이동 목록」. */
+  title?: string;
+  /** 수량 칸 낭독 이름 — 주지 않으면 「… 반출 수량」. */
+  qtyLabel?: (name: string) => string;
+  /** 현재 위치 칸 — 위치 이동에서 어디서 빼는지 대조한다. 주지 않으면 칸이 없다. */
+  place?: { label: string; of: (line: DraftLine) => string };
 }
 
 /**
@@ -44,6 +50,9 @@ export const TransferTally = ({
   onQty,
   onKeypad,
   onOpen,
+  title = t.tally.title,
+  qtyLabel = t.from.qtyLabel,
+  place,
 }: TransferTallyProps) => {
   const tableRef = useRef<HTMLTableElement>(null);
 
@@ -54,9 +63,12 @@ export const TransferTally = ({
   }, [focusKey]);
 
   return (
-    <section className="transfer-tally" aria-label={t.tally.title}>
+    <section
+      className={place === undefined ? 'transfer-tally' : 'transfer-tally transfer-tally--place'}
+      aria-label={title}
+    >
       <h2 className="transfer-tally__title">
-        {t.tally.title} <span className="transfer-tally__total">{t.tally.total(lines.length)}</span>
+        {title} <span className="transfer-tally__total">{t.tally.total(lines.length)}</span>
       </h2>
       <div className="transfer-tally__box">
         <table
@@ -67,6 +79,7 @@ export const TransferTally = ({
           <colgroup>
             <col className="transfer-tally__col-no" />
             <col />
+            {place === undefined ? null : <col className="transfer-tally__col-place" />}
             <col className="transfer-tally__col-qty" />
           </colgroup>
           <thead>
@@ -75,6 +88,7 @@ export const TransferTally = ({
                 {t.tally.columns.no}
               </th>
               <th scope="col">{t.tally.columns.item}</th>
+              {place === undefined ? null : <th scope="col">{place.label}</th>}
               <th scope="col" className="transfer-tally__num">
                 {t.tally.columns.qty}
               </th>
@@ -112,11 +126,14 @@ export const TransferTally = ({
                       </p>
                     )}
                   </td>
+                  {place === undefined ? null : (
+                    <td className="transfer-tally__place">{place.of(line)}</td>
+                  )}
                   <td className="transfer-tally__qty">
                     <label className="transfer-tally__field">
                       <input
                         id={qtyFieldId(line.lotId)}
-                        aria-label={t.from.qtyLabel(nameOf(line))}
+                        aria-label={qtyLabel(nameOf(line))}
                         aria-invalid={problem === null ? undefined : true}
                         /*
                          * 장갑을 끼고 한 손으로 조작한다. 단말 키보드는 키가 촘촘하고, 올라오면

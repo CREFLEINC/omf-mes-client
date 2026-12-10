@@ -64,6 +64,24 @@
   width: 112px;
 }
 
+/* 위치 이동 — 현재 위치 칸. 위치 코드(예 RKW9-Z01-R001)가 한 줄에 들도록 작은 고정폭 글자로. */
+.transfer-tally__col-place {
+  width: 96px;
+}
+
+.transfer-tally__table td.transfer-tally__place {
+  overflow: hidden;
+  color: var(--on-surface-variant);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-overflow: ellipsis;
+}
+
+/* 칸이 하나 늘어 품목 칸이 좁다 — 품목코드를 한 단계 작게, 품목명은 말줄임. */
+.transfer-tally--place .transfer-tally__code {
+  font-size: 13px;
+}
+
 /* 표 머리 줄 — 담은 자재 표는 시안 A 대로 보인다(사용자 결정 2026-12-02). 도착할 LOT · 남은 이동 표에는 머리 줄이 없다. */
 .transfer-tally__table thead th {
   height: 28px;
@@ -297,34 +315,6 @@
 .stock-transfer__dest-field > label {
   color: var(--on-surface-muted);
   font: var(--type-label-sm);
-}
-
-/* 같은 창고 안 위치 이동 — 도착 위치 한 줄. 이름표는 흐리게, 스캔한 위치 코드는 본문 글자로. */
-.stock-transfer__move-place {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2, 8px);
-  margin: 0;
-  min-width: 0;
-}
-
-.stock-transfer__move-place-label {
-  flex: none;
-  color: var(--on-surface-muted);
-  font: var(--type-label-sm);
-}
-
-.stock-transfer__move-place-empty {
-  color: var(--on-surface-variant);
-  font: var(--type-body-sm);
-}
-
-.stock-transfer__move-place-code {
-  min-width: 0;
-  font: var(--type-body-sm);
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
 }
 
 /* ── 보낼 곳 한 줄 — 유형 · 창고 · 위치, 오른쪽 [바꾸기](사용자 지시 2026-11-20). ── */

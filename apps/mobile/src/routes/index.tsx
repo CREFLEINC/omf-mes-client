@@ -18,6 +18,7 @@ import { ProductionIssueScreen } from '../screens/production-issue/screen';
 import { PhysicalCountScreen } from '../screens/physical-count/screen';
 import { ShopfloorReceiptScreen } from '../screens/shopfloor-receipt/screen';
 import { StockTransferScreen } from '../screens/stock-transfer/screen';
+import { LocationMoveScreen } from '../screens/location-move/screen';
 import { ProductPickingScreen } from '../screens/product-picking/screen';
 import { ProductLotSplitConfirmScreen } from '../screens/product-lot-split-confirm/screen';
 import { ProductReceiptScreen } from '../screens/product-receipt/screen';
@@ -59,6 +60,8 @@ export const appRoutes: RouteObject[] = [
       { path: 'production-issue', element: <ProductionIssueScreen /> },
       { path: 'shopfloor-receipt', element: <ShopfloorReceiptScreen /> },
       { path: 'stock-transfer', element: <StockTransferScreen /> },
+      /* 위치 이동 — 이 PDA 의 창고 안에서 자재 위치를 바꾼다. 재고 이동에서 떼어 냄(사용자 결정 2026-12-10). */
+      { path: 'location-move', element: <LocationMoveScreen /> },
       { path: 'physical-count', element: <PhysicalCountScreen /> },
       { path: 'equipment-failure', element: <EquipmentFailureScreen /> },
       { path: 'equipment-inspection', element: <EquipmentInspectionScreen /> },
