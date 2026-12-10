@@ -199,8 +199,34 @@ describe('P-02-01 목록 주간/야간 · 계획 시간 확인(omf-all-around#48
     });
   });
 
-  it('교대를 정하지 않았거나 교대를 못 읽으면 교대 칩을 두지 않는다', async () => {
-    renderScreen({ shifts: [DAY], workOrders: [{ ...WORK_ORDER, ...DAY_PLAN }] });
+  it('교대를 정하지 않은 W/O 는 계획 시작 시각이 드는 교대를 보이고, 「시간 확인」은 붙이지 않는다', async () => {
+    renderScreen({
+      shifts: [DAY, NIGHT],
+      workOrders: [
+        /* 24시간 계획이라도 교대를 정하지 않았으면 견주지 않는다. */
+        {
+          ...WORK_ORDER,
+          plannedStartAt: '2026-09-02T08:00:00+07:00',
+          plannedEndAt: '2026-09-03T08:00:00+07:00',
+        },
+        {
+          ...WORK_ORDER,
+          workOrderId: 8102,
+          workOrderNo: 'SYN-WO-0102',
+          plannedStartAt: '2026-09-02T02:00:00+07:00',
+        },
+      ],
+    });
+
+    const day = await screen.findByRole('button', { name: selectName('SYN-WO-0101') });
+    const night = screen.getByRole('button', { name: selectName('SYN-WO-0102') });
+    expect(await within(day).findByText('주간')).toBeInTheDocument();
+    expect(within(night).getByText('야간')).toHaveClass('is-night');
+    expect(screen.queryByText(t.list.shiftMismatchBadge)).not.toBeInTheDocument();
+  });
+
+  it('교대를 못 읽으면 교대 칩을 두지 않는다', async () => {
+    renderScreen({ workOrders: [{ ...WORK_ORDER, ...DAY_PLAN }] });
 
     await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) });
     expect(screen.queryByText('주간')).not.toBeInTheDocument();

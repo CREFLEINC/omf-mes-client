@@ -38,7 +38,8 @@ export const isNightShift = (shift: Shift): boolean => shift.crossesMidnight;
  * 교대·계획 시작을 모르면 판정하지 않는다(`false`) — 모르는 것을 «다르다»고 말하지 않는다.
  */
 export const isOutsideShift = (workOrder: WorkOrder, shift: Shift | undefined): boolean => {
-  if (shift === undefined) return false;
+  /* W/O 에 정한 교대와만 견준다 — 계획 시각으로 짐작한 교대는 늘 그 시각을 담으므로 견줄 뜻이 없다. */
+  if (shift === undefined || workOrder.plannedShiftId !== shift.shiftId) return false;
   const start = plantMinutes(workOrder.plannedStartAt);
   const shiftStart = minutesOfClock(shift.startTime);
   const shiftEnd = minutesOfClock(shift.endTime);
@@ -54,9 +55,31 @@ export const isOutsideShift = (workOrder: WorkOrder, shift: Shift | undefined): 
   return start < windowStart || (end !== null && end > windowEnd);
 };
 
-/** W/O 에 정한 교대. 교대가 없거나 목록에 없으면 `undefined`. */
+/** 이 공장 시각(분)이 교대 시간 안인가. 자정을 넘는 교대는 시작 뒤 또는 끝 앞이다. */
+const isClockInShift = (clock: number, shift: Shift): boolean => {
+  const start = minutesOfClock(shift.startTime);
+  const end = minutesOfClock(shift.endTime);
+  if (start === null || end === null) return false;
+
+  return shift.crossesMidnight ? clock >= start || clock < end : clock >= start && clock < end;
+};
+
+/**
+ * 카드에 보일 교대. W/O 에 정한 교대가 있으면 그것, 없으면 계획 시작 시각이 드는 교대다(사용자 지시 2026-12-10 — 교대를
+ * 정하지 않은 W/O 도 주간/야간이 보여야 한다). 교대 목록을 못 받았거나 들 교대가 없으면 `undefined`.
+ */
 export const shiftOf = (
   workOrder: WorkOrder,
   shifts: ReadonlyMap<number, Shift> | undefined,
-): Shift | undefined =>
-  workOrder.plannedShiftId == null ? undefined : shifts?.get(workOrder.plannedShiftId);
+): Shift | undefined => {
+  if (shifts === undefined) return undefined;
+  if (workOrder.plannedShiftId != null) {
+    const assigned = shifts.get(workOrder.plannedShiftId);
+    if (assigned !== undefined) return assigned;
+  }
+  const start = plantMinutes(workOrder.plannedStartAt);
+  if (start === null) return undefined;
+  const clock = ((start % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES;
+
+  return [...shifts.values()].find((shift) => shift.isActive && isClockInShift(clock, shift));
+};
