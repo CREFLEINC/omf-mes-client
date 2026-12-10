@@ -245,6 +245,7 @@ export const routing: Translated<typeof ko.routing> = {
     /** 표준 수율 표시 — 화면은 퍼센트(#231). */
     percent: (value: string): string => `${value}%`,
     inactiveSuffix: ' (ngừng dùng)',
+    inactiveMarker: '[Ngừng dùng]',
     revision: (version: number): string => `Rev ${version}`,
     /** 품목 목록 「진행 상태」 — Rev 가 하나도 없는 품목(#231). */
     unregistered: 'Chưa đăng ký',

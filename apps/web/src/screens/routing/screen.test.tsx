@@ -801,6 +801,27 @@ describe('RoutingScreen — 공정 라인 조회·표시', () => {
     expect(within(operations).getByText('조립 (OP-ASM)')).toBeInTheDocument();
   });
 
+  it('미사용 공정은 「[미사용] 공정명 (공정코드)」로, 괄호는 코드에만 쓴다', async () => {
+    const processes = processFixtures.map((process) =>
+      process.processId === 9002 ? { ...process, isActive: false } : process,
+    );
+    renderScreen(
+      [
+        itemListRoute(),
+        revisionListRoute(),
+        routingDetailRoute(),
+        operationListRoute(),
+        processListRoute(processes),
+      ],
+      '?item=5001&rev=7003',
+    );
+
+    const operations = await screen.findByRole('region', { name: '공정 라인' });
+    expect(await within(operations).findByText('[미사용] 조립 (OP-ASM)')).toBeInTheDocument();
+    expect(within(operations).getByText('사출 (OP-INJ)')).toBeInTheDocument();
+    expect(within(operations).queryByText(/\(미사용\)/)).not.toBeInTheDocument();
+  });
+
   it('공정 선택 목록이 실패하면 원시 id 대신 실패 상태를 보인다', async () => {
     renderScreen(
       [

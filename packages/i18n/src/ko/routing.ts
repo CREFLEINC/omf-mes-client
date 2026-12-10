@@ -266,6 +266,8 @@ export const routing = {
     /** 표준 수율 표시 — 화면은 퍼센트(#231). */
     percent: (value: string): string => `${value}%`,
     inactiveSuffix: ' (미사용)',
+    /** 미사용 공정 표식 — 이름 앞에 둔다. 괄호는 공정 코드에만 쓴다. */
+    inactiveMarker: '[미사용]',
     revision: (version: number): string => `Rev ${version}`,
     /** 품목 목록 「진행 상태」 — Rev 가 하나도 없는 품목(#231). */
     unregistered: '미등록',

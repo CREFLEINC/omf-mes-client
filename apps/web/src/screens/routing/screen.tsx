@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { useApiClient } from '../../patterns/api-context';
-import { lookupDisplayLabel, selectableLookupOptions } from '../../patterns/lookup-display';
+import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { SaveErrorBanner, codeLockMessage, useMasterWrite } from '../../patterns/master';
 import { useMasterDataPlant, useOnMasterDataPlantChange } from '../../patterns/master-data-plant';
 import { usePageHub } from '../../patterns/page-hub';
@@ -61,6 +61,7 @@ import { ROUTING_ORIENTATION_KEY } from './split-layout';
 import {
   itemKeys,
   type ListPaging,
+  processSelectOptions,
   routingDetailPath,
   routingKeys,
   useItemList,
@@ -395,7 +396,7 @@ const RoutingWorkspace = () => {
 
   /** 공정 id를 사람이 읽는 이름 또는 조회 상태로 옮긴다. */
   const processLabelOf = (processId: string): string =>
-    selectableLookupOptions(processOptions, processId).find((option) => option.value === processId)
+    processSelectOptions(processOptions, processId).find((option) => option.value === processId)
       ?.label ?? lookupDisplayLabel(processOptions, processId);
 
   /**
@@ -403,7 +404,7 @@ const RoutingWorkspace = () => {
    * 미사용을 전부 늘어놓으면 고를 수 없는 값이 섞이고, 지금 값을 빼면 창을 여는 순간 값이 사라진 것처럼 보인다.
    */
   const processOptionsFor = (selectedProcessId: string): SelectOption[] =>
-    selectableLookupOptions(processOptions, selectedProcessId);
+    processSelectOptions(processOptions, selectedProcessId);
 
   const [draftState, setDraftState] = useState<OperationDraftState | null>(null);
   const [operationDialog, setOperationDialog] = useState<OperationDialogState | null>(null);
