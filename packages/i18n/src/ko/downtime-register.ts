@@ -22,6 +22,21 @@ export const downtimeRegister = {
      */
     offline: common.connection.offline,
   },
+  /** 생산 작업 「비가동」 탭(사용자 결정 2026-12-11) — 사유를 고르고 [지금 시작], 진행 중이면 크게 보이고 [비가동 종료]. */
+  quick: {
+    reasonTitle: '비가동 사유',
+    reasonHint: '사유를 고르고 [지금 시작]을 누르세요',
+    start: '지금 시작',
+    started: '비가동을 시작했습니다',
+    startedQueued: '비가동 시작을 저장했습니다. 연결되면 서버로 보냅니다.',
+    manual: '시각 지정',
+    back: '지금 시작으로',
+    runningTitle: '비가동 진행 중',
+    elapsed: (label: string): string => label,
+    since: (clock: string, equipment: string | null): string =>
+      equipment === null ? `${clock} 시작` : `${clock} 시작 · ${equipment}`,
+    needReason: '사유를 고르세요',
+  },
   ongoing: {
     title: '진행 중 비가동',
     loading: '진행 중 비가동을 확인하는 중입니다.',

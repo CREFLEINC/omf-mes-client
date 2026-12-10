@@ -1,15 +1,17 @@
 import { Chip } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { OutboxStallBanner } from '../../patterns/outbox-stall-banner';
-import { soleProcessIdOf, usePopIdentity } from '../../patterns/pop-identity';
+import { usePopIdentity } from '../../patterns/pop-identity';
+import { popGateProcessId, usePopWorkOrderProcess } from '../../patterns/pop-process-gate';
+import { readWorkOrderId } from '../material-input-scan/screen-params';
 import { PuCols, PuNote, PuScreen, puToast } from '../../patterns/pop-uniform';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
 
-import { ActionBar, describeSaveBlock, resolveSaveBlock } from './action-bar';
+import { ActionBar, QuickActionBar, describeSaveBlock, resolveSaveBlock } from './action-bar';
 import { toRangeLabel } from './formatting';
 import {
   EMPTY_INTERVAL,
@@ -34,6 +36,7 @@ import {
   useReasonOptions,
   useTodayDowntimes,
 } from './queries';
+import { ReasonGrid, RunningCard, RunningLoading } from './quick-start';
 import { ReasonFields } from './reason-fields';
 import { readEquipmentId } from './screen-params';
 import { TodayPanel } from './today-panel';
@@ -90,7 +93,12 @@ export const DowntimeRegisterScreen = () => {
    * 처리하지 않는다.
    */
   const { terminalId, processes, equipment, workerNo } = usePopIdentity();
-  const processId = soleProcessIdOf(processes);
+  /*
+   * ⭐ 생산 작업 탭으로 오면 작업지시의 공정으로 판정한다 — 공정이 여럿인 단말도 막히지 않게(투입 화면과 같음).
+   */
+  const tabWorkOrderId = readWorkOrderId(searchParams);
+  const workOrderProcess = usePopWorkOrderProcess(tabWorkOrderId);
+  const processId = popGateProcessId(workOrderProcess.processId, processes);
 
   /*
    * ⭐ **설비는 단말이 정한다**(스펙 §4-A 「POP 은 설비에 붙어 있다」 · #1149). 종전에는 주소
@@ -105,6 +113,13 @@ export const DowntimeRegisterScreen = () => {
   const paramEquipmentId = readEquipmentId(searchParams);
   const equipmentId = paramEquipmentId ?? equipment?.equipmentId ?? null;
   const [draft, setDraft] = useState<DowntimeDraft>(EMPTY_DRAFT);
+  /*
+   * ⭐ 생산 작업 「비가동」 탭(작업지시를 달고 옴)에서는 사유 단추 + [지금 시작]이 먼저 선다(사용자 결정 2026-12-11).
+   *    지난 비가동은 [시각 지정]으로 종전 입력에 들어가 적는다. 메뉴의 「작업 중단」은 종전 그대로다.
+   */
+  const isProductionTab = tabWorkOrderId !== null;
+  const [isManual, setIsManual] = useState(false);
+  const isQuick = isProductionTab && !isManual;
   /* 새로 저장하면 「오늘 이 설비」 첫 쪽(가장 최근)을 보인다. */
   const [savedCount, setSavedCount] = useState(0);
 
@@ -254,6 +269,30 @@ export const DowntimeRegisterScreen = () => {
     setSavedCount((count) => count + 1);
   };
 
+  /**
+   * [지금 시작] — 시작은 지금, 끝은 비운다(비워 두면 진행 중으로 남는다 · 계약). 고른 사유만 싣는다.
+   * ⛔ 진행 중이 있으면 막힌다(`resolveSaveBlock`) — 한 설비에 열린 구간을 둘 두지 않는다.
+   */
+  const startNow = (): void => {
+    outbox.clearRejections();
+    if (block !== null || workerNo === null || reasonMissing) return;
+
+    const body = toDowntimeCreate(equipmentId, {
+      ...EMPTY_DRAFT,
+      reasonCode: draft.reasonCode,
+      interval: { ...EMPTY_INTERVAL, startedAt: toTimeFieldDraft(new Date()), stillOngoing: true },
+    });
+    if (body === null) return;
+
+    outbox.enqueueCreate(workerNo, body);
+    puToast(
+      outbox.isOnline ? t.quick.started : t.quick.startedQueued,
+      outbox.isOnline ? 'ok' : 'info',
+    );
+    setDraft(EMPTY_DRAFT);
+    setSavedCount((count) => count + 1);
+  };
+
   /** 「지금 종료」 — 끝 시각은 서버가 지금으로 박는다. 화면이 시각을 실어 보내지 않는다. */
   const closeOngoing = (): void => {
     if (workerNo === null || ongoing.downtime === null) return;
@@ -331,6 +370,37 @@ export const DowntimeRegisterScreen = () => {
       <PuNote tone="warn">{saveBlockReason}</PuNote>
     ) : null;
 
+  const todayPanel = (lead: ReactNode) => (
+    <TodayPanel
+      rows={rows}
+      totalMinutes={today.totalMinutes}
+      isPending={today.isPending}
+      isAsked={today.isAsked}
+      /*
+       * ⭐ **조회를 못 건 이유를 가려 말한다**(#1094 · #1149) — 막는 사유와 같은 순서로
+       *    가른다(`resolveSaveBlock`). 한 화면이 해법을 둘 말하지 않는다.
+       */
+      notAskedLabel={
+        equipmentId !== null
+          ? t.today.notAskedOffline
+          : terminalId === null
+            ? t.today.notAskedUnidentified
+            : t.today.notAsked
+      }
+      isLocalOnly={isLocalOnly}
+      /*
+       * ⭐ **건수와 합계가 다른 것을 세는 동안 그 사실을 말한다**(#1149) — 건수는 이 목록이고
+       *    합계는 서버 집계다.
+       */
+      unsettledCount={unsettledCount}
+      isError={today.isError}
+      onRetry={today.refetch}
+      now={now}
+      firstPageKey={savedCount}
+      lead={lead}
+    />
+  );
+
   return (
     <>
       <PopTopStatus>
@@ -346,70 +416,91 @@ export const DowntimeRegisterScreen = () => {
         className="dt-u"
         band={alerts.length > 0}
         actionBar={
-          <ActionBar
-            block={block}
-            isEmpty={isDraftEmpty(draft)}
-            isIncomplete={moments.started === null || reasonMissing}
-            blockedReason={blockedReason}
-            onReset={resetDraft}
-            onSave={save}
-          />
+          isQuick ? (
+            <QuickActionBar
+              hasOngoing={ongoing.downtime !== null}
+              block={block}
+              canClose={workerNo !== null}
+              reasonPicked={!reasonMissing}
+              blockedReason={saveBlockReason ?? (reasonMissing ? t.quick.needReason : null)}
+              onManual={() => {
+                setIsManual(true);
+              }}
+              onStart={startNow}
+              onClose={closeOngoing}
+            />
+          ) : (
+            <ActionBar
+              block={block}
+              isEmpty={isDraftEmpty(draft)}
+              isIncomplete={moments.started === null || reasonMissing}
+              blockedReason={blockedReason}
+              onReset={resetDraft}
+              onSave={save}
+              onBack={
+                isProductionTab
+                  ? () => {
+                      setIsManual(false);
+                    }
+                  : undefined
+              }
+            />
+          )
         }
       >
         {alerts.length > 0 && <div className="dt-alerts">{alerts}</div>}
 
-        <PuCols variant="c2" className="dt-cols">
-          <div className="dt-left">
-            <IntervalFields
-              draft={draft.interval}
-              errors={shownIntervalErrors}
-              onChange={(interval: IntervalDraft) => {
-                setDraft((prev) => ({ ...prev, interval }));
-              }}
-            >
-              {/*
-               * 겹침 경고 — **막지 않는다.** 그대로 저장된다는 사실까지 함께 적어야 작업자가 멈춰
-               * 서지 않는다.
-               */}
-              {overlaps.length > 0 && (
-                <PuNote tone="warn">
-                  {t.errors.overlapWarning(
-                    overlaps.map((row) => toRangeLabel(row.startedAt, row.endedAt)).join(', '),
-                  )}
-                </PuNote>
-              )}
-            </IntervalFields>
+        {isQuick ? (
+          <PuCols variant="c2" className="dt-cols dt-quick">
+            {ongoing.isPending ? (
+              <RunningLoading />
+            ) : ongoing.downtime !== null ? (
+              <RunningCard
+                downtime={ongoing.downtime}
+                now={now}
+                equipmentName={equipment?.equipmentName ?? null}
+              />
+            ) : (
+              <ReasonGrid
+                reasons={reasonOptions.options}
+                reasonCode={draft.reasonCode}
+                reasonsUnavailable={reasonOptions.isUnavailable}
+                reasonsFailed={reasonOptions.isError}
+                disabled={block !== null}
+                onPick={(code) => {
+                  setDraft((prev) => ({ ...prev, reasonCode: code }));
+                }}
+              />
+            )}
+            {todayPanel(blockNote)}
+          </PuCols>
+        ) : (
+          <PuCols variant="c2" className="dt-cols">
+            <div className="dt-left">
+              <IntervalFields
+                draft={draft.interval}
+                errors={shownIntervalErrors}
+                onChange={(interval: IntervalDraft) => {
+                  setDraft((prev) => ({ ...prev, interval }));
+                }}
+              >
+                {/*
+                 * 겹침 경고 — **막지 않는다.** 그대로 저장된다는 사실까지 함께 적어야 작업자가 멈춰
+                 * 서지 않는다.
+                 */}
+                {overlaps.length > 0 && (
+                  <PuNote tone="warn">
+                    {t.errors.overlapWarning(
+                      overlaps.map((row) => toRangeLabel(row.startedAt, row.endedAt)).join(', '),
+                    )}
+                  </PuNote>
+                )}
+              </IntervalFields>
 
-            {/*
-             * ⛔ **실패했다고 이 구획을 배너로 갈아 끼우지 않는다**(#1094). 자리는 지키고 내용만 바꾼다.
-             */}
-            <TodayPanel
-              rows={rows}
-              totalMinutes={today.totalMinutes}
-              isPending={today.isPending}
-              isAsked={today.isAsked}
-              /*
-               * ⭐ **조회를 못 건 이유를 가려 말한다**(#1094 · #1149) — 막는 사유와 같은 순서로
-               *    가른다(`resolveSaveBlock`). 한 화면이 해법을 둘 말하지 않는다.
-               */
-              notAskedLabel={
-                equipmentId !== null
-                  ? t.today.notAskedOffline
-                  : terminalId === null
-                    ? t.today.notAskedUnidentified
-                    : t.today.notAsked
-              }
-              isLocalOnly={isLocalOnly}
-              /*
-               * ⭐ **건수와 합계가 다른 것을 세는 동안 그 사실을 말한다**(#1149) — 건수는 이 목록이고
-               *    합계는 서버 집계다.
-               */
-              unsettledCount={unsettledCount}
-              isError={today.isError}
-              onRetry={today.refetch}
-              now={now}
-              firstPageKey={savedCount}
-              lead={
+              {/*
+               * ⛔ **실패했다고 이 구획을 배너로 갈아 끼우지 않는다**(#1094). 자리는 지키고 내용만 바꾼다.
+               */}
+              {todayPanel(
                 <>
                   {blockNote}
                   <OngoingPanel
@@ -418,41 +509,41 @@ export const DowntimeRegisterScreen = () => {
                     canClose={workerNo !== null}
                     onClose={closeOngoing}
                   />
-                </>
-              }
+                </>,
+              )}
+            </div>
+
+            <ReasonFields
+              reasonCode={draft.reasonCode}
+              reasons={reasonOptions.options}
+              reasonsUnavailable={reasonOptions.isUnavailable}
+              reasonsFailed={reasonOptions.isError}
+              remarks={draft.remarks}
+              breakdownId={draft.breakdownId}
+              breakdowns={breakdowns.breakdowns}
+              breakdownsUnavailable={breakdowns.isError}
+              isOffline={!outbox.isOnline}
+              onReasonChange={(code) => {
+                setDraft((prev) => ({ ...prev, reasonCode: code }));
+              }}
+              onRemarksChange={(value) => {
+                setDraft((prev) => ({ ...prev, remarks: value }));
+              }}
+              onBreakdownChange={(id) => {
+                setDraft((prev) => ({ ...prev, breakdownId: id }));
+              }}
+              onApplyStoppedAt={(stoppedAt) => {
+                const at = new Date(stoppedAt);
+                if (Number.isNaN(at.getTime())) return;
+
+                setDraft((prev) => ({
+                  ...prev,
+                  interval: { ...prev.interval, startedAt: toTimeFieldDraft(at) },
+                }));
+              }}
             />
-          </div>
-
-          <ReasonFields
-            reasonCode={draft.reasonCode}
-            reasons={reasonOptions.options}
-            reasonsUnavailable={reasonOptions.isUnavailable}
-            reasonsFailed={reasonOptions.isError}
-            remarks={draft.remarks}
-            breakdownId={draft.breakdownId}
-            breakdowns={breakdowns.breakdowns}
-            breakdownsUnavailable={breakdowns.isError}
-            isOffline={!outbox.isOnline}
-            onReasonChange={(code) => {
-              setDraft((prev) => ({ ...prev, reasonCode: code }));
-            }}
-            onRemarksChange={(value) => {
-              setDraft((prev) => ({ ...prev, remarks: value }));
-            }}
-            onBreakdownChange={(id) => {
-              setDraft((prev) => ({ ...prev, breakdownId: id }));
-            }}
-            onApplyStoppedAt={(stoppedAt) => {
-              const at = new Date(stoppedAt);
-              if (Number.isNaN(at.getTime())) return;
-
-              setDraft((prev) => ({
-                ...prev,
-                interval: { ...prev.interval, startedAt: toTimeFieldDraft(at) },
-              }));
-            }}
-          />
-        </PuCols>
+          </PuCols>
+        )}
       </PuScreen>
     </>
   );
