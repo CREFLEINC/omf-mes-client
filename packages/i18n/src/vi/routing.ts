@@ -322,6 +322,13 @@ export const routing: Translated<typeof ko.routing> = {
       count === null
         ? 'Không ảnh hưởng đến quy trình đã xác nhận.'
         : `Không ảnh hưởng đến quy trình đã xác nhận. Đang tham chiếu ${String(count)}.`,
+    deactivateProcessRoutingWarning: (count) =>
+      `Có ${String(count)} quy trình đang dùng công đoạn này. Nếu ngừng sử dụng, quy trình mới không thể chọn công đoạn này và quy trình hiện có sẽ hiển thị là ngừng sử dụng.`,
+    deactivateProcessRoutingExample: (code, version, itemCode, status) =>
+      `${code} Rev ${String(version)} (mặt hàng ${itemCode}, ${status})`,
+    deactivateProcessRoutingMore: (count) => `và ${String(count)} quy trình khác`,
+    deactivateProcessContinueQuestion: 'Bạn có muốn tiếp tục?',
+    deactivateProcessContinue: 'Tiếp tục',
     activateProcessTitle: 'Dùng lại công đoạn',
     activateProcessCaption: 'Đối tượng dùng lại',
     activateProcessQuestion: 'Dùng lại công đoạn này?',
