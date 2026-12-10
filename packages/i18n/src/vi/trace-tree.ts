@@ -17,8 +17,6 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     recentDate: 'Đưa vào',
     noDate: 'Chưa đưa vào',
     conditionDate: 'Ngày nhập',
-    conditionFoot:
-      'Tải 100 LOT mỗi lần theo ngày nhập hàng mới nhất. Cả LOT chưa đưa vào sản xuất cũng hiện ra.',
     conditionEmptyHint: 'Hãy đổi nhà cung cấp hoặc ngày nhập hàng.',
     pickHint:
       'Hiển thị vật tư đã chọn trở thành sản phẩm gì và đã xuất cho khách hàng nào.',
@@ -45,8 +43,6 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     recentDate: 'Ngày chuẩn',
     noDate: 'Chưa xuất',
     conditionDate: 'Ngày xuất',
-    conditionFoot:
-      'Hiển thị 100 LOT sản phẩm đã phân bổ cho lần xuất đã hoàn tất, theo ngày xuất mới nhất.',
     conditionEmptyHint: 'Hãy đổi khách hàng hoặc ngày xuất hàng.',
     pickHint:
       'Hiển thị sản phẩm đã chọn được làm từ những vật tư nào.',

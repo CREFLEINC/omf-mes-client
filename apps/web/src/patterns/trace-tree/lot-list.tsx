@@ -170,10 +170,10 @@ export const TraceLotList = ({
         : t.list.count(entries.length);
 
   /*
-   * 최근 · 스캔 목록에는 안내 문장을 두지 않는다 — 필수가 아닌 문장은 걷는다(#360). 스캔 목록 안내(쌓임 · 다시 스캔 · 비우기)는
-   * 제목 「스캔한 LOT n / 200」 · 줄 강조 · [최근 목록으로] 단추가 이미 보인다(사용자 결정 2026-12-08).
+   * 목록 아래에는 안내 문장을 두지 않는다 — 필수가 아닌 문장은 걷는다(#360). 스캔 목록 안내(쌓임 · 다시 스캔 · 비우기)는
+   * 제목 「스캔한 LOT n / 200」 · 줄 강조 · [최근 목록으로] 단추가 이미 보인다(사용자 결정 2026-12-08). 조건 목록의
+   * 「최근 순으로 100개씩」 안내도 뺐다(사용자 지시 2026-12-10) — 순서는 날짜 칸, 더 있는지는 [더 보기] 단추가 보인다.
    */
-  const foot = mode === 'CONDITION' ? words.conditionFoot : null;
 
   return (
     <>
@@ -238,7 +238,6 @@ export const TraceLotList = ({
               </Button>
             </div>
           )}
-          {foot !== null && <p className="field-note trace-tree-list-foot">{foot}</p>}
         </>
       )}
     </>

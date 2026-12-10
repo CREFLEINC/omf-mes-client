@@ -510,7 +510,6 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       createdBy: (at: string, by: string): string => (by === '' ? at : `${at} · ${by}`),
       cancel: 'Hủy bỏ',
       cancelOf: (kind: string, lot: string): string => `Hủy bỏ mục ${kind} ${lot}`,
-      note: 'Trả tại xưởng và chuyển lệnh đăng ký trên POP cũng hiện ở đây. Nhập trả về kho chỉ hiện ở cột «Trả về kho» của bảng LOT.',
     },
     adjust: {
       workOrder: 'Lệnh SX',

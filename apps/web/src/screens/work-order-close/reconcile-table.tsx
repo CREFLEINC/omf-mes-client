@@ -102,14 +102,14 @@ export const ReconcileTable = ({
           </tr>
         </thead>
         <tbody>
-          {preview.materials.map((material) => {
+          {preview.materials.map((material, index) => {
+            /* 줄무늬는 자재 줄끼리 센다 — 펼친 LOT 줄은 세지 않는다(DS 표와 같은 짝수 줄 바탕). */
+            const parity = index % 2 === 0 ? 'odd' : 'even';
             if (material.judgement === 'NOT_RECONCILED')
               return (
-                <tr key={material.itemId}>
+                <tr key={material.itemId} data-parity={parity}>
                   {showActions && <td />}
-                  <td>
-                    <b>{material.itemCode}</b>
-                  </td>
+                  <td>{material.itemCode}</td>
                   <td className="work-order-final-close-name">
                     <CutHint className="cut-hint-text" text={material.itemName}>
                       {material.itemName}
@@ -129,7 +129,7 @@ export const ReconcileTable = ({
             const fill = fillOf(material);
             return (
               <Fragment key={material.itemId}>
-                <tr>
+                <tr data-parity={parity}>
                   {/* 처리 칸은 맨 앞(사용자 지시 2026-12-10). */}
                   {showActions && (
                     <td>
@@ -164,7 +164,7 @@ export const ReconcileTable = ({
                           onClick={() => toggle(material.itemId)}
                         />
                       )}
-                      <b>{material.itemCode}</b>
+                      {material.itemCode}
                     </span>
                   </td>
                   <td className="work-order-final-close-name">
@@ -199,7 +199,7 @@ export const ReconcileTable = ({
                     {qty(material.filledQty)}
                   </td>
                   <td className="is-number" data-align="end">
-                    <b>{qty(material.actualQty)}</b>
+                    {qty(material.actualQty)}
                   </td>
                   <td className="is-number" data-align="end">
                     <Chip variant="status" size="sm" status={judgement.tone}>

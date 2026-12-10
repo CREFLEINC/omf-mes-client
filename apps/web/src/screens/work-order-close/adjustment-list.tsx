@@ -68,7 +68,8 @@ export interface AdjustmentListProps {
 
 /**
  * 조정 기록(020 시안 ② 아래) — 등록한 현장 반납(POP 포함)·사용 후 폐기·채움·투입 확인·이관. 취소한 기록은 지우지 않고
- * 「취소됨」으로 남는다. 창고 반납 입고(019)는 여기 없다 — LOT 표 「창고 반납」 칸에만 보인다.
+ * 「취소됨」으로 남는다. 창고 반납 입고(019)는 여기 없다 — LOT 표 「창고 반납」 칸에만 보인다. 표 아래 이 안내문은 뺐다
+ * (사용자 지시 2026-12-10). 표 모양은 마감된 작업지시 목록과 같다(머리 바탕 · 줄무늬 · 제목 옆 건수).
  *
  * ⭐ 이관은 이 작업지시가 이관한 것과 이관 받은 것이 함께 온다(서버 #1325). 이관 받은 줄의 취소는 보낸 작업지시 쪽
  *    기록이라, 취소 요청은 줄의 `workOrderId`(보낸 작업지시)로 보낸다.
@@ -80,9 +81,12 @@ export const AdjustmentList = ({ workOrderId, canWrite }: AdjustmentListProps): 
 
   return (
     <section className="work-order-close-adjust-records" aria-label={r.title}>
-      <h3 className="work-order-close-adjust-records-title">
-        {r.title} <span className="field-note">{r.count(items.length)}</span>
-      </h3>
+      <div className="work-order-close-adjust-records-head">
+        <h3 className="work-order-close-adjust-records-title">{r.title}</h3>
+        {records.data !== undefined && (
+          <span className="po-board-list-count">{r.count(items.length)}</span>
+        )}
+      </div>
       {records.data === undefined ? (
         records.isError ? (
           <AlertBanner
@@ -99,64 +103,62 @@ export const AdjustmentList = ({ workOrderId, canWrite }: AdjustmentListProps): 
       ) : items.length === 0 ? (
         <p className="field-note">{r.empty}</p>
       ) : (
-        <>
-          <div className="wide-table work-order-close-table work-order-final-close-table">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{r.columns.kind}</th>
-                  <th scope="col">{r.columns.lot}</th>
-                  <th scope="col" className="is-number">
-                    {r.columns.qty}
-                  </th>
-                  <th scope="col">{r.columns.detail}</th>
-                  <th scope="col">{r.columns.created}</th>
-                  <th scope="col">
-                    <span className="visually-hidden">{r.columns.actions}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((record) => {
-                  const cancelled = isCancelled(record);
-                  return (
-                    <tr
-                      key={record.adjustmentId}
-                      className={cancelled ? 'is-cancelled' : undefined}
-                    >
-                      <td data-align="center">{kindText(record, workOrderId)}</td>
-                      <td className="is-mono">{record.lotNo}</td>
-                      <td className="is-number" data-align="end">
-                        {qtyText(record)}
-                      </td>
-                      <td>
-                        <DetailCell record={record} workOrderId={workOrderId} />
-                      </td>
-                      <td data-align="center">{createdText(record)}</td>
-                      <td data-align="center">
-                        {cancelled ? (
-                          <Chip variant="status" size="sm" status="idle">
-                            {r.cancelled}
-                          </Chip>
-                        ) : canWrite ? (
-                          <Button
-                            size="sm"
-                            variant="outlined"
-                            aria-label={r.cancelOf(kindText(record, workOrderId), record.lotNo)}
-                            onClick={() => setCancelling(record)}
-                          >
-                            {r.cancel}
-                          </Button>
-                        ) : null}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <p className="field-note">{r.note}</p>
-        </>
+        <div className="wide-table work-order-close-table work-order-final-close-table">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{r.columns.kind}</th>
+                <th scope="col">{r.columns.lot}</th>
+                <th scope="col" className="is-number">
+                  {r.columns.qty}
+                </th>
+                <th scope="col">{r.columns.detail}</th>
+                <th scope="col">{r.columns.created}</th>
+                <th scope="col">
+                  <span className="visually-hidden">{r.columns.actions}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((record, index) => {
+                const cancelled = isCancelled(record);
+                return (
+                  <tr
+                    key={record.adjustmentId}
+                    className={cancelled ? 'is-cancelled' : undefined}
+                    data-parity={index % 2 === 0 ? 'odd' : 'even'}
+                  >
+                    <td data-align="center">{kindText(record, workOrderId)}</td>
+                    <td className="is-mono">{record.lotNo}</td>
+                    <td className="is-number" data-align="end">
+                      {qtyText(record)}
+                    </td>
+                    <td>
+                      <DetailCell record={record} workOrderId={workOrderId} />
+                    </td>
+                    <td data-align="center">{createdText(record)}</td>
+                    <td data-align="center">
+                      {cancelled ? (
+                        <Chip variant="status" size="sm" status="idle">
+                          {r.cancelled}
+                        </Chip>
+                      ) : canWrite ? (
+                        <Button
+                          size="sm"
+                          variant="outlined"
+                          aria-label={r.cancelOf(kindText(record, workOrderId), record.lotNo)}
+                          onClick={() => setCancelling(record)}
+                        >
+                          {r.cancel}
+                        </Button>
+                      ) : null}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
       {cancelling !== null && (
         <CancelRecordDialog

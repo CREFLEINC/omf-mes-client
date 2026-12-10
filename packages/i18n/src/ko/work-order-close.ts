@@ -552,7 +552,6 @@ export const workOrderClose = {
       createdBy: (at: string, by: string): string => (by === '' ? at : `${at} · ${by}`), // ui-check-ignore: C-13 승인 시안 문구(020 mockups ②)
       cancel: '취소',
       cancelOf: (kind: string, lot: string): string => `${lot} ${kind} 기록 취소`,
-      note: 'POP 에서 등록한 현장 반납과 이관도 여기 보입니다. 창고 반납 입고는 LOT 표의 창고 반납 칸에만 보입니다.',
     },
     adjust: {
       workOrder: '작업지시',
