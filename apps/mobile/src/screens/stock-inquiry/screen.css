@@ -64,11 +64,11 @@
 }
 
 .stock-table__col-lot {
-  width: 96px;
+  width: 64px;
 }
 
 .stock-table__col-qty {
-  width: 96px;
+  width: 88px;
 }
 
 .stock-table thead th {
