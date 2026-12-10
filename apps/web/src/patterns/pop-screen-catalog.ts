@@ -54,9 +54,10 @@ export interface PopScreen {
    * 작업지시를 고른 뒤 거치는 화면인가(#291 · 사용자 승인 2026-11-17). 이런 화면은 탭에 두지 않고
    * 「작업지시 목록」 탭 아래 작업 단계 줄에서 연다.
    * - `step`: 차례대로 거치는 단계(이 목록 순서가 단계 순서다 — ② 자재 투입 · ③ 생산 작업 · ④ 생산 포장).
+   * - `tab`: ② 생산 작업 안의 탭으로 여는 화면(자재 투입 · 사용자 결정 2026-12-11). 따로 된 단계가 아니다.
    * - `during`: 작업 중 언제든 여는 화면(작업 중단 · 러닝체인지 · 툴 사용실적) — 단계 줄 오른쪽 버튼.
    */
-  workFlow?: 'step' | 'during';
+  workFlow?: 'step' | 'tab' | 'during';
   /**
    * 설비가 지정된 단말에서만 보이는가(사용자 지시 2026-11-17 · #291). 서버가 단말 «자기 설비»로만 기록을
    * 받으므로(비가동) 설비가 없는 단말에서는 메뉴·바로가기·남은 작업 어디에도 세우지 않는다.
@@ -196,7 +197,8 @@ export const POP_SCREENS: readonly PopScreen[] = [
       return messages.materialInputScan.title;
     },
     acceptsWorkOrderId: true,
-    workFlow: 'step',
+    /* ② 생산 작업의 「투입」 탭(사용자 결정 2026-12-11) — 작업 시작 뒤 거치는 단계에서 뺐다. */
+    workFlow: 'tab',
   },
   {
     path: '/pop/production-result',
@@ -298,6 +300,11 @@ export const POP_SCREENS: readonly PopScreen[] = [
     get name(): string {
       return messages.popChrome.nav.screens.downtime;
     },
+    /*
+     * 생산 작업의 「비가동」 탭으로도 연다(사용자 결정 2026-12-11) — 그때 W/O 를 달고 와서 다른 탭으로 돌아갈 수 있다.
+     * 비가동 기록 자체는 W/O 가 아니라 단말 설비 기준이라 화면은 이 값을 읽지 않는다.
+     */
+    acceptsWorkOrderId: true,
     needsEquipment: true,
   },
   /* 피처 010(omf-all-around#305) — 출하는 이 화면의 [출하 완료]로 끝난다. 탭 끝 배지는 완료 대기 수다. */

@@ -51,6 +51,7 @@ import {
 import { usePopWorkerEntry } from '../../patterns/pop-worker-entry';
 import { isLeftoverStep, leftoverStepUrl, workOrderIdOf } from '../../patterns/pop-work-steps';
 import { LeftoverMaterialStep } from '../pop-field-return/leftover-step';
+import { CancelStartButton } from '../work-start/cancel-start-button';
 import { PrinterChip } from '../pop-material-lot-label/printer-chip';
 import {
   choosePrinter,
@@ -401,7 +402,6 @@ const ProductionWorkScreen = () => {
   /** [불량 등록] 확인 창(사용자 지시 2026-11-16) — 누르자마자 저장되지 않고 무엇을 등록할지 한 번 보인다. */
   const [isDefectConfirmOpen, setIsDefectConfirmOpen] = useState(false);
   /** [추가 투입] 확인 창(omf-all-around#480). */
-  const [isExtraInputOpen, setIsExtraInputOpen] = useState(false);
   const navigate = useNavigate();
   const [appliedLotId, setAppliedLotId] = useState<number | null>(null);
   const [confirmedResultLotId, setConfirmedResultLotId] = useState<number | null>(null);
@@ -1874,14 +1874,19 @@ const ProductionWorkScreen = () => {
     rememberSentDefects(lotId, rows);
   };
   /*
-   * [추가 투입](omf-all-around#480) — 투입 기록이 있는 작업지시는 목록에서 바로 이 화면으로 온다. 자재를 더 넣을 때
-   * 확인을 받고 자재 투입 화면으로 보낸다. 마감할 수 있는(진행 중인) 작업지시에만 둔다.
+   * [작업 시작 취소](omf-all-around#484) — 작업 시작 뒤 먼저 서는 곳이 생산 작업이라(사용자 결정 2026-12-11) 여기 둔다.
+   * 첫 세션이 이 단말에서 돌고 있을 때만 단추가 선다(조건은 단추가 본다). 실적이 생긴 뒤에는 두지 않는다.
+   * 자재를 더 넣는 [추가 투입]은 「투입」 탭이 맡는다.
    */
-  const extraInputAction =
-    entry.workOrderId === null ||
-    workOrder.data === undefined ||
-    !CLOSABLE_STATUSES.includes(workOrder.data.statusCode) ? null : (
-      <PuButton onClick={() => setIsExtraInputOpen(true)}>{t.flow.work.extraInput.action}</PuButton>
+  const cancelStartAction =
+    entry.workOrderId === null || workOrder.data === undefined || hasResults ? null : (
+      <CancelStartButton
+        workOrderId={entry.workOrderId}
+        workOrderNo={workOrder.data.workOrderNo}
+        onCancelled={() => {
+          void navigate('/pop/work-start');
+        }}
+      />
     );
   const correctionAction =
     entry.workOrderId === null ||
@@ -2518,7 +2523,7 @@ const ProductionWorkScreen = () => {
           <PuActionBar lead={leadRetry} label={messages.screenPatterns.actionBar.region}>
             {isWorkOrderClosed ? null : (
               <>
-                {extraInputAction}
+                {cancelStartAction}
                 {correctionAction}
                 {canCloseEarly && closeAction('outlined')}
                 {isCloseMode
@@ -3000,27 +3005,6 @@ const ProductionWorkScreen = () => {
         onPick={completeUnder}
         onCancel={cancelUnder}
       />
-
-      {isExtraInputOpen && entry.workOrderId !== null && (
-        <PuConfirm
-          title={t.flow.work.extraInput.title}
-          confirmLabel={t.flow.work.extraInput.confirm}
-          cancelLabel={t.flow.work.extraInput.cancel}
-          onCancel={() => setIsExtraInputOpen(false)}
-          onConfirm={() => {
-            setIsExtraInputOpen(false);
-            /* 추가 투입으로 연 자재 투입에는 [작업 시작 취소]를 두지 않는다(omf-all-around#484). */
-            void navigate(`/pop/material-input?workOrderId=${String(entry.workOrderId)}`, {
-              state: { extraInput: true },
-            });
-          }}
-        >
-          <p className="pu-dialog-text">
-            {t.flow.work.extraInput.lead(workOrder.data?.workOrderNo ?? '')}
-          </p>
-          <PuNote>{t.flow.work.extraInput.note}</PuNote>
-        </PuConfirm>
-      )}
 
       {/* [불량 등록] 확인 창(사용자 지시 2026-11-16) — 누르자마자 저장되지 않고 무엇을 등록할지 한 번 보인다. */}
       {isDefectConfirmOpen && (

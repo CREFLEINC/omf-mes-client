@@ -2,7 +2,7 @@ import { isForbidden } from '@omf-mes/api-client';
 import { messages, named } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 
 import { josa } from '../../patterns/josa';
 import { describeLoadError } from '../../patterns/load-error-banner';
@@ -76,7 +76,6 @@ import {
   type QtyDrafts,
 } from './input-qty';
 import { toMaterialConsumption } from './post-request';
-import { CancelStartButton } from '../work-start/cancel-start-button';
 import { readWorkOrderId } from './screen-params';
 import { appendToStoredOutbox, useOutbox } from './outbox';
 import {
@@ -223,10 +222,6 @@ interface LocalRecord {
 
 export const MaterialInputScanScreen = () => {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
-  /* 생산 작업의 [추가 투입]으로 왔는가 — 그때는 [작업 시작 취소]를 두지 않는다(omf-all-around#484). */
-  const isExtraInput =
-    (useLocation().state as { extraInput?: boolean } | null)?.extraInput === true;
   const workOrderId = readWorkOrderId(searchParams);
   /* 단말, 공정, 사번은 셸이 아는 것이라 주소가 아니라 컨텍스트로 온다(`patterns/pop-identity`). */
   const identity = usePopIdentity();
@@ -336,8 +331,6 @@ export const MaterialInputScanScreen = () => {
   const autoLotId = pendingInput?.material.lotId ?? null;
   /* 자동으로 보내지 못하는 LOT의 까닭(잔량 모름, 0 이하, 단위 다름). 직접 입력으로 돌린다. */
   const [manualReasons, setManualReasons] = useState<Readonly<Record<number, ManualReason>>>({});
-  /* [생산 작업으로]: 창의 투입을 큐에 넣은 뒤(다음 커밋) 옮긴다. */
-  const [isLeavingToProduction, setLeavingToProduction] = useState(false);
 
   /* 알림을 기다리는 담은 결과(품목 이름이 풀리면 낸다). */
   const [toastOutcome, setToastOutcome] = useState<ScanOutcome | null>(null);
@@ -757,30 +750,6 @@ export const MaterialInputScanScreen = () => {
     setArmedLotIds((prev) => prev.filter((lotId) => !rejected.includes(lotId)));
   }, [outbox.rejections]);
 
-  /**
-   * 투입을 마친 다음 작업 — **같은 작업지시의 생산 작업**(P-02-04, C-9).
-   *
-   * ⛔ **작업지시를 주소로 싣는다.** 실적 화면은 그 값을 주소에서만 읽는다.
-   */
-  const goToProductionResult = (): void => {
-    if (workOrderId === null) return;
-
-    /* 넘치는 반제품 투입이 남아 있으면 옮기지 않는다 — 단추도 잠겨 있다(두 겹). */
-    if (pendingInput !== null) {
-      const qty = Number(readQty(qtyDrafts, pendingInput.material.lotId));
-      if (blockOverWipLeft(pendingInput.material, qty)) return;
-    }
-    /* 창의 투입을 먼저 큐에 넣고, 그 갱신이 반영된 뒤에 옮긴다(PI-26). */
-    flushAuto();
-    setLeavingToProduction(true);
-  };
-
-  useEffect(() => {
-    if (!isLeavingToProduction || workOrderId === null) return;
-
-    void navigate(`/pop/production-result?workOrderId=${String(workOrderId)}`);
-  }, [isLeavingToProduction, navigate, workOrderId]);
-
   /*
    * 화면을 떠날 때(머리줄 [화면 이동], [사용자 전환] 등) 「미전송」을 보낸다. 화면의 상태 갱신은 더는
    * 돌지 않으므로 저장소에서 꺼내 outbox의 저장된 큐로 옮긴다(PI-27). 다음에 이 화면이 뜰 때 보낸다.
@@ -1148,14 +1117,6 @@ export const MaterialInputScanScreen = () => {
       : isWipOnly && remainingRaw === t.remaining.scan
         ? t.remaining.wip
         : remainingRaw;
-  /*
-   * 기록한 LOT이 있고 기록하지 않은 LOT이 없어야 다음 작업으로 간다(C-4, 사유는 「남은 일」). 「자재 투입 스캔」을 끈
-   * 공정은 자재 기록이 없으므로 기록 없이 간다(피처 017). 반제품 대조 대상 W/O 도 반제품을 아직 넣지 않았어도 연다 —
-   * 막는 곳은 최종 마감이다(피처 018 이야기 2 · 시안 ①).
-   */
-  const isNextBlocked =
-    workOrderId === null || blockReason !== undefined || (!hasRecorded && scanMode === 'on');
-
   const lastRejection = outbox.rejections.at(-1) ?? null;
   const rejection = lastRejection?.error ?? null;
   /* 거부 문구의 단위(반제품 남은 수량 초과가 「남은 수량(40 EA)」로 말한다) — 그 투입 본문의 단위다. */
@@ -1331,17 +1292,12 @@ export const MaterialInputScanScreen = () => {
               ) : undefined
             }
           >
-            {/* 시작한 직후 잘못 시작했으면 여기서 되돌린다(omf-all-around#484). 조건·거절은 단추가 스스로 본다. */}
-            {workOrderId !== null && !isExtraInput && (
-              <CancelStartButton
-                workOrderId={workOrderId}
-                workOrderNo={workOrder?.workOrderNo ?? `#${String(workOrderId)}`}
-                onCancelled={() => {
-                  void navigate('/pop/work-start');
-                }}
-              />
-            )}
+            {/*
+             * 투입은 생산 작업의 탭이다(사용자 결정 2026-12-11) — [생산 작업으로]는 「실적」 탭이 맡는다. 화면을 떠나면
+             * 창의 투입을 보낸다(아래 떠날 때 정리). [작업 시작 취소]는 시작 뒤 먼저 서는 실적 탭에 있다.
+             */}
             <PuButton
+              variant="primary"
               disabled={!canSubmit}
               aria-describedby={canSubmit ? undefined : remainingId}
               onClick={() => {
@@ -1349,15 +1305,6 @@ export const MaterialInputScanScreen = () => {
               }}
             >
               {t.scanned.keypadSubmit}
-            </PuButton>
-            {/* 기록한 LOT이 있고 기록하지 않은 LOT이 없어야 다음 작업으로 간다(C-4). */}
-            <PuButton
-              variant="primary"
-              disabled={isNextBlocked || pendingOver !== undefined}
-              aria-describedby={remainingId}
-              onClick={goToProductionResult}
-            >
-              {t.confirm.goToProductionResult}
             </PuButton>
           </PuActionBar>
         }

@@ -51,6 +51,20 @@ export const popChrome = {
     pickWorkOrder: '작업지시 선택',
     /** 생산 작업 화면이 작업지시 마감 뒤 보이는 ④ 단계(주소 `step=leftover` · 사용자 결정 2026-12-10). */
     leftover: '남은 자재',
+    /**
+     * ② 생산 작업의 탭(사용자 결정 2026-12-11) — 실적 · 투입 · 퍼지 · 비가동을 생산 작업 한 단계 안에서 오간다.
+     * 자재 투입은 더 이상 따로 된 단계가 아니다.
+     */
+    tabs: {
+      label: '생산 작업 입력',
+      result: '실적',
+      input: '투입',
+      purge: '퍼지',
+      downtime: '비가동',
+      /** 탭 이름 옆 짧은 상태 — 「140/230」 · 「3/4」 · 「3.7 kg」 · 「진행 23분」. */
+      inputDone: (done: number, total: number): string => `${String(done)}/${String(total)}`,
+      downtimeRunning: (minutes: number): string => `진행 ${String(minutes)}분`,
+    },
     /** 단계 줄 오른쪽 작업 중 화면 버튼의 짧은 이름(승인 시안). 없는 화면은 화면 이름 그대로. */
     during: {
       '/pop/work-hold': '작업 중단',

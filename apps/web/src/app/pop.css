@@ -3860,6 +3860,78 @@
   color: var(--primary);
 }
 
+/*
+ * ② 생산 작업 탭(사용자 결정 2026-12-11) — 실적 · 투입 · 비가동. 단계 줄 높이 안에 들어가게 한 줄 단추로 둔다
+ * (1024×768 은 세로 여유가 없다). 켜진 탭은 단계 칩과 같은 빨강 테두리, 상태는 이름 옆 작은 칩.
+ */
+.pop-work-step__no--on {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.pop-prod-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.pop-prod-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  min-inline-size: 112px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--on-surface);
+  font: 700 17px / 1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pop-prod-tab[data-on='true'] {
+  border-color: var(--primary);
+  background: var(--pu-primary-soft);
+  color: var(--primary);
+}
+
+.pop-prod-tab__status {
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+  font: 600 14px / 1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.pop-prod-tab__status[data-tone='warn'] {
+  background: var(--pu-warn-bg);
+  color: var(--pu-warn);
+}
+
+.pop-prod-tab__status[data-tone='bad'] {
+  background: var(--pu-bad);
+  color: #fff;
+}
+
+@media (max-width: 1100px) {
+  .pop-prod-tab {
+    min-inline-size: 0;
+    padding: 0 10px;
+    font-size: 15px;
+  }
+
+  .pop-prod-tab__status {
+    font-size: 12px;
+  }
+}
+
 /* 상자 제목 옆 공정·긴급(#291) — W/O 맥락을 머리줄 대신 상자 제목에 붙인다. */
 .pop-pane-context {
   display: inline-flex;
