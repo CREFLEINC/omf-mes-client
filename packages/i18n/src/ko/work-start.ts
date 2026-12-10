@@ -192,7 +192,7 @@ export const workStart = {
   cancelStart: {
     title: '작업 시작 취소',
     body: (workOrderNo: string): string =>
-      `${workOrderNo} 작업을 시작 전으로 되돌립니다. 실적·자재 투입 등 기록이 있으면 취소할 수 없습니다.`,
+      `${workOrderNo} 작업을 시작 전으로 되돌립니다. 등록한 자재 투입도 함께 취소됩니다. 실적·불량 등 기록이 있으면 취소할 수 없습니다.`,
     confirm: '시작 취소',
   },
 

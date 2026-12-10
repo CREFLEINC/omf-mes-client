@@ -142,7 +142,7 @@ export const workStart: Translated<typeof ko.workStart> = {
   cancelStart: {
     title: 'Hủy bắt đầu sản xuất',
     body: (workOrderNo: string): string =>
-      `Đưa ${workOrderNo} về trạng thái chưa bắt đầu. Nếu đã có ghi nhận như sản lượng hoặc đưa vào vật tư thì không hủy được.`,
+      `Đưa ${workOrderNo} về trạng thái chưa bắt đầu. Vật tư đã đưa vào cũng bị hủy theo. Nếu đã có ghi nhận như sản lượng hoặc lỗi thì không hủy được.`,
     confirm: 'Hủy bắt đầu',
   },
 
