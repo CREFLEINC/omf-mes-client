@@ -318,6 +318,23 @@ export const hasMaterialConsumption = async (
   return data.items.length > 0;
 };
 
+/**
+ * 이 작업지시에 실적이 1건이라도 있는가 — 있으면 투입이 없어도 자재 투입을 건너뛰고 생산 작업으로 간다
+ * (omf-all-around#484 · 사용자 지시 2026-12-10). 한 건만 묻는다.
+ */
+export const hasProductionResult = async (
+  client: Client,
+  workOrderId: number,
+): Promise<boolean> => {
+  const data = await runRequest(() =>
+    client.GET('/production/production-results', {
+      params: { query: { workOrderId, page: 1, size: 1 } },
+    }),
+  );
+
+  return data.items.length > 0;
+};
+
 /** 사번으로 작업자를 찾는다. 퇴사자도 받아야 「미등록」과 「퇴사」를 가른다. */
 export const fetchWorkersByNo = async (client: Client, workerNo: string): Promise<Worker[]> => {
   const data = await runRequest(() =>

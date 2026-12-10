@@ -2,7 +2,7 @@ import { isForbidden } from '@omf-mes/api-client';
 import { messages, named } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { josa } from '../../patterns/josa';
 import { describeLoadError } from '../../patterns/load-error-banner';
@@ -224,6 +224,9 @@ interface LocalRecord {
 export const MaterialInputScanScreen = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  /* 생산 작업의 [추가 투입]으로 왔는가 — 그때는 [작업 시작 취소]를 두지 않는다(omf-all-around#484). */
+  const isExtraInput =
+    (useLocation().state as { extraInput?: boolean } | null)?.extraInput === true;
   const workOrderId = readWorkOrderId(searchParams);
   /* 단말, 공정, 사번은 셸이 아는 것이라 주소가 아니라 컨텍스트로 온다(`patterns/pop-identity`). */
   const identity = usePopIdentity();
@@ -1329,7 +1332,7 @@ export const MaterialInputScanScreen = () => {
             }
           >
             {/* 시작한 직후 잘못 시작했으면 여기서 되돌린다(omf-all-around#484). 조건·거절은 단추가 스스로 본다. */}
-            {workOrderId !== null && (
+            {workOrderId !== null && !isExtraInput && (
               <CancelStartButton
                 workOrderId={workOrderId}
                 workOrderNo={workOrder?.workOrderNo ?? `#${String(workOrderId)}`}

@@ -37,6 +37,7 @@ import {
   LIST_SIZE,
   fetchWorkersByNo,
   hasMaterialConsumption,
+  hasProductionResult,
   useOpenSession,
   useSessionWorkers,
   useTerminal,
@@ -548,8 +549,11 @@ export const WorkStartScreen = () => {
     /* 확인하는 사이 다시 눌러도 한 번만 옮긴다 — 두 번 옮기면 같은 화면이 이력에 두 번 쌓인다. */
     if (isRoutingRef.current) return;
     isRoutingRef.current = true;
-    void hasMaterialConsumption(client, workOrderId)
-      .catch(() => false)
+    void Promise.all([
+      hasMaterialConsumption(client, workOrderId).catch(() => false),
+      hasProductionResult(client, workOrderId).catch(() => false),
+    ])
+      .then(([consumed, produced]) => consumed || produced)
       .then((recorded) => {
         isRoutingRef.current = false;
         if (recorded) {
