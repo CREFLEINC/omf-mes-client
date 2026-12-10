@@ -35,6 +35,7 @@ import { ScreenHeader } from '../../patterns/screen-header';
 import { Select } from '../../patterns/select';
 import { MaterialIssueRequestForm, readPrefill } from '../material-issue-request/screen';
 import { DetailPanel } from './detail-panel';
+import { ReleaseSwitch, releaseRowNote } from './release-switch';
 import {
   EMPTY_FILTERS,
   nextSort,
@@ -52,6 +53,7 @@ import {
   usePlants,
   useRequestList,
   useWarehouseOptions,
+  useReleaseSetting,
 } from './queries';
 import {
   DISPLAY_STATUSES,
@@ -133,9 +135,14 @@ type HiddenFilterKey = 'plant' | 'warehouse' | 'shortageOnly' | 'failedOnly' | '
 export interface MaterialIssueStatusScreenProps {
   /** 새 요청을 만들 수 있는가(W-02-10) — 아니면 「+ 출고 요청」을 두지 않는다(`route.tsx`). */
   canCreate?: boolean;
+  /** 0시 자동 배포를 켜고 끌 수 있는가(W-02-12) — 아니면 스위치는 상태만 보인다(`route.tsx`). */
+  canToggleRelease?: boolean;
 }
 
-export const MaterialIssueStatusScreen = ({ canCreate = true }: MaterialIssueStatusScreenProps) => {
+export const MaterialIssueStatusScreen = ({
+  canCreate = true,
+  canToggleRelease = true,
+}: MaterialIssueStatusScreenProps) => {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const formOpen = canCreate && isFormOpen(searchParams);
@@ -168,6 +175,8 @@ export const MaterialIssueStatusScreen = ({ canCreate = true }: MaterialIssueSta
 
   const list = useRequestList(filters, page, pageSize, plantId !== null);
   const warehouses = useWarehouseOptions(plantId);
+  /* 0시 자동 배포(서버 PR ③) — 서버가 아직 주지 않으면 스위치 · 「배포」 줄을 두지 않는다. */
+  const releaseSetting = useReleaseSetting(plantId);
 
   const go = (next: StatusFilters, nextPage = 1, id?: number, nextSize = pageSize): void => {
     const params = toSearchParams(next, nextPage, nextSize);
@@ -437,6 +446,14 @@ export const MaterialIssueStatusScreen = ({ canCreate = true }: MaterialIssueSta
           )}
           <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
         </div>
+        {plantId !== null && releaseSetting.data !== undefined && (
+          <ReleaseSwitch
+            plantId={plantId}
+            plantName={plantName ?? ''}
+            setting={releaseSetting.data}
+            canToggle={canToggleRelease}
+          />
+        )}
       </div>
       <HiddenFilterChips open={more.isOpen} chips={hiddenChips} onRemove={removeHidden} />
     </div>
@@ -631,7 +648,13 @@ export const MaterialIssueStatusScreen = ({ canCreate = true }: MaterialIssueSta
       );
     }
     if (selectedId !== null) {
-      return <DetailPanel key={selectedId} requestId={selectedId} />;
+      return (
+        <DetailPanel
+          key={selectedId}
+          requestId={selectedId}
+          releaseNote={releaseRowNote(releaseSetting.data)}
+        />
+      );
     }
     return (
       <EmptyState size="sm" title={t.noSelection.title} description={t.noSelection.description} />

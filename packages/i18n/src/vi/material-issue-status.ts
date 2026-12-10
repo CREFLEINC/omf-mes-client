@@ -215,6 +215,52 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
     close: 'Đóng',
     submit: 'Hủy yêu cầu',
   },
+  autoRelease: {
+    label: 'Phát hành tự động 0 giờ',
+    info: 'Khi bật, mỗi ngày lúc 0 giờ phát hành các yêu cầu 「Chờ」 đã đến ngày xuất kho. Khi tắt, yêu cầu vẫn ở 「Chờ」 dù đã đến ngày xuất kho.',
+    on: 'Bật',
+    off: 'Tắt',
+    fromTomorrow: 'Từ ngày mai',
+    serverOff: 'Máy chủ đang tắt',
+    switchLabel: (plant: string): string => `Phát hành tự động 0 giờ ${plant}`,
+    changed: (when: string, name: string | null): string =>
+      name === null ? when : `${when} ${name}`,
+    onTitle: (plant: string): string => `Bật phát hành tự động 0 giờ ${plant}`,
+    onLead:
+      'Khi bật, mỗi ngày lúc 0 giờ phát hành các yêu cầu 「Chờ」 đã đến ngày xuất kho và gửi chỉ thị lấy hàng cho kho.',
+    overdue: (count: number): string =>
+      `Có ${String(count)} yêu cầu 「Chờ」 có ngày xuất kho là hôm nay hoặc đã qua.`,
+    noOverdue: 'Hiện không có yêu cầu 「Chờ」 nào cần phát hành.',
+    startLabel: 'Bắt đầu phát hành',
+    startNow: (count: number): string =>
+      `Phát hành ngay ${String(count)} yêu cầu, từ ngày mai phát hành lúc 0 giờ`,
+    startNowNote:
+      'Phát hành ngay khi bật. Người phụ trách kho sản xuất sẽ nhận thông báo công việc.',
+    startTomorrow: 'Phát hành từ 0 giờ ngày mai',
+    startTomorrowNote: (count: number): string =>
+      `${String(count)} yêu cầu tồn cũng được phát hành lúc 0 giờ ngày mai. Yêu cầu gấp thì đổi ngày xuất kho thành hôm nay.`,
+    offTitle: (plant: string): string => `Tắt phát hành tự động 0 giờ ${plant}`,
+    offLead: 'Khi tắt, yêu cầu vẫn ở 「Chờ」 dù đã đến ngày xuất kho.',
+    offNote:
+      'Để phát hành, đổi ngày xuất kho thành hôm nay trong chi tiết yêu cầu. Yêu cầu đã phát hành vẫn tiếp tục.',
+    cancel: 'Hủy',
+    confirmOn: 'Bật',
+    confirmOff: 'Tắt',
+    toastOn: 'Đã bật phát hành tự động 0 giờ',
+    toastOnTomorrow: 'Đã bật phát hành tự động 0 giờ. Phát hành từ 0 giờ ngày mai',
+    toastReleased: (released: number, failed: number): string =>
+      failed === 0
+        ? `Đã bật phát hành tự động 0 giờ và phát hành ${String(released)} yêu cầu`
+        : `Đã bật phát hành tự động 0 giờ và phát hành ${String(released)} yêu cầu. ${String(failed)} yêu cầu không phát hành được, ghi là 「Phát hành thất bại」`,
+    toastOff: 'Đã tắt phát hành tự động 0 giờ',
+    rowLabel: 'Phát hành',
+    rowOff:
+      'Phát hành tự động 0 giờ đang tắt nên không phát hành dù đến ngày xuất kho. Đổi ngày xuất kho thành hôm nay để phát hành ngay.',
+    rowServerOff:
+      'Máy chủ đang tắt phát hành tự động 0 giờ nên không phát hành dù đến ngày xuất kho. Đổi ngày xuất kho thành hôm nay để phát hành ngay.',
+    rowFromTomorrow:
+      'Phát hành tự động 0 giờ bắt đầu từ 0 giờ ngày mai. Yêu cầu đã qua ngày xuất kho cũng được phát hành khi đó.',
+  },
   toast: {
     saved: 'Đã lưu yêu cầu và điều chỉnh số lượng dự kiến xuất',
     releasedNow: (date: string): string => `Đã đổi ngày xuất kho sang ${date} và phát hành ngay`,
