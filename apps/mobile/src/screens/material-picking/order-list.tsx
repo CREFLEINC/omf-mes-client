@@ -60,16 +60,22 @@ export const PickingOrderList = ({ orders, pickingTypes, onChoose }: PickingOrde
             </thead>
             <tbody>
               {list.map((order, index) => (
-                <tr key={order.pickingOrderId}>
+                /*
+                 * 줄 어디를 눌러도 그 지시를 연다(사용자 지시 2026-12-11). 단추의 눌림(키보드 포함)도 줄로 올라와 한 번만 연다.
+                 */
+                <tr
+                  key={order.pickingOrderId}
+                  className="pick-table__row-open"
+                  onClick={() => {
+                    onChoose(order.pickingOrderId);
+                  }}
+                >
                   <td className="pick-table__no">{index + 1}</td>
                   <td className="pick-table__item">
                     <button
                       type="button"
                       className="pick-table__open"
                       aria-label={t.orders.open(order.pickingOrderNo)}
-                      onClick={() => {
-                        onChoose(order.pickingOrderId);
-                      }}
                     >
                       <span className="pick-table__code">{order.pickingOrderNo}</span>
                     </button>

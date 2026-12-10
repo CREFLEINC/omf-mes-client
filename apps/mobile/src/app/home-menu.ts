@@ -158,6 +158,14 @@ export const homeAreas: HomeArea[] = [
         icon: 'pin_drop',
         description: t.screens.materialLocation,
       },
+      /* 재고 조회 — 이 PDA 에 지정된 창고의 품목별 재고 · LOT(사용자 지시 2026-12-11). 창고 없는 단말에는 걸지 않는다. */
+      {
+        to: '/stock-inquiry',
+        label: messages.stockInquiry.title,
+        icon: 'inventory_2',
+        description: t.screens.stockInquiry,
+        needsWarehouse: true,
+      },
     ],
   },
   {

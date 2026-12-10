@@ -29,6 +29,7 @@ export const shellHome: Translated<typeof ko.shellHome> = {
     materialPicking: 'Xuất kho vật tư, bổ sung kho sản xuất',
     physicalCount: 'Đếm và ghi nhận hàng thực tế tại vị trí',
     materialLocation: 'Tra cứu LOT · mặt hàng đang ở vị trí nào',
+    stockInquiry: 'Tra cứu tồn kho theo mặt hàng · LOT của kho này',
     shopfloorReceipt: 'Nhận vật tư vào kho sản xuất',
     repairRoundtrip: 'Quét hàng gửi sửa và hàng sửa xong trở về',
     equipmentInspection: 'Ghi nhận hạng mục kiểm tra thiết bị',

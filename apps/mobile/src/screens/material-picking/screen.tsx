@@ -44,6 +44,7 @@ import {
   goodsIssueNoOf,
   splitLinesOf,
 } from './issued-record';
+import { useWarehouseFacts } from '../putaway/queries';
 import { useLinePackages } from './line-packages';
 import { PickingOrderList } from './order-list';
 import {
@@ -252,6 +253,8 @@ export const MaterialPickingScreen = () => {
       : null,
   );
   const destination = useLocation(request.data?.destinationLocationId ?? null);
+  /* 도착은 창고 코드로 보인다(사용자 지시 2026-12-11) — 위치는 받는 쪽이 적치한다. 창고 목록을 못 받으면 위치 코드로 대신한다. */
+  const warehouseFacts = useWarehouseFacts();
   const line = lines.find((each) => each.pickingLineId === lineId) ?? null;
   /*
    * 스캔한 LOT 을 읽는다 — 패키징(봉지 등)과 생애(대기 · 폐기)가 여기에만 있다(005 US6 · US1-6).
@@ -968,7 +971,8 @@ export const MaterialPickingScreen = () => {
           {destination.data === undefined ? null : (
             <span className="pick-order__fact">
               {t.orders.destination(
-                `${destination.data.locationCode} ${destination.data.locationName}`,
+                warehouseFacts(destination.data.warehouseId)?.code ??
+                  destination.data.locationCode,
               )}
             </span>
           )}
@@ -1030,7 +1034,7 @@ export const MaterialPickingScreen = () => {
         ) : null}
 
         {/*
-         * 라인 표(사용자 결정 2026-12-02 시안 B) — No · 품목(코드 굵게 · 이름 말줄임) · 소포장(한 것/해야 할 것) · 수량, 한 줄.
+         * 라인 표(사용자 결정 2026-12-02 시안 B) — No · 품목(코드 굵게 위 · 이름 아래, 사용자 지시 2026-12-11) · 소포장(한 것/해야 할 것) · 수량, 한 줄.
          * 끝난 줄은 초록, 지금 줄은 파란 왼쪽 띠. 줄의 품목 칸을 누르면 그 줄이 지금 줄이 된다 — 보류 · 끝난 줄은 누르지 못한다.
          */}
         {lines.length === 0 ? null : (

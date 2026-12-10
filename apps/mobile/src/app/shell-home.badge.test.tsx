@@ -207,8 +207,8 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
 
     await waitFor(() => expect(counted).toHaveLength(1));
     expect(screen.queryByText(t.workCount.left)).toBeNull();
-    /* 창고 10 — 피처 021 이 생산창고 출고(M-01-16)를, 2026-12-10 위치 이동을 더했다. 창고를 모르는 기기라 위치 이동도 건다. */
-    expect(screen.getByRole('link', { name: areaName })).toHaveTextContent(t.areas.count(10));
+    /* 창고 11 — 피처 021 이 생산창고 출고(M-01-16)를, 2026-12-10 위치 이동을, 2026-12-11 재고 조회를 더했다. 창고를 모르는 기기라 위치 이동도 건다. */
+    expect(screen.getByRole('link', { name: areaName })).toHaveTextContent(t.areas.count(11));
   });
 
   it('FR-018 조회가 실패하면 배지를 숨기고 오류 문구 없이 업무 줄은 그대로 누를 수 있다', async () => {

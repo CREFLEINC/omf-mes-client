@@ -18,10 +18,10 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     type: (name: string) => `Loại ${name}`,
     destination: (code: string) => `Nơi đến ${code}`,
     directIssue: 'Xuất kho trực tiếp cho lệnh sản xuất',
-    destinationLoading: 'Đang tải vị trí đến',
-    destinationOffline: 'Không xác nhận được vị trí đến. Hãy kiểm tra kết nối.',
+    destinationLoading: 'Đang tải kho đến',
+    destinationOffline: 'Không xác nhận được kho đến. Hãy kiểm tra kết nối.',
     destinationUnknown:
-      'Không xác nhận được vị trí đến. Không phải do kết nối, hãy báo người phụ trách.',
+      'Không xác nhận được kho đến. Không phải do kết nối, hãy báo người phụ trách.',
     columns: { no: 'No', order: 'Số lệnh', type: 'Loại' },
     open: (no: string) => `Mở lệnh lấy hàng ${no}`,
   },
