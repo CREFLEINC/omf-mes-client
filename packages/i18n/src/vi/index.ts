@@ -177,6 +177,7 @@ import { dispatchHistory } from './dispatch-history';
 import { handoverAlertSettings } from './handover-alert-settings';
 import { plantWorkingDays } from './plant-working-days';
 import { materialIssueStatus } from './material-issue-status';
+import { packageFit } from './package-fit';
 import { productionWarehouseReplenishment } from './production-warehouse-replenishment';
 import { materialLotIssue } from './material-lot-issue';
 import { inboundWorkRecord } from './inbound-work-record';
@@ -190,6 +191,7 @@ export const vi: Translated<Messages> = {
   handoverAlertSettings,
   plantWorkingDays,
   materialIssueStatus,
+  packageFit,
   productionWarehouseReplenishment,
   materialLotIssue,
   inboundWorkRecord,

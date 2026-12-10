@@ -111,6 +111,7 @@ describe('useMaterialIssueRequestMutation', () => {
         },
       ],
       overridden: false,
+      packageNotes: [],
     });
   });
 

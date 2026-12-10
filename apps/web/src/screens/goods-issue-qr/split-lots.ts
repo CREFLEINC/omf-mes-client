@@ -1,4 +1,5 @@
 import type { components } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -119,19 +120,58 @@ export const isServerReasoned = (lot: SplitMaterialLot): boolean =>
 export const needsReissueReason = (lot: SplitMaterialLot): boolean =>
   lot.labelIssue !== null && !isServerReasoned(lot);
 
+/** 같은 출고에서 같은 원래 LOT 으로부터 나온 묶음의 열쇠 — 소포장 조각들과 남은 원래 LOT 이 같은 값이다. */
+export const familyKey = (lot: SplitMaterialLot): string =>
+  `${String(lot.goodsIssue.goodsIssueId)}:${String(isRemainingParent(lot) ? lot.lotId : (lot.parentLot?.lotId ?? lot.lotId))}`;
+
 /**
- * 같은 부분 출고로 함께 생긴 줄 — 분할 LOT 과 남은 원래 LOT 은 같은 출고 라인을 가리킨다(#407). 하나를 고르면
- * 짝도 함께 골라 두 장을 이어 찍게 한다.
+ * 같은 출고로 함께 생긴 줄 — 한 원래 LOT 에서 소포장마다 나온 분할 LOT 들과 남은 원래 LOT. 하나를 고르면 묶음 전체를
+ * 함께 골라 이어 찍게 한다. 출고 라인이 소포장마다 갈리므로 출고 라인이 아니라 출고와 원래 LOT 으로 묶는다.
  */
 export const siblingIds = (lots: readonly SplitMaterialLot[], lot: SplitMaterialLot): number[] =>
   lots
-    .filter(
-      (each) =>
-        each.lotId === lot.lotId ||
-        (each.goodsIssue.goodsIssueLineId === lot.goodsIssue.goodsIssueLineId &&
-          isRemainingParent(each) !== isRemainingParent(lot)),
-    )
+    .filter((each) => each.lotId === lot.lotId || familyKey(each) === familyKey(lot))
     .map((each) => each.lotId);
+
+/**
+ * 소포장으로 나뉜 묶음의 안내 — 묶음 열쇠 → 「소포장 100 EA × 2 + 나머지 50 EA」.
+ * ⭐ 쪽·검색과 상관없이 목록 전체로 센다 — 한 쪽에 묶음 일부만 보여도 안내는 묶음 전체를 말해야 한다.
+ * ⛔ 소포장 크기 조각이 둘 미만이거나, 소포장 크기가 아닌 조각이 둘 이상이면(같은 LOT 의 다른 요청 줄이 섞임) 안내하지
+ *    않는다 — 봉지 크기를 지어내게 된다.
+ */
+export const packageGroupNotes = (
+  lots: readonly SplitMaterialLot[],
+  format: (qty: number) => string,
+): Map<string, string> => {
+  const groups = new Map<string, SplitMaterialLot[]>();
+  for (const lot of lots) {
+    if (isRemainingParent(lot)) continue;
+    const key = familyKey(lot);
+    groups.set(key, [...(groups.get(key) ?? []), lot]);
+  }
+  const notes = new Map<string, string>();
+  for (const [key, pieces] of groups) {
+    const [first] = pieces;
+    if (first === undefined || pieces.length < 2) continue;
+    const qtys = pieces.map((piece) => piece.qty);
+    const bag = Math.max(...qtys);
+    const odd = qtys.filter((qty) => qty !== bag);
+    const [rest] = odd;
+    // 봉지 크기 조각이 둘 이상이어야 그 크기를 봉지로 읽을 수 있다 — 300 + 200 같은 두 요청 줄을 봉지 300 으로 지어내지 않는다.
+    if (odd.length > 1 || qtys.length - odd.length < 2) continue;
+    const full = qtys.length - odd.length;
+    notes.set(
+      key,
+      messages.packageFit.labelGroup(
+        format(bag),
+        full,
+        rest === undefined ? null : format(rest),
+        first.uomCode,
+      ),
+    );
+  }
+  return notes;
+};
 
 /** 찍는 차례 — 오래된 분할 먼저, 같은 출고면 분할 LOT 다음에 남은 원래 LOT. */
 export const comparePrintOrder = (left: SplitMaterialLot, right: SplitMaterialLot): number =>

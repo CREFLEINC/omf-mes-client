@@ -1,7 +1,10 @@
+import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
 import {
   SOURCE_DOCUMENT_TYPE,
+  bagSplitOf,
+  packageNotesOf,
   pickedQtyOf,
   queuedPicksOf,
   queuedQtyOf,
@@ -537,5 +540,46 @@ describe('패키징으로 넣은 피킹의 보내는 값(005 US6)', () => {
     expect(qtyProblemOf(pickQtyText('5', 'package', BAG), line({ plannedQty: 400 }))).toBe(
       'overPlanned',
     );
+  });
+});
+
+describe('소포장 안내', () => {
+  const format = (qty: number) => String(qty);
+
+  it('출고 때 나뉠 모양 — 소포장 조각 수와 나머지(조각을 하나씩 만들지 않는다)', () => {
+    expect(bagSplitOf(250, 100)).toEqual({ count: 2, rest: 50 });
+    expect(bagSplitOf(300, 100)).toEqual({ count: 3, rest: null });
+    expect(bagSplitOf(1.3, 0.5)).toEqual({ count: 2, rest: 0.3 });
+    expect(bagSplitOf(10000, 0.001)).toEqual({ count: 10000000, rest: null });
+  });
+
+  it('요청 때 소포장 단위로 맞춘 줄이면 필요 수량을 알린다', () => {
+    expect(
+      packageNotesOf({ plannedQty: 300, requiredQty: 250, packageQty: 100 }, null, 'EA', format),
+    ).toEqual([messages.packageFit.picking('100', '250', 'EA')]);
+  });
+
+  it('스캔한 LOT 봉지가 요청 때 크기와 다르면 나뉘는 모양을 알린다', () => {
+    expect(
+      packageNotesOf({ plannedQty: 300, requiredQty: 250, packageQty: 100 }, 120, 'EA', format),
+    ).toEqual([
+      messages.packageFit.picking('100', '250', 'EA'),
+      messages.packageFit.lotBagDiffers('120', 2, '60', 'EA'),
+    ]);
+  });
+
+  it('계획이 LOT 봉지 하나에 못 미치면 나뉘는 모양 안내가 없다', () => {
+    expect(
+      packageNotesOf({ plannedQty: 50, requiredQty: 40, packageQty: 100 }, 120, 'EA', format),
+    ).toEqual([messages.packageFit.picking('100', '40', 'EA')]);
+  });
+
+  it('맞추지 않은 줄이나 같은 봉지면 안내가 없다', () => {
+    expect(
+      packageNotesOf({ plannedQty: 300, requiredQty: null, packageQty: null }, 120, 'EA', format),
+    ).toEqual([]);
+    expect(
+      packageNotesOf({ plannedQty: 300, requiredQty: 300, packageQty: 100 }, 100, 'EA', format),
+    ).toHaveLength(1);
   });
 });

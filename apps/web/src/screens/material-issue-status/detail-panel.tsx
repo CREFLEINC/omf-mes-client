@@ -582,7 +582,19 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
                                 {showLocation ? <td /> : null}
                                 <td data-align="end">
                                   {scope === 'none' || qtyLocked ? (
-                                    formatQty(line.requestedQty)
+                                    <>
+                                      {formatQty(line.requestedQty)}
+                                      {line.requiredQty != null && line.packageQty != null && (
+                                        <span className="field-note material-issue-status-package-fit">
+                                          {messages.packageFit.detail(
+                                            formatQty(line.requiredQty),
+                                            formatQty(line.requestedQty),
+                                            formatQty(line.packageQty),
+                                            line.uomCode ?? '',
+                                          )}
+                                        </span>
+                                      )}
+                                    </>
                                   ) : (
                                     <TextField
                                       size="sm"

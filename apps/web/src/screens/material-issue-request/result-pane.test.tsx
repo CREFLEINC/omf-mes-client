@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ResultPane } from './result-pane';
+import { toCreatedRequestView } from './types';
 
 const t = messages.materialIssueRequest;
 
@@ -61,6 +62,7 @@ describe('ResultPane', () => {
             },
           ],
           overridden: false,
+          packageNotes: [],
         }}
         onPublish={vi.fn()}
       />,
@@ -69,6 +71,43 @@ describe('ResultPane', () => {
     expect(screen.getByText(t.result.title)).toBeInTheDocument();
     expect(screen.getByText(/SAMPLE-MIR-0003/)).toBeInTheDocument();
     expect(screen.getByText(/SAMPLE_MIR_S_A/)).toBeInTheDocument();
+  });
+
+  it('소포장 단위로 맞춘 줄이 있으면 결과에 안내를 보인다', () => {
+    const view = toCreatedRequestView(
+      {
+        materialIssueRequest: {} as never,
+        lines: [
+          {
+            itemName: '원자재 A',
+            itemCode: 'A',
+            uomCode: 'EA',
+            requestedQty: 300,
+            requiredQty: 250,
+            packageQty: 100,
+          },
+          {
+            itemName: '원자재 B',
+            itemCode: 'B',
+            uomCode: 'EA',
+            requestedQty: 7,
+            requiredQty: null,
+            packageQty: null,
+          },
+        ] as never,
+        requests: [],
+      } as never,
+      {},
+    );
+
+    render(
+      <ResultPane publishBlockReason={null} banner={null} created={view} onPublish={vi.fn()} />,
+    );
+
+    expect(
+      screen.getByText(messages.packageFit.requested('원자재 A', '300', '250', '100', 'EA')),
+    ).toBeInTheDocument();
+    expect(view.packageNotes).toHaveLength(1);
   });
 
   it('발행 전에는 결과 카드가 없다', () => {

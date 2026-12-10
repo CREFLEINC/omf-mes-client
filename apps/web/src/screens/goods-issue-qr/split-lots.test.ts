@@ -1,3 +1,4 @@
+import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
 import { FAILED_ISSUE, PRINTED_ISSUE, splitLot } from './split-fixtures';
@@ -9,6 +10,8 @@ import {
   matchesSplitLot,
   needsReissueReason,
   nextIssueSeq,
+  familyKey,
+  packageGroupNotes,
   siblingIds,
   toLabelLot,
 } from './split-lots';
@@ -104,10 +107,11 @@ describe('분할 LOT 판정 (008 P-01-02)', () => {
       expect(needsReissueReason(failed)).toBe(true);
     });
 
-    it('같은 출고 라인의 분할 줄과 짝이고, 찍는 차례는 분할 LOT 다음이다', () => {
+    it('같은 출고·같은 원래 LOT 의 분할 줄과 짝이고, 찍는 차례는 분할 LOT 다음이다', () => {
       const split = splitLot();
       const other = splitLot({
         lotId: 9,
+        parentLot: { lotId: 7099, lotNo: 'SYN-ITEM-B|500|261117|100330|0001' },
         goodsIssue: { ...split.goodsIssue, goodsIssueLineId: 7602 },
       });
 
@@ -118,5 +122,73 @@ describe('분할 LOT 판정 (008 P-01-02)', () => {
       ]);
       expect(toLabelLot(remain).lotQty).toBe(700);
     });
+  });
+});
+
+describe('소포장 묶음', () => {
+  const piece = (lotId: number, qty: number, goodsIssueId = 7701) =>
+    splitLot({
+      lotId,
+      qty,
+      goodsIssue: {
+        goodsIssueId,
+        goodsIssueNo: `GI-SYN-${String(goodsIssueId)}`,
+        goodsIssueLineId: 7800 + lotId,
+        lineNo: lotId,
+      },
+    });
+  const remainOf = (goodsIssueId: number) =>
+    splitLot({
+      rowKind: 'REMAINING_PARENT',
+      lotId: 7100,
+      parentLot: null,
+      goodsIssue: {
+        goodsIssueId,
+        goodsIssueNo: `GI-SYN-${String(goodsIssueId)}`,
+        goodsIssueLineId: 7899,
+        lineNo: 9,
+      },
+    });
+
+  it('같은 출고·같은 원래 LOT 의 소포장 LOT 과 남은 원래 LOT 은 하나를 고르면 함께 골라진다', () => {
+    const lots = [
+      piece(1, 100),
+      piece(2, 100),
+      piece(3, 50),
+      remainOf(7701),
+      splitLot({ lotId: 9 }),
+    ];
+
+    expect(siblingIds(lots, piece(2, 100))).toEqual([1, 2, 3, 7100]);
+  });
+
+  it('같은 원래 LOT 이라도 다른 출고의 조각·남은 원래 LOT 과는 묶이지 않는다', () => {
+    const lots = [piece(1, 100), piece(2, 100, 7702), remainOf(7702)];
+
+    expect(siblingIds(lots, piece(1, 100))).toEqual([1]);
+    expect(siblingIds(lots, remainOf(7702))).toEqual([2, 7100]);
+  });
+
+  it('묶음 안내는 목록 전체로 센다 — 나머지가 있으면 함께', () => {
+    const notes = packageGroupNotes(
+      [piece(1, 100), piece(2, 100), piece(3, 50), splitLot({ lotId: 9 })],
+      String,
+    );
+
+    expect([...notes.keys()]).toEqual([familyKey(piece(1, 100))]);
+    expect(notes.get(familyKey(piece(1, 100)))).toBe(
+      messages.packageFit.labelGroup('100', 2, '50', 'EA'),
+    );
+  });
+
+  it('나머지가 없으면 소포장 안내만', () => {
+    expect(
+      packageGroupNotes([piece(1, 100), piece(2, 100)], String).get(familyKey(piece(1, 100))),
+    ).toBe(messages.packageFit.labelGroup('100', 2, null, 'EA'));
+  });
+
+  it('소포장 크기가 아닌 조각이 둘 이상이면 봉지 크기를 지어내지 않고 안내하지 않는다', () => {
+    expect(packageGroupNotes([piece(1, 100), piece(2, 60), piece(3, 40)], String).size).toBe(0);
+    expect(packageGroupNotes([piece(1, 300), piece(2, 200)], String).size).toBe(0);
   });
 });

@@ -416,3 +416,52 @@ export const toIssueDraft = (
     confirmation: 'pending',
   };
 };
+
+/** 소수 여섯 자리까지 — 봉지 곱에서 생기는 부동소수 찌꺼기를 걷는다. */
+const PIECE_PRECISION = 1e6;
+
+/** 출고 때 나뉠 모양 — 소포장 크기 조각 수와 소포장보다 작은 나머지(없으면 null). 서버 분할과 같은 규칙이다. */
+export const bagSplitOf = (
+  qty: number,
+  bag: number,
+): { count: number; rest: number | null } | null => {
+  if (!(bag > 0) || !(qty > 0)) return null;
+  const count = Math.floor(Math.round((qty / bag) * PIECE_PRECISION) / PIECE_PRECISION);
+  const rest = Math.round((qty - count * bag) * PIECE_PRECISION) / PIECE_PRECISION;
+  return { count, rest: rest > 0 ? rest : null };
+};
+
+/**
+ * 지금 줄 카드의 소포장 안내. 요청 때 소포장 단위로 맞춘 줄이면 요청의 필요 수량을 알리고, 스캔한 LOT 의 봉지가 요청 때 쓴
+ * 크기와 다르면 출고 때 어떻게 나뉘는지 알린다 — 출고는 LOT 봉지를 따라 나뉜다.
+ */
+export const packageNotesOf = (
+  line: Pick<PickingLine, 'plannedQty' | 'requiredQty' | 'packageQty'>,
+  lotBag: number | null,
+  uom: string,
+  format: (qty: number) => string,
+): string[] => {
+  const notes: string[] = [];
+  if (line.requiredQty != null && line.packageQty != null) {
+    notes.push(messages.packageFit.picking(format(line.packageQty), format(line.requiredQty), uom));
+  }
+  const split = lotBag === null ? null : bagSplitOf(line.plannedQty, lotBag);
+  // 봉지 하나에 못 미치면 나뉘지 않는다 — 「× 0」 을 보이지 않는다.
+  if (
+    lotBag !== null &&
+    split !== null &&
+    split.count > 0 &&
+    line.packageQty != null &&
+    lotBag !== line.packageQty
+  ) {
+    notes.push(
+      messages.packageFit.lotBagDiffers(
+        format(lotBag),
+        split.count,
+        split.rest === null ? null : format(split.rest),
+        uom,
+      ),
+    );
+  }
+  return notes;
+};

@@ -318,3 +318,20 @@
     padding-inline: 6px;
   }
 }
+
+/*
+ * 소포장 묶음 안내 — 묶음의 첫 분할 LOT 칸 안에 한 줄. 표에 줄을 더하면 쪽 맞춤이 세는 줄 수가 어긋나고, 여러 줄로
+ * 감기면 그 줄만 키가 커져 쪽 크기가 흔들린다 — 한 줄로 자르고 전체 문구는 title 로 둔다.
+ */
+.giq-table .giq-pack {
+  display: block;
+  /* 칸 너비를 따르기만 하고 칸을 넓히지 않는다. */
+  width: 0;
+  min-width: 100%;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--pu-text-2);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

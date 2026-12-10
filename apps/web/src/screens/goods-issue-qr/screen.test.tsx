@@ -27,13 +27,26 @@ interface Sent {
   body: unknown;
 }
 
+/* 서로 다른 출고에서 나온 분할 LOT 이다 — 같은 출고·같은 원래 LOT 이면 함께 골라진다. */
 const OLD = splitLot({
   lotId: 1,
+  goodsIssue: {
+    goodsIssueId: 7511,
+    goodsIssueNo: 'GI-SYN-7511',
+    goodsIssueLineId: 7611,
+    lineNo: 1,
+  },
   lotNo: 'SYN-ITEM-A|40|261112|100330|0003-S2',
   splitAt: '2026-11-12T07:05:00Z',
 });
 const FAILED = splitLot({
   lotId: 2,
+  goodsIssue: {
+    goodsIssueId: 7512,
+    goodsIssueNo: 'GI-SYN-7512',
+    goodsIssueLineId: 7612,
+    lineNo: 1,
+  },
   lotNo: 'SYN-ITEM-A|200|261117|100330|0001-S2',
   splitAt: '2026-11-17T02:15:00Z',
   labelIssue: FAILED_ISSUE,
@@ -41,6 +54,12 @@ const FAILED = splitLot({
 const NEW = splitLot({ lotId: 3, splitAt: '2026-11-17T03:05:00Z' });
 const DONE = splitLot({
   lotId: 4,
+  goodsIssue: {
+    goodsIssueId: 7514,
+    goodsIssueNo: 'GI-SYN-7514',
+    goodsIssueLineId: 7614,
+    lineNo: 1,
+  },
   lotNo: 'SYN-ITEM-A|100|261117|100330|0001-S4',
   labelIssue: PRINTED_ISSUE,
 });
@@ -401,7 +420,7 @@ describe('P-01-02 체크박스', () => {
     const user = userEvent.setup();
     const REMAIN = splitLot({
       rowKind: 'REMAINING_PARENT',
-      lotId: 5,
+      lotId: 7100,
       lotNo: 'SYN-ITEM-A|1000|261117|100330|0001',
       qty: 700,
       parentLot: null,
@@ -433,7 +452,7 @@ describe('P-01-02 체크박스', () => {
       expect.not.objectContaining({ reissueReasonCode: expect.anything() }),
     ]);
     expect(bodies[1]).toMatchObject({
-      targets: [{ targetTypeCode: 'LOT', targetId: 5, lotId: 5 }],
+      targets: [{ targetTypeCode: 'LOT', targetId: 7100, lotId: 7100 }],
     });
   });
 
@@ -441,7 +460,7 @@ describe('P-01-02 체크박스', () => {
     const user = userEvent.setup();
     const REMAIN = splitLot({
       rowKind: 'REMAINING_PARENT',
-      lotId: 5,
+      lotId: 7100,
       lotNo: 'SYN-ITEM-A|1000|261117|100330|0001',
       parentLot: null,
       splitAt: NEW.splitAt,
