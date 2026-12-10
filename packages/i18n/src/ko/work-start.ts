@@ -101,6 +101,8 @@ export const workStart = {
     emergencyBadge: '긴급',
     reworkBadge: '재작업',
     unassignedEquipmentBadge: '설비 미지정',
+    /** 계획 시각이 W/O 교대 시간 밖이다(omf-all-around#484). 막지 않는 주의 칩 — 자세한 말은 「선택한 작업지시」가 한다. */
+    shiftMismatchBadge: '시간 확인',
 
     /** 수량 쌍(C-21). 라벨 「실적」, 값은 「실적 / 지시」 한 쌍이다. 실적을 못 받으면 라벨 「지시」. */
     goodLabel: '양품 수량',
@@ -158,6 +160,9 @@ export const workStart = {
     /** 계획 설비가 다른 지시는 막지 않는다. 실제 설비는 세션에 기록된다. */
     otherEquipment: (equipment: string): string =>
       `이 작업지시의 계획 설비는 ${equipment}입니다. 이 설비에서 시작할 수 있습니다.`,
+    /** 계획 시각이 교대 시간 밖이다(omf-all-around#484). 시작은 막지 않는다. */
+    shiftMismatch: (shift: string, range: string): string =>
+      `계획 시간이 ${shift} 교대 시간(${range})과 맞지 않습니다. 작업 시간을 확인하세요.`,
   },
 
   /** 하단 바 주 동작. */
@@ -171,6 +176,17 @@ export const workStart = {
     /** 이미 진행 중인 작업으로 자리를 옮긴다(쓰기 없음). */
     continueToSession: '작업 이어하기',
     reworkResult: '재작업 실적 등록',
+    /** 이 단말에서 연 진행 중 작업을 «시작 전»으로 되돌린다(omf-all-around#484). */
+    cancelStart: '작업 시작 취소',
+    cancellingStart: '취소 중',
+  },
+
+  /** [작업 시작 취소] 확인 창(omf-all-around#484). */
+  cancelStart: {
+    title: '작업 시작 취소',
+    body: (workOrderNo: string): string =>
+      `${workOrderNo} 작업을 시작 전으로 되돌립니다. 실적·자재 투입 등 기록이 있으면 취소할 수 없습니다.`,
+    confirm: '시작 취소',
   },
 
   /** 하단 바 「남은 일」 자리의 문장(C-5). 머리말 없이 보인다. */
@@ -241,5 +257,8 @@ export const workStart = {
     notOpened: '점검 결과는 기록됐지만 작업이 시작되지 않았습니다. 작업 시작을 다시 눌러 주세요.',
     startFailed: '작업을 시작하지 못했습니다. 연결을 확인하고 다시 눌러 주세요.',
     resumeFailed: '작업을 재개하지 못했습니다. 연결을 확인하고 다시 눌러 주세요.',
+    startCancelled: (workOrderNo: string): string => `${workOrderNo} 작업 시작을 취소했습니다.`,
+    /** 취소 거절 — 까닭과 조치는 서버 문구가 뒤에 붙는다. */
+    cancelStartFailed: '작업 시작을 취소하지 못했습니다.',
   },
 } as const;

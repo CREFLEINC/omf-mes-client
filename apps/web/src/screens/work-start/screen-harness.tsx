@@ -191,6 +191,10 @@ export interface StubOptions {
   crewWriteError?: { status: number; body: unknown };
   /** 참여·이탈 응답을 붙들어 둔다 — 「보내는 중」의 화면을 재려면 그 사이가 있어야 한다. */
   crewWriteGate?: Promise<unknown>;
+  /** 단말 공장의 교대(omf-all-around#484). 기본은 없음. */
+  shifts?: Record<string, unknown>[];
+  /** 작업 시작 취소를 «할 수 없는 상태»(400 STATE_LOCKED)로 거절하며 싣는 서버 문구. */
+  cancelStartLockedMessage?: string;
 }
 
 export interface Recorded {
@@ -216,7 +220,13 @@ const stub = (options: StubOptions = {}): { recorded: Recorded; fetch: StubFetch
       request.headers.forEach((value, key) => {
         headers[key] = value;
       });
-      recorded.bodies.push({ url: url.pathname, body: await request.clone().json(), headers });
+      /* 본문 없는 쓰기(작업 시작 취소)도 있다. */
+      const text = await request.clone().text();
+      recorded.bodies.push({
+        url: url.pathname,
+        body: text === '' ? undefined : (JSON.parse(text) as unknown),
+        headers,
+      });
     }
 
     if (url.pathname === `/mdm/terminals/${String(TERMINAL_ID)}`) {
@@ -367,6 +377,27 @@ const stub = (options: StubOptions = {}): { recorded: Recorded; fetch: StubFetch
           : (options.openSessions ?? []);
 
       return jsonResponse({ items, page: { page: 1, size: 2, total: items.length } });
+    }
+
+    if (url.pathname === '/mdm/shifts') {
+      const items = options.shifts ?? [];
+
+      return jsonResponse({ items, page: { page: 1, size: 50, total: items.length } });
+    }
+
+    if (/^\/production\/work-sessions\/\d+:cancel-start$/.test(url.pathname)) {
+      if (options.cancelStartLockedMessage !== undefined) {
+        return jsonResponse(
+          {
+            errors: [
+              { scope: 'screen', code: 'STATE_LOCKED', message: options.cancelStartLockedMessage },
+            ],
+          },
+          { status: 400 },
+        );
+      }
+
+      return new Response(null, { status: 204 });
     }
 
     if (url.pathname === '/production/material-consumptions') {

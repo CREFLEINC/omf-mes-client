@@ -2,6 +2,7 @@ import { messages, named } from '@omf-mes/i18n';
 import { useId, useState, type RefObject } from 'react';
 
 import type { EquipmentChoice } from './queries';
+import { isNightShift, isOutsideShift, shiftOf, type Shift } from './shift';
 import { WorkOrderInfo } from './work-order-info';
 import type { WorkOrder } from './types';
 import { statusKeyOf, type WorkOrderStatusKey } from './work-order-status';
@@ -35,13 +36,19 @@ export const STATUS_CHIP: Readonly<Record<WorkOrderStatusKey, PuChipTone>> = {
 /**
  * W/O 제목 줄의 칩(C-21). 예외 칩(긴급, 재작업, 설비 미지정)을 먼저, 맨 끝에 상태 칩 하나를 둔다.
  * 목록 카드와 「선택한 작업지시」가 같은 칩을 쓴다.
+ *
+ * 교대(omf-all-around#484)는 상태 칩 앞에 교대 이름으로 둔다 — 주간은 밝게, 야간은 어둡게 칠해 상태 칩(색 하나에 상태 하나)과
+ * 섞이지 않는다. 계획 시각이 그 교대 시간 밖이면 「시간 확인」 주의 칩을 곁에 둔다(막지 않는다).
  */
 export const WorkOrderChips = ({
   workOrder,
   isEquipmentUnassigned,
+  shift,
 }: {
   workOrder: WorkOrder;
   isEquipmentUnassigned: boolean;
+  /** W/O 에 정한 교대. 없거나 모르면 `undefined` 이고 교대 칩을 두지 않는다. */
+  shift?: Shift;
 }) => {
   const statusKey = statusKeyOf(workOrder);
 
@@ -50,6 +57,12 @@ export const WorkOrderChips = ({
       {isEmergency(workOrder) && <PuChip tone="bad">{t.emergencyBadge}</PuChip>}
       {isRework(workOrder) && <PuChip tone="warn">{t.reworkBadge}</PuChip>}
       {isEquipmentUnassigned && <PuChip tone="info">{t.unassignedEquipmentBadge}</PuChip>}
+      {shift !== undefined && (
+        <span className={isNightShift(shift) ? 'pu-chip ws-shift is-night' : 'pu-chip ws-shift'}>
+          {shift.shiftName}
+        </span>
+      )}
+      {isOutsideShift(workOrder, shift) && <PuChip tone="warn">{t.shiftMismatchBadge}</PuChip>}
       {statusKey !== null && <PuChip tone={STATUS_CHIP[statusKey]}>{t.status[statusKey]}</PuChip>}
     </span>
   );
@@ -117,6 +130,8 @@ export interface WorkOrderListProps {
   /** 열린 긴급 작업지시 수(「긴급 N」). 모르면 `undefined` 이고 수를 붙이지 않는다. */
   emergencyCount?: number;
   onKindChange?: (kind: ListKind) => void;
+  /** 단말 공장의 교대(교대 번호 → 교대). 못 받았으면 `undefined` 이고 교대 칩이 빠진다. */
+  shifts?: ReadonlyMap<number, Shift>;
 }
 
 /**
@@ -157,6 +172,7 @@ export const WorkOrderList = ({
   kind = 'all',
   emergencyCount,
   onKindChange,
+  shifts,
 }: WorkOrderListProps) => {
   /*
    * 순서: 서버가 계획 시작 일시로 [최신순 | 오래된순] 줄 세워 준 그대로다(사용자 지시 2026-11-19 · 2026-12-10). 진행 중을
@@ -331,6 +347,7 @@ export const WorkOrderList = ({
                       <WorkOrderChips
                         workOrder={row}
                         isEquipmentUnassigned={row.plannedEquipmentId == null}
+                        shift={shiftOf(row, shifts)}
                       />
                     </span>
                     <WorkOrderInfo

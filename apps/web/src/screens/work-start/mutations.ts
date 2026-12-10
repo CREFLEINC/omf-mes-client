@@ -248,3 +248,39 @@ export const useLeaveSession = ({
     onSuccess,
   });
 };
+
+export interface CancelStartOptions {
+  workerNo: string;
+  onSuccess: () => void;
+}
+
+/**
+ * 작업 시작 취소(omf-all-around#484) — 이 단말에서 잘못 시작한 작업을 «시작 전»으로 되돌린다. 세션이 지워지고 W/O 는
+ * 배포 상태로 돌아간다. 기록이 있거나 전에 작업한 W/O 면 서버가 까닭과 조치를 적어 거절한다.
+ *
+ * ⭐ 멱등 키의 수명은 `until-applied` — 되돌릴 수 없는 쓰기다. 끊긴 뒤 다시 눌러도 같은 취소로 본다.
+ * 세션 번호를 보낼 값에 담는다 — 그래야 다른 W/O 의 취소가 앞 시도의 키를 물려받지 않는다(지문이 값으로 갈린다).
+ */
+export const useCancelStart = ({
+  workerNo,
+  onSuccess,
+}: CancelStartOptions): MasterWriteResult<{ workSessionId: number }> => {
+  const { client } = useApiClient();
+
+  return useMasterWrite<{ workSessionId: number }, unknown>({
+    request: ({ workSessionId }, headers) =>
+      client.POST('/production/work-sessions/{workSessionId}:cancel-start', {
+        params: {
+          path: { workSessionId },
+          header: { 'Idempotency-Key': headers['Idempotency-Key'], 'X-Worker-No': workerNo },
+        },
+      }),
+    etagPath: null,
+    invalidateKeys: [workStartKeys.all],
+    knownFields: KNOWN_FIELDS,
+    keyLifetime: 'until-applied',
+    onSuccess: () => {
+      onSuccess();
+    },
+  });
+};
