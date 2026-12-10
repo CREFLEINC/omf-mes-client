@@ -836,11 +836,9 @@ type PlansPath = paths['/quality/inspection-plans'];
 type PlanItemsPath = paths['/quality/inspection-plan-versions/{inspectionPlanVersionId}/items'];
 
 /**
- * 서버 선행(POP 작업지시 마감 뒤 「남은 자재」 단계 · 서버 회신 2026-12-10 msg_8e62904ef01a 요청 ① · ⑤).
- * `issued-lots` 줄에 LOT 별 남는 양(`leftoverQty`)과 살아 있는 이관 예정(`transferPlan`)이 붙는다.
- * - `leftoverQty` — 실적 기준으로 이 LOT 에 남는 양(LOT 재고 단위). 품목의 `surplusQty` 를 「투입 스캔 없는 LOT 통째 →
- *   마지막 스캔이 늦은 LOT」 순으로 나눈 몫이고 LOT 마다 `remainingQty` 를 넘지 않는다. 환산할 수 없으면 키가 없다.
- * - `transferPlan` — 이 W/O 에서 그 품목으로 나가는 이관 예정이 있을 때만. 받을 W/O 의 기본값이다.
+ * 서버 선행(POP 작업지시 마감 뒤 「남은 자재」 단계 · 서버 회신 2026-12-10 msg_8e62904ef01a 요청 ⑤).
+ * `issued-lots` 줄에 살아 있는 이관 예정(`transferPlan`)이 붙는다 — 이 W/O 에서 그 품목으로 나가는 이관 예정이 있을
+ * 때만. 받을 W/O 의 기본값이다. LOT 별 남는 양(`leftoverQty`)은 서버 #1367 로 머지되어 생성 형에 있다.
  */
 export interface IssuedLotTransferPlanForward {
   transferPlanId: number;
@@ -851,7 +849,6 @@ export interface IssuedLotTransferPlanForward {
 }
 
 export type IssuedLotRowForward = components['schemas']['IssuedLotRow'] & {
-  leftoverQty?: number;
   transferPlan?: IssuedLotTransferPlanForward;
 };
 
@@ -872,7 +869,7 @@ export interface TransferPlanSettledForward {
 type IssuedLotsPath = paths['/production/work-orders/{workOrderId}/issued-lots'];
 
 export interface ForwardPaths {
-  /** W/O 출고 LOT — 줄마다 LOT 별 남는 양 · 이관 예정(`IssuedLotRowForward`). */
+  /** W/O 출고 LOT — 줄마다 이관 예정(`IssuedLotRowForward`). */
   '/production/work-orders/{workOrderId}/issued-lots': Omit<IssuedLotsPath, 'get'> & {
     get: Omit<IssuedLotsPath['get'], 'responses'> & {
       responses: Omit<IssuedLotsPath['get']['responses'], 200> & {

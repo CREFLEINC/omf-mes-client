@@ -72038,6 +72038,11 @@ export interface components {
        * @description 마지막 W/O 출고 또는 넘겨받은 시각 가운데 늦은 것 — 채움만 있는 LOT 은 키가 없다
        */
       lastIssuedAt?: string;
+      /**
+       * @description 실적 기준으로 이 LOT 에 남는 양의 기본값(LOT 재고 단위). 품목 surplusQty 를 투입 기록 없는 LOT 통째(늦게 출고된 것 먼저) → 마지막 투입이 늦은 LOT → 관리자 투입 확인만 있는 LOT 순으로 나눈 몫이고 LOT 마다 remainingQty 를 넘지 않는다. 환산 불가(surplusQty null)면 키가 없다. 서버 #1367
+       * @example 16.9
+       */
+      leftoverQty?: number;
     };
     /** @description 소모 조정 등록 본문(피처 020 contracts §3). */
     WorkOrderCloseAdjustmentCreate: {

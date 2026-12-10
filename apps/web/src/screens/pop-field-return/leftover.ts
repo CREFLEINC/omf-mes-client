@@ -24,7 +24,7 @@ export const leftoverLotsOf = (rows: readonly LeftoverLot[]): LeftoverLot[] =>
   );
 
 /**
- * 이관 수량 칸의 처음 값. 서버가 LOT 별 남는 양을 주면 그 값, 아니면(서버 요청 ① 전 · 환산 불가) 품목의 남는 양
+ * 이관 수량 칸의 처음 값. 서버가 LOT 별 남는 양을 주면 그 값, 아니면(서버 #1367 전 서버 · 환산 불가) 품목의 남는 양
  * (`transfer-targets` 의 `surplusQty`)을 그 품목 LOT 이 하나뿐일 때만 쓴다 — 여럿이면 어느 LOT 몫인지 몰라 비운다.
  */
 export const leftoverQtyTextOf = (
