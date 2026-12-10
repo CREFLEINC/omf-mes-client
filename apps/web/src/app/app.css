@@ -5232,6 +5232,14 @@ dialog.routing-history-dialog {
   row-gap: var(--space-3);
 }
 
+/* 마감 상태 체크 박스(사용자 결정 2026-12-10) — 옆 칸 입력 상자와 같은 높이 가운데에 한 줄로 둔다. */
+.work-order-close-status-checks {
+  min-height: var(--control-height-md);
+  flex-wrap: nowrap;
+  gap: var(--space-3);
+  white-space: nowrap;
+}
+
 /* 「조건 더보기」에 접힌 칸에 걸린 조건 칩 — 구획 사이 간격(grid gap)만 둔다(C-6). */
 .work-order-close-filter-pane > .filter-more-chips {
   margin: 0;

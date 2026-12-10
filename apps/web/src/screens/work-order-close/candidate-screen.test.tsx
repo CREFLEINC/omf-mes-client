@@ -658,8 +658,9 @@ describe('WorkOrderCloseCandidateScreen', () => {
     api.setWithClosed(true);
     renderWithProviders(<View />, { fetch: api.fetch });
     await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
-    await user.click(screen.getByRole('combobox', { name: t.filter.status }));
-    await user.click(await screen.findByRole('option', { name: '마감' }));
+    /* 마감 상태는 체크 박스(사용자 결정 2026-12-10) — 진행을 풀고 마감만 체크한다. */
+    await user.click(screen.getByRole('checkbox', { name: '진행' }));
+    await user.click(screen.getByRole('checkbox', { name: '마감' }));
     await user.click(screen.getByRole('button', { name: t.filter.search }));
     await waitFor(() =>
       expect(candidateUrls(api.urls).at(-1)?.searchParams.get('statusCode')).toBe('CLOSED'),
@@ -694,9 +695,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
     api.setDetailMode('pending-ready');
     renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch });
     expect(screen.getByText('마감할 MES W/O를 선택해 주세요.')).toBeVisible();
-    expect(
-      screen.getByText('목록에서 MES W/O를 선택하면 마감 내용이 표시됩니다.'),
-    ).toBeVisible();
+    expect(screen.getByText('목록에서 MES W/O를 선택하면 마감 내용이 표시됩니다.')).toBeVisible();
     const row = await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
     expect(detailUrls(api.urls)).toHaveLength(0);
     await user.click(row);
@@ -1048,8 +1047,9 @@ describe('WorkOrderCloseCandidateScreen', () => {
   it('holds candidates until exact IN_PROGRESS is ready and resolves only current-page references', async () => {
     const api = makeApi('pending');
     renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch });
-    const status = screen.getByRole('combobox', { name: t.filter.status });
-    expect(status).toBeDisabled();
+    /* 상태 목록을 받기 전에는 체크 박스가 없다 — 이름과 차례를 상태 목록에서 받는다. */
+    const status = screen.getByRole('group', { name: t.filter.status });
+    expect(within(status).queryAllByRole('checkbox')).toHaveLength(0);
     expect(candidateUrls(api.urls)).toHaveLength(0);
     expect(screen.getByRole('status', { name: t.candidateList.loading })).toBeVisible();
     api.releaseStatus();
@@ -1079,10 +1079,17 @@ describe('WorkOrderCloseCandidateScreen', () => {
   ] as const)('locks the %s field in %s lookup state', async (kind, mode, reason) => {
     const api = makeApi(kind === 'status' ? mode : 'ready', kind === 'orders' ? mode : 'ready');
     renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch });
-    const select = await screen.findByRole('combobox', {
+    /* 마감 상태는 체크 박스 묶음(사용자 결정 2026-12-10) — 못 받은 목록이면 체크 박스가 없거나 모두 막힌다. */
+    const select = await screen.findByRole(kind === 'status' ? 'group' : 'combobox', {
       name: kind === 'status' ? t.filter.status : t.filter.productionOrder,
     });
-    await waitFor(() => expect(select).toBeDisabled());
+    await waitFor(() =>
+      kind === 'status'
+        ? within(select)
+            .queryAllByRole('checkbox')
+            .forEach((box) => expect(box).toBeDisabled())
+        : expect(select).toBeDisabled(),
+    );
     /* 칸 아래 안내문은 없다(사용자 지시 2026-11-29) — 마감 상태를 못 받은 사유는 목록 자리가 말한다. */
     expect(select).not.toHaveAccessibleDescription();
     for (const note of [

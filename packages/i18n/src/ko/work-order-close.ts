@@ -58,6 +58,8 @@ export const workOrderClose = {
   },
   candidateList: {
     pane: '마감 후보 작업지시 목록',
+    /** 마감과 다른 상태를 함께 체크했을 때의 목록 제목(사용자 결정 2026-12-10). */
+    mixedPane: '작업지시 목록',
     fields: {
       workOrderNo: 'MES W/O 번호',
       /* 첫 열(사용자 지시 2026-12-10) — W/O 진행현황과 같은 이름. MES W/O 번호 열은 뺐다. */
@@ -191,9 +193,9 @@ export const workOrderClose = {
     plannedStartTo: '계획 시작일(까지)',
     status: '마감 상태',
     judgment: '판정',
-    /** 처음 조회하는 진행·중단을 한 선택지로 — 마감할 수 있는 작업지시가 머무는 상태다. */
-    closableStatuses: '진행 또는 중단',
-    /** 「마감」 아래 합성 보기(피처 017) — 마감 + 최종 마감 없음. 상태 값이 아니다. */
+    /** 「조건 더보기」의 자재 정산 보기 — 마감만 체크했을 때 고른다(사용자 결정 2026-12-10). */
+    settlement: '자재 정산',
+    /** 자재 정산 보기(피처 017) — 마감 + 최종 마감 없음. 상태 값이 아니다. */
     notFinalized: '자재 정산 전',
     consumptionMismatch: '정산 대기 (소모 불일치)',
     all: '전체',
@@ -201,6 +203,7 @@ export const workOrderClose = {
     reset: '초기화',
     /** 「조건 더보기」에 접힌 판정 조건의 칩(C-6). */
     chipJudgment: (value: string): string => `판정: ${value}`,
+    chipSettlement: (value: string): string => `자재 정산: ${value}`,
     statusRequired: '마감 상태를 선택해 주세요.',
     dateRange: '계획 시작일은 종료일보다 늦을 수 없습니다.',
     statusLookupLoading: '마감 상태 목록을 불러오는 중입니다.',

@@ -41,7 +41,9 @@ import {
 } from './code-options';
 import { WorkOrderCloseFilterBar } from './filter-bar';
 import {
-  DEFAULT_STATUS_FILTER,
+  isMixedStatusView,
+  splitStatusFilter,
+  STATUS_CHECK_CODES,
   toWorkOrderCloseFilterInitialization,
 } from './filter-initialization';
 import type { WorkOrderCloseConfirmDetail } from './close-confirm-dialog';
@@ -310,9 +312,23 @@ export const WorkOrderCloseCandidateScreen = () => {
   const canFinalize = useCanFinalizeWorkOrder();
   /* 마감된 작업지시 상세의 단추 줄 자리 — 자재 정산 구역이 단추를 여기로 보낸다. */
   const [closedActionSlot, setClosedActionSlot] = useState<HTMLDivElement | null>(null);
-  const closeSelectedWorkOrderId = closedView ? null : state.selectedWorkOrderId;
+  /* 마감과 다른 상태를 함께 체크한 보기(사용자 결정 2026-12-10) — 목록에 마감된 줄과 아닌 줄이 섞인다. */
+  const mixedView = isMixedStatusView(state.appliedFilters.statusCode);
+  /* 진행 · 중단을 체크했을 때만 일괄 마감 체크 칸을 둔다 — 마감 · 취소만 보면 마감할 줄이 없다. */
+  const hasClosableStatus = splitStatusFilter(state.appliedFilters.statusCode).codes.some((code) =>
+    CLOSABLE_WORK_ORDER_STATUSES.includes(code),
+  );
   const candidate = useWorkOrderCloseCandidates(filters);
   const candidates = candidate.data?.items ?? [];
+  /*
+   * 상세는 고른 줄의 상태를 따른다(사용자 결정 2026-12-10) — 마감된 줄이면 마감 결과 · 자재 정산, 아니면 마감 전 상세.
+   * 마감만 본 보기는 늘 마감 상세다.
+   */
+  const selectedStatusCode = candidates.find(
+    (item) => item.workOrderId === state.selectedWorkOrderId,
+  )?.statusCode;
+  const closedDetail = closedView || selectedStatusCode === 'CLOSED';
+  const closeSelectedWorkOrderId = closedDetail ? null : state.selectedWorkOrderId;
   /*
    * 일괄 마감 체크(사용자 결정 2026-12-10 안 B) — 조회 조건이나 쪽이 바뀌면 비운다(보이지 않는 줄을 마감하지 않게).
    */
@@ -545,7 +561,7 @@ export const WorkOrderCloseCandidateScreen = () => {
         /* 마감 실행 부품도 W/O 번호를 키로 쓴다 — 같은 부모 안에서 키가 겹치지 않게 앞말을 붙인다. */
         key={`daily-${String(state.selectedWorkOrderId)}`}
         unitLabel={dailyUom?.kind === 'named' ? dailyUom.label : null}
-        hideOrderFacts={!closedView}
+        hideOrderFacts={!closedDetail}
         state={
           dailyResults.data !== undefined
             ? {
@@ -603,29 +619,13 @@ export const WorkOrderCloseCandidateScreen = () => {
           productionOrderOptions={toWorkOrderCloseProductionOrderOptions(
             productionOrders.data?.items ?? [],
           )}
-          statusOptions={[
-            {
-              value: DEFAULT_STATUS_FILTER,
-              label: messages.workOrderClose.filter.closableStatuses,
-            },
-            /* 「마감」 바로 아래 합성 보기 「최종 마감 전」(피처 017 FR-010) — 상태 값이 아니다. */
-            ...toWorkOrderCloseCodeOptions(status.data?.items ?? []).flatMap((option) =>
-              option.value === 'CLOSED'
-                ? [
-                    option,
-                    {
-                      value: NOT_FINALIZED_STATUS_FILTER,
-                      label: messages.workOrderClose.filter.notFinalized,
-                    },
-                    /* 그 아래 합성 보기 「최종 마감 대기 · 소모 불일치」(피처 020 FR-018 · 시안 ①). */
-                    {
-                      value: CONSUMPTION_MISMATCH_STATUS_FILTER,
-                      label: messages.workOrderClose.filter.consumptionMismatch,
-                    },
-                  ]
-                : [option],
-            ),
-          ]}
+          /*
+           * 마감 상태 체크 박스(사용자 결정 2026-12-10) — 진행 · 중단 · 마감 · 취소. 「자재 정산 전」 · 「정산 대기」 합성
+           * 보기(피처 017 · 020)는 「조건 더보기」의 자재 정산 칸으로 옮겼다.
+           */
+          statusOptions={toWorkOrderCloseCodeOptions(status.data?.items ?? []).filter((option) =>
+            STATUS_CHECK_CODES.includes(option.value),
+          )}
           productionOrderDisabled={isProductionOrderLookupIncomplete(productionOrders)}
           statusDisabled={initialization.statusUnavailableReason !== null}
           onSearch={(next) => dispatch({ type: 'SEARCH', filters: next })}
@@ -648,7 +648,9 @@ export const WorkOrderCloseCandidateScreen = () => {
                     ? messages.workOrderClose.notFinalizedCandidateList.pane
                     : closedView
                       ? messages.workOrderClose.closedCandidateList.pane
-                      : messages.workOrderClose.candidateList.pane
+                      : mixedView
+                        ? messages.workOrderClose.candidateList.mixedPane
+                        : messages.workOrderClose.candidateList.pane
               }
               collapse={listCollapse}
             />
@@ -683,7 +685,7 @@ export const WorkOrderCloseCandidateScreen = () => {
             onToggle: () => dispatch({ type: 'TOGGLE_PLANNED_START_SORT' }),
           }}
           check={
-            closedView
+            closedView || !hasClosableStatus
               ? undefined
               : {
                   checkedIds: new Set(checked.keys()),
@@ -708,7 +710,7 @@ export const WorkOrderCloseCandidateScreen = () => {
             collapse={listCollapse}
           />
         )}
-        {closedView ? (
+        {closedDetail ? (
           /*
            * 마감된 작업지시 상세도 마감 전 상세와 같은 한 칸(사용자 지시 2026-12-10 「다른 화면이랑 톤앤매너」) — 마감 결과 격자 표 →
            * 자재 정산 → 일자별 실적을 쌓고, 자재 정산 단추 줄은 칸 바닥에 붙는다.

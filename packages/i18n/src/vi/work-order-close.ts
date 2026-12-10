@@ -54,6 +54,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
   },
   candidateList: {
     pane: 'Danh sách lệnh sản xuất ứng viên đóng',
+    mixedPane: 'Danh sách lệnh sản xuất',
     fields: {
       workOrderNo: 'Số MES W/O',
       plannedStart: 'Bắt đầu kế hoạch',
@@ -177,13 +178,14 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     plannedStartTo: 'Đến ngày bắt đầu kế hoạch',
     status: 'Trạng thái đóng',
     judgment: 'Đánh giá',
-    closableStatuses: 'Đang làm hoặc tạm dừng',
+    settlement: 'Quyết toán vật tư',
     notFinalized: 'Chưa quyết toán vật tư',
     consumptionMismatch: 'Chờ quyết toán vật tư · tiêu hao không khớp',
     all: 'Tất cả',
     search: 'Tra cứu',
     reset: 'Đặt lại',
     chipJudgment: (value: string): string => `Đánh giá: ${value}`,
+    chipSettlement: (value: string): string => `Quyết toán vật tư: ${value}`,
     statusRequired: 'Hãy chọn trạng thái đóng.',
     dateRange: 'Ngày bắt đầu kế hoạch không được muộn hơn ngày kết thúc.',
     statusLookupLoading: 'Đang tải danh sách trạng thái đóng.',
