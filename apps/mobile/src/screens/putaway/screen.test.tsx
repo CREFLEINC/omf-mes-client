@@ -1743,6 +1743,8 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     await openPending();
     /* LOT 하나면 표 없이 지금 모양 그대로. */
     expect(screen.queryByRole('table', { name: messages.putaway.direct.lotList })).toBeNull();
+    /* LOT 화면에는 목록의 「적치 기록」 바닥 단추가 겹치지 않는다. */
+    expect(screen.queryByRole('button', { name: messages.putaway.historyLink })).toBeNull();
 
     scan('RM-LOT-0102');
 

@@ -1211,8 +1211,11 @@ export const PutawayScreen = () => {
           }}
           secondary={{ label: messages.putaway.direct.rescan, onClick: rescanLocation }}
         />
-      ) : task === null ? (
+      ) : task === null && pendingLot !== null ? null : task === null ? (
         /*
+         * 적치 대기 LOT 화면은 제 바닥 단추([이 위치에 적치] · [취소])를 둔다 — 이 단추까지 두면 두 바닥 줄이 겹쳐 확인 단추가
+         * 가린다(2026-12-10 실제 화면 확인).
+         *
          * 「적치 기록」(M-01-14) 입구 — 바닥 보조 단추. 적치 기록 화면의 [적치로] 단추와 같은 자리 · 모양이라 둘 사이를
          * 같은 손가락으로 오간다(PDA 최근 화면 정돈 2026-12-10 결정 3 안 A). 목록 위 알약 링크를 옮겼다. 사번 미확인 ·
          * 조회 실패 · 연결 끊김에도 늘 있다(FR-003).

@@ -663,7 +663,7 @@ export const PendingLotPanel = ({
                     <tr key={each.lotId} data-latest={each.lotId === addedId}>
                       <td className="putaway-lots__no">{index + 1}</td>
                       <td className="lot-table__no">{shortOf(each.lotNo)}</td>
-                      <td className="putaway-lots__qty">{qtyOf(each)}</td>
+                      <td className="putaway-lots__qty">{totalQtyText([each])}</td>
                       <td className="lot-table__x">
                         <IconButton
                           icon="close"

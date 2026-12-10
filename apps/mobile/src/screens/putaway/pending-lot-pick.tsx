@@ -118,7 +118,12 @@ export const PendingLotPick = ({
                 key={lot.lotId}
                 data-latest={picked.has(lot.lotId)}
                 className={selectable(lot) ? undefined : 'putaway-pick__off'}
-                onClick={() => {
+                onClick={(event) => {
+                  /*
+                   * 체크 칸(label) 안을 누른 것은 체크 칸이 바꾼다 — 줄에서 또 바꾸면 두 번 바뀌어 그대로다(2026-12-10 실제 화면
+                   * 확인). 줄의 나머지 칸을 누르면 여기서 바꾼다(장갑 낀 손에 체크 칸은 작다).
+                   */
+                  if ((event.target as Element).closest('label') !== null) return;
                   if (selectable(lot)) toggle(lot);
                 }}
               >
@@ -127,10 +132,6 @@ export const PendingLotPick = ({
                     aria-label={d.pick.check(lot.lotNo)}
                     checked={picked.has(lot.lotId)}
                     disabled={!selectable(lot)}
-                    onClick={(event) => {
-                      /* 줄 누르기와 겹쳐 두 번 바뀌지 않게 한다. */
-                      event.stopPropagation();
-                    }}
                     onChange={() => {
                       toggle(lot);
                     }}

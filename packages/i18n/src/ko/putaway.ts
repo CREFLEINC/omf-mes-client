@@ -299,7 +299,7 @@ export const putaway = {
      * 같은 품목 LOT 을 모아 한 위치에 적치한다(사용자 지시 2026-12-10). 위치를 스캔한 뒤에는 확인 단추를 한 번 누른다 —
      * 지정 위치도 곧바로 기록하지 않는다.
      */
-    scanMore: '같은 품목 LOT 을 더 스캔하거나 위치를 스캔해 주세요',
+    scanMore: '같은 품목 LOT 이나 위치를 스캔해 주세요',
     lotList: '적치할 LOT 목록',
     lotCount: (count: number) => `${String(count)}개`,
     remove: (lotNo: string) => `${lotNo} 목록에서 삭제`,
