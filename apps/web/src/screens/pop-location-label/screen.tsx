@@ -13,6 +13,7 @@ import {
   PuPager,
   PuScreen,
   PuSection,
+  PuSeg,
   puCx,
   puToast,
   useClientPage,
@@ -42,6 +43,7 @@ import {
   TARGET_TYPE_CODE,
   type DocumentIssue,
   type Location,
+  type LocationUsage,
 } from './types';
 import './uniform.css';
 
@@ -73,6 +75,8 @@ export const PopLocationLabelScreen = () => {
   const entry = usePopLocationLabelEntry();
 
   const [warehouseId, setWarehouseId] = useState<number | null>(null);
+  /** 사용 여부 보기 — 처음에는 사용 중인 위치만 보인다(사용자 결정 2026-12-10). */
+  const [usage, setUsage] = useState<LocationUsage>('active');
   /** 서버 쪽(50건 묶음) — 조회 조건·시점은 전과 같다. */
   const [batchPage, setBatchPage] = useState(1);
   /** 묶음 안에서 보던 첫 줄 — 한 쪽 건수(표 높이)가 바뀌어도 그 줄이 든 쪽을 지킨다(규칙 15). */
@@ -93,7 +97,7 @@ export const PopLocationLabelScreen = () => {
   const pagesPerBatch = Math.ceil(LOCATION_PAGE_SIZE / pageSize);
 
   const warehouses = useWarehouses();
-  const locations = useLocations(warehouseId, batchPage);
+  const locations = useLocations(warehouseId, usage, batchPage);
   const printers = usePrinters();
   const summary = useIssueSummary(selectedIds, selectedIds.length > 0);
 
@@ -359,38 +363,59 @@ export const PopLocationLabelScreen = () => {
         )
       }
       meta={
-        warehouseId !== null && locationItems.length > 0 ? (
+        warehouseId === null ? undefined : (
           <>
-            {/* 받은 묶음(서버 한 쪽 · 최대 50건)을 한 번에 고르거나 푼다 — 전과 같다(사용자 지시 2026-09-17). */}
-            <PuButton
-              size="sm"
-              disabled={isBusy}
-              onClick={() => {
-                const pageIds = locationItems.map((each) => each.locationId);
-                setSelectedIds((current) =>
-                  isPageAllSelected
-                    ? current.filter((id) => !pageIds.includes(id))
-                    : [...new Set([...current, ...pageIds])],
-                );
-                setReports(null);
-              }}
-            >
-              {isPageAllSelected
-                ? t.location.clearAll(locationItems.length)
-                : t.location.selectAll(locationItems.length)}
-            </PuButton>
-            <PuButton
-              size="sm"
-              disabled={selectedIds.length === 0 || isBusy}
-              onClick={() => {
+            {/* 사용 여부 보기를 바꾸면 고른 자리는 풀린다 — 창고를 바꿀 때와 같다. */}
+            <PuSeg<LocationUsage>
+              label={t.location.usage.label}
+              value={usage}
+              onChange={(next) => {
+                setUsage(next);
                 setSelectedIds([]);
+                setBatchPage(1);
+                setFirstRow(0);
                 setReports(null);
               }}
-            >
-              {t.location.clearSelection}
-            </PuButton>
+              options={[
+                { value: 'active', label: t.location.usage.active, disabled: isBusy },
+                { value: 'inactive', label: t.location.usage.inactive, disabled: isBusy },
+                { value: 'all', label: t.location.usage.all, disabled: isBusy },
+              ]}
+            />
+            {locationItems.length === 0 ? null : (
+              <>
+                {/* 받은 묶음(서버 한 쪽 · 최대 50건)을 한 번에 고르거나 푼다 — 전과 같다(사용자 지시 2026-09-17). */}
+                <PuButton
+                  size="sm"
+                  disabled={isBusy}
+                  onClick={() => {
+                    const pageIds = locationItems.map((each) => each.locationId);
+                    setSelectedIds((current) =>
+                      isPageAllSelected
+                        ? current.filter((id) => !pageIds.includes(id))
+                        : [...new Set([...current, ...pageIds])],
+                    );
+                    setReports(null);
+                  }}
+                >
+                  {isPageAllSelected
+                    ? t.location.clearAll(locationItems.length)
+                    : t.location.selectAll(locationItems.length)}
+                </PuButton>
+                <PuButton
+                  size="sm"
+                  disabled={selectedIds.length === 0 || isBusy}
+                  onClick={() => {
+                    setSelectedIds([]);
+                    setReports(null);
+                  }}
+                >
+                  {t.location.clearSelection}
+                </PuButton>
+              </>
+            )}
           </>
-        ) : undefined
+        )
       }
     >
       {/*
@@ -448,7 +473,16 @@ export const PopLocationLabelScreen = () => {
          */
         <div ref={tableFitRef} className="ll-table" aria-busy="true" />
       ) : locationItems.length === 0 ? (
-        <PuEmpty icon="box" title={t.location.empty} />
+        <PuEmpty
+          icon="box"
+          title={
+            usage === 'active'
+              ? t.location.emptyActive
+              : usage === 'inactive'
+                ? t.location.emptyInactive
+                : t.location.empty
+          }
+        />
       ) : (
         <div ref={tableFitRef} className="ll-table" role="group" aria-label={t.location.heading}>
           <div className="pu-table-wrap">

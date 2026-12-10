@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identity';
+import { PuToastHost } from '../../patterns/pop-uniform';
 import {
   createStubFetch,
   jsonResponse,
@@ -13,6 +14,7 @@ import {
 import { PopStockInquiryScreen } from './screen';
 
 const t = messages.popStockInquiry;
+const history = messages.popWorkHistory;
 
 /* 값은 모두 지어낸 것이다. 번호와 코드를 닮지 않게 둔다 — 코드에서 번호를 유추하는 잘못을 잡으려는 것이다. */
 const IDENTITY: PopIdentity = {
@@ -138,9 +140,17 @@ const LOCATIONS = [
 const pathOf = (request: Request): string => new URL(request.url).pathname;
 const searchOf = (request: Request): URLSearchParams => new URL(request.url).searchParams;
 
+interface Sent {
+  path: string;
+  search: URLSearchParams;
+  body: unknown;
+}
+
 interface Options {
   balanceCalls?: URLSearchParams[];
   identity?: PopIdentity;
+  /** 라벨 재출력이 보낸 요청(LOT 조회 · 번호 찾기 · 발행 · 결과 보고) */
+  sent?: Sent[];
 }
 
 const routes = (options: Options): StubRoute[] => [
@@ -151,6 +161,95 @@ const routes = (options: Options): StubRoute[] => [
   {
     match: (request) => pathOf(request) === '/mdm/uoms',
     respond: () => jsonResponse({ items: [{ uomId: 5, uomCode: 'EA', uomName: '개' }] }),
+  },
+  {
+    match: (request) =>
+      pathOf(request) === '/mdm/code-values' &&
+      searchOf(request).get('codeGroupCode') === 'REISSUE_REASON',
+    respond: () =>
+      jsonResponse({
+        items: [
+          { codeValueId: 9, code: 'DAMAGED', codeName: '훼손', displayOrder: 1, isActive: true },
+        ],
+        page: { page: 1, size: 50, total: 1 },
+      }),
+  },
+  {
+    match: (request) => pathOf(request) === '/app/printers',
+    respond: () =>
+      jsonResponse({
+        items: [
+          {
+            printerName: 'syn-label-printer',
+            displayName: '합성 라벨 프린터',
+            status: 'READY',
+            statusMessage: '대기 중',
+            isDefault: true,
+            supportedDocumentTypeCodes: ['MATERIAL_LOT_LABEL', 'PRODUCTION_LOT_LABEL'],
+          },
+        ],
+      }),
+  },
+  {
+    /* 두 LOT 모두 자재 LOT — 공급사를 모르는 LOT 이라 번호 찾기는 404, LOT 조회 값으로 찍는다. */
+    match: (request) => /^\/trace\/lots\/\d+$/u.test(pathOf(request)),
+    respond: (request) => {
+      const lotId = Number(pathOf(request).split('/').at(-1));
+      const row = ITEM_A_LOTS.find((each) => each.lotId === lotId);
+      options.sent?.push({ path: pathOf(request), search: searchOf(request), body: null });
+      return jsonResponse({
+        lot: {
+          lotId,
+          lotNo: row?.lotNo,
+          lotTypeCode: 'MATERIAL',
+          itemId: 701,
+          initialQty: 1000,
+          uomId: 5,
+        },
+        externalIdentifiers: [
+          { identifierTypeCode: 'SUPPLIER_LOT', externalIdentifier: `SYN-SUP-LOT-${lotId}` },
+        ],
+      });
+    },
+  },
+  {
+    match: (request) => pathOf(request) === '/logistics/material-lots/lookup',
+    respond: (request) => {
+      options.sent?.push({ path: pathOf(request), search: searchOf(request), body: null });
+      return jsonResponse({ message: '없는 LOT' }, { status: 404 });
+    },
+  },
+  {
+    match: (request) => pathOf(request) === '/app/document-issues' && request.method === 'POST',
+    respond: async (request) => {
+      const body = (await request.json()) as {
+        documentTypeCode: string;
+        targets: { targetId: number }[];
+      };
+      const targetId = body.targets[0]?.targetId ?? 0;
+      options.sent?.push({ path: pathOf(request), search: searchOf(request), body });
+      return jsonResponse(
+        {
+          items: [
+            {
+              documentIssueLogId: 7000 + targetId,
+              documentTypeCode: body.documentTypeCode,
+              issueSeq: 2,
+              target: { targetTypeCode: 'LOT', targetId, displayName: 'SYN' },
+              printOutcome: 'PENDING',
+            },
+          ],
+        },
+        { status: 201 },
+      );
+    },
+  },
+  {
+    match: (request) => /:report-print$/u.test(pathOf(request)),
+    respond: async (request) => {
+      options.sent?.push({ path: 'report', search: searchOf(request), body: await request.json() });
+      return jsonResponse({});
+    },
   },
   {
     match: (request) => pathOf(request) === '/mdm/code-values',
@@ -231,6 +330,7 @@ const renderScreen = (options: Options = {}) =>
   renderWithProviders(
     <PopIdentityProvider value={options.identity ?? IDENTITY}>
       <PopStockInquiryScreen />
+      <PuToastHost />
     </PopIdentityProvider>,
     { fetch: createStubFetch(routes(options)), route: '/pop/stock' },
   );
@@ -243,8 +343,26 @@ const scan = async (user: ReturnType<typeof userEvent.setup>, value: string): Pr
   await user.type(screen.getByLabelText(t.scan.label), `${value}{Enter}`);
 };
 
+/** 셸 인쇄 통로 — 보낸 라벨 글을 모은다. */
+const shellPrints = (): string[] => {
+  const printed: string[] = [];
+
+  window.pop = {
+    rendition: {
+      save: (bytes: Uint8Array) => {
+        printed.push(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''));
+
+        return Promise.resolve('/tmp/x.tspl');
+      },
+    },
+  } as unknown as typeof window.pop;
+
+  return printed;
+};
+
 afterEach(() => {
   vi.restoreAllMocks();
+  delete (window as { pop?: unknown }).pop;
 });
 
 describe('P-06-02 재고 조회', () => {
@@ -355,6 +473,77 @@ describe('P-06-02 재고 조회', () => {
 
     await waitFor(() => {
       expect(balanceCalls.some((call) => call.get('includeZero') === 'true')).toBe(true);
+    });
+  });
+
+  /* 라벨 재출력(사용자 결정 2026-12-10 · 시안 안 A) — 스캔한 LOT 은 처음부터 골라 둔다. */
+  it('LOT 번호를 스캔하면 그 LOT 을 라벨 재출력 대상으로 골라 둔다', async () => {
+    const user = userEvent.setup();
+    renderScreen();
+    await screen.findByText('합성 품목 A');
+
+    expect(screen.getByRole('button', { name: history.bar.reprint })).toBeDisabled();
+
+    await scan(user, 'SYN-ITEM-A|1000|261201|SYN-P|0002');
+
+    expect(
+      await screen.findByRole('checkbox', {
+        name: t.detail.select('SYN-ITEM-A|1000|261201|SYN-P|0002'),
+      }),
+    ).toHaveAttribute('aria-checked', 'true');
+    expect(
+      screen.getByRole('checkbox', { name: t.detail.select('SYN-ITEM-A|1000|261201|SYN-P|0001') }),
+    ).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('button', { name: history.bar.reprint })).toBeEnabled();
+  });
+
+  it('고른 LOT 의 라벨을 사유와 함께 한 장씩 다시 찍는다', async () => {
+    const user = userEvent.setup();
+    const printed = shellPrints();
+    const sent: Sent[] = [];
+    renderScreen({ sent });
+
+    await user.click(await screen.findByRole('button', { name: 'SYN-ITEM-A' }));
+    await user.click(await screen.findByRole('checkbox', { name: t.detail.selectAll }));
+    await user.click(screen.getByRole('button', { name: history.bar.reprint }));
+
+    const dialog = await screen.findByRole('dialog');
+
+    expect(within(dialog).getByText(t.bar.target(2))).toBeInTheDocument();
+    await user.click(await within(dialog).findByText('훼손'));
+    await user.click(within(dialog).getByRole('button', { name: history.bar.reprint }));
+
+    expect(await screen.findByText(history.result.printed(2))).toBeInTheDocument();
+    expect(
+      sent.filter((each) => each.path === '/app/document-issues').map((each) => each.body),
+    ).toEqual([
+      {
+        documentTypeCode: 'MATERIAL_LOT_LABEL',
+        targets: [{ targetTypeCode: 'LOT', targetId: 9001, lotId: 9001 }],
+        reissueReasonCode: 'DAMAGED',
+        printerName: 'syn-label-printer',
+      },
+      {
+        documentTypeCode: 'MATERIAL_LOT_LABEL',
+        targets: [{ targetTypeCode: 'LOT', targetId: 9002, lotId: 9002 }],
+        reissueReasonCode: 'DAMAGED',
+        printerName: 'syn-label-printer',
+      },
+    ]);
+    /* 공급사 묶음 라벨 값은 공장 · LOT 번호로 먼저 찾는다. */
+    const lookup = sent.find((each) => each.path === '/logistics/material-lots/lookup');
+    expect(lookup?.search.get('plantId')).toBe('1');
+    expect(lookup?.search.get('lotNo')).toBe('SYN-ITEM-A|1000|261201|SYN-P|0001');
+    expect(sent.filter((each) => each.path === 'report').map((each) => each.body)).toEqual([
+      { outcome: 'SUCCEEDED' },
+      { outcome: 'SUCCEEDED' },
+    ]);
+    expect(printed).toHaveLength(2);
+    expect(printed[0]).toContain('SYN-SUP-LOT-9001');
+    expect(printed[1]).toContain('SYN-SUP-LOT-9002');
+    /* 다 찍으면 고른 것을 비운다. */
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: history.bar.reprint })).toBeDisabled();
     });
   });
 

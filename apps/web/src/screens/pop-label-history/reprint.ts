@@ -1,4 +1,5 @@
 import { createIdempotencyKey, isForbidden, type ApiClient } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 
@@ -13,6 +14,7 @@ import {
   type MaterialLotLabelLot,
 } from '../../patterns/material-lot-label-print';
 import { renditionShell, sendToPrinter } from '../../patterns/pop-print';
+import type { PuToastTone } from '../../patterns/pop-uniform';
 import { runRequest, toApiError } from '../../patterns/request';
 import { serverReasonOf } from '../../patterns/server-reason';
 import { buildLocationLabelBytes } from '../pop-location-label/label-tspl';
@@ -24,6 +26,8 @@ import {
 import { labelHistoryKeys, type DocumentIssue } from './queries';
 
 type Client = ApiClient['client'];
+
+const history = messages.popWorkHistory;
 
 export interface LabelReprintResult {
   documentIssueLogId: number;
@@ -132,21 +136,30 @@ const done = (row: DocumentIssue, failureReason: string | null): LabelReprintRes
         message: failureReason,
       };
 
-/** 자재 LOT 라벨 — 자재 관리 LOT 라벨 화면의 재인쇄와 같은 네 걸음. */
-const reprintMaterial = async (
+/** 한 장을 찍은 결과 — 발행 기록 · 인쇄 중 어디서 멈췄는지와 그 사유. */
+export interface ReprintStep {
+  outcome: ReprintOutcome;
+  message: string | null;
+}
+
+/**
+ * 자재 LOT 라벨 한 장 — 자재 관리 LOT 라벨 화면의 재인쇄와 같은 네 걸음(발행 기록 → 라벨 짜기 → 셸 인쇄 → 결과 보고).
+ * 라벨 발행 이력과 재고 조회(P-06-02)가 함께 쓴다.
+ */
+export const reprintMaterialLotLabel = async (
   client: Client,
   workerNo: string,
-  row: DocumentIssue,
+  lotId: number,
   lot: MaterialLotLabelLot,
   options: ReprintOptions,
-): Promise<LabelReprintResult> => {
+): Promise<ReprintStep> => {
   let issue;
 
   try {
     issue = await createMaterialLotLabelIssue(
       client,
       {
-        lotId: row.lotId ?? 0,
+        lotId,
         printerName: options.printerName,
         reissueReasonCode: options.reissueReasonCode,
       },
@@ -154,7 +167,12 @@ const reprintMaterial = async (
       createIdempotencyKey(),
     );
   } catch (cause) {
-    return failed(row, cause);
+    const error = toApiError(cause);
+
+    return {
+      outcome: isForbidden(error) ? 'issueForbidden' : 'issueFailed',
+      message: serverReasonOf(error),
+    };
   }
 
   const failureReason = await printMaterialLotLabel(
@@ -166,8 +184,22 @@ const reprintMaterial = async (
 
   await reportQuietly(client, issue.documentIssueLogId, failureReason, workerNo);
 
-  return done(row, failureReason);
+  return failureReason === null
+    ? { outcome: 'printed', message: null }
+    : { outcome: 'printFailed', message: failureReason };
 };
+
+/** 자재 LOT 라벨 — 발행 기록 줄이 실어 준 라벨 면 값으로 찍는다. */
+const reprintMaterial = async (
+  client: Client,
+  workerNo: string,
+  row: DocumentIssue,
+  lot: MaterialLotLabelLot,
+  options: ReprintOptions,
+): Promise<LabelReprintResult> => ({
+  documentIssueLogId: row.documentIssueLogId,
+  ...(await reprintMaterialLotLabel(client, workerNo, row.lotId ?? 0, lot, options)),
+});
 
 /** 위치 라벨 — 창고 적재 위치 라벨 화면과 같은 판(걸린 라벨지 크기)으로 그린다. */
 const reprintLocation = async (
@@ -338,4 +370,33 @@ export const useLabelReprint = (
   );
 
   return { run, isRunning, progress };
+};
+
+/**
+ * 여러 장을 찍은 뒤 한 줄 알림 — 다 나왔으면 장수, 멈췄으면 멈춘 까닭(나온 장수와 함께). 라벨 발행 이력과
+ * 재고 조회(P-06-02)가 같은 말로 알린다.
+ */
+export const reprintResultView = (
+  results: readonly ReprintStep[],
+): { text: string; tone: PuToastTone } => {
+  const printed = results.filter((result) => result.outcome === 'printed').length;
+  const failed = results.find(
+    (result) => result.outcome !== 'printed' && result.outcome !== 'notSent',
+  );
+
+  if (failed === undefined) return { text: history.result.printed(printed), tone: 'ok' };
+
+  const reason =
+    failed.outcome === 'issueForbidden'
+      ? history.result.forbidden
+      : failed.outcome === 'printFailed'
+        ? history.result.printFailed(failed.message ?? '')
+        : history.result.issueFailed(failed.message ?? '');
+
+  return printed === 0
+    ? { text: reason, tone: 'bad' }
+    : {
+        text: `${history.result.partial(printed, results.length - printed)} ${reason}`,
+        tone: 'bad',
+      };
 };

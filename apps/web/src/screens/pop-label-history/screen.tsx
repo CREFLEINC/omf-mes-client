@@ -20,7 +20,6 @@ import {
   puToast,
   useFitTableRows,
   type PuChipTone,
-  type PuToastTone,
 } from '../../patterns/pop-uniform';
 import { PuSearchBox } from '../../patterns/pop-uniform/search-box';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
@@ -52,7 +51,7 @@ import {
   type DocumentIssue,
   type LabelType,
 } from './queries';
-import { canReprintIssue, useLabelReprint, type LabelReprintResult } from './reprint';
+import { canReprintIssue, reprintResultView, useLabelReprint } from './reprint';
 import './uniform.css';
 
 const t = messages.popLabelHistory;
@@ -91,31 +90,6 @@ const TargetText = ({ text }: { text: string }) => {
       ))}
     </span>
   );
-};
-
-const resultViewOf = (
-  results: readonly LabelReprintResult[],
-): { text: string; tone: PuToastTone } => {
-  const printed = results.filter((result) => result.outcome === 'printed').length;
-  const failed = results.find(
-    (result) => result.outcome !== 'printed' && result.outcome !== 'notSent',
-  );
-
-  if (failed === undefined) return { text: history.result.printed(printed), tone: 'ok' };
-
-  const reason =
-    failed.outcome === 'issueForbidden'
-      ? history.result.forbidden
-      : failed.outcome === 'printFailed'
-        ? history.result.printFailed(failed.message ?? '')
-        : history.result.issueFailed(failed.message ?? '');
-
-  return printed === 0
-    ? { text: reason, tone: 'bad' }
-    : {
-        text: `${history.result.partial(printed, results.length - printed)} ${reason}`,
-        tone: 'bad',
-      };
 };
 
 /**
@@ -217,7 +191,7 @@ export const PopLabelHistoryScreen = () => {
     if (results.length === 0) return;
     setPicked(new Set());
 
-    const view = resultViewOf(results);
+    const view = reprintResultView(results);
 
     puToast(view.text, view.tone);
   };

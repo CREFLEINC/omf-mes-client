@@ -21,6 +21,16 @@ export const popLocationLabel = {
     /** 창고를 고르기 전. 목록 자리를 비워 두지 않고 무엇을 더 해야 하는지 적는다. */
     awaitingWarehouse: '왼쪽에서 창고를 선택하세요.',
     empty: '이 창고에는 등록된 적재 위치가 없습니다.',
+    /** 사용 여부 보기 구분 단추(사용자 결정 2026-12-10) — 처음 값은 사용. */
+    usage: {
+      label: '사용 여부',
+      active: '사용',
+      inactive: '미사용',
+      all: '전체',
+    },
+    /** 사용 · 미사용 보기에서 줄이 없을 때. */
+    emptyActive: '이 창고에는 사용 중인 적재 위치가 없습니다.',
+    emptyInactive: '이 창고에는 미사용 적재 위치가 없습니다.',
     loadFailed: '적재 위치를 불러오지 못했습니다. 연결을 확인한 뒤 다시 시도하세요.',
     retry: '다시 시도',
     columnSelect: '선택',

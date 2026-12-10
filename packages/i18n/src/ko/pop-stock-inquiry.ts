@@ -66,6 +66,17 @@ export const popStockInquiry = {
     quality: '품질 상태',
     /** 잔액이 LOT 으로 나뉘지 않는다는 뜻이다. 없다는 뜻이 아니다(M-01-04 와 같다). */
     noLot: '(LOT 관계없음)',
+    /** 줄 맨 앞 선택 칸 — 라벨을 다시 찍을 LOT 을 고른다(사용자 결정 2026-12-10). */
+    select: (lotNo: string): string => `${lotNo} 선택`,
+    selectAll: '전체 선택',
+  },
+
+  /** 아래 작업 줄 — 고른 LOT 의 라벨 재출력(사용자 결정 2026-12-10, 시안 안 A). */
+  bar: {
+    label: '재고 조회 작업',
+    selected: '선택',
+    /** 재출력 창의 대상 — 「LOT 라벨 2장」. */
+    target: (count: number): string => `LOT 라벨 ${String(count)}장`,
   },
 
   summary: {
