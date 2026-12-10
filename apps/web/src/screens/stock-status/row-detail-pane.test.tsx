@@ -108,7 +108,7 @@ describe('RowDetailPane — 품목별 · 위치별 줄 상세(omf-all-around#375
     const query = new URL(balance?.url ?? 'http://api.test').searchParams;
     expect(query.get('groupBy')).toBe('LOT');
     expect(query.get('warehouseId')).toBe('9101');
-    expect(query.get('itemTypeCode')).toBe('RAW_MATERIAL,SUBSIDIARY_MATERIAL');
+    expect(query.get('itemTypeCode')).toBe('RAW_MATERIAL,SUBSIDIARY_MATERIAL,SEMI_FINISHED');
   });
 });
 
