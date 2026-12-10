@@ -101,8 +101,7 @@ export const toWorkOrderProductionLineFact = (
   ...lineDefaultLocationsOf(productionLine),
 });
 
-type LineDefaultLocationKey =
-  'defaultFgLocationId' | 'defaultScrapLocationId';
+type LineDefaultLocationKey = 'defaultFgLocationId' | 'defaultScrapLocationId';
 
 /** 라인 기본 위치 셋 — 선택 칸이라 없으면 비어 있는 것으로 본다. */
 export const lineDefaultLocationsOf = (

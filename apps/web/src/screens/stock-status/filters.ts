@@ -139,8 +139,7 @@ export const readFilters = (params: URLSearchParams): BalanceFilters => ({
  * 범위 조건으로 인정해 그것만으로 조회된다(범위 안내 없음).
  */
 export const hasScopeCondition = (filters: BalanceFilters): boolean =>
-  readNumberFilter(filters.warehouse) !== '' ||
-  filters.inboundLotNo.trim() !== '';
+  readNumberFilter(filters.warehouse) !== '' || filters.inboundLotNo.trim() !== '';
 
 /**
  * 주소가 담은 조건을 **지금 뜻이 있는 조건**으로 읽는다.

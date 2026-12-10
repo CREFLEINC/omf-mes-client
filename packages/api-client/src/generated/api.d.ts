@@ -25796,6 +25796,292 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/logistics/replenishment-settings/warehouses/{warehouseId}/auto': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        warehouseId: number;
+      };
+      cookie?: never;
+    };
+    /** 생산 창고 자동 보충 켜고 끄기(서버 #1355 · 계약 logistics-01자재창고 손으로 옮김) */
+    put: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+        };
+        path: {
+          warehouseId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ReplenishmentAutoUpdate'];
+        };
+      };
+      responses: {
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ReplenishmentAutoResult'];
+          };
+        };
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ConflictResponse'] | components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    get?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/logistics/replenishment-settings/warehouses/{warehouseId}/history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        warehouseId: number;
+      };
+      cookie?: never;
+    };
+    /** 생산 창고 자동 보충 기록 — 실행 줄과 설정 줄(서버 #1356) */
+    get: {
+      parameters: {
+        query: {
+          page?: number;
+          size?: number;
+        };
+        header?: never;
+        path: {
+          warehouseId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              items: components['schemas']['ReplenishmentHistoryRow'][];
+              page: components['schemas']['PageMeta'];
+            };
+          };
+        };
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/logistics/material-issue-release-settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 공장 0시 자동 배포 설정(서버 #1357) */
+    get: {
+      parameters: {
+        query: {
+          plantId: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['MaterialIssueReleaseSetting'];
+          };
+        };
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/logistics/material-issue-release-settings/plants/{plantId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        plantId: number;
+      };
+      cookie?: never;
+    };
+    /** 공장 0시 자동 배포 켜고 끄기(서버 #1357) */
+    put: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+        };
+        path: {
+          plantId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['MaterialIssueReleaseSettingUpdate'];
+        };
+      };
+      responses: {
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['MaterialIssueReleaseSettingResult'];
+          };
+        };
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ConflictResponse'] | components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    get?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/logistics/replenishment-runs': {
     parameters: {
       query?: never;
@@ -62070,15 +62356,109 @@ export interface components {
         /** @description 지금 실행한 사용자 이름. SCHEDULED 면 null */
         triggeredByUserName: string | null;
       } | null;
+      /** @description 자동 보충 켜짐(서버 #1355~#1357). 설정 행이 없으면 false */
+      autoEnabled: boolean;
+      /**
+       * Format: date
+       * @description 이 날부터 정해진 시각에 실행한다. 꺼지면 null. autoFrom > 공장 오늘이면 「내일부터 켜짐」
+       */
+      autoFrom: string | null;
+      /** Format: date-time */
+      autoChangedAt: string | null;
+      autoChangedByName: string | null;
     };
     /** @description 근거: 피처 004 생산 창고 보충 · omf-all-around#230 */
     ReplenishmentSettings: {
+      /** @description 서버 비상 스위치 REPLENISHMENT_ENABLED === 'true'(서버 #1355~#1357) */
+      serverEnabled: boolean;
       /** @description 공장 기본 실행 시각(운영 정책 REPLENISHMENT_RUN_TIME, 없으면 01:00) */
       plantDefaultRunTime: string;
       /** @enum {string} */
       plantDefaultSource: 'POLICY' | 'SERVER_DEFAULT';
       /** @description 공장 생산 창고(유형이 생산창고인 활성 창고) 전부 */
       warehouses: components['schemas']['ReplenishmentWarehouseSetting'][];
+    };
+    /** @description 자동 보충 켜고 끄기(서버 #1355~#1357). enabled=true 면 start 필수, false 면 보내지 않는다(어기면 400). TODAY 인데 오늘 실행 시각이 지났으면 409 REPLENISHMENT_RUN_TIME_PASSED */
+    ReplenishmentAutoUpdate: {
+      enabled: boolean;
+      /** @enum {string} */
+      start?: 'TODAY' | 'TOMORROW' | 'NOW';
+      /** @description 실행 시각 저장과 같은 versionNo. 설정 행이 없으면 0 */
+      versionNo: number;
+    };
+    ReplenishmentAutoResult: {
+      warehouse: components['schemas']['ReplenishmentWarehouseSetting'];
+      /** @description NOW 일 때만. 같은 창고 실행이 돌고 있으면 켜기만 저장하고 null */
+      run: components['schemas']['ReplenishmentRun'] | null;
+    };
+    /** @description 창고 자동 보충 기록 한 줄 — 실행(RUN) 또는 설정 변경(SETTING), 시간 역순(서버 #1355~#1357) */
+    ReplenishmentHistoryRow: {
+      /** @enum {string} */
+      kind: 'RUN' | 'SETTING';
+      /** Format: date-time */
+      at: string;
+      userName: string | null;
+      /** Format: int64 */
+      replenishmentRunId: number | null;
+      /** @enum {string|null} */
+      triggerCode: 'SCHEDULED' | 'MANUAL' | null;
+      /** @enum {string|null} */
+      status: 'DONE' | 'FAILED' | null;
+      createdRequestCount: number | null;
+      checkedItemCount: number | null;
+      errorText: string | null;
+      /** @enum {string|null} */
+      changeCode: 'AUTO_ON' | 'AUTO_OFF' | 'RUN_TIME' | null;
+      /** @enum {string|null} */
+      startCode: 'TODAY' | 'TOMORROW' | 'NOW' | null;
+      /** Format: date */
+      autoFrom: string | null;
+      /** @description null = 공장 기본 */
+      runTimeBefore: string | null;
+      runTimeAfter: string | null;
+    };
+    /** @description 공장 0시 자동 배포 설정(서버 #1355~#1357) */
+    MaterialIssueReleaseSetting: {
+      /** Format: int64 */
+      plantId: number;
+      autoEnabled: boolean;
+      /** Format: date */
+      autoFrom: string | null;
+      /** Format: date-time */
+      changedAt: string | null;
+      changedByName: string | null;
+      /** @description 설정이 없으면 0 */
+      versionNo: number;
+      /** @description 서버 비상 스위치 MATERIAL_ISSUE_RELEASE_ENABLED === 'true' */
+      serverEnabled: boolean;
+      /** @description 출고 작업일이 공장 오늘 이하인 WAITING 요청 수(출발 창고의 공장 기준) */
+      overdueWaitingCount: number;
+    };
+    /** @description enabled=true 면 start 필수, false 면 보내지 않는다(어기면 400) */
+    MaterialIssueReleaseSettingUpdate: {
+      enabled: boolean;
+      /** @enum {string} */
+      start?: 'NOW' | 'TOMORROW';
+      versionNo: number;
+    };
+    /** @description 저장한 설정(GET 과 같은 칸)과 지금 배포 결과 */
+    MaterialIssueReleaseSettingResult: {
+      /** Format: int64 */
+      plantId: number;
+      autoEnabled: boolean;
+      /** Format: date */
+      autoFrom: string | null;
+      /** Format: date-time */
+      changedAt: string | null;
+      changedByName: string | null;
+      versionNo: number;
+      serverEnabled: boolean;
+      overdueWaitingCount: number;
+      /** @description NOW 일 때만 — 다른 작업이 쥐고 있던 요청은 어느 쪽에도 세지 않는다 */
+      release: {
+        releasedCount: number;
+        failedCount: number;
+      } | null;
     };
     /** @description 근거: 피처 004 생산 창고 보충 · omf-all-around#230 */
     ReplenishmentWarehouseSettingUpdate: {

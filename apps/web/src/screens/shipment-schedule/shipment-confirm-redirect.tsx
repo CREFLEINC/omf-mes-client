@@ -24,5 +24,10 @@ export const ShipmentConfirmRedirect = () => {
 
   const query = next.toString();
 
-  return <Navigate to={query === '' ? SHIPMENT_SCHEDULE_PATH : `${SHIPMENT_SCHEDULE_PATH}?${query}`} replace />;
+  return (
+    <Navigate
+      to={query === '' ? SHIPMENT_SCHEDULE_PATH : `${SHIPMENT_SCHEDULE_PATH}?${query}`}
+      replace
+    />
+  );
 };

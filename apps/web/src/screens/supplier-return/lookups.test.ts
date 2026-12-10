@@ -49,7 +49,9 @@ describe('toReference', () => {
    * 보이는데, 그 문구는 *값이 잘못됐다*는 뜻이라 사용자가 반대로 읽는다.
    */
   it('아직 오지 않은 것과 목록에 없는 것을 가른다', () => {
-    expect(toReference(source({ entries: [], isLoading: true }), 9701)).toEqual({ kind: 'loading' });
+    expect(toReference(source({ entries: [], isLoading: true }), 9701)).toEqual({
+      kind: 'loading',
+    });
     expect(toReference(source({ entries: [] }), 9701)).toEqual({ kind: 'unknown' });
   });
 

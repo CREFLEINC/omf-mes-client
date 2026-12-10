@@ -130,9 +130,7 @@ export interface ReturnSelectionView {
  * 사유 순서가 뜻을 정한다 — **아무것도 안 골랐다 → 빈 칸 → 오류.** 빈 칸이 오류보다 앞서는
  * 이유는 오류가 이미 그 칸 아래에 붉은 글씨로 서 있는 반면, **빈 칸은 멀쩡해 보이기** 때문이다.
  */
-export const describeReturnSelection = (
-  rows: readonly ReturnLineRow[],
-): ReturnSelectionView => {
+export const describeReturnSelection = (rows: readonly ReturnLineRow[]): ReturnSelectionView => {
   const selectedRows = rows.filter((row) => row.isSelected);
   const uomIds = new Set(selectedRows.map((row) => row.line.uomId));
   const hasSingleUom = uomIds.size === 1;

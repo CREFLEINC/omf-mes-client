@@ -46,7 +46,9 @@ describe('openBlockReason — 「실사 개시」를 열지 말지', () => {
     ['창고', { warehouse: '' }, t.actionReasons.openNeedsWarehouse],
     ['계획일', { plannedDate: '' }, t.actionReasons.openNeedsPlannedDate],
   ])('%s가 비면 그 칸의 사유를 낸다', (_label, overrides, reason) => {
-    expect(openBlockReason({ isCountTypeListPending: false, draft: ready(overrides) })).toBe(reason);
+    expect(openBlockReason({ isCountTypeListPending: false, draft: ready(overrides) })).toBe(
+      reason,
+    );
   });
 
   /*
@@ -55,9 +57,9 @@ describe('openBlockReason — 「실사 개시」를 열지 말지', () => {
    * 되돌릴 수 없는 전표에 뜻 없는 코드가 실리면 고칠 방법이 없다.
    */
   it('공백만 친 실사 유형은 고르지 않은 것으로 본다', () => {
-    expect(openBlockReason({ isCountTypeListPending: false, draft: ready({ countType: ' \t ' }) })).toBe(
-      t.actionReasons.openNeedsCountType,
-    );
+    expect(
+      openBlockReason({ isCountTypeListPending: false, draft: ready({ countType: ' \t ' }) }),
+    ).toBe(t.actionReasons.openNeedsCountType);
   });
 
   /* 블라인드는 필수가 아니다 — 끈 채로도 열린다(끄는 것도 고른 것이다). */

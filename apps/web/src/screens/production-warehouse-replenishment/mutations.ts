@@ -8,6 +8,8 @@ import type {
   MaterialIssueRequest,
   MaterialIssueRequestDetail,
   ReplenishmentArrivalReceive,
+  ReplenishmentAutoStart,
+  ReplenishmentAutoResult,
   ReplenishmentItem,
   ReplenishmentItemCreate,
   ReplenishmentItemDeleted,
@@ -240,6 +242,39 @@ export const useRunNow = (
           path: { warehouseId },
           header: { 'Idempotency-Key': headers['Idempotency-Key'] },
         },
+      }),
+    etagPath: null,
+    invalidateKeys: [replenishmentKeys.all],
+    knownFields: [],
+    onSuccess,
+  });
+};
+
+/** 자동 보충 켜고 끄기 한 번 — 끌 때는 `start` 를 보내지 않는다(서버가 400). */
+export interface AutoSave {
+  warehouseId: number;
+  enabled: boolean;
+  start?: ReplenishmentAutoStart;
+  versionNo: number;
+}
+
+/**
+ * 고른 생산 창고의 자동 보충 켜고 끄기(서버 #1355). `NOW` 는 켜고 바로 지금 실행하고 내일부터
+ * 정해진 시각에 돈다. `TODAY` 는 오늘 시각이 이미 지났으면 409 `REPLENISHMENT_RUN_TIME_PASSED`.
+ */
+export const useSaveAuto = (
+  onSuccess: (saved: ReplenishmentAutoResult) => void,
+): MasterWriteResult<AutoSave> => {
+  const { client } = useApiClient();
+  return useMasterWrite<AutoSave, ReplenishmentAutoResult>({
+    request: ({ warehouseId, enabled, start, versionNo }, headers) =>
+      client.PUT('/logistics/replenishment-settings/warehouses/{warehouseId}/auto', {
+        params: {
+          path: { warehouseId },
+          header: { 'Idempotency-Key': headers['Idempotency-Key'] },
+        },
+        body:
+          enabled && start !== undefined ? { enabled, start, versionNo } : { enabled, versionNo },
       }),
     etagPath: null,
     invalidateKeys: [replenishmentKeys.all],

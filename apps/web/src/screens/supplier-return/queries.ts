@@ -62,8 +62,7 @@ export const receiptKeys = {
   list: (query: ReceiptListQuery) => [...RECEIPT_LIST_KEY, query] as const,
   detail: (goodsReceiptId: number | null) =>
     ['supplier-return-goods-receipts', 'detail', goodsReceiptId] as const,
-  codeValues: (codeGroupCode: string) =>
-    ['supplier-return-code-values', codeGroupCode] as const,
+  codeValues: (codeGroupCode: string) => ['supplier-return-code-values', codeGroupCode] as const,
 };
 
 export const useSupplierReturnCodeValues = (
@@ -75,7 +74,9 @@ export const useSupplierReturnCodeValues = (
     queryKey: receiptKeys.codeValues(codeGroupCode),
     queryFn: () =>
       runRequest(() =>
-        client.GET('/mdm/code-values', { params: { query: { codeGroupCode, page: 1, size: 200 } } }),
+        client.GET('/mdm/code-values', {
+          params: { query: { codeGroupCode, page: 1, size: 200 } },
+        }),
       ).then((response) => response.items),
   });
 };
@@ -100,8 +101,7 @@ export const BALANCE_PAGE_SIZE = 200;
 const BALANCE_KEY = ['supplier-return-balances'] as const;
 
 export const balanceKeys = {
-  onHand: (warehouseId: number, itemId: number) =>
-    [...BALANCE_KEY, warehouseId, itemId] as const,
+  onHand: (warehouseId: number, itemId: number) => [...BALANCE_KEY, warehouseId, itemId] as const,
 };
 
 const fetchGoodsReceipts = async (
@@ -341,11 +341,7 @@ export const useSupplierReturnPost = (
         body,
       }),
     etagPath: null,
-    invalidateKeys: [
-      RECEIPT_LIST_KEY,
-      receiptKeys.detail(options.goodsReceiptId),
-      BALANCE_KEY,
-    ],
+    invalidateKeys: [RECEIPT_LIST_KEY, receiptKeys.detail(options.goodsReceiptId), BALANCE_KEY],
     knownFields: RETURN_FORM_FIELDS,
     onSuccess: options.onSuccess,
   });

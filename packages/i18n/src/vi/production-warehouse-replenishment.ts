@@ -298,6 +298,61 @@ export const productionWarehouseReplenishment: Translated<
     failed: 'Đã chạy bổ sung tự động nhưng thất bại. Hãy xem nguyên nhân trong lịch sử.',
     running: 'Bổ sung tự động của kho này đang chạy. Hãy kiểm tra kết quả sau ít phút.',
   },
+  auto: {
+    label: 'Bổ sung tự động',
+    on: 'Bật',
+    off: 'Tắt',
+    fromTomorrow: 'Từ ngày mai',
+    serverOff: 'Máy chủ đang tắt',
+    serverOffBanner:
+      'Máy chủ này đang tắt bổ sung tự động nên kho đã bật cũng không chạy theo giờ đã định. Hãy báo cho quản trị máy chủ. [Chạy ngay] vẫn dùng được.',
+    switchLabel: (name: string): string => `Bổ sung tự động ${name}`,
+    changed: (when: string, name: string | null): string =>
+      name === null ? when : `${when} ${name}`,
+    onTitle: (name: string): string => `Bật bổ sung tự động ${name}`,
+    onLead: (time: string): string => `Khi bật, bổ sung tự động chạy lúc ${time} mỗi ngày.`,
+    onToday: (time: string): string => `Hôm nay chạy lần đầu lúc ${time}.`,
+    onPassed: (time: string): string =>
+      `Giờ chạy hôm nay (${time}) đã qua, hãy chọn thời điểm bắt đầu.`,
+    startLabel: 'Bắt đầu chạy',
+    startNow: (time: string): string => `Chạy ngay một lần, từ ngày mai chạy lúc ${time}`,
+    startNowNote: 'Chạy ngay khi bật. Yêu cầu mặt hàng thiếu từ kho vật tư.',
+    startTomorrow: (time: string): string => `Chạy từ ${time} ngày mai`,
+    startTomorrowNote: 'Hôm nay không chạy. Nếu cần, bấm [Chạy ngay].',
+    offTitle: (name: string): string => `Tắt bổ sung tự động ${name}`,
+    offLead: (time: string): string =>
+      `Khi tắt, không chạy vào giờ đã định (${time}). [Chạy ngay] vẫn dùng được.`,
+    offNote: 'Yêu cầu bổ sung đã tạo vẫn tiếp tục. Nếu cần, hủy ở thẻ 「Xuất kho vật tư」.',
+    cancel: 'Hủy',
+    confirmOn: 'Bật',
+    confirmOff: 'Tắt',
+    toastOn: 'Đã bật bổ sung tự động.',
+    toastOnTomorrow: 'Đã bật bổ sung tự động. Chạy từ ngày mai.',
+    toastOff: 'Đã tắt bổ sung tự động.',
+    toastRunSkipped: 'Đã bật bổ sung tự động. Kho này đang chạy nên lần này không chạy thêm.',
+  },
+  history: {
+    title: 'Lịch sử',
+    listLabel: 'Lịch sử chạy và cài đặt',
+    columns: { at: 'Thời gian', kind: 'Loại', content: 'Nội dung', user: 'Người thực hiện' },
+    kinds: { SETTING: 'Cài đặt', SCHEDULED: 'Giờ đã định', MANUAL: 'Thủ công' },
+    autoOn: {
+      TODAY: 'Bật bổ sung tự động',
+      TOMORROW: 'Bật bổ sung tự động · từ ngày mai',
+      NOW: 'Bật bổ sung tự động · chạy ngay',
+    },
+    autoOff: 'Tắt bổ sung tự động',
+    runTime: (after: string | null): string =>
+      after === null ? 'Đổi giờ chạy về mặc định nhà máy' : `Đổi giờ chạy thành ${after}`,
+    done: (count: number): string =>
+      count === 0
+        ? 'Hoàn tất · không có mặt hàng cần bổ sung'
+        : `Hoàn tất · ${String(count)} yêu cầu`,
+    failed: (error: string | null): string => (error === null ? 'Thất bại' : `Thất bại · ${error}`),
+    empty: 'Không có lịch sử.',
+    loadFailed: 'Không tải được lịch sử bật tắt.',
+    linesTitle: 'Kết quả mặt hàng theo lần chạy',
+  },
   items: {
     filters: {
       label: 'Điều kiện mặt hàng quản lý',

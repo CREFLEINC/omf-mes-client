@@ -54,6 +54,7 @@ export const WAREHOUSES = [
 export const SETTINGS: ReplenishmentSettings = {
   plantDefaultRunTime: '01:00',
   plantDefaultSource: 'POLICY',
+  serverEnabled: true,
   warehouses: [
     {
       warehouseId: 7001,
@@ -63,6 +64,10 @@ export const SETTINGS: ReplenishmentSettings = {
       effectiveRunTime: '07:00',
       versionNo: 2,
       lastRun: null,
+      autoEnabled: true,
+      autoFrom: '2026-11-01',
+      autoChangedAt: '2026-10-31T01:00:00Z',
+      autoChangedByName: '관리자',
     },
     {
       warehouseId: 7002,
@@ -79,6 +84,10 @@ export const SETTINGS: ReplenishmentSettings = {
         triggerCode: 'SCHEDULED',
         triggeredByUserName: null,
       },
+      autoEnabled: false,
+      autoFrom: null,
+      autoChangedAt: null,
+      autoChangedByName: null,
     },
   ],
 };
@@ -464,6 +473,8 @@ export interface Recorded {
   method: string;
   url: URL;
   body: unknown;
+  /** 보낸 멱등 키 — 본문을 바꿔 다시 보낼 때 새 키인지 본다. */
+  key: string | null;
 }
 
 export interface SetupOptions {
@@ -474,6 +485,8 @@ export interface SetupOptions {
   respondWrite?: (method: string, path: string, body: unknown) => Response | undefined;
   /** 이력에 넣을 사건. */
   history?: unknown[];
+  /** 창고 하나의 실행 · 설정 기록(기록 창 위 표). */
+  warehouseHistory?: unknown[];
   /** 실행 기록. 없으면 `RUNS`. */
   runs?: ReplenishmentRun[];
   /** 도착 대기 출고. 없으면 `ARRIVALS`. */
@@ -507,6 +520,10 @@ export const setupScreen = (options: SetupOptions = {}) => {
     {
       match: (req) => isGet(req, '/logistics/replenishment-settings'),
       respond: () => jsonResponse(options.settings ?? SETTINGS),
+    },
+    {
+      match: (req) => isGet(req, /^\/logistics\/replenishment-settings\/warehouses\/\d+\/history$/),
+      respond: () => jsonResponse(page(options.warehouseHistory ?? [])),
     },
     {
       match: (req) => isGet(req, '/mdm/warehouses'),
@@ -621,7 +638,12 @@ export const setupScreen = (options: SetupOptions = {}) => {
         const text = await req.clone().text();
         const body: unknown = text === '' ? null : JSON.parse(text);
         const path = pathOf(req);
-        writes.push({ method: req.method, url: new URL(req.url), body });
+        writes.push({
+          method: req.method,
+          url: new URL(req.url),
+          body,
+          key: req.headers.get('Idempotency-Key'),
+        });
         const custom = options.respondWrite?.(req.method, path, body);
         if (custom !== undefined) return custom;
         if (path === '/logistics/replenishment-requests') {
@@ -631,6 +653,23 @@ export const setupScreen = (options: SetupOptions = {}) => {
         if (path.endsWith(':cancel')) return jsonResponse(detailOf(1));
         if (req.method === 'DELETE') return jsonResponse({ inProgressRequestCount: 0 });
         if (path.endsWith(':run')) return jsonResponse(RUNS[0]);
+        if (path.endsWith('/auto')) {
+          const sent = body as { enabled: boolean; start?: string };
+          const id = Number(path.split('/').at(-2));
+          const base = SETTINGS.warehouses.find((row) => row.warehouseId === id);
+          return jsonResponse({
+            warehouse: {
+              ...base,
+              autoEnabled: sent.enabled,
+              autoFrom: sent.enabled
+                ? sent.start === 'TODAY'
+                  ? '2026-11-06'
+                  : '2026-11-07'
+                : null,
+            },
+            run: sent.start === 'NOW' ? RUNS[0] : null,
+          });
+        }
         if (path.startsWith('/logistics/replenishment-settings')) {
           return jsonResponse(SETTINGS.warehouses[0]);
         }

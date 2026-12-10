@@ -231,6 +231,55 @@ export const materialIssueStatus = {
     close: '닫기',
     submit: '요청 취소',
   },
+  /*
+   * 0시 자동 배포 켜고 끄기 — 공장마다, 조회 상자 오른쪽 끝(사용자 결정 2026-12-10 · 서버 #1357). 켤 때 출고 작업일이 된
+   * 「대기」 요청이 있으면 「지금 배포하고 내일부터」 · 「내일부터」 중 고른다.
+   */
+  autoRelease: {
+    label: '0시 자동 배포',
+    info: '켜면 매일 0시에 출고 작업일이 된 「대기」 요청을 배포합니다. 끄면 출고 작업일이 되어도 「대기」로 남습니다.',
+    on: '켜짐',
+    off: '꺼짐',
+    fromTomorrow: '내일부터',
+    serverOff: '서버에서 꺼짐',
+    switchLabel: (plant: string): string => `${plant} 0시 자동 배포`,
+    changed: (when: string, name: string | null): string =>
+      name === null ? when : `${when} ${name}`,
+    onTitle: (plant: string): string => `${plant} 0시 자동 배포 켜기`,
+    onLead:
+      '켜면 매일 0시에 출고 작업일이 된 「대기」 요청을 배포하고 창고에 피킹 지시를 보냅니다.',
+    overdue: (count: number): string =>
+      `출고 작업일이 오늘이거나 지난 「대기」 요청이 ${String(count)}건 있습니다.`,
+    noOverdue: '지금 배포할 「대기」 요청은 없습니다.',
+    startLabel: '배포 시작',
+    startNow: (count: number): string => `지금 ${String(count)}건을 배포하고 내일부터 0시에 배포`,
+    startNowNote: '켜면서 바로 배포합니다. 생산 창고 담당자에게 작업 알림이 갑니다.',
+    startTomorrow: '내일 0시부터 배포',
+    startTomorrowNote: (count: number): string =>
+      `밀린 ${String(count)}건도 내일 0시에 함께 배포합니다. 그 전에 급한 요청은 출고 작업일을 오늘로 바꿉니다.`,
+    offTitle: (plant: string): string => `${plant} 0시 자동 배포 끄기`,
+    offLead: '끄면 출고 작업일이 되어도 요청이 「대기」로 남습니다.',
+    offNote:
+      '배포하려면 요청 상세에서 출고 작업일을 오늘로 바꿉니다. 이미 배포된 요청은 그대로 진행됩니다.',
+    cancel: '취소',
+    confirmOn: '켜기',
+    confirmOff: '끄기',
+    toastOn: '0시 자동 배포를 켰습니다',
+    toastOnTomorrow: '0시 자동 배포를 켰습니다. 내일 0시부터 배포합니다',
+    toastReleased: (released: number, failed: number): string =>
+      failed === 0
+        ? `0시 자동 배포를 켜고 ${String(released)}건을 배포했습니다`
+        : `0시 자동 배포를 켜고 ${String(released)}건을 배포했습니다. ${String(failed)}건은 배포하지 못해 「배포 실패」로 남았습니다`,
+    toastOff: '0시 자동 배포를 껐습니다',
+    /* 대기 요청 상세 「배포」 줄 — 자동 배포가 이 요청에 듣지 않을 때만. */
+    rowLabel: '배포',
+    rowOff:
+      '0시 자동 배포가 꺼져 있어 출고 작업일이 와도 배포하지 않습니다. 출고 작업일을 오늘로 바꾸면 바로 배포됩니다.',
+    rowServerOff:
+      '서버에서 0시 자동 배포가 꺼져 있어 출고 작업일이 와도 배포하지 않습니다. 출고 작업일을 오늘로 바꾸면 바로 배포됩니다.',
+    rowFromTomorrow:
+      '0시 자동 배포는 내일 0시부터 시작합니다. 출고 작업일이 지난 요청도 그때 함께 배포됩니다.',
+  },
   toast: {
     saved: '요청을 저장하고 출고 예정 수량을 맞췄습니다',
     releasedNow: (date: string): string => `출고 작업일을 ${date}로 바꾸고 바로 배포했습니다`,

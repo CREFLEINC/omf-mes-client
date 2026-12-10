@@ -154,7 +154,9 @@ export const workOrderCloseKeys = {
       ...(filters.finalized === undefined ? [] : [filters.finalized]),
       /* 「소모 불일치」 보기만 키를 늘린다(피처 020). */
       ...(filters.consumptionMismatch === undefined ? [] : ['consumption-mismatch']),
-      ...(filters.plannedStartSort === undefined ? [] : [`plannedStartAt,${filters.plannedStartSort}`]),
+      ...(filters.plannedStartSort === undefined
+        ? []
+        : [`plannedStartAt,${filters.plannedStartSort}`]),
     ] as const,
   detail: (workOrderId: number | null) => ['work-order-close', 'detail', workOrderId] as const,
   /** 반제품 후보(피처 018) — 정렬 · 생산일마다. */

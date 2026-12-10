@@ -9,6 +9,7 @@ import { runRequest } from '../../patterns/request';
 import { SYSTEM_LOCATION_ROLE } from '../../patterns/system-location';
 import type {
   ReplenishmentArrival,
+  ReplenishmentHistoryRow,
   ReplenishmentItem,
   ReplenishmentRun,
   ReplenishmentSettings,
@@ -61,6 +62,8 @@ export const replenishmentKeys = {
     ['production-warehouse-replenishment', 'runs', plantId, from] as const,
   detail: (id: number) => ['production-warehouse-replenishment', 'detail', id] as const,
   history: (id: number) => ['production-warehouse-replenishment', 'history', id] as const,
+  warehouseHistory: (warehouseId: number) =>
+    ['production-warehouse-replenishment', 'warehouse-history', warehouseId] as const,
   closeReasons: ['production-warehouse-replenishment', 'close-reasons'] as const,
 };
 
@@ -469,6 +472,34 @@ export const useRuns = (
               },
             }),
           ),
+        )
+      ).items,
+  });
+};
+
+/** 창고 기록 창에 싣는 줄 수 — 최근 것부터 한 쪽. */
+export const WAREHOUSE_HISTORY_SIZE = 50;
+
+/**
+ * 생산 창고 하나의 자동 보충 기록(서버 #1356) — 실행 줄과 켜고 끈 · 시각을 바꾼 설정 줄이 시간
+ * 역순으로 섞여 온다. 품목 결과 줄은 싣지 않는다(실행 기록 목록에 있음).
+ */
+export const useWarehouseHistory = (
+  warehouseId: number | null,
+): UseQueryResult<ReplenishmentHistoryRow[]> => {
+  const { client } = useApiClient();
+  return useQuery({
+    queryKey: replenishmentKeys.warehouseHistory(warehouseId ?? 0),
+    enabled: warehouseId !== null,
+    queryFn: async () =>
+      (
+        await runRequest(() =>
+          client.GET('/logistics/replenishment-settings/warehouses/{warehouseId}/history', {
+            params: {
+              path: { warehouseId: warehouseId ?? 0 },
+              query: { page: 1, size: WAREHOUSE_HISTORY_SIZE },
+            },
+          }),
         )
       ).items,
   });

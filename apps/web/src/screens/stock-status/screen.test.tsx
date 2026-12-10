@@ -2284,7 +2284,12 @@ describe('StockStatusScreen — 이력 기간의 수명', () => {
 
   it('거래가 0건이면 아랫단 「선택한 거래가 없습니다」를 내지 않고, 있으면 낸다(omf-all-around#451)', async () => {
     renderScreen(
-      [balanceRoute(), lotDetailRoute(heldLotDetail(TODAY)), emptyHistoryRoute(), ...lookupRoutes()],
+      [
+        balanceRoute(),
+        lotDetailRoute(heldLotDetail(TODAY)),
+        emptyHistoryRoute(),
+        ...lookupRoutes(),
+      ],
       WITH_HISTORY,
     );
 

@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { EMPTY_OPEN_DRAFT, hasAnyOpenDraftValue, toCountCreate, type OpenDraft } from './open-request';
+import {
+  EMPTY_OPEN_DRAFT,
+  hasAnyOpenDraftValue,
+  toCountCreate,
+  type OpenDraft,
+} from './open-request';
 
 const draft = (overrides: Partial<OpenDraft> = {}): OpenDraft => ({
   countType: 'SAMPLE_COUNT_TYPE_A',

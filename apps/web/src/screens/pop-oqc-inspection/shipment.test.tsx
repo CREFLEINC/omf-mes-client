@@ -499,14 +499,24 @@ describe('P-04-06 — 피처 012 LOT 의 출고 창고', () => {
       lines: [
         {
           ...line,
-          warehouse: { warehouseId: 11, warehouseCode: 'WH-A', warehouseName: '창고A', plantId: 1, plantName: '1공장' },
+          warehouse: {
+            warehouseId: 11,
+            warehouseCode: 'WH-A',
+            warehouseName: '창고A',
+            plantId: 1,
+            plantName: '1공장',
+          },
         },
       ],
     } as typeof base;
     const firstLot = line?.lots[0];
     const ref = toShipmentRequestRef(request, line?.itemId ?? 0, { customer: null, shipTo: null });
 
-    expect(ref.lotPlaceOf(firstLot?.lotId ?? 0)).toEqual({ lineNo: 1, warehouseName: '창고A', plantName: '1공장' });
+    expect(ref.lotPlaceOf(firstLot?.lotId ?? 0)).toEqual({
+      lineNo: 1,
+      warehouseName: '창고A',
+      plantName: '1공장',
+    });
     expect(pop.bu012.lotPlace(1, '창고A', '1공장')).toBe('라인 1, 창고A (1공장)');
   });
 

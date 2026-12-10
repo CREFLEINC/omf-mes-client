@@ -23,13 +23,21 @@ export const WorkOrderBatchSelectionPane = ({
   const counts = countBatchJudgments(targets);
   const columns: Column<BatchCloseTarget>[] = [
     { key: 'workOrderNo', header: t.columns.workOrderNo, render: (row) => row.workOrderNo },
-    { key: 'judgment', header: t.columns.judgment, align: 'center', render: (row) => row.judgmentLabel },
+    {
+      key: 'judgment',
+      header: t.columns.judgment,
+      align: 'center',
+      render: (row) => row.judgmentLabel,
+    },
     { key: 'needs', header: t.columns.needs, render: (row) => t.needs[row.judgment] },
   ];
   const judgments = messages.workOrderClose.detailSummary.judgments;
 
   return (
-    <section aria-label={t.pane(targets.length)} className="pane po-board-pane work-order-batch-pane">
+    <section
+      aria-label={t.pane(targets.length)}
+      className="pane po-board-pane work-order-batch-pane"
+    >
       <div className="work-order-batch-body">
         <h2 className="pane-title">{t.pane(targets.length)}</h2>
         <dl className="work-order-batch-counts">

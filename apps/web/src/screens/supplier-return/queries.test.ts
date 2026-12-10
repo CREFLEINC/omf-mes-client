@@ -138,9 +138,7 @@ const balancesRoute = (
   },
 });
 
-const recordingBalanceFetch = (
-  routes: StubRoute[],
-): { fetch: StubFetch; urls: URL[] } => {
+const recordingBalanceFetch = (routes: StubRoute[]): { fetch: StubFetch; urls: URL[] } => {
   const urls: URL[] = [];
   const stub = createStubFetch(routes);
 
@@ -216,10 +214,9 @@ describe('useOnHandBalances', () => {
   /** 번호 여러 개를 한 번에 받는 조건이 계약에 없다 — **품목마다 한 번**이다. */
   it('품목마다 한 번씩 나가고 같은 품목은 한 번만 나간다', async () => {
     const { fetch, urls } = recordingBalanceFetch([balancesRoute()]);
-    const { result } = renderHookWithProviders(
-      () => useOnHandBalances(9701, [9301, 9302, 9301]),
-      { fetch },
-    );
+    const { result } = renderHookWithProviders(() => useOnHandBalances(9701, [9301, 9302, 9301]), {
+      fetch,
+    });
 
     await waitFor(() => {
       expect(result.current.items.every((item) => !item.isLoading)).toBe(true);

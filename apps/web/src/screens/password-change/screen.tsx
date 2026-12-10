@@ -217,10 +217,7 @@ export const PasswordChangeScreen = () => {
       <PageHeader
         title={t.title}
         breadcrumb={
-          <Breadcrumb
-            items={[{ label: t.title }]}
-            aria-label={messages.common.shell.breadcrumb}
-          />
+          <Breadcrumb items={[{ label: t.title }]} aria-label={messages.common.shell.breadcrumb} />
         }
       />
 

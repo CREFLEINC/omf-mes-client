@@ -282,7 +282,9 @@ describe('현황 관리 — 블라인드 창고 줄의 상세(PR #1881 리뷰 Ma
 
 describe('현황 관리 — 같은 재고에 [재고 조정]은 하나만(omf-all-around#451)', () => {
   const COUNT_ID = 1;
-  const detailRoute = (closeBlockedReasonCode: 'VARIANCE_UNADJUSTED' | 'COUNT_REMAINING'): StubRoute => ({
+  const detailRoute = (
+    closeBlockedReasonCode: 'VARIANCE_UNADJUSTED' | 'COUNT_REMAINING',
+  ): StubRoute => ({
     match: (request) => isGet(request, `/inventory/counts/${String(COUNT_ID)}`),
     respond: () =>
       jsonResponse(
@@ -333,7 +335,9 @@ describe('현황 관리 — 같은 재고에 [재고 조정]은 하나만(omf-al
     await waitFor(() => {
       expect(screen.getAllByRole('button', { name: '재고 조정' })).toHaveLength(1);
     });
-    const countInfo = screen.getByRole('region', { name: messages.stocktaking.inStatus.countInfoTitle });
+    const countInfo = screen.getByRole('region', {
+      name: messages.stocktaking.inStatus.countInfoTitle,
+    });
     expect(within(countInfo).getByRole('button', { name: '재고 조정' })).toBeInTheDocument();
   });
 
@@ -341,7 +345,9 @@ describe('현황 관리 — 같은 재고에 [재고 조정]은 하나만(omf-al
     await openRow('VARIANCE_UNADJUSTED', 0);
 
     expect(await screen.findAllByRole('button', { name: '재고 조정' })).toHaveLength(1);
-    const countInfo = screen.getByRole('region', { name: messages.stocktaking.inStatus.countInfoTitle });
+    const countInfo = screen.getByRole('region', {
+      name: messages.stocktaking.inStatus.countInfoTitle,
+    });
     expect(within(countInfo).queryByRole('button', { name: '재고 조정' })).toBeNull();
   });
 
@@ -349,7 +355,9 @@ describe('현황 관리 — 같은 재고에 [재고 조정]은 하나만(omf-al
     await openRow('COUNT_REMAINING');
 
     expect(await screen.findAllByRole('button', { name: '재고 조정' })).toHaveLength(1);
-    const countInfo = screen.getByRole('region', { name: messages.stocktaking.inStatus.countInfoTitle });
+    const countInfo = screen.getByRole('region', {
+      name: messages.stocktaking.inStatus.countInfoTitle,
+    });
     expect(within(countInfo).queryByRole('button', { name: '재고 조정' })).toBeNull();
   });
 });

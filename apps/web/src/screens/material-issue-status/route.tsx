@@ -7,6 +7,9 @@ import { MaterialIssueStatusScreen } from './screen';
  */
 const CREATE_SCREEN_CODE = 'W-02-10';
 
+/** 0시 자동 배포 켜고 끄기 권한 — 생산 창고 보충(W-02-12). 서버 PUT 이 같은 권한을 본다(서버 #1357). */
+const RELEASE_TOGGLE_SCREEN_CODE = 'W-02-12';
+
 /** 「출고 요청」 탭 — 세션의 권한으로 만들기 단추를 정해 화면에 넘긴다(재고 현황 관리 탭과 같은 방식). */
 export const MaterialIssueRoute = () => {
   const { session } = useSession();
@@ -14,5 +17,8 @@ export const MaterialIssueRoute = () => {
   const canCreate =
     session?.permissions === undefined || session.permissions.includes(CREATE_SCREEN_CODE);
 
-  return <MaterialIssueStatusScreen canCreate={canCreate} />;
+  const canToggleRelease =
+    session?.permissions === undefined || session.permissions.includes(RELEASE_TOGGLE_SCREEN_CODE);
+
+  return <MaterialIssueStatusScreen canCreate={canCreate} canToggleRelease={canToggleRelease} />;
 };

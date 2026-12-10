@@ -181,7 +181,11 @@ describe('takenApprovalTypeCodes', () => {
     ];
     delete (items[1] as Partial<ApprovalRoute>).businessUnitId;
     items.push(
-      route({ approvalRouteId: 9003, approvalTypeCode: 'INVENTORY_ADJUSTMENT', businessUnitId: 9101 }),
+      route({
+        approvalRouteId: 9003,
+        approvalTypeCode: 'INVENTORY_ADJUSTMENT',
+        businessUnitId: 9101,
+      }),
     );
 
     expect([...takenApprovalTypeCodes(probe(items), null)].sort()).toEqual([

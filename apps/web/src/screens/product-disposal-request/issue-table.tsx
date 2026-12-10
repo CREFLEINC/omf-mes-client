@@ -17,7 +17,10 @@ const t = messages.productDisposalRequest;
  * 줄 아무 곳이나 누르면 — 선택칸이 있는 줄은 그 선택칸을 누르고(사용자 지시 · omf-all-around#395), 없는 줄(정보만 보는 전표)은
  * 그 줄 하나를 고른다(파란 줄 · 사용자 지시).
  */
-const pickRow = (event: MouseEvent<HTMLDivElement>, onFocus: (goodsIssueId: number) => void): void => {
+const pickRow = (
+  event: MouseEvent<HTMLDivElement>,
+  onFocus: (goodsIssueId: number) => void,
+): void => {
   const target = event.target;
   if (!(target instanceof Element) || target.closest(INTERACTIVE) !== null) return;
   const row = target.closest('tbody tr');
@@ -105,7 +108,9 @@ export const IssueTable = ({
         <span
           className="disposal-row-focus"
           data-issue-id={row.goodsIssueId}
-          aria-current={selectedIds.length === 1 && selectedIds[0] === row.goodsIssueId ? 'true' : undefined}
+          aria-current={
+            selectedIds.length === 1 && selectedIds[0] === row.goodsIssueId ? 'true' : undefined
+          }
         />
       ),
   };

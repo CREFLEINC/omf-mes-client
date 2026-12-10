@@ -56,9 +56,7 @@ describe('returnBlockReason — 「반품 처리」를 열지 말지 가른다',
    * 아무리 채워도 열리지 않으므로, 다른 사유를 먼저 내면 사용자가 할 수 없는 조치를 가리킨다.
    */
   it('값 목록이 없으면 다른 사유보다 그 사정이 앞선다', () => {
-    const reason = returnBlockReason(
-      gate({ isCodeListPending: true, draft: EMPTY_RETURN_DRAFT }),
-    );
+    const reason = returnBlockReason(gate({ isCodeListPending: true, draft: EMPTY_RETURN_DRAFT }));
 
     expect(reason).toBe(t.actionReasons.codeListPending);
     expect(reason).not.toBe(t.actionReasons.needsSupplier);
@@ -109,9 +107,7 @@ describe('returnBlockReason — 「반품 처리」를 열지 말지 가른다',
 
   it('코드 넷 중 하나만 비어도 막는다', () => {
     expect(
-      returnBlockReason(
-        gate({ draft: { ...FILLED, codes: { ...FILLED.codes, reason: '' } } }),
-      ),
+      returnBlockReason(gate({ draft: { ...FILLED, codes: { ...FILLED.codes, reason: '' } } })),
     ).toBe(t.actionReasons.needsCodes);
   });
 

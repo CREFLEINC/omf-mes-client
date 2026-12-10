@@ -2,7 +2,12 @@ import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
 import { checkQtyLimit, describeOnHand, toOnHand, type BalanceSource } from './on-hand';
-import { toBalanceView, type BalanceResponse, type BalanceView, type ReceiptLineView } from './types';
+import {
+  toBalanceView,
+  type BalanceResponse,
+  type BalanceView,
+  type ReceiptLineView,
+} from './types';
 
 const t = messages.disposalIssue;
 
@@ -138,8 +143,20 @@ describe('toOnHand — 세 갈래', () => {
   it('다른 품목의 잔액을 섞지 않는다', () => {
     const twoItems: BalanceSource = {
       items: [
-        { itemId: 9302, entries: [balance({ onHandQty: 999 })], isLoading: false, isError: false, truncated: false },
-        { itemId: ITEM, entries: [balance({ onHandQty: 40 })], isLoading: false, isError: false, truncated: false },
+        {
+          itemId: 9302,
+          entries: [balance({ onHandQty: 999 })],
+          isLoading: false,
+          isError: false,
+          truncated: false,
+        },
+        {
+          itemId: ITEM,
+          entries: [balance({ onHandQty: 40 })],
+          isLoading: false,
+          isError: false,
+          truncated: false,
+        },
       ],
       isError: false,
       truncated: false,

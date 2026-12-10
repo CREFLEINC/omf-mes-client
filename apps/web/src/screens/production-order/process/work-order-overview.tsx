@@ -51,12 +51,14 @@ export const WorkOrderOverview = ({
               </dd>
             </div>
           )}
-          {!order.isMesInternal && order.erpOrderNo && order.erpOrderNo !== order.productionOrderNo && (
-            <div className="is-erp-order">
-              <dt>{tp.summary.erpNo}</dt>
-              <dd>{order.erpOrderNo ?? '미연결'}</dd>
-            </div>
-          )}
+          {!order.isMesInternal &&
+            order.erpOrderNo &&
+            order.erpOrderNo !== order.productionOrderNo && (
+              <div className="is-erp-order">
+                <dt>{tp.summary.erpNo}</dt>
+                <dd>{order.erpOrderNo ?? '미연결'}</dd>
+              </div>
+            )}
         </dl>
       </section>
       <section className="erp-wo-overview-item" aria-label="품목 정보">

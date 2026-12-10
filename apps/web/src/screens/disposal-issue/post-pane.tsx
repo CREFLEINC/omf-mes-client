@@ -93,12 +93,7 @@ export interface PostPaneProps {
  *
  * 기존 디자인 시스템 컴포넌트의 조합이라 이 화면 슬라이스가 소유한다.
  */
-export const PostPane = ({
-  blockReason,
-  destination,
-  isLocked,
-  onOpenConfirm,
-}: PostPaneProps) => {
+export const PostPane = ({ blockReason, destination, isLocked, onOpenConfirm }: PostPaneProps) => {
   const paneId = useId();
   const blockReasonId = `${paneId}-block`;
   const lockedReasonId = `${paneId}-locked`;

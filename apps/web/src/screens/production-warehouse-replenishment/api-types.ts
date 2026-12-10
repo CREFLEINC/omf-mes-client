@@ -34,6 +34,12 @@ export type ReplenishmentSettings = Schemas['ReplenishmentSettings'];
 export type ReplenishmentLastRun = NonNullable<Schemas['ReplenishmentWarehouseSetting']['lastRun']>;
 
 export type ReplenishmentRun = Schemas['ReplenishmentRun'];
+
+/* 자동 보충 켜고 끄기 · 창고별 기록(서버 #1355 · #1356). */
+export type ReplenishmentAutoUpdate = Schemas['ReplenishmentAutoUpdate'];
+export type ReplenishmentAutoStart = NonNullable<ReplenishmentAutoUpdate['start']>;
+export type ReplenishmentAutoResult = Schemas['ReplenishmentAutoResult'];
+export type ReplenishmentHistoryRow = Schemas['ReplenishmentHistoryRow'];
 export type ReplenishmentRunResultCode = ReplenishmentRun['lines'][number]['resultCode'];
 
 export type ReplenishmentArrival = Schemas['ReplenishmentArrival'];

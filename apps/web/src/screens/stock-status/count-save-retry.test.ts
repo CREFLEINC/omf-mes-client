@@ -52,8 +52,14 @@ const setup = ({ mineAfter }: Scenario) => {
         /* 첫 읽기는 입력을 시작할 때 모습, 다음 읽기는 남이 저장한 뒤(남의 줄 OTHER 가 셈) 모습. */
         const items =
           reads === 1
-            ? [uncountedLineResponse({ inventoryCountLineId: MINE }), uncountedLineResponse({ inventoryCountLineId: OTHER, lineNo: 2 })]
-            : [mineAfter, countLineResponse({ inventoryCountLineId: OTHER, lineNo: 2, countedQty: 5 })];
+            ? [
+                uncountedLineResponse({ inventoryCountLineId: MINE }),
+                uncountedLineResponse({ inventoryCountLineId: OTHER, lineNo: 2 }),
+              ]
+            : [
+                mineAfter,
+                countLineResponse({ inventoryCountLineId: OTHER, lineNo: 2, countedQty: 5 }),
+              ];
 
         return jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
       },
@@ -69,7 +75,10 @@ const setup = ({ mineAfter }: Scenario) => {
           version = 2;
 
           return jsonResponse(
-            { conflictCause: 'user', message: '다른 사용자가 먼저 수정했습니다. 다시 불러온 뒤 저장하세요.' },
+            {
+              conflictCause: 'user',
+              message: '다른 사용자가 먼저 수정했습니다. 다시 불러온 뒤 저장하세요.',
+            },
             { status: 409 },
           );
         }
@@ -100,7 +109,9 @@ const saveMine = async (fetch: ReturnType<typeof createStubFetch>) => {
 
 describe('useCountLocationSave — 409 자동 재전송(QA B3)', () => {
   it('남이 다른 줄만 저장했으면 새 버전으로 한 번 다시 보내 성공한다 — 남의 줄 값도 함께 실린다', async () => {
-    const { puts, fetch } = setup({ mineAfter: uncountedLineResponse({ inventoryCountLineId: MINE }) });
+    const { puts, fetch } = setup({
+      mineAfter: uncountedLineResponse({ inventoryCountLineId: MINE }),
+    });
 
     const outcome = await saveMine(fetch);
 
@@ -109,7 +120,9 @@ describe('useCountLocationSave — 409 자동 재전송(QA B3)', () => {
     expect(puts).toHaveLength(2);
     expect(puts[1]?.ifMatch).toBe('2');
 
-    const lines = (puts[1]?.body as { lines: { inventoryCountLineId: number; countedQty: number }[] }).lines;
+    const lines = (
+      puts[1]?.body as { lines: { inventoryCountLineId: number; countedQty: number }[] }
+    ).lines;
     expect(lines.map((line) => [line.inventoryCountLineId, line.countedQty])).toEqual([
       [MINE, 7],
       [OTHER, 5],
@@ -117,7 +130,9 @@ describe('useCountLocationSave — 409 자동 재전송(QA B3)', () => {
   });
 
   it('내가 고친 줄을 남이 바꿨으면 다시 보내지 않고 충돌로 돌려준다', async () => {
-    const { puts, fetch } = setup({ mineAfter: countLineResponse({ inventoryCountLineId: MINE, countedQty: 3 }) });
+    const { puts, fetch } = setup({
+      mineAfter: countLineResponse({ inventoryCountLineId: MINE, countedQty: 3 }),
+    });
 
     const outcome = await saveMine(fetch);
 
@@ -137,25 +152,34 @@ describe('useCountLocationSave — 위치 여러 곳 저장(PR #1881 리뷰 Majo
     const puts: { locationId: number; ifMatch: string | null }[] = [];
     const fetch = createStubFetch([
       {
-        match: (request) => request.method === 'GET' && new URL(request.url).pathname === DETAIL_PATH,
+        match: (request) =>
+          request.method === 'GET' && new URL(request.url).pathname === DETAIL_PATH,
         respond: () =>
           jsonResponse(countDetailBody({ inventoryCountId: COUNT_ID }), { headers: { ETag: '5' } }),
       },
       {
-        match: (request) => request.method === 'GET' && new URL(request.url).pathname === LINES_PATH,
+        match: (request) =>
+          request.method === 'GET' && new URL(request.url).pathname === LINES_PATH,
         respond: (request) => {
           const locationId = Number(new URL(request.url).searchParams.get('locationId'));
           const items =
             locationId === LOC_A
               ? [uncountedLineResponse({ inventoryCountLineId: LINE_A, locationId: LOC_A })]
               : /* 위치 B 의 내 줄은 남이 이미 8 로 셌다. */
-                [countLineResponse({ inventoryCountLineId: LINE_B, locationId: LOC_B, countedQty: 8 })];
+                [
+                  countLineResponse({
+                    inventoryCountLineId: LINE_B,
+                    locationId: LOC_B,
+                    countedQty: 8,
+                  }),
+                ];
 
           return jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
         },
       },
       {
-        match: (request) => request.method === 'PUT' && new URL(request.url).pathname === LINES_PATH,
+        match: (request) =>
+          request.method === 'PUT' && new URL(request.url).pathname === LINES_PATH,
         respond: async (request) => {
           const body = (await request.json()) as { locationId: number };
           puts.push({ locationId: body.locationId, ifMatch: request.headers.get('If-Match') });
@@ -194,7 +218,9 @@ describe('useCountLocationSave — 위치 여러 곳 저장(PR #1881 리뷰 Majo
 describe('useCountLocationSave — 저장 뒤 조정 이력도 다시 읽기(omf-all-around#454)', () => {
   it('저장하면 조정 이력 탭의 목록 · 상세 캐시를 낡은 것으로 표시한다 — 맞춘 전표의 옛 버전으로 재상신하지 않게', async () => {
     const { fetch } = setup({ mineAfter: uncountedLineResponse({ inventoryCountLineId: MINE }) });
-    const { result, queryClient } = renderHookWithProviders(() => useCountLocationSave(COUNT_ID), { fetch });
+    const { result, queryClient } = renderHookWithProviders(() => useCountLocationSave(COUNT_ID), {
+      fetch,
+    });
     const detailKey = [...stockAdjustKeys.history, 'status-detail', 314];
     queryClient.setQueryData(detailKey, { versionNo: 1 });
 

@@ -10,11 +10,7 @@ import {
 import { stockAdjustKeys } from '../stock-adjust/queries';
 import { countDetailBody, countLineResponse } from '../stocktaking/fixtures';
 import { toCountDetailView } from '../stocktaking/types';
-import {
-  useAdjustableVariance,
-  useLotNumbers,
-  usePostedCountLines,
-} from './count-queries';
+import { useAdjustableVariance, useLotNumbers, usePostedCountLines } from './count-queries';
 
 describe('useLotNumbers — 실사 입력 LOT 칸(QA C2)', () => {
   const ITEM = 500;
@@ -83,7 +79,11 @@ describe('useLotNumbers — 실사 입력 LOT 칸(QA C2)', () => {
       expect(result.current(9999)).toEqual({ kind: 'unknown' });
     });
     expect(result.current(3)).toEqual({ kind: 'named', label: 'LOT-3' });
-    expect(requested.filter((entry) => entry.startsWith('list:'))).toEqual(['list:1', 'list:2', 'list:3']);
+    expect(requested.filter((entry) => entry.startsWith('list:'))).toEqual([
+      'list:1',
+      'list:2',
+      'list:3',
+    ]);
     expect(requested.filter((entry) => entry.startsWith('/')).sort()).toEqual([
       '/trace/lots/7777',
       '/trace/lots/9999',
@@ -111,7 +111,10 @@ describe('usePostedCountLines — 반영된 조정이 걸린 줄(omf-all-around#
       {
         match: (request) => new URL(request.url).pathname === '/inventory/adjustments/803/lines',
         respond: () =>
-          jsonResponse({ items: [{ inventoryCountLineId: 13 }], page: { page: 1, size: 200, total: 1 } }),
+          jsonResponse({
+            items: [{ inventoryCountLineId: 13 }],
+            page: { page: 1, size: 200, total: 1 },
+          }),
       },
       {
         match: (request) => new URL(request.url).pathname.startsWith('/app/approval-requests/'),
@@ -140,7 +143,8 @@ describe('useAdjustableVariance — 실사 정보 [재고 조정](omf-all-around
     let calls = 0;
     const fetch = createStubFetch([
       {
-        match: (request) => new URL(request.url).pathname === `/inventory/counts/${String(COUNT)}/lines`,
+        match: (request) =>
+          new URL(request.url).pathname === `/inventory/counts/${String(COUNT)}/lines`,
         respond: () => {
           calls += 1;
 
@@ -148,7 +152,9 @@ describe('useAdjustableVariance — 실사 정보 [재고 조정](omf-all-around
         },
       },
     ]);
-    const detail = toCountDetailView(countDetailBody({ inventoryCountId: COUNT }, { varianceCount: 2 }));
+    const detail = toCountDetailView(
+      countDetailBody({ inventoryCountId: COUNT }, { varianceCount: 2 }),
+    );
     const { result, rerender, queryClient } = renderHookWithProviders(
       () => useAdjustableVariance(detail, true),
       { fetch },

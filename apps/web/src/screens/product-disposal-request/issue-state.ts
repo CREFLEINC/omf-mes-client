@@ -7,14 +7,7 @@ import type { IssueRow } from './types';
  * 대기 · 승인 · 반려(PENDING · APPROVED · REJECTED) 셋이다. 못 읽었으면 단추를 세우지 않는다.
  */
 export type IssueState =
-  | 'posted'
-  | 'notSubmitted'
-  | 'loading'
-  | 'failed'
-  | 'waiting'
-  | 'approved'
-  | 'rejected'
-  | 'other';
+  'posted' | 'notSubmitted' | 'loading' | 'failed' | 'waiting' | 'approved' | 'rejected' | 'other';
 
 /** 출고가 끝난 전표 — 결재와 관계없이 다음 단추가 없다. */
 export const ISSUE_STATUS_POSTED = 'POSTED';
@@ -22,9 +15,7 @@ export const ISSUE_STATUS_POSTED = 'POSTED';
 export const ISSUE_STATUS_REGISTERED = 'REGISTERED';
 
 export type ApprovalStatusQuery =
-  | { kind: 'pending' }
-  | { kind: 'failed' }
-  | { kind: 'loaded'; statusCode: string };
+  { kind: 'pending' } | { kind: 'failed' } | { kind: 'loaded'; statusCode: string };
 
 /**
  * 체크할 수 있는 전표 — 기타출고(승인 · 출고 전) 또는 폐기 요청(반려, 같은 판정으로 아직 다시 요청하지 않음)을 할 수 있는 것

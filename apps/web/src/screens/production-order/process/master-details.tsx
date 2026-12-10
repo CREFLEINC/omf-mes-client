@@ -69,7 +69,16 @@ export const MasterDetails = ({
   useEffect(() => {
     if (locked || disabled || !candidate || preview === routingId) return;
     if (!operations.isError && (operations.data?.items.length ?? 0) > 0) onRoutingChange(preview);
-  }, [locked, disabled, candidate, preview, routingId, operations.data, operations.isError, onRoutingChange]);
+  }, [
+    locked,
+    disabled,
+    candidate,
+    preview,
+    routingId,
+    operations.data,
+    operations.isError,
+    onRoutingChange,
+  ]);
   const bomTitle = <h2 className="section-title">BOM 구성</h2>;
   const bomNote = (locked || manualBom) && (
     <span className="field-note erp-wo-bom-note">
@@ -99,20 +108,22 @@ export const MasterDetails = ({
           />
         ) : (
           <>
-          <div className="section-heading-row erp-wo-bom-heading">
-            {bomTitle}
-            {bomNote}
-          </div>
-          {manualBom ? <p>사용할 BOM 개정을 선택하세요.</p> : (
-          <MissingNotice
-            title="ERP에서 받은 기본 BOM이 없습니다"
-            action={
-              <Link className="action-link-button" to="/system/erp-data/boms">
-                BOM 조회 열기
-              </Link>
-            }
-          />
-          )}
+            <div className="section-heading-row erp-wo-bom-heading">
+              {bomTitle}
+              {bomNote}
+            </div>
+            {manualBom ? (
+              <p>사용할 BOM 개정을 선택하세요.</p>
+            ) : (
+              <MissingNotice
+                title="ERP에서 받은 기본 BOM이 없습니다"
+                action={
+                  <Link className="action-link-button" to="/system/erp-data/boms">
+                    BOM 조회 열기
+                  </Link>
+                }
+              />
+            )}
           </>
         )}
       </section>
@@ -138,9 +149,7 @@ export const MasterDetails = ({
               />
             </div>
           ) : (
-            candidate && (
-              <span className="field-note">{readableRevision(candidate.label)}</span>
-            )
+            candidate && <span className="field-note">{readableRevision(candidate.label)}</span>
           )}
         </div>
         {candidate ? (

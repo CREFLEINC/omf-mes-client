@@ -28,7 +28,9 @@ const NAMES = { warehouse: 'SAMPLE-WH-01 · 합성 폐기창고 가' };
 describe('readFilters', () => {
   it('주소의 여섯 조건을 읽는다', () => {
     expect(
-      readFilters(params('wh=9701&from=2026-08-01&to=2026-08-05&ty=SAMPLE_A&st=SAMPLE_B&q=GR-2026')),
+      readFilters(
+        params('wh=9701&from=2026-08-01&to=2026-08-05&ty=SAMPLE_A&st=SAMPLE_B&q=GR-2026'),
+      ),
     ).toEqual({
       warehouse: '9701',
       from: '2026-08-01',
@@ -262,9 +264,9 @@ describe('toFilterChips', () => {
    * 조건은 걸리지 않는데 칩만 뜨고, 사용자는 결과가 그대로인 이유를 읽을 수 없다.
    */
   it('요청에 실리지 않는 값에는 칩을 내지 않는다', () => {
-    expect(toFilterChips(filters({ warehouse: 'abc', from: '2026-13-01', q: '  ' }), NAMES)).toEqual(
-      [],
-    );
+    expect(
+      toFilterChips(filters({ warehouse: 'abc', from: '2026-13-01', q: '  ' }), NAMES),
+    ).toEqual([]);
   });
 });
 

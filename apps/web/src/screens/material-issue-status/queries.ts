@@ -36,6 +36,60 @@ export const statusKeys = {
   warehouses: (plantId: number) => ['material-issue-status', 'warehouses', plantId] as const,
   locations: (locationId: number) => ['material-issue-status', 'locations', locationId] as const,
   locationByCode: (code: string) => ['material-issue-status', 'location-code', code] as const,
+  releaseSetting: (plantId: number) =>
+    ['material-issue-status', 'release-setting', plantId] as const,
+};
+
+export type ReleaseSetting = components['schemas']['MaterialIssueReleaseSetting'];
+export type ReleaseSettingResult = components['schemas']['MaterialIssueReleaseSettingResult'];
+
+/**
+ * 공장 0시 자동 배포 설정(서버 #1357). 서버가 아직 이 경로를 주지 않으면 실패로 끝나고, 화면은
+ * 스위치를 두지 않는다 — 다시 시도하지 않는다.
+ */
+export const useReleaseSetting = (plantId: number | null): UseQueryResult<ReleaseSetting> => {
+  const { client } = useApiClient();
+  return useQuery({
+    queryKey: statusKeys.releaseSetting(plantId ?? 0),
+    enabled: plantId !== null,
+    retry: false,
+    queryFn: () =>
+      runRequest(() =>
+        client.GET('/logistics/material-issue-release-settings', {
+          params: { query: { plantId: plantId ?? 0 } },
+        }),
+      ),
+  });
+};
+
+export interface ReleaseSave {
+  plantId: number;
+  enabled: boolean;
+  start?: 'NOW' | 'TOMORROW';
+  versionNo: number;
+}
+
+/** 0시 자동 배포 켜고 끄기 — `NOW` 면 밀린 대기 요청을 바로 배포하고 그 결과(`release`)를 돌려준다. */
+export const useSaveReleaseSetting = (
+  onSuccess: (saved: ReleaseSettingResult) => void,
+): MasterWriteResult<ReleaseSave> => {
+  const { client } = useApiClient();
+  return useMasterWrite<ReleaseSave, ReleaseSettingResult>({
+    request: ({ plantId, enabled, start, versionNo }, headers) =>
+      client.PUT('/logistics/material-issue-release-settings/plants/{plantId}', {
+        params: {
+          path: { plantId },
+          header: { 'Idempotency-Key': headers['Idempotency-Key'] },
+        },
+        body:
+          enabled && start !== undefined ? { enabled, start, versionNo } : { enabled, versionNo },
+      }),
+    etagPath: null,
+    /* 바로 배포한 요청의 상태가 바뀌므로 목록 · 상세도 다시 받는다. */
+    invalidateKeys: [statusKeys.all],
+    knownFields: [],
+    onSuccess,
+  });
 };
 
 export const usePlants = (): UseQueryResult<Plant[]> => {

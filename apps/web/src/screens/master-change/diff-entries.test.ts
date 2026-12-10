@@ -5,9 +5,12 @@ import { toDiffEntries, toValueKeys } from './diff-entries';
 describe('toValueKeys — 키 합집합과 순서', () => {
   /* 받은 순서가 곧 표시 순서다. 사전순으로 정렬하면 화면이 순서를 부여하는 것이 된다. */
   it('before의 키 순서를 먼저 쓰고 after에만 있는 키를 그 뒤에 붙인다', () => {
-    expect(
-      toValueKeys({ zebra: 1, alpha: 2 }, { alpha: 3, mike: 4, bravo: 5 }),
-    ).toEqual(['zebra', 'alpha', 'mike', 'bravo']);
+    expect(toValueKeys({ zebra: 1, alpha: 2 }, { alpha: 3, mike: 4, bravo: 5 })).toEqual([
+      'zebra',
+      'alpha',
+      'mike',
+      'bravo',
+    ]);
   });
 
   it('한쪽만 있어도 그쪽 키를 그대로 낸다', () => {
@@ -75,7 +78,10 @@ describe('toDiffEntries — 항목별 전후 비교', () => {
   });
 
   it('객체 값은 원문 JSON으로 낸다', () => {
-    const entry = toDiffEntries({ sampleFieldA: { nested: 1 } }, { sampleFieldA: { nested: 2 } })[0];
+    const entry = toDiffEntries(
+      { sampleFieldA: { nested: 1 } },
+      { sampleFieldA: { nested: 2 } },
+    )[0];
 
     expect(entry?.before).toBe('{"nested":1}');
     expect(entry?.after).toBe('{"nested":2}');

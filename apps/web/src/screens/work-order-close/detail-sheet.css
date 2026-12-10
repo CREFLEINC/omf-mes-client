@@ -301,7 +301,12 @@
 }
 
 /* 자재 정산 대조표 — 한 행에 한 줄(사용자 지시 2026-12-10). 자재명은 칸 폭에서 말줄임, 잘리면 힌트. */
-.work-order-close-sheet .wide-table.work-order-final-close-table > table > tbody > tr:not(.work-order-final-close-sub) > td {
+.work-order-close-sheet
+  .wide-table.work-order-final-close-table
+  > table
+  > tbody
+  > tr:not(.work-order-final-close-sub)
+  > td {
   white-space: nowrap;
 }
 

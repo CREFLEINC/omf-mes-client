@@ -236,12 +236,7 @@ export const ResubmitDialog = ({
         </p>
         {lockNote !== undefined && <Note text={lockNote} />}
         <div className="field-cell">
-          <InfoLabel
-            htmlFor={id}
-            label={t.resubmit.reasonLabel}
-            info={t.approvalWhere}
-            required
-          />
+          <InfoLabel htmlFor={id} label={t.resubmit.reasonLabel} info={t.approvalWhere} required />
           <TextArea
             id={id}
             value={reason}
@@ -339,12 +334,11 @@ export const IssuePanel = ({
   const state = issueStateOf(issue, approvalQuery);
   const alreadyReRequested = state === 'rejected' && reRequested === true;
   const isBusy = post.isSaving || resubmit.isSaving;
-  const stateNote =
-    alreadyReRequested
-      ? t.stateNote.reRequested
-      : state === 'notSubmitted' || state === 'waiting' || state === 'rejected' || state === 'other'
-        ? t.stateNote[state]
-        : undefined;
+  const stateNote = alreadyReRequested
+    ? t.stateNote.reRequested
+    : state === 'notSubmitted' || state === 'waiting' || state === 'rejected' || state === 'other'
+      ? t.stateNote[state]
+      : undefined;
   const tokenLock = detail.isPending
     ? t.issue.tokenLoading
     : detail.isError

@@ -119,7 +119,12 @@ export const toShipmentRequestCreateBody = (
   const businessUnitId = readId(input.businessUnitId);
   const requestedShipDate = input.requestedShipDate.trim();
 
-  if (customerId === null || shipToPartnerId === null || businessUnitId === null || requestedShipDate === '') {
+  if (
+    customerId === null ||
+    shipToPartnerId === null ||
+    businessUnitId === null ||
+    requestedShipDate === ''
+  ) {
     return null;
   }
 

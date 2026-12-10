@@ -213,7 +213,12 @@ describe('P-06-03 직접 등록 LOT 라벨', () => {
   });
 
   it('#458 라벨 뒤 수량이 바뀐 LOT 은 LOT 번호 옆에 「수량 변경」을 보인다', async () => {
-    render({ unprinted: [directLot({ lotId: 1, lotNo: 'SYN-DR-M-0001', labelQtyChanged: true }), PRODUCTION] });
+    render({
+      unprinted: [
+        directLot({ lotId: 1, lotNo: 'SYN-DR-M-0001', labelQtyChanged: true }),
+        PRODUCTION,
+      ],
+    });
 
     const row = (await loaded()).closest('tr') as HTMLElement;
     expect(within(row).getByText(t.qtyChanged)).toBeTruthy();

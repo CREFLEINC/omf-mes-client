@@ -82,9 +82,7 @@ describe('WorkOrderCloseCandidateListPane', () => {
     expect(
       within(bodyRows()[0]!).getByRole('button', { name: 'SYN-WO-BRAVO 선택' }),
     ).toHaveTextContent('2026-12-01 08:00');
-    expect(
-      within(bodyRows()[1]!).getByRole('button', { name: 'SYN-WO-ALPHA 선택' }),
-    ).toBeVisible();
+    expect(within(bodyRows()[1]!).getByRole('button', { name: 'SYN-WO-ALPHA 선택' })).toBeVisible();
   });
 
   it('selects only through the W/O button with the stable ID exactly once', async () => {

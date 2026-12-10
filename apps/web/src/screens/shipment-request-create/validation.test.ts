@@ -46,7 +46,12 @@ describe('validateHeader', () => {
     });
 
     expect(Object.keys(errors)).toEqual(
-      expect.arrayContaining(['businessUnitId', 'customerId', 'shipToPartnerId', 'requestedShipDate']),
+      expect.arrayContaining([
+        'businessUnitId',
+        'customerId',
+        'shipToPartnerId',
+        'requestedShipDate',
+      ]),
     );
   });
 
@@ -139,8 +144,6 @@ describe('validateLines', () => {
     expect(errors[lineFieldId(target.key, 'allocatedQty')]).toBeUndefined();
   });
 
-
-
   it('지시서 경유 줄은 요청 수량을 판정하지 않는다 — 읽기 전용이다', () => {
     const target = line({ salesOrderLineId: 1, requestedQty: 'not-a-number' });
     const { errors } = validateLines([target]);
@@ -206,8 +209,18 @@ describe('사업부·출고 창고·나눈 줄 검사(FR-001·003·005)', () => 
   });
 
   it('US1-5 나눈 줄 합이 S/O 잔여 이하면 통과, 넘으면 그 묶음이 막힌다', () => {
-    const origin = draft({ salesOrderLineId: 8601, requestedQty: '100', allocatedQty: '60', salesOrderLineNo: 1 });
-    const split = draft({ salesOrderLineId: 8601, allocatedQty: '40', splitOf: origin.key, salesOrderLineNo: 1 });
+    const origin = draft({
+      salesOrderLineId: 8601,
+      requestedQty: '100',
+      allocatedQty: '60',
+      salesOrderLineNo: 1,
+    });
+    const split = draft({
+      salesOrderLineId: 8601,
+      allocatedQty: '40',
+      splitOf: origin.key,
+      salesOrderLineNo: 1,
+    });
 
     expect(splitGroupsOf([origin, split])).toEqual([
       expect.objectContaining({ originKey: origin.key, remaining: 100, total: 100, isOver: false }),

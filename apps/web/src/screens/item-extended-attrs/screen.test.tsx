@@ -418,9 +418,7 @@ describe('ItemExtendedAttrsScreen — 품목 미선택 (M11)', () => {
   it('우 칸이 「먼저 고르세요」를 낸다', async () => {
     renderScreen([itemListRoute()]);
 
-    expect(
-      await screen.findByText('품목을 선택하세요'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('품목을 선택하세요')).toBeInTheDocument();
   });
 
   /* 식별자는 1부터 매겨진다 — 어떤 자원도 가리키지 않는 값으로 조회하지 않는다. */
@@ -645,9 +643,7 @@ describe('ItemExtendedAttrsScreen — 선택 수명 (M07)', () => {
 
     await user.click(screen.getByRole('checkbox', { name: '미사용 포함' }));
 
-    expect(
-      await screen.findByText('품목을 선택하세요'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('품목을 선택하세요')).toBeInTheDocument();
   });
 });
 

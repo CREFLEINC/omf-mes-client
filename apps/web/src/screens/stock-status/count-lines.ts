@@ -250,11 +250,18 @@ export interface BookBalances {
  * 없으면 0 으로 읽는다). 상한에 걸려 다 받지 못했으면 없는 자리를 0 으로 보이지 않고 그 줄을 넣지 않는다(저장된 장부로 가른다).
  */
 export const toCurrentBooks = (
-  lines: readonly Pick<CountLine, 'inventoryCountLineId' | 'locationId' | 'itemId' | 'lotId' | 'uomId'>[],
+  lines: readonly Pick<
+    CountLine,
+    'inventoryCountLineId' | 'locationId' | 'itemId' | 'lotId' | 'uomId'
+  >[],
   balances: BookBalances,
 ): Map<number, number> => {
-  const keyOf = (locationId: number | null, itemId: number, lotId: number | null, uomId: number): string =>
-    `${String(locationId)}:${String(itemId)}:${String(lotId)}:${String(uomId)}`;
+  const keyOf = (
+    locationId: number | null,
+    itemId: number,
+    lotId: number | null,
+    uomId: number,
+  ): string => `${String(locationId)}:${String(itemId)}:${String(lotId)}:${String(uomId)}`;
   const onHand = new Map<string, number>();
 
   for (const row of balances.items) {
@@ -279,8 +286,13 @@ export const toCurrentBooks = (
  * 고쳐 보내는 줄을 서버가 견줄 장부. 지금 재고를 모르면 `null` — 사유를 필수로도 「차이 없음」으로도 세우지 않고 서버
  * 판정에 맡긴다(사유 칸은 열어 둔다). 어느 쪽으로 짐작해도 서버와 어긋나면 저장이 막힌 채 풀 수 없게 된다.
  */
-export const judgedBookOf = (line: CountLine, currentBooks: CurrentBooks | undefined): number | null =>
-  currentBooks === undefined ? line.systemQty : (currentBooks.get(line.inventoryCountLineId) ?? null);
+export const judgedBookOf = (
+  line: CountLine,
+  currentBooks: CurrentBooks | undefined,
+): number | null =>
+  currentBooks === undefined
+    ? line.systemQty
+    : (currentBooks.get(line.inventoryCountLineId) ?? null);
 
 export interface InputRowsInput {
   lines: readonly CountLine[];
@@ -497,7 +509,11 @@ export const planLocationSave = ({
            * 위치 전체가 막힌다(omf-all-around#405).
            */
           ...(line.varianceReasonCode === null ||
-          isZeroVariance({ isBlind, systemQty: line.systemQty, qty: { kind: 'qty', value: line.countedQty } })
+          isZeroVariance({
+            isBlind,
+            systemQty: line.systemQty,
+            qty: { kind: 'qty', value: line.countedQty },
+          })
             ? {}
             : { varianceReasonCode: line.varianceReasonCode }),
         });
@@ -524,11 +540,9 @@ export const planLocationSave = ({
       ? parseVarianceReason('')
       : parseVarianceReason(reasonCodeOf(drafts, line));
 
-    if (reason.kind === 'invalid') return { kind: 'blocked', reason: t.actionReasons.saveInvalidReason };
-    if (
-      isReasonRequired({ isBlind, systemQty: book, qty }) &&
-      reason.kind !== 'code'
-    ) {
+    if (reason.kind === 'invalid')
+      return { kind: 'blocked', reason: t.actionReasons.saveInvalidReason };
+    if (isReasonRequired({ isBlind, systemQty: book, qty }) && reason.kind !== 'code') {
       return { kind: 'blocked', reason: t.actionReasons.saveNeedsReason(1) };
     }
 

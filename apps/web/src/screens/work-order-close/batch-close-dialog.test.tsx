@@ -4,15 +4,16 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
-import { batchCloseFailureText, isBatchCloseInputComplete, type BatchCloseTarget } from './batch-close';
+import {
+  batchCloseFailureText,
+  isBatchCloseInputComplete,
+  type BatchCloseTarget,
+} from './batch-close';
 import { WorkOrderBatchCloseDialog } from './batch-close-dialog';
 
 const t = messages.workOrderClose.batch;
 
-const target = (
-  workOrderId: number,
-  judgment: BatchCloseTarget['judgment'],
-): BatchCloseTarget => ({
+const target = (workOrderId: number, judgment: BatchCloseTarget['judgment']): BatchCloseTarget => ({
   workOrderId,
   workOrderNo: `SYN-WO-${String(workOrderId)}`,
   judgment,
@@ -33,7 +34,13 @@ const detail = (workOrderId: number, judgment: BatchCloseTarget['judgment']) =>
       workOrderTypeCode: 'NORMAL',
       priorityNo: 1,
       statusCode: 'IN_PROGRESS',
-      progress: { goodQty: 10, defectQty: 0, achievementRate: 1, varianceQty: 0, completionJudgmentCode: judgment },
+      progress: {
+        goodQty: 10,
+        defectQty: 0,
+        achievementRate: 1,
+        varianceQty: 0,
+        completionJudgmentCode: judgment,
+      },
     },
     { headers: { ETag: `"v-${String(workOrderId)}"` } },
   );
@@ -70,7 +77,13 @@ const renderDialog = (
             const working = options.working?.includes(id) === true;
             return jsonResponse({
               items: working
-                ? [{ workSessionId: 1, statusCode: 'RUNNING', startedAt: '2026-12-10T08:00:00+07:00' }]
+                ? [
+                    {
+                      workSessionId: 1,
+                      statusCode: 'RUNNING',
+                      startedAt: '2026-12-10T08:00:00+07:00',
+                    },
+                  ]
                 : [],
               page: { page: 1, size: 20, total: working ? 1 : 0 },
             });
@@ -78,15 +91,19 @@ const renderDialog = (
         },
         {
           match: (request) =>
-            request.method === 'GET' && /\/production\/work-orders\/\d+$/.test(new URL(request.url).pathname),
+            request.method === 'GET' &&
+            /\/production\/work-orders\/\d+$/.test(new URL(request.url).pathname),
           respond: (request) => {
             const id = Number(new URL(request.url).pathname.split('/').pop());
-            const judgment = options.serverJudgment?.[id] ?? targets.find((row) => row.workOrderId === id)!.judgment;
+            const judgment =
+              options.serverJudgment?.[id] ??
+              targets.find((row) => row.workOrderId === id)!.judgment;
             return detail(id, judgment);
           },
         },
         {
-          match: (request) => request.method === 'POST' && new URL(request.url).pathname.endsWith(':close'),
+          match: (request) =>
+            request.method === 'POST' && new URL(request.url).pathname.endsWith(':close'),
           respond: async (request) => {
             const id = Number(/work-orders\/(\d+):close/.exec(new URL(request.url).pathname)![1]);
             sent.push({
@@ -109,12 +126,23 @@ const renderDialog = (
 
 describe('일괄 마감 모델', () => {
   it('미달 초과가 있으면 사유, 미달이 있으면 잔량 처리가 있어야 한다', () => {
-    expect(isBatchCloseInputComplete([target(1, 'NORMAL')], { reasonCode: '', remainder: null })).toBe(true);
-    expect(isBatchCloseInputComplete([target(1, 'OVER')], { reasonCode: '', remainder: null })).toBe(false);
-    expect(isBatchCloseInputComplete([target(1, 'OVER')], { reasonCode: 'R1', remainder: null })).toBe(true);
-    expect(isBatchCloseInputComplete([target(1, 'UNDER')], { reasonCode: 'R1', remainder: null })).toBe(false);
     expect(
-      isBatchCloseInputComplete([target(1, 'UNDER')], { reasonCode: 'R1', remainder: 'CARRY_OVER' }),
+      isBatchCloseInputComplete([target(1, 'NORMAL')], { reasonCode: '', remainder: null }),
+    ).toBe(true);
+    expect(
+      isBatchCloseInputComplete([target(1, 'OVER')], { reasonCode: '', remainder: null }),
+    ).toBe(false);
+    expect(
+      isBatchCloseInputComplete([target(1, 'OVER')], { reasonCode: 'R1', remainder: null }),
+    ).toBe(true);
+    expect(
+      isBatchCloseInputComplete([target(1, 'UNDER')], { reasonCode: 'R1', remainder: null }),
+    ).toBe(false);
+    expect(
+      isBatchCloseInputComplete([target(1, 'UNDER')], {
+        reasonCode: 'R1',
+        remainder: 'CARRY_OVER',
+      }),
     ).toBe(true);
   });
 
@@ -123,7 +151,9 @@ describe('일괄 마감 모델', () => {
     expect(batchCloseFailureText({ kind: 'conflict', cause: 'USER', message: '' } as never)).toBe(
       t.failed.conflict,
     );
-    expect(batchCloseFailureText({ kind: 'http', status: 500, message: '서버 문구' })).toBe('서버 문구');
+    expect(batchCloseFailureText({ kind: 'http', status: 500, message: '서버 문구' })).toBe(
+      '서버 문구',
+    );
     expect(batchCloseFailureText({ kind: 'http', status: 500 })).toBe(t.failed.other);
   });
 });
@@ -165,7 +195,11 @@ describe('WorkOrderBatchCloseDialog', () => {
     await user.click(within(dialog).getByRole('combobox'));
     await user.click(await screen.findByRole('option', { name: '설비 고장' }));
     expect(confirm).toBeDisabled();
-    await user.click(within(dialog).getByRole('radio', { name: messages.workOrderClose.input.remainder.WRITE_OFF }));
+    await user.click(
+      within(dialog).getByRole('radio', {
+        name: messages.workOrderClose.input.remainder.WRITE_OFF,
+      }),
+    );
     expect(confirm).toBeEnabled();
     await user.click(confirm);
 

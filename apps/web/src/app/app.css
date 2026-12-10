@@ -15713,6 +15713,46 @@ dialog.layout-editor-dialog {
   white-space: nowrap;
 }
 
+/*
+ * 조회 상자 오른쪽 끝 「0시 자동 배포」 — 공장 단위 값(사용자 결정 2026-12-10). 자동 보충 설정 탭의 공장 기본 시각처럼
+ * 세로 선으로 조회 칸과 가른다. 이름은 위, 스위치 · 칩 · 바꾼 때는 아래 한 줄.
+ */
+.material-issue-release {
+  display: grid;
+  gap: var(--space-1);
+  flex: 0 0 auto;
+  padding-inline-start: var(--space-3);
+  border-inline-start: 1px solid var(--outline-variant);
+}
+
+.material-issue-release-value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  white-space: nowrap;
+}
+
+.material-issue-release-start {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
+.material-issue-release-start > .field-label {
+  margin: 0;
+  font-weight: 500;
+}
+
+.material-issue-release-option {
+  display: grid;
+  gap: 2px;
+}
+
+.material-issue-release-note {
+  white-space: normal;
+}
+
 /* 「조건 더보기」에 접힌 칸에 걸린 조건 칩(C-6) — 조건 줄 사이 간격(grid gap)만 둔다. */
 .material-issue-status-filters > .filter-more-chips {
   margin: 0;
@@ -53069,6 +53109,36 @@ tr.row-drag-drop-after > td {
   display: inline-flex;
   gap: var(--space-2);
   margin-inline-start: auto;
+}
+
+/* 「자동 보충」 — 목록 열과 머리 표 칸의 켜짐 · 꺼짐 뒤 칩(내일부터 · 서버에서 꺼짐). 한 줄로. */
+.replenishment-auto-text {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.replenishment-auto-detail .replenishment-head-control > .field-note {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+/* 켜기 확인 창의 두 가지 — 고르는 말 아래 설명 한 줄. */
+.replenishment-auto-start {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
+.replenishment-auto-start > .field-label {
+  margin: 0;
+  font-weight: 500;
+}
+
+.replenishment-auto-option {
+  display: grid;
+  gap: 2px;
 }
 
 .replenishment-section {

@@ -1,13 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
-import {
-  PuButton,
-  PuChip,
-  PuCount,
-  PuNote,
-  PuRemoveButton,
-} from '../../patterns/pop-uniform';
+import { PuButton, PuChip, PuCount, PuNote, PuRemoveButton } from '../../patterns/pop-uniform';
 import { WorkerNoDialog } from '../../patterns/worker-no-dialog';
 
 const t = messages.workStart.coWorkers;

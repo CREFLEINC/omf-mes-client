@@ -120,7 +120,12 @@ describe('planLocationSave — 위치 하나 저장 본문', () => {
 
 describe('inputBlockReason · editedLocationIds', () => {
   it('고친 줄이 없으면 저장을 막고 그 사유를 말한다', () => {
-    const rows = toInputRows({ lines: [line()], drafts: {}, isBlind: false, lockedLineIds: new Set() });
+    const rows = toInputRows({
+      lines: [line()],
+      drafts: {},
+      isBlind: false,
+      lockedLineIds: new Set(),
+    });
 
     expect(inputBlockReason(rows, false)).toBe(t.actionReasons.saveNothingEdited);
   });
@@ -225,7 +230,10 @@ describe('toInputRows — 실물 수량 자릿수(QA C4 · A2)', () => {
 
   it('끝의 0은 자릿수로 세지 않는다 — 1.0 EA · 1.50 KG(소수 1자리)는 통과한다', () => {
     expect(rowOf('1.0')?.qty).toEqual({ kind: 'qty', value: 1 });
-    expect(rowOf('1.50', () => ({ code: 'KG', scale: 1 }))?.qty).toEqual({ kind: 'qty', value: 1.5 });
+    expect(rowOf('1.50', () => ({ code: 'KG', scale: 1 }))?.qty).toEqual({
+      kind: 'qty',
+      value: 1.5,
+    });
   });
 
   it('단위를 모르면 서버 상한(소수 6자리)으로 본다', () => {
@@ -253,7 +261,9 @@ describe('hasForeignChange — 남의 변경 판정(QA B3 · PR #1881 리뷰)', 
   const starts = { 1: { counted: false, countedQty: 0, varianceReasonCode: null } };
 
   it('내가 고친 줄의 서버 값이 고치기 시작할 때와 같으면 남의 변경이 아니다(남의 줄만 바뀜)', () => {
-    expect(hasForeignChange(starts, [mine, { ...other, counted: true, countedQty: 5 }], [1])).toBe(false);
+    expect(hasForeignChange(starts, [mine, { ...other, counted: true, countedQty: 5 }], [1])).toBe(
+      false,
+    );
   });
 
   it('셌음 · 수량 · 사유 중 하나라도 바뀌었거나 줄이 사라졌거나 시작 값을 모르면 남의 변경이다', () => {
@@ -265,7 +275,12 @@ describe('hasForeignChange — 남의 변경 판정(QA B3 · PR #1881 리뷰)', 
 });
 
 describe('patchLineDraft — 한쪽만 고쳐도 저장된 다른 값이 남는다(사용자 보고 · omf-all-around#405)', () => {
-  const counted = line({ counted: true, countedQty: 8, varianceQty: -2, varianceReasonCode: 'MISPLACED' });
+  const counted = line({
+    counted: true,
+    countedQty: 8,
+    varianceQty: -2,
+    varianceReasonCode: 'MISPLACED',
+  });
   const rowsOf = (drafts: Parameters<typeof toInputRows>[0]['drafts']) =>
     toInputRows({ lines: [counted], drafts, isBlind: false, lockedLineIds: new Set() });
 
@@ -281,7 +296,13 @@ describe('patchLineDraft — 한쪽만 고쳐도 저장된 다른 값이 남는�
 
     expect(row?.qtyText).toBe('8');
     expect(row?.reasonCode).toBe('DAMAGED');
-    const plan = planLocationSave({ locationId: 70, set: setOf([counted]), drafts, isBlind: false, now: NOW });
+    const plan = planLocationSave({
+      locationId: 70,
+      set: setOf([counted]),
+      drafts,
+      isBlind: false,
+      now: NOW,
+    });
     expect(plan.kind === 'ready' && plan.body.lines[0]?.countedQty).toBe(8);
   });
 
@@ -317,8 +338,11 @@ describe('toInputRows — 단위 코드(omf-all-around#405)', () => {
 });
 
 describe('차이 없는 줄의 사유(사용자 보고 · omf-all-around#405)', () => {
-  const plan = (lines: CountLine[], drafts: Parameters<typeof planLocationSave>[0]['drafts'], isBlind = false) =>
-    planLocationSave({ locationId: 70, set: setOf(lines), drafts, isBlind, now: NOW });
+  const plan = (
+    lines: CountLine[],
+    drafts: Parameters<typeof planLocationSave>[0]['drafts'],
+    isBlind = false,
+  ) => planLocationSave({ locationId: 70, set: setOf(lines), drafts, isBlind, now: NOW });
   const bodyLine = (result: ReturnType<typeof plan>) =>
     result.kind === 'ready' ? result.body.lines[0] : undefined;
 
@@ -334,24 +358,41 @@ describe('차이 없는 줄의 사유(사용자 보고 · omf-all-around#405)', 
   });
 
   it('차이 없는 줄에 사유가 저장돼 있으면 다시 저장할 때 빼고 보낸다', () => {
-    const stored = line({ inventoryCountLineId: 1, systemQty: 490, counted: true, countedQty: 490, varianceQty: 0, varianceReasonCode: 'MISPLACED', countedAt: '2026-12-03T09:00:00.000Z' });
+    const stored = line({
+      inventoryCountLineId: 1,
+      systemQty: 490,
+      counted: true,
+      countedQty: 490,
+      varianceQty: 0,
+      varianceReasonCode: 'MISPLACED',
+      countedAt: '2026-12-03T09:00:00.000Z',
+    });
     const other = line({ inventoryCountLineId: 2, lotId: 901 });
     const drafts = patchLineDraft({}, other, { countedQty: '10' });
 
     const result = plan([stored, other], drafts);
-    expect(result.kind === 'ready' && result.body.lines.find((l) => l.inventoryCountLineId === 1)).not.toHaveProperty(
-      'varianceReasonCode',
-    );
+    expect(
+      result.kind === 'ready' && result.body.lines.find((l) => l.inventoryCountLineId === 1),
+    ).not.toHaveProperty('varianceReasonCode');
   });
 
   it('차이가 있는 줄의 저장된 사유는 그대로 보낸다', () => {
-    const stored = line({ inventoryCountLineId: 1, systemQty: 490, counted: true, countedQty: 480, varianceQty: -10, varianceReasonCode: 'MISPLACED', countedAt: '2026-12-03T09:00:00.000Z' });
+    const stored = line({
+      inventoryCountLineId: 1,
+      systemQty: 490,
+      counted: true,
+      countedQty: 480,
+      varianceQty: -10,
+      varianceReasonCode: 'MISPLACED',
+      countedAt: '2026-12-03T09:00:00.000Z',
+    });
     const other = line({ inventoryCountLineId: 2, lotId: 901 });
 
     const result = plan([stored, other], patchLineDraft({}, other, { countedQty: '10' }));
-    expect(result.kind === 'ready' && result.body.lines.find((l) => l.inventoryCountLineId === 1)?.varianceReasonCode).toBe(
-      'MISPLACED',
-    );
+    expect(
+      result.kind === 'ready' &&
+        result.body.lines.find((l) => l.inventoryCountLineId === 1)?.varianceReasonCode,
+    ).toBe('MISPLACED');
   });
 
   it('블라인드는 장부를 몰라 가를 수 없다 — 고른 사유를 보낸다', () => {
@@ -363,8 +404,16 @@ describe('차이 없는 줄의 사유(사용자 보고 · omf-all-around#405)', 
 
   it('표 줄은 차이가 없으면 사유가 필요 없고 고른 사유도 비워 보인다', () => {
     const uncounted = line({ systemQty: 490 });
-    const drafts = patchLineDraft({}, uncounted, { countedQty: '490', varianceReason: 'MISPLACED' });
-    const [row] = toInputRows({ lines: [uncounted], drafts, isBlind: false, lockedLineIds: new Set() });
+    const drafts = patchLineDraft({}, uncounted, {
+      countedQty: '490',
+      varianceReason: 'MISPLACED',
+    });
+    const [row] = toInputRows({
+      lines: [uncounted],
+      drafts,
+      isBlind: false,
+      lockedLineIds: new Set(),
+    });
 
     expect(row?.isReasonNotNeeded).toBe(true);
     expect(row?.reasonCode).toBe('');
@@ -374,13 +423,21 @@ describe('차이 없는 줄의 사유(사용자 보고 · omf-all-around#405)', 
 
 describe('liveVarianceOf — 입력한 대로 계산하는 차이(omf-all-around#405)', () => {
   it('입력 − 장부, 소수 찌꺼기는 반올림', () => {
-    expect(liveVarianceOf({ isBlind: false, systemQty: 0.1, qty: { kind: 'qty', value: 0.3 } })).toBe(0.2);
-    expect(liveVarianceOf({ isBlind: false, systemQty: 490, qty: { kind: 'qty', value: 49 } })).toBe(-441);
+    expect(
+      liveVarianceOf({ isBlind: false, systemQty: 0.1, qty: { kind: 'qty', value: 0.3 } }),
+    ).toBe(0.2);
+    expect(
+      liveVarianceOf({ isBlind: false, systemQty: 490, qty: { kind: 'qty', value: 49 } }),
+    ).toBe(-441);
   });
 
   it('블라인드 · 장부 없음 · 빈칸 · 잘못된 값이면 없다', () => {
-    expect(liveVarianceOf({ isBlind: true, systemQty: 490, qty: { kind: 'qty', value: 49 } })).toBeNull();
-    expect(liveVarianceOf({ isBlind: false, systemQty: null, qty: { kind: 'qty', value: 49 } })).toBeNull();
+    expect(
+      liveVarianceOf({ isBlind: true, systemQty: 490, qty: { kind: 'qty', value: 49 } }),
+    ).toBeNull();
+    expect(
+      liveVarianceOf({ isBlind: false, systemQty: null, qty: { kind: 'qty', value: 49 } }),
+    ).toBeNull();
     expect(liveVarianceOf({ isBlind: false, systemQty: 490, qty: { kind: 'empty' } })).toBeNull();
   });
 });
@@ -394,25 +451,47 @@ describe('장부와 같은 수량도 저장한다(사용자 보고 · omf-all-ar
     const drafts = patchLineDraft({}, uncounted, { countedQty: '500' });
 
     expect(inputBlockReason(rowsOf([uncounted], drafts), false)).toBeNull();
-    const plan = planLocationSave({ locationId: 70, set: setOf([uncounted]), drafts, isBlind: false, now: NOW });
+    const plan = planLocationSave({
+      locationId: 70,
+      set: setOf([uncounted]),
+      drafts,
+      isBlind: false,
+      now: NOW,
+    });
     expect(plan.kind === 'ready' && plan.body.lines[0]?.countedQty).toBe(500);
   });
 
   it('센 줄에 같은 수량을 다시 넣으면 저장할 수 있다 — 새 계수 시각으로', () => {
-    const counted = line({ systemQty: 500, counted: true, countedQty: 500, varianceQty: 0, countedAt: '2026-12-03T09:00:00.000Z' });
+    const counted = line({
+      systemQty: 500,
+      counted: true,
+      countedQty: 500,
+      varianceQty: 0,
+      countedAt: '2026-12-03T09:00:00.000Z',
+    });
     const drafts = patchLineDraft({}, counted, { countedQty: '500' });
 
     expect(inputBlockReason(rowsOf([counted], drafts), false)).toBeNull();
-    const plan = planLocationSave({ locationId: 70, set: setOf([counted]), drafts, isBlind: false, now: NOW });
+    const plan = planLocationSave({
+      locationId: 70,
+      set: setOf([counted]),
+      drafts,
+      isBlind: false,
+      now: NOW,
+    });
     expect(plan.kind === 'ready' && plan.savedLineIds).toEqual([counted.inventoryCountLineId]);
-    expect(plan.kind === 'ready' && plan.body.lines[0]?.countedAt).not.toBe('2026-12-03T09:00:00.000Z');
+    expect(plan.kind === 'ready' && plan.body.lines[0]?.countedAt).not.toBe(
+      '2026-12-03T09:00:00.000Z',
+    );
   });
 
   it('손대지 않은 줄은 저장할 것이 아니다 · 같은 값은 버리기 확인을 띄우지 않는다', () => {
     const counted = line({ systemQty: 500, counted: true, countedQty: 500, varianceQty: 0 });
 
     expect(inputBlockReason(rowsOf([counted], {}), false)).not.toBeNull();
-    expect(hasEditedLine(patchLineDraft({}, counted, { countedQty: '500' }), [counted])).toBe(false);
+    expect(hasEditedLine(patchLineDraft({}, counted, { countedQty: '500' }), [counted])).toBe(
+      false,
+    );
   });
 });
 
@@ -440,7 +519,9 @@ describe('고쳐 보내는 줄은 서버처럼 지금 재고를 장부로 가른
     });
 
     expect(plan.kind).toBe('ready');
-    expect(plan.kind === 'ready' ? plan.body.lines[0] : null).not.toHaveProperty('varianceReasonCode');
+    expect(plan.kind === 'ready' ? plan.body.lines[0] : null).not.toHaveProperty(
+      'varianceReasonCode',
+    );
     const [row] = toInputRows({
       lines: [posted],
       drafts: recount('8'),
@@ -448,7 +529,12 @@ describe('고쳐 보내는 줄은 서버처럼 지금 재고를 장부로 가른
       lockedLineIds: new Set(),
       currentBooks: new Map([[1, 8]]),
     });
-    expect(row).toMatchObject({ book: 8, liveVariance: 0, isReasonNotNeeded: true, isReasonRequired: false });
+    expect(row).toMatchObject({
+      book: 8,
+      liveVariance: 0,
+      isReasonNotNeeded: true,
+      isReasonRequired: false,
+    });
   });
 
   it('저장된 장부와 같아도 지금 재고와 다르면 사유를 요구한다', () => {
@@ -483,10 +569,20 @@ describe('고쳐 보내는 줄은 서버처럼 지금 재고를 장부로 가른
   it('지금 재고를 모르면(읽는 중 · 상한) 사유를 막지도 지우지도 않고 서버 판정에 맡긴다', () => {
     const unknown = new Map<number, number>();
     const withReason = planLocationSave({
-      locationId: 70, set: setOf([posted]), drafts: recount('8'), isBlind: false, now: NOW, currentBooks: unknown,
+      locationId: 70,
+      set: setOf([posted]),
+      drafts: recount('8'),
+      isBlind: false,
+      now: NOW,
+      currentBooks: unknown,
     });
     const withoutReason = planLocationSave({
-      locationId: 70, set: setOf([posted]), drafts: recount('7', ''), isBlind: false, now: NOW, currentBooks: unknown,
+      locationId: 70,
+      set: setOf([posted]),
+      drafts: recount('7', ''),
+      isBlind: false,
+      now: NOW,
+      currentBooks: unknown,
     });
 
     expect(withReason.kind === 'ready' ? withReason.body.lines[0] : null).toMatchObject({

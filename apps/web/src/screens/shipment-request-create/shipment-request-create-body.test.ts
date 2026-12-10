@@ -154,7 +154,15 @@ describe('toShipmentRequestCreateBody — 피처 012', () => {
       ...baseInput,
       mode: 'standalone',
       salesOrderId: null,
-      lines: [line({ itemId: '8301', requestedQty: '10', allocatedQty: '10', uomId: '8401', warehouseId: '9102' })],
+      lines: [
+        line({
+          itemId: '8301',
+          requestedQty: '10',
+          allocatedQty: '10',
+          uomId: '8401',
+          warehouseId: '9102',
+        }),
+      ],
     });
 
     expect(body?.businessUnitId).toBe(7001);
@@ -181,7 +189,13 @@ describe('toShipmentRequestCreateBody — 피처 012', () => {
       salesOrderId: null,
       lines: [
         line({ itemId: '8301', requestedQty: '10', allocatedQty: '10', uomId: '8401' }),
-        line({ itemId: '8302', requestedQty: '5', allocatedQty: '5', uomId: '8401', warehouseId: '' }),
+        line({
+          itemId: '8302',
+          requestedQty: '5',
+          allocatedQty: '5',
+          uomId: '8401',
+          warehouseId: '',
+        }),
       ],
     });
 
@@ -214,8 +228,18 @@ describe('toShipmentRequestCreateBody — 피처 012', () => {
     });
 
     expect(body?.lines).toEqual([
-      expect.objectContaining({ salesOrderLineId: 8601, requestedQty: 60, allocatedQty: 60, warehouseId: 9101 }),
-      expect.objectContaining({ salesOrderLineId: 8601, requestedQty: 40, allocatedQty: 40, warehouseId: 9102 }),
+      expect.objectContaining({
+        salesOrderLineId: 8601,
+        requestedQty: 60,
+        allocatedQty: 60,
+        warehouseId: 9101,
+      }),
+      expect.objectContaining({
+        salesOrderLineId: 8601,
+        requestedQty: 40,
+        allocatedQty: 40,
+        warehouseId: 9102,
+      }),
     ]);
   });
 

@@ -64,6 +64,11 @@ type DialogState = 'date' | 'holiday' | 'cancel' | null;
 
 export interface DetailPanelProps {
   requestId: number;
+  /**
+   * 0시 자동 배포가 이 공장에 듣지 않을 때의 안내(꺼짐 · 서버에서 꺼짐 · 내일부터). 「대기」 요청 상세에만 「배포」 줄로
+   * 보인다(사용자 결정 2026-12-10). 없으면 줄을 두지 않는다.
+   */
+  releaseNote?: string | null;
 }
 
 /**
@@ -80,7 +85,7 @@ const EVENT_TONE: Partial<Record<string, 'info' | 'error' | 'idle'>> = {
   CANCELLED: 'error',
 };
 
-export const DetailPanel = ({ requestId }: DetailPanelProps) => {
+export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps) => {
   const toast = useToast();
   const queryClient = useQueryClient();
   const titleId = useId();
@@ -491,6 +496,16 @@ export const DetailPanel = ({ requestId }: DetailPanelProps) => {
                   request.destinationLabel
                 ),
             },
+            ...(request.displayStatus === 'WAITING' && releaseNote !== null
+              ? [
+                  {
+                    key: 'release',
+                    label: t.autoRelease.rowLabel,
+                    size: 'row' as const,
+                    value: <span className="material-issue-release-note">{releaseNote}</span>,
+                  },
+                ]
+              : []),
           ]}
         />
 

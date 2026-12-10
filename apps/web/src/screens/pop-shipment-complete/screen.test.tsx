@@ -784,8 +784,20 @@ describe('PopShipmentCompleteScreen (P-04-07)', () => {
 /* ── 피처 012 — 사업부 범위 · 줄 출고 창고 · 창고별 출고 전표(US3 · US5-4 · quickstart Q9~Q11) ──────── */
 
 describe('P-04-07 — 피처 012 사업부 · 출고 창고', () => {
-  const WH_A = { warehouseId: 11, warehouseCode: 'WH-FG-A', warehouseName: '완제품 창고 A', plantId: 1, plantName: '1공장' };
-  const WH_B = { warehouseId: 12, warehouseCode: 'WH-FG-B', warehouseName: '완제품 창고 B', plantId: 2, plantName: '2공장' };
+  const WH_A = {
+    warehouseId: 11,
+    warehouseCode: 'WH-FG-A',
+    warehouseName: '완제품 창고 A',
+    plantId: 1,
+    plantName: '1공장',
+  };
+  const WH_B = {
+    warehouseId: 12,
+    warehouseCode: 'WH-FG-B',
+    warehouseName: '완제품 창고 B',
+    plantId: 2,
+    plantName: '2공장',
+  };
 
   /** 사업부 X · 줄1 = 창고 A(1공장) · 줄2 = 창고 B(2공장). */
   const scoped = (base: Completion = completion()): Completion =>
@@ -819,7 +831,9 @@ describe('P-04-07 — 피처 012 사업부 · 출고 창고', () => {
 
     expect(await screen.findByText('사업부 X')).toBeInTheDocument();
     const lines = screen.getByRole('table', { name: t.lines.caption });
-    expect(within(lines).getByRole('columnheader', { name: t.bu012.warehouseColumn })).toBeInTheDocument();
+    expect(
+      within(lines).getByRole('columnheader', { name: t.bu012.warehouseColumn }),
+    ).toBeInTheDocument();
     expect(within(lines).getByText('완제품 창고 B (2공장)')).toBeInTheDocument();
     expect(screen.getByText(t.bu012.warehouseLines('2공장', '2'))).toBeInTheDocument();
     /* FR-025 — 완료 전 화면에 ERP 송신 여부를 보이지 않는다. */
@@ -834,7 +848,10 @@ describe('P-04-07 — 피처 012 사업부 · 출고 창고', () => {
 
     expect(await screen.findByText(t.head.blocked)).toBeInTheDocument();
     expect(
-      screen.getByText(t.bu012.pickingShortLine(2, 'FG-B200', '완제품 창고 B (2공장)', '0 EA', '50 EA'), { exact: false }),
+      screen.getByText(
+        t.bu012.pickingShortLine(2, 'FG-B200', '완제품 창고 B (2공장)', '0 EA', '50 EA'),
+        { exact: false },
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText(t.bu012.pickingShortHint)).toBeInTheDocument();
     expect(completeButton()).toBeDisabled();
@@ -848,8 +865,20 @@ describe('P-04-07 — 피처 012 사업부 · 출고 창고', () => {
         jsonResponse({
           ...completionResult(),
           goodsIssues: [
-            { goodsIssueNo: 'GI-261120-0011', warehouseId: 11, warehouseName: '완제품 창고 A', plantId: 1, plantName: '1공장' },
-            { goodsIssueNo: 'GI-261120-0012', warehouseId: 12, warehouseName: '완제품 창고 B', plantId: 2, plantName: '2공장' },
+            {
+              goodsIssueNo: 'GI-261120-0011',
+              warehouseId: 11,
+              warehouseName: '완제품 창고 A',
+              plantId: 1,
+              plantName: '1공장',
+            },
+            {
+              goodsIssueNo: 'GI-261120-0012',
+              warehouseId: 12,
+              warehouseName: '완제품 창고 B',
+              plantId: 2,
+              plantName: '2공장',
+            },
           ],
         }),
       ],
@@ -859,8 +888,12 @@ describe('P-04-07 — 피처 012 사업부 · 출고 창고', () => {
     await user.click(await screen.findByRole('button', { name: t.bar.complete }));
 
     expect(await screen.findByText(t.result.title)).toBeInTheDocument();
-    expect(screen.getByText(t.bu012.goodsIssue('GI-261120-0011', '완제품 창고 A', '1공장'))).toBeInTheDocument();
-    expect(screen.getByText(t.bu012.goodsIssue('GI-261120-0012', '완제품 창고 B', '2공장'))).toBeInTheDocument();
+    expect(
+      screen.getByText(t.bu012.goodsIssue('GI-261120-0011', '완제품 창고 A', '1공장')),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(t.bu012.goodsIssue('GI-261120-0012', '완제품 창고 B', '2공장')),
+    ).toBeInTheDocument();
     /* 완료 결과의 상시 안내 줄은 POP 통일(#1731)에서 걷혔다 — 지운 화면(W-04-12)을 가리키는 글이 없어야 한다. */
     expect(screen.queryByText(/출하 내역/)).toBeNull();
     expect(screen.queryByText(/W-04-12/)).toBeNull();

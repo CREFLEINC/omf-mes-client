@@ -36,7 +36,9 @@ export const defaultPeriod = (now: Date = new Date()): PeriodInput => ({
 
 /** 주소에 시작일이 없으면(처음 들어옴 · 초기화) 시작일을 오늘로 본다. */
 export const readPeriodOrDefault = (params: URLSearchParams): PeriodInput =>
-  params.has('shipDateFrom') ? readPeriod(params) : { ...readPeriod(params), from: defaultPeriod().from };
+  params.has('shipDateFrom')
+    ? readPeriod(params)
+    : { ...readPeriod(params), from: defaultPeriod().from };
 
 /** 서버로 보내는 값. `shipDateFrom`은 항상 채워진다 — 비어 있으면 애초에 조회하지 않는다. */
 export interface PeriodQuery {

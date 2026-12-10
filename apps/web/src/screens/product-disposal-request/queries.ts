@@ -517,11 +517,7 @@ export const mergeIssues = (lists: readonly (readonly IssueRow[])[]): IssueRow[]
   for (const list of lists) for (const row of list) byId.set(row.goodsIssueId, row);
 
   return [...byId.values()].sort((a, b) =>
-    a.issuedAt === b.issuedAt
-      ? b.goodsIssueId - a.goodsIssueId
-      : a.issuedAt < b.issuedAt
-        ? 1
-        : -1,
+    a.issuedAt === b.issuedAt ? b.goodsIssueId - a.goodsIssueId : a.issuedAt < b.issuedAt ? 1 : -1,
   );
 };
 

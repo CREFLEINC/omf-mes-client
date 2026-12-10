@@ -195,7 +195,9 @@ describe('describeReturnSelection — 「보낼 수 있는가」 판정이 한 �
   });
 
   it('세 사유의 문구가 서로 다르다', () => {
-    expect(new Set([t.reasons.selectNone, t.reasons.selectQtyMissing, t.reasons.selectQtyInvalid]).size).toBe(3);
+    expect(
+      new Set([t.reasons.selectNone, t.reasons.selectQtyMissing, t.reasons.selectQtyInvalid]).size,
+    ).toBe(3);
   });
 
   /**

@@ -290,10 +290,9 @@ describe('useOnHandBalances', () => {
    */
   it('품목마다 한 번 부르고 조건 넷을 싣는다', async () => {
     const { fetch, urls } = recording([balancesRoute()]);
-    const { result } = renderHookWithProviders(
-      () => useOnHandBalances(9701, [9301, 9301, 9302]),
-      { fetch },
-    );
+    const { result } = renderHookWithProviders(() => useOnHandBalances(9701, [9301, 9301, 9302]), {
+      fetch,
+    });
 
     await waitFor(() => {
       expect(result.current.items).toHaveLength(2);

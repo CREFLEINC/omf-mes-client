@@ -32,14 +32,35 @@ const LOC = 9701;
 const LINE = { pending: 9401, approved: 9402, posted: 9403, rejected: 9404, draft: 9405 } as const;
 /** 조정 번호 — 줄 번호와 같은 순서. */
 const ADJUSTMENTS = [
-  { id: 801, line: LINE.pending, statusCode: 'REGISTERED', approvalRequestId: 701, approval: 'PENDING' },
-  { id: 802, line: LINE.approved, statusCode: 'REGISTERED', approvalRequestId: 702, approval: 'APPROVED' },
+  {
+    id: 801,
+    line: LINE.pending,
+    statusCode: 'REGISTERED',
+    approvalRequestId: 701,
+    approval: 'PENDING',
+  },
+  {
+    id: 802,
+    line: LINE.approved,
+    statusCode: 'REGISTERED',
+    approvalRequestId: 702,
+    approval: 'APPROVED',
+  },
   { id: 803, line: LINE.posted, statusCode: 'POSTED', approvalRequestId: null, approval: null },
-  { id: 804, line: LINE.rejected, statusCode: 'REGISTERED', approvalRequestId: 704, approval: 'REJECTED' },
+  {
+    id: 804,
+    line: LINE.rejected,
+    statusCode: 'REGISTERED',
+    approvalRequestId: 704,
+    approval: 'REJECTED',
+  },
   { id: 805, line: LINE.draft, statusCode: 'REGISTERED', approvalRequestId: null, approval: null },
 ] as const;
 
-const listBody = (items: unknown[]) => ({ items, page: { page: 1, size: 200, total: items.length } });
+const listBody = (items: unknown[]) => ({
+  items,
+  page: { page: 1, size: 200, total: items.length },
+});
 const pathOf = (request: Request): string => new URL(request.url).pathname;
 
 interface Server {
@@ -103,7 +124,9 @@ type SentLine = {
  */
 const serverReasonErrors = (server: Server, sent: SentLine[]) =>
   sent.flatMap((line, index) => {
-    const stored = linesOf(server).find((entry) => entry.inventoryCountLineId === line.inventoryCountLineId);
+    const stored = linesOf(server).find(
+      (entry) => entry.inventoryCountLineId === line.inventoryCountLineId,
+    );
     const unchanged =
       stored?.counted === true &&
       stored.countedQty === line.countedQty &&
@@ -111,8 +134,10 @@ const serverReasonErrors = (server: Server, sent: SentLine[]) =>
     const book = unchanged ? (stored.systemQty ?? 0) : stockOf(server, line.lotId);
     const field = `lines.${String(index)}.varianceReasonCode`;
 
-    if (line.countedQty !== book && line.varianceReasonCode === undefined) return [{ field, code: 'REQUIRED' }];
-    if (line.countedQty === book && line.varianceReasonCode !== undefined) return [{ field, code: 'INVALID' }];
+    if (line.countedQty !== book && line.varianceReasonCode === undefined)
+      return [{ field, code: 'REQUIRED' }];
+    if (line.countedQty === book && line.varianceReasonCode !== undefined)
+      return [{ field, code: 'INVALID' }];
 
     return [];
   });
@@ -215,30 +240,49 @@ const routesOf = (server: Server): StubRoute[] => [
         ? jsonResponse({
             items:
               new URL(request.url).searchParams.get('page') === '1'
-                ? [{ groupBy: 'LOCATION', warehouseId: 9101, locationId: LOC, itemId: ITEM, lotId: 9999,
-                    ownershipTypeCode: 'OWN', onHandQty: 1, reservedQty: 0, pickedQty: 0, blockedQty: 0,
-                    availableQty: 1, uomId: 9501 }]
+                ? [
+                    {
+                      groupBy: 'LOCATION',
+                      warehouseId: 9101,
+                      locationId: LOC,
+                      itemId: ITEM,
+                      lotId: 9999,
+                      ownershipTypeCode: 'OWN',
+                      onHandQty: 1,
+                      reservedQty: 0,
+                      pickedQty: 0,
+                      blockedQty: 0,
+                      availableQty: 1,
+                      uomId: 9501,
+                    },
+                  ]
                 : [],
-            page: { page: Number(new URL(request.url).searchParams.get('page')), size: 200, total: 6000 },
+            page: {
+              page: Number(new URL(request.url).searchParams.get('page')),
+              size: 200,
+              total: 6000,
+            },
           })
         : jsonResponse(
-        listBody(
-          (server.postedStock === undefined ? [6, 3] : [server.postedStock]).map((onHandQty) => ({
-            groupBy: 'LOCATION',
-            warehouseId: 9101,
-            locationId: LOC,
-            itemId: ITEM,
-            lotId: 9602,
-            ownershipTypeCode: 'OWN',
-            onHandQty,
-            reservedQty: 0,
-            pickedQty: 0,
-            blockedQty: 0,
-            availableQty: onHandQty,
-            uomId: 9501,
-          })),
-        ),
-      );
+            listBody(
+              (server.postedStock === undefined ? [6, 3] : [server.postedStock]).map(
+                (onHandQty) => ({
+                  groupBy: 'LOCATION',
+                  warehouseId: 9101,
+                  locationId: LOC,
+                  itemId: ITEM,
+                  lotId: 9602,
+                  ownershipTypeCode: 'OWN',
+                  onHandQty,
+                  reservedQty: 0,
+                  pickedQty: 0,
+                  blockedQty: 0,
+                  availableQty: onHandQty,
+                  uomId: 9501,
+                }),
+              ),
+            ),
+          );
     },
   },
   { match: (request) => request.method === 'GET', respond: () => jsonResponse(listBody([])) },
@@ -293,7 +337,9 @@ const Harness = () => {
         isError: false,
         isLoading: false,
       }}
-      knownLotNames={new Map(lines.map((line, index) => [line.lotId ?? 0, `LOT-${String(index + 1)}`]))}
+      knownLotNames={
+        new Map(lines.map((line, index) => [line.lotId ?? 0, `LOT-${String(index + 1)}`]))
+      }
       state={state}
     />
   );
@@ -452,26 +498,31 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
     const save = screen.getByRole('button', { name: ts.saveCounted });
     expect(save).toBeDisabled();
     /* 사유가 필요한 줄로 막혔다(이 시험 서버는 사유 목록을 비워 「사유 목록 없음」 문구로 나온다). */
-    expect(save).toHaveAccessibleDescription(messages.stocktaking.actionReasons.saveReasonListPending);
+    expect(save).toHaveAccessibleDescription(
+      messages.stocktaking.actionReasons.saveReasonListPending,
+    );
     expect(server.puts).toHaveLength(0);
   });
 
   it.each([
     ['결재 전', LINE.draft, 2],
     ['반려', LINE.rejected, 1],
-  ] as const)('%s 전표가 잡은 줄도 저장한다 — 서버가 그 전표 수량을 맞춘다', async (_, lineId, index) => {
-    const server: Server = { remaining: [lineId], puts: [] };
-    const { user } = renderInput(server);
+  ] as const)(
+    '%s 전표가 잡은 줄도 저장한다 — 서버가 그 전표 수량을 맞춘다',
+    async (_, lineId, index) => {
+      const server: Server = { remaining: [lineId], puts: [] };
+      const { user } = renderInput(server);
 
-    await waitForHolds();
-    await user.click(screen.getByRole('button', { name: ts.editSaved }));
-    const fields = await qtyFields();
-    await user.clear(fields[index] as HTMLInputElement);
-    await user.type(fields[index] as HTMLInputElement, '10');
-    await user.click(screen.getByRole('button', { name: ts.saveCounted }));
+      await waitForHolds();
+      await user.click(screen.getByRole('button', { name: ts.editSaved }));
+      const fields = await qtyFields();
+      await user.clear(fields[index] as HTMLInputElement);
+      await user.type(fields[index] as HTMLInputElement, '10');
+      await user.click(screen.getByRole('button', { name: ts.saveCounted }));
 
-    expect(await screen.findByText(ts.savedToast)).toBeInTheDocument();
-  });
+      expect(await screen.findByText(ts.savedToast)).toBeInTheDocument();
+    },
+  );
   it('상신자 · 승인자가 아니어도(결재 상세 403) 잠김은 서버 판정대로 — 반려 줄은 열고 승인 줄은 「반영 전」', async () => {
     const server: Server = { remaining: [], puts: [] };
     const { user } = renderInput(server);
@@ -507,8 +558,7 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
     expect(server.rejected).toBeUndefined();
     expect(server.balancePages?.length ?? 0).toBeGreaterThan(loads);
     const sent = server.puts[0]?.lines.find((line) => line.inventoryCountLineId === LINE.posted) as
-      | SentLine
-      | undefined;
+      SentLine | undefined;
     expect(sent).toMatchObject({ countedQty: 7, varianceReasonCode: expect.any(String) });
   });
 });

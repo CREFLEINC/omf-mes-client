@@ -149,7 +149,7 @@ export const fetchWholeBalances = async (
   return { items: all.items.map(toBalanceView), truncated: all.truncated };
 };
 
-const useWholeBalances = <T,>(
+const useWholeBalances = <T>(
   query: BalanceListQuery,
   select: (whole: WholeBalances) => T,
   enabled = true,
