@@ -108,7 +108,7 @@ describe('설치 설비는 POP 단말에서만 (사용자 지시 2026-11-20 · #
   const showWith = (terminalTypeCode: string, onChange = vi.fn()) =>
     renderWithProviders(
       <TerminalForm
-        draft={{ ...EMPTY_TERMINAL, terminalTypeCode, equipment: '7' }}
+        draft={{ ...EMPTY_TERMINAL, plant: '1', terminalTypeCode, equipment: '7' }}
         errors={{}}
         isNew
         saveError={null}

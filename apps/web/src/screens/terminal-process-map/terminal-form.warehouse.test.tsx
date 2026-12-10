@@ -107,7 +107,66 @@ describe('W-CO-06 단말 창고(피처 002)', () => {
       plant: '2',
       warehouse: '',
       warehouseLabel: '',
+      equipment: '',
+      equipmentLabel: '',
     });
+  });
+
+  it('POP 설비는 단말 공장의 것만 — 다른 공장 설비가 붙으면 POP 의 W/O 조회가 401 로 막힌다(.72 POP-INJ-001 · 2026-12-11)', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const queries: URL[] = [];
+    const equipment = (equipmentId: number, plantId: number, code: string, name: string) => ({
+      equipmentId,
+      plantId,
+      equipmentCode: code,
+      equipmentName: name,
+      equipmentTypeCode: 'INJECTION',
+      statusCode: 'IN_SERVICE',
+      isActive: true,
+    });
+    const props = {
+      errors: {},
+      isNew: true,
+      saveError: null,
+      fieldErrors: {},
+      plants: lookup([{ value: '1', label: 'G1 합성 1공장', isActive: true }]),
+      codeNames: noCodes,
+      onChange,
+    };
+    const stub = createStubFetch([
+      {
+        match: (request) => path(request) === '/mdm/equipments',
+        respond: (request) => {
+          queries.push(new URL(request.url));
+          /* 공장 질의를 모르는 서버처럼 두 공장 설비를 함께 낸다 — 화면이 다시 걸러야 한다. */
+          return jsonResponse(
+            page([
+              equipment(5, 1, 'EQ5', '합성 사출기 1호'),
+              equipment(3, 2, 'EQ3', '다른 공장 사출기'),
+            ]),
+          );
+        },
+      },
+    ]);
+    const popDraft = { ...EMPTY_TERMINAL, terminalTypeCode: 'POP' };
+    const { unmount } = renderWithProviders(<TerminalForm draft={popDraft} {...props} />, {
+      fetch: stub,
+    });
+
+    /* 공장을 고르기 전에는 설비도 잠긴다. */
+    const locked = screen.getByRole('combobox', { name: t.terminal.equipment });
+    expect(locked).toBeDisabled();
+    expect(locked).toHaveTextContent(t.terminal.warehouseNeedsPlant);
+    unmount();
+
+    renderWithProviders(<TerminalForm draft={{ ...popDraft, plant: '1' }} {...props} />, {
+      fetch: stub,
+    });
+    await user.click(screen.getByRole('combobox', { name: t.terminal.equipment }));
+    await screen.findByRole('option', { name: 'EQ5 · 합성 사출기 1호' });
+    expect(screen.queryByRole('option', { name: 'EQ3 · 다른 공장 사출기' })).toBeNull();
+    expect(queries[0]?.searchParams.get('plantId')).toBe('1');
   });
 
   it('POP 은 창고를 고르면 설비를 떼고, 창고가 있는 동안 설비 칸이 잠긴다(사용자 지시 2026-12-09)', async () => {
