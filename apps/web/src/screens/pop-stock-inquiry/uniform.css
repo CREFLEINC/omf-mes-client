@@ -235,9 +235,63 @@
   cursor: pointer;
 }
 
+/*
+ * LOT 번호는 넓은 화면에서 한 줄 — 위치별 보기의 LOT 칸은 `fit` 이라 Chrome 이 `nowrap` 이어도 `|` 뒤 줄바꿈 자리(`<wbr>`)에서
+ * 세 줄로 접었다. 줄바꿈 자리를 걷고 품목명 칸이 남는 폭을 갖고 말줄임한다. 1024 는 아래 규칙이 다시 접는다.
+ */
+.psi-table td.psi-lot wbr {
+  display: none;
+}
+
 .psi-table td.psi-lot {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+/* 오른쪽 표 맨 앞 선택 칸 — 라벨을 다시 찍을 LOT(사용자 결정 2026-12-10). 라벨 발행 이력의 선택 칸과 같은 모양. */
+.psi-table .psi-pick.psi-pick {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid var(--pu-line);
+  border-radius: 6px;
+  background: var(--pu-field);
+  color: var(--pu-on-primary);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.psi-table .psi-pick.psi-pick[aria-checked='true'] {
+  background: var(--pu-primary);
+  border-color: var(--pu-primary);
+}
+
+.psi-table .psi-pick.psi-pick:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.psi-pick .pu-ic {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
+}
+
+/* 아래 작업 줄 왼쪽 — 「선택 2 / 3」, 찍는 동안은 진행. */
+.psi-picked {
+  margin-right: auto;
+  color: var(--pu-text-3);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.psi-picked b {
+  color: var(--pu-text);
 }
 
 /* 오른쪽 머리 — 고른 품목(위치)의 코드와 이름, 그 아래 합계 한 줄. */
@@ -282,9 +336,27 @@
     white-space: nowrap;
   }
 
+  /*
+   * 오른쪽 표 — 맨 앞 선택 칸(2026-12-10)이 들어가 위치별 보기가 칸 밖으로 밀렸다(전에도 511 / 454 로 넘쳤다).
+   * 위치별 보기의 품목명 칸은 접고(이름은 품목코드 칸 title) 칸 여백을 줄인다.
+   */
+  .psi-right .psi-table .pu-table th,
+  .psi-right .psi-table .pu-table td {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .psi-right .psi-table .pu-table .psi-col-name {
+    display: none;
+  }
+
+  .psi-table td.psi-lot wbr {
+    display: inline;
+  }
+
   /* 오른쪽 LOT 번호는 줄이지 않고 `|` 뒤에서 접는다 — 칸이 좁아 「AD0303-000…」로 잘렸다. */
   .psi-table .pu-table td.psi-lot {
-    min-width: 116px;
+    min-width: 110px;
     white-space: normal;
     overflow-wrap: normal;
     word-break: keep-all;

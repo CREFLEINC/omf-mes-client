@@ -61,6 +61,14 @@ export const popStockInquiry = {
     available: 'Khả dụng',
     quality: 'Trạng thái chất lượng',
     noLot: '(Không theo LOT)',
+    select: (lotNo: string): string => `Chọn ${lotNo}`,
+    selectAll: 'Chọn tất cả',
+  },
+
+  bar: {
+    label: 'Thao tác tra cứu tồn kho',
+    selected: 'Đã chọn',
+    target: (count: number): string => `${String(count)} nhãn LOT`,
   },
 
   summary: {

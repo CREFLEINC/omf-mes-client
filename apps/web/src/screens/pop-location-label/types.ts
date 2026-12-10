@@ -44,3 +44,6 @@ export const MAX_TARGETS = 1000;
 
 /** 목록 한 쪽에 받는 위치 수. 창고 하나의 선반·칸이 이보다 많으면 쪽을 넘긴다. */
 export const LOCATION_PAGE_SIZE = 50;
+
+/** 위치 표의 사용 여부 보기(사용자 결정 2026-12-10) — 처음 값은 사용. */
+export type LocationUsage = 'active' | 'inactive' | 'all';

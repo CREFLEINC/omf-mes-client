@@ -1,10 +1,12 @@
 import { messages } from '@omf-mes/i18n';
-import { Fragment, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { PopSelect } from '../../patterns/pop-select';
+import { PopTopPrinter } from '../../patterns/pop-top-status';
 import {
+  PuActionBar,
   PuButton,
   PuChip,
   PuEmpty,
@@ -15,10 +17,25 @@ import {
   PuSection,
   PuSeg,
   puCx,
+  puToast,
   useClientPage,
   useFitTableRows,
   type PuChipTone,
 } from '../../patterns/pop-uniform';
+import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
+import { reprintResultView } from '../pop-label-history/reprint';
+import { PrinterChip } from '../pop-material-lot-label/printer-chip';
+import {
+  choosePrinter,
+  rememberPrinterName,
+  storedPrinterName,
+} from '../pop-material-lot-label/printer-choice';
+import {
+  usePrinters,
+  useReissueReasons,
+  useShellSelectsPrinter,
+} from '../pop-material-lot-label/queries';
+import { ReprintReasonDialog } from '../pop-work-history/reprint-dialog';
 import {
   resolveScan,
   useDetailBalances,
@@ -31,9 +48,13 @@ import {
   type BalanceSummary,
   type DetailQuery,
 } from './queries';
+import { canReprintBalance, useStockReprint, type StockLabelLot } from './reprint';
 import './uniform.css';
 
 const t = messages.popStockInquiry;
+const history = messages.popWorkHistory;
+
+const NO_PICKS: ReadonlySet<number> = new Set();
 
 type View = 'item' | 'location';
 
@@ -72,16 +93,34 @@ const qualityTone = (code: string | null | undefined): PuChipTone =>
  * P-06-02 재고 조회 — 창고 POP 단말의 조회 전용 화면(사용자 결정 2026-12-02, 시안 안 B).
  *
  * 위: 창고 선택 칸(단말에 지정된 창고가 처음 값) + 스캔 칸. 왼쪽: [품목별 | 위치별] 표. 오른쪽: 고른 품목의 LOT 과 위치,
- * 또는 고른 위치의 품목과 LOT. 쓰기 동작이 없어 아래 작업 줄이 없다.
- * ⭐ 스캔 한 번으로 LOT · 위치 · 품목 중 맞는 것을 찾아 그 보기로 옮기고 그 줄을 연다.
+ * 또는 고른 위치의 품목과 LOT. 아래 작업 줄은 오른쪽 표에서 고른 LOT 의 [라벨 재출력](사용자 결정 2026-12-10, 시안 안 A).
+ * ⭐ 스캔 한 번으로 LOT · 위치 · 품목 중 맞는 것을 찾아 그 보기로 옮기고 그 줄을 연다. LOT 을 스캔하면 그 LOT 이 골라진다.
  * 서버는 창고가 지정된 POP 단말에만 이 화면을 준다.
  */
 export const PopStockInquiryScreen = () => {
   const { client } = useApiClient();
   const identity = usePopIdentity();
+  const workerNo = identity.workerNo;
   const warehouses = useWarehouses();
   const uomOf = useUomCodes();
   const qualityOf = useQualityNames();
+  const reprint = useStockReprint(workerNo, identity.plantId ?? null, (uomId) =>
+    uomId === undefined ? null : uomOf(uomId) || null,
+  );
+  const [isReasonOpen, setReasonOpen] = useState(false);
+  const reasons = useReissueReasons(isReasonOpen);
+
+  /* 프린터 — 라벨 발행 이력과 같다: 맨 위 줄에서 고르고, 셸이 고를 수 있으면 이 단말이 고른 것을 기억한다. */
+  const printers = usePrinters();
+  const printerSelectable = useShellSelectsPrinter();
+  const isPrinterSelectable = printerSelectable.data === true;
+  const [pickedPrinter, setPickedPrinter] = useState<string | null>(null);
+  const [rememberedPrinter] = useState(storedPrinterName);
+  const headPrinter = choosePrinter(
+    printers.data ?? [],
+    pickedPrinter,
+    isPrinterSelectable ? rememberedPrinter : null,
+  ).printer;
 
   /* 고른 창고 — 사람이 고르기 전에는 단말에 지정된 창고. */
   const [chosenWarehouseId, setChosenWarehouseId] = useState<number | null>(null);
@@ -148,6 +187,80 @@ export const PopStockInquiryScreen = () => {
           : { kind: 'location', warehouseId, locationId: openLocationId };
   const detail = useDetailBalances(detailQuery);
   const detailPage = useClientPage(detail.data?.items ?? [], rightRows);
+  const highlightLotId = filter?.kind === 'lot' ? filter.lotId : null;
+
+  /*
+   * 라벨을 다시 찍을 LOT — 고른 것은 오른쪽 표(고른 품목 · 위치)에 매인다. 다른 품목 · 위치를 열면 풀린다.
+   * 한 LOT 이 여러 위치 줄에 나뉘어 있어도 한 장만 찍는다(LOT 으로 고른다).
+   */
+  const detailKey = detailQuery === null ? '' : JSON.stringify(detailQuery);
+  const [picks, setPicks] = useState<{ key: string; ids: ReadonlySet<number> } | null>(null);
+  const pickableLots = useMemo((): StockLabelLot[] => {
+    const lots = new Map<number, StockLabelLot>();
+
+    for (const row of detail.data?.items ?? []) {
+      if (!canReprintBalance(row) || row.lotId === null || row.lotId === undefined) continue;
+      if (lots.has(row.lotId)) continue;
+      lots.set(row.lotId, {
+        lotId: row.lotId,
+        lotNo: row.lotNo ?? '',
+        itemCode: row.itemCode ?? '',
+        itemName: row.itemName ?? '',
+      });
+    }
+
+    return [...lots.values()];
+  }, [detail.data]);
+  /* 스캔한 LOT 은 처음부터 골라 둔다 — 스캔하고 바로 [라벨 재출력]을 누르게. */
+  const picked: ReadonlySet<number> =
+    picks !== null && picks.key === detailKey
+      ? picks.ids
+      : highlightLotId !== null && pickableLots.some((lot) => lot.lotId === highlightLotId)
+        ? new Set([highlightLotId])
+        : NO_PICKS;
+  const chosenLots = pickableLots.filter((lot) => picked.has(lot.lotId));
+  const pageLotIds = detailPage.items.flatMap((row) =>
+    canReprintBalance(row) && row.lotId !== null && row.lotId !== undefined ? [row.lotId] : [],
+  );
+  const isPageAllOn = pageLotIds.length > 0 && pageLotIds.every((id) => picked.has(id));
+  const isBusy = reprint.isRunning;
+
+  const setPicked = (ids: ReadonlySet<number>): void => {
+    setPicks({ key: detailKey, ids });
+  };
+
+  const togglePick = (lotId: number): void => {
+    const next = new Set(picked);
+
+    if (next.has(lotId)) next.delete(lotId);
+    else next.add(lotId);
+    setPicked(next);
+  };
+
+  const togglePage = (): void => {
+    const next = new Set(picked);
+
+    for (const id of pageLotIds) {
+      if (isPageAllOn) next.delete(id);
+      else next.add(id);
+    }
+    setPicked(next);
+  };
+
+  const startReprint = async (reasonCode: string): Promise<void> => {
+    const results = await reprint.run(chosenLots, {
+      reissueReasonCode: reasonCode,
+      printerName: headPrinter?.printerName ?? null,
+      shellPrinterName: isPrinterSelectable ? (headPrinter?.printerName ?? null) : null,
+    });
+
+    if (results.length === 0) return;
+    setPicked(NO_PICKS);
+
+    const view = reprintResultView(results);
+
+    puToast(view.text, view.tone);
+  };
 
   const resetPick = () => {
     setPage(1);
@@ -481,8 +594,6 @@ export const PopStockInquiryScreen = () => {
         {openLocationRow.locationName}
       </>
     );
-  const highlightLotId = filter?.kind === 'lot' ? filter.lotId : null;
-
   const detailTable = (): ReactNode => {
     if (detailQuery === null) {
       return (
@@ -512,10 +623,23 @@ export const PopStockInquiryScreen = () => {
           <table className="pu-table">
             <thead>
               <tr>
+                <th className="fit mid">
+                  <button
+                    type="button"
+                    role="checkbox"
+                    className="psi-pick"
+                    aria-checked={isPageAllOn}
+                    aria-label={t.detail.selectAll}
+                    disabled={isBusy || pageLotIds.length === 0}
+                    onClick={togglePage}
+                  >
+                    {isPageAllOn ? <PuIcon name="check" /> : null}
+                  </button>
+                </th>
                 {view === 'location' ? (
                   <>
                     <th className="fit">{t.detail.itemCode}</th>
-                    <th>{t.detail.itemName}</th>
+                    <th className="psi-col-name">{t.detail.itemName}</th>
                   </>
                 ) : null}
                 <th className={view === 'item' ? undefined : 'fit'}>{t.detail.lotNo}</th>
@@ -526,51 +650,116 @@ export const PopStockInquiryScreen = () => {
               </tr>
             </thead>
             <tbody>
-              {detailPage.items.map((row) => (
-                <tr
-                  key={`${String(row.itemId)}-${String(row.lotId)}-${String(row.locationId)}-${row.ownershipTypeCode}`}
-                  className={puCx(
-                    highlightLotId !== null && row.lotId === highlightLotId && 'is-selected',
-                  )}
-                >
-                  {view === 'location' ? (
-                    <>
-                      <td className="fit">{row.itemCode}</td>
-                      <td className="psi-name" title={row.itemName}>
-                        {row.itemName}
-                      </td>
-                    </>
-                  ) : null}
-                  <td className={puCx(view === 'item' ? 'psi-lot' : 'fit psi-lot')}>
-                    {row.lotNo === null || row.lotNo === undefined ? (
-                      t.detail.noLot
-                    ) : (
-                      <LotNoText lotNo={row.lotNo} />
+              {detailPage.items.map((row) => {
+                const lotId = row.lotId ?? null;
+                const isPickable = canReprintBalance(row) && lotId !== null;
+                const isPicked = lotId !== null && picked.has(lotId);
+
+                return (
+                  <tr
+                    key={`${String(row.itemId)}-${String(row.lotId)}-${String(row.locationId)}-${row.ownershipTypeCode}`}
+                    className={puCx(
+                      isPickable && 'is-pick',
+                      (isPicked ||
+                        (!isPickable && highlightLotId !== null && lotId === highlightLotId)) &&
+                        'is-selected',
                     )}
-                  </td>
-                  {view === 'item' ? <td className="fit">{row.locationCode ?? t.none}</td> : null}
-                  <td className="num fit">
-                    {qty(row.onHandQty)}
-                    {view === 'location' ? ` ${uomOf(row.uomId)}` : ''}
-                  </td>
-                  <td className="num fit">{qty(row.availableQty)}</td>
-                  <td className="fit">
-                    {row.qualityStatusCode === null || row.qualityStatusCode === undefined ? (
-                      t.none
-                    ) : (
-                      <PuChip tone={qualityTone(row.qualityStatusCode)}>
-                        {qualityOf(row.qualityStatusCode)}
-                      </PuChip>
-                    )}
-                  </td>
-                </tr>
-              ))}
+                    onClick={
+                      isPickable && !isBusy
+                        ? () => {
+                            togglePick(lotId);
+                          }
+                        : undefined
+                    }
+                  >
+                    <td className="fit mid">
+                      {isPickable ? (
+                        <button
+                          type="button"
+                          role="checkbox"
+                          className="psi-pick"
+                          aria-checked={isPicked}
+                          aria-label={t.detail.select(row.lotNo ?? '')}
+                          disabled={isBusy}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            togglePick(lotId);
+                          }}
+                        >
+                          {isPicked ? <PuIcon name="check" /> : null}
+                        </button>
+                      ) : null}
+                    </td>
+                    {view === 'location' ? (
+                      <>
+                        {/* 1024 에서는 품목명 칸을 접는다 — 이름은 코드 칸에 올려 둔다. */}
+                        <td className="fit" title={row.itemName}>
+                          {row.itemCode}
+                        </td>
+                        <td className="psi-name psi-col-name" title={row.itemName}>
+                          {row.itemName}
+                        </td>
+                      </>
+                    ) : null}
+                    <td className={puCx(view === 'item' ? 'psi-lot' : 'fit psi-lot')}>
+                      {row.lotNo === null || row.lotNo === undefined ? (
+                        t.detail.noLot
+                      ) : (
+                        <LotNoText lotNo={row.lotNo} />
+                      )}
+                    </td>
+                    {view === 'item' ? <td className="fit">{row.locationCode ?? t.none}</td> : null}
+                    <td className="num fit">
+                      {qty(row.onHandQty)}
+                      {view === 'location' ? ` ${uomOf(row.uomId)}` : ''}
+                    </td>
+                    <td className="num fit">{qty(row.availableQty)}</td>
+                    <td className="fit">
+                      {row.qualityStatusCode === null || row.qualityStatusCode === undefined ? (
+                        t.none
+                      ) : (
+                        <PuChip tone={qualityTone(row.qualityStatusCode)}>
+                          {qualityOf(row.qualityStatusCode)}
+                        </PuChip>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       </div>
     );
   };
+
+  const actionBar = (
+    <PuActionBar
+      label={t.bar.label}
+      lead={
+        reprint.progress !== null ? (
+          <span className="psi-picked">
+            {history.bar.running(reprint.progress.done + 1, reprint.progress.total)}
+          </span>
+        ) : pickableLots.length === 0 ? undefined : (
+          <span className="psi-picked">
+            {t.bar.selected} <b>{chosenLots.length}</b> / {pickableLots.length}
+          </span>
+        )
+      }
+    >
+      <PuButton
+        variant="primary"
+        icon="print"
+        disabled={chosenLots.length === 0 || workerNo === null || isBusy}
+        onClick={() => {
+          setReasonOpen(true);
+        }}
+      >
+        {history.bar.reprint}
+      </PuButton>
+    </PuActionBar>
+  );
 
   const rightSection = (
     <PuSection className="psi-right" title={rightTitle} split>
@@ -595,13 +784,47 @@ export const PopStockInquiryScreen = () => {
   return (
     <main className="pop-ui psi-screen" aria-label={t.title}>
       <h1 className="psi-title">{t.title}</h1>
-      <PuScreen className="psi-body">
+      <PopTopPrinter>
+        <PrinterChip
+          printers={printers.data}
+          selected={headPrinter}
+          isLoading={printers.isPending}
+          isError={printers.isError}
+          isLocked={isBusy}
+          onRetry={() => {
+            void printers.refetch();
+          }}
+          onSelect={(name) => {
+            setPickedPrinter(name);
+            rememberPrinterName(name);
+          }}
+        />
+      </PopTopPrinter>
+
+      <PopWorkerMissingBanner workerNo={workerNo} />
+
+      <PuScreen className="psi-body" actionBar={actionBar}>
         <div className="psi-cols">
           {findBar}
           {leftSection}
           {rightSection}
         </div>
       </PuScreen>
+
+      {isReasonOpen ? (
+        <ReprintReasonDialog
+          reasons={reasons}
+          target={t.bar.target(chosenLots.length)}
+          printerName={headPrinter?.printerName ?? null}
+          onCancel={() => {
+            setReasonOpen(false);
+          }}
+          onConfirm={(code) => {
+            setReasonOpen(false);
+            void startReprint(code);
+          }}
+        />
+      ) : null}
     </main>
   );
 };

@@ -1,6 +1,7 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { terminalPrinters } from '../../patterns/pop-terminal-printers';
 import { runRequest } from '../../patterns/request';
 import {
@@ -12,6 +13,7 @@ import {
   type DocumentIssueSummary,
   type Location,
   type Printer,
+  type LocationUsage,
   type Warehouse,
 } from './types';
 import { withoutSystemReissueReasons } from '../../patterns/reissue-reasons';
@@ -23,8 +25,11 @@ import { withoutSystemReissueReasons } from '../../patterns/reissue-reasons';
 export const popLocationLabelKeys = {
   all: ['pop-location-label'] as const,
   warehouses: ['pop-location-label', 'warehouses'] as const,
-  locations: (warehouseId: number, page: number) =>
-    ['pop-location-label', 'locations', warehouseId, page] as const,
+  locations: (warehouseId: number, usage: LocationUsage, page: number) =>
+    ['pop-location-label', 'locations', warehouseId, usage, page] as const,
+  /** 미사용 보기 — 창고의 위치를 끝까지 받아 미사용만 남긴 것. 쪽마다 다시 받지 않는다. */
+  inactiveLocations: (warehouseId: number) =>
+    ['pop-location-label', 'locations', warehouseId, 'inactive'] as const,
   printers: ['pop-location-label', 'printers'] as const,
   reissueReasons: ['pop-location-label', 'reissue-reasons'] as const,
   /** 발행 요약 전체 — 발행 뒤 이 앞자리로 한 번에 무효화한다. */
@@ -80,40 +85,64 @@ export interface LocationPage {
 }
 
 /**
- * 고른 창고의 위치 목록.
+ * 고른 창고의 위치 목록 — 사용 여부 보기(사용 · 미사용 · 전체, 사용자 결정 2026-12-10)에 따라 받는다.
  *
- * ⭐ **사용 중지된 위치도 받는다**(`includeInactive: true`). 백엔드 전달 규격이 「위치 자격
+ * ⭐ **전체 보기는 사용 중지된 위치도 받는다**(`includeInactive: true`). 백엔드 전달 규격이 「위치 자격
  *    조건은 없다 — 존재하는 위치면 바로 발행된다(사용 중지된 위치 포함)」이다. 선반은 쓰지
  *    않기로 해도 **물리적으로 그 자리에 남아 있고**, 표지는 그대로 붙어 있어야 한다.
  *
- * ⛔ **전건을 한 번에 모으지 않는다.** 관리웹 `W-06-07` 은 계층 편집이라 부모·자식이 모두
- *    있어야 해서 모든 쪽을 모으지만, 이 화면은 **골라서 찍는 것**이라 목록을 쪽으로 넘긴다 —
- *    창고 하나에 수천 칸이 있는 곳에서 전건을 당기면 단말이 멎는다.
+ * ⛔ **사용 · 전체 보기는 전건을 한 번에 모으지 않는다.** 이 화면은 **골라서 찍는 것**이라 목록을 쪽으로
+ *    넘긴다 — 창고 하나에 수천 칸이 있는 곳에서 전건을 당기면 단말이 멎는다.
+ * ⚠ **미사용 보기만은 끝까지 받아 거른다.** 계약에 「미사용만」 조건이 없어서다(사용만 · 전체만 있다).
+ *    한 번 받은 것을 쪽으로 잘라 보이므로 쪽을 넘길 때 다시 부르지 않는다.
  */
 export const useLocations = (
   warehouseId: number | null,
+  usage: LocationUsage,
   page: number,
 ): UseQueryResult<LocationPage> => {
   const { client } = useApiClient();
+  const isInactive = usage === 'inactive';
 
-  return useQuery({
-    queryKey: popLocationLabelKeys.locations(warehouseId ?? 0, page),
+  return useQuery<LocationPage | Location[], Error, LocationPage>({
+    queryKey: isInactive
+      ? popLocationLabelKeys.inactiveLocations(warehouseId ?? 0)
+      : popLocationLabelKeys.locations(warehouseId ?? 0, usage, page),
     enabled: warehouseId !== null,
     queryFn: async () => {
       if (warehouseId === null) {
         throw new Error('창고를 고르기 전에는 위치를 조회하지 않습니다.');
       }
 
-      const data = await runRequest(() =>
-        client.GET('/mdm/locations', {
-          params: {
-            query: { warehouseId, includeInactive: true, page, size: LOCATION_PAGE_SIZE },
-          },
-        }),
-      );
+      const fetchPage = (pageNo: number, size: number) =>
+        runRequest(() =>
+          client.GET('/mdm/locations', {
+            params: {
+              query: { warehouseId, includeInactive: usage !== 'active', page: pageNo, size },
+            },
+          }),
+        ).then((data) => ({
+          items: data.items,
+          page: data.page ?? { page: pageNo, size, total: data.items.length },
+        }));
 
-      return { items: data.items, total: data.page?.total ?? data.items.length };
+      if (isInactive) {
+        const all = await fetchAllPages(fetchPage);
+
+        return all.items.filter((location) => !location.isActive);
+      }
+
+      const data = await fetchPage(page, LOCATION_PAGE_SIZE);
+
+      return { items: data.items, total: data.page.total };
     },
+    select: (data) =>
+      Array.isArray(data)
+        ? {
+            items: data.slice((page - 1) * LOCATION_PAGE_SIZE, page * LOCATION_PAGE_SIZE),
+            total: data.length,
+          }
+        : data,
   });
 };
 

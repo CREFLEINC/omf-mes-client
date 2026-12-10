@@ -91,7 +91,10 @@ const routes = (options: Options): StubRoute[] => [
     match: (request) => pathOf(request) === '/mdm/locations',
     respond: (request) => {
       const search = new URL(request.url).searchParams;
-      const all = options.locations ?? LOCATIONS;
+      /* 서버처럼 `includeInactive` 가 참이 아니면 사용 중인 위치만 낸다. */
+      const all = (options.locations ?? LOCATIONS).filter(
+        (each) => search.get('includeInactive') === 'true' || each.isActive,
+      );
       const page = Number(search.get('page') ?? '1');
       const size = Number(search.get('size') ?? '50');
 
@@ -493,6 +496,8 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     renderScreen();
 
     await chooseWarehouse(user);
+    await user.click(await screen.findByRole('tab', { name: t.location.usage.all }));
+    await screen.findByText('S230-03');
 
     expect(await screen.findByRole('columnheader', { name: '상태' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: '발행' })).not.toBeInTheDocument();
@@ -505,6 +510,54 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     expect(stateOf('S230-01')).toBe('사용');
     expect(stateOf('S230-02')).toBe('사용');
     expect(stateOf('S230-03')).toBe('미사용');
+  });
+
+  /* 사용 여부 보기(사용자 결정 2026-12-10) — 처음엔 사용만, 미사용은 미사용만, 전체는 모두. 바꾸면 고른 자리가 풀린다. */
+  it('사용 여부 구분 단추로 미사용 위치를 숨기거나 따로 본다', async () => {
+    const user = userEvent.setup();
+    const locationCalls: URLSearchParams[] = [];
+    renderScreen({ locationCalls });
+
+    await chooseWarehouse(user);
+    await screen.findByText('S230-01');
+
+    expect(screen.getByRole('tab', { name: t.location.usage.active })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(locationCalls[0]?.get('includeInactive')).toBe('false');
+    expect(screen.getByText('S230-02')).toBeInTheDocument();
+    expect(screen.queryByText('S230-03')).not.toBeInTheDocument();
+
+    await chooseLocation(user, 'S230-01');
+    await user.click(screen.getByRole('tab', { name: t.location.usage.inactive }));
+
+    await screen.findByText('S230-03');
+    expect(screen.queryByText('S230-01')).not.toBeInTheDocument();
+    expect(screen.queryByText('S230-02')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: t.location.choose('S230-03') })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+    expect(screen.getByRole('button', { name: t.issue.action })).toBeDisabled();
+
+    await user.click(screen.getByRole('tab', { name: t.location.usage.all }));
+
+    await screen.findByText('S230-01');
+    expect(screen.getByText('S230-02')).toBeInTheDocument();
+    expect(screen.getByText('S230-03')).toBeInTheDocument();
+    expect(locationCalls.at(-1)?.get('includeInactive')).toBe('true');
+  });
+
+  it('미사용 위치가 없으면 미사용 보기에서 그렇다고 알린다', async () => {
+    const user = userEvent.setup();
+    renderScreen({ locations: [location(41, 'S230-01'), location(42, 'S230-02')] });
+
+    await chooseWarehouse(user);
+    await screen.findByText('S230-01');
+    await user.click(screen.getByRole('tab', { name: t.location.usage.inactive }));
+
+    expect(await screen.findByText(t.location.emptyInactive)).toBeInTheDocument();
   });
 
   /* 위치명 옆에 별칭 열(`aliasName`) — 없으면 「–」(사용자 지시 2026-11-19). */
