@@ -2980,7 +2980,10 @@ export const ProductionFlowScreen = () => {
           onCancel={() => setIsExtraInputOpen(false)}
           onConfirm={() => {
             setIsExtraInputOpen(false);
-            void navigate(`/pop/material-input?workOrderId=${String(entry.workOrderId)}`);
+            /* 추가 투입으로 연 자재 투입에는 [작업 시작 취소]를 두지 않는다(omf-all-around#484). */
+            void navigate(`/pop/material-input?workOrderId=${String(entry.workOrderId)}`, {
+              state: { extraInput: true },
+            });
           }}
         >
           <p className="pu-dialog-text">

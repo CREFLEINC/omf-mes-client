@@ -64,6 +64,7 @@ export const workStart: Translated<typeof ko.workStart> = {
     emergencyBadge: 'Khẩn',
     reworkBadge: 'Làm lại',
     unassignedEquipmentBadge: 'Chưa gán thiết bị',
+    shiftMismatchBadge: 'Xem giờ',
 
     goodLabel: 'Thực tế',
     orderLabel: 'Lệnh',
@@ -116,6 +117,8 @@ export const workStart: Translated<typeof ko.workStart> = {
 
     otherEquipment: (equipment: string): string =>
       `Thiết bị theo kế hoạch của lệnh này là ${equipment}. Vẫn có thể bắt đầu trên thiết bị này.`,
+    shiftMismatch: (shift: string, range: string): string =>
+      `Giờ kế hoạch không khớp với giờ ca ${shift} (${range}). Hãy kiểm tra giờ làm việc.`,
   },
 
   actions: {
@@ -126,6 +129,21 @@ export const workStart: Translated<typeof ko.workStart> = {
     starting: 'Đang bắt đầu',
     continueToSession: 'Tiếp tục công việc',
     reworkResult: 'Đăng ký kết quả làm lại',
+    cancelStart: 'Hủy bắt đầu',
+    cancellingStart: 'Đang hủy',
+  },
+
+  shiftWarning: {
+    title: 'Kiểm tra giờ kế hoạch',
+    question: 'Vẫn bắt đầu công việc?',
+    confirm: 'Bắt đầu sản xuất',
+  },
+
+  cancelStart: {
+    title: 'Hủy bắt đầu sản xuất',
+    body: (workOrderNo: string): string =>
+      `Đưa ${workOrderNo} về trạng thái chưa bắt đầu. Vật tư đã đưa vào cũng bị hủy theo. Nếu đã có ghi nhận như sản lượng hoặc lỗi thì không hủy được.`,
+    confirm: 'Hủy bắt đầu',
   },
 
   remaining: {
@@ -182,5 +200,7 @@ export const workStart: Translated<typeof ko.workStart> = {
       'Kết quả kiểm tra đã được ghi nhận nhưng công việc chưa bắt đầu. Vui lòng bấm lại Bắt đầu sản xuất.',
     startFailed: 'Không bắt đầu được công việc. Vui lòng kiểm tra kết nối rồi bấm lại.',
     resumeFailed: 'Không tiếp tục lại được công việc. Vui lòng kiểm tra kết nối rồi bấm lại.',
+    startCancelled: (workOrderNo: string): string => `Đã hủy bắt đầu ${workOrderNo}.`,
+    cancelStartFailed: 'Không hủy bắt đầu được công việc.',
   },
 };

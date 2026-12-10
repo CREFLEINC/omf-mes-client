@@ -520,6 +520,8 @@ export const PrecheckGate = ({
         }}
         /* ⛔ 되돌릴 수 없는 조작이라 스크림을 눌러 닫지 않는다. */
         closeOnBackdropClick={false}
+        /* 닫기는 [취소] 하나로 — 머리줄 X 는 두지 않는다(사용자 지시 2026-12-10). */
+        showCloseButton={false}
         title={confirming === 'override' ? t.confirm.overrideTitle : t.confirm.title}
         footer={
           <>

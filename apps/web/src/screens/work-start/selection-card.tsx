@@ -8,6 +8,7 @@ import {
   plannedEquipmentText,
   qtyText,
 } from './row-view';
+import type { Shift } from './shift';
 import type { WorkOrder } from './types';
 import { WorkOrderProgress } from './work-order-info';
 import { WorkOrderChips } from './work-order-list';
@@ -33,6 +34,8 @@ export interface SelectionCardProps {
   closeNotice?: string | null;
   /** 마감 안내 줄의 id — 주 동작 설명으로 이어 읽힌다. */
   closeNoticeId?: string;
+  /** 카드에 보일 교대(omf-all-around#484) — 정한 교대, 없으면 계획 시작 시각이 드는 교대(`shiftOf`). 모르면 `undefined`. */
+  shift?: Shift;
 }
 
 /**
@@ -52,6 +55,7 @@ export const SelectionCard = ({
   uomCodeOf,
   closeNotice = null,
   closeNoticeId,
+  shift,
 }: SelectionCardProps) => {
   if (workOrder === null) {
     return (
@@ -117,6 +121,7 @@ export const SelectionCard = ({
         <WorkOrderChips
           workOrder={workOrder}
           isEquipmentUnassigned={workOrder.plannedEquipmentId == null}
+          shift={shift}
         />
       </div>
       <PuKv items={items} />

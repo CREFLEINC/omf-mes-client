@@ -204,7 +204,12 @@ const consumption = (lotId: number, overrides: Record<string, unknown> = {}) => 
   ...overrides,
 });
 
-const renderScreen = (lots: unknown[], postRoute: StubRoute, extra: StubRoute[] = []) => {
+const renderScreen = (
+  lots: unknown[],
+  postRoute: StubRoute,
+  extra: StubRoute[] = [],
+  routeState?: unknown,
+) => {
   const sent: Sent[] = [];
   /* 앞에 놓인 규칙이 이긴다 — 세션 갈래를 재는 감지기가 배경을 덮어쓸 수 있게 한다. */
   const stub = createStubFetch([...extra, ...backdrop(lots), postRoute]);
@@ -225,7 +230,7 @@ const renderScreen = (lots: unknown[], postRoute: StubRoute, extra: StubRoute[] 
       </>
       <Here />
     </PopIdentityProvider>,
-    { fetch, route: ROUTE },
+    { fetch, route: ROUTE, routeState },
   );
 
   return sent;
@@ -1992,5 +1997,26 @@ describe('MaterialInputScanScreen — 키패드 소수점', () => {
     await screen.findAllByText('EA');
 
     expect(screen.getByRole('button', { name: '.' })).toBeDisabled();
+  });
+});
+
+describe('[작업 시작 취소](omf-all-around#484)', () => {
+  const firstRunning = { ...openSession(), sessionNo: 1, statusCode: 'RUNNING' };
+  const cancelStartName = messages.workStart.actions.cancelStart;
+
+  it('이 단말이 연 첫 작업이면 아래 단추 줄에 선다', async () => {
+    renderScreen([lot()], okRoute([consumption(7301)]), [sessionsRoute([firstRunning])]);
+
+    expect(await screen.findByRole('button', { name: cancelStartName })).toBeInTheDocument();
+  });
+
+  it('생산 작업의 [추가 투입]으로 왔으면 두지 않는다', async () => {
+    renderScreen([lot()], okRoute([consumption(7301)]), [sessionsRoute([firstRunning])], {
+      extraInput: true,
+    });
+
+    await screen.findByRole('button', { name: t.confirm.goToProductionResult });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByRole('button', { name: cancelStartName })).not.toBeInTheDocument();
   });
 });

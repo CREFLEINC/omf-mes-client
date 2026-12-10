@@ -2002,6 +2002,19 @@ describe('P-02-01 작업 시작 — 투입 기록이 있으면 생산 작업으�
     });
   });
 
+  it('[작업 이어하기] — 투입이 없어도 실적이 있으면 생산 작업으로 간다(omf-all-around#484)', async () => {
+    const rendered = renderScreen({ openSessions: [OPEN_SESSION], resultCount: 1 });
+
+    await pick(rendered);
+    await rendered.user.click(
+      await screen.findByRole('button', { name: t.actions.continueToSession }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(PRODUCTION);
+    });
+  });
+
   it('[작업 이어하기]를 연달아 눌러도 투입 기록은 한 번만 묻고 한 번만 옮긴다', async () => {
     let release = (): void => undefined;
     const gate = new Promise<void>((resolve) => {

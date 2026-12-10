@@ -12,6 +12,7 @@ import type {
   WorkSessionWorker,
   Worker,
 } from './types';
+import type { Shift } from './shift';
 import { EMERGENCY_WORK_ORDER_TYPE_CODE } from './work-order-type';
 import type { ListOrder } from '../../patterns/pop-list-order';
 import { localName } from '../../patterns/master-name';
@@ -27,6 +28,7 @@ import { localName } from '../../patterns/master-name';
  * GET /production/work-sessions/{id}/workers      열린 세션의 지금 참여자
  * GET /quality/inspection-requests?workOrderId     끝나지 않은 PQC 검사 의뢰 (진입 단추의 조건)
  * GET /production/material-consumptions?workOrderId  투입 기록이 있는가 (시작·재개 뒤 갈 화면)
+ * GET /mdm/shifts                                단말 공장의 교대 (목록의 주간/야간 · 계획 시간 확인)
  * ```
  *
  * 단말 기능 구성(`/mdm/terminals/{terminalId}/processes`)은 판정이 붙어 있어 `gating.ts` 가
@@ -78,6 +80,7 @@ export const workStartKeys = {
   /** 고른 지시의 끝나지 않은 PQC 의뢰. 지시마다 다른 목록이라 키에 지시를 넣는다. */
   pendingPqc: (workOrderId: number) => [...ALL_KEY, 'pending-pqc', workOrderId] as const,
   uoms: () => [...ALL_KEY, 'uoms'] as const,
+  shifts: () => [...ALL_KEY, 'shifts'] as const,
   sessionWorkers: (workSessionId: number) =>
     [...ALL_KEY, 'session-workers', workSessionId] as const,
 };
@@ -315,6 +318,23 @@ export const hasMaterialConsumption = async (
   return data.items.length > 0;
 };
 
+/**
+ * 이 작업지시에 실적이 1건이라도 있는가 — 있으면 투입이 없어도 자재 투입을 건너뛰고 생산 작업으로 간다
+ * (omf-all-around#484 · 사용자 지시 2026-12-10). 한 건만 묻는다.
+ */
+export const hasProductionResult = async (
+  client: Client,
+  workOrderId: number,
+): Promise<boolean> => {
+  const data = await runRequest(() =>
+    client.GET('/production/production-results', {
+      params: { query: { workOrderId, page: 1, size: 1 } },
+    }),
+  );
+
+  return data.items.length > 0;
+};
+
 /** 사번으로 작업자를 찾는다. 퇴사자도 받아야 「미등록」과 「퇴사」를 가른다. */
 export const fetchWorkersByNo = async (client: Client, workerNo: string): Promise<Worker[]> => {
   const data = await runRequest(() =>
@@ -427,6 +447,33 @@ export const usePendingPqcRequests = (
       );
 
       return data.items;
+    },
+  });
+};
+
+/** 한 공장의 교대는 두셋이다. 넉넉히 받는다. */
+const SHIFT_PAGE_SIZE = 50;
+
+/**
+ * 단말 공장의 교대(omf-all-around#484) — 목록 카드의 주간/야간 표시와 계획 시간 확인에 쓴다. 단말 토큰이면 서버가 그 공장으로
+ * 좁혀 답하고, 사용 중인 교대만 준다(비활성 교대로 정한 W/O 는 표시가 빠진다).
+ * 못 읽으면 표시만 빠진다(목록·시작은 막지 않는다).
+ */
+export const useShifts = (): UseQueryResult<ReadonlyMap<number, Shift>> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: workStartKeys.shifts(),
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+    queryFn: async () => {
+      const data = await runRequest(() =>
+        client.GET('/mdm/shifts', {
+          params: { query: { page: 1, size: SHIFT_PAGE_SIZE } },
+        }),
+      );
+
+      return new Map(data.items.map((shift) => [shift.shiftId, shift]));
     },
   });
 };

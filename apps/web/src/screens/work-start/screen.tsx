@@ -18,10 +18,12 @@ import { serverReasonOf } from '../../patterns/server-reason';
 import { PrecheckGate } from '../work-precheck-gate/gate';
 import { setWorkerSession, useWorkerSession } from '../../patterns/worker-session';
 import { ActionBar } from './action-bar';
+import { CancelStartDialog } from './cancel-start-dialog';
 import { CrewPanel, type CrewMember } from './crew-panel';
 import { useIsOnline } from './connection';
 import { useCanCloseHere, useStartGate } from './gating';
 import {
+  useCancelStart,
   useJoinSession,
   useLeaveSession,
   useResumeWork,
@@ -35,6 +37,7 @@ import {
   LIST_SIZE,
   fetchWorkersByNo,
   hasMaterialConsumption,
+  hasProductionResult,
   useOpenSession,
   useSessionWorkers,
   useTerminal,
@@ -43,7 +46,10 @@ import {
   useEquipmentChoices,
   useWorkOrders,
   useWorkerLookup,
+  useShifts,
 } from './queries';
+import { isOutsideShift, shiftOf } from './shift';
+import { ShiftWarningDialog } from './shift-warning-dialog';
 import { toSessionRequest } from './session-request';
 import { assignedAtText, terminalNow } from './terminal-clock';
 import type { ControlOverride, WorkOrder, Worker } from './types';
@@ -543,8 +549,11 @@ export const WorkStartScreen = () => {
     /* 확인하는 사이 다시 눌러도 한 번만 옮긴다 — 두 번 옮기면 같은 화면이 이력에 두 번 쌓인다. */
     if (isRoutingRef.current) return;
     isRoutingRef.current = true;
-    void hasMaterialConsumption(client, workOrderId)
-      .catch(() => false)
+    void Promise.all([
+      hasMaterialConsumption(client, workOrderId).catch(() => false),
+      hasProductionResult(client, workOrderId).catch(() => false),
+    ])
+      .then(([consumed, produced]) => consumed || produced)
       .then((recorded) => {
         isRoutingRef.current = false;
         if (recorded) {
@@ -590,6 +599,28 @@ export const WorkStartScreen = () => {
       if (selected !== null) goToWorkStep(selected.workOrderId);
     },
   });
+
+  /* 단말 공장의 교대 — 목록·선택한 작업지시의 주간/야간 칩과 계획 시간 확인(omf-all-around#484). */
+  const shifts = useShifts();
+  const selectedShift = selected === null ? undefined : shiftOf(selected, shifts.data);
+
+  /* 계획 시간이 교대 시간 밖이면 [작업 시작]·[작업 다시 시작] 전에 한 번 묻는다(omf-all-around#484). 막지 않는다. */
+  const [shiftWarnOpen, setShiftWarnOpen] = useState(false);
+
+  /* [작업 시작 취소] 확인 창(omf-all-around#484). */
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const cancelStart = useCancelStart({
+    workerNo: confirmedNo ?? '',
+    onSuccess: () => {
+      setCancelOpen(false);
+      puToast(t.result.startCancelled(selected?.workOrderNo ?? ''));
+      setSelectedId(null);
+    },
+  });
+  /* 거절되면 창을 닫는다 — 까닭은 「작업 확인」 구획 맨 위 빨간 줄이 말한다(창이 덮지 않게). */
+  useEffect(() => {
+    if (cancelStart.error !== null) setCancelOpen(false);
+  }, [cancelStart.error]);
 
   /**
    * 시작과 재개를 막는 사유. 순서가 뜻이다. 단말이 못 하는 일이면 사번을 아무리 잘 넣어도
@@ -799,6 +830,7 @@ export const WorkStartScreen = () => {
     setWriteMode(null);
     startWork.reset();
     resumeWork.reset();
+    cancelStart.reset();
   };
 
   /**
@@ -843,6 +875,19 @@ export const WorkStartScreen = () => {
   };
 
   const isContinue = block?.code === 'alreadyOpen' && selected !== null;
+
+  /*
+   * [작업 시작 취소](omf-all-around#484) — 진행 중 W/O 의 열린 세션이 «이 단말»이 연 첫 작업이고 지금 작업 중일 때만 세운다.
+   * 기록이 있는지는 서버가 판정해 까닭과 함께 거절한다(화면이 기록 표를 다 묻지 않는다).
+   */
+  const cancelSession = openSession.data ?? null;
+  const canCancelStart =
+    isContinue &&
+    cancelSession !== null &&
+    identity.terminalId !== null &&
+    cancelSession.terminalId === identity.terminalId &&
+    cancelSession.statusCode === 'RUNNING' &&
+    cancelSession.sessionNo === 1;
 
   /**
    * 하단 바 「남은 일」 한 줄. 막힘 사유가 먼저다. 지시 수량을 채운 지시의 마감 안내는 막지 않는
@@ -904,6 +949,17 @@ export const WorkStartScreen = () => {
                 return;
               }
 
+              const mode = actionMode();
+              if (
+                (mode === 'start' || mode === 'restart') &&
+                selected !== null &&
+                isOutsideShift(selected, selectedShift)
+              ) {
+                setShiftWarnOpen(true);
+
+                return;
+              }
+
               submit();
             }}
             /*
@@ -911,21 +967,34 @@ export const WorkStartScreen = () => {
              * [작업 이어하기]가 생산 흐름(자재 투입)으로 옮긴다.
              */
             secondary={
-              selected !== null && isRework(selected) ? (
-                /*
-                 * 재작업 W/O 의 실적은 재작업 실적 등록(P-04-03)이 받는다 — 그 W/O 를 고른 채로 연다(#295).
-                 * [작업 시작]은 지금처럼 둔다(이 목록이 재작업 W/O 에 하던 일을 바꾸지 않는다).
-                 */
-                <PuButton
-                  onClick={() => {
-                    void navigate(
-                      `/pop/rework-results?workOrderId=${String(selected.workOrderId)}`,
-                    );
-                  }}
-                >
-                  {t.actions.reworkResult}
-                </PuButton>
-              ) : undefined
+              <>
+                {canCancelStart && (
+                  <PuButton
+                    disabled={cancelStart.isSaving}
+                    onClick={() => {
+                      cancelStart.reset();
+                      setCancelOpen(true);
+                    }}
+                  >
+                    {t.actions.cancelStart}
+                  </PuButton>
+                )}
+                {selected !== null && isRework(selected) ? (
+                  /*
+                   * 재작업 W/O 의 실적은 재작업 실적 등록(P-04-03)이 받는다 — 그 W/O 를 고른 채로 연다(#295).
+                   * [작업 시작]은 지금처럼 둔다(이 목록이 재작업 W/O 에 하던 일을 바꾸지 않는다).
+                   */
+                  <PuButton
+                    onClick={() => {
+                      void navigate(
+                        `/pop/rework-results?workOrderId=${String(selected.workOrderId)}`,
+                      );
+                    }}
+                  >
+                    {t.actions.reworkResult}
+                  </PuButton>
+                ) : null}
+              </>
             }
             leading={
               retryLabel === null ? undefined : (
@@ -988,6 +1057,7 @@ export const WorkStartScreen = () => {
               setListOrder(next);
             }}
             kind={kind}
+            shifts={shifts.data}
             emergencyCount={emergencyList.isError ? undefined : emergencyList.data?.page.total}
             onKindChange={(next) => {
               /* 설비 범위를 바꿀 때와 같다 — 고른 것은 새 목록에 있으면 남기고, 첫 쪽부터 본다(PG-30). */
@@ -1023,6 +1093,14 @@ export const WorkStartScreen = () => {
                     ]
                       .filter((line) => line !== null)
                       .join(' ')}
+              </PuNote>
+            )}
+
+            {cancelStart.error !== null && (
+              <PuNote tone="bad">
+                {[t.result.cancelStartFailed, serverReasonOf(cancelStart.error)]
+                  .filter((line) => line !== null)
+                  .join(' ')}
               </PuNote>
             )}
 
@@ -1072,6 +1150,7 @@ export const WorkStartScreen = () => {
               uomCodeOf={uomCodeOf}
               closeNotice={closeNotice}
               closeNoticeId={isCloseNoticeDescription ? describeId : undefined}
+              shift={selectedShift}
             />
 
             {/* 주 동작 설명(읽어 주기) — 화면에는 띄우지 않는다(규칙 3). */}
@@ -1116,6 +1195,33 @@ export const WorkStartScreen = () => {
           onCleared={startSession}
           onCancel={() => {
             setAttempt(null);
+          }}
+        />
+      )}
+
+      {shiftWarnOpen && selected !== null && selectedShift !== undefined && (
+        <ShiftWarningDialog
+          workOrderNo={selected.workOrderNo}
+          shift={selectedShift}
+          onClose={() => {
+            setShiftWarnOpen(false);
+          }}
+          onConfirm={() => {
+            setShiftWarnOpen(false);
+            submit();
+          }}
+        />
+      )}
+
+      {cancelOpen && selected !== null && cancelSession !== null && (
+        <CancelStartDialog
+          workOrderNo={selected.workOrderNo}
+          isSaving={cancelStart.isSaving}
+          onClose={() => {
+            setCancelOpen(false);
+          }}
+          onConfirm={() => {
+            cancelStart.write({ workSessionId: cancelSession.workSessionId });
           }}
         />
       )}

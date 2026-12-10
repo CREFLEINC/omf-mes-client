@@ -8,6 +8,7 @@
  * 여기 있는 값은 전부 지어낸 합성값이다(`SYN-` 접두).
  */
 import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { useLocation } from 'react-router';
 
 import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identity';
@@ -128,6 +129,8 @@ export interface StubOptions {
   listStatus?: number;
   /** 고른 작업지시의 투입 기록 수(omf-all-around#480). 기본 0 — 시작·재개 뒤 자재 투입으로 간다. */
   consumptionCount?: number;
+  /** 고른 작업지시의 실적 수(omf-all-around#484). 기본 0. 있으면 투입이 없어도 생산 작업으로 간다. */
+  resultCount?: number;
   /** 투입 기록 조회 실패 상태. */
   consumptionsStatus?: number;
   /** 투입 기록 조회를 이 약속이 풀릴 때까지 붙든다 — 묻는 사이의 거듭 누름을 잰다. */
@@ -191,6 +194,10 @@ export interface StubOptions {
   crewWriteError?: { status: number; body: unknown };
   /** 참여·이탈 응답을 붙들어 둔다 — 「보내는 중」의 화면을 재려면 그 사이가 있어야 한다. */
   crewWriteGate?: Promise<unknown>;
+  /** 단말 공장의 교대(omf-all-around#484). 기본은 없음. */
+  shifts?: Record<string, unknown>[];
+  /** 작업 시작 취소를 «할 수 없는 상태»(400 STATE_LOCKED)로 거절하며 싣는 서버 문구. */
+  cancelStartLockedMessage?: string;
 }
 
 export interface Recorded {
@@ -216,7 +223,13 @@ const stub = (options: StubOptions = {}): { recorded: Recorded; fetch: StubFetch
       request.headers.forEach((value, key) => {
         headers[key] = value;
       });
-      recorded.bodies.push({ url: url.pathname, body: await request.clone().json(), headers });
+      /* 본문 없는 쓰기(작업 시작 취소)도 있다. */
+      const text = await request.clone().text();
+      recorded.bodies.push({
+        url: url.pathname,
+        body: text === '' ? undefined : (JSON.parse(text) as unknown),
+        headers,
+      });
     }
 
     if (url.pathname === `/mdm/terminals/${String(TERMINAL_ID)}`) {
@@ -367,6 +380,35 @@ const stub = (options: StubOptions = {}): { recorded: Recorded; fetch: StubFetch
           : (options.openSessions ?? []);
 
       return jsonResponse({ items, page: { page: 1, size: 2, total: items.length } });
+    }
+
+    if (url.pathname === '/mdm/shifts') {
+      const items = options.shifts ?? [];
+
+      return jsonResponse({ items, page: { page: 1, size: 50, total: items.length } });
+    }
+
+    if (/^\/production\/work-sessions\/\d+:cancel-start$/.test(url.pathname)) {
+      if (options.cancelStartLockedMessage !== undefined) {
+        return jsonResponse(
+          {
+            errors: [
+              { scope: 'screen', code: 'STATE_LOCKED', message: options.cancelStartLockedMessage },
+            ],
+          },
+          { status: 400 },
+        );
+      }
+
+      return new Response(null, { status: 204 });
+    }
+
+    if (url.pathname === '/production/production-results' && request.method === 'GET') {
+      const total = options.resultCount ?? 0;
+      const items =
+        total > 0 ? [{ productionResultId: 1, workOrderId: WORK_ORDER.workOrderId }] : [];
+
+      return jsonResponse({ items, page: { page: 1, size: 1, total } });
     }
 
     if (url.pathname === '/production/material-consumptions') {
@@ -553,13 +595,25 @@ const LocationProbe = () => {
 };
 
 export const renderScreen = (
-  options: StubOptions & { identity?: PopIdentity; routeState?: unknown; route?: string } = {},
+  options: StubOptions & {
+    identity?: PopIdentity;
+    routeState?: unknown;
+    route?: string;
+    /** 작업 시작 화면 대신 그릴 것 — 같은 서버 흉내로 이 화면의 부품을 따로 본다. */
+    element?: ReactNode;
+  } = {},
 ) => {
-  const { identity = IDENTITY, routeState, route = '/pop/work-start', ...stubOptions } = options;
+  const {
+    identity = IDENTITY,
+    routeState,
+    route = '/pop/work-start',
+    element = <WorkStartScreen />,
+    ...stubOptions
+  } = options;
   const stubbed = stub(stubOptions);
   const rendered = renderWithProviders(
     <PopIdentityProvider value={identity}>
-      <WorkStartScreen />
+      {element}
       <LocationProbe />
       {/* 결과 알림 자리 — 실제로는 POP 셸이 하나 둔다(POP 통일 규칙 13). */}
       <PuToastHost />
