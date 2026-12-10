@@ -83,17 +83,23 @@ const CODE_PREFIXES: Readonly<Record<string, string>> = { MOBILE: 'PDA' };
 
 /**
  * 창고를 고른 POP 은 `POP-창고코드`, 번호는 두 자리(`POP-창고코드-01` · 사용자 지시 2026-12-09).
- * 같은 창고에 POP 이 여럿이면 마지막 번호에 1을 더한다(nextTerminalCode).
+ * 창고를 고른 PDA 도 `PDA-창고코드`, 번호는 세 자리(`PDA-창고코드-001` · 사용자 지시 2026-12-10).
+ * 같은 창고에 여럿이면 마지막 번호에 1을 더한다(nextTerminalCode).
  */
 export interface CodeRule {
   prefix: string;
   digits: number;
 }
 
-export const terminalCodeRule = (typeCode: string, warehouseCode = ''): CodeRule =>
-  typeCode === POP_TYPE && warehouseCode !== ''
-    ? { prefix: `${POP_TYPE}-${warehouseCode}`, digits: 2 }
-    : { prefix: CODE_PREFIXES[typeCode] ?? typeCode, digits: 3 };
+/** 창고 코드를 코드에 넣는 유형 — POP · PDA(MOBILE) */
+export const codeUsesWarehouse = (typeCode: string): boolean =>
+  typeCode === POP_TYPE || typeCode === 'MOBILE';
+
+export const terminalCodeRule = (typeCode: string, warehouseCode = ''): CodeRule => {
+  const base = CODE_PREFIXES[typeCode] ?? typeCode;
+  if (!codeUsesWarehouse(typeCode) || warehouseCode === '') return { prefix: base, digits: 3 };
+  return { prefix: `${base}-${warehouseCode}`, digits: typeCode === POP_TYPE ? 2 : 3 };
+};
 
 export const terminalCodePrefix = (typeCode: string): string => terminalCodeRule(typeCode).prefix;
 

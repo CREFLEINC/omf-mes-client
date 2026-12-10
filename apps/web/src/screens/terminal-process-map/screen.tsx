@@ -76,6 +76,7 @@ import {
   EMPTY_TERMINAL,
   hasTerminalErrors,
   POP_TYPE,
+  codeUsesWarehouse,
   terminalCodeRule,
   toTerminalDraft,
   toUpdateBody,
@@ -175,10 +176,11 @@ export const TerminalProcessMapScreen = () => {
    * 칸이 비었거나 앞서 채운 값 그대로일 때만 바꾼다 — 사용자가 고친 코드는 덮지 않는다.
    * 유형을 고르기 전에는 코드 칸이 잠겨 있다 — 위에서 채운 코드가 유형을 고를 때 바뀌지 않게 칸을 맨 끝에 둔다.
    * 창고를 고른 POP 은 `POP-창고코드-01`, 같은 창고에 또 있으면 끝 번호에 1을 더한다(사용자 지시 2026-12-09).
+   * PDA 도 창고를 고르면 `PDA-창고코드-001`(사용자 지시 2026-12-10).
    */
   const [autoCode, setAutoCode] = useState<string | null>(null);
   const draftWarehouseCode = useWarehouseCode(
-    formMode === 'create' && terminalDraft.terminalTypeCode === POP_TYPE
+    formMode === 'create' && codeUsesWarehouse(terminalDraft.terminalTypeCode)
       ? terminalDraft.warehouse
       : '',
   );
