@@ -180,6 +180,9 @@ export const terminalProcessMap = {
     /** 1단계(omf-all-around#402) — 공정별 기능 권한은 고르지 않는다. */
     allFunctionsNote:
       '배정한 공정에서는 모든 기능(작업 시작 · 투입 · 실적 · 마감 · 반납 등)을 씁니다.',
+    /** 설비를 고른 POP 은 사용 공정이 있어야 W/O 목록이 보인다 — 없으면 저장을 막는다(omf-all-around#490). */
+    processRequired:
+      '설비를 고른 POP 단말은 사용 공정을 고르세요. 공정이 없으면 작업지시 목록이 보이지 않습니다.',
     add: '공정 추가',
     nothingToAdd: '추가할 공정이 없습니다.',
     /** 공정 추가 창(omf-all-around#402) — 여러 공정을 한 번에 고른다. */

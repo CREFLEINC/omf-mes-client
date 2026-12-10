@@ -333,6 +333,59 @@ describe('TerminalProcessMapScreen 단말 정보 정리 (사용자 지시 2026-1
   });
 });
 
+describe('TerminalProcessMapScreen 설비를 고른 POP 은 사용 공정 필수 (omf-all-around#490)', () => {
+  const withEquipment = terminal(703, 'POP-EQ-01', { equipmentId: 5, equipmentCode: 'EQ-5' });
+
+  it('사용 공정이 없으면 [저장]이 잠기고 공정을 고르라는 안내가 보인다 — 어디서든 사용을 켜면 풀린다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <SessionProvider>
+        <TerminalProcessMapScreen />
+      </SessionProvider>,
+      {
+        fetch: createStubFetch([
+          {
+            match: (request) => path(request) === '/mdm/terminals',
+            respond: () => jsonResponse(page([withEquipment])),
+          },
+          {
+            match: (request) => path(request) === '/mdm/terminals/703',
+            respond: () => jsonResponse(withEquipment, { headers: { ETag: '"1"' } }),
+          },
+          ...routes,
+        ]),
+        route: '/system/terminal-process-map?terminal=703',
+        session: null,
+        dataRouter: true,
+      },
+    );
+    await screen.findByRole('heading', { name: t.panes.terminal });
+    await user.click(screen.getByRole('button', { name: t.terminal.edit }));
+    const dialog = await screen.findByRole('dialog', { name: t.terminal.edit });
+
+    expect(await within(dialog).findByText(t.grid.processRequired)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: t.terminal.save })).toBeDisabled();
+    expect(
+      within(dialog).getByRole('button', { name: t.terminal.save }),
+    ).toHaveAccessibleDescription(t.grid.processRequired);
+
+    await user.click(within(dialog).getByRole('checkbox', { name: t.grid.anyProcess }));
+    expect(within(dialog).queryByText(t.grid.processRequired)).toBeNull();
+    expect(within(dialog).getByRole('button', { name: t.terminal.save })).toBeEnabled();
+  });
+
+  it('설비가 없는 POP 은 사용 공정 없이도 저장할 수 있다', async () => {
+    const user = userEvent.setup();
+    renderScreen('/system/terminal-process-map?terminal=701');
+    await screen.findByRole('heading', { name: t.panes.terminal });
+    await user.click(screen.getByRole('button', { name: t.terminal.edit }));
+    const dialog = await screen.findByRole('dialog', { name: t.terminal.edit });
+    await within(dialog).findByRole('checkbox', { name: t.grid.anyProcess });
+    expect(within(dialog).queryByText(t.grid.processRequired)).toBeNull();
+    expect(within(dialog).getByRole('button', { name: t.terminal.save })).toBeEnabled();
+  });
+});
+
 describe('TerminalProcessMapScreen 단말 추가 단계 (사용자 결정 2026-11-24)', () => {
   const created = terminal(801, 'POP-001', { terminalTypeCode: 'POP' });
   const issuedToken = {

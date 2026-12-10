@@ -21,6 +21,8 @@ export interface ProcessSectionProps {
   /** 공정 번호 → 그 줄의 서버 오류 문구 */
   rowErrors: ReadonlyMap<number, string>;
   disabled: boolean;
+  /** 설비를 고른 POP — 사용 공정이 필수다(빨간 * · omf-all-around#490). */
+  required?: boolean;
   /** 저장된 구성 조회 — 받는 중이면 표 대신 자리, 못 받았으면 다시 시도 띠. */
   load: { isPending: boolean; error: unknown; onRetry: () => void };
 }
@@ -38,6 +40,7 @@ export const ProcessSection = ({
   processes,
   rowErrors,
   disabled,
+  required = false,
   load,
 }: ProcessSectionProps) => {
   /** 공정 추가 창(여러 공정을 한 번에 — omf-all-around#402). */
@@ -53,7 +56,15 @@ export const ProcessSection = ({
   return (
     <section className="terminal-map-edit-processes" aria-label={t.panes.grid}>
       <div className="terminal-map-settings-head terminal-map-grid-head">
-        <h3 className="terminal-map-settings-title">{t.panes.grid}</h3>
+        <h3 className="terminal-map-settings-title">
+          {t.panes.grid}
+          {required && (
+            <span className="required-mark" aria-hidden="true">
+              {' '}
+              *
+            </span>
+          )}
+        </h3>
         {!anyProcess &&
           loaded &&
           (nothingToAdd ? (
