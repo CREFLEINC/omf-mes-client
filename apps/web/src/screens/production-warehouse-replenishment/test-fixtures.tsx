@@ -54,6 +54,7 @@ export const WAREHOUSES = [
 export const SETTINGS: ReplenishmentSettings = {
   plantDefaultRunTime: '01:00',
   plantDefaultSource: 'POLICY',
+  serverEnabled: true,
   warehouses: [
     {
       warehouseId: 7001,
@@ -63,6 +64,10 @@ export const SETTINGS: ReplenishmentSettings = {
       effectiveRunTime: '07:00',
       versionNo: 2,
       lastRun: null,
+      autoEnabled: true,
+      autoFrom: '2026-11-01',
+      autoChangedAt: '2026-10-31T01:00:00Z',
+      autoChangedByName: '관리자',
     },
     {
       warehouseId: 7002,
@@ -79,6 +84,10 @@ export const SETTINGS: ReplenishmentSettings = {
         triggerCode: 'SCHEDULED',
         triggeredByUserName: null,
       },
+      autoEnabled: false,
+      autoFrom: null,
+      autoChangedAt: null,
+      autoChangedByName: null,
     },
   ],
 };

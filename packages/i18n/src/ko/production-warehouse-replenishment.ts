@@ -309,6 +309,66 @@ export const productionWarehouseReplenishment = {
     failed: '자동 보충을 실행했지만 실패했습니다. 기록 보기에서 원인을 확인하세요.',
     running: '같은 창고의 자동 보충이 지금 실행 중입니다. 잠시 뒤 결과를 확인하세요.',
   },
+  /*
+   * 자동 보충 켜고 끄기 — 생산 창고마다(사용자 결정 2026-12-10 · 서버 선행 계약). 켤 때 오늘 시각이 이미 지났으면 두 가지
+   * 중 고른다(지금 한 번 실행하고 내일부터 · 내일부터). 서버 비상 스위치(REPLENISHMENT_ENABLED)가 꺼져 있으면 알린다.
+   */
+  auto: {
+    label: '자동 보충',
+    on: '켜짐',
+    off: '꺼짐',
+    fromTomorrow: '내일부터',
+    serverOff: '서버에서 꺼짐',
+    serverOffBanner:
+      '이 서버는 자동 보충이 꺼져 있어 켜 둔 창고도 정해진 시각에 실행하지 않습니다. 서버 관리자에게 알려 주세요. [지금 실행]은 됩니다.',
+    switchLabel: (name: string): string => `${name} 자동 보충`,
+    changed: (when: string, name: string | null): string =>
+      name === null ? when : `${when} ${name}`,
+    onTitle: (name: string): string => `${name} 자동 보충 켜기`,
+    onLead: (time: string): string => `켜면 매일 ${time}에 자동 보충을 실행합니다.`,
+    onToday: (time: string): string => `오늘은 ${time}에 처음 실행합니다.`,
+    onPassed: (time: string): string =>
+      `오늘 실행 시각(${time})이 이미 지나, 언제부터 실행할지 고릅니다.`,
+    startLabel: '실행 시작',
+    startNow: (time: string): string => `지금 한 번 실행하고 내일부터 ${time}에 실행`,
+    startNowNote: '켜면서 바로 실행합니다. 모자란 품목을 자재 창고에 요청합니다.',
+    startTomorrow: (time: string): string => `내일 ${time}부터 실행`,
+    startTomorrowNote: '오늘은 실행하지 않습니다. 필요하면 [지금 실행]을 누릅니다.',
+    offTitle: (name: string): string => `${name} 자동 보충 끄기`,
+    offLead: (time: string): string =>
+      `끄면 정해진 시각(${time})에 실행하지 않습니다. [지금 실행]은 그대로 쓸 수 있습니다.`,
+    offNote:
+      '이미 만든 보충 요청은 그대로 진행됩니다. 필요하면 「자재 창고 출고」 탭에서 취소합니다.',
+    cancel: '취소',
+    confirmOn: '켜기',
+    confirmOff: '끄기',
+    toastOn: '자동 보충을 켰습니다.',
+    toastOnTomorrow: '자동 보충을 켰습니다. 내일부터 실행합니다.',
+    toastOff: '자동 보충을 껐습니다.',
+    toastRunSkipped:
+      '자동 보충을 켰습니다. 같은 창고의 실행이 돌고 있어 이번에는 실행하지 않았습니다.',
+  },
+  /* 실행 기록 창 위쪽 — 실행 줄과 설정 줄을 시간 역순으로(서버 선행 계약 12-10 · 서버 PR ②). */
+  history: {
+    title: '기록',
+    listLabel: '실행 · 설정 기록',
+    columns: { at: '일시', kind: '구분', content: '내용', user: '한 사람' },
+    kinds: { SETTING: '설정', SCHEDULED: '정해진 시각', MANUAL: '수동' },
+    autoOn: {
+      TODAY: '자동 보충 켬',
+      TOMORROW: '자동 보충 켬 · 내일부터',
+      NOW: '자동 보충 켬 · 지금 실행',
+    },
+    autoOff: '자동 보충 끔',
+    runTime: (after: string | null): string =>
+      after === null ? '실행 시각을 공장 기본으로 바꿈' : `실행 시각 ${after}으로 바꿈`,
+    done: (count: number): string =>
+      count === 0 ? '완료 · 보충할 품목 없음' : `완료 · 요청 ${String(count)}장`,
+    failed: (error: string | null): string => (error === null ? '실패' : `실패 · ${error}`),
+    empty: '기록이 없습니다.',
+    loadFailed: '켜고 끈 기록을 불러오지 못했습니다.',
+    linesTitle: '실행별 품목 결과',
+  },
   items: {
     filters: {
       label: '관리 품목 조건',

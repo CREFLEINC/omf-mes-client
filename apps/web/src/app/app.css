@@ -53071,6 +53071,36 @@ tr.row-drag-drop-after > td {
   margin-inline-start: auto;
 }
 
+/* 「자동 보충」 — 목록 열과 머리 표 칸의 켜짐 · 꺼짐 뒤 칩(내일부터 · 서버에서 꺼짐). 한 줄로. */
+.replenishment-auto-text {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.replenishment-auto-detail .replenishment-head-control > .field-note {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+/* 켜기 확인 창의 두 가지 — 고르는 말 아래 설명 한 줄. */
+.replenishment-auto-start {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
+.replenishment-auto-start > .field-label {
+  margin: 0;
+  font-weight: 500;
+}
+
+.replenishment-auto-option {
+  display: grid;
+  gap: 2px;
+}
+
 .replenishment-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

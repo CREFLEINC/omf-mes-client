@@ -13,6 +13,7 @@ import { plantToday } from '../../patterns/plant-time';
 import { Select } from '../../patterns/select';
 import type { ReplenishmentRun, ReplenishmentSettings } from './api-types';
 import { type RunTimeSave, useRunNow, useSaveRunTimes } from './mutations';
+import { AutoListText, AutoSwitchCell, autoState, hasAutoFields } from './auto-switch';
 import { RunLogDialog } from './run-log-dialog';
 import { plantRunTimeNotice, type RunTimeNotice, warehouseRunTimeNotice } from './run-time-effect';
 import { lastRunFacts, runsOfWarehouse } from './run-table';
@@ -274,6 +275,18 @@ export const WarehouseList = ({
         </CutHint>
       ),
     },
+    /* 서버 PR ① 뒤에만 — 생산 창고마다 켜짐 · 꺼짐(사용자 결정 2026-12-10). */
+    ...(settings.warehouses.some(hasAutoFields)
+      ? [
+          {
+            key: 'auto',
+            header: t.auto.label,
+            width: '96px',
+            align: 'center',
+            render: (row) => <AutoListText state={autoState(row, settings.serverEnabled)} />,
+          } satisfies Column<SettingsWarehouse>,
+        ]
+      : []),
     {
       key: 'runTime',
       header: tu.columns.runTime,
@@ -375,11 +388,32 @@ export const WarehouseRunHead = ({ plantId, settings, warehouse, runs }: Warehou
 
   return (
     <>
+      {/* 서버 비상 스위치(REPLENISHMENT_ENABLED)가 꺼져 있다 — 켜 둔 창고도 정해진 시각에 돌지 않는다. */}
+      {settings.serverEnabled === false && (
+        <AlertBanner variant="warning">{t.auto.serverOffBanner}</AlertBanner>
+      )}
       <DetailHead
         label={ta.detailLabel}
         className="replenishment-warehouse-head"
         cells={[
           { key: 'warehouse', label: tu.columns.warehouse, value: name, size: 'row' },
+          ...(hasAutoFields(warehouse)
+            ? [
+                {
+                  key: 'auto',
+                  label: t.auto.label,
+                  size: 'row' as const,
+                  valueClassName: 'replenishment-head-control',
+                  value: (
+                    <AutoSwitchCell
+                      warehouse={warehouse}
+                      name={name}
+                      serverEnabled={settings.serverEnabled}
+                    />
+                  ),
+                },
+              ]
+            : []),
           {
             key: 'runTime',
             label: tu.columns.runTime,
@@ -491,6 +525,7 @@ export const WarehouseRunHead = ({ plantId, settings, warehouse, runs }: Warehou
       )}
       {logOpen && (
         <RunLogDialog
+          warehouseId={warehouse.warehouseId}
           warehouseName={name}
           runs={runsOfWarehouse(runs, warehouse.warehouseId)}
           onClose={() => setLogOpen(false)}
