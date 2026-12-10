@@ -77,6 +77,8 @@ export interface WorkOrderCloseFilters {
   statusCode: string | null;
   completionJudgmentCode: string | null;
   productionOrderId: number | null;
+  /** 품목 코드 · 이름 부분 일치(계약 `itemQ`, omf-mes-server#1232). 없거나 null 이면 보내지 않는다. */
+  itemQ?: string | null;
   plannedStartFrom: string | null;
   plannedStartTo: string | null;
   page: number;
@@ -150,6 +152,8 @@ export const workOrderCloseKeys = {
       filters.plannedStartTo,
       filters.page,
       filters.size ?? WORK_ORDER_CLOSE_PAGE_SIZE,
+      /* 품목 검색이 있을 때만 키를 늘린다 — 다른 조회의 키는 그대로. */
+      ...(filters.itemQ === undefined || filters.itemQ === null ? [] : [`item:${filters.itemQ}`]),
       /* 「최종 마감 전」 보기만 키를 늘린다 — 다른 보기의 키는 그대로(피처 017). */
       ...(filters.finalized === undefined ? [] : [filters.finalized]),
       /* 「소모 불일치」 보기만 키를 늘린다(피처 020). */
@@ -258,6 +262,9 @@ export const useWorkOrderCloseCandidates = (
               ...(filters.productionOrderId === null
                 ? {}
                 : { productionOrderId: filters.productionOrderId }),
+              ...(filters.itemQ === undefined || filters.itemQ === null
+                ? {}
+                : { itemQ: filters.itemQ }),
               ...(filters.plannedStartFrom === null
                 ? {}
                 : { plannedStartFrom: filters.plannedStartFrom }),

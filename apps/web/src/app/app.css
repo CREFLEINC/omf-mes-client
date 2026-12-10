@@ -5240,6 +5240,22 @@ dialog.routing-history-dialog {
   white-space: nowrap;
 }
 
+/*
+ * 품목코드 검색칸(사용자 지시 2026-12-10) — W/O 진행현황의 같은 칸과 맞춘다. 테두리 상자를 칸 폭 안에 넣고, 폭 클래스가
+ * 칸 폭으로 늘린 지우기(×) 단추는 제 크기로 되돌린다. 흐린 문구는 13px 이라야 칸 폭에 다 든다.
+ */
+.work-order-close-item-search > * {
+  box-sizing: border-box;
+}
+
+.filter-field-md.work-order-close-item-search > * > button {
+  width: auto;
+}
+
+.work-order-close-item-search input::placeholder {
+  font-size: 13px;
+}
+
 /* 「조건 더보기」에 접힌 칸에 걸린 조건 칩 — 구획 사이 간격(grid gap)만 둔다(C-6). */
 .work-order-close-filter-pane > .filter-more-chips {
   margin: 0;

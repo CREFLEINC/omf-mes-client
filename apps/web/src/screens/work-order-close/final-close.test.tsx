@@ -180,6 +180,7 @@ describe('소모 대조 — 순수 판정', () => {
         initializationKind: 'READY',
         appliedFilters: {
           productionOrderId: '',
+          itemQ: '',
           plannedStartFrom: '',
           plannedStartTo: '',
           statusCode: NOT_FINALIZED_STATUS_FILTER,
@@ -203,6 +204,7 @@ describe('소모 대조 — 순수 판정', () => {
         initializationKind: 'READY',
         appliedFilters: {
           productionOrderId: '',
+          itemQ: '',
           plannedStartFrom: '',
           plannedStartTo: '',
           statusCode: CONSUMPTION_MISMATCH_STATUS_FILTER,

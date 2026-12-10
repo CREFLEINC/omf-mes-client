@@ -10,6 +10,7 @@ import { WorkOrderCloseFilterBar, type WorkOrderCloseFilterValues } from './filt
 const t = messages.workOrderClose.filter;
 const applied: WorkOrderCloseFilterValues = {
   productionOrderId: '',
+  itemQ: '',
   plannedStartFrom: '',
   plannedStartTo: '',
   statusCode: 'READY',
@@ -49,6 +50,8 @@ describe('WorkOrderCloseFilterBar', () => {
     expect(t).toEqual({
       pane: '마감 후보 조회 조건',
       productionOrder: 'ERP W/O',
+      itemQ: '품목코드',
+      itemQPlaceholder: '품목코드를 입력하세요',
       plannedStartFrom: '계획 시작일(부터)',
       plannedStartTo: '계획 시작일(까지)',
       status: '마감 상태',
@@ -96,6 +99,23 @@ describe('WorkOrderCloseFilterBar', () => {
     });
   });
 
+  it('품목코드 검색칸 — 친 글자는 Enter 로 조회할 때만 실리고, 지우기(×)는 칸만 비운다', async () => {
+    const user = userEvent.setup();
+    const { onSearch } = renderBar();
+    const item = screen.getByRole('searchbox', { name: t.itemQ });
+    expect(item).toHaveAttribute('placeholder', t.itemQPlaceholder);
+
+    await user.type(item, 'SYN-ITEM');
+    expect(onSearch).not.toHaveBeenCalled();
+    await user.keyboard('{Enter}');
+    expect(onSearch).toHaveBeenCalledTimes(1);
+    expect(onSearch).toHaveBeenCalledWith({ ...applied, itemQ: 'SYN-ITEM' });
+
+    await user.click(screen.getByRole('button', { name: messages.common.clear }));
+    expect(item).toHaveValue('');
+    expect(onSearch).toHaveBeenCalledTimes(1);
+  });
+
   it('submits once from the form and once from an explicit Search click', async () => {
     const user = userEvent.setup();
     const first = renderBar();
@@ -112,6 +132,7 @@ describe('WorkOrderCloseFilterBar', () => {
     const user = userEvent.setup();
     const initial = {
       productionOrderId: 'plan-a',
+      itemQ: '',
       plannedStartFrom: '2026-08-10',
       plannedStartTo: '2026-08-11',
       statusCode: 'READY',

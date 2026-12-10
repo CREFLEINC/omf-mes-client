@@ -24,6 +24,7 @@ const snapshot = (
 });
 const emptyFilters = {
   productionOrderId: '',
+  itemQ: '',
   plannedStartFrom: '',
   plannedStartTo: '',
   statusCode: '',

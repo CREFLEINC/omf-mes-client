@@ -120,6 +120,7 @@ export type WorkOrderCloseFilterInitialization =
 
 const emptyInitialFilters = (): WorkOrderCloseInitialFilters<''> => ({
   productionOrderId: '',
+  itemQ: '',
   plannedStartFrom: '',
   plannedStartTo: '',
   statusCode: '',

@@ -56,6 +56,7 @@ export type WorkOrderCloseCandidateScreenAction =
 
 const initialFilters = (statusCode = ''): WorkOrderCloseFilterValues => ({
   productionOrderId: '',
+  itemQ: '',
   plannedStartFrom: '',
   plannedStartTo: '',
   statusCode,
@@ -206,6 +207,7 @@ export const toWorkOrderCloseCandidateFilters = (
       ? optionalFilter(state.appliedFilters.judgmentCode)
       : null,
     productionOrderId: canLoadCandidates ? productionOrderId : null,
+    itemQ: optionalFilter(state.appliedFilters.itemQ.trim()),
     plannedStartFrom: toPlannedStartBound(
       state.appliedFilters.plannedStartFrom,
       'from',

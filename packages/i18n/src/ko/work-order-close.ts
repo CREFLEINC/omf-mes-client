@@ -190,6 +190,9 @@ export const workOrderClose = {
     pane: '마감 후보 조회 조건',
     /* ERP 에서 받은 생산 오더(사용자 지시 2026-12-08). */
     productionOrder: 'ERP W/O',
+    /** 품목코드(· 이름) 검색 — 계약의 `itemQ`(W/O 진행현황과 같은 칸, 사용자 지시 2026-12-10). */
+    itemQ: '품목코드',
+    itemQPlaceholder: '품목코드를 입력하세요',
     plannedStartFrom: '계획 시작일(부터)',
     plannedStartTo: '계획 시작일(까지)',
     status: '마감 상태',

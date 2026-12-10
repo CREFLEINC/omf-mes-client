@@ -17,6 +17,7 @@ import type { WorkOrderCloseCandidateFact } from './queries';
 const t = messages.workOrderClose.candidateReferences;
 const emptyFilters: WorkOrderCloseFilterValues = {
   productionOrderId: '',
+  itemQ: '',
   plannedStartFrom: '',
   plannedStartTo: '',
   statusCode: '',
@@ -24,6 +25,7 @@ const emptyFilters: WorkOrderCloseFilterValues = {
 };
 const searchedFilters: WorkOrderCloseFilterValues = {
   productionOrderId: '501',
+  itemQ: '',
   plannedStartFrom: '2026-08-23',
   plannedStartTo: '2026-08-24',
   statusCode: 'IN_PROGRESS',
@@ -194,6 +196,7 @@ describe('work-order close candidate projections', () => {
       statusCode: 'IN_PROGRESS',
       completionJudgmentCode: null,
       productionOrderId: 501,
+      itemQ: null,
       plannedStartFrom: '2026-08-23T00:00:00+07:00',
       plannedStartTo: '2026-08-25T00:00:00+07:00',
       page: 3,
@@ -210,6 +213,18 @@ describe('work-order close candidate projections', () => {
       ),
     ).toMatchObject({ productionOrderId: null, plannedStartFrom: null, plannedStartTo: null });
     expect(state).toEqual(snapshot);
+  });
+
+  it('품목코드 검색어는 앞뒤 공백을 떼어 itemQ 로 싣고, 비거나 공백뿐이면 null', () => {
+    const state = readyState();
+    const project = (itemQ: string) =>
+      toWorkOrderCloseCandidateFilters(
+        { ...state, appliedFilters: { ...searchedFilters, itemQ } },
+        420,
+      ).itemQ;
+    expect(project('  SYN-ITEM ')).toBe('SYN-ITEM');
+    expect(project('')).toBeNull();
+    expect(project('   ')).toBeNull();
   });
   it('sends planned-start dates as date-time bounds with a half-open end (server rejects bare dates)', () => {
     const at = (from: string, to: string, offset: number) =>
