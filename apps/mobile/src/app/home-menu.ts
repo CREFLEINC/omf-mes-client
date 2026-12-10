@@ -21,6 +21,8 @@ export interface HomeScreen {
   parent?: string;
   /** 이 유형의 창고(`WAREHOUSE_TYPE`)에 연결된 단말에서만 목록에 건다. 창고가 없는 단말에는 건다. 주소로는 열린다. */
   onlyAtWarehouseTypes?: readonly string[];
+  /** 창고가 지정된 단말에서만 목록에 건다 — 그 창고 안에서 하는 일이다. 창고를 아직 모르면 건다. 주소로는 열린다. */
+  needsWarehouse?: boolean;
 }
 
 export interface HomeArea {
@@ -104,6 +106,17 @@ export const homeAreas: HomeArea[] = [
         label: messages.stockTransfer.title,
         icon: 'swap_horiz',
         description: t.screens.stockTransfer,
+      },
+      /*
+       * 위치 이동 — 「재고 이동」 바로 아래(사용자 결정 2026-12-10, 개선안 A). 전에는 재고 이동 「보내기」 탭에서 도착 창고로
+       * 자기 창고를 골라야 나타나 찾지 못했다. 이 PDA 의 창고 안에서만 옮기므로 창고 없는 단말에는 걸지 않는다.
+       */
+      {
+        to: '/location-move',
+        label: messages.locationMove.title,
+        icon: 'move_location',
+        description: t.screens.locationMove,
+        needsWarehouse: true,
       },
       {
         to: '/material-picking',
@@ -249,19 +262,23 @@ export const parentScreenOf = (path: string): HomeScreen | undefined => {
 };
 
 /**
- * 이 단말의 목록에 거는 작업들 — 단말 창고의 유형에 맞지 않는 화면을 뺀다. 유형을 모르면(창고 없음 · 아직 못 읽음) 다 건다.
+ * 이 단말의 목록에 거는 작업들 — 단말 창고의 유형에 맞지 않는 화면을 뺀다. 유형을 모르면(창고 없음 · 아직 못 읽음) 유형으로는
+ * 거르지 않는다. 창고가 지정되지 않은 단말(`null`)에는 창고가 있어야 하는 화면을 걸지 않는다. 아직 모르면(`undefined`) 건다.
  */
 export const visibleScreens = (
   area: HomeArea,
-  warehouseTypeCode: string | undefined,
-): HomeScreen[] =>
-  warehouseTypeCode === undefined
-    ? area.screens
-    : area.screens.filter(
-        (screen) =>
-          screen.onlyAtWarehouseTypes === undefined ||
-          screen.onlyAtWarehouseTypes.includes(warehouseTypeCode),
-      );
+  warehouse: { typeCode?: string } | null | undefined,
+): HomeScreen[] => {
+  const typeCode = warehouse?.typeCode;
+
+  return area.screens.filter(
+    (screen) =>
+      (screen.needsWarehouse !== true || warehouse !== null) &&
+      (typeCode === undefined ||
+        screen.onlyAtWarehouseTypes === undefined ||
+        screen.onlyAtWarehouseTypes.includes(typeCode)),
+  );
+};
 
 export const areaOf = (id: string | undefined): HomeArea | undefined =>
   homeAreas.find((area) => area.id === id);

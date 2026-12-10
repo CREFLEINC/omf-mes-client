@@ -69,12 +69,6 @@ interface Options {
   lifecycle?: 'WAITING' | 'VOIDED';
   /** LOT 재고가 도착 창고(불량창고)에 있다고 답한다. */
   sameWarehouse?: boolean;
-  /** 스캔한 위치가 LOT 이 지금 있는 위치라고 답한다. */
-  sameSpot?: boolean;
-  /** 스캔한 위치가 하위 위치를 둔 위치(구역)라고 답한다 — 재고를 둘 수 없다. */
-  upperPlace?: boolean;
-  /** 둘째 LOT 이 스캔할 위치(TO_CODE)에 이미 있다고 답한다. */
-  otherLotAtPlace?: boolean;
   /** 이 PDA 에 지정된 창고. null 이면 창고 지정이 없는 PDA, 주지 않으면 단말을 묻지 않는다(창고 모름). */
   myWarehouse?: number | null;
   /** 도착 창고가 위치를 나누지 않았다고 답한다 — 구역은 「창고 전체」 · 「적치 대기」뿐이다. */
@@ -196,12 +190,12 @@ const routes = (options: Options = {}): StubRoute[] => [
       return jsonResponse({
         items: [
           {
-            locationId: options.sameSpot === true ? 3001 : 3005,
+            locationId: 3005,
             warehouseId,
             locationCode: TO_CODE,
             locationName: '반품 구역 02',
             systemRoleCode: null,
-            isLeaf: options.upperPlace !== true,
+            isLeaf: true,
             isActive: true,
           },
         ],
@@ -241,7 +235,7 @@ const routes = (options: Options = {}): StubRoute[] => [
   },
   {
     match: (req) => new URL(req.url).pathname === '/inventory/balances',
-    respond: (req) =>
+    respond: () =>
       jsonResponse({
         items:
           options.noStock === true
@@ -253,11 +247,7 @@ const routes = (options: Options = {}): StubRoute[] => [
                   plantId: 1001,
                   businessUnitId: 1001,
                   warehouseId: options.sameWarehouse === true ? 1003 : 1001,
-                  locationId:
-                    options.otherLotAtPlace === true &&
-                    new URL(req.url).searchParams.get('lotId') === '8002'
-                      ? 3005
-                      : 3001,
+                  locationId: 3001,
                   itemId: 2002,
                   lotId: 8001,
                   onHandQty: 120,
@@ -447,9 +437,10 @@ describe('재고 이동 화면', () => {
   });
 
   /*
-   * 전에는 자재가 있는 창고를 도착 창고로 고를 수 없어, 같은 창고 안에서 위치를 바로잡을 길이 없었다.
+   * 같은 창고 안 위치 이동은 홈의 「위치 이동」이 맡는다(사용자 결정 2026-12-10). 전에는 여기서 자기 창고를 고르면 위치
+   * 이동으로 바뀌어 메뉴와 탭 이름만 보고는 찾을 수 없었다.
    */
-  it('자재가 있는 창고를 도착 창고로 선택하면 도착 위치를 스캔하라고 알리고 단추가 [위치 이동]이 된다', async () => {
+  it('자재를 담으면 그 자재가 있는 창고는 도착 창고 선택지에서 빠진다', async () => {
     const user = userEvent.setup();
     mount({ myWarehouse: 1001 });
     await screen.findByLabelText(SCAN);
@@ -457,12 +448,10 @@ describe('재고 이동 화면', () => {
     scanInto(SCAN, LOT_NO);
     await screen.findByLabelText(/반출 수량/);
     await user.click(screen.getByRole('combobox', { name: '도착 창고' }));
-    await user.click(await screen.findByRole('option', { name: 'WH-01 자재창고' }));
 
-    expect(await screen.findByText('위치 라벨을 스캔해 주세요')).toBeTruthy();
-    /* 위치를 스캔하기 전에는 옮길 수 없다. */
-    expect(screen.getByRole('button', { name: '위치 이동 (1건)' })).toBeDisabled();
-    expect(screen.queryByRole('button', { name: /^반출/ })).toBeNull();
+    expect(await screen.findByRole('option', { name: 'WH-03 불량창고' })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: 'WH-01 자재창고' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^위치 이동/ })).toBeNull();
   });
 
   it('스캔 칸은 하나이고, 탭은 보내기 · 받기 둘이다', async () => {
@@ -598,162 +587,18 @@ describe('재고 이동 화면', () => {
     expect(await screen.findByText('폐기된 LOT')).toBeTruthy();
   });
 
-  /*
-   * 같은 창고 안은 반출 · 도착으로 나누지 않는다. 받는 쪽이 따로 없어 도착 위치까지 스캔하고 한 번에 끝낸다.
-   */
-  it('같은 창고 안에서는 도착 위치를 스캔해 한 번에 옮긴다', async () => {
+  /* 도착 창고를 먼저 고르고 그 창고의 자재를 스캔한 경우 — 고른 뒤라 선택지로는 막지 못한다. */
+  it('도착 창고를 먼저 선택한 뒤 그 창고의 자재를 스캔하면 보낼 수 없다고 알리고 반출을 막는다', async () => {
     const user = userEvent.setup();
-    const seen: Request[] = [];
-    mount({ sameWarehouse: true, myWarehouse: 1003, seen });
-    await screen.findByLabelText(SCAN);
-
-    await pickDestination(user);
-    scanInto(SCAN, LOT_NO);
-    await screen.findByLabelText(/반출 수량/);
-    expect(await screen.findByRole('button', { name: '위치 이동 (1건)' })).toBeDisabled();
-
-    scanInto(SCAN, TO_CODE);
-
-    expect(await screen.findByText(`${TO_CODE} 위치가 도착 위치로 선택되었습니다`)).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: '위치 이동 (1건)' }));
-
-    expect(await screen.findByText('이동을 마쳤습니다')).toBeTruthy();
-    expect(seen).toHaveLength(1);
-
-    const sent = seen[0] as Request;
-
-    expect(new URL(sent.url).pathname).toBe('/logistics/location-moves');
-    expect(sent.headers.get('X-Worker-No')).toBe('100028');
-    const body = (await sent.json()) as { warehouseId: number; lines: unknown[] };
-
-    expect(body.warehouseId).toBe(1003);
-    /* 줄에 품질 · 재고 상태를 싣지 않는다 — 서버가 잔고에서 읽는다(omf-mes-server#1316). 실으면 재고를 못 찾는다. */
-    expect(body.lines).toEqual([
-      { lotId: 8001, fromLocationId: 3001, toLocationId: 3005, qty: 120 },
-    ]);
-  });
-
-  /* 도착 창고를 고르지 않았어도, 자재가 있는 창고의 위치 라벨을 스캔하면 그 창고 안 위치 이동이다. */
-  it('자재를 스캔한 뒤 그 창고의 위치 라벨을 스캔하면 도착 창고와 도착 위치가 함께 정해진다', async () => {
     mount({ sameWarehouse: true, myWarehouse: 1003 });
     await screen.findByLabelText(SCAN);
 
-    scanInto(SCAN, LOT_NO);
-    await screen.findByLabelText(/반출 수량/);
-    scanInto(SCAN, TO_CODE);
-
-    expect(await screen.findByRole('button', { name: '위치 이동 (1건)' })).toBeEnabled();
-    expect(screen.getByRole('combobox', { name: '도착 창고' })).toHaveTextContent('WH-03 불량창고');
-    expect(screen.getByText(TO_CODE)).toBeTruthy();
-  });
-
-  /*
-   * 위치 이동은 이 PDA 에 지정된 창고 안에서만 한다(사용자 결정 2026-12-09) — 다른 창고 재고의 위치를 바꾸면 안 된다.
-   */
-  it('이 PDA 의 창고가 아닌 창고의 자재는 그 창고를 도착 창고로 선택할 수 없다', async () => {
-    const user = userEvent.setup();
-    mount({ myWarehouse: 1003 });
-    await screen.findByLabelText(SCAN);
-
-    scanInto(SCAN, LOT_NO);
-    await screen.findByLabelText(/반출 수량/);
-    await user.click(screen.getByRole('combobox', { name: '도착 창고' }));
-
-    expect(await screen.findByRole('option', { name: 'WH-01 자재창고' })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    );
-  });
-
-  it('이 PDA 의 창고가 아닌 창고에서는 그 창고의 위치 라벨을 스캔해도 받지 않는다', async () => {
-    mount({ sameWarehouse: true, myWarehouse: 1001 });
-    await screen.findByLabelText(SCAN);
-
-    scanInto(SCAN, LOT_NO);
-    await screen.findByLabelText(/반출 수량/);
-    scanInto(SCAN, TO_CODE);
-
-    expect(await screen.findByText('다른 창고의 자재는 위치를 옮길 수 없습니다')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^위치 이동/ })).toBeNull();
-  });
-
-  it('창고가 지정되지 않은 PDA 는 위치 라벨을 스캔해도 받지 않고 그렇다고 알린다', async () => {
-    mount({ sameWarehouse: true, myWarehouse: null });
-    await screen.findByLabelText(SCAN);
-
-    scanInto(SCAN, LOT_NO);
-    await screen.findByLabelText(/반출 수량/);
-    scanInto(SCAN, TO_CODE);
-
-    expect(await screen.findByText('이 기기에는 창고가 지정되어 있지 않습니다')).toBeTruthy();
-    expect(screen.queryByText('다른 창고의 자재는 위치를 옮길 수 없습니다')).toBeNull();
-    expect(screen.queryByRole('button', { name: /^위치 이동/ })).toBeNull();
-  });
-
-  /* 도착 창고를 먼저 고르고 그 창고의 자재를 스캔한 경우 — 고른 뒤라 선택지로는 막지 못한다. */
-  it('도착 창고를 먼저 선택한 뒤 그 창고의 자재를 스캔하면, 이 PDA 의 창고가 아닐 때 막고 그렇다고 알린다', async () => {
-    const user = userEvent.setup();
-    mount({ sameWarehouse: true, myWarehouse: 1001 });
-    await screen.findByLabelText(SCAN);
-
     await pickDestination(user);
     scanInto(SCAN, LOT_NO);
     await screen.findByLabelText(/반출 수량/);
 
-    expect(await screen.findByText('다른 창고의 자재는 위치를 옮길 수 없습니다')).toBeTruthy();
+    expect(await screen.findByText('자재가 있는 창고로는 보낼 수 없습니다')).toBeTruthy();
     expect(screen.getByRole('button', { name: /^반출/ })).toBeDisabled();
-  });
-
-  /* 다른 창고로 보낼 때는 받는 쪽이 위치를 정한다(QC 2026-12-09) — 보내는 쪽이 스캔한 위치는 받지 않는다. */
-  it('다른 창고의 위치 라벨은 도착 위치로 받지 않고 그렇다고 알린다', async () => {
-    mount();
-    await screen.findByLabelText(SCAN);
-
-    scanInto(SCAN, LOT_NO);
-    await screen.findByLabelText(/반출 수량/);
-    scanInto(SCAN, TO_CODE);
-
-    expect(await screen.findByText('다른 창고의 위치입니다')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^반출/ })).toBeDisabled();
-  });
-
-  it('목록의 자재가 이미 있는 위치는 도착 위치로 받지 않고 몇 번 자재인지 알린다', async () => {
-    mount({ sameWarehouse: true, myWarehouse: 1003, sameSpot: true });
-    await screen.findByLabelText(SCAN);
-
-    scanInto(SCAN, LOT_NO);
-    await screen.findByLabelText(/반출 수량/);
-    scanInto(SCAN, TO_CODE);
-
-    expect(await screen.findByText('이미 이 위치에 있는 자재입니다 (No 1)')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^위치 이동/ })).toBeNull();
-  });
-
-  it('도착 위치를 정한 뒤, 이미 그 위치에 있는 자재를 스캔하면 목록에 넣지 않는다', async () => {
-    mount({ sameWarehouse: true, myWarehouse: 1003, otherLotAtPlace: true });
-    await screen.findByLabelText(SCAN);
-
-    scanInto(SCAN, LOT_NO);
-    await screen.findByLabelText(/반출 수량/);
-    scanInto(SCAN, TO_CODE);
-    await screen.findByRole('button', { name: '위치 이동 (1건)' });
-
-    scanInto(SCAN, OTHER_LOT_NO);
-
-    expect(await screen.findByText('이미 도착 위치에 있는 자재입니다')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '위치 이동 (1건)' })).toBeEnabled();
-  });
-
-  /* 하위 위치를 둔 위치에는 재고가 들어가지 않는다 — 서버가 되돌리기 전에 화면이 받지 않는다. */
-  it('자재를 둘 수 없는 위치 라벨은 도착 위치로 받지 않는다', async () => {
-    mount({ sameWarehouse: true, myWarehouse: 1003, upperPlace: true });
-    await screen.findByLabelText(SCAN);
-
-    scanInto(SCAN, LOT_NO);
-    await screen.findByLabelText(/반출 수량/);
-    scanInto(SCAN, TO_CODE);
-
-    expect(await screen.findByText('자재를 둘 수 없는 위치입니다')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^위치 이동/ })).toBeNull();
   });
 
