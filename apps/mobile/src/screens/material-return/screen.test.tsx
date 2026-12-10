@@ -87,7 +87,7 @@ const WO_LOT: ReturnWorkOrderLot = {
   issuedAt: '2026-11-27T02:40:00Z',
   issueQty: 300,
   returnableQty: 300,
-  suggestedQty: 300,
+  suggestedQty: 280,
   labelUnprinted: true,
 };
 
@@ -294,12 +294,16 @@ describe('M-01-15 반납 입고', () => {
 
     await scanLot(user);
     /*
-     * 수량은 빈칸에서 시작하고, 실적으로 쓴 양을 뺀 남은 양은 칸 밑 안내로만 보인다 — 채워 두면 확인 없이 보낼 수
-     * 있다(서버 #1361 · 사용자 결정 2026-12-10 나안).
+     * 수량은 빈칸에서 시작한다 — 채워 두면 확인 없이 보낼 수 있다(서버 #1361 · 사용자 결정 2026-12-10 나안).
+     * 머리 카드에는 실적으로 쓴 양을 뺀 남은 양 하나만 보이고, 받는 상한(반납 가능 100)은 보이지 않는다(12-11).
      */
     const qty = (await screen.findByLabelText(t.pda.qty)) as HTMLInputElement;
     expect(qty.value).toBe('');
-    expect(screen.getByText(t.pda.leftOf('80 EA'))).toBeTruthy();
+    const qtyHeader = screen.getByRole('group', { name: messages.taskFlow.header.label });
+    expect(within(qtyHeader).getByText(t.pda.left)).toBeTruthy();
+    expect(within(qtyHeader).getByText('80 EA')).toBeTruthy();
+    expect(screen.queryByText(t.pda.returnable)).toBeNull();
+    expect(screen.queryByText('100 EA')).toBeNull();
     expect(screen.getByRole('button', { name: t.pda.next })).toBeDisabled();
     expect(screen.queryByText('WO-SYN-0010')).toBeNull();
 
@@ -348,7 +352,10 @@ describe('M-01-15 반납 입고', () => {
     await scanLot(user);
 
     expect(await screen.findByLabelText(t.pda.qty)).toBeTruthy();
-    expect(screen.queryByText(/^남은 양/)).toBeNull();
+    expect(screen.queryByText(t.pda.left)).toBeNull();
+    const header = screen.getByRole('group', { name: messages.taskFlow.header.label });
+    expect(within(header).getByText(t.pda.returnable)).toBeTruthy();
+    expect(within(header).getByText('100 EA')).toBeTruthy();
   });
 
   it('US2-2 「적치 대기로 받기」는 위치 없이 보내고 「반납 입고 끝 · 적치 대기」와 적치 안내를 보인다', async () => {
@@ -582,7 +589,8 @@ describe('M-01-15 반납 입고', () => {
 
     await scanLot(user);
     await typeQty(user, '120');
-    expect(screen.getByText(t.pop.qtyOver('100 EA'))).toBeTruthy();
+    /* 받는 상한은 넘겨 적었을 때만 숫자로 나온다 — 「반납 가능」 이름 없이(12-11). */
+    expect(screen.getByText(t.pda.qtyMax('100 EA'))).toBeTruthy();
     expect(screen.getByRole('button', { name: t.pda.next })).toBeDisabled();
   });
 
@@ -631,6 +639,9 @@ describe('M-01-15 반납 입고', () => {
 
     const lots = await screen.findByRole('list', { name: t.findByWo.lotTable.label });
     expect(await within(lots).findByText(t.findByWo.autoPicked)).toBeTruthy();
+    /* LOT 줄도 머리 카드처럼 남은 양 하나만 — 반납 가능(300)은 보이지 않는다(12-11). */
+    expect(within(lots).getByText(t.pda.leftOf('280 EA'))).toBeTruthy();
+    expect(within(lots).queryByText(t.pda.returnableOf('300 EA'))).toBeNull();
     await user.click(screen.getByRole('button', { name: t.findByWo.next }));
 
     await typeQty(user, '40');
