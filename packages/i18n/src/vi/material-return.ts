@@ -12,9 +12,6 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     looking: 'Đang tìm LOT.',
     notFound: (lotNo: string) => `Không có LOT «${lotNo}» tại nhà máy này. Hãy kiểm tra nhãn.`,
     lookupFailed: 'Không đọc được LOT. Hãy kiểm tra kết nối rồi quét lại.',
-    destination: (warehouse: string) =>
-      `Nơi nhận: khu chờ cất của kho sản xuất đã xuất LOT (kho này: ${warehouse})`,
-    destinationPlain: 'Nơi nhận: khu chờ cất của kho sản xuất đã xuất LOT',
     table: {
       label: 'LOT cần trả',
       no: 'STT',

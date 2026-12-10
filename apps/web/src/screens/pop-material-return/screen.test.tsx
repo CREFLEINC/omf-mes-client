@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { jsonResponse } from '../../test/api-harness';
 import { doneTextOf } from './screen';
 import {
-  TERMINAL_WAREHOUSE,
   WORKER,
   lookupOf,
   pressKeys,
@@ -55,7 +54,8 @@ describe('P-01-03 반납 입고', () => {
     expect(within(row).getByText('합성 볼트 M4×10')).toBeTruthy();
     expect(within(row).getByText('100 EA')).toBeTruthy();
     expect(within(row).getByText(t.pop.staging)).toBeTruthy();
-    expect(screen.getByText(t.pop.destination(TERMINAL_WAREHOUSE.warehouseName))).toBeTruthy();
+    /* 받는 곳은 줄마다 칩으로만 보인다 — 목록 위 「받는 곳: …」 안내 줄은 없다. */
+    expect(screen.queryByText(/생산창고의 적치 대기/)).toBeNull();
 
     /* 수량 처음 값은 빈칸, 남은 양 · 반납 가능 양은 칸 아래에. */
     expect((screen.getByRole('textbox', { name: t.pop.qtyLabel }) as HTMLInputElement).value).toBe(

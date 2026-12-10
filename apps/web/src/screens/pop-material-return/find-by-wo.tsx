@@ -300,7 +300,7 @@ const WorkOrderStep = ({
   onQuery: (value: string) => void;
   isLoading: boolean;
   isError: boolean;
-  /** 「반납 가능」이 꺼진 단말(서버 403) — 연결 문구가 아니라 권한 문구(F-09). */
+  /** 창고를 지정하지 않은 단말(서버 403) — 연결 문구가 아니라 권한 문구(F-09). */
   isForbidden: boolean;
   items: readonly ReturnWorkOrder[];
   onPick: (workOrder: ReturnWorkOrder) => void;

@@ -17,9 +17,6 @@ export const materialReturn = {
     looking: 'LOT 을 찾는 중입니다.',
     notFound: (lotNo: string) => `「${lotNo}」 LOT 이 이 공장에 없습니다. 라벨을 확인하세요.`,
     lookupFailed: 'LOT 을 읽지 못했습니다. 연결을 확인하고 다시 스캔하세요.',
-    destination: (warehouse: string) =>
-      `받는 곳: 그 LOT 을 출고한 생산창고의 적치 대기 (이 창고 ${warehouse})`,
-    destinationPlain: '받는 곳: 그 LOT 을 출고한 생산창고의 적치 대기',
     table: {
       label: '반납할 LOT',
       no: 'No',
