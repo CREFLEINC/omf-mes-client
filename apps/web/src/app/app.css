@@ -53600,3 +53600,27 @@ tr.row-drag-drop-after > td {
   align-items: center;
   gap: 2px;
 }
+
+/*
+ * ERP 새로고침 — 입고 관리 발주 목록 · 작업계획 경로 줄 · 출하작업지시 생성 수주 목록. 외곽선 없는 글자 단추
+ * (W/O 진행현황 갱신과 같은 모양), 목록 제목 줄 높이(28px)에 맞춘다. 받는 동안 아이콘만 돈다.
+ */
+button.erp-refresh-button {
+  min-height: 28px;
+  height: 28px;
+  white-space: nowrap;
+}
+
+button.erp-refresh-button:not(:disabled) {
+  color: var(--on-surface);
+}
+
+.po-board-list-head > button.erp-refresh-button {
+  margin-left: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button.erp-refresh-button[aria-busy='true'] .erp-refresh-icon {
+    animation: dashboard-refresh-spin 0.9s linear infinite;
+  }
+}

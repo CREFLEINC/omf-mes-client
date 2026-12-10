@@ -12,6 +12,7 @@ import {
 import { useSession } from '../../patterns/session';
 import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import { toWebAccess } from '../../patterns/web-access';
+import { ErpRefreshButton } from '../erp-inbound/erp-refresh-button';
 import { excessTabHref, readLegacyExcessEntry, type ExcessEntry } from './excess-entry';
 import { excessesByLine } from './excess-match';
 import {
@@ -62,7 +63,7 @@ import {
 } from './period';
 import { LineTable } from './line-table';
 import { OrderTable } from './order-table';
-import { usePurchaseOrderLines, usePurchaseOrderSummaries } from './queries';
+import { scheduleKeys, usePurchaseOrderLines, usePurchaseOrderSummaries } from './queries';
 import { progressByLine } from './stage';
 import type {
   InboundScheduleLine,
@@ -357,7 +358,10 @@ export const InboundScheduleScreen = () => {
         data-left-collapsed={split.collapsed ? 'true' : undefined}
       >
         <section className="pane po-board-pane" aria-label={t.panes.orders}>
-          <PaneListHead title={t.panes.orders} collapse={listCollapse} />
+          <PaneListHead title={t.panes.orders} collapse={listCollapse}>
+            {/* ERP 구매발주를 바로 받고 목록 · 고른 발주의 라인을 다시 읽는다. */}
+            <ErpRefreshButton target="purchaseOrder" reloadKey={scheduleKeys.all} />
+          </PaneListHead>
           {!list.isError && (
             <>
               <OrderTable

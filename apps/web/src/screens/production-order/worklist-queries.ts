@@ -34,6 +34,8 @@ export interface WorklistFilters {
 }
 
 export const worklistKeys = {
+  /** 이 화면 조회 전체의 앞머리 — ERP 새로고침이 목록 · 건수 · 번호 찾기를 한꺼번에 다시 읽는다. */
+  all: ['production-orders'] as const,
   list: (filters: WorklistFilters) => ['production-orders', 'worklist', filters] as const,
   count: (state: WorklistFilter, plant: string) =>
     ['production-orders', 'worklist-count', state, plant] as const,

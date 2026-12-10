@@ -9,6 +9,7 @@ import { PAGE_SIZES } from '../../patterns/page-nav';
 import { usePageSizeSearchParams } from '../../patterns/page-nav/page-size-param';
 import { useSession } from '../../patterns/session';
 import { splitCodeName } from '../../patterns/split-code-name';
+import { ErpRefreshButton } from '../erp-inbound/erp-refresh-button';
 import { AssignmentFormPane } from './assignment-form-pane';
 import { EmptyFormPlaceholder } from './empty-form-placeholder';
 import { InspectionSkipDialog, type SkippedItemRow } from './inspection-skip-dialog';
@@ -55,7 +56,7 @@ import {
 import { useOqcReadiness } from './oqc-readiness';
 import { PageNav } from './page-nav';
 import { toPageView } from './pagination';
-import { useSalesOrderDetail, useSalesOrderList } from './source-queries';
+import { sourceQueryKeys, useSalesOrderDetail, useSalesOrderList } from './source-queries';
 import { SourceFilterBar } from './source-filter-bar';
 import { SourceListTable } from './source-list-table';
 import { StandaloneCreateDialog } from './standalone-create-dialog';
@@ -721,6 +722,11 @@ export const ShipmentRequestCreateScreen = () => {
           title: t.panes.source,
           count: list.data?.page.total,
           className: 'sr-create-source-list',
+          /*
+           * ERP 수주를 바로 받고 목록만 다시 읽는다. 오른쪽은 고른 수주로 채운 편성 양식이라 다시 읽으면 고친 값이
+           * 덮인다(창 포커스 재조회를 끈 것과 같은 까닭).
+           */
+          actions: <ErpRefreshButton target="salesOrder" reloadKey={sourceQueryKeys.listAll} />,
           content: list.isError ? (
             <LoadErrorBanner
               error={list.error}
