@@ -16114,6 +16114,13 @@ dialog.layout-editor-dialog {
   overflow-x: auto;
 }
 
+/* 소포장 단위 안내는 요청 수량 밑에 한 줄로 — 수량 칸이 가운데 정렬이라 줄바꿈을 연다. */
+.replenishment-package-fit {
+  display: block;
+  margin-top: 2px;
+  white-space: normal;
+}
+
 /* 도착 대기 — 경과 3일 이상은 노랑(표시만, 시안 검토 3). */
 .replenishment-table td.replenishment-late {
   background: var(--semantic-warning-container);

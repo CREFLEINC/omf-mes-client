@@ -28,6 +28,7 @@ import {
   formatQty,
   hasErrorCode,
   lineClosedQty,
+  packageFitDetailOf,
   pickedNotIssued,
   plantMinute,
   productionWarehouseText,
@@ -392,6 +393,11 @@ const DetailBody = ({
                               <td>{line.itemName}</td>
                               <td data-align="center">
                                 {qtyWithUom(line.requested, line.uomCode)}
+                                {packageFitDetailOf(line) === null ? null : (
+                                  <span className="field-note replenishment-package-fit">
+                                    {packageFitDetailOf(line)}
+                                  </span>
+                                )}
                               </td>
                               <td data-align="center">{formatQty(line.picked)}</td>
                               <td data-align="center">{formatQty(line.issued)}</td>
