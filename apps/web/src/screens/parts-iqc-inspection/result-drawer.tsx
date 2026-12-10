@@ -2,7 +2,7 @@ import { Button, Dialog } from '@crefle/web-ui';
 import type { InspectionResultSummaryForward } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { DialogWidthGrip } from '../../patterns/dialog-width-grip';
@@ -76,17 +76,31 @@ export const ResultDrawer = ({
   });
   const measurements = useMeasurements(resultId);
 
-  const initialMatch = editing?.matchedLotIds ?? preselectedLotIds;
-  const initialReason = editing?.reinspectionReasonCode ?? null;
-  const [matched, setMatched] = useState<number[]>([...initialMatch]);
+  /*
+   * 매칭 · 재검 사유의 출발점 — 처음 연 값, [임시 저장] 뒤에는 그때 저장한 값(사용자 지시 2026-12-11). 이것과 다르면 고친 것이다.
+   */
+  const [base, setBase] = useState(() => ({
+    match: [...(editing?.matchedLotIds ?? preselectedLotIds)],
+    reason: editing?.reinspectionReasonCode ?? null,
+  }));
+  const [matched, setMatched] = useState<number[]>(base.match);
   const [judgment, setJudgment] = useState<string | null>(null);
-  const [reason, setReason] = useState<string | null>(initialReason);
+  const [reason, setReason] = useState<string | null>(base.reason);
   const [checked, setChecked] = useState(false);
   const [formDirty, setFormDirty] = useState(false);
   const [asking, setAsking] = useState(false);
+  /*
+   * [임시 저장]으로 새 결과가 생기면 그 결과를 고치는 결과로 본다 — 의뢰를 다시 읽으면 「다음 순번」이 하나 늘고 방금 저장한 결과가
+   * 앞 결과로 잡히므로, 순번은 연 때 것으로 묶어 둔다.
+   */
+  const [savedResultId, setSavedResultId] = useState<number | null>(resultId);
+  const [pinnedSeqNo] = useState(seqNo);
+  const latest = useRef({ matched, reason });
+  latest.current = { matched, reason };
   const matchDirty =
-    matched.length !== initialMatch.length || matched.some((id) => !initialMatch.includes(id));
-  const dirty = formDirty || matchDirty || reason !== initialReason;
+    matched.length !== base.match.length || matched.some((id) => !base.match.includes(id));
+  const drawerDirty = matchDirty || reason !== base.reason;
+  const dirty = formDirty || drawerDirty;
 
   /* 가운데 창이라 닫힘 움직임(오른쪽으로 밀려 나가기)은 두지 않는다 — 닫히면 곧바로 LOT 스캔 칸으로 커서가 간다. */
   const requestClose = () => {
@@ -102,8 +116,8 @@ export const ResultDrawer = ({
   /* 이 결과가 덮는 LOT — 판정 · 매칭이 바뀔 때마다 다시 센다(서버가 정본, 어긋나면 400 문구). */
   const overridden = overriddenLotsOf({
     results: inspection.results ?? [],
-    editingResultId: resultId,
-    seqNo,
+    editingResultId: savedResultId,
+    seqNo: pinnedSeqNo,
     matchedLotIds: matched,
     judgmentCode: judgment,
   });
@@ -138,7 +152,7 @@ export const ResultDrawer = ({
         closeOnBackdropClick={false}
         /* 제목 줄 · X 없이(사용자 지시 2026-11-16 · #274) — 닫기는 아래 [취소] · Esc. 이름은 화면 읽기용으로만. */
         showCloseButton={false}
-        aria-label={editing === null ? t.addTitle(seqNo) : t.editTitle(seqNo)}
+        aria-label={editing === null ? t.addTitle(pinnedSeqNo) : t.editTitle(pinnedSeqNo)}
         onClose={requestClose}
       >
         <DialogWidthGrip
@@ -154,7 +168,7 @@ export const ResultDrawer = ({
               draft,
               onDirtyChange: setFormDirty,
               drawer: {
-                seqNo,
+                seqNo: pinnedSeqNo,
                 matchedLotIds: matched,
                 matchField: (onMatchChange) => (
                   <>
@@ -184,8 +198,13 @@ export const ResultDrawer = ({
                 ready: matched.length > 0 && (!needsReason || reason !== null),
                 /* 덮지 않는 결과에도 고쳐 둔 사유는 그대로 싣는다(서버가 「무시하지 않고 저장」). */
                 reinspectionReasonCode: reason,
+                dirty: drawerDirty,
                 onCancel: requestClose,
                 onSaved,
+                onDraftSaved: (inspectionResultId) => {
+                  setSavedResultId(inspectionResultId);
+                  setBase({ match: [...latest.current.matched], reason: latest.current.reason });
+                },
                 ...(attachments === undefined ? {} : { attachments: attachments(matched) }),
                 ...(onSavedAndConfirm === undefined ? {} : { onSavedAndConfirm }),
               },

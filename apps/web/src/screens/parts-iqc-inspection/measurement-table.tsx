@@ -122,11 +122,58 @@ const JudgmentChips = ({
 /** 기준서에서 자동 판정을 끈 수치 항목 — 값은 받되 판정은 검사자가 OK/NG 로 고른다(#247 · 사용자 지시 2026-11-10). */
 export const isManualDimension = (item: ItemSpec): boolean => item.automaticJudgment === false;
 
+/** 방향키로 오가는 칸 — 치수는 (줄, 시료) 칸 하나, 기타 텍스트 항목은 줄 전체가 한 칸이다(시료 `null`). */
+export interface GridCell {
+  row: number;
+  sample: number | null;
+}
+
+export type ArrowKey = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight';
+
+const ARROW_KEYS: readonly string[] = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+
+/**
+ * 방향키로 옮겨 갈 칸(사용자 지시 2026-12-11) — ←→ 는 같은 줄의 앞뒤 시료, ↑↓ 는 같은 시료의 위아래 줄. 그 시료 칸이 없는 줄
+ * (시료 수가 적은 항목)은 건너뛰고, 텍스트 항목 줄은 어느 시료에서든 들어간다. 텍스트 칸에서 위로 나오면 마지막에 있던 시료
+ * 열(`column`)로 간다. 갈 칸이 없으면 `undefined`.
+ */
+export const arrowTargetOf = <T extends GridCell>(
+  cells: readonly T[],
+  from: GridCell,
+  key: ArrowKey,
+  column: number,
+): T | undefined => {
+  if (key === 'ArrowLeft' || key === 'ArrowRight') {
+    if (from.sample === null) return undefined;
+    const want = from.sample + (key === 'ArrowLeft' ? -1 : 1);
+    return cells.find((cell) => cell.row === from.row && cell.sample === want);
+  }
+  const down = key === 'ArrowDown';
+  const want = from.sample ?? column;
+  return cells
+    .filter(
+      (cell) =>
+        (down ? cell.row > from.row : cell.row < from.row) &&
+        (cell.sample === null || cell.sample === want),
+    )
+    .sort((a, b) => (down ? a.row - b.row : b.row - a.row))[0];
+};
+
+/** ←→ 는 글자 끝에 닿았을 때만 칸을 옮긴다 — 들어오며 칸 전체가 골라진 상태도 끝으로 본다. 글 중간이면 커서만 움직인다. */
+const atEdge = (input: HTMLInputElement, key: 'ArrowLeft' | 'ArrowRight'): boolean => {
+  const { selectionStart: start, selectionEnd: end, value } = input;
+  if (start === null || end === null) return true;
+  if (start === 0 && end === value.length) return true;
+  return key === 'ArrowLeft'
+    ? start === 0 && end === 0
+    : start === value.length && end === value.length;
+};
+
 /**
  * 검사 항목(치수 · 기타를 한 상자로 · 사용자 지시 #252). 치수 줄(레퍼런스 화면 · 사용자 시안 2026-10-30) — 엑셀처럼 한 표에 항목 · 검사 내용 · 규격 · n1~nN · 판정(검사 내용 #247). 열은 가장 많이 재는 항목의
  * 시료 수만큼, 항목마다 자기 시료 수까지만 칸이 열린다. 규격을 벗어난 값은 그 칸이 붉다. 판정 칸은 그 항목의 모든 시료
  * 기준이다 — 덜 적은 줄은 「3/5」처럼 잰 수. Enter 는 같은 시료의 아래 칸으로, 열의 마지막 칸에서는 다음 시료 열의 첫 칸으로 간다
- * (스캐너·키보드 입력 흐름 — 시료 하나를 집어 항목을 차례로 잰다).
+ * (스캐너·키보드 입력 흐름 — 시료 하나를 집어 항목을 차례로 잰다). 방향키는 엑셀처럼 위아래 · 앞뒤 칸으로 옮긴다(`arrowTargetOf`).
  */
 export const MeasurementTable = ({
   items,
@@ -149,6 +196,8 @@ export const MeasurementTable = ({
   const columns = Math.max(minSamples, 1, ...items.map((item) => item.measurementCount));
   const total = items.length + checkItems.length;
   const bodyRef = useRef<HTMLTableSectionElement>(null);
+  /* 마지막으로 있던 시료 열 — 텍스트 항목 칸에서 ↑ 로 치수 줄에 돌아갈 때 그 열로 간다. */
+  const lastColumn = useRef(0);
 
   const filled =
     items.filter((item) =>
@@ -159,8 +208,7 @@ export const MeasurementTable = ({
     checkItems.filter((item) => (judgments[item.inspectionItemSpecId] ?? null) !== null).length;
 
   /* 열 순서(n1 의 모든 항목 → n2 …)로 다음 칸 — 시료 수가 적은 항목은 그 열에 칸이 없어 건너뛴다. */
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+  const onEnter = (event: KeyboardEvent<HTMLInputElement>): void => {
     event.preventDefault();
     const cells = Array.from(
       bodyRef.current?.querySelectorAll<HTMLInputElement>('input.parts-iqc-cell') ?? [],
@@ -170,6 +218,35 @@ export const MeasurementTable = ({
         Number(a.dataset.row) - Number(b.dataset.row),
     );
     cells[cells.indexOf(event.currentTarget) + 1]?.focus();
+  };
+  const onArrow = (event: KeyboardEvent<HTMLInputElement>, key: ArrowKey): void => {
+    const input = event.currentTarget;
+    const cells = Array.from(
+      bodyRef.current?.querySelectorAll<HTMLInputElement>('input[data-row]') ?? [],
+    )
+      .filter((el) => !el.disabled)
+      .map((el) => ({
+        el,
+        row: Number(el.dataset.row),
+        sample: el.dataset.sample === undefined ? null : Number(el.dataset.sample),
+      }));
+    const from = cells.find((cell) => cell.el === input);
+    if (from === undefined) return;
+    if ((key === 'ArrowLeft' || key === 'ArrowRight') && !atEdge(input, key)) return;
+    const target = arrowTargetOf(cells, from, key, lastColumn.current);
+    if (target === undefined) return;
+    event.preventDefault();
+    target.el.focus();
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === 'Enter') {
+      if (event.currentTarget.dataset.sample !== undefined) onEnter(event);
+      return;
+    }
+    /* Shift · Ctrl · Alt · Cmd 를 함께 누르면 글 고르기 등 본래 동작 그대로. */
+    if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (ARROW_KEYS.includes(event.key)) onArrow(event, event.key as ArrowKey);
   };
 
   return (
@@ -277,7 +354,10 @@ export const MeasurementTable = ({
                             data-sample={i}
                             value={row[i] ?? ''}
                             disabled={disabled}
-                            onFocus={(event) => event.currentTarget.select()}
+                            onFocus={(event) => {
+                              lastColumn.current = i;
+                              event.currentTarget.select();
+                            }}
                             onKeyDown={onKeyDown}
                             onChange={(event) =>
                               onChange(item.inspectionItemSpecId, i, event.target.value)
@@ -348,9 +428,12 @@ export const MeasurementTable = ({
                           <TextField
                             fullWidth
                             aria-label={t.visual.checkValueLabel(item.inspectionItemName)}
+                            /* 줄 전체가 한 칸 — 위아래 방향키로 치수 칸과 오간다(시료 번호 없음). */
+                            data-row={items.length + index}
                             value={texts[item.inspectionItemSpecId] ?? ''}
                             maxLength={200}
                             disabled={disabled}
+                            onKeyDown={onKeyDown}
                             onChange={(event) => onText(item, event.target.value)}
                           />
                         )}

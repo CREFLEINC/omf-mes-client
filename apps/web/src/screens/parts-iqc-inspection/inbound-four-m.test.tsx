@@ -529,4 +529,42 @@ describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
     await vi.waitFor(() => expect(onResultClosed).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole('dialog', { name: messages.judgmentConfirm.title })).toBeNull();
   });
+
+  /* 사용자 지시 2026-12-11 「임시저장 버튼 무조건 있어야 함」 — 판정 전이라도 입력을 남기고 창은 그대로. */
+  it('⭐ [임시 저장]은 늘 보이고, 고친 것이 있을 때 누르면 결과만 남기고 창을 닫지 않는다 — 그 뒤 [취소]는 묻지 않고 닫는다', async () => {
+    const user = userEvent.setup();
+    const onResultClosed = vi.fn();
+    const { posts } = mount(false, null, false, { lotId: 1, onResultClosed });
+
+    const verdict = await screen.findByRole('group', { name: p.verdict.overall });
+    const dialog = verdict.closest('dialog') as HTMLElement;
+    const drawer = within(dialog);
+    const draftButton = drawer.getByRole('button', { name: messages.iqcInspection.result.save });
+    /* 고친 것이 없으면 잠겨 있다(#247). */
+    expect(draftButton).toBeDisabled();
+
+    const qty = drawer.getByLabelText(p.lot.inspectedQty);
+    await user.clear(qty);
+    await user.type(qty, '4');
+    expect(draftButton).toBeEnabled();
+    await user.click(draftButton);
+
+    await vi.waitFor(() =>
+      expect(posts.filter((post) => post.path === '/quality/inspection-results')).toHaveLength(1),
+    );
+    expect(posts[0]?.body).toMatchObject({
+      statusCode: 'DRAFT',
+      inspectedQty: 4,
+      matchedLotIds: [1],
+    });
+    expect(posts.some((post) => post.path.endsWith(':confirm'))).toBe(false);
+    /* 창은 그대로, 「고친 것」은 비워져 단추가 다시 잠긴다. */
+    await vi.waitFor(() => expect(draftButton).toBeDisabled());
+    expect(dialog).toBeInTheDocument();
+    expect(onResultClosed).not.toHaveBeenCalled();
+
+    await user.click(drawer.getByRole('button', { name: t.drawer.cancel }));
+    expect(screen.queryByRole('dialog', { name: messages.common.unsavedLeave.title })).toBeNull();
+    await vi.waitFor(() => expect(onResultClosed).toHaveBeenCalledTimes(1));
+  });
 });

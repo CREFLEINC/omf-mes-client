@@ -180,6 +180,77 @@ describe('치수 측정 표', () => {
     await user.keyboard('{Enter}');
     expect(screen.getByRole('textbox', { name: '항목 1 n2 측정값' })).toHaveFocus();
   });
+
+  it('⭐ 방향키로 칸을 옮긴다 — ↑↓ 같은 시료, ←→ 같은 줄, 시료 칸이 없는 줄은 건너뛰고 텍스트 항목 줄은 들어간다(2026-12-11)', async () => {
+    const user = userEvent.setup();
+    render(
+      <MeasurementTable
+        items={[
+          item({}),
+          item({ inspectionItemSpecId: 12, sequenceNo: 2, measurementCount: 1 }),
+          item({ inspectionItemSpecId: 13, sequenceNo: 3 }),
+        ]}
+        values={{ 11: ['6.7', '', ''] }}
+        versionAcceptance={0}
+        judgments={{}}
+        disabled={false}
+        onChange={() => undefined}
+        onJudge={() => undefined}
+        checkItems={[
+          item({
+            inspectionItemSpecId: 21,
+            sequenceNo: 4,
+            dataTypeCode: 'TEXT',
+            inspectionItemName: '외관',
+          }),
+        ]}
+        texts={{}}
+        onText={() => undefined}
+      />,
+    );
+    const cell = (row: number, n: number) =>
+      screen.getByRole('textbox', { name: `항목 ${String(row)} n${String(n)} 측정값` });
+    await user.click(cell(1, 1));
+    /* 들어오며 칸 전체가 골라져 있으면 → 는 바로 다음 시료로. */
+    await user.keyboard('{ArrowRight}');
+    expect(cell(1, 2)).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    /* 항목 2 는 시료가 하나뿐이라 n2 칸이 없다 — 건너뛴다. */
+    expect(cell(3, 2)).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('textbox', { name: '외관 측정 결과' })).toHaveFocus();
+    /* 텍스트 칸에서 위로 나오면 있던 시료 열로 돌아간다. */
+    await user.keyboard('{ArrowUp}');
+    expect(cell(3, 2)).toHaveFocus();
+    await user.keyboard('{ArrowLeft}{ArrowUp}{ArrowUp}');
+    expect(cell(1, 1)).toHaveFocus();
+    /* 첫 칸에서 ← · ↑ 는 갈 곳이 없어 그대로. */
+    await user.keyboard('{ArrowLeft}{ArrowUp}');
+    expect(cell(1, 1)).toHaveFocus();
+  });
+
+  it('←→ 는 글 중간이면 커서만 움직인다 — 글 끝에 닿아야 칸을 옮긴다', async () => {
+    const user = userEvent.setup();
+    render(
+      <MeasurementTable
+        items={[item({})]}
+        values={{ 11: ['6.7', '', ''] }}
+        versionAcceptance={0}
+        judgments={{}}
+        disabled={false}
+        onChange={() => undefined}
+        onJudge={() => undefined}
+      />,
+    );
+    const first = screen.getByRole('textbox', { name: '항목 1 n1 측정값' });
+    await user.click(first);
+    (first as HTMLInputElement).setSelectionRange(1, 1);
+    await user.keyboard('{ArrowRight}');
+    expect(first).toHaveFocus();
+    (first as HTMLInputElement).setSelectionRange(3, 3);
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('textbox', { name: '항목 1 n2 측정값' })).toHaveFocus();
+  });
 });
 
 describe('오늘 입고 — 공장 하루', () => {

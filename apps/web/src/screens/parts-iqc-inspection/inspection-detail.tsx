@@ -752,8 +752,15 @@ export interface InspectionFormDrawer {
   ready: boolean;
   /** 재검 사유 — 필요할 때만 싣는다(`null` 이면 싣지 않는다). */
   reinspectionReasonCode: string | null;
+  /** 드로어 칸(LOT 매칭 · 재검 사유)을 마지막 저장 뒤에 고쳤는가 — 양식 칸과 함께 [임시 저장]을 켠다. */
+  dirty: boolean;
   onCancel: () => void;
   onSaved: () => void;
+  /**
+   * [임시 저장]이 끝났다(사용자 지시 2026-12-11) — 창은 닫지 않는다. 드로어는 방금 저장한 결과를 「고치는 결과」로 삼고,
+   * 지금 매칭 · 사유를 새 출발점으로 둔다(닫을 때 묻지 않게).
+   */
+  onDraftSaved: (inspectionResultId: number) => void;
   /**
    * 첨부 파일 표와 [파일 첨부] — 오른쪽 단 비고 아래에 놓는다(사용자 지시 2026-11-30 — 창을 나가지 않고 파일을 붙인다).
    * 첨부는 결과가 아니라 검사 의뢰 · 자재 관리 LOT 에 붙으므로 결과 저장과 따로 바로 올라간다.
@@ -965,8 +972,17 @@ const InspectionForm = (props: FormProps) => {
   /* 결과 입력 창에서 [판정 확정]으로 저장했는가 — 저장이 끝나면 닫기 대신 판정 확정 확인으로 잇는다. */
   const confirmAfterSave = useRef(false);
   const [savingToConfirm, setSavingToConfirm] = useState(false);
+  /* 결과 입력 창에서 [임시 저장]으로 저장했는가 — 저장이 끝나도 창을 닫지 않고 「고친 것」만 비운다. */
+  const draftInDrawer = useRef(false);
   const submit = useSubmitInspection((result) => {
     if (props.drawer != null) {
+      if (draftInDrawer.current) {
+        draftInDrawer.current = false;
+        setBaseline(latestForm.current);
+        setDefectBaseline(latestDefectRows.current);
+        props.drawer.onDraftSaved(result.inspectionResultId);
+        return;
+      }
       if (confirmAfterSave.current && props.drawer.onSavedAndConfirm !== undefined) {
         props.drawer.onSavedAndConfirm();
       } else {
@@ -1144,11 +1160,45 @@ const InspectionForm = (props: FormProps) => {
   const onSaveResult = (thenConfirm = false) => {
     if (drawerBlocked || inspectedQty === null || overall === null || props.drawer == null) return;
     if (!props.drawer.validate()) return;
+    draftInDrawer.current = false;
     confirmAfterSave.current = thenConfirm;
+    setSavingDraft(false);
     setSavingToConfirm(thenConfirm);
     const reasonCode = props.drawer.reinspectionReasonCode;
     submit.write({
       ...variablesOf(overall, inspectedQty),
+      draftOnly: true,
+      matchedLotIds: props.drawer.matchedLotIds,
+      ...(reasonCode === null ? {} : { reinspectionReasonCode: reasonCode }),
+    });
+  };
+  /*
+   * 결과 입력 창의 [임시 저장](사용자 지시 2026-12-11 「무조건 있어야 함」) — 판정 없이도 지금 입력을 결과로 남기고 창은 그대로 둔다.
+   * 단추는 늘 보이고, 고친 것이 있을 때만 켠다(#247). 서버가 받는 최소 조건만 본다 — 자재 관리 LOT 매칭 1개 이상(서버
+   * MATCHED_LOT_REQUIRED) · 검사일시 · 검사 수량 · 검사자, 판정을 골라 앞 결과를 덮으면 재검 사유. 판정이 빈 결과는 판정 확정이
+   * 막는다(서버 R-12) — 나중에 열어 마저 채운다.
+   */
+  const drawerDraftBlocked =
+    submit.isSaving ||
+    !(dirty || props.drawer?.dirty === true) ||
+    props.inspector === null ||
+    inspectedQty === null ||
+    inspectedQty <= 0 ||
+    form.inspectedAt === '' ||
+    fourMBlocked ||
+    manualUnjudged.length > 0 ||
+    defectsMissing ||
+    props.drawer?.ready === false;
+  const onSaveDraftInDrawer = () => {
+    if (drawerDraftBlocked || inspectedQty === null || props.drawer == null) return;
+    if (!props.drawer.validate()) return;
+    draftInDrawer.current = true;
+    confirmAfterSave.current = false;
+    setSavingDraft(true);
+    setSavingToConfirm(false);
+    const reasonCode = props.drawer.reinspectionReasonCode;
+    submit.write({
+      ...variablesOf(overall ?? '', inspectedQty),
       draftOnly: true,
       matchedLotIds: props.drawer.matchedLotIds,
       ...(reasonCode === null ? {} : { reinspectionReasonCode: reasonCode }),
@@ -1646,6 +1696,16 @@ const InspectionForm = (props: FormProps) => {
           <Button variant="outlined" disabled={submit.isSaving} onClick={props.drawer.onCancel}>
             {messages.iqcInboundLot.drawer.cancel}
           </Button>
+          {/* [임시 저장]은 늘 둔다(사용자 지시 2026-12-11) — 판정 전이라도 입력을 남기고 창은 그대로. */}
+          <Button
+            variant="outlined"
+            className="iqc-result-draft"
+            loading={submit.isSaving && savingDraft}
+            disabled={drawerDraftBlocked}
+            onClick={onSaveDraftInDrawer}
+          >
+            {tResult.save}
+          </Button>
           {/*
            * [제출]은 결과만 저장한다. 확정 권한이 있으면 그 옆 [판정 확정]이 저장한 뒤 판정 확정 확인으로 잇는다(사용자 지시
            * 2026-11-30) — 이때는 [판정 확정]이 주 단추이고 [제출]은 테두리 단추로 물러난다.
@@ -1653,7 +1713,7 @@ const InspectionForm = (props: FormProps) => {
           <Button
             variant={props.drawer.onSavedAndConfirm === undefined ? 'filled' : 'outlined'}
             className="parts-iqc-submit"
-            loading={submit.isSaving && !savingToConfirm}
+            loading={submit.isSaving && !savingToConfirm && !savingDraft}
             disabled={drawerBlocked}
             onClick={() => onSaveResult(false)}
           >
