@@ -34,6 +34,46 @@ export const shotConversion = {
     notSet: '아직 정하지 않았습니다. 정할 때까지 타발수는 직접 입력합니다.',
     loadFailed: '환산 사용 여부를 불러오지 못했습니다.',
   },
+  /** 입고 관리 짜임(2026-12-11 사용자 결정 안 A) — 조회 줄 · 목록 · 정책 상세 · [적용 확인] 창. */
+  board: {
+    filterLabel: '조회 조건',
+    scopeLabel: '범위',
+    /** 범위 조건의 「고르지 않음」. 축을 하나도 지정하지 않은 정책은 「전체 범위」로 고른다. */
+    scopeAny: '전체',
+    scopeAll: '전체 범위',
+    listLabel: '비율 정책',
+    columns: {
+      status: '상태',
+      scope: '범위',
+      target: '대상',
+      ratio: '비율',
+      effectiveFrom: '유효 시작',
+      effectiveTo: '유효 종료',
+    },
+    status: {
+      active: '적용 중',
+      planned: '예정',
+      ended: '종료',
+    },
+    pick: (scope: string): string => `${scope} 정책 선택`,
+    /** 목록 제목 줄의 「환산 사용」 스위치. 긴 안내는 ⓘ 로 둔다. */
+    enabledLabel: '환산 사용',
+    enabledUnset: '미정',
+    enabledNoRatio: '비율 정책 없음',
+    enabledLoadFailed: '불러오지 못함',
+    detailLabel: '정책 상세',
+    detailEmptyTitle: '정책을 고르세요',
+    detailEmptyDescription: '목록에서 정책을 누르면 상세가 보입니다.',
+    edit: '수정',
+    noEnd: '없음',
+    calcTitle: '이 비율로 계산',
+    calcQuantity: '생산 수량',
+    calcResult: (quantity: number, ratio: number, shots: number): string =>
+      `${String(quantity)} × ${String(ratio)} = ${String(shots)} 회`,
+    previewAction: '적용 확인',
+    /** 아무것도 고르지 않으면 묻지 않는다 — 고르기 전부터 「적용 정책 없음」 경고가 뜨지 않게. */
+    previewNeedsInput: '툴이나 품목, 공정을 고르면 적용되는 정책을 보입니다.',
+  },
   ratioList: {
     paneTitle: '비율 정책',
     loading: '비율 정책을 불러오는 중',

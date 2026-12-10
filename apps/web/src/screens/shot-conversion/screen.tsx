@@ -1,6 +1,7 @@
-import { AlertBanner, useToast } from '@crefle/web-ui';
+import { AlertBanner, SkeletonText, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 
 import { useMasterDataPlant } from '../../patterns/master-data-plant';
 import { useApiClient } from '../../patterns/api-context';
@@ -8,16 +9,20 @@ import { type LookupSource, selectableLookupOptions } from '../../patterns/looku
 import { SaveErrorBanner, useMasterWrite } from '../../patterns/master';
 import { plantToday } from '../../patterns/plant-time';
 import { toApiError } from '../../patterns/request';
-import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
-import { EnabledPane } from './enabled-pane';
+import { BoardFrame } from '../../patterns/board-frame';
+import { PAGE_SIZES, type PageSize } from '../../patterns/page-nav';
+import { EnabledSwitch } from './enabled-switch';
 import './layout.css';
-import { PreviewPane } from './preview-pane';
+import { PolicyDetailEmpty, PolicyDetailPane } from './policy-detail-pane';
+import { DEFAULT_BOARD_FILTERS, PolicyFilterBar, type BoardFilters } from './policy-filter-bar';
+import { PolicyListPane } from './policy-list-pane';
+import { PreviewDialog } from './preview-dialog';
 import { enabledState, globalPolicy } from './enabled-state';
 import { EndPolicyDialog } from './end-policy-dialog';
 import { validateEndDate } from './end-policy';
 import { LoadErrorBanner } from './load-error-banner';
 import { formValuesFrom, toRatioCreate, toRatioUpdate } from './mappers';
-import { defaultPolicyFilters, emptyRatioForm } from './options';
+import { emptyRatioForm } from './options';
 import {
   policyKeys,
   useBusinessUnitLookup,
@@ -33,19 +38,13 @@ import {
   useToolLookup,
 } from './queries';
 import { RatioFormDialog, type ScopeOptions } from './ratio-form-dialog';
-import { RatioListPane } from './ratio-list-pane';
 import { RATIO_FORM_FIELDS, validateRatio } from './ratio-validation';
-import { scopeText, type ScopeLookups } from './scope';
-import {
-  POLICY_CODES,
-  type OperationPolicy,
-  type PolicyFilters,
-  type RatioFormValues,
-  type ScopeAxis,
-} from './types';
+import { matchesScopeFilter, scopeText, type ScopeLookups } from './scope';
+import { POLICY_CODES, type OperationPolicy, type RatioFormValues, type ScopeAxis } from './types';
 import { ListAddButton } from '../../patterns/po-board';
 
 const t = messages.shotConversion;
+const hub = messages.common.inspectionHub;
 
 const NO_POLICIES: OperationPolicy[] = [];
 
@@ -106,7 +105,14 @@ const todayText = (): string => {
  * 붙인다. 기계가 정할 수 있는 것을 사람에게 묻지 않는다.
  */
 export const ShotConversionScreen = () => {
-  const [filters, setFilters] = useState<PolicyFilters>(defaultPolicyFilters);
+  const [filters, setFilters] = useState<BoardFilters>(DEFAULT_BOARD_FILTERS);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<PageSize>(PAGE_SIZES[1]);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  /* 고른 정책 — 주소에 남는다(새로고침 · 공유가 같은 정책을 연다). 숫자가 아니면 버린다. */
+  const [searchParams, setSearchParams] = useSearchParams();
+  const openParam = searchParams.get('open') ?? '';
+  const openId = /^\d+$/.test(openParam) ? Number(openParam) : null;
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [values, setValues] = useState<RatioFormValues>(emptyRatioForm);
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
@@ -120,7 +126,7 @@ export const ShotConversionScreen = () => {
   const toast = useToast();
 
   const plant = useMasterDataPlant();
-  const ratios = useRatioPolicies(filters);
+  const ratios = useRatioPolicies({ effectiveOn: filters.effectiveOn });
   const enabledPolicies = useEnabledPolicies();
   const tools = useToolLookup();
   const items = useItemLookup();
@@ -150,6 +156,19 @@ export const ShotConversionScreen = () => {
       );
   const hiddenCount = received.length - rows.length;
   const total = ratios.data === undefined ? null : ratios.data.page.total - hiddenCount;
+  /* 범위 조건은 받은 목록을 화면이 거른다(서버 조건은 기준일뿐) — 그 뒤 쪽으로 나눈다. */
+  const scoped = useMemo(
+    () => rows.filter((policy) => matchesScopeFilter(policy, filters.scope)),
+    [rows, filters.scope],
+  );
+  const pageCount = Math.max(1, Math.ceil(scoped.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const pageRows = scoped.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const shownCount = filters.scope === '' ? (total ?? scoped.length) : scoped.length;
+  const opened =
+    openId === null ? null : (rows.find((p) => p.operationPolicyId === openId) ?? null);
+  /* 상세(잠금 토큰)를 받아야 [수정] · [정책 종료]를 누를 수 있다. */
+  const openedDetail = useOperationPolicy(openId);
 
   const lookups: ScopeLookups = {
     itemId: items,
@@ -374,7 +393,8 @@ export const ShotConversionScreen = () => {
       plantId: toolPlantId,
       businessUnitId: toolBusinessUnitId,
     },
-    true,
+    /* 창이 열려 있고 무엇이든 하나 골랐을 때만 묻는다 — 고르기 전부터 「적용 정책 없음」이 뜨지 않게(2026-12-11 안 A). */
+    isPreviewOpen && (preview.toolId !== '' || preview.itemId !== '' || preview.processId !== ''),
   );
 
   const enabledRows = enabledPolicies.data?.items ?? NO_POLICIES;
@@ -447,115 +467,162 @@ export const ShotConversionScreen = () => {
     <LoadErrorBanner error={toApiError(ratios.error)} onRetry={() => void ratios.refetch()} />
   ) : null;
 
-  return (
-    <div className="screen">
-      {/* 화면 제목 줄은 두지 않는다 — 조회 조건 · 목록 · 상세 통일 배치(검사 조회·판정과 같다 · #350). */}
+  const pick = (id: number | null): void => {
+    const next = new URLSearchParams(searchParams);
+    if (id === null) next.delete('open');
+    else next.set('open', String(id));
+    setSearchParams(next);
+  };
 
-      {/* 고를 목록이 반쪽이면 범위가 없는 것처럼 보인다 — 감추지 않고 밝힌다. */}
-      {optionsNote !== null && (
+  const applyFilters = (next: BoardFilters): void => {
+    setFilters(next);
+    setPage(1);
+  };
+
+  const detailPane = (): ReactNode => {
+    if (openId === null) return <PolicyDetailEmpty />;
+    const policy = opened ?? openedDetail.data ?? null;
+    if (policy === null) {
+      if (openedDetail.isError) {
+        return (
+          <LoadErrorBanner
+            error={toApiError(openedDetail.error)}
+            onRetry={() => void openedDetail.refetch()}
+          />
+        );
+      }
+      return (
+        <div role="status" aria-label={t.ratioList.loading}>
+          <SkeletonText lines={4} />
+        </div>
+      );
+    }
+    return (
+      <PolicyDetailPane
+        key={policy.operationPolicyId}
+        policy={policy}
+        lookups={lookups}
+        today={todayText()}
+        actionsReady={openedDetail.data !== undefined}
+        onEdit={() => openEdit(policy)}
+        onEnd={() => openEnd(policy)}
+      />
+    );
+  };
+
+  return (
+    <div className="screen shot-conversion-board">
+      {/* 환산 사용 저장 실패 — 스위치가 목록 제목 줄 한 줄이라 배너는 화면 위에 낸다. */}
+      {enabledWrite.error !== null && (
         <div className="banner-slot">
-          <AlertBanner variant="warning">{optionsNote}</AlertBanner>
+          <SaveErrorBanner
+            error={enabledWrite.error}
+            onReload={enabledTarget === null ? undefined : () => void enabledDetail.refetch()}
+          />
         </div>
       )}
 
-      {/*
-       * 위 「환산 사용」은 조회 조건 자리, 비율 정책은 목록 상자, 미리보기는 상세 상자(#350).
-       * 목록 | 상세는 가운데 막대로 폭을 나눠 창 폭 안에 선다 — 종전 두 칸 격자는 최소 폭 합이 창보다 넓어
-       * 오른쪽 미리보기가 창 밖으로 잘렸다.
-       */}
-      <ListDetailWorkspace
-        storageKey="omf-mes:shot-conversion"
-        initialRatio={0.6}
-        filter={{
-          label: t.enabled.paneTitle,
+      {/* 입고 관리 짜임 — 위 조회 줄, 왼쪽 비율 정책 목록 | 오른쪽 고른 정책 상세(2026-12-11 안 A). */}
+      <BoardFrame
+        splitKey="omf-mes:shot-conversion:split"
+        initialRatio={0.55}
+        splitter={{
+          label: hub.splitter,
+          collapseLabel: hub.listCollapse,
+          expandLabel: hub.listExpand,
+        }}
+        above={{
+          label: t.board.filterLabel,
           content: (
-            <EnabledPane
+            <div className="pane po-board-filter" role="search">
+              <PolicyFilterBar
+                appliedFilters={filters}
+                onApplyFilters={applyFilters}
+                onOpenPreview={() => setIsPreviewOpen(true)}
+              />
+            </div>
+          ),
+        }}
+        list={{
+          label: t.board.listLabel,
+          count: ratios.data === undefined || plant.isChecking ? undefined : shownCount,
+          extra: (
+            <EnabledSwitch
               state={enabled}
               isLoading={enabledPolicies.isPending}
+              isError={enabledPolicies.isError}
+              onRetry={() => void enabledPolicies.refetch()}
               /*
-               * ⛔ **토큰을 «받았을 때»만 연다.** 창이 없는 조작이라 「잠시 뒤 다시 저장하세요」로
-               * 되돌아오면 사용자는 무엇을 기다리는지 알 수 없다 — 아예 누르지 못하게 한다.
-               *
-               * ⚠ **「불러오는 중인가」가 아니라 「받았는가」로 잰다.** 상세가 실패로 끝나면
-               * 불러오는 중은 아니지만 **토큰은 여전히 없다** — 그때 열어 두면 눌러도 저장이
-               * 시작조차 되지 않는다. 정한 적이 없으면(새로 만드는 길) 토큰이 필요 없어 잠그지 않는다.
+               * ⛔ 토큰을 «받았을 때»만 연다 — 창이 없는 조작이라 누른 뒤에 받을 틈이 없다. 정한 적이 없으면
+               * (새로 만드는 길) 토큰이 필요 없어 잠그지 않는다.
                */
               isSaving={
                 enabledWrite.isSaving ||
                 (enabledTarget !== null && enabledDetail.data === undefined)
               }
-              /*
-               * ⚠ **기준일로 좁힌 목록으로는 세지 않는다** — 그 날에 유효한 것이 없다고 정책이
-               * 없는 것은 아니다. 셀 수 없을 때는 `null` 을 주고, 받는 쪽이 **모르면 경고하지
-               * 않는다**(없다고 단정하지 않는다 · 공유계약 G-9).
-               */
+              /* 기준일로 좁힌 목록으로는 세지 않는다 — 셀 수 없으면 경고하지 않는다(G-9). */
               ratioCount={filters.effectiveOn === '' ? rows.length : null}
               onChange={(next) => enabledWrite.write(next)}
-              banner={
-                <SaveErrorBanner
-                  error={enabledWrite.error}
-                  onReload={enabledTarget === null ? undefined : () => void enabledDetail.refetch()}
-                />
-              }
-              loadError={
-                enabledPolicies.isError ? (
-                  <LoadErrorBanner
-                    error={toApiError(enabledPolicies.error)}
-                    onRetry={() => void enabledPolicies.refetch()}
-                  />
-                ) : null
-              }
             />
           ),
-        }}
-        list={{
-          label: t.ratioList.paneTitle,
-          title: t.ratioList.paneTitle,
-          count: total ?? undefined,
-          className: 'shot-conversion-pane',
-          add: <ListAddButton label={t.actions.addTarget} onClick={openCreate} />,
+          action: <ListAddButton label={t.actions.addTarget} onClick={openCreate} />,
           content: (
-            <RatioListPane
-              items={rows}
+            <PolicyListPane
+              rows={pageRows}
               isLoading={ratios.isPending || plant.isChecking}
-              /*
-               * ⛔ **여기서 잘림을 판정하지 않는다** — 표가 그 일을 이미 한다(`total > items.length`).
-               * 두 곳에서 판정하면 한쪽을 고쳐도 다른 쪽이 덮어 주어 고장이 드러나지 않는다.
-               */
-              total={total}
-              appliedFilters={filters}
-              onApplyFilters={setFilters}
+              truncated={
+                total !== null && total > rows.length ? { shown: rows.length, total } : null
+              }
+              filtered={filters.effectiveOn !== '' || filters.scope !== ''}
+              onResetFilters={() => applyFilters(DEFAULT_BOARD_FILTERS)}
               lookups={lookups}
               today={todayText()}
-              onEdit={openEdit}
-              onEnd={openEnd}
+              pageMeta={{ page: currentPage, size: pageSize, total: scoped.length }}
+              onChangePage={setPage}
+              onChangePageSize={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
+              selectedId={openId}
+              onPick={(policy) => pick(policy.operationPolicyId)}
+              onUnpick={() => pick(null)}
               loadError={loadError}
             />
           ),
         }}
         detail={{
-          label: t.preview.paneTitle,
-          className: 'shot-conversion-pane',
-          content: (
-            <PreviewPane
-              toolId={preview.toolId}
-              onChangeTool={(toolId) => setPreview((prev) => ({ ...prev, toolId }))}
-              itemId={preview.itemId}
-              onChangeItem={(itemId) => setPreview((prev) => ({ ...prev, itemId }))}
-              processId={preview.processId}
-              onChangeProcess={(processId) => setPreview((prev) => ({ ...prev, processId }))}
-              quantity={preview.quantity}
-              onChangeQuantity={(quantity) => setPreview((prev) => ({ ...prev, quantity }))}
-              toolOptions={selectableLookupOptions(toolSource, preview.toolId)}
-              processOptions={selectableLookupOptions(processes, preview.processId)}
-              tool={selectedTool}
-              effective={effective.data ?? null}
-              isLoading={effective.isPending}
-              isError={effective.isError}
-            />
-          ),
+          label: t.board.detailLabel,
+          content: detailPane(),
+          openKey: openId === null ? null : String(openId),
         }}
       />
+
+      {isPreviewOpen && (
+        <PreviewDialog
+          optionsNote={
+            optionsNote === null ? null : (
+              <div className="banner-slot">
+                <AlertBanner variant="warning">{optionsNote}</AlertBanner>
+              </div>
+            )
+          }
+          onClose={() => setIsPreviewOpen(false)}
+          toolId={preview.toolId}
+          onChangeTool={(toolId) => setPreview((prev) => ({ ...prev, toolId }))}
+          itemId={preview.itemId}
+          onChangeItem={(itemId) => setPreview((prev) => ({ ...prev, itemId }))}
+          processId={preview.processId}
+          onChangeProcess={(processId) => setPreview((prev) => ({ ...prev, processId }))}
+          quantity={preview.quantity}
+          onChangeQuantity={(quantity) => setPreview((prev) => ({ ...prev, quantity }))}
+          toolOptions={selectableLookupOptions(toolSource, preview.toolId)}
+          processOptions={selectableLookupOptions(processes, preview.processId)}
+          tool={selectedTool}
+          effective={effective.data ?? null}
+          isLoading={effective.isPending}
+          isError={effective.isError}
+        />
+      )}
 
       {ending !== null && (
         <EndPolicyDialog

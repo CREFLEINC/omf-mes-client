@@ -103,6 +103,15 @@ export const PreviewPane = ({
   const matched = matchedScopeText(effective);
 
   const result = (): ReactNode => {
+    /* 아무것도 고르지 않으면 묻지 않는다 — 고르기 전부터 「적용 정책 없음」 경고가 뜨지 않게(2026-12-11). */
+    if (toolId === '' && itemId === '' && processId === '') {
+      return (
+        <div className="form-grid-full">
+          <p className="dialog-lead">{messages.shotConversion.board.previewNeedsInput}</p>
+        </div>
+      );
+    }
+
     if (isError) {
       return (
         <div className="form-grid-full">
@@ -181,11 +190,9 @@ export const PreviewPane = ({
     );
   };
 
-  /* 상자(`미리보기` 구획)는 화면이 상세 자리에 세운다(#350) — 여기는 그 안의 제목과 본문만. */
+  /* [적용 확인] 창 본문 — 창이 제목을 단다(2026-12-11 안 A). */
   return (
     <>
-      <h2 className="pane-title">{t.paneTitle}</h2>
-
       {/*
        * ⭐ **입력과 결과를 한 격자에 둔다.** 격자를 둘로 나눠 붙이면 그 사이만 간격이 없어
        * 결과 줄의 라벨이 위 칸에 붙어 읽히고, 안쪽 격자가 바깥 칸 하나에 갇혀 폭이 반이 된다

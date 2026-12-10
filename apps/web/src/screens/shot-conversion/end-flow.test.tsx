@@ -110,17 +110,28 @@ const renderScreen = (options: Options = {}) =>
     { session: null, fetch: createStubFetch(routes(options)) },
   );
 
-const pane = (): HTMLElement => screen.getByRole('region', { name: t.ratioList.paneTitle });
+const pane = (): HTMLElement => screen.getByRole('region', { name: t.board.listLabel });
+const detail = (): HTMLElement => screen.getByRole('region', { name: t.board.detailLabel });
 const dialog = () => within(screen.getByRole('dialog'));
 
 const itemScope = t.scope.entry(t.scope.itemId, 'ITM-201 · 가상 하우징');
 const processScope = t.scope.entry(t.scope.processId, 'PRC-301 · 가상 프레스');
 
-const openEnd = async (): Promise<void> => {
+/** [정책 종료]는 고른 정책의 상세 머리에 선다(2026-12-11 안 A) — 줄을 고른 뒤 그 단추를 찾는다. */
+const endButtonOf = async (scope: string): Promise<HTMLElement> => {
   const user = userEvent.setup();
 
-  await within(pane()).findByText(itemScope);
-  await user.click(within(pane()).getByRole('button', { name: te.label(itemScope) }));
+  await user.click(await within(pane()).findByRole('button', { name: t.board.pick(scope) }));
+
+  return within(detail()).findByRole('button', { name: te.action });
+};
+
+const openEnd = async (): Promise<void> => {
+  const user = userEvent.setup();
+  const button = await endButtonOf(itemScope);
+
+  await waitFor(() => expect(button).toBeEnabled());
+  await user.click(button);
   await screen.findByRole('dialog');
 };
 
@@ -135,30 +146,32 @@ const onlyWrite = (writes: readonly Request[]): Request => {
   return first;
 };
 
-describe('W-05-01 ③ — 끝낼 수 있는 줄', () => {
-  it('끝이 없는 정책에는 종료 단추가 열린다', async () => {
+describe('W-05-01 ③ — 끝낼 수 있는 정책', () => {
+  it('끝이 없는 정책은 상세의 종료 단추가 열린다', async () => {
     renderScreen();
 
-    expect(await within(pane()).findByRole('button', { name: te.label(itemScope) })).toBeEnabled();
+    const button = await endButtonOf(itemScope);
+
+    await waitFor(() => expect(button).toBeEnabled());
   });
 
-  /** ⛔ 감추지 않고 사유와 함께 잠근다(G-2). */
+  /** ⛔ 감추지 않고 사유와 함께 잠근다(G-2) — 사유는 단추 앞 글로 늘 보인다. */
   it('이미 끝난 정책의 단추는 잠기고 사유가 붙는다', async () => {
     renderScreen();
 
-    const button = await within(pane()).findByRole('button', { name: te.label(processScope) });
+    const button = await endButtonOf(processScope);
 
     expect(button).toBeDisabled();
-    expect(button).toHaveAttribute('title', te.alreadyEnded);
+    expect(within(detail()).getByText(te.alreadyEnded)).toBeInTheDocument();
   });
 
-  /** 줄이 여럿일 때 「정책 종료」만으로는 어느 것인지 모른다. */
-  it('단추의 접근 이름에 대상이 담긴다', async () => {
+  /** 줄마다 서던 종료 단추 열은 걷었다 — 표가 단추로 덮이지 않는다. */
+  it('목록 줄에는 종료 단추가 없다', async () => {
     renderScreen();
+    await within(pane()).findByRole('button', { name: t.board.pick(itemScope) });
 
-    const button = await within(pane()).findByRole('button', { name: te.label(itemScope) });
-
-    expect(button).toHaveTextContent(te.action);
+    expect(within(pane()).queryByRole('button', { name: te.action })).toBeNull();
+    expect(within(pane()).queryByRole('button', { name: te.label(itemScope) })).toBeNull();
   });
 });
 
@@ -335,7 +348,7 @@ describe('W-05-01 ③ — 끝낸다', () => {
     expect(await screen.findByText('지금은 끝낼 수 없습니다.')).toBeInTheDocument();
 
     await user.click(dialog().getByRole('button', { name: messages.common.cancel }));
-    await user.click(within(pane()).getByRole('button', { name: te.label(itemScope) }));
+    await user.click(within(detail()).getByRole('button', { name: te.action }));
     await screen.findByRole('dialog');
 
     expect(screen.queryByText('지금은 끝낼 수 없습니다.')).not.toBeInTheDocument();
@@ -349,7 +362,7 @@ describe('W-05-01 ③ — 끝낸다', () => {
 
     await user.type(dialog().getByLabelText(te.dateLabel), '2026-06-30');
     await user.click(dialog().getByRole('button', { name: messages.common.cancel }));
-    await user.click(within(pane()).getByRole('button', { name: te.label(itemScope) }));
+    await user.click(within(detail()).getByRole('button', { name: te.action }));
     await screen.findByRole('dialog');
 
     expect(dialog().getByLabelText(te.dateLabel)).toHaveValue('');
@@ -410,13 +423,11 @@ describe('W-05-01 ③ — 끝낸 뒤 목록', () => {
     await user.type(dialog().getByLabelText(te.dateLabel), '2026-06-30');
     await user.click(dialog().getByRole('button', { name: te.action }));
 
-    /* 끝난 뒤에는 그 줄의 종료 단추가 잠긴다 — 목록을 다시 받았다는 증거다. */
+    /* 끝난 뒤에는 상세의 종료 단추가 잠긴다 — 목록을 다시 받았다는 증거다. */
     await waitFor(() =>
-      expect(within(pane()).getByRole('button', { name: te.label(itemScope) })).toBeDisabled(),
+      expect(within(detail()).getByRole('button', { name: te.action })).toBeDisabled(),
     );
-    expect(
-      within(pane()).getByText(t.period.closed('2026-03-01', '2026-06-30')),
-    ).toBeInTheDocument();
+    expect(within(pane()).getByText('2026-06-30')).toBeInTheDocument();
   });
 });
 
