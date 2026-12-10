@@ -200,9 +200,20 @@ describe('단말 코드 자동 채움 (사용자 지시 2026-11-20 · #333)', ()
         rule.digits,
       ),
     ).toBe('POP-WH01-03');
-    /* 창고가 없으면 예전대로 `POP-001`, PDA 는 창고와 관계없이 `PDA-001`. */
+    /* 창고가 없으면 예전대로 `POP-001`. */
     expect(terminalCodeRule('POP')).toEqual({ prefix: 'POP', digits: 3 });
-    expect(terminalCodeRule('MOBILE', 'WH01')).toEqual({ prefix: 'PDA', digits: 3 });
+  });
+
+  it('창고를 고른 PDA 는 `PDA-창고코드-01`, 창고가 없으면 `PDA-001`(사용자 지시 2026-12-10)', () => {
+    const rule = terminalCodeRule('MOBILE', 'WH21');
+    expect(rule).toEqual({ prefix: 'PDA-WH21', digits: 2 });
+    expect(nextTerminalCode(rule.prefix, [], rule.digits)).toBe('PDA-WH21-01');
+    expect(
+      nextTerminalCode(rule.prefix, ['PDA-WH21-01', 'PDA-WH211-05', 'PDA-003'], rule.digits),
+    ).toBe('PDA-WH21-02');
+    expect(terminalCodeRule('MOBILE')).toEqual({ prefix: 'PDA', digits: 3 });
+    /* 다른 유형은 창고를 골라도 유형 코드 그대로 */
+    expect(terminalCodeRule('TRACE', 'WH21')).toEqual({ prefix: 'TRACE', digits: 3 });
   });
 });
 
