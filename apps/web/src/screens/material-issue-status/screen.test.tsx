@@ -872,13 +872,13 @@ describe('W-02-11 출고 요청 현황 — 상세', () => {
     expect(await table.findByText(t.detail.overrideDetail('합성 긴급 대응'))).toBeInTheDocument();
   });
 
-  it('소포장 단위로 맞춘 줄은 요청 수량 밑에 필요 수량과 소포장 단위를 보인다', async () => {
+  it('소포장 단위로 맞춘 줄은 요청 수량 옆 ⓘ 에 필요 수량과 소포장 단위를 둔다', async () => {
     setup({ route: '/production/material-issue-requests?id=4' });
     const detail = await panel();
 
-    expect(
-      await detail.findByText(messages.packageFit.detail('75', '100', '25', 'EA')),
-    ).toBeInTheDocument();
+    const note = messages.packageFit.detail('75', '100', '25', 'EA');
+    expect(await detail.findByRole('button', { name: note })).toBeInTheDocument();
+    expect(detail.queryByText(note)).not.toBeInTheDocument();
   });
 
   it('배포 실패 요청은 상세 위에 원인을 보인다', async () => {

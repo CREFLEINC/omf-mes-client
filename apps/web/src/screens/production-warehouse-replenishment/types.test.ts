@@ -36,8 +36,8 @@ describe('보충 요청 소포장 안내', () => {
     ]);
 
     expect(notes).toEqual([
-      messages.packageFit.requested('RESIN PC', '75', '60', '25', 'KG'),
-      messages.packageFit.requested('B-01', '30', '25', '10', 'KG'),
+      { item: 'RESIN PC', note: messages.packageFit.requested('RESIN PC', '75', '60', '25', 'KG') },
+      { item: 'B-01', note: messages.packageFit.requested('B-01', '30', '25', '10', 'KG') },
     ]);
   });
 });

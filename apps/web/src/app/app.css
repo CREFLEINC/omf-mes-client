@@ -15857,13 +15857,6 @@ dialog.layout-editor-dialog {
   font-family: var(--font-mono);
 }
 
-/* 소포장 단위 안내는 요청 수량 밑에 한 줄로 — 수량 칸이 오른쪽 정렬이라 줄바꿈을 연다. */
-.material-issue-status-package-fit {
-  display: block;
-  margin-top: 2px;
-  white-space: normal;
-}
-
 /*
  * 생산 창고 출고 요청 목록 — 열 폭 조절(patterns/column-resize.tsx · 사용자 지시 2026-12-09). 열 폭은 colgroup 이 정하고, 좁힌
  * 칸은 말줄임한다. 표는 고정 폭 열의 합보다 좁아지지 않고 상자 안에서 가로로 민다.
@@ -16112,13 +16105,6 @@ dialog.layout-editor-dialog {
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
-}
-
-/* 소포장 단위 안내는 요청 수량 밑에 한 줄로 — 수량 칸이 가운데 정렬이라 줄바꿈을 연다. */
-.replenishment-package-fit {
-  display: block;
-  margin-top: 2px;
-  white-space: normal;
 }
 
 /* 도착 대기 — 경과 3일 이상은 노랑(표시만, 시안 검토 3). */
@@ -53566,5 +53552,26 @@ tr.row-drag-drop-after > td {
   margin: 0;
   padding-left: 1.25rem;
   display: grid;
+  gap: 2px;
+}
+
+/* 소포장 안내 ⓘ(patterns/package-fit-tip.tsx) — 수와 ⓘ 를 한 줄에 두어 칸 정렬(가운데·오른쪽)을 그대로 따른다. */
+.qty-with-package-fit {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.package-fit-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.package-fit-item {
+  display: inline-flex;
+  align-items: center;
   gap: 2px;
 }

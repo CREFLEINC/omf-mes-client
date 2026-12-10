@@ -9,6 +9,8 @@ export const packageFit = {
   /** 출고 요청 상세의 요청 수량 아래. */
   detail: (need: string, requested: string, pack: string, uom: string) =>
     `필요 ${need} ${uom} → 요청 ${requested} ${uom} (소포장 단위 ${pack} ${uom}에 맞춤)`,
+  /** 관리웹 요청 결과 — 맞춘 품목 이름 앞. 문장은 품목마다 ⓘ 에 있다. */
+  adjustedItems: '소포장 단위에 맞춘 품목:',
   /** PDA 자재 피킹 — 계획 수량이 소포장 단위로 맞춰진 줄. */
   picking: (pack: string, need: string, uom: string) =>
     `소포장 단위 ${pack} ${uom}에 맞춘 수량입니다(필요 ${need} ${uom}).`,

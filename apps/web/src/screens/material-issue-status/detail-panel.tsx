@@ -18,6 +18,7 @@ import { Fragment, useId, useRef, useState } from 'react';
 import { DetailHead } from '../../patterns/detail-head';
 import { InfoTip } from '../../patterns/info-tip';
 import { SaveErrorBanner } from '../../patterns/master';
+import { QtyWithPackageFit } from '../../patterns/package-fit-tip';
 import { plantToday } from '../../patterns/plant-time';
 import { toApiError } from '../../patterns/request';
 import { Select } from '../../patterns/select';
@@ -583,17 +584,19 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
                                 <td data-align="end">
                                   {scope === 'none' || qtyLocked ? (
                                     <>
-                                      {formatQty(line.requestedQty)}
-                                      {line.requiredQty != null && line.packageQty != null && (
-                                        <span className="field-note material-issue-status-package-fit">
-                                          {messages.packageFit.detail(
-                                            formatQty(line.requiredQty),
-                                            formatQty(line.requestedQty),
-                                            formatQty(line.packageQty),
-                                            line.uomCode ?? '',
-                                          )}
-                                        </span>
-                                      )}
+                                      <QtyWithPackageFit
+                                        qty={formatQty(line.requestedQty)}
+                                        note={
+                                          line.requiredQty != null && line.packageQty != null
+                                            ? messages.packageFit.detail(
+                                                formatQty(line.requiredQty),
+                                                formatQty(line.requestedQty),
+                                                formatQty(line.packageQty),
+                                                line.uomCode ?? '',
+                                              )
+                                            : null
+                                        }
+                                      />
                                     </>
                                   ) : (
                                     <TextField
