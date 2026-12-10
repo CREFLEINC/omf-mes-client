@@ -23,6 +23,7 @@ import {
 import { materialIssueRequestKeys } from './queries';
 import { MaterialIssueRequestForm, readPrefill } from './screen';
 import { HEADER_FORM_FIELDS } from './validation';
+import { SessionProvider } from '../../patterns/session';
 
 const t = messages.materialIssueRequest;
 
@@ -229,9 +230,15 @@ describe('발행 배선 — 같은 제출을 두 번 시도하면 같은 멱등 
     const capture: PostCapture = { keys: [] };
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
-    renderWithProviders(<FormUnderTest />, {
-      fetch: createStubFetch(routesFor(capture)),
-    });
+    renderWithProviders(
+      <SessionProvider>
+        <FormUnderTest />
+      </SessionProvider>,
+      {
+        session: null,
+        fetch: createStubFetch(routesFor(capture)),
+      },
+    );
 
     await selectWorkOrder(user);
     await loadShortage(user);
@@ -283,9 +290,15 @@ describe('발행 배선 — 같은 제출을 두 번 시도하면 같은 멱등 
   });
 
   it('진입 직후에는 도착 위치 오류가 서지 않는다 — 아직 아무 일도 하지 않았다', () => {
-    renderWithProviders(<FormUnderTest />, {
-      fetch: createStubFetch(routesFor({ keys: [] })),
-    });
+    renderWithProviders(
+      <SessionProvider>
+        <FormUnderTest />
+      </SessionProvider>,
+      {
+        session: null,
+        fetch: createStubFetch(routesFor({ keys: [] })),
+      },
+    );
 
     expect(screen.queryByText(t.errors.destinationRequired)).not.toBeInTheDocument();
   });
@@ -300,9 +313,15 @@ describe('발행 배선 — 같은 제출을 두 번 시도하면 같은 멱등 
   it('창고를 바꿔 화면이 도착 위치를 비워도 그 칸이 붉어지지 않는다', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
-    renderWithProviders(<FormUnderTest />, {
-      fetch: createStubFetch(routesFor({ keys: [] })),
-    });
+    renderWithProviders(
+      <SessionProvider>
+        <FormUnderTest />
+      </SessionProvider>,
+      {
+        session: null,
+        fetch: createStubFetch(routesFor({ keys: [] })),
+      },
+    );
 
     await selectWorkOrder(user);
 
@@ -347,9 +366,15 @@ describe('거부가 침묵하지 않는다 — 아는 이름마다 문구가 선
       const message = `합성 거부 문구 ${field}`;
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
-      renderWithProviders(<FormUnderTest />, {
-        fetch: createStubFetch(routesFor({ keys: [] }, fieldRejection(field, message))),
-      });
+      renderWithProviders(
+        <SessionProvider>
+          <FormUnderTest />
+        </SessionProvider>,
+        {
+          session: null,
+          fetch: createStubFetch(routesFor({ keys: [] }, fieldRejection(field, message))),
+        },
+      );
 
       await selectWorkOrder(user);
       await loadShortage(user);
@@ -384,9 +409,15 @@ describe('불러오기 재실행 배선 — 서버 값이 같아도 누름이 �
   it('고쳐 둔 요청 수량이 다시 부족량으로 선다', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
-    renderWithProviders(<FormUnderTest />, {
-      fetch: createStubFetch(routesFor({ keys: [] })),
-    });
+    renderWithProviders(
+      <SessionProvider>
+        <FormUnderTest />
+      </SessionProvider>,
+      {
+        session: null,
+        fetch: createStubFetch(routesFor({ keys: [] })),
+      },
+    );
 
     await selectWorkOrder(user);
     await loadShortage(user);
@@ -437,9 +468,15 @@ describe('불러오기 재실행 배선 — 서버 값이 같아도 누름이 �
     };
 
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    const { queryClient } = renderWithProviders(<FormUnderTest />, {
-      fetch: createStubFetch([changingShortage, ...routesWithoutShortage()]),
-    });
+    const { queryClient } = renderWithProviders(
+      <SessionProvider>
+        <FormUnderTest />
+      </SessionProvider>,
+      {
+        session: null,
+        fetch: createStubFetch([changingShortage, ...routesWithoutShortage()]),
+      },
+    );
 
     await selectWorkOrder(user);
     await loadShortage(user);
@@ -502,9 +539,15 @@ describe('불러오기 재실행 배선 — 서버 값이 같아도 누름이 �
     };
 
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    const { queryClient } = renderWithProviders(<FormUnderTest />, {
-      fetch: createStubFetch([flakyShortage, ...routesWithoutShortage()]),
-    });
+    const { queryClient } = renderWithProviders(
+      <SessionProvider>
+        <FormUnderTest />
+      </SessionProvider>,
+      {
+        session: null,
+        fetch: createStubFetch([flakyShortage, ...routesWithoutShortage()]),
+      },
+    );
 
     await selectWorkOrder(user);
     await loadShortage(user);
@@ -560,9 +603,15 @@ describe('불러오기 재실행 배선 — 서버 값이 같아도 누름이 �
 
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
-    renderWithProviders(<FormUnderTest />, {
-      fetch: createStubFetch([changingShortage, ...routesWithoutShortage()]),
-    });
+    renderWithProviders(
+      <SessionProvider>
+        <FormUnderTest />
+      </SessionProvider>,
+      {
+        session: null,
+        fetch: createStubFetch([changingShortage, ...routesWithoutShortage()]),
+      },
+    );
 
     await selectWorkOrder(user);
     await loadShortage(user);
@@ -616,7 +665,15 @@ describe('불러오기 재실행 배선 — 서버 값이 같아도 누름이 �
 
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
-    renderWithProviders(<FormUnderTest />, { fetch: gatedFetch });
+    renderWithProviders(
+      <SessionProvider>
+        <FormUnderTest />
+      </SessionProvider>,
+      {
+        session: null,
+        fetch: gatedFetch,
+      },
+    );
 
     await selectWorkOrder(user);
     await user.click(screen.getByRole('button', { name: t.actions.loadShortage }));
@@ -638,9 +695,15 @@ describe('불러오기 재실행 배선 — 서버 값이 같아도 누름이 �
   it('손으로 더한 줄은 재실행에도 남는다', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
-    renderWithProviders(<FormUnderTest />, {
-      fetch: createStubFetch(routesFor({ keys: [] })),
-    });
+    renderWithProviders(
+      <SessionProvider>
+        <FormUnderTest />
+      </SessionProvider>,
+      {
+        session: null,
+        fetch: createStubFetch(routesFor({ keys: [] })),
+      },
+    );
 
     await selectWorkOrder(user);
     await loadShortage(user);
@@ -691,7 +754,15 @@ describe('BOM 유래 줄의 품목 이름 — 품목 목록 한 쪽에 없어도
       ),
     ];
 
-    renderWithProviders(<FormUnderTest />, { fetch: createStubFetch(routes) });
+    renderWithProviders(
+      <SessionProvider>
+        <FormUnderTest />
+      </SessionProvider>,
+      {
+        session: null,
+        fetch: createStubFetch(routes),
+      },
+    );
 
     await selectWorkOrder(user);
     await loadShortage(user);
@@ -708,9 +779,15 @@ describe('BOM 유래 줄의 품목 이름 — 품목 목록 한 쪽에 없어도
 
 it('대상을 바꾸면 앞 작업지시에서 직접 고른 도착 위치를 비운다', async () => {
   const user = userEvent.setup();
-  renderWithProviders(<FormUnderTest />, {
-    fetch: createStubFetch(routesFor({ keys: [] })),
-  });
+  renderWithProviders(
+    <SessionProvider>
+      <FormUnderTest />
+    </SessionProvider>,
+    {
+      session: null,
+      fetch: createStubFetch(routesFor({ keys: [] })),
+    },
+  );
   await selectWorkOrder(user);
   await pickWorkOrder(user, SECOND_WORK_ORDER_LABEL);
   await waitFor(() =>
@@ -725,19 +802,25 @@ describe('BOM 소요량 불러오기 — 끝난 W/O 빼기 · 0줄 알림', () =
   it('W/O 선택지는 끝난 W/O(완료 · 마감 · 취소)를 빼고 묻는다', async () => {
     const urls: string[] = [];
     const routes = routesFor({ keys: [] });
-    renderWithProviders(<FormUnderTest />, {
-      fetch: createStubFetch([
-        {
-          match: (request) => {
-            const url = new URL(request.url);
-            if (url.pathname === '/production/work-orders') urls.push(url.search);
-            return false;
+    renderWithProviders(
+      <SessionProvider>
+        <FormUnderTest />
+      </SessionProvider>,
+      {
+        session: null,
+        fetch: createStubFetch([
+          {
+            match: (request) => {
+              const url = new URL(request.url);
+              if (url.pathname === '/production/work-orders') urls.push(url.search);
+              return false;
+            },
+            respond: () => jsonResponse({}),
           },
-          respond: () => jsonResponse({}),
-        },
-        ...routes,
-      ]),
-    });
+          ...routes,
+        ]),
+      },
+    );
 
     const user = userEvent.setup();
     await user.click(screen.getByLabelText(t.formFields.workOrder));
@@ -754,16 +837,22 @@ describe('BOM 소요량 불러오기 — 끝난 W/O 빼기 · 0줄 알림', () =
 
   it('불러온 BOM 자재가 0줄이면 빈 표가 그렇다고 말한다', async () => {
     const user = userEvent.setup();
-    renderWithProviders(<FormUnderTest />, {
-      fetch: createStubFetch([
-        {
-          match: (request) =>
-            new URL(request.url).pathname === '/logistics/material-issue-requests/shortage',
-          respond: () => jsonResponse({ items: [] }),
-        },
-        ...routesWithoutShortage(),
-      ]),
-    });
+    renderWithProviders(
+      <SessionProvider>
+        <FormUnderTest />
+      </SessionProvider>,
+      {
+        session: null,
+        fetch: createStubFetch([
+          {
+            match: (request) =>
+              new URL(request.url).pathname === '/logistics/material-issue-requests/shortage',
+            respond: () => jsonResponse({ items: [] }),
+          },
+          ...routesWithoutShortage(),
+        ]),
+      },
+    );
 
     await pickWorkOrder(user, WORK_ORDER_LABEL);
     expect(screen.getByText(t.empty.noLinesTitle)).toBeInTheDocument();

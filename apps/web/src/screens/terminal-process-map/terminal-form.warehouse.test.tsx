@@ -9,6 +9,7 @@ import { TerminalProcessMapScreen } from './screen';
 import { EMPTY_TERMINAL, toCreateBody, toTerminalDraft, toUpdateBody } from './terminal-draft';
 import { TerminalForm } from './terminal-form';
 import { toTerminalView } from './types';
+import { SessionProvider } from '../../patterns/session';
 
 const t = messages.terminalProcessMap;
 const path = (request: Request): string => new URL(request.url).pathname;
@@ -236,25 +237,31 @@ describe('W-CO-06 단말 창고(피처 002)', () => {
       versionNo: 1,
       ...row,
     }));
-    renderWithProviders(<TerminalProcessMapScreen />, {
-      fetch: createStubFetch([
-        {
-          match: (request) => path(request) === '/mdm/terminals',
-          respond: () => jsonResponse(page(terminals)),
-        },
-        {
-          match: (request) => path(request) === '/mdm/code-values',
-          respond: () => jsonResponse(page([])),
-        },
-        {
-          match: (request) =>
-            ['/mdm/plants', '/mdm/equipments', '/mdm/processes'].includes(path(request)),
-          respond: () => jsonResponse(page([])),
-        },
-      ]),
-      route: '/system/terminal-process-map',
-      dataRouter: true,
-    });
+    renderWithProviders(
+      <SessionProvider>
+        <TerminalProcessMapScreen />
+      </SessionProvider>,
+      {
+        session: null,
+        fetch: createStubFetch([
+          {
+            match: (request) => path(request) === '/mdm/terminals',
+            respond: () => jsonResponse(page(terminals)),
+          },
+          {
+            match: (request) => path(request) === '/mdm/code-values',
+            respond: () => jsonResponse(page([])),
+          },
+          {
+            match: (request) =>
+              ['/mdm/plants', '/mdm/equipments', '/mdm/processes'].includes(path(request)),
+            respond: () => jsonResponse(page([])),
+          },
+        ]),
+        route: '/system/terminal-process-map',
+        dataRouter: true,
+      },
+    );
 
     expect(await screen.findByRole('columnheader', { name: t.list.warehouse })).toBeInTheDocument();
     const first = (await screen.findByRole('button', { name: 'SYN-MOB-01' })).closest('tr');

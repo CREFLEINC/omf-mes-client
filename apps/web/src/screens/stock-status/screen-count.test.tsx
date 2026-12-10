@@ -20,6 +20,7 @@ import {
   warehouseFixtures,
 } from './fixtures';
 import { StockStatusScreen } from './screen';
+import { SessionProvider } from '../../patterns/session';
 
 /*
  * 메뉴 범위(자재)로 연 현황 관리의 재고실사 동작(omf-all-around#393 · PR #1881 리뷰 Major 2 · 3).
@@ -101,10 +102,16 @@ const emptyRest: StubRoute = {
 };
 
 const renderScoped = (routes: StubRoute[], search: string, canDisposal = true) => {
-  renderWithProviders(<StockStatusScreen scope="material" canDisposal={canDisposal} />, {
-    fetch: createStubFetch([...routes, ...baseRoutes(), emptyRest]),
-    route: `${ROUTE}${search}`,
-  });
+  renderWithProviders(
+    <SessionProvider>
+      <StockStatusScreen scope="material" canDisposal={canDisposal} />
+    </SessionProvider>,
+    {
+      session: null,
+      fetch: createStubFetch([...routes, ...baseRoutes(), emptyRest]),
+      route: `${ROUTE}${search}`,
+    },
+  );
 
   return userEvent.setup();
 };

@@ -20,6 +20,7 @@ import {
   warehouseFixtures,
 } from './fixtures';
 import { StockStatusScreen } from './screen';
+import { SessionProvider } from '../../patterns/session';
 
 /*
  * FR-035 W-01-07 재고 현황 — 입하 LOT 칸 · 거르기(005 계약 §13 · screens/W-01-07.md).
@@ -90,7 +91,12 @@ const renderScreen = (search: string) => {
     return stub(request);
   };
 
-  renderWithProviders(<StockStatusScreen />, { fetch, route: `${ROUTE}${search}` });
+  renderWithProviders(
+    <SessionProvider>
+      <StockStatusScreen />
+    </SessionProvider>,
+    { fetch, route: `${ROUTE}${search}`, session: null },
+  );
 
   return { balanceRequests, user: userEvent.setup() };
 };

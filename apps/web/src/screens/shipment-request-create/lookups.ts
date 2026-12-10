@@ -2,6 +2,7 @@ import type { ApiClient } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
+import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { runRequest } from '../../patterns/request';
@@ -259,6 +260,8 @@ export interface WarehouseLookup {
  */
 export const useWarehouseOptions = (scopes: readonly DataScope[]): WarehouseLookup => {
   const { client } = useApiClient();
+  /* 위 줄 사업부의 공장 창고만 고르게 한다(사용자 지시 2026-12-10). 이름 풀이(`nameOf`)는 거르지 않는다. */
+  const inCurrentPlant = useCurrentPlantFilter();
   const warehouses = useQuery({
     queryKey: lookupKeys.warehouses,
     queryFn: () =>
@@ -281,7 +284,11 @@ export const useWarehouseOptions = (scopes: readonly DataScope[]): WarehouseLook
       if (businessUnitId === '') return [];
 
       return items
-        .filter((warehouse) => warehouseSelectable(warehouse, Number(businessUnitId), scopes))
+        .filter(
+          (warehouse) =>
+            warehouseSelectable(warehouse, Number(businessUnitId), scopes) &&
+            inCurrentPlant(warehouse.plantId),
+        )
         .map(toEntry);
     },
     nameOf: (warehouseId) =>

@@ -6,15 +6,22 @@ import { describe, expect, it, vi } from 'vitest';
 import { jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { reinstatementStub, requestsSent } from './fixtures';
 import { ReinstatementDialog } from './reinstatement-dialog';
+import { SessionProvider } from '../../patterns/session';
 
 const t = messages.stockReinstatement;
 
 /** 현황 관리 [재등록]이 여는 창(omf-all-around#375) — 반품·클레임 「재고 재등록」의 입력을 그대로 옮겼다. */
 const renderDialog = (options: Parameters<typeof reinstatementStub>[0] = {}) => {
   const onDone = vi.fn();
-  renderWithProviders(<ReinstatementDialog decisionId={3101} onClose={vi.fn()} onDone={onDone} />, {
-    fetch: reinstatementStub(options),
-  });
+  renderWithProviders(
+    <SessionProvider>
+      <ReinstatementDialog decisionId={3101} onClose={vi.fn()} onDone={onDone} />
+    </SessionProvider>,
+    {
+      session: null,
+      fetch: reinstatementStub(options),
+    },
+  );
 
   return { user: userEvent.setup(), onDone };
 };

@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import type { SelectedLotSnapshot } from './candidate-model';
 import { SuspiciousMaterialCandidatePane } from './candidate-pane';
+import { SessionProvider } from '../../patterns/session';
 
 type Lot = components['schemas']['LotQualityStatus'];
 const LOTS = '/quality/lot-statuses';
@@ -95,7 +96,16 @@ const renderPane = (respond: LotResponder) => {
       },
     },
   ]);
-  return { ...renderWithProviders(<Harness />, { fetch }), urls, user: userEvent.setup() };
+  return {
+    ...renderWithProviders(
+      <SessionProvider>
+        <Harness />
+      </SessionProvider>,
+      { fetch, session: null },
+    ),
+    urls,
+    user: userEvent.setup(),
+  };
 };
 const lotUrls = (urls: URL[]): URL[] => urls.filter((url) => url.pathname === LOTS);
 

@@ -2,6 +2,7 @@ import { AlertBanner, Button, EmptyState, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useReducer, useState, type RefObject } from 'react';
 
+import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { useDeselectConfirm } from '../../patterns/deselect-confirm';
 import { SaveErrorBanner } from '../../patterns/master';
 import {
@@ -162,8 +163,14 @@ export const ShipmentProcessingCandidateScreen = () => {
   const partnerLookup = usePartnerLookup();
   const workerLookup = useWorkerLookup();
   const warehouseQuery = useActiveWarehouses();
+  /* 출하 창고는 위 줄 사업부의 공장 것만(사용자 지시 2026-12-10). */
+  const inCurrentPlant = useCurrentPlantFilter();
   const warehouseOptions =
-    warehouseQuery.data === undefined ? undefined : toWarehouseOptions(warehouseQuery.data.items);
+    warehouseQuery.data === undefined
+      ? undefined
+      : toWarehouseOptions(
+          warehouseQuery.data.items.filter((warehouse) => inCurrentPlant(warehouse.plantId)),
+        );
   const warehouseResolution = resolveWarehouse(
     warehouseOptions,
     warehouseQuery.isPending,

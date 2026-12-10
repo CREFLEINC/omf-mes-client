@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { SaveErrorBanner } from '../../patterns/master';
+import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { resolveLineOrigins } from './bom-origin';
 import { ExistingRequestBanner } from './existing-request-banner';
 import { addLineDraft, patchLineDraft, removeLineDraft, replaceShortageDrafts } from './line-draft';
@@ -61,8 +62,11 @@ const t = messages.materialIssueRequest;
 const EMPTY_SHORTAGE: ShortageLineView[] = [];
 const EMPTY_EXISTING: ExistingRequestView[] = [];
 
-const toSelectOptions = (lookup: LookupResult): SelectOption[] =>
-  lookup.entries.map((entry) => ({ value: entry.value, label: entry.label }));
+const toSelectOptions = (
+  lookup: LookupResult,
+  keep: (entry: LookupResult['entries'][number]) => boolean = () => true,
+): SelectOption[] =>
+  lookup.entries.filter(keep).map((entry) => ({ value: entry.value, label: entry.label }));
 
 /** 머리 초안 중 W/O 를 뺀 나머지 — W/O 는 고른 객체 자체로 들고 있다. */
 interface FormDraft {
@@ -191,6 +195,8 @@ export const MaterialIssueRequestForm = ({
   const targetSignature: TargetSignature = `wo:${workOrderId}`;
 
   const warehouses = useWarehouseOptions();
+  /* 창고 선택지는 위 줄 사업부의 공장 것만(사용자 지시 2026-12-10). 이름 풀이는 `warehouses` 그대로. */
+  const inCurrentPlant = useCurrentPlantFilter();
   const warehouseId = form.warehouseId === '' ? null : Number(form.warehouseId);
   const locations = useLocationOptions(warehouseId);
   const items = useItemOptions();
@@ -633,7 +639,7 @@ export const MaterialIssueRequestForm = ({
           />
 
           <TargetPane
-            warehouseOptions={toSelectOptions(warehouses)}
+            warehouseOptions={toSelectOptions(warehouses, (entry) => inCurrentPlant(entry.plantId))}
             warehouseNote={warehouseNote()}
             warehouseId={form.warehouseId}
             onChangeWarehouse={(value) => {

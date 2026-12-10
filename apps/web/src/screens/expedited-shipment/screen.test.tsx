@@ -6,15 +6,22 @@ import { describe, expect, it } from 'vitest';
 import { renderWithProviders } from '../../test/api-harness';
 import { expeditedStub, requestsSent, type ExpeditedStubOptions } from './fixtures';
 import { ExpeditedShipmentScreen } from './screen';
+import { SessionProvider } from '../../patterns/session';
 
 const t = messages.expeditedShipment;
 const TODAY = new Date(2026, 8, 1);
 
 const renderScreen = (options: ExpeditedStubOptions = {}) => {
-  renderWithProviders(<ExpeditedShipmentScreen today={TODAY} />, {
-    fetch: expeditedStub(options),
-    route: '/shipment/expedited-shipment',
-  });
+  renderWithProviders(
+    <SessionProvider>
+      <ExpeditedShipmentScreen today={TODAY} />
+    </SessionProvider>,
+    {
+      session: null,
+      fetch: expeditedStub(options),
+      route: '/shipment/expedited-shipment',
+    },
+  );
 
   return { user: userEvent.setup() };
 };

@@ -16,6 +16,8 @@ export interface ReferenceOption {
   value: string;
   label: string;
   isActive: boolean;
+  /** 창고 목록에만 — 창고 선택지를 지금 공장 것만 남길 때 쓴다(이름 풀이는 거르지 않는다). */
+  plantId?: number;
   /** 품목 풀이(`useItemNameSources`)만 싣는다 — 표가 코드 · 이름을 두 칸으로 나눠 보인다(사용자 지시 2026-11-20). */
   code?: string;
   name?: string;
@@ -56,6 +58,7 @@ const fetchWarehouseOptions = async (client: Client): Promise<ReferenceOptionsRe
     value: String(value.warehouseId),
     label: `${value.warehouseCode} · ${value.warehouseName}`,
     isActive: value.isActive,
+    plantId: value.plantId,
   }));
 };
 

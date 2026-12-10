@@ -12,6 +12,7 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState } from 'react';
 
 import { InfoTip } from '../../patterns/info-tip';
+import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { LockedValue } from '../../patterns/locked-value';
 import { locationOptionLabel } from '../../patterns/location-label';
 import { isStockableLocation } from '../../patterns/location-level';
@@ -177,6 +178,7 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
   const nonconformance = useNonconformance(selected?.nonconformanceId ?? null);
   const resolvedItemId = selected?.itemId ?? nonconformance.data?.itemId ?? null;
   const lookups = useLookups();
+  const inCurrentPlant = useCurrentPlantFilter();
   const lot = useLotDetail(lotId);
   const lotStatus = useLotStatus(lotId, resolvedItemId, selected?.lotNo ?? null);
   const itemType = useItemType(resolvedItemId);
@@ -334,6 +336,7 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
             (warehouse) =>
               warehouse.isActive &&
               !warehouse.isDefect &&
+              inCurrentPlant(warehouse.plantId) &&
               (wantedType === null || warehouse.warehouseTypeCode === wantedType),
           )
           .map((warehouse) => ({

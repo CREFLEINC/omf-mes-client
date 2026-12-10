@@ -25,6 +25,7 @@ import {
   useFitPlaceholderWidth,
 } from '../../patterns/fit-placeholder-width';
 import { SaveErrorBanner } from '../../patterns/master';
+import { useMasterDataPlant } from '../../patterns/master-data-plant';
 import { PageNav } from '../../patterns/page-nav';
 import {
   ListAddButton,
@@ -208,6 +209,7 @@ export const TerminalProcessMapScreen = () => {
   const fetchEquipments = useEquipmentPages();
   const equipmentFilterLabel = useEquipmentLabel(filters.equipment);
   const fetchWarehouses = useWarehousePages();
+  const plant = useMasterDataPlant();
   const warehouseFilterLabel = useWarehouseLabel(filters.warehouse);
   const detail = useTerminalDetail(selectedId);
   const processRows = useTerminalProcesses(selectedId);
@@ -752,7 +754,7 @@ export const TerminalProcessMapScreen = () => {
                 emptyLabel={t.filters.all}
                 value={filters.warehouse}
                 valueLabel={warehouseFilterLabel}
-                queryKey={['terminal-process-map', 'warehouse-filter']}
+                queryKey={['terminal-process-map', 'warehouse-filter', plant.plantId]}
                 fetchPage={fetchWarehouses}
                 onChange={(warehouse) => {
                   apply({ warehouse }, true);

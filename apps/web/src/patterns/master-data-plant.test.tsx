@@ -3,7 +3,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../test/api-harness';
 import { SYNTHETIC_SESSION } from '../test/session-harness';
-import { plantSelectOf, useMasterDataPlant, useOnMasterDataPlantChange } from './master-data-plant';
+import {
+  plantSelectOf,
+  useCurrentPlantFilter,
+  useMasterDataPlant,
+  useOnMasterDataPlantChange,
+} from './master-data-plant';
 import { usePlantMode } from './oa-access';
 import { SessionProvider } from './session';
 
@@ -110,6 +115,64 @@ describe('기준정보 목록의 공장', () => {
     renderWith([], '2', null);
 
     expect(await screen.findByText('조회 2 / 고름 2 / 선택지 화면')).toBeInTheDocument();
+  });
+});
+
+/** 공장 1 · 2 · 공장 없음 창고를 지금 공장으로 거른 결과. */
+const WAREHOUSES = [
+  { name: '부품창고', plantId: 1 },
+  { name: 'OA창고', plantId: 2 },
+  { name: '공장 모름', plantId: undefined },
+];
+
+const FilterProbe = () => {
+  const inCurrentPlant = useCurrentPlantFilter();
+  const { setMode } = usePlantMode();
+  return (
+    <>
+      <output>
+        {WAREHOUSES.filter((warehouse) => inCurrentPlant(warehouse.plantId))
+          .map((warehouse) => warehouse.name)
+          .join(',')}
+      </output>
+      <button type="button" onClick={() => setMode('oa')}>
+        OA
+      </button>
+      <button type="button" onClick={() => setMode('parts')}>
+        부품
+      </button>
+    </>
+  );
+};
+
+describe('창고 선택지의 공장 거르기', () => {
+  afterEach(() => {
+    globalThis.localStorage.clear();
+  });
+
+  const renderFilter = (plants: unknown[] | null = PLANTS) =>
+    renderWithProviders(
+      <SessionProvider>
+        <FilterProbe />
+      </SessionProvider>,
+      { session: { ...SYNTHETIC_SESSION, scopes: [] }, fetch: stub(plants) },
+    );
+
+  it('위 줄 사업부의 공장 창고만 남기고, 사업부를 바꾸면 따라간다', async () => {
+    renderFilter();
+
+    /* 사업부 선택은 앞 시험의 것이 남아 있을 수 있어 OA 로 맞추고 시작한다. */
+    fireEvent.click(await screen.findByRole('button', { name: 'OA' }));
+    expect(await screen.findByText('OA창고,공장 모름')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '부품' }));
+    expect(await screen.findByText('부품창고,공장 모름')).toBeInTheDocument();
+  });
+
+  it('공장을 정할 근거가 없으면 거르지 않는다', async () => {
+    renderFilter(null);
+
+    expect(await screen.findByText('부품창고,OA창고,공장 모름')).toBeInTheDocument();
   });
 });
 

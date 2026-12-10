@@ -20,6 +20,7 @@ import {
   workOrderFixtures,
 } from './fixtures';
 import { MaterialIssueRequestForm, readPrefill } from './screen';
+import { SessionProvider } from '../../patterns/session';
 
 const t = messages.materialIssueRequest;
 
@@ -215,10 +216,16 @@ const setup = (
     },
   ];
 
-  renderWithProviders(<FormUnderTest />, {
-    fetch: createStubFetch(routes),
-    route,
-  });
+  renderWithProviders(
+    <SessionProvider>
+      <FormUnderTest />
+    </SessionProvider>,
+    {
+      session: null,
+      fetch: createStubFetch(routes),
+      route,
+    },
+  );
   return { user: userEvent.setup(), posts, freeStockQueries };
 };
 

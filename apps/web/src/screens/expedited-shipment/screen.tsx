@@ -2,6 +2,7 @@ import { AlertBanner, Breadcrumb, Button, PageHeader, useToast } from '@crefle/w
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useMemo, useState } from 'react';
 
+import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { SaveErrorBanner } from '../../patterns/master';
 import { LoadingInfoPane } from './loading-info-pane';
 import {
@@ -91,10 +92,15 @@ export const ExpeditedShipmentScreen = ({
 
   const warehouseQuery = useActiveWarehouses();
   const dividedWarehouseQuery = useDividedWarehouses();
+  /* 출하 창고는 위 줄 사업부의 공장 것만(사용자 지시 2026-12-10). */
+  const inCurrentPlant = useCurrentPlantFilter();
   const warehouse = resolveWarehouse(
     warehouseQuery.data === undefined || dividedWarehouseQuery.data === undefined
       ? undefined
-      : toWarehouseOptions(warehouseQuery.data.items, dividedWarehouseQuery.data.items),
+      : toWarehouseOptions(
+          warehouseQuery.data.items.filter((item) => inCurrentPlant(item.plantId)),
+          dividedWarehouseQuery.data.items,
+        ),
     warehouseQuery.isPending || dividedWarehouseQuery.isPending,
     warehouseQuery.isError || dividedWarehouseQuery.isError,
   );

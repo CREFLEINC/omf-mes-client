@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
+import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 import { SEVERITY_CODE_GROUP, type CodeOption } from './codes';
@@ -102,9 +103,11 @@ export const useSeverityOptions = (): CodeOptionSource => {
 /**
  * 불량창고 — 판정 대상은 불량창고에 들어온 LOT이라 창고 조건은 그 목록에서 고른다
  * (계약: 목록은 `GET /mdm/warehouses?isDefect=true`가 준다).
+ * 위 줄 사업부의 공장 창고만 고르게 한다(사용자 지시 2026-12-10).
  */
 export const useDefectWarehouseOptions = (): CodeOptionSource => {
   const { client } = useApiClient();
+  const inCurrentPlant = useCurrentPlantFilter();
   const query = useQuery({
     queryKey: [ROOT, 'defect-warehouses'],
     queryFn: async () => {
@@ -115,11 +118,18 @@ export const useDefectWarehouseOptions = (): CodeOptionSource => {
       return data.items.map((warehouse) => ({
         value: String(warehouse.warehouseId),
         label: `${warehouse.warehouseCode} · ${nameOr(warehouse.warehouseName)}`,
+        plantId: warehouse.plantId,
       }));
     },
   });
 
-  return toOptions(query.data, query.isError, query.isPending);
+  return toOptions(
+    query.data
+      ?.filter((option) => inCurrentPlant(option.plantId))
+      .map(({ value, label }) => ({ value, label })),
+    query.isError,
+    query.isPending,
+  );
 };
 
 /** 담당 부서 — 선택 항목이다. 비어 오면 칸을 감추지 않고 선택지 없음으로 둔다. */

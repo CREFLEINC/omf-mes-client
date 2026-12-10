@@ -40,6 +40,7 @@ import {
 import type { DisposalPartnerRoleCode } from './code-options';
 import { balanceKeys } from './queries';
 import { DisposalIssueScreen } from './screen';
+import { SessionProvider } from '../../patterns/session';
 
 const t = messages.disposalIssue;
 
@@ -734,7 +735,9 @@ const renderScreen = (
 
   const tree = (
     <>
-      <DisposalIssueScreen />
+      <SessionProvider>
+        <DisposalIssueScreen />
+      </SessionProvider>
       <LocationProbe />
       <BackProbe />
       <SearchProbe to={navigateTo} />
@@ -744,6 +747,7 @@ const renderScreen = (
   const { queryClient } = renderWithProviders(strict ? <StrictMode>{tree}</StrictMode> : tree, {
     fetch,
     route: `${ROUTE}${search}`,
+    session: null,
   });
 
   return { requests, queryClient, user: userEvent.setup(), release };

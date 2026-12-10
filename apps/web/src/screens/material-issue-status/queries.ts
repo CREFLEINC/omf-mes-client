@@ -1,6 +1,7 @@
 import type { ApiError, components } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
+import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
@@ -92,8 +93,13 @@ export const useSaveReleaseSetting = (
   });
 };
 
+/**
+ * 공장 선택지 — 위 줄 사업부의 공장만 낸다(사용자 지시 2026-12-10). 첫 공장이 기본값이라 창고 선택지도
+ * 지금 공장 것으로 시작한다. 사업부를 정할 근거가 없으면 거르지 않는다.
+ */
 export const usePlants = (): UseQueryResult<Plant[]> => {
   const { client } = useApiClient();
+  const inCurrentPlant = useCurrentPlantFilter();
   return useQuery({
     queryKey: statusKeys.plants,
     queryFn: async () =>
@@ -104,7 +110,7 @@ export const usePlants = (): UseQueryResult<Plant[]> => {
       ).items,
     select: (plants) =>
       plants
-        .filter((plant) => plant.isActive)
+        .filter((plant) => plant.isActive && inCurrentPlant(plant.plantId))
         .sort((left, right) => left.plantCode.localeCompare(right.plantCode)),
   });
 };

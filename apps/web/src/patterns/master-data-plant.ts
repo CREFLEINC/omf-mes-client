@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 
 import { usePlantsAndOaCodes, usePlantMode, plantsInScope } from './oa-access';
 import { useSession } from './session';
@@ -93,6 +93,24 @@ export const useOnMasterDataPlantChange = (plant: MasterDataPlant, onChange: () 
     previous.current = decided;
     if (before !== null && before !== decided) latest.current();
   }, [decided]);
+};
+
+/**
+ * 창고 선택칸 — 위 줄 사업부의 공장 창고만 고르게 한다(사용자 지시 2026-12-10).
+ * 이름 풀이에 쓰는 목록은 그대로 두고 선택지만 거른다. 다른 공장 창고가 적힌 기록도 이름은 나온다.
+ * 공장을 정하는 중이거나 정할 근거가 없으면 거르지 않는다.
+ *
+ * @returns 창고의 공장 번호를 받아 선택지에 남길지 가르는 함수
+ */
+export const useCurrentPlantFilter = (): ((plantId: number | null | undefined) => boolean) => {
+  const { plantIds } = useMasterDataPlant();
+  const key = plantIds === null ? '' : [...plantIds].join(',');
+
+  return useMemo(() => {
+    const allowed = key === '' ? null : new Set(key.split(',').map(Number));
+    return (plantId) =>
+      allowed === null || plantId === null || plantId === undefined || allowed.has(plantId);
+  }, [key]);
 };
 
 /** 목록 질의의 공장 조건 — 빈 값이면 싣지 않는다(공장으로 거르지 않는다). */
