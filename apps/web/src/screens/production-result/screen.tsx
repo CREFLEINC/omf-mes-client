@@ -9,8 +9,8 @@ import { AlertBanner, Button, Checkbox, Dialog } from '@crefle/web-ui';
 import type { ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import type { SplitError } from '../../patterns/master';
@@ -49,6 +49,8 @@ import {
   type PuTone,
 } from '../../patterns/pop-uniform';
 import { usePopWorkerEntry } from '../../patterns/pop-worker-entry';
+import { isLeftoverStep, leftoverStepUrl, workOrderIdOf } from '../../patterns/pop-work-steps';
+import { LeftoverMaterialStep } from '../pop-field-return/leftover-step';
 import { PrinterChip } from '../pop-material-lot-label/printer-chip';
 import {
   choosePrinter,
@@ -237,7 +239,31 @@ const RoundCols = () => (
 );
 
 /** P-02-04 생산 실적·인식표·생산 LOT 라벨·스캔 마감을 한 주소와 한 상태 흐름으로 묶는다. */
+/**
+ * 생산 작업(P-02-04). 작업지시를 마감하면 같은 주소에 `step=leftover` 를 붙여 ④ 「남은 자재」 단계로 넘어간다
+ * (사용자 결정 2026-12-10) — 남은 자재 LOT 을 다음 작업지시로 이관하거나 반납으로 둔다.
+ */
 export const ProductionFlowScreen = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const workOrderId = workOrderIdOf(location.search);
+  const leave = useCallback(() => {
+    void navigate('/pop/work-start');
+  }, [navigate]);
+
+  if (workOrderId !== null && isLeftoverStep(location.pathname, location.search)) {
+    const title = messages.fieldReturn.leftover.title;
+    return (
+      <main className="pop-ui pfr-screen" aria-label={title}>
+        <h1 className="pfr-title">{title}</h1>
+        <LeftoverMaterialStep workOrderId={workOrderId} onLeave={leave} />
+      </main>
+    );
+  }
+  return <ProductionWorkScreen />;
+};
+
+const ProductionWorkScreen = () => {
   const titleId = useId();
   const actualQtyId = useId();
   const scanId = useId();
@@ -1792,6 +1818,9 @@ export const ProductionFlowScreen = () => {
         reasonId={remainingId}
         onClosed={() => {
           setClosedHere(true);
+          /* ④ 남은 자재 — 남은 LOT 이 없으면 그 단계가 작업지시 목록으로 보낸다. */
+          if (entry.workOrderId !== null)
+            void navigate(leftoverStepUrl(entry.workOrderId), { replace: true });
         }}
       />
     );

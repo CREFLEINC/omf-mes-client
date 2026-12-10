@@ -15,6 +15,18 @@ export const workOrderIdOf = (search: string): number | null => {
   return Number.isInteger(id) && id > 0 ? id : null;
 };
 
+/**
+ * 생산 작업 화면이 작업지시 마감 뒤 보이는 「남은 자재」 단계(사용자 결정 2026-12-10). 따로 화면 코드를 받지 않고 생산
+ * 작업(P-02-04) 주소에 `step=leftover` 를 붙여 연다 — 단계 줄은 ③ 생산 작업을 지난 단계로 두고 ④ 남은 자재를 더한다.
+ */
+export const LEFTOVER_STEP_PATH = '/pop/production-result';
+
+export const isLeftoverStep = (pathname: string, search: string): boolean =>
+  pathname === LEFTOVER_STEP_PATH && new URLSearchParams(search).get('step') === 'leftover';
+
+export const leftoverStepUrl = (workOrderId: number): string =>
+  `${LEFTOVER_STEP_PATH}?workOrderId=${String(workOrderId)}&step=leftover`;
+
 /** 박스 제목에 W/O 를 이미 보이는 화면 — 단계 줄에는 번호를 겹쳐 적지 않는다(사용자 지시 2026-11-17). */
 const WO_IN_PANE: ReadonlySet<string> = new Set([
   '/pop/material-input',
@@ -95,15 +107,22 @@ export const PopWorkSteps = ({
    * 지난 단계는 초록 ✓(POP 통일 규칙 12 · #295). 작업 중 화면(작업 중단 등)에 있으면 앞 두 단계(작업지시 선택 ·
    * 자재 투입)를 지난 단계로 본다 — 그 화면들은 자재 투입 뒤에 연다.
    */
-  const nowIndex = all.findIndex((screen) => screen.path === pathname);
+  const leftover = isLeftoverStep(pathname, search);
+  const nowIndex = leftover ? -1 : all.findIndex((screen) => screen.path === pathname);
   const isDuring = during.some((screen) => screen.path === pathname);
-  const doneBefore = nowIndex >= 0 ? nowIndex : isDuring ? Math.min(2, all.length) : 0;
+  const doneBefore = leftover
+    ? all.length
+    : nowIndex >= 0
+      ? nowIndex
+      : isDuring
+        ? Math.min(2, all.length)
+        : 0;
 
   return (
     <div className="pop-work-steps">
       <ol className="pop-work-steps__list" aria-label={t.label}>
         {all.map((screen, index) => {
-          const on = screen.path === pathname;
+          const on = !leftover && screen.path === pathname;
           const isEntry = screen === entry;
           const locked = !isEntry && !hasWorkOrder;
           return (
@@ -132,6 +151,24 @@ export const PopWorkSteps = ({
             </li>
           );
         })}
+        {leftover && (
+          <li className="pop-work-steps__item">
+            <span className="pop-work-steps__sep" aria-hidden="true">
+              ›
+            </span>
+            <button
+              type="button"
+              className="pop-work-step"
+              aria-current="step"
+              data-on="true"
+            >
+              <span className="pop-work-step__no" aria-hidden="true">
+                {all.length + 1}
+              </span>
+              {t.leftover}
+            </button>
+          </li>
+        )}
       </ol>
       <div className="pop-work-steps__side">
         {showWorkOrder && (

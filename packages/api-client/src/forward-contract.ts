@@ -835,7 +835,65 @@ export type InspectionGuideForward = components['schemas']['InspectionGuide'];
 type PlansPath = paths['/quality/inspection-plans'];
 type PlanItemsPath = paths['/quality/inspection-plan-versions/{inspectionPlanVersionId}/items'];
 
+/**
+ * 서버 선행(POP 작업지시 마감 뒤 「남은 자재」 단계 · 서버 회신 2026-12-10 msg_8e62904ef01a 요청 ① · ⑤).
+ * `issued-lots` 줄에 LOT 별 남는 양(`leftoverQty`)과 살아 있는 이관 예정(`transferPlan`)이 붙는다.
+ * - `leftoverQty` — 실적 기준으로 이 LOT 에 남는 양(LOT 재고 단위). 품목의 `surplusQty` 를 「투입 스캔 없는 LOT 통째 →
+ *   마지막 스캔이 늦은 LOT」 순으로 나눈 몫이고 LOT 마다 `remainingQty` 를 넘지 않는다. 환산할 수 없으면 키가 없다.
+ * - `transferPlan` — 이 W/O 에서 그 품목으로 나가는 이관 예정이 있을 때만. 받을 W/O 의 기본값이다.
+ */
+export interface IssuedLotTransferPlanForward {
+  transferPlanId: number;
+  toWorkOrderId: number;
+  toWorkOrderNo: string;
+  /** 예정 양을 같은 순서로 이 LOT 에 나눈 몫. */
+  plannedQty: number;
+}
+
+export type IssuedLotRowForward = components['schemas']['IssuedLotRow'] & {
+  leftoverQty?: number;
+  transferPlan?: IssuedLotTransferPlanForward;
+};
+
+/** 서버 선행(같은 회신 요청 ④) — `transfer-plans:settle` 이 이번에 닫은 이관 예정 한 줄. */
+export interface TransferPlanSettledForward {
+  transferPlanId: number;
+  toWorkOrderId: number;
+  toWorkOrderNo: string;
+  itemId: number;
+  itemCode: string;
+  plannedQty: number;
+  transferredQty: number;
+  /** 예정보다 덜 이관한 양 — 받는 W/O 로 피킹 지시를 다시 낸다(서버). */
+  shortQty: number;
+  uomCode: string;
+}
+
+type IssuedLotsPath = paths['/production/work-orders/{workOrderId}/issued-lots'];
+
 export interface ForwardPaths {
+  /** W/O 출고 LOT — 줄마다 LOT 별 남는 양 · 이관 예정(`IssuedLotRowForward`). */
+  '/production/work-orders/{workOrderId}/issued-lots': Omit<IssuedLotsPath, 'get'> & {
+    get: Omit<IssuedLotsPath['get'], 'responses'> & {
+      responses: Omit<IssuedLotsPath['get']['responses'], 200> & {
+        200: Json<{ items: IssuedLotRowForward[] }>;
+      };
+    };
+  };
+  /**
+   * 「남은 자재」 단계 [확인] — 이 W/O 에서 나가는 살아 있는 이관 예정을 모두 닫는다(멱등). 모자란 양은 서버가 받는
+   * W/O 로 피킹을 다시 낸다. 권한은 소모 조정 등록과 같다(「반납 가능」 POP · 관리웹 W-02-05-FINAL).
+   */
+  '/production/work-orders/{workOrderId}/transfer-plans:settle': Unused & {
+    parameters: NoParameters;
+    get?: never;
+    put?: never;
+    post: Op<
+      { query?: never; header: IdemHeader; path: { workOrderId: number }; cookie?: never },
+      never,
+      { 200: Json<{ items: TransferPlanSettledForward[] }> }
+    >;
+  };
   /** 기준 등록 — 기준코드를 비우면 자동 등록(#262). */
   '/quality/inspection-plans': Omit<PlansPath, 'post'> & {
     post: Omit<PlansPath['post'], 'requestBody'> & {

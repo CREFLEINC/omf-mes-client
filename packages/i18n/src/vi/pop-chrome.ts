@@ -38,6 +38,7 @@ export const popChrome: Translated<typeof ko.popChrome> = {
   workSteps: {
     label: 'Các bước công việc',
     pickWorkOrder: 'Chọn lệnh sản xuất',
+    leftover: 'Vật tư còn lại',
     during: {
       '/pop/work-hold': 'Tạm dừng',
       '/pop/running-change': 'Running change',

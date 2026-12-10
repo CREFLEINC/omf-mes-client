@@ -1,5 +1,5 @@
 import type { components } from '@omf-mes/api-client';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
@@ -15,6 +15,7 @@ import type { CloseAdjustment, IssuedLotRow, TransferTargets } from './lines';
  * | 그 W/O 로 나간 자재 LOT(반납 가능 양) | `GET /production/work-orders/{id}/issued-lots`(`can_return_material`) |
  * | 그 LOT 을 이관 받을 수 있는 W/O | `GET /production/work-orders/{id}/transfer-targets?lotId=`(서버 #1326) |
  * | 그 W/O 의 이관(이관한 것 · 이관 받은 것) | `GET /production/work-orders/{id}/close-adjustments?workHistory=true&kind=TRANSFER` |
+ * | 마감 뒤 「남은 자재」 — LOT 별 남는 양 · 이관 예정 | `issued-lots` 의 `leftoverQty` · `transferPlan`(서버 회신 2026-12-10 ① · ⑤) |
  */
 
 type WorkOrder = components['schemas']['WorkOrder'];
@@ -131,6 +132,26 @@ export const useTransferTargets = (workOrderId: number, lotId: number) => {
           params: { path: { workOrderId }, query: { lotId } },
         }),
       ),
+  });
+};
+
+/**
+ * 「남은 자재」 단계 — LOT 마다 이관 받을 수 있는 W/O(같은 열쇠라 반납 처리의 이관 단계와 캐시를 함께 쓴다).
+ * 품목이 같은 LOT 은 답도 같지만 서버가 LOT 으로 묻게 되어 있어 LOT 마다 묻는다(한 단계의 LOT 은 많지 않다).
+ */
+export const useTransferTargetsOfLots = (workOrderId: number, lotIds: readonly number[]) => {
+  const { client } = useApiClient();
+
+  return useQueries({
+    queries: lotIds.map((lotId) => ({
+      queryKey: fieldReturnKeys.transferTargets(workOrderId, lotId),
+      queryFn: (): Promise<TransferTargets> =>
+        runRequest(() =>
+          client.GET('/production/work-orders/{workOrderId}/transfer-targets', {
+            params: { path: { workOrderId }, query: { lotId } },
+          }),
+        ),
+    })),
   });
 };
 

@@ -93,6 +93,9 @@ export type {
   InspectionPlanVersionForward,
   InspectionPlanVersionUpdateForward,
   InspectionGuideForward,
+  IssuedLotRowForward,
+  IssuedLotTransferPlanForward,
+  TransferPlanSettledForward,
 } from './forward-contract';
 export {
   createProposalReadClient,
