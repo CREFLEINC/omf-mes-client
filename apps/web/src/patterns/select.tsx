@@ -289,6 +289,12 @@ export interface PagedSelectProps extends Omit<SelectProps, 'options'> {
   onOptionChange?: (option: PagedOption) => void;
   /** 「코드 · 이름」 칸 — 조회 줄에서 넓게, 아주 긴 이름은 글자를 줄인다(`Select` 의 같은 이름 참고). */
   fitValue?: boolean;
+  /**
+   * 검색창에 친 글자로 바로 찾는다 — 주면 검색창의 Enter 가 줄을 고르지 않고 친 글자(앞뒤 공백 뺌)를 넘기고 목록을 닫는다.
+   * 조회 줄의 품목 검색처럼 「코드나 이름 일부로 찾기」가 맞는 칸의 것(사용자 지시 2026-12-10 · 라우팅).
+   * 글자가 비었거나 ↑ · ↓ 로 줄을 옮긴 뒤의 Enter 는 종전대로 그 줄을 고른다.
+   */
+  onSearchEnter?: (query: string) => void;
 }
 
 const NO_OPTIONS: SelectOption[] = [];
@@ -313,6 +319,7 @@ export const PagedSelect = forwardRef<HTMLButtonElement, PagedSelectProps>(funct
     placeholder,
     value,
     fitValue = false,
+    onSearchEnter,
     ...rest
   },
   forwardedRef,
@@ -410,6 +417,7 @@ export const PagedSelect = forwardRef<HTMLButtonElement, PagedSelectProps>(funct
       }}
       query={query}
       onQueryChange={setQuery}
+      {...(onSearchEnter !== undefined ? { onSearchEnter } : {})}
       onOpenChange={(next) => {
         setOpen(next);
         if (!next) setDebounced('');
@@ -444,6 +452,8 @@ interface SearchFrameProps extends SelectProps {
   onNearEnd?: () => void;
   /** 검색창의 흐린 문구. 주지 않으면 공통 「검색」. */
   searchPlaceholder?: string;
+  /** 검색창의 Enter 로 친 글자를 넘긴다(`PagedSelectProps.onSearchEnter`). */
+  onSearchEnter?: (query: string) => void;
 }
 
 /** 디자인 시스템 선택 칸 + 펼친 목록 맨 앞의 검색창 · 끝의 알림 자리. */
@@ -458,6 +468,7 @@ const SearchFrame = ({
   onNearEnd,
   id,
   searchPlaceholder = messages.common.selectSearch,
+  onSearchEnter,
   ...dsProps
 }: SearchFrameProps) => {
   const fallbackId = useId();
@@ -575,9 +586,23 @@ const SearchFrame = ({
     input?.focus({ preventScroll: true });
   }, []);
 
+  /** ↑ · ↓ 로 줄을 옮겼는가 — 옮긴 뒤의 Enter 는 그 줄을 고른다. 검색어가 바뀌거나 다시 펼치면 푼다. */
+  const navigated = useRef(false);
+  useEffect(() => {
+    navigated.current = false;
+  }, [query, open]);
+
   const onSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (!FORWARDED_KEYS.has(event.key)) return;
     if (event.key !== 'Tab') event.preventDefault();
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') navigated.current = true;
+    const typed = query.trim();
+    if (event.key === 'Enter' && onSearchEnter !== undefined && typed !== '' && !navigated.current) {
+      onSearchEnter(typed);
+      /* 줄을 고르지 않고 닫는다 — Esc 는 목록을 닫고 선택 칸으로 커서를 돌린다. */
+      forwardKey('Escape');
+      return;
+    }
     forwardKey(event.key);
   };
 

@@ -154,6 +154,15 @@ export const ItemFilterBar = ({
           value={draft.q}
           placeholder={t.filters.all}
           onChange={(value) => setDraft((prev) => ({ ...prev, q: value }))}
+          /*
+           * 검색창에 친 글자로 Enter 를 누르면 그 글자로 바로 조회한다(품목코드 · 품목명 일부 · 사용자 지시 2026-12-10).
+           * 종전에는 Enter 가 받는 중이면 「전체」를, 받은 뒤면 첫 줄을 고를 뿐 조회하지 않았다.
+           */
+          onSearchEnter={(typed) => {
+            const next = { ...draft, q: typed };
+            setDraft(next);
+            onApplyFilters(next);
+          }}
         />
       </div>
 
