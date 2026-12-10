@@ -55,10 +55,13 @@
   text-overflow: ellipsis;
 }
 
-/* 목록에 작업일 · 설비 · 금형 열이 있어(사용자 지시 2026-12-03) 왼쪽을 넓힌다. */
+/*
+ * 목록에 작업일 · 설비 · 금형 열이 있어(사용자 지시 2026-12-03) 왼쪽을 넓힌다. 열 11개가 44rem 에 들어가지 않아 표가 카드 밖으로
+ * 나왔다(2026-12-11 현장 사진) — 50rem 까지 늘리고, 상세는 20rem 을 지킨다. 그래도 좁으면 표가 카드 안에서 가로로 구른다.
+ */
 .release-check-panes {
   display: grid;
-  grid-template-columns: minmax(34rem, 44rem) minmax(0, 1fr);
+  grid-template-columns: minmax(34rem, 50rem) minmax(20rem, 1fr);
   gap: var(--space-4);
   align-items: start;
   min-width: 0;
@@ -92,6 +95,13 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* 표는 글자 길이대로 늘어난다 — 감싼 칸이 표 폭에 끌려 카드를 넘지 않게 하고, 긴 설비 · 금형 이름은 줄여 보인다(잘리면 힌트). */
+.erp-wo-release-selection-table {
+  min-width: 0;
+}
+.erp-wo-release-selection-table .release-check-resource {
+  max-width: 10rem;
 }
 
 /* 확인 표시 — 모양(동그라미 체크 · 세모)으로 가르고 색은 거든다. */
