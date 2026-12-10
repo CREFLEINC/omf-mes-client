@@ -9,7 +9,7 @@ export type CountedStatus = (typeof MESSAGE_STATUS)[keyof typeof MESSAGE_STATUS]
 
 /**
  * 서버 설정 한 줄 — 짝(`interfaceCode`) · 실패 건수는 서버 #849(장부 P-129)가 더한 칸이라 계약 사본에 아직 없어 여기서
- * 넓힌다. 계약에 실리면 이 교차를 걷는다. 반품 · 실사 조정은 서버에 송신이 없어 짝이 `null` 이다.
+ * 넓힌다. 계약에 실리면 이 교차를 걷는다. 반품은 서버에 송신이 없어 짝이 `null` 이다.
  */
 export type OutboundItemSettingRow = components['schemas']['OutboundItemSetting'] & {
   interfaceCode?: string | null;

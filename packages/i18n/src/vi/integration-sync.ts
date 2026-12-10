@@ -42,6 +42,8 @@ export const integrationSync: Translated<typeof ko.integrationSync> = {
       'IF-WO-CLOSE-SEND': 'Kết quả sản xuất',
       'IF-GR-SEND': 'Nhập kho (G/R)',
       'IF-SHIPMENT-PGI-SEND': 'Xuất hàng (PGI)',
+      'IF-OTHER-ISSUE-SEND': 'Tiêu hao vật tư · Xuất khác',
+      'IF-MAT-MOVE-SEND': 'Chuyển kho',
     },
   },
   fields: {

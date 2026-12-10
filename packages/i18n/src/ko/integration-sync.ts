@@ -50,6 +50,8 @@ export const integrationSync = {
       'IF-WO-CLOSE-SEND': '생산 실적',
       'IF-GR-SEND': '입고 (G/R)',
       'IF-SHIPMENT-PGI-SEND': '출하 (PGI)',
+      'IF-OTHER-ISSUE-SEND': '자재 소모·기타출고',
+      'IF-MAT-MOVE-SEND': '재고이동',
     } as Readonly<Record<string, string>>,
   },
   fields: {

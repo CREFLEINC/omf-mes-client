@@ -56428,12 +56428,17 @@ export interface components {
     /** @description 송신 항목 하나의 켜짐·꺼짐. 검사 결과는 연계하지 않기로 확정돼 이 목록에 «나타나지 않는다» — 꺼진 채로도 보이지 않는다. 근거: W-06-12 §3-1 */
     OutboundItemSetting: {
       /**
-       * @description 생산 실적 · 입고 · 출하 · 반품 · 실사 조정 다섯. 검사 결과는 목록에 없다
+       * @description 생산 실적 · 입고 · 출하 · 반품 · 자재 소모·기타출고 · 재고이동 여섯. 검사 결과는 목록에 없다. 실사 조정(STOCK_ADJUSTMENT)은 2026-12-11 사용자 결정으로 뺐다 — 재고조정 감소는 기타출고로 나간다
        * @example GOODS_RECEIPT
        * @enum {string}
        */
       outboundItemCode:
-        'PRODUCTION_RESULT' | 'GOODS_RECEIPT' | 'SHIPMENT_PGI' | 'RETURN' | 'STOCK_ADJUSTMENT';
+        | 'PRODUCTION_RESULT'
+        | 'GOODS_RECEIPT'
+        | 'SHIPMENT_PGI'
+        | 'RETURN'
+        | 'OTHER_ISSUE'
+        | 'STOCK_TRANSFER';
       /** @example 입고 */
       outboundItemName: string;
       /** @example true */
@@ -56478,7 +56483,12 @@ export interface components {
        * @enum {string}
        */
       outboundItemCode:
-        'PRODUCTION_RESULT' | 'GOODS_RECEIPT' | 'SHIPMENT_PGI' | 'RETURN' | 'STOCK_ADJUSTMENT';
+        | 'PRODUCTION_RESULT'
+        | 'GOODS_RECEIPT'
+        | 'SHIPMENT_PGI'
+        | 'RETURN'
+        | 'OTHER_ISSUE'
+        | 'STOCK_TRANSFER';
       /** @example true */
       enabled: boolean;
       /**
