@@ -103,6 +103,10 @@ export const StockTransferScreen = () => {
     lines: StockTransferLine[];
   } | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  /** 받기 탭에서 스캔한 라벨. 그 LOT 이 든 도착 대기 이동을 연다(보내기로 넘기지 않는다). */
+  const [arrivalLot, setArrivalLot] = useState<string | null>(null);
+  /** 받기 탭에서 스캔한 LOT 이 도착 대기 이동 어디에도 없다. */
+  const [noArrival, setNoArrival] = useState(false);
   /** 방금 반출이 서버에 닿았다 — 다음 스캔·[이어서 하기]까지 초록 띠로 알린다(omf-all-around#345). */
   const [shipNotice, setShipNotice] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -127,6 +131,7 @@ export const StockTransferScreen = () => {
   /* 도착 창고의 구역 — 「창고 전체」 자리와 위치를 나눈 창고인지가 여기서 나온다. */
   const toZones = useZones(shipped?.transfer.toWarehouseId ?? toWarehouseId);
   const foundLot = useScannedLot(scannedLot);
+  const arrivalFound = useScannedLot(arrivalLot);
   const balances = useLotBalances(foundLot.data?.lotId ?? null);
   const source = sourceEndOf(lines);
   const lotMissing = scannedLot !== null && foundLot.data === null;
@@ -266,9 +271,46 @@ export const StockTransferScreen = () => {
     }
   }, [notFound]);
 
+  /*
+   * 받기 탭에서 찍은 LOT — 그 LOT 이 든 도착 대기 이동을 바로 연다. 전에는 스캔하면 보내기 탭으로 넘어가 반출 목록에
+   * 담았다(사용자 지적 2026-12-10).
+   */
+  useEffect(() => {
+    const lot = arrivalFound.data;
+
+    if (arrivalLot === null || lot === undefined || !unfinished.isSuccess) {
+      return;
+    }
+    if (lot === null) {
+      playErrorTone();
+      return;
+    }
+
+    const match = unfinished.data.find((each) =>
+      each.lines.some((line) => line.lotId === lot.lotId),
+    );
+
+    setArrivalLot(null);
+    if (match === undefined) {
+      setNoArrival(true);
+      playErrorTone();
+      return;
+    }
+
+    signal('confirm');
+    setShipNotice(false);
+    setShipped(match);
+    setScannedLocation(null);
+  }, [arrivalLot, arrivalFound.data, unfinished.isSuccess, unfinished.data]);
+
   const sendField = useScanField({
     onScan: (value) => {
-      setTab('send');
+      if (tab === 'receive') {
+        setShipNotice(false);
+        setNoArrival(false);
+        setArrivalLot(value.trim());
+        return;
+      }
       setViewLotId(null);
       setAddedLotId(null);
       setDuplicateLotId(null);
@@ -563,6 +605,42 @@ export const StockTransferScreen = () => {
       />
     ) : null;
 
+  /* 받기 탭 알림 — 확인 중 · 등록되지 않은 라벨 · 도착 대기 이동에 없음. */
+  const receiveNotice =
+    arrivalLot !== null && (arrivalFound.isPending || unfinished.isPending) ? (
+      <p role="status">{t.scan.checking}</p>
+    ) : arrivalLot !== null && arrivalFound.isError ? (
+      <AlertBanner
+        variant="error"
+        title={failureText(arrivalFound.error, t.from.loadFailed) ?? t.from.loadFailed}
+        onDismiss={() => setArrivalLot(null)}
+        dismissLabel={t.scan.close}
+      />
+    ) : arrivalLot !== null && arrivalFound.data === null ? (
+      <AlertBanner
+        variant="error"
+        title={t.scan.unknown}
+        onDismiss={() => setArrivalLot(null)}
+        dismissLabel={t.scan.close}
+      >
+        {arrivalLot}
+      </AlertBanner>
+    ) : noArrival ? (
+      <AlertBanner
+        variant="error"
+        title={t.unfinished.noMatch}
+        onDismiss={() => setNoArrival(false)}
+        dismissLabel={t.scan.close}
+      />
+    ) : shipNotice ? (
+      <AlertBanner
+        variant="success"
+        title={t.shipped.title}
+        onDismiss={() => setShipNotice(false)}
+        dismissLabel={t.scan.close}
+      />
+    ) : null;
+
   /* 손으로 넣는 길 — 스캔 칸 하나에 하나(공유계약 D-3). */
   const manualTool = (field: typeof sendField, label: string, submit: string) => (
     <IconButton
@@ -819,11 +897,11 @@ export const StockTransferScreen = () => {
       <ScanZone
         field={sendField}
         label={t.scan.label}
-        prompt={t.scan.prompt}
+        prompt={tab === 'receive' ? t.scan.receivePrompt : t.scan.prompt}
         tools={manualTool(sendField, t.scan.manualLabel, t.scan.manualSubmit)}
         standby
       />
-      <div className="stock-transfer__status">{notice}</div>
+      <div className="stock-transfer__status">{tab === 'receive' ? receiveNotice : notice}</div>
       {saveFailed ? (
         <AlertBanner
           variant="error"
@@ -841,6 +919,8 @@ export const StockTransferScreen = () => {
         value={tab}
         onChange={(value) => {
           setTab(value === 'receive' ? 'receive' : 'send');
+          setArrivalLot(null);
+          setNoArrival(false);
         }}
         items={[
           { value: 'send', label: t.tabs.send, content: tab === 'send' ? sendPanel : null },
