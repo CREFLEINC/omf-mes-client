@@ -105,7 +105,7 @@ const useDowntimeStatus = (equipmentId: number | null): string | null => {
 /** 퍼지 탭 옆 「이 W/O 퍼지 합계」. 취소한 것은 빼고, 단위가 섞이면 적지 않는다. */
 const usePurgeStatus = (workOrderId: number): string | null => {
   const list = usePurgeList(workOrderId);
-  const live = (list.data ?? []).filter((row) => row.cancelledAt == null);
+  const live = (list.data ?? []).filter((row) => row.cancelledAt === null);
   if (live.length === 0) return null;
   const uomIds = new Set(live.map((row) => row.uomId));
   if (uomIds.size > 1) return null;

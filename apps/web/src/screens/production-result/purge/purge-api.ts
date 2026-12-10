@@ -1,60 +1,17 @@
+import type { components } from '@omf-mes/api-client';
+
 import { masterName } from '../../../patterns/master-name';
 import { useApiClient } from '../../../patterns/api-context';
-import { runRequest, type ApiCallResult } from '../../../patterns/request';
+import { runRequest } from '../../../patterns/request';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 
 /**
- * 퍼지 계약(서버 회신 2026-12-11 · `contracts/production-02생산실행.json` 에 들어갈 예정).
- *
- * ⚠ **생성된 타입(api.d.ts)에 아직 없다.** 서버 PR 이 머지되고 계약을 다시 받으면 아래 `LooseClient` 를 걷어내고
- *    `client.GET('/production/purges', …)` 처럼 생성된 경로로 바꾼다. 그때까지 모양은 이 파일 한 곳에만 둔다.
+ * 퍼지 계약(서버 #1379 · `contracts/production-02생산실행.json` 의 MaterialPurge · MaterialPurgeCreate · `/production/purges`).
+ * ⭐ 퍼지는 W/O 에 남은 LOT 양에서 빠진다 — 창고 재고 원장은 남기지 않는다(수지는 출고 때 이미 빠졌다).
  */
-export interface PurgeCreate {
-  workOrderId: number;
-  lotId: number;
-  purgeQty: number;
-  uomId: number;
-  reasonCode: string;
-  occurredAt: string;
-  remarks?: string;
-}
-
-export interface PurgeRow {
-  purgeId: number;
-  occurredAt: string;
-  workOrderId: number;
-  lotId: number;
-  lotNo: string;
-  itemId: number;
-  itemCode: string;
-  itemName: string;
-  purgeQty: number;
-  uomId: number;
-  reasonCode: string;
-  reasonName?: string | null;
-  equipmentId?: number | null;
-  workerNo?: string | null;
-  cancelledAt?: string | null;
-}
-
-interface PurgePage {
-  items: PurgeRow[];
-}
-
-type Init = {
-  params?: {
-    path?: Record<string, number>;
-    query?: Record<string, string | number>;
-    header?: Record<string, string>;
-  };
-  body?: unknown;
-};
-
-interface LooseClient {
-  GET: (path: string, init?: Init) => Promise<ApiCallResult<unknown>>;
-  POST: (path: string, init?: Init) => Promise<ApiCallResult<unknown>>;
-}
+export type PurgeCreate = components['schemas']['MaterialPurgeCreate'];
+export type PurgeRow = components['schemas']['MaterialPurge'];
 
 export const PURGE_REASON_GROUP_CODE = 'PURGE_REASON';
 const REASON_SIZE = 50;
@@ -65,11 +22,6 @@ export const purgeKeys = {
   list: (workOrderId: number) => ['production-purge', 'list', workOrderId] as const,
   reasons: ['production-purge', 'reasons'] as const,
   lots: (workOrderId: number) => ['production-purge', 'issued-lots', workOrderId] as const,
-};
-
-const useLooseClient = (): LooseClient => {
-  const { client } = useApiClient();
-  return client as unknown as LooseClient;
 };
 
 /** 퍼지할 수 있는 LOT — 투입 목록이 아니라 이 W/O 로 나온 LOT(투입 스캔을 끈 공정도 고를 수 있게 · 서버 회신). */
@@ -109,16 +61,16 @@ export const usePurgeReasons = () => {
 };
 
 export const usePurgeList = (workOrderId: number) => {
-  const client = useLooseClient();
+  const { client } = useApiClient();
   return useQuery({
     queryKey: purgeKeys.list(workOrderId),
     retry: false,
     queryFn: async (): Promise<PurgeRow[]> => {
-      const data = (await runRequest(() =>
+      const data = await runRequest(() =>
         client.GET('/production/purges', {
           params: { query: { workOrderId, size: LIST_SIZE } },
         }),
-      )) as PurgePage;
+      );
       return data.items;
     },
   });
@@ -149,7 +101,7 @@ export const purgeAvailableOf = (error: unknown): number | null =>
  * 입력이 바뀌면 새 키를 쓴다.
  */
 export const useCreatePurge = (workerNo: string | null) => {
-  const client = useLooseClient();
+  const { client } = useApiClient();
   const queryClient = useQueryClient();
   const keyRef = useRef<{ signature: string | null; key: string } | null>(null);
 
@@ -163,14 +115,14 @@ export const useCreatePurge = (workerNo: string | null) => {
       const key = keyRef.current.key;
       let raw: unknown;
       try {
-        return (await runRequest(async () => {
+        return await runRequest(async () => {
           const result = await client.POST('/production/purges', {
             params: { header: { 'Idempotency-Key': key, 'X-Worker-No': workerNo } },
             body,
           });
           raw = result.error;
           return result;
-        })) as PurgeRow;
+        });
       } catch (error) {
         rememberAvailable(error, raw);
         throw error;
@@ -185,15 +137,18 @@ export const useCreatePurge = (workerNo: string | null) => {
 };
 
 export const useCancelPurge = (workerNo: string | null) => {
-  const client = useLooseClient();
+  const { client } = useApiClient();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (purgeId: number) => {
       if (workerNo === null) throw new Error('사번이 없으면 퍼지 취소를 보내지 않습니다.');
       return runRequest(() =>
-        client.POST(`/production/purges/${String(purgeId)}:cancel`, {
-          params: { header: { 'Idempotency-Key': newKey(), 'X-Worker-No': workerNo } },
+        client.POST('/production/purges/{purgeId}:cancel', {
+          params: {
+            path: { purgeId },
+            header: { 'Idempotency-Key': newKey(), 'X-Worker-No': workerNo },
+          },
         }),
       );
     },

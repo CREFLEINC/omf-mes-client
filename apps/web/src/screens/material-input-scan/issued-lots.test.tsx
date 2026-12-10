@@ -28,6 +28,7 @@ const row = (extra: Partial<IssuedLotRow> = {}): IssuedLotRow => ({
   filledQty: 0,
   transferredInQty: 0,
   transferredOutQty: 0,
+  purgedQty: 0,
   remainingQty: 120,
   inputState: 'NONE',
   inputRequired: true,

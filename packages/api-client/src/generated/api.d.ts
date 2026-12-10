@@ -37070,6 +37070,255 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/production/purges': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 퍼지 목록
+     * @description POP 퍼지 기록(P-02-04 퍼지 탭 · 사용자 결정 2026-12-11) — 사출기에서 빼내 버린 자재(수지) 양. ⭐ 재고 원장을 남기지 않는다 — 수지는 W/O 출고 때 이미 창고 재고에서 빠졌다. 퍼지는 그 W/O 에 남은 LOT 양에서 빠지고, 최종 마감 대조에서 폐기처럼 실제 사용량에서 빠진다. 취소된 퍼지도 싣는다(cancelledAt). 정렬은 occurredAt 내림차순. 기간은 occurredFrom 이상 · occurredTo 미만. POP 단말은 workOrderId 가 이 단말 범위의 W/O 여야 한다.
+     */
+    get: {
+      parameters: {
+        query?: {
+          workOrderId?: number;
+          occurredFrom?: string;
+          occurredTo?: string;
+          page?: number;
+          size?: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 목록 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              items: components['schemas']['MaterialPurge'][];
+              page: components['schemas']['PageMeta'];
+            };
+          };
+        };
+        /** @description 검증 실패 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — 단말은 토큰, 범위 밖 W/O */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 단말·권한 게이팅에 막혔다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * 퍼지 기록
+     * @description POP 퍼지 기록(P-02-04 퍼지 탭 · 사용자 결정 2026-12-11) — 사출기에서 빼내 버린 자재(수지) 양. ⭐ 재고 원장을 남기지 않는다 — 수지는 W/O 출고 때 이미 창고 재고에서 빠졌다. 퍼지는 그 W/O 에 남은 LOT 양에서 빠지고, 최종 마감 대조에서 폐기처럼 실제 사용량에서 빠진다. lotId 는 그 W/O 로 출고됐거나 넘겨받은 자재 LOT 이다(투입 스캔 여부와 무관 — 고르는 목록은 GET /production/work-orders/{workOrderId}/issued-lots). purgeQty 는 LOT 단위(재고 단위)이고 uomId 는 그 LOT 의 단위와 같아야 한다. 설비는 서버가 채운다 — 작업 세션 설비 → 없으면 단말 설비 → 둘 다 없으면 비운다. 남은 양(가진 양 − 반납 − 폐기 − 퍼지)보다 많으면 409 QTY_EXCEEDED(meta.availableQty). POP 단말은 그 W/O 공정 매핑에서 「실적 입력」(canInputResult)이 켜진 단말이면 부른다. 오프라인 대상 오퍼레이션이다 — Idempotency-Key 필수.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. 같은 키로 다시 보내면 새 전표를 만들지 않는다. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /**
+           * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
+           * @example 100027
+           */
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['MaterialPurgeCreate'];
+        };
+      };
+      responses: {
+        /** @description 기록됨 */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['MaterialPurge'];
+          };
+        };
+        /** @description 검증 실패 — lotId INVALID(이 W/O 로 출고·넘김된 자재 LOT 이 아님) · uomId INVALID(LOT 단위와 다름) · purgeQty RANGE(LOT 단위 소수 자리 초과) · reasonCode INVALID(PURGE_REASON 밖) · workOrderId STATE_LOCKED(최종 마감된 W/O) · workSessionId STATE_LOCKED(작업 시작이 취소됨) · workSessionId INVALID(다른 W/O 의 세션) */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — 단말은 토큰·작업자 사번, 범위 밖 W/O, 「실적 입력」이 꺼진 단말 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 단말·권한 게이팅에 막혔다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 W/O */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description QTY_EXCEEDED(meta.availableQty) — 남은 양 초과 */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProductionConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/production/purges/{purgeId}:cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 퍼지 취소
+     * @description 잘못 넣은 퍼지를 취소한다 — 행은 지우지 않고 cancelledAt 을 남긴다. 그 W/O 의 남은 LOT 양이 돌아온다(원장이 없어 되돌릴 원장도 없다). 최종 마감된 W/O 면 400 STATE_LOCKED(field workOrderId). 이미 취소됐으면 409 ALREADY_CANCELLED. POP 단말은 그 W/O 공정 매핑에서 「실적 입력」이 켜진 단말이면 부른다. 오프라인 대상 오퍼레이션이다 — Idempotency-Key 필수. 응답은 취소된 퍼지다.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. 같은 키로 다시 보내면 새 전표를 만들지 않는다. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /**
+           * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
+           * @example 100027
+           */
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path: {
+          purgeId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 취소됨 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['MaterialPurge'];
+          };
+        };
+        /** @description 검증 실패 — 최종 마감된 W/O */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — 단말은 토큰·작업자 사번, 범위 밖 W/O, 「실적 입력」이 꺼진 단말 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 단말·권한 게이팅에 막혔다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 퍼지 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description ALREADY_CANCELLED — 이미 취소된 퍼지 */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProductionConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/production/material-consumptions': {
     parameters: {
       query?: never;
@@ -72069,6 +72318,112 @@ export interface components {
         unpickedQty: number;
       }[];
     };
+    MaterialPurge: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      purgeId: number;
+      /** Format: date-time */
+      occurredAt: string;
+      /**
+       * Format: date-time
+       * @description 서버가 받은 시각
+       */
+      recordedAt?: string;
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      workOrderId: number;
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      workSessionId?: number | null;
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      lotId: number;
+      lotNo: string;
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      itemId: number;
+      itemCode: string;
+      itemName: string;
+      purgeQty: number;
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      uomId: number;
+      uomCode: string;
+      /**
+       * @description 퍼지 사유 — 시스템 코드 PURGE_REASON 5값(ITEM_CHANGE 품목 전환 · COLOR_CHANGE 색 교체 · STARTUP 가동 시작 · AFTER_STOP 설비 정지 뒤 · ETC 기타). 서버가 대조한다. 값 목록은 GET /mdm/code-values?codeGroupCode=PURGE_REASON 로 받는다.
+       * @example COLOR_CHANGE
+       */
+      reasonCode: string;
+      /** @description 코드 이름(한국어). 없는 코드면 코드 그대로 */
+      reasonName: string;
+      /**
+       * Format: int64
+       * @description 작업 세션 설비 → 단말 설비 → 없으면 null
+       * @example 1001
+       */
+      equipmentId: number | null;
+      workerNo: string;
+      workerName: string;
+      remarks?: string | null;
+      /**
+       * Format: date-time
+       * @description 취소 시각 — 살아 있는 퍼지는 null
+       */
+      cancelledAt: string | null;
+    };
+    MaterialPurgeCreate: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      workOrderId: number;
+      /**
+       * Format: int64
+       * @description 그 W/O 의 작업 세션 — 있으면 그 세션 설비를 기록한다
+       * @example 1001
+       */
+      workSessionId?: number;
+      /**
+       * Format: int64
+       * @description 그 W/O 로 출고됐거나 넘겨받은 자재 LOT
+       * @example 1001
+       */
+      lotId: number;
+      /**
+       * @description LOT 단위(재고 단위) 수량
+       * @example 2.5
+       */
+      purgeQty: number;
+      /**
+       * Format: int64
+       * @description LOT 의 단위
+       * @example 1001
+       */
+      uomId: number;
+      /**
+       * @description 퍼지 사유 — 시스템 코드 PURGE_REASON 5값(ITEM_CHANGE 품목 전환 · COLOR_CHANGE 색 교체 · STARTUP 가동 시작 · AFTER_STOP 설비 정지 뒤 · ETC 기타). 서버가 대조한다. 값 목록은 GET /mdm/code-values?codeGroupCode=PURGE_REASON 로 받는다.
+       * @example COLOR_CHANGE
+       */
+      reasonCode: string;
+      /**
+       * Format: date-time
+       * @example 2026-12-11T09:12:00+07:00
+       */
+      occurredAt: string;
+      remarks?: string;
+    };
     IssuedLotRow: {
       /**
        * Format: int64
@@ -72137,6 +72492,8 @@ export interface components {
        * @description 남은 양 = 출고 + 받은 넘김 − 보낸 넘김 − 반영 반납 − 폐기(0 아래는 0) — 현장 반납·넘김할 수 있는 양의 안내
        * @example 15
        */
+      /** @description 이 W/O 에서 이 LOT 을 퍼지한 양(취소 뺌 · 서버 #1380). remainingQty 는 퍼지를 뺀 값. */
+      purgedQty: number;
       remainingQty: number;
       /**
        * @description SCANNED 투입 스캔 있음 · CONFIRMED 관리자 투입 확인 · FILLED 채움 · NONE 없음(앞의 것이 이긴다)

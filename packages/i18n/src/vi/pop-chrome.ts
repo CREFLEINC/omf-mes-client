@@ -43,7 +43,7 @@ export const popChrome: Translated<typeof ko.popChrome> = {
       label: 'Nhập liệu sản xuất',
       result: 'Sản lượng',
       input: 'Nạp liệu',
-      purge: 'Purge',
+      purge: 'Xả nhựa',
       downtime: 'Dừng máy',
       inputDone: (done: number, total: number): string => `${String(done)}/${String(total)}`,
       downtimeRunning: (minutes: number): string => `Đang dừng ${String(minutes)} phút`,

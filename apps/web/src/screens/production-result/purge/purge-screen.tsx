@@ -17,6 +17,7 @@ import {
   puToast,
 } from '../../../patterns/pop-uniform';
 import { toApiError } from '../../../patterns/request';
+import { serverReasonOf } from '../../../patterns/server-reason';
 import { describeError } from '../../downtime-register/load-error-banner';
 import { toClockLabel } from '../../downtime-register/formatting';
 import { toOffsetDateTime } from '../../downtime-register/post-request';
@@ -53,7 +54,21 @@ const describePurgeError = (error: unknown): string => {
     const qty = purgeAvailableOf(error);
     return t.errors.exceeded(qty === null ? '' : formatQty(qty));
   }
-  if (codes.includes('STATE_LOCKED') || api.kind === 'stateLocked') return t.errors.locked;
+  if (
+    codes.includes('STATE_LOCKED') ||
+    codes.includes('ALREADY_CANCELLED') ||
+    api.kind === 'stateLocked'
+  ) {
+    return t.errors.locked;
+  }
+  /* 단말 범위 · 권한 거절(401)은 서버가 준 까닭(켤 곳 안내 포함)을 그대로 보인다 — 「잠시 뒤 재시도」로 덮지 않는다. */
+  const reason = serverReasonOf(api);
+  if (
+    reason !== null &&
+    (api.kind === 'validation' || (api.kind === 'http' && api.status === 401))
+  ) {
+    return reason;
+  }
   return describeError(api);
 };
 
@@ -138,10 +153,8 @@ export const PurgeScreen = ({ workOrderId }: { workOrderId: number }) => {
   const historyRows = [...(history.data ?? [])].sort((a, b) =>
     b.occurredAt.localeCompare(a.occurredAt),
   );
-  const live = historyRows.filter((row) => row.cancelledAt == null);
-  const uomOf = (uomId: number): string =>
-    lotRows.find((row) => row.uomId === uomId)?.uomCode ?? '';
-  const totalUom = live[0] === undefined ? '' : uomOf(live[0].uomId);
+  const live = historyRows.filter((row) => row.cancelledAt === null);
+  const totalUom = live[0]?.uomCode ?? '';
   const total = live.reduce((sum, row) => sum + row.purgeQty, 0);
 
   return (
@@ -276,14 +289,14 @@ export const PurgeScreen = ({ workOrderId }: { workOrderId: number }) => {
                   </thead>
                   <tbody>
                     {historyRows.map((row) => {
-                      const isCancelled = row.cancelledAt != null;
+                      const isCancelled = row.cancelledAt !== null;
                       return (
                         <tr key={row.purgeId} data-cancelled={isCancelled || undefined}>
                           <td className="fit">{toClockLabel(row.occurredAt) ?? ''}</td>
                           <td className="purge-col-lot">{row.lotNo}</td>
-                          <td className="fit">{row.reasonName ?? row.reasonCode}</td>
+                          <td className="fit">{row.reasonName}</td>
                           <td className="fit num">
-                            {formatQty(row.purgeQty)} {uomOf(row.uomId)}
+                            {formatQty(row.purgeQty)} {row.uomCode}
                           </td>
                           <td className="fit">
                             {isCancelled ? (
@@ -337,7 +350,7 @@ export const PurgeScreen = ({ workOrderId }: { workOrderId: number }) => {
         >
           {t.cancelBody(
             cancelTarget.lotNo,
-            `${formatQty(cancelTarget.purgeQty)} ${uomOf(cancelTarget.uomId)}`,
+            `${formatQty(cancelTarget.purgeQty)} ${cancelTarget.uomCode}`,
           )}
         </PuConfirm>
       )}
