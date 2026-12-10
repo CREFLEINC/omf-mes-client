@@ -38,7 +38,7 @@ const withUnit = (qty: number, uom: string | undefined): string =>
   uom === undefined || uom === '' ? qtyFormat.format(qty) : `${qtyFormat.format(qty)} ${uom}`;
 
 /** 받는 W/O 상태 — 작업지시 목록과 같은 낱말 · 색(진행 파랑 · 중단 노랑 · 미착수 회색). */
-const STATUS: Readonly<
+export const TARGET_STATUS: Readonly<
   Record<string, { key: 'released' | 'inProgress' | 'suspended'; tone: PuChipTone }>
 > = {
   RELEASED: { key: 'released', tone: 'idle' },
@@ -258,7 +258,7 @@ export const TargetRow = ({
   onPick: () => void;
 }) => {
   const t = words().transfer;
-  const status = STATUS[item.statusCode];
+  const status = TARGET_STATUS[item.statusCode];
   const start = formatPlantDateTime(item.plannedStartAt);
 
   return (

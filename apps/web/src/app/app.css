@@ -5517,10 +5517,14 @@ dialog.routing-history-dialog {
 
 .work-order-close-adjust-lot > :first-child {
   flex: 1 1 auto;
+  min-width: 0;
 }
 
+/* 단추는 줄지 않고 한 줄 — 줄면 「LOT 확인」이 두 줄로 꺾여 단추 밖으로 잘린다. 모자란 폭은 입력 칸이 내준다. */
 .work-order-close-adjust-lot > button {
+  flex: none;
   margin-top: 1.5rem;
+  white-space: nowrap;
 }
 
 .work-order-close-adjust-qty input {
