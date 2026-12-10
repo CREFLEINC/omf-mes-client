@@ -172,7 +172,7 @@ const render = (options: Options = {}) => {
   const posts: { path: string; body: unknown }[] = [];
   const pathOf = (request: Request) => new URL(request.url).pathname;
   const onLeave = vi.fn();
-  const lots = options.lots ?? [lot({ leftoverQty: 16.9 }), pin({ leftoverQty: 110 })];
+  let lots = options.lots ?? [lot({ leftoverQty: 16.9 }), pin({ leftoverQty: 110 })];
   const fetch = createStubFetch([
     {
       match: (request) => /\/transfer-targets$/u.test(pathOf(request)),
@@ -221,6 +221,17 @@ const render = (options: Options = {}) => {
       respond: async (request) => {
         const body = (await request.clone().json()) as { lotId: number; qty: number };
         posts.push({ path: 'transfer', body });
+        /* 서버처럼 이관한 LOT 은 남는 양이 0 이 된다 — 다시 읽혀도 결과 화면에 머물러야 한다(실데이터 W/O 568). */
+        lots = lots.map((row) =>
+          row.lotId === body.lotId
+            ? {
+                ...row,
+                leftoverQty: 0,
+                transferredOutQty: row.transferredOutQty + body.qty,
+                remainingQty: row.remainingQty - body.qty,
+              }
+            : row,
+        );
         return jsonResponse(
           {
             adjustmentId: 7201,
@@ -270,7 +281,7 @@ describe('남은 자재 단계', () => {
 
   it('확인 — 이관할 LOT 만 등록하고 예정을 닫은 뒤, 반납을 고른 LOT 을 창고로 반납할 LOT 으로 보인다', async () => {
     const user = userEvent.setup();
-    const { posts } = render();
+    const { posts, onLeave } = render();
     const table = await screen.findByRole('table');
     await within(table).findByRole('textbox', { name: t.qtyOf('합성 레진') });
     const pinSeg = within(table).getByRole('tablist', {
@@ -280,6 +291,9 @@ describe('남은 자재 단계', () => {
     await user.click(screen.getByRole('button', { name: t.confirm }));
 
     expect(await screen.findByText(t.resultDone('SYN-WO-12', 1))).toBeInTheDocument();
+    await waitFor(() => {
+      expect(onLeave).not.toHaveBeenCalled();
+    });
     expect(posts).toEqual([
       { path: 'transfer', body: { kind: 'TRANSFER', lotId: 32, qty: 16.9, toWorkOrderId: 612 } },
       { path: 'settle', body: null },

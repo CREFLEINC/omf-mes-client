@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { localName } from '../../patterns/master-name';
 import { usePopIdentity } from '../../patterns/pop-identity';
@@ -44,6 +44,8 @@ const qtyFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 6 });
 const withUnit = (qty: number, uom: string): string =>
   uom === '' ? qtyFormat.format(qty) : `${qtyFormat.format(qty)} ${uom}`;
 
+const NO_LOTS: readonly LeftoverLot[] = [];
+
 interface Done {
   lotNo: string;
   qty: number;
@@ -81,7 +83,16 @@ export const LeftoverMaterialStep = ({
   const isOnline = usePopOnline();
   const workOrder = useFieldReturnWorkOrder(workOrderId);
   const lotsQuery = useFieldReturnLots(workOrderId, true);
-  const lots = useMemo(() => leftoverLotsOf(lotsQuery.data ?? []), [lotsQuery.data]);
+  /*
+   * ⭐ 줄은 단계를 연 때의 LOT 으로 붙든다. 이관을 등록하면 반납 처리 캐시가 다시 읽히고 그 LOT 의 남는 양이 0 이
+   *    되는데(실데이터 W/O 568), 그 답으로 줄을 다시 짜면 「남은 자재 없음」으로 보고 결과 화면 대신 목록으로 나갔다.
+   */
+  const [lotsAtOpen, setLotsAtOpen] = useState<readonly LeftoverLot[] | null>(null);
+  useEffect(() => {
+    if (lotsAtOpen === null && lotsQuery.data !== undefined)
+      setLotsAtOpen(leftoverLotsOf(lotsQuery.data));
+  }, [lotsAtOpen, lotsQuery.data]);
+  const lots = lotsAtOpen ?? NO_LOTS;
   const targetQueries = useTransferTargetsOfLots(
     workOrderId,
     lots.map((lot) => lot.lotId),
@@ -103,7 +114,7 @@ export const LeftoverMaterialStep = ({
   );
 
   /* 남은 자재가 없으면 이 단계를 건너뛴다. */
-  const noLots = lotsQuery.data !== undefined && lots.length === 0;
+  const noLots = lotsAtOpen !== null && lotsAtOpen.length === 0;
   const workOrderNo = workOrder.data?.workOrderNo ?? '';
   useEffect(() => {
     if (!noLots) return;
@@ -265,9 +276,9 @@ export const LeftoverMaterialStep = ({
               </PuNote>
             )}
             {error !== null && <PuNote tone="bad">{error}</PuNote>}
-            {lotsQuery.isPending ? (
+            {lotsAtOpen === null && !lotsQuery.isError ? (
               <PuNote live>{t.loading}</PuNote>
-            ) : lotsQuery.isError ? (
+            ) : lotsAtOpen === null ? (
               <PuNote tone="bad">{fieldReturnErrorText(lotsQuery.error, t.loadFailed)}</PuNote>
             ) : (
               <>
