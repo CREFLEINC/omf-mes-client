@@ -32,7 +32,7 @@ export interface ReturnLot {
    * 실적으로 쓴 양을 뺀 남은 양(허용 % 없음) — 수량 칸 밑 「남은 양」 안내로만 보인다. 칸은 채우지 않는다: 채워 두면
    * 확인 없이 「다 돌려줬다」로 보낼 수 있다(서버 #1361 · 사용자 결정 2026-12-10 나안).
    */
-  suggestedQty: number;
+  suggestedQty: number | null;
   /**
    * 그 LOT 을 출고한 생산창고 — 위치 없이 받으면 그 창고 적치 대기로 들어간다. 스캔한 위치는 이 창고로 묶지 않는다
    * (같은 공장의 다른 생산창고 위치도 받는다 · 2026-11-28 사용자 결정).
@@ -53,7 +53,8 @@ export const lotOf = (
   itemName: lookup.item.itemName,
   uomCode: lookup.uom.uomCode,
   returnableQty: lookup.returnableQty,
-  suggestedQty: lookup.suggestedQty,
+  /* 계약은 필수지만 서버 #1361 전 응답에는 없다 — 없으면 null 로 받아 안내를 감춘다. */
+  suggestedQty: (lookup.suggestedQty as number | undefined) ?? null,
   issueWarehouseId: lookup.issueWarehouse.warehouseId,
   issueWarehouseName: lookup.issueWarehouse.warehouseName,
   pickedWorkOrderId,

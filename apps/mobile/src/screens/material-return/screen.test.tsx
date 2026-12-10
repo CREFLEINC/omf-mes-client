@@ -340,6 +340,17 @@ describe('M-01-15 반납 입고', () => {
     expect(await screen.findByLabelText(t.pda.scan)).toBeTruthy();
   });
 
+  it('서버가 남은 양을 아직 보내지 않으면(#1361 전) 안내 없이 수량 단계를 그대로 보인다', async () => {
+    const user = userEvent.setup();
+    const { suggestedQty: _omit, ...old } = lookupOf();
+    mount({ lookup: () => jsonResponse(old) });
+
+    await scanLot(user);
+
+    expect(await screen.findByLabelText(t.pda.qty)).toBeTruthy();
+    expect(screen.queryByText(/^남은 양/)).toBeNull();
+  });
+
   it('US2-2 「적치 대기로 받기」는 위치 없이 보내고 「반납 입고 끝 · 적치 대기」와 적치 안내를 보인다', async () => {
     const user = userEvent.setup();
     const { sent } = mount();
