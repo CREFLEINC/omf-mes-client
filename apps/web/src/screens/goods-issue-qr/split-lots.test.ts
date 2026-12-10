@@ -1,3 +1,4 @@
+import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
 import { FAILED_ISSUE, PRINTED_ISSUE, splitLot } from './split-fixtures';
@@ -9,6 +10,7 @@ import {
   matchesSplitLot,
   needsReissueReason,
   nextIssueSeq,
+  packageGroupNotes,
   siblingIds,
   toLabelLot,
 } from './split-lots';
@@ -104,10 +106,11 @@ describe('분할 LOT 판정 (008 P-01-02)', () => {
       expect(needsReissueReason(failed)).toBe(true);
     });
 
-    it('같은 출고 라인의 분할 줄과 짝이고, 찍는 차례는 분할 LOT 다음이다', () => {
+    it('같은 출고·같은 원래 LOT 의 분할 줄과 짝이고, 찍는 차례는 분할 LOT 다음이다', () => {
       const split = splitLot();
       const other = splitLot({
         lotId: 9,
+        parentLot: { lotId: 7099, lotNo: 'SYN-ITEM-B|500|261117|100330|0001' },
         goodsIssue: { ...split.goodsIssue, goodsIssueLineId: 7602 },
       });
 
@@ -118,5 +121,41 @@ describe('분할 LOT 판정 (008 P-01-02)', () => {
       ]);
       expect(toLabelLot(remain).lotQty).toBe(700);
     });
+  });
+});
+
+describe('소포장 묶음', () => {
+  const piece = (lotId: number, qty: number) =>
+    splitLot({
+      lotId,
+      qty,
+      goodsIssue: {
+        goodsIssueId: 7701,
+        goodsIssueNo: 'GI-SYN-0010',
+        goodsIssueLineId: 7800 + lotId,
+        lineNo: lotId,
+      },
+    });
+
+  it('같은 출고·같은 원래 LOT 의 소포장 LOT 은 하나를 고르면 함께 골라진다', () => {
+    const lots = [piece(1, 100), piece(2, 100), piece(3, 50), splitLot({ lotId: 9 })];
+
+    expect(siblingIds(lots, piece(2, 100))).toEqual([1, 2, 3]);
+  });
+
+  it('조각이 둘 이상인 묶음의 첫 줄에 소포장 안내를 단다 — 나머지가 있으면 함께', () => {
+    const lots = [piece(1, 100), piece(2, 100), piece(3, 50), splitLot({ lotId: 9 })];
+    const notes = packageGroupNotes(lots, String);
+
+    expect([...notes.keys()]).toEqual([1]);
+    expect(notes.get(1)).toBe(
+      `${messages.packageFit.labelGroup('250', '100', 3, 'EA')} · ${messages.packageFit.remainder('50', 'EA')}`,
+    );
+  });
+
+  it('나머지가 없으면 소포장 안내만', () => {
+    expect(packageGroupNotes([piece(1, 100), piece(2, 100)], String).get(1)).toBe(
+      messages.packageFit.labelGroup('200', '100', 2, 'EA'),
+    );
   });
 });

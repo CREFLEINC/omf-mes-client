@@ -213,6 +213,8 @@ const detailOf = (id: number): MaterialIssueRequestDetailView =>
         ...(id === 3 ? { incomingQty: 12 } : {}),
         /* 요청 2 — 같은 라인의 앞 작업지시에서 7 을 이관 받았다(서버 `transferredInQty`). */
         ...(id === 2 ? { transferredInQty: 7 } : {}),
+        /* 요청 4 — 필요 75 를 소포장 25 단위로 맞춰 100 을 요청했다(서버 `requiredQty`·`packageQty`). */
+        ...(id === 4 ? { requiredQty: 75, packageQty: 25 } : {}),
       },
     ],
   };
@@ -868,6 +870,15 @@ describe('W-02-11 출고 요청 현황 — 상세', () => {
     expect(table.getByText(t.detail.eventKinds.CREATED)).toBeInTheDocument();
     /* FR-018 — 예정분을 가져간 사건은 요청 사유를 이름으로 보인다. */
     expect(await table.findByText(t.detail.overrideDetail('합성 긴급 대응'))).toBeInTheDocument();
+  });
+
+  it('소포장 단위로 맞춘 줄은 요청 수량 밑에 필요 수량과 소포장 단위를 보인다', async () => {
+    setup({ route: '/production/material-issue-requests?id=4' });
+    const detail = await panel();
+
+    expect(
+      await detail.findByText(messages.packageFit.detail('75', '100', '25', 'EA')),
+    ).toBeInTheDocument();
   });
 
   it('배포 실패 요청은 상세 위에 원인을 보인다', async () => {

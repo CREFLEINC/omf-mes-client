@@ -2761,7 +2761,10 @@ div.inspection-standard-cell-input > div {
  */
 .lot-status-split.is-stacked
   > .lot-status-pane:has(> .page-nav)
-  > :is(.lot-status-list-table, .suspicious-material-hold-table):is(.lot-status-list-table, .suspicious-material-hold-table) {
+  > :is(.lot-status-list-table, .suspicious-material-hold-table):is(
+    .lot-status-list-table,
+    .suspicious-material-hold-table
+  ) {
   flex-basis: auto;
 }
 
@@ -13272,7 +13275,8 @@ dd > .bom-tree-code,
    * 제목 줄(「목록 N건 · 목록 접기」)이 있는 목록은 위아래로 쌓여도 접힌다(#350) — 바로 위 옛 규칙이 접기 규칙을 이겨 목록이
    * 그대로 보이던 것을 바로잡는다(2026-12-09, 접힌 목록 줄 이동과 함께).
    */
-  .po-board-split.is-stacked[data-left-collapsed] > .po-board-pane:first-child:has(> .po-board-list-head) {
+  .po-board-split.is-stacked[data-left-collapsed]
+    > .po-board-pane:first-child:has(> .po-board-list-head) {
     display: none;
   }
 
@@ -15855,6 +15859,13 @@ dialog.layout-editor-dialog {
 
 .material-issue-status-code {
   font-family: var(--font-mono);
+}
+
+/* 소포장 단위 안내는 요청 수량 밑에 한 줄로 — 수량 칸이 오른쪽 정렬이라 줄바꿈을 연다. */
+.material-issue-status-package-fit {
+  display: block;
+  margin-top: 2px;
+  white-space: normal;
 }
 
 /*
@@ -41183,8 +41194,8 @@ body:has(
   align-items: flex-end;
   justify-content: center;
   border-bottom: 1px solid var(--outline-variant);
-  background: linear-gradient(var(--outline-variant), var(--outline-variant)) 0 0 / 100% 1px
-      no-repeat,
+  background:
+    linear-gradient(var(--outline-variant), var(--outline-variant)) 0 0 / 100% 1px no-repeat,
     linear-gradient(var(--outline-variant), var(--outline-variant)) 0 50% / 100% 1px no-repeat;
 }
 
@@ -45642,7 +45653,10 @@ body:has(
     height: 28px;
   }
 
-  .po-board-split:not(.is-stacked) > .po-board-gutter > .po-board-list-step > .po-board-list-step-place {
+  .po-board-split:not(.is-stacked)
+    > .po-board-gutter
+    > .po-board-list-step
+    > .po-board-list-step-place {
     flex-direction: column;
     gap: 2px;
     padding: 4px 0;
@@ -45666,7 +45680,10 @@ body:has(
   height: 28px;
 }
 
-.erp-wo-adjustable-grid.is-side > .po-board-gutter > .po-board-list-step > .po-board-list-step-place {
+.erp-wo-adjustable-grid.is-side
+  > .po-board-gutter
+  > .po-board-list-step
+  > .po-board-list-step-place {
   flex-direction: column;
   gap: 2px;
   padding: 4px 0;

@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { useMemo, useRef, useState, type RefObject } from 'react';
+import { Fragment, useMemo, useRef, useState, type RefObject } from 'react';
 
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { usePopIdentity } from '../../patterns/pop-identity';
@@ -27,7 +27,7 @@ import {
   useFitTableRows,
   type PuToastTone,
 } from '../../patterns/pop-uniform';
-import { formatBaseQty } from '../../patterns/package-qty';
+import { formatBaseQty, formatQty } from '../../patterns/package-qty';
 import { useLabelPaper } from '../../patterns/label/label-paper';
 import { materialLotLabelFieldsOf } from '../../patterns/material-lot-label-print';
 import { terminalPrinterName } from '../../patterns/pop-printer-choice';
@@ -49,6 +49,7 @@ import {
   PRINT_FAILED,
   comparePrintOrder,
   isRemainingParent,
+  packageGroupNotes,
   isServerReasoned,
   matchesSplitLot,
   needsReissueReason,
@@ -658,102 +659,113 @@ const SplitTable = ({
   isLocked: boolean;
   onToggle: (lotId: number) => void;
   fitRef: RefObject<HTMLDivElement | null>;
-}) => (
-  <div ref={fitRef} className="giq-table" role="group" aria-label={t.table.label}>
-    <div className="pu-table-wrap">
-      <table className="pu-table">
-        <thead>
-          <tr>
-            <th className="fit mid">{t.table.select}</th>
-            {/* 칸마다 값 하나(사용자 지시 2026-11-19) — 분할 LOT·기존 LOT, 출고번호·도착을 나눈다. */}
-            <th className="fit">{t.table.lotNo}</th>
-            <th className="fit">{t.table.parentLot}</th>
-            <th>{t.table.item}</th>
-            <th className="num fit">{t.table.qty}</th>
-            <th className="fit">{t.table.issue}</th>
-            <th className="giq-destcol">{t.table.destination}</th>
-            <th className="fit giq-splitcol">{t.table.splitAt}</th>
-            <th className="fit mid">{t.table.labelColumn}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {lots.map((lot) => {
-            const isChecked = selected.has(lot.lotId);
+}) => {
+  const groupNotes = packageGroupNotes(lots, formatQty);
 
-            return (
-              <tr
-                key={lot.lotId}
-                className={isChecked ? 'is-on' : undefined}
-                onClick={
-                  isLocked
-                    ? undefined
-                    : () => {
-                        onToggle(lot.lotId);
-                      }
-                }
-              >
-                <td className="fit mid">
-                  <button
-                    type="button"
-                    role="checkbox"
-                    className="giq-box"
-                    aria-checked={isChecked}
-                    aria-label={t.table.choose(lot.lotNo)}
-                    disabled={isLocked}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onToggle(lot.lotId);
-                    }}
-                  >
-                    {isChecked ? <PuIcon name="check" /> : null}
-                  </button>
-                </td>
-                <td className="fit giq-lotcol">
-                  <span className="giq-kind">
-                    <span className="giq-chips">
-                      <PuChip tone={isRemainingParent(lot) ? 'warn' : 'info'}>
-                        {isRemainingParent(lot) ? t.table.kindRemaining : t.table.kindSplit}
-                      </PuChip>
-                      {lot.labelQtyChanged ? (
-                        <PuChip tone="warn">{t.table.qtyChanged}</PuChip>
-                      ) : null}
-                    </span>
-                    <LotNoText className="pu-mono giq-lotno" lotNo={lot.lotNo} />
-                  </span>
-                </td>
-                <td className="fit giq-lotcol">
-                  {lot.parentLot === null ? (
-                    '—'
-                  ) : (
-                    <LotNoText className="pu-mono giq-one" lotNo={lot.parentLot.lotNo} />
+  return (
+    <div ref={fitRef} className="giq-table" role="group" aria-label={t.table.label}>
+      <div className="pu-table-wrap">
+        <table className="pu-table">
+          <thead>
+            <tr>
+              <th className="fit mid">{t.table.select}</th>
+              {/* 칸마다 값 하나(사용자 지시 2026-11-19) — 분할 LOT·기존 LOT, 출고번호·도착을 나눈다. */}
+              <th className="fit">{t.table.lotNo}</th>
+              <th className="fit">{t.table.parentLot}</th>
+              <th>{t.table.item}</th>
+              <th className="num fit">{t.table.qty}</th>
+              <th className="fit">{t.table.issue}</th>
+              <th className="giq-destcol">{t.table.destination}</th>
+              <th className="fit giq-splitcol">{t.table.splitAt}</th>
+              <th className="fit mid">{t.table.labelColumn}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lots.map((lot) => {
+              const isChecked = selected.has(lot.lotId);
+              const groupNote = groupNotes.get(lot.lotId);
+
+              return (
+                <Fragment key={lot.lotId}>
+                  {groupNote === undefined ? null : (
+                    <tr className="giq-group">
+                      <td colSpan={9}>{groupNote}</td>
+                    </tr>
                   )}
-                </td>
-                <td title={`${lot.item.itemCode} ${lot.item.itemName}`}>
-                  <span className="giq-one">
-                    <b>{lot.item.itemCode}</b> {lot.item.itemName}
-                  </span>
-                </td>
-                <td className="num fit">{formatBaseQty(lot.qty, lot.uomCode)}</td>
-                <td className="fit">
-                  {t.table.issueLine(lot.goodsIssue.goodsIssueNo, lot.goodsIssue.lineNo)}
-                </td>
-                <td className="giq-destcol" title={destinationOf(lot)}>
-                  <span className="giq-one">
-                    {destinationOf(lot) === '' ? '—' : destinationOf(lot)}
-                  </span>
-                </td>
-                <td className="fit giq-splitcol">{shortAt(lot.splitAt)}</td>
-                <td className="fit mid">
-                  <LabelStatus lot={lot} />
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                  <tr
+                    className={isChecked ? 'is-on' : undefined}
+                    onClick={
+                      isLocked
+                        ? undefined
+                        : () => {
+                            onToggle(lot.lotId);
+                          }
+                    }
+                  >
+                    <td className="fit mid">
+                      <button
+                        type="button"
+                        role="checkbox"
+                        className="giq-box"
+                        aria-checked={isChecked}
+                        aria-label={t.table.choose(lot.lotNo)}
+                        disabled={isLocked}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onToggle(lot.lotId);
+                        }}
+                      >
+                        {isChecked ? <PuIcon name="check" /> : null}
+                      </button>
+                    </td>
+                    <td className="fit giq-lotcol">
+                      <span className="giq-kind">
+                        <span className="giq-chips">
+                          <PuChip tone={isRemainingParent(lot) ? 'warn' : 'info'}>
+                            {isRemainingParent(lot) ? t.table.kindRemaining : t.table.kindSplit}
+                          </PuChip>
+                          {lot.labelQtyChanged ? (
+                            <PuChip tone="warn">{t.table.qtyChanged}</PuChip>
+                          ) : null}
+                        </span>
+                        <LotNoText className="pu-mono giq-lotno" lotNo={lot.lotNo} />
+                      </span>
+                    </td>
+                    <td className="fit giq-lotcol">
+                      {lot.parentLot === null ? (
+                        '—'
+                      ) : (
+                        <LotNoText className="pu-mono giq-one" lotNo={lot.parentLot.lotNo} />
+                      )}
+                    </td>
+                    <td title={`${lot.item.itemCode} ${lot.item.itemName}`}>
+                      <span className="giq-one">
+                        <b>{lot.item.itemCode}</b> {lot.item.itemName}
+                      </span>
+                    </td>
+                    <td className="num fit">{formatBaseQty(lot.qty, lot.uomCode)}</td>
+                    <td className="fit">
+                      {t.table.issueLine(lot.goodsIssue.goodsIssueNo, lot.goodsIssue.lineNo)}
+                    </td>
+                    <td className="giq-destcol" title={destinationOf(lot)}>
+                      <span className="giq-one">
+                        {destinationOf(lot) === '' ? '—' : destinationOf(lot)}
+                      </span>
+                    </td>
+                    <td className="fit giq-splitcol">{shortAt(lot.splitAt)}</td>
+                    <td className="fit mid">
+                      <LabelStatus lot={lot} />
+                    </td>
+                  </tr>
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const EmptyList = ({
   tab,

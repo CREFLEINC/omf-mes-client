@@ -56,6 +56,11 @@ export const ResultPane = ({ publishBlockReason, banner, created, onPublish }: R
               ))}
             </ul>
             {created.overridden && <p className="field-note">{t.result.overrideNote}</p>}
+            {created.packageNotes.map((note) => (
+              <p key={note} className="field-note">
+                {note}
+              </p>
+            ))}
           </AlertBanner>
         </div>
       )}

@@ -1,6 +1,8 @@
 import type { MaterialComponents, components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
+import { formatQty } from '../../patterns/package-qty';
+
 /**
  * W-02-10 화면 슬라이스의 계약.
  *
@@ -149,6 +151,8 @@ export interface CreatedRequestView {
   requests: CreatedRequestItem[];
   /** 예정분을 가져가고 발행했다(US4-7) — 결과에 「부족이 표시되고 이력이 남았습니다」. */
   overridden: boolean;
+  /** 서버가 소포장 단위로 맞춘 줄의 안내 — 맞춘 줄이 없으면 빈 배열. */
+  packageNotes: string[];
 }
 
 export const toCreatedRequestView = (
@@ -163,6 +167,19 @@ export const toCreatedRequestView = (
     lineCount: request.lineCount ?? null,
   })),
   overridden: body.acceptPlannedOverride === true,
+  packageNotes: (data.lines ?? []).flatMap((line) =>
+    line.requiredQty == null || line.packageQty == null
+      ? []
+      : [
+          messages.packageFit.requested(
+            line.itemName ?? line.itemCode ?? '',
+            formatQty(line.requestedQty),
+            formatQty(line.requiredQty),
+            formatQty(line.packageQty),
+            line.uomCode ?? '',
+          ),
+        ],
+  ),
 });
 
 /**

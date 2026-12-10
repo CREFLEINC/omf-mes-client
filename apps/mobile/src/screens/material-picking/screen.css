@@ -421,3 +421,10 @@
   font: var(--type-body-sm);
   text-align: center;
 }
+
+/* 소포장 안내 — 이 줄 수량이 소포장 단위로 맞춰졌거나 LOT 봉지가 달라 나뉘는 것을 알린다. */
+.pick-card__note {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+}

@@ -66,6 +66,7 @@ import {
   queuedIssueCountOf,
   queuedPicksOf,
   queuedQtyOf,
+  packageNotesOf,
   remainingQtyOf,
   unpickedLineCount,
   toIssueDraft,
@@ -1152,6 +1153,13 @@ export const MaterialPickingScreen = () => {
                 <span key={fact}>{fact}</span>
               ))}
             </p>
+          )}
+          {packageNotesOf(line, packageUnit?.qtyPerPackage ?? null, baseUom, formatPackQty).map(
+            (note) => (
+              <p key={note} className="pick-card__note">
+                {note}
+              </p>
+            ),
           )}
           {!matched ? (
             <p className="pick-card__lot">{line.lotNo ?? ''}</p>

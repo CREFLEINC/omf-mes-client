@@ -1,4 +1,5 @@
 import type { components } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -119,19 +120,50 @@ export const isServerReasoned = (lot: SplitMaterialLot): boolean =>
 export const needsReissueReason = (lot: SplitMaterialLot): boolean =>
   lot.labelIssue !== null && !isServerReasoned(lot);
 
+/** 같은 출고에서 같은 원래 LOT 으로부터 나온 묶음의 열쇠 — 소포장 조각들과 남은 원래 LOT 이 같은 값이다. */
+const familyKey = (lot: SplitMaterialLot): string =>
+  `${String(lot.goodsIssue.goodsIssueId)}:${String(isRemainingParent(lot) ? lot.lotId : (lot.parentLot?.lotId ?? lot.lotId))}`;
+
 /**
- * 같은 부분 출고로 함께 생긴 줄 — 분할 LOT 과 남은 원래 LOT 은 같은 출고 라인을 가리킨다(#407). 하나를 고르면
- * 짝도 함께 골라 두 장을 이어 찍게 한다.
+ * 같은 출고로 함께 생긴 줄 — 한 원래 LOT 에서 소포장마다 나온 분할 LOT 들과 남은 원래 LOT(#407). 하나를 고르면
+ * 묶음 전체를 함께 골라 이어 찍게 한다. 출고 줄이 소포장마다 갈리므로 출고 줄이 아니라 출고와 원래 LOT 으로 묶는다.
  */
 export const siblingIds = (lots: readonly SplitMaterialLot[], lot: SplitMaterialLot): number[] =>
   lots
-    .filter(
-      (each) =>
-        each.lotId === lot.lotId ||
-        (each.goodsIssue.goodsIssueLineId === lot.goodsIssue.goodsIssueLineId &&
-          isRemainingParent(each) !== isRemainingParent(lot)),
-    )
+    .filter((each) => each.lotId === lot.lotId || familyKey(each) === familyKey(lot))
     .map((each) => each.lotId);
+
+/**
+ * 소포장으로 나뉜 묶음의 머리 안내 — 묶음에서 처음 나오는 줄의 LOT id → 「300 EA를 소포장 100 EA씩 나눠 라벨 3장」
+ * (+ 나머지가 있으면 그 안내). 분할 LOT 이 둘 이상인 묶음만 — 하나면 지금처럼 안내가 없다.
+ */
+export const packageGroupNotes = (
+  lots: readonly SplitMaterialLot[],
+  format: (qty: number) => string,
+): Map<number, string> => {
+  const groups = new Map<string, SplitMaterialLot[]>();
+  for (const lot of lots) {
+    if (isRemainingParent(lot)) continue;
+    const key = familyKey(lot);
+    groups.set(key, [...(groups.get(key) ?? []), lot]);
+  }
+  const notes = new Map<number, string>();
+  for (const pieces of groups.values()) {
+    const [first] = pieces;
+    if (first === undefined || pieces.length < 2) continue;
+    const uom = first.uomCode;
+    const qtys = pieces.map((piece) => piece.qty);
+    const bag = Math.max(...qtys);
+    const rest = Math.min(...qtys);
+    const total = qtys.reduce((sum, qty) => sum + qty, 0);
+    const head = messages.packageFit.labelGroup(format(total), format(bag), pieces.length, uom);
+    notes.set(
+      first.lotId,
+      rest < bag ? `${head} · ${messages.packageFit.remainder(format(rest), uom)}` : head,
+    );
+  }
+  return notes;
+};
 
 /** 찍는 차례 — 오래된 분할 먼저, 같은 출고면 분할 LOT 다음에 남은 원래 LOT. */
 export const comparePrintOrder = (left: SplitMaterialLot, right: SplitMaterialLot): number =>
