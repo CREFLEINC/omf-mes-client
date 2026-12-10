@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { StrictMode } from 'react';
+import { StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ScannerAdapter } from './scanner';
@@ -375,5 +375,111 @@ describe('스캔 필드 결선', () => {
       expect(field).toHaveFocus();
     });
     expect(field).toHaveAttribute('inputmode', 'none');
+  });
+});
+
+/** 수량은 화면 아래 숫자판으로 넣는다. 칸은 운영체제 자판을 끄고, 넣고 난 뒤에도 포커스를 쥔다. */
+const PadProbe = ({ onScan, initial = '7' }: { onScan: (v: string) => void; initial?: string }) => {
+  const field = useScanField({ onScan });
+  const [qty, setQty] = useState(initial);
+
+  return (
+    <>
+      <input aria-label="스캔" ref={field.ref} />
+      <input
+        aria-label="출고 수량"
+        inputMode="none"
+        value={qty}
+        onChange={(event) => {
+          setQty(event.target.value);
+        }}
+      />
+    </>
+  );
+};
+
+/** 한 화면에 스캔 칸이 둘(LOT · 위치). 앞 칸의 훅이 뒤 칸을 숫자판 칸으로 알면 안 된다. */
+const TwoScanProbe = ({
+  onLot,
+  onLocation,
+}: {
+  onLot: (v: string) => void;
+  onLocation: (v: string) => void;
+}) => {
+  const lot = useScanField({ onScan: onLot });
+  const location = useScanField({ onScan: onLocation });
+
+  return (
+    <>
+      <input aria-label="LOT 스캔" ref={lot.ref} />
+      <input aria-label="위치 스캔" ref={location.ref} />
+    </>
+  );
+};
+
+describe('숫자판 칸에 포커스가 있을 때의 스캔', () => {
+  /*
+   * 수량을 넣고 나면 포커스가 수량 칸에 남는다. 그대로 다음 LOT 을 스캔하면 LOT 번호가 수량
+   * 칸으로 들어가 스캔은 사라지고 수량은 망가진다(현장 요청 2026-12-10 · 자재출고 피킹).
+   */
+  it('수량 칸에 포커스가 있어도 스캔이 스캔 칸으로 간다', async () => {
+    const user = userEvent.setup();
+    const onScan = vi.fn();
+    render(<PadProbe onScan={onScan} />);
+
+    const qty = screen.getByLabelText('출고 수량');
+    await user.click(qty);
+    expect(qty).toHaveFocus();
+
+    await user.keyboard('RM-1001|12.5|260731|SUP-001|0001{Enter}');
+
+    expect(onScan).toHaveBeenCalledWith('RM-1001|12.5|260731|SUP-001|0001');
+    expect(qty).toHaveValue('7');
+    expect(screen.getByLabelText('스캔')).toHaveFocus();
+  });
+
+  /*
+   * 품목코드가 숫자로 시작하는 LOT 은 앞 숫자가 수량 칸에 먼저 들어간다. 숫자판 칸이 받지
+   * 못하는 글자가 올 때 그 숫자까지 거둬야 LOT 번호가 온전하고 수량도 그대로 남는다.
+   */
+  it('숫자로 시작하는 LOT 도 앞 숫자까지 스캔 칸으로 옮기고 수량을 되돌린다', async () => {
+    const user = userEvent.setup();
+    const onScan = vi.fn();
+    render(<PadProbe onScan={onScan} />);
+
+    const qty = screen.getByLabelText('출고 수량');
+    await user.click(qty);
+    await user.keyboard('10427|12.5|260731|SUP-001|0001{Enter}');
+
+    expect(onScan).toHaveBeenCalledWith('10427|12.5|260731|SUP-001|0001');
+    expect(onScan).toHaveBeenCalledTimes(1);
+    expect(qty).toHaveValue('7');
+  });
+
+  it('수량 칸에 숫자만 들어오면 그대로 둔다', async () => {
+    const user = userEvent.setup();
+    const onScan = vi.fn();
+    render(<PadProbe onScan={onScan} initial="" />);
+
+    const qty = screen.getByLabelText('출고 수량');
+    await user.click(qty);
+    await user.keyboard('30');
+
+    expect(qty).toHaveValue('30');
+    expect(qty).toHaveFocus();
+    expect(onScan).not.toHaveBeenCalled();
+  });
+
+  it('스캔 칸이 둘이면 포커스가 있는 칸이 받고 다른 칸은 가져가지 않는다', async () => {
+    const user = userEvent.setup();
+    const onLot = vi.fn();
+    const onLocation = vi.fn();
+    render(<TwoScanProbe onLot={onLot} onLocation={onLocation} />);
+
+    await user.click(screen.getByLabelText('위치 스캔'));
+    await user.keyboard('77HK-Z01{Enter}');
+
+    expect(onLocation).toHaveBeenCalledWith('77HK-Z01');
+    expect(onLot).not.toHaveBeenCalled();
   });
 });
