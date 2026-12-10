@@ -201,6 +201,12 @@
   text-align: start;
 }
 
+/* 키패드 대상 이름(품목명 + 이관 수량)이 길면 말줄임 — 1024 폭 280 칸을 밀어내지 않게. */
+.plm-screen .pu-keypad-head,
+.plm-screen .pu-keypad-target {
+  min-width: 0;
+}
+
 .plm-sum {
   display: inline-flex;
   gap: 14px;
