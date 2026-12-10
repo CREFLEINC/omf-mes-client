@@ -66,7 +66,7 @@
 
 /* 위치 이동 — 현재 위치 칸. 위치 코드(예 RKW9-Z01-R001)가 한 줄에 들도록 작은 고정폭 글자로. */
 .transfer-tally__col-place {
-  width: 96px;
+  width: 100px;
 }
 
 .transfer-tally__table td.transfer-tally__place {
@@ -77,9 +77,30 @@
   text-overflow: ellipsis;
 }
 
-/* 칸이 하나 늘어 품목 칸이 좁다 — 품목코드를 한 단계 작게, 품목명은 말줄임. */
+/*
+ * 칸이 하나 늘어 품목 칸이 좁다 — 수량 칸을 줄이고 품목코드를 한 단계 작게. 그래도 넘치면 품목코드가 옆 칸을 덮지 않고
+ * 잘린다.
+ */
+.transfer-tally--place .transfer-tally__col-qty {
+  width: 88px;
+}
+
+.transfer-tally--place .transfer-tally__field input {
+  width: 44px;
+}
+
 .transfer-tally--place .transfer-tally__code {
-  font-size: 13px;
+  font-size: 12px;
+}
+
+.transfer-tally--place .transfer-tally__open--line > .transfer-tally__code {
+  flex: 0 1 auto;
+  overflow: hidden;
+}
+
+/* 품목명이 들어갈 폭이 남지 않는다 — 한두 글자만 삐져나오므로 감춘다. 품목명은 줄을 누르면 서는 시트에 있다. */
+.transfer-tally--place .transfer-tally__open--line > .transfer-tally__name {
+  display: none;
 }
 
 /* 표 머리 줄 — 담은 자재 표는 시안 A 대로 보인다(사용자 결정 2026-12-02). 도착할 LOT · 남은 이동 표에는 머리 줄이 없다. */
