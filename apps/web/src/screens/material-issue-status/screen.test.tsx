@@ -237,6 +237,10 @@ interface SetupOptions {
   detailAfterPut?: MaterialIssueRequestDetailView;
   /** 공장 목록에 더할 공장(기본은 합성 1공장 하나). */
   extraPlants?: (typeof PLANT)[];
+  /** 0시 자동 배포 설정 — 주지 않으면 옛 서버처럼 404. */
+  releaseSetting?: Record<string, unknown>;
+  /** 0시 자동 배포를 켜고 끌 권한(W-02-12) — 주지 않으면 있다. */
+  canToggleRelease?: boolean;
 }
 
 const setup = (options: SetupOptions = {}) => {
@@ -249,6 +253,13 @@ const setup = (options: SetupOptions = {}) => {
     (typeof path === 'string' ? pathOf(request) === path : path.test(pathOf(request)));
 
   const routes: StubRoute[] = [
+    {
+      match: (request) => isGet(request, '/logistics/material-issue-release-settings'),
+      respond: () =>
+        options.releaseSetting === undefined
+          ? jsonResponse({ message: 'not found' }, { status: 404 })
+          : jsonResponse(options.releaseSetting),
+    },
     {
       match: (request) => isGet(request, '/mdm/plants'),
       respond: () => {
@@ -411,6 +422,15 @@ const setup = (options: SetupOptions = {}) => {
       respond: async (request) => {
         const body = JSON.parse(await request.clone().text()) as Record<string, unknown>;
         writes.push({ method: request.method, url: new URL(request.url), body });
+        if (pathOf(request).startsWith('/logistics/material-issue-release-settings/')) {
+          const enabled = body.enabled === true;
+          return jsonResponse({
+            ...options.releaseSetting,
+            autoEnabled: enabled,
+            autoFrom: enabled ? '2026-11-07' : null,
+            release: body.start === 'NOW' ? { releasedCount: 3, failedCount: 0 } : null,
+          });
+        }
         if (request.method === 'PUT') putDone = true;
         const custom = request.method === 'PUT' ? options.respondPut?.(body) : undefined;
         if (custom !== undefined) return custom;
@@ -420,10 +440,16 @@ const setup = (options: SetupOptions = {}) => {
     },
   ];
 
-  renderWithProviders(<MaterialIssueStatusScreen canCreate={options.canCreate ?? true} />, {
-    fetch: createStubFetch(routes),
-    route: options.route ?? '/production/material-issue-requests',
-  });
+  renderWithProviders(
+    <MaterialIssueStatusScreen
+      canCreate={options.canCreate ?? true}
+      canToggleRelease={options.canToggleRelease ?? true}
+    />,
+    {
+      fetch: createStubFetch(routes),
+      route: options.route ?? '/production/material-issue-requests',
+    },
+  );
   return { user: userEvent.setup(), writes, lists };
 };
 
@@ -1289,5 +1315,112 @@ describe('출고 요청 탭 — 만들기 권한(W-02-10)이 없으면', () => {
     expect(
       screen.queryByRole('region', { name: messages.materialIssueRequest.form.title }),
     ).toBeNull();
+  });
+});
+
+describe('W-02-11 0시 자동 배포 켜고 끄기 (사용자 결정 2026-12-10)', () => {
+  const ta = t.autoRelease;
+  const OFF = {
+    plantId: 8401,
+    autoEnabled: false,
+    autoFrom: null,
+    changedAt: null,
+    changedByName: null,
+    versionNo: 4,
+    serverEnabled: true,
+    overdueWaitingCount: 3,
+  };
+  const releaseWrites = (writes: Recorded[]) =>
+    writes.filter(
+      (write) => write.url.pathname === '/logistics/material-issue-release-settings/plants/8401',
+    );
+
+  it('옛 서버(설정 경로 없음)면 스위치도 「배포」 줄도 없다', async () => {
+    setup({ route: '/production/material-issue-requests?id=1' });
+    await panel();
+    expect(
+      screen.queryByRole('switch', { name: ta.switchLabel('합성 1공장') }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(ta.rowOff)).not.toBeInTheDocument();
+  });
+
+  it('꺼져 있으면 대기 요청 상세에 「배포」 줄로 알린다', async () => {
+    setup({ route: '/production/material-issue-requests?id=1', releaseSetting: OFF });
+    const detail = await panel();
+    expect(await detail.findByText(ta.rowOff)).toBeInTheDocument();
+  });
+
+  it('밀린 대기 요청이 있으면 켤 때 두 가지 중 고른다 — 처음은 「지금 N건을 배포하고 내일부터」', async () => {
+    const { user, writes } = setup({ releaseSetting: OFF });
+    await user.click(await screen.findByRole('switch', { name: ta.switchLabel('합성 1공장') }));
+    const dialog = within(await screen.findByRole('dialog', { name: ta.onTitle('합성 1공장') }));
+    expect(dialog.getByRole('radio', { name: new RegExp(ta.startNow(3)) })).toBeChecked();
+    expect(releaseWrites(writes)).toHaveLength(0);
+
+    await user.click(dialog.getByRole('button', { name: ta.confirmOn }));
+    await waitFor(() => expect(releaseWrites(writes)).toHaveLength(1));
+    expect(releaseWrites(writes)[0]?.body).toEqual({ enabled: true, start: 'NOW', versionNo: 4 });
+    expect(await screen.findByText(ta.toastReleased(3, 0))).toBeInTheDocument();
+  });
+
+  it('「내일 0시부터」를 고르면 TOMORROW, 밀린 요청이 없으면 고르지 않고 NOW', async () => {
+    const first = setup({ releaseSetting: OFF });
+    await first.user.click(
+      await screen.findByRole('switch', { name: ta.switchLabel('합성 1공장') }),
+    );
+    const dialog = within(await screen.findByRole('dialog', { name: ta.onTitle('합성 1공장') }));
+    await first.user.click(dialog.getByRole('radio', { name: new RegExp(ta.startTomorrow) }));
+    await first.user.click(dialog.getByRole('button', { name: ta.confirmOn }));
+    await waitFor(() => expect(releaseWrites(first.writes)).toHaveLength(1));
+    expect(releaseWrites(first.writes)[0]?.body).toMatchObject({ start: 'TOMORROW' });
+  });
+
+  it('밀린 요청이 없으면 고를 것 없이 NOW 로 켠다', async () => {
+    const { user, writes } = setup({ releaseSetting: { ...OFF, overdueWaitingCount: 0 } });
+    await user.click(await screen.findByRole('switch', { name: ta.switchLabel('합성 1공장') }));
+    const dialog = within(await screen.findByRole('dialog', { name: ta.onTitle('합성 1공장') }));
+    expect(dialog.queryByRole('radio')).not.toBeInTheDocument();
+    expect(dialog.getByText(new RegExp(ta.noOverdue))).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: ta.confirmOn }));
+    await waitFor(() => expect(releaseWrites(writes)).toHaveLength(1));
+    expect(releaseWrites(writes)[0]?.body).toMatchObject({ enabled: true, start: 'NOW' });
+  });
+
+  it('켜져 있으면 끄기 확인 뒤 start 없이 보내고, 켜져 있는 동안 「배포」 줄은 없다', async () => {
+    const ON = {
+      ...OFF,
+      autoEnabled: true,
+      autoFrom: '2026-01-01',
+      changedAt: '2026-01-01T01:00:00Z',
+      changedByName: '관리자',
+    };
+    const { user, writes } = setup({
+      route: '/production/material-issue-requests?id=1',
+      releaseSetting: ON,
+    });
+    await panel();
+    const toggle = await screen.findByRole('switch', { name: ta.switchLabel('합성 1공장') });
+    expect(screen.queryByText(ta.rowOff)).not.toBeInTheDocument();
+    await user.click(toggle);
+    const dialog = within(await screen.findByRole('dialog', { name: ta.offTitle('합성 1공장') }));
+    await user.click(dialog.getByRole('button', { name: ta.confirmOff }));
+    await waitFor(() => expect(releaseWrites(writes)).toHaveLength(1));
+    expect(releaseWrites(writes)[0]?.body).toEqual({ enabled: false, versionNo: 4 });
+  });
+
+  it('켜고 끌 권한(W-02-12)이 없으면 스위치는 상태만 보인다', async () => {
+    setup({ releaseSetting: OFF, canToggleRelease: false });
+    expect(
+      await screen.findByRole('switch', { name: ta.switchLabel('합성 1공장') }),
+    ).toBeDisabled();
+  });
+
+  it('서버 비상 스위치가 꺼져 있으면 「서버에서 꺼짐」 칩과 「배포」 줄', async () => {
+    setup({
+      route: '/production/material-issue-requests?id=1',
+      releaseSetting: { ...OFF, autoEnabled: true, autoFrom: '2026-01-01', serverEnabled: false },
+    });
+    expect(await screen.findByText(ta.serverOff)).toBeInTheDocument();
+    expect(await (await panel()).findByText(ta.rowServerOff)).toBeInTheDocument();
   });
 });
