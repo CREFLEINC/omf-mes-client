@@ -114,7 +114,8 @@ export const TerminalForm = ({
     target.current.focus();
   });
   /* 사용 중인 설비 · 창고만, 서버 검색(코드 · 이름) · 쪽 넘김. */
-  const fetchEquipments = useEquipmentPages();
+  /* 설비는 단말의 공장 것만 — 다른 공장 설비가 붙으면 POP 의 W/O 조회가 막힌다. */
+  const fetchEquipments = useEquipmentPages(hasPlant ? Number(draft.plant) : undefined);
   const fetchWarehouses = async (q: string, page: number) => {
     const plantId = Number(draft.plant);
     const data = await runRequest(() =>
@@ -234,12 +235,18 @@ export const TerminalForm = ({
       placeholder={t.terminal.plantPlaceholder}
       wide
       onChange={(value) => {
-        /* 다른 공장의 창고가 남지 않게 비운다. */
+        /* 다른 공장의 창고 · 설비가 남지 않게 비운다. */
         if (value !== draft.plant) focusNext.current = 'warehouse';
         onChange(
           value === draft.plant
             ? { plant: value }
-            : { plant: value, warehouse: '', warehouseLabel: '' },
+            : {
+                plant: value,
+                warehouse: '',
+                warehouseLabel: '',
+                equipment: '',
+                equipmentLabel: '',
+              },
         );
       }}
     />
@@ -282,13 +289,15 @@ export const TerminalForm = ({
       disabledLabel={
         !isPop
           ? t.terminal.equipmentPopOnly
-          : equipmentLockedByWarehouse(draft)
-            ? t.terminal.equipmentWarehouseSet
-            : undefined
+          : !hasPlant
+            ? t.terminal.warehouseNeedsPlant
+            : equipmentLockedByWarehouse(draft)
+              ? t.terminal.equipmentWarehouseSet
+              : undefined
       }
       value={draft.equipment}
       valueLabel={draft.equipmentLabel}
-      queryKey={['terminal-process-map', 'equipment-select']}
+      queryKey={['terminal-process-map', 'equipment-select', draft.plant]}
       fetchPage={fetchEquipments}
       error={fieldErrors.equipmentId}
       onChange={(equipment, equipmentLabel) => {

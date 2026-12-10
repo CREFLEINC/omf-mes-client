@@ -25,7 +25,7 @@ import {
   useFitPlaceholderWidth,
 } from '../../patterns/fit-placeholder-width';
 import { SaveErrorBanner } from '../../patterns/master';
-import { useMasterDataPlant } from '../../patterns/master-data-plant';
+import { plantIdQuery, useMasterDataPlant } from '../../patterns/master-data-plant';
 import { PageNav } from '../../patterns/page-nav';
 import {
   ListAddButton,
@@ -209,10 +209,13 @@ export const TerminalProcessMapScreen = () => {
   const listPaneRef = useRef<HTMLElement>(null);
   /** 단계 창에서 만든 단말 — 그 줄이 그려지면 보이게 스크롤하고 비운다(omf-all-around#438). */
   const [revealId, setRevealId] = useState<number | null>(null);
-  const fetchEquipments = useEquipmentPages();
+  const plant = useMasterDataPlant();
+  /* 조회 줄 설비도 창고처럼 위 줄 사업부의 공장 것만. */
+  const equipmentPlantId =
+    plant.plantIds === null ? undefined : plantIdQuery(plant.plantId).plantId;
+  const fetchEquipments = useEquipmentPages(equipmentPlantId);
   const equipmentFilterLabel = useEquipmentLabel(filters.equipment);
   const fetchWarehouses = useWarehousePages();
-  const plant = useMasterDataPlant();
   const warehouseFilterLabel = useWarehouseLabel(filters.warehouse);
   const detail = useTerminalDetail(selectedId);
   const processRows = useTerminalProcesses(selectedId);
@@ -751,7 +754,7 @@ export const TerminalProcessMapScreen = () => {
                 emptyLabel={t.filters.all}
                 value={filters.equipment}
                 valueLabel={equipmentFilterLabel}
-                queryKey={['terminal-process-map', 'equipment-filter']}
+                queryKey={['terminal-process-map', 'equipment-filter', equipmentPlantId]}
                 fetchPage={fetchEquipments}
                 onChange={(equipment) => {
                   apply({ equipment }, true);

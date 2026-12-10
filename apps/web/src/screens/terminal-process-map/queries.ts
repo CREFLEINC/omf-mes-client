@@ -304,19 +304,31 @@ export const useTerminalActivate = (
 /** 설치 설비 선택칸이 한 번에 받는 건수. */
 const EQUIPMENT_PAGE_SIZE = 50;
 
-/** 설치 설비 선택칸의 쪽 받기 — 사용 중인 설비만, 검색은 서버(코드 · 이름). 폼과 조회 줄이 함께 쓴다. */
-export const useEquipmentPages = () => {
+/**
+ * 설비 선택칸의 쪽 받기 — 한 공장의 사용 중인 설비만, 검색은 서버(코드 · 이름).
+ * 폼은 단말의 공장을, 조회 줄은 위 줄 사업부의 공장을 넘긴다. `undefined` 면 공장을 거르지 않는다.
+ * ⛔ 다른 공장 설비를 단말에 붙이면 POP 의 W/O 조회가 401 로 막힌다(.72 POP-INJ-001 · 2026-12-11).
+ */
+export const useEquipmentPages = (plantId?: number) => {
   const { client } = useApiClient();
 
   return async (q: string, page: number) => {
     const data = await runRequest(() =>
       client.GET('/mdm/equipments', {
-        params: { query: { ...(q === '' ? {} : { q }), page, size: EQUIPMENT_PAGE_SIZE } },
+        params: {
+          query: {
+            ...(plantId === undefined ? {} : { plantId }),
+            ...(q === '' ? {} : { q }),
+            page,
+            size: EQUIPMENT_PAGE_SIZE,
+          },
+        },
       }),
     );
     return {
       options: data.items
-        .filter((item) => item.isActive)
+        /* 공장 질의를 모르는 서버도 있어 다시 거른다. */
+        .filter((item) => item.isActive && (plantId === undefined || item.plantId === plantId))
         .map((item) => ({
           value: String(item.equipmentId),
           label: `${item.equipmentCode} · ${item.equipmentName}`,
