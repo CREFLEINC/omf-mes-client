@@ -1,0 +1,143 @@
+/* P-05-03 금형 QR 라벨 발행 — 직접 등록 LOT 라벨(P-06-03 `pop-direct-lot-label/uniform.css`)과 같은 모양(화면 전용 `ptl-*`).
+ * 공통 모양은 `app/pop-uniform.css`. */
+
+.ptl-title {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: 0;
+}
+
+/* ── 위 구획: 스캔 칸 ── */
+.ptl-top > .pu-card-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.ptl-scan {
+  flex: 1;
+  min-width: 0;
+}
+
+.ptl-scan .pu-help {
+  margin: 0;
+}
+
+/* ── 아래 구획: 탭 머리 + 표 + 쪽 넘김 ── */
+.ptl-list .pu-card-head > .pu-seg {
+  flex: none;
+  width: 380px;
+}
+
+.ptl-list > .pu-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ptl-list > .pu-card-body > * {
+  flex: none;
+}
+
+.ptl-list > .pu-card-body > .ptl-table,
+.ptl-list > .pu-card-body > .pu-empty {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.ptl-list > .pu-card-body > .pu-pager {
+  margin-top: auto;
+}
+
+/* 재인쇄 사유 — 칸마다 글자 폭에서 시작해 남는 폭을 한 줄의 칸들이 나눠 갖는다(직접 등록 LOT 라벨과 같다). */
+.ptl-reasons .pu-tiles {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.ptl-reasons .pu-tiles > .pu-tile {
+  flex: 1 1 auto;
+  min-width: min(100%, max-content);
+}
+
+/* 표: 바깥 칸(`ptl-table`)이 남는 높이를 갖고 쪽 건수를 잰다. */
+.ptl-table {
+  overflow: hidden;
+}
+
+.ptl-table > .pu-table-wrap {
+  max-height: 100%;
+}
+
+.ptl-table tbody tr {
+  cursor: pointer;
+}
+
+.ptl-table .pu-table td.ptl-codecol {
+  max-width: 340px;
+}
+
+.ptl-code {
+  font-weight: 700;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ptl-one {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ptl-table .ptl-box.ptl-box {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid var(--pu-line);
+  border-radius: 6px;
+  background: var(--pu-field);
+  color: var(--pu-on-primary);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.ptl-table .ptl-box.ptl-box[aria-checked='true'] {
+  background: var(--pu-primary);
+  border-color: var(--pu-primary);
+}
+
+.ptl-box .pu-ic {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
+}
+
+/* 1024 단말: 보기 바꿈을 좁히고, 툴명은 두 줄까지 접는다. */
+@media (max-width: 1100px) {
+  .ptl-list .pu-card-head > .pu-seg {
+    width: 300px;
+  }
+
+  .ptl-one {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+  }
+}

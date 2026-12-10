@@ -307,6 +307,18 @@ export const POP_SCREENS: readonly PopScreen[] = [
     acceptsWorkOrderId: true,
     needsEquipment: true,
   },
+  /*
+   * P-05-03 금형 QR 라벨 발행(사용자 지시 2026-12-11) — 설계보다 앞선 화면이다. 공장 축이라 모든 POP 에 보인다(서버가
+   * 툴 라벨 발행을 공정 플래그로 막지 않는다). 이름은 단말 언어를 따른다.
+   */
+  {
+    path: '/pop/tool-label',
+    code: 'P-05-03',
+    group: 'production',
+    get name(): string {
+      return messages.popToolLabel.title;
+    },
+  },
   /* 피처 010(omf-all-around#305) — 출하는 이 화면의 [출하 완료]로 끝난다. 탭 끝 배지는 완료 대기 수다. */
   {
     path: '/pop/shipment-complete',
