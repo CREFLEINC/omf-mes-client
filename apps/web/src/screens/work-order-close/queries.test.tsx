@@ -229,6 +229,33 @@ describe('work-order close reads', () => {
     ]);
   });
 
+  it('품목코드 검색어가 있으면 itemQ 로 보낸다', async () => {
+    const { fetch, requests } = recordingFetch([
+      getRoute(LIST_PATH, { items: [], page: { page: 1, size: 20, total: 0 } }),
+    ]);
+    const { result } = renderHookWithProviders(
+      () =>
+        useWorkOrderCloseCandidates(
+          filters({
+            productionOrderId: null,
+            itemQ: 'SYN-ITEM',
+            plannedStartFrom: null,
+            plannedStartTo: null,
+            page: 1,
+          }),
+        ),
+      { fetch },
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(Array.from(requests[0]?.searchParams.entries() ?? [])).toEqual([
+      ['statusCode', 'SYN-CALLER-STATUS'],
+      ['itemQ', 'SYN-ITEM'],
+      ['page', '1'],
+    ]);
+  });
+
   it('requests and preserves close-only detail expansions while keeping failures without data', async () => {
     const { fetch, requests } = recordingFetch([
       getRoute(DETAIL_PATH, {

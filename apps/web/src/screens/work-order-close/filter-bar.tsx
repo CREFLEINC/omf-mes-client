@@ -1,4 +1,4 @@
-import { Button, Checkbox, type SelectItems } from '@crefle/web-ui';
+import { Button, Checkbox, SearchInput, type SelectItems } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type JSX, useEffect, useId, useState } from 'react';
 
@@ -24,6 +24,8 @@ import {
 
 export interface WorkOrderCloseFilterValues {
   productionOrderId: string;
+  /** 품목코드(· 이름) 검색 — 계약의 `itemQ`(서버 부분 일치, W/O 진행현황과 같음). '' 이면 거르지 않는다. */
+  itemQ: string;
   plannedStartFrom: string;
   plannedStartTo: string;
   /**
@@ -55,7 +57,8 @@ const isJudgmentKey = (code: string): code is keyof typeof judgmentLabels =>
 /**
  * 마감 후보 조회 조건.
  *
- * **보이는 조건은 셋이다**(C-6) — P/O · 계획 시작일 · 마감 상태. 마감 상태는 조회에 꼭 있어야 해 늘 보인다.
+ * **보이는 조건은 넷이다**(C-6) — P/O · 품목코드 · 계획 시작일 · 마감 상태. 마감 상태는 조회에 꼭 있어야 해 늘 보인다.
+ * 품목코드는 사용자 지시(2026-12-10)로 더했다.
  * 판정 · 자재 정산은 「조건 더보기」에 접고, 걸려 있으면 칩으로만 알린다. 「초기화」는 처음 값과 다를 때만 보인다.
  *
  * 마감 상태는 체크 박스로 여럿 고른다(사용자 결정 2026-12-10). 판정은 마감 · 취소를 체크하지 않았을 때만, 자재 정산
@@ -83,6 +86,7 @@ export const WorkOrderCloseFilterBar = ({
   const settlementId = useId();
   const {
     productionOrderId: appliedProductionOrderId,
+    itemQ,
     plannedStartFrom,
     plannedStartTo,
     statusCode,
@@ -94,12 +98,13 @@ export const WorkOrderCloseFilterBar = ({
   useEffect(() => {
     setDraft({
       productionOrderId: appliedProductionOrderId,
+      itemQ,
       plannedStartFrom,
       plannedStartTo,
       statusCode,
       judgmentCode,
     });
-  }, [appliedProductionOrderId, plannedStartFrom, plannedStartTo, statusCode, judgmentCode]);
+  }, [appliedProductionOrderId, itemQ, plannedStartFrom, plannedStartTo, statusCode, judgmentCode]);
   const judgmentEnabled = canFilterByJudgment(draft.statusCode);
   const { codes: checkedCodes, settlement } = splitStatusFilter(draft.statusCode);
   const settlementEnabled = canPickSettlement(checkedCodes);
@@ -188,6 +193,20 @@ export const WorkOrderCloseFilterBar = ({
             }
           />
         </div>
+        {/* 품목코드(· 이름) 검색 — 서버가 부분 일치로 거른다. Enter 는 양식의 [조회]와 같다. */}
+        <SearchInput
+          clearLabel={messages.common.clear}
+          containerClassName="filter-field-md work-order-close-item-search"
+          label={t.itemQ}
+          placeholder={t.itemQPlaceholder}
+          value={draft.itemQ}
+          onChange={(event) => {
+            setDraft((current) => ({ ...current, itemQ: event.target.value }));
+          }}
+          onClear={() => {
+            setDraft((current) => ({ ...current, itemQ: '' }));
+          }}
+        />
         <DateRangeFields
           clearable
           startLabel={t.plannedStartFrom}

@@ -185,6 +185,8 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
   filter: {
     pane: 'Điều kiện tra cứu ứng viên đóng',
     productionOrder: 'ERP W/O',
+    itemQ: 'Mã hàng',
+    itemQPlaceholder: 'Nhập mã hàng',
     plannedStartFrom: 'Từ ngày bắt đầu kế hoạch',
     plannedStartTo: 'Đến ngày bắt đầu kế hoạch',
     status: 'Trạng thái đóng',
