@@ -104,6 +104,7 @@ export interface AssignmentFormPaneProps {
  * - 품목 표는 한 줄(`line-table` 의 S/O 편성 열). 표 제목 줄 오른쪽 「출고 창고 모두」로 모든 줄 창고를 한 번에 바꾼다.
  * - 단추 줄은 칸 바닥에 붙어 늘 보인다(`header-actions`).
  * - **ERP 에서 취소된 S/O 는 머리 표와 한 줄 안내만 보이고 편성할 수 없다**(사용자 결정 2026-12-08 · 보이되 잠금).
+ * - 남은 수량이 없는 S/O(출하 완료 등)도 같다 — 편성할 줄이 없으니 사업부 · 출하 요청일도 입력칸으로 두지 않는다.
  *
  * 이 화면 슬라이스가 소유한다 — 다른 화면 슬라이스의 같은 이름 부품을 참조하지 않는다.
  */
@@ -145,6 +146,13 @@ export const AssignmentFormPane = ({
   const dateError = headerErrors.requestedShipDate;
   const businessUnitError = headerErrors.businessUnitId;
   const cancelled = isCancelledSalesOrder(order);
+  /* 편성할 수 없는 S/O(취소 · 남은 수량 없음)는 한 줄 안내만 보이고 머리 입력칸도 닫는다. */
+  const blockedNote = cancelled
+    ? t.blocked.cancelled
+    : lines.length === 0
+      ? t.blocked.noRemaining
+      : null;
+  const closed = blockedNote !== null;
   const onlyBusinessUnit =
     businessUnitOptions.length === 1 && businessUnitOptions[0]?.value === businessUnitId
       ? businessUnitOptions[0]
@@ -166,7 +174,7 @@ export const AssignmentFormPane = ({
         value={businessUnitId === '' ? null : businessUnitId}
         placeholder={t.fields.businessUnitPlaceholder}
         invalid={businessUnitError !== undefined}
-        disabled={isLocked || cancelled}
+        disabled={isLocked || closed}
         aria-label={t.fields.businessUnit}
         aria-required="true"
         onChange={(value) => {
@@ -195,7 +203,7 @@ export const AssignmentFormPane = ({
       label: (
         <span>
           {t.fields.businessUnit}
-          {!cancelled && (
+          {!closed && (
             <span className="required-mark" aria-hidden="true">
               {' *'}
             </span>
@@ -210,14 +218,14 @@ export const AssignmentFormPane = ({
       label: (
         <label htmlFor={dateId}>
           {t.dialog.requestedShipDate}
-          {!cancelled && (
+          {!closed && (
             <span className="required-mark" aria-hidden="true">
               {' *'}
             </span>
           )}
         </label>
       ),
-      value: cancelled ? (
+      value: closed ? (
         t.values.empty
       ) : (
         <>
@@ -245,11 +253,6 @@ export const AssignmentFormPane = ({
     },
   ];
 
-  const blockedNote = cancelled
-    ? t.blocked.cancelled
-    : lines.length === 0
-      ? t.blocked.noRemaining
-      : null;
   const shortageCount = countShortageLines(lines, availableQty);
   const skippedCount = lines.filter(
     (line) => line.shippingInspectionRequired && isInspectionPlanMissing?.(line.itemId) === true,
