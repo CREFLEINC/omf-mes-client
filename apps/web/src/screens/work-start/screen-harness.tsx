@@ -8,6 +8,7 @@
  * 여기 있는 값은 전부 지어낸 합성값이다(`SYN-` 접두).
  */
 import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { useLocation } from 'react-router';
 
 import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identity';
@@ -584,13 +585,25 @@ const LocationProbe = () => {
 };
 
 export const renderScreen = (
-  options: StubOptions & { identity?: PopIdentity; routeState?: unknown; route?: string } = {},
+  options: StubOptions & {
+    identity?: PopIdentity;
+    routeState?: unknown;
+    route?: string;
+    /** 작업 시작 화면 대신 그릴 것 — 같은 서버 흉내로 이 화면의 부품을 따로 본다. */
+    element?: ReactNode;
+  } = {},
 ) => {
-  const { identity = IDENTITY, routeState, route = '/pop/work-start', ...stubOptions } = options;
+  const {
+    identity = IDENTITY,
+    routeState,
+    route = '/pop/work-start',
+    element = <WorkStartScreen />,
+    ...stubOptions
+  } = options;
   const stubbed = stub(stubOptions);
   const rendered = renderWithProviders(
     <PopIdentityProvider value={identity}>
-      <WorkStartScreen />
+      {element}
       <LocationProbe />
       {/* 결과 알림 자리 — 실제로는 POP 셸이 하나 둔다(POP 통일 규칙 13). */}
       <PuToastHost />

@@ -1,6 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 
-import { PuButton, PuDialog } from '../../patterns/pop-uniform';
+import { PuButton, PuDialog, PuNote } from '../../patterns/pop-uniform';
 
 const t = messages.workStart;
 
@@ -11,11 +11,14 @@ const t = messages.workStart;
 export const CancelStartDialog = ({
   workOrderNo,
   isSaving,
+  error = null,
   onClose,
   onConfirm,
 }: {
   workOrderNo: string;
   isSaving: boolean;
+  /** 거절 까닭. 작업 단계 줄에서 열 때는 창 밖에 말할 자리가 없어 창 안에 둔다. */
+  error?: string | null;
   onClose: () => void;
   onConfirm: () => void;
 }) => (
@@ -31,6 +34,7 @@ export const CancelStartDialog = ({
       </>
     }
   >
+    {error !== null && <PuNote tone="bad">{error}</PuNote>}
     <p>{t.cancelStart.body(workOrderNo)}</p>
   </PuDialog>
 );
