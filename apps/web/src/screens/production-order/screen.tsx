@@ -27,6 +27,7 @@ import { SelectableTable } from '../../patterns/selectable-table';
 import { useSession } from '../../patterns/session';
 import { useMasterDataPlant, useOnMasterDataPlantChange } from '../../patterns/master-data-plant';
 import { usePlantOptions, type DataScope } from '../dashboard/lookups';
+import { ErpRefreshButton } from '../erp-inbound/erp-refresh-button';
 import { useWorklistBulk, type BulkKind, type BulkTarget } from './bulk-actions';
 import { ForbiddenNotice, isForbidden } from './forbidden-notice';
 import { WorklistBulkDialog } from './bulk-dialog';
@@ -44,7 +45,12 @@ import {
 import { useFitToViewport } from '../../patterns/po-board';
 import { WorklistFilterBar } from './worklist-filter-bar';
 import { deriveWorklistState, type WorklistDerived } from './worklist-model';
-import { useWorklist, useWorklistCount, type WorklistFilters } from './worklist-queries';
+import {
+  useWorklist,
+  useWorklistCount,
+  worklistKeys,
+  type WorklistFilters,
+} from './worklist-queries';
 import { ProcessStateChip } from './worklist-chips';
 
 const t = messages.erpWorkOrderFlow;
@@ -360,6 +366,8 @@ export const ProductionOrderScreen = ({
           items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
           aria-label={messages.common.shell.breadcrumb}
         />
+        {/* 목록 제목 줄이 없는 화면이라 경로 줄 오른쪽에 둔다(W/O 진행현황의 갱신과 같은 자리). */}
+        <ErpRefreshButton target="productionOrder" reloadKey={worklistKeys.all} />
       </div>
       {createInternalOpen && (
         <CreateInternalOrderDialog

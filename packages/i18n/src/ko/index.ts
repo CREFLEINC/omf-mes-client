@@ -28,6 +28,7 @@ import { routing } from './routing';
 import { defectCauseCode } from './defect-cause-code';
 import { defectReason } from './defect-reason';
 import { erpInbound } from './erp-inbound';
+import { erpRefresh } from './erp-refresh';
 import { erpOutbound } from './erp-outbound';
 import { integrationSync } from './integration-sync';
 import { erpBom } from './erp-bom';
@@ -198,6 +199,7 @@ export const ko = {
   defectCauseCode,
   defectReason,
   erpInbound,
+  erpRefresh,
   erpOutbound,
   integrationSync,
   erpBom,
