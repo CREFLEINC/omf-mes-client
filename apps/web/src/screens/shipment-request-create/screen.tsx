@@ -1,5 +1,6 @@
 import { Button, Dialog, SkeletonText, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { useDeselectConfirm } from '../../patterns/deselect-confirm';
@@ -219,6 +220,7 @@ export const ShipmentRequestCreateScreen = () => {
   const submittingTargetRef = useRef<TargetSignature | null>(null);
 
   const toast = useToast();
+  const queryClient = useQueryClient();
   /** ERP S/O 없이 생성 팝업의 편성이 끝났다 — 팝업을 닫는다(#360). 닫는 동안에도 폼은 잠가 둔다. */
   const [standaloneDone, setStandaloneDone] = useState(false);
 
@@ -244,6 +246,17 @@ export const ShipmentRequestCreateScreen = () => {
       setCreatedBinding(
         boundSignature === null ? null : { targetSignature: boundSignature, result },
       );
+
+      /*
+       * ⭐ 편성한 S/O 의 상세는 남은 수량이 줄었다 — 낡았다고만 적고 지금 다시 받지는 않는다. 지금 받으면 방금 만든
+       *    결과가 보이는 폼이 새 잔여로 덮인다. 다시 고를 때 새로 받는다(같은 S/O 를 거듭 편성하던 버그 · 12-10).
+       */
+      if (boundSignature?.startsWith('order:') === true) {
+        void queryClient.invalidateQueries({
+          queryKey: sourceQueryKeys.detail(Number(boundSignature.slice('order:'.length))),
+          refetchType: 'none',
+        });
+      }
     },
   });
 
@@ -324,6 +337,16 @@ export const ShipmentRequestCreateScreen = () => {
       ? createdBinding.result
       : null;
 
+  /*
+   * ⭐ 다른 대상으로 옮기면 방금 편성한 결과를 내려놓는다 — 한 S/O 를 남은 수량 안에서 나눠 편성할 수 있다(서버 #1376).
+   *    돌아오면 새로 받은 남은 수량으로 다시 편성한다. 남은 수량이 없으면 「남은 수량이 없어 편성할 줄이 없습니다」가 보인다.
+   */
+  useEffect(() => {
+    setCreatedBinding((prev) =>
+      prev !== null && prev.targetSignature !== targetSignature ? null : prev,
+    );
+  }, [targetSignature]);
+
   const isSaving = create.isSaving;
   const isLocked = isSaving || boundCreated !== null || standaloneDone;
 
@@ -341,6 +364,8 @@ export const ShipmentRequestCreateScreen = () => {
     if (target.kind === 'order' && (detail.data === undefined || detail.isError)) {
       return t.actionReasons.noTarget;
     }
+    /* 편성 뒤 다시 고른 S/O 는 낡은 잔여가 먼저 보인다 — 새 잔여가 올 때까지 보내지 않는다. */
+    if (target.kind === 'order' && detail.isFetching) return t.loading.sourceDetail;
     /* ERP 에서 취소된 S/O 는 편성하지 않는다(사용자 결정 2026-12-08 · 보이되 잠금). */
     if (
       target.kind === 'order' &&

@@ -45833,7 +45833,7 @@ export interface paths {
           statusCode?: string;
           orderDateFrom?: string;
           orderDateTo?: string;
-          /** @description 아직 편성되지 않은 것만 — 「편성 여부」 필터 */
+          /** @description 편성할 수량이 남은 것만 — 취소되지 않은 S/O 중 살아 있는(취소 안 된) 줄 하나라도 주문 수량 > 배정 합(`assignedQty`)인 것. false 는 거르지 않는다 */
           unassignedOnly?: boolean;
           /** @description 지시서 번호 검색 */
           q?: string;
@@ -75384,6 +75384,12 @@ export interface components {
        */
       shippedQty: number;
       /**
+       * Format: double
+       * @description 이미 편성한 수량 — 이 줄을 가리키는 출하작업지시 줄의 배정 수량 합. 남은 수량 = orderedQty − assignedQty(편성 잔여 검사와 같은 식). 출하 수량은 이 안에 들어 있다. 출하작업지시 취소가 없어 모든 편성을 센다
+       * @example 80
+       */
+      assignedQty: number;
+      /**
        * @description ERP 출고창고(SL_CD) — 공통코드 SL_TYPE 의 코드. 연계로 들어온 라인에만 있다
        * @example S510
        */
@@ -75990,7 +75996,7 @@ export interface components {
        */
       asOf: string;
     };
-    /** @description 편성. 라인 1건 이상이고 배정 수량이 1 이상이어야 한다(W-04-01 §5-7). ⛔ 편성 취소를 두지 않는다 — 출하작업지시 취소는 범위 밖이다 ⭐ 피처 012: 사업부(`businessUnitId`)와 줄마다 출고 창고(`lines[].warehouseId`)가 필수다(422). 같은 S/O 줄(`salesOrderLineId`)을 가리키는 줄을 여럿 둘 수 있다 — 창고별로 나눈 줄의 배정 합은 S/O 잔여(주문 − 누적 출하) 이하여야 하고, 넘으면 그 줄들이 422 `lines[n].allocatedQty`(「S/O 잔여 수량을 넘습니다」)다(D-3). */
+    /** @description 편성. 라인 1건 이상이고 배정 수량이 1 이상이어야 한다(W-04-01 §5-7). ⛔ 편성 취소를 두지 않는다 — 출하작업지시 취소는 범위 밖이다 ⭐ 피처 012: 사업부(`businessUnitId`)와 줄마다 출고 창고(`lines[].warehouseId`)가 필수다(422). 같은 S/O 줄(`salesOrderLineId`)을 가리키는 줄을 여럿 둘 수 있고, 한 S/O 를 여러 번 나눠 편성할 수 있다 — 이번 요청에서 그 S/O 줄을 가리키는 줄의 배정 합은 S/O 잔여(주문 − 이미 편성한 배정 합 `SalesOrderLine.assignedQty`) 이하여야 하고, 넘으면 그 줄들이 422 `lines[n].allocatedQty`(「S/O 잔여 수량을 넘습니다」)다(D-3). 동시에 편성해도 S/O 줄을 잠그고 세어 넘지 않는다. */
     ShipmentRequestCreate: {
       /**
        * Format: int64

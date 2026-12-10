@@ -40,6 +40,7 @@ describe('toSalesOrderDetailView', () => {
       orderedQty: 100,
       uomId: 8401,
       shippedQty: 20,
+      assignedQty: 20,
       erpStorageLocationCode: 'SAMPLE-ERP-WH',
       cancelledAt: null,
     });

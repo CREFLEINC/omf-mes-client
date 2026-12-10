@@ -63,6 +63,7 @@ export const salesOrderDetailFixture: SalesOrderResponse = {
       orderedQty: 100,
       uomId: 8401,
       shippedQty: 20,
+      assignedQty: 20,
       /* 피처 012 FR-006 — ERP 창고 코드는 참고로만 보인다. */
       erpStorageLocationCode: 'SAMPLE-ERP-WH',
     },
@@ -73,6 +74,7 @@ export const salesOrderDetailFixture: SalesOrderResponse = {
       orderedQty: 50,
       uomId: 8401,
       shippedQty: 50,
+      assignedQty: 50,
     },
   ],
 };
