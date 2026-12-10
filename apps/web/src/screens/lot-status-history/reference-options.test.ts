@@ -105,8 +105,8 @@ describe('LOT 상태 화면 참조 선택지', () => {
     expect(urls[0]?.searchParams.get('includeInactive')).toBe('true');
     expect(result.current.data).toEqual({
       entries: [
-        { value: '101', label: 'SAMPLE-WH-01 · 합성 창고', isActive: true },
-        { value: '104', label: 'SAMPLE-WH-00 · 합성 이전 창고', isActive: false },
+        { value: '101', label: 'SAMPLE-WH-01 · 합성 창고', isActive: true, plantId: 201 },
+        { value: '104', label: 'SAMPLE-WH-00 · 합성 이전 창고', isActive: false, plantId: 201 },
       ],
       isTruncated: false,
     });

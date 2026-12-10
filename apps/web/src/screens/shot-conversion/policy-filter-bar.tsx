@@ -49,11 +49,12 @@ export const PolicyFilterBar = ({
   const effectiveOnId = useId();
   const scopeId = useId();
   const [draft, setDraft] = useState<BoardFilters>(appliedFilters);
+  const { effectiveOn: appliedEffectiveOn, scope: appliedScope } = appliedFilters;
 
   /* 밖에서 조건이 되돌려지면(빈 목록의 초기화) 초안도 따라간다. */
   useEffect(() => {
-    setDraft(appliedFilters);
-  }, [appliedFilters]);
+    setDraft({ effectiveOn: appliedEffectiveOn, scope: appliedScope });
+  }, [appliedEffectiveOn, appliedScope]);
 
   const reset = (): void => {
     setDraft(DEFAULT_BOARD_FILTERS);
