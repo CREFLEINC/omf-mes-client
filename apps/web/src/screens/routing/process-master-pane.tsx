@@ -181,8 +181,8 @@ export const ProcessMasterPane = () => {
   });
 
   const [activationIntent, setActivationIntent] = useState<ActivationIntent | null>(null);
-  /** 마지막으로 보낸 바꿈 — 확인 창 없이 바로 바꾼 경우에도 알림 문구를 고르는 근거다. */
-  const sentIntent = useRef<ActivationIntent | null>(null);
+  /** 창 없이 바로 보낸 사용 중지 — 실패하면 오류를 보일 창을 한 번만 연다. 창을 닫은 뒤 다시 열면 안 된다. */
+  const immediateDeactivate = useRef(false);
   /** 쓰는 라우팅이 없는 공정의 사용 중지는 창 없이 바로 보낸다 — 그리기 도중에 보낼 수 없어 표시만 해 둔다. */
   const [deactivateNow, setDeactivateNow] = useState(false);
   const activationWrite = useMasterWrite<ActivationIntent, Process>({
@@ -209,13 +209,13 @@ export const ProcessMasterPane = () => {
     etagPath: selectedId === null ? null : processDetailPath(selectedId),
     invalidateKeys: [processKeys.all],
     knownFields: [],
-    onSuccess: () => {
-      const intent = sentIntent.current;
+    onSuccess: (saved) => {
+      immediateDeactivate.current = false;
       setActivationIntent(null);
+      /* 문구는 응답으로 고른다 — 바로 보낸 중지와 창에서 보낸 바꿈이 겹쳐도 각자 맞는 문구가 된다. */
       toast.show({
         variant: 'success',
-        description:
-          intent === 'deactivate' ? t.dialog.processDeactivated : t.dialog.processReactivated,
+        description: saved.isActive ? t.dialog.processReactivated : t.dialog.processDeactivated,
       });
     },
   });
@@ -275,26 +275,24 @@ export const ProcessMasterPane = () => {
     setPendingAction(null);
     if (pendingAction.kind === 'edit') setIsEditing(true);
     else if (detail.data.process.isActive === false) setActivationIntent('activate');
-    /* 쓰는 라우팅이 있으면 경고하고 확인을 받는다. 없으면 막을 까닭이 없어 바로 바꾼다. */
-    else if ((detail.data.routingUsage?.routingCount ?? 0) > 0) setActivationIntent('deactivate');
-    else setDeactivateNow(true);
+    /* 쓰는 라우팅이 없다고 서버가 알린 때만 창 없이 바로 바꾼다. 건수를 모르면 종전 확인 창을 띄운다. */
+    else if (detail.data.routingUsage?.routingCount === 0) setDeactivateNow(true);
+    else setActivationIntent('deactivate');
   }
   useEffect(() => {
     if (!deactivateNow) return;
     setDeactivateNow(false);
-    sentIntent.current = 'deactivate';
+    immediateDeactivate.current = true;
     activationWrite.write('deactivate');
   }, [deactivateNow, activationWrite]);
   /* 바로 바꾸다 실패하면 오류를 보일 자리가 없다 — 확인 창을 열어 오류 띠를 보인다. */
   useEffect(() => {
-    if (
-      activationWrite.error != null &&
-      activationIntent === null &&
-      sentIntent.current === 'deactivate'
-    ) {
-      setActivationIntent('deactivate');
-    }
-  }, [activationWrite.error, activationIntent]);
+    if (activationWrite.error == null || !immediateDeactivate.current) return;
+    immediateDeactivate.current = false;
+    setActivationIntent('deactivate');
+  }, [activationWrite.error]);
+  /* 바로 보낸 중지가 끝나기 전에 다른 줄을 누르면 두 바꿈이 겹친다 — 끝날 때까지 줄 단추를 잠근다. */
+  const rowActionsLocked = activationWrite.isSaving || pendingAction !== null || deactivateNow;
   const startRowAction = (id: number, kind: 'edit' | 'status') => {
     setIsEditing(false);
     if (kind === 'edit') {
@@ -358,6 +356,7 @@ export const ProcessMasterPane = () => {
             leadingIcon={
               <Icon name={process.isActive ? 'block' : 'restart_alt'} size={16} aria-hidden />
             }
+            disabled={rowActionsLocked}
             onClick={() => startRowAction(process.processId, 'status')}
           >
             {process.isActive ? messages.common.deactivate : t.actions.activateProcess}
@@ -366,6 +365,7 @@ export const ProcessMasterPane = () => {
             variant="outlined"
             size="sm"
             leadingIcon={<Icon name="edit" size={16} aria-hidden />}
+            disabled={rowActionsLocked}
             onClick={() => startRowAction(process.processId, 'edit')}
           >
             {t.actions.editProcess}
@@ -498,9 +498,7 @@ export const ProcessMasterPane = () => {
         banner={<SaveErrorBanner error={activationWrite.error} onReload={reloadDetail} />}
         onClose={() => setActivationIntent(null)}
         onConfirm={() => {
-          if (activationIntent === null) return;
-          sentIntent.current = activationIntent;
-          activationWrite.write(activationIntent);
+          if (activationIntent !== null) activationWrite.write(activationIntent);
         }}
       />
     </>

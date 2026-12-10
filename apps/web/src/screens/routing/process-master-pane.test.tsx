@@ -317,6 +317,51 @@ describe('RoutingScreen — 공정 관리 탭', () => {
     ).toBe('"7"');
   });
 
+  it('바로 보낸 사용 중지가 실패하면 오류 창을 한 번 열고, [취소]로 닫힌다', async () => {
+    const { recorded, user } = renderScreen([
+      {
+        match: (request) =>
+          request.method === 'GET' && new URL(request.url).pathname === '/mdm/processes/9001',
+        respond: () =>
+          jsonResponse(
+            { process, editability, routingUsage: { routingCount: 0, examples: [] } },
+            { headers: { ETag: '"7"' } },
+          ),
+      },
+      {
+        match: (request) =>
+          request.method === 'POST' &&
+          new URL(request.url).pathname === '/mdm/processes/9001:deactivate',
+        respond: () => jsonResponse({ message: '' }, { status: 500 }),
+      },
+    ]);
+    await user.click(await findRowButton('OP-INJ', '사용 중지'));
+
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: '취소' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(recorded.filter((request) => request.url.pathname.endsWith(':deactivate'))).toHaveLength(
+      1,
+    );
+  });
+
+  it('라우팅 건수를 받지 못하면 바로 보내지 않고 종전 확인 창을 띄운다', async () => {
+    const { recorded, user } = renderScreen([
+      {
+        match: (request) =>
+          request.method === 'GET' && new URL(request.url).pathname === '/mdm/processes/9001',
+        respond: () => jsonResponse({ process, editability }, { headers: { ETag: '"7"' } }),
+      },
+    ]);
+    await user.click(await findRowButton('OP-INJ', '사용 중지'));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('이 공정의 사용을 중지하시겠습니까?')).toBeInTheDocument();
+    expect(recorded.some((request) => request.url.pathname.endsWith(':deactivate'))).toBe(false);
+  });
+
   it('미사용 공정은 줄 끝 [재사용]으로 별도 activate 경로를 부른다', async () => {
     const { recorded, user } = renderScreen();
     await user.click(await findRowButton('OP-PNT', '재사용'));
