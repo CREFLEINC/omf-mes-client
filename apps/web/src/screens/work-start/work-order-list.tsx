@@ -47,7 +47,7 @@ export const WorkOrderChips = ({
 }: {
   workOrder: WorkOrder;
   isEquipmentUnassigned: boolean;
-  /** W/O 에 정한 교대. 없거나 모르면 `undefined` 이고 교대 칩을 두지 않는다. */
+  /** 카드에 보일 교대 — 정한 교대, 없으면 계획 시작 시각이 드는 교대(`shiftOf`). 모르면 `undefined` 이고 교대 칩을 두지 않는다. */
   shift?: Shift;
 }) => {
   const statusKey = statusKeyOf(workOrder);

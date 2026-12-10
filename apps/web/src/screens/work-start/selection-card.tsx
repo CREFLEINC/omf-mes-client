@@ -34,7 +34,7 @@ export interface SelectionCardProps {
   closeNotice?: string | null;
   /** 마감 안내 줄의 id — 주 동작 설명으로 이어 읽힌다. */
   closeNoticeId?: string;
-  /** W/O 에 정한 교대(omf-all-around#484). 없거나 모르면 `undefined`. */
+  /** 카드에 보일 교대(omf-all-around#484) — 정한 교대, 없으면 계획 시작 시각이 드는 교대(`shiftOf`). 모르면 `undefined`. */
   shift?: Shift;
 }
 
