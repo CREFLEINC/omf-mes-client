@@ -1,4 +1,4 @@
-import { Button, type SelectItems } from '@crefle/web-ui';
+import { Button, Checkbox, type SelectItems } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type JSX, useEffect, useId, useState } from 'react';
 
@@ -10,12 +10,26 @@ import {
   useFilterMore,
 } from '../../patterns/filter-more';
 import { Select } from '../../patterns/select';
-import { canFilterByJudgment } from './filter-initialization';
+import {
+  CONSUMPTION_MISMATCH_STATUS_FILTER,
+  NOT_FINALIZED_STATUS_FILTER,
+} from './final-close-model';
+import {
+  canFilterByJudgment,
+  canPickSettlement,
+  joinStatusFilter,
+  splitStatusFilter,
+  type WorkOrderCloseSettlementView,
+} from './filter-initialization';
 
 export interface WorkOrderCloseFilterValues {
   productionOrderId: string;
   plannedStartFrom: string;
   plannedStartTo: string;
+  /**
+   * 체크한 마감 상태 — 쉼표로 이은 상태 코드. 「조건 더보기」의 자재 정산 보기를 고르면 그 합성 값 하나다
+   * (`splitStatusFilter` · `joinStatusFilter`). 서버에 보내는 모양은 체크 박스로 바꾸기 전과 같다.
+   */
   statusCode: string;
   /** '' 이면 판정으로 거르지 않는다 */
   judgmentCode: string;
@@ -25,7 +39,8 @@ export interface WorkOrderCloseFilterBarProps {
   /** 「초기화」가 되돌리는 처음 값(상태 목록이 준비되면 「진행 또는 중단」). 이와 다를 때만 「초기화」가 보인다. */
   initialFilters: WorkOrderCloseFilterValues;
   productionOrderOptions: SelectItems;
-  statusOptions: SelectItems;
+  /** 마감 상태 체크 박스(진행 · 중단 · 마감 · 취소, 상태 코드 목록 차례). */
+  statusOptions: readonly { value: string; label: string }[];
   /** P/O 목록을 다 받지 못해(받는 중 · 실패 · 일부만) 고를 수 없다. */
   productionOrderDisabled: boolean;
   /** 마감 상태 목록을 쓸 수 없다 — 사유는 목록 자리의 알림이 말한다. */
@@ -41,7 +56,10 @@ const isJudgmentKey = (code: string): code is keyof typeof judgmentLabels =>
  * 마감 후보 조회 조건.
  *
  * **보이는 조건은 셋이다**(C-6) — P/O · 계획 시작일 · 마감 상태. 마감 상태는 조회에 꼭 있어야 해 늘 보인다.
- * 판정은 「조건 더보기」에 접고, 걸려 있으면 칩으로만 알린다. 「초기화」는 처음 값과 다를 때만 보인다.
+ * 판정 · 자재 정산은 「조건 더보기」에 접고, 걸려 있으면 칩으로만 알린다. 「초기화」는 처음 값과 다를 때만 보인다.
+ *
+ * 마감 상태는 체크 박스로 여럿 고른다(사용자 결정 2026-12-10). 판정은 마감 · 취소를 체크하지 않았을 때만, 자재 정산
+ * (정산 전 · 정산 대기)은 마감 하나만 체크했을 때만 고를 수 있다 — 서버가 그 밖의 짝을 받지 않거나 뜻이 겹친다.
  *
  * 계획 시작일은 시작 · 끝 두 칸이다(`patterns/date-range-fields`). 값과 요청 파라미터는 그대로 시작 · 끝 두 값이다.
  *
@@ -62,6 +80,7 @@ export const WorkOrderCloseFilterBar = ({
   const [draft, setDraft] = useState(appliedFilters);
   const productionOrderId = useId();
   const statusId = useId();
+  const settlementId = useId();
   const {
     productionOrderId: appliedProductionOrderId,
     plannedStartFrom,
@@ -82,6 +101,34 @@ export const WorkOrderCloseFilterBar = ({
     });
   }, [appliedProductionOrderId, plannedStartFrom, plannedStartTo, statusCode, judgmentCode]);
   const judgmentEnabled = canFilterByJudgment(draft.statusCode);
+  const { codes: checkedCodes, settlement } = splitStatusFilter(draft.statusCode);
+  const settlementEnabled = canPickSettlement(checkedCodes);
+  /** 체크 · 자재 정산이 바뀌면 상태 값을 다시 잇고, 고를 수 없게 된 판정은 비운다 — 보이지 않는 조건이 남지 않게. */
+  const updateStatus = (
+    next: (current: { codes: string[]; settlement: WorkOrderCloseSettlementView }) => {
+      codes: string[];
+      settlement: WorkOrderCloseSettlementView;
+    },
+  ): void =>
+    setDraft((current) => {
+      const picked = next(splitStatusFilter(current.statusCode));
+      const ordered = statusOptions
+        .map((option) => option.value)
+        .filter((code) => picked.codes.includes(code));
+      const statusCode = joinStatusFilter(ordered, picked.settlement);
+      return {
+        ...current,
+        statusCode,
+        judgmentCode: canFilterByJudgment(statusCode) ? current.judgmentCode : '',
+      };
+    });
+  const settlementLabel = (value: string): string =>
+    value === NOT_FINALIZED_STATUS_FILTER
+      ? t.notFinalized
+      : value === CONSUMPTION_MISMATCH_STATUS_FILTER
+        ? t.consumptionMismatch
+        : value;
+  const appliedSettlement = splitStatusFilter(statusCode).settlement;
 
   const statusLocked = statusDisabled || statusOptions.length === 0;
   const validationReasons: string[] = [];
@@ -101,8 +148,16 @@ export const WorkOrderCloseFilterBar = ({
   };
 
   const isChanged = hasChangedFilters(initialFilters, draft, appliedFilters);
-  /* 접힌 칸(판정)의 조건만 칩으로 — 보이는 칸의 값을 칩으로 겹쳐 적지 않는다. */
+  /* 접힌 칸(판정 · 자재 정산)의 조건만 칩으로 — 보이는 칸의 값을 칩으로 겹쳐 적지 않는다. */
   const hiddenChips = [
+    ...(appliedSettlement === ''
+      ? []
+      : [
+          {
+            key: 'settlement' as const,
+            label: t.chipSettlement(settlementLabel(appliedSettlement)),
+          },
+        ]),
     ...(judgmentCode === ''
       ? []
       : [
@@ -144,28 +199,37 @@ export const WorkOrderCloseFilterBar = ({
             setDraft((current) => ({ ...current, plannedStartFrom, plannedStartTo }))
           }
         />
-        <div className="field-cell wide-select">
+        <div
+          className="field-cell work-order-close-status-field"
+          role="group"
+          aria-labelledby={statusId}
+        >
           <span className="field-label">
-            <label htmlFor={statusId}>{t.status}</label>
+            <span id={statusId}>{t.status}</span>
             <span className="required-mark" aria-hidden="true">
               {' *'}
             </span>
           </span>
-          <Select
-            aria-required
-            disabled={statusLocked}
-            id={statusId}
-            options={statusOptions}
-            value={draft.statusCode === '' ? null : draft.statusCode}
-            onChange={(statusCode) =>
-              setDraft((current) => ({
-                ...current,
-                statusCode,
-                /* 판정으로 거를 수 없는 상태로 바꾸면 고른 판정을 남기지 않는다 — 보이지 않는 조건이 된다. */
-                judgmentCode: canFilterByJudgment(statusCode) ? current.judgmentCode : '',
-              }))
-            }
-          />
+          <div className="check-group check-group-row work-order-close-status-checks">
+            {statusOptions.map((option) => (
+              <Checkbox
+                key={option.value}
+                checked={checkedCodes.includes(option.value)}
+                disabled={statusLocked}
+                onChange={(event) => {
+                  const { checked } = event.target;
+                  updateStatus((current) => ({
+                    codes: checked
+                      ? [...current.codes, option.value]
+                      : current.codes.filter((code) => code !== option.value),
+                    settlement: current.settlement,
+                  }));
+                }}
+              >
+                {option.label}
+              </Checkbox>
+            ))}
+          </div>
         </div>
         <div className="field-cell field-cell-unlabeled filter-actions-end">
           <div className="filter-actions">
@@ -211,13 +275,44 @@ export const WorkOrderCloseFilterBar = ({
               onChange={(value) => setDraft((current) => ({ ...current, judgmentCode: value }))}
             />
           </div>
+          <div className="field-cell">
+            <label className="field-label" htmlFor={settlementId}>
+              {t.settlement}
+            </label>
+            <Select
+              disabled={!settlementEnabled}
+              id={settlementId}
+              options={[
+                { value: '', label: t.all },
+                { value: NOT_FINALIZED_STATUS_FILTER, label: t.notFinalized },
+                { value: CONSUMPTION_MISMATCH_STATUS_FILTER, label: t.consumptionMismatch },
+              ]}
+              value={settlementEnabled ? settlement : ''}
+              onChange={(value) =>
+                updateStatus((current) => ({
+                  codes: current.codes,
+                  settlement:
+                    value === NOT_FINALIZED_STATUS_FILTER ||
+                    value === CONSUMPTION_MISMATCH_STATUS_FILTER
+                      ? value
+                      : '',
+                }))
+              }
+            />
+          </div>
         </div>
       </div>
 
       <HiddenFilterChips
         open={more.isOpen}
         chips={hiddenChips}
-        onRemove={() => onSearch({ ...appliedFilters, judgmentCode: '' })}
+        onRemove={(key) =>
+          onSearch(
+            key === 'settlement'
+              ? { ...appliedFilters, statusCode: joinStatusFilter(['CLOSED'], '') }
+              : { ...appliedFilters, judgmentCode: '' },
+          )
+        }
       />
     </section>
   );

@@ -707,11 +707,25 @@ const makeApi = (): Api => {
 const withFinal = { ...SYNTHETIC_SESSION, permissions: ['W-02-05', 'W-02-05-FINAL'] };
 const withoutFinal = { ...SYNTHETIC_SESSION, permissions: ['W-02-05'] };
 
+/**
+ * 마감 하나만 체크하고 「조건 더보기」의 자재 정산 보기를 고른다(사용자 결정 2026-12-10 마감 상태 체크 박스) — 조회는
+ * 누르지 않는다.
+ */
+const pickSettlement = async (user: ReturnType<typeof userEvent.setup>, label: string) => {
+  const group = screen.getByRole('group', { name: t.filter.status });
+  const closed = within(group).getByRole('checkbox', { name: '마감' });
+  for (const box of within(group).getAllByRole('checkbox')) {
+    if ((box as HTMLInputElement).checked !== (box === closed)) await user.click(box);
+  }
+  await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
+  await user.click(screen.getByRole('combobox', { name: t.filter.settlement }));
+  await user.click(await screen.findByRole('option', { name: label }));
+};
+
 /** 「최종 마감 전」 보기로 조회하고 W/O 를 고른다. */
 const openNotFinalized = async (user: ReturnType<typeof userEvent.setup>) => {
   await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
-  await user.click(screen.getByRole('combobox', { name: t.filter.status }));
-  await user.click(await screen.findByRole('option', { name: f.chips.notFinalized }));
+  await pickSettlement(user, f.chips.notFinalized);
   await user.click(screen.getByRole('button', { name: t.filter.search }));
   await user.click(await screen.findByRole('button', { name: 'SYN-WO-801 선택' }));
   return screen.findByRole('region', { name: f.pane });
@@ -721,19 +735,16 @@ const render = (api: Api, session = withFinal) =>
   renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch, session });
 
 describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
-  it('017-US4-5 「최종 마감 전」 선택지는 「마감」 바로 아래, 조회는 CLOSED + finalized=false, 목록 제목·칩', async () => {
+  it('017-US4-5 「자재 정산 전」은 마감만 체크했을 때 「조건 더보기」의 자재 정산 칸, 조회는 CLOSED + finalized=false, 목록 제목·칩', async () => {
     const user = userEvent.setup();
     const api = makeApi();
     render(api);
     await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
-    await user.click(screen.getByRole('combobox', { name: t.filter.status }));
-    /* 선택지 글 앞에 고른 표시 아이콘 이름(check)이 붙는다 — 이름만 견준다. */
-    const options = (await screen.findAllByRole('option')).map((option) =>
-      (option.textContent ?? '').replace(/^check/, ''),
-    );
-    expect(options.indexOf(f.chips.notFinalized)).toBe(options.indexOf('마감') + 1);
-    expect(options.indexOf(t.filter.consumptionMismatch)).toBe(options.indexOf('마감') + 2);
-    await user.click(screen.getByRole('option', { name: f.chips.notFinalized }));
+    /* 처음(진행 체크)에는 자재 정산 칸을 고를 수 없다. */
+    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
+    expect(screen.getByRole('combobox', { name: t.filter.settlement })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: messages.common.filterMore.close }));
+    await pickSettlement(user, f.chips.notFinalized);
     await user.click(screen.getByRole('button', { name: t.filter.search }));
     await waitFor(() => {
       const last = api.urls.filter((url) => url.pathname === '/production/work-orders').at(-1);
@@ -823,9 +834,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(within(lots).queryByRole('columnheader', { name: f.lotColumns.input })).toBeNull();
     expect(within(pane).queryByRole('table', { name: f.toggle.expand('SYN-B') })).toBeNull();
     expect(within(pane).getByText(f.reconcileBlockers.mismatchTitle)).toBeVisible();
-    expect(
-      screen.getByText('수량을 맞추지 않으면 12-03 자동 정산에서 빠집니다.'),
-    ).toBeVisible();
+    expect(screen.getByText('수량을 맞추지 않으면 12-03 자동 정산에서 빠집니다.')).toBeVisible();
     expect(screen.getByRole('button', { name: f.action })).toBeDisabled();
     /* 접힌 품목을 펼친다. */
     await user.click(within(pane).getByRole('button', { name: f.toggle.expand('SYN-B') }));
@@ -1243,8 +1252,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     render(api, withoutFinal);
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
     await screen.findByRole('button', { name: t.confirm.confirm });
-    await user.click(screen.getByRole('combobox', { name: t.filter.status }));
-    await user.click(await screen.findByRole('option', { name: f.chips.notFinalized }));
+    await pickSettlement(user, f.chips.notFinalized);
     await user.click(screen.getByRole('button', { name: t.filter.search }));
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-801 선택' }));
     const pane = await screen.findByRole('region', { name: f.pane });
@@ -1303,7 +1311,9 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(row).not.toBeNull();
     expect(within(row as HTMLElement).getByText('—')).toBeVisible();
     expect(within(row as HTMLElement).getByText(f.judgements.UOM_UNCONVERTIBLE)).toBeVisible();
-    expect(within(pane).getByText(/품목 SYN-D의 BOM 단위를 재고 단위로 환산할 수 없습니다/)).toBeVisible();
+    expect(
+      within(pane).getByText(/품목 SYN-D의 BOM 단위를 재고 단위로 환산할 수 없습니다/),
+    ).toBeVisible();
   });
 
   it('US5-3·US2-6 「최종 마감 대기 · 소모 불일치」 보기 — consumptionMismatch=true 로 묻고 줄마다 까닭 칩(반제품 투입 부족 포함)', async () => {
@@ -1311,8 +1321,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     const api = makeApi();
     render(api);
     await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
-    await user.click(screen.getByRole('combobox', { name: t.filter.status }));
-    await user.click(await screen.findByRole('option', { name: t.filter.consumptionMismatch }));
+    await pickSettlement(user, t.filter.consumptionMismatch);
     await user.click(screen.getByRole('button', { name: t.filter.search }));
     await waitFor(() => {
       const last = api.urls.filter((url) => url.pathname === '/production/work-orders').at(-1);

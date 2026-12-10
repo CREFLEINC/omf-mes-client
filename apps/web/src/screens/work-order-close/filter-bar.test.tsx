@@ -1,6 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 import type { SelectItems } from '@crefle/web-ui';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -19,7 +19,7 @@ const productionOrderOptions: SelectItems = [
   { value: 'plan-b', label: 'Synthetic plan B' },
   { value: 'plan-a', label: 'Synthetic plan A' },
 ];
-const statusOptions: SelectItems = [
+const statusOptions: readonly { value: string; label: string }[] = [
   { value: 'READY', label: 'Ready' },
   { value: 'HOLD', label: 'Hold' },
 ];
@@ -53,13 +53,14 @@ describe('WorkOrderCloseFilterBar', () => {
       plannedStartTo: '계획 시작일(까지)',
       status: '마감 상태',
       judgment: '판정',
-      closableStatuses: '진행 또는 중단',
+      settlement: '자재 정산',
       notFinalized: '자재 정산 전',
       consumptionMismatch: '정산 대기 (소모 불일치)',
       all: '전체',
       search: '조회',
       reset: '초기화',
       chipJudgment: expect.any(Function),
+      chipSettlement: expect.any(Function),
       statusRequired: '마감 상태를 선택해 주세요.',
       dateRange: '계획 시작일은 종료일보다 늦을 수 없습니다.',
       statusLookupLoading: '마감 상태 목록을 불러오는 중입니다.',
@@ -127,15 +128,14 @@ describe('WorkOrderCloseFilterBar', () => {
       '2026-08-20',
       '2026-08-21',
     );
-    await user.click(screen.getByRole('combobox', { name: t.status }));
-    await user.click(screen.getByRole('option', { name: 'Hold' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Hold' }));
     rerender(<WorkOrderCloseFilterBar {...props} appliedFilters={{ ...initial }} />);
     expect(screen.getByRole('combobox', { name: t.productionOrder })).toHaveTextContent(
       'Synthetic plan B',
     );
     expect(screen.getByLabelText(t.plannedStartFrom)).toHaveTextContent('2026-08-20');
     expect(screen.getByLabelText(t.plannedStartTo)).toHaveTextContent('2026-08-21');
-    expect(screen.getByRole('combobox', { name: t.status })).toHaveTextContent('Hold');
+    expect(screen.getByRole('checkbox', { name: 'Hold' })).toBeChecked();
     const next = { ...initial, plannedStartTo: '2026-08-31' };
     rerender(<WorkOrderCloseFilterBar {...props} appliedFilters={next} />);
     expect(screen.getByRole('combobox', { name: t.productionOrder })).toHaveTextContent(
@@ -143,10 +143,11 @@ describe('WorkOrderCloseFilterBar', () => {
     );
     expect(screen.getByLabelText(t.plannedStartFrom)).toHaveTextContent('2026-08-10');
     expect(screen.getByLabelText(t.plannedStartTo)).toHaveTextContent('2026-08-31');
-    expect(screen.getByRole('combobox', { name: t.status })).toHaveTextContent('Ready');
+    expect(screen.getByRole('checkbox', { name: 'Ready' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Hold' })).not.toBeChecked();
   });
 
-  it('puts all before caller P/O options but never adds it to status', async () => {
+  it('puts all before caller P/O options; status is one checkbox per caller option', async () => {
     const user = userEvent.setup();
     renderBar();
     await user.click(screen.getByRole('combobox', { name: t.productionOrder }));
@@ -155,23 +156,33 @@ describe('WorkOrderCloseFilterBar', () => {
     expect(productionOrders[0]).toHaveAccessibleName(t.all);
     expect(productionOrders[1]).toHaveAccessibleName('Synthetic plan B');
     expect(productionOrders[2]).toHaveAccessibleName('Synthetic plan A');
-    await user.click(screen.getByRole('combobox', { name: t.status }));
-    const statuses = screen.getAllByRole('option');
+    await user.keyboard('{Escape}');
+    /* 마감 상태는 체크 박스(사용자 결정 2026-12-10) — 「전체」 없이 부르는 쪽 차례 그대로. */
+    const statuses = within(screen.getByRole('group', { name: t.status })).getAllByRole('checkbox');
     expect(statuses).toHaveLength(2);
     expect(statuses[0]).toHaveAccessibleName('Ready');
     expect(statuses[1]).toHaveAccessibleName('Hold');
   });
 
   /* 칸 아래 안내문은 두지 않는다(사용자 지시 2026-11-29) — 고를 수 없는 칸은 잠그기만 한다. */
-  it.each([
-    ['productionOrder', { productionOrderDisabled: true }],
-    ['status', { statusDisabled: true }],
-    ['status', { statusOptions: [] as SelectItems }],
-  ] as const)('disables unavailable %s choices without a note under the field', (field, props) => {
-    const { container } = renderBar(props);
-    const select = screen.getByRole('combobox', { name: t[field] });
+  it('disables unavailable productionOrder choices without a note under the field', () => {
+    const { container } = renderBar({ productionOrderDisabled: true });
+    const select = screen.getByRole('combobox', { name: t.productionOrder });
     expect(select).toBeDisabled();
     expect(select).not.toHaveAccessibleDescription();
+    expect(container.querySelector('.field-note')).toBeNull();
+  });
+
+  it.each([
+    [{ statusDisabled: true }, 2],
+    [{ statusOptions: [] }, 0],
+  ] as const)('locks unavailable status checkboxes without a note (%o)', (props, count) => {
+    const { container } = renderBar(props);
+    const group = screen.getByRole('group', { name: t.status });
+    const boxes = within(group).queryAllByRole('checkbox');
+    expect(boxes).toHaveLength(count);
+    for (const box of boxes) expect(box).toBeDisabled();
+    expect(group).not.toHaveAccessibleDescription();
     expect(container.querySelector('.field-note')).toBeNull();
   });
 
@@ -230,11 +241,13 @@ describe('WorkOrderCloseFilterBar', () => {
     expect(screen.getByRole('combobox', { name: t.productionOrder })).toBeVisible();
     expect(screen.getByLabelText(t.plannedStartFrom)).toBeVisible();
     expect(screen.getByLabelText(t.plannedStartTo)).toBeVisible();
-    expect(screen.getByRole('combobox', { name: t.status })).toBeVisible();
+    expect(screen.getByRole('group', { name: t.status })).toBeVisible();
+    expect(screen.queryByRole('combobox', { name: t.settlement })).not.toBeInTheDocument();
 
     await user.click(more);
 
     expect(screen.getByRole('combobox', { name: t.judgment })).toBeVisible();
+    expect(screen.getByRole('combobox', { name: t.settlement })).toBeVisible();
     expect(screen.getByRole('button', { name: messages.common.filterMore.close })).toHaveAttribute(
       'aria-expanded',
       'true',
@@ -266,7 +279,7 @@ describe('WorkOrderCloseFilterBar', () => {
     expect(screen.queryByText(t.chipJudgment('미달'))).not.toBeInTheDocument();
   });
 
-  it('판정을 골라 조회에 싣고, 마감 상태를 고르면 판정 칸을 막고 까닭을 말한다', async () => {
+  it('판정을 골라 조회에 싣고, 마감을 체크하면 판정 칸을 막고 판정을 비운다', async () => {
     const user = userEvent.setup();
     const { onSearch } = renderBar({
       statusOptions: [...statusOptions, { value: 'CLOSED', label: 'Closed' }],
@@ -278,14 +291,54 @@ describe('WorkOrderCloseFilterBar', () => {
     await user.click(screen.getByRole('button', { name: t.search }));
     expect(onSearch).toHaveBeenLastCalledWith(expect.objectContaining({ judgmentCode: 'UNDER' }));
 
-    await user.click(screen.getByRole('combobox', { name: t.status }));
-    await user.click(screen.getByRole('option', { name: 'Closed' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Closed' }));
     const judgment = screen.getByRole('combobox', { name: t.judgment });
     expect(judgment).toBeDisabled();
     expect(judgment).not.toHaveAccessibleDescription();
     await user.click(screen.getByRole('button', { name: t.search }));
     expect(onSearch).toHaveBeenLastCalledWith(
-      expect.objectContaining({ statusCode: 'CLOSED', judgmentCode: '' }),
+      expect.objectContaining({ statusCode: 'READY,CLOSED', judgmentCode: '' }),
+    );
+  });
+
+  it('자재 정산은 마감 하나만 체크했을 때 고르고, 다른 상태를 체크하면 풀린다 · 칩 ×는 마감만 남긴다', async () => {
+    const user = userEvent.setup();
+    const options = [...statusOptions, { value: 'CLOSED', label: 'Closed' }];
+    const { onSearch, unmount } = renderBar({ statusOptions: options });
+    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
+    const settlement = screen.getByRole('combobox', { name: t.settlement });
+    expect(settlement).toBeDisabled();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Ready' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Closed' }));
+    expect(settlement).toBeEnabled();
+    await user.click(settlement);
+    await user.click(screen.getByRole('option', { name: t.notFinalized }));
+    await user.click(screen.getByRole('button', { name: t.search }));
+    expect(onSearch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ statusCode: 'CLOSED:NOT_FINALIZED' }),
+    );
+
+    /* 다른 상태를 더 체크하면 자재 정산은 풀리고 칸이 막힌다. */
+    await user.click(screen.getByRole('checkbox', { name: 'Hold' }));
+    expect(settlement).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: t.search }));
+    expect(onSearch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ statusCode: 'HOLD,CLOSED' }),
+    );
+    unmount();
+
+    /* 걸린 자재 정산은 접힌 칸이라 칩 — ×는 마감 체크만 남긴다. */
+    const second = renderBar({
+      statusOptions: options,
+      appliedFilters: { ...applied, statusCode: 'CLOSED:CONSUMPTION_MISMATCH' },
+    });
+    expect(screen.getByRole('checkbox', { name: 'Closed' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Ready' })).not.toBeChecked();
+    const chip = t.chipSettlement(t.consumptionMismatch);
+    await user.click(screen.getByRole('button', { name: messages.common.filterMore.remove(chip) }));
+    expect(second.onSearch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ statusCode: 'CLOSED' }),
     );
   });
 });

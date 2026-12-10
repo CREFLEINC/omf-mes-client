@@ -2,6 +2,7 @@ import { messages } from '@omf-mes/i18n';
 
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import type { WorkOrderCloseCandidateRow } from './candidate-list-pane';
+import { CLOSABLE_WORK_ORDER_STATUSES } from './close-readiness';
 import {
   describeWorkOrderCloseItemReference,
   resolveWorkOrderCloseUomReference,
@@ -264,7 +265,10 @@ export const toWorkOrderCloseCandidateRows = (
         candidate.progress === null
           ? listText.values.unknown
           : achievementLabel(candidate.progress.achievementRate),
-      judgmentCode: candidate.progress?.completionJudgmentCode ?? null,
+      /* 일괄 마감 체크는 마감할 수 있는 줄만 — 마감 · 취소 줄이 섞인 목록에서도 체크되지 않게(사용자 결정 2026-12-10). */
+      judgmentCode: CLOSABLE_WORK_ORDER_STATUSES.includes(candidate.statusCode)
+        ? (candidate.progress?.completionJudgmentCode ?? null)
+        : null,
       judgmentLabel:
         candidate.progress === null
           ? listText.values.unknown

@@ -18,7 +18,6 @@ export const traceTree = {
     /** 날짜 칸이 빌 때 — 스캔 목록에는 투입 전 LOT 도 들어온다. */
     noDate: '투입 전',
     conditionDate: '입하일',
-    conditionFoot: '입하일 최근 순으로 100개씩 불러옵니다. 아직 투입되지 않은 LOT 도 나옵니다.',
     conditionEmptyHint: '공급사나 입하일을 바꿔 보세요.',
     pickHint:
       '선택한 자재가 어떤 제품이 되어 어느 고객에게 출하되었는지 보여 줍니다.',
@@ -45,7 +44,6 @@ export const traceTree = {
     /** 날짜 칸이 빌 때 — 출하일도 제품 창고 입고일도 없는 LOT. */
     noDate: '출하 전',
     conditionDate: '출하일',
-    conditionFoot: '출하 완료분의 배분 제품 LOT 을 출하일 최근 순으로 100개씩 보입니다.',
     conditionEmptyHint: '고객이나 출하일을 바꿔 보세요.',
     pickHint:
       '선택한 제품이 어떤 자재로 만들어졌는지 보여 줍니다.',

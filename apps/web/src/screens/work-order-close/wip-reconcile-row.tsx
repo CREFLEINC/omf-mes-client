@@ -75,10 +75,10 @@ export const WipReconcileTable = ({
             </tr>
           </thead>
           <tbody>
-            <tr>
+            <tr data-parity="odd">
               <td>
                 <span className="work-order-final-close-item">
-                  <b>{wip.itemCode}</b>
+                  <span>{wip.itemCode}</span>
                   <span className="field-note">
                     {w.sourceDetail(wip.itemName, wipOperationText(wip), wip.uomCode)}
                   </span>
@@ -88,7 +88,7 @@ export const WipReconcileTable = ({
                 {formatQtyNumber(wip.producedQty)}
               </td>
               <td className="is-number" data-align="end">
-                <b>{formatQtyNumber(wip.wipInputQty)}</b>
+                {formatQtyNumber(wip.wipInputQty)}
               </td>
               <td className="is-number" data-align="end">
                 {diff === null ? (

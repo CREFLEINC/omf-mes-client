@@ -5232,6 +5232,14 @@ dialog.routing-history-dialog {
   row-gap: var(--space-3);
 }
 
+/* 마감 상태 체크 박스(사용자 결정 2026-12-10) — 옆 칸 입력 상자와 같은 높이 가운데에 한 줄로 둔다. */
+.work-order-close-status-checks {
+  min-height: var(--control-height-md);
+  flex-wrap: nowrap;
+  gap: var(--space-3);
+  white-space: nowrap;
+}
+
 /* 「조건 더보기」에 접힌 칸에 걸린 조건 칩 — 구획 사이 간격(grid gap)만 둔다(C-6). */
 .work-order-close-filter-pane > .filter-more-chips {
   margin: 0;
@@ -5390,10 +5398,21 @@ dialog.routing-history-dialog {
   vertical-align: middle;
 }
 
+/* 머리 줄은 마감된 작업지시 목록(DS 표)과 같은 바탕 · 글꼴(사용자 지시 2026-12-10). */
 .work-order-final-close-table th,
 .work-order-final-close-lots th {
+  background: var(--surface-container);
   color: var(--on-surface-variant);
-  font-weight: 600;
+  font: var(--type-label-lg);
+}
+
+/* 줄무늬 · 마우스 올림도 DS 표와 같게 — 펼침 줄이 끼어 짝수 줄은 nth-child 대신 `data-parity` 로 짚는다. */
+.work-order-final-close-table tbody tr[data-parity='even'] > td {
+  background: var(--surface-container-low);
+}
+
+.work-order-final-close-table tbody tr:not(.work-order-final-close-sub):hover > td {
+  background: var(--surface-container-high);
 }
 
 .work-order-final-close-table .is-number,
@@ -5446,6 +5465,13 @@ dialog.routing-history-dialog {
 .work-order-close-adjust-records-title {
   margin: 0;
   font: var(--type-title-sm);
+}
+
+/* 조정 기록 제목 줄 — 목록 제목 줄처럼 「제목 n건」 한 줄(사용자 지시 2026-12-10). */
+.work-order-close-adjust-records-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .work-order-close-adjust-records tr.is-cancelled > td {
@@ -47391,10 +47417,6 @@ button.locked-field-icon {
 .trace-tree-list-more {
   display: flex;
   justify-content: center;
-  margin-top: var(--space-2);
-}
-
-.trace-tree-list-foot {
   margin-top: var(--space-2);
 }
 
