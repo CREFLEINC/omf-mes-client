@@ -71,8 +71,11 @@ export const materialReturn = {
    */
   reason: {
     NOT_RETURNABLE: '반납할 수 있는 자재 LOT 이 아닙니다 — 이 LOT 은 W/O 로 출고된 적이 없습니다.',
-    NOTHING_TO_RETURN: '반납할 양이 남지 않았습니다 — 이 LOT 은 출고된 양을 모두 반납했습니다.',
-    overReturnable: (qty: string) => `출고된 양보다 많이 반납할 수 없습니다 (반납 가능 ${qty})`,
+    /* 실적으로 다 쓴 LOT 도 이 코드로 온다(서버 #1361 · 2026-12-10). */
+    NOTHING_TO_RETURN:
+      '반납할 양이 남지 않았습니다. 이 LOT 은 이미 다 반납했거나 생산 실적으로 다 썼습니다.',
+    /* 출고된 양을 넘을 때와 실적으로 쓴 양을 빼고 남은 양을 넘을 때 모두 이 문구다(서버 #1361). */
+    overReturnable: (qty: string) => `반납 가능 양을 넘어 반납할 수 없습니다 (반납 가능 ${qty})`,
     WORK_ORDER_MISMATCH:
       '고른 W/O 가 이 LOT 의 가장 최근 출고 W/O 가 아닙니다. 다시 찾아 고르세요.',
     lotMissing: '없는 LOT 입니다. 라벨을 확인하세요.',
@@ -115,7 +118,9 @@ export const materialReturn = {
     loadFailed: '목록을 불러오지 못했습니다. 연결을 확인하고 다시 여세요.',
     emptyWorkOrders: '반납할 양이 남은 W/O 가 없습니다.',
     emptySearch: (query: string) => `「${query}」 이 들어간 W/O 가 없습니다.`,
-    emptyLots: '이 W/O 로 나간 자재 중 반납할 양이 남은 LOT 이 없습니다.',
+    /* 실적으로 다 쓴 LOT 은 목록에서 빠져, W/O 목록에 있던 W/O 를 골라도 비어 있을 수 있다(서버 #1361). */
+    emptyLots:
+      '반납할 양이 남은 LOT 이 없습니다. 이 W/O 의 자재는 생산 실적으로 다 썼거나 이미 반납했습니다.',
     next: '다음',
   },
 
@@ -148,6 +153,8 @@ export const materialReturn = {
     lotCard: 'LOT',
     returnable: '반납 가능',
     returnableOf: (qty: string) => `반납 가능 ${qty}`,
+    /** 수량 칸 밑 안내 — 생산 실적으로 쓴 양을 뺀 남은 양. 칸은 채우지 않는다(사용자 결정 2026-12-10). */
+    leftOf: (qty: string) => `남은 양 ${qty}`,
     qty: '반납 수량',
     next: '다음',
     location: '놓을 위치 스캔',
