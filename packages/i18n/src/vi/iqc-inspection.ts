@@ -144,6 +144,11 @@ export const iqcInspection: Translated<typeof ko.iqcInspection> = {
     save: 'Lưu tạm',
     saving: 'Đang lưu',
     saved: 'Đã lưu.',
+    draftSaved: 'Đã lưu tạm.',
+    draftBlocked: {
+      inspectedAt: 'Hãy nhập thời gian kiểm tra.',
+      inspectedQty: 'Hãy nhập số lượng kiểm tra là số nguyên từ 1 trở lên.',
+    },
     saveBlockedByInvalid: 'Hãy sửa các ô số lượng rồi mới lưu được.',
 
     judgment: 'Đánh giá cuối cùng',

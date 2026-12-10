@@ -99,8 +99,7 @@ export const ResultDrawer = ({
   latest.current = { matched, reason };
   const matchDirty =
     matched.length !== base.match.length || matched.some((id) => !base.match.includes(id));
-  const drawerDirty = matchDirty || reason !== base.reason;
-  const dirty = formDirty || drawerDirty;
+  const dirty = formDirty || matchDirty || reason !== base.reason;
 
   /* 가운데 창이라 닫힘 움직임(오른쪽으로 밀려 나가기)은 두지 않는다 — 닫히면 곧바로 LOT 스캔 칸으로 커서가 간다. */
   const requestClose = () => {
@@ -198,7 +197,6 @@ export const ResultDrawer = ({
                 ready: matched.length > 0 && (!needsReason || reason !== null),
                 /* 덮지 않는 결과에도 고쳐 둔 사유는 그대로 싣는다(서버가 「무시하지 않고 저장」). */
                 reinspectionReasonCode: reason,
-                dirty: drawerDirty,
                 onCancel: requestClose,
                 onSaved,
                 onDraftSaved: (inspectionResultId) => {

@@ -143,7 +143,8 @@ export const iqcInspection = {
     },
     level: {
       unset: '미지정',
-      saveFailed: '검사 수준을 지정하지 못했습니다. 검사 기준 관리에서 이 품목의 IQC 기준을 열고 「기본 정보 수정」으로 지정해 주세요.',
+      saveFailed:
+        '검사 수준을 지정하지 못했습니다. 검사 기준 관리에서 이 품목의 IQC 기준을 열고 「기본 정보 수정」으로 지정해 주세요.',
       loadFailed: '불러오지 못함',
       set: '지정',
     },
@@ -239,6 +240,13 @@ export const iqcInspection = {
     save: '임시 저장',
     saving: '저장 중',
     saved: '저장했습니다.',
+    /** IQC 결과 입력 창 · 본문 양식 [임시 저장]이 끝났을 때 알림(사용자 지시 2026-12-11). 창은 닫히지 않는다. */
+    draftSaved: '임시 저장했습니다.',
+    /** [임시 저장]은 늘 눌린다 — 서버가 받지 않는 값이면 저장하지 않고 이 까닭을 알림으로 보인다(사용자 지시 2026-12-11). */
+    draftBlocked: {
+      inspectedAt: '검사일시를 입력하세요.',
+      inspectedQty: '검사 수량을 1 이상 정수로 입력하세요.',
+    },
     /**
      * 수량이 아닌 값이 남아 있어 저장할 수 없다. **막는 것은 이 경우뿐이다** — 보낼 수
      * 없는 값이라서지, 합계가 안 맞아서가 아니다.
@@ -474,8 +482,7 @@ export const iqcInspection = {
      * 않는다. 화면은 **알리기만** 한다.
      */
     calibrationWarningTitle: '교정이 만료된 계측기로 잰 값이 있습니다',
-    calibrationWarning:
-      '측정값을 다시 확인하세요. 계측기 교정은 설비 담당자에게 문의하세요.',
+    calibrationWarning: '측정값을 다시 확인하세요. 계측기 교정은 설비 담당자에게 문의하세요.',
     calibrationExpired: '교정 만료',
     /** 검사 중 측정 입력(#247) — 칸의 접근 이름 · 빈 선택 칸 글 · 수치 칸 오류. */
     valueLabel: (itemName: string, sampleNo: number): string =>

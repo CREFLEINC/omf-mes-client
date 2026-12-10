@@ -20,6 +20,7 @@ import {
   Tabs,
   TextArea,
   TextField,
+  useToast,
 } from '@crefle/web-ui';
 import {
   isInboundLotInspection,
@@ -752,8 +753,6 @@ export interface InspectionFormDrawer {
   ready: boolean;
   /** 재검 사유 — 필요할 때만 싣는다(`null` 이면 싣지 않는다). */
   reinspectionReasonCode: string | null;
-  /** 드로어 칸(LOT 매칭 · 재검 사유)을 마지막 저장 뒤에 고쳤는가 — 양식 칸과 함께 [임시 저장]을 켠다. */
-  dirty: boolean;
   onCancel: () => void;
   onSaved: () => void;
   /**
@@ -974,6 +973,11 @@ const InspectionForm = (props: FormProps) => {
   const [savingToConfirm, setSavingToConfirm] = useState(false);
   /* 결과 입력 창에서 [임시 저장]으로 저장했는가 — 저장이 끝나도 창을 닫지 않고 「고친 것」만 비운다. */
   const draftInDrawer = useRef(false);
+  const toast = useToast();
+  /* 임시 저장이 끝나면 알린다 — 창 · 양식이 그대로라 저장된 줄 모른다(사용자 지시 2026-12-11). */
+  const notifyDraftSaved = (): void => {
+    toast.show({ variant: 'success', description: tResult.draftSaved });
+  };
   const submit = useSubmitInspection((result) => {
     if (props.drawer != null) {
       if (draftInDrawer.current) {
@@ -981,6 +985,7 @@ const InspectionForm = (props: FormProps) => {
         setBaseline(latestForm.current);
         setDefectBaseline(latestDefectRows.current);
         props.drawer.onDraftSaved(result.inspectionResultId);
+        notifyDraftSaved();
         return;
       }
       if (confirmAfterSave.current && props.drawer.onSavedAndConfirm !== undefined) {
@@ -998,6 +1003,7 @@ const InspectionForm = (props: FormProps) => {
     setDefectBaseline(latestDefectRows.current);
     /* 드로어는 위에서 닫혔다 — 여기는 LOT 매칭이 없는 화면 양식이다. */
     dispatch({ type: 'reset', form: { form: latestForm.current, lots: [] } });
+    notifyDraftSaved();
   });
 
   const input = judgmentInputOf(form);
@@ -1120,22 +1126,34 @@ const InspectionForm = (props: FormProps) => {
     submit.write(variablesOf(overall, inspectedQty));
   };
   /*
-   * 임시 저장(#247 · 사용자 지시 2026-11-10) — 판정을 확정하지 않고 지금 입력을 회차에 남긴다. 고친 것이 있고 검사자 · 검사 수량 ·
-   * 검사일시가 있으면 된다(판정은 아직 없어도 된다). 저장했다는 안내는 두지 않는다.
+   * 임시 저장(#247 · 사용자 지시 2026-11-10) — 판정을 확정하지 않고 지금 입력을 회차에 남긴다. 판정은 아직 없어도 된다.
+   * 단추는 저장 중이 아니면 늘 눌린다(사용자 지시 2026-12-11 — 종전 「고친 것이 있을 때만」을 걷었다). 서버가 받지 않는 값이면
+   * 보내지 않고 그 까닭을 알림으로 보인다 — 검사자 · 검사일시 · 검사 수량 · 4M 비고 · 수동 판정 · AQL 불량 수, 결과 입력 창은
+   * 자재 관리 LOT 매칭 1개 이상(서버 MATCHED_LOT_REQUIRED)과 앞 결과를 덮을 때 재검 사유까지. 저장이 끝나면 「임시 저장했습니다」.
    */
-  /* 고친 것이 있을 때만 켠다(#247 · 사용자 지시 2026-11-10). */
-  const draftBlocked =
-    !dirty ||
-    props.inspector === null ||
-    inspectedQty === null ||
-    inspectedQty <= 0 ||
-    form.inspectedAt === '' ||
-    fourMBlocked ||
-    manualUnjudged.length > 0 ||
-    defectsMissing ||
-    submit.isSaving;
+  const draftBlockOf = (): string | null => {
+    if (props.inspector === null) return t.dialog.workerMissing;
+    if (form.inspectedAt === '') return tResult.draftBlocked.inspectedAt;
+    if (inspectedQty === null || inspectedQty <= 0) return tResult.draftBlocked.inspectedQty;
+    if (fourMBlocked) return tResult.fourMChange.blocked;
+    if (manualUnjudged.length > 0) return messages.iqcInspection.measurements.blockedIncomplete;
+    if (defectsMissing) return t.visual.defectsRequired;
+    if (props.drawer != null && !props.drawer.ready)
+      return props.drawer.matchedLotIds.length === 0
+        ? messages.iqcInboundLot.drawer.matchRequired
+        : messages.iqcInboundLot.drawer.reasonRequired;
+    return null;
+  };
+  /* 막히면 저장하지 않고 까닭을 알린다 — 결과 입력 창은 LOT 매칭 · 재검 사유 칸에도 오류를 띄운다. */
+  const draftAllowed = (): boolean => {
+    const blockedBy = draftBlockOf();
+    if (blockedBy === null) return true;
+    props.drawer?.validate();
+    toast.show({ variant: 'warning', description: blockedBy });
+    return false;
+  };
   const onSaveDraft = () => {
-    if (draftBlocked || inspectedQty === null) return;
+    if (submit.isSaving || !draftAllowed() || inspectedQty === null) return;
     setSavingDraft(true);
     submit.write({ ...variablesOf(overall ?? '', inspectedQty), draftOnly: true });
   };
@@ -1173,24 +1191,11 @@ const InspectionForm = (props: FormProps) => {
     });
   };
   /*
-   * 결과 입력 창의 [임시 저장](사용자 지시 2026-12-11 「무조건 있어야 함」) — 판정 없이도 지금 입력을 결과로 남기고 창은 그대로 둔다.
-   * 단추는 늘 보이고, 고친 것이 있을 때만 켠다(#247). 서버가 받는 최소 조건만 본다 — 자재 관리 LOT 매칭 1개 이상(서버
-   * MATCHED_LOT_REQUIRED) · 검사일시 · 검사 수량 · 검사자, 판정을 골라 앞 결과를 덮으면 재검 사유. 판정이 빈 결과는 판정 확정이
-   * 막는다(서버 R-12) — 나중에 열어 마저 채운다.
+   * 결과 입력 창의 [임시 저장](사용자 지시 2026-12-11 「무조건 있어야 함」 · 「늘 눌리게」) — 판정 없이도 지금 입력을 결과로 남기고
+   * 창은 그대로 둔다. 막는 까닭은 `draftBlockOf`. 판정이 빈 결과는 판정 확정이 막는다(서버 R-12) — 나중에 열어 마저 채운다.
    */
-  const drawerDraftBlocked =
-    submit.isSaving ||
-    !(dirty || props.drawer?.dirty === true) ||
-    props.inspector === null ||
-    inspectedQty === null ||
-    inspectedQty <= 0 ||
-    form.inspectedAt === '' ||
-    fourMBlocked ||
-    manualUnjudged.length > 0 ||
-    defectsMissing ||
-    props.drawer?.ready === false;
   const onSaveDraftInDrawer = () => {
-    if (drawerDraftBlocked || inspectedQty === null || props.drawer == null) return;
+    if (submit.isSaving || props.drawer == null || !draftAllowed() || inspectedQty === null) return;
     if (!props.drawer.validate()) return;
     draftInDrawer.current = true;
     confirmAfterSave.current = false;
@@ -1696,12 +1701,12 @@ const InspectionForm = (props: FormProps) => {
           <Button variant="outlined" disabled={submit.isSaving} onClick={props.drawer.onCancel}>
             {messages.iqcInboundLot.drawer.cancel}
           </Button>
-          {/* [임시 저장]은 늘 둔다(사용자 지시 2026-12-11) — 판정 전이라도 입력을 남기고 창은 그대로. */}
+          {/* [임시 저장]은 늘 두고 늘 눌린다(사용자 지시 2026-12-11) — 판정 전이라도 입력을 남기고 창은 그대로. */}
           <Button
             variant="outlined"
             className="iqc-result-draft"
             loading={submit.isSaving && savingDraft}
-            disabled={drawerDraftBlocked}
+            disabled={submit.isSaving}
             onClick={onSaveDraftInDrawer}
           >
             {tResult.save}
@@ -2002,7 +2007,7 @@ const InspectionForm = (props: FormProps) => {
         <Button
           variant="outlined"
           loading={submit.isSaving && savingDraft}
-          disabled={draftBlocked}
+          disabled={submit.isSaving}
           onClick={onSaveDraft}
         >
           {tResult.save}
