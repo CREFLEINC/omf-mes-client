@@ -408,6 +408,18 @@ export interface ProcessLookupResult {
 const EMPTY_ENTRIES: LookupEntry[] = [];
 
 /**
+ * 라우팅 화면에서 공정을 부르는 이름 — 「공정명 (공정코드)」. 이름이 같은 공정을 코드로 가른다.
+ * 공정 코드가 비어 있으면 괄호 없이 이름만 둔다.
+ */
+export const processDisplayName = (process: {
+  processName: string;
+  processCode?: string | null;
+}): string => {
+  const code = process.processCode?.trim() ?? '';
+  return code === '' ? process.processName : `${process.processName} (${code})`;
+};
+
+/**
  * 공정 선택 목록. `includeInactive=true`로 한 번 받아 두고 화면이 표시 규칙을 정한다 —
  * 기본 조회는 사용 중인 것만 내려주므로, 미사용 공정을 참조하는 라인을 열면 이름이 비어 보인다.
  */
@@ -428,7 +440,7 @@ export const useProcessOptions = (): ProcessLookupResult => {
     entries:
       data?.items.map((process) => ({
         value: String(process.processId),
-        label: process.processName,
+        label: processDisplayName(process),
         isActive: process.isActive,
       })) ?? EMPTY_ENTRIES,
     truncated: data !== undefined && isTruncated(data.page, data.items.length),

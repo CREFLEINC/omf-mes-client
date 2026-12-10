@@ -784,7 +784,7 @@ describe('RoutingScreen — 공정 라인 조회·표시', () => {
     expect(within(operations).queryByText('20')).not.toBeInTheDocument();
   });
 
-  it('공정 id를 선택 목록의 이름으로 옮겨 보인다', async () => {
+  it('공정 id를 「공정명 (공정코드)」로 옮겨 보인다', async () => {
     renderScreen(
       [
         itemListRoute(),
@@ -797,8 +797,8 @@ describe('RoutingScreen — 공정 라인 조회·표시', () => {
     );
 
     const operations = await screen.findByRole('region', { name: '공정 라인' });
-    expect(await within(operations).findByText('사출')).toBeInTheDocument();
-    expect(within(operations).getByText('조립')).toBeInTheDocument();
+    expect(await within(operations).findByText('사출 (OP-INJ)')).toBeInTheDocument();
+    expect(within(operations).getByText('조립 (OP-ASM)')).toBeInTheDocument();
   });
 
   it('공정 선택 목록이 실패하면 원시 id 대신 실패 상태를 보인다', async () => {
@@ -1095,7 +1095,7 @@ describe('RoutingScreen — 공정 라인 편집과 일괄 저장', () => {
 
     await user.type(await screen.findByLabelText('공정명'), '3차 검사');
     await user.click(screen.getByRole('combobox', { name: '공정' }));
-    await user.click(await screen.findByRole('option', { name: '조립' }));
+    await user.click(await screen.findByRole('option', { name: '조립 (OP-ASM)' }));
     await user.click(screen.getByRole('button', { name: '확인' }));
 
     expect(operationNames()).toEqual(['1차 사출', '2차 조립', '3차 검사']);
@@ -1154,7 +1154,7 @@ describe('RoutingScreen — 공정 라인 편집과 일괄 저장', () => {
     await user.click(within(operationsRegion()).getByRole('button', { name: '공정 추가' }));
     await user.type(await screen.findByLabelText('공정명'), '3차 검사');
     await user.click(screen.getByRole('combobox', { name: '공정' }));
-    await user.click(await screen.findByRole('option', { name: '조립' }));
+    await user.click(await screen.findByRole('option', { name: '조립 (OP-ASM)' }));
     await user.click(screen.getByRole('button', { name: '확인' }));
 
     await user.click(within(actionsRegion()).getByRole('button', { name: '저장' }));
