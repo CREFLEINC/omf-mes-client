@@ -39874,6 +39874,97 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/production/work-orders/{workOrderId}/transfer-plans:settle': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * W/O 이관 예정 확정 (남은 자재 단계 마침)
+     * @description POP 「남은 자재」 단계 [마침](C안 · 사용자 결정 2026-12-10) — 이 W/O(보내는 쪽)에서 나가는 살아 있는 이관 예정을 모두 닫는다. 화면은 그 단계의 이관 등록을 모두 마친 뒤 부른다 — 반납을 고른 LOT 은 등록할 것이 없으니 그대로 부른다. 이관 예정은 출고 요청을 배포할 때 같은 생산 라인 바로 앞 W/O 가 남길 양을 받는 W/O 몫으로 잡은 것이고, 받는 W/O 는 그 몫(예정 − 실제 이관)만큼 창고에서 덜 집는다. 닫은 뒤로는 실제 이관만 센다 — 받는 W/O 의 요청이 실제 이관만으로 모자라면 서버가 응답 전에 피킹 지시를 다시 낸다(열린 지시서가 있으면 그 지시서가 끝난 뒤 · 집을 재고가 있을 때 · 다시 내기가 실패해도 확정은 되돌리지 않는다). 이번에 닫은 예정만 돌려준다 — 없으면 빈 목록이다(200). 다시 불러도 이미 닫힌 예정은 건드리지 않는다. 예정은 받는 W/O 작업 시작 · 보내는 W/O 취소·최종 마감 · 받는 W/O 취소·작업지시 마감 때도 서버가 닫는다. 누가: POP 단말(「반납 가능」 매핑 · 작업자 사번·멱등 키)과 W-02-05-FINAL 계정 — 넘김 등록과 같다(P-02-16 만 있는 계정은 403). 근거: 사용자 결정 2026-12-10(C안)
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. 같은 키로 다시 보내면 새 전표를 만들지 않는다. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /** @description POP 단말(「남은 자재」 단계)이 부를 때 필수 — 그 단말 공장의 재직 작업자 사번. 관리웹은 보내지 않는다(계정이 남는다). */
+          'X-Worker-No'?: string;
+        };
+        path: {
+          workOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 이번에 닫은 예정(없으면 빈 목록) */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['TransferPlanSettleResult'];
+          };
+        };
+        /** @description 경로 형식이 틀렸다 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — 단말은 토큰·작업자 사번·멱등 키, 단말 공장의 W/O 만 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — 계정은 W-02-05-FINAL, POP 단말은 「반납 가능」 매핑 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 W/O */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 같은 멱등 키의 다른 요청(DUPLICATE_KEY) · 같은 키가 처리 중(INVALID_STATE) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProductionConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/production/work-orders/{workOrderId}/transfer-targets': {
     parameters: {
       query?: never;
@@ -72043,6 +72134,50 @@ export interface components {
        * @example 16.9
        */
       leftoverQty?: number;
+    };
+    TransferPlanSettleResult: {
+      /** @description 이번에 닫은 이관 예정 — 예정 id 순 */
+      items: components['schemas']['TransferPlanSettled'][];
+    };
+    /** @description 닫은 이관 예정 하나 — 수량은 받는 W/O 출고 요청 줄 단위(재고 단위) */
+    TransferPlanSettled: {
+      /**
+       * Format: int64
+       * @example 7001
+       */
+      transferPlanId: number;
+      /**
+       * Format: int64
+       * @description 받는 W/O
+       * @example 1002
+       */
+      toWorkOrderId: number;
+      /** @example WO-20261210-0002 */
+      toWorkOrderNo: string;
+      /**
+       * Format: int64
+       * @example 501
+       */
+      itemId: number;
+      /** @example RESIN-01 */
+      itemCode: string;
+      /**
+       * @description 예정한 양 — 출고 요청 배포 때 앞 W/O 가 남길 양으로 잡은 것
+       * @example 16
+       */
+      plannedQty: number;
+      /**
+       * @description 이 두 W/O · 품목의 실제 이관 합(취소 안 된 것)
+       * @example 16
+       */
+      transferredQty: number;
+      /**
+       * @description 예정보다 덜 넘긴 양 = max(plannedQty − transferredQty, 0). 받는 W/O 가 창고에서 다시 집을지는 그 요청이 실제 이관만으로 모자란지로 정한다
+       * @example 0
+       */
+      shortQty: number;
+      /** @example KG */
+      uomCode: string;
     };
     /** @description 소모 조정 등록 본문(피처 020 contracts §3). */
     WorkOrderCloseAdjustmentCreate: {

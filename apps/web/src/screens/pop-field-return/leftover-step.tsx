@@ -201,7 +201,7 @@ export const LeftoverMaterialStep = ({
     try {
       await settle.mutateAsync({ workOrderId, workerNo });
     } catch {
-      /* 닫지 못해도 받는 W/O 작업 시작 · 이 W/O 정산 때 서버가 닫는다(서버 회신 ④ 안전망) — 막지 않는다. */
+      /* 닫지 못해도 받는 W/O 작업 시작 · 이 W/O 정산 때 서버가 닫는다(서버 #1372 안전망) — 막지 않는다. */
     }
     setResult({
       transferred: transferRows.flatMap((row) => {

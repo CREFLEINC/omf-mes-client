@@ -1,8 +1,4 @@
-import {
-  createIdempotencyKey,
-  type TransferPlanSettledForward,
-  type components,
-} from '@omf-mes/api-client';
+import { createIdempotencyKey, type components } from '@omf-mes/api-client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 
@@ -11,7 +7,7 @@ import { runRequest } from '../../patterns/request';
 import { fieldReturnKeys } from './queries';
 
 type Adjustment = components['schemas']['WorkOrderCloseAdjustment'];
-type SettledPlans = { items: TransferPlanSettledForward[] };
+type SettledPlans = components['schemas']['TransferPlanSettleResult'];
 
 export interface FieldReturnInput {
   workOrderId: number;
@@ -154,7 +150,7 @@ export const useFieldReturnCancel = () => {
 };
 
 /**
- * 「남은 자재」 단계 [확인]의 끝 — 이 W/O 에서 나가는 살아 있는 이관 예정을 닫는다(서버 회신 2026-12-10 ④).
+ * 「남은 자재」 단계 [확인]의 끝 — 이 W/O 에서 나가는 살아 있는 이관 예정을 닫는다(서버 #1371 · #1372).
  * 이관을 다 등록한 뒤 부르고, 반납만 골랐어도 부른다(예정보다 덜 이관한 양은 서버가 받는 W/O 로 피킹을 다시 낸다).
  * 다시 불러도 이미 닫힌 예정은 그대로라 멱등 키는 한 W/O 에 하나다.
  */

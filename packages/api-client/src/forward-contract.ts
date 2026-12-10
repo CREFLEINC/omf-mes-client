@@ -852,20 +852,6 @@ export type IssuedLotRowForward = components['schemas']['IssuedLotRow'] & {
   transferPlan?: IssuedLotTransferPlanForward;
 };
 
-/** 서버 선행(같은 회신 요청 ④) — `transfer-plans:settle` 이 이번에 닫은 이관 예정 한 줄. */
-export interface TransferPlanSettledForward {
-  transferPlanId: number;
-  toWorkOrderId: number;
-  toWorkOrderNo: string;
-  itemId: number;
-  itemCode: string;
-  plannedQty: number;
-  transferredQty: number;
-  /** 예정보다 덜 이관한 양 — 받는 W/O 로 피킹 지시를 다시 낸다(서버). */
-  shortQty: number;
-  uomCode: string;
-}
-
 type IssuedLotsPath = paths['/production/work-orders/{workOrderId}/issued-lots'];
 
 export interface ForwardPaths {
@@ -876,20 +862,6 @@ export interface ForwardPaths {
         200: Json<{ items: IssuedLotRowForward[] }>;
       };
     };
-  };
-  /**
-   * 「남은 자재」 단계 [확인] — 이 W/O 에서 나가는 살아 있는 이관 예정을 모두 닫는다(멱등). 모자란 양은 서버가 받는
-   * W/O 로 피킹을 다시 낸다. 권한은 소모 조정 등록과 같다(「반납 가능」 POP · 관리웹 W-02-05-FINAL).
-   */
-  '/production/work-orders/{workOrderId}/transfer-plans:settle': Unused & {
-    parameters: NoParameters;
-    get?: never;
-    put?: never;
-    post: Op<
-      { query?: never; header: IdemHeader; path: { workOrderId: number }; cookie?: never },
-      never,
-      { 200: Json<{ items: TransferPlanSettledForward[] }> }
-    >;
   };
   /** 기준 등록 — 기준코드를 비우면 자동 등록(#262). */
   '/quality/inspection-plans': Omit<PlansPath, 'post'> & {
