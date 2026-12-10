@@ -28,13 +28,14 @@ import { useCreateRequest } from './mutations';
 import {
   sourceOptions,
   stockOf,
+  useDetail,
   useManagedItems,
   usePlannedStock,
   usePlantManagedItems,
   useWarehouses,
   type StockLookup,
 } from './queries';
-import { formatQty, hasErrorCode, parseQty, warehouseText } from './types';
+import { formatQty, hasErrorCode, packageFitNotesOf, parseQty, warehouseText } from './types';
 
 const t = messages.productionWarehouseReplenishment;
 const tr = t.request;
@@ -670,6 +671,12 @@ export const RequestForm = ({
                 </li>
               ))}
             </ul>
+            {created.requests.map((request) => (
+              <PackageFitNotes
+                key={`fit-${String(request.materialIssueRequestId)}`}
+                requestId={request.materialIssueRequestId}
+              />
+            ))}
             {created.requests
               .filter((request) => (request.shortageQtyTotal ?? 0) > 0)
               .map((request) => (
@@ -696,5 +703,24 @@ export const RequestForm = ({
         )}
       </Dialog>
     </>
+  );
+};
+
+/**
+ * 만든 요청 하나의 소포장 안내. 생성 응답에는 줄이 없어 그 요청의 상세를 받아 맞춘 품목만 보인다 — 수량이 왜 늘었는지
+ * 요청한 그 자리에서 알게 한다.
+ */
+const PackageFitNotes = ({ requestId }: { requestId: number }) => {
+  const detail = useDetail(requestId);
+  const notes = detail.data === undefined ? [] : packageFitNotesOf(detail.data.lines);
+
+  return notes.length === 0 ? null : (
+    <ul className="replenishment-result-list">
+      {notes.map((note) => (
+        <li key={note} className="field-note">
+          {note}
+        </li>
+      ))}
+    </ul>
   );
 };

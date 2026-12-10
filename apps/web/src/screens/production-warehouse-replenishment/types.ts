@@ -100,6 +100,10 @@ export interface ReplenishmentLineView {
   itemName: string;
   uomCode: string;
   requested: number;
+  /** 소포장 단위로 맞추기 전 필요 수량 — 맞추지 않은 줄은 null. */
+  required: number | null;
+  /** 요청을 맞출 때 쓴 소포장 크기 — 맞추지 않은 줄은 null. */
+  packageQty: number | null;
   picked: number;
   issued: number;
   shortage: number;
@@ -155,6 +159,8 @@ const toLineView = (raw: Line): ReplenishmentLineView => ({
   itemName: raw.itemName ?? '',
   uomCode: raw.uomCode ?? '',
   requested: raw.requestedQty,
+  required: raw.requiredQty ?? null,
+  packageQty: raw.packageQty ?? null,
   picked: raw.pickedQty ?? 0,
   issued: raw.issuedQty,
   shortage: (raw.shortageQty ?? 0) + (raw.dynamicShortageQty ?? 0),
@@ -250,3 +256,30 @@ export const parseQty = (text: string): number | null => {
   const value = Number(trimmed);
   return Number.isFinite(value) ? value : null;
 };
+
+/** 상세 줄의 소포장 안내 — 서버가 소포장 단위로 맞춘 줄만. */
+export const packageFitDetailOf = (line: ReplenishmentLineView): string | null =>
+  line.required === null || line.packageQty === null
+    ? null
+    : messages.packageFit.detail(
+        formatQty(line.required),
+        formatQty(line.requested),
+        formatQty(line.packageQty),
+        line.uomCode,
+      );
+
+/** 요청 결과의 소포장 안내 — 맞춘 품목마다 한 줄. */
+export const packageFitNotesOf = (lines: readonly ReplenishmentLineView[]): string[] =>
+  lines.flatMap((line) =>
+    line.required === null || line.packageQty === null
+      ? []
+      : [
+          messages.packageFit.requested(
+            line.itemName === '' ? line.itemCode : line.itemName,
+            formatQty(line.requested),
+            formatQty(line.required),
+            formatQty(line.packageQty),
+            line.uomCode,
+          ),
+        ],
+  );
