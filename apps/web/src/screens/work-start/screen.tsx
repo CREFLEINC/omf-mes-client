@@ -47,7 +47,8 @@ import {
   useWorkerLookup,
   useShifts,
 } from './queries';
-import { shiftOf } from './shift';
+import { isOutsideShift, shiftOf } from './shift';
+import { ShiftWarningDialog } from './shift-warning-dialog';
 import { toSessionRequest } from './session-request';
 import { assignedAtText, terminalNow } from './terminal-clock';
 import type { ControlOverride, WorkOrder, Worker } from './types';
@@ -599,6 +600,9 @@ export const WorkStartScreen = () => {
   const shifts = useShifts();
   const selectedShift = selected === null ? undefined : shiftOf(selected, shifts.data);
 
+  /* 계획 시간이 교대 시간 밖이면 [작업 시작]·[작업 다시 시작] 전에 한 번 묻는다(omf-all-around#484). 막지 않는다. */
+  const [shiftWarnOpen, setShiftWarnOpen] = useState(false);
+
   /* [작업 시작 취소] 확인 창(omf-all-around#484). */
   const [cancelOpen, setCancelOpen] = useState(false);
   const cancelStart = useCancelStart({
@@ -941,6 +945,17 @@ export const WorkStartScreen = () => {
                 return;
               }
 
+              const mode = actionMode();
+              if (
+                (mode === 'start' || mode === 'restart') &&
+                selected !== null &&
+                isOutsideShift(selected, selectedShift)
+              ) {
+                setShiftWarnOpen(true);
+
+                return;
+              }
+
               submit();
             }}
             /*
@@ -1176,6 +1191,20 @@ export const WorkStartScreen = () => {
           onCleared={startSession}
           onCancel={() => {
             setAttempt(null);
+          }}
+        />
+      )}
+
+      {shiftWarnOpen && selected !== null && selectedShift !== undefined && (
+        <ShiftWarningDialog
+          workOrderNo={selected.workOrderNo}
+          shift={selectedShift}
+          onClose={() => {
+            setShiftWarnOpen(false);
+          }}
+          onConfirm={() => {
+            setShiftWarnOpen(false);
+            submit();
           }}
         />
       )}

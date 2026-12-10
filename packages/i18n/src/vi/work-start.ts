@@ -133,6 +133,12 @@ export const workStart: Translated<typeof ko.workStart> = {
     cancellingStart: 'Đang hủy',
   },
 
+  shiftWarning: {
+    title: 'Kiểm tra giờ kế hoạch',
+    question: 'Vẫn bắt đầu công việc?',
+    confirm: 'Bắt đầu sản xuất',
+  },
+
   cancelStart: {
     title: 'Hủy bắt đầu sản xuất',
     body: (workOrderNo: string): string =>

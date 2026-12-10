@@ -8,7 +8,7 @@ import {
   plannedEquipmentText,
   qtyText,
 } from './row-view';
-import { isOutsideShift, type Shift } from './shift';
+import type { Shift } from './shift';
 import type { WorkOrder } from './types';
 import { WorkOrderProgress } from './work-order-info';
 import { WorkOrderChips } from './work-order-list';
@@ -37,9 +37,6 @@ export interface SelectionCardProps {
   /** W/O 에 정한 교대(omf-all-around#484). 없거나 모르면 `undefined`. */
   shift?: Shift;
 }
-
-/** `08:00:00` → `08:00`. */
-const clockText = (text: string): string => text.slice(0, 5);
 
 /**
  * 오른쪽 「작업 확인」 구획의 「선택한 작업지시」 묶음(POP 통일 시안 P-02-01).
@@ -129,15 +126,6 @@ export const SelectionCard = ({
       </div>
       <PuKv items={items} />
 
-      {/* 계획 시각이 교대 시간 밖이다 — 막지 않고 알린다(omf-all-around#484). */}
-      {shift !== undefined && isOutsideShift(workOrder, shift) && (
-        <PuNote tone="warn">
-          {t.shiftMismatch(
-            shift.shiftName,
-            `${clockText(shift.startTime)} ~ ${clockText(shift.endTime)}`,
-          )}
-        </PuNote>
-      )}
       {isOtherEquipment(workOrder, equipmentId) && planned !== null && (
         <PuNote>{t.otherEquipment(planned)}</PuNote>
       )}

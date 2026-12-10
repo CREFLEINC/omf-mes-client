@@ -179,7 +179,7 @@ describe('P-02-01 목록 주간/야간 · 계획 시간 확인(omf-all-around#48
     expect(screen.queryByText(t.list.shiftMismatchBadge)).not.toBeInTheDocument();
   });
 
-  it('계획 시간이 교대 시간 밖이면 카드에 「시간 확인」, 고르면 까닭 한 줄이 선다 — 시작은 막지 않는다', async () => {
+  it('계획 시간이 교대 시간 밖이면 카드에 「시간 확인」, [작업 시작]을 누르면 확인 창이 뜨고 — [닫기]는 시작하지 않는다', async () => {
     const rendered = renderScreen({
       shifts: [DAY, NIGHT],
       workOrders: [{ ...WORK_ORDER, ...DAY_PLAN, plannedShiftId: 42 }],
@@ -190,13 +190,68 @@ describe('P-02-01 목록 주간/야간 · 계획 시간 확인(omf-all-around#48
 
     await enterWorkerNo(rendered.user, WORKER.workerNo);
     await rendered.user.click(card);
+    /* 「선택한 작업지시」 안에는 문구를 두지 않는다 — 시작할 때 창이 말한다. */
+    const sentence = t.selection.shiftMismatch('야간', '20:00 ~ 08:00');
+    expect(screen.queryByText(sentence, { exact: false })).not.toBeInTheDocument();
 
-    expect(
-      await screen.findByText(t.selection.shiftMismatch('야간', '20:00 ~ 08:00')),
-    ).toBeInTheDocument();
+    const start = screen.getByRole('button', { name: t.actions.start });
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: t.actions.start })).toBeEnabled();
+      expect(start).toBeEnabled();
     });
+    await rendered.user.click(start);
+
+    const dialog = await screen.findByRole('dialog', { name: t.shiftWarning.title });
+    expect(dialog).toHaveTextContent(sentence);
+    await rendered.user.click(
+      within(dialog).getByRole('button', { name: messages.popUniform.dialog.close }),
+    );
+    expect(screen.queryByRole('dialog', { name: t.shiftWarning.title })).not.toBeInTheDocument();
+    expect(rendered.recorded.bodies.some((body) => body.url === '/production/work-sessions')).toBe(
+      false,
+    );
+  });
+
+  it('확인 창에서 [작업 시작]을 누르면 그대로 시작한다', async () => {
+    const rendered = renderScreen({
+      shifts: [DAY, NIGHT],
+      workOrders: [{ ...WORK_ORDER, ...DAY_PLAN, plannedShiftId: 42 }],
+    });
+
+    await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) });
+    await enterWorkerNo(rendered.user, WORKER.workerNo);
+    await rendered.user.click(
+      screen.getByRole('button', { name: selectName(WORK_ORDER.workOrderNo) }),
+    );
+    const start = screen.getByRole('button', { name: t.actions.start });
+    await waitFor(() => {
+      expect(start).toBeEnabled();
+    });
+    await rendered.user.click(start);
+    const dialog = await screen.findByRole('dialog', { name: t.shiftWarning.title });
+    await rendered.user.click(within(dialog).getByRole('button', { name: t.shiftWarning.confirm }));
+
+    expect(await screen.findByText(t.result.started(WORK_ORDER.workOrderNo))).toBeInTheDocument();
+  });
+
+  it('계획 시간이 교대 안이면 확인 창 없이 바로 시작한다', async () => {
+    const rendered = renderScreen({
+      shifts: [DAY, NIGHT],
+      workOrders: [{ ...WORK_ORDER, ...DAY_PLAN, plannedShiftId: 41 }],
+    });
+
+    await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) });
+    await enterWorkerNo(rendered.user, WORKER.workerNo);
+    await rendered.user.click(
+      screen.getByRole('button', { name: selectName(WORK_ORDER.workOrderNo) }),
+    );
+    const start = screen.getByRole('button', { name: t.actions.start });
+    await waitFor(() => {
+      expect(start).toBeEnabled();
+    });
+    await rendered.user.click(start);
+
+    expect(await screen.findByText(t.result.started(WORK_ORDER.workOrderNo))).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: t.shiftWarning.title })).not.toBeInTheDocument();
   });
 
   it('교대를 정하지 않은 W/O 는 계획 시작 시각이 드는 교대를 보이고, 「시간 확인」은 붙이지 않는다', async () => {

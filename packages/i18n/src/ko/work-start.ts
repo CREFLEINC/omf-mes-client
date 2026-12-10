@@ -181,6 +181,13 @@ export const workStart = {
     cancellingStart: '취소 중',
   },
 
+  /** 계획 시간이 교대 시간 밖일 때 [작업 시작]을 누르면 뜨는 확인 창(omf-all-around#484). 막지 않는다. */
+  shiftWarning: {
+    title: '계획 시간 확인',
+    question: '그래도 작업을 시작할까요?',
+    confirm: '작업 시작',
+  },
+
   /** [작업 시작 취소] 확인 창(omf-all-around#484). */
   cancelStart: {
     title: '작업 시작 취소',
