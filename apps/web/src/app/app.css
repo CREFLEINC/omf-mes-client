@@ -53555,7 +53555,7 @@ tr.row-drag-drop-after > td {
   gap: 2px;
 }
 
-/* 소포장 안내 ⓘ(patterns/package-fit-tip.tsx) — 수와 ⓘ 를 한 줄에 두어 칸 정렬(가운데·오른쪽)을 그대로 따른다. */
+/* 소포장 안내 ⓘ(patterns/package-fit-tip.tsx) — 수와 ⓘ 를 한 줄에 두어 칸 정렬(가운데, 오른쪽)을 그대로 따른다. */
 .qty-with-package-fit {
   display: inline-flex;
   align-items: center;
@@ -53563,11 +53563,36 @@ tr.row-drag-drop-after > td {
   white-space: nowrap;
 }
 
+/* ⓘ(24px)가 글줄보다 높아 그 줄만 키가 커지지 않게 — 자리 높이는 글줄만큼, 아이콘은 위아래로 넘친다. */
+.qty-with-package-fit .info-tip {
+  height: 16px;
+}
+
+/*
+ * 결과 창은 좁고 내용 상자가 넘친 것을 자른다 — ⓘ 옆에 붙여 띄우면 문장이 잘린다. 문장은 ⓘ 가 아니라 이 줄을 기준으로
+ * 줄 위에 줄 전체 폭으로 띄우고 줄을 바꾼다(줄 아래는 창 끝일 수 있어 위로 띄운다).
+ */
 .package-fit-items {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
+}
+
+.package-fit-items .info-tip-anchor {
+  position: static;
+}
+
+.package-fit-items .info-tip-anchor > [role='tooltip'] {
+  top: auto;
+  bottom: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  width: auto;
+  max-width: none;
+  transform: none;
+  white-space: normal;
 }
 
 .package-fit-item {

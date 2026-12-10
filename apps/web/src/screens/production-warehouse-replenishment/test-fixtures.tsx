@@ -435,14 +435,14 @@ const line = (requestId: number, requested: number, picked: number, issued: numb
   issuedQty: issued,
 });
 
-/** 상세 — 1 진행 없음, 2 출고 100/160, 3 집고 출고 안 함 120, 4 마감(출고 100, 마감 60). */
+/** 상세 — 1 진행 없음, 2 출고 100/160, 3 집고 출고 안 함 120(필요 250을 소포장 100에 맞춤), 4 마감(출고 100, 마감 60). */
 export const detailOf = (id: number): MaterialIssueRequestDetail => {
   const base = REQUESTS.find((row) => row.materialIssueRequestId === id) ?? request(id);
   const lines =
     id === 2
       ? [line(2, 160, 100, 100)]
       : id === 3
-        ? [line(3, 300, 120, 0)]
+        ? [{ ...line(3, 300, 120, 0), requiredQty: 250, packageQty: 100 }]
         : id === 4
           ? [line(4, 160, 100, 100)]
           : [line(id, 120, 0, 0)];

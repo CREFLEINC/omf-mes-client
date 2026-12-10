@@ -9,8 +9,8 @@ export interface PackageFitNote {
 }
 
 /**
- * 요청 결과의 소포장 안내 — 맞춘 품목 이름만 늘어놓고 문장은 품목마다 ⓘ 에 둔다(사용자 지시 2026-12-10).
- * 품목이 많아도 결과 창이 안내 문장으로 길어지지 않게 한다.
+ * 요청 결과의 소포장 안내 — 맞춘 품목 이름만 늘어놓고 문장은 품목마다 ⓘ 에 둔다. 품목이 많아도 결과가 안내 문장으로
+ * 길어지지 않게 한다. 결과 창은 좁아 ⓘ 옆에 띄우면 창 테두리에 잘리므로, 문장은 이 줄 전체 폭으로 줄 위에 띄운다(app.css).
  */
 export const PackageFitItems = ({ notes }: { notes: readonly PackageFitNote[] }) =>
   notes.length === 0 ? null : (
@@ -19,19 +19,30 @@ export const PackageFitItems = ({ notes }: { notes: readonly PackageFitNote[] })
       {notes.map(({ item, note }) => (
         <span key={`${item}-${note}`} className="package-fit-item">
           {item}
-          <InfoTip text={note} />
+          <InfoTip text={note} placement="top" />
         </span>
       ))}
     </p>
   );
 
-/** 수량 옆 ⓘ — 수량 칸 정렬을 지키도록 수와 ⓘ 를 한 덩어리로 묶는다. */
-export const QtyWithPackageFit = ({ qty, note }: { qty: string; note: string | null }) =>
+/**
+ * 수량 옆 ⓘ — 수와 ⓘ 를 한 덩어리로 묶어 칸 정렬을 따른다. 오른쪽 정렬 칸은 ⓘ 를 수 앞에 두어 숫자 끝이 다른 줄과 맞게 한다.
+ */
+export const QtyWithPackageFit = ({
+  qty,
+  note,
+  iconFirst = false,
+}: {
+  qty: string;
+  note: string | null;
+  iconFirst?: boolean;
+}) =>
   note === null ? (
     <>{qty}</>
   ) : (
     <span className="qty-with-package-fit">
+      {iconFirst && <InfoTip text={note} />}
       {qty}
-      <InfoTip text={note} />
+      {!iconFirst && <InfoTip text={note} />}
     </span>
   );

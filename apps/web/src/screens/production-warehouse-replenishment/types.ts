@@ -269,7 +269,7 @@ export const packageFitDetailOf = (line: ReplenishmentLineView): string | null =
         line.uomCode,
       );
 
-/** 요청 결과의 소포장 안내 — 맞춘 품목마다 한 줄. */
+/** 요청 결과의 소포장 안내 — 맞춘 품목마다 이름과 ⓘ 문장. */
 export const packageFitNotesOf = (lines: readonly ReplenishmentLineView[]): PackageFitNote[] =>
   lines.flatMap((line) => {
     if (line.required === null || line.packageQty === null) return [];

@@ -3,10 +3,10 @@
  * 관리웹 출고 요청·상세, PDA 자재 피킹, POP 분할 LOT 라벨이 같이 쓴다. 「올림」·「보정」 같은 말은 쓰지 않는다.
  */
 export const packageFit = {
-  /** 출고 요청 등록 결과 — 품목마다 한 줄. */
+  /** 출고 요청 등록 결과 — 맞춘 품목마다 ⓘ 에 넣는 문장. */
   requested: (item: string, requested: string, need: string, pack: string, uom: string) =>
     `${item}: 요청 ${requested} ${uom} — 소포장 단위 ${pack} ${uom}에 맞춤(필요 ${need} ${uom})`,
-  /** 출고 요청 상세의 요청 수량 아래. */
+  /** 출고 요청 상세 — 요청 수량 옆 ⓘ 에 넣는 문장. */
   detail: (need: string, requested: string, pack: string, uom: string) =>
     `필요 ${need} ${uom} → 요청 ${requested} ${uom} (소포장 단위 ${pack} ${uom}에 맞춤)`,
   /** 관리웹 요청 결과 — 맞춘 품목 이름 앞. 문장은 품목마다 ⓘ 에 있다. */

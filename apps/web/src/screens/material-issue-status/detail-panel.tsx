@@ -583,21 +583,20 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
                                 {showLocation ? <td /> : null}
                                 <td data-align="end">
                                   {scope === 'none' || qtyLocked ? (
-                                    <>
-                                      <QtyWithPackageFit
-                                        qty={formatQty(line.requestedQty)}
-                                        note={
-                                          line.requiredQty != null && line.packageQty != null
-                                            ? messages.packageFit.detail(
-                                                formatQty(line.requiredQty),
-                                                formatQty(line.requestedQty),
-                                                formatQty(line.packageQty),
-                                                line.uomCode ?? '',
-                                              )
-                                            : null
-                                        }
-                                      />
-                                    </>
+                                    <QtyWithPackageFit
+                                      iconFirst
+                                      qty={formatQty(line.requestedQty)}
+                                      note={
+                                        line.requiredQty != null && line.packageQty != null
+                                          ? messages.packageFit.detail(
+                                              formatQty(line.requiredQty),
+                                              formatQty(line.requestedQty),
+                                              formatQty(line.packageQty),
+                                              line.uomCode ?? '',
+                                            )
+                                          : null
+                                      }
+                                    />
                                   ) : (
                                     <TextField
                                       size="sm"

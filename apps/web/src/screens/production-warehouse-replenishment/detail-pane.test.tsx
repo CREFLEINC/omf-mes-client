@@ -100,6 +100,15 @@ describe('W-02-12 생산 창고 보충 — 요청 상세(오른쪽 칸)', () => 
     expect(gets.filter((url) => url.pathname.endsWith('/arrivals'))).toHaveLength(0);
   });
 
+  it('소포장 단위로 맞춘 줄은 요청 수량 옆 ⓘ 에 필요 수량과 소포장 단위를 둔다', async () => {
+    setupScreen({ route: `${BASE}?id=3` });
+
+    const region = await detail();
+    const note = messages.packageFit.detail('250', '300', '100', 'KG');
+    expect(await region.findByRole('button', { name: note })).toBeInTheDocument();
+    expect(region.queryByText(note)).toBeNull();
+  });
+
   it('수령은 PDA 가 원칙이라는 ⓘ 를 출고 전표 제목 옆에 두고, 일괄 수령은 없다', async () => {
     const { writes } = setupScreen({ route: `${BASE}?id=2` });
 
