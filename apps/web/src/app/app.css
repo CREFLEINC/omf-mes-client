@@ -20419,6 +20419,14 @@ dialog.terminal-map-form-dialog[style*='width'] {
   max-width: calc(100vw - 2rem);
 }
 
+/*
+ * 창고 · 설치 설비 펼침 목록은 창 바로 아래 자식으로 붙는다 — 폭 손잡이 공용 규칙(`> div { position: relative }`)이
+ * 덮으면 목록이 창 맨 아래로 밀려 보이지 않는다(omf-all-around#490 실검증 중 발견).
+ */
+dialog.terminal-map-form-dialog > [role='listbox'] {
+  position: absolute;
+}
+
 .terminal-map-form-dialog [class*='_panel_'] {
   background: var(--surface);
 }
