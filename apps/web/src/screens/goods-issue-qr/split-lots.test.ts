@@ -189,5 +189,6 @@ describe('소포장 묶음', () => {
 
   it('소포장 크기가 아닌 조각이 둘 이상이면 봉지 크기를 지어내지 않고 안내하지 않는다', () => {
     expect(packageGroupNotes([piece(1, 100), piece(2, 60), piece(3, 40)], String).size).toBe(0);
+    expect(packageGroupNotes([piece(1, 300), piece(2, 200)], String).size).toBe(0);
   });
 });

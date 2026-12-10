@@ -446,7 +446,14 @@ export const packageNotesOf = (
     notes.push(messages.packageFit.picking(format(line.packageQty), format(line.requiredQty), uom));
   }
   const split = lotBag === null ? null : bagSplitOf(line.plannedQty, lotBag);
-  if (lotBag !== null && split !== null && line.packageQty != null && lotBag !== line.packageQty) {
+  // 봉지 하나에 못 미치면 나뉘지 않는다 — 「× 0」 을 보이지 않는다.
+  if (
+    lotBag !== null &&
+    split !== null &&
+    split.count > 0 &&
+    line.packageQty != null &&
+    lotBag !== line.packageQty
+  ) {
     notes.push(
       messages.packageFit.lotBagDiffers(
         format(lotBag),

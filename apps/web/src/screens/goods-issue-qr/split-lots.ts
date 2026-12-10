@@ -136,8 +136,8 @@ export const siblingIds = (lots: readonly SplitMaterialLot[], lot: SplitMaterial
 /**
  * 소포장으로 나뉜 묶음의 안내 — 묶음 열쇠 → 「소포장 100 EA씩 라벨 3장(합계 250 EA)」(+ 나머지 안내).
  * ⭐ 쪽·검색과 상관없이 목록 전체로 센다 — 한 쪽에 묶음 일부만 보여도 안내는 묶음 전체를 말해야 한다.
- * ⛔ 조각이 하나뿐이거나, 소포장 크기 조각이 아닌 것이 둘 이상이면(같은 LOT 의 다른 요청 줄이 섞임) 안내하지 않는다 —
- *    봉지 크기를 지어내게 된다.
+ * ⛔ 소포장 크기 조각이 둘 미만이거나, 소포장 크기가 아닌 조각이 둘 이상이면(같은 LOT 의 다른 요청 줄이 섞임) 안내하지
+ *    않는다 — 봉지 크기를 지어내게 된다.
  */
 export const packageGroupNotes = (
   lots: readonly SplitMaterialLot[],
@@ -157,7 +157,8 @@ export const packageGroupNotes = (
     const bag = Math.max(...qtys);
     const odd = qtys.filter((qty) => qty !== bag);
     const [rest] = odd;
-    if (odd.length > 1 || (rest !== undefined && rest > bag)) continue;
+    // 봉지 크기 조각이 둘 이상이어야 그 크기를 봉지로 읽을 수 있다 — 300 + 200 같은 두 요청 줄을 봉지 300 으로 지어내지 않는다.
+    if (odd.length > 1 || qtys.length - odd.length < 2) continue;
     const total = qtys.reduce((sum, qty) => sum + qty, 0);
     const head = messages.packageFit.labelGroup(
       format(total),

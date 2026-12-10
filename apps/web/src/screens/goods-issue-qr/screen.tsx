@@ -734,7 +734,9 @@ const SplitTable = ({
                       </span>
                       <LotNoText className="pu-mono giq-lotno" lotNo={lot.lotNo} />
                       {packageNote === undefined ? null : (
-                        <span className="giq-pack">{packageNote}</span>
+                        <span className="giq-pack" title={packageNote}>
+                          {packageNote}
+                        </span>
                       )}
                     </span>
                   </td>

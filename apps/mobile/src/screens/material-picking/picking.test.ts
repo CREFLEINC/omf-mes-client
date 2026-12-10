@@ -568,6 +568,12 @@ describe('소포장 안내', () => {
     ]);
   });
 
+  it('계획이 LOT 봉지 하나에 못 미치면 나뉘는 모양 안내가 없다', () => {
+    expect(
+      packageNotesOf({ plannedQty: 50, requiredQty: 40, packageQty: 100 }, 120, 'EA', format),
+    ).toEqual([messages.packageFit.picking('100', '40', 'EA')]);
+  });
+
   it('맞추지 않은 줄이나 같은 봉지면 안내가 없다', () => {
     expect(
       packageNotesOf({ plannedQty: 300, requiredQty: null, packageQty: null }, 120, 'EA', format),
