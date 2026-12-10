@@ -1,0 +1,165 @@
+/*
+ * 재고 조회 — 창고 이름 한 줄, 찾기 칸, 품목 표. 품목을 고르면 품목 카드 아래 LOT 표.
+ * 표는 자재 출고·피킹 라인 표와 같은 틀(테두리 · radius-lg · 흰 바탕 · 머리줄 28px).
+ */
+.stock-inquiry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+  padding: var(--space-4, 16px);
+}
+
+.stock-inquiry > p {
+  margin: 0;
+}
+
+.stock-inquiry__warehouse {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1, 4px);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+
+.stock-inquiry__search {
+  margin: 0;
+}
+
+.stock-inquiry__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+}
+
+.stock-inquiry__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  margin: 0;
+  font: var(--type-title-sm);
+}
+
+.stock-inquiry__count {
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.stock-table__box {
+  overflow: hidden;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.stock-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: var(--type-body-sm);
+}
+
+.stock-table__col-no {
+  width: calc(var(--row-no-digits, 2) * 1ch + 16px);
+}
+
+.stock-table__col-lot {
+  width: 96px;
+}
+
+.stock-table__col-qty {
+  width: 96px;
+}
+
+.stock-table thead th {
+  height: 28px;
+  padding: 0 var(--space-1, 4px);
+  border-bottom: 1px solid var(--outline-variant);
+  background: var(--surface-container-low);
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.stock-table td {
+  height: 44px;
+  padding: 0 var(--space-1, 4px);
+  border-bottom: 1px solid var(--surface-container-high);
+  white-space: nowrap;
+}
+
+.stock-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.stock-table .stock-table__no {
+  color: var(--on-surface-muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.stock-table .stock-table__num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.stock-table__num small {
+  margin-inline-start: 2px;
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+}
+
+.stock-table td.stock-table__item,
+.stock-table td.stock-table__place,
+.stock-table td.stock-table__lot {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stock-table td.stock-table__lot {
+  font-family: var(--font-mono);
+}
+
+/* 품목 칸 전체가 누르는 곳 — 코드 위, 이름 아래(칸 폭 전체에서 말줄임). */
+.stock-table__open {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.stock-table__code {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stock-table__name {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 찍은 LOT 줄 — 피킹 표의 지금 줄과 같은 파란 바탕 · 왼쪽 띠. */
+.stock-table tr[data-current='true'] > td {
+  background: var(--semantic-info-container);
+}
+
+.stock-table tr[data-current='true'] > td:first-child {
+  box-shadow: inset 6px 0 0 var(--semantic-info);
+}

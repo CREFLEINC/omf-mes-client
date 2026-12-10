@@ -17,6 +17,7 @@ import { OutboxRejectionsScreen } from '../screens/outbox-rejections/screen';
 import { ProductionIssueScreen } from '../screens/production-issue/screen';
 import { PhysicalCountScreen } from '../screens/physical-count/screen';
 import { ShopfloorReceiptScreen } from '../screens/shopfloor-receipt/screen';
+import { StockInquiryScreen } from '../screens/stock-inquiry/screen';
 import { StockTransferScreen } from '../screens/stock-transfer/screen';
 import { LocationMoveScreen } from '../screens/location-move/screen';
 import { ProductPickingScreen } from '../screens/product-picking/screen';
@@ -55,6 +56,8 @@ export const appRoutes: RouteObject[] = [
       { path: 'putaway-history', element: <PutawayHistoryScreen /> },
       { path: 'recycle-entry', element: <RecycleEntryScreen /> },
       { path: 'material-location', element: <MaterialLocationScreen /> },
+      /* 재고 조회 — 이 PDA 에 지정된 창고의 재고(사용자 지시 2026-12-11). */
+      { path: 'stock-inquiry', element: <StockInquiryScreen /> },
       { path: 'material-picking', element: <MaterialPickingScreen /> },
       /* M-01-16 생산창고 출고(021 · omf-all-around#374) — 생산 창고 W/O 출고 지시서(LOT 통째)를 스캔 · 출고 완료. */
       { path: 'production-issue', element: <ProductionIssueScreen /> },

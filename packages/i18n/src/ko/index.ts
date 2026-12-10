@@ -104,6 +104,7 @@ import { workOrderProgress } from './work-order-progress';
 import { lotTrace } from './lot-trace';
 import { traceTree } from './trace-tree';
 import { materialLocation } from './material-location';
+import { stockInquiry } from './stock-inquiry';
 import { materialPicking } from './material-picking';
 import { toolUsage } from './tool-usage';
 import { shipmentRequestCreate } from './shipment-request-create';
@@ -274,6 +275,7 @@ export const ko = {
   lotTrace,
   traceTree,
   materialLocation,
+  stockInquiry,
   materialPicking,
   shipmentRequestCreate,
   shipmentProcessing,
