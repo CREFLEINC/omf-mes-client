@@ -287,7 +287,7 @@ const rowOf = (purchaseOrderNo: string): HTMLElement => {
 
 describe('InboundScheduleScreen — 첫 진입 조회', () => {
   /*
-   * **조건이 하나도 없어도 조회한다.** 기본 조건(미완료만)은 서버 기본이라 질의에 싣지 않는다.
+   * **조건이 하나도 없어도 조회한다.** 기본 조건(미완료만)도 질의에 싣는다 — 발주 목록 서버는 빼면 거르지 않는다.
    */
   it('들어오면 오늘 앞뒤 4주 납기로 1회 조회한다', async () => {
     const { requests } = renderScreen([listRoute(), ...lookupRoutes()]);
@@ -297,8 +297,8 @@ describe('InboundScheduleScreen — 첫 진입 조회', () => {
     const list = requestsTo(requests, LIST_PATH);
 
     expect(list).toHaveLength(1);
-    // 기본 기간(사용자 지시 2026-10-21)과 쪽 크기만 실린다 — 한 쪽 20줄(사용자 지시 2026-10-20).
-    expect(list[0]?.url.search).toBe(`?${DEFAULT_PERIOD_SEARCH}&size=20`);
+    // 기본 기간(사용자 지시 2026-10-21) · 미완료만 · 쪽 크기가 실린다 — 한 쪽 20줄(사용자 지시 2026-10-20).
+    expect(list[0]?.url.search).toBe(`?${DEFAULT_PERIOD_SEARCH}&openOnly=true&size=20`);
   });
 
   /* ASN 경로는 고객사가 쓰지 않아 늘 비어 있었다(server #741) — 더는 부르지 않는다. */
@@ -448,7 +448,7 @@ describe('InboundScheduleScreen — 조건과 주소', () => {
     await screen.findByText('SAMPLE-PO-0001');
 
     expect(requestsTo(requests, LIST_PATH)[0]?.url.search).toBe(
-      `?${DEFAULT_PERIOD_SEARCH}&size=20`,
+      `?${DEFAULT_PERIOD_SEARCH}&openOnly=true&size=20`,
     );
   });
 
@@ -1021,7 +1021,9 @@ describe('InboundScheduleScreen — 빠른 조회', () => {
     await user.click(screen.getByRole('checkbox', { name: t.quick.overdue }));
 
     await waitFor(() => {
-      expect(requestsTo(requests, LIST_PATH).at(-1)?.url.search).toBe('?overdueOnly=true&size=20');
+      expect(requestsTo(requests, LIST_PATH).at(-1)?.url.search).toBe(
+        '?openOnly=true&overdueOnly=true&size=20',
+      );
     });
   });
 

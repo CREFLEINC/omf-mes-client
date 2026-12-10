@@ -137,16 +137,19 @@ describe('toSearchParams', () => {
 });
 
 describe('toFilterQuery', () => {
-  /* 서버 기본(미완료만 켬 · 지연만 끔)과 같으면 싣지 않는다. */
-  it('기본 조건이면 질의가 비어 있다', () => {
-    expect(toFilterQuery(DEFAULT_FILTERS)).toEqual({});
-    expect(toFilterQuery(filters({ stage: 'HELD' }))).toEqual({ inboundStage: 'HELD' });
+  /* 발주 목록 서버는 openOnly 가 없으면 거르지 않는다 — 켠 미완료만도 싣는다. */
+  it('기본 조건이면 openOnly=true 만 실린다', () => {
+    expect(toFilterQuery(DEFAULT_FILTERS)).toEqual({ openOnly: true });
+    expect(toFilterQuery(filters({ stage: 'HELD' }))).toEqual({
+      openOnly: true,
+      inboundStage: 'HELD',
+    });
   });
 
   it('번호 셋은 숫자로, 검색어는 다듬어 싣는다', () => {
     expect(
       toFilterQuery(filters({ supplier: '8101', plant: '8201', item: '8301', q: ' SAMPLE ' })),
-    ).toEqual({ supplierId: 8101, plantId: 8201, itemId: 8301, q: 'SAMPLE' });
+    ).toEqual({ supplierId: 8101, plantId: 8201, itemId: 8301, q: 'SAMPLE', openOnly: true });
   });
 
   it('미완료만을 끄면 openOnly=false 를, 납기 지난 것만을 켜면 overdueOnly=true 를 싣는다', () => {
@@ -157,7 +160,7 @@ describe('toFilterQuery', () => {
   });
 
   it('공백만 친 검색어는 싣지 않는다', () => {
-    expect(toFilterQuery(filters({ q: '   ' }))).toEqual({});
+    expect(toFilterQuery(filters({ q: '   ' }))).toEqual({ openOnly: true });
   });
 });
 
@@ -236,10 +239,10 @@ describe('왼쪽 표 열 정렬 — 주소와 질의', () => {
   it('질의에는 한 칸 sort=열,방향 으로 싣고, 정렬이 없으면 싣지 않는다', () => {
     expect(
       toFilterQuery(filters({ sort: { key: 'supplierName', direction: 'ascending' } })),
-    ).toEqual({ sort: 'supplierName,asc' });
+    ).toEqual({ openOnly: true, sort: 'supplierName,asc' });
     expect(
       toFilterQuery(filters({ sort: { key: 'inboundStage', direction: 'descending' } })),
-    ).toEqual({ sort: 'inboundStage,desc' });
+    ).toEqual({ openOnly: true, sort: 'inboundStage,desc' });
     expect(toFilterQuery(filters())).not.toHaveProperty('sort');
   });
 });
