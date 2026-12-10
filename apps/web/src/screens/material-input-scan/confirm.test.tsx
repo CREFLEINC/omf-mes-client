@@ -505,10 +505,6 @@ describe('투입 기록 — 보내지 않는 경우', () => {
     expect(sent).toHaveLength(0);
 
     /* 확정은 잠긴 채다. 「기록되지 않은 자재」 띠는 맨 위에 세우지 않는다(사용자 지시 2026-09-19). */
-    expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toHaveProperty(
-      'disabled',
-      true,
-    );
     expect(screen.queryByText(t.confirm.reasons.qtyMissing)).toBeNull();
   });
 
@@ -680,12 +676,10 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     },
   });
 
-  it('기록하면 그것으로 끝나고 [생산 작업으로]가 열린다', async () => {
+  it('기록하면 그것으로 끝나고 남은 일이 없다고 말한다', async () => {
     const user = userEvent.setup();
     const sent = renderScreen([lot()], okRoute([consumption(7301)]), [recordedRoute([])]);
 
-    const next = await screen.findByRole('button', { name: t.confirm.goToProductionResult });
-    expect(next).toHaveProperty('disabled', true);
     expect(await screen.findByText(t.remaining.scan)).toBeTruthy();
     expect(screen.queryByRole('button', { name: '투입 확정' })).toBeNull();
 
@@ -693,14 +687,7 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     await within(scannedList()).findByText(RECORDED);
     expect(sent).toHaveLength(1);
 
-    expect(next).toHaveProperty('disabled', false);
     expect(screen.getByText(t.remaining.done)).toBeTruthy();
-
-    /* ⛔ 작업지시를 주소로 싣는다 — 실적 화면은 그 값을 주소에서만 읽는다. */
-    await user.click(next);
-    expect(
-      screen.getByText(`지금: /pop/production-result?workOrderId=${String(WORK_ORDER_ID)}`),
-    ).toBeInTheDocument();
     expect(sent).toHaveLength(1);
   });
 
@@ -721,10 +708,6 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     await within(scannedList()).findByText(RECORDED);
     await prepareWithoutRecord(user, 'SAMPLE-LOT-0002', '5');
 
-    expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toHaveProperty(
-      'disabled',
-      false,
-    );
     expect(screen.getByText(t.remaining.sending('예시 자재 B', '5 EA'))).toBeTruthy();
   });
 
@@ -747,10 +730,6 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
       'value',
       '',
     );
-    expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toHaveProperty(
-      'disabled',
-      true,
-    );
     expect(sent).toHaveLength(0);
   });
 
@@ -769,10 +748,6 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     expect(await screen.findByText(qtyPart('30 / 100 EA'))).toBeTruthy();
     expect(within(row()).getByText(RECORDED)).toBeTruthy();
     /* 이미 기록된 것이 있으니 다음 작업으로 갈 수 있다. */
-    expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toHaveProperty(
-      'disabled',
-      false,
-    );
 
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');
     const field = await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'));
@@ -828,10 +803,6 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     });
     /* 지난 기록은 그대로이고 새 기록이 덧붙었다. */
     expect(sent.map((one) => (one.body as { inputQty: number }).inputQty)).toEqual([12, 8]);
-    expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toHaveProperty(
-      'disabled',
-      false,
-    );
   });
 
   /*
@@ -850,8 +821,6 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     /* 입력은 스캔에서만 시작한다(PI-29). */
     expect(screen.queryByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'))).toBeNull();
     expect(screen.getByRole('textbox', { name: t.qty.title })).toBeDisabled();
-    const next = screen.getByRole('button', { name: t.confirm.goToProductionResult });
-    expect(next).toHaveProperty('disabled', false);
     expect(screen.getByText(t.remaining.done)).toBeTruthy();
   });
 
@@ -899,25 +868,6 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     expect(sent).toHaveLength(0);
   });
 
-  it('[생산 작업으로]는 창의 투입을 먼저 보내고 옮긴다', async () => {
-    const user = userEvent.setup();
-    const sent = renderScreen([lot()], okRoute([consumption(7301)]), [recordedRoute([])]);
-
-    await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');
-    await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'));
-    await user.click(screen.getByRole('button', { name: t.confirm.goToProductionResult }));
-
-    expect(
-      await screen.findByText(`지금: /pop/production-result?workOrderId=${String(WORK_ORDER_ID)}`),
-    ).toBeInTheDocument();
-    /* 화면을 떠나면 그 화면의 큐는 저장소에 남아 다음에 보낸다. 여기서는 큐에 담겼는지를 본다. */
-    await waitFor(() => {
-      const stored = JSON.parse(
-        globalThis.localStorage.getItem('omf-mes.material-input-scan.outbox') ?? '[]',
-      ) as unknown[];
-      expect(stored.length + sent.length).toBe(1);
-    });
-  });
 
   /* 「미전송」은 단말 저장소에 남는다(PI-26). 다음 스캔에서 보내고 저장소에서 지운다. */
   it('스캔하면 「미전송」으로 저장하고, 다음 스캔에서 보내며 지운다', async () => {
@@ -1003,23 +953,6 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     expect(sent).toHaveLength(0);
   });
 
-  it('다시 불러온 「미전송」은 다음 동작([생산 작업으로])에서 보낸다', async () => {
-    const user = userEvent.setup();
-    globalThis.localStorage.setItem(PENDING_KEY, JSON.stringify([pendingItem(WORK_ORDER_ID)]));
-    const sent = renderScreen([lot()], okRoute([consumption(7301)]), [recordedRoute([])]);
-
-    await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'));
-    await user.click(screen.getByRole('button', { name: t.confirm.goToProductionResult }));
-
-    await waitFor(() => {
-      expect(storedPending()).toHaveLength(0);
-    });
-    await waitFor(() => {
-      expect(sent.length + storedOutbox().length).toBe(1);
-    });
-    const body = (sent[0]?.body ?? storedOutbox()[0]?.body) as { inputQty: number; lotId: number };
-    expect(body.inputQty).toBe(7);
-  });
 
   /* 다른 W/O에서 남은 「미전송」은 화면이 열릴 때 보내고 한 번 알린다(PI-31). */
   it('다른 W/O에서 남은 「미전송」은 열 때 보내고 한 번 알린다', async () => {
@@ -1047,13 +980,10 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     /* 스캔 칸 아래 한 줄: 「불출량을 모두 투입했습니다」와 [추가 투입]. */
     expect(await screen.findByText(t.scan.outcomes.allInput('예시 자재 A'))).toBeTruthy();
     expect(screen.queryByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'))).toBeNull();
-    const next = screen.getByRole('button', { name: t.confirm.goToProductionResult });
-    expect(next).toHaveProperty('disabled', false);
     expect(storedPending()).toHaveLength(0);
 
     await user.click(screen.getByRole('button', { name: t.scanned.extraInput }));
     const field = screen.getByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'));
-    expect(next).toHaveProperty('disabled', true);
     expect(screen.getByText(t.remaining.record('예시 자재 A'))).toBeTruthy();
 
     await user.type(field, '3');
@@ -1061,7 +991,6 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     await waitFor(() => {
       expect(sent).toHaveLength(1);
     });
-    expect(next).toHaveProperty('disabled', false);
   });
 
   /*
@@ -1858,7 +1787,6 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
     expect(await screen.findByText(t.scanned.qtyProblems.overWipLeft('40 EA'))).toBeTruthy();
     /* 막는 동작 — [투입 등록] · [생산 작업으로] 모두 잠기고 화면이 넘어가지 않는다. */
     expect(screen.getByRole('button', { name: t.scanned.keypadSubmit })).toBeDisabled();
-    expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toBeDisabled();
     expect(sent).toHaveLength(0);
   });
 
@@ -2000,22 +1928,18 @@ describe('MaterialInputScanScreen — 키패드 소수점', () => {
   });
 });
 
-describe('[작업 시작 취소](omf-all-around#484)', () => {
+/*
+ * [작업 시작 취소](omf-all-around#484)는 작업 시작 뒤 먼저 서는 생산 작업 「실적」 탭에 있다(사용자 결정 2026-12-11) —
+ * 「투입」 탭에는 두지 않는다.
+ */
+describe('[작업 시작 취소] — 투입 탭에는 없다', () => {
   const firstRunning = { ...openSession(), sessionNo: 1, statusCode: 'RUNNING' };
   const cancelStartName = messages.workStart.actions.cancelStart;
 
-  it('이 단말이 연 첫 작업이면 아래 단추 줄에 선다', async () => {
+  it('이 단말이 연 첫 작업이어도 투입 화면에는 두지 않는다', async () => {
     renderScreen([lot()], okRoute([consumption(7301)]), [sessionsRoute([firstRunning])]);
 
-    expect(await screen.findByRole('button', { name: cancelStartName })).toBeInTheDocument();
-  });
-
-  it('생산 작업의 [추가 투입]으로 왔으면 두지 않는다', async () => {
-    renderScreen([lot()], okRoute([consumption(7301)]), [sessionsRoute([firstRunning])], {
-      extraInput: true,
-    });
-
-    await screen.findByRole('button', { name: t.confirm.goToProductionResult });
+    await screen.findByRole('button', { name: t.scanned.keypadSubmit });
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByRole('button', { name: cancelStartName })).not.toBeInTheDocument();
   });

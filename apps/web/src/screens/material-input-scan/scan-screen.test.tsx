@@ -780,10 +780,6 @@ describe('MaterialInputScanScreen — 사번 없이 들어왔을 때', () => {
     });
 
     expect(screen.getByText(t.confirm.reasons.workerMissing)).toBeTruthy();
-    expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toHaveProperty(
-      'disabled',
-      true,
-    );
     /* 스캔 칸은 받지 않고, 칠 수도 없다. */
     expect(screen.getByLabelText(t.scan.label)).toHaveProperty('readOnly', true);
     expect(screen.getByRole('button', { name: t.scanned.keypadSubmit })).toBeDisabled();
@@ -838,7 +834,6 @@ describe('MaterialInputScanScreen — 터치 타겟', () => {
     renderScreen([lotsRoute([lot()])]);
 
     const bar = screen.getByRole('region', { name: messages.screenPatterns.actionBar.region });
-    expect(within(bar).getByRole('button', { name: t.confirm.goToProductionResult })).toBeTruthy();
   });
 
   /*
@@ -912,10 +907,6 @@ describe('MaterialInputScanScreen — 단말 게이팅', () => {
   it('단말을 모르면 막고 그 사실을 말한다', async () => {
     renderScreen([lotsRoute([lot()])]);
 
-    expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toHaveProperty(
-      'disabled',
-      true,
-    );
     expect(screen.getByText(UNIDENTIFIED_TEXT)).toBeTruthy();
   });
 
@@ -924,10 +915,6 @@ describe('MaterialInputScanScreen — 단말 게이팅', () => {
     renderScreen([lotsRoute([lot()]), gateRoute(true)], { ...GATED, workerNo: null });
 
     expect(await screen.findByText(t.confirm.reasons.workerMissing)).toBeTruthy();
-    expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toHaveProperty(
-      'disabled',
-      true,
-    );
     expect(screen.queryByText(messages.popChrome.workerMissing)).toBeNull();
   });
 
@@ -941,10 +928,6 @@ describe('MaterialInputScanScreen — 단말 게이팅', () => {
     await scanCode(user, 'SAMPLE-LOT-0001');
     await screen.findByText(t.scan.outcomes.material('예시 자재 A를'));
 
-    expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toHaveProperty(
-      'disabled',
-      true,
-    );
     expect(screen.getByText(DENIED_TEXT)).toBeTruthy();
   });
 
@@ -1011,10 +994,6 @@ describe('MaterialInputScanScreen — 단말 게이팅', () => {
     );
 
     expect(await screen.findByText(DENIED_TEXT)).toBeTruthy();
-    expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toHaveProperty(
-      'disabled',
-      true,
-    );
   });
 
   /* 권한이 없을 때 「다시 시도」를 두면 작업자가 풀 수 없는 것을 되풀이한다. */
@@ -1055,20 +1034,12 @@ describe('MaterialInputScanScreen — 단말 게이팅', () => {
     await waitFor(() => {
       expect(screen.getByText(t.confirm.reasons.checking)).toBeTruthy();
     });
-    expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toHaveProperty(
-      'disabled',
-      true,
-    );
 
     releaseGate();
     /* 확인이 끝나면 「확인 중」은 사라진다 — 그 뒤로는 담긴 것이 없어 말없이 잠겨 있다. */
     await waitFor(() => {
       expect(screen.queryByText(t.confirm.reasons.checking)).toBeNull();
     });
-    expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toHaveProperty(
-      'disabled',
-      true,
-    );
   });
 
   /*
@@ -1079,25 +1050,6 @@ describe('MaterialInputScanScreen — 단말 게이팅', () => {
    * ⭐ 다음 작업 [생산 작업으로]는 기록된 것이 있어야 열린다(사용자 화면 확인 결정 2026-10-23). 담기만 하거나
    * 수량만 친 상태로 닫으면 그 줄은 아무 데도 남지 않고 사라진다 — 기록은 「기록」이 한다.
    */
-  it('스캔하기 전에는 다음 작업이 잠기고, 스캔하면 곧 보낼 투입이 생겨 열린다', async () => {
-    const user = userEvent.setup();
-    renderScreen([lotsRoute([lot()]), gateRoute(true)], GATED);
-
-    expect(
-      await screen.findByRole('button', { name: t.confirm.goToProductionResult }),
-    ).toHaveProperty('disabled', true);
-
-    await scanCode(user, 'SAMPLE-LOT-0001');
-    await screen.findByText(t.scan.outcomes.material('예시 자재 A를'));
-
-    /* 잔량으로 투입이 잡혔다(PI-26). 누르면 먼저 보내고 옮긴다. */
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toHaveProperty(
-        'disabled',
-        false,
-      );
-    });
-  });
 
   /* 단말을 모르면 조회를 보내지 않는다 — 서버가 거절할 요청을 화면이 한 번 더 만들지 않는다. */
   it('단말을 모르면 게이팅을 조회하지 않는다', async () => {
@@ -1290,7 +1242,7 @@ describe('MaterialInputScanScreen — 게이팅 캐시', () => {
     const stub = createStubFetch([...receiptRoutes(), lotsRoute([lot()]), twoProcesses]);
     renderWithProviders(<SwitchableProcess />, { fetch: stub, route: ROUTE });
 
-    await screen.findByRole('button', { name: t.confirm.goToProductionResult });
+    await screen.findByRole('button', { name: t.scanned.keypadSubmit });
     await user.click(screen.getByRole('button', { name: '공정 바꾸기' }));
 
     expect(await screen.findByText(DENIED_TEXT)).toBeTruthy();
@@ -1403,10 +1355,6 @@ describe('MaterialInputScanScreen — 공정이 여럿인 단말', () => {
     expect(
       await screen.findByText(popGateUnidentifiedText(t.confirm.reasons.unidentified, reason)),
     ).toBeTruthy();
-    expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toHaveProperty(
-      'disabled',
-      true,
-    );
   });
 
   it('W/O 공정의 자재 투입이 꺼져 있으면 공정 이름과 켜는 곳을 말하며 막는다', async () => {
@@ -1415,10 +1363,6 @@ describe('MaterialInputScanScreen — 공정이 여럿인 단말', () => {
     expect(
       await screen.findByText(popGateDeniedText({ processName: '합성 사출' }, 'canInputMaterial')),
     ).toBeTruthy();
-    expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toHaveProperty(
-      'disabled',
-      true,
-    );
   });
 });
 
@@ -1444,7 +1388,6 @@ describe('MaterialInputScanScreen — 투입 스캔 미사용 공정', () => {
     expect(screen.getByText(t.inputScanOff.body)).toBeTruthy();
     expect(screen.getByLabelText(t.scan.label)).toBeDisabled();
     expect(screen.getByRole('button', { name: t.scanned.keypadSubmit })).toBeDisabled();
-    expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toBeEnabled();
   });
 
   it('US6-4 O5 수령 자재가 없어도 「불출된 자재가 없습니다 / 자재 LOT을 스캔하면…」 빈 상태를 내지 않는다', async () => {

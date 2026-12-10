@@ -36,8 +36,6 @@ import { SelectionCard } from './selection-card';
 import {
   LIST_SIZE,
   fetchWorkersByNo,
-  hasMaterialConsumption,
-  hasProductionResult,
   useOpenSession,
   useSessionWorkers,
   useTerminal,
@@ -525,43 +523,13 @@ export const WorkStartScreen = () => {
   const navigate = useNavigate();
 
   /**
-   * 시작·재개가 끝나면 **자재 투입 화면으로 보낸다**(사용자 지시 2026-09-08).
+   * 시작·재개가 끝나면 **생산 작업으로 보낸다**(사용자 결정 2026-12-11). 자재 투입은 따로 된 단계가 아니라 생산 작업의
+   * 「투입」 탭이다 — 탭 옆 「투입 n/m」이 아직 넣지 않은 자재를 알린다.
    *
-   * ⚠ **스펙이 이 이동을 적어 두지는 않았다.** 프로세스는 `S3`(작업 전 점검) → `S6`(작업
-   *   시작·4M 투입)로 이어지므로 «다음이 무엇인가»는 분명하지만, 「자동으로 넘어가라」는
-   *   문장은 세 화면 스펙 어디에도 없다. 스펙이 화면 전환을 지시하는 자리는 「진행 중인
-   *   세션이 있으면 그 세션으로 이동」 한 줄뿐이다.
-   *
-   * ⛔ **작업지시를 주소로 넘긴다.** 자재 투입 화면은 작업지시를 «주소가 소유한다»고 못 박았다
-   *    (`material-input-scan/screen-params.ts`) — 화면이 기억해 두면 단말을 넘겨받은 다음
-   *    작업자가 남의 작업지시에 자재를 투입한다.
+   * ⛔ **작업지시를 주소로 넘긴다.** 화면이 기억해 두면 단말을 넘겨받은 다음 작업자가 남의 작업지시에 실적을 넣는다.
    */
-  const goToMaterialInput = (workOrderId: number): void => {
-    void navigate(`/pop/material-input?workOrderId=${String(workOrderId)}`);
-  };
-
-  /**
-   * 투입 기록이 이미 있는 작업지시는 자재 투입을 건너뛰고 생산 작업으로 보낸다(omf-all-around#480). 더 넣을 자재는
-   * 생산 작업 화면의 [추가 투입]으로 간다. 기록을 확인하지 못하면 종전처럼 자재 투입으로 보낸다.
-   */
-  const isRoutingRef = useRef(false);
   const goToWorkStep = (workOrderId: number): void => {
-    /* 확인하는 사이 다시 눌러도 한 번만 옮긴다 — 두 번 옮기면 같은 화면이 이력에 두 번 쌓인다. */
-    if (isRoutingRef.current) return;
-    isRoutingRef.current = true;
-    void Promise.all([
-      hasMaterialConsumption(client, workOrderId).catch(() => false),
-      hasProductionResult(client, workOrderId).catch(() => false),
-    ])
-      .then(([consumed, produced]) => consumed || produced)
-      .then((recorded) => {
-        isRoutingRef.current = false;
-        if (recorded) {
-          void navigate(`/pop/production-result?workOrderId=${String(workOrderId)}`);
-          return;
-        }
-        goToMaterialInput(workOrderId);
-      });
+    void navigate(`/pop/production-result?workOrderId=${String(workOrderId)}`);
   };
 
   const startWork = useStartWork({

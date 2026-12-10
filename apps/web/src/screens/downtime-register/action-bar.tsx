@@ -108,6 +108,8 @@ export interface ActionBarProps {
   blockedReason: string | null;
   onReset: () => void;
   onSave: () => void;
+  /** 생산 작업 탭에서 [시각 지정]으로 왔으면 [지금 시작으로] 돌아가는 단추. */
+  onBack?: () => void;
 }
 
 /**
@@ -127,8 +129,10 @@ export const ActionBar = ({
   blockedReason,
   onReset,
   onSave,
+  onBack,
 }: ActionBarProps) => (
   <PuActionBar>
+    {onBack !== undefined && <PuButton onClick={onBack}>{t.quick.back}</PuButton>}
     <PuButton icon="reset" disabled={isEmpty} onClick={onReset}>
       {t.actions.reset}
     </PuButton>
@@ -140,5 +144,53 @@ export const ActionBar = ({
     >
       {t.actions.save}
     </PuButton>
+  </PuActionBar>
+);
+
+export interface QuickActionBarProps {
+  /** 이 설비에 진행 중 비가동이 있다 — [비가동 종료] 하나만 둔다. */
+  hasOngoing: boolean;
+  /** 화면이 고칠 수 없는 막힘(진행 중은 뺀다). */
+  block: SaveBlock;
+  canClose: boolean;
+  reasonPicked: boolean;
+  blockedReason: string | null;
+  onManual: () => void;
+  onStart: () => void;
+  onClose: () => void;
+}
+
+/**
+ * 생산 작업 「비가동」 탭의 작업 줄(사용자 결정 2026-12-11) — [시각 지정] [지금 시작], 진행 중이면 [비가동 종료].
+ * 지난 비가동은 [시각 지정]으로 넘어가 종전 입력(시작·종료 칸)으로 적는다.
+ */
+export const QuickActionBar = ({
+  hasOngoing,
+  block,
+  canClose,
+  reasonPicked,
+  blockedReason,
+  onManual,
+  onStart,
+  onClose,
+}: QuickActionBarProps) => (
+  <PuActionBar>
+    {hasOngoing ? (
+      <PuButton variant="primary" disabled={!canClose} onClick={onClose}>
+        {t.ongoing.close}
+      </PuButton>
+    ) : (
+      <>
+        <PuButton onClick={onManual}>{t.quick.manual}</PuButton>
+        <PuButton
+          variant="primary"
+          disabled={block !== null || !reasonPicked}
+          title={blockedReason ?? undefined}
+          onClick={onStart}
+        >
+          {t.quick.start}
+        </PuButton>
+      </>
+    )}
   </PuActionBar>
 );

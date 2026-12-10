@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
 import { useApiClient } from './api-context';
+import { PRODUCTION_TAB_PATHS, PopProductionTabs, isProductionTabPath } from './pop-production-tabs';
 import type { PopScreen } from './pop-screen-catalog';
 import { ApiRequestError, runRequest } from './request';
 
@@ -85,6 +86,7 @@ const useStepWorkOrder = (workOrderId: number | null): StepWorkOrder => {
 export const PopWorkSteps = ({
   entry,
   steps,
+  tabs = [],
   during,
   pathname,
   search,
@@ -93,6 +95,11 @@ export const PopWorkSteps = ({
   /** ① 작업지시 선택 화면(작업지시 목록). 이 단말이 못 가면 `null`. */
   entry: PopScreen | null;
   steps: readonly PopScreen[];
+  /**
+   * ② 생산 작업 안의 탭으로 여는 화면(자재 투입 · 비가동 · 사용자 결정 2026-12-11). 작업지시를 고른 뒤에는 생산 작업
+   * 단계 자리에 실적 · 투입 · 비가동 탭이 선다.
+   */
+  tabs?: readonly PopScreen[];
   during: readonly PopScreen[];
   pathname: string;
   search: string;
@@ -101,14 +108,28 @@ export const PopWorkSteps = ({
   const workOrderId = workOrderIdOf(search);
   const showWorkOrder = workOrderId !== null && !WO_IN_PANE.has(pathname);
   const { workOrderNo, isEnded } = useStepWorkOrder(workOrderId);
-  const all = entry === null ? steps : [entry, ...steps];
+  /*
+   * ② 생산 작업 자리 — 실적 화면이 그 단계다. 실적 화면을 못 여는 단말이면 첫 탭 화면이 그 자리를 맡는다.
+   */
+  const tabAnchor =
+    steps.find((screen) => screen.path === PRODUCTION_TAB_PATHS.result) ?? tabs[0] ?? null;
+  const stepScreens =
+    tabAnchor !== null && !steps.includes(tabAnchor) ? [...steps, tabAnchor] : steps;
+  const tabScreens =
+    tabAnchor === null ? tabs : [tabAnchor, ...tabs.filter((screen) => screen !== tabAnchor)];
+  const all = entry === null ? stepScreens : [entry, ...stepScreens];
   const hasWorkOrder = workOrderId !== null;
   /*
    * 지난 단계는 초록 ✓(POP 통일 규칙 12 · #295). 작업 중 화면(작업 중단 등)에 있으면 앞 두 단계(작업지시 선택 ·
    * 자재 투입)를 지난 단계로 본다 — 그 화면들은 자재 투입 뒤에 연다.
    */
   const leftover = isLeftoverStep(pathname, search);
-  const nowIndex = leftover ? -1 : all.findIndex((screen) => screen.path === pathname);
+  /* 탭 화면(자재 투입 · 비가동)에 있으면 ② 생산 작업 단계에 있는 것이다. */
+  const stepPath =
+    !leftover && tabAnchor !== null && isProductionTabPath(pathname, search)
+      ? tabAnchor.path
+      : pathname;
+  const nowIndex = leftover ? -1 : all.findIndex((screen) => screen.path === stepPath);
   const isDuring = during.some((screen) => screen.path === pathname);
   const doneBefore = leftover
     ? all.length
@@ -122,9 +143,30 @@ export const PopWorkSteps = ({
     <div className="pop-work-steps">
       <ol className="pop-work-steps__list" aria-label={t.label}>
         {all.map((screen, index) => {
-          const on = !leftover && screen.path === pathname;
+          const on = !leftover && screen.path === stepPath;
           const isEntry = screen === entry;
           const locked = !isEntry && !hasWorkOrder;
+          if (on && workOrderId !== null && screen === tabAnchor) {
+            return (
+              <li key={screen.path} className="pop-work-steps__item">
+                {index > 0 && (
+                  <span className="pop-work-steps__sep" aria-hidden="true">
+                    ›
+                  </span>
+                )}
+                <span className="pop-work-step__no pop-work-step__no--on" aria-hidden="true">
+                  {index + 1}
+                </span>
+                <PopProductionTabs
+                  workOrderId={workOrderId}
+                  screens={tabScreens}
+                  pathname={pathname}
+                  search={search}
+                  go={go}
+                />
+              </li>
+            );
+          }
           return (
             <li key={screen.path} className="pop-work-steps__item">
               {index > 0 && (

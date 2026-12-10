@@ -39,6 +39,15 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     label: 'Các bước công việc',
     pickWorkOrder: 'Chọn lệnh sản xuất',
     leftover: 'Vật tư còn lại',
+    tabs: {
+      label: 'Nhập liệu sản xuất',
+      result: 'Sản lượng',
+      input: 'Nạp liệu',
+      purge: 'Xả nhựa',
+      downtime: 'Dừng máy',
+      inputDone: (done: number, total: number): string => `${String(done)}/${String(total)}`,
+      downtimeRunning: (minutes: number): string => `Đang dừng ${String(minutes)} phút`,
+    },
     during: {
       '/pop/work-hold': 'Tạm dừng',
       '/pop/running-change': 'Running change',

@@ -8,6 +8,20 @@ export const downtimeRegister: Translated<typeof ko.downtimeRegister> = {
     unsent: (count: number): string => `Chờ gửi ${String(count)} mục`,
     offline: common.connection.offline,
   },
+  quick: {
+    reasonTitle: 'Lý do dừng máy',
+    reasonHint: 'Chọn lý do rồi bấm [Bắt đầu ngay]',
+    start: 'Bắt đầu ngay',
+    started: 'Đã bắt đầu dừng máy',
+    startedQueued: 'Đã lưu bắt đầu dừng máy. Sẽ gửi lên máy chủ khi có kết nối.',
+    manual: 'Nhập thời gian',
+    back: 'Bắt đầu ngay',
+    runningTitle: 'Đang dừng máy',
+    elapsed: (label: string): string => label,
+    since: (clock: string, equipment: string | null): string =>
+      equipment === null ? `Bắt đầu ${clock}` : `Bắt đầu ${clock} · ${equipment}`,
+    needReason: 'Hãy chọn lý do',
+  },
   ongoing: {
     title: 'Dừng máy đang diễn ra',
     loading: 'Đang kiểm tra dừng máy đang diễn ra.',

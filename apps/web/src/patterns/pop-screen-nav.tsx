@@ -22,6 +22,7 @@ import {
 } from './pop-screen-catalog';
 import { useTerminalWarehouse } from './pop-terminal-warehouse';
 import { usePopTabCounts, usePopWorkCounts, type PopWorkCounts } from './pop-work-counts';
+import { PRODUCTION_TAB_PATHS, isProductionTabPath } from './pop-production-tabs';
 import { PopWorkSteps } from './pop-work-steps';
 import { setWorkerSession, useWorkerSession } from './worker-session';
 
@@ -576,12 +577,18 @@ export const PopScreenNav = ({
    *    「작업지시 목록」 탭 아래 작업 단계 줄이 연다. 그 화면에 있을 때는 생산 묶음·작업지시 목록 탭이 켜진다.
    */
   const entryScreen = access.screens.find((screen) => screen.path === POP_WORK_ENTRY_PATH) ?? null;
+  /* 비가동은 생산 작업 탭으로 열면(작업지시를 달고 오면) 작업 흐름 안이다(사용자 결정 2026-12-11). */
+  const isTabOutsideCatalog =
+    current !== null && current.workFlow === undefined && isProductionTabPath(pathname, search);
   const inWorkFlow =
-    current !== null && (current.workFlow !== undefined || current === entryScreen);
+    current !== null &&
+    (current.workFlow !== undefined || current === entryScreen || isTabOutsideCatalog);
   const shownGroup =
     inWorkFlow && entryScreen !== null ? entryScreen.group : (current?.group ?? null);
   const tabPath =
-    current?.workFlow !== undefined && entryScreen !== null ? entryScreen.path : pathname;
+    (current?.workFlow !== undefined || isTabOutsideCatalog) && entryScreen !== null
+      ? entryScreen.path
+      : pathname;
   const groups = POP_SCREEN_GROUPS.map((group) => {
     const all = access.screens.filter((screen) => screen.group === group.key);
     const screens = all.filter((screen) => screen.workFlow === undefined);
@@ -840,6 +847,10 @@ export const PopScreenNav = ({
         <PopWorkSteps
           entry={entryScreen}
           steps={access.screens.filter((screen) => screen.workFlow === 'step')}
+          tabs={access.screens.filter(
+            (screen) =>
+              screen.workFlow === 'tab' || screen.path === PRODUCTION_TAB_PATHS.downtime,
+          )}
           during={access.screens.filter((screen) => screen.workFlow === 'during')}
           pathname={pathname}
           search={search}

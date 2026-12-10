@@ -1318,7 +1318,7 @@ describe('P-02-01 작업 시작 — 누르면 반드시 무언가 말한다(#114
     await rendered.user.click(screen.getByRole('button', { name: t.actions.continueToSession }));
 
     expect(screen.getByTestId('location')).toHaveTextContent(
-      `/pop/material-input?workOrderId=${String(WORK_ORDER.workOrderId)}`,
+      `/pop/production-result?workOrderId=${String(WORK_ORDER.workOrderId)}`,
     );
   });
 
@@ -1632,7 +1632,7 @@ describe('P-02-01 작업 시작 — 누르면 반드시 무언가 말한다(#114
     expect(await screen.findByText(t.result.started(WORK_ORDER.workOrderNo))).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
-        `/pop/material-input?workOrderId=${String(WORK_ORDER.workOrderId)}`,
+        `/pop/production-result?workOrderId=${String(WORK_ORDER.workOrderId)}`,
       );
     });
   });
@@ -1966,10 +1966,10 @@ describe('P-02-01 작업 시작 — 홈 「다음 작업」에서 열 때', () =
 });
 
 /**
- * omf-all-around#480 — 투입 기록이 있는 작업지시는 자재 투입을 건너뛰고 생산 작업으로 간다. 기록이 없거나 확인하지
- * 못하면 종전처럼 자재 투입으로 간다.
+ * 사용자 결정 2026-12-11 — 자재 투입은 생산 작업의 「투입」 탭이다. 작업 시작 · 이어하기는 투입 기록과 상관없이 늘 생산
+ * 작업으로 간다(omf-all-around#480 의 「기록이 없으면 자재 투입」을 대신한다). 투입 기록을 미리 묻지 않는다.
  */
-describe('P-02-01 작업 시작 — 투입 기록이 있으면 생산 작업으로(#480)', () => {
+describe('P-02-01 작업 시작 — 시작 뒤에는 늘 생산 작업으로(2026-12-11)', () => {
   const OPEN_SESSION = {
     workSessionId: 9801,
     workOrderId: WORK_ORDER.workOrderId,
@@ -1979,7 +1979,6 @@ describe('P-02-01 작업 시작 — 투입 기록이 있으면 생산 작업으�
     statusCode: 'SYN_RUNNING',
   };
   const PRODUCTION = `/pop/production-result?workOrderId=${String(WORK_ORDER.workOrderId)}`;
-  const MATERIAL_INPUT = `/pop/material-input?workOrderId=${String(WORK_ORDER.workOrderId)}`;
 
   const pick = async (rendered: ReturnType<typeof renderScreen>) => {
     await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) });
@@ -1989,8 +1988,8 @@ describe('P-02-01 작업 시작 — 투입 기록이 있으면 생산 작업으�
     );
   };
 
-  it('[작업 이어하기] — 투입 기록이 있으면 생산 작업으로 간다', async () => {
-    const rendered = renderScreen({ openSessions: [OPEN_SESSION], consumptionCount: 1 });
+  it('[작업 이어하기] — 투입 기록이 없어도 생산 작업으로 간다', async () => {
+    const rendered = renderScreen({ openSessions: [OPEN_SESSION] });
 
     await pick(rendered);
     await rendered.user.click(
@@ -2000,61 +1999,15 @@ describe('P-02-01 작업 시작 — 투입 기록이 있으면 생산 작업으�
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(PRODUCTION);
     });
+    expect(
+      rendered.recorded.urls.filter((url) =>
+        String(url).includes('/production/material-consumptions'),
+      ),
+    ).toHaveLength(0);
   });
 
-  it('[작업 이어하기] — 투입이 없어도 실적이 있으면 생산 작업으로 간다(omf-all-around#484)', async () => {
-    const rendered = renderScreen({ openSessions: [OPEN_SESSION], resultCount: 1 });
-
-    await pick(rendered);
-    await rendered.user.click(
-      await screen.findByRole('button', { name: t.actions.continueToSession }),
-    );
-
-    await waitFor(() => {
-      expect(screen.getByTestId('location')).toHaveTextContent(PRODUCTION);
-    });
-  });
-
-  it('[작업 이어하기]를 연달아 눌러도 투입 기록은 한 번만 묻고 한 번만 옮긴다', async () => {
-    let release = (): void => undefined;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const rendered = renderScreen({
-      openSessions: [OPEN_SESSION],
-      consumptionCount: 1,
-      consumptionsGate: gate,
-    });
-
-    await pick(rendered);
-    const button = await screen.findByRole('button', { name: t.actions.continueToSession });
-    await rendered.user.dblClick(button);
-    release();
-
-    await waitFor(() => {
-      expect(screen.getByTestId('location')).toHaveTextContent(PRODUCTION);
-    });
-    const asked = rendered.recorded.urls.filter((url) =>
-      String(url).includes('/production/material-consumptions'),
-    );
-    expect(asked).toHaveLength(1);
-  });
-
-  it('[작업 이어하기] — 투입 기록 조회가 실패하면 자재 투입으로 간다', async () => {
-    const rendered = renderScreen({ openSessions: [OPEN_SESSION], consumptionsStatus: 500 });
-
-    await pick(rendered);
-    await rendered.user.click(
-      await screen.findByRole('button', { name: t.actions.continueToSession }),
-    );
-
-    await waitFor(() => {
-      expect(screen.getByTestId('location')).toHaveTextContent(MATERIAL_INPUT);
-    });
-  });
-
-  it('[작업 시작] — 투입 기록이 있으면 생산 작업으로 간다', async () => {
-    const rendered = renderScreen({ consumptionCount: 1 });
+  it('[작업 시작] — 투입 기록이 없어도 생산 작업으로 간다', async () => {
+    const rendered = renderScreen();
 
     await pick(rendered);
     await waitFor(() => {
@@ -2065,20 +2018,6 @@ describe('P-02-01 작업 시작 — 투입 기록이 있으면 생산 작업으�
     expect(await screen.findByText(t.result.started(WORK_ORDER.workOrderNo))).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(PRODUCTION);
-    });
-  });
-
-  it('[작업 시작] — 투입 기록이 없으면 자재 투입으로 간다', async () => {
-    const rendered = renderScreen();
-
-    await pick(rendered);
-    await waitFor(() => {
-      expect(startButton()).toBeEnabled();
-    });
-    await rendered.user.click(startButton());
-
-    await waitFor(() => {
-      expect(screen.getByTestId('location')).toHaveTextContent(MATERIAL_INPUT);
     });
   });
 });

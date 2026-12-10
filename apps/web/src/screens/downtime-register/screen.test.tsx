@@ -1245,3 +1245,95 @@ describe('DowntimeRegisterScreen — 건수와 합계의 모집단', () => {
     expect(screen.getByText(new RegExp(t.today.summary(1, '')))).toBeTruthy();
   });
 });
+
+/** 생산 작업 「비가동」 탭(사용자 결정 2026-12-11) — 작업지시를 달고 오면 사유 단추 + [지금 시작]. */
+describe('DowntimeRegisterScreen — 생산 작업 비가동 탭', () => {
+  const WORK_ORDER_ID = 582;
+  const TAB_ROUTE = `${ROUTE}&workOrderId=${String(WORK_ORDER_ID)}`;
+  const workOrderRoute = (): StubRoute => ({
+    match: (request) => isGet(request, `/production/work-orders/${String(WORK_ORDER_ID)}`),
+    respond: () =>
+      jsonResponse({ workOrderId: WORK_ORDER_ID, processId: PROCESS_ID, processName: '사출' }),
+  });
+  const routes = (ongoing: unknown[] = []) => [
+    downtimeListRoute({ ongoing }),
+    summaryRoute(),
+    breakdownsRoute(),
+    gateRoute(),
+    createRoute(),
+    workOrderRoute(),
+  ];
+
+  it('사유를 고르면 [지금 시작]이 열리고, 누르면 끝 시각 없이 지금 시작을 보낸다', async () => {
+    const { requests } = renderScreen(routes(), IDENTIFIED, TAB_ROUTE);
+
+    const start = await screen.findByRole('button', { name: t.quick.start });
+    expect(start).toBeDisabled();
+    expect(screen.queryByRole('combobox', { name: t.reason.detail })).toBeNull();
+
+    const mold = await screen.findByRole('button', { name: '금형 교체' });
+    await waitFor(() => {
+      expect(mold).toBeEnabled();
+    });
+    fireEvent.click(mold);
+    expect(screen.getByRole('button', { name: '금형 교체' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await waitFor(() => {
+      expect(start).toBeEnabled();
+    });
+    fireEvent.click(start);
+
+    await waitFor(() => {
+      expect(postedBodies(requests)).toHaveLength(1);
+    });
+    const body = postedBodies(requests)[0]?.body as Record<string, unknown>;
+    expect(body).toMatchObject({ equipmentId: EQUIPMENT_ID, reasonCode: 'MOLD_CHANGE' });
+    expect('endedAt' in body).toBe(false);
+  });
+
+  it('공정이 여럿인 단말도 작업지시의 공정으로 판정해 막지 않는다', async () => {
+    renderScreen(
+      routes(),
+      { ...IDENTIFIED, processes: [{ processId: PROCESS_ID }, { processId: PROCESS_ID + 1 }] },
+      TAB_ROUTE,
+    );
+
+    const mold = await screen.findByRole('button', { name: '금형 교체' });
+    /* 판정이 끝나기 전에는 단추판도 잠긴다. */
+    await waitFor(() => {
+      expect(mold).toBeEnabled();
+    });
+    fireEvent.click(mold);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: t.quick.start })).toBeEnabled();
+    });
+  });
+
+  it('진행 중이면 큰 카드와 [비가동 종료] 하나만 둔다', async () => {
+    renderScreen(routes([ongoingDowntime()]), IDENTIFIED, TAB_ROUTE);
+
+    expect(await screen.findByRole('region', { name: t.quick.runningTitle })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.ongoing.close })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: t.quick.start })).toBeNull();
+  });
+
+  it('[시각 지정]은 종전 입력으로, [지금 시작으로]는 다시 단추판으로', async () => {
+    renderScreen(routes(), IDENTIFIED, TAB_ROUTE);
+
+    fireEvent.click(await screen.findByRole('button', { name: t.quick.manual }));
+    expect(screen.getByRole('combobox', { name: t.reason.detail })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.actions.save })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: t.quick.back }));
+    expect(await screen.findByRole('button', { name: t.quick.start })).toBeInTheDocument();
+  });
+
+  it('작업지시 없이(메뉴) 오면 종전 입력 그대로다', async () => {
+    renderScreen(routes());
+
+    expect(await screen.findByRole('combobox', { name: t.reason.detail })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.quick.start })).toBeNull();
+  });
+});
