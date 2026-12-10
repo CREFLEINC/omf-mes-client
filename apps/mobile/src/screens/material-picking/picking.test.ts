@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   SOURCE_DOCUMENT_TYPE,
-  bagPiecesOf,
+  bagSplitOf,
   packageNotesOf,
   pickedQtyOf,
   queuedPicksOf,
@@ -546,10 +546,11 @@ describe('패키징으로 넣은 피킹의 보내는 값(005 US6)', () => {
 describe('소포장 안내', () => {
   const format = (qty: number) => String(qty);
 
-  it('출고 때 나뉠 조각 — 소포장 조각들과 나머지 하나', () => {
-    expect(bagPiecesOf(250, 100)).toEqual([100, 100, 50]);
-    expect(bagPiecesOf(300, 100)).toEqual([100, 100, 100]);
-    expect(bagPiecesOf(1.3, 0.5)).toEqual([0.5, 0.5, 0.3]);
+  it('출고 때 나뉠 모양 — 소포장 조각 수와 나머지(조각을 하나씩 만들지 않는다)', () => {
+    expect(bagSplitOf(250, 100)).toEqual({ count: 2, rest: 50 });
+    expect(bagSplitOf(300, 100)).toEqual({ count: 3, rest: null });
+    expect(bagSplitOf(1.3, 0.5)).toEqual({ count: 2, rest: 0.3 });
+    expect(bagSplitOf(10000, 0.001)).toEqual({ count: 10000000, rest: null });
   });
 
   it('요청 때 소포장 단위로 맞춘 줄이면 필요 수량을 알린다', () => {
@@ -563,7 +564,7 @@ describe('소포장 안내', () => {
       packageNotesOf({ plannedQty: 300, requiredQty: 250, packageQty: 100 }, 120, 'EA', format),
     ).toEqual([
       messages.packageFit.picking('100', '250', 'EA'),
-      messages.packageFit.lotBagDiffers('120', '120·120·60', 'EA'),
+      messages.packageFit.lotBagDiffers('120', 2, '60', 'EA'),
     ]);
   });
 

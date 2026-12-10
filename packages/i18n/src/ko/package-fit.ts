@@ -12,9 +12,9 @@ export const packageFit = {
   /** PDA 자재 피킹 — 계획 수량이 소포장 단위로 맞춰진 줄. */
   picking: (pack: string, need: string, uom: string) =>
     `소포장 단위 ${pack} ${uom}에 맞춘 수량입니다(필요 ${need} ${uom}).`,
-  /** PDA 자재 피킹 — 스캔한 LOT 의 소포장이 요청 때 쓴 크기와 다를 때. */
-  lotBagDiffers: (bag: string, pieces: string, uom: string) =>
-    `이 LOT의 소포장은 ${bag} ${uom}입니다. 출고 때 나뉘는 수량: ${pieces} ${uom}`,
+  /** PDA 자재 피킹 — 스캔한 LOT 의 소포장이 요청 때 쓴 크기와 다를 때. `rest` 는 소포장보다 작은 나머지(없으면 null). */
+  lotBagDiffers: (bag: string, count: number, rest: string | null, uom: string) =>
+    `이 LOT의 소포장은 ${bag} ${uom}입니다. 출고 때 나뉘는 수량: ${bag} ${uom} × ${String(count)}${rest === null ? '' : ` + ${rest} ${uom}`}`,
   /** POP 분할 LOT 라벨 — 한 출고의 소포장 묶음 머리. */
   labelGroup: (total: string, bag: string, count: number, uom: string) =>
     `소포장 ${bag} ${uom}씩 라벨 ${String(count)}장(합계 ${total} ${uom})`,

@@ -319,11 +319,11 @@
   }
 }
 
-/* 소포장 묶음 머리 — 한 원래 LOT 을 소포장마다 나눈 분할 LOT 들 위에 한 줄. */
-.giq-table .giq-group > td {
-  padding-block: 6px;
+/* 소포장 묶음 안내 — 묶음의 첫 분할 LOT 칸 안에 한 줄. 표에 줄을 더하면 쪽 맞춤이 세는 줄 수가 어긋난다. */
+.giq-table .giq-pack {
+  display: block;
+  margin-top: 2px;
   color: var(--pu-text-2);
-  font-size: 13px;
-  font-weight: 600;
-  background: var(--pu-surface-2, transparent);
+  font-size: 12px;
+  white-space: normal;
 }

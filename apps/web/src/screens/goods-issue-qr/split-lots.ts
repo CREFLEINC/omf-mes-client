@@ -121,12 +121,12 @@ export const needsReissueReason = (lot: SplitMaterialLot): boolean =>
   lot.labelIssue !== null && !isServerReasoned(lot);
 
 /** 같은 출고에서 같은 원래 LOT 으로부터 나온 묶음의 열쇠 — 소포장 조각들과 남은 원래 LOT 이 같은 값이다. */
-const familyKey = (lot: SplitMaterialLot): string =>
+export const familyKey = (lot: SplitMaterialLot): string =>
   `${String(lot.goodsIssue.goodsIssueId)}:${String(isRemainingParent(lot) ? lot.lotId : (lot.parentLot?.lotId ?? lot.lotId))}`;
 
 /**
- * 같은 출고로 함께 생긴 줄 — 한 원래 LOT 에서 소포장마다 나온 분할 LOT 들과 남은 원래 LOT(#407). 하나를 고르면
- * 묶음 전체를 함께 골라 이어 찍게 한다. 출고 줄이 소포장마다 갈리므로 출고 줄이 아니라 출고와 원래 LOT 으로 묶는다.
+ * 같은 출고로 함께 생긴 줄 — 한 원래 LOT 에서 소포장마다 나온 분할 LOT 들과 남은 원래 LOT. 하나를 고르면 묶음 전체를
+ * 함께 골라 이어 찍게 한다. 출고 라인이 소포장마다 갈리므로 출고 라인이 아니라 출고와 원래 LOT 으로 묶는다.
  */
 export const siblingIds = (lots: readonly SplitMaterialLot[], lot: SplitMaterialLot): number[] =>
   lots
@@ -134,32 +134,42 @@ export const siblingIds = (lots: readonly SplitMaterialLot[], lot: SplitMaterial
     .map((each) => each.lotId);
 
 /**
- * 소포장으로 나뉜 묶음의 머리 안내 — 묶음에서 처음 나오는 줄의 LOT id → 「300 EA를 소포장 100 EA씩 나눠 라벨 3장」
- * (+ 나머지가 있으면 그 안내). 분할 LOT 이 둘 이상인 묶음만 — 하나면 지금처럼 안내가 없다.
+ * 소포장으로 나뉜 묶음의 안내 — 묶음 열쇠 → 「소포장 100 EA씩 라벨 3장(합계 250 EA)」(+ 나머지 안내).
+ * ⭐ 쪽·검색과 상관없이 목록 전체로 센다 — 한 쪽에 묶음 일부만 보여도 안내는 묶음 전체를 말해야 한다.
+ * ⛔ 조각이 하나뿐이거나, 소포장 크기 조각이 아닌 것이 둘 이상이면(같은 LOT 의 다른 요청 줄이 섞임) 안내하지 않는다 —
+ *    봉지 크기를 지어내게 된다.
  */
 export const packageGroupNotes = (
   lots: readonly SplitMaterialLot[],
   format: (qty: number) => string,
-): Map<number, string> => {
+): Map<string, string> => {
   const groups = new Map<string, SplitMaterialLot[]>();
   for (const lot of lots) {
     if (isRemainingParent(lot)) continue;
     const key = familyKey(lot);
     groups.set(key, [...(groups.get(key) ?? []), lot]);
   }
-  const notes = new Map<number, string>();
-  for (const pieces of groups.values()) {
+  const notes = new Map<string, string>();
+  for (const [key, pieces] of groups) {
     const [first] = pieces;
     if (first === undefined || pieces.length < 2) continue;
-    const uom = first.uomCode;
     const qtys = pieces.map((piece) => piece.qty);
     const bag = Math.max(...qtys);
-    const rest = Math.min(...qtys);
+    const odd = qtys.filter((qty) => qty !== bag);
+    const [rest] = odd;
+    if (odd.length > 1 || (rest !== undefined && rest > bag)) continue;
     const total = qtys.reduce((sum, qty) => sum + qty, 0);
-    const head = messages.packageFit.labelGroup(format(total), format(bag), pieces.length, uom);
+    const head = messages.packageFit.labelGroup(
+      format(total),
+      format(bag),
+      pieces.length,
+      first.uomCode,
+    );
     notes.set(
-      first.lotId,
-      rest < bag ? `${head} · ${messages.packageFit.remainder(format(rest), uom)}` : head,
+      key,
+      rest === undefined
+        ? head
+        : `${head} · ${messages.packageFit.remainder(format(rest), first.uomCode)}`,
     );
   }
   return notes;
