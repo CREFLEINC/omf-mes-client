@@ -60,7 +60,17 @@ export const formatFinalCloseQty = (qty: number, uomCode: string): string =>
 
 export type JudgementTone = 'success' | 'warning' | 'error' | 'idle';
 
-/** 차이 칸 — 「일치」(초록) · 「남음 n」(주황) · 「모자람 n」(빨강) · 「환산 불가」(빨강). 반제품 줄은 칸을 합쳐 따로 그린다. */
+/**
+ * 모자라지만 허용량 안인가 — 서버 `toleranceQty`(기대 × 10%, 사용자 결정 2026-12-10). 서버는 이 품목을 막힘에서 빼므로
+ * 빨간 「모자람」으로 보이면 막힌 것처럼 읽힌다. 판정 값은 SHORTAGE 그대로라 「채움」은 그대로 둔다. 소수 오차는 1e-9 까지 같게 본다.
+ */
+export const isWithinTolerance = (material: WorkOrderFinalClosePreviewMaterial): boolean =>
+  material.judgement === 'SHORTAGE' &&
+  material.diffQty !== null &&
+  (material.toleranceQty ?? 0) > 0 &&
+  -material.diffQty <= (material.toleranceQty ?? 0) + 1e-9;
+
+/** 차이 칸 — 「일치」(초록) · 「남음 n」(주황) · 「모자람 n」(빨강, 허용량 안이면 회색 「허용 범위 안 · 모자람 n」) · 「환산 불가」(빨강). 반제품 줄은 칸을 합쳐 따로 그린다. */
 export const judgementOf = (
   material: WorkOrderFinalClosePreviewMaterial,
 ): { text: string; tone: JudgementTone } => {
@@ -71,7 +81,9 @@ export const judgementOf = (
     case 'SURPLUS':
       return { text: t.judgements.SURPLUS(formatQtyNumber(diff)), tone: 'warning' };
     case 'SHORTAGE':
-      return { text: t.judgements.SHORTAGE(formatQtyNumber(diff)), tone: 'error' };
+      return isWithinTolerance(material)
+        ? { text: t.judgements.SHORTAGE_WITHIN_TOLERANCE(formatQtyNumber(diff)), tone: 'idle' }
+        : { text: t.judgements.SHORTAGE(formatQtyNumber(diff)), tone: 'error' };
     case 'UOM_UNCONVERTIBLE':
       return { text: t.judgements.UOM_UNCONVERTIBLE, tone: 'error' };
     case 'NOT_RECONCILED':

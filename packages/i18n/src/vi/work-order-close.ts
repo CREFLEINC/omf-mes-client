@@ -24,7 +24,8 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       title: 'Hãy chọn MES W/O để đóng.',
       description: 'Chọn một MES W/O trong danh sách ứng viên để xem tổng hợp chi tiết.',
       closedTitle: 'Hãy chọn MES W/O.',
-      closedDescription: 'Chọn một MES W/O trong danh sách để xem kết quả đóng và quyết toán vật tư.',
+      closedDescription:
+        'Chọn một MES W/O trong danh sách để xem kết quả đóng và quyết toán vật tư.',
     },
     fields: {
       workOrderNo: 'Số MES W/O',
@@ -89,8 +90,17 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     check: (workOrderNo: string): string => `Chọn ${workOrderNo}`,
     checkedCount: (count: number): string => `Đã chọn ${String(count)}`,
     pane: (count: number): string => `Lệnh sản xuất đã chọn: ${String(count)}`,
-    columns: { workOrderNo: 'Số MES W/O', judgment: 'Đánh giá', needs: 'Cần nhập', state: 'Kiểm tra' },
-    needs: { NORMAL: 'Không', UNDER: 'Lý do chênh lệch, xử lý phần còn lại', OVER: 'Lý do chênh lệch' },
+    columns: {
+      workOrderNo: 'Số MES W/O',
+      judgment: 'Đánh giá',
+      needs: 'Cần nhập',
+      state: 'Kiểm tra',
+    },
+    needs: {
+      NORMAL: 'Không',
+      UNDER: 'Lý do chênh lệch, xử lý phần còn lại',
+      OVER: 'Lý do chênh lệch',
+    },
     clear: 'Bỏ chọn',
     close: (count: number): string => `Đóng ${String(count)} lệnh`,
     dialogTitle: (count: number): string => `Đóng ${String(count)} lệnh sản xuất`,
@@ -112,7 +122,8 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       `${String(count)} lệnh đang làm việc hoặc không kiểm tra được nên không đóng lần này.`,
     nothing: 'Không có lệnh sản xuất nào có thể đóng.',
     cancel: 'Hủy',
-    running: (done: number, total: number): string => `Đang đóng (${String(done)}/${String(total)})`,
+    running: (done: number, total: number): string =>
+      `Đang đóng (${String(done)}/${String(total)})`,
     resultTitle: 'Kết quả đóng',
     resultDone: 'Đã đóng',
     resultFailed: 'Không đóng được',
@@ -426,6 +437,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       MATCH: 'Khớp',
       SURPLUS: (qty: string): string => `Dư ${qty}`,
       SHORTAGE: (qty: string): string => `Thiếu ${qty}`,
+      SHORTAGE_WITHIN_TOLERANCE: (qty: string): string => `Trong mức cho phép · thiếu ${qty}`,
       UOM_UNCONVERTIBLE: 'Không quy đổi được',
       NOT_RECONCILED: 'Bán thành phẩm · không đối chiếu (theo quét nạp vật tư)',
     },
@@ -445,7 +457,8 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     },
     reconcileBlockers: {
       mismatchTitle: 'Số lượng vật tư không khớp với sản lượng',
-      mismatchDetail: 'Hãy trả lại hoặc hủy sau sử dụng phần dư, bổ sung phần thiếu rồi quyết toán vật tư.',
+      mismatchDetail:
+        'Hãy trả lại hoặc hủy sau sử dụng phần dư, bổ sung phần thiếu rồi quyết toán vật tư.',
       unconvertible: (item: string): string =>
         `${item}: Không quy đổi được đơn vị BOM sang đơn vị tồn kho. Hãy đăng ký quy đổi đơn vị mặt hàng rồi quyết toán vật tư.`,
       inputTitle: 'Có LOT vật tư chưa xác nhận nạp liệu',
@@ -455,7 +468,8 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
           : `Nếu không dùng hãy trả lại/hủy, nếu đã dùng hãy xác nhận nạp liệu. (${lotNos})`,
     },
     notTarget: {
-      legacy: 'Lệnh sản xuất này được triển khai trước khi có đối chiếu tiêu hao nên không đối chiếu.',
+      legacy:
+        'Lệnh sản xuất này được triển khai trước khi có đối chiếu tiêu hao nên không đối chiếu.',
       tracking: 'Lệnh sản xuất liên kết hệ thống truy xuất nên không đối chiếu.',
     },
     auto: (days: number, date: string): string =>

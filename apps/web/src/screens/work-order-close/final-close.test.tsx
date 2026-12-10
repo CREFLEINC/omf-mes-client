@@ -229,6 +229,15 @@ describe('소모 대조 — 순수 판정', () => {
     });
     expect(judgementOf(material())).toEqual({ text: '남음 20', tone: 'warning' });
     expect(judgementOf(materialB())).toEqual({ text: '모자람 10', tone: 'error' });
+    /* 허용량(기대 × 10%) 안의 모자람은 막지 않는다 — 회색 「허용 범위 안」(사용자 결정 2026-12-10). */
+    expect(judgementOf(materialB({ toleranceQty: 10 }))).toEqual({
+      text: '허용 범위 안 · 모자람 10',
+      tone: 'idle',
+    });
+    expect(judgementOf(materialB({ toleranceQty: 9.99 }))).toEqual({
+      text: '모자람 10',
+      tone: 'error',
+    });
     expect(
       judgementOf(material({ expectedQty: null, diffQty: null, judgement: 'UOM_UNCONVERTIBLE' })),
     ).toEqual({ text: '환산 불가', tone: 'error' });
