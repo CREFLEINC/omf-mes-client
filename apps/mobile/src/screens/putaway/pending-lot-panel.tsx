@@ -1,4 +1,4 @@
-import { AlertBanner, Icon } from '@crefle/web-ui';
+import { AlertBanner, Icon, IconButton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -9,6 +9,7 @@ import { playErrorTone } from '../../patterns/error-tone';
 import { signal } from '../../patterns/scan-feedback';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
+import { shortLotNos } from '../../patterns/lot-short-no';
 import { useItem } from '../../patterns/masters';
 import { useOutbox } from '../../patterns/outbox';
 import { ApiRequestError } from '../../patterns/request';
@@ -16,10 +17,14 @@ import { ScanZone } from '../../patterns/scan-zone';
 import { TaskHeader } from '../../patterns/task-header';
 import { useScanField } from '../../patterns/use-scan-field';
 import {
+  addVerdictOf,
+  errorCodesOf,
   fitsWarehouse,
   modeTextOf,
   reasonTextOf,
+  rejectionTextOf,
   toDirectDraft,
+  totalQtyText,
   verdictKindOf,
   verdictTextOf,
   warehouseTypeFor,
@@ -30,7 +35,13 @@ import {
 } from './direct';
 import { DesignatedTree } from './designated-tree';
 import { LotMenu } from './lot-menu';
-import { useCheckLocation, useTerminalWarehouse, useWarehouseFacts } from './queries';
+import {
+  useCheckLocation,
+  useLookupPendingLot,
+  useTerminalWarehouse,
+  useWarehouseFacts,
+} from './queries';
+import '../../patterns/lot-table.css';
 
 const t = messages.putaway;
 const d = messages.putaway.direct;
@@ -51,6 +62,17 @@ export interface DirectRecorded {
   note: string | null;
   /** 적치 방식(지정 위치 · 미지정 위치). */
   mode: string | null;
+  /** 서버가 거절한 까닭의 판정 문구 — 모르면 없음. */
+  reason?: string | null;
+}
+
+/**
+ * 한 번의 적치(위치 하나, LOT 하나 이상)를 목록 화면 알림 한 줄로 줄인 것. LOT 이 여럿이면 수량 칸은 「LOT n개, 합계」,
+ * 일부만 적치됐으면 `count` 로 「n개 중 m개」를 말하고 거절된 LOT 은 `lines` 에 한 줄씩.
+ */
+export interface DirectSummary extends DirectRecorded {
+  lines: string[];
+  count?: { done: number; total: number };
 }
 
 /**
@@ -63,7 +85,9 @@ type Check =
   | { code: string; kind: 'checking' }
   | { code: string; kind: 'failed'; error: unknown }
   | { code: string; kind: 'verdict'; check: LocationCheck }
-  | { code: string; kind: 'reason'; reasonCode: string };
+  | { code: string; kind: 'reason'; reasonCode: string }
+  /** 스캔한 것이 LOT 인데 목록에 더하지 못했다 — 이미 있음(노랑) · 다른 품목 · 다른 판정 · 적치 대기 아님(빨강). */
+  | { code: string; kind: 'notice'; variant: 'warning' | 'error'; title: string; detail?: string };
 
 const reasonCodeOf = (error: unknown): string | null => {
   if (!(error instanceof ApiRequestError)) return null;
@@ -90,26 +114,50 @@ const wrongWarehouseText = (expectedType: string | null): string =>
 export interface PendingLotPanelProps {
   /** `:lookup` 이 적치 대기라고 답한 결과(`lot` 이 있다). */
   found: PendingLotLookup & { lot: PendingLot };
+  /** 함께 연 LOT — LOT 선택 창에서 여럿을 골랐을 때 첫 LOT 뒤의 나머지(사용자 지시 2026-12-10). */
+  more?: readonly PendingLot[];
   workerNo: string;
   onClose: () => void;
-  onRecorded: (recorded: DirectRecorded) => void;
+  /** LOT 마다 한 건, 그리고 알림 한 줄로 줄인 것. */
+  onRecorded: (recorded: DirectRecorded[], summary: DirectSummary) => void;
 }
 
 /**
- * M-01-05 적치 대기 LOT 하나(피처 009, 시안 M0105-After ②~⑥).
+ * M-01-05 적치 대기 LOT(피처 009, 시안 M0105-After ②~⑥).
  *
- * LOT 은 이미 스캔했으니(①) 위치 스캔만 남는다. 지정 위치는 창고별로 보이고, 지정 위치를 스캔하면 단추 없이
- * 기록한다(SC-002). 미지정 위치는 확인 한 번, 그 밖은 [다시 스캔]만 — 지정 품목 목록은 어떤 메시지에도
- * 보이지 않는다(시안 결정).
+ * LOT 은 이미 스캔했으니(①) 같은 품목 LOT 을 더 스캔해 모으거나 위치를 스캔한다(사용자 지시 2026-12-10). 스캔 칸 하나가
+ * 둘을 받는다 — 위치 판정이 없는 위치면 LOT 으로 찾는다. 둘 수 있는 위치면 확인 단추를 한 번 눌러 모은 LOT 을 모두
+ * 적치하고(2026-12-10 전에는 지정 위치를 스캔하면 단추 없이 기록했다, SC-002), 그 밖은 막는다. 지정 품목 목록은 어떤
+ * 메시지에도 보이지 않는다(시안 결정).
  */
-export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: PendingLotPanelProps) => {
+export const PendingLotPanel = ({
+  found,
+  more = [],
+  workerNo,
+  onClose,
+  onRecorded,
+}: PendingLotPanelProps) => {
   const failureText = useLoadFailure();
   const navigate = useNavigate();
   const { enqueue, flush, isRejected } = useOutbox();
   const checkLocation = useCheckLocation();
+  const lookupPendingLot = useLookupPendingLot();
   const warehouseOf = useWarehouseFacts();
   const terminalWarehouse = useTerminalWarehouse();
-  const lot = found.lot;
+  /*
+   * 함께 적치할 LOT(사용자 지시 2026-12-10) — 처음 연 LOT 과 같은 품목 · 같은 판정만 더한다. 위치 판정은 품목 기준이라 첫 LOT
+   * 으로 묻는다. 비동기 스캔 처리에서 지금 목록을 읽도록 ref 에도 둔다.
+   */
+  const [lots, setLots] = useState<PendingLot[]>(() => [
+    found.lot,
+    ...more.filter((each) => addVerdictOf([found.lot], each) === 'ok'),
+  ]);
+  const lotsRef = useRef(lots);
+  lotsRef.current = lots;
+  /* 방금 더한 LOT — 표에서 그 줄만 돋운다. */
+  const [addedId, setAddedId] = useState<number | null>(null);
+  const lot = lots[0] ?? found.lot;
+  const many = lots.length > 1;
   const item = useItem(lot.itemId);
   /*
    * 둘 수 있는 창고(사용자 지시 2026-11-23) — 자재는 자재창고, 완제품은 제품창고, 불량 LOT 은 불량창고. 지정 위치 표 ·
@@ -134,13 +182,18 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
       : null;
   const [check, setCheck] = useState<Check | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
+  /* 확인 단추를 누른 뒤 보내는 중 — 단추를 잠근다. */
+  const [busy, setBusy] = useState(false);
   /* 작업 카드 ⋮ 메뉴 — 임시 적치 · 다른 LOT 고르기(사용자 결정 2026-12-02). */
   const [menuOpen, setMenuOpen] = useState(false);
   /* 앞선 판정이 늦게 돌아와 뒤 스캔의 결과를 덮지 않게 한다. */
   const checkSeq = useRef(0);
   /* 같은 틱에 두 번 기록하지 않는다 - 멱등키가 다른 두 건이 담기면 서버가 흡수하지 못한다. */
   const inFlight = useRef(false);
-  const qty = `${String(lot.qty)} ${lot.uomCode}`;
+  const qtyOf = (each: PendingLot) => `${String(each.qty)} ${each.uomCode}`;
+  const qty = many ? totalQtyText(lots) : qtyOf(lot);
+  const shortNos = shortLotNos(lots.map((each) => each.lotNo));
+  const shortOf = (lotNo: string) => shortNos.get(lotNo) ?? lotNo;
 
   const verdict = check?.kind === 'verdict' ? check.check : null;
   /* 서버가 받아도 품목 유형에 맞지 않는 창고면 막는다(사용자 지시 2026-11-23). */
@@ -164,73 +217,180 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
   useBackStep(!menuOpen && check !== null, rescan);
   useBackStep(!menuOpen && check === null, onClose);
 
+  /*
+   * 확인 단추를 눌러 적치한다(사용자 지시 2026-12-10 — 위치를 스캔한 뒤 한 번은 확인). 목록의 LOT 마다 `:putaway` 한 건씩
+   * 담고 한 번에 보낸다. 서버에는 여러 LOT 을 한 번에 받는 요청이 없어 일부만 적치될 수 있다 — 거절된 LOT 은 알림에 한 줄씩.
+   */
   const record = async (target: LocationCheck, confirmUndesignated: boolean) => {
-    if (target.locationId === undefined || inFlight.current) {
+    const locationId = target.locationId;
+    if (locationId === undefined || inFlight.current) {
       return;
     }
 
     inFlight.current = true;
+    setBusy(true);
     setSaveFailed(false);
-    const entry = toDirectDraft(
-      lot,
-      { locationId: target.locationId, locationCode: target.locationCode },
-      confirmUndesignated,
-      new Date(),
-      workerNo,
-    );
+    const targets = lotsRef.current;
+    const now = new Date();
+    const entries: { lot: PendingLot; entry: ReturnType<typeof toDirectDraft> }[] = [];
 
     try {
-      try {
-        await enqueue(entry);
-      } catch {
-        setSaveFailed(true);
-        playErrorTone();
+      for (const each of targets) {
+        const entry = toDirectDraft(
+          each,
+          { locationId, locationCode: target.locationCode },
+          confirmUndesignated,
+          now,
+          workerNo,
+        );
+        try {
+          await enqueue(entry);
+        } catch {
+          /* 담지 못한 LOT 부터는 보내지 않는다 — 목록에 남아 다시 적치한다. */
+          setSaveFailed(true);
+          playErrorTone();
+          break;
+        }
+        entries.push({ lot: each, entry });
+      }
+
+      if (entries.length === 0) {
         return;
       }
 
       const result = await flush().catch(() => null);
-      const mine = (each: { idempotencyKey: string }) =>
-        each.idempotencyKey === entry.idempotencyKey;
+      const recorded = entries.map(({ lot: each, entry }): DirectRecorded => {
+        const mine = (one: { idempotencyKey: string }) =>
+          one.idempotencyKey === entry.idempotencyKey;
+        const rejection = result?.rejected.find((one) => mine(one.entry));
+        const outcome: DirectOutcome =
+          rejection !== undefined || isRejected(entry.idempotencyKey)
+            ? 'rejected'
+            : result === null || result.remaining.some(mine)
+              ? 'queued'
+              : 'sent';
+        const response = result?.responses.get(entry.idempotencyKey) as
+          PutawayDirectResult | undefined;
+
+        return {
+          key: entry.idempotencyKey,
+          lotNo: each.lotNo,
+          itemCode: each.itemCode,
+          locationCode: target.locationCode,
+          qty: qtyOf(each),
+          outcome,
+          note:
+            outcome === 'sent' && response !== undefined
+              ? d.receipt(response.goodsReceiptNo, response.warehouseName)
+              : null,
+          mode:
+            outcome === 'rejected'
+              ? null
+              : modeTextOf(
+                  response?.putawayModeCode ??
+                    (confirmUndesignated ? 'UNDESIGNATED' : 'DESIGNATED'),
+                ),
+          reason: rejection === undefined ? null : rejectionTextOf(errorCodesOf(rejection.error)),
+        };
+      });
+
+      const rejected = recorded.filter((each) => each.outcome === 'rejected');
       const outcome: DirectOutcome =
-        (result !== null && result.rejected.some((each) => mine(each.entry))) ||
-        isRejected(entry.idempotencyKey)
+        rejected.length > 0
           ? 'rejected'
-          : result === null || result.remaining.some(mine)
+          : recorded.some((each) => each.outcome === 'queued')
             ? 'queued'
             : 'sent';
-      const response = result?.responses.get(entry.idempotencyKey) as
-        PutawayDirectResult | undefined;
 
-      /*
-       * 위치를 스캔하면 단추 없이 기록된다 — 그 결과를 소리 · 진동으로 알린다. 기록됨은 높은 음, 전송 대기는 가운데 음,
-       * 거절은 실패음이다. 전에는 실패음만 있어 조용하면 기록된 것인지 알 수 없었다.
-       */
+      /* 기록됨은 높은 음, 전송 대기는 가운데 음, 거절이 하나라도 있으면 실패음이다. */
       if (outcome === 'rejected') {
         playErrorTone();
       } else {
         signal(outcome === 'sent' ? 'confirm' : 'warn');
       }
 
-      onRecorded({
-        key: entry.idempotencyKey,
-        lotNo: lot.lotNo,
-        itemCode: lot.itemCode,
-        locationCode: target.locationCode,
-        qty,
-        outcome,
-        note:
-          outcome === 'sent' && response !== undefined
-            ? d.receipt(response.goodsReceiptNo, response.warehouseName)
-            : null,
-        mode:
-          outcome === 'rejected'
-            ? null
-            : modeTextOf(
-                response?.putawayModeCode ?? (confirmUndesignated ? 'UNDESIGNATED' : 'DESIGNATED'),
+      const [first] = recorded;
+      if (first === undefined) return;
+      const summary: DirectSummary =
+        targets.length === 1
+          ? { ...first, lines: [] }
+          : {
+              ...first,
+              key: recorded.map((each) => each.key).join(','),
+              qty: d.lotsQty(targets.length, totalQtyText(targets)),
+              outcome,
+              note: null,
+              mode: null,
+              reason: null,
+              lines: rejected.map((each) =>
+                [shortOf(each.lotNo), each.reason ?? t.rejected.title].join(' '),
               ),
-      });
+              count: { done: recorded.length - rejected.length, total: targets.length },
+            };
+
+      onRecorded(recorded, summary);
     } finally {
       inFlight.current = false;
+      setBusy(false);
+    }
+  };
+
+  /* 스캔한 것이 위치가 아니면 LOT 으로 찾아 목록에 더한다. LOT 도 아니면 위치 판정(없는 위치)을 그대로 보인다. */
+  const addLot = async (code: string, seq: number, notFound: LocationCheck) => {
+    let answer: PendingLotLookup;
+    try {
+      answer = await lookupPendingLot(code);
+    } catch (error) {
+      if (seq !== checkSeq.current) return;
+      setCheck({ code, kind: 'failed', error });
+      playErrorTone();
+      return;
+    }
+
+    if (seq !== checkSeq.current) return;
+
+    if (!answer.found) {
+      setCheck({ code, kind: 'verdict', check: notFound });
+      playErrorTone();
+      return;
+    }
+
+    if (!answer.eligible || answer.lot === undefined) {
+      const reasonCode = answer.reasonCode ?? 'NOT_INBOUND';
+      setCheck({
+        code,
+        kind: 'notice',
+        variant: 'error',
+        title: reasonTextOf(reasonCode) ?? reasonCode,
+        ...(answer.putAway === undefined
+          ? {}
+          : { detail: d.putAwayAt(answer.putAway.locationCode, answer.putAway.warehouseName) }),
+      });
+      playErrorTone();
+      return;
+    }
+
+    const next = answer.lot;
+    const verdict = addVerdictOf(lotsRef.current, next);
+    if (verdict === 'ok') {
+      setLots((prev) => [...prev, next]);
+      setAddedId(next.lotId);
+      setCheck(null);
+      signal('confirm');
+      return;
+    }
+
+    setCheck({
+      code,
+      kind: 'notice',
+      variant: verdict === 'alreadyListed' ? 'warning' : 'error',
+      title: d[verdict],
+      ...(verdict === 'sameItemOnly' ? { detail: `${next.itemCode} ${next.itemName}` } : {}),
+    });
+    if (verdict === 'alreadyListed') {
+      signal('warn');
+    } else {
+      playErrorTone();
     }
   };
 
@@ -239,6 +399,14 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
     checkSeq.current += 1;
     const seq = checkSeq.current;
     setSaveFailed(false);
+
+    /* 이미 담은 LOT 라벨을 다시 읽었다 — 묻지 않고 알린다. */
+    if (lotsRef.current.some((each) => each.lotNo === code)) {
+      setCheck({ code, kind: 'notice', variant: 'warning', title: d.alreadyListed });
+      signal('warn');
+      return;
+    }
+
     setCheck({ code, kind: 'checking' });
 
     let answer: LocationCheck;
@@ -257,16 +425,23 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
     }
 
     if (seq !== checkSeq.current) return;
+
+    /* 없는 위치 — LOT 라벨일 수 있다(같은 품목 LOT 을 더 스캔한다). */
+    if (answer.verdictCode === 'NOT_FOUND') {
+      await addLot(code, seq, answer);
+      return;
+    }
+
     setCheck({ code, kind: 'verdict', check: answer });
 
     /*
-     * 지정 위치 — 단추 없이 곧바로 기록한다(SC-002). 그 밖은 화면에 남겨 사람이 고르게 한다. 품목 유형에 맞지 않는 창고는
-     * 지정 위치여도 기록하지 않는다(사용자 지시 2026-11-23).
+     * 둘 수 있는 위치여도 곧바로 기록하지 않는다 — 확인 단추를 한 번 누른다(사용자 지시 2026-12-10). 지정 위치는
+     * 확인음으로, 미지정 · 막힌 위치는 실패음으로 알린다(공유계약 D-2). 품목 유형에 맞지 않는 창고는 막힌 것이다(사용자 지시
+     * 2026-11-23).
      */
     if (verdictKindOf(answer.verdictCode) === 'record' && fits(answer.warehouseId)) {
-      await record(answer, false);
+      signal('confirm');
     } else {
-      /* 단말을 허리에 매단 채 스캔하므로 소리로도 알린다(공유계약 D-2). */
       playErrorTone();
     }
   };
@@ -303,6 +478,7 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
       />
       <div className="putaway__task-wrap">
         <TaskHeader
+          /* LOT 이 여럿이면 수량은 합계, 입하 LOT · 자재 LOT 번호는 아래 표로 옮긴다. */
           fields={[
             { label: t.tasks.itemLabel, value: lot.itemCode, strong: true },
             { label: t.tasks.itemNameLabel, value: lot.itemName, caption: true },
@@ -311,10 +487,14 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
               value: lot.lotStatusCode === 'DEFECTIVE' ? d.defective : d.normal,
             },
             { label: d.qtyLabel, value: qty },
-            ...(lot.inboundLotNo === undefined
+            ...(many
               ? []
-              : [{ label: d.inboundLotLabel, value: lot.inboundLotNo, code: true }]),
-            { label: d.lotLabel, value: lot.lotNo, code: true },
+              : [
+                  ...(lot.inboundLotNo === undefined
+                    ? []
+                    : [{ label: d.inboundLotLabel, value: lot.inboundLotNo, code: true }]),
+                  { label: d.lotLabel, value: lot.lotNo, code: true },
+                ]),
           ]}
           step={{ index: 2, total: 2 }}
           action={{
@@ -332,14 +512,23 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
               setMenuOpen(false);
             }}
             items={[
-              {
-                /* 위치를 못 정하면 창고만 골라 임시 적치한다(M-01-07 LOT 모드, FR-020). */
-                icon: 'move_to_inbox',
-                label: messages.temporaryPutaway.lot.open,
-                onSelect: () => {
-                  void navigate('/temporary-putaway', { state: { pendingLot: found } });
-                },
-              },
+              /*
+               * 위치를 못 정하면 창고만 골라 임시 적치한다(M-01-07 LOT 모드, FR-020). 임시 적치는 LOT 하나 기준이라 여럿을
+               * 담았으면 감춘다.
+               */
+              ...(many
+                ? []
+                : [
+                    {
+                      icon: 'move_to_inbox',
+                      label: messages.temporaryPutaway.lot.open,
+                      onSelect: () => {
+                        void navigate('/temporary-putaway', {
+                          state: { pendingLot: { ...found, lot } },
+                        });
+                      },
+                    },
+                  ]),
               { icon: 'list', label: d.change, onSelect: onClose },
             ]}
           />
@@ -368,9 +557,29 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
           </AlertBanner>
         ) : null}
 
+        {/* LOT 이지만 목록에 더하지 못했다 — 이미 있음 · 다른 품목 · 다른 판정 · 적치 대기 아님. */}
+        {check?.kind === 'notice' ? (
+          <AlertBanner
+            className="putaway__verdict"
+            variant={check.variant}
+            title={check.title}
+            {...dismissCheck}
+          >
+            {check.detail === undefined ? null : (
+              <span className="putaway__verdict-line">{check.detail}</span>
+            )}
+          </AlertBanner>
+        ) : null}
+
+        {/* 지정 위치 — 바닥의 확인 단추로 적치한다(사용자 지시 2026-12-10). */}
         {verdict !== null && kind === 'record' ? (
-          <AlertBanner className="putaway__verdict" variant="success" title={verdict.locationCode}>
-            <span className="putaway__verdict-line">{d.verdict.DESIGNATED}</span>
+          <AlertBanner
+            className="putaway__verdict"
+            variant="success"
+            title={d.verdict.DESIGNATED}
+            {...dismissCheck}
+          >
+            {where(verdict)}
           </AlertBanner>
         ) : null}
 
@@ -428,7 +637,57 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
          * 창고 › 구역 › 랙 › 위치를 관리웹 BOM 처럼 들여 쓴 나무로 보인다(사용자 지시 2026-11-23). 지정 위치가 없으면 이
          * PDA 에 지정된 창고 아래 「지정 위치 없음」 — 그 창고도 없는(공장 전체) 단말이면 「지정 위치 없음」 한 줄.
          */}
-        {check === null || check.kind === 'checking' || check.kind === 'failed' ? (
+        {/* 함께 적치할 LOT — 둘 이상일 때만. 줄마다 ✕ 로 목록에서 뺀다(하나 남으면 표를 접는다). */}
+        {many ? (
+          <>
+            <h3 className="putaway__list-title putaway__candidates-title">
+              {d.lotList}
+              <span className="putaway__list-count">{d.lotCount(lots.length)}</span>
+            </h3>
+            <div className="putaway-table__box">
+              <table className="lot-table putaway-lots" aria-label={d.lotList}>
+                <thead>
+                  <tr>
+                    <th scope="col" className="putaway-lots__no">
+                      {d.columns.no}
+                    </th>
+                    <th scope="col">{d.lotLabel}</th>
+                    <th scope="col" className="putaway-lots__qty">
+                      {d.columns.qty}
+                    </th>
+                    <th scope="col" aria-label={d.removeColumn} />
+                  </tr>
+                </thead>
+                <tbody>
+                  {lots.map((each, index) => (
+                    <tr key={each.lotId} data-latest={each.lotId === addedId}>
+                      <td className="putaway-lots__no">{index + 1}</td>
+                      <td className="lot-table__no">{shortOf(each.lotNo)}</td>
+                      <td className="putaway-lots__qty">{totalQtyText([each])}</td>
+                      <td className="lot-table__x">
+                        <IconButton
+                          icon="close"
+                          size="md"
+                          aria-label={d.remove(each.lotNo)}
+                          disabled={busy}
+                          onClick={() => {
+                            setLots((prev) => prev.filter((one) => one.lotId !== each.lotId));
+                            setAddedId(null);
+                          }}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        ) : null}
+
+        {check === null ||
+        check.kind === 'checking' ||
+        check.kind === 'failed' ||
+        check.kind === 'notice' ? (
           <>
             <h3 className="putaway__candidates-title">{d.designatedLabel}</h3>
             {designated.length === 0 && fallbackWarehouse === null ? (
@@ -445,14 +704,16 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
       </section>
 
       {/*
-       * 미지정 위치는 [이 위치에 적치] · [취소]. 막힌 판정은 바닥 단추 없이 ✕ 로 닫거나 다른 위치를 스캔한다 — 스캔 칸이 늘
+       * 둘 수 있는 위치(지정 · 미지정)는 [이 위치에 적치](LOT 이 여럿이면 [n개 적치]) · [취소] — 위치를 스캔한 뒤 한 번은
+       * 확인한다(사용자 지시 2026-12-10). 막힌 판정은 바닥 단추 없이 ✕ 로 닫거나 다른 위치를 스캔한다 — 스캔 칸이 늘
        * 맨 위에 있어 따로 [다시 스캔]을 두지 않는다(사용자 지시 2026-12-02).
        */}
-      {kind === 'confirm' && verdict !== null ? (
+      {(kind === 'confirm' || kind === 'record') && verdict !== null ? (
         <BottomActionBar
           primary={{
-            label: d.confirmUndesignated,
-            onClick: () => void record(verdict, true),
+            label: many ? d.confirmCount(lots.length) : d.confirmUndesignated,
+            disabled: busy,
+            onClick: () => void record(verdict, kind === 'confirm'),
           }}
           secondary={{ label: d.cancelUndesignated, onClick: rescan }}
         />
@@ -461,7 +722,7 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
           prompt={
             <p className="putaway__auto-note">
               <Icon name="barcode_scanner" size={20} />
-              <span>{d.auto}</span>
+              <span>{d.scanMore}</span>
             </p>
           }
         />

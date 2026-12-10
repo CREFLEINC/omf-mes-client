@@ -64,6 +64,33 @@ export const groupPendingLots = (lots: readonly PendingLot[]): PendingLotGroup[]
   return [...groups.values()];
 };
 
+/**
+ * 함께 적치할 목록에 LOT 을 더할 수 있는가(사용자 지시 2026-12-10) — 같은 품목, 같은 판정만. 정상과 불량은 둘 창고가 달라
+ * 한 위치에 함께 두지 못한다. 이미 있는 LOT 은 다시 더하지 않는다.
+ */
+export type AddVerdict = 'ok' | 'alreadyListed' | 'sameItemOnly' | 'sameStatusOnly';
+
+export const addVerdictOf = (
+  listed: readonly Pick<PendingLot, 'lotId' | 'itemId' | 'lotStatusCode'>[],
+  next: Pick<PendingLot, 'lotId' | 'itemId' | 'lotStatusCode'>,
+): AddVerdict => {
+  const [first] = listed;
+  if (first === undefined) return 'ok';
+  if (listed.some((lot) => lot.lotId === next.lotId)) return 'alreadyListed';
+  if (next.itemId !== first.itemId) return 'sameItemOnly';
+  if (next.lotStatusCode !== first.lotStatusCode) return 'sameStatusOnly';
+
+  return 'ok';
+};
+
+/** 수량 합계 — 소수 자리는 서버 값 그대로(최대 6자리), 천 단위 쉼표. */
+export const totalQtyText = (lots: readonly Pick<PendingLot, 'qty' | 'uomCode'>[]): string => {
+  const total = lots.reduce((sum, lot) => sum + lot.qty, 0);
+  const uom = lots[0]?.uomCode ?? '';
+
+  return `${total.toLocaleString('ko-KR', { maximumFractionDigits: 6 })} ${uom}`;
+};
+
 /** 적치할 창고를 가르는 창고 마스터 값 — 창고 유형 · 불량창고 여부. */
 export interface WarehouseFacts {
   code: string;

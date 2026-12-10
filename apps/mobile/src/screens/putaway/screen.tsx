@@ -41,7 +41,7 @@ import {
   type PendingLotGroup,
   type PendingLotLookup,
 } from './direct';
-import { PendingLotPanel, type DirectRecorded } from './pending-lot-panel';
+import { PendingLotPanel, type DirectRecorded, type DirectSummary } from './pending-lot-panel';
 import { PendingLotPick } from './pending-lot-pick';
 import { PendingLotTable } from './pending-lot-table';
 import {
@@ -81,6 +81,10 @@ interface Registered {
   mode?: string | null;
   /** 서버가 거절한 까닭의 판정 문구(「이 위치는 지정 품목만 받습니다」 등) — 모르면 없음. */
   reason?: string | null;
+  /** 결과 알림에 더할 줄 — 여러 LOT 을 적치했을 때 거절된 LOT(끝 번호 · 까닭). */
+  lines?: string[];
+  /** 여러 LOT 을 한 위치에 적치했을 때 적치된 수 / 모두(사용자 지시 2026-12-10). */
+  count?: { done: number; total: number };
 }
 
 /**
@@ -93,8 +97,8 @@ type LotLookup =
   /** 피처 009 — 적치 대기가 아닌 LOT(이유 코드, FR-011). 이미 적치됐으면 그 자리. */
   | { code: string; kind: 'reason'; reasonCode: string; putAway: PendingLotLookup['putAway'] };
 
-/** `:lookup` 이 적치 대기라고 답한 LOT — 그 LOT 화면을 연다. */
-type OpenedLot = PendingLotLookup & { lot: PendingLot };
+/** `:lookup` 이 적치 대기라고 답한 LOT — 그 LOT 화면을 연다. LOT 선택 창에서 여럿을 골랐으면 나머지는 `more`. */
+type OpenedLot = PendingLotLookup & { lot: PendingLot; more: PendingLot[] };
 
 export const PutawayScreen = () => {
   useScreenTitle(t.title);
@@ -305,7 +309,7 @@ export const PutawayScreen = () => {
    * 있으면(`HAS_TASK`) 지금 지시 경로(omf-all-around#272)로 연다. 구매 입하 LOT 이 아니면(`NOT_INBOUND`) 생산 LOT 의
    * 창고 보충 지시일 수 있어 지시도 찾아본다(004 — 지금처럼).
    */
-  const lookUpLot = async (code: string) => {
+  const lookUpLot = async (code: string, more: PendingLot[] = []) => {
     if (code === '') {
       return;
     }
@@ -341,7 +345,7 @@ export const PutawayScreen = () => {
 
     if (checked.eligible && checked.lot !== undefined) {
       setLookup(null);
-      setPendingLot({ ...checked, lot: checked.lot });
+      setPendingLot({ ...checked, lot: checked.lot, more });
       /* 받아들인 것도 소리로 알린다 — 실패음만 있으면 소리가 안 날 때 됐는지 못 들었는지 가를 수 없다. */
       signal('confirm');
       return;
@@ -406,10 +410,10 @@ export const PutawayScreen = () => {
     setPickGroup(group);
   };
 
-  /* 적치 대기 LOT 화면이 한 건을 적었다 — 목록으로 돌아와 무엇을 어디에 두었는지 말한다. */
-  const directRecorded = async (recorded: DirectRecorded) => {
-    setRegistered((prev) => [...prev, recorded]);
-    setLastRecorded(recorded);
+  /* 적치 대기 LOT 화면이 적었다(LOT 하나 이상) — 목록으로 돌아와 무엇을 어디에 두었는지 알림 한 줄로 말한다. */
+  const directRecorded = async (recorded: DirectRecorded[], summary: DirectSummary) => {
+    setRegistered((prev) => [...prev, ...recorded]);
+    setLastRecorded(summary);
     setPendingLot(null);
     /* 방금 적치한 LOT 이 목록에 그대로 서 있으면 같은 LOT 을 두 번 적치할 수 있다. 배지 수도 함께 바뀐다. */
     await Promise.all([
@@ -658,9 +662,10 @@ export const PutawayScreen = () => {
         <PendingLotPanel
           key={pendingLot.lot.lotId}
           found={pendingLot}
+          more={pendingLot.more}
           workerNo={worker.workerNo}
           onClose={() => setPendingLot(null)}
-          onRecorded={(recorded) => void directRecorded(recorded)}
+          onRecorded={(recorded, summary) => void directRecorded(recorded, summary)}
         />
       ) : task === null ? (
         <section className="putaway__section">
@@ -715,7 +720,13 @@ export const PutawayScreen = () => {
               }
               title={
                 lastRecorded.outcome === 'rejected'
-                  ? t.result.rejected(lastRecorded.locationCode)
+                  ? lastRecorded.count !== undefined && lastRecorded.count.done > 0
+                    ? d.partial(
+                        lastRecorded.locationCode,
+                        lastRecorded.count.done,
+                        lastRecorded.count.total,
+                      )
+                    : t.result.rejected(lastRecorded.locationCode)
                   : lastRecorded.outcome === 'queued'
                     ? t.result.queued(lastRecorded.locationCode)
                     : t.result.sent(lastRecorded.locationCode)
@@ -731,6 +742,11 @@ export const PutawayScreen = () => {
               {lastRecorded.reason === undefined || lastRecorded.reason === null ? null : (
                 <span className="putaway__verdict-line">{lastRecorded.reason}</span>
               )}
+              {(lastRecorded.lines ?? []).map((line) => (
+                <span key={line} className="putaway__verdict-line">
+                  {line}
+                </span>
+              ))}
               {lastRecorded.note === null || lastRecorded.mode !== undefined ? null : (
                 <span className="putaway__verdict-line">{lastRecorded.note}</span>
               )}
@@ -820,9 +836,12 @@ export const PutawayScreen = () => {
                   {pickGroup === null ? null : (
                     <PendingLotPick
                       group={pickGroup}
-                      onPick={(lot) => {
+                      onPick={(picked) => {
                         setPickGroup(null);
-                        void lookUpLot(lot.lotNo);
+                        const [first, ...rest] = picked;
+                        if (first !== undefined) {
+                          void lookUpLot(first.lotNo, rest);
+                        }
                       }}
                       onDismiss={() => {
                         setPickGroup(null);
@@ -1192,8 +1211,11 @@ export const PutawayScreen = () => {
           }}
           secondary={{ label: messages.putaway.direct.rescan, onClick: rescanLocation }}
         />
-      ) : task === null ? (
+      ) : task === null && pendingLot !== null ? null : task === null ? (
         /*
+         * 적치 대기 LOT 화면은 제 바닥 단추([이 위치에 적치] · [취소])를 둔다 — 이 단추까지 두면 두 바닥 줄이 겹쳐 확인 단추가
+         * 가린다(2026-12-10 실제 화면 확인).
+         *
          * 「적치 기록」(M-01-14) 입구 — 바닥 보조 단추. 적치 기록 화면의 [적치로] 단추와 같은 자리 · 모양이라 둘 사이를
          * 같은 손가락으로 오간다(PDA 최근 화면 정돈 2026-12-10 결정 3 안 A). 목록 위 알약 링크를 옮겼다. 사번 미확인 ·
          * 조회 실패 · 연결 끊김에도 늘 있다(FR-003).
