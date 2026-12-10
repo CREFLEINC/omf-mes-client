@@ -365,6 +365,9 @@ describe('TerminalProcessMapScreen 설비를 고른 POP 은 사용 공정 필수
 
     expect(await within(dialog).findByText(t.grid.processRequired)).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: t.terminal.save })).toBeDisabled();
+    expect(
+      within(dialog).getByRole('button', { name: t.terminal.save }),
+    ).toHaveAccessibleDescription(t.grid.processRequired);
 
     await user.click(within(dialog).getByRole('checkbox', { name: t.grid.anyProcess }));
     expect(within(dialog).queryByText(t.grid.processRequired)).toBeNull();

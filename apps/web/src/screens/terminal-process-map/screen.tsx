@@ -12,7 +12,7 @@ import {
   type Column,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { useFitColumns } from '../../patterns/column-fit';
@@ -142,6 +142,7 @@ export const TerminalProcessMapScreen = () => {
   const [gridEdit, setGridEdit] = useState<GridDraft | null>(null);
   /** 수정 창의 「어디서든 사용 가능한 단말」(omf-all-around#402 · 사용자 지시 2026-12-09). */
   const [editAnyProcess, setEditAnyProcess] = useState(false);
+  const processNoteId = useId();
   const [token, setToken] = useState<TokenView | null>(null);
   /* 저장 · 중지 결과는 오른쪽 아래 알림으로(사용자 지시 2026-11-20 · #333). */
   const toast = useToast();
@@ -941,7 +942,11 @@ export const TerminalProcessMapScreen = () => {
             <Button variant="outlined" disabled={isEditSaving} onClick={closeEdit}>
               {t.terminal.cancel}
             </Button>
-            <Button disabled={isEditSaving || editNeedsProcess} onClick={submitEdit}>
+            <Button
+              disabled={isEditSaving || editNeedsProcess}
+              aria-describedby={editNeedsProcess ? processNoteId : undefined}
+              onClick={submitEdit}
+            >
               {t.terminal.save}
             </Button>
           </>
@@ -963,6 +968,7 @@ export const TerminalProcessMapScreen = () => {
           codeNames={codeNames}
           onChange={changeDraft}
           processRequired={editNeedsProcess}
+          processNoteId={processNoteId}
         />
         {/*
          * 사용 공정 — POP 만, 단말 상세에서 옮겨 왔다(사용자 지시 2026-12-09). [저장] 하나가 함께 저장한다.
