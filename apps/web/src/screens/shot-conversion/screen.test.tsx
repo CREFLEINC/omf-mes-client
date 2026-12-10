@@ -119,7 +119,9 @@ const renderScreen = (options: Options = {}) =>
     { session: null, fetch: createStubFetch(routes(options)) },
   );
 
-const pane = (): HTMLElement => screen.getByRole('region', { name: t.ratioList.paneTitle });
+const pane = (): HTMLElement => screen.getByRole('region', { name: t.board.listLabel });
+const filterBox = (): HTMLElement => screen.getByRole('region', { name: t.board.filterLabel });
+const detail = (): HTMLElement => screen.getByRole('region', { name: t.board.detailLabel });
 
 const only = (requests: readonly Request[], index = 0): Request => {
   const found = requests[index];
@@ -127,6 +129,11 @@ const only = (requests: readonly Request[], index = 0): Request => {
   if (found === undefined) throw new Error(`나간 요청이 ${String(index + 1)}건에 못 미칩니다.`);
 
   return found;
+};
+
+/** 목록에서 그 줄을 고른다 — 줄 고르기 단추의 이름은 「<범위 문구> 정책 선택」. */
+const pickRow = async (user: ReturnType<typeof userEvent.setup>, scope: string): Promise<void> => {
+  await user.click(await within(pane()).findByRole('button', { name: t.board.pick(scope) }));
 };
 
 describe('W-05-01 ① — 비율 정책을 본다', () => {
@@ -153,54 +160,97 @@ describe('W-05-01 ① — 비율 정책을 본다', () => {
     expect(queryOf(only(reads)).has('effectiveOn')).toBe(false);
   });
 
-  it('네 정책이 서로 다른 범위로 그려진다', async () => {
+  /** 범위 칸은 가장 좁은 단계 하나, 대상 칸은 그 값 이름(2026-12-11 안 A). */
+  it('네 정책이 범위 · 대상 두 칸으로 그려진다', async () => {
     renderScreen();
 
     expect(await within(pane()).findByText(t.scope.all)).toBeInTheDocument();
-    expect(
-      within(pane()).getByRole('heading', { name: t.ratioList.paneTitle }),
-    ).toBeInTheDocument();
-    expect(within(pane()).getByRole('table', { name: t.ratioList.paneTitle })).toBeInTheDocument();
-    expect(
-      within(pane()).getByText(t.scope.entry(t.scope.plantId, '가상 1공장')),
-    ).toBeInTheDocument();
-    expect(
-      within(pane()).getByText(t.scope.entry(t.scope.itemId, 'ITM-201 · 가상 하우징')),
-    ).toBeInTheDocument();
+    expect(within(pane()).getByRole('heading', { name: t.board.listLabel })).toBeInTheDocument();
+    expect(within(pane()).getByRole('table', { name: t.board.listLabel })).toBeInTheDocument();
+    expect(within(pane()).getByText('가상 1공장')).toBeInTheDocument();
+    expect(within(pane()).getByText('ITM-201 · 가상 하우징')).toBeInTheDocument();
+    expect(within(pane()).getByText('PRC-301 · 가상 프레스')).toBeInTheDocument();
+    expect(within(pane()).getByText(t.scope.plantId)).toBeInTheDocument();
+    expect(within(pane()).getByText(t.scope.itemId)).toBeInTheDocument();
   });
 
-  /** ⭐ 수가 아니라 무엇을 뜻하는지를 보인다. */
-  it('계산식을 함께 보인다', async () => {
+  it('유효 시작 · 유효 종료를 따로 그린다', async () => {
     renderScreen();
 
-    expect(await within(pane()).findByText(t.formula(0.25))).toBeInTheDocument();
+    expect(await within(pane()).findAllByText('2026-01-01')).toHaveLength(4);
+    expect(within(pane()).getByText('2026-12-31')).toBeInTheDocument();
   });
 
-  it('끝이 없는 기간과 있는 기간을 갈라 그린다', async () => {
+  /** 계산식은 상세 격자 표로 옮겼다 — 목록 열은 비율과 같은 값을 되풀이하지 않는다. */
+  it('계산식은 목록이 아니라 상세에 보인다', async () => {
+    const user = userEvent.setup();
     renderScreen();
+    await within(pane()).findByText(t.scope.all);
 
-    expect(await within(pane()).findAllByText(t.period.open('2026-01-01'))).not.toHaveLength(0);
-    expect(
-      within(pane()).getByText(t.period.closed('2026-01-01', '2026-12-31')),
-    ).toBeInTheDocument();
+    expect(within(pane()).queryByText(t.formula(0.25))).toBeNull();
+
+    await pickRow(user, t.scope.entry(t.scope.itemId, 'ITM-201 · 가상 하우징'));
+
+    expect(await within(detail()).findByText(t.formula(0.25))).toBeInTheDocument();
   });
 
-  /**
-   * ⭐ **겹치는 것이 정상이다.** 규칙은 목록 제목 옆 ⓘ 로 둔다(관리웹 정리 시안 A).
-   * 「미리보기에서 확인하라」는 문장은 두지 않는다 — 미리보기가 바로 아래 보인다.
-   */
-  it('겹칠 때의 규칙을 목록 제목 옆 ⓘ 로 말한다', async () => {
+  /** ⭐ 겹치는 것이 정상이다. 규칙은 조회 줄 ⓘ 로 둔다. */
+  it('겹칠 때의 규칙을 조회 줄 ⓘ 로 말한다', async () => {
     renderScreen();
     await within(pane()).findByText(t.scope.all);
 
     expect(
-      within(pane()).getByRole('button', { name: t.ratioList.overlapNote }),
+      within(filterBox()).getByRole('button', { name: t.ratioList.overlapNote }),
     ).toBeInTheDocument();
-    expect(within(pane()).queryByText(/미리보기에서 확인하세요/)).toBeNull();
   });
 });
 
-describe('W-05-01 ① — 기준일로 좁힌다', () => {
+describe('W-05-01 ① — 줄을 고르면 오른쪽에 정책 상세', () => {
+  it('고르기 전에는 고르라고만 말한다', async () => {
+    renderScreen();
+    await within(pane()).findByText(t.scope.all);
+
+    expect(within(detail()).getByText(t.board.detailEmptyTitle)).toBeInTheDocument();
+  });
+
+  it('고른 정책의 단계별 값과 기간을 격자 표로 보인다', async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    await pickRow(user, t.scope.entry(t.scope.processId, 'PRC-301 · 가상 프레스'));
+
+    expect(await within(detail()).findByText('PRC-301 · 가상 프레스')).toBeInTheDocument();
+    expect(within(detail()).getByText('2026-12-31')).toBeInTheDocument();
+    expect(within(detail()).getByRole('button', { name: t.board.edit })).toBeInTheDocument();
+  });
+
+  it('생산 수량을 넣으면 이 비율로 셈을 보인다', async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    await pickRow(user, t.scope.entry(t.scope.itemId, 'ITM-201 · 가상 하우징'));
+    await user.type(
+      await within(detail()).findByRole('textbox', { name: t.board.calcQuantity }),
+      '500',
+    );
+
+    expect(within(detail()).getByText(t.board.calcResult(500, 0.25, 125))).toBeInTheDocument();
+  });
+
+  it('고른 줄을 한 번 더 누르면 고르기를 푼다', async () => {
+    const user = userEvent.setup();
+    renderScreen();
+    const scope = t.scope.entry(t.scope.plantId, '가상 1공장');
+
+    await pickRow(user, scope);
+    expect(await within(detail()).findByRole('button', { name: t.board.edit })).toBeInTheDocument();
+
+    await pickRow(user, scope);
+    expect(within(detail()).getByText(t.board.detailEmptyTitle)).toBeInTheDocument();
+  });
+});
+
+describe('W-05-01 ① — 조회 줄', () => {
   it('고른 날을 조건으로 싣는다', async () => {
     const user = userEvent.setup();
     const reads: Request[] = [];
@@ -208,10 +258,10 @@ describe('W-05-01 ① — 기준일로 좁힌다', () => {
     renderScreen({ reads });
     await within(pane()).findByText(t.scope.all);
 
-    const box = within(pane()).getByLabelText(t.ratioList.effectiveOnLabel);
+    const box = within(filterBox()).getByLabelText(t.ratioList.effectiveOnLabel);
 
     await user.type(box, '2026-08-23');
-    await user.click(within(pane()).getByRole('button', { name: messages.common.search }));
+    await user.click(within(filterBox()).getByRole('button', { name: messages.common.search }));
 
     await waitFor(() => expect(reads.length).toBeGreaterThan(1));
     expect(queryOf(only(reads, reads.length - 1)).get('effectiveOn')).toBe('2026-08-23');
@@ -224,12 +274,12 @@ describe('W-05-01 ① — 기준일로 좁힌다', () => {
     renderScreen();
     await within(pane()).findByText(t.scope.all);
 
-    const box = within(pane()).getByLabelText(t.ratioList.effectiveOnLabel);
+    const box = within(filterBox()).getByLabelText(t.ratioList.effectiveOnLabel);
     /* 「초기화」는 처음 값과 달라진 것이 있을 때만 보인다(C-6). */
-    expect(within(pane()).queryByRole('button', { name: messages.common.reset })).toBeNull();
+    expect(within(filterBox()).queryByRole('button', { name: messages.common.reset })).toBeNull();
 
     await user.type(box, '2026-08-23');
-    await user.click(within(pane()).getByRole('button', { name: messages.common.reset }));
+    await user.click(within(filterBox()).getByRole('button', { name: messages.common.reset }));
 
     expect(box).toHaveValue('');
   });
@@ -240,48 +290,53 @@ describe('W-05-01 ① — 기준일로 좁힌다', () => {
     renderScreen({ policies: [] });
     await within(pane()).findByText(t.ratioList.emptyTitle);
 
-    await user.type(within(pane()).getByLabelText(t.ratioList.effectiveOnLabel), '2026-08-23');
-    await user.click(within(pane()).getByRole('button', { name: messages.common.search }));
+    await user.type(within(filterBox()).getByLabelText(t.ratioList.effectiveOnLabel), '2026-08-23');
+    await user.click(within(filterBox()).getByRole('button', { name: messages.common.search }));
 
     expect(await within(pane()).findByText(t.ratioList.noMatchTitle)).toBeInTheDocument();
+  });
+
+  /** 범위 조건은 받은 목록을 화면이 거른다 — 서버 조건은 기준일뿐이다. */
+  it('범위를 고르면 그 단계의 정책만 남고 서버에 싣지 않는다', async () => {
+    const user = userEvent.setup();
+    const reads: Request[] = [];
+
+    renderScreen({ reads });
+    await within(pane()).findByText(t.scope.all);
+
+    await user.click(within(filterBox()).getByRole('combobox', { name: t.board.scopeLabel }));
+    await user.click(await screen.findByRole('option', { name: t.scope.plantId }));
+    await user.click(within(filterBox()).getByRole('button', { name: messages.common.search }));
+
+    await waitFor(() => expect(within(pane()).queryByText('ITM-201 · 가상 하우징')).toBeNull());
+    expect(within(pane()).getByText('가상 1공장')).toBeInTheDocument();
+    expect(reads.every((request) => !queryOf(request).has('scope'))).toBe(true);
   });
 });
 
 describe('W-05-01 ① — 끝난 정책', () => {
   /**
-   * ⛔ **감추지 않고 표식을 붙인다.** 이 화면에는 지우는 길이 없어 끝난 것이 곧 이력이다 —
-   * 감추면 「왜 지금 값이 이것인지」를 되짚을 수 없다.
+   * ⛔ **감추지 않고 상태 칸에 「종료」를 적는다.** 이 화면에는 지우는 길이 없어 끝난 것이 곧 이력이다.
    */
-  it('끝난 정책에 표식이 붙는다', async () => {
+  it('끝난 정책은 상태가 종료다', async () => {
     renderScreen({
       policies: [makeRatio(9001, 1, { plantId: 11, effectiveTo: '2020-01-01' })],
     });
 
-    expect(await within(pane()).findByText(t.ratioList.ended)).toBeInTheDocument();
+    expect(await within(pane()).findByText(t.board.status.ended)).toBeInTheDocument();
   });
 
-  it('끝나지 않은 정책에는 붙지 않는다', async () => {
-    renderScreen({ policies: [makeRatio(9001, 1, { plantId: 11 })] });
-
-    await within(pane()).findByText(t.scope.entry(t.scope.plantId, '가상 1공장'));
-
-    expect(within(pane()).queryByText(t.ratioList.ended)).not.toBeInTheDocument();
-  });
-
-  /**
-   * ⛔ **범위 칸에 붙이지 않는다.** 범위는 축을 이어 만든 조립된 문장이고 값 이름에 괄호가
-   * 들어갈 수 있어, 거기 붙이면 **값 이름의 일부로 읽힌다**(브라우저 확인에서 실제로 그랬다).
-   */
-  it('표식이 범위 문구에 섞이지 않는다', async () => {
+  it('끝나지 않은 정책은 적용 중, 시작 전이면 예정이다', async () => {
     renderScreen({
-      policies: [makeRatio(9001, 1, { plantId: 11, effectiveTo: '2020-01-01' })],
+      policies: [
+        makeRatio(9001, 1, { plantId: 11 }),
+        makeRatio(9002, 1, { itemId: 21, effectiveFrom: '2999-01-01' }),
+      ],
     });
 
-    await within(pane()).findByText(t.ratioList.ended);
-
-    expect(
-      within(pane()).getByText(t.scope.entry(t.scope.plantId, '가상 1공장')),
-    ).toBeInTheDocument();
+    expect(await within(pane()).findByText(t.board.status.active)).toBeInTheDocument();
+    expect(within(pane()).getByText(t.board.status.planned)).toBeInTheDocument();
+    expect(within(pane()).queryByText(t.board.status.ended)).not.toBeInTheDocument();
   });
 });
 
@@ -329,18 +384,37 @@ describe('W-05-01 ① — 빈 상태와 실패', () => {
 });
 
 describe('W-05-01 ① — 이름 풀이의 한계', () => {
-  it('하나라도 실패하면 그 사실을 말한다', async () => {
-    renderScreen({ failLookup: '/mdm/items' });
+  /** 화면 맨 위 띠는 걷었다 — 선택 목록 안내는 고르는 창(등록 · 적용 확인) 안에서만 보인다. */
+  it('화면 위에는 선택 목록 안내를 띄우지 않는다', async () => {
+    renderScreen({ truncateLookup: '/mdm/plants' });
+    await within(pane()).findByText(t.scope.all);
 
-    expect(await screen.findByText(t.optionsLoadFailed)).toBeInTheDocument();
+    expect(screen.queryByText(t.optionsTruncated)).not.toBeInTheDocument();
+  });
+
+  it('하나라도 실패하면 적용 확인 창에서 그 사실을 말한다', async () => {
+    const user = userEvent.setup();
+    renderScreen({ failLookup: '/mdm/items' });
+    await within(pane()).findByText(t.scope.all);
+
+    await user.click(within(filterBox()).getByRole('button', { name: t.board.previewAction }));
+
+    expect(
+      await within(await screen.findByRole('dialog')).findByText(t.optionsLoadFailed),
+    ).toBeInTheDocument();
   });
 
   /** ⭐ 실패가 잘림보다 앞선다 — 아무것도 못 받은 것이 더 큰 사실이다. */
   it('잘렸을 뿐이면 잘렸다고만 말한다', async () => {
+    const user = userEvent.setup();
     renderScreen({ truncateLookup: '/mdm/plants' });
+    await within(pane()).findByText(t.scope.all);
 
-    expect(await screen.findByText(t.optionsTruncated)).toBeInTheDocument();
-    expect(screen.queryByText(t.optionsLoadFailed)).not.toBeInTheDocument();
+    await user.click(within(filterBox()).getByRole('button', { name: t.board.previewAction }));
+    const dialog = within(await screen.findByRole('dialog'));
+
+    expect(await dialog.findByText(t.optionsTruncated)).toBeInTheDocument();
+    expect(dialog.queryByText(t.optionsLoadFailed)).not.toBeInTheDocument();
   });
 
   /** ⭐ 잘렸다는 안내는 칸마다 되풀이하지 않고 「적용 범위」 ⓘ 뒤에 한 번만 붙인다. */
@@ -371,15 +445,11 @@ describe('W-05-01 ① — 이름 풀이의 한계', () => {
     expect(dialog.getByRole('button', { name: t.form.scopeNote })).toBeInTheDocument();
   });
 
-  /** ⛔ 이름을 못 받아도 범위 칸이 비거나 내부 숫자가 노출되지 않는다. */
+  /** ⛔ 이름을 못 받아도 대상 칸이 비거나 내부 숫자가 노출되지 않는다. */
   it('이름을 못 받으면 실패 상태가 선다', async () => {
     renderScreen({ failLookup: '/mdm/items', policies: [makeRatio(9003, 0.25, { itemId: 21 })] });
 
-    expect(
-      await within(pane()).findByText(
-        t.scope.entry(t.scope.itemId, messages.common.reference.failed),
-      ),
-    ).toBeInTheDocument();
+    expect(await within(pane()).findByText(messages.common.reference.failed)).toBeInTheDocument();
   });
 });
 
@@ -388,17 +458,13 @@ describe('W-05-01 — 목록 접기(#350)', () => {
     window.localStorage.removeItem('omf-mes:shot-conversion:split:collapsed');
   });
 
-  it('접으면 「목록 N건」 탭이 서고, 펼쳐도 적던 기준일 · 미리보기 수량이 그대로다', async () => {
+  it('접으면 「목록 N건」 탭이 서고, 펼쳐도 적던 기준일 · 고른 정책이 그대로다', async () => {
     const user = userEvent.setup();
     renderScreen();
     await within(pane()).findByText(t.scope.all);
-    const preview = (): HTMLElement => screen.getByRole('region', { name: t.preview.paneTitle });
-    await user.type(within(pane()).getByLabelText(t.ratioList.effectiveOnLabel), '2026-08-23');
-    await user.type(
-      within(preview()).getByRole('textbox', { name: t.preview.quantityLabel }),
-      '500',
-    );
-    const split = document.querySelector('.list-detail-split')!;
+    await user.type(within(filterBox()).getByLabelText(t.ratioList.effectiveOnLabel), '2026-08-23');
+    await pickRow(user, t.scope.entry(t.scope.plantId, '가상 1공장'));
+    const split = document.querySelector('.board-frame-split')!;
 
     await user.click(
       screen.getAllByRole('button', { name: messages.common.inspectionHub.listCollapse })[0]!,
@@ -409,9 +475,9 @@ describe('W-05-01 — 목록 접기(#350)', () => {
 
     await user.click(tab!);
     expect(split).not.toHaveAttribute('data-left-collapsed');
-    expect(within(pane()).getByLabelText(t.ratioList.effectiveOnLabel)).toHaveValue('2026-08-23');
-    expect(within(preview()).getByRole('textbox', { name: t.preview.quantityLabel })).toHaveValue(
-      '500',
+    expect(within(filterBox()).getByLabelText(t.ratioList.effectiveOnLabel)).toHaveValue(
+      '2026-08-23',
     );
+    expect(within(detail()).getByRole('button', { name: t.board.edit })).toBeInTheDocument();
   });
 });

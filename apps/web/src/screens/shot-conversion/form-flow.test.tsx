@@ -116,7 +116,19 @@ const renderScreen = (options: Options = {}) =>
     { session: null, fetch: createStubFetch(routes(options)) },
   );
 
-const pane = (): HTMLElement => screen.getByRole('region', { name: t.ratioList.paneTitle });
+const pane = (): HTMLElement => screen.getByRole('region', { name: t.board.listLabel });
+
+/** 줄을 고르고 상세 머리의 [수정]을 누른다(2026-12-11 안 A — 범위 글자 링크는 걷었다). */
+const clickEdit = async (
+  user: ReturnType<typeof userEvent.setup>,
+  scope: string,
+): Promise<void> => {
+  await user.click(await within(pane()).findByRole('button', { name: t.board.pick(scope) }));
+  const detail = screen.getByRole('region', { name: t.board.detailLabel });
+  const edit = await within(detail).findByRole('button', { name: t.board.edit });
+  await waitFor(() => expect(edit).toBeEnabled());
+  await user.click(edit);
+};
 const dialog = () => within(screen.getByRole('dialog'));
 
 const openCreate = async (): Promise<void> => {
@@ -344,15 +356,11 @@ describe('W-05-01 ② — 정책을 고친다', () => {
     const user = userEvent.setup();
 
     await within(pane()).findByText(t.scope.all);
-    await user.click(
-      within(pane()).getByRole('button', {
-        name: t.scope.entry(t.scope.itemId, 'ITM-201 · 가상 하우징'),
-      }),
-    );
+    await clickEdit(user, t.scope.entry(t.scope.itemId, 'ITM-201 · 가상 하우징'));
     await screen.findByRole('dialog');
   };
 
-  it('범위를 누르면 수정 창이 그 값으로 열린다', async () => {
+  it('상세의 [수정]을 누르면 수정 창이 그 값으로 열린다', async () => {
     renderScreen();
     await openEdit();
 
@@ -554,9 +562,7 @@ describe('W-05-01 ② — 저장한 뒤', () => {
     await pickDate(user, dialog().getByLabelText(t.form.effectiveFrom), '2026-01-01');
     await user.click(dialog().getByRole('button', { name: messages.common.save }));
 
-    expect(
-      await within(pane()).findByText(t.scope.entry(t.scope.businessUnitId, '가상 사업부')),
-    ).toBeInTheDocument();
+    expect(await within(pane()).findByText('가상 사업부')).toBeInTheDocument();
   });
 });
 
@@ -619,11 +625,7 @@ describe('W-05-01 ② — 낙관적 잠금', () => {
 
     renderScreen({ writes });
     await within(pane()).findByText(t.scope.all);
-    await user.click(
-      within(pane()).getByRole('button', {
-        name: t.scope.entry(t.scope.itemId, 'ITM-201 · 가상 하우징'),
-      }),
-    );
+    await clickEdit(user, t.scope.entry(t.scope.itemId, 'ITM-201 · 가상 하우징'));
     await screen.findByRole('dialog');
 
     await user.clear(dialog().getByRole('textbox', { name: /비율/ }));
@@ -643,11 +645,7 @@ describe('W-05-01 ② — 낙관적 잠금', () => {
       writeBody: { conflictCause: 'user', message: '다른 사용자가 먼저 고쳤습니다.' },
     });
     await within(pane()).findByText(t.scope.all);
-    await user.click(
-      within(pane()).getByRole('button', {
-        name: t.scope.entry(t.scope.itemId, 'ITM-201 · 가상 하우징'),
-      }),
-    );
+    await clickEdit(user, t.scope.entry(t.scope.itemId, 'ITM-201 · 가상 하우징'));
     await screen.findByRole('dialog');
 
     await user.clear(dialog().getByRole('textbox', { name: /비율/ }));

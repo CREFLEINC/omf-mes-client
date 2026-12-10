@@ -64,7 +64,7 @@ describe('타발수 환산 — 사업부의 공장 것만', () => {
       },
     );
 
-    const pane = within(await screen.findByRole('region', { name: t.ratioList.paneTitle }));
+    const pane = within(await screen.findByRole('region', { name: t.board.listLabel }));
     expect(await pane.findAllByText(/0\.22/)).not.toHaveLength(0);
     expect(pane.getAllByText(/0\.33/)).not.toHaveLength(0);
     expect(pane.queryByText(/0\.11/)).not.toBeInTheDocument();

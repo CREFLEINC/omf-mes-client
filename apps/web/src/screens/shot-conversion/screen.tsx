@@ -393,7 +393,8 @@ export const ShotConversionScreen = () => {
       plantId: toolPlantId,
       businessUnitId: toolBusinessUnitId,
     },
-    true,
+    /* 창이 열려 있고 무엇이든 하나 골랐을 때만 묻는다 — 고르기 전부터 「적용 정책 없음」이 뜨지 않게(2026-12-11 안 A). */
+    isPreviewOpen && (preview.toolId !== '' || preview.itemId !== '' || preview.processId !== ''),
   );
 
   const enabledRows = enabledPolicies.data?.items ?? NO_POLICIES;

@@ -103,7 +103,8 @@ const renderScreen = (options: Options = {}) =>
     { session: null, fetch: createStubFetch(routes(options)) },
   );
 
-const pane = (): HTMLElement => screen.getByRole('region', { name: tp.paneTitle });
+/* 종전 오른쪽 「미리보기」 구획은 [적용 확인] 창이 되었다(2026-12-11 안 A). */
+const pane = (): HTMLElement => screen.getByRole('dialog', { name: t.board.previewAction });
 
 const only = (requests: readonly Request[], index = 0): Request => {
   const found = requests[index];
@@ -113,33 +114,68 @@ const only = (requests: readonly Request[], index = 0): Request => {
   return found;
 };
 
+type User = ReturnType<typeof userEvent.setup>;
+
+const openPreview = async (user: User): Promise<void> => {
+  const filterBox = screen.getByRole('region', { name: t.board.filterLabel });
+
+  await user.click(await within(filterBox).findByRole('button', { name: t.board.previewAction }));
+  await screen.findByRole('dialog', { name: t.board.previewAction });
+};
+
+const pickItem = async (user: User): Promise<void> => {
+  await user.click(within(pane()).getByRole('combobox', { name: tp.itemLabel }));
+  await user.click(await screen.findByRole('option', { name: 'ITM-201 · 가상 하우징' }));
+};
+
+const pickTool = async (user: User): Promise<void> => {
+  await user.click(within(pane()).getByRole('combobox', { name: tp.toolLabel }));
+  await user.click(await screen.findByRole('option', { name: /MLD-0207/ }));
+};
+
+/** 창을 열고 품목을 골라 적용 비율(0.25)이 선 데까지. */
+const ready = async (user: User): Promise<void> => {
+  await openPreview(user);
+  await pickItem(user);
+  await within(pane()).findByText('0.25');
+};
+
 /**
  * ⛔ **범위 해석을 화면이 다시 구현하지 않는다**(공유계약 B-17). 고른 축을 그대로 보내고
  * 서버가 답한다 — 화면이 다시 짜면 같은 표가 화면마다 다르게 읽힌다.
  */
 describe('W-05-01 ⑤ — 판정을 서버에 묻는다', () => {
   it('비율 코드로 묻는다', async () => {
+    const user = userEvent.setup();
     const reads: Request[] = [];
 
     renderScreen({ reads });
-    await within(pane()).findByText('0.25');
+    await ready(user);
 
     expect(new URL(only(reads).url).searchParams.get('policyCode')).toBe('SHOT_CONVERSION_RATIO');
   });
 
-  /** ⭐ 축을 하나도 고르지 않아도 묻는다 — 「전체 범위 정책이 있는가」도 알고 싶은 답이다. */
-  it('축을 고르지 않아도 묻고, 그때는 축을 싣지 않는다', async () => {
+  /** 아무것도 고르지 않으면 묻지 않는다 — 고르기 전부터 「적용 정책 없음」 경고가 뜨지 않게(2026-12-11). */
+  it('아무것도 고르지 않으면 묻지 않고 고르라고 말한다', async () => {
+    const user = userEvent.setup();
     const reads: Request[] = [];
 
     renderScreen({ reads });
-    await within(pane()).findByText('0.25');
+    await openPreview(user);
 
-    const query = new URL(only(reads).url).searchParams;
+    expect(within(pane()).getByText(t.board.previewNeedsInput)).toBeInTheDocument();
+    expect(within(pane()).queryByText(tp.unresolvedTitle)).not.toBeInTheDocument();
+    expect(reads).toHaveLength(0);
+  });
 
-    expect(query.has('itemId')).toBe(false);
-    expect(query.has('processId')).toBe(false);
-    expect(query.has('plantId')).toBe(false);
-    expect(query.has('businessUnitId')).toBe(false);
+  it('창을 열기 전에는 묻지 않는다', async () => {
+    const reads: Request[] = [];
+
+    renderScreen({ reads });
+    await screen.findByRole('region', { name: t.board.listLabel });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(reads).toHaveLength(0);
   });
 
   /* 공장 범위 비율은 질의에 공장이 있어야 맞는다 — 고른 툴의 공장으로 묻는다(omf-all-around#398). */
@@ -148,10 +184,8 @@ describe('W-05-01 ⑤ — 판정을 서버에 묻는다', () => {
     const reads: Request[] = [];
 
     renderScreen({ reads });
-    await within(pane()).findByText('0.25');
-
-    await user.click(within(pane()).getByRole('combobox', { name: tp.toolLabel }));
-    await user.click(await screen.findByRole('option', { name: /MLD-0207/ }));
+    await openPreview(user);
+    await pickTool(user);
 
     await waitFor(() => {
       const last = new URL(only(reads, reads.length - 1).url).searchParams;
@@ -165,20 +199,21 @@ describe('W-05-01 ⑤ — 판정을 서버에 묻는다', () => {
     const reads: Request[] = [];
 
     renderScreen({ reads });
-    await within(pane()).findByText('0.25');
+    await openPreview(user);
+    await pickItem(user);
 
-    await user.click(within(pane()).getByRole('combobox', { name: tp.itemLabel }));
-    await user.click(await screen.findByRole('option', { name: 'ITM-201 · 가상 하우징' }));
-
-    await waitFor(() => expect(reads.length).toBeGreaterThan(1));
+    await waitFor(() => expect(reads.length).toBeGreaterThan(0));
     expect(new URL(only(reads, reads.length - 1).url).searchParams.get('itemId')).toBe('21');
   });
 
   /** ⭐ 서버가 「어느 축으로 이겼는가」를 함께 준다 — 그것이 왜 이 값인지의 설명이다. */
   it('어느 축으로 맞았는지 함께 보인다', async () => {
-    renderScreen();
+    const user = userEvent.setup();
 
-    expect(await within(pane()).findByText(tp.matchedBy('품목'))).toBeInTheDocument();
+    renderScreen();
+    await ready(user);
+
+    expect(within(pane()).getByText(tp.matchedBy('품목'))).toBeInTheDocument();
   });
 });
 
@@ -191,6 +226,8 @@ describe('W-05-01 ⑤ — 적용 정책이 없으면', () => {
     const user = userEvent.setup();
 
     renderScreen({ effective: effectiveResponse({ resolved: false, valueNumeric: null }) });
+    await openPreview(user);
+    await pickItem(user);
 
     expect(await within(pane()).findByText(tp.unresolvedTitle)).toBeInTheDocument();
 
@@ -200,7 +237,11 @@ describe('W-05-01 ⑤ — 적용 정책이 없으면', () => {
   });
 
   it('값이 실려 와도 맞지 않았다면 쓰지 않는다', async () => {
+    const user = userEvent.setup();
+
     renderScreen({ effective: effectiveResponse({ resolved: false, valueNumeric: 1 }) });
+    await openPreview(user);
+    await pickItem(user);
 
     expect(await within(pane()).findByText(tp.unresolvedTitle)).toBeInTheDocument();
   });
@@ -211,7 +252,7 @@ describe('W-05-01 ⑤ — 타발수를 센다', () => {
     const user = userEvent.setup();
 
     renderScreen();
-    await within(pane()).findByText('0.25');
+    await ready(user);
 
     await user.type(within(pane()).getByRole('textbox', { name: tp.quantityLabel }), '500');
 
@@ -220,16 +261,19 @@ describe('W-05-01 ⑤ — 타발수를 센다', () => {
   });
 
   it('수량을 넣기 전에는 넣으라고 말한다', async () => {
-    renderScreen();
+    const user = userEvent.setup();
 
-    expect(await within(pane()).findByText(tp.needsQuantity)).toBeInTheDocument();
+    renderScreen();
+    await ready(user);
+
+    expect(within(pane()).getByText(tp.needsQuantity)).toBeInTheDocument();
   });
 
   it('수량이 수가 아니면 그렇게 말한다', async () => {
     const user = userEvent.setup();
 
     renderScreen();
-    await within(pane()).findByText('0.25');
+    await ready(user);
 
     await user.type(within(pane()).getByRole('textbox', { name: tp.quantityLabel }), '오백');
 
@@ -242,20 +286,21 @@ describe('W-05-01 ⑤ — 캐비티 수', () => {
     const user = userEvent.setup();
 
     renderScreen();
-    await within(pane()).findByText('0.25');
+    await openPreview(user);
+    await pickTool(user);
 
-    await user.click(within(pane()).getByRole('combobox', { name: tp.toolLabel }));
-    await user.click(await screen.findByRole('option', { name: /MLD-0207/ }));
-
-    expect(within(pane()).getByText('4')).toBeInTheDocument();
+    expect(await within(pane()).findByText('4')).toBeInTheDocument();
     expect(within(pane()).getByRole('button', { name: tp.cavitySource })).toBeInTheDocument();
   });
 
   /** ⭐ 스펙의 「캐비티 미등록」 예외는 계약이 닫았다 — 남는 「없음」은 안 고른 것뿐이다. */
   it('툴을 고르기 전에는 고르라고만 말한다', async () => {
-    renderScreen();
+    const user = userEvent.setup();
 
-    expect(await within(pane()).findByText(tp.cavityNeedsTool)).toBeInTheDocument();
+    renderScreen();
+    await ready(user);
+
+    expect(within(pane()).getByText(tp.cavityNeedsTool)).toBeInTheDocument();
   });
 
   /**
@@ -266,31 +311,31 @@ describe('W-05-01 ⑤ — 캐비티 수', () => {
     const user = userEvent.setup();
 
     renderScreen({ cavity: 2 });
-    await within(pane()).findByText('0.25');
+    await openPreview(user);
+    await pickTool(user);
 
-    await user.click(within(pane()).getByRole('combobox', { name: tp.toolLabel }));
-    await user.click(await screen.findByRole('option', { name: /MLD-0207/ }));
-
-    expect(within(pane()).getByText(tp.cavityMismatch(2, '0.5'))).toBeInTheDocument();
+    expect(await within(pane()).findByText(tp.cavityMismatch(2, '0.5'))).toBeInTheDocument();
   });
 
   it('맞으면 알리지 않는다', async () => {
     const user = userEvent.setup();
 
     renderScreen({ cavity: 4 });
-    await within(pane()).findByText('0.25');
+    await openPreview(user);
+    await pickTool(user);
 
-    await user.click(within(pane()).getByRole('combobox', { name: tp.toolLabel }));
-    await user.click(await screen.findByRole('option', { name: /MLD-0207/ }));
-
-    expect(within(pane()).getByText('4')).toBeInTheDocument();
+    expect(await within(pane()).findByText('4')).toBeInTheDocument();
     expect(within(pane()).queryByText(tp.cavityMismatch(4, '0.25'))).not.toBeInTheDocument();
   });
 });
 
 describe('W-05-01 ⑤ — 판정을 받지 못하면', () => {
   it('그 사실을 말하고 계산하지 않는다', async () => {
+    const user = userEvent.setup();
+
     renderScreen({ effectiveStatus: 500 });
+    await openPreview(user);
+    await pickItem(user);
 
     expect(await within(pane()).findByText(tp.loadFailed)).toBeInTheDocument();
     expect(within(pane()).queryByText(tp.unresolvedTitle)).not.toBeInTheDocument();

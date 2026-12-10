@@ -32,6 +32,7 @@ import type { OperationPolicy } from './types';
 
 const t = messages.shotConversion;
 const te = t.enabled;
+const loadFailed = `${t.board.enabledLabel} ${t.board.enabledLoadFailed}`;
 
 const isPath = (request: Request, path: string): boolean => new URL(request.url).pathname === path;
 
@@ -112,8 +113,11 @@ const renderScreen = (options: Options = {}) =>
     { session: null, fetch: createStubFetch(routes(options)) },
   );
 
-const pane = (): HTMLElement => screen.getByRole('region', { name: te.paneTitle });
-const toggle = (): HTMLElement => within(pane()).getByRole('switch', { name: te.switchLabel });
+/* 「환산 사용」은 목록 제목 줄의 스위치 한 줄이다(2026-12-11 안 A) — 긴 안내는 옆 ⓘ 의 이름으로 읽힌다. */
+const pane = (): HTMLElement => screen.getByRole('region', { name: t.board.listLabel });
+const toggle = (): HTMLElement =>
+  within(pane()).getByRole('switch', { name: t.board.enabledLabel });
+const unset = (): Promise<HTMLElement> => within(pane()).findByText(t.board.enabledUnset);
 
 const bodyOf = async (request: Request): Promise<Record<string, unknown>> =>
   (await request.clone().json()) as Record<string, unknown>;
@@ -137,21 +141,21 @@ describe('W-05-01 ④ — 상태가 셋이다', () => {
     renderScreen({ enabled: [makeEnabled(8001, false)] });
 
     await waitFor(() => expect(toggle()).not.toBeChecked());
-    expect(within(pane()).queryByText(te.notSetTitle)).not.toBeInTheDocument();
+    expect(within(pane()).queryByText(t.board.enabledUnset)).not.toBeInTheDocument();
   });
 
-  /** ⛔ 아직 정하지 않은 것을 「끔」으로 그리지 않는다(G-9). */
+  /** ⛔ 아직 정하지 않은 것을 「끔」으로 그리지 않는다(G-9) — 스위치 옆에 「미정」, ⓘ 에 그 뜻. */
   it('정한 적이 없으면 그 사실을 밝힌다', async () => {
     renderScreen({ enabled: [] });
 
-    expect(await within(pane()).findByText(te.notSetTitle)).toBeInTheDocument();
-    expect(within(pane()).getByText(te.notSet)).toBeInTheDocument();
+    expect(await unset()).toBeInTheDocument();
+    expect(within(pane()).getByRole('button', { name: te.notSet })).toBeInTheDocument();
   });
 
   it('값이 오지 않아도 정하지 않은 것으로 본다', async () => {
     renderScreen({ enabled: [makeEnabled(8001, null)] });
 
-    expect(await within(pane()).findByText(te.notSetTitle)).toBeInTheDocument();
+    expect(await unset()).toBeInTheDocument();
   });
 });
 
@@ -187,7 +191,7 @@ describe('W-05-01 ④ — 사용 여부 조회', () => {
       </SessionProvider>,
       { session: null, fetch: createStubFetch(spied) },
     );
-    await within(pane()).findByText(te.notSetTitle);
+    await unset();
 
     const first = reads[0];
 
@@ -200,14 +204,14 @@ describe('W-05-01 ④ — 손 입력은 그대로', () => {
   it('켜져 있으면 손 입력이 그대로라고 말한다', async () => {
     renderScreen({ enabled: [makeEnabled(8001, true)] });
 
-    expect(await within(pane()).findByText(te.stillManual)).toBeInTheDocument();
+    expect(await within(pane()).findByRole('button', { name: te.stillManual })).toBeInTheDocument();
   });
 
   it('꺼져 있으면 직접 입력한다고 말한다', async () => {
     renderScreen({ enabled: [makeEnabled(8001, false)] });
 
-    expect(await within(pane()).findByText(te.offNote)).toBeInTheDocument();
-    expect(within(pane()).queryByText(te.stillManual)).not.toBeInTheDocument();
+    expect(await within(pane()).findByRole('button', { name: te.offNote })).toBeInTheDocument();
+    expect(within(pane()).queryByRole('button', { name: te.stillManual })).not.toBeInTheDocument();
   });
 });
 
@@ -216,7 +220,7 @@ describe('W-05-01 ④ — 켜 두었는데 비율이 없으면', () => {
   it('동작하지 않는다고 알리되 막지 않는다', async () => {
     renderScreen({ enabled: [makeEnabled(8001, true)], ratios: [] });
 
-    expect(await within(pane()).findByText(te.noRatioWarning)).toBeInTheDocument();
+    expect(await within(pane()).findByText(t.board.enabledNoRatio)).toBeInTheDocument();
     /* 잠금 토큰을 받고 나면 열린다 — 비율이 없다는 것이 막는 이유가 되지 않는다. */
     await waitFor(() => expect(toggle()).toBeEnabled());
   });
@@ -225,14 +229,14 @@ describe('W-05-01 ④ — 켜 두었는데 비율이 없으면', () => {
     renderScreen({ enabled: [makeEnabled(8001, true)] });
 
     await waitFor(() => expect(toggle()).toBeChecked());
-    expect(within(pane()).queryByText(te.noRatioTitle)).not.toBeInTheDocument();
+    expect(within(pane()).queryByText(t.board.enabledNoRatio)).not.toBeInTheDocument();
   });
 
   it('꺼져 있으면 알리지 않는다', async () => {
     renderScreen({ enabled: [makeEnabled(8001, false)], ratios: [] });
 
     await waitFor(() => expect(toggle()).not.toBeChecked());
-    expect(within(pane()).queryByText(te.noRatioTitle)).not.toBeInTheDocument();
+    expect(within(pane()).queryByText(t.board.enabledNoRatio)).not.toBeInTheDocument();
   });
 
   /**
@@ -243,14 +247,14 @@ describe('W-05-01 ④ — 켜 두었는데 비율이 없으면', () => {
     const user = userEvent.setup();
 
     renderScreen({ enabled: [makeEnabled(8001, true)], ratios: [] });
-    await within(pane()).findByText(te.noRatioWarning);
+    await within(pane()).findByText(t.board.enabledNoRatio);
 
-    const listPane = screen.getByRole('region', { name: t.ratioList.paneTitle });
+    const filterBox = screen.getByRole('region', { name: t.board.filterLabel });
 
-    await user.type(within(listPane).getByLabelText(t.ratioList.effectiveOnLabel), '2026-08-23');
-    await user.click(within(listPane).getByRole('button', { name: messages.common.search }));
+    await user.type(within(filterBox).getByLabelText(t.ratioList.effectiveOnLabel), '2026-08-23');
+    await user.click(within(filterBox).getByRole('button', { name: messages.common.search }));
 
-    await waitFor(() => expect(within(pane()).queryByText(te.noRatioWarning)).toBeNull());
+    await waitFor(() => expect(within(pane()).queryByText(t.board.enabledNoRatio)).toBeNull());
   });
 });
 
@@ -261,7 +265,7 @@ describe('W-05-01 ④ — 켜고 끈다', () => {
     const writes: Request[] = [];
 
     renderScreen({ writes, enabled: [] });
-    await within(pane()).findByText(te.notSetTitle);
+    await unset();
 
     await user.click(toggle());
 
@@ -328,7 +332,7 @@ describe('W-05-01 ④ — 켜고 끈다', () => {
     const writes: Request[] = [];
 
     renderScreen({ writes, enabled: [] });
-    await within(pane()).findByText(te.notSetTitle);
+    await unset();
 
     await user.click(toggle());
 
@@ -337,23 +341,24 @@ describe('W-05-01 ④ — 켜고 끈다', () => {
     expect(onlyWrite(writes).headers.get('If-Match')).toBeNull();
   });
 
-  it('저장이 실패하면 그 사실을 페인에 세운다', async () => {
+  /* 스위치가 한 줄이라 저장 실패 배너는 화면 위에 선다. */
+  it('저장이 실패하면 그 사실을 화면 위에 세운다', async () => {
     const user = userEvent.setup();
 
     renderScreen({ enabled: [], writeStatus: 500 });
-    await within(pane()).findByText(te.notSetTitle);
+    await unset();
 
     await user.click(toggle());
 
-    expect(await within(pane()).findByText(messages.httpError.description)).toBeInTheDocument();
+    expect(await screen.findByText(messages.httpError.description)).toBeInTheDocument();
   });
 });
 
 describe('W-05-01 ④ — 조회가 실패하면', () => {
-  it('그 사실을 페인에 세우고 다시 시도할 자리를 준다', async () => {
+  it('그 사실을 제목 줄에 적고 다시 시도할 자리를 준다', async () => {
     renderScreen({ enabledStatus: 500 });
 
-    expect(await within(pane()).findByText(messages.httpError.loadTitle)).toBeInTheDocument();
+    expect(await within(pane()).findByText(loadFailed)).toBeInTheDocument();
     expect(within(pane()).getByRole('button', { name: messages.common.retry })).toBeInTheDocument();
   });
 
@@ -361,7 +366,7 @@ describe('W-05-01 ④ — 조회가 실패하면', () => {
   it('스위치를 그리지 않는다', async () => {
     renderScreen({ enabledStatus: 500 });
 
-    await within(pane()).findByText(messages.httpError.loadTitle);
+    await within(pane()).findByText(loadFailed);
 
     expect(within(pane()).queryByRole('switch')).not.toBeInTheDocument();
   });
@@ -393,7 +398,7 @@ describe('W-05-01 ④ — 낙관적 잠금', () => {
     const writes: Request[] = [];
 
     renderScreen({ writes, enabled: [] });
-    await within(pane()).findByText(te.notSetTitle);
+    await unset();
 
     await user.click(toggle());
 
@@ -429,7 +434,7 @@ describe('W-05-01 ④ — 낙관적 잠금', () => {
     await user.click(toggle());
 
     expect(
-      await within(pane()).findByRole('button', { name: messages.conflict.reloadAction }),
+      await screen.findByRole('button', { name: messages.conflict.reloadAction }),
     ).toBeInTheDocument();
   });
 

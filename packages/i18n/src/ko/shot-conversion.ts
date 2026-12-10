@@ -72,7 +72,7 @@ export const shotConversion = {
       `${String(quantity)} × ${String(ratio)} = ${String(shots)} 회`,
     previewAction: '적용 확인',
     /** 아무것도 고르지 않으면 묻지 않는다 — 고르기 전부터 「적용 정책 없음」 경고가 뜨지 않게. */
-    previewNeedsInput: '툴 · 품목 · 공정 중 하나를 고르면 적용되는 정책을 보입니다.',
+    previewNeedsInput: '툴이나 품목, 공정을 고르면 적용되는 정책을 보입니다.',
   },
   ratioList: {
     paneTitle: '비율 정책',
