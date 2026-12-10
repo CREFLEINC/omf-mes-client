@@ -649,6 +649,33 @@ describe('재고 이동 화면', () => {
     expect(screen.queryByLabelText(SCAN)).toBeNull();
   });
 
+  /* 받기 탭에서 스캔하면 보내기 탭으로 넘어가 반출 목록에 담았다(사용자 지적 2026-12-10). */
+  it('받기 탭에서 LOT 을 스캔하면 그 LOT 이 든 이동의 도착 화면이 열린다', async () => {
+    const user = userEvent.setup();
+    mount({ unfinished: true });
+    await openReceive(user);
+    await screen.findByText('ST-2026-000001 (1건)');
+
+    scanInto(SCAN, LOT_NO);
+
+    expect(await screen.findByRole('button', { name: '이동 완료' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'ST-2026-000001' })).toBeTruthy();
+    expect(screen.queryByLabelText(/반출 수량/)).toBeNull();
+  });
+
+  it('받기 탭에서 찍은 LOT 이 도착 대기 이동에 없으면 받기 탭에 머물며 알린다', async () => {
+    const user = userEvent.setup();
+    mount({ unfinished: true });
+    await openReceive(user);
+    await screen.findByText('ST-2026-000001 (1건)');
+
+    scanInto(SCAN, OTHER_LOT_NO);
+
+    expect(await screen.findByText('이 LOT 이 든 도착 대기 이동이 없습니다')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: '받기' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByLabelText(/반출 수량/)).toBeNull();
+  });
+
   /*
    * 반출할 때 찍는 것은 「어디로 보낼지」이고, 이어서 할 때 찍는 것은 「물건을 놓은 자리」다.
    * 한 이름으로 부르면 반출 단계에서 벌써 도착한 것으로 읽힌다.
