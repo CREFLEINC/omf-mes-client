@@ -1,4 +1,4 @@
-import type { components } from '@omf-mes/api-client';
+import { createIdempotencyKey, type components } from '@omf-mes/api-client';
 
 import { masterName } from '../../../patterns/master-name';
 import { useApiClient } from '../../../patterns/api-context';
@@ -76,8 +76,6 @@ export const usePurgeList = (workOrderId: number) => {
   });
 };
 
-const newKey = (): string => globalThis.crypto.randomUUID();
-
 /*
  * 409 QTY_EXCEEDED 의 `meta.availableQty`(지금 퍼지할 수 있는 양). 공용 오류 정규화가 이 meta 를 버리므로
  * 받은 본문에서 따로 꺼내 던진 오류에 붙여 둔다.
@@ -110,7 +108,7 @@ export const useCreatePurge = (workerNo: string | null) => {
       if (workerNo === null) throw new Error('사번이 없으면 퍼지를 보내지 않습니다.');
       const signature = JSON.stringify({ ...body, occurredAt: undefined });
       if (keyRef.current?.signature !== signature) {
-        keyRef.current = { signature, key: newKey() };
+        keyRef.current = { signature, key: createIdempotencyKey() };
       }
       const key = keyRef.current.key;
       let raw: unknown;
@@ -147,7 +145,7 @@ export const useCancelPurge = (workerNo: string | null) => {
         client.POST('/production/purges/{purgeId}:cancel', {
           params: {
             path: { purgeId },
-            header: { 'Idempotency-Key': newKey(), 'X-Worker-No': workerNo },
+            header: { 'Idempotency-Key': createIdempotencyKey(), 'X-Worker-No': workerNo },
           },
         }),
       );
