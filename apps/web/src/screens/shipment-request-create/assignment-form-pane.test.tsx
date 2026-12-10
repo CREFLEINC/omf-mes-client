@@ -162,6 +162,25 @@ describe('AssignmentFormPane — 편성할 수 없는 S/O', () => {
 
     expect(screen.getByText(t.blocked.noRemaining)).toBeInTheDocument();
   });
+
+  it('출하 완료라 남은 줄이 없으면 출하 요청일 · 사업부를 고칠 수 없다', () => {
+    render(
+      <AssignmentFormPane
+        {...baseProps({
+          order: { ...order, shipStatusCode: 'COMPLETED' },
+          lines: [],
+          businessUnitOptions: [
+            { value: '7001', label: '합성 사업부 가' },
+            { value: '7002', label: '합성 사업부 나' },
+          ],
+        })}
+      />,
+    );
+
+    expect(screen.getByText(t.shipStatus.COMPLETED)).toBeInTheDocument();
+    expect(screen.queryByLabelText(t.dialog.requestedShipDate)).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: t.fields.businessUnit })).toBeDisabled();
+  });
 });
 
 describe('AssignmentFormPane — 표 제목 줄 · 단추 줄', () => {
