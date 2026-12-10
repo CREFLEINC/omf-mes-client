@@ -53,9 +53,21 @@ export const toolMaster = {
   },
   loading: {
     tools: '툴 목록을 불러오는 중',
+    detail: '툴 상세를 불러오는 중',
   },
-  listTruncated: (shown: number, total: number): string =>
-    `전체 ${total}건 중 ${shown}건을 표시합니다. 조건을 좁혀 조회하세요.`,
+  /** 오른쪽 상세 구획(입고 관리 짜임 · 2026-12-11) — 고른 툴의 값과 [사용 중지] [폐기 처리] [수정]. */
+  detail: {
+    title: '툴 상세',
+    edit: '수정',
+    notSelectedTitle: '툴을 선택하세요',
+    notSelectedDescription: '목록에서 선택하면 상세 정보가 표시됩니다.',
+    /** 상세 격자 표 이름칸에 한 줄로 들도록 줄인 이름 — 창의 입력칸 이름은 그대로다. */
+    labels: {
+      activeCavityReason: '캐비티 줄인 까닭',
+      pmTriggerType: '예방보전 기준',
+      nextPmDate: '다음 예방보전일',
+    },
+  },
   /* ⛔ 「못 받았다」와 가른다 — 사용자가 할 일이 다르다(omf-all-around#52). */
   typeOptionsEmpty: '도구 유형 값이 없습니다 · 공통코드에서 등록하세요',
   optionsTruncated: '선택 목록이 일부만 표시됩니다. 찾는 값이 없으면 담당자에게 알려 주세요.',
@@ -107,6 +119,8 @@ export const toolMaster = {
     lastPmDate: '마지막 예방보전일',
     nextPmDate: '다음 예방보전 예정일',
     labelIssueCount: '발행한 라벨 회차',
+    isActive: '사용 여부',
+    pmCycle: '예방보전 주기',
   },
   form: {
     /** 창의 세 구획 — 「고칠 값 → 예방보전 설정 → 보기만 하는 값」 차례로 읽힌다. */

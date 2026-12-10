@@ -1,7 +1,6 @@
 /*
  * 툴/금형/지그 마스터 — 조회 조건 상자(#350).
- * 조회 줄을 두 줄로 접는 기준(app.css `@container (max-width: 52rem)`)은 종전엔 툴 목록 상자(`.tool-master-pane`)가
- * 그릇이었다. 조회 줄이 조회 조건 상자로 옮겨 왔으니 그 상자를 그릇으로 삼는다.
+ * 조회 줄을 두 줄로 접는 기준(app.css `@container (max-width: 52rem)`)은 조회 조건 상자의 폭이다.
  */
 .tool-master-filter-box {
   container-type: inline-size;
@@ -53,8 +52,8 @@
 /* 위 줄 사업부가 공장을 정하면 공장 칸이 없다 — 검색 · 유형 · 단추 세 칸을 한 줄로. */
 @container (width > 36rem) {
   .filter-bar.tool-master-filter.is-no-plant {
-    /* 유형은 제 폭(176px), 조회 · 조건 더보기는 그 바로 뒤에(사용자 지시 2026-12-05) — 남는 폭은 단추 칸이 갖는다. */
-    grid-template-columns: minmax(14rem, 1.6fr) 176px minmax(max-content, 1fr);
+    /* 검색 · 유형은 제 폭, 조회 · 조건 더보기는 그 바로 뒤에(사용자 지시 2026-12-05) — 남는 폭은 단추 칸이 갖는다. */
+    grid-template-columns: 16rem 176px minmax(max-content, 1fr);
     grid-template-areas: 'search type actions';
   }
 
@@ -82,4 +81,30 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 상세 구획(입고 관리 짜임 · 2026-12-11) — 위 [사용 중지] [폐기 처리] [수정], 아래 격자 표. 품질 코드 관리 상세와 같은 모양. */
+.tool-master-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  align-content: start;
+}
+
+/* 이름칸 9rem — 「마지막 예방보전일」 · 「캐비티 줄인 까닭」이 한 줄에 든다(공용 7rem 에서는 잘렸다). */
+.tool-master-detail .detail-head .bom-parent-grid > div {
+  grid-template-columns: 9rem minmax(0, 1fr);
+}
+
+.tool-master-detail-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* 「대상 아님」(칩 없는 예방보전 칸)도 칩 높이(24px)만큼 — 칩이 선 줄만 높아져 줄 높이가 들쭉날쭉했다. */
+.board-table .tool-master-pm-plain {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
 }

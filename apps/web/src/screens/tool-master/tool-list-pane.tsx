@@ -6,11 +6,11 @@ import {
   Icon,
   SearchInput,
   SkeletonText,
-  Table,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useEffect, useId, useState } from 'react';
 
+import { BoardTable } from '../../patterns/board-table';
 import { type MasterDataPlant, plantSelectOf } from '../../patterns/master-data-plant';
 import {
   FilterMoreButton,
@@ -20,7 +20,7 @@ import {
   useFilterMore,
 } from '../../patterns/filter-more';
 import type { LookupSource } from '../../patterns/lookup-display';
-import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
+import { PageNav, type PageNavMeta, type PageSize } from '../../patterns/page-nav';
 import { UsageName } from '../../patterns/usage-chip';
 import {
   SORT_OPTIONS,
@@ -52,8 +52,14 @@ export interface ToolListPaneProps {
   statusOptions: CodeOption[];
   /** 고른 줄(파랑). 고른 줄이 없으면 `null`. */
   selectedId: number | null;
-  /** 줄을 누르거나 Enter · Space — 고른 줄을 다시 누르면 푸는 것도 이 함수가 가른다. */
+  /** 줄을 누르거나 Enter · Space. */
   onPick: (tool: Mold) => void;
+  /** 고른 줄을 한 번 더 누르면 고르기를 푼다(모든 목록 같은 동작). */
+  onUnpick: () => void;
+  /** 서버가 센 쪽 정보 — 조회 전 · 실패면 `null`(쪽 이동을 세우지 않는다). */
+  pageMeta: PageNavMeta | null;
+  onChangePage: (page: number) => void;
+  onChangePageSize: (size: PageSize) => void;
   onImport: () => void;
   loadError: ReactNode;
 }
@@ -110,6 +116,10 @@ export const useToolListPane = ({
   statusOptions,
   selectedId,
   onPick,
+  onUnpick,
+  pageMeta,
+  onChangePage,
+  onChangePageSize,
   onImport,
   loadError,
 }: ToolListPaneProps): { filter: ReactNode; list: ReactNode } => {
@@ -224,36 +234,19 @@ export const useToolListPane = ({
    * ⭐ 사용 여부는 칸이 아니라 **이름에 붙는 표식**이다(아래 `nameCell`).
    *
    * ⭐ **사용자 지정 배치(2026-09-22) — 다음 작업자가 되돌리지 않는다.** 칸 정렬은 표 정렬 규칙(2026-12-05)을 따르고,
-   *   폭을 백분율로 나눠 툴명이 표를 독차지하지 않게 한다(합 100%). 툴명이 남는 폭을 다 받으면
-   *   넓은 화면에서 툴명과 나머지 칸 사이가 크게 벌어져 한 줄로 읽히지 않았다(실측 캡처).
+   *   열마다 폭을 정해 상자 폭에 비율대로 맞춘다(`BoardTable fit`) — 툴명이 표를 독차지하지 않는다. 툴명이 남는 폭을
+   *   다 받으면 넓은 화면에서 툴명과 나머지 칸 사이가 크게 벌어져 한 줄로 읽히지 않았다(실측 캡처).
    *   툴명은 값이 길어 조금 더 받되 다른 칸과 크게 차이 나지 않게 둔다.
    */
   const columns: Column<Mold>[] = [
-    {
-      key: 'moldCode',
-      header: t.fields.toolCode,
-      width: '14%',
-      /*
-       * 줄 아무 곳이나 눌러 고른다(사용자 지시 2026-11-27 · #360 — 공용 row-pick). 코드 칸 단추는 보통 글자로 보이고
-       * 키보드로 고르는 자리(Tab · Enter · Space)로만 남는다.
-       */
-      render: (row) => (
-        <button
-          type="button"
-          className={`link-cell ${ROW_PICK_CLASS}`}
-          aria-current={row.moldId === selectedId ? 'true' : undefined}
-          onClick={() => onPick(row)}
-        >
-          {row.moldCode}
-        </button>
-      ),
-    },
-    { key: 'moldName', header: t.fields.toolName, width: '18%', render: nameCell },
+    /* 줄 아무 곳이나 눌러 고른다 — 코드 칸을 고르는 단추가 감싼다(`BoardTable pick`). */
+    { key: 'moldCode', header: t.fields.toolCode, width: '140px' },
+    { key: 'moldName', header: t.fields.toolName, width: '180px', render: nameCell },
     {
       key: 'toolTypeCode',
       header: t.fields.toolType,
       align: 'center',
-      width: '12%',
+      width: '120px',
       /*
        * 이름표는 사용 중지된 코드도 푼다 — 안 그러면 옛 자료의 유형이 코드로 보인다.
        * ⛔ 못 찾으면 **코드를 그대로** 보인다(G-9) — 「알 수 없음」으로 덮으면 무엇이 걸려
@@ -265,7 +258,7 @@ export const useToolListPane = ({
       key: 'pm',
       header: t.fields.pm,
       align: 'center',
-      width: '14%',
+      width: '140px',
       /* ⭐ 판정은 서버가 한다 — 화면은 받은 값을 그리기만 한다. */
       render: (row) => <PmBadge judgment={judgePm(row)} />,
     },
@@ -273,22 +266,21 @@ export const useToolListPane = ({
       key: 'availableShotCount',
       header: t.fields.availableShotCount,
       align: 'end',
-      width: '15%',
+      width: '150px',
       render: (row) => figureCell(availableShots(row), countText),
     },
     {
       key: 'shotUsageRatio',
       header: t.fields.shotUsageRatio,
       align: 'end',
-
-      width: '13%',
+      width: '130px',
       render: usageCell,
     },
     {
       key: 'statusCode',
       header: t.fields.status,
       align: 'center',
-      width: '14%',
+      width: '140px',
       render: (row) => codeLabel(row.statusCode, statusOptions),
     },
   ];
@@ -320,21 +312,40 @@ export const useToolListPane = ({
       );
     }
 
+    /* 빈 목록 안내는 표 밖에 낸다 — 표 안에 두면 넓은 표 가운데에 서서 좁은 구획에서 잘린다. */
+    if (items.length === 0) return <div className="tool-master-list-empty">{emptySlot}</div>;
+
     /*
-     * 열이 많은 표 — 폭이 모자랄 때 내용을 짓누르는 대신 가로로 넘긴다.
-     * 스크롤 상자는 디자인 시스템 `Table` 이 이미 갖고 있어 우리가 만들지 않는다.
+     * 입고 관리 짜임의 표(사용자 지시 2026-12-11) — 머리줄 고정 · 줄 어디를 눌러도 고르기 · 열 폭 끌기, 아래 쪽 이동.
+     * 서버가 쪽으로 나눠 준다 — 「전체 N건 중 M건」 잘림 안내 대신 쪽을 넘긴다.
      */
     return (
-      <div className="wide-table tool-master-table" {...rowPickHandlers}>
-        <Table
-          density="compact"
-          caption={<span className="tool-master-table-caption">{t.paneTitle}</span>}
+      <>
+        <BoardTable
+          label={t.paneTitle}
           columns={columns}
           rows={items}
           getRowId={(row) => String(row.moldId)}
+          widthKey="omf-mes:tool-master:columns:v1"
+          fit
+          pick={{
+            columnKey: 'moldCode',
+            label: (row) => row.moldCode,
+            currentId: selectedId === null ? null : String(selectedId),
+            onPick,
+            onUnpick,
+          }}
           empty={emptySlot}
         />
-      </div>
+        {pageMeta !== null && (
+          <PageNav
+            meta={pageMeta}
+            buttonSize="md"
+            onChangePage={onChangePage}
+            onChangeSize={onChangePageSize}
+          />
+        )}
+      </>
     );
   };
 

@@ -9898,16 +9898,6 @@ dialog.routing-history-dialog {
  * 툴/금형/지그 마스터 — 제목 줄(관리 액션) · 조회 줄(조건 + 조회·초기화) · 딸린 조건(체크칸) ·
  * 건수 · 표의 층을 가른다. 여백은 공용 간격 토큰만 쓰고, 한 단계씩 줄여 정보량에 맞춘다.
  */
-.tool-master-pane {
-  display: grid;
-  align-content: start;
-  gap: var(--space-3);
-  padding: var(--app-pane-pad);
-  min-width: 0;
-  /* 접는 기준을 화면이 아니라 이 카드의 폭으로 — 옆 메뉴가 열리면 둘이 달라진다. */
-  container-type: inline-size;
-}
-
 /* 관리 액션 한 무리 — 높이는 같은 크기의 버튼이 맞추고, 간격 8px 로 붙여 카드 오른쪽 위에 세운다. */
 .tool-master-manage-actions {
   display: flex;
@@ -9918,7 +9908,8 @@ dialog.routing-history-dialog {
 }
 
 /*
- * 조회 줄 — 검색이 주 입력이라 한 칸 반, 공장 · 유형은 같은 폭(조회 줄 선택칸 176px · 사용자 지시 2026-11-24), 끝에 조회 · 초기화 · 조건 더보기.
+ * 조회 줄 — 검색은 제 폭(16rem, 입고 관리 조회 줄처럼 칸을 늘이지 않는다 · 2026-12-11), 공장 · 유형은 같은 폭(조회 줄 선택칸
+ * 176px · 사용자 지시 2026-11-24), 끝에 조회 · 초기화 · 조건 더보기.
  * 칸들은 아래 끝(입력 상자)에 맞춰 선다 — 라벨 높이가 달라도 상자 줄이 어긋나지 않는다.
  * 접힌 줄(정렬 · 추가 필터)도 같은 칸 나눔을 쓴다 — 단추 칸을 정한 폭으로 두어야 두 줄의 칸이 맞는다.
  */
@@ -9926,7 +9917,7 @@ dialog.routing-history-dialog {
 .filter-bar.tool-master-filter-more {
   display: grid;
   grid-template-columns:
-    minmax(14rem, 1.6fr)
+    16rem
     repeat(2, 176px)
     minmax(15rem, auto);
   align-items: end;
@@ -10084,24 +10075,6 @@ dialog.routing-history-dialog {
   .form-grid.tool-form-pm-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-.tool-master-table {
-  min-width: 0;
-  max-width: 100%;
-  overflow-x: auto;
-}
-
-.tool-master-table-caption {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
 }
 
 /* 작업 캘린더 등록 창 — 화면이 채운 코드 그대로일 때 칸 이름 옆 「자동」(단말 코드와 같은 모양 · #360). */
@@ -45062,7 +45035,6 @@ body:has(
  */
 .pane:is(
     .inspection-standard-list-pane,
-    .tool-master-pane,
     .lot-trace-list-pane,
     .inspection-sheet-list-pane,
     .lot-status-pane,
