@@ -43,6 +43,8 @@ export interface TerminalFormProps {
   /** 단말 유형·운영 상태 선택지 — 공통코드(TERMINAL_TYPE·TERMINAL_STATUS). 저장값은 코드 그대로다. */
   codeNames: TerminalCodeNames;
   onChange: (patch: Partial<TerminalDraft>) => void;
+  /** 설비를 고른 POP 인데 사용 공정이 없다 — 설치 설비 칸 바로 아래에 안내를 띄운다(omf-all-around#490). */
+  processRequired?: boolean;
 }
 
 const toOptions = (entries: { value: string; label: string }[]): SelectOption[] =>
@@ -76,6 +78,7 @@ export const TerminalForm = ({
   plants,
   codeNames,
   onChange,
+  processRequired = false,
 }: TerminalFormProps) => {
   const baseId = useId();
   const codeId = `${baseId}-code`;
@@ -291,6 +294,14 @@ export const TerminalForm = ({
     />
   );
 
+  /* 설비 줄 바로 아래 줄에 팝업 너비만큼(사용자 지시 2026-12-11 · omf-all-around#490). */
+  const processNote = processRequired ? (
+    <p className="iqc-inspection-action-note terminal-map-form-full" data-tone="info" role="status">
+      <Icon name="info" size={16} aria-hidden />
+      {t.grid.processRequired}
+    </p>
+  ) : null;
+
   return (
     <>
       <SaveErrorBanner error={saveError} />
@@ -325,6 +336,7 @@ export const TerminalForm = ({
               }}
             />
           </div>
+          {processNote}
         </div>
       ) : (
         /*
@@ -356,6 +368,7 @@ export const TerminalForm = ({
            * 서버가 준 값을 그대로 돌려보낸다(toUpdateBody).
            */}
           {readOnlyField(`${baseId}-status`, t.terminal.status, codeNames.status(draft.statusCode))}
+          {processNote}
         </div>
       )}
     </>

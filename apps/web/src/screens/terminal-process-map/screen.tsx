@@ -77,6 +77,7 @@ import {
   EMPTY_TERMINAL,
   hasTerminalErrors,
   POP_TYPE,
+  equipmentNeedsProcess,
   processRequired,
   codeUsesWarehouse,
   terminalCodeRule,
@@ -961,6 +962,7 @@ export const TerminalProcessMapScreen = () => {
           plants={plants}
           codeNames={codeNames}
           onChange={changeDraft}
+          processRequired={editNeedsProcess}
         />
         {/*
          * 사용 공정 — POP 만, 단말 상세에서 옮겨 왔다(사용자 지시 2026-12-09). [저장] 하나가 함께 저장한다.
@@ -977,7 +979,7 @@ export const TerminalProcessMapScreen = () => {
               processes={processes}
               rowErrors={rowErrors}
               disabled={isEditSaving}
-              processRequired={editNeedsProcess}
+              required={equipmentNeedsProcess(terminalDraft) && !editAnyProcess}
               load={{
                 isPending: processRows.isPending,
                 error: processRows.isError ? processRows.error : null,

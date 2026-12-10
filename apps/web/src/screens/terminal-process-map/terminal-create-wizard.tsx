@@ -26,6 +26,7 @@ import {
 } from './queries';
 import { ProcessPickerDialog } from './process-picker-dialog';
 import {
+  equipmentNeedsProcess,
   hasTerminalErrors,
   processRequired,
   toCreateBody,
@@ -268,7 +269,7 @@ export const TerminalCreateWizard = ({
         </Button>
         {isBusy && <p className="field-note form-actions-secondary">{t.wizard.saving}</p>}
         {/* 어디서든 사용 가능한 단말이면 고를 공정이 없다 — 건너뛰기가 뜻이 없다. */}
-        {createdId === null && !anyProcess && !processRequired(draft, false, 0) && (
+        {createdId === null && !anyProcess && !equipmentNeedsProcess(draft) && (
           <Button
             variant="text"
             disabled={isBusy}
@@ -346,6 +347,7 @@ export const TerminalCreateWizard = ({
             plants={plants}
             codeNames={codeNames}
             onChange={onChange}
+            processRequired={mustPickProcess}
           />
         </>
       )}
@@ -356,6 +358,12 @@ export const TerminalCreateWizard = ({
           <div className="terminal-map-settings-head terminal-map-grid-head">
             <h3 className="terminal-map-settings-title">
               {anyProcess ? draft.terminalCode : t.wizard.summary(draft.terminalCode, grid.length)}
+              {equipmentNeedsProcess(draft) && !anyProcess && (
+                <span className="required-mark" aria-hidden="true">
+                  {' '}
+                  *
+                </span>
+              )}
             </h3>
             {!anyProcess && (
               <div className="terminal-map-add-field">
