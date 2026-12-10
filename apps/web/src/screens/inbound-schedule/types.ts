@@ -123,7 +123,7 @@ export interface PurchaseOrderSummaryListResult {
 /**
  * 왼쪽 표 조회 질의(`GET /logistics/purchase-orders`). **채운 조건만 키가 실린다.**
  *
- * - `openOnly` — 미완료만이 화면 기본이라 **끌 때만** `false` 를 싣는다
+ * - `openOnly` — 켬 · 끔을 늘 싣는다. 이 경로는 빼면 거르지 않는다(라인 목록과 기본이 다르다)
  * - `overdueOnly` — **켤 때만** 싣는다. 켜면 미완료 조건이 함께 걸린다
  * - `sort` — 열 정렬 `열,방향`(`OrderSortParam`). 없으면 서버 기본 순서(발주일 최신순). 모르는 열·방향은 400 이다
  */

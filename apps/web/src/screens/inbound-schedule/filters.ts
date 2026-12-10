@@ -208,9 +208,9 @@ export type ScheduleFilterQuery = Omit<
 /**
  * 조건을 계약 질의로 옮긴다. 번호 셋만 숫자로 보낸다 — 계약이 정수를 요구한다.
  *
- * 두 켜짐 표시는 **서버 기본과 다를 때만** 싣는다 — 미완료만은 끌 때(`openOnly=false`),
- * 납기 지난 것만은 켤 때(`overdueOnly=true`). 기본값을 실으면 요청을 읽는 사람에게 조건이
- * 하나 더 걸린 것처럼 보인다.
+ * 미완료만은 켬 · 끔을 **늘** 싣는다 — 발주 목록 서버는 `openOnly` 가 없으면 거르지 않는다
+ * (라인 목록과 기본이 다르다). 켰을 때 빼면 완료된 발주까지 다 온다(2026-12-10 고침).
+ * 납기 지난 것만은 켤 때만(`overdueOnly=true`) 싣는다.
  */
 export const toFilterQuery = (filters: ScheduleFilters): ScheduleFilterQuery => {
   const supplier = readNumberFilter(filters.supplier);
@@ -223,7 +223,7 @@ export const toFilterQuery = (filters: ScheduleFilters): ScheduleFilterQuery => 
     ...(plant === '' ? {} : { plantId: Number(plant) }),
     ...(item === '' ? {} : { itemId: Number(item) }),
     ...(query === '' ? {} : { q: query }),
-    ...(filters.openOnly ? {} : { openOnly: false }),
+    openOnly: filters.openOnly,
     ...(filters.overdueOnly ? { overdueOnly: true } : {}),
     ...(filters.stage === '' ? {} : { inboundStage: filters.stage }),
     ...(filters.sort === null
