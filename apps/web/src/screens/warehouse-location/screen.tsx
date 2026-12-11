@@ -1233,6 +1233,7 @@ export const WarehouseLocationScreen = () => {
             ) : null
           }
           viewMode={locationViewMode}
+          pageResetKey={`${String(selectedWarehouseId)}|${locationFilterText}|${locationViewMode}`}
           onViewModeChange={(mode) => {
             const next = new URLSearchParams(searchParams);
             if (mode === 'leaf') next.set(LOCATION_VIEW_PARAM, 'leaf');
