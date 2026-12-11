@@ -1,4 +1,7 @@
 import { EmptyState, Table, type Column } from '@crefle/web-ui';
+import { useState } from 'react';
+
+import { PageNav } from '../../patterns/page-nav';
 import { messages } from '@omf-mes/i18n';
 
 import { describeReference, toReference, type ReferenceSource } from '../stock-status/lookups';
@@ -23,7 +26,20 @@ export interface StockTableProps {
  * ⭐ **수량 · 단위는 재고 현황과 같게 보인다** — 수량은 받은 값 그대로, 단위는 같은 풀이(`stock-status/lookups`). 같은 값이
  * 두 화면에서 다르게 읽히지 않게(SC-007).
  */
+/** 재고 표 한 쪽 줄 수(성능 점검 중-4) — 구역을 고르면 재고가 수천 줄이다. */
+const STOCK_PAGE_SIZE = 50;
+
 export const StockTable = ({ label, rows, uomLookup, qualityStatusName }: StockTableProps) => {
+  /* 다른 위치를 고르면(줄이 바뀌면) 첫 쪽. */
+  const [paging, setPaging] = useState({ rows, page: 1 });
+  if (paging.rows !== rows) setPaging({ rows, page: 1 });
+  const totalPages = Math.max(1, Math.ceil(rows.length / STOCK_PAGE_SIZE));
+  const page = Math.min(paging.rows === rows ? paging.page : 1, totalPages);
+  const pageRows =
+    rows.length <= STOCK_PAGE_SIZE
+      ? rows
+      : rows.slice((page - 1) * STOCK_PAGE_SIZE, page * STOCK_PAGE_SIZE);
+
   const columns: Column<LocationStockRow>[] = [
     {
       key: 'location',
@@ -72,16 +88,25 @@ export const StockTable = ({ label, rows, uomLookup, qualityStatusName }: StockT
    * 칸은 줄바꿈하지 않고, 넘치면 표만 옆으로 민다(시안 W-CO-08 재고 표와 같다).
    */
   return (
-    <div className="layout-stock-scroll">
-      <Table
-        aria-label={label}
-        className="layout-stock-table"
-        density="compact"
-        columns={columns}
-        rows={rows}
-        getRowId={(row) => row.key}
-        empty={<EmptyState size="sm" title={t.stock.empty} />}
-      />
-    </div>
+    <>
+      <div className="layout-stock-scroll">
+        <Table
+          aria-label={label}
+          className="layout-stock-table"
+          density="compact"
+          columns={columns}
+          rows={pageRows}
+          getRowId={(row) => row.key}
+          empty={<EmptyState size="sm" title={t.stock.empty} />}
+        />
+      </div>
+      {/* 쪽 이동은 가로로 미는 감싸개 밖에 — 표와 함께 밀리지 않게. */}
+      {rows.length > STOCK_PAGE_SIZE && (
+        <PageNav
+          meta={{ page, size: STOCK_PAGE_SIZE, total: rows.length }}
+          onChangePage={(next) => setPaging({ rows, page: next })}
+        />
+      )}
+    </>
   );
 };

@@ -17,7 +17,7 @@ import {
   WarehouseFilterBar,
   type WarehouseFilters,
 } from '../../patterns/warehouse-filter-bar';
-import { hasMarker, type LayoutDraft } from './layout-draft';
+import type { LayoutDraft } from './layout-draft';
 import { LayoutEditorDialog } from './layout-editor-dialog';
 import { LoadErrorBanner } from './load-error-banner';
 import { LocationList } from './location-list';
@@ -108,6 +108,8 @@ export const WarehouseLayoutScreen = () => {
     () => splitPlaceable(serverMarkers, knownLocations).kept,
     [serverMarkers, knownLocations],
   );
+  /* 배치된 위치 — 위치 줄마다 표식 전체를 뒤지지 않게 한 번 모아 둔다(성능 점검 중-4). */
+  const placedIds = useMemo(() => new Set(markers.map((marker) => marker.locationId)), [markers]);
   /** 판에서 강조할 표식 — 고른 위치가 배치돼 있지 않으면(층 · 셀) 가장 가까운 배치된 조상(R2-3). */
   const highlighted = highlightTarget(selectedLocation, markers, knownLocations);
 
@@ -127,6 +129,14 @@ export const WarehouseLayoutScreen = () => {
     [stockData, rows],
   );
   const shownStock = stock.isError ? null : locationStock;
+  /* 고른 위치(와 하위)의 재고 줄 — 한 번 그릴 때 두 번 셈하지 않는다(성능 점검 중-4). */
+  const selectedStockRows = useMemo(
+    () =>
+      shownStock === null || selectedLocation === null
+        ? null
+        : shownStock.rowsFor(selectedLocation),
+    [shownStock, selectedLocation],
+  );
 
   /*
    * 위치 목록은 창고·Location 의 Location 목록과 같은 계층이다(사용자 지시 2026-10-30) — 처음엔 구역만 펼쳐 랙까지
@@ -349,7 +359,7 @@ export const WarehouseLayoutScreen = () => {
                 ) : (
                   <LocationList
                     locations={rows}
-                    isPlaced={(locationId) => hasMarker(markers, locationId)}
+                    isPlaced={(locationId) => placedIds.has(locationId)}
                     selectedLocationId={selectedLocation}
                     onPick={pickLocation}
                     onUnpick={() => {
@@ -478,7 +488,7 @@ export const WarehouseLayoutScreen = () => {
                     <h3 className="layout-selection-title">
                       {t.stock.title(nameOf(selectedLocation))}
                       {/* 층 · 셀이면 그 위치가 든 표식을 말한다(R2-3). 그것도 없으면 「도면에 없음」. */}
-                      {!hasMarker(markers, selectedLocation) && (
+                      {!placedIds.has(selectedLocation) && (
                         <Chip size="sm">
                           {highlighted === null
                             ? t.locations.notOnDrawing
@@ -486,13 +496,13 @@ export const WarehouseLayoutScreen = () => {
                         </Chip>
                       )}
                     </h3>
-                    {shownStock !== null &&
-                      (shownStock.rowsFor(selectedLocation).length === 0 ? (
+                    {selectedStockRows !== null &&
+                      (selectedStockRows.length === 0 ? (
                         <EmptyState size="sm" title={t.stock.empty} />
                       ) : (
                         <StockTable
                           label={t.stock.title(nameOf(selectedLocation))}
-                          rows={shownStock.rowsFor(selectedLocation)}
+                          rows={selectedStockRows}
                           uomLookup={uomLookup}
                           qualityStatusName={qualityStatusName}
                         />
