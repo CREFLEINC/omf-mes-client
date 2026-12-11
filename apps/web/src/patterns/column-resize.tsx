@@ -158,6 +158,7 @@ const ColumnResizer = ({
   fitContent,
   freeGrow,
   baseWidth,
+  onPreview,
   onResize,
   onReset,
 }: {
@@ -167,6 +168,9 @@ const ColumnResizer = ({
   freeGrow: boolean;
   /** 저장 단위의 지금 폭(px). 표가 상자에 맞춰 늘거나 줄어 보이면 그린 폭과 다르다 — 없으면 그린 폭이다. */
   baseWidth: number | null;
+  /** 끄는 동안 — 상태를 바꾸지 않고 화면의 열 폭만 옮긴다(성능 점검 중-8). */
+  onPreview: (cell: HTMLTableCellElement, width: number) => void;
+  /** 놓을 때 한 번 — 상태 · 저장. */
   onResize: (width: number) => void;
   onReset: () => void;
 }) => (
@@ -217,8 +221,14 @@ const ColumnResizer = ({
        * 넓은 열을 넓히려고 끌면 내용 폭으로 줄어들던 문제(사용자 지시 2026-11-16 · omf-all-around#274 「조정이 안 된다」).
        */
       const max = Math.max(drawn, Math.min(limit ?? Infinity, widest)) * ratio;
+      /*
+       * 끄는 동안은 표를 다시 그리지 않는다(성능 점검 중-8) — 마우스가 움직일 때마다 상태를 바꾸면 큰 표가 줄마다 다시 그려지고
+       * 그때마다 저장해 끌기가 끊겼다. 화면의 열 폭만 바로 옮기고, 놓을 때 한 번 상태 · 저장에 넣는다.
+       */
+      let last: number | null = null;
       const move = (moveEvent: PointerEvent): void => {
-        onResize(Math.min(max, startWidth + (moveEvent.clientX - startX) * ratio));
+        last = Math.min(max, startWidth + (moveEvent.clientX - startX) * ratio);
+        onPreview(cell, last);
         /* 새 폭이 그려진 뒤에 잰다. */
         requestAnimationFrame(() => {
           keepEdgeInView(cell);
@@ -228,6 +238,7 @@ const ColumnResizer = ({
         window.removeEventListener('pointermove', move);
         window.removeEventListener('pointerup', up);
         document.body.classList.remove('po-board-resizing');
+        if (last !== null) onResize(last);
       };
       document.body.classList.add('po-board-resizing');
       window.addEventListener('pointermove', move);
@@ -278,6 +289,29 @@ export const useColumnWidths = <T,>(
 
   const layout = layoutColumns(columns, overrides);
 
+  /*
+   * 끄는 동안 화면에만 — 그 열을 넣은 배치를 셈해 표의 `<col>` 폭과 감싼 상자의 폭 변수(`--col-*`)를 바로 쓴다. 놓으면 같은 값이
+   * 상태로 들어가 다시 그린다. `<col>` 은 머리칸 차례와 같고, 앞에 고르기 칸 같은 열이 더 있으면 그만큼 민다.
+   */
+  const preview = (key: string, cell: HTMLTableCellElement, width: number): void => {
+    const next = layoutColumns(columns, { ...overrides, [key]: clampWidth(width) });
+    const table = cell.closest('table');
+    const cols = table?.querySelector(':scope > colgroup')?.children;
+    if (table === null || cols === undefined) return;
+    const offset = cols.length - columns.length;
+    columns.forEach((column, index) => {
+      const col = cols[offset + index];
+      if (col instanceof HTMLElement) col.style.width = next.widths[column.key] ?? '';
+    });
+    for (let box = table.parentElement; box !== null; box = box.parentElement) {
+      if (box.style.getPropertyValue('--col-grow') === '') continue;
+      box.style.setProperty('--col-grow', `${String(next.grow)}px`);
+      box.style.setProperty('--col-floor', `${String(next.floor)}px`);
+      box.style.setProperty('--col-fixed', `${String(next.fixed)}px`);
+      break;
+    }
+  };
+
   return {
     columns: columns.map((column): Column<T> => ({
       ...column,
@@ -289,6 +323,9 @@ export const useColumnWidths = <T,>(
             fitContent={fitContent}
             freeGrow={freeGrow}
             baseWidth={pxOf(layout.widths[column.key])}
+            onPreview={(cell, value) => {
+              preview(column.key, cell, value);
+            }}
             onResize={(value) => {
               commit({ ...overrides, [column.key]: clampWidth(value) });
             }}
