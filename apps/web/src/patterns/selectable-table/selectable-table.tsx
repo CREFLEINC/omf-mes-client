@@ -7,6 +7,15 @@ import {
   type ReactNode,
 } from 'react';
 
+/** 값이 다를 때만 쓴다 — 같은 값을 다시 써도 스타일을 다시 셈한다. */
+const setAttr = (element: Element, name: string, value: string): void => {
+  if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+};
+
+const removeAttr = (element: Element, name: string): void => {
+  if (element.hasAttribute(name)) element.removeAttribute(name);
+};
+
 /**
  * C-1 행 선택 공용 부품. DS `Table` 감싸개.
  *
@@ -79,6 +88,10 @@ export const SelectableTable = <T,>({
       ? []
       : [...wrapper.current.querySelectorAll<HTMLTableRowElement>('tbody > tr')];
 
+  /*
+   * 줄 속성은 렌더마다 다시 맞추되 값이 바뀐 것만 쓴다(성능 점검 하-3) — 같은 값이라도 속성을 쓰면 `:has()` 규칙이 많은 문서에서
+   * 스타일을 다시 셈해, 칸 하나 바뀔 때마다 모든 줄에 그 값을 했다.
+   */
   useLayoutEffect(() => {
     const trs = dataRows();
     if (trs.length !== rows.length) return;
@@ -86,21 +99,22 @@ export const SelectableTable = <T,>({
       const row = rows[index];
       if (row === undefined) return;
       const id = getRowId(row);
-      tr.dataset.rowId = id;
-      tr.tabIndex = onActivate === undefined ? -1 : 0;
+      setAttr(tr, 'data-row-id', id);
+      const tabIndex = onActivate === undefined ? -1 : 0;
+      if (tr.tabIndex !== tabIndex) tr.tabIndex = tabIndex;
       tr.classList.add('selectable-table-row');
       tr.classList.toggle('is-active', activeId !== null && activeId === id);
-      if (activeId !== null) tr.setAttribute('aria-selected', String(activeId === id));
-      else tr.removeAttribute('aria-selected');
+      if (activeId !== null) setAttr(tr, 'aria-selected', String(activeId === id));
+      else removeAttr(tr, 'aria-selected');
       const label = rowLabel?.(row);
-      if (label !== undefined) tr.setAttribute('aria-label', label);
-      if (rowRole !== undefined) tr.setAttribute('role', rowRole);
+      if (label !== undefined) setAttr(tr, 'aria-label', label);
+      if (rowRole !== undefined) setAttr(tr, 'role', rowRole);
       /* 고르는 줄 — 접힌 목록의 [▲ | 위치 | ▼]가 찾는다(`ROW_PICK_SELECTOR`). 다른 화면으로 가는 줄(작업함)은 뺀다. */
-      if (onActivate !== undefined && rowRole === undefined) tr.dataset.rowPick = '';
-      else delete tr.dataset.rowPick;
+      if (onActivate !== undefined && rowRole === undefined) setAttr(tr, 'data-row-pick', '');
+      else removeAttr(tr, 'data-row-pick');
       const box =
         checkLabel === undefined ? null : tr.cells[0]?.querySelector('input[type="checkbox"]');
-      if (box != null && checkLabel !== undefined) box.setAttribute('aria-label', checkLabel(row));
+      if (box != null && checkLabel !== undefined) setAttr(box, 'aria-label', checkLabel(row));
     });
   });
 
