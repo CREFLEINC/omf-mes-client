@@ -68,8 +68,12 @@ export const useInspectionPendingCount = (
   });
   const { refetch } = query;
 
+  /*
+   * 화면을 옮길 때 다시 센다. 받는 중이면 그 요청을 기다린다(`cancelRefetch: false`) — 처음 열 때 조회가 스스로 보낸 요청을
+   * 이 효과가 취소하고 또 보내던 것(성능 점검 하-4).
+   */
   useEffect(() => {
-    if (enabled) void refetch();
+    if (enabled) void refetch({ cancelRefetch: false });
   }, [enabled, pathname, refetch]);
 
   return query.isError ? undefined : query.data;

@@ -49,8 +49,8 @@ export const useApprovalPendingCount = (enabled: boolean): number | undefined =>
 
   useEffect(() => {
     if (!enabled) return;
-    void refetchMyTurn();
-    void refetchRequested();
+    void refetchMyTurn({ cancelRefetch: false });
+    void refetchRequested({ cancelRefetch: false });
   }, [enabled, pathname, refetchMyTurn, refetchRequested]);
 
   const myTurnTotal = myTurn.data?.page.total;
@@ -77,7 +77,7 @@ export const useNotificationUnreadCount = (enabled: boolean): number | undefined
   const { refetch } = query;
 
   useEffect(() => {
-    if (enabled) void refetch();
+    if (enabled) void refetch({ cancelRefetch: false });
   }, [enabled, pathname, refetch]);
 
   return enabled ? query.data : undefined;
