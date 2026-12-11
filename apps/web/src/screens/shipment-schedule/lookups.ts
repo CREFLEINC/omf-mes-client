@@ -5,6 +5,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { runRequest } from '../../patterns/request';
 import type { LookupEntry, PageMeta } from './types';
+import { useAllPartners } from '../../patterns/all-partners';
 
 /**
  * 내부 번호(FK)로 이어진 값을 이름으로 푸는 선택 목록 둘 — 고객·납품처.
@@ -114,8 +115,6 @@ export const lookupNote = (lookup: LookupResult): string | undefined => {
 };
 
 export const lookupKeys = {
-  customers: ['shipment-schedule-lookups', 'customers'] as const,
-  shipToPartners: ['shipment-schedule-lookups', 'ship-to-partners'] as const,
   businessUnits: ['shipment-schedule-lookups', 'business-units'] as const,
 };
 
@@ -146,19 +145,7 @@ const toLookupResult = (
 
 /** 고객 — 목록 표의 고객 칸과 조건 줄의 고객 선택지가 함께 쓴다. */
 export const useCustomerOptions = (): LookupResult => {
-  const { client } = useApiClient();
-
-  const query = useQuery({
-    queryKey: lookupKeys.customers,
-    queryFn: () =>
-      fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/partners', {
-            params: { query: { includeInactive: true, page, size } },
-          }),
-        ),
-      ),
-  });
+  const query = useAllPartners();
 
   return toLookupResult(query.data, query.isError, query.isPending, () => {
     void query.refetch();
@@ -167,19 +154,7 @@ export const useCustomerOptions = (): LookupResult => {
 
 /** 납품처 — 목록 표의 납품처 칸과 조건 줄의 납품처 선택지가 함께 쓴다. */
 export const useShipToPartnerOptions = (): LookupResult => {
-  const { client } = useApiClient();
-
-  const query = useQuery({
-    queryKey: lookupKeys.shipToPartners,
-    queryFn: () =>
-      fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/partners', {
-            params: { query: { includeInactive: true, page, size } },
-          }),
-        ),
-      ),
-  });
+  const query = useAllPartners();
 
   return toLookupResult(query.data, query.isError, query.isPending, () => {
     void query.refetch();

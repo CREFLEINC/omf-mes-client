@@ -8,6 +8,7 @@ import { runRequest, toApiError } from '../../patterns/request';
 import { isDisposalPartnerRolePending, type DisposalPartnerRoleCode } from './code-options';
 import type { LookupEntry, LotEntry, PageMeta, WarehouseEntry } from './types';
 import { locationOptionLabel } from '../../patterns/location-label';
+import { useAllPartners } from '../../patterns/all-partners';
 
 /**
  * 내부 번호(FK)로 이어진 값을 이름으로 푸는 참조 **다섯** — 창고·품목·단위·자재 LOT·위치.
@@ -239,7 +240,6 @@ export const lookupKeys = {
    * 키를 합치면 좁힌 목록이 이름 풀이 자리에 서서 좁힘 밖 거래처가 「알 수 없음」이 된다
    * (`omf-mes#47`).
    */
-  partnerNames: ['disposal-issue-lookups', 'partner-names'] as const,
 };
 
 /**
@@ -559,20 +559,7 @@ export const useDisposalPartnerOptions = (
  * **가리키는 도착지가 없으면 부르지 않는다**(`enabled`) — 자체 폐기 전표는 풀 이름이 없다.
  */
 export const usePartnerNames = (enabled: boolean): PartnerLookupResult => {
-  const { client } = useApiClient();
-
-  const query = useQuery({
-    queryKey: lookupKeys.partnerNames,
-    enabled,
-    queryFn: () =>
-      fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/partners', {
-            params: { query: { includeInactive: true, page, size } },
-          }),
-        ),
-      ),
-  });
+  const query = useAllPartners({ enabled });
 
   const data = query.data;
 

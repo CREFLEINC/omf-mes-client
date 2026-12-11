@@ -2,10 +2,10 @@ import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { LookupEntry, PageMeta } from './types';
 import { locationOptionLabel } from '../../patterns/location-label';
+import { useAllPartners } from '../../patterns/all-partners';
 
 /**
  * 내부 번호(FK)로 이어진 값을 이름으로 푸는 선택 목록 **여섯** —
@@ -127,7 +127,6 @@ export const lookupKeys = {
   itemDetail: (itemId: number) => ['stock-status-lookups', 'item-detail', itemId] as const,
   lots: (itemId: number | null) => ['stock-status-lookups', 'lots', itemId] as const,
   uoms: ['stock-status-lookups', 'uoms'] as const,
-  partners: ['stock-status-lookups', 'partners'] as const,
   /** 불량창고만 끝까지 — 재등록 단추를 세울지 가른다(omf-all-around#397). */
   defectWarehouses: ['stock-status-lookups', 'defect-warehouses'] as const,
 };
@@ -383,19 +382,7 @@ export const useUomOptions = (): LookupResult => {
  * 그 자리는 표가 「(자사 소유)」로 갈라 내며 이 목록에 묻지 않는다(계획 결정 10).
  */
 export const usePartnerOptions = (): LookupResult => {
-  const { client } = useApiClient();
-
-  const query = useQuery({
-    queryKey: lookupKeys.partners,
-    queryFn: () =>
-      fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/partners', {
-            params: { query: { includeInactive: true, page, size } },
-          }),
-        ),
-      ),
-  });
+  const query = useAllPartners();
 
   const data = query.data;
 

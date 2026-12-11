@@ -7,6 +7,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { runRequest } from '../../patterns/request';
 import type { LookupEntry, PageMeta } from './types';
+import { useAllPartners } from '../../patterns/all-partners';
 
 /**
  * 내부 번호(FK)로 이어진 값을 이름으로 푸는 선택 목록 넷 — 고객·납품처·품목·단위.
@@ -77,8 +78,6 @@ export const lookupNote = (lookup: LookupResult): string | undefined => {
 };
 
 export const lookupKeys = {
-  customers: ['shipment-request-create-lookups', 'customers'] as const,
-  shipToPartners: ['shipment-request-create-lookups', 'ship-to-partners'] as const,
   businessUnits: ['shipment-request-create-lookups', 'business-units'] as const,
   warehouses: ['shipment-request-create-lookups', 'warehouses'] as const,
   itemName: (itemId: number) => ['shipment-request-create-lookups', 'item-name', itemId] as const,
@@ -114,19 +113,7 @@ const toPartnerLookupResult = (
 
 /** 고객 — 좌측 조건의 선택칸과 편성 폼의 고객 이름이 함께 쓴다. */
 export const useCustomerOptions = (): LookupResult => {
-  const { client } = useApiClient();
-
-  const query = useQuery({
-    queryKey: lookupKeys.customers,
-    queryFn: () =>
-      fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/partners', {
-            params: { query: { includeInactive: true, page, size } },
-          }),
-        ),
-      ),
-  });
+  const query = useAllPartners();
 
   return toPartnerLookupResult(query.data, query.isError, query.isPending, () => {
     void query.refetch();
@@ -135,19 +122,7 @@ export const useCustomerOptions = (): LookupResult => {
 
 /** 납품처 — 편성 폼의 납품처 선택칸(단독 생성)과 이름 표시(지시서 경유)가 함께 쓴다. */
 export const useShipToPartnerOptions = (): LookupResult => {
-  const { client } = useApiClient();
-
-  const query = useQuery({
-    queryKey: lookupKeys.shipToPartners,
-    queryFn: () =>
-      fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/partners', {
-            params: { query: { includeInactive: true, page, size } },
-          }),
-        ),
-      ),
-  });
+  const query = useAllPartners();
 
   return toPartnerLookupResult(query.data, query.isError, query.isPending, () => {
     void query.refetch();

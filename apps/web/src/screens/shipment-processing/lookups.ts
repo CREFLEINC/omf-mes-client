@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { runRequest } from '../../patterns/request';
+import { useAllPartners } from '../../patterns/all-partners';
 
 /**
  * FK로 이어진 값을 채우는 선택 목록·이름 풀이 — 거래처(고객·운송사)·작업자(상차담당).
@@ -34,26 +34,12 @@ const EMPTY_ENTRIES: LookupEntry[] = [];
 const isTruncated = (page: { total: number }, shown: number): boolean => page.total > shown;
 
 const lookupKeys = {
-  partners: ['shipment-processing-lookups', 'partners'] as const,
   workers: ['shipment-processing-lookups', 'workers'] as const,
 };
 
 /** 거래처 — 고객명 표시와 운송사 선택지를 함께 낸다(둘 다 같은 자원이다). */
 export const usePartnerLookup = (): LookupResult => {
-  const { client } = useApiClient();
-
-  const query = useQuery({
-    queryKey: lookupKeys.partners,
-    /* 거래처는 936건이라 한 쪽에 들어가지 않는다 — 끝까지 받는다(omf-all-around#38). */
-    queryFn: () =>
-      fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/partners', {
-            params: { query: { includeInactive: true, page, size } },
-          }),
-        ),
-      ),
-  });
+  const query = useAllPartners();
 
   const data = query.data;
 
