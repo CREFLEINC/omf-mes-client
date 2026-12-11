@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import { renderWithProviders, jsonResponse } from '../../../test/api-harness';
+import { useTakenLineSlots } from './line-day-plans';
 import { useWeeklyPlanContext } from './weekly-plan-context';
 const plan = (id: number, owner: number) => ({
   productionPlanId: id,
@@ -105,5 +106,45 @@ describe('주간 전체 편성 조회', () => {
       },
     });
     expect(count).toBe(0);
+  });
+  it('전체 편성 보기와 칸 점유가 같은 기간을 한 번만 받는다 — 오더마다 상세도 한 번(성능 점검 중-2)', async () => {
+    const requests: string[] = [];
+    const Both = () => {
+      const context = useWeeklyPlanContext(1, '2099-01-05', '2099-01-11', true, [101]);
+      const taken = useTakenLineSlots([1], '2099-01-05', '2099-01-11', [101]);
+      return (
+        <p>{context.data !== undefined && taken.data !== undefined ? '다 받음' : '받는 중'}</p>
+      );
+    };
+    const { queryClient } = renderWithProviders(<Both />, {
+      fetch: async (request) => {
+        const url = new URL(request.url);
+        requests.push(url.pathname);
+        const page = (items: unknown[]) =>
+          jsonResponse({ items, page: { page: 1, size: 100, total: items.length } });
+        if (url.pathname === '/planning/production-plans')
+          return page([plan(1, 101), plan(2, 102)]);
+        if (url.pathname.startsWith('/planning/production-orders/')) {
+          const id = Number(url.pathname.split('/').at(-1));
+          return jsonResponse({
+            productionOrderId: id,
+            productionOrderNo: `ERP-${id}`,
+            plantId: 1,
+            itemId: 1,
+            statusCode: 'RECEIVED',
+          });
+        }
+        if (url.pathname.startsWith('/mdm/items/'))
+          return jsonResponse({ item: { itemCode: 'ITEM-1', itemName: '시험 품목' } });
+        if (url.pathname === '/production/work-orders') return page([]);
+        throw new Error(url.pathname);
+      },
+    });
+    /* 앱 기본값처럼 30초 묵힌다(app/providers.tsx). */
+    queryClient.setQueryDefaults(['production-plans'], { staleTime: 30_000 });
+
+    expect(await screen.findByText('다 받음')).toBeVisible();
+    expect(requests.filter((path) => path === '/planning/production-plans')).toHaveLength(1);
+    expect(requests.filter((path) => path === '/planning/production-orders/102')).toHaveLength(1);
   });
 });

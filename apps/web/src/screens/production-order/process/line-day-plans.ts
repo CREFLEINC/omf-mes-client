@@ -16,7 +16,7 @@
  *
  * 견주는 계획은 둘이다 — 화면이 편집 중인 ERP W/O 의 계획(저장 전 행 포함)과 같은 공장의 다른 ERP W/O 계획(서버).
  */
-import { useQuery } from '@tanstack/react-query';
+import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ApiClient, LineShiftOccupied } from '@omf-mes/api-client';
 
 import { useApiClient } from '../../../patterns/api-context';
@@ -138,6 +138,7 @@ export interface TakenLineSlots {
 
 const fetchTakenLineSlots = async (
   client: ApiClient['client'],
+  queryClient: QueryClient,
   plantIds: readonly number[],
   from: string,
   to: string,
@@ -148,7 +149,14 @@ const fetchTakenLineSlots = async (
   const codes = new Map<string, Map<string, string>>();
   const quantities = new Map<string, Map<string, number>>();
   for (const plantId of new Set(plantIds)) {
-    const plans = await fetchOtherOrderPlans(client, plantId, from, to, excludedOrderIds);
+    const plans = await fetchOtherOrderPlans(
+      client,
+      queryClient,
+      plantId,
+      from,
+      to,
+      excludedOrderIds,
+    );
     for (const plan of plans) {
       const slot = {
         planDate: plan.planDate,
@@ -175,12 +183,13 @@ const fetchTakenLineSlots = async (
 /** 다른 ERP W/O 계획이 차지한 칸. 공장이 여럿이면 공장마다 받아 합친다. */
 export const fetchTakenLineShifts = async (
   client: ApiClient['client'],
+  queryClient: QueryClient,
   plantIds: readonly number[],
   from: string,
   to: string,
   excludedOrderIds: readonly number[],
 ): Promise<Map<string, Map<string, string>>> =>
-  (await fetchTakenLineSlots(client, plantIds, from, to, excludedOrderIds)).taken;
+  (await fetchTakenLineSlots(client, queryClient, plantIds, from, to, excludedOrderIds)).taken;
 
 const takenQueryKey = (
   plantIds: readonly number[],
@@ -205,11 +214,12 @@ export const useTakenLineSlots = (
   enabled = true,
 ) => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
   const plants = [...new Set(plantIds)].sort((a, b) => a - b);
   return useQuery({
     queryKey: takenQueryKey(plantIds, from, to, excludedOrderIds),
     enabled: enabled && plants.length > 0 && from !== '' && to !== '' && from <= to,
-    queryFn: () => fetchTakenLineSlots(client, plants, from, to, excludedOrderIds),
+    queryFn: () => fetchTakenLineSlots(client, queryClient, plants, from, to, excludedOrderIds),
   });
 };
 
@@ -222,11 +232,12 @@ export const useTakenLineShifts = (
   enabled = true,
 ) => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
   const plants = [...new Set(plantIds)].sort((a, b) => a - b);
   return useQuery({
     queryKey: takenQueryKey(plantIds, from, to, excludedOrderIds),
     enabled: enabled && plants.length > 0 && from !== '' && to !== '' && from <= to,
-    queryFn: () => fetchTakenLineSlots(client, plants, from, to, excludedOrderIds),
+    queryFn: () => fetchTakenLineSlots(client, queryClient, plants, from, to, excludedOrderIds),
     select: (data) => data.taken,
   });
 };

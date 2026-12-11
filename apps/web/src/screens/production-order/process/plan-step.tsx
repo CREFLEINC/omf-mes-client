@@ -199,6 +199,25 @@ const PlanFactsTable = ({
  * 주 보기 기본 열 폭(px) — 날짜 칸은 수량 카드 「1,000 EA」가 들어가는 92px 부터, 남는 폭은 열마다 나눠 판을 채운다. 주
  * 합계 열은 96px.
  */
+/** 주간 편성 한 칸(라인 · 날 · 교대)의 열쇠. */
+const cellKeyOf = (group: string, date: string, shiftId: string): string =>
+  `${group}|${date}|${shiftId}`;
+
+/** 줄을 칸 열쇠별로 모은다 — 칸 안 차례는 원래 차례 그대로. */
+const groupByCell = <T,>(items: readonly T[], keyOf: (item: T) => string): Map<string, T[]> => {
+  const byCell = new Map<string, T[]>();
+  for (const item of items) {
+    const key = keyOf(item);
+    const list = byCell.get(key);
+    if (list === undefined) byCell.set(key, [item]);
+    else list.push(item);
+  }
+  return byCell;
+};
+
+const NO_CELL_ROWS: readonly ProductionPlanEditorStateRow[] = [];
+const NO_CELL_CONTEXT: readonly WeeklyContextPlan[] = [];
+
 const WEEK_LINE_COL = 136;
 const WEEK_SHIFT_COL = 88;
 const WEEK_DAY_COL = 92;
@@ -502,21 +521,24 @@ export const PlanStep = ({
    * 쉬는 날 — 자동 분배와 같은 판정(캘린더 휴일, 캘린더가 정해지지 않았으면 일요일). 주간 편성에서 빗금으로 보인다(사용자
    * 지시 2026-12-02 「휴일에 해칭 표시」).
    */
-  /* 주간 편성 한 칸(라인 · 날 · 교대)의 이 화면 계획과 다른 ERP W/O 계획. */
+  /*
+   * 주간 편성 한 칸(라인 · 날 · 교대)의 이 화면 계획과 다른 ERP W/O 계획. 칸마다 전체 계획을 거르지 않고 한 번 칸별로 모아 둔다
+   * (성능 점검 중-2 — 월 보기는 라인 × 31일 × 교대 칸마다 두세 번 불렀다).
+   */
+  const rowsByCell = groupByCell(rows, (row) =>
+    cellKeyOf(row.draft.plannedLineId, row.draft.planDate, row.draft.plannedShiftId),
+  );
+  const contextByCell = groupByCell(contextRows, (plan) =>
+    cellKeyOf(
+      plan.plannedLineId === null ? '' : String(plan.plannedLineId),
+      plan.planDate,
+      plan.plannedShiftId === null ? '' : String(plan.plannedShiftId),
+    ),
+  );
   const cellRowsOf = (group: string, date: string, shiftId: string) =>
-    rows.filter(
-      (row) =>
-        row.draft.plannedLineId === group &&
-        row.draft.planDate === date &&
-        row.draft.plannedShiftId === shiftId,
-    );
+    rowsByCell.get(cellKeyOf(group, date, shiftId)) ?? NO_CELL_ROWS;
   const cellContextOf = (group: string, date: string, shiftId: string) =>
-    contextRows.filter(
-      (plan) =>
-        (plan.plannedLineId === null ? '' : String(plan.plannedLineId)) === group &&
-        plan.planDate === date &&
-        (plan.plannedShiftId === null ? '' : String(plan.plannedShiftId)) === shiftId,
-    );
+    contextByCell.get(cellKeyOf(group, date, shiftId)) ?? NO_CELL_CONTEXT;
   const restDayOf = (group: string, date: string) => {
     const day = dayOfGroup(group, date);
     return isRestDay(date, day === undefined ? undefined : { date, statusCode: day.statusCode });
