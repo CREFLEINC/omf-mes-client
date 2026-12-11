@@ -64,6 +64,12 @@ export interface CountLineSet {
 }
 
 /**
+ * 실사 줄을 읽는 쪽 수의 상한(200줄 × 100쪽 = 2만 줄) — 서버 총계가 어긋나도 끝없이 부르지 않게 한다(성능 점검 상-1).
+ * 넘으면 `isComplete` 가 거짓이라 저장이 막힌다.
+ */
+export const COUNT_LINE_MAX_PAGES = 100;
+
+/**
  * 조건에 걸린 실사 줄을 **쪽 끝까지** 읽는다. 서버는 한 쪽에 200줄까지 준다(명세 2장 확인함).
  * 한 쪽이라도 비어 오면 거기서 멈추고 `isComplete`로 알린다 — 무한히 돌지 않는다.
  */
@@ -95,7 +101,7 @@ export const fetchAllCountLines = async (
       })),
     );
 
-    if (items.length >= total || data.items.length === 0) break;
+    if (items.length >= total || data.items.length === 0 || page >= COUNT_LINE_MAX_PAGES) break;
 
     page += 1;
   }
@@ -634,4 +640,40 @@ export const countCellStatus = (
   if (counted === 0) return { kind: 'uncounted' };
 
   return { kind: 'partial', counted, total: lines.length };
+};
+
+/** 실사 입력 표에서 한 번에 더 그리는 「이 실사의 다른 줄」 수(성능 점검 상-1). */
+export const OTHER_LINES_PAGE = 100;
+
+/**
+ * 「이 실사의 다른 줄」 가운데 지금 그릴 줄(성능 점검 상-1). 창고 실사는 수천 줄이라 모두 그리면 글자 하나 칠 때마다 표 전체를
+ * 다시 그리고, 품목 이름 · LOT 번호를 줄마다 부른다. 묶음(품목 또는 위치)이 잘려 합계가 어긋나지 않게 묶음째 넣는다 — 고른 줄과
+ * 같은 묶음은 늘 넣고, 나머지는 앞에서부터 `budget` 줄이 찰 때까지 묶음을 더한다. 저장할 줄은 이와 상관없이 실사 전체다.
+ */
+export const visibleOtherLines = (
+  targetLines: readonly CountLine[],
+  otherLines: readonly CountLine[],
+  groupKeyOf: (line: CountLine) => string,
+  budget: number,
+): CountLine[] => {
+  const keys = new Set(targetLines.map(groupKeyOf));
+  const sizes = new Map<string, number>();
+
+  for (const line of otherLines) {
+    const key = groupKeyOf(line);
+    sizes.set(key, (sizes.get(key) ?? 0) + 1);
+  }
+
+  let used = 0;
+
+  for (const line of otherLines) {
+    const key = groupKeyOf(line);
+
+    if (keys.has(key)) continue;
+    if (used >= budget) break;
+    keys.add(key);
+    used += sizes.get(key) ?? 0;
+  }
+
+  return otherLines.filter((line) => keys.has(groupKeyOf(line)));
 };

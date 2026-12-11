@@ -283,6 +283,8 @@ export const stocktaking = {
     cancelEditSaved: '취소',
     /** 고른 줄 밖의 남은 미실사 줄도 같은 표에서 센다 — 제목 옆 정보 아이콘 풀이(사용자 결정 · omf-all-around#405). */
     remainingNote: '이 실사의 다른 줄도 함께 보입니다',
+    moreOtherLines: (next: number, remaining: number) =>
+      `다른 줄 ${String(next)}줄 더 보기 (남은 ${String(remaining)}줄)`,
     /** 미실사 줄은 장부 수량을 처음 값으로 채운다(블라인드 제외) — 제목 옆 정보 아이콘 풀이. */
     prefillNote: '미실사 줄은 장부 수량으로 채워 두며, 저장하면 그 수량으로 센 것으로 남습니다',
     adjustVariance: '재고 조정',
@@ -306,8 +308,7 @@ export const stocktaking = {
     closeReasons: {
       COUNT_REMAINING: (remaining: number): string =>
         `실사하지 않은 항목 ${String(remaining)}건이 존재하여 마감할 수 없습니다.`,
-      VARIANCE_UNADJUSTED:
-        '재고 조정이 끝나지 않은 차이 항목이 존재하여 마감할 수 없습니다.',
+      VARIANCE_UNADJUSTED: '재고 조정이 끝나지 않은 차이 항목이 존재하여 마감할 수 없습니다.',
       ALREADY_CLOSED: '마감한 실사입니다.',
       STATE_LOCKED: '마감할 수 없음 — 실사가 잠겨 있습니다.',
       unknown: '마감할 수 없음 — 서버가 마감을 막았습니다. 갱신 뒤 다시 확인하세요.',
