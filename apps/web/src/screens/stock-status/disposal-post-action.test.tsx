@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { DisposalPostAction } from './disposal-post-action';
+import type { DisposalTabTarget } from './disposal-tab';
 
 const t = messages.productDisposalRequest;
 const ts = messages.stockStatus;
@@ -23,8 +24,15 @@ const issue = (id: number) => ({
 });
 
 /** 고른 LOT 의 폐기 전표들 — 결재 상태 하나로 모두 답하고, 나간 전기 요청을 남긴다. */
-const renderAction = (ids: number[], approval: string, posts: Request[]) => {
+const renderAction = (
+  ids: number[],
+  approval: string,
+  posts: Request[],
+  target: DisposalTabTarget = { kind: 'lot', lotId: 9001 },
+  extra: Parameters<typeof createStubFetch>[0] = [],
+) => {
   const stub = createStubFetch([
+    ...extra,
     {
       match: (r) => r.url.includes('/app/approval-requests/'),
       respond: (r) => {
@@ -86,14 +94,9 @@ const renderAction = (ids: number[], approval: string, posts: Request[]) => {
     },
   ]);
 
-  renderWithProviders(
-    <DisposalPostAction
-      target={{ kind: 'lot', lotId: 9001 }}
-      scope="product"
-      onChanged={() => {}}
-    />,
-    { fetch: stub },
-  );
+  renderWithProviders(<DisposalPostAction target={target} scope="product" onChanged={() => {}} />, {
+    fetch: stub,
+  });
 };
 
 describe('DisposalPostAction — 정보 탭 [기타출고 처리](사용자 지시 2026-12-03)', () => {
@@ -139,5 +142,42 @@ describe('DisposalPostAction — 정보 탭 [기타출고 처리](사용자 지�
       '/logistics/goods-issues/51:post',
       '/logistics/goods-issues/53:post',
     ]);
+  });
+
+  it('고른 줄은 그 창고의 출고 전 전표를 한 번 받아 그 품목 폐기 판정의 전표만 남긴다(성능 점검 상-3)', async () => {
+    const issueQueries: URLSearchParams[] = [];
+    renderAction(
+      [51, 52],
+      'APPROVED',
+      [],
+      { kind: 'row', warehouseId: 11, itemId: 501, isLocationView: false },
+      [
+        {
+          match: (r) => new URL(r.url).pathname === '/quality/disposition-decisions',
+          respond: () =>
+            jsonResponse({
+              items: [{ dispositionDecisionId: 7051, lotId: 9001 }],
+              page: { ...page, total: 1 },
+            }),
+        },
+        {
+          match: (r) => {
+            const url = new URL(r.url);
+            if (url.pathname !== '/logistics/goods-issues') return false;
+            issueQueries.push(url.searchParams);
+            return false;
+          },
+          respond: () => jsonResponse({}),
+        },
+      ],
+    );
+
+    /* 전표 52 는 다른 품목의 판정(7052)에서 나왔다 — 하나만 남아 고르는 창 없이 확인 창으로 간다. */
+    await userEvent.click(await screen.findByRole('button', { name: t.issue.submit }));
+    expect(await screen.findByRole('dialog', { name: t.postConfirm.title })).toBeInTheDocument();
+    expect(issueQueries).toHaveLength(1);
+    expect(issueQueries[0]?.get('statusCode')).toBe('REGISTERED');
+    expect(issueQueries[0]?.get('sourceWarehouseId')).toBe('11');
+    expect(issueQueries[0]?.has('lotId')).toBe(false);
   });
 });
