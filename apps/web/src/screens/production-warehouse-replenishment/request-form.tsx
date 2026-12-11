@@ -12,7 +12,7 @@ import {
 } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 
 import { itemOptionLabel } from '../../patterns/item-select';
 import { InfoTip } from '../../patterns/info-tip';
@@ -81,19 +81,27 @@ export interface LineCheck {
  * 줄 검사(screens/W-02-12.md 보기 1 · 「입력·검증」). 남은 수량은 서버가 다시 계산한다 — 화면 안내는 막지 않는다
  * (US1-6 · US1-7). 그 창고 조회를 아직 받지 못했으면 안내하지 않는다(받은 창고에 행이 없으면 0).
  */
+/** 같은 품목 · 출고 창고 줄의 수 — 줄마다 다른 줄을 모두 훑지 않게 한 번 센다(성능 점검 하-2). */
+const pairCounts = (lines: readonly DraftLine[]): Map<string, number> => {
+  const counts = new Map<string, number>();
+  for (const line of lines) {
+    const pair = `${line.itemId}|${line.source}`;
+    counts.set(pair, (counts.get(pair) ?? 0) + 1);
+  }
+  return counts;
+};
+
 export const checkLine = (
   line: DraftLine,
   lines: readonly DraftLine[],
   stock: StockLookup,
+  counts: ReadonlyMap<string, number> = pairCounts(lines),
 ): LineCheck => {
   if (line.itemId === '') return { error: null, cap: null };
   if (line.source === '') return { error: tr.sourceRequired, cap: null };
   const qty = parseQty(line.qty);
   if (qty === null || qty <= 0) return { error: tr.qtyInvalid, cap: null };
-  const duplicate = lines.some(
-    (other) =>
-      other.key !== line.key && other.itemId === line.itemId && other.source === line.source,
-  );
+  const duplicate = (counts.get(`${line.itemId}|${line.source}`) ?? 0) > 1;
   if (duplicate) return { error: tr.duplicate, cap: null };
   const free = stockOf(stock, line.source, line.itemId)?.free;
   if (free === undefined) return { error: null, cap: null };
@@ -164,21 +172,36 @@ export const RequestForm = ({
    * 고른 생산 창고의 관리 품목. 품목으로 창고를 막 정했을 때는 그 창고 조회가 오기 전까지 공장 조회의 같은 창고 행을 쓴다
    * — 고른 품목 칸이 잠깐 비어 보이지 않게.
    */
-  const warehouseRows =
-    managed.data ??
-    (plantManaged.data ?? []).filter((row) => String(row.productionWarehouseId) === warehouse);
+  const warehouseRows = useMemo(
+    () =>
+      managed.data ??
+      (plantManaged.data ?? []).filter((row) => String(row.productionWarehouseId) === warehouse),
+    [managed.data, plantManaged.data, warehouse],
+  );
   const managedOf = (itemId: string): ReplenishmentItem | undefined =>
     warehouseRows.find((row) => String(row.itemId) === itemId);
-  const productionIds = new Set(productionWarehouses.map((row) => row.warehouseId));
-  /* 고를 수 있는 품목 — 고른 생산 창고의 관리 품목만(왼쪽 목록과 같은 기준). 창고를 고르기 전이면 공장의 관리 품목. */
-  const pickable =
-    warehouse === ''
+  /*
+   * 고를 수 있는 품목 — 고른 생산 창고의 관리 품목만(왼쪽 목록과 같은 기준). 창고를 고르기 전이면 공장의 관리 품목.
+   * 선택지는 받은 값이 바뀔 때만 만든다 — 줄마다 새 배열을 넘기면 선택 칸의 검색 메모가 소용없다(성능 점검 하-2).
+   */
+  const pickable = useMemo(() => {
+    const productionIds = new Set(productionWarehouses.map((row) => row.warehouseId));
+    return warehouse === ''
       ? (plantManaged.data ?? []).filter((row) => productionIds.has(row.productionWarehouseId))
       : warehouseRows;
-  const itemOptions = [...new Map(pickable.map((row) => [row.itemId, row])).values()].map(
-    (row) => ({ value: String(row.itemId), label: itemOptionLabel(row) }),
+  }, [productionWarehouses, warehouse, plantManaged.data, warehouseRows]);
+  const itemOptions = useMemo(
+    () =>
+      [...new Map(pickable.map((row) => [row.itemId, row])).values()].map((row) => ({
+        value: String(row.itemId),
+        label: itemOptionLabel(row),
+      })),
+    [pickable],
   );
-  const sources = sourceOptions(warehouses.data ?? [], warehouse);
+  const sources = useMemo(
+    () => sourceOptions(warehouses.data ?? [], warehouse),
+    [warehouses.data, warehouse],
+  );
 
   const create = useCreateRequest((result) => {
     setCreated(result);
@@ -271,7 +294,8 @@ export const RequestForm = ({
 
   /* 생산 창고와 줄마다 고른 출고 자재 창고를 창고별로 묻는다(계약 §1 includeUnplanned). */
   const stock = usePlannedStock(plantId, [warehouse, ...lines.map((line) => line.source)]);
-  const checks = lines.map((line) => checkLine(line, lines, stock));
+  const counts = pairCounts(lines);
+  const checks = lines.map((line) => checkLine(line, lines, stock, counts));
   const filled = lines.filter((line) => line.itemId !== '');
   /*
    * 출고 창고 가용 수량이 0 인 줄은 서버가 건너뛴다 — 넣은 줄이 모두 그렇다면 요청될 줄이 없으니 보내지 않는다
