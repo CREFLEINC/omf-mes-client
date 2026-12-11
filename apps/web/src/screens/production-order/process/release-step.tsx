@@ -198,13 +198,16 @@ export const useReleaseIssueDates = (
   const { client } = useApiClient();
   const details = useQueries({
     queries: workOrders.map((workOrder) => ({
-      queryKey: ['work-orders', 'release-issue-dates', workOrder.workOrderId] as const,
+      /* 최종 확인 표와 같은 상세 캐시를 쓴다 — W/O 마다 상세를 두 번 받지 않게(성능 점검 중-11). */
+      queryKey: workOrderKeys.detail(workOrder.workOrderId),
       retry: false,
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/production/work-orders/{workOrderId}', {
-            params: { path: { workOrderId: workOrder.workOrderId } },
-          }),
+      queryFn: async () =>
+        toWorkOrderFact(
+          await runRequest(() =>
+            client.GET('/production/work-orders/{workOrderId}', {
+              params: { path: { workOrderId: workOrder.workOrderId } },
+            }),
+          ),
         ),
     })),
   });

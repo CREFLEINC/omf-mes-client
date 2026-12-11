@@ -34,6 +34,8 @@ export interface WorkOrderFact {
   defaultFgLocationId: number | null;
   defaultScrapLocationId: number | null;
   remarks: string | null;
+  /** 상세에만 — 공장이 생산 창고 방식인가(배포 단계 출고 작업일). 목록에서 온 값이면 없다. */
+  productionWarehouseMode?: boolean;
 }
 
 export interface WorkOrderListResponse {
@@ -91,6 +93,9 @@ export const toWorkOrderFact = (workOrder: WorkOrder): WorkOrderFact => ({
   defaultFgLocationId: workOrder.defaultFgLocationId ?? null,
   defaultScrapLocationId: workOrder.defaultScrapLocationId ?? null,
   remarks: workOrder.remarks ?? null,
+  ...(workOrder.productionWarehouseMode === undefined
+    ? {}
+    : { productionWarehouseMode: workOrder.productionWarehouseMode }),
 });
 
 export const toValidationReport = (
