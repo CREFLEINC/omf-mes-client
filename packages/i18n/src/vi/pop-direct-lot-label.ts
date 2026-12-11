@@ -18,6 +18,8 @@ export const popDirectLotLabel: Translated<typeof ko.popDirectLotLabel> = {
     notDirect:
       'Đây không phải LOT đăng ký tồn kho trực tiếp. LOT tạo từ nhập hàng hoặc sản xuất hãy in ở màn hình gốc.',
     lookupFailed: 'Không tìm được LOT. Hãy kiểm tra kết nối rồi quét lại.',
+    recentOnly: (count: number) =>
+      `Chỉ hiển thị ${String(count)} LOT in gần nhất. LOT cũ hơn, hãy quét nhãn.`,
   },
   lotType: {
     MATERIAL: 'Vật tư',

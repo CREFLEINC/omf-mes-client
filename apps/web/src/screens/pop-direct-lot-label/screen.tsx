@@ -44,8 +44,10 @@ import {
   findDirectLot,
   matchesDirectLot,
   needsReissueReason,
+  PRINTED_RECENT,
   useDirectRegistrationLots,
   type DirectRegistrationLot,
+  type FoundLot,
   type LabelState,
 } from './direct-lots';
 import { useDirectLabelPrint, type DirectPrintResult } from './direct-print';
@@ -120,6 +122,7 @@ export const PopDirectLotLabelScreen = () => {
   const [scanError, setScanError] = useState<string | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [isReasonOpen, setReasonOpen] = useState(false);
+  const [scannedLot, setScannedLot] = useState<FoundLot | null>(null);
 
   const unprinted = useDirectRegistrationLots(plantId, 'UNPRINTED');
   const printed = useDirectRegistrationLots(tab === 'PRINTED' ? plantId : null, 'PRINTED');
@@ -143,7 +146,15 @@ export const PopDirectLotLabelScreen = () => {
    * 표 차례 — 왼쪽 아래 [최신순 | 오래된순](사용자 지시 2026-12-02). 처음 값은 종전 서버 차례 그대로다: 발행 대기는 반영
    * 오래된 순, 재발행은 최근 발행 순. 발행 대기는 반영 시각, 재발행은 최근 발행 시각으로 견준다.
    */
-  const all = useMemo(() => current.data?.items ?? [], [current.data]);
+  /* 스캔으로 찾은 LOT 이 받은 목록 밖(재발행 보기의 최근 것보다 오래됨)이면 맨 앞에 더한다 — 고르고 찍을 수 있게. */
+  const all = useMemo(() => {
+    const items = current.data?.items ?? [];
+    return scannedLot === null ||
+      scannedLot.state !== tab ||
+      items.some((lot) => lot.lotId === scannedLot.lot.lotId)
+      ? items
+      : [scannedLot.lot, ...items];
+  }, [current.data, scannedLot, tab]);
   /* 거르기 전의 표 차례 — 스캔으로 고른 줄의 쪽을 찾을 때도 이 차례를 쓴다(찾기 글을 비우면 표가 이 차례다). */
   const ordered = useMemo(
     () =>
@@ -244,6 +255,7 @@ export const PopDirectLotLabelScreen = () => {
 
     /* 다른 보기에 있거나 아직 목록에 없다 — 그 보기로 옮겨 번호로 거른 뒤 고른다. 차례는 탭을 눌러 옮길 때와 같다. */
     setTab(found.state);
+    setScannedLot(found);
     setOrder(defaultOrderOf(found.state));
     setSelected(new Set([found.lot.lotId]));
     setScanError(null);
@@ -431,6 +443,9 @@ export const PopDirectLotLabelScreen = () => {
                 {t.bar.running(printing.progress.done + 1, printing.progress.total)}
               </PuNote>
             )}
+            {isPrintedTab && printed.data?.truncated === true ? (
+              <PuNote>{t.search.recentOnly(PRINTED_RECENT)}</PuNote>
+            ) : null}
             {list}
             <ListOrderFoot
               className="pdl-foot"
