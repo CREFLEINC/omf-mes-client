@@ -59,6 +59,81 @@ export const supplierUnprintedOf = (
 const NAME_FONT_MAX = 15;
 const NAME_FONT_MIN = 10;
 
+const NAME_FONT_STEP = 0.5;
+
+/*
+ * 모아서 맞추기(성능 점검 하-1 — FitLine · 선택 칸과 같은 방식). 줄마다 0.5px 줄일 때마다 넘치는지 읽으면 읽을 때마다 문서
+ * 스타일을 다시 셈했다(P/O 줄마다 최대 10번). 그릴 칸을 마이크로태스크 하나에 모아 쓰기 · 읽기를 각각 한꺼번에 하고, 비례
+ * 계산으로 0.5px 단위의 맞는 크기를 한 번에 고른다. 어긋나 아직 넘치는 칸만 한 단계씩 더 내린다.
+ */
+const pendingNames = new Set<HTMLElement>();
+let nameFlushQueued = false;
+
+const flushNames = (): void => {
+  nameFlushQueued = false;
+  const elements = [...pendingNames].filter((element) => element.isConnected);
+  pendingNames.clear();
+
+  for (const element of elements) element.style.fontSize = `${String(NAME_FONT_MAX)}px`;
+
+  const states = elements.flatMap((element) => {
+    const width = element.clientWidth;
+    const textWidth = element.scrollWidth;
+    if (width === 0 || textWidth <= width) return [];
+    const ratio = (NAME_FONT_MAX * width) / textWidth;
+    const steps = Math.ceil((NAME_FONT_MAX - ratio) / NAME_FONT_STEP);
+    return [{ element, size: Math.max(NAME_FONT_MIN, NAME_FONT_MAX - steps * NAME_FONT_STEP) }];
+  });
+
+  for (const state of states) state.element.style.fontSize = `${String(state.size)}px`;
+
+  for (let shrinking = states; shrinking.length > 0;) {
+    shrinking = shrinking.filter(
+      (state) =>
+        state.element.scrollWidth > state.element.clientWidth && state.size > NAME_FONT_MIN,
+    );
+    for (const state of shrinking) {
+      state.size -= NAME_FONT_STEP;
+      state.element.style.fontSize = `${String(state.size)}px`;
+    }
+  }
+};
+
+const queueName = (element: HTMLElement): void => {
+  pendingNames.add(element);
+  if (nameFlushQueued) return;
+  nameFlushQueued = true;
+  queueMicrotask(flushNames);
+};
+
+/* 칸 폭을 보는 관찰자 하나 — 칸마다 두면 알림마다 마이크로태스크가 돌아 모으기가 깨진다. 폭이 바뀐 칸만 다시 잰다. */
+const nameOfBox = new Map<Element, HTMLElement>();
+const boxWidth = new WeakMap<Element, number>();
+let nameObserver: ResizeObserver | null = null;
+
+const observeName = (element: HTMLElement): (() => void) => {
+  if (typeof ResizeObserver === 'undefined') return () => undefined;
+  const box = element.parentElement ?? element;
+  nameObserver ??= new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.contentRect.width === boxWidth.get(entry.target)) continue;
+      boxWidth.set(entry.target, entry.contentRect.width);
+      const name = nameOfBox.get(entry.target);
+      if (name !== undefined) queueName(name);
+    }
+  });
+  nameOfBox.set(box, element);
+  boxWidth.set(box, box.clientWidth);
+  nameObserver.observe(box);
+  const observer = nameObserver;
+
+  return () => {
+    pendingNames.delete(element);
+    nameOfBox.delete(box);
+    observer.unobserve(box);
+  };
+};
+
 /**
  * 품목명 — 칸에 넘치면 글자를 0.5px 씩 줄여 말줄임 없이 한 줄에 담는다. 가장 작게(10px)도 넘치는
  * 아주 긴 이름만 말줄임 + title 로 남는다. 칸 폭이 바뀌면(화면 크기) 다시 잰다.
@@ -69,22 +144,9 @@ export const FitItemName = ({ name }: { name: string }) => {
   useLayoutEffect(() => {
     const element = ref.current;
     if (element === null) return undefined;
-    const fit = () => {
-      let size = NAME_FONT_MAX;
-      element.style.fontSize = `${size}px`;
-      while (element.scrollWidth > element.clientWidth && size > NAME_FONT_MIN) {
-        size -= 0.5;
-        element.style.fontSize = `${size}px`;
-      }
-    };
-    fit();
-    if (typeof ResizeObserver === 'undefined') return undefined;
-    const observer = new ResizeObserver(fit);
-    observer.observe(element.parentElement ?? element);
+    queueName(element);
 
-    return () => {
-      observer.disconnect();
-    };
+    return observeName(element);
   }, [name]);
 
   return (
