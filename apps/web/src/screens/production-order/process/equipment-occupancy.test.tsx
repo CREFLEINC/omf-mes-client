@@ -100,6 +100,26 @@ describe('설비 배정 중복', () => {
     expect(url.searchParams.get('plannedEquipmentId')).toBe('1');
     expect(url.searchParams.has('plannedStartFrom')).toBe(false);
   });
+  it('끝난 W/O 이력은 받지 않는다 — 배포 전 · 배포 뒤 끝나지 않은 것 두 갈래만(성능 점검 상-2)', async () => {
+    const fetch = fetchFor();
+    renderWithProviders(
+      <EquipmentOccupancy equipmentId={1} selfId={1} start={start} end={end} label="사출기" />,
+      { fetch },
+    );
+    expect(await screen.findByText('커버 ASSY')).toBeInTheDocument();
+    const splits = fetch.mock.calls
+      .map(([r]) => new URL(r.url))
+      .filter((url) => url.pathname.endsWith('/work-orders'))
+      .map(
+        (url) =>
+          `released=${url.searchParams.get('released')} open=${url.searchParams.get('open')}`,
+      );
+    expect(new Set(splits)).toEqual(
+      new Set(['released=false open=null', 'released=null open=true']),
+    );
+    /* 두 갈래에 같은 W/O 가 와도 한 줄이다. */
+    expect(screen.getAllByRole('row', { name: 'ERP-2 WO-2 배정 상세' })).toHaveLength(1);
+  });
   it('고른 배정을 다시 누르면 상세가 풀리고 겹치는 배정을 저절로 다시 고르지 않는다', async () => {
     const user = userEvent.setup();
     renderWithProviders(
