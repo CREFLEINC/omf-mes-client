@@ -199,6 +199,7 @@ const routes = (options: Options = {}): StubRoute[] => [
   {
     match: (req) => /\/trace\/lots\/\d+$/.test(new URL(req.url).pathname),
     respond: (req) => {
+      options.asked?.push(req.url);
       const second = new URL(req.url).pathname.endsWith('/8202');
       if (options.lotFailed === true) {
         throw new TypeError('Failed to fetch');
@@ -871,6 +872,31 @@ describe('제품 입고 화면', () => {
       scanUnit(LOT_NO);
     };
     const findLotField = () => screen.findByLabelText(/FG-1001 · FG-2026-000311 실물 수량/);
+
+    it('LOT 을 더 찍어도 앞서 찍은 LOT 상세를 다시 받지 않는다(성능 점검 중-6)', async () => {
+      const user = userEvent.setup();
+      const asked: string[] = [];
+      mount({ scanLot: {}, secondLot: true, asked });
+      await scanLotLabel(user);
+      await findLotField();
+
+      scanUnit(LOT_NO_2);
+      await screen.findByLabelText(new RegExp(`${LOT_NO_2} 실물 수량`));
+
+      /* 담은 LOT 상세(검사 상태 · 제조 일시)는 LOT 마다 한 번 — 스캔 확인용 진척 조회(withProgress)는 따로 센다. */
+      const details = (lotId: number) =>
+        asked.filter((url) => {
+          const parsed = new URL(url);
+          return (
+            parsed.pathname === `/trace/lots/${String(lotId)}` &&
+            !parsed.searchParams.has('withProgress')
+          );
+        });
+      await waitFor(() => {
+        expect(details(8202)).toHaveLength(1);
+      });
+      expect(details(8201)).toHaveLength(1);
+    });
 
     it('같은 LOT 을 또 찍으면 줄을 더하지 않고 회색으로 몇 번 줄인지 알린다', async () => {
       const user = userEvent.setup();
