@@ -77,3 +77,33 @@
   right: 100%;
   transform: translateY(-50%);
 }
+
+.list-table thead th[aria-sort] > button {
+  position: static;
+  display: flex;
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+  padding-inline: 0 18px;
+}
+
+.list-table thead th[aria-sort] > button::before {
+  content: '';
+  flex: 0 1000000 18px;
+  min-width: 0;
+}
+
+.list-table thead th[aria-sort] > button > .col-head {
+  flex: 0 1 auto;
+}
+
+.list-table thead th[aria-sort] > button > svg {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+}
+
+.list-table thead th[aria-sort='descending'] > button > svg {
+  transform: translateY(-50%) rotate(180deg);
+}

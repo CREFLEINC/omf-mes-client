@@ -16699,7 +16699,6 @@ dialog.layout-editor-dialog {
   white-space: nowrap;
 }
 
-.stock-status-balance-table thead th[data-align='center'] .col-head,
 .stock-status-row-detail-table thead th[data-align='center'] .col-head,
 .stock-status-history-table thead th[data-align='center'] .col-head,
 .stock-status-count-table thead th[data-align='center'] .col-head,
@@ -16708,7 +16707,6 @@ dialog.layout-editor-dialog {
   position: relative;
 }
 
-.stock-status-balance-table thead th[data-align='center'] .col-grip,
 .stock-status-row-detail-table thead th[data-align='center'] .col-grip,
 .stock-status-history-table thead th[data-align='center'] .col-grip,
 .stock-status-count-table thead th[data-align='center'] .col-grip,
@@ -16720,7 +16718,6 @@ dialog.layout-editor-dialog {
   transform: translateY(-50%);
 }
 
-.stock-status-balance-table thead th[data-align='center'] > button,
 .stock-status-row-detail-table thead th[data-align='center'] > button,
 .stock-status-history-table thead th[data-align='center'] > button,
 .stock-status-count-table thead th[data-align='center'] > button,
@@ -16729,7 +16726,6 @@ dialog.layout-editor-dialog {
   padding-inline: 6px;
 }
 
-.stock-status-balance-table thead th[data-align='center'] > button > svg,
 .stock-status-row-detail-table thead th[data-align='center'] > button > svg,
 .stock-status-history-table thead th[data-align='center'] > button > svg,
 .stock-status-count-table thead th[data-align='center'] > button > svg,

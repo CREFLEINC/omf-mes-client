@@ -198,7 +198,6 @@ export const buildBalanceColumns = ({
     key: 'inboundLot',
     header: t.table.inboundLot,
     width: WIDTH.inboundLot,
-    align: 'center',
     render: (row) => {
       const { inboundLotNo } = row;
 
@@ -236,7 +235,7 @@ export const buildBalanceColumns = ({
       key: 'onHandQty',
       header: t.table.onHandQty,
       width: WIDTH.onHandQty,
-      align: 'center',
+      align: 'end',
       render: (row) => (
         <div className="stock-status-cell-inline">
           <span>{row.onHandQty}</span>
@@ -252,14 +251,14 @@ export const buildBalanceColumns = ({
       key: 'availableQty',
       header: t.table.availableQty,
       width: WIDTH.availableQty,
-      align: 'center',
+      align: 'end',
       render: (row) => row.availableQty,
     },
     {
       key: 'blockedQty',
       header: t.table.blockedQty,
       width: WIDTH.blocked,
-      align: 'center',
+      align: 'end',
       render: (row) => (
         <div className="stock-status-cell-inline">
           <span>{row.blockedQty}</span>
@@ -275,7 +274,6 @@ export const buildBalanceColumns = ({
       key: 'uom',
       header: t.table.uom,
       width: WIDTH.uom,
-      align: 'center',
       render: (row) => describeReference(toReference(uomLookup, row.uomId)),
     },
     {
