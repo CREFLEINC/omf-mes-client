@@ -708,11 +708,7 @@ describe('InboundScheduleScreen — 두 표', () => {
     });
 
     const lineTable = await within(linesPane()).findByRole('table');
-    expect(
-      within(lineTable)
-        .getAllByRole('columnheader')
-        .map((cell) => cell.textContent),
-    ).toEqual([
+    expect(within(lineTable).getAllByRole('columnheader').map(headerText)).toEqual([
       t.table.receiptStatus,
       t.table.lineNo,
       t.table.itemCode,

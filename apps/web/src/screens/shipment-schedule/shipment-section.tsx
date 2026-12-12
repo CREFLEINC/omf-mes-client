@@ -9,11 +9,12 @@ import {
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
-import { BoardTable } from '../../patterns/board-table';
 import { InfoTip } from '../../patterns/info-tip';
+import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { formatQty } from '../../patterns/package-qty';
 import { plantToday } from '../../patterns/plant-time';
+import { OneLine } from '../../patterns/po-board';
 import {
   CancelRequestDialog,
   cancelReasonError,
@@ -247,17 +248,26 @@ const ShipmentCard = ({
       key: 'no',
       header: t.goodsIssueColumns.no,
       width: '180px',
-      render: (warehouse) =>
-        warehouse.goodsIssueNos.length === 0
-          ? tc.detail.noValue
-          : warehouse.goodsIssueNos.join(', '),
+      render: (warehouse) => (
+        <OneLine
+          text={
+            warehouse.goodsIssueNos.length === 0
+              ? tc.detail.noValue
+              : warehouse.goodsIssueNos.join(', ')
+          }
+        />
+      ),
     },
-    { key: 'warehouseName', header: t.goodsIssueColumns.warehouse },
+    {
+      key: 'warehouseName',
+      header: t.goodsIssueColumns.warehouse,
+      render: (warehouse) => <OneLine text={warehouse.warehouseName} />,
+    },
     {
       key: 'plant',
       header: t.goodsIssueColumns.plant,
       width: '160px',
-      render: (warehouse) => plantOf(warehouse.warehouseId) ?? tc.detail.noValue,
+      render: (warehouse) => <OneLine text={plantOf(warehouse.warehouseId) ?? tc.detail.noValue} />,
     },
     {
       key: 'qty',
@@ -309,10 +319,10 @@ const ShipmentCard = ({
       )}
 
       {row.warehouses.length > 0 && (
-        <BoardTable
+        <ListTable
           label={t.goodsIssues}
-          widthKey="omf-mes:shipment-schedule:columns:goods-issues"
-          fit
+          storageKey="omf-mes:shipment-schedule:columns:goods-issues"
+          scrollX={false}
           columns={goodsIssueColumns}
           rows={row.warehouses}
           getRowId={(warehouse) => String(warehouse.warehouseId)}

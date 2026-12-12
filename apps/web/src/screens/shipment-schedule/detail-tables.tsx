@@ -2,9 +2,9 @@ import { Chip, type Column, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { BoardTable } from '../../patterns/board-table';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListEmpty } from '../../patterns/list-empty';
+import { ListTable } from '../../patterns/list-table';
 import { formatQty } from '../../patterns/package-qty';
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
 import { OneLine } from '../../patterns/po-board';
@@ -114,7 +114,7 @@ export const LinesTable = ({
       key: 'itemCode',
       header: t.detail.lineColumns.itemCode,
       width: '132px',
-      render: (line) => itemLabel(line.itemId)?.code ?? String(line.itemId),
+      render: (line) => <OneLine text={itemLabel(line.itemId)?.code ?? String(line.itemId)} />,
     },
     {
       key: 'itemName',
@@ -168,10 +168,10 @@ export const LinesTable = ({
   ];
 
   return (
-    <BoardTable
+    <ListTable
       label={tb.tabs.lines}
-      widthKey="omf-mes:shipment-schedule:columns:lines"
-      fit
+      storageKey="omf-mes:shipment-schedule:columns:lines"
+      scrollX={false}
       columns={columns}
       rows={lines}
       getRowId={(line) => String(line.shipmentRequestLineId)}
@@ -241,10 +241,10 @@ export const LotsTable = ({ detail }: { detail: ShipmentRequestDetail }) => {
   ];
 
   return (
-    <BoardTable
+    <ListTable
       label={tb.tabs.lots}
-      widthKey="omf-mes:shipment-schedule:columns:lots"
-      fit
+      storageKey="omf-mes:shipment-schedule:columns:lots"
+      scrollX={false}
       columns={columns}
       rows={pickedLotsOf(detail)}
       getRowId={(row) => String(row.lot.shipmentRequestLotId)}
@@ -309,15 +309,16 @@ export const ReplacementsTable = ({ detail }: { detail: ShipmentRequestDetail })
     {
       key: 'next',
       header: tc.next,
+      width: '160px',
       render: (row) => <OneLine text={row.nextLotNo ?? t.values.empty} />,
     },
   ];
 
   return (
-    <BoardTable
+    <ListTable
       label={tb.tabs.replacements}
-      widthKey="omf-mes:shipment-schedule:columns:replacements"
-      fit
+      storageKey="omf-mes:shipment-schedule:columns:replacements"
+      scrollX={false}
       columns={columns}
       rows={replacementsOf(detail)}
       getRowId={(row) => `${row.lotNo}-${row.replacedAt}`}
@@ -373,10 +374,10 @@ export const UnpicksTable = ({ detail }: { detail: ShipmentRequestDetail }) => {
   ];
 
   return (
-    <BoardTable
+    <ListTable
       label={tb.tabs.unpicks}
-      widthKey="omf-mes:shipment-schedule:columns:unpicks"
-      fit
+      storageKey="omf-mes:shipment-schedule:columns:unpicks"
+      scrollX={false}
       columns={columns}
       rows={unpicksOf(detail)}
       getRowId={(row) => String(row.lot.shipmentRequestLotId)}

@@ -12,10 +12,11 @@ import { messages, named } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState, type ReactNode } from 'react';
 
+import { CutHint } from '../cut-hint';
+import { ListTable } from '../list-table';
 import { PageNav } from '../page-nav';
 import { pageSizesWith } from '../page-nav/page-size-param';
 import { Select } from '../select';
-import { SelectableTable } from '../selectable-table';
 
 const t = messages.screenPatterns.referencePicker;
 
@@ -56,13 +57,18 @@ export interface ReferenceSource {
 export const REFERENCE_PAGE_SIZE = 20;
 
 export interface PickerDialogProps {
-  wrapValue?: boolean;
   source: ReferenceSource;
   onClose: () => void;
   onPick: (row: ReferenceRow) => void;
 }
 
-export const PickerDialog = ({ source, onClose, onPick, wrapValue = false }: PickerDialogProps) => {
+const oneLine = (text: string) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
+
+export const PickerDialog = ({ source, onClose, onPick }: PickerDialogProps) => {
   const keywordId = useId();
   const reasonId = useId();
   const [keyword, setKeyword] = useState('');
@@ -81,16 +87,13 @@ export const PickerDialog = ({ source, onClose, onPick, wrapValue = false }: Pic
     {
       key: 'code',
       header: source.columns.code,
-      render: (row) => <span className="nowrap-cell">{row.code}</span>,
+      width: '160px',
+      render: (row) => oneLine(row.code),
     },
     {
       key: 'name',
       header: source.columns.name,
-      render: (row) => (
-        <span className={wrapValue ? 'erp-wo-complete-value' : 'ellipsis-cell'} title={row.name}>
-          {row.name}
-        </span>
-      ),
+      render: (row) => oneLine(row.name),
     },
     ...(source.columns.group === undefined
       ? []
@@ -98,7 +101,8 @@ export const PickerDialog = ({ source, onClose, onPick, wrapValue = false }: Pic
           {
             key: 'group',
             header: source.columns.group,
-            render: (row: ReferenceRow) => <span className="nowrap-cell">{row.group ?? ''}</span>,
+            width: '160px',
+            render: (row: ReferenceRow) => oneLine(row.group ?? ''),
           },
         ]),
   ];
@@ -188,13 +192,18 @@ export const PickerDialog = ({ source, onClose, onPick, wrapValue = false }: Pic
             </Button>
           </div>
         </div>
-        <SelectableTable
+        <ListTable
+          label={source.title}
+          storageKey="omf-mes:reference-picker:columns:results"
+          scrollX={false}
           columns={columns}
           rows={rows}
           getRowId={(row) => String(row.id)}
-          activeId={picked === null ? null : String(picked.id)}
-          rowLabel={(row) => named(row.name, row.code)}
-          onActivate={setPicked}
+          pick={{
+            currentId: picked === null ? null : String(picked.id),
+            onPick: setPicked,
+            label: (row) => named(row.name, row.code),
+          }}
           empty={
             <EmptyState
               size="sm"
@@ -329,7 +338,6 @@ export const ReferenceField = ({
       {open &&
         source !== null &&
         (renderPicker ?? ((props: PickerDialogProps) => <PickerDialog {...props} />))({
-          wrapValue,
           source,
           onClose: () => setOpen(false),
           onPick: (row) => {

@@ -3,7 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { ListEmpty } from './list-empty';
-import { ManagedTable } from './managed-table';
+import { ListTable } from './list-table';
 
 export interface InfoFact {
   label: string;
@@ -141,15 +141,16 @@ export const InfoTable = <T,>({
       <span className="info-table-count">{messages.common.paneList.count(rows.length)}</span>
       {note !== undefined && <span className="info-table-note">{note}</span>}
     </div>
-    <ManagedTable
+    <ListTable
+      label={title}
       className="info-table"
       storageKey={storageKey}
+      scrollX={false}
       columns={columns}
       rows={rows}
       getRowId={getRowId}
-      caption={title}
       empty={<ListEmpty title={emptyTitle} />}
-      isBusy={isBusy}
+      busy={isBusy}
     />
   </div>
 );

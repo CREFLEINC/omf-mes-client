@@ -9,7 +9,7 @@ import {
   type RefObject,
 } from 'react';
 
-import { BoardTable } from '../../patterns/board-table';
+import { ListTable } from '../../patterns/list-table';
 import type { ExcessEntry } from './excess-entry';
 import { lineExcessesOf } from './excess-match';
 import type { UnallocatedLine } from './excess-types';
@@ -55,29 +55,38 @@ const NO_LINE_EXCESSES: ReadonlyMap<number, readonly UnallocatedLine[]> = new Ma
 
 const useMergedLotCells = (
   boxRef: RefObject<HTMLDivElement | null>,
-  ranges: readonly (readonly [number, number])[],
+  pairs: readonly (readonly [string, string])[],
 ): void => {
   useLayoutEffect(() => {
     const box = boxRef.current;
 
     if (box === null) return;
 
+    const heads = Array.from(box.querySelectorAll<HTMLTableCellElement>('thead th'));
+    const indexOf = (key: string): number =>
+      heads.findIndex((head) => head.id.endsWith(`-col-${key}`));
+    const spans = pairs
+      .map(([head, tail]) => [indexOf(head), indexOf(tail)] as const)
+      .filter(([first, next]) => first >= 0 && next === first + 1);
+
     for (const row of box.querySelectorAll<HTMLTableRowElement>('tbody tr')) {
-      const isLot = row.querySelector('[data-lot-row]') !== null;
+      if (row.cells.length !== heads.length) continue;
 
-      for (const [first, last] of ranges) {
-        if (first < 0 || last <= first) continue;
+      for (const cell of Array.from(row.cells)) {
+        if (cell.colSpan !== 1) cell.colSpan = 1;
+        if (cell.hidden) cell.hidden = false;
+      }
+
+      if (row.querySelector('[data-lot-row]') === null) continue;
+
+      for (const [first, next] of spans) {
         const head = row.cells.item(first);
+        const tail = row.cells.item(next);
 
-        if (head === null) continue;
+        if (head === null || tail === null) continue;
 
-        head.colSpan = isLot ? last - first + 1 : 1;
-
-        for (let index = first + 1; index <= last; index += 1) {
-          const cell = row.cells.item(index);
-
-          if (cell !== null) cell.hidden = isLot;
-        }
+        head.colSpan = 2;
+        tail.hidden = true;
       }
     }
   });
@@ -107,6 +116,11 @@ const lineSortAccessors = (
       : storageLocationNameOf(line.erpStorageLocationCode),
 });
 const NO_COLLAPSED: ReadonlySet<number> = new Set();
+
+const MERGED_LOT_CELLS = [
+  ['lineNo', 'itemCode'],
+  ['itemName', 'orderedQty'],
+] as const;
 
 const te = messages.inboundSchedule.excess;
 
@@ -286,7 +300,7 @@ export const LineTable = ({
       sortable: true,
       header: t.table.itemCode,
       width: '112px',
-      render: (row) => (row.kind === 'line' ? orEmpty(row.line.itemCode) : ''),
+      render: (row) => (row.kind === 'line' ? <OneLine text={orEmpty(row.line.itemCode)} /> : ''),
     },
     {
       key: 'itemName',
@@ -364,11 +378,7 @@ export const LineTable = ({
   ];
   const tableBoxRef = useRef<HTMLDivElement>(null);
 
-  const indexOf = (key: string): number => columns.findIndex((column) => column.key === key);
-  useMergedLotCells(tableBoxRef, [
-    [indexOf('lineNo'), indexOf('itemCode')],
-    [indexOf('itemName'), indexOf('orderedQty')],
-  ]);
+  useMergedLotCells(tableBoxRef, MERGED_LOT_CELLS);
 
   if (order === null) {
     return (
@@ -424,10 +434,11 @@ export const LineTable = ({
               {t.lot.loadFailed}
             </p>
           )}
-          <BoardTable
+          <ListTable
             label={t.panes.lines}
             className="po-board-lines"
-            widthKey="omf-mes:inbound-schedule:columns:lines:v3"
+            storageKey="omf-mes:inbound-schedule:columns:lines:v3"
+            minWidth="48rem"
             boxRef={tableBoxRef}
             columns={columns}
             rows={tableRows}
