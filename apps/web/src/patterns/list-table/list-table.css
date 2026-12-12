@@ -116,9 +116,9 @@
 
 .list-table tbody td {
   box-sizing: border-box;
-  height: 20px;
+  height: 24px;
   padding-block: 0;
-  line-height: 19px;
+  line-height: 23px;
 }
 
 .list-table tbody td [class*='_chip_'] {
