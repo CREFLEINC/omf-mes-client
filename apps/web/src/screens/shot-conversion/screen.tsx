@@ -407,7 +407,6 @@ export const ShotConversionScreen = () => {
 
       <BoardFrame
         splitKey="omf-mes:shot-conversion:split"
-        initialRatio={0.55}
         splitter={{
           label: hub.splitter,
           collapseLabel: hub.listCollapse,

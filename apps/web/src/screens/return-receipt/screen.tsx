@@ -297,7 +297,6 @@ export const ReturnReceiptScreen = () => {
       />
       <BoardFrame
         splitKey="omf-mes:return-receipt:split"
-        initialRatio={0.5}
         splitter={{
           label: t.board.splitter,
           collapseLabel: t.board.listCollapse,

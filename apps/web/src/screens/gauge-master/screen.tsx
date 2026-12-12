@@ -407,7 +407,6 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
 
       <ListDetailWorkspace
         storageKey="omf-mes:gauge-master"
-        initialRatio={0.6}
         filter={{ label: messages.common.paneList.filter, content: listPane.filter }}
         list={{
           label: t.paneTitle,

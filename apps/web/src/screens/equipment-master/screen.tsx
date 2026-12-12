@@ -1328,7 +1328,6 @@ export const EquipmentMasterScreen = () => {
   const renderAssetsView = () => (
     <BoardFrame
       splitKey="omf-mes:equipment-master:lines:split"
-      initialRatio={0.4}
       splitter={splitterLabels}
       above={{
         label: messages.common.paneList.filter,
@@ -1467,7 +1466,6 @@ export const EquipmentMasterScreen = () => {
     <section className="equipment-master-view" aria-label={t.views.equipment}>
       <BoardFrame
         splitKey="omf-mes:equipment-master:equipment:split"
-        initialRatio={0.5}
         splitter={splitterLabels}
         above={{
           label: messages.common.paneList.filter,
@@ -1536,7 +1534,6 @@ export const EquipmentMasterScreen = () => {
   const renderInspectionItemsView = () => (
     <BoardFrame
       splitKey="omf-mes:equipment-master:inspection-items:split"
-      initialRatio={0.5}
       splitter={splitterLabels}
       above={{
         label: messages.common.paneList.filter,

@@ -95,7 +95,6 @@ export const ProductionWarehouseReplenishmentScreen = () => {
     return (
       <BoardFrame
         splitKey="omf-mes:replenishment:split"
-        initialRatio={0.42}
         splitter={{
           label: hub.splitter,
           collapseLabel: hub.listCollapse,

@@ -92,7 +92,6 @@ export const ErpPurchaseOrderScreen = () => {
     <ListDetailWorkspace
       storageKey="omf-mes:erp-purchase-order"
       orientationKey={ERP_DATA_ORIENTATION_KEY}
-      initialRatio={0.55}
       filter={{
         label: t.panes.filters,
         content: (

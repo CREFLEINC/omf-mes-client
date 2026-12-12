@@ -341,7 +341,6 @@ export const MaterialLotIssueScreen = () => {
     <div className="mlot-issue">
       <BoardFrame
         splitKey="omf-mes:material-lot-issue:split"
-        initialRatio={0.55}
         splitter={{ label: t.splitter, collapseLabel: t.listCollapse, expandLabel: t.listExpand }}
         above={{
           label: t.filters.label,

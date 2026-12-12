@@ -152,7 +152,7 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
   };
 
   const { splitRef, aboveRef } = useFitToViewport();
-  const split = usePaneSplit('omf-mes:parts-iqc-inspection:split', 0.45);
+  const split = usePaneSplit('omf-mes:parts-iqc-inspection:split');
   const layout = useSplitOrientation('omf-mes:inspection-hub:split-orientation');
   const listCollapse = {
     collapsed: split.collapsed,
