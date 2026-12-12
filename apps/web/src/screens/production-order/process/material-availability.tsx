@@ -3,6 +3,7 @@ import type { components } from '@omf-mes/api-client';
 import { useQueries } from '@tanstack/react-query';
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
+import type { StatusWord } from '../../../patterns/status-words';
 
 export type AvailabilityLine =
   components['schemas']['PlanningMaterialAvailabilityResult']['items'][number];
@@ -74,10 +75,13 @@ export const useMaterialAvailability = (requests: readonly AvailabilityRequest[]
 };
 export type MaterialAvailability = ReturnType<typeof useMaterialAvailability>;
 
-const STATUS: Record<AvailabilityLine['statusCode'], { text: string; chip: ChipStatus }> = {
-  ENOUGH: { text: '충분', chip: 'success' },
-  SHORT: { text: '부족', chip: 'warning' },
-  NOT_COMPARABLE: { text: '재고 정보 확인 불가', chip: 'idle' },
+const STATUS: Record<
+  AvailabilityLine['statusCode'],
+  { text: string; word: StatusWord; chip: ChipStatus }
+> = {
+  ENOUGH: { text: '충분', word: 'Enough', chip: 'success' },
+  SHORT: { text: '부족', word: 'Short', chip: 'warning' },
+  NOT_COMPARABLE: { text: '재고 정보 확인 불가', word: 'N/A', chip: 'idle' },
 };
 const quantityText = (value: number) =>
   value.toLocaleString(undefined, { maximumFractionDigits: 6 });
@@ -116,9 +120,11 @@ export const AvailableCell = ({
 export const AvailabilityStatusCell = ({
   availability,
   request,
+  asWord = false,
 }: {
   availability: MaterialAvailability;
   request: AvailabilityRequest | null;
+  asWord?: boolean;
 }) => {
   if (request === null) return <>—</>;
   const line = availability.lineOf(request);
@@ -126,7 +132,7 @@ export const AvailabilityStatusCell = ({
   const status = STATUS[line.statusCode];
   return (
     <Chip variant="status" status={status.chip} size="sm">
-      {status.text}
+      {asWord ? status.word : status.text}
     </Chip>
   );
 };

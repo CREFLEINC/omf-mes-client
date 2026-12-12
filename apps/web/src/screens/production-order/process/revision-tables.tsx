@@ -361,7 +361,11 @@ export const BomTable = ({
                       <AvailableCell availability={availability} request={request} />
                     </td>
                     <td data-align="center">
-                      <AvailabilityStatusCell availability={availability} request={request} />
+                      <AvailabilityStatusCell
+                        availability={availability}
+                        request={request}
+                        asWord
+                      />
                     </td>
                   </>
                 )}
