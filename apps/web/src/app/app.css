@@ -10164,26 +10164,6 @@ dialog.routing-history-dialog {
   white-space: nowrap;
 }
 
-.wide-table.po-board-table table {
-  table-layout: fixed;
-}
-
-.wide-table.board-table table {
-  min-width: max(var(--board-table-min, 38rem) + var(--col-grow, 0px), var(--col-floor, 0px));
-}
-
-.board-frame .wide-table.board-table table {
-  min-width: max(var(--board-table-min, 38rem), var(--col-fixed, 0px) + 80px);
-}
-
-.wide-table.board-table.board-table-fit table {
-  min-width: 0;
-}
-
-.wide-table.po-board-orders table {
-  min-width: max(var(--board-table-min, 38rem) + var(--col-grow, 0px), var(--col-floor, 0px));
-}
-
 .po-board-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -10191,13 +10171,11 @@ dialog.routing-history-dialog {
   align-items: start;
 }
 
-.po-board-orders .link-cell,
 .po-board-lines .link-cell {
   color: inherit;
   text-decoration: none;
 }
 
-.po-board-orders .link-cell:hover,
 .po-board-lines .link-cell:hover {
   background: none;
 }
@@ -10260,17 +10238,6 @@ dialog.routing-history-dialog {
   margin-left: auto;
 }
 
-.po-board-table > :has(> table) {
-  overflow: visible;
-}
-
-.po-board-table thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--surface-container);
-}
-
 :root {
   --pane-gutter: 10px;
   --pane-grip-hit: 16px;
@@ -10296,22 +10263,16 @@ dialog.routing-history-dialog {
     min-height: 0;
   }
 
-  .po-board-pane > .po-board-table {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: auto;
-  }
-
   .po-board-pane.po-board-scroll {
     overflow: auto;
   }
 
-  .po-board-pane.po-board-scroll > :is(.po-board-table, .list-table) {
+  .po-board-pane.po-board-scroll > .list-table {
     flex: 0 0 auto;
     overflow: visible;
   }
 
-  .po-board-pane.po-board-scroll :is(.po-board-table, .list-table) thead th {
+  .po-board-pane.po-board-scroll .list-table thead th {
     top: calc(-1 * var(--app-pane-pad));
   }
 
@@ -10542,33 +10503,6 @@ body.po-board-resizing.is-row-resize {
   color: var(--semantic-warning);
 }
 
-.board-table-pickable tbody tr {
-  cursor: pointer;
-}
-
-.board-table-pickable tbody tr:hover > td {
-  background: var(--surface-container);
-}
-
-.board-table .board-table-pick {
-  color: inherit;
-  text-align: inherit;
-  text-decoration: none;
-}
-
-.board-table .board-table-pick:hover {
-  background: none;
-}
-
-.board-table tbody tr:has(.board-table-pick[aria-current='true']) > td,
-.board-table tbody tr:has(.board-table-pick[aria-current='true']):hover > td {
-  background: var(--semantic-info-container);
-}
-
-.board-table tbody tr:has(.board-table-pick[aria-current='true']) > td:first-child {
-  box-shadow: inset 3px 0 0 var(--semantic-info);
-}
-
 .po-board-lines tbody tr:not(:has([data-lot-row])):not(:hover) > td {
   background: rgb(250 248 253);
 }
@@ -10589,16 +10523,6 @@ body.po-board-resizing.is-row-resize {
 .po-board-actions + .field-note {
   width: 0;
   min-width: 100%;
-}
-
-.po-board-table td {
-  white-space: nowrap;
-}
-
-.po-board-table thead th,
-.po-board-table td {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .col-resizer {
@@ -10962,10 +10886,6 @@ th:hover > .col-drag {
 
 .board-frame-sub {
   margin-top: var(--space-5);
-}
-
-.board-frame-sub > .po-board-table {
-  overflow-x: auto;
 }
 
 .bom-tree-cell {
@@ -12161,25 +12081,6 @@ a.erp-send-chips:focus-visible {
   overflow: auto;
 }
 
-.users-roles-list-body > .users-roles-list {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.users-roles-list-body > .users-roles-list > div {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.users-roles-list thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-}
-
 .users-roles-list-pane > .page-nav,
 .users-roles-list-pane > nav {
   flex: 0 0 auto;
@@ -12206,48 +12107,6 @@ a.erp-send-chips:focus-visible {
 
 .po-board-split.inspection-split.is-stacked > .users-roles-settings {
   overflow: visible;
-}
-
-.users-roles-list tbody tr {
-  cursor: pointer;
-  transition: background-color 0.12s ease;
-}
-
-.users-roles-list tbody tr:nth-child(n):hover {
-  background: var(--state-hover-neutral);
-}
-
-.users-roles-list tbody tr:nth-child(n):has(.users-roles-row-pick[aria-current='true']) {
-  background: var(--semantic-info-container);
-}
-
-.users-roles-list tbody tr:has(.users-roles-row-pick[aria-current='true']) > td:first-child {
-  box-shadow: inset 3px 0 var(--semantic-info);
-}
-
-.users-roles-row-pick {
-  display: inline;
-  max-width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: inherit;
-  cursor: pointer;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.users-roles-row-pick:focus-visible {
-  outline: none;
-  border-radius: var(--radius-sm);
-  box-shadow: var(--focus-ring);
-}
-
-.users-roles-row-pick[aria-current='true'] {
-  font-weight: 600;
 }
 
 .readonly-value {
@@ -22281,43 +22140,11 @@ main:has(> .oqc-inspection-panes) {
   white-space: nowrap;
 }
 
-.selectable-table {
-  overflow-x: auto;
-}
-
-.selectable-table table {
-  width: 100%;
-}
-
-.selectable-table th {
-  white-space: nowrap;
-}
-
-.selectable-table td {
-  vertical-align: middle;
-}
-
-.selectable-table.is-clickable tbody > tr.selectable-table-row {
-  cursor: pointer;
-}
-
-.selectable-table.is-clickable tbody > tr.selectable-table-row:hover > td {
-  background: var(--state-hover-neutral);
-}
-
-.selectable-table tbody > tr.selectable-table-row:focus-visible {
-  outline: 2px solid var(--state-focus);
-  outline-offset: -2px;
-}
-
-.selectable-table tbody > tr.is-active > td,
-.selectable-table.is-clickable tbody > tr.selectable-table-row.is-active:hover > td,
 tbody tr:has(.row-pick:is([aria-current='true'], [aria-pressed='true'])) > td,
 tbody tr:has(.row-pick:is([aria-current='true'], [aria-pressed='true'])):hover > td {
   background: var(--semantic-info-container);
 }
 
-.selectable-table tbody > tr.is-active > td:first-child,
 tbody tr:has(.row-pick:is([aria-current='true'], [aria-pressed='true'])) > td:first-child {
   box-shadow: inset 3px 0 0 var(--semantic-info);
 }
@@ -32430,7 +32257,6 @@ dialog.iqc-result-dialog:has(.iqc-result-form.is-single) {
   display: none;
 }
 
-.managed-table,
 .inspection-results-trend-chart {
   position: relative;
 }
@@ -39713,20 +39539,6 @@ body:has(
   white-space: nowrap;
 }
 
-.list-detail-list > .erp-data-list,
-.erp-data-sub > .erp-data-list {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.list-detail-list > .erp-data-list > div {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
-
 .list-detail-list > .page-nav {
   flex: 0 0 auto;
   margin-top: auto;
@@ -40029,24 +39841,16 @@ body:has(
   font: var(--type-body-md);
 }
 
-:is(.users-roles-workspace, .erp-data-list) table :is(th, td) {
+.users-roles-workspace table :is(th, td) {
   text-align: center;
 }
 
-:is(.users-roles-workspace, .erp-data-list)
-  table:not(.list-table *)
-  :is(th, td)
-  > :is(div, span, button) {
+.users-roles-workspace table:not(.list-table *) :is(th, td) > :is(div, span, button) {
   justify-content: center;
   text-align: center;
 }
 
-.erp-data-list table td:not([data-align]) > :is(div, span, button) {
-  justify-content: flex-start;
-  text-align: left;
-}
-
-:is(.users-roles-workspace, .erp-data-list) table:not(.list-table *) th .col-head > .col-grip {
+.users-roles-workspace table:not(.list-table *) th .col-head > .col-grip {
   position: absolute;
   inset-inline-end: var(--space-3);
   top: 50%;
@@ -41470,19 +41274,6 @@ button.locked-field-icon {
     width: auto;
     min-height: 8rem;
     max-height: none;
-    overflow: auto;
-  }
-
-  main
-    .po-board-split.po-board-split.po-board-split.po-board-split[style*='--split-top']
-    > :first-child
-    .po-board-table,
-  main
-    .po-board-split.po-board-split.po-board-split.po-board-split[style*='--split-top']
-    > :first-child
-    > .board-table {
-    flex: 1 1 auto;
-    min-height: 0;
     overflow: auto;
   }
 }
@@ -46005,12 +45796,6 @@ tr.row-drag-drop-after > td {
   height: 0;
   align-items: center;
   white-space: nowrap;
-}
-
-.replenishment-warehouse-board .board-table-pick {
-  display: block;
-  width: 100%;
-  text-align: start;
 }
 
 .replenishment-auto-detail {

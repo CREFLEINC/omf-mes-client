@@ -2,11 +2,9 @@ import type { KeyboardEvent, MouseEvent } from 'react';
 
 export const ROW_PICK_CLASS = 'row-pick';
 
-export const ROW_PICK_SELECTOR = [
-  `.${ROW_PICK_CLASS}`,
-  '.inspection-standard-plan-open',
-  '[data-row-pick]',
-].join(', ');
+export const ROW_PICK_SELECTOR = [`.${ROW_PICK_CLASS}`, '.inspection-standard-plan-open'].join(
+  ', ',
+);
 
 export const isRowPicked = (picker: Element): boolean =>
   picker.getAttribute('aria-current') === 'true' ||
