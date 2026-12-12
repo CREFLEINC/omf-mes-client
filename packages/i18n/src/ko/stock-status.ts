@@ -419,5 +419,4 @@ export const stockStatus = {
     waiting: '승인 대기중입니다.',
     openInbox: '결재함 이동',
   },
-  asOf: (at: string): string => `마지막 갱신 ${at}`,
 } as const;

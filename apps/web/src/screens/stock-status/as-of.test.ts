@@ -1,33 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatAsOf, formatTransactionAt } from './as-of';
-
-const at = (text: string): number => new Date(text).getTime();
-
-describe('formatAsOf — 조회 시점 표기', () => {
-  it('분까지만 낸다', () => {
-    expect(formatAsOf(at('2026-08-08T02:12:34Z'))).toBe('2026-08-08 09:12');
-  });
-
-  it('한 자리 수를 0으로 채운다', () => {
-    expect(formatAsOf(at('2026-01-01T20:04:00Z'))).toBe('2026-01-02 03:04');
-  });
-
-  it('공장 시각으로 낸다', () => {
-    expect(formatAsOf(at('2026-08-08T09:12:00+09:00'))).toBe('2026-08-08 07:12');
-  });
-
-  it('아직 받은 자료가 없으면 표기하지 않는다', () => {
-    expect(formatAsOf(0)).toBeNull();
-    expect(formatAsOf(null)).toBeNull();
-  });
-
-  it('같은 값이면 몇 번을 불러도 같다', () => {
-    const updatedAt = at('2026-08-08T09:12:34');
-
-    expect(formatAsOf(updatedAt)).toBe(formatAsOf(updatedAt));
-  });
-});
+import { formatTransactionAt } from './as-of';
 
 describe('formatTransactionAt — 표의 최근 거래 표기', () => {
   it('계약 값을 「yyyy-MM-dd HH:mm」으로 옮긴다', () => {
