@@ -17,6 +17,7 @@ const actionLabel: Record<LotRowAction, string> = {
   INPUT_CONFIRM: t.rowActions.inputConfirm,
   FIELD_RETURN: t.rowActions.fieldReturn,
   SCRAP: t.rowActions.scrap,
+  PRODUCTION_LOT_RETURN: t.rowActions.lotReturn,
 };
 
 export interface LotReviewTableProps {

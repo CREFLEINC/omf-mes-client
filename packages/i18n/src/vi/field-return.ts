@@ -73,6 +73,36 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
   cancelFailed: 'Không hủy bỏ được. Hãy thử lại.',
   workerMissing: 'Hãy xác nhận mã nhân viên rồi đăng ký trả.',
 
+  lotReturn: {
+    action: 'Hoàn lại',
+    toInProcess: 'Về kho BTP',
+    toWarehouse: 'Về kho ban đầu',
+    inProcess: 'Kho bán thành phẩm',
+    warehouse: (name: string): string => `Kho ban đầu (${name})`,
+    returnable: (qtyWithUnit: string): string => `Có thể hoàn lại ${qtyWithUnit}`,
+    lotLine: (item: string, input: string, returned: string): string =>
+      `${item} Nạp từ kho BTP ${input} Hoàn lại ${returned}`,
+    qtyLabel: 'Số lượng hoàn lại',
+    qtyHint: (qtyWithUnit: string, place: string): string =>
+      `Có thể hoàn lại ${qtyWithUnit}. Hoàn về ${place}.`,
+    qtyOf: (item: string): string => `Số lượng hoàn lại ${item}`,
+    over: (qty: string): string => `Không thể hoàn lại nhiều hơn số lượng cho phép (tối đa ${qty})`,
+    needQty: (lotNo: string): string => `Hãy nhập số lượng hoàn lại của ${lotNo}.`,
+    submit: 'Hoàn lại',
+    submitting: 'Đang hoàn lại',
+    done: (lotNo: string, qtyWithUnit: string, place: string): string =>
+      `Đã hoàn về ${place}. ${lotNo} ${qtyWithUnit}`,
+    failed: 'Không hoàn lại được. Hãy thử lại.',
+    cancelOf: (lotNo: string): string => `Hủy hoàn lại ${lotNo}`,
+    cancelTitle: 'Hủy hoàn lại?',
+    cancelBody: (lotNo: string, qtyWithUnit: string): string =>
+      `Hủy hoàn lại ${lotNo} ${qtyWithUnit} và tính lại vào tiêu hao của lệnh sản xuất này.`,
+    cancelConfirm: 'Hủy hoàn lại',
+    cancelled: (lotNo: string): string => `Đã hủy hoàn lại ${lotNo}.`,
+    summary: (count: number): string => `Hoàn lại ${String(count)} LOT`,
+    resultTitle: 'Hoàn lại',
+    resultPlace: 'Nơi nhận',
+  },
   transfer: {
     open: 'Chuyển sang lệnh kế tiếp',
     title: 'Lệnh sản xuất nhận vật tư',

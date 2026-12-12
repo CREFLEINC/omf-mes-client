@@ -18,6 +18,7 @@ import {
   judgementOf,
   lotActionsOf,
   lotsOfMaterial,
+  needsInputConfirm,
   NOT_FINALIZED_STATUS_FILTER,
   notTargetTextOf,
   scrapAvailableOf,
@@ -82,6 +83,7 @@ const lot = (extra: Partial<IssuedLotRow> = {}): IssuedLotRow => ({
   itemId: 1,
   itemCode: 'SYN-A',
   itemName: '합성 자재 A',
+  lotTypeCode: 'MATERIAL',
   uomId: 920001,
   uomCode: 'EA',
   issuedQty: 120,
@@ -99,6 +101,33 @@ const lot = (extra: Partial<IssuedLotRow> = {}): IssuedLotRow => ({
   lastIssuedAt: '2026-11-30T08:00:00+07:00',
   ...extra,
 });
+
+const semiLot = (extra: Partial<IssuedLotRow> = {}): IssuedLotRow =>
+  lot({
+    lotId: 91,
+    lotNo: 'SYN-S-LOT1',
+    itemId: 9,
+    itemCode: 'SYN-S',
+    itemName: '합성 반제품',
+    lotTypeCode: 'PRODUCTION',
+    issuedQty: 13,
+    remainingQty: 3,
+    inputState: 'SCANNED',
+    ...extra,
+  });
+
+const semiMaterial = (extra: Partial<WorkOrderFinalClosePreviewMaterial> = {}) =>
+  material({
+    itemId: 9,
+    itemCode: 'SYN-S',
+    itemName: '합성 반제품',
+    expectedQty: 10,
+    issuedQty: 13,
+    actualQty: 13,
+    diffQty: 3,
+    judgement: 'SURPLUS',
+    ...extra,
+  });
 
 const lotsS2 = (): IssuedLotRow[] => [
   lot(),
@@ -266,6 +295,17 @@ describe('소모 대조 — 순수 판정', () => {
     expect(fillQtyOf(material())).toBeNull();
   });
 
+  it('반제품 생산 LOT 줄은 남은 양이 있으면 「되돌림」 하나만, 투입 확인 대상이 아니다', () => {
+    expect(lotActionsOf(semiLot(), semiMaterial())).toEqual(['PRODUCTION_LOT_RETURN']);
+    expect(
+      lotActionsOf(semiLot(), semiMaterial({ judgement: 'NOT_RECONCILED', diffQty: null })),
+    ).toEqual(['PRODUCTION_LOT_RETURN']);
+    expect(lotActionsOf(semiLot({ remainingQty: 0 }), semiMaterial())).toEqual([]);
+    const unscanned = semiLot({ inputRequired: true, inputState: 'NONE' });
+    expect(needsInputConfirm(unscanned)).toBe(false);
+    expect(lotActionsOf(unscanned, semiMaterial())).toEqual(['PRODUCTION_LOT_RETURN']);
+  });
+
   it('US6-5 투입 확인 안 된 LOT — 「투입 확인」이 먼저, 쓰지 않았을 수 있어 반납·폐기도 함께', () => {
     const unconfirmed = lot({ inputRequired: true, inputState: 'NONE', remainingQty: 80 });
     expect(lotActionsOf(unconfirmed, material({ judgement: 'MATCH', diffQty: 0 }))).toEqual([
@@ -420,6 +460,7 @@ interface Api {
   setRecords: (value: WorkOrderCloseAdjustment[]) => void;
   setBalances: (value: { id: number; warehouseId: number; available: number }[]) => void;
   setAdjustReject: (value: { status: number; body: unknown } | null) => void;
+  setIssuedLots: (value: IssuedLotRow[]) => void;
 }
 
 const makeApi = (): Api => {
@@ -434,6 +475,7 @@ const makeApi = (): Api => {
   let records: WorkOrderCloseAdjustment[] = [];
   let balances: { id: number; warehouseId: number; available: number }[] = [];
   let adjustReject: { status: number; body: unknown } | null = null;
+  let issuedLots: IssuedLotRow[] | null = null;
 
   const workOrder = (id: number, statusCode: string) => ({
     workOrderId: id,
@@ -508,6 +550,7 @@ const makeApi = (): Api => {
         page: { page: 1, size: 50, total: mismatch ? 3 : 1 },
       });
     }
+    if (path.endsWith('/issued-lots')) return jsonResponse({ items: issuedLots ?? preview.lots });
     if (/\/close-adjustments\/\d+:cancel$/.test(path) && request.method === 'POST') {
       const id = Number(/close-adjustments\/(\d+):cancel$/.exec(path)?.[1]);
       cancelPosts.push(String(id));
@@ -701,6 +744,7 @@ const makeApi = (): Api => {
     setRecords: (value) => (records = value),
     setBalances: (value) => (balances = value),
     setAdjustReject: (value) => (adjustReject = value),
+    setIssuedLots: (value) => (issuedLots = value),
   };
 };
 
@@ -894,6 +938,84 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
         '이 W/O 로 나간 양보다 많이 반납·폐기할 수 없습니다 (가능 10)',
       ),
     ).toBeVisible();
+  });
+
+  it('반제품 되돌림 — issued-lots 의 되돌릴 수 있는 양 · 기본 도착지로 열고, 고른 도착지를 보낸다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setPreview(
+      previewOf({
+        materials: [material(), materialB(), semiMaterial()],
+        lots: [...lotsS2(), semiLot()],
+      }),
+    );
+    api.setIssuedLots([
+      ...lotsS2(),
+      semiLot({
+        leftoverQty: 3,
+        productionLotReturnableQty: 13,
+        returnDestinationDefault: 'WAREHOUSE',
+        returnWarehouse: { warehouseId: 20, warehouseCode: 'WH20', warehouseName: '합성 제품창고' },
+      }),
+    ]);
+    render(api);
+    const pane = await openNotFinalized(user);
+    await user.click(await within(pane).findByRole('button', { name: 'SYN-S-LOT1 되돌림' }));
+    expect(within(pane).queryByRole('button', { name: 'SYN-S-LOT1 현장 반납' })).toBeNull();
+    expect(within(pane).queryByRole('button', { name: 'SYN-S-LOT1 사용 후 폐기' })).toBeNull();
+    const dialog = await screen.findByRole('dialog', { name: f.adjust.lotReturn.title });
+    await waitFor(() =>
+      expect(within(dialog).getByRole('textbox', { name: /되돌림 수량/ })).toHaveValue('3'),
+    );
+    expect(within(dialog).getByText('13 EA')).toBeVisible();
+    expect(
+      within(dialog).getByRole('radio', { name: f.adjust.lotReturn.warehouse('합성 제품창고') }),
+    ).toBeChecked();
+    await user.click(within(dialog).getByRole('radio', { name: f.adjust.lotReturn.inProcess }));
+    await user.click(within(dialog).getByRole('button', { name: f.adjust.submit }));
+    await waitFor(() => expect(api.adjustmentPosts).toHaveLength(1));
+    expect(api.adjustmentPosts[0]?.body).toEqual({
+      kind: 'PRODUCTION_LOT_RETURN',
+      lotId: 91,
+      qty: 3,
+      destination: 'IN_PROCESS',
+    });
+  });
+
+  it('반제품 되돌림 — 원래 창고가 없으면 재공창고로만, 되돌릴 수 있는 양을 넘으면 막는다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setPreview(
+      previewOf({
+        materials: [material(), materialB(), semiMaterial()],
+        lots: [...lotsS2(), semiLot()],
+      }),
+    );
+    api.setIssuedLots([
+      ...lotsS2(),
+      semiLot({
+        leftoverQty: 3,
+        productionLotReturnableQty: 2,
+        returnDestinationDefault: 'IN_PROCESS',
+      }),
+    ]);
+    render(api);
+    const pane = await openNotFinalized(user);
+    await user.click(await within(pane).findByRole('button', { name: 'SYN-S-LOT1 되돌림' }));
+    const dialog = await screen.findByRole('dialog', { name: f.adjust.lotReturn.title });
+    expect(await within(dialog).findByText(f.adjust.lotReturn.inProcessOnly)).toBeVisible();
+    expect(within(dialog).queryByRole('radio')).toBeNull();
+    const input = within(dialog).getByRole('textbox', { name: /되돌림 수량/ });
+    expect(input).toHaveValue('2');
+    await user.clear(input);
+    await user.type(input, '3');
+    expect(within(dialog).getAllByText(f.adjust.lotReturn.over('2')).length).toBeGreaterThan(0);
+    expect(within(dialog).getByRole('button', { name: f.adjust.submit })).toBeDisabled();
+    await user.clear(input);
+    await user.type(input, '2');
+    await user.click(within(dialog).getByRole('button', { name: f.adjust.submit }));
+    await waitFor(() => expect(api.adjustmentPosts).toHaveLength(1));
+    expect(api.adjustmentPosts[0]?.body).toMatchObject({ destination: 'IN_PROCESS', qty: 2 });
   });
 
   it('US2-3 US2-4 사용 후 폐기 — 사유가 비면 등록이 막히고, 사유를 쓰면 함께 보낸다', async () => {

@@ -31,6 +31,7 @@ const lot = (extra: Partial<IssuedLotRow> = {}): IssuedLotRow => ({
   itemId: 1,
   itemCode: 'SYN-A',
   itemName: '합성 자재 A',
+  lotTypeCode: 'MATERIAL',
   uomId: 1,
   uomCode: 'EA',
   issuedQty: 100,
@@ -382,6 +383,42 @@ describe('P-02-16 반납 처리 화면', () => {
     expect(posts[0]?.headers.get('Idempotency-Key')).toBeTruthy();
     expect(await screen.findByText(/반납 처리했습니다\. SYN-A-LOT2 15 EA/)).toBeTruthy();
     expect(await screen.findByText('반납 가능 85 EA')).toBeTruthy();
+  });
+
+  it('반제품 생산 LOT — 「되돌림 가능」을 보이고, 고르면 이관은 꺼지고 [되돌림] 이 서버 기본 도착지로 되돌린다', async () => {
+    const user = userEvent.setup();
+    const semi = lot({
+      lotId: 51,
+      lotNo: 'SYN-S-LOT1',
+      itemCode: 'SYN-S',
+      lotTypeCode: 'PRODUCTION',
+      issuedQty: 13,
+      remainingQty: 3,
+      productionLotReturnableQty: 13,
+      returnDestinationDefault: 'WAREHOUSE',
+      returnWarehouse: { warehouseId: 20, warehouseCode: 'WH20', warehouseName: '합성 제품창고' },
+    });
+    const { posts } = render({ lots: [semi] });
+    const list = await screen.findByRole('list', { name: t.lotsTitle });
+    expect(await within(list).findByText('되돌림 가능 13 EA')).toBeTruthy();
+    await scan(user, 'SYN-S-LOT1');
+    expect(
+      await screen.findByText('되돌림 가능 13 EA. 원래 창고 (합성 제품창고)로 되돌립니다.'),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.transfer.open })).toBeDisabled();
+    await press(user, '3');
+    await user.click(screen.getByRole('button', { name: t.lotReturn.submit }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]?.body).toEqual({
+      kind: 'PRODUCTION_LOT_RETURN',
+      lotId: 51,
+      qty: 3,
+      destination: 'WAREHOUSE',
+    });
+    expect(posts[0]?.headers.get('X-Worker-No')).toBe(WORKER);
+    expect(
+      await screen.findByText('원래 창고 (합성 제품창고)로 되돌렸습니다. SYN-S-LOT1 3 EA'),
+    ).toBeTruthy();
   });
 
   it('US4-3 이 W/O 로 출고 안 된 LOT 스캔 → 「이 W/O 로 출고된 자재 LOT 이 아닙니다.」, 수량 칸 꺼짐', async () => {

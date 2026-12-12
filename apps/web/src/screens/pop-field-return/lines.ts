@@ -11,8 +11,20 @@ const round = (value: number): number => Number(value.toFixed(6));
 const heldOf = (lot: IssuedLotRow): number =>
   lot.issuedQty + lot.transferredInQty - lot.transferredOutQty;
 
+export const isProductionLot = (lot: IssuedLotRow): boolean => lot.lotTypeCode === 'PRODUCTION';
+
+export const lotReturnableOf = (lot: IssuedLotRow): number =>
+  Math.max(0, lot.productionLotReturnableQty ?? 0);
+
+export type LotReturnDestination = 'IN_PROCESS' | 'WAREHOUSE';
+
+export const lotReturnDestinationOf = (lot: IssuedLotRow): LotReturnDestination =>
+  lot.returnWarehouse === undefined ? 'IN_PROCESS' : (lot.returnDestinationDefault ?? 'IN_PROCESS');
+
 export const returnableOf = (lot: IssuedLotRow): number =>
-  Math.max(0, round(heldOf(lot) - lot.fieldReturnQty - lot.scrappedQty));
+  isProductionLot(lot)
+    ? lotReturnableOf(lot)
+    : Math.max(0, round(heldOf(lot) - lot.fieldReturnQty - lot.scrappedQty));
 
 export const issuedLotsOf = <Row extends IssuedLotRow>(rows: readonly Row[]): Row[] =>
   rows
@@ -49,7 +61,7 @@ export const workOrderStateOf = (workOrder: WorkOrder): FieldReturnWorkOrderStat
 };
 
 export const canTransfer = (lot: IssuedLotRow): boolean =>
-  lot.remainingQty > 0 && lot.transferredOutQty === 0;
+  !isProductionLot(lot) && lot.remainingQty > 0 && lot.transferredOutQty === 0;
 
 export const defaultTransferQtyText = (surplusQty: number | null, remainingQty: number): string => {
   if (surplusQty === null || surplusQty <= 0) return '';

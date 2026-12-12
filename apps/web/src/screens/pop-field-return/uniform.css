@@ -306,6 +306,10 @@
   cursor: pointer;
 }
 
+.plm-choice > button:only-child {
+  grid-column: 1 / -1;
+}
+
 .plm-choice > button small {
   max-width: 100%;
   font-size: 13px;

@@ -87,7 +87,7 @@ export const useWorkOrderFinalizeMutation = (
   });
 };
 
-const CLOSE_ADJUSTMENT_FIELDS = ['qty', 'reason', 'lotId', 'balanceId'] as const;
+const CLOSE_ADJUSTMENT_FIELDS = ['qty', 'reason', 'lotId', 'balanceId', 'destination'] as const;
 
 export interface CloseAdjustmentMutationOptions {
   workOrderId: number;

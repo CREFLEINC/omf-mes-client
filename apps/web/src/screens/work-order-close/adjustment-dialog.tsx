@@ -18,12 +18,15 @@ import {
   formatFinalCloseQty,
   formatQtyNumber,
   isStockUnconfirmed,
+  lotReturnAvailableOf,
+  lotReturnQtyTextOf,
   scrapAvailableOf,
 } from './final-close-model';
 import { useCloseAdjustmentCreateMutation } from './mutations';
 import {
   useFillLotBalances,
   useFillLotByNo,
+  useWorkOrderCloseIssuedLots,
   useWorkOrderCloseWarehouses,
   type IssuedLotRow,
   type WorkOrderCloseAdjustmentCreate,
@@ -37,7 +40,7 @@ const REASON_MAX_LENGTH = 500;
 
 export type AdjustTarget =
   | {
-      kind: 'FIELD_RETURN' | 'SCRAP' | 'INPUT_CONFIRM';
+      kind: 'FIELD_RETURN' | 'SCRAP' | 'INPUT_CONFIRM' | 'PRODUCTION_LOT_RETURN';
       lot: IssuedLotRow;
       material: WorkOrderFinalClosePreviewMaterial;
     }
@@ -57,14 +60,18 @@ export const parseAdjustQty = (text: string): number | null => {
   return Number.isFinite(value) && value > 0 ? value : null;
 };
 
+type LotReturnDestination = NonNullable<WorkOrderCloseAdjustmentCreate['destination']>;
+
 const titleOf = (target: AdjustTarget): string =>
-  target.kind === 'FIELD_RETURN'
-    ? a.fieldReturn.title
-    : target.kind === 'SCRAP'
-      ? a.scrap.title
-      : target.kind === 'FILL'
-        ? a.fill.title
-        : a.inputConfirm.title;
+  target.kind === 'PRODUCTION_LOT_RETURN'
+    ? a.lotReturn.title
+    : target.kind === 'FIELD_RETURN'
+      ? a.fieldReturn.title
+      : target.kind === 'SCRAP'
+        ? a.scrap.title
+        : target.kind === 'FILL'
+          ? a.fill.title
+          : a.inputConfirm.title;
 
 export const AdjustmentDialog = ({
   workOrderId,
@@ -81,6 +88,23 @@ export const AdjustmentDialog = ({
   const [stockAsk, setStockAsk] = useState<WorkOrderCloseAdjustmentCreate | null>(null);
   const noteId = useId();
   const isFill = target.kind === 'FILL';
+  const isLotReturn = target.kind === 'PRODUCTION_LOT_RETURN';
+  const [destination, setDestination] = useState<LotReturnDestination | null>(null);
+  const issuedLots = useWorkOrderCloseIssuedLots(isLotReturn ? workOrderId : null);
+  const returnLot =
+    target.kind === 'PRODUCTION_LOT_RETURN'
+      ? (issuedLots.data?.find((row) => row.lotId === target.lot.lotId) ?? null)
+      : null;
+  const returnWarehouse = returnLot?.returnWarehouse ?? null;
+  const chosenDestination: LotReturnDestination =
+    returnWarehouse === null
+      ? 'IN_PROCESS'
+      : (destination ?? returnLot?.returnDestinationDefault ?? 'IN_PROCESS');
+  const [lotReturnQtyFilled, setLotReturnQtyFilled] = useState(false);
+  if (returnLot !== null && !lotReturnQtyFilled) {
+    setLotReturnQtyFilled(true);
+    setQty(lotReturnQtyTextOf(returnLot));
+  }
   const uom = target.material.uomCode;
   const fmt = (value: number): string => formatFinalCloseQty(value, uom);
 
@@ -103,13 +127,17 @@ export const AdjustmentDialog = ({
 
   const lotNo = target.kind === 'FILL' ? (foundLot?.lotNo ?? '') : target.lot.lotNo;
   const available =
-    target.kind === 'FIELD_RETURN'
-      ? fieldReturnAvailableOf(target.lot)
-      : target.kind === 'SCRAP'
-        ? scrapAvailableOf(target.lot)
-        : target.kind === 'FILL'
-          ? target.shortageQty
-          : null;
+    target.kind === 'PRODUCTION_LOT_RETURN'
+      ? returnLot === null
+        ? null
+        : lotReturnAvailableOf(returnLot)
+      : target.kind === 'FIELD_RETURN'
+        ? fieldReturnAvailableOf(target.lot)
+        : target.kind === 'SCRAP'
+          ? scrapAvailableOf(target.lot)
+          : target.kind === 'FILL'
+            ? target.shortageQty
+            : null;
   const parsedQty = parseAdjustQty(qty);
   const trimmedReason = reason.trim();
   const needsReason = target.kind === 'SCRAP' || target.kind === 'INPUT_CONFIRM';
@@ -117,7 +145,9 @@ export const AdjustmentDialog = ({
 
   const overText =
     target.kind !== 'FILL' && parsedQty !== null && available !== null && parsedQty > available
-      ? a.over(formatQtyNumber(available))
+      ? isLotReturn
+        ? a.lotReturn.over(formatQtyNumber(available))
+        : a.over(formatQtyNumber(available))
       : null;
   const reasonTooLong = trimmedReason.length > REASON_MAX_LENGTH ? a.reasonTooLong : null;
   const blocked =
@@ -125,7 +155,8 @@ export const AdjustmentDialog = ({
     overText !== null ||
     (needsReason && trimmedReason === '') ||
     reasonTooLong !== null ||
-    (isFill && foundLot === null);
+    (isFill && foundLot === null) ||
+    (isLotReturn && returnLot === null);
 
   const bodyOf = (): WorkOrderCloseAdjustmentCreate | null => {
     if (target.kind === 'FILL') {
@@ -140,6 +171,14 @@ export const AdjustmentDialog = ({
     if (target.kind === 'INPUT_CONFIRM')
       return { kind: 'INPUT_CONFIRM', lotId: target.lot.lotId, reason: trimmedReason };
     if (parsedQty === null) return null;
+    if (target.kind === 'PRODUCTION_LOT_RETURN')
+      return {
+        kind: 'PRODUCTION_LOT_RETURN',
+        lotId: target.lot.lotId,
+        qty: parsedQty,
+        destination: chosenDestination,
+        ...(trimmedReason === '' ? {} : { reason: trimmedReason }),
+      };
     return {
       kind: target.kind,
       lotId: target.lot.lotId,
@@ -163,53 +202,71 @@ export const AdjustmentDialog = ({
       : null;
 
   const facts: InfoFact[] =
-    target.kind === 'FILL'
+    target.kind === 'PRODUCTION_LOT_RETURN'
       ? [
           { label: a.workOrder, value: workOrderNo, isKey: true },
           {
-            label: a.material,
-            value: a.fill.materialValue(
-              target.material.itemCode,
-              target.material.itemName,
-              fmt(target.shortageQty),
-            ),
+            label: a.lotReturn.material,
+            value: a.materialValue(target.material.itemCode, target.material.itemName),
+          },
+          { label: a.lotReturn.lot, value: target.lot.lotNo },
+          {
+            label: a.lotReturn.available,
+            value:
+              returnLot === null
+                ? issuedLots.isError
+                  ? a.lotReturn.loadFailed
+                  : a.lotReturn.loading
+                : fmt(lotReturnAvailableOf(returnLot)),
           },
         ]
-      : [
-          { label: a.workOrder, value: workOrderNo, isKey: true },
-          ...(target.kind === 'INPUT_CONFIRM'
-            ? [{ label: a.process, value: a.inputConfirm.processValue }]
-            : [
-                {
-                  label: a.material,
-                  value: a.materialValue(target.material.itemCode, target.material.itemName),
-                },
-              ]),
-          { label: a.lot, value: target.lot.lotNo },
-          ...(target.kind === 'INPUT_CONFIRM'
-            ? [
-                {
-                  label: a.inputConfirm.remaining,
-                  value: a.inputConfirm.remainingValue(fmt(target.lot.remainingQty)),
-                },
-              ]
-            : [
-                {
-                  label:
-                    target.kind === 'FIELD_RETURN' ? a.fieldReturn.available : a.scrap.available,
-                  value: a.availableValue(
-                    fmt(available ?? 0),
-                    formatQtyNumber(target.lot.issuedQty),
-                    formatQtyNumber(
-                      target.kind === 'FIELD_RETURN'
-                        ? target.lot.fieldReturnQty
-                        : target.lot.returnedQty,
+      : target.kind === 'FILL'
+        ? [
+            { label: a.workOrder, value: workOrderNo, isKey: true },
+            {
+              label: a.material,
+              value: a.fill.materialValue(
+                target.material.itemCode,
+                target.material.itemName,
+                fmt(target.shortageQty),
+              ),
+            },
+          ]
+        : [
+            { label: a.workOrder, value: workOrderNo, isKey: true },
+            ...(target.kind === 'INPUT_CONFIRM'
+              ? [{ label: a.process, value: a.inputConfirm.processValue }]
+              : [
+                  {
+                    label: a.material,
+                    value: a.materialValue(target.material.itemCode, target.material.itemName),
+                  },
+                ]),
+            { label: a.lot, value: target.lot.lotNo },
+            ...(target.kind === 'INPUT_CONFIRM'
+              ? [
+                  {
+                    label: a.inputConfirm.remaining,
+                    value: a.inputConfirm.remainingValue(fmt(target.lot.remainingQty)),
+                  },
+                ]
+              : [
+                  {
+                    label:
+                      target.kind === 'FIELD_RETURN' ? a.fieldReturn.available : a.scrap.available,
+                    value: a.availableValue(
+                      fmt(available ?? 0),
+                      formatQtyNumber(target.lot.issuedQty),
+                      formatQtyNumber(
+                        target.kind === 'FIELD_RETURN'
+                          ? target.lot.fieldReturnQty
+                          : target.lot.returnedQty,
+                      ),
+                      formatQtyNumber(target.lot.scrappedQty),
                     ),
-                    formatQtyNumber(target.lot.scrappedQty),
-                  ),
-                },
-              ]),
-        ];
+                  },
+                ]),
+          ];
 
   const balanceOptions = balances.data ?? [];
   const warehouseName = (id: number | null): string =>
@@ -316,14 +373,41 @@ export const AdjustmentDialog = ({
               )}
             </div>
           )}
+          {isLotReturn && returnLot !== null && (
+            <div className="work-order-close-adjust-balance">
+              {returnWarehouse === null ? (
+                <p className="field-note">{a.lotReturn.inProcessOnly}</p>
+              ) : (
+                <RadioGroup
+                  name="work-order-close-lot-return-destination"
+                  aria-label={a.lotReturn.destination}
+                  value={chosenDestination}
+                  onChange={(value) => {
+                    setDestination(value === 'WAREHOUSE' ? 'WAREHOUSE' : 'IN_PROCESS');
+                    create.clearFieldError('destination');
+                  }}
+                >
+                  <Radio value="IN_PROCESS">{a.lotReturn.inProcess}</Radio>
+                  <Radio value="WAREHOUSE">
+                    {a.lotReturn.warehouse(returnWarehouse.warehouseName)}
+                  </Radio>
+                </RadioGroup>
+              )}
+              {create.fieldErrors.destination !== undefined && (
+                <p className="field-note">{create.fieldErrors.destination}</p>
+              )}
+            </div>
+          )}
           {needsQty && (
             <TextField
               label={
-                target.kind === 'FIELD_RETURN'
-                  ? a.fieldReturn.qty(uom)
-                  : target.kind === 'SCRAP'
-                    ? a.scrap.qty(uom)
-                    : a.fill.qty(uom)
+                target.kind === 'PRODUCTION_LOT_RETURN'
+                  ? a.lotReturn.qty(uom)
+                  : target.kind === 'FIELD_RETURN'
+                    ? a.fieldReturn.qty(uom)
+                    : target.kind === 'SCRAP'
+                      ? a.scrap.qty(uom)
+                      : a.fill.qty(uom)
               }
               required
               fullWidth
@@ -332,11 +416,13 @@ export const AdjustmentDialog = ({
               value={qty}
               error={create.fieldErrors.qty ?? overText ?? undefined}
               helperText={
-                target.kind === 'FIELD_RETURN'
-                  ? a.fieldReturn.hint
-                  : target.kind === 'FILL'
-                    ? a.fill.qtyHint(fmt(target.shortageQty))
-                    : undefined
+                target.kind === 'PRODUCTION_LOT_RETURN'
+                  ? a.lotReturn.hint
+                  : target.kind === 'FIELD_RETURN'
+                    ? a.fieldReturn.hint
+                    : target.kind === 'FILL'
+                      ? a.fill.qtyHint(fmt(target.shortageQty))
+                      : undefined
               }
               onChange={(event) => {
                 setQty(event.target.value);
@@ -351,7 +437,11 @@ export const AdjustmentDialog = ({
           )}
           {target.kind !== 'FILL' && (
             <TextArea
-              label={target.kind === 'FIELD_RETURN' ? a.remark : a.reason}
+              label={
+                target.kind === 'FIELD_RETURN' || target.kind === 'PRODUCTION_LOT_RETURN'
+                  ? a.remark
+                  : a.reason
+              }
               required={needsReason}
               fullWidth
               rows={2}

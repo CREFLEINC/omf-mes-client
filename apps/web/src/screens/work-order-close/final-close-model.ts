@@ -80,18 +80,21 @@ export const lotsOfMaterial = (lots: readonly IssuedLotRow[], itemId: number): I
       return left.lotNo < right.lotNo ? -1 : left.lotNo > right.lotNo ? 1 : 0;
     });
 
+export const isProductionLot = (lot: IssuedLotRow): boolean => lot.lotTypeCode === 'PRODUCTION';
+
 export const needsInputConfirm = (lot: IssuedLotRow): boolean =>
-  lot.inputRequired && lot.inputState === 'NONE';
+  !isProductionLot(lot) && lot.inputRequired && lot.inputState === 'NONE';
 
 export type LotRowAction = Extract<
   WorkOrderCloseAdjustmentKind,
-  'INPUT_CONFIRM' | 'FIELD_RETURN' | 'SCRAP'
+  'INPUT_CONFIRM' | 'FIELD_RETURN' | 'SCRAP' | 'PRODUCTION_LOT_RETURN'
 >;
 
 export const lotActionsOf = (
   lot: IssuedLotRow,
   material: WorkOrderFinalClosePreviewMaterial,
 ): LotRowAction[] => {
+  if (isProductionLot(lot)) return lot.remainingQty > 0 ? ['PRODUCTION_LOT_RETURN'] : [];
   const confirm = needsInputConfirm(lot);
   const returnable = lot.remainingQty > 0 && (confirm || material.judgement === 'SURPLUS');
   return [
@@ -116,6 +119,15 @@ export const fieldReturnAvailableOf = (lot: IssuedLotRow): number =>
   Math.max(0, lot.issuedQty - lot.fieldReturnQty - lot.scrappedQty);
 
 export const scrapAvailableOf = (lot: IssuedLotRow): number => Math.max(0, lot.remainingQty);
+
+export const lotReturnAvailableOf = (lot: IssuedLotRow): number =>
+  Math.max(0, lot.productionLotReturnableQty ?? 0);
+
+export const lotReturnQtyTextOf = (lot: IssuedLotRow): string => {
+  const available = lotReturnAvailableOf(lot);
+  const leftover = Math.min(lot.leftoverQty ?? available, available);
+  return leftover > 0 ? String(Number(leftover.toFixed(6))) : '';
+};
 
 export interface ReconcileBlockerBanner {
   code: 'CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED' | 'WIP_INPUT_SHORTAGE';
