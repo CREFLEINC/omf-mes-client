@@ -225,6 +225,7 @@ export const ErpEmployeeScreen = () => {
     {
       key: 'workerName',
       header: t.table.workerName,
+      width: '160px',
       render: (row) => <CutText text={row.workerName} />,
     },
     { key: 'businessUnitId', header: t.table.businessUnitId, width: '72px' },

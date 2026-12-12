@@ -184,6 +184,7 @@ export const ErpItemScreen = () => {
     {
       key: 'itemName',
       header: t.table.itemName,
+      width: '200px',
       render: (row) => <CutText text={row.itemName} />,
     },
     {

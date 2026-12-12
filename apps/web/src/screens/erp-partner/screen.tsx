@@ -206,6 +206,7 @@ export const ErpPartnerScreen = () => {
     {
       key: 'partnerName',
       header: t.table.partnerName,
+      width: '180px',
       render: (row) => <CutText text={row.partnerName} />,
     },
     {

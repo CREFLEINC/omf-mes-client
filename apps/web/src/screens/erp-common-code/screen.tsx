@@ -197,6 +197,7 @@ const ValuesSection = ({ group, groupName, filters, page, size, onApply }: Value
     {
       key: 'codeName',
       header: t.values.codeName,
+      width: '180px',
       render: (row) => <CutText text={row.codeName} />,
     },
     { key: 'displayOrder', header: t.values.displayOrder, width: '88px', align: 'end' },
@@ -331,6 +332,7 @@ export const ErpCommonCodeScreen = () => {
     {
       key: 'groupName',
       header: t.groups.groupName,
+      width: '160px',
       render: (row) => <CutText text={row.groupName} />,
     },
     {

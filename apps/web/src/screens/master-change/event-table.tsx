@@ -48,7 +48,7 @@ export const EventTable = ({
       key: 'targetTypeCode',
       header: t.table.targetType,
       align: 'center',
-      width: '132px',
+      width: '272px',
       render: (row) => oneLine(row.targetTypeCode),
     },
     {
@@ -61,7 +61,7 @@ export const EventTable = ({
       key: 'eventTypeCode',
       header: t.table.eventType,
       align: 'center',
-      width: '132px',
+      width: '152px',
       render: (row) => oneLine(row.eventTypeCode),
     },
     {
