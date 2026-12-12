@@ -136,6 +136,7 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
       `${String(pending)} / ${String(total)}`,
     openRow: (orderNo: string): string => `Mở màn hình xử lý ${orderNo}`,
     checkRow: (orderNo: string): string => `Chọn ${orderNo}`,
+    checkAll: 'Chọn tất cả',
     loading: `Đang tải ${SCREEN_NAME}`,
     loadFailed: `Không tải được ${SCREEN_NAME}`,
     loadFailedDescription: 'Hãy tra cứu lại sau giây lát.',

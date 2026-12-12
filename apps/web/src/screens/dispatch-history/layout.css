@@ -2,10 +2,6 @@
   margin-bottom: 0;
 }
 
-.inspection-queue-table.dispatch-history-table table {
-  min-width: max(var(--col-floor, 0px), var(--col-fixed, 0px) + 160px);
-}
-
 .dispatch-result-chip {
   display: inline-flex;
   max-width: 100%;

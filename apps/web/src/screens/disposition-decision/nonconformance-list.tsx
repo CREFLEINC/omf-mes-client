@@ -1,10 +1,9 @@
-import { Button, Chip, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
+import { Button, Chip, type Column, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabel, toLookupDisplayState } from '../../patterns/lookup-display';
 import { PageNav as ListPageNav, type PageNavMeta } from '../../patterns/page-nav';
 import { codeValueLabel } from './disposition-codes';
@@ -67,13 +66,9 @@ export const NonconformanceList = ({
       width: '180px',
       header: t.fields.nonconformanceNo,
       render: (row) => (
-        <span
-          className="disposition-nc-no"
-          data-nc-id={row.nonconformanceId}
-          data-selected={row.nonconformanceId === selectedId ? 'true' : undefined}
-        >
+        <CutHint className="cut-hint-text" text={row.nonconformanceNo}>
           {row.nonconformanceNo}
-        </span>
+        </CutHint>
       ),
     },
     ...(sourceTexts === undefined
@@ -83,20 +78,41 @@ export const NonconformanceList = ({
             key: 'source',
             width: '150px',
             header: t.inboundLot.sourceColumn,
-            render: (row: NonconformanceRow) => sourceTexts.get(row.nonconformanceId) ?? '—',
+            render: (row: NonconformanceRow) => {
+              const source = sourceTexts.get(row.nonconformanceId) ?? '—';
+              return (
+                <CutHint className="cut-hint-text" text={source}>
+                  {source}
+                </CutHint>
+              );
+            },
           } satisfies Column<NonconformanceRow>,
         ]),
     {
       key: 'item',
       width: '260px',
       header: t.fields.itemName,
-      render: (row) => itemNameOf(lookupDisplayLabel(items, row.itemId)),
+      render: (row) => {
+        const name = itemNameOf(lookupDisplayLabel(items, row.itemId));
+        return (
+          <CutHint className="cut-hint-text" text={name}>
+            {name}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'itemCode',
       width: '140px',
       header: t.fields.itemCode,
-      render: (row) => itemCodeOf(lookupDisplayLabel(items, row.itemId)),
+      render: (row) => {
+        const code = itemCodeOf(lookupDisplayLabel(items, row.itemId));
+        return (
+          <CutHint className="cut-hint-text" text={code}>
+            {code}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'qty',
@@ -144,10 +160,6 @@ export const NonconformanceList = ({
     },
   ];
 
-  const ordered = useColumnOrder('omf-mes:dispositions:columns:pending:order', columns);
-  const resizable = useColumnWidths('omf-mes:dispositions:columns:pending', ordered);
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
-
   if (error !== null && error !== undefined) return error;
 
   if (isLoading) {
@@ -182,26 +194,19 @@ export const NonconformanceList = ({
 
   return (
     <div className="disposition-list">
-      <div
-        ref={fit.ref}
-        className="disposition-table disposition-pending-table inspection-queue-table"
-        style={resizable.style}
-        onClick={(event) => {
-          const id = (event.target as Element)
-            .closest('tbody tr')
-            ?.querySelector<HTMLElement>('[data-nc-id]')?.dataset.ncId;
-          if (id !== undefined) onSelect(Number(id));
+      <ListTable
+        label={t.panes.list}
+        storageKey="omf-mes:dispositions:columns:pending"
+        columns={columns}
+        rows={rows}
+        getRowId={(row) => String(row.nonconformanceId)}
+        pick={{
+          columnKey: 'nonconformanceNo',
+          currentId: selectedId === null ? null : String(selectedId),
+          onPick: (row) => onSelect(row.nonconformanceId),
         }}
-      >
-        <Table
-          density="compact"
-          caption={<span className="disposition-table-caption">{t.panes.list}</span>}
-          columns={fit.columns}
-          rows={rows}
-          getRowId={(row) => String(row.nonconformanceId)}
-          empty={empty}
-        />
-      </div>
+        empty={empty}
+      />
       <ListPageNav
         meta={meta}
         sizes={PAGE_SIZE_OPTIONS}

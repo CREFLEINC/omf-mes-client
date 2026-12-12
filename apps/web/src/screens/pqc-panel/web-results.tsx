@@ -1,9 +1,7 @@
-import { Button, Chip, EmptyState, Icon, IconButton, Table, type Column } from '@crefle/web-ui';
+import { Button, Chip, EmptyState, Icon, IconButton, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { ListTable } from '../../patterns/list-table';
 import { formatQty } from '../../patterns/package-qty';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { judgmentStatus, judgmentText } from '../parts-iqc-inspection/result-list';
@@ -117,9 +115,6 @@ export const PqcWebResults = ({
     },
   ];
 
-  const ordered = useColumnOrder('omf-mes:pqc-web-results:columns:order', baseColumns);
-  const resizable = useColumnWidths('omf-mes:pqc-web-results:columns', ordered);
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
   const sorted = [...rounds].sort((a, b) => a.inspectionRound - b.inspectionRound);
 
   return (
@@ -140,30 +135,24 @@ export const PqcWebResults = ({
           </span>
         )}
       </div>
-      <div
-        ref={fit.ref}
-        className="inspection-queue-table iqc-inbound-table"
-        style={resizable.style}
-      >
-        <Table
-          density="compact"
-          columns={fit.columns}
-          rows={sorted}
-          getRowId={(row) => String(row.inspectionResultId)}
-          aria-label={t.heading(rounds.length)}
-          empty={
-            <EmptyState
-              size="sm"
-              icon={
-                <span className="inspection-standard-empty-icon">
-                  <Icon name="assignment" size={20} />
-                </span>
-              }
-              title={t.empty}
-            />
-          }
-        />
-      </div>
+      <ListTable
+        label={t.heading(rounds.length)}
+        storageKey="omf-mes:pqc-web-results:columns"
+        columns={baseColumns}
+        rows={sorted}
+        getRowId={(row) => String(row.inspectionResultId)}
+        empty={
+          <EmptyState
+            size="sm"
+            icon={
+              <span className="inspection-standard-empty-icon">
+                <Icon name="assignment" size={20} />
+              </span>
+            }
+            title={t.empty}
+          />
+        }
+      />
     </section>
   );
 };

@@ -8,7 +8,6 @@ import {
   EmptyState,
   SearchInput,
   SkeletonText,
-  Table,
 } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
@@ -34,9 +33,7 @@ import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-or
 import { runRequest } from '../../patterns/request';
 import { Select } from '../../patterns/select';
 import { lookupDisplayLabelWithInactive } from '../../patterns/lookup-display';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import {
   DEFAULT_LOT_PAGE_SIZE,
@@ -379,11 +376,6 @@ export const SuspiciousMaterialCandidatePane = ({
         ),
     },
   ];
-  const ordered = useColumnOrder('omf-mes:lot-status:columns:suspicious:order', columns);
-  const resizable = useColumnWidths('omf-mes:lot-status:columns:suspicious', ordered, {
-    fitContent: true,
-  });
-  const fit = useFitColumns(resizable.columns, { scrollX: true, reserve: SELECT_COLUMN_WIDTH });
   const options = (data: ReferenceOptionsResult | undefined) =>
     data?.entries.map(({ value, label }) => ({ value, label })) ?? [];
   const chipOf = (
@@ -571,40 +563,26 @@ export const SuspiciousMaterialCandidatePane = ({
             </div>
           ) : (
             <>
-              <div
-                ref={fit.ref}
-                className="wide-table lot-status-table suspicious-material-hold-table inspection-queue-table cells-start"
-                style={resizable.style}
-                aria-busy={candidates.isFetching}
-                onClick={(event) => {
-                  const target = event.target as Element;
-                  if (target.closest('button, input, label, a') !== null) return;
-                  const row = target.closest('tbody tr');
-                  if (row === null || row.parentElement === null) return;
-                  const picked =
-                    candidates.data.items[Array.from(row.parentElement.children).indexOf(row)];
-                  if (picked !== undefined && ready && toSelectedLotSnapshot(picked) !== null)
-                    toggle(picked);
-                }}
-              >
-                <Table
-                  density="compact"
-                  caption={t.pane}
-                  columns={[selectColumn, ...fit.columns]}
-                  rows={candidates.data.items}
-                  getRowId={(row) => String(row.lotId)}
-                  sort={null}
-                  empty={
-                    <EmptyState
-                      size="sm"
-                      live
-                      icon={<PaneEmptyIcon name="assignment" />}
-                      title={t.empty}
-                      description={t.emptyHint}
-                    />
-                  }
-                />
-              </div>
+              <ListTable
+                label={t.pane}
+                storageKey="omf-mes:lot-status:columns:suspicious"
+                className="suspicious-material-hold-table"
+                lead={{ column: selectColumn, toggleOnRowClick: true }}
+                columns={columns}
+                rows={candidates.data.items}
+                getRowId={(row) => String(row.lotId)}
+                fitContent
+                busy={candidates.isFetching}
+                empty={
+                  <EmptyState
+                    size="sm"
+                    live
+                    icon={<PaneEmptyIcon name="assignment" />}
+                    title={t.empty}
+                    description={t.emptyHint}
+                  />
+                }
+              />
               {meta !== undefined && (
                 <PageNav
                   sizes={LOT_PAGE_SIZES}

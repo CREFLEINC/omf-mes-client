@@ -98,22 +98,24 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     renderStep({ onSelectedWorkOrderChange });
 
     const detail = screen.getByRole('region', { name: '선택 작업지시 배포 상세' });
-    expect(screen.queryByRole('button', { name: /SYN-WO-1/ })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('row', { name: 'SYN-WO-1 배포 상세' }));
+    expect(
+      screen.queryAllByRole('button', { name: /SYN-WO-1/ }).map((button) => button.textContent),
+    ).toEqual(['1']);
+    await user.click(screen.getByRole('button', { name: 'SYN-WO-1 배포 상세' }));
     expect(onSelectedWorkOrderChange).toHaveBeenLastCalledWith(null);
     expect(within(detail).getByText(t.selectPrompt)).toBeInTheDocument();
     expect(within(detail).queryByText('SYN-WO-1')).not.toBeInTheDocument();
     expect(screen.getByText(t.effects.materials)).toBeInTheDocument();
-    expect(screen.getByRole('row', { name: 'SYN-WO-1 배포 상세' })).not.toHaveAttribute(
-      'aria-selected',
+    expect(screen.getByRole('button', { name: 'SYN-WO-1 배포 상세' })).not.toHaveAttribute(
+      'aria-current',
       'true',
     );
 
-    await user.click(screen.getByRole('row', { name: 'SYN-WO-2 배포 상세' }));
+    await user.click(screen.getByRole('button', { name: 'SYN-WO-2 배포 상세' }));
     expect(onSelectedWorkOrderChange).toHaveBeenLastCalledWith(2);
     expect(within(detail).queryByText(t.selectPrompt)).not.toBeInTheDocument();
-    expect(screen.getByRole('row', { name: 'SYN-WO-2 배포 상세' })).toHaveAttribute(
-      'aria-selected',
+    expect(screen.getByRole('button', { name: 'SYN-WO-2 배포 상세' })).toHaveAttribute(
+      'aria-current',
       'true',
     );
   });
@@ -121,12 +123,14 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
   it('배포 작업지시 표는 작업지시 번호 대신 행 번호 · 작업일 · 교대 · 설비 · 금형 열을 둔다(사용자 지시 2026-12-03)', () => {
     renderStep();
     const table = within(screen.getByRole('region', { name: '배포 작업지시' }));
-    const headers = table.getAllByRole('columnheader').map((cell) => cell.textContent);
+    const headers = table
+      .getAllByRole('columnheader')
+      .map((cell) => cell.textContent?.replace(/drag_indicator$/, ''));
     expect(headers.slice(0, 7)).toEqual(['No', '작업일', '공정', '교대', '설비', '금형', '수량']);
-    const first = table.getByRole('row', { name: 'SYN-WO-1 배포 상세' });
+    const first = table.getByRole('button', { name: 'SYN-WO-1 배포 상세' }).closest('tr')!;
     expect(within(first).getAllByRole('cell')[0]).toHaveTextContent('1');
     expect(headers).not.toContain('작업지시 번호');
-    expect(table.getByRole('row', { name: 'SYN-WO-1 배포 상세' })).toBeVisible();
+    expect(table.getByRole('button', { name: 'SYN-WO-1 배포 상세' })).toBeVisible();
     expect(
       within(screen.getByRole('region', { name: '선택 작업지시 배포 상세' })).getByText('SYN-WO-1'),
     ).toBeVisible();
@@ -145,8 +149,8 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     });
     const table = within(screen.getByRole('region', { name: '배포 작업지시' }));
     const shown = () =>
-      table.getAllByRole('row', { name: /배포 상세$/ }).map((row) =>
-        within(row)
+      table.getAllByRole('button', { name: /배포 상세$/ }).map((button) =>
+        within(button.closest('tr')!)
           .getAllByRole('cell')
           .slice(0, 2)
           .map((cell) => cell.textContent)

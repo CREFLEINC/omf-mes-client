@@ -2,6 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { declaredColWidth } from '../../test/col-width';
 import { progressStep, progressStepFixtures } from './fixtures';
 import { buildStepColumns, formatStepAt, StepsPane } from './steps-pane';
 
@@ -34,7 +35,9 @@ describe('buildStepColumns — 열 구성과 폭', () => {
 
   it('선언한 폭이 렌더 산출물의 열 폭과 같다', () => {
     const { container } = render(<StepsPane stepName={keepCode} steps={progressStepFixtures} />);
-    const rendered = [...container.querySelectorAll('col')].map((col) => col.style.width);
+    const rendered = [...container.querySelectorAll('col')].map((col) =>
+      declaredColWidth(col.style.width),
+    );
 
     expect(rendered).toEqual(columns.map((column) => column.width ?? ''));
   });

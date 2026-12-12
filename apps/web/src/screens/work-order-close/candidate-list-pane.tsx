@@ -1,9 +1,9 @@
-import { Checkbox, Chip, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
+import { Checkbox, Chip, type Column, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
-import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
+import { ListTable } from '../../patterns/list-table';
 import { splitCodeName } from '../../patterns/split-code-name';
 import { PageNav } from '../work-order/page-nav';
 import type { WorkOrderPageView } from '../work-order/pagination';
@@ -78,58 +78,46 @@ export const WorkOrderCloseCandidateListPane = ({
   const batch = messages.workOrderClose.batch;
   const checkableRows = rows.filter(isBatchCheckable);
   const checkedOnPage = checkableRows.filter((row) => check?.checkedIds.has(row.workOrderId));
-  const checkColumn: Column<WorkOrderCloseCandidateRow>[] =
+  const checkColumn: Column<WorkOrderCloseCandidateRow> | undefined =
     check === undefined
-      ? []
-      : [
-          {
-            key: 'check',
-            align: 'center',
-            header: (
-              <Checkbox
-                aria-label={batch.checkAll}
-                checked={checkableRows.length > 0 && checkedOnPage.length === checkableRows.length}
-                indeterminate={
-                  checkedOnPage.length > 0 && checkedOnPage.length < checkableRows.length
-                }
-                disabled={checkableRows.length === 0}
-                onChange={(event) => check.onToggleAll(checkableRows, event.target.checked)}
-              />
-            ),
-            render: (row) => (
-              <Checkbox
-                aria-label={batch.check(row.workOrderNo)}
-                checked={check.checkedIds.has(row.workOrderId)}
-                disabled={!isBatchCheckable(row)}
-                onChange={(event) => check.onToggle(row, event.target.checked)}
-              />
-            ),
-          },
-        ];
+      ? undefined
+      : {
+          key: 'check',
+          align: 'center',
+          width: '48px',
+          header: (
+            <Checkbox
+              aria-label={batch.checkAll}
+              checked={checkableRows.length > 0 && checkedOnPage.length === checkableRows.length}
+              indeterminate={
+                checkedOnPage.length > 0 && checkedOnPage.length < checkableRows.length
+              }
+              disabled={checkableRows.length === 0}
+              onChange={(event) => check.onToggleAll(checkableRows, event.target.checked)}
+            />
+          ),
+          render: (row) => (
+            <Checkbox
+              aria-label={batch.check(row.workOrderNo)}
+              checked={check.checkedIds.has(row.workOrderId)}
+              disabled={!isBatchCheckable(row)}
+              onChange={(event) => check.onToggle(row, event.target.checked)}
+            />
+          ),
+        };
   const columns: Column<WorkOrderCloseCandidateRow>[] = [
-    ...checkColumn,
     {
       key: 'plannedStart',
       header: t.fields.plannedStart,
+      width: '144px',
       align: 'center',
       sortable: plannedStartSort !== undefined,
-      render: (row) => (
-        <button
-          type="button"
-          className={`link-cell ${ROW_PICK_CLASS}`}
-          aria-label={t.actions.select(row.workOrderNo)}
-          aria-current={selectedWorkOrderId === row.workOrderId ? true : undefined}
-          onClick={() => {
-            onSelect(row.workOrderId);
-          }}
-        >
-          {row.plannedStartLabel}
-        </button>
-      ),
+      render: (row) => row.plannedStartLabel,
     },
     {
       key: 'item',
       header: t.fields.itemCode,
+      width: '152px',
       render: (row) => splitCodeName(itemLabel(row.itemLabel), t.values.unknown).code,
     },
     {
@@ -147,6 +135,7 @@ export const WorkOrderCloseCandidateListPane = ({
     {
       key: 'statusLabel',
       header: t.fields.status,
+      width: rows.some((row) => row.finalizeChip !== undefined) ? '160px' : '72px',
       align: 'center',
       render: (row) =>
         row.finalizeChip === undefined ? (
@@ -176,10 +165,10 @@ export const WorkOrderCloseCandidateListPane = ({
           </span>
         ),
     },
-    { key: 'quantityLabel', header: t.fields.quantity, align: 'end' },
-    { key: 'goodQtyLabel', header: t.fields.goodQty, align: 'end' },
-    { key: 'achievementLabel', header: t.fields.achievementRate, align: 'end' },
-    { key: 'judgmentLabel', header: t.fields.judgment, align: 'center' },
+    { key: 'quantityLabel', header: t.fields.quantity, width: '104px', align: 'end' },
+    { key: 'goodQtyLabel', header: t.fields.goodQty, width: '96px', align: 'end' },
+    { key: 'achievementLabel', header: t.fields.achievementRate, width: '72px', align: 'end' },
+    { key: 'judgmentLabel', header: t.fields.judgment, width: '72px', align: 'center' },
   ];
 
   if (loadError !== null && loadError !== undefined) {
@@ -205,34 +194,39 @@ export const WorkOrderCloseCandidateListPane = ({
   return (
     <section className="pane work-order-close-list-pane" aria-label={copy.pane}>
       {head ?? <h2 className="pane-title">{copy.pane}</h2>}
-      <div className="wide-table work-order-close-table" {...rowPickHandlers}>
-        <Table
-          density="compact"
-          caption={<span className="work-order-close-table-caption">{copy.pane}</span>}
-          columns={columns}
-          rows={rows}
-          getRowId={(row) => String(row.workOrderId)}
-          sort={
-            plannedStartSort === undefined
-              ? null
-              : {
-                  key: 'plannedStart',
-                  direction: plannedStartSort.direction === 'desc' ? 'descending' : 'ascending',
-                }
-          }
-          onSortChange={() => plannedStartSort?.onToggle()}
-          empty={
-            <EmptyState
-              size="sm"
-              live
-              title={page.isBeyondLast ? copy.empty.beyondTitle : copy.empty.title}
-              description={
-                page.isBeyondLast ? copy.empty.beyondDescription : copy.empty.description
+      <ListTable
+        label={copy.pane}
+        storageKey="omf-mes:work-order-close:columns:candidates"
+        className="work-order-close-table"
+        columns={columns}
+        rows={rows}
+        getRowId={(row) => String(row.workOrderId)}
+        pick={{
+          currentId: selectedWorkOrderId === null ? null : String(selectedWorkOrderId),
+          onPick: (row) => {
+            onSelect(row.workOrderId);
+          },
+          label: (row) => t.actions.select(row.workOrderNo),
+        }}
+        lead={checkColumn === undefined ? undefined : { column: checkColumn }}
+        sort={
+          plannedStartSort === undefined
+            ? null
+            : {
+                key: 'plannedStart',
+                direction: plannedStartSort.direction === 'desc' ? 'descending' : 'ascending',
               }
-            />
-          }
-        />
-      </div>
+        }
+        onSortChange={() => plannedStartSort?.onToggle()}
+        empty={
+          <EmptyState
+            size="sm"
+            live
+            title={page.isBeyondLast ? copy.empty.beyondTitle : copy.empty.title}
+            description={page.isBeyondLast ? copy.empty.beyondDescription : copy.empty.description}
+          />
+        }
+      />
       <PageNav
         view={page}
         onChange={onChangePage}

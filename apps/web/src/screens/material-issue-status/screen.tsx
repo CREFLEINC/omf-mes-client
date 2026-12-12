@@ -7,6 +7,7 @@ import {
   EmptyState,
   Icon,
   Skeleton,
+  type SortState,
   Switch,
   TextField,
 } from '@crefle/web-ui';
@@ -23,14 +24,14 @@ import {
   useFilterMore,
 } from '../../patterns/filter-more';
 import { CheckFilter } from '../../patterns/check-filter';
-import { useColumnWidths } from '../../patterns/column-resize';
 import { DateRangeFields } from '../../patterns/date-range-fields';
 import { FilterField } from '../../patterns/filter-field';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
-import { ListEmptyRow } from '../../patterns/list-empty';
+import { ListEmpty } from '../../patterns/list-empty';
+import { ListTable } from '../../patterns/list-table';
 import { ListAddButton } from '../../patterns/po-board';
 import { PageNav } from '../../patterns/page-nav';
-import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
+import { ROW_PICK_CLASS } from '../../patterns/row-pick';
 import { ScreenHeader } from '../../patterns/screen-header';
 import { Select } from '../../patterns/select';
 import { MaterialIssueRequestForm, readPrefill } from '../material-issue-request/screen';
@@ -69,7 +70,10 @@ import { LoadErrorAlert } from '../../patterns/load-error-banner';
 
 const t = messages.materialIssueStatus;
 
-type SortTexts = { toDesc: string; toAsc: string; toNone: string };
+const SORT_COLUMN_OF: Readonly<Record<string, SortColumn>> = {
+  issueWorkDate: 'wd',
+  issueCompletedDate: 'cd',
+};
 
 const FORM_KEYS = ['new', 'wo', 'woNo', 'item', 'qty', 'reason', 'src'] as const;
 
@@ -90,13 +94,15 @@ interface PlanGroup {
   rows: MaterialIssueRequestView[];
 }
 
+const planKeyOf = (row: MaterialIssueRequestView): string =>
+  row.productionPlanId === null || row.productionPlanId === undefined
+    ? ''
+    : String(row.productionPlanId);
+
 const groupByPlan = (rows: readonly MaterialIssueRequestView[]): PlanGroup[] => {
   const groups = new Map<string, PlanGroup>();
   for (const row of rows) {
-    const key =
-      row.productionPlanId === null || row.productionPlanId === undefined
-        ? ''
-        : String(row.productionPlanId);
+    const key = planKeyOf(row);
     const title =
       key === ''
         ? t.planGroup.none
@@ -193,63 +199,17 @@ export const MaterialIssueStatusScreen = ({
   const sortBy = (column: SortColumn): void => {
     go({ ...filters, sort: nextSort(filters.sort, column) });
   };
-  const sortHeader = (column: SortColumn, label: string, texts: SortTexts): ReactNode => {
-    const direction = sortOf(filters.sort, column);
-    return (
-      <button
-        type="button"
-        className="material-issue-status-sort"
-        aria-label={
-          direction === 'none'
-            ? texts.toDesc
-            : direction === 'descending'
-              ? texts.toAsc
-              : texts.toNone
-        }
-        onClick={() => sortBy(column)}
-      >
-        {label}
-        <Icon
-          name={
-            direction === 'descending'
-              ? 'arrow_downward'
-              : direction === 'ascending'
-                ? 'arrow_upward'
-                : 'unfold_more'
-          }
-          size={16}
-        />
-      </button>
-    );
+  const listSort = (): SortState | null => {
+    for (const [key, column] of Object.entries(SORT_COLUMN_OF)) {
+      const direction = sortOf(filters.sort, column);
+      if (direction !== 'none') return { key, direction };
+    }
+    return null;
   };
-  const listColumns = useColumnWidths<MaterialIssueRequestView>(
-    'omf-mes:material-issue-status:columns:list',
-    [
-      { key: 'status', header: t.columns.status, width: '96px', align: 'center' },
-      { key: 'requestNo', header: t.columns.requestNo, width: '184px' },
-      {
-        key: 'issueWorkDate',
-        header: sortHeader('wd', t.columns.issueWorkDate, t.sort.issueWorkDate),
-        width: '112px',
-        align: 'center',
-      },
-      {
-        key: 'issueCompletedDate',
-        header: sortHeader('cd', t.columns.issueCompletedDate, t.sort.issueCompletedDate),
-        width: '112px',
-        align: 'center',
-      },
-      { key: 'sourceWarehouse', header: t.columns.sourceWarehouse },
-      { key: 'lineCount', header: t.columns.lineCount, width: '72px', align: 'end' },
-      { key: 'shortage', header: t.columns.shortage, width: '112px', align: 'end' },
-    ] satisfies Column<MaterialIssueRequestView>[],
-  );
-  const sortedAria = (key: string): 'descending' | 'ascending' | 'none' | undefined =>
-    key === 'issueWorkDate'
-      ? sortOf(filters.sort, 'wd')
-      : key === 'issueCompletedDate'
-        ? sortOf(filters.sort, 'cd')
-        : undefined;
+  const changeSort = (next: SortState | null): void => {
+    const column = SORT_COLUMN_OF[next?.key ?? listSort()?.key ?? ''];
+    if (column !== undefined) sortBy(column);
+  };
   const reset = (): void => {
     setDraft(resetFilters);
     go(resetFilters);
@@ -419,13 +379,13 @@ export const MaterialIssueStatusScreen = ({
     />
   );
 
-  const row = (request: MaterialIssueRequestView, index: number): ReactNode => (
-    <tr
-      key={request.materialIssueRequestId}
-      aria-selected={request.materialIssueRequestId === selectedId}
-      data-parity={index % 2 === 0 ? 'odd' : 'even'}
-    >
-      <td data-align="center">
+  const listColumns: Column<MaterialIssueRequestView>[] = [
+    {
+      key: 'status',
+      header: t.columns.status,
+      width: '96px',
+      align: 'center',
+      render: (request) => (
         <span className="material-issue-status-chips">
           <Chip size="sm" status={STATUS_TONE[request.displayStatus]}>
             {statusLabel(request)}
@@ -436,11 +396,16 @@ export const MaterialIssueStatusScreen = ({
             </Chip>
           )}
         </span>
-      </td>
-      <td>
+      ),
+    },
+    {
+      key: 'requestNo',
+      header: t.columns.requestNo,
+      width: '184px',
+      render: (request) => (
         <button
           type="button"
-          className={`link-cell ${ROW_PICK_CLASS}`}
+          className={ROW_PICK_CLASS}
           aria-current={request.materialIssueRequestId === selectedId ? 'true' : undefined}
           onClick={() =>
             select(
@@ -450,24 +415,52 @@ export const MaterialIssueStatusScreen = ({
         >
           {request.issueRequestNo}
         </button>
-      </td>
-      <td data-align="center">{formatDay(request.issueWorkDate)}</td>
-      <td data-align="center">
-        {request.issueCompletedDate === null || request.issueCompletedDate === undefined
+      ),
+    },
+    {
+      key: 'issueWorkDate',
+      header: t.columns.issueWorkDate,
+      width: '112px',
+      align: 'center',
+      sortable: true,
+      render: (request) => formatDay(request.issueWorkDate),
+    },
+    {
+      key: 'issueCompletedDate',
+      header: t.columns.issueCompletedDate,
+      width: '112px',
+      align: 'center',
+      sortable: true,
+      render: (request) =>
+        request.issueCompletedDate === null || request.issueCompletedDate === undefined
           ? ''
-          : formatDay(request.issueCompletedDate)}
-      </td>
-      <td>{request.sourceWarehouseName ?? '—'}</td>
-      <td data-align="end">{String(request.lineCount)}</td>
-      <td data-align="end">
-        {requestShortage(request) > 0 && (
+          : formatDay(request.issueCompletedDate),
+    },
+    {
+      key: 'sourceWarehouse',
+      header: t.columns.sourceWarehouse,
+      render: (request) => request.sourceWarehouseName ?? '—',
+    },
+    {
+      key: 'lineCount',
+      header: t.columns.lineCount,
+      width: '72px',
+      align: 'end',
+      render: (request) => String(request.lineCount),
+    },
+    {
+      key: 'shortage',
+      header: t.columns.shortage,
+      width: '112px',
+      align: 'end',
+      render: (request) =>
+        requestShortage(request) > 0 && (
           <Chip size="sm" status="warning">
             {t.shortageChip(formatQty(requestShortage(request)))}
           </Chip>
-        )}
-      </td>
-    </tr>
-  );
+        ),
+    },
+  ];
 
   const listBody = (): ReactNode => {
     if (list.isError) {
@@ -482,58 +475,32 @@ export const MaterialIssueStatusScreen = ({
 
     return (
       <>
-        <div className="material-issue-status-list-box" style={listColumns.style}>
-          <table
-            className="material-issue-status-table is-resizable"
-            aria-label={t.listTitle}
-            {...rowPickHandlers}
-          >
-            <colgroup>
-              {listColumns.columns.map((column) => (
-                <col
-                  key={column.key}
-                  style={column.width === undefined ? undefined : { width: column.width }}
-                />
-              ))}
-            </colgroup>
-            <thead>
-              <tr>
-                {listColumns.columns.map((column) => (
-                  <th key={column.key} scope="col" aria-sort={sortedAria(column.key)}>
-                    {column.header}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            {items.length === 0 ? (
-              <tbody>
-                <ListEmptyRow
-                  colSpan={listColumns.columns.length}
-                  title={t.empty.title}
-                  description={t.empty.description}
-                />
-              </tbody>
-            ) : null}
-            {groups.map((group) => (
-              <tbody key={group.key}>
-                {filters.groupByPlan && (
-                  <tr className="material-issue-status-group">
-                    <th scope="rowgroup" colSpan={listColumns.columns.length}>
-                      <strong>{group.title}</strong>{' '}
-                      <span className="field-note">
-                        {t.planGroup.meta(
-                          group.rows.length,
-                          group.rows.filter((request) => requestShortage(request) > 0).length,
-                        )}
-                      </span>
-                    </th>
-                  </tr>
-                )}
-                {group.rows.map(row)}
-              </tbody>
-            ))}
-          </table>
-        </div>
+        <ListTable
+          label={t.listTitle}
+          storageKey="omf-mes:material-issue-status:columns:list"
+          columns={listColumns}
+          rows={groups.flatMap((group) => group.rows)}
+          getRowId={(request) => String(request.materialIssueRequestId)}
+          sort={listSort()}
+          onSortChange={changeSort}
+          {...(filters.groupByPlan
+            ? {
+                groupBy: planKeyOf,
+                renderGroupHeader: (key: string, rows: readonly MaterialIssueRequestView[]) => (
+                  <>
+                    <strong>{groups.find((group) => group.key === key)?.title}</strong>{' '}
+                    <span className="field-note">
+                      {t.planGroup.meta(
+                        rows.length,
+                        rows.filter((request) => requestShortage(request) > 0).length,
+                      )}
+                    </span>
+                  </>
+                ),
+              }
+            : {})}
+          empty={<ListEmpty title={t.empty.title} description={t.empty.description} />}
+        />
         <PageNav
           meta={{ page, size: pageSize, total }}
           onChangePage={(nextPage) => go(filters, nextPage)}

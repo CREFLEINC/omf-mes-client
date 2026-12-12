@@ -1,7 +1,8 @@
-import { Button, Chip, EmptyState, Skeleton, Table, type Column } from '@crefle/web-ui';
+import { Button, Chip, EmptyState, Skeleton, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
-import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import {
   DONE_STATUS,
   formatMoment,
@@ -44,28 +45,28 @@ export const FailureTable = ({
     {
       key: 'breakdown',
       header: t.table.breakdownNo,
+      width: '224px',
       render: (row) => (
         <span className="stacked-cell">
-          <span>
-            <button
-              type="button"
-              className={`link-cell ${ROW_PICK_CLASS}`}
-              aria-current={row.breakdownId === selectedId ? 'true' : undefined}
-              onClick={() => {
-                onSelect(row.breakdownId);
-              }}
-            >
-              {optional(row.breakdownNo)}
-            </button>
-          </span>
+          <span>{optional(row.breakdownNo)}</span>
           <span>{optional(row.equipmentCode)}</span>
         </span>
       ),
     },
-    { key: 'symptom', header: t.table.symptom, render: (row) => row.symptom },
+    {
+      key: 'symptom',
+      header: t.table.symptom,
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.symptom}>
+          {row.symptom}
+        </CutHint>
+      ),
+    },
     {
       key: 'reported',
       header: t.table.reportedAt,
+      align: 'center',
+      width: '264px',
       render: (row) => (
         <span className="stacked-cell">
           <span>{formatMoment(row.reportedAt)}</span>
@@ -99,15 +100,21 @@ export const FailureTable = ({
   }
 
   return (
-    <div className="row-pick-box" {...rowPickHandlers}>
-      <Table
-        caption={<span className="equipment-failure-table-caption">{t.panes.list}</span>}
-        columns={columns}
-        rows={rows}
-        getRowId={(row) => String(row.breakdownId)}
-        density="compact"
-        empty={<EmptyState size="sm" live title={t.table.emptyTitle} description={t.table.empty} />}
-      />
-    </div>
+    <ListTable
+      label={t.panes.list}
+      storageKey="omf-mes:equipment-failure:columns:list"
+      className="equipment-failure-list-table"
+      columns={columns}
+      rows={rows}
+      getRowId={(row) => String(row.breakdownId)}
+      pick={{
+        currentId: selectedId === null ? null : String(selectedId),
+        onPick: (row) => {
+          onSelect(row.breakdownId);
+        },
+        label: (row) => optional(row.breakdownNo),
+      }}
+      empty={<EmptyState size="sm" live title={t.table.emptyTitle} description={t.table.empty} />}
+    />
   );
 };

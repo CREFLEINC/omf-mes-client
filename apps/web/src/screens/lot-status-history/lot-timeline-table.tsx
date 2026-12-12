@@ -1,4 +1,4 @@
-import { Chip, type ChipStatus, type Column, type SortState, Table } from '@crefle/web-ui';
+import { Chip, type ChipStatus, type Column, type SortState } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useState, type ReactNode } from 'react';
 
@@ -7,10 +7,8 @@ import { codeName, useLotHoldReasonOptions, type LotCodeOption } from './options
 import type { LotTimelineEntry } from './timeline';
 import type { LotHoldEventView } from './types';
 import { useUomCodeOf, withUom } from './uoms';
-import { useColumnOrder } from '../../patterns/column-grip-order';
 import { CutHint } from '../../patterns/cut-hint';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { LOT_PAGE_SIZES, type LotPageSize } from './filters';
 import { formatPlantDateTime } from '../../patterns/plant-time';
@@ -120,12 +118,15 @@ export const LotTimelineTable = ({
           ? null
           : statusLabel(statusOptions, entry.event.targetLotStatusCode);
     const holds = (entry.kind === 'status' ? entry.holds : [entry.event]).map(holdText).join(', ');
+    const text = [status, holds].filter((part) => part !== null && part !== '').join(', ');
     return (
-      <span className="lot-timeline-change-line">
-        {status !== null && <span className="lot-timeline-change">{status}</span>}
-        {status !== null && holds !== '' && ', '}
-        {holds}
-      </span>
+      <CutHint className="cut-hint-text" text={text}>
+        <span className="lot-timeline-change-line">
+          {status !== null && <span className="lot-timeline-change">{status}</span>}
+          {status !== null && holds !== '' && ', '}
+          {holds}
+        </span>
+      </CutHint>
     );
   };
   const columns: Column<LotTimelineEntry>[] = [
@@ -167,36 +168,24 @@ export const LotTimelineTable = ({
     },
   ];
 
-  const storageKey = 'omf-mes:lot-status:columns:timeline';
-  const ordered = useColumnOrder(`${storageKey}:order`, columns);
-  const resizable = useColumnWidths(storageKey, ordered, {
-    fitContent: true,
-  });
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
-
   const lastPage = Math.max(1, Math.ceil(rows.length / pageSize));
   const shownPage = Math.min(page, lastPage);
   return (
     <>
-      <div
-        ref={fit.ref}
-        className="wide-table lot-status-table lot-detail-table"
-        style={resizable.style}
-      >
-        <Table
-          density="comfortable"
-          caption={caption}
-          columns={fit.columns}
-          rows={rows.slice((shownPage - 1) * pageSize, shownPage * pageSize)}
-          getRowId={(entry) => entry.key}
-          empty={empty}
-          sort={sort}
-          onSortChange={(next: SortState | null) => {
-            setSort(next ?? { key: 'occurredAt', direction: 'ascending' });
-            setPage(1);
-          }}
-        />
-      </div>
+      <ListTable
+        label={caption}
+        storageKey="omf-mes:lot-status:columns:timeline"
+        fitContent
+        columns={columns}
+        rows={rows.slice((shownPage - 1) * pageSize, shownPage * pageSize)}
+        getRowId={(entry) => entry.key}
+        empty={empty}
+        sort={sort}
+        onSortChange={(next: SortState | null) => {
+          setSort(next ?? { key: 'occurredAt', direction: 'ascending' });
+          setPage(1);
+        }}
+      />
       <PageNav
         sizes={LOT_PAGE_SIZES}
         controlSize="sm"

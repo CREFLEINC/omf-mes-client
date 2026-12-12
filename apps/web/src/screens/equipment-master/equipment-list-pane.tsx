@@ -21,8 +21,8 @@ import { UsageChip } from '../../patterns/usage-chip';
 import { type CodeOption, defaultEquipmentFilters, statusLabel } from './code-options';
 import { SelectField } from './select-field';
 import type { Equipment, EquipmentFilters } from './types';
-import { BoardTable } from '../../patterns/board-table';
-import { OneLine } from '../../patterns/po-board';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { PAGE_SIZES, PageNav, type PageNavMeta } from '../../patterns/page-nav';
 
 export interface EquipmentListPaneProps {
@@ -144,12 +144,20 @@ export const useEquipmentListPane = ({
       key: 'equipmentCode',
       header: t.fields.equipmentCode,
       width: '128px',
-      render: (row) => <span className="bom-tree-code">{row.equipmentCode}</span>,
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.equipmentCode}>
+          <span className="bom-tree-code">{row.equipmentCode}</span>
+        </CutHint>
+      ),
     },
     {
       key: 'equipmentName',
       header: t.fields.equipmentName,
-      render: (row) => <OneLine text={row.equipmentName} />,
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.equipmentName}>
+          {row.equipmentName}
+        </CutHint>
+      ),
     },
     {
       key: 'equipmentTypeCode',
@@ -162,7 +170,14 @@ export const useEquipmentListPane = ({
       key: 'productionLineId',
       header: t.fields.line,
       width: '128px',
-      render: (row) => <OneLine text={lineLabelOf(row.productionLineId)} />,
+      render: (row) => {
+        const lineName = lineLabelOf(row.productionLineId);
+        return (
+          <CutHint className="cut-hint-text" text={lineName}>
+            {lineName}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'statusCode',
@@ -215,9 +230,9 @@ export const useEquipmentListPane = ({
 
     return (
       <>
-        <BoardTable
+        <ListTable
           label={t.panes.equipmentList}
-          widthKey="omf-mes:equipment-master:columns:equipments"
+          storageKey="omf-mes:equipment-master:columns:equipments"
           minWidth="32rem"
           columns={columns}
           rows={items}

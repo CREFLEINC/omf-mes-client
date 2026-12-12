@@ -1,9 +1,7 @@
-import { type Column, EmptyState, type SortState, Table } from '@crefle/web-ui';
+import { type Column, EmptyState, type SortState } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabelWithInactive, type LookupSource } from '../../patterns/lookup-display';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { splitCodeName } from '../../patterns/split-code-name';
@@ -79,8 +77,6 @@ export const ResultTable = ({
           data-depth={row.depth}
           style={{ paddingInlineStart: `${String(row.depth)}rem` }}
           title={row.result.inspectionRequestNo ?? EMPTY}
-          data-row-pick
-          aria-current={row.result.inspectionResultId === selectedId ? 'true' : undefined}
         >
           {row.result.inspectionRequestNo ?? EMPTY}
         </span>
@@ -138,37 +134,27 @@ export const ResultTable = ({
           : t.inspectedAtWithCycle(dateTime(row.result.inspectedAt), row.cycleLabel),
     },
   ];
-  const ordered = useColumnOrder('omf-mes:inspection-results:columns:list:order:v2', columns);
-  const resizable = useColumnWidths('omf-mes:inspection-results:columns:list', ordered, {
-    fitContent: scrollX,
-  });
-  const fit = useFitColumns(resizable.columns, { scrollX });
 
   return (
-    <div
-      ref={fit.ref}
-      className="wide-table inspection-results-table inspection-results-list inspection-queue-table"
-      style={resizable.style}
-      aria-busy={isBusy}
-      onClick={(event) => {
-        const target = event.target as Element;
-        if (target.closest('button, a, input, select, textarea') !== null) return;
-        const row = target.closest('tbody tr');
-        if (row === null || row.parentElement === null) return;
-        const picked = rows[Array.from(row.parentElement.children).indexOf(row)];
-        if (picked !== undefined) onSelect(picked.result.inspectionResultId);
+    <ListTable
+      label={t.caption}
+      storageKey="omf-mes:inspection-results:columns:list"
+      orderKey="omf-mes:inspection-results:columns:list:order:v2"
+      className="inspection-results-list"
+      scrollX={scrollX}
+      fitContent={scrollX}
+      busy={isBusy}
+      columns={columns}
+      rows={rows}
+      getRowId={(row) => String(row.result.inspectionResultId)}
+      pick={{
+        columnKey: 'inspectionRequestNo',
+        currentId: selectedId === null ? null : String(selectedId),
+        onPick: (row) => onSelect(row.result.inspectionResultId),
       }}
-    >
-      <Table
-        density="compact"
-        caption={t.caption}
-        columns={fit.columns}
-        rows={rows}
-        getRowId={(row) => String(row.result.inspectionResultId)}
-        sort={sort}
-        onSortChange={onSortChange}
-        empty={<EmptyState size="sm" title={t.empty} />}
-      />
-    </div>
+      sort={sort}
+      onSortChange={onSortChange}
+      empty={<EmptyState size="sm" title={t.empty} />}
+    />
   );
 };

@@ -261,10 +261,10 @@ describe('ShipmentRequestCreateScreen — 지시서 경유(완료 조건 C2)', (
     const row = await screen.findByRole('button', { name: t.table.selectRow('SAMPLE-SO-0001') });
     await user.click(row);
     await screen.findByRole('region', { name: t.panes.header });
-    expect(row).toHaveAttribute('aria-pressed', 'true');
+    expect(row).toHaveAttribute('aria-current', 'true');
 
     await user.click(row);
-    expect(row).not.toHaveAttribute('aria-pressed', 'true');
+    expect(row).not.toHaveAttribute('aria-current', 'true');
     expect(screen.queryByRole('region', { name: t.panes.header })).toBeNull();
   });
 });

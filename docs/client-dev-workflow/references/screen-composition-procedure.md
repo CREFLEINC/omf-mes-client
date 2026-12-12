@@ -11,7 +11,7 @@ description: OMF MES 클라이언트(관리웹, POP, 모바일)의 화면을 새
 
 1. 작업 대상 화면 번호(W-, P-, M-)와 업무 이슈(omf-all-around)를 확인하고, 그 화면이 부르는 API를 서버 계약(클라이언트 생성 타입 `packages/api-client`, 서버 `contracts/`)에서 읽는다. 업무 규칙이 이슈에 없으면 사용자에게 묻는다.
 2. `docs/screen-composition.md` 전체와 `docs/layout-conventions.md`의 규범 목록을 읽는다.
-3. 같은 유형의 기존 화면이 공용 부품(`patterns/selectable-table`, `process-page`, `action-bar`, `detail-drawer`, `page-nav`)을 쓰고 있으면 그 화면을 참고 구현으로 삼는다.
+3. 같은 유형의 기존 화면이 공용 부품(`patterns/list-table`, `process-page`, `action-bar`, `detail-drawer`, `page-nav`)을 쓰고 있으면 그 화면을 참고 구현으로 삼는다.
 
 ## 1. 유형 판정
 

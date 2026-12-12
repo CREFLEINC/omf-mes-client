@@ -3,7 +3,6 @@ import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { BoardTable } from '../../patterns/board-table';
 import { CheckFilter, RadioFilter } from '../../patterns/check-filter';
 import { CutHint } from '../../patterns/cut-hint';
 import { DateRangeFields } from '../../patterns/date-range-fields';
@@ -12,6 +11,7 @@ import { hasChangedFilters } from '../../patterns/filter-more';
 import { InfoTip } from '../../patterns/info-tip';
 import { ItemSelect } from '../../patterns/item-select';
 import { ListEmpty } from '../../patterns/list-empty';
+import { ListTable } from '../../patterns/list-table';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { PageNav } from '../../patterns/page-nav';
 import { Select } from '../../patterns/select';
@@ -261,10 +261,10 @@ export const RequestList = ({
   const total = list.data.page.total;
   return (
     <>
-      <BoardTable
+      <ListTable
         label={tp.listLabel}
         className="replenishment-request-board"
-        widthKey="omf-mes:replenishment:columns:requests"
+        storageKey="omf-mes:replenishment:columns:requests"
         columns={columns}
         rows={list.data.items}
         getRowId={(row) => String(row.id)}

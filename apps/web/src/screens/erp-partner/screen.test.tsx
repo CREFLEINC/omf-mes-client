@@ -173,7 +173,7 @@ describe('ErpPartnerScreen', () => {
     expect(regionNames()).toEqual(['조회 조건', '거래처 목록']);
     expect(screen.queryByRole('separator')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '목록 접기' })).not.toBeInTheDocument();
-    expect(table.querySelector('.users-roles-row-pick')).toBeNull();
+    expect(table.querySelector('.row-pick')).toBeNull();
     const before = urls.length;
 
     await user.click(within(table).getByText('예시 거래처 B'));

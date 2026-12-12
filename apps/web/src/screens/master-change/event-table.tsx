@@ -1,6 +1,9 @@
-import { Button, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
+import { Button, type Column, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
+
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 
 import { toValueKeys } from './diff-entries';
 import { formatDateTime } from './event-format';
@@ -19,6 +22,12 @@ export interface EventTableProps {
 
 const orEmptyMark = (value: string | null): ReactNode => value ?? t.values.empty;
 
+const oneLine = (text: string): ReactNode => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
+
 export const EventTable = ({
   rows,
   isLoading,
@@ -35,18 +44,29 @@ export const EventTable = ({
       width: '148px',
       render: (row) => orEmptyMark(formatDateTime(row.occurredAt)),
     },
-    { key: 'targetTypeCode', header: t.table.targetType, align: 'center', width: '132px' },
+    {
+      key: 'targetTypeCode',
+      header: t.table.targetType,
+      align: 'center',
+      width: '272px',
+      render: (row) => oneLine(row.targetTypeCode),
+    },
     {
       key: 'targetId',
       header: t.table.targetId,
       width: '112px',
       render: (row) => String(row.targetId),
     },
-    { key: 'eventTypeCode', header: t.table.eventType, align: 'center', width: '132px' },
+    {
+      key: 'eventTypeCode',
+      header: t.table.eventType,
+      align: 'center',
+      width: '152px',
+      render: (row) => oneLine(row.eventTypeCode),
+    },
     {
       key: 'performedBy',
       header: t.table.performedBy,
-
       width: '96px',
       render: (row) => orEmptyMark(row.performedBy === null ? null : String(row.performedBy)),
     },
@@ -56,7 +76,7 @@ export const EventTable = ({
       render: (row) => {
         const keys = toValueKeys(row.beforeValue, row.afterValue);
 
-        return orEmptyMark(keys.length === 0 ? null : keys.join(', '));
+        return keys.length === 0 ? t.values.empty : oneLine(keys.join(', '));
       },
     },
     {
@@ -127,14 +147,13 @@ export const EventTable = ({
   };
 
   return (
-    <div className="wide-table">
-      <Table
-        density="compact"
-        columns={columns}
-        rows={rows}
-        getRowId={(row) => String(row.auditEventId)}
-        empty={emptySlot()}
-      />
-    </div>
+    <ListTable
+      label={t.title}
+      storageKey="omf-mes:master-change:columns:events"
+      columns={columns}
+      rows={rows}
+      getRowId={(row) => String(row.auditEventId)}
+      empty={emptySlot()}
+    />
   );
 };

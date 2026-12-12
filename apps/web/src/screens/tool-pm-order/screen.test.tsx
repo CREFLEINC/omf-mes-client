@@ -11,7 +11,25 @@ const more = messages.common.filterMore;
 
 const EMPTY_PAGE = { items: [], page: { page: 1, size: 50, total: 0 } };
 
-const setup = (route = '/equipment/tool-pm-order') => {
+const MOLD_PAGE = {
+  items: [
+    {
+      moldId: 801,
+      moldCode: 'MOLD-A',
+      moldName: '가상 금형 가',
+      currentShotCount: 9000,
+      guaranteedShotCount: 10000,
+      availableShotCount: 1000,
+      shotUsageRatio: 90,
+      nextPmDate: '2026-12-20',
+      pmDue: true,
+      pmDueAxisCode: 'SHOT',
+    },
+  ],
+  page: { page: 1, size: 50, total: 1 },
+};
+
+const setup = (route = '/equipment/tool-pm-order', moldPage: unknown = EMPTY_PAGE) => {
   const moldQueries: URL[] = [];
 
   renderWithProviders(<ToolPmOrderScreen />, {
@@ -20,7 +38,7 @@ const setup = (route = '/equipment/tool-pm-order') => {
         match: (request) => new URL(request.url).pathname === '/mdm/molds',
         respond: (request) => {
           moldQueries.push(new URL(request.url));
-          return jsonResponse(EMPTY_PAGE);
+          return jsonResponse(moldPage);
         },
       },
       {
@@ -71,5 +89,24 @@ describe('ToolPmOrderScreen — 조회 조건(C-6)', () => {
     await user.click(filterPane().getByRole('button', { name: more.remove(t.filters.dueOnly) }));
 
     expect(await filterPane().findByRole('button', { name: t.filters.reset })).toBeVisible();
+  });
+});
+
+describe('ToolPmOrderScreen — 도래 목록 고르기', () => {
+  it('줄 어디를 눌러도 그 툴의 체크칸이 바뀌고 고른 수가 따라간다', async () => {
+    const { user } = setup(undefined, MOLD_PAGE);
+
+    const check = await screen.findByRole('checkbox', { name: 'MOLD-A' });
+    expect(check).not.toBeChecked();
+
+    await user.click(screen.getByText('MOLD-A 가상 금형 가'));
+
+    expect(check).toBeChecked();
+    expect(screen.getByText(t.form.selected(1))).toBeInTheDocument();
+
+    await user.click(check);
+
+    expect(check).not.toBeChecked();
+    expect(screen.getByText(t.form.selected(0))).toBeInTheDocument();
   });
 });

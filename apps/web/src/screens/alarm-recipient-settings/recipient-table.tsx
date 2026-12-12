@@ -1,11 +1,17 @@
 import { Chip, IconButton, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
-import { BoardTable } from '../../patterns/board-table';
-import { useColumnOrder } from '../../patterns/column-grip-order';
+import { CutHint } from '../../patterns/cut-hint';
 import { ListEmpty } from '../../patterns/list-empty';
+import { ListTable } from '../../patterns/list-table';
 
 const t = messages.alarmRecipientSettings;
+
+const oneLine = (text: string) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 export interface RecipientTableRow {
   id: string;
@@ -29,7 +35,7 @@ export const RecipientTable = ({ storageKey, rows, onRemove }: RecipientTablePro
       width: '160px',
       render: (row) =>
         row.active ? (
-          row.name
+          oneLine(row.name)
         ) : (
           <span className="alarm-recipient-name">
             {row.name}
@@ -43,7 +49,7 @@ export const RecipientTable = ({ storageKey, rows, onRemove }: RecipientTablePro
       key: 'department',
       header: t.recipientTable.department,
       width: '160px',
-      render: (row) => row.departmentName ?? t.values.noDepartment,
+      render: (row) => oneLine(row.departmentName ?? t.values.noDepartment),
     },
     {
       key: 'phone',
@@ -74,13 +80,12 @@ export const RecipientTable = ({ storageKey, rows, onRemove }: RecipientTablePro
       ),
     },
   ];
-  const ordered = useColumnOrder(`${storageKey}:order`, columns);
 
   return (
-    <BoardTable
+    <ListTable
       label={t.columns.recipients}
-      widthKey={storageKey}
-      columns={ordered}
+      storageKey={storageKey}
+      columns={columns}
       rows={rows}
       getRowId={(row) => row.id}
       empty={<ListEmpty icon="group" title={t.state.noRecipients} />}

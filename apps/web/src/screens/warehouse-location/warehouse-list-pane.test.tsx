@@ -60,6 +60,15 @@ describe('WarehouseListPane', () => {
     expect(onSelect).toHaveBeenCalledWith(1002);
   });
 
+  it('창고명 칸을 눌러도 그 줄의 warehouseId로 onSelect를 부른다', async () => {
+    const user = userEvent.setup();
+    const { onSelect } = renderPane();
+
+    await user.click(screen.getByText('1공장 자재창고'));
+
+    expect(onSelect).toHaveBeenCalledWith(1001);
+  });
+
   it('선택된 창고의 코드 셀에 aria-current가 붙는다', () => {
     renderPane({ selectedWarehouseId: 1002 });
 

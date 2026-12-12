@@ -13,7 +13,7 @@ import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useId, useState } from 'react';
 import { Link } from 'react-router';
 
-import { BoardTable } from '../../patterns/board-table';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { locationShownName, type LocationTreeRow } from '../../patterns/location-tree';
 import {
@@ -266,17 +266,15 @@ export const LocationPane = ({
     }
 
     return (
-      <BoardTable
+      <ListTable
         label={t.sections.location}
         className="location-tree-table warehouse-location-location-table"
         columns={columns}
         rows={pageRows}
         getRowId={(row) => String(row.location.locationId)}
-        widthKey="omf-mes:warehouse-location:location-widths:v2"
+        storageKey="omf-mes:warehouse-location:location-widths:v2"
         minWidth={LOCATION_TABLE_MIN_WIDTH}
-        selectable
-        selectedIds={selectedIds}
-        onSelectionChange={handleSelectionChange}
+        check={{ ids: selectedIds, onChange: handleSelectionChange }}
         empty={emptySlot}
       />
     );

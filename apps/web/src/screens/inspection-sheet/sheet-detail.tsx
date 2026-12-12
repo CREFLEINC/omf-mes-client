@@ -4,9 +4,10 @@ import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import { CutHint } from '../../patterns/cut-hint';
 import { InfoTip } from '../../patterns/info-tip';
 import { InfoFacts, InfoTable } from '../../patterns/info-facts';
-import { ManagedTable } from '../../patterns/managed-table';
+import { ListTable } from '../../patterns/list-table';
 import { masterName } from '../../patterns/master-name';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 
@@ -23,6 +24,12 @@ const judgmentOf = (step: InspectionSheetStep): string => {
 
 const judgmentStatus = (code: string | null | undefined): ChipStatus =>
   code === 'OK' ? 'success' : code === 'NG' ? 'error' : 'idle';
+
+const oneLine = (text: string) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 const HEADER_KEYS = [
   'modelText',
@@ -158,7 +165,7 @@ export const SheetDetail = ({
     {
       key: 'step',
       header: d.stepColumns.step,
-      render: (step) => masterName(step, step.nameKo),
+      render: (step) => oneLine(masterName(step, step.nameKo)),
     },
     {
       key: 'signRequired',
@@ -185,7 +192,8 @@ export const SheetDetail = ({
     {
       key: 'inspector',
       header: d.stepColumns.inspector,
-      render: (step) => step.result?.inspectedWorkerName ?? d.none,
+      width: '104px',
+      render: (step) => oneLine(step.result?.inspectedWorkerName ?? d.none),
     },
     {
       key: 'inspectedAt',
@@ -197,10 +205,13 @@ export const SheetDetail = ({
     {
       key: 'sign',
       header: d.stepColumns.sign,
+      width: '200px',
       render: (step) =>
-        step.result?.signedAt
-          ? `${step.result.signedByName ?? ''}, ${when(step.result.signedAt)}`
-          : d.none,
+        oneLine(
+          step.result?.signedAt
+            ? `${step.result.signedByName ?? ''}, ${when(step.result.signedAt)}`
+            : d.none,
+        ),
     },
     {
       key: 'actions',
@@ -243,27 +254,32 @@ export const SheetDetail = ({
       align: 'center',
       width: '120px',
       render: (change) =>
-        change.changeTypeCode === undefined ? d.none : changeTypeLabel(change.changeTypeCode),
+        oneLine(
+          change.changeTypeCode === undefined ? d.none : changeTypeLabel(change.changeTypeCode),
+        ),
     },
     {
       key: 'item',
       header: d.fourMColumns.itemCode,
-      render: (change) => change.itemCode,
+      width: '144px',
+      render: (change) => oneLine(change.itemCode),
     },
     {
       key: 'itemName',
       header: d.fourMColumns.itemName,
-      render: (change) => change.itemName,
+      render: (change) => oneLine(change.itemName),
     },
     {
       key: 'lot',
       header: d.fourMColumns.lot,
-      render: (change) => change.lotNo,
+      width: '160px',
+      render: (change) => oneLine(change.lotNo),
     },
     {
       key: 'remarks',
       header: d.fourMColumns.remarks,
-      render: (change) => change.remarks ?? d.none,
+      width: '200px',
+      render: (change) => oneLine(change.remarks ?? d.none),
     },
   ];
 
@@ -278,48 +294,65 @@ export const SheetDetail = ({
     {
       key: 'found',
       header: d.ngColumns.found,
+      width: '200px',
       render: (ng) =>
-        [
-          ng.foundDepartmentCode &&
-            messages.inspectionSheetEntry.ng.departments[ng.foundDepartmentCode],
-          ng.foundStepCode && sheet.steps.find((s) => s.stepCode === ng.foundStepCode)?.nameKo,
-          ng.checkItemCode,
-        ]
-          .filter(Boolean)
-          .join(', ') || d.none,
+        oneLine(
+          [
+            ng.foundDepartmentCode &&
+              messages.inspectionSheetEntry.ng.departments[ng.foundDepartmentCode],
+            ng.foundStepCode && sheet.steps.find((s) => s.stepCode === ng.foundStepCode)?.nameKo,
+            ng.checkItemCode,
+          ]
+            .filter(Boolean)
+            .join(', ') || d.none,
+        ),
     },
     {
       key: 'content',
       header: d.ngColumns.content,
-      render: (ng) => (
-        <>
-          {ng.ngContent}
-          {ng.ngTypeCode &&
-            ` (${messages.inspectionSheetEntry.ng.types[ng.ngTypeCode] ?? ng.ngTypeCode})`}
-          {ng.investigationText && <div className="field-note">{ng.investigationText}</div>}
-        </>
-      ),
+      render: (ng) => {
+        const content = `${ng.ngContent}${
+          ng.ngTypeCode
+            ? ` (${messages.inspectionSheetEntry.ng.types[ng.ngTypeCode] ?? ng.ngTypeCode})`
+            : ''
+        }`;
+        const full = ng.investigationText ? `${content} ${ng.investigationText}` : content;
+        return (
+          <CutHint className="cut-hint-text" text={full}>
+            {content}
+            {ng.investigationText && (
+              <span className="inspection-sheet-muted">{` ${ng.investigationText}`}</span>
+            )}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'repair',
       header: d.ngColumns.repair,
+      width: '240px',
       render: (ng) =>
-        [
-          ng.repairDepartmentCode &&
-            messages.inspectionSheetEntry.ng.departments[ng.repairDepartmentCode],
-          ng.repairWorkerName,
-          ng.repairedAt && when(ng.repairedAt),
-        ]
-          .filter(Boolean)
-          .join(', ') || d.none,
+        oneLine(
+          [
+            ng.repairDepartmentCode &&
+              messages.inspectionSheetEntry.ng.departments[ng.repairDepartmentCode],
+            ng.repairWorkerName,
+            ng.repairedAt && when(ng.repairedAt),
+          ]
+            .filter(Boolean)
+            .join(', ') || d.none,
+        ),
     },
     {
       key: 'recheck',
       header: d.ngColumns.recheck,
+      width: '220px',
       render: (ng) =>
-        [ng.recheckResultCode, ng.recheckWorkerName, ng.recheckedAt && when(ng.recheckedAt)]
-          .filter(Boolean)
-          .join(', ') || d.none,
+        oneLine(
+          [ng.recheckResultCode, ng.recheckWorkerName, ng.recheckedAt && when(ng.recheckedAt)]
+            .filter(Boolean)
+            .join(', ') || d.none,
+        ),
     },
   ];
 
@@ -413,9 +446,10 @@ export const SheetDetail = ({
       </Card>
 
       <Card title={d.steps} note={permissionNote} action={permissionAction}>
-        <ManagedTable
+        <ListTable
+          label={d.stepsCaption}
           storageKey="omf-mes:inspection-sheet:columns:steps"
-          caption={d.stepsCaption}
+          scrollX={false}
           columns={stepColumns}
           rows={sheet.steps}
           getRowId={(step) => step.stepCode}
@@ -424,9 +458,10 @@ export const SheetDetail = ({
       </Card>
 
       <Card title={d.fourM} info={sheet.fourMChanges.length > 0 ? d.fourMNote : undefined}>
-        <ManagedTable
+        <ListTable
+          label={d.fourM}
           storageKey="omf-mes:inspection-sheet:columns:four-m"
-          caption={d.fourM}
+          scrollX={false}
           columns={fourMColumns}
           rows={sheet.fourMChanges}
           getRowId={(change) => change.lotNo}
@@ -454,12 +489,12 @@ export const SheetDetail = ({
       key: 'code',
       header: d.itemColumns.code,
       width: '100px',
-      render: (item) => item.checkItemCode,
+      render: (item) => oneLine(item.checkItemCode),
     },
     {
       key: 'name',
       header: d.itemColumns.name,
-      render: (item) => masterName(item, item.nameKo),
+      render: (item) => oneLine(masterName(item, item.nameKo)),
     },
     {
       key: 'method',
@@ -497,34 +532,40 @@ export const SheetDetail = ({
       key: 'event',
       header: d.eventColumns.event,
       align: 'center',
-      render: (event) => d.eventLabels[event.eventCode] ?? event.eventCode,
+      width: '160px',
+      render: (event) => oneLine(d.eventLabels[event.eventCode] ?? event.eventCode),
     },
     {
       key: 'step',
       header: d.eventColumns.step,
+      width: '120px',
       render: (event) =>
-        event.stepCode
-          ? (sheet.steps.find((s) => s.stepCode === event.stepCode)?.nameKo ?? event.stepCode)
-          : d.none,
+        oneLine(
+          event.stepCode
+            ? (sheet.steps.find((s) => s.stepCode === event.stepCode)?.nameKo ?? event.stepCode)
+            : d.none,
+        ),
     },
     {
       key: 'actor',
       header: d.eventColumns.actor,
-      render: (event) => event.actedByName ?? d.none,
+      width: '104px',
+      render: (event) => oneLine(event.actedByName ?? d.none),
     },
     {
       key: 'reason',
       header: d.eventColumns.reason,
-      render: (event) => event.reason ?? d.none,
+      render: (event) => oneLine(event.reason ?? d.none),
     },
   ];
 
   const items =
     sheet.steps.length === 0 ? (
       <Card title={d.tabs.items(0)}>
-        <ManagedTable
+        <ListTable
+          label={d.tabs.items(0)}
           storageKey="omf-mes:inspection-sheet:columns:items"
-          caption={d.tabs.items(0)}
+          scrollX={false}
           columns={itemColumns}
           rows={[]}
           getRowId={(item) => String(item.inspectionSheetTemplateItemId)}
@@ -534,9 +575,10 @@ export const SheetDetail = ({
     ) : (
       sheet.steps.map((step) => (
         <Card key={step.stepCode} title={masterName(step, step.nameKo)}>
-          <ManagedTable
+          <ListTable
+            label={d.items(masterName(step, step.nameKo))}
             storageKey="omf-mes:inspection-sheet:columns:items"
-            caption={d.items(masterName(step, step.nameKo))}
+            scrollX={false}
             columns={itemColumns}
             rows={byOrder(step.items)}
             getRowId={(item) => String(item.inspectionSheetTemplateItemId)}
@@ -548,9 +590,10 @@ export const SheetDetail = ({
 
   const ngs = (
     <Card title={d.ngs} showTitle={false}>
-      <ManagedTable
+      <ListTable
+        label={d.ngs}
         storageKey="omf-mes:inspection-sheet:columns:ngs"
-        caption={d.ngs}
+        scrollX={false}
         columns={ngColumns}
         rows={sheet.ngs}
         getRowId={(ng) => String(ng.sequenceNo)}
@@ -561,9 +604,10 @@ export const SheetDetail = ({
 
   const events = (
     <Card title={d.events} showTitle={false}>
-      <ManagedTable
+      <ListTable
+        label={d.events}
         storageKey="omf-mes:inspection-sheet:columns:events"
-        caption={d.events}
+        scrollX={false}
         columns={eventColumns}
         rows={sheet.events}
         getRowId={(event) => `${event.actedAt}-${event.eventCode}-${event.stepCode ?? ''}`}

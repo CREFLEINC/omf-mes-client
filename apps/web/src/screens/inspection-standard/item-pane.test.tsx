@@ -197,7 +197,9 @@ describe('ItemPane — 줄에서 바로 고치기', () => {
   it('코드 · 유형 · 단위 · 필수 칸이 줄에 있고 방법 · 장비 열 · 자세히 단추는 없다', () => {
     renderPane({ inlineEdit: inlineEdit() });
 
-    const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent);
+    const headers = screen
+      .getAllByRole('columnheader')
+      .map((cell) => cell.textContent?.replace('drag_indicator', ''));
     for (const name of ['코드', '유형', '단위', '필수']) {
       expect(headers).toContain(name);
     }

@@ -1,5 +1,8 @@
-import { EmptyState, Skeleton, Table, type Column } from '@crefle/web-ui';
+import { EmptyState, Skeleton, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 
 import type { GroupBy } from './filters';
 import { formatCount, formatDecimal, type DistributionRow } from './types';
@@ -32,10 +35,16 @@ const optional = (value: number | null, format: (value: number) => string): stri
   value === null ? t.table.notAvailable : format(value);
 
 export const columnsOf = (groupBy: GroupBy): Column<DistributionRow>[] => [
-  { key: 'label', header: firstHeader(groupBy), render: (row) => row.label },
+  {
+    key: 'label',
+    header: firstHeader(groupBy),
+    ...(groupBy === 'PERIOD' ? { align: 'center' as const } : {}),
+    render: (row) => row.label,
+  },
   {
     key: 'count',
     header: t.table.count,
+    width: '88px',
     align: 'end',
     render: (row) => formatCount(row.count),
     sortable: true,
@@ -44,6 +53,7 @@ export const columnsOf = (groupBy: GroupBy): Column<DistributionRow>[] => [
   {
     key: 'totalMinutes',
     header: t.table.totalMinutes,
+    width: '104px',
     align: 'end',
     render: (row) => formatCount(row.totalMinutes),
     sortable: true,
@@ -52,12 +62,14 @@ export const columnsOf = (groupBy: GroupBy): Column<DistributionRow>[] => [
   {
     key: 'averageMinutes',
     header: t.table.averageMinutes,
+    width: '96px',
     align: 'end',
     render: (row) => optional(row.averageMinutes, formatDecimal),
   },
   {
     key: 'sharePercent',
     header: t.table.sharePercent,
+    width: '88px',
     align: 'end',
     render: (row) =>
       row.sharePercent === null ? t.table.notAvailable : `${formatDecimal(row.sharePercent)}%`,
@@ -81,16 +93,30 @@ export const DistributionTable = ({
 
   if (!hasQuery) return null;
 
+  const columns = columnsOf(groupBy).map((column) =>
+    column.key === 'label'
+      ? {
+          ...column,
+          render: (row: DistributionRow) => (
+            <CutHint className="cut-hint-text" text={row.label}>
+              {row.label}
+            </CutHint>
+          ),
+        }
+      : column,
+  );
+
   return (
-    <div className="wide-table downtime-summary-table">
-      <Table
-        columns={columnsOf(groupBy)}
+    <>
+      <p className="pane-lead">{captionOf(groupBy)}</p>
+      <ListTable
+        label={t.panes.detail}
+        storageKey="omf-mes:downtime-summary:columns:distribution"
+        columns={columns}
         rows={rows}
         getRowId={(row) => row.key}
-        caption={captionOf(groupBy)}
-        density="compact"
         empty={<EmptyState size="sm" live title={t.table.emptyTitle} description={t.table.empty} />}
       />
-    </div>
+    </>
   );
 };

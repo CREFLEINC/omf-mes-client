@@ -2,11 +2,10 @@ import { Button, Chip, type Column, SkeletonText, type SortState } from '@crefle
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { BoardTable } from '../../patterns/board-table';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListEmpty } from '../../patterns/list-empty';
+import { ListTable } from '../../patterns/list-table';
 import { formatQty } from '../../patterns/package-qty';
-import { OneLine } from '../../patterns/po-board';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import { CONTRACT_SORT_KEYS, toSortState, type SortKey } from './sort';
 import { progressLabel } from './status-options';
@@ -139,11 +138,15 @@ export const ShipmentTable = ({
       key: 'customerId',
       header: t.table.customer,
       sortable: SORTABLE_KEYS.has('customerId'),
-      render: (row) => (
-        <OneLine
-          text={row.customerName ?? describeReference(toReference(customerLookup, row.customerId))}
-        />
-      ),
+      render: (row) => {
+        const customer =
+          row.customerName ?? describeReference(toReference(customerLookup, row.customerId));
+        return (
+          <CutHint className="cut-hint-text" text={customer}>
+            {customer}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'progress',
@@ -174,7 +177,7 @@ export const ShipmentTable = ({
       key: 'erpSendStatus',
       align: 'center',
       header: t.bu012.erpSend,
-      width: '80px',
+      width: '96px',
       render: (row) => renderErp(row.erpSendStatus),
     },
   ];
@@ -218,11 +221,11 @@ export const ShipmentTable = ({
 
   return (
     <>
-      <BoardTable
+      <ListTable
         label={t.panes.list}
+        storageKey="omf-mes:shipment-schedule:columns:list:v2"
         className="shipment-schedule-table"
-        widthKey="omf-mes:shipment-schedule:columns:list:v2"
-        fit
+        scrollX={false}
         columns={columns}
         rows={rows}
         getRowId={(row) => String(row.shipmentRequestId)}

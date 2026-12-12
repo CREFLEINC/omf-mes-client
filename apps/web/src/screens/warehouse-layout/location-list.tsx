@@ -2,7 +2,8 @@ import { Chip, EmptyState, IconButton, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useMemo, type ReactNode } from 'react';
 
-import { BoardTable, BoardTablePickButton } from '../../patterns/board-table';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import {
   buildLocationRows,
   locationShownName,
@@ -14,7 +15,7 @@ import {
   LocationTreeHeader,
   levelNameOf,
 } from '../../patterns/location-tree-cell';
-import { OneLine } from '../../patterns/po-board';
+import { ROW_PICK_CLASS } from '../../patterns/row-pick';
 import { isPlaceable } from './placeable';
 import type { LocationView } from './types';
 
@@ -35,8 +36,14 @@ export interface LocationListProps {
 
 const WIDTHS = {
   regular: { code: '280px', level: '88px', placed: '80px', min: '540px' },
-  compact: { code: '', level: '84px', placed: '100px', min: '0px' },
+  compact: { level: '84px', placed: '100px', min: '0px' },
 } as const;
+
+const ShownName = ({ text }: { text: string }) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 export const LocationList = ({
   locations,
@@ -66,12 +73,32 @@ export const LocationList = ({
     onExpandedChange(next);
   };
 
+  const pickButton = (row: LocationTreeRow, children: ReactNode) => {
+    const locationId = row.location.locationId;
+    const current = selectedLocationId === locationId;
+
+    return (
+      <button
+        type="button"
+        className={ROW_PICK_CLASS}
+        aria-current={current ? 'true' : undefined}
+        aria-label={row.location.locationCode}
+        onClick={() => {
+          if (current && onUnpick !== undefined) onUnpick();
+          else onPick(locationId);
+        }}
+      >
+        {children}
+      </button>
+    );
+  };
+
   const nameCell = (row: LocationTreeRow) =>
     onEditAlias === undefined ? (
-      <OneLine text={locationShownName(row.location)} />
+      <ShownName text={locationShownName(row.location)} />
     ) : (
       <div className="layout-alias-cell">
-        <OneLine text={locationShownName(row.location)} />
+        <ShownName text={locationShownName(row.location)} />
         <IconButton
           size="sm"
           icon="edit"
@@ -105,14 +132,13 @@ export const LocationList = ({
         expanded={expandedIds.has(row.location.locationId)}
         onToggle={toggleExpand}
       >
-        <BoardTablePickButton
-          id={String(row.location.locationId)}
-          label={row.location.locationCode}
-          current={selectedLocationId === row.location.locationId}
-        >
-          <span className="layout-location-name">{locationShownName(row.location)}</span>
-          <span className="layout-location-code">{row.location.locationCode}</span>
-        </BoardTablePickButton>
+        {pickButton(
+          row,
+          <>
+            <span className="layout-location-name">{locationShownName(row.location)}</span>
+            <span className="layout-location-code">{row.location.locationCode}</span>
+          </>,
+        )}
         {onEditAlias !== undefined && (
           <IconButton
             size="sm"
@@ -148,20 +174,14 @@ export const LocationList = ({
                 {t.locations.code}
               </LocationTreeHeader>
             ),
-            width: widths.code,
+            width: WIDTHS.regular.code,
             render: (row) => (
               <LocationTreeCell
                 row={row}
                 expanded={expandedIds.has(row.location.locationId)}
                 onToggle={toggleExpand}
               >
-                <BoardTablePickButton
-                  id={String(row.location.locationId)}
-                  label={row.location.locationCode}
-                  current={selectedLocationId === row.location.locationId}
-                >
-                  {row.location.locationCode}
-                </BoardTablePickButton>
+                {pickButton(row, row.location.locationCode)}
               </LocationTreeCell>
             ),
           } as Column<LocationTreeRow>,
@@ -179,7 +199,7 @@ export const LocationList = ({
       render: (row) => {
         const level = levelNameOf(row.location) ?? messages.common.reference.empty;
 
-        return compact ? <OneLine text={level} /> : level;
+        return compact ? <ShownName text={level} /> : level;
       },
     },
     {
@@ -199,26 +219,18 @@ export const LocationList = ({
   ];
 
   return (
-    <BoardTable
+    <ListTable
       label={t.panes.locations}
-      className="location-tree-table"
-      columns={columns}
-      rows={treeRows}
-      getRowId={(row) => String(row.location.locationId)}
-      widthKey={
+      storageKey={
         compact
           ? 'omf-mes:warehouse-layout:editor-location-tree-widths:v4'
           : 'omf-mes:warehouse-layout:location-tree-widths'
       }
+      className="location-tree-table"
+      columns={columns}
+      rows={treeRows}
+      getRowId={(row) => String(row.location.locationId)}
       minWidth={widths.min}
-      pick={{
-        label: (row) => row.location.locationCode,
-        currentId: selectedLocationId === null ? null : String(selectedLocationId),
-        onPick: (row) => {
-          onPick(row.location.locationId);
-        },
-        ...(onUnpick === undefined ? {} : { onUnpick }),
-      }}
       empty={empty ?? <EmptyState size="sm" live title={t.locations.emptyTitle} />}
     />
   );

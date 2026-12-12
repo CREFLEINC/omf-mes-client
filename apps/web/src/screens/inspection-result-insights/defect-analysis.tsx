@@ -1,9 +1,8 @@
 import { AlertBanner, Button, type Column, EmptyState, Icon, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
-import { ManagedTable } from '../../patterns/managed-table';
+import { ListTable } from '../../patterns/list-table';
 import { PaneListHead, type PaneCollapse } from '../../patterns/po-board';
-import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 import { Segmented } from '../../patterns/segmented';
 import { InfoTip, LONG_TIP_MS } from './aggregation-basis';
 import type { DistributionRow } from './distribution-rows';
@@ -62,16 +61,7 @@ export const DefectDistributionList = ({
       header: a.columns.defectCode,
       align: 'start',
       width: '200px',
-      render: (row) => (
-        <button
-          type="button"
-          className={ROW_PICK_CLASS}
-          aria-pressed={row.key === pickedKey}
-          onClick={() => onPick(row.key === pickedKey ? null : row.key)}
-        >
-          {row.name === '' ? (row.group === '' ? EMPTY : row.group) : row.name}
-        </button>
-      ),
+      render: (row) => (row.name === '' ? (row.group === '' ? EMPTY : row.group) : row.name),
     },
     {
       key: 'recordCount',
@@ -163,18 +153,23 @@ export const DefectDistributionList = ({
           )}
           {!distribution.isError && distribution.data !== undefined && (
             <>
-              <div className="row-pick-box" {...rowPickHandlers}>
-                <ManagedTable
-                  storageKey="omf-mes:inspection-results:columns:distribution:v2"
-                  className="inspection-results-table"
-                  caption={t.caption}
-                  columns={columns}
-                  rows={[...rows]}
-                  getRowId={(row) => row.key}
-                  scrollX={scrollX}
-                  empty={<EmptyState size="sm" title={t.empty} />}
-                />
-              </div>
+              <ListTable
+                label={t.caption}
+                storageKey="omf-mes:inspection-results:columns:distribution:v2"
+                className="defect-distribution-table"
+                columns={columns}
+                rows={[...rows]}
+                getRowId={(row) => row.key}
+                pick={{
+                  currentId: pickedKey,
+                  onPick: (row) => onPick(row.key),
+                  onUnpick: () => onPick(null),
+                  columnKey: 'name',
+                }}
+                scrollX={scrollX}
+                fitContent={scrollX}
+                empty={<EmptyState size="sm" title={t.empty} />}
+              />
               {rows.length > 0 && (
                 <p className="defect-distribution-total">
                   {a.total(number(totalCount), number(totalQty))}

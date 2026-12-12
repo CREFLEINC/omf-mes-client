@@ -1,8 +1,9 @@
 import { AlertBanner, Button, Chip, type Column, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabelWithInactive } from '../../patterns/lookup-display';
-import { ManagedTable } from '../../patterns/managed-table';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { LotTimeline } from '../lot-status-history/lot-timeline';
 import { useLotStatusOptions } from '../lot-status-history/options';
@@ -21,6 +22,11 @@ const DISPOSITION_TYPES: Readonly<Record<string, string>> =
 const EMPTY = t.unknown;
 const dateTime = (value: string): string => formatPlantDateTime(value) ?? value;
 const number = (value: number): string => new Intl.NumberFormat('ko-KR').format(value);
+const oneLine = (text: string) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 const Retry = ({ label, onRetry }: { label: string; onRetry: () => void }) => (
   <Button aria-label={t.retryOf(label)} size="sm" variant="outlined" onClick={onRetry}>
@@ -42,18 +48,19 @@ export const DefectReasonSection = ({
       header: t.defects.columns.defectCode,
       render: (row) =>
         row.defectName === null ? (
-          row.defectCodeLabel
+          oneLine(row.defectCodeLabel)
         ) : (
-          <>
+          <CutHint className="cut-hint-text" text={`${row.defectName} (${row.defectCode})`}>
             {row.defectName}
             <span className="result-detail-sub">({row.defectCode})</span>
-          </>
+          </CutHint>
         ),
     },
     {
       key: 'qty',
       header: t.defects.columns.qty,
       align: 'end',
+      width: '96px',
       render: (row) => (uomCode === null ? number(row.qty) : `${number(row.qty)} ${uomCode}`),
     },
     ...((reasons.data ?? []).some(
@@ -63,7 +70,8 @@ export const DefectReasonSection = ({
           {
             key: 'description',
             header: t.defects.columns.description,
-            render: (row: DefectReasonRow) => row.description ?? EMPTY,
+            width: '240px',
+            render: (row: DefectReasonRow) => oneLine(row.description ?? EMPTY),
           },
         ]
       : []),
@@ -87,10 +95,10 @@ export const DefectReasonSection = ({
         />
       )}
       {reasons.data !== undefined && (
-        <ManagedTable
+        <ListTable
+          label={t.defects.caption}
           storageKey="omf-mes:inspection-results:columns:defects"
-          className="result-detail-table"
-          caption={t.defects.caption}
+          scrollX={false}
           columns={columns}
           rows={reasons.data}
           getRowId={(row) => String(row.defectRecordId)}
@@ -113,12 +121,15 @@ const DecisionTable = ({
       key: 'dispositionType',
       header: t.rejections.columns.dispositionType,
       align: 'center',
-      render: (row) => DISPOSITION_TYPES[row.dispositionTypeCode] ?? row.dispositionTypeCode,
+      width: '88px',
+      render: (row) =>
+        oneLine(DISPOSITION_TYPES[row.dispositionTypeCode] ?? row.dispositionTypeCode),
     },
     {
       key: 'qty',
       header: t.rejections.columns.qty,
       align: 'end',
+      width: '96px',
       render: (row) =>
         uomCode === null ? number(row.decisionQty) : `${number(row.decisionQty)} ${uomCode}`,
     },
@@ -126,16 +137,17 @@ const DecisionTable = ({
       key: 'decidedAt',
       header: t.rejections.columns.decidedAt,
       align: 'center',
+      width: '144px',
       render: (row) => dateTime(row.decidedAt),
     },
-    { key: 'reason', header: t.rejections.columns.reason, render: (row) => row.reason },
+    { key: 'reason', header: t.rejections.columns.reason, render: (row) => oneLine(row.reason) },
   ];
 
   return (
-    <ManagedTable
+    <ListTable
+      label={t.rejections.caption(rejection.nonconformance.nonconformanceNo)}
       storageKey="omf-mes:inspection-results:columns:rejections"
-      className="result-detail-table"
-      caption={t.rejections.caption(rejection.nonconformance.nonconformanceNo)}
+      scrollX={false}
       columns={columns}
       rows={rejection.decisions}
       getRowId={(row) => String(row.dispositionDecisionId)}

@@ -1,9 +1,9 @@
 import { Chip, type Column, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
-import { OneLine } from '../../patterns/po-board';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { splitCodeName } from '../../patterns/split-code-name';
-import { ErpListTable } from '../erp-item/erp-data-parts';
 import { displayOr, formatQty, reworkLabel } from './format';
 import { ProgressChip } from './progress';
 import type { ErpProductionOrder } from './types';
@@ -21,6 +21,12 @@ const storageLocationLabel = (row: ErpProductionOrder, names: ErpProductionOrder
   row.erpStorageLocationCode === undefined || row.erpStorageLocationCode === ''
     ? t.values.missing
     : names.storageLocationOf(row.erpStorageLocationCode);
+
+const oneLine = (text: string) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 const StatusChip = ({ label }: { label: string }) => (
   <Chip variant="status" size="sm">
@@ -42,22 +48,23 @@ export const ErpProductionOrderListPane = ({
 }: ErpProductionOrderListPaneProps) => {
   const hasDueDate = rows.some((row) => row.dueDate !== undefined && row.dueDate !== '');
   const columns: Column<ErpProductionOrder>[] = [
-    { key: 'productionOrderNo', header: t.fields.productionOrderNo, width: '144px' },
+    {
+      key: 'productionOrderNo',
+      header: t.fields.productionOrderNo,
+      width: '144px',
+      render: (row) => oneLine(row.productionOrderNo),
+    },
     {
       key: 'itemId',
       header: t.fields.itemCode,
       width: '152px',
-      render: (row) => (
-        <OneLine text={splitCodeName(names.itemNameOf(row.itemId), t.values.missing).code} />
-      ),
+      render: (row) => oneLine(splitCodeName(names.itemNameOf(row.itemId), t.values.missing).code),
     },
     {
       key: 'itemName',
       header: t.fields.itemName,
       width: '320px',
-      render: (row) => (
-        <OneLine text={splitCodeName(names.itemNameOf(row.itemId), t.values.missing).name} />
-      ),
+      render: (row) => oneLine(splitCodeName(names.itemNameOf(row.itemId), t.values.missing).name),
     },
     {
       key: 'orderQty',
@@ -94,7 +101,7 @@ export const ErpProductionOrderListPane = ({
       key: 'erpStorageLocationCode',
       header: t.fields.storageLocation,
       width: '160px',
-      render: (row) => <OneLine text={storageLocationLabel(row, names)} />,
+      render: (row) => oneLine(storageLocationLabel(row, names)),
     },
     {
       key: 'erpReworkFlag',
@@ -128,14 +135,14 @@ export const ErpProductionOrderListPane = ({
   }
 
   return (
-    <ErpListTable
+    <ListTable
       label={t.panes.list}
       storageKey="omf-mes:erp-production-order:columns:orders"
       scrollX
+      fitContent
       columns={columns}
       rows={rows}
       getRowId={(row) => String(row.productionOrderId)}
-      className="erp-data-list-static"
       empty={
         <EmptyState size="sm" live title={isBeyondLast ? t.empty.beyondTitle : t.empty.title} />
       }

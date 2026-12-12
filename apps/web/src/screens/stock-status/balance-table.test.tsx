@@ -545,7 +545,7 @@ describe('BalanceTable — 비어 있는 상태 세 갈래', () => {
 });
 
 describe('BalanceTable — 배치', () => {
-  it('표를 넓은 표 상자로 감싼다', () => {
+  it('표를 공용 목록표 상자로 감싼다', () => {
     const { container } = render(
       <BalanceTable
         view="item"
@@ -563,7 +563,7 @@ describe('BalanceTable — 배치', () => {
       />,
     );
 
-    expect(container.querySelector('.wide-table')).not.toBeNull();
+    expect(container.querySelector('.list-table')).not.toBeNull();
   });
 });
 

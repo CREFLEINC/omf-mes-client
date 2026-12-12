@@ -6,7 +6,6 @@ import {
   Icon,
   SearchInput,
   Skeleton,
-  Table,
   TextField,
   type Column,
   useToast,
@@ -21,12 +20,11 @@ import {
   useHandoverAlertTypes,
 } from '../../patterns/handover-alert-types';
 import { useClientPage } from '../../patterns/client-page';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import { SaveErrorBanner } from '../../patterns/master';
 import { InfoTip } from '../../patterns/info-tip';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import {
@@ -425,7 +423,11 @@ export const ZaloConnectionScreen = () => {
     {
       key: 'name',
       header: w.name,
-      render: (row) => row.name,
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.name}>
+          {row.name}
+        </CutHint>
+      ),
     },
     {
       key: 'params',
@@ -515,9 +517,6 @@ export const ZaloConnectionScreen = () => {
       },
     },
   ];
-  const orderedColumns = useColumnOrder('omf-mes:zalo-connection:columns:order', templateColumns);
-  const resizable = useColumnWidths('omf-mes:zalo-connection:columns:v3', orderedColumns);
-  const fit = useFitColumns(resizable.columns);
 
   const connectionBox = (): ReactNode => {
     if (connection.isError) {
@@ -653,20 +652,17 @@ export const ZaloConnectionScreen = () => {
     return (
       <>
         {feedback('template')}
-        <div
-          ref={fit.ref}
-          className="inspection-queue-table notify-list-table notify-list-centered zalo-template-table"
-          style={resizable.style}
-        >
-          <Table
-            density="compact"
-            columns={fit.columns}
-            rows={templatePage.rows}
-            getRowId={(row) => row.key}
-            aria-label={w.list}
-            empty={<EmptyState size="sm" live title={w.empty} />}
-          />
-        </div>
+        <ListTable
+          label={w.list}
+          storageKey="omf-mes:zalo-connection:columns:v3"
+          scrollX={false}
+          orderKey="omf-mes:zalo-connection:columns:order"
+          className="zalo-template-table"
+          columns={templateColumns}
+          rows={templatePage.rows}
+          getRowId={(row) => row.key}
+          empty={<EmptyState size="sm" live title={w.empty} />}
+        />
         <PageNav {...templatePage.nav} buttonSize="md" />
       </>
     );

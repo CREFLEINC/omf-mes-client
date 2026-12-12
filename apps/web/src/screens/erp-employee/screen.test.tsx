@@ -147,7 +147,7 @@ describe('ErpEmployeeScreen', () => {
     expect(screen.queryByRole('separator')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '목록 접기' })).not.toBeInTheDocument();
     expect(screen.queryByText('사원을 선택하세요.')).not.toBeInTheDocument();
-    expect(table.querySelector('.users-roles-row-pick')).toBeNull();
+    expect(table.querySelector('.row-pick')).toBeNull();
     const before = urls.length;
 
     await user.click(within(table).getByText('예시 사원 B'));

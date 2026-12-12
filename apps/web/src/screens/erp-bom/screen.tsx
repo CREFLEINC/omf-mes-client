@@ -14,13 +14,14 @@ import { useSearchParams } from 'react-router';
 
 import { pickBom, useBomTree, type BomTreeRoot, type BomTreeRow } from '../../patterns/bom-tree';
 import { BomTreeCell } from '../../patterns/bom-tree-cell';
+import { CutHint } from '../../patterns/cut-hint';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import {
   FIT_PLACEHOLDER_CLASS,
   useFitPlaceholderWidth,
 } from '../../patterns/fit-placeholder-width';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
-import { OneLine } from '../../patterns/po-board';
+import { ListTable } from '../../patterns/list-table';
 import { PAGE_SIZES, PageNav, type PageSize } from '../../patterns/page-nav';
 import { Select } from '../../patterns/select';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
@@ -29,7 +30,6 @@ import {
   ERP_DATA_ORIENTATION_KEY,
   ErpDetailFields,
   ErpFilterActions,
-  ErpListTable,
   ErpPickEmpty,
 } from '../erp-item/erp-data-parts';
 import {
@@ -58,6 +58,12 @@ const MandatoryChip = ({ value }: { value: boolean }) => (
 const formatQty = (qty: number, uom: string): string => `${qty.toLocaleString()} ${uom}`;
 
 const formatRate = (rate: number): string => `${String(Math.round(rate * 10000) / 100)}%`;
+
+const oneLine = (text: string) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 const PARENT_TYPES = ['FINISHED', 'SEMI_FINISHED'] as const;
 const ALL_TYPES = '';
@@ -256,10 +262,11 @@ const BomTreePane = ({ root, uomNameOf }: BomTreePaneProps) => {
   ];
 
   return (
-    <ErpListTable
+    <ListTable
       label={t.panes.components}
       className="bom-tree-table"
       storageKey="omf-mes:erp-bom:columns:tree:v2"
+      scrollX={false}
       columns={columns}
       rows={rows}
       getRowId={(row) => row.key}
@@ -373,7 +380,7 @@ export const ErpBomScreen = () => {
       key: 'itemName',
       header: t.parent.itemName,
       width: '200px',
-      render: (row) => <OneLine text={row.itemName} />,
+      render: (row) => oneLine(row.itemName),
     },
     {
       key: 'itemTypeCode',
@@ -386,7 +393,7 @@ export const ErpBomScreen = () => {
       key: 'erpSpec',
       header: t.parent.spec,
       width: '160px',
-      render: (row) => <OneLine text={orEmptyText(row.erpSpec)} />,
+      render: (row) => oneLine(orEmptyText(row.erpSpec)),
     },
     {
       key: 'baseUomId',
@@ -409,11 +416,12 @@ export const ErpBomScreen = () => {
     }
     return (
       <>
-        <ErpListTable
+        <ListTable
           label={t.panes.parents}
           storageKey="omf-mes:erp-bom:columns:parents"
           columns={parentColumns}
           scrollX
+          fitContent
           rows={parentRows}
           getRowId={(row) => String(row.itemId)}
           pick={{

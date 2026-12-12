@@ -1,22 +1,12 @@
-import {
-  AlertBanner,
-  Button,
-  Chip,
-  type Column,
-  EmptyState,
-  SkeletonText,
-  Table,
-} from '@crefle/web-ui';
+import { AlertBanner, Button, Chip, type Column, EmptyState, SkeletonText } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
-import { useColumnOrder } from '../../patterns/column-grip-order';
 import { CutHint } from '../../patterns/cut-hint';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { LOT_PAGE_SIZES, type LotPageSize } from './filters';
 import { formatPlantDateTime } from '../../patterns/plant-time';
@@ -26,6 +16,8 @@ import { useFourMChangeTypeLabel } from '../four-m-inputs/panel';
 type AffectedProductionLots = components['schemas']['AffectedProductionLots'];
 type InputMaterials = components['schemas']['InputMaterials'];
 type UsedSerials = components['schemas']['UsedSerials'];
+type InputMaterial = InputMaterials['items'][number];
+type UsedSerial = UsedSerials['items'][number];
 
 const t = messages.lotGenealogy;
 const trace = messages.traceTree;
@@ -36,6 +28,12 @@ export const isTraceNotFinalized = (
 const shared = messages.lotStatusHistory;
 type AffectedLot = AffectedProductionLots['items'][number];
 const SERIAL_PAGE = 50;
+
+const OneLine = ({ text }: { text: string }) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 export const lotGenealogyKeys = {
   inputs: (lotId: number) => ['lot-genealogy', 'inputs', lotId] as const,
@@ -59,6 +57,42 @@ export const ProductionLotInputs = ({
         client.GET('/trace/lots/{lotId}/input-materials', { params: { path: { lotId } } }),
       ),
   });
+  const fourMText = (row: InputMaterial): string =>
+    row.fourMChange === undefined
+      ? t.empty
+      : [
+          row.fourMChange.changeTypeCode === undefined
+            ? undefined
+            : changeTypeLabel(row.fourMChange.changeTypeCode),
+          row.fourMChange.remarks,
+        ]
+          .filter((part) => part !== undefined)
+          .join(', ');
+  const inputColumns: Column<InputMaterial>[] = [
+    {
+      key: 'item',
+      header: t.inputs.columns.itemCode,
+      width: '144px',
+      render: (row) => <OneLine text={row.itemCode} />,
+    },
+    {
+      key: 'itemName',
+      header: t.inputs.columns.itemName,
+      render: (row) => <OneLine text={row.itemName} />,
+    },
+    {
+      key: 'lot',
+      header: t.inputs.columns.lot,
+      width: '160px',
+      render: (row) => <OneLine text={row.lotNo} />,
+    },
+    {
+      key: 'fourM',
+      header: t.inputs.columns.fourM,
+      width: '160px',
+      render: (row) => <OneLine text={fourMText(row)} />,
+    },
+  ];
 
   return (
     <section aria-label={t.inputs.heading} className="four-m-inputs">
@@ -90,36 +124,13 @@ export const ProductionLotInputs = ({
           ) : inputs.data.items.length === 0 ? (
             <p className="field-note">{t.inputs.none}</p>
           ) : (
-            <Table
-              caption={<span className="four-m-inputs-caption">{t.inputs.heading}</span>}
-              density="compact"
-              zebra={false}
+            <ListTable
+              label={t.inputs.heading}
+              storageKey="omf-mes:lot-status-history:columns:inputs"
+              scrollX={false}
+              columns={inputColumns}
               rows={inputs.data.items}
               getRowId={(row) => String(row.lotId)}
-              columns={[
-                { key: 'item', header: t.inputs.columns.itemCode, render: (row) => row.itemCode },
-                {
-                  key: 'itemName',
-                  header: t.inputs.columns.itemName,
-                  render: (row) => row.itemName,
-                },
-                { key: 'lot', header: t.inputs.columns.lot, render: (row) => row.lotNo },
-                {
-                  key: 'fourM',
-                  header: t.inputs.columns.fourM,
-                  render: (row) =>
-                    row.fourMChange === undefined
-                      ? t.empty
-                      : [
-                          row.fourMChange.changeTypeCode === undefined
-                            ? undefined
-                            : changeTypeLabel(row.fourMChange.changeTypeCode),
-                          row.fourMChange.remarks,
-                        ]
-                          .filter((part) => part !== undefined)
-                          .join(', '),
-                },
-              ]}
             />
           )}
         </>
@@ -163,18 +174,20 @@ export const MaterialLotUsage = ({
     {
       key: 'lotNo',
       header: t.usage.lotColumns.lotNo,
-      render: (row) => row.lotNo,
+      render: (row) => <OneLine text={row.lotNo} />,
     },
     {
       key: 'workOrderNo',
       header: t.usage.lotColumns.workOrderNo,
-      render: (row) => row.workOrderNo,
+      width: '160px',
+      render: (row) => <OneLine text={row.workOrderNo} />,
     },
     ...(showSourceLots
       ? [
           {
             key: 'sourceLots',
             header: t.usage.lotColumns.sourceLots,
+            width: '240px',
             render: (row: AffectedLot) => {
               const sources = (row.sourceLots as AffectedLot['sourceLots'] | undefined) ?? [];
               const text = sources.map((source) => source.lotNo).join(', ');
@@ -190,11 +203,29 @@ export const MaterialLotUsage = ({
         ]
       : []),
   ];
-  const ordered = useColumnOrder('omf-mes:lot-status:columns:usage:order', lotColumns);
-  const resizable = useColumnWidths('omf-mes:lot-status:columns:usage', ordered, {
-    fitContent: true,
-  });
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
+  const serialColumns: Column<UsedSerial>[] = [
+    {
+      key: 'serialNo',
+      header: t.usage.serialColumns.serialNo,
+      render: (row) => <OneLine text={row.serialNo} />,
+    },
+    {
+      key: 'lotNo',
+      header: t.usage.serialColumns.lotNo,
+      width: '160px',
+      render: (row) => <OneLine text={row.lotNo} />,
+    },
+    {
+      key: 'producedAt',
+      header: t.usage.serialColumns.producedAt,
+      align: 'center',
+      width: '144px',
+      render: (row) =>
+        row.producedAt === undefined
+          ? t.empty
+          : (formatPlantDateTime(row.producedAt) ?? row.producedAt),
+    },
+  ];
   const shownLots = (lots.data?.items ?? []).slice(
     (lotPage - 1) * lotPageSize,
     lotPage * lotPageSize,
@@ -227,27 +258,16 @@ export const MaterialLotUsage = ({
         )}
         {lots.data !== undefined && (
           <>
-            <div
-              ref={fit.ref}
-              className={`wide-table lot-status-table lot-detail-table${onOpenLot === undefined ? '' : ' lot-usage-clickable'}`}
-              style={resizable.style}
-              onClick={(event) => {
-                if (onOpenLot === undefined) return;
-                const row = (event.target as Element).closest('tbody tr');
-                if (row === null || row.parentElement === null) return;
-                const picked = shownLots[Array.from(row.parentElement.children).indexOf(row)];
-                if (picked !== undefined) onOpenLot(picked);
-              }}
-            >
-              <Table
-                density="comfortable"
-                caption={t.usage.lotsCaption}
-                rows={shownLots}
-                getRowId={(row) => String(row.lotId)}
-                columns={fit.columns}
-                empty={<EmptyState size="sm" title={t.usage.none} />}
-              />
-            </div>
+            <ListTable
+              label={t.usage.lotsCaption}
+              storageKey="omf-mes:lot-status:columns:usage"
+              fitContent
+              columns={lotColumns}
+              rows={shownLots}
+              getRowId={(row) => String(row.lotId)}
+              {...(onOpenLot === undefined ? {} : { pick: { currentId: null, onPick: onOpenLot } })}
+              empty={<EmptyState size="sm" title={t.usage.none} />}
+            />
             <PageNav
               sizes={LOT_PAGE_SIZES}
               controlSize="sm"
@@ -271,35 +291,14 @@ export const MaterialLotUsage = ({
               <p className="field-error">{t.usage.loadFailed}</p>
             ) : serials.data !== undefined && serials.data.items.length > 0 ? (
               <>
-                <div className="lot-genealogy-table">
-                  <Table
-                    density="comfortable"
-                    caption={t.usage.serialsCaption}
-                    rows={serials.data.items}
-                    getRowId={(row) => String(row.serialNumberId)}
-                    columns={[
-                      {
-                        key: 'serialNo',
-                        header: t.usage.serialColumns.serialNo,
-                        render: (row) => row.serialNo,
-                      },
-                      {
-                        key: 'lotNo',
-                        header: t.usage.serialColumns.lotNo,
-                        render: (row) => row.lotNo,
-                      },
-                      {
-                        key: 'producedAt',
-                        header: t.usage.serialColumns.producedAt,
-                        align: 'center',
-                        render: (row) =>
-                          row.producedAt === undefined
-                            ? t.empty
-                            : (formatPlantDateTime(row.producedAt) ?? row.producedAt),
-                      },
-                    ]}
-                  />
-                </div>
+                <ListTable
+                  label={t.usage.serialsCaption}
+                  storageKey="omf-mes:lot-status-history:columns:serials"
+                  scrollX={false}
+                  columns={serialColumns}
+                  rows={serials.data.items}
+                  getRowId={(row) => String(row.serialNumberId)}
+                />
                 <div className="lot-genealogy-pager">
                   <span className="field-note">
                     {t.usage.serialRange(

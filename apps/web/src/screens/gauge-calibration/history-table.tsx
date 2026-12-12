@@ -1,5 +1,8 @@
-import { Button, EmptyState, Skeleton, Table, type Column } from '@crefle/web-ui';
+import { Button, EmptyState, Skeleton, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 
 import { codeLabel, PLACEHOLDER_HISTORY_TYPES, PLACEHOLDER_RESULT_CODES } from './code-options';
 import type { CalibrationView } from './types';
@@ -9,43 +12,63 @@ const t = messages.gaugeCalibration;
 const optional = (value: string | null): string =>
   value === null || value.trim() === '' ? t.table.notAvailable : value;
 
+const oneLine = (value: string | null) => {
+  const text = optional(value);
+  return (
+    <CutHint className="cut-hint-text" text={text}>
+      {text}
+    </CutHint>
+  );
+};
+
 const columns: Column<CalibrationView>[] = [
   {
     key: 'performedOn',
     header: t.table.performedOn,
+    width: '104px',
     align: 'center',
     render: (row) => row.performedOn,
   },
   {
     key: 'equipmentCode',
     header: t.table.equipment,
-    render: (row) => optional(row.equipmentCode),
+    width: '144px',
+    render: (row) => oneLine(row.equipmentCode),
   },
   {
     key: 'historyTypeCode',
     header: t.table.historyType,
+    width: '88px',
     align: 'center',
     render: (row) => codeLabel(row.historyTypeCode, PLACEHOLDER_HISTORY_TYPES),
   },
   {
     key: 'resultCode',
     header: t.table.result,
+    width: '88px',
     align: 'center',
     render: (row) => codeLabel(row.resultCode, PLACEHOLDER_RESULT_CODES),
   },
   {
     key: 'nextDueOn',
     header: t.table.nextDueOn,
+    width: '104px',
     align: 'center',
     render: (row) => optional(row.nextDueOn),
   },
   {
     key: 'certificateNo',
     header: t.table.certificateNo,
-    render: (row) => optional(row.certificateNo),
+    width: '144px',
+    render: (row) => oneLine(row.certificateNo),
   },
-  { key: 'agencyName', header: t.table.agency, render: (row) => optional(row.agencyName) },
-  { key: 'remarks', header: t.table.remarks, render: (row) => optional(row.remarks) },
+  {
+    key: 'agencyName',
+    header: t.table.agency,
+    width: '160px',
+    render: (row) => oneLine(row.agencyName),
+  },
+  { key: 'remarks', header: t.table.remarks, render: (row) => oneLine(row.remarks) },
 ];
 
 export interface HistoryTableProps {
@@ -75,15 +98,13 @@ export const HistoryTable = ({ rows, isLoading, isBeyondLast, onFirstPage }: His
   }
 
   return (
-    <div className="wide-table gauge-calibration-table">
-      <Table
-        caption={<span className="gauge-calibration-table-caption">{t.panes.list}</span>}
-        columns={columns}
-        rows={rows}
-        getRowId={(row) => String(row.calibrationId)}
-        density="compact"
-        empty={<EmptyState size="sm" live title={t.table.emptyTitle} description={t.table.empty} />}
-      />
-    </div>
+    <ListTable
+      label={t.panes.list}
+      storageKey="omf-mes:gauge-calibration:columns:history"
+      columns={columns}
+      rows={rows}
+      getRowId={(row) => String(row.calibrationId)}
+      empty={<EmptyState size="sm" live title={t.table.emptyTitle} description={t.table.empty} />}
+    />
   );
 };

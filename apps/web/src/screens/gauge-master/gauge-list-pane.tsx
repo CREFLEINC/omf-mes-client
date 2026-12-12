@@ -10,7 +10,8 @@ import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { hasChangedFilters } from '../../patterns/filter-more';
-import { ManagedTable } from '../../patterns/managed-table';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { type MasterDataPlant, plantSelectOf } from '../../patterns/master-data-plant';
 import { CalibrationBadge } from './calibration-badge';
 import { judgeCalibration } from './calibration-status';
@@ -132,12 +133,21 @@ export const useGaugeListPane = ({
       header: t.fields.gaugeCode,
       width: '100px',
       render: (row) => (
-        <span data-selected={row.equipmentId === selectedId ? 'true' : undefined}>
+        <CutHint className="cut-hint-text" text={row.equipmentCode}>
           {row.equipmentCode}
-        </span>
+        </CutHint>
       ),
     },
-    { key: 'equipmentName', header: t.fields.gaugeName, width: '180px' },
+    {
+      key: 'equipmentName',
+      header: t.fields.gaugeName,
+      width: '180px',
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.equipmentName}>
+          {row.equipmentName}
+        </CutHint>
+      ),
+    },
     {
       key: 'equipmentTypeCode',
       header: t.fields.gaugeType,
@@ -189,15 +199,19 @@ export const useGaugeListPane = ({
     }
 
     return (
-      <ManagedTable
+      <ListTable
+        label={t.paneTitle}
         storageKey="omf-mes:gauge-master:columns:v3"
-        className="gauge-master-table"
-        caption={<span className="gauge-master-table-caption">{t.paneTitle}</span>}
+        fitContent
         columns={columns}
         rows={visible}
         getRowId={(row) => String(row.equipmentId)}
-        scrollX
-        onRowClick={(row) => onSelect(row.equipmentId === selectedId ? null : row.equipmentId)}
+        pick={{
+          label: (row) => row.equipmentCode,
+          currentId: selectedId === null ? null : String(selectedId),
+          onPick: (row) => onSelect(row.equipmentId),
+          onUnpick: () => onSelect(null),
+        }}
         empty={emptySlot}
       />
     );

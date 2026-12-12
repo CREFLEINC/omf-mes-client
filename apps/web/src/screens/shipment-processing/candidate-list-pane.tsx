@@ -1,8 +1,9 @@
-import { type Column, Chip, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
+import { type Column, Chip, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import type { ShipmentGateBlocker } from './candidate-gate';
 import { PageNav } from './page-nav';
 import type { PageView } from './pagination';
@@ -71,30 +72,36 @@ export const ShipmentProcessingCandidateListPane = ({
     {
       key: 'shipmentRequestNo',
       header: t.fields.shipmentRequestNo,
+      width: '160px',
       render: (row) => (
-        <button
-          type="button"
-          className={`link-cell ${ROW_PICK_CLASS}`}
-          aria-label={t.actions.select(row.shipmentRequestNo)}
-          aria-current={selectedShipmentRequestId === row.shipmentRequestId ? true : undefined}
-          onClick={() => {
-            onSelect(row.shipmentRequestId);
-          }}
-        >
+        <CutHint className="cut-hint-text" text={row.shipmentRequestNo}>
           {row.shipmentRequestNo}
-        </button>
+        </CutHint>
       ),
     },
     {
       key: 'customer',
       header: t.fields.customer,
-      render: (row) => customerLabel(row.customerLabel),
+      render: (row) => {
+        const label = customerLabel(row.customerLabel);
+        return (
+          <CutHint className="cut-hint-text" text={label}>
+            {label}
+          </CutHint>
+        );
+      },
     },
-    { key: 'requestedShipDate', header: t.fields.requestedShipDate, align: 'center' },
+    {
+      key: 'requestedShipDate',
+      header: t.fields.requestedShipDate,
+      align: 'center',
+      width: '104px',
+    },
     {
       key: 'status',
       header: t.fields.status,
       align: 'center',
+      width: '104px',
       render: (row) => (
         <Chip variant="status" size="sm">
           {shipmentProgressLabel(row.shipmentProgressCode)}
@@ -105,6 +112,7 @@ export const ShipmentProcessingCandidateListPane = ({
       key: 'gate',
       header: t.fields.gate,
       align: 'center',
+      width: '200px',
       render: (row) => <GateBadge blockers={row.blockers} />,
     },
   ];
@@ -132,23 +140,29 @@ export const ShipmentProcessingCandidateListPane = ({
   return (
     <section className="pane" aria-label={t.pane}>
       {head}
-      <div className="wide-table" {...rowPickHandlers}>
-        <Table
-          density="compact"
-          columns={columns}
-          rows={rows}
-          getRowId={(row) => String(row.shipmentRequestId)}
-          sort={null}
-          empty={
-            <EmptyState
-              size="sm"
-              live
-              title={page.isBeyondLast ? t.empty.beyondTitle : t.empty.title}
-              description={page.isBeyondLast ? t.empty.beyondDescription : t.empty.description}
-            />
-          }
-        />
-      </div>
+      <ListTable
+        label={t.pane}
+        storageKey="omf-mes:shipment-processing:columns:candidates"
+        columns={columns}
+        rows={rows}
+        getRowId={(row) => String(row.shipmentRequestId)}
+        pick={{
+          currentId: selectedShipmentRequestId === null ? null : String(selectedShipmentRequestId),
+          onPick: (row) => {
+            onSelect(row.shipmentRequestId);
+          },
+          label: (row) => t.actions.select(row.shipmentRequestNo),
+        }}
+        sort={null}
+        empty={
+          <EmptyState
+            size="sm"
+            live
+            title={page.isBeyondLast ? t.empty.beyondTitle : t.empty.title}
+            description={page.isBeyondLast ? t.empty.beyondDescription : t.empty.description}
+          />
+        }
+      />
       <PageNav
         view={page}
         onChange={onChangePage}

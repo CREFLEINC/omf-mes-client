@@ -10,6 +10,7 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
+import { headerText } from '../../test/header-text';
 import type { LookupSource } from '../../patterns/lookup-display';
 import { EMPTY_INSPECTION_INSIGHT_FILTERS, type InspectionInsightFilters } from './filters';
 import { ResultOverview } from './result-overview';
@@ -106,11 +107,7 @@ describe('검사 결과 요약·목록', () => {
     expect(await screen.findByText('SAMPLE-REQ-B')).toBeInTheDocument();
     const table = screen.getByRole('table', { name: '검사 결과 목록' });
     expect(within(table).getAllByRole('columnheader')).toHaveLength(9);
-    expect(
-      within(table)
-        .getAllByRole('columnheader')
-        .map((cell) => cell.textContent.replace('drag_indicator', '').trim()),
-    ).toEqual([
+    expect(within(table).getAllByRole('columnheader').map(headerText)).toEqual([
       '종합 판정',
       '검사 유형',
       '의뢰번호',
@@ -155,6 +152,56 @@ describe('검사 결과 요약·목록', () => {
       expect(request.searchParams.get('inspectionTypeCode')).toBe('IQC');
       expect(request.searchParams.get('finalRoundOnly')).toBe('true');
     }
+  });
+
+  it('줄을 누르면 그 결과를 고르고, 고른 줄은 의뢰번호 단추에 표시한다', async () => {
+    const user = userEvent.setup();
+    const onSelectResult = vi.fn();
+    renderWithProviders(
+      <ResultOverview
+        filters={filters}
+        sort="inspectedAt,desc"
+        page={1}
+        labels={emptyLabels}
+        selectedId={1}
+        onSortChange={() => undefined}
+        onPageChange={() => undefined}
+        onSelectResult={onSelectResult}
+        onViewExpiredCalibration={() => undefined}
+      />,
+      {
+        fetch: createStubFetch([
+          route('/quality/inspection-results/summary', () =>
+            jsonResponse({
+              inspectionCount: 2,
+              inspectedQty: 60,
+              acceptedQty: 56,
+              rejectedQty: 4,
+              heldQty: 0,
+              defectRate: 6.67,
+              calibrationExpiredCount: 0,
+              finalRoundOnly: true,
+              asOf: '2026-08-31T09:30:00+09:00',
+            }),
+          ),
+          route('/quality/inspection-results', () =>
+            jsonResponse({
+              items: [row(2, 'SAMPLE-REQ-B'), row(1, 'SAMPLE-REQ-A')],
+              page: { page: 1, size: 50, total: 2 },
+            }),
+          ),
+        ]),
+      },
+    );
+
+    const table = await screen.findByRole('table', { name: '검사 결과 목록' });
+    expect(await within(table).findByRole('button', { name: 'SAMPLE-REQ-A' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    await user.click(within(within(table).getAllByRole('row')[1]!).getAllByRole('cell')[3]!);
+
+    expect(onSelectResult).toHaveBeenCalledWith(2);
   });
 
   it('검사 유형 「전체」는 목록을 유형 없이 한 번 조회하고, 유형별 요약 탭은 없다', async () => {

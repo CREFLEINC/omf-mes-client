@@ -18,10 +18,11 @@ import { useSearchParams } from 'react-router';
 
 import { useApiClient } from '../../patterns/api-context';
 import { BoardFrame } from '../../patterns/board-frame';
-import { BoardTable } from '../../patterns/board-table';
+import { CutHint } from '../../patterns/cut-hint';
 import { DetailHead } from '../../patterns/detail-head';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { hasChangedFilters } from '../../patterns/filter-more';
+import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner, useMasterWrite } from '../../patterns/master';
 import { runRequest, type ApiCallResult } from '../../patterns/request';
 import { Select } from '../../patterns/select';
@@ -319,13 +320,14 @@ export const ProcessMappingPane = () => {
       );
     }
     return (
-      <BoardTable
+      <ListTable
         label={t.mappingView.processListLabel}
+        storageKey="omf-mes:defect-process-mapping:process-columns"
+        className="defect-mapping-process-rows"
+        scrollX={false}
         columns={processColumns}
         rows={shownProcesses}
         getRowId={(process) => String(process.processId)}
-        widthKey="omf-mes:defect-process-mapping:process-columns"
-        fit
         pick={{
           columnKey: 'processName',
           label: (process) => `${process.processCode} · ${process.processName}`,
@@ -542,7 +544,11 @@ export const ProcessMappingPane = () => {
         width: '180px',
         render: (row) => {
           const name = row.code === null ? row.group.name : row.code.name;
-          return <span title={name}>{name}</span>;
+          return (
+            <CutHint className="cut-hint-text" text={name}>
+              {name}
+            </CutHint>
+          );
         },
       },
       {
@@ -552,7 +558,12 @@ export const ProcessMappingPane = () => {
         render: (row) => {
           if (row.code !== null) {
             const nameVi = row.code.nameVi ?? '';
-            return <span title={nameVi}>{nameVi === '' ? t.values.empty : nameVi}</span>;
+            const shown = nameVi === '' ? t.values.empty : nameVi;
+            return (
+              <CutHint className="cut-hint-text" text={shown}>
+                {shown}
+              </CutHint>
+            );
           }
           const linked = row.group.children.filter((child) =>
             isAssigned(child.id, processId),
@@ -603,14 +614,14 @@ export const ProcessMappingPane = () => {
               </RadioGroup>
             </span>
           </div>
-          <BoardTable
+          <ListTable
             label={t.panes.mapping}
+            storageKey="omf-mes:defect-process-mapping:code-columns"
             className="defect-cause-rows defect-mapping-rows"
+            scrollX={false}
             columns={columns}
             rows={rows}
             getRowId={(row) => row.key}
-            widthKey="omf-mes:defect-process-mapping:code-columns"
-            fit
             empty={
               <EmptyState
                 size="sm"

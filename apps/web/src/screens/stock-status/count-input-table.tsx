@@ -1,10 +1,9 @@
-import { type Column, EmptyState, Icon, Table, TextField, Tooltip } from '@crefle/web-ui';
+import { type Column, EmptyState, Icon, TextField, Tooltip } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { Select } from '../../patterns/select';
 import { codePlaceholder } from '../stocktaking/code-options';
 import { nonNegativeQtyText } from '../stocktaking/line-draft';
@@ -121,10 +120,10 @@ export const CountInputTable = ({
     header: firstColumnHeader(),
     width: '160px',
     render: (entry) => (
-      <span title={targetTitleOf(entry.row)}>
+      <CutHint always className="cut-hint-text" text={targetTitleOf(entry.row)}>
         {isSingleLot || isFlat ? '' : '└ '}
         {targetLabelOf(entry.row)}
-      </span>
+      </CutHint>
     ),
   };
 
@@ -132,7 +131,7 @@ export const CountInputTable = ({
     key: 'systemQty',
     header: ts.columns.systemQty,
     width: '96px',
-    align: 'center',
+    align: 'end',
     render: lineCell((row) => {
       const book = bookOf(row);
 
@@ -144,7 +143,7 @@ export const CountInputTable = ({
     key: 'variance',
     header: ts.columns.variance,
     width: '120px',
-    align: 'center',
+    align: 'end',
     render: lineCell((row) => {
       const variance = varianceOf(row);
 
@@ -297,12 +296,6 @@ export const CountInputTable = ({
     },
   ];
 
-  const ordered = useColumnOrder('omf-mes:stock-status:columns:count-lines:order', columns);
-  const resizable = useColumnWidths('omf-mes:stock-status:columns:count-lines', ordered, {
-    freeGrow: true,
-  });
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
-
   const groupHeader = (groupKey: string): ReactNode => {
     const list = groups.get(groupKey) ?? [];
     const first = list[0];
@@ -350,21 +343,17 @@ export const CountInputTable = ({
   };
 
   return (
-    <div
-      ref={fit.ref}
-      className="wide-table stock-status-count-input-table"
-      style={resizable.style}
-    >
-      <Table
-        density="compact"
-        aria-label={ts.inputTitle}
-        columns={fit.columns}
-        rows={tableRows}
-        getRowId={(entry) => String(entry.row.line.inventoryCountLineId)}
-        groupBy={isSingleLot || isFlat ? undefined : (entry) => entry.groupKey}
-        renderGroupHeader={isSingleLot || isFlat ? undefined : (key) => groupHeader(key)}
-        empty={<EmptyState size="sm" title={t.empty.noLinesTitle} />}
-      />
-    </div>
+    <ListTable
+      label={ts.inputTitle}
+      storageKey="omf-mes:stock-status:columns:count-lines"
+      className="stock-status-count-input-table"
+      freeGrow
+      columns={columns}
+      rows={tableRows}
+      getRowId={(entry) => String(entry.row.line.inventoryCountLineId)}
+      groupBy={isSingleLot || isFlat ? undefined : (entry) => entry.groupKey}
+      renderGroupHeader={isSingleLot || isFlat ? undefined : (key) => groupHeader(key)}
+      empty={<EmptyState size="sm" title={t.empty.noLinesTitle} />}
+    />
   );
 };

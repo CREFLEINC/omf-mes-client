@@ -10,7 +10,8 @@ import {
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useEffect, useId, useState } from 'react';
 
-import { BoardTable } from '../../patterns/board-table';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { type MasterDataPlant, plantSelectOf } from '../../patterns/master-data-plant';
 import {
   FilterMoreButton,
@@ -155,7 +156,11 @@ export const useToolListPane = ({
   );
 
   const nameCell = (row: Mold): ReactNode => (
-    <UsageName isActive={row.isActive}>{row.moldName}</UsageName>
+    <UsageName isActive={row.isActive}>
+      <CutHint className="cut-hint-text" text={row.moldName}>
+        {row.moldName}
+      </CutHint>
+    </UsageName>
   );
 
   const figureCell = (figure: ShotFigure, format: (value: number) => string): ReactNode => {
@@ -179,7 +184,16 @@ export const useToolListPane = ({
   };
 
   const columns: Column<Mold>[] = [
-    { key: 'moldCode', header: t.fields.toolCode, width: '140px' },
+    {
+      key: 'moldCode',
+      header: t.fields.toolCode,
+      width: '140px',
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.moldCode}>
+          {row.moldCode}
+        </CutHint>
+      ),
+    },
     { key: 'moldName', header: t.fields.toolName, width: '180px', render: nameCell },
     {
       key: 'toolTypeCode',
@@ -249,13 +263,14 @@ export const useToolListPane = ({
 
     return (
       <>
-        <BoardTable
+        <ListTable
           label={t.paneTitle}
+          storageKey="omf-mes:tool-master:columns:v1"
+          className="tool-master-list"
+          scrollX={false}
           columns={columns}
           rows={items}
           getRowId={(row) => String(row.moldId)}
-          widthKey="omf-mes:tool-master:columns:v1"
-          fit
           pick={{
             columnKey: 'moldCode',
             label: (row) => row.moldCode,

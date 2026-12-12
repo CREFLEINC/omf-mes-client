@@ -15,6 +15,7 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
+import { CutHint } from '../../patterns/cut-hint';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import {
   FIT_PLACEHOLDER_CLASS,
@@ -22,6 +23,7 @@ import {
 } from '../../patterns/fit-placeholder-width';
 import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
 import { ItemSelect } from '../../patterns/item-select';
+import { ListTable } from '../../patterns/list-table';
 import { useMasterDataPlant } from '../../patterns/master-data-plant';
 import { usePlantsAndOaCodes } from '../../patterns/oa-access';
 import { formatQty } from '../../patterns/package-qty';
@@ -30,7 +32,6 @@ import { formatPlantDateTime } from '../../patterns/plant-time';
 import { useFitToViewport } from '../../patterns/po-board';
 import { ScreenHeader } from '../../patterns/screen-header';
 import { Select } from '../../patterns/select';
-import { ErpListTable } from '../erp-item/erp-data-parts';
 import { DetailDialog } from './detail-dialog';
 import { LinkButton } from './link-button';
 import { LinkDialog } from './link-dialog';
@@ -102,6 +103,12 @@ const positiveInteger = (value: string | null): number | null => {
   const parsed = Number(value);
   return parsed > 0 ? parsed : null;
 };
+
+export const oneLine = (text: string) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 export const placeOf = (row: Registration): string => {
   if (row.lotTypeCode === 'WIP') return row.targetProcessName ?? '—';
@@ -220,7 +227,12 @@ export const StockDirectRegistrationScreen = () => {
       render: (row) => (isLotType(row.lotTypeCode) ? t.lotTypes[row.lotTypeCode] : row.lotTypeCode),
     },
     { key: 'itemCode', header: t.columns.itemCode, width: '130px' },
-    { key: 'itemName', header: t.columns.itemName, width: '180px' },
+    {
+      key: 'itemName',
+      header: t.columns.itemName,
+      width: '180px',
+      render: (row) => oneLine(row.itemName),
+    },
     {
       key: 'quantity',
       header: t.columns.quantity,
@@ -229,12 +241,17 @@ export const StockDirectRegistrationScreen = () => {
       render: (row) => formatQty(row.quantity),
     },
     { key: 'uomCode', header: t.columns.uom, width: '70px' },
-    { key: 'place', header: t.columns.place, width: '180px', render: placeOf },
+    {
+      key: 'place',
+      header: t.columns.place,
+      width: '180px',
+      render: (row) => oneLine(placeOf(row)),
+    },
     {
       key: 'reason',
       header: t.columns.reason,
       width: '130px',
-      render: (row) => lookups.data?.reasonNames.get(row.reasonCode) ?? row.reasonCode,
+      render: (row) => oneLine(lookups.data?.reasonNames.get(row.reasonCode) ?? row.reasonCode),
     },
     {
       key: 'status',
@@ -444,11 +461,10 @@ export const StockDirectRegistrationScreen = () => {
               </div>
             ) : (
               <>
-                <ErpListTable
+                <ListTable
                   label={t.panes.list}
                   storageKey="omf-mes:stock-direct-registration:columns:v2"
-                  className="erp-data-list-static stock-direct-registration-list"
-                  scrollX
+                  fitContent
                   columns={columns}
                   rows={rows}
                   getRowId={(row) => String(row.stockDirectRegistrationId)}

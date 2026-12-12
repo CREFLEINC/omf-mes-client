@@ -3,11 +3,11 @@ import { AlertBanner, Button, Chip, type Column, Dialog, useToast } from '@crefl
 import { messages } from '@omf-mes/i18n';
 import { useId, useRef, useState } from 'react';
 
-import { BoardTable } from '../../patterns/board-table';
 import { CutHint } from '../../patterns/cut-hint';
 import { DetailHead } from '../../patterns/detail-head';
 import { InfoLabel } from '../../patterns/info-tip';
 import { ListEmpty } from '../../patterns/list-empty';
+import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { plantToday } from '../../patterns/plant-time';
 import { Select } from '../../patterns/select';
@@ -284,11 +284,11 @@ export const WarehouseList = ({
   ];
 
   return (
-    <BoardTable
+    <ListTable
       label={ta.listLabel}
       className="replenishment-warehouse-board"
-      widthKey="omf-mes:replenishment-auto:columns:warehouses"
-      fit
+      storageKey="omf-mes:replenishment-auto:columns:warehouses"
+      scrollX={false}
       columns={columns}
       rows={[...settings.warehouses]}
       getRowId={(row) => String(row.warehouseId)}

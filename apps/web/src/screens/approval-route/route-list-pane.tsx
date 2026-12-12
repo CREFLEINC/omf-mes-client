@@ -1,10 +1,9 @@
-import { Button, Chip, type Column, EmptyState, Icon, SkeletonText, Table } from '@crefle/web-ui';
+import { Button, Chip, type Column, EmptyState, Icon, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
 import { approvalTypeLabelOf } from './code-options';
 import { LIST_PAGE_SIZES, type ListPageSize } from './filters';
@@ -51,33 +50,25 @@ export const RouteListPane = ({
   businessUnitLabel,
   loadError,
 }: RouteListPaneProps) => {
-  const baseColumns: Column<RouteView>[] = [
+  const columns: Column<RouteView>[] = [
     {
       key: 'approvalTypeCode',
       align: 'center',
       header: t.fields.approvalTypeCode,
-      render: (row) => (
-        <button
-          type="button"
-          className="users-roles-row-pick"
-          aria-label={t.actions.selectRow(
-            approvalTypeLabelOf(row.approvalTypeCode),
-            businessUnitLabel(row.businessUnitId),
-          )}
-          aria-current={row.approvalRouteId === selectedRouteId ? 'true' : undefined}
-          onClick={() => {
-            onSelect(row.approvalRouteId);
-          }}
-        >
-          {approvalTypeLabelOf(row.approvalTypeCode)}
-        </button>
-      ),
+      render: (row) => approvalTypeLabelOf(row.approvalTypeCode),
     },
     {
       key: 'businessUnit',
       header: t.fields.businessUnit,
       width: ROUTE_COLUMN_WIDTH.businessUnit,
-      render: (row) => businessUnitLabel(row.businessUnitId),
+      render: (row) => {
+        const businessUnit = businessUnitLabel(row.businessUnitId);
+        return (
+          <CutHint className="cut-hint-text" text={businessUnit}>
+            {businessUnit}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'stepCount',
@@ -101,10 +92,6 @@ export const RouteListPane = ({
       render: (row) => <ActiveChip isActive={row.isActive} />,
     },
   ];
-  const ordered = useColumnOrder('omf-mes:approval-route:columns:order', baseColumns);
-  const resizable = useColumnWidths('omf-mes:approval-route:columns', ordered);
-  const fit = useFitColumns(resizable.columns);
-
   const emptySlot: ReactNode = pageView.isBeyondLast ? (
     <EmptyState
       size="sm"
@@ -153,28 +140,26 @@ export const RouteListPane = ({
     }
 
     return (
-      <div
-        ref={fit.ref}
-        className="users-roles-list inspection-queue-table"
-        style={resizable.style}
-        onClick={(event) => {
-          const target = event.target;
-          if (!(target instanceof Element)) return;
-          if (target.closest('button, a, input, select, textarea') !== null) return;
-          target
-            .closest('tbody tr')
-            ?.querySelector<HTMLButtonElement>('.users-roles-row-pick')
-            ?.click();
+      <ListTable
+        label={t.panes.list}
+        storageKey="omf-mes:approval-route:columns"
+        scrollX={false}
+        columns={columns}
+        rows={routes}
+        getRowId={(row) => String(row.approvalRouteId)}
+        pick={{
+          currentId: selectedRouteId === null ? null : String(selectedRouteId),
+          onPick: (row) => {
+            onSelect(row.approvalRouteId);
+          },
+          label: (row) =>
+            t.actions.selectRow(
+              approvalTypeLabelOf(row.approvalTypeCode),
+              businessUnitLabel(row.businessUnitId),
+            ),
         }}
-      >
-        <Table
-          density="compact"
-          columns={fit.columns}
-          rows={routes}
-          getRowId={(row) => String(row.approvalRouteId)}
-          empty={emptySlot}
-        />
-      </div>
+        empty={emptySlot}
+      />
     );
   };
 

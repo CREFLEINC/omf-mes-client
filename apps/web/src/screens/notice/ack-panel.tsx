@@ -2,7 +2,8 @@ import { Chip, EmptyState, Skeleton, type Column, type SortState } from '@crefle
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
-import { ManagedTable } from '../../patterns/managed-table';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 
 import { LoadErrorBanner } from './load-error-banner';
 import { formatMoment, type AckListResult, type AckState, type AckView } from './types';
@@ -47,11 +48,20 @@ export const AckPanel = ({
   }
 
   const columns: Column<AckView>[] = [
-    { key: 'who', header: t.ack.who, render: (row) => row.who },
+    {
+      key: 'who',
+      header: t.ack.who,
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.who}>
+          {row.who}
+        </CutHint>
+      ),
+    },
     {
       key: 'state',
       header: t.ack.state,
       align: 'center',
+      width: '104px',
       render: (row) => (
         <Chip size="sm" status={STATE_TONE[row.state]}>
           {STATE_LABEL[row.state]}
@@ -62,6 +72,7 @@ export const AckPanel = ({
       key: 'at',
       header: t.ack.at,
       align: 'center',
+      width: '152px',
       sortable: true,
       render: (row) => (row.at === null ? t.ack.notAvailable : formatMoment(row.at)),
     },
@@ -74,11 +85,10 @@ export const AckPanel = ({
       ) : isPending ? (
         <Skeleton variant="rect" height="8rem" />
       ) : (
-        <ManagedTable
+        <ListTable
+          label={t.ack.title}
           storageKey="omf-mes:notice:ack"
-          className="notice-ack-table"
-          scrollX
-          caption={t.ack.title}
+          fitContent
           columns={columns}
           rows={sortByAt(
             (data?.items ?? []).filter((row) => stateFilter === null || row.state === stateFilter),

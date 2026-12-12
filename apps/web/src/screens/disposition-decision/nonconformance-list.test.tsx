@@ -154,7 +154,15 @@ describe('NonconformanceList', () => {
   it('행을 고르면 식별자로 알린다', async () => {
     const { props, user } = renderList();
 
-    await user.click(screen.getByText('NC-TEST-0041'));
+    await user.click(screen.getByRole('button', { name: 'NC-TEST-0041' }));
+
+    expect(props.onSelect).toHaveBeenCalledWith(41);
+  });
+
+  it('행 어디를 눌러도 그 행을 고른다', async () => {
+    const { props, user } = renderList();
+
+    await user.click(screen.getByText('320 EA'));
 
     expect(props.onSelect).toHaveBeenCalledWith(41);
   });
@@ -162,7 +170,13 @@ describe('NonconformanceList', () => {
   it('고른 행을 표시한다', () => {
     renderList({ selectedId: 42 });
 
-    expect(screen.getByText('NC-TEST-0042')).toHaveAttribute('data-selected', 'true');
+    expect(screen.getByRole('button', { name: 'NC-TEST-0042' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'NC-TEST-0041' })).not.toHaveAttribute(
+      'aria-current',
+    );
   });
 
   it('결과가 없으면 조건을 좁히라고 안내한다', () => {

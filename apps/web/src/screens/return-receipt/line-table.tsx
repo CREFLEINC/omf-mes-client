@@ -1,8 +1,8 @@
 import { Button, type Column, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
-import { BoardTable } from '../../patterns/board-table';
 import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
 import { splitCodeName } from '../../patterns/split-code-name';
 import type { ActiveLine, LineDraft } from './line-draft';
@@ -58,7 +58,7 @@ export const LineTable = ({
   const columns: Column<LineRow>[] = [
     {
       key: 'lineNo',
-      align: 'center',
+      align: 'end',
       header: t.fields.lineNo,
       width: '48px',
       render: (_row, index) => String(index + 1),
@@ -67,7 +67,17 @@ export const LineTable = ({
       key: 'itemCode',
       header: t.fields.itemCode,
       width: '164px',
-      render: (row) => <span className="return-receipt-item-code">{itemOf(row.source).code}</span>,
+      render: (row) => {
+        const code = itemOf(row.source).code;
+
+        return (
+          <CutHint text={code}>
+            <span data-cut-text className="cut-hint-text return-receipt-item-code">
+              {code}
+            </span>
+          </CutHint>
+        );
+      },
     },
     {
       key: 'itemName',
@@ -137,7 +147,6 @@ export const LineTable = ({
     },
     {
       key: 'uom',
-      align: 'center',
       header: t.fields.uom,
       width: canRemove ? '60px' : '52px',
       render: (row) => lookupDisplayLabel(uoms, row.source.uomId),
@@ -168,15 +177,15 @@ export const LineTable = ({
   ];
 
   return (
-    <BoardTable
+    <ListTable
       label={isDone ? t.panes.registered : t.panes.lines}
       className="return-receipt-lines"
-      widthKey={
+      storageKey={
         canRemove
           ? 'omf-mes:return-receipt:columns:lines-direct'
           : 'omf-mes:return-receipt:columns:lines'
       }
-      fit
+      scrollX={false}
       columns={columns}
       rows={rows}
       getRowId={(row) => row.source.key}

@@ -1,11 +1,10 @@
-import { Chip, type Column, EmptyState, Table } from '@crefle/web-ui';
+import { Chip, type Column, EmptyState } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useFitColumns } from '../../patterns/column-fit';
+import { CutHint } from '../../patterns/cut-hint';
 import { InfoTip } from '../../patterns/info-tip';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { PaneEmptyIcon } from '../../patterns/pane-empty-icon';
 import { splitCodeName } from '../../patterns/split-code-name';
@@ -54,7 +53,11 @@ export const DetailPane = ({
       key: 'lotNo',
       width: '260px',
       header: t.fields.lotNo,
-      render: (row) => row.lotNoText,
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.lotNoText}>
+          {row.lotNoText}
+        </CutHint>
+      ),
     },
     {
       key: 'qty',
@@ -93,22 +96,30 @@ export const DetailPane = ({
             align: 'center',
             width: '180px',
             header: t.inboundLot.matching,
-            render: (row) => (
-              <IqcMatchChips
-                results={row.matchedResults}
-                rejectedCount={row.rejectedResultCount}
-                emptyText={t.inboundLot.noMatch}
-              />
-            ),
+            render: (row) => {
+              const matches = (
+                <IqcMatchChips
+                  results={row.matchedResults}
+                  rejectedCount={row.rejectedResultCount}
+                  emptyText={t.inboundLot.noMatch}
+                />
+              );
+              const labels = (row.matchedResults ?? [])
+                .map((result) => iqcResultLabel(result))
+                .join(' ');
+
+              return labels === '' ? (
+                matches
+              ) : (
+                <CutHint className="cut-hint-text" text={labels}>
+                  {matches}
+                </CutHint>
+              );
+            },
           } satisfies Column<NonconformanceLotRow>,
         ]
       : []),
   ];
-  const ordered = useColumnOrder('omf-mes:dispositions:columns:lots:order', columns);
-  const resizable = useColumnWidths('omf-mes:dispositions:columns:lots', ordered, {
-    fitContent: true,
-  });
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
   const unit = unitOf(view.lots[0]?.uomId);
   const inboundFacts: [string, ReactNode][] = isInbound
     ? [
@@ -214,26 +225,22 @@ export const DetailPane = ({
           {t.panes.lots}
           <span className="disposition-count-badge">{t.decisions.count(view.lots.length)}</span>
         </h3>
-        <div
-          ref={fit.ref}
-          className="disposition-table disposition-lot-table"
-          style={resizable.style}
-        >
-          <Table
-            density="compact"
-            caption={<span className="disposition-table-caption">{t.panes.lots}</span>}
-            columns={fit.columns}
-            rows={view.lots}
-            getRowId={(row) => String(row.nonconformanceLotId)}
-            empty={
-              <EmptyState
-                size="sm"
-                icon={<PaneEmptyIcon name="assignment" />}
-                title={t.detail.noLots}
-              />
-            }
-          />
-        </div>
+        <ListTable
+          label={t.panes.lots}
+          storageKey="omf-mes:dispositions:columns:lots"
+          className="disposition-lot-table"
+          fitContent
+          columns={columns}
+          rows={view.lots}
+          getRowId={(row) => String(row.nonconformanceLotId)}
+          empty={
+            <EmptyState
+              size="sm"
+              icon={<PaneEmptyIcon name="assignment" />}
+              title={t.detail.noLots}
+            />
+          }
+        />
         {isInbound && unmatched.length > 0 && (
           <p className="field-note">
             {t.inboundLot.unmatched(unmatched.map((result) => iqcResultLabel(result)).join(', '))}

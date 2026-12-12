@@ -2,8 +2,9 @@ import { Button, type Column, EmptyState, Icon, SkeletonText } from '@crefle/web
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { BoardTable } from '../../patterns/board-table';
+import { CutHint } from '../../patterns/cut-hint';
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
+import { ListTable } from '../../patterns/list-table';
 import type { CodeAdapter } from './adapters';
 import { isCategory } from './hierarchy';
 import type { HierarchyCode } from './types';
@@ -34,6 +35,12 @@ export interface CodeDetailPaneProps {
 
 const orEmpty = (value: string | null | undefined): string =>
   value === null || value === undefined || value === '' ? t.values.empty : value;
+
+const oneLine = (text: string) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 export const CodeDetailPane = ({
   adapter,
@@ -87,18 +94,23 @@ export const CodeDetailPane = ({
   ];
 
   const childColumns: Column<HierarchyCode>[] = [
-    { key: 'code', align: 'start', header: adapter.labels.listCode, width: '112px' },
+    {
+      key: 'code',
+      header: adapter.labels.listCode,
+      width: '112px',
+      render: (row) => oneLine(row.code),
+    },
     {
       key: 'name',
       header: adapter.labels.listName,
       width: '160px',
-      render: (row) => <span title={row.name}>{row.name}</span>,
+      render: (row) => oneLine(row.name),
     },
     {
       key: 'nameVi',
       header: t.fields.nameVi,
       width: '160px',
-      render: (row) => <span title={row.nameVi ?? undefined}>{orEmpty(row.nameVi)}</span>,
+      render: (row) => oneLine(orEmpty(row.nameVi)),
     },
     {
       key: 'linkedProcesses',
@@ -120,12 +132,16 @@ export const CodeDetailPane = ({
   ];
 
   const processColumns: Column<LinkedProcess>[] = [
-    { key: 'processName', align: 'start', header: t.detail.processName },
+    {
+      key: 'processName',
+      header: t.detail.processName,
+      render: (row) => oneLine(row.processName),
+    },
     {
       key: 'processCode',
-      align: 'start',
       header: t.detail.processCode,
-      render: (row) => orEmpty(row.processCode),
+      width: '144px',
+      render: (row) => oneLine(orEmpty(row.processCode)),
     },
   ];
 
@@ -151,12 +167,13 @@ export const CodeDetailPane = ({
       {children.length === 0 ? (
         <p className="field-note">{t.detail.childrenNone}</p>
       ) : (
-        <BoardTable
+        <ListTable
           label={t.detail.childrenTitle}
+          storageKey="omf-mes:defect-cause-code:columns:children"
+          scrollX={false}
           columns={childColumns}
           rows={[...children]}
           getRowId={(row) => String(row.id)}
-          fit
           pick={{
             columnKey: 'code',
             label: (row) => row.code,
@@ -192,12 +209,13 @@ export const CodeDetailPane = ({
       ) : linkedProcesses.length === 0 ? (
         <p className="field-note">{t.detail.processesNone}</p>
       ) : (
-        <BoardTable
+        <ListTable
           label={t.detail.processesTitle}
+          storageKey="omf-mes:defect-cause-code:columns:linked-processes"
+          scrollX={false}
           columns={processColumns}
           rows={[...linkedProcesses]}
           getRowId={(row) => String(row.processId)}
-          fit
         />
       )}
     </section>

@@ -141,6 +141,7 @@ export const erpWorkOrderFlow = {
       `${String(pending)} / ${String(total)}`,
     openRow: (orderNo: string): string => `${orderNo} 처리 화면 열기`,
     checkRow: (orderNo: string): string => `${orderNo} 선택`,
+    checkAll: '전체 선택',
     loading: `${SCREEN_NAME} 불러오는 중`,
     loadFailed: `${SCREEN_NAME}을 불러오지 못했습니다`,
     loadFailedDescription: '잠시 후 다시 조회하세요.',

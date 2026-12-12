@@ -2,12 +2,9 @@ import { AlertBanner, Button, Chip, type Column, EmptyState, SkeletonText } from
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useMemo, useState } from 'react';
 
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
-import { SelectableTable } from '../../patterns/selectable-table';
-
+import { CutHint } from '../../patterns/cut-hint';
 import { InfoTip } from '../../patterns/info-tip';
+import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { PageNav } from '../../patterns/page-nav';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
@@ -32,6 +29,12 @@ import { formatDateTime, type IssueRow } from '../product-disposal-request/types
 const t = messages.productDisposalRequest;
 
 const TAB_PAGE_SIZE = 50;
+
+const oneLine = (text: string) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 export type DisposalTabTarget =
   | { kind: 'lot'; lotId: number }
@@ -105,7 +108,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
             key: 'lot',
             header: t.tab.fields.lot,
             width: '160px',
-            render: (row: IssueRow) => joined(row, (line) => line.lotNo),
+            render: (row: IssueRow) => oneLine(joined(row, (line) => line.lotNo)),
           },
         ]
       : []),
@@ -115,7 +118,8 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
             key: 'location',
             header: t.tab.fields.location,
             width: '140px',
-            render: (row: IssueRow) => joined(row, (line) => locationNameOf(line.sourceLocationId)),
+            render: (row: IssueRow) =>
+              oneLine(joined(row, (line) => locationNameOf(line.sourceLocationId))),
           },
         ]
       : []),
@@ -125,9 +129,11 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
       width: '96px',
       align: 'end',
       render: (row) =>
-        joined(
-          row,
-          (line) => `${String(line.issueQty)} ${lookupDisplayLabel(uoms, String(line.uomId))}`,
+        oneLine(
+          joined(
+            row,
+            (line) => `${String(line.issueQty)} ${lookupDisplayLabel(uoms, String(line.uomId))}`,
+          ),
         ),
     },
     {
@@ -168,9 +174,6 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
   const isError = decisionLots.isError || issues.isError;
   const selected = visible.find((row) => row.goodsIssueId === selectedId) ?? null;
   const storageKey = `omf-mes:stock-status:columns:disposal:${target.kind === 'lot' ? 'lot' : target.isLocationView ? 'location' : 'item'}`;
-  const ordered = useColumnOrder(`${storageKey}:order`, columns);
-  const resizable = useColumnWidths(storageKey, ordered, { fitContent: true });
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
 
   return (
     <div className="stock-status-disposal-tab">
@@ -204,43 +207,41 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
                 <InfoTip text={t.tab.locationNotice} />
               </div>
             )}
-            <div className="stock-status-row-detail-table">
-              <div
-                ref={fit.ref}
-                className="wide-table disposal-issue-table"
-                style={resizable.style}
-              >
-                <SelectableTable
-                  caption={messages.stockStatus.detailTabs.disposal}
-                  columns={fit.columns}
-                  rows={visible}
-                  getRowId={(row) => String(row.goodsIssueId)}
-                  activeId={selectedId === null ? null : String(selectedId)}
-                  rowLabel={(row) => row.goodsIssueNo}
-                  onActivate={(row) => {
-                    setSelectedId((id) => (id === row.goodsIssueId ? null : row.goodsIssueId));
-                  }}
-                  empty={<EmptyState size="sm" live title={t.tab.empty} />}
-                  sort={{
-                    key: 'issuedAt',
-                    direction: issuedAtOrder === 'asc' ? 'ascending' : 'descending',
-                  }}
-                  onSortChange={(next) => {
-                    setIssuedAtOrder(
-                      next === null
-                        ? issuedAtOrder === 'asc'
-                          ? 'desc'
-                          : 'asc'
-                        : next.direction === 'ascending'
-                          ? 'asc'
-                          : 'desc',
-                    );
-                    setPage(1);
-                    setSelectedId(null);
-                  }}
-                />
-              </div>
-            </div>
+            <ListTable
+              label={messages.stockStatus.detailTabs.disposal}
+              storageKey={storageKey}
+              fitContent
+              columns={columns}
+              rows={visible}
+              getRowId={(row) => String(row.goodsIssueId)}
+              pick={{
+                currentId: selectedId === null ? null : String(selectedId),
+                onPick: (row) => {
+                  setSelectedId(row.goodsIssueId);
+                },
+                onUnpick: () => {
+                  setSelectedId(null);
+                },
+              }}
+              sort={{
+                key: 'issuedAt',
+                direction: issuedAtOrder === 'asc' ? 'ascending' : 'descending',
+              }}
+              onSortChange={(next) => {
+                setIssuedAtOrder(
+                  next === null
+                    ? issuedAtOrder === 'asc'
+                      ? 'desc'
+                      : 'asc'
+                    : next.direction === 'ascending'
+                      ? 'asc'
+                      : 'desc',
+                );
+                setPage(1);
+                setSelectedId(null);
+              }}
+              empty={<EmptyState size="sm" live title={t.tab.empty} />}
+            />
             {total > TAB_PAGE_SIZE && (
               <PageNav
                 meta={{ page: current, size: TAB_PAGE_SIZE, total }}

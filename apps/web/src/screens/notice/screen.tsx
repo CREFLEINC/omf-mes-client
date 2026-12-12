@@ -21,8 +21,9 @@ import {
 } from '../../patterns/fit-placeholder-width';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import { InfoTip } from '../../patterns/info-tip';
+import { CutHint } from '../../patterns/cut-hint';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
-import { ManagedTable } from '../../patterns/managed-table';
+import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { PageNav } from '../../patterns/page-nav';
 import { AckPanel, AckStateChips } from './ack-panel';
@@ -273,7 +274,9 @@ export const NoticeScreen = () => {
       header: t.list.title,
       width: '280px',
       render: (row) => (
-        <span data-selected={row.noticeId === selectedId ? 'true' : undefined}>{row.title}</span>
+        <CutHint className="cut-hint-text" text={row.title}>
+          {row.title}
+        </CutHint>
       ),
     },
     {
@@ -291,17 +294,17 @@ export const NoticeScreen = () => {
       key: 'scope',
       header: t.list.scope,
       align: 'center',
-      width: '140px',
-      render: (row) => (
-        <span className="stacked-cell">
-          <span>{scopeLabel(row.scopeCode)}</span>
-          <span>
-            {needsWorkOrder(row.scopeCode)
-              ? (row.targetWorkOrderNo ?? t.list.notAvailable)
-              : t.list.notAvailable}
-          </span>
-        </span>
-      ),
+      width: '200px',
+      render: (row) => {
+        const scope = needsWorkOrder(row.scopeCode)
+          ? `${scopeLabel(row.scopeCode)} ${row.targetWorkOrderNo ?? t.list.notAvailable}`
+          : scopeLabel(row.scopeCode);
+        return (
+          <CutHint className="cut-hint-text" text={scope}>
+            {scope}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'period',
@@ -335,16 +338,22 @@ export const NoticeScreen = () => {
       ) : rows.length === 0 ? (
         emptyList
       ) : (
-        <ManagedTable
+        <ListTable
+          label={t.panes.list}
           storageKey="omf-mes:notice:columns"
           className="notice-table"
+          fitContent
           columns={columns}
           rows={rows}
           getRowId={(row) => String(row.noticeId)}
-          caption={t.panes.list}
-          scrollX
-          onRowClick={(row) => {
-            selectNotice(row.noticeId === selectedId ? null : row.noticeId);
+          pick={{
+            currentId: selectedId === null ? null : String(selectedId),
+            onPick: (row) => {
+              selectNotice(row.noticeId);
+            },
+            onUnpick: () => {
+              selectNotice(null);
+            },
           }}
           empty={emptyList}
         />

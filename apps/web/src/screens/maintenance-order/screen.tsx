@@ -6,13 +6,13 @@ import {
   EmptyState,
   PageHeader,
   Skeleton,
-  Table,
   type Column,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useMemo, useState } from 'react';
 
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
+import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { ScreenHeader } from '../../patterns/screen-header';
 import { LoadErrorBanner } from './load-error-banner';
@@ -170,19 +170,21 @@ export const MaintenanceOrderScreen = () => {
       key: 'plannedDate',
       header: t.list.plannedDate,
       align: 'center',
+      width: '104px',
       render: (row) => row.plannedDate,
     },
     {
       key: 'statusCode',
       header: t.list.status,
       align: 'center',
+      width: '88px',
       render: (row) => <Chip size="sm">{orderStatusLabel(row.statusCode)}</Chip>,
     },
     {
       key: 'cancel',
       header: '',
       align: 'center',
-
+      width: '80px',
       render: (row) => (
         <Button
           size="sm"
@@ -285,23 +287,17 @@ export const MaintenanceOrderScreen = () => {
             <Skeleton variant="rect" height="10rem" />
           ) : (
             <>
-              <div className="wide-table maintenance-order-list-table">
-                <Table
-                  caption={<span className="maintenance-order-table-caption">{t.panes.list}</span>}
-                  columns={listColumns}
-                  rows={rows}
-                  getRowId={(row) => String(row.maintenanceOrderId)}
-                  density="compact"
-                  empty={
-                    <EmptyState
-                      size="sm"
-                      live
-                      title={t.list.emptyTitle}
-                      description={t.list.empty}
-                    />
-                  }
-                />
-              </div>
+              <ListTable
+                label={t.panes.list}
+                storageKey="omf-mes:maintenance-order:columns:orders"
+                className="maintenance-order-list-table"
+                columns={listColumns}
+                rows={rows}
+                getRowId={(row) => String(row.maintenanceOrderId)}
+                empty={
+                  <EmptyState size="sm" live title={t.list.emptyTitle} description={t.list.empty} />
+                }
+              />
               <PageNav
                 view={pageView}
                 onChange={(nextPage) => {

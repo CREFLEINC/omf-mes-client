@@ -86,7 +86,7 @@
   gap: var(--space-2);
 }
 
-.board-table .tool-master-pm-plain {
+.tool-master-list .tool-master-pm-plain {
   display: inline-flex;
   align-items: center;
   min-height: 24px;

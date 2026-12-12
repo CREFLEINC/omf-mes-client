@@ -1,14 +1,19 @@
-import { Chip, Table, type Column } from '@crefle/web-ui';
+import { Chip, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
 import { ListEmpty } from '../../patterns/list-empty';
+import { ListTable } from '../../patterns/list-table';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import type { Dispatch } from './types';
 
 const t = messages.dispatchHistory;
+
+const oneLine = (text: string) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 export interface DispatchTableProps {
   rows: Dispatch[];
@@ -36,29 +41,20 @@ export const DispatchTable = ({ rows, selectedId, eventName, onSelect }: Dispatc
     },
     {
       key: 'event',
-      header: <span className="notify-name-head">{t.columns.event}</span>,
-      render: (row) => (
-        <button
-          type="button"
-          className="users-roles-row-pick"
-          aria-current={row.notificationEventId === selectedId ? 'true' : undefined}
-          onClick={() => onSelect(row.notificationEventId)}
-        >
-          {eventName(row.eventCode)}
-        </button>
-      ),
+      header: t.columns.event,
+      render: (row) => oneLine(eventName(row.eventCode)),
     },
     {
       key: 'department',
       width: '160px',
       header: t.columns.department,
-      render: (row) => row.departmentName ?? '—',
+      render: (row) => oneLine(row.departmentName ?? '—'),
     },
     {
       key: 'target',
       width: '340px',
       header: t.columns.target,
-      render: (row) => row.targetLabel ?? '—',
+      render: (row) => oneLine(row.targetLabel ?? '—'),
     },
     {
       key: 'result',
@@ -85,39 +81,27 @@ export const DispatchTable = ({ rows, selectedId, eventName, onSelect }: Dispatc
       width: '300px',
       header: t.columns.zalo,
       render: ({ zalo }) =>
-        t.zaloSummary(zalo.sent, zalo.failed, zalo.pending, zalo.expired, zalo.skippedNoPhone),
+        oneLine(
+          t.zaloSummary(zalo.sent, zalo.failed, zalo.pending, zalo.expired, zalo.skippedNoPhone),
+        ),
     },
   ];
 
-  const ordered = useColumnOrder('omf-mes:dispatch-history:columns:order', columns);
-  const resizable = useColumnWidths('omf-mes:dispatch-history:columns', ordered, {
-    fitContent: true,
-  });
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
-
   return (
-    <div
-      ref={fit.ref}
-      className="users-roles-list inspection-queue-table notify-list-table dispatch-history-table"
-      style={resizable.style}
-      onClick={(event) => {
-        const target = event.target;
-        if (!(target instanceof Element)) return;
-        if (target.closest('button, a, input, select, textarea') !== null) return;
-        target
-          .closest('tbody tr')
-          ?.querySelector<HTMLButtonElement>('.users-roles-row-pick')
-          ?.click();
+    <ListTable
+      label={t.panes.dispatches}
+      storageKey="omf-mes:dispatch-history:columns"
+      orderKey="omf-mes:dispatch-history:columns:order"
+      fitContent
+      columns={columns}
+      rows={rows}
+      getRowId={(row) => String(row.notificationEventId)}
+      pick={{
+        columnKey: 'event',
+        currentId: selectedId === null ? null : String(selectedId),
+        onPick: (row) => onSelect(row.notificationEventId),
       }}
-    >
-      <Table
-        density="compact"
-        columns={fit.columns}
-        rows={rows}
-        getRowId={(row) => String(row.notificationEventId)}
-        caption={t.panes.dispatches}
-        empty={<ListEmpty title={t.state.empty} description={messages.common.listEmptyHint} />}
-      />
-    </div>
+      empty={<ListEmpty title={t.state.empty} description={messages.common.listEmptyHint} />}
+    />
   );
 };

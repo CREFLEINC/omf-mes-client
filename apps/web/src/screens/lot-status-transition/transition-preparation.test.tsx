@@ -629,17 +629,17 @@ describe('Lot Status 전이 준비', () => {
     expect(within(list).getByText('QUALITY_B')).toBeVisible();
     expect(within(list).queryByRole('columnheader', { name: '해제 대상' })).toBeNull();
     expect(within(list).queryByRole('button', { name: '선택' })).toBeNull();
-    expect(within(list).queryAllByRole('button', { pressed: true })).toHaveLength(0);
+    expect(within(list).queryAllByRole('button', { current: true })).toHaveLength(0);
     expect(screen.getByRole('button', { name: '상태 변경 검토' })).toBeDisabled();
     expect(urls.filter((url) => url.pathname.includes('/quality/lot-holds/'))).toHaveLength(0);
     await chooseHold(user, 'QUALITY_A', '2026-08-25 06:00');
     await screen.findByRole('region', { name: '보류 해제 입력' });
     await fillRelease(user);
     await closeReleasePopup(user);
-    expect(await screen.findByRole('button', { name: 'QUALITY_A', pressed: true })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: 'QUALITY_A', current: true })).toBeEnabled();
     await chooseHold(user, 'QUALITY_B', '2026-08-25 06:00');
-    expect(screen.getByRole('button', { name: 'QUALITY_A', pressed: false })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'QUALITY_B', pressed: true })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'QUALITY_A', current: false })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'QUALITY_B', current: true })).toBeVisible();
     expect(await screen.findByRole('region', { name: '보류 해제 입력' })).toBeVisible();
     expect(screen.getByRole('radio', { name: '전량 해제' })).toBeChecked();
     expect(screen.queryByLabelText('해제 수량')).toBeNull();
@@ -683,7 +683,7 @@ describe('Lot Status 전이 준비', () => {
     await chooseTransition(user, '불량');
     expect(screen.queryByRole('region', { name: '보류 해제 입력' })).toBeNull();
     expect(await screen.findByRole('region', { name: '열린 보류 목록' })).toBeVisible();
-    expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0);
+    expect(screen.queryAllByRole('button', { current: true })).toHaveLength(0);
   });
 
   it('고른 보류 줄을 다시 누르면 선택이 풀리고 [상태 변경 검토]가 잠긴다', async () => {
@@ -697,7 +697,7 @@ describe('Lot Status 전이 준비', () => {
     const review = screen.getByRole('button', { name: '상태 변경 검토' });
     await waitFor(() => expect(review).toBeEnabled());
     await user.click(within(list).getAllByText('2026-08-25 06:00')[0]!);
-    expect(within(list).queryAllByRole('button', { pressed: true })).toHaveLength(0);
+    expect(within(list).queryAllByRole('button', { current: true })).toHaveLength(0);
     expect(review).toBeDisabled();
   });
 

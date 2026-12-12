@@ -212,7 +212,7 @@ describe('W-02-13 자재 기준 생산 추적', () => {
     await user.click(within(detail()).getByRole('button', { name: t.tree.collapseAll }));
     expect(within(tree).queryByText('SH-SYN-0001')).toBeNull();
     const end = within(detail()).getByRole('table', { name: t.material.endTitle });
-    await user.click(within(end).getByRole('row', { name: t.end.openRow('PL-SYN-0002-A01') }));
+    await user.click(within(end).getByRole('button', { name: t.end.openRow('PL-SYN-0002-A01') }));
     expect(within(tree).getByText(t.tree.located)).toBeInTheDocument();
     expect(within(tree).getByText('PL-SYN-0002-A01')).toBeInTheDocument();
   });

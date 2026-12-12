@@ -1,9 +1,9 @@
-import { AlertBanner, Button, Chip, Icon, Table, type Column } from '@crefle/web-ui';
+import { AlertBanner, Button, Chip, Icon, type Column } from '@crefle/web-ui';
 import { messages, named } from '@omf-mes/i18n';
 import { useEffect, useId, type CSSProperties } from 'react';
 
-import { useColumnWidths } from '../column-resize';
 import { useFitFont } from '../fit-line';
+import { ListTable } from '../list-table';
 import { TraceText, iqcTone, lotStatusTone, shortDateTime } from './cells';
 import {
   anyExpanded,
@@ -217,9 +217,6 @@ const FinalizeChip = ({ line }: { line: LineageLine }) => {
 
 const indent = (depth: number): CSSProperties =>
   ({ '--trace-depth': Math.min(depth, INDENT_CAP) }) as CSSProperties;
-
-const minWidthOf = (columns: readonly Column<VisibleRow>[]): number =>
-  columns.reduce((sum, column) => sum + Number.parseFloat(String(column.width ?? '0')), 0);
 
 const hasFinalizeInfo = (lineage: Lineage): boolean =>
   lineage.all.some((line) => {
@@ -491,8 +488,6 @@ export const TraceTreeTable = ({
       : []),
   ];
 
-  const resizable = useColumnWidths(widthKey, columns, { fitContent: true });
-
   return (
     <section className="trace-tree-panel" aria-labelledby={`${tableId}-title`}>
       <div className="trace-tree-panel-head">
@@ -528,24 +523,15 @@ export const TraceTreeTable = ({
           {t.blockedBody(t.workOrderList(blocked.workOrderNos), blocked.forward)}
         </AlertBanner>
       )}
-      <div
+      <ListTable
+        label={t.caption}
+        storageKey={widthKey}
         className="trace-tree-table"
-        style={
-          {
-            ...resizable.style,
-            '--trace-table-min': `${String(minWidthOf(resizable.columns))}px`,
-          } as CSSProperties
-        }
-      >
-        <Table
-          density="compact"
-          zebra={false}
-          caption={<span className="visually-hidden">{t.caption}</span>}
-          columns={resizable.columns}
-          rows={rows}
-          getRowId={(row) => row.key}
-        />
-      </div>
+        fitContent
+        columns={columns}
+        rows={rows}
+        getRowId={(row) => row.key}
+      />
       {!lineage.canExpandAll && (
         <p id={blockedId} className="field-note">
           {t.bigNote} {t.expandAllBlocked}

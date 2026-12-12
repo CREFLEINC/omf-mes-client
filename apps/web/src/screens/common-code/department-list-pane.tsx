@@ -7,21 +7,19 @@ import {
   Icon,
   SearchInput,
   SkeletonText,
-  Table,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { UsageName } from '../../patterns/usage-chip';
 import { ORPHAN_GROUP_KEY, groupKeyOf, hasDeepHierarchy } from './department-hierarchy';
-import { useFitColumns } from '../../patterns/column-fit';
+import { CutHint } from '../../patterns/cut-hint';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import {
   FIT_PLACEHOLDER_CLASS,
   useFitPlaceholderWidth,
 } from '../../patterns/fit-placeholder-width';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
 import { hasAnyScopedFilter, LIST_PAGE_SIZES, type ListPageSize } from './filters';
 import type { PageView } from './pagination';
@@ -88,31 +86,29 @@ export const DepartmentListPane = ({
       : t.department.values.groupHeader(head.departmentCode, head.departmentName);
   };
 
-  const baseColumns: Column<DepartmentRow>[] = [
+  const columns: Column<DepartmentRow>[] = [
     {
       key: 'departmentCode',
       header: t.department.fields.departmentCode,
       width: '160px',
       render: (row) => (
-        <button
-          type="button"
-          className="users-roles-row-pick"
-          aria-current={row.departmentId === selectedDepartmentId ? 'true' : undefined}
-          onClick={() => onSelect(row.departmentId)}
-        >
+        <CutHint className="cut-hint-text" text={row.departmentCode}>
           {row.departmentCode}
-        </button>
+        </CutHint>
       ),
     },
     {
       key: 'departmentName',
       header: t.department.fields.departmentName,
-      render: (row) => <UsageName isActive={row.isActive}>{row.departmentName}</UsageName>,
+      render: (row) => (
+        <UsageName isActive={row.isActive}>
+          <CutHint className="cut-hint-text" text={row.departmentName}>
+            {row.departmentName}
+          </CutHint>
+        </UsageName>
+      ),
     },
   ];
-  const ordered = useColumnOrder('omf-mes:common-code:columns:departments:order', baseColumns);
-  const resizable = useColumnWidths('omf-mes:common-code:columns:departments', ordered);
-  const fit = useFitColumns(resizable.columns);
 
   const emptySlot = ((): ReactNode => {
     if (pageView.isBeyondLast) {
@@ -184,30 +180,22 @@ export const DepartmentListPane = ({
     }
 
     return (
-      <div
-        ref={fit.ref}
-        className="users-roles-list inspection-queue-table"
-        style={resizable.style}
-        onClick={(event) => {
-          const target = event.target;
-          if (!(target instanceof Element)) return;
-          if (target.closest('button, a, input, select, textarea') !== null) return;
-          target
-            .closest('tbody tr')
-            ?.querySelector<HTMLButtonElement>('.users-roles-row-pick')
-            ?.click();
+      <ListTable
+        label={t.panes.department}
+        storageKey="omf-mes:common-code:columns:departments"
+        scrollX={false}
+        orderKey="omf-mes:common-code:columns:departments:order"
+        columns={columns}
+        rows={rows}
+        getRowId={(row) => String(row.departmentId)}
+        pick={{
+          currentId: selectedDepartmentId === null ? null : String(selectedDepartmentId),
+          onPick: (row) => onSelect(row.departmentId),
         }}
-      >
-        <Table
-          density="compact"
-          columns={fit.columns}
-          rows={rows}
-          getRowId={(row) => String(row.departmentId)}
-          groupBy={(row) => groupKeyOf(row, byId)}
-          renderGroupHeader={(groupKey) => groupLabel(groupKey)}
-          empty={emptySlot}
-        />
-      </div>
+        groupBy={(row) => groupKeyOf(row, byId)}
+        renderGroupHeader={(groupKey) => groupLabel(groupKey)}
+        empty={emptySlot}
+      />
     );
   };
 

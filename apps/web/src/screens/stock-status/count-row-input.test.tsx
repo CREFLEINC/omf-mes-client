@@ -757,9 +757,10 @@ describe('CountRowInput — 실사 줄은 실사마다 한 번만 읽는다(PR #
       await screen.findByRole('textbox', { name: 'SYN-LOT-0002 실물 수량' }),
     ).toBeInTheDocument();
     expect(asked.filter((path) => path.startsWith('/trace/lots'))).toEqual([]);
-    expect(
-      document.querySelector('[title="SYN-ITEM-01 · 합성 품목 한 · SYN-LOT-0002"]'),
-    ).not.toBeNull();
+    await userEvent.hover(screen.getByText(/SYN-LOT-0002$/));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'SYN-ITEM-01 · 합성 품목 한 · SYN-LOT-0002',
+    );
     expect(asked.filter((path) => path.startsWith('/mdm/items/'))).toEqual([]);
   });
 });

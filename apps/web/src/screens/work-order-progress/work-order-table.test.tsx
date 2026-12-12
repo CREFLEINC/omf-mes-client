@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { headerText } from '../../test/header-text';
 import type { DelayState } from './delay';
 import type { WorkOrderRow } from './row-view';
 import { DEFAULT_SORT } from './sort';
@@ -131,9 +132,7 @@ describe('WorkOrderTable', () => {
       const { region } = renderTable({
         rows: [row({ achievementPercent: null, achievementRateText: t.blank })],
       });
-      const headers = within(region)
-        .getAllByRole('columnheader')
-        .map((cell) => cell.textContent);
+      const headers = within(region).getAllByRole('columnheader').map(headerText);
       const cells = within(within(region).getByRole('row', { name: /SYN-WO-0007/ })).getAllByRole(
         'cell',
       );
@@ -196,9 +195,7 @@ describe('WorkOrderTable', () => {
         rows: [row(), row({ workOrderId: 7002, workOrderNo: 'SYN-WO-0008', shiftIdText: '36' })],
         shiftLabel: (id) => (id === '36' ? '주간' : id),
       });
-      const headers = within(region)
-        .getAllByRole('columnheader')
-        .map((cell) => cell.textContent);
+      const headers = within(region).getAllByRole('columnheader').map(headerText);
       expect(headers.indexOf(t.columns.shift)).toBe(headers.indexOf(t.columns.process) + 1);
       expect(headers).toContain('생산라인');
 
@@ -214,9 +211,7 @@ describe('WorkOrderTable', () => {
 
     it('지시 · 양품 · 불량 · 달성률 칸은 오른쪽 맞춤 표식(data-align end)이다', () => {
       const { region } = renderTable();
-      const headers = within(region)
-        .getAllByRole('columnheader')
-        .map((cell) => cell.textContent);
+      const headers = within(region).getAllByRole('columnheader').map(headerText);
       const cells = within(within(region).getByRole('row', { name: /SYN-WO-0007/ })).getAllByRole(
         'cell',
       );
@@ -321,9 +316,7 @@ describe('WorkOrderTable', () => {
   describe('라인 열', () => {
     it('W/O 번호 바로 뒤에 두고 라인 이름을 적는다', () => {
       const { region } = renderTable();
-      const headers = within(region)
-        .getAllByRole('columnheader')
-        .map((cell) => cell.textContent?.trim());
+      const headers = within(region).getAllByRole('columnheader').map(headerText);
 
       expect(headers.indexOf(t.columns.productionLine)).toBe(
         headers.findIndex((text) => text?.startsWith(t.columns.workOrderNo)) + 1,
@@ -340,9 +333,7 @@ describe('WorkOrderTable', () => {
 
     it('라인이 정해지지 않은 지시는 「—」다', () => {
       const { region } = renderTable({ rows: [row({ productionLineIdText: null })] });
-      const headers = within(region)
-        .getAllByRole('columnheader')
-        .map((cell) => cell.textContent?.trim());
+      const headers = within(region).getAllByRole('columnheader').map(headerText);
       const line = within(region).getByRole('row', { name: /SYN-WO-0007/ });
 
       expect(

@@ -2,8 +2,8 @@ import { Button, type Column, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { BoardTable } from '../../patterns/board-table';
 import { FitLine } from '../../patterns/fit-line';
+import { ListTable } from '../../patterns/list-table';
 import { readCancelAvailability } from './cancel-availability';
 import type { CodeNameOf } from './queries';
 import type { DocumentProgressView } from './types';
@@ -163,10 +163,10 @@ export const ProgressTable = ({
   const selectedRow = rows.find((row) => row.documentId === selectedDocumentId);
 
   return (
-    <BoardTable
+    <ListTable
       label={t.panes.list}
-      widthKey="omf-mes:document-progress:columns:list"
-      fit
+      storageKey="omf-mes:document-progress:columns:list"
+      scrollX={false}
       columns={buildProgressColumns({ statusName, subTypeName })}
       rows={rows}
       getRowId={rowIdOf}

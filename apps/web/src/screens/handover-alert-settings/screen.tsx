@@ -7,7 +7,6 @@ import {
   SearchInput,
   Skeleton,
   Switch,
-  Table,
   useToast,
   type Column,
 } from '@crefle/web-ui';
@@ -22,9 +21,7 @@ import {
   type HandoverAlertCode,
 } from '../../patterns/handover-alert-types';
 import { useClientPage } from '../../patterns/client-page';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import {
   FIT_PLACEHOLDER_CLASS,
@@ -33,6 +30,7 @@ import {
 import { InfoTip } from '../../patterns/info-tip';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { ListEmpty } from '../../patterns/list-empty';
+import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { PageNav } from '../../patterns/page-nav';
 import { useSession } from '../../patterns/session';
@@ -214,39 +212,34 @@ export const HandoverAlertSettingsScreen = () => {
     {
       key: 'type',
       header: t.columns.type,
-      render: (type) => (
-        <button
-          type="button"
-          className="users-roles-row-pick handover-type-button"
-          aria-current={type.alertTypeCode === selectedCode ? 'true' : undefined}
-          onClick={() => {
-            if (plantId === null) return;
-            requestMove({
-              plant: String(plantId),
-              type: type.alertTypeCode === selectedCode ? TYPE_CLEARED : type.alertTypeCode,
-            });
-          }}
-        >
-          {typeName(type)}
-        </button>
-      ),
+      render: (type) => {
+        const name = typeName(type);
+        return (
+          <CutHint className="cut-hint-text" text={name}>
+            {name}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'enabled',
       header: t.columns.enabled,
       align: 'center',
+      width: '88px',
       render: (type) => onOffChip(summaryOf(type.alertTypeCode).enabled),
     },
     {
       key: 'zalo',
       header: t.columns.zalo,
       align: 'center',
+      width: '88px',
       render: (type) => onOffChip(summaryOf(type.alertTypeCode).zaloEnabled),
     },
     {
       key: 'recipients',
       header: t.columns.recipients,
       align: 'end',
+      width: '152px',
       render: (type) => {
         const item = summaryOf(type.alertTypeCode);
         return (
@@ -272,12 +265,6 @@ export const HandoverAlertSettingsScreen = () => {
     },
   ];
 
-  const orderedColumns = useColumnOrder(
-    'omf-mes:handover-alert-settings:columns:order',
-    typeColumns,
-  );
-  const resizable = useColumnWidths('omf-mes:handover-alert-settings:columns', orderedColumns);
-  const fit = useFitColumns(resizable.columns);
   const needle = keyword.trim().toLowerCase();
   const shownTypes =
     plantId === null
@@ -452,27 +439,27 @@ export const HandoverAlertSettingsScreen = () => {
 
     return (
       <>
-        <div
-          ref={fit.ref}
-          className="inspection-queue-table notify-list-table notify-list-centered"
-          style={resizable.style}
-          onClick={(event) => {
-            const target = event.target;
-            if (!(target instanceof Element)) return;
-            if (target.closest('button, a, input, select, textarea') !== null) return;
-            target.closest('tbody tr')?.querySelector<HTMLButtonElement>('td button')?.click();
+        <ListTable
+          label={t.panes.types}
+          storageKey="omf-mes:handover-alert-settings:columns"
+          scrollX={false}
+          orderKey="omf-mes:handover-alert-settings:columns:order"
+          columns={typeColumns}
+          rows={typePage.rows}
+          getRowId={(type) => type.alertTypeCode}
+          pick={{
+            currentId: selectedCode,
+            onPick: (type) => {
+              if (plantId === null) return;
+              requestMove({ plant: String(plantId), type: type.alertTypeCode });
+            },
+            onUnpick: () => {
+              if (plantId === null) return;
+              requestMove({ plant: String(plantId), type: TYPE_CLEARED });
+            },
           }}
-        >
-          <Table
-            columns={fit.columns}
-            rows={typePage.rows}
-            getRowId={(type) => type.alertTypeCode}
-            density="compact"
-            className="handover-type-table"
-            aria-label={t.panes.types}
-            empty={<EmptyState size="sm" title={t.state.noTypes} />}
-          />
-        </div>
+          empty={<EmptyState size="sm" title={t.state.noTypes} />}
+        />
         <PageNav {...typePage.nav} buttonSize="md" />
       </>
     );

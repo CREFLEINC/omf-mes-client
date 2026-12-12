@@ -34,7 +34,7 @@ import { Link } from 'react-router';
 import { fetchAllPages } from '../../../patterns/fetch-all-pages';
 import { InfoTip } from '../../../patterns/info-tip';
 import { plantToday, toPlantDateTimeParts } from '../../../patterns/plant-time';
-import { SelectableTable } from '../../../patterns/selectable-table';
+import { ListTable } from '../../../patterns/list-table';
 import {
   currentPolicy,
   previousWorkingDay,
@@ -594,6 +594,13 @@ interface ListRow {
   factFailed: boolean;
 }
 
+const OperationNameCell = ({ text }: { text: string }) => (
+  <CutHint className="cut-hint-text" text={text}>
+    <span className="release-check-operation" data-cut-text="">
+      {text}
+    </span>
+  </CutHint>
+);
 const ResourceNameCell = ({ text }: { text: string }) => (
   <CutHint className="cut-hint-text" text={text}>
     <span className="release-check-resource" data-cut-text="">
@@ -786,7 +793,7 @@ export const ReleaseStep = ({
     {
       key: 'workDate',
       header: '작업일',
-      width: '72px',
+      width: '88px',
       align: 'center',
       sortable: true,
       render: ({ line }) => {
@@ -797,9 +804,7 @@ export const ReleaseStep = ({
     {
       key: 'process',
       header: '공정',
-      render: ({ line }) => (
-        <span className="release-check-operation">{line.workOrder.operationName}</span>
-      ),
+      render: ({ line }) => <OperationNameCell text={line.workOrder.operationName} />,
     },
     {
       key: 'shift',
@@ -814,8 +819,8 @@ export const ReleaseStep = ({
         </span>
       ),
     },
-    { key: 'equipment', header: '설비', render: resourceCell('equipment') },
-    { key: 'mold', header: '금형', render: resourceCell('mold') },
+    { key: 'equipment', header: '설비', width: '80px', render: resourceCell('equipment') },
+    { key: 'mold', header: '금형', width: '80px', render: resourceCell('mold') },
     {
       key: 'quantity',
       header: '수량',
@@ -830,7 +835,7 @@ export const ReleaseStep = ({
     ...shownChecks.map((key): Column<ListRow> => ({
       key,
       header: c.columns[key],
-      width: key === 'terminal' ? '64px' : '52px',
+      width: key === 'terminal' ? '68px' : '52px',
       align: 'center',
       render: (row) => <CheckMark check={row.checks[key]} title={c.columns[key]} />,
     })),
@@ -888,15 +893,20 @@ export const ReleaseStep = ({
             )}
           </div>
           <div className="erp-wo-release-selection-table">
-            <SelectableTable
+            <ListTable
+              label="배포 작업지시"
+              storageKey="omf-mes:production-order:columns:release-targets"
+              scrollX={false}
               columns={columns}
               rows={rows}
               getRowId={(row) => String(row.line.workOrder.workOrderId)}
               sort={listSort}
               onSortChange={setListSort}
-              activeId={wo === undefined ? null : String(wo.workOrderId)}
-              onActivate={(row) => pick(row.line.workOrder.workOrderId)}
-              rowLabel={(row) => `${row.line.workOrder.workOrderNo} 배포 상세`}
+              pick={{
+                currentId: wo === undefined ? null : String(wo.workOrderId),
+                label: (row) => `${row.line.workOrder.workOrderNo} 배포 상세`,
+                onPick: (row) => pick(row.line.workOrder.workOrderId),
+              }}
             />
           </div>
         </section>

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { declaredColWidth } from '../../test/col-width';
 import {
   FIRST_LINE_OF_MULTILINE_REASON,
   SECOND_LINE_OF_MULTILINE_REASON,
@@ -58,7 +59,7 @@ const renderPane = ({
 
 const renderedColumnWidths = (container: HTMLElement): (string | null)[] =>
   [...container.querySelectorAll<HTMLElement>('colgroup col')].map((col) =>
-    col.style.width === '' ? null : col.style.width,
+    col.style.width === '' ? null : declaredColWidth(col.style.width),
   );
 
 const EXPECTED_COLUMN_WIDTHS: (string | null)[] = [
@@ -244,17 +245,33 @@ describe('RequestListPane — 고르기', () => {
     expect(onSelect).toHaveBeenCalledWith(9001);
   });
 
-  it('요청번호는 단추가 아니다', () => {
-    renderPane();
+  it('사유 칸을 눌러도 그 요청을 고른다', async () => {
+    const { onSelect, user } = renderPane();
 
-    expect(screen.queryByRole('button', { name: /SYNTH-REQ-001/ })).toBeNull();
+    await user.click(screen.getByText(FIRST_LINE_OF_MULTILINE_REASON));
+
+    expect(onSelect).toHaveBeenCalledWith(9001);
+  });
+
+  it('요청번호 칸이 줄 고르기 단추라 방향키로 다음 줄에 간다', async () => {
+    const { user } = renderPane();
+
+    screen.getByRole('button', { name: 'SYNTH-REQ-001' }).focus();
+    await user.keyboard('{ArrowDown}');
+
+    expect(screen.getByRole('button', { name: 'SYNTH-REQ-002' })).toHaveFocus();
   });
 
   it('고른 행을 표시한다', () => {
     renderPane({ selectedRequestId: 9001 });
 
-    expect(screen.getByText('SYNTH-REQ-001')).toHaveAttribute('data-selected', 'true');
-    expect(screen.getByText('SYNTH-REQ-002')).not.toHaveAttribute('data-selected');
+    expect(screen.getByRole('button', { name: 'SYNTH-REQ-001' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'SYNTH-REQ-002' })).not.toHaveAttribute(
+      'aria-current',
+    );
   });
 });
 

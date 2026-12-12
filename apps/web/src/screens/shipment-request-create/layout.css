@@ -2,15 +2,6 @@
   flex: 1 0 auto;
 }
 
-.sr-create-source-list tbody tr:has(button[aria-pressed='true']) > td,
-.sr-create-source-list tbody tr:has(button[aria-pressed='true']):hover > td {
-  background: var(--semantic-info-container);
-}
-
-.sr-create-source-list tbody tr:has(button[aria-pressed='true']) > td:first-child {
-  box-shadow: inset 3px 0 0 var(--semantic-info);
-}
-
 dialog.sr-create-dialog {
   width: min(80rem, calc(100vw - var(--space-8)));
   max-width: min(80rem, calc(100vw - var(--space-8)));

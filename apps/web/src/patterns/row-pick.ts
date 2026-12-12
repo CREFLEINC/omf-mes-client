@@ -2,22 +2,16 @@ import type { KeyboardEvent, MouseEvent } from 'react';
 
 export const ROW_PICK_CLASS = 'row-pick';
 
-export const ROW_PICK_SELECTOR = [
-  `.${ROW_PICK_CLASS}`,
-  '.board-table-pick',
-  '.users-roles-row-pick',
-  '.inspection-standard-plan-open',
-  '.inspection-sheet-template-open',
-  '.inspection-sheet-open',
-  '[data-row-pick]',
-].join(', ');
+export const ROW_PICK_SELECTOR = [`.${ROW_PICK_CLASS}`, '.inspection-standard-plan-open'].join(
+  ', ',
+);
 
 export const isRowPicked = (picker: Element): boolean =>
   picker.getAttribute('aria-current') === 'true' ||
   picker.getAttribute('aria-pressed') === 'true' ||
   picker.closest('tr')?.getAttribute('aria-selected') === 'true';
 
-const INTERACTIVE =
+export const INTERACTIVE =
   'button, a, input, select, textarea, label, [role="checkbox"], [role="combobox"], [role="button"]';
 
 const pickOf = (row: Element | null | undefined): HTMLButtonElement | null =>

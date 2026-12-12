@@ -11,11 +11,11 @@ import {
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 
-import { BoardTable } from '../../patterns/board-table';
-import { useColumnOrder } from '../../patterns/column-grip-order';
+import { CutHint } from '../../patterns/cut-hint';
 import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
 import { InfoTip } from '../../patterns/info-tip';
-import { OneLine, useFitToViewport } from '../../patterns/po-board';
+import { ListTable } from '../../patterns/list-table';
+import { useFitToViewport } from '../../patterns/po-board';
 import { toApiError } from '../../patterns/request';
 import { describeLoadError, LoadErrorBanner } from '../../patterns/load-error-banner';
 import { formatDateTime } from '../integration-sync/message-status';
@@ -120,7 +120,16 @@ export const ErpInboundScreen = () => {
     render: (item) => orEmptyMark(item[key]),
   });
   const columns: Column<SyncTableStatus>[] = [
-    { key: 'name', header: t.table.name, width: '112px' },
+    {
+      key: 'name',
+      header: t.table.name,
+      width: '112px',
+      render: (item) => (
+        <CutHint className="cut-hint-text" text={item.name}>
+          {item.name}
+        </CutHint>
+      ),
+    },
     { key: 'laneName', header: t.table.lane, align: 'center', width: '88px' },
     {
       key: 'state',
@@ -151,7 +160,14 @@ export const ErpInboundScreen = () => {
       key: 'lastErrorMessage',
       header: t.table.lastErrorMessage,
       width: '160px',
-      render: (item) => <OneLine text={item.lastErrorMessage ?? t.values.empty} />,
+      render: (item) => {
+        const message = item.lastErrorMessage ?? t.values.empty;
+        return (
+          <CutHint className="cut-hint-text" text={message}>
+            {message}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'action',
@@ -178,7 +194,6 @@ export const ErpInboundScreen = () => {
       ),
     },
   ];
-  const ordered = useColumnOrder('omf-mes:erp-inbound:columns:tables:order', columns);
 
   const listSlot = (): ReactNode => {
     if (status.isError) {
@@ -195,11 +210,11 @@ export const ErpInboundScreen = () => {
     return (
       <>
         <div className="erp-link-list-body">
-          <BoardTable
+          <ListTable
             label={t.table.label}
-            widthKey="omf-mes:erp-inbound:columns:tables"
+            storageKey="omf-mes:erp-inbound:columns:tables"
             minWidth="78rem"
-            columns={ordered}
+            columns={columns}
             rows={items}
             getRowId={(item) => item.interfaceCode}
             empty={<EmptyState size="sm" title={t.empty} />}

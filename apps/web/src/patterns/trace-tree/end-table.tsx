@@ -2,8 +2,7 @@ import { Chip, EmptyState, Icon, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, type ReactNode } from 'react';
 
-import { useColumnWidths } from '../column-resize';
-import { SelectableTable } from '../selectable-table';
+import { ListTable } from '../list-table';
 
 const t = messages.traceTree;
 
@@ -39,7 +38,6 @@ export const TraceEndTable = <Row,>({
   widthKey,
 }: TraceEndTableProps<Row>) => {
   const titleId = useId();
-  const resizable = useColumnWidths(widthKey, columns, { fitContent: true });
   return (
     <section className="trace-tree-panel" aria-labelledby={titleId}>
       <div className="trace-tree-panel-head">
@@ -58,26 +56,27 @@ export const TraceEndTable = <Row,>({
           <span className="field-note trace-tree-panel-hint">{t.end.locateHint}</span>
         )}
       </div>
-      <div className="trace-tree-end-rows inspection-queue-table" style={resizable.style}>
-        <SelectableTable
-          className="trace-tree-end-table"
-          caption={<span className="visually-hidden">{title}</span>}
-          columns={resizable.columns}
-          rows={[...rows]}
-          getRowId={getRowId}
-          activeId={activeId}
-          rowLabel={(row) => t.end.openRow(lotNoOf(row))}
-          onActivate={onLocate}
-          empty={
-            <EmptyState
-              size="sm"
-              icon={<Icon name="inventory" size={24} />}
-              title={blockedNote ?? emptyTitle}
-              description={blockedNote === null ? emptyDescription : undefined}
-            />
-          }
-        />
-      </div>
+      <ListTable
+        label={title}
+        storageKey={widthKey}
+        fitContent
+        columns={columns}
+        rows={[...rows]}
+        getRowId={getRowId}
+        pick={{
+          currentId: activeId,
+          onPick: onLocate,
+          label: (row) => t.end.openRow(lotNoOf(row)),
+        }}
+        empty={
+          <EmptyState
+            size="sm"
+            icon={<Icon name="inventory" size={24} />}
+            title={blockedNote ?? emptyTitle}
+            description={blockedNote === null ? emptyDescription : undefined}
+          />
+        }
+      />
       {rows.length > 0 && <p className="field-note">{note}</p>}
       {blockedNote !== null && rows.length > 0 && <p className="field-note">{blockedNote}</p>}
     </section>

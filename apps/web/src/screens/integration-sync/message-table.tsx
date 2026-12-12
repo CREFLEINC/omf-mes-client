@@ -2,9 +2,8 @@ import { Button, Chip, type Column, EmptyState, SkeletonText } from '@crefle/web
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { BoardTable } from '../../patterns/board-table';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { OneLine } from '../../patterns/po-board';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { directionName, documentNoOf, interfaceName, messageTitleOf } from './message-labels';
 import { formatDateTime, toStatusView } from './message-status';
 import type { IntegrationMessageRow } from './types';
@@ -56,12 +55,26 @@ export const MessageTable = ({
       key: 'interfaceCode',
       header: t.table.interfaceCode,
       width: '112px',
-      render: (row) => <OneLine text={interfaceName(row.interfaceCode)} />,
+      render: (row) => {
+        const name = interfaceName(row.interfaceCode);
+        return (
+          <CutHint className="cut-hint-text" text={name}>
+            {name}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'messageKey',
       header: t.table.messageKey,
-      render: (row) => <OneLine text={documentNoOf(row)} />,
+      render: (row) => {
+        const documentNo = documentNoOf(row);
+        return (
+          <CutHint className="cut-hint-text" text={documentNo}>
+            {documentNo}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'statusCode',
@@ -112,7 +125,6 @@ export const MessageTable = ({
       ),
     },
   ];
-  const ordered = useColumnOrder('omf-mes:integration-sync:columns:messages:order', columns);
 
   if (isLoading) {
     return (
@@ -146,11 +158,11 @@ export const MessageTable = ({
   };
 
   return (
-    <BoardTable
+    <ListTable
       label={t.panes.list}
-      widthKey="omf-mes:integration-sync:columns:messages"
+      storageKey="omf-mes:integration-sync:columns:messages"
       minWidth="40rem"
-      columns={ordered}
+      columns={columns}
       rows={rows}
       getRowId={(row) => String(row.integrationMessageId)}
       pick={{
@@ -162,9 +174,7 @@ export const MessageTable = ({
         },
         onUnpick: onCloseDetail,
       }}
-      selectable
-      selectedIds={selectedIds}
-      onSelectionChange={onSelectionChange}
+      check={{ ids: selectedIds, onChange: onSelectionChange }}
       empty={emptySlot()}
     />
   );

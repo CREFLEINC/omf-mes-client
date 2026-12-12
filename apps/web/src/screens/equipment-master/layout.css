@@ -18,3 +18,7 @@
 .equipment-master-view {
   display: contents;
 }
+
+.equipment-master-line-list .tree-toggle > .cut-hint-text {
+  min-width: 0;
+}

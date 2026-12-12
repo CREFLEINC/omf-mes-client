@@ -503,7 +503,7 @@ describe('MasterChangeScreen — 목록 표시', () => {
     const table = screen.getByRole('table');
     const headers = within(table)
       .getAllByRole('columnheader')
-      .map((cell) => cell.textContent);
+      .map((cell) => cell.textContent?.replace(/drag_indicator$/, ''));
 
     expect(headers).toEqual([
       '발생일시',

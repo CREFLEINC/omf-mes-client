@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { declaredColWidth } from '../../test/col-width';
 import { documentSuccessor, documentSuccessorFixtures } from './fixtures';
 import { SCREEN_ROUTES, type ScreenRouteTable } from './screen-routes';
 import { buildSuccessorColumns, SuccessorsPane } from './successors-pane';
@@ -65,7 +66,9 @@ describe('buildSuccessorColumns — 열 구성과 폭', () => {
         onOpen={noop}
       />,
     );
-    const rendered = [...container.querySelectorAll('col')].map((col) => col.style.width);
+    const rendered = [...container.querySelectorAll('col')].map((col) =>
+      declaredColWidth(col.style.width),
+    );
 
     expect(rendered).toEqual(columns.map((column) => column.width ?? ''));
   });

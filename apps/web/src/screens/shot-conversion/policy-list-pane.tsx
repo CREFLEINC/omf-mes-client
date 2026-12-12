@@ -2,7 +2,8 @@ import { Button, Chip, type Column, EmptyState, SkeletonText } from '@crefle/web
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { BoardTable } from '../../patterns/board-table';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav, type PageNavMeta, type PageSize } from '../../patterns/page-nav';
 
 import {
@@ -83,7 +84,11 @@ export const PolicyListPane = ({
       width: '220px',
       render: (row) => {
         const target = scopeTargetText(row, lookups);
-        return <span title={target}>{target}</span>;
+        return (
+          <CutHint className="cut-hint-text" text={target}>
+            {target}
+          </CutHint>
+        );
       },
     },
     {
@@ -149,13 +154,13 @@ export const PolicyListPane = ({
       {rows.length === 0 ? (
         <div className="shot-conversion-list-empty">{emptySlot}</div>
       ) : (
-        <BoardTable
+        <ListTable
           label={t.board.listLabel}
+          storageKey="omf-mes:shot-conversion:columns:v1"
+          scrollX={false}
           columns={columns}
           rows={rows}
           getRowId={(row) => String(row.operationPolicyId)}
-          widthKey="omf-mes:shot-conversion:columns:v1"
-          fit
           pick={{
             columnKey: 'scope',
             label: (row) => t.board.pick(scopeText(row, lookups)),

@@ -9,22 +9,20 @@ import {
   PageHeader,
   SearchInput,
   type SortState,
-  Table,
 } from '@crefle/web-ui';
 import type { InspectionSheetLayoutCode, InspectionSheetTemplate } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 
-import { useFitColumns } from '../../patterns/column-fit';
+import { CutHint } from '../../patterns/cut-hint';
 import { ItemSelect } from '../../patterns/item-select';
-import { useColumnOrder } from '../../patterns/column-grip-order';
+import { ListTable } from '../../patterns/list-table';
 import {
   FilterMoreButton,
   HiddenFilterChips,
   hasChangedFilters,
   useFilterMore,
 } from '../../patterns/filter-more';
-import { useColumnWidths } from '../../patterns/column-resize';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { OaOnlyGate } from '../../patterns/oa-only-gate';
 import { PageNav } from '../../patterns/page-nav';
@@ -55,7 +53,6 @@ import { TemplateBasicDialog, type TemplateBasics } from './basic-dialog';
 import { TemplateEditor, TemplateStatusChip } from './template-editor';
 import { usePageHub } from '../../patterns/page-hub';
 import { PaneEmptyIcon } from '../../patterns/pane-empty-icon';
-import './layout.css';
 
 const t = messages.inspectionSheetTemplate;
 const hubText = messages.common.inspectionHub;
@@ -257,28 +254,19 @@ const InspectionSheetTemplateScreenBody = ({
       header: t.columns.itemCode,
       width: '140px',
       render: (row) => (
-        <button
-          type="button"
-          className="inspection-sheet-template-open"
-          title={`${row.itemCode} ${row.itemName}`}
-          aria-label={t.list.openRow(row.itemCode)}
-          aria-current={row.itemId === openedItemId ? 'true' : undefined}
-          onClick={() => {
-            if (row.itemId === openedItemId) {
-              open(null);
-              return;
-            }
-            open({ kind: 'existing', id: row.inspectionSheetTemplateId });
-          }}
-        >
-          <span className="inspection-sheet-template-open-code">{row.itemCode}</span>
-        </button>
+        <CutHint className="cut-hint-text" text={row.itemCode}>
+          {row.itemCode}
+        </CutHint>
       ),
     },
     {
       key: 'itemName',
       header: t.columns.itemName,
-      render: (row) => <span title={row.itemName}>{row.itemName}</span>,
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.itemName}>
+          {row.itemName}
+        </CutHint>
+      ),
     },
     {
       key: 'layout',
@@ -309,14 +297,25 @@ const InspectionSheetTemplateScreenBody = ({
       key: 'material',
       header: t.columns.material,
       width: '120px',
-      render: (row) => row.materialText ?? '',
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.materialText ?? ''}>
+          {row.materialText ?? ''}
+        </CutHint>
+      ),
     },
     {
       key: 'confirmedBy',
       header: t.columns.confirmedBy,
       width: '112px',
-      render: (row) =>
-        row.confirmedBy === null ? '' : (userNameOf(row.confirmedBy) ?? String(row.confirmedBy)),
+      render: (row) => {
+        const name =
+          row.confirmedBy === null ? '' : (userNameOf(row.confirmedBy) ?? String(row.confirmedBy));
+        return (
+          <CutHint className="cut-hint-text" text={name}>
+            {name}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'confirmedAt',
@@ -331,12 +330,6 @@ const InspectionSheetTemplateScreenBody = ({
       ),
     },
   ];
-
-  const ordered = useColumnOrder('omf-mes:inspection-sheet-template:columns:list:order', columns);
-  const resizable = useColumnWidths('omf-mes:inspection-sheet-template:columns:list', ordered, {
-    fitContent: true,
-  });
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
 
   return (
     <>
@@ -515,46 +508,41 @@ const InspectionSheetTemplateScreenBody = ({
               </Button>
             </AlertBanner>
           )}
-          <div
-            ref={fit.ref}
-            className="inspection-queue-table inspection-standard-table-box inspection-sheet-template-rows"
-            style={resizable.style}
-            onClick={(event) => {
-              const target = event.target as Element;
-              if (target.closest('button, a, input, select, textarea') !== null) return;
-              target
-                .closest('tbody tr')
-                ?.querySelector<HTMLButtonElement>('.inspection-sheet-template-open')
-                ?.click();
+          <ListTable
+            label={t.list.caption}
+            storageKey="omf-mes:inspection-sheet-template:columns:list"
+            className="inspection-sheet-template-list"
+            fitContent
+            columns={columns}
+            rows={rows}
+            getRowId={(row) => String(row.inspectionSheetTemplateId)}
+            pick={{
+              currentId: null,
+              isCurrent: (row) => row.itemId === openedItemId,
+              onPick: (row) => open({ kind: 'existing', id: row.inspectionSheetTemplateId }),
+              onUnpick: () => open(null),
+              label: (row) => t.list.openRow(row.itemCode),
             }}
-          >
-            <Table
-              caption={<span className="inspection-sheet-template-caption">{t.list.caption}</span>}
-              density="compact"
-              columns={fit.columns}
-              rows={rows}
-              sort={sort}
-              onSortChange={(next) => {
-                setSort(next);
-                setFilter((prev) => ({ ...prev, page: 1 }));
-              }}
-              getRowId={(row) => String(row.inspectionSheetTemplateId)}
-              empty={
-                <EmptyState
-                  size="sm"
-                  live
-                  icon={list.isPending ? undefined : <PaneEmptyIcon name="assignment" />}
-                  title={
-                    list.isPending
-                      ? t.list.loading
-                      : hasFilter || (list.data?.length ?? 0) > 0
-                        ? t.list.emptyFiltered
-                        : t.list.empty
-                  }
-                />
-              }
-            />
-          </div>
+            sort={sort}
+            onSortChange={(next) => {
+              setSort(next);
+              setFilter((prev) => ({ ...prev, page: 1 }));
+            }}
+            empty={
+              <EmptyState
+                size="sm"
+                live
+                icon={list.isPending ? undefined : <PaneEmptyIcon name="assignment" />}
+                title={
+                  list.isPending
+                    ? t.list.loading
+                    : hasFilter || (list.data?.length ?? 0) > 0
+                      ? t.list.emptyFiltered
+                      : t.list.empty
+                }
+              />
+            }
+          />
           {list.data !== undefined && (
             <PageNav
               meta={{ page: filter.page, size: filter.size, total: sorted.length }}

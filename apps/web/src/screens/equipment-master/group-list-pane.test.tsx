@@ -58,14 +58,17 @@ const renderPane = (overrides: Partial<Parameters<typeof GroupListPane>[0]> = {}
   return { onApplyFilters, onToggleExpand, onSelect, onAddGroup };
 };
 
+const treeCellOf = (code: string): Element | null | undefined =>
+  screen.getByRole('button', { name: code }).closest('tr')?.querySelector('.tree-toggle');
+
 describe('GroupListPane', () => {
   it('설비 그룹을 계층 순서로 렌더한다', () => {
     renderPane();
 
     const codeCells = screen
       .getAllByRole('button')
-      .filter((node) => node.classList.contains('link-cell'))
-      .map((node) => node.textContent);
+      .filter((node) => node.classList.contains('row-pick'))
+      .map((node) => node.getAttribute('aria-label'));
 
     expect(codeCells).toEqual(['GRP-A', 'GRP-A-01', 'GRP-A-02', 'GRP-B']);
   });
@@ -73,8 +76,8 @@ describe('GroupListPane', () => {
   it('하위 그룹은 깊이만큼 들여쓴다', () => {
     renderPane();
 
-    const child = screen.getByRole('button', { name: 'GRP-A-01' }).closest('.tree-toggle');
-    const root = screen.getByRole('button', { name: 'GRP-A' }).closest('.tree-toggle');
+    const child = treeCellOf('GRP-A-01');
+    const root = treeCellOf('GRP-A');
 
     expect(root).toHaveAttribute('data-depth', '0');
     expect(child).toHaveAttribute('data-depth', '1');
@@ -86,7 +89,7 @@ describe('GroupListPane', () => {
     renderPane();
 
     expect(screen.getByRole('button', { name: t.groupTable.collapse })).toBeInTheDocument();
-    const leafRow = screen.getByRole('button', { name: 'GRP-B' }).closest('.tree-toggle');
+    const leafRow = treeCellOf('GRP-B');
     expect(leafRow).not.toBeNull();
     expect(
       within(leafRow as HTMLElement).queryByRole('button', { name: t.groupTable.expand }),
@@ -113,9 +116,28 @@ describe('GroupListPane', () => {
     const user = userEvent.setup();
     const { onSelect } = renderPane();
 
+    await user.click(screen.getByText('GRP-A-01'));
+
+    expect(onSelect).toHaveBeenCalledWith(111);
+  });
+
+  it('고르기 단추를 누르면 해당 그룹 식별자로 onSelect를 부른다', async () => {
+    const user = userEvent.setup();
+    const { onSelect } = renderPane();
+
     await user.click(screen.getByRole('button', { name: 'GRP-A-01' }));
 
     expect(onSelect).toHaveBeenCalledWith(111);
+  });
+
+  it('접기 단추는 줄을 고르지 않는다', async () => {
+    const user = userEvent.setup();
+    const { onSelect, onToggleExpand } = renderPane();
+
+    await user.click(screen.getByRole('button', { name: t.groupTable.collapse }));
+
+    expect(onToggleExpand).toHaveBeenCalledWith(101);
+    expect(onSelect).not.toHaveBeenCalled();
   });
 
   it('선택된 그룹의 코드 셀에 aria-current가 붙는다', () => {

@@ -11,17 +11,19 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
+import { CutHint } from '../../patterns/cut-hint';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import {
   FIT_PLACEHOLDER_CLASS,
   useFitPlaceholderWidth,
 } from '../../patterns/fit-placeholder-width';
-import { OneLine, useFitToViewport } from '../../patterns/po-board';
+import { ListTable } from '../../patterns/list-table';
+import { useFitToViewport } from '../../patterns/po-board';
 import { PAGE_SIZES, PageNav, type PageSize } from '../../patterns/page-nav';
 import { Select } from '../../patterns/select';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { UsageChip } from '../../patterns/usage-chip';
-import { ErpFilterActions, ErpListTable } from '../erp-item/erp-data-parts';
+import { ErpFilterActions } from '../erp-item/erp-data-parts';
 import {
   type Partner,
   type PartnerListQuery,
@@ -36,6 +38,12 @@ const t = messages.erpPartner;
 
 const orEmpty = (value: string | number | null | undefined): ReactNode =>
   value === null || value === undefined || value === '' ? t.values.empty : String(value);
+
+const CutText = ({ text }: { text: string }) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 const rolesText = (state: RolesState | undefined): string => {
   if (state === undefined || state.kind === 'loading') return t.values.rolesLoading;
@@ -189,12 +197,17 @@ export const ErpPartnerScreen = () => {
   };
 
   const columns: Column<Partner>[] = [
-    { key: 'partnerCode', header: t.table.partnerCode, width: '120px' },
+    {
+      key: 'partnerCode',
+      header: t.table.partnerCode,
+      width: '120px',
+      render: (row) => <CutText text={row.partnerCode} />,
+    },
     {
       key: 'partnerName',
       header: t.table.partnerName,
       width: '180px',
-      render: (row) => <OneLine text={row.partnerName} />,
+      render: (row) => <CutText text={row.partnerName} />,
     },
     {
       key: 'countryCode',
@@ -207,13 +220,13 @@ export const ErpPartnerScreen = () => {
       header: t.table.roles,
       align: 'center',
       width: '160px',
-      render: (row) => <OneLine text={rolesText(roles.get(row.partnerId))} />,
+      render: (row) => <CutText text={rolesText(roles.get(row.partnerId))} />,
     },
     {
       key: 'isActive',
       header: t.table.isActive,
       align: 'center',
-      width: '72px',
+      width: '88px',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
   ];
@@ -273,10 +286,10 @@ export const ErpPartnerScreen = () => {
             </div>
           ) : (
             <>
-              <ErpListTable
+              <ListTable
                 label={t.panes.list}
                 storageKey="omf-mes:erp-partner:columns:partners"
-                className="erp-data-list-static"
+                scrollX={false}
                 columns={columns}
                 rows={rows}
                 getRowId={(row) => String(row.partnerId)}

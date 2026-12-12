@@ -17,9 +17,9 @@ import {
   useFitPlaceholderWidth,
 } from '../../patterns/fit-placeholder-width';
 import { BoardFrame } from '../../patterns/board-frame';
-import { BoardTable } from '../../patterns/board-table';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListEmpty } from '../../patterns/list-empty';
+import { ListTable } from '../../patterns/list-table';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { useUomOptions } from '../../patterns/material-lot-batch';
 import { useMaterialLotPairs } from '../../patterns/material-lot-precreate';
@@ -279,9 +279,9 @@ export const MaterialLotIssueScreen = () => {
 
     return (
       <>
-        <BoardTable
+        <ListTable
           label={tl.label}
-          widthKey="omf-mes:material-lot-issue:columns:pairs:v2"
+          storageKey="omf-mes:material-lot-issue:columns:pairs:v2"
           minWidth="70rem"
           columns={columns}
           rows={rows}

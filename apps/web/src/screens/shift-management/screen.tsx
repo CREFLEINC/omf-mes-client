@@ -6,7 +6,6 @@ import {
   Icon,
   SearchInput,
   Skeleton,
-  Table,
   useToast,
   type Column,
 } from '@crefle/web-ui';
@@ -14,10 +13,9 @@ import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState, type ReactNode } from 'react';
 
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
 import { InfoTip } from '../../patterns/info-tip';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { useMasterDataPlant } from '../../patterns/master-data-plant';
@@ -92,28 +90,46 @@ export const ShiftManagementScreen = () => {
     setToggling({ shift, to });
   };
 
-  const baseColumns: Column<Shift>[] = [
+  const columns: Column<Shift>[] = [
     ...(showAll
       ? [
           {
             key: 'plant',
             header: t.columns.plant,
-            render: (row: Shift) => plantName.get(row.plantId) ?? '',
+            width: '120px',
+            render: (row: Shift) => {
+              const name = plantName.get(row.plantId) ?? '';
+              return (
+                <CutHint className="cut-hint-text" text={name}>
+                  {name}
+                </CutHint>
+              );
+            },
           },
         ]
       : []),
-    { key: 'code', header: t.columns.code, render: (row) => row.shiftCode },
-    { key: 'name', header: t.columns.name, render: (row) => row.shiftName },
+    { key: 'code', header: t.columns.code, width: '136px', render: (row) => row.shiftCode },
+    {
+      key: 'name',
+      header: t.columns.name,
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.shiftName}>
+          {row.shiftName}
+        </CutHint>
+      ),
+    },
     {
       key: 'start',
       header: t.columns.start,
       align: 'center',
+      width: '96px',
       render: (row) => hhmm(row.startTime),
     },
     {
       key: 'end',
       header: t.columns.end,
       align: 'center',
+      width: '120px',
       render: (row) =>
         row.crossesMidnight ? t.values.nextDayEnd(hhmm(row.endTime)) : hhmm(row.endTime),
     },
@@ -121,6 +137,7 @@ export const ShiftManagementScreen = () => {
       key: 'breaks',
       header: t.columns.breaks,
       align: 'end',
+      width: '104px',
       render: (row) => {
         const minutes = Math.round(breakSeconds(row) / 60);
         return minutes > 0 ? (
@@ -134,6 +151,7 @@ export const ShiftManagementScreen = () => {
       key: 'status',
       header: t.columns.status,
       align: 'center',
+      width: '96px',
       render: (row) => (
         <Chip variant="status" size="sm" status={row.isActive ? 'success' : 'idle'}>
           {row.isActive ? t.chips.active : t.chips.inactive}
@@ -182,10 +200,6 @@ export const ShiftManagementScreen = () => {
         ),
     },
   ];
-  const ordered = useColumnOrder('omf-mes:shift-management:columns:order', baseColumns);
-  const resizable = useColumnWidths('omf-mes:shift-management:columns:v3', ordered);
-  const fit = useFitColumns(resizable.columns);
-
   const plantRows = (list.data ?? []).filter((row) => plantName.has(row.plantId));
   const needle = query.trim().toLowerCase();
   const rows =
@@ -209,20 +223,15 @@ export const ShiftManagementScreen = () => {
       return <LoadErrorAlert error={list.error} onRetry={() => void list.refetch()} />;
     if (list.isPending) return <Skeleton variant="rect" height="12rem" />;
     return (
-      <div
-        ref={fit.ref}
-        className="inspection-queue-table shift-management-table"
-        style={resizable.style}
-      >
-        <Table
-          density="compact"
-          columns={fit.columns}
-          rows={pageRows}
-          getRowId={(row) => String(row.shiftId)}
-          aria-label={t.tableLabel}
-          empty={<EmptyState size="sm" title={needle === '' ? t.empty : t.emptyFiltered} />}
-        />
-      </div>
+      <ListTable
+        label={t.tableLabel}
+        storageKey="omf-mes:shift-management:columns:v3"
+        orderKey="omf-mes:shift-management:columns:order"
+        columns={columns}
+        rows={pageRows}
+        getRowId={(row) => String(row.shiftId)}
+        empty={<EmptyState size="sm" title={needle === '' ? t.empty : t.emptyFiltered} />}
+      />
     );
   };
 

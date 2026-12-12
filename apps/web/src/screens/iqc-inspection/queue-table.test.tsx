@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderWithProviders } from '../../test/api-harness';
+import { headerText } from '../../test/header-text';
 import { queueItems } from './fixtures';
 import { QueueTable } from './queue-table';
 import type { ItemNameLookup, NameLookup } from './reference-lookup';
@@ -108,7 +109,7 @@ describe('QueueTable', () => {
     expect(screen.getAllByRole('row')).toHaveLength(rows.length + 1);
   });
 
-  it('첫 칸에 품목 이름과 코드를 두 줄로 세운다', () => {
+  it('줄마다 품목코드와 품목명을 보인다', () => {
     renderTable();
 
     const table = screen.getByRole('table');
@@ -213,9 +214,9 @@ describe('QueueTable', () => {
   it('상태가 첫 칸, 의뢰 일시가 둘째 칸이다(사용자 지시 2026-11-30)', () => {
     renderTable();
 
-    const heads = screen.getAllByRole('columnheader').map((head) => head.textContent ?? '');
-    expect(heads[0]).toContain(t.columns.statusCode);
-    expect(heads[1]).toContain(t.columns.requestedAt);
+    const heads = screen.getAllByRole('columnheader').map(headerText);
+    expect(heads[0]).toBe(t.columns.statusCode);
+    expect(heads[1]).toBe(t.columns.requestedAt);
   });
 
   it('결과가 없으면 받은 빈 상태를 그 자리에 그린다', () => {

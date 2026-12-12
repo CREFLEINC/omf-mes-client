@@ -15,8 +15,8 @@ import { planQuantities } from './plan-quantities';
 import { formatQty } from './process-model';
 import { WorkOrderOverview, receiptWarehouseLabel } from './work-order-overview';
 import { PlanCreationTools } from './plan-creation-tools';
-import { BoardTable } from '../../../patterns/board-table';
-import { AdjustableNativeTable } from './adjustable-table';
+import { CutHint } from '../../../patterns/cut-hint';
+import { ListTable } from '../../../patterns/list-table';
 import { PaneListHead } from '../../../patterns/po-board';
 import {
   AdjustableLayout,
@@ -106,6 +106,12 @@ interface Controller {
 const ui = messages.erpWorkOrderFlow.process.plan.workspace;
 const qtyNames = messages.erpWorkOrderFlow.list.columns;
 
+const oneLine = (text: string) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
+
 const ErpWorkOrderList = ({
   entries,
   selected,
@@ -148,7 +154,12 @@ const ErpWorkOrderList = ({
         ]
       : []),
     { key: 'itemCode', header: '품목 코드', width: '136px', render: (entry) => entry.itemCode },
-    { key: 'itemName', header: '품목명', width: '220px', render: (entry) => entry.itemName },
+    {
+      key: 'itemName',
+      header: '품목명',
+      width: '220px',
+      render: (entry) => oneLine(entry.itemName),
+    },
     ...(entries.some((entry) => entry.itemGroupCode)
       ? [
           {
@@ -170,7 +181,7 @@ const ErpWorkOrderList = ({
       key: 'receiptWarehouse',
       header: '생산품 입고 창고',
       width: '180px',
-      render: (entry) => receiptWarehouseLabel(entry.order),
+      render: (entry) => oneLine(receiptWarehouseLabel(entry.order)),
     },
     ...(entries.some((entry) => entry.order.dueDate)
       ? [
@@ -206,14 +217,13 @@ const ErpWorkOrderList = ({
           {layoutTools}
         </PaneListHead>
       )}
-      <BoardTable
+      <ListTable
         label="ERP W/O 목록"
         columns={side ? columns.slice(0, 1) : columns}
         rows={entries}
         getRowId={(entry) => entry.order.productionOrderNo}
-        widthKey={`omf-mes:work-planning:erp-wo-list-columns:v2:${side ? 'side' : 'stack'}`}
+        storageKey={`omf-mes:work-planning:erp-wo-list-columns:v2:${side ? 'side' : 'stack'}`}
         minWidth={side ? '10.5rem' : '72rem'}
-        className="erp-wo-order-table"
         pick={{
           columnKey: 'number',
           currentId: selected,
@@ -697,6 +707,74 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
     owner.editor.remove(originalKey(row.key));
   };
   const [addInitialOrder, setAddInitialOrder] = useState<string>();
+  const quantityColumns: Column<Controller>[] = [
+    {
+      key: 'number',
+      header: 'ERP W/O',
+      width: '168px',
+      render: (entry) => displayErpOrderNo(entry.order),
+    },
+    { key: 'itemCode', header: '품목 코드', width: '136px', render: (entry) => entry.itemCode },
+    {
+      key: 'itemName',
+      header: '품목명',
+      width: '240px',
+      render: (entry) => oneLine(entry.itemName),
+    },
+    {
+      key: 'orderQty',
+      header: 'ERP W/O 수량',
+      align: 'end',
+      width: '128px',
+      render: (entry) => `${formatQty(entry.order.orderQty)} ${entry.unit}`,
+    },
+    {
+      key: 'confirmedQty',
+      header: qtyNames.confirmedPlanQty,
+      align: 'end',
+      width: '128px',
+      render: (entry) => `${formatQty(confirmedOf(entry))} ${entry.unit}`,
+    },
+    {
+      key: 'draftQty',
+      header: qtyNames.draftPlanQty,
+      align: 'end',
+      width: '128px',
+      render: (entry) => `${formatQty(draftOf(entry))} ${entry.unit}`,
+    },
+    {
+      key: 'remainingQty',
+      header: '미계획 수량',
+      align: 'end',
+      width: '128px',
+      render: (entry) => `${formatQty(getRemaining(entry))} ${entry.unit}`,
+    },
+    {
+      key: 'requestedQty',
+      header: '이번 계획 수량',
+      align: 'end',
+      width: '144px',
+      render: (entry) => (
+        <input
+          className="erp-wo-batch-qty"
+          aria-label={`${displayErpOrderNo(entry.order)} 이번 계획 수량`}
+          type="number"
+          min="0"
+          max={entry.order.orderQty - confirmedOf(entry)}
+          value={
+            requested[entry.order.productionOrderNo] ?? entry.order.orderQty - confirmedOf(entry)
+          }
+          disabled={busy}
+          onChange={(event) =>
+            setRequested((current) => ({
+              ...current,
+              [entry.order.productionOrderNo]: event.target.value,
+            }))
+          }
+        />
+      ),
+    },
+  ];
   const openPlanAdd = (number?: string) => {
     setAddInitialOrder(number);
     setAddRequest((current) => current + 1);
@@ -953,63 +1031,13 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
           <details className="erp-wo-plan-quantity-settings">
             <summary>ERP W/O별 편성 수량 설정</summary>
             <section aria-label="선택 ERP W/O" className="pane erp-wo-multi-orders">
-              <AdjustableNativeTable
-                storageKey="omf-mes:work-planning:erp-wo-quantity-columns:v2"
-                className="erp-wo-master-table"
-                widths={[168, 136, 240, 128, 128, 128, 128, 144]}
-                labels={[
-                  'ERP W/O',
-                  '품목 코드',
-                  '품목명',
-                  'ERP W/O 수량',
-                  qtyNames.confirmedPlanQty,
-                  qtyNames.draftPlanQty,
-                  '미계획 수량',
-                  '이번 계획 수량',
-                ]}
-              >
-                <tbody>
-                  {entries.map((entry) => (
-                    <tr key={entry.order.productionOrderNo}>
-                      <td>{displayErpOrderNo(entry.order)}</td>
-                      <td>{entry.itemCode}</td>
-                      <td>{entry.itemName}</td>
-                      <td data-align="end">
-                        {formatQty(entry.order.orderQty)} {entry.unit}
-                      </td>
-                      <td data-align="end">
-                        {formatQty(confirmedOf(entry))} {entry.unit}
-                      </td>
-                      <td data-align="end">
-                        {formatQty(draftOf(entry))} {entry.unit}
-                      </td>
-                      <td data-align="end">
-                        {formatQty(getRemaining(entry))} {entry.unit}
-                      </td>
-                      <td data-align="end">
-                        <input
-                          className="erp-wo-batch-qty"
-                          aria-label={`${displayErpOrderNo(entry.order)} 이번 계획 수량`}
-                          type="number"
-                          min="0"
-                          max={entry.order.orderQty - confirmedOf(entry)}
-                          value={
-                            requested[entry.order.productionOrderNo] ??
-                            entry.order.orderQty - confirmedOf(entry)
-                          }
-                          disabled={busy}
-                          onChange={(event) =>
-                            setRequested((current) => ({
-                              ...current,
-                              [entry.order.productionOrderNo]: event.target.value,
-                            }))
-                          }
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </AdjustableNativeTable>
+              <ListTable
+                label="ERP W/O별 편성 수량"
+                storageKey="omf-mes:work-planning:erp-wo-quantity-columns:v3"
+                columns={quantityColumns}
+                rows={entries}
+                getRowId={(entry) => entry.order.productionOrderNo}
+              />
             </section>
           </details>
         )}

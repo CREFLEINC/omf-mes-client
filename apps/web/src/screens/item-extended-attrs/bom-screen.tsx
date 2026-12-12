@@ -16,10 +16,10 @@ import { type ReactNode, useEffect, useId, useMemo, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { BoardFrame } from '../../patterns/board-frame';
-import { BoardTable } from '../../patterns/board-table';
 import { pickBom, useBomTree, type BomTreeRow } from '../../patterns/bom-tree';
 import { BomTreeCell } from '../../patterns/bom-tree-cell';
 import { hasChangedFilters } from '../../patterns/filter-more';
+import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner, useMasterWrite } from '../../patterns/master';
 import {
   plantIdQuery,
@@ -450,10 +450,10 @@ const BomTreeTable = ({ bom, plantId, uoms, onEdit }: BomTreeTableProps) => {
   ];
 
   return (
-    <BoardTable
+    <ListTable
       label={t.component.paneTitle}
       className="bom-tree-table bom-tree-split"
-      widthKey="omf-mes:item-boms:columns:tree"
+      storageKey="omf-mes:item-boms:columns:tree"
       minWidth="59rem"
       columns={columns}
       rows={rows}
@@ -742,9 +742,9 @@ export const ItemBomScreen = () => {
     }
     return (
       <>
-        <BoardTable
+        <ListTable
           label={tb.panes.parents}
-          widthKey="omf-mes:item-boms:columns:parents:v2"
+          storageKey="omf-mes:item-boms:columns:parents:v2"
           minWidth="26rem"
           columns={parentColumns}
           rows={parentRows}

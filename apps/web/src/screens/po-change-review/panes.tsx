@@ -15,7 +15,9 @@ import { messages } from '@omf-mes/i18n';
 import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
+import { CutHint } from '../../patterns/cut-hint';
 import { InfoTip } from '../../patterns/info-tip';
+import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
 import { reasonError, REASON_MAX, type DecisionCode, type DecisionDraft } from './decision';
 import {
@@ -26,7 +28,6 @@ import {
   type ChangeNotification,
 } from './types';
 import { formatPlantDateTime } from '../../patterns/plant-time';
-import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 
 const t = messages.poChangeReview;
 
@@ -78,6 +79,7 @@ export const NotificationList = ({
       key: 'receivedAt',
       header: t.list.fields.receivedAt,
       align: 'center',
+      width: '152px',
       render: (row) =>
         row.lastChange === null
           ? messages.common.reference.unknown
@@ -86,27 +88,30 @@ export const NotificationList = ({
     {
       key: 'productionOrderNo',
       header: t.list.fields.productionOrderNo,
+      width: '160px',
       render: (row) => (
-        <button
-          type="button"
-          className={`link-cell ${ROW_PICK_CLASS}`}
-          aria-label={t.list.selectRow(row.productionOrderNo)}
-          aria-current={row.productionOrderId === selectedId ? 'true' : undefined}
-          onClick={() => onSelect(row.productionOrderId)}
-        >
+        <CutHint className="cut-hint-text" text={row.productionOrderNo}>
           {row.productionOrderNo}
-        </button>
+        </CutHint>
       ),
     },
     {
       key: 'changedFields',
       header: t.list.fields.changedFields,
-      render: (row) => changedFieldsText(row),
+      render: (row) => {
+        const text = changedFieldsText(row);
+        return (
+          <CutHint className="cut-hint-text" text={text}>
+            {text}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'acknowledged',
       header: t.list.fields.acknowledged,
       align: 'center',
+      width: '96px',
       render: (row) =>
         row.acknowledgedAt === null ? (
           <Chip status="warning">{t.list.unacknowledgedChip}</Chip>
@@ -127,19 +132,22 @@ export const NotificationList = ({
   }
 
   return (
-    <div className="row-pick-box" {...rowPickHandlers}>
-      <Table
-        className="po-change-review-table po-change-review-list"
-        caption={<span className="po-change-review-table-caption">{t.panes.list}</span>}
-        density="compact"
-        columns={columns}
-        rows={rows}
-        getRowId={(row) => String(row.productionOrderId)}
-        empty={
-          <EmptyState size="sm" live title={t.list.empty} description={t.list.emptyDescription} />
-        }
-      />
-    </div>
+    <ListTable
+      label={t.panes.list}
+      storageKey="omf-mes:po-change-review:columns:notifications"
+      columns={columns}
+      rows={rows}
+      getRowId={(row) => String(row.productionOrderId)}
+      pick={{
+        columnKey: 'productionOrderNo',
+        currentId: selectedId === null ? null : String(selectedId),
+        onPick: (row) => onSelect(row.productionOrderId),
+        label: (row) => t.list.selectRow(row.productionOrderNo),
+      }}
+      empty={
+        <EmptyState size="sm" live title={t.list.empty} description={t.list.emptyDescription} />
+      }
+    />
   );
 };
 

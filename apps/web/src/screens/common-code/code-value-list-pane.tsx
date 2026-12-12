@@ -6,14 +6,12 @@ import {
   EmptyState,
   Icon,
   SkeletonText,
-  Table,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
 import { UsageName } from '../../patterns/usage-chip';
 import { hasDuplicateDisplayOrder, sortForDisplay } from './code-value-order';
@@ -65,26 +63,27 @@ export const CodeValueListPane = ({
 }: CodeValueListPaneProps) => {
   const rows = sortForDisplay(codeValues);
 
-  const baseColumns: Column<CodeValue>[] = [
+  const columns: Column<CodeValue>[] = [
     {
       key: 'code',
       header: t.fields.code,
       width: '140px',
       render: (row) => (
-        <button
-          type="button"
-          className="users-roles-row-pick"
-          aria-current={row.codeValueId === selectedCodeValueId ? 'true' : undefined}
-          onClick={() => onSelect(row.codeValueId)}
-        >
+        <CutHint className="cut-hint-text" text={row.code}>
           {row.code}
-        </button>
+        </CutHint>
       ),
     },
     {
       key: 'codeName',
       header: t.fields.codeName,
-      render: (row) => <UsageName isActive={row.isActive}>{row.codeName}</UsageName>,
+      render: (row) => (
+        <UsageName isActive={row.isActive}>
+          <CutHint className="cut-hint-text" text={row.codeName}>
+            {row.codeName}
+          </CutHint>
+        </UsageName>
+      ),
     },
     {
       key: 'displayOrder',
@@ -137,9 +136,6 @@ export const CodeValueListPane = ({
       ),
     },
   ];
-  const ordered = useColumnOrder('omf-mes:common-code:columns:code-values:order', baseColumns);
-  const resizable = useColumnWidths('omf-mes:common-code:columns:code-values:v3', ordered);
-  const fit = useFitColumns(resizable.columns);
 
   const emptySlot = ((): ReactNode => {
     if (pageView.isBeyondLast) {
@@ -182,28 +178,20 @@ export const CodeValueListPane = ({
 
     return (
       <>
-        <div
-          ref={fit.ref}
-          className="users-roles-list inspection-queue-table"
-          style={resizable.style}
-          onClick={(event) => {
-            const target = event.target;
-            if (!(target instanceof Element)) return;
-            if (target.closest('button, a, input, select, textarea') !== null) return;
-            target
-              .closest('tbody tr')
-              ?.querySelector<HTMLButtonElement>('.users-roles-row-pick')
-              ?.click();
+        <ListTable
+          label={t.listTitle}
+          storageKey="omf-mes:common-code:columns:code-values:v3"
+          orderKey="omf-mes:common-code:columns:code-values:order"
+          scrollX={false}
+          columns={columns}
+          rows={rows}
+          getRowId={(row) => String(row.codeValueId)}
+          pick={{
+            currentId: selectedCodeValueId === null ? null : String(selectedCodeValueId),
+            onPick: (row) => onSelect(row.codeValueId),
           }}
-        >
-          <Table
-            density="compact"
-            columns={fit.columns}
-            rows={rows}
-            getRowId={(row) => String(row.codeValueId)}
-            empty={emptySlot}
-          />
-        </div>
+          empty={emptySlot}
+        />
         {pageMeta !== null && (
           <div role="group" aria-label={t.pageNavLabel}>
             <PageNav meta={pageMeta} buttonSize="md" onChangePage={onChangePage} />

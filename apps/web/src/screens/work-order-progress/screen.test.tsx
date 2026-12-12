@@ -2,6 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { headerText } from '../../test/header-text';
 import { listUrl, renderScreen, WORK_ORDER } from './screen-harness';
 
 const t = messages.workOrderProgress;
@@ -117,9 +118,7 @@ describe('WorkOrderProgressScreen', () => {
       it('품목명 · 공정 · 교대 · 양품 · 불량 · 계획 종료 열을 걷는다 — 그 값은 옆 상세 머리 표에 있다', async () => {
         renderScreen();
         await screen.findByText(/SYN-WO-0007/);
-        const headers = screen
-          .getAllByRole('columnheader')
-          .map((header) => header.textContent ?? '');
+        const headers = screen.getAllByRole('columnheader').map(headerText);
 
         for (const name of [
           t.list.columns.itemName,

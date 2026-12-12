@@ -10,11 +10,10 @@ import {
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { useColumnWidths } from '../column-resize';
+import { ListTable } from '../list-table';
 import { PaneListHead, type PaneCollapse } from '../po-board';
 import { ApiRequestError } from '../request';
 import { LIST_PAGE_SIZE } from './queries';
-import { SelectableTable } from '../selectable-table';
 import { SCAN_CAP, type ListEntry, type ListMode } from './lot-list-state';
 import { TraceText, lotStatusTone, shortDateTime } from './cells';
 import type { TraceDirection } from './types';
@@ -136,9 +135,6 @@ export const TraceLotList = ({
       ),
     },
   ];
-  const resizable = useColumnWidths(`omf-mes:trace-tree:list:${direction}:${mode}:v3`, columns, {
-    fitContent: true,
-  });
 
   const title =
     mode === 'SCAN'
@@ -178,26 +174,28 @@ export const TraceLotList = ({
         error
       ) : (
         <>
-          <div className="trace-tree-list-rows inspection-queue-table" style={resizable.style}>
-            <SelectableTable
-              className="trace-tree-list-table"
-              caption={<span className="visually-hidden">{t.list.caption}</span>}
-              columns={resizable.columns}
-              rows={[...entries]}
-              getRowId={(entry) => String(entry.row.lot.lotId)}
-              activeId={selectedLotId === null ? null : String(selectedLotId)}
-              rowLabel={(entry) => t.list.openRow(entry.row.lot.lotNo)}
-              onActivate={onSelect}
-              empty={
-                <EmptyState
-                  size="sm"
-                  icon={<Icon name="search_off" size={24} />}
-                  title={mode === 'CONDITION' ? t.list.emptyCondition : t.list.emptyRecent}
-                  description={mode === 'CONDITION' ? words.conditionEmptyHint : undefined}
-                />
-              }
-            />
-          </div>
+          <ListTable
+            label={t.list.caption}
+            storageKey={`omf-mes:trace-tree:list:${direction}:${mode}:v3`}
+            className="trace-tree-list-rows"
+            fitContent
+            columns={columns}
+            rows={[...entries]}
+            getRowId={(entry) => String(entry.row.lot.lotId)}
+            pick={{
+              currentId: selectedLotId === null ? null : String(selectedLotId),
+              onPick: onSelect,
+              label: (entry) => t.list.openRow(entry.row.lot.lotNo),
+            }}
+            empty={
+              <EmptyState
+                size="sm"
+                icon={<Icon name="search_off" size={24} />}
+                title={mode === 'CONDITION' ? t.list.emptyCondition : t.list.emptyRecent}
+                description={mode === 'CONDITION' ? words.conditionEmptyHint : undefined}
+              />
+            }
+          />
           {mode === 'CONDITION' && condition?.hasMore === true && (
             <div className="trace-tree-list-more">
               <Button

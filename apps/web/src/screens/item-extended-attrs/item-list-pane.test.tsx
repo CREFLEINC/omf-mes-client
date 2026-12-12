@@ -51,7 +51,9 @@ describe('ItemListPane — 목록', () => {
   it('품목코드 · 품목명 · 품목유형 · IQC 대상 네 열을 낸다', () => {
     renderPane();
 
-    const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent);
+    const headers = screen
+      .getAllByRole('columnheader')
+      .map((cell) => cell.textContent?.replace(/drag_indicator$/, ''));
     expect(headers).toEqual(['품목코드', '품목명', '품목유형', 'IQC 대상']);
   });
 

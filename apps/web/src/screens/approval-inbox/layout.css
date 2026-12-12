@@ -39,19 +39,6 @@
   margin-top: auto;
 }
 
-.approval-inbox-table tbody tr {
-  cursor: pointer;
-}
-
-.approval-inbox-table tbody tr:has([data-selected='true']) > td,
-.approval-inbox-table tbody tr:has([data-selected='true']):hover > td {
-  background: var(--semantic-info-container);
-}
-
-.approval-inbox-table tbody tr:has([data-selected='true']) > td:first-child {
-  box-shadow: inset 3px 0 0 var(--semantic-info);
-}
-
 .approval-inbox-decision-row {
   display: flex;
   flex-wrap: wrap;

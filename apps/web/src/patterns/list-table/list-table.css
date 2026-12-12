@@ -1,0 +1,110 @@
+.list-table {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.list-table > div {
+  overflow: visible;
+}
+
+.list-table table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: max(
+    var(--list-table-min, 0px) + var(--col-grow, 0px),
+    var(--col-fixed, 0px) + var(--list-table-flex, 0px),
+    var(--col-floor, 0px)
+  );
+}
+
+.list-table.fits-box table {
+  min-width: 0;
+}
+
+.list-table thead th,
+.list-table tbody td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-table-caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.list-table button.row-pick {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.list-table td[data-align='center'] > button.row-pick {
+  margin-inline: auto;
+}
+
+.list-table td[data-align='end'] > button.row-pick {
+  margin-inline-start: auto;
+}
+
+.list-table tbody tr:has(.row-pick:not(:disabled)) {
+  cursor: pointer;
+}
+
+.list-table tbody tr:has(.row-pick[aria-current='true']) > td,
+.list-table tbody tr:has(.row-pick[aria-current='true']):hover > td {
+  background: var(--semantic-info-container);
+}
+
+.list-table tbody tr:has(.row-pick[aria-current='true']) > td:first-child {
+  box-shadow: inset 3px 0 0 var(--semantic-info);
+}
+
+.list-table .col-head {
+  position: relative;
+  gap: 0;
+}
+
+.list-table .col-grip {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  transform: translateY(-50%);
+}
+
+.list-table thead th[aria-sort] > button {
+  position: static;
+  display: flex;
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+  padding-inline: 0 18px;
+}
+
+.list-table thead th[aria-sort] > button::before {
+  content: '';
+  flex: 0 1000000 18px;
+  min-width: 0;
+}
+
+.list-table thead th[aria-sort] > button > .col-head {
+  flex: 0 1 auto;
+}
+
+.list-table thead th[aria-sort] > button > svg {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+}
+
+.list-table thead th[aria-sort='descending'] > button > svg {
+  transform: translateY(-50%) rotate(180deg);
+}

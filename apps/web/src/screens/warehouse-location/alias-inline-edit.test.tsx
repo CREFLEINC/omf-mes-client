@@ -289,7 +289,7 @@ describe('별칭 칸 폭', () => {
     renderPane();
 
     const box = document.querySelector<HTMLElement>('.warehouse-location-location-table')!;
-    expect(box.style.getPropertyValue('--board-table-min')).toBe(LOCATION_TABLE_MIN_WIDTH);
+    expect(box.style.getPropertyValue('--list-table-min')).toBe(LOCATION_TABLE_MIN_WIDTH);
     const fixed = Array.from(box.querySelectorAll('col'))
       .map((col) => Number.parseFloat(col.style.width))
       .filter((width) => Number.isFinite(width))

@@ -4,6 +4,7 @@ import {
   AlertBanner,
   Breadcrumb,
   Button,
+  Checkbox,
   EmptyState,
   SkeletonText,
   type Column,
@@ -15,9 +16,9 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { formatShortDate } from '../../patterns/date-display';
 import { FitLine } from '../../patterns/fit-line';
 import { BulkResult, type BulkResultFilter } from '../../patterns/bulk-result';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { Select } from '../../patterns/select';
-import { SelectableTable } from '../../patterns/selectable-table';
 import { useSession } from '../../patterns/session';
 import { useMasterDataPlant, useOnMasterDataPlantChange } from '../../patterns/master-data-plant';
 import { usePlantOptions, type DataScope } from '../dashboard/lookups';
@@ -195,6 +196,7 @@ export const ProductionOrderScreen = ({
     {
       key: 'plannedStartDate',
       header: t.list.columns.plannedStartDate,
+      width: '136px',
       align: 'center',
       sortable: true,
       render: (row) =>
@@ -209,16 +211,18 @@ export const ProductionOrderScreen = ({
     {
       key: 'orderNo',
       header: t.list.columns.orderNo,
+      width: '144px',
       render: (row) => (
-        <div className="mes-order-number">
+        <span className="mes-order-number">
           <span className="nowrap-cell mono-cell">{displayErpOrderNo(row.fact)}</span>
           {row.fact.isMesInternal && <small className="field-note">MES 직접 등록</small>}
-        </div>
+        </span>
       ),
     },
     {
       key: 'itemCode',
       header: t.list.columns.itemCode,
+      width: '144px',
       render: (row) => <FitLine className="erp-wo-item-code" text={row.itemCode} />,
     },
     {
@@ -229,23 +233,27 @@ export const ProductionOrderScreen = ({
     {
       key: 'itemType',
       header: t.list.columns.itemType,
+      width: '80px',
       align: 'center',
       render: (row) => <span className="nowrap-cell">{row.itemType}</span>,
     },
     {
       key: 'uom',
       header: t.list.columns.uom,
+      width: '56px',
       render: (row) => <span className="nowrap-cell">{row.uom}</span>,
     },
     {
       key: 'orderQty',
       header: '생산 오더 수량',
+      width: '112px',
       align: 'end',
       render: (row) => <span className="nowrap-cell">{quantity(row.fact.orderQty)}</span>,
     },
     {
       key: 'planQty',
       header: t.list.columns.planQty,
+      width: '80px',
       align: 'end',
       render: (row) => {
         const parts = [row.fact.confirmedPlanQty, row.fact.draftPlanQty].filter(
@@ -261,6 +269,7 @@ export const ProductionOrderScreen = ({
     {
       key: 'remainingQty',
       header: t.list.columns.remainingQty,
+      width: '80px',
       align: 'end',
       render: (row) => (
         <span className="nowrap-cell">
@@ -271,6 +280,7 @@ export const ProductionOrderScreen = ({
     {
       key: 'dueDate',
       header: t.list.columns.dueDate,
+      width: '120px',
       align: 'center',
       render: (row) =>
         row.fact.dueDate ? (
@@ -284,6 +294,7 @@ export const ProductionOrderScreen = ({
     {
       key: 'pending',
       header: t.list.columns.pendingWorkOrders,
+      width: '96px',
       align: 'end',
       render: (row) =>
         row.fact.releasePendingWorkOrderCount === null || row.fact.liveWorkOrderCount === null ? (
@@ -300,13 +311,14 @@ export const ProductionOrderScreen = ({
     {
       key: 'status',
       header: t.list.columns.status,
+      width: '104px',
       align: 'center',
       render: (row) => <ProcessStateChip state={row.derived.state} />,
     },
     {
       key: 'open',
-      width: '2rem',
       header: <span className="visually-hidden">{t.list.columns.open}</span>,
+      width: '32px',
       align: 'end',
       render: () => (
         <span className="row-chevron" aria-hidden="true">
@@ -315,6 +327,35 @@ export const ProductionOrderScreen = ({
       ),
     },
   ];
+  const pageIds = rows.map((row) => String(row.fact.productionOrderId));
+  const allChecked = pageIds.length > 0 && pageIds.every((id) => checked.includes(id));
+  const checkColumn: Column<WorklistRow> = {
+    key: 'check',
+    header: (
+      <Checkbox
+        aria-label={t.list.checkAll}
+        checked={allChecked}
+        indeterminate={!allChecked && pageIds.some((id) => checked.includes(id))}
+        onChange={() => setChecked(allChecked ? [] : pageIds)}
+      />
+    ),
+    width: '48px',
+    align: 'center',
+    render: (row) => {
+      const id = String(row.fact.productionOrderId);
+      return (
+        <Checkbox
+          aria-label={t.list.checkRow(displayErpOrderNo(row.fact))}
+          checked={checked.includes(id)}
+          onChange={() =>
+            setChecked(
+              checked.includes(id) ? checked.filter((other) => other !== id) : [...checked, id],
+            )
+          }
+        />
+      );
+    },
+  };
 
   return (
     <>
@@ -462,10 +503,10 @@ export const ProductionOrderScreen = ({
           </div>
         ) : (
           <>
-            <SelectableTable
+            <ListTable
+              label={t.list.caption}
+              storageKey="omf-mes:production-order:columns:worklist"
               className="erp-wo-table"
-              stickyLastColumn
-              caption={<span className="visually-hidden">{t.list.caption}</span>}
               columns={columns.filter((column) =>
                 hasPlanQuantities
                   ? !['dueDate', 'pending'].includes(column.key)
@@ -473,6 +514,17 @@ export const ProductionOrderScreen = ({
               )}
               rows={rows}
               getRowId={(row) => String(row.fact.productionOrderId)}
+              pick={{
+                currentId: null,
+                onPick: (row) => {
+                  rememberWorklistSearch(searchParams);
+                  void navigate(processPath(row.fact.productionOrderNo));
+                },
+                columnKey: 'orderNo',
+                label: (row) => t.list.openRow(displayErpOrderNo(row.fact)),
+                role: 'link',
+              }}
+              lead={multiSelect ? { column: checkColumn } : undefined}
               sort={{
                 key: 'plannedStartDate',
                 direction: filters.order === 'newest' ? 'descending' : 'ascending',
@@ -484,19 +536,6 @@ export const ProductionOrderScreen = ({
                   page: 1,
                 })
               }
-              rowLabel={(row) => t.list.openRow(displayErpOrderNo(row.fact))}
-              rowRole="link"
-              onActivate={(row) => {
-                rememberWorklistSearch(searchParams);
-                void navigate(processPath(row.fact.productionOrderNo));
-              }}
-              {...(multiSelect
-                ? {
-                    checkLabel: (row: WorklistRow) => t.list.checkRow(displayErpOrderNo(row.fact)),
-                    checkedIds: checked,
-                    onCheckedChange: setChecked,
-                  }
-                : {})}
               empty={
                 hasSearchConditions(filters) ? (
                   <EmptyState

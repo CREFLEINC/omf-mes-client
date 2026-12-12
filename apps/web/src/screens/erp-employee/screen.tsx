@@ -12,16 +12,18 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
+import { CutHint } from '../../patterns/cut-hint';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import {
   FIT_PLACEHOLDER_CLASS,
   useFitPlaceholderWidth,
 } from '../../patterns/fit-placeholder-width';
-import { OneLine, useFitToViewport } from '../../patterns/po-board';
+import { ListTable } from '../../patterns/list-table';
+import { useFitToViewport } from '../../patterns/po-board';
 import { PAGE_SIZES, PageNav, type PageSize } from '../../patterns/page-nav';
 import { Select } from '../../patterns/select';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
-import { ErpFilterActions, ErpListTable } from '../erp-item/erp-data-parts';
+import { ErpFilterActions } from '../erp-item/erp-data-parts';
 import {
   type SelectOption,
   useDepartmentOptions,
@@ -37,6 +39,12 @@ const orEmpty = (value: string | number | null | undefined): string =>
   value === null || value === undefined || value === '' ? t.values.empty : String(value);
 
 const activeLabel = (isActive: boolean): string => (isActive ? t.values.active : t.values.inactive);
+
+const CutText = ({ text }: { text: string }) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 const ActiveChip = ({ isActive }: { isActive: boolean }) => (
   <Chip variant="status" size="sm" status={isActive ? 'success' : 'idle'}>
@@ -208,12 +216,17 @@ export const ErpEmployeeScreen = () => {
   };
 
   const columns: Column<Worker>[] = [
-    { key: 'workerNo', header: t.table.workerNo, width: '120px' },
+    {
+      key: 'workerNo',
+      header: t.table.workerNo,
+      width: '120px',
+      render: (row) => <CutText text={row.workerNo} />,
+    },
     {
       key: 'workerName',
       header: t.table.workerName,
       width: '160px',
-      render: (row) => <OneLine text={row.workerName} />,
+      render: (row) => <CutText text={row.workerName} />,
     },
     { key: 'businessUnitId', header: t.table.businessUnitId, width: '72px' },
     { key: 'plantId', header: t.table.plantId, width: '72px' },
@@ -290,10 +303,10 @@ export const ErpEmployeeScreen = () => {
             </div>
           ) : (
             <>
-              <ErpListTable
+              <ListTable
                 label={t.panes.list}
                 storageKey="omf-mes:erp-employee:columns:workers"
-                className="erp-data-list-static"
+                scrollX={false}
                 columns={columns}
                 rows={rows}
                 getRowId={(row) => String(row.workerId)}

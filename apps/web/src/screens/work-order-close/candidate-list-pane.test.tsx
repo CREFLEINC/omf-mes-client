@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { headerText } from '../../test/header-text';
 import type { WorkOrderPageView } from '../work-order/pagination';
 import {
   WorkOrderCloseCandidateListPane,
@@ -75,7 +76,7 @@ describe('WorkOrderCloseCandidateListPane', () => {
     expect(
       within(screen.getByRole('table', { name: t.pane }))
         .getAllByRole('columnheader')
-        .map((header) => header.textContent ?? ''),
+        .map(headerText),
     ).toEqual(['계획 시작', '품목코드', '품목명', '상태', '지시 수량', '양품', '달성률', '판정']);
     expect(bodyRows()[0]).not.toHaveTextContent('SYN-WO-BRAVO');
     expect(

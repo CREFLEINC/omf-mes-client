@@ -7,7 +7,6 @@ import {
   Icon,
   SearchInput,
   Skeleton,
-  Table,
   useToast,
   type Column,
 } from '@crefle/web-ui';
@@ -15,15 +14,14 @@ import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
 import { DialogWidthGrip } from '../../patterns/dialog-width-grip';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import {
   FIT_PLACEHOLDER_CLASS,
   useFitPlaceholderWidth,
 } from '../../patterns/fit-placeholder-width';
+import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { useMasterDataPlant } from '../../patterns/master-data-plant';
 import { PageNav } from '../../patterns/page-nav';
@@ -372,7 +370,7 @@ export const TerminalProcessMapScreen = () => {
     selectTerminal(terminalId === selectedId ? null : terminalId);
   };
 
-  const baseColumns: Column<TerminalView>[] = [
+  const columns: Column<TerminalView>[] = [
     {
       key: 'type',
       align: 'center',
@@ -390,16 +388,9 @@ export const TerminalProcessMapScreen = () => {
       header: t.list.code,
       width: '152px',
       render: (row) => (
-        <button
-          type="button"
-          className="users-roles-row-pick"
-          aria-current={row.terminalId === selectedId ? 'true' : undefined}
-          onClick={() => {
-            pickTerminal(row.terminalId);
-          }}
-        >
+        <CutHint className="cut-hint-text" text={row.terminalCode}>
           {row.terminalCode}
-        </button>
+        </CutHint>
       ),
     },
     {
@@ -424,18 +415,29 @@ export const TerminalProcessMapScreen = () => {
       key: 'equipment',
       header: t.list.equipment,
       width: '216px',
-      render: (row) => row.equipmentLabel ?? t.list.notAvailable,
+      render: (row) => {
+        const label = row.equipmentLabel ?? t.list.notAvailable;
+        return (
+          <CutHint className="cut-hint-text" text={label}>
+            {label}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'warehouse',
       header: t.list.warehouse,
       width: '260px',
-      render: (row) => row.warehouseName ?? t.list.notAvailable,
+      render: (row) => {
+        const name = row.warehouseName ?? t.list.notAvailable;
+        return (
+          <CutHint className="cut-hint-text" text={name}>
+            {name}
+          </CutHint>
+        );
+      },
     },
   ];
-  const ordered = useColumnOrder('omf-mes:terminal-process-map:columns:order:v2', baseColumns);
-  const resizable = useColumnWidths('omf-mes:terminal-process-map:columns:v4', ordered);
-  const fit = useFitColumns(resizable.columns);
 
   const serverRowErrors = splitRowErrors(replace.error, sentProcessIds.current);
   const rowErrors = new Map(
@@ -458,28 +460,22 @@ export const TerminalProcessMapScreen = () => {
     if (terminals.isPending) return <Skeleton variant="rect" height="12rem" />;
 
     return (
-      <div
-        ref={fit.ref}
-        className="users-roles-list inspection-queue-table terminal-map-list"
-        style={resizable.style}
-        onClick={(event) => {
-          const target = event.target;
-          if (!(target instanceof Element)) return;
-          if (target.closest('button, a, input, select, textarea') !== null) return;
-          target
-            .closest('tbody tr')
-            ?.querySelector<HTMLButtonElement>('.users-roles-row-pick')
-            ?.click();
+      <ListTable
+        label={t.panes.list}
+        storageKey="omf-mes:terminal-process-map:columns:v4"
+        scrollX={false}
+        orderKey="omf-mes:terminal-process-map:columns:order:v2"
+        className="terminal-map-list"
+        columns={columns}
+        rows={rows}
+        getRowId={(row) => String(row.terminalId)}
+        pick={{
+          columnKey: 'code',
+          currentId: selectedId === null ? null : String(selectedId),
+          onPick: (row) => pickTerminal(row.terminalId),
         }}
-      >
-        <Table
-          density="compact"
-          columns={fit.columns}
-          rows={rows}
-          getRowId={(row) => String(row.terminalId)}
-          empty={<EmptyState size="sm" live title={t.list.emptyTitle} description={t.list.empty} />}
-        />
-      </div>
+        empty={<EmptyState size="sm" live title={t.list.emptyTitle} description={t.list.empty} />}
+      />
     );
   };
 

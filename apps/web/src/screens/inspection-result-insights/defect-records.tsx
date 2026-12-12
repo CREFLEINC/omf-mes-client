@@ -2,8 +2,9 @@ import { AlertBanner, Button, type Column, EmptyState, SkeletonText } from '@cre
 import { messages } from '@omf-mes/i18n';
 import { Link } from 'react-router';
 
+import { CutHint } from '../../patterns/cut-hint';
 import { DetailHead } from '../../patterns/detail-head';
-import { ManagedTable } from '../../patterns/managed-table';
+import { ListTable } from '../../patterns/list-table';
 import { formatPlantShortDateTime } from '../../patterns/plant-time';
 import type { DistributionRow } from './distribution-rows';
 import type { InspectionInsightFilters } from './filters';
@@ -20,6 +21,11 @@ const groupNames = messages.inspectionResultInsights.tabs.groups;
 const EMPTY = '—';
 const number = (value: number): string => new Intl.NumberFormat('ko-KR').format(value);
 const SOURCES = new Map<string, string>(Object.entries(t.sources));
+const oneLine = (text: string) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 interface DefectRecordsDetailProps {
   row: DistributionRow;
@@ -65,16 +71,14 @@ export const DefectRecordsDetail = ({
     {
       key: 'itemCode',
       header: t.records.columns.itemCode,
-      align: 'start',
       width: '130px',
-      render: (record) => record.itemCode ?? EMPTY,
+      render: (record) => oneLine(record.itemCode ?? EMPTY),
     },
     {
       key: 'lotNo',
       header: t.records.columns.lotNo,
-      align: 'start',
       width: '170px',
-      render: (record) => record.lotNo ?? EMPTY,
+      render: (record) => oneLine(record.lotNo ?? EMPTY),
     },
     {
       key: 'defectQty',
@@ -89,9 +93,8 @@ export const DefectRecordsDetail = ({
     {
       key: 'occurrenceProcessId',
       header: t.records.columns.occurrenceProcess,
-      align: 'start',
       width: '120px',
-      render: (record) => record.occurrenceProcessName ?? EMPTY,
+      render: (record) => oneLine(record.occurrenceProcessName ?? EMPTY),
     },
     {
       key: 'inspectionResultId',
@@ -163,10 +166,10 @@ export const DefectRecordsDetail = ({
       )}
       {!records.isError && records.data !== undefined && (
         <>
-          <ManagedTable
+          <ListTable
+            label={t.records.caption}
             storageKey="omf-mes:inspection-results:columns:defect-records"
-            className="inspection-results-table"
-            caption={t.records.caption}
+            scrollX={false}
             columns={columns}
             rows={[...items]}
             getRowId={(record) => String(record.defectRecordId)}
