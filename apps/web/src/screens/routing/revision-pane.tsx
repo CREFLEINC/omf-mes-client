@@ -1,10 +1,9 @@
-import { Button, Chip, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
+import { Button, Chip, type Column, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useId } from 'react';
 
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { PaneEmptyIcon } from '../../patterns/pane-empty-icon';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { Select } from '../../patterns/select';
@@ -95,19 +94,17 @@ export const RevisionPane = ({
       key: 'routingVersion',
       header: t.fields.revision,
       width: '96px',
+      render: (row) => t.values.revision(row.routingVersion),
+    },
+    {
+      key: 'routingCode',
+      header: t.fields.routingCode,
       render: (row) => (
-        <button
-          type="button"
-          className="inspection-standard-plan-open routing-revision-open"
-          aria-label={t.actions.viewDetailLabel(t.values.revision(row.routingVersion))}
-          aria-current={row.routingId === selectedRoutingId ? 'true' : undefined}
-          onClick={() => onViewDetail(row)}
-        >
-          {t.values.revision(row.routingVersion)}
-        </button>
+        <CutHint className="cut-hint-text" text={row.routingCode}>
+          {row.routingCode}
+        </CutHint>
       ),
     },
-    { key: 'routingCode', header: t.fields.routingCode },
     {
       key: 'statusCode',
       header: t.fields.status,
@@ -131,12 +128,6 @@ export const RevisionPane = ({
       render: (row) => formatPlantDateTime(row.confirmedAt) ?? t.values.empty,
     },
   ];
-
-  const ordered = useColumnOrder('omf-mes:routing:revision-columns:order', columns);
-  const resizable = useColumnWidths('omf-mes:routing:revision-columns', ordered, {
-    fitContent: true,
-  });
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
 
   const listSlot = (): ReactNode => {
     if (!isItemSelected) {
@@ -168,26 +159,19 @@ export const RevisionPane = ({
     }
 
     return (
-      <div
-        ref={fit.ref}
-        className="inspection-queue-table inspection-standard-plan-rows inspection-standard-table-box wide-table routing-revision-rows"
-        style={resizable.style}
-        onClick={(event) => {
-          const target = event.target as Element;
-          if (target.closest('button, a, input, select, textarea') !== null) return;
-          target
-            .closest('tbody tr')
-            ?.querySelector<HTMLButtonElement>('.routing-revision-open')
-            ?.click();
+      <ListTable
+        label={t.panes.revision}
+        storageKey="omf-mes:routing:revision-columns"
+        fitContent
+        columns={columns}
+        rows={revisions}
+        getRowId={(row) => String(row.routingId)}
+        pick={{
+          currentId: selectedRoutingId === null ? null : String(selectedRoutingId),
+          label: (row) => t.actions.viewDetailLabel(t.values.revision(row.routingVersion)),
+          onPick: onViewDetail,
         }}
-      >
-        <Table
-          density="compact"
-          columns={fit.columns}
-          rows={revisions}
-          getRowId={(row) => String(row.routingId)}
-        />
-      </div>
+      />
     );
   };
 

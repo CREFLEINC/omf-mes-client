@@ -7,7 +7,6 @@ import {
   EmptyState,
   Icon,
   SkeletonText,
-  Table,
   TextField,
   useToast,
 } from '@crefle/web-ui';
@@ -17,10 +16,9 @@ import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'rea
 import { useSearchParams } from 'react-router';
 
 import { useApiClient } from '../../patterns/api-context';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
 import { hasChangedFilters } from '../../patterns/filter-more';
+import { ListTable } from '../../patterns/list-table';
 import {
   SaveErrorBanner,
   codeLockMessage,
@@ -284,22 +282,37 @@ export const ProcessMasterPane = () => {
     {
       key: 'processCode',
       header: t.fields.processCode,
+      width: '136px',
       render: (process) => (
-        <span className="routing-process-open" title={process.processCode}>
+        <CutHint className="cut-hint-text" text={process.processCode}>
           {process.processCode}
-        </span>
+        </CutHint>
       ),
     },
-    { key: 'processName', header: t.fields.processName },
+    {
+      key: 'processName',
+      header: t.fields.processName,
+      render: (process) => (
+        <CutHint className="cut-hint-text" text={process.processName}>
+          {process.processName}
+        </CutHint>
+      ),
+    },
     {
       key: 'nameVi',
       header: t.fields.processNameVi,
-      render: (process) => <span lang="vi">{process.nameVi ?? ''}</span>,
+      width: '180px',
+      render: (process) => (
+        <CutHint className="cut-hint-text" text={process.nameVi ?? ''}>
+          <span lang="vi">{process.nameVi ?? ''}</span>
+        </CutHint>
+      ),
     },
     {
       key: 'processTypeCode',
       header: t.fields.processType,
       align: 'center',
+      width: '104px',
       render: (process) =>
         typeOptions.data?.find((option) => option.value === process.processTypeCode)?.label ??
         process.processTypeCode,
@@ -308,6 +321,7 @@ export const ProcessMasterPane = () => {
       key: 'isActive',
       header: t.fields.isActive,
       align: 'center',
+      width: '96px',
       render: (process) => (
         <Chip variant="status" size="sm" status={process.isActive ? 'success' : 'idle'}>
           {process.isActive ? t.values.active : t.values.inactive}
@@ -586,12 +600,6 @@ const ProcessListPane = ({
   onChangePageSize,
   head,
 }: ProcessListPaneProps) => {
-  const ordered = useColumnOrder('omf-mes:routing:process-columns:order', columns);
-  const resizable = useColumnWidths('omf-mes:routing:process-columns', ordered, {
-    fitContent: true,
-  });
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
-
   let listSlot: ReactNode;
   if (loadError !== null && loadError !== undefined) listSlot = loadError;
   else if (isLoading) {
@@ -618,18 +626,15 @@ const ProcessListPane = ({
     );
   } else {
     listSlot = (
-      <div
-        ref={fit.ref}
-        className="inspection-queue-table inspection-standard-plan-rows inspection-standard-table-box wide-table routing-process-rows"
-        style={resizable.style}
-      >
-        <Table
-          density="compact"
-          columns={fit.columns}
-          rows={processes}
-          getRowId={(process) => String(process.processId)}
-        />
-      </div>
+      <ListTable
+        label={t.panes.processList}
+        storageKey="omf-mes:routing:process-columns"
+        className="routing-process-list"
+        fitContent
+        columns={columns}
+        rows={processes}
+        getRowId={(process) => String(process.processId)}
+      />
     );
   }
 

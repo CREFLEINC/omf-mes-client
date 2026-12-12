@@ -42,7 +42,7 @@ describe('배포 대상 상세', () => {
         />,
       );
       expect(scroll).not.toHaveBeenCalled();
-      await user.click(screen.getByRole('row', { name: 'WO-2 배포 상세' }));
+      await user.click(screen.getByRole('button', { name: 'WO-2 배포 상세' }));
       expect(scroll).toHaveBeenCalledWith({ block: 'start', inline: 'nearest', behavior: 'auto' });
       expect(scroll.mock.instances[0]).toBe(
         screen.getByRole('region', { name: '선택 작업지시 배포 상세' }),
@@ -89,7 +89,7 @@ describe('배포 대상 상세', () => {
     const detail = screen.getByRole('region', { name: '선택 작업지시 배포 상세' });
     expect(within(detail).getByText('선택 자재 1')).toBeVisible();
     expect(within(detail).queryByText('선택 자재 2')).toBeNull();
-    await user.click(screen.getByRole('row', { name: 'WO-2 배포 상세' }));
+    await user.click(screen.getByRole('button', { name: 'WO-2 배포 상세' }));
     expect(within(detail).getByText('선택 자재 2')).toBeVisible();
     expect(within(detail).queryByText('선택 자재 1')).toBeNull();
     expect(within(detail).getByRole('heading', { name: 'WO-2' })).toBeVisible();
@@ -124,13 +124,13 @@ describe('배포 대상 상세', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByRole('combobox')).toBeNull();
     expect(screen.getByText(t.effects.lotsValue(6))).toBeVisible();
-    await user.click(screen.getByRole('row', { name: 'WO-2 배포 상세' }));
-    expect(screen.getByRole('row', { name: 'WO-2 배포 상세' })).toHaveAttribute(
-      'aria-selected',
+    await user.click(screen.getByRole('button', { name: 'WO-2 배포 상세' }));
+    expect(screen.getByRole('button', { name: 'WO-2 배포 상세' })).toHaveAttribute(
+      'aria-current',
       'true',
     );
     expect(screen.getByText(t.effects.lotsValue(6))).toBeVisible();
-    await user.click(screen.getByRole('row', { name: 'WO-1 배포 상세' }));
+    await user.click(screen.getByRole('button', { name: 'WO-1 배포 상세' }));
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 
@@ -166,8 +166,8 @@ describe('배포 대상 상세', () => {
       />,
     );
     expect(screen.getByText(t.needsCheck(1))).toBeVisible();
-    const first = screen.getByRole('row', { name: 'WO-1 배포 상세' });
-    const second = screen.getByRole('row', { name: 'WO-2 배포 상세' });
+    const first = screen.getByRole('button', { name: 'WO-1 배포 상세' }).closest('tr')!;
+    const second = screen.getByRole('button', { name: 'WO-2 배포 상세' }).closest('tr')!;
     expect(
       within(first).getByRole('img', { name: `${c.columns.material} ${c.warn}` }),
     ).toBeVisible();
@@ -210,7 +210,7 @@ describe('배포 대상 상세', () => {
         materialCheckOf={() => ({ state: 'none', summary: [c.materialNone] })}
       />,
     );
-    const first = screen.getByRole('row', { name: 'WO-1 배포 상세' });
+    const first = screen.getByRole('button', { name: 'WO-1 배포 상세' }).closest('tr')!;
     expect(
       within(first).getByRole('img', { name: `${c.columns.material} ${c.none}` }),
     ).toBeVisible();
@@ -232,7 +232,7 @@ describe('배포 대상 상세', () => {
       planDateOf: (planId: number) => (planId === 1 ? '2000-01-01' : null),
     };
     const { unmount } = renderWithProviders(<ReleaseStep {...props} />);
-    const first = screen.getByRole('row', { name: 'WO-1 배포 상세' });
+    const first = screen.getByRole('button', { name: 'WO-1 배포 상세' }).closest('tr')!;
     expect(within(first).getByRole('img', { name: `${c.columns.plan} ${c.warn}` })).toBeVisible();
     expect(screen.getByText(c.planPast)).toBeVisible();
     expect(screen.getByText(t.needsCheck(1))).toBeVisible();

@@ -185,7 +185,9 @@ const processListRequests = <T extends { method: string; url: URL }>(recorded: T
   );
 
 const findRowButton = async (code: string, name: string): Promise<HTMLElement> => {
-  const row = (await screen.findByText(code, { selector: '.routing-process-open' })).closest('tr');
+  const row = (
+    await screen.findByText(code, { selector: '.routing-process-list .cut-hint-text' })
+  ).closest('tr');
   if (row === null) throw new Error(`${code} 줄이 없습니다.`);
   return within(row).getByRole('button', { name });
 };

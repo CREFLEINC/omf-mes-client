@@ -11,18 +11,6 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.inspection-standard-plan-rows.routing-process-rows tbody tr {
-  cursor: default;
-}
-
-.routing-process-rows .routing-process-open {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .routing-dependency-rows table {
   table-layout: fixed;
   width: 100%;
@@ -32,6 +20,6 @@
   width: 4.5rem;
 }
 
-.inspection-standard-list-pane > .routing-item-list {
+.inspection-standard-list-pane > :is(.routing-item-list, .routing-process-list) {
   flex: 1 1 auto;
 }
