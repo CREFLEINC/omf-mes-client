@@ -28,7 +28,7 @@ export const shellHome = {
     equipmentInspection: '설비 점검 항목 기록',
     equipmentFailure: '고장 증상과 사진 보고',
     productReceipt: '완성 제품을 창고에 입고 · 적치',
-    productPicking: '출하 지시대로 제품 꺼내기',
+    productPicking: '출하 요청서대로 제품 꺼내기',
     productLotSplitConfirm: 'POP 에서 나눈 두 라벨 스캔해 확인',
   },
   settings: {

@@ -9,7 +9,7 @@ export const shipmentConfirm = {
   },
   filter: {
     period: '완료(출하)일',
-    q: '출하번호, 지시서, 고객',
+    q: '출하번호, 요청서, 고객',
     qPlaceholder: '검색어 입력',
     erp: 'ERP 송신',
     all: '전체',
@@ -44,7 +44,7 @@ export const shipmentConfirm = {
     fields: {
       shipmentNo: '출하번호',
       shippedAt: '완료(출하) 시각',
-      customerRequest: '고객과 지시서',
+      customerRequest: '고객과 요청서',
       warehouse: '창고',
       completedBy: '완료 단말과 작업자',
       erp: 'ERP 송신',
@@ -67,7 +67,7 @@ export const shipmentConfirm = {
     loading: '출하 상세 불러오는 중',
     loadFailed: '출하 상세를 불러오지 못했습니다',
     fields: {
-      shipmentRequest: '출하 지시서',
+      shipmentRequest: '출하 요청서',
       salesOrder: '수주',
       customer: '고객',
       shipTo: '납품처',
@@ -183,7 +183,7 @@ export const shipmentConfirm = {
       documents: '출고 전표가 취소되고, ERP 송신 대기가 지워집니다.',
       salesOrder: '수주의 출하 수량이 그만큼 줄어듭니다.',
       request: (shipmentRequestNo: string): string =>
-        `지시서 ${shipmentRequestNo} 은(는) 「출하 완료 전」으로 돌아갑니다. 피킹과 OQC 기록은 남고, 피킹 LOT 은 다시 예약됩니다(다시 잡지 못한 LOT 은 풀린 채로 표시).`,
+        `요청서 ${shipmentRequestNo} 은(는) 「출하 완료 전」으로 돌아갑니다. 피킹과 OQC 기록은 남고, 피킹 LOT 은 다시 예약됩니다(다시 잡지 못한 LOT 은 풀린 채로 표시).`,
     },
     reasonLabel: '취소 사유',
     reasonPlaceholder: '취소 사유를 입력하세요',

@@ -71,7 +71,7 @@ export const usePickingOrder = (
     refetchOnMount: 'always',
     queryFn: async () => {
       if (pickingOrderId === null) {
-        throw new Error('지시를 고르기 전에는 라인을 조회하지 않습니다.');
+        throw new Error('요청을 고르기 전에는 라인을 조회하지 않습니다.');
       }
 
       const data = await runRequest(() =>
@@ -95,7 +95,7 @@ export const useIssueRequest = (
     enabled: materialIssueRequestId !== null,
     queryFn: async () => {
       if (materialIssueRequestId === null) {
-        throw new Error('지시를 고르기 전에는 출고 요청을 조회하지 않습니다.');
+        throw new Error('요청을 고르기 전에는 출고 요청을 조회하지 않습니다.');
       }
 
       const data = await runRequest(() =>

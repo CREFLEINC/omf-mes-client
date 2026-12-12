@@ -205,7 +205,7 @@ describe('창고 보충 지시 결과(004)', () => {
     expect(movedNoteOf(base, { movedQty: 20 }, 'KG')).toBe(
       '적치 대기에 남은 20 KG 만 옮겼습니다(나머지는 먼저 출고됨)',
     );
-    expect(movedNoteOf(base, { movedQty: 0 }, 'KG')).toBe('옮길 재고가 없어 지시를 닫았습니다');
+    expect(movedNoteOf(base, { movedQty: 0 }, 'KG')).toBe('옮길 재고가 없어 요청을 닫았습니다');
     expect(movedNoteOf(base, { movedQty: 30 }, 'KG')).toBeNull();
     expect(movedNoteOf(base, undefined, 'KG')).toBeNull();
   });

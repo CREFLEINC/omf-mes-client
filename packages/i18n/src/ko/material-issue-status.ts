@@ -164,7 +164,7 @@ export const materialIssueStatus = {
       CLOSED: '미출고분 닫음',
       PLANNED_OVERRIDE: '예정분 가져감',
     },
-    revertedDetail: '피킹 지시 닫음',
+    revertedDetail: '피킹 요청 닫음',
     overrideDetail: (reason: string): string => `다른 W/O 의 출고 예정분, 사유 ${reason}`,
     overrideDetailNoReason: '다른 W/O 의 출고 예정분',
     shortageDetail: (before: string, after: string): string => `부족 ${before} → ${after}`,
@@ -183,9 +183,9 @@ export const materialIssueStatus = {
     field: '새 출고 작업일',
     pickFirst: '날짜를 선택해 주세요.',
     releaseNow:
-      '오늘이나 지난 날짜라 저장하면 바로 배포됩니다. 창고 담당자에게 피킹 지시와 알림이 갑니다.',
+      '오늘이나 지난 날짜라 저장하면 바로 배포됩니다. 창고 담당자에게 피킹 요청과 알림이 갑니다.',
     backToWaiting: (date: string): string =>
-      `${date} 로 미루면 「대기」 상태로 돌아갑니다. 창고에 보낸 피킹 지시도 취소되어 창고 작업 목록에서 사라집니다.`,
+      `${date} 로 미루면 「대기」 상태로 돌아갑니다. 창고에 보낸 피킹 요청도 취소되어 창고 작업 목록에서 사라집니다.`,
     scheduled: (date: string): string => `${date} 0시에 자동으로 배포됩니다.`,
     cancel: '취소',
     submit: '변경',
@@ -201,7 +201,7 @@ export const materialIssueStatus = {
   cancelDialog: {
     title: (requestNo: string): string => `${requestNo} 요청을 취소할까요?`,
     released:
-      '이미 배포된 요청입니다. 취소하면 창고에 보낸 피킹 지시도 함께 취소되고, 잡아 둔 출고 예정 수량이 풀립니다. 취소한 요청은 되돌릴 수 없습니다.',
+      '이미 배포된 요청입니다. 취소하면 창고에 보낸 피킹 요청도 함께 취소되고, 잡아 둔 출고 예정 수량이 풀립니다. 취소한 요청은 되돌릴 수 없습니다.',
     waiting: '취소하면 잡아 둔 출고 예정 수량이 풀립니다. 취소한 요청은 되돌릴 수 없습니다.',
     reason: '취소 사유',
     reasonPlaceholder: '예: 계획 변경',
@@ -220,7 +220,7 @@ export const materialIssueStatus = {
       name === null ? when : `${when} ${name}`,
     onTitle: (plant: string): string => `${plant} 0시 자동 배포 켜기`,
     onLead:
-      '켜면 매일 0시에 출고 작업일이 된 「대기」 요청을 배포하고 창고에 피킹 지시를 보냅니다.',
+      '켜면 매일 0시에 출고 작업일이 된 「대기」 요청을 배포하고 창고에 피킹 요청을 보냅니다.',
     overdue: (count: number): string =>
       `출고 작업일이 오늘이거나 지난 「대기」 요청이 ${String(count)}건 있습니다.`,
     noOverdue: '지금 배포할 「대기」 요청은 없습니다.',

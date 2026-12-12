@@ -128,8 +128,7 @@ export const oqcInspection = {
     blockedByConfirmed: '이미 확정된 회차입니다. 재검사로 새 회차를 쌓으세요.',
     blockedByDraftElsewhere: '다른 곳에서 작성 중인 회차입니다. 재검사로 새 회차를 쌓으세요.',
     blockedByTotals: '수량 합계가 검사 수량과 일치해야 합니다.',
-    blockedByJudgmentOptions:
-      '등록된 판정 값이 없어 저장할 수 없습니다. 담당자에게 문의하세요.',
+    blockedByJudgmentOptions: '등록된 판정 값이 없어 저장할 수 없습니다. 담당자에게 문의하세요.',
     blockedByJudgment: '최종 판정을 선택해주세요.',
     judgmentChange: {
       basis: (acceptanceNumber: number): string =>
@@ -283,7 +282,7 @@ export const oqcInspection = {
       SKIPPED: '생략(통과)',
     },
     facts: {
-      shipmentRequest: '출하 지시서',
+      shipmentRequest: '출하 요청서',
       customer: '고객',
       shipTo: '납품처',
       itemCode: '품목코드',

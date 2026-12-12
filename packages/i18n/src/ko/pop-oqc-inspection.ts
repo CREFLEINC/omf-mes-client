@@ -163,13 +163,13 @@ export const popOqcInspection = {
         `PDA 교체 ${at}${worker === '' ? '' : ` ${worker}`}`,
         ...(nonconformanceNo === null ? [] : [`부적합 ${nonconformanceNo}`]),
       ].join(' · '), // ui-check-ignore: C-13 시안 P0406 교체로 빠진 LOT 줄
-    target: '지시량',
+    target: '요청량',
     picked: '피킹량',
     over: '초과량',
-    bandLabel: '출하 지시서 정보',
+    bandLabel: '출하 요청서 정보',
     lotsEmpty: '피킹된 LOT이 없습니다.',
     refs: {
-      shipmentRequest: '출하 지시서',
+      shipmentRequest: '출하 요청서',
       status: '검사 상태',
       request: '의뢰번호',
       customer: '고객',
