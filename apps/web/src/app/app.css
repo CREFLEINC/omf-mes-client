@@ -26714,6 +26714,7 @@ body.col-reordering * {
 .inspection-height-splitter {
   position: relative;
   z-index: 2;
+  flex: none;
   height: var(--pane-grip-hit);
   margin-block: calc((var(--pane-gutter) - var(--pane-grip-hit)) / 2);
   cursor: row-resize;
@@ -42634,7 +42635,7 @@ main
 main
   .po-board-split.po-board-split.po-board-split.is-stacked[style*='--split-top'][style*='--stacked-list-height']
   > :first-child:not(:last-child):has(tr[class*='emptyCell']) {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   box-sizing: border-box;
   height: var(--stacked-list-height);
   max-height: var(--stacked-list-height);
@@ -42683,7 +42684,7 @@ main
   .po-board-split.po-board-split.po-board-split.inbound-schedule-split.is-stacked[style*='--stacked-list-height']
   > :first-child:not(:last-child) {
   box-sizing: border-box;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   height: var(--stacked-list-height);
   max-height: var(--stacked-list-height);
 }
