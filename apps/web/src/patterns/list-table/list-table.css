@@ -14,7 +14,8 @@
   width: 100%;
   min-width: max(
     var(--list-table-min, 0px) + var(--col-grow, 0px),
-    var(--col-fixed, 0px) + var(--list-table-flex, 0px)
+    var(--col-fixed, 0px) + var(--list-table-flex, 0px),
+    var(--col-floor, 0px)
   );
 }
 
