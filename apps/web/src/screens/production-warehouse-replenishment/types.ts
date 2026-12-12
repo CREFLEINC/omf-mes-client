@@ -3,11 +3,13 @@ import { messages } from '@omf-mes/i18n';
 
 import type { PackageFitNote } from '../../patterns/package-fit-tip';
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
+import type { StatusWord } from '../../patterns/status-words';
 import { destinationLocationLabel } from '../../patterns/system-location';
 import type {
   MaterialIssueRequest,
   MaterialIssueRequestDetail,
   ReplenishmentGoodsIssue,
+  ReplenishmentOriginCode,
   ReplenishmentQtySummary,
   ReplenishmentStatusCode,
 } from './api-types';
@@ -183,6 +185,20 @@ export const detailAction = (
 
 export const statusLabel = (request: Pick<ReplenishmentRequestView, 'status'>): string =>
   t.status[request.status];
+
+export const STATUS_WORDS: Record<ReplenishmentStatus, StatusWord> = {
+  WAITING: 'Wait',
+  RELEASED: 'Wait',
+  IN_PROGRESS: 'Active',
+  DONE: 'Done',
+  CLOSED: 'Closed',
+  CANCELLED: 'Canceled',
+};
+
+export const ORIGIN_WORDS: Record<ReplenishmentOriginCode, StatusWord> = {
+  DIRECT: 'Manual',
+  AUTO: 'Auto',
+};
 
 export const formatQty = (value: number): string => value.toLocaleString('ko-KR');
 

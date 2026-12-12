@@ -12,7 +12,13 @@ import { type ReactNode, useState } from 'react';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { PageNav, type PageNavMeta, type PageSize } from '../../patterns/page-nav';
-import { approvalTypeLabelOf, requestStatusLabelOf, requestStatusToneOf } from './code-options';
+import { statusWord } from '../../patterns/status-words';
+import {
+  approvalTypeLabelOf,
+  REQUEST_STATUS_WORDS,
+  requestStatusLabelOf,
+  requestStatusToneOf,
+} from './code-options';
 import type { PageView } from './pagination';
 import type { RequestRow } from './types';
 
@@ -76,7 +82,7 @@ export const RequestListPane = ({
       width: REQUEST_COLUMN_WIDTH.status,
       render: (row) => (
         <Chip variant="status" size="sm" status={requestStatusToneOf(row.statusCode)}>
-          {requestStatusLabelOf(row.statusCode)}
+          {statusWord(REQUEST_STATUS_WORDS, row.statusCode, requestStatusLabelOf(row.statusCode))}
         </Chip>
       ),
     },

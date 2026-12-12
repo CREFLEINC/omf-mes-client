@@ -5,8 +5,10 @@ import { useId, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { ItemSelect } from '../../patterns/item-select';
+import { useInListTable } from '../../patterns/list-table';
 import { requireIfMatch, SaveErrorBanner, useMasterWrite } from '../../patterns/master';
 import { Select } from '../../patterns/select';
+import { type StatusWords, statusWord } from '../../patterns/status-words';
 import {
   emptyDraft,
   layoutSteps,
@@ -46,11 +48,22 @@ const STATUS_TONE: Record<string, 'info' | 'success' | 'idle'> = {
   OBSOLETE: 'idle',
 };
 
-export const TemplateStatusChip = ({ statusCode, size }: { statusCode: string; size?: 'sm' }) => (
-  <Chip variant="status" size={size} status={STATUS_TONE[statusCode] ?? 'idle'}>
-    {t.statuses[statusCode] ?? statusCode}
-  </Chip>
-);
+export const STATUS_WORDS = {
+  DRAFT: 'Draft',
+  CONFIRMED: 'Final',
+  OBSOLETE: 'Off',
+} as const satisfies StatusWords;
+
+export const TemplateStatusChip = ({ statusCode, size }: { statusCode: string; size?: 'sm' }) => {
+  const inTable = useInListTable();
+  const label = t.statuses[statusCode] ?? statusCode;
+
+  return (
+    <Chip variant="status" size={size} status={STATUS_TONE[statusCode] ?? 'idle'}>
+      {inTable ? statusWord(STATUS_WORDS, statusCode, label) : label}
+    </Chip>
+  );
+};
 
 const splitLabel = (label: string): [string, string] => {
   const at = label.lastIndexOf(' (');

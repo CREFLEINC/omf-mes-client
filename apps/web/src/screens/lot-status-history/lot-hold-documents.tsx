@@ -11,6 +11,7 @@ import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { LOT_PAGE_SIZES, type LotPageSize } from './filters';
 import { formatPlantDateTime } from '../../patterns/plant-time';
+import type { StatusWord } from '../../patterns/status-words';
 
 const t = messages.lotStatusHistory;
 const EMPTY = '—';
@@ -78,8 +79,8 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
       render: (row) => (
         <Chip variant="status" size="sm">
           {row.releasedAt === null
-            ? t.holdDocuments.holdStates.open
-            : t.holdDocuments.holdStates.released}
+            ? ('Hold' satisfies StatusWord)
+            : ('Released' satisfies StatusWord)}
         </Chip>
       ),
     },

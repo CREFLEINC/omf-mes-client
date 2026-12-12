@@ -3368,7 +3368,7 @@ describe('UsersRolesScreen 역할 목록 표시', () => {
     await waitForRoleList(requests);
 
     expect(within(roleListPane()).getAllByRole('row')).toHaveLength(roleFixtures.length + 1);
-    expect(within(roleListPane()).getByText('미사용')).toBeInTheDocument();
+    expect(within(roleListPane()).getByText('Off')).toBeInTheDocument();
   });
 
   it('0건이면 빈 상태가 나온다', async () => {

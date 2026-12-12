@@ -6,10 +6,18 @@ import { Link } from 'react-router';
 import { CutHint } from '../../patterns/cut-hint';
 import { locationOptionLabel } from '../../patterns/location-label';
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
+import { SERVER_STATUS_WORDS, type StatusWord } from '../../patterns/status-words';
 import { formatDate } from './period';
 import { formatQty, OneLine } from './receipt-status';
-import { hasLot, isMigratedInboundLot, lotRowQtyOf, stageGroupTone, stageTone } from './stage';
-import type { InboundLotProgress, InboundStageCode, InboundStageGroup } from './types';
+import {
+  hasLot,
+  isMigratedInboundLot,
+  lotRowQtyOf,
+  stageGroupTone,
+  stageTone,
+  stageWord,
+} from './stage';
+import type { InboundLotProgress, InboundStageGroup } from './types';
 
 const t = messages.inboundSchedule;
 
@@ -18,12 +26,9 @@ const dateOf = (value: string | null | undefined): string =>
     ? t.values.empty
     : formatDate(toPlantDateTimeParts(value)?.date ?? value.slice(0, 10));
 
-const stageLabel = (code: string): string =>
-  code in t.stage.code ? t.stage.code[code as InboundStageCode] : code;
-
 export const StageChip = ({ code }: { code: string }) => (
   <Chip variant="status" status={stageTone(code)} size="sm">
-    {stageLabel(code)}
+    {stageWord(code)}
   </Chip>
 );
 
@@ -135,6 +140,15 @@ export const lotLocation = (lot: InboundLotProgress): string => {
   });
 };
 
+export const PUTAWAY_MODE_WORDS: Record<
+  NonNullable<InboundLotProgress['putawayModeCode']>,
+  StatusWord
+> = {
+  DESIGNATED: 'Fixed',
+  UNDESIGNATED: 'Free',
+  TEMPORARY: 'Temp',
+};
+
 const nextActionText = (lot: InboundLotProgress): string => {
   if (lot.nextActionCode === 'ISSUE_LABEL') return t.lot.issueLabelOnPop;
   if (lot.nextActionCode === 'PUTAWAY') return t.lot.putawayOnPda;
@@ -148,7 +162,7 @@ export const LotPlaceCell = ({ lot }: { lot: InboundLotProgress }) => {
   const action = nextActionText(lot);
   const defective = lot.lotStatusCode === 'DEFECTIVE' && (
     <Chip variant="status" status="error" size="sm">
-      {t.lot.defective}
+      {SERVER_STATUS_WORDS.LOT_STATUS.DEFECTIVE}
     </Chip>
   );
 
@@ -158,7 +172,7 @@ export const LotPlaceCell = ({ lot }: { lot: InboundLotProgress }) => {
         <OneLine text={place} />
         {mode != null && (
           <Chip variant="status" status="idle" size="sm">
-            {t.lot.mode[mode]}
+            {PUTAWAY_MODE_WORDS[mode]}
           </Chip>
         )}
         {defective}

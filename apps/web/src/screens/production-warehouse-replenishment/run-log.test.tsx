@@ -25,7 +25,7 @@ describe('자동 보충 설정 — 자동 보충 실행', () => {
 
     const a = await rowOf('SYN-PW-A 합성 생산창고 A');
     expect(a.getByText('07:00')).toBeInTheDocument();
-    expect(await a.findByText(tu.failed)).toBeInTheDocument();
+    expect(await a.findByText('Failed')).toBeInTheDocument();
 
     const b = await rowOf('SYN-PW-B 합성 생산창고 B');
     expect(b.getByText('01:00')).toBeInTheDocument();
@@ -184,7 +184,7 @@ describe('자동 보충 설정 — 자동 보충 실행', () => {
   it('실행한 적 없는 창고는 목록 결과 칸에 「실행 전」', async () => {
     setupScreen({ route: AUTO, screen: <AutoReplenishmentSettingsScreen />, runs: [] });
 
-    expect((await rowOf('SYN-PW-A 합성 생산창고 A')).getByText(tu.never)).toBeInTheDocument();
+    expect((await rowOf('SYN-PW-A 합성 생산창고 A')).getByText('Open')).toBeInTheDocument();
   });
 
   it('US5-10 관리 품목이 없던 창고(검토 0개)는 「관리 품목 없음」', async () => {

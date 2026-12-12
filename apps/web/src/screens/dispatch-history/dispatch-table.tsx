@@ -5,6 +5,7 @@ import { CutHint } from '../../patterns/cut-hint';
 import { ListEmpty } from '../../patterns/list-empty';
 import { ListTable } from '../../patterns/list-table';
 import { formatPlantDateTime } from '../../patterns/plant-time';
+import type { StatusWord } from '../../patterns/status-words';
 import type { Dispatch } from './types';
 
 const t = messages.dispatchHistory;
@@ -22,13 +23,23 @@ export interface DispatchTableProps {
   onSelect: (notificationEventId: number) => void;
 }
 
-export const resultLabel = (row: Dispatch): string => {
-  if (row.dispatchStatus === 'NOTIFIED') return t.results.NOTIFIED;
-  const code = row.skipReasonCode ?? '';
-  return t.skipped(
-    code in t.skipReasons ? t.skipReasons[code as keyof typeof t.skipReasons] : code,
-  );
+export const RESULT_WORDS: Record<Dispatch['dispatchStatus'], StatusWord> = {
+  NOTIFIED: 'Sent',
+  SKIPPED: 'Skip',
 };
+
+const skipReasonOf = (row: Dispatch): string => {
+  const code = row.skipReasonCode ?? '';
+  return code in t.skipReasons ? t.skipReasons[code as keyof typeof t.skipReasons] : code;
+};
+
+export const resultLabel = (row: Dispatch): string =>
+  row.dispatchStatus === 'NOTIFIED' ? t.results.NOTIFIED : t.skipped(skipReasonOf(row));
+
+export const resultWord = (row: Dispatch): string =>
+  row.dispatchStatus === 'NOTIFIED'
+    ? RESULT_WORDS.NOTIFIED
+    : `${RESULT_WORDS.SKIPPED}: ${skipReasonOf(row)}`;
 
 export const DispatchTable = ({ rows, selectedId, eventName, onSelect }: DispatchTableProps) => {
   const columns: Column<Dispatch>[] = [
@@ -64,7 +75,7 @@ export const DispatchTable = ({ rows, selectedId, eventName, onSelect }: Dispatc
       render: (row) => (
         <span className="dispatch-result-chip" title={resultLabel(row)}>
           <Chip size="sm" status={row.dispatchStatus === 'NOTIFIED' ? 'success' : 'warning'}>
-            {resultLabel(row)}
+            {resultWord(row)}
           </Chip>
         </span>
       ),

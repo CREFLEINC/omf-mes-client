@@ -17,6 +17,7 @@ import { useId, useState } from 'react';
 import { InfoLabel } from '../../patterns/info-tip';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { SaveErrorBanner } from '../../patterns/master';
+import { type StatusWord, statusWord } from '../../patterns/status-words';
 import { toProgressRows, type ProgressRow } from './approval-progress';
 import {
   ISSUE_STATUS_POSTED,
@@ -46,6 +47,17 @@ export const approvalLabelOf = (state: IssueState): string => {
   }
 };
 
+export const APPROVAL_WORDS = {
+  posted: 'Approved',
+  approved: 'Approved',
+  waiting: 'Pending',
+  rejected: 'Rejected',
+  notSubmitted: 'Open',
+} as const satisfies Partial<Record<IssueState, StatusWord>>;
+
+export const approvalWordOf = (state: IssueState): string =>
+  statusWord(APPROVAL_WORDS, state, approvalLabelOf(state));
+
 const STATE_TONE: Record<IssueState, ChipStatus> = {
   posted: 'idle',
   approved: 'success',
@@ -66,6 +78,9 @@ const DECISION_TONE: Record<ProgressRow['status'], ChipStatus> = {
 
 export const issueLabelOf = (row: IssueRow): string =>
   row.statusCode === 'POSTED' ? t.state.posted : t.state.notPosted;
+
+export const issueWordOf = (row: IssueRow): StatusWord =>
+  row.statusCode === ISSUE_STATUS_POSTED ? 'Posted' : 'Open';
 
 const Note = ({ text }: { text: string }) => (
   <p className="iqc-inspection-action-note" data-tone="info" role="status">

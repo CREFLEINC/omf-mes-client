@@ -11,9 +11,10 @@ import { messages } from '@omf-mes/i18n';
 import { useMemo, useState } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
-import { ListTable } from '../../patterns/list-table';
+import { ListTable, useInListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { formatPlantDateTime } from '../../patterns/plant-time';
+import { type StatusWords, statusWord } from '../../patterns/status-words';
 import { PAGE_SIZE, useItemInspectionLevelHistories } from './queries';
 
 type ItemInspectionLevelHistory = components['schemas']['ItemInspectionLevelHistory'];
@@ -31,12 +32,24 @@ const LEVEL_TONE: Record<string, ChipStatus> = {
   TIGHTENED: 'warning',
 };
 
-export const LevelChip = ({ code }: { code: string | null }) =>
-  code === null ? null : (
+export const LEVEL_WORDS = {
+  NONE: 'None',
+  REDUCED: 'Reduced',
+  NORMAL: 'Normal',
+  TIGHTENED: 'Tight',
+} as const satisfies StatusWords;
+
+export const LevelChip = ({ code }: { code: string | null }) => {
+  const inTable = useInListTable();
+
+  if (code === null) return null;
+
+  return (
     <Chip variant="status" size="sm" status={LEVEL_TONE[code] ?? 'idle'}>
-      {levelName(code)}
+      {inTable ? statusWord(LEVEL_WORDS, code, levelName(code)) : levelName(code)}
     </Chip>
   );
+};
 
 const EMPTY_REASON = '—';
 

@@ -4,7 +4,8 @@ import { useState } from 'react';
 
 import { ListTable } from '../../patterns/list-table';
 import { formatPlantDateTime } from '../../patterns/plant-time';
-import { toStatusBadge } from '../oqc-inspection/status-badge';
+import { statusWord } from '../../patterns/status-words';
+import { OQC_STATUS_WORDS, toStatusBadge } from '../oqc-inspection/status-badge';
 import type { InspectionQueueRow } from '../oqc-inspection/types';
 import { useUoms } from '../pqc-inspection/queries';
 import { useItem, useLotDetail } from '../production-result/flow-queries';
@@ -137,7 +138,7 @@ export const PqcQueueTable = ({
         const badge = toStatusBadge(row.statusCode, row.skipBasisCode);
         return (
           <Chip variant="status" size="sm" status={badge.tone}>
-            {badge.label}
+            {statusWord(OQC_STATUS_WORDS, row.statusCode, badge.label)}
           </Chip>
         );
       },

@@ -26,6 +26,7 @@ import {
   ratioItems,
   ratioListResponse,
 } from './fixtures';
+import { POLICY_STATUS_WORDS } from './policy-list-pane';
 import { POLICY_PAGE_SIZE } from './queries';
 import { ShotConversionScreen } from './screen';
 import type { OperationPolicy } from './types';
@@ -298,7 +299,7 @@ describe('W-05-01 ① — 끝난 정책', () => {
       policies: [makeRatio(9001, 1, { plantId: 11, effectiveTo: '2020-01-01' })],
     });
 
-    expect(await within(pane()).findByText(t.board.status.ended)).toBeInTheDocument();
+    expect(await within(pane()).findByText(POLICY_STATUS_WORDS.ended)).toBeInTheDocument();
   });
 
   it('끝나지 않은 정책은 적용 중, 시작 전이면 예정이다', async () => {
@@ -309,9 +310,9 @@ describe('W-05-01 ① — 끝난 정책', () => {
       ],
     });
 
-    expect(await within(pane()).findByText(t.board.status.active)).toBeInTheDocument();
-    expect(within(pane()).getByText(t.board.status.planned)).toBeInTheDocument();
-    expect(within(pane()).queryByText(t.board.status.ended)).not.toBeInTheDocument();
+    expect(await within(pane()).findByText(POLICY_STATUS_WORDS.active)).toBeInTheDocument();
+    expect(within(pane()).getByText(POLICY_STATUS_WORDS.planned)).toBeInTheDocument();
+    expect(within(pane()).queryByText(POLICY_STATUS_WORDS.ended)).not.toBeInTheDocument();
   });
 });
 

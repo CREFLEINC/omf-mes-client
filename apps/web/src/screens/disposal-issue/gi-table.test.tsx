@@ -151,22 +151,20 @@ describe('GiTable — 미상신 표식', () => {
   it('상신되지 않은 전표에만 표식이 붙는다', () => {
     renderTable();
 
-    expect(within(rowOf('GI-2026-950002')).getByText(t.values.notSubmitted)).toBeInTheDocument();
-    expect(
-      within(rowOf('GI-2026-950001')).queryByText(t.values.notSubmitted),
-    ).not.toBeInTheDocument();
+    expect(within(rowOf('GI-2026-950002')).getByText('Open')).toBeInTheDocument();
+    expect(within(rowOf('GI-2026-950001')).queryByText('Open')).not.toBeInTheDocument();
   });
 
   it('표식이 미상신 건수만큼만 뜬다', () => {
     renderTable();
 
-    expect(screen.getAllByText(t.values.notSubmitted)).toHaveLength(1);
+    expect(screen.getAllByText('Open')).toHaveLength(1);
   });
 
   it('표식이 글자다', () => {
     renderTable();
 
-    expect(screen.getByText(t.values.notSubmitted).textContent).toBe('미요청');
+    expect(screen.getByText('Open', { selector: '.field-note' })).toBeInTheDocument();
   });
 });
 

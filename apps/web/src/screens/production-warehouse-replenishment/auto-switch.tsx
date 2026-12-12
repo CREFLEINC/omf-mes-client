@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 import { SaveErrorBanner } from '../../patterns/master';
 import { formatPlantClock, plantToday } from '../../patterns/plant-time';
+import type { StatusWord } from '../../patterns/status-words';
 import type { ReplenishmentAutoResult, ReplenishmentSettings } from './api-types';
 import { useSaveAuto } from './mutations';
 import { hasErrorCode, plantMinute } from './types';
@@ -55,7 +56,7 @@ const AutoChips = ({ state }: { state: AutoState }) => (
 
 export const AutoListText = ({ state }: { state: AutoState }) => (
   <span className="replenishment-auto-text">
-    <span>{state.enabled ? tz.on : tz.off}</span>
+    <span>{state.enabled ? ('On' satisfies StatusWord) : ('Off' satisfies StatusWord)}</span>
     <AutoChips state={state} />
   </span>
 );

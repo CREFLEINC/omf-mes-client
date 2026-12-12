@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
+import { SERVER_STATUS_WORDS, statusWord } from '../../patterns/status-words';
 import { splitCodeName } from '../../patterns/split-code-name';
 import { displayOr, formatQty, reworkLabel } from './format';
 import { ProgressChip } from './progress';
@@ -121,8 +122,16 @@ export const ErpProductionOrderListPane = ({
       key: 'statusCode',
       header: t.fields.status,
       align: 'center',
-      width: '72px',
-      render: (row) => <StatusChip label={names.statusNameOf(row.statusCode)} />,
+      width: '84px',
+      render: (row) => (
+        <StatusChip
+          label={statusWord(
+            SERVER_STATUS_WORDS.PRODUCTION_ORDER_STATUS,
+            row.statusCode,
+            names.statusNameOf(row.statusCode),
+          )}
+        />
+      ),
     },
   ];
 
