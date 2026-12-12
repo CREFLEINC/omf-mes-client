@@ -72735,10 +72735,15 @@ export interface components {
        */
       qty?: number;
       /**
-       * @description 사유 — 사용 후 폐기·투입 확인은 필수(공백 아님)
+       * @description 사유 — 투입 확인은 필수(공백 아님). 사용 후 폐기는 reason 과 reasonCode 중 하나가 필수다(POP 단말은 reasonCode 필수 · 사용자 결정 2026-12-12)
        * @example 공정 중 오염
        */
       reason?: string;
+      /**
+       * @description 폐기 사유 코드 — 시스템 코드 SCRAP_REASON(CONTAMINATED 오염 · DROPPED 낙하 · DEGRADED 변질 · ETC 기타 · 값은 공통코드에서 고칠 수 있다). 사용 후 폐기(SCRAP)에만 적는다(다른 종류면 400 INVALID field reasonCode). POP 단말 폐기는 필수(없으면 400 INVALID field reasonCode 「폐기 사유를 고르세요」)이고 reason 은 덧붙이는 말이다. 사용 중인 값이 아니면 400 INVALID field reasonCode. 값 목록은 GET /mdm/code-values?codeGroupCode=SCRAP_REASON 로 받는다
+       * @example CONTAMINATED
+       */
+      reasonCode?: string;
       /**
        * Format: int64
        * @description 채움만 — 줄일 잔액 행(inventory_balance). 없으면 생산 창고 행부터 가용만큼

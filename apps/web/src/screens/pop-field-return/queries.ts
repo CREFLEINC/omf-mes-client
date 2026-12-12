@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 import type { CloseAdjustment, IssuedLotRow, TransferTargets } from './lines';
 
@@ -15,6 +16,34 @@ export const fieldReturnKeys = {
   transferTargets: (workOrderId: number, lotId: number) =>
     ['field-return', 'transfer-targets', workOrderId, lotId] as const,
   transfers: (workOrderId: number) => ['field-return', 'transfers', workOrderId] as const,
+  scrapReasons: ['field-return', 'scrap-reasons'] as const,
+};
+
+export const SCRAP_REASON_GROUP_CODE = 'SCRAP_REASON';
+const SCRAP_REASON_SIZE = 50;
+const SCRAP_REASON_STALE_MS = 5 * 60 * 1000;
+
+export interface ScrapReason {
+  code: string;
+  name: string;
+}
+
+export const useScrapReasons = (enabled: boolean) => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: fieldReturnKeys.scrapReasons,
+    enabled,
+    staleTime: SCRAP_REASON_STALE_MS,
+    queryFn: async (): Promise<ScrapReason[]> => {
+      const data = await runRequest(() =>
+        client.GET('/mdm/code-values', {
+          params: { query: { codeGroupCode: SCRAP_REASON_GROUP_CODE, size: SCRAP_REASON_SIZE } },
+        }),
+      );
+      return data.items.map((item) => ({ code: item.code, name: masterName(item, item.codeName) }));
+    },
+  });
 };
 
 const WORK_ORDER_PAGE_SIZE = 20;

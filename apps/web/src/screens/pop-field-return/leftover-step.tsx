@@ -23,11 +23,14 @@ import {
 } from '../../patterns/pop-uniform';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
 import {
+  afterScrap,
   defaultTargetIdOf,
+  leftQtyOf,
   leftoverLotsOf,
   leftoverProblemOf,
   leftoverQtyTextOf,
   lotTailOf,
+  scrappedAll,
   targetsUnionOf,
   transferableLot,
   type LeftoverChoice,
@@ -40,8 +43,19 @@ import {
   parseReturnQty,
   type TransferTarget,
 } from './lines';
-import { useLotReturnCreate, useTransferCreate, useTransferPlanSettle } from './mutations';
-import { useFieldReturnLots, useFieldReturnWorkOrder, useTransferTargetsOfLots } from './queries';
+import {
+  useFieldReturnCancel,
+  useLotReturnCreate,
+  useTransferCreate,
+  useTransferPlanSettle,
+} from './mutations';
+import {
+  useFieldReturnLots,
+  useFieldReturnWorkOrder,
+  useScrapReasons,
+  useTransferTargetsOfLots,
+} from './queries';
+import { ScrapDialog, reasonNameOf, type ScrapRecord } from './scrap-dialog';
 import { fieldReturnErrorText } from './screen';
 import { TARGET_STATUS, TargetRow } from './transfer';
 import './uniform.css';
@@ -88,7 +102,13 @@ export const LeftoverMaterialStep = ({
     if (lotsAtOpen === null && lotsQuery.data !== undefined)
       setLotsAtOpen(leftoverLotsOf(lotsQuery.data));
   }, [lotsAtOpen, lotsQuery.data]);
-  const lots = lotsAtOpen ?? NO_LOTS;
+  const [scraps, setScraps] = useState<readonly ScrapRecord[]>([]);
+  const lots = (lotsAtOpen ?? NO_LOTS).map((lot) =>
+    afterScrap(
+      lot,
+      scraps.filter((record) => record.lotId === lot.lotId).reduce((sum, r) => sum + r.qty, 0),
+    ),
+  );
   const targetQueries = useTransferTargetsOfLots(
     workOrderId,
     lots.map((lot) => lot.lotId),
@@ -96,12 +116,15 @@ export const LeftoverMaterialStep = ({
   const create = useTransferCreate();
   const lotReturn = useLotReturnCreate();
   const settle = useTransferPlanSettle();
+  const undoScrap = useFieldReturnCancel();
+  const scrapReasons = useScrapReasons(scraps.length > 0);
 
   const [pickedTarget, setPickedTarget] = useState<number | null>(null);
   const [choices, setChoices] = useState<Readonly<Record<number, LeftoverChoice>>>({});
   const [typed, setTyped] = useState<Readonly<Record<number, string>>>({});
   const [selected, setSelected] = useState<number | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [scrapLotId, setScrapLotId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const doneRef = useRef<Map<number, Done>>(new Map());
@@ -143,14 +166,15 @@ export const LeftoverMaterialStep = ({
         : 'return';
     const qtyText =
       typed[lot.lotId] ?? leftoverQtyTextOf(lot, lots, targetsByLot.get(lot.lotId)?.surplusQty);
-    return { lot, canTransfer, choice, qtyText };
+    return { lot, canTransfer, choice, qtyText, spent: scrappedAll(lot) };
   });
-  const transferRows = rows.filter((row) => row.choice === 'transfer');
-  const returnRows = rows.filter((row) => row.choice === 'return');
-  const lotReturnRows = rows.filter((row) => row.choice === 'lotReturn');
-  const typedRows = rows.filter((row) => row.choice !== 'return');
+  const activeRows = rows.filter((row) => !row.spent);
+  const transferRows = activeRows.filter((row) => row.choice === 'transfer');
+  const returnRows = activeRows.filter((row) => row.choice === 'return');
+  const lotReturnRows = activeRows.filter((row) => row.choice === 'lotReturn');
+  const typedRows = activeRows.filter((row) => row.choice !== 'return');
   const current = typedRows.find((row) => row.lot.lotId === selected) ?? typedRows[0] ?? null;
-  const problem = leftoverProblemOf(rows);
+  const problem = leftoverProblemOf(activeRows);
   const uomCode = current?.lot.uomCode ?? lots[0]?.uomCode ?? '';
 
   const process = localName(workOrder.data?.processName, workOrder.data?.processNameVi) ?? '';
@@ -338,6 +362,29 @@ export const LeftoverMaterialStep = ({
     setError(null);
   };
 
+  const scrapLot = lots.find((lot) => lot.lotId === scrapLotId) ?? null;
+
+  const cancelScrap = async (record: ScrapRecord, lotNo: string): Promise<void> => {
+    if (workerNo === null || !isOnline || undoScrap.isPending) return;
+    setError(null);
+    try {
+      await undoScrap.mutateAsync({
+        workOrderId,
+        adjustmentId: record.adjustmentId,
+        workerNo,
+      });
+      setScraps((all) => all.filter((item) => item.adjustmentId !== record.adjustmentId));
+      setTyped((all) => {
+        const next = { ...all };
+        delete next[record.lotId];
+        return next;
+      });
+      puToast(words().scrap.undone(lotNo));
+    } catch (cause) {
+      setError(fieldReturnErrorText(cause, words().scrap.undoFailed));
+    }
+  };
+
   const whyNoTransfer = (lot: LeftoverLot): string =>
     !canTransfer(lot)
       ? t.cannotTransfer.transferred
@@ -370,11 +417,12 @@ export const LeftoverMaterialStep = ({
               <ul className="plm-lots" aria-label={t.lotsTitle}>
                 {rows.map((row) => {
                   const isCurrent = current?.lot.lotId === row.lot.lotId;
-                  const left = row.lot.leftoverQty ?? row.lot.remainingQty;
+                  const left = leftQtyOf(row.lot);
                   const tail = lotTailOf(row.lot.lotNo);
-                  const isTransfer = row.choice === 'transfer';
+                  const isTransfer = row.choice === 'transfer' && !row.spent;
                   const isLotReturn = row.choice === 'lotReturn';
-                  const typesQty = row.choice !== 'return';
+                  const typesQty = row.choice !== 'return' && !row.spent;
+                  const lotScraps = scraps.filter((record) => record.lotId === row.lot.lotId);
                   return (
                     <li key={row.lot.lotId} className={`plm-card${isCurrent ? ' is-current' : ''}`}>
                       <div className="plm-name">
@@ -419,7 +467,7 @@ export const LeftoverMaterialStep = ({
                               role="radio"
                               aria-checked={isTransfer}
                               className={isTransfer ? 'is-on' : undefined}
-                              disabled={busy || !row.canTransfer}
+                              disabled={busy || row.spent || !row.canTransfer}
                               onClick={() => {
                                 setChoice(row.lot.lotId, 'transfer');
                               }}
@@ -432,9 +480,9 @@ export const LeftoverMaterialStep = ({
                             <button
                               type="button"
                               role="radio"
-                              aria-checked={!isTransfer}
-                              className={isTransfer ? undefined : 'is-on'}
-                              disabled={busy}
+                              aria-checked={!isTransfer && !row.spent}
+                              className={isTransfer || row.spent ? undefined : 'is-on'}
+                              disabled={busy || row.spent}
                               onClick={() => {
                                 setChoice(row.lot.lotId, 'return');
                               }}
@@ -447,11 +495,13 @@ export const LeftoverMaterialStep = ({
                       </div>
                       <div className="plm-qty">
                         <span>
-                          {isLotReturn
-                            ? words().lotReturn.qtyLabel
-                            : isTransfer
-                              ? t.qty
-                              : t.returnQty}
+                          {row.spent
+                            ? words().scrap.recorded
+                            : isLotReturn
+                              ? words().lotReturn.qtyLabel
+                              : isTransfer
+                                ? t.qty
+                                : t.returnQty}
                         </span>
                         {typesQty ? (
                           <span className="plm-cell">
@@ -478,9 +528,43 @@ export const LeftoverMaterialStep = ({
                             <span className="pu-unit">{row.lot.uomCode}</span>
                           </span>
                         ) : (
-                          <span className="plm-whole">{t.wholeLot}</span>
+                          <span className="plm-whole">{row.spent ? t.noneLeft : t.wholeLot}</span>
                         )}
                       </div>
+                      {isLotReturn ? (
+                        <span aria-hidden="true" />
+                      ) : (
+                        <button
+                          type="button"
+                          className="plm-scrap-open"
+                          aria-label={words().scrap.openOf(row.lot.lotNo)}
+                          disabled={busy || row.spent || workerNo === null || !isOnline}
+                          onClick={() => {
+                            setScrapLotId(row.lot.lotId);
+                            setError(null);
+                          }}
+                        >
+                          {words().scrap.open}
+                        </button>
+                      )}
+                      {lotScraps.map((record) => (
+                        <div key={record.adjustmentId} className="plm-scrapped">
+                          <span className="plm-scrapped-tag">{words().scrap.recorded}</span>
+                          <b>{withUnit(record.qty, row.lot.uomCode)}</b>
+                          <span>{reasonNameOf(record, scrapReasons.data)}</span>
+                          <PuButton
+                            size="sm"
+                            className="plm-scrapped-undo"
+                            aria-label={words().scrap.undoOf(row.lot.lotNo)}
+                            disabled={busy || undoScrap.isPending || workerNo === null || !isOnline}
+                            onClick={() => {
+                              void cancelScrap(record, row.lot.lotNo);
+                            }}
+                          >
+                            {words().scrap.undo}
+                          </PuButton>
+                        </div>
+                      ))}
                     </li>
                   );
                 })}
@@ -528,6 +612,28 @@ export const LeftoverMaterialStep = ({
           </PuSection>
         </div>
       </PuScreen>
+      {scrapLot !== null && (
+        <ScrapDialog
+          workOrderId={workOrderId}
+          workerNo={workerNo}
+          canSubmit={isOnline}
+          lot={scrapLot}
+          leftQty={leftQtyOf(scrapLot)}
+          onClose={() => {
+            setScrapLotId(null);
+          }}
+          onDone={(record) => {
+            setScraps((all) => [...all, record]);
+            setTyped((all) => {
+              const next = { ...all };
+              delete next[record.lotId];
+              return next;
+            });
+            setScrapLotId(null);
+            puToast(words().scrap.done(scrapLot.lotNo, withUnit(record.qty, scrapLot.uomCode)));
+          }}
+        />
+      )}
       {pickerOpen && (
         <PuDialog
           title={t.pickTarget}
