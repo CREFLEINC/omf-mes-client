@@ -506,6 +506,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       stockUnconfirmed: 'Chưa xác nhận tồn kho',
       pop: (terminal: string, worker: string): string =>
         worker === '' ? `POP ${terminal}` : `POP ${terminal} · ${worker}`,
+      withReason: (reason: string, detail: string): string => `${reason} · ${detail}`,
       createdBy: (at: string, by: string): string => (by === '' ? at : `${at} · ${by}`),
       cancel: 'Hủy bỏ',
       cancelOf: (kind: string, lot: string): string => `Hủy bỏ mục ${kind} ${lot}`,

@@ -47,9 +47,19 @@ const DetailCell = ({
     const location = record.stockLocationName ?? '';
     return <>{location === '' ? r.stockPosted : r.stockPostedAt(location)}</>;
   }
-  if (record.terminalKindCode === 'POP')
-    return <>{r.pop(record.terminalCode ?? '', record.workerName ?? '')}</>;
-  return <>{record.reason ?? ''}</>;
+  const reasonName = record.reasonName?.trim() ?? '';
+  const reasonText = record.reason?.trim() ?? '';
+  const reason =
+    reasonName === ''
+      ? reasonText
+      : reasonText === ''
+        ? reasonName
+        : r.withReason(reasonName, reasonText);
+  if (record.terminalKindCode === 'POP') {
+    const pop = r.pop(record.terminalCode ?? '', record.workerName ?? '');
+    return <>{reason === '' ? pop : r.withReason(reason, pop)}</>;
+  }
+  return <>{reason}</>;
 };
 
 const createdText = (record: WorkOrderCloseAdjustment): string =>

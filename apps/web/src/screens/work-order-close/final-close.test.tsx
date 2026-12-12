@@ -1188,6 +1188,38 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     });
   });
 
+  it('조정 기록 — 사유 코드로 등록한 폐기는 사유 이름을 앞에, 자유 입력 사유가 있으면 함께', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setPreview(matchedPreview());
+    api.setRecords([
+      without(
+        record({
+          adjustmentId: 7006,
+          lotNo: 'SYN-A-LOT3',
+          reasonCode: 'CONTAMINATED',
+          reasonName: '합성 오염',
+          terminalKindCode: 'POP',
+          terminalCode: 'SYN-POP-A',
+          workerName: '합성 현장',
+        }),
+        'reason',
+      ),
+      record({
+        adjustmentId: 7007,
+        lotNo: 'SYN-A-LOT4',
+        reasonCode: 'ETC',
+        reasonName: '합성 기타',
+        reason: '바닥에 쏟음',
+      }),
+    ]);
+    render(api);
+    const pane = await openNotFinalized(user);
+    const records = await within(pane).findByRole('region', { name: f.records.title });
+    expect(await within(records).findByText('합성 오염 · POP SYN-POP-A · 합성 현장')).toBeVisible();
+    expect(within(records).getByText('합성 기타 · 바닥에 쏟음')).toBeVisible();
+  });
+
   it('US2-6 US3-6 조정 기록 — 종류·LOT·수량·사유/재고·등록, 취소됨 칩, 채움 취소 대화는 재고 되돌림을 말한다', async () => {
     const user = userEvent.setup();
     const api = makeApi();
