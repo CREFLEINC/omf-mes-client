@@ -1,26 +1,21 @@
 import { describe, expect, it } from 'vitest';
 
-import { statusWords } from './status-words';
+import { SERVER_STATUS_WORDS, statusWord } from './status-words';
 
-describe('statusWords', () => {
-  it('서버 코드를 띄어 쓴 영어 단어로 바꾼다', () => {
-    expect(statusWords('IN_PROGRESS')).toBe('In Progress');
-    expect(statusWords('RELEASED')).toBe('Released');
-    expect(statusWords('ON_HOLD')).toBe('On Hold');
+describe('statusWord', () => {
+  it('코드에 정한 영어 낱말이 있으면 그 낱말을 쓴다', () => {
+    expect(statusWord(SERVER_STATUS_WORDS.WORK_ORDER_STATUS, 'IN_PROGRESS', '진행')).toBe('Active');
+    expect(statusWord(SERVER_STATUS_WORDS.LOT_STATUS, 'DEFECTIVE', '불량')).toBe('NG');
   });
 
-  it('화면이 쓰는 camelCase 키도 단어로 나눈다', () => {
-    expect(statusWords('beforeReceipt')).toBe('Before Receipt');
-    expect(statusWords('overdue')).toBe('Overdue');
+  it('정한 낱말이 없는 코드와 빈 코드는 받은 이름을 그대로 쓴다', () => {
+    expect(statusWord(SERVER_STATUS_WORDS.WORK_ORDER_STATUS, 'ARCHIVED', '보관')).toBe('보관');
+    expect(statusWord(SERVER_STATUS_WORDS.WORK_ORDER_STATUS, null, '—')).toBe('—');
   });
 
-  it('약어는 대문자로 둔다', () => {
-    expect(statusWords('NG')).toBe('NG');
-    expect(statusWords('ERP_FAILED')).toBe('ERP Failed');
-  });
+  it('낱말은 모두 8자 이하다', () => {
+    const all = Object.values(SERVER_STATUS_WORDS).flatMap((words) => Object.values(words));
 
-  it('값이 없으면 빈 글자를 낸다', () => {
-    expect(statusWords(null)).toBe('');
-    expect(statusWords(undefined)).toBe('');
+    expect(all.every((word) => word.length <= 8)).toBe(true);
   });
 });

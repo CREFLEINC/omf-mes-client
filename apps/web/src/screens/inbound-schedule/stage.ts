@@ -1,3 +1,4 @@
+import type { StatusWord } from '../../patterns/status-words';
 import type {
   InboundLotProgress,
   InboundScheduleLine,
@@ -62,6 +63,14 @@ const GROUP_TONE: Record<InboundStageGroup, StageTone> = {
 };
 
 export const stageGroupTone = (group: InboundStageGroup): StageTone => GROUP_TONE[group];
+
+export const STAGE_GROUP_WORDS: Record<InboundStageGroup, StatusWord> = {
+  LABEL: 'Label',
+  INSPECTION: 'Wait',
+  HELD: 'Hold',
+  RECEIPT: 'Stock',
+  PUTAWAY: 'Putaway',
+};
 
 export const presentGroups = (counts: InboundStageCounts): InboundStageGroup[] =>
   STAGE_GROUPS.filter((group) => (counts[group] ?? 0) > 0);

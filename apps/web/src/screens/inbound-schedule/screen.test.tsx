@@ -35,6 +35,7 @@ import {
 } from './fixtures';
 import { addDays } from './period';
 import { InboundScheduleScreen } from './screen';
+import { STAGE_GROUP_WORDS } from './stage';
 
 const t = messages.inboundSchedule;
 
@@ -508,8 +509,8 @@ describe('InboundScheduleScreen — 표의 칸', () => {
 
     await screen.findByText('SAMPLE-PO-0001');
 
-    expect(cellsOf(rowOf('SAMPLE-PO-0001'))[0]).toBe(t.values.overdue);
-    expect(cellsOf(rowOf('SAMPLE-PO-0002'))[0]).toBe(t.values.onTrack);
+    expect(cellsOf(rowOf('SAMPLE-PO-0001'))[0]).toBe('Late');
+    expect(cellsOf(rowOf('SAMPLE-PO-0002'))[0]).toBe('OK');
     expect(cellsOf(rowOf('SAMPLE-PO-0003'))[0]).toBe(t.values.empty);
     expect(cellsOf(rowOf('SAMPLE-PO-0004'))[0]).toBe(t.values.empty);
   });
@@ -519,7 +520,7 @@ describe('InboundScheduleScreen — 표의 칸', () => {
 
     await screen.findByText('SAMPLE-PO-0001');
 
-    expect(within(listTable()).getAllByText(t.values.overdue)).toHaveLength(1);
+    expect(within(listTable()).getAllByText('Late')).toHaveLength(1);
   });
 
   it('납기가 없으면 그렇다고 쓴다', async () => {
@@ -1542,14 +1543,11 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     expect(
       within(listTable()).getByRole('columnheader', { name: t.table.progress }),
     ).toBeInTheDocument();
-    expect(rowOf('SAMPLE-PO-0001')).toHaveTextContent(t.stage.group.INSPECTION);
-    expect(rowOf('SAMPLE-PO-0001')).not.toHaveTextContent(
-      t.stage.groupCount(t.stage.group.INSPECTION, 2),
-    );
+    expect(cellsOf(rowOf('SAMPLE-PO-0001'))).toContain(STAGE_GROUP_WORDS.INSPECTION);
     expect(rowOf('SAMPLE-PO-0001')).not.toHaveTextContent('외 1');
-    expect(rowOf('SAMPLE-PO-0001')).not.toHaveTextContent(t.stage.group.RECEIPT);
-    expect(rowOf('SAMPLE-PO-0005')).toHaveTextContent(t.stage.beforeReceipt);
-    expect(rowOf('SAMPLE-PO-0002')).not.toHaveTextContent(t.stage.beforeReceipt);
+    expect(rowOf('SAMPLE-PO-0001')).not.toHaveTextContent(STAGE_GROUP_WORDS.RECEIPT);
+    expect(cellsOf(rowOf('SAMPLE-PO-0005'))).toContain('Open');
+    expect(cellsOf(rowOf('SAMPLE-PO-0002'))).not.toContain('Open');
   });
 
   it('발주 표의 머리칸을 누르면 정렬이 주소와 목록 요청에 실리고(건수 요청에는 안 실린다) 첫 쪽부터 다시 받는다', async () => {

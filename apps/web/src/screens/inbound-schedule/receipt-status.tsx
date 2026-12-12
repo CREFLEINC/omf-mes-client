@@ -1,7 +1,7 @@
 import { Chip } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
-import { statusWords } from '../../patterns/status-words';
+import type { StatusWord } from '../../patterns/status-words';
 import type { ReceiptStatusCode } from './types';
 
 const t = messages.inboundSchedule;
@@ -56,11 +56,11 @@ export const OrderStateCell = ({
 
   return overdue ? (
     <Chip variant="status" status="warning" size="sm">
-      {statusWords('overdue')}
+      {'Late' satisfies StatusWord}
     </Chip>
   ) : (
     <Chip variant="status" status="success" size="sm">
-      {statusWords('onTrack')}
+      {'OK' satisfies StatusWord}
     </Chip>
   );
 };
