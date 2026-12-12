@@ -803,7 +803,12 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
     await pickRow(user);
 
     expect(await screen.findByText(t.stateNote.waiting)).toBeInTheDocument();
-    expect(document.querySelector('.disposal-row-focus[aria-current="true"]')).not.toBeNull();
+    expect(
+      within(screen.getByRole('table', { name: t.panes.history })).getByRole('button', {
+        name: DETAIL.goodsIssue.goodsIssueNo,
+        current: true,
+      }),
+    ).toBeInTheDocument();
   });
 
   it('전기가 실패한 뒤 다시 눌러도 같은 멱등 키로 나간다', async () => {

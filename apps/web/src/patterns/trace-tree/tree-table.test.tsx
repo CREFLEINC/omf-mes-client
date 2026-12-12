@@ -118,7 +118,7 @@ describe('최종 마감 전 · 뒤 계보(피처 017)', () => {
     expect(within(table).getByText('투입 스캔 순서 · 추정')).toBeInTheDocument();
     const headers = within(table)
       .getAllByRole('columnheader')
-      .map((cell) => cell.textContent?.trim());
+      .map((cell) => cell.textContent?.replace('drag_indicator', '').trim());
     expect(headers).toContain(tt.columns.method);
     expect(headers).toContain(tt.columns.finalize);
     const cells = within(table.querySelectorAll('tbody tr')[2] as HTMLElement).getAllByRole('cell');
@@ -197,7 +197,7 @@ describe('계보 펼치기 · 접기 한 단추 · 창고 칸(사용자 지시 2
     const table = screen.getByRole('table');
     const headers = within(table)
       .getAllByRole('columnheader')
-      .map((cell) => cell.textContent?.trim());
+      .map((cell) => cell.textContent?.replace('drag_indicator', '').trim());
     expect(headers).toContain(tt.columns.warehouse);
     expect(within(table).queryByText(tt.stages.STOCK)).not.toBeInTheDocument();
     const lotRow = within(table).getByText('SYN-P1').closest('tr') as HTMLElement;

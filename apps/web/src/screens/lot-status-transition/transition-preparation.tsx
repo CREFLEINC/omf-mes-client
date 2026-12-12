@@ -6,7 +6,6 @@ import {
   Radio,
   RadioGroup,
   SkeletonText,
-  Table,
 } from '@crefle/web-ui';
 import type { ApiClient, components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
@@ -15,11 +14,9 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { runRequest } from '../../patterns/request';
-import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 import {
   codeName,
   useLotHoldReasonOptions as useHoldReasonNames,
@@ -228,17 +225,14 @@ export const LotStatusTransitionPreparation = ({
       key: 'reason',
       header: t.holds.reason,
       width: '200px',
-      render: (item) => (
-        <button
-          type="button"
-          className={ROW_PICK_CLASS}
-          disabled={confirmationPinned}
-          aria-pressed={selectedHoldId === item.lotHoldId}
-          onClick={() => toggleHold(item.lotHoldId)}
-        >
-          {codeName(holdReasons.data?.items, item.reasonCode)}
-        </button>
-      ),
+      render: (item) => {
+        const reason = codeName(holdReasons.data?.items, item.reasonCode);
+        return (
+          <CutHint className="cut-hint-text" text={reason}>
+            {reason}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'heldAt',
@@ -259,18 +253,6 @@ export const LotStatusTransitionPreparation = ({
       render: (item) => <span className="lot-status-transition-nowrap">{holdQtyText(item)}</span>,
     },
   ];
-  const orderedHoldColumns = useColumnOrder(
-    'omf-mes:lot-status-transition:holds:order',
-    holdColumns,
-  );
-  const resizableHolds = useColumnWidths(
-    'omf-mes:lot-status-transition:holds',
-    orderedHoldColumns,
-    {
-      fitContent: true,
-    },
-  );
-  const fitHolds = useFitColumns(resizableHolds.columns);
 
   const choiceTitle = <span className="lot-status-transition-line-title">{t.lineTitle}</span>;
   if (transitions.isFetching && !confirmationPinned)
@@ -365,21 +347,19 @@ export const LotStatusTransitionPreparation = ({
       {isRelease && holdsData !== undefined && holdsData.items.length > 0 && (
         <section className="lot-status-transition-holds" aria-label={t.holds.pane}>
           <h3 className="lot-status-transition-subtitle">{t.holds.title}</h3>
-          <div
-            ref={fitHolds.ref}
-            className="wide-table lot-status-transition-table"
-            style={resizableHolds.style}
-            {...rowPickHandlers}
-          >
-            <Table
-              density="compact"
-              caption={t.holds.title}
-              columns={fitHolds.columns}
-              rows={holdsData.items}
-              getRowId={(item) => String(item.lotHoldId)}
-              sort={null}
-            />
-          </div>
+          <ListTable
+            label={t.holds.title}
+            storageKey="omf-mes:lot-status-transition:holds"
+            scrollX={false}
+            columns={holdColumns}
+            rows={holdsData.items}
+            getRowId={(item) => String(item.lotHoldId)}
+            pick={{
+              currentId: selectedHoldId === null ? null : String(selectedHoldId),
+              onPick: (item) => toggleHold(item.lotHoldId),
+            }}
+            sort={null}
+          />
         </section>
       )}
       {preparation !== null && (

@@ -1,12 +1,4 @@
-import {
-  AlertBanner,
-  Button,
-  Chip,
-  type Column,
-  EmptyState,
-  SkeletonText,
-  Table,
-} from '@crefle/web-ui';
+import { AlertBanner, Button, Chip, type Column, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useState } from 'react';
 
@@ -14,9 +6,8 @@ import { codeName, useLotHoldReasonOptions } from './options';
 import { useUomCodeOf, withUom } from './uoms';
 import { useLotActorOptions, useLotHolds } from './queries';
 import type { LotHoldView } from './types';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { LOT_PAGE_SIZES, type LotPageSize } from './filters';
 import { formatPlantDateTime } from '../../patterns/plant-time';
@@ -28,6 +19,12 @@ const formatDateTime = (value: string | null): string => {
   if (value === null) return EMPTY;
   return formatPlantDateTime(value) ?? value;
 };
+
+const OneLine = ({ text }: { text: string }) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
   const [page, setPage] = useState(1);
@@ -49,6 +46,7 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
       key: 'times',
       header: t.holdDocuments.columns.times,
       align: 'center',
+      width: '256px',
       render: (row) => (
         <dl className="lot-hold-times">
           <div>
@@ -69,12 +67,14 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
     {
       key: 'reasonCode',
       header: t.holdDocuments.columns.reason,
-      render: (row) => codeName(reasons.data?.items, row.reasonCode),
+      width: '160px',
+      render: (row) => <OneLine text={codeName(reasons.data?.items, row.reasonCode)} />,
     },
     {
       key: 'holdStatusCode',
       header: t.holdDocuments.columns.holdStatus,
       align: 'center',
+      width: '88px',
       render: (row) => (
         <Chip variant="status" size="sm">
           {row.releasedAt === null
@@ -87,6 +87,7 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
       key: 'holdQty',
       header: t.holdDocuments.columns.holdQty,
       align: 'end',
+      width: '104px',
       render: (row) =>
         row.holdQty === null
           ? t.holdDocuments.fullQty
@@ -95,7 +96,7 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
     {
       key: 'releaseCondition',
       header: t.holdDocuments.columns.releaseCondition,
-      render: (row) => row.releaseCondition ?? EMPTY,
+      render: (row) => <OneLine text={row.releaseCondition ?? EMPTY} />,
     },
   ];
   const rows = [...(holds.data?.rows ?? [])];
@@ -112,11 +113,6 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
     }
   }, [holds.isPlaceholderData, page, serverPage]);
   const currentPage = meta !== undefined && meta.page > 0 ? meta.page : page;
-  const ordered = useColumnOrder('omf-mes:lot-status:columns:holds:order', columns);
-  const resizable = useColumnWidths('omf-mes:lot-status:columns:holds', ordered, {
-    fitContent: true,
-  });
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
 
   return (
     <section aria-label={t.holdDocuments.pane}>
@@ -149,21 +145,16 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
               {t.holdDocuments.refreshingText}
             </p>
           )}
-          <div
-            ref={fit.ref}
-            className="wide-table lot-status-table lot-detail-table"
-            style={resizable.style}
-            aria-busy={holds.isFetching}
-          >
-            <Table
-              density="comfortable"
-              caption={t.holdDocuments.pane}
-              columns={fit.columns}
-              rows={rows}
-              getRowId={(row) => String(row.lotHoldId)}
-              empty={<EmptyState size="sm" title={t.holdDocuments.empty} />}
-            />
-          </div>
+          <ListTable
+            label={t.holdDocuments.pane}
+            storageKey="omf-mes:lot-status:columns:holds"
+            fitContent
+            busy={holds.isFetching}
+            columns={columns}
+            rows={rows}
+            getRowId={(row) => String(row.lotHoldId)}
+            empty={<EmptyState size="sm" title={t.holdDocuments.empty} />}
+          />
           <PageNav
             sizes={LOT_PAGE_SIZES}
             controlSize="sm"

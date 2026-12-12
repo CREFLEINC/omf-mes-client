@@ -4,7 +4,6 @@ import {
   Chip,
   Dialog,
   Icon,
-  Table,
   TextField,
   useToast,
   type Column,
@@ -14,10 +13,8 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
-import { useColumnOrder } from '../../patterns/column-grip-order';
 import { CutHint } from '../../patterns/cut-hint';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { Select } from '../../patterns/select';
 import { lotStatusTone } from '../lot-status-history/options';
@@ -52,13 +49,21 @@ const columnsOf = (statusLabel: (code: string) => string): Column<AffectedRow>[]
     key: 'lotNo',
     header: messages.suspiciousMaterialHold.defect.columns.lotNo,
     width: '300px',
-    render: (row) => <span title={row.lotNo}>{row.lotNo}</span>,
+    render: (row) => (
+      <CutHint className="cut-hint-text" text={row.lotNo}>
+        {row.lotNo}
+      </CutHint>
+    ),
   },
   {
     key: 'workOrderNo',
     header: messages.suspiciousMaterialHold.defect.columns.workOrderNo,
     width: '180px',
-    render: (row) => <span title={row.workOrderNo}>{row.workOrderNo}</span>,
+    render: (row) => (
+      <CutHint className="cut-hint-text" text={row.workOrderNo}>
+        {row.workOrderNo}
+      </CutHint>
+    ),
   },
   {
     key: 'statusCode',
@@ -257,7 +262,7 @@ export const MaterialDefectPane = ({
     {
       key: 'lotNo',
       header: tHere.rowColumns.lot,
-      width: '26%',
+      width: '220px',
       render: ({ lot }) => (
         <CutHint className="lot-status-one-line" text={lot.lotNo}>
           {lot.lotNo}
@@ -267,7 +272,7 @@ export const MaterialDefectPane = ({
     {
       key: 'code',
       header: tHere.major,
-      width: '32%',
+      width: '288px',
       render: ({ lot }) => {
         const input = inputOf(lot.lotId);
         const minors = minorsOf(all, input.code.majorId);
@@ -381,15 +386,16 @@ export const MaterialDefectPane = ({
           )}
         </div>
       </div>
-      <div ref={tableRef} className="wide-table suspicious-material-hold-defect-table">
-        <Table
-          density="compact"
-          caption={tHere.heading}
-          columns={columns}
-          rows={rows}
-          getRowId={(row) => String(row.lot.lotId)}
-        />
-      </div>
+      <ListTable
+        label={tHere.heading}
+        storageKey="omf-mes:suspicious-material-hold:columns:defect"
+        className="suspicious-material-hold-defect-table"
+        scrollX={false}
+        boxRef={tableRef}
+        columns={columns}
+        rows={rows}
+        getRowId={(row) => String(row.lot.lotId)}
+      />
       {selection
         .filter((lot) => lot.uomId === undefined)
         .map((lot) => (
@@ -547,14 +553,6 @@ export const AffectedProductionLotsSection = ({
   const lot = selection.length === 1 ? (selection[0] ?? null) : null;
   const affected = useAffectedProductionLots(lot?.lotId ?? null);
   const statuses = useLotStatusLabels();
-  const ordered = useColumnOrder(
-    'omf-mes:suspicious-material-hold:affected:order',
-    columnsOf(statuses.describe),
-  );
-  const resizable = useColumnWidths('omf-mes:suspicious-material-hold:affected', ordered, {
-    fitContent: true,
-  });
-  const fit = useFitColumns(resizable.columns);
   if (lot === null) return null;
   const basisNote =
     affected.data?.basis === 'LOT_GENEALOGY_ESTIMATE' ? t.affected.genealogy : tHere.estimateNote;
@@ -570,24 +568,19 @@ export const AffectedProductionLotsSection = ({
       {affected.isError ? (
         <p className="field-note">{t.affected.loadFailed}</p>
       ) : (
-        <div
-          ref={fit.ref}
-          className="wide-table suspicious-material-hold-table-scroll"
-          style={resizable.style}
-        >
-          <Table
-            caption={tHere.affectedHeading}
-            density="compact"
-            columns={fit.columns}
-            rows={affected.data?.items ?? []}
-            getRowId={(row) => String(row.lotId)}
-            empty={
-              <p className="field-note">
-                {affected.isPending ? t.affected.loading : t.affected.none}
-              </p>
-            }
-          />
-        </div>
+        <ListTable
+          label={tHere.affectedHeading}
+          storageKey="omf-mes:suspicious-material-hold:affected"
+          scrollX={false}
+          columns={columnsOf(statuses.describe)}
+          rows={affected.data?.items ?? []}
+          getRowId={(row) => String(row.lotId)}
+          empty={
+            <p className="field-note">
+              {affected.isPending ? t.affected.loading : t.affected.none}
+            </p>
+          }
+        />
       )}
     </section>
   );
