@@ -1,5 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 
+import { type StatusWord, statusWord } from '../../patterns/status-words';
+
 const t = messages.notice;
 
 export const STATUS_CODES = ['DRAFT', 'SCHEDULED', 'PUBLISHED', 'CLOSED'] as const;
@@ -10,6 +12,16 @@ const isStatusCode = (value: string): value is StatusCode =>
   (STATUS_CODES as readonly string[]).includes(value);
 
 export const statusLabel = (code: string): string => (isStatusCode(code) ? t.status[code] : code);
+
+export const STATUS_WORDS: Record<StatusCode, StatusWord> = {
+  DRAFT: 'Draft',
+  SCHEDULED: 'Planned',
+  PUBLISHED: 'Live',
+  CLOSED: 'Closed',
+};
+
+export const statusWordOf = (code: string): string =>
+  statusWord(STATUS_WORDS, code, statusLabel(code));
 
 export const statusTone = (code: string): 'success' | 'info' | 'idle' => {
   if (code === 'PUBLISHED') return 'success';

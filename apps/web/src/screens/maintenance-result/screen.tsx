@@ -20,6 +20,7 @@ import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { PLANT_UTC_OFFSET_MINUTES } from '../../patterns/plant-time';
 import { ScreenHeader } from '../../patterns/screen-header';
+import type { StatusWord } from '../../patterns/status-words';
 import { FieldLabel } from './field-label';
 import { LoadErrorBanner } from './load-error-banner';
 import {
@@ -174,7 +175,7 @@ export const MaintenanceResultScreen = () => {
       align: 'center',
       width: '72px',
       render: (row) =>
-        row.closed ? <Chip size="sm">{t.table.closed}</Chip> : t.table.notAvailable,
+        row.closed ? <Chip size="sm">{'Closed' satisfies StatusWord}</Chip> : t.table.notAvailable,
     },
     {
       key: 'parts',

@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { ListTable } from '../../patterns/list-table';
+import { SERVER_STATUS_WORDS, statusWord } from '../../patterns/status-words';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import { formatDateTime, type ReceiptView } from './types';
 
@@ -54,7 +55,12 @@ export const buildGrColumns = ({
     header: t.table.status,
     align: 'center',
     width: '128px',
-    render: (row) => statusName(row.statusCode),
+    render: (row) =>
+      statusWord(
+        SERVER_STATUS_WORDS.LOGISTICS_DOCUMENT_STATUS,
+        row.statusCode,
+        statusName(row.statusCode),
+      ),
   },
 ];
 

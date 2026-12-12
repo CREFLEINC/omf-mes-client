@@ -12,6 +12,7 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { pickDateRange } from '../../test/date-picker';
+import { PROGRESS_WORDS } from './progress';
 import { ErpSalesOrderScreen } from './screen';
 
 const t = messages.erpSalesOrder;
@@ -165,7 +166,7 @@ describe('ErpSalesOrderScreen', () => {
     expect(within(listPane).getByText('합성 고객')).toBeInTheDocument();
     expect(within(listPane).queryByText('SYN-ERP-SO-801')).not.toBeInTheDocument();
     expect(within(listPane).queryByText('SYN-SHIP · 합성 납품처')).not.toBeInTheDocument();
-    expect(await within(listPane).findByText('수신')).toBeInTheDocument();
+    expect(await within(listPane).findByText('Received')).toBeInTheDocument();
     expect(await within(listPane).findByText('합성 수주유형')).toBeInTheDocument();
     expect(await within(listPane).findByText('합성 영업그룹')).toBeInTheDocument();
     const codeGroups = requests
@@ -237,7 +238,7 @@ describe('ErpSalesOrderScreen', () => {
     const rowOf = async (orderNo: string) =>
       (await within(listPane).findByRole('button', { name: orderNo })).closest('tr') as HTMLElement;
     expect(
-      within(await rowOf('SYN-SO-801')).getByText(t.progress.status.COMPLETED),
+      within(await rowOf('SYN-SO-801')).getByText(PROGRESS_WORDS.COMPLETED),
     ).toBeInTheDocument();
     expect(within(await rowOf('SYN-SO-802')).getByText(t.values.missing)).toBeInTheDocument();
   });
@@ -404,7 +405,7 @@ describe('ErpSalesOrderScreen', () => {
     expect(await within(linesPane).findByText(/2026-10-10 10:00/)).toBeInTheDocument();
     expect(storageAndCancelCells(linesPane)).toEqual([
       t.values.missing,
-      `${t.values.cancelled} 2026-10-10 10:00`,
+      'Canceled 2026-10-10 10:00',
     ]);
     expect(detailValue(t.fields.orderType)).toBe(t.values.missing);
     expect(detailValue(t.fields.movementType)).toBe(t.values.missing);

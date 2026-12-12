@@ -7,6 +7,7 @@ import { FitLine } from '../../patterns/fit-line';
 import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { formatPlantDateTime } from '../../patterns/plant-time';
+import type { StatusWord } from '../../patterns/status-words';
 import { ErpDetailFields, ErpPickEmpty } from '../erp-item/erp-data-parts';
 
 import type { SalesOrder, SalesOrderLine } from './types';
@@ -52,7 +53,7 @@ const renderCancelled = (cancelledAt: string | null | undefined) => {
   return (
     <>
       <Chip variant="status" status="error" size="sm">
-        {t.values.cancelled}
+        {'Canceled' satisfies StatusWord}
       </Chip>{' '}
       {formatPlantDateTime(cancelledAt) ?? cancelledAt}
     </>

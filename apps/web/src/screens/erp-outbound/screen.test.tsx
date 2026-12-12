@@ -156,7 +156,7 @@ describe('ErpOutboundScreen — 송신 항목', () => {
           .map((c) => c.textContent),
       ).toEqual(['입고 (G/R)', '—', 'ON', '2건', '1건']);
     });
-    expect(within(itemRow('생산 실적')).getByText('필수')).toBeInTheDocument();
+    expect(within(itemRow('생산 실적')).getByText('Y')).toBeInTheDocument();
     expect(within(itemRow('출하 (PGI)')).getByText('OFF')).toBeInTheDocument();
     expect(
       within(itemRow('반품'))

@@ -166,7 +166,7 @@ describe('WorkOrderTable', () => {
       expect(end).toHaveClass('work-order-progress-late');
       expect(end.closest('td')).toHaveAttribute('data-align', 'center');
       expect(within(region).queryByRole('columnheader', { name: '지연' })).toBeNull();
-      expect(within(line).queryByText(t.delayed)).not.toBeInTheDocument();
+      expect(within(line).queryByText('Late')).not.toBeInTheDocument();
     });
 
     it('넘기지 않은 계획 종료는 빨강이 아니다', () => {

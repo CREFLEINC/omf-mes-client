@@ -227,6 +227,7 @@ export const toWorkOrderCloseCandidateRows = (
       workOrderNo: candidate.workOrderNo,
       plannedStartLabel: formatPlantDateTime(candidate.plannedStartAt) ?? '',
       itemLabel,
+      statusCode: candidate.statusCode,
       statusLabel: statusLabel(candidate.statusCode),
       ...(candidate.statusCode !== 'CLOSED'
         ? {}
@@ -249,6 +250,7 @@ export const toWorkOrderCloseCandidateRows = (
       judgmentCode: CLOSABLE_WORK_ORDER_STATUSES.includes(candidate.statusCode)
         ? (candidate.progress?.completionJudgmentCode ?? null)
         : null,
+      completionJudgmentCode: candidate.progress?.completionJudgmentCode ?? null,
       judgmentLabel:
         candidate.progress === null
           ? listText.values.unknown
