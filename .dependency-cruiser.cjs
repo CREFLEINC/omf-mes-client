@@ -1,4 +1,5 @@
-'(^|/)dist/',
+const EXCLUDED_BUILD_OUTPUT = [
+  '(^|/)dist/',
   '(^|/)android/(\\.gradle|build|app/build|app/src/main/assets)/',
 ].join('|');
 
