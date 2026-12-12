@@ -31,7 +31,6 @@ import { isDraftEmpty, toDowntimeCreate, type DowntimeDraft } from './post-reque
 import {
   downtimeRegisterKeys,
   toLocalDay,
-  useOngoingDowntime,
   useOpenBreakdowns,
   useReasonOptions,
   useTodayDowntimes,
@@ -49,7 +48,8 @@ import {
   type TodayRow,
 } from './today-rows';
 import { useTerminalGate } from './terminal-gating';
-import { useNow } from './use-now';
+import { useNow } from '../../patterns/use-now';
+import { useOngoingDowntime } from '../../patterns/pop-ongoing-downtime';
 import { PopTopStatus } from '../../patterns/pop-top-status';
 import { toApiError } from '../../patterns/request';
 import './uniform.css';

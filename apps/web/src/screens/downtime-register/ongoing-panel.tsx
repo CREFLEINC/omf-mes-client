@@ -3,7 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { PuButton, PuChip, PuNote } from '../../patterns/pop-uniform';
 
 import { toClockLabel } from './formatting';
-import type { DowntimeView } from './types';
+import type { DowntimeView } from '../../patterns/pop-ongoing-downtime';
 
 const t = messages.downtimeRegister;
 

@@ -1,7 +1,7 @@
 import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
-import { useTerminalCode } from '../../app/work-counts';
+import { useTerminalCode } from '../../patterns/this-terminal';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { UnregisterDevice } from '../device-registration/unregister';
 import { LANGUAGE_LABEL, LanguageSetting } from './language';

@@ -26,12 +26,12 @@ import { formatQty } from '../quantity-draft';
 import {
   useCancelPurge,
   useCreatePurge,
-  usePurgeList,
   usePurgeLots,
   usePurgeReasons,
   purgeAvailableOf,
   type PurgeRow,
 } from './purge-api';
+import { usePurgeList } from '../../../patterns/pop-purge-list';
 import './purge.css';
 
 const t = messages.productionResult.purge;

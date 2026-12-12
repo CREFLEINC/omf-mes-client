@@ -1,6 +1,6 @@
 import { PLANT_UTC_OFFSET, toPlantDateTimeParts } from '../../patterns/plant-time';
 
-import { TICK_MS } from './use-now';
+import { TICK_MS } from '../../patterns/use-now';
 
 export interface TimeFieldDraft {
   date: string;

@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { describeSaveBlock, resolveSaveBlock } from './action-bar';
 import { breakdown, downtime, ongoingDowntime } from './fixtures';
 import { byStartedAtDesc, fromPending, startedOn } from './today-rows';
-import { isOngoing, toBreakdownView, toDowntimeView } from './types';
+import { isOngoing, toDowntimeView } from '../../patterns/pop-ongoing-downtime';
+import { toBreakdownView } from './types';
 
 describe('toDowntimeView · isOngoing', () => {
   it('끝 시각이 있으면 진행 중이 아니다', () => {

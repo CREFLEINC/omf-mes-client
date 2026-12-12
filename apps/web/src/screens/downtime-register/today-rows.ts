@@ -2,7 +2,7 @@ import type { components } from '@omf-mes/api-client';
 
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
 
-import { toDowntimeView, type DowntimeView } from './types';
+import { toDowntimeView, type DowntimeView } from '../../patterns/pop-ongoing-downtime';
 
 type DowntimeCreate = components['schemas']['DowntimeCreate'];
 type Downtime = components['schemas']['Downtime'];

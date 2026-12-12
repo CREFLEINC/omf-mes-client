@@ -35,7 +35,6 @@ import { isOrderQtyFulfilled } from './quantity-fulfilled';
 import { SelectionCard } from './selection-card';
 import {
   LIST_SIZE,
-  fetchWorkersByNo,
   useOpenSession,
   useSessionWorkers,
   useTerminal,
@@ -43,20 +42,20 @@ import {
   useEmergencyWorkOrders,
   useEquipmentChoices,
   useWorkOrders,
-  useWorkerLookup,
   useShifts,
 } from './queries';
 import { isOutsideShift, shiftOf } from './shift';
 import { ShiftWarningDialog } from './shift-warning-dialog';
 import { toSessionRequest } from './session-request';
-import { assignedAtText, terminalNow } from './terminal-clock';
+import { assignedAtText, terminalNow } from '../../patterns/terminal-clock';
 import type { ControlOverride, WorkOrder, Worker } from './types';
 import { WorkOrderList, type ListKind, type ListScope } from './work-order-list';
 import type { ListOrder } from '../../patterns/pop-list-order';
 import { isRework } from './work-order-type';
 import { isHeld } from './work-order-status';
 import { WorkerPanel } from './worker-panel';
-import { verifyWorker } from './worker-verify';
+import { verifyWorker } from '../../patterns/worker-verify';
+import { fetchWorkersByNo, useWorkerLookup } from '../../patterns/worker-lookup';
 import { entryStateOf } from './entry-state';
 import './uniform.css';
 import { localName } from '../../patterns/master-name';
