@@ -167,7 +167,7 @@ describe('선택 개정 읽기 전용 상세', () => {
     );
     await userEvent.setup().click(screen.getByRole('button', { name: 'BOM 상세 보기' }));
     const dialog = screen.getByRole('dialog', { name: 'BOM 상세' });
-    expect(await within(dialog).findByText('부족')).toBeVisible();
+    expect(await within(dialog).findByText('Short')).toBeVisible();
     for (const name of ['자품목', '기준 소요량', '필요 수량', '가용 수량', '재고 상태', '상세'])
       expect(within(dialog).getByRole('columnheader', { name })).toBeVisible();
     expect(dialog).toHaveTextContent('필요 수량은 40 KG 생산 기준입니다.');
