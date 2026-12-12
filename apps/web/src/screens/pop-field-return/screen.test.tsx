@@ -223,10 +223,40 @@ const render = (options: Options = {}) => {
           lotId: number;
           qty: number;
           toWorkOrderId?: number;
+          reasonCode?: string;
         };
         posts.push({ path: pathOf(request), body, headers: request.headers });
         if (options.reject !== undefined)
           return jsonResponse(options.reject.body, { status: options.reject.status });
+        if (body.kind === 'SCRAP') {
+          lots = lots.map((row) =>
+            row.lotId === body.lotId
+              ? {
+                  ...row,
+                  scrappedQty: row.scrappedQty + body.qty,
+                  remainingQty: row.remainingQty - body.qty,
+                }
+              : row,
+          );
+          return jsonResponse(
+            {
+              adjustmentId: 7301,
+              workOrderId: WO,
+              kind: 'SCRAP',
+              itemId: 1,
+              itemCode: 'SYN-A',
+              itemName: '합성 자재 A',
+              lotId: body.lotId,
+              lotNo: 'SYN-A-LOT2',
+              qty: body.qty,
+              uomCode: 'EA',
+              reasonCode: body.reasonCode,
+              reasonName: '낙하',
+              createdAt: '2026-11-30T16:02:00+07:00',
+            },
+            { status: 201 },
+          );
+        }
         if (body.kind === 'TRANSFER') {
           lots = lots.map((row) =>
             row.lotId === body.lotId
@@ -268,6 +298,16 @@ const render = (options: Options = {}) => {
           { status: 201 },
         );
       },
+    },
+    {
+      match: (request) => /\/mdm\/code-values$/u.test(pathOf(request)),
+      respond: () =>
+        jsonResponse({
+          items: [
+            { code: 'CONTAMINATED', codeName: '오염' },
+            { code: 'DROPPED', codeName: '낙하' },
+          ],
+        }),
     },
     {
       match: (request) => request.method === 'POST' && /:cancel$/u.test(pathOf(request)),
@@ -700,5 +740,68 @@ describe('P-02-16 반납 처리 화면 — 다음 작업지시로 이관', () =>
     const mine = await screen.findByRole('region', { name: tt.listTitle });
     expect(within(mine).getByText(tt.toWorkOrder('SYN-WO-12'))).toBeTruthy();
     expect(within(mine).queryByRole('button', { name: tt.cancelOf('SYN-A-LOT2') })).toBeNull();
+  });
+});
+
+describe('P-02-16 반납 처리 화면 — 폐기', () => {
+  const sc = t.scrap;
+
+  it('자재 LOT 을 고르면 [폐기] 가 켜지고, 사유 코드로 폐기를 등록한 뒤 반납 가능이 그만큼 준다', async () => {
+    const user = userEvent.setup();
+    const { posts } = render();
+    await screen.findByRole('list', { name: t.lotsTitle });
+    expect(screen.getByRole('button', { name: sc.open })).toBeDisabled();
+    await scan(user, 'SYN-A-LOT2');
+    await user.click(screen.getByRole('button', { name: sc.open }));
+    const dialog = await screen.findByRole('dialog', { name: sc.title });
+    expect(within(dialog).getByText('100')).toBeTruthy();
+    await user.click(await within(dialog).findByRole('button', { name: '낙하' }));
+    for (const key of '12') await user.click(within(dialog).getByRole('button', { name: key }));
+    await user.click(within(dialog).getByRole('button', { name: sc.submit }));
+
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]?.body).toEqual({ kind: 'SCRAP', lotId: 32, qty: 12, reasonCode: 'DROPPED' });
+    expect(posts[0]?.headers.get('X-Worker-No')).toBe(WORKER);
+    expect(await screen.findByText(sc.done('SYN-A-LOT2', '12 EA'))).toBeTruthy();
+    const mine = screen.getByRole('region', { name: t.mineTitle });
+    expect(within(mine).getByText(sc.mineLine('SYN-A-LOT2', '12 EA', '낙하'))).toBeTruthy();
+    expect(await screen.findByText('반납 가능 88 EA')).toBeTruthy();
+  });
+
+  it('방금 등록한 폐기를 확인 뒤 취소한다', async () => {
+    const user = userEvent.setup();
+    const { posts } = render();
+    await screen.findByRole('list', { name: t.lotsTitle });
+    await scan(user, 'SYN-A-LOT2');
+    await user.click(screen.getByRole('button', { name: sc.open }));
+    const dialog = await screen.findByRole('dialog', { name: sc.title });
+    await user.click(await within(dialog).findByRole('button', { name: '오염' }));
+    await user.click(within(dialog).getByRole('button', { name: '5' }));
+    await user.click(within(dialog).getByRole('button', { name: sc.submit }));
+    const mine = await screen.findByRole('region', { name: t.mineTitle });
+    await user.click(within(mine).getByRole('button', { name: sc.undoOf('SYN-A-LOT2') }));
+    const confirm = await screen.findByRole('dialog', { name: sc.cancelTitle });
+    await user.click(within(confirm).getByRole('button', { name: sc.cancelConfirm }));
+    await waitFor(() => expect(posts.at(-1)?.path).toMatch(/close-adjustments\/7301:cancel$/u));
+    expect(await screen.findByText(sc.undone('SYN-A-LOT2'))).toBeTruthy();
+    expect(screen.queryByRole('region', { name: t.mineTitle })).toBeNull();
+  });
+
+  it('반제품 생산 LOT 을 고르면 [폐기] 는 꺼져 있다', async () => {
+    const user = userEvent.setup();
+    const semi = lot({
+      lotId: 51,
+      lotNo: 'SYN-S-LOT1',
+      itemCode: 'SYN-S',
+      lotTypeCode: 'PRODUCTION',
+      issuedQty: 13,
+      remainingQty: 3,
+      productionLotReturnableQty: 13,
+    });
+    render({ lots: [semi] });
+    await screen.findByRole('list', { name: t.lotsTitle });
+    await scan(user, 'SYN-S-LOT1');
+    expect(await screen.findByRole('button', { name: t.lotReturn.submit })).toBeTruthy();
+    expect(screen.getByRole('button', { name: sc.open })).toBeDisabled();
   });
 });

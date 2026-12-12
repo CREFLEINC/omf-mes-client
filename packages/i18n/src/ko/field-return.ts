@@ -57,7 +57,7 @@ export const fieldReturn = {
   offlineDetail:
     '연결되면 다시 하세요. 급하면 관리자가 관리웹 W/O 마감 화면에서 대신 등록할 수 있습니다.',
   failed: '반납 처리하지 못했습니다. 다시 시도하세요.',
-  mineTitle: '이 단말에서 방금 등록한 반납',
+  mineTitle: '이 단말에서 방금 등록한 기록',
   mineLine: (lotNo: string, qtyWithUnit: string): string => `${lotNo} ${qtyWithUnit}`,
   cancel: '취소',
   cancelOf: (lotNo: string): string => `${lotNo} 반납 처리 취소`,
@@ -206,5 +206,11 @@ export const fieldReturn = {
     undoOf: (lotNo: string): string => `${lotNo} 폐기 취소`,
     undone: (lotNo: string): string => `${lotNo} 폐기를 취소했습니다.`,
     undoFailed: '폐기를 취소하지 못했습니다. 다시 시도해 주세요.',
+    mineLine: (lotNo: string, qtyWithUnit: string, reason: string): string =>
+      `${lotNo} ${qtyWithUnit} 폐기 ${reason}`,
+    cancelTitle: '폐기를 취소할까요?',
+    cancelBody: (lotNo: string, qtyWithUnit: string): string =>
+      `${lotNo} ${qtyWithUnit} 폐기를 취소하고 반납 가능한 양으로 되돌립니다.`,
+    cancelConfirm: '폐기 취소',
   },
 } as const;

@@ -89,8 +89,8 @@ export const ScrapDialog = ({
         qty,
         reasonCode,
         reasonName:
-          saved.reasonName ??
           reasons.data?.find((reason) => reason.code === reasonCode)?.name ??
+          saved.reasonName ??
           reasonCode,
       });
     } catch (cause) {
