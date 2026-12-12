@@ -26,6 +26,7 @@ export interface ListTableCheck {
 export interface ListTableProps<T> {
   label: string;
   storageKey: string;
+  orderKey?: string;
   columns: Column<T>[];
   rows: T[];
   getRowId: (row: T) => string;
@@ -40,6 +41,7 @@ export interface ListTableProps<T> {
   empty?: ReactNode;
   scrollX?: boolean;
   freeGrow?: boolean;
+  fitContent?: boolean;
   minWidth?: string;
   className?: string;
   busy?: boolean;
@@ -97,6 +99,7 @@ const assignRef = <E,>(ref: Ref<E> | undefined, element: E | null): void => {
 export const ListTable = <T,>({
   label,
   storageKey,
+  orderKey,
   columns,
   rows,
   getRowId,
@@ -111,13 +114,17 @@ export const ListTable = <T,>({
   empty,
   scrollX = true,
   freeGrow = false,
+  fitContent = false,
   minWidth,
   className,
   busy,
   boxRef,
 }: ListTableProps<T>) => {
-  const ordered = useColumnOrder(`${storageKey}:order`, withPick(columns, getRowId, pick));
-  const resized = useColumnWidths(storageKey, ordered, { freeGrow });
+  const ordered = useColumnOrder(
+    orderKey ?? `${storageKey}:order`,
+    withPick(columns, getRowId, pick),
+  );
+  const resized = useColumnWidths(storageKey, ordered, { freeGrow, fitContent });
   const fit = useFitColumns(resized.columns, {
     scrollX,
     reserve: check === undefined ? 0 : CHECK_COLUMN_WIDTH,

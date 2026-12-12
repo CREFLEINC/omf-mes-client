@@ -44,6 +44,7 @@ const renderTable = (
   extra: {
     onAction?: (id: number) => void;
     check?: { ids: string[]; onChange: (ids: string[]) => void };
+    orderKey?: string;
   } = {},
 ) => {
   const onPick = vi.fn();
@@ -65,6 +66,7 @@ const renderTable = (
             },
           })}
       {...(extra.check === undefined ? {} : { check: extra.check })}
+      {...(extra.orderKey === undefined ? {} : { orderKey: extra.orderKey })}
     />,
   );
   return { onPick, ...view };
@@ -159,5 +161,12 @@ describe('ListTable', () => {
     const headers = [...container.querySelectorAll('thead th')].map((th) => th.textContent);
     expect(headers[0]).toContain('수량');
     expect(container.querySelector('col')?.style.width).toContain('120px');
+  });
+
+  it('orderKey 를 주면 열 순서를 그 키에서 읽는다', () => {
+    window.localStorage.setItem('합성:순서', JSON.stringify(['action', 'name', 'qty']));
+    const { container } = renderTable(null, { orderKey: '합성:순서' });
+
+    expect(container.querySelector('thead th')?.textContent).toContain('일');
   });
 });
