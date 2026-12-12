@@ -72829,6 +72829,16 @@ export interface components {
       uomCode?: string;
       /** @example 공정 중 오염 */
       reason?: string;
+      /**
+       * @description 폐기 사유 코드(SCRAP_REASON) — 사유 코드로 등록한 폐기만 키가 있다
+       * @example CONTAMINATED
+       */
+      reasonCode?: string;
+      /**
+       * @description 폐기 사유 코드의 이름(공통코드 code_name) — reasonCode 와 같이 있다
+       * @example 오염
+       */
+      reasonName?: string;
       /** @description 채움만 — true 재고 차감 · false 재고 미확인(기록만) */
       stockPosted?: boolean;
       /** @description 채움 차감이면 줄인 위치 이름(여러 행이면 첫 행) */

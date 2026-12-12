@@ -494,6 +494,7 @@ export const workOrderClose = {
       stockUnconfirmed: '재고 미확인',
       pop: (terminal: string, worker: string): string =>
         worker === '' ? `POP ${terminal}` : `POP ${terminal} · ${worker}`, // ui-check-ignore: C-13 승인 시안 문구(020 mockups ②)
+      withReason: (reason: string, detail: string): string => `${reason} · ${detail}`, // ui-check-ignore: C-13 기존 조정 기록 칸과 같은 모양
       createdBy: (at: string, by: string): string => (by === '' ? at : `${at} · ${by}`), // ui-check-ignore: C-13 승인 시안 문구(020 mockups ②)
       cancel: '취소',
       cancelOf: (kind: string, lot: string): string => `${lot} ${kind} 기록 취소`,
