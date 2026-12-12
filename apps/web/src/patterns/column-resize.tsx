@@ -1,6 +1,8 @@
 import type { Column } from '@crefle/web-ui';
 import { useState, type CSSProperties } from 'react';
 
+import { FIT_SCALE_VAR, fitWidth } from './column-fit';
+
 const COLUMN_MIN = 40;
 const COLUMN_MAX = 960;
 
@@ -156,10 +158,13 @@ const ColumnResizer = ({
             : Math.max(widestOf(cell), drawn);
       const max = Math.max(drawn, Math.min(limit ?? Infinity, widest)) * ratio;
       let last: number | null = null;
+      let frame = 0;
       const move = (moveEvent: PointerEvent): void => {
         last = Math.min(max, startWidth + (moveEvent.clientX - startX) * ratio);
         onPreview(cell, last);
-        requestAnimationFrame(() => {
+        if (frame !== 0) return;
+        frame = requestAnimationFrame(() => {
+          frame = 0;
           keepEdgeInView(cell);
         });
       };
@@ -208,9 +213,15 @@ export const useColumnWidths = <T,>(
     const cols = table?.querySelector(':scope > colgroup')?.children;
     if (table === null || cols === undefined) return;
     const offset = cols.length - columns.length;
+    const fitted = Array.from(cols).some(
+      (col) => col instanceof HTMLElement && col.style.width.includes(FIT_SCALE_VAR),
+    );
     columns.forEach((column, index) => {
       const col = cols[offset + index];
-      if (col instanceof HTMLElement) col.style.width = next.widths[column.key] ?? '';
+      if (!(col instanceof HTMLElement)) return;
+      const width = next.widths[column.key];
+      const px = pxOf(width);
+      col.style.width = fitted && px !== null ? fitWidth(px) : (width ?? '');
     });
     for (let box = table.parentElement; box !== null; box = box.parentElement) {
       if (box.style.getPropertyValue('--col-grow') === '') continue;

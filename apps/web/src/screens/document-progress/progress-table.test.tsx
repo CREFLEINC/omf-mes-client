@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { declaredColWidth } from '../../test/col-width';
 import { documentProgress, documentProgressFixtures } from './fixtures';
 import {
   buildProgressColumns,
@@ -84,7 +85,9 @@ describe('buildProgressColumns — 열 구성과 폭 예산', () => {
 
   it('선언한 폭이 렌더 산출물의 열 폭과 같다', () => {
     const { container } = render(<ProgressTable {...baseProps()} />);
-    const rendered = [...container.querySelectorAll('col')].map((col) => col.style.width);
+    const rendered = [...container.querySelectorAll('col')].map((col) =>
+      declaredColWidth(col.style.width),
+    );
     const declared = columns.map((column) => column.width ?? '');
 
     expect(rendered).toEqual(declared);

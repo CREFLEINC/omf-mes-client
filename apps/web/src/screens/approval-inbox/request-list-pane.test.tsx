@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { declaredColWidth } from '../../test/col-width';
 import {
   FIRST_LINE_OF_MULTILINE_REASON,
   SECOND_LINE_OF_MULTILINE_REASON,
@@ -58,7 +59,7 @@ const renderPane = ({
 
 const renderedColumnWidths = (container: HTMLElement): (string | null)[] =>
   [...container.querySelectorAll<HTMLElement>('colgroup col')].map((col) =>
-    col.style.width === '' ? null : col.style.width,
+    col.style.width === '' ? null : declaredColWidth(col.style.width),
   );
 
 const EXPECTED_COLUMN_WIDTHS: (string | null)[] = [
