@@ -45,6 +45,9 @@ export type WorkOrderFinalClosePreview = components['schemas']['WorkOrderFinalCl
 export type WorkOrderFinalClosePreviewMaterial =
   components['schemas']['WorkOrderFinalClosePreviewMaterial'];
 export type IssuedLotRow = components['schemas']['IssuedLotRow'];
+export type FinalCloseAdjustmentPlan = components['schemas']['FinalCloseAdjustmentPlan'];
+export type WorkOrderCloseAdjustmentBatchCreate =
+  components['schemas']['WorkOrderCloseAdjustmentBatchCreate'];
 export type WorkOrderCloseAdjustment = components['schemas']['WorkOrderCloseAdjustment'];
 export type WorkOrderCloseAdjustmentKind = WorkOrderCloseAdjustment['kind'];
 export type WorkOrderCloseAdjustmentCreate =

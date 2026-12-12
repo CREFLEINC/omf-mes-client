@@ -54,6 +54,7 @@ const previewOf = (
   materials: [],
   lots: [],
   wipReconcile: wipOf(),
+  adjustmentPlan: { fills: [], inputConfirms: [], leftovers: [] },
   ...extra,
 });
 

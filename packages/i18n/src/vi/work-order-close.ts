@@ -475,6 +475,36 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       fill: (qty: string): string => `Bổ sung ${qty}`,
       on: (action: string, target: string): string => `${action} ${target}`,
     },
+    plan: {
+      title: 'Phương án điều chỉnh',
+      note: 'Đăng ký các dòng đã chọn cùng lúc. Nếu một dòng thất bại thì không dòng nào được đăng ký.',
+      columns: {
+        check: 'Chọn',
+        kind: 'Xử lý',
+        itemCode: 'Mã vật tư',
+        lot: 'LOT vật tư',
+        qty: 'Số lượng',
+        detail: 'Tồn kho · Lý do',
+      },
+      kinds: { FILL: 'Bổ sung', INPUT_CONFIRM: 'Xác nhận nạp' },
+      available: (qty: string): string => `Khả dụng ${qty}`,
+      stockUnconfirmed: 'Chưa xác nhận tồn kho',
+      stockUnconfirmedNote: 'Dòng chưa xác nhận tồn kho chỉ lưu bản ghi, không trừ tồn kho.',
+      checkAll: 'Chọn tất cả phương án',
+      checkRow: (kind: string, lot: string): string => `Chọn ${kind} ${lot}`,
+      leftoverTitle: 'Dư',
+      leftover: (itemCode: string, qty: string, lotCount: number): string =>
+        `${itemCode} dư ${qty} · vật tư còn lại tại hiện trường chưa xử lý ${String(lotCount)}`,
+      leftoverNote:
+        'Xử lý vật tư dư bằng trả tại xưởng hoặc hủy sau sử dụng ở dòng LOT phía trên.',
+      apply: 'Áp dụng phương án',
+      applyCount: (count: number): string => `${String(count)} dòng`,
+      applying: 'Đang áp dụng',
+      applied: (count: number): string => `Đã đăng ký ${String(count)} dòng điều chỉnh.`,
+      failed: 'Không áp dụng được phương án. Vui lòng thử lại.',
+      failedRow: (row: number, kind: string, lot: string, message: string): string =>
+        `Dòng ${String(row)} ${lot} ${kind}: ${message}`,
+    },
     records: {
       title: 'Lịch sử điều chỉnh',
       count: (count: number): string => `${String(count)} mục`,

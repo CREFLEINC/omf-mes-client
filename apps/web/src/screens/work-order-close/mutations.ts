@@ -7,6 +7,7 @@ import {
   workOrderCloseDetailPath,
   workOrderCloseKeys,
   type WorkOrderCloseAdjustment,
+  type WorkOrderCloseAdjustmentBatchCreate,
   type WorkOrderCloseAdjustmentCreate,
   type WorkOrderCloseFact,
   type WipInputConfirmCreate,
@@ -114,6 +115,35 @@ export const useCloseAdjustmentCreateMutation = (
     keyLifetime: 'until-applied',
     onSuccess: options.onSuccess,
   });
+};
+
+export interface CloseAdjustmentBatchMutationOptions {
+  workOrderId: number;
+  onSuccess: (data: WorkOrderCloseAdjustment[]) => void;
+}
+
+export const useCloseAdjustmentBatchMutation = (
+  options: CloseAdjustmentBatchMutationOptions,
+): MasterWriteResult<WorkOrderCloseAdjustmentBatchCreate> => {
+  const { client } = useApiClient();
+
+  return useMasterWrite<WorkOrderCloseAdjustmentBatchCreate, { items: WorkOrderCloseAdjustment[] }>(
+    {
+      request: (body, headers) =>
+        client.POST('/production/work-orders/{workOrderId}/close-adjustments:batch', {
+          params: {
+            path: { workOrderId: options.workOrderId },
+            header: { 'Idempotency-Key': headers['Idempotency-Key'] },
+          },
+          body,
+        }),
+      etagPath: null,
+      invalidateKeys: [workOrderCloseKeys.all],
+      knownFields: [],
+      keyLifetime: 'until-applied',
+      onSuccess: (data) => options.onSuccess(data.items),
+    },
+  );
 };
 
 export const useCloseAdjustmentCancelMutation = (

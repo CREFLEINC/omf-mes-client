@@ -463,6 +463,35 @@ export const workOrderClose = {
       fill: (qty: string): string => `채움 ${qty}`,
       on: (action: string, target: string): string => `${target} ${action}`,
     },
+    plan: {
+      title: '조정안',
+      note: '고른 줄을 한 번에 등록합니다. 한 줄이라도 실패하면 아무것도 등록되지 않습니다.',
+      columns: {
+        check: '선택',
+        kind: '처리',
+        itemCode: '자재코드',
+        lot: '자재 LOT',
+        qty: '수량',
+        detail: '재고 · 사유', // ui-check-ignore: C-13 조정 기록 칸과 같은 모양
+      },
+      kinds: { FILL: '채움', INPUT_CONFIRM: '투입 확인' },
+      available: (qty: string): string => `가용 ${qty}`,
+      stockUnconfirmed: '재고 미확인',
+      stockUnconfirmedNote: '재고 미확인 줄은 재고를 줄이지 않고 기록만 남깁니다.',
+      checkAll: '조정안 전체 선택',
+      checkRow: (kind: string, lot: string): string => `${lot} ${kind} 선택`,
+      leftoverTitle: '남음',
+      leftover: (itemCode: string, qty: string, lotCount: number): string =>
+        `${itemCode} 남음 ${qty} · 현장 남은 자재 미처리 ${String(lotCount)}`, // ui-check-ignore: C-13 서버 조정안 문구
+      leftoverNote: '남은 자재는 위 LOT 줄에서 현장 반납이나 사용 후 폐기로 처리합니다.',
+      apply: '조정안 적용',
+      applyCount: (count: number): string => `${String(count)}건`,
+      applying: '적용하는 중',
+      applied: (count: number): string => `조정안 ${String(count)}건을 등록했습니다.`,
+      failed: '조정안을 적용하지 못했습니다. 다시 시도해 주세요.',
+      failedRow: (row: number, kind: string, lot: string, message: string): string =>
+        `${String(row)}번째 줄 ${lot} ${kind}: ${message}`,
+    },
     records: {
       title: '조정 기록',
       count: (count: number): string => `${String(count)}건`,

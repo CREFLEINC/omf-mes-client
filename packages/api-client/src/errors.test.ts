@@ -47,6 +47,22 @@ describe('normalizeApiError', () => {
     });
   });
 
+  it('여러 줄 등록의 409 는 실패한 줄 번호(meta.itemIndex)를 보존한다', () => {
+    expect(
+      normalizeApiError(409, {
+        code: 'NOT_SHORT',
+        message: '이 품목은 모자라지 않습니다',
+        meta: { itemIndex: 2 },
+      }),
+    ).toEqual({
+      kind: 'http',
+      status: 409,
+      code: 'NOT_SHORT',
+      message: '이 품목은 모자라지 않습니다',
+      itemIndex: 2,
+    });
+  });
+
   it('코드가 없는 충돌에는 code 키를 만들지 않는다', () => {
     expect(
       normalizeApiError(409, { conflictCause: 'workerLease', message: '충돌' }),

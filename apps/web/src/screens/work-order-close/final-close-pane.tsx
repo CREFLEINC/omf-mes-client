@@ -8,6 +8,8 @@ import { DetailHead } from '../../patterns/detail-head';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { AdjustmentDialog, type AdjustTarget } from './adjustment-dialog';
 import { AdjustmentList } from './adjustment-list';
+import { AdjustmentPlan } from './adjustment-plan';
+import { hasPlan, planSignatureOf } from './adjustment-plan-model';
 import { WorkOrderFinalCloseDialog } from './final-close-dialog';
 import {
   autoFinalizeBlockedText,
@@ -206,6 +208,13 @@ export const WorkOrderFinalClosePane = ({
             trackingSystem={data.trackingSystem}
             canWrite={canFinalize}
             onConfirm={() => setConfirmingWip(true)}
+          />
+        )}
+        {canWrite && hasPlan(data.adjustmentPlan) && (
+          <AdjustmentPlan
+            key={planSignatureOf(data.adjustmentPlan)}
+            workOrderId={detail.workOrderId}
+            preview={data}
           />
         )}
         {(blockers.length > 0 || reconcileBanners.length > 0) && (
