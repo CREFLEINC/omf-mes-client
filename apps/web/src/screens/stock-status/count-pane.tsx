@@ -12,7 +12,9 @@ import { useState, type ReactNode } from 'react';
 import { DateRangeFields } from '../../patterns/date-range-fields';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import { ListTable } from '../../patterns/list-table';
+import { SERVER_STATUS_WORDS, statusWord } from '../../patterns/status-words';
 import { codeNameOf, useStocktakingCodeLists } from '../stocktaking/code-options';
+import { BLIND_WORD } from './balance-table';
 import { CountInfoSection, statusToneOf } from './count-info-section';
 import { useInventoryCountDetail } from '../stocktaking/queries';
 import type { CountView } from '../stocktaking/types';
@@ -78,12 +80,16 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
 
   const statusBadge = (statusCode: string): ReactNode => (
     <Chip variant="status" size="sm" status={statusToneOf(statusCode)}>
-      {statusNames.get(statusCode) ?? statusCode}
+      {statusWord(
+        SERVER_STATUS_WORDS.INVENTORY_COUNT_STATUS,
+        statusCode,
+        statusNames.get(statusCode) ?? statusCode,
+      )}
     </Chip>
   );
   const blindBadge = (
     <Chip variant="status" size="sm" status="idle">
-      {ts.blindBadge}
+      {BLIND_WORD}
     </Chip>
   );
 

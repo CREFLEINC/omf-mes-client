@@ -8,6 +8,7 @@ import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { PaneEmptyIcon } from '../../patterns/pane-empty-icon';
 import { splitCodeName } from '../../patterns/split-code-name';
+import { SERVER_STATUS_WORDS, statusWord } from '../../patterns/status-words';
 import { iqcResultLabel, IqcMatchChips } from './iqc-match';
 import type { DispositionLookup } from './lookups';
 import { NonconformanceLinkButton } from './nonconformance-link-button';
@@ -84,7 +85,7 @@ export const DetailPane = ({
                   : 'idle'
             }
           >
-            {t.values.qualityStatus[code] ?? code}
+            {statusWord(SERVER_STATUS_WORDS.LOT_STATUS, code, t.values.qualityStatus[code] ?? code)}
           </Chip>
         );
       },
@@ -105,7 +106,7 @@ export const DetailPane = ({
                 />
               );
               const labels = (row.matchedResults ?? [])
-                .map((result) => iqcResultLabel(result))
+                .map((result) => iqcResultLabel(result, true))
                 .join(' ');
 
               return labels === '' ? (

@@ -12,7 +12,8 @@ import {
   type StubFetch,
 } from '../../test/api-harness';
 import { downloadSheetXlsx } from './export';
-import { InspectionSheetScreen } from './screen';
+import { InspectionSheetScreen, SHEET_STATUS_WORDS } from './screen';
+import { STEP_WORDS } from './sheet-detail';
 
 vi.mock('./export', () => ({ downloadSheetXlsx: vi.fn(async () => undefined) }));
 
@@ -267,6 +268,7 @@ describe('제품 검사표 조회', () => {
       { name: /SN-0001/ },
     );
     expect(row).toHaveTextContent('1/7');
+    expect(within(row).getByText(SHEET_STATUS_WORDS.IN_PROGRESS)).toBeInTheDocument();
 
     await open(user);
 
@@ -285,9 +287,11 @@ describe('제품 검사표 조회', () => {
     expect(
       within(steps).getByRole('columnheader', { name: t.detail.stepColumns.signRequired }),
     ).toBeInTheDocument();
-    expect(within(steps).getByRole('row', { name: /공정검사1/ })).toHaveTextContent(
-      t.detail.signRequiredYes,
-    );
+    expect(
+      within(within(steps).getByRole('row', { name: /공정검사1/ })).getByText(
+        STEP_WORDS.signRequired,
+      ),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: t.detail.tabs.events(0) }));
     expect(
       within(screen.getByRole('table', { name: t.detail.events })).getByText(t.detail.eventsEmpty),

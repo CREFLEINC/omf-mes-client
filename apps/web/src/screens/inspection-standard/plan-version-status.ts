@@ -1,6 +1,14 @@
 import { messages } from '@omf-mes/i18n';
 
+import type { StatusWord } from '../../patterns/status-words';
+
 export type VersionScreenStatus = 'draft' | 'confirmed' | 'obsolete';
+
+export const VERSION_STATUS_WORDS: Record<VersionScreenStatus, StatusWord> = {
+  draft: 'Draft',
+  confirmed: 'Final',
+  obsolete: 'Off',
+};
 
 export type VersionStatusTone = 'success' | 'info' | 'idle';
 

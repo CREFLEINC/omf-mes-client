@@ -30,8 +30,10 @@ import {
   typeCodeValues,
   uomsResponse,
 } from './fixtures';
+import { CALIBRATION_WORDS } from './calibration-badge';
 import type { CodeValue } from './code-options';
 import { GaugeMasterScreen } from './screen';
+import { GAUGE_STATE_WORDS } from './status-chip';
 import type { Equipment } from './types';
 
 const t = messages.gaugeMaster;
@@ -207,10 +209,12 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
   it('검교정을 네 모양으로 갈라 그린다 — 대상 아님·이력 없음·유효·만료', async () => {
     renderScreen();
 
-    expect(within(await rowOf('GA-01')).getByText(t.calibration.notRequired)).toBeInTheDocument();
+    expect(
+      within(await rowOf('GA-01')).getByText(CALIBRATION_WORDS.notRequired),
+    ).toBeInTheDocument();
     expect(within(await rowOf('GA-02')).getByText(t.calibration.never)).toBeInTheDocument();
     expect(within(await rowOf('GA-03')).getByText(t.calibration.valid(26))).toBeInTheDocument();
-    expect(within(await rowOf('GA-04')).getByText(t.calibration.expired(37))).toBeInTheDocument();
+    expect(within(await rowOf('GA-04')).getByText(CALIBRATION_WORDS.expired)).toBeInTheDocument();
   });
 
   it('「대상 아님」과 「이력 없음」은 다른 말이다', () => {
@@ -229,9 +233,9 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
         ),
     });
 
-    expect(within(await rowOf('GA-60')).getByText(t.state.active)).toBeInTheDocument();
-    expect(within(await rowOf('GA-61')).getByText(t.state.inactive)).toBeInTheDocument();
-    expect(within(await rowOf('GA-62')).getByText(t.state.disposed)).toBeInTheDocument();
+    expect(within(await rowOf('GA-60')).getByText(GAUGE_STATE_WORDS.active)).toBeInTheDocument();
+    expect(within(await rowOf('GA-61')).getByText(GAUGE_STATE_WORDS.inactive)).toBeInTheDocument();
+    expect(within(await rowOf('GA-62')).getByText(GAUGE_STATE_WORDS.disposed)).toBeInTheDocument();
   });
 
   it('목록에 운용상태 · 사용유무 두 열과 관리 열을 두지 않는다', async () => {

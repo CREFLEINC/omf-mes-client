@@ -18,6 +18,7 @@ import { useNavigate } from 'react-router';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
+import { type StatusWord, type StatusWords, statusWord } from '../../patterns/status-words';
 import {
   stockAdjustKeys,
   useRequestAdjustmentApproval,
@@ -95,6 +96,36 @@ const approvalLabel = (state: ApprovalState, isPosted: boolean): string => {
       return t.approval.unknown ?? EMPTY;
     case 'ready':
       return t.approval[state.detail.request.statusCode] ?? state.detail.request.statusCode;
+  }
+};
+
+export const ADJUST_APPROVAL_WORDS = {
+  PENDING: 'Pending',
+  APPROVED: 'Approved',
+  REJECTED: 'Rejected',
+} as const satisfies StatusWords;
+
+export const ADJUST_STATE_WORDS: Record<
+  'notSubmitted' | 'postedWithoutApproval' | 'notPosted',
+  StatusWord
+> = {
+  notSubmitted: 'Open',
+  postedWithoutApproval: 'Posted',
+  notPosted: 'Open',
+};
+
+const approvalWord = (state: ApprovalState, isPosted: boolean): string => {
+  switch (state.kind) {
+    case 'none':
+      return isPosted ? ADJUST_STATE_WORDS.postedWithoutApproval : ADJUST_STATE_WORDS.notSubmitted;
+    case 'ready':
+      return statusWord(
+        ADJUST_APPROVAL_WORDS,
+        state.detail.request.statusCode,
+        approvalLabel(state, isPosted),
+      );
+    default:
+      return approvalLabel(state, isPosted);
   }
 };
 
@@ -196,7 +227,7 @@ export const AdjustHistoryPane = ({
 
         return (
           <Chip variant="status" size="sm" status={approvalTone(state)}>
-            {approvalLabel(state, row.adjustedAt !== null && row.adjustedAt !== undefined)}
+            {approvalWord(state, row.adjustedAt !== null && row.adjustedAt !== undefined)}
           </Chip>
         );
       },
@@ -209,7 +240,7 @@ export const AdjustHistoryPane = ({
       sortable: true,
       render: (row) =>
         row.adjustedAt === null || row.adjustedAt === undefined
-          ? t.notPosted
+          ? ADJUST_STATE_WORDS.notPosted
           : formatDateTime(row.adjustedAt),
     },
   ];

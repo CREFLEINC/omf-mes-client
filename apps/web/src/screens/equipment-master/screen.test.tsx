@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { SessionProvider } from '../../patterns/session';
+import { SERVER_STATUS_WORDS } from '../../patterns/status-words';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import {
   codeValuesResponse,
@@ -2290,17 +2291,21 @@ describe('EquipmentMasterScreen — 설비 사용 중지·폐기', () => {
 
     const pane = within(await openEquipmentTab(user));
 
-    expect(await pane.findByText('운용')).toBeInTheDocument();
+    expect(
+      await pane.findByText(SERVER_STATUS_WORDS.EQUIPMENT_STATUS.IN_SERVICE),
+    ).toBeInTheDocument();
     expect(pane.queryByText('IN_SERVICE')).toBeNull();
   });
 
-  it('값 목록을 못 받으면 상태를 코드 그대로 보인다', async () => {
+  it('값 목록을 못 받아도 상태는 코드에 맞는 영어 낱말로 보인다', async () => {
     const user = userEvent.setup();
     renderScreen({ respondCodeValues: () => jsonResponse(codeValuesResponse([])) });
 
     const pane = within(await openEquipmentTab(user));
 
-    expect(await pane.findByText('IN_SERVICE')).toBeInTheDocument();
+    expect(
+      await pane.findByText(SERVER_STATUS_WORDS.EQUIPMENT_STATUS.IN_SERVICE),
+    ).toBeInTheDocument();
     expect(pane.queryByText('알 수 없음')).toBeNull();
   });
 

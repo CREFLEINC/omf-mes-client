@@ -17,6 +17,7 @@ import {
   useFilterMore,
 } from '../../patterns/filter-more';
 
+import { SERVER_STATUS_WORDS, statusWord } from '../../patterns/status-words';
 import { UsageChip } from '../../patterns/usage-chip';
 import { type CodeOption, defaultEquipmentFilters, statusLabel } from './code-options';
 import { SelectField } from './select-field';
@@ -184,7 +185,12 @@ export const useEquipmentListPane = ({
       header: t.fields.status,
       align: 'center',
       width: '80px',
-      render: (row) => statusLabel(row.statusCode, statusOptions),
+      render: (row) =>
+        statusWord(
+          SERVER_STATUS_WORDS.EQUIPMENT_STATUS,
+          row.statusCode,
+          statusLabel(row.statusCode, statusOptions),
+        ),
     },
     {
       key: 'isActive',

@@ -11,11 +11,18 @@ import {
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import type { StatusWord } from '../../patterns/status-words';
 import { formatDateTime } from '../integration-sync/message-status';
 
 const t = messages.erpInbound;
 
 export const SYNC_RESULT = { succeeded: 'SUCCEEDED', failed: 'FAILED' } as const;
+
+export const SYNC_STATE_WORDS: Record<'requested' | 'succeeded' | 'failed', StatusWord> = {
+  requested: 'Wait',
+  succeeded: 'Sent',
+  failed: 'Failed',
+};
 
 type ErpSyncTableStatus = components['schemas']['ErpSyncTableStatus'];
 
@@ -76,16 +83,20 @@ export const toSyncStateView = (item: SyncTableStatus): SyncStateView => {
   if (item.requestedAt !== null) {
     const at = formatDateTime(item.requestedAt);
 
-    return { tone: 'info', label: t.state.requested, note: at === null ? null : t.requestedAt(at) };
+    return {
+      tone: 'info',
+      label: SYNC_STATE_WORDS.requested,
+      note: at === null ? null : t.requestedAt(at),
+    };
   }
 
   switch (item.lastStatusCode) {
     case null:
       return { tone: 'idle', label: t.state.never, note: null };
     case SYNC_RESULT.succeeded:
-      return { tone: 'success', label: t.state.succeeded, note: null };
+      return { tone: 'success', label: SYNC_STATE_WORDS.succeeded, note: null };
     case SYNC_RESULT.failed:
-      return { tone: 'error', label: t.state.failed, note: item.lastErrorMessage };
+      return { tone: 'error', label: SYNC_STATE_WORDS.failed, note: item.lastErrorMessage };
     default:
       return { tone: 'idle', label: item.lastStatusCode, note: item.lastErrorMessage };
   }

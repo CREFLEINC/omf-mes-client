@@ -5,7 +5,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
 import { syncTable } from './sync-table-fixtures';
 import { ErpInboundScreen } from './screen';
-import { SYNC_POLL_MS, type SyncTableStatus, type SyncTablesResult } from './sync-tables';
+import {
+  SYNC_POLL_MS,
+  SYNC_STATE_WORDS,
+  type SyncTableStatus,
+  type SyncTablesResult,
+} from './sync-tables';
 
 const STATUS_PATH = '/integration/erp-sync/tables';
 const RUN_PATH = '/integration/erp-sync/tables/IF-ERP-ITEM-RECV:run';
@@ -94,10 +99,10 @@ describe('ErpInboundScreen — 표시', () => {
 
     const itemRow = list().getByRole('row', { name: /^품목/ });
     expect(within(itemRow).getByText('2026-10-20 14:00')).toBeInTheDocument();
-    expect(within(itemRow).getByText('성공')).toBeInTheDocument();
+    expect(within(itemRow).getByText(SYNC_STATE_WORDS.succeeded)).toBeInTheDocument();
 
     const bomRow = list().getByRole('row', { name: /^BOM/ });
-    expect(within(bomRow).getByText('실패')).toBeInTheDocument();
+    expect(within(bomRow).getByText(SYNC_STATE_WORDS.failed)).toBeInTheDocument();
     expect(within(bomRow).getByText('모품목을 찾지 못했습니다')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: '받는 표 상세' })).toBeNull();
   });
@@ -200,7 +205,7 @@ describe('ErpInboundScreen — 지금 읽기', () => {
     await user.click(await list().findByRole('button', { name: '품목 지금 읽기' }));
 
     expect(requests).toContainEqual({ method: 'POST', pathname: RUN_PATH });
-    expect(await list().findByText('대기 중')).toBeInTheDocument();
+    expect(await list().findByText(SYNC_STATE_WORDS.requested)).toBeInTheDocument();
     expect(list().getByRole('button', { name: '품목 지금 읽기' })).toBeDisabled();
 
     await act(async () => {
@@ -214,7 +219,7 @@ describe('ErpInboundScreen — 지금 읽기', () => {
     expect(
       await screen.findByText('품목 읽기를 마쳤습니다. 4건을 반영했습니다.'),
     ).toBeInTheDocument();
-    expect(list().getByText('성공')).toBeInTheDocument();
+    expect(list().getByText(SYNC_STATE_WORDS.succeeded)).toBeInTheDocument();
     expect(list().getByRole('button', { name: '품목 지금 읽기' })).toBeEnabled();
 
     const reads = requests.filter((request) => request.method === 'GET').length;

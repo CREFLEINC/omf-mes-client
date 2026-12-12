@@ -61,9 +61,11 @@ import {
   formatDay,
   formatQty,
   isReleaseFailed,
+  RELEASE_FAILED_WORD,
   requestShortage,
+  SHORTAGE_WORD,
   STATUS_TONE,
-  statusLabel,
+  statusWordOf,
 } from './status';
 import type { MaterialIssueRequestView } from './api-types';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
@@ -383,16 +385,16 @@ export const MaterialIssueStatusScreen = ({
     {
       key: 'status',
       header: t.columns.status,
-      width: '96px',
+      width: '132px',
       align: 'center',
       render: (request) => (
         <span className="material-issue-status-chips">
           <Chip size="sm" status={STATUS_TONE[request.displayStatus]}>
-            {statusLabel(request)}
+            {statusWordOf(request)}
           </Chip>
           {isReleaseFailed(request) && (
             <Chip size="sm" status="error">
-              {t.releaseFailed}
+              {RELEASE_FAILED_WORD}
             </Chip>
           )}
         </span>
@@ -456,7 +458,7 @@ export const MaterialIssueStatusScreen = ({
       render: (request) =>
         requestShortage(request) > 0 && (
           <Chip size="sm" status="warning">
-            {t.shortageChip(formatQty(requestShortage(request)))}
+            {`${SHORTAGE_WORD} ${formatQty(requestShortage(request))}`}
           </Chip>
         ),
     },

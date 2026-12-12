@@ -26,6 +26,7 @@ import { adjustReasonName, useAdjustReasonLookup } from '../stock-adjust/reason-
 import { SelectField } from '../stock-adjust/select-field';
 import { emptyHeaderDraft, type AdjustHeaderDraft } from '../stock-adjust/types';
 import { AdjustConfirmDialog, type ConfirmPayload } from './adjust-confirm-dialog';
+import { BLIND_WORD } from './balance-table';
 import {
   useAdjustAndFollow,
   useAdjustBalances,
@@ -140,7 +141,7 @@ export const AdjustDialog = ({
   const isBlindCount = target.kind === 'count' && target.isBlind;
   const blindBadge = (
     <Chip variant="status" size="sm" status="idle">
-      {messages.stocktaking.inStatus.blindBadge}
+      {BLIND_WORD}
     </Chip>
   );
 

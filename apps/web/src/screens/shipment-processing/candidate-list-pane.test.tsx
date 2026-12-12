@@ -3,10 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  GATE_WORDS,
   ShipmentProcessingCandidateListPane,
   type ShipmentProcessingCandidateRow,
 } from './candidate-list-pane';
 import { toPageView } from './pagination';
+import { SHIPMENT_PROGRESS_WORDS } from './progress-label';
 
 const row = (
   overrides: Partial<ShipmentProcessingCandidateRow> = {},
@@ -96,7 +98,7 @@ describe('ShipmentProcessingCandidateListPane', () => {
       />,
     );
 
-    expect(screen.getByText('피킹 완료')).toBeInTheDocument();
+    expect(screen.getByText(SHIPMENT_PROGRESS_WORDS.PICKED)).toBeInTheDocument();
     expect(screen.queryByText('PICKED')).not.toBeInTheDocument();
     expect(screen.getByText('SYN_NEW')).toBeInTheDocument();
   });
@@ -133,8 +135,8 @@ describe('ShipmentProcessingCandidateListPane', () => {
       />,
     );
 
-    expect(screen.getByText('피킹 미완료')).toBeInTheDocument();
-    expect(screen.getByText('처리 가능')).toBeInTheDocument();
+    expect(screen.getByText(GATE_WORDS.PICKING_INCOMPLETE)).toBeInTheDocument();
+    expect(screen.getByText(GATE_WORDS.ready)).toBeInTheDocument();
   });
 
   it('결과가 없으면 빈 상태를 낸다', () => {

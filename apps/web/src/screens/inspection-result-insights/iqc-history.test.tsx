@@ -10,6 +10,7 @@ import {
 import type { LookupSource } from '../../patterns/lookup-display';
 import { EMPTY_INSPECTION_INSIGHT_FILTERS, type InspectionInsightFilters } from './filters';
 import { ResultDetail } from './result-detail';
+import { DISPOSITION_TYPE_WORDS } from './result-history-sections';
 import { ResultOverview } from './result-overview';
 
 const source = (entries: LookupSource['entries'] = []): LookupSource => ({
@@ -246,7 +247,7 @@ describe('W-03-05 상세 창 이력 구획 (omf-all-around#85)', () => {
     expect(within(dialog).getByText('처분 판정 대기')).toBeInTheDocument();
     expect(within(dialog).queryByText(/처리 방법이 아직 결정되지/)).not.toBeInTheDocument();
     const decisions = within(dialog).getByRole('table', { name: 'SAMPLE-NC-31 처분 판정 이력' });
-    expect(within(decisions).getByText('폐기')).toBeInTheDocument();
+    expect(within(decisions).getByText(DISPOSITION_TYPE_WORDS.SCRAP)).toBeInTheDocument();
     expect(within(decisions).getByText('수리 불가')).toBeInTheDocument();
   });
 

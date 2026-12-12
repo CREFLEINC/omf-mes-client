@@ -11,6 +11,7 @@ import { FilterChips } from '../../patterns/filter-chips';
 import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { runRequest } from '../../patterns/request';
+import { SERVER_STATUS_WORDS, type StatusWords, statusWord } from '../../patterns/status-words';
 
 type InspectionHistory = components['schemas']['InspectionHistory'];
 type InspectionHistoryEvent = components['schemas']['InspectionHistoryEvent'];
@@ -81,6 +82,11 @@ const JUDGMENT_TONE: Record<string, 'success' | 'error' | 'warning'> = {
   HELD: 'warning',
 };
 
+export const JUDGMENT_WORDS = {
+  ...SERVER_STATUS_WORDS.INSPECTION_RESULT,
+  HOLD: 'Hold',
+} as const satisfies StatusWords;
+
 const noteOf = (event: InspectionHistoryEvent): string => {
   if (event.eventTypeCode === 'LOT_STATUS_CHANGED' && event.newStatusCode !== undefined)
     return t.lotStatus(event.lotNo ?? '', event.previousStatusCode ?? t.empty, event.newStatusCode);
@@ -137,7 +143,11 @@ const HistoryTable = ({
             size="sm"
             status={JUDGMENT_TONE[row.overallJudgmentCode] ?? 'idle'}
           >
-            {judgmentLabelOf(row.overallJudgmentCode)}
+            {statusWord(
+              JUDGMENT_WORDS,
+              row.overallJudgmentCode,
+              judgmentLabelOf(row.overallJudgmentCode),
+            )}
           </Chip>
         ),
     },

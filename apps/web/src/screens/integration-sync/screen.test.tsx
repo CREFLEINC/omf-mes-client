@@ -12,6 +12,7 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { messageRow, messageRowFixtures } from './fixtures';
+import { MESSAGE_STATUS_WORDS } from './message-status';
 import { IntegrationSyncScreen } from './screen';
 
 const ROUTE = '/master-data/integration-sync';
@@ -291,7 +292,7 @@ describe('IntegrationSyncScreen — 목록 표시', () => {
     renderScreen([listRoute()]);
 
     expect(await screen.findByText('ERROR')).toBeInTheDocument();
-    expect(messageList().getAllByText('실패')).toHaveLength(2);
+    expect(messageList().getAllByText(MESSAGE_STATUS_WORDS.FAILED)).toHaveLength(2);
   });
 
   it('워커가 잡고 있는 건은 상세에 처리 중 보조 문구가 붙는다(목록은 배지만 · #358)', async () => {
