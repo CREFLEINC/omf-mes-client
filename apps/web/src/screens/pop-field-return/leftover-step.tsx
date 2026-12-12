@@ -488,7 +488,7 @@ export const LeftoverMaterialStep = ({
             )}
           </section>
           <PuSection
-            title={t.qty}
+            title={current?.choice === 'lotReturn' ? words().lotReturn.qtyLabel : t.qty}
             meta={uomCode === '' ? undefined : t.unit(uomCode)}
             disabled={current === null}
           >
