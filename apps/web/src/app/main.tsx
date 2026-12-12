@@ -9,6 +9,7 @@ import { RouterProvider } from 'react-router';
 
 import { startingLocale } from '../patterns/locale-preference';
 import { localizedLabel } from '../patterns/localized-label';
+import { TableCutHint } from '../patterns/table-cut-hint';
 import { AppProviders } from './providers';
 import { SHELL_BRAND } from './shell-label';
 
@@ -27,6 +28,7 @@ createRoot(container).render(
   <StrictMode>
     <AppProviders>
       <RouterProvider router={appRouter} />
+      <TableCutHint />
     </AppProviders>
   </StrictMode>,
 );
