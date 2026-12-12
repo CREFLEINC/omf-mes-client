@@ -75,13 +75,10 @@ export const useMaterialAvailability = (requests: readonly AvailabilityRequest[]
 };
 export type MaterialAvailability = ReturnType<typeof useMaterialAvailability>;
 
-const STATUS: Record<
-  AvailabilityLine['statusCode'],
-  { text: string; word: StatusWord; chip: ChipStatus }
-> = {
-  ENOUGH: { text: '충분', word: 'Enough', chip: 'success' },
-  SHORT: { text: '부족', word: 'Short', chip: 'warning' },
-  NOT_COMPARABLE: { text: '재고 정보 확인 불가', word: 'N/A', chip: 'idle' },
+const STATUS: Record<AvailabilityLine['statusCode'], { word: StatusWord; chip: ChipStatus }> = {
+  ENOUGH: { word: 'Enough', chip: 'success' },
+  SHORT: { word: 'Short', chip: 'warning' },
+  NOT_COMPARABLE: { word: 'N/A', chip: 'idle' },
 };
 const quantityText = (value: number) =>
   value.toLocaleString(undefined, { maximumFractionDigits: 6 });
@@ -120,11 +117,9 @@ export const AvailableCell = ({
 export const AvailabilityStatusCell = ({
   availability,
   request,
-  asWord = false,
 }: {
   availability: MaterialAvailability;
   request: AvailabilityRequest | null;
-  asWord?: boolean;
 }) => {
   if (request === null) return <>—</>;
   const line = availability.lineOf(request);
@@ -132,7 +127,7 @@ export const AvailabilityStatusCell = ({
   const status = STATUS[line.statusCode];
   return (
     <Chip variant="status" status={status.chip} size="sm">
-      {asWord ? status.word : status.text}
+      {status.word}
     </Chip>
   );
 };
