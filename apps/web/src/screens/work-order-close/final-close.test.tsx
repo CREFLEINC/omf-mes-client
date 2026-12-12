@@ -168,6 +168,7 @@ const previewOf = (
   ],
   materials: [material(), materialB()],
   lots: lotsS2(),
+  adjustmentPlan: { fills: [], inputConfirms: [], leftovers: [] },
   ...extra,
 });
 
@@ -462,6 +463,8 @@ interface Api {
   setBalances: (value: { id: number; warehouseId: number; available: number }[]) => void;
   setAdjustReject: (value: { status: number; body: unknown } | null) => void;
   setIssuedLots: (value: IssuedLotRow[]) => void;
+  batchPosts: { key: string | null; body: { items: Record<string, unknown>[] } }[];
+  setBatchReject: (value: { status: number; body: unknown } | null) => void;
 }
 
 const makeApi = (): Api => {
@@ -477,6 +480,8 @@ const makeApi = (): Api => {
   let balances: { id: number; warehouseId: number; available: number }[] = [];
   let adjustReject: { status: number; body: unknown } | null = null;
   let issuedLots: IssuedLotRow[] | null = null;
+  const batchPosts: Api['batchPosts'] = [];
+  let batchReject: { status: number; body: unknown } | null = null;
 
   const workOrder = (id: number, statusCode: string) => ({
     workOrderId: id,
@@ -552,6 +557,25 @@ const makeApi = (): Api => {
       });
     }
     if (path.endsWith('/issued-lots')) return jsonResponse({ items: issuedLots ?? preview.lots });
+    if (path.endsWith('/close-adjustments:batch') && request.method === 'POST') {
+      const body = (await request.clone().json()) as { items: Record<string, unknown>[] };
+      batchPosts.push({ key: request.headers.get('Idempotency-Key'), body });
+      if (batchReject !== null)
+        return jsonResponse(batchReject.body, { status: batchReject.status });
+      preview = { ...preview, adjustmentPlan: { fills: [], inputConfirms: [], leftovers: [] } };
+      return jsonResponse(
+        {
+          items: body.items.map((item, index) =>
+            record({
+              adjustmentId: 7200 + index,
+              kind: item.kind as WorkOrderCloseAdjustment['kind'],
+              lotId: Number(item.lotId),
+            }),
+          ),
+        },
+        { status: 201 },
+      );
+    }
     if (/\/close-adjustments\/\d+:cancel$/.test(path) && request.method === 'POST') {
       const id = Number(/close-adjustments\/(\d+):cancel$/.exec(path)?.[1]);
       cancelPosts.push(String(id));
@@ -746,6 +770,8 @@ const makeApi = (): Api => {
     setBalances: (value) => (balances = value),
     setAdjustReject: (value) => (adjustReject = value),
     setIssuedLots: (value) => (issuedLots = value),
+    batchPosts,
+    setBatchReject: (value) => (batchReject = value),
   };
 };
 
@@ -773,6 +799,127 @@ const openNotFinalized = async (user: ReturnType<typeof userEvent.setup>) => {
 
 const render = (api: Api, session = withFinal) =>
   renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch, session });
+
+const planPreview = (): WorkOrderFinalClosePreview =>
+  previewOf({
+    adjustmentPlan: {
+      fills: [
+        {
+          itemId: material().itemId,
+          lotId: 2101,
+          lotNo: 'SYN-PLAN-F1',
+          qty: 6,
+          availableQty: 6,
+          stockUnconfirmed: false,
+        },
+        {
+          itemId: material().itemId,
+          lotId: 2101,
+          lotNo: 'SYN-PLAN-F1',
+          qty: 4,
+          availableQty: 6,
+          stockUnconfirmed: true,
+        },
+      ],
+      inputConfirms: [
+        {
+          itemId: materialB().itemId,
+          lotId: 2102,
+          lotNo: 'SYN-PLAN-C1',
+          reason: '최종 마감 일괄 확인',
+        },
+      ],
+      leftovers: [{ itemId: materialB().itemId, surplusQty: 3, lotCount: 2 }],
+    },
+  });
+
+describe('W-02-05 최종 마감 조정안', () => {
+  it('채움·투입 확인 제안을 고를 수 있게 보이고, 재고 미확인 줄은 처음에 고르지 않으며, 남음은 표시만 한다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setPreview(planPreview());
+    render(api);
+    const pane = await openNotFinalized(user);
+    const plan = await within(pane).findByRole('region', { name: f.plan.title });
+    const fillRows = within(plan).getAllByRole('checkbox', {
+      name: f.plan.checkRow(f.plan.kinds.FILL, 'SYN-PLAN-F1'),
+    });
+    expect(fillRows.map((box) => (box as HTMLInputElement).checked)).toEqual([true, false]);
+    expect(
+      within(plan).getByRole('checkbox', {
+        name: f.plan.checkRow(f.plan.kinds.INPUT_CONFIRM, 'SYN-PLAN-C1'),
+      }),
+    ).toBeChecked();
+    expect(within(plan).getByText(f.plan.stockUnconfirmed)).toBeVisible();
+    expect(within(plan).getByText(f.plan.leftover(materialB().itemCode, '3', 2))).toBeVisible();
+    expect(
+      within(plan).getByRole('button', { name: `${f.plan.apply} ${f.plan.applyCount(2)}` }),
+    ).toBeEnabled();
+  });
+
+  it('[조정안 적용]은 고른 줄을 채움 먼저 한 번에 보내고, 재고 미확인 줄을 고르면 stockUnconfirmed 를 함께 보낸다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setPreview(planPreview());
+    render(api);
+    const pane = await openNotFinalized(user);
+    const plan = await within(pane).findByRole('region', { name: f.plan.title });
+    const fillRows = within(plan).getAllByRole('checkbox', {
+      name: f.plan.checkRow(f.plan.kinds.FILL, 'SYN-PLAN-F1'),
+    });
+    await user.click(fillRows[1] as HTMLElement);
+    await user.click(
+      within(plan).getByRole('button', { name: `${f.plan.apply} ${f.plan.applyCount(3)}` }),
+    );
+    await waitFor(() => expect(api.batchPosts).toHaveLength(1));
+    expect(api.batchPosts[0]?.key).toBeTruthy();
+    expect(api.batchPosts[0]?.body.items).toEqual([
+      { kind: 'FILL', lotId: 2101, qty: 6 },
+      { kind: 'FILL', lotId: 2101, qty: 4, stockUnconfirmed: true },
+      { kind: 'INPUT_CONFIRM', lotId: 2102, reason: '최종 마감 일괄 확인' },
+    ]);
+    expect(await screen.findByText(f.plan.applied(3))).toBeVisible();
+  });
+
+  it('실패하면 몇 번째 줄의 어느 LOT 인지 서버 문구와 함께 알린다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setPreview(planPreview());
+    api.setBatchReject({
+      status: 409,
+      body: {
+        code: 'ALREADY_CONFIRMED',
+        message: '이미 투입 확인된 LOT 입니다(서버)',
+        meta: { itemIndex: 1 },
+      },
+    });
+    render(api);
+    const pane = await openNotFinalized(user);
+    const plan = await within(pane).findByRole('region', { name: f.plan.title });
+    await user.click(
+      within(plan).getByRole('button', { name: `${f.plan.apply} ${f.plan.applyCount(2)}` }),
+    );
+    expect(
+      await within(plan).findByText(
+        f.plan.failedRow(
+          2,
+          f.plan.kinds.INPUT_CONFIRM,
+          'SYN-PLAN-C1',
+          '이미 투입 확인된 LOT 입니다(서버)',
+        ),
+      ),
+    ).toBeVisible();
+  });
+
+  it('조정안이 비어 있으면 칸을 보이지 않는다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    render(api);
+    const pane = await openNotFinalized(user);
+    await within(pane).findByRole('region', { name: f.records.title });
+    expect(within(pane).queryByRole('region', { name: f.plan.title })).toBeNull();
+  });
+});
 
 describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
   it('017-US4-5 「자재 정산 전」은 마감만 체크했을 때 「조건 더보기」의 자재 정산 칸, 조회는 CLOSED + finalized=false, 목록 제목·칩', async () => {

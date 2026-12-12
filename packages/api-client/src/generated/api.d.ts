@@ -40465,6 +40465,100 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/production/work-orders/{workOrderId}/close-adjustments:batch': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * W/O 소모 조정 한 번에 등록 — 최종 마감 조정안의 채움·투입 확인
+     * @description 한 트랜잭션 — 한 줄이라도 실패하면 아무것도 넣지 않는다. 400 은 field 가 items[i].칸, 409 는 meta.itemIndex(0부터). W-02-05-FINAL 계정만
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+        };
+        path: {
+          workOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['WorkOrderCloseAdjustmentBatchCreate'];
+        };
+      };
+      responses: {
+        /** @description 등록됨 — 보낸 순서 */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              items: components['schemas']['WorkOrderCloseAdjustment'][];
+            };
+          };
+        };
+        /** @description 검증 실패 — field 가 items[i].칸 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 W/O */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description NOT_SHORT · STOCK_UNCONFIRMED(meta.availableQty) · ALREADY_CONFIRMED — meta.itemIndex */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProductionConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/production/work-orders/{workOrderId}/close-adjustments/{adjustmentId}:cancel': {
     parameters: {
       query?: never;
@@ -72113,6 +72207,79 @@ export interface components {
       materials: components['schemas']['WorkOrderFinalClosePreviewMaterial'][];
       /** @description W/O 출고 LOT(contracts §4 와 같은 줄) — 나중에 나간 LOT 이 앞 */
       lots: components['schemas']['IssuedLotRow'][];
+      /** @description 막힘을 푸는 조정안 — 채움·투입 확인 제안과 남음 표시. 대조 대상 W/O 의 최종 마감 전에만 줄이 있다 */
+      adjustmentPlan: components['schemas']['FinalCloseAdjustmentPlan'];
+    };
+    /** @description 최종 마감 조정안 — 서버가 대조로 뽑은 제안이고 저장하지 않는다. 수량은 LOT 재고 단위다 */
+    FinalCloseAdjustmentPlan: {
+      /** @description 채움 제안 — 모자란 양이 toleranceQty 를 넘는 품목만. 늦게 출고된 LOT 부터 나눠 담고, 재고가 모자란 몫은 stockUnconfirmed=true 한 줄 */
+      fills: {
+        /** Format: int64 */
+        itemId: number;
+        /** Format: int64 */
+        lotId: number;
+        lotNo: string;
+        /** @description 제안 채움 수량 */
+        qty: number;
+        /** @description 그 LOT 의 지금 가용 합(행마다 0 아래는 0) */
+        availableQty: number;
+        /** @description true = 재고가 모자란 몫 — 등록하면 기록만 남는다(stockUnconfirmed=true 로 보낸다) */
+        stockUnconfirmed: boolean;
+      }[];
+      /** @description 투입 확인 제안 — 투입 확인 안 된 LOT. 채움을 제안한 LOT 은 뺀다 */
+      inputConfirms: {
+        /** Format: int64 */
+        itemId: number;
+        /** Format: int64 */
+        lotId: number;
+        lotNo: string;
+        /**
+         * @description 사유 기본값
+         * @example 최종 마감 일괄 확인
+         */
+        reason: string;
+      }[];
+      /** @description 남음 품목(판정 SURPLUS) — 자동으로 맞추지 않는다 */
+      leftovers: {
+        /** Format: int64 */
+        itemId: number;
+        /** @description 남은 양(diffQty) */
+        surplusQty: number;
+        /** @description 그 품목에서 남은 양(remainingQty)이 있는 LOT 수 */
+        lotCount: number;
+      }[];
+    };
+    /** @description 조정안 한 번에 등록 본문(개편 ④b) */
+    WorkOrderCloseAdjustmentBatchCreate: {
+      /** @description 등록할 줄 — 보낸 순서대로 처리한다 */
+      items: {
+        /** @description FILL 채움 · INPUT_CONFIRM 투입 확인 */
+        kind: 'FILL' | 'INPUT_CONFIRM';
+        /**
+         * Format: int64
+         * @example 2001
+         */
+        lotId: number;
+        /** @description 채움 수량(필수 · > 0). 투입 확인은 적지 않는다 */
+        qty?: number;
+        /**
+         * @description 사유 — 투입 확인은 필수
+         * @example 최종 마감 일괄 확인
+         */
+        reason?: string;
+        /**
+         * Format: int64
+         * @description 채움만 — 줄일 잔액 행(inventory_balance)
+         */
+        balanceId?: number;
+        /** @description 채움만 — 재고를 줄이지 않고 기록만 남긴다 */
+        stockUnconfirmed?: boolean;
+      }[];
+      /**
+       * Format: date
+       * @description 채움 차감 원장의 업무일(C-8) — 없으면 공장 현지 오늘
+       */
+      businessDate?: string;
     };
     /** @description 품목 하나의 대조 줄(피처 020 FR-005). 수량은 재고 단위다. */
     WorkOrderFinalClosePreviewMaterial: {

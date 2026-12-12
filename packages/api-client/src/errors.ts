@@ -81,6 +81,7 @@ export type ApiError =
       currentLotStatusCode?: string;
       detail?: string;
       lineShift?: LineShiftOccupied;
+      itemIndex?: number;
     }
   | { kind: 'network' };
 
@@ -272,6 +273,10 @@ export const normalizeApiError = (status: number, body: unknown): ApiError => {
   }
 
   if (isRecord(body) && typeof body.message === 'string') {
+    const itemIndex =
+      isRecord(body.meta) && typeof body.meta.itemIndex === 'number'
+        ? body.meta.itemIndex
+        : undefined;
     return {
       kind: 'http',
       status,
@@ -279,6 +284,7 @@ export const normalizeApiError = (status: number, body: unknown): ApiError => {
       message: body.message,
       ...(currentLotStatusCode === undefined ? {} : { currentLotStatusCode }),
       ...(status === 409 && detail !== undefined ? { detail } : {}),
+      ...(itemIndex === undefined ? {} : { itemIndex }),
     };
   }
 
