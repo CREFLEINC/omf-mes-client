@@ -9,12 +9,9 @@ import {
 import { messages } from '@omf-mes/i18n';
 import { useState, type ReactNode } from 'react';
 
-import { useColumnOrder } from '../../patterns/column-grip-order';
 import { DateRangeFields } from '../../patterns/date-range-fields';
 import { hasChangedFilters } from '../../patterns/filter-more';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
-import { SelectableTable } from '../../patterns/selectable-table';
+import { ListTable } from '../../patterns/list-table';
 import { codeNameOf, useStocktakingCodeLists } from '../stocktaking/code-options';
 import { CountInfoSection, statusToneOf } from './count-info-section';
 import { useInventoryCountDetail } from '../stocktaking/queries';
@@ -121,11 +118,6 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
       render: (row) => statusBadge(row.statusCode),
     },
   ];
-  const orderedList = useColumnOrder('omf-mes:stock-status:columns:counts:order', listColumns);
-  const resizableList = useColumnWidths('omf-mes:stock-status:columns:counts', orderedList, {
-    freeGrow: true,
-  });
-  const fitList = useFitColumns(resizableList.columns, { scrollX: true });
 
   const [countId, setCountId] = useState<number | null>(null);
   const detailQuery = useInventoryCountDetail(countId);
@@ -240,43 +232,42 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
         </div>
       ) : (
         <>
-          <div
-            ref={fitList.ref}
-            className="wide-table stock-status-count-table"
-            style={resizableList.style}
-          >
-            <SelectableTable
-              columns={fitList.columns}
-              rows={listRows}
-              getRowId={(row) => String(row.inventoryCountId)}
-              activeId={countId === null ? null : String(countId)}
-              rowLabel={(row) =>
+          <ListTable
+            label={listTitle}
+            storageKey="omf-mes:stock-status:columns:counts"
+            freeGrow
+            columns={listColumns}
+            rows={listRows}
+            getRowId={(row) => String(row.inventoryCountId)}
+            pick={{
+              currentId: countId === null ? null : String(countId),
+              onPick: (row) => {
+                setCountId(row.inventoryCountId);
+              },
+              onUnpick: () => {
+                setCountId(null);
+              },
+              label: (row) =>
                 row.inventoryCountId === countId
                   ? messages.stockStatus.actions.deselectRow(row.inventoryCountNo)
-                  : t.actions.selectRow(row.inventoryCountNo)
-              }
-              sort={{
-                key: 'plannedDate',
-                direction: listSort === 'plannedDate,asc' ? 'ascending' : 'descending',
-              }}
-              onSortChange={(next) => {
-                setListSort(nextCountSort(next));
-                setListPage(1);
-              }}
-              onActivate={(row) => {
-                setCountId((current) =>
-                  current === row.inventoryCountId ? null : row.inventoryCountId,
-                );
-              }}
-              empty={
-                <EmptyState
-                  size="sm"
-                  title={listPageView.isBeyondLast ? t.empty.beyondLastTitle : ts.noCountsTitle}
-                  description={listPageView.isBeyondLast ? undefined : ts.noCountsDescription}
-                />
-              }
-            />
-          </div>
+                  : t.actions.selectRow(row.inventoryCountNo),
+            }}
+            sort={{
+              key: 'plannedDate',
+              direction: listSort === 'plannedDate,asc' ? 'ascending' : 'descending',
+            }}
+            onSortChange={(next) => {
+              setListSort(nextCountSort(next));
+              setListPage(1);
+            }}
+            empty={
+              <EmptyState
+                size="sm"
+                title={listPageView.isBeyondLast ? t.empty.beyondLastTitle : ts.noCountsTitle}
+                description={listPageView.isBeyondLast ? undefined : ts.noCountsDescription}
+              />
+            }
+          />
           <PageNav
             view={listPageView}
             onChange={setListPage}

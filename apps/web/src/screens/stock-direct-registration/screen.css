@@ -4,16 +4,6 @@
   justify-content: center;
 }
 
-[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
-  main
-  .stock-direct-registration-list.stock-direct-registration-list.stock-direct-registration-list.stock-direct-registration-list
-  table
-  > tbody
-  > tr
-  > td[data-align='center'] {
-  text-align: center !important;
-}
-
 .stock-direct-registration-filter.stock-direct-registration-filter
   .field-cell.sdr-filter-type.sdr-filter-type {
   flex: 0 0 auto;

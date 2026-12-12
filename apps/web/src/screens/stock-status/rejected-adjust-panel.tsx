@@ -3,9 +3,10 @@ import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { PageNav, type PageSize } from '../../patterns/page-nav';
-import { ErpListTable } from '../erp-item/erp-data-parts';
 import { adjustReasonName, useAdjustReasonLookup } from '../stock-adjust/reason-options';
 import { AdjustmentDetail } from './adjust-history-pane';
 import {
@@ -70,7 +71,14 @@ export const RejectedAdjustPanel = ({ itemTypeCode }: { itemTypeCode: string[] }
       key: 'reason',
       header: t.reason,
       width: '200px',
-      render: (row) => adjustReasonName(reasons, row.reasonCode),
+      render: (row) => {
+        const reason = adjustReasonName(reasons, row.reasonCode);
+        return (
+          <CutHint className="cut-hint-text" text={reason}>
+            {reason}
+          </CutHint>
+        );
+      },
     },
   ];
 
@@ -87,10 +95,10 @@ export const RejectedAdjustPanel = ({ itemTypeCode }: { itemTypeCode: string[] }
 
   return (
     <div className="stock-rejected-panel">
-      <ErpListTable
+      <ListTable
         label={t.listLabel}
         storageKey="omf-mes:stock-status:columns:rejected-adjust:v1"
-        className="erp-data-list-static"
+        scrollX={false}
         columns={columns}
         rows={rows}
         getRowId={(row) => String(row.inventoryAdjustmentId)}

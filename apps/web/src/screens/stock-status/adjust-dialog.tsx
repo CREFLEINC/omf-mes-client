@@ -6,7 +6,6 @@ import {
   Icon,
   IconButton,
   SkeletonText,
-  Table,
   TextField,
   type Column,
 } from '@crefle/web-ui';
@@ -14,9 +13,8 @@ import type { ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useId, useMemo, useState } from 'react';
 
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { describeLoadError } from '../../patterns/load-error-banner';
 import { SaveErrorBanner } from '../../patterns/master';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
@@ -121,6 +119,12 @@ export interface AdjustDialogProps {
 }
 
 const qtyText = (qty: number | null): string => (qty === null ? EMPTY : String(qty));
+
+const oneLine = (text: string) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 export const AdjustDialog = ({
   target,
@@ -331,17 +335,13 @@ export const AdjustDialog = ({
       key: 'itemCode',
       header: t.table.itemCode,
       width: '130px',
-      render: (row) => (
-        <span className="stock-adjust-nowrap">{row.itemCode === '' ? EMPTY : row.itemCode}</span>
-      ),
+      render: (row) => oneLine(row.itemCode === '' ? EMPTY : row.itemCode),
     },
     {
       key: 'itemName',
       header: t.table.itemName,
       width: '260px',
-      render: (row) => (
-        <span className="stock-adjust-nowrap">{row.itemName === '' ? EMPTY : row.itemName}</span>
-      ),
+      render: (row) => oneLine(row.itemName === '' ? EMPTY : row.itemName),
     },
     ...(target.kind === 'location'
       ? []
@@ -350,16 +350,14 @@ export const AdjustDialog = ({
             key: 'location',
             header: t.table.location,
             width: '140px',
-            render: (row: AdjustRow) => (
-              <span className="stock-adjust-nowrap">{row.locationLabel}</span>
-            ),
+            render: (row: AdjustRow) => oneLine(row.locationLabel),
           },
         ]),
     {
       key: 'lot',
       header: t.table.lot,
       width: '160px',
-      render: (row) => <span className="stock-adjust-nowrap">{row.lotNo ?? EMPTY}</span>,
+      render: (row) => oneLine(row.lotNo ?? EMPTY),
     },
     {
       key: 'onHand',
@@ -391,7 +389,7 @@ export const AdjustDialog = ({
     },
     {
       key: 'qty',
-      align: 'end',
+      align: 'center',
       header: (
         <span className="info-label stock-adjust-qty-head">
           {t.table.qty}
@@ -482,12 +480,6 @@ export const AdjustDialog = ({
       ),
     },
   ];
-  const ordered = useColumnOrder('omf-mes:stock-status:columns:adjust-dialog:order', columns);
-  const resizable = useColumnWidths('omf-mes:stock-status:columns:adjust-dialog', ordered, {
-    freeGrow: true,
-  });
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
-
   const isRowsLoading =
     warehouseId !== null && (balances.isPending || (isCount && variance.isPending));
   const loadError = balances.error ?? variance.error;
@@ -529,16 +521,16 @@ export const AdjustDialog = ({
     }
 
     return (
-      <div ref={fit.ref} className="wide-table stock-adjust-dialog-table" style={resizable.style}>
-        <Table
-          density="compact"
-          aria-label={t.table.label}
-          columns={fit.columns}
-          rows={rows}
-          getRowId={(row) => row.key}
-          empty={<p className="field-note">{t.noRows}</p>}
-        />
-      </div>
+      <ListTable
+        label={t.table.label}
+        storageKey="omf-mes:stock-status:columns:adjust-dialog"
+        className="stock-adjust-dialog-table"
+        freeGrow
+        columns={columns}
+        rows={rows}
+        getRowId={(row) => row.key}
+        empty={<p className="field-note">{t.noRows}</p>}
+      />
     );
   };
 

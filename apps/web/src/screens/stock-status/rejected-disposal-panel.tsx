@@ -4,12 +4,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { PageNav } from '../../patterns/page-nav';
 import { runRequest } from '../../patterns/request';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
-import { ErpListTable } from '../erp-item/erp-data-parts';
 import { ISSUE_TYPE_OTHER, SOURCE_DOCUMENT_TYPE_CODE } from '../product-disposal-request/codes';
 import { IssuePanel } from '../product-disposal-request/issue-panel';
 import { ISSUE_STATUS_REGISTERED, issueStateOf } from '../product-disposal-request/issue-state';
@@ -28,6 +29,12 @@ import { PickEmpty } from './detail-block';
 const t = messages.stockStatus.rejected.disposal;
 
 const SCAN_SIZE = 200;
+
+const oneLine = (text: string) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 const useRegisteredDisposals = (page: number, itemTypeCodes: readonly string[]) => {
   const { client } = useApiClient();
@@ -103,7 +110,7 @@ export const RejectedDisposalPanel = ({
       key: 'lot',
       header: t.lot,
       width: '200px',
-      render: (row) => joined(row, (line) => line.lotNo),
+      render: (row) => oneLine(joined(row, (line) => line.lotNo)),
     },
     {
       key: 'qty',
@@ -111,9 +118,11 @@ export const RejectedDisposalPanel = ({
       width: '110px',
       align: 'end',
       render: (row) =>
-        joined(
-          row,
-          (line) => `${String(line.issueQty)} ${lookupDisplayLabel(uoms, String(line.uomId))}`,
+        oneLine(
+          joined(
+            row,
+            (line) => `${String(line.issueQty)} ${lookupDisplayLabel(uoms, String(line.uomId))}`,
+          ),
         ),
     },
     {
@@ -144,10 +153,10 @@ export const RejectedDisposalPanel = ({
 
   return (
     <div className="stock-rejected-panel">
-      <ErpListTable
+      <ListTable
         label={t.listLabel}
         storageKey="omf-mes:stock-status:columns:rejected-disposal:v1"
-        className="erp-data-list-static"
+        scrollX={false}
         columns={columns}
         rows={rows}
         getRowId={(row) => String(row.goodsIssueId)}

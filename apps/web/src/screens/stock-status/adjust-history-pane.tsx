@@ -5,7 +5,6 @@ import {
   EmptyState,
   Icon,
   SkeletonText,
-  Table,
   type Column,
   useToast,
   type SortState,
@@ -16,11 +15,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
-import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 import {
   stockAdjustKeys,
   useRequestAdjustmentApproval,
@@ -76,6 +73,12 @@ const toAdjustSort = (sort: SortState): NonNullable<AdjustHistoryQuery['sort']> 
 
   return `${field},${sort.direction === 'ascending' ? 'asc' : 'desc'}`;
 };
+
+const oneLine = (text: string) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 const matchesScope = (scope: AdjustHistoryScope, line: InventoryAdjustmentLine): boolean =>
   (scope.locationId === undefined || line.locationId === scope.locationId) &&
@@ -174,27 +177,14 @@ export const AdjustHistoryPane = ({
       header: t.table.no,
       width: '170px',
       sortable: true,
-      render: (row) => (
-        <button
-          type="button"
-          className={`link-cell ${ROW_PICK_CLASS}`}
-          aria-current={row.inventoryAdjustmentId === selectedId ? 'true' : undefined}
-          onClick={() => {
-            setPickedId((current) =>
-              current === row.inventoryAdjustmentId ? null : row.inventoryAdjustmentId,
-            );
-          }}
-        >
-          {row.inventoryAdjustmentNo}
-        </button>
-      ),
+      render: (row) => row.inventoryAdjustmentNo,
     },
     {
       key: 'reason',
       header: t.table.reason,
       width: '160px',
       sortable: true,
-      render: (row) => adjustReasonName(reasons, row.reasonCode),
+      render: (row) => oneLine(adjustReasonName(reasons, row.reasonCode)),
     },
     {
       key: 'approval',
@@ -223,10 +213,6 @@ export const AdjustHistoryPane = ({
           : formatDateTime(row.adjustedAt),
     },
   ];
-  const ordered = useColumnOrder('omf-mes:stock-status:columns:adjust-history:order', columns);
-  const resizable = useColumnWidths('omf-mes:stock-status:columns:adjust-history', ordered);
-  const fit = useFitColumns(resizable.columns);
-
   const listSection = () => {
     if (focus !== null) {
       return (
@@ -272,27 +258,30 @@ export const AdjustHistoryPane = ({
           </div>
         ) : (
           <>
-            <div
-              ref={fit.ref}
-              className="wide-table stock-adjust-history-table"
-              style={resizable.style}
-              {...rowPickHandlers}
-            >
-              <Table
-                density="compact"
-                aria-label={t.table.label}
-                columns={fit.columns}
-                rows={items}
-                sort={sort}
-                onSortChange={(next) => {
-                  setSort(next);
-                  setPage(1);
+            <ListTable
+              label={t.table.label}
+              storageKey="omf-mes:stock-status:columns:adjust-history"
+              scrollX={false}
+              columns={columns}
+              rows={items}
+              getRowId={(row) => String(row.inventoryAdjustmentId)}
+              pick={{
+                currentId: selectedId === null ? null : String(selectedId),
+                onPick: (row) => {
+                  setPickedId(row.inventoryAdjustmentId);
+                },
+                onUnpick: () => {
                   setPickedId(null);
-                }}
-                getRowId={(row) => String(row.inventoryAdjustmentId)}
-                empty={<EmptyState size="sm" title={pendingOnly ? t.emptyPending : t.empty} />}
-              />
-            </div>
+                },
+              }}
+              sort={sort}
+              onSortChange={(next) => {
+                setSort(next);
+                setPage(1);
+                setPickedId(null);
+              }}
+              empty={<EmptyState size="sm" title={pendingOnly ? t.emptyPending : t.empty} />}
+            />
             {list.data !== undefined && list.data.page.total > 0 && (
               <PageNav
                 view={toPageView(list.data.page, items.length)}
@@ -453,11 +442,8 @@ export const AdjustmentDetail = ({
       header: t.lines.itemCode,
       width: '140px',
       render: (line) => (
-        <span
-          className="stock-adjust-line-item"
-          data-matched={isMatched(line) ? 'true' : undefined}
-        >
-          {itemPartsOf(line.itemId)[0]}
+        <span data-matched={isMatched(line) ? 'true' : undefined}>
+          {oneLine(itemPartsOf(line.itemId)[0])}
         </span>
       ),
     },
@@ -465,22 +451,24 @@ export const AdjustmentDetail = ({
       key: 'itemName',
       header: t.lines.itemName,
       width: '200px',
-      render: (line) => <span className="stock-adjust-nowrap">{itemPartsOf(line.itemId)[1]}</span>,
+      render: (line) => oneLine(itemPartsOf(line.itemId)[1]),
     },
     {
       key: 'location',
       header: t.lines.location,
       width: '130px',
-      render: (line) => names.locations.get(line.locationId) ?? EMPTY,
+      render: (line) => oneLine(names.locations.get(line.locationId) ?? EMPTY),
     },
     {
       key: 'lot',
       header: t.lines.lot,
       width: '160px',
       render: (line) =>
-        line.lotId === null || line.lotId === undefined
-          ? EMPTY
-          : (names.lots.get(line.lotId) ?? EMPTY),
+        oneLine(
+          line.lotId === null || line.lotId === undefined
+            ? EMPTY
+            : (names.lots.get(line.lotId) ?? EMPTY),
+        ),
     },
     {
       key: 'qty',
@@ -496,10 +484,6 @@ export const AdjustmentDetail = ({
       },
     },
   ];
-  const ordered = useColumnOrder('omf-mes:stock-status:columns:adjust-lines:order', lineColumns);
-  const resizable = useColumnWidths('omf-mes:stock-status:columns:adjust-lines', ordered);
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
-
   return (
     <>
       <DetailBlock
@@ -610,15 +594,13 @@ export const AdjustmentDetail = ({
       </DetailBlock>
 
       <DetailBlock title={t.detail.lines} divided>
-        <div ref={fit.ref} className="stock-status-row-detail-table" style={resizable.style}>
-          <Table
-            density="compact"
-            aria-label={t.detail.lines}
-            columns={fit.columns}
-            rows={lines}
-            getRowId={(line) => String(line.inventoryAdjustmentLineId)}
-          />
-        </div>
+        <ListTable
+          label={t.detail.lines}
+          storageKey="omf-mes:stock-status:columns:adjust-lines"
+          columns={lineColumns}
+          rows={lines}
+          getRowId={(line) => String(line.inventoryAdjustmentLineId)}
+        />
       </DetailBlock>
 
       {confirming !== null && (
