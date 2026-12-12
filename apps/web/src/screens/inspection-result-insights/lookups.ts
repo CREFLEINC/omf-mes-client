@@ -5,14 +5,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../patterns/api-context';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { runRequest } from '../../patterns/request';
-import { SERVER_STATUS_WORDS, type StatusWords } from '../../patterns/status-words';
 
 export const INSPECTION_TYPE_GROUP = 'QUALITY_INSPECTION_TYPE';
 export const OVERALL_JUDGMENT_GROUP = 'INSPECTION_RESULT_OVERALL_JUDGMENT';
-export const OVERALL_JUDGMENT_WORDS = {
-  ...SERVER_STATUS_WORDS.INSPECTION_RESULT,
-  HOLD: 'Hold',
-} as const satisfies StatusWords;
 export const SAMPLING_METHOD_GROUP = 'INSPECTION_SAMPLING_METHOD';
 export const NONCONFORMANCE_STATUS_GROUP = 'NONCONFORMANCE_STATUS';
 type Client = ApiClient['client'];

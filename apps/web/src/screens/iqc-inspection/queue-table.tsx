@@ -5,14 +5,9 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { formatQty } from '../../patterns/package-qty';
-import { toStatusBadge } from '../oqc-inspection/status-badge';
+import { OQC_STATUS_WORDS, toStatusBadge } from '../oqc-inspection/status-badge';
 import { formatPlantShortDateTime } from '../../patterns/plant-time';
-import {
-  SERVER_STATUS_WORDS,
-  type StatusWord,
-  type StatusWords,
-  statusWord,
-} from '../../patterns/status-words';
+import { SERVER_STATUS_WORDS, type StatusWord, statusWord } from '../../patterns/status-words';
 import { type InspectionQueueInbound, type InspectionQueueRow } from './types';
 import { useUomLookup, withUom } from './uom-lookup';
 import type { ItemNameLookup, NameLookup } from './reference-lookup';
@@ -55,14 +50,6 @@ export const INBOUND_STATUS_WORDS: Record<InboundStatus, StatusWord> = {
   IN_PROGRESS: 'Active',
   CONFIRMED: 'Done',
 };
-
-export const QUEUE_STATUS_WORDS = {
-  REQUESTED: 'Wait',
-  IN_PROGRESS: 'Active',
-  COMPLETED: 'Done',
-  SKIPPED: 'Skip',
-  CANCELLED: 'Canceled',
-} as const satisfies StatusWords;
 
 const InboundLotCountCell = ({
   row,
@@ -149,7 +136,7 @@ const columnsOf = (
 
       return (
         <Chip variant="status" size="sm" status={badge.tone}>
-          {statusWord(QUEUE_STATUS_WORDS, row.statusCode, badge.label)}
+          {statusWord(OQC_STATUS_WORDS, row.statusCode, badge.label)}
         </Chip>
       );
     },

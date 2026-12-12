@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { SERVER_STATUS_WORDS } from '../../patterns/status-words';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { waitingRequest } from './fixtures';
-import { INBOUND_STATUS_WORDS, QUEUE_STATUS_WORDS, QueueTable } from './queue-table';
+import { OQC_STATUS_WORDS } from '../oqc-inspection/status-badge';
+import { INBOUND_STATUS_WORDS, QueueTable } from './queue-table';
 import type { ItemNameLookup, NameLookup } from './reference-lookup';
 import { toInspectionQueueRow } from './types';
 
@@ -141,7 +142,7 @@ describe('W-01-01 대기열 입하 LOT 행', () => {
     const legacy = within(rowOf('IR-2026-0001'));
     expect(legacy.queryByTitle('SAMPLE-LOT|Q|0042')).not.toBeInTheDocument();
     expect(legacy.getAllByText('—')).toHaveLength(2);
-    expect(legacy.getByText(QUEUE_STATUS_WORDS.REQUESTED)).toBeInTheDocument();
+    expect(legacy.getByText(OQC_STATUS_WORDS.REQUESTED)).toBeInTheDocument();
   });
 
   it('이전 데이터 줄만 있으면 지금 대기열 그대로다 — 새 칸이 서지 않는다', () => {

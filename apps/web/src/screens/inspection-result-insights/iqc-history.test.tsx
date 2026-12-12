@@ -10,7 +10,7 @@ import {
 import type { LookupSource } from '../../patterns/lookup-display';
 import { EMPTY_INSPECTION_INSIGHT_FILTERS, type InspectionInsightFilters } from './filters';
 import { ResultDetail } from './result-detail';
-import { DISPOSITION_TYPE_WORDS } from './result-history-sections';
+import { DISPOSITION_TYPE_WORDS } from '../disposition-request/codes';
 import { ResultOverview } from './result-overview';
 
 const source = (entries: LookupSource['entries'] = []): LookupSource => ({

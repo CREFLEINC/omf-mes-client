@@ -5,7 +5,8 @@ import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabelWithInactive } from '../../patterns/lookup-display';
 import { formatPlantDateTime } from '../../patterns/plant-time';
-import { type StatusWords, statusWord } from '../../patterns/status-words';
+import { statusWord } from '../../patterns/status-words';
+import { DISPOSITION_TYPE_WORDS } from '../disposition-request/codes';
 import { LotTimeline } from '../lot-status-history/lot-timeline';
 import { useLotStatusOptions } from '../lot-status-history/options';
 import {
@@ -20,13 +21,6 @@ import { useNonconformanceStatusLookup } from './lookups';
 const t = messages.inspectionResultInsights.detail;
 const DISPOSITION_TYPES: Readonly<Record<string, string>> =
   messages.dispositionDecision.values.dispositionType;
-export const DISPOSITION_TYPE_WORDS = {
-  REWORK: 'Rework',
-  SCRAP: 'Scrap',
-  NORMAL: 'OK',
-  SORT: 'Sort',
-  CONCESSION: 'Waiver',
-} as const satisfies StatusWords;
 const EMPTY = t.unknown;
 const dateTime = (value: string): string => formatPlantDateTime(value) ?? value;
 const number = (value: number): string => new Intl.NumberFormat('ko-KR').format(value);

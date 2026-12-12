@@ -7,8 +7,7 @@ import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabelWithInactive, type LookupSource } from '../../patterns/lookup-display';
 import { PageNav } from '../../patterns/page-nav';
 import { formatPlantDateTime } from '../../patterns/plant-time';
-import { type StatusWord, statusWord } from '../../patterns/status-words';
-import { OVERALL_JUDGMENT_WORDS } from './lookups';
+import { SERVER_STATUS_WORDS, type StatusWord, statusWord } from '../../patterns/status-words';
 import { useInspectionMeasurements, type InspectionMeasurement } from './queries';
 
 const t = messages.inspectionResultInsights.measurement;
@@ -85,7 +84,7 @@ export const MeasurementSection = ({
           }
         >
           {statusWord(
-            OVERALL_JUDGMENT_WORDS,
+            SERVER_STATUS_WORDS.INSPECTION_RESULT,
             row.judgmentCode,
             lookupDisplayLabelWithInactive(judgmentSource, row.judgmentCode),
           )}

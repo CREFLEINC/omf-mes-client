@@ -7,12 +7,12 @@ import { InfoTip } from '../../patterns/info-tip';
 import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { PageNav } from '../../patterns/page-nav';
-import { type StatusWord, type StatusWords, statusWord } from '../../patterns/status-words';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { APPROVAL_TONE } from '../product-disposal-request/history-pane';
 import {
-  approvalLabelOf,
+  approvalWordOf,
   IssuePanel,
+  issueWordOf,
   PickIssueEmpty,
 } from '../product-disposal-request/issue-panel';
 import { ISSUE_STATUS_POSTED, issueStateOf } from '../product-disposal-request/issue-state';
@@ -27,19 +27,6 @@ import {
 import { formatDateTime, type IssueRow } from '../product-disposal-request/types';
 
 const t = messages.productDisposalRequest;
-
-export const DISPOSAL_APPROVAL_WORDS = {
-  posted: 'Approved',
-  approved: 'Approved',
-  waiting: 'Pending',
-  rejected: 'Rejected',
-  notSubmitted: 'Open',
-} as const satisfies StatusWords;
-
-export const DISPOSAL_ISSUE_WORDS: Record<'posted' | 'notPosted', StatusWord> = {
-  posted: 'Posted',
-  notPosted: 'Open',
-};
 
 const TAB_PAGE_SIZE = 50;
 
@@ -161,7 +148,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
         );
         return (
           <Chip size="sm" status={APPROVAL_TONE[state]}>
-            {statusWord(DISPOSAL_APPROVAL_WORDS, state, approvalLabelOf(state))}
+            {approvalWordOf(state)}
           </Chip>
         );
       },
@@ -171,8 +158,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
       header: t.tab.fields.issue,
       width: '96px',
       align: 'center',
-      render: (row) =>
-        DISPOSAL_ISSUE_WORDS[row.statusCode === ISSUE_STATUS_POSTED ? 'posted' : 'notPosted'],
+      render: issueWordOf,
     },
     {
       key: 'issuedAt',

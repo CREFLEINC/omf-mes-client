@@ -130,6 +130,7 @@ export const SERVER_STATUS_WORDS = {
     ACCEPTED: 'Pass',
     REJECTED: 'Fail',
     HELD: 'Hold',
+    HOLD: 'Hold',
   },
   LOGISTICS_DOCUMENT_STATUS: {
     WAITING: 'Wait',

@@ -1,6 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 
-import type { StatusWord } from '../../patterns/status-words';
+import type { StatusWords } from '../../patterns/status-words';
 
 export type StatusTone = 'idle' | 'info' | 'success' | 'warning' | 'error';
 
@@ -17,13 +17,13 @@ const BADGE_OF: Record<string, StatusBadge> = {
   CANCELLED: { label: messages.oqcInspection.status.cancelled, tone: 'error' },
 };
 
-export const OQC_STATUS_WORDS: Readonly<Record<string, StatusWord>> = {
+export const OQC_STATUS_WORDS = {
   REQUESTED: 'Wait',
   IN_PROGRESS: 'Active',
   COMPLETED: 'Done',
   SKIPPED: 'Skip',
   CANCELLED: 'Canceled',
-};
+} as const satisfies StatusWords;
 
 const SKIPPED_OF: Record<string, StatusBadge> = {
   DEFAULT: { label: messages.oqcInspection.status.skippedDefault, tone: 'warning' },
