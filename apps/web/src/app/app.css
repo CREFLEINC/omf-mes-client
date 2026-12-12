@@ -44708,6 +44708,26 @@ dialog.stock-adjust-dialog [class*='_listbox_'] {
 .erp-wo-dense-table-scroll.is-compact td {
   padding-inline: 6px;
 }
+.erp-wo-inline-revision .erp-wo-dense-table th,
+.erp-wo-inline-revision .erp-wo-dense-table td {
+  font-size: 13px;
+}
+.erp-wo-inline-revision .erp-wo-dense-table tbody td {
+  box-sizing: border-box;
+  height: 24px;
+  padding-block: 0;
+  line-height: 23px;
+}
+.erp-wo-inline-revision .erp-wo-dense-table tbody td [class*='_chip_'] {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: inherit;
+  line-height: inherit;
+}
 [data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
   main
   .dist-condition-table
