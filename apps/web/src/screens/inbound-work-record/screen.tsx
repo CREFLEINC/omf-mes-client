@@ -299,7 +299,6 @@ export const InboundWorkRecordScreen = () => {
     <>
       <BoardFrame
         splitKey="omf-mes:inbound-work-record:split"
-        initialRatio={0.5}
         splitter={{ label: t.splitter, collapseLabel: t.listCollapse, expandLabel: t.listExpand }}
         above={{
           label: t.filters.label,

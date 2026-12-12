@@ -729,7 +729,6 @@ export const ProcessMappingPane = () => {
       )}
       <BoardFrame
         splitKey="omf-mes:defect-process-mapping:split"
-        initialRatio={0.38}
         splitter={{
           label: hub.splitter,
           collapseLabel: hub.listCollapse,

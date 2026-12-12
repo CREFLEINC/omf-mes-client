@@ -82,7 +82,7 @@ const SPLIT_STEP = 0.02;
 
 const clampRatio = (value: number): number => Math.min(SPLIT_MAX, Math.max(SPLIT_MIN, value));
 
-export const usePaneSplit = (storageKey: string, initial = 1 / 3) => {
+export const usePaneSplit = (storageKey: string, initial = 0.6) => {
   const [ratio, setRatio] = useState<number>(() => {
     try {
       const saved = Number(window.localStorage.getItem(storageKey));

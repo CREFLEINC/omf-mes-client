@@ -388,7 +388,6 @@ export const ErpOutboundScreen = () => {
     <ListDetailWorkspace
       storageKey="omf-mes:erp-outbound"
       orientationKey={ERP_LINK_ORIENTATION_KEY}
-      initialRatio={0.42}
       toolbar={<ErpSendState />}
       filter={{
         label: t.filters.label,

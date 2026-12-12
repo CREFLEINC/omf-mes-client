@@ -413,7 +413,7 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
   const canOpenOther = toWebAccess(session?.permissions).allows(
     tracePathOf(direction === 'FORWARD' ? 'BACKWARD' : 'FORWARD'),
   );
-  const split = usePaneSplit(`omf-mes:trace-tree:${direction}:split`, 0.38);
+  const split = usePaneSplit(`omf-mes:trace-tree:${direction}:split`);
   const layout = useSplitOrientation(`omf-mes:trace-tree:${direction}:split-orientation`);
   const { splitRef, aboveRef } = useFitToViewport();
 

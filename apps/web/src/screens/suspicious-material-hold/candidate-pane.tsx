@@ -132,7 +132,7 @@ export const SuspiciousMaterialCandidatePane = ({
       ),
   });
   const { splitRef, aboveRef } = useFitToViewport();
-  const split = usePaneSplit(SPLIT_KEY, 0.6);
+  const split = usePaneSplit(SPLIT_KEY);
   const layout = useSplitOrientation(SPLIT_ORIENTATION_KEY);
   const warehouseFieldId = useId();
   const periodFromId = useId();

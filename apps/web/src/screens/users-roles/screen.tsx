@@ -238,7 +238,7 @@ export const UsersRolesScreen = () => {
   const departmentOptions = useDepartmentOptions(isUsersTab);
   const userStatusOptions = useUserStatusOptions(isUsersTab);
   const { splitRef, aboveRef } = useFitToViewport(tab.id);
-  const split = usePaneSplit('omf-mes:users-roles:split', 0.45);
+  const split = usePaneSplit('omf-mes:users-roles:split');
   const layout = useSplitOrientation('omf-mes:users-roles:split-orientation');
   const listCollapse = {
     collapsed: split.collapsed,

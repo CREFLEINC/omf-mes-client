@@ -145,7 +145,7 @@ const IqcInspectionScreenBody = () => {
   };
 
   const { splitRef, aboveRef } = useFitToViewport();
-  const split = usePaneSplit('omf-mes:iqc-inspection:split', 0.45);
+  const split = usePaneSplit('omf-mes:iqc-inspection:split');
   const layout = useSplitOrientation('omf-mes:inspection-hub:split-orientation');
   const listCollapse = {
     collapsed: split.collapsed,

@@ -382,7 +382,6 @@ export const DispositionRequestScreen = () => {
       />
       <BoardFrame
         splitKey="omf-mes:disposition-request:split"
-        initialRatio={0.54}
         splitter={{
           label: t.board.splitter,
           collapseLabel: t.board.listCollapse,

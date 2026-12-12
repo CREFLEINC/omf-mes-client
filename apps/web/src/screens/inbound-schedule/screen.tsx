@@ -92,7 +92,7 @@ export const InboundScheduleScreen = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { splitRef, aboveRef } = useFitToViewport();
   const { session } = useSession();
-  const split = usePaneSplit('omf-mes:inbound-schedule:split', 0.4);
+  const split = usePaneSplit('omf-mes:inbound-schedule:split');
   const layout = useSplitOrientation('omf-mes:inbound-schedule:split-orientation');
   const isStacked = layout.orientation === 'column';
 

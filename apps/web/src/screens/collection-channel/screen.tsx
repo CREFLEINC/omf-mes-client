@@ -382,7 +382,6 @@ export const CollectionChannelScreen = () => {
 
       <ListDetailWorkspace
         storageKey="omf-mes:collection-channel"
-        initialRatio={0.36}
         filter={{ label: messages.common.paneList.filter, content: equipmentPane.filter }}
         list={{
           label: t.equipment.paneTitle,

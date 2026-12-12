@@ -181,7 +181,7 @@ export const PqcInspectionRegisterScreen = () => {
     moveTo(inspectionRequestId === selectedId ? null : inspectionRequestId);
 
   const { splitRef, aboveRef } = useFitToViewport();
-  const split = usePaneSplit('omf-mes:pqc-inspection-register:split', 0.45);
+  const split = usePaneSplit('omf-mes:pqc-inspection-register:split');
   const layout = useSplitOrientation('omf-mes:inspection-hub:split-orientation');
   const listCollapse = {
     collapsed: split.collapsed,

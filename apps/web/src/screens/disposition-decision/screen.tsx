@@ -62,7 +62,7 @@ export const DispositionDecisionScreen = ({
 }: DispositionDecisionScreenProps = {}) => {
   const { splitRef, aboveRef } = useFitToViewport();
   const paneLayout = usePaneLayout('omf-mes:dispositions:layout');
-  const sideSplit = usePaneSplit('omf-mes:dispositions:split', 0.5);
+  const sideSplit = usePaneSplit('omf-mes:dispositions:split');
   const stackSplit = usePaneSplit('omf-mes:dispositions:stack-split', 0.5);
   const split = paneLayout.layout === 'stack' ? stackSplit : sideSplit;
   const t = messages.dispositionDecision;

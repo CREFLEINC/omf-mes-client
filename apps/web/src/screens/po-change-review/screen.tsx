@@ -86,7 +86,6 @@ export const PoChangeReviewScreen = () => {
 
       <ListDetailWorkspace
         storageKey="omf-mes:po-change-review"
-        initialRatio={0.5}
         list={{
           label: t.panes.list,
           title: t.panes.list,

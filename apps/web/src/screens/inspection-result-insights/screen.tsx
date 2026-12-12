@@ -47,7 +47,7 @@ export const InspectionResultInsightsScreen = ({
     reset,
   } = useInsightConditions(lookups, 'results');
   const { splitRef, aboveRef } = useFitToViewport();
-  const split = usePaneSplit('omf-mes:inspection-results:split:v2', 0.6);
+  const split = usePaneSplit('omf-mes:inspection-results:split:v2');
   const layout = useSplitOrientation('omf-mes:inspection-results:split-orientation');
   const listCollapse = {
     collapsed: split.collapsed,

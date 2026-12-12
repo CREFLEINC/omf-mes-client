@@ -783,7 +783,6 @@ export const ItemBomScreen = () => {
   return (
     <BoardFrame
       splitKey="omf-mes:item-boms:split"
-      initialRatio={0.35}
       splitter={{ label: tb.splitter, collapseLabel: tb.listCollapse, expandLabel: tb.listExpand }}
       above={{
         label: t.panes.filter,

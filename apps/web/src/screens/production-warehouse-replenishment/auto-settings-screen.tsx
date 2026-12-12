@@ -130,7 +130,6 @@ export const AutoReplenishmentSettingsScreen = () => {
       {header}
       <BoardFrame
         splitKey="omf-mes:replenishment-auto:split"
-        initialRatio={0.3}
         splitter={{
           label: hub.splitter,
           collapseLabel: hub.listCollapse,

@@ -139,7 +139,7 @@ export const ShipmentProcessingCandidateScreen = () => {
     createShipmentProcessingCandidateScreenState,
   );
   const { splitRef, aboveRef } = useFitToViewport();
-  const split = usePaneSplit('omf-mes:shipment-processing:split', 0.4);
+  const split = usePaneSplit('omf-mes:shipment-processing:split');
   const layout = useSplitOrientation('omf-mes:shipment-processing:split-orientation');
   const isStacked = layout.orientation === 'column';
 

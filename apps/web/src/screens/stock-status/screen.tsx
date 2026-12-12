@@ -218,7 +218,7 @@ const StockStatusBody = ({
   const codeNames = useStockCodeNames();
   const codeList = useStockCodeList();
   const { splitRef, aboveRef } = useFitToViewport();
-  const split = usePaneSplit('omf-mes:stock-status:split', 0.5);
+  const split = usePaneSplit('omf-mes:stock-status:split');
   const layout = useSplitOrientation('omf-mes:stock-status:split-orientation');
   const isStacked = layout.orientation === 'column';
   const listCollapse = {

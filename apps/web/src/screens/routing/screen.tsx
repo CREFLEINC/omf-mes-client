@@ -155,7 +155,7 @@ const RoutingWorkspace = () => {
   const toast = useToast();
   const { client } = useApiClient();
   const { splitRef, aboveRef } = useFitToViewport();
-  const split = usePaneSplit('omf-mes:routing:split', 0.35);
+  const split = usePaneSplit('omf-mes:routing:split');
   const layout = useSplitOrientation(ROUTING_ORIENTATION_KEY);
 
   const filters = useMemo<ItemFilters>(

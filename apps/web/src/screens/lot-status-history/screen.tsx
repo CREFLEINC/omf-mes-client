@@ -80,7 +80,7 @@ const LotBoard = ({
   const inCurrentPlant = useCurrentPlantFilter();
 
   const { splitRef, aboveRef } = useFitToViewport();
-  const split = usePaneSplit('omf-mes:lot-status:split', 0.5);
+  const split = usePaneSplit('omf-mes:lot-status:split');
   const [listTotal, setListTotal] = useState<number | undefined>(undefined);
   const layout = useSplitOrientation(LOT_STATUS_ORIENTATION_KEY);
 

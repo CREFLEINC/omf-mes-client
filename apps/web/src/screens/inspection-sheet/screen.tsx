@@ -196,7 +196,7 @@ const InspectionSheetScreenBody = () => {
   const { session } = useSession();
   const hub = usePageHub();
   const { splitRef, aboveRef } = useFitToViewport();
-  const split = usePaneSplit('omf-mes:inspection-sheet:split', 0.45);
+  const split = usePaneSplit('omf-mes:inspection-sheet:split');
   const layout = useSplitOrientation('omf-mes:inspection-sheet:split-orientation');
   const ids = {
     scan: useId(),

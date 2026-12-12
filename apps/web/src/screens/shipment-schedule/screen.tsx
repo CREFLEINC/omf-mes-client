@@ -246,7 +246,6 @@ export const ShipmentScheduleScreen = () => {
     <>
       <BoardFrame
         splitKey="omf-mes:shipment-schedule:split"
-        initialRatio={0.55}
         splitter={{
           label: t.board.splitter,
           collapseLabel: t.board.listCollapse,

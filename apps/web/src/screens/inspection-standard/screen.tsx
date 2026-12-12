@@ -234,7 +234,7 @@ export const InspectionStandardScreen = () => {
   const sheetScopeIds = useScopeBusinessUnitIds();
   const hub = usePageHub();
   const { splitRef, aboveRef } = useFitToViewport();
-  const split = usePaneSplit('omf-mes:inspection-standard:split', 0.4);
+  const split = usePaneSplit('omf-mes:inspection-standard:split');
   const layout = useSplitOrientation(QUALITY_STANDARD_ORIENTATION_KEY);
   const listCollapse = {
     collapsed: split.collapsed,

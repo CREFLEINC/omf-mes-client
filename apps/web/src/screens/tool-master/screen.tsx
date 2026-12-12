@@ -342,7 +342,6 @@ export const ToolMasterScreen = () => {
     <>
       <BoardFrame
         splitKey="omf-mes:tool-master:split"
-        initialRatio={0.55}
         splitter={{
           label: hub.splitter,
           collapseLabel: hub.listCollapse,
