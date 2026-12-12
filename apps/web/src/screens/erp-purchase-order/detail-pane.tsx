@@ -3,10 +3,11 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { useClientPage, type TabPageSize } from '../../patterns/client-page';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { formatPlantDateTime } from '../../patterns/plant-time';
-import { OneLine } from '../../patterns/po-board';
-import { ErpDetailFields, ErpListTable, ErpPickEmpty } from '../erp-item/erp-data-parts';
+import { ErpDetailFields, ErpPickEmpty } from '../erp-item/erp-data-parts';
 
 import { formatCustomsClearance } from './customs-clearance';
 import { isForeignOrder, type PurchaseOrderDetail, type PurchaseOrderLine } from './types';
@@ -17,6 +18,12 @@ const displayOr = (value: string | null | undefined): string =>
   value === null || value === undefined || value.trim() === '' ? t.values.missing : value;
 
 const formatQty = (value: number): string => value.toLocaleString();
+
+const oneLine = (text: string) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 export type DetailState =
   | { kind: 'idle' }
@@ -129,13 +136,13 @@ export const ErpPurchaseOrderDetailPane = ({
       key: 'itemId',
       header: t.fields.itemCode,
       width: '120px',
-      render: (row) => <OneLine text={splitCodeName(itemNameOf(row.itemId)).code} />,
+      render: (row) => oneLine(splitCodeName(itemNameOf(row.itemId)).code),
     },
     {
       key: 'itemName',
       header: t.fields.itemName,
       width: '160px',
-      render: (row) => <OneLine text={splitCodeName(itemNameOf(row.itemId)).name} />,
+      render: (row) => oneLine(splitCodeName(itemNameOf(row.itemId)).name),
     },
     {
       key: 'orderedQty',
@@ -172,14 +179,11 @@ export const ErpPurchaseOrderDetailPane = ({
             key: 'erpCustomsClearanceNo',
             header: t.fields.customsClearance,
             width: '152px',
-            render: (row: PurchaseOrderLine) => (
-              <OneLine
-                text={
-                  formatCustomsClearance(row.erpCustomsClearanceNo, row.erpCustomsClearanceSeq) ??
-                  t.values.missing
-                }
-              />
-            ),
+            render: (row: PurchaseOrderLine) =>
+              oneLine(
+                formatCustomsClearance(row.erpCustomsClearanceNo, row.erpCustomsClearanceSeq) ??
+                  t.values.missing,
+              ),
           },
         ]
       : []),
@@ -187,7 +191,7 @@ export const ErpPurchaseOrderDetailPane = ({
       key: 'erpStorageLocationCode',
       header: t.fields.storageLocation,
       width: '104px',
-      render: (row) => <OneLine text={storageLocationNameOf(row.erpStorageLocationCode)} />,
+      render: (row) => oneLine(storageLocationNameOf(row.erpStorageLocationCode)),
     },
     {
       key: 'cancelledAt',
@@ -223,9 +227,10 @@ const Lines = ({
         {linesAction}
       </div>
       <div className="erp-data-sub-scroll">
-        <ErpListTable
+        <ListTable
           label={t.panes.lines}
           storageKey="omf-mes:erp-purchase-order:columns:lines"
+          scrollX={false}
           columns={columns}
           rows={paged.rows}
           getRowId={(row) => String(row.purchaseOrderLineId)}

@@ -8,14 +8,15 @@ import {
   EmptyState,
   PageHeader,
   Skeleton,
-  Table,
   TextField,
   type Column,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
+import { CutHint } from '../../patterns/cut-hint';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
+import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { PLANT_UTC_OFFSET_MINUTES } from '../../patterns/plant-time';
 import { ScreenHeader } from '../../patterns/screen-header';
@@ -127,20 +128,32 @@ export const ToolPmResultScreen = () => {
 
   const columns: Column<ToolResultView>[] = [
     {
-      key: 'period',
+      key: 'startedAt',
       header: t.table.startedAt,
+      width: '144px',
       align: 'center',
+      render: (row) => formatMoment(row.startedAt),
+    },
+    {
+      key: 'finishedAt',
+      header: t.table.finishedAt,
+      width: '144px',
+      align: 'center',
+      render: (row) => (row.finishedAt === null ? t.table.ongoing : formatMoment(row.finishedAt)),
+    },
+    {
+      key: 'resultNote',
+      header: t.table.resultNote,
       render: (row) => (
-        <span className="stacked-cell">
-          <span>{formatMoment(row.startedAt)}</span>
-          <span>{row.finishedAt === null ? t.table.ongoing : formatMoment(row.finishedAt)}</span>
-        </span>
+        <CutHint className="cut-hint-text" text={row.resultNote}>
+          {row.resultNote}
+        </CutHint>
       ),
     },
-    { key: 'resultNote', header: t.table.resultNote, render: (row) => row.resultNote },
     {
       key: 'reset',
       header: t.table.reset,
+      width: '88px',
       align: 'center',
       render: (row) =>
         row.resetCounter ? <Chip size="sm">{t.table.reset}</Chip> : t.table.notAvailable,
@@ -148,6 +161,7 @@ export const ToolPmResultScreen = () => {
     {
       key: 'shots',
       header: t.table.shotBefore,
+      width: '128px',
       align: 'end',
       render: (row) =>
         row.shotCountBeforeReset === null
@@ -157,6 +171,7 @@ export const ToolPmResultScreen = () => {
     {
       key: 'shotAfter',
       header: t.table.shotAfter,
+      width: '96px',
       align: 'end',
       render: (row) =>
         row.shotCountAfterReset === null
@@ -166,6 +181,7 @@ export const ToolPmResultScreen = () => {
     {
       key: 'closed',
       header: t.table.closed,
+      width: '88px',
       align: 'center',
       render: (row) =>
         row.closed ? <Chip size="sm">{t.table.closed}</Chip> : t.table.notAvailable,
@@ -250,23 +266,21 @@ export const ToolPmResultScreen = () => {
               ) : results.isPending ? (
                 <Skeleton variant="rect" height="10rem" />
               ) : (
-                <div className="wide-table tool-pm-result-table">
-                  <Table
-                    caption={<span className="tool-pm-result-table-caption">{t.panes.list}</span>}
-                    columns={columns}
-                    rows={rows}
-                    getRowId={(row) => String(row.maintenanceResultId)}
-                    density="compact"
-                    empty={
-                      <EmptyState
-                        size="sm"
-                        live
-                        title={t.table.emptyTitle}
-                        description={t.table.empty}
-                      />
-                    }
-                  />
-                </div>
+                <ListTable
+                  label={t.panes.list}
+                  storageKey="omf-mes:tool-pm-result:columns:results"
+                  columns={columns}
+                  rows={rows}
+                  getRowId={(row) => String(row.maintenanceResultId)}
+                  empty={
+                    <EmptyState
+                      size="sm"
+                      live
+                      title={t.table.emptyTitle}
+                      description={t.table.empty}
+                    />
+                  }
+                />
               )}
               {pageView !== null && (
                 <PageNav

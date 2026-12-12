@@ -2,11 +2,12 @@ import { AlertBanner, Chip, type Column, EmptyState, SkeletonText } from '@crefl
 import { messages } from '@omf-mes/i18n';
 
 import { useClientPage, type TabPageSize } from '../../patterns/client-page';
+import { CutHint } from '../../patterns/cut-hint';
 import { FitLine } from '../../patterns/fit-line';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { formatPlantDateTime } from '../../patterns/plant-time';
-import { OneLine } from '../../patterns/po-board';
-import { ErpDetailFields, ErpListTable, ErpPickEmpty } from '../erp-item/erp-data-parts';
+import { ErpDetailFields, ErpPickEmpty } from '../erp-item/erp-data-parts';
 
 import type { SalesOrder, SalesOrderLine } from './types';
 
@@ -16,6 +17,12 @@ const displayOr = (value: string | null | undefined): string =>
   value === null || value === undefined || value.trim() === '' ? t.values.missing : value;
 
 const formatQty = (value: number): string => value.toLocaleString();
+
+const oneLine = (text: string) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 export type DetailState =
   { kind: 'idle' } | { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; data: SalesOrder };
@@ -115,7 +122,7 @@ export const ErpSalesOrderDetailPane = ({
       key: 'itemId',
       header: t.fields.itemCode,
       width: '152px',
-      render: (row) => <OneLine text={splitCodeName(itemNameOf(row.itemId)).code} />,
+      render: (row) => oneLine(splitCodeName(itemNameOf(row.itemId)).code),
     },
     {
       key: 'itemName',
@@ -155,7 +162,7 @@ export const ErpSalesOrderDetailPane = ({
       key: 'erpStorageLocationCode',
       header: t.fields.storageLocation,
       width: '104px',
-      render: (row) => <OneLine text={storageLocationNameOf(row.erpStorageLocationCode)} />,
+      render: (row) => oneLine(storageLocationNameOf(row.erpStorageLocationCode)),
     },
     {
       key: 'cancelledAt',
@@ -188,9 +195,10 @@ const Lines = ({
         <h2 className="pane-title">{t.panes.lines}</h2>
       </div>
       <div className="erp-data-sub-scroll">
-        <ErpListTable
+        <ListTable
           label={t.panes.lines}
           storageKey="omf-mes:erp-sales-order:columns:lines"
+          scrollX={false}
           columns={columns}
           rows={paged.rows}
           getRowId={(row) => String(row.salesOrderLineId)}

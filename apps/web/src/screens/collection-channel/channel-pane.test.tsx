@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ChannelPane } from './channel-pane';
 import { channelItems, makeChannel, makeEquipment } from './fixtures';
@@ -103,8 +104,11 @@ describe('조건 열', () => {
   it('두 축이 걸리면 둘 다 세운다', () => {
     renderPane({ channels: scoped });
 
-    expect(screen.getByText(t.scope.entry(t.scope.item, 'ITM-202'))).toBeInTheDocument();
-    expect(screen.getByText(t.scope.entry(t.scope.process, 'PRC-302'))).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        `${t.scope.entry(t.scope.item, 'ITM-202')}${t.scope.join}${t.scope.entry(t.scope.process, 'PRC-302')}`,
+      ),
+    ).toBeInTheDocument();
   });
 
   it('조건이 없는 줄은 빈 칸이 아니라 「전체」다', () => {
@@ -208,5 +212,25 @@ describe('이어 둔 뒤의 사태', () => {
     renderPane({ channels: [stale], loadError: <p>불러오지 못했습니다</p> });
 
     expect(screen.queryByText(t.warnings.summaryTitle)).not.toBeInTheDocument();
+  });
+});
+
+describe('채널 줄 고르기', () => {
+  it('줄 어디를 눌러도 그 채널의 수정 창을 열고 사용 단추는 줄을 고르지 않는다', async () => {
+    const user = userEvent.setup();
+    const onEdit = vi.fn();
+    const onChangeActivation = vi.fn();
+    renderPane({ onEdit, onChangeActivation });
+
+    await user.click(screen.getByText('배럴 온도'));
+    expect(onEdit).toHaveBeenCalledWith(channelItems[2]);
+
+    await user.click(
+      screen.getByRole('button', {
+        name: t.activation.deactivateLabel('CYCLE_TIME'),
+      }),
+    );
+    expect(onChangeActivation).toHaveBeenCalledWith(channelItems[0]);
+    expect(onEdit).toHaveBeenCalledOnce();
   });
 });

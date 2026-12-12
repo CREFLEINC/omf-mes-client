@@ -1,6 +1,8 @@
-import { AlertBanner, Button, type Column, Table } from '@crefle/web-ui';
+import { AlertBanner, Button, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import type { HandoverFailure, HandoverTarget } from './handover';
 import type { WorkOrder } from './types';
 
@@ -30,22 +32,40 @@ export const HandoverPane = ({
   if (!isError && (workOrders === undefined || workOrders.length === 0)) return null;
 
   const columns: Column<WorkOrder>[] = [
-    { key: 'no', header: t.columns.workOrderNo, render: (row) => row.workOrderNo },
+    {
+      key: 'no',
+      header: t.columns.workOrderNo,
+      width: '152px',
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.workOrderNo}>
+          {row.workOrderNo}
+        </CutHint>
+      ),
+    },
     {
       key: 'qty',
       header: t.columns.orderQty,
       align: 'end',
+      width: '104px',
       render: (row) => `${String(row.orderQty)} ${uomLabel(row.uomId)}`,
     },
     {
       key: 'reason',
       header: t.columns.reason,
-      render: (row) => (row.remarks ?? '').trim() || t.reasonEmpty,
+      render: (row) => {
+        const reason = (row.remarks ?? '').trim() || t.reasonEmpty;
+        return (
+          <CutHint className="cut-hint-text" text={reason}>
+            {reason}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'action',
       header: t.retry,
       align: 'center',
+      width: '160px',
       render: (row) => (
         <Button
           size="sm"
@@ -98,15 +118,13 @@ export const HandoverPane = ({
             </div>
           )}
 
-          <div className="emergency-work-order-table">
-            <Table
-              density="compact"
-              columns={columns}
-              rows={rows}
-              getRowId={(row) => String(row.workOrderId)}
-              caption={t.tableCaption}
-            />
-          </div>
+          <ListTable
+            label={t.tableCaption}
+            storageKey="omf-mes:emergency-work-order:columns:handover"
+            columns={columns}
+            rows={rows}
+            getRowId={(row) => String(row.workOrderId)}
+          />
 
           <p>{t.itemNotShown}</p>
 

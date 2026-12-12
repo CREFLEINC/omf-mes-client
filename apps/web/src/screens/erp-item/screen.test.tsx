@@ -146,7 +146,7 @@ describe('ErpItemScreen', () => {
     expect(
       screen.queryByRole('button', { name: messages.common.inspectionHub.listCollapse }),
     ).not.toBeInTheDocument();
-    expect(table.querySelector('.users-roles-row-pick')).toBeNull();
+    expect(table.querySelector('.row-pick')).toBeNull();
     const before = requests.length;
 
     await user.click(within(table).getByText('합성 품목 B'));

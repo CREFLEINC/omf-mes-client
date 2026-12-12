@@ -1,14 +1,20 @@
 import { Chip, type Column, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
-import { OneLine } from '../../patterns/po-board';
-import { ErpListTable } from '../erp-item/erp-data-parts';
 import { LIST_PAGE_SIZES, type ListPageSize } from './filters';
 import { ProgressChip } from './progress';
 import type { SalesOrder } from './types';
 
 const t = messages.erpSalesOrder;
+
+const oneLine = (text: string) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 export interface ErpSalesOrderListPaneProps {
   rows: SalesOrder[];
@@ -42,30 +48,36 @@ export const ErpSalesOrderListPane = ({
   onChangeSize,
 }: ErpSalesOrderListPaneProps) => {
   const columns: Column<SalesOrder>[] = [
-    { key: 'salesOrderNo', header: t.fields.salesOrderNo, width: '152px' },
+    {
+      key: 'salesOrderNo',
+      header: t.fields.salesOrderNo,
+      width: '152px',
+      render: (row) => oneLine(row.salesOrderNo),
+    },
     {
       key: 'customerId',
       header: t.fields.customerCode,
       width: '104px',
-      render: (row) => <OneLine text={partnerCodeOf(row.customerId)} />,
+      render: (row) => oneLine(partnerCodeOf(row.customerId)),
     },
     {
       key: 'customerName',
       header: t.fields.customerName,
       width: '168px',
-      render: (row) => <OneLine text={partnerNameOf(row.customerId)} />,
+      render: (row) => oneLine(partnerNameOf(row.customerId)),
     },
     {
       key: 'erpOrderTypeCode',
       header: t.fields.orderType,
+      align: 'center',
       width: '144px',
-      render: (row) => <OneLine text={orderTypeNameOf(row.erpOrderTypeCode)} />,
+      render: (row) => oneLine(orderTypeNameOf(row.erpOrderTypeCode)),
     },
     {
       key: 'erpSalesGroupCode',
       header: t.fields.salesGroup,
       width: '96px',
-      render: (row) => <OneLine text={salesGroupNameOf(row.erpSalesGroupCode)} />,
+      render: (row) => oneLine(salesGroupNameOf(row.erpSalesGroupCode)),
     },
     { key: 'orderDate', align: 'center', header: t.fields.orderDate, width: '104px' },
     {
@@ -99,10 +111,11 @@ export const ErpSalesOrderListPane = ({
 
   return (
     <>
-      <ErpListTable
+      <ListTable
         label={t.panes.list}
         storageKey="omf-mes:erp-sales-order:columns:orders"
         scrollX
+        fitContent
         columns={columns}
         rows={rows}
         getRowId={(row) => String(row.salesOrderId)}

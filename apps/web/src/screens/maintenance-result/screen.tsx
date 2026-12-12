@@ -8,14 +8,15 @@ import {
   EmptyState,
   PageHeader,
   Skeleton,
-  Table,
   TextField,
   type Column,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useMemo, useState } from 'react';
 
+import { CutHint } from '../../patterns/cut-hint';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
+import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { PLANT_UTC_OFFSET_MINUTES } from '../../patterns/plant-time';
 import { ScreenHeader } from '../../patterns/screen-header';
@@ -122,11 +123,21 @@ export const MaintenanceResultScreen = () => {
     create.write(toCreateBody(draft, PLANT_UTC_OFFSET_MINUTES));
   };
 
+  const performerOf = (row: ResultView): string => {
+    if (row.isOutsourced) return optional(row.outsourceVendorName);
+    if (row.performedByUserId === null) return t.table.notAvailable;
+
+    return optional(
+      users.entries.find((entry) => entry.value === String(row.performedByUserId))?.label ?? null,
+    );
+  };
+
   const listColumns: Column<ResultView>[] = [
     {
       key: 'period',
       header: t.table.startedAt,
       align: 'center',
+      width: '288px',
       render: (row) => (
         <span className="stacked-cell">
           <span>{formatMoment(row.startedAt)}</span>
@@ -134,17 +145,26 @@ export const MaintenanceResultScreen = () => {
         </span>
       ),
     },
-    { key: 'resultNote', header: t.form.resultNote, render: (row) => row.resultNote },
+    {
+      key: 'resultNote',
+      header: t.form.resultNote,
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.resultNote}>
+          {row.resultNote}
+        </CutHint>
+      ),
+    },
     {
       key: 'performer',
       header: t.table.performer,
+      width: '136px',
       render: (row) => {
-        if (row.isOutsourced) return optional(row.outsourceVendorName);
-        if (row.performedByUserId === null) return t.table.notAvailable;
+        const performer = performerOf(row);
 
-        return optional(
-          users.entries.find((entry) => entry.value === String(row.performedByUserId))?.label ??
-            null,
+        return (
+          <CutHint className="cut-hint-text" text={performer}>
+            {performer}
+          </CutHint>
         );
       },
     },
@@ -152,6 +172,7 @@ export const MaintenanceResultScreen = () => {
       key: 'closed',
       header: t.table.closed,
       align: 'center',
+      width: '72px',
       render: (row) =>
         row.closed ? <Chip size="sm">{t.table.closed}</Chip> : t.table.notAvailable,
     },
@@ -159,6 +180,7 @@ export const MaintenanceResultScreen = () => {
       key: 'parts',
       header: t.table.parts,
       align: 'end',
+      width: '80px',
       render: (row) => t.table.partCount(row.parts.length),
     },
   ];
@@ -198,25 +220,22 @@ export const MaintenanceResultScreen = () => {
               ) : (
                 !list.isError && (
                   <>
-                    <div className="wide-table maintenance-result-list-table">
-                      <Table
-                        caption={
-                          <span className="maintenance-result-table-caption">{t.panes.list}</span>
-                        }
-                        columns={listColumns}
-                        rows={rows}
-                        getRowId={(row) => String(row.maintenanceResultId)}
-                        density="compact"
-                        empty={
-                          <EmptyState
-                            size="sm"
-                            live
-                            title={t.table.emptyTitle}
-                            description={t.table.empty}
-                          />
-                        }
-                      />
-                    </div>
+                    <ListTable
+                      label={t.panes.list}
+                      storageKey="omf-mes:maintenance-result:columns:results"
+                      className="maintenance-result-list-table"
+                      columns={listColumns}
+                      rows={rows}
+                      getRowId={(row) => String(row.maintenanceResultId)}
+                      empty={
+                        <EmptyState
+                          size="sm"
+                          live
+                          title={t.table.emptyTitle}
+                          description={t.table.empty}
+                        />
+                      }
+                    />
                     <PageNav
                       view={pageView}
                       onChange={(nextPage) => {

@@ -6,7 +6,6 @@ import {
   Icon,
   Skeleton,
   Switch,
-  Table,
   useToast,
   type Column,
 } from '@crefle/web-ui';
@@ -16,13 +15,12 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
 import { useClientPage } from '../../patterns/client-page';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import { InfoTip } from '../../patterns/info-tip';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { ListEmpty } from '../../patterns/list-empty';
+import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { PageNav } from '../../patterns/page-nav';
 import { useSession } from '../../patterns/session';
@@ -193,39 +191,34 @@ export const AlarmRecipientSettingsScreen = () => {
     {
       key: 'event',
       header: t.columns.event,
-      render: (event) => (
-        <button
-          type="button"
-          className="users-roles-row-pick handover-type-button"
-          aria-current={event.eventCode === selectedCode ? 'true' : undefined}
-          onClick={() => {
-            if (departmentId === null) return;
-            requestMove({
-              department: String(departmentId),
-              event: event.eventCode === selectedCode ? '' : event.eventCode,
-            });
-          }}
-        >
-          {eventLabel(event, event.eventCode)}
-        </button>
-      ),
+      render: (event) => {
+        const label = eventLabel(event, event.eventCode);
+        return (
+          <CutHint className="cut-hint-text" text={label}>
+            {label}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'enabled',
       header: t.columns.enabled,
       align: 'center',
+      width: '88px',
       render: (event) => onOffChip(summaryOf(event.eventCode).enabled),
     },
     {
       key: 'zalo',
       header: t.columns.zalo,
       align: 'center',
+      width: '88px',
       render: (event) => onOffChip(summaryOf(event.eventCode).zaloEnabled),
     },
     {
       key: 'recipients',
       header: t.columns.recipients,
       align: 'end',
+      width: '104px',
       render: (event) => {
         if (isApproverEvent(event)) return t.values.approver;
         const item = summaryOf(event.eventCode);
@@ -241,12 +234,6 @@ export const AlarmRecipientSettingsScreen = () => {
     },
   ];
 
-  const orderedColumns = useColumnOrder(
-    'omf-mes:alarm-recipient-settings:columns:order',
-    eventColumns,
-  );
-  const resizable = useColumnWidths('omf-mes:alarm-recipient-settings:columns', orderedColumns);
-  const fit = useFitColumns(resizable.columns);
   const eventPage = useClientPage(departmentId === null ? [] : (events.data ?? []));
 
   const departmentOptions =
@@ -396,26 +383,27 @@ export const AlarmRecipientSettingsScreen = () => {
 
     return (
       <>
-        <div
-          ref={fit.ref}
-          className="inspection-queue-table notify-list-table notify-list-centered"
-          style={resizable.style}
-          onClick={(event) => {
-            const target = event.target;
-            if (!(target instanceof Element)) return;
-            if (target.closest('button, a, input, select, textarea') !== null) return;
-            target.closest('tbody tr')?.querySelector<HTMLButtonElement>('td button')?.click();
+        <ListTable
+          label={t.panes.events}
+          storageKey="omf-mes:alarm-recipient-settings:columns"
+          scrollX={false}
+          orderKey="omf-mes:alarm-recipient-settings:columns:order"
+          columns={eventColumns}
+          rows={eventPage.rows}
+          getRowId={(event) => event.eventCode}
+          pick={{
+            currentId: selectedCode,
+            onPick: (event) => {
+              if (departmentId === null) return;
+              requestMove({ department: String(departmentId), event: event.eventCode });
+            },
+            onUnpick: () => {
+              if (departmentId === null) return;
+              requestMove({ department: String(departmentId), event: '' });
+            },
           }}
-        >
-          <Table
-            columns={fit.columns}
-            rows={eventPage.rows}
-            getRowId={(event) => event.eventCode}
-            density="compact"
-            aria-label={t.panes.events}
-            empty={<EmptyState size="sm" title={t.state.noEvents} />}
-          />
-        </div>
+          empty={<EmptyState size="sm" title={t.state.noEvents} />}
+        />
         <PageNav {...eventPage.nav} buttonSize="md" />
       </>
     );

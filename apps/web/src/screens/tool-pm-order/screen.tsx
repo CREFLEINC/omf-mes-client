@@ -9,14 +9,15 @@ import {
   PageHeader,
   Progress,
   Skeleton,
-  Table,
   TextField,
   type Column,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useMemo, useState } from 'react';
 
+import { CutHint } from '../../patterns/cut-hint';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
+import { ListTable } from '../../patterns/list-table';
 
 import {
   FilterMoreButton,
@@ -146,41 +147,47 @@ export const ToolPmOrderScreen = () => {
     create.create(bodies);
   };
 
+  const pickColumn: Column<MoldView> = {
+    key: 'pick',
+    header: '',
+    width: '48px',
+    align: 'center',
+    render: (row) => (
+      <Checkbox
+        checked={effectiveSelection.includes(row.moldId)}
+        aria-label={row.moldCode}
+        onChange={(event) => {
+          create.reset();
+          setSelected((current) =>
+            event.target.checked
+              ? [...new Set([...current, row.moldId])]
+              : current.filter((id) => id !== row.moldId),
+          );
+        }}
+      />
+    ),
+  };
+
   const columns: Column<MoldView>[] = [
-    {
-      key: 'pick',
-      header: '',
-      render: (row) => (
-        <Checkbox
-          checked={effectiveSelection.includes(row.moldId)}
-          aria-label={row.moldCode}
-          onChange={(event) => {
-            create.reset();
-            setSelected((current) =>
-              event.target.checked
-                ? [...new Set([...current, row.moldId])]
-                : current.filter((id) => id !== row.moldId),
-            );
-          }}
-        />
-      ),
-    },
     {
       key: 'mold',
       header: t.table.mold,
-      render: (row) => (
-        <span className="stacked-cell">
-          <span>{row.moldCode}</span>
-          <span>{row.moldName}</span>
-        </span>
-      ),
+      render: (row) => {
+        const mold = `${row.moldCode} ${row.moldName}`;
+        return (
+          <CutHint className="cut-hint-text" text={mold}>
+            {mold}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'shotUsage',
       header: t.table.shotUsage,
+      width: '168px',
       align: 'end',
       render: (row) => (
-        <span className="stacked-cell">
+        <span className="tool-pm-order-usage">
           <span className={isOverLimit(row.shotUsageRatio) ? 'figure-alert' : undefined}>
             {row.shotUsageRatio === null
               ? t.table.notComputable
@@ -188,6 +195,7 @@ export const ToolPmOrderScreen = () => {
           </span>
           {row.shotUsageRatio !== null && (
             <Progress
+              className="tool-pm-order-usage-bar"
               value={toProgressValue(row.shotUsageRatio)}
               max={100}
               size="sm"
@@ -200,30 +208,35 @@ export const ToolPmOrderScreen = () => {
     {
       key: 'currentShot',
       header: t.table.currentShot,
+      width: '104px',
       align: 'end',
       render: (row) => formatCount(row.currentShotCount),
     },
     {
       key: 'guaranteed',
       header: t.table.guaranteed,
+      width: '96px',
       align: 'end',
       render: (row) => notComputable(row.guaranteedShotCount, formatCount),
     },
     {
       key: 'available',
       header: t.table.available,
+      width: '96px',
       align: 'end',
       render: (row) => notComputable(row.availableShotCount, formatCount),
     },
     {
       key: 'nextPm',
       header: t.table.nextPm,
+      width: '104px',
       align: 'center',
       render: (row) => row.nextPmDate ?? t.table.noBaseline,
     },
     {
       key: 'dueAxis',
       header: t.table.dueAxis,
+      width: '120px',
       align: 'center',
       render: (row) => <Chip size="sm">{dueAxisLabel(row)}</Chip>,
     },
@@ -373,23 +386,22 @@ export const ToolPmOrderScreen = () => {
             />
           ) : (
             <>
-              <div className="wide-table tool-pm-order-table">
-                <Table
-                  caption={<span className="tool-pm-order-table-caption">{t.panes.list}</span>}
-                  columns={columns}
-                  rows={rows}
-                  getRowId={(row) => String(row.moldId)}
-                  density="compact"
-                  empty={
-                    <EmptyState
-                      size="sm"
-                      live
-                      title={t.table.emptyTitle}
-                      description={t.table.empty}
-                    />
-                  }
-                />
-              </div>
+              <ListTable
+                label={t.panes.list}
+                storageKey="omf-mes:tool-pm-order:columns:molds"
+                columns={columns}
+                rows={rows}
+                getRowId={(row) => String(row.moldId)}
+                lead={{ column: pickColumn, toggleOnRowClick: true }}
+                empty={
+                  <EmptyState
+                    size="sm"
+                    live
+                    title={t.table.emptyTitle}
+                    description={t.table.empty}
+                  />
+                }
+              />
               <PageNav
                 view={pageView}
                 onChange={(nextPage) => {

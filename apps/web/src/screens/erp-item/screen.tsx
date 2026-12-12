@@ -11,24 +11,32 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
+import { CutHint } from '../../patterns/cut-hint';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import {
   FIT_PLACEHOLDER_CLASS,
   useFitPlaceholderWidth,
 } from '../../patterns/fit-placeholder-width';
-import { OneLine, useFitToViewport } from '../../patterns/po-board';
+import { ListTable } from '../../patterns/list-table';
+import { useFitToViewport } from '../../patterns/po-board';
 import { PAGE_SIZES, PageNav, type PageSize } from '../../patterns/page-nav';
 import { Select } from '../../patterns/select';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { UsageChip } from '../../patterns/usage-chip';
-import { ErpFilterActions, ErpListTable } from './erp-data-parts';
+import { ErpFilterActions } from './erp-data-parts';
 import { type ErpItemListQuery, useErpItemList, useItemTypeLookup, useUomLookup } from './queries';
 import type { ErpItem, SelectOption } from './types';
 
 const t = messages.erpItem;
 
-const orEmpty = (value: string | number | null | undefined): ReactNode =>
-  value === null || value === undefined || value === '' ? t.values.empty : String(value);
+const CutText = ({ text }: { text: string }) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
+
+const orEmpty = (value: string | null | undefined): ReactNode =>
+  value === null || value === undefined || value === '' ? t.values.empty : <CutText text={value} />;
 
 interface Filters {
   q: string;
@@ -167,12 +175,16 @@ export const ErpItemScreen = () => {
   };
 
   const columns: Column<ErpItem>[] = [
-    { key: 'itemCode', header: t.table.itemCode, width: '140px' },
+    {
+      key: 'itemCode',
+      header: t.table.itemCode,
+      width: '140px',
+      render: (row) => <CutText text={row.itemCode} />,
+    },
     {
       key: 'itemName',
       header: t.table.itemName,
-      width: '200px',
-      render: (row) => <OneLine text={row.itemName} />,
+      render: (row) => <CutText text={row.itemName} />,
     },
     {
       key: 'itemTypeCode',
@@ -185,12 +197,7 @@ export const ErpItemScreen = () => {
       key: 'erpSpec',
       header: t.table.erpSpec,
       width: '160px',
-      render: (row) =>
-        row.erpSpec === null || row.erpSpec === undefined || row.erpSpec === '' ? (
-          t.values.empty
-        ) : (
-          <OneLine text={row.erpSpec} />
-        ),
+      render: (row) => orEmpty(row.erpSpec),
     },
     {
       key: 'erpItemGroupCode',
@@ -208,7 +215,7 @@ export const ErpItemScreen = () => {
       key: 'isActive',
       header: t.table.isActive,
       align: 'center',
-      width: '72px',
+      width: '88px',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
   ];
@@ -269,10 +276,10 @@ export const ErpItemScreen = () => {
             </div>
           ) : (
             <>
-              <ErpListTable
+              <ListTable
                 label={t.panes.list}
                 storageKey="omf-mes:erp-item:columns:items"
-                className="erp-data-list-static"
+                scrollX={false}
                 columns={columns}
                 rows={rows}
                 getRowId={(row) => String(row.itemId)}

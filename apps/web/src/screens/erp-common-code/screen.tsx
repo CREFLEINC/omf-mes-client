@@ -13,20 +13,20 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { useClientPage } from '../../patterns/client-page';
+import { CutHint } from '../../patterns/cut-hint';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import {
   FIT_PLACEHOLDER_CLASS,
   useFitPlaceholderWidth,
 } from '../../patterns/fit-placeholder-width';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
-import { OneLine } from '../../patterns/po-board';
+import { ListTable } from '../../patterns/list-table';
 import { PAGE_SIZES, PageNav, type PageSize } from '../../patterns/page-nav';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import {
   ERP_DATA_ORIENTATION_KEY,
   ErpDetailFields,
   ErpFilterActions,
-  ErpListTable,
   ErpPickEmpty,
 } from '../erp-item/erp-data-parts';
 import { isErpCodeGroup } from './erp-groups';
@@ -45,6 +45,12 @@ const orEmpty = (value: string | number | null | undefined): string =>
 
 const activeLabel = (isActive: boolean): string =>
   isActive ? t.display.active : t.display.inactive;
+
+const CutText = ({ text }: { text: string }) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 const ActiveChip = ({ isActive }: { isActive: boolean }) => (
   <Chip variant="status" size="sm" status={isActive ? 'success' : 'idle'}>
@@ -182,14 +188,18 @@ const ValuesSection = ({ group, groupName, filters, page, size, onApply }: Value
   const isBeyondLast = meta.total > 0 && shownPage > totalPages;
 
   const columns: Column<CodeValue>[] = [
-    { key: 'code', header: t.values.code, width: '112px' },
+    {
+      key: 'code',
+      header: t.values.code,
+      width: '112px',
+      render: (row) => <CutText text={row.code} />,
+    },
     {
       key: 'codeName',
       header: t.values.codeName,
-      width: '180px',
-      render: (row) => <OneLine text={row.codeName} />,
+      render: (row) => <CutText text={row.codeName} />,
     },
-    { key: 'displayOrder', header: t.values.displayOrder, width: '80px', align: 'end' },
+    { key: 'displayOrder', header: t.values.displayOrder, width: '88px', align: 'end' },
     {
       key: 'effectivePeriod',
       header: t.values.effectivePeriod,
@@ -255,10 +265,10 @@ const ValuesSection = ({ group, groupName, filters, page, size, onApply }: Value
         </div>
       ) : (
         <>
-          <ErpListTable
+          <ListTable
             label={t.values.labelOf(groupName)}
             storageKey="omf-mes:erp-common-code:columns:values"
-            className="erp-data-list-static"
+            scrollX={false}
             columns={columns}
             rows={rows}
             getRowId={(row) => String(row.codeValueId)}
@@ -312,12 +322,16 @@ export const ErpCommonCodeScreen = () => {
   const selected = allGroups.find((row) => row.groupCode === group) ?? null;
 
   const groupColumns: Column<CodeGroup>[] = [
-    { key: 'groupCode', header: t.groups.groupCode, width: '128px' },
+    {
+      key: 'groupCode',
+      header: t.groups.groupCode,
+      width: '128px',
+      render: (row) => <CutText text={row.groupCode} />,
+    },
     {
       key: 'groupName',
       header: t.groups.groupName,
-      width: '160px',
-      render: (row) => <OneLine text={row.groupName} />,
+      render: (row) => <CutText text={row.groupName} />,
     },
     {
       key: 'isActive',
@@ -381,9 +395,10 @@ export const ErpCommonCodeScreen = () => {
               </div>
             ) : (
               <>
-                <ErpListTable
+                <ListTable
                   label={t.groups.label}
                   storageKey="omf-mes:erp-common-code:columns:groups"
+                  scrollX={false}
                   columns={groupColumns}
                   rows={groupPage.rows}
                   getRowId={(row) => row.groupCode}

@@ -7,19 +7,17 @@ import {
   Icon,
   SearchInput,
   SkeletonText,
-  Table,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useEffect, useState } from 'react';
 
-import { useFitColumns } from '../../patterns/column-fit';
+import { CutHint } from '../../patterns/cut-hint';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import {
   FIT_PLACEHOLDER_CLASS,
   useFitPlaceholderWidth,
 } from '../../patterns/fit-placeholder-width';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
 import { UsageName } from '../../patterns/usage-chip';
 import { hasAnyFilter, LIST_PAGE_SIZES, type ListPageSize } from './filters';
@@ -67,31 +65,29 @@ export const CodeGroupListPane = ({
     setDraft({ q: appliedQ, includeInactive: appliedIncludeInactive });
   }, [appliedQ, appliedIncludeInactive]);
 
-  const baseColumns: Column<CodeGroup>[] = [
+  const columns: Column<CodeGroup>[] = [
     {
       key: 'groupCode',
       header: t.codeGroup.fields.groupCode,
       width: '160px',
       render: (row) => (
-        <button
-          type="button"
-          className="users-roles-row-pick"
-          aria-current={row.codeGroupId === selectedCodeGroupId ? 'true' : undefined}
-          onClick={() => onSelect(row.codeGroupId)}
-        >
+        <CutHint className="cut-hint-text" text={row.groupCode}>
           {row.groupCode}
-        </button>
+        </CutHint>
       ),
     },
     {
       key: 'groupName',
       header: t.codeGroup.fields.groupName,
-      render: (row) => <UsageName isActive={row.isActive}>{row.groupName}</UsageName>,
+      render: (row) => (
+        <UsageName isActive={row.isActive}>
+          <CutHint className="cut-hint-text" text={row.groupName}>
+            {row.groupName}
+          </CutHint>
+        </UsageName>
+      ),
     },
   ];
-  const ordered = useColumnOrder('omf-mes:common-code:columns:code-groups:order', baseColumns);
-  const resizable = useColumnWidths('omf-mes:common-code:columns:code-groups', ordered);
-  const fit = useFitColumns(resizable.columns);
 
   const emptySlot = ((): ReactNode => {
     if (pageView.isBeyondLast) {
@@ -163,28 +159,20 @@ export const CodeGroupListPane = ({
     }
 
     return (
-      <div
-        ref={fit.ref}
-        className="users-roles-list inspection-queue-table"
-        style={resizable.style}
-        onClick={(event) => {
-          const target = event.target;
-          if (!(target instanceof Element)) return;
-          if (target.closest('button, a, input, select, textarea') !== null) return;
-          target
-            .closest('tbody tr')
-            ?.querySelector<HTMLButtonElement>('.users-roles-row-pick')
-            ?.click();
+      <ListTable
+        label={t.panes.codeGroup}
+        storageKey="omf-mes:common-code:columns:code-groups"
+        scrollX={false}
+        orderKey="omf-mes:common-code:columns:code-groups:order"
+        columns={columns}
+        rows={codeGroups}
+        getRowId={(row) => String(row.codeGroupId)}
+        pick={{
+          currentId: selectedCodeGroupId === null ? null : String(selectedCodeGroupId),
+          onPick: (row) => onSelect(row.codeGroupId),
         }}
-      >
-        <Table
-          density="compact"
-          columns={fit.columns}
-          rows={codeGroups}
-          getRowId={(row) => String(row.codeGroupId)}
-          empty={emptySlot}
-        />
-      </div>
+        empty={emptySlot}
+      />
     );
   };
 

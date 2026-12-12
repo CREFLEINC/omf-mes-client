@@ -192,7 +192,9 @@ describe('W-03-10 입하 LOT 단위 처분', () => {
       ).toBe(true),
     );
     expect(await screen.findByText(t.empty.title)).toBeInTheDocument();
-    expect(document.querySelector('[data-nc-id="41"]')).toBeNull();
+    expect(
+      within(screen.getByRole('table', { name: t.panes.list })).queryByText('NC-TEST-0041'),
+    ).toBeNull();
   });
 
   it('#275 「지금(바뀌기 전)」 안내 띠는 두지 않는다', async () => {

@@ -1,8 +1,9 @@
 import { Chip, EmptyState, type ChipStatus, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { formatPlantDateTime } from '../../patterns/plant-time';
-import { ErpListTable } from '../erp-item/erp-data-parts';
 import type { Delivery, DeliveryStatus } from './types';
 
 const t = messages.dispatchHistory;
@@ -19,14 +20,26 @@ const CHIP: Record<DeliveryView, ChipStatus> = {
   EXPIRED: 'idle',
 };
 
+const oneLine = (text: string) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
+
 export const DeliveryTable = ({ rows }: { rows: Delivery[] }) => {
   const columns: Column<Delivery>[] = [
-    { key: 'recipient', header: t.columns.recipient, render: (row) => row.recipientName },
-    { key: 'phone', header: t.columns.phone, render: (row) => row.phoneMasked },
+    {
+      key: 'recipient',
+      header: t.columns.recipient,
+      width: '144px',
+      render: (row) => oneLine(row.recipientName),
+    },
+    { key: 'phone', header: t.columns.phone, width: '120px', render: (row) => row.phoneMasked },
     {
       key: 'status',
       align: 'center',
       header: t.columns.status,
+      width: '88px',
       render: (row) => {
         const view = toDeliveryView(row.status);
         return (
@@ -40,6 +53,7 @@ export const DeliveryTable = ({ rows }: { rows: Delivery[] }) => {
       key: 'attempts',
       header: t.columns.attempts,
       align: 'end',
+      width: '72px',
       render: (row) => String(row.attemptCount),
     },
     {
@@ -48,22 +62,29 @@ export const DeliveryTable = ({ rows }: { rows: Delivery[] }) => {
       render: (row) =>
         row.lastErrorCode === null
           ? '—'
-          : `${row.lastErrorCode} ${row.lastErrorMessage ?? ''}`.trim(),
+          : oneLine(`${row.lastErrorCode} ${row.lastErrorMessage ?? ''}`.trim()),
     },
     {
       key: 'sentAt',
       align: 'center',
       header: t.columns.sentAt,
+      width: '152px',
       render: (row) =>
         row.sentAt === null ? '—' : (formatPlantDateTime(row.sentAt) ?? row.sentAt),
     },
-    { key: 'trackingId', header: t.columns.trackingId, render: (row) => row.trackingId },
+    {
+      key: 'trackingId',
+      header: t.columns.trackingId,
+      width: '160px',
+      render: (row) => oneLine(row.trackingId),
+    },
   ];
 
   return (
-    <ErpListTable
+    <ListTable
       label={t.panes.deliveries}
       storageKey="omf-mes:dispatch-history:columns:deliveries"
+      scrollX={false}
       columns={columns}
       rows={rows}
       getRowId={(row) => String(row.zaloDeliveryId)}

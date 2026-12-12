@@ -129,7 +129,7 @@ const dispatchPane = () => within(screen.getByRole('region', { name: t.workspace
 const deliveryPane = () => within(screen.getByRole('region', { name: t.panes.deliveries }));
 const resultChips = () => within(screen.getByRole('group', { name: t.filters.result }));
 const isPicked = (row: HTMLElement): boolean =>
-  row.querySelector('.users-roles-row-pick[aria-current="true"]') !== null;
+  row.querySelector('.row-pick[aria-current="true"]') !== null;
 
 describe('period', () => {
   it('31일까지는 조회할 수 있고 넘으면 막는다', () => {

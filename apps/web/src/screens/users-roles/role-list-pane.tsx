@@ -1,10 +1,9 @@
-import { Button, Chip, type Column, EmptyState, Icon, SkeletonText, Table } from '@crefle/web-ui';
+import { Button, Chip, type Column, EmptyState, Icon, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
 
 import { hasAnyRoleFilter, type ListPageSize } from './filters';
@@ -45,26 +44,25 @@ export const RoleListPane = ({
   loadError,
   head,
 }: RoleListPaneProps) => {
-  const baseColumns: Column<Role>[] = [
+  const columns: Column<Role>[] = [
     {
       key: 'roleCode',
       header: t.role.fields.roleCode,
       width: '176px',
       render: (row) => (
-        <button
-          type="button"
-          className="users-roles-row-pick"
-          aria-current={row.roleId === selectedRoleId ? 'true' : undefined}
-          onClick={() => onSelect(row.roleId)}
-        >
+        <CutHint className="cut-hint-text" text={row.roleCode}>
           {row.roleCode}
-        </button>
+        </CutHint>
       ),
     },
     {
       key: 'roleName',
       header: t.role.fields.roleName,
-      render: (row) => row.roleName,
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.roleName}>
+          {row.roleName}
+        </CutHint>
+      ),
     },
     {
       key: 'isActive',
@@ -78,10 +76,6 @@ export const RoleListPane = ({
       ),
     },
   ];
-  const ordered = useColumnOrder('omf-mes:users-roles:columns:roles:order', baseColumns);
-  const resizable = useColumnWidths('omf-mes:users-roles:columns:roles', ordered);
-  const fit = useFitColumns(resizable.columns);
-
   const emptySlot = ((): ReactNode => {
     if (pageView.isBeyondLast) {
       return (
@@ -152,28 +146,19 @@ export const RoleListPane = ({
     }
 
     return (
-      <div
-        ref={fit.ref}
-        className="users-roles-list inspection-queue-table"
-        style={resizable.style}
-        onClick={(event) => {
-          const target = event.target;
-          if (!(target instanceof Element)) return;
-          if (target.closest('button, a, input, select, textarea') !== null) return;
-          target
-            .closest('tbody tr')
-            ?.querySelector<HTMLButtonElement>('.users-roles-row-pick')
-            ?.click();
+      <ListTable
+        label={t.panes.roleList}
+        storageKey="omf-mes:users-roles:columns:roles"
+        scrollX={false}
+        columns={columns}
+        rows={roles}
+        getRowId={(row) => String(row.roleId)}
+        pick={{
+          currentId: selectedRoleId === null ? null : String(selectedRoleId),
+          onPick: (row) => onSelect(row.roleId),
         }}
-      >
-        <Table
-          density="compact"
-          columns={fit.columns}
-          rows={roles}
-          getRowId={(row) => String(row.roleId)}
-          empty={emptySlot}
-        />
-      </div>
+        empty={emptySlot}
+      />
     );
   };
 

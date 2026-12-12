@@ -139,6 +139,10 @@ describe('ErpCommonCodeScreen', () => {
 
     await user.click(await screen.findByRole('button', { name: 'PUR_GROUP' }));
     await screen.findByRole('region', { name: '코드값' });
+    expect(screen.getByRole('button', { name: 'PUR_GROUP' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
     await user.click(screen.getByRole('button', { name: 'PUR_GROUP' }));
 
     expect(await screen.findByText('코드그룹을 선택하세요.')).toBeInTheDocument();

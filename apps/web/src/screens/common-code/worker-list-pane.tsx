@@ -6,19 +6,17 @@ import {
   Icon,
   SearchInput,
   SkeletonText,
-  Table,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useEffect, useState } from 'react';
 
-import { useFitColumns } from '../../patterns/column-fit';
+import { CutHint } from '../../patterns/cut-hint';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import {
   FIT_PLACEHOLDER_CLASS,
   useFitPlaceholderWidth,
 } from '../../patterns/fit-placeholder-width';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
 import { UsageName } from '../../patterns/usage-chip';
 import { EMPTY_SCOPED_FILTERS } from './department-list-pane';
@@ -74,31 +72,29 @@ export const WorkerListPane = ({
     setDraft({ q: appliedQ, scopeId: appliedScopeId, includeInactive: appliedIncludeInactive });
   }, [appliedQ, appliedScopeId, appliedIncludeInactive]);
 
-  const baseColumns: Column<Worker>[] = [
+  const columns: Column<Worker>[] = [
     {
       key: 'workerNo',
       header: t.worker.fields.workerNo,
       width: '140px',
       render: (row) => (
-        <button
-          type="button"
-          className="users-roles-row-pick"
-          aria-current={row.workerId === selectedWorkerId ? 'true' : undefined}
-          onClick={() => onSelect(row.workerId)}
-        >
+        <CutHint className="cut-hint-text" text={row.workerNo}>
           {row.workerNo}
-        </button>
+        </CutHint>
       ),
     },
     {
       key: 'workerName',
       header: t.worker.fields.workerName,
-      render: (row) => <UsageName isActive={row.isActive}>{row.workerName}</UsageName>,
+      render: (row) => (
+        <UsageName isActive={row.isActive}>
+          <CutHint className="cut-hint-text" text={row.workerName}>
+            {row.workerName}
+          </CutHint>
+        </UsageName>
+      ),
     },
   ];
-  const ordered = useColumnOrder('omf-mes:common-code:columns:workers:order', baseColumns);
-  const resizable = useColumnWidths('omf-mes:common-code:columns:workers', ordered);
-  const fit = useFitColumns(resizable.columns);
 
   const emptySlot = ((): ReactNode => {
     if (pageView.isBeyondLast) {
@@ -170,28 +166,20 @@ export const WorkerListPane = ({
     }
 
     return (
-      <div
-        ref={fit.ref}
-        className="users-roles-list inspection-queue-table"
-        style={resizable.style}
-        onClick={(event) => {
-          const target = event.target;
-          if (!(target instanceof Element)) return;
-          if (target.closest('button, a, input, select, textarea') !== null) return;
-          target
-            .closest('tbody tr')
-            ?.querySelector<HTMLButtonElement>('.users-roles-row-pick')
-            ?.click();
+      <ListTable
+        label={t.panes.worker}
+        storageKey="omf-mes:common-code:columns:workers"
+        scrollX={false}
+        orderKey="omf-mes:common-code:columns:workers:order"
+        columns={columns}
+        rows={workers}
+        getRowId={(row) => String(row.workerId)}
+        pick={{
+          currentId: selectedWorkerId === null ? null : String(selectedWorkerId),
+          onPick: (row) => onSelect(row.workerId),
         }}
-      >
-        <Table
-          density="compact"
-          columns={fit.columns}
-          rows={workers}
-          getRowId={(row) => String(row.workerId)}
-          empty={emptySlot}
-        />
-      </div>
+        empty={emptySlot}
+      />
     );
   };
 

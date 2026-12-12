@@ -41,7 +41,9 @@ describe('PoChangeReviewScreen', () => {
     const listPane = screen.getByLabelText(t.panes.list);
     expect(listPane).toHaveClass('po-change-review-pane');
     expect(listPane.parentElement).toHaveClass('list-detail-split');
-    expect(screen.getByRole('table', { name: t.panes.list })).toHaveClass('po-change-review-table');
+    expect(
+      within(listPane).getByRole('table', { name: t.panes.list }).closest('.list-table'),
+    ).not.toBeNull();
     const paths = requestedPaths();
     expect(paths.some((path) => path.includes('unacknowledgedOnly=true'))).toBe(true);
     expect(paths.some((path) => path.startsWith('/integration/'))).toBe(false);

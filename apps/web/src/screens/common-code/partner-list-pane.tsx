@@ -6,19 +6,17 @@ import {
   Icon,
   SearchInput,
   SkeletonText,
-  Table,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useEffect, useState } from 'react';
 
-import { useFitColumns } from '../../patterns/column-fit';
+import { CutHint } from '../../patterns/cut-hint';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import {
   FIT_PLACEHOLDER_CLASS,
   useFitPlaceholderWidth,
 } from '../../patterns/fit-placeholder-width';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
 import { UsageName } from '../../patterns/usage-chip';
 import { hasAnyPartnerFilter, LIST_PAGE_SIZES, type ListPageSize } from './filters';
@@ -66,31 +64,29 @@ export const PartnerListPane = ({
     setDraft({ q: appliedQ, includeInactive: appliedIncludeInactive });
   }, [appliedQ, appliedIncludeInactive]);
 
-  const baseColumns: Column<Partner>[] = [
+  const columns: Column<Partner>[] = [
     {
       key: 'partnerCode',
       header: t.partner.fields.partnerCode,
       width: '160px',
       render: (row) => (
-        <button
-          type="button"
-          className="users-roles-row-pick"
-          aria-current={row.partnerId === selectedPartnerId ? 'true' : undefined}
-          onClick={() => onSelect(row.partnerId)}
-        >
+        <CutHint className="cut-hint-text" text={row.partnerCode}>
           {row.partnerCode}
-        </button>
+        </CutHint>
       ),
     },
     {
       key: 'partnerName',
       header: t.partner.fields.partnerName,
-      render: (row) => <UsageName isActive={row.isActive}>{row.partnerName}</UsageName>,
+      render: (row) => (
+        <UsageName isActive={row.isActive}>
+          <CutHint className="cut-hint-text" text={row.partnerName}>
+            {row.partnerName}
+          </CutHint>
+        </UsageName>
+      ),
     },
   ];
-  const ordered = useColumnOrder('omf-mes:common-code:columns:partners:order', baseColumns);
-  const resizable = useColumnWidths('omf-mes:common-code:columns:partners', ordered);
-  const fit = useFitColumns(resizable.columns);
 
   const emptySlot = ((): ReactNode => {
     if (pageView.isBeyondLast) {
@@ -162,28 +158,20 @@ export const PartnerListPane = ({
     }
 
     return (
-      <div
-        ref={fit.ref}
-        className="users-roles-list inspection-queue-table"
-        style={resizable.style}
-        onClick={(event) => {
-          const target = event.target;
-          if (!(target instanceof Element)) return;
-          if (target.closest('button, a, input, select, textarea') !== null) return;
-          target
-            .closest('tbody tr')
-            ?.querySelector<HTMLButtonElement>('.users-roles-row-pick')
-            ?.click();
+      <ListTable
+        label={t.panes.partner}
+        storageKey="omf-mes:common-code:columns:partners"
+        scrollX={false}
+        orderKey="omf-mes:common-code:columns:partners:order"
+        columns={columns}
+        rows={partners}
+        getRowId={(row) => String(row.partnerId)}
+        pick={{
+          currentId: selectedPartnerId === null ? null : String(selectedPartnerId),
+          onPick: (row) => onSelect(row.partnerId),
         }}
-      >
-        <Table
-          density="compact"
-          columns={fit.columns}
-          rows={partners}
-          getRowId={(row) => String(row.partnerId)}
-          empty={emptySlot}
-        />
-      </div>
+        empty={emptySlot}
+      />
     );
   };
 

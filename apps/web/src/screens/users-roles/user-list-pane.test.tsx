@@ -92,7 +92,7 @@ describe('UserListPane 표', () => {
     const pick = screen.getByRole('button', { name: 'SYN-LOGIN-01' });
 
     expect(pick).not.toHaveClass('link-cell');
-    expect(pick).toHaveClass('users-roles-row-pick');
+    expect(pick).toHaveClass('row-pick');
   });
 
   it('고른 행의 버튼에 현재 위치 표시가 붙는다', () => {

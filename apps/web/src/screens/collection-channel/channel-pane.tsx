@@ -6,11 +6,12 @@ import {
   type Column,
   EmptyState,
   SkeletonText,
-  Table,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { UsageName } from '../../patterns/usage-chip';
 import { countUnmapped, isUnmapped, unmappedScopeNote, visibleChannels } from './channel-notes';
 import {
@@ -21,7 +22,7 @@ import {
   warningRowText,
   warningSummaryLines,
 } from './mapping-state';
-import { scopeLines } from './scope';
+import { scopeText } from './scope';
 import type { ChannelFilters, CollectionChannel, Equipment } from './types';
 
 const t = messages.collectionChannel;
@@ -51,10 +52,13 @@ const mappingCell = (row: CollectionChannel): ReactNode => {
   }
 
   const warnings = mappingWarnings(row);
+  const itemText = inspectionItemText(row);
 
   return (
-    <span className="stacked-cell">
-      <span>{inspectionItemText(row)}</span>
+    <span className="collection-channel-mapping-cell">
+      <CutHint className="cut-hint-text" text={itemText}>
+        {itemText}
+      </CutHint>
       {warnings.map((warning) => (
         <Chip key={warning} variant="status" status="warning" title={warningRowText(row, warning)}>
           {warning === 'staleRevision' ? t.warnings.staleRevisionChip : t.warnings.unitMismatchChip}
@@ -66,6 +70,12 @@ const mappingCell = (row: CollectionChannel): ReactNode => {
 
 const orNotRecorded = (value: string | undefined): string =>
   value === undefined || value === '' ? t.fields.notRecorded : value;
+
+const oneLine = (text: string): ReactNode => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 export const ChannelPane = ({
   equipment,
@@ -86,29 +96,18 @@ export const ChannelPane = ({
       key: 'channelKey',
       header: t.fields.channelKey,
       width: '152px',
-      render: (row) => (
-        <UsageName isActive={row.isActive}>
-          <button type="button" className="link-cell" onClick={() => onEdit(row)}>
-            {row.channelKey}
-          </button>
-        </UsageName>
-      ),
+      render: (row) => <UsageName isActive={row.isActive}>{oneLine(row.channelKey)}</UsageName>,
     },
     {
       key: 'signalName',
       header: t.fields.signalName,
-      render: (row) => orNotRecorded(row.signalName),
+      render: (row) => oneLine(orNotRecorded(row.signalName)),
     },
     {
       key: 'scope',
       header: t.scope.columnHeader,
-      render: (row) => (
-        <span className="stacked-cell">
-          {scopeLines(row).map((line) => (
-            <span key={line}>{line}</span>
-          ))}
-        </span>
-      ),
+      width: '200px',
+      render: (row) => oneLine(scopeText(row)),
     },
     {
       key: 'unitCode',
@@ -192,20 +191,19 @@ export const ChannelPane = ({
     }
 
     return (
-      <div className="wide-table collection-channel-table collection-channel-mapping-table">
-        <Table
-          density="compact"
-          caption={
-            <span className="collection-channel-table-caption">
-              {t.channels.paneOf(equipment.equipmentCode, equipment.equipmentName)}
-            </span>
-          }
-          columns={columns}
-          rows={rows}
-          getRowId={(row) => String(row.collectionChannelId)}
-          empty={emptySlot}
-        />
-      </div>
+      <ListTable
+        label={t.channels.paneOf(equipment.equipmentCode, equipment.equipmentName)}
+        storageKey="omf-mes:collection-channel:columns:channels"
+        columns={columns}
+        rows={rows}
+        getRowId={(row) => String(row.collectionChannelId)}
+        pick={{
+          currentId: null,
+          onPick: onEdit,
+          label: (row) => row.channelKey,
+        }}
+        empty={emptySlot}
+      />
     );
   };
 

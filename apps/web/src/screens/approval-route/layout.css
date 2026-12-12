@@ -1,12 +1,3 @@
-.approval-route-list tbody tr:has(.link-cell[aria-current='true']) > td,
-.approval-route-list tbody tr:has(.link-cell[aria-current='true']):hover > td {
-  background: var(--semantic-info-container);
-}
-
-.approval-route-list tbody tr:has(.link-cell[aria-current='true']) > td:first-child {
-  box-shadow: inset 3px 0 0 var(--semantic-info);
-}
-
 .approval-route-range .info-tip-anchor > [role='tooltip'] {
   max-width: 16rem;
   white-space: pre-line;

@@ -11,16 +11,15 @@ import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
-import { BoardTable } from '../../patterns/board-table';
 import { useClientPage } from '../../patterns/client-page';
-import { useColumnOrder } from '../../patterns/column-grip-order';
+import { CutHint } from '../../patterns/cut-hint';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import {
   FIT_PLACEHOLDER_CLASS,
   useFitPlaceholderWidth,
 } from '../../patterns/fit-placeholder-width';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
-import { OneLine } from '../../patterns/po-board';
+import { ListTable } from '../../patterns/list-table';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { Select } from '../../patterns/select';
 import { PAGE_SIZES, PageNav, type PageSize } from '../../patterns/page-nav';
@@ -97,12 +96,23 @@ const ItemTable = ({ items, counts, selectedCode, onSelect, onUnselect }: ItemTa
       key: 'outboundItemName',
       header: t.table.item,
       width: '96px',
-      render: (item) => item.outboundItemName,
+      render: (item) => (
+        <CutHint className="cut-hint-text" text={item.outboundItemName}>
+          {item.outboundItemName}
+        </CutHint>
+      ),
     },
     {
       key: 'sendTiming',
       header: t.table.sendTiming,
-      render: (item) => <OneLine text={item.sendTimingNote ?? t.values.empty} />,
+      render: (item) => {
+        const note = item.sendTimingNote ?? t.values.empty;
+        return (
+          <CutHint className="cut-hint-text" text={note}>
+            {note}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'enabled',
@@ -142,14 +152,12 @@ const ItemTable = ({ items, counts, selectedCode, onSelect, onUnselect }: ItemTa
         ),
     },
   ];
-  const ordered = useColumnOrder('omf-mes:erp-outbound:columns:items:order', columns);
-
   return (
-    <BoardTable
+    <ListTable
       label={t.panes.items}
-      widthKey="omf-mes:erp-outbound:columns:items"
+      storageKey="omf-mes:erp-outbound:columns:items"
       minWidth="22rem"
-      columns={ordered}
+      columns={columns}
       rows={[...items]}
       getRowId={(item) => item.outboundItemCode}
       empty={<EmptyState size="sm" live title={t.empty.noMatch} />}
@@ -173,7 +181,14 @@ const PendingTable = ({ rows }: { rows: IntegrationMessageRow[] }) => {
       key: 'messageKey',
       header: t.table.messageKey,
       width: '184px',
-      render: (row) => <OneLine text={documentNoOf(row)} />,
+      render: (row) => {
+        const documentNo = documentNoOf(row);
+        return (
+          <CutHint className="cut-hint-text" text={documentNo}>
+            {documentNo}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'createdAt',
@@ -199,14 +214,21 @@ const PendingTable = ({ rows }: { rows: IntegrationMessageRow[] }) => {
     {
       key: 'lastErrorMessage',
       header: t.table.lastErrorMessage,
-      render: (row) => <OneLine text={row.lastErrorMessage ?? t.values.empty} />,
+      render: (row) => {
+        const message = row.lastErrorMessage ?? t.values.empty;
+        return (
+          <CutHint className="cut-hint-text" text={message}>
+            {message}
+          </CutHint>
+        );
+      },
     },
   ];
 
   return (
-    <BoardTable
+    <ListTable
       label={t.panes.pending}
-      widthKey="omf-mes:erp-outbound:columns:pending"
+      storageKey="omf-mes:erp-outbound:columns:pending"
       minWidth="44rem"
       columns={columns}
       rows={rows}

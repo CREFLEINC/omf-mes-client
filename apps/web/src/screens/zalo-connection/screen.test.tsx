@@ -200,17 +200,21 @@ describe('ZaloConnectionScreen', () => {
     expect(list.queryByText('생산 실행')).toBeNull();
   });
 
-  it('템플릿 목록은 알림 수신자 · 인계작업 알림 목록과 같은 모양 — 모든 열 가운데, 고른 줄도 보통 굵기(#358)', async () => {
+  it('템플릿 목록은 알림 수신자 · 인계작업 알림 목록과 같은 공용 목록표 — 유형은 가운데, 이름은 왼쪽(#358)', async () => {
     const user = userEvent.setup();
     setup();
 
     await openTemplate(user, '생산 중단');
     const table = screen.getByRole('table', { name: t.workspace.list });
-    const wrapper = table.closest('.notify-list-table');
-    expect(wrapper).toHaveClass('inspection-queue-table', 'notify-list-centered');
+    const wrapper = table.closest('.list-table');
+    expect(wrapper).toHaveClass('zalo-template-table');
     expect(wrapper).not.toHaveClass('users-roles-list');
     expect(table.querySelector('.notify-name-head')).toBeNull();
     expect(within(table).getByRole('columnheader', { name: t.workspace.name })).toBeInTheDocument();
+    const row = within(table).getByText('생산 중단').closest('tr') as HTMLElement;
+    const [kindCell, nameCell] = within(row).getAllByRole('cell');
+    expect(kindCell).toHaveAttribute('data-align', 'center');
+    expect(nameCell).not.toHaveAttribute('data-align');
   });
 
   it('초기화는 검색어가 처음 값(빈칸)과 다를 때만 보이고, 누르면 다시 숨는다(#358)', async () => {

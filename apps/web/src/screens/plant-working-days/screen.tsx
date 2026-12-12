@@ -6,7 +6,6 @@ import {
   RadioGroup,
   SearchInput,
   Skeleton,
-  Table,
   useToast,
   type Column,
 } from '@crefle/web-ui';
@@ -15,9 +14,7 @@ import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
 import { useClientPage } from '../../patterns/client-page';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import {
   FIT_PLACEHOLDER_CLASS,
@@ -25,6 +22,7 @@ import {
 } from '../../patterns/fit-placeholder-width';
 import { InfoTip } from '../../patterns/info-tip';
 import { ListEmpty } from '../../patterns/list-empty';
+import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { PageNav } from '../../patterns/page-nav';
 import { useFitToViewport } from '../../patterns/po-board';
@@ -127,7 +125,9 @@ export const PlantWorkingDaysScreen = () => {
           <span
             className={dirty ? 'plant-working-days-plant is-changed' : 'plant-working-days-plant'}
           >
-            <strong>{row.plant.plantName}</strong>
+            <CutHint className="cut-hint-text" text={row.plant.plantName}>
+              <strong>{row.plant.plantName}</strong>
+            </CutHint>
             {dirty && (
               <Chip size="sm" status="warning">
                 {t.tags.changed}
@@ -192,9 +192,6 @@ export const PlantWorkingDaysScreen = () => {
     },
   ];
 
-  const orderedColumns = useColumnOrder('omf-mes:plant-working-days:columns:order', columns);
-  const resizable = useColumnWidths('omf-mes:plant-working-days:columns', orderedColumns);
-  const fit = useFitColumns(resizable.columns);
   const needle = keyword.trim().toLowerCase();
   const shownRows = rows.filter(
     (row) => needle === '' || row.plant.plantName.toLowerCase().includes(needle),
@@ -228,20 +225,17 @@ export const PlantWorkingDaysScreen = () => {
         ) : (
           <SaveErrorBanner error={save.error} />
         )}
-        <div
-          ref={fit.ref}
-          className="inspection-queue-table plant-working-days-list"
-          style={resizable.style}
-        >
-          <Table
-            columns={fit.columns}
-            rows={plantPage.rows}
-            getRowId={(row) => String(row.plant.plantId)}
-            className="plant-working-days-table"
-            aria-label={t.tableLabel}
-            empty={<ListEmpty title={rows.length === 0 ? t.state.noPlants : w.empty} />}
-          />
-        </div>
+        <ListTable
+          label={t.tableLabel}
+          storageKey="omf-mes:plant-working-days:columns"
+          scrollX={false}
+          orderKey="omf-mes:plant-working-days:columns:order"
+          className="plant-working-days-table"
+          columns={columns}
+          rows={plantPage.rows}
+          getRowId={(row) => String(row.plant.plantId)}
+          empty={<ListEmpty title={rows.length === 0 ? t.state.noPlants : w.empty} />}
+        />
         <PageNav {...plantPage.nav} buttonSize="md" />
       </>
     );

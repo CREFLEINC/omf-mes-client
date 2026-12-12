@@ -1,9 +1,9 @@
 import { Chip, type Column, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
-import { OneLine } from '../../patterns/po-board';
-import { ErpListTable } from '../erp-item/erp-data-parts';
 import { LIST_PAGE_SIZES, type ListPageSize, type ListSort, SORTABLE_KEYS } from './filters';
 import { ProgressChip } from './progress';
 import type { PurchaseOrderListItem } from './types';
@@ -12,6 +12,12 @@ const t = messages.erpPurchaseOrder;
 
 const displayOr = (value: string | null | undefined): string =>
   value === null || value === undefined || value.trim() === '' ? t.values.missing : value;
+
+const oneLine = (text: string) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 export interface ErpPurchaseOrderListPaneProps {
   rows: PurchaseOrderListItem[];
@@ -51,37 +57,42 @@ export const ErpPurchaseOrderListPane = ({
   onChangeSort,
 }: ErpPurchaseOrderListPaneProps) => {
   const columns: Column<PurchaseOrderListItem>[] = [
-    { key: 'purchaseOrderNo', header: t.fields.purchaseOrderNo, width: '152px' },
+    {
+      key: 'purchaseOrderNo',
+      header: t.fields.purchaseOrderNo,
+      width: '152px',
+      render: (row) => oneLine(row.purchaseOrderNo),
+    },
     {
       key: 'supplierId',
       header: t.fields.supplierCode,
       width: '104px',
-      render: (row) => <OneLine text={supplierCodeOf(row.supplierId)} />,
+      render: (row) => oneLine(supplierCodeOf(row.supplierId)),
     },
     {
       key: 'supplierName',
       header: t.fields.supplierName,
       width: '168px',
-      render: (row) => <OneLine text={supplierNameOf(row.supplierId)} />,
+      render: (row) => oneLine(supplierNameOf(row.supplierId)),
     },
     {
       key: 'plantId',
       header: t.fields.plant,
       width: '112px',
-      render: (row) => <OneLine text={plantNameOf(row.plantId)} />,
+      render: (row) => oneLine(plantNameOf(row.plantId)),
     },
     {
       key: 'erpOrderTypeCode',
       header: t.fields.orderType,
       align: 'center',
       width: '96px',
-      render: (row) => <OneLine text={orderTypeNameOf(row.erpOrderTypeCode)} />,
+      render: (row) => oneLine(orderTypeNameOf(row.erpOrderTypeCode)),
     },
     {
       key: 'erpPurchaseGroupCode',
       header: t.fields.purchaseGroup,
       width: '96px',
-      render: (row) => <OneLine text={purchaseGroupNameOf(row.erpPurchaseGroupCode)} />,
+      render: (row) => oneLine(purchaseGroupNameOf(row.erpPurchaseGroupCode)),
     },
     {
       key: 'orderDate',
@@ -129,10 +140,11 @@ export const ErpPurchaseOrderListPane = ({
 
   return (
     <>
-      <ErpListTable
+      <ListTable
         label={t.panes.list}
         storageKey="omf-mes:erp-purchase-order:columns:orders"
         scrollX
+        fitContent
         columns={columns}
         rows={rows}
         getRowId={(row) => String(row.purchaseOrderId)}
