@@ -40,7 +40,6 @@ import { StockDirectRegistrationCreateDialog } from '../stock-direct-registratio
 import { AdjustDialog, type AdjustDoneNotice, type AdjustTarget } from './adjust-dialog';
 import { AdjustHistoryPane, type AdjustHistoryScope } from './adjust-history-pane';
 import type { AdjustBalanceQuery } from './adjust-queries';
-import { formatAsOf } from './as-of';
 import { RejectedResubmitDialog } from './rejected-resubmit-dialog';
 import { BalanceFilterBar } from './balance-filter-bar';
 import { BalanceTable, balanceRowKey, locationLabelOf } from './balance-table';
@@ -374,8 +373,6 @@ const StockStatusBody = ({
 
   const selectedTransaction = historyQuery === null ? null : readSelectedTransaction(searchParams);
   const transactionDetail = useTransactionDetail(selectedTransaction);
-
-  const asOf = formatAsOf(list.data === undefined ? null : list.dataUpdatedAt);
 
   const warehouses = useWarehouseOptions();
   const inCurrentPlant = useCurrentPlantFilter();
@@ -957,11 +954,6 @@ const StockStatusBody = ({
 
   const refreshSlot = (
     <>
-      {asOf !== null && (
-        <span data-testid="as-of" className="dashboard-refresh-status">
-          {t.asOf(asOf)}
-        </span>
-      )}
       <IconButton
         icon="refresh"
         aria-label={t.actions.refresh}

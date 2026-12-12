@@ -427,5 +427,4 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     waiting: 'Đang chờ phê duyệt.',
     openInbox: 'Đến hộp phê duyệt',
   },
-  asOf: (at: string): string => `Cập nhật lần cuối ${at}`,
 };

@@ -1385,44 +1385,13 @@ describe('StockStatusScreen — 조건 초안의 수명', () => {
   });
 });
 
-describe('StockStatusScreen — 기준 시각과 새로고침', () => {
-  it('조회한 뒤 기준 시각이 보이고 다시 그려도 값이 바뀌지 않는다', async () => {
-    const { user } = renderScreen([balanceRoute(), ...lookupRoutes()], WITH_WAREHOUSE);
-
-    await screen.findAllByText(ITEM_NAME);
-
-    const asOf = await screen.findByTestId('as-of');
-    const first = asOf.textContent;
-
-    expect(first).toMatch(/^마지막 갱신 \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
-
-    await user.click(
-      within(screen.getByRole('region', { name: t.panes.search })).getByLabelText(
-        t.filterLabels.qualityStatus,
-      ),
-    );
-    await user.keyboard('{Escape}');
-
-    expect(screen.getByTestId('as-of').textContent).toBe(first);
-  });
-
-  it('기준 시각이 live 영역이 아니다', async () => {
+describe('StockStatusScreen — 새로고침', () => {
+  it('기준 시각을 내지 않는다', async () => {
     renderScreen([balanceRoute(), ...lookupRoutes()], WITH_WAREHOUSE);
 
     await screen.findAllByText(ITEM_NAME);
 
-    const asOf = await screen.findByTestId('as-of');
-
-    expect(asOf.tagName).toBe('SPAN');
-    expect(screen.queryAllByRole('status')).not.toContain(asOf);
-  });
-
-  it('조회하기 전에는 기준 시각을 내지 않는다', async () => {
-    renderScreen([balanceRoute(), ...lookupRoutes()]);
-
-    await screen.findByText(t.empty.notQueriedTitle);
-
-    expect(screen.queryByTestId('as-of')).not.toBeInTheDocument();
+    expect(screen.queryByText(/마지막 갱신/)).not.toBeInTheDocument();
   });
 
   it('새로고침이 같은 조회를 다시 하고 주소를 바꾸지 않는다', async () => {
