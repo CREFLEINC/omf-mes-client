@@ -31,7 +31,15 @@ export interface DirectLotList {
   items: DirectRegistrationLot[];
   /** 이 공장의 미출력 직접 등록 LOT 수 — 서버가 센다. */
   unprintedCount: number;
+  /** 받은 것보다 더 있다 — 재발행 보기는 최근 `PRINTED_RECENT` 건만 받는다. */
+  truncated: boolean;
 }
+
+/**
+ * 재발행 보기에서 받는 줄 수(성능 점검 중-9) — 발행된 LOT 은 쌓이기만 해(개시 재고 이관처럼 한 번에 수천 건) 쪽을 끝까지 받으면
+ * 탭을 열 때마다 수십 번 불렀다. 서버가 최근 발행 순으로 주므로 첫 쪽만 받는다. 더 오래된 LOT 은 스캔하면 서버에서 찾는다.
+ */
+export const PRINTED_RECENT = 200;
 
 type Client = ReturnType<typeof useApiClient>['client'];
 
@@ -57,7 +65,7 @@ const fetchPage = (
     }),
   );
 
-/** 직접 등록 LOT 목록 — 쪽을 끝까지 받는다(오래된 미출력이 뒷쪽에 밀려 놓치지 않게). */
+/** 직접 등록 LOT 목록 — 발행 대기는 쪽을 끝까지 받는다(오래된 미출력이 뒷쪽에 밀려 놓치지 않게). 재발행은 최근 것만. */
 export const useDirectRegistrationLots = (
   plantId: number | null,
   state: LabelState,
@@ -68,6 +76,16 @@ export const useDirectRegistrationLots = (
     queryKey: directLotKeys.list(plantId, state),
     enabled: plantId !== null,
     queryFn: async () => {
+      if (state === 'PRINTED') {
+        const data = await fetchPage(client, plantId ?? 0, state, 1, PRINTED_RECENT);
+
+        return {
+          items: data.items,
+          unprintedCount: data.unprintedCount,
+          truncated: data.page.total > data.items.length,
+        };
+      }
+
       let unprintedCount = 0;
       const all = await fetchAllPages(async (page, size) => {
         const data = await fetchPage(client, plantId ?? 0, state, page, size);
@@ -77,7 +95,7 @@ export const useDirectRegistrationLots = (
         return data;
       });
 
-      return { items: all.items, unprintedCount };
+      return { items: all.items, unprintedCount, truncated: all.truncated };
     },
   });
 };

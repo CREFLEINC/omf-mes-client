@@ -288,4 +288,50 @@ describe('LocationPane', () => {
     expect(screen.queryByText('[Location 추가]로 만들어 주세요.')).not.toBeInTheDocument();
     expect(screen.getAllByText(reason).length).toBeGreaterThan(0);
   });
+
+  describe('쪽 나눔(성능 점검 상-4)', () => {
+    const many = Array.from({ length: 150 }, (_, index) => ({
+      ...locationFixtures[0]!,
+      locationId: 9000 + index,
+      locationCode: `Z-${String(index).padStart(3, '0')}`,
+      parentLocationId: null,
+      isLeaf: true,
+    }));
+    const manyRows = buildLocationRows(many, new Set());
+    const shownCodes = () =>
+      screen.queryAllByRole('button', { name: /^Z-\d{3}$/ }).map((button) => button.textContent);
+
+    it('100줄씩 그리고 다음 쪽에서 나머지를 그린다', async () => {
+      const user = userEvent.setup();
+      renderPane({ rows: manyRows, expandedIds: new Set() });
+
+      expect(shownCodes()).toHaveLength(100);
+      await user.click(screen.getByRole('button', { name: '다음' }));
+      expect(shownCodes()).toHaveLength(50);
+      expect(shownCodes()[0]).toBe('Z-100');
+    });
+
+    it('머리 체크는 이 쪽 줄만 더하고, 다른 쪽에서 고른 줄은 남긴다', async () => {
+      const user = userEvent.setup();
+      const { onSelectionChange } = renderPane({
+        rows: manyRows,
+        expandedIds: new Set(),
+        selectedIds: ['9000'],
+      });
+
+      await user.click(screen.getByRole('button', { name: '다음' }));
+      await user.click(screen.getByRole('checkbox', { name: '전체 선택' }));
+
+      const next = onSelectionChange.mock.calls.at(-1)?.[0] as string[];
+      expect(next).toHaveLength(51);
+      expect(next).toContain('9000');
+      expect(next).toContain('9149');
+    });
+
+    it('줄이 100줄 이하면 쪽 이동을 두지 않는다', () => {
+      renderPane();
+
+      expect(screen.queryByRole('button', { name: '다음' })).toBeNull();
+    });
+  });
 });

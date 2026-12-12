@@ -14,6 +14,7 @@ import { type ReactNode, useId, useState } from 'react';
 import { Link } from 'react-router';
 
 import { BoardTable } from '../../patterns/board-table';
+import { PageNav } from '../../patterns/page-nav';
 import { locationShownName, type LocationTreeRow } from '../../patterns/location-tree';
 import {
   LocationTreeCell,
@@ -73,7 +74,16 @@ export interface LocationPaneProps {
   layoutHrefOf?: (location: Location) => string | null;
   /** 적치 위치만 보기에서 상위 경로(랙부터). */
   parentPathOf?: (location: Location) => string;
+  /** 바뀌면 첫 쪽으로 — 창고 · 검색어 · 보기가 바뀔 때. */
+  pageResetKey?: string;
 }
+
+/**
+ * 한 쪽 줄 수(성능 점검 상-4) — 창고 하나가 위치 수천 개라 잎 보기 · 전체 펼치기에서 모두 그리면 체크 하나에 전 줄을 다시
+ * 그렸다. 가장 큰 쪽은 라벨 한 번 발행 한도(1,000)와 같다 — 한 쪽을 모두 골라 한 번에 찍을 수 있게.
+ */
+export const LOCATION_PAGE_SIZES = [100, 500, 1000] as const;
+type LocationPageSize = (typeof LOCATION_PAGE_SIZES)[number];
 
 const t = messages.warehouseLocation;
 
@@ -119,6 +129,7 @@ export const LocationPane = ({
   onViewModeChange,
   parentPathOf,
   layoutHrefOf,
+  pageResetKey = '',
 }: LocationPaneProps) => {
   const addRootNoteId = useId();
   const viewLabelId = useId();
@@ -126,6 +137,30 @@ export const LocationPane = ({
   const isLeafView = viewMode === 'leaf';
   /** 별칭을 고치는 줄 — 한 번에 하나. */
   const [aliasEditingId, setAliasEditingId] = useState<number | null>(null);
+  const [pageSize, setPageSize] = useState<LocationPageSize>(LOCATION_PAGE_SIZES[0]);
+  const [paging, setPaging] = useState({ key: pageResetKey, page: 1 });
+
+  if (paging.key !== pageResetKey) setPaging({ key: pageResetKey, page: 1 });
+
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const page = Math.min(paging.key === pageResetKey ? paging.page : 1, totalPages);
+  const pageRows =
+    rows.length <= pageSize ? rows : rows.slice((page - 1) * pageSize, page * pageSize);
+  /*
+   * 표의 머리 체크는 보이는 줄로 선택을 «바꾼다». 다른 쪽에서 고른 줄은 남기고, 이 쪽 줄만 표가 준 대로 둔다 — 쪽을 넘기며
+   * 골라 담을 수 있게.
+   */
+  const handleSelectionChange = (next: string[]): void => {
+    if (pageRows === rows) {
+      onSelectionChange(next);
+      return;
+    }
+    const pageIds = new Set(pageRows.map((row) => String(row.location.locationId)));
+    onSelectionChange([
+      ...selectedIds.filter((id) => !pageIds.has(id)),
+      ...next.filter((id) => pageIds.has(id)),
+    ]);
+  };
 
   /** 계층 칸 · 머리는 창고 배치도와 같은 부품이다(`patterns/location-tree-cell`). */
   const columns: Column<LocationTreeRow>[] = [
@@ -299,14 +334,14 @@ export const LocationPane = ({
         label={t.sections.location}
         className="location-tree-table warehouse-location-location-table"
         columns={columns}
-        rows={rows}
+        rows={pageRows}
         getRowId={(row) => String(row.location.locationId)}
         /* v2 — 열 폭을 줄였다(2026-11-24). 예전에 끌어 둔 폭(코드 330 등)이 새 기본값을 덮지 않게 열쇠를 바꾼다. */
         widthKey="omf-mes:warehouse-location:location-widths:v2"
         minWidth={LOCATION_TABLE_MIN_WIDTH}
         selectable
         selectedIds={selectedIds}
-        onSelectionChange={onSelectionChange}
+        onSelectionChange={handleSelectionChange}
         empty={emptySlot}
       />
     );
@@ -404,6 +439,21 @@ export const LocationPane = ({
         )
       )}
       {listSlot()}
+      {!isLoading &&
+        (loadError === null || loadError === undefined) &&
+        rows.length > LOCATION_PAGE_SIZES[0] && (
+          <PageNav<LocationPageSize>
+            meta={{ page, size: pageSize, total: rows.length }}
+            sizes={LOCATION_PAGE_SIZES}
+            onChangePage={(next) => {
+              setPaging({ key: pageResetKey, page: next });
+            }}
+            onChangeSize={(size) => {
+              setPageSize(size);
+              setPaging({ key: pageResetKey, page: 1 });
+            }}
+          />
+        )}
     </section>
   );
 };

@@ -170,6 +170,37 @@ describe('InspectionStandardScreen — 기준 목록 조회', () => {
     expect(await screen.findByRole('button', { name: /, 합성 검사기준 A$/ })).toBeInTheDocument();
   });
 
+  it('상태로 거른 목록은 쪽을 넘겨도 기준 · 버전 목록을 다시 받지 않는다(성능 점검 중-1)', async () => {
+    const many = Array.from({ length: 60 }, (_, index) => ({
+      ...inspectionPlanFixtures[0]!,
+      inspectionPlanId: 3100 + index,
+      inspectionPlanCode: `SYN-MANY-${String(index).padStart(2, '0')}`,
+      inspectionPlanName: `합성 다수 ${String(index).padStart(2, '0')}`,
+    }));
+    const { requests, user, queryClient } = renderScreen(
+      [
+        planListRoute(many, { page: 1, size: 100, total: 60 }),
+        versionListRoute(),
+        ...lookupRoutes(),
+      ],
+      '?vstatus=draft',
+    );
+    /* 앱 기본값처럼 30초 묵힌다(app/providers.tsx) — 시험 기본값(0)이면 같은 캐시라도 늘 다시 받는다. */
+    queryClient.setQueryDefaults(['inspection-plans'], { staleTime: 30_000 });
+    queryClient.setQueryDefaults(['inspection-plan-versions'], { staleTime: 30_000 });
+    expect(await screen.findByRole('button', { name: /, 합성 다수 00$/ })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(requestsTo(requests, VERSIONS_PATH)).toHaveLength(60);
+    });
+    const planCount = planRequests(requests).length;
+
+    await user.click(within(planPane()).getByRole('button', { name: '다음' }));
+
+    expect(await screen.findByRole('button', { name: /, 합성 다수 59$/ })).toBeInTheDocument();
+    expect(planRequests(requests)).toHaveLength(planCount);
+    expect(requestsTo(requests, VERSIONS_PATH)).toHaveLength(60);
+  });
+
   /* 승인 기능을 걷었다(omf-all-around#357) — 예전 주소의 `unapproved=1` 은 아무것도 거르지 않는다. */
   it('예전 주소의 미승인 조건은 무시하고 승인된 기준도 보인다', async () => {
     renderScreen([planListRoute()], '?inactive=1&unapproved=1');

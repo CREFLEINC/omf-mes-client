@@ -12,6 +12,7 @@ import {
   patchLineDraft,
   planLocationSave,
   toInputRows,
+  visibleOtherLines,
   liveVarianceOf,
   type CountLine,
   type CountLineSet,
@@ -597,5 +598,33 @@ describe('고쳐 보내는 줄은 서버처럼 지금 재고를 장부로 가른
       currentBooks: unknown,
     });
     expect(row).toMatchObject({ book: null, isReasonNotNeeded: false, isReasonRequired: false });
+  });
+});
+
+describe('visibleOtherLines — 다른 줄은 묶음째 나눠 그린다(성능 점검 상-1)', () => {
+  const byLocation = (entry: CountLine) => `loc:${String(entry.locationId)}`;
+  const at = (id: number, locationId: number) =>
+    line({ inventoryCountLineId: id, lineNo: id, locationId });
+
+  it('앞 묶음부터 정한 줄 수가 찰 때까지 묶음째 넣는다', () => {
+    const others = [at(1, 71), at(2, 71), at(3, 72), at(4, 72), at(5, 73)];
+
+    expect(visibleOtherLines([], others, byLocation, 3).map((entry) => entry.lineNo)).toEqual([
+      1, 2, 3, 4,
+    ]);
+  });
+
+  it('고른 줄과 같은 묶음은 정한 줄 수와 상관없이 넣는다 — 묶음 합계가 잘리지 않게', () => {
+    const others = [at(1, 71), at(2, 72), at(3, 70)];
+
+    expect(
+      visibleOtherLines([at(9, 70)], others, byLocation, 1).map((entry) => entry.lineNo),
+    ).toEqual([1, 3]);
+  });
+
+  it('정한 줄 수가 모두를 덮으면 다 넣는다', () => {
+    const others = [at(1, 71), at(2, 72)];
+
+    expect(visibleOtherLines([], others, byLocation, 100)).toHaveLength(2);
   });
 });

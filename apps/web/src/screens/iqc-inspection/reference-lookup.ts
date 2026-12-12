@@ -6,6 +6,7 @@ import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { masterName } from '../../patterns/master-name';
 import { partnerOptionLabel } from '../../patterns/partner-select';
 import { runRequest, toApiError } from '../../patterns/request';
+import { useAllPartners } from '../../patterns/all-partners';
 
 /**
  * 식별자를 **사람이 읽는 말**로 바꾸는 이름표 — 품목과 자재 LOT.
@@ -304,21 +305,7 @@ export interface SupplierOptions {
  *    선택지가 비고 부르는 쪽이 그 사실을 적는다.
  */
 export const useSupplierOptions = (): SupplierOptions => {
-  const { client } = useApiClient();
-
-  const query = useQuery({
-    queryKey: ['iqc-inspection', 'suppliers'] as const,
-    queryFn: () =>
-      fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/partners', {
-            params: { query: { includeInactive: true, page, size } },
-          }),
-        ),
-      ),
-    retry: false,
-    staleTime: Infinity,
-  });
+  const query = useAllPartners({ retry: false });
 
   return {
     options:

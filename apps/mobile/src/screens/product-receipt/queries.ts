@@ -73,26 +73,38 @@ export const useProductLotByNo = (lotNo: string | null): UseQueryResult<Lot | nu
 /**
  * 담은 LOT 들의 상세.
  *
- * 제조 일시·유효기간과 검사 상태를 여기서 얻는다. 상태는 판정에 쓰는 값이라 캐시하지 않고,
- * 오프라인에서는 물어볼 수 없어 화면이 그 사실을 적는다.
+ * 제조 일시·유효기간과 검사 상태를 여기서 얻는다. 상태는 판정에 쓰는 값이라 캐시하지 않고(목록에서 빼면 버린다),
+ * 오프라인에서는 물어볼 수 없어 화면이 그 사실을 적는다. LOT 마다 따로 묻는다(성능 점검 중-6) — 전에는 담은 LOT 전부를 한
+ * 키로 물어 스캔할 때마다 지금까지 찍은 LOT 을 모두 다시 받았다(50박스면 1,275번). 하나라도 실패하면 모두 실패로 본다 — 줄
+ * 전부가 같은 상태라는 화면 규칙은 그대로다.
  */
-export const useLots = (lotIds: number[]): UseQueryResult<Map<number, Lot>> => {
+export const useLots = (
+  lotIds: number[],
+): { data: Map<number, Lot> | undefined; isPending: boolean; isError: boolean } => {
   const { client } = useApiClient();
-  const key = lotIds.join(',');
 
-  return useQuery({
-    queryKey: ['product-receipt-lots', key] as const,
-    enabled: lotIds.length > 0,
-    staleTime: 0,
-    gcTime: 0,
-    queryFn: async () => {
-      const details = await Promise.all(
-        lotIds.map((lotId) =>
-          runRequest(() => client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } })),
-        ),
-      );
+  return useQueries({
+    queries: lotIds.map((lotId) => ({
+      queryKey: ['product-receipt-lot', lotId] as const,
+      staleTime: 0,
+      gcTime: 0,
+      queryFn: async () =>
+        (await runRequest(() => client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } })))
+          .lot,
+    })),
+    combine: (results) => {
+      const isPending = results.some((result) => result.isPending);
+      const isError = results.some((result) => result.isError);
+      const found = results.flatMap((result) => (result.data === undefined ? [] : [result.data]));
 
-      return new Map(details.map((detail) => [detail.lot.lotId, detail.lot]));
+      return {
+        data:
+          lotIds.length === 0 || found.length === 0
+            ? undefined
+            : new Map(found.map((lot) => [lot.lotId, lot])),
+        isPending: lotIds.length > 0 && isPending,
+        isError,
+      };
     },
   });
 };

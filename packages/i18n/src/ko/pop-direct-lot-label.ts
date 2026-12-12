@@ -16,6 +16,9 @@ export const popDirectLotLabel = {
     clearFilter: '전체 삭제',
     notDirect: '재고 직접 등록 LOT이 아닙니다. 입하·생산으로 만든 LOT은 원래 화면에서 발행하세요.',
     lookupFailed: 'LOT을 찾지 못했습니다. 연결을 확인한 뒤 다시 스캔하세요.',
+    /** 재발행 보기는 최근 것만 받는다(성능 점검 중-9). */
+    recentOnly: (count: number) =>
+      `최근 발행 ${String(count)}건만 보입니다. 더 오래된 LOT은 라벨을 스캔하세요.`,
   },
   lotType: {
     MATERIAL: '자재',

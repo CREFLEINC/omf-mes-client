@@ -1,6 +1,8 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderWithProviders } from '../../../test/api-harness';
@@ -15,7 +17,10 @@ import {
   readinessNotice,
   type IssueDates,
   type ReleaseLine,
+  useReleaseIssueDates,
 } from './release-step';
+import { workOrderKeys } from '../../work-order/queries';
+import { jsonResponse } from '../../../test/api-harness';
 
 const t = messages.erpWorkOrderFlow.process.release;
 const pw = t.productionWarehouse;
@@ -330,5 +335,33 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     expect(screen.getByRole('cell', { name: '2026-11-23' })).toBeInTheDocument();
     await user.click(plan);
     expect(plan).toHaveTextContent(`${pw.issueWorkDate} ${pw.decidedAtRelease}`);
+  });
+
+  it('출고 작업일은 최종 확인 표와 같은 W/O 상세 캐시를 쓴다 — 받아 둔 상세를 다시 부르지 않는다(성능 점검 중-11)', async () => {
+    const asked: string[] = [];
+    const Probe = () => {
+      useReleaseIssueDates([workOrder(1), workOrder(2)], 1);
+      return null;
+    };
+    /* 최종 확인 표가 먼저 받아 둔 상세 — 그리기 전에 심는다(앱 기본값처럼 30초 묵힌다). */
+    const Seeded = () => {
+      const queryClient = useQueryClient();
+      const [ready] = useState(() => {
+        queryClient.setQueryDefaults(['work-orders'], { staleTime: 30_000 });
+        queryClient.setQueryData(workOrderKeys.detail(1), { workOrderId: 1 });
+        queryClient.setQueryData(workOrderKeys.detail(2), { workOrderId: 2 });
+        return true;
+      });
+      return ready ? <Probe /> : null;
+    };
+    renderWithProviders(<Seeded />, {
+      fetch: async (request) => {
+        asked.push(new URL(request.url).pathname);
+        return jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } });
+      },
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(asked.filter((path) => path.startsWith('/production/work-orders/'))).toEqual([]);
   });
 });

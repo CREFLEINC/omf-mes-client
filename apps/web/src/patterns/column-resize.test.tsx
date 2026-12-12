@@ -143,6 +143,26 @@ describe('useColumnWidths', () => {
     expect(JSON.parse(globalThis.localStorage.getItem(STORAGE_KEY) ?? '')).toEqual({ code: 180 });
   });
 
+  it('끄는 동안은 화면의 열 폭만 옮기고, 놓을 때 한 번 저장한다(성능 점검 중-8)', () => {
+    render(<Harness />);
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    const cell = screen.getByRole('columnheader', { name: '코드' });
+    vi.spyOn(cell, 'getBoundingClientRect').mockReturnValue({ width: 120 } as DOMRect);
+
+    fireEvent(handleOf('코드'), new MouseEvent('pointerdown', { bubbles: true, clientX: 500 }));
+    fireEvent(window, new MouseEvent('pointermove', { clientX: 530 }));
+    fireEvent(window, new MouseEvent('pointermove', { clientX: 560 }));
+
+    expect(renderedColWidths()).toEqual(['180px', undefined, '88px']);
+    expect(screen.getByTestId('box').style.getPropertyValue('--col-grow')).toBe('60px');
+    expect(setItem).not.toHaveBeenCalled();
+
+    fireEvent(window, new MouseEvent('pointerup'));
+
+    expect(setItem).toHaveBeenCalledTimes(1);
+    expect(renderedColWidths()).toEqual(['180px', undefined, '88px']);
+  });
+
   it('상하 배치에서는 넓혀도 표 폭은 그대로다 — 남는 폭을 맡는 열이 줄고 80px 은 남긴다(#186)', () => {
     render(<Harness split="is-stacked" />);
     const table = screen.getByRole('table');

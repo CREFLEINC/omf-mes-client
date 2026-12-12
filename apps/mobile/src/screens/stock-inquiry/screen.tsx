@@ -1,6 +1,6 @@
 import { AlertBanner, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useState, type FormEvent } from 'react';
+import { memo, useCallback, useDeferredValue, useMemo, useState, type FormEvent } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { useBackStep } from '../../patterns/back-step';
@@ -43,7 +43,8 @@ const matches = (balance: Balance, query: string): boolean => {
   );
 };
 
-const ItemTable = ({
+/* 칠 때마다 다시 그리지 않게 묶는다 — 거른 줄이 바뀔 때만 그린다(성능 점검 중-5). */
+const ItemTable = memo(function ItemTable({
   rows,
   uom,
   onOpen,
@@ -51,52 +52,54 @@ const ItemTable = ({
   rows: Balance[];
   uom: (uomId: number) => string;
   onOpen: (balance: Balance) => void;
-}) => (
-  <div className="stock-table__box">
-    <table className="stock-table" style={rowNumberStyle(rows.length)}>
-      <colgroup>
-        <col className="stock-table__col-no" />
-        <col />
-        <col className="stock-table__col-qty" />
-      </colgroup>
-      <thead>
-        <tr>
-          <th scope="col" className="stock-table__no">
-            {t.items.columns.no}
-          </th>
-          <th scope="col">{t.items.columns.item}</th>
-          <th scope="col" className="stock-table__num">
-            {t.items.columns.qty}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row, index) => (
-          <tr key={row.itemId}>
-            <td className="stock-table__no">{index + 1}</td>
-            <td className="stock-table__item">
-              <button
-                type="button"
-                className="stock-table__open"
-                aria-label={t.items.open(`${row.itemCode ?? ''} ${row.itemName ?? ''}`.trim())}
-                onClick={() => {
-                  onOpen(row);
-                }}
-              >
-                <span className="stock-table__code">{row.itemCode ?? ''}</span>
-                <span className="stock-table__name">{row.itemName ?? ''}</span>
-              </button>
-            </td>
-            <td className="stock-table__num">
-              <span>{qtyText(row.onHandQty)}</span>
-              <small>{uom(row.uomId)}</small>
-            </td>
+}) {
+  return (
+    <div className="stock-table__box">
+      <table className="stock-table" style={rowNumberStyle(rows.length)}>
+        <colgroup>
+          <col className="stock-table__col-no" />
+          <col />
+          <col className="stock-table__col-qty" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col" className="stock-table__no">
+              {t.items.columns.no}
+            </th>
+            <th scope="col">{t.items.columns.item}</th>
+            <th scope="col" className="stock-table__num">
+              {t.items.columns.qty}
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-);
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={row.itemId}>
+              <td className="stock-table__no">{index + 1}</td>
+              <td className="stock-table__item">
+                <button
+                  type="button"
+                  className="stock-table__open"
+                  aria-label={t.items.open(`${row.itemCode ?? ''} ${row.itemName ?? ''}`.trim())}
+                  onClick={() => {
+                    onOpen(row);
+                  }}
+                >
+                  <span className="stock-table__code">{row.itemCode ?? ''}</span>
+                  <span className="stock-table__name">{row.itemName ?? ''}</span>
+                </button>
+              </td>
+              <td className="stock-table__num">
+                <span>{qtyText(row.onHandQty)}</span>
+                <small>{uom(row.uomId)}</small>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+});
 
 const LotTable = ({
   rows,
@@ -174,7 +177,8 @@ export const StockInquiryScreen = () => {
   const warehouseId = warehouse?.warehouseId ?? null;
   const items = useItemBalances(warehouseId);
   const uoms = useUomCodes(warehouseId !== null);
-  const uom = (uomId: number): string => uoms.data?.get(uomId) ?? '';
+  const uomCodes = uoms.data;
+  const uom = useCallback((uomId: number): string => uomCodes?.get(uomId) ?? '', [uomCodes]);
 
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Balance | null>(null);
@@ -196,8 +200,21 @@ export const StockInquiryScreen = () => {
     setSearchError(null);
   };
 
-  const all = [...(items.data ?? [])].sort(byItemCode);
-  const shown = all.filter((row) => matches(row, query));
+  /*
+   * 품목 표 — 정렬은 받은 값이 바뀔 때만, 거르기는 찾기 칸 값이 늦게 따라와도 되게(useDeferredValue) 해 칸에 치는 글자가
+   * 표를 기다리지 않는다(성능 점검 중-5 — 글자마다 2,000줄을 다시 정렬했다). Enter 판정은 칸 값 그대로 본다.
+   */
+  const all = useMemo(() => [...(items.data ?? [])].sort(byItemCode), [items.data]);
+  const deferredQuery = useDeferredValue(query);
+  const shown = useMemo(
+    () => all.filter((row) => matches(row, deferredQuery)),
+    [all, deferredQuery],
+  );
+  const openItem = useCallback((row: Balance): void => {
+    setSelected(row);
+    setScannedLotId(null);
+    setSearchError(null);
+  }, []);
 
   /*
    * Enter(스캐너도 끝에 Enter 를 보낸다) — 품목 코드가 꼭 맞으면 그 품목을, 아니면 LOT 라벨로 보고 그 LOT 의 품목을 연다.
@@ -217,7 +234,7 @@ export const StockInquiryScreen = () => {
       return;
     }
 
-    if (shown.length > 0) return;
+    if (all.some((row) => matches(row, value))) return;
 
     setSearching(true);
     setSearchError(null);
@@ -351,15 +368,7 @@ export const StockInquiryScreen = () => {
         {items.isSuccess && all.length > 0 && shown.length === 0 && searchError === null ? (
           <AlertBanner variant="info" title={t.items.noMatch(query.trim())} />
         ) : null}
-        {shown.length === 0 ? null : (
-          <ItemTable
-            rows={shown}
-            uom={uom}
-            onOpen={(row) => {
-              open(row);
-            }}
-          />
-        )}
+        {shown.length === 0 ? null : <ItemTable rows={shown} uom={uom} onOpen={openItem} />}
       </section>
     </div>
   );

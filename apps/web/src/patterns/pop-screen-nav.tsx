@@ -1,6 +1,6 @@
 import { Badge, Button, Chip } from '@crefle/web-ui';
 import { messages, named } from '@omf-mes/i18n';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type Query, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
@@ -25,6 +25,24 @@ import { usePopTabCounts, usePopWorkCounts, type PopWorkCounts } from './pop-wor
 import { PRODUCTION_TAB_PATHS, isProductionTabPath } from './pop-production-tabs';
 import { PopWorkSteps } from './pop-work-steps';
 import { setWorkerSession, useWorkerSession } from './worker-session';
+
+/*
+ * [새로고침] 이 다시 받는 조회(성능 점검 하-4). 지금 화면에 걸린 조회만 받고, 화면이 스스로 「바뀌지 않는다」고 둔 기준 자료
+ * (`staleTime: Infinity` · `'static'` — 단위 · 코드값 · 도면 같은 것)는 받지 않는다. 전에는 모든 조회를 무효로 해 다른 화면의
+ * 캐시까지 버렸다.
+ */
+const isReferenceQuery = (query: Query): boolean =>
+  query.observers.length > 0 &&
+  query.observers.every((observer) => {
+    const { staleTime } = observer.options;
+    return staleTime === Infinity || staleTime === 'static';
+  });
+
+export const refreshScreen = (queryClient: QueryClient): Promise<void> =>
+  queryClient.invalidateQueries({
+    type: 'active',
+    predicate: (query) => !isReferenceQuery(query),
+  });
 
 const nav = messages.popChrome.nav;
 const remainingText = messages.popChrome.remaining;
@@ -459,7 +477,7 @@ const TopBar = ({
         size="md"
         aria-label={messages.popChrome.refresh}
         onClick={() => {
-          void queryClient.invalidateQueries().then(() => {
+          void refreshScreen(queryClient).then(() => {
             setRefreshedAt(new Date());
           });
         }}
@@ -848,8 +866,7 @@ export const PopScreenNav = ({
           entry={entryScreen}
           steps={access.screens.filter((screen) => screen.workFlow === 'step')}
           tabs={access.screens.filter(
-            (screen) =>
-              screen.workFlow === 'tab' || screen.path === PRODUCTION_TAB_PATHS.downtime,
+            (screen) => screen.workFlow === 'tab' || screen.path === PRODUCTION_TAB_PATHS.downtime,
           )}
           during={access.screens.filter((screen) => screen.workFlow === 'during')}
           pathname={pathname}

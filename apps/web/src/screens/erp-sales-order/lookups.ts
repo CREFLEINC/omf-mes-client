@@ -6,6 +6,7 @@ import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { SelectOption } from './types';
+import { useAllPartners, type AllPartners } from '../../patterns/all-partners';
 
 /**
  * 내부 번호(FK)로 이어진 값을 이름으로 푼다 — 고객사·납품처(거래처)·단위·품목, 그리고 공통코드(상태·ERP 원본 코드).
@@ -58,34 +59,26 @@ const toLookup = (
 };
 
 export const lookupKeys = {
-  partners: ['erp-sales-order', 'lookup', 'partners'] as const,
   uoms: ['erp-sales-order', 'lookup', 'uoms'] as const,
   item: (itemId: number) => ['erp-sales-order', 'lookup', 'item', itemId] as const,
   code: (codeGroupCode: string) => ['erp-sales-order', 'lookup', 'code', codeGroupCode] as const,
 };
+
+/** 거래처 → 이름 칸(공용 거래처 캐시의 select — 받아 둔 목록은 화면끼리 함께 쓴다 · 성능 점검 하-6). */
+const toPartnerNames = (data: AllPartners) =>
+  data.items.map((item) => ({
+    value: String(item.partnerId),
+    label: `${item.partnerCode} · ${item.partnerName}`,
+    code: item.partnerCode,
+    name: item.partnerName,
+  }));
 
 /**
  * 거래처 — 고객사와 납품처가 함께 쓴다. 계약이 거래처를 고객으로 좁히는 조건을 주지 않으므로
  * 전체 거래처를 끝까지 받는다 — 첫 쪽만 받으면 뒤쪽 거래처가 「알 수 없음」으로 찍힌다.
  */
 export const usePartnerLookup = (): NameLookup => {
-  const { client } = useApiClient();
-  const query = useQuery({
-    queryKey: lookupKeys.partners,
-    queryFn: async () => {
-      const data = await fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/partners', { params: { query: { includeInactive: true, page, size } } }),
-        ),
-      );
-      return data.items.map((item) => ({
-        value: String(item.partnerId),
-        label: `${item.partnerCode} · ${item.partnerName}`,
-        code: item.partnerCode,
-        name: item.partnerName,
-      }));
-    },
-  });
+  const query = useAllPartners({ select: toPartnerNames });
   return toLookup(query.data, query.isPending, query.isError);
 };
 

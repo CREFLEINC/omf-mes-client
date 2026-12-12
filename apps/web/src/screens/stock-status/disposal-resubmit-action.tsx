@@ -1,6 +1,6 @@
 import { Button, Dialog, Icon, Radio, RadioGroup, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { ResubmitDialog } from '../product-disposal-request/issue-panel';
@@ -9,8 +9,7 @@ import { useDisposalResubmitMutation } from '../product-disposal-request/mutatio
 import {
   useApprovalStatuses,
   useIssueDetail,
-  useLotIssues,
-  useScrapDecisionLots,
+  useOpenDisposalIssues,
 } from '../product-disposal-request/queries';
 import type { IssueRow } from '../product-disposal-request/types';
 import type { DisposalTabTarget } from './disposal-tab';
@@ -127,15 +126,13 @@ export const DisposalResubmitAction = ({
   onChanged,
 }: DisposalResubmitActionProps) => {
   const itemTypeCodes = STOCK_SCOPE_ITEM_TYPES[scope];
-  const decisionLots = useScrapDecisionLots(
-    target.kind === 'row' ? { warehouseId: target.warehouseId, itemId: target.itemId } : null,
+  /* 출고 전(등록) 폐기 전표만 — 줄 하나 고를 때 폐기 LOT 마다 이력을 받지 않는다(성능 점검 상-3). */
+  const issues = useOpenDisposalIssues(
+    target.kind === 'lot'
+      ? { kind: 'lot', lotId: target.lotId }
+      : { kind: 'row', warehouseId: target.warehouseId, itemId: target.itemId },
     itemTypeCodes,
   );
-  const lotIds = useMemo(
-    () => (target.kind === 'lot' ? [target.lotId] : (decisionLots.data ?? [])),
-    [target, decisionLots.data],
-  );
-  const issues = useLotIssues(lotIds, itemTypeCodes);
   const approvals = useApprovalStatuses(
     issues.rows.map((row) => row.approvalRequestId).filter((id): id is number => id !== null),
   );

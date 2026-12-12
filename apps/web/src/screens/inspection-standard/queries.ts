@@ -1,6 +1,12 @@
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { masterName } from '../../patterns/master-name';
@@ -42,6 +48,9 @@ export const planKeys = {
   all: ['inspection-plans'] as const,
   list: (filters: PlanFilters, page: number, size: number = DEFAULT_PAGE_SIZE, plantId = '') =>
     ['inspection-plans', 'list', filters, page, size, plantId] as const,
+  /* 화면이 거른 전체 결과 — 쪽과 떼어 둔다(성능 점검 중-1). `listsAll` 아래라 같이 무효화된다. */
+  filtered: (filters: PlanFilters, plantId = '') =>
+    ['inspection-plans', 'list', 'filtered', filters, plantId] as const,
   detail: (inspectionPlanId: number) => ['inspection-plans', 'detail', inspectionPlanId] as const,
   usageCounts: (filters: PlanFilters, plantId = '') =>
     ['inspection-plans', 'usage-counts', filters, plantId] as const,
@@ -74,6 +83,7 @@ export const useInspectionPlanList = (
   plant: PlanListPlant = UNRESTRICTED,
 ): UseQueryResult<InspectionPlanListResponse> => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
   const plantQuery = plantIdQuery(plant.plantId);
 
   return useQuery({
@@ -90,9 +100,13 @@ export const useInspectionPlanList = (
 
       /*
        * 「미사용만」 · 「미승인만」 · 상태는 서버 조건이 없다(#208) — 나머지 조건으로 전부 받아 화면이 거르고 쪽을 나눈다.
-       * 검사 기준은 품목 · 유형별이라 수가 많지 않다.
+       * 검사 기준은 품목 · 유형별이라 수가 많지 않다. 거른 결과는 쪽과 떼어 캐시한다 — 쪽을 넘길 때마다 전체 기준과
+       * 기준마다 버전 목록을 다시 받지 않게(성능 점검 중-1).
        */
-      const kept = await fetchFilteredPlans(client, filters, plantQuery);
+      const kept = await queryClient.fetchQuery({
+        queryKey: planKeys.filtered(filters, plant.plantId),
+        queryFn: () => fetchFilteredPlans(client, queryClient, filters, plantQuery),
+      });
 
       return {
         items: kept.slice((page - 1) * size, page * size),
@@ -108,14 +122,21 @@ const needsClientFilter = (filters: PlanFilters): boolean =>
 
 type ApiClient = ReturnType<typeof useApiClient>['client'];
 
-/** 기준의 가장 높은 버전의 화면 상태. 버전이 없으면 null. */
+/** 기준의 가장 높은 버전의 화면 상태. 버전이 없으면 null. 표의 「상태」 칸 · 상세와 같은 버전 목록 캐시를 쓴다. */
 const latestVersionStatus = async (
   client: ApiClient,
+  queryClient: QueryClient,
   inspectionPlanId: number,
 ): Promise<VersionScreenStatus | null> => {
-  const data = await runRequest(() =>
-    client.GET('/quality/inspection-plan-versions', { params: { query: { inspectionPlanId } } }),
-  );
+  const data = await queryClient.fetchQuery({
+    queryKey: versionKeys.list(inspectionPlanId),
+    queryFn: () =>
+      runRequest(() =>
+        client.GET('/quality/inspection-plan-versions', {
+          params: { query: { inspectionPlanId } },
+        }),
+      ),
+  });
   const latest = [...data.items].sort((left, right) => right.planVersion - left.planVersion)[0];
   return latest === undefined ? null : resolveVersionStatus(latest.statusCode).status;
 };
@@ -123,6 +144,7 @@ const latestVersionStatus = async (
 /** 서버 조건으로 전부 받아 미사용만 · 상태를 화면이 거른다. */
 const fetchFilteredPlans = async (
   client: ApiClient,
+  queryClient: QueryClient,
   filters: PlanFilters,
   plantQuery: { plantId?: number },
 ): Promise<InspectionPlanListResponse['items']> => {
@@ -134,7 +156,7 @@ const fetchFilteredPlans = async (
   if (filters.versionStatus === '') return kept;
 
   const statuses = await Promise.all(
-    kept.map((plan) => latestVersionStatus(client, plan.inspectionPlanId)),
+    kept.map((plan) => latestVersionStatus(client, queryClient, plan.inspectionPlanId)),
   );
   return kept.filter((_, index) => statuses[index] === filters.versionStatus);
 };

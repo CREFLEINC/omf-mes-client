@@ -39,6 +39,44 @@ const drawer = async (inboundLotNo: string) => {
   return pane;
 };
 
+describe('W-01-16 입하/입고 작업 기록 — 쪽 나눔(성능 점검 중-3)', () => {
+  const many = Array.from({ length: 25 }, (_, index) => ({
+    ...READY,
+    inboundLotId: 9500 + index,
+    inboundLotNo: `IL-MANY-${String(index).padStart(2, '0')}`,
+  }));
+
+  it('20줄씩 그리고 다음 쪽에서 나머지를 그린다', async () => {
+    const stub = workRecordStub({ rows: many });
+    renderWithProviders(
+      <SessionProvider>
+        <InboundWorkRecordScreen />
+      </SessionProvider>,
+      { session: SYNTHETIC_SESSION, fetch: stub.fetch, route: ROUTE },
+    );
+    const user = userEvent.setup();
+
+    await rowOf('IL-MANY-00');
+    const table = await listTable();
+    expect(within(table).queryByRole('button', { name: t.list.open('IL-MANY-20') })).toBeNull();
+    await user.click(screen.getByRole('button', { name: '다음' }));
+    expect(await rowOf('IL-MANY-24')).toBeInTheDocument();
+    expect(within(table).queryByRole('button', { name: t.list.open('IL-MANY-00') })).toBeNull();
+  });
+
+  it('다른 화면 링크로 연 입하 LOT 은 그 줄이 있는 쪽을 연다', async () => {
+    const stub = workRecordStub({ rows: many });
+    renderWithProviders(
+      <SessionProvider>
+        <InboundWorkRecordScreen />
+      </SessionProvider>,
+      { session: SYNTHETIC_SESSION, fetch: stub.fetch, route: `${ROUTE}&open=9522` },
+    );
+
+    expect(await rowOf('IL-MANY-22')).toBeInTheDocument();
+  });
+});
+
 describe('W-01-16 입하/입고 작업 기록 — 목록', () => {
   it('US8-1 보기 선택칸에 마감 승인 대기가 서고, 마감 승인 대기 행에 자동 마감 · 입하/입고 수량이 나타나고 P/O 매칭 열은 없다', async () => {
     setup();
@@ -61,7 +99,8 @@ describe('W-01-16 입하/입고 작업 기록 — 목록', () => {
 
     await rowOf(READY.inboundLotNo);
     const lists = recorded.filter((call) => call.url.pathname === '/logistics/inbound-lots');
-    expect(lists.length).toBeGreaterThanOrEqual(3);
+    /* 지금 보는 보기 하나만 묻는다(성능 점검 중-3 — 세 보기를 늘 함께 받던 것). */
+    expect(lists).toHaveLength(1);
     for (const call of lists) {
       expect(call.url.searchParams.get('erpSendModeCode')).toBe('ON_FINALIZE');
       expect(call.url.searchParams.get('plantId')).toBe('8401');

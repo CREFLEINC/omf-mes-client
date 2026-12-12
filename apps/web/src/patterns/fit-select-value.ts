@@ -18,18 +18,63 @@ const STEP_PX = 0.5;
 const valueBox = (trigger: HTMLElement): HTMLElement | null =>
   trigger.querySelector<HTMLElement>("[class*='_value_']");
 
+/** 크기를 `STEP_PX` 단위로 내려 `ratioPx` 아래로 오는 첫 크기 — 글 폭은 글자 크기에 비례한다. `MIN_FONT_PX` 아래로는 가지 않는다. */
+const steppedFit = (sizePx: number, ratioPx: number): number => {
+  const lowest = sizePx - Math.floor((sizePx - MIN_FONT_PX) / STEP_PX) * STEP_PX;
+  const fitted = sizePx - Math.ceil((sizePx - ratioPx) / STEP_PX) * STEP_PX;
+  return Math.max(lowest, fitted);
+};
+
+/*
+ * 모아서 맞추기(성능 점검 중-7 — FitLine 과 같은 방식). 칸마다 0.5px 줄일 때마다 넘치는지 읽으면 읽을 때마다 문서 스타일을 다시
+ * 셈했다 — 출하작업지시 생성 · 출고 요청처럼 줄마다 이 칸이 있는 표에서 칸 수 × 단계 수만큼. 이제는 한 프레임에 모아 지우기를
+ * 모두, 읽기를 모두, 줄이기를 모두 하고, 비례 계산으로 한 번에 맞는 크기를 고른다. 어긋나 아직 넘치는 칸만 한 단계씩 더 내린다.
+ */
+const pending = new Set<HTMLElement>();
+let frame = 0;
+
+const flushFits = (): void => {
+  frame = 0;
+  const boxes = [...pending]
+    .filter((trigger) => trigger.isConnected)
+    .map(valueBox)
+    .filter((box): box is HTMLElement => box !== null);
+  pending.clear();
+
+  for (const box of boxes) if (box.style.fontSize !== '') box.style.fontSize = '';
+
+  const states = boxes.flatMap((box) => {
+    const width = box.clientWidth;
+    const textWidth = box.scrollWidth;
+    if (width === 0 || textWidth <= width) return [];
+    const size = Number.parseFloat(getComputedStyle(box).fontSize);
+    if (!Number.isFinite(size)) return [];
+    return [{ box, size: steppedFit(size, (size * width) / textWidth) }];
+  });
+
+  for (const state of states) state.box.style.fontSize = `${String(state.size)}px`;
+
+  for (let shrinking = states; shrinking.length > 0;) {
+    shrinking = shrinking.filter(
+      (state) =>
+        state.box.scrollWidth > state.box.clientWidth && state.size - STEP_PX >= MIN_FONT_PX,
+    );
+    for (const state of shrinking) {
+      state.size -= STEP_PX;
+      state.box.style.fontSize = `${String(state.size)}px`;
+    }
+  }
+};
+
+const queueFit = (trigger: HTMLElement): void => {
+  pending.add(trigger);
+  if (frame === 0) frame = requestAnimationFrame(flushFits);
+};
+
 /** 글자 상자가 넘치지 않을 때까지 글자를 줄인다. 그려지지 않는 곳(시험 환경 · 폭 0)에서는 손대지 않는다. */
 export const fitSelectValue = (trigger: HTMLElement): void => {
-  const box = valueBox(trigger);
-  if (box === null) return;
-  box.style.fontSize = '';
-  if (box.clientWidth === 0 || box.scrollWidth <= box.clientWidth) return;
-  let size = Number.parseFloat(getComputedStyle(box).fontSize);
-  if (!Number.isFinite(size)) return;
-  while (box.scrollWidth > box.clientWidth && size - STEP_PX >= MIN_FONT_PX) {
-    size -= STEP_PX;
-    box.style.fontSize = `${String(size)}px`;
-  }
+  pending.add(trigger);
+  flushFits();
 };
 
 /** 선택 칸의 ref 에 겹쳐 거는 ref — 표식을 달고, 고른 이름 · 칸 폭이 바뀔 때마다 글자 크기를 맞춘다. */
@@ -56,10 +101,8 @@ export const useFitSelectValue = (
     if (element === null || !enabledRef.current) return;
 
     element.setAttribute(REFERENCE_SELECT_ATTR, '');
-    let frame = 0;
     const schedule = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => fitSelectValue(element));
+      queueFit(element);
     };
     schedule();
     const mutations = new MutationObserver(schedule);
@@ -68,7 +111,7 @@ export const useFitSelectValue = (
     resize?.observe(element);
     void document.fonts?.ready.then(schedule);
     cleanupRef.current = () => {
-      cancelAnimationFrame(frame);
+      pending.delete(element);
       mutations.disconnect();
       resize?.disconnect();
     };

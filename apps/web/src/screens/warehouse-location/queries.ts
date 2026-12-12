@@ -209,6 +209,9 @@ export const useWarehouseStockSummary = (
 export const locationDetailPath = (locationId: number): string =>
   `/mdm/locations/${String(locationId)}`;
 
+/** 위치 목록을 받는 쪽 수 상한(200 × 100 = 2만 개) — 서버 총계가 어긋나도 끝없이 부르지 않게(성능 점검 상-4). */
+const LOCATION_MAX_PAGES = 100;
+
 /** Location 목록. 계약이 warehouseId를 필수로 두므로 창고를 고르기 전에는 조회하지 않는다. */
 export const useLocationList = (
   warehouseId: number | null,
@@ -254,7 +257,7 @@ export const useLocationList = (
 
         if (page.items.length === 0) break;
         pageNumber += 1;
-      } while (pageNumber <= totalPages);
+      } while (pageNumber <= Math.min(totalPages, LOCATION_MAX_PAGES));
 
       return {
         items,

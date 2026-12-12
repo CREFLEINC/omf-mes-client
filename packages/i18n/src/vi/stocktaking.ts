@@ -146,7 +146,10 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     editSaved: 'Sửa',
     cancelEditSaved: 'Hủy',
     remainingNote: 'Các dòng khác của đợt kiểm kê cũng được hiển thị',
-    prefillNote: 'Dòng chưa kiểm được điền sẵn số lượng sổ sách; khi lưu sẽ ghi nhận đã kiểm theo số đó',
+    moreOtherLines: (next: number, remaining: number) =>
+      `Xem thêm ${String(next)} dòng (còn ${String(remaining)} dòng)`,
+    prefillNote:
+      'Dòng chưa kiểm được điền sẵn số lượng sổ sách; khi lưu sẽ ghi nhận đã kiểm theo số đó',
     inputNote: 'Số lượng sổ sách tính tại thời điểm mở kiểm kê',
     saveCounted: 'Lưu số lượng kiểm kê',
     adjustVariance: 'Điều chỉnh tồn kho',
@@ -154,7 +157,8 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     openedToast: (countNo: string): string => `Đã mở kiểm kê ${countNo}.`,
     closedToast: 'Đã chốt kiểm kê.',
     openWarehouseNote: 'Không thể chọn kho đang có kiểm kê đang tiến hành.',
-    openNoWarehouse: 'Không có kho nào có thể mở kiểm kê — tất cả kho đều có kiểm kê đang tiến hành.',
+    openNoWarehouse:
+      'Không có kho nào có thể mở kiểm kê — tất cả kho đều có kiểm kê đang tiến hành.',
     blindColumn: 'Kiểm kê mù',
     blindBadge: 'Kiểm kê mù',
     countInfoTitle: 'Thông tin kiểm kê',
@@ -169,8 +173,7 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     closeReasons: {
       COUNT_REMAINING: (remaining: number): string =>
         `Còn ${String(remaining)} mục chưa kiểm kê nên không thể chốt.`,
-      VARIANCE_UNADJUSTED:
-        'Còn mục chênh lệch chưa điều chỉnh tồn kho nên không thể chốt.',
+      VARIANCE_UNADJUSTED: 'Còn mục chênh lệch chưa điều chỉnh tồn kho nên không thể chốt.',
       ALREADY_CLOSED: 'Kiểm kê đã chốt.',
       STATE_LOCKED: 'Không thể chốt — kiểm kê đang bị khóa.',
       unknown: 'Không thể chốt — máy chủ đã chặn. Hãy làm mới rồi kiểm tra lại.',

@@ -1,7 +1,7 @@
 import { Button, Chip, Icon, SkeletonText, useToast } from '@crefle/web-ui';
 import type { ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 
 import { useDeselectConfirm } from '../../patterns/deselect-confirm';
 import { SaveErrorBanner } from '../../patterns/master';
@@ -18,8 +18,10 @@ import {
   hasEditedLine,
   hasForeignChange,
   inputBlockReason,
+  OTHER_LINES_PAGE,
   toCurrentBooks,
   toInputRows,
+  visibleOtherLines,
   withPrefillDrafts,
   type CountLine,
   type CurrentBooks,
@@ -53,6 +55,7 @@ export type CountTarget =
   | { kind: 'lot'; itemId: number; lotId: number | null };
 
 const EMPTY_LOCKED: ReadonlySet<number> = new Set();
+const NO_LINES: readonly CountLine[] = [];
 const WHOLE_COUNT = { wholeCount: true } as const;
 
 const firstErrorOf = (results: readonly LocationSaveResult[]): ApiError | null =>
@@ -98,10 +101,16 @@ const useCurrentLineBooks = (
     { enabled: !isBlind && detail !== undefined && lines.length > 0 },
   );
 
-  if (isBlind) return undefined;
-  if (balances.data === undefined || lines.length === 0) return EMPTY_BOOKS;
+  /* 창고 잔액(최대 5,000줄)을 줄마다 더하는 일 — 글자 하나 칠 때마다 다시 하지 않는다(성능 점검 상-1). */
+  const books = useMemo(
+    () =>
+      balances.data === undefined || lines.length === 0
+        ? EMPTY_BOOKS
+        : toCurrentBooks(lines, balances.data),
+    [balances.data, lines],
+  );
 
-  return toCurrentBooks(lines, balances.data);
+  return isBlind ? undefined : books;
 };
 
 /**
@@ -141,7 +150,7 @@ export const CountRowInput = ({
     target.kind === 'location'
       ? line.locationId === target.locationId
       : line.itemId === target.itemId && (target.kind === 'item' || line.lotId === target.lotId);
-  const loadedLines = lineSet.data?.items ?? [];
+  const loadedLines = lineSet.data?.items ?? NO_LINES;
   const matchedLines = loadedLines.filter(isTargetLine);
   const targetLines: CountLine[] = [
     ...matchedLines.filter(isFocusLine),
@@ -149,10 +158,18 @@ export const CountRowInput = ({
   ];
 
   /* 잠김은 서버 판정(`adjustmentLockCode`)만 쓴다 — 결재 상세를 따로 읽지 않는다(상신자 · 승인자가 아니면 못 읽는다). */
-  const lockedIds: ReadonlySet<number> = new Set(
-    loadedLines
-      .filter((line) => line.adjustmentLockCode !== null)
-      .map((line) => line.inventoryCountLineId),
+  const lockedIds: ReadonlySet<number> = useMemo(
+    () =>
+      new Set(
+        loadedLines
+          .filter((line) => line.adjustmentLockCode !== null)
+          .map((line) => line.inventoryCountLineId),
+      ),
+    [loadedLines],
+  );
+  const unlockedLines = useMemo(
+    () => loadedLines.filter((line) => !lockedIds.has(line.inventoryCountLineId)),
+    [loadedLines, lockedIds],
   );
   const approvedIds: ReadonlySet<number> = new Set(
     loadedLines
@@ -163,12 +180,7 @@ export const CountRowInput = ({
   const releasedIds: ReadonlySet<number> = new Set(
     [...(posted.data ?? EMPTY_LOCKED)].filter((lineId) => !lockedIds.has(lineId)),
   );
-  const currentBooks = useCurrentLineBooks(
-    inventoryCountId,
-    state,
-    loadedLines.filter((line) => !lockedIds.has(line.inventoryCountLineId)),
-    isBlind,
-  );
+  const currentBooks = useCurrentLineBooks(inventoryCountId, state, unlockedLines, isBlind);
   /* 고치기 전에도 지금 재고를 장부로 보이는 줄 — 반영된 조정이 걸린 줄(다시 세면 장부가 지금 재고가 된다). */
   const releasedBooks = new Map(
     [...(currentBooks ?? EMPTY_BOOKS)].filter(([lineId]) => releasedIds.has(lineId)),
@@ -181,11 +193,27 @@ export const CountRowInput = ({
    */
   const otherLines = isReadOnly ? [] : loadedLines.filter((line) => !isTargetLine(line));
   const shownLines = [...targetLines, ...otherLines];
+  /*
+   * 다른 줄은 처음에 100줄 남짓(묶음째)만 그리고 [더 보기]로 더 편다(성능 점검 상-1) — 창고 실사는 수천 줄이다. 저장 · 장부 채움은
+   * 종전대로 실사 전체(`shownLines`)를 본다. 품목 이름 · LOT 번호는 그린 줄 것만 부른다.
+   */
+  const [otherBudget, setOtherBudget] = useState(OTHER_LINES_PAGE);
+  const groupAxis: InputGroupAxis = target.kind === 'location' ? 'item' : 'location';
+  const renderedOther = visibleOtherLines(
+    targetLines,
+    otherLines,
+    (line) =>
+      groupAxis === 'item' ? `item:${String(line.itemId)}` : `loc:${String(line.locationId)}`,
+    otherBudget,
+  );
+  const renderedLines = [...targetLines, ...renderedOther];
+  const renderedIds = new Set(renderedOther.map((line) => line.inventoryCountLineId));
+  const hiddenOtherCount = otherLines.length - renderedOther.length;
 
-  const itemIds = [...new Set(shownLines.map((line) => line.itemId))];
+  const itemIds = [...new Set(renderedLines.map((line) => line.itemId))];
   const itemNames = useItemNames(itemIds, itemIds.length > 0);
   const uomScales = useUomScales();
-  const lotNumberOf = useLotNumbers(shownLines);
+  const lotNumberOf = useLotNumbers(renderedLines);
 
   /*
    * 저장한 줄은 글자로 보인다 — [수정]을 누르면 이 입력의 저장한 줄이 다시 입력칸이 된다(저장된 값을 채워 둔다). 저장하면 다시
@@ -230,6 +258,7 @@ export const CountRowInput = ({
   useEffect(() => {
     setSaveResults([]);
     setEditingSaved(false);
+    setOtherBudget(OTHER_LINES_PAGE);
   }, [inventoryCountId, targetKey]);
 
   const locationLabelOf = (locationId: number): string =>
@@ -270,7 +299,6 @@ export const CountRowInput = ({
   };
 
   const failed = saveResults.filter((result) => !result.ok);
-  const groupAxis: InputGroupAxis = target.kind === 'location' ? 'item' : 'location';
   const isFocusMissing =
     target.kind === 'location' && target.focus !== null && !targetLines.some(isFocusLine);
   const saveReasonId = `${idRoot}-save`;
@@ -370,7 +398,17 @@ export const CountRowInput = ({
           )}
           {shownLines.length > 0 && (
             <CountInputTable
-              rows={allRows}
+              rows={
+                hiddenOtherCount === 0
+                  ? allRows
+                  : allRows
+                      .slice(0, targetLines.length)
+                      .concat(
+                        allRows
+                          .slice(targetLines.length)
+                          .filter((row) => renderedIds.has(row.line.inventoryCountLineId)),
+                      )
+              }
               groupAxis={groupAxis}
               isSingleLot={target.kind === 'lot' && otherLines.length === 0}
               isBlind={isBlind}
@@ -394,6 +432,19 @@ export const CountRowInput = ({
                 if (line !== undefined) state.changeReason(line, code);
               }}
             />
+          )}
+          {hiddenOtherCount > 0 && (
+            <div className="filter-actions">
+              <Button
+                variant="outlined"
+                size="sm"
+                onClick={() => {
+                  setOtherBudget((budget) => budget + OTHER_LINES_PAGE);
+                }}
+              >
+                {ts.moreOtherLines(Math.min(OTHER_LINES_PAGE, hiddenOtherCount), hiddenOtherCount)}
+              </Button>
+            </div>
           )}
         </>
       )}

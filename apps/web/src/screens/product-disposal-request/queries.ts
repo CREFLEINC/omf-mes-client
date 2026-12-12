@@ -12,7 +12,7 @@ import {
   ISSUE_TYPE_OTHER,
   ROUTE_LOOKUP_APPROVAL_TYPE,
 } from './codes';
-import type { ApprovalStatusQuery } from './issue-state';
+import { ISSUE_STATUS_REGISTERED, type ApprovalStatusQuery } from './issue-state';
 import type { PlacementEntry } from './placement';
 import {
   toDisposalPartner,
@@ -36,6 +36,10 @@ export type GoodsIssueLine = components['schemas']['GoodsIssueLine'];
 
 const PAGE_SIZE = 50;
 
+/** 출고 전 폐기 전표를 찾을 자리 — 정보 탭에서 고른 줄(창고 · 품목) 또는 LOT. */
+export type OpenIssueTarget =
+  { kind: 'row'; warehouseId: number; itemId: number } | { kind: 'lot'; lotId: number };
+
 export const disposalRequestKeys = {
   all: ['product-disposal-request'] as const,
   targets: (page: number, itemTypeCodes: readonly string[] | undefined, lotId: number | null) =>
@@ -55,6 +59,9 @@ export const disposalRequestKeys = {
   /* 「폐기」 탭(품목별 · 위치별) — 창고 · 품목의 폐기 판정(처리 상태 무관)이 가리키는 LOT. */
   scrapLots: (warehouseId: number, itemId: number, itemTypeCodes: readonly string[] | undefined) =>
     ['product-disposal-request', 'scrap-lots', warehouseId, itemId, itemTypeCodes] as const,
+  /* 정보 탭 [기타출고 처리] · [재상신] — 고른 줄(창고 · 품목) 또는 LOT 의 출고 전(등록) 폐기 전표(성능 점검 상-3). */
+  openIssues: (target: OpenIssueTarget | null, itemTypeCodes: readonly string[] | undefined) =>
+    ['product-disposal-request', 'open-issues', target, itemTypeCodes] as const,
   approval: (id: number) => ['product-disposal-request', 'approval', id] as const,
   detail: (id: number) => ['product-disposal-request', 'detail', id] as const,
 };
@@ -621,3 +628,75 @@ export const useScrapDecisionLots = (
     },
   });
 };
+
+/**
+ * 고른 줄 · LOT 의 출고 전(등록) 폐기 전표(성능 점검 상-3) — 정보 탭 [기타출고 처리] · [재상신]이 볼 것은 등록 상태 전표뿐이다.
+ * 전에는 창고 · 품목의 폐기 판정이 가리킨 LOT 마다 출고 목록을 끝까지 받아(반려 · 전기 완료 포함) 줄 하나 고를 때 폐기 LOT 수만큼
+ * 요청했다. 이제는 그 창고의 등록 상태 폐기 전표를 한 번 받고, 그 품목의 폐기 판정에서 나온 전표(원천 문서 = 판정)만 남긴다.
+ * LOT 하나면 그 LOT 의 등록 상태 전표만 받는다. 「폐기」 탭(이력)은 종전대로 `useLotIssues` 로 모두 본다.
+ */
+export const useOpenDisposalIssues = (
+  target: OpenIssueTarget | null,
+  itemTypeCodes: readonly string[] | undefined,
+): LotIssuesResult => {
+  const { client } = useApiClient();
+
+  const query = useQuery({
+    queryKey: disposalRequestKeys.openIssues(target, itemTypeCodes),
+    enabled: target !== null,
+    queryFn: async (): Promise<IssueRow[]> => {
+      if (target === null) return [];
+      const issueQuery = {
+        issueTypeCode: ISSUE_TYPE_OTHER,
+        sourceDocumentTypeCode: SOURCE_DOCUMENT_TYPE_CODE,
+        statusCode: ISSUE_STATUS_REGISTERED,
+        ...(itemTypeCodes === undefined ? {} : { itemTypeCode: [...itemTypeCodes] }),
+        ...(target.kind === 'lot'
+          ? { lotId: target.lotId }
+          : { sourceWarehouseId: target.warehouseId }),
+      };
+      const issues = fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/logistics/goods-issues', {
+            params: { query: { ...issueQuery, page, size } },
+          }),
+        ),
+      );
+      if (target.kind === 'lot') return mergeIssues([(await issues).items.map(toIssueRow)]);
+
+      const decisions = fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/quality/disposition-decisions', {
+            params: {
+              query: {
+                warehouseId: target.warehouseId,
+                itemId: target.itemId,
+                dispositionTypeCode: DISPOSAL_DISPOSITION_TYPE,
+                ...(itemTypeCodes === undefined ? {} : { itemTypeCode: [...itemTypeCodes] }),
+                page,
+                size,
+              },
+            },
+          }),
+        ),
+      );
+      const [issueList, decisionList] = await Promise.all([issues, decisions]);
+      const decisionIds = new Set(decisionList.items.map((item) => item.dispositionDecisionId));
+
+      return mergeIssues([
+        issueList.items.map(toIssueRow).filter((row) => decisionIds.has(row.sourceDocumentId)),
+      ]);
+    },
+  });
+
+  return {
+    rows: query.data ?? NO_ISSUES,
+    isPending: query.isPending,
+    isError: query.isError,
+    refetch: () => {
+      void query.refetch();
+    },
+  };
+};
+
+const NO_ISSUES: IssueRow[] = [];

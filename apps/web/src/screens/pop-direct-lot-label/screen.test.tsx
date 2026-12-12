@@ -54,7 +54,13 @@ const DONE = directLot({
 });
 
 const render = (
-  options: { unprinted?: DirectRegistrationLot[]; printed?: DirectRegistrationLot[] } = {},
+  options: {
+    unprinted?: DirectRegistrationLot[];
+    printed?: DirectRegistrationLot[];
+    /** 재발행 목록 첫 쪽에는 없고 번호로 찾을 때만 나오는 오래된 LOT · 서버 총계(성능 점검 중-9). */
+    printedOlder?: DirectRegistrationLot[];
+    printedTotal?: number;
+  } = {},
 ) => {
   const sent: Sent[] = [];
   const unprinted = options.unprinted ?? [MATERIAL, PRODUCTION, WIP];
@@ -69,13 +75,17 @@ const render = (
 
         sent.push({ path: LIST_PATH, search, body: null });
 
-        const items = (search.get('labelState') === 'PRINTED' ? printed : unprinted).filter(
-          (lot) => lotNo === null || lot.lotNo.includes(lotNo),
-        );
+        const isPrinted = search.get('labelState') === 'PRINTED';
+        const pool = isPrinted
+          ? [...printed, ...(lotNo === null ? [] : (options.printedOlder ?? []))]
+          : unprinted;
+        const items = pool.filter((lot) => lotNo === null || lot.lotNo.includes(lotNo));
+        const total =
+          isPrinted && lotNo === null ? (options.printedTotal ?? items.length) : items.length;
 
         return jsonResponse({
           items,
-          page: { page: 1, size: 200, total: items.length },
+          page: { page: 1, size: 200, total },
           unprintedCount: unprinted.length,
         });
       },
@@ -334,6 +344,27 @@ describe('P-06-03 직접 등록 LOT 라벨', () => {
         printerName: 'syn-label-printer',
       },
     ]);
+  });
+
+  it('재발행은 최근 발행 첫 쪽만 받고, 더 있으면 알린다 — 오래된 LOT 은 스캔하면 목록에 들어온다(성능 점검 중-9)', async () => {
+    const user = userEvent.setup();
+    const OLD = directLot({ lotId: 7, lotNo: 'SYN-DR-M-0001', labelIssue: PRINTED_ISSUE });
+    const { sent } = render({ printedOlder: [OLD], printedTotal: 900 });
+
+    await loaded();
+    await user.click(screen.getByRole('tab', { name: t.tabs.printed }));
+    expect(await screen.findByText(t.search.recentOnly(200))).toBeTruthy();
+    const lists = sent.filter(
+      (each) => each.search.get('labelState') === 'PRINTED' && each.search.get('lotNo') === null,
+    );
+    expect(lists.map((each) => each.search.get('page'))).toEqual(['1']);
+
+    await user.type(screen.getByRole('textbox', { name: t.search.label }), `${OLD.lotNo}{Enter}`);
+    expect(
+      (await screen.findByRole('checkbox', { name: t.table.choose(OLD.lotNo) })).getAttribute(
+        'aria-checked',
+      ),
+    ).toBe('true');
   });
 
   it('직접 등록 LOT 이 아닌 번호를 스캔하면 원래 화면에서 발행하라고 알린다', async () => {
