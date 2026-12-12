@@ -101,7 +101,7 @@ export const usePutawayTasks = (workerId: number | null): UseQueryResult<Putaway
     enabled: workerId !== null,
     queryFn: async () => {
       if (workerId === null) {
-        throw new Error('작업자를 확인하기 전에는 지시를 조회하지 않습니다.');
+        throw new Error('작업자를 확인하기 전에는 요청을 조회하지 않습니다.');
       }
 
       const data = await runRequest(() =>
@@ -123,7 +123,7 @@ export const usePutawayTask = (putawayTaskId: number | null): UseQueryResult<Put
     enabled: putawayTaskId !== null,
     queryFn: async () => {
       if (putawayTaskId === null) {
-        throw new Error('지시를 고르기 전에는 상세를 조회하지 않습니다.');
+        throw new Error('요청을 고르기 전에는 상세를 조회하지 않습니다.');
       }
 
       return runRequest(() =>
@@ -143,7 +143,7 @@ export const useTaskLotNo = (lotId: number | null): UseQueryResult<string> => {
     enabled: lotId !== null,
     queryFn: async () => {
       if (lotId === null) {
-        throw new Error('지시를 고르기 전에는 LOT 을 조회하지 않습니다.');
+        throw new Error('요청을 고르기 전에는 LOT 을 조회하지 않습니다.');
       }
 
       const data = await runRequest(() =>

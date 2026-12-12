@@ -530,7 +530,7 @@ describe('적치 기록 화면', () => {
     await chipOf('PT-5', t.mode.TASK(t.source.PRODUCT));
     await chipOf('PT-6', t.mode.TASK_TEMPORARY(t.source.PURCHASE));
     await chipOf('PT-7', t.mode.TASK(t.source.MATERIAL_RETURN));
-    expect(t.mode.TASK(t.source.MATERIAL_RETURN)).toBe('지시 적치(반납)');
+    expect(t.mode.TASK(t.source.MATERIAL_RETURN)).toBe('요청 적치(반납)');
   });
 
   it('US3-2 · US3-3 입고 취소된 줄은 흐리게, 취소 요청 중 · 불량은 경고 바탕 — 시트에 그 칩이 보인다', async () => {

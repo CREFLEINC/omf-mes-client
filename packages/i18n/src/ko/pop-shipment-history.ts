@@ -1,12 +1,12 @@
 export const popShipmentHistory = {
   title: '출하 이력',
 
-  search: '출하 번호, 지시서 번호, 고객',
+  search: '출하 번호, 요청서 번호, 고객',
 
   list: {
     label: '출하 목록',
     shippedAt: '출하',
-    request: '지시서',
+    request: '요청서',
     empty: '조회된 출하가 없습니다.',
     emptySearch: '검색 결과가 없습니다.',
     emptySearchHint: '기간을 넓혀 다시 찾아보세요.',
@@ -23,7 +23,7 @@ export const popShipmentHistory = {
   detail: {
     awaiting: '출하를 선택하세요',
     shipmentNo: '출하 번호',
-    requestNo: '출하 지시서',
+    requestNo: '출하 요청서',
     salesOrderNo: 'S/O',
     shipTo: '납품처',
     shippedAt: '출하 일시',

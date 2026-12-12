@@ -83,13 +83,13 @@ export const productLotSplit = {
     LOT_ALREADY_RESERVED: {
       title: '분리할 수 없습니다. 다른 작업에 잡힌 LOT 입니다',
       body: (requestNo: string) =>
-        `출하 지시서 ${requestNo}에 피킹된 몫이 있습니다. 피킹을 빼거나 출하가 끝난 뒤에 다시 스캔하세요.`,
+        `출하 요청서 ${requestNo}에 피킹된 몫이 있습니다. 피킹을 빼거나 출하가 끝난 뒤에 다시 스캔하세요.`,
       bodyNoRequest:
         '예약이나 피킹이 걸린 몫이 있습니다. 그 작업을 풀거나 끝낸 뒤에 다시 스캔하세요.',
     },
     PUTAWAY_PENDING: {
       title: '적치를 먼저 끝내세요',
-      body: '적치 대기 자리에 있거나 이 자리에서 출발하는 적치 지시가 열려 있습니다. 적치를 끝낸 뒤 나누세요.',
+      body: '적치 대기 자리에 있거나 이 자리에서 출발하는 적치 요청이 열려 있습니다. 적치를 끝낸 뒤 나누세요.',
     },
     NOT_PRODUCT_WAREHOUSE: {
       title: '제품 창고 위치가 아닙니다',

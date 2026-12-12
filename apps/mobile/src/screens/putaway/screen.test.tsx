@@ -293,7 +293,7 @@ describe('적치 화면', () => {
 
     expect([...(fields?.querySelectorAll('dt') ?? [])].map((dt) => dt.textContent)).toEqual([
       '품목',
-      '지시 번호',
+      '요청 번호',
       '수량',
       '보관 위치',
     ]);
@@ -407,7 +407,7 @@ describe('적치 화면', () => {
     expect(
       await screen.findByText('사번을 확인할 수 없습니다. 연결을 확인해 주세요.'),
     ).toBeTruthy();
-    expect(screen.queryByText('적치 지시를 불러오는 중입니다')).toBeNull();
+    expect(screen.queryByText('적치 요청을 불러오는 중입니다')).toBeNull();
   });
 
   it('사번 조회가 거절되고 토큰도 무효면 연결 탓도 만료도 화면이 따로 말하지 않는다', async () => {
@@ -433,7 +433,7 @@ describe('적치 화면', () => {
     });
     expect(screen.queryByText(messages.httpError.deviceExpired)).toBeNull();
     expect(screen.queryByText('사번을 확인할 수 없습니다. 연결을 확인해 주세요.')).toBeNull();
-    expect(screen.queryByText('적치 지시를 불러오는 중입니다')).toBeNull();
+    expect(screen.queryByText('적치 요청을 불러오는 중입니다')).toBeNull();
   });
 
   it('지시를 선택하면 보관 위치를 코드로 보인다', async () => {
@@ -463,7 +463,7 @@ describe('적치 화면', () => {
     await readyToRecord(user);
 
     expect(screen.getByText(LOT_NO)).toBeTruthy();
-    expect(screen.getByText('지시 LOT 과 일치합니다')).toBeTruthy();
+    expect(screen.getByText('요청 LOT 과 일치합니다')).toBeTruthy();
     expect(screen.queryByLabelText(/LOT 라벨 스캔/)).toBeNull();
   });
 
@@ -475,7 +475,7 @@ describe('적치 화면', () => {
     await user.click(screen.getByRole('button', { name: 'LOT 재스캔' }));
 
     expect(await screen.findByLabelText(/LOT 라벨 스캔/)).toBeTruthy();
-    expect(screen.queryByText('지시 LOT 과 일치합니다')).toBeNull();
+    expect(screen.queryByText('요청 LOT 과 일치합니다')).toBeNull();
     expect(screen.getByRole('button', { name: '적치 완료' })).toBeDisabled();
   });
 
@@ -488,7 +488,7 @@ describe('적치 화면', () => {
     await screen.findByText('이 품목의 보관 위치입니다');
     await scanLot('RM-LOT-9999');
 
-    expect(await screen.findByText('이 지시의 LOT 이 아닙니다')).toBeTruthy();
+    expect(await screen.findByText('이 요청의 LOT 이 아닙니다')).toBeTruthy();
     expect(screen.getByText('RM-LOT-9999')).toBeTruthy();
     expect(screen.getByLabelText(/LOT 라벨 스캔/)).toBeTruthy();
     expect(screen.getByRole('button', { name: '적치 완료' })).toBeDisabled();
@@ -855,7 +855,7 @@ describe('적치 화면 — 창고 보충 지시(004)', () => {
     await readyToRecord(user);
     await user.click(screen.getByRole('button', { name: '적치 완료' }));
 
-    expect(await screen.findByText('옮길 재고가 없어 지시를 닫았습니다')).toBeTruthy();
+    expect(await screen.findByText('옮길 재고가 없어 요청을 닫았습니다')).toBeTruthy();
   });
 });
 
@@ -1124,7 +1124,7 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
 
     await scanListLot(LOT_NO);
 
-    expect(await screen.findByText('이 자재의 적치 지시가 2건 있습니다')).toBeTruthy();
+    expect(await screen.findByText('이 자재의 적치 요청이 2건 있습니다')).toBeTruthy();
     expect(screen.queryByText('PT-2026-0099')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: /PT-2026-0008/ }));
@@ -1145,9 +1145,9 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
     mount([lotRoute(), lotTasksRoute([first, second])], { tasks: [first, second, other] });
     await screen.findByText('PT-2026-0099');
     await scanListLot(LOT_NO);
-    await screen.findByText('이 자재의 적치 지시가 2건 있습니다');
+    await screen.findByText('이 자재의 적치 요청이 2건 있습니다');
 
-    await user.click(screen.getByRole('button', { name: '전체 지시 보기' }));
+    await user.click(screen.getByRole('button', { name: '전체 요청 보기' }));
 
     expect(await screen.findByText('PT-2026-0099')).toBeTruthy();
   });
@@ -1158,7 +1158,7 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
 
     await scanListLot(LOT_NO);
 
-    expect(await screen.findByText('이 자재의 적치 지시가 없습니다')).toBeTruthy();
+    expect(await screen.findByText('이 자재의 적치 요청이 없습니다')).toBeTruthy();
     expect(screen.getByRole('button', { name: /RM-1001/ })).toBeTruthy();
     expect(tone.played).toBeGreaterThan(0);
   });
@@ -1449,7 +1449,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     const title = await screen.findByRole('heading', { name: /^적치 대기 자재 목록/u });
     expect(within(title).getByText(messages.putaway.direct.count('4'))).toBeTruthy();
     expect(screen.queryByText(/적치 대기 LOT \d+건/u)).toBeNull();
-    expect(screen.queryByText(/적치 지시 \d+건/u)).toBeNull();
+    expect(screen.queryByText(/적치 요청 \d+건/u)).toBeNull();
 
     const table = screen.getByRole('table');
     expect(

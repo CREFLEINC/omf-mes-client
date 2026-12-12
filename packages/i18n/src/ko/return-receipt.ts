@@ -44,7 +44,7 @@ export const returnReceipt = {
     lotStatus: 'LOT 상태',
   },
   all: '전체',
-  keywordPlaceholder: '출하번호, 지시서 번호, 고객',
+  keywordPlaceholder: '출하번호, 요청서 번호, 고객',
   remarksPlaceholder: '고객이 말한 내용과 상태',
   codePlaceholder: '등록된 값 없음',
   codePending: '등록된 값이 없습니다',

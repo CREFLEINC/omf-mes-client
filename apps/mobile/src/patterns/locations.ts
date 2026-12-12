@@ -34,7 +34,7 @@ export const useLocations = (warehouseId: number | null): UseQueryResult<Locatio
     enabled: warehouseId !== null,
     queryFn: async () => {
       if (warehouseId === null) {
-        throw new Error('지시를 고르기 전에는 위치를 조회하지 않습니다.');
+        throw new Error('요청을 고르기 전에는 위치를 조회하지 않습니다.');
       }
 
       const data = await runRequest(() =>
@@ -81,7 +81,7 @@ export const useLocationByCode = (
     enabled: warehouseId !== null && code !== null,
     queryFn: async () => {
       if (warehouseId === null || code === null) {
-        throw new Error('지시를 고르고 스캔하기 전에는 위치를 조회하지 않습니다.');
+        throw new Error('요청을 고르고 스캔하기 전에는 위치를 조회하지 않습니다.');
       }
 
       const data = await runRequest(() =>

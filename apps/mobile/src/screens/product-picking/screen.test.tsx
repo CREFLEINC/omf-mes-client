@@ -243,7 +243,7 @@ describe('M-04-01 제품 피킹 — 지시서 목록', () => {
 
     expect(await screen.findByText('오프라인이라 피킹할 수 없습니다')).toBeTruthy();
     expect(screen.getByText('LOT 상태와 검사 판정을 확인할 수 없습니다')).toBeTruthy();
-    expect(screen.queryByText('오늘 출하 지시서')).toBeNull();
+    expect(screen.queryByText('오늘 출하 요청서')).toBeNull();
   });
 
   it('US1-1 카드가 지시서 하나고 라인을 「피킹 / 목표」로 줄여 보인다', async () => {
@@ -286,8 +286,8 @@ describe('M-04-01 제품 피킹 — 지시서 목록', () => {
   it('Q9 빈 목록이면 지시서가 없다고 말한다', async () => {
     mount([], { requests: [] });
 
-    expect(await screen.findByText('오늘 이 기기에서 피킹할 출하 지시서가 없습니다')).toBeTruthy();
-    expect(screen.getByText(/이 기기 공장 창고 라인이 없는 지시서는 보이지 않습니다/)).toBeTruthy();
+    expect(await screen.findByText('오늘 이 기기에서 피킹할 출하 요청서가 없습니다')).toBeTruthy();
+    expect(screen.getByText(/이 기기 공장 창고 라인이 없는 요청서는 보이지 않습니다/)).toBeTruthy();
   });
 });
 
@@ -506,7 +506,7 @@ describe('M-04-01 제품 피킹 — LOT 통째 피킹', () => {
 
     answer = 'LOT_ALREADY_PICKED';
     await scan(user, 'P2611-0003');
-    expect(await screen.findByText('이미 이 지시서에 피킹한 LOT 입니다')).toBeTruthy();
+    expect(await screen.findByText('이미 이 요청서에 피킹한 LOT 입니다')).toBeTruthy();
   });
 
   it('US3-1 · Q14 분리 확인 전 LOT 은 「분리 확인 전인 LOT 입니다」와 할 일을 보인다(피처 013)', async () => {
@@ -572,7 +572,7 @@ describe('M-04-01 제품 피킹 — LOT 통째 피킹', () => {
     await openRequest(user);
     await scan(user, 'P2611-0201');
 
-    expect(await screen.findByText('이 지시서에 이 품목 라인이 없습니다')).toBeTruthy();
+    expect(await screen.findByText('이 요청서에 이 품목 라인이 없습니다')).toBeTruthy();
     expect(seen).toHaveLength(0);
   });
 
@@ -1031,9 +1031,9 @@ describe('M-04-01 제품 피킹 — 지시서 코드 보기', () => {
       ],
     });
     await openRequest(user);
-    await user.click(screen.getByRole('button', { name: '지시서 코드 보기' }));
+    await user.click(screen.getByRole('button', { name: '요청서 코드 보기' }));
 
-    expect(await screen.findByRole('img', { name: '출하 지시서 SR-261118-001 QR' })).toBeTruthy();
+    expect(await screen.findByRole('img', { name: '출하 요청서 SR-261118-001 QR' })).toBeTruthy();
     expect(screen.getByText('SHPREQ:SR-261118-001')).toBeTruthy();
     expect(screen.getByText('POP 「출하 완료」 화면의 스캐너에 비춰 주세요')).toBeTruthy();
     expect(screen.getByText('아직 완료할 수 없습니다')).toBeTruthy();
@@ -1080,9 +1080,9 @@ describe('M-04-01 제품 피킹 — 지시서 코드 보기', () => {
       const user = userEvent.setup();
       mount([partnersDenied], { requests: [named()] });
       await openRequest(user);
-      await user.click(screen.getByRole('button', { name: '지시서 코드 보기' }));
+      await user.click(screen.getByRole('button', { name: '요청서 코드 보기' }));
 
-      await screen.findByRole('img', { name: '출하 지시서 SR-261118-001 QR' });
+      await screen.findByRole('img', { name: '출하 요청서 SR-261118-001 QR' });
       expect(screen.getByText('가나전자, 가나전자 2공장')).toBeTruthy();
     });
 
@@ -1106,9 +1106,9 @@ describe('M-04-01 제품 피킹 — 지시서 코드 보기', () => {
     const user = userEvent.setup();
     mount([], { requests: [request({ completionBlockers: [] })] });
     await openRequest(user);
-    await user.click(screen.getByRole('button', { name: '지시서 코드 보기' }));
+    await user.click(screen.getByRole('button', { name: '요청서 코드 보기' }));
 
-    await screen.findByRole('img', { name: '출하 지시서 SR-261118-001 QR' });
+    await screen.findByRole('img', { name: '출하 요청서 SR-261118-001 QR' });
     expect(screen.queryByText('아직 완료할 수 없습니다')).toBeNull();
   });
 });
@@ -1185,7 +1185,7 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
     expect(within(card).getByText('3. FG-A100 완제품창고 C (1공장) 피킹 0 / 목표 40')).toBeTruthy();
     expect(within(card).queryByText(/완제품창고 B/)).toBeNull();
     expect(within(card).getByText('다른 공장 창고 라인 1')).toBeTruthy();
-    expect(screen.queryByText(/라인이 있는 지시서만 보입니다/)).toBeNull();
+    expect(screen.queryByText(/라인이 있는 요청서만 보입니다/)).toBeNull();
   });
 
   it('US2-2·Q6 지시서 머리에 사업부, 줄마다 출고 창고, 다른 공장 창고 줄은 읽기만 한다', async () => {
@@ -1272,7 +1272,7 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
             jsonResponse(
               {
                 code: 'LOT_NOT_IN_LINE_WAREHOUSE',
-                message: '이 지시서의 출고 창고에 없는 LOT 입니다.',
+                message: '이 요청서의 출고 창고에 없는 LOT 입니다.',
                 conflictCause: 'user',
                 warehouses: [WH_B],
               },
@@ -1286,7 +1286,7 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
     await scan(user, 'P2611-0003');
 
     const banner = await screen.findByRole('alert', {
-      name: '이 지시서의 출고 창고에 없는 LOT 입니다',
+      name: '이 요청서의 출고 창고에 없는 LOT 입니다',
     });
     expect(within(banner).getByText('LOT 이 있는 창고: 완제품창고 B(2공장)')).toBeTruthy();
     expect(within(banner).getByText('피킹하지 않았습니다')).toBeTruthy();
@@ -1307,7 +1307,7 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
     await scan(user, 'P2611-0003');
 
     const banner = await screen.findByRole('alert', { name: '출고 창고를 쓸 수 없습니다' });
-    expect(within(banner).getByText(/지시서를 취소하고 다시 만들어야 합니다/)).toBeTruthy();
+    expect(within(banner).getByText(/요청서를 취소하고 다시 만들어야 합니다/)).toBeTruthy();
   });
 
   it('Edge-span·Q7 두 창고에 걸친 LOT 은 줄 창고 몫만 집고 「다른 창고에 n EA 남음」을 결과와 LOT 줄에 적는다', async () => {

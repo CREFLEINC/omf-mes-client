@@ -102,7 +102,7 @@ export const shopfloorReceipt = {
   },
   sent: {
     title: '입고를 기록했습니다',
-    putaway: (count: number) => `적치 지시 ${String(count)}건이 생겼습니다`,
+    putaway: (count: number) => `적치 요청 ${String(count)}건이 생겼습니다`,
   },
   held: {
     title: '입고를 전송 대기에 저장했습니다',

@@ -197,7 +197,7 @@ describe('임시 위치 적재 화면', () => {
   it('지시 없이 열면 어디서 오는지 알리고 아무것도 열지 않는다', async () => {
     mount(null);
 
-    expect(await screen.findByText('적치 지시를 가지고 와 주세요')).toBeTruthy();
+    expect(await screen.findByText('적치 요청을 가지고 와 주세요')).toBeTruthy();
     expect(screen.queryByLabelText('임시 위치 코드 스캔')).toBeNull();
   });
 
@@ -216,7 +216,7 @@ describe('임시 위치 적재 화면', () => {
 
     expect([...(fields?.querySelectorAll('dt') ?? [])].map((dt) => dt.textContent)).toEqual([
       '품목',
-      '지시 번호',
+      '요청 번호',
       '수량',
     ]);
   });
@@ -657,7 +657,7 @@ describe('임시 위치 적재 화면 — 같은 지시를 두 번 적지 않는
 
     mount({ task: task() }, [temporaryRoute(seen, true)]);
 
-    expect(await screen.findByText('이 지시의 임시 적치가 이미 전송 대기 중입니다')).toBeTruthy();
+    expect(await screen.findByText('이 요청의 임시 적치가 이미 전송 대기 중입니다')).toBeTruthy();
 
     await pickSpare();
     await user.type(screen.getByLabelText('비고'), '통로에 둠');

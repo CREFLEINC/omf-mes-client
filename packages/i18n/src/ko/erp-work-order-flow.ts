@@ -175,7 +175,7 @@ export const erpWorkOrderFlow = {
         'W/O 상태 변경: 배포',
         '생산 LOT 선발행',
         '출고 요청 발행',
-        '피킹 지시(투입 자재가 있을 때)',
+        '피킹 요청(투입 자재가 있을 때)',
         '공정검사(PQC) 의뢰(검사 공정일 때)',
       ],
       skipTitle: '처리하지 않는 조건',
@@ -510,7 +510,7 @@ export const erpWorkOrderFlow = {
         lotsPending: '품목 기본 LOT 크기 설정 후 확인',
         materials: '출고 요청',
         materialsValue: '발행',
-        picking: '피킹 지시',
+        picking: '피킹 요청',
         pickingValue: '투입 자재가 있을 때',
         pqc: '공정검사(PQC) 의뢰',
         pqcValue: '검사 공정일 때',
@@ -552,11 +552,11 @@ export const erpWorkOrderFlow = {
         materialsUndetermined:
           '출고 요청 대기, 자재 출고일은 배포 때 정합니다. 생산 창고별로 나눕니다. 장 수는 배포 결과에서 보입니다.',
         pickingLine:
-          '피킹 지시와 인계 작업 알림은 자재 출고일 00:00 에 나갑니다. 재고가 모자라면 배포는 되고 부족분이 출고 요청 현황에 보입니다.',
+          '피킹 요청과 인계 작업 알림은 자재 출고일 00:00 에 나갑니다. 재고가 모자라면 배포는 되고 부족분이 출고 요청 현황에 보입니다.',
         materialsNow: (date: string): string => `출고 요청 바로 출고 (자재 출고일 ${date} 지남)`,
-        pickingNow: '피킹 지시와 인계 작업 알림(바로)',
+        pickingNow: '피킹 요청과 인계 작업 알림(바로)',
         cells: {
-          picking: '피킹 지시와 인계 알림',
+          picking: '피킹 요청과 인계 알림',
           materialsAt: (dates: string): string => `자재 출고일 ${dates}`,
           materialsNow: '바로 출고',
           materialsUndetermined: '자재 출고일은 배포 때 정함',

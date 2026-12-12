@@ -2,23 +2,23 @@ export const popShipmentComplete = {
   title: '출하 완료',
 
   scan: {
-    label: '출하 지시서 조회',
-    manualLabel: '출하 지시서 번호',
-    search: '지시서 검색',
-    idleTitle: '출하 지시서 QR 을 스캔하세요',
-    idleHint: 'QR 이 없으면 「지시서 검색」으로 찾습니다.',
-    looking: '지시서를 여는 중입니다.',
+    label: '출하 요청서 조회',
+    manualLabel: '출하 요청서 번호',
+    search: '요청서 검색',
+    idleTitle: '출하 요청서 QR 을 스캔하세요',
+    idleHint: 'QR 이 없으면 「요청서 검색」으로 찾습니다.',
+    looking: '요청서를 여는 중입니다.',
     notCode: (value: string): string =>
-      `출하 지시서 코드가 아닙니다. 읽은 값: ${value}. LOT 라벨이 아니라 지시서 QR 을 스캔하세요.`,
-    notFound: (value: string): string => `찾을 수 없는 출하 지시서입니다. 읽은 값: ${value}`,
-    failed: '지시서를 열지 못했습니다. 연결을 확인한 뒤 다시 스캔하세요.',
+      `출하 요청서 코드가 아닙니다. 읽은 값: ${value}. LOT 라벨이 아니라 요청서 QR 을 스캔하세요.`,
+    notFound: (value: string): string => `찾을 수 없는 출하 요청서입니다. 읽은 값: ${value}`,
+    failed: '요청서를 열지 못했습니다. 연결을 확인한 뒤 다시 스캔하세요.',
     directNotFound: (value: string): string =>
-      `찾을 수 없는 출하 지시서입니다. 입력한 값: ${value}. 지시서 번호(SR-…)를 확인하세요.`,
-    previousStill: (requestNo: string): string => `아래 화면은 앞서 연 지시서 ${requestNo} 입니다.`,
+      `찾을 수 없는 출하 요청서입니다. 입력한 값: ${value}. 요청서 번호(SR-…)를 확인하세요.`,
+    previousStill: (requestNo: string): string => `아래 화면은 앞서 연 요청서 ${requestNo} 입니다.`,
   },
 
   head: {
-    request: '출하 지시서',
+    request: '출하 요청서',
     customer: '고객',
     shipTo: '납품처',
     salesOrder: '수주',
@@ -27,7 +27,7 @@ export const popShipmentComplete = {
     ready: '출하 가능',
     blocked: '출하 불가',
     named: (name: string, code: string): string => `${name} (${code})`,
-    band: '출하 지시서 정보',
+    band: '출하 요청서 정보',
     none: '-',
   },
 
@@ -58,22 +58,22 @@ export const popShipmentComplete = {
       hint: '담당자에게 문의하세요.',
     },
     line: (lineNo: number, itemCode: string, picked: string, target: string): string =>
-      `라인 ${String(lineNo)} ${itemCode}, 피킹량 ${picked} / 지시량 ${target}`,
+      `라인 ${String(lineNo)} ${itemCode}, 피킹량 ${picked} / 요청량 ${target}`,
     lineOnly: (lineNo: number): string => `라인 ${String(lineNo)}`,
   },
 
   lines: {
     heading: '출하 품목',
-    caption: '출하 품목별 지시량과 피킹량',
+    caption: '출하 품목별 요청량과 피킹량',
     columns: {
       lineNo: '라인',
       item: '품목',
-      target: '지시량',
+      target: '요청량',
       picked: '피킹량',
       over: '초과량',
       lotCount: 'LOT 수',
     },
-    matched: '지시량과 같음',
+    matched: '요청량과 같음',
   },
 
   warehouses: {
@@ -109,7 +109,7 @@ export const popShipmentComplete = {
   result: {
     title: '출하를 완료했습니다',
     shipmentNo: '출하번호',
-    request: '출하 지시서',
+    request: '출하 요청서',
     completedAt: '완료 시각',
     worker: '작업자',
     completedBy: '단말과 작업자',
@@ -123,21 +123,21 @@ export const popShipmentComplete = {
   },
 
   already: {
-    title: '이미 출하 완료된 지시서입니다',
+    title: '이미 출하 완료된 요청서입니다',
     heading: '완료된 출하',
     shipmentNo: '출하번호',
-    request: '출하 지시서',
+    request: '출하 요청서',
     completedAt: '완료',
   },
 
   search: {
-    title: '출하 지시서 검색',
+    title: '출하 요청서 검색',
     close: '닫기',
     queryLabel: '검색어',
-    queryHeading: '지시서 번호, 고객명, 품목명 또는 코드',
+    queryHeading: '요청서 번호, 고객명, 품목명 또는 코드',
     readyOnly: '출하 가능만 표시',
-    caption: '출하 지시서 목록',
-    select: (requestNo: string): string => `지시서 ${requestNo} 조회`,
+    caption: '출하 요청서 목록',
+    select: (requestNo: string): string => `요청서 ${requestNo} 조회`,
     ready: '출하 가능',
     blocked: '출하 불가',
     shipDate: '출하일',
@@ -147,7 +147,7 @@ export const popShipmentComplete = {
       more > 0 ? `${code} ${name} 외 ${String(more)}` : `${code} ${name}`,
     summary: '내용',
     summaryValue: (lineCount: number, lotCount: number, picked: string, target: string): string =>
-      `라인 ${String(lineCount)}, LOT ${String(lotCount)}, 피킹량 ${picked} / 지시량 ${target}`,
+      `라인 ${String(lineCount)}, LOT ${String(lotCount)}, 피킹량 ${picked} / 요청량 ${target}`,
     blockedWhy: '출하 불가 사유',
     noPickedLot: '피킹된 출하 LOT 없음',
     blockerCount: {
@@ -157,13 +157,13 @@ export const popShipmentComplete = {
       HELD: (count: number): string => `보류 LOT ${String(count)}`,
       SALES_ORDER_LINE_CANCELLED: (count: number): string => `수주 라인 취소 ${String(count)}`,
     },
-    loading: '지시서 목록을 불러오는 중입니다.',
-    empty: '조건에 맞는 출하 지시서가 없습니다.',
+    loading: '요청서 목록을 불러오는 중입니다.',
+    empty: '조건에 맞는 출하 요청서가 없습니다.',
     emptyHintFiltered: '검색어를 변경하거나 필터를 해제해 주세요.',
     emptyHint: '검색어를 변경해 주세요.',
-    failed: '지시서 목록을 불러오지 못했습니다. 연결을 확인한 뒤 다시 시도하세요.',
+    failed: '요청서 목록을 불러오지 못했습니다. 연결을 확인한 뒤 다시 시도하세요.',
     retry: '다시 시도',
-    pageNav: '지시서 목록 쪽 이동',
+    pageNav: '요청서 목록 쪽 이동',
   },
 
   bar: {
@@ -179,9 +179,9 @@ export const popShipmentComplete = {
     warehouseUnassigned: '창고 미지정',
     warehouse: (warehouse: string, plant: string): string => `${warehouse} (${plant})`,
     warehouseLines: (plant: string, lines: string): string => `${plant}, 라인 ${lines}`,
-    otherBusinessUnit: '다른 사업부의 출하 지시서입니다',
+    otherBusinessUnit: '다른 사업부의 출하 요청서입니다',
     otherBusinessUnitDetail:
-      '이 POP 사업부의 지시서가 아닙니다. 지시서 사업부의 POP 에서 완료하세요.',
+      '이 POP 사업부의 요청서가 아닙니다. 요청서 사업부의 POP 에서 완료하세요.',
     pickingShortLine: (
       lineNo: number,
       itemCode: string,
@@ -189,7 +189,7 @@ export const popShipmentComplete = {
       picked: string,
       target: string,
     ): string =>
-      `라인 ${String(lineNo)}(${warehouse}) ${itemCode}, 피킹량 ${picked} / 지시량 ${target}`,
+      `라인 ${String(lineNo)}(${warehouse}) ${itemCode}, 피킹량 ${picked} / 요청량 ${target}`,
     pickingShortHint:
       '그 창고 공장의 PDA 제품 피킹에서 그 창고의 출하 LOT을 확인해 주세요. 부분 완료는 없습니다.',
     goodsIssues: '창고별 출고 전표',
@@ -198,10 +198,10 @@ export const popShipmentComplete = {
   },
   failure: {
     alreadyNotDone:
-      '서버가 「이미 출하 완료」로 거절했지만 이 지시서는 아직 완료되지 않았습니다. 화면 위 [새로고침]을 누르고, 그래도 안 되면 담당자에게 알리세요.',
+      '서버가 「이미 출하 완료」로 거절했지만 이 요청서는 아직 완료되지 않았습니다. 화면 위 [새로고침]을 누르고, 그래도 안 되면 담당자에게 알리세요.',
     withMessage: (base: string, message: string): string => `${base} (서버: ${message})`,
     blocked: '출하 불가 사유가 새로 생겼습니다. 사유를 확인하세요.',
-    changed: '그사이 지시서가 바뀌었습니다. 화면 위 [새로고침]을 누른 뒤 완료하세요.',
+    changed: '그사이 요청서가 바뀌었습니다. 화면 위 [새로고침]을 누른 뒤 완료하세요.',
     network: '연결이 끊겨 완료하지 못했습니다. 연결을 확인한 뒤 다시 누르세요.',
     other: '출하를 완료하지 못했습니다. 화면 위 [새로고침]을 누른 뒤 다시 시도하세요.',
   },

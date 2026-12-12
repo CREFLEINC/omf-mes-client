@@ -47,8 +47,8 @@ export const putawayHistory = {
     DESIGNATED: '지정 위치',
     UNDESIGNATED: '미지정 위치',
     TEMPORARY: '임시 적치',
-    TASK: (source: string) => `지시 적치(${source})`,
-    TASK_TEMPORARY: (source: string) => `지시 임시 완료(${source})`,
+    TASK: (source: string) => `요청 적치(${source})`,
+    TASK_TEMPORARY: (source: string) => `요청 임시 완료(${source})`,
   },
   source: {
     PURCHASE: '구매',
