@@ -9,8 +9,8 @@ import {
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { BoardTable } from '../../patterns/board-table';
 import { FitLine } from '../../patterns/fit-line';
+import { ListTable } from '../../patterns/list-table';
 import { StageGroupChip } from './lot-row';
 import { isOrderOverdue } from './overdue';
 import { formatDate } from './period';
@@ -179,10 +179,9 @@ export const OrderTable = ({
   };
 
   return (
-    <BoardTable
+    <ListTable
       label={t.panes.orders}
-      className="po-board-orders"
-      widthKey="omf-mes:inbound-schedule:columns:orders:v3"
+      storageKey="omf-mes:inbound-schedule:columns:orders:v3"
       minWidth="45.5rem"
       columns={columns}
       rows={rows}

@@ -558,19 +558,19 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
     expect(await header()).toHaveAttribute('aria-sort', 'none');
     expect(lists.at(-1)?.searchParams.has('sort')).toBe(false);
 
-    await user.click(await sortButton(t.sort.issueCompletedDate.toDesc));
+    await user.click(await sortButton(t.columns.issueCompletedDate));
     await waitFor(() =>
       expect(lists.at(-1)?.searchParams.get('sort')).toBe('issueCompletedDate,desc'),
     );
     await waitFor(async () => expect(await header()).toHaveAttribute('aria-sort', 'descending'));
 
-    await user.click(await sortButton(t.sort.issueCompletedDate.toAsc));
+    await user.click(await sortButton(t.columns.issueCompletedDate));
     await waitFor(() =>
       expect(lists.at(-1)?.searchParams.get('sort')).toBe('issueCompletedDate,asc'),
     );
     await waitFor(async () => expect(await header()).toHaveAttribute('aria-sort', 'ascending'));
 
-    await user.click(await sortButton(t.sort.issueCompletedDate.toNone));
+    await user.click(await sortButton(t.columns.issueCompletedDate));
     await waitFor(() => expect(lists.at(-1)?.searchParams.has('sort')).toBe(false));
     await waitFor(async () => expect(await header()).toHaveAttribute('aria-sort', 'none'));
     expect(
@@ -586,16 +586,16 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
       (await listTable()).getByRole('columnheader', { name: new RegExp(name) });
     const sortButton = async (name: string) => (await listTable()).getByRole('button', { name });
 
-    await user.click(await sortButton(t.sort.issueWorkDate.toDesc));
+    await user.click(await sortButton(t.columns.issueWorkDate));
     await waitFor(() => expect(lists.at(-1)?.searchParams.get('sort')).toBe('issueWorkDate,desc'));
     await waitFor(async () =>
       expect(await header(t.columns.issueWorkDate)).toHaveAttribute('aria-sort', 'descending'),
     );
     expect(await header(t.columns.issueCompletedDate)).toHaveAttribute('aria-sort', 'none');
 
-    await user.click(await sortButton(t.sort.issueWorkDate.toAsc));
+    await user.click(await sortButton(t.columns.issueWorkDate));
     await waitFor(() => expect(lists.at(-1)?.searchParams.get('sort')).toBe('issueWorkDate,asc'));
-    await user.click(await sortButton(t.sort.issueWorkDate.toNone));
+    await user.click(await sortButton(t.columns.issueWorkDate));
     await waitFor(() => expect(lists.at(-1)?.searchParams.has('sort')).toBe(false));
   });
 
@@ -628,7 +628,7 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
       table.getByRole('columnheader', { name: new RegExp(t.columns.issueCompletedDate) }),
     ).toHaveAttribute('aria-sort', 'ascending');
 
-    (await listTable()).getByRole('button', { name: t.sort.issueCompletedDate.toNone }).focus();
+    (await listTable()).getByRole('button', { name: t.columns.issueCompletedDate }).focus();
     await user.keyboard('{Enter}');
     await waitFor(() => expect(lists.at(-1)?.searchParams.has('sort')).toBe(false));
     expect(lists.at(-1)?.searchParams.get('page')).toBe('1');

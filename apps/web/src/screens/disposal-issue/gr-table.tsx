@@ -2,7 +2,7 @@ import { Button, type Column, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { BoardTable } from '../../patterns/board-table';
+import { ListTable } from '../../patterns/list-table';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import { formatDateTime, type ReceiptView } from './types';
 
@@ -95,9 +95,9 @@ export const GrTable = ({
 
   return (
     <>
-      <BoardTable
+      <ListTable
         label={t.panes.list}
-        widthKey="omf-mes:disposal-issue:columns:receipts"
+        storageKey="omf-mes:disposal-issue:columns:receipts"
         minWidth={`${String(TABLE_MIN_WIDTH_PX)}px`}
         columns={columns}
         rows={rows}

@@ -5,18 +5,15 @@ import {
   type Column,
   EmptyState,
   SkeletonText,
-  Table,
   type SortState,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
 import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { locationOptionLabel } from '../../patterns/location-label';
+import { ROW_PICK_CLASS } from '../../patterns/row-pick';
 import { formatTransactionAt } from './as-of';
 import { inventoryTone, qualityTone } from './code-tone';
 import type { StockCodeNames } from './code-names';
@@ -390,11 +387,6 @@ export const BalanceTable = ({
     ...(isRowBlind === undefined ? {} : { isRowBlind }),
     ...(hasBlindRow === undefined ? {} : { hasBlindRow }),
   });
-  const ordered = useColumnOrder('omf-mes:stock-status:columns:balances:order', columns);
-  const resizable = useColumnWidths('omf-mes:stock-status:columns:balances', ordered, {
-    freeGrow: true,
-  });
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
   const groupAxis = groupAxisOf(view);
 
   if (isLoading) {
@@ -445,24 +437,19 @@ export const BalanceTable = ({
 
   return (
     <>
-      <div
-        ref={fit.ref}
-        className="wide-table stock-status-balance-table"
-        style={resizable.style}
-        {...rowPickHandlers}
-      >
-        <Table
-          density="compact"
-          columns={fit.columns}
-          rows={rows}
-          getRowId={toRowKey}
-          sort={hasQuery ? toSortState(sortKey) : null}
-          onSortChange={onSortChange}
-          groupBy={groupAxis === null ? undefined : groupKeyOf}
-          renderGroupHeader={groupAxis === null ? undefined : groupHeaderOf}
-          empty={emptySlot()}
-        />
-      </div>
+      <ListTable
+        label={t.panes.list}
+        storageKey="omf-mes:stock-status:columns:balances"
+        className="stock-status-balance-table"
+        freeGrow
+        columns={columns}
+        rows={rows}
+        getRowId={toRowKey}
+        sort={hasQuery ? toSortState(sortKey) : null}
+        onSortChange={onSortChange}
+        {...(groupAxis === null ? {} : { groupBy: groupKeyOf, renderGroupHeader: groupHeaderOf })}
+        empty={emptySlot()}
+      />
 
       {listReferencesFailed && (
         <div className="field-cell">

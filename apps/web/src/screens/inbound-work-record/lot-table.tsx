@@ -2,8 +2,8 @@ import { Chip, type Column, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { BoardTable } from '../../patterns/board-table';
 import { ListEmpty } from '../../patterns/list-empty';
+import { ListTable } from '../../patterns/list-table';
 import { OneLine } from '../../patterns/po-board';
 import type { WorkRecordLot } from './forward-contract';
 import { formatAt, formatQty, reasonOf, shortDate, type View } from './types';
@@ -130,10 +130,10 @@ export const LotTable = ({
   ];
 
   return (
-    <BoardTable
+    <ListTable
       label={tl.label}
       className="iwr-lot-board"
-      widthKey="omf-mes:inbound-work-record:columns:lots:v3"
+      storageKey="omf-mes:inbound-work-record:columns:lots:v3"
       minWidth="71rem"
       columns={columns}
       rows={[...rows]}

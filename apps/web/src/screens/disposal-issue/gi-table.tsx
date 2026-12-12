@@ -2,7 +2,7 @@ import { Button, type Column, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { BoardTable } from '../../patterns/board-table';
+import { ListTable } from '../../patterns/list-table';
 import { readSubmission } from './approval-progress';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import { formatDateTime, type IssueView } from './types';
@@ -108,9 +108,9 @@ export const GiTable = ({
 
   return (
     <>
-      <BoardTable
+      <ListTable
         label={t.panes.historyList}
-        widthKey="omf-mes:disposal-issue:columns:issues"
+        storageKey="omf-mes:disposal-issue:columns:issues"
         minWidth={`${String(HISTORY_TABLE_MIN_WIDTH_PX)}px`}
         columns={columns}
         rows={rows}

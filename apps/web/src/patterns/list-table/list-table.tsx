@@ -1,5 +1,5 @@
 import { type Column, type SortState, type SummaryCell, Table } from '@crefle/web-ui';
-import { type MouseEvent, type ReactNode, type Ref, useCallback } from 'react';
+import { type CSSProperties, type MouseEvent, type ReactNode, type Ref, useCallback } from 'react';
 
 import { useFitColumns } from '../column-fit';
 import { useColumnOrder } from '../column-grip-order';
@@ -35,8 +35,12 @@ export interface ListTableProps<T> {
   defaultSort?: SortState | null;
   onSortChange?: (next: SortState | null) => void;
   summaryRows?: SummaryCell[][];
+  groupBy?: (row: T) => string;
+  renderGroupHeader?: (groupKey: string, groupRows: readonly T[]) => ReactNode;
   empty?: ReactNode;
   scrollX?: boolean;
+  freeGrow?: boolean;
+  minWidth?: string;
   className?: string;
   busy?: boolean;
   boxRef?: Ref<HTMLDivElement>;
@@ -102,14 +106,18 @@ export const ListTable = <T,>({
   defaultSort,
   onSortChange,
   summaryRows,
+  groupBy,
+  renderGroupHeader,
   empty,
   scrollX = true,
+  freeGrow = false,
+  minWidth,
   className,
   busy,
   boxRef,
 }: ListTableProps<T>) => {
   const ordered = useColumnOrder(`${storageKey}:order`, withPick(columns, getRowId, pick));
-  const resized = useColumnWidths(storageKey, ordered);
+  const resized = useColumnWidths(storageKey, ordered, { freeGrow });
   const fit = useFitColumns(resized.columns, {
     scrollX,
     reserve: check === undefined ? 0 : CHECK_COLUMN_WIDTH,
@@ -124,22 +132,26 @@ export const ListTable = <T,>({
   );
 
   const onClick = (event: MouseEvent<HTMLDivElement>): void => {
-    if (pick === undefined) return;
     const target = event.target;
     if (!(target instanceof Element)) return;
     if (check !== undefined && target.closest('td')?.cellIndex === 0) return;
     rowPickHandlers.onClick(event);
   };
 
-  const boxClass = ['list-table', pick === undefined ? '' : 'is-pickable', className ?? '']
+  const boxClass = ['list-table', scrollX ? '' : 'fits-box', className ?? '']
     .filter((name) => name !== '')
     .join(' ');
+  const style = {
+    ...resized.style,
+    '--list-table-flex': `${String(fit.flexFloor)}px`,
+    ...(minWidth === undefined ? {} : { '--list-table-min': minWidth }),
+  } as CSSProperties;
 
   return (
     <div
       ref={setBox}
       className={boxClass}
-      style={resized.style}
+      style={style}
       aria-busy={busy === true ? true : undefined}
       onClick={onClick}
       onKeyDown={rowPickHandlers.onKeyDown}
@@ -154,6 +166,8 @@ export const ListTable = <T,>({
         {...(defaultSort === undefined ? {} : { defaultSort })}
         {...(onSortChange === undefined ? {} : { onSortChange })}
         {...(summaryRows === undefined ? {} : { summaryRows })}
+        {...(groupBy === undefined ? {} : { groupBy })}
+        {...(renderGroupHeader === undefined ? {} : { renderGroupHeader })}
         {...(empty === undefined ? {} : { empty })}
         {...(check === undefined
           ? {}

@@ -12,7 +12,14 @@
 .list-table table {
   table-layout: fixed;
   width: 100%;
-  min-width: var(--col-floor, 0px);
+  min-width: max(
+    var(--list-table-min, 0px) + var(--col-grow, 0px),
+    var(--col-fixed, 0px) + var(--list-table-flex, 0px)
+  );
+}
+
+.list-table.fits-box table {
+  min-width: 0;
 }
 
 .list-table thead th,
@@ -46,7 +53,7 @@
   margin-inline-start: auto;
 }
 
-.list-table.is-pickable tbody tr:has(.row-pick:not(:disabled)) {
+.list-table tbody tr:has(.row-pick:not(:disabled)) {
   cursor: pointer;
 }
 
@@ -57,4 +64,16 @@
 
 .list-table tbody tr:has(.row-pick[aria-current='true']) > td:first-child {
   box-shadow: inset 3px 0 0 var(--semantic-info);
+}
+
+.list-table .col-head {
+  position: relative;
+  gap: 0;
+}
+
+.list-table .col-grip {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  transform: translateY(-50%);
 }

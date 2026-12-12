@@ -1,4 +1,3 @@
-
 :root {
   --field-label-layer: calc(16px + var(--space-1));
 }
@@ -2292,7 +2291,10 @@ div.inspection-standard-cell-input > div {
 
 .lot-status-split.is-stacked
   > .lot-status-pane:has(> .page-nav)
-  > :is(.lot-status-list-table, .suspicious-material-hold-table):is(.lot-status-list-table, .suspicious-material-hold-table) {
+  > :is(.lot-status-list-table, .suspicious-material-hold-table):is(
+    .lot-status-list-table,
+    .suspicious-material-hold-table
+  ) {
   flex-basis: auto;
 }
 
@@ -10613,12 +10615,12 @@ dialog.routing-history-dialog {
     overflow: auto;
   }
 
-  .po-board-pane.po-board-scroll > .po-board-table {
+  .po-board-pane.po-board-scroll > :is(.po-board-table, .list-table) {
     flex: 0 0 auto;
     overflow: visible;
   }
 
-  .po-board-pane.po-board-scroll .po-board-table thead th {
+  .po-board-pane.po-board-scroll :is(.po-board-table, .list-table) thead th {
     top: calc(-1 * var(--app-pane-pad));
   }
 
@@ -11544,7 +11546,8 @@ dd > .bom-tree-code,
     display: flex;
   }
 
-  .po-board-split.is-stacked[data-left-collapsed] > .po-board-pane:first-child:has(> .po-board-list-head) {
+  .po-board-split.is-stacked[data-left-collapsed]
+    > .po-board-pane:first-child:has(> .po-board-list-head) {
     display: none;
   }
 
@@ -36401,8 +36404,8 @@ body:has(
   align-items: flex-end;
   justify-content: center;
   border-bottom: 1px solid var(--outline-variant);
-  background: linear-gradient(var(--outline-variant), var(--outline-variant)) 0 0 / 100% 1px
-      no-repeat,
+  background:
+    linear-gradient(var(--outline-variant), var(--outline-variant)) 0 0 / 100% 1px no-repeat,
     linear-gradient(var(--outline-variant), var(--outline-variant)) 0 50% / 100% 1px no-repeat;
 }
 
@@ -36729,7 +36732,7 @@ body:has(
   gap: var(--space-1);
 }
 
-.board-table .mlot-issue-defaults {
+.list-table .mlot-issue-defaults {
   flex-wrap: nowrap;
 }
 
@@ -40556,7 +40559,10 @@ body:has(
     height: 28px;
   }
 
-  .po-board-split:not(.is-stacked) > .po-board-gutter > .po-board-list-step > .po-board-list-step-place {
+  .po-board-split:not(.is-stacked)
+    > .po-board-gutter
+    > .po-board-list-step
+    > .po-board-list-step-place {
     flex-direction: column;
     gap: 2px;
     padding: 4px 0;
@@ -40580,7 +40586,10 @@ body:has(
   height: 28px;
 }
 
-.erp-wo-adjustable-grid.is-side > .po-board-gutter > .po-board-list-step > .po-board-list-step-place {
+.erp-wo-adjustable-grid.is-side
+  > .po-board-gutter
+  > .po-board-list-step
+  > .po-board-list-step-place {
   flex-direction: column;
   gap: 2px;
   padding: 4px 0;
@@ -42821,28 +42830,93 @@ dialog[class*='_dialog_']:not([class*='_right_'], [class*='_left_']):not(
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
-dialog[class*='_dialog_']:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash-detail-head)) [class*='_inputWrap_']:has(> input:required:invalid:not(:disabled)),
-dialog[class*='_dialog_']:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash-detail-head)) [class*='_areaWrap_']:has(> textarea:required:invalid:not(:disabled)),
-dialog[class*='_dialog_']:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash-detail-head)) [class*='_inputWrap_']:has(> input[aria-required='true'][value='']:not(:disabled, [readonly])),
-dialog[class*='_dialog_']:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash-detail-head)) [class*='_areaWrap_']:has(> textarea[aria-required='true']:placeholder-shown:not(:disabled, [readonly])),
-dialog[class*='_dialog_']:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash-detail-head))
+dialog[class*='_dialog_']:not(
+    .pop-ui *,
+    .dash-tab *,
+    .dash-tabs *,
+    .dash-eq-all-dialog,
+    :has(.dash-detail-head)
+  )
+  [class*='_inputWrap_']:has(> input:required:invalid:not(:disabled)),
+dialog[class*='_dialog_']:not(
+    .pop-ui *,
+    .dash-tab *,
+    .dash-tabs *,
+    .dash-eq-all-dialog,
+    :has(.dash-detail-head)
+  )
+  [class*='_areaWrap_']:has(> textarea:required:invalid:not(:disabled)),
+dialog[class*='_dialog_']:not(
+    .pop-ui *,
+    .dash-tab *,
+    .dash-tabs *,
+    .dash-eq-all-dialog,
+    :has(.dash-detail-head)
+  )
+  [class*='_inputWrap_']:has(> input[aria-required='true'][value='']:not(:disabled, [readonly])),
+dialog[class*='_dialog_']:not(
+    .pop-ui *,
+    .dash-tab *,
+    .dash-tabs *,
+    .dash-eq-all-dialog,
+    :has(.dash-detail-head)
+  )
+  [class*='_areaWrap_']:has(
+    > textarea[aria-required='true']:placeholder-shown:not(:disabled, [readonly])
+  ),
+dialog[class*='_dialog_']:not(
+    .pop-ui *,
+    .dash-tab *,
+    .dash-tabs *,
+    .dash-eq-all-dialog,
+    :has(.dash-detail-head)
+  )
   :is(.field-cell, [class*='_field_']):has(
     > :is(.field-label, [class*='_labelRow_']) :is(.required-mark, [class*='_requiredMark_'])
   )
-  [class*='_inputWrap_']:has(> input[value='']:not(:disabled, [readonly], [type='checkbox'], [type='radio'])),
-dialog[class*='_dialog_']:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash-detail-head))
+  [class*='_inputWrap_']:has(
+    > input[value='']:not(:disabled, [readonly], [type='checkbox'], [type='radio'])
+  ),
+dialog[class*='_dialog_']:not(
+    .pop-ui *,
+    .dash-tab *,
+    .dash-tabs *,
+    .dash-eq-all-dialog,
+    :has(.dash-detail-head)
+  )
   :is(.field-cell, [class*='_field_']):has(
     > :is(.field-label, [class*='_labelRow_']) :is(.required-mark, [class*='_requiredMark_'])
   )
   [class*='_areaWrap_']:has(> textarea:placeholder-shown:not(:disabled, [readonly])),
-dialog[class*='_dialog_']:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash-detail-head))
+dialog[class*='_dialog_']:not(
+    .pop-ui *,
+    .dash-tab *,
+    .dash-tabs *,
+    .dash-eq-all-dialog,
+    :has(.dash-detail-head)
+  )
   :is(.field-cell, [class*='_field_']):has(
     > :is(.field-label, [class*='_labelRow_']) :is(.required-mark, [class*='_requiredMark_'])
   )
   button[role='combobox']:not(:disabled):has(> [class*='_placeholder_']),
-dialog[class*='_dialog_']:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash-detail-head))
-  button[aria-haspopup='dialog'][aria-required='true']:not(:disabled):has(> [class*='_placeholder_']),
-dialog[class*='_dialog_']:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash-detail-head)) .time-picker-trigger[data-required][data-empty]:not([data-disabled]) {
+dialog[class*='_dialog_']:not(
+    .pop-ui *,
+    .dash-tab *,
+    .dash-tabs *,
+    .dash-eq-all-dialog,
+    :has(.dash-detail-head)
+  )
+  button[aria-haspopup='dialog'][aria-required='true']:not(:disabled):has(
+    > [class*='_placeholder_']
+  ),
+dialog[class*='_dialog_']:not(
+    .pop-ui *,
+    .dash-tab *,
+    .dash-tabs *,
+    .dash-eq-all-dialog,
+    :has(.dash-detail-head)
+  )
+  .time-picker-trigger[data-required][data-empty]:not([data-disabled]) {
   background: var(--semantic-error-container);
 }
 

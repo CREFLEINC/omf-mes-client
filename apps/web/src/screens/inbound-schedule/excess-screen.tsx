@@ -15,8 +15,8 @@ import { useEffect, useId, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { BoardFrame } from '../../patterns/board-frame';
-import { BoardTable } from '../../patterns/board-table';
 import { InfoCodeName, InfoFacts, InfoLines } from '../../patterns/info-facts';
+import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
 import { toApiError } from '../../patterns/request';
@@ -392,9 +392,9 @@ export const InboundExcessScreen = () => {
 
     return (
       <>
-        <BoardTable
+        <ListTable
           label={t.listTitle}
-          widthKey="omf-mes:inbound-excess:columns:excess:v2"
+          storageKey="omf-mes:inbound-excess:columns:excess:v2"
           minWidth="720px"
           columns={excessColumns}
           rows={rows}
@@ -433,9 +433,9 @@ export const InboundExcessScreen = () => {
     }
 
     return (
-      <BoardTable
+      <ListTable
         label={t.candidates.title}
-        widthKey="omf-mes:inbound-excess:columns:candidates:v4"
+        storageKey="omf-mes:inbound-excess:columns:candidates:v4"
         minWidth="600px"
         columns={candidateColumns}
         rows={candidateRows}

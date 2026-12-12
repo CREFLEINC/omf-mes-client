@@ -98,6 +98,7 @@ export const useFitColumns = <T,>(
 
   return {
     ref,
+    flexFloor: fixed.filter((px) => px === null).length * FLEX_MIN + reserve,
     columns: columns.map((column, index): Column<T> => {
       const px = fixed[index];
       return px === null || px === undefined ? column : { ...column, width: fitWidth(px) };

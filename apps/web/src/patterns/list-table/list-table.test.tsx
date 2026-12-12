@@ -149,7 +149,6 @@ describe('ListTable', () => {
 
     expect(container.querySelectorAll('thead .col-resizer')).toHaveLength(3);
     expect(container.querySelectorAll('thead [data-col-grip]')).toHaveLength(3);
-    expect(container.querySelector('.list-table')).not.toHaveClass('is-pickable');
   });
 
   it('저장된 열 순서와 열 폭을 storageKey 로 읽는다', () => {

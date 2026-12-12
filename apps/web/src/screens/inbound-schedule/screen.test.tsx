@@ -8,6 +8,7 @@ import { HUB_ACTIONS_ID } from '../../patterns/hub-actions';
 import { plantToday } from '../../patterns/plant-time';
 import { SessionProvider, type Session } from '../../patterns/session';
 import { pickDateRange } from '../../test/date-picker';
+import { headerText } from '../../test/header-text';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import {
   createStubFetch,
@@ -672,11 +673,7 @@ describe('InboundScheduleScreen — 두 표', () => {
 
     await screen.findByText('SAMPLE-PO-0001');
 
-    expect(
-      within(listTable())
-        .getAllByRole('columnheader')
-        .map((cell) => cell.textContent),
-    ).toEqual([
+    expect(within(listTable()).getAllByRole('columnheader').map(headerText)).toEqual([
       t.table.receiptStatus,
       t.table.expectedReceiptDate,
       t.table.supplierName,
