@@ -101,12 +101,12 @@ describe('ItemListPane — 목록', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  it('미사용 품목은 이름 옆에 「미사용」 라벨을 붙인다', () => {
+  it('미사용 품목은 이름 옆에 「Off」 라벨을 붙인다', () => {
     renderPane();
 
     expect(
       within(screen.getByText('합성 품목 C').closest('.usage-name') as HTMLElement).getByText(
-        '미사용',
+        'Off',
       ),
     ).toBeInTheDocument();
   });

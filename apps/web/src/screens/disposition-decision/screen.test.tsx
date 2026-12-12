@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { SessionProvider } from '../../patterns/session';
+import { SERVER_STATUS_WORDS } from '../../patterns/status-words';
 import { renderWithProviders } from '../../test/api-harness';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import { dispositionStub, requestedPaths, requestsSent } from './fixtures';
@@ -80,7 +81,7 @@ describe('DispositionDecisionScreen 조회', () => {
 
     const lots = await screen.findByRole('region', { name: t.panes.lots });
     expect(
-      await within(lots).findByText(t.values.qualityStatus.SCRAPPED ?? ''),
+      await within(lots).findByText(SERVER_STATUS_WORDS.LOT_STATUS.SCRAPPED),
     ).toBeInTheDocument();
   });
 

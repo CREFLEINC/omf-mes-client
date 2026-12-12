@@ -10,12 +10,12 @@ import { PageNav } from '../../patterns/page-nav';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { APPROVAL_TONE } from '../product-disposal-request/history-pane';
 import {
-  approvalLabelOf,
+  approvalWordOf,
   IssuePanel,
-  issueLabelOf,
+  issueWordOf,
   PickIssueEmpty,
 } from '../product-disposal-request/issue-panel';
-import { issueStateOf } from '../product-disposal-request/issue-state';
+import { ISSUE_STATUS_POSTED, issueStateOf } from '../product-disposal-request/issue-state';
 import { useUomLookup } from '../product-disposal-request/lookups';
 import {
   useApprovalStatuses,
@@ -148,7 +148,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
         );
         return (
           <Chip size="sm" status={APPROVAL_TONE[state]}>
-            {approvalLabelOf(state)}
+            {approvalWordOf(state)}
           </Chip>
         );
       },
@@ -158,7 +158,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
       header: t.tab.fields.issue,
       width: '96px',
       align: 'center',
-      render: issueLabelOf,
+      render: issueWordOf,
     },
     {
       key: 'issuedAt',

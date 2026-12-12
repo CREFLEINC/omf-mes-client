@@ -45,7 +45,12 @@ import { RejectedResubmitDialog } from './rejected-resubmit-dialog';
 import { BalanceFilterBar } from './balance-filter-bar';
 import { BalanceTable, balanceRowKey, locationLabelOf } from './balance-table';
 import { useStockCodeList, useStockCodeNames } from './code-names';
-import { countCellStatus, type CountCellStatus, type CountLineFilter } from './count-lines';
+import {
+  COUNT_CELL_WORDS,
+  countCellStatus,
+  type CountCellStatus,
+  type CountLineFilter,
+} from './count-lines';
 import { CountOpenDialog } from './count-open-dialog';
 import { CountHistoryDialog } from './count-history-dialog';
 import { DisposalPostAction } from './disposal-post-action';
@@ -156,11 +161,11 @@ const countCellText = (status: CountCellStatus): ReactNode => {
     case 'none':
       return tc.cell.none;
     case 'editing':
-      return countCellBadge('warning', tc.cell.editing);
+      return countCellBadge('warning', COUNT_CELL_WORDS.editing);
     case 'done':
-      return countCellBadge('success', tc.cell.done);
+      return countCellBadge('success', COUNT_CELL_WORDS.done);
     case 'uncounted':
-      return countCellBadge('idle', tc.cell.uncounted);
+      return countCellBadge('idle', COUNT_CELL_WORDS.uncounted);
     case 'partial':
       return countCellBadge('info', tc.cell.partial(status.counted, status.total));
   }

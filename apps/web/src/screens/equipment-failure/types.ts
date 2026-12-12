@@ -1,6 +1,7 @@
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { formatPlantDateTime } from '../../patterns/plant-time';
+import type { StatusWords } from '../../patterns/status-words';
 
 const t = messages.equipmentFailure;
 
@@ -42,6 +43,17 @@ export const statusLabel = (code: string): string => {
       return code;
   }
 };
+
+export const STATUS_WORDS = {
+  [RECEIVED_STATUS]: 'Received',
+  [HANDLING_STATUS]: 'Active',
+  [DONE_STATUS]: 'Done',
+} as const satisfies StatusWords;
+
+export const OCCURRENCE_WORDS = {
+  [STOPPED_STATE]: 'Stopped',
+  [ABNORMAL_STATE]: 'Abnormal',
+} as const satisfies StatusWords;
 
 export const occurrenceLabel = (code: string): string => {
   switch (code) {

@@ -6,12 +6,13 @@ import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabel, toLookupDisplayState } from '../../patterns/lookup-display';
 import { PageNav as ListPageNav, type PageNavMeta } from '../../patterns/page-nav';
+import { SERVER_STATUS_WORDS, type StatusWord, statusWord } from '../../patterns/status-words';
 import { codeValueLabel } from './disposition-codes';
 import { PAGE_SIZE_OPTIONS, type PageSizeOption } from './filters';
 import type { DispositionLookup } from './lookups';
 import type { PageView } from './pagination';
 import { SeverityBadge } from './severity-badge';
-import { dispositionProgressLabel, type NonconformanceRow } from './types';
+import type { NonconformanceRow } from './types';
 import { PaneEmptyIcon } from '../../patterns/pane-empty-icon';
 
 const ITEM_LABEL_SEPARATOR = ' · '; // ui-check-ignore: C-13 표시명 구분자(lookups.ts 「코드 · 이름」)
@@ -150,11 +151,12 @@ export const NonconformanceList = ({
       render: (row) => (
         <Chip size="sm" status={row.statusCode === 'DECIDED' ? 'success' : 'warning'}>
           {row.dispositionProgressCode === 'PARTIAL'
-            ? t.values.statusWithProgress(
+            ? ('Partial' satisfies StatusWord)
+            : statusWord(
+                SERVER_STATUS_WORDS.NONCONFORMANCE_STATUS,
+                row.statusCode,
                 codeValueLabel(status, row.statusCode),
-                dispositionProgressLabel(row.dispositionProgressCode),
-              )
-            : codeValueLabel(status, row.statusCode)}
+              )}
         </Chip>
       ),
     },

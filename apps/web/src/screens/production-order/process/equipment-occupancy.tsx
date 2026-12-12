@@ -15,8 +15,9 @@ import { useState } from 'react';
 import { CutHint } from '../../../patterns/cut-hint';
 import { formatPlantDateTime } from '../../../patterns/plant-time';
 import { ListEmpty } from '../../../patterns/list-empty';
-import { ListTable } from '../../../patterns/list-table';
+import { ListTable, useInListTable } from '../../../patterns/list-table';
 import { PageNav } from '../../../patterns/page-nav';
+import { SERVER_STATUS_WORDS, statusWord } from '../../../patterns/status-words';
 import { pageSizesWith } from '../../../patterns/page-nav/page-size-param';
 import {
   REFERENCE_PAGE_SIZE,
@@ -30,6 +31,7 @@ import { useUomReferenceLookup } from '../reference-lookups';
 import {
   allocationOverlap,
   allocationStatus,
+  allocationStatusWord,
   validAllocationWindow,
   type EquipmentAllocation,
 } from './equipment-occupancy-model';
@@ -146,7 +148,15 @@ export const EquipmentOccupancy = ({
       header: '상태',
       align: 'center',
       width: '95px',
-      render: (row) => <Chip size="sm">{codeNames.workOrderStatus(row.statusCode)}</Chip>,
+      render: (row) => (
+        <Chip size="sm">
+          {statusWord(
+            SERVER_STATUS_WORDS.WORK_ORDER_STATUS,
+            row.statusCode,
+            codeNames.workOrderStatus(row.statusCode),
+          )}
+        </Chip>
+      ),
     },
     {
       key: 'overlap',
@@ -241,6 +251,7 @@ export const EquipmentStatus = ({
   end: string;
 }) => {
   const query = useEquipmentOccupancy(id, selfId);
+  const statusText = useInListTable() ? allocationStatusWord : allocationStatus;
   return (
     <Chip
       size="sm"
@@ -259,7 +270,7 @@ export const EquipmentStatus = ({
         ? '조회 실패'
         : query.isFetching || !query.data
           ? '조회 중'
-          : allocationStatus(query.data, start, end)}
+          : statusText(query.data, start, end)}
     </Chip>
   );
 };

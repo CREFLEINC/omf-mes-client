@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/api-harness';
 import { headerText } from '../../test/header-text';
 import { queueItems } from './fixtures';
+import { OQC_STATUS_WORDS } from '../oqc-inspection/status-badge';
 import { QueueTable } from './queue-table';
 import type { ItemNameLookup, NameLookup } from './reference-lookup';
 import { toInspectionQueueRow } from './types';
@@ -198,10 +199,10 @@ describe('QueueTable', () => {
     const inProgress = openButton('IR-2026-0002').closest('tr');
 
     expect(
-      within(waiting as HTMLElement).getByText(messages.iqcInspection.status.requested),
+      within(waiting as HTMLElement).getByText(OQC_STATUS_WORDS.REQUESTED),
     ).toBeInTheDocument();
     expect(
-      within(inProgress as HTMLElement).getByText(messages.iqcInspection.status.inProgress),
+      within(inProgress as HTMLElement).getByText(OQC_STATUS_WORDS.IN_PROGRESS),
     ).toBeInTheDocument();
   });
 

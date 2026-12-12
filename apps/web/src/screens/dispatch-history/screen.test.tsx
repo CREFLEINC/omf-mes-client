@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import { DELIVERY_WORDS } from './delivery-table';
+import { RESULT_WORDS } from './dispatch-table';
 import { defaultPeriod, toPeriodQuery, validatePeriod } from './period';
 import { DispatchHistoryScreen } from './screen';
 import type { Delivery as ZaloDelivery, Dispatch as NotificationDispatch } from './types';
@@ -158,7 +160,7 @@ describe('DispatchHistoryScreen', () => {
     const row = (await dispatchPane().findByText('WO-20261021-001')).closest('tr') as HTMLElement;
     expect(within(row).getByText('생산 마감')).toBeInTheDocument();
     expect(within(row).getByText('생산1팀')).toBeInTheDocument();
-    expect(within(row).getByText(t.results.NOTIFIED)).toBeInTheDocument();
+    expect(within(row).getByText(RESULT_WORDS.NOTIFIED)).toBeInTheDocument();
     expect(within(row).getByText('3')).toBeInTheDocument();
     expect(within(row).getByText(t.zaloSummary(2, 1, 0, 0, 0))).toBeInTheDocument();
   });
@@ -182,10 +184,10 @@ describe('DispatchHistoryScreen', () => {
     });
 
     expect(
-      await dispatchPane().findByText(t.skipped(t.skipReasons.EVENT_DISABLED)),
+      await dispatchPane().findByText(`${RESULT_WORDS.SKIPPED}: ${t.skipReasons.EVENT_DISABLED}`),
     ).toBeInTheDocument();
     expect(
-      dispatchPane().getByText(t.skipped(t.skipReasons.DEPARTMENT_UNRESOLVED)),
+      dispatchPane().getByText(`${RESULT_WORDS.SKIPPED}: ${t.skipReasons.DEPARTMENT_UNRESOLVED}`),
     ).toBeInTheDocument();
   });
 
@@ -280,7 +282,7 @@ describe('DispatchHistoryScreen', () => {
     expect(deliveryParams.get('from')).toMatch(/^2026-10-15T00:00:00[+-]\d{2}:\d{2}$/);
     expect(deliveryParams.get('to')).toMatch(/^2026-10-22T00:00:00[+-]\d{2}:\d{2}$/);
     const sending = (await deliveryPane().findByText('수신자 2')).closest('tr') as HTMLElement;
-    expect(within(sending).getByText(t.deliveryStatus.PENDING)).toBeInTheDocument();
+    expect(within(sending).getByText(DELIVERY_WORDS.PENDING)).toBeInTheDocument();
     expect(deliveryPane().getByText('-108 전화번호 오류')).toBeInTheDocument();
     expect(deliveryPane().getAllByText('091*****78')).toHaveLength(3);
   });

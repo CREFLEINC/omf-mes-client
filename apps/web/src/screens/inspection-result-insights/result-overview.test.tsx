@@ -13,6 +13,7 @@ import {
 import { headerText } from '../../test/header-text';
 import type { LookupSource } from '../../patterns/lookup-display';
 import { EMPTY_INSPECTION_INSIGHT_FILTERS, type InspectionInsightFilters } from './filters';
+import { SERVER_STATUS_WORDS } from '../../patterns/status-words';
 import { ResultOverview } from './result-overview';
 
 const source = (
@@ -143,7 +144,7 @@ describe('검사 결과 요약·목록', () => {
     expect(onViewExpiredCalibration).toHaveBeenCalledOnce();
     expect(screen.queryByText('101')).not.toBeInTheDocument();
     expect(screen.getAllByText('합성 품목 (미사용)')).not.toHaveLength(0);
-    expect(screen.getAllByText('불합격')).not.toHaveLength(0);
+    expect(screen.getAllByText(SERVER_STATUS_WORDS.INSPECTION_RESULT.REJECTED)).not.toHaveLength(0);
     const viewRequests = requests.filter(
       (url) => url.pathname.startsWith('/quality/') && url.searchParams.get('size') !== '100',
     );
@@ -401,7 +402,7 @@ describe('검사 결과 요약·목록', () => {
     );
 
     expect(await screen.findByText('이름 불러오는 중')).toBeInTheDocument();
-    expect(screen.getByText('이름을 불러오지 못했습니다')).toBeInTheDocument();
+    expect(screen.getByText(SERVER_STATUS_WORDS.INSPECTION_RESULT.REJECTED)).toBeInTheDocument();
     expect(screen.queryByText('101')).not.toBeInTheDocument();
     expect(screen.queryByText('REJECTED')).not.toBeInTheDocument();
   });

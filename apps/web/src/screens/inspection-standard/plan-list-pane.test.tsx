@@ -6,7 +6,8 @@ import { headerText } from '../../test/header-text';
 import { DEFAULT_PLAN_FILTERS } from './code-options';
 import { toPageView } from './pagination';
 import { inspectionPlanFixtures } from './fixtures';
-import { PlanListPane } from './plan-list-pane';
+import { PLAN_ACTIVE_WORDS, PlanListPane } from './plan-list-pane';
+import { VERSION_STATUS_WORDS } from './plan-version-status';
 import type { PlanFilters } from './types';
 
 const renderPane = (overrides: Partial<Parameters<typeof PlanListPane>[0]> = {}) => {
@@ -45,6 +46,19 @@ describe('PlanListPane — 목록 표시', () => {
 
     const headers = screen.getAllByRole('columnheader').map(headerText);
     expect(headers).toEqual(['검사 유형', '품목코드', '품목명', '상태', '사용 유무']);
+  });
+
+  it('표 안의 상태 · 사용 유무는 코드에 맞는 영어 낱말로 낸다', () => {
+    renderPane({
+      versionStatusOf: (inspectionPlanId) =>
+        inspectionPlanId === inspectionPlanFixtures[0]?.inspectionPlanId ? 'CONFIRMED' : 'DRAFT',
+    });
+
+    const table = screen.getByRole('table');
+    expect(within(table).getByText(VERSION_STATUS_WORDS.confirmed)).toBeInTheDocument();
+    expect(within(table).getAllByText(VERSION_STATUS_WORDS.draft).length).toBeGreaterThan(0);
+    expect(within(table).getAllByText(PLAN_ACTIVE_WORDS.active).length).toBeGreaterThan(0);
+    expect(within(table).getByText(PLAN_ACTIVE_WORDS.inactive)).toBeInTheDocument();
   });
 
   it('고른 기준의 행에 선택 표식이 붙는다', () => {

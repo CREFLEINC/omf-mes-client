@@ -3,8 +3,9 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
-import { ListTable } from '../../patterns/list-table';
+import { ListTable, useInListTable } from '../../patterns/list-table';
 import { PageNav, type PageNavMeta, type PageSize } from '../../patterns/page-nav';
+import type { StatusWord } from '../../patterns/status-words';
 
 import {
   policyStatus,
@@ -24,11 +25,21 @@ const STATUS_CHIP: Record<PolicyStatus, 'success' | 'warning' | 'idle'> = {
   ended: 'idle',
 };
 
-export const PolicyStatusChip = ({ status }: { status: PolicyStatus }) => (
-  <Chip variant="status" status={STATUS_CHIP[status]}>
-    {t.board.status[status]}
-  </Chip>
-);
+export const POLICY_STATUS_WORDS: Record<PolicyStatus, StatusWord> = {
+  active: 'Live',
+  planned: 'Planned',
+  ended: 'Closed',
+};
+
+export const PolicyStatusChip = ({ status }: { status: PolicyStatus }) => {
+  const inTable = useInListTable();
+
+  return (
+    <Chip variant="status" status={STATUS_CHIP[status]}>
+      {inTable ? POLICY_STATUS_WORDS[status] : t.board.status[status]}
+    </Chip>
+  );
+};
 
 export interface PolicyListPaneProps {
   rows: OperationPolicy[];

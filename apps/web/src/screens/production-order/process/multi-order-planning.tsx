@@ -17,6 +17,7 @@ import { WorkOrderOverview, receiptWarehouseLabel } from './work-order-overview'
 import { PlanCreationTools } from './plan-creation-tools';
 import { CutHint } from '../../../patterns/cut-hint';
 import { ListTable } from '../../../patterns/list-table';
+import type { StatusWord } from '../../../patterns/status-words';
 import { PaneListHead } from '../../../patterns/po-board';
 import {
   AdjustableLayout,
@@ -201,7 +202,8 @@ const ErpWorkOrderList = ({
             header: '기준 확인',
             align: 'center' as const,
             width: '120px',
-            render: (entry: Controller) => (entry.ready ? '완료' : '필요'),
+            render: (entry: Controller) =>
+              entry.ready ? ('Done' satisfies StatusWord) : ('Y' satisfies StatusWord),
           },
         ]
       : []),

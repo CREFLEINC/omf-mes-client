@@ -23,6 +23,7 @@ import { useFitToViewport } from '../../patterns/po-board';
 import { PAGE_SIZES, PageNav, type PageSize } from '../../patterns/page-nav';
 import { Select } from '../../patterns/select';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
+import { SERVER_STATUS_WORDS, type StatusWord, statusWord } from '../../patterns/status-words';
 import { ErpFilterActions } from '../erp-item/erp-data-parts';
 import {
   type SelectOption,
@@ -38,17 +39,20 @@ const t = messages.erpEmployee;
 const orEmpty = (value: string | number | null | undefined): string =>
   value === null || value === undefined || value === '' ? t.values.empty : String(value);
 
-const activeLabel = (isActive: boolean): string => (isActive ? t.values.active : t.values.inactive);
-
 const CutText = ({ text }: { text: string }) => (
   <CutHint className="cut-hint-text" text={text}>
     {text}
   </CutHint>
 );
 
+const ACTIVE_WORDS: Record<'active' | 'inactive', StatusWord> = {
+  active: 'Active',
+  inactive: 'Left',
+};
+
 const ActiveChip = ({ isActive }: { isActive: boolean }) => (
   <Chip variant="status" size="sm" status={isActive ? 'success' : 'idle'}>
-    {activeLabel(isActive)}
+    {ACTIVE_WORDS[isActive ? 'active' : 'inactive']}
   </Chip>
 );
 
@@ -236,7 +240,14 @@ export const ErpEmployeeScreen = () => {
       width: '72px',
       render: (row) => orEmpty(row.departmentId),
     },
-    { key: 'statusCode', header: t.table.statusCode, align: 'center', width: '96px' },
+    {
+      key: 'statusCode',
+      header: t.table.statusCode,
+      align: 'center',
+      width: '96px',
+      render: (row) =>
+        statusWord(SERVER_STATUS_WORDS.APP_USER_STATUS, row.statusCode, row.statusCode),
+    },
     {
       key: 'isActive',
       header: t.table.isActive,

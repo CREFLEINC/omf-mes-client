@@ -11,6 +11,7 @@ import { FitLine } from '../../patterns/fit-line';
 import { ListTable } from '../../patterns/list-table';
 import { formatPlantShortDateTime } from '../../patterns/plant-time';
 import { splitCodeName } from '../../patterns/split-code-name';
+import { SERVER_STATUS_WORDS, statusWord } from '../../patterns/status-words';
 
 import type { PeriodInput } from './period';
 import type { WorkOrderRow } from './row-view';
@@ -206,15 +207,21 @@ export const WorkOrderTable = ({
       width: compact ? '136px' : '88px',
       align: 'center',
       sortable: sortable('statusCode'),
-      render: (row) =>
-        compact ? (
+      render: (row) => {
+        const label = statusWord(
+          SERVER_STATUS_WORDS.WORK_ORDER_STATUS,
+          row.statusCode,
+          statusLabel(row.statusCode),
+        );
+        return compact ? (
           <span className="work-order-progress-status-chips">
-            <StatusChip label={statusLabel(row.statusCode)} statusCode={row.statusCode} />
+            <StatusChip label={label} statusCode={row.statusCode} />
             {row.delay === 'delayed' && <DelayChip delay="delayed" />}
           </span>
         ) : (
-          <StatusChip label={statusLabel(row.statusCode)} statusCode={row.statusCode} />
-        ),
+          <StatusChip label={label} statusCode={row.statusCode} />
+        );
+      },
     },
     {
       key: 'plannedEndAt',

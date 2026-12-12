@@ -260,7 +260,7 @@ describe('WarehouseLocationScreen — 창고 목록 조회', () => {
 
     const row = (await screen.findByRole('button', { name: external.warehouseCode })).closest('tr');
     expect(row).not.toBeNull();
-    expect(within(row!).getByText('외부 창고')).toBeInTheDocument();
+    expect(within(row!).getByText('External')).toBeInTheDocument();
   });
 
   it('조건을 적용하면 요청 URL에 q·warehouseTypeCode·includeInactive가 실린다', async () => {

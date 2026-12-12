@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  dueAxisLabel,
+  dueAxisWord,
   formatCount,
   formatRatio,
   isOverLimit,
@@ -87,17 +87,17 @@ describe('isOverLimit · toProgressValue', () => {
   });
 });
 
-describe('dueAxisLabel', () => {
+describe('dueAxisWord', () => {
   it('도래하지 않았으면 그렇게 말한다', () => {
-    expect(dueAxisLabel(view({ pmDue: false, pmDueAxisCode: null }))).toBe('도래하지 않음');
+    expect(dueAxisWord(view({ pmDue: false, pmDueAxisCode: null }))).toBe('Not Due');
   });
 
   it('서버가 밝힌 축을 그대로 옮긴다', () => {
-    expect(dueAxisLabel(view({ pmDueAxisCode: 'SHOT' }))).toBe('타발수 도달');
-    expect(dueAxisLabel(view({ pmDueAxisCode: 'DATE' }))).toBe('날짜 도달');
+    expect(dueAxisWord(view({ pmDueAxisCode: 'SHOT' }))).toBe('Shots');
+    expect(dueAxisWord(view({ pmDueAxisCode: 'DATE' }))).toBe('Date');
   });
 
   it('도래했는데 축이 오지 않으면 지어내지 않는다', () => {
-    expect(dueAxisLabel(view({ pmDueAxisCode: null }))).toBe('—');
+    expect(dueAxisWord(view({ pmDueAxisCode: null }))).toBe('—');
   });
 });

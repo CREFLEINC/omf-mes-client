@@ -4,8 +4,9 @@ import type { ReactNode } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
+import { statusWord } from '../../patterns/status-words';
 import { directionName, documentNoOf, interfaceName, messageTitleOf } from './message-labels';
-import { formatDateTime, toStatusView } from './message-status';
+import { formatDateTime, MESSAGE_STATUS_WORDS, toStatusView } from './message-status';
 import type { IntegrationMessageRow } from './types';
 
 const t = messages.integrationSync;
@@ -86,7 +87,7 @@ export const MessageTable = ({
 
         return (
           <Chip variant="status" size="sm" status={view.tone}>
-            {view.label}
+            {statusWord(MESSAGE_STATUS_WORDS, row.statusCode, view.label)}
           </Chip>
         );
       },

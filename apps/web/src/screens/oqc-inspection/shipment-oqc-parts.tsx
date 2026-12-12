@@ -2,8 +2,10 @@ import { Chip } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
+import { useInListTable } from '../../patterns/list-table';
 import { formatQty } from '../../patterns/package-qty';
 import { formatPlantDateTime } from '../../patterns/plant-time';
+import type { StatusWord } from '../../patterns/status-words';
 import {
   lotJudgmentStatus,
   overviewStatus,
@@ -32,17 +34,35 @@ export const overviewText = (overview: LotOverview): string => {
   }
 };
 
+const OVERVIEW_WORDS: Record<Exclude<LotOverview['kind'], 'none'>, StatusWord> = {
+  skipped: 'Skip',
+  rejected: 'Fail',
+  held: 'Hold',
+  notInspected: 'No QC',
+  allAccepted: 'Pass',
+};
+
+const overviewWord = (overview: LotOverview): string => {
+  if (overview.kind === 'none') return s.overview.none;
+  const word = OVERVIEW_WORDS[overview.kind];
+  return 'count' in overview ? `${word} ${String(overview.count)}` : word;
+};
+
 export const OverviewChip = ({
   overview,
   size = 'sm',
 }: {
   overview: LotOverview;
   size?: 'sm' | 'md';
-}) => (
-  <Chip variant="status" size={size} status={overviewStatus(overview)}>
-    {overviewText(overview)}
-  </Chip>
-);
+}) => {
+  const inTable = useInListTable();
+
+  return (
+    <Chip variant="status" size={size} status={overviewStatus(overview)}>
+      {inTable ? overviewWord(overview) : overviewText(overview)}
+    </Chip>
+  );
+};
 
 export const LotJudgmentChip = ({
   code,

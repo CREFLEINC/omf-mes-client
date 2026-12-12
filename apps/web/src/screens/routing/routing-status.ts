@@ -1,5 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 
+import type { StatusWord } from '../../patterns/status-words';
+
 export type RoutingScreenStatus = 'draft' | 'confirmed' | 'obsolete';
 
 export type RoutingStatusTone = 'success' | 'info' | 'idle';
@@ -11,6 +13,15 @@ export interface RoutingStatusView {
   isEditable: boolean;
   isRecognized: boolean;
 }
+
+export const ROUTING_STATUS_WORDS: Record<RoutingScreenStatus, StatusWord> = {
+  draft: 'Draft',
+  confirmed: 'Final',
+  obsolete: 'Scrap',
+};
+
+export const routingStatusWord = (view: RoutingStatusView): string =>
+  view.isRecognized ? ROUTING_STATUS_WORDS[view.status] : view.label;
 
 const CONFIRMED_CODES: readonly string[] = ['CONFIRMED', '확정'];
 const OBSOLETE_CODES: readonly string[] = ['OBSOLETE', '폐기'];

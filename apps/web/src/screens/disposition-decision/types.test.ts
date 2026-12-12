@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   decisionUomIdOf,
-  dispositionProgressLabel,
   formatDate,
   formatDateTime,
   formatQty,
@@ -131,16 +130,6 @@ describe('toNonconformanceRow', () => {
     const row = toNonconformanceRow(nonconformance({ affectedQtyTotal: 45, lots: [lot()] }));
 
     expect(row.affectedQtyText).toBe('45');
-  });
-});
-
-describe('dispositionProgressLabel', () => {
-  it('세 값을 우리말로 옮긴다', () => {
-    const t = messages.dispositionDecision.values.dispositionProgress;
-
-    expect(dispositionProgressLabel('NOT_STARTED')).toBe(t.NOT_STARTED);
-    expect(dispositionProgressLabel('PARTIAL')).toBe(t.PARTIAL);
-    expect(dispositionProgressLabel('COMPLETED')).toBe(t.COMPLETED);
   });
 });
 

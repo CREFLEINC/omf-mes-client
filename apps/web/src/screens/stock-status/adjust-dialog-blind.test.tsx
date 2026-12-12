@@ -5,9 +5,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { countLineResponse } from '../stocktaking/fixtures';
 import { AdjustDialog } from './adjust-dialog';
+import { BLIND_WORD } from './balance-table';
 import { balance } from './fixtures';
 
-const BLIND = messages.stocktaking.inStatus.blindBadge;
+const BLIND = BLIND_WORD;
 const COUNT_ID = 9001;
 
 const listBody = (items: unknown[]) => ({

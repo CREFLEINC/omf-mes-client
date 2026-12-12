@@ -33,6 +33,7 @@ import {
   usePaneSplit,
 } from '../../patterns/po-board';
 import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
+import { type StatusWord, type StatusWords, statusWord } from '../../patterns/status-words';
 import {
   EMPTY_FILTERS,
   LIST_PAGE_SIZES,
@@ -101,6 +102,8 @@ import './layout.css';
 const t = messages.terminalProcessMap;
 const EMPTY_ROWS: TerminalView[] = [];
 const EMPTY_GRID: GridDraft = [];
+
+const REGISTRATION_WORDS = { REGISTERED: 'Y', UNREGISTERED: 'N' } as const satisfies StatusWords;
 
 type FormMode = 'closed' | 'create' | 'edit';
 
@@ -362,7 +365,7 @@ export const TerminalProcessMapScreen = () => {
             : 'idle'
       }
     >
-      {registrationText(terminal)}
+      {statusWord(REGISTRATION_WORDS, terminal.registrationStatusCode, 'Open' satisfies StatusWord)}
     </Chip>
   );
 

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { SessionProvider } from '../../patterns/session';
+import { SERVER_STATUS_WORDS } from '../../patterns/status-words';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import {
   closedPlant,
@@ -174,15 +175,11 @@ describe('W-05-13 툴 마스터 — 목록', () => {
   it('예방보전을 네 모양으로 갈라 그린다 — 대상 아님·도래·도래 전·판정 없음', async () => {
     renderScreen();
 
-    expect(within(await rowOf('TL-01')).getByText(t.pm.notRequired)).toBeInTheDocument();
-    expect(
-      within(await rowOf('TL-02')).getByText(t.pm.dueByAxis(t.pm.axis.shot)),
-    ).toBeInTheDocument();
-    expect(
-      within(await rowOf('TL-03')).getByText(t.pm.dueByAxis(t.pm.axis.date)),
-    ).toBeInTheDocument();
-    expect(within(await rowOf('TL-04')).getByText(t.pm.beforeDue)).toBeInTheDocument();
-    expect(within(await rowOf('TL-05')).getByText(t.pm.unknown)).toBeInTheDocument();
+    expect(within(await rowOf('TL-01')).getByText('N/A')).toBeInTheDocument();
+    expect(within(await rowOf('TL-02')).getByText('Shots')).toBeInTheDocument();
+    expect(within(await rowOf('TL-03')).getByText('Date')).toBeInTheDocument();
+    expect(within(await rowOf('TL-04')).getByText('Not Due')).toBeInTheDocument();
+    expect(within(await rowOf('TL-05')).getByText('None')).toBeInTheDocument();
   });
 
   it('「판정 없음」과 「도래 전」은 다른 말이다', () => {
@@ -208,9 +205,7 @@ describe('W-05-13 툴 마스터 — 목록', () => {
         ),
     });
 
-    expect(
-      within(await rowOf('TL-11')).getByText(t.pm.dueByAxis(t.pm.axis.shot)),
-    ).toBeInTheDocument();
+    expect(within(await rowOf('TL-11')).getByText('Shots')).toBeInTheDocument();
   });
 
   it('사용 가능 타수를 세 자리마다 끊어 보인다', async () => {
@@ -272,8 +267,12 @@ describe('W-05-13 툴 마스터 — 목록', () => {
   it('운용상태 코드를 이름으로 푼다', async () => {
     renderScreen();
 
-    expect(within(await rowOf('TL-01')).getByText('사용중')).toBeInTheDocument();
-    expect(within(await rowOf('TL-06')).getByText('폐기')).toBeInTheDocument();
+    expect(
+      within(await rowOf('TL-01')).getByText(SERVER_STATUS_WORDS.EQUIPMENT_STATUS.IN_SERVICE),
+    ).toBeInTheDocument();
+    expect(
+      within(await rowOf('TL-06')).getByText(SERVER_STATUS_WORDS.EQUIPMENT_STATUS.DISPOSED),
+    ).toBeInTheDocument();
   });
 
   it('코드 그룹을 이름으로 부른다 — 정수 식별자를 싣지 않는다', async () => {
@@ -404,9 +403,9 @@ describe('W-05-13 툴 마스터 — 목록', () => {
     renderScreen();
 
     expect(within(await rowOf('TL-06')).getByText('TL-06 툴')).toBeInTheDocument();
-    expect(within(await rowOf('TL-06')).getByText('미사용')).toBeInTheDocument();
+    expect(within(await rowOf('TL-06')).getByText('Off')).toBeInTheDocument();
     expect(within(await rowOf('TL-01')).getByText('TL-01 툴')).toBeInTheDocument();
-    expect(within(await rowOf('TL-01')).queryByText('미사용')).not.toBeInTheDocument();
+    expect(within(await rowOf('TL-01')).queryByText('Off')).not.toBeInTheDocument();
   });
 
   it('공장을 받아 올 때 문 닫은 것까지 함께 받는다', async () => {

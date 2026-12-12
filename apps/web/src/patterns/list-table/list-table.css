@@ -108,3 +108,34 @@
 .list-table thead th[aria-sort='descending'] > button > svg {
   transform: translateY(-50%) rotate(180deg);
 }
+
+.list-table thead th,
+.list-table tbody td {
+  font-size: 13px;
+}
+
+.list-table tbody td {
+  box-sizing: border-box;
+  height: 24px;
+  padding-block: 0;
+  line-height: 23px;
+}
+
+.list-table tbody td [class*='_chip_'] {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.list-table tbody td label:has(input[type='checkbox']) {
+  display: inline-flex;
+  align-items: center;
+  height: 23px;
+  min-height: 0;
+  vertical-align: top;
+}

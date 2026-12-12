@@ -3,9 +3,11 @@ import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { SERVER_STATUS_WORDS } from '../../patterns/status-words';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { waitingRequest } from './fixtures';
-import { QueueTable } from './queue-table';
+import { OQC_STATUS_WORDS } from '../oqc-inspection/status-badge';
+import { INBOUND_STATUS_WORDS, QueueTable } from './queue-table';
 import type { ItemNameLookup, NameLookup } from './reference-lookup';
 import { toInspectionQueueRow } from './types';
 
@@ -83,7 +85,7 @@ describe('W-01-01 대기열 입하 LOT 행', () => {
       expect(lotCountCell).toHaveTextContent(`${ti.lotCount(3)} · 3,000 EA`);
     });
 
-    expect(within(table).getByText(ti.status.REQUESTED)).toBeInTheDocument();
+    expect(within(table).getByText(INBOUND_STATUS_WORDS.REQUESTED)).toBeInTheDocument();
     expect(document.querySelector('.iqc-inbound-queue-hint')).toBeNull();
     expect(document.querySelector('.iqc-inbound-queue-counts')).toBeNull();
   });
@@ -118,20 +120,20 @@ describe('W-01-01 대기열 입하 LOT 행', () => {
       }),
     ]);
 
-    const judgment = messages.partsIqcInspection.judgment;
+    const judgment = SERVER_STATUS_WORDS.INSPECTION_RESULT;
 
     const confirmed = within(rowOf('IR-T-1'));
-    expect(confirmed.getByText(judgment.ACCEPTED ?? '')).toBeInTheDocument();
-    expect(confirmed.getByText(ti.status.CONFIRMED)).toBeInTheDocument();
+    expect(confirmed.getByText(judgment.ACCEPTED)).toBeInTheDocument();
+    expect(confirmed.getByText(INBOUND_STATUS_WORDS.CONFIRMED)).toBeInTheDocument();
 
     const previewed = within(rowOf('IR-T-2'));
     expect(previewed.getByText('—')).toBeInTheDocument();
-    expect(previewed.queryByText(judgment.REJECTED ?? '')).toBeNull();
-    expect(previewed.getByText(ti.status.IN_PROGRESS)).toBeInTheDocument();
+    expect(previewed.queryByText(judgment.REJECTED)).toBeNull();
+    expect(previewed.getByText(INBOUND_STATUS_WORDS.IN_PROGRESS)).toBeInTheDocument();
 
     const empty = within(rowOf('IR-T-3'));
     expect(empty.getByText('—')).toBeInTheDocument();
-    expect(empty.getByText(ti.status.REQUESTED)).toBeInTheDocument();
+    expect(empty.getByText(INBOUND_STATUS_WORDS.REQUESTED)).toBeInTheDocument();
   });
 
   it('US3-1 이전 데이터(대상 LOT) 줄이 섞여 있으면 LOT 번호 칸 없이 새 칸은 「—」다', () => {
@@ -140,7 +142,7 @@ describe('W-01-01 대기열 입하 LOT 행', () => {
     const legacy = within(rowOf('IR-2026-0001'));
     expect(legacy.queryByTitle('SAMPLE-LOT|Q|0042')).not.toBeInTheDocument();
     expect(legacy.getAllByText('—')).toHaveLength(2);
-    expect(legacy.getByText(messages.oqcInspection.status.requested)).toBeInTheDocument();
+    expect(legacy.getByText(OQC_STATUS_WORDS.REQUESTED)).toBeInTheDocument();
   });
 
   it('이전 데이터 줄만 있으면 지금 대기열 그대로다 — 새 칸이 서지 않는다', () => {

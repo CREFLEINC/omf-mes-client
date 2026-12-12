@@ -10,14 +10,21 @@ import { InfoFacts, InfoTable } from '../../patterns/info-facts';
 import { ListTable } from '../../patterns/list-table';
 import { masterName } from '../../patterns/master-name';
 import { formatPlantDateTime } from '../../patterns/plant-time';
+import type { StatusWord } from '../../patterns/status-words';
 
 const t = messages.inspectionSheet;
 const d = t.detail;
 
 const when = (iso: string | null): string =>
   iso === null ? d.none : (formatPlantDateTime(iso) ?? d.none);
+export const STEP_WORDS: Record<'notRecorded' | 'signRequired' | 'signNotRequired', StatusWord> = {
+  notRecorded: 'Wait',
+  signRequired: 'Y',
+  signNotRequired: 'N',
+};
+
 const judgmentOf = (step: InspectionSheetStep): string => {
-  if (step.result === null) return d.notRecorded;
+  if (step.result === null) return STEP_WORDS.notRecorded;
   const { firstJudgmentCode: first, finalJudgmentCode: last } = step.result;
   return first === last ? first : `${first} → ${last}`;
 };
@@ -174,7 +181,7 @@ export const SheetDetail = ({
       width: '120px',
       render: (step) => (
         <Chip variant="status" size="sm" status={step.signRequired ? 'warning' : 'idle'}>
-          {step.signRequired ? d.signRequiredYes : d.signRequiredNo}
+          {STEP_WORDS[step.signRequired ? 'signRequired' : 'signNotRequired']}
         </Chip>
       ),
     },

@@ -5,6 +5,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
+import { SERVER_STATUS_WORDS, type StatusWords } from '../../patterns/status-words';
 import type { SelectOption } from './types';
 import { useAllPartners, type AllPartners } from '../../patterns/all-partners';
 
@@ -132,6 +133,13 @@ export const useCodeLookup = (codeGroupCode: string, enabled = true): CodeLookup
     },
   };
 };
+
+export const REGISTRATION_STATUS_WORDS = {
+  ...SERVER_STATUS_WORDS.LOGISTICS_DOCUMENT_STATUS,
+  OPEN: 'Active',
+  CLOSED: 'Done',
+  CANCELLED: 'Canceled',
+} as const satisfies StatusWords;
 
 export const useStatusLookup = (): CodeLookup => {
   const lookup = useCodeLookup('LOGISTICS_DOCUMENT_STATUS');

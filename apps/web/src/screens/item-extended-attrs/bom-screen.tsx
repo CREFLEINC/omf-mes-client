@@ -28,6 +28,7 @@ import {
 } from '../../patterns/master-data-plant';
 import { OneLine } from '../../patterns/po-board';
 import { Select } from '../../patterns/select';
+import type { StatusWord } from '../../patterns/status-words';
 import {
   bomName,
   componentRowName,
@@ -418,8 +419,8 @@ const BomTreeTable = ({ bom, plantId, uoms, onEdit }: BomTreeTableProps) => {
         row.component === null
           ? t.values.empty
           : row.component.isMandatory
-            ? tb.values.yes
-            : tb.values.no,
+            ? ('Y' satisfies StatusWord)
+            : ('N' satisfies StatusWord),
     },
     {
       key: 'process',

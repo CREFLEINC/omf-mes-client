@@ -2,6 +2,7 @@ import type { ChipStatus } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
+import type { StatusWord } from '../../patterns/status-words';
 import type {
   Allocation,
   Candidate,
@@ -47,6 +48,25 @@ export const blockersText = (blockers: readonly FinalizeBlocker[] | undefined): 
   blockers === undefined || blockers.length === 0
     ? null
     : blockers.map(blockerText).join(t.list.separator);
+
+const BLOCKER_WORDS: Partial<Record<FinalizeBlocker['code'], StatusWord>> = {
+  IQC_IN_PROGRESS: 'Active',
+  DISPOSITION_IN_PROGRESS: 'Active',
+  RECEIPT_CANCEL_PENDING: 'Cxl Req',
+};
+
+const blockerWord = (blocker: FinalizeBlocker): string => {
+  const word = BLOCKER_WORDS[blocker.code];
+  return word === undefined ? blockerText(blocker) : `${word} ${String(blocker.lotNos.length)}`;
+};
+
+export const reasonWord = (lot: Pick<WorkRecordLot, 'statusCode' | 'finalizeBlockers'>): string => {
+  if (lot.statusCode === 'RECEIVING') return t.list.receiving;
+  const blockers = lot.finalizeBlockers;
+  return blockers === undefined || blockers.length === 0
+    ? t.list.blockedUnknown
+    : blockers.map(blockerWord).join(t.list.separator);
+};
 
 export const reasonOf = (
   lot: Pick<WorkRecordLot, 'statusCode' | 'finalizeBlockers'>,

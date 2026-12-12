@@ -17,6 +17,7 @@ import { displayUom } from '../../patterns/uom-display';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { Select } from '../../patterns/select';
+import type { StatusWord } from '../../patterns/status-words';
 
 import { BOOLEAN_DATA_TYPE } from './code-options';
 import { NUMERIC_DATA_TYPE } from './item-validation';
@@ -150,7 +151,7 @@ const DerivedField = ({
 };
 
 const judgmentLabel = (draft: ItemDraft): string =>
-  draft.automaticJudgment ? t.fields.automaticJudgment : t.values.none;
+  draft.automaticJudgment ? ('Auto' satisfies StatusWord) : t.values.none;
 
 export const ItemPane = ({
   drafts,

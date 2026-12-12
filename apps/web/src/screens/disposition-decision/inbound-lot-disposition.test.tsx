@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { SessionProvider } from '../../patterns/session';
+import { SERVER_STATUS_WORDS } from '../../patterns/status-words';
 import { jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import { dispositionStub, lotFixture, requestsSent, saveAndConfirm } from './fixtures';
@@ -92,7 +93,13 @@ describe('W-03-10 입하 LOT 단위 처분', () => {
     const lots = screen.getByRole('region', { name: t.panes.lots });
     expect(within(lots).queryByText(/처분 결과는/)).toBeNull();
     expect(
-      within(lots).getByText(t.inboundLot.resultChip(2, '불합격', '합성 외관 결함')),
+      within(lots).getByText(
+        t.inboundLot.resultChip(
+          2,
+          SERVER_STATUS_WORDS.INSPECTION_RESULT.REJECTED,
+          '합성 외관 결함',
+        ),
+      ),
     ).toBeInTheDocument();
     expect(
       within(lots).getByText(t.inboundLot.unmatched(t.inboundLot.resultChip(3, '합격', null))),

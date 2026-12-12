@@ -145,7 +145,7 @@ describe('UserListPane 표', () => {
 
     expect(
       within(screen.getByText('합성 사용자 C').closest('.usage-name') as HTMLElement).getByText(
-        '미사용',
+        'Off',
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('합성 사용자 A')).toBeInTheDocument();
@@ -156,7 +156,7 @@ describe('UserListPane 표', () => {
 
     const name = screen.getByText('합성 사용자 C');
     expect(name).toHaveClass('usage-name-text');
-    expect(within(name).queryByText('미사용')).not.toBeInTheDocument();
+    expect(within(name).queryByText('Off')).not.toBeInTheDocument();
     expect(name.parentElement).toHaveClass('usage-name');
   });
 });

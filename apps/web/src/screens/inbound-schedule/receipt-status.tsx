@@ -1,6 +1,7 @@
 import { Chip } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
+import type { StatusWord } from '../../patterns/status-words';
 import type { ReceiptStatusCode } from './types';
 
 const t = messages.inboundSchedule;
@@ -14,8 +15,15 @@ const RECEIPT_TONE: Record<ReceiptStatusCode, Tone> = {
   CANCELLED: 'error',
 };
 
-const receiptLabel = (code: string): string =>
-  code in t.receiptStatus ? t.receiptStatus[code as ReceiptStatusCode] : code;
+export const RECEIPT_STATUS_WORDS: Record<ReceiptStatusCode, StatusWord> = {
+  NOT_STARTED: 'Open',
+  PARTIAL: 'Partial',
+  COMPLETED: 'Done',
+  CANCELLED: 'Canceled',
+};
+
+const receiptWord = (code: string): string =>
+  code in RECEIPT_STATUS_WORDS ? RECEIPT_STATUS_WORDS[code as ReceiptStatusCode] : code;
 
 const receiptTone = (code: string): Tone =>
   code in RECEIPT_TONE ? RECEIPT_TONE[code as ReceiptStatusCode] : 'idle';
@@ -32,11 +40,11 @@ export const ReceiptStatusCell = ({
   ) : (
     <span className="po-board-status">
       <Chip variant="status" status={receiptTone(code)} size="sm">
-        {receiptLabel(code)}
+        {receiptWord(code)}
       </Chip>
       {overdue && (
         <Chip variant="status" status="warning" size="sm">
-          {t.values.overdue}
+          {'Late' satisfies StatusWord}
         </Chip>
       )}
     </span>
@@ -55,11 +63,11 @@ export const OrderStateCell = ({
 
   return overdue ? (
     <Chip variant="status" status="warning" size="sm">
-      {t.values.overdue}
+      {'Late' satisfies StatusWord}
     </Chip>
   ) : (
     <Chip variant="status" status="success" size="sm">
-      {t.values.onTrack}
+      {'OK' satisfies StatusWord}
     </Chip>
   );
 };

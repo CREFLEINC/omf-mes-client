@@ -37,8 +37,8 @@ describe('자동 보충 켜고 끄기 (사용자 결정 2026-12-10)', () => {
 
   it('목록 「자동 보충」 열에 창고마다 켜짐 · 꺼짐', async () => {
     setup(ROUTE);
-    expect((await listRow(A)).getByText(tz.on)).toBeInTheDocument();
-    expect((await listRow(B)).getByText(tz.off)).toBeInTheDocument();
+    expect((await listRow(A)).getByText('On')).toBeInTheDocument();
+    expect((await listRow(B)).getByText('Off')).toBeInTheDocument();
   });
 
   it('오늘 시각이 지난 창고를 켜면 두 가지 중 고른다 — 처음은 「지금 한 번 실행하고 내일부터」', async () => {

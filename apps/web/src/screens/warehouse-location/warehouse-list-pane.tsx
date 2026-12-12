@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { type LookupSource, lookupDisplayLabel } from '../../patterns/lookup-display';
+import type { StatusWord } from '../../patterns/status-words';
 import { UsageChip } from '../../patterns/usage-chip';
 import { codeLabel, defaultWarehouseFilters } from './code-options';
 import type { LookupEntry, Warehouse, WarehouseFilters } from './types';
@@ -79,7 +80,7 @@ export const WarehouseListPane = ({
       render: (row) =>
         row.isExternal ? (
           <Chip size="sm" status="idle">
-            {t.fields.isExternal}
+            {'External' satisfies StatusWord}
           </Chip>
         ) : (
           <UsageChip isActive={row.isActive} />

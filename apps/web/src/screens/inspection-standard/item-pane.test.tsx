@@ -93,7 +93,7 @@ describe('ItemPane — 표', () => {
     renderPane();
 
     expect(screen.getAllByText('필수').length).toBeGreaterThan(0);
-    expect(screen.getByText('자동판정')).toBeInTheDocument();
+    expect(screen.getByText('Auto')).toBeInTheDocument();
     expect(screen.getByText('없음')).toBeInTheDocument();
   });
 

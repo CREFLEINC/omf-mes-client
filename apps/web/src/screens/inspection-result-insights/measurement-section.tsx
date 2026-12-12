@@ -7,15 +7,22 @@ import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabelWithInactive, type LookupSource } from '../../patterns/lookup-display';
 import { PageNav } from '../../patterns/page-nav';
 import { formatPlantDateTime } from '../../patterns/plant-time';
+import { SERVER_STATUS_WORDS, type StatusWord, statusWord } from '../../patterns/status-words';
 import { useInspectionMeasurements, type InspectionMeasurement } from './queries';
 
 const t = messages.inspectionResultInsights.measurement;
 
+export const MEASURED_WORDS: Record<'yes' | 'no' | 'unmeasured', StatusWord> = {
+  yes: 'Y',
+  no: 'N',
+  unmeasured: 'None',
+};
+
 const measuredValue = (row: InspectionMeasurement): string => {
   if (row.numericValue !== undefined) return String(row.numericValue);
   if (row.textValue !== undefined) return row.textValue;
-  if (row.booleanValue !== undefined) return row.booleanValue ? t.booleanTrue : t.booleanFalse;
-  return t.unmeasured;
+  if (row.booleanValue !== undefined) return MEASURED_WORDS[row.booleanValue ? 'yes' : 'no'];
+  return MEASURED_WORDS.unmeasured;
 };
 
 interface MeasurementSectionProps {
@@ -76,7 +83,11 @@ export const MeasurementSection = ({
                 : 'warning'
           }
         >
-          {lookupDisplayLabelWithInactive(judgmentSource, row.judgmentCode)}
+          {statusWord(
+            SERVER_STATUS_WORDS.INSPECTION_RESULT,
+            row.judgmentCode,
+            lookupDisplayLabelWithInactive(judgmentSource, row.judgmentCode),
+          )}
         </Chip>
       ),
     },

@@ -355,8 +355,8 @@ describe('ErpBomScreen', () => {
     expect(rows[2]).toHaveTextContent('SYN-CHILD-2');
     const mandatoryOf = (row: HTMLElement | undefined) =>
       Array.from(row?.querySelectorAll('td') ?? []).at(-1)?.textContent;
-    expect(mandatoryOf(rows[1])).toBe(t.values.mandatory);
-    expect(mandatoryOf(rows[2])).toBe(t.values.optional);
+    expect(mandatoryOf(rows[1])).toBe('Y');
+    expect(mandatoryOf(rows[2])).toBe('N');
     expect(tree().getByRole('button', { name: 'SYN-PARENT · 합성 모품목 접기' })).toHaveAttribute(
       'aria-expanded',
       'true',

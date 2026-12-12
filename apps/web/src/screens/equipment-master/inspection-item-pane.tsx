@@ -9,6 +9,7 @@ import {
 import { messages } from '@omf-mes/i18n';
 import { useState, type ReactNode } from 'react';
 
+import type { StatusWord } from '../../patterns/status-words';
 import { UsageChip } from '../../patterns/usage-chip';
 import type { CodeOption } from './code-options';
 import { SelectField } from './select-field';
@@ -18,6 +19,11 @@ import { ListTable } from '../../patterns/list-table';
 import { PAGE_SIZES, PageNav, type PageNavMeta } from '../../patterns/page-nav';
 
 const t = messages.equipmentMaster.inspectionItem;
+
+export const REQUIRED_FLAG_WORDS: Record<'required' | 'optional', StatusWord> = {
+  required: 'Y',
+  optional: 'N',
+};
 
 export interface InspectionItemPaneProps {
   items: EquipmentInspectionItem[];
@@ -104,7 +110,7 @@ export const useInspectionItemPane = ({
       header: t.fields.requiredFlag,
       align: 'center',
       width: '84px',
-      render: (row) => (row.requiredFlag ? t.values.requiredYes : t.values.requiredNo),
+      render: (row) => REQUIRED_FLAG_WORDS[row.requiredFlag ? 'required' : 'optional'],
     },
     {
       key: 'sequenceNo',

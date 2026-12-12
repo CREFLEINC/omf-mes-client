@@ -14,6 +14,12 @@ import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { locationOptionLabel } from '../../patterns/location-label';
 import { ROW_PICK_CLASS } from '../../patterns/row-pick';
+import {
+  SERVER_STATUS_WORDS,
+  type StatusWord,
+  type StatusWords,
+  statusWord,
+} from '../../patterns/status-words';
 import { formatTransactionAt } from './as-of';
 import { inventoryTone, qualityTone } from './code-tone';
 import type { StockCodeNames } from './code-names';
@@ -60,18 +66,23 @@ export const balanceRowKey = (row: BalanceView): string =>
 
 const orEmptyMark = (value: string | null): ReactNode => value ?? t.values.empty;
 
+export const BLIND_WORD: StatusWord = 'Blind';
+
 const codeChip = (
   code: string | null,
   nameOf?: (code: string) => string,
   toneOf?: (code: string) => ChipStatus,
-): ReactNode =>
-  code === null || code === '' ? (
-    t.values.empty
-  ) : (
+  words?: StatusWords,
+): ReactNode => {
+  if (code === null || code === '') return t.values.empty;
+  const label = nameOf === undefined ? code : nameOf(code);
+
+  return (
     <Chip variant="status" size="sm" status={toneOf?.(code)}>
-      {nameOf === undefined ? code : nameOf(code)}
+      {words === undefined ? label : statusWord(words, code, label)}
     </Chip>
   );
+};
 
 const itemLabelOf = (row: BalanceView): string =>
   row.itemCode === null
@@ -281,14 +292,26 @@ export const buildBalanceColumns = ({
       header: t.table.qualityStatus,
       width: WIDTH.code,
       align: 'center',
-      render: (row) => codeChip(row.qualityStatusCode, codeNames?.quality, qualityTone),
+      render: (row) =>
+        codeChip(
+          row.qualityStatusCode,
+          codeNames?.quality,
+          qualityTone,
+          SERVER_STATUS_WORDS.LOT_STATUS,
+        ),
     },
     {
       key: 'inventoryStatusCode',
       header: t.table.inventoryStatus,
       width: WIDTH.code,
       align: 'center',
-      render: (row) => codeChip(row.inventoryStatusCode, codeNames?.inventory, inventoryTone),
+      render: (row) =>
+        codeChip(
+          row.inventoryStatusCode,
+          codeNames?.inventory,
+          inventoryTone,
+          SERVER_STATUS_WORDS.INVENTORY_STATUS,
+        ),
     },
     {
       key: 'ownership',
@@ -324,7 +347,7 @@ export const buildBalanceColumns = ({
                 render: (row: BalanceView, index: number) =>
                   isRowBlind(row) ? (
                     <Chip variant="status" size="sm" status="idle">
-                      {messages.stocktaking.inStatus.blindBadge}
+                      {BLIND_WORD}
                     </Chip>
                   ) : (
                     column.render?.(row, index)

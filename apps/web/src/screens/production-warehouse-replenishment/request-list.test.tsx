@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { setupScreen } from './test-fixtures';
+import { ORIGIN_WORDS, STATUS_WORDS } from './types';
 
 const t = messages.productionWarehouseReplenishment;
 const tp = t.progress;
@@ -23,22 +24,22 @@ describe('W-02-12 생산 창고 보충 — 창고 보충 요청 목록', () => {
     const { gets } = setupScreen();
 
     const auto = await rowOf('SYN-MIR-01');
-    expect(auto.getByText(t.origin.AUTO)).toBeInTheDocument();
-    expect(auto.getByText(t.status.RELEASED)).toBeInTheDocument();
+    expect(auto.getByText(ORIGIN_WORDS.AUTO)).toBeInTheDocument();
+    expect(auto.getByText(STATUS_WORDS.RELEASED)).toBeInTheDocument();
     expect(auto.getAllByText(t.common.none).length).toBeGreaterThan(0);
 
     const progressing = await rowOf('SYN-MIR-02');
-    expect(progressing.getByText(t.origin.DIRECT)).toBeInTheDocument();
+    expect(progressing.getByText(ORIGIN_WORDS.DIRECT)).toBeInTheDocument();
     expect(progressing.getByText(tp.receipt(1, 2))).toBeInTheDocument();
-    expect(progressing.getByText(t.status.IN_PROGRESS)).toBeInTheDocument();
+    expect(progressing.getByText(STATUS_WORDS.IN_PROGRESS)).toBeInTheDocument();
 
     const other = await rowOf('SYN-MIR-03');
     expect(other.getByText('SYN-PW-B 합성 생산창고 B')).toBeInTheDocument();
     expect(other.getByText(tp.itemCount(2))).toBeInTheDocument();
 
-    expect((await rowOf('SYN-MIR-04')).getByText(t.status.CLOSED)).toBeInTheDocument();
-    expect((await rowOf('SYN-MIR-05')).getByText(t.status.DONE)).toBeInTheDocument();
-    expect((await rowOf('SYN-MIR-06')).getByText(t.status.CANCELLED)).toBeInTheDocument();
+    expect((await rowOf('SYN-MIR-04')).getByText(STATUS_WORDS.CLOSED)).toBeInTheDocument();
+    expect((await rowOf('SYN-MIR-05')).getByText(STATUS_WORDS.DONE)).toBeInTheDocument();
+    expect((await rowOf('SYN-MIR-06')).getByText(STATUS_WORDS.CANCELLED)).toBeInTheDocument();
 
     const [query] = listQueries(gets);
     expect(query?.searchParams.get('requestTypeCode')).toBe('REPLENISHMENT');

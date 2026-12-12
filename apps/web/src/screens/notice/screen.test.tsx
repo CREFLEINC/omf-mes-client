@@ -273,7 +273,7 @@ describe('NoticeScreen — 고르기 · 확인 기록', () => {
   it('줄의 아무 칸을 눌러도 고르고, 상세 제목은 「공지 상세」에 상태 라벨이 붙는다', async () => {
     const { user } = setupWith([]);
 
-    await user.click(await screen.findByText(t.list.ackNotRequired));
+    await user.click(await screen.findByText('N/A'));
 
     const detail = screen.getByRole('region', { name: t.panes.detail });
     expect(await within(detail).findByRole('heading', { name: t.panes.detail })).toBeVisible();

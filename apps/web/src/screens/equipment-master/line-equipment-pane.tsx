@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
+import { SERVER_STATUS_WORDS, statusWord } from '../../patterns/status-words';
 import { UsageChip } from '../../patterns/usage-chip';
 import { type CodeOption, statusLabel } from './code-options';
 import type { Equipment } from './types';
@@ -64,7 +65,12 @@ export const LineEquipmentPane = ({
       header: t.fields.status,
       align: 'center',
       width: '96px',
-      render: (row) => statusLabel(row.statusCode, statusOptions),
+      render: (row) =>
+        statusWord(
+          SERVER_STATUS_WORDS.EQUIPMENT_STATUS,
+          row.statusCode,
+          statusLabel(row.statusCode, statusOptions),
+        ),
     },
     {
       key: 'isActive',

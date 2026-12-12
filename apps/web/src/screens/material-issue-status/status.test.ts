@@ -10,6 +10,7 @@ import {
   quantityError,
   requestShortage,
   statusLabel,
+  statusWordOf,
 } from './status';
 import type { MaterialIssueRequestLineView, MaterialIssueRequestView } from './api-types';
 
@@ -62,6 +63,20 @@ describe('W-02-11 상태 표시', () => {
     );
     expect(statusLabel({ displayStatus: 'DONE', closeReasonCode: 'UNKNOWN' as 'WO_CLOSED' })).toBe(
       '완료',
+    );
+  });
+
+  it('목록표 안의 상태는 코드에 맞는 영어 낱말에 닫힘 사유 낱말을 붙인다', () => {
+    expect(
+      (['WAITING', 'RELEASED', 'IN_PROGRESS', 'DONE', 'CANCELLED'] as const).map((displayStatus) =>
+        statusWordOf({ displayStatus }),
+      ),
+    ).toEqual(['Wait', 'Released', 'Active', 'Done', 'Canceled']);
+    expect(statusWordOf({ displayStatus: 'DONE', closeReasonCode: 'WO_CLOSED' })).toBe(
+      'Done, Closed',
+    );
+    expect(statusWordOf({ displayStatus: 'DONE', closeReasonCode: 'REMAINDER_CLOSED' })).toBe(
+      'Done',
     );
   });
 

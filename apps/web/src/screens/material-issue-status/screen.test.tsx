@@ -10,6 +10,7 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { MaterialIssueStatusScreen } from './screen';
+import { RELEASE_FAILED_WORD, SHORTAGE_WORD, STATUS_WORDS } from './status';
 import type { MaterialIssueRequestDetailView, MaterialIssueRequestView } from './api-types';
 import { SessionProvider } from '../../patterns/session';
 
@@ -457,10 +458,10 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
 
     const row = await rowOf('SYN-MIR-01');
     expect(row.queryByText('SYN-WO-1')).toBeNull();
-    expect(row.getAllByRole('cell')[0]).toHaveTextContent('대기');
+    expect(row.getAllByRole('cell')[0]).toHaveTextContent(STATUS_WORDS.WAITING);
     expect(row.getByText('11-20(금)')).toBeInTheDocument();
     expect(row.getByText('합성 생산창고 A')).toBeInTheDocument();
-    expect(row.getByText('대기')).toBeInTheDocument();
+    expect(row.getByText(STATUS_WORDS.WAITING)).toBeInTheDocument();
     expect(row.queryByText('11-23(월)')).toBeNull();
     expect(row.queryByText('합성 조립 현장')).toBeNull();
     await user.click(row.getByRole('button', { name: 'SYN-MIR-01' }));
@@ -470,9 +471,9 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
     expect(detail.getByText(t.columns.productionDate)).toBeInTheDocument();
     expect(detail.getByText(t.columns.issueCompletedDate)).toBeInTheDocument();
     expect(detail.getByText(t.detail.planLabel)).toBeInTheDocument();
-    expect((await rowOf('SYN-MIR-02')).getByText('진행')).toBeInTheDocument();
-    expect((await rowOf('SYN-MIR-04')).getByText('완료, W/O 취소')).toBeInTheDocument();
-    expect((await rowOf('SYN-MIR-05')).getByText(t.releaseFailed)).toBeInTheDocument();
+    expect((await rowOf('SYN-MIR-02')).getByText(STATUS_WORDS.IN_PROGRESS)).toBeInTheDocument();
+    expect((await rowOf('SYN-MIR-04')).getByText('Done, Canceled')).toBeInTheDocument();
+    expect((await rowOf('SYN-MIR-05')).getByText(RELEASE_FAILED_WORD)).toBeInTheDocument();
   });
 
   it('FR-023 목록 칸은 「출고 예정일」(옛 출고 작업일) · 「출고 완료일」 — 완료일이 없으면 빈칸', async () => {
@@ -674,7 +675,7 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
   it('US6-2 부족이 있는 요청에 「부족 N」을 보이고, 조건이 계약 조건으로 나간다', async () => {
     const { user, lists } = setup();
 
-    expect((await rowOf('SYN-MIR-03')).getByText(t.shortageChip('20'))).toBeInTheDocument();
+    expect((await rowOf('SYN-MIR-03')).getByText(`${SHORTAGE_WORD} 20`)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
     await user.click(screen.getByRole('checkbox', { name: t.filters.hasShortage }));

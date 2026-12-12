@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
+import { SERVER_STATUS_WORDS } from '../../patterns/status-words';
 import {
   createStubFetch,
   jsonResponse,
@@ -12,6 +13,7 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { pickDateRange } from '../../test/date-picker';
+import { PROGRESS_WORDS } from './progress';
 import { ErpProductionOrderScreen } from './screen';
 import type { ErpProductionOrder } from './types';
 
@@ -143,10 +145,12 @@ describe('ErpProductionOrderScreen', () => {
     expect(cells.queryByText('SYN-ITEM · 합성 품목')).toBeNull();
     expect(await cells.findByText('1,200 SYN-EA')).toBeInTheDocument();
     expect(cells.getByText('2026-10-08')).toBeInTheDocument();
-    expect(await cells.findByText('합성 수정됨')).toBeInTheDocument();
+    expect(
+      await cells.findByText(SERVER_STATUS_WORDS.PRODUCTION_ORDER_STATUS.UPDATED),
+    ).toBeInTheDocument();
     expect(cells.getByText('010')).toBeInTheDocument();
     expect(await cells.findByText('SYN-SL1 · 합성 창고')).toBeInTheDocument();
-    expect(cells.getByText('아니오')).toBeInTheDocument();
+    expect(cells.getByText('N')).toBeInTheDocument();
     const listPane = screen.getByRole('region', { name: t.panes.list });
     expect(within(listPane).queryByRole('columnheader', { name: t.fields.dueDate })).toBeNull();
 
@@ -168,7 +172,7 @@ describe('ErpProductionOrderScreen', () => {
     renderWithProviders(<ErpProductionOrderScreen />, { fetch });
 
     const row = within(await findRow('SYN-EWO-901'));
-    expect(row.getByText(t.progress.status.PARTIAL)).toBeInTheDocument();
+    expect(row.getByText(PROGRESS_WORDS.PARTIAL)).toBeInTheDocument();
     expect(
       within(screen.getByRole('region', { name: t.panes.list })).getByRole('columnheader', {
         name: t.fields.progress,

@@ -2,6 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { SERVER_STATUS_WORDS } from '../../patterns/status-words';
 import { DetailPane, type DetailPaneProps } from './detail-pane';
 import type { DispositionLookup } from './lookups';
 import type { NonconformanceDetailView } from './types';
@@ -67,7 +68,7 @@ describe('DetailPane', () => {
   it('대상 LOT 의 품질 상태는 지금 값을 표시명으로 보인다 — 상시 안내는 걷었다(#223)', () => {
     renderPane();
 
-    expect(screen.getByText(t.values.qualityStatus.DEFECTIVE ?? 'DEFECTIVE')).toBeInTheDocument();
+    expect(screen.getByText(SERVER_STATUS_WORDS.LOT_STATUS.DEFECTIVE)).toBeInTheDocument();
   });
 
   it('대상 LOT이 없으면 빈 상태를 보인다', () => {

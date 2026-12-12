@@ -42,12 +42,12 @@ describe('CodeGroupListPane — 목록 표시', () => {
     expect(headers).toEqual(['그룹코드', '그룹명']);
   });
 
-  it('미사용 행은 열을 늘리지 않고 이름 옆 「미사용」 라벨로 알린다', () => {
+  it('미사용 행은 열을 늘리지 않고 이름 옆 「Off」 라벨로 알린다', () => {
     renderPane();
 
     expect(
       within(screen.getByText('합성 코드그룹 C').closest('.usage-name') as HTMLElement).getByText(
-        '미사용',
+        'Off',
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('합성 코드그룹 A')).toBeInTheDocument();

@@ -21,9 +21,10 @@ import {
 } from './fixtures';
 import { StockStatusScreen } from './screen';
 import { SessionProvider } from '../../patterns/session';
+import { BLIND_WORD } from './balance-table';
 
 const ROUTE = '/logistics/stock-status';
-const BLIND = messages.stocktaking.inStatus.blindBadge;
+const BLIND = BLIND_WORD;
 
 const isGet = (request: Request, pathname: string): boolean =>
   request.method === 'GET' && new URL(request.url).pathname === pathname;

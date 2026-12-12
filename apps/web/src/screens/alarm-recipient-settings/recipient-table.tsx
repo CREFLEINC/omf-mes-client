@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListEmpty } from '../../patterns/list-empty';
 import { ListTable } from '../../patterns/list-table';
+import type { StatusWord } from '../../patterns/status-words';
 
 const t = messages.alarmRecipientSettings;
 
@@ -40,7 +41,7 @@ export const RecipientTable = ({ storageKey, rows, onRemove }: RecipientTablePro
           <span className="alarm-recipient-name">
             {row.name}
             <Chip size="sm" status="error">
-              {t.values.inactive}
+              {'Off' satisfies StatusWord}
             </Chip>
           </span>
         ),

@@ -6,6 +6,7 @@ import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { formatQty } from '../../patterns/package-qty';
 import { formatPlantDateTime } from '../../patterns/plant-time';
+import { SERVER_STATUS_WORDS, statusWord, type StatusWord } from '../../patterns/status-words';
 import { LotNo } from './lot-match-field';
 
 const t = messages.iqcInboundLot.results;
@@ -44,6 +45,11 @@ export const judgmentStatus = (code: string | null): 'error' | 'warning' | 'succ
 
 export const judgmentText = (code: string | null): string =>
   code === null ? t.noJudgment : (judgmentLabel[code] ?? code);
+
+const judgmentWord = (code: string | null): string =>
+  code === null
+    ? ('None' satisfies StatusWord)
+    : statusWord(SERVER_STATUS_WORDS.INSPECTION_RESULT, code, judgmentText(code));
 
 export const lotTail = (lotNo: string): string => lotNo.split('|').at(-1) ?? lotNo;
 
@@ -106,7 +112,7 @@ export const ResultList = ({
         return (
           <span className="iqc-inbound-judgment-cell">
             <Chip size="sm" status={judgmentStatus(row.overallJudgmentCode)}>
-              {judgmentText(row.overallJudgmentCode)}
+              {judgmentWord(row.overallJudgmentCode)}
             </Chip>
             {reason === null ? null : (
               <CutHint className="cut-hint-text parts-iqc-muted" text={text.reason(reason)}>
@@ -195,7 +201,7 @@ export const ResultList = ({
       width: '100px',
       render: (row) =>
         locked ? (
-          <Chip size="sm">{text.lockedRow}</Chip>
+          <Chip size="sm">{'Final' satisfies StatusWord}</Chip>
         ) : (
           <span className="iqc-inbound-actions">
             <IconButton

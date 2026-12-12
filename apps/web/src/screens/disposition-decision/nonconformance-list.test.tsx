@@ -3,8 +3,10 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { SERVER_STATUS_WORDS } from '../../patterns/status-words';
 import type { DispositionLookup } from './lookups';
 import { NonconformanceList, type NonconformanceListProps } from './nonconformance-list';
+import { SEVERITY_WORDS } from './severity-badge';
 import type { NonconformanceRow } from './types';
 
 const t = messages.dispositionDecision;
@@ -82,11 +84,7 @@ describe('NonconformanceList', () => {
     renderList();
 
     expect(screen.getByRole('columnheader', { name: t.fields.statusCode })).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        t.values.statusWithProgress('합성 상태 C', t.values.dispositionProgress.PARTIAL),
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Partial')).toBeInTheDocument();
     expect(screen.getByText('합성 상태 C')).toBeInTheDocument();
     expect(screen.queryByText(t.values.dispositionProgress.NOT_STARTED)).toBeNull();
   });
@@ -215,6 +213,21 @@ describe('NonconformanceList', () => {
     expect(screen.getAllByText('합성 심각도 B').length).toBeGreaterThan(0);
     expect(screen.getAllByText('합성 상태 C').length).toBeGreaterThan(0);
     expect(screen.queryByText('CODE-B')).toBeNull();
+  });
+
+  it('표 안의 심각도·처리 상태는 서버 코드에 맞는 영어 낱말로 보인다', () => {
+    renderList({
+      rows: rows
+        .slice(1)
+        .map((row) => ({ ...row, severityCode: 'CRITICAL', statusCode: 'DECIDED' })),
+      severity: codes([['CRITICAL', '중대']]),
+      status: codes([['DECIDED', '판정 완료']]),
+    });
+
+    expect(screen.getByText(SEVERITY_WORDS.CRITICAL)).toBeInTheDocument();
+    expect(screen.getByText(SERVER_STATUS_WORDS.NONCONFORMANCE_STATUS.DECIDED)).toBeInTheDocument();
+    expect(screen.queryByText('중대')).toBeNull();
+    expect(screen.queryByText('판정 완료')).toBeNull();
   });
 
   it('이름이 없는 코드는 코드를 그대로 보인다 — 뜻을 지어내지 않는다(G-9)', () => {

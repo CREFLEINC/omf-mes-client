@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
+import type { StatusWord } from '../../patterns/status-words';
 
 import { LoadErrorBanner } from './load-error-banner';
 import { formatMoment, type AckListResult, type AckState, type AckView } from './types';
@@ -14,6 +15,12 @@ const STATE_LABEL: Record<AckState, string> = {
   done: t.ack.done,
   opened: t.ack.opened,
   pending: t.ack.pending,
+};
+
+const STATE_WORDS: Record<AckState, StatusWord> = {
+  done: 'Read',
+  opened: 'Viewed',
+  pending: 'Unread',
 };
 
 const STATE_TONE: Record<AckState, 'success' | 'warning' | 'idle'> = {
@@ -64,7 +71,7 @@ export const AckPanel = ({
       width: '104px',
       render: (row) => (
         <Chip size="sm" status={STATE_TONE[row.state]}>
-          {STATE_LABEL[row.state]}
+          {STATE_WORDS[row.state]}
         </Chip>
       ),
     },
