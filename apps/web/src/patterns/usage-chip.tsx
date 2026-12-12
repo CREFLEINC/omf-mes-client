@@ -2,13 +2,20 @@ import { Chip } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
+import { useInListTable } from './list-table/in-list-table';
+
 const t = messages.common.usage;
 
-export const UsageChip = ({ isActive }: { isActive: boolean }) => (
-  <Chip variant="status" size="sm" status={isActive ? 'success' : 'idle'}>
-    {isActive ? t.active : t.inactive}
-  </Chip>
-);
+export const UsageChip = ({ isActive }: { isActive: boolean }) => {
+  const inTable = useInListTable();
+  const label = inTable ? (isActive ? 'On' : 'Off') : isActive ? t.active : t.inactive;
+
+  return (
+    <Chip variant="status" size="sm" status={isActive ? 'success' : 'idle'}>
+      {label}
+    </Chip>
+  );
+};
 
 export const UsageName = ({ isActive, children }: { isActive: boolean; children: ReactNode }) => (
   <span className="usage-name">
