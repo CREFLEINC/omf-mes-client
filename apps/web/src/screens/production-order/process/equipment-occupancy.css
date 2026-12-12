@@ -73,12 +73,3 @@
     grid-template-columns: 1fr;
   }
 }
-.erp-equipment-picker .selectable-table tbody > tr.is-active > td,
-.erp-equipment-occupancy .selectable-table tbody > tr.is-active > td {
-  background: var(--secondary-container);
-  color: var(--on-secondary-container);
-}
-.erp-equipment-picker .selectable-table tbody > tr.is-active > td:first-child,
-.erp-equipment-occupancy .selectable-table tbody > tr.is-active > td:first-child {
-  box-shadow: inset 3px 0 0 var(--secondary);
-}

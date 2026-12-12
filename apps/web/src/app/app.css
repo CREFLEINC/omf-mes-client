@@ -23429,17 +23429,6 @@ dialog.reference-picker-wide {
   width: 100%;
 }
 
-.erp-wo-plan-grid table {
-  table-layout: fixed;
-}
-
-.erp-wo-plan-grid .ellipsis-cell {
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
 .erp-wo-plan-total {
   margin: var(--space-3) 0 0;
   padding-top: var(--space-3);
@@ -34449,25 +34438,6 @@ body:has(
 .reference-field-full-value > button:last-child:not(:first-child) {
   flex-shrink: 0;
 }
-.erp-wo-complete-value {
-  white-space: normal;
-  overflow-wrap: anywhere;
-  overflow: visible;
-  text-overflow: clip;
-}
-.erp-wo-plan-grid {
-  max-width: 100%;
-  overflow-x: auto;
-}
-.erp-wo-plan-grid table {
-  width: 100%;
-  min-width: 42rem;
-  table-layout: auto;
-}
-.erp-wo-plan-grid .erp-wo-complete-value {
-  white-space: nowrap;
-  overflow-wrap: normal;
-}
 .erp-wo-week-plan > *,
 .erp-wo-week-plan small {
   overflow: visible;
@@ -34618,8 +34588,8 @@ body:has(
 .erp-wo-dense-table th:not(:where([role='grid'] *)),
 .erp-wo-dense-table td:not(:where([role='grid'] *)),
 .erp-wo-dense-table .numeric,
-.erp-wo-plan-workspace th:not(:where([role='grid'] *)),
-.erp-wo-plan-workspace td:not(:where([role='grid'] *)),
+.erp-wo-plan-workspace th:not(:where([role='grid'] *, .list-table *)),
+.erp-wo-plan-workspace td:not(:where([role='grid'] *, .list-table *)),
 .erp-wo-assign-list th:not(:where([role='grid'] *)),
 .erp-wo-assign-list td:not(:where([role='grid'] *)),
 .erp-wo-release-workspace th:not(:where([role='grid'] *, .list-table *)),
@@ -34634,9 +34604,6 @@ body:has(
 .erp-wo-dense-table th.fixed-code,
 .erp-wo-dense-table th.fixed-name {
   position: sticky;
-}
-.erp-wo-adjustable-grid .erp-wo-plan-grid table {
-  min-width: max(42rem, var(--col-floor, 0px));
 }
 .erp-wo-adjustable-table {
   min-width: 0;
@@ -43363,7 +43330,7 @@ main > .pane.notification-center-pane {
   min-height: 20rem;
 }
 .erp-wo-plan-board :is(.erp-wo-week-scroll, .erp-wo-month-scroll) + .erp-wo-missing-notice,
-.erp-wo-plan-board .erp-wo-adjustable-table .erp-wo-missing-notice {
+.erp-wo-plan-board .erp-wo-plan-grid .erp-wo-missing-notice {
   box-sizing: border-box;
   align-content: center;
   justify-items: center;
@@ -43371,7 +43338,7 @@ main > .pane.notification-center-pane {
 .erp-wo-plan-board :is(.erp-wo-week-scroll, .erp-wo-month-scroll) + .erp-wo-missing-notice {
   min-height: calc(3 * 2 * 37px);
 }
-.erp-wo-plan-board .erp-wo-adjustable-table .erp-wo-missing-notice {
+.erp-wo-plan-board .erp-wo-plan-grid .erp-wo-missing-notice {
   min-height: calc(3 * 37px);
 }
 :is(

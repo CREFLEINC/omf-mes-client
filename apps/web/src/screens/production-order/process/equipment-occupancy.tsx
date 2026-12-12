@@ -12,8 +12,10 @@ import {
 } from '@crefle/web-ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { CutHint } from '../../../patterns/cut-hint';
 import { formatPlantDateTime } from '../../../patterns/plant-time';
 import { ListEmpty } from '../../../patterns/list-empty';
+import { ListTable } from '../../../patterns/list-table';
 import { PageNav } from '../../../patterns/page-nav';
 import { pageSizesWith } from '../../../patterns/page-nav/page-size-param';
 import {
@@ -25,7 +27,6 @@ import { useProductionPlanDetail } from '../../production-plan/queries';
 import { useProductionOrderCodeNames } from '../code-names';
 import { useItemCodeNames } from '../item-lookups';
 import { useUomReferenceLookup } from '../reference-lookups';
-import { AdjustableTable } from './adjustable-table';
 import {
   allocationOverlap,
   allocationStatus,
@@ -157,16 +158,12 @@ export const EquipmentOccupancy = ({
           return '배정 시간 확인 필요';
         if (!validAllocationWindow(start, end)) return '계획 시간 확인 필요';
         const overlap = allocationOverlap(row, start, end);
-        return overlap ? (
-          <span className="erp-equipment-occupancy-time erp-equipment-conflict">
-            <span>{time(overlap.start)}</span>
-            <span>~ {time(overlap.end)}</span>
-            <span>
-              {Math.floor(overlap.minutes / 60)}시간 {overlap.minutes % 60}분
-            </span>
-          </span>
-        ) : (
-          '—'
+        if (!overlap) return '—';
+        const text = `${time(overlap.start)} ~ ${time(overlap.end)} (${Math.floor(overlap.minutes / 60)}시간 ${overlap.minutes % 60}분)`;
+        return (
+          <CutHint className="cut-hint-text" text={text}>
+            <span className="erp-equipment-conflict">{text}</span>
+          </CutHint>
         );
       },
     },
@@ -210,17 +207,20 @@ export const EquipmentOccupancy = ({
         <SkeletonText lines={3} />
       ) : (
         <>
-          <AdjustableTable
+          <ListTable
+            label="설비 배정 내역"
             storageKey="omf-mes:equipment-occupancy:columns"
             columns={columns}
             rows={rows}
             getRowId={(row) => String(row.workOrderId)}
-            activeId={selected ? String(selected.workOrderId) : null}
-            onActivate={(row) => {
-              setCleared(row.workOrderId === selected?.workOrderId);
-              setSelectedId(row.workOrderId);
+            pick={{
+              currentId: selected ? String(selected.workOrderId) : null,
+              label: (row) => `${row.productionOrderNo ?? ''} ${row.workOrderNo} 배정 상세`,
+              onPick: (row) => {
+                setCleared(row.workOrderId === selected?.workOrderId);
+                setSelectedId(row.workOrderId);
+              },
             }}
-            rowLabel={(row) => `${row.productionOrderNo ?? ''} ${row.workOrderNo} 배정 상세`}
             empty={<ListEmpty title="등록된 배정이 없습니다." />}
           />
           {selected && <AllocationDetail row={selected} />}
@@ -301,7 +301,16 @@ export const EquipmentAssignmentPicker = ({
     allocationStatus(occupancy.data, start, end) === '중복 없음';
   const columns: Column<ReferenceRow>[] = [
     { key: 'code', header: '설비 코드', width: '140px', render: (row) => row.code },
-    { key: 'name', header: '설비명', width: '220px', render: (row) => row.name },
+    {
+      key: 'name',
+      header: '설비명',
+      width: '220px',
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.name}>
+          {row.name}
+        </CutHint>
+      ),
+    },
     {
       key: 'status',
       header: '배정 상태',
@@ -395,17 +404,20 @@ export const EquipmentAssignmentPicker = ({
         ) : result.isPending ? (
           <SkeletonText lines={3} />
         ) : (
-          <AdjustableTable
+          <ListTable
+            label="설비 목록"
             storageKey="omf-mes:equipment-assignment-picker:columns"
             columns={columns}
             rows={result.data.items}
             getRowId={(row) => String(row.id)}
-            activeId={selected ? String(selected.id) : null}
-            onActivate={(row) => {
-              setSelected(row.id === selected?.id ? null : row);
-              setError('');
+            pick={{
+              currentId: selected ? String(selected.id) : null,
+              label: (row) => `${row.code} ${row.name} 배정 내역 확인`,
+              onPick: (row) => {
+                setSelected(row.id === selected?.id ? null : row);
+                setError('');
+              },
             }}
-            rowLabel={(row) => `${row.code} ${row.name} 배정 내역 확인`}
             empty={<ListEmpty live title="조회된 설비가 없습니다." />}
           />
         )}

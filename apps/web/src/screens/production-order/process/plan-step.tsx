@@ -24,7 +24,8 @@ import { messages, named } from '@omf-mes/i18n';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 import { AdjustableLayout } from './adjustable-layout';
-import { AdjustableTable, AdjustableNativeTable } from './adjustable-table';
+import { AdjustableNativeTable } from './adjustable-table';
+import { ListTable, type ListTablePick } from '../../../patterns/list-table';
 import { plantToday } from '../../../patterns/plant-time';
 import { josa } from '../../../patterns/josa';
 import { PagedSelect, Select } from '../../../patterns/select';
@@ -514,15 +515,22 @@ export const PlanStep = ({
     setContextSelection(plan.productionPlanId);
     requestAnimationFrame(revealEditor);
   };
+  const planPick: ListTablePick<ProductionPlanEditorStateRow> = {
+    currentId: selected?.key ?? null,
+    label: nameOf,
+    onPick: toggle,
+  };
   const columns: Column<ProductionPlanEditorStateRow>[] = [
     ...(orderNameOf && !planGroups
       ? [
           {
             key: 'order',
             header: 'ERP W/O / 품목',
-            width: '12rem',
+            width: '192px',
             render: (row: ProductionPlanEditorStateRow) => (
-              <span className="erp-wo-plan-order">{orderNameOf(row)}</span>
+              <CutHint className="cut-hint-text" text={orderNameOf(row)}>
+                {orderNameOf(row)}
+              </CutHint>
             ),
           },
         ]
@@ -531,22 +539,23 @@ export const PlanStep = ({
       key: 'planDate',
       header: t.columns.planDate,
       align: 'center',
-      width: '6rem',
+      width: '96px',
       render: (row) => formatShortDate(row.draft.planDate),
     },
     {
       key: 'line',
       header: t.columns.line,
       render: (row) => (
-        <span className="erp-wo-complete-value" title={lineName(row.draft.plannedLineId, false)}>
+        <CutHint className="cut-hint-text" text={lineName(row.draft.plannedLineId, false)}>
           {lineName(row.draft.plannedLineId, false)}
-        </span>
+        </CutHint>
       ),
     },
     {
       key: 'shift',
       header: t.columns.shift,
       align: 'center',
+      width: '88px',
       render: (row) => (
         <span className="nowrap-cell">{planShifts.shiftName(row.draft.plannedShiftId)}</span>
       ),
@@ -554,7 +563,7 @@ export const PlanStep = ({
     {
       key: 'plannedQty',
       header: t.columns.plannedQty,
-      width: '6rem',
+      width: '96px',
       align: 'end',
       render: (row) => `${formatQty(Number(row.draft.plannedQty) || 0)} ${unitOf(row)}`,
     },
@@ -564,6 +573,7 @@ export const PlanStep = ({
             key: 'cycleTime',
             header: '예상 소요시간',
             align: 'end' as const,
+            width: '112px',
             render: (row: ProductionPlanEditorStateRow) => {
               const cycle = savedCycleOf(row) ?? cycleTimeFor(row);
               return cycle === undefined
@@ -579,6 +589,7 @@ export const PlanStep = ({
             key: 'standardCycleTime',
             header: '표준 C/T',
             align: 'end' as const,
+            width: '88px',
             render: (row: ProductionPlanEditorStateRow) => {
               const cycle = savedCycleOf(row) ?? cycleTimeFor(row);
               return cycle === undefined
@@ -592,6 +603,7 @@ export const PlanStep = ({
             key: 'cycleQty',
             header: '기준 수량',
             align: 'end' as const,
+            width: '96px',
             render: (row: ProductionPlanEditorStateRow) => {
               const cycle = savedCycleOf(row) ?? cycleTimeFor(row);
               return cycle == null ? '—' : `${formatQty(cycle.qty)} ${unitOf(row)}`;
@@ -603,7 +615,7 @@ export const PlanStep = ({
       key: 'status',
       header: t.columns.status,
       align: 'center',
-      width: '6rem',
+      width: '96px',
       render: (row) => (
         <Chip variant="status" size="sm" status={row.confirmed ? 'success' : 'idle'}>
           {row.confirmed ? stateNameOf(row.statusCode) : unconfirmedLabel}
@@ -1096,15 +1108,15 @@ export const PlanStep = ({
                       </dl>
                       {group.summary}
                       {expanded && (
-                        <AdjustableTable
+                        <ListTable
+                          label={`${group.orderNo} ${ui.gridHeading}`}
                           storageKey="omf-mes:work-planning:group-plan-columns:v1"
                           className="erp-wo-plan-grid"
+                          minWidth="42rem"
                           columns={columns}
                           rows={groupRows}
                           getRowId={(row) => row.key}
-                          activeId={selected?.key}
-                          rowLabel={(row) => nameOf(row)}
-                          onActivate={toggle}
+                          pick={planPick}
                           empty={<MissingNotice title={t.empty} />}
                         />
                       )}
@@ -1113,15 +1125,15 @@ export const PlanStep = ({
                 })}
               </div>
             ) : (
-              <AdjustableTable
+              <ListTable
+                label={ui.gridHeading}
                 storageKey="omf-mes:work-planning:plan-columns"
                 className="erp-wo-plan-grid"
+                minWidth="42rem"
                 columns={columns}
                 rows={rows}
                 getRowId={(row) => row.key}
-                activeId={selected?.key}
-                rowLabel={(row) => nameOf(row)}
-                onActivate={toggle}
+                pick={planPick}
                 empty={<MissingNotice title={t.empty} />}
               />
             )

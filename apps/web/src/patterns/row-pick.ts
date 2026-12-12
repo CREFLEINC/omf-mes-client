@@ -4,11 +4,7 @@ export const ROW_PICK_CLASS = 'row-pick';
 
 export const ROW_PICK_SELECTOR = [
   `.${ROW_PICK_CLASS}`,
-  '.board-table-pick',
-  '.users-roles-row-pick',
   '.inspection-standard-plan-open',
-  '.inspection-sheet-template-open',
-  '.inspection-sheet-open',
   '[data-row-pick]',
 ].join(', ');
 
