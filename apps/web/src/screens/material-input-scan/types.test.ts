@@ -16,18 +16,10 @@ describe('toReceiptLineStatus', () => {
     expect(toReceiptLineStatus({ receivedQty: 0, varianceQty: 50 })).toBe('none');
   });
 
-  /*
-   * 차이 수량만 보면 이 줄이 「수령 완료」로 읽힌다 — 출고량이 0이라 차이도 0이기 때문이다.
-   * 「받은 것이 없다」는 받은 양이 정하는 사실이다.
-   */
   it('출고량이 0이라 차이도 0인 줄을 수령 완료로 읽지 않는다', () => {
     expect(toReceiptLineStatus({ receivedQty: 0, varianceQty: 0 })).toBe('none');
   });
 
-  /*
-   * 계약은 수령량을 출고량 이하로 두지만 그것은 서버의 약속이다. 어긋난 값이 와도 「부족」이라
-   * 말하지 않는다 — 받은 것이 있고 모자라지 않다.
-   */
   it('차이가 음수여도 부족이라 말하지 않는다', () => {
     expect(toReceiptLineStatus({ receivedQty: 120, varianceQty: -20 })).toBe('matched');
   });
@@ -50,10 +42,6 @@ describe('toReceiptLineView', () => {
     });
   });
 
-  /*
-   * ⭐ **사람이 읽는 값을 버리지 않는다.** 이 변환이 유일한 통로라, 여기서 떨어뜨리면 화면이
-   *    쓸 방법이 없어 내부 번호를 찍게 된다 — 실제로 그랬다(WIP-CHAIN-01 D9).
-   */
   it('응답이 실어 준 LOT 번호·품목 코드·품목 이름을 함께 옮긴다', () => {
     const view = toReceiptLineView(receiptLine());
 
@@ -64,7 +52,6 @@ describe('toReceiptLineView', () => {
     });
   });
 
-  /* 계약이 선택 필드로 두었다 — 없으면 없는 대로 옮긴다. 번호로 메우는 일은 여기서 하지 않는다. */
   it('응답에 없으면 비운 채로 옮긴다 — 번호로 메우지 않는다', () => {
     const { lotNo: _lotNo, itemCode: _itemCode, itemName: _itemName, ...bare } = receiptLine();
 

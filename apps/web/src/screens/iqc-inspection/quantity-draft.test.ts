@@ -53,7 +53,6 @@ describe('formatMicro', () => {
   });
 });
 
-/** 셀 수 있다고 단언하고 값을 꺼낸다 — 갈래를 매번 좁히지 않으려고 둔다. */
 const counted = (totals: ReturnType<typeof toTotals>) => {
   if (totals.kind !== 'counted') throw new Error('셀 수 있어야 하는 초안인데 uncountable 이다');
   return totals;
@@ -88,10 +87,6 @@ describe('toTotals — 합계 제약', () => {
     expect(totals.matches).toBe(false);
   });
 
-  /*
-   * ⭐ 이 화면의 유일한 판정을 부동소수로 하면 여기서 깨진다 — 0.1 + 0.2 !== 0.3 이라
-   * 눈에는 딱 맞는데 확정이 비활성인 화면이 만들어지고, 사용자는 무엇이 틀렸는지 알 수 없다.
-   */
   it('소수 합이 부동소수 오차로 어긋나지 않는다 — 0.1 + 0.2 = 0.3', () => {
     expect(counted(toTotals({ accepted: '0.1', rejected: '0.2', held: '0' }, 0.3)).matches).toBe(
       true,
@@ -112,11 +107,6 @@ describe('toTotals — 합계 제약', () => {
     ).toBe(false);
   });
 
-  /*
-   * ⭐ 리뷰가 잡은 자리다. 0으로 읽고 세면 `abc + 500 + 빈칸 = 500` 이 되어 화면이
-   * 「일치합니다」라고 거짓을 말하고, matches 가 확정 가능 여부의 유일한 근거이므로
-   * 쓰레기 입력에 확정이 열린다.
-   */
   it('한 칸이라도 수량이 아니면 세지 않는다 — 0으로 읽고 세면 「일치합니다」가 거짓이 된다', () => {
     expect(toTotals({ accepted: 'abc', rejected: '500', held: '' }, 500)).toEqual({
       kind: 'uncountable',

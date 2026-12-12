@@ -28,15 +28,9 @@ interface LineSheetProps {
   onCodeCancel: () => void;
   onCodeSave: (lot: ShipmentRequestLot) => void;
   onDismiss: () => void;
-  /** 두 창고에 걸쳐 줄 창고 몫만 집은 LOT 의 다른 창고 남은 수량(피처 012 Edge · 이 회차에 피킹한 것만 안다). */
   otherQtyOf?: (lot: ShipmentRequestLot) => number | undefined;
 }
 
-/**
- * 피킹 라인 시트 — 표의 라인 줄을 누르면 아래에서 올라온다(사용자 지시 2026-11-20, 입하 등록 「입하 품목」 시트와 같은
- * 모양). 이름표 칸(품목코드 · 품목명 · 피킹 · 출하검사 · 고객 요구) 아래 그 라인의 LOT. 교체 · 빼기 · 출하 관리 코드처럼
- * 드문 일은 여기에만 둔다.
- */
 export const LineSheet = ({
   line,
   item,

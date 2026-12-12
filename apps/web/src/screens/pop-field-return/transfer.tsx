@@ -31,13 +31,11 @@ import {
 import { useTransferCreate } from './mutations';
 import { useTransferTargets } from './queries';
 
-/* 부를 때 읽는다 — 단말 언어를 모듈이 실릴 때 붙잡지 않는다. */
 const words = () => messages.fieldReturn;
 const qtyFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 6 });
 const withUnit = (qty: number, uom: string | undefined): string =>
   uom === undefined || uom === '' ? qtyFormat.format(qty) : `${qtyFormat.format(qty)} ${uom}`;
 
-/** 받는 W/O 상태 — 작업지시 목록과 같은 낱말 · 색(진행 파랑 · 중단 노랑 · 미착수 회색). */
 export const TARGET_STATUS: Readonly<
   Record<string, { key: 'released' | 'inProgress' | 'suspended'; tone: PuChipTone }>
 > = {
@@ -54,21 +52,6 @@ export interface Transferred {
   workOrderNo: string;
 }
 
-/**
- * ③ 다음 작업지시로 이관(서버 #1325 · #1326 · 사용자 결정 2026-12-10) — ② 에서 고른 LOT 을 받을 작업지시와 수량.
- *
- * ```
- * ┌ W/O 띠 ───────────────────────────────────────────────────────────┐
- * │ 이관 받을 작업지시                    │ 이관 수량 *                    │
- * │  이관할 자재 LOT · 품목 · 남은 양       │ [ 2.184 ] KG  남은 양 8 KG     │
- * │  W/O · 상태 · 계획 시작 · 소요        │ [키패드]                       │
- * └ 작업 줄: [LOT 다시 선택]                                [이관] ┘
- * ```
- *
- * ⭐ 수량 칸의 처음 값은 서버가 준 「계산상 남는 양」(`surplusQty`)이다 — 상한은 그 LOT 의 남은 양이고, 막는 것은 서버다.
- * ⭐ 받는 작업지시가 하나뿐이면 골라 둔다. 여럿이면 작업자가 고른다(계획 시작이 이른 순).
- * ⛔ 재고는 움직이지 않는다 — 두 작업지시의 소모 계산만 바뀐다.
- */
 export const TransferTo = ({
   workOrderId,
   lot,
@@ -82,7 +65,6 @@ export const TransferTo = ({
   band: React.ReactNode;
   onBack: () => void;
   onDone: (record: Transferred) => void;
-  /** 거절 문구 — 반납 처리와 같은 규칙(서버 문구 그대로). */
   errorText: (cause: unknown, fallback: string) => string;
 }) => {
   const t = words();
@@ -93,7 +75,6 @@ export const TransferTo = ({
   const create = useTransferCreate();
 
   const [picked, setPicked] = useState<number | null>(null);
-  /* `null` — 아직 손대지 않음(서버가 준 처음 값을 보인다). 한 번이라도 누르면 그 글이 값이다. */
   const [typed, setTyped] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -226,7 +207,6 @@ export const TransferTo = ({
                 decimal
                 disabled={create.isPending}
                 onKey={(key) => {
-                  /* 처음 값이 보이는 채로 숫자를 누르면 그 값을 지우고 새로 적는다(지우기는 처음 값에서 한 글자). */
                   setTyped((text) =>
                     applyKeypadKey(text ?? (key === 'back' ? qtyText : ''), key, { decimal: true }),
                   );

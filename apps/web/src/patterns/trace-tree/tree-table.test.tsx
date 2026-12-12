@@ -74,7 +74,6 @@ describe('최종 마감 전 · 뒤 계보(피처 017)', () => {
     });
     const table = screen.getByRole('table');
     expect(within(table).getByText(tt.finalizeChips.notFinalized)).toBeInTheDocument();
-    /* 표 안 안내 줄 대신 계보 위 경고 하나(사용자 결정 2026-12-08). */
     expect(within(table).queryByText(/자재 정산을 하면/)).not.toBeInTheDocument();
     expect(within(table).getAllByRole('row')).toHaveLength(3);
     expect(screen.getByText(tt.blockedTitle)).toBeInTheDocument();
@@ -117,7 +116,6 @@ describe('최종 마감 전 · 뒤 계보(피처 017)', () => {
     expect(within(body).getByText(tt.finalizeChips.finalized)).toBeInTheDocument();
     expect(within(table).getByText('매칭 100 EA')).toBeInTheDocument();
     expect(within(table).getByText('투입 스캔 순서 · 추정')).toBeInTheDocument();
-    /* 한 칸에 값 하나(사용자 지시 2026-12-08) — 방식 · 최종 마감은 제 칸에, 그 값이 있을 때만 칸이 생긴다. */
     const headers = within(table)
       .getAllByRole('columnheader')
       .map((cell) => cell.textContent?.trim());

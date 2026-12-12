@@ -17,7 +17,6 @@ const options = {
   judgment: [{ value: 'REJECTED', label: '불합격' }],
 };
 
-/* 품목 칸(`ItemSelect`)은 펼칠 때 `/mdm/items` 를 부른다 — 한 건만 돌려준다. 다시 그려도 남게 wrapper 로 감싼다. */
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient()}>
     <ApiClientProvider
@@ -35,7 +34,6 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   </QueryClientProvider>
 );
 
-/** 처음 값 — 화면은 오늘 · 오늘로 연다. */
 const TODAY = { ...EMPTY_INSPECTION_INSIGHT_FILTERS, from: '2026-08-31', to: '2026-08-31' };
 
 describe('검사 결과 공통 필터', () => {
@@ -59,7 +57,6 @@ describe('검사 결과 공통 필터', () => {
         appliedFilters={{ ...EMPTY_INSPECTION_INSIGHT_FILTERS }}
       />,
     );
-    /* 시작일만 고르면 아직 막힌다 — 편집 초안은 다시 그려도 남는다. */
     expect(screen.getByText('기간은 시작일과 종료일을 함께 선택하세요.')).toBeInTheDocument();
     await pickDate(user, screen.getByLabelText('종료일'), '2026-08-31');
     expect(screen.getByRole('button', { name: '조회' })).toBeEnabled();
@@ -93,7 +90,6 @@ describe('검사 결과 공통 필터', () => {
       '2026-08-01',
       '2026-08-31',
     );
-    // 칸 이름은 대상 이름만 — 「선택 · 검색 · 스캔」을 붙이지 않는다(사용자 2026-12-07 개편 안 A).
     const order = ['시작일', '종료일', '검사 유형', '판정', 'LOT 번호'].map((label) =>
       screen.getByLabelText(label),
     );
@@ -101,7 +97,6 @@ describe('검사 결과 공통 필터', () => {
       expect(
         order[index - 1]!.compareDocumentPosition(order[index]!) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
-    // LOT 옆 따로 서던 [검색]은 [조회]와 같은 일이라 없다.
     expect(screen.queryByRole('button', { name: '검색' })).toBeNull();
     const toggle = screen.getByRole('button', { name: '조건 더보기' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -134,7 +129,6 @@ describe('검사 결과 공통 필터', () => {
     expect(screen.queryByText('101')).not.toBeInTheDocument();
   });
 
-  /* 「불량 분석」 탭 — 분석이 쓰지 않는 판정 · LOT 번호 칸이 없다(사용자 지시 2026-12-09 탭 분리). */
   it('불량 분석 탭의 조회 줄에는 판정 · LOT 번호 칸이 없고, 기간이 비면 조회를 막는다', () => {
     render(
       <InspectionInsightFilterBar
@@ -154,7 +148,6 @@ describe('검사 결과 공통 필터', () => {
     expect(screen.getByRole('button', { name: '조회' })).toBeDisabled();
   });
 
-  /* LOT 번호가 있으면 기간 없이 조회된다 — 바코드 스캐너는 번호 뒤에 Enter 를 보낸다(#217). */
   it('LOT 번호를 넣고 Enter 를 누르면 기간 없이 그 LOT 로 조회하고, 단추는 조회 → 초기화 차례다', async () => {
     const user = userEvent.setup();
     const onSearch = vi.fn();
@@ -200,7 +193,6 @@ describe('검사 결과 공통 필터', () => {
     await user.click(screen.getByRole('button', { name: '초기화' }));
 
     expect(onReset).toHaveBeenCalledOnce();
-    /* 치던 값도 처음으로 — 조회에 쓰인 값이 이미 처음 값이면 주소가 바뀌지 않는다. */
     expect(screen.getByLabelText('LOT 번호')).toHaveValue('');
   });
 
@@ -230,9 +222,7 @@ describe('검사 결과 공통 필터', () => {
     );
     expect(screen.getByText('검사 공정: 합성 공정')).toBeInTheDocument();
     expect(screen.getByText('교정 상태: 검교정 만료만')).toBeInTheDocument();
-    // 「최종 회차만」을 끈 채 접혀 있으면 「모든 회차」 칩 — × 는 다시 켠다.
     expect(screen.getByText('모든 회차')).toBeInTheDocument();
-    /* 보이는 칸(기간 · 검사 유형 · 판정 · LOT)은 칩으로 겹쳐 적지 않는다. */
     expect(screen.queryByText(/^시작일: /)).toBeNull();
 
     await user.click(screen.getByRole('button', { name: '검사 공정 조건 제거' }));

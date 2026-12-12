@@ -9,7 +9,6 @@ import {
   writeReleaseNetworkConfig,
 } from './release-network-config.mjs';
 
-// 실제 소스셋과 같은 꼬리(app/src/release)를 가진 임시 경로를 쓴다. 모듈이 그 꼬리를 확인한다.
 let root;
 let releaseSrc;
 
@@ -51,7 +50,6 @@ describe('parseApiUrl', () => {
   });
 
   it('IPv6 리터럴은 거부한다', () => {
-    // <domain> 이 받지 못하는 형태다. 통과시키면 조용히 닿지 않는 APK 가 나온다.
     expect(() => parseApiUrl('http://[::1]:8080/api')).toThrow(/IPv6/);
   });
 });
@@ -63,7 +61,6 @@ describe('writeReleaseNetworkConfig — http', () => {
     expect(result).toEqual({ cleartext: true, host: '10.0.2.2' });
 
     const xml = readFileSync(configPath(), 'utf8');
-    // 호스트 하나로 좁히면 단말에서 바꾼 새 IP 가 시스템 정책에 막힌다.
     expect(xml).toContain('<base-config cleartextTrafficPermitted="true" />');
     expect(xml).not.toContain('<domain ');
   });
@@ -86,7 +83,6 @@ describe('writeReleaseNetworkConfig — https', () => {
   });
 
   it('앞선 http 빌드가 남긴 설정을 지운다', () => {
-    // 남겨 두면 지난 주소가 계속 열려 있다. 빌드는 성공하므로 드러나지 않는다.
     writeReleaseNetworkConfig('http://10.0.2.2:4010/api', releaseSrc);
     expect(existsSync(configPath())).toBe(true);
 
@@ -121,7 +117,6 @@ describe('writeReleaseNetworkConfig — 경로 확인', () => {
     writeReleaseNetworkConfig('http://10.0.2.2:4010/api', releaseSrc);
 
     expect(() => writeReleaseNetworkConfig('/api', releaseSrc)).toThrow(ReleaseConfigError);
-    // 빌드가 중단되므로 앞 상태가 그대로 남아야 한다. 반쯤 지워진 상태가 가장 나쁘다.
     expect(existsSync(configPath())).toBe(true);
   });
 });

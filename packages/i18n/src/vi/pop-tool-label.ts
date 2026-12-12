@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** P-05-03 Phát hành nhãn QR khuôn. 「툴」은 `công cụ`, 금형 QR 자리만 `khuôn`(tool-usage 와 같다). */
 export const popToolLabel: Translated<typeof ko.popToolLabel> = {
   title: 'Phát hành nhãn QR khuôn',
 

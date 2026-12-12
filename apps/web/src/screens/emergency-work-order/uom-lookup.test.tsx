@@ -36,10 +36,6 @@ describe('useUomLookup', () => {
     expect(result.current.labelOf(12)).toBe('BOX');
   });
 
-  /*
-   * ⛔ `11` 은 사용자가 쓰는 말이 아니다. 이름을 모르는데 식별자를 내면 그것이 단위인 줄 알고
-   * 읽는다 — 모르면 모른다고 적는 편이 낫다.
-   */
   it.each([
     ['고른 품목이 없을 때', undefined],
     ['목록에 없는 단위일 때', 99],

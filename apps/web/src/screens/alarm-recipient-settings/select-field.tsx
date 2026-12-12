@@ -12,7 +12,6 @@ export interface SelectFieldProps {
   note?: string;
   placeholder: string;
   disabled?: boolean;
-  /** 빨간 필수 표시(`required-mark`) — 라벨 밖이라 접근 이름은 그대로다. */
   required?: boolean;
 }
 

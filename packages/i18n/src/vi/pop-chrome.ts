@@ -3,7 +3,6 @@ import { named } from '../named';
 import type { Translated } from './translated';
 import { common } from './common';
 
-/** POP 화면 위에 늘 서 있는 공통 조작 문구 — 모든 POP 화면이 함께 쓴다. */
 export const popChrome: Translated<typeof ko.popChrome> = {
   nav: {
     brand: 'OMF-MES POP',
@@ -108,7 +107,6 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     printerDefault: 'Máy in mặc định',
     noPrinter: 'Không có máy in được kết nối.',
     size: 'Kích thước giấy',
-    /** 숫자와 단위 사이는 줄바꿈 없는 칸 — 좁은 판에서 「0 / mm」로 갈리지 않게(omf-all-around#436). */
     mm: (value: number): string => `${String(value)}\u00a0mm`,
     sizeValue: (width: number, height: number): string => `${String(width)} × ${String(height)} mm`,
     source: {
@@ -171,7 +169,6 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     warehouseUnset: 'Chưa gán kho',
     printerLabel: (name: string | null): string =>
       name === null ? 'Không có máy in, mở cài đặt' : `Máy in ${name}, mở cài đặt`,
-    /** 머리줄은 1024 폭에 고정 항목이 다 들어가게 설비 이름만 보인다. 코드는 툴팁(`equipmentTitle`). */
     equipmentLabel: (code: string, name: string): string =>
       `Thiết bị ${name.trim() === '' ? code : name}`,
     equipmentTitle: (code: string, name: string): string => `Thiết bị ${named(name, code)}`,

@@ -11,14 +11,6 @@ const tokenWith = (payload: unknown): string => {
   return `header.${body}.signature`;
 };
 
-/*
- * ⭐ **토큰이 싣고 오는 것은 단말 «번호» 하나뿐이다**(`sub`).
- *
- * 종전에는 `terminalCode` 와 `plantId` 가 토큰에 들어 있다고 보고 둘이 없으면 등록 QR 이
- * 아니라고 판정했다. 실제 토큰에는 그 둘이 없어 **모든 등록 QR 이 걸러졌고**, 화면은 읽은
- * 것을 조용히 버린 채 스캔 대기에 머물렀다 — 현장에서는 「카메라는 열렸는데 인식이 안 된다」로
- * 보인다(#1103). 이름·공장은 이 번호로 서버에 물어본다(P-CO-01 이 같은 길을 쓴다).
- */
 describe('단말 토큰에서 단말 번호 읽기', () => {
   it('sub 가 단말 번호다', () => {
     expect(readTerminalIdFromToken(tokenWith({ sub: 1001 }))).toBe(1001);
@@ -28,7 +20,6 @@ describe('단말 토큰에서 단말 번호 읽기', () => {
     expect(readTerminalIdFromToken(tokenWith({ sub: '1001' }))).toBe(1001);
   });
 
-  /* 실서버 토큰에는 이 둘이 없다. 있다고 요구하면 등록이 통째로 막힌다. */
   it('terminalCode·plantId 가 없어도 읽는다', () => {
     expect(readTerminalIdFromToken(tokenWith({ sub: 1001, iss: 'omf-mes' }))).toBe(1001);
   });
@@ -37,10 +28,6 @@ describe('단말 토큰에서 단말 번호 읽기', () => {
     expect(readTerminalIdFromToken(tokenWith({ sub: 42, iat: 1757000000 }))).toBe(42);
   });
 
-  /*
-   * ⚠ int64 를 온전히 담지 못해 큰 번호는 조용히 반올림된다. 그 번호로 조회하면 **옆 단말의
-   * 정보**를 받아 그것으로 등록된다.
-   */
   it('안전 정수 밖이면 읽지 않는다', () => {
     expect(readTerminalIdFromToken(tokenWith({ sub: '9007199254740993' }))).toBeNull();
   });
@@ -67,13 +54,6 @@ describe('단말 토큰에서 단말 번호 읽기', () => {
   });
 });
 
-/*
- * 등록 끝에 단말 코드를 보여 사람이 관리자 안내와 대조한다(M-CO-01 §5-2). 기계가 틀린 QR 을
- * 잡을 방법이 없어 사람이 잡는 자리다.
- *
- * ⚠ 계약이 토큰 클레임을 아직 정의하지 않는다. 그래서 값이 없을 수 있고, 없다고 등록을 막지
- * 않는다 - 막으면 대조라는 «편의»를 위해 등록이라는 «필수»를 잃는다.
- */
 describe('단말 토큰에서 보여 줄 값 읽기', () => {
   it('코드와 공장을 읽는다', () => {
     expect(
@@ -97,7 +77,6 @@ describe('단말 토큰에서 보여 줄 값 읽기', () => {
     });
   });
 
-  /* 번호가 없으면 어디로 물어볼지도 모른다. 그때만 등록 QR 이 아니라고 본다. */
   it('번호가 없으면 아무것도 내지 않는다', () => {
     expect(readTerminalClaims(tokenWith({ terminalCode: 'SYN-PDA-01' }))).toBeNull();
   });

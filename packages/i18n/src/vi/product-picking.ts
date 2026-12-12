@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** M-04-01 Lấy hàng thành phẩm — quét LOT là lấy nguyên LOT, không hỏi số lượng (tính năng 010). */
 export const productPicking: Translated<typeof ko.productPicking> = {
   title: 'Lấy hàng thành phẩm',
   offline: {

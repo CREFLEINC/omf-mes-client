@@ -14,7 +14,6 @@ import { ApiClientProvider } from '../../patterns/api-context';
 
 const t = messages.shipmentRequestCreate;
 
-/** 품목 칸(`ItemSelect`)은 서버에 품목을 묻는다 — 빈 목록을 내려주는 합성 서버로 감싼다(#360). */
 const render = (ui: ReactElement) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const apiClient = createApiClient({

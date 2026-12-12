@@ -1,9 +1,3 @@
-/**
- * 구매발주 조회(ERP). ERP 가 내려 준 P/O(구매오더)를 **읽기만** 하는 화면이다.
- *
- * 읽기 전용 안내·조작 설명 문구는 두지 않는다(사용자 지시 2026-10-27) — 수정 컨트롤이 없는 것으로 충분하다.
- * ERP 발주번호는 보이지 않는다 — P/O 번호와 같은 값이라 겹친다.
- */
 export const erpPurchaseOrder = {
   title: '구매발주 조회 (ERP)',
   breadcrumbRoot: '시스템 관리',
@@ -15,7 +9,6 @@ export const erpPurchaseOrder = {
     plant: '공장',
     orderDate: '발주일',
     expectedReceiptDate: '입고 예정일',
-    /** 발주 문서의 등록 상태(LOGISTICS_DOCUMENT_STATUS) — 입고 「진행 상태」와 갈라 부른다(사용자 지시 2026-11-24). */
     status: '등록 상태',
     progress: '진행 상태',
     lineNo: '순번',
@@ -32,7 +25,6 @@ export const erpPurchaseOrder = {
     ioType: '입출고 유형',
     storageLocation: '창고',
     cancelled: '취소 여부',
-    /** 외자 발주(발주 유형 `PO`) 라인의 ERP 통관번호 / 순번(서버 장부 P-143). */
     customsClearance: '통관번호',
     q: '발주 번호 검색',
   },
@@ -46,23 +38,14 @@ export const erpPurchaseOrder = {
     orderDateFromPlaceholder: '발주 시작일을 입력하세요',
     orderDateToPlaceholder: '발주 종료일을 입력하세요',
     all: '전체',
-    /* 조회 상자 선택칸 이름(#358). 목록 열 · 칩은 `fields` 이름 그대로. */
     supplierSelect: '공급사 검색',
     plantSelect: '공장 검색',
     statusSelect: '등록 상태 선택',
-    /** 조회 줄 날짜 칸 이름 — 다른 칸처럼 「검색」을 붙인다(사용자 지시 2026-11-25). 목록 열 이름은 `fields.orderDate` 그대로. */
     orderDateFrom: '발주 시작일',
     orderDateTo: '발주 종료일',
-    /** 발주일 칸의 흐린 안내(사용자 지시 2026-11-24). */
     orderTypeSelect: '발주 유형 선택',
-    /** 「조건 더보기」에 접힌 조건의 칩 — 「상태: 반려」처럼 칸 이름과 값을 한 줄로. */
     chip: (label: string, value: string): string => `${label}: ${value}`,
   },
-  /**
-   * 진행 — 입하가 다 됐는가(사용자 지시 2026-10-28). 조건 단추와 목록 열이 같은 낱말을 쓴다.
-   * 표지는 서버 `receiptStatusCode` 의 넷이다.
-   */
-  /** 등록 상태 표시명(사용자 지시 2026-11-24) — 코드값별. */
   registrationStatus: {
     OPEN: '진행',
     CLOSED: '완료',
@@ -81,10 +64,6 @@ export const erpPurchaseOrder = {
       CANCELLED: '취소',
     },
   },
-  /**
-   * 외자 발주 통관번호 받아오기(omf-all-around#206 · 서버 장부 P-143). 받지 않아도 구매입고 송신 때 서버가 받는다 —
-   * 미리 받아 확인하는 단추다. 결과 표지는 서버 `result` 의 셋이다.
-   */
   customs: {
     fetch: '통관번호 받아오기',
     fetchFailedTitle: '통관번호를 받아오지 못했습니다',

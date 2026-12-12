@@ -5,13 +5,6 @@ import { MAX_AUTO_ATTEMPTS, retryDelayOf } from '../../patterns/outbox-policy';
 import { createStubFetch, jsonResponse, renderHookWithProviders } from '../../test/api-harness';
 import { appendToStoredOutbox, useOutbox } from './outbox';
 
-/**
- * 이 큐가 지키는 것은 **되돌릴 수 없는 쓰기**다 — 투입은 재고를 움직인다.
- *
- * ⚠ 실패 판정·백오프 자체는 화면 밖 공용물이라 `patterns/outbox-policy.test.ts` 가 본다.
- * 여기서는 **이 화면의 큐가 그 판정대로 움직이는가**만 겨눈다.
- */
-
 const BODY = {
   workOrderId: 1001,
   itemId: 1001,
@@ -22,7 +15,6 @@ const BODY = {
 };
 
 describe('useOutbox — 끝나지 않는 장애에서 멈추되 담긴 것은 남긴다', () => {
-  /** 언제 물어도 「지금은 못 받는다」고 답하는 서버. */
   const unavailable = (sent?: Request[]) => [
     {
       match: (request: Request) =>
@@ -45,7 +37,6 @@ describe('useOutbox — 끝나지 않는 장애에서 멈추되 담긴 것은 �
     globalThis.localStorage.clear();
   });
 
-  /** 상한에 닿을 때까지 기다림을 흘려보낸다 — 간격이 시도마다 늘어난다. */
   const runOutRetries = async (): Promise<void> => {
     for (let tried = 1; tried < MAX_AUTO_ATTEMPTS; tried += 1) {
       await act(async () => {
@@ -54,10 +45,6 @@ describe('useOutbox — 끝나지 않는 장애에서 멈추되 담긴 것은 �
     }
   };
 
-  /*
-   * ⛔ **멈출 때도 큐에서 내리지 않는다.** 내리면 작업자가 스캔한 것이 사라지고, 그것이 이
-   * 큐가 막으려는 바로 그 일이다.
-   */
   it('자동 재전송을 멈춰도 담긴 것은 큐에 남는다', async () => {
     const { result } = renderHookWithProviders(() => useOutbox(), {
       fetch: createStubFetch(unavailable()),
@@ -71,7 +58,6 @@ describe('useOutbox — 끝나지 않는 장애에서 멈추되 담긴 것은 �
 
     expect(result.current.isStalled).toBe(true);
     expect(result.current.pendingCount).toBe(1);
-    /* 거부가 아니므로 되돌아온 목록에 넣지 않는다 — 「멈췄다」와 「거부됐다」는 다른 말이다. */
     expect(result.current.rejections).toHaveLength(0);
   });
 
@@ -100,16 +86,12 @@ describe('useOutbox — 끝나지 않는 장애에서 멈추되 담긴 것은 �
 
     expect(result.current.isStalled).toBe(false);
     expect(sent.length).toBeGreaterThan(sentSoFar);
-    /* ⛔ 다시 보내도 **같은 멱등 키**다 — 새 투입이 되면 재고가 두 번 움직인다. */
     expect(sent.at(-1)?.headers.get('Idempotency-Key')).toBe(
       sent[0]?.headers.get('Idempotency-Key'),
     );
   });
 });
 
-/*
- * 화면을 떠날 때 「미전송」을 저장된 큐에 옮기는 길(PI-27). 다음에 훅이 뜨면 그 큐를 읽어 보낸다.
- */
 describe('appendToStoredOutbox — 화면을 떠날 때 저장된 큐에 덧붙인다', () => {
   beforeEach(() => {
     globalThis.localStorage.clear();
@@ -149,7 +131,6 @@ describe('appendToStoredOutbox — 화면을 떠날 때 저장된 큐에 덧붙�
   });
 });
 
-/* 피처 018 FR-009c — 오프라인 대기열로 다시 보낼 때도 고른 길(목록)을 그대로 싣는다. */
 describe('useOutbox — 목록에서 고른 반제품 투입의 길', () => {
   beforeEach(() => {
     globalThis.localStorage.clear();

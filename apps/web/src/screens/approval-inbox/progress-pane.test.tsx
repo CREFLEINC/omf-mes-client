@@ -55,7 +55,6 @@ const renderPane = (
   return screen.getByRole('group', { name: t.panes.progress });
 };
 
-/** 단계 한 줄(표의 줄). 상태는 `data-status` 로 싣는다. */
 const stepLines = (pane: HTMLElement): HTMLElement[] => [
   ...pane.querySelectorAll<HTMLElement>('tbody tr[data-status]'),
 ];

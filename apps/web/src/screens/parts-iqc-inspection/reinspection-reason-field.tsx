@@ -11,7 +11,6 @@ import { judgmentText, lotTail } from './result-list';
 
 const t = messages.iqcInboundLot.drawer;
 
-/** 재검 사유 칸의 문구 — 기본은 IQC(자재 관리 LOT). 출하 OQC 는 피킹 LOT 문구를 넘긴다(피처 010). */
 export interface ReinspectionReasonText {
   reasonHeading: string;
   reasonHelp: string;
@@ -20,13 +19,10 @@ export interface ReinspectionReasonText {
   reasonLoadFailed: string;
 }
 
-/** 재검 사유 공통코드 그룹 — 고객이 늘릴 수 있는 열린 그룹(계약 `REINSPECTION_REASON` · 공유계약 G-32). */
 export const REINSPECTION_REASON_GROUP = 'REINSPECTION_REASON';
 
-/** 재검 사유 조회 키 — 공통코드 화면이 값 저장 뒤 같은 글자로 무효화한다(omf-all-around#388). */
 export const REINSPECTION_REASONS_KEY = ['iqc-inbound-lot', 'reinspection-reasons'] as const;
 
-/** 재검 사유 선택지 — 쓰는 값만, 표시 순서대로. 드로어가 열려 있는 동안 한 번 읽는다. */
 export const useReinspectionReasons = (enabled: boolean) => {
   const { client } = useApiClient();
 
@@ -50,25 +46,17 @@ export const useReinspectionReasons = (enabled: boolean) => {
 };
 
 export interface ReinspectionReasonFieldProps {
-  /** 사유가 필요한 까닭 — 이 결과가 판정을 더 낫게 바꾸는 LOT 들. */
   overridden: readonly OverriddenLot[];
   lotNoOf: (lotId: number) => string;
-  /** 이 결과의 판정(이미 골라졌다 — 고르지 않았으면 이 칸이 서지 않는다). */
   judgmentCode: string;
   value: string | null;
   error: string | null;
   disabled?: boolean;
   onChange: (code: string) => void;
-  /** 문구 — 기본은 IQC. */
   text?: ReinspectionReasonText;
-  /** LOT 번호 표기 — 기본은 끝 마디(같은 입하 LOT 의 LOT 은 끝만 다르다). 출하 OQC 는 번호 전체. */
   lotLabel?: (lotNo: string) => string;
 }
 
-/**
- * 재검 사유(FR-023a · 2026-11-12) — 이 결과가 어떤 자재 관리 LOT 의 판정을 불합격 → 보류 · 합격, 보류 → 합격으로 바꿀 때만 서고
- * 필수다. 공통코드 `REINSPECTION_REASON` 에서 고른다(옛 재검사 회차의 `reinspectionReasonCode` 와 같은 값). 까닭을 LOT 마다 한 줄로 보인다.
- */
 export const ReinspectionReasonField = ({
   overridden,
   lotNoOf,

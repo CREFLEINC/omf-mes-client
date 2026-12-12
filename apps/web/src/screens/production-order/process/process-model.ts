@@ -3,10 +3,6 @@ import { messages } from '@omf-mes/i18n';
 import { josa } from '../../../patterns/josa';
 import type { ProcessStepKey } from '../worklist-model';
 
-/**
- * 처리 화면 단계 판정(T-W-C, C-5). 화면 데이터에서 단계별 완료 여부와 하단 바 문장을 정한다.
- * 처음 여는 단계는 데이터로 정한 첫 미완료 단계다(T-W-C 처음 여는 단계). 사유와 단계의 대응은 구성안 표와 같다.
- */
 const t = messages.erpWorkOrderFlow.process.remaining;
 
 export const STEP_KEYS: ProcessStepKey[] = ['master', 'plan', 'assign', 'release'];
@@ -17,9 +13,7 @@ export interface Guidance {
 
 export interface StepJudgment {
   complete: boolean;
-  /** 이 단계 하단 바 문장. 불러오는 중이면 null. */
   guidance: Guidance | null;
-  /** 사용자가 이 화면에서 고칠 수 없는 사유(C-17 「해결할 수 없음」) */
   blockedOutside?: 'bom' | 'routing';
 }
 
@@ -36,10 +30,6 @@ export interface MasterFacts {
   routingCount: number;
   bomSelected: boolean;
   routingSelected: boolean;
-  /**
-   * 확정된 계획이 있다. 확정 뒤에는 개정을 바꿀 수 없으므로 그 계획의 BOM과 Routing으로 통과한다.
-   * 그 개정이 지금은 쓸 수 없는(작성중, 기간 밖) 개정이어도 같다.
-   */
   fixedByPlan?: boolean;
 }
 
@@ -62,21 +52,11 @@ export interface PlanFacts {
   pastDate?: boolean;
   loading: boolean;
   rowCount: number;
-  /** 확정 전 줄 수(새 줄 포함) */
   unconfirmed: number;
-  /** 첫 잘못된 칸(계획 이름과 칸 이름). `master` 면 편집 영역에 없는 BOM·Routing 칸이다. */
   invalid: { plan: string; field: string; master?: 'bom' | 'routing' } | null;
-  /** 마지막 저장이 실패했다. 다음 단계로 가도 된다고 말하지 않는다. */
   saveFailed?: boolean;
-  /** 라인을 고르지 않은 첫 확정 전 계획 */
   missingLine: string | null;
-  /**
-   * 날짜 · 라인 · 교대가 다른 계획과 겹치는 첫 확정 전 계획(사용자 지시 2026-12-02 — 한 라인 · 한 날 · 한 교대에 계획 하나).
-   * `where` 는 「2026-12-03 라인 1 주간」, `by` 는 그 칸을 차지한 계획의 ERP W/O 번호.
-   */
-  /** `holder` 는 그 칸을 차지한 쪽의 안내 글(`slotHolderText` — 「PD… 계획」 · 「같은 ERP W/O의 다른 계획(…)」). */
   slotTaken?: { plan: string; where: string; holder: string } | null;
-  /** 다른 ERP W/O 계획을 아직 견주지 못했다 — 받는 중이거나 받지 못했다. */
   slotCheck?: 'checking' | 'failed' | null;
   totalQty: number;
   confirmedQty: number;
@@ -84,7 +64,6 @@ export interface PlanFacts {
 }
 
 export interface PlanJudgment extends StepJudgment {
-  /** [전개 확정]을 누를 수 있는가 */
   canConfirm: boolean;
 }
 
@@ -127,10 +106,6 @@ export const judgePlan = (facts: PlanFacts, next: string): PlanJudgment => {
       guidance: say(t.qtyShort(formatQty(facts.orderQty - facts.totalQty))),
     };
   }
-  /*
-   * 계획 수량이 ERP W/O 수량을 넘으면 아래 줄 한 곳에서만 알린다(사용자 지시 2026-11-27) — 본문에 따로 띄우던 경고는 없앴다.
-   * 넘쳤다고 확정 · 진행을 새로 막지는 않는다(판정은 종전 그대로).
-   */
   const over =
     facts.totalQty > facts.orderQty
       ? say(t.qtyOver(formatQty(facts.totalQty - facts.orderQty)))
@@ -151,9 +126,7 @@ export interface AssignFacts {
   loading: boolean;
   pending: number;
   blocked: number;
-  /** 편집 중인 W/O에 저장하지 않은 변경이 있으면 그 번호 */
   unsaved: string | null;
-  /** 첫 미배정 W/O의 공정과 빈 칸, 칸이 다 찼으면 점검 결과 첫 항목 */
   firstBlocked: { operation: string; field: string | null; finding: string | null } | null;
 }
 
@@ -182,11 +155,6 @@ export const judgeAssign = (facts: AssignFacts, next: string): StepJudgment => {
   return { complete: true, guidance: proceed(next) };
 };
 
-/**
- * 저장한 뒤 열 다음 미완료 W/O(T-W-C 항목 하나씩 끝내는 흐름). 목록은 공정 순서다.
- * 방금 저장한 W/O가 아직 미완료면 그대로 두고(null), 아니면 그 뒤에서 첫 미완료, 없으면 앞에서 첫 미완료를 고른다.
- * `blockedIds`는 저장 전 판정이라 방금 저장한 W/O는 빼고 본다.
- */
 export const nextIncompleteId = (
   orderedIds: readonly number[],
   blockedIds: ReadonlySet<number>,
@@ -199,11 +167,9 @@ export const nextIncompleteId = (
   return rotated.find((id) => id !== savedId && blockedIds.has(id)) ?? null;
 };
 
-/** `missingLotItem` — 기본 LOT 크기가 없는 품목의 코드(모르면 빈 글자), 모두 있으면 null. */
 export const judgeRelease = (missingLotItem: string | null): Guidance =>
   missingLotItem === null ? say(t.releaseFinal) : say(t.enterLot(missingLotItem));
 
-/** 첫 미완료 단계. 모두 완료면 마지막(배포 확인). */
 export const firstOpenStep = (
   judgments: Record<Exclude<ProcessStepKey, 'release'>, StepJudgment>,
 ): ProcessStepKey => {
@@ -213,7 +179,6 @@ export const firstOpenStep = (
   return 'release';
 };
 
-/** 이 단계로 갈 수 있는가. 앞 단계가 모두 완료여야 한다. */
 export const canEnter = (
   step: ProcessStepKey,
   judgments: Record<Exclude<ProcessStepKey, 'release'>, StepJudgment>,

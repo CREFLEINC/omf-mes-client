@@ -10,7 +10,6 @@ import { toTimelineAxis } from './timeline-model';
 const t = messages.workOrderProgress.timeline;
 const list = messages.workOrderProgress.list;
 
-/* 공장 시각 08-01 ~ 08-04, 나흘. 기준 시각은 08-03 12:00 — 축의 62.5% 자리다. */
 const AXIS = toTimelineAxis(['2026-08-01', '2026-08-02', '2026-08-03', '2026-08-04']);
 const BASIS = new Date('2026-08-03T12:00:00+07:00');
 
@@ -65,7 +64,6 @@ const renderTimeline = (overrides: Partial<WorkOrderTimelineProps> = {}) => {
     container,
     user: userEvent.setup(),
     region: screen.getByRole('region', { name: t.title }),
-    /* 일정 모드 줄은 W/O 번호 대신 품목코드로 시작한다(사용자 지시 2026-12-03). */
     line: () => screen.getByRole('row', { name: /SYN-ITEM-5001/ }),
   };
 };
@@ -78,9 +76,7 @@ describe('WorkOrderTimeline', () => {
       expect(within(line()).getByText(text)).toBeInTheDocument();
     }
     expect(within(region).getByRole('columnheader', { name: list.columns.itemCode })).toBeVisible();
-    /* 맨 앞은 행번호 — 쪽을 넘어 이어진다(사용자 지시 2026-12-03). */
     expect(within(region).getAllByRole('columnheader')[0]).toHaveTextContent(t.rowNo);
-    /* 공정 뒤 교대, 상태 뒤 수량(지시) · 불량(사용자 지시 2026-12-03). */
     expect(
       within(region)
         .getAllByRole('columnheader')
@@ -105,7 +101,6 @@ describe('WorkOrderTimeline', () => {
     expect(
       within(region).queryByRole('columnheader', { name: list.columns.workOrderNo }),
     ).toBeNull();
-    /* 번호는 보이지 않아도 줄 고르기 단추 이름으로 남는다. */
     expect(within(line()).getByRole('button', { name: list.select('SYN-WO-0007') })).toBeVisible();
   });
 
@@ -135,7 +130,6 @@ describe('WorkOrderTimeline', () => {
     ]);
   });
 
-  /* 막대는 그림이라 화면 읽기 도구가 읽지 못한다 — 같은 내용을 글로도 둔다. */
   it('계획 구간을 글로도 읽을 수 있게 둔다 — 지연이면 그 사실까지', () => {
     const { line } = renderTimeline();
 
@@ -187,7 +181,6 @@ describe('WorkOrderTimeline', () => {
     expect(bars[1]).toHaveClass('is-finished');
   });
 
-  /* ⛔ 없는 일정을 축 어딘가에 그리지 않는다. */
   it('⛔ 계획 시작이 없으면 막대 없이 그 사실을 적는다', () => {
     const { container, line } = renderTimeline({
       rows: [row({ plannedStartAt: undefined, plannedEndAt: undefined, delay: 'unknown' })],
@@ -243,7 +236,6 @@ describe('WorkOrderTimeline', () => {
     });
   });
 
-  /* ⛔ 전부 읽기 전용이다 — 막대를 끌어 일정을 고치는 화면이 아니다. */
   it('⛔ 고치는 컨트롤을 두지 않는다', () => {
     const { region } = renderTimeline();
 

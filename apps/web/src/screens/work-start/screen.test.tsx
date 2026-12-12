@@ -18,13 +18,8 @@ import {
 
 const t = messages.workStart;
 
-/** 줄 전체가 누를 자리라, 카드의 이름으로 고른다. */
 const selectName = (workOrderNo: string): string => t.list.select(workOrderNo);
 
-/**
- * 사번 입력 창을 열어 키패드로 넣고 확인까지 누른다 — 이 화면의 모든 쓰기가 이 앞에 선다.
- * 창이 이미 열려 있으면(앞 시도 실패) 그 창에 다시 넣는다.
- */
 const enterWorkerNo = async (user: ReturnType<typeof renderScreen>['user'], workerNo: string) => {
   if (screen.queryByRole('dialog', { name: t.worker.dialogTitle }) === null) {
     await user.click(screen.getByRole('button', { name: t.worker.open }));
@@ -40,22 +35,14 @@ const enterWorkerNo = async (user: ReturnType<typeof renderScreen>['user'], work
 
 const startButton = () => screen.getByRole('button', { name: t.actions.start });
 
-/** 목록 제목 줄의 설비 칸(PopSelect). 닫힌 칸의 글자가 지금 설비다. */
 const equipmentSelect = () => screen.getByRole('combobox', { name: t.list.equipmentLabel });
 
-/** 설비 팝업을 열어 한 줄을 고른다. */
 const chooseEquipment = async (user: ReturnType<typeof renderScreen>['user'], label: string) => {
   await user.click(equipmentSelect());
   const dialog = await screen.findByRole('dialog');
   await user.click(await within(dialog).findByRole('option', { name: label }));
 };
 
-/**
- * 세션을 여는 쓰기만 골라 낸다.
- *
- * ⚠ **시작을 누르면 쓰기가 둘 나간다** — 점검 통제 판정(`P-02-02`)이 먼저 기록되고 그 뒤에
- * 세션이 열린다. 이 화면의 감지기가 재는 것은 뒤엣것이다.
- */
 const sessionBodies = (
   bodies: ReturnType<typeof renderScreen>['recorded']['bodies'],
 ): ReturnType<typeof renderScreen>['recorded']['bodies'] =>
@@ -66,14 +53,12 @@ const decisionBodies = (
 ): ReturnType<typeof renderScreen>['recorded']['bodies'] =>
   bodies.filter((sent) => sent.url === '/production/precheck-decisions');
 
-/* 단말이 들고 있는 사번은 화면 밖 «단일 자리»다 — 감지기가 서로의 상태 위에서 서지 않게 한다. */
 beforeEach(() => {
   setWorkerSession(null);
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
-  /* 단말이 들고 있는 사번은 화면 밖 «단일 자리»다 — 감지기 사이에 새면 다음 것이 이미 선 채로 시작한다. */
   setWorkerSession(null);
 });
 
@@ -85,10 +70,6 @@ describe('P-02-01 작업 시작 — 단말 게이팅', () => {
     expect(startButton()).toBeDisabled();
   });
 
-  /**
-   * ⛔ **`flag !== false` 로 쓰면 통과하는 자리다.** 여덟 플래그는 `required` 가 아니라 값이
-   * 없을 수 있고, 계약이 「기본은 닫힘」이라 적었다.
-   */
   it('행은 있는데 canStartWork 가 응답에 없으면 닫는다', async () => {
     renderScreen({ processes: [{ processId: PROCESS_ID, processName: '합성 사출' }] });
 
@@ -102,7 +83,6 @@ describe('P-02-01 작업 시작 — 단말 게이팅', () => {
     expect(await screen.findByText(t.blocked.denied)).toBeInTheDocument();
   });
 
-  /** 피처 017 FR-001 · T056 — 투입만·실적만 켠 단말도 W/O 를 고르고 단계 줄로 넘어간다. [작업 시작]은 막힌 채다. */
   it.each([
     ['투입만', { canInputMaterial: true }],
     ['실적만', { canInputResult: true }],
@@ -133,7 +113,6 @@ describe('P-02-01 작업 시작 — 단말 게이팅', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/pop\/work-start$/u);
   });
 
-  /** ⛔ 조회 실패를 통과로 처리하지 않는다(F-6). 「없습니다」와 다른 문장이다. */
   it('조회가 실패하면 「확인할 수 없다」로 닫고 다시 시도 경로를 준다', async () => {
     renderScreen({ processesStatus: 500 });
 
@@ -153,7 +132,6 @@ describe('P-02-01 작업 시작 — 단말 게이팅', () => {
     expect(first).toContain('open=true');
     expect(first).not.toContain('plannedEquipmentId');
     expect(first).not.toContain('includeUnplannedEquipment');
-    /* 좁힐 설비가 없으니 [전체 설비 보기]와 설비 안내가 없다. */
     expect(screen.queryByRole('combobox', { name: t.list.equipmentLabel })).not.toBeInTheDocument();
     expect(screen.queryByText(t.list.equipmentUnknown)).not.toBeInTheDocument();
 
@@ -165,7 +143,6 @@ describe('P-02-01 작업 시작 — 단말 게이팅', () => {
     await rendered.user.click(startButton());
 
     await waitFor(() => expect(sessionBodies(rendered.recorded.bodies)).toHaveLength(1));
-    /* 점검한 설비와 실적이 남는 설비가 같다 — 둘 다 W/O 의 계획 설비다. */
     expect(sessionBodies(rendered.recorded.bodies)[0]?.body).toEqual(
       expect.objectContaining({ equipmentId: EQUIPMENT_ID }),
     );
@@ -184,7 +161,6 @@ describe('P-02-01 작업 시작 — 단말 게이팅', () => {
           plannedEquipmentName: '합성 프레스 9호기',
         },
       ],
-      /* 합격 이력이 없어 차단 — 점검 창이 선다. */
       inspections: [],
     });
 
@@ -216,7 +192,6 @@ describe('P-02-01 작업 시작 — 단말 게이팅', () => {
     );
     await waitFor(() => expect(startButton()).toBeEnabled());
 
-    /* 선택 묶음의 설비는 비워 두지 않고 미지정이라고 말한다. 목록 카드처럼 제목 줄 칩이다(C-21). */
     const selection = screen.getByRole('group', { name: t.selection.title });
     const head = selection.querySelector('.ws-sel-top') as HTMLElement;
     expect(within(head).getByText(t.list.unassignedEquipmentBadge)).toBeInTheDocument();
@@ -271,7 +246,6 @@ describe('P-02-01 작업 시작 — 단말 게이팅', () => {
         identity: MULTI,
         workOrders: [{ ...WORK_ORDER, processId: PROCESS_ID, processName: '합성 사출' }],
       });
-      /* 고르기 전에는 판정할 공정이 없을 뿐이다 — 막지 않는다. */
       await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) });
       expect(screen.queryByText(t.blocked.processMultiple)).not.toBeInTheDocument();
 
@@ -304,10 +278,6 @@ describe('P-02-01 작업 시작 — 단말 게이팅', () => {
     });
   });
 
-  /*
-   * #291 — 단말 코드는 공통 메뉴 맨 위 줄이 보인다. 이 단말 설비는 목록 위 설비 칸이 보인다
-   * (POP 통일 시안 #295 — 본문 머리줄을 두지 않는다).
-   */
   it('목록 위 설비 칸이 이 단말 설비를 보이고 단말 코드는 두지 않는다', async () => {
     renderScreen();
     await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) });
@@ -346,16 +316,10 @@ describe('P-02-01 작업 시작 — 목록 조회 축', () => {
     const [first] = listUrls(recorded.urls);
     expect(first).toContain('open=true');
     expect(first).toContain(`plannedEquipmentId=${String(EQUIPMENT_ID)}`);
-    /* 설비를 아직 정하지 않은 지시도 이 설비 목록에 함께 온다. */
     expect(first).toContain('includeUnplannedEquipment=true');
-    /* ⛔ 확정된 적 없는 상태 문자열을 조회 조건으로 싣지 않는다. */
     expect(first).not.toContain('statusCode=');
   });
 
-  /**
-   * 목록 정렬 [최신순 | 오래된순](사용자 지시 2026-11-19) — 계획 시작 일시를 서버가 줄 세우고 첫 쪽부터 다시 받는다.
-   * 처음은 오래된순 — 계획 시작이 이른 W/O 부터(사용자 지시 2026-12-10).
-   */
   it('목록 정렬은 계획 시작 일시로 서버에 싣는다 — 처음은 오래된순', async () => {
     const { recorded, user } = renderScreen();
 
@@ -375,10 +339,6 @@ describe('P-02-01 작업 시작 — 목록 조회 축', () => {
     });
   });
 
-  /**
-   * ⭐ **누적 양품은 서버가 낸다**(omf-all-around#45). 이 축이 빠지면 「지시 수량을 채웠다」를
-   *    화면이 알 길이 없어 마감 안내가 조용히 사라진다.
-   */
   it('목록에 누적 양품 축을 함께 싣는다', async () => {
     const { recorded } = renderScreen();
 
@@ -387,10 +347,6 @@ describe('P-02-01 작업 시작 — 목록 조회 축', () => {
     expect(listUrls(recorded.urls)[0]).toContain('withProgress=true');
   });
 
-  /**
-   * 설비 칸(PopSelect 팝업, C-12). 기본은 단말 설비이고, 「전체 설비」나 다른 설비를 고르면 목록 조회가
-   * 바뀐다. 기본이 아니면 [기본 설비로]가 제목과 설비 칸 사이에 선다(사용자 결정 2026-10-26, PG-37).
-   */
   describe('설비 칸', () => {
     const OTHER_EQUIPMENT = {
       equipmentId: EQUIPMENT_ID + 1,
@@ -424,7 +380,6 @@ describe('P-02-01 작업 시작 — 목록 조회 축', () => {
       const [first] = listUrls(recorded.urls);
       expect(first).toContain(`plannedEquipmentId=${String(EQUIPMENT_ID)}`);
       expect(first).toContain('includeUnplannedEquipment=true');
-      /* 다른 설비 목록은 팝업을 열 때 처음 묻는다. */
       expect(recorded.urls.some((url) => url.startsWith('/mdm/equipments'))).toBe(false);
     });
 
@@ -464,7 +419,6 @@ describe('P-02-01 작업 시작 — 목록 조회 축', () => {
       expect(screen.queryByRole('button', { name: selectName(WORK_ORDER.workOrderNo) })).toBeNull();
       const last = listUrls(recorded.urls).at(-1) ?? '';
       expect(last).toContain(`plannedEquipmentId=${String(OTHER_EQUIPMENT.equipmentId)}`);
-      /* 설비를 정하지 않은 지시는 단말 설비 목록에만 함께 온다(PG-38). */
       expect(last).not.toContain('includeUnplannedEquipment');
       expect(equipmentSelect()).toHaveTextContent('합성 프레스 2호기');
       expect(screen.getByRole('region', { name: t.list.title })).toBeInTheDocument();
@@ -492,7 +446,6 @@ describe('P-02-01 작업 시작 — 목록 조회 축', () => {
       expect(resetButton()).not.toBeNull();
     });
 
-    /** 설비 칸은 목록 위 한 줄, [기본 설비로]는 기본이 아닐 때만 칸 오른쪽에 선다(POP 통일 시안). */
     it('[기본 설비로]는 설비 칸 오른쪽에 붙고 칸 자리는 바뀌지 않는다', async () => {
       const { user } = renderScreen();
 
@@ -544,15 +497,12 @@ describe('P-02-01 작업 시작 — 목록 조회 축', () => {
     expect(within(head).getByText(t.list.status.released)).toBeInTheDocument();
     expect(within(info).getByText(t.selection.item)).toBeInTheDocument();
     expect(within(info).queryByText(WORK_ORDER.workOrderNo)).toBeNull();
-    /* 설비 줄: 이 시작이 쓰는 설비 「이름 (코드)」와 그 출처 칩(단말 설비가 있으면 단말 설비). */
     const equipment = within(info).getByText(t.selection.equipment).nextElementSibling;
     expect(equipment).toHaveTextContent(`${TERMINAL.equipmentName} (SYN-PRS-01)`);
     expect(equipment).toHaveTextContent(t.selection.terminalEquipment);
-    /* 계획 설비가 있는 W/O 는 목록 카드처럼 「설비 미지정」을 달지 않는다. */
     expect(within(head).queryByText(t.list.unassignedEquipmentBadge)).toBeNull();
   });
 
-  /** 사용자 지적 2026-11-19 — 목록 카드는 「설비 미지정」인데 고르면 설비가 지정된 듯 보였다. */
   it('설비 미지정 W/O 를 고르면 목록과 같이 「설비 미지정」을 달고, 설비 줄은 이 단말 설비로 작업함을 말한다', async () => {
     const { plannedEquipmentId: _id, ...unassigned } = WORK_ORDER;
     const { user } = renderScreen({ workOrders: [unassigned] });
@@ -572,10 +522,6 @@ describe('P-02-01 작업 시작 — 목록 조회 축', () => {
     expect(equipment).not.toHaveTextContent(t.selection.assignedEquipment);
   });
 
-  /**
-   * 목록을 바꾸면 고른 W/O 는 새 목록에 있을 때만 남는다. 없으면 놓고 하단 바가 다시 고르라고
-   * 말한다(사용자 결정 2026-10-26, PG-30).
-   */
   describe('목록을 바꿀 때 고른 것', () => {
     const OTHER = {
       ...WORK_ORDER,
@@ -632,7 +578,6 @@ describe('P-02-01 작업 시작 — 목록 조회 축', () => {
           t.selection.emptyTitle,
         ),
       ).toBeInTheDocument();
-      /* 다시 전체 설비 목록에 들어가도 저절로 다시 고르지 않는다. */
       await chooseEquipment(user, t.list.allOption);
       expect(
         await screen.findByRole('button', { name: selectName(OTHER.workOrderNo) }),
@@ -656,7 +601,6 @@ describe('P-02-01 작업 시작 — 목록 조회 축', () => {
     expect(last).not.toContain('includeUnplannedEquipment');
   });
 
-  /** 카드의 계획 설비는 코드만 든 칩이 아니라 「설비 이름 (코드)」 라벨 값 쌍이다(C-10). */
   it('두 목록 모두 이 단말과 다른 계획 설비를 「설비 이름 (코드)」로 달고, 설비가 없으면 설비 미지정 칩을 단다', async () => {
     const { plannedEquipmentId: _ignored, ...withoutEquipment } = WORK_ORDER;
     const { user } = renderScreen({
@@ -671,7 +615,6 @@ describe('P-02-01 작업 시작 — 목록 조회 축', () => {
         { ...WORK_ORDER, workOrderId: 8103, workOrderNo: 'SYN-WO-0103' },
       ],
     });
-    /* 카드 첫 줄은 이름표 없이 값만 둔다(사용자 결정 2026-12-09). */
     const equipmentPair = '합성 프레스 1호기 (SYN-PRS-01)';
     const card = (workOrderNo: string) =>
       screen.getByRole('button', { name: selectName(workOrderNo) });
@@ -684,7 +627,6 @@ describe('P-02-01 작업 시작 — 목록 조회 축', () => {
     expect(
       within(card(WORK_ORDER.workOrderNo)).queryByText(t.list.unassignedEquipmentBadge),
     ).toBeNull();
-    /* 이 단말 설비와 같은 계획 설비는 카드마다 되풀이하지 않는다(사용자 지시 2026-11-19). */
     expect(card('SYN-WO-0103').querySelectorAll('.ws-vals > b')).toHaveLength(1);
 
     await chooseEquipment(user, t.list.allOption);
@@ -692,7 +634,6 @@ describe('P-02-01 작업 시작 — 목록 조회 축', () => {
     await waitFor(() => {
       expect(card(WORK_ORDER.workOrderNo)).toHaveTextContent(equipmentPair);
     });
-    /* 코드만 든 칩을 따로 세우지 않는다. */
     expect(within(card(WORK_ORDER.workOrderNo)).queryByText('SYN-PRS-01')).toBeNull();
   });
 
@@ -703,11 +644,9 @@ describe('P-02-01 작업 시작 — 목록 조회 축', () => {
     });
 
     const card = await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) });
-    /* 이름을 못 받았으면 코드만 보인다(`named`). */
     expect(within(card).getByText('SYN-PRS-01')).toBeInTheDocument();
   });
 
-  /** ⚠ 설비를 모르는 것은 「지시가 없다」와 다른 사실이다. */
   it('설비를 못 받으면 기본 목록을 묻지 않고 사유를 보인다', async () => {
     const { recorded } = renderScreen({ terminalStatus: 500 });
 
@@ -725,10 +664,6 @@ describe('P-02-01 작업 시작 — 목록 조회 축', () => {
 });
 
 describe('P-02-01 작업 시작 — 사번', () => {
-  /*
-   * 사번 없이 카드를 누르면 고르고, 사번 입력 창을 바로 연다(사용자 결정 2026-10-23, PG-27).
-   * 누른 것을 무시하면 고장 난 것처럼 보인다.
-   */
   it('사번 없이 카드를 누르면 고르고 사번 입력 창을 연다', async () => {
     const { user } = renderScreen();
 
@@ -797,11 +732,6 @@ describe('P-02-01 작업 시작 — 사번', () => {
 });
 
 describe('P-02-01 작업 시작 — 사번 조회가 실패했을 때', () => {
-  /**
-   * ⛔ **「다시 시도해 주세요」라고 적었으면 수단이 있어야 한다.** 이 저장소는 자동 재조회를
-   * 꺼 두었고, 같은 사번을 다시 제출해도 값이 같아 조회가 다시 일어나지 않는다 — 버튼이
-   * 없으면 사번을 못 넣고, 사번이 없으면 이 화면의 모든 것이 막혀 단말을 새로 켜야 한다.
-   */
   it('실패 문구와 함께 다시 시도할 경로를 준다', async () => {
     const { user } = renderScreen({ workersStatus: 500 });
 
@@ -824,7 +754,6 @@ describe('P-02-01 작업 시작 — 사번 조회가 실패했을 때', () => {
     ).not.toHaveLength(0);
   });
 
-  /** ⛔ 미등록·퇴사는 다시 물어도 답이 같다 — 없는 사람을 계속 찾게 하지 않는다. */
   it('미등록 사번에는 「다시 시도」를 주지 않는다', async () => {
     const { user } = renderScreen({ workers: [] });
 
@@ -836,10 +765,6 @@ describe('P-02-01 작업 시작 — 사번 조회가 실패했을 때', () => {
 });
 
 describe('P-02-01 작업 시작 — 사번을 바꿀 수 있는 자리인가', () => {
-  /**
-   * ⛔ **눌러도 아무 일이 없는 버튼을 세우지 않는다.** 단말 토큰이 정한 사번(`pop-identity`)은
-   * 이 화면이 비워도 그대로 돌아온다 — 「다시 입력」이 영구 무동작이 된다.
-   */
   it('단말 토큰이 사번을 들고 있으면 「다시 입력」을 주지 않는다', async () => {
     renderScreen({ identity: { ...IDENTITY, workerNo: WORKER.workerNo } });
 
@@ -849,11 +774,6 @@ describe('P-02-01 작업 시작 — 사번을 바꿀 수 있는 자리인가', (
     expect(screen.queryByRole('button', { name: '다시 입력' })).not.toBeInTheDocument();
   });
 
-  /*
-   * ⛔ **사번을 알고 나면 구획을 통째로 걷는다**(사용자 지시 2026-09-08). 진입 화면
-   *    (`P-CO-01`)이 사번을 정해 오므로 여기서 다시 묻는 것은 같은 것을 두 번 묻는 것이다.
-   *    작업자를 바꾸는 길은 머리줄의 **로그아웃**이다.
-   */
   it('사번이 확인되면 사번 구획을 세우지 않는다', async () => {
     const { user } = renderScreen();
 
@@ -868,10 +788,6 @@ describe('P-02-01 작업 시작 — 사번을 바꿀 수 있는 자리인가', (
 });
 
 describe('P-02-01 작업 시작 — 사번은 단말이 들고 있는 자리를 쓴다', () => {
-  /**
-   * ⭐ **두 벌을 만들지 않는다.** 사번 경량 인증(`P-CO-01`)이 정한 값이 `worker-session` 에
-   * 있고, 이 화면은 그 자리를 읽는다 — 지나온 작업자에게 같은 것을 두 번 묻지 않는다.
-   */
   it('이미 지정된 사번이 있으면 키패드를 보이지 않고 그 사번으로 선다', async () => {
     setWorkerSession({
       worker: WORKER,
@@ -881,7 +797,6 @@ describe('P-02-01 작업 시작 — 사번은 단말이 들고 있는 자리를 
 
     renderScreen();
 
-    /* 머리띠와 ① 구획 둘 다 사번을 말한다 — 「하나만 있어야 한다」가 아니라 「선다」를 잰다. */
     expect(
       await screen.findAllByText(
         messages.popChrome.header.workerLabel(WORKER.workerNo, WORKER.workerName),
@@ -890,12 +805,6 @@ describe('P-02-01 작업 시작 — 사번은 단말이 들고 있는 자리를 
     expect(screen.queryByRole('button', { name: t.worker.confirm })).not.toBeInTheDocument();
   });
 
-  /**
-   * 이 화면에서 확인한 사번도 같은 자리에 넣는다 — 다음 화면이 이어받는다.
-   *
-   * ⭐ **화면을 지웠다 다시 세워 확인한다.** 값이 화면 «안»에 있으면 지우는 순간 사라진다 —
-   * 다시 세운 화면이 그 사번으로 서면 그 자리는 화면 밖이라는 뜻이다.
-   */
   it('여기서 확인한 사번을 단말이 들고 간다', async () => {
     const first = renderScreen();
 
@@ -914,14 +823,9 @@ describe('P-02-01 작업 시작 — 사번은 단말이 들고 있는 자리를 
     ).not.toHaveLength(0);
   });
 
-  /*
-   * ⚠ **사번을 못 받았을 때만 키패드가 선다.** 자리까지 없애면 되돌아갈 길이 없다 —
-   *   그 예외를 여기서 지킨다.
-   */
   it('사번이 없으면 키패드를 펼치지 않고 사번 입력 창을 여는 버튼을 세운다', async () => {
     const { user } = renderScreen();
 
-    /* 구획 안에는 빈 상태와 [사번 입력]만 있다(사용자 결정 2026-10-23). */
     expect(screen.getByText(t.worker.empty)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '1' })).not.toBeInTheDocument();
     expect(await screen.findByText(t.remaining.worker)).toBeInTheDocument();
@@ -930,12 +834,10 @@ describe('P-02-01 작업 시작 — 사번은 단말이 들고 있는 자리를 
     const dialog = await screen.findByRole('dialog', { name: t.worker.dialogTitle });
     expect(within(dialog).getByRole('button', { name: t.worker.confirm })).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: '1' })).toBeInTheDocument();
-    /* 키 높이는 P-CO-01 사번 키패드와 같은 규칙(`.worker-no-keypad`)을 쓴다(사용자 결정 2026-10-23). */
     expect(within(dialog).getByRole('button', { name: '1' }).parentElement).toHaveClass(
       'worker-no-keypad',
     );
     await user.click(within(dialog).getByRole('button', { name: t.worker.cancel }));
-    /* 묶음 제목은 「작업자」이고 칸 라벨 「사번」을 되풀이하지 않는다(사용자 결정 2026-10-23). */
     const group = screen.getByRole('group', { name: t.coWorkers.title });
     expect(within(group).getByRole('heading', { name: t.coWorkers.title })).toBeInTheDocument();
     expect(within(group).getAllByText(t.worker.fieldLabel)).toHaveLength(1);
@@ -963,10 +865,6 @@ describe('P-02-01 작업 시작 — 세션 열기', () => {
     });
   });
 
-  /**
-   * ⛔ 통지 #563 · omf-mes#271 — 단말·작업자·교대는 본문이 아니라 서버가 푼다. 선택으로도
-   * 남기지 않는다.
-   */
   it('본문에 단말·작업자·교대를 싣지 않고 사번은 헤더로 보낸다', async () => {
     const { user, recorded } = await openStart();
 
@@ -996,17 +894,7 @@ describe('P-02-01 작업 시작 — 세션 열기', () => {
     expect(sent.headers['idempotency-key']).toBeTruthy();
   });
 
-  /**
-   * ⛔ **되돌릴 수 없는 쓰기라 재시도가 같은 키로 나가야 한다.** 멱등 키는 본문의 지문에
-   * 매이는데, 시각을 누를 때마다 새로 만들면 **지문이 달라져 새 키가 발급된다** — 통신이
-   * 끊긴 뒤 다시 누르면 서버가 다른 쓰기로 보고 세션을 두 번 연다.
-   */
   it('실패한 뒤 다시 눌러도 같은 멱등 키로 나간다', async () => {
-    /*
-     * ⚠ **시계를 움직여야 재진다.** 단말 시각은 초 단위라, 두 번의 누름이 같은 초 안에 들면
-     *    결함이 있어도 값이 우연히 같아진다 — 감지기가 조용히 통과한다(실측). 실제 재시도는
-     *    사람이 오류를 읽고 누르는 것이라 초를 넘긴다.
-     */
     let seconds = 1;
     vi.spyOn(Date.prototype, 'getSeconds').mockImplementation(() => seconds);
 
@@ -1036,18 +924,11 @@ describe('P-02-01 작업 시작 — 세션 열기', () => {
     if (first === undefined || second === undefined) throw new Error('두 번 나가지 않았습니다.');
 
     expect(second.headers['idempotency-key']).toBe(first.headers['idempotency-key']);
-    /* 시각도 함께 얼어 있어야 한다 — 이것이 달라지면 지문이 달라진다. */
     expect((second.body as Record<string, unknown>).startedAt).toBe(
       (first.body as Record<string, unknown>).startedAt,
     );
   });
 
-  /**
-   * 다른 지시를 고르면 다른 쓰기다 — 붙들고 있던 시각과 키를 버린다.
-   *
-   * ⚠ **시계를 얼려 놓고 잰다.** 본문에는 `workOrderId` 도 실려 지시만 바꿔도 지문이 달라진다 —
-   *    시각을 움직이게 두면 「시각을 버렸는가」를 재지 못하고 감지기가 조용히 통과한다(실측).
-   */
   it('다른 작업지시를 고르면 새 멱등 키로 나가고 시각도 새로 잡는다', async () => {
     let seconds = 1;
     vi.spyOn(Date.prototype, 'getSeconds').mockImplementation(() => seconds);
@@ -1085,13 +966,11 @@ describe('P-02-01 작업 시작 — 세션 열기', () => {
     if (first === undefined || second === undefined) throw new Error('두 번 나가지 않았습니다.');
 
     expect(second.headers['idempotency-key']).not.toBe(first.headers['idempotency-key']);
-    /* ⭐ 이 줄이 「시각을 버렸는가」를 잰다 — 위 키 비교만으로는 지시 번호 때문에 늘 통과한다. */
     expect((second.body as Record<string, unknown>).startedAt).not.toBe(
       (first.body as Record<string, unknown>).startedAt,
     );
   });
 
-  /** 시작이 실패하면 그 사실을 말한다 — 조용히 아무 일도 없던 것처럼 두지 않는다. */
   it('시작이 실패하면 사유를 보인다', async () => {
     const rendered = renderScreen({ startStatus: 500 });
 
@@ -1126,7 +1005,6 @@ describe('P-02-01 작업 시작 — 세션 열기', () => {
     expect(await screen.findByText(`${t.result.startFailed} ${message}`)).toBeInTheDocument();
   });
 
-  /** ⛔ 409 를 「진행 중」으로 읽지 않는다 — 계약이 그 응답을 「충돌」로만 적었다. */
   it('충돌(409)은 상태가 바뀌었다고만 말한다', async () => {
     const rendered = renderScreen({ startStatus: 409 });
 
@@ -1155,7 +1033,6 @@ describe('P-02-01 작업 시작 — 세션 열기', () => {
     expect(await screen.findByText(t.result.started(WORK_ORDER.workOrderNo))).toBeInTheDocument();
   });
 
-  /** ⛔ §6 — 이미 진행 중인 세션이 있으면 새로 열지 않는다. 서버의 거절을 기다리지 않는다. */
   it('열린 세션이 이미 있으면 새로 시작하지 않는다', async () => {
     const rendered = renderScreen({
       openSessions: [
@@ -1177,17 +1054,12 @@ describe('P-02-01 작업 시작 — 세션 열기', () => {
     );
 
     expect(await screen.findByText(t.remaining.continue)).toBeInTheDocument();
-    /* 주 동작이 [작업 이어하기]로 선다. 새 세션을 여는 [작업 시작]은 없다. */
     expect(screen.queryByRole('button', { name: t.actions.start })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.actions.continueToSession })).toBeEnabled();
   });
 });
 
 describe('P-02-01 작업 시작 — 오프라인', () => {
-  /**
-   * ⛔ 이 화면은 오프라인에서 **거부한다**(§6-1 · 통지 #556) — 큐에 담지 않는다. 회색 버튼만
-   * 두지 않고 사유와 다음 행동을 함께 보인다(G-3).
-   */
   it('연결이 끊기면 거부하고 사유·다음 행동을 함께 보인다', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
 
@@ -1202,7 +1074,6 @@ describe('P-02-01 작업 시작 — 오프라인', () => {
 });
 
 describe('P-02-01 작업 시작 — 계획 밖 설비', () => {
-  /** ⚠ §8 미결 5 — 경고만 하고 막지 않는다. 실제 설비는 세션에 남아 사후 추적된다. */
   it('계획 설비가 다르면 경고하되 시작을 막지 않는다', async () => {
     const rendered = renderScreen({
       workOrders: [
@@ -1221,7 +1092,6 @@ describe('P-02-01 작업 시작 — 계획 밖 설비', () => {
       await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) }),
     );
 
-    /* 계획 설비는 내부 번호가 아니라 「이름 (코드)」로 말한다(C-10, C-13). */
     expect(
       await screen.findByText(t.selection.otherEquipment('합성 프레스 8호기 (SYN-PRS-08)')),
     ).toBeInTheDocument();
@@ -1231,7 +1101,6 @@ describe('P-02-01 작업 시작 — 계획 밖 설비', () => {
     });
   });
 
-  /** ⛔ 계획 설비가 비어 있으면(긴급 W/O) 채울 값이 없으므로 경고하지 않는다. */
   it('계획 설비가 비어 있으면 경고하지 않는다', async () => {
     const { plannedEquipmentId: _ignored, ...withoutEquipment } = WORK_ORDER;
     const rendered = renderScreen({ workOrders: [withoutEquipment] });
@@ -1246,7 +1115,6 @@ describe('P-02-01 작업 시작 — 계획 밖 설비', () => {
   });
 });
 
-/* 목록에서 본 긴급 표식이 «선택 확인»에서도 남는다(스펙 §5-3 · #1147). */
 describe('P-02-01 작업 시작 — 선택 확인의 긴급 표식', () => {
   const selectionPane = (): HTMLElement => screen.getByRole('group', { name: t.selection.title });
 
@@ -1278,13 +1146,6 @@ describe('P-02-01 작업 시작 — 선택 확인의 긴급 표식', () => {
   });
 });
 
-/**
- * #1148 — **누른 뒤에 아무 일도 없는 자리를 없앤다.**
- *
- * 작업 시작은 쓰기 둘이 사슬로 묶여 있다(판정 기록 → 세션 생성). 실측에서 앞엣것만 나가고
- * 화면이 아무 말도 하지 않는 회차가 나왔다. 여기 감지기는 그 사슬이 **끊길 수 있는 자리**와
- * **끊겼을 때 말하는지**를 잰다.
- */
 describe('P-02-01 작업 시작 — 누르면 반드시 무언가 말한다(#1148)', () => {
   const OPEN_SESSION = {
     workSessionId: 9801,
@@ -1295,7 +1156,6 @@ describe('P-02-01 작업 시작 — 누르면 반드시 무언가 말한다(#114
     statusCode: 'SYN_RUNNING',
   };
 
-  /** 고른 뒤 시작을 누를 수 있는 상태까지 간다. */
   const selectWorkOrder = async (rendered: ReturnType<typeof renderScreen>) => {
     await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) });
     await enterWorkerNo(rendered.user, WORKER.workerNo);
@@ -1304,10 +1164,6 @@ describe('P-02-01 작업 시작 — 누르면 반드시 무언가 말한다(#114
     );
   };
 
-  /**
-   * ⭐ **§6 — 「진행 중인 작업이 있습니다」 + 그 세션으로 이동.** 잠긴 버튼만 두면 안내가
-   *    시키는 동작을 화면이 주지 않는다(실측 2026-09-12 · 88단계 확정 결함 13).
-   */
   it('진행 중인 세션이 있으면 그 작업으로 이어갈 길을 준다', async () => {
     const rendered = renderScreen({ openSessions: [OPEN_SESSION] });
 
@@ -1322,7 +1178,6 @@ describe('P-02-01 작업 시작 — 누르면 반드시 무언가 말한다(#114
     );
   });
 
-  /** ⛔ 중단 중인 지시는 [재개] 로 간다 — 이어가기를 세우지 않는다(§5-4). */
   it('중단 중인 지시에는 이어가기를 세우지 않는다', async () => {
     const rendered = renderScreen({
       workOrders: [{ ...WORK_ORDER, statusCode: 'SUSPENDED' }],
@@ -1334,7 +1189,6 @@ describe('P-02-01 작업 시작 — 누르면 반드시 무언가 말한다(#114
     await waitFor(() => {
       expect(screen.getByRole('button', { name: t.actions.resume })).toBeEnabled();
     });
-    /* 막힘 없음 문장이 주 동작이 가는 곳을 상태대로 말한다(C-5). */
     expect(screen.getByText(t.remaining.resume)).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: t.actions.continueToSession }),
@@ -1403,7 +1257,6 @@ describe('P-02-01 작업 시작 — 누르면 반드시 무언가 말한다(#114
         expect(asked()).toBeGreaterThan(askedBefore);
       });
 
-      /* 다시 읽은 열린 세션으로 [재개]가 서도 거절 문구는 그 쓰기의 것이라 남는다. */
       expect(await screen.findByRole('button', { name: t.actions.resume })).toBeEnabled();
       expect(screen.getByText(message)).toBeInTheDocument();
     });
@@ -1416,11 +1269,9 @@ describe('P-02-01 작업 시작 — 누르면 반드시 무언가 말한다(#114
         terminal: { ...TERMINAL, equipmentId: null, equipmentCode: null, equipmentName: null },
         workOrders: [withoutEquipment, other],
         startOpenSessionMessage: message,
-        /* 합격 이력이 없어 차단 — 두 번째 W/O 에서 점검 창이 선다. */
         inspections: [],
       });
 
-      /* 설비 없는 첫 W/O 는 점검 없이 바로 보내져 거절된다. */
       await selectWorkOrder(rendered);
       await waitFor(() => {
         expect(restartButton()).toBeEnabled();
@@ -1464,7 +1315,6 @@ describe('P-02-01 작업 시작 — 누르면 반드시 무언가 말한다(#114
       });
       await rendered.user.click(restartButton());
 
-      /* 진행 중인 세션은 중단된 것이 아니라 [재개]가 아니라 이어하기가 길이다. */
       expect(
         await screen.findByRole('button', { name: t.actions.continueToSession }),
       ).toBeEnabled();
@@ -1566,10 +1416,6 @@ describe('P-02-01 작업 시작 — 누르면 반드시 무언가 말한다(#114
     });
   });
 
-  /**
-   * ⛔ **판정 기록이 오가는 동안 화면이 비어 있지 않다.** 통과 판정이면 게이트가 아무것도
-   *    그리지 않으므로, 이 사이에 표시가 없으면 작업자는 버튼이 안 먹었다고 본다.
-   */
   it('판정을 기록하는 동안 시작 버튼이 진행 중으로 잠긴다', async () => {
     let release = (): void => undefined;
     const gate = new Promise<void>((resolve) => {
@@ -1593,10 +1439,6 @@ describe('P-02-01 작업 시작 — 누르면 반드시 무언가 말한다(#114
     });
   });
 
-  /**
-   * ⭐ **이 회차가 이슈의 재현이다.** 판정이 오가는 사이 목록이 다시 와서 고른 줄이 사라져도
-   *    세션 쓰기는 나가야 한다 — 「①은 나갔고 ②는 안 나갔다」가 여기서 생긴다.
-   */
   it('판정 중에 목록에서 그 줄이 사라져도 세션을 연다', async () => {
     let release = (): void => undefined;
     const gate = new Promise<void>((resolve) => {
@@ -1611,7 +1453,6 @@ describe('P-02-01 작업 시작 — 누르면 반드시 무언가 말한다(#114
     });
     await rendered.user.click(startButton());
 
-    /* 판정이 오가는 사이 서버의 목록이 달라진다 — 다른 단말이 먼저 가져간 상황이다. */
     await rendered.queryClient.invalidateQueries({ queryKey: ['work-start', 'work-orders'] });
     await waitFor(() => {
       expect(
@@ -1625,10 +1466,6 @@ describe('P-02-01 작업 시작 — 누르면 반드시 무언가 말한다(#114
       expect(sessionBodies(rendered.recorded.bodies)).toHaveLength(1);
     });
 
-    /*
-     * ⭐ **세션만 열고 서는 것도 「조용히 멈춤」이다.** 성공 처리기가 사라진 줄을 다시 찾으면
-     *    작업지시 번호가 빈 문구가 서고 자재 투입으로 넘어가지도 못한다.
-     */
     expect(await screen.findByText(t.result.started(WORK_ORDER.workOrderNo))).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
@@ -1637,9 +1474,6 @@ describe('P-02-01 작업 시작 — 누르면 반드시 무언가 말한다(#114
     });
   });
 
-  /**
-   * ⭐ **서버와 어긋났으면 무슨 일이 있었고 다음에 무엇이 일어나는지 말한다**(이슈 기대 동작).
-   */
   it('409 면 상태가 바뀌었다고 말하고 목록을 다시 불러온다', async () => {
     const rendered = renderScreen({ startStatus: 409 });
 
@@ -1659,16 +1493,7 @@ describe('P-02-01 작업 시작 — 누르면 반드시 무언가 말한다(#114
   });
 });
 
-/**
- * omf-all-around#45 — **다 만든 작업지시에 다음 걸음을 말한다.**
- *
- * 실적 등록은 W/O 를 끝내지 않는다. 지시 수량을 채워도 남는 일이 «마감»인데, 화면이 그 말을
- * 하지 않으면 작업자는 [이어서 하기] 만 보고 다 끝난 작업을 다시 연다.
- *
- * ⛔ **막는 감지기가 아니다** — 초과 생산·재작업으로 더 돌릴 수 있고, 버튼은 그대로 선다.
- */
 describe('P-02-01 작업 시작 — 지시 수량을 채운 작업지시(#45)', () => {
-  /** 지시 수량(500)을 채운 줄 — 누적 양품은 «서버가» 낸 값이다(`withProgress=true`). */
   const FULFILLED = { ...WORK_ORDER, progress: { goodQty: 500, achievementRate: 1 } };
 
   const OPEN_SESSION = {
@@ -1696,7 +1521,6 @@ describe('P-02-01 작업 시작 — 지시 수량을 채운 작업지시(#45)', 
     expect(await screen.findByText(t.closing.fulfilled)).toBeInTheDocument();
   });
 
-  /* 사용자 결정 2026-12-09 — 「웹에서」는 POP 에 마감이 없던 때 정한 말이다. */
   it('이 단말에서 마감할 수 있으면 생산 작업 화면에서 마감하라고 알린다', async () => {
     const rendered = renderScreen({
       workOrders: [FULFILLED],
@@ -1728,7 +1552,6 @@ describe('P-02-01 작업 시작 — 지시 수량을 채운 작업지시(#45)', 
     expect(screen.queryByText(t.closing.fulfilledWithOpenSession)).not.toBeInTheDocument();
   });
 
-  /** ⛔ 안내는 막는 말이 아니다 — 더 돌릴 수 있어야 한다. */
   it('안내를 내면서도 시작을 막지 않는다', async () => {
     const rendered = renderScreen({ workOrders: [FULFILLED] });
 
@@ -1740,11 +1563,6 @@ describe('P-02-01 작업 시작 — 지시 수량을 채운 작업지시(#45)', 
     });
   });
 
-  /**
-   * ⭐ **진행 중이면 그 사실까지 한 문장이 말한다**(사용자 확정 2026-09-21). ⛔ 같은 사실을
-   *    적은 기존 안내를 겹쳐 세우지 않는다 — 띠만 길어지고 읽히지 않는다.
-   *    다만 **[이어서 하기] 는 반드시 남는다**.
-   */
   it('열린 세션까지 있으면 그 사실까지 한 문장으로 말하고 이어갈 길을 남긴다', async () => {
     const rendered = renderScreen({ workOrders: [FULFILLED], openSessions: [OPEN_SESSION] });
 
@@ -1755,7 +1573,6 @@ describe('P-02-01 작업 시작 — 지시 수량을 채운 작업지시(#45)', 
     expect(screen.getByRole('button', { name: t.actions.continueToSession })).toBeInTheDocument();
   });
 
-  /** ⛔ 아직 못 채운 지시에는 마감을 말하지 않는다 — 안 끝난 작업을 끝난 것으로 보이게 한다. */
   it('지시 수량을 못 채웠으면 마감을 말하지 않는다', async () => {
     const rendered = renderScreen({
       workOrders: [{ ...WORK_ORDER, progress: { goodQty: 499, achievementRate: 0.998 } }],
@@ -1769,11 +1586,6 @@ describe('P-02-01 작업 시작 — 지시 수량을 채운 작업지시(#45)', 
     expect(screen.queryByText(t.closing.fulfilled)).not.toBeInTheDocument();
   });
 
-  /**
-   * ⛔ **막힘 사유는 마감 안내에 밀리지 않는다**(리뷰 지적 2026-09-21). 못 하는 이유를 덮으면
-   *    작업자는 풀어야 할 것을 못 본 채 잠긴 버튼만 본다. 마감 안내가 자리를 가져가는 것은
-   *    「이미 진행 중」 하나뿐이고, 그것은 **같은 사실을 두 번 적지 않기** 위해서다.
-   */
   it('막힘 사유가 있으면 마감 안내가 그 사유를 덮지 않는다', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
 
@@ -1781,17 +1593,12 @@ describe('P-02-01 작업 시작 — 지시 수량을 채운 작업지시(#45)', 
 
     await selectWorkOrder(rendered);
 
-    /* 막힘 사유는 「작업 확인」 구획 안내 줄로 서고 주 동작 설명이 된다 — 마감 안내는 따로 남는다. */
     const reason = await screen.findByText(t.blocked.offline);
     expect(startButton()).toHaveAttribute('aria-describedby', reason.closest('[id]')?.id);
     expect(screen.getByText(t.closing.fulfilled)).toBeInTheDocument();
   });
 });
 
-/**
- * omf-all-around#42 — 진행 중인 작업지시를 골랐을 때. 다음 작업 화면(작업 중단, 부품 교체, PQC 검사, 포장
- * 작업)으로 가는 길은 이 화면이 아니라 생산 작업 화면과 [화면 이동]에 있다(사용자 결정 2026-10-28).
- */
 describe('P-02-01 작업 시작 — 진행 중인 작업지시(omf-all-around#42)', () => {
   const OPEN_SESSION = {
     workSessionId: 9801,
@@ -1810,17 +1617,11 @@ describe('P-02-01 작업 시작 — 진행 중인 작업지시(omf-all-around#42
     );
   };
 
-  /**
-   * ⭐ **진행 중은 «상태»다**(사용자 지시 2026-09-21). 띠 전체를 경고 상자로 세우면 작업자가
-   *    풀어야 할 진짜 막힘과 구분되지 않는다. 디자인 시스템이 경고를 `alert`, 안내를
-   *    `status` 로 내므로 그 역할로 잰다 — 색 이름은 화면 밖에서 볼 수 없다.
-   */
   it('진행 중 안내는 경고 띠가 아니라 주 동작의 설명으로 선다', async () => {
     const rendered = renderScreen({ openSessions: [OPEN_SESSION] });
 
     await selectWorkOrder(rendered);
 
-    /* 아래 작업 줄에는 글을 띄우지 않는다(POP 통일 규칙 3) — 주 동작 [작업 이어하기]를 설명하는 한 줄이다. */
     const line = await screen.findByText(t.remaining.continue);
 
     expect(line.closest('[role="alert"]')).toBeNull();
@@ -1830,7 +1631,6 @@ describe('P-02-01 작업 시작 — 진행 중인 작업지시(omf-all-around#42
     );
   });
 
-  /** ⛔ 풀어야 하는 막힘까지 낮추지 않는다 — 눈에 걸리지 않으면 작업자가 지나친다. */
   it('작업자가 풀어야 할 막힘은 안내 줄이 말하고 주 동작에 이어진다', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
 
@@ -1838,17 +1638,12 @@ describe('P-02-01 작업 시작 — 진행 중인 작업지시(omf-all-around#42
 
     await selectWorkOrder(rendered);
 
-    /* 막힘 사유는 「작업 확인」 구획 안내 줄이 말하고 잠긴 주 동작에 이어진다(C-4). */
     const line = (await screen.findByText(t.blocked.offline)).closest('[id]') as HTMLElement;
 
     expect(startButton()).toBeDisabled();
     expect(startButton()).toHaveAttribute('aria-describedby', line.id);
   });
 
-  /*
-   * 이 화면은 작업지시를 고르고 [작업 시작]이나 [작업 이어하기]만 한다(사용자 결정 2026-10-28). 작업 중단,
-   * 부품 교체, PQC 검사, 포장 작업은 생산 작업 화면의 정보 곁과 머리줄, [화면 이동]이 길이다.
-   */
   it('진행 중인 세션이 있어도 다른 작업 화면으로 가는 버튼을 늘어놓지 않는다', async () => {
     const rendered = renderScreen({ openSessions: [OPEN_SESSION], pendingPqc: [PQC_REQUEST] });
 
@@ -1899,7 +1694,6 @@ describe('P-02-01 작업 시작 — 사번 입력 창의 키보드와 스캐너 
   });
 });
 
-/** 홈 「다음 작업」에서 넘겨받아 연다(#291) — 그 W/O 를 고른 채로, 홈에서 보던 설비 범위로. */
 describe('P-02-01 작업 시작 — 홈 「다음 작업」에서 열 때', () => {
   const OTHER = {
     ...WORK_ORDER,
@@ -1965,10 +1759,6 @@ describe('P-02-01 작업 시작 — 홈 「다음 작업」에서 열 때', () =
   });
 });
 
-/**
- * 사용자 결정 2026-12-11 — 자재 투입은 생산 작업의 「투입」 탭이다. 작업 시작 · 이어하기는 투입 기록과 상관없이 늘 생산
- * 작업으로 간다(omf-all-around#480 의 「기록이 없으면 자재 투입」을 대신한다). 투입 기록을 미리 묻지 않는다.
- */
 describe('P-02-01 작업 시작 — 시작 뒤에는 늘 생산 작업으로(2026-12-11)', () => {
   const OPEN_SESSION = {
     workSessionId: 9801,

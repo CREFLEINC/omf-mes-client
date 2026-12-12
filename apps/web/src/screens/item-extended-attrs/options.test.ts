@@ -29,7 +29,6 @@ describe('ensureOption', () => {
     expect(ensureOption(options, 'FIFO')).toBe(options);
   });
 
-  /* 빼면 선택칸이 비어 보여 사용자가 값이 사라진 줄 안다. */
   it('목록에 없는 현재 값을 덧붙인다', () => {
     expect(ensureOption(options, 'SYN-POLICY-X')).toEqual([
       ...options,
@@ -47,7 +46,6 @@ describe('selectableOptions', () => {
     expect(selectableOptions(source(), '').map((option) => option.value)).toEqual(['7001']);
   });
 
-  /* 빼 버리면 선택칸이 비어 보여 사용자가 값이 사라진 줄 안다. */
   it('지금 고른 값이 미사용이면 표식을 붙여 남긴다', () => {
     const options = selectableOptions(source(), '7002');
 
@@ -76,10 +74,6 @@ describe('lookupLabel', () => {
     expect(lookupLabel(entries, 7002)).toBe('SYN-UOM-02 · 합성 단위 B');
   });
 
-  /*
-   * 내부 식별자라 사용자가 쓸 수 없는 값이고, 보이면 자료로 읽힌다.
-   * 번호를 대신 내는 뮤테이션이 여기서 잡힌다.
-   */
   it('목록에 없는 번호는 「알 수 없음」이고 번호를 내지 않는다', () => {
     expect(lookupLabel(entries, 9999)).toBe('알 수 없음');
   });
@@ -89,10 +83,6 @@ describe('lookupLabel', () => {
     expect(lookupLabel(entries, undefined)).toBe('—');
   });
 
-  /*
-   * **「아직 못 받았다」와 「목록에 없다」는 다른 사실이다.**
-   * 같은 문구로 내면 사용자가 잘못 담긴 자료로 읽고 원본 시스템을 확인하러 간다.
-   */
   it('목록을 받는 중이면 「알 수 없음」이 아니라 불러오는 중이다', () => {
     expect(lookupLabel([], 7001, true)).toBe(messages.common.reference.loading);
   });
@@ -101,7 +91,6 @@ describe('lookupLabel', () => {
     expect(lookupLabel([], null, true)).toBe('—');
   });
 
-  /* 다 받은 뒤에도 없으면 그때는 정말 「알 수 없음」이다. */
   it('다 받았는데 없으면 「알 수 없음」이다', () => {
     expect(lookupLabel([], 7001, false)).toBe('알 수 없음');
   });

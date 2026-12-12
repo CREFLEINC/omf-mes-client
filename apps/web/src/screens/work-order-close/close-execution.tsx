@@ -18,11 +18,8 @@ export interface WorkOrderCloseExecutionProps {
   workOrderNo: string;
   request: WorkOrderClose | null;
   details: readonly WorkOrderCloseConfirmDetail[];
-  /** 남은 할 일 수(「마감 전 할 일」과 같은 셈). 판정 전이면 null. */
   remainingCount: number | null;
-  /** 마감 조건(세션 · 사유 목록 · 남는 LOT)을 확인하는 중인가 */
   isChecking: boolean;
-  /** 확인 팝업 몫 — 남는 LOT 번호는 따로 줄마다, 나머지 안내는 `confirmWarnings`. */
   openLotNos: readonly string[];
   confirmWarnings: readonly string[];
   onClearSelection: () => void;
@@ -55,7 +52,6 @@ export const WorkOrderCloseExecution = (props: WorkOrderCloseExecutionProps) => 
       });
     },
   });
-  /* 그사이 다른 단말이 세션을 열었으면 상태 칸이 그 세션을 보이도록 다시 읽는다. */
   const { onReloadSessions } = props;
   const errorCode = write.error !== null && 'code' in write.error ? write.error.code : undefined;
   useEffect(() => {
@@ -85,11 +81,6 @@ export const WorkOrderCloseExecution = (props: WorkOrderCloseExecutionProps) => 
           : null;
   return (
     <>
-      {/*
-       * 단추 줄 — 상세 창 아래에 붙어 늘 보인다(사용자 결정 2026-12-08 안 A). 왼쪽은 남은 일 수 · 마감할 수 있음.
-       * 「마감하고 최종 마감」 단추는 뺐다(사용자 결정 2026-12-10 안 D) — 자재 정산은 마감 뒤 마감 상태 보기에서 하거나
-       * 공장 설정 일수가 지나면 자동으로 된다. 남는 LOT · 폐번 안내는 확인 창에만 둔다.
-       */}
       <div className="work-order-close-actions">
         {actionNote === null ? null : (
           <span
@@ -102,7 +93,6 @@ export const WorkOrderCloseExecution = (props: WorkOrderCloseExecutionProps) => 
           </span>
         )}
         <Button
-          /* 막혀 있으면 왼쪽 「남은 일 N개」가 그 까닭이다(C-4). */
           aria-describedby={request === null && actionNote !== null ? actionNoteId : undefined}
           disabled={request === null || write.isSaving}
           onClick={() => {

@@ -15,12 +15,10 @@
   margin: 0;
 }
 
-/* 핵심 단추는 장갑 낀 손으로 누른다. 폭을 꽉 채워 겨냥하지 않아도 닿게 한다. */
 .stock-transfer__wide {
   width: 100%;
 }
 
-/* ── 반출 LOT 표 — 입하 등록 「이번 입하」 표와 같은 모양(사용자 지시 2026-11-20). ── */
 .transfer-tally {
   display: flex;
   flex-direction: column;
@@ -52,10 +50,6 @@
   font: var(--type-body-sm);
 }
 
-/*
- * 행 번호 칸 — 가장 큰 번호의 자릿수만큼(표의 `--row-no-digits`, patterns/row-number.ts). 26px 고정일 때 세 자리부터
- * 번호가 품목 칸으로 넘쳐 겹쳤다(사용자 지적 2026-11-23).
- */
 .transfer-tally__col-no {
   width: calc(var(--row-no-digits, 2) * 1ch + 8px);
 }
@@ -64,7 +58,6 @@
   width: 112px;
 }
 
-/* 위치 이동 — 현재 위치 칸. 위치 코드(예 RKW9-Z01-R001)가 한 줄에 들도록 작은 고정폭 글자로. */
 .transfer-tally__col-place {
   width: 100px;
 }
@@ -77,10 +70,6 @@
   text-overflow: ellipsis;
 }
 
-/*
- * 칸이 하나 늘어 품목 칸이 좁다 — 수량 칸을 줄이고 품목코드를 한 단계 작게. 그래도 넘치면 품목코드가 옆 칸을 덮지 않고
- * 잘린다.
- */
 .transfer-tally--place .transfer-tally__col-qty {
   width: 88px;
 }
@@ -98,12 +87,10 @@
   overflow: hidden;
 }
 
-/* 품목명이 들어갈 폭이 남지 않는다 — 한두 글자만 삐져나오므로 감춘다. 품목명은 줄을 누르면 서는 시트에 있다. */
 .transfer-tally--place .transfer-tally__open--line > .transfer-tally__name {
   display: none;
 }
 
-/* 표 머리 줄 — 담은 자재 표는 시안 A 대로 보인다(사용자 결정 2026-12-02). 도착할 LOT · 남은 이동 표에는 머리 줄이 없다. */
 .transfer-tally__table thead th {
   height: 28px;
   padding: 0 var(--space-1, 4px);
@@ -151,10 +138,6 @@
   white-space: normal;
 }
 
-/*
- * 품목 칸 전체가 누르는 자리 — 코드 위 · 이름 아래. 셸의 `.mobile-shell button { white-space: nowrap }` 보다 앞서도록
- * 표 클래스를 겹쳐 적는다 — 이름이 꺾여야 잘리지 않는다.
- */
 .transfer-tally__table .transfer-tally__open {
   display: flex;
   flex-direction: column;
@@ -183,7 +166,6 @@
   font-weight: 700;
 }
 
-/* 품목명은 작게 — 대조는 품목코드로 하고 이름은 거든다. 줄여서라도 전체 — fit-name 이 7px 까지 줄이고 그래도 넘치면 다음 줄로(사용자 지시 2026-11-20). */
 .transfer-tally__name {
   overflow: hidden;
   color: var(--on-surface-variant);
@@ -193,10 +175,6 @@
   white-space: nowrap;
 }
 
-/*
- * 방금 담은 LOT — 초록 바탕 + 왼쪽 6px 선. 3px 은 옅어 한눈에 안 들어왔다 · 줄을 둘러싼
- * 테두리는 지나쳤다(사용자 지시 2026-11-20). 이미 담은 LOT 을 또 찍으면 그 줄을 같은 모양의 회색으로.
- */
 .transfer-tally__table tr[data-current='true'] > td {
   background: var(--semantic-success-container);
 }
@@ -223,7 +201,6 @@
   font-weight: 500;
 }
 
-/* 수량 칸 — 누르면 화면 숫자판. 재고 전량으로 채워 와 고칠 때만 누른다. */
 .transfer-tally__field {
   display: inline-flex;
   align-items: center;
@@ -268,7 +245,6 @@
   white-space: normal;
 }
 
-/* 담은 자재 표의 품목 — 품목코드 옆에 품목명, 한 줄(넘치면 말줄임). */
 .transfer-tally__table .transfer-tally__open--line {
   flex-direction: row;
   align-items: center;
@@ -284,7 +260,6 @@
   flex: 1 1 auto;
 }
 
-/* ── 보내기 탭(사용자 결정 2026-12-02, 시안 A) — 이동 유형 한 줄, 도착 칸, 담은 자재 표. ── */
 .stock-transfer__tab {
   display: flex;
   flex-direction: column;
@@ -326,7 +301,6 @@
   font-family: var(--font-mono);
 }
 
-/* 보내기 — 도착 창고 선택 칸(QC 2026-12-09). 위치는 받는 쪽이 정한다. */
 .stock-transfer__dest-field {
   display: flex;
   flex-direction: column;
@@ -338,7 +312,6 @@
   font: var(--type-label-sm);
 }
 
-/* ── 보낼 곳 한 줄 — 유형 · 창고 · 위치, 오른쪽 [바꾸기](사용자 지시 2026-11-20). ── */
 .stock-transfer__dest {
   display: flex;
   align-items: center;
@@ -367,7 +340,6 @@
   display: none;
 }
 
-/* ── 바닥 — 담은 수 · 합계, 꽉 찬 빨강 [반출 기록] 하나. ── */
 .stock-transfer__bar {
   display: flex;
   flex-direction: column;
@@ -399,7 +371,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ── 반출 LOT 시트. ── */
 .transfer-sheet {
   display: flex;
   flex-direction: column;
@@ -414,7 +385,6 @@
   width: 100%;
 }
 
-/* ── 도착이 남은 이동 · 도착할 LOT(사용자 지시 2026-11-20). ── */
 .stock-transfer__col-resume {
   width: 108px;
 }

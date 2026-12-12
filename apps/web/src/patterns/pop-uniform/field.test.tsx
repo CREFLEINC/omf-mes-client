@@ -8,7 +8,6 @@ import { PuSearchBox } from './search-box';
 
 const t = messages.popUniform;
 
-/* [직접 입력] 창 — 제목 없이 칸 · 글자판 · 단추만, 칸 안 안내는 「… 을/를 입력하세요」(#295 · 사용자 지시 2026-11-19). */
 describe('PuScanField [직접 입력] 창', () => {
   it('화면 칸에는 흐린 안내가 없고, 창은 제목 없이 「출하번호를 입력하세요」를 보인다', async () => {
     const onSubmit = vi.fn();

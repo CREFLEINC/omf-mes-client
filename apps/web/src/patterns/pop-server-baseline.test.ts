@@ -2,10 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { isServerBaselineBuild } from './pop-server-baseline';
 
-/**
- * 이 판정은 **화면이 무엇을 부를 것인가**를 가른다 — 틀리면 배포본이 서버에 없는 축을 부르고
- * 좁혀지지 않은 목록을 세운다. 가름이 조용히 뒤집히는 것을 여기서 막는다(#1095).
- */
 describe('isServerBaselineBuild', () => {
   afterEach(() => {
     vi.unstubAllEnvs();

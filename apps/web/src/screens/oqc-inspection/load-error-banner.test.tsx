@@ -7,14 +7,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/api-harness';
 import { QueueLoadErrorBanner } from './load-error-banner';
 
-/**
- * ⭐ **부품과 함께 옮겨 온 시험이다.** `load-error-banner.tsx` 의 주석이 「빈 문구 여럿에서
- * 공백만 그린 배너」 결함(client#192)을 막는다고 말하는데, 그 말을 지키는 시험이 이 슬라이스에
- * 없었다 — 주석만 옮기고 감지기는 두고 온 꼴이었다.
- *
- * 서버 오류 항목 하나. **문구만 바뀌는 시험이라 나머지는 고정한다** — `scope`·`code` 는
- * 계약이 필수로 두었고 이 배너의 판정에 쓰이지 않는다(문구만 본다).
- */
 const errorItem = (message: string) => ({ scope: 'screen' as const, code: 'E_TEST', message });
 
 const renderBanner = (error: ApiError, onRetry = vi.fn()) => {
@@ -50,10 +42,6 @@ describe('QueueLoadErrorBanner', () => {
     expect(screen.getByText('조회 조건이 올바르지 않습니다.')).toBeInTheDocument();
   });
 
-  /*
-   * 아래 둘이 client#192 가 전수 확인한 결함의 입력이다. 사본 열아홉 곳은 잇고 나서 검사해
-   * 이 두 갈래에서 **공백만 그린 배너**를 만든다. 여기서는 잇기 전에 걸러 공용 안내로 떨어진다.
-   */
   it('서버 문구가 공백뿐이면 공용 안내로 떨어진다 — 제목만 있고 본문이 빈 배너를 만들지 않는다', () => {
     renderBanner({ kind: 'validation', errors: [errorItem('   ')] });
 

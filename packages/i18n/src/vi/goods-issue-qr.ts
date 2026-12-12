@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** P-01-02 분할 LOT 라벨(008 · #295). */
 export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
   title: 'Nhãn LOT tách',
 

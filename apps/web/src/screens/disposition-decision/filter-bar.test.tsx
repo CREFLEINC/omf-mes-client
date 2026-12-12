@@ -8,7 +8,6 @@ import { FilterBar, type FilterBarProps } from './filter-bar';
 import type { PendingFilters } from './filters';
 import type { DispositionLookup } from './lookups';
 
-/* 품목은 검사 조회·판정과 같은 검색 창(#223) — 창 자체는 그 화면 시험이 맡고, 여기서는 고른 값이 조건에 실리는지만 본다. */
 vi.mock('../iqc-inspection/item-filter-field', () => ({
   ItemFilterField: ({ value, onChange }: { value: string; onChange: (value: string) => void }) => (
     <button
@@ -101,7 +100,6 @@ describe('FilterBar', () => {
     await user.click(screen.getByRole('button', { name: messages.common.reset }));
 
     expect(props.onReset).toHaveBeenCalledOnce();
-    /* 치던 값도 처음으로 — 조회에 쓰인 값이 처음 값이라 되돌림이 깨어나지 않아도. */
     expect(screen.getByRole('button', { name: '품목 검색' })).toHaveAttribute('data-value', '');
   });
 
@@ -125,10 +123,8 @@ describe('FilterBar', () => {
       severity: codes([['CODE-B', '합성 심각도 B']]),
     });
 
-    /* 칩 라벨은 대상 이름 — 칸 라벨의 「선택」은 싣지 않는다. */
     expect(screen.getByText('심각도: 합성 심각도 B')).toBeInTheDocument();
     expect(screen.getByText(`원천: ${t.values.sourceCode.RETURN}`)).toBeInTheDocument();
-    /* 품목은 보이는 칸이라 칩이 없다 — 칩은 접힌 둘뿐이다. */
     expect(screen.queryByText(new RegExp(`^${t.fields.item}: `))).toBeNull();
     expect(
       screen.getAllByRole('button', { name: /./ }).filter((b) => b.closest('.filter-more-chips')),
@@ -163,11 +159,6 @@ describe('FilterBar', () => {
     expect(screen.getByRole('button', { name: '품목 검색' })).toHaveAttribute('data-value', '5001');
   });
 
-  /*
-   * ⭐ 여기 있던 「원천 칸을 두지 않는다」 단언을 뒤집었다 — 서버가 값을 내리지 않던 것이
-   * 아니라 축이 되살아났다(#648). 되살린 쪽을 «고르고 적용되는 데»까지 물어야 칸만 세워 두고
-   * 조건이 안 실리는 상태를 잡는다 — 렌더 여부만 보면 그 결함을 통과시킨다.
-   */
   it('⭐ 원천으로 거른다 — 고른 값이 적용 조건에 실린다', async () => {
     const { props, user } = renderBar();
 
@@ -184,7 +175,6 @@ describe('FilterBar', () => {
     const source = screen.getByLabelText(t.fields.sourcePick);
 
     expect(source).not.toHaveAccessibleDescription();
-    /* 선택지가 채워져 있으므로 G-2의 「준비 중」 자리는 비어 있어야 한다. */
     expect(source).not.toHaveTextContent(t.codePlaceholder);
   });
 
@@ -193,7 +183,6 @@ describe('FilterBar', () => {
 
     await user.click(screen.getByLabelText(t.fields.sourcePick));
 
-    /* 개수까지 본다 — 이름만 확인하면 지어낸 값이 하나 더 끼어도 통과한다. */
     expect(screen.getAllByRole('option')).toHaveLength(3);
     expect(screen.getByRole('option', { name: t.all })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: t.values.sourceCode.PRODUCT })).toBeInTheDocument();

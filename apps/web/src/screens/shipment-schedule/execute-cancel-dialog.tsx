@@ -9,7 +9,6 @@ const what = messages.shipmentConfirm.cancelDialog;
 
 export interface ExecuteCancelDialogProps {
   shipmentNo: string;
-  /** 실행되면 일어나는 것 — 취소 요청 창과 같은 목록(POP 완료 출하만). */
   consequences: { qty: number | null; warehouses: string; shipmentRequestNo: string | null } | null;
   banner: ReactNode;
   isSubmitting: boolean;
@@ -17,11 +16,6 @@ export interface ExecuteCancelDialogProps {
   onSubmit: () => void;
 }
 
-/**
- * 승인된 출하 취소의 실행 확인 창(Q13 · FR-023). 되돌릴 수 없어 이 창이 마지막 문이다.
- * 확인 팝업 시안(#360) — 대상 상자 · 질문 · 실행되면 일어나는 것 · 경고 줄.
- * ⛔ 진행 중에는 닫히지 않는다 — 닫고 다시 누르면 안 끝난 실행 위에 또 보낸다.
- */
 export const ExecuteCancelDialog = ({
   shipmentNo,
   consequences,

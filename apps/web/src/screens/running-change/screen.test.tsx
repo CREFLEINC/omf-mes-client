@@ -36,7 +36,6 @@ const UNIDENTIFIED_TEXT = popGateUnidentifiedText(t.disabled.unidentified, null)
 
 const ENTRY_ROUTE = `/pop/running-change?workOrderId=${String(WORK_ORDER_ID)}`;
 
-/** 단말·공정·사번을 아는 상태. 셸이 채우는 값이라 시험에서는 직접 넣는다. */
 const IDENTIFIED: PopIdentity = {
   terminalId: TERMINAL_ID,
   processes: [{ processId: PROCESS_ID }],
@@ -46,7 +45,6 @@ const IDENTIFIED: PopIdentity = {
 
 const pathOf = (request: Request): string => new URL(request.url).pathname;
 
-/** 보류 칩이 코드가 아니라 이 이름으로 서야 한다(#1045). */
 const LOT_STATUS_VALUE = {
   codeValueId: 2,
   code: 'INSPECTION_PENDING',
@@ -56,41 +54,24 @@ const LOT_STATUS_VALUE = {
 
 interface Options {
   canInputMaterial?: boolean;
-  /** 게이팅 조회가 실패한다 */
   gateFails?: boolean;
-  /** 이 공정의 기능 구성 행이 아예 없다 */
   noProcessRow?: boolean;
-  /** 현재 투입 조회가 실패한다 */
   inputsFail?: boolean;
-  /** 현재 투입 목록. **교체 대상의 모집단이다** — 기본은 한 줄 */
   inputs?: ReturnType<typeof makeConsumption>[];
-  /** 열린 세션이 없다 */
   noSession?: boolean;
-  /** 고객이 교체 사유를 아직 채우지 않았다 — 0건이 정상이다(스펙 §6) */
   noChangeReasons?: boolean;
-  /** 부분 검색으로만 걸린다 — 읽은 코드와 찾은 LOT 번호가 달라진다 */
   partialOnly?: boolean;
-  /** 품질 상태 표시명을 받지 못한다 */
   noLotStatuses?: boolean;
-  /** 스캔한 LOT 이 보류 중이다 — 그때만 상태 칩이 선다 */
   heldPart?: boolean;
-  /** 그 상태 코드가 미사용으로 바뀌었다 — 옛 LOT 에 붙어 있을 수 있다 */
   inactiveLotStatus?: boolean;
-  /** 교체 등록 요청을 담아 둔다 */
   writes?: Request[];
-  /** 교체 등록 응답 상태. 기본 201 */
   writeStatus?: number;
-  /** 거부 응답 몸체. 기본은 일반 거부 */
   writeBody?: unknown;
-  /** 교체 등록이 **통신 실패**한다. 거부와 달리 큐에 남는다 */
   writeFails?: boolean;
-  /** 단말 기능 구성 행을 통째로 준다(공정이 여럿인 단말) */
   processRows?: unknown[];
-  /** 작업지시 상세가 싣는 공정 */
   workOrderProcess?: { processId: number; processName: string };
 }
 
-/** 스캔으로 걸리는 LOT. 보류 중이면 품질 상태 칩이 선다. */
 const scannedLot = (options: Options) =>
   options.heldPart === true
     ? makeLot({ held: true, statusCode: LOT_STATUS_VALUE.code })
@@ -140,7 +121,6 @@ const routes = (options: Options): StubRoute[] => [
     respond: (request) => {
       options.writes?.push(request.clone());
 
-      /* 통신이 끊긴 것은 서버가 거부한 것과 다르다 — 큐에 남아 다시 나간다. */
       if (options.writeFails === true) throw new TypeError('연결 끊김');
 
       const status = options.writeStatus ?? 201;
@@ -182,7 +162,6 @@ const routes = (options: Options): StubRoute[] => [
     match: (request) => pathOf(request) === '/trace/lots',
     respond: (request) => {
       const query = new URL(request.url).searchParams;
-      /* 1단계 — LOT 번호 정확 일치. 다른 값이면 걸리지 않는다. */
       if (query.get('lotNo') === NEW_LOT_NO) {
         return jsonResponse({
           items: [scannedLot(options)],
@@ -190,7 +169,6 @@ const routes = (options: Options): StubRoute[] => [
         });
       }
 
-      /* 2단계 — 외부 식별자·번호 일부로 걸린다. 읽은 코드와 찾은 번호가 다르다. */
       if (options.partialOnly === true && query.get('q') !== null) {
         return jsonResponse({
           items: [scannedLot(options)],
@@ -222,18 +200,11 @@ const routes = (options: Options): StubRoute[] => [
       }),
   },
   {
-    /* 교체 사유 값 목록 — 고객이 마스터에서 채운다(스펙 §4-A). 기본 목에서는 한 건 온다. */
     match: (request) => pathOf(request) === '/mdm/code-values',
     respond: (request) => {
-      /* 품질 상태는 교체 사유와 다른 그룹이다 — 한 갈래로 묶으면 사유 목록에 상태가 섞인다. */
       const query = new URL(request.url).searchParams;
 
       if (query.get('codeGroupCode') === 'LOT_STATUS') {
-        /*
-         * ⭐ **서버처럼 군다** — 계약의 기본은 「사용 중인 것만」이고 미사용 값은 화면이
-         *    `includeInactive` 를 켜야 온다(공유계약 G-8). 목이 늘 다 내려 주면 화면이 그것을
-         *    안 켜도 시험이 통과해, 폐기된 상태가 붙은 옛 LOT 이 깨지는 것을 못 잡는다.
-         */
         const all =
           options.noLotStatuses === true
             ? []
@@ -278,19 +249,13 @@ const renderScreen = (options: Options = {}, identity: PopIdentity = IDENTIFIED)
 
 const submitButton = (): HTMLElement => screen.getByRole('button', { name: t.replace.submit });
 
-/** 스캔 → 대상 선택 → 수량까지 밟는다. 등록은 부르는 쪽이 누른다. */
 const fillReplacement = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
-  /* 스캐너는 코드 끝에 Enter 를 붙여 보낸다 — 화면에 [읽기] 단추가 없으므로 그 길이 전부다. */
   await user.type(screen.getByLabelText(t.scan.label), `${NEW_LOT_NO}{Enter}`);
   await screen.findByText(t.replace.partLabel);
 
   await user.click(screen.getByLabelText(t.replace.targetLabel));
   await user.click(await screen.findByRole('option', { name: /ITEM-SAMPLE/ }));
 
-  /*
-   * 수량은 **키패드로** 넣는다(공유계약 D-4) — 수량 칸 아래에 늘 서 있는 키패드를 누르면 값이
-   * 칸에 곧바로 들어간다. 단말에는 자판이 없어 이것이 현장에서 실제로 가능한 유일한 경로다.
-   */
   const pad = screen.getByRole('group', { name: messages.popUniform.keypad.region });
 
   for (const digit of ['1', '2', '0']) {
@@ -311,7 +276,6 @@ describe('러닝체인지 화면 — 읽기', () => {
     expect(await screen.findByText(/MD-SAMPLE-11/)).toBeInTheDocument();
   });
 
-  /* ⛔ 실패를 「투입이 없다」로 접으면 작업자가 교체할 것이 없다고 읽고 떠난다. */
   it('현재 투입 조회 실패를 빈 상태가 아니라 오류로 낸다', async () => {
     renderScreen({ inputsFail: true });
 
@@ -331,8 +295,6 @@ describe('러닝체인지 화면 — 읽기', () => {
     expect(screen.getByText(t.current.noWorkOrder)).toBeInTheDocument();
   });
 
-  /* 같은 W/O 로 생산 작업에 돌아가는 길(P-02-04 개선 명세 ⑥). W/O 없이 들어왔으면 두지 않는다. */
-  /* #291 — 화면 사이 이동은 공통 메뉴의 탭이 맡는다(작업지시도 탭이 실어 준다). 머리줄 단추는 없앴다. */
   it('머리줄에 [작업으로 돌아가기]를 두지 않는다', async () => {
     renderWithProviders(
       <PopIdentityProvider value={IDENTIFIED}>
@@ -358,8 +320,6 @@ describe('러닝체인지 화면 — 읽기', () => {
     expect(screen.queryByRole('button', { name: '생산 작업으로' })).not.toBeInTheDocument();
   });
 
-  /* 세션은 「어느 구간에 매다는가」이지 「열 수 있는가」가 아니다(§6). */
-  /* 「세션 없음」 줄은 두지 않는다(사용자 지시 2026-11-17 · #291) — 본문이 그 사정을 말한다. */
   it('세션이 없어도 화면은 서고 그 사실을 본문이 말한다', async () => {
     renderScreen({ noSession: true });
 
@@ -367,10 +327,6 @@ describe('러닝체인지 화면 — 읽기', () => {
     expect(screen.queryByText('세션 없음')).not.toBeInTheDocument();
   });
 
-  /*
-   * ⭐ 값은 고객이 마스터에서 채우고 받는 곳은 있다(스펙 §4-A · §8 미결 1) — 칸을 잠가 두지
-   *    않는다. 비어서 올 때만 잠그고 «왜» 비었는지 말한다(§6 · G-2).
-   */
   it('교체 사유를 받아 오면 고를 수 있다', async () => {
     renderScreen();
 
@@ -388,17 +344,12 @@ describe('러닝체인지 화면 — 읽기', () => {
   });
 });
 
-/*
- * 공유계약 D-4 — POP 숫자 입력은 화면 내장 키패드다. 단말에는 자판이 없어, 칸만 두면 수량을
- * 넣을 방법이 없다.
- */
 describe('러닝체인지 화면 — 수량 키패드', () => {
   it('키패드가 화면에 늘 서 있고, 누른 값이 수량 칸에 곧바로 들어간다', async () => {
     const user = userEvent.setup();
     renderScreen();
 
     const qty = await screen.findByRole('textbox', { name: t.replace.qtyLabel });
-    /* ⭐ 칸을 누르지 않아도 키패드가 있다 — 팝업을 걷었다(사용자 지시 2026-09-17). */
     const pad = screen.getByRole('group', { name: messages.popUniform.keypad.region });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
@@ -426,14 +377,12 @@ describe('러닝체인지 화면 — 단말 게이팅', () => {
     expect(submitButton()).toBeDisabled();
   });
 
-  /* ⛔ 「판정할 수 없음」을 「통과」로 처리하지 않는다(F-6). */
   it('이 공정의 구성 행이 아예 없으면 닫힌 것과 같이 다룬다', async () => {
     renderScreen({ noProcessRow: true });
 
     expect(await screen.findByText(DENIED_TEXT)).toBeInTheDocument();
   });
 
-  /* 「확인할 수 없다」와 「권한이 없다」는 작업자가 할 일이 다르다(G-3). */
   it('게이팅 조회가 실패하면 다른 문장과 다시 시도 경로를 준다', async () => {
     renderScreen({ gateFails: true });
 
@@ -470,11 +419,6 @@ describe('러닝체인지 화면 — 단말 게이팅', () => {
 });
 
 describe('러닝체인지 화면 — 교체 대상 모집단', () => {
-  /*
-   * C-3 — 고를 수 있는 것은 **《현재 투입》에 선 줄뿐**이다. 모집단이 다른 데서 오면 이
-   * 작업지시에 없는 투입을 교체 대상으로 지목하게 되고, 교체는 지우지 않고 잇는 것이라
-   * 그 잘못이 그대로 계보에 남는다(§5-2).
-   */
   it('고를 수 있는 것은 현재 투입에 선 줄뿐이다', async () => {
     const user = userEvent.setup();
     renderScreen({
@@ -489,12 +433,10 @@ describe('러닝체인지 화면 — 교체 대상 모집단', () => {
 
     const names = (await screen.findAllByRole('option')).map((option) => option.textContent ?? '');
     expect(names).toHaveLength(2);
-    /* 줄마다 그 줄의 LOT 이 선다 — 목록이 다른 데서 오면 이 짝이 어긋난다. */
     expect(names[0]).toContain(OLD_LOT_NO);
     expect(names[1]).toContain(NEW_LOT_NO);
   });
 
-  /* 사용자 지시 2026-11-19 — 현재 투입은 투입일시로 [최신순 | 오래된순]. 처음은 최신순. */
   it('현재 투입은 투입일시로 줄 세우고 정렬을 바꿀 수 있다', async () => {
     const user = userEvent.setup();
     renderScreen({
@@ -524,7 +466,6 @@ describe('러닝체인지 화면 — 교체 대상 모집단', () => {
     expect(lots()[0]).toContain('09-02 09:12');
   });
 
-  /* #1045 — 현장은 `INSPECTION_PENDING` 이 무엇인지도, 무엇을 하면 풀리는지도 모른다. */
   it('보류 칩을 공통코드 표시명으로 보인다', async () => {
     const user = userEvent.setup();
     renderScreen({ heldPart: true });
@@ -536,7 +477,6 @@ describe('러닝체인지 화면 — 교체 대상 모집단', () => {
     expect(screen.queryByText(LOT_STATUS_VALUE.code)).not.toBeInTheDocument();
   });
 
-  /* 폐기된 상태가 붙은 옛 LOT 도 이름으로 읽혀야 한다 — 이름을 푸는 조회는 좁히지 않는다. */
   it('미사용으로 바뀐 상태도 표시명으로 보인다', async () => {
     const user = userEvent.setup();
     renderScreen({ heldPart: true, inactiveLotStatus: true });
@@ -547,7 +487,6 @@ describe('러닝체인지 화면 — 교체 대상 모집단', () => {
     expect(await screen.findByText(LOT_STATUS_VALUE.codeName)).toBeInTheDocument();
   });
 
-  /* 표시명을 못 받았을 때만 코드를 보이되, 없다는 사실을 함께 적는다 — 이름을 지어내지 않는다. */
   it('표시명을 못 받으면 코드와 함께 표시명이 없다고 적는다', async () => {
     const user = userEvent.setup();
     renderScreen({ heldPart: true, noLotStatuses: true });
@@ -560,7 +499,6 @@ describe('러닝체인지 화면 — 교체 대상 모집단', () => {
     ).toBeInTheDocument();
   });
 
-  /* #1046 — 화살표 양쪽이 같은 값이면 무엇이 무엇으로 바뀌는지 읽히지 않는다. */
   it('읽은 코드가 곧 LOT 번호면 번호를 한 번만 적는다', async () => {
     const user = userEvent.setup();
     renderScreen();
@@ -572,7 +510,6 @@ describe('러닝체인지 화면 — 교체 대상 모집단', () => {
     expect(screen.queryByText(/→/)).not.toBeInTheDocument();
   });
 
-  /* 읽은 것과 찾은 것이 다를 때는 둘을 함께 적어야 잘못 걸린 것을 알아볼 수 있다. */
   it('부분 검색으로 다른 번호가 걸리면 읽은 코드와 찾은 번호를 함께 적는다', async () => {
     const user = userEvent.setup();
     renderScreen({ partialOnly: true });
@@ -603,7 +540,6 @@ describe('러닝체인지 화면 — 교체 등록', () => {
     await user.type(screen.getByLabelText(t.scan.label), `${NEW_LOT_NO}{Enter}`);
     await screen.findByText(t.replace.partLabel);
 
-    /* 막힌 사유는 대상 칸의 빨간 테두리가 말한다(POP 통일 시안 규칙 3·5). */
     expect(screen.getByRole('combobox', { name: t.replace.targetLabel })).toHaveAttribute(
       'aria-invalid',
       'true',
@@ -635,7 +571,6 @@ describe('러닝체인지 화면 — 교체 등록', () => {
     expect(body).not.toHaveProperty('changeReasonCode');
   });
 
-  /* C-1 #2·#4 — 담는 것이 곧 성공이고, 미전송 건수가 그 결정의 전제다. */
   it('담자마자 성공을 말하고 미전송 건수를 헤더가 낸다', async () => {
     const user = userEvent.setup();
     renderScreen({ writeStatus: 500 });
@@ -683,10 +618,6 @@ describe('러닝체인지 화면 — 교체 등록', () => {
     expect(await screen.findByText(t.replace.rejected)).toBeInTheDocument();
   });
 
-  /*
-   * C-1 #4 — 미전송 건수는 **선택이 아니라 필수 요건**이다. 「담는 것이 곧 성공」을 택한
-   * 결정의 전제가 이 표시라, 없으면 서버에 닿지 않은 사실을 알 방법이 사라진다.
-   */
   it('서버에 닿지 못하면 미전송 건수가 헤더에 선다', async () => {
     const user = userEvent.setup();
     renderScreen({ writeFails: true });
@@ -697,10 +628,6 @@ describe('러닝체인지 화면 — 교체 등록', () => {
     expect(await screen.findByText(t.header.unsynced(1))).toBeInTheDocument();
   });
 
-  /*
-   * ⛔ 지난 회차의 거부가 이 회차에 남으면 **방금 담은 교체가 거부된 것으로 읽힌다.**
-   * 되돌릴 수 없는 기록 앞에서 그 오독은 작업자를 헛되이 다시 등록하게 만든다.
-   */
   it('다시 읽기 시작하면 지난 회차의 거부 배너가 사라진다', async () => {
     const user = userEvent.setup();
     renderScreen({ writeStatus: 400 });
@@ -716,10 +643,6 @@ describe('러닝체인지 화면 — 교체 등록', () => {
     });
   });
 
-  /*
-   * ⛔ 집지 못한 재스캔이 앞 부품을 남겨 두면, 화면이 「고르지 않는다」고 해 놓고 앞 회차의
-   * 선택을 유지하는 방식으로 **사실상 고른다** — 그대로 누르면 엉뚱한 부품이 계보에 실린다.
-   */
   it('다시 읽어 집지 못하면 앞서 담은 부품이 남지 않는다', async () => {
     const user = userEvent.setup();
     renderScreen();

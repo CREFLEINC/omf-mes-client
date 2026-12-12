@@ -1,9 +1,5 @@
-/*
- * 조회 상자 — 조회 줄 한 줄을 격자로 세운다. 상태는 「조건 더보기」 대신 화면 맨 위 라벨이 맡는다(#361).
- */
 .list-detail-filter:has(> .filter-bar.approval-inbox-filter) {
   display: grid;
-  /* 좁은 창(1100px 이하)은 칸을 한 줄에 하나씩 쌓는다 — 종전과 같다(app.css). */
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
@@ -18,7 +14,6 @@
   grid-template-columns: subgrid;
 }
 
-/* [조회] · [초기화]는 조회 줄 오른쪽 끝(#361). */
 .filter-bar.approval-inbox-filter > .approval-inbox-filter-more {
   justify-self: end;
   width: auto;
@@ -26,16 +21,10 @@
 
 @media (min-width: 1101px) {
   .list-detail-filter:has(> .filter-bar.approval-inbox-filter) {
-    /*
-     * 상신 기간(두 칸 제 폭) · 승인 유형(조회 줄 선택칸 폭 176px) · 요청번호(흐린 문구가 다 보이는 폭) · 단추 — 칸을
-     * 똑같이 나누거나 늘이면 빈 폭이 생긴다(#361 사용자 지시). 요청번호 칸은 돋보기가 붙어 문구 길이에 맞춘 폭
-     * (`fit-placeholder-width`)까지 넓어진다 — 176px 아래로는 줄지 않는다.
-     */
     grid-template-columns: auto 176px minmax(176px, max-content) minmax(0, 1fr);
   }
 }
 
-/* 쪽 이동 줄은 목록 칸 맨 아래(#361 — 공지 목록과 같다). 탭 · 탭 내용이 남는 높이를 채운다. */
 .approval-inbox-pane > :has(> [role='tabpanel']) {
   flex: 1 1 auto;
 }
@@ -50,7 +39,6 @@
   margin-top: auto;
 }
 
-/* 줄을 눌러 고른다 — 손가락 모양 커서, 고른 줄은 공지 목록과 같은 파란 바탕 · 왼쪽 선(#361). */
 .approval-inbox-table tbody tr {
   cursor: pointer;
 }
@@ -64,7 +52,6 @@
   box-shadow: inset 3px 0 0 var(--semantic-info);
 }
 
-/* 결재 처리 — 의견 칸은 남는 폭을 다 쓰고 단추는 같은 줄 오른쪽(칸 아랫선), 좁으면 칸 아래 오른쪽으로(사용자 지시 · #360). */
 .approval-inbox-decision-row {
   display: flex;
   flex-wrap: wrap;

@@ -11,7 +11,6 @@ const tl = t.runLog;
 
 const AUTO = '/production/warehouse-replenishment-settings';
 
-/* 왼쪽 생산 창고 목록 — 창고마다 실행 시각 · 마지막 실행 · 결과. */
 const runTable = async () =>
   within(await screen.findByRole('table', { name: t.autoSettings.listLabel }));
 const rowOf = async (name: string) => {
@@ -24,12 +23,10 @@ describe('자동 보충 설정 — 자동 보충 실행', () => {
   it('US5-10 창고마다 실행 시각 · 결과를 보이고, 「지금 실행」은 없다', async () => {
     const { gets } = setupScreen({ route: AUTO, screen: <AutoReplenishmentSettingsScreen /> });
 
-    /* 창고 A — 창고 시각, 오늘 실행은 실패. */
     const a = await rowOf('SYN-PW-A 합성 생산창고 A');
     expect(a.getByText('07:00')).toBeInTheDocument();
     expect(await a.findByText(tu.failed)).toBeInTheDocument();
 
-    /* 창고 B — 공장 기본 시각, 기준 아래 품목이 없었다. */
     const b = await rowOf('SYN-PW-B 합성 생산창고 B');
     expect(b.getByText('01:00')).toBeInTheDocument();
     expect(b.getByText(`${tu.created(0)}, ${tu.allAbove}`)).toBeInTheDocument();
@@ -38,7 +35,6 @@ describe('자동 보충 설정 — 자동 보충 실행', () => {
     const query = gets.find((url) => url.pathname === '/logistics/replenishment-runs');
     expect(query?.searchParams.get('plantId')).toBe('8401');
     expect(query?.searchParams.get('runDateFrom')).not.toBeNull();
-    /* 서버 기본 50건에서 잘리지 않게 쪽을 실어 끝까지 받는다(G2 확인 4). */
     expect(query?.searchParams.get('size')).not.toBeNull();
   });
 
@@ -127,7 +123,6 @@ describe('자동 보충 설정 — 자동 보충 실행', () => {
   });
 
   it('US5-10 [기록 보기]는 날짜별 결과 표(결과 이름 5종)와 「관리 품목 N 중 기준 아래 M」, 실패는 오류 글과 「오늘은 다시 실행하지 않습니다」', async () => {
-    /* [기록 보기]는 고른 창고 상세의 머리 표 「결과」 칸 끝. */
     const { user } = setupScreen({
       route: `${AUTO}?ipw=7001`,
       screen: <AutoReplenishmentSettingsScreen />,
@@ -140,11 +135,9 @@ describe('자동 보충 설정 — 자동 보충 실행', () => {
       await screen.findByRole('dialog', { name: tl.title('SYN-PW-A 합성 생산창고 A') }),
     );
 
-    /* 최근 것이 먼저 — 11-05 실패. */
     expect(dialog.getByText(tl.failedText('출고 자재 창고를 쓰지 않습니다'))).toBeInTheDocument();
     expect(dialog.getByText(tl.noRerun)).toBeInTheDocument();
 
-    /* 11-04 완료 — 기준 이상 품목은 행 대신 수로만. */
     expect(dialog.getByText(tl.checked(12, 4))).toBeInTheDocument();
     const lines = within(dialog.getByRole('table', { name: tl.linesLabel('11-04 07:00') }));
     expect(lines.getByText(tl.results.CREATED)).toBeInTheDocument();
@@ -152,12 +145,10 @@ describe('자동 보충 설정 — 자동 보충 실행', () => {
     expect(lines.getByText(tl.results.IN_PROGRESS)).toBeInTheDocument();
     expect(lines.getByText(tl.results.NO_SOURCE_STOCK)).toBeInTheDocument();
     expect(lines.getByText('SYN-MIR-32')).toBeInTheDocument();
-    /* 일부만 요청 줄 — 요청 100, 부족 60. */
     const shortRow = within(lines.getByText('SYN-MIR-32').closest('tr') as HTMLElement);
     expect(shortRow.getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
       'SYN-IT-2',
       '합성 품목 2',
-      /* 관리 품목이면서 3근무일 안 W/O 도 가져가는 품목 — 구분 · W/O 출고 예정(서버 #1315). */
       tl.basis.BOTH,
       tl.results.SHORTAGE,
       '140',

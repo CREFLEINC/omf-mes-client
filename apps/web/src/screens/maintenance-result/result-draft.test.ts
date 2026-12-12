@@ -55,10 +55,6 @@ describe('validateDraft', () => {
     expect(validateDraft(draft({ finishedAt: '' })).finishedAt).toBeUndefined();
   });
 
-  /**
-   * ⭐ 계약이 「짝 제약은 화면이 진다」로 넘긴 자리다. 둘 다 채운 실적이 남으면 「누가 했는가」를
-   * 셀 때 같은 건이 **양쪽에** 잡힌다.
-   */
   it('외주면 수행자를 비워야 한다', () => {
     const errors = validateDraft(
       draft({ isOutsourced: true, vendorName: '합성 보전업체', performer: '7001' }),
@@ -91,7 +87,6 @@ describe('validateDraft', () => {
     ).not.toBeUndefined();
   });
 
-  /** 같은 예비품이 두 줄이면 합계가 갈려 「얼마나 썼는가」가 두 값이 된다. */
   it('같은 예비품을 두 번 적으면 막는다', () => {
     expect(
       validateDraft(
@@ -107,18 +102,15 @@ describe('validateDraft', () => {
 });
 
 describe('toCreateBody', () => {
-  /** ⛔ 실으면 낙관적 잠금이 필요해지는데 이 폼은 그 토큰을 갖고 있지 않다. */
   it('누계 리셋을 싣지 않는다', () => {
     expect(toCreateBody(draft(), 540)).not.toHaveProperty('resetCounter');
     expect(toCreateBody(draft(), 540)).not.toHaveProperty('shotCountAfterReset');
   });
 
-  /** ⛔ 서버 v0.1.2 가 closed=true 를 항상 422 로 거부한다(통보 113) — 이 폼에서 걷어냈다. */
   it('마감을 싣지 않는다', () => {
     expect(toCreateBody(draft(), 540)).not.toHaveProperty('closed');
   });
 
-  /** ⛔ 결과 값 목록이 없어 채울 수 없다 — 지어낸 값을 실으면 아무도 모르는 결과가 남는다. */
   it('항목·부위별 결과를 싣지 않는다', () => {
     expect(toCreateBody(draft(), 540)).not.toHaveProperty('lines');
   });

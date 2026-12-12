@@ -13,9 +13,7 @@ import {
 
 const t = messages.dispositionDecision.form;
 const s = messages.dispositionDecision.sort;
-/** ⚠ 지어낸 자리표시다 — 처분 유형의 실제 값 목록은 아직 확정되지 않았다. */
 const CODE = 'REWORK';
-/** 005 FR-038 — 처분 수량은 남은 수량 전부로 고정한다(입력 없음). */
 const CONTEXT: DecisionFormContext = { remainingQty: 120, lotCount: 3 };
 
 const form = (overrides: Partial<DecisionFormValue> = {}): DecisionFormValue => ({
@@ -72,7 +70,6 @@ describe('validateDecisionForm', () => {
   });
 });
 
-/* 005 — 선별은 수량이 아니라 불량 자재 관리 LOT 고르기다(옛 양품 · 불량 수량 분할은 없어졌다 · FR-038). */
 describe('validateDecisionForm — 선별', () => {
   const sort = (overrides: Partial<DecisionFormValue> = {}) =>
     form({ dispositionTypeCode: 'SORT', sortLotIds: [3], ...overrides });

@@ -22,10 +22,6 @@ import {
 import { StockStatusScreen } from './screen';
 import { SessionProvider } from '../../patterns/session';
 
-/*
- * 메뉴 범위(자재)로 연 현황 관리의 재고실사 동작(omf-all-around#393 · PR #1881 리뷰 Major 2 · 3).
- * 범위가 있으면 화면이 부르는 조회가 많다 — 시험이 다루지 않는 조회는 빈 목록으로 답한다(맨 끝 규칙).
- */
 const ROUTE = '/logistics/stock-status';
 const BLIND = messages.stocktaking.inStatus.blindBadge;
 
@@ -55,7 +51,6 @@ const countRow = ({ inventoryCountId, warehouseId, blindCount }: InProgressCount
   closedAt: null,
 });
 
-/** 진행 중 실사 목록. `respond` 를 바꿔 판정 전(붙잡기) · 실패를 만든다. */
 const countListRoute = (
   counts: InProgressCount[],
   respond?: () => Response | Promise<Response>,
@@ -95,7 +90,6 @@ const baseRoutes = (): StubRoute[] => [
   },
 ];
 
-/** 다루지 않는 조회는 빈 목록 — 빠진 스텁이 화면 전체를 실패로 만들지 않게 한다. */
 const emptyRest: StubRoute = {
   match: (request) => request.method === 'GET',
   respond: () => jsonResponse(listBody([])),
@@ -116,17 +110,14 @@ const renderScoped = (routes: StubRoute[], search: string, canDisposal = true) =
   return userEvent.setup();
 };
 
-/* 품목별 · LOT별에서 여러 창고에 걸친 줄은 서버가 창고 칸을 비워 보낸다. */
 const collapsedRoute: StubRoute = {
   match: (request) => isGet(request, '/inventory/balances'),
   respond: () =>
     jsonResponse(listBody(itemViewFixtures.map((row) => ({ ...row, warehouseId: null })))),
 };
 
-/* 창고 조건 없이 입하 LOT 번호로 조회한다 — 줄이 여러 창고에서 올 수 있는 조회다. */
 const NO_WAREHOUSE = '?view=item&ilno=SAMPLE-INBOUND';
 
-/** [일괄 폐기]는 「재고 작업」 펼침 안에 있다(omf-all-around#400) — 펼친 뒤 그 항목을 찾는다. */
 const openStockWork = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
   await user.click(screen.getByRole('button', { name: messages.stockStatus.actions.stockWork }));
 };
@@ -151,7 +142,6 @@ describe('현황 관리 — 블라인드 실사 수량 가림(PR #1881 리뷰 Ma
       expect(await firstRowCells()).toContain(BLIND);
     });
     expect(await firstRowCells()).not.toContain('120');
-    /* [일괄 폐기] 창은 여러 창고 LOT을 고르므로 블라인드 실사가 진행 중이면 메뉴에 두되 끈다(사용자 지시 2026-12-04). */
     await openStockWork(user);
     const batch = screen.getByRole('button', { name: /일괄 폐기/ });
     expect(batch).toBeDisabled();
@@ -304,7 +294,6 @@ describe('현황 관리 — 같은 재고에 [재고 조정]은 하나만(omf-al
         { headers: { ETag: '1' } },
       ),
   });
-  /* 실사 차이 조정 창이 싣는 줄(`varianceOnly`) — 0 이면 남은 차이가 모두 등록 전표(결재 중 등)에 잡혀 있다. */
   const varianceRoute = (count: number): StubRoute => ({
     match: (request) =>
       isGet(request, `/inventory/counts/${String(COUNT_ID)}/lines`) &&
@@ -376,7 +365,6 @@ describe('현황 관리 — [실사 개시] 창(PR #1881 리뷰 Major 3)', () =>
       NO_WAREHOUSE,
     );
 
-    /* [실사 개시]는 「재고 작업」 펼침 안에 있다(사용자 지시 2026-12-04). */
     await openStockWork(user);
     await user.click(screen.getByRole('button', { name: messages.stocktaking.actions.open }));
     const dialog = await screen.findByRole('dialog');
@@ -438,7 +426,6 @@ describe('현황 관리 — 저장 안 한 실사 입력 버리기 확인(PR #18
     const table = await screen.findByRole('table');
     const rows = await within(table).findAllByRole('row');
     await user.click(within(rows[1] as HTMLElement).getAllByRole('cell')[1] as HTMLElement);
-    /* 실사 입력 표에는 이 실사의 다른 줄도 뒤에 붙는다 — 맨 앞(고른 줄)의 칸에 넣는다(omf-all-around#405). */
     const inputTable = () =>
       screen.findByRole('table', { name: messages.stocktaking.inStatus.inputTitle });
     const [qty] = await within(await inputTable()).findAllByRole('textbox', { name: /실물 수량/ });

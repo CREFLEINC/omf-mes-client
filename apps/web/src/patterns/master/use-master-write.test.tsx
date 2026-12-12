@@ -14,7 +14,6 @@ import {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** 낙관적 잠금이 걸린 리소스의 상세 경로. patterns는 리소스 이름을 알지 않으므로 중립적인 경로를 쓴다. */
 const DETAIL_PATH = '/probe/1';
 
 interface Variables {
@@ -29,7 +28,6 @@ interface Recorded {
 const okResponse = (): Response => new Response(null, { status: 200 });
 const failedResponse = (status: number): Response => new Response(null, { status });
 
-/** 요청을 기록하고 정해진 결과를 돌려주는 스텁. */
 const recordingRequest = (
   calls: Recorded[],
   result: () => { data?: { id: number }; error?: unknown; response: Response },
@@ -98,11 +96,6 @@ describe('useMasterWrite', () => {
     expect(calls[0]?.headers['Idempotency-Key']).not.toBe(calls[1]?.headers['Idempotency-Key']);
   });
 
-  /*
-   * ⭐ **기본은 시도마다 새 키다.** 되돌릴 수 있는 쓰기와 본문이 빈 액션이 그것을 필요로
-   * 한다 — 보낼 값이 없으면 「값이 바뀌면 새 키」가 성립하지 않아, 사용자가 다른 화면에서
-   * 원인을 고치고 돌아와도 같은 키가 나가 앞선 거부를 되돌려 받는다.
-   */
   it('기본은 실패한 뒤 다시 보내도 새 키다 — 되돌릴 수 있는 쓰기와 본문이 빈 액션의 수명이다', async () => {
     const calls: Recorded[] = [];
 
@@ -130,11 +123,6 @@ describe('useMasterWrite', () => {
     expect(calls[1]?.headers['Idempotency-Key']).not.toBe(calls[0]?.headers['Idempotency-Key']);
   });
 
-  /*
-   * ⭐ 아래 넷이 `docs/decisions.md` #10 의 수명 규칙이다. 요지는 **「소멸 조건을 좁게 잡는
-   * 쪽이 이중 실행을 막는다」** — 시도마다 새 키를 주면 통신이 끊긴 뒤 다시 눌렀을 때 서버가
-   * 그것을 다른 쓰기로 보고 두 번 실행할 수 있다.
-   */
   it('until-applied · 통신이 실패한 뒤 같은 값으로 다시 보내면 같은 키를 쓴다 — 적용됐는지 모른다 (ⓑ)', async () => {
     const calls: Recorded[] = [];
     let shouldFail = true;
@@ -283,10 +271,6 @@ describe('useMasterWrite', () => {
     expect(calls[1]?.headers['Idempotency-Key']).toBe(calls[0]?.headers['Idempotency-Key']);
   });
 
-  /*
-   * ⭐ 리뷰가 잡은 자리다. 지문을 수명과 무관하게 계산하면, 이 기능을 «고르지 않은» 소비처
-   * 84곳까지 직렬화할 수 없는 값에서 깨진다 — 옛 경로는 variables 를 읽지도 않았다.
-   */
   it('수명을 고르지 않았으면 보낼 값을 «읽지» 않는다 — 옛 경로는 variables 를 건드리지 않았다', async () => {
     const calls: { headers: WriteHeaders }[] = [];
     let readCount = 0;
@@ -298,7 +282,6 @@ describe('useMasterWrite', () => {
       },
     });
 
-    /* 값을 읽으면 세는 초안. 직렬화하면 게터가 불린다. */
     const watched = {
       get name(): string {
         readCount += 1;
@@ -627,10 +610,6 @@ describe('useMasterWrite', () => {
   });
 });
 
-/**
- * ⭐ **서버가 주는 `code` 는 계약이고 `message` 는 말씨다.** 화면이 그 상황을 더 정확히 말할
- * 수 있으면 — 유일 범위가 무엇인지 화면만 아는 경우처럼 — 코드로 알아보고 제 문구를 낸다.
- */
 describe('useMasterWrite — 화면의 말로 되말하기', () => {
   const duplicateError = () => ({
     error: {
@@ -656,7 +635,6 @@ describe('useMasterWrite — 화면의 말로 되말하기', () => {
     });
   });
 
-  /** ⛔ 모르는 코드는 건드리지 않는다 — 되말하지 못하는 것까지 삼키면 서버 말이 지워진다. */
   it('되말하지 않은 오류는 서버 문구 그대로 남는다', async () => {
     const calls: Recorded[] = [];
     const { result } = renderWrite({
@@ -674,7 +652,6 @@ describe('useMasterWrite — 화면의 말로 되말하기', () => {
     });
   });
 
-  /** 되말할 자리를 주지 않은 화면은 지금까지와 똑같이 동작한다. */
   it('되말하는 자리를 주지 않으면 서버 문구를 쓴다', async () => {
     const calls: Recorded[] = [];
     const { result } = renderWrite({
@@ -691,7 +668,6 @@ describe('useMasterWrite — 화면의 말로 되말하기', () => {
     });
   });
 
-  /** ⛔ 배너로 갈 오류는 되말하는 자리가 아니다 — 칸에 붙는 것만 화면의 말로 바꾼다. */
   it('화면이 모르는 칸의 오류는 되말하지 않는다', async () => {
     const calls: Recorded[] = [];
     const { result } = renderWrite({
@@ -715,10 +691,6 @@ describe('useMasterWrite — 화면의 말로 되말하기', () => {
   });
 });
 
-/**
- * ⭐ **평문 HTTP 배포본에서도 나간다**(#1066). 그곳에는 `crypto.randomUUID` 가 없어, 키를 그것으로
- * 만들면 `write` 가 요청 전에 던진다 — 이 훅을 쓰는 화면 전부의 저장이 아무 말 없이 멎는다.
- */
 describe('useMasterWrite — 평문 HTTP 배포본', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -740,27 +712,15 @@ describe('useMasterWrite — 평문 HTTP 배포본', () => {
   });
 });
 
-/**
- * ⭐ **계약이 `If-Match` 를 필수로 받는 쓰기가 생겨 필요해진 자리다.**
- *
- * 훅은 `etagPath` 가 있으면 토큰 없이 보내지 않지만 **타입에는 그 보장이 없다.** 그 틈을
- * 빈 문자열로 메우면 빈 토큰이 나가고, 서버의 거부가 화면에서 「저장이 반려됐다」로 읽힌다 —
- * 실제로는 **물어보지도 못한 것**이다.
- */
 describe('requireIfMatch', () => {
   it('토큰이 있으면 그대로 준다', () => {
     expect(requireIfMatch({ 'Idempotency-Key': 'key-1', 'If-Match': '7' })).toBe('7');
   });
 
-  /* ⛔ 「0」·빈 문자열 같은 값을 지어내 채우지 않는다 — 그 값으로 보내면 거부가 오해를 낳는다. */
   it('⛔ 토큰이 없으면 값을 지어내지 않고 멈춘다', () => {
     expect(() => requireIfMatch({ 'Idempotency-Key': 'key-1' })).toThrow(ApiRequestError);
   });
 
-  /*
-   * ⛔ **멈춘 이유가 사용자에게 닿아야 한다.** 연결 문제로 읽히면 사용자는 할 수 없는 조치를
-   * 하고, 아무 문구도 없으면 버튼이 그냥 안 먹는 것으로 보인다.
-   */
   it('⛔ 멈춘 이유를 화면이 말할 수 있는 형태로 던진다', () => {
     const thrown = (() => {
       try {
@@ -778,13 +738,6 @@ describe('requireIfMatch', () => {
   });
 });
 
-/**
- * #1148 — **응답보다 부품이 먼저 사라져도 처리기는 불린다.**
- *
- * 실측: 쓰기 둘이 사슬로 묶인 화면에서 앞엣것의 성공 처리기가 버려져, 서버에는 앞 쓰기가
- * 남았는데 뒤 쓰기는 나가지 않고 화면은 아무 말도 하지 않았다. `mutate` 의 인자로 넘긴
- * 처리기는 부품이 사라지면 버려지므로, 훅 옵션 쪽에 둔다.
- */
 describe('useMasterWrite — 부품이 사라진 뒤에 응답이 와도', () => {
   it('성공 처리기를 버리지 않는다', async () => {
     const onSuccess = vi.fn();

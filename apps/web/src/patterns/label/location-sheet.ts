@@ -1,24 +1,3 @@
-/**
- * 위치(LOC) 라벨 — **100 × 50(B) · 50 × 30(S) 두 판, 선으로 나눈 표**(12-04 LOT 라벨 출력 규격 · 사용자 결정
- * 2026-12-04). 어느 판을 찍을지는 프린터에 걸린 라벨지 크기가 정한다(`locationSheetKindOf`).
- *
- * ```
- * B 100 × 50                                   S 50 × 30
- * ┌──────────┬───────────────────────────┐     ┌──────────────┬───────┐
- * │LOCATION#1│ ALIAS · Tên gọi           │     │ LOCATION     │       │
- * │Vị trí    │ NG 구역 (24pt)            │     ├──────────────┤  QR   │
- * ├──────────┼───────────────────────────┤     │ NG 구역(16pt)│       │
- * │          │ LOCATION CODE · Mã vị trí │     │ WH S540   #1 │       │
- * │   QR     │ SABU-Z12                  │     ├──────────────┴───────┤
- * │          ├───────────────────────────┤     │ SABU-Z12             │
- * │          │ WAREHOUSE · Kho   S540    │     └──────────────────────┘
- * └──────────┴───────────────────────────┘
- * ```
- *
- * ⭐ 별칭을 가장 크게 찍는다(현장이 부르는 이름 · 사용자 지시 2026-12-03). 별칭이 없으면 위치 코드를 그 자리에
- *    찍고, 위치 코드 칸은 뺀다 — 같은 글을 두 번 찍지 않는다. 위치명은 싣지 않는다.
- * ⛔ QR 에는 위치 코드만 싣는다 — 모바일 적치 · 이동 화면이 스캔 값을 그대로 위치 코드 조회에 넣는다.
- */
 import {
   PAPER_50X30,
   createSheetDraft,
@@ -42,18 +21,15 @@ import {
 export interface LocationSheetFields {
   warehouseCode: string;
   locationCode: string;
-  /** 별칭 — 없거나 비었으면 위치 코드를 크게 찍는다. 한글일 수 있다(그 줄은 그림으로 찍힌다). */
   aliasName: string | null;
   issueSeq: number;
 }
 
 export type LocationSheetKind = 'B' | 'S';
 
-/** 걸린 라벨지가 정한다 — 가로 90 mm 이상이면 100 × 50 판, 아니면 50 × 30 판. */
 export const locationSheetKindOf = (paper: LabelPaperSize): LocationSheetKind =>
   paper.widthMm >= 90 ? 'B' : 'S';
 
-/** 라벨지를 모를 때(관리웹 · 셸 밖) 쓰는 판. */
 export const LOCATION_DEFAULT_PAPER = PAPER_50X30;
 
 const aliasOf = (fields: LocationSheetFields): string | null => {
@@ -77,7 +53,6 @@ const sheetOf = (
   overflow: draft.overflow,
 });
 
-/** 50 × 30 — L02 와 같은 틀. 별칭이 있으면 위치 코드는 맨 아래 줄. */
 const layoutS = (
   fields: LocationSheetFields,
   paper: LabelPaperSize,
@@ -175,7 +150,6 @@ const layoutS = (
   return sheetOf(paper, area, draft, qr);
 };
 
-/** 100 × 50 — 왼쪽 열 제목 · QR, 오른쪽은 칸 위 이름표 표(큰 칸에 남는 높이를 더 준다). */
 const layoutB = (
   fields: LocationSheetFields,
   paper: LabelPaperSize,
@@ -267,7 +241,6 @@ const layoutB = (
     (cells.length - 1) * RULE;
   if (natural > innerHeight) draft.overflow.push(`세로 ${String(natural - innerHeight)}점 넘침`);
   const extra = Math.max(0, innerHeight - natural);
-  /* 남는 높이는 큰 칸(별칭)에 두 몫. */
   const shares = cells.map((_, index) => (index === 0 ? 2 : 1));
   const total = shares.reduce((sum, share) => sum + share, 0);
   let given = 0;
@@ -290,10 +263,6 @@ const layoutB = (
   return sheetOf(paper, area, draft, qr);
 };
 
-/**
- * 위치 라벨 한 장의 **자리** — POP 인쇄와 관리웹 그림이 같은 자리를 쓴다.
- * `paper` 는 프린터에 걸린 라벨지 — 가로 90 mm 이상이면 B 판, 아니면 S 판을 그 크기에 짠다.
- */
 export const layoutLocationSheet = (
   fields: LocationSheetFields,
   paper: LabelPaperSize = LOCATION_DEFAULT_PAPER,

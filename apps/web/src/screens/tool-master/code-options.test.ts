@@ -29,17 +29,12 @@ const lookupSource = (
 });
 
 describe('toCodeLabels', () => {
-  /*
-   * ⛔ **거르지 않는다** — 이것은 «고를 목록»이 아니라 «읽는 값의 이름표»다.
-   * 거르면 사용 중지된 코드값을 가진 툴의 이름이 화면에서 사라진다.
-   */
   it('쓰지 않는 코드값의 이름도 남긴다', () => {
     const options = toCodeLabels([makeCodeValue('OLD', '쓰지 않는 상태', false)]);
 
     expect(options).toEqual([{ value: 'OLD', label: '쓰지 않는 상태' }]);
   });
 
-  /* ⛔ 라벨을 지어내지 않는다 — 이름이 비면 코드가 곧 이름이다. */
   it.each(['', '   '])('이름이 %s 면 코드를 그대로 쓴다', (codeName) => {
     expect(toCodeLabels([makeCodeValue('IN_SERVICE', codeName)])[0]?.label).toBe('IN_SERVICE');
   });
@@ -82,7 +77,6 @@ describe('selectableOptions', () => {
     ]);
   });
 
-  /* 빼 버리면 칸이 비어 보여 사용자가 값이 사라진 줄 알고 다시 고른다. */
   it('지금 고른 값이면 쓰지 않는 것도 표식과 함께 남긴다', () => {
     expect(selectableOptions(lookupSource(entries), '13')).toContainEqual({
       value: '13',
@@ -119,17 +113,12 @@ describe('toToolSort', () => {
     }
   });
 
-  /*
-   * ⛔ **모르는 값을 질의에 싣지 않는다** — 계약이 받지 않는 값이라 서버가 거절하고,
-   * 그때 사용자는 목록이 왜 비었는지 알 수 없다.
-   */
   it.each(['', 'NAME_ASC', 'shot_usage_desc'])('모르는 값 %s 은 기본 정렬로 돌아간다', (value) => {
     expect(toToolSort(value)).toBe(defaultToolFilters.sort);
   });
 });
 
 describe('defaultToolFilters', () => {
-  /** 마스터 화면은 「그 툴을 찾아 고치는」 자리라 찾는 차례가 먼저다. */
   it('처음 차례는 코드 순이다', () => {
     expect(defaultToolFilters.sort).toBe('CODE');
   });
@@ -148,10 +137,6 @@ describe('defaultToolFilters', () => {
 });
 
 describe('usesDateAxis · usesShotAxis', () => {
-  /*
-   * ⭐ **「둘 다」는 두 축 모두다.** 한쪽에서 빠뜨리면 그 축의 짝 제약이 재지 않는 자리가 생긴다 —
-   * 날짜 축이면 주기 두 칸이 열리고, 타발수 축이면 적정타수가 비었을 때 안내가 서야 한다.
-   */
   it('BOTH 은 두 축을 모두 쓴다', () => {
     expect(usesDateAxis(PM_TRIGGER.both)).toBe(true);
     expect(usesShotAxis(PM_TRIGGER.both)).toBe(true);
@@ -172,7 +157,6 @@ describe('usesDateAxis · usesShotAxis', () => {
     expect(usesShotAxis(PM_TRIGGER.none)).toBe(false);
   });
 
-  /* 모르는 값을 어느 축으로도 읽지 않는다 — 지어내면 잠긴 칸이 열리거나 그 반대가 된다. */
   it('모르는 값은 어느 축도 아니다', () => {
     expect(usesDateAxis('WHATEVER')).toBe(false);
     expect(usesShotAxis('WHATEVER')).toBe(false);
@@ -180,7 +164,6 @@ describe('usesDateAxis · usesShotAxis', () => {
 });
 
 describe('PM_TRIGGER_OPTIONS · PM_CYCLE_UNIT_OPTIONS', () => {
-  /* 계약이 정한 네 값 그대로다 — 화면이 늘리지도 줄이지도 않는다. */
   it('판정 기준은 계약의 네 값이다', () => {
     expect(PM_TRIGGER_OPTIONS.map((option) => option.value)).toEqual([
       'NONE',
@@ -190,10 +173,6 @@ describe('PM_TRIGGER_OPTIONS · PM_CYCLE_UNIT_OPTIONS', () => {
     ]);
   });
 
-  /*
-   * ⛔ **기간 단위 공통코드 그룹을 그대로 내지 않는다** — 계약이 여기서는 두 값으로 좁혔고,
-   * 주·년을 고를 수 있게 두면 고른 뒤 저장에서 거절당한다.
-   */
   it('주기 단위는 계약이 좁힌 둘뿐이다', () => {
     expect(PM_CYCLE_UNIT_OPTIONS.map((option) => option.value)).toEqual(['DAY', 'MONTH']);
   });

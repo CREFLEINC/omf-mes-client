@@ -36,7 +36,6 @@ const balanceOf = (itemId: number, lotId: number, onHandQty: number, uomId = UOM
   uomId,
 });
 
-/** 두 품목의 잔액을 넉넉히 확인해 준 자료 — 상한이 판정을 흐리지 않게 한다. */
 const BALANCES: BalanceSource = {
   items: [
     {
@@ -71,11 +70,6 @@ describe('toDisposalLineRows', () => {
     expect(rowsOf([line(), LINE_TWO], EMPTY_LINE_DRAFT).map((row) => row.ordinal)).toEqual([1, 2]);
   });
 
-  /**
-   * **지금 표에 있는 줄만 만든다.** 초안에 남아 있어도 사라진 줄은 여기 나타나지 않으므로
-   * 요약에도 뒤따르는 회차의 요청에도 실리지 않는다 — 「다시 조회」가 초안을 지우지 않아도
-   * 되는 이유다(수명 표 14행).
-   */
   it('표에 없는 줄의 초안은 나타나지 않는다', () => {
     const draft = pick(EMPTY_LINE_DRAFT, LINE_B, '7');
 
@@ -83,10 +77,6 @@ describe('toDisposalLineRows', () => {
     expect(describeDisposalSelection(rowsOf([line()], draft)).count).toBe(0);
   });
 
-  /**
-   * **고를 수 없게 된 줄은 골라져 있지 않은 것으로 본다.** 「다시 조회」로 라인이 바뀌어 고른
-   * 줄이 잠기면, 그대로 두었을 때 표에는 **잠긴 줄이 골라져 있는** 상태가 된다.
-   */
   it('고를 수 없는 줄은 골라진 것으로 세지 않는다', () => {
     const draft = pick(EMPTY_LINE_DRAFT, LINE_A, '5');
     const blocked = rowsOf([line({ itemId: 0 })], draft);
@@ -95,7 +85,6 @@ describe('toDisposalLineRows', () => {
     expect(blocked[0]?.isSelected).toBe(false);
   });
 
-  /** **형식 오류가 상한 초과보다 앞선다** — 숫자가 아닌데 「보유 수량보다 많다」를 내면 헛다리를 짚는다. */
   it('형식 오류를 상한 초과보다 먼저 낸다', () => {
     const draft = pick(EMPTY_LINE_DRAFT, LINE_A, '가나다');
 
@@ -108,15 +97,10 @@ describe('toDisposalLineRows', () => {
     expect(rowsOf([line()], draft)[0]?.error).toBe(t.errors.qtyOverOnHand(500));
   });
 
-  /** **빈 칸은 오류가 아니다** — 아직 정하지 않았다는 뜻이다. */
   it('빈 칸에는 오류를 내지 않는다', () => {
     expect(rowsOf([line()], EMPTY_LINE_DRAFT)[0]?.error).toBeUndefined();
   });
 
-  /**
-   * **확인하지 못한 줄은 상한으로 막지 않는다**(계획 결정 4 · 완료 조건 C24).
-   * 선택도 입력도 막히지 않는다는 것을 짝으로 굳힌다.
-   */
   it('상한을 확인하지 못한 줄은 큰 수를 쳐도 막지 않고 고를 수도 있다', () => {
     const draft = pick(EMPTY_LINE_DRAFT, LINE_A, '99999');
     const [row] = rowsOf([line()], draft, NO_BALANCES);
@@ -147,10 +131,6 @@ describe('describeDisposalSelection', () => {
     expect(view.ready).toEqual({ kind: 'ready' });
   });
 
-  /**
-   * **고르지 않은 줄의 수량은 합계에 들어가지 않는다**(완료 조건 C27 · 감지기 M28).
-   * 초안 전체를 더하면 선택을 푼 줄의 수량이 조용히 요약에 남는다.
-   */
   it('고르지 않은 줄의 수량은 합계에 들어가지 않는다', () => {
     const draft = setDraftQty(pick(EMPTY_LINE_DRAFT, LINE_A, '5'), LINE_B, '999');
     const view = describeDisposalSelection(rowsOf([line(), LINE_TWO], draft));
@@ -159,10 +139,6 @@ describe('describeDisposalSelection', () => {
     expect(view.totalQty).toBe(5);
   });
 
-  /**
-   * **단위가 섞이면 합치지 않는다**(완료 조건 C28 · 감지기 M29). 100 개와 5 상자를 더한 105는
-   * 어떤 뜻도 없고, 화면이 확인하지 않은 것을 말하는 것이 된다. **줄 수는 그대로 낸다.**
-   */
   it('단위가 섞이면 합계를 내지 않고 줄 수만 낸다', () => {
     const otherUom = line({
       goodsReceiptLineId: LINE_B,
@@ -189,15 +165,9 @@ describe('describeDisposalSelection', () => {
     expect(view.count).toBe(2);
     expect(view.totalQty).toBeNull();
     expect(view.totalUomId).toBeNull();
-    /* 합계를 못 내는 것과 보낼 수 없는 것은 다르다 — 줄마다의 수량은 멀쩡하다. */
     expect(view.ready).toEqual({ kind: 'ready' });
   });
 
-  /**
-   * **고른 줄에 수량이 없으면 다음 단계가 성립하지 않는다**(완료 조건 C27).
-   * 사유 순서가 뜻을 정한다 — **아무것도 안 골랐다 → 빈 칸 → 오류.** 빈 칸이 오류보다 앞서는
-   * 이유는 오류가 이미 그 칸 아래 붉은 글씨로 서 있는 반면 **빈 칸은 멀쩡해 보이기** 때문이다.
-   */
   it('고른 줄의 수량이 비면 막고 빈 칸 사유를 낸다', () => {
     const draft = toggleLineSelection(EMPTY_LINE_DRAFT, LINE_A);
     const view = describeDisposalSelection(rowsOf([line()], draft));
@@ -220,7 +190,6 @@ describe('describeDisposalSelection', () => {
     expect(view.ready).toEqual({ kind: 'blocked', reason: t.reasons.selectQtyInvalid });
   });
 
-  /** 보낼 줄은 **골라진 줄에서만** 나온다 — 요약도 뒤따르는 회차의 요청도 이 배열을 쓴다. */
   it('보낼 줄 목록이 골라진 줄과 같다', () => {
     const draft = pick(EMPTY_LINE_DRAFT, LINE_B, '7');
     const view = describeDisposalSelection(rowsOf([line(), LINE_TWO], draft));

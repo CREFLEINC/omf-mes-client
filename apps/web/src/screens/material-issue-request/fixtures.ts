@@ -2,37 +2,10 @@ import type { MaterialComponents, components } from '@omf-mes/api-client';
 
 import type { MaterialIssueRequestCreated } from './types';
 
-/**
- * 테스트 전용 예시 데이터. 런타임 코드는 이 모듈을 참조하지 않는다 — 참조하면 예시 값이
- * 배포 번들에 들어간다.
- *
- * 전부 지어낸 합성값이다. 한눈에 예시임이 보이는 접두(`SAMPLE-`)와 「합성 …」만 쓴다.
- * 실 운영 코드·거래처명·품목코드·LOT 번호를 넣지 않는다(공개 저장소 경계).
- *
- * **내부 번호(FK)는 서로 겹치지 않는 대역으로 나눈다** — 표 어디에도 내부 번호가 렌더되지
- * 않는지 검사할 때 정상 숫자(수량)와 헷갈리지 않게 하기 위해서다.
- *
- * | 대역 | 무엇 |
- * | ---: | --- |
- * | 7100 | W/O |
- * | 7200 | 창고 |
- * | 7300 | 위치 |
- * | 7400 | 품목 |
- * | 7500 | 단위 |
- * | 7600 | BOM 구성요소 |
- * | 7700 | 자재 출고 요청 |
- */
-
 type WorkOrderResponse = components['schemas']['WorkOrder'];
 type ShortageLineResponse = MaterialComponents['schemas']['MaterialIssueShortageLine'];
 type MaterialIssueRequestResponse = components['schemas']['MaterialIssueRequest'];
 
-/**
- * W/O 셋.
- * - 7101: 창고와 도착 위치를 선택해 출고 요청을 작성한다
- * - 7102: 작업지시 변경 시 기존 선택이 비워지는지 검증한다
- * - 7103: 유형 글자가 다르다 — 화면이 값으로 분기하지 않는지 보는 자리
- */
 export const workOrderFixtures: WorkOrderResponse[] = [
   {
     workOrderId: 7101,
@@ -78,12 +51,6 @@ export const workOrderFixtures: WorkOrderResponse[] = [
   },
 ];
 
-/**
- * 소요 세 줄.
- * - 7401: 부족이 있다(소요 200 · 기출고 120 · 부족 80)
- * - 7402: **부족이 0 이다** — 표에 남되 요청 수량 0 이라 본문에서 빠진다(스펙 §6)
- * - 7403: BOM 구성요소가 **없다** — BOM 밖 품목이 소요 목록에 실린 갈래
- */
 export const shortageFixtures: ShortageLineResponse[] = [
   {
     itemId: 7401,
@@ -113,10 +80,6 @@ export const shortageFixtures: ShortageLineResponse[] = [
   },
 ];
 
-/**
- * 7201 은 도착 위치 7301 이 속한 창고다.
- * 7202 는 **사용자가 창고를 바꾸는 갈래**에 필요하다 — 하나뿐이면 바꿀 곳이 없다.
- */
 export const warehouseFixtures = [
   {
     warehouseId: 7201,
@@ -170,10 +133,6 @@ export const uomFixtures = [
   { uomId: 7502, uomCode: 'SAMPLE-UOM-KG', uomName: '킬로그램', isActive: true },
 ];
 
-/**
- * 사유 코드값 넷. **문면을 알아보는 코드가 화면 어디에도 없다** — 값이 무엇이든 라디오가
- * 그대로 선다는 사실을 보이기 위해 뜻 없는 합성 코드를 쓴다.
- */
 export const reasonCodeValueFixtures = [
   { codeValueId: 7801, code: 'SAMPLE_MIR_R_A', codeName: '합성 사유 가', displayOrder: 1 },
   { codeValueId: 7802, code: 'SAMPLE_MIR_R_B', codeName: '합성 사유 나', displayOrder: 2 },
@@ -181,7 +140,6 @@ export const reasonCodeValueFixtures = [
   { codeValueId: 7804, code: 'SAMPLE_MIR_R_D', codeName: '합성 사유 라', displayOrder: 4 },
 ];
 
-/** 같은 W/O 앞으로 이미 발행된 요청 둘 — 중복 경고 배너가 쓰는 자료다. */
 export const existingRequestFixtures: MaterialIssueRequestResponse[] = [
   {
     materialIssueRequestId: 7701,
@@ -200,10 +158,6 @@ export const existingRequestFixtures: MaterialIssueRequestResponse[] = [
   },
 ];
 
-/**
- * 등록 응답 — 서버 S8e 부터 옛 칸(첫 요청)과 만든 요청 전부(`requests`)를 함께 싣는다. 지금 방식 공장 응답이라
- * 표시 상태 칸이 없다.
- */
 const createdRequest = {
   materialIssueRequestId: 7703,
   issueRequestNo: 'SAMPLE-MIR-0003',

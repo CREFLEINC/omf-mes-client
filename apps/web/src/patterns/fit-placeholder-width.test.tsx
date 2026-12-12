@@ -3,9 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FIT_PLACEHOLDER_CLASS, useFitPlaceholderWidth } from './fit-placeholder-width';
 
-/**
- * jsdom 은 글자를 그리지 않으므로 잰 값을 흉내 낸다 — 흐린 문구 100px, 검색 칸은 지우기 단추 자리로 18px 더 넘친다.
- */
 const fakeLayout = () => {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
     this: HTMLElement,
@@ -40,7 +37,6 @@ describe('useFitPlaceholderWidth', () => {
     const { getByTestId } = render(<Field type="search" />);
 
     expect(getByTestId('box').style.width).toBe('119px');
-    /* 잰 뒤 복제한 칸은 남지 않는다. */
     expect(getByTestId('box').querySelectorAll('input')).toHaveLength(1);
   });
 

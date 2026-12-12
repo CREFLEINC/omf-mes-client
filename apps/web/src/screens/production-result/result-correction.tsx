@@ -58,15 +58,12 @@ import {
 
 const t = messages.productionResult.flow.correction;
 
-/** 정정 뒤 라벨을 다시 낼 때 쓰는 이 화면의 값 — 본 화면의 LOT 라벨과 같은 프린터·품목·단위를 쓴다. */
 export interface ReprintContext {
   gate: FlowGateVerdict;
   currentLotId: number | null;
   itemCode: string | undefined;
   uomCodeOf: (uomId: number | undefined) => string | null;
-  /** 발행 기록에 남길 프린터. 없으면 출력할 수 없다. */
   printerName: string | null;
-  /** 셸에게 «이 프린터로» 보낼 이름 — 셸이 고른 프린터를 받을 때만. */
   shellPrinterName: string | null;
 }
 
@@ -74,21 +71,16 @@ export interface ResultCorrectionActionProps {
   workOrderId: number;
   workOrderNo: string;
   workerNo: string | null;
-  /** 실적 입력 기능 — 서버도 같은 공정 매핑으로 정정을 거른다. */
   gate: FlowGateVerdict;
   isOnline: boolean;
   pendingCount: number;
   uomLabel: string;
-  /** 단위가 소수를 받는가 — 숫자판의 「.」. */
   decimal: boolean;
-  /** W/O 공정 — 불량 유형은 이 공정에 매핑된 것만 고른다(서버도 같은 기준으로 대조한다). */
   processId: number | null;
   reprint: ReprintContext;
-  /** 정정이 적용된 뒤 — 본 화면이 들고 있는 이 LOT 의 입력 실적·라벨 수량을 정정본으로 바꾼다. */
   onCorrected?: (corrected: ProductionResult) => void;
 }
 
-/** 왜 지금 정정 창을 열 수 없는가. 없으면 null. */
 export const correctionBlockedReason = (
   props: Pick<ResultCorrectionActionProps, 'gate' | 'isOnline' | 'pendingCount' | 'workerNo'>,
 ): string | null => {
@@ -97,7 +89,6 @@ export const correctionBlockedReason = (
   if (props.gate === 'checking') return t.blocked.checking;
   if (props.gate === 'unavailable') return t.blocked.unavailable;
   if (!props.isOnline) return t.blocked.offline;
-  /* 보내지 못한 실적은 목록에 없어 정정할 실적을 잘못 고를 수 있다. */
   if (props.pendingCount > 0) return t.blocked.pending(props.pendingCount);
   if (props.workerNo === null || props.workerNo.trim() === '')
     return messages.popChrome.workerMissing;
@@ -105,10 +96,6 @@ export const correctionBlockedReason = (
   return null;
 };
 
-/**
- * 쓰기 거절의 까닭. 권한 없음과 연결 끊김은 할 일이 달라 따로 말하고, 그 밖에는 서버 문구를 그대로 쓴다 —
- * 마감·이력 LOT 안내는 서버 문구가 정본이다. 칸 아래에 선 칸 오류는 여기 오지 않는다(`useMasterWrite` 가 떼어 둔다).
- */
 const writeErrorText = (error: ApiError): string => {
   if (isForbidden(error)) return messages.httpError.forbidden;
   if (error.kind === 'network') return messages.httpError.offline;
@@ -251,20 +238,17 @@ interface EditProps {
   decimal: boolean;
   processId: number | null;
   workOrderId: number;
-  /** 본 화면의 지금 LOT — 양품을 받을 LOT 을 고를 때 먼저 고른다. */
   currentLotId: number | null;
   onBack: () => void;
   onCancel: () => void;
   onDone: (corrected: ProductionResult) => void;
 }
 
-/** 숫자판·글자판이 넣는 칸 — 양품, 불량 줄(키), 내용. */
 type ActiveField = { kind: 'good' } | { kind: 'defect'; key: string } | { kind: 'note' };
 
 const sanitizeQty = (value: string): string =>
   value.replace(/[^\d.]/gu, '').slice(0, GOOD_QTY_MAX_LENGTH);
 
-/** 쓰기 훅을 실적마다 새로 세운다(부르는 쪽 `key`) — 다른 실적의 정정이 앞 시도의 멱등 키를 물려받지 않는다. */
 const EditStep = ({
   title,
   result,
@@ -305,10 +289,6 @@ const EditStep = ({
     workerNo,
     onSuccess: onDone,
   });
-  /*
-   * LOT 이 필요한지는 정정 체인 전체를 보는 서버가 정본이다. 서버가 요구하면(REQUIRED) LOT 칸을 두고 그 문구를 칸
-   * 아래에, 거절하면(INVALID — 조상에 배분이 있는 옛 정정본) 칸을 접고 다음 정정은 lotId 없이 보낸다(문구는 위 띠).
-   */
   const [lotRule, setLotRule] = useState<LotRule>('auto');
   const serverErrors =
     write.error?.kind === 'validation' || write.error?.kind === 'stateLocked'
@@ -332,7 +312,6 @@ const EditStep = ({
           } as ApiError);
   const needsLot = isLotNeeded(result, draft.goodQty, lotRule);
   const lots = useTargetLots(needsLot ? workOrderId : null);
-  /* 폐번 슬롯은 서버가 거절한다. 대기 슬롯은 고르면 서버가 활성으로 올린다. */
   const lotOptions = (lots.data ?? [])
     .filter((lot) => lot.lifecycleStatusCode !== 'VOIDED')
     .map((lot) => ({ value: String(lot.lotId), label: lot.lotNo }));
@@ -524,7 +503,6 @@ const EditStep = ({
           </PuButton>
         </div>
         {defectCodes.isError && <PuNote tone="bad">{t.defects.loadFailed}</PuNote>}
-        {/* 공정이 없거나 연결된 코드가 없으면 전체 목록(사용자 결정 2026-12-09) — 실적 입력과 같은 안내. */}
         {defectFallback !== null && (
           <PuNote tone="warn">
             {defectFallback === 'noProcess'
@@ -641,7 +619,6 @@ const EditStep = ({
 interface ReprintProps {
   original: ProductionResult;
   corrected: ProductionResult;
-  /** 정정이 성공한 시각 — 이 뒤에 읽은 LOT 누계만 쓴다. */
   correctedAt: number;
   workOrderNo: string;
   workerNo: string;
@@ -649,10 +626,6 @@ interface ReprintProps {
   ctx: ReprintContext;
 }
 
-/**
- * 정정한 수량으로 LOT 라벨을 다시 낸다 — 새 발행 기록(재발행 사유 포함)을 만들고 본 화면과 같은 TSPL 로 찍는다.
- * 라벨 수량은 서버가 정정 체인의 현재 배분으로 센 LOT 양품 누계다.
- */
 const LabelReprint = ({
   original,
   corrected,
@@ -665,16 +638,8 @@ const LabelReprint = ({
   const lotTitleId = useId();
   const reasonTitleId = useId();
   const reasons = useReissueReasons(true);
-  /*
-   * 수량이 바뀐 LOT 을 먼저 보인다. 바뀐 LOT 이 없으면(사유·불량만 정정) 이 실적이 배분한 LOT 이고, 배분이
-   * 없는 실적(불량만)이면 라벨을 다시 낼 LOT 이 없다.
-   */
   const changed = changedLots(original, corrected);
   const candidates = changed.length > 0 ? changed : (corrected.lotAllocations ?? []);
-  /*
-   * 누계가 0 이 된 LOT 은 찍지 않는다 — 수량 0 라벨을 붙여 둘 까닭이 없어 떼어 버리게 한다. 누계를 아직 모르는 LOT 은
-   * 목록에 둔다(고르면 라벨 수량이 보인다).
-   */
   const fresh = useFreshLotDetails(
     candidates.map((allocation) => allocation.lotId),
     correctedAt,
@@ -699,7 +664,6 @@ const LabelReprint = ({
       ? RESULT_CORRECTION_REISSUE_REASON
       : null);
   const print = useLabelPrintRunner(workerNo, ctx.shellPrinterName);
-  /* 정정 뒤에 읽은 LOT 만 찍는다 — 아직이면 인쇄 단추가 잠기고 「확인하는 중」, 실패면 다시 시도. */
   const lot = lotId === null ? null : (fresh.byId.get(lotId) ?? null);
   const source: LotLabelSource | null =
     lot === null
@@ -857,10 +821,6 @@ type Step =
   | { kind: 'edit'; result: ProductionResult }
   | { kind: 'done'; original: ProductionResult; result: ProductionResult; correctedAt: number };
 
-/**
- * P-02-04 의 마감 전 실적 수량 정정 — 실적을 고르고, 수량·사유(필수)·내용을 넣어 정정한 뒤 그 자리에서 LOT 라벨을
- * 다시 낸다. 마감된 작업지시는 부르는 쪽이 이 단추를 두지 않는다 — 그 사이 마감됐으면 서버 문구가 말한다.
- */
 export const ResultCorrectionAction = (props: ResultCorrectionActionProps) => {
   const { workOrderId, workOrderNo, uomLabel } = props;
   const reasonId = useId();
@@ -871,7 +831,6 @@ export const ResultCorrectionAction = (props: ResultCorrectionActionProps) => {
 
   return (
     <>
-      {/* 작업 줄 버튼 — 잠기면 흐리게만 두고 까닭은 읽어 주는 설명에 잇는다(작업 줄에 글을 두지 않는다). */}
       <PuButton
         disabled={reason !== null}
         aria-describedby={reason === null ? undefined : reasonId}

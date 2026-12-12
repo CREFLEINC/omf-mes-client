@@ -48,7 +48,7 @@ const LOCATIONS: Location[] = [
     locationId: 11,
     parentLocationId: 10,
     locationCode: 'Z01-R001',
-    locationName: 'A열 1번 랙', // 옛 화면 — 별칭을 이름으로 넣어 만든 위치
+    locationName: 'A열 1번 랙',
     aliasName: 'A열 1번 랙',
     locationLevelCode: 'RACK',
   },
@@ -80,7 +80,6 @@ interface Recorded {
 
 const pathOf = (request: Request): string => new URL(request.url).pathname;
 
-/** 상세 GET(잠금 값 `"v{n}"`)과 PUT 을 기록한다. `putStatus` 로 PUT 응답을 고른다. */
 const renderPane = (
   options: { canEditAlias?: boolean; putStatus?: number; latestAlias?: string } = {},
 ) => {
@@ -95,7 +94,6 @@ const renderPane = (
         gets += 1;
         const id = Number(pathOf(request).split('/').pop());
         const found = LOCATIONS.find((location) => location.locationId === id)!;
-        /* 두 번째 GET 부터는 다른 사용자가 고친 값이 보인다. */
         const location =
           gets > 1 && options.latestAlias !== undefined
             ? { ...found, aliasName: options.latestAlias }
@@ -215,7 +213,6 @@ describe('별칭 바로 고치기 (목록)', () => {
     await user.type(input, '바뀜{Escape}');
 
     expect(screen.queryByRole('textbox', { name: t.aliasEdit.edit('Z01-R001') })).toBeNull();
-    /* 코드 칸(별칭이 있으면 코드 대신)과 별칭 칸 두 곳에 보인다. */
     expect(screen.getAllByText('A열 1번 랙')).toHaveLength(2);
     expect(puts(requests)).toHaveLength(0);
   });
@@ -249,7 +246,6 @@ describe('별칭 바로 고치기 (목록)', () => {
     renderPane({ canEditAlias: false });
 
     expect(screen.queryByRole('button', { name: t.aliasEdit.edit('Z01-R001') })).toBeNull();
-    /* 코드 칸(별칭이 있으면 코드 대신)과 별칭 칸 두 곳에 보인다. */
     expect(screen.getAllByText('A열 1번 랙')).toHaveLength(2);
   });
 
@@ -289,10 +285,6 @@ describe('별칭 바로 고치기 (목록)', () => {
 });
 
 describe('별칭 칸 폭', () => {
-  /*
-   * jsdom 은 배치를 계산하지 않아 커서 위치(실동작: 칸이 4px 로 눌리면 IME 확정마다 커서가 맨 앞으로 가 「가나다」가 「다나가」)를
-   * 직접 잴 수 없다. 원인인 칸 폭만 잰다 — 별칭 칸은 남는 폭을 맡으므로 표 최소 폭이 고정 열 합 + 240px 이상이어야 한다.
-   */
   it('US2-1 표 최소 폭이 고정 열(선택 48 · 코드 · 구분 · 사용)보다 별칭 240px 이상 넓다', () => {
     renderPane();
 

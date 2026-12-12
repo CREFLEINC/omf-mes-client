@@ -16,10 +16,6 @@ interface ReceiptSheetProps {
   onDismiss: () => void;
 }
 
-/**
- * 인수 대상 시트 — 표의 줄을 누르면 아래에서 올라온다. 입고할 때 거의 보지 않는 제조일 · 유효기간 · 양품 실적(인식표
- * 수량)을 줄에서 빼 여기에 둔다(사용자 결정 2026-11-20).
- */
 export const ReceiptSheet = ({
   line,
   item,

@@ -60,7 +60,6 @@ describe('useLotCandidatesByItem', () => {
       held: true,
       expiryDate: '2027-01-01',
     });
-    // held가 응답에 없으면 false로 낸다.
     expect(result.current[910001]?.items[1]?.held).toBe(false);
     expect(result.current[910002]?.items[0]?.held).toBe(false);
   });

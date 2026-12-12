@@ -78,7 +78,6 @@ describe('MessageTable', () => {
       ],
     });
 
-    // 빈 값이 섞여도 보이는 칸은 비지 않는다(오류 내용 등 빈 값이 많은 칸은 상세로 옮겼다 · #358).
     const row = screen.getAllByRole('row')[1] as HTMLElement;
     for (const cell of within(row).getAllByRole('cell').slice(1)) {
       expect(cell.textContent?.trim()).not.toBe('');
@@ -95,7 +94,6 @@ describe('MessageTable', () => {
   it('정렬 가능한 머리글을 두지 않는다 — 계약에 정렬 파라미터가 없다', () => {
     renderTable();
 
-    // 정렬 가능한 열은 머리글이 button이 되고 aria-sort가 붙는다. 둘 다 없어야 한다.
     for (const header of screen.getAllByRole('columnheader')) {
       expect(within(header).queryByRole('button')).toBeNull();
       expect(header).not.toHaveAttribute('aria-sort');
@@ -120,7 +118,6 @@ describe('MessageTable', () => {
   });
 
   it('재처리 버튼은 상태와 무관하게 언제나 누를 수 있다', async () => {
-    // 실서버의 상태 어휘를 화면이 모른다. 「실패일 때만」으로 막으면 어휘가 다른 서버에서 전부 죽는다.
     const { onRetry, user } = renderTable({
       rows: [messageRow({ statusCode: 'ERROR', lockedBy: 'sync-worker-01' })],
     });
@@ -153,10 +150,6 @@ describe('MessageTable', () => {
   it('행마다 선택칸이 있고 고르면 그 식별자가 넘어간다', async () => {
     const { onSelectionChange, user } = renderTable();
 
-    /*
-     * 디자인 시스템은 행 체크박스의 접근 이름을 모든 행에 같게 붙인다.
-     * 이름으로 특정할 수 없어 순서로 찾는다 — 이 사실이 바뀌면 이 테스트가 먼저 깨진다.
-     */
     await user.click(screen.getAllByRole('checkbox', { name: '행 선택' })[0] as HTMLElement);
 
     expect(onSelectionChange).toHaveBeenCalledWith(['9001']);

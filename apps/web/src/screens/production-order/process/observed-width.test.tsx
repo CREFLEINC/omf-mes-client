@@ -2,7 +2,6 @@ import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useObservedWidth } from './observed-width';
 
-/* 시험 환경에는 ResizeObserver 가 없다 — 지켜보는 요소와 알림을 손으로 다룬다. */
 const observers: { target: Element | null; notify: () => void; disconnected: boolean }[] = [];
 class FakeResizeObserver {
   private entry: { target: Element | null; notify: () => void; disconnected: boolean };

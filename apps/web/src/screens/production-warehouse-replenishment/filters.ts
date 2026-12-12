@@ -6,29 +6,21 @@ import type {
 } from './api-types';
 import { FILTER_STATUSES, SERVER_STATUS, type ReplenishmentStatus } from './types';
 
-/**
- * 옛 보기 주소 `?view=`(요청 · 진행 · 도착 대기 · 관리 품목) — 세 보기를 한 목록으로 합쳤다(사용자 결정 2026-12-09).
- * `readLegacyView` 가 새 주소로 바꾼다. 관리 품목 보기(`items`)는 자동 보충 설정 탭으로 넘긴다.
- */
 export const ITEMS_VIEW_PARAM = 'items';
 
-/** 출고 전표 찾기 조건(계약 §2 arrivals) — 상세의 [수령]이 그 요청의 도착 대기 출고를 찾을 때 쓴다. */
 export interface ArrivalFilters {
   warehouse: string;
   from: string;
   to: string;
 }
 
-/** 창고 보충 요청 목록 조건. */
 export interface RequestFilters {
   warehouse: string;
   item: string;
   origin: '' | ReplenishmentOriginCode;
-  /** 비어 있으면 전부다. */
   statuses: ReplenishmentStatus[];
   from: string;
   to: string;
-  /** 도착 대기만 — 생산 창고가 아직 받지 않은 출고가 있는 요청(옛 도착 대기 보기). */
   unreceived: boolean;
 }
 
@@ -86,7 +78,6 @@ export const readRequestFilters = (params: URLSearchParams): RequestFilters => {
   };
 };
 
-/** 작성 중인가 — 오른쪽 칸이 보충 요청 작성 양식이다(`new=1`). */
 export const readCreating = (params: URLSearchParams): boolean => params.get('new') === '1';
 
 export const readItems = (params: URLSearchParams): ItemFilters => ({
@@ -100,13 +91,10 @@ export interface ScreenState {
   plant: string;
   filters: RequestFilters;
   page: number;
-  /** 고른 요청. */
   id: number | null;
-  /** 오른쪽 칸이 보충 요청 작성 양식인가. 요청을 고르면 풀린다. */
   creating: boolean;
 }
 
-/** 기본값은 주소에 적지 않는다. */
 export const toSearchParams = (state: ScreenState): URLSearchParams => {
   const params = new URLSearchParams();
   if (state.plant !== '') params.set('plant', state.plant);
@@ -124,10 +112,6 @@ export const toSearchParams = (state: ScreenState): URLSearchParams => {
   return params;
 };
 
-/**
- * 옛 보기 주소를 새 주소로 — 바꿀 것이 없으면 null. 요청 보기는 작성 양식(`new=1`), 도착 대기는 「도착 대기만」(`unr=1`,
- * 생산 창고 `aw` → `pw`), 진행은 그대로 목록이다. 관리 품목(`items`)은 화면이 자동 보충 설정 탭으로 넘긴다.
- */
 export const readLegacyView = (params: URLSearchParams): URLSearchParams | null => {
   const view = params.get('view');
   if (view === null || view === ITEMS_VIEW_PARAM) return null;
@@ -142,7 +126,6 @@ export const readLegacyView = (params: URLSearchParams): URLSearchParams | null 
   return next;
 };
 
-/** 자동 보충 설정 탭의 주소 — 공장 · 관리 품목 조건 · 쪽. 기본값은 적지 않는다. */
 export interface AutoSettingsState {
   plant: string;
   items: ItemFilters;
@@ -161,7 +144,6 @@ export const toAutoSettingsParams = (state: AutoSettingsState): URLSearchParams 
   return params;
 };
 
-/** 요청 목록 조건(계약 §1). 상태는 서버 `replenishmentStatus` 로 거른다 — 쪽 나눔이 맞게. */
 export const toRequestQuery = (
   plantId: number,
   filters: RequestFilters,

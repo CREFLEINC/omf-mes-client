@@ -29,39 +29,25 @@ const t = messages.inspectionStandard;
 
 export interface ItemPaneProps {
   drafts: ItemDraft[];
-  /** 단위 id를 사람이 읽는 이름으로. 선택 목록에 없으면 코드를 그대로 낸다. */
   uomLabel: (uomId: string) => string;
-  /** 검사값 유형 코드를 공통코드 이름으로 — 코드값(NUMERIC 등)을 그대로 보이지 않는다(#196). */
   dataTypeLabel: (dataTypeCode: string) => string;
   isLoading: boolean;
   isVersionSelected: boolean;
   loadError: ReactNode;
-  /** 선택 목록이 잘렸거나 실패했다는 안내 슬롯 */
   optionsNotice: ReactNode;
-  /** 편집할 수 있는 상태인가. 확정·폐기 버전은 항목도 잠긴다. */
   isEditable: boolean;
-  /** 저장 실패 배너 슬롯 */
   banner: ReactNode;
   onRemove: (draftId: string) => void;
-  /** 초안 배열의 위치 기준 이동. **여기서 서버를 부르지 않는다** */
   onReorder: (from: number, to: number) => void;
-  /**
-   * 줄에서 바로 고치기(사용자 결정 2026-12-07 시안 B · dx-vina 검사 기준서의 [수정]) — 주면 표가 입력 칸으로 바뀐다. 항목의 모든 칸
-   * (코드 · 항목명 · 유형 · 규격 · 단위 · 측정 · 판정 · 방법 · 장비 · 필수)을 한 줄에서 고친다. 종전 「자세히」 항목 창은 걷었다(사용자 지시 2026-12-07).
-   */
   inlineEdit?: InlineEdit;
 }
 
 export interface InlineEdit {
-  /** 저장된 초안 — 바뀐 칸을 노랗게 짚는다. */
   baseline: readonly ItemDraft[];
-  /** 줄의 검증 오류(칸 이름 → 문구). 임시 저장을 눌러 걸렸을 때만 빨갛게 보인다. */
   errorsOf: (draft: ItemDraft) => Record<string, string>;
-  /** 줄의 경고(칸 이름 → 문구) — 저장을 막지 않는다. 늘 보인다(기준값이 한계 밖 · 계약 A-9 ⓑ). */
   warningsOf?: (draft: ItemDraft) => Record<string, string>;
   showErrors: boolean;
   onChange: (draftId: string, patch: Partial<ItemDraft>) => void;
-  /** 줄의 선택 칸 목록 — 「사용 중인 것 + 그 줄의 값」. 목록을 고르는 규칙은 화면이 갖는다. */
   options: {
     dataType: (value: string) => SelectOption[];
     uom: (value: string) => SelectOption[];
@@ -69,15 +55,9 @@ export interface InlineEdit {
   };
 }
 
-/** 숫자 글 — 소수 끝 0 을 떼지 않는다(입력한 그대로). 빈 값은 빈 글. */
 const num = (value: string): number | null => (value === '' ? null : Number(value));
 const fmt = (value: number): string => String(Number(value.toFixed(6)));
 
-/**
- * 규격 두 층(사용자 결정 2026-12-07 시안 B · dx-vina 검사 기준서 · 검사 결과 입력 값 표와 같은 표기) — 위는 도면 표기(「6.76 ±0.1 mm」,
- * 위아래 공차가 다르면 「+a/-b」), 아래는 판정에 쓰는 한계(「6.66 ~ 6.86」). 기준값이 없거나 한쪽 한계뿐이면 있는 대로 한 층.
- * 종전에는 목표 · 범위 두 칸이었다(2026-11-27) — 한 칸 한 줄이면 범위가 잘렸지만 두 층이면 잘리지 않는다.
- */
 export const specLayers = (draft: ItemDraft, unit: string | null): [string, string | null] => {
   const target = num(draft.targetValue);
   const lower = num(draft.lowerLimit);
@@ -100,7 +80,6 @@ export const specLayers = (draft: ItemDraft, unit: string | null): [string, stri
   return [withUnit(nominal), range];
 };
 
-/** 위 공차(상한 − 기준값) · 아래 공차(기준값 − 하한) — 둘 중 하나라도 없으면 빈 글. */
 export const tolPlusOf = (draft: ItemDraft): string => {
   const target = num(draft.targetValue);
   const upper = num(draft.upperLimit);
@@ -119,11 +98,6 @@ export const tolMinusOf = (draft: ItemDraft): string => {
 
 export type SpecField = 'targetValue' | 'tolPlus' | 'tolMinus' | 'lowerLimit' | 'upperLimit';
 
-/**
- * 규격 칸 하나를 고친 결과(dx-vina 검사 기준서와 같은 다섯 칸) — 저장되는 값은 기준값 · 하한 · 상한이고 공차는 거기서 셈한다.
- * 공차를 고치면 기준값 ± 공차로 하한 · 상한을, 기준값을 고치면 공차를 그대로 두고 하한 · 상한을 옮긴다. 하한 · 상한은 그대로 받는다.
- * 숫자로 읽히지 않는 중간 글(「-」 · 「.」)이면 셈하지 않는다.
- */
 export const specPatch = (draft: ItemDraft, field: SpecField, text: string): Partial<ItemDraft> => {
   const value = text.trim();
   const parsed = value === '' ? null : Number(value);
@@ -146,9 +120,6 @@ export const specPatch = (draft: ItemDraft, field: SpecField, text: string): Par
   return { [limit]: fmt(field === 'tolPlus' ? target + parsed : target - parsed) };
 };
 
-/**
- * 셈한 값 칸(공차) — 고치는 동안은 친 글을 그대로 두고(「0.」이 「0」으로 바뀌지 않게), 칸을 떠나면 셈한 값으로 돌아간다.
- */
 const DerivedField = ({
   value,
   onChange,
@@ -181,22 +152,9 @@ const DerivedField = ({
   );
 };
 
-/** 판정 방식 — 자동판정이면 그 이름, 아니면 「없음」. 필수 여부는 항목 칸 앞 라벨이 말한다(검사 조회·판정 표와 같다 · #196). */
 const judgmentLabel = (draft: ItemDraft): string =>
   draft.automaticJudgment ? t.fields.automaticJudgment : t.values.none;
 
-/**
- * 우 하단 — 검사 항목.
- *
- * **표시 번호는 목록 안의 위치(1..N)다.** 저장된 순서 값을 그대로 보이지 않는다 —
- * 서버 채번은 서버 재량이라 10·20으로 올 수 있고, 그 값을 보이면 사용자가 그것을 자료로 읽는다.
- *
- * **정렬 가능한 열을 두지 않는다.** 정렬은 보는 방식이고 재배치는 편집이라
- * 함께 쓰면 결과가 어긋난다(디자인 시스템도 정렬이 켜지면 이동 버튼을 비활성화한다).
- *
- * **순서를 바꿔도 저장하지 않는다.** 순서 컬럼에 유일 제약이 있어 행 단위 저장은
- * 중간 상태가 반드시 제약을 위반한다 — 최종 순서 전체를 「저장」에서 한 번에 보낸다(공유계약 A-5).
- */
 export const ItemPane = ({
   drafts,
   uomLabel,
@@ -211,13 +169,6 @@ export const ItemPane = ({
   onReorder,
   inlineEdit,
 }: ItemPaneProps) => {
-  /*
-   * 값 칸(목표 · 범위 · 유형 · 횟수 · 판정)은 값이 잘리지 않는 고정 폭이고, 「항목」만 폭을 정하지 않아 남는 폭을 맡는다
-   * (사용자 지시 2026-11-27) — 항목 이름은 길어 말줄임 · title 로 보고, 숫자 값은 끝까지 보인다.
-   * 칸이 좁으면 항목이 0 으로 사라지지 않게 표 최소 폭(app.css `.inspection-standard-item-rows table`)이 자리를 남기고,
-   * 그보다 좁으면 표 안에서 옆으로 구른다.
-   */
-  /* 번호 칸 손잡이 — 끌거나 Alt + 위아래 화살표로 줄 순서를 바꾼다(`patterns/row-drag-grip`). */
   const grip = (rowIndex: number) => (
     <RowDragGrip
       index={rowIndex}
@@ -234,16 +185,11 @@ export const ItemPane = ({
       header: t.fields.sequence,
       align: 'end',
       width: '64px',
-      /* 고칠 수 있는 버전이면 번호 칸이 순서 손잡이(사용자 지시 2026-12-07) — 화살표 열 대신. */
       render: (_row, rowIndex) => (isEditable ? grip(rowIndex) : String(rowIndex + 1)),
     },
     {
       key: 'inspectionItemCode',
       header: t.fields.itemSpec,
-      /*
-       * 「필수」는 이름 앞 라벨 — 검사 조회·판정의 검사 항목별 결과 표와 같다(#196).
-       * 칸 글은 왼쪽 정렬이고(머리글은 다른 열처럼 가운데 · 사용자 지시 2026-11-27), 이름이 잘렸을 때만 커서를 두면 힌트로 다 보인다.
-       */
       render: (row) => {
         const label = t.values.itemLabel(row.inspectionItemCode, row.inspectionItemName);
         return (
@@ -260,7 +206,6 @@ export const ItemPane = ({
         );
       },
     },
-    /* 규격 한 칸 두 층 — 숫자 항목이 아니면 검사값 유형(「양불」 등)을 적는다(사용자 결정 2026-12-07 시안 B). */
     {
       key: 'spec',
       header: t.fields.spec,
@@ -274,11 +219,8 @@ export const ItemPane = ({
             </span>
           );
         }
-        /* 단위는 코드만(「MM」) — 「MM · 밀리미터」면 칸이 좁아 아래 한계 줄이 잘렸다(실데이터 2026-12-07). */
         const code = row.uomId === '' ? null : (uomLabel(row.uomId).split(' · ')[0] ?? null);
-        /* 단위는 소문자 · 제곱은 위 첨자(m²)로(사용자 지시 2026-12-07). */
         const unit = code === null ? null : displayUom(code);
-        /* 한 줄 — 아래 한계 줄은 걷었다(사용자 결정 2026-12-07 안 A · compact). 한계는 수정 모드의 하한 · 상한 칸에 있다. */
         const [top] = specLayers(row, unit);
         return <span className="inspection-standard-spec">{top}</span>;
       },
@@ -313,10 +255,6 @@ export const ItemPane = ({
     },
   ];
 
-  /*
-   * 줄에서 바로 고치기(사용자 결정 2026-12-07 시안 B) — 칸이 곧 입력이다. 바뀐 칸은 노랗게, 임시 저장에서 걸린 칸은 빨갛게.
-   * 열 폭은 고정이고(입력 칸이 잘리지 않게) 사용자가 바꾼 읽기 표의 순서 · 폭과 섞지 않는다. 숫자 항목이 아니면 규격 칸을 잠근다.
-   */
   const editColumns: Column<ItemDraft>[] | null =
     inlineEdit === undefined
       ? null
@@ -328,7 +266,6 @@ export const ItemPane = ({
             const base = baseOf(row);
             return base === undefined || base[key] !== row[key];
           };
-          /* 줄에 바뀐 칸이 하나라도 있거나 새 줄이면 줄 전체가 노랗다(시안 B). */
           const isRowChanged = (row: ItemDraft): boolean => {
             const base = baseOf(row);
             return (
@@ -391,7 +328,6 @@ export const ItemPane = ({
               label={ti.cellLabel(rowIndex + 1, header)}
               disabled={row.targetValue === ''}
               value={field === 'tolPlus' ? tolPlusOf(row) : tolMinusOf(row)}
-              /* 공차 칸은 공차 자체가 바뀌었을 때만 — 기준값만 바꿔 한계가 따라 움직인 것은 바뀐 칸이 아니다. */
               changed={(() => {
                 const base = baseOf(row);
                 const tolOf = field === 'tolPlus' ? tolPlusOf : tolMinusOf;
@@ -400,10 +336,6 @@ export const ItemPane = ({
               onChange={(text) => inlineEdit.onChange(row.draftId, specPatch(row, field, text))}
             />
           );
-          /*
-           * 하한 · 상한 — 기준값이 있으면 기준값 ± 공차로 셈한 글(시안 B), 없으면(「≤ 0.5」 같은 한쪽 한계) 그대로 입력 칸.
-           * 숫자 항목이 아니면 이 줄의 규격 칸들은 비우고 기준값 칸이 「OK / NG 항목 — 규격 없음」을 다섯 칸에 걸쳐 적는다.
-           */
           const limit = (
             row: ItemDraft,
             rowIndex: number,
@@ -426,7 +358,6 @@ export const ItemPane = ({
             ti.noSpec(
               row.dataTypeCode === BOOLEAN_DATA_TYPE ? ti.okNg : dataTypeLabel(row.dataTypeCode),
             );
-          /* 선택 칸 — 바뀌면 주황, 걸리면 빨강 테두리. 값이 없으면 흐린 「선택」. */
           const select = (
             row: ItemDraft,
             rowIndex: number,
@@ -451,7 +382,6 @@ export const ItemPane = ({
               </span>
             );
           };
-          /* 수치가 아닌 유형으로 바꾸면 단위 · 기준값 · 한계를 비운다(종전 항목 창과 같은 규칙 · 2026-11-30). */
           const pickDataType = (dataTypeCode: string): Partial<ItemDraft> =>
             dataTypeCode !== '' && dataTypeCode !== NUMERIC_DATA_TYPE
               ? { dataTypeCode, uomId: '', targetValue: '', lowerLimit: '', upperLimit: '' }
@@ -463,7 +393,6 @@ export const ItemPane = ({
               header: ti.no,
               width: '64px',
               align: 'center',
-              /* 바뀐 줄 표식은 숨은 span — 줄 전체를 노랗게 칠하는 CSS(`tr:has(...)`)가 겨눈다. */
               render: (row, rowIndex) => (
                 <>
                   {isRowChanged(row) && <span className="inspection-standard-row-changed" hidden />}
@@ -510,7 +439,6 @@ export const ItemPane = ({
             {
               key: 'tolPlus',
               header: ti.tolPlus,
-              /* 공차는 적어도 네 자리(「0.05」 · 「12.5」)가 보이게(사용자 지시 2026-12-07). */
               width: '88px',
               render: (row, rowIndex) =>
                 isNumeric(row) ? derived(row, rowIndex, 'tolPlus', ti.tolPlus) : null,
@@ -540,7 +468,6 @@ export const ItemPane = ({
               key: 'uomId',
               header: ti.uom,
               width: '96px',
-              /* 단위는 수치 항목만 — 아니면 규격 없음 글이 이 칸까지 걸친다. */
               render: (row, rowIndex) =>
                 isNumeric(row)
                   ? select(row, rowIndex, 'uomId', ti.uom, opts.uom(row.uomId), (uomId) => ({
@@ -558,7 +485,6 @@ export const ItemPane = ({
               key: 'judgment',
               header: t.fields.judgment,
               width: '88px',
-              /* 자동 · 수동 토글(사용자 지시 2026-12-07) — 켜면 자동판정. 종전에는 선택 칸이었다. */
               render: (row, rowIndex) => (
                 <span
                   className={`inspection-standard-cell-switch${isChanged(row, 'automaticJudgment') ? ' is-changed' : ''}`}
@@ -574,7 +500,6 @@ export const ItemPane = ({
                 </span>
               ),
             },
-            /* 방법 · 장비 열은 걷었다(사용자 지시 2026-12-07) — 저장된 방법 · 장비 값은 그대로 보낸다. */
             {
               key: 'requiredFlag',
               header: ti.required,
@@ -599,7 +524,6 @@ export const ItemPane = ({
               header: '',
               align: 'center',
               width: '40px',
-              /* 줄 끝 ✕ 하나 — 「자세히」 창은 걷었다(모든 칸이 줄에 있다 · 사용자 지시 2026-12-07). 순서 이동은 그 옆 DS 열. */
               render: (row, rowIndex) => (
                 <IconButton
                   icon="delete"
@@ -613,29 +537,20 @@ export const ItemPane = ({
           ];
         })();
 
-  /*
-   * 열 순서 · 폭은 사용자가 바꾸고 브라우저에 남는다 — 검사 기준 목록 · 검사 조회·판정 표와 같다(omf-all-around#196).
-   * 고칠 수 없는 버전에는 편집 열을 두지 않는다 — 누를 수 없는 단추만 줄마다 남는다.
-   */
   const ordered = useColumnOrder(
-    /* `:v3` — 유형 · 목표 · 범위를 「규격」 한 열로 합쳤다(2026-12-07 시안 B). 예전 순서 · 폭은 버린다. */
     'omf-mes:inspection-standard:columns:items:order:v3',
     isEditable ? columns : columns.filter((column) => column.key !== 'rowActions'),
   );
-  /* `:v4` — 공차 열을 88px 로 넓혔다(2026-12-07). 좁게 저장된 폭을 버린다. (`:v2` 는 고정 폭 시절 값 정리 · #196) */
   const resizable = useColumnWidths('omf-mes:inspection-standard:columns:items:v4', ordered, {
     fitContent: true,
   });
-  /* 순서는 번호 칸 손잡이로 바꾼다 — DS 순서 이동 열을 걷어 따로 남길 폭이 없다(사용자 지시 2026-12-07). */
   const fit = useFitColumns(resizable.columns, { scrollX: true });
 
-  /** 선택 전 → 조회 실패 → 로딩 → 표 순서로 하나만 낸다. */
   const listSlot = (): ReactNode => {
     if (!isVersionSelected) {
       return (
         <EmptyState
           size="sm"
-          /* 둥근 바탕 위 아이콘 · 제목 · 설명 — 「검사 기준을 선택해 주세요」와 같은 모양(사용자 시안 · #196). */
           icon={
             <span className="inspection-standard-empty-icon">
               <Icon name="layers" size={20} />
@@ -659,7 +574,6 @@ export const ItemPane = ({
 
     if (editColumns !== null) {
       return (
-        /* 순서는 번호 칸 손잡이로 바꾼다 — DS 화살표 열은 걷었다(사용자 지시 2026-12-07). */
         <div className="inspection-queue-table inspection-standard-table-box inspection-standard-item-rows is-editing">
           <Table
             density="compact"
@@ -681,7 +595,6 @@ export const ItemPane = ({
     }
 
     return (
-      /* 표 전체를 얇은 테두리 상자로 — 0건이어도 머리를 두고 표 안에 아이콘 · 제목 · 안내를 띄운다(검사 조회·판정과 같다 · #196). */
       <div
         ref={fit.ref}
         className="inspection-queue-table inspection-standard-table-box inspection-standard-item-rows"
@@ -698,7 +611,6 @@ export const ItemPane = ({
               live
               icon={<Icon name="content_paste_off" size={32} />}
               title={t.empty.itemNoneTitle}
-              /* 고칠 수 없는 버전에는 설명을 두지 않는다 — 안내는 상태 표시 오른쪽 한 줄(사용자 지시 · #258). */
               description={isEditable ? t.empty.itemNoneDescription : undefined}
             />
           }
@@ -712,17 +624,12 @@ export const ItemPane = ({
       {optionsNotice}
       {banner}
 
-      {/*
-       * 머리 — 제목은 「버전별 설정」 줄(「검사 항목」 · 건수)이 말하므로 화면에서는 감추고 접근 이름으로만 남긴다.
-       * 「+ 항목 추가」는 그 줄 오른쪽 끝에 있다(사용자 시안 · omf-all-around#258).
-       */}
       {isVersionSelected && (
         <h4 className="inspection-standard-visually-hidden">
           {t.versionSection.itemsTitle(drafts.length)}
         </h4>
       )}
 
-      {/* 「임시 저장」은 카드 바닥 줄 「확정」 왼쪽 하나로 모았다 — 항목 · 도면을 한 번에(사용자 지시 · #258). */}
       {listSlot()}
     </section>
   );

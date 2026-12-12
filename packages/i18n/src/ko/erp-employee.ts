@@ -1,8 +1,3 @@
-/**
- * 사원정보 조회 (ERP). 작업자 기본 정보는 전부 ERP 수신본이라 MES 는 읽기만 한다.
- *
- * 공장·부서는 응답이 식별자만 주므로 이름을 지어내지 않고 번호 그대로 낸다.
- */
 export const erpEmployee = {
   title: '사원정보 조회 (ERP)',
   breadcrumbRoot: '시스템 관리',

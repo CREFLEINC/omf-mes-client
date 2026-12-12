@@ -51,18 +51,15 @@ const codeCells = (): string[] =>
     .map((row) => within(row).getAllByRole('cell')[0]?.textContent ?? '');
 
 describe('CodeValueListPane — 목록 표시', () => {
-  /* 마지막 열 「관리」 — 줄마다 [사용 중지] · [수정](표 아래 상세 칸을 걷었다 · 사용자 지시 2026-11-26). */
   it('코드·코드명·정렬 순서·유효기간·관리 다섯 열을 낸다', () => {
     renderPane();
 
-    // 열 순서를 바꾸는 손잡이 아이콘 글자(`drag_indicator`)는 빼고 본다.
     const headers = screen
       .getAllByRole('columnheader')
       .map((cell) => cell.textContent?.replace('drag_indicator', ''));
     expect(headers).toEqual(['코드', '코드명', '정렬 순서', '유효기간', '관리']);
   });
 
-  /* C26 — 계약이 목록의 정렬을 명시하지 않았다. 받은 순서를 그대로 쓰면 순서가 서버 재량이 된다. */
   it('서버가 준 순서가 아니라 정렬 순서 오름차순으로 그린다', () => {
     renderPane();
 
@@ -84,11 +81,9 @@ describe('CodeValueListPane — 목록 표시', () => {
 
     expect(screen.getByText('2026-07-01 ~ 2026-12-31')).toBeInTheDocument();
     expect(screen.getByText('2026-08-01 ~ —')).toBeInTheDocument();
-    // 둘 다 없으면 기간 자체를 표기하지 않는다.
     expect(screen.getAllByText('—').length).toBeGreaterThan(0);
   });
 
-  /* 결정 7 — 저장이 행 단위라 한 번의 이동이 여러 행을 바꾸면 중간에 실패한 채 남는다. */
   it('순서 이동 버튼을 두지 않는다', () => {
     renderPane();
 
@@ -121,7 +116,6 @@ describe('CodeValueListPane — 목록 표시', () => {
     expect(onSelect).toHaveBeenCalledWith(2003);
   });
 
-  /* 사용자 지시 2026-11-25 — 코드 글자만이 아니라 줄 어디를 눌러도 고른다. */
   it('줄의 다른 칸을 눌러도 그 코드값 번호를 알린다', async () => {
     const { onSelect, user } = renderPane();
 
@@ -151,7 +145,6 @@ describe('CodeValueListPane — 목록 표시', () => {
 });
 
 describe('CodeValueListPane — 안내', () => {
-  /* C28 — 정렬이 이 쪽 안에서만 도는 사실을 감추면 「전체가 이 순서다」로 읽힌다. */
   it('쪽이 둘 이상이면 정렬 범위 안내가 뜬다', () => {
     renderPane({ pageView: toPageView({ page: 1, size: 2, total: 10 }, 2) });
 
@@ -164,7 +157,6 @@ describe('CodeValueListPane — 안내', () => {
     expect(screen.queryByText('정렬은 현재 쪽 안에서만 적용됩니다.')).not.toBeInTheDocument();
   });
 
-  /* C27 — 유일 제약이 없어 서버가 허용하는 값이다. 막지 않고 알리기만 한다. */
   it('정렬 순서가 겹치면 경고 안내가 뜨고 선택은 막지 않는다', async () => {
     const duplicated: CodeValue[] = [
       { ...codeValueFixtures[0]!, displayOrder: 10 },
@@ -190,7 +182,6 @@ describe('CodeValueListPane — 안내', () => {
 });
 
 describe('CodeValueListPane — 상태 갈래', () => {
-  /* 「코드값 추가」는 감추지 않는다 — 감추면 「이 화면에는 없는 기능」으로 오해한다(배치 규범 4). */
   it('그룹을 고르기 전에는 안내와 추가 자리만 내고 표·확인칸을 두지 않는다', () => {
     renderPane({ isGroupSelected: false, codeValues: [] });
 
@@ -240,7 +231,6 @@ describe('CodeValueListPane — 조건과 쪽', () => {
     expect(onIncludeInactiveChange).toHaveBeenCalledWith(true);
   });
 
-  /* 한 화면에 쪽 이동이 둘이라 이름이 같으면 어느 목록의 이동인지 가릴 수 없다. */
   it('쪽 이동에 코드값 전용 접근 이름이 붙는다', () => {
     renderPane();
 

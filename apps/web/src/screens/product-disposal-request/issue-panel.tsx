@@ -37,18 +37,15 @@ import type { IssueRow } from './types';
 
 const t = messages.productDisposalRequest;
 
-/** 표에 보이는 결재 칸 글 — 「폐기」 탭과 팝업 처리 이력이 같은 말을 쓴다(명세 5장). */
 export const approvalLabelOf = (state: IssueState): string => {
   switch (state) {
     case 'posted':
-      /* 출고가 끝났으면 결재는 승인으로 끝난 것이다 — 서버가 승인 전 출고를 거절한다. */
       return t.state.approved;
     default:
       return t.state[state];
   }
 };
 
-/** 처리 상태 라벨 색 — 승인은 초록, 대기는 노랑, 반려 · 못 읽음은 빨강, 출고 완료 · 나머지는 회색. */
 const STATE_TONE: Record<IssueState, ChipStatus> = {
   posted: 'idle',
   approved: 'success',
@@ -60,7 +57,6 @@ const STATE_TONE: Record<IssueState, ChipStatus> = {
   other: 'idle',
 };
 
-/** 결재 내역 한 단계의 결과 라벨 색 — 승인 초록 · 반려 빨강 · 지금 차례 노랑 · 아직 회색. */
 const DECISION_TONE: Record<ProgressRow['status'], ChipStatus> = {
   complete: 'success',
   rejected: 'error',
@@ -78,7 +74,6 @@ const Note = ({ text }: { text: string }) => (
   </p>
 );
 
-/** 고르기 전 안내 — 옅은 원 바탕 아이콘 + 제목 + 보조 문구(현황 관리 상세 박스와 같다). */
 export const PickIssueEmpty = () => (
   <EmptyState
     size="sm"
@@ -102,7 +97,6 @@ export interface PostConfirmDialogProps {
   onClose: () => void;
 }
 
-/** [기타출고 처리] 확인 창 — 전표 전체가 나간다는 사실과 그 전표의 모든 LOT · 수량(명세 4-1). */
 export const PostConfirmDialog = ({
   issueNo,
   lines,
@@ -182,13 +176,11 @@ export interface ResubmitDialogProps {
   isSaving: boolean;
   error: ApiError | null;
   reasonFieldError: string | undefined;
-  /** 있으면 [상신]을 잠그고 이 안내를 보인다 — 잠금 토큰(전표 상세)을 못 읽었을 때(`t.issue.tokenFailed`). */
   lockNote?: string;
   onConfirm: (reason: string) => void;
   onClose: () => void;
 }
 
-/** [다시 상신] 확인 창 — 상신 사유를 받아 같은 전표에 올린다(명세 5-2). */
 export const ResubmitDialog = ({
   issueNo,
   isSaving,
@@ -216,7 +208,6 @@ export const ResubmitDialog = ({
           <Button variant="outlined" disabled={isSaving} onClick={onClose}>
             {t.resubmit.cancel}
           </Button>
-          {/* 상신 사유를 넣기 전에는 잠근다(omf-all-around#405). */}
           <Button
             disabled={isSaving || error !== undefined || lockNote !== undefined}
             onClick={() => {
@@ -256,28 +247,12 @@ export const ResubmitDialog = ({
 };
 
 export interface IssuePanelProps {
-  /** 고른 전표. 없으면 고르라는 안내만 낸다. */
   issue: IssueRow | null;
-  /** 출고 · 상신 뒤 — 부르는 쪽이 잔액 · 이력을 다시 부른다. */
   onChanged: () => void;
-  /**
-   * [기타출고 처리]를 세우는가(기본 세움). 현황 관리 「폐기 이력」은 세우지 않는다 — 그 일은 정보 탭 단추로 옮겼다
-   * (사용자 지시 2026-12-03).
-   */
   canPost?: boolean;
-  /** [재상신]을 세우는가(기본 세움). 현황 관리 「폐기 이력」은 조회만이다 — 정보 탭으로 옮겼다(omf-all-around#405). */
   canResubmit?: boolean;
 }
 
-/**
- * 고른 폐기 전표의 결재 진행과 다음 단추(omf-all-around#395 · 명세 5-1). 「폐기」 탭과 [일괄 폐기] 팝업이 같은 부품을 쓴다.
- *
- * - 승인 완료 · 출고 전: [기타출고 처리] — 확인 창을 거쳐 전표 전체를 출고한다.
- * - 상신 안 됨: [다시 상신] — 사유를 받아 같은 전표로 상신한다.
- * - 그 밖: 상태 안내 한 줄. 결재 상태를 못 읽으면 단추를 세우지 않고 「다시 시도」.
- *
- * 승인 · 반려는 여기 없다 — 결재함 몫이다.
- */
 export const IssuePanel = ({
   issue,
   onChanged,
@@ -287,7 +262,6 @@ export const IssuePanel = ({
   const toast = useToast();
   const [confirming, setConfirming] = useState<'post' | 'resubmit' | null>(null);
   const approval = useApprovalDetail(issue?.approvalRequestId ?? null);
-  /* 잠금 토큰을 전표 상세 경로에 앉히고, 확인 창의 줄을 읽는다. */
   const detail = useIssueDetail(issue?.goodsIssueId ?? null);
 
   const post = useDisposalPostMutation({
@@ -302,18 +276,10 @@ export const IssuePanel = ({
     onSuccess: () => {
       setConfirming(null);
       toast.show({ variant: 'success', description: t.resubmit.done });
-      /*
-       * 결재 상세를 여기서 다시 읽지 않는다 — 재상신 전 전표는 결재 번호가 없어 없는 번호(0)를 물었다(실검증 · 404).
-       * 목록을 다시 읽으면 새 결재 번호로 결재 진행을 읽는다.
-       */
       onChanged();
     },
   });
 
-  /*
-   * 반려 전표 — 원천 판정을 이미 다시 요청했으면 그렇다고 알린다(아니면 목록 위 [폐기 요청]으로 다시 요청하라고 안내).
-   * 결재가 걸린 출고 전 전표만 묻는다 — 반려인지는 결재를 읽은 뒤 가른다.
-   */
   const decision = useDecisionsRequested(
     issue !== null && issue.approvalRequestId !== null && issue.statusCode !== ISSUE_STATUS_POSTED
       ? [issue.sourceDocumentId]
@@ -348,12 +314,10 @@ export const IssuePanel = ({
   return (
     <>
       <div className="pane-block">
-        {/* 상태 안내는 제목 오른쪽 — 처리 상태 · 결재 내역과 겹쳐 읽히지 않게(사용자 지시). */}
         <div className="disposal-approval-head">
           <h3>{t.approval.title}</h3>
           {stateNote !== undefined && <Note text={stateNote} />}
         </div>
-        {/* 처리 상태 · 결재 내역 — 이름은 왼쪽 한 줄 폭에 맞추고 값은 오른쪽에 둔다(사용자 지시 · omf-all-around#395). */}
         <dl className="disposal-approval-summary">
           <dt>{t.approval.statusLabel}</dt>
           <dd>
@@ -436,7 +400,6 @@ export const IssuePanel = ({
           onClose={() => setConfirming(null)}
           onConfirm={() => {
             setConfirming(null);
-            /* 시각은 보내는 순간 얹는다 — 넘기는 것은 «어느 전표인가»뿐이다. */
             post.write({ goodsIssueId: issue.goodsIssueId });
           }}
         />

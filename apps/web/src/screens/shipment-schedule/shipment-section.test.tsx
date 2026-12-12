@@ -15,11 +15,6 @@ import { ShipmentSection } from './shipment-section';
 const tc = messages.shipmentConfirm;
 const t = messages.shipmentSchedule.bu012;
 
-/*
- * 「출하」 칸(피처 012 FR-019·020·022 · 시안 W0402-After ④) — 출하 내역(W-04-12)에서 옮긴 일.
- * 합성값이다 — 계약 예시값을 쓰지 않는다.
- */
-
 const WH_A = {
   warehouseId: 2001,
   warehouseCode: 'SYN-WH-A',
@@ -224,7 +219,6 @@ describe('ShipmentSection — 「출하」 칸(피처 012)', () => {
     expect(rowA).toHaveTextContent('110');
     expect(within(issues).getByText('SYN-GI-0012').closest('tr')).toHaveTextContent('합성 2공장');
 
-    /* 겹치던 정보(POP · 작업자 · LOT 배분)는 카드에서 뺐다. */
     expect(within(shipment).queryByText('SYN-POP-02')).toBeNull();
     expect(within(shipment).queryByText('SYN-LOT-0001')).toBeNull();
   });
@@ -384,7 +378,6 @@ describe('ShipmentSection — 「출하」 칸(피처 012)', () => {
     const shipment = await card('SYN-SH-0001');
 
     expect(within(shipment).getByText(t.noPermission)).toBeInTheDocument();
-    /* 남는 단추는 칸 제목 ⓘ 뿐이다(관리웹 정리 시안 A). */
     for (const name of [tc.actions.requestCancel, tc.actions.executeCancel, tc.actions.confirm]) {
       expect(within(shipment).queryByRole('button', { name })).toBeNull();
     }

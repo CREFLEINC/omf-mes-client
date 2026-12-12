@@ -83,7 +83,6 @@ describe('불량 분석 탭', () => {
       fetch: createStubFetch(analysisRoutes(calls)),
     });
 
-    // 추이는 날마다 누르는 막대 — 기간의 모든 날이 있다(검사 없는 날 포함).
     expect(
       await screen.findByRole('button', { name: '2026-08-01 불량률 10%' }),
     ).toBeInTheDocument();
@@ -91,11 +90,9 @@ describe('불량 분석 탭', () => {
     expect(await screen.findByRole('button', { name: '합성 분포' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: '불량률 추이' })).toBeVisible();
     expect(screen.getByRole('heading', { level: 2, name: '불량 분포' })).toBeVisible();
-    // 기간 합계 한 줄 — 추이 점을 더한 값이다.
     const trendPane = screen.getByRole('region', { name: '불량률 추이' });
     expect(within(trendPane).getByText('검사').nextElementSibling).toHaveTextContent('30');
     expect(within(trendPane).getByText('불합격').nextElementSibling).toHaveTextContent('3');
-    // 조회 줄 — 분석이 쓰지 않는 칸은 없다. 검사 결과 상세도 없다.
     expect(screen.getByLabelText('검사 유형')).toHaveTextContent('PQC (공정검사)');
     expect(screen.queryByLabelText('판정')).toBeNull();
     expect(screen.queryByLabelText('LOT 번호')).toBeNull();
@@ -123,7 +120,6 @@ describe('불량 분석 탭', () => {
         ),
         pathRoute('/quality/defect-records/distribution', (request) => {
           calls.push(new URL(request.url));
-          // 서버는 대분류 합계 줄과 상세 줄을 함께 낸다 — 화면은 상세 줄만 보인다.
           return jsonResponse({
             nodes: [
               { defectCodeId: 900, label: '외관', recordCount: 1, defectQty: 2 },
@@ -149,7 +145,6 @@ describe('불량 분석 탭', () => {
                 sourceCode: 'PQC',
                 workOrderId: null,
                 lotId: 201,
-                // LOT 번호 · 품목 · 공정 이름은 기록에 실려 온다(서버 #1314) — LOT 을 따로 읽지 않는다.
                 lotNo: 'SAMPLE-LOT-201',
                 itemId: 101,
                 itemCode: 'SAMPLE-ITEM-101',
@@ -171,7 +166,6 @@ describe('불량 분석 탭', () => {
     });
 
     const list = await screen.findByRole('table', { name: '불량코드 분포' });
-    // 「외관 —」 합계 줄은 없다 — 상세 한 줄뿐이다.
     expect(within(list).getAllByRole('row')).toHaveLength(2);
     expect(screen.getByText('불량을 선택하세요.')).toBeInTheDocument();
 
@@ -183,7 +177,6 @@ describe('불량 분석 탭', () => {
     expect(calls.some((url) => url.pathname.startsWith('/trace/lots'))).toBe(false);
     const records = calls.find((url) => url.pathname === '/quality/defect-records');
     expect(records?.searchParams.get('defectCodeId')).toBe('901');
-    // 품목 조건은 서버가 거른다 — 분포와 같은 값을 보낸다.
     expect(records?.searchParams.get('itemId')).toBe('101');
     expect(records?.searchParams.get('sourceCode')).toBe('PQC');
     expect(records?.searchParams.get('detectedFrom')).toMatch(/^2026-08-01T00:00:00/);
@@ -285,7 +278,6 @@ describe('불량 분석 탭', () => {
     });
 
     await screen.findByRole('button', { name: '합성 분포' });
-    // 불량코드 묶음에는 단추가 없다.
     expect(screen.queryByRole('button', { name: '공정별 합계' })).toBeNull();
     await user.click(screen.getByRole('button', { name: '발생 공정' }));
     const info = await screen.findByRole('button', { name: '공정별 합계' });
@@ -364,7 +356,6 @@ describe('불량 분석 탭', () => {
     );
     cleanup();
 
-    // 돌아온 검사 결과 탭은 7일이 아니라 그 탭의 처음 기간(오늘)이다.
     renderWithProviders(
       <>
         <InspectionResultInsightsScreen lookups={lookups} />
@@ -420,7 +411,6 @@ describe('불량 분석 탭', () => {
     expect(screen.getByLabelText('현재 주소')).not.toHaveTextContent('judgment=');
     cleanup();
 
-    // 검사 결과 탭으로 돌아오면 그 탭에서 고른 판정까지 그대로다.
     renderWithProviders(
       <>
         <InspectionResultInsightsScreen lookups={lookups} />

@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { CODE_TABS, resolveTab } from './tabs';
 
 describe('CODE_TABS', () => {
-  /* 원인코드 탭은 없앴다(omf-all-around#239) — 불량코드 하나만 남는다. */
   it('탭 정의 배열이 정본이다 — 불량코드 탭 하나다', () => {
     expect(CODE_TABS.map((tab) => tab.kind)).toEqual(['defect']);
   });

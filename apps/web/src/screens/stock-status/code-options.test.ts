@@ -26,11 +26,6 @@ const row = (overrides: Partial<BalanceView> = {}): BalanceView => ({
 });
 
 describe('고정·운영 코드 목록', () => {
-  /*
-   * 값 목록이 확정되지 않았다(omf-mes#64). 예시 값을 채우면 **없는 선택지를 지어내는 것**이라
-   * 사용자가 고른 값으로 조회했다가 늘 0건을 본다. 자리는 남기고 비워 둔다 —
-   * 확정됐을 때 고칠 곳이 한눈에 보이게 하기 위해서다.
-   */
   it('재고 상태는 고정 enum이고 나머지는 운영 목록을 기다린다', () => {
     expect(PLACEHOLDER_QUALITY_STATUS_CODES).toEqual([]);
     expect(PLACEHOLDER_INVENTORY_STATUS_CODES).toEqual([
@@ -57,7 +52,6 @@ describe('distinctCodes — 결과에서 관측한 코드', () => {
     ]);
   });
 
-  /* 값이 없는 줄이 선택지에 빈 항목을 만들면 「전체」와 구분되지 않는다. */
   it('없는 값과 빈 문자열은 버린다', () => {
     const rows = [row({ qualityStatusCode: null }), row({ qualityStatusCode: '' })];
 
@@ -75,10 +69,6 @@ describe('distinctCodes — 결과에서 관측한 코드', () => {
 });
 
 describe('withCurrentValue — 지금 걸린 값', () => {
-  /*
-   * 남기지 않으면 조건을 걸어 좁힌 순간 그 값이 결과에서 사라져
-   * **선택지에서 없어지고 해제할 방법이 사라진다.**
-   */
   it('목록에 없으면 맨 앞에 남긴다', () => {
     expect(withCurrentValue(['SAMPLE_Q_A'], 'SAMPLE_Q_Z')).toEqual(['SAMPLE_Q_Z', 'SAMPLE_Q_A']);
   });

@@ -36,18 +36,12 @@ const columns: Column<OqcSerialRecord>[] = [
   },
 ];
 
-/**
- * 「시리얼 출하검사」 — 이 의뢰의 회차들이 남긴 시리얼 판정(omf-all-around#68 · 읽기 전용).
- * ⚠ 시리얼당 한 줄이다 — 재검 회차는 최종 판정만 바꾸므로 회차별 이력은 없다.
- */
 export const SerialRecords = ({ inspectionRequestId }: { inspectionRequestId: number }) => {
   const records = useOqcSerialRecords(inspectionRequestId, true);
-  /* 목록 표 아래와 같은 쪽 이동 줄 — 10 · 20 · 50건(사용자 지시 2026-10-28 · #197). */
   const paging = useClientPage(records.data ?? []);
 
   return (
     <section className="oqc-inspection-records" aria-label={t.recordHeading}>
-      {/* 제목은 접는 줄(건수 칩과 함께)이 맡는다 — 여기서는 설명만(#136). */}
       {records.isError ? (
         <p className="field-note">{t.recordFailed}</p>
       ) : records.isPending ? (

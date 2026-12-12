@@ -1,6 +1,4 @@
-/** W-06-26 교대 관리(omf-all-around#318) — 공장별 주간·야간 교대 시간. */
 export const shiftManagement = {
-  /** 교대 목록 제목 오른쪽 ⓘ 말풍선(사용자 정정 2026-11-25 · 글자 그대로). */
   intro:
     '공장별로 주간·야간 교대의 시작 시각과 종료 시각을 설정합니다. 종료 시각이 시작 시각보다 이르면 다음 날 종료로 저장됩니다.\n예: 20:00~08:00 → 당일 20:00 시작, 다음 날 08:00 종료',
   filters: {
@@ -13,7 +11,6 @@ export const shiftManagement = {
     apply: '조회',
     clear: '초기화',
   },
-  /** 위 줄 오른쪽 사용 유무 라벨 — 누르면 그 상태만 보이고 다시 누르면 풀린다. 0건 라벨은 숨긴다. */
   chips: {
     label: '사용 유무',
     active: '사용',
@@ -38,9 +35,7 @@ export const shiftManagement = {
     actions: '관리',
   },
   values: {
-    /** 자정을 넘겨 다음 날 끝나는 교대의 종료 시간. */
     nextDayEnd: (time: string) => `다음 날 ${time}`,
-    /** 휴식 합 — 「1시간 20분」. */
     breakTotal: (hours: number, minutes: number) =>
       [hours ? `${hours}시간` : '', minutes ? `${minutes}분` : ''].filter(Boolean).join(' '),
     noBreak: '없음',
@@ -49,7 +44,6 @@ export const shiftManagement = {
   editRow: (name: string) => `${name} 교대 수정`,
   deactivate: '사용 중지',
   deactivateRow: (name: string) => `${name} 교대 사용 중지`,
-  /** 사용 중지의 반대(사용자 정정 2026-11-25 「재사용」). */
   activate: '재사용',
   activateRow: (name: string) => `${name} 교대 재사용`,
   dialog: {
@@ -77,7 +71,6 @@ export const shiftManagement = {
     cancel: '취소',
     save: '저장',
     loading: '교대 정보를 불러오는 중입니다.',
-    /** 휴식(서버 #1215, 사용자 2026-12-02 「점심시간, 휴식시간 … 고려 필요」) — 자동 분배가 교대 가동 시간에서 뺀다. */
     breaks: '휴식',
     breakAdd: '휴식 추가',
     breakEmpty: '등록된 휴식이 없습니다.',
@@ -94,7 +87,6 @@ export const shiftManagement = {
     breakRemove: (n: number) => `휴식 ${n} 삭제`,
   },
   deactivateDialog: {
-    /* 제목은 짧은 이름 — 교대명은 본문 대상 상자에(#360). */
     title: '교대 사용 중지',
     caption: '사용 중지 대상',
     question: '이 교대를 사용 중지하시겠습니까?',

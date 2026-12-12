@@ -1,14 +1,5 @@
-/**
- * W-01-14 자재 관리 LOT 발행(005 · omf-all-around#254 · screens/W-01-14.md). 「구매 / 자재 관리 › 입고 관리」 탭.
- * ⭐ 라벨은 여기서 찍지 않는다 — POP 「자재 관리 LOT 라벨」(P-01-01)에서만 출력한다.
- *
- * 화면 머리 안내 띠 · 표 아래 설명 · 칸 아래 계산 규칙 설명은 두지 않는다(사용자 지시 2026-11-18 「불필요한 지시문 제거」).
- * 만든 LOT 은 대기 상태라 재고가 늘지 않고, POP 목록에 대기로 떠 거기서 라벨을 출력하며, PDA 입하 스캔 때 입하 LOT 에
- * 들어간다 — 이 사정은 주석에만 남긴다.
- */
 export const materialLotIssue = {
   title: '자재 관리 LOT 발행',
-  /** 목록 · 상세 사이 막대(입고 관리 짜임). */
   splitter: '끌어서 목록과 상세 폭 조절',
   listCollapse: '공급사와 품목 목록 접기',
   listExpand: '공급사와 품목 목록 펼치기',
@@ -18,7 +9,6 @@ export const materialLotIssue = {
     supplier: '공급사',
     supplierAll: '전체',
     item: '품목',
-    /** 흐린 문구는 「~을/를 입력하세요」(#360). 서버 찾기(`q`)는 공급사 이름에도 걸린다. */
     itemPlaceholder: '품목 코드 또는 품목명을 입력하세요',
     view: '보기',
     waitingOnly: '대기 있는 것만',
@@ -41,7 +31,6 @@ export const materialLotIssue = {
     open: (supplier: string, item: string) => `${supplier} · ${item} 열기`, // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-14.md · 시안 W0114-After)
     empty: '조건에 맞는 공급사·품목이 없습니다.', // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-14.md · 시안 W0114-After)
   },
-  /** 기본 정보 칸. */
   defaults: {
     noPackage: (qty: string) => `패키징 없음 · ${qty}`, // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-14.md · 시안 W0114-After)
     missing: '기본 정보 없음',
@@ -52,13 +41,11 @@ export const materialLotIssue = {
     label: '공급사·품목 상세', // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-14.md · 시안 W0114-After)
     choose: '공급사와 품목을 고르세요',
     baseUom: '기본 단위',
-    /** 머리 격자 표 — 기본 단위와 품목 기본 보관 단위를 한 칸에(사용자 지시 2026-12-06). */
     baseStorageUom: '기본/보관 단위',
     storageUom: '품목 기본 보관 단위',
     storageNone: '없음',
     defaults: '기본 정보',
     packageUnit: '소포장 단위',
-    /** 탭 넷 위 구획 제목 — 오른쪽에 [폐기] · [발행](작업 기록 상세와 같은 짜임, 사용자 지시 2026-12-06). */
     lotsTitle: '자재 관리 LOT',
     waitingTitle: '대기 자재 관리 LOT',
     waitingCount: (count: number) => `${count}건 · 아직 입하 스캔 안 됨`, // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-14.md · 시안 W0114-After)
@@ -80,10 +67,6 @@ export const materialLotIssue = {
     channel: { POP: 'POP', WEB: '관리웹' },
     empty: '대기 자재 관리 LOT가 없습니다.',
   },
-  /**
-   * 미입고 P/O — 입하 마감이 채우는 차례 그대로(사용자 지시 2026-11-19). 자재 관리 LOT 는 발행할 때 P/O 와
-   * 묶이지 않아, 납기만 보이면 「이 LOT 은 그 P/O 몫」으로 읽힌다 — 그래서 채우는 차례를 함께 말한다.
-   */
   poLines: {
     title: '미입고 P/O',
     count: (count: number) => `${count}건`,
@@ -97,14 +80,12 @@ export const materialLotIssue = {
     },
     empty: '미입고 P/O가 없습니다.',
   },
-  /** 발행 창 — POP 「자재 관리 LOT 만들기」와 같은 칸·규칙(US1-8). */
   dialog: {
     title: '자재 관리 LOT 발행',
     target: '공급사 · 품목', // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-14.md · 시안 W0114-After)
     targetPlaceholder: '공급사·품목을 고르세요', // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-14.md · 시안 W0114-After)
     targetOption: (supplier: string, itemCode: string, itemName: string, uom: string) =>
       `${supplier} · ${itemCode} ${itemName} (${uom})`, // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-14.md · 시안 W0114-After)
-    /** 상세 창에서 연 고정 조합 — 공급사 · 품목을 따로 적고 단위는 품목 옆에 붙인다(사용자 지시 2026-11-26). */
     supplier: '공급사',
     item: '품목',
     itemWithUnit: (itemCode: string, itemName: string, uom: string) =>
@@ -118,7 +99,6 @@ export const materialLotIssue = {
     package: '패키징 유무',
     packageOptional: '(선택)',
     packageUom: '패키징 단위',
-    /** 칸 안 흐린 안내(사용자 지시 2026-11-26 「흐린 문구 추가」). */
     placeholders: {
       packageUom: '패키징 단위를 고르세요',
       packageCount: '패키징 수를 입력하세요',
@@ -157,7 +137,6 @@ export const materialLotIssue = {
         supplierLot === null ? '' : ` · 공급사 LOT ${supplierLot}`
       }`,
     summaryTail: (pattern: string) => `번호 예: ${pattern}`,
-    /* 「발행 예정 LOT」 아래 안내 한 줄(사용자 지시 2026-11-27). */
     summaryEmpty: '필수 항목을 입력하면 발행 예정 LOT를 미리 볼 수 있습니다.',
     previewTitle: '발행 예정 LOT',
     previewMore: (count: number) => `외 ${count}건`,
@@ -165,7 +144,6 @@ export const materialLotIssue = {
     submit: (count: number | null) => (count === null ? '발행' : `${count}건 발행`),
   },
   void: {
-    /* 제목은 짧은 이름, 묻는 말은 본문(단말 사용 중지 창과 같은 짜임 · #360). */
     title: '자재 관리 LOT 폐기',
     caption: '폐기 대상',
     target: (count: number) => `대기 자재 관리 LOT ${count}건`,
@@ -181,10 +159,6 @@ export const materialLotIssue = {
     voidedPartly: (count: number, failed: number) =>
       `자재 관리 LOT ${count}건 폐기 · 실패 ${failed}`, // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-14.md · 시안 W0114-After)
   },
-  /**
-   * 피처 014 — 서버 쪽 목록 · 찾기, 상세 탭 넷(미출력은 P/O 몫을 만들면서) · [수정](omf-all-around#349 · 시안 W0114).
-   * 알림 문구는 명세 그대로(FR-005 · FR-012 · FR-013). 라벨은 여전히 여기서 찍지 않는다.
-   */
   precreate: {
     retry: '다시 불러오기',
     loadFailed: '자재 관리 LOT 목록을 불러오지 못했습니다.',
@@ -196,7 +170,6 @@ export const materialLotIssue = {
     noDefault: '기본 단위 설정 없음',
     noConversion: '품목 단위 환산 없음',
     noPackage: '패키징 없음',
-    /** 상세 머리 「소포장 단위」 — 「1,000 KG = BAG 40 × 25 KG」(사용자 지시 2026-12-06). */
     headPackaged: (qty: string, pkg: string) => `${qty} = ${pkg}`,
     tabsLabel: '자재 관리 LOT 상태',
     tabs: {
@@ -208,7 +181,6 @@ export const materialLotIssue = {
     loading: '자재 관리 LOT 을 조회하고 생성하고 있습니다',
     loadingOther: '자재 관리 LOT 을 조회하고 있습니다',
     notes: {
-      /** 기본값 · 환산이 없으면 서버가 P/O 줄마다 남은 양 전체를 LOT 하나로 만든다(서버 #1204, 사용자 2026-12-02). */
       wholeLot: {
         NO_DEFAULT: '기본 단위 설정이 없어 P/O 남은 양을 LOT 하나로 만듭니다.',
         NO_CONVERSION: '품목 단위 환산이 없어 P/O 남은 양을 LOT 하나로 만듭니다.',
@@ -258,7 +230,6 @@ export const materialLotIssue = {
       stateLocked: '입하됐거나 폐기한 LOT 이라 고칠 수 없습니다. 목록을 다시 불러왔습니다.',
       conflict: 'LOT 번호가 겹쳐 저장하지 못했습니다. 다시 저장하세요.',
       failed: '수정하지 못했습니다.',
-      /** 창 위 붙임 단추 — POP 과 같은 안 C(사용자 2026-12-02). 나누기는 서버 #1206. */
       modes: { label: '수정 방식', revise: '수량 수정', divide: '나누기' },
       divide: {
         unit: '포장 단위',

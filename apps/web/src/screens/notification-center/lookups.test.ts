@@ -42,13 +42,6 @@ describe('describeEvent', () => {
     expect(describeEvent('WORK_SESSION_STARTED', ENTRIES)).toBe('생산 실행');
   });
 
-  /**
-   * ⭐ **풀 수 없으면 원본 코드다 — 「알 수 없음」이 아니다.**
-   *
-   * 형제 화면들의 참조 풀이는 미도착·실패·목록에 없음을 갈라 서로 다른 문구를 내는데, 그것이
-   * 참인 이유는 **그쪽의 낙하 값이 판단이기 때문**이다. 여기서는 낙하 값이 사실(코드 자체)이라
-   * 어느 갈래에서도 틀리지 않고, 사용자는 그 코드를 그대로 담당자에게 전할 수 있다.
-   */
   it('목록에 없는 코드는 원문을 그대로 돌려준다', () => {
     expect(describeEvent('SYN-EVENT-99', ENTRIES)).toBe('SYN-EVENT-99');
   });
@@ -78,7 +71,6 @@ describe('withCurrentEvent', () => {
     expect(withCurrentEvent(ENTRIES, '')).toEqual(ENTRIES);
   });
 
-  /** 남기지 않으면 주소로 들어온 조건을 **푸는 수단이 사라진다.** */
   it('고른 값이 목록에 없으면 맨 앞에 남긴다', () => {
     expect(withCurrentEvent(ENTRIES, 'SYN-EVENT-99')[0]).toEqual({
       value: 'SYN-EVENT-99',
@@ -109,7 +101,6 @@ describe('useNotificationEventOptions', () => {
       expect(result.current.entries.length).toBeGreaterThan(0);
     });
 
-    /* 좁혀 부르면 좁힘 밖 코드가 이름을 잃는다 — 이 경로에는 좁힘 인자가 아예 없다. */
     expect(urls).toHaveLength(1);
     expect(urls[0]?.pathname).toBe(EVENTS_PATH);
     expect(urls[0]?.search).toBe('');
@@ -144,11 +135,6 @@ describe('useNotificationEventOptions', () => {
     expect(result.current.entries).toHaveLength(0);
   });
 
-  /**
-   * ⭐ **결과가 두 칸뿐이다.** 형제 사본들의 `isLoading`·`refetch`·`truncated`를 가져오지
-   * 않았다 — 이 화면이 소비하지 않는 값이라, 두면 아무도 부르지 않는 복구 경로를 약속하는
-   * 주석만 남는다. 늘어나면 그 시점의 소비처와 함께 늘린다.
-   */
   it('화면이 쓰지 않는 칸을 들지 않는다', async () => {
     const { fetch } = recordingFetch([
       eventsRoute(() => jsonResponse(notificationEventListBody())),

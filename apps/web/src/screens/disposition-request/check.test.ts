@@ -10,7 +10,6 @@ import { formatQty, toCandidateRow, toDecisionRow } from './types';
 const t = messages.dispositionRequest.check;
 const networkError: ApiError = { kind: 'network' };
 
-/** 부적합 없는 대상에 다 적은 상태 — 시험마다 한 칸씩 바꾼다. */
 const input = (overrides: Partial<CheckInput> = {}): CheckInput => ({
   row: toCandidateRow(returnCandidate()),
   detail: { isPending: false, isError: false },
@@ -46,7 +45,6 @@ describe('toCheck — 부적합 없음', () => {
     expect(toCheck(input({ isQtyEmpty: true })).canSubmit).toBe(false);
   });
 
-  /* G-2 — 선택지가 비면 지어내지 않고 까닭을 들어 막는다. */
   it('심각도 선택지가 비면 빨강으로 막는다', () => {
     const check = toCheck(input({ severityReady: false, severityName: null }));
 
@@ -63,7 +61,6 @@ describe('toCheck — 부적합 없음', () => {
     expect(check.canSubmit).toBe(false);
   });
 
-  /* A-12 — 짧은 내용은 막지 않고 알린다. */
   it('내용이 짧으면 노랑으로 알리되 연다', () => {
     const check = toCheck(input({ isDescriptionShort: true }));
 
@@ -84,7 +81,6 @@ describe('toCheck — 부적합이 있는 대상', () => {
     expect(check.canSubmit).toBe(true);
   });
 
-  /* 잠금 토큰은 상세가 내린다 — 상세가 오기 전에는 의뢰할 수 없다. */
   it('상세를 불러오는 중이거나 못 읽으면 막는다', () => {
     expect(toCheck(input({ row, detail: { isPending: true, isError: false } })).text).toBe(
       t.detailLoading,
@@ -117,7 +113,6 @@ describe('toCheck — 부적합이 있는 대상', () => {
     expect(check.canSubmit).toBe(false);
   });
 
-  /* ⛔ 모르는 상태 코드에 이름을 지어내지 않는다(G-9) — 코드를 들어 막는다. */
   it('모르는 상태 코드는 코드를 들어 막는다', () => {
     const unknown = toCandidateRow(productCandidate({ nonconformanceStatusCode: 'ON_HOLD' }));
     const check = toCheck(input({ row: unknown }));
@@ -135,7 +130,6 @@ describe('toCheck — 저장 중 · 결과를 모르는 저장', () => {
     expect(check.canSubmit).toBe(false);
   });
 
-  /* ⭐ 통신이 끊긴 쓰기는 적용됐는지 모른다 — 잠그되 [결과 확인]으로 나갈 길을 낸다. */
   it('결과를 모르는 저장은 다른 무엇보다 먼저 말하고 나갈 길을 낸다', () => {
     const check = toCheck(input({ writeError: networkError, severityName: null }));
 

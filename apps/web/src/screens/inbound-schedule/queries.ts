@@ -8,16 +8,6 @@ import type {
   PurchaseOrderSummaryQuery,
 } from './types';
 
-/**
- * 이 화면의 읽기 — **두 표에 하나씩**(server #762).
- *
- * - 왼쪽: `GET /logistics/purchase-orders` — P/O 묶음. 묶음 값(라인 수·합계·진행)과 납기·지연·공급사 검색 조건
- * - 오른쪽: `GET /logistics/purchase-order-lines?purchaseOrderId=` — 고른 P/O 의 라인. 이름 칸이 함께 온다
- *
- * **쓰기 오퍼레이션이 없다.** 005 부터 웹에서 입하를 받지 않는다(FR-036 — 입하는 PDA M-01-01 스캔으로만).
- */
-
-/** 한 P/O 의 라인을 한 번에 받는다 — 서버 상한. 이보다 많은 라인의 발주는 아직 보지 못했다. */
 export const LINES_PAGE_SIZE = 200;
 
 export const scheduleKeys = {
@@ -28,12 +18,6 @@ export const scheduleKeys = {
     ['inbound-schedule', 'lines', purchaseOrderId] as const,
 };
 
-/**
- * 왼쪽 P/O 묶음 목록.
- *
- * **조건이 하나도 없어도 조회한다** — 들어오자마자 「들어올 것」이 납기 순으로 보여야 한다.
- * `null`은 **보내면 반드시 400이 되는 기간**에서만 온다(없는 날짜·뒤집힌 기간).
- */
 export const usePurchaseOrderSummaries = (
   query: PurchaseOrderSummaryQuery | null,
 ): UseQueryResult<PurchaseOrderSummaryListResult> => {
@@ -54,7 +38,6 @@ export const usePurchaseOrderSummaries = (
   });
 };
 
-/** 오른쪽 라인 목록. 고르기 전에는 부르지 않는다. */
 export const usePurchaseOrderLines = (
   purchaseOrderId: number | null,
 ): UseQueryResult<InboundScheduleListResult> => {

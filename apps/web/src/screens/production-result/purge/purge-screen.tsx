@@ -38,7 +38,6 @@ const t = messages.productionResult.purge;
 
 const MAX_DECIMALS = 3;
 
-/** 오류에 실린 업무 코드들 — 봉투(errors[])로 오면 validation · stateLocked, 아니면 code 하나. */
 const codesOf = (error: unknown): string[] => {
   const api = toApiError(error) as { errors?: { code: string }[]; code?: string };
   return [
@@ -61,7 +60,6 @@ const describePurgeError = (error: unknown): string => {
   ) {
     return t.errors.locked;
   }
-  /* 단말 범위 · 권한 거절(401)은 서버가 준 까닭(켤 곳 안내 포함)을 그대로 보인다 — 「잠시 뒤 재시도」로 덮지 않는다. */
   const reason = serverReasonOf(api);
   if (
     reason !== null &&
@@ -72,13 +70,6 @@ const describePurgeError = (error: unknown): string => {
   return describeError(api);
 };
 
-/**
- * 생산 작업 「퍼지」 탭(사용자 결정 2026-12-11) — 수지 LOT 을 고르고 사유 · kg 을 넣어 등록한다.
- *
- * ⭐ 퍼지는 이 작업지시에 남은 LOT 양에서 빠진다(창고 재고는 출고 때 이미 빠졌다 · 서버 회신). 그래서 LOT 마다
- *    「남은 양」을 보이고, 그보다 많이 넣으면 단추를 잠근다.
- * ⛔ 설비는 화면이 싣지 않는다 — 서버가 세션 설비 → 단말 설비 순으로 채운다.
- */
 export const PurgeScreen = ({ workOrderId }: { workOrderId: number }) => {
   const lotsTitleId = useId();
   const entryTitleId = useId();
@@ -149,7 +140,6 @@ export const PurgeScreen = ({ workOrderId }: { workOrderId: number }) => {
     });
   };
 
-  /* 최근 것이 위 — 1024 에서는 기록 칸이 좁아 맨 위 몇 줄만 보인다. */
   const historyRows = [...(history.data ?? [])].sort((a, b) =>
     b.occurredAt.localeCompare(a.occurredAt),
   );

@@ -11,15 +11,12 @@ import type { RequestFormValue } from './request-form';
 const t = messages.dispositionRequest;
 
 export interface RequestFieldsProps {
-  /** 부적합이 아직 없는 대상인가 — 그러면 심각도 · 담당 부서 · 내용도 함께 적는다(등록과 의뢰를 이어서 한다). */
   isNew: boolean;
   nonconformance: NonconformanceFormValue;
   request: RequestFormValue;
-  /** 칸 아래에 적는 오류 — 의뢰 수량은 화면이 잡은 것, 나머지는 서버가 준 것만 */
   errors: { severityCode?: string; description?: string; requestedQty?: string };
   severity: CodeOptionSource;
   departments: CodeOptionSource;
-  /** 의뢰 상한(대상 수량) 표시와 단위 이름 */
   maxQtyText: string;
   uomLabel: string;
   isLocked: boolean;
@@ -27,17 +24,6 @@ export interface RequestFieldsProps {
   onChangeRequest: (value: RequestFormValue) => void;
 }
 
-/**
- * 「의뢰 내용」 — 상태에 맞는 입력만 낸다(사용자 결정 2026-12-09 안 A).
- *
- * | 상태 | 칸 |
- * | --- | --- |
- * | 부적합 없음 | 심각도 * · 담당 부서 · 의뢰 수량 * 한 줄 → 내용 * → 비고 |
- * | 의뢰 전 | 의뢰 수량 * · 비고 한 줄 |
- *
- * 칸 아래 안내문은 없다 — 칸의 규칙은 이름 옆 ⓘ, 지금 무엇이 남았는지는 바닥 점검 줄이 말한다. 원천 입력 칸은 그리지
- * 않는다(§5-1-1 ⓓ) — 서버가 입고 경로로 정한다.
- */
 export const RequestFields = ({
   isNew,
   nonconformance,
@@ -119,7 +105,6 @@ export const RequestFields = ({
               {' *'}
             </span>
           </span>
-          {/* G-2 — 값 목록이 비면 선택지를 지어내지 않고 잠근다. 까닭은 바닥 점검 줄이 말한다. */}
           <Select
             id={severityId}
             options={severity.options}
@@ -155,10 +140,6 @@ export const RequestFields = ({
         {qty}
       </div>
 
-      {/*
-       * 내용 — 판정자의 유일한 입력이다. 형식은 흐린 예시와 이름 옆 ⓘ 로 유도한다(§5-3 · A-12).
-       * DS `TextArea` 라벨은 글자만 받아 라벨을 비우고 같은 `id` 로 잇는다. 라벨과 칸은 한 덩어리로 묶는다.
-       */}
       <div>
         <InfoLabel
           htmlFor={descriptionId}

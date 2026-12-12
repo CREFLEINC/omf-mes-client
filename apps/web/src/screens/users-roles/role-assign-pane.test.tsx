@@ -46,7 +46,6 @@ describe('RoleAssignPane', () => {
     expect(screen.getByRole('heading', { name: '사용자 역할' })).toBeInTheDocument();
   });
 
-  /** 역할 이름만 보인다 — 코드는 「역할 및 권한 관리」 탭에서 본다(omf-all-around#333). */
   it('역할 이름만 보이고 역할 코드는 보이지 않는다', () => {
     renderPane();
 
@@ -62,10 +61,6 @@ describe('RoleAssignPane', () => {
     expect(checkbox('합성 역할 B')).not.toBeChecked();
   });
 
-  /**
-   * 표의 선택 열을 쓰면 머리글의 전체 선택이 「모든 역할을 준다」가 된다(계획 결정 11).
-   * 한 번 눌리면 되돌리기 전까지 권한이 전부 열리는 자리다.
-   */
   it('표가 아니라 확인칸 목록이다 — 전체 선택 자리가 없다', () => {
     renderPane();
 
@@ -81,10 +76,6 @@ describe('RoleAssignPane', () => {
     expect(props.onToggle).toHaveBeenCalledWith(5002);
   });
 
-  /**
-   * **화면이 「이 역할은 특별하다」를 판정하지 않는다**(계획 결정 4).
-   * 사용 중인 역할은 이미 부여돼 있어도 회수를 막지 않는다.
-   */
   it('사용 중인 역할은 이미 부여돼 있어도 비활성이 아니다', () => {
     renderPane();
 
@@ -127,7 +118,6 @@ describe('RoleAssignPane', () => {
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
   });
 
-  /** 조회 실패를 빈 목록으로 내면 「부여된 역할이 없다」로 읽혀 전체 회수를 저장하게 된다. */
   it('조회에 실패하면 확인칸을 그리지 않고 배너 자리를 낸다', () => {
     renderPane({ loadError: <p>목록을 불러오지 못했습니다</p> });
 
@@ -135,7 +125,6 @@ describe('RoleAssignPane', () => {
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
   });
 
-  /** 사용자 지시(2026-09-18)로 이 화면의 저장 사유 문구는 내지 않는다 — 비활성만으로 알린다. */
   it('고친 것이 없으면 저장이 비활성이고 사유 문구는 내지 않는다', () => {
     renderPane();
 

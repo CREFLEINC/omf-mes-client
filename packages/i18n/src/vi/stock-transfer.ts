@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** M-01-10 재고 이동. 반출과 도착 사이에 남은 이동을 먼저 보인다. */
 export const stockTransfer: Translated<typeof ko.stockTransfer> = {
   title: 'Chuyển tồn kho',
   record: {

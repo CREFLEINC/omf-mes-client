@@ -7,7 +7,6 @@ import type {
   paths as StockDirectRegistrationPaths,
 } from './generated/stock-direct-registration';
 
-/** P-7/P-10 선행 계약: 공식 설계 사본이 갱신될 때 동등성을 대조하고 제거한다. */
 export type TerminalRegistrationStatusCode = 'UNREGISTERED' | 'REGISTERED';
 
 export interface TerminalRegistrationConfirmation {
@@ -17,23 +16,13 @@ export interface TerminalRegistrationConfirmation {
   registrationConfirmedAt: string;
 }
 
-/** 서버 선행 P-38 — `Session.worker`. 서버가 «언제나» 싣고 연결이 없으면 null 이다. */
 export interface SessionWorker {
   workerId: number;
   workerNo: string;
   workerName: string;
 }
 
-/**
- * 서버 선행 P-86(omf-all-around#63) — IQC 판정 때 자재 LOT 의 4M 변경품(변경 종류 = 공통코드 `FOUR_M_CHANGE_TYPE`).
- * 쓰기 본문에서 생략하면 그대로, `null` 이면 변경품 아님. 조회(의뢰·LOT 목록)는 변경품일 때만 키가 있다.
- *
- * 전달본 2026-10-29-2 는 검사 결과 쓰기 본문(`InspectionResultConfirm`·`Create`·`Update`)의 `fourMChange.remarks` 를
- * 필수로 적어 이 모양(둘 다 선택)과 다르다 — 맞춰질 때까지 `fourMChange` 만 덮는다. 불합격 사유(`defects`)·판정 변경
- * 사유(`judgmentChangeReason`)·시리얼 판정(`serials`)은 생성 타입이 갖는다.
- */
 export interface FourMChangeForward {
-  /** omf-all-around#133 — IQC 입력에서 변경 종류를 받지 않는다. 예전 기록에만 있다. */
   changeTypeCode?: string;
   remarks?: string;
 }
@@ -66,22 +55,11 @@ type InspectionResultPath = paths['/quality/inspection-results/{inspectionResult
 
 type DefectRecordsGet = paths['/quality/defect-records']['get'];
 
-/**
- * 서버 선행 P-42 — 검사 결과 하나로 좁히면(`inspectionResultId`) 기간이 필요 없다. 작성중 회차의 기록도 돌려준다(P-48).
- * `inspectionResultId` 는 생성 타입에 들어왔지만 기간(`detectedFrom`·`detectedTo`)은 아직 필수라 그 둘만 덮는다.
- */
 export type DefectRecordListQueryForward = Omit<
   DefectRecordsGet['parameters']['query'],
   'detectedFrom' | 'detectedTo'
 > & { detectedFrom?: string; detectedTo?: string };
 
-/**
- * 대시보드 2차 응답 규격(omf-all-around#118 코멘트 「2차 응답 규격」 · 2026-10-16 확정, 같은 날 서버 대조로
- * 보정) — 설비(#111) · 출하(#114) · 품질(#113). 셋 다 `GET /app/dashboard-summary` 의 선택 섹션으로 온다
- * (품질 전용 경로는 두지 않는다). 공식 설계 사본이 갱신될 때 동등성을 대조하고 제거한다.
- *
- * MES DB에 없는 값은 서버가 만들지 않는다 — 구할 수 없으면 `null`이다.
- */
 export type DashboardEquipmentStatusCode =
   'RUNNING' | 'STOPPED' | 'WAITING' | 'CHANGEOVER' | 'IDLE';
 
@@ -90,18 +68,15 @@ export interface DashboardEquipmentItem {
   equipmentCode: string;
   equipmentName: string;
   equipmentTypeCode: string;
-  /** 톤수 — 설비 유형 공통코드 이름(사용자 설정). */
   equipmentTypeName: string | null;
   productionLineId: number | null;
   productionLineName: string | null;
   statusCode: DashboardEquipmentStatusCode;
   statusSince: string | null;
-  /** 설비 고장 정지면 `null`(이름에 고장 설명 앞부분이 온다). */
   statusReasonCode: string | null;
   statusReasonName: string | null;
   todayTotalQty: number;
   todayNgQty: number;
-  /** NG ÷ 총생산(%) — 총생산이 0이면 `null`. */
   defectRate: number | null;
   standardCycleTimeSec: number | null;
   currentWorkOrderNo: string | null;
@@ -120,7 +95,6 @@ export interface DashboardNextShipment {
   shipmentRequestNo: string;
   customerName: string | null;
   requestedShipDate: string;
-  /** 요청 수량이 아니라 **남은(미출하) 수량**이다. */
   requestedQty: number;
 }
 
@@ -130,10 +104,6 @@ export interface DashboardShipment {
   waitingRequestCount: number;
   nextShipment: DashboardNextShipment | null;
   overdueCount: number;
-  /**
-   * 대기 건수를 센 같은 요청 중 가장 이른 요청일(YYYY-MM-DD) — 대기 0건이면 `null`(2026-10-16 추가 · 서버 반영
-   * 대기). 대시보드 「출하 대기」에서 출하 예정 목록을 대시보드 건수와 같은 범위로 열 때 쓴다.
-   */
   oldestWaitingShipDate?: string | null;
 }
 
@@ -155,13 +125,10 @@ export type DashboardJudgmentCode = 'ACCEPTED' | 'REJECTED' | 'HELD';
 export interface DashboardRecentLot {
   inspectionResultId: number;
   inspectedAt: string;
-  /** IQC = 공급사, OQC = 고객, PQC = `null`. */
   counterpartName: string | null;
-  /** PQC = 호기, 그 밖 `null`. */
   equipmentCode: string | null;
   itemCode: string;
   itemName: string;
-  /** PQC · OQC 에서는 `null`. */
   lotNo: string | null;
   qty: number;
   judgmentCode: DashboardJudgmentCode;
@@ -178,13 +145,11 @@ export interface DashboardQualityTypeBlock {
   recentLots: DashboardRecentLot[];
 }
 
-/** 고유 LOT 수(LOT 없는 기록 제외) · 기록 수(LOT 없는 것 포함) — 서버 장부 P-58/P-59(사용자 결정 2026-10-19). */
 export interface DashboardLotRecordCount {
   lotCount: number;
   recordCount: number;
 }
 
-/** 「현재 현황」 상태별 LOT 수 · 건수. 키는 상태별 LOT 목록의 `status`. */
 export interface DashboardQualityStatusCounts {
   INSPECTION_HELD: DashboardLotRecordCount & {
     byType: Record<'IQC' | 'PQC' | 'OQC', DashboardLotRecordCount>;
@@ -194,7 +159,6 @@ export interface DashboardQualityStatusCounts {
   NC_OPEN: DashboardLotRecordCount;
 }
 
-/** 미종결 부적합 목록의 한 줄. DB 에 없는 값은 `null`. */
 export interface DashboardOpenNonconformance {
   nonconformanceId: number;
   nonconformanceNo: string;
@@ -207,7 +171,6 @@ export interface DashboardOpenNonconformance {
   openedAt: string;
 }
 
-/** 반복 부적합 품목의 한 줄. */
 export interface DashboardRepeatedItem {
   itemId: number;
   itemCode: string;
@@ -217,30 +180,20 @@ export interface DashboardRepeatedItem {
 }
 
 export interface DashboardQuality {
-  /** 없으면(이전 서버) 화면은 기존 숫자만 보인다. */
   statusCounts?: DashboardQualityStatusCounts;
   iqc: DashboardQualityTypeBlock & {
     vendorDefects: { partnerId: number; partnerName: string; rejectedQty: number }[];
     itemDefects: { itemId: number; itemCode: string; itemName: string; qty: number }[];
-    /** IQC 재검사 회차의 투입(검사) · 합격 수량 합(사용자 결정 2026-10-19). 0건이면 0. */
     fullReinspect: { inputQty: number; restoredQty: number } | null;
     receiptHoldLotCount: number;
-    /**
-     * 누계 구간에 선별 처분이 난 원래 IQC 검사 LOT 수 — 떼어 낸 LOT · 재선별은 따로 세지 않는다(omf-all-around#251).
-     * 없으면(이전 서버) 칸을 두지 않는다.
-     */
     sortedLotCount?: number;
   };
   pqc: DashboardQualityTypeBlock & {
     pendingLotCount: number;
     reworkRequestCount: number;
-    /** PQC 재검사 회차의 투입 · 합격 수량 합(사용자 지시 2026-10-19 · IQC 와 같은 정의). 없으면(이전 서버) 칸을 두지 않는다. */
     fullReinspect?: { inputQty: number; restoredQty: number } | null;
-    /** 품목별 PQC 불량 수량(IQC `itemDefects` 와 같은 형태). */
     itemDefects?: { itemId: number; itemCode: string; itemName: string; qty: number }[];
-    /** 검사 대기 중 가장 오래된 의뢰 시각(ISO). 대기가 없으면 `null`. */
     oldestPendingSince?: string | null;
-    /** 재작업 의뢰 LOT 수 · 건수(`reworkRequestCount` 와 같은 조건 · 사용자 지시 2026-10-19). */
     reworkRequestCounts?: DashboardLotRecordCount;
     equipmentDefectRates: {
       equipmentId: number;
@@ -250,15 +203,10 @@ export interface DashboardQuality {
     }[];
   };
   oqc: DashboardQualityTypeBlock & {
-    /** 당월 고객 반품 입고 수량. */
     customerReturnQty: number;
-    /** 당월 반품 구분별 수량 — 반품 입고 사유 + 공급사 반품 출고(사용자 지시 2026-10-19). */
     returnReasons?: { reasonCode: string | null; reasonName: string | null; qty: number }[];
-    /** 공급사 반품 출고(반출) 일자별 수량 — 일별 합격률과 같은 날짜, 기록 없는 날 `null`. */
     dailyReturnOutQty?: { date: string; qty: number | null }[];
-    /** 반품 입고 뒤 처분 판정 전인 LOT(지금 기준). */
     pendingReturnLotCount?: DashboardLotRecordCount;
-    /** 고객별 OQC 불합격 수량(IQC `vendorDefects` 와 같은 형태). */
     customerDefects?: { customerId: number; customerName: string; rejectedQty: number }[];
   };
   nonconformance: {
@@ -267,74 +215,53 @@ export interface DashboardQuality {
     scrapQty: number;
     reworkReleasedQty: number;
     openCount: number;
-    /** 지금은 늘 `null` — 조치 기한 데이터가 없다. */
     overdueCount: number | null;
-    /** 미종결 부적합 — `openCount` 와 같은 조건, 발생 오래된 순 상위 5건(사용자 지시 2026-10-19 · 서버 장부 P-59). */
     openList?: DashboardOpenNonconformance[];
-    /** 반복 부적합 품목 — 같은 기간 부적합 2건 이상 품목, 건수 → 최근 발생 순 상위 5(사용자 결정 2026-10-19). */
     repeatedItems?: DashboardRepeatedItem[];
-    /** 조건에 드는 품목 수 전체(상위 5 밖 포함). */
     repeatedItemCount?: number;
   };
 }
 
-/**
- * 공장 단위 금일 생산 합계(2026-10-16 대시보드 재구성 때 추가 — 서버 반영 대기). KPI 띠의 종합 불량률 ·
- * 총 NG 원천이다 — 설비 합계로 대신 계산하지 않는다(설비 미지정 실적이 빠진다).
- */
 export interface DashboardProduction {
   totalQty: number;
   goodQty: number;
   ngQty: number;
   holdQty: number;
-  /** NG ÷ 총생산(%), 총생산이 0이면 `null`. */
   defectRate: number | null;
-  /** 제품군(ERP 품목군)별 생산 합 — 총생산 많은 순, 미분류는 맨 끝, 합하면 위 값(omf-all-around#251). 없으면(이전 서버) 표를 두지 않는다. */
   byItemGroup?: DashboardItemGroupProduction[];
 }
 
-/** 제품군 한 줄. `itemGroupCode` 가 `null` 이면 미분류(품목군 없는 품목). */
 export interface DashboardItemGroupProduction {
   itemGroupCode: string | null;
   itemGroupName: string | null;
   totalQty: number;
   goodQty: number;
   ngQty: number;
-  /** NG ÷ 총생산(%) · 0~100. 총생산 0 이면 `null`. */
   defectRate: number | null;
 }
 
-/** 제품군별 불량 현황 — `GET /app/dashboard-item-group-defects`(서버 #251). 질의는 대시보드 요약과 같다. */
 export interface DashboardItemGroupDefects {
   dateFrom: string;
   dateTo: string;
   asOf: string;
   groups: (Omit<DashboardItemGroupProduction, 'goodQty'> & {
-    /** 생산실적에 붙은 불량 기록의 유형별 수량 — 많은 순 상위 5. */
     topDefects: DashboardDefectPhenomenon[];
-    /** 상위 5 밖 유형들의 수량 합. 없으면(이전 서버) 줄에 적지 않는다. */
     otherTypedQty?: number;
-    /** NG − 유형이 적힌 불량 수량(0 이상) — 폐기 · 재작업 수량과 유형 없이 들어온 불량. */
     untypedNgQty: number;
   })[];
 }
 
-/** 설비 상세 — `GET /app/dashboard-equipment-detail`(서버 #251). 설비 현황처럼 공장 «오늘»·«지금» 기준. */
 export interface DashboardEquipmentDetail {
   equipmentId: number;
   asOf: string;
-  /** 진행 중 세션의 금형(세션 → 작업지시 계획), 없으면 최근 실적 금형. 모두 없으면 `null`. */
   mold: { moldCode: string; moldName: string; cavityCount: number } | null;
-  /** 진행 중 작업지시 — 진도는 그 작업지시의 누적 실적(모든 설비) ÷ 지시 수량. 없으면 `null`. */
   workOrder: {
     workOrderNo: string;
     orderQty: number;
     producedQty: number;
     progressRate: number | null;
   } | null;
-  /** 오늘 이 설비 실적 — 설비가 빈 실적은 빠진다. */
   output: { totalQty: number; goodQty: number; ngQty: number; defectRate: number | null };
-  /** 단위 ms. 가동 + 작업 중 정지 = 작업 세션. 작업 없음 = 계획 − 작업 세션. 근무 일정을 못 풀면 계획 · 작업 없음 · 가동률이 `null`. */
   time: {
     plannedMs: number | null;
     runningMs: number;
@@ -343,16 +270,12 @@ export interface DashboardEquipmentDetail {
     availabilityRate: number | null;
   };
   standardOutput: {
-    /** 세션 가동 시간 ÷ 표준 C/T × 캐비티. 셀 세션이 없으면 `null`. */
     expectedQty: number | null;
-    /** 오늘 생산량 − 표준 기준. */
     differenceQty: number | null;
-    /** 표준 C/T 가 없어 뺀 세션 수. */
     excludedSessionCount: number;
   };
   defectTypes: DashboardDefectPhenomenon[];
   untypedNgQty: number;
-  /** 작업 중 정지(정지~재개)의 사유별 시간 — 긴 순. 사유명이 없으면 서버가 코드값을 이름으로 싣는다. */
   stopReasons: { reasonCode: string | null; reasonName: string | null; durationMs: number }[];
 }
 
@@ -360,11 +283,6 @@ export interface DashboardEquipmentDetailQuery {
   equipmentId: number;
 }
 
-/** `GET /app/dashboard-summary` 에 더해지는 선택 섹션. */
-/**
- * 생산 추이 점(사용자 결정 2026-10-19 · 서버 장부) — 생산 실적 기록이 아예 없는 날은 `value: null`(수량 0 과 구분).
- * 공식 설계 사본에 반영되면 대조하고 제거한다.
- */
 export interface DashboardTrendPointForward {
   label: string;
   value: number | null;
@@ -377,11 +295,6 @@ export interface DashboardSummarySections {
   quality?: DashboardQuality;
 }
 
-/**
- * 대시보드 기간 조회(2026-10-16 사용자 확정 · 서버 36f06e5) — 요청 `dateFrom` · `dateTo`(YYYY-MM-DD, 둘 다 함께,
- * 양 끝 포함 최대 92일, `dateTo` ≤ 공장 오늘). `baseDate` 는 하루 조회용 하위 호환이며 기간과 함께 보내면 400.
- * 응답은 실제 적용 기간을 돌려주고 `baseDate` = `dateTo` 다. 공식 설계 사본이 갱신될 때 동등성을 대조하고 제거한다.
- */
 export interface DashboardSummaryPeriodQuery {
   dateFrom?: string;
   dateTo?: string;
@@ -392,10 +305,6 @@ export interface DashboardSummaryPeriod {
   dateTo?: string;
 }
 
-/**
- * 카드 값을 낼 수 없는 이유(2026-10-16 사용자 결정 · 서버 bf6cf79) — `AVAILABILITY_RATE` 카드가 `NOT_YET` 일 때만
- * 싣는다. `CALENDAR_UNRESOLVED` = 조회 기간에 근무 일정이 등록되지 않은 날짜가 있다.
- */
 export type DashboardCardNotYetReasonCode =
   'NO_SESSION' | 'CALENDAR_UNRESOLVED' | 'NO_PLANNED_TIME';
 
@@ -403,12 +312,6 @@ export interface DashboardCardForward {
   notYetReasonCode?: DashboardCardNotYetReasonCode | null;
 }
 
-/**
- * 품질 종합 「현재 현황」 상태별 LOT 목록(2026-10-19 사용자 결정 「서버 추가 + 팝업」 · 헤더 확정 연결 규격).
- * `totalCount` 는 dashboard-summary 의 해당 숫자와 같은 정의다. 목록은 오래된 것부터 최대 200건. DB에 없는 값은
- * `null`. 공식 설계 사본이 갱신될 때 동등성을 대조하고 제거한다.
- */
-/** `IQC_SORTED` — IQC 선별 처분(서버 #251): 처분마다 한 줄, LOT 수는 원래 검사 LOT. 기간은 대시보드와 같다. */
 export type DashboardQualityLotStatus =
   'INSPECTION_HELD' | 'RECEIPT_HOLD' | 'PQC_PENDING' | 'NC_OPEN' | 'IQC_SORTED';
 
@@ -419,7 +322,6 @@ export interface DashboardQualityLotItem {
   itemName: string;
   qty: number | null;
   unitCode: string | null;
-  /** 상태가 시작된 시각 — 판정 · 보류 시작 · 의뢰 · 부적합 발생. */
   occurredAt: string;
   refNo: string | null;
   inspectionType: 'IQC' | 'PQC' | 'OQC' | null;
@@ -432,7 +334,6 @@ export interface DashboardQualityLots {
   status: DashboardQualityLotStatus;
   asOf: string;
   totalCount: number;
-  /** 같은 조건의 `statusCounts` 값과 같다(200줄 제한 전). 없으면(이전 서버) `totalCount` 만. */
   lotCount?: number;
   recordCount?: number;
   items: DashboardQualityLotItem[];
@@ -444,20 +345,11 @@ export interface DashboardQualityLotsQuery {
   baseDate?: string;
   dateFrom?: string;
   dateTo?: string;
-  /** INSPECTION_HELD 만 — 그 검사 유형의 검사 보류만(IQC 탭 · 사용자 지시 2026-10-19). 다른 상태는 무시. */
   inspectionType?: 'IQC' | 'PQC' | 'OQC';
 }
 
-/** 생성 계약의 대시보드 요약 — forward 가 경로를 덮어쓰므로(`ApiPaths`) 생성 요청 · 응답에 기간 칸을 더해 다시 적는다. */
 type DashboardSummaryGet = paths['/app/dashboard-summary']['get'];
 
-/**
- * 서버 선행 — 품목–공정–설비–금형 매핑. 계획 확정 전개가 기본 매핑의 설비·금형을 W/O 에 배정하고
- * 4M 추천이 읽는다. 공정이 null 이면 품목 공통(설비·금형이 필요한 공정에만 쓰인다).
- *
- * 전달본 2026-10-29-2 의 `ItemResourceMap` 은 이름 칸(공정·설비·금형 코드·이름, 라인, 비고)을 선택으로 적어 이
- * 모양(늘 싣고 없으면 null)과 다르다 — 맞춰질 때까지 응답만 덮는다. 등록·수정 본문은 생성 타입을 쓴다.
- */
 export interface ItemResourceMap {
   itemResourceMapId: number;
   plantId: number;
@@ -476,15 +368,10 @@ export interface ItemResourceMap {
   priorityNo: number;
   isActive: boolean;
   remarks: string | null;
-  /** 수정의 If-Match 값 — 목록 행마다 실린다. */
   versionNo: number;
-  /** 금형 교체 시간(분) — null 은 미등록. 자동 분배가 앞 칸과 기본 금형이 다를 때 뺀다(서버 #1216). */
   moldChangeMinutes: number | null;
-  /** 퍼징 시간(분) — null 은 미등록. 앞 칸과 품목이 다를 때 뺀다(서버 #1216). */
   purgeMinutes: number | null;
-  /** 금형 캐비티 수(표시용) — 금형 없는 연결은 null(서버 #1219). */
   moldCavityCount?: number | null;
-  /** 금형 사용 캐비티 수(표시용) — 금형 없는 연결은 null(서버 #1219). */
   moldActiveCavityCount?: number | null;
 }
 
@@ -513,7 +400,6 @@ export interface Unused {
 
 export type PageMeta = components['schemas']['PageMeta'];
 
-/** 서버 선행 P-102(omf-all-around#89) — OA 제품 검사표. 출력 양식 · 단계 · 판정. */
 export type InspectionSheetLayoutCode = 'OP' | 'PP';
 export type InspectionSheetStepCode =
   | 'PROCESS_1'
@@ -556,14 +442,12 @@ interface InspectionSheetTemplateContent {
   remarks?: string | null;
 }
 
-/** 서버 선행 P-102 — 검사표 기준. 목록은 `lotSources`·`steps` 를 싣지 않는다. */
 export interface InspectionSheetTemplate extends Required<InspectionSheetTemplateContent> {
   inspectionSheetTemplateId: number;
   itemId: number;
   itemCode: string;
   itemName: string;
   templateVersion: number;
-  /** 관리용 기준코드 · 기준명(omf-all-around#260) — 그 전에 등록한 기준은 null. */
   templateCode: string | null;
   templateName: string | null;
   businessUnitId: number;
@@ -580,9 +464,7 @@ export interface InspectionSheetTemplate extends Required<InspectionSheetTemplat
   steps?: InspectionSheetTemplateStep[];
 }
 
-/** 작성중 판만 고친다. 단계·항목·LOT 칸은 통째로 갈아 끼운다 — 배열 순서가 순번이다. */
 export interface InspectionSheetTemplateUpdate extends InspectionSheetTemplateContent {
-  /** 관리용 기준코드 · 기준명(omf-all-around#260). 빼면 그대로 둔다. */
   templateCode?: string;
   templateName?: string;
   lotSources: { slotCode: InspectionSheetLotSlot; itemId: number }[];
@@ -601,7 +483,6 @@ export interface InspectionSheetTemplateUpdate extends InspectionSheetTemplateCo
 }
 
 export interface InspectionSheetTemplateCreate extends InspectionSheetTemplateUpdate {
-  /** 비우면 그 품목이 쓰던 코드, 없으면 QS-{YYYYMMDD}-{SEQ4}(서버 선행 omf-all-around#262). */
   templateCode?: string;
   templateName: string;
   itemId: number;
@@ -616,7 +497,6 @@ export interface InspectionSheetTemplateListQuery {
   size?: number;
 }
 
-/** 서버 선행 P-102 — 머리 값. 보낸 값으로 통째로 바꾼다(생략 = 비움). */
 export interface InspectionSheetHeaderUpdate {
   modelText?: string | null;
   specText?: string | null;
@@ -662,7 +542,6 @@ export interface InspectionSheetNg extends Required<InspectionSheetNgWrite> {
 export interface InspectionSheetStepResult {
   firstJudgmentCode: InspectionSheetJudgment;
   finalJudgmentCode: InspectionSheetJudgment;
-  /** OQC = 시리얼 OQC(#68)가 쓴 출하검사 줄. */
   sourceCode: 'SHEET' | 'OQC';
   inspectedWorkerNo: string | null;
   inspectedWorkerName: string | null;
@@ -678,12 +557,10 @@ export interface InspectionSheetStep {
   nameKo: string;
   nameVi: string | null;
   signRequired: boolean;
-  /** 아직 안 쓴 단계는 null. */
   result: InspectionSheetStepResult | null;
   items: (InspectionSheetTemplateItem & { judgmentCode: InspectionSheetJudgment | null })[];
 }
 
-/** 서버 선행 P-102 — 시리얼 1대의 제품 검사표. */
 export interface InspectionSheet extends Required<InspectionSheetHeaderUpdate> {
   inspectionSheetId: number;
   serialNumberId: number;
@@ -699,18 +576,14 @@ export interface InspectionSheet extends Required<InspectionSheetHeaderUpdate> {
   templateVersion: number;
   formLayoutCode: InspectionSheetLayoutCode;
   statusCode: 'IN_PROGRESS' | 'COMPLETED';
-  /** W/O 투입 기록에서 찾은 칸별 자재 LOT 번호(W/O 단위). */
   lotCandidates: { pcb: string[]; sd: string[]; staple: string[] };
-  /** 서버 선행 P-102 S4 — 이 W/O 에 투입된 4M 변경품 자재 LOT(W/O 단위 · 시리얼별 투입 기록 없음). */
   fourMChanges: {
     lotNo: string;
     itemCode: string;
     itemName: string;
-    /** omf-all-around#133 — IQC 에서 변경 종류를 받지 않게 된 뒤의 기록은 칸이 없다. */
     changeTypeCode?: string;
     remarks: string | null;
   }[];
-  /** 피처 020 contracts §7 — 최종 마감 전 W/O 면 `NOT_FINALIZED` 이고 `fourMChanges` 는 빈 목록. 아니면 키가 없다(생성본 `InspectionSheet` 와 같음 · T053). */
   fourMTraceBlockedCode?: 'NOT_FINALIZED';
   writtenWorkerNo: string | null;
   writtenWorkerName: string | null;
@@ -724,22 +597,15 @@ export interface InspectionSheet extends Required<InspectionSheetHeaderUpdate> {
   steps: InspectionSheetStep[];
   ngs: InspectionSheetNg[];
   events: {
-    /** APPROVAL_CLEARED = 승인·확인 중 하나만 된 검사표를 고쳐 그 승인·확인이 비워졌다. */
     eventCode: 'SIGN_STEP' | 'APPROVE' | 'CHECK' | 'REOPEN' | 'APPROVAL_CLEARED';
     stepCode: string | null;
     reason: string | null;
-    /** POP 작업자가 고쳤으면 null — 이름은 작업자 이름이다. */
     actedBy: number | null;
     actedByName: string | null;
     actedAt: string;
   }[];
 }
 
-/** 서버 선행 omf-all-around#255 — 검사기준 복사 요청: 새 기준 머리(등록과 같은 칸) + 내용을 가져올 원본 버전. */
-/**
- * 서버 선행(omf-all-around#262) — 기준코드 · 항목코드를 비우면 서버가 자동 등록한다(기준 QP-{YYYYMMDD}-{SEQ4} · 항목 ITEM-{순서}).
- * 서버가 main 에 병합되면 `gen:api` 로 다시 만들고 이 덮개를 걷는다.
- */
 export type InspectionPlanCreateForward = Omit<
   components['schemas']['InspectionPlanCreate'],
   'inspectionPlanCode'
@@ -759,7 +625,6 @@ export interface InspectionPlanCopyResult {
   inspectionPlanVersionId: number;
 }
 
-/** 1차·최종 판정을 함께 빼면 항목 판정만 임시 저장한다(서버 선행 P-102 · 판정이 기록된 단계는 400). */
 export interface InspectionSheetStepWrite {
   firstJudgmentCode?: InspectionSheetJudgment;
   finalJudgmentCode?: InspectionSheetJudgment;
@@ -803,10 +668,6 @@ type SheetPut<Path, B> = Unused & {
   >;
 };
 
-/**
- * omf-all-around#207 — 재고 재등록이 처분 «특채»도 받는다. 특채는 보류를 고르지 않아 `lotHoldId`·`releaseReasonCode` 가
- * 선택이 되고(정상 처분이면 서버가 필수로 본다), 닫은 보류가 없으면 `releasedLotHoldId` 가 null 이다.
- */
 export type StockReinstatementCreateForward = Omit<
   components['schemas']['StockReinstatementCreate'],
   'lotHoldId' | 'releaseReasonCode'
@@ -824,7 +685,6 @@ export type StockReinstatementResponseForward = Omit<
 
 type StockReinstatementsPath = paths['/logistics/stock-reinstatements'];
 
-/** 검사 기준 버전(안내 문구 #252 · 주기 #263 · AQL 수준 #264) — 생성 타입이 그대로 갖는다(T111 에서 덮개를 걷었다). */
 export type InspectionPlanVersionCreateForward =
   components['schemas']['InspectionPlanVersionCreate'];
 export type InspectionPlanVersionUpdateForward =
@@ -836,13 +696,11 @@ type PlansPath = paths['/quality/inspection-plans'];
 type PlanItemsPath = paths['/quality/inspection-plan-versions/{inspectionPlanVersionId}/items'];
 
 export interface ForwardPaths {
-  /** 기준 등록 — 기준코드를 비우면 자동 등록(#262). */
   '/quality/inspection-plans': Omit<PlansPath, 'post'> & {
     post: Omit<PlansPath['post'], 'requestBody'> & {
       requestBody: { content: { 'application/json': InspectionPlanCreateForward } };
     };
   };
-  /** 검사 항목 저장 — 항목코드를 비우면 자동 등록(#262). */
   '/quality/inspection-plan-versions/{inspectionPlanVersionId}/items': Omit<
     PlanItemsPath,
     'put'
@@ -853,7 +711,6 @@ export interface ForwardPaths {
       };
     };
   };
-  /** 특채 재등록 — `StockReinstatementCreateForward` 참고(#207). */
   '/logistics/stock-reinstatements': Omit<StockReinstatementsPath, 'post'> & {
     post: Omit<StockReinstatementsPath['post'], 'requestBody' | 'responses'> & {
       requestBody: { content: { 'application/json': StockReinstatementCreateForward } };
@@ -862,7 +719,6 @@ export interface ForwardPaths {
       };
     };
   };
-  /** 시리얼 투입 자재 — 서버 선행 P-107. */
   '/trace/serial-numbers/{serialNo}/input-materials': {
     parameters: { query?: never; header?: never; path: { serialNo: string }; cookie?: never };
     get: {
@@ -1009,7 +865,6 @@ export interface ForwardPaths {
     patch?: never;
     trace?: never;
   };
-  /** 검사 결과 쓰기 셋은 본문의 `fourMChange` 만 덮는다 — `FourMChangeForward` 참고. */
   '/quality/inspection-results/{inspectionResultId}:confirm': Omit<
     InspectionConfirmPath,
     'post'
@@ -1028,7 +883,6 @@ export interface ForwardPaths {
       requestBody: { content: { 'application/json': InspectionResultUpdateForward } };
     };
   };
-  /** 조회에 `inspectionResultId` 질의를 더하고 그때 기간을 생략할 수 있게 한다 — 서버 선행 P-42. */
   '/quality/defect-records': Omit<paths['/quality/defect-records'], 'get'> & {
     get: Omit<DefectRecordsGet, 'parameters'> & {
       parameters: Omit<DefectRecordsGet['parameters'], 'query'> & {
@@ -1153,7 +1007,6 @@ export interface ForwardPaths {
     patch?: never;
     trace?: never;
   };
-  /** 서버 선행 P-102(omf-all-around#89) — 검사표 기준 목록·등록. */
   '/quality/inspection-sheet-templates': Unused & {
     parameters: NoParameters;
     put?: never;
@@ -1168,7 +1021,6 @@ export interface ForwardPaths {
       { 201: Json<InspectionSheetTemplate> }
     >;
   };
-  /** 서버 선행 P-102 — 검사표 기준 상세(ETag)·수정(작성중만). 작성 취소(작성중만 지운다)는 omf-all-around#214. */
   '/quality/inspection-sheet-templates/{inspectionSheetTemplateId}': Omit<Unused, 'delete'> & {
     parameters: NoParameters;
     post?: never;
@@ -1188,28 +1040,24 @@ export interface ForwardPaths {
       { 200: Json<InspectionSheetTemplate> }
     >;
   };
-  /** 서버 선행 P-102 — 검사표 기준 확정. */
   '/quality/inspection-sheet-templates/{inspectionSheetTemplateId}:confirm': Unused & {
     parameters: NoParameters;
     get?: never;
     put?: never;
     post: Op<Params<never, LockHeader, TemplateId>, never, { 200: Json<InspectionSheetTemplate> }>;
   };
-  /** 서버 선행 omf-all-around#214 — 검사표 기준 폐기(확정만). */
   '/quality/inspection-sheet-templates/{inspectionSheetTemplateId}:obsolete': Unused & {
     parameters: NoParameters;
     get?: never;
     put?: never;
     post: Op<Params<never, LockHeader, TemplateId>, never, { 200: Json<InspectionSheetTemplate> }>;
   };
-  /** 서버 선행 omf-all-around#255 — 검사표 기준 재사용(폐기 → 확정 · 같은 모델의 지금 확정본은 폐기). */
   '/quality/inspection-sheet-templates/{inspectionSheetTemplateId}:reactivate': Unused & {
     parameters: NoParameters;
     get?: never;
     put?: never;
     post: Op<Params<never, LockHeader, TemplateId>, never, { 200: Json<InspectionSheetTemplate> }>;
   };
-  /** 서버 선행 omf-all-around#255 — 검사기준 복사(원본 버전의 설정 · 항목으로 새 기준과 작성중 버전 1). 도면은 가져오지 않는다. */
   '/quality/inspection-plans/{inspectionPlanId}:copy': Unused & {
     parameters: NoParameters;
     get?: never;
@@ -1220,7 +1068,6 @@ export interface ForwardPaths {
       { 201: Json<InspectionPlanCopyResult> }
     >;
   };
-  /** 서버 선행 omf-all-around#258 — 검사기준 버전 재사용(사용 중지 → 확정 · 다른 확정 버전은 그대로). */
   '/quality/inspection-plan-versions/{inspectionPlanVersionId}:reactivate': Unused & {
     parameters: NoParameters;
     get?: never;
@@ -1231,7 +1078,6 @@ export interface ForwardPaths {
       { 200: Json<components['schemas']['InspectionPlanVersion']> }
     >;
   };
-  /** 서버 선행 P-102 — 시리얼로 검사표 열기(없으면 만든다). */
   '/quality/inspection-sheets:open-by-serial': Unused & {
     parameters: NoParameters;
     get?: never;
@@ -1242,7 +1088,6 @@ export interface ForwardPaths {
       { 200: Json<InspectionSheet> }
     >;
   };
-  /** 서버 선행 P-102 — 검사표 상세(ETag). */
   '/quality/inspection-sheets/{inspectionSheetId}': Unused & {
     parameters: NoParameters;
     put?: never;
@@ -1265,14 +1110,12 @@ export interface ForwardPaths {
     SheetId,
     { ngs: InspectionSheetNgWrite[] }
   >;
-  /** 서버 선행 P-102 S3 — 단계 서명 · 승인 · 확인 · 승인 취소(W-03-14). */
   '/quality/inspection-sheets/{inspectionSheetId}/steps/{stepCode}:sign': SheetAction<
     SheetId & { stepCode: InspectionSheetStepCode }
   >;
   '/quality/inspection-sheets/{inspectionSheetId}:approve': SheetAction<SheetId>;
   '/quality/inspection-sheets/{inspectionSheetId}:check': SheetAction<SheetId>;
   '/quality/inspection-sheets/{inspectionSheetId}:reopen': SheetAction<SheetId, { reason: string }>;
-  /** 서버 선행(omf-all-around#227) — 검사기준 작성중 버전 도면 추가 · 바꾸기 · 빼기(W-06-02). 본문은 `file` 하나의 multipart 다. */
   '/quality/inspection-plan-versions/{inspectionPlanVersionId}/drawings': Unused & {
     parameters: NoParameters;
     get?: never;
@@ -1303,7 +1146,6 @@ export interface ForwardPaths {
   };
 }
 
-/** 같은 경로를 forward 가 다시 적으면 그쪽이 이긴다. */
 export type ApiPaths = Omit<paths, keyof ForwardPaths | keyof PlanningPaths | keyof MaterialPaths> &
   Omit<ForwardPaths, keyof MaterialPaths> &
   Omit<PlanningPaths, keyof MaterialPaths> &
@@ -1311,7 +1153,6 @@ export type ApiPaths = Omit<paths, keyof ForwardPaths | keyof PlanningPaths | ke
   InternalOrderPaths &
   StockDirectRegistrationPaths;
 
-/** 재고 직접 등록(omf-all-around#376) — 서버 계약에서 뽑은 타입(`generated/stock-direct-registration.d.ts`). */
 type StockDirectRegistrationSchemas = StockDirectRegistrationComponents['schemas'];
 export type StockDirectRegistration = StockDirectRegistrationSchemas['StockDirectRegistration'];
 export type StockDirectRegistrationCreate = StockDirectRegistrationSchemas['StockDirectRegistrationCreate'];

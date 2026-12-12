@@ -12,7 +12,6 @@ import { RUNS, SETTINGS } from './test-fixtures';
 
 const tc = messages.productionWarehouseReplenishment.runTimeConfirm;
 
-/** 공장 시각 2026-11-05 10:00(UTC+7). RUNS 에는 그날 A(실패) · B(완료) 정해진 시각 실행이 있다. */
 const NOW = new Date('2026-11-05T03:00:00Z');
 const TODAY = '2026-11-05';
 const [A, B] = SETTINGS.warehouses as [
@@ -41,7 +40,6 @@ describe('실행 시각 바꿈의 효과 — 서버 isDue 와 같은 규칙', ()
     expect(scheduledRanAtToday(B, RUNS, TODAY)).toBe('01:00');
     expect(scheduledRanAtToday(B, manualOnly, TODAY)).toBeNull();
     expect(scheduledRanAtToday(B, RUNS, '2026-11-06')).toBeNull();
-    /* 기록을 받기 전엔 설정의 lastRun — SCHEDULED 일 때만. */
     expect(scheduledRanAtToday(B, undefined, TODAY)).toBe('01:00');
     expect(
       scheduledRanAtToday(

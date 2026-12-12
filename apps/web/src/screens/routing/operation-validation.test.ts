@@ -4,7 +4,6 @@ import { createOperationDraft } from './operation-order';
 import { hasIncompleteDraft, validateOperationDraft } from './operation-validation';
 import type { OperationDraft } from './types';
 
-/** 통과하는 한 벌에서 한 칸씩 무너뜨려 무엇이 걸리는지 본다. */
 const validDraft = (overrides: Partial<OperationDraft> = {}): OperationDraft => ({
   ...createOperationDraft(),
   processId: '9001',
@@ -31,14 +30,12 @@ describe('validateOperationDraft', () => {
     );
   });
 
-  /** 공백만으로 지은 이름은 목록에서 빈 칸으로 보여 어느 공정인지 알 수 없게 된다. */
   it('공정명이 공백만이면 필수와 다른 사유로 걸린다', () => {
     expect(validateOperationDraft(validDraft({ operationName: '   ' })).operationName).toBe(
       '공정명은 공백만으로 지정할 수 없습니다.',
     );
   });
 
-  /** 계약이 표준 C/T에 CHECK > 0을 걸었다 — 0은 「없음」이 아니라 위반이다. */
   it('표준 C/T가 0이면 걸린다', () => {
     expect(
       validateOperationDraft(validDraft({ standardCycleTimeSec: '0' })).standardCycleTimeSec,
@@ -54,10 +51,6 @@ describe('validateOperationDraft', () => {
     ).toBeDefined();
   });
 
-  /*
-   * 퍼센트로 보이면서 비율로 저장하면 100배 오입력이 조용히 통과한다.
-   * 화면은 비율만 받고, 퍼센트로 들어온 값은 여기서 막는다.
-   */
   it('표준 수율(%)이 100을 넘으면 걸린다', () => {
     expect(
       validateOperationDraft(validDraft({ standardYieldRate: '100.1' })).standardYieldRate,
@@ -72,7 +65,6 @@ describe('validateOperationDraft', () => {
     expect(validateOperationDraft(validDraft({ standardYieldRate: '100' }))).toEqual({});
   });
 
-  /** 빈 값은 「지정하지 않음」이며 계약이 널을 허용한다 — 0과 다르다. */
   it('표준 C/T와 표준 수율은 비워 둘 수 있다', () => {
     expect(
       validateOperationDraft(validDraft({ standardCycleTimeSec: '', standardYieldRate: '' })),

@@ -4,13 +4,6 @@ import type { LayoutDraft } from './layout-draft';
 import { highlightTarget, isPlaceable, splitPlaceable } from './placeable';
 import { locationSeed } from './test-harness';
 
-/**
- * 배치 대상 — 도면에는 구역 · 랙만 둔다(피처 006 2차 · FR-015 · FR-016 · R2-1 · R2-3).
- *
- * ⭐ 이 판정이 틀리면 조용하다. 셀을 대상으로 잘못 치면 편집 창이 셀 표식을 다시 그리고 저장 본문에 실어 보낸다 — 빠졌어야
- * 할 표식이 서버에 남는다. 목록에 없는 위치를 셀로 잘못 치면 중지된 위치의 표식이 말없이 지워진다.
- */
-
 const SHAPE = { width: 0.1, height: 0.05, rotation: 0 };
 const marker = (locationId: number) => ({ locationId, x: 0.5, y: 0.5, ...SHAPE });
 

@@ -31,18 +31,14 @@ const b = t.bulkCreate;
 export interface BulkCreateDialogProps {
   open: boolean;
   warehouseId: number;
-  /** 고른 창고의 창고 위치 코드 — 새 구역 코드 미리 보기 앞에 붙는다(omf-all-around#292). */
   locationPrefix: string;
-  /** 「창고코드 · 창고명」 — 본문 맨 위 대상 줄에 보인다(제목에는 싣지 않는다, 사용자 지시 2026-11-24). */
   warehouseLabel: string;
-  /** 고른 창고의 위치 전체(검색과 무관한 계층). */
   items: readonly Location[];
   onClose: () => void;
 }
 
 type Mode = BulkCreateInput['mode'];
 
-/** 칸 글 → 수. 숫자가 아니면 NaN — 계획이 범위 밖(`range`)으로 본다. */
 const toCount = (text: string): number => (/^\d+$/.test(text.trim()) ? Number(text) : Number.NaN);
 
 const countError = (value: number, limits: { min: number; max: number }): string | undefined =>
@@ -50,7 +46,6 @@ const countError = (value: number, limits: { min: number; max: number }): string
     ? undefined
     : t.rackLayout.countInvalid(limits.min, limits.max);
 
-/** 구역 하나의 지금 랙 · 셀 수 — 고르는 목록에 보인다. */
 const zoneContents = (zone: Location, items: readonly Location[]) => {
   const below = new Map<number, Location[]>();
   for (const item of items) {
@@ -64,13 +59,6 @@ const zoneContents = (zone: Location, items: readonly Location[]) => {
   return { racks: racks.length, cells: cells.length };
 };
 
-/**
- * Location 추가 창(#267 · 시안 `W-06-07-bulk.html`, 옛 「일괄 생성」). 새 구역부터 / 이미 있는 구역에 랙 둘 중 하나를 고르고 네 수(또는
- * 세 수)를 넣으면 합계와 첫 · 마지막 코드를 바로 보인다. [만들기]를 누르면 계획을 그 자리에서 굳히고 차례로 만든다 — 일부가
- * 실패하면 같은 계획으로 남은 것만 다시 만든다. 만드는 동안에는 닫히지 않는다.
- *
- * 화면은 열 때만 그린다 — 닫으면 입력 · 계획 · 진행이 함께 사라진다(R-3).
- */
 export const BulkCreateDialog = ({
   open,
   warehouseId,
@@ -82,18 +70,15 @@ export const BulkCreateDialog = ({
   const [mode, setMode] = useState<Mode>('newZones');
   const [zoneText, setZoneText] = useState('1');
   const [rackText, setRackText] = useState('1');
-  /* 층 · 셀은 기본 0 — 랙까지만 만들고, 필요할 때 넣는다(사용자 지시 2026-11-24). */
   const [levelText, setLevelText] = useState('0');
   const [cellText, setCellText] = useState('0');
   const [zoneIds, setZoneIds] = useState<number[]>([]);
-  /** [만들기] 뒤의 계획 — 만든 것이 목록에 들어와도 코드가 다시 지어지지 않게 굳힌다. */
   const [frozen, setFrozen] = useState<BulkPlan | null>(null);
   const noteId = useId();
   const racksId = useId();
   const levelsId = useId();
   const cellsId = useId();
 
-  /* 창을 열 때 한 번 — 권한이 없거나 실패하면 「모름」이고 미리 막지 않는다(research R-1). */
   const stock = useZoneStockLocations(warehouseId, open);
   const blocked = stock.known ? stock.locationIds : new Set<number>();
 
@@ -108,7 +93,6 @@ export const BulkCreateDialog = ({
   );
 
   const racks = toCount(rackText);
-  /* 랙 0 이면 구역만 — 층 · 셀 칸은 막고 0 으로 본다. */
   const levels = racks === 0 ? 0 : toCount(levelText);
   const input: BulkCreateInput =
     mode === 'newZones'
@@ -168,10 +152,6 @@ export const BulkCreateDialog = ({
         ? b.rackNoLeft
         : null);
 
-  /*
-   * 「0 이면 …까지만」은 칸 아래가 아니라 라벨 옆 ⓘ 로(관리웹 정리 시안 A). ⓘ 가 있는 칸은 DS 라벨을 비우고
-   * 같은 id 로 라벨에 잇는다 — 라벨 줄 높이는 공용 `.info-label` 이 DS 라벨과 맞춰 옆 칸과 입력칸 윗선이 같다.
-   */
   const numberField = (
     label: string,
     value: string,
@@ -242,7 +222,6 @@ export const BulkCreateDialog = ({
       footer={footer}
     >
       <div className="location-dialog-body bulk-create">
-        {/* 어느 창고에 만드는지 — 제목이 아니라 본문 맨 위에(사용자 지시 2026-11-24). */}
         <dl className="bulk-create-target">
           <div>
             <dt>{t.fields.warehouse}</dt>
@@ -280,7 +259,6 @@ export const BulkCreateDialog = ({
               </span>
             </legend>
             {userZones.length === 0 && <p className="field-note">{b.noZones}</p>}
-            {/* 구역이 많으면 목록만 스크롤한다 — 아래 수 · 합계 칸이 창 밖으로 밀리지 않게(사용자 지시 2026-11-24). */}
             <div className="bulk-create-zone-list">
               {userZones.map((zone) => {
                 const isBlocked = blocked.has(zone.locationId);
@@ -301,7 +279,6 @@ export const BulkCreateDialog = ({
                     >
                       {alias === '' ? zone.locationCode : b.zoneName(zone.locationCode, alias)}
                     </Checkbox>
-                    {/* 지금 랙 · 셀 수는 구역 이름과 한 줄에(사용자 지시 2026-11-24). */}
                     <span className={isBlocked ? 'field-error' : 'bulk-create-zone-info'}>
                       {isBlocked ? b.stockBlocked : b.zoneInfo(contents.racks, contents.cells)}
                     </span>

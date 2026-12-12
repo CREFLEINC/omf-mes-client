@@ -14,12 +14,10 @@ export interface ScheduledDraft {
   planDateSourceCode?: 'SYSTEM' | 'USER';
   planDate: string;
   plannedLineId: string;
-  /** 교대. 빈 값은 교대를 모르는 계획(그날 모든 교대를 차지)이다. */
   plannedShiftId: string;
   plannedQty: string;
 }
 
-/** Routing 공정 하나의 표준 C/T — 금형이 필요한 공정은 기준 수량이 그 라인 기본 금형의 사용 캐비티 수다. */
 export interface CycleOperation {
   seconds: number;
   moldRequired: boolean;
@@ -30,7 +28,6 @@ export interface DistributionTarget {
   id: string;
   label: string;
   orderNo?: string;
-  /** 품목 — 생산 전환(앞 칸과 품목 · 금형이 다른가)과 기본 금형을 물을 때 쓴다. */
   itemId?: number;
   itemCode?: string;
   itemName?: string;
@@ -40,28 +37,14 @@ export interface DistributionTarget {
   startDate?: string;
   lineId?: string;
   decimalScale?: number;
-  /** 병목 공정의 표준 C/T(초) — 공정 목록(`cycleOperations`)이 없을 때 쓴다. */
   bottleneckCycleTimeSec?: number | null;
-  /** 그 표준 C/T 동안 만드는 수량 — 공정 목록이 없을 때 쓴다. 없으면 1. */
   cycleQty?: number;
-  /**
-   * Routing 공정마다 표준 C/T 와 금형 필요 여부. 주면 조건(라인)마다 그 라인 기본 금형의 사용 캐비티 수로 기준 수량을 정하고
-   * 병목을 다시 고른다(사용자 결정 2026-12-02 「A, B」 · 서버 #1222).
-   */
   cycleOperations?: readonly CycleOperation[];
   cycleTimeUnavailable?: boolean;
   lines: readonly PlanLine[];
-  /**
-   * 그 공장의 활성 교대. 주면 조건마다 교대를 골라야 한다(사용자 결정 2026-12-02). 모르면(공장 미상 · 받는 중) 주지 않는다 —
-   * 교대 없이 하루 전체로 본다.
-   */
   shifts?: readonly PlanShift[];
 }
 
-/**
- * 조건의 교대 — 「주야간 모두」(사용자 지시 2026-12-02 「교대는 radio 로 주야간 모두, 주간, 야간 … 기본은 주야간 모두」).
- * 공장의 교대 전부를 시작 시각 순으로 쓴다. 교대는 공장마다 둘까지다(사용자 2026-12-02 「교대가 셋인 경우는 없음」).
- */
 export const ALL_SHIFTS = '*';
 
 export interface DistributionSegment {
@@ -70,30 +53,19 @@ export interface DistributionSegment {
   start: string;
   end: string;
   lineId: string;
-  /** 교대 하나의 번호, 또는 `ALL_SHIFTS`(주야간 모두). */
   shiftId: string;
   mode: 'equal' | 'daily';
   quantity: string;
-  /** 일별 직접 입력 — 열쇠는 `dailyKey`(교대 하나면 날짜). */
   daily: Record<string, string>;
   applied?: boolean;
   includeHolidays?: boolean;
-  /**
-   * 이번 분배에서만 쓰는 기준 수량 — 비우면 기본값(그 라인 기본 금형의 사용 캐비티 수, 없으면 1). 캐비티 하나가 막혀 4개 중
-   * 3개만 나오는 때를 계획 단에서 바로잡는다(사용자 결정 2026-12-02 「A, B」의 B). 저장하지 않는다.
-   */
   cycleQty?: string;
-  /**
-   * 이번 분배에서만 쓰는 금형 교체 · 퍼징 시간(분) — 비우면 기본값(품목·BOM 정보 › 설비·금형의 그 라인 값). 0 이면 빼지
-   * 않는다(사용자 2026-12-02 「이거 조정 가능해야하고 분배할 때, 확인도 가능해야지」). 저장하지 않는다.
-   */
   moldChangeMinutes?: string;
   purgeMinutes?: string;
 }
 export interface OwnedDraft extends ScheduledDraft {
   owner: string;
 }
-/** 균등 배분이 건너뛴 칸 — 그 라인 · 교대에 이미 계획이 있었다(`by` 는 그 계획의 ERP W/O). */
 export interface SkippedLineDay {
   owner: string;
   date: string;
@@ -101,36 +73,24 @@ export interface SkippedLineDay {
   shiftId: string;
   by: string;
 }
-/** 표준 C/T 상한으로 다 넣지 못한 수량 — 기간 안 교대 칸의 최대 수량을 다 썼다. */
 export interface CapacityShortage {
   owner: string;
-  /** 모자란 조건의 생산 라인 — 안내에 라인 이름을 적는다(사용자 지시 2026-12-02). */
   lineId: string;
-  /** 넣지 못한 수량. */
   quantity: number;
-  /** 그 조건이 쓸 수 있던 최대 수량 합. */
   capacity: number;
 }
-/** 칸에서 뺀 생산 전환 — 앞 칸과 품목이 다르면 퍼징, 기본 금형이 다르면 금형 교체(앞 계획이 없으면 빼지 않는다). */
 export interface CellChangeover {
   purge: boolean;
   moldChange: boolean;
-  /** 그 칸 가동 시간에서 뺀 시간(초) — 칸에 「퍼징 30분」처럼 보인다. */
   seconds: number;
 }
-/** 교대 달력의 한 칸 — 라인 · 날 · 교대. */
 export interface DistributionCell {
   date: string;
   lineId: string;
-  /** 교대 번호. 교대를 모르면 `WHOLE_DAY`. */
   shiftId: string;
-  /** 최대 생산 가능 수량(가동 시간 − 전환 시간) ÷ 표준 C/T × 기준 수량. 표준 C/T 나 가동 시간을 모르면 없다. */
   capacity?: number;
-  /** 그 칸에서 뺀 생산 전환. 빼지 않았으면 없다. */
   changeover?: CellChangeover;
-  /** 다른 계획이 차지한 칸 — 그 계획의 ERP W/O 번호. */
   takenBy?: string;
-  /** 휴일이고 그 조건이 휴일을 넣지 않는다. */
   holiday: boolean;
 }
 export interface SegmentPreview {
@@ -138,10 +98,8 @@ export interface SegmentPreview {
   skipped: SkippedLineDay[];
   shortages: CapacityShortage[];
   orders: { id: string; label: string; unit: string; added: number; pending: number }[];
-  /** 분배를 마친 뒤의 교대 달력 칸 — 채운 칸 다음 칸은 같은 품목이 이어지니 전환을 빼지 않는다. */
   cells: DistributionCell[];
 }
-/** 근무일 조회의 하루 — `shifts` 는 교대별 가동 시간(휴식 뺀 값 · 서버 #1217). */
 export interface CalendarDay {
   date: string;
   statusCode: string;
@@ -150,15 +108,10 @@ export interface CalendarDay {
 }
 export type CalendarDays = ReadonlyMap<string, readonly CalendarDay[]>;
 
-/**
- * 쉬는 날 — 작업 캘린더가 휴일로 본 날. 캘린더가 정해지지 않은 날(UNDETERMINED)은 일요일을 휴일로 본다(달력 머리의 빨간 날과
- * 같게 — 사용자 지시 2026-12-02 「휴일에 값 입력을 막고 빗금으로 비활성화」).
- */
 export const isRestDay = (date: string, day: CalendarDay | undefined) =>
   day?.statusCode === 'HOLIDAY' ||
   (day?.statusCode === 'UNDETERMINED' && new Date(`${date}T00:00:00Z`).getUTCDay() === 0);
 
-/** 그 라인에서 한 품목의 기본 금형과 생산 전환 시간(서버 #1218 · #1222). */
 export interface LineChangeover {
   moldId: number | null;
   cavityCount: number | null;
@@ -166,11 +119,8 @@ export interface LineChangeover {
   moldChangeSeconds: number | null;
   purgeSeconds: number | null;
 }
-/** 조건 하나가 쓰는 라인의 전환 정보. */
 export interface LineContext {
-  /** 품목 → 그 라인 기본 금형 · 전환 시간. */
   changeovers: ReadonlyMap<number, LineChangeover>;
-  /** 기간 직전 그 라인의 마지막 계획. 없으면 null. */
   lastPlanBefore: {
     planDate: string;
     shiftId: string;
@@ -178,27 +128,17 @@ export interface LineContext {
     moldId: number | null;
   } | null;
 }
-/** 다른 계획이 찬 칸의 품목 — 라인의 하루 → 교대 → 품목. */
 export type LineShiftItems = ReadonlyMap<string, ReadonlyMap<string, number>>;
 export interface PreviewContext {
-  /** 조건 id → 그 라인 전환 정보. */
   lines?: ReadonlyMap<string, LineContext>;
   takenItems?: LineShiftItems;
 }
 
-/**
- * 표준 C/T — `seconds` 동안 `qty` 만큼 만든다(사용자 결정 2026-12-02 「단위 표준 C/T 시간 동안에 기준 수량 N 만큼 생산이
- * 가능한 건데, 금형 캐비티 수량에서 기본적으로 값을 가져오되 …」).
- */
 export interface StandardCycle {
   seconds: number;
   qty: number;
 }
 
-/**
- * 병목 공정 — 1개당 시간(표준 C/T ÷ 기준 수량)이 가장 긴 공정. 공정이 없거나 하나라도 표준 C/T 가 없으면 `null`.
- * 기준 수량이 없으면 1 이다.
- */
 export const bottleneckCycle = (
   operations: readonly {
     standardCycleTimeSec?: number | null;
@@ -230,7 +170,6 @@ export const bottleneckCycle = (
   );
 };
 
-/** Routing 공정 목록 → 표준 C/T 와 금형 필요 여부. 하나라도 표준 C/T 가 없으면 `undefined`(균등 분배). */
 export const cycleOperationsOf = (
   operations: readonly { standardCycleTimeSec?: number | null; moldRequired?: boolean }[],
 ): CycleOperation[] | undefined =>
@@ -247,10 +186,6 @@ export const cycleOperationsOf = (
       }))
     : undefined;
 
-/**
- * 조건(라인)의 기본 표준 C/T — 공정 목록이 있으면 금형이 필요한 공정의 기준 수량을 그 라인 기본 금형의 사용 캐비티 수로
- * 두고 병목을 고른다. 없으면 대상의 병목 표준 C/T 와 기준 수량.
- */
 export const baseCycle = (
   target: Pick<DistributionTarget, 'cycleOperations' | 'bottleneckCycleTimeSec' | 'cycleQty'>,
   activeCavityCount: number | null | undefined,
@@ -267,7 +202,6 @@ export const baseCycle = (
     : { seconds: target.bottleneckCycleTimeSec, qty: target.cycleQty ?? 1 };
 };
 
-/** 기준 수량이 금형 캐비티에서 왔나 — 병목이 금형이 필요한 공정이다. 「캐비티 4 중 3 사용」을 보일지 정한다. */
 export const cycleFromMold = (
   target: Pick<DistributionTarget, 'cycleOperations'>,
   activeCavityCount: number | null | undefined,
@@ -324,7 +258,6 @@ export const segmentDates = (start: string, end: string): string[] => {
   return dates;
 };
 
-/** 균등 배분 — 입력 수량의 자릿수(또는 단위 소수 자릿수)를 지키고 나머지를 앞 칸부터 하나씩 더 준다. */
 const splitEqually = (quantity: string, count: number, decimalScale?: number): number[] => {
   const total = amount(quantity);
   if (total <= 0) throw new Error('분배 수량은 0보다 커야 합니다.');
@@ -341,7 +274,6 @@ const splitEqually = (quantity: string, count: number, decimalScale?: number): n
   return Array.from({ length: count }, (_, index) => (base + (index < remainder ? 1 : 0)) * step);
 };
 
-/** 균등 배분은 입력 수량의 자릿수를 유지하고 나머지를 앞 날짜부터 배정한다. */
 export const expandSegment = (
   segment: DistributionSegment,
   decimalScale?: number,
@@ -365,10 +297,6 @@ export const expandSegment = (
 
 const byStartTime = (a: PlanShift, b: PlanShift) => a.startTime.localeCompare(b.startTime);
 
-/**
- * 조건이 쓰는 교대 — 주야간 모두면 공장 교대 전부(시작 시각 순), 하나를 골랐으면 그 교대, 교대를 모르면 하루 전체(`undefined`).
- * 골라야 하는데 비었거나 없는 교대면 빈 배열이다.
- */
 export const segmentShifts = (
   target: Pick<DistributionTarget, 'shifts'>,
   shiftId: string,
@@ -379,11 +307,9 @@ export const segmentShifts = (
   return shift === undefined ? [] : [shift];
 };
 
-/** 일별 직접 입력 열쇠 — 교대가 하나면 날짜, 여럿이면 날짜와 교대. */
 export const dailyKey = (date: string, shiftId: string, multiShift: boolean): string =>
   multiShift ? `${date}@${shiftId}` : date;
 
-/** 조건이 쓰는 기준 수량 — 이번 분배에서 고친 값, 없으면 기본값. 잘못된 값이면 `null`. */
 export const segmentCycleQty = (
   baseQty: number,
   segment: Pick<DistributionSegment, 'cycleQty'>,
@@ -394,7 +320,6 @@ export const segmentCycleQty = (
   return /^\d+(?:\.\d{1,6})?$/.test(text) && value > 0 ? value : null;
 };
 
-/** 조건의 표준 C/T 와 기준 수량 — 그 라인 기본 금형을 반영하고, 이번 분배에서 고친 기준 수량이 있으면 그 값. */
 export const segmentCycle = (
   target: DistributionTarget,
   segment: DistributionSegment,
@@ -409,7 +334,6 @@ export const segmentCycle = (
   return { seconds: base.seconds, qty: segmentCycleQty(base.qty, segment) ?? base.qty };
 };
 
-/** 조건 줄에서 고친 전환 시간(분)이 맞는가 — 비우거나 0~1440 정수(품목 설비 · 금형 연결과 같은 범위). */
 export const changeoverMinutesValid = (text: string | undefined): boolean => {
   const value = text?.trim() ?? '';
   return value === '' || (/^\d+$/.test(value) && Number(value) <= 1440);
@@ -420,10 +344,6 @@ const overrideSeconds = (text: string | undefined, base: number | null): number 
   return value === '' || !changeoverMinutesValid(value) ? base : Number(value) * 60;
 };
 
-/**
- * 조건이 쓰는 라인 전환 정보 — 조건 줄에서 이번 분배만 고친 금형 교체 · 퍼징 시간을 분배할 품목에 덮는다. 설비 · 금형 연결이
- * 없는 품목도 고친 값이 있으면 그 값으로 뺀다(기본 금형은 모름).
- */
 export const segmentLineContext = (
   target: Pick<DistributionTarget, 'itemId'>,
   segment: Pick<DistributionSegment, 'moldChangeMinutes' | 'purgeMinutes'>,
@@ -445,8 +365,6 @@ export const segmentLineContext = (
   return { changeovers, lastPlanBefore: context?.lastPlanBefore ?? null };
 };
 
-/* ── 라인의 시간 순 점유(생산 전환 판정) ─────────────────────────────────────────── */
-
 interface Occupant {
   date: string;
   order: number;
@@ -454,7 +372,6 @@ interface Occupant {
   moldId?: number | null;
 }
 
-/** 교대 칸의 순서 — 같은 날 교대 시작 시각 순. 교대를 모르는(하루 전체) 계획은 그날 맨 앞. */
 const shiftOrderOf = (shifts: readonly PlanShift[] | undefined) => {
   const sorted = [...(shifts ?? [])].sort(byStartTime);
   return (shiftId: string) => {
@@ -471,7 +388,6 @@ class LineTimeline {
     list.push(occupant);
     this.lines.set(lineId, list);
   }
-  /** (날, 순서) 바로 앞 점유. */
   before(lineId: string, date: string, order: number): Occupant | undefined {
     let best: Occupant | undefined;
     for (const occupant of this.lines.get(lineId) ?? []) {
@@ -488,11 +404,6 @@ class LineTimeline {
   }
 }
 
-/**
- * 칸의 생산 전환 — 앞 점유(없으면 기간 직전 계획)와 품목이 다르면 퍼징, 기본 금형이 다르면 금형 교체. 라인에 앞 계획이
- * 아예 없으면 전환을 알 수 없으니 빼지 않는다(사용자 2026-12-02 「라인의 첫 계획도 금형 교체와 퍼징을 둘 다 빼는 거 기본 동작을
- * 바꿔」 — 전에는 둘 다 뺐다). 품목을 모르면(품목 번호 없음 · 전환 정보 없음) 빼지 않는다.
- */
 const changeoverAt = (
   itemId: number | undefined,
   context: LineContext | undefined,
@@ -515,7 +426,6 @@ const changeoverAt = (
         : context.changeovers.get(occupant.itemId)?.moldId;
   if (prev === undefined) return undefined;
   const prevMold = moldOf(prev);
-  /* 등록된 시간이 없으면(0 · 미등록) 뺄 것도 표시할 것도 없다. */
   const purge = (own.purgeSeconds ?? 0) > 0 && prev.itemId !== itemId;
   const moldChange =
     (own.moldChangeSeconds ?? 0) > 0 &&
@@ -534,13 +444,10 @@ interface Slot {
   order: number;
   takenBy: string | undefined;
   holiday: boolean;
-  /** 가동 초 — 교대별 값(휴식 뺀 값)이 있으면 그 값. 모르면 없다. */
   availableSeconds: number | undefined;
-  /** 하루 상한(교대를 모르는 칸 · 기준 수량 1 로 센 값). */
   dayCapacity: number | undefined;
 }
 
-/** 조건 하나의 교대 칸 — 날짜 순, 같은 날은 교대 시작 시각 순. */
 const slotsOf = (
   target: DistributionTarget,
   segment: DistributionSegment,
@@ -577,7 +484,6 @@ const slotsOf = (
   );
 };
 
-/** 칸 최대 수량 — (가동 초 − 전환 초) × 기준 수량 ÷ 표준 C/T, 단위 소수 자릿수에서 버림. */
 const slotCapacity = (
   target: DistributionTarget,
   slot: Slot,
@@ -588,11 +494,9 @@ const slotCapacity = (
   const scale = 10 ** (target.decimalScale ?? 6);
   if (slot.availableSeconds === undefined) {
     if (slot.dayCapacity === undefined) return undefined;
-    /* 교대를 모르는 칸 — 서버 하루 상한(기준 수량 1)에 기준 수량을 곱한다. 전환은 빼지 않는다. */
     return Math.floor(slot.dayCapacity * cycle.qty * scale + 1e-9) / scale;
   }
   const seconds = Math.max(0, slot.availableSeconds - changeoverSeconds);
-  /* 나눗셈의 부동소수 오차로 정수 경계 바로 아래가 되는 것을 막는다(5459.999… → 5460). */
   return Math.floor((seconds * cycle.qty * scale) / cycle.seconds + 1e-9) / scale;
 };
 
@@ -604,7 +508,6 @@ const ownerNameOf = (targets: readonly DistributionTarget[]) => {
   };
 };
 
-/** 조건이 다 채워졌나 — 라인 · 기간 · (교대를 아는 공장이면) 교대 · 수량. */
 export const segmentReady = (
   target: DistributionTarget | undefined,
   segment: DistributionSegment,
@@ -617,7 +520,6 @@ export const segmentReady = (
   segmentShifts(target, segment.shiftId).length > 0 &&
   (segment.mode === 'daily' || segment.quantity.trim() !== '');
 
-/** 다른 계획 · 이 화면 계획으로 라인 점유를 만든다. */
 const baseTimeline = (
   targets: readonly DistributionTarget[],
   existing: readonly OwnedDraft[],
@@ -646,7 +548,6 @@ const baseTimeline = (
   return timeline;
 };
 
-/** 조건들의 칸을 판정한다 — 최대 수량은 지금 라인 점유 기준의 전환을 뺀 값. 같은 칸을 두 조건이 쓰면 앞 조건의 판정을 남긴다. */
 const cellsOf = (
   targets: readonly DistributionTarget[],
   segments: readonly DistributionSegment[],
@@ -694,10 +595,6 @@ const cellsOf = (
   return [...cells.values()];
 };
 
-/**
- * 교대 달력 칸 — 적용 전 조건이 쓰는 라인 · 날 · 교대마다 최대 수량, 다른 계획, 휴일. 분배 결과 없이(조건이 틀려 미리보기를
- * 못 만들 때) 다른 계획 · 이 화면 계획만으로 전환을 판정한다.
- */
 export const distributionCells = (
   targets: readonly DistributionTarget[],
   segments: readonly DistributionSegment[],
@@ -721,13 +618,6 @@ export const distributionCells = (
   );
 };
 
-/**
- * 분배 조건을 날짜 · 라인 · 교대별 계획으로 편다. 한 라인 · 한 날 · 한 교대에는 계획을 하나만 둔다(`line-day-plans.ts`) —
- * `taken`(다른 ERP W/O 계획) · `existing`(이 화면의 계획) · 앞 조건이 만든 계획이 차지한 칸은 균등 배분이 건너뛰고,
- * 일별 직접 입력이 그 칸에 수량을 넣으면 거부한다. 주야간 모두면 날마다 교대 시작 시각 순으로 칸을 채운다.
- * 표준 C/T 상한은 칸마다 (가동 시간 − 생산 전환 시간) ÷ 표준 C/T × 기준 수량이고, 칸을 채울 때마다 라인 점유가 늘어 다음 칸의
- * 전환 판정이 바뀐다. 다 넣지 못하면 `shortages` 에 남긴다(거부하지 않는다 — 화면이 까닭을 보이고 적용을 잠근다).
- */
 export const previewSegments = (
   targets: readonly DistributionTarget[],
   segments: readonly DistributionSegment[],
@@ -746,7 +636,6 @@ export const previewSegments = (
   };
   const lookup = new Map(targets.map((target) => [target.id, target]));
   const ownerName = ownerNameOf(targets);
-  /* 계획이 찬 라인 · 날 · 교대 → 그 계획의 ERP W/O. 조건을 하나 펼 때마다 새로 만든 계획이 더해진다. */
   const occupied = takenLineShifts(
     existing.map((row) => ({ ...row, by: ownerName(row.owner) })),
     taken,
@@ -838,7 +727,6 @@ export const previewSegments = (
             '기간 안에 편성 가능한 날짜가 없습니다(휴일과 이미 계획이 있는 날 제외). 분배 기간이나 생산 라인을 바꾸세요.',
           );
         if (limited) {
-          /* 표준 C/T 상한 — 칸을 시간 순으로 최대 수량까지 채운다. 채운 칸은 곧바로 라인 점유가 된다(다음 칸 전환 판정). */
           let remaining = amount(segment.quantity);
           if (remaining <= 0) throw new Error('분배 수량은 0보다 커야 합니다.');
           let capacityTotal = 0;
@@ -958,7 +846,6 @@ export const previewSegments = (
       a.plannedLineId.localeCompare(b.plannedLineId) ||
       a.plannedShiftId.localeCompare(b.plannedShiftId),
   );
-  /* 칸은 원래 점유(다른 계획 · 이 화면 계획)로 「계획 있음」을 가리고, 전환은 분배를 마친 라인 점유로 판정한다. */
   const baseOccupied = takenLineShifts(
     existing.map((row) => ({ ...row, by: ownerName(row.owner) })),
     taken,
@@ -967,7 +854,6 @@ export const previewSegments = (
   return result;
 };
 
-/** 라인의 하루 열쇠(`line-day-plans.ts`)를 다시 쓴다 — 시험에서 다른 계획 품목 표를 만들 때. */
 export const lineShiftItems = (
   plans: readonly {
     planDate: string;

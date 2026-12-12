@@ -26,8 +26,6 @@ const t = messages.erpWorkOrderFlow.process.release;
 const pw = t.productionWarehouse;
 const c = t.checks;
 
-/** 배포 확인 단계(피처 003 · tasks T053). W/O · 품목은 합성 값이다. */
-
 const workOrder = (id: number): OrderWorkOrder => ({
   workOrderId: id,
   workOrderNo: `SYN-WO-${String(id)}`,
@@ -100,13 +98,11 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     renderStep({ onSelectedWorkOrderChange });
 
     const detail = screen.getByRole('region', { name: '선택 작업지시 배포 상세' });
-    /* 작업지시 번호는 보통 글자다(#360) — 고른 줄을 다시 눌러 푼다. */
     expect(screen.queryByRole('button', { name: /SYN-WO-1/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole('row', { name: 'SYN-WO-1 배포 상세' }));
     expect(onSelectedWorkOrderChange).toHaveBeenLastCalledWith(null);
     expect(within(detail).getByText(t.selectPrompt)).toBeInTheDocument();
     expect(within(detail).queryByText('SYN-WO-1')).not.toBeInTheDocument();
-    /* 전체 배포 반영 사항은 고른 작업지시와 상관없이 남는다. */
     expect(screen.getByText(t.effects.materials)).toBeInTheDocument();
     expect(screen.getByRole('row', { name: 'SYN-WO-1 배포 상세' })).not.toHaveAttribute(
       'aria-selected',
@@ -126,19 +122,16 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     renderStep();
     const table = within(screen.getByRole('region', { name: '배포 작업지시' }));
     const headers = table.getAllByRole('columnheader').map((cell) => cell.textContent);
-    /* 첫 열은 행 번호, 공정 뒤에 교대, 수량은 금형 바로 뒤(사용자 지시 2026-12-03). */
     expect(headers.slice(0, 7)).toEqual(['No', '작업일', '공정', '교대', '설비', '금형', '수량']);
     const first = table.getByRole('row', { name: 'SYN-WO-1 배포 상세' });
     expect(within(first).getAllByRole('cell')[0]).toHaveTextContent('1');
     expect(headers).not.toContain('작업지시 번호');
-    /* 번호는 오른쪽 상세 제목 · 줄 이름으로 남는다. */
     expect(table.getByRole('row', { name: 'SYN-WO-1 배포 상세' })).toBeVisible();
     expect(
       within(screen.getByRole('region', { name: '선택 작업지시 배포 상세' })).getByText('SYN-WO-1'),
     ).toBeVisible();
   });
 
-  /* 작업일 머리 정렬(사용자 지시 2026-12-03) — 처음은 오름차순, 누르면 내림차순. 행 번호는 보이는 차례. */
   it('배포 작업지시는 작업일 오름차순으로 열고, 머리를 누르면 내림차순이다', async () => {
     const user = userEvent.setup();
     const dated = (id: number, planId: number): ReleaseLine => ({
@@ -159,7 +152,6 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
           .map((cell) => cell.textContent)
           .join(' '),
       );
-    /* 처음은 작업일 오름차순(사용자 지시 2026-12-03). */
     expect(shown()).toEqual(['1 12-03', '2 12-04', '3 12-05']);
     await user.click(table.getByRole('button', { name: /작업일/ }));
     expect(shown()).toEqual(['1 12-05', '2 12-04', '3 12-03']);
@@ -183,7 +175,6 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     ]);
     renderStep({ issueDates });
 
-    /* 처음부터 펼친 줄에 자재 출고일 · 생산일 칸이 나오고, 접으면 줄 요약에 자재 출고일이 보인다. */
     const plan = screen.getByRole('button', { name: new RegExp(c.plan) });
     expect(plan).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('rowheader', { name: pw.issueWorkDate })).toBeInTheDocument();
@@ -197,7 +188,6 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     );
     const dates = pw.dates(later.slice(5), 1);
     expect(effects.getByText(pw.cells.materialsAt(dates))).toBeInTheDocument();
-    /* G2 — 두 문장이 마침표 없이 붙지 않는다. 문장은 칸 이름 옆 ⓘ 가 보인다. */
     expect(pw.materialsLine(dates)).toMatch(/외 1일\. 생산 창고별로 나눕니다\./);
     expect(effects.getByRole('button', { name: pw.materialsLine(dates) })).toBeInTheDocument();
     expect(effects.getByRole('button', { name: pw.pickingLine })).toBeInTheDocument();
@@ -231,12 +221,10 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     expect(effects.getByText(t.effects.materialsValue)).toBeInTheDocument();
     expect(effects.getByText(t.effects.pickingValue)).toBeInTheDocument();
     expect(`${t.effects.materials} ${t.effects.materialsValue}`).toBe('출고 요청 발행');
-    /* 풀어 쓴 규칙이 없으니 ⓘ 도 없다. */
     expect(effects.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByText(pw.productionDate)).not.toBeInTheDocument();
   });
 
-  /* 배포 순간의 자재 준비 안내(사용자 결정 2026-12-09 · 서버 #1318) — 배포는 막지 않는다. */
   it('배포 결과의 자재 준비 상태를 묶음별 품목 종 수와 W/O · 품목 줄로 모은다', () => {
     const item = (itemId: number, qty: number) => ({
       itemId,
@@ -257,7 +245,6 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
           readyByPassed: true,
         },
       }),
-      /* 같은 품목을 쓰는 다른 W/O — 종 수는 한 번만 센다. 채울 날은 아직 안 지났다. */
       attempt({
         workOrderId: 2,
         workOrderNo: 'SYN-WO-2',
@@ -271,7 +258,6 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
           readyByPassed: false,
         },
       }),
-      /* 생산 창고가 없는 공장 — 준비 상태가 오지 않는다. */
       attempt({ workOrderId: 3, workOrderNo: 'SYN-WO-3', status: 'released', reason: null }),
     ]);
 
@@ -283,7 +269,6 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
       ['SYN-WO-1', 'semiFinishedPending', 'SYN-IT-3', 7],
       ['SYN-WO-2', 'toReplenish', 'SYN-IT-1', 10],
     ]);
-    /* 반제품 줄은 채울 날과 무관하다. */
     expect(notice?.rows[2]).toMatchObject({ readyByDate: '', readyByPassed: false });
     expect(notice?.rows[0]).toMatchObject({ readyByDate: '2026-12-08', readyByPassed: true });
   });
@@ -343,7 +328,6 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
       useReleaseIssueDates([workOrder(1), workOrder(2)], 1);
       return null;
     };
-    /* 최종 확인 표가 먼저 받아 둔 상세 — 그리기 전에 심는다(앱 기본값처럼 30초 묵힌다). */
     const Seeded = () => {
       const queryClient = useQueryClient();
       const [ready] = useState(() => {

@@ -33,7 +33,6 @@ const codeLookup = (entries: CodeLookup['entries']): CodeLookup => ({
   entries,
 });
 
-/* 공통코드 — 합성 이름. 운영 상태에는 사용 중지 코드 하나를 섞는다. */
 const syntheticCodes: TerminalCodeNames = (() => {
   const typeLookup = codeLookup([{ value: 'MOBILE', label: '합성 모바일', isActive: true }]);
   const statusLookup = codeLookup([
@@ -135,7 +134,6 @@ describe('설치 설비는 POP 단말에서만 (사용자 지시 2026-11-20 · #
     const user = userEvent.setup();
     showWith('POP', onChange);
 
-    /* 유형은 펼친 카드(라디오)로 한 번에 고른다(사용자 결정 2026-11-24). */
     await user.click(screen.getByRole('radio', { name: /합성 모바일/ }));
 
     expect(onChange).toHaveBeenLastCalledWith({
@@ -200,7 +198,6 @@ describe('단말 코드 자동 채움 (사용자 지시 2026-11-20 · #333)', ()
         rule.digits,
       ),
     ).toBe('POP-WH01-03');
-    /* 창고가 없으면 예전대로 `POP-001`. */
     expect(terminalCodeRule('POP')).toEqual({ prefix: 'POP', digits: 3 });
   });
 
@@ -212,7 +209,6 @@ describe('단말 코드 자동 채움 (사용자 지시 2026-11-20 · #333)', ()
       nextTerminalCode(rule.prefix, ['PDA-WH21-01', 'PDA-WH211-05', 'PDA-003'], rule.digits),
     ).toBe('PDA-WH21-02');
     expect(terminalCodeRule('MOBILE')).toEqual({ prefix: 'PDA', digits: 3 });
-    /* 다른 유형은 창고를 골라도 유형 코드 그대로 */
     expect(terminalCodeRule('TRACE', 'WH21')).toEqual({ prefix: 'TRACE', digits: 3 });
   });
 });

@@ -16,14 +16,6 @@ import {
   type Sent,
 } from './screen-harness';
 
-/**
- * 라벨 인쇄 — **장마다 발행 기록 → 라벨 짜기, 최대 10장(`PRINT_CHUNK`)을 한 인쇄 작업으로, 결과 보고는 장마다**
- * (개편안 승인 2026-10-24 · omf-all-around#184 · 묶음 인쇄 사용자 지시 2026-11-23). 005 부터 옛 첫 걸음 「LOT 등록」은 없다 — LOT 은 「자재 관리 LOT 만들기」가 이미 만들었다.
- *
- * 여기서 무는 것은 「무엇을 어떤 차례로 보내는가」와 「어디서 멈췄을 때 무엇을 말하고 무엇을 다시 보내는가」다.
- * 본문 조립은 `patterns/material-lot-label-print.test.ts`, 라벨 배치는 `patterns/label/lot-label-tspl.test.ts` 가 따로 문다.
- */
-
 const t = messages.popMaterialLotLabel;
 const tp = t.precreate;
 
@@ -38,21 +30,17 @@ afterEach(() => {
   try {
     window.localStorage.removeItem(PRINTER_STORAGE_KEY);
     window.localStorage.removeItem(ISSUE_UNIT_STORAGE_KEY);
-  } catch {
-    /* 저장소가 없는 시험 환경 — 지울 것도 없다. */
-  }
+  } catch {}
 });
 
 type SaveFn = (...args: unknown[]) => Promise<string>;
 
-/** 셸 인쇄 통로를 심는다 — 설치본처럼. 없으면 브라우저와 같다. */
 const installShell = (save: SaveFn = vi.fn(async () => 'C:/syn/label.prn')) => {
   window.pop = { rendition: { save } } as unknown as typeof window.pop;
 
   return save;
 };
 
-/** 대기 LOT 만 n 개(미출력) — 품목 가 · 공급사 가. */
 const waitingOnly = (count: number, over: Partial<Parameters<typeof group>[1]> = {}) =>
   ({
     groups: [
@@ -65,7 +53,6 @@ const waitingOnly = (count: number, over: Partial<Parameters<typeof group>[1]> =
 
 const rows = (): HTMLElement[] => screen.queryAllByRole('checkbox', { name: /SYN-ITEM-01\|/u });
 
-/** 공급사 칸 첫 공급사 → 품목 표 첫 품목을 고른다(세 칸 · 피처 014 — 화면을 열기만 해서는 고르지 않는다). */
 const pickFirst = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
   const suppliers = await screen.findByRole('list', { name: tp.threeCols.suppliers });
   await user.click(within(suppliers).getAllByRole('button')[0] as HTMLElement);
@@ -73,14 +60,12 @@ const pickFirst = async (user: ReturnType<typeof userEvent.setup>): Promise<void
   await user.click((await within(items).findAllByRole('button'))[0] as HTMLElement);
 };
 
-/** 이 쪽의 줄을 모두 고른다 — 「입하 대기 전체 선택」은 없앴다(피처 014 시안 확인 거리 2). */
 const checkVisible = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
   for (const row of rows()) {
     if (row.getAttribute('aria-checked') !== 'true') await user.click(row);
   }
 };
 
-/** 고르고 · 대기를 모두 고르고 [라벨 N장 발행] → 미리 보기 [N장 인쇄]. */
 const issueAll = async (user: ReturnType<typeof userEvent.setup>, count: number): Promise<void> => {
   await pickFirst(user);
   await waitFor(() => expect(rows().length).toBeGreaterThan(0));
@@ -122,7 +107,6 @@ describe('US1-4 라벨 발행 — 차례로 보낸다', () => {
         (entry) => (entry.body as { targets: { lotId: number }[] }).targets[0]?.lotId,
       ),
     ).toEqual([9001, 9002, 9003]);
-    /* 세 장이 한 인쇄 작업으로 간다 — 장마다 `CLS … PRINT` 가 이어진다. */
     expect(save).toHaveBeenCalledTimes(1);
     const [bytes] = (save as ReturnType<typeof vi.fn>).mock.calls[0] ?? [];
     const commands = new TextDecoder('latin1').decode(bytes as Uint8Array);
@@ -223,11 +207,9 @@ describe('US1-4 라벨 발행 — 차례로 보낸다', () => {
 
     await issueAll(user, 2);
 
-    /* 다 나왔으면 [확인]을 기다리지 않는다(사용자 지시 2026-11-24). */
     await waitFor(() => expect(screen.getAllByText(t.bar.done(2)).length).toBeGreaterThan(0));
     expect(screen.queryByRole('button', { name: t.bar.confirm })).not.toBeInTheDocument();
 
-    /* 찍은 LOT 은 미출력에 남지 않는다 — 출력됨(입하 전) 탭에 선다(FR-014). */
     await waitFor(() => expect(rows()).toHaveLength(0));
     expect(screen.getByText(tp.notes.NO_OPEN_PO)).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: tp.tabs.PRINTED }));
@@ -244,7 +226,6 @@ describe('US1-4 라벨 발행 — 차례로 보낸다', () => {
     await pickFirst(user);
     await waitFor(() => expect(rows()).toHaveLength(2));
     await checkVisible(user);
-    /* 다른 단말이 그사이 9002 를 찍었다. */
     const other = findLot(9002);
     if (other !== undefined)
       other.lastLabelIssue = { issueSeq: 1, issuedAt: '2026-11-11T04:00:00Z' };
@@ -264,7 +245,6 @@ describe('라벨 발행 — 멈추는 자리', () => {
     installShell(vi.fn(async () => Promise.reject(new Error('프린터 응답 없음'))));
     const { sent } = renderLabelScreen(waitingOnly(12));
 
-    /* 014 표는 쪽으로 나뉜다 — 쪽을 넘기며 12장을 모두 고른다(고른 줄은 쪽을 넘겨도 남는다). */
     await pickFirst(user);
     await waitFor(() =>
       expect(screen.getByText(messages.popUniform.pager.total(12))).toBeInTheDocument(),
@@ -283,9 +263,7 @@ describe('라벨 발행 — 멈추는 자리', () => {
     await user.click(within(dialog).getByRole('button', { name: t.preview.print(12) }));
 
     await waitFor(() => expect(screen.getByText(t.bar.next.printFailed)).toBeInTheDocument());
-    /* 묶음 안에서 어느 장까지 나왔는지 알 수 없다 — 열 장 모두 인쇄 실패, 다음 묶음은 보내지 않는다. */
     expect(sentTo(sent, '/app/document-issues')).toHaveLength(10);
-    /* 결과 머리 — 인쇄된 장 0, 끝나지 못한 장 12(실패 10 + 멈춤 2). */
     expect(screen.getByText(t.work.resultSummary(0, 12))).toBeInTheDocument();
   });
 
@@ -384,12 +362,10 @@ describe('라벨 발행 — N장마다 멈추고 이어서', () => {
     installShell();
     const { sent } = renderLabelScreen(waitingOnly(12));
 
-    /* 표는 구획 높이만큼 한 쪽(서버 쪽)이고 나머지는 다음 쪽 — 쪽을 넘겨도 고른 줄은 남는다. */
     await pickFirst(user);
     await waitFor(() =>
       expect(screen.getByText(messages.popUniform.pager.total(12))).toBeInTheDocument(),
     );
-    /* 발행 단위는 고르기 칸(사용자 지시 2026-11-23). */
     await user.click(screen.getByRole('combobox', { name: t.bar.unit.label }));
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('option', { name: t.bar.unit.each(10) }),
@@ -403,7 +379,6 @@ describe('라벨 발행 — N장마다 멈추고 이어서', () => {
         await waitFor(() => expect(rows()[0]?.getAttribute('aria-label')).not.toBe(before));
       }
     }
-    /* 단위보다 많이 골랐다 — 단추와 안내 줄이 10장마다 멈춘다고 말한다. */
     expect(screen.getByText(t.bar.unitNote(10))).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: t.bar.issueEach(12, 10) }));
     const dialog = await screen.findByRole('dialog', { name: t.preview.title });
@@ -444,7 +419,6 @@ describe('US4-4 출력됨(입하 전) · 입하된 LOT 탭에서 다시 인쇄',
           inboundLotNo: 'SYN-IL-0002',
           lastLabelIssue: { issueSeq: 2, issuedAt: '2026-11-10T01:00:00Z' },
         }),
-        /* 3주 전 — 옛 「최근 2주」 창 밖이지만 기간 제한이 없어졌다(FR-014). */
         lot(9003, { lastLabelIssue: { issueSeq: 1, issuedAt: '2026-10-20T01:00:00Z' } }),
         lot(9004, {
           lifecycleStatusCode: 'VOIDED',
@@ -477,7 +451,6 @@ describe('US4-4 출력됨(입하 전) · 입하된 LOT 탭에서 다시 인쇄',
     await openTab(user, tp.tabs.PRINTED, 2);
     await user.click(rows()[0] as HTMLElement);
 
-    /* 사유는 필수 칸 — 고르기 전에는 [N장 재인쇄]가 흐리게 꺼져 있다. */
     expect(screen.getByRole('button', { name: t.reprint.action(1) })).toBeDisabled();
 
     await user.click(screen.getByRole('radio', { name: '훼손' }));
@@ -525,7 +498,6 @@ describe('US4-4 출력됨(입하 전) · 입하된 LOT 탭에서 다시 인쇄',
     renderLabelScreen({ ...PRINTED(), reissueReasons: [] });
 
     await openTab(user, tp.tabs.PRINTED, 2);
-    /* 사유 칸은 LOT을 고른 뒤에만 선다. */
     expect(screen.queryByText(t.reprint.reasonsEmpty)).toBeNull();
     await user.click(rows()[0] as HTMLElement);
 

@@ -15,7 +15,7 @@ import {
 } from './print';
 
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-const PDF = [0x25, 0x50, 0x44, 0x46, 0x2d]; // %PDF-
+const PDF = [0x25, 0x50, 0x44, 0x46, 0x2d];
 
 const rendition = (
   format: RenditionFormat = 'png',
@@ -49,8 +49,6 @@ describe('파일 경로 — 실기 프린터가 없어도 도는 길', () => {
   });
 });
 
-// ⛔ 이 묶음이 원래 결함의 재발을 막는다. 이전 판은 서버가 준 PNG를 무조건 `.pdf` 이름으로
-//    저장해, PDF 리더가 열지 못하는 파일을 만들었다. 형식을 셸이 단정한 것이 원인이었다.
 describe('이름과 내용이 어긋나지 않게 한다', () => {
   it('png를 요청했는데 PDF가 오면 파일을 쓰지 않고 던진다', async () => {
     const files = recordingWriter();
@@ -175,7 +173,6 @@ describe('파일명 다듬기', () => {
     expect(toRenditionFileName('x', '2026-08-26T09:30:00Z', 'png')).not.toContain(':');
   });
 
-  // 종전에는 `now`가 무검증이라 경로 구분자가 살아남아 저장 폴더 아래 디렉터리를 만들었다.
   it('타임스탬프 자리에도 같은 정제를 태운다', () => {
     const name = toRenditionFileName('LOT', '../../../../evil', 'png');
     expect(name).not.toContain('/');
@@ -191,7 +188,6 @@ describe('파일명 다듬기', () => {
 });
 
 describe('프린터를 못 고른 사유를 말한다', () => {
-  // ⚠ 현장 단말은 키오스크라 개발자도구가 없다 — 이 문장이 사유를 알 수 있는 유일한 자리다.
   it('등록된 프린터가 없으면 그렇게 말한다', () => {
     expect(new PrinterUnavailableError([]).message).toContain('등록된 프린터가 없다');
   });

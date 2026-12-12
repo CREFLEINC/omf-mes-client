@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** ERP 수신 — 받기는 `nhận`, 지금 읽기는 `Đọc ngay` 로 한 벌로 맞춘다. */
 export const erpInbound: Translated<typeof ko.erpInbound> = {
   title: 'Nhận ERP',
   disabledReason: 'Không thể dùng Đọc ngay vì liên kết ERP đang tắt trên máy chủ này.',

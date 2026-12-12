@@ -1,10 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-05-03 툴 PM 실적 등록. 누계 리셋은 서버가 하고 화면은 뜻과 시작값만 보낸다 - 「되돌리기」는
- * `đặt lại` 로 옮기되, 더하기(사용실적)와 바꾸기(되돌리기)가 다른 축이라는 말을 지우지 않는다.
- */
 export const toolPmResult: Translated<typeof ko.toolPmResult> = {
   title: 'Đăng ký kết quả PM công cụ',
   breadcrumbRoot: 'Quản lý bảo trì thiết bị',

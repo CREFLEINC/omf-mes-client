@@ -1,14 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-02-04 W/O 확정·배포·생산LOT 선발행.
- *
- * ⚠ **`확정` 은 `chốt`, `배포` 는 `phát hành`, `선발행` 은 `phát trước`** — 사이드바 이름
- * (`Chốt · phát hành W/O · phát trước LOT sản xuất`)이 정본이다.
- *
- * ⚠ **막지 않는 경고는 막지 않는다고 말한다** — `warning.description` 의 뒷문장을 빼지 않는다.
- */
 export const workOrderRelease: Translated<typeof ko.workOrderRelease> = {
   title: 'Chốt · phát hành W/O · phát trước LOT sản xuất',
   breadcrumbRoot: 'Sản xuất',

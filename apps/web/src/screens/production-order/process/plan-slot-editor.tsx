@@ -10,7 +10,6 @@ import { planningDayKey, planningDayMessage, usePlanningDays } from './planning-
 import { formatQty } from './process-model';
 import type { StandardCycle } from './segmented-distribution-model';
 
-/** 판에서 고른 빈 칸 — 날 · 생산 라인 · 교대. */
 export interface PlanSlot {
   planDate: string;
   lineId: string;
@@ -19,22 +18,12 @@ export interface PlanSlot {
   shiftName: string;
 }
 
-/** 말풍선 색 — 안내 · 경고(넣을 수는 있다) · 막힘. */
 type Tone = 'info' | 'warn' | 'error';
 
-/* 칸보다 좁게 그리지 않는다 — 월 보기 칸(약 30px)에서도 수량과 [✓]가 들어간다. */
 const MIN_WIDTH = 132;
 const MIN_HEIGHT = 30;
 const GAP = 8;
 
-/**
- * 판의 빈 칸 입력(사용자 결정 2026-12-03 「수동 입력 C안」) — 창 없이 누른 칸이 바로 입력 칸이 된다.
- *
- * 칸 위에 같은 자리 · 같은 크기로 겹쳐 그린다(월 보기처럼 칸이 좁으면 넓힌다). 처음 수량은 칸 최대(교대 가동 시간 × 기준 수량 ÷
- * 표준 C/T)와 남은 수량 중 작은 값. 칸 위 말풍선 한 줄에 「최대 · 남은」과 그 칸의 근무일 안내를 보인다. Enter 는 추가, Esc 와
- * 칸 밖 누르기는 취소. 칸 최대를 넘기면 주황(넣을 수는 있다), 남은 수량 · 소수 자릿수를 넘기거나 넣을 수 없는 칸이면
- * 빨강이고 추가를 막는다.
- */
 export const PlanSlotEditor = ({
   anchor,
   slot,
@@ -48,7 +37,6 @@ export const PlanSlotEditor = ({
   onAdd,
   onClose,
 }: {
-  /** 누른 칸의 [+] — 이 자리에 겹쳐 그린다. */
   anchor: HTMLElement;
   slot: PlanSlot;
   plantId: number | null;
@@ -56,7 +44,6 @@ export const PlanSlotEditor = ({
   unit: string;
   decimalScale?: number;
   cycle?: StandardCycle | null;
-  /** 넣을 수 없는 까닭(기본 BOM · Routing 확인 필요). 있으면 추가를 막는다. */
   blockedReason?: string;
   orderIds: readonly number[];
   onAdd: (qty: string) => void;
@@ -110,7 +97,6 @@ export const PlanSlotEditor = ({
   const day = plantId
     ? calendar.data?.get(planningDayKey(plantId, lineId, slot.planDate))
     : undefined;
-  /* 칸 최대 수량 — 자동 분배와 같은 교대 가동 시간(휴식 뺀 값)으로 센다. 표준 C/T 를 모르면 보이지 않는다. */
   const capacity = useDistributionCalendar(
     plantId && cycle
       ? [
@@ -135,13 +121,11 @@ export const PlanSlotEditor = ({
       ? Math.floor((seconds * cycle.qty * scale) / cycle.seconds + 1e-9) / scale
       : undefined;
 
-  /* 처음 수량은 남은 수량 — 칸 최대 수량을 알면 그만큼까지. 사람이 고치면 그대로 둔다. */
   const [qty, setQty] = useState(String(remaining));
   const [touched, setTouched] = useState(false);
   useEffect(() => {
     if (!touched && max !== undefined) setQty(String(Math.min(remaining, max)));
   }, [max, remaining, touched]);
-  /* 처음 수량은 늘 골라 둔다 — 칸 최대가 늦게 와 값이 바뀌어도 바로 덮어 쓸 수 있게. */
   useLayoutEffect(() => {
     if (!touched && document.activeElement === field.current) field.current?.select();
   }, [qty, touched]);
@@ -193,7 +177,6 @@ export const PlanSlotEditor = ({
     Math.min(rect.left + rect.width / 2 - width / 2, window.innerWidth - width - GAP),
   );
   const top = rect.top + rect.height / 2 - height / 2;
-  /* 말풍선은 칸 위 — 화면 위가 모자라면 칸 아래로. */
   const below = top < 48;
 
   return createPortal(
@@ -216,7 +199,6 @@ export const PlanSlotEditor = ({
           aria-describedby={tipId}
           aria-invalid={tone === 'error' || undefined}
           inputMode="decimal"
-          /* 칸이 좁아 비밀번호 관리 확장의 아이콘이 수량을 가린다 — 수량 칸이라 끈다. */
           autoComplete="off"
           data-1p-ignore=""
           data-lpignore="true"

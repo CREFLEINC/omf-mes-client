@@ -15,7 +15,6 @@ import { itemRoutes } from '../../test/master-routes';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { LocationMoveScreen } from './screen';
 
-/* 기기 토큰 — 이 PDA 에 지정된 창고를 묻는 단말 번호가 여기서 나온다. */
 const token = vi.hoisted(() => ({ value: null as string | null }));
 vi.mock('../../patterns/device-token', async (importOriginal) => {
   const original = await importOriginal<typeof import('../../patterns/device-token')>();
@@ -23,7 +22,6 @@ vi.mock('../../patterns/device-token', async (importOriginal) => {
   return { ...original, currentDeviceToken: () => token.value ?? original.currentDeviceToken() };
 });
 
-/** 단말 번호(sub)만 든 합성 토큰. 서명은 보지 않는다. */
 const tokenFor = (terminalId: number): string =>
   `x.${btoa(JSON.stringify({ sub: String(terminalId) })).replaceAll('=', '')}.y`;
 
@@ -45,30 +43,19 @@ const page = { page: 1, size: 20, total: 1, totalElements: 1, totalPages: 1 };
 
 const LOT_NO = 'MLOT-2026-0001';
 const OTHER_LOT_NO = 'MLOT-2026-0002';
-/** 도착 위치 라벨. 위치 코드는 모든 창고를 통틀어 유일하다. */
 const TO_CODE = 'R-01-02';
-/** 자재 LOT 도 위치도 아닌 라벨. */
 const UNKNOWN_CODE = 'NOPE-0001';
-/** 자재가 지금 있는 위치. */
 const FROM_CODE = 'R-01-01';
 const SCAN = '자재 LOT 또는 위치 라벨 스캔';
-/** 이 PDA 의 창고. */
 const MY_WAREHOUSE = 1003;
 
 interface Options {
-  /** 이 PDA 에 지정된 창고. null 이면 창고 지정이 없는 PDA. 주지 않으면 불량창고(1003). */
   myWarehouse?: number | null;
-  /** LOT 재고가 다른 창고(자재창고)에 있다고 답한다. */
   lotElsewhere?: boolean;
-  /** 도착 위치 라벨이 다른 창고(자재창고)의 위치라고 답한다. */
   placeElsewhere?: boolean;
-  /** 스캔한 위치가 LOT 이 지금 있는 위치라고 답한다. */
   sameSpot?: boolean;
-  /** 스캔한 위치가 하위 위치를 둔 위치(구역)라고 답한다 — 재고를 둘 수 없다. */
   upperPlace?: boolean;
-  /** 둘째 LOT 이 스캔할 위치(TO_CODE)에 이미 있다고 답한다. */
   otherLotAtPlace?: boolean;
-  /** 보낸 요청을 모은다. */
   seen?: Request[];
 }
 
@@ -279,7 +266,6 @@ beforeEach(() => {
 });
 
 describe('위치 이동 화면', () => {
-  /* 재고 이동에서 떼어 냈다(사용자 결정 2026-12-10, 개선안 A) — 탭 · 이동 유형 · 창고 선택이 없다. */
   it('탭 · 이동 유형 · 도착 창고 칸 없이 스캔 칸과 도착 위치 칸만 둔다', async () => {
     mount();
     await screen.findByLabelText(SCAN);
@@ -320,7 +306,6 @@ describe('위치 이동 화면', () => {
     const body = (await sent.json()) as { warehouseId: number; lines: unknown[] };
 
     expect(body.warehouseId).toBe(MY_WAREHOUSE);
-    /* 줄에 품질 · 재고 상태를 싣지 않는다 — 서버가 잔고에서 읽는다(omf-mes-server#1316). */
     expect(body.lines).toEqual([
       { lotId: 8001, fromLocationId: 3001, toLocationId: 3005, qty: 120 },
     ]);
@@ -366,7 +351,6 @@ describe('위치 이동 화면', () => {
     expect(screen.getByRole('button', { name: /^위치 이동/ })).toBeDisabled();
   });
 
-  /* 위치 이동은 이 PDA 에 지정된 창고 안에서만 한다(사용자 결정 2026-12-09). */
   it('이 창고에 없는 자재는 목록에 넣지 않고 그렇다고 알린다', async () => {
     mount({ lotElsewhere: true });
     await screen.findByLabelText(SCAN);
@@ -414,7 +398,6 @@ describe('위치 이동 화면', () => {
     expect(screen.getByRole('button', { name: '위치 이동 (1건)' })).toBeEnabled();
   });
 
-  /* 하위 위치를 둔 위치에는 재고가 들어가지 않는다 — 서버가 되돌리기 전에 화면이 받지 않는다. */
   it('자재를 둘 수 없는 위치 라벨은 도착 위치로 받지 않는다', async () => {
     mount({ upperPlace: true });
     await screen.findByLabelText(SCAN);

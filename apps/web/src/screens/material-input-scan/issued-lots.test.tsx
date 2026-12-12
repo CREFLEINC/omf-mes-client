@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { IssuedLotsBlock, isAdminHandled, pendingIssuedLots } from './issued-lots';
 import type { IssuedLotRow } from './queries';
 
-/** 값 없는 칸은 키를 뺀다(서버 관례). */
 const withoutIssuedAt = (value: IssuedLotRow): IssuedLotRow => {
   const copy = { ...value };
   delete copy.lastIssuedAt;

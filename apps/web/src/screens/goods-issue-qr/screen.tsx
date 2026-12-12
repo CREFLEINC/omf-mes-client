@@ -67,12 +67,10 @@ import './uniform.css';
 
 const t = messages.goodsIssueQr;
 
-/** 표 정렬(분할 시각). 보기마다 처음 차례는 서버가 주던 차례와 같다 — 발행 대기는 오래된 순, 재발행은 최신 순. */
 type Order = 'newest' | 'oldest';
 
 const DEFAULT_ORDER: Record<LabelState, Order> = { UNPRINTED: 'oldest', PRINTED: 'newest' };
 
-/** 분할 시각(공장 시각) `MM-DD HH:mm`. */
 const shortAt = (value: string): string => (formatPlantDateTime(value) ?? value).slice(5);
 
 const destinationOf = (lot: SplitMaterialLot): string =>
@@ -85,7 +83,6 @@ interface ResultView {
   text: string;
 }
 
-/** 찍은 뒤 한 줄 — 몇 장 나왔고 무엇이 남았는가. */
 const toResultView = (results: readonly SplitPrintResult[], isReprint: boolean): ResultView => {
   const count = (outcome: SplitPrintResult['outcome']) =>
     results.filter((each) => each.outcome === outcome).length;
@@ -115,21 +112,6 @@ const toResultView = (results: readonly SplitPrintResult[], isReprint: boolean):
   };
 };
 
-/**
- * `P-01-02` 분할 LOT 라벨 (POP) — 008 부분 출고 LOT 분할 · omf-all-around#289 · #295 시안.
- *
- * ```
- * ┌ 위 구획: LOT 번호 · 출고번호 · 품목코드 스캔 [직접 입력]   (재발행: 출고일 오늘 | 최근 7일 | 최근 30일) ┐
- * ├ 아래 구획: [발행 대기 N | 재발행]                         [?] [전체 선택 (N건)] [선택 해제]       ┤
- * │ 표: 선택 · 분할 LOT 번호/기존 LOT · 품목 · 수량 · 출고번호/도착 · 분할 시각 · 라벨                    │
- * │ [최신순 | 오래된순]                                                          총 N건 ‹ 1 / 2 ›      │
- * │ 재인쇄 사유 *(인쇄 실패를 골랐거나 재발행일 때)                                                     │
- * ├ 작업 줄: [라벨 N장 발행] / [N장 재인쇄] ───────────────────────────────────────────────────────────┤
- * ```
- *
- * ⭐ 출고 QR(라인·파렛트) 발행은 없다(FR-010 · D-6). 분할 LOT 은 자재 관리 LOT 라벨과 같은 양식으로 찍는다(FR-007).
- * ⭐ 발행 대기는 기간과 상관없이 모두 보인다(FR-008 · SC-004). 인쇄 실패는 발행 대기로 남는다.
- */
 export const GoodsIssueQrScreen = () => {
   const { workerNo, plantId = null } = usePopIdentity();
   const printing = useSplitLabelPrint(workerNo);
@@ -137,16 +119,13 @@ export const GoodsIssueQrScreen = () => {
   const [tab, setTab] = useState<LabelState>('UNPRINTED');
   const [period, setPeriod] = useState<PrintedPeriod>('week');
   const [order, setOrder] = useState<Order>(DEFAULT_ORDER.UNPRINTED);
-  /* 재발행 탭은 사용자가 정렬을 고르기 전까지 서버가 준 차례 그대로 보인다. */
   const [isOrderPicked, setOrderPicked] = useState(false);
-  /* 첫 발행이 다 찍혔다 — 「재발행」으로 옮겨 볼 길을 구획 안에 남긴다(전의 [찍음 보기]). */
   const [printedNote, setPrintedNote] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [scanError, setScanError] = useState<string | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [reasonCode, setReasonCode] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ index: number } | null>(null);
-  /* 재인쇄 사유 창 — [라벨 N장 발행]·[재인쇄]를 누르면 사유가 필요할 때 먼저 뜬다(사용자 지시 2026-11-19). */
   const [isReasonOpen, setReasonOpen] = useState(false);
 
   const unprinted = useSplitMaterialLots(plantId, 'UNPRINTED', period);
@@ -172,14 +151,12 @@ export const GoodsIssueQrScreen = () => {
 
   const unprintedCount = unprinted.data?.unprintedCount ?? null;
 
-  /* 표에 보이는 차례 — 분할 시각으로 줄 세운다. 찍는 차례(`printList`)와는 따로다. */
   const keepsServerOrder = tab === 'PRINTED' && !isOrderPicked;
   const sorted = useMemo(
     () =>
       keepsServerOrder
         ? (current.data?.items ?? [])
         : [...(current.data?.items ?? [])].sort((left, right) =>
-            /* 같은 출고로 함께 생긴 분할 · 남은 원래 줄은 어느 정렬에서도 붙어 있고 분할이 먼저다(#407). */
             order === 'oldest'
               ? comparePrintOrder(left, right)
               : right.splitAt.localeCompare(left.splitAt) || comparePrintOrder(left, right),
@@ -199,7 +176,6 @@ export const GoodsIssueQrScreen = () => {
   });
   const chosenNeedingReason = chosen.filter(needsReissueReason);
   const needsReason = chosenNeedingReason.length > 0;
-  /* 재발행 탭은 늘 사유가 있어야 한다. 발행 대기 탭은 인쇄가 실패한 LOT 을 골랐을 때만. */
   const asksReason = needsReason || (tab === 'PRINTED' && chosen.length > 0);
   const reasons = useReissueReasons(asksReason);
   const reasonName =
@@ -207,7 +183,6 @@ export const GoodsIssueQrScreen = () => {
       ? null
       : (reasons.data?.find((reason) => reason.code === reasonCode)?.name ?? reasonCode);
   const isBusy = printing.isRunning;
-  /* 사유는 단추를 누른 뒤 뜨는 사유 창이 받는다 — 단추는 고른 것이 있으면 켜진다. */
   const canPrint = chosen.length > 0 && workerNo !== null && !isBusy;
   const allOn = rows.length > 0 && rows.every((lot) => selected.has(lot.lotId));
 
@@ -227,10 +202,6 @@ export const GoodsIssueQrScreen = () => {
     if (!keepQuery) setQuery('');
   };
 
-  /*
-   * 발행 대기에서 하나를 고르면 같은 출고로 함께 생긴 묶음(소포장 분할 LOT 들 · 남은 원래 LOT)도 함께 고른다 — 이어
-   * 찍게. 끄는 것은 그 줄만이라 일부만 찍을 수도 있다.
-   */
   const toggle = (lotId: number): void => {
     const lot = lotById.get(lotId);
     const pair =
@@ -253,7 +224,6 @@ export const GoodsIssueQrScreen = () => {
     if (!on) setReasonCode(null);
   };
 
-  /* 스캐너가 번호를 치고 Enter — 그 번호의 분할 LOT 하나면 고르고 칸을 비운다(다음 봉지를 바로 읽게). */
   const submitScan = (value: string): void => {
     const code = value.trim();
     const matching = sorted.filter((lot) => matchesSplitLot(lot, code));
@@ -268,7 +238,6 @@ export const GoodsIssueQrScreen = () => {
       return;
     }
 
-    /* 어느 보기에도 없다(다른 보기 목록을 받은 뒤에만 그렇게 말한다) — 칸을 비우고 칸 아래에 알린다. */
     const isNowhere =
       matching.length === 0 &&
       other.data !== undefined &&
@@ -280,7 +249,6 @@ export const GoodsIssueQrScreen = () => {
     }
   };
 
-  /* 찍는 차례는 오래된 순 — 봉지를 쌓아 둔 차례와 같다. */
   const printList = [...chosen].sort(comparePrintOrder);
 
   const startPrint = async (): Promise<void> => {
@@ -327,7 +295,6 @@ export const GoodsIssueQrScreen = () => {
         icon="print"
         disabled={!canPrint}
         onClick={() => {
-          /* 사유가 필요하면 사유 창 → 미리 보기 → 인쇄. 아니면 사유 없이(null) 바로 미리 보기. */
           setReasonCode(null);
           if (asksReason) setReasonOpen(true);
           else setPreview({ index: 0 });
@@ -378,10 +345,6 @@ export const GoodsIssueQrScreen = () => {
   return (
     <main className="pop-ui giq-screen" aria-label={t.title}>
       <h1 className="giq-title">{t.title}</h1>
-      {/*
-       * 프린터는 공통 메뉴 맨 위 줄 프린터 자리에 서고, 누르면 고른다. 사번·단말도 맨 위 줄이 보인다
-       * (사용자 지시 2026-11-17 · #291).
-       */}
       <PopTopPrinter>
         <PrinterChip
           printers={printers.data}
@@ -506,7 +469,6 @@ export const GoodsIssueQrScreen = () => {
                       selectAll(true);
                     }}
                   >
-                    {/* 해제는 옆 [선택 해제]가 한다 — 이 단추는 이름을 바꾸지 않는다(자재 관리 LOT 라벨과 같다). */}
                     {t.bar.selectAll(rows.length)}
                   </PuButton>
                 )}
@@ -522,7 +484,6 @@ export const GoodsIssueQrScreen = () => {
               </>
             }
           >
-            {/* 인쇄 실패·가장 오래된 것 요약 줄은 두지 않는다(사용자 지시 2026-11-19). */}
             {printedNote === null ? null : (
               <PuNote
                 tone="ok"
@@ -548,7 +509,6 @@ export const GoodsIssueQrScreen = () => {
             )}
             {list}
             <div className="giq-foot">
-              {/* 정렬은 [최신순·오래된순] 단추로(사용자 지시 2026-11-19) — 머리글 누르기는 두지 않는다. */}
               <PuSeg
                 label={t.order.label}
                 value={order}
@@ -610,10 +570,6 @@ export const GoodsIssueQrScreen = () => {
   );
 };
 
-/**
- * LOT 번호 — **`|` 칸 경계에서만 줄을 바꾼다.** 칸(`0001-S1` 등)은 한 덩어리로 둔다 — 칸 가운데서 끊기면 끝 마디
- * (`-S1`)를 원래 LOT 과 대조할 수 없다. `-` 도 줄바꿈 자리라 칸마다 `nowrap` 으로 묶고 `|` 뒤에만 기회를 준다.
- */
 const LotNoText = ({ lotNo, className }: { lotNo: string; className?: string }) => {
   const parts = lotNo.split('|');
 
@@ -663,7 +619,6 @@ const SplitTable = ({
   isLocked: boolean;
   onToggle: (lotId: number) => void;
   fitRef: RefObject<HTMLDivElement | null>;
-  /** 묶음 열쇠 → 소포장 안내. 목록 전체로 센 값이다 — 이 쪽에서 처음 보이는 묶음 줄에 단다. */
   packageNotes: ReadonlyMap<string, string>;
 }) => {
   const noted = new Set<string>();
@@ -675,7 +630,6 @@ const SplitTable = ({
           <thead>
             <tr>
               <th className="fit mid">{t.table.select}</th>
-              {/* 칸마다 값 하나(사용자 지시 2026-11-19) — 분할 LOT·기존 LOT, 출고번호·도착을 나눈다. */}
               <th className="fit">{t.table.lotNo}</th>
               <th className="fit">{t.table.parentLot}</th>
               <th>{t.table.item}</th>
@@ -821,10 +775,6 @@ const EmptyList = ({
   );
 };
 
-/**
- * 재인쇄 사유 창(사용자 지시 2026-11-19) — 머리 X 없이 사유 타일 + [취소] · [N장 발행]. 사유를 골라야 켜진다.
- * 고른 사유는 미리 보기 → 인쇄로 그대로 이어진다(보내는 값은 전과 같다).
- */
 const ReasonDialog = ({
   reasons,
   count,
@@ -835,7 +785,6 @@ const ReasonDialog = ({
 }: {
   reasons: ReturnType<typeof useReissueReasons>;
   count: number;
-  /** 발행 대기 탭에서 인쇄가 실패한 LOT 수 — 재발행 탭이면 null. */
   needCount: number | null;
   isReprint: boolean;
   onCancel: () => void;
@@ -902,7 +851,6 @@ const PreviewDialog = ({
   onPrint: () => void;
 }) => {
   const lot = lots[Math.min(index, lots.length - 1)];
-  /* 판은 프린터에 걸린 라벨지가 정한다 — 인쇄(`printMaterialLotLabel`)와 같은 프린터의 라벨지를 읽는다. */
   const paper = useLabelPaper(terminalPrinterName());
 
   if (lot === undefined) return null;
@@ -911,13 +859,11 @@ const PreviewDialog = ({
 
   return (
     <PuDialog
-      /* POP 팝업은 바깥을 눌러 닫히지 않는다(#1005) — 공통 창도 같다. */
       title={isReprint ? t.preview.reprintTitle : t.preview.title}
       wide
       onClose={onCancel}
       footer={
         <>
-          {/* 자재 관리 LOT 라벨 미리보기와 같은 모양(사용자 지시 2026-11-19): [닫기] · [N장 인쇄]. */}
           <PuButton onClick={onCancel}>{t.preview.close}</PuButton>
           <PuButton variant="primary" icon="print" onClick={onPrint}>
             {isReprint ? t.preview.reprint(lots.length) : t.preview.print(lots.length)}
@@ -926,7 +872,6 @@ const PreviewDialog = ({
       }
     >
       <div className="giq-preview">
-        {/* 종이와 같은 자리 · 같은 값(`materialLotLabelFieldsOf` · `layoutMaterialSheet`) — 회차는 다음 회차. */}
         <figure className="giq-label">
           <b>{isRemainingParent(lot) ? t.preview.kindRemaining : t.preview.kind}</b>
           <LabelPreview

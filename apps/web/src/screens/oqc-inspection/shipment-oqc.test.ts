@@ -12,9 +12,6 @@ import {
 } from './shipment-oqc';
 import { shipmentOqcRequest, shipmentLot, shipmentResult } from './shipment-oqc-fixtures';
 
-/**
- * 출하 OQC 새 흐름(피처 010 · W-04-03 · P-04-06) — 화면이 미리 셈하는 몫. 정본은 서버다.
- */
 describe('출하 OQC 새 흐름 판별', () => {
   it('Q4 대상이 출하 지시서이고 LOT 이 없는 의뢰만 새 흐름이다', () => {
     expect(isShipmentOqc({ targetTypeCode: 'SHIPMENT_REQUEST', lotId: undefined })).toBe(true);

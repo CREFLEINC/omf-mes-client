@@ -31,7 +31,6 @@ import {
 const t = messages.popChrome.labelMedia;
 const settingsText = messages.popChrome.settingsScreen;
 
-/** 칸 차례 — 키패드가 이 차례로 이름을 말한다. */
 const FIELDS: readonly LabelMediaField[] = [
   'widthMm',
   'heightMm',
@@ -42,7 +41,6 @@ const FIELDS: readonly LabelMediaField[] = [
   'density',
 ];
 
-/** 속도 · 농도는 정수만. 나머지는 mm 소수 한 자리. */
 const isWhole = (field: LabelMediaField): boolean => field === 'speed' || field === 'density';
 
 const fieldLabel = (field: LabelMediaField): string =>
@@ -57,15 +55,12 @@ const fieldLabel = (field: LabelMediaField): string =>
   })[field];
 
 interface Draft {
-  /** 크기를 직접 정하는가(아니면 프린터 설정을 따른다). */
   manual: boolean;
-  /** 크기를 칸에 직접 넣는가. 아니면 규격(`LABEL_SIZE_PRESETS`) 하나를 고른 것이다. */
   custom: boolean;
   kind: LabelMediaKind;
   values: Record<LabelMediaField, string>;
 }
 
-/** 규격 타일 값 — 「가로x세로」. 규격이 아니면 `null`. */
 const presetKeyOf = (size: { widthMm: number; heightMm: number }): string | null =>
   LABEL_SIZE_PRESETS.some(
     (preset) => preset.widthMm === size.widthMm && preset.heightMm === size.heightMm,
@@ -73,15 +68,8 @@ const presetKeyOf = (size: { widthMm: number; heightMm: number }): string | null
     ? `${String(size.widthMm)}x${String(size.heightMm)}`
     : null;
 
-/** 크기 칸 — 직접 정할 때만 쓴다. */
 const SIZE_FIELDS: readonly LabelMediaField[] = ['widthMm', 'heightMm', 'linerWidthMm'];
 
-/**
- * 창을 열 때의 값 — 저장한 값이 있으면 그것, 없으면 지금 쓰는 값으로 칸을 채운다.
- *
- * ⭐ 이형지 폭은 처음 직접 정할 때 **프린터 설정의 가로**로 채운다 — 드라이버 크기가 이형지 폭이었다
- *    (82.6 × 39.9 · 라벨 80 × 40, 2026-11-24). 라벨 크기만 고쳐 넣어도 찍히는 자리가 그대로다.
- */
 const draftOf = (state: LabelMediaState): Draft => {
   const source = state.saved ?? null;
   const size = source?.size ?? { widthMm: state.media.widthMm, heightMm: state.media.heightMm };
@@ -105,7 +93,6 @@ const draftOf = (state: LabelMediaState): Draft => {
   };
 };
 
-/** 칸 값을 설정으로. 범위를 벗어난 칸이 있으면 그 칸을 돌려준다 — 저장하지 않는다. */
 const settingsOf = (
   draft: Draft,
 ): { settings: LabelSettings; invalid: null } | { settings: null; invalid: LabelMediaField } => {
@@ -115,7 +102,6 @@ const settingsOf = (
 
   for (const field of used) {
     const raw = draft.values[field].trim();
-    /* 이형지 폭은 비워도 된다 — 라벨 가로와 같다. */
     if (field === 'linerWidthMm' && raw === '') continue;
     const value = raw === '' ? Number.NaN : Number(raw);
 
@@ -149,16 +135,6 @@ const sameSettings = (left: LabelSettings | null, right: LabelSettings | null): 
 const reasonOf = (cause: unknown): string =>
   cause instanceof Error ? cause.message : String(cause);
 
-/**
- * **라벨지 설정**(설정 › 프린터 오른쪽 · 사용자 지시 2026-12-04 — 톱니 메뉴의 창을 옮겼다).
- *
- * ⭐ 크기가 다른 라벨지로 갈아 끼웠을 때 앱을 끄지 않고 맞춘다 — [저장]하면 셸이 단말에 남기고 다음 인쇄부터
- *    바로 따른다. 숨은 단축키(Ctrl+Alt+G 보정 · Ctrl+Alt+P 견본)를 이 판의 단추로 옮겼다.
- * ⛔ **서버를 부르지 않는다** — 셸 통로(`labelMedia`)와 셸 인쇄 통로만 쓴다. 서버가 죽어 있어도 맞출 수 있다.
- * ⚠ [보정] · [견본 인쇄]는 **저장한 값**으로 찍는다 — 바꾼 채 저장하지 않았으면 꺼 두고 「저장한 뒤」를 알린다.
- *   찍어 본 값과 실제 발행 값이 갈리지 않게 하려는 것이다.
- * ⚠ 프린터를 바꾸면 부르는 쪽이 `key` 로 판을 새로 세운다 — 프린터마다 읽는 값이 다르다.
- */
 export const PopLabelMediaPanel = ({ printerName }: { printerName: string | undefined }) => {
   const [shell] = useState(labelMediaShell);
   const [state, setState] = useState<LabelMediaState | null>(null);
@@ -194,7 +170,6 @@ export const PopLabelMediaPanel = ({ printerName }: { printerName: string | unde
   const parsed = draft === null ? null : settingsOf(draft);
   const invalidField = parsed === null ? null : parsed.invalid;
   const draftSettings = parsed === null ? null : parsed.settings;
-  /* 저장한 값이 없으면 「지금 쓰는 값으로 채운 칸」과 견준다 — 칸을 그대로 두었으면 바꾼 것이 없다. */
   const isDirty =
     state !== null &&
     draft !== null &&
@@ -292,10 +267,6 @@ export const PopLabelMediaPanel = ({ printerName }: { printerName: string | unde
           <PuNote live>{t.loading}</PuNote>
         ) : (
           <div className="pop-label-media">
-            {/*
-             * 위: 지금 쓰는 값(창 폭 전체) / 왼쪽: 용지 크기 / 오른쪽: 장 구분 · 인쇄 설정 · 시험 인쇄 — 키패드 판 위
-             * 높이에 스크롤 없이 든다.
-             */}
             <div className="pop-label-media__current">
               <PuKv
                 cols2
@@ -317,7 +288,6 @@ export const PopLabelMediaPanel = ({ printerName }: { printerName: string | unde
                         <span className="pop-label-media__source">
                           {t.source[state.sizeSource]}
                         </span>
-                        {/* 띄어 둔다 — 붙이면 화면 읽기가 「정함이형지」로 읽는다(omf-all-around#436). */}
                         {state.media.linerWidthMm !== null && ' '}
                         {state.media.linerWidthMm !== null && (
                           <span className="pop-label-media__source">
@@ -355,10 +325,6 @@ export const PopLabelMediaPanel = ({ printerName }: { printerName: string | unde
             </div>
 
             <div className="pop-label-media__form">
-              {/*
-               * 라벨지 규격 — 100 × 100 · 100 × 50 · 50 × 30 을 바로 고른다(사용자 지시 2026-12-04). 프린터 설정을
-               * 따르거나 규격 밖 크기를 직접 넣는 길도 남긴다.
-               */}
               <PuField label={t.size}>
                 <PuTiles
                   label={t.sizeMode}
@@ -397,7 +363,6 @@ export const PopLabelMediaPanel = ({ printerName }: { printerName: string | unde
                       return;
                     }
                     const [width = '', height = ''] = mode.split('x');
-                    /* 이형지가 새 라벨보다 좁으면 비운다 — 라벨 가로와 같게 본다. */
                     const liner = draft.values.linerWidthMm;
                     setDraft({
                       ...draft,
@@ -515,7 +480,6 @@ export const PopLabelMediaPanel = ({ printerName }: { printerName: string | unde
           </PuActionBar>
         )}
       </PuSection>
-      {/* 숫자 키패드는 맨 오른쪽 340(POP 통일 규칙 8). */}
       <PuSection title={settingsText.keypad}>
         <PuKeypad
           targetLabel={target === null ? null : fieldLabel(target)}

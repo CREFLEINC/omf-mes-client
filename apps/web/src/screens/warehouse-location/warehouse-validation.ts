@@ -4,10 +4,6 @@ import type { WarehouseFormValues } from './types';
 
 const t = messages.warehouseLocation.validation;
 
-/**
- * 창고 폼이 소유한 입력칸 이름. 서버가 준 필드 오류를 인라인으로 낼지
- * 배너로 올릴지 가르는 기준이며, 목록에 없는 필드명은 삼키지 않고 배너로 간다.
- */
 export const WAREHOUSE_FORM_FIELDS: readonly string[] = [
   'businessUnitId',
   'warehouseCode',
@@ -18,12 +14,6 @@ export const WAREHOUSE_FORM_FIELDS: readonly string[] = [
   'replenishSourceWarehouseId',
 ];
 
-/**
- * 보내기 전에 화면에서 잡을 수 있는 것만 잡는다.
- *
- * 코드 값의 유효성과 코드 중복은 검사하지 않는다 —
- * 계약이 유효성 판정을 서버 몫으로 두었고, 화면이 흉내 내면 서버와 다른 답을 낼 수 있다.
- */
 export const validateWarehouse = (values: WarehouseFormValues): Record<string, string> => {
   const errors: Record<string, string> = {};
 

@@ -1,10 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-CO-05 통합 대시보드. 숫자를 모아 보이기만 하는 화면이라, 문구도 「여기서 고친다」가 아니라
- * 「어디로 가면 되는가」를 말한다 - 그 성질을 옮긴 말에서도 지킨다.
- */
 export const dashboard: Translated<typeof ko.dashboard> = {
   title: 'Bảng điều khiển',
   breadcrumbRoot: 'Chung',
@@ -52,7 +48,6 @@ export const dashboard: Translated<typeof ko.dashboard> = {
     target: 'Mục tiêu',
     unitSuffix: (unit: string): string => `Đơn vị ${unit}`,
     empty: 'Kỳ này không có sản lượng để vẽ.',
-    /** 생산 실적 기록이 없는 날(그래프 띠 · 툴팁). */
     noRecord: 'Không có sản lượng',
     absent: 'Phản hồi này không kèm diễn biến sản lượng.',
     detail: 'Chi tiết',
@@ -222,7 +217,6 @@ export const dashboard: Translated<typeof ko.dashboard> = {
     availabilityCalendarMissingTip:
       'Trong khoảng thời gian tra cứu có ngày chưa đăng ký lịch làm việc nên không tính được tỷ lệ vận hành.',
     productionQty: 'Sản lượng',
-    /** 검사 합격률(`Tỷ lệ đạt`)과 가르려고 「hàng đạt」(양품 — 같은 파일 `Hàng đạt`). */
     yieldRate: 'Tỷ lệ hàng đạt',
     alertUnit: 'mục',
     defectLine: (qty: string): string => `Lỗi ${qty} EA`,
@@ -246,11 +240,9 @@ export const dashboard: Translated<typeof ko.dashboard> = {
     none: '—',
     noRecords: 'Chưa có ghi nhận để tổng hợp.',
     infoLabel: (name: string): string => `Giải thích ${name}`,
-    /** 일별 그래프에서 검사가 없는 날 표시(IQC 탭). */
     noInspectionDay: 'Không kiểm tra',
     noRates: 'Trong khoảng này không có ngày nào tính được tỷ lệ đạt.',
     dateColumn: 'Ngày',
-    /** 툴팁 — 그날 그 유형의 검사 실적이 없음(0% 가 아님 · 사용자 지시 2026-10-19). */
     tipNone: 'Không có kết quả kiểm tra',
     tipRate: (value: string): string => `${value}%`,
     itemColumn: 'Hạng mục',
@@ -295,7 +287,6 @@ export const dashboard: Translated<typeof ko.dashboard> = {
     countOf: (count: string): string => `${count} yêu cầu`,
     dailyTitleAll: 'Tỷ lệ đạt theo ngày IQC · PQC · OQC',
     dailyTitleOf: (kind: string): string => `Tỷ lệ đạt theo ngày ${kind}`,
-    /** ⭐ 「검사가 없는 날은 선을 끊음」 안내 제거(사용자 지시 2026-10-19) — 그날은 툴팁이 「검사 실적 없음」. */
     dailySub: '% · Theo đánh giá cuối · Không tính tạm giữ kiểm tra',
     dailyRecent: '9 ngày gần nhất',
     qtyShareSub: 'EA · Tỷ trọng',
@@ -305,7 +296,6 @@ export const dashboard: Translated<typeof ko.dashboard> = {
     defectTypesSub: 'Số lượng và tỷ lệ lỗi',
     defectTypesTotal: 'Tổng lỗi',
     otherTypes: (count: string): string => `Khác (${count} loại)`,
-    /** 목록 밖 나머지를 합친 조각(PQC 품목별 · 사용자 지시 2026-10-19). */
     otherRest: 'Khác',
     shareColumn: 'Tỷ lệ',
     phenomenaOf: (kind: string): string => `Cơ cấu hiện tượng lỗi ${kind}`,
@@ -340,7 +330,6 @@ export const dashboard: Translated<typeof ko.dashboard> = {
     },
     none: '—',
     currentTitle: 'Tình trạng chính',
-    /** 「현재 현황」 LOT 수 옆 기록 건수(LOT 번호 없는 기록 포함 · 사용자 결정 2026-10-19). */
     recordsSuffix: (count: string): string => `· ${count} bản ghi`,
     heldLots: 'LOT tạm giữ kiểm tra',
     heldLotsNote: 'Theo đánh giá trong tháng',
@@ -359,8 +348,6 @@ export const dashboard: Translated<typeof ko.dashboard> = {
     equipmentDefectRates: 'Tỷ lệ lỗi theo thiết bị TOP 8',
     equipmentDefectRatesSub: 'Theo sản lượng',
     ngShort: (qty: string): string => `NG ${qty}`,
-    /* PQC · OQC 탭 추가 항목(사용자 지시 2026-10-19). */
-    /* PQC 탭 문구(사용자 지시 2026-10-19). */
     pqcHeld: 'Tạm giữ kiểm tra',
     pqcPending: 'Chờ kiểm tra',
     pqcPhenomenaSub: 'Theo ghi nhận lỗi',

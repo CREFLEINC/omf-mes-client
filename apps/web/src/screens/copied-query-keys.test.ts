@@ -14,11 +14,6 @@ import { STOCK_CODE_NAMES_KEY } from './stock-status/code-names';
 import { lookupKeys } from './warehouse-layout/lookups';
 import { layoutKeys } from './warehouse-layout/queries';
 
-/*
- * 화면끼리 키 모듈을 가져오지 않아, 저장 뒤 다른 화면 캐시를 무효화하는 곳은 키를 글자로 베껴 둔다(omf-all-around#388).
- * 베낀 쪽은 각 화면 시험이 「이 글자를 무효화한다」를 단언하고, 여기서는 소유 화면의 실제 키가 그 글자로
- * 시작하는지 단언한다 — 소유 쪽 키가 바뀌면 여기서 깨져 베낀 곳을 함께 고치게 된다.
- */
 const startsWith = (key: readonly unknown[], prefix: readonly unknown[]) =>
   expect(key.slice(0, prefix.length)).toEqual(prefix);
 

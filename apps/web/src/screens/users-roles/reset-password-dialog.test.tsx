@@ -13,7 +13,6 @@ afterEach(() => {
   }
 });
 
-// 합성 값이다 — 실제 계정에 쓰이는 값이 아니다.
 const issued = { loginId: 'SYN-LOGIN-01', temporaryPassword: 'SynTmp9x2k' };
 
 describe('ResetPasswordDialog', () => {
@@ -35,7 +34,6 @@ describe('ResetPasswordDialog', () => {
     expect(
       screen.getByRole('button', { name: '임시 비밀번호는 발급 후 한 번만 확인할 수 있습니다.' }),
     ).toBeInTheDocument();
-    // 사용자 지시(2026-09-18) — 오른쪽 위 X 없이 「취소」로 닫는다.
     expect(screen.queryByRole('button', { name: '닫기' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '비밀번호 초기화' }));
@@ -46,10 +44,6 @@ describe('ResetPasswordDialog', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
-  /*
-   * 창이 열릴 때 첫 초점은 「취소」다 — 질문 끝 ⓘ 가 초점을 받으면 안내 풍선이 질문을 덮는다
-   * (omf-all-around#462). 브라우저는 창을 열 때 `autofocus` 속성을 찾는다.
-   */
   it('창이 열리면 「취소」가 첫 초점 자리이고 ⓘ 는 아니다', () => {
     render(
       <ResetPasswordDialog
@@ -83,7 +77,6 @@ describe('TemporaryPasswordDialog', () => {
     expect(screen.queryByText('임시 비밀번호')).toBeNull();
   });
 
-  /** 관리자가 읽어 전달해야 하는 값이라 화면에 적는다 — 누구의 값인지도 함께. */
   it('받은 임시 비밀번호와 그 로그인 ID를 보여 준다', () => {
     render(<TemporaryPasswordDialog issued={issued} onClose={vi.fn()} />);
 
@@ -96,7 +89,6 @@ describe('TemporaryPasswordDialog', () => {
     ).toBeInTheDocument();
   });
 
-  /** omf-all-around#456 — 다음 로그인 때 무엇이 나오는지. 화면을 「막는다」고는 말하지 않는다(막지 않는다). */
   it('이 비밀번호로 로그인하면 비밀번호 변경 화면이 먼저 나온다고 안내한다', () => {
     render(<TemporaryPasswordDialog issued={issued} onClose={vi.fn()} />);
 
@@ -106,7 +98,6 @@ describe('TemporaryPasswordDialog', () => {
     expect(screen.queryByText(/사용할 수 없|쓸 수 없/)).not.toBeInTheDocument();
   });
 
-  /** 사용자 지시(2026-09-18) — 라벨과 값을 한 줄씩 짝지어 보인다. */
   it('라벨과 값이 한 줄씩 짝을 이룬다', () => {
     render(<TemporaryPasswordDialog issued={issued} onClose={vi.fn()} />);
 
@@ -146,7 +137,6 @@ describe('TemporaryPasswordDialog', () => {
     const onClose = vi.fn();
     render(<TemporaryPasswordDialog issued={issued} onClose={onClose} />);
 
-    // 사용자 지시(2026-09-18) — 오른쪽 위 X 가 없어 「닫기」는 바닥 버튼 하나뿐이다.
     expect(screen.getAllByRole('button', { name: '닫기' })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: '닫기' }));
 

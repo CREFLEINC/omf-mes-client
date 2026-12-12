@@ -5,10 +5,6 @@ import { jsonResponse, renderHookWithProviders } from '../../test/api-harness';
 import { FAILED_ISSUE, PRINTED_ISSUE, splitLot } from './split-fixtures';
 import { useSplitLabelPrint, type SplitPrintResult } from './split-print';
 
-/*
- * 008 P-01-02 분할 LOT 라벨 찍기(omf-all-around#289) — 발행 본문 · 라벨 값 · 실패 처리. 합성값만 쓴다.
- */
-
 afterEach(() => {
   delete window.pop;
 });

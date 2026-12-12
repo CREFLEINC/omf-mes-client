@@ -70,7 +70,6 @@ describe('BoardFrame', () => {
     const user = userEvent.setup();
     renderFrame();
     const split = screen.getByRole('region', { name: '합성 목록' }).parentElement;
-    /* 같은 이름의 단추가 제목 줄 · 접힌 탭에도 있다 — 막대 위 작은 원 단추를 콕 집는다. */
     const circle = (): HTMLElement => {
       const button = split?.querySelector<HTMLElement>('.po-board-gutter > .po-board-collapse');
       if (button == null) throw new Error('막대 위 접기 단추가 없다');

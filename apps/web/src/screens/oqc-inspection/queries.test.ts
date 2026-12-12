@@ -26,19 +26,7 @@ const VARIABLES: SaveResultVariables = {
   previousResultId: null,
 };
 
-/**
- * ⭐ **집중 지점 V3 — 고른 판정이 몸통에 실린다.**
- *
- * 「고르지 않으면 키 자체가 없다」는 화면으로 잴 수 없다(고르지 않으면 저장 자체가 막힌다) —
- * 그래서 몸통 만드는 자리를 직접 부른다.
- */
 describe('toResultCreateBody', () => {
-  /*
-   * ⛔ **한국어 「확정」이 아니다.** 2026-09-02 계약 개정이 이 자리의 한국어 enum 을 걷어 냈고,
-   *    서버는 코드 그룹 `INSPECTION_RESULT_STATUS`(`DRAFT`·`CONFIRMED`)로 검증한다. 옛 값을
-   *    보내면 **400 INVALID 로 저장 자체가 막힌다**(SHIP-FINAL-01 D1 실측 2026-09-17).
-   * ⛔ 문자열을 이 자리에 다시 적지 않는다 — 상수를 부르면 상수를 고쳐도 시험이 안 문다.
-   */
   it('상태를 고르지 않으면 확정, 임시 저장이면 DRAFT 로 보낸다(#284)', () => {
     expect(toResultCreateBody(VARIABLES).statusCode).toBe('CONFIRMED');
     expect(toResultCreateBody({ ...VARIABLES, statusCode: 'DRAFT' }).statusCode).toBe('DRAFT');
@@ -120,7 +108,6 @@ describe('useInspectionQueue', () => {
   });
 });
 
-/** 저장 요청 하나를 받는 스텁. 응답을 바깥에서 정한다. */
 const saveStub = (respond: (request: Request) => Response, sink: Request[]) =>
   createStubFetch([
     {
@@ -153,19 +140,11 @@ describe('useSaveInspectionResult — 확정 배선(V1)', () => {
 
     expect(new URL(request?.url ?? '').pathname).toBe('/quality/inspection-results');
     expect(request?.headers.get('Idempotency-Key')).toBeTruthy();
-    /* ⛔ 빈 If-Match 는 계약 위반이라 서버가 400 으로 되돌린다 — 헤더 자체를 만들지 않는다. */
     expect(request?.headers.has('If-Match')).toBe(false);
     await expect(request?.clone().json()).resolves.toMatchObject({ statusCode: 'CONFIRMED' });
   });
 });
 
-/**
- * ⭐ **집중 지점 V5 — 409 두 갈래를 화면 안에서 되말한다.**
- *
- * `DUPLICATE_KEY`·`INVALID_STATE` 는 `conflictCause` 를 싣지 않아 공유 정규화기가
- * `kind:'http'` 로 떨어뜨리고 서버 원문만 남는다. `VERSION_CONFLICT` 는 되말하지 **않는다** —
- * 공유 배너의 원인별 문구가 이미 정확하다.
- */
 describe('useSaveInspectionResult — 409 되말하기(V5)', () => {
   const writeAndWait = async (body: unknown) => {
     const sent: Request[] = [];
@@ -219,10 +198,6 @@ describe('useSaveInspectionResult — 409 되말하기(V5)', () => {
   });
 });
 
-/**
- * 작성중 회차 이어 쓰기(omf-all-around#284) — 고침은 `PUT`(If-Match = 회차 판 번호), 확정이면 이어서 `:confirm`
- * (If-Match = 고친 뒤 판 번호). 임시 저장이면 `:confirm` 을 부르지 않는다.
- */
 describe('useSaveInspectionResult — 작성중 회차(#284)', () => {
   const draftStub = (sink: Request[]) =>
     createStubFetch([

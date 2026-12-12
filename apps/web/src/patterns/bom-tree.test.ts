@@ -7,7 +7,6 @@ import { MAX_DEPTH, pickBom, walkBomTree, type BomTreeLookup } from './bom-tree'
 type Bom = components['schemas']['Bom'];
 type ErpBomComponent = components['schemas']['BomComponent'];
 
-/** 지어낸 합성값만 쓴다. */
 const bom = (bomId: number, parentItemId: number, isDefault = true): Bom => ({
   bomId,
   parentItemId,
@@ -41,15 +40,6 @@ const part = (
   erpChildItemSeq: null,
 });
 
-/**
- * 합성 트리 — 1(뿌리, BOM 10) → [2(BOM 20) → [4, 5], 3]. 품목 4·5·3 은 하위 BOM 이 없다.
- *
- *   1
- *   ├ 2
- *   │ ├ 4
- *   │ └ 5
- *   └ 3
- */
 const BOMS: Record<number, Bom[]> = { 2: [bom(20, 2)], 3: [], 4: [], 5: [] };
 const COMPONENTS: Record<number, ErpBomComponent[]> = {
   10: [part(103, 3, 2), part(102, 2, 1)],
@@ -128,7 +118,6 @@ describe('walkBomTree', () => {
   });
 
   it(`${String(MAX_DEPTH)}단계보다 깊이 내려가지 않는다`, () => {
-    /* 품목 n 의 BOM 이 품목 n+1 하나를 갖는 끝없는 사슬. */
     const chain: BomTreeLookup = {
       boms: (itemId) => [bom(itemId * 10, itemId)],
       components: (bomId) => [part(bomId + 1, bomId / 10 + 1, 1)],
@@ -137,7 +126,6 @@ describe('walkBomTree', () => {
     const { rows } = walkBomTree(ROOT, chain, new Set());
 
     expect(rows).toHaveLength(MAX_DEPTH + 1);
-    // 한도의 줄은 펼칠 수 없다 — 「접힘」이 아니라 따로 알린다(펼치기 단추가 서지 않는다).
     expect(rows.at(-1)?.state).toBe('depthLimit');
   });
 });

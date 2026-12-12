@@ -8,7 +8,6 @@ const row = (predecessorId: string, successorId: string) =>
   createDependencyDraft({ predecessorId, successorId });
 
 describe('validateDependencies', () => {
-  /* 빠진 칸만 짚는다 — 둘 다 비면 한 문장(사용자 지시 · #231). */
   it('빈 칸은 빠진 쪽을 말하고, 둘 다 비면 한 문장으로 말한다', () => {
     const both = row('', '');
     const noSuccessor = row('1', '');

@@ -13,31 +13,22 @@ type LevelSubject = Pick<Location, 'locationLevelCode' | 'systemRoleCode'>;
 
 export interface LocationIdentityProps {
   subject: LevelSubject;
-  /** 위치 코드 — 추가할 때는 발행할 코드. */
   code: string;
   alias: string;
-  /** 고칠 때만 — 추가할 때는 상태가 없다. */
   isActive?: boolean | undefined;
 }
 
 export interface IdentityHeaderProps {
   icon: { name: string; tone: string };
-  /** 코드 위 작은 글자 — 위치는 단계, 창고는 「창고」. */
   kind: string | null;
   code: string;
-  /** 코드의 접근성 이름 — 위치 코드 · 창고 코드. */
   codeLabel: string;
-  /** 코드 옆 이름 — 위치는 별칭, 창고는 창고명. */
   name: string;
-  /** 이름의 접근성 이름 — 주면 이름을 그 이름으로 찾을 수 있다(창고명). */
   nameLabel?: string | undefined;
-  /** 상태 칩 앞에 둘 칩(불량 창고 · 외부 창고). */
   chips?: ReactNode;
-  /** 고칠 때만 — 추가할 때는 상태가 없다. */
   isActive?: boolean | undefined;
 }
 
-/** 창 · 판 맨 위 — 아이콘 · 종류 · 코드 · 이름 · 상태를 한 줄로. 위치 창과 창고 정보가 같은 머리를 쓴다. */
 export const IdentityHeader = ({
   icon,
   kind,
@@ -81,7 +72,6 @@ export const IdentityHeader = ({
   );
 };
 
-/** 수정 · 추가 창 맨 위 — 단계 아이콘 · 단계 · 코드 · 별칭 · 상태를 한 줄로. */
 export const LocationIdentity = ({ subject, code, alias, isActive }: LocationIdentityProps) => (
   <IdentityHeader
     icon={levelIconOf(subject)}
@@ -96,19 +86,11 @@ export const LocationIdentity = ({ subject, code, alias, isActive }: LocationIde
 export interface LocationFact {
   label: string;
   value: string;
-  /** 비우면 저장이 막히는 값 — 이름 옆에 빨간 *(이름 밖이라 접근 이름은 그대로). */
   required?: boolean | undefined;
   error?: string | undefined;
-  /** 저장 전에 바꾼 값이면 참 — 이름 옆에 점을 찍는다. */
   changed?: boolean | undefined;
-  /** 판의 한 줄을 다 쓰는 값(연결 자재 창고) — 이름 · 값이 좁은 칸에서 두 줄로 꺾이지 않게. */
   wide?: boolean | undefined;
-  /** 글자 대신 둘 컨트롤(창고의 불량 · 외부 스위치). 이름은 컨트롤이 스스로 갖는다. */
   control?: ReactNode;
-  /**
-   * 연필로 고치는 값(별칭 · 사업부 · 창고 유형) — 있으면 값 옆에 연필 단추, 누르면 그 자리에서 입력칸이 된다.
-   * `select` 를 주면 입력칸 대신 선택칸이다 — `value` 는 보이는 이름, `select.value` 는 고른 값.
-   */
   edit?: {
     onChange: (value: string) => void;
     disabled?: boolean;
@@ -116,7 +98,6 @@ export interface LocationFact {
   };
 }
 
-/** 연필로 고치는 값 — 비었으면 「—」로 자리만. 고친 값은 창의 저장으로 함께 나간다. */
 const EditableFact = ({
   fact,
   labelId,
@@ -168,7 +149,6 @@ const EditableFact = ({
           onKeyDown={(event) => {
             if (event.key === 'Enter') setEditing(false);
             if (event.key === 'Escape') {
-              /* 창이 닫히지 않게 — Esc 는 고치던 값만 되돌린다. */
               event.preventDefault();
               event.stopPropagation();
               fact.edit.onChange(original);
@@ -206,7 +186,6 @@ const EditableFact = ({
   );
 };
 
-/** 고칠 수 없는 값 — 옅은 바탕의 한 판에 이름 · 값 두 열로. */
 export const LocationFacts = ({ facts }: { facts: readonly LocationFact[] }) => {
   const baseId = useId();
   return (
@@ -253,7 +232,6 @@ export const LocationFacts = ({ facts }: { facts: readonly LocationFact[] }) => 
   );
 };
 
-/** 창 안의 묶음 — 짧은 제목과 얇은 선. */
 export const DialogSection = ({
   title,
   children,
@@ -272,7 +250,6 @@ export const DialogSection = ({
   </section>
 );
 
-/** 위치와 그 밑의 위치 수 — 삭제 · 사용 중지 확인에 보인다. */
 export const countSubtree = (items: readonly Location[], locationId: number): number => {
   const children = new Map<number, number[]>();
   for (const item of items) {
@@ -291,10 +268,6 @@ export const countSubtree = (items: readonly Location[], locationId: number): nu
   return seen.size;
 };
 
-/**
- * 확인 창 본문 — 경고 아이콘 · 대상 코드(와 별칭 · 창고명) · 무엇이 바뀌는지 한 줄. 위치 · 창고 확인 창이 같은 모양이다.
- * 줄이 없으면(창고의 불량 · 외부 바꾸기 — 제목이 곧 바뀌는 것) 대상만 보인다.
- */
 export const ConfirmTarget = ({
   tone,
   icon,
@@ -308,7 +281,6 @@ export const ConfirmTarget = ({
   code: string;
   name?: string | null | undefined;
   line?: string | undefined;
-  /** 줄 아래에 덧붙일 것(창고를 끄기 전 남은 재고). */
   children?: ReactNode;
 }) => {
   const alias = name?.trim() ?? '';

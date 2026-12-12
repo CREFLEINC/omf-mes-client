@@ -9,24 +9,11 @@ import {
   validateQuantities,
 } from './quantity-draft';
 
-/**
- * ⭐ **집중 지점 V4 — 합계 제약.**
- *
- * 이 화면의 저장 가능 여부가 여기 한 함수에 달려 있고, 부동소수로 재면 **눈에는 딱 맞는데 저장
- * 버튼이 죽어 있는** 화면이 만들어진다 — 사용자는 무엇이 틀렸는지 영영 모른다. 「틀려도 조용한
- * 것」의 정확한 정의라 감지기를 여기 세운다.
- */
 describe('toTotals — 부동소수로 재면 조용히 틀리는 자리', () => {
-  /*
-   * ⚠ **값을 아무거나 고르면 감지기가 헛통과한다.** `0.1 + 0.2 + 0.7 === 1` 은 IEEE-754 에서도
-   * «참»이라 부동소수 합으로 바꿔도 통과한다 — 결함 재주입으로 실측했다. 부동소수에서 실제로
-   * 어긋나는 값을 골라야 이 시험이 무언가를 지킨다.
-   */
   it.each([
     { accepted: '0.1', rejected: '0.2', inspected: 0.3, floatSum: 0.30000000000000004 },
     { accepted: '1.1', rejected: '2.2', inspected: 3.3, floatSum: 3.3000000000000003 },
   ])('$accepted + $rejected = $inspected 을 일치로 판정한다', (row) => {
-    /* 이 자리가 부동소수로 재면 어긋난다는 사실을 시험이 함께 못박는다. */
     expect(Number(row.accepted) + Number(row.rejected)).toBe(row.floatSum);
 
     const totals = toTotals(

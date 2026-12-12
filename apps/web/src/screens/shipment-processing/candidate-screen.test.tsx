@@ -172,8 +172,6 @@ describe('toSubmitBlockers', () => {
   });
 });
 
-/* ── 통합: 화면 전체 흐름 ─────────────────────────────────────────────── */
-
 const shipmentRequest = (overrides: Record<string, unknown> = {}) => ({
   shipmentRequestId: 501,
   shipmentRequestNo: 'SYN-SR-501',
@@ -439,13 +437,6 @@ describe('ShipmentProcessingCandidateScreen', () => {
     expect(screen.getByText('출하작업지시를 선택하세요.')).toBeInTheDocument();
   });
 
-  /*
-   * C-6 — 400과 409는 같은 배너 자리를 쓰되 서로 다른 문구로 낸다(공통 부품
-   * `SaveErrorBanner`의 오류 5갈래 분기). 확인 창 안에는 이 화면의 입력칸이 없어
-   * (`mutations.ts`의 `knownFields: []`, `item-extended-attrs`의 창 안 쓰기와 같은 근거)
-   * 필드 오류도 인라인이 아니라 이 배너로 온다 — 그래서 「인라인」이 아니라 두 오류가
-   * 서로 다른 문구로 구분되는지를 검증한다.
-   */
   it('400은 검증 문구를, 409는 충돌 문구를 각자 다르게 배너로 낸다(C-6)', async () => {
     const user = userEvent.setup();
     const fillAndOpenConfirm = async (): Promise<HTMLElement> => {
@@ -510,7 +501,6 @@ describe('ShipmentProcessingCandidateScreen', () => {
     const conflictDialog = await fillAndOpenConfirm();
     await user.click(within(conflictDialog).getByRole('button', { name: t.submit }));
 
-    // 409(conflictCause)는 검증 오류와 다른 갈래라 공통 충돌 문구로 낸다 — 서버 message 그대로가 아니다.
     expect(
       within(conflictDialog).queryByText('Synthetic invalid warehouse'),
     ).not.toBeInTheDocument();

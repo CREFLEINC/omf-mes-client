@@ -50,7 +50,6 @@
   list-style: none;
 }
 
-/* 장갑을 낀 손으로 고르는 자리라 둘이 나란히 서고 각자 폭을 반씩 갖는다. */
 .repair__results {
   display: flex;
   gap: var(--space-2, 8px);
@@ -60,7 +59,6 @@
   flex: 1;
 }
 
-/* 표는 좁은 화면에서 줄바꿈 대신 가로로 밀린다. 본문은 가로로 밀리지 않는다. */
 .repair__table {
   overflow-x: auto;
 }

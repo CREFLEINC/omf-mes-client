@@ -66,7 +66,6 @@ describe('readFilters', () => {
     expect(readFilters(new URLSearchParams(`shipToPartner=${raw}`)).shipToPartner).toBe('');
   });
 
-  /* 검사 상태는 'true'·'false' 두 값만 뜻이 있다. */
   it.each(['yes', '1', 'True', ''])('검사 상태의 이상한 값(%s)은 전체로 본다', (raw) => {
     expect(readFilters(new URLSearchParams(`inspection=${raw}`)).inspection).toBe('');
   });
@@ -112,7 +111,6 @@ describe('toSearchParams', () => {
     expect(toSearchParams(EMPTY_PERIOD, EMPTY_FILTERS, null, 2).get('page')).toBe('2');
   });
 
-  /* 정렬이 없으면 「해제」한 상태를 나타낼 방법이 sort 키 부재뿐이다. */
   it('정렬이 없으면 sort를 적지 않는다', () => {
     expect(toSearchParams(EMPTY_PERIOD, EMPTY_FILTERS, null, 1).has('sort')).toBe(false);
   });
@@ -158,7 +156,6 @@ describe('toFilterQuery', () => {
     expect(toFilterQuery(EMPTY_FILTERS)).toEqual({});
   });
 
-  /* `Number('abc')`는 `NaN`이고, 그대로 실으면 요청 URL에 `customerId=NaN`이 붙는다. */
   it('정수가 아닌 번호는 실리지 않는다', () => {
     expect(toFilterQuery(filters({ customer: 'abc' }))).toEqual({});
   });
@@ -189,7 +186,6 @@ describe('toFilterChips', () => {
     expect(toFilterChips(EMPTY_FILTERS, NAMES)).toEqual([]);
   });
 
-  /* 내부 번호를 칩 문구에 내지 않는다 — 화면이 이름으로 풀어 넘긴 값만 쓴다. */
   it('고객·납품처 칩에 번호가 아니라 넘겨받은 이름이 실린다', () => {
     const chips = toFilterChips(filters({ customer: '9101', shipToPartner: '9201' }), NAMES);
 
@@ -236,7 +232,6 @@ describe('피처 012 — 사업부 · ERP 송신 조건', () => {
     expect(chips).toEqual([]);
   });
 
-  /* ERP 송신은 목록 위 칩 줄에서 「조건 더보기」 칸으로 옮겼다(사용자 결정 2026-12-09) — 걸리면 칩으로 알린다. */
   it('ERP 송신 조건은 표시명으로 칩이 된다', () => {
     const chips = toFilterChips(
       { ...EMPTY_FILTERS, erp: 'SENT' },

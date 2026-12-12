@@ -8,19 +8,13 @@ import { TemplateStatusChip } from './template-editor';
 const t = messages.inspectionSheetTemplate;
 
 export interface TemplateVersionListDialogProps {
-  /** 같은 품목의 모든 버전 */
   versions: readonly InspectionSheetTemplate[];
   selectedId: number;
-  /** 작성중 버전이 있으면 그 버전 번호 — 바닥 줄 안내(검사 기준 탭과 같다) */
   draftVersion: number | null;
   onSelect: (inspectionSheetTemplateId: number) => void;
   onClose: () => void;
 }
 
-/**
- * 검사표 기준 버전 목록 — 검사 기준 탭의 「버전 목록」 창과 같은 모양(사용자 지시 · #208).
- * 줄을 누르면 그 버전을 열고 창을 닫는다.
- */
 export const TemplateVersionListDialog = ({
   versions,
   selectedId,
@@ -70,7 +64,6 @@ export const TemplateVersionListDialog = ({
       onClose={onClose}
     >
       <div className="inspection-standard-version-dialog">
-        {/* 줄 아무 곳이나 눌러도 고른다 — 눌린 줄의 버전 단추로 넘긴다. */}
         <div
           className="inspection-queue-table inspection-standard-plan-rows"
           onClick={(event) => {

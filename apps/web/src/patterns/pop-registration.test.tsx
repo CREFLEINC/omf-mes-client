@@ -2,15 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { readTerminalIdFromToken } from './pop-registration';
 
-/**
- * 후보 토큰에서 **조회 주소를 만들 번호만** 읽는 자리를 잰다(공유계약 F-4).
- *
- * ⭐ **여기서 틀리면 남의 단말로 등록된다.** 이 값은 서명 검증을 거치지 않은 값이고, 그것으로
- * 만든 주소가 곧 「누구에게 물어볼 것인가」다 — 반올림된 번호는 **옆 단말의 200 응답**을
- * 받아 오고, 화면은 그것을 정상 등록으로 읽는다.
- */
-
-/** `sub` 를 담은 토큰 하나를 만든다. 서명은 검증하지 않으므로 자리만 채운다. */
 const tokenWith = (payload: Record<string, unknown>): string =>
   `header.${btoa(JSON.stringify(payload)).replace(/=+$/, '')}.signature`;
 

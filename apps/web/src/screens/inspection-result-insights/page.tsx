@@ -16,7 +16,6 @@ import { InspectionResultInsightsScreen } from './screen';
 
 const t = messages.inspectionResultInsights;
 
-/** 옛 주소 `?view=analysis` 가 새 탭으로 가져갈 조건 — 분석이 쓰는 것만. */
 const ANALYSIS_KEYS = ['from', 'to', 'type', 'item', 'process', 'calibration', 'rounds'] as const;
 
 const InsightsPage = ({ tab }: { tab: InsightTab }) => {
@@ -31,7 +30,6 @@ const InsightsPage = ({ tab }: { tab: InsightTab }) => {
   const [searchParams] = useSearchParams();
   const title = tab === 'analysis' ? t.tabs.paneTitle : t.title;
 
-  /* 「불량 분석」은 보기 단추에서 탭으로 옮겼다(사용자 지시 2026-12-09) — 옛 주소는 새 탭으로 넘긴다. */
   if (tab === 'results' && searchParams.get('view') === 'analysis') {
     const next = new URLSearchParams();
     for (const key of ANALYSIS_KEYS) {
@@ -43,7 +41,6 @@ const InsightsPage = ({ tab }: { tab: InsightTab }) => {
 
   return (
     <div className="screen inspection-results-screen">
-      {/* 탭 묶음 안이면 탭 막대가 화면 이름을 말한다 — 경로·제목을 세우지 않는다(omf-all-around#210). */}
       {hub === null && (
         <PageHeader
           title={title}
@@ -88,5 +85,4 @@ const InsightsPage = ({ tab }: { tab: InsightTab }) => {
 
 export const InspectionResultInsightsPage = () => <InsightsPage tab="results" />;
 
-/** 「불량 분석」 탭 — 불량률 추이 · 불량 분포. 권한은 검사 실적·결과(W-03-05)를 따른다. */
 export const DefectAnalysisPage = () => <InsightsPage tab="analysis" />;

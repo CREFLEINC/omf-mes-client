@@ -1,11 +1,3 @@
-/**
- * ERP W/O 조회(W-06-23). ERP 가 보낸 W/O(`production_order`)를 **받은 그대로 읽기만** 하는 화면이다.
- *
- * ⚠ 용어 — 이 화면의 대상은 「ERP W/O」다. P/O(구매오더)·W/O(MES 작업지시)와 다르다.
- * 생산오더·제조오더·작업지시라고 부르지 않는다(서버 CONTEXT.md).
- *
- * 목록은 식별 열만, 고른 W/O 의 모든 칸은 오른쪽 상세에 「이름 : 값」으로 보인다(omf-all-around#358).
- */
 export const erpProductionOrder = {
   title: 'ERP W/O 조회',
   breadcrumbRoot: '시스템 관리',
@@ -33,23 +25,15 @@ export const erpProductionOrder = {
     plannedStartDateFromPlaceholder: '계획 시작일(부터)을 입력하세요',
     plannedStartDateToPlaceholder: '계획 시작일(까지)을 입력하세요',
     all: '전체',
-    /* 조회 상자 선택칸 이름(#358). 목록 열 · 칩은 `fields` 이름 그대로. */
     itemSelect: '품목 검색',
-    /** 계획 시작일 칸의 흐린 안내(사용자 지시 2026-11-24). */
     statusSelect: '상태 선택',
-    /** 조회 줄 날짜 칸 이름 — 다른 칸처럼 「검색」을 붙인다(사용자 지시 2026-11-25). 목록 열 이름은 `fields.plannedStartDate` 그대로. */
     plannedStartDateFrom: '계획 시작일(부터)',
     plannedStartDateTo: '계획 시작일(까지)',
     itemPlaceholder: '품목을 검색해 고르세요',
     itemClear: '품목 지우기',
     itemPick: '고르기',
-    /** 「조건 더보기」에 접힌 조건의 칩 — 「상태: 반려」처럼 칸 이름과 값을 한 줄로. */
     chip: (label: string, value: string): string => `${label}: ${value}`,
   },
-  /**
-   * 진행 — 이 W/O 에서 펼친 MES 작업지시가 다 닫혔는가(사용자 지시 2026-10-28). 조건 단추와 목록 열이 같은 낱말을 쓴다.
-   * 표지는 서버 `progressStatusCode` 의 넷이다.
-   */
   progress: {
     group: '진행 상태',
     all: '전체',

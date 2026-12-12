@@ -114,7 +114,6 @@ describe('workOrderResourceKeys', () => {
     expect(workOrderResourceKeys.shifts(501, 1)).not.toEqual(
       workOrderResourceKeys.productionLines(501, 1),
     );
-    /* 창고는 공장으로 걸러 받는다(P-109) — 공장이 다르면 캐시도 갈린다. */
     expect(workOrderResourceKeys.warehouses(501)).not.toEqual(
       workOrderResourceKeys.warehouses(502),
     );
@@ -160,7 +159,6 @@ describe('work-order resource queries', () => {
       LOCATIONS_PATH,
       LOCATIONS_PATH,
     ]);
-    /* 서버 선행 P-109(omf-mes-server#809) — 창고는 서버가 공장으로 거른다. */
     expect(requests[0]?.url.searchParams.get('plantId')).toBe('501');
     expect(requests[0]?.url.searchParams.get('includeInactive')).toBe('true');
     expect(requests[0]?.url.searchParams.get('size')).toBe('200');

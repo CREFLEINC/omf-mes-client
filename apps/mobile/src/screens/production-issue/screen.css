@@ -1,19 +1,11 @@
-/*
- * M-01-16 생산창고 출고(피처 021). 바닥에 붙는 「출고 완료」 바가 본문 위를 덮으므로 그 높이만큼 비운다.
- */
 .pissue {
   display: flex;
   flex-direction: column;
   gap: var(--space-4, 16px);
-  /*
-   * 화면 높이를 채워야 바(margin-top: auto)가 바닥에 붙는다 — 표가 짧으면 바가 내용 바로 밑에 떠서, 바닥 기준으로 뜨는
-   * 키보드 단추와 겹쳤다(PDA 최근 화면 정돈 2026-12-10). 바는 흐름 안에 있으니 아래를 따로 비우지 않는다.
-   */
   min-height: 100%;
   padding: var(--space-4, 16px) var(--space-4, 16px) 0;
 }
 
-/* 표 끝 — 마지막 줄을 오른쪽 아래 키보드 단추 위로 올려 볼 수 있게 단추 높이만큼 비운다. */
 .pissue__table-end {
   margin-bottom: 56px;
 }
@@ -62,7 +54,6 @@
   gap: var(--space-2, 8px);
 }
 
-/* 작업 카드 본문 — 지시서 · 창고 한 줄(작게), W/O 한 줄. 식별 코드라 굵게 키우지 않는다. */
 .pissue__head-sub,
 .pissue__head-wo,
 .pissue__rule p {
@@ -78,7 +69,6 @@
 }
 
 .pissue__head-wo {
-  /* FitName 은 블록이어야 칸 폭을 넘는지 잰다. */
   display: block;
   overflow: hidden;
   font: var(--type-title-sm);
@@ -92,10 +82,6 @@
   font: var(--type-body-sm);
 }
 
-/*
- * 한 줄 표 — 지시서 목록 · 자재 · LOT · 결과가 함께 쓴다. 자재 출고·피킹 표(pick-table)와 같은 상자 · 머리 · 줄 높이
- * (PDA 최근 화면 정돈 2026-12-10).
- */
 .pissue-table__box {
   overflow: hidden;
   border: 1px solid var(--outline-variant);
@@ -174,7 +160,6 @@
   white-space: nowrap;
 }
 
-/* 자재 코드 — 품목이라 굵게, 칸 폭에 맞춰 줄여서라도 한 줄. */
 .pissue-table__code {
   display: block;
   overflow: hidden;
@@ -196,7 +181,6 @@
   vertical-align: middle;
 }
 
-/* LOT 줄 — 자재 줄 아래 한 단 낮게. 피킹한 LOT 은 초록 바탕 · ✓, 추천 LOT 은 순번. */
 .pissue-table tr.pissue-table__lot > td {
   height: 40px;
   background: var(--surface-container-low);
@@ -234,7 +218,6 @@
   font: var(--type-label-sm);
 }
 
-/* LOT · W/O 칸의 단추 — 셸의 단추 규칙보다 앞서게 표 클래스를 겹친다. 줄 전체도 누르면 열린다. */
 .pissue-table .pissue-table__open {
   display: block;
   width: 100%;
@@ -251,14 +234,12 @@
   cursor: pointer;
 }
 
-/* W/O — 줄여서라도 한 줄. FitName 은 블록이어야 잰다. */
 .pissue-table__wo {
   display: block;
   overflow: hidden;
   white-space: nowrap;
 }
 
-/* LOT 번호 — 실물 라벨과 대조하는 식별 코드라 고정폭이되 굵게 하지 않는다. */
 .pissue-table__lotno {
   font-family: var(--font-mono);
 }
@@ -271,7 +252,6 @@
   vertical-align: middle;
 }
 
-/* 출고 완료 · LOT 시트. */
 .pissue-sheet__lotno {
   font-family: var(--font-mono);
   overflow-wrap: anywhere;
@@ -295,10 +275,6 @@
   flex-direction: column;
 }
 
-/*
- * 자재 머리는 단추라 셸의 `.mobile-shell button { white-space: nowrap }` 을 받아 한 줄로 넘쳤다(R2-T-2) — 더 높은
- * 특이도로 줄바꿈을 되살린다.
- */
 .mobile-shell button.pissue-sheet__group-head,
 .mobile-shell .pissue-sheet__group-head .pissue-sheet__group-name {
   white-space: normal;

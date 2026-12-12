@@ -1,10 +1,7 @@
-/* P-02-14 자재 불량 등록 — POP 통일 시안(#295) 화면 전용 모양. 공통은 app/pop-uniform.css. */
-
 .md-screen {
   height: 100%;
 }
 
-/* 맨 위 스캔 한 줄 + 그 아래 세 구획(자재 정보 380 · 불량 등록 · 수량 340) */
 .md-stack {
   display: flex;
   flex-direction: column;
@@ -17,7 +14,6 @@
   flex: none;
 }
 
-/* 스캔 한 줄 구획은 위아래 여백을 줄인다(시안). */
 .md-top > .pu-card-body {
   padding-top: 12px;
   padding-bottom: 12px;
@@ -43,7 +39,6 @@
   padding-top: 14px;
 }
 
-/* 1024 폭: 정보·키패드 열을 조금 줄여 가운데 「불량 등록」이 너무 좁아지지 않게 한다. */
 @media (max-width: 1100px) {
   .md-screen .pu-cols.lk {
     grid-template-columns: 260px minmax(0, 1fr) 300px;
@@ -54,7 +49,6 @@
   }
 }
 
-/* 768 높이: 구획 안 스크롤이 생기지 않게 칸 사이와 키패드 사이를 줄인다(키 크기는 그대로). */
 @media (max-height: 780px) {
   .md-stack {
     gap: 8px;
@@ -83,7 +77,6 @@
   }
 }
 
-/* 글자 칸을 칠 때는 글자판(열 칸)이 들어가도록 오른쪽 열을 넓힌다(자재 관리 LOT 만들기 창과 같은 방식). */
 .md-screen .pu-cols.lk:has(> .md-pad-text) {
   grid-template-columns: 300px minmax(0, 1fr) 440px;
 }

@@ -1,10 +1,7 @@
-/* P-02-11 러닝체인지 부품 교체 — POP 통일 시안(#295) 화면 전용 모양. 공통은 app/pop-uniform.css. */
-
 .rc-screen {
   height: 100%;
 }
 
-/* 왼쪽 열: 「현재 투입」(남는 높이) 위, 「금형 정보」 아래 */
 .rc-left {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
@@ -48,7 +45,6 @@
   white-space: nowrap;
 }
 
-/* 투입일시 「11-19 13:35」 — 수량 아래 작게(사용자 지시 2026-11-19 · 정렬 기준). */
 .rc-row .at {
   grid-column: 2;
   grid-row: 2;
@@ -75,7 +71,6 @@
   font-weight: 700;
 }
 
-/* 가운데 「부품 교체」: 읽은 부품 한 줄 · 대상 + 수량 두 칸 */
 .rc-part {
   display: flex;
   align-items: center;
@@ -101,7 +96,6 @@
   gap: 12px;
 }
 
-/* 1024 폭: 목록·키패드 열을 조금 줄여 가운데 「부품 교체」가 너무 좁아지지 않게 한다. */
 @media (max-width: 1100px) {
   .rc-screen .pu-cols.lk {
     grid-template-columns: 272px minmax(0, 1fr) 300px;
@@ -111,20 +105,11 @@
     grid-template-columns: 56px minmax(0, 1fr) 300px;
   }
 
-  /*
-   * 교체 대상 칸이 안내 글을 다 보이게 투입 수량 칸을 고정 폭으로 둔다.
-   * 116 에서는 1024 폭에서 「교체 대상을 선택하세요」 끝이 말줄임으로 잘렸다(#452) — 수량 칸은
-   * 숫자 몇 자리와 단위만 들어가므로 100 으로 줄인다.
-   *
-   * ⚠ 100 에서는 수량 칸이 64 라 다섯 자리(45000)부터 앞자리가 가려졌다(작업자 관점 점검 2026-12-09). 왼쪽
-   *    「현재 투입」 열을 272 로 줄여 얻은 폭을 수량 칸에 준다 — 128 이면 여섯 자리와 단위가 들어간다.
-   */
   .rc-pair {
     grid-template-columns: minmax(0, 1fr) 128px;
   }
 }
 
-/* 768 높이: 키(56)는 그대로 두고 키 사이 · 구획 안 틈만 줄여 키패드 다섯 줄이 구획 안에 들어가게 한다. */
 @media (max-height: 780px) {
   .rc-screen .pu-keypad {
     gap: 6px;

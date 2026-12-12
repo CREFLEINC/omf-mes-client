@@ -48,7 +48,6 @@ describe('FilterSelect', () => {
     expect(onChange).toHaveBeenCalledWith('7');
   });
 
-  /* ⛔ 「전체」의 값이 비어 있어야 조회 조건에서 빠진다 — 아니면 없는 값으로 걸러진다. */
   it('⛔ 「전체」의 값은 비어 있다', async () => {
     const { onChange, user } = renderSelect({ value: '7' });
 
@@ -58,7 +57,6 @@ describe('FilterSelect', () => {
   });
 
   describe('고를 수 없을 때', () => {
-    /* 감추지 않고 잠그기만 한다 — 칸 아래 안내문은 두지 않는다(사용자 지시 2026-11-29). */
     it('⛔ 감추지 않고 끈다', () => {
       renderSelect({ disabled: true, options: [] });
 

@@ -1,19 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-CO-04 공지·전달.
- *
- * ⚠ **공지는 `thông cáo`, 알림은 `thông báo`.** 두 말이 한 섹션 안에 나란히 서고(알림센터는
- * 받는 자리, 이쪽은 보내는 자리) 베트남어에서 둘 다 `thông báo` 로 뭉갤 수 있는 말이라
- * 여기서 갈라 둔다 — 사이드바도 `Thông cáo · truyền đạt` 로 그렇게 섰다.
- *
- * ⚠ **확인(`xác nhận`)은 「읽었다」는 기록이다.** 알림센터의 읽음(`Đã xem`)과 다른 일이다 —
- * 저쪽은 화면이 읽은 표시를 켜는 것이고 이쪽은 사람이 버튼을 눌러 이력을 남기는 것이다.
- *
- * ⭐ **종료는 지우는 것이 아니라 종료일을 당기는 것이다.** 옮긴 말도 「삭제」로 읽히면 안 된다
- * — 확인 이력이 남아야 한다는 것이 이 화면의 근거다.
- */
 export const notice: Translated<typeof ko.notice> = {
   panes: {
     list: 'Danh sách thông cáo',
@@ -33,7 +20,6 @@ export const notice: Translated<typeof ko.notice> = {
     unacknowledgedByMe: 'Chỉ những cái tôi chưa xác nhận',
     from: 'Bắt đầu khoảng',
     to: 'Kết thúc khoảng',
-    /** ⭐ 시작일이 아니라 **겹침**이다 — 「trong khoảng」 으로 옮기면 긴 공지가 빠진다. */
     periodNote: 'Tìm thông cáo có kỳ đăng giao với khoảng này. Không lấy ngày bắt đầu làm chuẩn.',
     periodOptional: 'Khoảng thời gian để trống cũng được.',
     invalidPeriod: 'Kết thúc khoảng đứng trước lúc bắt đầu.',
@@ -53,7 +39,6 @@ export const notice: Translated<typeof ko.notice> = {
     BUSINESS_UNIT: 'Đơn vị kinh doanh',
     EQUIPMENT_GROUP: 'Dây chuyền',
     WORK_SHIFT: 'Ca làm việc',
-    /** ⚠ 선택칸 이름 **뒤**에 붙는 꼬리다 — 앞 공백까지가 이 값이다. */
     companyNote: 'Tài khoản mới tạo cũng tự động vào diện đối tượng.',
   },
 
@@ -118,7 +103,6 @@ export const notice: Translated<typeof ko.notice> = {
     published: 'Đã đăng thông cáo.',
     close: 'Kết thúc đăng',
     closeTitle: 'Gỡ thông cáo này xuống chứ?',
-    /** ⭐ `xóa`(지우다)를 쓰지 않는다 — 종료는 종료일을 당기는 일이다. */
     closeLead: 'Không xóa mà kéo ngày kết thúc về hôm nay — lịch sử xác nhận phải còn lại.',
     closed: 'Đã kết thúc thông cáo.',
     confirm: 'Tiến hành',
@@ -137,7 +121,6 @@ export const notice: Translated<typeof ko.notice> = {
     who: 'Người',
     state: 'Trạng thái',
     at: 'Thời điểm',
-    /** ⭐ 세 갈래를 같은 모양으로 그리지 않는다 — 열람과 확인은 다른 일이다. */
     done: 'Đã xác nhận',
     opened: 'Đã mở (chưa xác nhận)',
     pending: 'Chưa xác nhận',

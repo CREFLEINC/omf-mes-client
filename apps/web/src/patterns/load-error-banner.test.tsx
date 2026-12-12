@@ -24,7 +24,6 @@ describe('describeLoadError', () => {
     );
   });
 
-  /* 서버가 빈 문구를 주는 일이 실제로 있다 — 그대로 실으면 배너 본문이 지워진다. */
   it('서버 문구가 비어 있으면 일반 안내로 대신한다', () => {
     expect(describeLoadError({ kind: 'http', status: 500, message: '' })).toBe(
       '잠시 뒤 재시도하세요. 지속적인 요청 불가 시 담당자에게 문의하세요.',
@@ -40,7 +39,6 @@ describe('describeLoadError', () => {
     ).toBe('첫 줄');
   });
 
-  /* client#192 — 잇고 나서 검사하면 공백만 남은 본문이 선다. */
   it('공백만 있거나 빈 줄은 거르고, 남는 것이 없으면 일반 안내로 대신한다', () => {
     expect(
       describeLoadError({
@@ -66,7 +64,6 @@ describe('LoadErrorBanner', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  /* omf-all-around#187 — 권한 없음을 일시 장애처럼 보이면 사용자가 다시 시도를 되풀이한다. */
   it('권한 없음(403)이면 권한 문구를 보이고 다시 시도를 두지 않는다', () => {
     render(
       <LoadErrorBanner
@@ -83,7 +80,6 @@ describe('LoadErrorBanner', () => {
     expect(screen.queryByRole('button', { name: '다시 시도' })).not.toBeInTheDocument();
   });
 
-  /* 실제 서버는 403 을 오류 봉투에 담아 보내 정규화가 validation 으로 접는다. */
   it('오류 봉투에 담긴 403 도 권한 없음으로 보이고 다시 시도를 두지 않는다', () => {
     render(
       <LoadErrorBanner

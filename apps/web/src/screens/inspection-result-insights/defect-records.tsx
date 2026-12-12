@@ -23,20 +23,12 @@ const SOURCES = new Map<string, string>(Object.entries(t.sources));
 
 interface DefectRecordsDetailProps {
   row: DistributionRow;
-  /** 분포와 같은 조건 — 날을 골랐으면 그 하루. */
   filters: InspectionInsightFilters;
-  /** 조회 줄의 기간(날을 골랐어도 전체 기간) — 검사 결과 탭으로 넘어갈 때 쓴다. */
   period: { from: string; to: string };
   group: DistributionGroup;
   enabled: boolean;
 }
 
-/**
- * 고른 불량의 기록 — 「불량 분석」 탭의 오른쪽(사용자 2026-12-09 개선안 A). 어느 LOT · 검사에서 나온 불량인지 본다.
- * 머리 격자 표(대분류 · 기간 · 건수 · 수량 · 비중) 아래에 기록 표, 최근 것부터. [보기]는 검사 결과 탭에서 그 결과를 연다.
- *
- * LOT 번호 · 품목 · 공정 이름은 기록에 실려 오고, 품목 · 공정 조건도 서버가 거른다(서버 #1314) — 분포 줄의 건수와 목록이 같다.
- */
 export const DefectRecordsDetail = ({
   row,
   filters,
@@ -106,7 +98,6 @@ export const DefectRecordsDetail = ({
       header: t.records.columns.result,
       align: 'center',
       width: '90px',
-      /* 검사 결과에 붙지 않은 기록(현장 불량 등)은 넘어갈 곳이 없다. */
       render: (record) =>
         record.inspectionResultId === undefined ? (
           EMPTY

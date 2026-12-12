@@ -23,7 +23,6 @@ describe('toItemDrafts', () => {
     expect(first?.measurementCount).toBe('3');
   });
 
-  /* 순서는 배열의 위치다 — 서버 채번 값을 초안에 담으면 화면이 그것을 표시하거나 되돌려 보낸다. */
   it('서버 채번 순서 값을 초안에 담지 않는다', () => {
     const [first] = drafts();
 
@@ -50,7 +49,6 @@ describe('createItemDraft', () => {
     expect(createItemDraft().inspectionItemSpecId).toBeNull();
   });
 
-  /* 측정 횟수는 계약 기본값, 확인칸은 필수 해제 · 자동판정 체크로 연다(사용자 지시 · #196). */
   it('새 항목은 측정 횟수 1, 필수 해제, 자동판정 체크로 연다', () => {
     const draft = createItemDraft();
 
@@ -100,7 +98,6 @@ describe('removeItemDraft · upsertItemDraft', () => {
     expect(added).toHaveLength(3);
   });
 
-  /* 수정이 순서를 흔들면 사용자가 다시 정렬해야 한다. */
   it('있는 키는 자리를 지킨 채 값만 바꾼다', () => {
     const original = drafts();
     const edited = upsertItemDraft(original, {
@@ -120,15 +117,10 @@ describe('toItemsPayload', () => {
     expect(payload.map((item) => item.sequenceNo)).toEqual([1, 2]);
   });
 
-  /*
-   * 전체 치환은 「행 교체」가 아니다 — 식별자를 버리면 서버가 행을 새로 만들 수밖에 없고
-   * 측정 기록이 참조하던 행이 무너진다.
-   */
   it('기존 행은 식별자를 싣는다', () => {
     expect(toItemsPayload(4002, drafts())[0]?.inspectionItemSpecId).toBe(5101);
   });
 
-  /* 계약: id를 생략하면 신규다 — undefined로 두면 키가 본문에 실려 뜻이 흐려진다. */
   it('새 행은 식별자 키 자체를 넣지 않는다', () => {
     const payload = toItemsPayload(4002, [createItemDraft()]);
 
@@ -161,7 +153,6 @@ describe('isSameItemDrafts', () => {
     expect(isSameItemDrafts(drafts(), drafts())).toBe(true);
   });
 
-  /* 이 화면에서 순서는 보기 방식이 아니라 저장되는 자료다. */
   it('순서만 달라도 다르다고 본다', () => {
     expect(isSameItemDrafts(drafts(), moveItemDraft(drafts(), 0, 1))).toBe(false);
   });

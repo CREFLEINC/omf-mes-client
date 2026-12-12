@@ -14,7 +14,6 @@ import { Select } from './select';
 
 const t = messages.defectReason;
 
-/** 불합격 사유 한 줄의 입력 값 — 입력 중에는 글자로 둔다. */
 export interface DefectRowDraft {
   key: string;
   defectCodeId: string;
@@ -22,7 +21,6 @@ export interface DefectRowDraft {
   description: string;
 }
 
-/** 저장 본문 한 줄(IQC · 출하 OQC 의 `defects[]`). */
 export interface DefectReasonInput {
   defectCodeId: number;
   defectQty: number;
@@ -42,7 +40,6 @@ export const emptyDefectRow = (): DefectRowDraft => ({
   description: '',
 });
 
-/** 저장된 불량 기록을 입력 줄로 — 다시 열었을 때 채운다. */
 export const toDefectRows = (
   defects:
     | readonly { defectCodeId: number; defectQty: number; defectDescription?: string | null }[]
@@ -60,7 +57,6 @@ const qtyOf = (text: string): number | null => {
   return text.trim() === '' || !Number.isFinite(value) || value <= 0 ? null : value;
 };
 
-/** 빈 줄은 빼고 저장 본문으로. */
 export const toDefectInputs = (rows: readonly DefectRowDraft[]): DefectReasonInput[] =>
   rows.flatMap((row) => {
     const qty = qtyOf(row.qty);
@@ -75,7 +71,6 @@ export const toDefectInputs = (rows: readonly DefectRowDraft[]): DefectReasonInp
     ];
   });
 
-/** 코드 · 수량 중 하나만 적은 줄이 있는가 — 저장을 막고 알린다(서버도 수량 0 초과 · 코드 필수). */
 export const hasIncompleteDefectRow = (rows: readonly DefectRowDraft[]): boolean =>
   rows.some((row) => {
     const touched =
@@ -90,19 +85,13 @@ export const sameDefectRows = (
   JSON.stringify(toDefectInputs(a)) === JSON.stringify(toDefectInputs(b)) &&
   hasIncompleteDefectRow(a) === hasIncompleteDefectRow(b);
 
-/** 고를 불량코드 — 기준 목록(사용 중인 것)이 있으면 그것, 없으면 전체와 그 까닭. */
 export interface DefectChoices {
   groups: DefectGroup[] | undefined;
-  /** 전체로 대신한 까닭 — 기준 목록을 쓰면 `null`. */
   notice: string | null;
   isError: boolean;
   refetch: () => void;
 }
 
-/**
- * 의뢰의 검사 기준 버전으로 불량코드 목록을 고른다(사용자 결정 2026-12-09 · 서버 #1278) — 버전 상세의 `defectCodes` 는
- * 그 버전이 속한 기준의 목록이다. 기준이 없거나 목록이 비면 사용 중인 상세 코드 전체로 대신하고 안내 한 줄을 낸다.
- */
 export const useDefectChoices = (planVersionId: number | null, enabled = true): DefectChoices => {
   const { client } = useApiClient();
   const planList = useQuery({
@@ -144,14 +133,9 @@ export interface DefectReasonRowsProps {
   rows: readonly DefectRowDraft[];
   onChange: (rows: DefectRowDraft[]) => void;
   disabled?: boolean;
-  /** 수량 칸 뒤 단위(EA 등) */
   uomCode?: string;
 }
 
-/**
- * 불합격 사유 줄 — 불량코드(검색해 고름) · 수량 · 내용. 줄은 [+ 불량]으로 더하고 휴지통으로 지운다.
- * 불합격 판정일 때만 부르는 쪽이 띄운다. 수량 합계는 불합격 수량과 맞추지 않는다(발견한 불량 개수).
- */
 export const DefectReasonRows = ({
   choices,
   rows,
@@ -163,7 +147,6 @@ export const DefectReasonRows = ({
     value: String(choice.id),
     label: `${choice.name} (${choice.group.name})`,
   }));
-  /* 기준 목록에서 빠진 코드로 저장된 줄도 이름이 보이게 — 고른 값이 선택지에 없으면 번호로 남긴다. */
   const optionsFor = (row: DefectRowDraft) =>
     row.defectCodeId === '' || options.some((option) => option.value === row.defectCodeId)
       ? options

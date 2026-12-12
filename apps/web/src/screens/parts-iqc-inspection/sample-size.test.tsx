@@ -5,13 +5,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { SessionProvider, type Session } from '../../patterns/session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 
-/**
- * omf-all-around#467 — IQC 결과 입력의 「시료 수」는 검사 기준의 시료 수다(n=5).
- * 치수 항목의 측정 횟수(1)를 시료 수로 보이면 안 된다.
- *
- * 기준 · 도면 · 품목 풀이 같은 무거운 조회는 같은 값을 돌려주는 가짜로 둔다. 값은 전부 지어낸 것이다.
- */
-
 const detailOf = vi.hoisted(() => ({ value: null as unknown, slow: false }));
 
 const done = <T,>(data: T) => ({
@@ -28,7 +21,6 @@ vi.mock('../iqc-inspection/queries', async (importOriginal) => {
 
   return {
     ...(await importOriginal<typeof import('../iqc-inspection/queries')>()),
-    /* `slow` 면 처음엔 불러오는 중, 다음 틀에 도착 — 실제 앱처럼 로딩 → 데이터 순서(G2 H1). */
     useInspectionRequestDetail: () => {
       const [ready, setReady] = useState(!detailOf.slow);
       useEffect(() => {
@@ -48,7 +40,6 @@ vi.mock('../iqc-inspection/queries', async (importOriginal) => {
           };
     },
     useInspectionRounds: () => done([]),
-    /* 치수 항목 하나 — 측정 횟수 1. 기준의 시료 수(5)와 다르다. */
     useInspectionItemSpecs: () =>
       done([
         {
@@ -137,7 +128,6 @@ const request = (targetTypeCode: string) => ({
   requestedAt: '2099-11-11T01:00:00Z',
   fourMChange: null,
   skipBasisCode: null,
-  /* main #264 — AQL 시료 계획(없으면 null). */
   aqlPlan: null,
   targetTypeCode,
 });

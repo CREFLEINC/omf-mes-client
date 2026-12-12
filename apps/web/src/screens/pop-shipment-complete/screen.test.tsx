@@ -16,15 +16,12 @@ import {
 import type { Completion } from './model';
 import { PopShipmentCompleteScreen } from './screen';
 
-/** P-04-07 출하 완료(POP · 피처 010 · omf-all-around#305 · #334) — 스캔·검색 → 확인 → [출하 완료]. */
-
 const t = messages.popShipmentComplete;
 const u = messages.popUniform;
 
 const CODE = 'SHPREQ:SR-261118-001';
 
 interface Stub {
-  /** `:lookup` 응답을 차례로 쓴다. 다 쓰면 마지막 것을 되풀이한다. */
   lookups?: (Response | (() => Response))[];
   complete?: Response[];
   list?: Response[];
@@ -94,13 +91,11 @@ const scan = async (user: ReturnType<typeof userEvent.setup>, value: string) => 
   await user.type(field, `${value}{Enter}`);
 };
 
-/** 출하 불가 사유 줄 수 — 사유 구획 안 빨간 줄(alert)을 센다. */
 const blockerRows = () =>
   within(screen.getByRole('region', { name: t.blockers.heading })).getAllByRole('alert');
 
 const completeButton = () => screen.getByRole('button', { name: t.bar.complete });
 
-/** [직접 입력] — 창(제목 없음)을 열어 값을 치고 [확인]을 누른다(스캔 칸 Enter 는 스캔 길이다). */
 const typeDirect = async (user: ReturnType<typeof userEvent.setup>, value: string) => {
   await user.click(screen.getByRole('button', { name: u.scan.manual }));
   const dialog = await screen.findByRole('dialog', {
@@ -226,20 +221,16 @@ describe('PopShipmentCompleteScreen (P-04-07)', () => {
     const lot4 = within(lots).getByText('P2611-0101').closest('tr') as HTMLElement;
     expect(within(lot4).getByText(t.lots.oqc.NOT_REQUIRED)).toBeInTheDocument();
 
-    /* 머리 카드 한 장에 창고(칩)·합계까지(시안 2026-11-20) — 따로 선 창고 구획은 없다. */
     expect(screen.getByText('완제품 창고 A (WH-FG-A)')).toHaveClass('psc-wh-chip');
     expect(screen.getByText('완제품 창고 B (WH-FG-B)')).toHaveClass('psc-wh-chip');
     const band = screen.getByRole('group', { name: t.head.band });
-    /* 표와 겹치는 「LOT 수」·「수량」은 머리 띠에 없다(중복 정리 · 2026-11-20). */
     expect(within(band).queryByText('LOT 수')).toBeNull();
     expect(within(band).queryByText('수량')).toBeNull();
     expect(screen.queryByRole('region', { name: t.warehouses.heading })).toBeNull();
-    /* 피킹 = 지시면 체크, 초과 0 은 흐리게. */
     const line2 = within(lines).getAllByRole('row')[2] as HTMLElement;
     expect(within(line2).getByRole('img', { name: t.lines.matched })).toBeInTheDocument();
     expect(within(line1).queryByRole('img', { name: t.lines.matched })).toBeNull();
     expect(within(line2).getByText('0 EA')).toHaveClass('psc-zero');
-    /* LOT 칸은 번호만 — 창고는 머리 띠에만(중복 정리 · 2026-11-20). 출하 관리 코드가 없으면 「-」. */
     expect(within(lots).queryByText(/완제품 창고/u)).toBeNull();
     const lot3 = within(lots).getByText('P2611-0004').closest('tr') as HTMLElement;
     expect(within(lot3).getByText(t.lots.none)).toBeInTheDocument();
@@ -372,7 +363,6 @@ describe('PopShipmentCompleteScreen (P-04-07)', () => {
     expect(screen.getByText(completedShipment.shipmentNo)).toBeInTheDocument();
     expect(completeButton()).toBeDisabled();
 
-    /* 결과는 저절로 사라지지 않는다 — 다음 스캔이 바꾼다. */
     await scan(user, 'SHPREQ:SR-261118-002');
     await waitFor(() => expect(screen.queryByText(t.result.title)).toBeNull());
     expect(await screen.findByText(t.head.ready)).toBeInTheDocument();
@@ -396,7 +386,6 @@ describe('PopShipmentCompleteScreen (P-04-07)', () => {
     expect(screen.getByText(t.blockers.REJECTED.title)).toBeInTheDocument();
     expect(completeButton()).toBeDisabled();
 
-    /* 아래 작업 줄에는 따로 [상태 새로고침]이 없다 — 머리줄 [새로고침] 하나로 다시 읽는다. */
     expect(screen.queryByRole('button', { name: '상태 새로고침' })).not.toBeInTheDocument();
   });
 
@@ -424,7 +413,6 @@ describe('PopShipmentCompleteScreen (P-04-07)', () => {
     expect(completeButton()).toBeEnabled();
   });
 
-  /* 리뷰(#1731) — 다시 읽은 값으로 화면 종류도 다시 가른다(`show()` 와 같은 기준). */
   it('머리줄 [새로고침] 사이 다른 단말이 완료했으면 「이미 완료」로, 완료가 풀렸으면 확인 화면으로 바뀐다', async () => {
     const user = userEvent.setup();
     const done = completion({ completedShipment, blockers: [{ code: 'ALREADY_COMPLETED' }] });
@@ -615,7 +603,6 @@ describe('PopShipmentCompleteScreen (P-04-07)', () => {
 
     expect(await screen.findByText(t.blockers.noPickedLot.title)).toBeInTheDocument();
     expect(screen.queryByText(t.blockers.PICKING_SHORT.title)).toBeNull();
-    /* 건수 0 은 빨간 원을 두지 않는다(화면 탭 건수와 같은 규칙). */
     const lotsHeading = screen.getByRole('heading', { name: t.lots.title });
     expect(lotsHeading.querySelector('.pu-count')).toBeNull();
     expect(screen.getByText(t.lots.empty)).toBeInTheDocument();
@@ -638,7 +625,6 @@ describe('PopShipmentCompleteScreen (P-04-07)', () => {
     expect(await screen.findByText(t.result.title)).toBeInTheDocument();
     const [first, second] = completeCalls();
     expect(second?.headers.get('Idempotency-Key')).toBe(first?.headers.get('Idempotency-Key'));
-    /* 같은 키면 본문(영업일·시각)도 같아야 한다 — 다르면 서버가 409 DUPLICATE_KEY 로 거절한다(실화면 검증 2026-11-20). */
     expect(await second?.text()).toBe(await first?.text());
   });
 
@@ -703,11 +689,9 @@ describe('PopShipmentCompleteScreen (P-04-07)', () => {
     const firstQuery = new URL(listCalls()[0]?.url ?? '').searchParams;
     expect(firstQuery.get('completionReadyOnly')).toBe('true');
     expect(firstQuery.get('shipDateFrom')).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
-    /* 결과 수는 쪽 넘김의 「총 N건」 한 곳에만 — 거르기 줄에는 없다. 창 안은 구르지 않고 쪽으로 나눈다. */
     expect(await within(dialog).findByText(u.pager.total(1))).toBeInTheDocument();
     expect(within(dialog).getByRole('navigation', { name: t.search.pageNav })).toBeInTheDocument();
 
-    /* 찾기 칸을 누르면 다른 화면과 같은 글자판 창이 뜬다 — 넣고 [검색]. */
     await user.click(within(dialog).getByRole('searchbox', { name: t.search.queryLabel }));
     const keyboard = await screen.findByRole('dialog', {
       name: u.scan.manualTitle(t.search.queryLabel),
@@ -726,7 +710,6 @@ describe('PopShipmentCompleteScreen (P-04-07)', () => {
       name: t.search.select('SR-261118-001'),
     });
     expect(within(row).getByText(t.search.ready)).toBeInTheDocument();
-    /* US4-4·Q10 — 고객 이름은 지시서 행의 customer 를 쓴다(POP 은 거래처 목록을 못 읽는다). */
     expect(within(row).getByText('가나전자(행)')).toBeInTheDocument();
     expect(
       within(row).getByText(t.search.summaryValue(2, 4, '160 EA', '150 EA')),
@@ -781,8 +764,6 @@ describe('PopShipmentCompleteScreen (P-04-07)', () => {
   });
 });
 
-/* ── 피처 012 — 사업부 범위 · 줄 출고 창고 · 창고별 출고 전표(US3 · US5-4 · quickstart Q9~Q11) ──────── */
-
 describe('P-04-07 — 피처 012 사업부 · 출고 창고', () => {
   const WH_A = {
     warehouseId: 11,
@@ -799,7 +780,6 @@ describe('P-04-07 — 피처 012 사업부 · 출고 창고', () => {
     plantName: '2공장',
   };
 
-  /** 사업부 X · 줄1 = 창고 A(1공장) · 줄2 = 창고 B(2공장). */
   const scoped = (base: Completion = completion()): Completion =>
     ({
       ...base,
@@ -818,7 +798,6 @@ describe('P-04-07 — 피처 012 사업부 · 출고 창고', () => {
 
     expect(await screen.findByText(t.bu012.otherBusinessUnit)).toBeInTheDocument();
     expect(screen.getByText(t.bu012.otherBusinessUnitDetail)).toBeInTheDocument();
-    /* 확인 화면이 열리지 않는다 — 지시서 내용을 보이지 않는다. */
     expect(screen.queryByText(t.head.ready)).toBeNull();
     expect(completeButton()).toBeDisabled();
   });
@@ -836,7 +815,6 @@ describe('P-04-07 — 피처 012 사업부 · 출고 창고', () => {
     ).toBeInTheDocument();
     expect(within(lines).getByText('완제품 창고 B (2공장)')).toBeInTheDocument();
     expect(screen.getByText(t.bu012.warehouseLines('2공장', '2'))).toBeInTheDocument();
-    /* FR-025 — 완료 전 화면에 ERP 송신 여부를 보이지 않는다. */
     expect(screen.queryByText(/ERP 송신/)).toBeNull();
   });
 
@@ -894,14 +872,12 @@ describe('P-04-07 — 피처 012 사업부 · 출고 창고', () => {
     expect(
       screen.getByText(t.bu012.goodsIssue('GI-261120-0012', '완제품 창고 B', '2공장')),
     ).toBeInTheDocument();
-    /* 완료 결과의 상시 안내 줄은 POP 통일(#1731)에서 걷혔다 — 지운 화면(W-04-12)을 가리키는 글이 없어야 한다. */
     expect(screen.queryByText(/출하 내역/)).toBeNull();
     expect(screen.queryByText(/W-04-12/)).toBeNull();
   });
 
   it('US6-3 사업부 없는 공장의 옛 지시서는 확인 화면 머리 사업부 칸에 「사업부 미지정」을 보인다', async () => {
     const user = userEvent.setup();
-    /* 옛 지시서 — 사업부 null, 줄 출고 창고 null(창고 미지정). */
     const legacy = {
       ...completion(),
       businessUnit: null,
@@ -911,7 +887,6 @@ describe('P-04-07 — 피처 012 사업부 · 출고 창고', () => {
 
     await scan(user, CODE);
 
-    /* 머리 정보 띠(PuBand · #1731)의 「사업부」 칸 값. */
     const value = await screen.findByText(t.bu012.noBusinessUnit);
     expect(value.closest('.kv')).toHaveTextContent(t.bu012.businessUnit);
     expect(t.bu012.noBusinessUnit).toBe('사업부 미지정');

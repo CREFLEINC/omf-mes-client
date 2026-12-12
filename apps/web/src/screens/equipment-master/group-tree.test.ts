@@ -9,7 +9,6 @@ const codesOf = (rows: { group: EquipmentGroup }[]): string[] =>
 
 describe('buildGroupRows', () => {
   it('계층을 깊이 우선으로 평탄화하고 형제를 코드 오름차순으로 정렬한다', () => {
-    // B가 A보다 먼저 들어와도 형제 정렬은 코드 오름차순이어야 한다.
     const items = [
       makeGroup(2, 'B'),
       makeGroup(1, 'A'),
@@ -39,10 +38,6 @@ describe('buildGroupRows', () => {
     expect(rows[1]?.hasChildren).toBe(false);
   });
 
-  /*
-   * 자기 자신을 부모로 갖는 행은 계층에서 의미가 없다.
-   * 그것을 부모-자식으로 세면 하위가 없는데도 접기 버튼이 붙어 누를 것이 없는 컨트롤이 생긴다.
-   */
   it('자기 자신을 부모로 갖는 행은 최상위로 두고 하위가 있다고 세지 않는다', () => {
     const items = [makeGroup(1001, 'A-01', { parentGroupId: 1001 }), makeGroup(1002, 'B-01')];
 
@@ -66,14 +61,10 @@ describe('buildGroupRows', () => {
     expect(rows[1]?.depth).toBe(1);
   });
 
-  /*
-   * ⚠ 데이터베이스가 막는 것은 직계 자기참조뿐이라 A→B→A 는 실제로 들어올 수 있다(스펙 §8-4).
-   * 「있을 수 없다」로 두면 화면이 멈추므로 순환에서도 모든 항목이 정확히 한 번씩 나와야 한다.
-   */
   it('고아는 최상위로 올리고 순환이 있어도 모든 항목이 정확히 한 번씩 나온다', () => {
-    const orphan = makeGroup(9, 'Z', { parentGroupId: 404 }); // 부모 404가 목록에 없다
+    const orphan = makeGroup(9, 'Z', { parentGroupId: 404 });
     const cycleA = makeGroup(5, 'C-1', { parentGroupId: 6 });
-    const cycleB = makeGroup(6, 'C-2', { parentGroupId: 5 }); // 5 ↔ 6 순환
+    const cycleB = makeGroup(6, 'C-2', { parentGroupId: 5 });
     const items = [makeGroup(1, 'A'), orphan, cycleA, cycleB];
 
     const rows = buildGroupRows(items, new Set([1, 5, 6, 9]));
@@ -85,10 +76,6 @@ describe('buildGroupRows', () => {
     expect(codesOf(rows)).toContain('C-2');
   });
 
-  /*
-   * 접혀서 안 보이는 하위를 「닿지 못하는 항목」으로 오인해 최상위로 끌어올리면
-   * 접기가 아무 일도 하지 않는 것처럼 보인다.
-   */
   it('접힌 하위를 추가 최상위로 끌어올리지 않는다', () => {
     const items = [makeGroup(1, 'A'), makeGroup(11, 'A-01', { parentGroupId: 1 })];
 
@@ -99,10 +86,6 @@ describe('buildGroupRows', () => {
 });
 
 describe('selfAndDescendantIds', () => {
-  /*
-   * 상위 그룹 선택지에서 이 집합을 빼면 순환이 만들어지지 않는다.
-   * 데이터베이스는 직계 자기참조만 막으므로 나머지는 화면이 진다(스펙 §8-4).
-   */
   it('자기 자신과 모든 후손을 담는다', () => {
     const items = [
       makeGroup(1, 'A'),
@@ -120,7 +103,6 @@ describe('selfAndDescendantIds', () => {
     expect([...selfAndDescendantIds(items, 2)]).toEqual([2]);
   });
 
-  /* 형제와 상위는 상위로 골라도 순환이 생기지 않는다 — 과하게 막으면 고를 것이 사라진다. */
   it('형제와 상위는 담지 않는다', () => {
     const items = [
       makeGroup(1, 'A'),
@@ -134,7 +116,6 @@ describe('selfAndDescendantIds', () => {
     expect(blocked.has(1)).toBe(false);
   });
 
-  /* 이미 순환이 든 자료에서 멈추면 폼이 영영 뜨지 않는다. */
   it('이미 순환이 들어 있어도 멈추지 않는다', () => {
     const items = [
       makeGroup(5, 'C-1', { parentGroupId: 6 }),

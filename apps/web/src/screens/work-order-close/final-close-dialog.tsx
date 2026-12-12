@@ -10,17 +10,12 @@ const t = messages.workOrderClose.finalClose;
 export interface WorkOrderFinalCloseDialogProps {
   workOrderId: number;
   workOrderNo: string;
-  /** 거절 문구 자리(대화 안). */
   banner?: ReactNode;
   isSubmitting: boolean;
   onClose: () => void;
   onConfirm: () => void;
 }
 
-/**
- * 최종 마감 확인 대화(screens/W-02-05 노트 「확인 대화」 · 선례 `inbound-work-record/finalize-dialog`).
- * 무엇을 잇는지는 미리보기(같은 조회 키)에서 읽는다 — 미리보기를 못 읽어도 최종 마감은 막지 않는다(안내는 막지 않는다).
- */
 export const WorkOrderFinalCloseDialog = ({
   workOrderId,
   workOrderNo,

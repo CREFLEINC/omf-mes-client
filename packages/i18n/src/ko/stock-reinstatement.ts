@@ -1,7 +1,6 @@
 export const stockReinstatement = {
   title: '재고 재등록',
   breadcrumbRoot: '영업 / 출하 관리',
-  /** 「재등록 입력」 제목 옆 ⓘ — 재등록이 LOT 을 새로 만들지 않는다는 규칙(관리웹 정리 시안 A). */
   scopeNotice: '재등록해도 새 LOT을 만들지 않습니다. 원 LOT과 반품 이력이 그대로 이어집니다.',
   panes: {
     candidates: '재등록 대기',
@@ -11,14 +10,11 @@ export const stockReinstatement = {
   },
   fields: {
     sourceWarehouse: '현재 창고',
-    /** 재고를 옮겨 갈 창고 — 서버 toWarehouseId(사용자 지시 2026-12-02 「이동 위치」). */
     targetWarehouse: '이동 위치',
-    /** 재등록 창의 출발 위치 — 그 LOT 의 보류 재고가 있는 창고 · 위치(읽기 전용). */
     sourceLocation: '출발 위치',
     targetLocation: '대상 위치',
     completedOnly: '판정 완료만',
     lot: '제품 LOT',
-    /** omf-all-around#207 — LOT 칸 이름은 LOT 종류로 고른다(처분 유형과 무관). */
     materialLot: '자재 LOT',
     productionLot: '생산 LOT',
     itemCode: '품목코드',
@@ -51,7 +47,6 @@ export const stockReinstatement = {
     normal: '정상',
     rework: '재작업 완료',
     concession: '특채',
-    /** omf-all-around#207 — 특채는 보류·해제 사유를 묻지 않는다. */
     concessionNote:
       '특채 재고입니다. 보류는 특채 적용 때 이미 닫혔고, 불량창고 재고만 고른 창고로 옮겨 정상·가용으로 등록합니다.',
     empty: '—',
@@ -76,7 +71,6 @@ export const stockReinstatement = {
     releaseReasonRequired: '해제 사유를 선택하세요.',
     releaseReasonUnavailable: '해제 사유 목록을 불러오지 못해 확정할 수 없습니다.',
     selectPlaceholder: '선택하세요',
-    /** 칸마다 흐린 문구(사용자 지시 2026-12-02). */
     placeholders: {
       targetWarehouse: '이동 위치를 선택하세요',
       targetLocation: '대상 위치를 선택하세요',
@@ -87,18 +81,15 @@ export const stockReinstatement = {
       remarks: '비고를 입력하세요',
     },
     noStockableLocation: '이 창고에는 재고를 둘 수 있는 위치가 없습니다. 다른 창고를 선택하세요.',
-    /** omf-all-around#375 — 품목유형에 맞는 창고(자재 → 자재창고 · 제품 → 제품창고)가 하나도 없다. */
     noTargetWarehouse:
       '이 품목을 옮길 수 있는 창고가 없습니다. 창고 관리에서 창고를 먼저 등록하세요.',
   },
   warning: {
     /** 주의 줄 문구(사용자 지시 2026-12-02). */
     title: '재등록하면 LOT의 보류가 해제됩니다',
-    /** 옮겨 갈 곳은 품목유형의 창고 종류로 말한다(omf-all-around#375) — 모르면 「이동 위치」. */
     stock: (target: string, qty: number, uom: string): string =>
       `선택한 수량 ${String(qty)} ${uom}을 불량창고에서 ${target}로 이동합니다.`,
     targetType: { MATERIAL: '자재창고', PRODUCT: '제품창고' },
-    /** omf-all-around#207 — 특채는 LOT 이 이미 정상이라 상태 전이 줄이 없다. */
     concessionTitle: '재등록하면 이 특채 재고를 다른 재고와 똑같이 쓸 수 있습니다',
     concessionStock: (qty: number): string =>
       `재고: 불량창고 → 고른 창고 ${String(qty)} (정상·가용)`,
@@ -124,11 +115,5 @@ export const stockReinstatement = {
     released: '보류가 다른 경로에서 먼저 해제되었습니다. 대기 목록을 다시 확인하세요.',
     notEligible: '현재 판정은 재등록할 수 없습니다. 대기 목록을 다시 확인하세요.',
     invalidState: '지금 재고 상태로는 재등록할 수 없습니다. 이 LOT 의 상태와 불량창고 재고를 확인하세요.',
-    /*
-     * ⛔ `version`(낙관적 잠금 경합 전용 문구)은 더 두지 않는다 — 통보 221로 이 오퍼레이션의
-     * 모든 409에 `conflictCause`가 실려 `VERSION_CONFLICT`는 이제 공용 `SaveErrorBanner`가
-     * `messages.conflict.user`·`erpSync`·`workerLease`로 원인별로 말한다(화면의 `conflictMessage`
-     * 참고). 한 문구로 셋을 뭉뚱그리지 않기 위해 공용 문구에 자리를 넘긴다.
-     */
   },
 } as const;

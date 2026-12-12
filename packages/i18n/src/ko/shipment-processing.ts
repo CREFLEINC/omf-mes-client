@@ -1,4 +1,3 @@
-/** W-04-04 출하 처리(상차·실물 출고). */
 export const shipmentProcessing = {
   title: '출하 처리(상차·실물 출고)',
   breadcrumbRoot: '영업 / 출하 관리',
@@ -37,7 +36,6 @@ export const shipmentProcessing = {
       PICKING_INCOMPLETE: '피킹 미완료',
       INSPECTION_NOT_PASSED: '출하검사 미완료',
     },
-    /** 진행 상태 6값 — 계약이 닫은 값이라 표시명은 화면이 갖는다. 낱말은 출하 예정 목록과 같다. */
     progressCodes: {
       NOT_ALLOCATED: '미편성',
       PARTIALLY_ALLOCATED: '부분 편성',

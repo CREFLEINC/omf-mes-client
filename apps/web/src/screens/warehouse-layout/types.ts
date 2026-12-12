@@ -2,12 +2,6 @@ import type { components } from '@omf-mes/api-client';
 
 import { toRatio, toShape, type MarkerDraft } from './layout-draft';
 
-/**
- * W-CO-08 이 다루는 모양들.
- *
- * 이 화면이 소유한다 — 다른 화면 슬라이스의 같은 이름 파일을 참조하지 않는다.
- */
-
 type WarehouseLayout = components['schemas']['WarehouseLayout'];
 type Location = components['schemas']['Location'];
 
@@ -24,20 +18,14 @@ export interface SelectOption {
 
 export interface LayoutView {
   warehouseId: number;
-  /** 없으면 도면이 아직 없다 — 점만 찍어 둘 수는 있다. */
   drawingAttachmentId: number | null;
   markers: MarkerDraft[];
 }
 
-/** 위치 — 계약 모양 그대로. 계층(상위 · 단계 · 서버 역할)과 별칭을 Location 목록과 같은 부품이 읽는다. */
 export type LocationView = Location;
 
 const nullable = <T>(value: T | null | undefined): T | null => value ?? null;
 
-/**
- * ⭐ **서버가 준 좌표도 비율로 묶는다.** 계약이 0~1 로 두었지만 옛 자료가 섞여 있을 수 있고,
- * 묶지 않으면 도면 밖에 점이 그려져 사람이 찾지 못한다.
- */
 export const toLayoutView = (source: WarehouseLayout): LayoutView => ({
   warehouseId: source.warehouseId,
   drawingAttachmentId: nullable(source.drawingAttachmentId),

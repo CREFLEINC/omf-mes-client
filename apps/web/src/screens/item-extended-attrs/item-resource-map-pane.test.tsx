@@ -58,7 +58,6 @@ describe('ItemResourceMapPane — 표시', () => {
     expect(within(first).getByText('10')).toBeInTheDocument();
   });
 
-  /* 공정이 빈 줄은 정상 값이다 — 빈 칸이면 빠뜨린 것으로 읽힌다. */
   it('공정이 없는 줄은 「전체 공정」이다', () => {
     renderPane();
 
@@ -92,7 +91,6 @@ describe('ItemResourceMapPane — 표시', () => {
     expect(screen.getByRole('button', { name: '추가' })).toBeDisabled();
   });
 
-  /* 계약에 삭제 경로가 없다 — 사용 중지로 대신한다. */
   it('줄 삭제가 없다', () => {
     renderPane();
 
@@ -137,7 +135,6 @@ describe('ItemResourceMapPane — 줄 작업', () => {
     ).toBeInTheDocument();
   });
 
-  /* 목록의 판이 곧 낡는 동안 누르면 내 쓰기끼리 충돌한다 — 모든 줄의 작업과 수정을 닫는다. */
   it('잠겨 있으면 모든 줄의 작업과 수정이 닫힌다', () => {
     renderPane({ rowActionsLocked: true });
 

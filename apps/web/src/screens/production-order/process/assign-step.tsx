@@ -26,20 +26,11 @@ export interface AssignStepProps {
   lineNameOf?: (lineId: number | null) => string;
   uomLabelOf?: (uomId: number) => string;
   selectedId: number | null;
-  /** 예전 목록 · 편집 창 짜임에서 쓰던 값. 표에서는 줄을 풀 일이 없어 쓰지 않는다. */
   cleared?: boolean;
   onSelect: (workOrderId: number | null) => void;
   onDirtyChange: (dirty: boolean) => void;
 }
 
-/**
- * 4M 배정 단계 — 작업지시마다 한 줄인 표에서 칸을 바로 고친다(시안 B · 사용자 결정 2026-11-27).
- * 예전에는 왼쪽 목록에서 W/O 를 고르고 오른쪽 편집 창에서 하나씩 저장했다. 지금은 목록과 편집 창이 표 하나이고,
- * [배정 저장]은 고친 줄을 한꺼번에 저장한다. 줄마다의 편집 로직(초안 · 검증 · 점검 · 설비 중복 확인 · 라인 기본 위치)은
- * `AssignEditor` 가 그대로 맡고, 이 컴포넌트는 표 틀과 표 아래 단추만 맡는다.
- * 줄을 누르거나 칸에 초점을 두면 그 줄이 고른 줄이 된다. 줄 아래에는 알릴 것(점검이 막은 까닭 · 저장 오류)이 있을 때만
- * 알림이 붙는다 — 고른 줄 아래에 설비 배정 내역 표를 펼치지 않는다(사용자 지시 2026-11-27).
- */
 export const AssignStep = ({
   readOnly = false,
   statusNameOf,
@@ -66,13 +57,11 @@ export const AssignStep = ({
 
   const dirty = dirtyIds.size > 0;
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
-  /* 고른 줄이 없는데 고친 줄이 생기면 그 줄을 고른 줄로 둔다. 사용자가 고른 줄은 건드리지 않는다. */
   const firstDirty = [...dirtyIds][0];
   useEffect(() => {
     if (firstDirty !== undefined && selectedId === null) onSelect(firstDirty);
   }, [firstDirty, onSelect, selectedId]);
 
-  /* 줄마다 같은 함수를 넘겨, 줄이 다시 그려질 때마다 등록 · 해제가 되풀이되지 않게 한다. */
   const perRow = useMemo(() => new Map<number, RowCallbacks>(), []);
   const callbacksOf = useCallback(
     (workOrderId: number): RowCallbacks => {
@@ -116,7 +105,6 @@ export const AssignStep = ({
     readOnly ? t.columns.workOrderStatus : t.columns.check,
   ];
 
-  /* 금형 라인 일괄 적용(사용자 지시 2026-12-02) — 지금 초안의 라인으로 금형이 필요한 줄을 센다. */
   const moldLines = (): MoldBulkLine[] => {
     const counts = new Map<string, number>();
     handles.current.forEach((handle) => {
@@ -148,7 +136,6 @@ export const AssignStep = ({
       onClick={async () => {
         setSaving(true);
         try {
-          /* 고친 줄을 차례로 저장한다 — 줄마다 설비 중복을 다시 확인하고, 막힌 줄은 그 줄 아래에 까닭을 알린다. */
           for (const id of dirtyIds) await handles.current.get(id)?.save();
         } finally {
           setSaving(false);
@@ -199,7 +186,6 @@ export const AssignStep = ({
       {workOrders.length === 0 ? (
         <EmptyState size="sm" title={t.empty} />
       ) : (
-        /* 열 사이를 끌어 폭을 바꾸고, 바꾼 폭은 브라우저에 남는다(사용자 지시 2026-11-27). */
         <div className="erp-wo-assign-grid-scroll">
           <AdjustableNativeTable
             storageKey="omf-mes:work-planning:assign-grid-columns:v1"
@@ -248,7 +234,6 @@ export const AssignStep = ({
   );
 };
 
-/** 열의 처음 폭(px) — W/O 번호 · 공정 · 수량 · 생산 라인 · 설비 · 금형 · 입고 창고 · 계획 시작 · 계획 종료 · 점검. */
 const COLUMN_WIDTHS = [160, 180, 80, 170, 160, 140, 160, 125, 125, 90];
 
 interface RowCallbacks {

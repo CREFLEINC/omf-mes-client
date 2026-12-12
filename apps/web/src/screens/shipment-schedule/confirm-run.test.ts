@@ -34,10 +34,6 @@ describe('toFailureKind', () => {
     expect(toFailureKind(412, undefined)).toBe('version-conflict');
   });
 
-  /*
-   * ⛔ **모르는 실패를 「이미 확정됨」으로 접지 않는다.** 접으면 사용자가 「그럼 됐네」로 읽고
-   * 넘어가는데 실제로는 확정되지 않았다 — 되돌릴 수 없는 원장 위에서 가장 나쁜 오독이다.
-   */
   it('⛔ 모르는 실패를 「이미 확정됨」으로 접지 않는다', () => {
     expect(toFailureKind(500, undefined)).toBe('unknown');
     expect(toFailureKind(409, 'SOMETHING_ELSE')).toBe('unknown');
@@ -58,10 +54,6 @@ describe('summarizeOutcomes', () => {
 });
 
 describe('summaryMessage', () => {
-  /*
-   * ⭐ **성공분을 유지해 «보인다»**(§6). 건별 호출이라 함께 되돌리지 않고 확정을 되돌릴 경로도
-   * 없다 — 「전부 실패」로 뭉뚱그리면 이미 확정된 건을 다시 확정하러 간다.
-   */
   it('⭐ 일부만 실패하면 성공분을 함께 말한다', () => {
     expect(summaryMessage(summarizeOutcomes([ok(1), ok(2), fail(3, 'version-conflict')]))).toBe(
       t.partial(2, 1),
@@ -75,10 +67,6 @@ describe('summaryMessage', () => {
 });
 
 describe('retryableIds', () => {
-  /*
-   * ⛔ 이미 확정된 건을 다시 담으면 같은 409 가 돌아오고 **실패 목록이 안 줄어든다** —
-   * 사용자는 무엇이 남았는지 알 수 없게 된다.
-   */
   it('⛔ 이미 확정된 건은 다시 시도에 담지 않는다', () => {
     const summary = summarizeOutcomes([
       fail(1, 'already-confirmed'),
@@ -117,20 +105,13 @@ describe('failureReason', () => {
     ).map((kind) => failureReason(kind));
 
     expect(new Set(reasons).size).toBe(reasons.length);
-    /* `conflictCause`를 못 받았을 때만(계약 밖 값) 예전 공용 문구로 남는다. */
     expect(failureReason('version-conflict')).toBe(t.reasons.versionConflict);
   });
 
-  /*
-   * ⭐ 통보 221 — `version-conflict`는 원인(user·erpSync·workerLease)마다 다음 행동이 달라
-   * 「다른 처리가 먼저 반영됐습니다」 하나로 뭉뚱그리지 않는다. 단건 저장 충돌이 쓰는 것과
-   * 같은 공용 문구(`messages.conflict`)를 그대로 쓴다.
-   */
   it('⭐ 낙관적 잠금 경합은 원인마다 다른 공용 문구를 낸다', () => {
     expect(failureReason('version-conflict', 'user')).toBe(messages.conflict.user);
     expect(failureReason('version-conflict', 'erpSync')).toBe(messages.conflict.erpSync);
     expect(failureReason('version-conflict', 'workerLease')).toBe(messages.conflict.workerLease);
-    /* 원인 셋이 서로 다른 문구를 내야 「원인별 처리」라고 말할 수 있다. */
     expect(
       new Set([
         failureReason('version-conflict', 'user'),

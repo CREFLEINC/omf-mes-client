@@ -16,7 +16,6 @@ const t = messages.erpItem;
 const ROUTE = '/system/erp-data/items';
 const LIST_PATH = '/mdm/items';
 
-/** 지어낸 합성값만 쓴다 — 실제 품목코드처럼 보이는 값을 넣지 않는다(공개 저장소 경계). */
 const item = (overrides: Partial<ErpItem> = {}): ErpItem => ({
   itemId: 7001,
   itemCode: 'SYN-ITEM-001',
@@ -50,7 +49,6 @@ const ROWS = [
   }),
 ];
 
-/** 화면 한 벌(조회 상자 + 목록 상자). */
 const workspace = (): HTMLElement => {
   const el = document.querySelector<HTMLElement>('.list-detail-workspace');
   if (el === null) throw new Error('화면이 그려지지 않았습니다.');
@@ -111,17 +109,14 @@ describe('ErpItemScreen', () => {
     expect(within(table).getByText('SYN-ITEM-001')).toBeInTheDocument();
     expect(await within(table).findByText('합성 제품')).toBeInTheDocument();
     expect(await within(table).findByText('SYN-EA')).toBeInTheDocument();
-    // 이름이 없는 유형 코드·단위 번호는 지우지 않고 그대로 낸다.
     expect(within(table).getByText('SYN_UNNAMED')).toBeInTheDocument();
     expect(within(table).getByText('8999')).toBeInTheDocument();
-    // 사용 여부는 상태 라벨로 낸다(사용자 지시 2026-11-24).
     expect(
       within(table).getByText(messages.common.usage.inactive).parentElement?.className,
     ).toMatch(/status-idle/);
     expect(within(table).getByText(messages.common.usage.active).parentElement?.className).toMatch(
       /status-success/,
     );
-    // 규격 · 품목 그룹은 목록에도 있다(사용자 지시 2026-11-24). 값이 없으면 「—」.
     expect(within(table).getByRole('columnheader', { name: t.table.erpSpec })).toBeInTheDocument();
     expect(
       within(table).getByRole('columnheader', { name: t.table.erpItemGroupCode }),
@@ -129,13 +124,10 @@ describe('ErpItemScreen', () => {
     expect(within(table).getByText('SYN 10x20')).toBeInTheDocument();
     expect(within(table).getByText('SYN-GRP')).toBeInTheDocument();
     expect(within(table).getAllByText(t.values.empty)).toHaveLength(2);
-    // 목록 제목 줄 — 이름 · 건수.
     expect(screen.getByRole('heading', { name: t.panes.list })).toBeInTheDocument();
     expect(screen.getByText(messages.common.paneList.count(2))).toBeInTheDocument();
-    // MES 확장 속성(다국어 명칭 등)은 이 화면에 보이지 않는다.
     expect(screen.queryByText('한국어 확장 명칭')).not.toBeInTheDocument();
 
-    // 읽기 전용 — 쓰기 요청이 나가지 않고, 고치는 단추도 없다. 목록 응답만 쓴다.
     expect(requests.every((request) => request.method === 'GET')).toBe(true);
     expect(urls().some((url) => url.pathname.startsWith(`${LIST_PATH}/`))).toBe(false);
     expect(screen.queryByRole('button', { name: /저장|수정|등록|삭제/ })).not.toBeInTheDocument();
@@ -145,7 +137,6 @@ describe('ErpItemScreen', () => {
     const { user, requests } = renderScreen([listRoute()]);
 
     const table = await screen.findByRole('table');
-    /* 화면 몫의 구획만 센다(알림 구획은 앱 몫이다). */
     const regionNames = () =>
       within(workspace())
         .queryAllByRole('region')
@@ -155,7 +146,6 @@ describe('ErpItemScreen', () => {
     expect(
       screen.queryByRole('button', { name: messages.common.inspectionHub.listCollapse }),
     ).not.toBeInTheDocument();
-    // 줄 고르기 단추가 없다.
     expect(table.querySelector('.users-roles-row-pick')).toBeNull();
     const before = requests.length;
 
@@ -164,7 +154,6 @@ describe('ErpItemScreen', () => {
 
     expect(regionNames()).toEqual([t.panes.filter, t.panes.list]);
     expect(table.querySelector('[aria-current]')).toBeNull();
-    // 「SYN 10x20」은 목록 칸 한 곳에만 있다 — 다른 곳에 값이 다시 그려지지 않는다.
     expect(screen.getAllByText('SYN 10x20')).toHaveLength(1);
     expect(requests.length).toBe(before);
   });
@@ -208,7 +197,6 @@ describe('ErpItemScreen', () => {
     await user.type(screen.getByLabelText(t.fields.q), 'SYN');
     await user.click(screen.getByRole('button', { name: messages.common.reset }));
 
-    // 주소는 이미 처음 값이라 바뀌지 않는다 — 그래도 치던 값은 비워지고 초기화는 다시 숨는다.
     expect(screen.getByLabelText(t.fields.q)).toHaveValue('');
     expect(screen.queryByRole('button', { name: messages.common.reset })).toBeNull();
   });
@@ -219,7 +207,6 @@ describe('ErpItemScreen', () => {
     const first = urls().find((url) => url.pathname === LIST_PATH);
     expect(first?.searchParams.has('size')).toBe(false);
 
-    /* 쪽 넘김 줄 — 왼쪽 「총 N건」 + 쪽 크기, 오른쪽 [처음] [이전] n / N [다음] [마지막](ERP 수신 묶음 공통 · 사용자 지시 2026-11-24). */
     const nav = within(screen.getByRole('navigation', { name: '쪽 이동' }));
     expect(nav.getByText('총 120건')).toBeInTheDocument();
     expect(nav.getByRole('combobox', { name: '페이지 크기' })).toHaveTextContent('50건');
@@ -253,7 +240,6 @@ describe('ErpItemScreen', () => {
 
     expect(await screen.findByRole('button', { name: messages.common.retry })).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    // 배너는 목록 상자 안 표 자리에 선다(ERP 수신 탭과 같은 자리) — 조회 상자에는 없다.
     expect(
       within(screen.getByRole('region', { name: t.panes.list })).getByRole('button', {
         name: messages.common.retry,

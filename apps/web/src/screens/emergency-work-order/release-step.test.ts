@@ -22,14 +22,11 @@ interface Call {
 
 interface Harness {
   calls: Call[];
-  /** 토큰을 들고 있지 않은 대상 — 상세를 불러 얻는다(이어받은 W/O). */
   release: (workOrderId?: number) => Promise<void>;
-  /** 토큰을 이미 들고 있는 대상 — 조회 없이 바로 배포한다(방금 발행한 W/O). */
   releaseWith: (ifMatch: string, workOrderId?: number) => Promise<void>;
   keyHolder: ReleaseKeyHolder;
 }
 
-/** 실패한 배포가 «어디서» 멈췄는지 꺼낸다. 이 값이 사용자에게 하는 말을 가른다. */
 const stepOf = async (run: Promise<void>): Promise<string> => {
   try {
     await run;
@@ -118,10 +115,6 @@ describe('releaseKeyFor', () => {
 });
 
 describe('releaseWorkOrder', () => {
-  /*
-   * ⭐ **두 길이 여기서 갈린다.** 방금 발행한 W/O 는 발행 응답이 토큰을 줘서 조회가 없고,
-   * 이어받은 W/O 는 만들어진 순간을 화면이 보지 못했으니 조회로 얻는다.
-   */
   describe('토큰을 이미 들고 있으면 — 방금 발행한 W/O', () => {
     it('⭐ 조회 없이 배포만 낸다 — 호출이 셋에서 둘로 준다', async () => {
       const test = harness();
@@ -203,11 +196,6 @@ describe('releaseWorkOrder', () => {
     await expect(test.release()).rejects.toThrow();
   });
 
-  /*
-   * ⭐ **어디서 멈췄는지가 사용자에게 하는 말을 가른다.** 보내지도 못한 것은 「배포되지
-   * 않았습니다」로 단언해도 되지만, 보냈는데 답을 못 받은 것을 그렇게 말하면 거짓일 수 있다 —
-   * 실제로 배포됐는데 사용자가 다시 눌러 이중 배포를 시도하게 된다.
-   */
   describe('어디서 멈췄는지 알린다', () => {
     it('⛔ 토큰을 못 얻으면 «보내지 못함» 이다 — 단언해도 되는 자리', async () => {
       expect(await stepOf(harness({ withoutEtag: true }).release())).toBe('notSent');
@@ -223,7 +211,6 @@ describe('releaseWorkOrder', () => {
   });
 });
 
-/* 규칙에 없는 요청이 오면 스텁이 던지므로, 위 검사들은 경로가 정확한 것도 함께 고정한다. */
 describe('스텁 경계', () => {
   it('알 수 없는 경로는 받지 않는다', async () => {
     const fetch = createStubFetch([]);

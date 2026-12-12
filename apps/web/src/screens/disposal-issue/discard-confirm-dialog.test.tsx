@@ -26,10 +26,6 @@ describe('DiscardConfirmDialog', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  /**
-   * **스크림 클릭으로 닫히는 것을 막지 않는다** — 실수로 닫혀도 초안이 그대로 남아 잃는 것이
-   * 없다. 되돌릴 수 없는 상신 확인 창과 갈리는 자리이며, X 손잡이도 그래서 남는다.
-   */
   it('상신 확인 창과 달리 X 손잡이가 있다', () => {
     render(<DiscardConfirmDialog onConfirm={vi.fn()} onClose={vi.fn()} />);
 

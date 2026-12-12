@@ -69,7 +69,6 @@ describe('validateCodeValueForm — 정렬 순서 (C34)', () => {
     );
   });
 
-  /* 계약에 하한이 없다 — 화면이 서버가 허용한 값을 막으면 안 된다. */
   it('음수와 0은 막지 않는다', () => {
     expect(validateCodeValueForm(values({ displayOrder: '-5' })).displayOrder).toBeUndefined();
     expect(validateCodeValueForm(values({ displayOrder: '0' })).displayOrder).toBeUndefined();
@@ -77,7 +76,6 @@ describe('validateCodeValueForm — 정렬 순서 (C34)', () => {
 });
 
 describe('validateCodeValueForm — 유효기간 (C35)', () => {
-  /* 계약 ck_code_value_dates — 있으면 유효 시작 이상. 두 칸이 함께 어긋난다. */
   it('유효 종료가 유효 시작보다 앞이면 두 칸 모두에 오류가 뜬다', () => {
     const errors = validateCodeValueForm(
       values({ effectiveFrom: '2026-08-10', effectiveTo: '2026-08-01' }),
@@ -93,7 +91,6 @@ describe('validateCodeValueForm — 유효기간 (C35)', () => {
     ).toEqual({});
   });
 
-  /* 계약이 한쪽만 있는 것을 허용한다 — 막으면 서버가 받는 값을 화면이 거부하게 된다. */
   it('한쪽만 있으면 막지 않는다', () => {
     expect(validateCodeValueForm(values({ effectiveFrom: '2026-08-01' }))).toEqual({});
     expect(validateCodeValueForm(values({ effectiveTo: '2026-08-01' }))).toEqual({});
@@ -105,7 +102,6 @@ describe('validateCodeValueForm — 유효기간 (C35)', () => {
 });
 
 describe('validateCodeValueForm — 화면이 판정하지 않는 것', () => {
-  /* 그룹 내 유일 제약은 서버 몫이다 — 화면이 흉내 내면 서버와 다른 답을 낸다. */
   it('그룹 안의 코드 중복을 화면이 판정하지 않는다', () => {
     expect(validateCodeValueForm(values({ code: 'SYN-CV-01' }))).toEqual({});
   });

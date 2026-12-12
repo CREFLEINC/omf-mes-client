@@ -142,7 +142,6 @@ describe('inputBlockReason · editedLocationIds', () => {
     expect(inputBlockReason(rows, false)).toBe(t.actionReasons.saveInvalidQty(1));
   });
 
-  /* 음수 실물 수량(사용자 지시 2026-12-03) — 칸 오류를 내고 저장을 막는다. 0은 받는다. */
   it('음수 수량은 칸 오류를 내고 저장을 막고, 0은 받는다', () => {
     const negative = toInputRows({
       lines: [line()],
@@ -497,7 +496,6 @@ describe('장부와 같은 수량도 저장한다(사용자 보고 · omf-all-ar
 });
 
 describe('고쳐 보내는 줄은 서버처럼 지금 재고를 장부로 가른다(omf-all-around#451)', () => {
-  /* 장부 10 · 센 값 8 · 사유 있음. −2 가 반영돼 지금 재고는 8. */
   const posted = line({
     counted: true,
     countedQty: 8,

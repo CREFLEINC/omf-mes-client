@@ -93,7 +93,6 @@
   align-items: center;
   gap: var(--space-2);
 }
-/* [⋯](32px)가 줄을 밀지 않게 — BOM · Routing 줄도 다른 줄과 같은 높이(사용자 지시 2026-12-03). */
 .erp-wo-final-revision > button {
   margin-block: -0.375rem;
 }

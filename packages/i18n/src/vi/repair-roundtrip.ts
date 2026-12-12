@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** M-02-02 수리 왕복 스캔. 반출까지가 이 화면의 몫이라는 것을 끝에 적는다. */
 export const repairRoundtrip: Translated<typeof ko.repairRoundtrip> = {
   title: 'Quét đưa vào và lấy ra sửa chữa',
   tabs: {

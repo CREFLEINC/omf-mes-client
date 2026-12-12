@@ -8,7 +8,6 @@ import {
   type InspectionResult,
 } from './history-rows';
 
-/* 값은 모두 지어낸 것이다. */
 const base: InspectionRequest = {
   inspectionRequestId: 1,
   inspectionRequestNo: 'SYN-IR-1',

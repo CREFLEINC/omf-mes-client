@@ -91,7 +91,6 @@ describe('ExpansionPane', () => {
     expect(rows.length).toBeGreaterThan(2);
     expect(within(region).getByText('사출')).toBeInTheDocument();
     expect(within(region).getByText('조립')).toBeInTheDocument();
-    /* 수량은 단위와 함께 선다 — 공정마다 같은 값이다(전개는 나누지 않는다). */
     expect(within(region).getAllByText('200 EA')).toHaveLength(2);
   });
 
@@ -129,10 +128,6 @@ describe('ExpansionPane', () => {
       expect(screen.getByRole('option', { name: /SYN_OBSOLETE/ })).toBeInTheDocument();
     });
 
-    /*
-     * ⚠ **여럿이면 알리고, 화면이 대신 고르지 않는다.** 「최신」을 골라 주면 사용자가 고른
-     * 적 없는 개정으로 되돌릴 수 없는 지시가 나간다.
-     */
     it('⚠ 쓸 수 있는 개정이 여럿이면 그 사실과 개수를 알린다', () => {
       const { region } = renderPane({ state: NEEDS, selectedRoutingId: null });
 
@@ -148,10 +143,6 @@ describe('ExpansionPane', () => {
       expect(within(region).queryByText(t.revisionMultiple(1))).not.toBeInTheDocument();
     });
 
-    /*
-     * ⭐ **자재 명세는 자동, 공정 순서는 수동.** 적지 않으면 일관성 없는 화면으로 읽히고,
-     * 사용자가 규칙을 스스로 지어낸다.
-     */
     it('⭐ 자재 명세와 동작이 갈리는 이유를 적는다', () => {
       const { region } = renderPane({ state: NEEDS, selectedRoutingId: null });
 
@@ -190,10 +181,6 @@ describe('ExpansionPane', () => {
     });
   });
 
-  /*
-   * 막힌 사유는 발행 버튼 옆 한 곳에서만 말한다. 여기서도 말하면 한쪽만 고쳐질 때 화면이
-   * 스스로와 어긋난다 — 이 구획은 「무엇이 펼쳐졌는가」만 맡는다.
-   */
   it('⛔ 막힌 사유를 여기서 되풀이하지 않는다 — 사유는 한 곳에서만 말한다', () => {
     const { region } = renderPane({ state: { kind: 'blocked', reason: 'bomMissing' } });
     const lock = messages.emergencyWorkOrder.lock;
@@ -201,7 +188,6 @@ describe('ExpansionPane', () => {
     expect(within(region).queryByText(lock.blocked.bomMissing)).not.toBeInTheDocument();
   });
 
-  /* 수량이 어느 단위인지는 사실이다 — 단위를 아는 때에만 숫자 옆에 적는다. */
   it('수량 칸에 고른 품목의 단위를 함께 적는다', () => {
     renderPane();
 

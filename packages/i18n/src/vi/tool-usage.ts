@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** P-05-01 툴 사용실적·타발수 입력. 「툴」은 `công cụ`, 금형 QR·캐비티 자리만 `khuôn`. */
 export const toolUsage: Translated<typeof ko.toolUsage> = {
   title: 'Nhập kết quả sử dụng công cụ',
 

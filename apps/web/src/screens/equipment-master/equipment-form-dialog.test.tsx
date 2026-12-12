@@ -74,7 +74,6 @@ describe('EquipmentFormDialog', () => {
     );
   });
 
-  /* 코드값을 받았으면 고를 수 있다 — 「준비 중」이 남으면 등록을 못 하는 줄 안다. */
   it('설비유형 선택지가 차 있으면 준비 중 안내를 거둔다', () => {
     renderDialog();
 
@@ -92,7 +91,6 @@ describe('EquipmentFormDialog', () => {
     ).toHaveAccessibleDescription(messages.pendingCode.note);
   });
 
-  /* 소속 그룹·공정이 비는 것은 정상 상태다 — 없는 제약을 말하면 안 된다. */
   it('소속 그룹과 소속 공정은 필수가 아니다', () => {
     renderDialog();
 
@@ -104,10 +102,6 @@ describe('EquipmentFormDialog', () => {
     );
   });
 
-  /*
-   * ⭐ 스크림 클릭으로 닫히지 않게 한다. 확인 창과 이유가 다르다 — 저쪽은 되돌릴 수 없는
-   * 조작을 지키고 이쪽은 사용자가 친 값을 지킨다.
-   */
   it('스크림을 눌러도 닫히지 않는다', () => {
     const { onClose } = renderDialog();
 
@@ -126,7 +120,6 @@ describe('EquipmentFormDialog', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
-  /* 전송 중에 다시 누르면 같은 쓰기가 두 번 나가고, 닫으면 결과를 받을 자리가 사라진다. */
   it('전송 중에는 두 버튼을 모두 누를 수 없다', () => {
     renderDialog({ isSaving: true });
 
@@ -148,14 +141,12 @@ describe('EquipmentFormDialog', () => {
     expect(screen.getByText(t.values.noGroupAssigned)).toBeInTheDocument();
   });
 
-  /* 등록 중에는 아직 위치가 없다 — 지어내지 않는다. */
   it('계층이 없으면 그 자리를 아예 그리지 않는다', () => {
     renderDialog({ mode: 'create', hierarchy: null });
 
     expect(screen.queryByText(t.fields.hierarchy)).toBeNull();
   });
 
-  /* 등록에는 아직 정해진 상태도 검교정 이력도 없다. */
   it('등록 폼에는 읽기 전용 칸을 두지 않는다', () => {
     renderDialog({ mode: 'create', hierarchy: null });
 
@@ -167,18 +158,12 @@ describe('EquipmentFormDialog', () => {
     renderDialog({ codeLockReason: '이미 3건에서 사용 중입니다.' });
 
     expect(screen.getByRole('textbox', { name: /설비코드/ })).toBeDisabled();
-    /* 사유 문장 대신 칸 이름 오른쪽 「변경 불가」 라벨 — 문장은 마우스 · 화면 읽기로(사용자 지시 2026-11-24). */
-    /* 칸 이름 옆 「변경 불가」 라벨은 두지 않는다(omf-all-around#360) — 사유는 숨긴 설명으로만. */
     expect(screen.queryByText('변경 불가')).toBeNull();
     expect(screen.getByRole('textbox', { name: /설비코드/ })).toHaveAccessibleDescription(
       '이미 3건에서 사용 중입니다.',
     );
   });
 
-  /*
-   * ⭐ 수명주기 액션을 한자리에 모은다 — 사용 중지와 폐기는 같은 축의 두 단계인데
-   * 서로 다른 자리에 두면 한쪽을 찾은 사용자가 다른 쪽이 없다고 읽는다.
-   */
   it('사용 중인 설비의 수정 창에 사용 중지와 폐기가 함께 선다', async () => {
     const user = userEvent.setup();
     const { onDeactivate } = renderDialog({ isActive: true });
@@ -189,14 +174,12 @@ describe('EquipmentFormDialog', () => {
     expect(onDeactivate).toHaveBeenCalledTimes(1);
   });
 
-  /* 이미 중지된 것을 다시 중지할 수는 없다 — 누를 것이 없는 컨트롤을 두지 않는다. */
   it('이미 중지된 설비에는 사용 중지를 두지 않는다', () => {
     renderDialog({ isActive: false });
 
     expect(screen.queryByRole('button', { name: messages.common.deactivate })).toBeNull();
   });
 
-  /* 아직 등록되지 않은 설비에는 중지할 대상이 없다. */
   it('등록 폼에는 사용 중지를 두지 않는다', () => {
     renderDialog({ mode: 'create', hierarchy: null, isActive: true });
 
@@ -209,7 +192,6 @@ describe('EquipmentFormDialog', () => {
     expect(screen.getByRole('button', { name: messages.common.deactivate })).toBeDisabled();
   });
 
-  /* 계측기 메뉴가 감춰져 있어 검교정 칸은 등록 · 수정 어느 쪽에도 두지 않는다(사용자 결정 2026-11-30). */
   it.each(['create', 'edit'] as const)('%s 창에 검교정 칸을 두지 않는다', (mode) => {
     renderDialog({ mode, hierarchy: mode === 'create' ? null : hierarchy });
 

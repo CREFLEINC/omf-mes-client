@@ -1,8 +1,3 @@
-/**
- * P-06-04 라벨 발행 이력 — POP 단말 공장에서 찍은 라벨을 기간 · 종류 · 결과로 찾아본다(사용자 결정 2026-12-09).
- *
- * 낱말은 라벨 화면들을 따른다 — 발행 · 재발행 사유 · 발행 회차. 기간 낱말은 작업 이력(`popWorkHistory.period`)과 같이 쓴다.
- */
 export const popLabelHistory = {
   title: '라벨 발행 이력',
 
@@ -16,7 +11,6 @@ export const popLabelHistory = {
     search: 'LOT 번호, 위치 코드',
   },
 
-  /** 라벨 종류 — 단말이 다시 찍을 수 있는 세 가지. */
   types: {
     MATERIAL_LOT_LABEL: '자재 LOT',
     PRODUCTION_LOT_LABEL: '생산 LOT',
@@ -42,7 +36,6 @@ export const popLabelHistory = {
   bar: {
     label: '라벨 발행 이력 작업',
     selected: '선택',
-    /** 재출력 창의 대상 — 「라벨 2장」. */
     target: (count: number): string => `라벨 ${String(count)}장`,
   },
 

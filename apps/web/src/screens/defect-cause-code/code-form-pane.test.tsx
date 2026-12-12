@@ -117,7 +117,6 @@ describe('CodeFormPane — 대분류 경고', () => {
 });
 
 describe('CodeFormPane — 잠금과 사유', () => {
-  /* 사유 문장 대신 코드 이름 오른쪽 「변경 불가」 라벨 — 문장은 마우스 · 화면 읽기로(사용자 지시 2026-11-24). */
   it('코드가 잠기면 입력이 비활성이고 「변경 불가」 라벨에 사유가 붙는다', () => {
     renderPane({
       mode: 'edit',
@@ -125,7 +124,6 @@ describe('CodeFormPane — 잠금과 사유', () => {
     });
 
     expect(screen.getByLabelText('불량코드')).toBeDisabled();
-    /* 칸 이름 옆 「변경 불가」 라벨은 두지 않는다(omf-all-around#360) — 사유는 이름의 title · 숨긴 설명으로. */
     expect(screen.queryByText('변경 불가')).toBeNull();
     expect(
       screen.getByTitle('이미 3건에서 사용 중이라 코드를 바꿀 수 없습니다.'),
@@ -135,7 +133,6 @@ describe('CodeFormPane — 잠금과 사유', () => {
     );
   });
 
-  /* 비활성 칸은 초점을 받지 못한다 — 사유는 이름 옆 ⓘ 단추(초점이 닿는다)로 낸다(#360). */
   it('하위가 있으면 상위 선택칸이 비활성이고 사유는 이름 옆 ⓘ 에 있다', () => {
     renderPane({
       mode: 'edit',
@@ -184,7 +181,6 @@ describe('CodeFormPane — 저장·취소', () => {
 });
 
 describe('CodeFormPane — 잠긴 코드 (#209 시안)', () => {
-  /* 정보 안내 한 줄은 「변경 불가」 라벨로 바뀌었다(사용자 지시 2026-11-24) — 자물쇠는 그대로다. */
   it('잠긴 코드는 필수 표시 없이 자물쇠와 「변경 불가」 라벨로 낸다', () => {
     renderPane({
       mode: 'edit',
@@ -194,7 +190,6 @@ describe('CodeFormPane — 잠긴 코드 (#209 시안)', () => {
     const code = screen.getByLabelText('불량코드');
     expect(code).toBeDisabled();
     expect(code).not.toHaveAttribute('aria-required', 'true');
-    /* 칸 이름 옆 「변경 불가」 라벨은 두지 않는다(omf-all-around#360) — 사유는 이름의 title · 숨긴 설명으로. */
     expect(screen.queryByText('변경 불가')).toBeNull();
     expect(
       screen.getByTitle('이 코드는 이미 다른 기록에서 쓰이고 있어서 바꿀 수 없습니다.'),

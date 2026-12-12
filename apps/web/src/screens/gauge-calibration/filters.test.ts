@@ -42,7 +42,6 @@ describe('readFilters', () => {
     expect(readFilters(params('equipment=abc')).equipment).toBe('');
   });
 
-  /** 유형 코드는 값 목록이 확정되지 않아 형태를 검사할 수 없다 — 다듬기만 한다. */
   it('유형 코드는 공백만 다듬는다', () => {
     expect(readFilters(params('type=%20%20')).historyType).toBe('');
     expect(readFilters(params('type=SYN_UNKNOWN')).historyType).toBe('SYN_UNKNOWN');
@@ -62,7 +61,6 @@ describe('readPage', () => {
 });
 
 describe('periodLockReason', () => {
-  /** 기간이 선택이라 「비었다」는 막지 않는다 — 「이 계측기의 전부」가 정상 조회다. */
   it('비어 있으면 막지 않는다', () => {
     expect(periodLockReason(EMPTY_FILTERS)).toBeNull();
   });

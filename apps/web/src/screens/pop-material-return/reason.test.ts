@@ -3,10 +3,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { returnReasonOf } from './reason';
 
-/*
- * P-01-03 반납 입고 거절 문구(피처 019 · 실제 앱 확인 F-03). 합성값만 쓴다.
- */
-
 const HANGUL = /[가-힣]/u;
 
 const rejected = (code: string, field: string, message: string) => ({

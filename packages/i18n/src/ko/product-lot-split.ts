@@ -1,9 +1,3 @@
-/**
- * P-04-08 생산 LOT 분리(POP · 피처 013 · omf-all-around#303 · 시안 P0408).
- *
- * 제품 창고에 적치된 생산 LOT 을 수량으로 둘로 나누고 라벨 두 장(원래 LOT 새 수량 재발행, 새 LOT 첫 발행)을
- * 찍는다. 나눈 두 LOT 은 PDA 「LOT 분리 확인」에서 두 라벨을 스캔하기 전까지 출하 피킹이 되지 않는다.
- */
 export const productLotSplit = {
   title: '생산 LOT 분리',
 
@@ -24,7 +18,6 @@ export const productLotSplit = {
     status: '상태',
     workOrder: 'W/O',
     labelQty: 'LOT 수량',
-    /** 정상은 칩을 두지 않는다(C-21) — 할 일이 생기는 상태만. */
     statuses: {
       INSPECTION_PENDING: '검사 대기',
       HOLD: '보류',
@@ -62,9 +55,7 @@ export const productLotSplit = {
     childNo: '번호는 분리할 때 붙습니다',
   },
 
-  /** 분리를 막는 이유(조회의 막힘과 분리 409 둘 다) — 제목 한 줄 + 할 일 한 줄. */
   blocked: {
-    /** 피처 016(시안 2판 ⑤) — 공정 반제품 LOT. */
     SEMI_FINISHED_LOT: {
       title: '반제품 LOT 은 분리할 수 없습니다',
       body: '다음 공정에서 POP 자재 투입으로 투입하세요.',

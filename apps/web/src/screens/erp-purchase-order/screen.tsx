@@ -40,16 +40,8 @@ import { isForeignOrder, type PurchaseOrderListItem } from './types';
 const t = messages.erpPurchaseOrder;
 const EMPTY_ROWS: PurchaseOrderListItem[] = [];
 
-/** 통관번호 받아오기의 권한 화면 — 「지금 읽기」와 같이 W-06-10(연동 현황·이력)에 묶였다(서버 장부 P-143). */
 const ERP_SYNC_PATH = '/master-data/integration-sync';
 
-/**
- * 구매발주 조회(ERP) — ERP 가 내려 준 P/O(구매오더)를 **읽기만** 한다.
- *
- * 조회 · 목록 | 상세 통일 배치(#358): 위에 조건 상자, 왼쪽 헤더 목록 | 오른쪽 고른 건의 상세·라인. 조건·쪽·고른
- * 건은 전부 주소가 소유한다. **쓰기 조작이 하나도 없다** — ERP 에서 온 P/O 는 서버가 수정을 거절한다(읽기 전용 안내
- * 문구는 두지 않는다 — 사용자 지시 2026-10-27).
- */
 export const ErpPurchaseOrderScreen = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = useMemo(() => readFilters(searchParams), [searchParams]);
@@ -62,7 +54,6 @@ export const ErpPurchaseOrderScreen = () => {
     ...toListQuery(filters, page, size),
     ...(sort === null ? {} : { sort }),
   });
-  /* 조건 · 쪽을 다시 적어도 정렬은 이어 간다. */
   const go = (params: URLSearchParams): void => {
     setSearchParams(withListSort(params, sort));
   };
@@ -71,14 +62,12 @@ export const ErpPurchaseOrderScreen = () => {
   const plants = usePlantLookup();
   const status = useStatusLookup();
   const uoms = useUomLookup(selectedId !== null);
-  /* ERP 원본 코드 칸(서버 #737 · P-67)의 이름. 창고는 라인에만 있어 고른 뒤에 부른다. */
   const orderTypes = useCodeLookup('ORDER_TYPE');
   const purchaseGroups = useCodeLookup('PUR_GROUP');
   const storageLocations = useCodeLookup('SL_TYPE', selectedId !== null);
   const lines = detail.data?.lines ?? [];
   const itemNameOf = useItemNames(lines.map((line) => line.itemId));
 
-  /* 세션은 로그인 때 조회 캐시에 들어 있다(`erp-outbound/send-chips.tsx` 와 같은 길). 권한 목록이 없으면 거르지 않는다. */
   const session = useQueryClient().getQueryData<Session | null>(sessionKeys.current);
   const canFetchCustoms = toWebAccess(session?.permissions).allows(ERP_SYNC_PATH);
   const order = detail.data?.purchaseOrder;
@@ -108,7 +97,6 @@ export const ErpPurchaseOrderScreen = () => {
         label: t.panes.filters,
         content: (
           <>
-            {/* 조회에 실패했으면 표도 빈 상태도 내지 않는다 — 실패를 「없습니다」로 보이면 안 된다. */}
             {list.isError && (
               <AlertBanner variant="error" title={t.listLoadFailedTitle}>
                 {t.loadFailedDescription}

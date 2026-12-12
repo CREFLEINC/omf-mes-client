@@ -30,7 +30,6 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   </WorkerSessionProvider>
 );
 
-/* 화면이 떠났다 돌아오는 것을 흉내 낸다 — 화면은 사라져도 공급자는 남는다. */
 const Screen = () => {
   const [draft, setDraft, clearDraft] = useTaskDraft('inbound-receipt', EMPTY, OPTIONS);
 
@@ -88,7 +87,6 @@ describe('작업 임시저장', () => {
     expect(result.current[0]).toEqual(EMPTY);
   });
 
-  /* 홈에서 위치를 확인하고 돌아왔을 뿐인데 스캔을 처음부터 다시 했다. */
   it('화면을 떠났다 돌아와도 적던 값이 남는다', async () => {
     const user = userEvent.setup();
     render(<App />, { wrapper });
@@ -116,7 +114,6 @@ describe('작업 임시저장', () => {
     expect(screen.getByText('LOT=')).toBeInTheDocument();
   });
 
-  /* 공용 장비다. 교대한 사람 화면에 앞사람이 적던 LOT 이 열리면 남의 것으로 등록된다. */
   it('사번이 바뀌면 앞사람이 적던 것을 버린다', async () => {
     const user = userEvent.setup();
     render(<App />, { wrapper });

@@ -9,7 +9,6 @@ import {
 
 const draft = (accepted: string, rejected: string, held: string) => ({ accepted, rejected, held });
 
-/** omf-all-around#126 — 서버 `expectedJudgment` 와 같은 규칙(장부 P-70). */
 describe('expectedJudgmentOf', () => {
   it.each([
     [draft('100', '0', '0'), 'ACCEPTED'],

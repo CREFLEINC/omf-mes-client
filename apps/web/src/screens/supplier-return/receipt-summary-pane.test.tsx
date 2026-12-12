@@ -36,7 +36,6 @@ describe('ReceiptSummaryPane', () => {
     }
   });
 
-  /** 짝 방향 단언 — 이름이 실제로 보이고, 그 자리에 번호가 없다(#44). */
   it('내부 번호를 내지 않는다', () => {
     const { container } = render(
       <ReceiptSummaryPane receipt={goodsReceipt()} warehouseName={WAREHOUSE_LABEL} />,
@@ -49,10 +48,6 @@ describe('ReceiptSummaryPane', () => {
     }
   });
 
-  /**
-   * 이름을 못 푼 갈래도 화면이 받은 문구를 그대로 낸다 — 이 부품은 **판정하지 않는다.**
-   * 창고 참조의 실패 안내와 복구는 위 구획이 소유한다(계획 결정 17).
-   */
   it('이름을 못 푼 갈래의 문구를 그대로 낸다', () => {
     render(<ReceiptSummaryPane receipt={goodsReceipt()} warehouseName={t.values.unknown} />);
 

@@ -1,15 +1,10 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-01-09 입하 예정 조회. 조회 전용이고, 입하 예정은 아직 다 들어오지 않은 P/O 라인이다(server #741 · #749 · 장부 P-78).
- * 참조 이름의 세 갈래(미도착·목록에 없음·실패)를 가른다.
- */
 export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
   title: 'Quản lý nhập kho',
   breadcrumbRoot: 'Mua / vật tư',
   breadcrumbHub: 'Quản lý nhập kho',
-  /** 두 표 사이 끌기 막대(키보드 ←·→ 로도 움직인다). */
   splitter: 'Kéo để điều chỉnh độ rộng danh sách·chi tiết',
   listCollapse: 'Thu gọn danh sách đơn đặt hàng',
   listExpand: 'Mở danh sách đơn đặt hàng',
@@ -122,7 +117,6 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
     noLinesTitle: 'Đơn này không có dòng nào',
   },
   values: {
-    /** 열린 발주가 납기 안에 있다. */
     onTrack: 'Bình thường',
     empty: '—',
     unknown: 'Không xác định',

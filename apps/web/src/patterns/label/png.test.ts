@@ -3,24 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { createBitmap, fillRect, readDot, type LabelBitmap } from './bitmap';
 import { toPng } from './png';
 
-/**
- * PNG 조립기의 감지기 — **해독기를 여기 세워 화소를 되읽는다.**
- *
- * ⭐ **바이트가 맞는지는 되읽어야만 안다.** 「길이가 0 이 아니다」나 「머리 여덟 바이트가 맞다」는
- *    **깨진 그림도 통과시킨다.** 이 파일은 규격대로 덩어리를 걸어가며 CRC 를 다시 계산하고,
- *    저장 블록을 풀어 화소를 점판과 **한 칸씩 대조**한다. 그래야 거르개 바이트를 빠뜨리거나
- *    비트를 뒤집은 것 같은 잘못이 잡힌다.
- *
- * ⚠ 해독기를 제품 코드에서 가져오지 않는다 — 같은 실수를 두 번 하면 서로를 통과시킨다.
- *   CRC·Adler 도 여기서 «따로» 셈한다.
- */
-
 const SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 const readUint32 = (bytes: Uint8Array, at: number): number =>
   ((bytes[at]! << 24) | (bytes[at + 1]! << 16) | (bytes[at + 2]! << 8) | bytes[at + 3]!) >>> 0;
 
-/** 시험이 스스로 셈하는 CRC-32. 제품 코드의 표를 빌리지 않는다. */
 const crc32 = (bytes: Uint8Array): number => {
   let crc = 0xffffffff;
 
@@ -52,7 +39,6 @@ interface Chunk {
   body: Uint8Array;
 }
 
-/** 덩어리를 차례로 걸으며 **CRC 를 다시 셈해 맞춰 본다.** */
 const chunksOf = (png: Uint8Array): Chunk[] => {
   expect([...png.subarray(0, 8)]).toEqual(SIGNATURE);
 
@@ -75,10 +61,6 @@ const chunksOf = (png: Uint8Array): Chunk[] => {
   return chunks;
 };
 
-/**
- * deflate 의 **저장(stored) 블록**만 푼다 — 이 조립기가 그것만 내보내기 때문이다.
- * 호프만 블록이 섞여 들어오면 여기서 실패한다(그것도 잡고 싶은 잘못이다).
- */
 const inflateStored = (zlib: Uint8Array): Uint8Array => {
   expect([zlib[0], zlib[1]]).toEqual([0x78, 0x01]);
 
@@ -89,7 +71,6 @@ const inflateStored = (zlib: Uint8Array): Uint8Array => {
   while (!final) {
     const header = zlib[at]!;
     final = (header & 1) === 1;
-    /* 블록 유형은 비트 1~2 다. 00 이 저장 블록. */
     expect((header >> 1) & 0b11).toBe(0b00);
 
     const length = zlib[at + 1]! | (zlib[at + 2]! << 8);
@@ -109,7 +90,6 @@ const inflateStored = (zlib: Uint8Array): Uint8Array => {
     offset += part.length;
   }
 
-  /* 꼬리의 Adler-32 가 푼 자료와 맞아야 한다 — 틀리면 해독기가 자료를 버린다. */
   expect(readUint32(zlib, at)).toBe(adler32(out));
   expect(at + 4).toBe(zlib.length);
 
@@ -119,7 +99,6 @@ const inflateStored = (zlib: Uint8Array): Uint8Array => {
 interface Decoded {
   width: number;
   height: number;
-  /** `true` 가 검은 화소. */
   dark: boolean[];
 }
 
@@ -132,7 +111,6 @@ const decode = (png: Uint8Array): Decoded => {
   const width = readUint32(header, 0);
   const height = readUint32(header, 4);
 
-  /* 비트 깊이 1 · 색 유형 0(회색조) · 압축 0 · 거르개 0 · 인터레이스 없음 */
   expect([...header.subarray(8)]).toEqual([1, 0, 0, 0, 0]);
   expect(chunks[2]!.body).toHaveLength(0);
 
@@ -146,12 +124,10 @@ const decode = (png: Uint8Array): Decoded => {
   for (let y = 0; y < height; y += 1) {
     const rowStart = y * (bytesPerRow + 1);
 
-    /* ⛔ 줄머리의 거르개 번호가 0(거르지 않음)이어야 한다 — 없으면 그림이 한 칸 밀린다. */
     expect(raster[rowStart]).toBe(0);
 
     for (let x = 0; x < width; x += 1) {
       const byte = raster[rowStart + 1 + (x >> 3)]!;
-      /* 회색조 1비트에서 0 이 검정이다. */
       dark.push((byte & (0x80 >> (x & 7))) === 0);
     }
   }
@@ -186,10 +162,6 @@ describe('PNG 조립', () => {
     expect(decoded.dark.filter(Boolean)).toHaveLength(0);
   });
 
-  /*
-   * ⚠ **폭이 8 의 배수가 아니면 줄 끝에 남는 비트가 생긴다.** 그 비트를 검정(0)으로 두면
-   *   라벨 오른쪽에 검은 띠가 생기고, 판독기가 QR 여백을 못 찾을 수 있다.
-   */
   it('폭이 8 의 배수가 아니어도 줄 끝이 새지 않는다', () => {
     const bitmap = createBitmap(11, 2);
     fillRect(bitmap, 10, 0, 1, 1);
@@ -200,11 +172,6 @@ describe('PNG 조립', () => {
     expect(decoded.dark.filter(Boolean)).toHaveLength(1);
   });
 
-  /*
-   * ⛔ **저장 블록 하나가 담는 길이는 2바이트가 상한(65535)이다.** 라벨 한 장은 그보다 작지만
-   *    큰 판이 들어오면 블록이 여럿으로 갈린다 — 그 이음매에서 한 바이트만 어긋나도 그림이
-   *    통째로 깨진다. 실제로 갈리는 크기로 한 번 밟아 둔다.
-   */
   it('저장 블록 상한을 넘는 판도 이어 붙여 되읽힌다', () => {
     const bitmap = createBitmap(800, 700);
     expect((Math.ceil(800 / 8) + 1) * 700).toBeGreaterThan(0xffff);

@@ -42,7 +42,6 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
     if (actor === undefined) return actors.isPending ? t.holdDocuments.actorPending : String(id);
     return actor.userName === '' ? actor.loginId : actor.userName;
   };
-  // ⭐ 표 머리와 모든 열 가운데 정렬(사용자 지시 2026-09-19).
   const withActor = (at: string, actorId: number | null): string =>
     actorId === null ? at : `${at} · ${actorName(actorId)}`;
   const columns: Column<LotHoldView>[] = [
@@ -50,10 +49,6 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
       key: 'times',
       header: t.holdDocuments.columns.times,
       align: 'center',
-      /*
-       * 등록과 해제를 줄마다 이름을 붙여 가른다 — 예전에는 네 값을 이름 없이 쌓아 어느 것이 해제인지
-       * 읽히지 않았다(사용자 지시 2026-09-19). 처리한 사람은 등록자·해제자가 따로 있어 각 줄에 붙인다.
-       */
       render: (row) => (
         <dl className="lot-hold-times">
           <div>
@@ -80,10 +75,6 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
       key: 'holdStatusCode',
       header: t.holdDocuments.columns.holdStatus,
       align: 'center',
-      /*
-       * 보류 건 상태는 해제 칸으로 가른다 — 계약이 정한 정본이다(LotHold.statusCode 설명 ·
-       * 사용자 결정 2026-09-02). 내부 코드(HELD 등)를 그대로 보이지 않는다(사용자 지시 2026-09-19).
-       */
       render: (row) => (
         <Chip variant="status" size="sm">
           {row.releasedAt === null
@@ -121,14 +112,12 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
     }
   }, [holds.isPlaceholderData, page, serverPage]);
   const currentPage = meta !== undefined && meta.page > 0 ? meta.page : page;
-  /* 열 너비 끌기 · 열 순서 바꾸기 — LOT 목록 표와 같다(사용자 2026-10-30). */
   const ordered = useColumnOrder('omf-mes:lot-status:columns:holds:order', columns);
   const resizable = useColumnWidths('omf-mes:lot-status:columns:holds', ordered, {
     fitContent: true,
   });
   const fit = useFitColumns(resizable.columns, { scrollX: true });
 
-  /* LOT 상세의 탭 하나 — 제목은 탭이 단다(사용자 2026-10-30). */
   return (
     <section aria-label={t.holdDocuments.pane}>
       {holds.isPending && (

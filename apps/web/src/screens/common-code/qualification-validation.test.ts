@@ -18,7 +18,6 @@ describe('validateQualificationDraft', () => {
     expect(validateQualificationDraft(draft(), [])).toEqual({});
   });
 
-  /* C72 */
   it('유효 시작이 비면 막는다', () => {
     expect(validateQualificationDraft(draft({ validFrom: '' }), []).validFrom).toBe(
       '필수 입력 항목입니다.',
@@ -34,7 +33,6 @@ describe('validateQualificationDraft', () => {
     ).toBe('인증번호는 100자를 넘을 수 없습니다.');
   });
 
-  /* C71 — 계약: 있으면 유효 시작 이상. 같은 날은 허용된다. */
   it('유효 종료가 유효 시작보다 앞서면 두 칸 모두에 오류가 붙는다', () => {
     const errors = validateQualificationDraft(
       draft({ validFrom: '2026-08-10', validTo: '2026-08-01' }),
@@ -51,15 +49,10 @@ describe('validateQualificationDraft', () => {
     ).toEqual({});
   });
 
-  /* C71 — 한쪽만 있는 것은 계약이 허용한다. 비운 종료는 「무기한」이다. */
   it('유효 종료만 비어 있으면 막지 않는다', () => {
     expect(validateQualificationDraft(draft({ validTo: '' }), [])).toEqual({});
   });
 
-  /*
-   * C69 — 같은 공정 자격은 한 줄이다(자격 유형 없음 · omf-all-around#373).
-   * **공정을 비운 두 줄은 둘 다 (전체 공정)이라 같은 줄이다.** 오류는 공정 칸에 붙는다.
-   */
   it('같은 공정 자격이 이미 있으면 막는다', () => {
     const existing = draft({ processId: '6001' });
     const candidate = draft({ processId: '6001' });
@@ -83,7 +76,6 @@ describe('validateQualificationDraft', () => {
     expect(validateQualificationDraft(candidate, [existing])).toEqual({});
   });
 
-  /* C69 — 자기 자신을 수정할 때 공정이 그대로여도 중복이 아니다. */
   it('자기 자신은 중복으로 세지 않는다', () => {
     const existing = draft({ processId: '6001' });
     const edited = { ...existing, certificateNo: 'SYN-CERT-99' };
@@ -92,7 +84,6 @@ describe('validateQualificationDraft', () => {
   });
 });
 
-/* C70 — 서버가 준 목록에 이미 중복 짝이 있으면 그대로 보내도 서버가 거부한다. */
 describe('duplicateDraftIds', () => {
   it('겹치는 짝의 줄을 전부 짚는다', () => {
     const a = draft({ processId: '6001' });

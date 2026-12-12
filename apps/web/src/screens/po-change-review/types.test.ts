@@ -10,10 +10,6 @@ import {
   type ChangedField,
 } from './types';
 
-/**
- * ⭐ **픽스처를 계약 타입에서 파생한다** — 손으로 적은 객체를 두면 계약에 필수 필드가 늘어도
- * 컴파일이 잡지 못하고, 시험만 통과하는 모양이 된다.
- */
 type WorkOrderResponse = components['schemas']['WorkOrder'];
 type WorkOrderProgressResponse = components['schemas']['WorkOrderProgress'];
 
@@ -70,16 +66,11 @@ describe('toChangeNotification', () => {
 describe('toAffectedWorkOrder', () => {
   const base = workOrderResponse();
 
-  /*
-   * ⛔ **실적을 못 받은 것과 0인 것을 가른다**(G-9). 0으로 접으면 「아직 안 만든 W/O」로 보여
-   * 「이미 생산됨」 경고가 사라진다 — 반영하면 계획이 실적보다 작아지는 바로 그 경우다.
-   */
   it('⛔ 실적을 못 받으면 null이다 — 0으로 접지 않는다', () => {
     expect(toAffectedWorkOrder(base).producedQty).toBeNull();
     expect(toAffectedWorkOrder(workOrderResponse({ progress: progress(0) })).producedQty).toBe(0);
   });
 
-  /* ⛔ 불일치 표식은 서버가 세운다 — 화면이 계산하지 않는다(계약 명시). */
   it('불일치 표식을 못 받으면 거짓으로 둔다 — 화면이 계산하지 않는다', () => {
     expect(toAffectedWorkOrder(base).poMismatch).toBe(false);
     expect(toAffectedWorkOrder(workOrderResponse({ poMismatch: true })).poMismatch).toBe(true);
@@ -170,7 +161,6 @@ describe('lastChange — 「무엇이 몇에서 몇으로」의 유일한 출처
     expect(row.lastChange?.changedFields).toEqual([qtyField, dueField]);
   });
 
-  /* §4-A — 감소량은 화면이 뺀다(단순 뺄셈). 수량 항목이 아니면 셀 것이 없다. */
   it('수량 변화는 이전 수량 − 변경 후 수량이고, 수량 항목이 아니면 null 이다', () => {
     expect(qtyDeltaOf(qtyField, 4000)).toBe(1000);
     expect(qtyDeltaOf(qtyField, 6000)).toBe(-1000);

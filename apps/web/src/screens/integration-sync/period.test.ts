@@ -47,7 +47,6 @@ describe('validatePeriod', () => {
 
 describe('toPeriodQuery', () => {
   it('시작은 그날 00:00:00, 종료는 그날 23:59:59로 만든다', () => {
-    // 종료를 00:00:00으로 만들면 마지막 날의 건이 통째로 빠진다.
     expect(toPeriodQuery({ from: '2026-08-01', to: '2026-08-06' }, 540)).toEqual({
       createdFrom: '2026-08-01T00:00:00+09:00',
       createdTo: '2026-08-06T23:59:59+09:00',

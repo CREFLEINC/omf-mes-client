@@ -21,14 +21,12 @@ import './screen.css';
 
 const t = messages.stockInquiry;
 
-/** 수량 — 천 단위 쉼표. 소수는 있는 만큼만. */
 const qtyText = (value: number): string =>
   value.toLocaleString('en-US', { maximumFractionDigits: 6 });
 
 const byItemCode = (left: Balance, right: Balance): number =>
   (left.itemCode ?? '').localeCompare(right.itemCode ?? '');
 
-/** LOT 줄은 위치 · LOT 번호 차례 — 선반을 도는 차례와 같다. */
 const byPlace = (left: Balance, right: Balance): number =>
   (left.locationCode ?? '').localeCompare(right.locationCode ?? '') ||
   (left.lotNo ?? '').localeCompare(right.lotNo ?? '');
@@ -43,7 +41,6 @@ const matches = (balance: Balance, query: string): boolean => {
   );
 };
 
-/* 칠 때마다 다시 그리지 않게 묶는다 — 거른 줄이 바뀔 때만 그린다(성능 점검 중-5). */
 const ItemTable = memo(function ItemTable({
   rows,
   uom,
@@ -162,12 +159,6 @@ const LotTable = ({
   );
 };
 
-/**
- * PDA 재고 조회 — 이 PDA 에 지정된 창고의 재고(사용자 지시 2026-12-11).
- *
- * 처음은 품목 표(No · 품목 코드/품목명 두 줄 · 현재고). 줄을 누르거나 찾기 칸에 LOT 라벨을 찍으면 그 품목의 LOT 표(No · LOT ·
- * 위치 · 수량)로 들어간다. 찍은 LOT 줄은 파란 띠로 표시한다. 앱바 ← 가 품목 표로 돌아온다.
- */
 export const StockInquiryScreen = () => {
   useScreenTitle(t.title);
 
@@ -200,10 +191,6 @@ export const StockInquiryScreen = () => {
     setSearchError(null);
   };
 
-  /*
-   * 품목 표 — 정렬은 받은 값이 바뀔 때만, 거르기는 찾기 칸 값이 늦게 따라와도 되게(useDeferredValue) 해 칸에 치는 글자가
-   * 표를 기다리지 않는다(성능 점검 중-5 — 글자마다 2,000줄을 다시 정렬했다). Enter 판정은 칸 값 그대로 본다.
-   */
   const all = useMemo(() => [...(items.data ?? [])].sort(byItemCode), [items.data]);
   const deferredQuery = useDeferredValue(query);
   const shown = useMemo(
@@ -216,10 +203,6 @@ export const StockInquiryScreen = () => {
     setSearchError(null);
   }, []);
 
-  /*
-   * Enter(스캐너도 끝에 Enter 를 보낸다) — 품목 코드가 꼭 맞으면 그 품목을, 아니면 LOT 라벨로 보고 그 LOT 의 품목을 연다.
-   * 글자로 거르는 것은 칠 때마다 표에 바로 걸린다.
-   */
   const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     const value = query.trim();

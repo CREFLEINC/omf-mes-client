@@ -1,4 +1,3 @@
-/** 관리웹 자재 재고 관리 › 재고 직접 등록(W-01-17 · omf-all-around#376). */
 export const stockDirectRegistration = {
   title: '재고 직접 등록',
   breadcrumbRoot: '구매 / 자재 관리',
@@ -98,10 +97,8 @@ export const stockDirectRegistration = {
     linkPurchaseOrder: '발주 연결',
     linkProductionOrder: '작업지시 연결',
     link: '연결',
-    /* 현황 관리 「재고 작업」의 반려 건 재상신 창(omf-all-around#400). */
     resubmitRejected: '반려 건 재상신',
   },
-  /** 반려 건 재상신 창 — 반려된 등록만 보이고 줄마다 [정보 조회] · [재상신](omf-all-around#400). */
   rejected: {
     listLabel: '반려된 등록',
     emptyTitle: '반려된 등록이 없습니다',
@@ -128,7 +125,6 @@ export const stockDirectRegistration = {
     linkedAt: '연결 일시',
     erpStatus: 'ERP 전송 상태',
   },
-  /** 반영 뒤 ERP 문서 연결(omf-all-around#383). */
   link: {
     purchaseOrderTitle: '발주 연결',
     productionOrderTitle: '작업지시 연결',

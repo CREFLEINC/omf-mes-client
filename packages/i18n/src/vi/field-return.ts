@@ -1,10 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * P-02-16 Xử lý trả vật tư (POP · tính năng 020). 「현장 반납」 = `trả tại xưởng` (không đổi tồn kho), khác với
- * 「반납 입고」 = `nhập trả vật tư` (019, kho nhận).
- */
 export const fieldReturn: Translated<typeof ko.fieldReturn> = {
   title: 'Xử lý trả vật tư',
   chooseTitle: 'Hãy chọn lệnh sản xuất cần trả vật tư',
@@ -72,13 +68,11 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
   cancelBody: (lotNo: string, qtyWithUnit: string): string =>
     `Bỏ ${lotNo} ${qtyWithUnit} khỏi tiêu hao của lệnh này. Tồn kho không thay đổi.`,
   cancelConfirm: 'Hủy bỏ trả',
-  /* 「Đóng」 là 「마감」 trên màn hình này — nút đóng hộp thoại dùng 「Quay lại」. */
   cancelClose: 'Quay lại',
   cancelled: (lotNo: string): string => `Đã hủy bỏ trả ${lotNo}.`,
   cancelFailed: 'Không hủy bỏ được. Hãy thử lại.',
   workerMissing: 'Hãy xác nhận mã nhân viên rồi đăng ký trả.',
 
-  /* 「이관」 = `chuyển sang lệnh khác` (vật tư còn lại ở chuyền chuyển cho lệnh kế tiếp, tồn kho không đổi). */
   transfer: {
     open: 'Chuyển sang lệnh kế tiếp',
     title: 'Lệnh sản xuất nhận vật tư',

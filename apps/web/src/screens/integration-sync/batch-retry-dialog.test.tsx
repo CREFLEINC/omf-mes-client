@@ -129,7 +129,6 @@ describe('BatchRetryDialog — 요청 자체가 실패', () => {
     renderDialog({ banner: <p>보내지 못했습니다</p> });
 
     expect(screen.getByText('보내지 못했습니다')).toBeInTheDocument();
-    // 실패했어도 확인 단계에 머문다 — 사유를 보고 다시 시도할 수 있어야 한다.
     expect(screen.getByRole('button', { name: '일괄 재처리' })).toBeInTheDocument();
   });
 });

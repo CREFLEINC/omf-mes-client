@@ -32,11 +32,6 @@ describe('routingToFormValues', () => {
     expect(routingToFormValues(withoutEffectiveTo).effectiveTo).toBe('');
   });
 
-  /*
-   * 계약이 유효시작을 선택으로 풀었다(#201 과 같은 리비전) — 화면은 아직 필수로 막지만
-   * 응답에는 키가 없을 수 있다. 널·없음을 빈 문자열로 모으지 않으면 undefined 가 입력칸으로 새어
-   * 제어 컴포넌트가 비제어로 바뀐다.
-   */
   it('유효시작 키 자체가 없어도 빈 문자열이 된다', () => {
     const { effectiveFrom: _ignored, ...withoutEffectiveFrom } = draftRevision;
 
@@ -63,7 +58,6 @@ describe('toRoutingUpdate', () => {
     expect(body.routingCode).toBe('STANDARD');
   });
 
-  /* 빈 유효 시작일은 싣지 않는다 — 빈 문자열은 날짜 형식이 아니라 서버가 400 으로 막는다(#231). */
   it('유효 시작일이 비어 있으면 본문에 싣지 않는다', () => {
     const body = toRoutingUpdate({ routingCode: 'STANDARD', effectiveFrom: '', effectiveTo: '' });
 
@@ -80,10 +74,6 @@ describe('toRoutingUpdate', () => {
     expect(body.effectiveTo).toBeNull();
   });
 
-  /*
-   * 품목은 신규만, 판 번호는 시스템 채번, 상태는 전이 전용이다.
-   * 실어 보내면 계약 위반이며 서버가 거부한다.
-   */
   it('요청 본문에 품목·판 번호·상태를 싣지 않는다', () => {
     const body = toRoutingUpdate(routingToFormValues(confirmedRevision));
 
@@ -92,7 +82,6 @@ describe('toRoutingUpdate', () => {
 });
 
 describe('emptyHeaderFormValues', () => {
-  /* 날짜는 입력받지 않는다 — 새 폼은 모든 칸이 빈 문자열이다(#231). */
   it('새 폼은 모든 칸이 빈 문자열이다', () => {
     expect(emptyHeaderFormValues()).toEqual({
       routingCode: '',
@@ -127,7 +116,6 @@ describe('toRoutingCreate', () => {
     });
   });
 
-  /* 판 번호·상태를 실어 보내면 계약 위반이다 — 키가 늘면 이 단언이 먼저 깨진다. */
   it('본문 키가 정확히 넷이다', () => {
     const body = toRoutingCreate(
       { routingCode: 'STANDARD', effectiveFrom: '2026-03-01', effectiveTo: '2026-03-31' },

@@ -21,28 +21,12 @@ import { useAffectedWorkOrders, useChangeNotifications, useProductionOrderDetail
 
 const t = messages.poChangeReview;
 
-/**
- * W-02-06 P/O 변경 관리자 확인.
- *
- * ⚠ **변경은 이미 반영된 뒤에 화면에 온다**(§5-1) — P/O 는 ERP 수신본이라(R07) 화면이 열릴 때
- * 수량은 «이미» 바뀐 값이다. 그래서 「무엇이 바뀌었나」는 서버가 내리는 `lastChange` 로만 말한다
- * (`withLastChange=true`) — 2열 비교표가 그것을 그린다. 못 받으면 그 사실을 적고 간접 비교로
- * 채우지 않는다.
- *
- * ⭐ **반영은 W/O 조정을 함께 싣는다** — P/O 확인과 W/O 조정이 한 트랜잭션이다(B-8). 어느 W/O 를
- * 얼마나 줄일지는 서버가 나누지 않으므로 ③ 구획에서 사람이 적는다.
- *
- * ⭐ **이 화면이 ERP 배치와 부딪치는 첫 화면이다**(§5-3) — 판정하는 사이 ERP 가 같은 P/O 를 또
- * 바꿔 보내면 409 다. 그때 문구가 「남이 고쳤다」가 아니라 **「ERP 가 다시 변경했습니다」**여야
- * 한다.
- */
 export const PoChangeReviewScreen = () => {
   const toast = useToast();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [draft, setDraft] = useState<DecisionDraft>(EMPTY_DECISION);
   const [showError, setShowError] = useState(false);
   const deselectConfirm = useDeselectConfirm();
-  /* 고른 줄을 다시 눌러 풀 때 적던 판정이 사라지는가 — 있으면 먼저 묻는다(#360). */
   const hasDraftInput =
     draft.decision !== null ||
     draft.reason !== '' ||
@@ -52,19 +36,16 @@ export const PoChangeReviewScreen = () => {
   const rows = useMemo(() => list.data?.items ?? [], [list.data]);
   const uoms = useUomLookup();
   const statusNameOf = useWorkOrderStatusName();
-  /* 잠금 토큰은 «그 P/O 의 상세»가 내린다 — 고르면 함께 부른다(B-1-1). */
   const detail = useProductionOrderDetail(selectedId);
   const workOrders = useAffectedWorkOrders(selectedId);
 
   const selected = rows.find((row) => row.productionOrderId === selectedId) ?? null;
 
-  /* 고른 건이 목록에서 사라지면(다른 사람이 확인했거나 ERP 가 또 보냈다) 선택을 놓는다. */
   useEffect(() => {
     if (selectedId === null) return;
     if (!rows.some((row) => row.productionOrderId === selectedId)) setSelectedId(null);
   }, [rows, selectedId]);
 
-  /* 대상이 바뀌면 판정을 물려주지 않는다 — 되돌릴 수 없는 판정이라 잘못 섞이면 안 된다. */
   useEffect(() => {
     setDraft(EMPTY_DECISION);
     setShowError(false);
@@ -88,10 +69,6 @@ export const PoChangeReviewScreen = () => {
   const adjustmentErrorMap = adjustmentErrors(draft, affected);
   const unacknowledged = rows.filter((row) => row.acknowledgedAt === null).length;
 
-  /*
-   * ⚠ **충돌 문구를 갈아 끼운다**(§5-3 · §9-2). 부딪치는 상대가 사람이 아니라 ERP 배치라,
-   * 공통 배너의 「남이 고쳤다」를 그대로 두면 사용자가 동료를 찾으러 간다.
-   */
   const isConflict = write.error?.kind === 'conflict';
 
   return (
@@ -107,7 +84,6 @@ export const PoChangeReviewScreen = () => {
         actions={<Chip status="warning">{t.header.unacknowledged(unacknowledged)}</Chip>}
       />
 
-      {/* 목록 | 상세 공용 분할 — 가운데 막대로 폭, [좌우 | 상하]로 배치, 상하일 때 높이 막대(#360). */}
       <ListDetailWorkspace
         storageKey="omf-mes:po-change-review"
         initialRatio={0.5}
@@ -136,10 +112,6 @@ export const PoChangeReviewScreen = () => {
                 ) : null
               }
               onSelect={(id) => {
-                /*
-                 * 앞 건에서 서버가 거절한 빨간 상자가 다른 건으로 옮겨 붙지 않게 지운다(#360) — 종전에는 선택을 바꿔도
-                 * 「지금은 저장할 수 없는 상태입니다」가 계속 떠 있었다.
-                 */
                 if (id === selectedId) {
                   deselectConfirm.request(hasDraftInput, () => {
                     write.reset();
@@ -187,7 +159,6 @@ export const PoChangeReviewScreen = () => {
                 onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
                 footer={
                   <>
-                    {/* 빨간 상자는 [처리]를 눌러 서버가 거절했을 때만(#360). */}
                     {isConflict ? (
                       <div className="banner-slot">
                         <AlertBanner
@@ -213,14 +184,12 @@ export const PoChangeReviewScreen = () => {
                     ) : (
                       <SaveErrorBanner error={write.error} onReload={() => void list.refetch()} />
                     )}
-                    {/* 잠김 사유 파란 띠는 없앴다 — 필수 표시는 단추 잠금으로 충분하다(사용자 지시 · #360). */}
                     <div className="form-actions">
                       <Button
                         disabled={lock !== undefined || detail.isPending}
                         onClick={() => {
                           setShowError(true);
                           const body = toAcknowledgeBody(gate);
-                          /* 게이트가 열려 있어도 본문이 없으면 멈춘다 — 반쪽짜리 판정을 보내지 않는다. */
                           if (body === null) return;
                           write.write(body);
                         }}

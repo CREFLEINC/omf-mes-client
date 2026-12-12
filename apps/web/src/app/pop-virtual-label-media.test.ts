@@ -128,14 +128,12 @@ describe('개발용 가상 라벨지 통로(omf-all-around#430)', () => {
     await expect(shell.read()).resolves.toMatchObject({ saved: SETTINGS });
   });
 
-  /* 배선 — `pop-main.tsx` 는 불러 들이면 화면 전부가 딸려 오므로 원문을 읽는다(`pop-main.test.ts` 와 같은 방법). */
   it('가상 프린터 셸에만 붙는다 — 설치본(셸이 `window.pop` 을 심음)은 이 자리를 지나지 않는다', () => {
     const source = readFileSync(resolve(process.cwd(), 'src/app/pop-main.tsx'), 'utf8');
     const virtualShell = source.slice(source.indexOf('function virtualPrinterShell()'));
 
     expect(virtualShell).toMatch(/const labelMedia = createVirtualLabelMedia\(/);
     expect(virtualShell).toMatch(/^    labelMedia,$/mu);
-    /* 견본(tspl)은 설치본처럼 용지 줄을 갈아 끼운 뒤 연다(omf-all-around#436). */
     expect(virtualShell).toMatch(/applyVirtualLabelMedia\(/);
     expect(source).toMatch(/import\.meta\.env\.DEV && window\.pop === undefined/);
   });

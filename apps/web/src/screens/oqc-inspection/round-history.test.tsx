@@ -56,21 +56,11 @@ describe('RoundHistory', () => {
     const steps = within(screen.getByRole('list')).getAllByRole('listitem');
 
     expect(steps).toHaveLength(2);
-    /* 선택지를 주지 않았다 — 지어내지 않고 코드 그대로다. */
     expect(steps[0]).toHaveTextContent(confirmedRound.overallJudgmentCode ?? '');
     expect(steps[1]).toHaveTextContent(reinspectionRound.overallJudgmentCode ?? '');
     expect(steps[0]).toHaveTextContent('합격 480 · 불합격 15 · 보류 5');
   });
 
-  /**
-   * ⭐ **수량과 확정 시각이 한 줄로 이어 붙지 않는다.**
-   *
-   * 그냥 `<span>` 둘을 나란히 두면 인라인이라 「보류 5확정 2026-08-30 08:00」으로 읽히고,
-   * 수량 칸이라 **「5확정」이 값처럼 보인다.**
-   *
-   * ⚠ **부분 일치(`toHaveTextContent`)로는 못 잡는다** — 붙어 있어도 통과한다. jsdom 에는
-   * 배치가 없어 「두 줄로 보이는가」를 잴 수 없으므로, **그 갈라짐을 만드는 구조**를 본다.
-   */
   it('수량과 확정 시각을 줄로 가른다 — 붙으면 「5확정」이 값처럼 읽힌다', () => {
     renderWithProviders(
       <RoundHistory
@@ -86,9 +76,7 @@ describe('RoundHistory', () => {
 
     const lines = within(stacked as HTMLElement);
 
-    /* 각 줄의 글자가 «정확히» 그 값이다 — 한 마디로 합쳐지면 둘 다 죽는다. */
     expect(lines.getByText('합격 480 · 불합격 15 · 보류 5')).toBeInTheDocument();
-    /* 픽스처 `2026-08-30T10:00:00+09:00` 은 공장 시각(UTC+7) 08:00 이다(omf-all-around#20). */
     expect(lines.getByText(t.confirmedAt('2026-08-30 08:00'))).toBeInTheDocument();
   });
 
@@ -104,11 +92,6 @@ describe('RoundHistory', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 
-  /**
-   * ⭐ **재검사 중에는 회차 하나여도 그린다.** 그때 폼에는 회차가 넘어가지 않으므로(「아직 없는
-   * 새 회차」다), 이력까지 감추면 검사자가 **「앞에 무엇이 있었나」를 볼 자리가 화면 어디에도
-   * 없는 채로** 되돌릴 수 없는 쓰기를 친다.
-   */
   it('재검사 중에는 회차가 하나여도 앞 회차를 보인다', () => {
     renderWithProviders(
       <RoundHistory

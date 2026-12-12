@@ -11,10 +11,6 @@ export interface WorkOrderBatchSelectionPaneProps {
   onClose: () => void;
 }
 
-/**
- * 체크한 작업지시가 있으면 상세 자리에 서는 선택 요약(사용자 결정 2026-12-10 안 B). 판정별 건수와 작업지시마다 필요한 입력을
- * 보이고, 단추 줄은 상세의 마감 단추 줄과 같은 자리에 둔다.
- */
 export const WorkOrderBatchSelectionPane = ({
   targets,
   onClear,

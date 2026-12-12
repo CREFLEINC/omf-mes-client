@@ -103,10 +103,6 @@ describe('toHandoverTarget', () => {
 });
 
 describe('useHandoverRelease', () => {
-  /*
-   * ⚠ **토큰을 들고 있지 않다.** 이 W/O 가 만들어진 순간을 이 화면은 보지 못했다 — 다른
-   * 사람이, 다른 단말에서, 혹은 새로고침 전에 만들었다. 그래서 상세로 얻는다.
-   */
   it('⚠ 상세로 토큰을 얻고 배포한다 — 만들어진 순간을 보지 못한 W/O 다', async () => {
     const stubbed = stub();
     await releaseAndSettle(stubbed);
@@ -118,10 +114,6 @@ describe('useHandoverRelease', () => {
     expect(stubbed.calls[1]?.ifMatch).toBe(ETAG);
   });
 
-  /*
-   * ⛔ **LOT 크기는 지시수량 전량이다.** 이 화면에는 그것을 받을 칸이 없고, 비우고 서버
-   * 기본값에 맡기지도 않는다 — 원천 없는 기본값이라 이미 한 번 걷어낸 자리다.
-   */
   it('⛔ 지시수량 전량을 한 슬롯으로 보낸다 — 값을 비우거나 지어내지 않는다', async () => {
     const stubbed = stub();
     await releaseAndSettle(stubbed);
@@ -136,10 +128,6 @@ describe('useHandoverRelease', () => {
     expect(result.current.failure).toBeNull();
   });
 
-  /*
-   * ⛔ **되돌릴 수 없는 쓰기의 마지막 문.** 같은 틱에 두 번 눌러도, 여러 줄을 잇따라 눌러도
-   * 나가는 요청은 하나다.
-   */
   it('⛔ 같은 틱에 두 번 눌러도 한 번만 나간다', async () => {
     const stubbed = stub();
     await releaseAndSettle(stubbed, TARGET, 2);
@@ -147,11 +135,6 @@ describe('useHandoverRelease', () => {
     expect(stubbed.calls.filter((call) => call.path.endsWith(':release'))).toHaveLength(1);
   });
 
-  /*
-   * ⭐ **어디서 멈췄는지가 사용자에게 하는 말을 가른다.** 보내지도 못한 것은 단언해도 되지만,
-   * 보냈는데 답을 못 받은 것을 「안 됐다」고 말하면 거짓일 수 있다 — 실제로 배포됐는데
-   * 사용자가 다시 눌러 이중 배포를 시도하게 된다.
-   */
   it('⛔ 토큰을 못 얻으면 «보내지 못함» 이다 — 단언해도 되는 자리', async () => {
     const result = await releaseAndSettle(stub({ failDetail: true }));
 
@@ -187,11 +170,6 @@ describe('useHandoverRelease', () => {
     expect(keys[0]).toBe(keys[1]);
   });
 
-  /*
-   * ⛔ **끝난 키로 다음 쓰기가 나가면 안 된다.** 서버는 계약대로 «끝난 키»에 대해 실행 없이
-   * 앞 응답을 되돌려 주는데, 화면은 그것을 성공으로 읽는다 — **아무 일도 없었는데 배포됐다고
-   * 단언**하게 된다. 실패했을 때 키를 유지하는 것과 성공했을 때 버리는 것은 짝이다.
-   */
   it('⛔ 배포가 끝난 뒤에는 같은 W/O 라도 새 키로 나간다 — 끝난 키를 물려주지 않는다', async () => {
     const stubbed = stub();
     const { result } = renderHookWithProviders(() => useHandoverRelease(), {

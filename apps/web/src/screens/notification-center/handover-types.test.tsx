@@ -15,7 +15,6 @@ import type { Notification } from './types';
 
 const t = messages.notificationCenter;
 
-/** 인계 종류 셋만 — 이름 풀이·묶음·이동을 재기에 충분하다. 이름은 코드와 뚜렷이 다르다. */
 const HANDOVER_TYPES = [
   ['PUTAWAY_REQUESTED', '적치', 'GOODS_RECEIPT'],
   ['IQC_INSPECTION_REQUESTED', 'IQC 수입검사', 'INBOUND_RECEIPT'],
@@ -94,7 +93,6 @@ describe('NotificationCenterScreen — 인계 작업 10종 합치기(피처 002)
       expect.stringContaining(t.filters.handoverGroup),
     ]);
     const handoverOptions = within(groups[1] as HTMLElement).getAllByRole('option');
-    /* 업무 흐름 순서 — 서버가 준 차례(적치 먼저)가 아니다. */
     expect(handoverOptions.map((option) => option.textContent)).toEqual(
       ['IQC 수입검사', '적치', '자재 출고 피킹'].map((name) => expect.stringContaining(name)),
     );

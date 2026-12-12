@@ -1,5 +1,3 @@
-/* P-02-17 작업 이력 — 시안 안 A(화면 전용 `pwh-*`). 공통 모양은 `app/pop-uniform.css`. */
-
 .pwh-title {
   position: absolute;
   inline-size: 1px;
@@ -10,7 +8,6 @@
   margin: 0;
 }
 
-/* 왼쪽 구획: 검색 칸 · 작업지시 카드(남는 높이) · 쪽 넘김 */
 .pwh-list-body.pu-card-body {
   grid-template-rows: auto minmax(0, 1fr) auto;
   align-content: stretch;
@@ -18,7 +15,6 @@
   padding-bottom: 10px;
 }
 
-/* 머리의 기간 단추 — 제목 없이 머리 폭을 다 쓴다. 고른 기간(「12-01 ~ 12-05」)도 잘리지 않게 글자만큼 나눈다. */
 .pwh-list > .pu-card-head > .pu-seg button {
   flex: 1 1 auto;
   padding: 0 10px;
@@ -42,7 +38,6 @@
   padding: 14px 16px;
 }
 
-/* 한 쪽 건수를 재는 칸 — 남는 높이를 다 갖는다 */
 .pwh-list-area > .pwh-list-rows {
   flex: 1 1 0;
   min-height: 0;
@@ -65,7 +60,6 @@
   white-space: nowrap;
 }
 
-/* 카드 정보는 두 줄 — 「품목 · 설비」, 「마감(계획 시작) · 양품 수량」. 넘치면 값이 한 줄 말줄임. */
 .pwh-item-sub.pu-item-sub {
   display: grid;
   gap: 2px;
@@ -93,7 +87,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 첫 줄의 품목 코드는 줄이지 않는다 — 좁으면 설비 이름이 말줄임된다. */
 .pwh-line:first-child > b:first-of-type {
   flex: none;
 }
@@ -105,7 +98,6 @@
   flex: none;
 }
 
-/* 오른쪽 구획: 요약 · 탭 줄 · 표(남는 높이) · 쪽 넘김 */
 .pwh-body.pu-card-body {
   display: flex;
   flex-direction: column;
@@ -117,7 +109,6 @@
   flex: none;
 }
 
-/* 요약 — 한 줄에 네 쌍. 값은 한 줄, 넘치면 말줄임. */
 .pwh-summary.pu-kv {
   grid-template-columns: repeat(4, max-content minmax(0, 1fr));
   gap: 8px 16px;
@@ -162,7 +153,6 @@
   color: var(--pu-text);
 }
 
-/* 표: 바깥 칸(`pwh-table`)이 남는 높이를 갖고 쪽 건수를 잰다. */
 .pwh-body > .pwh-table {
   flex: 1 1 0;
   min-height: 0;
@@ -177,7 +167,6 @@
   height: 100%;
 }
 
-/* 머리칸은 가운데(표 정렬 규칙) — 본문 칸은 칸마다 정한다. */
 .pwh-table .pu-table th {
   text-align: center;
 }
@@ -220,7 +209,6 @@
   stroke-width: 3;
 }
 
-/* 기간 선택 창 — 시작일 · 종료일 두 칸 */
 .pwh-period {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -232,7 +220,6 @@
   box-sizing: border-box;
 }
 
-/* 재출력 창 — 긴 사유(「재구성으로 수량 변경」)가 잘리지 않게 두 칸씩 */
 .pwh-reasons {
   display: grid;
   gap: 14px;
@@ -242,9 +229,7 @@
   --cols: 2 !important;
 }
 
-/* 1024 단말: 요약은 두 쌍씩, 덜 급한 칸(기준 · 상태 · 불량 유형 · 품목명)은 접고 LOT 번호는 두 줄로. */
 @media (max-width: 1100px) {
-  /* 카드 둘째 줄(「마감 12-09 06:52 · 양품 수량 388 / 390 EA」)이 잘리지 않게 목록을 공통 320 보다 넓힌다. */
   .pwh-root .pu-cols.list {
     grid-template-columns: 360px minmax(0, 1fr);
   }
@@ -267,7 +252,6 @@
     display: inline;
   }
 
-  /* 마감 일시 + 마감한 사람은 한 줄을 다 쓴다 — 반 칸에서는 이름이 잘린다. */
   .pwh-summary.pu-kv dd.pwh-span {
     grid-column: 2 / -1;
   }
@@ -284,7 +268,6 @@
     display: none;
   }
 
-  /* 좁은 화면에서는 LOT 번호 · 작업 기록 내용을 두 줄로 — 잘라 내면 뒤쪽 값(불량 수량 등)이 안 보인다. */
   .pwh-table .pu-table td.pwh-lotcol,
   .pwh-table .pu-table td.pwh-notecol {
     white-space: normal;

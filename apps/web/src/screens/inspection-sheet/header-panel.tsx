@@ -28,7 +28,6 @@ const TEXT_FIELDS: readonly { key: TextKey; max: number; ppOnly?: true }[] = [
   { key: 'tempPackNote', max: 500 },
 ];
 
-/** 머리 LOT 칸 — 칸마다 W/O 투입 LOT 후보가 따로 온다. */
 const LOT_FIELDS = [
   { key: 'pcbLotNo', candidates: 'pcb' },
   { key: 'sdLotNo', candidates: 'sd' },
@@ -69,7 +68,6 @@ export interface HeaderPanelProps {
   onSave: (header: InspectionSheetHeaderUpdate) => void;
 }
 
-/** 머리 값 — 서버가 만들 때 자동으로 채운 값을 사람이 고친다(담당자 결정 ①). 보낸 값으로 통째로 바뀐다. */
 export const HeaderPanel = ({ sheet, disabled, isSaving, onSave }: HeaderPanelProps) => {
   const [header, setHeader] = useState<InspectionSheetHeaderUpdate>(() => headerOf(sheet));
   const set = (patch: Partial<InspectionSheetHeaderUpdate>) =>
@@ -79,7 +77,6 @@ export const HeaderPanel = ({ sheet, disabled, isSaving, onSave }: HeaderPanelPr
 
   return (
     <section className="pane inspection-sheet-entry-header" aria-label={t.heading}>
-      {/* 「자동으로 채운 값」이라는 사실은 제목 옆 ⓘ 로 — 늘 펼쳐 둘 문장은 아니다(관리웹 정리 시안 A). */}
       <h2 className="pane-title inspection-sheet-entry-title">
         {t.heading}
         <InfoTip text={t.note} />

@@ -4,7 +4,6 @@ import { retryCommands, rowStatusOf, summarize, type BatchSnapshot } from './bat
 import type { IssueRunResult } from './mutations';
 import { labelLot } from './test-lots';
 
-/** 합성값이다 — 실 운영 값을 쓰지 않는다(공개 저장소 경계). */
 const result = (over: Partial<IssueRunResult>): IssueRunResult => ({
   lotId: 1,
   isPrinted: false,

@@ -18,7 +18,6 @@ import {
 const t = messages.expeditedShipment;
 
 export interface TargetPaneProps {
-  /** LOT을 고르기 전에는 조회도 선택도 열지 않는다 — 품목이 있어야 좁힐 수 있다. */
   hasLot: boolean;
   period: Period;
   isPeriodUsable: boolean;
@@ -27,9 +26,7 @@ export interface TargetPaneProps {
   isLoading: boolean;
   isError: boolean;
   selected: ShipmentRequestTarget | null;
-  /** 고른 지시에서 LOT 품목과 맞는 라인. 지시를 골랐는데 없으면 그 사유를 낸다. */
   line: ShipmentRequestTargetLine | null;
-  /** 수량의 두 상한. LOT과 라인이 모두 정해져야 나온다. */
   limits: QuantityLimits | null;
   qty: string;
   qtyError: string | undefined;
@@ -40,7 +37,6 @@ export interface TargetPaneProps {
   onChangeQty: (qty: string) => void;
 }
 
-/** ② 출하 대상 — 출하작업지시와 수량. */
 export const TargetPane = ({
   hasLot,
   period,
@@ -86,11 +82,6 @@ export const TargetPane = ({
       <h2>{t.panes.target}</h2>
 
       <div className="filter-bar">
-        {/*
-         * ⚠ 스펙에 없는 칸이다 — 계약이 출하일 시작을 필수로 두어(L-3) 기간 없이는 목록을
-         * 부를 수조차 없다. 몰래 고정하면 어제 지시가 안 보이는 이유를 알 길이 없다.
-         */}
-        {/* 기간의 뜻은 시작일 라벨 옆 ⓘ 로, 칸 아래에는 막혔을 때만 이유를 적는다(관리웹 정리 시안 A). */}
         <DateRangeFields
           required
           startLabel={t.target.fields.requestedShipDateFrom}
@@ -120,7 +111,6 @@ export const TargetPane = ({
       ) : (
         <>
           <div className="field-cell wide-select">
-            {/* 품목이 맞는 지시만 보인다는 사실은 라벨 옆 ⓘ 로 둔다(관리웹 정리 시안 A). */}
             <InfoLabel
               htmlFor={selectId}
               label={t.target.label}
@@ -162,7 +152,6 @@ export const TargetPane = ({
           </dl>
 
           <div className="field-cell">
-            {/* 넣을 수 있는 범위(두 상한)는 라벨 옆 ⓘ 로, 칸 아래에는 틀렸을 때만 오류를 적는다(관리웹 정리 시안 A). */}
             {limits === null ? (
               <span className="field-label">
                 <label htmlFor={qtyId}>{t.target.fields.qty}</label>

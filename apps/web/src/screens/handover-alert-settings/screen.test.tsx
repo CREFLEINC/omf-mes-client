@@ -20,10 +20,6 @@ type HandoverAlertSetting = components['schemas']['HandoverAlertSetting'];
 const t = messages.handoverAlertSettings;
 const leave = messages.common.unsavedLeave;
 
-/**
- * 인계 종류 9종 — 서버가 주는 차례를 일부러 흔든다. 화면은 업무 흐름 순서로 세워야 한다
- * (확정 2026-10-28, 시안 Main).
- */
 const TYPES = [
   ['PUTAWAY_REQUESTED', '적치', 'GOODS_RECEIPT'],
   ['SHIPMENT_PICKING_REQUESTED', '제품 출하 피킹', 'SHIPMENT_REQUEST'],
@@ -72,16 +68,12 @@ const person = (
 interface SetupOptions {
   route?: string;
   plants?: (typeof PLANT_A)[];
-  /** 데이터 범위. 주지 않으면 사업부 전체(두 공장 모두 범위 안) */
   scopes?: { businessUnitId: number; plantId?: number }[];
   settings?: Record<string, Partial<HandoverAlertSetting>>;
-  /** 상세 응답의 ETag. `null` 이면 행이 없어 ETag 를 주지 않는다 */
   etag?: string | null;
   respondPut?: (request: Request) => Response;
   candidates?: number[];
-  /** 서버가 더한 종류(피처 009 의 적치 대기 등) — 9종 뒤에 붙는다 */
   extraTypes?: typeof TYPES;
-  /** 요약 응답의 Zalo 연결 상태. 주지 않으면 싣지 않는다 */
   zaloStatus?: string;
   permissions?: string[];
 }
@@ -136,7 +128,6 @@ const setup = (options: SetupOptions = {}) => {
         });
       },
     },
-    /* 수신자 추가 창의 부서 선택지. */
     {
       match: (request) => pathOf(request) === '/mdm/departments',
       respond: () => jsonResponse({ items: [], page: { page: 1, size: 100, total: 0 } }),
@@ -182,7 +173,6 @@ const setup = (options: SetupOptions = {}) => {
     {
       fetch: createStubFetch(routes),
       route: options.route ?? '/notification/handover-settings',
-      /* 화면이 나가기 확인(`LeaveGuard` · `useBlocker`)을 써서 늘 데이터 라우터로 렌더한다(#358). */
       dataRouter: true,
       session: {
         ...SYNTHETIC_SESSION,
@@ -194,7 +184,6 @@ const setup = (options: SetupOptions = {}) => {
   return { ...view, writes, summaryQueries };
 };
 
-/* 조회 조건 · 목록 · 상세 통일 배치(#358) — 목록 상자 이름은 「인계 작업 목록」. */
 const typesPane = () => within(screen.getByRole('region', { name: t.workspace.list }));
 const settingPane = (name: string) =>
   within(screen.getByRole('region', { name: t.panes.setting(name) }));
@@ -223,7 +212,6 @@ describe('HandoverAlertSettingsScreen — 공장 × 인계 작업', () => {
       expect(within(row).getAllByText(t.values.off)).toHaveLength(2);
       expect(within(row).getByText(t.values.recipientCount(0))).toBeInTheDocument();
     }
-    /* 첫 행이 열리고 URL 이 그 자리를 든다. */
     expect(within(rows[0] as HTMLElement).getByRole('button')).toHaveAttribute(
       'aria-current',
       'true',
@@ -240,7 +228,6 @@ describe('HandoverAlertSettingsScreen — 공장 × 인계 작업', () => {
 
     const pane = await openType(user, '자재 출고 피킹');
     expect(pane.getByRole('button', { name: t.state.zaloQuota })).toBeInTheDocument();
-    /* 스위치 아래 문장은 걷었다. */
     expect(pane.queryByText(t.state.zaloQuota)).toBeNull();
     expect(pane.getByText(t.types.MATERIAL_PICKING_REQUESTED.when)).toBeInTheDocument();
     expect(pane.getByText(t.types.MATERIAL_PICKING_REQUESTED.where)).toBeInTheDocument();
@@ -257,9 +244,7 @@ describe('HandoverAlertSettingsScreen — 공장 × 인계 작업', () => {
       await screen.findByRole('region', { name: t.panes.setting('IQC 수입검사') }),
     );
     expect(await pane.findByText(t.values.notConnected)).toBeInTheDocument();
-    /* 안내 문구는 걷었다 — 미연결은 칩과 [Zalo 연결 설정] 단추만(사용자 지시 2026-11-25). */
     expect(pane.queryByText(t.state.zaloNotActive)).toBeNull();
-    /* 종전 긴 노란 줄 · 글 링크는 걷었다. 스위치는 미연결이어도 켤 수 있다(서버가 막지 않는다). */
     expect(screen.queryByRole('note')).toBeNull();
     expect(screen.queryByRole('link', { name: t.actions.openConnection })).toBeNull();
     const button = pane.getByRole('button', { name: t.actions.openConnection });
@@ -283,7 +268,6 @@ describe('HandoverAlertSettingsScreen — 공장 × 인계 작업', () => {
     expect(screen.queryByRole('button', { name: t.actions.openConnection })).toBeNull();
   });
 
-  /* 피처 009(omf-all-around#294) — 「적치 대기」 새 유형과 바뀐 「검사 불합격」 처리 안내. */
   it('FR-034 「적치 대기」(PUTAWAY_PENDING)도 「언제」·「처리」 안내가 선다', async () => {
     const user = userEvent.setup();
     setup({
@@ -297,9 +281,7 @@ describe('HandoverAlertSettingsScreen — 공장 × 인계 작업', () => {
       ],
     });
 
-    /* 종류가 늘면 둘째 쪽으로 넘어간다 — 작업 이름 검색으로 거른다(화면 안 거르기 · #358). */
     const search = await screen.findByRole('searchbox', { name: t.workspace.search });
-    /* 초기화는 검색어가 처음 값(빈칸)과 다를 때만 보인다. */
     expect(screen.queryByRole('button', { name: t.workspace.clear })).toBeNull();
     await user.type(search, '적치 대기');
     expect(screen.getByRole('button', { name: t.workspace.clear })).toBeInTheDocument();
@@ -446,7 +428,6 @@ describe('HandoverAlertSettingsScreen — 공장 × 인계 작업', () => {
     const pane = await openType(user, '적치');
     await user.click(pane.getByRole('switch', { name: t.fields.enabled }));
 
-    // 수신자 0명은 「지정한 수신자가 없습니다.」 라벨 하나 — 알림이 켜져 있으면 경고색이다.
     const table = await pane.findByRole('table', { name: t.columns.recipients });
     expect(within(table).getByText(t.state.noRecipients)).toBeInTheDocument();
     await user.click(pane.getByRole('button', { name: t.actions.save }));

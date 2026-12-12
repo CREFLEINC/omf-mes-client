@@ -19,12 +19,6 @@ import {
   type HarnessOptions,
 } from './screen-harness';
 
-/**
- * 피처 014 P-01-01 — 세 칸(#1751 짜임: 공급사 칸 → 품목 표 → 상세, 모두 서버 쪽 · 찾기) · 상세 탭 넷(미출력은
- * 만들면서) · 로딩 · 알림 · 번호 스캔 찾기(screens/P-01-01.md · 시안 P0101 5판). 만들기 창은 `supplier-issue.test.tsx`,
- * 인쇄 길은 `issue-flow.test.tsx` 가 문다.
- */
-
 const t = messages.popMaterialLotLabel;
 const tp = t.precreate;
 const tc = tp.threeCols;
@@ -41,13 +35,11 @@ afterEach(() => {
 const supplierList = async (): Promise<HTMLElement> =>
   screen.findByRole('list', { name: tc.suppliers });
 
-/** 공급사 칸 줄 — 공급사명으로 찾는다. */
 const supplierButton = async (name: string): Promise<HTMLElement> =>
   within(await supplierList()).getByRole('button', { name: new RegExp(name, 'u') });
 
 const itemTable = async (): Promise<HTMLElement> => screen.findByRole('group', { name: tc.items });
 
-/** 품목 표 줄 — 품목코드 단추. */
 const itemButton = async (itemCode: string): Promise<HTMLElement> =>
   within(await itemTable()).findByRole('button', { name: itemCode });
 
@@ -59,7 +51,6 @@ const SUPPLIER_OF: Record<string, string> = {
   'SYN-ITEM-02': '합성 공급사 나',
 };
 
-/** 공급사 칸에서 공급사를, 품목 표에서 품목을 고른다(세 칸). */
 const pickPair = async (
   user: ReturnType<typeof userEvent.setup>,
   itemCode = 'SYN-ITEM-01',
@@ -76,7 +67,6 @@ const bodyRows = (tabName: string): HTMLElement[] =>
 
 const checkboxes = (): HTMLElement[] => screen.queryAllByRole('checkbox', { name: /\|/u });
 
-/** 품목 가에 P/O 몫 — 미출력 2(수동) + 만들 수 있는 n. */
 const withShare = (creatable: number, over: Partial<HarnessOptions> = {}): HarnessOptions => ({
   shares: {
     '8201:8601': {
@@ -94,7 +84,6 @@ describe('FR-010 세 칸 · FR-011 공급사 칸 → 품목 표 — 서버 쪽 �
     const { sent } = renderLabelScreen(withShare(37));
 
     const button = await supplierButton('합성 공급사 가');
-    /* 미출력 2(수동) + 만들 수 있는 37 — 공급사명만(코드 없음, #1751). */
     expect(button).toHaveTextContent(`합성 공급사 가${tp.chipUnprinted(39)}`);
     expect(button).not.toHaveTextContent('SYN-P-01');
 
@@ -102,7 +91,6 @@ describe('FR-010 세 칸 · FR-011 공급사 칸 → 품목 표 — 서버 쪽 �
     expect(asked?.search.get('plantId')).toBe(String(PLANT_ID));
     expect(asked?.search.get('page')).toBe('1');
     expect(Number(asked?.search.get('size'))).toBeGreaterThan(0);
-    /* ⛔ 공급사를 고르기 전에는 품목 표도 LOT 도 부르지 않는다 · 공장 전체 대기 목록은 더 부르지 않는다. */
     expect(sentTo(sent, '/logistics/material-lot-pairs')).toHaveLength(0);
     expect(sentTo(sent, '/logistics/material-lots')).toHaveLength(0);
     expect(sentTo(sent, '/logistics/waiting-material-lots')).toHaveLength(0);
@@ -174,7 +162,6 @@ describe('FR-010 세 칸 · FR-011 공급사 칸 → 품목 표 — 서버 쪽 �
       .map((each) => each.textContent);
     expect(idle).toEqual(['SYN-ITEM-03', '합성 품목 다', '—', '—', '—', '—']);
     expect(screen.getByRole('heading', { name: tc.itemsOf('합성 공급사 가') })).toBeInTheDocument();
-    /* 품목을 고르기 전에는 LOT 을 만들지 않는다. */
     expect(sentTo(sent, '/logistics/material-lots')).toHaveLength(0);
     expect(screen.getByText(tc.pickItem)).toBeInTheDocument();
   });
@@ -384,12 +371,10 @@ describe('US1 · US2 미출력 탭 — 고르면 이미 만들어져 있다', ()
 
     const rows = bodyRows(tp.tabs.UNPRINTED);
     expect(rows).toHaveLength(size);
-    /* 수동 둘(9001 · 9002)이 먼저, 그 뒤 자동 — 만든 차례. */
     expect(within(rows[0] as HTMLElement).getAllByRole('cell')[1]).toHaveTextContent('1');
     expect(rows[0]).toHaveTextContent(tp.mode.MANUAL);
     expect(rows[2]).toHaveTextContent(tp.mode.AUTO);
     expect(rows[2]).not.toHaveTextContent('SYN-PO-07');
-    /* 포장은 개수만(사용자 지시 2026-11-23, #1758). */
     expect(rows[2]).toHaveTextContent('롤 10');
     expect(rows[2]).not.toHaveTextContent('× 10');
     expect(rows[2]).toHaveTextContent('100 EA');
@@ -422,7 +407,6 @@ describe('US1 · US2 미출력 탭 — 고르면 이미 만들어져 있다', ()
       .getAllByRole('cell')
       .find((cell) => cell.classList.contains('mll-lotcol')) as HTMLElement;
     const lotNo = lotCell.getAttribute('title') ?? '';
-    /* 말줄임 없이 번호 전체 — 칸(품목 · 수량 · 날짜 · 공급사 · 일련) 넷 사이마다 <wbr>. */
     expect(lotCell.querySelector('.mll-lotno')?.textContent).toBe(lotNo);
     expect(lotCell.querySelectorAll('wbr')).toHaveLength(lotNo.split('|').length - 1);
     for (const name of ['mll-pkgcol', 'mll-modecol']) {
@@ -459,7 +443,6 @@ describe('US1 · US2 미출력 탭 — 고르면 이미 만들어져 있다', ()
     expect(narrow).toMatch(/td\.mll-lotcol \{[^}]*white-space: normal/u);
     expect(narrow).toMatch(/th\.mll-lotcol \{[^}]*word-break: keep-all/u);
     expect(narrow).toMatch(/td\.mll-pkgcol \{[^}]*white-space: normal/u);
-    /* T058 P/O 칸이 없으니 그 규칙도 없다. */
     expect(css).not.toMatch(/mll-pocol|mll-po-sep/u);
     expect(narrow).toMatch(/td\.mll-actcol > \.pu-btn/u);
     expect(narrow).toMatch(/\.mll-right > \.pu-card-head \{[^}]*flex-wrap: wrap/u);
@@ -472,7 +455,6 @@ describe('US1 · US2 미출력 탭 — 고르면 이미 만들어져 있다', ()
 
     await pickPair(user);
     await waitFor(() => expect(checkboxes().length).toBeGreaterThan(0));
-    /* 미출력 2 + 만들 수 있는 37 = 39, 첫 쪽 5 줄이면 3 개를 만들고 34 가 남는다. */
     expect(screen.getByText(messages.popUniform.pager.total(39))).toBeInTheDocument();
     expect(screen.getByText(tp.notCreatedYet(34))).toBeInTheDocument();
     expect(
@@ -572,7 +554,6 @@ describe('US1 · US2 미출력 탭 — 고르면 이미 만들어져 있다', ()
     expect(head).toHaveTextContent(
       `${f.itemCode}SYN-ITEM-01${f.itemName}합성 품목 가${f.supplier}합성 공급사 가`,
     );
-    /* 기본 정보 줄(「기본 100 EA · 롤 10 × 10 (품목 기본값)」)은 적지 않는다(사용자 지시 2026-11-24, #1758). */
     expect(head).not.toHaveTextContent(tp.headDefault(tp.defaultPackaged('100 EA', '롤 10 × 10')));
   });
 
@@ -699,7 +680,6 @@ describe('FR-021 번호 스캔 찾기', () => {
     expect(bodyRows(tp.tabs.PRINTED)[0]).toHaveTextContent(tp.lookup.chip);
     expect(screen.getByText((text) => text.endsWith(tp.lookup.foundReprint))).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: '훼손' })).toBeInTheDocument();
-    /* 두 칸 모두 골라 둔다(FR-021 · 세 칸). */
     expect(await supplierButton('합성 공급사 가')).toHaveAttribute('aria-pressed', 'true');
     expect(await itemRow('SYN-ITEM-01')).toHaveClass('is-selected');
     expect(sentTo(sent, '/logistics/material-lot-pairs').at(-1)?.search.get('supplierId')).toBe(
@@ -753,7 +733,6 @@ describe('FR-021 번호 스캔 찾기', () => {
     await user.click(screen.getByRole('tab', { name: tp.tabs.PRINTED }));
     await waitFor(() => expect(bodyRows(tp.tabs.PRINTED)[0]).toHaveTextContent('|0003'));
 
-    /* 고정이 풀렸다 — 「스캔」 칩 없음, 한 쪽 크기는 한 줄 커진다. */
     expect(bodyRows(tp.tabs.PRINTED)[0]).not.toHaveTextContent(tp.lookup.chip);
     const after = sentTo(sent, '/logistics/material-lots').filter(
       (entry) => entry.search.get('tab') === 'PRINTED',
@@ -770,7 +749,6 @@ describe('FR-021 번호 스캔 찾기', () => {
 
     await supplierList();
     const field = screen.getByRole('textbox', { name: tp.scanLabel });
-    /* 줄은 공급사 칸 밖(세 칸의 바로 아래 자식)이다. */
     const bar = field.closest('.mll-findbar');
     expect(bar).not.toBeNull();
     expect(bar?.parentElement).toHaveClass('mll-cols3');
@@ -782,11 +760,9 @@ describe('FR-021 번호 스캔 찾기', () => {
     );
     expect(found.closest('.mll-findbar')).toBe(bar);
     expect(field).toHaveValue('SYN-ITEM-01|1000|261111|SYN-P-01|0003');
-    /* 상세 칸의 탭 안내는 그대로, 사유 고르기는 감싼 칸 안. */
     expect(document.querySelector('.mll-right .mll-tab-note')).not.toBeNull();
     expect(screen.getByRole('radio', { name: '훼손' }).closest('.mll-reasons')).not.toBeNull();
 
-    /* [지우기] — 넣은 값과 안내를 지운다. */
     await user.click(within(bar as HTMLElement).getByRole('button', { name: tp.scanClear }));
     expect(field).toHaveValue('');
     expect(
@@ -877,12 +853,10 @@ describe('고르기와 작업 줄', () => {
     expect(screen.getByRole('button', { name: t.bar.issue(2) })).toBeEnabled();
     expect(screen.queryByRole('button', { name: t.bar.selectAll })).toBeNull();
 
-    /* 하나만 풀어도 단추는 [선택 해제] — 남은 것을 한 번에 푼다. */
     await user.click(checkboxes()[0] as HTMLElement);
     await user.click(screen.getByRole('button', { name: t.bar.clear }));
     expect(checkboxes().every((box) => box.getAttribute('aria-checked') === 'false')).toBe(true);
     expect(screen.getByRole('button', { name: t.bar.selectAll })).toBeEnabled();
-    /* 정렬 고르기는 여전히 없다(시안 확인 거리 2). */
     expect(screen.queryByRole('tab', { name: /최신순/u })).toBeNull();
   });
 
@@ -926,8 +900,6 @@ describe('머리줄', () => {
     expect(await supplierButton('합성 공급사 가')).toBeInTheDocument();
   });
 });
-
-/* ── C3 — 일괄 출력 장수 · [수정](피처 014 FR-015 · FR-016 · FR-017) ─────────────────────── */
 
 describe('FR-015 일괄 출력 — 장수만큼 차례대로', () => {
   type Shell = (...args: unknown[]) => Promise<string>;
@@ -977,13 +949,11 @@ describe('FR-015 일괄 출력 — 장수만큼 차례대로', () => {
     await user.click(within(preview).getByRole('button', { name: t.preview.print(10) }));
     await waitFor(() => expect(printedIds(sent)).toHaveLength(10));
 
-    /* 일괄 출력은 미출력 탭을 장수 크기 한 쪽으로 받아 모은다. */
     expect(
       sentTo(sent, '/logistics/material-lots').some(
         (entry) => entry.search.get('page') === '1' && entry.search.get('size') === '10',
       ),
     ).toBe(true);
-    /* 수동 둘(9001 · 9002) 다음에 자동 — 만든 차례(lot_id 오름차순). */
     const ids = printedIds(sent);
     expect(ids.slice(0, 2)).toEqual([9001, 9002]);
     expect([...ids].sort((a, b) => a - b)).toEqual(ids);
@@ -1003,7 +973,6 @@ describe('FR-015 일괄 출력 — 장수만큼 차례대로', () => {
       const preview = await screen.findByRole('dialog', { name: t.preview.title });
       await user.click(within(preview).getByRole('button', { name: t.preview.print(10) }));
       await waitFor(() => expect(printedIds(sent)).toHaveLength(10 * round));
-      /* 다 나왔으면 [확인]을 기다리지 않는다(사용자 지시 2026-11-24, #1764). */
       await waitFor(() =>
         expect(screen.queryByRole('button', { name: t.bar.confirm })).not.toBeInTheDocument(),
       );
@@ -1034,7 +1003,6 @@ describe('FR-015 일괄 출력 — 장수만큼 차례대로', () => {
 
     await pickPair(user);
     await waitFor(() => expect(checkboxes().length).toBeGreaterThan(0));
-    /* 첫 쪽 5줄 — 수동 2 + 자동 3 을 만들었다. */
     expect(shares['8201:8601']?.creatable).toBe(37);
     const dialog = await openBulk(user);
     await typeCount(user, dialog, 30);
@@ -1156,7 +1124,6 @@ describe('FR-016 · FR-017 [수정] — 출력 전 수량 · 포장 고치기', 
     const dialog = await openRevise(user, /\|0001 /u);
     await user.clear(within(dialog).getByRole('textbox', { name: tp.revise.packageCount }));
     await user.type(within(dialog).getByRole('textbox', { name: tp.revise.packageCount }), '7');
-    /* 재고량을 손으로 고치면 곱을 따르지 않고 그 값을 둔다 — 곱(700)과 다르면 막는다. */
     const qty = within(dialog).getByRole('textbox', { name: tp.revise.qty });
     await user.tripleClick(qty);
     await user.keyboard('80');
@@ -1177,7 +1144,6 @@ describe('FR-016 · FR-017 [수정] — 출력 전 수량 · 포장 고치기', 
 
     await user.clear(within(dialog).getByRole('textbox', { name: tp.revise.packageCount }));
     expect(within(dialog).getByRole('textbox', { name: tp.revise.qty })).toHaveValue('100');
-    /* 포장당 수 칸은 그대로 보인다 — 포장 수가 비면 보내지 않을 뿐. */
     expect(within(dialog).getByRole('textbox', { name: tp.revise.qtyPerPackage })).toHaveValue(
       '10',
     );

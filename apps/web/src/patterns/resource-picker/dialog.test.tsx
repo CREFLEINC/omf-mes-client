@@ -50,7 +50,6 @@ const MOLDS = [
 ];
 
 interface Options {
-  /** 나간 조회를 담아 둔다 — 무엇을 싣는지가 이 창의 핵심이다. */
   searches?: URL[];
   empty?: boolean;
   fails?: boolean;
@@ -105,7 +104,6 @@ describe('ResourcePickerDialog — 조회', () => {
     await waitFor(() => {
       expect(searches).toHaveLength(1);
     });
-    /* 빈 검색어를 문자열로 보내지 않는다 — 축을 아예 싣지 않는다. */
     expect(searches[0]?.searchParams.has('q')).toBe(false);
 
     await user.type(dialog().getByLabelText(t.keywordLabel), 'EQ');
@@ -123,7 +121,6 @@ describe('ResourcePickerDialog — 조회', () => {
     });
   });
 
-  /* 사용 중지한 설비도 고칠 줄에 남아 있을 수 있어 함께 받는다. */
   it('설비는 공장·라인으로 좁히고 사용 중인 것만 한 쪽씩 받는다', async () => {
     const searches: URL[] = [];
     renderDialog({ lineId: 7001 }, { searches });
@@ -150,7 +147,6 @@ describe('ResourcePickerDialog — 조회', () => {
     expect(searches[0]?.searchParams.has('productionLineId')).toBe(false);
   });
 
-  /* 금형 목록에는 같은 공구 유형의 다른 것도 섞여 있다 — 금형만 고르게 한다. */
   it('금형은 금형 유형만 찾는다', async () => {
     const searches: URL[] = [];
     renderDialog({ kind: 'mold' }, { searches });

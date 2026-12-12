@@ -22,7 +22,6 @@ import type {
 } from './api-types';
 import { replenishmentKeys } from './queries';
 
-/** 창고 보충 직접 요청(계약 §2). 출고 자재 창고별로 요청이 나뉘고 바로 배포된다. */
 export const useCreateRequest = (
   onSuccess: (created: ReplenishmentRequestCreated) => void,
 ): MasterWriteResult<ReplenishmentRequestCreate> => {
@@ -40,7 +39,6 @@ export const useCreateRequest = (
   });
 };
 
-/** 출고 전 취소 — 003 경로 그대로(보충 요청이면 W-02-12 권한). */
 export const useCancelRequest = (
   id: number,
   onSuccess: (saved: MaterialIssueRequestDetail) => void,
@@ -62,7 +60,6 @@ export const useCancelRequest = (
   });
 };
 
-/** 일부 출고 뒤 잔량 마감(계약 §2). */
 export const useCloseRemaining = (
   id: number,
   onSuccess: (saved: MaterialIssueRequest) => void,
@@ -88,7 +85,6 @@ export type ItemSave =
   | { mode: 'create'; body: ReplenishmentItemCreate }
   | { mode: 'update'; id: number; body: ReplenishmentItemUpdate };
 
-/** 관리 품목 추가 · 고치기(계약 §4). */
 export const useSaveItem = (
   onSuccess: (saved: ReplenishmentItem) => void,
 ): MasterWriteResult<ItemSave> => {
@@ -135,22 +131,15 @@ export const useDeleteItem = (
 
 export const RUN_TIME_POLICY_CODE = 'REPLENISHMENT_RUN_TIME';
 
-/** 실행 시각 저장 한 벌 — 공장 기본(바뀌었으면)과 바뀐 창고들. */
 export interface RunTimeSave {
   plantId: number;
   today: string;
-  /** 바뀐 공장 기본 시각. 그대로면 null. */
   plantDefault: string | null;
   warehouses: { warehouseId: number; runTime: string | null; versionNo: number }[];
 }
 
 type Warehouse = ReplenishmentSettings['warehouses'][number];
 
-/**
- * 실행 시각 저장(계약 §4). 공장 기본은 운영 정책 `REPLENISHMENT_RUN_TIME` 의 「그날부터 적용」 행 — 오늘 시작한 행이
- * 있으면 그 행을 고치고 없으면 새 행을 더한다(W-CO-15 와 같은 방식). 창고 시각은 창고 설정 경로로 하나씩 보낸다.
- * 하나라도 실패하면 거기서 멈추고 그 실패를 낸다.
- */
 export const useSaveRunTimes = (onSuccess: () => void): MasterWriteResult<RunTimeSave> => {
   const { client } = useApiClient();
 
@@ -227,10 +216,6 @@ export const useSaveRunTimes = (onSuccess: () => void): MasterWriteResult<RunTim
   });
 };
 
-/**
- * 고른 생산 창고 자동 보충을 지금 실행(수동). 시각 · 오늘 실행 여부와 상관없이 돈다 — 진행 중 보충이 있는 품목은 서버가
- * 건너뛴다(사용자 결정 2026-12-09 B안).
- */
 export const useRunNow = (
   onSuccess: (run: ReplenishmentRun) => void,
 ): MasterWriteResult<number> => {
@@ -250,7 +235,6 @@ export const useRunNow = (
   });
 };
 
-/** 자동 보충 켜고 끄기 한 번 — 끌 때는 `start` 를 보내지 않는다(서버가 400). */
 export interface AutoSave {
   warehouseId: number;
   enabled: boolean;
@@ -258,10 +242,6 @@ export interface AutoSave {
   versionNo: number;
 }
 
-/**
- * 고른 생산 창고의 자동 보충 켜고 끄기(서버 #1355). `NOW` 는 켜고 바로 지금 실행하고 내일부터
- * 정해진 시각에 돈다. `TODAY` 는 오늘 시각이 이미 지났으면 409 `REPLENISHMENT_RUN_TIME_PASSED`.
- */
 export const useSaveAuto = (
   onSuccess: (saved: ReplenishmentAutoResult) => void,
 ): MasterWriteResult<AutoSave> => {
@@ -283,7 +263,6 @@ export const useSaveAuto = (
   });
 };
 
-/** 웹 개별 수령(계약 §2 `…/arrivals/{goodsIssueId}:receive`) — `POST /shopfloor-receipts` 는 부르지 않는다(권한 M-01-09). */
 export const useReceiveArrival = (
   goodsIssueId: number,
   onSuccess: (saved: ShopfloorReceiptDetail) => void,

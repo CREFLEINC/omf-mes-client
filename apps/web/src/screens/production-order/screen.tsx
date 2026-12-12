@@ -1,11 +1,5 @@
 import { displayErpOrderNo } from './types';
 import { CreateInternalOrderDialog } from './internal-order-dialog';
-/**
- * W-02-01 작업지시 목록 작업함
- * 유형: T-W-C 처리형 (작업함: ProductionOrderScreen, 처리 화면: ProductionOrderProcessScreen)
- * 처리 상태 선택 칸, 건수, 행 칩은 서버 칩 판정(`worklistState`) 하나로 거르고 센다(C-17). 막힌 까닭은 사유 칩이 말한다.
- * 이탈: C-12 기간 칸의 「시작일부터」 적용은 DS 기간 선택이 지원하지 않아 미구현.
- */
 import {
   AlertBanner,
   Breadcrumb,
@@ -57,7 +51,6 @@ const t = messages.erpWorkOrderFlow;
 
 const NO_SCOPES: readonly DataScope[] = [];
 
-/** 조회 조건 칸(번호, 계획 시작일, 품목, 고른 공장)에 값이 있는가. 처리 상태와 정해진 공장은 조건으로 치지 않는다. */
 const hasSearchConditions = (filters: WorklistFilters): boolean =>
   filters.q !== '' ||
   filters.plannedFrom !== '' ||
@@ -74,18 +67,11 @@ export interface WorklistRow {
   uom: string;
   itemCode: string;
   itemName: string;
-  /** 품목 유형 이름(제품 · 반제품). 품목을 아직 못 받았으면 빈 값. */
   itemType: string;
 }
 
 export interface ProductionOrderScreenProps {
-  /** 권한 안내가 가리킬 메뉴 경로(「시스템 관리 › 사용자·역할·권한」). 라우트가 사이드바 이름으로 넘긴다. */
   permissionMenuPath?: string | null;
-  /**
-   * 여러 건 고르기. 기본은 숨김이다(사용자 지시 2026-12-02 「제조오더 목록에서 여러 건 체크박스로 선택하지 못하도록
-   * 막기(숨김 처리)」). 숨기면 체크박스 열과 고른 건에 거는 일괄 단추(생산계획 편성 · 자동 전개 · 일괄 배포)가 함께 사라지고,
-   * 행을 눌러 한 건씩 처리한다. 되살릴 때는 라우트가 `true` 를 넘긴다.
-   */
   multiSelect?: boolean;
 }
 
@@ -98,15 +84,10 @@ export const ProductionOrderScreen = ({
   const filters = useMemo(() => readWorklistFilters(searchParams), [searchParams]);
   const { session } = useSession();
   const plants = usePlantOptions(session?.scopes ?? NO_SCOPES, true);
-  /* 범위 안 공장이 하나뿐이면 그 공장으로 정해지고 바꿀 수 없다. 주소에는 남기지 않는다. 범위가 없거나 여럿이면 고른다. */
   const lockedPlant =
     (session?.scopes ?? NO_SCOPES).length > 0 && plants.entries.length === 1
       ? plants.entries[0]?.value
       : undefined;
-  /*
-   * 위 줄에서 고른 사업부(OA = PL13 · 부품 = PL11)의 공장 것만 보인다(사용자 지시 2026-12-09 「OA 를 골라도 부품사업부
-   * 계획이 보임」). 사업부를 정하는 동안은 조회를 미뤄 다른 사업부 것이 잠깐 보이지 않게 한다.
-   */
   const unitPlant = useMasterDataPlant(filters.plant);
   const plant = lockedPlant ?? (unitPlant.plantIds === null ? filters.plant : unitPlant.plantId);
   const ready = !unitPlant.isChecking;
@@ -139,7 +120,6 @@ export const ProductionOrderScreen = ({
   const [dialog, setDialog] = useState<{ kind: BulkKind; targets: BulkTarget[] } | null>(null);
   const [createInternalOpen, setCreateInternalOpen] = useState(false);
   const [resultFilter, setResultFilter] = useState<BulkResultFilter>(null);
-  /* 실행 당시의 행. 결과로 목록을 좁힐 때 다음 조회에서 빠진 건도 보이게 한다(C-18). */
   const [runRows, setRunRows] = useState<WorklistRow[]>([]);
   const bulkReasonId = useId();
 
@@ -161,10 +141,6 @@ export const ProductionOrderScreen = ({
   };
   const liveRows = facts.map(toRow);
   const showingResultRows = resultFilter !== null;
-  /*
-   * 목록 상자는 창 아래 끝에서 멈추고 줄은 상자 안에서 구른다(사용자 지시 2026-12-05 — 다른 화면과 같게). 고르기 줄 ·
-   * 배포 결과 줄이 생기거나 없어지면 상자 윗변이 바뀌어 다시 잰다.
-   */
   const { splitRef: listPaneRef, aboveRef: filterPaneRef } = useFitToViewport(
     `${String(multiSelect)}-${String(checked.length > 0)}-${String(showingResultRows)}`,
   );
@@ -186,14 +162,12 @@ export const ProductionOrderScreen = ({
     bulk.clear();
     setResultFilter(null);
     setChecked([]);
-    /* 정해진 공장(계정 범위 · 사업부)은 주소에 남기지 않는다 — 사업부를 바꾸면 그 사업부 공장으로 다시 정해진다. */
     const params = toWorklistSearchParams(
       lockedPlant === undefined && unitPlant.plantIds === null ? next : { ...next, plant: '' },
     );
     rememberWorklistSearch(params);
     setSearchParams(params);
   };
-  /* 사업부를 바꾸면 첫 쪽부터, 다른 사업부에서 고른 품목 · 체크는 푼다. */
   useOnMasterDataPlantChange(unitPlant, () => apply({ ...filters, plant: '', item: '', page: 1 }));
   const checkedRows = liveRows.filter((row) =>
     checked.includes(String(row.fact.productionOrderId)),
@@ -204,7 +178,6 @@ export const ProductionOrderScreen = ({
     displayNumber: displayErpOrderNo(row.fact),
     plantId: row.fact.plantId,
   }));
-  /* 두 일괄 동작이 같은 사유로 잠긴다. 사유는 버튼 아래 한 줄로 보이고 두 버튼이 함께 가리킨다(C-4). */
   const bulkReason = bulk.isRunning
     ? t.bulk.reasons.running
     : targets.length === 0
@@ -218,16 +191,12 @@ export const ProductionOrderScreen = ({
       fact.remainingQty !== undefined,
   );
 
-  /* 계획 시작일이 맨 앞 열이다(사용자 지시 2026-12-02) — 정렬도 이 열 머리에서 한다. */
   const columns: Column<WorklistRow>[] = [
     {
       key: 'plannedStartDate',
       header: t.list.columns.plannedStartDate,
-      /* 값은 가운데(사용자 지시 2026-12-03). */
       align: 'center',
-      /* 정렬은 이 열 머리를 눌러 바꾼다(사용자 지시 2026-12-02) — 오래된순 ↔ 최신순, 서버가 줄 세운다. */
       sortable: true,
-      /* 표기는 YY.MM.DD(사용자 지시 2026-12-03) — 기계 값은 dateTime 에 그대로 둔다. */
       render: (row) =>
         row.fact.plannedStartDate ? (
           <time className="nowrap-cell mes-order-date" dateTime={row.fact.plannedStartDate}>
@@ -263,7 +232,6 @@ export const ProductionOrderScreen = ({
       align: 'center',
       render: (row) => <span className="nowrap-cell">{row.itemType}</span>,
     },
-    /* 단위는 품목 유형 바로 뒤 자기 열에 한 번 — 수량 칸은 값만(사용자 지시 2026-12-03). */
     {
       key: 'uom',
       header: t.list.columns.uom,
@@ -275,10 +243,6 @@ export const ProductionOrderScreen = ({
       align: 'end',
       render: (row) => <span className="nowrap-cell">{quantity(row.fact.orderQty)}</span>,
     },
-    /*
-     * 편성 수량 = 편성 완료 + 편성 중(사용자 결정 2026-12-03 「편성 수량 하나로 합치기」) — 서버 남은 수량이 둘을 함께 빼므로
-     * 「생산 오더 = 편성 + 남은」이 늘 맞는다. 처리 화면 위 수량 칸과 같은 낱말. 편성 중인 건은 처리 상태가 「조치 필요」다.
-     */
     {
       key: 'planQty',
       header: t.list.columns.planQty,
@@ -336,12 +300,9 @@ export const ProductionOrderScreen = ({
     {
       key: 'status',
       header: t.list.columns.status,
-      /* 값은 가운데(사용자 지시 2026-12-03). */
       align: 'center',
-      /* 일괄 동작 결과를 여기 대신 보이면 오더의 실제 상태(예: 조치 필요)가 가려진다. 건별 결과와 사유는 결과 영역(C-18)이 보인다. */
       render: (row) => <ProcessStateChip state={row.derived.state} />,
     },
-    /* 「필요한 조치」 열은 뺐다(사용자 지시 2026-12-03) — 까닭은 처리 화면에서 본다. */
     {
       key: 'open',
       width: '2rem',
@@ -357,16 +318,11 @@ export const ProductionOrderScreen = ({
 
   return (
     <>
-      {/*
-       * 탐색 경로만 두고 큰 제목은 세우지 않는다(사용자 지시 2026-11-27 「작업계획 타이틀 제거」 · 「크럼블은 놔둬야지」).
-       * `PageHeader` 는 제목이 필수라 쓰지 않고 경로를 그대로 둔다 — 머리 안에서도 경로는 블록 하나라 모양이 같다.
-       */}
       <div className="section-heading-row production-order-heading">
         <Breadcrumb
           items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
           aria-label={messages.common.shell.breadcrumb}
         />
-        {/* 목록 제목 줄이 없는 화면이라 경로 줄 오른쪽에 둔다(W/O 진행현황의 갱신과 같은 자리). */}
         <ErpRefreshButton target="productionOrder" reloadKey={worklistKeys.all} />
       </div>
       {createInternalOpen && (
@@ -401,7 +357,6 @@ export const ProductionOrderScreen = ({
       >
         <WorklistFilterBar
           applied={{ ...filters, plant }}
-          /* 처리 상태 선택지는 이름만 — 이름 뒤 건수는 달지 않는다(사용자 지시 2026-12-05). */
           stateOptions={stateFilters.map((entry) => ({ value: entry.state, label: entry.name }))}
           plantLocked={lockedPlant !== undefined}
           itemPlantId={unitPlant.plantIds === null ? '' : unitPlant.plantId}
@@ -423,10 +378,6 @@ export const ProductionOrderScreen = ({
           }}
         />
       )}
-      {/*
-       * 계획 시작일 정렬 단추는 걷었다 — 표의 「계획 시작일」 머리를 눌러 바꾼다(사용자 지시 2026-12-02). 여러 건 고르기를
-       * 숨기면 이 줄은 비므로 그리지 않는다.
-       */}
       {multiSelect && (
         <section className="erp-wo-selection-toolbar" aria-label={t.bulk.selectionActions}>
           <div className="erp-wo-selection-lead">
@@ -522,10 +473,6 @@ export const ProductionOrderScreen = ({
               )}
               rows={rows}
               getRowId={(row) => String(row.fact.productionOrderId)}
-              /*
-               * 계획 시작일 머리 — 누를 때마다 오래된순 ↔ 최신순(표의 「정렬 해제」는 처음 차례인 오래된순으로 돌린다).
-               * 누르면 바로 걸리고 첫 쪽부터 다시 받는다.
-               */
               sort={{
                 key: 'plannedStartDate',
                 direction: filters.order === 'newest' ? 'descending' : 'ascending',
@@ -552,7 +499,6 @@ export const ProductionOrderScreen = ({
                 : {})}
               empty={
                 hasSearchConditions(filters) ? (
-                  /* 조회 조건 때문에 비었으면 조건을 지우는 길을 둔다. 고른 처리 상태와 쪽 크기는 그대로다. */
                   <EmptyState
                     size="sm"
                     title={t.list.emptyTitle}

@@ -22,17 +22,6 @@ import {
   type DirectRegistrationLot,
 } from './direct-lots';
 
-/**
- * 직접 등록 LOT 라벨 찍기(omf-all-around#376) — 분할 LOT 라벨(P-01-02 `goods-issue-qr/split-print`)과 같은 네 걸음:
- * 발행 기록 → 라벨 짜기 → 셸 인쇄 → 결과 보고.
- *
- * ⭐ 라벨 종류는 서버가 준 `documentTypeCode` 를 따른다.
- *    - `MATERIAL_LOT_LABEL`(자재): 자재 LOT 라벨 그대로(`patterns/material-lot-label-print`).
- *    - `PRODUCTION_LOT_LABEL`(생산·반제품): 생산 LOT 라벨 — POP 이 80 × 30 mm 로 직접 짠다
- *      (`production-result/label-tspl` · P-02-04 · P-04-08 과 같은 길). W/O 가 없어 `-` 를 싣는다.
- * ⛔ 인쇄에 실패해도 발행 기록을 되돌리지 않는다 — 실패로 보고하면 서버가 미출력으로 되돌려 보인다.
- */
-
 export type DirectPrintOutcome =
   'printed' | 'printFailed' | 'issueFailed' | 'issueForbidden' | 'notSent';
 
@@ -45,7 +34,6 @@ export interface DirectPrintResult {
 export interface DirectPrintOptions {
   printerName: string | null;
   shellPrinterName: string | null;
-  /** 재발행 사유 — 발행 기록이 있는 LOT 에만 싣는다. */
   reissueReasonCode: string | null;
 }
 
@@ -60,10 +48,6 @@ export interface DirectPrintHandle {
 
 type Client = ReturnType<typeof useApiClient>['client'];
 
-/**
- * 고른 LOT 을 한 장씩 차례로 찍는다. 한 번에 하나만 돌고, 사번을 모르면 아무것도 부르지 않는다.
- * 프린터가 서거나 발행 권한이 없으면 남은 장을 보내지 않는다.
- */
 export const useDirectLabelPrint = (workerNo: string | null): DirectPrintHandle => {
   const { client } = useApiClient();
   const queryClient = useQueryClient();
@@ -110,7 +94,6 @@ export const useDirectLabelPrint = (workerNo: string | null): DirectPrintHandle 
   return { run, isRunning, progress };
 };
 
-/** 생산 LOT 라벨 발행 기록(`PRODUCTION_LOT_LABEL` · 대상 `LOT`) — 생산 실적 화면과 같은 본문. */
 const createProductionLotLabelIssue = async (
   client: Client,
   lot: DirectRegistrationLot,
@@ -146,9 +129,7 @@ const drawProductionLotLabel = (lot: DirectRegistrationLot, issue: IssueView): U
       qty: lot.qty,
       uomCode: lot.uomCode,
       issueSeq: issue.issueSeq,
-      /* 직접 등록 목록에는 생산일이 없다 — 날짜 자리를 비운다. */
       producedOn: null,
-      /* 반제품은 첫 줄이 `WIP LOT` — 공정 순번은 이 목록에 없다. */
       wip: lot.lotTypeCode === 'WIP' ? { operationSeq: null } : null,
     }),
   );
@@ -197,7 +178,6 @@ const printOne = async (
   try {
     await reportMaterialLotLabelPrint(client, issue.documentIssueLogId, failureReason, workerNo);
   } catch (error) {
-    // 결과 보고만 실패했다 — 종이가 나왔으면 「나오지 않았다」고 말하지 않는다. 실패는 남겨 둔다(빈 catch 금지).
     console.warn(
       `[pop-direct-lot-label] 발행 ${String(issue.documentIssueLogId)} 의 인쇄 결과 보고에 실패했습니다`,
       error,

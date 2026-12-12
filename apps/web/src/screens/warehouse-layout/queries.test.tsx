@@ -9,13 +9,6 @@ import {
 } from '../../test/api-harness';
 import { layoutKeys, useDrawingContent, useLocationStock } from './queries';
 
-/**
- * 도면 그림 받기 — **그림은 `<img src>` 가 아니라 계약 클라이언트로 온다.**
- *
- * 세션 쿠키가 필요한 자원이라 주소만 걸어 두면 교차 출처에서 조용히 빈다. 여기서는 그 길이
- * 실제로 blob 을 돌려주는지, 그리고 **다시 받지 않아야 할 때 받지 않는지**를 본다.
- */
-
 const CONTENT_PATH = `/app/attachments/${String(5001)}/content`;
 const PNG_BYTES = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
 
@@ -60,10 +53,6 @@ describe('useDrawingContent', () => {
     expect(calls).toHaveLength(0);
   });
 
-  /*
-   * ⭐ 교체 흐름이 방금 올린 파일을 이 자리에 심는다. 첨부 내용은 불변이라 다시 받을 이유가
-   * 없고, 도면은 수 MB 다 — 심어 둔 것이 그대로 나와야 그 최적화가 성립한다.
-   */
   it('⭐ 심어 둔 파일이 그대로 나온다 — 방금 올린 그림을 다시 받지 않는다', async () => {
     const calls: Request[] = [];
     const file = new File([PNG_BYTES], 'layout.png', { type: 'image/png' });
@@ -87,9 +76,6 @@ describe('useDrawingContent', () => {
   });
 });
 
-/*
- * 창고 재고 — 조회 화면의 재고 모양 · 재고 표(피처 006 FR-011 · FR-013 · R-7). 창고 단위로 한 번, 위치별로 끝까지 받는다.
- */
 describe('useLocationStock', () => {
   const BALANCES_PATH = '/inventory/balances';
 

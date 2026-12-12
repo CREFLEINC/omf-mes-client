@@ -44,10 +44,6 @@ describe('readUserFilters', () => {
     expect(readUserFilters(params('inactive=1')).includeInactive).toBe(true);
   });
 
-  /**
-   * 이 값은 그대로 `Number()`를 거쳐 계약 쿼리(`departmentId`)로 나간다.
-   * 걸러 내지 않으면 `?dept=abc` 같은 주소가 **`departmentId=NaN`을 서버로 보낸다.**
-   */
   it('부서 번호가 식별자로 쓸 수 없는 값이면 「전체」로 본다', () => {
     for (const raw of ['abc', '-1', '1.5', '0', ' 1', '1e3', 'NaN', '']) {
       expect(readUserFilters(params(`dept=${raw}`)).departmentId).toBe('');
@@ -120,10 +116,6 @@ describe('toUserSearchParams', () => {
     expect(next.get('page')).toBe('2');
   });
 
-  /**
-   * 조건·쪽이 바뀌면 보이는 행이 달라진다 — 이 함수의 결과로 주소를 통째로 갈아 끼우면
-   * 선택이 자연히 사라진다. 목록에 없는 자원의 폼이 우 칸에 남으면 그것이 어디서 왔는지 알 수 없다.
-   */
   it('선택(usr·new)을 담지 않는다', () => {
     const next = toUserSearchParams('users', { ...EMPTY, q: 'SYN-LOGIN' }, 3);
 
@@ -207,10 +199,6 @@ describe('readRoleFilters', () => {
     expect(readRoleFilters(params('inactive=1')).includeInactive).toBe(true);
   });
 
-  /**
-   * 계약의 역할 목록 쿼리에 부서가 없다. 주소에 남아 있어도 조건으로 읽지 않아야
-   * 탭을 손으로 오간 주소가 「없는 쿼리」를 만들지 않는다.
-   */
   it('주소에 부서가 남아 있어도 역할 조건으로 읽지 않는다', () => {
     expect(readRoleFilters(params('q=SYN-ROLE&dept=3001'))).toEqual({
       q: 'SYN-ROLE',
@@ -238,7 +226,6 @@ describe('toRoleSearchParams', () => {
     expect(next.get('page')).toBe('2');
   });
 
-  /** 이 탭에 없는 조건을 주소에 적으면 무엇으로 조회했는지 읽을 수 없다. */
   it('부서 키를 만들지 않는다', () => {
     expect(
       toRoleSearchParams('roles', { q: 'SYN-ROLE', includeInactive: true, status: '' }, 2).has(
@@ -276,7 +263,6 @@ describe('toRoleListQuery', () => {
     });
   });
 
-  /** 계약에 없는 쿼리다 — 실으면 서버가 모르는 조건이 나간다. */
   it('부서를 어떤 경우에도 싣지 않는다', () => {
     expect(
       Object.keys(toRoleListQuery({ q: 'SYN-ROLE', includeInactive: true, status: '' }, 2)),
@@ -298,10 +284,6 @@ describe('hasAnyRoleFilter', () => {
   });
 });
 
-/**
- * 선택 자리는 넷이지만 **함께 성립하지 않는 하나의 자리**다.
- * 규칙을 한 곳에 두지 않으면 자리마다 「무엇을 비우는가」가 갈린다.
- */
 describe('applySelection', () => {
   const applied = (
     search: string,
@@ -352,10 +334,6 @@ describe('applySelection', () => {
     }
   });
 
-  /**
-   * **비우지 않는 쪽의 짝이다.** 선택을 바꾸는 것은 보이는 행을 바꾸지 않으므로
-   * 조건과 쪽은 그대로 둔다 — 고른 사용자를 열었다고 조회 조건이 풀리면 안 된다.
-   */
   it('조회 조건과 쪽은 그대로 둔다', () => {
     const next = applied('tab=users&q=syn&dept=3001&inactive=1&page=3', {
       kind: 'user',
@@ -385,7 +363,6 @@ describe('isCreating', () => {
   });
 });
 
-/* 역할 탭 사용 · 미사용 라벨(사용자 지시 2026-11-20 · #333) — 주소 `status` ↔ 서버 `isActive`. */
 describe('역할 사용 상태 조건', () => {
   it('주소의 status 를 읽고 모르는 값은 버린다', () => {
     expect(readRoleFilters(new URLSearchParams('status=inactive')).status).toBe('inactive');
@@ -406,7 +383,6 @@ describe('역할 사용 상태 조건', () => {
   });
 });
 
-/* 역할 추가 팝업이 미리 채우는 역할 코드 — ROLE_ 일련번호(사용자 결정 2026-11-20 · #333). */
 describe('nextRoleCode', () => {
   it('ROLE_ 일련번호 중 가장 큰 번호 다음을 세 자리로 낸다', () => {
     expect(nextRoleCode(['ROLE_EXEC_MGR', 'ROLE_001', 'ROLE_009'])).toBe('ROLE_010');

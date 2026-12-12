@@ -6,13 +6,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { currentTerminalToken, forgetTerminalToken, readTerminalToken } from './pop-terminal-token';
 
-/**
- * 셸이 여는 통로를 흉내 낸다. `get` 이 무엇을 하는지만 시험이 정한다.
- *
- * ⚠ **`set` 도 함께 둔다** — 통로 판정이 읽기·쓰기 둘을 요구한다(#999 등록 반영). 실제
- * preload 는 둘을 함께 열지만, 흉내가 한쪽만 두면 통로가 «없는» 것으로 판정돼 토큰이 조용히
- * 붙지 않는다.
- */
 const putBridge = (
   get: () => Promise<string | undefined>,
   set: (value: string) => Promise<void> = async () => undefined,
@@ -57,10 +50,6 @@ describe('셸이 보관한 단말 토큰을 읽는다 — #999', () => {
     expect(await readTerminalToken()).toBeNull();
   });
 
-  /*
-   * ⛔ 자격증명 저장소를 쓸 수 없는 단말에서도 **기동은 막지 않는다** — 여기서 던지면
-   *    화면이 아예 서지 않아 무엇이 잘못됐는지 볼 창구까지 사라진다.
-   */
   it('읽기가 실패해도 던지지 않는다', async () => {
     putBridge(async () => {
       throw new Error('자격증명 저장소를 쓸 수 없다');
@@ -95,8 +84,6 @@ describe('읽어 둔 토큰이 실제로 요청에 실린다 — #999', () => {
       },
     });
 
-    /* 어느 경로든 상관없다 — 재는 것은 «헤더가 붙는가» 하나다. 계약에 실제로 있는 것을 골라
-       타입 우회(`as never`)를 두지 않는다. */
     await client.client.GET('/mdm/code-groups');
 
     return seen[0]!.headers;
@@ -116,22 +103,10 @@ describe('읽어 둔 토큰이 실제로 요청에 실린다 — #999', () => {
   });
 });
 
-/* 시험이 서로의 값을 물려받지 않는지 확인한다. */
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/**
- * 위 시험은 **직접 만든 클라이언트**로 잰다 — 그래서 「배선이 실제로 되어 있는가」는
- * 재지 못한다. 앱이 쓰는 클라이언트(`app/api.ts`)는 불러들이는 순간 만들어지고 `fetch` 를
- * 나중에 갈아 끼울 수 없어, 헤더를 실제로 붙이는지 시험에서 부를 방법이 없다.
- *
- * ⛔ **그 자리를 비워 두면 배선이 조용히 빠진다.** 토큰 공급자를 넘기는 한 줄이 사라져도
- *    위 시험은 전부 초록이고, 현장 단말만 인증 없이 요청을 보낸다. 그래서 소스를 읽어
- *    잰다(`app/pop-main.test.ts` 도 같은 방법이다).
- *
- * ⚠ 표기를 나눠 쓰면 이 검사를 지나간다. 막으려는 것은 우회가 아니라 실수다.
- */
 describe('앱이 쓰는 클라이언트에 토큰 공급자가 실제로 물려 있다 — #999', () => {
   const source = readFileSync(resolve(process.cwd(), 'src/app/api.ts'), 'utf8').replace(
     /\/\*[\s\S]*?\*\//gu,

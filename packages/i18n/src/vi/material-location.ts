@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** M-01-04 자재 위치 확인. 조회 전용이라 쓰기 어휘가 없다. */
 export const materialLocation: Translated<typeof ko.materialLocation> = {
   title: 'Kiểm tra vị trí vật tư',
   scan: {

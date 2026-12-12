@@ -18,7 +18,6 @@ describe('toPageView', () => {
     expect(view.canNext).toBe(false);
   });
 
-  /** 경계 하나 어긋나기가 가장 잘 생기는 자리다 — 나눈 나머지가 0이면 쪽이 하나 더 있는 것처럼 보인다. */
   it('전체 건수가 쪽 크기의 배수여도 마지막 쪽 판정이 맞다', () => {
     const view = toPageView({ page: 2, size: 20, total: 40 }, 20);
 
@@ -50,7 +49,6 @@ describe('toPageView', () => {
     expect(toPageView({ page: 1, size: 20, total: 0 }, 0).rangeLabel).toBe('전체 0건');
   });
 
-  /** 서버가 0을 주면 나눗셈이 무한대가 된다. 계산이 깨지지 않게 하한을 둔다. */
   it('쪽 크기·쪽 번호가 0이어도 계산이 깨지지 않는다', () => {
     const view = toPageView({ page: 0, size: 0, total: 3 }, 3);
 
@@ -58,7 +56,6 @@ describe('toPageView', () => {
     expect(Number.isFinite(view.totalPages)).toBe(true);
   });
 
-  /** 서버가 준 쪽을 정본으로 쓴다 — 주소의 쪽을 쓰면 표시와 내용이 어긋난다. */
   it('현재 쪽은 서버가 준 값이다', () => {
     expect(toPageView({ page: 2, size: 20, total: 45 }, 20).page).toBe(2);
   });

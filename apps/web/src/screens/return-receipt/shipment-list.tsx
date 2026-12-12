@@ -22,21 +22,17 @@ export interface ShipmentListProps {
   selectedShipmentId: number | null;
   statusLookup: LookupSource;
   onSelect: (row: ShipmentRow) => void;
-  /** 고른 줄을 다시 눌렀다 — 적은 값이 있으면 화면이 먼저 묻는다. */
   onUnselect: () => void;
   onChangePage: (page: number) => void;
-  /** 쪽 크기 선택(10 · 20 · 50건 · #360) — 주면 「N건 ▾」를 그린다. */
   pageSizes?: readonly ListPageSize[];
   onChangePageSize?: (size: ListPageSize) => void;
 }
 
-/** 상태 표시명 — 코드값이 아직 없거나 모르는 코드면 코드를 그대로 보인다. 뜻을 지어내지 않는다. */
 export const statusText = (lookup: LookupSource, code: string): string => {
   const label = lookupDisplayLabel(lookup, code);
   return label === messages.common.reference.unknown || label === '' ? code : label;
 };
 
-/** 상태 칩 — 취소만 빨강으로 가른다. 나머지는 색 없이 이름만. */
 export const StatusChip = ({ lookup, code }: { lookup: LookupSource; code: string }) => (
   <Chip
     variant="status"
@@ -49,12 +45,6 @@ export const StatusChip = ({ lookup, code }: { lookup: LookupSource; code: strin
 
 const dash = t.values.notAvailable;
 
-/**
- * 원 출하 목록 — 줄을 누르면 그 출하의 배분이 오른쪽 반품 LOT 표로 온다.
- *
- * **한 칸에 값 하나**다 — 품목은 첫 코드와 나머지 수, LOT 은 개수만 적는다(사용자 결정 2026-12-09 안 A).
- * 목록 응답에 라인이 없으면 「—」다 — 0 으로 적으면 배분이 없는 출하처럼 읽힌다.
- */
 export const ShipmentList = ({
   rows,
   isLoading,

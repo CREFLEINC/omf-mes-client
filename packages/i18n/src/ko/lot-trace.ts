@@ -1,4 +1,3 @@
-/** W-02-09 LOT 생산 이력 조회 — 이력 줄 하나의 목록과 LOT 상세. */
 export const lotTrace = {
   title: 'LOT 생산 이력 조회',
   breadcrumbRoot: '생산 관리',
@@ -22,9 +21,7 @@ export const lotTrace = {
     materialLot: '자재 LOT 번호',
     productLot: '제품 LOT 번호',
     inboundNo: '입하번호',
-    /** 005 FR-035 — 입하 LOT 번호. LOT 번호 · 입하번호와 같은 번호 조건(기간 선택 · 자재 입고 · 투입만). */
     inboundLotNo: '입하 LOT 번호',
-    /** 행의 입하 LOT 번호를 눌러 건 거르기 표시(screens/W-02-09.md). */
     inboundLotChip: (inboundLotNo: string): string => `입하 LOT ${inboundLotNo}`,
     inboundLotChipRemove: '입하 LOT 거르기 제거',
     workOrderNo: 'W/O 번호',
@@ -75,7 +72,6 @@ export const lotTrace = {
     emptyDescription: '기간을 넓히거나 조건을 줄이세요.',
     narrowedBy: (conditions: string): string => `좁힌 조건: ${conditions}`,
     openRow: (documentNo: string, lotNo: string): string => `${documentNo} ${lotNo} 상세 보기`,
-    /** 한 줄에 LOT이 여럿(출하)일 때 상세 머리의 LOT 고르기 줄. */
     lotPicker: '이 줄의 LOT',
     lotPickerMore: (count: number): string =>
       `외 ${count.toLocaleString('ko-KR')}개 LOT은 상세 조건의 출하번호로 찾으세요`,
@@ -99,10 +95,8 @@ export const lotTrace = {
       workOrder: 'W/O 번호',
       customer: '고객명',
       status: '상태',
-      /** 005 FR-035 — 자재 입고 · 투입 줄의 입하 LOT(없으면 빈칸). */
       inboundLot: '입하 LOT',
     },
-    /** 행의 입하 LOT 번호 단추 — 누르면 그 입하 LOT 으로 거른다. */
     filterInboundLot: (inboundLotNo: string): string => `입하 LOT ${inboundLotNo}로 거르기`,
   },
   detail: {
@@ -115,7 +109,6 @@ export const lotTrace = {
       `${total.toLocaleString('ko-KR')}건 중 ${received.toLocaleString('ko-KR')}건 받는 중`,
     cancel: '취소',
     failed: '엑셀 파일을 만들지 못했습니다. 다시 내보내세요.',
-    /** 화면명_조건_기간(비가동 집계 내려받기와 같은 규칙). 기간이 없으면(LOT 번호로 찾음) 「전체」다. */
     fileName: (condition: string, from: string, to: string): string =>
       `LOT생산이력조회_${condition}_${from === '' && to === '' ? '전체' : `${from === '' ? '처음' : from}_${to === '' ? '이후' : to}`}.csv`,
     uom: '단위',
@@ -258,7 +251,6 @@ export const lotTrace = {
       SPLIT_FROM: '분할된 원래 LOT',
       SPLIT: '분할 LOT',
     },
-    /** 부분 출고 분할(008 · omf-all-around#289) — 분할 LOT 과 원래 LOT 을 잇는다. */
     split: {
       chip: '분할 LOT',
       qty: '분할 수량',
@@ -275,7 +267,6 @@ export const lotTrace = {
       splitsSection: '분할 LOT',
       splitsHint:
         '이 LOT 에서 부분 출고로 떼어 낸 LOT 입니다. 분할 LOT 에서 다시 나온 LOT 은 들여 씁니다.',
-      /** 피처 013 — 생산 LOT 분리(P-04-08)로 떼어 낸 LOT. 원래 생산 LOT 상세에 선다. */
       productSplitsHint:
         '이 LOT 에서 생산 LOT 분리로 떼어 낸 LOT 입니다. 새 LOT 에서 다시 나눈 LOT 은 들여 씁니다.',
       productSplitLine: (at: string): string => `분리 시각 ${at}`,

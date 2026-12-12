@@ -10,13 +10,6 @@ import {
 } from './notice-draft';
 import { toAckState, formatPeriod } from './types';
 
-/**
- * 「틀려도 조용한 것」만 시험한다 — 화면은 정상으로 보이면서 값만 틀리는 계산.
- *
- * ⭐ **게시는 되돌릴 수 없다.** 게시하면 본문이 잠기고 확인한 사람이 생긴다 — 어떤 상태에서
- * 무엇을 열어 주는가가 틀리면 고칠 수 없는 글이 나간다.
- */
-
 const draftOf = (patch: Partial<NoticeDraft> = {}): NoticeDraft => ({
   ...EMPTY_DRAFT,
   title: '8월 정기 보전 안내',

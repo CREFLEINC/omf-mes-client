@@ -27,7 +27,6 @@ describe('자재 LOT 번호 읽기', () => {
     expect(itemCodeOf('RM-1001')).toBeNull();
   });
 
-  /* 옛 번호는 소급 변환하지 않는다. 스캔 단계에서 새 형식만 받는다. */
   it('옛 34자리 숫자 번호는 받지 않는다', () => {
     expect(materialLotNoProblemOf('7770001118880002229901015554447777')).toBe('format');
     expect(isMaterialLotNo('7770001118880002229901015554447777')).toBe(false);
@@ -65,7 +64,6 @@ describe('자재 LOT 번호 읽기', () => {
     expect(materialLotNoProblemOf('RM-1001|12.5|2607A1|SUP-001|0001')).toBe('format');
   });
 
-  /* 서버가 코드를 글자 그대로 견준다. 화면이 바꿔 읽으면 화면만 통과시킨다. */
   it('대소문자를 바꾸지 않는다', () => {
     expect(itemCodeOf('rm-1001|12.5|260731|sup-001|0001')).toBe('rm-1001');
     expect(parseMaterialLotNo('rm-1001|12.5|260731|sup-001|0001')?.supplier).toBe('sup-001');
@@ -82,7 +80,6 @@ describe('라벨 날짜', () => {
     expect(isYymmdd('260731')).toBe(true);
   });
 
-  /* Date 는 2월 31일을 3월 3일로 굴려 받는다. 없는 날짜가 있는 날짜로 바뀐다. */
   it('없는 날짜를 막는다', () => {
     expect(isYymmdd('260231')).toBe(false);
     expect(isYymmdd('261301')).toBe(false);

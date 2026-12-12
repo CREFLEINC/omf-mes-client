@@ -12,7 +12,6 @@ import {
 import { usePlantMode } from './oa-access';
 import { SessionProvider } from './session';
 
-/** 공장 값은 합성이다 — 9는 사업부에 매이지 않은 공장, 8은 사용 중지 공장. */
 const PLANTS = [
   { plantId: 9, plantCode: 'PX', plantName: '매이지 않음', isActive: true },
   { plantId: 8, plantCode: 'PY', plantName: '중지', businessUnitId: 1, isActive: false },
@@ -118,7 +117,6 @@ describe('기준정보 목록의 공장', () => {
   });
 });
 
-/** 공장 1 · 2 · 공장 없음 창고를 지금 공장으로 거른 결과. */
 const WAREHOUSES = [
   { name: '부품창고', plantId: 1 },
   { name: 'OA창고', plantId: 2 },
@@ -161,7 +159,6 @@ describe('창고 선택지의 공장 거르기', () => {
   it('위 줄 사업부의 공장 창고만 남기고, 사업부를 바꾸면 따라간다', async () => {
     renderFilter();
 
-    /* 사업부 선택은 앞 시험의 것이 남아 있을 수 있어 OA 로 맞추고 시작한다. */
     fireEvent.click(await screen.findByRole('button', { name: 'OA' }));
     expect(await screen.findByText('OA창고,공장 모름')).toBeInTheDocument();
 

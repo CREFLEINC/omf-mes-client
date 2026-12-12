@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { tipShiftOf } from './use-tip-inside';
 
-/* omf-all-around#128 — 말풍선이 카드 경계를 넘으면 안쪽으로 붙는다. */
 describe('tipShiftOf', () => {
   const card = { left: 100, right: 500 };
 

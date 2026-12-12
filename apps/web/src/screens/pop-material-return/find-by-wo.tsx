@@ -28,16 +28,10 @@ import {
 } from './queries';
 import { returnReasonOf } from './reason';
 
-/* 부를 때 읽는다 — 단말 언어(`setLocale`)를 모듈이 실릴 때 붙잡지 않는다. */
 const words = () => messages.materialReturn;
 
-/** 출고 시각 `MM-DD HH:mm`(공장 시각). 못 읽으면 받은 그대로. */
 export const shortAt = (value: string): string => (formatPlantDateTime(value) ?? value).slice(5);
 
-/**
- * 처음 고를 LOT — 라벨 미발행 LOT 이 «한 품목에만» 있고 그 품목에 하나뿐이면 그 LOT(US4-3 · FR-015), 목록에 LOT 이
- * 하나뿐이면 그 LOT. 미발행이 여럿이면 출고 시각 · 수량을 보고 사람이 고른다.
- */
 export const initialLotId = (lots: readonly ReturnWorkOrderLot[]): number | null => {
   if (lots.length === 1) return lots[0]?.lotId ?? null;
   const unprinted = lots.filter((lot) => lot.labelUnprinted);
@@ -46,20 +40,12 @@ export const initialLotId = (lots: readonly ReturnWorkOrderLot[]): number | null
   return unprinted.length === 1 && items.size === 1 ? (unprinted[0]?.lotId ?? null) : null;
 };
 
-/**
- * 「B-220 하우징 커버(좌) 외 2」 — W/O 줄에는 그 W/O 로 나간 자재를 보인다(생산 품목이 아니다 · 시안 ③-1).
- * 긴 품목명은 줄의 `overflow-wrap: anywhere` 로 줄바꿈한다(F-05).
- */
 const materialOf = ({ returnableMaterial: material }: ReturnWorkOrder): string =>
   words().findByWo.withOthers(
     `${material.item.itemCode} ${material.item.itemName}`,
     material.otherItemCount,
   );
 
-/**
- * W/O 줄에 적는 공정 · 생산라인(예: 「사출 · 사출 1라인」). 베트남어 화면에는 베트남어 이름(서버 #1328)이 나오고,
- * 그 이름이 없으면 원래 이름이 나온다.
- */
 export const processOf = (workOrder: ReturnWorkOrder): string =>
   [
     localName(workOrder.processName, workOrder.processNameVi),
@@ -79,13 +65,6 @@ const qtyProblemOf = (text: string, lot: ReturnWorkOrderLot | null): QtyProblem 
   return null;
 };
 
-/**
- * 「라벨이 없어요 · W/O 로 찾기」 창(US4 · 시안 ③) — ① W/O 고르기(번호 일부 찾기 · 「라벨 미발행 n」 · 「최종 마감」)
- * ② 그 W/O 의 자재 LOT 고르기(미발행 먼저 · 하나면 자동 선택) ③ 수량 → [목록에 담기].
- *
- * ⭐ W/O 를 스캔할 인쇄물이 없어 목록에서 고른다(research R-5). 담은 줄은 고른 W/O 를 들고 가 그 W/O 에 붙는다(FR-016).
- * ⭐ 담기 전에 그 LOT 을 다시 조회한다 — 받는 곳(출고 생산창고)과 지금 반납 가능 양을 스캔 줄과 같은 값으로 갖는다.
- */
 export const FindByWorkOrderDialog = ({
   onClose,
   onAdd,
@@ -111,7 +90,6 @@ export const FindByWorkOrderDialog = ({
   const qtyProblem = qtyProblemOf(qtyText, lot);
   const canAdd = lot !== null && qty !== null && qtyProblem === null && !lookup.isPending;
 
-  /* 목록이 오면 한 번 처음 LOT 을 고른다(자동 선택). 사람이 고르면 그 값이 이긴다. */
   if (picked !== null && lots.data !== undefined && autoLotId === null && lotId === null) {
     const initial = initialLotId(lots.data);
     if (initial !== null) {
@@ -212,7 +190,6 @@ export const FindByWorkOrderDialog = ({
           ) : lotList.length === 0 ? (
             <PuEmpty icon="box" title={t.emptyLots} />
           ) : (
-            /* 표 왼쪽 · 수량 오른쪽 — 아래 키패드 판이 수량 · 안내를 가리지 않게(시안 ③-2 · 실제 앱 확인 F-07). */
             <div className={lot === null ? 'pmr-wo-pick' : 'pmr-wo-pick has-qty'}>
               <LotTable
                 lots={lotList}
@@ -240,7 +217,6 @@ export const FindByWorkOrderDialog = ({
                       <span className="pu-unit">{lot.uom.uomCode}</span>
                     </div>
                   </PuField>
-                  {/* 남은 양은 안내로만 — 칸은 비워 둔다(서버 #1361 · 사용자 결정 2026-12-10 나안). #1361 전 응답이면 감춘다. */}
                   <span className="pmr-hint">
                     {qtyHintOf(
                       (lot.suggestedQty as number | undefined) ?? null,
@@ -257,11 +233,6 @@ export const FindByWorkOrderDialog = ({
                   )}
                   {addError === null ? <span className="pmr-hint">{t.addHint}</span> : null}
                   {addError === null ? null : <PuNote tone="bad">{addError}</PuNote>}
-                  {/*
-                   * 숫자 키패드는 수량 칸 아래(창 오른쪽 칸)에 둔다 — 화면 아래 판(글자판 높이)에 두면 1280×800 에서
-                   * 창이 판 위로 눌려 LOT 표가 두 줄 반만 보였다(F-07). 숫자만 받는 창의 선례: 자재 LOT 라벨
-                   * 「수정」 · 「한꺼번에 발행」 창.
-                   */}
                   <div className="pmr-wo-keypad">
                     <PuKeypad
                       targetLabel={t.qty}
@@ -300,7 +271,6 @@ const WorkOrderStep = ({
   onQuery: (value: string) => void;
   isLoading: boolean;
   isError: boolean;
-  /** 창고를 지정하지 않은 단말(서버 403) — 연결 문구가 아니라 권한 문구(F-09). */
   isForbidden: boolean;
   items: readonly ReturnWorkOrder[];
   onPick: (workOrder: ReturnWorkOrder) => void;

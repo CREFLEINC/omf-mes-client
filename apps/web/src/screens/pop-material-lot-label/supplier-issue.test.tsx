@@ -15,11 +15,6 @@ import {
   type HarnessOptions,
 } from './screen-harness';
 
-/**
- * 005 T028 — P-01-01 「자재 관리 LOT 만들기」(공급사·품목 단위 발행) · 폐기(screens/P-01-01.md · FR-002~008).
- * 기본값 채우기 · 검사 규칙은 관리웹 W-01-14 와 같은 모듈(`patterns/material-lot-batch`)이다.
- */
-
 const t = messages.popMaterialLotLabel;
 const tb = t.batch;
 
@@ -32,7 +27,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** 공급사 칸 첫 공급사 → 품목 표 첫 품목을 고른다(세 칸 · 피처 014 — 화면을 열기만 해서는 고르지 않는다). */
 const pickFirstPair = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
   const suppliers = await screen.findByRole('list', { name: t.precreate.threeCols.suppliers });
   await user.click(within(suppliers).getAllByRole('button')[0] as HTMLElement);
@@ -54,7 +48,6 @@ const openBatch = async (user: ReturnType<typeof userEvent.setup>): Promise<HTML
 const field = (dialog: HTMLElement, label: string | RegExp): HTMLInputElement =>
   within(dialog).getByRole('textbox', { name: label }) as HTMLInputElement;
 
-/** 레진 — 기본 단위 TON, 품목 LOT 기본값 없음, 품목 기본 보관 단위 드럼(8403)·환산 없음. */
 const RESIN: HarnessOptions = {
   groups: [
     group([], {
@@ -118,7 +111,6 @@ describe('US1-1 품목 기본값으로 채운다', () => {
     renderLabelScreen();
 
     const dialog = await openBatch(user);
-    /* 비우면 곱으로 다시 채운다(시안 동작) — 통째로 골라 덮어 쓴다. */
     await user.tripleClick(field(dialog, tb.lotQty));
     await user.keyboard('950');
     await user.type(field(dialog, tb.lotCount), '3');
@@ -173,7 +165,6 @@ describe('US1-3 품목 기본값이 없으면', () => {
     expect(field(dialog, tb.qtyPerPackageAmount).value).toBe('');
     expect(field(dialog, tb.lotQtyAmount).value).toBe('');
 
-    /* 포장은 선택 — [포장 없음] 단추 없이 포장 수를 비워 두면 포장 없이 만든다(사용자 2026-12-01). */
     await user.type(field(dialog, tb.lotQtyAmount), '1');
     await user.type(field(dialog, tb.lotCount), '5');
     await user.click(within(dialog).getByRole('button', { name: tb.submit(5) }));
@@ -314,7 +305,6 @@ describe('US1-7 입하 대기 LOT 폐기', () => {
     await waitFor(() =>
       expect(screen.queryAllByRole('checkbox', { name: /SYN-ITEM-01\|/u })).toHaveLength(0),
     );
-    /* 폐기한 LOT 은 발행 대기 목록에서 빠진다(사용자 지시 2026-11-23). */
     expect(document.body.textContent).not.toMatch(/\|000[124]/u);
   });
 

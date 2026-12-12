@@ -9,11 +9,6 @@ import {
   type ItemLotDefault,
 } from './material-lot-batch';
 
-/**
- * 수동 [만들기] 창의 처음 값 순서(피처 014 FR-019 · plan D-6) — 품목 기본값(패키징 포함) → 품목 보관 단위 →
- * 빈 칸.
- */
-
 const ITEM_DEFAULT: ItemLotDefault = {
   lotQty: 100,
   package: { uomId: 42, count: 10, qtyPerPackage: 10 },
@@ -42,7 +37,6 @@ describe('FR-019 prefillBatch — 품목 기본값이 먼저', () => {
 
     expect(prefill.source).toBe('item');
     expect(prefill.draft).toMatchObject({ packageOn: false, lotQty: '500', lotQtyEdited: true });
-    /* 패키징 단위 칸은 보관 단위로 미리 골라 둔다 — 넣기로 바꾸면 바로 쓴다. */
     expect(prefill.draft.packageUomId).toBe(43);
     expect(prefill.defaultWithoutPackage).toBe(true);
   });

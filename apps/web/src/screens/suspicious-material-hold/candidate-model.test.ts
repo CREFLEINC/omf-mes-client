@@ -59,7 +59,6 @@ describe('의심자재 후보 상태 모델', () => {
       excludeFullyHeld: true,
       page: 2,
     });
-    /* 전량 보류 제외는 처음부터 켜져 있다(사용자 2026-11-02). */
     expect(toSuspiciousMaterialQuery(EMPTY_SUSPICIOUS_MATERIAL_FILTERS, 1)).toEqual({
       excludeFullyHeld: true,
     });

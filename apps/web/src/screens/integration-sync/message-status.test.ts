@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { messageRow } from './fixtures';
 import { KNOWN_STATUS, formatDateTime, toStatusView } from './message-status';
 
-/** availableAt이 과거인지 미래인지는 이 기준 시각으로만 판정한다. */
 const NOW = new Date('2026-08-06T12:00:00+09:00');
 
 describe('toStatusView — 상태 칩', () => {
@@ -15,7 +14,6 @@ describe('toStatusView — 상태 칩', () => {
   });
 
   it('모르는 코드는 코드 문자열을 그대로 내고 색을 정하지 않는다', () => {
-    // 실서버의 상태 어휘가 확정되지 않았다. 이름을 지어내면 화면이 사실이 아닌 말을 한다.
     const view = toStatusView(messageRow({ statusCode: 'ERROR' }), NOW);
 
     expect(view.label).toBe('ERROR');
@@ -44,7 +42,6 @@ describe('toStatusView — 보조 한 줄', () => {
   });
 
   it('lockedBy가 빈 문자열이면 처리 중이 아니다', () => {
-    // 계약은 「값이 있으면 워커가 처리 중」이다. 빈 문자열은 값이 아니다.
     const view = toStatusView(
       messageRow({ lockedBy: '', lockedAt: '2026-08-06T11:20:00+09:00' }),
       NOW,
@@ -85,10 +82,8 @@ describe('toStatusView — 보조 한 줄', () => {
 
 describe('formatDateTime', () => {
   it('공장 시각(UTC+7)으로 옮겨 낸다 — 서버가 어느 offset 으로 적어 보내도 같은 순간이면 같다', () => {
-    // 보는 사람(실행 환경)의 시간대가 아니라 공장 시각이 기준이다(omf-all-around#20).
     expect(formatDateTime('2026-08-04T09:12:00+09:00')).toBe('2026-08-04 07:12');
     expect(formatDateTime('2026-08-04T00:12:00Z')).toBe('2026-08-04 07:12');
-    // 다른 순간이면 표기도 다르다 — 글자(09:12)만 같다고 같은 시각이 아니다.
     expect(formatDateTime('2026-08-04T09:12:00Z')).toBe('2026-08-04 16:12');
     expect(formatDateTime('2026-08-04T09:12:33+09:00')).toBe('2026-08-04 07:12');
   });

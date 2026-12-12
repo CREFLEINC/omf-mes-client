@@ -81,7 +81,6 @@ describe('Select — 선택지가 많으면 검색창', () => {
     expect(listbox.firstElementChild).toContainElement(search);
 
     await user.type(search, 'syn');
-    /* 줄 글자 앞에는 디자인 시스템의 체크 아이콘 이름(`check`)이 붙어 있다. */
     expect(
       within(listbox)
         .getAllByRole('option')
@@ -138,7 +137,6 @@ describe('filterOptions', () => {
 });
 
 describe('PagedSelect — 서버에서 쪽 단위로', () => {
-  /** 120건 · 쪽마다 50건 — 검색어는 이름에 든 것만. */
   const all = Array.from({ length: 120 }, (_, index) => ({
     value: String(index + 1),
     label: `ITEM-${String(index + 1).padStart(3, '0')}`,
@@ -181,7 +179,6 @@ describe('PagedSelect — 서버에서 쪽 단위로', () => {
   const optionTexts = () =>
     screen.getAllByRole('option').map((o) => o.textContent?.replace(/^check/, ''));
 
-  /** jsdom 은 높이가 없다 — 바닥까지 내린 것처럼 꾸민다. */
   const scrollToEnd = (listbox: HTMLElement) => {
     Object.defineProperty(listbox, 'scrollHeight', { configurable: true, value: 1000 });
     Object.defineProperty(listbox, 'clientHeight', { configurable: true, value: 300 });
@@ -216,7 +213,6 @@ describe('PagedSelect — 서버에서 쪽 단위로', () => {
 
     scrollToEnd(screen.getByRole('listbox'));
     await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(121));
-    /* 총계에 닿으면 더 부르지 않는다. */
     scrollToEnd(screen.getByRole('listbox'));
     expect(fetchPage).toHaveBeenCalledTimes(3);
   });
@@ -241,7 +237,6 @@ describe('PagedSelect — 서버에서 쪽 단위로', () => {
     expect(screen.getByRole('combobox', { name: '품목 칸' })).toHaveTextContent('ITEM-113');
   });
 
-  /* 조회 줄의 품목 검색 — 친 글자로 바로 찾는다(사용자 지시 2026-12-10 · 라우팅). */
   it('onSearchEnter 를 주면 검색창의 Enter 가 줄을 고르지 않고 친 글자를 넘기고 닫는다', async () => {
     const user = userEvent.setup();
     const onSearchEnter = vi.fn();
@@ -249,7 +244,6 @@ describe('PagedSelect — 서버에서 쪽 단위로', () => {
 
     await user.click(screen.getByRole('combobox', { name: '품목 칸' }));
     await screen.findByRole('searchbox', { name: messages.common.selectSearch });
-    /* 받기 전에 바로 Enter — 종전에는 「전체」를 골랐다. */
     await user.keyboard(' item-11 {Enter}');
 
     expect(onSearchEnter).toHaveBeenCalledWith('item-11');
@@ -284,7 +278,6 @@ describe('PagedSelect — 서버에서 쪽 단위로', () => {
   });
 });
 
-/* 펼친 목록은 펼친 자리에 고정된다 — 화면을 굴리면 선택 칸에서 떨어져 떠 있었다(사용자 2026-11-02). */
 describe('Select — 화면이 굴러 선택 칸이 움직이면 닫힌다', () => {
   it.each([
     ['5개 이하(디자인 시스템 그대로)', many.slice(0, 3)],
@@ -296,13 +289,11 @@ describe('Select — 화면이 굴러 선택 칸이 움직이면 닫힌다', () 
     const trigger = screen.getByLabelText('합성 칸');
     await user.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    // 펼칠 때 나는 구르기 · 목록 안 구르기처럼 선택 칸이 그대로면 닫지 않는다.
     act(() => {
       screen.getByRole('listbox').dispatchEvent(new Event('scroll'));
       document.body.dispatchEvent(new Event('scroll'));
     });
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    // 화면이 굴러 선택 칸이 위로 40px 움직였다.
     trigger.getBoundingClientRect = () => new DOMRect(0, -40, 100, 40);
     act(() => {
       document.body.dispatchEvent(new Event('scroll'));
@@ -321,7 +312,6 @@ describe('Select — 화면 끝의 칸도 목록이 화면 안에 펼쳐진다(o
       ({ left, top, width: w, height: h, right: left + w, bottom: top + h, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
     let listHeight = 290;
     let resize: (() => void) | undefined;
-    /* 시험 환경에는 ResizeObserver 가 없다 — 크기가 바뀐 것을 직접 알린다. */
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -335,7 +325,6 @@ describe('Select — 화면 끝의 칸도 목록이 화면 안에 펼쳐진다(o
     const boxes = vi
       .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
       .mockImplementation(function (this: HTMLElement) {
-        /* 목록은 옮긴 자리(style)가 있으면 그 자리에 있다. */
         if (this.getAttribute('role') === 'listbox')
           return rect(
             this.style.left === '' ? 900 : parseFloat(this.style.left),
@@ -354,12 +343,10 @@ describe('Select — 화면 끝의 칸도 목록이 화면 안에 펼쳐진다(o
     await waitFor(() => {
       expect(listbox.style.left).toBe('782px');
     });
-    /* 칸(위 끝 660) 위로 펼쳐 아래 끝이 칸 바로 위에 온다 — 디자인 시스템이 먼저 뒤집어 둘 수도 있어 범위로 본다. */
     const bottomOf = () => parseFloat(listbox.style.top) + listHeight;
     expect(bottomOf()).toBeGreaterThanOrEqual(652);
     expect(bottomOf()).toBeLessThanOrEqual(660);
 
-    /* 걸러서 목록이 줄면 칸 바로 위에 다시 붙인다(떨어져 뜨지 않게). */
     listHeight = 100;
     resize?.();
     expect(bottomOf()).toBeGreaterThanOrEqual(652);
@@ -382,7 +369,6 @@ describe('PagedSelect — 화면 끝의 칸도 목록이 화면 안에 펼쳐진
     const boxes = vi
       .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
       .mockImplementation(function (this: HTMLElement) {
-        /* 목록은 옮긴 자리(style)가 있으면 그 자리에 있다. */
         if (this.getAttribute('role') === 'listbox')
           return rect(
             this.style.left === '' ? 900 : parseFloat(this.style.left),
@@ -410,7 +396,6 @@ describe('PagedSelect — 화면 끝의 칸도 목록이 화면 안에 펼쳐진
     await waitFor(() => {
       expect(listbox.style.left).toBe('782px');
     });
-    /* 칸(위 끝 660) 바로 위 — 아래 끝이 652~660 사이. */
     const bottom = parseFloat(listbox.style.top) + 290;
     expect(bottom).toBeGreaterThanOrEqual(652);
     expect(bottom).toBeLessThanOrEqual(660);

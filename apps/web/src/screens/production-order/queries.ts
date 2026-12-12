@@ -5,7 +5,6 @@ import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import type { ProductionOrderFact } from './types';
 
-// 서버 집계 칸은 생성 타입 전달 전까지 읽기 전용으로 보존한다.
 type ProductionOrder = components['schemas']['ProductionOrder'] & {
   canUnconfirmPlans?: boolean;
   plannedStartDate?: string;
@@ -78,7 +77,6 @@ export const toProductionOrderFact = (order: ProductionOrder): ProductionOrderFa
   liveWorkOrderCount: order.liveWorkOrderCount ?? null,
 });
 
-/** 선택한 P/O만 정확한 계약 경로에서 읽고 목록과 같은 사실 형태로 쓴다. */
 export const useProductionOrderDetail = (
   productionOrderId: number | null,
 ): UseQueryResult<ProductionOrderFact> => {

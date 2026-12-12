@@ -1,10 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-01-10 정상품 입하 처리. 고르는 것은 **입하 전표**이고 만드는 것은 **입고 전표**라
- * 두 낱말을 가려 쓴다. ERP 는 「대기열 적재」까지만 말하고 「전송 완료」라고 쓰지 않는다.
- */
 export const goodsReceipt: Translated<typeof ko.goodsReceipt> = {
   panes: {
     list: 'Danh sách phiếu nhập hàng',

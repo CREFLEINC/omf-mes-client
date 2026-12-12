@@ -1,13 +1,5 @@
-/**
- * W-02-10 추가 출고 요청(수동). 표기는 #76 「출고 요청」으로 통일(피처 003, 검토 1).
- *
- * 현장이 자재를 무절차로 가져가는 대신, 부족분을 정식 출고 요청으로 경유시킨다. 대상 W/O 를
- * 고르고 BOM 소요량을 불러와 요청 수량을 정한 뒤 사유·비고를 적어 한 번에 발행한다.
- * 발행은 되돌릴 수 없다 — 이 화면에 취소 경로가 없다.
- */
 export const materialIssueRequest = {
   title: '추가 출고 요청',
-  /** 「출고 요청」 탭 오른쪽 칸의 작성 양식(사용자 결정 2026-12-09 — 두 탭을 합쳤다). */
   form: {
     title: '새 출고 요청',
     close: '닫기',
@@ -22,7 +14,6 @@ export const materialIssueRequest = {
     reason: '사유',
     result: '요청 발행',
   },
-  /** 왼쪽 W/O 목록 · 상세 머리 표의 열 이름. */
   columns: {
     workOrderNo: 'W/O 번호',
     itemCode: '품목코드',
@@ -43,7 +34,6 @@ export const materialIssueRequest = {
   placeholders: {
     workOrderSearch: 'W/O 번호를 입력하세요',
     select: '선택하세요',
-    /** 필요 일자 칸의 흐린 글 — 칸이 좁아(160px) 짧게 쓴다(작업계획 조회 줄과 같은 말). */
     date: '날짜 선택',
   },
   lineTable: {
@@ -57,7 +47,6 @@ export const materialIssueRequest = {
     uom: '단위',
     uomLabel: (rowIndex: number): string => `${String(rowIndex)}행 단위`,
     rowActions: '행 조작',
-    /** 피처 003 — 생산 창고 공장의 두 열(screens/W-02-10.md 「바뀌는 칸」, 검토 4). */
     sourceWarehouse: '출발 생산 창고',
     remainingQty: '남은 수량',
     overRemaining: (qty: string): string => `+${qty}`,
@@ -95,13 +84,11 @@ export const materialIssueRequest = {
     outsideBomTitle: 'BOM 에 없는 품목이 있습니다',
     outsideBomCount: (count: number): string =>
       `BOM 에 없는 품목이 ${String(count)}건 있습니다. 투입할 때 오투입으로 걸릴 수 있습니다.`,
-    /** 같은 W/O 로 이미 낸 요청 — 한 줄(사용자 지시 2026-12-09 「띠를 한 줄로」). 앞 두 건만 적고 나머지는 「외 N건」. */
     existingRequests: (count: number, list: string): string =>
       `이 W/O 로 이미 낸 요청 ${String(count)}건: ${list}`,
     existingRequestItem: (issueRequestNo: string, status: string): string =>
       `${issueRequestNo} ${status}`,
     existingRequestsMore: (rest: number): string => `외 ${String(rest)}건`,
-    /** 왼쪽 요청 목록을 이 W/O 로 거른다 — 작성 양식은 그대로 둔다. */
     existingRequestsShow: '목록에서 보기',
   },
   values: {
@@ -129,7 +116,6 @@ export const materialIssueRequest = {
     noWorkOrderOption: '검색 결과가 없습니다.',
     noLinesTitle: '요청할 품목이 없습니다',
     noLinesDescription: 'BOM 소요량을 불러오거나 품목을 직접 추가하세요.',
-    /** 불러왔는데 이 W/O 공정에 걸린 BOM 자재가 없다 — 눌러도 아무 일이 없는 것처럼 보이지 않게. */
     noBomLinesTitle: '이 공정에 걸린 BOM 자재가 없습니다',
     noBomLinesDescription: '품목을 직접 추가하세요.',
   },
@@ -139,14 +125,12 @@ export const materialIssueRequest = {
     issueRequestNo: (no: string): string => `요청번호: ${no}`,
     statusCode: (code: string): string => `상태: ${code}`,
     lineCount: (count: number): string => `품목 ${String(count)}건`,
-    /** 생산 창고 공장 — 창고별로 나눈 결과(screens/W-02-10.md 「발행 흐름」). */
     splitTitle: (count: number): string =>
       count > 1
         ? `출고 요청 ${String(count)}장을 발행했습니다. 출발 생산 창고별로 나눴습니다`
         : '출고 요청을 발행했습니다',
     overrideNote: '예정분을 가져간 요청에 부족이 표시되고 이력이 남았습니다.',
   },
-  /** 피처 003 — 출발 생산 창고(검토 4) · 예정 재고 경고(US4-7 · US4-8). */
   sourceWarehouse: {
     none: '이 공장에 사용 중인 생산 창고가 없어 요청할 수 없습니다. 창고·위치에서 창고 유형을 생산창고로 지정하세요.',
     label: '출발 생산 창고',
@@ -163,7 +147,6 @@ export const materialIssueRequest = {
   override: {
     title: '다른 W/O 의 출고 예정분을 가져갑니다',
     body: '남은 수량보다 많이 요청했습니다. 그래도 요청하면 아래 요청의 예정분을 가져가고, 그 요청에 부족이 표시됩니다.',
-    /** 가져갈 예정분이 없다(가져갈 수량 0, 영향받는 요청 없음) — G2 7. */
     shortTitle: '남은 수량보다 많습니다',
     shortBody: '요청하면 남은 수량까지만 출고되고 나머지는 부족으로 남습니다.',
     blockedTitle: '남은 수량이 없어 요청할 수 없습니다',
@@ -182,7 +165,6 @@ export const materialIssueRequest = {
       affected: '영향받는 요청',
     },
     noStockedWarehouse: '재고 있는 생산 창고 없음',
-    /** 서버는 이런 줄이 있으면 늘 다시 409 를 낸다 — 줄을 빼야 요청할 수 있다. */
     noStockedRow: '재고 있는 생산 창고 없음 — 이 줄을 빼야 요청할 수 있습니다',
     noStockedTitle: '재고 있는 생산 창고가 없는 품목이 있습니다',
     noStockedRemoveBody:
@@ -192,7 +174,6 @@ export const materialIssueRequest = {
     fix: '수량 다시 고치기',
     submit: '그래도 요청',
   },
-  /** [요청 발행] 확인 팝업(#360) — 사실 상자는 화면에 이미 있는 값만 되보인다. */
   confirm: {
     title: '출고 요청을 발행할까요?',
     workOrder: '대상 W/O',

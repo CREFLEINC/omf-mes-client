@@ -1,7 +1,5 @@
-/** 검사 대상 이력(omf-all-around#61) — IQC·PQC·OQC 상세가 함께 쓰는 공용 구획. */
 export const inspectionHistory = {
   heading: '검사 이력',
-  /** 판정 거르기 칩(#185). */
   filterLabel: '판정 거르기',
   filterOther: '기타',
   loading: '검사 이력을 불러오는 중입니다.',
@@ -22,7 +20,6 @@ export const inspectionHistory = {
   judgment: (code: string): string => `판정 ${code}`,
   lotStatus: (lotNo: string, from: string, to: string): string => `${lotNo} ${from} → ${to}`,
   by: (name: string): string => `처리자 ${name}`,
-  /** 표 모양(IQC 상세 · #185) — 회차 · 검사 일시 · 검사자 · 판정 · 구분(무슨 일) · 비고(수량 · LOT 상태). */
   columns: {
     round: '회차',
     at: '검사 일시',

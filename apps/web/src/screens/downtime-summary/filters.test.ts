@@ -17,10 +17,6 @@ describe('readGroupBy', () => {
     expect(readGroupBy('EQUIPMENT')).toBe('EQUIPMENT');
   });
 
-  /**
-   * 주소는 손으로 고쳐지는 자리다. 모르는 값을 그대로 서버에 넘기면 400이 나고,
-   * 사용자는 자기가 무엇을 잘못했는지 알 수 없다.
-   */
   it('모르는 값은 기본 탭이다', () => {
     expect(readGroupBy('SYN-UNKNOWN')).toBe('REASON');
     expect(readGroupBy(null)).toBe('REASON');
@@ -61,7 +57,6 @@ describe('toSearchParams', () => {
     expect(toSearchParams(period, EMPTY_FILTERS, 'EQUIPMENT', 'DAY').get('tab')).toBe('EQUIPMENT');
   });
 
-  /** 칸 크기는 추이 탭에서만 뜻이 있다 — 다른 탭에 남기면 조건이 걸린 것처럼 보인다. */
   it('추이 탭이 아니면 칸 크기를 싣지 않는다', () => {
     expect(toSearchParams(period, EMPTY_FILTERS, 'REASON', 'MONTH').get('bucket')).toBeNull();
     expect(toSearchParams(period, EMPTY_FILTERS, 'PERIOD', 'MONTH').get('bucket')).toBe('MONTH');

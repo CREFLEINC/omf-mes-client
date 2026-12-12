@@ -8,18 +8,15 @@ import { MANAGED, SETTINGS, managedItem, request, setupScreen, writesTo } from '
 const t = messages.productionWarehouseReplenishment;
 const tr = t.request;
 
-/** 목록 제목 줄 [+ 보충 요청]으로 연 오른쪽 칸(주소 `new=1`). */
 const NEW = '/production/warehouse-replenishment?new=1';
 
 type User = ReturnType<typeof setupScreen>['user'];
 
-/* 조회 상자에도 「생산 창고」 칸, 목록 제목 줄에도 [+ 보충 요청]이 있다 — 작성 양식 칸 안에서만 찾는다. */
 const form = () => within(screen.getByRole('region', { name: tr.title }));
 const findForm = async () => within(await screen.findByRole('region', { name: tr.title }));
 
 const table = async () => within(await screen.findByRole('table', { name: tr.title }));
 const rowOf = async (index: number) => {
-  /* 줄마다 묶음(tbody) — 줄 아래 안내 줄까지 한 묶음이다. 첫 묶음은 머리(thead). */
   const rows = (await table()).getAllByRole('rowgroup').slice(1);
   const row = rows[index];
   if (row === undefined) throw new Error(`${String(index + 1)}번 줄이 없다`);
@@ -38,7 +35,6 @@ const pickWarehouse = async (user: User, label: string) => {
   await user.click(await screen.findByRole('option', { name: label }));
 };
 
-/** 테이프를 생산창고 A 의 관리 품목으로(자재창고 1) — 남은 수량 · 창고 고르기 경우를 보려고. */
 const TAPE_A = managedItem(3, {
   itemId: 603,
   itemCode: 'SYN-IT-3',
@@ -46,7 +42,6 @@ const TAPE_A = managedItem(3, {
   uomCode: 'EA',
   belowPoint: false,
 });
-/** 동선을 생산창고 B 에도 관리 품목으로 — 여러 생산 창고에 등록된 품목. */
 const COPPER_B = managedItem(4, {
   productionWarehouseId: 7002,
   productionWarehouseCode: 'SYN-PW-B',
@@ -76,7 +71,6 @@ describe('W-02-12 생산 창고 보충 — 보충 요청 작성(오른쪽 칸)',
     expect(row.getByRole('combobox', { name: tr.sourceLabel(1) })).toHaveTextContent(
       'SYN-MW-1 합성 자재창고 1',
     );
-    /* 기본값을 바꿀 수 있다 — 후보에 생산 창고 자신 · 불량창고는 없다(FR-002). */
     await user.click(row.getByRole('combobox', { name: tr.sourceLabel(1) }));
     expect(
       await screen.findByRole('option', { name: 'SYN-MW-2 합성 자재창고 2' }),
@@ -152,7 +146,6 @@ describe('W-02-12 생산 창고 보충 — 보충 요청 작성(오른쪽 칸)',
     expect(form().getByRole('combobox', { name: tr.productionWarehouse })).toHaveTextContent(
       'SYN-PW-B 합성 생산창고 B',
     );
-    /* 출고 자재 창고는 생산창고 B 의 관리 품목 값. */
     expect(screen.getByRole('combobox', { name: tr.sourceLabel(1) })).toHaveTextContent(
       'SYN-MW-2 합성 자재창고 2',
     );
@@ -202,7 +195,6 @@ describe('W-02-12 생산 창고 보충 — 보충 요청 작성(오른쪽 칸)',
     );
   });
 
-  /* 구획 설명 · 나뉨 규칙은 늘 펴 두지 않고 ⓘ 의 설명으로 읽힌다(관리웹 정리 시안 A). */
   it('요청 구획의 뜻은 제목 옆 ⓘ, 창고별로 나뉜다는 것은 보내기 옆 ⓘ 로 읽힌다', async () => {
     setupScreen({ route: NEW });
 
@@ -218,10 +210,8 @@ describe('W-02-12 생산 창고 보충 — 보충 요청 작성(오른쪽 칸)',
     await pickSource(user, 1, 'SYN-MW-1 합성 자재창고 1');
     const row = await rowOf(0);
     await user.type(row.getByRole('textbox', { name: tr.qtyLabel(1) }), '5');
-    /* 생산창고 A 의 테이프: 가용 10 − 예정 0(관리 품목 아닌 품목도). 자재창고 1 에는 테이프 행이 없다 → 0. */
     await waitFor(() => expect(row.getAllByRole('cell')[5]).toHaveTextContent('0'));
     expect(row.getAllByRole('cell')[4]).toHaveTextContent('10');
-    /* 가용 0 안내는 [보충 요청] 왼쪽 라벨(#472). */
     expect(screen.getByText(tr.noFree)).toHaveAttribute('data-tone', 'info');
 
     const stockQueries = gets.filter(
@@ -243,7 +233,6 @@ describe('W-02-12 생산 창고 보충 — 보충 요청 작성(오른쪽 칸)',
     await user.type(row.getByRole('textbox', { name: tr.qtyLabel(1) }), '300');
 
     expect(row.getByText(tr.capped('260', '40'))).toHaveClass('is-warning');
-    /* 막지 않는다 — 서버가 상한까지만 만들고 나머지를 부족으로 둔다. */
     expect(form().getByRole('button', { name: tr.submit })).toBeEnabled();
   });
 
@@ -255,9 +244,7 @@ describe('W-02-12 생산 창고 보충 — 보충 요청 작성(오른쪽 칸)',
     const row = await rowOf(0);
     await user.type(row.getByRole('textbox', { name: tr.qtyLabel(1) }), '20');
 
-    /* 가용 0 안내는 [보충 요청] 왼쪽 라벨(#472). */
     expect(screen.getByText(tr.noFree)).toHaveAttribute('data-tone', 'info');
-    /* 요청될 줄이 하나도 없으면 보낼 수 없다(#472). 요청될 줄이 하나라도 생기면 보낸다 — 0 인 줄은 서버가 건너뛴다. */
     expect(form().getByRole('button', { name: tr.submit })).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: tr.addLine }));
@@ -273,13 +260,11 @@ describe('W-02-12 생산 창고 보충 — 보충 요청 작성(오른쪽 칸)',
     await waitFor(() => expect(screen.getByRole('button', { name: tr.loadBelow })).toBeEnabled());
     await user.click(screen.getByRole('button', { name: tr.loadBelow }));
 
-    /* 라벨지: 유지량 1,000 − 쓸 수 있는 양 120 = 880, 출고 자재 창고 = 관리 품목 값(자재창고 2). */
     const row = await rowOf(0);
     expect(await row.findByRole('textbox', { name: tr.qtyLabel(1) })).toHaveValue('880');
     expect(row.getByRole('combobox', { name: tr.sourceLabel(1) })).toHaveTextContent(
       'SYN-MW-2 합성 자재창고 2',
     );
-    /* 기준 이상인 동선은 불러오지 않는다. */
     expect((await table()).getAllByRole('rowgroup')).toHaveLength(2);
   });
 

@@ -43,10 +43,6 @@ interface Options {
 }
 
 const routes = (options: Options): StubRoute[] => [
-  /*
-   * ⭐ **상세 조회가 잠금 토큰을 준다** — 이 응답의 `ETag` 가 다음 쓰기의 `If-Match` 로 나간다.
-   * 단일 행 경로라 두 목록 조회와 갈라야 한다.
-   */
   {
     match: (request) => request.method === 'GET' && isPolicyDetailPath(request),
     respond: (request) =>
@@ -118,7 +114,6 @@ const renderScreen = (options: Options = {}) =>
 
 const pane = (): HTMLElement => screen.getByRole('region', { name: t.board.listLabel });
 
-/** 줄을 고르고 상세 머리의 [수정]을 누른다(2026-12-11 안 A — 범위 글자 링크는 걷었다). */
 const clickEdit = async (
   user: ReturnType<typeof userEvent.setup>,
   scope: string,
@@ -158,7 +153,6 @@ describe('W-05-01 ② — 정책을 더한다', () => {
     expect(screen.getByRole('dialog', { name: t.form.createTitle })).toBeInTheDocument();
   });
 
-  /** ⛔ 「정책 코드」 입력란이 없다 — 화면이 붙인다(스펙 §5-1). */
   it('정책 코드를 묻지 않는다', async () => {
     renderScreen();
     await openCreate();
@@ -166,7 +160,6 @@ describe('W-05-01 ② — 정책을 더한다', () => {
     expect(dialog().queryByLabelText(/정책 코드/)).not.toBeInTheDocument();
   });
 
-  /** ⭐ 비운 축이 「전체」다 — 고르지 않은 것이 아니라 값이다. */
   it('범위 넷을 고를 수 있고 비우면 전체라고 말한다', async () => {
     renderScreen();
     await openCreate();
@@ -182,7 +175,6 @@ describe('W-05-01 ② — 정책을 더한다', () => {
     expect(dialog().getByRole('button', { name: t.form.scopeNote })).toBeInTheDocument();
   });
 
-  /** 필수 칸(비율·유효 시작일)이 다 차야 저장이 열린다. 적용 범위는 비워도 「전체」라 막지 않는다. */
   it('비율이 비어 있으면 저장이 잠기고 채우면 열린다', async () => {
     const user = userEvent.setup();
 
@@ -198,7 +190,6 @@ describe('W-05-01 ② — 정책을 더한다', () => {
     expect(save).toBeEnabled();
   });
 
-  /** ⭐ 유효 시작일은 오늘(공장 시각)로 채워 연다 — 고르지 않아도 그 날짜로 나간다. */
   it('유효 시작일이 오늘로 채워져 등록 요청에 실린다', async () => {
     const user = userEvent.setup();
     const writes: Request[] = [];
@@ -228,7 +219,6 @@ describe('W-05-01 ② — 정책을 더한다', () => {
     expect((await bodyOf(onlyWrite(writes))).effectiveFrom).toBe('2026-01-01');
   });
 
-  /** ⛔ 0이면 타발수가 늘 0이라 예방보전이 영영 오지 않는다 — 그 결과까지 말한다. */
   it('비율 0 을 그 결과와 함께 막는다', async () => {
     const user = userEvent.setup();
     const writes: Request[] = [];
@@ -244,7 +234,6 @@ describe('W-05-01 ② — 정책을 더한다', () => {
     expect(writes).toHaveLength(0);
   });
 
-  /** ⚠ 막지 않고 말한다 — 한 번에 여러 번 타발하는 공정이 있을 수 있다. */
   it('비율이 1 을 넘으면 경고하되 막지 않는다', async () => {
     const user = userEvent.setup();
     const writes: Request[] = [];
@@ -334,7 +323,6 @@ describe('W-05-01 ② — 정책을 더한다', () => {
     expect(onlyWrite(writes).headers.get('Idempotency-Key')).not.toBeNull();
   });
 
-  /** ⛔ 이 자원에는 잠금이 없다 — 없는 헤더를 지어내 보내지 않는다(설계 질의). */
   it('잠금 토큰을 싣지 않는다', async () => {
     const user = userEvent.setup();
     const writes: Request[] = [];
@@ -368,7 +356,6 @@ describe('W-05-01 ② — 정책을 고친다', () => {
     expect(dialog().getByRole('textbox', { name: /비율/ })).toHaveValue('0.25');
   });
 
-  /** ⛔ 계약의 수정 본문에 축이 없다 — 잠긴 선택칸이 아니라 값 표기 + 사유로 낸다. */
   it('수정 창에서 범위를 바꿀 수 없고 그 이유를 말한다', async () => {
     renderScreen();
     await openEdit();
@@ -380,10 +367,6 @@ describe('W-05-01 ② — 정책을 고친다', () => {
     ).toBeInTheDocument();
   });
 
-  /**
-   * ⭐ **쓰지 않는 값 칸을 비우도록 못박는다.** 수정은 이미 있는 행을 덮으므로, 다른 화면이
-   * 실수로 채워 둔 칸이 남아 있으면 이 화면이 그것을 그대로 두게 된다.
-   */
   it('쓰지 않는 값 칸을 비우도록 실어 보낸다', async () => {
     const user = userEvent.setup();
     const writes: Request[] = [];
@@ -411,7 +394,6 @@ describe('W-05-01 ② — 정책을 고친다', () => {
 });
 
 describe('W-05-01 ② — 저장이 실패하면', () => {
-  /** 같은 범위·같은 시작일은 한 건만 둔다 — 유일 범위를 문구에 담아 서버가 되돌려 준다. */
   it('유일 위반이 그 칸에 붙는다', async () => {
     const user = userEvent.setup();
 
@@ -439,13 +421,6 @@ describe('W-05-01 ② — 저장이 실패하면', () => {
     ).toBeInTheDocument();
   });
 
-  /**
-   * ⛔ **등록에는 「최신 불러오기」를 두지 않는다.**
-   *
-   * ⚠ 이유가 바뀌었다 — ②에서는 «이 자원에 잠금이 없어서»였고, 지금은 «등록에는 불러올
-   * 토큰 자체가 없어서»다(`omf-mes#210` 회신 · 통지 client#387). 결론은 같지만 근거가
-   * 다르므로, 수정 쪽은 반대로 **있어야 한다**(아래 짝 감지기).
-   */
   it('등록 실패에는 다시 불러올 자리를 만들지 않는다', async () => {
     const user = userEvent.setup();
 
@@ -478,10 +453,6 @@ describe('W-05-01 ② — 저장이 실패하면', () => {
     expect(dialog().getByRole('textbox', { name: /비율/ })).not.toBeInvalid();
   });
 
-  /**
-   * ⛔ **창을 닫으면 앞서 실패한 저장의 배너를 거둔다.** 거두지 않으면 다음에 창을 열자마자
-   * 아직 아무것도 누르지 않았는데 「저장하지 못했습니다」가 서 있다.
-   */
   it('앞서 실패한 저장의 배너가 다음 창에 남지 않는다', async () => {
     const user = userEvent.setup();
 
@@ -518,13 +489,6 @@ describe('W-05-01 ② — 저장이 실패하면', () => {
   });
 });
 
-/**
- * ⛔ **저장한 뒤 목록을 다시 받는다.**
- *
- * 이 자원에는 잠금이 없어 **다시 받는 것이 「무엇이 실제로 저장됐는가」를 아는 유일한 길**이다
- * (설계 질의 `omf-mes#210`). 받지 않으면 방금 만든 정책이 목록에 없어, 사용자는 저장이
- * 안 된 줄 알고 한 번 더 만든다.
- */
 describe('W-05-01 ② — 저장한 뒤', () => {
   it('목록을 다시 받아 방금 만든 정책을 보인다', async () => {
     const user = userEvent.setup();
@@ -566,10 +530,6 @@ describe('W-05-01 ② — 저장한 뒤', () => {
   });
 });
 
-/**
- * ⭐ **서버가 붙인 오류도 고치는 즉시 거둔다.** 화면 검증이 붙인 것만 거두면, 범위를 바꿔
- * 가며 유일 위반을 피하려는 동안 **「이미 있습니다」가 새 범위 옆에 계속 붙어 있다.**
- */
 describe('W-05-01 ② — 서버가 붙인 오류', () => {
   const duplicateOn = (field: string): Options => ({
     writeStatus: 400,
@@ -614,10 +574,6 @@ describe('W-05-01 ② — 서버가 붙인 오류', () => {
   });
 });
 
-/**
- * ⭐ **낙관적 잠금이 되살아났다** — `omf-mes#210` 회신으로 계약에 `ETag`·`If-Match`·`409` 가
- * 들어왔고, ②에서 「없다」로 가정하고 만든 것을 되돌린다(통지 client#387).
- */
 describe('W-05-01 ② — 낙관적 잠금', () => {
   it('수정에 상세가 준 잠금 토큰이 실린다', async () => {
     const user = userEvent.setup();
@@ -636,7 +592,6 @@ describe('W-05-01 ② — 낙관적 잠금', () => {
     expect(onlyWrite(writes).headers.get('If-Match')).toBe(POLICY_ETAG);
   });
 
-  /** ⭐ 충돌은 다시 불러와야 풀린다 — 이제 그 자리가 실제로 길을 연다(G-23의 뒤집힌 면). */
   it('수정에서 충돌하면 다시 불러올 자리를 준다', async () => {
     const user = userEvent.setup();
 

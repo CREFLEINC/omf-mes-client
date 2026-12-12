@@ -15,13 +15,8 @@ import { useTargetLots, useWorkOrder } from '../production-result/queries';
 const t = messages.pqcInspectionRegister;
 const empty = messages.pqcInspection.emptyValue;
 
-/**
- * 대상이 LOT 인 PQC — 재고 직접 등록이 반영 때 남긴 생략 기록(omf-all-around#383)이다. 작업지시가 없고 대상이 그 LOT 이다
- * (상세 「LOT 정보」와 같다). 그 밖의 PQC 대상은 작업지시다(계약 「작업지시(PQC)」).
- */
 const LOT_TARGET = 'LOT';
 
-/** 작업지시 번호 — LOT 대상이면 작업지시가 없다. */
 const WorkOrderCell = ({ row }: { row: InspectionQueueRow }) => {
   const workOrder = useWorkOrder(row.targetTypeCode === LOT_TARGET ? null : row.targetId);
   const workOrderNo = workOrder.data?.workOrderNo;
@@ -30,10 +25,6 @@ const WorkOrderCell = ({ row }: { row: InspectionQueueRow }) => {
 
 const VOIDED_LIFECYCLE = 'VOIDED';
 
-/**
- * 대상 LOT — PQC 의뢰는 작업지시 단위라 그 작업지시의 생산 LOT(폐번 제외)을 보인다(상세 「대상 LOT」과 같다).
- * 여럿이면 첫 번호 「외 N건」, 전체 번호는 title 로 본다(#135).
- */
 const LotCell = ({ row }: { row: InspectionQueueRow }) => {
   const isLotTarget = row.targetTypeCode === LOT_TARGET;
   const lot = useLotDetail(isLotTarget ? row.targetId : null);
@@ -54,10 +45,6 @@ const LotCell = ({ row }: { row: InspectionQueueRow }) => {
   );
 };
 
-/**
- * 품목 — 코드 · 이름 두 칸(사용자 지시 2026-11-20, 한 칸에 붙이던 「이름 코드」를 나눴다). 내부 번호는 내지 않는다(#135).
- * 넘치면 말줄임, 전체 값은 마우스를 올리면 보인다.
- */
 const ItemCell = ({ itemId, part }: { itemId: number; part: 'code' | 'name' }) => {
   const item = useItem(itemId);
   if (item.data === undefined) return <>{empty}</>;
@@ -72,20 +59,13 @@ const ItemCell = ({ itemId, part }: { itemId: number; part: 'code' | 'name' }) =
 };
 
 export interface PqcQueueTableProps {
-  /** 넘치면 줄이지 않고 가로로 구른다 — 좌우 배치(#185). 기본은 상자 폭에 맞춘다. */
   scrollX?: boolean;
   rows: InspectionQueueRow[];
   onSelect: (inspectionRequestId: number) => void;
-  /** 고른 의뢰 — 그 줄을 파랗게 표시한다(#185 · 입하 예정 조회와 같다). */
   selectedId: number | null;
   empty: React.ReactNode;
 }
 
-/**
- * W-03-11 목록(omf-all-around#135) — 대상 LOT · 품목 · 작업지시 · 의뢰번호 · 검사 수량 · 상태 · 의뢰 일시. 줄을 누르면 상세가 열린다.
- * ⚠ OQC 화면의 목록 표는 그대로 둔다 — 이 표는 PQC 화면만 쓴다.
- */
-/* 번호 · 일시 칸은 한 줄 값이 다 보이는 고정 폭, 품목이 나머지를 쓴다. */
 export const PqcQueueTable = ({
   rows,
   onSelect,
@@ -93,12 +73,7 @@ export const PqcQueueTable = ({
   empty: emptyContent,
   scrollX = false,
 }: PqcQueueTableProps) => {
-  /*
-   * 의뢰 일시 정렬(#133 과 같다 · 받은 쪽 안에서). ⭐ 정렬을 이 표가 쥔다 — 줄을 누르면 줄 차례로 의뢰를 찾으므로,
-   * 화면에 그린 차례와 찾는 배열의 차례가 같아야 한다. 정렬은 원문(RFC3339)으로 한다.
-   */
   const [sort, setSort] = useState<SortState | null>(null);
-  /* 검사 수량 옆 단위 코드(#135). 단위 목록을 못 읽으면 수량만 낸다. */
   const uoms = useUoms();
   const uomCodeOf = (uomId: number): string | undefined =>
     uoms.data?.find((uom) => uom.uomId === uomId)?.uomCode;
@@ -115,7 +90,6 @@ export const PqcQueueTable = ({
       key: 'lot',
       align: 'start',
       header: t.columns.lot,
-      /* 번호가 길다(30자 남짓) — 넓은 창에서는 다 보이고, 1440 창에서는 끝을 말줄임하고 전체는 title 로 본다. */
       width: '240px',
       render: (row) => <LotCell row={row} />,
     },
@@ -187,17 +161,13 @@ export const PqcQueueTable = ({
       render: (row) => formatPlantDateTime(row.requestedAt) ?? row.requestedAt,
     },
   ];
-  /* 열 순서·폭은 사용자가 바꾸고 브라우저에 남는다(#185) — 순서를 먼저 정하고 그 위에 폭 손잡이를 단다. */
   const ordered = useColumnOrder('omf-mes:pqc-inspection-register:columns:queue:order', columns);
   const resizable = useColumnWidths('omf-mes:pqc-inspection-register:columns:queue', ordered, {
-    /* 좌우 배치(가로 스크롤)에서는 열이 그 데이터의 가장 긴 폭까지만 넓어진다(사용자 지시 2026-10-26). */
     fitContent: scrollX,
   });
-  /* 상자 폭을 넘지 않는다 — 넓혀 둔 열이 많으면 비율대로 줄여 맞춘다(#185 · 반응형). */
   const fit = useFitColumns(resizable.columns, { scrollX });
 
   return (
-    /* 줄 아무 곳이나 눌러 연다(#135) — 의뢰번호를 따로 누르는 길은 두지 않는다. */
     <div
       ref={fit.ref}
       className="pqc-web-queue inspection-queue-table cells-start"

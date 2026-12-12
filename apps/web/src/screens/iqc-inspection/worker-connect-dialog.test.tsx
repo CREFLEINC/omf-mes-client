@@ -34,7 +34,6 @@ const render = (directory: object[]) => {
   return { puts, onClose, user: userEvent.setup() };
 };
 
-/** 검사 조회·판정에서 바로 잇는 작업자 연결(사용자 지시 2026-10-28 · #197). */
 describe('WorkerConnectDialog', () => {
   it('사번으로 찾은 재직자를 이 계정에 잇고 창을 닫는다', async () => {
     const { puts, onClose, user } = render([FREE]);

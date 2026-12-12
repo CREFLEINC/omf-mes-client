@@ -8,7 +8,6 @@ import { DecisionFormPane, type DecisionFormPaneProps, typeLockLines } from './d
 import type { DispositionLookup } from './lookups';
 
 const t = messages.dispositionDecision;
-/** ⚠ 지어낸 자리표시다 — 처분 유형의 실제 값 목록은 아직 확정되지 않았다. */
 const CODE = 'REWORK';
 
 const lookup = (): DispositionLookup => ({
@@ -73,7 +72,6 @@ describe('DecisionFormPane', () => {
   it('잠금 사유는 모든 판정 컨트롤에 연결된다 — 어느 칸이 왜 막혔는지 읽힌다', () => {
     renderPane({ lockReason: t.form.forbiddenReason });
 
-    // 도움말과 «함께» 읽히므로 포함 여부로 본다 — 사유만 남기면 도움말이 사라진다.
     const reason = new RegExp(t.form.forbiddenReason.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 
     expect(screen.getByLabelText(t.form.reasonLabel)).toBeDisabled();
@@ -82,7 +80,6 @@ describe('DecisionFormPane', () => {
     expect(saveButton()).toHaveAccessibleDescription(reason);
   });
 
-  /* 005 FR-038 — 처분 수량은 남은 수량 전부로 고정한다(입력 없음). 옛 「남은 수량 초과 예고」 두 시험은 칸과 함께 없어졌다. */
   it('모든 유형이 같은 이유로 막히면 이유를 한 번만 보인다(#275)', () => {
     const closed = t.form.typeLock.closed;
     const options = [
@@ -90,11 +87,9 @@ describe('DecisionFormPane', () => {
       { value: 'SORT', label: '폐기', lockReason: closed },
       { value: 'CONCESSION', label: '특채', lockReason: closed },
     ];
-    /* 눈에 보이는 줄은 화면이 「처분 판정」 제목 오른쪽에 단다(#352) — 여기서는 묶는 규칙만. */
     expect(typeLockLines(options)).toEqual([closed]);
     renderPane({ dispositionOptions: options });
     expect(screen.getByRole('radio', { name: '정상' })).toHaveAccessibleDescription(closed);
-    /* 고를 유형이 없으면 저장 · 사유 입력도 잠그고 그 이유를 잇는다. */
     const save = screen.getByRole('button', { name: t.actions.save });
     expect(save).toBeDisabled();
     expect(save).toHaveAccessibleDescription(closed);
@@ -127,7 +122,6 @@ describe('DecisionFormPane', () => {
   it('처분 수량은 남은 수량 전부를 읽기 전용으로 보인다 — 입력하지 않는다', () => {
     renderPane({ remainingQty: 320 });
 
-    /* 입력칸이 아니라 글이다(#275). */
     expect(screen.getByLabelText(t.form.qtyLabel)).toHaveTextContent('320 EA');
     expect(screen.queryByRole('textbox', { name: t.form.qtyLabel })).toBeNull();
   });

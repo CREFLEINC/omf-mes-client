@@ -14,9 +14,7 @@ describe('zipStore', () => {
 
     expect(blob.type).toBe('application/zip');
     expect(view.getUint32(0, true)).toBe(0x04034b50);
-    /* 이름은 UTF-8 표시를 켠다. */
     expect(view.getUint16(6, true)).toBe(0x0800);
-    /* 「abc」의 CRC-32. */
     expect(view.getUint32(14, true)).toBe(0x352441c2);
     const end = view.byteLength - 22;
     expect(view.getUint32(end, true)).toBe(0x06054b50);

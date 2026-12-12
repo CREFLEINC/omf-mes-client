@@ -1,5 +1,3 @@
-/* M-04-05 LOT 분리 확인 — 시안 M0405. */
-
 .split-confirm {
   display: flex;
   flex-direction: column;
@@ -12,7 +10,6 @@
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-4);
-  /* 오른쪽 아래에 떠 있는 [키보드] 단추 높이만큼 바닥을 비운다 — 마지막 줄 수량을 가리지 않게(320 폭). */
   padding-bottom: 88px;
 }
 
@@ -20,7 +17,6 @@
   flex: none;
 }
 
-/* 바는 본문 밖(여백 없는 바깥 상자)에 있어 바의 음수 바깥 여백을 풀어 준다 — 단추가 화면 양끝에 붙었다. */
 .split-confirm > .bottom-action-bar {
   margin-inline: 0;
 }
@@ -37,7 +33,6 @@
   font: var(--type-title-sm);
 }
 
-/* 두 LOT 표 — 다른 PDA 표와 같은 상자 · 머리 · 줄 높이(PDA 최근 화면 정돈 2026-12-10). */
 .split-confirm__box {
   overflow: hidden;
   border: 1px solid var(--outline-variant);
@@ -109,7 +104,6 @@
   color: var(--semantic-success);
 }
 
-/* LOT 번호 — 식별 코드라 굵게 하지 않는다. FitName 은 블록이어야 칸 폭을 넘는지 잰다. */
 .split-confirm__no {
   overflow: hidden;
   font-family: var(--font-mono);

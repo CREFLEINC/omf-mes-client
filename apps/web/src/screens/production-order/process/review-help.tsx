@@ -2,7 +2,6 @@ import './review-help.css';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-/** Help escapes pane clipping and follows its anchor within the visible viewport. */
 export const ReviewHelp = ({ title, children }: { title: string; children: string }) => {
   const id = useId();
   const anchor = useRef<HTMLButtonElement>(null);

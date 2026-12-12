@@ -14,10 +14,6 @@ import { LegacyAssignmentRedirect, LegacyPlanRedirect } from './legacy-redirects
 import { ProductionOrderProcessScreen, ProcessWorkspace } from './process-screen';
 import { toProductionOrderFact } from '../queries';
 
-/*
- * 처리 화면(T-W-C) 컴포넌트 시험. 이탈 확인(`useBlocker`)이 데이터 라우터에서만 동작하므로 공용 하네스의
- * `MemoryRouter` 대신 `createMemoryRouter`로 앱과 같은 종류의 라우터를 쓴다.
- */
 const t = messages.erpWorkOrderFlow;
 const tp = t.process;
 const ORDER_NO = 'SYN-PO-701';
@@ -43,49 +39,36 @@ interface WorkOrder {
   productionLineId?: number;
   located: boolean;
   cancelled?: boolean;
-  /** 배정된 설비와 계획 시간. 하나라도 주면 공정이 설비를 필수로 요구한다. */
   equipment?: { id: number; start: string; end: string };
 }
 
 interface World {
   autoPlan: { status: string; reasons: string[] } | null;
-  /** 작업지시마다 돌려줄 자재 출고요청 수(배포 결과 「연결 문서」). 없으면 0건. */
   issueRequests?: number;
   boms: unknown[];
   plans: Plan[];
   workOrders: WorkOrder[];
   released: number[];
-  /** 배포를 422로 거절할 W/O */
   rejectRelease: number[];
-  /** 저장 전에 서버 판을 올려 낙관적 잠금 충돌을 만든다 */
   bumpPlanVersion?: boolean;
-  /** 서버 칩 판정. 시험 도중 바꿔 머리가 다시 읽는지 본다. */
   worklistState?: string;
   worklistReasons?: { code: string; workOrderCount: number }[];
-  /** 서버 확정 계획량. W/O 가 모두 취소된 확정 계획은 빠진다. 주지 않으면 키를 뺀다. */
   confirmedPlanQty?: number;
-  /** 품목의 ERP 품목그룹. 주지 않으면 서버가 이 칸을 모르는 것처럼 키를 뺀다. */
   itemGroupCode?: string | null;
-  /** 주문의 ERP 원번호. 주지 않으면 제목 번호와 다른 `ERP-701`이다. */
   erpOrderNo?: string | null;
   receipts?: { workOrderId: number; workOrderNo: string; closedAt: string; status: string }[];
   isMesInternal?: boolean;
   canUnconfirmPlans?: boolean;
-  /** Routing 21이 작성중(쓸 수 없는) 개정이라 usableOnly 목록에 없다 */
   routingDraft?: boolean;
-  /** 이 경로를 403으로 거절한다 */
   forbidden?: string;
-  /** 공정이 설비 · 금형을 요구한다(W/O 에 배정이 없어도). */
   equipmentRequired?: boolean;
   moldRequired?: boolean;
-  /** `/mdm/equipments` 목록 — 라인에 설정된 설비. */
   equipments?: {
     equipmentId: number;
     equipmentCode: string;
     equipmentName: string;
     productionLineId: number;
   }[];
-  /** `/mdm/molds` 목록. */
   molds?: { moldId: number; moldCode: string; moldName: string }[];
 }
 
@@ -189,10 +172,8 @@ interface Call {
   ifMatch: string | null;
 }
 
-/** 처리 화면이 부르는 API의 합성 서버. 쓰기는 상태를 바꾸고, 계획 쓰기는 If-Match를 판과 맞춰 본다. */
 const serve = (state: World) => {
   const writes: Call[] = [];
-  /** W/O 저장 몸체 — 4M 기본 설비 · 금형 일괄 적용 시험이 본다. */
   const workOrderPuts: { path: string; body: Record<string, unknown> }[] = [];
   const fetch = async (request: Request): Promise<Response> => {
     const url = new URL(request.url);
@@ -297,7 +278,6 @@ const serve = (state: World) => {
         ),
       );
     if (at === '/mdm/molds' && state.molds) return jsonResponse(page(state.molds));
-    /* 공장 1 의 교대 — 계획은 라인을 고르면 교대도 고른다(사용자 결정 2026-12-02). */
     if (at === '/mdm/shifts')
       return jsonResponse(
         page([
@@ -556,7 +536,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
         await user.click(screen.getByRole('tab', { name: tp.steps.master }));
         await screen.findByText(/편성 완료 계획 적용 개정/);
         expect(screen.queryByRole('combobox', { name: 'BOM 개정' })).toBeNull();
-        /* BOM 카드는 코드 · 개정 줄 없이 제목 옆 기준 수량만(사용자 지시 2026-12-03) — 적용 개정은 아래 bomId 로 본다. */
         const bomCard = within(await screen.findByRole('region', { name: 'BOM 상세 정보' }));
         expect(await bomCard.findByText('기준 수량', { exact: false })).toBeVisible();
         expect(bomCard.queryByRole('group', { name: 'BOM 개정 요약' })).toBeNull();
@@ -613,20 +592,17 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
       await currentStep(tp.steps.plan);
       const tools = within(await screen.findByRole('region', { name: '계획 편성 도구' }));
       if (visible) {
-        /* 편성을 마친 뒤에는 수동 · 자동 분배 대신 편성 수정. */
         expect(tools.queryByRole('button', { name: tp.plan.add })).not.toBeInTheDocument();
         expect(tools.queryByRole('button', { name: '자동 분배' })).not.toBeInTheDocument();
         await user.click(await tools.findByRole('button', { name: '편성 수정' }));
-        /* 사유 입력 없이 확인만(사용자 지시 2026-12-03). */
         const dialog = await screen.findByRole('dialog', { name: '편성 수정' });
         expect(within(dialog).getByText(/수정하시겠습니까\?/)).toBeVisible();
         await user.click(within(dialog).getByRole('button', { name: '취소' }));
       } else {
         expect(tools.queryByRole('button', { name: '편성 수정' })).not.toBeInTheDocument();
-        /* 확정 전에는 분배 단추가 그대로, 확정했지만 취소할 수 없으면 분배 단추도 없다. */
         if (confirmed)
           expect(tools.queryByRole('button', { name: tp.plan.add })).not.toBeInTheDocument();
-        /* 달력 보기에서는 [수동 분배] 단추도 「빈 칸을 눌러 추가」 안내도 없다(사용자 지시 2026-12-03). */ else {
+        else {
           expect(tools.queryByRole('button', { name: tp.plan.add })).not.toBeInTheDocument();
           expect(tools.queryByText('빈 칸을 눌러 추가')).not.toBeInTheDocument();
         }
@@ -728,7 +704,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
   });
 
   it('W/O 가 모두 취소된 확정 계획은 확정 계획량에서 빠져, 생산계획 단계로 열고 남은 수량을 말한다(#246)', async () => {
-    /* 확정 계획 둘(200 + 100) 가운데 100 의 W/O 가 모두 취소됐다. 서버 확정 계획량은 200 이다. */
     renderAt(
       `${WORKLIST}/${ORDER_NO}`,
       world({
@@ -752,7 +727,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
 
   it('계획 수량 합계와 [수동 분배] 기본 생산량은 W/O 가 모두 취소된 확정 계획을 빼고 센다(#250)', async () => {
     const user = userEvent.setup();
-    /* 확정 계획 둘(200 + 100) 가운데 100 의 W/O 가 모두 취소됐다. 서버 확정 계획량은 200 이다. */
     renderAt(
       `${WORKLIST}/${ORDER_NO}`,
       world({
@@ -768,13 +742,11 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
       }),
     );
     await currentStep(tp.steps.plan);
-    /* 판 아래 합계 줄은 없앴다 — 위 수량 칸으로 본다(사용자 지시 2026-12-02). */
     expect(document.querySelector('.erp-wo-plan-total')).toBeNull();
     expect(document.querySelector('.erp-wo-plan-summary')).toHaveTextContent(
       /편성 수량\s*200 EA.*남은 수량\s*100 EA/,
     );
 
-    /* 판의 빈 칸을 누르면 그 칸이 입력 칸이 된다(수동 입력 C안) — 처음 수량은 남은 수량. */
     await user.click((await screen.findAllByRole('button', { name: /계획 추가$/ }))[0]!);
     const editor = within(screen.getByRole('form', { name: '계획 추가' }));
     expect(editor.getByRole('textbox', { name: /생산량 \(EA\)$/ })).toHaveValue('100');
@@ -788,7 +760,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     expect(document.querySelector('.erp-wo-plan-summary')).toHaveTextContent(
       /편성 수량\s*300 EA.*남은 수량\s*0 EA/,
     );
-    /* 작성중 50 이면 확정 200 + 50 이라 50 이 모자란다(취소된 100 을 세면 다 찬 것으로 보였다). */
     await user.clear(qty);
     await user.type(qty, '50');
     expect(document.body).toHaveTextContent(tp.remaining.qtyShort('50'));
@@ -796,7 +767,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
 
   it('기본 BOM 이 없는 품목은 [수동 분배] 줄을 보내지 않고 막힌 까닭을 알린다(#249)', async () => {
     const user = userEvent.setup();
-    /* BOM 11 은 기본 BOM 이 아니다. 서버는 작성중 계획에 기본 BOM 만 받는다(BOM_NOT_DEFAULT). */
     const state = world({
       boms: [{ ...(world().boms[0] as Record<string, unknown>), isDefault: false }],
       plans: [{ ...CONFIRMED_PLAN, plannedQty: 200 }],
@@ -806,12 +776,10 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     const server = renderAt(`${WORKLIST}/${ORDER_NO}`, state);
     await currentStep(tp.steps.plan);
 
-    /* 판의 빈 칸을 눌러도 기본 BOM 이 없으면 까닭을 알리고 넣지 않는다(C안). */
     await user.click((await screen.findAllByRole('button', { name: /계획 추가$/ }))[0]!);
     const editor = screen.getByRole('form', { name: '계획 추가' });
     expect(document.querySelector('.erp-wo-slot-tip')).toHaveTextContent('ERP 기본 BOM 확인 필요');
     expect(within(editor).getByRole('button', { name: '추가' })).toBeDisabled();
-    /* Enter 를 눌러도 넣지 않는다. */
     await user.keyboard('{Enter}');
     expect(server.writes).toEqual([]);
     expect(state.plans).toHaveLength(1);
@@ -881,7 +849,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
   it('작성 중 계획이 있으면 생산계획 단계로 열고, 라인 칸은 「계획 번호 라인」 이름을 가진다', async () => {
     renderAt(`${WORKLIST}/${ORDER_NO}`, world({ plans: [{ ...DRAFT_PLAN }] }));
     await currentStep(tp.steps.plan);
-    /* 생산 라인은 검색이 되는 펼침 선택칸이다(#360). */
     expect(
       screen.getByRole('combobox', { name: tp.plan.fieldLabel('PP-501', tp.plan.columns.line) }),
     ).toBeVisible();
@@ -893,10 +860,8 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     await currentStep(tp.steps.master);
     await user.click(screen.getByRole('tab', { name: tp.steps.plan }));
     await currentStep(tp.steps.plan);
-    /* 계획이 없어도 쓸 수 있는 생산 라인이 줄로 보이고, [수동 분배] 단추 · 안내 글은 없다(사용자 지시 2026-12-03). */
     expect(screen.queryByRole('button', { name: '수동 분배' })).toBeNull();
     expect(screen.queryByText('빈 칸을 눌러 추가')).toBeNull();
-    /* 목록 보기에서는 수동 분배 창을 그대로 쓴다. */
     await user.click(screen.getByRole('button', { name: tp.plan.workspace.grid }));
     await user.click(screen.getByRole('button', { name: '수동 분배' }));
     expect(
@@ -907,18 +872,15 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     await user.click(screen.getByRole('button', { name: '취소' }));
     await user.click(screen.getByRole('button', { name: tp.plan.workspace.week }));
 
-    /* Esc 는 넣지 않고 닫는다. */
     await user.click(screen.getByRole('button', { name: '10.02 합성 라인 주간 계획 추가' }));
     expect(screen.getByRole('textbox', { name: '10.02 합성 라인 주간 생산량 (EA)' })).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('form', { name: '계획 추가' })).toBeNull();
-    /* 다시 눌러 Enter 로 넣는다. */
     await user.click(screen.getByRole('button', { name: '10.02 합성 라인 주간 계획 추가' }));
     const editor = screen.getByRole('form', { name: '계획 추가' });
     await waitFor(() => expect(within(editor).getByRole('button', { name: '추가' })).toBeEnabled());
     await user.keyboard('{Enter}');
     expect(screen.queryByRole('form', { name: '계획 추가' })).toBeNull();
-    /* 넣은 계획이 그 칸에 보이고 편집 창이 그 계획을 고른다. 남은 수량이 없어 빈 칸 [+]는 사라진다. */
     expect(screen.getByRole('region', { name: '선택 계획 편집' })).toHaveTextContent('2026-10-02');
     expect(screen.queryAllByRole('button', { name: /계획 추가$/ })).toHaveLength(0);
     expect(server.writes).toHaveLength(0);
@@ -929,7 +891,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     await currentStep(tp.steps.plan);
 
     await user.click(screen.getByRole('button', { name: tp.plan.confirm }));
-    // 「생산계획을 확정할까요?」 창은 없다 — 계획 확정 취소가 생겨서(사용자 지시 2026-12-02).
     expect(screen.queryByRole('dialog')).toBeNull();
 
     await currentStep(tp.steps.assign);
@@ -987,14 +948,9 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     );
     await currentStep(tp.steps.assign);
     const grid = await screen.findByRole('region', { name: tp.assign.gridHeading });
-    /* 목록과 편집 창이 따로 없다 — 두 작업지시가 모두 표의 줄로 보인다. */
     expect(await within(grid).findByRole('row', { name: /^SYN-WO-9001 / })).toBeVisible();
     expect(within(grid).getByRole('row', { name: /^SYN-WO-9002 / })).toBeVisible();
     expect(screen.queryByRole('region', { name: tp.assign.editorHeading })).toBeNull();
-    /*
-     * [저장]은 라인 기본 위치가 초안에 채워져야 열린다 — 라인 목록이 늦게 오면 줄이 먼저
-     * 보이므로, 열리기 전에 누르면 아무 일도 일어나지 않는다.
-     */
     await waitFor(() => {
       expect(screen.getByRole('button', { name: tp.assign.actions.save })).toBeEnabled();
     });
@@ -1040,7 +996,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     );
     await currentStep(tp.steps.assign);
     const grid = await screen.findByRole('region', { name: tp.assign.gridHeading });
-    /* 줄을 골라도 설비 배정 내역 표는 열리지 않고, 저장 전에는 겹침 알림도 없다(사용자 지시 2026-11-27). */
     await user.click(
       within(await within(grid).findByRole('row', { name: /^SYN-WO-9001 / })).getByRole(
         'rowheader',
@@ -1051,7 +1006,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     );
     expect(screen.queryByRole('region', { name: '설비 배정 내역' })).toBeNull();
     expect(within(grid).queryByText(/배정 시간 중복/)).toBeNull();
-    /* 저장하면 겹친 줄은 저장되지 않고 그 줄 아래에 까닭이 나타난다. */
     await waitFor(() => {
       expect(screen.getByRole('button', { name: tp.assign.actions.save })).toBeEnabled();
     });
@@ -1077,7 +1031,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     );
     await currentStep(tp.steps.assign);
     await screen.findByRole('row', { name: /^SYN-WO-9001 / });
-    /* 줄은 라인 기본값을 채우며 다시 그려진다 — 매번 새로 찾는다. */
     await waitFor(
       () =>
         expect(
@@ -1087,7 +1040,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
         ).toHaveTextContent('A호기'),
       { timeout: 4000 },
     );
-    /* 채운 설비는 저장 전 변경이다 — [배정 저장]으로 저장한다(저장 전에는 서버에 쓰지 않는다). */
     expect(screen.getByRole('row', { name: /^SYN-WO-9001 / })).toHaveAttribute('data-dirty');
     expect(server.workOrderPuts).toEqual([]);
   });
@@ -1111,7 +1063,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     await screen.findByRole('row', { name: /^SYN-WO-9002 / });
     await user.click(screen.getByRole('button', { name: '금형 일괄 적용' }));
     const dialog = await screen.findByRole('dialog', { name: '금형 라인 일괄 적용' });
-    // 라인이 하나면 미리 골라 둔다.
     expect(
       within(dialog).getByRole('combobox', { name: '금형을 넣을 생산 라인' }),
     ).toHaveTextContent('합성 라인 (SYN-LN) (W/O 2건)');
@@ -1143,7 +1094,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
       }),
     );
     await currentStep(tp.steps.assign);
-    /* 라인 기본 위치가 채워질 때까지 기다린 뒤 누른다 — 그 전에는 줄이 다시 그려진다. */
     await waitFor(() => {
       expect(screen.getByRole('button', { name: tp.assign.actions.save })).toBeEnabled();
     });
@@ -1175,7 +1125,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     const detail = screen.getByRole('region', { name: '선택 작업지시 배포 상세' });
     expect(within(detail).getByText(tp.release.selectPrompt)).toBeVisible();
     expect(detail).not.toHaveTextContent('SYN-WO-9001');
-    /* 목록이 늘 옆에 있어 아래 바의 이전 · 다음 작업지시는 두지 않는다(배포 확인 B안). */
     expect(screen.queryByRole('group', { name: '배포 작업지시 이동' })).toBeNull();
     await user.click(screen.getByRole('row', { name: 'SYN-WO-9001 배포 상세' }));
     expect(detail).toHaveTextContent('SYN-WO-9001');
@@ -1198,7 +1147,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     await waitFor(() => {
       expect(save).toBeEnabled();
     });
-    /* 저장하면 서버 판정이 배포 대기로 바뀐다. 새로 읽기 전에는 화면이 이 값을 모른다. */
     state.worklistState = 'RELEASE_PENDING';
     delete state.worklistReasons;
     await user.click(save);
@@ -1320,16 +1268,13 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     expect(screen.getByRole('button', { name: '다음 작업지시' })).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: /BOM 및 Routing/ }));
     expect(await screen.findByRole('region', { name: tp.master.heading })).toBeVisible();
-    /* [이전 · 다음 작업지시]는 배포 확인 탭에서만(사용자 지시 2026-12-03). */
     expect(screen.queryByRole('button', { name: '다음 작업지시' })).toBeNull();
     expect(screen.queryByRole('button', { name: '이전 작업지시' })).toBeNull();
     await user.click(screen.getByRole('tab', { name: /생산계획/ }));
     expect(await screen.findByRole('region', { name: tp.plan.heading })).toBeVisible();
     expect(screen.queryByRole('button', { name: tp.plan.confirm })).toBeNull();
-    /* 편성을 마친 계획에는 분배 단추가 없다 — 배포한 W/O 가 있어 편성 수정도 없다(사용자 지시 2026-12-03). */
     expect(screen.queryByRole('button', { name: '수동 분배' })).toBeNull();
     expect(screen.queryByRole('button', { name: '편성 수정' })).toBeNull();
-    /* [변경 이력]은 숨긴다(사용자 지시 2026-12-03). */
     expect(screen.queryByRole('button', { name: /변경 이력/ })).toBeNull();
     await user.click(screen.getByRole('tab', { name: /4M 배정/ }));
     expect(
@@ -1338,7 +1283,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
         level: 2,
       }),
     ).toBeVisible();
-    /* 배포 뒤에는 읽기 전용이라 저장 · 점검 단추가 없다. */
     expect(screen.queryByRole('button', { name: tp.assign.actions.save })).toBeNull();
     expect(screen.getByRole('tab', { name: /4M 배정/ })).toHaveAttribute('aria-selected', 'true');
     await user.click(screen.getByRole('tab', { name: /배포 확인/ }));
@@ -1347,7 +1291,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     expect(server.writes).toEqual([]);
   });
 
-  /* 편성을 고치며 취소된 W/O 는 배포 결과 목록 · 이동 · 건수에 넣지 않는다(사용자 지시 2026-12-03 「7건인데 몇 배가 보임」). */
   it('배포 결과는 취소된 작업지시를 빼고 보이며, 배포 완료 내역은 목록 위 한 줄 카드다', async () => {
     const state = world({
       autoPlan: { status: 'DONE', reasons: [] },
@@ -1363,13 +1306,11 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     const list = await screen.findByRole('region', { name: '배포 작업지시' });
     expect(within(list).getByRole('row', { name: 'SYN-WO-9001 배포 상세' })).toBeVisible();
     expect(within(list).queryByRole('row', { name: 'SYN-WO-9002 배포 상세' })).toBeNull();
-    /* 카드가 목록보다 앞에 온다 — 겹치는 표(ERP W/O · 선택 작업지시 상세 · 배포 및 LOT)는 없다. */
     expect(heading.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole('heading', { name: '선택 작업지시 상세' })).toBeNull();
     expect(screen.queryByRole('heading', { name: '배포 및 LOT' })).toBeNull();
     expect(screen.queryByRole('button', { name: '상하 배치' })).toBeNull();
     expect(screen.getByText('배포된 작업지시').nextElementSibling).toHaveTextContent('1건');
-    /* 4M 배정 접힌 줄 요약에는 생산품 입고 창고가 없다 — 펼친 표에는 있다(사용자 지시 2026-12-03). */
     const user = userEvent.setup();
     const detail = screen.getByRole('region', { name: '선택 작업지시 배포 상세' });
     expect(await within(detail).findAllByText('생산품 입고 창고')).not.toHaveLength(0);
@@ -1379,10 +1320,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     expect(assign).not.toHaveTextContent('생산품 입고 창고');
   });
 
-  /*
-   * 카드는 ERP W/O 전체 출고 요청 수, 작업지시별 요청은 오른쪽 상세의 「연결 문서」 줄(사용자 지시 2026-12-04) — 카드에
-   * 고른 작업지시 것만 보여 「W/O 7건에 문서 2건」으로 읽혔다.
-   */
   it('배포 완료 내역은 출고 요청 전체 건수를, 상세는 고른 작업지시의 연결 문서를 보인다', async () => {
     const user = userEvent.setup();
     const state = world({
@@ -1420,7 +1357,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     );
   });
 
-  /* 문서가 많으면(4건 이상) 「연결 문서」 줄을 접어 둔다(사용자 지시 2026-12-03 「많아지면 기본은 접기」). */
   it('작업지시의 연결 문서가 많으면 줄을 접어 둔다', async () => {
     const user = userEvent.setup();
     const state = world({

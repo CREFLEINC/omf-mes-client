@@ -5,7 +5,6 @@ import type { CompareLabels } from './version-compare';
 const t = messages.inspectionStandard;
 const usage = messages.common.usage;
 
-/** 서버 `AuditEvent` 가운데 이 화면이 쓰는 것. 전/후 값은 계약 필드 이름의 바뀐 키만 담긴다. */
 export interface VersionAuditEvent {
   auditEventId: number;
   occurredAt: string;
@@ -15,13 +14,11 @@ export interface VersionAuditEvent {
   performedBy: number | null;
 }
 
-/** 바뀐 칸 하나 — 이름과 전/후 값. 항목 추가 · 삭제는 값 대신 `note` 를 둔다. */
 export interface HistoryChange {
   label: string;
   before?: string;
   after?: string;
   note?: 'added' | 'removed';
-  /** 사용 여부 칸 — 전/후 값을 「사용 / 미사용」 라벨로 그린다(사용자 지시 2026-11-24 · #358). */
   usage?: true;
 }
 
@@ -37,7 +34,6 @@ type Fields = Record<string, unknown>;
 
 const EMPTY = t.values.empty;
 
-/** 사용 여부 값 — 「예 / 아니요」 대신 「사용 / 미사용」(사용자 지시 2026-11-24 · #358). */
 const usageText = (value: unknown): string =>
   typeof value === 'boolean' ? (value ? usage.active : usage.inactive) : raw(value);
 
@@ -48,7 +44,6 @@ const raw = (value: unknown): string => {
   return String(value);
 };
 
-/** 버전 칸 이름과 값 풀이 — 코드는 화면이 가진 선택 목록으로 이름을 찾는다. */
 const versionFields = (
   labels: CompareLabels,
 ): Record<string, { label: string; format: (value: unknown) => string }> => {
@@ -77,7 +72,6 @@ const versionFields = (
       format: code(labels.frequencyIntervalUom),
     },
     guideText: { label: t.fields.guideText, format: raw },
-    /* 한 칸이 되기 전(#261) 이력의 옛 열쇠 — 같은 이름으로 보인다. */
     guideTextKo: { label: t.fields.guideText, format: raw },
     guideTextVi: { label: t.fields.guideText, format: raw },
     planVersion: { label: t.fields.planVersion, format: raw },
@@ -112,7 +106,6 @@ const itemFields = (
   };
 };
 
-/** 서버가 남긴 전/후 값으로 무슨 일이었는지 가른다 — 이벤트 유형은 생성 · 수정 · 삭제 셋뿐이다. */
 const actionOf = (event: VersionAuditEvent): string => {
   const before = event.beforeValue ?? {};
   const after = event.afterValue ?? {};
@@ -123,7 +116,6 @@ const actionOf = (event: VersionAuditEvent): string => {
       : t.history.created;
   }
   if ('items' in before || 'items' in after) return t.history.itemsSaved;
-  /* 사용 중지 → 확정은 재사용이다(omf-all-around#258). */
   if (after.statusCode === 'CONFIRMED' && before.statusCode === 'OBSOLETE')
     return t.history.reactivated;
   if (after.statusCode === 'CONFIRMED') return t.history.confirmed;
@@ -170,7 +162,6 @@ const itemLines = (before: Fields, after: Fields, labels: CompareLabels): Histor
   return lines;
 };
 
-/** 이벤트 하나를 표 한 줄로 — 바뀐 칸마다 「이름: 전 → 후」. 모르는 키도 원문 그대로 보인다. */
 export const toHistoryRow = (event: VersionAuditEvent, labels: CompareLabels): HistoryRow => {
   const before = event.beforeValue ?? {};
   const after = event.afterValue ?? {};

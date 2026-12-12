@@ -13,7 +13,6 @@ describe('OutboxStallBanner — 멈춤을 말하되 「사라졌다」로 읽히
     expect(screen.getByText(messages.common.connection.stalledBody)).toBeInTheDocument();
   });
 
-  /* 자동 재전송이 멈춘 자리라, 사람이 다시 보낼 길이 없으면 큐는 영영 서 있다. */
   it('다시 보낼 길을 준다', async () => {
     const user = userEvent.setup();
     const onRetry = vi.fn();

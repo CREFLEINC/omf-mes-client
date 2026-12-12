@@ -12,9 +12,6 @@ import {
 const t = messages.shipmentSchedule;
 
 describe('validatePeriod', () => {
-  /*
-   * **이 화면의 출하일 시작은 필수다**(공유계약 L-3) — W-01-09(둘 다 선택)와 반대다.
-   */
   it('둘 다 비어 있으면 조회할 수 없다 — 시작일 필수', () => {
     expect(validatePeriod({ from: '', to: '' })).toBe(t.reasons.periodRequired);
   });
@@ -39,7 +36,6 @@ describe('validatePeriod', () => {
     expect(validatePeriod({ from: '2026-08-31', to: '2026-08-01' })).toBe(t.reasons.periodReversed);
   });
 
-  /* 자릿수만 보면 안 된다 — `2026-02-31`은 자릿수가 맞지만 없는 날짜다. */
   it.each(['2026-02-31', '2026-13-01', '2026-08-32', '2025-02-29'])(
     '없는 날짜(%s)는 사유를 낸다',
     (value) => {
@@ -54,12 +50,10 @@ describe('validatePeriod', () => {
     },
   );
 
-  /* 윤년은 실제로 있는 날짜다 — 되짚기 판정이 이것을 통과시켜야 한다. */
   it('윤년 2월 29일은 있는 날짜다', () => {
     expect(validatePeriod({ from: '2028-02-29', to: '' })).toBeNull();
   });
 
-  /* 사유 우선순위: 시작일 없음 → 형식 오류 → 뒤집힘. 지금 고칠 수 있는 것을 먼저 알린다. */
   it('시작이 비어 있으면 다른 사유보다 필수 사유가 앞선다', () => {
     expect(validatePeriod({ from: '', to: '2026-02-31' })).toBe(t.reasons.periodRequired);
   });
@@ -98,7 +92,6 @@ describe('readPeriod', () => {
     expect(readPeriod(new URLSearchParams(''))).toEqual({ from: '', to: '' });
   });
 
-  /* 깨진 값을 여기서 버리지 않는다 — 조건 줄이 고칠 수 있어야 한다. 막는 것은 validatePeriod의 몫이다. */
   it('형식이 깨진 값도 읽어 온다', () => {
     expect(readPeriod(new URLSearchParams('shipDateFrom=2026-02-31'))).toEqual({
       from: '2026-02-31',
@@ -108,7 +101,6 @@ describe('readPeriod', () => {
 });
 
 describe('isPeriodRequiredReason', () => {
-  /* 별표와 붉은 테두리가 대신 말하는 사유는 이 하나뿐이다 — 나머지는 문장이 그대로 필요하다. */
   it('「시작일이 비었다」만 참이다', () => {
     expect(isPeriodRequiredReason(t.reasons.periodRequired)).toBe(true);
     expect(isPeriodRequiredReason(t.reasons.periodInvalid)).toBe(false);
@@ -119,7 +111,6 @@ describe('isPeriodRequiredReason', () => {
 
 describe('isPeriodEndReason', () => {
   it('종료일이 막은 경우에만 참이다', () => {
-    /* 없는 날짜 · 뒤집힌 기간 — 둘 다 종료일 칸을 짚어야 한다. */
     expect(isPeriodEndReason({ from: '2026-08-01', to: '2026-02-31' })).toBe(true);
     expect(isPeriodEndReason({ from: '2026-08-31', to: '2026-08-01' })).toBe(true);
   });
@@ -130,7 +121,6 @@ describe('isPeriodEndReason', () => {
     expect(isPeriodEndReason({ from: '2026-08-01', to: '2026-08-31' })).toBe(false);
   });
 
-  /* 시작일이 깨졌으면 뒤집힘을 따지지 않는다 — 짚을 칸은 시작일이다. */
   it('시작일이 깨졌으면 종료일 탓으로 돌리지 않는다', () => {
     expect(isPeriodEndReason({ from: '2026-02-31', to: '2026-08-01' })).toBe(false);
   });

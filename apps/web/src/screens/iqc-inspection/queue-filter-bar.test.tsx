@@ -21,10 +21,6 @@ const SUPPLIER_LABEL = 'SAMPLE-SUP-01 · 합성 공급사 가';
 const isGet = (request: Request, pathname: string): boolean =>
   request.method === 'GET' && new URL(request.url).pathname === pathname;
 
-/**
- * 참조 — **조건 줄이 이름을 읽어 온다**(종전에는 사용자가 번호를 쳤다 · omf-all-around#40). 품목 · 공급사는 칸에서 바로
- * 검색해 고른다(omf-all-around#226) — 펼치면 서버에 묻고, 고른 값의 이름은 상세로 푼다.
- */
 const ITEM = { itemId: 1001, itemCode: 'SAMPLE-ITEM-01', itemName: '합성 품목 가', isActive: true };
 const PARTNERS = [
   { partnerId: 2002, partnerCode: 'SAMPLE-SUP-01', partnerName: '합성 공급사 가', isActive: true },
@@ -33,7 +29,6 @@ const PARTNERS = [
 
 const routes = (): StubRoute[] => [
   {
-    /* 주소로 들어온 품목의 이름 — 목록을 펼치지 않은 값도 이름이 서야 한다. */
     match: (request) => isGet(request, '/mdm/items/1001'),
     respond: () => jsonResponse({ item: ITEM, editability: {} }),
   },
@@ -42,7 +37,6 @@ const routes = (): StubRoute[] => [
     respond: () => jsonResponse({ items: [ITEM], page: { page: 1, size: 50, total: 1 } }),
   },
   {
-    /* 품목 유형 — 제품(FINISHED)을 뺀 나머지로 좁힌다. */
     match: (request) => isGet(request, '/mdm/code-values'),
     respond: () =>
       jsonResponse({
@@ -87,11 +81,6 @@ const keywordBox = () => screen.getByLabelText(t.keyword);
 const apply = () => screen.getByRole('button', { name: t.apply });
 
 describe('QueueFilterBar — 조건은 골라서 넣는다', () => {
-  /*
-   * ⛔ **사용자에게 내부 번호를 치라고 하지 않는다**(omf-all-around#40). 종전 이 칸은
-   * `inputMode="numeric"` 이었고 자리표시가 「품목 번호로 검색」이었다 — 품목 `12588` 을
-   * 외우는 검사자는 없다.
-   */
   it('품목은 칸에서 바로 검색해 고른다 — 창(팝업)이 열리지 않는다(#226)', async () => {
     const { onSearch, user } = renderBar();
 
@@ -119,7 +108,6 @@ describe('QueueFilterBar — 조건은 골라서 넣는다', () => {
     await user.click(itemBox());
     await screen.findByRole('option', { name: ITEM_LABEL });
 
-    /* 유형 목록이 오면 그 조건으로 다시 묻는다 — 마지막 물음이 제품을 뺀 유형이다. */
     await waitFor(() => expect(asked.at(-1)?.get('itemTypeCode')).toBe('RAW,SEMI'));
     expect(asked.at(-1)?.get('includeInactive')).toBe('true');
   });
@@ -137,7 +125,6 @@ describe('QueueFilterBar — 조건은 골라서 넣는다', () => {
     await waitFor(() => {
       expect(itemBox()).toHaveTextContent(ITEM_LABEL);
     });
-    /* 짝 방향 — 번호가 칸에 남지 않는다. */
     expect(itemBox()).not.toHaveTextContent('1001');
   });
 
@@ -247,10 +234,6 @@ describe('QueueFilterBar — 의뢰번호와 조회·초기화', () => {
     expect(screen.getByRole('button', { name: t.reset })).toBeInTheDocument();
   });
 
-  /**
-   * 부모에게만 알리면 아직 조회하지 않은 값은 주소가 바뀌지 않아 되돌림 effect 도 깨어나지
-   * 않는다 — 그러면 **「초기화」를 눌렀는데 치던 값이 그대로 남는다.**
-   */
   it('초기화는 치던 값도 함께 비운다', async () => {
     const { onReset, user } = renderBar();
 
@@ -261,12 +244,6 @@ describe('QueueFilterBar — 의뢰번호와 조회·초기화', () => {
     expect(onReset).toHaveBeenCalledTimes(1);
   });
 
-  /**
-   * 주소가 정본이다 — 뒤로가기로 주소가 바뀌면 편집 중이던 값도 그 값으로 되돌아간다.
-   *
-   * 조건을 **바깥에서 바꿔 넣는다** — `rerender` 로는 제공자 바깥에서 그려져 이 화면이
-   * 쓰는 API 문맥이 사라진다.
-   */
   it('주소가 바뀌면 편집 중이던 값이 그 값으로 되돌아간다', async () => {
     const Harness = () => {
       const [applied, setApplied] = useState<QueueFilters>(EMPTY_FILTERS);

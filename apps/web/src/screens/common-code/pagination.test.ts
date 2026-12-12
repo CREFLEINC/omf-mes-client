@@ -25,7 +25,6 @@ describe('toPageView', () => {
     expect(view.canNext).toBe(false);
   });
 
-  /* 경계 — total이 size의 배수면 마지막 쪽이 딱 떨어진다. 여기서 다음이 열리면 빈 쪽으로 간다. */
   it('전체 건수가 쪽 크기의 배수여도 마지막 쪽에서 다음이 막힌다', () => {
     const view = toPageView({ page: 4, size: 50, total: 200 }, 50);
 
@@ -53,7 +52,6 @@ describe('toPageView', () => {
     expect(toPageView({ page: 3, size: 50, total: 0 }, 0).isBeyondLast).toBe(false);
   });
 
-  /* 서버가 0을 주면 나눗셈이 무한대가 된다. 계산이 깨지지 않게 하한을 둔다. */
   it('쪽 크기가 0이어도 계산이 깨지지 않는다', () => {
     const view = toPageView({ page: 1, size: 0, total: 3 }, 3);
 

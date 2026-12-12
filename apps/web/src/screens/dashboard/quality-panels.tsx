@@ -55,25 +55,13 @@ import {
 
 const t = messages.dashboard.quality;
 
-/*
- * 품질 탭 다섯(omf-all-around#113 · ⭐ 사용자 지시 2026-10-16, 시안 v1.3 기준 재구성).
- * 시안의 격자 — KPI 띠 → row2(넓은 패널 + 좁은 패널) → row3(패널 셋). 규격에 없는 칸(손실금액 · 반품 금액 ·
- * 클레임 · CAPA · 목표값 · 재발 · 업체 시정요구 · Ass'y 구성비)은 만들지 않고, 빈 자리는 남기지 않는다.
- *
- * ⛔ 「선별」이라는 말을 쓰지 않는다 — **검사 보류** · **전수 재검**. ⛔ 목표선을 긋지 않는다.
- * 합격률은 서버가 낸다(최종 판정 · 보류 제외) — 화면이 다시 계산하지 않는다.
- */
-
-/** 합격률 · 불량률 표기. 모수가 0이라 `null`이면 「—」 — ⛔ 0%로 그리지 않는다. */
 export const formatRate = (rate: number | null): string =>
   rate === null ? t.rateNone : t.percent(formatFigure(rate));
 
-/** 전월 대비 p(퍼센트 포인트) — 방향과 표기. 둘 중 하나라도 없으면 `null`. */
 export const rateDelta = (
   month: number | null,
   prev: number | null,
   flatText: string = t.deltaFlat,
-  /** 품질 종합 KPI 는 %p(사용자 지시 2026-10-19), 다른 탭은 기존 p. */
   unit: 'p' | '%p' = 'p',
 ): { direction: 'up' | 'down' | 'flat'; text: string } | null => {
   if (month === null || prev === null) return null;
@@ -95,10 +83,6 @@ const JUDGMENT_TONE: Record<DashboardJudgmentCode, ChipStatus> = {
   HELD: 'warning',
 };
 
-/*
- * ⭐ 아래 줄(사용자 점검 2026-10-16) — 판정 표를 넓게, 짧은 상자 둘(구성비 · 현재 현황)은 다른 한 열에 위아래로
- * 쌓는다(`split`). 셋을 나란히 두고 높이를 맞추면 빈 상태 상자가 표 높이만큼 늘어 큰 빈 상자가 됐다.
- */
 const Row = ({
   kind,
   children,
@@ -106,15 +90,9 @@ const Row = ({
   kind: 'row2' | 'row2-single' | 'row3' | 'split';
   children: ReactNode;
 }) => (
-  /* 품질 탭의 차트 + 짧은 상자 줄은 중간 폭에서 오른쪽을 넓힌다(`.dash-row2-quality`) — 업체 표가 잘렸다. */
   <div className={kind === 'row2' ? 'dash-row2 dash-row2-quality' : `dash-${kind}`}>{children}</div>
 );
 
-/**
- * 품질 종합 KPI 의 합격률 칸(⭐ 사용자 지시 2026-10-19) — 이름 → 현재 합격률(숫자 크게 · % 작게) → 전월 값 · 증감
- * (↑ · ↓ %p, 대시보드와 같은 색). 전월 값이 없으면 증감을 지어내지 않고 「전월 데이터 없음」. IQC · PQC · OQC
- * 탭도 같은 칸을 쓴다(사용자 확정 2026-10-19).
- */
 const OverviewPassRateTile = ({
   label,
   block,
@@ -151,10 +129,6 @@ const OverviewPassRateTile = ({
   );
 };
 
-/**
- * 품질 종합 KPI 의 금일 검사 LOT 칸(⭐ 사용자 지시 2026-10-19) — 합계를 크게, 그 아래 합격 · 불합격 · 검사 보류를
- * 막대와 같은 색 점으로 구분하고(색만으로 말하지 않게 글도 함께), 막대는 같은 순서로 그린다. 0건이면 막대 없음.
- */
 const OverviewLotTile = ({
   label,
   tag,
@@ -162,10 +136,8 @@ const OverviewLotTile = ({
   unit = t.lotUnit,
 }: {
   label: string;
-  /** 기간 표시 — PQC 는 첫 칸에만 둬 생략(사용자 지시 2026-10-19). */
   tag?: string;
   counts: DashboardLotCounts;
-  /** 단위 — PQC 는 LOT 번호가 없는 검사 결과라 「건」(사용자 지시 2026-10-19). 기본은 LOT. */
   unit?: string;
 }) => (
   <KpiTile label={label} tag={tag} value={formatFigure(lotTotal(counts))} unit={unit}>
@@ -182,7 +154,6 @@ const OverviewLotTile = ({
   </KpiTile>
 );
 
-/** 툴팁 머리의 날짜(yyyy-MM-dd · 사용자 지시 2026-10-19) — 첫 유형의 날짜 축을 쓴다(세 유형이 같은 날짜 축이다). */
 const tipDates = (quality: DashboardQuality, kinds: readonly QualityKind[]): string[] =>
   kinds[0] === undefined
     ? []
@@ -198,21 +169,10 @@ const dailySeries = (quality: DashboardQuality, kinds: readonly QualityKind[]): 
     })),
   }));
 
-/** 품질 탭의 주 그래프가 남는 높이를 받아 커질 때의 상한(px) — 지나치게 길쭉해지지 않게(원문 6.2). */
 export const FIT_CHART_MAX_H = 480;
 
-/** 이 폭(px) 이하면 1열로 쌓여(`.dash-row2` 등) 화면 높이 채우기를 쉰다. */
 const QUALITY_FILL_MIN_WIDTH = 861;
 
-/**
- * 품질 · 부적합 탭의 틀(⭐ 사용자 지정 2026-10-16 — 품질 5개 탭 레이아웃). 화면 아래까지 남은 높이를 재서
- * `--dash-fill` 로 준다 — 주 그래프 행(2행)이 그 남는 높이를 먼저 쓴다(`.dash-tab-quality`). 1열(좁은 폭)에서는
- * 쉰다. 대시보드 탭은 이 틀을 쓰지 않는다.
- */
-/**
- * 주 그래프가 상한에 닿고도 남는 높이(px, 모자라면 음수) — 틀이 그만큼 채우기 높이를 덜어 낸다. 그래프가 상한에
- * 닿으면 행도 더 늘지 않고, 남는 높이는 페이지 아래에 그대로 남는다(헤더 결정 2026-10-16).
- */
 const FitSlackContext = createContext<(slack: number) => void>(() => undefined);
 
 const QualityTabFrame = ({
@@ -221,7 +181,6 @@ const QualityTabFrame = ({
   className,
 }: {
   children: ReactNode;
-  /** 화면 아래까지 남은 높이 채우기 — 품질 종합은 끈다(카드 높이는 내용대로 · 사용자 지시 2026-10-19). */
   fill?: boolean;
   className?: string;
 }) => {
@@ -268,11 +227,6 @@ const QualityTabFrame = ({
   );
 };
 
-/**
- * 주 그래프를 카드 높이에 맞춰 다시 그린다 — 행이 늘면 그래프 실제 영역이 함께 커진다(기본 240 ~ 상한 480).
- * 자리는 크기 봉쇄(`contain: size`)로 제 높이를 행에 내지 않고, 최소 높이만 기본 그림 + 범례로 둔다. 범례 줄은
- * 재서 뺀다. 데이터가 없는 그래프에는 쓰지 않는다 — 빈 카드를 그래프 높이로 키우지 않는다(원문 6.5).
- */
 const FitChart = ({ children }: { children: (height: number) => ReactNode }) => {
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const [height, setHeight] = useState(CHART_H);
@@ -327,17 +281,11 @@ const DailyPanel = ({
   quality: DashboardQuality;
   kinds: readonly QualityKind[];
   title: string;
-  /** 끊긴 앞뒤 잇는 점선 — OQC 는 끄고 선을 끊는다(사용자 지시 2026-10-19). 기본 켬. */
   gapBridge?: boolean;
-  /** 부제 — PQC 는 축에 보이는 단위(%)를 빼고 기준만(사용자 지시 2026-10-19). 기본은 기존 문구. */
   sub?: string;
-  /** 검사 없는 날 · 혼자 남은 점 구분 — 품질 종합 · IQC(사용자 지시 2026-10-19). */
   gapMarks?: boolean;
-  /** 공백 띠 · 「검사 없음」 · 끊긴 점 잇는 점선 · 혼자 남은 점 값을 점 위에 — IQC · 품질 종합(사용자 지시 2026-10-19). */
   gapDetail?: boolean;
-  /** 날짜 칸 툴팁(날짜 + 유형별 합격률) — 품질 종합 · IQC · PQC · OQC(사용자 확정 2026-10-19). */
   tooltip?: boolean;
-  /** 보기 좋은 눈금 — IQC · PQC · OQC 탭만(범위는 그대로). */
   niceTicks?: boolean;
 }) => {
   const tags = usePeriodTags();
@@ -401,40 +349,24 @@ const counterpartColumn = (counterpart: Counterpart): Column<RecentLotRow> => {
   }
 };
 
-/**
- * 검사 일자는 날짜(공장 시각)만 칸에 적고, 시각까지는 `title`로 둔다 — 좁은 칸에서 일시가 두 줄로
- * 꺾였다(브라우저 확인). 읽을 수 없으면 원문.
- */
 const InspectedAt = ({ value, withTime = false }: { value: string; withTime?: boolean }) => {
   const parts = toPlantDateTimeParts(value);
   if (parts === null) return <>{value}</>;
 
   return (
     <time dateTime={value} title={`${parts.date} ${parts.time}`}>
-      {/* ⭐ 모든 탭 `yyyy-MM-dd`(관리웹 날짜 표기 통일 · 사용자 지시 2026-10-19).
-          ⭐ 품질 종합만 시각까지 `yyyy-MM-dd HH:mm`(사용자 지시 2026-10-19). */}
       {withTime ? `${parts.date} ${parts.time}` : parts.date}
     </time>
   );
 };
 
-/** 검사결과 조회(W-03-05) 주소 — 날짜만 있는 화면 조건으로는 사용자가 보는 목록이 비어 그 날짜 · 검사 유형으로 연다. */
 export const INSPECTION_RESULTS_PATH = '/quality/inspection-results';
 
-/**
- * 옛 「부적합 처분 관리」 주소 — 메뉴는 없앴고(omf-all-around#354), 이 주소가 부적합 · 품목을 받아 그것이 속한
- * 검사 조회·판정 탭(IQC · OQC)으로 넘긴다. 화면 슬라이스끼리는 서로 참조하지 않아 주소를 여기 적는다.
- */
 export const DISPOSITION_DECISIONS_PATH = '/quality/dispositions';
-/** 처분은 IQC · OQC 탭 안에서 한다 — 둘 중 하나라도 열 수 있어야 부적합 링크를 건다. */
 const DISPOSITION_TAB_PATHS = ['/logistics/iqc-inspection', '/shipment/oqc-inspection'] as const;
 const allowsDisposition = (allows: (path: string) => boolean): boolean =>
   DISPOSITION_TAB_PATHS.some((path) => allows(path));
 
-/**
- * 그 검사 결과의 상세를 여는 주소(⭐ 사용자 지시 2026-10-19 「항목을 누르면 검사실적 · 검사결과 조회 화면에서 상세」).
- * `selected` 가 상세 창을 열고, 검사 일자(공장 날짜) · 검사 유형을 조건으로 함께 넘겨 창 뒤 목록에도 그 결과가 보인다.
- */
 export const inspectionResultPathOf = (row: RecentLotRow): string => {
   const params = new URLSearchParams();
   const date = toPlantDateTimeParts(row.inspectedAt)?.date;
@@ -458,15 +390,11 @@ const RecentLotsPanel = ({
   title: string;
   rows: RecentLotRow[];
   counterpart: Counterpart;
-  /** 품목 칸 마우스 올림 글(코드 · 이름) — 품질 종합만(사용자 지시 2026-10-19). */
   itemTitle?: boolean;
-  /** 줄을 누르면 검사결과 상세로 — 품질 종합만, 그 화면 권한이 있을 때(사용자 지시 2026-10-19). */
   linked?: boolean;
-  /** 일시 칸에 시각까지 — 품질 종합만(사용자 지시 2026-10-19). */
   withTime?: boolean;
 }) => (
   <Panel title={title} tag={t.recentLotsLead}>
-    {/* 제목은 패널이 이미 말한다 — 표 제목(caption)을 두면 같은 말이 두 번 보인다. 이름은 aria-label 로. */}
     <div className={linked ? 'dash-table-wrap dash-recent-linked' : 'dash-table-wrap'}>
       <Table
         columns={[
@@ -479,7 +407,6 @@ const RecentLotsPanel = ({
           {
             key: 'item',
             header: t.column.item,
-            /* 품목 전체(코드 · 이름)는 마우스 올림 글로 — 품질 종합은 좁은 칸에서 말줄임(사용자 지시 2026-10-19). */
             render: (row) => {
               const label = (
                 <span
@@ -491,7 +418,6 @@ const RecentLotsPanel = ({
                   {row.itemCode}
                 </span>
               );
-              /* 링크는 품목 칸에 두고 줄 전체로 넓힌다(`::after`) — 키보드로는 한 줄에 한 번 닿는다. */
               return linked ? (
                 <Link
                   className="dash-recent-link"
@@ -505,10 +431,6 @@ const RecentLotsPanel = ({
               );
             },
           },
-          /*
-           * LOT 열을 두지 않는다 — 시안의 표는 일자 · 구분 · CODE · 수량 · 판정이고, 좁은 row3 칸에서 LOT 열이
-           * 판정을 칸 밖으로 밀어냈다(브라우저 확인). LOT 은 PQC · OQC 에서 오지도 않는다(규격 보정).
-           */
           {
             key: 'qty',
             header: t.column.qty,
@@ -523,7 +445,6 @@ const RecentLotsPanel = ({
               </Chip>
             ),
           },
-          /* 누르면 넘어간다는 표시 — 줄 맨 오른쪽 「>」(⭐ 사용자 지시 2026-10-19, 출하 칸과 같은 아이콘). */
           ...(linked
             ? [
                 {
@@ -564,10 +485,6 @@ const phenomenaEntries = (entries: { defectCodeId: number; defectName: string; q
 const countTone = (value: number, tone: ChipStatus): ChipStatus | undefined =>
   value > 0 ? tone : undefined;
 
-/**
- * 「현재 현황」 LOT 줄 값 — 고유 LOT 수 + 기록 건수(⭐ 사용자 결정 2026-10-19 「LOT 번호가 없어도 데이터 건수를 같이」).
- * 서버가 건수를 주지 않으면(이전 서버) 기존 숫자만. 색 · 누를 수 있는지는 기록 건수로 본다.
- */
 const lotRecordValue = (
   counts: DashboardLotRecordCount | undefined,
   fallback: number,
@@ -581,8 +498,6 @@ const lotRecordValue = (
         count: counts.recordCount,
       };
 
-/** 품질 종합. */
-/** 「현재 현황」 줄 → LOT 목록 상태(연결 규격의 status). */
 const LOT_STATUS_OF_ROW: Record<string, DashboardQualityLotStatus> = {
   held: 'INSPECTION_HELD',
   receiptHold: 'RECEIPT_HOLD',
@@ -596,15 +511,11 @@ export const QualityOverviewTab = ({
   allows = () => false,
 }: {
   quality: DashboardQuality;
-  /** 이 사용자가 그 화면을 볼 수 있는가(사이드바와 같은 판정). 못 보면 표는 링크 없이 보인다. */
   allows?: (path: string) => boolean;
 }) => {
   const tags = usePeriodTags();
-  /* 「현재 현황」에서 고른 상태 — 그 상태의 LOT 목록 창을 연다(사용자 결정 2026-10-19). */
   const [lotStatus, setLotStatus] = useState<DashboardQualityLotStatus | null>(null);
-  /* 한 번 연 뒤에는 창을 남겨 둔다 — 닫을 때 없애면 포커스가 눌렀던 줄로 돌아오지 못한다. */
   const [lotDialogMounted, setLotDialogMounted] = useState(false);
-  /* 반복 부적합 품목 창(#251) — LOT 목록이 아니라 품목 목록이라 따로 연다. 한 번 연 뒤 남겨 두는 까닭은 위와 같다. */
   const [repeatedOpen, setRepeatedOpen] = useState(false);
   const [repeatedMounted, setRepeatedMounted] = useState(false);
   const pointerInput = usePointerInput();
@@ -635,11 +546,6 @@ export const QualityOverviewTab = ({
           <span>{t.customerReturnNoteShort}</span>
         </KpiTile>
       </div>
-      {/*
-       * ⭐ 품질 종합 배치(사용자 지시 2026-10-19 — 카드 5개 그대로, 카드 높이는 내용대로). 위: 일별 합격률(넓게) |
-       * 업체별 IQC 불량 · 현재 현황(짧은 목록 둘을 세로로) — 그래프가 오른쪽 묶음 높이에 맞춰 커진다(상한 480).
-       * 아래: 불량현상 구성비 | 최근 검사 LOT 판정 — 둘 다 내용 높이. 같은 행을 같은 높이로 늘이지 않는다.
-       */}
       <div className="dash-qo-top">
         <DailyPanel
           quality={quality}
@@ -698,14 +604,12 @@ export const QualityOverviewTab = ({
                 {
                   key: 'ncOpen',
                   label: t.ncOpen,
-                  /* ⭐ 모든 탭 주요 현황은 LOT · 건수 둘 다(사용자 지시 2026-10-19). 서버 건수가 없으면 기존 건수만. */
                   ...(counts === undefined
                     ? { value: formatFigure(quality.nonconformance.openCount), unit: t.countUnit }
                     : lotRecordValue(counts.NC_OPEN, quality.nonconformance.openCount)),
                   tone: countTone(quality.nonconformance.openCount, 'error'),
                   selectable: quality.nonconformance.openCount > 0,
                 },
-                /* 반복 부적합 품목 수(omf-all-around#251) — 부적합 현황 탭과 같은 값. 누르면 그 품목 목록 창(사용자 지시 2026-11-10). */
                 ...(quality.nonconformance.repeatedItemCount === undefined
                   ? []
                   : [
@@ -748,7 +652,6 @@ export const QualityOverviewTab = ({
           }}
         />
       )}
-      {/* 처음 고를 때 그린다 — 그 전에는 목록을 부르지 않는다(닫힌 동안에도 부르지 않는다 · `enabled`). */}
       {lotDialogMounted && (
         <QualityLotsDialog
           status={lotStatus}
@@ -766,13 +669,11 @@ export const IqcTab = ({
   allows = () => false,
 }: {
   quality: DashboardQuality;
-  /** 이 사용자가 그 화면을 볼 수 있는가 — 못 보면 최근 판정 표는 링크 없이 보인다. */
   allows?: (path: string) => boolean;
 }) => {
   const tags = usePeriodTags();
   const iqc = quality.iqc;
   const topVendor = iqc.vendorDefects[0];
-  /* 「검사 보류」(IQC 만) · 「입고 보류」 줄 → LOT 목록 창(사용자 지시 2026-10-19). */
   const [lotStatus, setLotStatus] = useState<DashboardQualityLotStatus | null>(null);
   const [lotDialogMounted, setLotDialogMounted] = useState(false);
   const pointerInput = usePointerInput();
@@ -790,8 +691,6 @@ export const IqcTab = ({
       <div className="dash-kpis">
         <OverviewPassRateTile label={t.passRateOf('IQC')} block={iqc} />
         <OverviewLotTile label={t.monthLots} tag={tags.month} counts={iqc.monthLots} />
-        {/* ⭐ IQC 재검사 회차의 투입 · 합격 수량(사용자 결정 2026-10-19) — 「재검 투입」과 「재검 OK 복원율」을 나란히
-            (사용자 지시 2026-10-19). 복원율 = 합격 ÷ 투입, 투입 0 이면 값 없음. */}
         {iqc.fullReinspect !== null && (
           <>
             <KpiTile
@@ -835,8 +734,6 @@ export const IqcTab = ({
           )}
         </KpiTile>
       </div>
-      {/* ⭐ 품질 종합과 같은 배치(사용자 지시 2026-10-19 「현재 현황은 업체별 IQC 불량 수량 아래」 · 박스 끝 맞춤).
-          위: 일별 합격률 | 업체별 불량 · 현재 현황(세로), 아래: 품목별 불량 원형 | 최근 판정. */}
       <div className="dash-qo-top">
         <DailyPanel
           quality={quality}
@@ -848,7 +745,6 @@ export const IqcTab = ({
           niceTicks
         />
         <div className="dash-qo-side">
-          {/* ⭐ 표 대신 가로 막대그래프(사용자 지시 2026-10-19) — 품질 종합과 같은 막대 부품. */}
           <Panel title={t.vendorDefects} sub={t.vendorTableSub} tag={tags.monthTotal}>
             <RankBars
               entries={iqc.vendorDefects.map((entry) => ({
@@ -872,7 +768,6 @@ export const IqcTab = ({
                   note: t.heldLotsNote,
                   ...iqcHeld,
                   tone: countTone(iqcHeld.count, 'warning'),
-                  /* 목록은 IQC 검사 보류만(`inspectionType`) — 이 숫자와 같은 건수. */
                   selectable: iqcHeld.count > 0,
                 },
                 {
@@ -883,7 +778,6 @@ export const IqcTab = ({
                   tone: countTone(iqcReceiptHold.count, 'warning'),
                   selectable: iqcReceiptHold.count > 0,
                 },
-                /* 선별 처분 LOT(omf-all-around#251) — 원래 IQC 검사 LOT 기준. 누르면 처분마다 한 줄인 LOT 목록 창(사용자 지시 2026-11-10). */
                 ...(iqc.sortedLotCount === undefined
                   ? []
                   : [
@@ -902,7 +796,6 @@ export const IqcTab = ({
         </div>
       </div>
       <div className="dash-qo-bottom">
-        {/* ⭐ 품질 종합 「불량 유형별 현황」과 같은 원형 그래프(사용자 지시 2026-10-19). */}
         <DefectTypesPanel
           title={t.itemDefects}
           tag={tags.month}
@@ -934,10 +827,6 @@ export const IqcTab = ({
   );
 };
 
-/**
- * PQC · OQC 주요 현황 값 — 「n LOT · m건」(⭐ 사용자 지시 2026-10-19 「LOT 이 없으면 0 LOT 으로」). LOT 번호가 없는
- * 기록뿐이면 0 LOT. 서버 건수가 없으면(이전 서버) 기존 건수만.
- */
 const lotCountValue = (
   counts: DashboardLotRecordCount | undefined,
   fallbackRecords: number,
@@ -951,7 +840,6 @@ const lotCountValue = (
         count: counts.recordCount,
       };
 
-/** 검사 대기 최장 경과(분) — 기준은 지금. 시각이 없거나 읽지 못하면 `null`. */
 export const pendingElapsedMinutes = (
   since: string | null | undefined,
   now: Date,
@@ -962,7 +850,6 @@ export const pendingElapsedMinutes = (
   return Math.max(0, Math.floor((now.getTime() - at) / 60_000));
 };
 
-/** 「현재 현황」 LOT 목록 창을 여는 상태 — PQC · OQC 탭은 그 검사 유형으로 좁힌다. */
 const useLotDialog = () => {
   const [lotStatus, setLotStatus] = useState<DashboardQualityLotStatus | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -982,11 +869,6 @@ const useLotDialog = () => {
   };
 };
 
-/**
- * 설비별 불량률 TOP 8(⭐ PQC 탭 · 사용자 지시 2026-10-19) — 설비 | 막대 | 불량률(굵게) | 불량 수량(EA, 보조).
- * 막대는 0 부터 이 목록의 최고 불량률까지 같은 축(비례 · 과장 없음) — 같은 불량률은 같은 길이 · 같은 색(최고값만 진하게).
- * 순서는 서버와 같게 불량률 → 불량 수량 → 설비 코드 자연 정렬. 순위 숫자는 두지 않는다. 계산 · 추출은 서버 그대로.
- */
 const EquipmentRateBars = ({
   rates,
 }: {
@@ -1034,14 +916,8 @@ const EquipmentRateBars = ({
   );
 };
 
-/** PQC 불량 구성 카드의 두 보기. */
 type PqcBreakdownView = 'phenomena' | 'item';
 
-/**
- * PQC 불량 구성(⭐ 사용자 지시 2026-10-19 「탭 버튼으로 두 그래프 전환」) — 불량현상 · 품목별 원형을 한 카드에서
- * 바꿔 본다. 화면 탭(밑줄)과 구분되게 작은 버튼 묶음, 집계 기준 문구는 버튼 아래(고른 보기를 따라 바뀜).
- * 품목별은 상위 5 밖의 불합격 수량을 「기타」로 넣어 합계 = 상단 불량 수량(검사 불합격 기준), 비율도 그 전체 기준.
- */
 const PqcDefectBreakdown = ({ pqc, tag }: { pqc: DashboardQuality['pqc']; tag: string }) => {
   const [view, setView] = useState<PqcBreakdownView>('phenomena');
   const items = pqc.itemDefects;
@@ -1096,16 +972,11 @@ const PqcDefectBreakdown = ({ pqc, tag }: { pqc: DashboardQuality['pqc']; tag: s
   );
 };
 
-/**
- * PQC 검사실적(⭐ 사용자 지시 2026-10-19 「IQC 검사실적 탭 기준 배치」) — 위: 일별 합격률 | 호기별 불량률 · PQC
- * 불량현상 · 현재 현황(세로), 아래: 품목별 PQC 불량 원형 | 최근 판정. 박스 끝 맞춤은 품질 종합 · IQC 와 같은 틀.
- */
 export const PqcTab = ({
   quality,
   allows = () => false,
 }: {
   quality: DashboardQuality;
-  /** 이 사용자가 그 화면을 볼 수 있는가 — 못 보면 최근 판정 표는 링크 없이 보인다. */
   allows?: (path: string) => boolean;
 }) => {
   const tags = usePeriodTags();
@@ -1120,11 +991,6 @@ export const PqcTab = ({
     <QualityTabFrame className="dash-tab-quality-detail">
       <div className="dash-kpis">
         <OverviewPassRateTile label={t.passRateOf('PQC')} block={pqc} />
-        {/*
-         * ⭐ PQC 정보 간소화(사용자 지시 2026-10-19) — 재검 투입 ·
-         * 복원율은 한 칸으로(투입 · 복원 수량은 보조 글), 불량 수량 보조 글의 재작업 판정은 주요 현황과 겹쳐 뺐다.
-         */}
-        {/* ⭐ 당월 집계 칸은 모두 「당월」 이름표(사용자 지시 2026-10-19 「당월 기준이면 이름표에 표시」). */}
         <OverviewLotTile
           label={t.pqcLots}
           tag={tags.month}
@@ -1179,7 +1045,6 @@ export const PqcTab = ({
           niceTicks
         />
         <div className="dash-qo-side">
-          {/* ⭐ 설비별 불량률 TOP 8(사용자 지시 2026-10-19 UI/UX) — 기간은 품질 누계 구간(서버 장부). */}
           <Panel title={t.equipmentDefectRates} sub={t.equipmentDefectRatesSub} tag={tags.month}>
             <EquipmentRateBars rates={pqc.equipmentDefectRates} />
           </Panel>
@@ -1192,7 +1057,6 @@ export const PqcTab = ({
               items={[
                 {
                   key: 'held',
-                  /* PQC 는 LOT 번호가 없는 검사 결과 — 단위를 「건」으로 통일(사용자 지시 2026-10-19). */
                   label: t.pqcHeld,
                   note: t.pqcMonthNote,
                   ...lotCountValue(
@@ -1205,7 +1069,6 @@ export const PqcTab = ({
                 {
                   key: 'pending',
                   label: t.pqcPending,
-                  /* 가장 오래 기다린 LOT 의 경과 시간(사용자 지시 2026-10-19). */
                   note:
                     oldest === null ? t.pendingLotsNote : t.pendingOldest(formatElapsed(oldest)),
                   ...lotCountValue(quality.statusCounts?.PQC_PENDING, pqc.pendingLotCount),
@@ -1216,9 +1079,7 @@ export const PqcTab = ({
                   key: 'rework',
                   label: t.reworkRequests,
                   note: t.pqcMonthNote,
-                  /* LOT · 건수 둘 다(사용자 지시 2026-10-19) — 서버가 LOT 수를 주지 않으면 기존 건수만. */
                   ...lotCountValue(pqc.reworkRequestCounts, pqc.reworkRequestCount),
-                  /* 처분 이력 목록을 없앴다(omf-all-around#354) — 재작업은 #352 에서 처분 유형에서도 빠져 열 목록이 없다. */
                   selectable: false,
                 },
               ]}
@@ -1226,10 +1087,6 @@ export const PqcTab = ({
           </Panel>
         </div>
       </div>
-      {/*
-       * ⭐ PQC 아래(사용자 지시 2026-10-19) — 불량현상 · 품목별 불량을 한 카드에서 탭으로 전환 | 최근 판정(5건).
-       * IQC 탭과 같은 줄 구성 · 같은 높이. 품목별이 없으면(이전 서버) 탭 없이 불량현상만.
-       */}
       <div className="dash-qo-bottom">
         <PqcDefectBreakdown pqc={pqc} tag={tags.month} />
         <RecentLotsPanel
@@ -1252,11 +1109,6 @@ export const PqcTab = ({
   );
 };
 
-/**
- * 일별 반출 수량(OQC 탭 · ⭐ 사용자 지시 2026-10-19 UI/UX) — 세로 막대(중립 단색), 일별 합격률과 같은 최근 9일.
- * 세로축은 0 부터 보기 좋은 눈금까지, 단위 EA 는 부제. 막대에 마우스를 올리거나 포커스하면 날짜 · 정확한 수량.
- * 기록 없는 날(`null`)은 빈 칸(막대 · 숫자 없음), 기록이 있는데 0 이면 「0」. 집계는 서버 그대로.
- */
 const DailyReturnOutPanel = ({
   days,
 }: {
@@ -1333,25 +1185,16 @@ const DailyReturnOutPanel = ({
   );
 };
 
-/**
- * OQC 검사실적(⭐ 사용자 지시 2026-10-19 구조 예시) — 1행 KPI: 합격률 · 출하검사 LOT · 고객 반품 · 미처리 반품,
- * 2행: 일별 합격률 | 고객별 불합격 수량(같은 높이), 3행: 반출 일별 수량 | 최근 판정 5건.
- * 반품 구성 원형은 두지 않는다(구분이 하나뿐이면 100% 원형은 정보가 없다) — 고객별 불합격 아래에 반품 구분별
- * 수량 가로 막대(수량만 · 사용자 지시 2026-10-19).
- * 목표 합격률 기준선은 시스템에 목표값이 없어 긋지 않는다(지어내지 않는다).
- */
 export const OqcTab = ({
   quality,
   allows = () => false,
 }: {
   quality: DashboardQuality;
-  /** 이 사용자가 그 화면을 볼 수 있는가 — 못 보면 최근 판정 표는 링크 없이 보인다. */
   allows?: (path: string) => boolean;
 }) => {
   const tags = usePeriodTags();
   const oqc = quality.oqc;
   const pendingReturn = oqc.pendingReturnLotCount;
-  /* 반출 일자별은 서버가 주면 늘 보인다(⭐ 사용자 지시 2026-10-19 「안 보인다」 — 실적 없어도 빈 칸으로). */
   const hasReturnOut = oqc.dailyReturnOutQty !== undefined;
 
   return (
@@ -1400,7 +1243,6 @@ export const OqcTab = ({
               }))}
             />
           </Panel>
-          {/* ⭐ 반품 구분별 수량(사용자 지시 2026-10-19) — 반품 입고 사유 + 공급사 반품 출고, 가로 막대 · 수량만. */}
           {oqc.returnReasons !== undefined && (
             <Panel title={t.returnByReason} sub={t.returnByReasonSub} tag={tags.month}>
               <RankBars
@@ -1432,11 +1274,9 @@ export const OqcTab = ({
   );
 };
 
-/** 처분 판정 처리(W-03-10)가 특정 부적합을 여는 주소 — 그 화면 filters.ts 의 진입 키 `nonconformanceId` 와 같다. */
 const dispositionOfNonconformance = (nonconformanceId: number): string =>
   `${DISPOSITION_DECISIONS_PATH}?nonconformanceId=${String(nonconformanceId)}`;
 
-/** 처분 판정 처리에서 그 품목의 부적합을 보는 주소 — 그 화면 filters.ts 의 품목 조건 키 `item` 과 같다. */
 const dispositionOfItem = (itemId: number): string =>
   `${DISPOSITION_DECISIONS_PATH}?item=${String(itemId)}`;
 
@@ -1445,18 +1285,12 @@ const SEVERITY_TONE: Record<string, ChipStatus> = {
   MAJOR: 'warning',
 };
 
-/** 발생부터 지금까지 지난 날(내림). 시각을 읽지 못하면 `null`. */
 export const elapsedDays = (openedAt: string, now: Date): number | null => {
   const at = Date.parse(openedAt);
   if (Number.isNaN(at)) return null;
   return Math.max(0, Math.floor((now.getTime() - at) / 86_400_000));
 };
 
-/**
- * 미종결 부적합 목록(⭐ 사용자 지시 2026-10-19) — 상단 「미종결 부적합」과 같은 조건, 발생 오래된 순 5건.
- * 열: 부적합 번호 · 품목 · 심각도 · 상태 · 발생일(경과 일수). 줄을 누르면 처분 판정 처리에서 그 부적합을 연다(권한이
- * 있을 때만, 최근 판정 표와 같은 방식).
- */
 const OpenNonconformancePanel = ({
   rows,
   total,
@@ -1467,8 +1301,6 @@ const OpenNonconformancePanel = ({
   linked: boolean;
 }) => {
   const now = new Date();
-  /* 상태가 모두 같으면 열을 두지 않고 부제에 한 번 적는다(사용자 지시 2026-10-19 「상태 열 필요성 검토」).
-   * 「모두」라고 말할 수 있는 건 전체가 다 보일 때뿐 — 보이지 않는 건이 있으면 열을 둔다. */
   const statuses = new Set(rows.map((row) => row.statusName ?? row.statusCode));
   const sameStatus =
     rows.length > 0 && rows.length >= total && statuses.size === 1 ? [...statuses][0] : undefined;
@@ -1497,8 +1329,6 @@ const OpenNonconformancePanel = ({
                     {row.nonconformanceNo}
                   </span>
                 );
-                /* 상태가 섞이면 열을 따로 두지 않고 번호 아래 한 줄로 — 카드 폭(약 420px)에 열 6개가
-                 * 다 들어가지 않아 상태 열이 잘렸다(사용자 지시 2026-10-19 「잘리면 안 된다」). */
                 const status =
                   sameStatus === undefined ? (
                     <span className="dash-nc-status">{row.statusName ?? row.statusCode}</span>
@@ -1547,7 +1377,6 @@ const OpenNonconformancePanel = ({
             {
               key: 'opened',
               header: t.column.elapsed,
-              /* ⭐ 경과 일수 우선 — 발생일은 마우스 올림 글과 처분 판정 상세에서(사용자 지시 2026-10-19). */
               render: (row) => {
                 const days = elapsedDays(row.openedAt, now);
                 const date = toPlantDateTimeParts(row.openedAt)?.date ?? row.openedAt;
@@ -1589,10 +1418,6 @@ const OpenNonconformancePanel = ({
   );
 };
 
-/**
- * 반복 부적합 품목(⭐ 사용자 결정 2026-10-19) — 같은 기간 부적합이 2건 이상인 품목, 건수 → 최근 발생 순 5개.
- * 머리에 조건에 드는 품목 수 전체. 불량현상은 따지지 않는다. 링크는 이번 범위에서 걸지 않는다.
- */
 const RepeatedItemsPanel = ({
   rows,
   total,
@@ -1602,11 +1427,9 @@ const RepeatedItemsPanel = ({
   rows: readonly DashboardRepeatedItem[];
   total: number;
   tag: string;
-  /** 줄 → 처분 판정 처리(그 품목 조건 · 사용자 지시 2026-10-19). 그 화면 권한이 있을 때만. */
   linked: boolean;
 }) => (
   <Panel title={t.ncRepeated} sub={t.ncRepeatedSub} tag={tag}>
-    {/* 보이는 수와 전체가 다르면 「상위 5개 / 전체 n개」(사용자 지시 2026-10-19). */}
     <p className="dash-panel-lead">
       {total > rows.length
         ? t.ncRepeatedTopOf(String(rows.length), String(total))
@@ -1682,7 +1505,6 @@ export const NonconformanceTab = ({
   allows = () => false,
 }: {
   quality: DashboardQuality;
-  /** 이 사용자가 그 화면을 볼 수 있는가 — 못 보면 미종결 목록은 링크 없이 보인다. */
   allows?: (path: string) => boolean;
 }) => {
   const tags = usePeriodTags();
@@ -1703,10 +1525,6 @@ export const NonconformanceTab = ({
           unit={t.qtyUnit}
           tone={nc.monthQty > 0 ? 'error' : undefined}
         />
-        {/*
-         * 부적합 판정률(omf-all-around#251) = (IQC 재검 투입 − OK 복원) ÷ 재검 투입 — IQC 탭 「재검 OK 복원율」의 나머지다
-         * (사용자 결정: IQC 만). 투입 0 이면 값 없음.
-         */}
         {quality.iqc.fullReinspect !== null && (
           <KpiTile
             label={t.ncRate}
@@ -1753,7 +1571,6 @@ export const NonconformanceTab = ({
           value={formatFigure(nc.openCount)}
           unit={t.countUnit}
         />
-        {/* 지금은 늘 null(조치 기한 데이터 없음) — 값이 오기 전에는 칸을 두지 않는다. */}
         {nc.overdueCount !== null && (
           <KpiTile
             label={t.ncOverdue}
@@ -1781,7 +1598,6 @@ export const NonconformanceTab = ({
             <ParetoChart entries={paretoEntries} caption={t.ncPareto} />
           )}
         </Panel>
-        {/* ⭐ 원인 구분별 수량(아래 구성과 같은 값)을 빼고 그 자리에 미종결 부적합 목록(사용자 지시 2026-10-19). */}
         {nc.openList !== undefined && (
           <OpenNonconformancePanel
             rows={nc.openList}
@@ -1790,8 +1606,6 @@ export const NonconformanceTab = ({
           />
         )}
       </Row>
-      {/* ⭐ 부적합 처리 지표(상단 카드와 같은 값)를 빼고 그 자리에 반복 부적합 품목(사용자 지시 2026-10-19). */}
-      {/* 원인 구분별 구성은 없앴다(omf-all-around#239) — 반복 부적합 품목만 남는다. */}
       {nc.repeatedItems !== undefined && (
         <Row kind="row3">
           <RepeatedItemsPanel
@@ -1809,15 +1623,10 @@ export const NonconformanceTab = ({
 export interface QualityGateProps {
   quality: DashboardQuality | null;
   isLoading: boolean;
-  /** 첫 조회가 실패해 보일 값이 없다. 재시도는 화면 위 오류 배너가 맡는다. */
   isFailed: boolean;
   children: (quality: DashboardQuality) => ReactNode;
 }
 
-/**
- * 다섯 품질 탭이 함께 쓰는 문 — 불러오는 중 · 섹션이 오지 않음 · 첫 조회 실패를 한 곳에서 가른다.
- * ⭐ 품질은 **summary 의 `quality` 섹션**으로 온다(규격 보정 2026-10-16) — 탭을 열 때 따로 부르지 않는다.
- */
 export const QualityGate = ({ quality, isLoading, isFailed, children }: QualityGateProps) => {
   if (isLoading) return <Skeleton variant="rect" height="16rem" />;
 

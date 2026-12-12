@@ -32,7 +32,6 @@ const renderPane = (overrides: Partial<RevisionPaneProps> = {}) => {
 };
 
 describe('RevisionPane', () => {
-  /* 확정 일시(#231) — 공장 시각 yyyy-MM-dd HH:mm, 없으면 「—」. */
   it('확정 일시 열을 보이고, 값이 없는 개정은 「—」로 적는다', () => {
     renderPane({
       revisions: routingFixtures.map((row, index) => ({
@@ -45,7 +44,6 @@ describe('RevisionPane', () => {
     expect(screen.getByText(/^2026-11-05 \d{2}:30$/)).toBeInTheDocument();
   });
 
-  /* 기본 Rev 고르기(#231) — 확정 개정만 고를 수 있고, 지금 기본을 다시 고르면 아무 일도 없다. */
   it('기본 Rev 칸은 확정 개정만 고르게 하고, 고른 개정을 상위에 올린다', async () => {
     const onSetDefault = vi.fn();
     const { user } = renderPane({
@@ -56,7 +54,6 @@ describe('RevisionPane', () => {
     const select = screen.getByLabelText('기본 Rev');
     expect(select).toHaveTextContent('미지정');
     await user.click(select);
-    /* 확정(Rev 2)만 — 작성중 Rev 3 · 폐기 Rev 1 은 고를 수 없다. */
     expect(screen.getAllByRole('option')).toHaveLength(1);
     expect(screen.getByRole('option', { name: 'Rev 2' })).toBeInTheDocument();
     await user.click(screen.getByRole('option', { name: 'Rev 2' }));
@@ -69,7 +66,6 @@ describe('RevisionPane', () => {
     expect(screen.queryByLabelText('기본 Rev')).not.toBeInTheDocument();
   });
 
-  /* 이력 관리 칸 — 기본 지정 표시 · 요약 · 지정 단추는 두지 않는다(#231). */
   it('기본 열 · 기본 Rev 요약 줄 · 기본으로 지정 단추가 없다', () => {
     renderPane();
 
@@ -78,7 +74,6 @@ describe('RevisionPane', () => {
     expect(screen.queryByRole('button', { name: '기본으로 지정' })).not.toBeInTheDocument();
   });
 
-  /* 유효 시작일 · 종료일은 보이지 않는다(#231). */
   it('유효 시작일 · 종료일 열이 없다', () => {
     renderPane();
 
@@ -164,7 +159,6 @@ describe('RevisionPane', () => {
     expect(screen.getByText(reason)).toBeInTheDocument();
   });
 
-  /* 복사할 원본 판이 없으면 발행이 성립하지 않는다 — 계약도 두 경로를 나눠 두었다. */
   it('Rev가 0건이면 발행 대신 등록 액션을 내고 눌러 상위에 올린다', async () => {
     const { onCreateRouting, user } = renderPane({ revisions: [] });
 

@@ -40,11 +40,6 @@ const step = (over: Partial<ApprovalStep> = {}): ApprovalStep => ({
 });
 
 describe('toProgressRows — 결재 내역', () => {
-  /**
-   * ⛔ **반려를 승인과 같은 「완료」로 접지 않는다.**
-   *
-   * 접으면 **반려된 요청이 승인된 것처럼 보인다.** 되돌릴 수 없는 폐기 앞에서 그 오독은 비싸다.
-   */
   it('승인과 반려를 서로 다른 상태로 가른다', () => {
     const steps = toProgressRows({
       request: request({ currentStepNo: null }),
@@ -60,7 +55,6 @@ describe('toProgressRows — 결재 내역', () => {
     expect(steps[1]?.decision).toBe(t.rejected);
   });
 
-  /** ⚠ 계약이 「대기」를 값으로 두지 않는다 — 판정의 **부재**가 곧 대기다. */
   it('판정이 비었으면 지금 차례만 진행 중이고 나머지는 대기다', () => {
     const steps = toProgressRows({
       request: request({ currentStepNo: 2 }),
@@ -76,10 +70,6 @@ describe('toProgressRows — 결재 내역', () => {
     expect(steps[2]?.decision).toBe(t.waiting);
   });
 
-  /**
-   * ⚠ **응답 차례를 믿지 않는다.** 목이 자기모순인 상세를 내려준 전례가 있어 화면이 단계
-   * 번호로 스스로 세운다.
-   */
   it('응답이 뒤섞여 와도 단계 번호로 세운다', () => {
     const steps = toProgressRows({
       request: request(),
@@ -89,14 +79,12 @@ describe('toProgressRows — 결재 내역', () => {
     expect(steps.map((one) => one.stepNo)).toEqual([1, 3]);
   });
 
-  /** ⚠ 이름이 비어 오면 그 사실을 적는다 — 번호를 이름 자리에 넣지 않는다(G-9). */
   it('승인자 이름이 비어 오면 그 사실을 적는다', () => {
     const steps = toProgressRows({ request: request(), steps: [step({ approverName: '  ' })] });
 
     expect(steps[0]?.approver).toBe(t.unknownApprover);
   });
 
-  /** ⭐ 「내 차례」 표기를 나르지 않는다 — 나르면 이 화면이 결재함처럼 읽힌다(J-10). */
   it('내 차례 여부를 화면 값으로 나르지 않는다', () => {
     const steps = toProgressRows({
       request: request(),

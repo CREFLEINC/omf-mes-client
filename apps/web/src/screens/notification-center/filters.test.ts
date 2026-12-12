@@ -14,11 +14,6 @@ import {
 const PERIOD = { from: '2026-08-01', to: '2026-08-07' };
 
 describe('readFilters — 안 읽음만', () => {
-  /**
-   * ⭐ **켜진 채로 시작한다**(스펙 §4). 형제 화면들의 boolean 조건(`inProgressOnly`·
-   * `activeOnly`)은 `=== ON` 한 줄로 읽는데, 그 형태가 참인 이유는 **그쪽 기본값이 꺼짐**이기
-   * 때문이다. 그 줄을 그대로 베끼면 이 화면의 기본값이 조용히 뒤집힌다.
-   */
   it('키가 없으면 기본값이다', () => {
     expect(readFilters(new URLSearchParams('')).unreadOnly).toBe(DEFAULT_UNREAD_ONLY);
     expect(DEFAULT_UNREAD_ONLY).toBe(true);
@@ -50,7 +45,6 @@ describe('readFilters — 유형', () => {
   });
 
   it('공백만 친 값은 조건이 아니다', () => {
-    /* 다듬지 않으면 `eventCode: ' '`가 요청에 실리고 선택칸도 빈 값을 고른 것처럼 보인다. */
     expect(readFilters(new URLSearchParams('ev=%20%20')).eventCode).toBe('');
   });
 
@@ -76,11 +70,6 @@ describe('readPage', () => {
     expect(readPage(new URLSearchParams('page='))).toBe(1);
   });
 
-  /**
-   * ⭐ **형제 사본의 판정으로는 이 값이 통과한다.** 전례들은 `/^\d+$/`와 `>= 1`만 보는데,
-   * 22자리는 둘 다 만족하면서 `Number`가 `1.1111111111111112e+21`로 바꾼다 — 지수 표기가
-   * 그대로 요청에 실려 서버가 읽지 못한다.
-   */
   it('자바스크립트 정수 범위를 넘는 쪽 번호는 첫 쪽으로 본다', () => {
     expect(readPage(new URLSearchParams('page=1111111111111111111111'))).toBe(1);
     expect(readPage(new URLSearchParams(`page=${String(Number.MAX_SAFE_INTEGER)}0`))).toBe(1);
@@ -140,7 +129,6 @@ describe('toSearchParams', () => {
 });
 
 describe('toFilterQuery', () => {
-  /** ⭐ 「전체」에 `unreadOnly=false`를 실으면 요청 URL이 조건이 걸린 것처럼 보인다. */
   it('「전체」에는 키 자체를 싣지 않는다', () => {
     expect(toFilterQuery({ unreadOnly: false, eventCode: '' })).toEqual({});
   });
@@ -181,10 +169,6 @@ describe('withPeriod', () => {
   });
 
   it('기간과 상관없는 조건 키를 지우지 않는다 — 기본값을 채우는 김에 조건이 사라지면 안 된다', () => {
-    /*
-     * ⭐ 새 `URLSearchParams`를 만들어 넣는 형태(전례 `integration-sync/screen.tsx`)를 그대로
-     * 베끼면 이 단언이 깨진다. 조건이 늘어난 이 회차부터 손실이 실제로 커진다.
-     */
     const next = withPeriod(new URLSearchParams('unread=0&ev=WORK_SESSION_STARTED&page=3'), PERIOD);
 
     expect(next.get('unread')).toBe('0');

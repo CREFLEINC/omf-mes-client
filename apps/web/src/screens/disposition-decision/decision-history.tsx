@@ -17,7 +17,6 @@ export interface DecisionHistoryProps {
 export const DecisionHistory = ({ rows, uoms, isLoading, isError }: DecisionHistoryProps) => {
   const t = messages.dispositionDecision;
   const columns: Column<DecisionRow>[] = [
-    /* 판정 일시 · 처분 · 수량 · 단위 · 사유 차례(사용자 지시 · #223). */
     {
       key: 'decidedAt',
       align: 'center',
@@ -44,10 +43,6 @@ export const DecisionHistory = ({ rows, uoms, isLoading, isError }: DecisionHist
     { key: 'reason', header: t.fields.reason, render: (row) => row.reason },
   ];
 
-  /*
-   * 상세 아래 「판정 이력」 탭의 내용(사용자 지시 · #223) — 이력이 없으면 표 안에 문구 한 줄(omf-all-around#275).
-   * 남은 수량은 판정 구역 머리로 옮겼다(조회 시점 참고값인 것은 그대로 — 최종 판정은 저장 때 서버가 낸다).
-   */
   return (
     <div className="disposition-decision-history" role="group" aria-label={t.panes.decisions}>
       {isLoading ? (
@@ -64,9 +59,7 @@ export const DecisionHistory = ({ rows, uoms, isLoading, isError }: DecisionHist
             columns={columns}
             rows={rows}
             getRowId={(row) => String(row.dispositionDecisionId)}
-            /* 이력이 없어도 표 머리는 두고 표 안에 한 줄(사용자 지시 · #223 · omf-all-around#275). */
             empty={
-              /* 다른 빈 목록과 같이 아이콘 + 문구(omf-all-around#275). */
               <EmptyState
                 size="sm"
                 icon={<PaneEmptyIcon name="assignment" />}

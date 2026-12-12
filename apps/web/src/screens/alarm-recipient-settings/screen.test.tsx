@@ -17,7 +17,6 @@ import type { Setting, SettingRecipient, SettingSummary } from './types';
 const t = messages.alarmRecipientSettings;
 const leave = messages.common.unsavedLeave;
 
-/** 001 이벤트 카탈로그 6종(contracts/notification-api.md §1). */
 const EVENTS = [
   { eventCode: 'WORK_SESSION_STARTED', eventName: '생산 실행', recipientMode: 'CONFIGURED' },
   { eventCode: 'WORK_SESSION_STOPPED', eventName: '생산 중단', recipientMode: 'CONFIGURED' },
@@ -53,16 +52,11 @@ const person = (
 interface SetupOptions {
   route?: string;
   zaloStatus?: SettingSummary['zaloStatus'];
-  /** 세션의 기능 권한 — W-CO-12 링크 여부를 가른다 */
   permissions?: string[];
-  /** 이벤트별 상세. 없으면 미설정 기본값(끔·끔·0) */
   settings?: Record<string, Partial<Setting>>;
   respondPut?: (request: Request) => Response;
-  /** 부서 목록의 서버 전체 건수 — 받은 건수보다 크면 잘린 것이다 */
   departmentTotal?: number;
-  /** 로그인 계정의 부서 — 처음 값(계정 부서)으로 미리 골라 두는지 본다 */
   sessionDepartmentId?: number;
-  /** 부서 목록에 더 둘 부서 */
   extraDepartments?: Array<{
     departmentId: number;
     departmentCode: string;
@@ -192,7 +186,6 @@ const setup = (options: SetupOptions = {}) => {
     {
       fetch: createStubFetch(routes),
       route: options.route ?? `/notification/recipient-settings?department=${String(DEPT)}`,
-      /* 화면이 나가기 확인(`LeaveGuard` · `useBlocker`)을 써서 늘 데이터 라우터로 렌더한다(#358). */
       dataRouter: true,
       session: {
         ...SYNTHETIC_SESSION,
@@ -206,7 +199,6 @@ const setup = (options: SetupOptions = {}) => {
   return { ...view, writes, candidateQueries };
 };
 
-/* 조회 조건 · 목록 · 상세 통일 배치(#358) — 목록 상자 이름은 「이벤트 목록」. */
 const eventsPane = () => within(screen.getByRole('region', { name: t.workspace.list }));
 const settingPane = (eventName: string) =>
   within(screen.getByRole('region', { name: t.panes.setting(eventName) }));
@@ -222,10 +214,8 @@ describe('AlarmRecipientSettingsScreen — 부서 × 이벤트', () => {
 
     expect(await screen.findByText(t.state.selectDepartment)).toBeInTheDocument();
     expect(screen.queryByRole('table', { name: t.panes.events })).toBeNull();
-    /* 상세 상자는 기준 화면과 같은 빈 상태(#358). */
     expect(screen.getByText(t.workspace.selectEventTitle)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
-    /* 초기화는 부서가 골라져 있을 때만 보인다(#358). */
     expect(screen.queryByRole('button', { name: t.workspace.clear })).toBeNull();
   });
 
@@ -268,7 +258,6 @@ describe('AlarmRecipientSettingsScreen — 부서 × 이벤트', () => {
 
   it('저장하지 않은 변경이 있으면 초기화도 버릴지 먼저 묻는다', async () => {
     const user = userEvent.setup();
-    /* 계정 부서(처음 값)는 생산2팀, 지금 보는 부서는 생산1팀. */
     setup({
       sessionDepartmentId: 9,
       extraDepartments: [{ departmentId: 9, departmentCode: 'D-PRD2', departmentName: '생산2팀' }],
@@ -346,12 +335,10 @@ describe('AlarmRecipientSettingsScreen — 부서 × 이벤트', () => {
     const pane = await openEvent(user, '생산 마감');
     const zalo = await pane.findByRole('switch', { name: t.fields.zalo });
     expect(zalo).toBeDisabled();
-    /* 잠긴 사유 문구는 걷었다(사용자 지시 2026-11-25). */
     expect(pane.queryByText(t.state.zaloNeedsEnabled)).toBeNull();
 
     await user.click(pane.getByRole('switch', { name: t.fields.enabled }));
     expect(pane.getByRole('switch', { name: t.fields.zalo })).toBeEnabled();
-    /* 요금 · 일일 한도는 스위치 아래 문장이 아니라 Zalo 발송 옆 ⓘ 에 든다. */
     expect(pane.getByRole('button', { name: t.state.zaloQuota })).toBeInTheDocument();
     expect(pane.queryByText(t.state.zaloQuota)).toBeNull();
     expect(pane.queryByText(t.state.zaloNeedsEnabled)).toBeNull();
@@ -363,8 +350,6 @@ describe('AlarmRecipientSettingsScreen — 부서 × 이벤트', () => {
 
     const pane = await openEvent(user, '생산 마감');
 
-    // 수신자 0명은 「지정한 수신자가 없습니다.」 라벨 하나 — 알림이 켜져 있으면 경고색이다.
-    /* 수신자가 없으면 표 안에 문구(사용자 지시 2026-11-25). */
     const table = await pane.findByRole('table', { name: t.columns.recipients });
     expect(within(table).getByText(t.state.noRecipients)).toBeInTheDocument();
   });
@@ -382,7 +367,6 @@ describe('AlarmRecipientSettingsScreen — 부서 × 이벤트', () => {
 
     const pane = await openEvent(user, '생산 마감');
 
-    /* 안내는 수신자 건수 옆 ⓘ(사용자 지시 2026-11-25). */
     expect(await pane.findByRole('button', { name: t.state.noPhoneNotice(1) })).toBeInTheDocument();
     const list = pane.getByRole('table', { name: t.columns.recipients });
     expect(within(list).getAllByText(t.values.noPhone)).toHaveLength(1);
@@ -402,7 +386,6 @@ describe('AlarmRecipientSettingsScreen — 부서 × 이벤트', () => {
     expect(within(noPhoneRow).getByText(t.values.phoneMissing)).toBeInTheDocument();
     expect(dialog.getByRole('columnheader', { name: t.columns.phone })).toBeInTheDocument();
     expect(candidateQueries.at(-1)?.searchParams.get('page')).toBe('1');
-    /* 표 위 「수신자 후보」 제목 글은 걷었다 — 표 이름으로만 남는다. */
     expect(dialog.getByRole('table', { name: t.picker.caption })).toBeInTheDocument();
     expect(dialog.queryByText(t.picker.caption)).toBeNull();
     expect(dialog.getByRole('button', { name: t.actions.addPick })).toBeDisabled();
@@ -433,7 +416,6 @@ describe('AlarmRecipientSettingsScreen — 부서 × 이벤트', () => {
     expect(dialog.queryByRole('checkbox', { name: t.values.selectRow('후보 가') })).toBeNull();
     const existingRow = dialog.getByText('후보 가').closest('tr') as HTMLElement;
     expect(within(existingRow).getByText(t.values.alreadyAdded)).toBeInTheDocument();
-    /* 체크 칸 자리는 비워 둬 열이 어긋나지 않는다. */
     expect(within(existingRow).getAllByRole('cell')).toHaveLength(5);
   });
 
@@ -479,7 +461,6 @@ describe('AlarmRecipientSettingsScreen — 부서 × 이벤트', () => {
       zaloEnabled: true,
       recipientUserIds: [42],
     });
-    /* 저장 완료는 토스트다(설계 W-CO-11) — 패널 밖에 선다. */
     expect(await screen.findByText(t.state.saved)).toBeInTheDocument();
   });
 
@@ -541,9 +522,7 @@ describe('AlarmRecipientSettingsScreen — 부서 × 이벤트', () => {
 
     const pane = within(await screen.findByRole('region', { name: t.panes.setting('생산 실행') }));
     expect(await pane.findByText(t.values.notConnected)).toBeInTheDocument();
-    /* 안내 문구는 걷었다 — 미연결은 칩과 [Zalo 연결 설정] 단추만(사용자 지시 2026-11-25). */
     expect(pane.queryByText(t.state.zaloNotActive)).toBeNull();
-    /* 종전 긴 노란 줄은 걷었다. */
     expect(screen.queryByRole('note')).toBeNull();
   });
 

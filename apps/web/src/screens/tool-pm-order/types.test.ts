@@ -25,7 +25,6 @@ const view = (overrides: Partial<MoldView> = {}): MoldView => ({
 });
 
 describe('toMoldView', () => {
-  /** ⛔ 적정타수가 없으면 초과율·사용 가능이 「낼 수 없다」다 — 0이 아니다. */
   it('오지 않은 칸을 0이 아니라 null로 눕힌다', () => {
     const converted = toMoldView({
       moldId: 8101,
@@ -70,12 +69,10 @@ describe('isOverLimit · toProgressValue', () => {
     expect(isOverLimit(100)).toBe(false);
   });
 
-  /** ⭐ `null`은 초과가 아니라 **모름**이다. 초과로 읽으면 멀쩡한 툴이 붉게 선다. */
   it('모르는 값은 초과가 아니다', () => {
     expect(isOverLimit(null)).toBe(false);
   });
 
-  /** ⭐ 막대가 칸 밖으로 자라면 다른 줄과 견줄 수 없다 — 100에서 멈춘다. */
   it('진행 표시는 100에서 멈춘다', () => {
     expect(toProgressValue(250)).toBe(100);
     expect(toProgressValue(87.5)).toBe(87.5);
@@ -95,7 +92,6 @@ describe('dueAxisLabel', () => {
     expect(dueAxisLabel(view({ pmDue: false, pmDueAxisCode: null }))).toBe('도래하지 않음');
   });
 
-  /** ⭐ 둘 다 쓰는 툴이 있어 화면이 추측하면 틀린 사유를 적는다 — 서버가 밝힌 축을 그대로 쓴다. */
   it('서버가 밝힌 축을 그대로 옮긴다', () => {
     expect(dueAxisLabel(view({ pmDueAxisCode: 'SHOT' }))).toBe('타발수 도달');
     expect(dueAxisLabel(view({ pmDueAxisCode: 'DATE' }))).toBe('날짜 도달');

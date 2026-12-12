@@ -8,7 +8,6 @@ import { LotDispositionActions, type DispositionTarget } from './lot-disposition
 
 const t = messages.stockStatus;
 
-/* 입력 창 안쪽은 각 화면이 시험한다 — 여기서는 저장이 끝났을 때(onDone) 무엇을 다시 부르는지만 본다. */
 vi.mock('../stock-reinstatement/reinstatement-dialog', () => ({
   ReinstatementDialog: ({ onDone }: { onDone: () => void }) => (
     <button type="button" onClick={onDone}>
@@ -17,7 +16,6 @@ vi.mock('../stock-reinstatement/reinstatement-dialog', () => ({
   ),
 }));
 
-/** 그 LOT 의 처리 대기 판정만 주고, 무엇을 물었는지 남긴다. */
 const DEFECT_WAREHOUSE = 91;
 const FG_WAREHOUSE = 92;
 
@@ -36,7 +34,6 @@ const renderActions = (
     decisionQty?: number;
   }[],
   target: DispositionTarget = { lotId: 6101 },
-  /** LOT 잔액(창고별) — 재등록은 불량창고 재고만 되돌린다(omf-all-around#397). `'error'` 면 500. */
   stock: StockRow[] | 'error' | 'truncated' = [{ lotId: 6101, warehouseId: DEFECT_WAREHOUSE }],
 ) => {
   const sent: Request[] = [];
@@ -59,7 +56,6 @@ const renderActions = (
       respond: (request) => {
         if (stock === 'error') return jsonResponse({ errors: [] }, { status: 500 });
         if (stock === 'truncated') {
-          /* 총계보다 덜 오고 다음 쪽이 엉뚱하면 다 받지 못한 것이다(fetchAllPages truncated). */
           return jsonResponse({
             summary: {},
             items: [{ lotId: 6101, warehouseId: 92, onHandQty: 10 }],
@@ -100,11 +96,9 @@ describe('LotDispositionActions — 현황 관리 LOT 상세의 재등록 · 폐
     const query = new URL(sent[0]?.url ?? 'http://api.test').searchParams;
     expect(query.get('lotId')).toBe('6101');
     expect(query.get('actionPending')).toBe('true');
-    /* 계약이 `explode: false` 라 쉼표로 이어 한 값으로 싣는다. */
     expect(query.get('itemTypeCode')).toBe('FINISHED,MERCHANDISE');
   });
 
-  /* 할 수 없는 일의 단추는 세우지 않고 안내만 낸다(사용자 지시 2026-12-02). */
   it('처리 대기 판정이 없으면 두 단추 대신 안내를 낸다', async () => {
     renderActions([]);
 
@@ -175,7 +169,6 @@ describe('LotDispositionActions — 현황 관리 LOT 상세의 재등록 · 폐
     expect(within(dialog).getByRole('radio', { name: /LOT-B/ })).toBeInTheDocument();
   });
 
-  /* 재등록은 불량창고 재고만 되돌린다 — 못 하는 단추는 세우지 않고 안내만(사용자 지시 2026-12-03 · omf-all-around#397). */
   it('판정 LOT 재고가 불량창고에 있으면 [재등록]을 세운다', async () => {
     renderActions([{ dispositionDecisionId: 3101, dispositionTypeCode: 'NORMAL', lotId: 6101 }]);
 
@@ -264,7 +257,6 @@ describe('LotDispositionActions — 현황 관리 LOT 상세의 재등록 · 폐
 
     await user.click(await screen.findByRole('button', { name: t.actions.reinstate }));
 
-    /* 고를 판정이 LOT-A 하나뿐이라 고르는 창 없이 바로 연다. */
     expect(screen.queryByRole('dialog', { name: t.pick.reinstateTitle })).toBeNull();
     expect(screen.getByRole('button', { name: '합성 재등록 저장' })).toBeInTheDocument();
     const balanceReads = sent.filter((request) => request.url.includes('/inventory/balances'));
@@ -274,7 +266,6 @@ describe('LotDispositionActions — 현황 관리 LOT 상세의 재등록 · 폐
     expect(query.has('lotId')).toBe(false);
   });
 
-  /* 재등록은 수불을 남긴다 — 수불 이력이 새로고침 전까지 낡아 있지 않게 한다(omf-all-around#388). */
   it('재등록을 저장하면 수불 이력 목록도 다시 부른다', async () => {
     const user = userEvent.setup();
     const { queryClient } = renderActions([

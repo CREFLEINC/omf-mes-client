@@ -16,10 +16,6 @@ import {
   type NonconformanceLot,
 } from './types';
 
-/**
- * ⚠ 아래 코드 문자열은 **지어낸 자리표시**다 — 처분·심각도·부적합 상태의 실제 값 목록은
- * 아직 확정되지 않았다. 확정값으로 읽지 않는다.
- */
 const lot = (overrides: Partial<NonconformanceLot> = {}): NonconformanceLot => ({
   nonconformanceLotId: 9001,
   lotId: 8001,
@@ -40,11 +36,6 @@ const nonconformance = (overrides: Partial<Nonconformance> = {}): Nonconformance
   description: '도장 표면 박리',
   statusCode: 'CODE-C',
   openedAt: '2026-08-12T09:30:00+09:00',
-  /*
-   * 계약이 요구하는 필수 넷이다(집계·단위·처분 진행·LOT). `affectedQtyTotal`·
-   * `dispositionProgressCode`는 `toNonconformanceRow`가 그대로 옮긴다(#570). `lots`는
-   * 종전 기본값과 같은 빈 배열이다.
-   */
   affectedQtyTotal: 320,
   uomId: 7001,
   dispositionProgressCode: 'NOT_STARTED',
@@ -61,10 +52,6 @@ const decision = (overrides: Partial<DispositionDecision> = {}): DispositionDeci
   reason: '표면만 손상돼 재작업으로 회복된다',
   decidedBy: 4001,
   decidedAt: '2026-08-12T14:20:00+09:00',
-  /*
-   * client#601 1-4 — 계약이 새로 필수로 요구하는 둘이다. **화면이 아직 읽지 않는다**
-   * (그것을 어떻게 쓸지는 별건 #570) — 픽스처가 계약을 만족하게만 둔다.
-   */
   followUpStatusCode: 'NOT_STARTED',
   followUpQty: 0,
   ...overrides,
@@ -89,7 +76,6 @@ describe('formatQty', () => {
 });
 
 describe('formatDateTime', () => {
-  // 표시는 공장 시각(베트남, UTC+7) 기준이다(omf-all-around#20).
   it('분까지만 보이고 공장 시각(UTC+7)으로 옮긴다', () => {
     expect(formatDateTime('2026-08-12T14:20:35+09:00')).toBe('2026-08-12 12:20');
   });
@@ -141,10 +127,6 @@ describe('toNonconformanceRow', () => {
     });
   });
 
-  /*
-   * ⭐ **`lots`를 세지 않는다.** 서버가 낸 `affectedQtyTotal`을 그대로 옮긴다(공유계약 L-2) —
-   * `lots`가 비어 있어도 대상 수량 합은 다른 값일 수 있다(부분 처분으로 일부만 실려 온 경우 등).
-   */
   it('lots 배열과 무관하게 affectedQtyTotal을 그대로 옮긴다', () => {
     const row = toNonconformanceRow(nonconformance({ affectedQtyTotal: 45, lots: [lot()] }));
 

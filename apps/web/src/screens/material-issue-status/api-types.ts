@@ -2,13 +2,6 @@ import type { components, paths } from '@omf-mes/api-client';
 
 import { destinationLocationLabel } from '../../patterns/system-location';
 
-/**
- * W-02-11 이 쓰는 계약 타입(생성 타입, 서버 main 7cf18d3e 전달본)과 화면용 모양.
- *
- * 생성 타입은 003 의 표시 칸(`displayStatus` · `versionNo` · 이름 칸 · 부족 합)을 선택으로 둔다 — 서버 스키마의
- * `required` 에 없어서다. 서버는 목록 · 상세 · PUT · cancel 응답에 늘 싣는다(계약 §1 「화면 이름 칸」). 화면은
- * 받는 자리에서 한 번 채워(`toRequestView`) 쓴다 — 쓰는 곳마다 빈 값을 다시 판정하지 않게.
- */
 type MaterialIssueRequest = components['schemas']['MaterialIssueRequest'];
 type MaterialIssueRequestLine = components['schemas']['MaterialIssueRequestLine'];
 type MaterialIssueRequestDetailResponse =
@@ -30,7 +23,6 @@ export type MaterialIssueRequestView = MaterialIssueRequest &
     >
   > & {
     productionPlanNo: string | null;
-    /** 입고지 글 — 「코드 · 별칭」, 서버가 둔 위치는 역할 이름(omf-all-around#268). */
     destinationLabel: string;
   };
 
@@ -69,7 +61,6 @@ export const toDetailView = (
   lines: raw.lines.map(toLineView),
 });
 
-/** 피처 021 — LOT 통째 요청의 출고 완료 기록(피킹 지시와 같은 모양 · contracts/whole-lot-api.md §4). */
 export type MaterialIssueCompletion = components['schemas']['PickingCompletionRecord'];
 export type MaterialIssueRequestLineLot = NonNullable<MaterialIssueRequestLine['lots']>[number];
 

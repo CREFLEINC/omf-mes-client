@@ -23,10 +23,6 @@ import {
 } from './fixtures';
 import { WarehouseLocationScreen } from './screen';
 
-/*
- * ⭐ 라벨 그림은 POP 위치 라벨 명령을 Canvas 로 풀어 만든다(사용자 결정 2026-12-03). jsdom 에는 Canvas 가 없어,
- *    그림 대신 «명령에 실린 글줄 · QR» 을 주소에 담아 무엇을 그렸는지 되읽는다.
- */
 const labelCanvas = vi.hoisted(() => ({ canDraw: true }));
 
 vi.mock('../../patterns/label/tspl-preview', async (importOriginal) => {
@@ -50,7 +46,6 @@ vi.mock('../../patterns/label/tspl-preview', async (importOriginal) => {
   };
 });
 
-/** 가짜 그림 주소에 담긴 글줄 · QR. */
 const drawnLines = (src: string | null): string[] =>
   decodeURIComponent((src ?? '').replace('data:image/png;label,', '')).split('|');
 import type { Location, Warehouse } from './types';
@@ -64,7 +59,6 @@ interface RecordedRequest {
   body: string;
 }
 
-/** 요청을 기록하면서 스텁 규칙으로 응답한다. 규칙에 없는 요청은 하네스가 던져 스텁 누락을 드러낸다. */
 const createRecordingFetch = (
   routes: StubRoute[],
 ): { fetch: StubFetch; requests: RecordedRequest[] } => {
@@ -98,7 +92,6 @@ const warehouseListRoute = (items = warehouseFixtures, total = items.length): St
   respond: () => jsonResponse(listBody(items, total)),
 });
 
-/** FK 선택 목록과 공통코드 5종. */
 const lookupRoutes = (truncatedTotal?: number, plants = plantFixtures): StubRoute[] => [
   {
     match: (request) => isGet(request, '/mdm/plants'),
@@ -185,7 +178,6 @@ const renderScreen = (
 const listRequests = (requests: RecordedRequest[]): RecordedRequest[] =>
   requests.filter((request) => request.url.pathname === '/mdm/warehouses');
 
-/** 창고 머리의 [창고 정보]로 수정 창을 연다(안 B, 사용자 결정 2026-11-24) — 창고 칸은 이 창 안에 있다. */
 const openWarehouseEdit = async (
   user: ReturnType<typeof userEvent.setup>,
 ): Promise<HTMLElement> => {
@@ -215,7 +207,6 @@ describe('WarehouseLocationScreen — 창고 목록 조회', () => {
     expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.queryByText('아직 등록된 창고가 없습니다')).not.toBeInTheDocument();
-    // 서버가 빈 message를 줘도 배너에 제목만 남으면 안 된다 — 무엇을 하라는 안내가 사라진다.
     expect(
       screen.getByText('잠시 뒤 재시도하세요. 지속적인 요청 불가 시 담당자에게 문의하세요.'),
     ).toBeInTheDocument();
@@ -245,7 +236,6 @@ describe('WarehouseLocationScreen — 창고 목록 조회', () => {
     expect(listRequests(requests).length).toBeGreaterThan(1);
   });
 
-  // 응답이 도착하기 전(첫 렌더 직후)의 상태를 본다.
   it('불러오는 동안에는 스켈레톤을 낸다', () => {
     renderScreen([
       {
@@ -257,7 +247,6 @@ describe('WarehouseLocationScreen — 창고 목록 조회', () => {
     expect(screen.getByRole('status', { name: '창고 목록을 불러오는 중' })).toBeInTheDocument();
   });
 
-  /* 사용자 결정 2026-10-30 · 서버 #932 — 외부 창고는 숨기고, 「미사용 포함」이면 외부 표시를 달고 보인다. */
   it('외부 창고는 목록에 없고, 미사용 포함을 켜면 외부 표시로 보인다', async () => {
     const external = { ...warehouseFixtures[1]!, isExternal: true };
     const { user } = renderScreen([
@@ -278,7 +267,6 @@ describe('WarehouseLocationScreen — 창고 목록 조회', () => {
     const { requests, user } = renderScreen([warehouseListRoute(), ...lookupRoutes()]);
     await screen.findByRole('button', { name: 'WH-01' });
 
-    // 미사용 포함·창고 유형은 즉시, 검색어는 입력이 멈추면 적용된다(안 A, 사용자 결정 2026-11-24).
     await user.click(screen.getByRole('checkbox', { name: '미사용 포함' }));
     await user.type(screen.getByLabelText('창고 검색'), 'WH-0');
     await user.click(screen.getByRole('combobox', { name: '창고 유형' }));
@@ -292,10 +280,6 @@ describe('WarehouseLocationScreen — 창고 목록 조회', () => {
     });
   });
 
-  /*
-   * omf-all-around#17 — 창고 유형 필터가 안 먹는다(실화면 재현 2026-09-18). 유형을 고르기만 하면
-   * 요청이 나가지 않았고, [조회] 전에 「미사용 포함」을 누르면 고른 유형이 지워진 채 조회됐다.
-   */
   it('창고 유형은 고르는 즉시 적용된다 — [조회] 없이 warehouseTypeCode 가 실린다', async () => {
     const { requests, user } = renderScreen([warehouseListRoute(), ...lookupRoutes()]);
     await screen.findByRole('button', { name: 'WH-01' });
@@ -337,7 +321,6 @@ describe('WarehouseLocationScreen — 창고 목록 조회', () => {
 
     expect(screen.getByLabelText('창고 검색')).toHaveValue('WH-0');
 
-    /* 입력이 멈추면 검색어도 실린다 — 고른 유형 · 미사용 포함과 함께. */
     await waitFor(() => {
       const last = listRequests(requests).at(-1);
       expect(last?.url.searchParams.get('q')).toBe('WH-0');
@@ -357,7 +340,6 @@ describe('WarehouseLocationScreen — 창고 목록 조회', () => {
     expect(first?.url.searchParams.get('includeInactive')).toBe('true');
   });
 
-  /* 창고를 공장으로 거른다 — 서버 선행 P-109(omf-mes-server#809). */
   it('공장 열은 공장 목록(GET /mdm/plants)으로 행의 plantId 를 이름으로 푼다', async () => {
     renderScreen([warehouseListRoute(), ...lookupRoutes()]);
 
@@ -510,7 +492,6 @@ describe('WarehouseLocationScreen — 창고 상세 조회', () => {
       '?wh=1001',
     );
 
-    /* 고칠 수 없는 값은 흐린 입력칸이 아니라 글자로 보인다(사용자 지시 2026-10-29). */
     expect(await screen.findByLabelText('창고 코드')).toHaveTextContent('WH-01');
     expect(screen.queryByRole('textbox', { name: '창고 코드' })).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: '창고명' })).not.toBeInTheDocument();
@@ -607,7 +588,6 @@ describe('WarehouseLocationScreen — 창고 상세 조회', () => {
       `?wh=${String(warehouse.warehouseId)}`,
     );
 
-    /* 목록의 공장 열도 같은 실패 상태를 낸다 — 상세 폼 안으로 범위를 좁힌다. */
     const form = await openWarehouseEdit(user);
     expect(await within(form).findByText(messages.common.reference.failed)).toBeInTheDocument();
     expect(screen.queryByText('9999')).not.toBeInTheDocument();
@@ -625,7 +605,6 @@ describe('WarehouseLocationScreen — 창고 상세 조회', () => {
     await editWarehouse(user);
     expect(within(dialog).getByRole('button', { name: '저장' })).not.toBeDisabled();
 
-    /* 취소하면 창이 닫히고 고친 값을 버린다 — 다시 열면 서버 값이다. */
     await user.click(within(dialog).getByRole('button', { name: '취소' }));
     expect(screen.queryByRole('dialog', { name: '창고 정보 수정' })).not.toBeInTheDocument();
     const reopened = await openWarehouseEdit(user);
@@ -633,7 +612,6 @@ describe('WarehouseLocationScreen — 창고 상세 조회', () => {
   });
 });
 
-/** 별칭은 정보 판에서 연필을 눌러야 입력칸이 된다(사용자 지시 2026-10-29). */
 const aliasInput = async (
   user: ReturnType<typeof userEvent.setup>,
   dialog: HTMLElement,
@@ -643,7 +621,6 @@ const aliasInput = async (
   return within(dialog).getByRole('textbox', { name: '별칭' });
 };
 
-/** 창고 머리 밑 Location 표 묶음(안 B — 탭 없이 늘 보인다). 상세가 온 뒤에 돌려준다. */
 const openLocationTab = async (
   _user?: ReturnType<typeof userEvent.setup>,
 ): Promise<HTMLElement> => {
@@ -672,22 +649,6 @@ describe('WarehouseLocationScreen — Location 계층 조회', () => {
     expect(requests.some((request) => request.url.pathname === '/mdm/locations')).toBe(false);
   });
 
-  /**
-   * **쪽이 갈려도 다 모아 온다** — 201번째 위치를 영원히 관리하지 못하는 일이 없게.
-   *
-   * ⭐ **쪽 크기를 «응답이» 말한다.** 모으는 쪽(`queries.ts`)이 다음 쪽이 있는지를
-   * `ceil(total / page.size)` 로 판정하는데, 그 `size` 는 **요청에 보낸 값이 아니라 응답이 준
-   * 값**이다. 그래서 스텁이 작은 쪽 크기를 말하면 **행 셋으로 같은 두 쪽 모으기를 통과한다.**
-   *
-   * ⛔ **행을 201개 만들지 않는다**(#1033). 앞 회차는 실제 쪽 크기(200)를 스텁에도 적어 두어
-   * 두 쪽을 만들려면 201행이 필요했다. 그 201행을 **그리는 비용이 이 시험의 거의 전부**였고
-   * (jsdom 단독 1.9초 · 전체 실행에서 5초 제한을 넘겨 떨어졌다), 정작 재려는 것과는 무관했다.
-   * 실제 브라우저에서는 1000행도 14ms 다 — **느린 것은 행이 아니라 jsdom 이다.**
-   *
-   * ⚠ **행을 줄이되 경계는 그대로 넘는다.** 「100건으로 줄이자」는 답이 될 수 없다 — 한 쪽에
-   * 다 들어와 **위 반복문이 한 번도 돌지 않고**, 쪽 모으기가 깨져도 초록불이 된다.
-   * 지우는 것보다 나쁘다: 없는 줄 알면 다시 만들지만, 이건 있는 줄 알고 방심하게 한다.
-   */
   it('Location이 한 쪽을 넘으면 모든 쪽을 모아 마지막 항목까지 표시한다', async () => {
     const items: Location[] = Array.from({ length: 3 }, (_, index) => ({
       ...locationFixtures[0]!,
@@ -695,7 +656,6 @@ describe('WarehouseLocationScreen — Location 계층 조회', () => {
       locationCode: `L-${String(index + 1).padStart(3, '0')}`,
       locationName: `Location ${String(index + 1)}`,
     }));
-    /* 스텁이 말하는 쪽 크기. 실제 요청 크기(200)와 달라도 되며, 그 사정은 위 주석에 있다. */
     const STUB_PAGE_SIZE = 2;
     const { requests, user } = renderScreen(
       [
@@ -720,7 +680,6 @@ describe('WarehouseLocationScreen — Location 계층 조회', () => {
 
     const panel = await openLocationTab(user);
 
-    /* 마지막 항목은 **둘째 쪽에서만** 온다 — 한 쪽만 모았다면 여기서 걸린다. */
     expect(await within(panel).findByRole('button', { name: 'L-003' })).toBeInTheDocument();
 
     const locationRequests = requests.filter(
@@ -732,10 +691,6 @@ describe('WarehouseLocationScreen — Location 계층 조회', () => {
       '2',
     ]);
 
-    /*
-     * ⭐ **요청이 드는 쪽 크기는 스텁이 말하는 것과 다르다.** 스텁이 작아진 뒤로는 이 단언만이
-     * 「화면이 실제로 200씩 달라고 한다」를 지킨다 — 없으면 그 값이 조용히 바뀔 수 있다.
-     */
     expect(locationRequests.map((request) => request.url.searchParams.get('size'))).toEqual([
       '200',
       '200',
@@ -750,7 +705,6 @@ describe('WarehouseLocationScreen — Location 계층 조회', () => {
 
     const panel = await openLocationTab(user);
 
-    // 랙 밑까지 다 펼치면 랙이 많은 창고는 수천 행이 된다(사용자 지시 2026-10-29).
     expect(within(panel).getByRole('button', { name: 'A-01' })).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: 'A-01-01' })).toBeInTheDocument();
     expect(within(panel).queryByRole('button', { name: 'A-01-01-01' })).not.toBeInTheDocument();
@@ -776,7 +730,6 @@ describe('WarehouseLocationScreen — Location 계층 조회', () => {
     expect(await within(panel).findByRole('button', { name: 'A-01-01-01' })).toBeInTheDocument();
   });
 
-  /* 안 B(사용자 결정 2026-11-24) — 탭 없이 창고 머리 밑에 Location 표가 늘 보인다. */
   it('창고를 고르면 탭 없이 창고 머리 밑에 Location 표가 보인다', async () => {
     renderScreen(
       [
@@ -830,7 +783,6 @@ describe('WarehouseLocationScreen — Location 계층 조회', () => {
     await user.click(within(panel).getByRole('button', { name: '전체 펼치기' }));
     await user.click(rowCheckbox(panel, 'A-01-01-01-01'));
 
-    /* 선택 막대(안 2) — 구역이 아니면 [랙 추가]를 흐리게 두지 않고 아예 내지 않는다. */
     const bar = within(panel).getByRole('toolbar', { name: '고른 위치' });
     expect(within(bar).queryByRole('button', { name: '랙 추가' })).not.toBeInTheDocument();
   });
@@ -880,7 +832,6 @@ describe('WarehouseLocationScreen — Location 계층 조회', () => {
 
     expect(row).not.toBeNull();
     expect(within(row!).getByText('K7PM')).toBeInTheDocument();
-    /* 설명 문장은 걷었다(사용자 지시 2026-11-19) — 자물쇠만 남는다. */
     expect(within(row!).queryByText(/바꿀 수 없습니다/u)).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: '창고 위치 코드' })).toBeNull();
   });
@@ -900,10 +851,6 @@ describe('WarehouseLocationScreen — Location 계층 조회', () => {
   });
 });
 
-/**
- * 수정 저장 흐름의 「고친 값」 — 창고 코드 · 창고명은 읽기 전용이라 불량 창고 토글을 바꾼다. 토글은 확인 창을 거친다
- * (사용자 지시 2026-10-30).
- */
 const editWarehouse = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
   const dialog =
     screen.queryByRole('dialog', { name: '창고 정보 수정' }) ?? (await openWarehouseEdit(user));
@@ -917,7 +864,6 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 const writeRequests = (requests: RecordedRequest[], method: string): RecordedRequest[] =>
   requests.filter((request) => request.method === method);
 
-/** 저장 흐름의 기본 스텁 — PUT은 요청마다 다르게 주고 싶어 따로 받는다. */
 const saveRoutes = (put: StubRoute): StubRoute[] => [
   warehouseListRoute(),
   warehouseDetailRoute(),
@@ -932,8 +878,6 @@ const putRoute = (respond: StubRoute['respond']): StubRoute => ({
   respond,
 });
 
-/** 옛 `tab=putaway`(없어진 적치 규칙 탭, omf-mes-server #907)는 기본 탭으로 연다. */
-/* 「배치도」 열(사용자 지시 2026-11-24) — 구역 · 랙 줄의 아이콘이 그 위치로 배치도 수정 창을 바로 연다. */
 describe('WarehouseLocationScreen — 배치도 수정 아이콘', () => {
   it('구역 · 랙 줄에는 배치도 수정 아이콘 링크가 있고, 층 · 셀 줄은 줄표다', async () => {
     const LEVELS: Record<number, Location['locationLevelCode']> = {
@@ -968,7 +912,6 @@ describe('WarehouseLocationScreen — 배치도 수정 아이콘', () => {
       'href',
       '/master-data/warehouse-layout?warehouse=1001&location=2002&edit=1',
     );
-    /* A-01-01-01 은 층 — 배치도에 둘 수 없다. */
     expect(within(panel).queryByRole('link', { name: 'A-01-01-01 배치도 수정' })).toBeNull();
   });
 });
@@ -1015,7 +958,6 @@ describe('WarehouseLocationScreen — 창고 수정 저장', () => {
 
     const put = writeRequests(requests, 'PUT')[0];
     expect(put?.headers.get('Idempotency-Key')).toMatch(UUID_PATTERN);
-    // 상세 GET이 준 ETag를 그대로 되돌려 보낸다.
     expect(put?.headers.get('If-Match')).toBe('"7"');
     expect(JSON.parse(put?.body ?? '{}')).toMatchObject({
       warehouseName: '1공장 자재창고',
@@ -1025,7 +967,6 @@ describe('WarehouseLocationScreen — 창고 수정 저장', () => {
     });
   });
 
-  /* 창고 배치도 화면이 창고 선택지를 제 키로 들고 있다 — 함께 무효화한다(omf-all-around#388). */
   it('저장에 성공하면 창고 배치도 화면의 창고 선택지도 무효화한다(#388)', async () => {
     const { user, queryClient } = renderScreen(
       saveRoutes(putRoute(() => jsonResponse(warehouseFixtures[0]!, { headers: { ETag: '"8"' } }))),
@@ -1060,7 +1001,6 @@ describe('WarehouseLocationScreen — 창고 수정 저장', () => {
     await user.click(screen.getByRole('button', { name: '저장' }));
     await screen.findByText('저장했습니다');
 
-    /* 저장하면 창이 닫히고, 다시 열면 저장한 값이 기준값이다. */
     expect(screen.queryByRole('dialog', { name: '창고 정보 수정' })).not.toBeInTheDocument();
     const dialog = await openWarehouseEdit(user);
     expect(within(dialog).getByRole('switch', { name: '불량 창고' })).toBeChecked();
@@ -1151,7 +1091,6 @@ describe('WarehouseLocationScreen — 창고 수정 저장', () => {
     await user.click(screen.getByRole('button', { name: '저장' }));
 
     expect(await screen.findByText('이미 사용 중인 코드입니다.')).toBeInTheDocument();
-    // 삼키면 어디에도 보이지 않는 오류가 된다.
     expect(screen.getByText('화면이 모르는 필드의 오류입니다.')).toBeInTheDocument();
   });
 
@@ -1210,7 +1149,6 @@ describe('WarehouseLocationScreen — 창고 수정 저장', () => {
 });
 
 describe('WarehouseLocationScreen — 창고 등록 없음', () => {
-  /* 창고 등록은 화면에서 뺐다(사용자 결정 2026-11-27) — 단추도 없고 옛 `?mode=create` 주소도 등록 판을 열지 않는다. */
   it('조회 줄과 빈 목록에 창고 추가 단추가 없다', async () => {
     renderScreen([warehouseListRoute([]), ...lookupRoutes()]);
 
@@ -1232,7 +1170,6 @@ const DEACTIVATE_PATH = '/mdm/warehouses/1001:deactivate';
 
 const STOCK_PATH = '/inventory/balances';
 
-/** 창고를 끄기 전 남은 재고 — `summary` 만 쓴다. */
 const stockRoute = (
   summary: { itemCount: number; lotCount: number; onHandQty: number } = {
     itemCount: 0,
@@ -1271,7 +1208,6 @@ const openDeactivateDialog = async (
   await user.click(within(edit).getByRole('button', { name: '사용 중지' }));
 
   const dialog = screen.getByRole('dialog', { name: '창고 사용 중지' });
-  /* 남은 재고를 묻는 동안 확인이 잠긴다 — 답이 온 뒤에 누른다. */
   await waitFor(() =>
     expect(within(dialog).getByRole('button', { name: '사용 중지' })).not.toBeDisabled(),
   );
@@ -1291,7 +1227,6 @@ describe('WarehouseLocationScreen — 창고 사용 중지', () => {
     expect(requests.some((request) => request.url.pathname === DEACTIVATE_PATH)).toBe(false);
   });
 
-  /* 위치 확인 창과 같은 모양(안 A) — 대상 코드 · 창고명 · 한 줄. 창고의 사용 중지는 위치를 함께 끄지 않아 위치 수가 없다. */
   it('확인 창에 대상 창고 코드 · 창고명이 보이고 위치 수 줄은 없다', async () => {
     const { user } = renderScreen(
       deactivateRoutes(deactivateRoute(() => jsonResponse(warehouseFixtures[0]!))),
@@ -1320,7 +1255,6 @@ describe('WarehouseLocationScreen — 창고 사용 중지', () => {
     const dialog = await openDeactivateDialog(user);
 
     expect(within(dialog).getByText('남은 재고: 품목 3, LOT 12')).toBeInTheDocument();
-    // 단위가 섞인 수량 합계는 보이지 않는다.
     expect(within(dialog).queryByText(/480/)).not.toBeInTheDocument();
     const stock = requests.find((request) => request.url.pathname === STOCK_PATH);
     expect(stock?.url.searchParams.get('warehouseId')).toBe('1001');
@@ -1437,7 +1371,6 @@ describe('WarehouseLocationScreen — 창고 사용 중지', () => {
     const request = requests.find((candidate) => candidate.url.pathname === DEACTIVATE_PATH);
     expect(request?.method).toBe('POST');
     expect(request?.headers.get('Idempotency-Key')).toMatch(UUID_PATTERN);
-    // 사용 중지 경로가 아니라 상세 경로에 보관된 토큰이어야 한다.
     expect(request?.headers.get('If-Match')).toBe('"7"');
   });
 
@@ -1488,13 +1421,11 @@ describe('WarehouseLocationScreen — 창고 사용 중지', () => {
       'alert',
     );
     expect(alert).toHaveTextContent('지금은 저장할 수 없는 상태입니다');
-    // 재조회해도 풀리지 않는다 — 재시도를 권하지 않는다.
     expect(
       within(screen.getByRole('dialog', { name: '창고 사용 중지' })).queryByRole('button', {
         name: '최신 불러오기',
       }),
     ).not.toBeInTheDocument();
-    // 일반 문구로 뭉개면 무엇을 먼저 해야 하는지 알 수 없다.
     expect(alert).toHaveTextContent('확정된 항목입니다.');
   });
 
@@ -1549,7 +1480,6 @@ const locationDetailRoute = (
   respond: () => jsonResponse({ location, editability }, { headers: { ETag: etag } }),
 });
 
-/** 위치 라벨 발행 기록 — 위치 수정 창이 연 라벨 칸이 부른다. */
 const isLabelList = (request: Request): boolean => isGet(request, '/app/document-issues');
 
 const labelIssue = (documentIssueLogId: number, issueSeq: number, targetId = 2001): unknown => ({
@@ -1568,7 +1498,6 @@ const noLabelRoute: StubRoute = {
   respond: () => jsonResponse(listBody([])),
 };
 
-/** 위치의 지정 품목 — 맨 아래 위치의 수정 창이 연 보관 품목 칸이 부른다. 기본은 품목 무관(빈 목록). */
 const isItemsList = (request: Request): boolean =>
   request.method === 'GET' && /^\/mdm\/locations\/\d+\/items$/.test(new URL(request.url).pathname);
 
@@ -1616,15 +1545,11 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     const panel = await openLocationTab(user);
     await user.click(within(panel).getByRole('button', { name: 'A-01-01' }));
     const dialog = screen.getByRole('dialog', { name: '랙 수정' });
-    // 상위는 고르는 칸 없이 글자로.
     expect(within(dialog).queryByRole('combobox', { name: '상위 위치' })).toBeNull();
-    // A-01-01 밑에 층 하나(A-01-01-01), 셀은 없다.
     expect(within(dialog).getByLabelText('행 (층 수)')).toHaveValue('1');
-    // 셀 없는 랙은 열이 0 에서 시작한다 — 지금 모양 그대로.
     expect(within(dialog).getByLabelText('열 (층마다 셀 수)')).toHaveValue('0');
     await user.clear(within(dialog).getByLabelText('행 (층 수)'));
     await user.type(within(dialog).getByLabelText('행 (층 수)'), '0');
-    /* 층 0 도 받는다 — 층 없는 랙이 맨 아래 위치가 된다(서버 #1105). 그때 셀 칸은 0 으로 잠긴다. */
     expect(within(dialog).queryByText(/숫자로 입력하세요/u)).not.toBeInTheDocument();
     expect(within(dialog).getByLabelText('열 (층마다 셀 수)')).toBeDisabled();
     await user.clear(within(dialog).getByLabelText('행 (층 수)'));
@@ -1636,10 +1561,8 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     const posts = requests.filter(
       (request) => request.method === 'POST' && request.url.pathname === '/mdm/locations',
     );
-    // 새 층 하나만(셀 0).
     expect(posts.map((post) => JSON.parse(post.body ?? '{}').locationLevelCode)).toEqual(['LEVEL']);
     expect(JSON.parse(posts[0]?.body ?? '{}')).toMatchObject({ parentLocationId: 2002 });
-    // 별칭을 고치지 않았으니 PUT 은 없다.
     expect(requests.some((request) => request.method === 'PUT')).toBe(false);
   });
 
@@ -1675,7 +1598,6 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     await user.click(within(form).getByRole('button', { name: '삭제' }));
 
     const confirm = screen.getByRole('dialog', { name: '위치 삭제' });
-    // 대상 코드와 함께 지워질 위치 수(A-01 · 그 밑의 둘).
     expect(within(confirm).getByText('A-01')).toBeInTheDocument();
     expect(within(confirm).getByText('위치 3개가 함께 삭제됩니다.')).toBeInTheDocument();
     await user.click(within(confirm).getByRole('button', { name: '삭제' }));
@@ -1689,7 +1611,6 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     expect(deletes[1]?.headers.get('Idempotency-Key')).toMatch(UUID_PATTERN);
   });
 
-  /* 행 0 · 열 0 — 층 없는 랙 하나만 만든다(서버 #1105). 층이 0 이면 셀 칸은 0 으로 잠긴다. */
   it('행 0 이면 열이 0 으로 잠기고 랙만 만든다(:rack 0 · 0)', async () => {
     const created = {
       ...locationFixtures[1]!,
@@ -1756,21 +1677,17 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     );
 
     const panel = await openLocationTab(user);
-    // 하위 추가는 선택이 정확히 1건일 때만 열린다.
     await user.click(within(panel).getAllByRole('checkbox')[1]!);
     await user.click(within(panel).getByRole('button', { name: '랙 추가' }));
 
     const dialog = screen.getByRole('dialog');
-    // 상위는 별칭, 없으면 코드 하나만.
     expect(within(dialog).getByLabelText('상위 위치')).toHaveTextContent(/^A-01$/);
-    // A-01 밑의 옛 코드(A-01-01)는 모양이 달라 세지 않는다.
     expect(within(dialog).getByLabelText('위치 코드')).toHaveTextContent('A-01-R001');
     await user.type(await aliasInput(user, dialog), '원자재 랙');
     await user.clear(within(dialog).getByLabelText('행 (층 수)'));
     await user.type(within(dialog).getByLabelText('행 (층 수)'), '2');
     await user.clear(within(dialog).getByLabelText('열 (층마다 셀 수)'));
     await user.type(within(dialog).getByLabelText('열 (층마다 셀 수)'), '3');
-    // 행이 층(위층이 위), 열이 셀.
     const table = within(dialog).getByRole('table', { name: '층·셀 배치' });
     expect(
       within(table)
@@ -1789,7 +1706,6 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
       levelCount: 2,
       cellCountPerLevel: 3,
     });
-    // 층 · 셀을 하나씩 보내지 않는다.
     expect(
       requests.some(
         (request) => request.method === 'POST' && request.url.pathname === '/mdm/locations',
@@ -1835,7 +1751,6 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     await waitFor(() =>
       expect(requests.some((request) => request.url.pathname === '/mdm/locations/2002')).toBe(true),
     );
-    // 바꾼 것이 없으면 저장할 것도 없다.
     expect(within(dialog).getByRole('button', { name: '저장' })).toBeDisabled();
     expect(within(dialog).getByLabelText('위치 코드')).toHaveTextContent('A-01-01');
     expect(within(dialog).queryByRole('textbox', { name: '위치 코드' })).not.toBeInTheDocument();
@@ -1871,12 +1786,10 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     );
     expect(put?.headers.get('If-Match')).toBe('"5"');
     expect(put?.headers.get('Idempotency-Key')).toMatch(UUID_PATTERN);
-    // 별칭을 고치면 위치명도 별칭으로 맞춘다 — 서버가 위치명을 아직 필수로 받는다.
     expect(JSON.parse(put?.body ?? '{}')).toMatchObject({
       aliasName: '서버 최신 별칭 수정',
       locationName: '서버 최신 별칭 수정',
     });
-    // 상위 · 코드 · 창고는 등록 후 바꿀 수 없어 싣지 않는다.
     for (const key of ['parentLocationId', 'locationCode', 'warehouseId']) {
       expect(JSON.parse(put?.body ?? '{}')).not.toHaveProperty(key);
     }
@@ -1897,7 +1810,6 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     const dialog = screen.getByRole('dialog');
 
     expect(await within(dialog).findByText(messages.httpError.loadTitle)).toBeInTheDocument();
-    // 상세 없이는 별칭 연필도 잠긴다.
     expect(within(dialog).getByRole('button', { name: '별칭 수정' })).toBeDisabled();
     expect(within(dialog).getByRole('button', { name: '저장' })).toBeDisabled();
     expect(within(dialog).getByRole('button', { name: '사용 중지' })).toBeDisabled();
@@ -1949,7 +1861,6 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     await user.click(within(dialog).getByRole('button', { name: '저장' }));
 
     expect(await within(dialog).findByText('이미 사용 중인 별칭입니다.')).toBeInTheDocument();
-    // 실패하면 다이얼로그를 닫지 않는다 — 입력한 내용을 다시 쓰게 만들지 않는다.
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
@@ -1958,7 +1869,6 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     const panel = await openLocationTab(user);
 
     await user.type(within(panel).getByRole('searchbox', { name: 'Location 검색' }), 'B-01');
-    // 칸 제목은 보이지 않는다 — 접근명으로만 둔다(사용자 지시 2026-10-29).
     expect(within(panel).queryByText('Location 검색')).not.toBeInTheDocument();
 
     await waitFor(() => {
@@ -1998,7 +1908,6 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     );
   });
 
-  /* 창고 배치도 화면이 배치 · 위치를 제 키로 들고 있다 — 함께 무효화한다(omf-all-around#388). */
   it('Location 사용 중지에 성공하면 창고 배치도 화면의 배치 · 위치 목록도 무효화한다(#388)', async () => {
     const { user, queryClient } = renderScreen(
       locationWriteRoutes(locationDetailRoute(locationFixtures[0]!), {
@@ -2043,7 +1952,6 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     const dialog = screen.getByRole('dialog');
 
     const image = await within(dialog).findByRole('img', { name: 'B-01 라벨 2회차' });
-    /* POP 위치 라벨 양식 — 별칭이 없으면 코드가 큰 줄, 끝 줄은 창고 · 회차, QR 은 코드. */
     expect(drawnLines(image.getAttribute('src'))).toEqual([
       'text:LOCATION',
       'text:B-01',
@@ -2151,7 +2059,6 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
 
     await user.click(await within(dialog).findByRole('button', { name: '재발행' }));
     const reason = screen.getByRole('dialog', { name: '라벨 재발행' });
-    // 사유를 고르기 전에는 보낼 수 없다.
     expect(within(reason).getByRole('button', { name: '재발행' })).toBeDisabled();
     await user.click(within(reason).getByRole('combobox', { name: '재발행 사유' }));
     await user.click(screen.getByRole('option', { name: '라벨 훼손' }));
@@ -2188,12 +2095,10 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
   });
 });
 
-/** 연결이 거부됐을 때 브라우저가 겪는 것 — 응답이 없고 fetch가 예외를 던진다. */
 const refusingFetch: StubFetch = async () => {
   throw new TypeError('Failed to fetch');
 };
 
-/* 서버가 창고마다 두는 위치(서버 #875) — 코드·이름은 서버 것, MES 는 별칭만 고친다. */
 const stagingLocation: Location = {
   ...locationFixtures[0]!,
   locationId: 2099,
@@ -2228,7 +2133,6 @@ describe('WarehouseLocationScreen — 서버가 만든 위치', () => {
 
     const panel = await openLocationTab(user);
 
-    /* 코드 칸(별칭이 있으면 코드 대신)과 별칭 칸 두 곳에 보인다. */
     expect(within(panel).getAllByText('입고 대기')).toHaveLength(2);
     expect(within(panel).getByRole('columnheader', { name: /별칭/ })).toBeInTheDocument();
   });
@@ -2244,7 +2148,6 @@ describe('WarehouseLocationScreen — 서버가 만든 위치', () => {
     );
 
     const panel = await openLocationTab(user);
-    /* 별칭이 있으면 코드 칸에 코드 대신 별칭이 보인다(사용자 지시 2026-11-19). */
     expect(within(panel).queryByRole('button', { name: 'SYS-STAGING' })).not.toBeInTheDocument();
     await user.click(within(panel).getByRole('button', { name: '입고 대기' }));
 
@@ -2265,7 +2168,6 @@ describe('WarehouseLocationScreen — 서버가 만든 위치', () => {
     const put = requests.find(
       (request) => request.method === 'PUT' && request.url.pathname === '/mdm/locations/2099',
     );
-    // 서버가 만든 위치는 이름이 잠겨 있어 별칭을 고쳐도 위치명은 그대로다.
     expect(JSON.parse(put?.body ?? '{}')).toMatchObject({
       locationName: '적치 대기',
       aliasName: '입고 대기 2',
@@ -2293,7 +2195,6 @@ describe('WarehouseLocationScreen — 서버가 만든 위치', () => {
     expect(
       within(dialog).getByRole('button', { name: messages.common.deactivate }),
     ).toBeInTheDocument();
-    /* 피처 009 — 시스템 자리는 「지정 품목만 받기」를 켤 수 없다. 잠긴 스위치 줄만 — 까닭 글은 걷었다(#360). */
     const restrict = within(dialog).getByRole('switch', {
       name: messages.warehouseLocation.itemsSection.restrict.label,
     });
@@ -2328,10 +2229,6 @@ describe('WarehouseLocationScreen — 서버에 닿지 못할 때', () => {
     expect(screen.queryByText('아직 등록된 창고가 없습니다')).not.toBeInTheDocument();
   });
 
-  /*
-   * navigator.onLine은 브라우저에 네트워크 연결이 있는지만 말한다. 우리 서버에 닿는지는 말하지 않는다.
-   * 그 신호로 조회를 멈추면 화면이 영원히 스켈레톤에 머물고 사용자가 빠져나올 방법이 없다.
-   */
   it('브라우저가 오프라인으로 보고해도 조회 실패가 오류로 드러난다', async () => {
     onlineManager.setOnline(false);
 
@@ -2412,7 +2309,6 @@ describe('WarehouseLocationScreen — 예시 데이터 제거', () => {
   });
 });
 
-/** 표의 한 행의 확인칸 — 행은 코드 단추로 찾는다. */
 const rowCheckbox = (panel: HTMLElement, code: string): HTMLElement =>
   within(within(panel).getByRole('button', { name: code }).closest('tr')!).getByRole('checkbox');
 
@@ -2433,7 +2329,6 @@ describe('WarehouseLocationScreen — 사용 중지 · 삭제는 구역 · 랙 �
 
     expect(within(dialog).queryByRole('button', { name: '사용 중지' })).toBeNull();
     expect(within(dialog).queryByRole('button', { name: '다시 사용' })).toBeNull();
-    // 삭제도 구역 · 랙 단위 — 층에는 없다.
     expect(within(dialog).queryByRole('button', { name: '삭제' })).toBeNull();
   });
 
@@ -2470,7 +2365,6 @@ describe('WarehouseLocationScreen — 사용 중지 · 삭제는 구역 · 랙 �
     await waitFor(() => expect(toggle).toBeEnabled());
     await user.click(toggle);
 
-    // 확인 전에는 나가지 않는다.
     expect(requests.some((request) => request.url.pathname.endsWith(':deactivate'))).toBe(false);
     const confirm = screen.getByRole('dialog', { name: '위치 사용 중지' });
     expect(within(confirm).getByText('A-01-01')).toBeInTheDocument();
@@ -2487,7 +2381,6 @@ describe('WarehouseLocationScreen — 사용 중지 · 삭제는 구역 · 랙 �
 });
 
 describe('WarehouseLocationScreen — 목록 단추', () => {
-  /* 안 2(사용자 결정 2026-11-24) — 고르면 표 위에 선택 막대, [선택 해제]로 사라지고 위치 수 줄이 돌아온다. */
   it('고르면 선택 막대가 나타나고 선택 해제로 사라진다', async () => {
     const { user } = renderScreen(locationWriteRoutes(), '?wh=1001');
 
@@ -2508,7 +2401,6 @@ describe('WarehouseLocationScreen — 목록 단추', () => {
     const { user } = renderScreen(locationWriteRoutes(), '?wh=1001');
 
     const panel = await openLocationTab(user);
-    // 처음에는 구역이 펼쳐 있어 접기다.
     await user.click(within(panel).getByRole('button', { name: '전체 접기' }));
     expect(within(panel).queryByRole('button', { name: 'A-01-01' })).not.toBeInTheDocument();
 
@@ -2519,7 +2411,6 @@ describe('WarehouseLocationScreen — 목록 단추', () => {
 });
 
 describe('WarehouseLocationScreen — 라벨 일괄 출력', () => {
-  /* A-01-01-01 층 밑에 셀 셋 — 하나는 꺼져 있다. */
   const cell = (locationId: number, code: string, isActive = true): Location => ({
     ...locationFixtures[2]!,
     locationId,
@@ -2528,7 +2419,6 @@ describe('WarehouseLocationScreen — 라벨 일괄 출력', () => {
     isActive,
   });
   const withCells = [
-    /* 셀을 단 층은 더는 맨 아래가 아니다. */
     ...locationFixtures.map((item) =>
       item.locationId === 2003 ? { ...item, isLeaf: false } : item,
     ),
@@ -2537,7 +2427,6 @@ describe('WarehouseLocationScreen — 라벨 일괄 출력', () => {
     cell(2012, 'A-01-01-01-03', false),
   ];
 
-  /* 쿼리는 `targetIds=1,2` 로도, 되풀이로도 실릴 수 있다 — 둘 다 받는다. */
   const summaryTargetIds = (url: URL): number[] =>
     url.searchParams
       .getAll('targetIds')
@@ -2612,7 +2501,6 @@ describe('WarehouseLocationScreen — 라벨 일괄 출력', () => {
       reissueReasonCode?: string;
     };
     expect(body.documentTypeCode).toBe('LOCATION_LABEL');
-    // 꺼진 셀(2012) · 하위가 있는 랙 · 층은 빠진다.
     expect(body.targets.map((target) => target.targetId).sort()).toEqual([2004, 2010, 2011]);
     expect(body.targets.every((target) => target.targetTypeCode === 'LOCATION')).toBe(true);
     expect(body.reissueReasonCode).toBeUndefined();
@@ -2648,7 +2536,6 @@ describe('WarehouseLocationScreen — 보관 품목', () => {
     { itemId: 302, itemCode: 'ITEM-302', itemName: '너트' },
   ];
 
-  /** 품목 칸(`ItemSelect`)이 펼칠 때 부르는 목록. */
   const itemPickerRoute: StubRoute = {
     match: (request) => isGet(request, '/mdm/items'),
     respond: () =>
@@ -2701,7 +2588,6 @@ describe('WarehouseLocationScreen — 보관 품목', () => {
     expect(requests.some((request) => request.url.pathname.endsWith('/items'))).toBe(false);
   });
 
-  /* 피처 009 — 품목 지정은 안내라 「품목 무관 / 지정 품목만」 단추가 없다. 목록은 늘 선다. */
   it('창을 열면 지정 품목을 받아 목록으로 보이고 「품목 무관 / 지정 품목만」 단추는 없다', async () => {
     const { requests, user } = renderScreen(
       locationWriteRoutes(locationDetailRoute(locationFixtures[3]!), itemsRoute(storedItems)),
@@ -2721,7 +2607,6 @@ describe('WarehouseLocationScreen — 보관 품목', () => {
     expect(requests.some((request) => request.url.pathname === '/mdm/locations/2004/items')).toBe(
       true,
     );
-    // 바꾼 것이 없으면 저장할 것도 없다.
     expect(within(dialog).getByRole('button', { name: '저장' })).toBeDisabled();
   });
 
@@ -2739,7 +2624,6 @@ describe('WarehouseLocationScreen — 보관 품목', () => {
     const section = itemsSection(dialog);
     await user.click(await within(section).findByRole('combobox', { name: '품목 추가' }));
     await user.click(await screen.findByRole('option', { name: /ITEM-303/ }));
-    // 자재창고(1001)는 원자재 · 부자재만 고른다 — 창고 유형으로 품목 유형을 좁힌다.
     expect(
       requests
         .find((request) => request.url.pathname === '/mdm/items')
@@ -2760,7 +2644,6 @@ describe('WarehouseLocationScreen — 보관 품목', () => {
     );
     expect(JSON.parse(put?.body ?? '{}')).toEqual({ itemIds: [301] });
     expect(put?.headers.get('Idempotency-Key')).toMatch(UUID_PATTERN);
-    // 위치 칸은 고치지 않았다 — 위치 수정은 나가지 않는다.
     expect(
       requests.some(
         (request) => request.method === 'PUT' && request.url.pathname === '/mdm/locations/2004',
@@ -2768,7 +2651,6 @@ describe('WarehouseLocationScreen — 보관 품목', () => {
     ).toBe(false);
   });
 
-  /* 피처 009 — 빈 목록은 「지정 품목 없음」이다(안내). 단추 대신 줄마다 뺀다. */
   it('지정 품목을 모두 빼면 빈 목록을 보내고 「지정 품목 없음」이 선다', async () => {
     const { requests, user } = renderScreen(
       locationWriteRoutes(
@@ -2870,7 +2752,6 @@ describe('WarehouseLocationScreen — 보관 품목', () => {
     expect(screen.getAllByText('저장했습니다')).toHaveLength(1);
   });
 
-  /* 피처 009 — 자물쇠는 「지정 품목만 받기」를 켠 위치에만. 지정 품목이 있다는 것(hasItemRestriction)은 안내다. */
   it('US2-8 「지정 품목만 받기」를 켠 위치만 목록의 코드 뒤에 자물쇠가 있다', async () => {
     const restricted = locationFixtures.map((location) =>
       location.locationId === 2004
@@ -2895,10 +2776,6 @@ describe('WarehouseLocationScreen — 보관 품목', () => {
     expect(marks[0]!.closest('.tree-toggle')).toHaveTextContent('B-01');
   });
 
-  /*
-   * 피처 009 — 「지정 품목만 받기」(itemRestricted · 기본 끔). 창의 [저장]으로 품목과 함께 저장하고, 켜기 조건은 저장 때
-   * 서버가 검사한다(지정 품목이 없는 것만 미리 잠근다).
-   */
   const restrictSwitch = (dialog: HTMLElement): HTMLElement =>
     within(dialog).getByRole('switch', {
       name: messages.warehouseLocation.itemsSection.restrict.label,
@@ -2931,7 +2808,6 @@ describe('WarehouseLocationScreen — 보관 품목', () => {
 
     expect(restrictSwitch(dialog)).not.toBeChecked();
     expect(restrictSwitch(dialog)).toBeDisabled();
-    /* 까닭 문장은 걷었다(사용자 지시 2026-11-19) — 스위치만 잠긴다. */
     expect(
       within(dialog).queryByText(messages.warehouseLocation.itemsSection.restrict.noItems),
     ).not.toBeInTheDocument();
@@ -3061,7 +2937,6 @@ describe('WarehouseLocationScreen — 보관 품목', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
-  /** #1673 — 층 없이 랙까지만 만든 구역(B-01 → B-01-01). 랙이 맨 아래 위치다. */
   const leafRack: Location = {
     ...locationFixtures[3]!,
     locationId: 2005,
@@ -3106,10 +2981,8 @@ describe('WarehouseLocationScreen — 보관 품목', () => {
     );
 
     const dialog = await openLeafRack(user);
-    // 지금 모양 그대로 — 층 없는 랙은 0 에서 시작한다.
     expect(within(dialog).getByLabelText('행 (층 수)')).toHaveValue('0');
     const section = itemsSection(dialog);
-    /* 「지정 품목만 받기」는 기본 끔 — 켜지 않으면 품목만 보낸다(FR-017c). */
     expect(within(section).getByRole('switch')).not.toBeChecked();
     await user.click(await within(section).findByRole('combobox', { name: '품목 추가' }));
     await user.click(await screen.findByRole('option', { name: /ITEM-303/ }));
@@ -3121,12 +2994,10 @@ describe('WarehouseLocationScreen — 보관 품목', () => {
     const put = requests.find(isRackItemsPut);
     expect(JSON.parse(put?.body ?? '{}')).toEqual({ itemIds: [303] });
     expect(put?.headers.get('Idempotency-Key')).toMatch(UUID_PATTERN);
-    // 층 · 셀은 만들지 않고, 위치 자체도 고치지 않는다.
     expect(requests.some((request) => request.method === 'POST')).toBe(false);
     expect(requests.filter((request) => request.method === 'PUT')).toHaveLength(1);
   });
 
-  /* 피처 009 — 층 없는 랙도 맨 아래 위치라 「지정 품목만 받기」를 랙 창에서 켜고 끈다(FR-017c). */
   it('FR-017c 층 없는 랙의 랙 창에도 「지정 품목만 받기」가 있고, 지정 품목이 없으면 켤 수 없다', async () => {
     const { user } = renderScreen(leafRackRoutes(), '?wh=1001');
 
@@ -3136,7 +3007,6 @@ describe('WarehouseLocationScreen — 보관 품목', () => {
     });
     expect(toggle).not.toBeChecked();
     expect(toggle).toBeDisabled();
-    /* 까닭 문장은 걷었다(사용자 지시 2026-11-19) — 스위치만 잠긴다. */
     expect(
       within(dialog).queryByText(messages.warehouseLocation.itemsSection.restrict.noItems),
     ).not.toBeInTheDocument();
@@ -3282,7 +3152,6 @@ describe('WarehouseLocationScreen — 보관 품목', () => {
   });
 });
 
-/** 안 B(사용자 결정 2026-11-24) — 창고 머리 · Location 위치 수 줄 · 수정 창의 연필 · 불량 창고 확인 · 등록 미리 채움. */
 describe('WarehouseLocationScreen — 창고 머리 · 창고 정보 수정 창 (안 B)', () => {
   const SUMMARY_LOCATIONS: Location[] = [
     { ...locationFixtures[0]!, locationId: 2101, locationCode: 'Z01', locationLevelCode: 'ZONE' },
@@ -3329,7 +3198,6 @@ describe('WarehouseLocationScreen — 창고 머리 · 창고 정보 수정 창 
     expect(await within(header).findByText('자재창고')).toBeInTheDocument();
     expect(within(header).getByText('1공장')).toBeInTheDocument();
     expect(within(header).queryByText('외부 창고')).not.toBeInTheDocument();
-    /* 창고 칸은 머리에서 바로 고치지 않는다 — 수정 창에서. 사용 중지도 창 안에만 있다. */
     expect(within(header).queryByRole('switch')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '사용 중지' })).not.toBeInTheDocument();
   });
@@ -3350,7 +3218,6 @@ describe('WarehouseLocationScreen — 창고 머리 · 창고 정보 수정 창 
       '전체 5 · 구역 2 · 랙 1 · 사용 중지 1',
     );
     expect(await within(section).findByText('Z01-R001')).toBeInTheDocument();
-    /* 서버가 만든 위치는 표에 있으니 따로 늘어놓지 않는다. */
     expect(screen.queryByRole('list', { name: '자동으로 만든 위치' })).toBeNull();
 
     const locationGets = requests.filter(
@@ -3427,7 +3294,6 @@ describe('WarehouseLocationScreen — 창고 머리 · 창고 정보 수정 창 
     expect(within(form).getByRole('switch', { name: '불량 창고' })).toBeChecked();
     expect(within(form).getAllByText('불량 창고')).toHaveLength(2);
     expect(within(dialog).getByRole('button', { name: '저장' })).not.toBeDisabled();
-    /* 저장 전에는 화면의 창고 머리가 그대로다. */
     expect(
       within(screen.getByRole('region', { name: '창고' })).queryByText('불량 창고'),
     ).not.toBeInTheDocument();
@@ -3535,7 +3401,6 @@ describe('WarehouseLocationScreen — + 재공창고(사용자 지시 2026-12-10
     ).toBeTruthy();
     expect(within(dialog).getByRole('button', { name: '추가' })).toHaveProperty('disabled', true);
 
-    /* 다른 공장을 고르면 막힘이 풀린다. */
     await user.click(within(dialog).getByLabelText(/공장/));
     await user.click(await screen.findByRole('option', { name: '2공장' }));
     await waitFor(() => {

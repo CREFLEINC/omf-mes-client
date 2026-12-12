@@ -1,10 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-05-08 비가동 집계 조회. 집계는 빼는 것이 많은 자리라, 옮긴 말도
- * 「숫자가 무엇을 담고 무엇을 빼고 있는지」를 계속 말한다.
- */
 export const downtimeSummary: Translated<typeof ko.downtimeSummary> = {
   title: 'Tra cứu tổng hợp dừng máy',
   breadcrumbRoot: 'Quản lý bảo trì thiết bị',
@@ -76,7 +72,6 @@ export const downtimeSummary: Translated<typeof ko.downtimeSummary> = {
     unitCount: 'mục',
   },
 
-  /** 분 표기를 대체하지 않고 곁들이는 꼴. 베트남어는 수와 단위 사이를 띄운다. */
   duration: {
     minutesOnly: (minutes: string): string => `${minutes} phút`,
     hoursOnly: (hours: string): string => `${hours} giờ`,
@@ -135,7 +130,6 @@ export const downtimeSummary: Translated<typeof ko.downtimeSummary> = {
     note: 'Tải phân bố đang xem xuống thành tệp.',
     disabled:
       'Tải xuống chỉ dùng được sau khi tra cứu. Hãy chọn khoảng thời gian và tra cứu trước.',
-    /** 파일 이름에는 성조 부호를 넣지 않는다 — 내려받는 쪽 파일 시스템이 깨뜨린다. */
     fileName: (tab: string, from: string, to: string): string =>
       `TongHopDungMay_${tab}_${from}_${to}.csv`,
   },

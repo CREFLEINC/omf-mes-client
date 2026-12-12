@@ -14,7 +14,6 @@ describe('alertPathOf', () => {
 });
 
 describe('describeMessage', () => {
-  /** 서버가 빈 문구를 주는 일이 실제로 있다. 그대로 그리면 제목만 남은 카드가 선다. */
   it('공백만 친 문구도 빈 것으로 판정한다', () => {
     expect(describeMessage('   ')).toBe('내용이 비어 있습니다.');
     expect(describeMessage('')).toBe('내용이 비어 있습니다.');

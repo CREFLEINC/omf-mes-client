@@ -61,7 +61,6 @@ describe('LOT 목록(FR-025)', () => {
   it('US3-1 자재 최근 목록 — LOT 번호 · 품목코드 · 품목명 · 공급사 칸이 따로, 최근 투입일 · 상태, 고른 것 없음, 안내 문장 없음(#360)', () => {
     setup();
     const table = screen.getByRole('table');
-    /* 한 칸에 값 하나(사용자 지시 2026-12-08) */
     expect(
       within(table)
         .getAllByRole('columnheader')
@@ -79,7 +78,6 @@ describe('LOT 목록(FR-025)', () => {
     expect(within(table).getAllByText('ITEM-A')).toHaveLength(2);
     expect(within(table).getAllByText('품목 A')).toHaveLength(2);
     expect(within(table).getAllByText('공급사 S')).toHaveLength(2);
-    /* 스캔 목록이 아니면 스캔 번호 칸이 없다 */
     expect(within(table).queryByText(t.list.columns.source)).toBeNull();
     expect(within(table).getAllByText('11-20 09:12')).toHaveLength(2);
     expect(table.querySelector('[aria-selected="true"]')).toBeNull();
@@ -142,7 +140,6 @@ describe('LOT 목록(FR-025)', () => {
     );
     expect(screen.getByText(t.list.scanTitle)).toBeInTheDocument();
     expect(screen.getByText(t.list.scanCount(1, 200))).toBeInTheDocument();
-    /* 스캔 목록 안내문은 두지 않는다(사용자 결정 2026-12-08) */
     expect(document.querySelector('.trace-tree-list-foot')).toBeNull();
     expect(screen.getByRole('table').querySelector('[aria-selected="true"]')).not.toBeNull();
   });

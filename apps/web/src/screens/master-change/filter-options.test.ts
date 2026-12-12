@@ -10,10 +10,6 @@ import {
 import { auditEvent } from './fixtures';
 
 describe('자리표시 상수', () => {
-  /*
-   * 값 목록이 확정되지 않았다. 예시 문자열을 넣으면 화면이 없는 값을 고르게 만든다 —
-   * 확정되면 이 배열만 채운다.
-   */
   it('대상 유형은 고정 enum을 쓰고 이벤트 유형은 운영 목록을 기다린다', () => {
     expect(PLACEHOLDER_TARGET_TYPE_CODES).toEqual([
       'APP_USER',
@@ -40,7 +36,6 @@ describe('distinctValues', () => {
   });
 
   it('빈 값은 선택지가 되지 않는다', () => {
-    /* 빈 값은 계약 밖이다 — 서버가 비워 보냈을 때 선택지가 서지 않는지만 잰다. */
     const rows = [
       auditEvent({ targetTypeCode: '' as never }),
       auditEvent({ targetTypeCode: 'ROLE' }),
@@ -51,9 +46,6 @@ describe('distinctValues', () => {
 });
 
 describe('withCurrentValue', () => {
-  /*
-   * 남기지 않으면 기간을 바꿨을 때 고른 값이 목록에서 사라져 **해제할 방법이 없어진다.**
-   */
   it('고른 값이 목록에 없으면 맨 앞에 남긴다', () => {
     expect(withCurrentValue(['SAMPLE_B'], 'SAMPLE_A')).toEqual(['SAMPLE_A', 'SAMPLE_B']);
   });

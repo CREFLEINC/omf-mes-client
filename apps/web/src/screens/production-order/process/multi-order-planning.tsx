@@ -93,9 +93,7 @@ interface Controller {
   pastConfirmedPlanIds: number[];
   hasPastPlans: boolean;
   operations: string[];
-  /** 병목 공정의 표준 C/T 와 기준 수량. 받는 중이면 `undefined`. */
   bottleneckCycle?: StandardCycle | null;
-  /** 공정마다 표준 C/T 와 금형 필요 여부 — 자동 분배가 라인 기본 금형의 사용 캐비티로 기준 수량을 정한다. */
   cycleOperations?: CycleOperation[];
   bomId: string;
   routingId: string;
@@ -105,10 +103,6 @@ interface Controller {
   onRoutingChange: (value: string) => void;
 }
 
-/*
- * 수량 낱말 — 남은 수량은 생산계획 위 수량 칸과 같고, 편성 완료 · 편성 중 수량은 나란한 두 열이라 목록 열 이름으로 가른다
- * (생산계획 위 칸은 둘 다 「편성 수량」, 사용자 지시 2026-12-03).
- */
 const ui = messages.erpWorkOrderFlow.process.plan.workspace;
 const qtyNames = messages.erpWorkOrderFlow.list.columns;
 
@@ -125,7 +119,6 @@ const ErpWorkOrderList = ({
   disabled: boolean;
   showReadiness?: boolean;
   onSelect: (value: string) => void;
-  /** 고른 ERP W/O를 다시 누르면 부른다. 없으면 다시 눌러도 그대로다. */
   onUnpick?: () => void;
 }) => {
   const side = useAdjustableOrientation() === 'side';
@@ -477,7 +470,6 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
   );
   const [stage, setStage] = useState('master');
   const [masterFocus, setMasterFocus] = useState(orderNumbers[0] ?? '');
-  /* BOM·Routing 점검에서 고른 ERP W/O를 다시 눌러 풀었다 — 첫 ERP W/O를 저절로 다시 고르지 않는다. */
   const [masterCleared, setMasterCleared] = useState(false);
   const [planView, setPlanView] = useState('week');
   const [distributionDirty, setDistributionDirty] = useState(false);
@@ -509,10 +501,6 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
   );
   const ownerOf = (key: string) => controllers[key.split('::')[0] ?? ''];
   const originalKey = (key: string) => key.slice(key.indexOf('::') + 2);
-  /*
-   * 한 라인 · 한 날 · 한 교대에는 계획 하나 — 선택 계획 편집에서도 막는다(사용자 지시 2026-12-02). 편성 중인 ERP W/O 들의 계획과
-   * 같은 공장의 다른 ERP W/O 계획을 견준다(line-day-plans.ts).
-   */
   const planShifts = usePlanShifts();
   const slots = usePlanSlotConflicts(
     combined.map((row) => {
@@ -939,7 +927,6 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                 onApply={(drafts, replace) => {
                   entries.forEach((entry) => {
                     const owner = entry.order.productionOrderNo;
-                    /* 다시 적용 — 지난 분배로 넣은 저장 전 줄을 고치거나 뺀다(사용자 지시 2026-12-02). */
                     for (const item of replace.remove)
                       if (item.owner === owner) entry.editor.remove(item.key);
                     for (const item of replace.update) {
@@ -1330,7 +1317,6 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                     distributionDirty ||
                     slotBlocked
                   }
-                  /* 확인 창 없이 바로 확정한다 — 계획 확정 취소로 되돌릴 수 있다(사용자 지시 2026-12-02). */
                   onClick={() => void save(true)}
                 >
                   계획 확정 후 4M 배정

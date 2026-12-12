@@ -11,8 +11,6 @@ type OqcSerialScan = components['schemas']['OqcSerialScan'];
 type OqcLotScan = components['schemas']['OqcLotScan'];
 type PickedRequest = OqcLotScan['pickedRequests'][number];
 
-/** 목록 위 「LOT 스캔」 — 시리얼 번호와 제품 LOT 번호 둘 다로 OQC 의뢰를 연다. */
-
 const t = messages.oqcInspection.serials;
 const scanText = messages.inspectionDocuments.scan;
 

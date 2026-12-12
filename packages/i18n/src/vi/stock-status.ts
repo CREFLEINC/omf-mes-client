@@ -1,14 +1,7 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-01-07 재고 현황·상태 조회. 조회 전용이다.
- *
- * 「(LOT 무관)」·「(자사 소유)」는 빈 값이 아니라 확정된 뜻이라 「알 수 없음」과 가른다.
- * 정렬 안내는 W-01-09 와 반대로 **전체 결과 기준**이다.
- */
 export const stockStatus: Translated<typeof ko.stockStatus> = {
-  /** LOT별 아래 구획 탭(사용자 지시 2026-12-02). */
   rejected: {
     title: 'Gửi lại phiếu bị từ chối',
     tabs: { direct: 'Đăng ký tồn kho trực tiếp', adjust: 'Điều chỉnh tồn kho', disposal: 'Hủy' },
@@ -113,7 +106,6 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     batchDisposal: 'Hủy hàng loạt',
     batchDisposalBlind: 'Không thể hủy hàng loạt khi đang kiểm kê mù',
     stockWork: 'Thao tác tồn kho',
-    /** 처리 대기 판정이 없을 때 단추 대신 내는 안내(사용자 지시 2026-12-02). */
     notInDefectWarehouse: 'Tồn kho không ở kho hàng lỗi nên không thể đăng ký lại',
     noDisposition: 'Không có quyết định cần tái nhập · yêu cầu hủy',
     noReinstate: 'Không có quyết định cần tái nhập',
@@ -156,7 +148,6 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     location: (name: string): string => `Vị trí: ${name}`,
   },
   filters: {
-    /** 탭 줄 오른쪽 품질 상태 칩의 접근명(사용자 지시 2026-12-02). */
     qualityChipOn: (label: string): string => `Chỉ xem ${label}`,
     qualityChipOff: (label: string): string => `Bỏ lọc ${label}`,
     qualityChipCount: (label: string, count: number): string => `${label} ${String(count)}`,

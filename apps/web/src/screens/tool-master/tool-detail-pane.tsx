@@ -15,12 +15,10 @@ const t = messages.toolMaster;
 const EMPTY = messages.common.reference.empty;
 
 export interface ToolDetailPaneProps {
-  /** 상세 응답의 툴 — 목록 줄보다 새 값이다. */
   tool: Mold;
   plantName: string;
   typeLabel: string;
   statusLabel: string;
-  /** 이 툴로 발행된 라벨 회차 수. 모르면 `null`. */
   labelIssueCount: number | null;
   deactivate: ActionAvailability;
   dispose: ActionAvailability;
@@ -29,7 +27,6 @@ export interface ToolDetailPaneProps {
   onDispose: () => void;
 }
 
-/** 수치 칸 — 값이 아니라 «값이 없는 사유»면 흐린 글자로 둔다(목록 칸과 같은 모양). */
 const figureValue = (
   figure: ReturnType<typeof availableShots>,
   format: (value: number) => string,
@@ -40,7 +37,6 @@ const figureValue = (
     <span className="tool-master-figure-missing">{figureText(figure, format)}</span>
   );
 
-/** 예방보전 주기 — 간격과 단위를 한 값으로(「6개월」). 날짜 축을 쓰지 않으면 비어 있다. */
 const cycleText = (tool: Mold): string => {
   const interval = tool.pmCycleInterval;
   const unit = tool.pmCycleUnitCode;
@@ -50,13 +46,6 @@ const cycleText = (tool: Mold): string => {
   return `${String(interval)}${codeLabel(unit, PM_CYCLE_UNIT_OPTIONS)}`;
 };
 
-/**
- * 툴 상세(입고 관리 짜임의 오른쪽 구획 · 사용자 지시 2026-12-11). 위 [사용 중지] [폐기 처리] [수정], 아래 격자 표.
- *
- * ⛔ **누계 타발수 · 마지막 예방보전일은 여기서도 읽기만 한다** — 더하는 것은 툴 사용실적 입력이고 되돌리는 것은 툴 예방보전
- * 실적 등록이다(스펙 §6 · 공유계약 B-13).
- * ⭐ 사용 중지 · 폐기는 감추지 않고 잠근다(공유계약 G-2) — 잠긴 까닭은 마우스를 올리면 뜬다.
- */
 export const ToolDetailPane = ({
   tool,
   plantName,
@@ -89,7 +78,6 @@ export const ToolDetailPane = ({
       label: t.fields.activeCavityCount,
       value: countText(tool.activeCavityCount),
     },
-    /* 줄여 쓸 때만 까닭 칸을 둔다 — 전부 쓰면 적을 것이 없다. */
     ...(reduced && tool.activeCavityReason !== null && tool.activeCavityReason !== ''
       ? [
           {
@@ -149,7 +137,6 @@ export const ToolDetailPane = ({
   return (
     <div className="tool-master-detail">
       <div className="tool-master-detail-actions">
-        {/* 잠긴 단추는 마우스 이벤트를 받지 않아 까닭(title)을 감싼 칸에 단다(#360). */}
         <span title={deactivate.enabled ? undefined : (deactivate.reason ?? undefined)}>
           <Button
             variant="outlined"
@@ -186,7 +173,6 @@ export const ToolDetailPane = ({
   );
 };
 
-/** 아무것도 고르지 않았을 때 — 다른 목록 · 상세 화면과 같은 안내. */
 export const ToolDetailEmpty = () => (
   <EmptyState
     size="sm"

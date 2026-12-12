@@ -16,10 +16,8 @@ import { hasErrorCode, parseQty, warehouseText } from './types';
 const t = messages.productionWarehouseReplenishment;
 const ti = t.itemDialog;
 
-/** 관리 품목은 자재 유형만(원자재 · 부자재, plan 확인할 것 3). */
 export const MATERIAL_ITEM_TYPES = ['RAW_MATERIAL', 'SUBSIDIARY_MATERIAL'] as const;
 
-/** 보충 시점 · 유지량 검사 — 0 < 보충 시점 < 유지량(US4-2). 빈 칸은 「빈 칸을 채우세요」로 따로 막는다. */
 export const pointRangeOk = (point: string, target: string): boolean => {
   const p = parseQty(point);
   const q = parseQty(target);
@@ -38,16 +36,13 @@ const saveErrorText = (error: ApiError): string | null => {
 };
 
 export interface ItemDialogProps {
-  /** 고칠 행. 없으면 추가 창. */
   item: ReplenishmentItem | null;
   settings: ReplenishmentSettings;
   warehouses: readonly WarehouseOption[];
-  /** 추가 창의 처음 생산 창고 — 자동 보충 설정 탭에서 고른 창고. 없으면 첫 생산 창고. */
   defaultWarehouseId?: number;
   onClose: () => void;
 }
 
-/** 관리 품목 추가 · 고치기 창(screens/W-02-12.md 보기 4). 고치기는 생산 창고 · 품목을 바꾸지 않는다. */
 export const ItemDialog = ({
   item,
   settings,
@@ -74,10 +69,8 @@ export const ItemDialog = ({
   const [target, setTarget] = useState(item === null ? '' : String(item.targetQty));
   const [source, setSource] = useState(item === null ? '' : String(item.sourceWarehouseId));
   const [confirmDelete, setConfirmDelete] = useState(false);
-  /** 추가 창에서 고른 품목의 기준단위 번호 — 수량 칸 뒤 단위(EA 등)를 푸는 데 쓴다. */
   const [pickedUomId, setPickedUomId] = useState<number | null>(null);
   const uoms = useUomOptions();
-  /* 수량 칸 뒤 단위 — 고치기는 행의 단위, 추가는 고른 품목의 기준단위. 품목을 고르기 전이나 못 풀면 붙이지 않는다. */
   const uomCode =
     item !== null
       ? item.uomCode
@@ -187,15 +180,10 @@ export const ItemDialog = ({
           </>
         }
       >
-        {/*
-         * 칸은 모두 창 폭에 맞춘다 — 생산 창고 칸이 창 밖으로 넘치고 칸마다 폭이 달랐다. 수량 두 칸은 한 줄에 나란히
-         * (사용자 지시 2026-12-08 · #472).
-         */}
         <div className="replenishment-form replenishment-item-form">
           {errorBanner}
           {item === null ? (
             <>
-              {/* 필수 칸 — 이름 옆 빨간 * 와 빈 칸 빨간 바탕(#360 점검). */}
               <div className="field-cell">
                 <label className="field-label" htmlFor={warehouseId}>
                   {ti.productionWarehouse}
@@ -252,7 +240,6 @@ export const ItemDialog = ({
             </dl>
           )}
           <div className="replenishment-item-form-pair">
-            {/* 보충 규칙은 칸 아래 대신 「보충 시점」 이름 옆 ⓘ 로(omf-all-around#360). */}
             <div className="field-cell">
               <InfoLabel htmlFor={pointId} label={ti.point} info={ti.help} required />
               <TextField
@@ -301,7 +288,6 @@ export const ItemDialog = ({
               }}
             />
           </div>
-          {/* 잠긴 까닭은 화면에 펼치지 않고 화면 읽기용으로만(omf-all-around#360). */}
           {blocked && (
             <p id={rangeId} className="visually-hidden">
               {rangeOk ? ti.required : t.errors.range}

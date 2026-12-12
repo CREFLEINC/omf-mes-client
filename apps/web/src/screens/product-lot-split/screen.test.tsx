@@ -9,11 +9,6 @@ import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/a
 import type { ProductLotSplit, SplitLookup, SplitResult } from './queries';
 import { ProductLotSplitScreen } from './screen';
 
-/*
- * P-04-08 생산 LOT 분리(피처 013 · 시안 P0408). 합성값만 쓴다.
- * 시험 이름 앞 ID 는 verification.md · quickstart.md 의 것이다.
- */
-
 const t = messages.productLotSplit;
 const WORKER = '900028';
 const LOT_NO = 'SYN-PL-261118-0412';
@@ -223,7 +218,6 @@ const render = (options: Options = {}) => {
   return { sent };
 };
 
-/** 셸 인쇄 — `failAt` 번째(1부터) 장에서 실패한다. */
 const shellPrints = (failAt: number | null = null) => {
   const saved: string[] = [];
   window.pop = {
@@ -261,7 +255,6 @@ describe('P-04-08 생산 LOT 분리', () => {
     await scan(user);
     await screen.findByText(LOT_NO);
     expect(sent.find((each) => each.path.endsWith(':lookup'))?.search.get('lotNo')).toBe(LOT_NO);
-    /* 위치가 하나면 이미 골라져 있다. */
     expect(screen.getByRole('radio', { name: /FG-A-01/u }).getAttribute('aria-checked')).toBe(
       'true',
     );
@@ -283,14 +276,12 @@ describe('P-04-08 생산 LOT 분리', () => {
     expect(post?.headers.get('Idempotency-Key')).toBeTruthy();
     expect(within(dialog).getByText(t.dialog.parentCaption(2))).toBeTruthy();
     expect(within(dialog).getByText(t.dialog.childCaption(1))).toBeTruthy();
-    /* 미리보기는 인쇄와 같은 50 × 30 표 그림 — 이름표 `QTY` 옆에 값. W/O 는 싣지 않는다(12-04 규격). */
     expect(within(dialog).getByText('70 EA')).toBeTruthy();
     expect(within(dialog).getByText('30 EA')).toBeTruthy();
     expect(within(dialog).queryByText(/WO-SYN-0012/u)).toBeNull();
 
     await user.click(within(dialog).getByRole('button', { name: t.dialog.print }));
     await screen.findByText(t.result.printedTitle);
-    /* 원래 → 새 차례로 두 장, 각 장마다 성공 보고. */
     expect(saved).toEqual([LOT_NO, `${LOT_NO}-S1`]);
     const reports = sent.filter((each) => each.path.endsWith(':report-print'));
     expect(reports.map((each) => each.path)).toEqual([
@@ -321,7 +312,6 @@ describe('P-04-08 생산 LOT 분리', () => {
     });
     expect((field as HTMLInputElement).value).toBe('');
 
-    /* 스캐너의 다음 스캔 — 칸을 누르지 않고 바로 친다. */
     await user.keyboard(`${LOT_NO}{Enter}`);
     await waitFor(() => {
       expect(
@@ -403,12 +393,10 @@ describe('P-04-08 생산 LOT 분리', () => {
 
     await scan(user);
     await screen.findByText(LOT_NO);
-    /* 고를 수 있는 위치만 센다(적치 대기 자리는 빼고 둘). */
     expect(screen.getByText(t.location.many(2, '160 EA'))).toBeTruthy();
     expect(screen.getByRole('radio', { name: /FG-A-01/u }).getAttribute('aria-checked')).toBe(
       'false',
     );
-    /* 적치 대기 자리는 시스템 코드 대신 「적치 대기」로 보인다. */
     expect(screen.queryByText('UWVT-SYS-STAGING')).toBeNull();
     expect(
       screen.getByRole('radio', {
@@ -416,13 +404,11 @@ describe('P-04-08 생산 LOT 분리', () => {
       }),
     ).toHaveProperty('disabled', true);
     expect(screen.getByText(t.location.blocked.PUTAWAY_PENDING ?? '')).toBeTruthy();
-    /* 위치를 고르기 전에는 수량 칸도 없다. */
     expect(screen.queryByRole('textbox', { name: t.qty.label })).toBeNull();
     expect(splitButton()).toHaveProperty('disabled', true);
 
     await user.click(screen.getByRole('radio', { name: /FG-A-02/u }));
     await keypad(user, '20');
-    /* 원래 라벨 수량은 LOT 하나의 값 — 160 − 20. */
     const preview = screen.getByRole('group', { name: t.preview.label });
     expect(within(preview).getByText('140 EA')).toBeTruthy();
     expect(splitButton()).toHaveProperty('disabled', false);
@@ -438,7 +424,6 @@ describe('P-04-08 생산 LOT 분리', () => {
     expect(screen.getByText(t.qty.badTitle)).toBeTruthy();
     expect(screen.getByText(t.qty.bad('100 EA'), { exact: false })).toBeTruthy();
     expect(splitButton()).toHaveProperty('disabled', true);
-    /* 정수 단위(EA)는 소수점 키가 꺼진다. */
     expect(screen.getByRole('button', { name: '.' })).toHaveProperty('disabled', true);
   });
 
@@ -462,7 +447,6 @@ describe('P-04-08 생산 LOT 분리', () => {
 
   describe('T026 막힌 이유 — 스캔 조회의 blocked', () => {
     const cases: [string, string | null, string][] = [
-      /* 피처 016 US1-3 · Q4 — 공정 반제품 LOT 은 「반제품 LOT 은 분리할 수 없습니다」. */
       ['SEMI_FINISHED_LOT', null, t.blocked.SEMI_FINISHED_LOT.title],
       ['NOT_PRODUCTION_LOT', null, t.blocked.NOT_PRODUCTION_LOT.title],
       ['SPLIT_SERIAL_LOT', null, t.blocked.SPLIT_SERIAL_LOT.title],

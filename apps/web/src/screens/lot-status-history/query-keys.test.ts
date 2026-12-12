@@ -17,7 +17,6 @@ describe('lotStatusKeys.list', () => {
     ['location', '303'],
     ['q', 'SAMPLE-LOT'],
     ['status', 'SAMPLE_STATUS'],
-    /* 최종 변경일 기간(탭 통합 · 2026-12-08). */
     ['changedFrom', '2026-12-01'],
     ['changedTo', '2026-12-08'],
   ] as const)('%s 조건이 다르면 요약과 목록 캐시를 각각 분리한다', (key, value) => {

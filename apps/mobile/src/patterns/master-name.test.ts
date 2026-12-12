@@ -4,12 +4,6 @@ import { setLocale } from '@omf-mes/i18n';
 
 import { masterName } from './master-name';
 
-/**
- * 마스터 명칭이 고른 언어를 따라가는가.
- *
- * 화면 문구만 옮기면 품목·사유·작업자 이름이 한국어로 남는다. 실기기 순회에서 출고 유형과
- * 승인 상태가 그렇게 남아 있었다.
- */
 describe('마스터 명칭', () => {
   afterEach(() => {
     setLocale('ko');
@@ -31,7 +25,6 @@ describe('마스터 명칭', () => {
     );
   });
 
-  /* 마스터가 아직 옮겨지지 않은 동안 빈칸을 내면 무엇을 가리키는지조차 사라진다. */
   it('고른 언어의 이름이 비면 원본을 낸다', () => {
     setLocale('vi');
 

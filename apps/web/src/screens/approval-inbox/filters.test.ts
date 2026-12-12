@@ -43,7 +43,6 @@ describe('readFilters', () => {
   });
 
   it('실존하지 않는 날짜는 조건이 아니다', () => {
-    /* 자릿수만 보면 통과하는 값들이다 — 그대로 실으면 서버가 400을 돌려준다. */
     expect(readFilters(params('from=2026-02-31')).from).toBe('');
     expect(readFilters(params('from=2026-13-01')).from).toBe('');
     expect(readFilters(params('to=2026-04-31')).to).toBe('');

@@ -24,7 +24,6 @@ afterEach(() => {
   }
 });
 
-/* 복사 성공은 앱 알림(토스트)로 뜬다 — 알림 자리를 함께 둔다. */
 const render = (ui: ReactElement) => baseRender(<ToastProvider>{ui}</ToastProvider>);
 
 const renderDialog = () =>
@@ -79,7 +78,6 @@ describe('단말 등록 코드 전달', () => {
     expect(screen.queryByText(t.token.copyUnavailable)).toBeNull();
   });
 
-  /* 평문 HTTP 주소 — 브라우저가 클립보드를 아예 내주지 않는다. 권한 문제가 아니므로 QR 로 안내한다. */
   it('보안 연결이 아닌 주소에서는 권한 안내 대신 QR 로 전달하라고 알린다', async () => {
     Object.defineProperty(window, 'isSecureContext', { configurable: true, value: false });
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
@@ -89,7 +87,6 @@ describe('단말 등록 코드 전달', () => {
     expect(await screen.findByText(t.token.copyUnavailable)).toBeInTheDocument();
     expect(screen.queryByText(t.token.copyFailed)).toBeNull();
     expect(screen.queryByText(t.token.copied)).toBeNull();
-    /* 우회 복사로 원문을 그리지 않는다. */
     expect(container.textContent).not.toContain('header.payload.signature');
     expect(document.body.querySelector('textarea')).toBeNull();
   });

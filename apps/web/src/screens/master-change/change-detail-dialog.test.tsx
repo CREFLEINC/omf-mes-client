@@ -15,7 +15,6 @@ const renderDialog = (row: AuditEventView | null = auditEvent()) => {
 };
 
 describe('ChangeDetailDialog — 창 수명', () => {
-  /* 디자인 시스템 Dialog는 닫혀도 내용이 DOM에 남는다. 열 때만 마운트해야 내용도 함께 사라진다. */
   it('가리키는 건이 없으면 아무것도 마운트하지 않는다', () => {
     renderDialog(null);
 
@@ -59,7 +58,6 @@ describe('ChangeDetailDialog — 부가 항목', () => {
     expect(within(dialog).getAllByText('—').length).toBeGreaterThanOrEqual(4);
   });
 
-  /* 이 화면은 조회만 한다. 사유의 입력처가 정해지지 않아 입력 자리를 두지 않는다. */
   it('창 안에 입력 수단이 하나도 없다', () => {
     renderDialog();
 
@@ -125,7 +123,6 @@ describe('ChangeDetailDialog — 전후 비교', () => {
     expect(within(row).getByText('—')).toBeInTheDocument();
   });
 
-  /* 자유 형식이라 객체가 실제로 온다. String()으로 그리면 `[object Object]`가 화면에 나온다. */
   it('객체 값이 원문 JSON으로 나오고 [object Object]가 어디에도 없다', () => {
     renderDialog(
       auditEvent({
@@ -156,7 +153,6 @@ describe('ChangeDetailDialog — 전후 비교', () => {
     ).toBeInTheDocument();
   });
 
-  /* 셋을 갈라 다른 문구를 내면 화면이 서버 사정을 해석하는 것이 된다. */
   it('전후 값이 둘 다 없으면 비교 행 대신 받지 못했다는 안내를 낸다', () => {
     renderDialog(auditEvent({ beforeValue: null, afterValue: null }));
 

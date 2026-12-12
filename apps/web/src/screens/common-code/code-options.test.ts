@@ -21,7 +21,6 @@ const source = (
 });
 
 describe('ensureOption', () => {
-  /* 빼 버리면 선택칸이 비어 보여 사용자가 값이 사라진 줄 안다. */
   it('고른 값이 목록에 없으면 값 그대로 덧붙인다', () => {
     expect(ensureOption([{ value: '1001', label: '제조사업부' }], '2002')).toEqual([
       { value: '1001', label: '제조사업부' },
@@ -49,7 +48,6 @@ describe('selectableOptions', () => {
     expect(selectableOptions(source(entries), '').map((option) => option.value)).toEqual(['1001']);
   });
 
-  /* 지금 고른 값이 미사용이어도 남긴다 — 빼면 선택칸이 비어 보인다. */
   it('지금 고른 미사용 값은 남기고 표식을 붙인다', () => {
     const entries = [entry('1001', '합성 부서 A'), entry('1002', '합성 부서 B', false)];
     const options = selectableOptions(source(entries), '1002');
@@ -75,7 +73,6 @@ describe('lookupLabel', () => {
     expect(lookupLabel(source([entry('1001', '제조사업부')]), 1001)).toBe('제조사업부');
   });
 
-  /* 번호를 화면에 내지 않는다 — 사용자가 쓸 수 없는 값이다. */
   it('목록에 없으면 「알 수 없음」이고 번호를 내지 않는다', () => {
     expect(lookupLabel(source([entry('1001', '제조사업부')]), 9999)).toBe('알 수 없음');
   });

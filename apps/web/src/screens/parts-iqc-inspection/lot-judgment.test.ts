@@ -9,10 +9,6 @@ import { describe, expect, it } from 'vitest';
 import { eventEssentialOf } from './inbound-history';
 import { isOverride, lotJudgmentsOf, overriddenLotsOf, splitRuleErrors } from './lot-judgment';
 
-/**
- * 005 판정 규칙 변경(T135 · 2026-11-12 · FR-021 · FR-023 · FR-023a) — 화면이 미리 계산하는 몫. 지어낸 값만 쓴다.
- */
-
 const lot = (lotId: number) => ({
   lotId,
   lotNo: `TST-ITEM|1000|991111|TS01|${String(lotId).padStart(4, '0')}`,
@@ -202,7 +198,6 @@ describe('판정 규칙의 서버 400 코드', () => {
 
 describe('W-01-01 작업 이력 「상세 내용」 — 작업 유형마다 꼭 필요한 한 가지(사용자 결정 2026-11-30)', () => {
   const h = messages.iqcInboundLot.history;
-  /* 요약 칸은 계약이 모양을 적지 않은 JSON 이라(생성 타입은 빈 객체) 서버 모양 그대로 싣고 줄 하나로 맞춘다. */
   const event = (over: Record<string, unknown>): InspectionRequestEventForward =>
     ({
       occurredAt: '2099-11-11T01:00:00Z',
@@ -301,7 +296,6 @@ describe('W-01-01 작업 이력 「상세 내용」 — 작업 유형마다 꼭 
       kind: 'reason',
       text: '합성 취소 사유',
     });
-    /* 사유 없이 취소했으면 빈 칸 대신 「—」. */
     expect(eventEssentialOf(event({ eventCode: 'CONFIRM_CANCELLED' }), context())).toEqual({
       kind: 'text',
       text: '—',
@@ -356,7 +350,6 @@ describe('W-01-01 작업 이력 「상세 내용」 — 작업 유형마다 꼭 
 
     expect(textOf(out)).toBe(h.splitOut(['0003'], 1, 'IL-20991231-0004'));
     expect(textOf(into)).toBe(h.splitIn('IL-20991231-0003', 1));
-    /* 상대 입하 LOT 을 못 읽으면 개수로 보인다. */
     expect(textOf(out, context())).toBe(h.splitOut(null, 1, null));
   });
 });

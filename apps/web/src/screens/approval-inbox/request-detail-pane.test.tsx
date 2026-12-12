@@ -63,11 +63,6 @@ describe('RequestDetailPane', () => {
     ]);
   });
 
-  /*
-   * 아래 둘은 **산출물을 잰다.** 자료가 빈 줄과 들여쓰기를 지켰다는 것과 사용자가 그것을
-   * 본다는 것은 다른 말이다 — 빈 상자는 높이가 0이라 문단 구분을 내지 못하고, 상자 첫머리의
-   * 보통 공백은 HTML이 축약한다. 자식 개수만 세면 둘 다 놓친다.
-   */
   it('가운데 빈 줄이 높이를 갖는 칸으로 선다 — 빈 상자는 문단 구분을 내지 못한다', () => {
     renderPane({ reason: '머리\n\n꼬리' });
 
@@ -85,7 +80,6 @@ describe('RequestDetailPane', () => {
     const indented = reason.children[1]?.textContent ?? '';
 
     expect(indented).toBe('\u00a0\u00a0- 항목');
-    /* 보통 공백으로 남았다면 화면에서 들여쓰기가 사라진다. */
     expect(indented.startsWith('  ')).toBe(false);
   });
 
@@ -118,7 +112,6 @@ describe('RequestDetailPane', () => {
   it('내부 번호를 어느 칸에도 내지 않는다', () => {
     const pane = renderPane();
 
-    /* 짝 방향 — 사람이 읽는 값은 실제로 그려진다. */
     expect(within(pane).getByText('SYNTH-REQ-001')).toBeVisible();
     expect(within(pane).getByText('합성 상신자1')).toBeVisible();
 

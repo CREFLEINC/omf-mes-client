@@ -1,14 +1,9 @@
-/* 처리 열 — 단추 둘(결재/보기 · 다시 상신)을 가운데로 나란히. */
 .stock-direct-registration-row-actions {
   display: inline-flex;
   gap: var(--space-1);
   justify-content: center;
 }
 
-/*
- * 처리 이력 — 종류 · 수량 · 단위 · 상태 · 처리 열만 본문칸도 가운데(사용자 지시 2026-12-02). 구매 / 자재 화면의 「본문칸 왼쪽」
- * 공용 규칙(app.css)보다 무거워야 이긴다 — 계측기 마스터 예외와 같은 짜임.
- */
 [data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
   main
   .stock-direct-registration-list.stock-direct-registration-list.stock-direct-registration-list.stock-direct-registration-list
@@ -19,10 +14,6 @@
   text-align: center !important;
 }
 
-/*
- * 조회 칸 폭(사용자 지시 2026-12-02) — 다섯 칸과 [조회] | [직접 등록]이 넓은 창(1600)에서 한 줄에 들게. 품목 칸은 조회 줄의
- * 「품목 넓게」 공용 규칙(app.css `--reference-select-width`)보다 무거워야 이긴다. 고른 이름이 길면 칸이 글자를 줄인다.
- */
 .stock-direct-registration-filter.stock-direct-registration-filter
   .field-cell.sdr-filter-type.sdr-filter-type {
   flex: 0 0 auto;
@@ -52,12 +43,10 @@
   min-width: 0;
 }
 
-/* 등록 정보 보기 창의 제목 아이콘 — 공용 `dialog-icon-*` 짜임(app.css)에 「정보」 글자만 더한다. */
 .dialog-icon-info {
   --dialog-title-icon: 'info';
 }
 
-/* 결재 창 — 결재 의견 아래 한 줄: 왼쪽 안내, 오른쪽 [반려] · [승인]. */
 .stock-direct-registration-approve {
   display: flex;
   align-items: center;
@@ -70,12 +59,10 @@
   margin: 0 auto 0 0;
 }
 
-/* 연결 창 — 안내 줄과 선택칸 이름 사이를 띄운다(omf-all-around#383). */
 .stock-direct-registration-link-note {
   margin-bottom: var(--space-3);
 }
 
-/* 꺼진 연결 단추를 감싼 상자 — 마우스를 올리면 사유를 띄운다(omf-all-around#383). 단추 줄 배치를 바꾸지 않는다. */
 .stock-direct-registration-link-off {
   display: inline-flex;
 }

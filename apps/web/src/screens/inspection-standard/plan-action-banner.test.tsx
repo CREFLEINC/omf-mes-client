@@ -11,7 +11,6 @@ describe('PlanActionBanner', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  /* 서버가 코드만 주고 문구를 비워 보내는 일이 실제로 있다 — 그때도 안내가 남아야 한다. */
   it('확정 버전 필요 코드는 서버 문구가 비어도 화면 안내를 낸다', () => {
     render(
       <PlanActionBanner
@@ -42,7 +41,6 @@ describe('PlanActionBanner', () => {
     ).toBeInTheDocument();
   });
 
-  /* 서버도 같은 뜻의 문구를 주어 두 줄이 겹쳐 보였다. */
   it('아는 코드는 서버 문구를 덧붙이지 않는다', () => {
     render(
       <PlanActionBanner
@@ -104,7 +102,6 @@ describe('PlanActionBanner', () => {
     expect(onReload).toHaveBeenCalled();
   });
 
-  /* 재조회로 풀리지 않는 오류에 「최신 불러오기」를 내면 헛수고를 시킨다. */
   it('상태 잠김에는 「최신 불러오기」를 내지 않는다', () => {
     render(
       <PlanActionBanner

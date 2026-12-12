@@ -1,13 +1,8 @@
-/*
- * P-02-04 생산 작업 — POP 본문 통일 화면 전용 모양(omf-all-around#295). 공통 모양은 `app/pop-uniform.css`.
- * 선택자는 화면 접두 `pr-` 로만 쓴다.
- */
 .pr-uniform {
   height: 100%;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  /* 관리웹 본문 여백(main · 블록 사이 띄움)을 걷는다 — 본문 틀은 `pu-screen` 이 정한다. */
   padding: 0;
 }
 
@@ -15,10 +10,6 @@
   margin: 0;
 }
 
-/*
- * 머리줄(`PopHeader`)은 프린터 칩·미전송 칩을 맨 위 줄로 보내는 일만 한다 — 본문에 줄을 세우지 않는다(시안).
- * 화면 이름은 읽는 이름으로만 남는다.
- */
 .pr-uniform > .pop-header {
   position: absolute;
   width: 1px;
@@ -33,7 +24,6 @@
   gap: 8px;
 }
 
-/* 구획 본문: 위는 내용 높이, 목록 칸(`pu-fit`)이 남는 높이를 갖는다 — 구획 안 스크롤 없음(규칙 1). */
 .pr-uniform .pr-col-body {
   display: flex;
   flex-direction: column;
@@ -68,13 +58,11 @@
   margin-left: auto;
 }
 
-/* 좁은 화면(1024)에서는 가운데 구획이 좁아 단계 줄이 잘린다 — 잘리지 않게 다음 줄로 내린다. */
 .pr-uniform .pu-flow {
   flex-wrap: wrap;
   row-gap: 4px;
 }
 
-/* 왼쪽 「현재 LOT」 — 제목 아래 품목 코드 · 작업지시 · 공정 이름표(2026-12-09). */
 .pr-uniform .pr-wo-kv {
   gap: 4px 14px;
 }
@@ -163,7 +151,6 @@
   font-weight: 700;
 }
 
-/* 가운데 단계 구획의 「불량 입력」 제목은 구획 제목(「실적 입력」)과 같은 크기다(omf-all-around#481 사용자 지시). */
 .pr-uniform .pr-step .pr-defects > .pr-sub h3 {
   font-size: 17px;
 }
@@ -174,10 +161,6 @@
   margin-left: auto;
 }
 
-/*
- * 가운데 실적 입력 — 다른 POP 입력 화면(자재 불량 등록 등)처럼 이름은 위, 수량 칸은 아래인 칸으로 짠다(2026-12-09).
- * 양품은 칸 하나, 불량은 유형마다 칸 하나를 폭에 맞춰 여러 열 격자로. 이름은 자르지 않고 줄을 바꾼다.
- */
 .pr-uniform .pr-good {
   width: min(100%, 360px);
 }
@@ -234,7 +217,6 @@
   margin-left: auto;
 }
 
-/* [불량 추가]는 고르기 칸이 아니라 단추로 보인다 — 누르면 유형 선택 창. */
 .pr-uniform .pr-dadd .pop-select__trigger {
   width: auto;
   min-height: 44px;
@@ -263,7 +245,6 @@
   list-style: none;
 }
 
-/* 칸: 이름(위) · 수량 칸과 단위(아래). 이름이 두 줄이 되어도 같은 줄 칸들의 수량 칸 높이가 맞게 아래로 붙인다. */
 .pr-uniform .pr-dcell {
   display: flex;
   flex-direction: column;
@@ -309,7 +290,6 @@
   padding: 0 12px;
 }
 
-/* 더한 유형의 ✕ — 이름 줄 끝의 작은 아이콘(수량 칸 · 칸 테두리와 겹치지 않게). */
 .pr-uniform .pr-dlabel > .pu-btn.x {
   flex: none;
   margin-left: auto;
@@ -327,7 +307,6 @@
   height: 16px;
 }
 
-/* 수량 정정 창(본문 밖 창이라 `.pr-uniform` 아래가 아니다): 유형 고르기 | 수량 | 빼기 줄 그대로. */
 .pr-corr-defects .pr-drow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 150px 48px;
@@ -381,7 +360,6 @@
   }
 }
 
-/* [불량 등록] 확인 창의 줄 */
 .pr-confirm-list {
   margin: 0;
   padding-left: 18px;
@@ -395,7 +373,6 @@
   gap: 12px;
 }
 
-/* 작업지시 마감 창(창은 본문 밖에 그려진다) — 열린 작업 세션 표(끝낼 곳은 줄바꿈), 폐번될·마감되지 않은 LOT 번호 상자 */
 .pr-close-sessions .pu-table td.pr-close-where {
   white-space: normal;
   max-width: none;
@@ -419,7 +396,6 @@
   font-size: 14px;
 }
 
-/* 좁은 가운데 구획(1024 화면): 안내 줄의 단추는 글 아래로 내린다 — 글이 한 글자 폭으로 눌리지 않게. */
 .pr-uniform .pr-step .pr-col-body {
   container-type: inline-size;
 }
@@ -438,28 +414,21 @@
   }
 }
 
-/* 마감된 LOT 0건 안내는 남는 높이 안에서만 — 아래 [부품 교체]를 덮지 않는다. */
 .pr-uniform .pr-rounds > .pu-empty {
   min-height: 0;
   padding: 8px;
 }
 
-/* 작업지시 마감 창: 묶음은 칸이 없는 듯 그대로 — 비고 글자판은 창 밖 화면 아래 판에 뜬다(`PuDialog` `keyboard`). */
 .wc-wrap,
 .wc-wrap > .wc-main {
   display: contents;
 }
 
-/* 수량 정정 창(본문 밖 창이라 `.pr-uniform` 아래가 아니다): 실적 표는 창 높이 안에서 넘긴다. 순번 단추는 칸 글자처럼 보인다. */
 .pr-corr-results {
   max-height: 360px;
   overflow-y: auto;
 }
 
-/*
- * 정정 창 본문은 창 높이에 맞춰 줄을 줄이는 grid 다. 불량 줄 묶음이 `.pu-stack` 의 `min-height: 0` 을 받으면 줄이
- * 늘 때 눌려 아래 정정 사유·내용 칸과 겹친다 — 줄 수만큼 높이를 갖게 해 본문이 스크롤하게 한다.
- */
 .pu-stack.pr-corr-defects {
   min-height: auto;
 }
@@ -474,10 +443,6 @@
   font-weight: 700;
 }
 
-/*
- * 낮은 화면(1024×768): 가운데 구획 높이가 모자라다. ① 실적 입력에서는 단계 줄을 걷고(구획 제목이 이미 「실적
- * 입력」이다) 칸 사이를 줄인다.
- */
 @media (max-height: 800px) {
   .pr-uniform .pr-step .pr-col-body {
     gap: 8px;
@@ -491,7 +456,6 @@
     gap: 10px 14px;
   }
 
-  /* 양품 칸은 이름을 왼쪽에 두어 한 줄로 — 불량 칸에 높이를 남긴다. */
   .pr-uniform .pr-good {
     width: 100%;
     grid-template-columns: max-content minmax(0, 1fr);
@@ -505,7 +469,6 @@
   }
 }
 
-/* 왼쪽 구획 제목(품목 이름) — 길면 글자를 줄여 한 줄에 다 보인다(`FitLine`, 사용자 지시 2026-12-09). */
 .pr-uniform .pr-lot > .pu-card-head h2 {
   flex: 1 1 auto;
   min-width: 0;
@@ -517,11 +480,6 @@
   min-width: 0;
 }
 
-/*
- * 1024: 「계획량 달성」 칩이 제목 옆에 붙으면 품목 이름 자리가 158 로 줄어, 글자를 가장 작게(10px) 줄여도 끝이
- * 잘렸다(작업자 관점 점검 2026-12-09). 칩을 제목 아래 줄로 내려 이름이 접기 단추 앞까지 다 쓴다.
- * 접기 단추(36)가 두 줄에 걸쳐 서므로 머리 줄 높이는 2px 만 는다 — 아래 LOT 표의 쪽당 줄 수가 그대로다.
- */
 @media (max-width: 1100px) {
   .pr-uniform .pr-lot > .pu-card-head:has(> .meta) {
     display: grid;
@@ -544,7 +502,6 @@
   }
 }
 
-/* 좁은 가운데 구획(1024): 불량 제목 줄을 한 줄로 — [불량 추가]는 ＋ 아이콘만, 합계 글자는 조금 작게. */
 .pr-uniform .pr-defects {
   container-type: inline-size;
 }
@@ -566,10 +523,6 @@
   }
 }
 
-/*
- * 왼쪽 「LOT별 현황」(2026-12-09) — LOT 표(쪽 넘김)와 그 아래 합계 표. 두 표는 같은 열 폭(`RoundCols`)이라 칸이
- * 위아래로 맞는다. 지금 LOT 줄은 옅은 파랑 바탕.
- */
 .pr-uniform .pr-rounds-progress {
   margin-left: auto;
   font-size: 14px;
@@ -640,7 +593,6 @@
   font-weight: 500;
 }
 
-/* LOT 표 정렬 — 머리칸 가운데, 수량은 오른쪽, No. · 상태는 가운데(표 정렬 규칙). 공용 표 규칙보다 앞서게 겨눈다. */
 .pr-uniform .pr-round-table thead th {
   text-align: center;
 }
@@ -657,10 +609,6 @@
   text-align: left;
 }
 
-/*
- * 낮은 화면(1024×768): 왼쪽 구획이 짧아 LOT 줄이 들어갈 자리가 없다. 작업지시 전체 진행(LOT 표 합계와 겹치는 정보)을
- * 걷고 표 줄 높이를 줄인다.
- */
 @media (max-height: 800px) {
   .pr-uniform .pr-lot .pr-progress,
   .pr-uniform .pr-lot .pr-col-body > .pu-sep {

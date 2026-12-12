@@ -15,7 +15,6 @@ const row = (overrides: Partial<CodeValue> & Pick<CodeValue, 'codeValueId'>): Co
 });
 
 describe('sortForDisplay', () => {
-  /* 계약이 목록의 정렬을 명시하지 않았다 — 받은 순서를 그대로 쓰면 순서가 서버 재량이 된다. */
   it('정렬 순서 오름차순으로 다시 세운다', () => {
     const sorted = sortForDisplay([
       row({ codeValueId: 1, displayOrder: 30 }),
@@ -45,7 +44,6 @@ describe('sortForDisplay', () => {
     expect(sorted.map((item) => item.displayOrder)).toEqual([-5, 0, 3]);
   });
 
-  /* 받은 배열을 고치면 캐시에 든 값이 함께 바뀐다 — 다른 소비처가 순서가 달라진 배열을 본다. */
   it('받은 배열을 고치지 않는다', () => {
     const items = [
       row({ codeValueId: 1, displayOrder: 30 }),
@@ -63,10 +61,6 @@ describe('sortForDisplay', () => {
 });
 
 describe('hasDuplicateDisplayOrder', () => {
-  /*
-   * 유일 제약이 없어 서버가 허용하는 값이다 — **저장을 막지 않는다.**
-   * 다만 목록의 순서가 코드 순으로 갈린다는 사실을 감추지 않는다.
-   */
   it('정렬 순서가 겹치는 행이 있으면 참이다', () => {
     expect(
       hasDuplicateDisplayOrder([

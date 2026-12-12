@@ -11,19 +11,11 @@ import './screen.css';
 
 const t = messages.outboxRejections;
 
-/**
- * 되돌아온 기록 목록.
- *
- * 다시 보내는 단추를 두지 않는다. 거부는 다시 보내서 풀리는 것이 아니라, 무엇을 할지 사람이
- * 정하고 다시 적어야 하는 결과다.
- */
 export const OutboxRejectionsScreen = () => {
   useScreenTitle(t.title);
 
   const { rejected, dismissRejected } = useOutbox();
-  /* 펼친 기록. 한 번에 하나만 연다 - 세로 화면이라 여럿이 펼쳐지면 목록을 잃는다. */
   const [openId, setOpenId] = useState<string | null>(null);
-  // 방금 되돌아온 것이 위로 온다 - 아직 손쓸 수 있는 것이 그쪽이다.
   const records = [...rejected].reverse();
 
   if (records.length === 0) {
@@ -49,10 +41,6 @@ export const OutboxRejectionsScreen = () => {
                 {record.entry.summary === undefined ? null : (
                   <p className="outbox-rejections__summary">{record.entry.summary}</p>
                 )}
-                {/*
-                 * 적치 기록(피처 009)은 스캔 때와 같은 판정 문구를 보인다(시안 M-01-05 ⑧). 모르는 코드면 지금처럼
-                 * 일반 사유.
-                 */}
                 {(() => {
                   const notice = putawayNoticeOf(record);
 

@@ -18,11 +18,9 @@ describe('작업 헤더', () => {
 
     expect(header).toHaveTextContent('ABC-123');
     expect(header).toHaveTextContent('PO-2026-000123');
-    /* 이름은 화면에 그리지 않지만 낭독기는 읽는다. */
     expect(screen.getByText('품목명')).toBeInTheDocument();
   });
 
-  /* 360dp 한 줄에 그 이상은 읽히지 않는다. 넘친 값은 「자세히」로 보낸다. */
   it('늘 보이는 값은 넷까지만 그린다', () => {
     render(
       <TaskHeader
@@ -56,7 +54,6 @@ describe('작업 헤더', () => {
     expect(screen.getByText('누적 입하 200')).not.toBeVisible();
   });
 
-  /* 라벨의 긴 코드는 한 자씩 대조한다 - 이름표 줄에 섞이지 않고 따로 선다. */
   it('코드 값은 낭독기 이름과 함께 따로 한 줄로 선다', () => {
     render(
       <TaskHeader

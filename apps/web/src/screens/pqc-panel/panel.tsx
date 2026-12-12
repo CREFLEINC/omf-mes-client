@@ -69,10 +69,6 @@ const t = messages.pqcInspection;
 const REQUEST_COMPLETED = 'COMPLETED';
 const EMPTY_FIELD_ERRORS: Record<string, string> = {};
 
-/**
- * 결과를 내보내는 자리. 관리웹은 바로 저장(`useDirectSubmitter`)이다 — 패널은 내보내는 방법을 모른다
- * (POP PQC 제품 검사의 오프라인 큐는 #293 에서 화면과 함께 없앴다).
- */
 export type PqcSubmitter = Pick<
   Outbox,
   | 'enqueue'
@@ -90,35 +86,13 @@ type PadField =
 export interface PqcPanelProps {
   inspectionRequestId: number;
   submitter: PqcSubmitter;
-  /**
-   * 결과에 귀속할 사번. ⭐ POP 은 필수라 `null` 이면 저장을 막는다. 관리웹은 계정 세션이 주체라
-   * `requiresWorker=false` 로 두고 빈 값을 넘긴다.
-   */
   workerNo: string | null;
   requiresWorker: boolean;
-  /** 화면 키패드를 둘 것인가. POP 키오스크는 운영체제 키보드가 없어 필수다. */
   withKeypad: boolean;
-  /**
-   * 배치. `split` 은 POP 생산 실적 분할 화면(#107 UI/UX — 수량 넷 한 줄 · 잠긴 이유를 맨 위에), `web` 은 관리웹
-   * W-03-11 이다(웹 UI/UX 는 하지 않기로 했다 · 사용자 결정 2026-10-19). 판정·저장 규칙은 같다.
-   */
   variant: 'split' | 'web';
-  /**
-   * 저장하지 않은 입력이 있는가를 알린다(관리웹 · omf-all-around#135) — 목록으로 떠날 때 한 번 묻는 데 쓴다.
-   * 입력을 고치면 참, 서버가 저장·확정을 받았으면 거짓이다.
-   */
   onDirtyChange?: (dirty: boolean) => void;
 }
 
-/**
- * PQC 제품 검사 1단 패널 — POP 생산 실적 분할 화면(P-02-04)과 관리웹 W-03-11 이 함께 쓴다
- * (omf-all-around#107).
- *
- * ⭐ 판정·저장 규칙은 POP 단독 화면 `pqc-inspection/screen.tsx`(P-02-13)와 **같다** — 그 화면은
- * 건드리지 않기로 해(사용자 결정 2026-10-16) 상태 규칙을 이쪽에 옮겨 적었다. 한쪽을 고치면 다른
- * 쪽도 함께 고친다. 다른 점은 배치뿐이다: 항목 → 결과 → 단추를 한 줄로 쌓고, 키패드는 칸을
- * 눌렀을 때만 그 아래에 선다.
- */
 export const PqcPanel = ({
   inspectionRequestId,
   submitter,
@@ -130,13 +104,8 @@ export const PqcPanel = ({
 }: PqcPanelProps) => {
   const detail = useInspectionRequestDetail(inspectionRequestId);
   const itemSpecs = useInspectionItemSpecs(detail.data?.inspectionPlanVersionId ?? null);
-  /*
-   * 마지막 회차를 칸에 되살린다 — 작성중이면 이어 쓰고(다음 저장도 `POST` 이고 서버가 그 회차를 덮는다 · 장부 P-49),
-   * 의뢰가 끝났으면 확정 결과를 읽기 전용으로 보인다. 의뢰가 열려 있는데 마지막 회차가 확정이면(재검사 대기) 되살리지 않는다.
-   */
   const latestRoundQuery = useLatestRound(inspectionRequestId);
   const latestRound = latestRoundQuery.data ?? null;
-  /* 관리웹 검사 결과 표 — 마지막 회차와 같은 조회(같은 캐시)다. */
   const allRounds = useRounds(inspectionRequestId);
   const savedRound =
     latestRound !== null &&
@@ -147,7 +116,6 @@ export const PqcPanel = ({
   const savedMeasurements = useRoundMeasurements(savedRound?.inspectionResultId ?? null);
   const rows = toMeasurementRows(itemSpecs.data ?? [], savedMeasurements.data ?? []);
   const blankRows = toMeasurementRows(itemSpecs.data ?? [], []);
-  /* 업무 순서는 «실적 입력 → PQC» 다(사용자 결정 2026-10-19). 실적 수는 W/O 진척(양품·불량·보류·폐기·재작업 합)으로 본다. */
   const workOrder = useWorkOrder(detail.data?.workOrderId ?? null);
   const overallOptions = toCodeOptions(useCodeValues(CODE_GROUPS.overallJudgment).data ?? []);
   const itemJudgmentOptions = toCodeOptions(
@@ -167,18 +135,12 @@ export const PqcPanel = ({
   const [showErrors, setShowErrors] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [isJustConfirmed, setIsJustConfirmed] = useState(false);
-  /* 저장하지 않은 입력 — 고치면 참, 서버가 받았거나 대상이 바뀌면 거짓(#135). */
   const [dirty, setDirty] = useState(false);
-  /*
-   * 관리웹 결과 창(omf-all-around#356) — 결과는 창에서 적고 [제출]로 작성중 저장, 상세의 [판정 확정]이 그 작성중 결과를 확정한다.
-   * 창이 적는 값은 창이 쥔다. 저장하지 않은 입력은 창이 열려 있을 때만 있다.
-   */
   const [webDrawer, setWebDrawer] = useState<{
     editing: InspectionResultResponse | null;
     round: number;
   } | null>(null);
   const [drawerDirty, setDrawerDirty] = useState(false);
-  /* 저장 응답 효과가 «어느 창이 열려 있었나»를 읽는 자리 — 그리는 중에는 쓰지 않고 효과에서 맞춘다. */
   const webDrawerRef = useRef(webDrawer);
   useEffect(() => {
     webDrawerRef.current = webDrawer;
@@ -190,20 +152,14 @@ export const PqcPanel = ({
 
   const { clearRejection, rejection, rejectedStatusCode, sentCount } = submitter;
 
-  /*
-   * 관리웹은 바로 보내므로 «서버가 받았다»를 듣고서야 저장·확정 표시를 낸다(리뷰 m5). 보내는 동안은 두 단추를 잠근다.
-   * POP 오프라인 큐는 담는 순간이 성공이라(공유계약 C-1 #2) 이 기다림이 없다.
-   */
   const waitsForServer = variant === 'web';
   const [awaiting, setAwaiting] = useState<string | null>(null);
-  /* 서버 응답 효과가 «무엇을 보냈었나»를 읽는 자리 — 상태 갱신 함수 안에서 다른 상태를 건드리지 않으려고 둔다. */
   const awaitingRef = useRef<string | null>(null);
   const waitFor = (statusCode: string | null): void => {
     awaitingRef.current = statusCode;
     setAwaiting(statusCode);
   };
 
-  /* 서버가 받았으면 의뢰·회차·측정치를 다시 부른다 — 확정이면 의뢰가 완료로 바뀌어 칸이 잠긴다. */
   const queryClient = useQueryClient();
   useEffect(() => {
     if (sentCount === 0) return;
@@ -217,7 +173,6 @@ export const PqcPanel = ({
     setAwaiting(null);
   }, [sentCount, queryClient, inspectionRequestId]);
 
-  /* 관리웹 — 결과 창의 [제출]이 서버에 닿으면 창을 닫고 알린다(IQC 결과 창과 같은 문구 · omf-all-around#356). */
   const toast = useToast();
   useEffect(() => {
     if (variant !== 'web' || !isSaved) return;
@@ -235,7 +190,6 @@ export const PqcPanel = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 저장이 막 끝났을 때 한 번만 알린다.
   }, [isSaved, variant]);
 
-  /* 거부가 돌아오면 「담았다」 표시를 거둔다 — 확정이 거부됐으면 확정 표시도. */
   useEffect(() => {
     if (rejection === null) return;
     awaitingRef.current = null;
@@ -249,14 +203,12 @@ export const PqcPanel = ({
   const restoredKey = useRef<string | null>(null);
   const measurementsRestoredKey = useRef<string | null>(null);
 
-  /* 대상이 바뀌면 초안을 비운다 — 앞 의뢰의 값이 다음 의뢰로 넘어가면 되돌릴 수 없는 판정이 나간다. */
   useEffect(() => {
     setIsSaved(false);
     setIsJustConfirmed(false);
     setDirty(false);
     setShowErrors(false);
     setJudgment('');
-    /* 관리웹 새 회차의 합격 수량 기본값(총 검사 수량)은 결과 창이 넣는다(omf-all-around#356). */
     setDraft(EMPTY_QUANTITY_DRAFT);
     setDisposition(null);
     setPadField(null);
@@ -265,15 +217,10 @@ export const PqcPanel = ({
     lastTargetId.current = inspectionRequestId;
     setRemarks('');
     setInspectedDraft(String(storedInspectedQty));
-    /* 초기화가 다시 돌면(재마운트 · StrictMode 재실행) 작성중 회차도 다시 되살린다 — 아래 복원이 이 표시를 본다. */
     restoredKey.current = null;
     measurementsRestoredKey.current = null;
   }, [inspectionRequestId, storedInspectedQty, clearRejection]);
 
-  /*
-   * 작성중 회차를 칸에 되살린다. ⭐ 위 초기화 «뒤»에 선다 — 의뢰 상세가 늦게 와 초기화가 다시 돌아도 저장된 값이
-   * 이긴다. 같은 회차면 한 번만 — 저장 뒤 재조회(판이 오른다)가 그 사이 사람이 고친 값을 되돌리지 않는다(리뷰 m1).
-   */
   const savedKey =
     savedRound === null
       ? null
@@ -293,10 +240,6 @@ export const PqcPanel = ({
     setRemarks(savedRound.remarks ?? '');
   }, [savedRound, savedKey]);
 
-  /*
-   * 측정치 칸도 «한 번만» 되살린다(리뷰 M1) — 항목·회차가 같으면 재조회가 사람이 친 값을 덮지 않는다. 되살릴 회차가
-   * 있으면 그 측정치가 온 뒤에 채운다.
-   */
   const rowKeys = rows.map((row) => row.key).join('|');
   const measurementsReady = savedRound === null || savedMeasurements.isSuccess;
   const measurementsKey = measurementsReady
@@ -361,10 +304,6 @@ export const PqcPanel = ({
         (progress.holdQty ?? 0) +
         (progress.scrapQty ?? 0) +
         (progress.reworkQty ?? 0);
-  /*
-   * 저장된 회차를 다 읽기 전에는 잠근다(리뷰 M1) — 덜 읽은 칸으로 저장하면 서버가 그 회차를 덮어 저장된 값이 사라진다.
-   * 실적 수는 모르면(조회 전·실패) 막지 않는다 — 서버가 같은 규칙으로 막는다.
-   */
   const roundLoadFailed =
     latestRoundQuery.isError || (savedRound !== null && savedMeasurements.isError);
   const roundLoading =
@@ -372,8 +311,7 @@ export const PqcPanel = ({
   const lockedReason = isConfirmed
     ? null
     : roundLoadFailed
-      ? messages.httpError
-          .description /* 띄우지 않는다 — 아래 오류 띠가 이유와 [다시 시도]를 낸다 */
+      ? messages.httpError.description
       : roundLoading
         ? t.panel.roundLoading
         : producedQty === 0
@@ -450,22 +388,14 @@ export const PqcPanel = ({
   const FormOf = variant === 'split' ? SplitResultForm : ResultForm;
 
   if (variant === 'web') {
-    /* 관리웹(W-03-11 · omf-all-around#135 · #356) — IQC 상세와 같은 짜임: 결과 표 · 결과 창 · 판정 확정. */
-
-    /* 생략으로 닫힌 의뢰는 입력할 것이 없다 — 대상 요약과 안내만(omf-all-around#353). */
     if (target.statusCode === 'SKIPPED') {
       return (
         <div className="pqc-web">
-          {/* IQC 생략 건과 같은 틀(사용자 지시 2026-11-23 · #353). */}
           <PqcSkippedOverview detail={target} uomCode={uomCodeOf(target.uomId)} />
         </div>
       );
     }
 
-    /*
-     * 결과 표 · 판정 확정(omf-all-around#356) — IQC 상세와 같은 짜임. 확정은 «저장된» 작성중 결과를 그대로 보낸다 — 지금까지
-     * [판정 확정]이 보내던 본문(같은 `toResultBody` · 확정 상태)이고, 값은 창에서 [제출]로 저장한 것이다.
-     */
     const draftRound = latestRound?.statusCode === RESULT_STATUS.draft ? latestRound : null;
     const savedDrafts = toMeasurementDrafts(rows);
     const savedQty: QuantityDraft =
@@ -514,7 +444,6 @@ export const PqcPanel = ({
     const rounds = allRounds.data ?? [];
     const nextRound = rounds.reduce((max, round) => Math.max(max, round.inspectionRound), 0) + 1;
     const itemsPending = planVersionId !== null && itemSpecs.isPending;
-    /* 작성중 결과는 의뢰마다 하나다(서버 장부 P-49) — 있으면 추가 대신 [수정]. */
     const addBlockedReason =
       lockedReason ??
       (draftRound !== null
@@ -539,7 +468,6 @@ export const PqcPanel = ({
           planVersion={planVersion.data ?? null}
           uomCode={uomCodeOf(target.uomId)}
         />
-        {/* 검사 기준 버전의 안내 문구 — 기준 정보 바로 아래(omf-all-around#252). */}
         <InspectionGuideNotice inspectionRequestId={target.inspectionRequestId} />
 
         {roundLoadFailed && (
@@ -581,7 +509,6 @@ export const PqcPanel = ({
             judgmentLabel:
               overallOptions.find((option) => option.value === savedJudgment)?.label ??
               savedJudgment,
-            /* 보낼 값 그대로 보인다(`toSendableNumber` — 비운 칸은 0). */
             quantities: {
               accepted: String(toSendableNumber(savedQty.accepted)),
               rejected: String(toSendableNumber(savedQty.rejected)),
@@ -601,7 +528,6 @@ export const PqcPanel = ({
             planVersion={planVersion.data ?? null}
             editing={webDrawer.editing}
             round={webDrawer.round}
-            /* 고칠 때는 저장된 측정치가 든 줄, 더할 때는 빈 줄. */
             rows={webDrawer.editing === null ? blankRows : rows}
             itemsLoading={itemSpecs.isLoading}
             itemJudgmentOptions={itemJudgmentOptions}
@@ -636,7 +562,6 @@ export const PqcPanel = ({
   return (
     <div className="pqc-panel">
       <PanelTargetHeader detail={target} />
-      {/* 검사 기준 버전의 안내 문구 — 기준 정보 바로 아래(omf-all-around#252). */}
       <InspectionGuideNotice inspectionRequestId={target.inspectionRequestId} />
 
       {roundLoadFailed && (
@@ -650,14 +575,12 @@ export const PqcPanel = ({
       )}
 
       {variant === 'split' && lockedReason !== null && !roundLoadFailed && (
-        /* 잠긴 이유가 먼저 눈에 들어오게 PQC 맨 위에 둔다(사용자 지시 2026-10-19). */
         <AlertBanner variant="warning" title={lockedReason} />
       )}
 
       {planVersionId === null ? (
         <FreeInputPanel remarks={remarks} onRemarksChange={setRemarks} isLocked={isConfirmed} />
       ) : variant === 'split' && itemSpecs.isSuccess && rows.length === 0 ? (
-        /* 항목이 없는 기준은 빈 카드 대신 한 줄로 말한다(#107 UI/UX). */
         <p className="field-note pqc-panel-noitems">
           {planVersion.data == null
             ? t.panel.noItems

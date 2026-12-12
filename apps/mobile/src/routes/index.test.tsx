@@ -32,7 +32,6 @@ const renderAt = (path: string) =>
   );
 
 describe('모바일 라우트', () => {
-  /* 진입 화면은 사번 확인이다 - 누구로 기록되는지 정하기 전에는 작업 화면에 갈 일이 없다. */
   it('등록된 단말은 사번 확인으로 들어온다', async () => {
     renderAt('/');
 
@@ -49,12 +48,6 @@ describe('모바일 라우트', () => {
     expect(screen.getByRole('heading', { name: '자재 위치 확인' })).toBeInTheDocument();
   });
 
-  /*
-   * 되돌아온 것을 볼 자리가 없으면 되돌아왔다는 사실만 알고 무엇이었는지는 알 수 없다.
-   * 업무가 아니라 작업 목록에는 걸지 않는다 - 앱바의 「전송 실패 N」 칩과 홈의 전송 현황이 길이다
-   * (layout · shell-home 시험).
-   */
-  /* 피처 016 · D-7 — 공정 인계는 반제품 투입으로 바뀌어 닫았다. 주소로 열던 길은 홈(업무 목록)으로 넘긴다. */
   it('US2-8 · Q16 /wip-handover 주소는 홈으로 넘긴다', async () => {
     renderAt('/wip-handover');
 
@@ -67,7 +60,6 @@ describe('모바일 라우트', () => {
     expect(await screen.findByText('전송 실패한 기록이 없습니다.')).toBeInTheDocument();
   });
 
-  /* 감춘 작업(사용자 지시 2026-11-20) — 홈에서는 닿지 않는다. 라우트는 남아 다시 열 때 목록에만 옮긴다. */
   it('생산 현장 업무는 홈에 없다', async () => {
     renderAt('/screens');
 

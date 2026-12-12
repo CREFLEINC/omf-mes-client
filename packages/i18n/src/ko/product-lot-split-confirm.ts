@@ -1,8 +1,3 @@
-/**
- * M-04-05 LOT 분리 확인(PDA · 피처 013 · omf-all-around#303 · 시안 M0405).
- *
- * POP 에서 나눈 두 LOT 에 라벨을 붙였음을 두 라벨 스캔으로 확인한다. 확인 전에는 두 LOT 의 출하 피킹 · 재분리가 막힌다.
- */
 export const productLotSplitConfirm = {
   title: 'LOT 분리 확인',
 
@@ -15,7 +10,6 @@ export const productLotSplitConfirm = {
     confirming: '분리를 확인하는 중입니다',
   },
 
-  /** 작업 카드 — 품목과 POP 에서 나눈 시각 · 위치. */
   head: {
     item: '품목',
     itemName: '품목명',

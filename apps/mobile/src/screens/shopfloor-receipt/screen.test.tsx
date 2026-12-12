@@ -17,10 +17,8 @@ import { useWorkerSession } from '../../patterns/worker-session';
 import { ShopfloorReceiptScreen } from './screen';
 
 const store = vi.hoisted(() => new Map<string, string>());
-/** 단말 보관소가 거절하는 상황을 만든다. 담기지 못한 것을 화면이 말하는지 보기 위해서다. */
 const held = vi.hoisted(() => ({ failWrite: null as string | null }));
 
-/* 소리 · 진동은 화면에 남지 않는다. 무엇을 알렸는지는 부른 것을 모아 본다. */
 vi.mock('../../patterns/scan-feedback', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../patterns/scan-feedback')>()),
   signal: vi.fn(),
@@ -44,49 +42,25 @@ vi.mock('../../patterns/local-store', () => ({
   },
 }));
 
-/*
- * 계약의 쪽 정보는 total 이다. 다른 이름으로 두면 쪽을 끝까지 도는 조회가 종료 조건을 만나지
- * 못해 같은 쪽을 끝없이 다시 부른다.
- */
 const page = { page: 0, size: 200, total: 0 };
 
 const ISSUE_NO = 'GI-2026-000402';
 
 interface Options {
-  /** 이 출고 전표를 서버가 이미 받았다고 답한다. */
   alreadyReceived?: boolean;
-  /** 수령 등록을 서버가 거부한다. */
   rejectReceipt?: boolean;
-  /** 보낸 요청을 모은다. 한 건인지는 요청 수가 아니라 멱등키가 하나인지로 잰다. */
   seen?: Request[];
-  /** 출고 라인 수량. */
   issueQty?: number;
-  /** 이미 받았는지 묻는 조회가 닿지 않는다 - 오프라인에서 이 판정을 할 수 없는 자리다. */
   receivedCheckUnreachable?: boolean;
-  /** 차이 사유 값 목록을 비워 답한다 - 아직 확정 전이라 실서버가 그렇게 답한다. */
   noReasonOptions?: boolean;
-  /** 차이 사유 값 목록이 늦게 답한다 - 아직 모르는 것과 없는 것이 갈리는 자리다. */
   reasonsPending?: boolean;
-  /** 출고의 원천 유형. 피킹지시가 아니면 작업지시를 이어받을 사슬이 없다. */
   sourceTypeCode?: string;
-  /** 피킹지시의 원천 유형. 출하 지시면 자재 출고요청이 아니라 사슬이 거기서 끊긴다. */
   pickingSourceTypeCode?: string;
-  /** 물어본 주소를 모은다. 응답만 돌려주는 스텁은 부르지 말아야 할 것을 부른 것을 못 잡는다. */
   asked?: string[];
-  /**
-   * 출고 전표 조회의 **질의까지** 담아 둔다.
-   *
-   * ⚠ `asked` 는 경로만 담고 그마저 다른 두 라우트에서만 기록한다 — 축을 가리는 것은 질의라
-   *   그 배열로는 잴 수 없다(그것으로 재려다 **거짓으로 통과하는 단언**을 썼다).
-   */
   issueQueries?: string[];
-  /** 이 시험에서만 필요한 길. 기본 길보다 먼저 본다. */
   extra?: StubRoute[];
-  /** 정확 일치로 찾을 자재 LOT(008) — 비우면 어떤 번호도 LOT 이 아니다. */
   lots?: { lotId: number; lotNo: string }[];
-  /** `lotId` 축으로 물었을 때 돌려줄 전표(008) — 받을 출고. */
   byLot?: { goodsIssueId: number; goodsIssueNo: string; issuedAt: string }[];
-  /** 전표별 라인을 갈아 끼운다(008) — 없으면 기본 한 줄. */
   linesById?: Record<number, unknown[]>;
 }
 
@@ -177,7 +151,6 @@ const routes = (options: Options = {}): StubRoute[] => [
     },
   },
   {
-    /* 확인 표 · 알림이 수량 뒤에 단위를 적는다. */
     match: (req) => new URL(req.url).pathname === '/mdm/uoms',
     respond: () =>
       jsonResponse({
@@ -201,7 +174,6 @@ const routes = (options: Options = {}): StubRoute[] => [
             calibrationRequired: false,
             isActive: true,
           },
-          /* 호퍼가 지정되지 않은 설비. 잴 자리가 없어 고를 것에 서면 안 된다. */
           {
             equipmentId: 8,
             plantId: 1,
@@ -238,10 +210,6 @@ const routes = (options: Options = {}): StubRoute[] => [
   },
   {
     match: (req) => new URL(req.url).pathname === '/inventory/balances',
-    /*
-     * 같은 품목이 여러 LOT 으로 남은 호퍼를 그린다. 한 줄만 돌려주면 자재를 여러 번 채운
-     * 호퍼를 시험이 재지 못한다 - 현장에서는 그것이 보통이다.
-     */
     respond: () =>
       jsonResponse({
         items: [
@@ -369,7 +337,6 @@ const routes = (options: Options = {}): StubRoute[] => [
   {
     match: (req) => new URL(req.url).pathname === '/mdm/code-values',
     respond: (req) => {
-      /* 그룹을 가리지 않으면 차이 사유 목록이 조정 사유 자리에도 답해 판정이 어긋난다. */
       if (new URL(req.url).searchParams.get('codeGroupCode') === 'INVENTORY_ADJUSTMENT_REASON') {
         return jsonResponse({
           items: [
@@ -386,9 +353,7 @@ const routes = (options: Options = {}): StubRoute[] => [
       }
 
       if (options.reasonsPending === true) {
-        return new Promise<Response>(() => {
-          /* 답하지 않는다. 목록을 기다리는 동안 화면이 무엇을 허락하는지 재는 자리다. */
-        });
+        return new Promise<Response>(() => {});
       }
 
       return jsonResponse({
@@ -439,9 +404,6 @@ const scan = (code: string) => {
   field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
 };
 
-/**
- * 받은 수량 칸 — 표의 줄을 눌러야 아래에 선다(B안 · 사용자 결정 2026-12-02). 이미 서 있으면 그대로 쓴다.
- */
 const receivedField = async (): Promise<HTMLElement> => {
   const open = screen.queryByLabelText(/RM-1001 · FLOT-2026-01000 수령 수량/);
   if (open !== null) return open;
@@ -452,14 +414,12 @@ const receivedField = async (): Promise<HTMLElement> => {
   return screen.findByLabelText(/RM-1001 · FLOT-2026-01000 수령 수량/);
 };
 
-/** 표의 줄을 라벨 스캔으로 확인한다 — 전표가 열린 뒤 같은 LOT 라벨을 읽는다. */
 const confirmByLabel = async (lotNo = 'FLOT-2026-01000') => {
   await screen.findByRole('button', { name: new RegExp(`${lotNo} 수량 수정`) });
   scan(lotNo);
   await screen.findByText(/확인했습니다$/);
 };
 
-/** 받은 수량 칸은 출고 수량으로 채워져 있다(사용자 지시 2026-12-02) — 비우고 적는다. */
 const typeReceived = async (user: ReturnType<typeof userEvent.setup>, value: string) => {
   const field = await receivedField();
   await user.clear(field);
@@ -470,7 +430,6 @@ beforeEach(() => {
   held.failWrite = null;
   store.clear();
   localStorage.clear();
-  /* 연결 상태를 흉내 낸 것이 다음 시험으로 새면 엉뚱한 자리에서 오프라인이 된다. */
   vi.restoreAllMocks();
   vi.mocked(signal).mockClear();
 });
@@ -479,10 +438,6 @@ const OTHER_ISSUE_NO = 'GI-2026-000999';
 const SECOND_ISSUE_NO = 'GI-2026-000403';
 
 describe('생산창고 입고 화면', () => {
-  /*
-   * 서버가 없다고 답한 것을 연결 탓으로 말하면, 붙어 있는 사람이 신호를 찾아 자리를 옮긴다.
-   * 옮겨도 그대로라 시간만 버리고 정작 누구에게 알려야 하는지는 끝내 모른다.
-   */
   it('도착 위치가 404 면 연결을 확인하라고 말하지 않는다', async () => {
     mount({
       extra: [
@@ -522,11 +477,6 @@ describe('생산창고 입고 화면', () => {
     ).toBeTruthy();
   });
 
-  /*
-   * 실기 실측 2026-09-14 - 입고 전표 원천 출고를 넣으니 조회 권한 문구가 떴다. 단말은 멀쩡한데
-   * 작업자는 관리자에게 기기 설정을 물으러 간다. 원천 유형을 보지 않고 피킹지시를 불러 401 이
-   * 난 것이었다.
-   */
   it('피킹지시 원천이 아니면 피킹지시를 부르지 않는다', async () => {
     const asked: string[] = [];
     mount({ sourceTypeCode: 'GOODS_RECEIPT', asked });
@@ -536,19 +486,9 @@ describe('생산창고 입고 화면', () => {
 
     expect(await screen.findByText('생산창고 입고 대상이 아닌 출고 전표입니다')).toBeTruthy();
     expect(asked.some((url) => url.includes('/logistics/picking-orders/'))).toBe(false);
-    /* 단말 설정과 무관한 일에 조회 권한 문구를 달지 않는다. */
     expect(screen.queryByText(/기기 설정을 확인해 주세요/)).toBeNull();
   });
 
-  /*
-   * 사슬이 한 겹 더 있다. 피킹지시의 원천도 판별자라 자재 출고요청과 출하 지시를 가른다 -
-   * 출하 피킹에서 나온 출고를 여기 대면 출하 지시 번호로 자재 출고요청을 묻게 된다.
-   */
-  /*
-   * ⭐⭐ **P-01-02 가 만든 출고 QR 을 읽는다**(ISSUE-QR-01 G3 — 고치기 전에는 못 읽었다).
-   *    계약이 `q` 축 설명에 「⛔ 발행된 출고 QR 은 라인을 가리키므로 이 축으로는 풀리지 않는다」
-   *    고 못박아 두었는데 이 화면은 `q` 로만 물었다 — 라벨을 대면 전표가 서지 않았다.
-   */
   it('출고 QR 을 대면 라인 축으로 전표를 찾는다', async () => {
     const issueQueries: string[] = [];
     mount({ issueQueries });
@@ -556,18 +496,12 @@ describe('생산창고 입고 화면', () => {
 
     scan(`OMF-GIL|17|${ISSUE_NO}|1`);
 
-    /* 전표가 서면 수령 수량 칸이 그려진다 — 그 사실로 「읽혔다」를 잰다. */
     expect(await receivedField()).toBeTruthy();
 
     expect(issueQueries.some((query) => query.includes('goodsIssueLineId=17'))).toBe(true);
-    /* ⛔ 라인 축으로 찾았으면 출고번호 부분검색을 잇지 않는다 — 한 스캔이 축을 둘 타면 안 된다. */
     expect(issueQueries.some((query) => query.includes('q='))).toBe(false);
   });
 
-  /*
-   * ⭐ **손으로 친 출고번호 경로는 그대로다.** QR 이 상했을 때 입고할 유일한 길이라 이 갈래가
-   *    사라지면 현장이 막힌다.
-   */
   it('출고번호를 직접 치면 예전처럼 번호 축으로 찾는다', async () => {
     const issueQueries: string[] = [];
     mount({ issueQueries });
@@ -592,7 +526,6 @@ describe('생산창고 입고 화면', () => {
     expect(screen.queryByText(/기기 설정을 확인해 주세요/)).toBeNull();
   });
 
-  /* 두 값이 없으면 수령 전표를 만들 수 없다. 지어내면 다른 작업지시에 재고가 붙는다. */
   it('피킹지시 원천이 아니면 수령 기록을 열지 않는다', async () => {
     mount({ sourceTypeCode: 'GOODS_RECEIPT' });
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
@@ -613,10 +546,6 @@ describe('생산창고 입고 화면', () => {
     expect(await receivedField()).toBeTruthy();
   });
 
-  /*
-   * 숫자판이 붙는 자리를 라인 번호로 기억한다. 전표를 되돌릴 때 두고 가면 다른 전표의 같은
-   * 번호 줄에 붙은 채로 열려, 어느 칸에 들어가는지가 어긋난다.
-   */
   it('전표를 되돌리면 숫자판도 함께 접는다', async () => {
     const user = userEvent.setup();
     mount();
@@ -636,11 +565,6 @@ describe('생산창고 입고 화면', () => {
     expect(screen.queryByRole('button', { name: '7' })).toBeNull();
   });
 
-  /*
-   * 숫자판은 내용 위에 뜬다. 바깥 요소에 `docked-pad-open` 이 붙어야 그만큼 아래가 비어,
-   * 적는 칸이 판 위로 올라온다. 안 붙으면 칸이 판에 통째로 덮여 무엇을 치는지 안 보인다
-   * (실기 2026-09-17 - 두 칸 모두 덮여 있었다).
-   */
   it('숫자판이 서면 아래를 비울 표시를 붙인다', async () => {
     const user = userEvent.setup();
     const { container } = mount();
@@ -652,10 +576,6 @@ describe('생산창고 입고 화면', () => {
     expect(container.querySelector('.docked-pad-open')).not.toBeNull();
   });
 
-  /*
-   * 숫자판에 상한을 두면 넘기는 키를 조용히 무시한다 - 눌러도 아무 일이 없어 사람은 기기가
-   * 멎은 줄 안다. 넘겨 적히게 두고 무엇이 잘못됐는지와 어디로 가야 하는지를 말해야 한다.
-   */
   it('숫자판으로 출고 수량을 넘겨 적으면 까닭과 다음 걸음을 말한다', async () => {
     const user = userEvent.setup();
     mount({ issueQty: 12 });
@@ -665,7 +585,6 @@ describe('생산창고 입고 화면', () => {
     const field = await receivedField();
     await user.click(field);
 
-    /* 12 를 넘겨 13 을 만든다. 상한이 걸려 있으면 3 이 무시돼 1 만 남는다. */
     await user.click(await screen.findByRole('button', { name: '1' }));
     await user.click(screen.getByRole('button', { name: '3' }));
 
@@ -673,11 +592,9 @@ describe('생산창고 입고 화면', () => {
     expect(await screen.findByText('출고 수량 12 보다 많이 받을 수 없습니다')).toBeTruthy();
     expect(await screen.findByText('출고 수량보다 많이 받을 수 없습니다')).toBeTruthy();
     expect(await screen.findByText(/물류 전표 조회·취소/)).toBeTruthy();
-    /* #76 표기 통일(피처 003) — W-02-10 화면 이름이 「추가 출고 요청」이다. */
     expect(await screen.findByText(/추가 출고 요청/)).toBeTruthy();
   });
 
-  /* 어디로 들어온 것인가. 없으면 받은 자리가 전표에만 남는다. */
   it('어디로 들어온 것인지 보인다', async () => {
     mount();
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
@@ -687,10 +604,6 @@ describe('생산창고 입고 화면', () => {
     expect(await screen.findByText(/L1-STG/)).toBeTruthy();
   });
 
-  /*
-   * 통신이 끊기면 출고와 입고가 한 기기로 합쳐진다(결정 17 시나리오 2). 말하지 않으면
-   * 작업자는 평소처럼 다른 기기를 기다린다.
-   */
   it('오프라인이면 출고분도 이 기기에서 한다고 알린다', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     mount();
@@ -705,17 +618,12 @@ describe('생산창고 입고 화면', () => {
     expect(screen.queryByText('오프라인입니다')).toBeNull();
   });
 
-  /*
-   * 장갑을 끼고 한 손으로 조작한다. 단말 키보드는 키가 촘촘하고, 올라오면 라인 목록과 확정
-   * 단추를 덮는다(설계 §7 · 공유계약 G-6).
-   */
   it('받은 수량은 출고 수량으로 채워져 있고, 줄마다 라벨을 스캔해 확인하면 확정할 수 있다', async () => {
     mount();
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
 
-    /* 출고번호로 열면 아직 확인한 줄이 없다 — 확정은 닫혀 있다. */
     expect(await screen.findByText('확인 0/1')).toBeTruthy();
     expect(screen.getByRole('button', { name: '입고 확정' })).toBeDisabled();
 
@@ -725,9 +633,7 @@ describe('생산창고 입고 화면', () => {
     expect(screen.getByText('확인 1/1')).toBeTruthy();
     expect(screen.getByRole('button', { name: '입고 확정' })).toBeEnabled();
     expect(((await receivedField()) as HTMLInputElement).value).toBe('500');
-    /* 전표를 찾았다 · 줄을 확인했다 — 전표를 찾았을 때는 전에 신호가 없었다(PDA 사용성 점검 2-1). */
     expect(signals()).toEqual(['confirm', 'confirm']);
-    /* 호퍼 잔량 구획은 이 화면에 두지 않는다(사용자 지시 2026-12-02). */
     expect(screen.queryByText('호퍼 잔량')).toBeNull();
   });
 
@@ -742,7 +648,6 @@ describe('생산창고 입고 화면', () => {
 
     expect(await screen.findByText('RM-1001 이미 확인했습니다')).toBeTruthy();
     expect(screen.getByText('확인 1/1')).toBeTruthy();
-    /* 같은 전표의 라벨이라 바꿀지 묻지 않는다. */
     expect(screen.queryByRole('dialog')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: '알림 닫기' }));
@@ -779,7 +684,6 @@ describe('생산창고 입고 화면', () => {
     expect(((await receivedField()) as HTMLInputElement).value).toBe('50');
   });
 
-  /* 초과는 데이터베이스가 막는다. 화면이 통과시키면 확정이 서버에서 되돌아온다. */
   it('출고 수량보다 많이 받지 못한다', async () => {
     const user = userEvent.setup();
     mount();
@@ -792,7 +696,6 @@ describe('생산창고 입고 화면', () => {
     expect(screen.getByRole('button', { name: '입고 확정' })).toBeDisabled();
   });
 
-  /* 왜 모자란지를 아는 사람은 물건을 받은 그 자리에 있다. */
   it('모자라면 사유를 선택 전에는 확정할 수 없다', async () => {
     const user = userEvent.setup();
     mount();
@@ -812,10 +715,6 @@ describe('생산창고 입고 화면', () => {
     });
   });
 
-  /*
-   * 사유 값 목록은 아직 확정 전이라 실서버에서 빈 목록이 온다. 고를 것이 없는데 요구하면
-   * 부족 수령을 영영 확정하지 못한다 - 물건은 이미 와 있다.
-   */
   it('선택할 사유가 없으면 모자라도 확정할 수 있다', async () => {
     const user = userEvent.setup();
     mount({ noReasonOptions: true });
@@ -824,7 +723,6 @@ describe('생산창고 입고 화면', () => {
     scan(ISSUE_NO);
     await typeReceived(user, '480');
 
-    /* 모자란 사실은 고를 사유가 있든 없든 보인다. 숨기면 그냥 덜 받은 것이 된다. */
     expect(await screen.findByText('차이 20 부족')).toBeTruthy();
     expect(screen.queryByRole('combobox', { name: /차이 사유/ })).toBeNull();
 
@@ -833,10 +731,6 @@ describe('생산창고 입고 화면', () => {
     });
   });
 
-  /*
-   * 아직 묻는 중인 것을 없는 것으로 세면, 목록이 오기 전 그 짧은 창에 사유 없이 확정된다.
-   * 왜 모자랐는지는 그 자리에서만 알 수 있어 뒤에 채울 수 없다.
-   */
   it('사유 목록을 기다리는 동안에는 모자란 수령을 확정하지 않는다', async () => {
     const user = userEvent.setup();
     mount({ reasonsPending: true });
@@ -849,7 +743,6 @@ describe('생산창고 입고 화면', () => {
     expect(screen.getByRole('button', { name: '입고 확정' })).toBeDisabled();
   });
 
-  /* 초과는 모자란 것이 아니다. 부호를 보지 않고 뭉치면 모자란 양이 음수로 적힌다. */
   it('출고보다 많이 받으면 모자라다고 말하지 않는다', async () => {
     const user = userEvent.setup();
     mount();
@@ -877,10 +770,6 @@ describe('생산창고 입고 화면', () => {
     expect(screen.queryByText('차이 0 부족')).toBeNull();
   });
 
-  /*
-   * 수령 전표는 출고 전표와 1:1 이다. 단말이 기억하는 것으로는 재시작을 넘지 못해, 앱을 다시
-   * 켜거나 다른 단말로 같은 전표를 열면 같은 물건을 두 번 받은 것이 된다.
-   */
   it('이미 받은 출고 전표로 들어오면 그 사실을 말하고 막는다', async () => {
     mount({ alreadyReceived: true });
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
@@ -891,10 +780,6 @@ describe('생산창고 입고 화면', () => {
     expect(screen.queryByRole('button', { name: '입고 확정' })).toBeNull();
   });
 
-  /*
-   * 막지 않는다 - 오프라인 입고 자체가 이 화면이 하는 일이다. 다만 조용히 넘기면 작업자는
-   * 확인된 줄 알고 이미 받은 전표를 또 받는다.
-   */
   it('이미 받았는지 확인하지 못하면 그 사실을 밝히되 막지는 않는다', async () => {
     const user = userEvent.setup();
     mount({ receivedCheckUnreachable: true });
@@ -993,10 +878,6 @@ describe('생산창고 입고 화면', () => {
     expect(body.lines[0]?.receivedQty).toBe(500);
   });
 
-  /*
-   * 연타는 button.click() 을 연속으로 불러야 갈린다. await user.click() 세 번은 클릭 사이에
-   * 다시 그리기가 끼어 결함이 있어도 통과한다. 요청 수가 아니라 멱등키가 하나인지로 잰다.
-   */
   it('연타해도 한 건만 담는다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -1018,7 +899,6 @@ describe('생산창고 입고 화면', () => {
     expect(keys.size).toBe(1);
   });
 
-  /* 담기지 못하면 적은 것이 어디에도 없다. 말하지 않으면 사람은 입고된 줄 안다. */
   it('단말 보관소가 거절하면 기록되지 않았다고 말한다', async () => {
     const user = userEvent.setup();
     mount();
@@ -1044,10 +924,6 @@ describe('생산창고 입고 화면', () => {
 
     expect(await screen.findByText('입고를 전송하지 못했습니다')).toBeTruthy();
   });
-  /*
-   * 스캔 하나가 이 화면의 대상을 정한다. 이미 읽은 뒤에 다른 라벨을 스치면 대상이 조용히
-   * 바뀌는데, 작업자는 앞엣것에 적는 줄 알고 다음 단계로 넘어간다.
-   */
   it('이미 읽은 뒤 다른 값을 읽으면 되묻는다', async () => {
     mount();
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
@@ -1056,7 +932,6 @@ describe('생산창고 입고 화면', () => {
 
     scan(OTHER_ISSUE_NO);
 
-    /* 제목은 창이 닫혀도 DOM 에 남는다. 닿을 수 있는 단추로 열렸는지를 잰다. */
     expect(await screen.findByRole('button', { name: '그대로 두기' })).toBeTruthy();
     expect(screen.queryByText(`${OTHER_ISSUE_NO} 출고 전표를 찾지 못했습니다`)).toBeNull();
   });
@@ -1075,16 +950,8 @@ describe('생산창고 입고 화면', () => {
       await screen.findByText(`${OTHER_ISSUE_NO} 에 맞는 자재 LOT 도 출고 전표도 찾지 못했습니다`),
     ).toBeTruthy();
   });
-  /*
-   * 호퍼 결과 배너도 전표에 딸린 값이다. 남으면 새 전표 화면에 앞 전표의 기록 결과가 떠 있어,
-   * 이번 것도 이미 적은 줄로 읽힌다.
-   */
 });
 
-/*
- * 004 생산 창고 보충(omf-all-around#230) — 창고 보충 요청에서 나간 출고는 W/O 없이 받는다(screens/M-01-09.md).
- * 기존 받침은 그대로 두고 `extra` 로 출고 요청 응답만 덧댄다.
- */
 const replenishmentRequest = (seen?: Request[], putawayTaskIds: number[] = []): StubRoute[] => [
   {
     match: (req) => /\/logistics\/material-issue-requests\/\d+$/.test(new URL(req.url).pathname),
@@ -1221,12 +1088,7 @@ describe('생산창고 입고 화면 — 창고 보충 도착 위치 이름(004)
   });
 });
 
-/*
- * 008 부분 출고 LOT 분할(omf-all-around#289) — 출고 QR 대신 자재 LOT 라벨(분할 LOT · 전량 출고한 원래 LOT)을 읽어
- * 그 LOT 의 입고 안 된 출고를 연다. 해석 순서는 옛 출고 QR → LOT 번호 정확 일치 → 출고번호(research R-7).
- */
 describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () => {
-  /** 합성값 — 원래 LOT 1,000 EA 에서 300 을 부분 출고한 분할 LOT. */
   const SPLIT_LOT_NO = 'RM-1001|300|261117|100330|0001-S1';
   const ORIGINAL_LOT_NO = 'RM-1001|1000|261117|100330|0001';
   const splitLine = {
@@ -1255,11 +1117,9 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
     scan(SPLIT_LOT_NO);
 
     expect(await screen.findByRole('region', { name: ISSUE_NO })).toBeTruthy();
-    /* 전표를 연 분할 LOT 라벨이 가리키는 줄은 곧바로 확인이다(B안) — 안내 문장 대신 확인 수 · 알림. */
     expect(await screen.findByText('확인 1/1')).toBeTruthy();
     expect(await screen.findByText(/확인했습니다$/)).toBeTruthy();
     expect(screen.queryByText(/그 라인을 표시했습니다/u)).toBeNull();
-    /* LOT 축으로 «받을 출고만» 묻고, 출고번호(q) 축은 부르지 않는다. */
     const asked = issueQueries.map((query) => new URLSearchParams(query));
     expect(
       asked.some(
@@ -1268,7 +1128,6 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
       ),
     ).toBe(true);
     expect(asked.some((query) => query.has('q'))).toBe(false);
-    /* 줄을 누르면 원래 LOT 을 함께 보인다. 입고 본문의 라인 LOT 은 출고 라인 그대로 — 분할 LOT 이 실린다. */
     (await screen.findByRole('button', { name: /수량 수정/ })).click();
     expect(await screen.findByText(`원래 LOT ${ORIGINAL_LOT_NO}에서 분할`)).toBeTruthy();
   });
@@ -1305,7 +1164,6 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
     const user = userEvent.setup();
     mount({
       lots: [{ lotId: 1000, lotNo: ORIGINAL_LOT_NO }],
-      /* 일부러 새것을 앞에 둔다 — 화면이 오래된 순으로 세워야 한다. */
       byLot: [
         { goodsIssueId: 501, goodsIssueNo: SECOND_ISSUE_NO, issuedAt: '2026-11-17T07:55:00+09:00' },
         { goodsIssueId: 500, goodsIssueNo: ISSUE_NO, issuedAt: '2026-11-16T15:40:00+09:00' },

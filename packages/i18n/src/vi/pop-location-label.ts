@@ -1,11 +1,3 @@
-/**
- * P-06-01 창고 적재 위치 라벨 발행.
- *
- * 용어집을 따른다 — 창고 `kho` · 위치 `vị trí` · 라벨 `nhãn` · 발행 `phát hành` ·
- * 회차·재발행 `lượt`·`phát hành lại` · 사번 `mã nhân viên` · 사유 `lý do`.
- *
- * 명령은 동사로 시작한다(용어집 말미 규칙).
- */
 export const popLocationLabel = {
   title: 'Phát hành nhãn vị trí kho',
 

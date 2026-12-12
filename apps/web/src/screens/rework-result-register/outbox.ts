@@ -17,7 +17,6 @@ const STORAGE_KEY = 'omf-mes.rework-result-register.outbox';
 export interface DrainResult {
   accepted: number;
   rejected: number;
-  /** 마지막으로 거부된 까닭. 화면이 서버 문구를 그대로 보인다 */
   lastRejection: ApiError | null;
 }
 
@@ -100,16 +99,10 @@ export const drainReworkResults = (client: Client): Promise<DrainResult> => {
         await postReworkResult(client, entry);
         accepted += 1;
       } catch (error) {
-        /*
-         * ⛔ **기다리면 풀리는 실패에서 항목을 내리지 않는다.** 던지면 이 회차가 멈추고 항목이
-         * 큐에 남아, 다음 계기(연결 복구·화면 재진입)에 같은 멱등 키로 다시 나간다. 내려 버리면
-         * 작업자가 남긴 재작업 실적이 사라지고, 화면은 이미 성공을 말한 뒤다(#772).
-         */
         if (!isRejected(error)) throw error;
         rejected += 1;
         lastRejection = toApiError(error);
       }
-      /* 전송 중 새로 담긴 항목까지 snapshot으로 덮어 지우지 않는다. */
       removeEntry(entry.idempotencyKey);
     }
     return { accepted, rejected, lastRejection };

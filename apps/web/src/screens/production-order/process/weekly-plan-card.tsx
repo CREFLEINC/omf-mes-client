@@ -1,12 +1,5 @@
 import { FitLine } from '../../../patterns/fit-line';
 
-/**
- * 주간 편성 카드 — 표 줄이 생산 라인 × 교대라 카드는 한 칸에 하나, 교대는 줄 머리로 본다(사용자 지시 2026-12-02 「주/야 칸을
- * 위/아래로」). ERP W/O 하나짜리 편성은 품목을 표 제목 아래에 한 번 두고 카드에는 수량만 둔다(`showItem` false) — 미니 카드 +
- * 상태 점(사용자 결정 2026-12-02 「C」): 왼쪽 점(● 확정 초록 · ○ 미확정 파랑 테두리), 오른쪽 숫자는 크게 · 단위는 작게.
- * 여러 ERP W/O 편성은 품목코드와 품목명을 같은 크기 · 굵기로 위아래에 둔다(품목명은 한 줄 — 길면 `FitLine` 이 글자를 줄인다).
- * 확정 · 미확정 칩은 두지 않는다.
- */
 export const WeeklyPlanCard = ({
   itemCode,
   itemName,
@@ -25,9 +18,7 @@ export const WeeklyPlanCard = ({
   itemCode?: string;
   itemName?: string;
   showItem?: boolean;
-  /** 수량 — `unit` 을 주면 숫자만, 아니면 단위까지 붙인 글. */
   quantity: string;
-  /** 단위 — 주면 숫자 뒤에 작게 둔다. */
   unit?: string;
   confirmed: boolean;
   other?: boolean;

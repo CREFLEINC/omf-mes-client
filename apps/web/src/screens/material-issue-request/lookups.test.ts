@@ -3,7 +3,6 @@ import { useLocationOptions } from './lookups';
 import { createStubFetch, jsonResponse, renderHookWithProviders } from '../../test/api-harness';
 import { waitFor } from '@testing-library/react';
 
-/** 별칭이 있는 위치 하나만 주는 스텁(피처 007 · #267). */
 const aliasedLocationFetch = () =>
   createStubFetch([
     {

@@ -7,33 +7,15 @@ import { CutHint } from '../../patterns/cut-hint';
 import { formatQty } from '../../patterns/package-qty';
 import { useFitColumns } from '../../patterns/column-fit';
 import { useColumnWidths } from '../../patterns/column-resize';
-/* 대기·진행 밖의 상태(완료·생략·취소)도 실린다(#185) — 다섯 값을 다 아는 OQC 표식을 쓴다(PQC 와 같다). */
 import { toStatusBadge } from '../oqc-inspection/status-badge';
 import { formatPlantShortDateTime } from '../../patterns/plant-time';
 import { type InspectionQueueInbound, type InspectionQueueRow } from './types';
 import { useUomLookup, withUom } from './uom-lookup';
 import type { ItemNameLookup, NameLookup } from './reference-lookup';
 
-/**
- * 좌측 검사 대기 큐의 표.
- *
- * 고르는 데 필요한 것만 싣는다 — 입하 LOT 번호 · 의뢰번호는 고른 뒤 우측 창이 보이고, LOT 스캔 칸이 번호로 바로 찾는다
- * (사용자 지시 2026-11-30 — 두 칸을 뺐다).
- *
- * **품목코드 칸이 곧 「이 줄을 연다」다.** 저장소의 목록 창들이 쓰는 관용구와 같은 형태이며
- * (`users-roles/user-list-pane.tsx` 등), 고른 줄은 `aria-current` 로 표시한다.
- *
- * **칸 값은 모두 한 줄이다**(사용자 지시 2026-11-30) — 넘치면 말줄임, 잘린 글은 커서를 두면 전체가 뜬다(`CutHint`).
- *
- * 이 화면이 소유한다 — 다른 화면 슬라이스의 같은 이름 부품을 참조하지 않는다.
- */
-
 const t = messages.iqcInspection.queue;
 const ti = messages.iqcInboundLot.queue;
 const judgmentLabels = messages.partsIqcInspection.judgment;
-
-/* ---------------------------------------------------------------------------------------------- */
-/* 입하 LOT 행(005 · screens/W-01-01.md 「대기열 행 = 입하 LOT」) — 이전 데이터(대상 LOT) 줄은 아래를 거치지 않는다. */
 
 /** 판정 칩 색 — 합격 성공 · 불합격 오류 · 보류 주의, 모르는 코드는 중립. */
 const JUDGMENT_TONE: Record<string, 'success' | 'error' | 'warning'> = {
@@ -44,13 +26,11 @@ const JUDGMENT_TONE: Record<string, 'success' | 'error' | 'warning'> = {
 
 const judgmentLabel = (code: string): string => judgmentLabels[code] ?? code;
 
-/** 판정 확정 = 확정 시각이 있거나 의뢰가 끝났다(COMPLETED). */
 const isConfirmed = (row: InspectionQueueRow, inbound: InspectionQueueInbound): boolean =>
   inbound.confirmedAt !== null || row.statusCode === 'COMPLETED';
 
 type InboundStatus = 'REQUESTED' | 'IN_PROGRESS' | 'CONFIRMED';
 
-/** 대기 · 진행 · 확정 셋으로 가른다. 생략 · 취소 같은 다른 값은 `null` — 지금 배지 그대로 그린다. */
 const inboundStatusOf = (
   row: InspectionQueueRow,
   inbound: InspectionQueueInbound,
@@ -62,13 +42,10 @@ const inboundStatusOf = (
 
 const INBOUND_STATUS_TONE: Record<InboundStatus, 'idle' | 'info' | 'success'> = {
   REQUESTED: 'idle',
-  /* 「진행」은 파란(정보) 라벨(사용자 지시 2026-11-16 · #274) — 상세와 같게. */
   IN_PROGRESS: 'info',
-  /* 「완료」(판정 확정)는 초록 라벨(사용자 지시 2026-11-16 · #274). */
   CONFIRMED: 'success',
 };
 
-/** 자재 관리 LOT 칸 — 「3개 · 3,000 EA」 한 줄(사용자 지시 2026-11-16 · #274). 단위 조회는 입하 LOT 줄이 있을 때만 부른다. */
 const InboundLotCountCell = ({
   row,
   lotCount,
@@ -103,36 +80,22 @@ const InboundJudgmentCell = ({
       </Chip>
     );
   }
-  /* 확정 전 예상 판정(「합격 · 확정 전」)은 보이지 않는다(사용자 지시 2026-11-16 · #274). */
   return <span className="iqc-inbound-queue-none">—</span>;
 };
 
-/**
- * 목록의 의뢰 일시 — 공장 시각의 「YY.MM.DD HH:mm」(사용자 지시 2026-11-30). 읽을 수 없는 값은 원문 그대로.
- */
 export const shortDateTime = (value: string): string => formatPlantShortDateTime(value) ?? value;
 
-/**
- * 목록에서는 품목 이름의 「【 … 】」 덧붙임(고객 품번 등)을 뺀 이름만 보인다(사용자 지시 2026-10-27 · #185).
- * 전체 이름은 마우스를 올리면 보이고, 상세는 그대로다.
- */
 const shortItemName = (name: string): string =>
   name.replace(/\s*【[^】]*】\s*/g, ' ').trim() || name;
 
 export interface QueueTableProps {
-  /** 넘치면 줄이지 않고 가로로 구른다 — 좌우 배치(#185). 기본은 상자 폭에 맞춘다. */
   scrollX?: boolean;
   rows: InspectionQueueRow[];
-  /** 품목 풀이. 첫 칸이 **이름과 코드를 두 줄로** 세운다(사용자 지시 2026-09-21). */
   itemNames: ItemNameLookup;
-  /** 자재 LOT 번호 풀이. **번호가 아니라 LOT 번호를 보인다**(omf-all-around#40). */
   lotNumbers: NameLookup;
-  /** 자재 LOT 의 공급사 이름 풀이(사용자 지시 2026-10-29 · #197). */
   suppliers: NameLookup;
-  /** 고른 의뢰. 없으면 `null` — 아무 줄도 현재가 아니다 */
   selectedId: number | null;
   onSelect: (inspectionRequestId: number) => void;
-  /** 결과가 없을 때 표 자리에 그릴 것. 조회 실패와 빈 결과는 부르는 쪽이 가른다 */
   empty: ReactNode;
 }
 
@@ -145,11 +108,9 @@ const columnsOf = (
   hasInbound: boolean,
 ): Column<InspectionQueueRow>[] => [
   {
-    /* 상태가 첫 칸(사용자 지시 2026-11-30) — 대기 · 진행 · 완료를 줄 맨 앞에서 먼저 읽는다. */
     key: 'statusCode',
     align: 'center',
     header: t.columns.statusCode,
-    /* 칩 하나(「완료」 · 베트남어 「Đang làm」)와 칸 여백만큼(사용자 지시 2026-12-06 「compact 하게」 · 종전 92px). */
     width: '72px',
     render: (row) => {
       const inboundStatus = row.inbound === null ? null : inboundStatusOf(row, row.inbound);
@@ -170,23 +131,16 @@ const columnsOf = (
     },
   },
   {
-    /* 의뢰 일시 — 상태 다음 칸. 「26.11.30 14:53」처럼 짧게 적는다(사용자 지시 2026-11-30). */
     key: 'requestedAt',
     align: 'center',
     header: t.columns.requestedAt,
     width: '136px',
     sortable: true,
-    /* 정렬은 원문(RFC3339)으로 한다 — 표기용 문자열로 정렬하면 형식이 아닌 값이 섞일 때 어긋난다. */
     sortAccessor: (row) => row.requestedAt,
-    /* 날짜·시각은 한 줄로 온전히 보인다. */
     render: (row) => (
       <span className="iqc-inspection-requested-at">{shortDateTime(row.requestedAt)}</span>
     ),
   },
-  /*
-   * 자재 LOT — 이전 데이터(대상 LOT) 줄만 있는 목록에만 둔다. 입하 LOT 줄이 있으면 이 칸(머리 「입하 LOT」)은 없다
-   * (사용자 지시 2026-11-30 — 입하 LOT 번호는 상세가 보이고, LOT 스캔 칸이 번호로 찾는다).
-   */
   ...(hasInbound
     ? []
     : [
@@ -194,11 +148,6 @@ const columnsOf = (
           key: 'lotId',
           header: t.columns.lotId,
           width: '260px',
-          /*
-           * LOT 번호는 한 줄이고, 모자라면 앞 마디만 말줄임이다(`iqc-inspection-lot`). 끝 마디(일련번호)는 늘 보인다 — 같은
-           * 품목·같은 날 LOT 은 끝 마디만 달라, 끝이 잘리면 줄끼리 구분이 안 된다(omf-all-around#133).
-           * 4M 변경품이면 번호 오른쪽에 작게 붙인다 — 번호가 줄어도 표시는 남는다(omf-all-around#63).
-           */
           render: (row) => {
             const lotNo = lotNumbers.labelOf(row.lotId);
             const cut = lotNo.lastIndexOf('|') + 1;
@@ -228,15 +177,6 @@ const columnsOf = (
     key: 'itemCode',
     header: t.columns.itemCode,
     width: '140px',
-    /*
-     * **이 칸이 곧 「이 줄을 연다」다**(#133) — 저장소의 목록 창들과 같은 관용구다. 종전에는 그 자리가
-     * 의뢰번호였는데, 고르는 데 필요한 값이 아니고 고른 뒤 우측 창이 먼저 보여 주므로
-     * **검사자가 실제로 찾는 값**(무엇을 검사하는가)에 자리를 내줬다(사용자 지시 2026-09-21).
-     *
-     * 품목은 코드 · 이름 두 칸이다(사용자 지시 2026-11-20) — 한 칸에 붙이던 「이름 코드」를 나눴다. 못 푼 갈래는
-     * 이 칸에 풀이의 사유를 내고 이름 칸은 비운다. 한 줄이고 넘치면 말줄임, 잘린 값은 커서를 두면 전체가 뜬다
-     * (사용자 지시 2026-11-30 — 줄을 바꿔 모두 보이던 #296 을 걷음).
-     */
     render: (row) => {
       const parts = itemNames.partsOf(row.itemId);
       const label = itemNames.labelOf(row.itemId);
@@ -280,12 +220,10 @@ const columnsOf = (
     },
   },
   {
-    /* 공급사(사용자 지시 2026-10-29 · #197) — 한 줄, 넘치면 말줄임 · 잘린 이름은 커서를 두면 전체가 뜬다. */
     key: 'supplier',
     header: t.columns.supplier,
     width: '150px',
     render: (row) => {
-      /* 새 흐름 의뢰는 LOT 이 아니라 입하 LOT 이 대상이다 — 응답의 공급사 이름을 쓴다(C3 정함). */
       const name = row.inbound?.supplierName ?? suppliers.labelOf(row.lotId);
       return (
         <CutHint className="iqc-queue-one-line" text={name}>
@@ -299,7 +237,6 @@ const columnsOf = (
   ...(hasInbound
     ? [
         {
-          /* 자재 관리 LOT 「N개 / 합계」(005) — 이전 데이터 줄은 「—」. */
           key: 'lotCount',
           align: 'end',
           header: ti.columns.lotCount,
@@ -316,7 +253,6 @@ const columnsOf = (
   ...(hasInbound
     ? [
         {
-          /* 종합 판정(005) — 확정이면 칩, 확정 전이면 「{판정} (미리 보기)」, 결과가 없으면 「—」. */
           key: 'overallJudgment',
           align: 'center',
           header: ti.columns.overallJudgment,
@@ -332,10 +268,6 @@ const columnsOf = (
     : []),
 ];
 
-/*
- * 자재 LOT · 상태 · 종합 판정은 칸 가운데(omf-all-around#351 · 사용자 지시 2026-11-23) — 품질 표 공통 「칸 값 왼쪽」(`cells-start`)
- * 위에 이 세 칸만 표식을 달아 가운데로 돌린다. 열 순서를 사용자가 바꾸므로 몇 번째 칸인지가 아니라 표식으로 가른다.
- */
 const CENTERED_KEYS = new Set(['lotId', 'statusCode', 'overallJudgment']);
 const centered = (column: Column<InspectionQueueRow>): Column<InspectionQueueRow> => {
   const { render } = column;
@@ -356,10 +288,6 @@ export const QueueTable = ({
   empty,
   scrollX = false,
 }: QueueTableProps) => {
-  /*
-   * 목록은 의뢰 일시 오름차순으로 온다 — 처음부터 ▲ 로 보이고, 누를 때마다 오름 ↔ 내림만 오간다(omf-all-around#351 ·
-   * 사용자 지시 2026-11-23). 표 기본은 「정렬 없음」을 거치는데, 그 상태가 오름차순과 같아 눌러도 안 바뀌는 것처럼 보였다.
-   */
   const [sort, setSort] = useState<SortState>({ key: 'requestedAt', direction: 'ascending' });
   const changeSort = (next: SortState | null) =>
     setSort(
@@ -368,38 +296,24 @@ export const QueueTable = ({
         direction: sort.direction === 'ascending' ? 'descending' : 'ascending',
       },
     );
-  /* 제어 정렬이면 표가 줄을 다시 세우지 않는다 — 받은 줄을 의뢰 일시로 세운다(같은 일시는 받은 순서 그대로). */
   const sortedRows = useMemo(() => {
     const byTime = [...rows].sort((a, b) =>
       a.requestedAt < b.requestedAt ? -1 : a.requestedAt > b.requestedAt ? 1 : 0,
     );
     return sort.direction === 'ascending' ? byTime : byTime.reverse();
   }, [rows, sort.direction]);
-  /* 입하 LOT 줄(005)이 하나라도 있으면 그 칸들과 건수를 더한다 — 이전 데이터 줄만 있으면 지금 그대로다. */
   const hasInbound = rows.some((row) => row.inbound !== null);
-  /* 열 순서·폭은 사용자가 바꾸고 브라우저에 남는다(#185) — 순서를 먼저 정하고 그 위에 폭 손잡이를 단다. */
-  /*
-   * 입하 LOT · 의뢰번호 칸을 빼고 값을 한 줄로 바꾸며 저장 열쇠를 바꿨다(폭 v2 · 2026-11-30) — 줄을 바꿔 보이던 때 좁혀 둔
-   * 폭이 남으면 코드 · 이름이 잘려 보인다. 상태를 첫 칸으로 옮기며 순서 열쇠도 올렸다(v4) — 예전에 남긴 순서가 새 기본
-   * 순서를 가리지 않는다. 상태 칸을 72px 로 줄이며 폭 열쇠를 올렸다(v3 · 2026-12-06) — 예전에 넓혀 둔 폭이 남지 않게.
-   */
   const ordered = useColumnOrder(
     'omf-mes:iqc-inspection:columns:queue:order:v4',
     columnsOf(selectedId, onSelect, itemNames, lotNumbers, suppliers, hasInbound).map(centered),
   );
   const resizable = useColumnWidths('omf-mes:iqc-inspection:columns:queue:v3', ordered, {
-    /* 좌우 배치(가로 스크롤)에서는 열이 그 데이터의 가장 긴 폭까지만 넓어진다(사용자 지시 2026-10-26). */
     fitContent: scrollX,
   });
-  /* 상자 폭을 넘지 않는다 — 넓혀 둔 열이 많으면 비율대로 줄여 맞춘다(#185 · 반응형). */
   const fit = useFitColumns(resizable.columns, { scrollX });
 
   return (
     <>
-      {/*
-       * 줄 아무 곳이나 눌러도 고른다(omf-all-around#133) — DS 표에 줄 클릭이 없어 눌린 줄의 품목 단추로 넘긴다.
-       * 키보드·화면 낭독기는 종전처럼 그 단추 하나로 고른다(줄마다 탭 멈춤을 늘리지 않는다).
-       */}
       <div
         ref={fit.ref}
         className="iqc-inspection-queue-rows inspection-queue-table cells-start"
@@ -414,7 +328,6 @@ export const QueueTable = ({
         }}
       >
         <Table
-          /* 제목은 화면에서 감추고 표의 접근 이름으로만 남긴다. */
           caption={<span className="iqc-inspection-table-caption">{t.caption}</span>}
           density="compact"
           columns={fit.columns}

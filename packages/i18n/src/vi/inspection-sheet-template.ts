@@ -1,4 +1,3 @@
-/** Tiêu chuẩn phiếu kiểm tra (web quản trị · Quản lý chất lượng). */
 export const inspectionSheetTemplate = {
   title: 'Tiêu chuẩn phiếu kiểm tra',
   breadcrumbRoot: 'Chất lượng',

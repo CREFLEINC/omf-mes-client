@@ -14,11 +14,6 @@ const positiveInteger = (value: string | null): number | null => {
   return parsed > 0 ? parsed : null;
 };
 
-/**
- * 현황 관리의 [재고 직접 등록](omf-all-around#400) — 없앤 「재고 직접 등록」 탭의 [직접 등록] 창을 바로 연다.
- * 공장은 탭이던 때와 같이 위 줄에서 고른 사업부의 공장이다. 처리 이력 목록은 화면에 두지 않는다(사용자 지시 2026-12-03) —
- * 결재는 결재함에서 한다.
- */
 export const StockDirectRegistrationCreateDialog = ({
   onClose,
   onDone,

@@ -15,7 +15,6 @@ const SESSION = {
   loginId: 'pop.terminal',
   userName: '합성 단말',
   scopes: [{ businessUnitId: 1001 }],
-  /* 작업지시 목록 · 생산 작업 · 작업 이력 · 비가동 실적 입력 — 기본 바로가기 넷 가운데 둘만 갈 수 있다. */
   permissions: ['P-02-01', 'P-02-04', 'P-02-17', 'P-05-02'],
 };
 
@@ -32,7 +31,6 @@ const Here = () => {
 
 const EQUIPMENT = { equipmentId: 31, equipmentCode: 'EQ-31', equipmentName: '조립 1호기' };
 
-/** 상태별 W/O 수 — `/production/work-orders` 가 `page.total` 로 답한다. */
 const TOTALS: Record<string, number> = { IN_PROGRESS: 1, RELEASED: 5, 'COMPLETED,CLOSED': 3 };
 
 const NEXT = {
@@ -100,7 +98,6 @@ describe('PopHomeScreen — 홈(#291)', () => {
     setup({ workStart: 3 });
 
     expect(screen.getByRole('heading', { name: t.greeting('2048') })).toBeInTheDocument();
-    /* 사번이 있으면 인사 아래 줄은 종전 그대로(#334). */
     expect(screen.queryByText(/사번을 입력해 주세요/u)).toBeNull();
     expect(screen.getByText(t.greetingSub)).toBeInTheDocument();
     const remaining = await within(
@@ -129,7 +126,6 @@ describe('PopHomeScreen — 홈(#291)', () => {
     expect(screen.getByText('지금: /pop/work-start')).toBeInTheDocument();
   });
 
-  /* 사용자 지시 2026-11-20(#334) — 사번이 없어도 홈 내용을 보이고, 다른 화면으로 가는 길만 잠근다(감추지 않음). */
   it('사번을 모르면 홈 내용은 그대로 보이고 바로가기 · 다음 작업이 잠긴다', async () => {
     renderWithProviders(
       <PopIdentityProvider value={UNKNOWN_POP_IDENTITY}>
@@ -157,14 +153,12 @@ describe('PopHomeScreen — 홈(#291)', () => {
     expect(tiles.length).toBeGreaterThan(0);
     for (const tile of tiles) expect(tile).toBeDisabled();
     expect(screen.getByText('지금: /pop/home')).toBeInTheDocument();
-    /* 사번이 없으면 인사 아래 줄이 [로그인] 안내로 바뀐다(사용자 지시 2026-11-20 · #334). */
     expect(screen.getByRole('heading', { name: t.greetingAnonymous })).toBeInTheDocument();
     const hint = screen.getByText(
       (_, element) =>
         element?.tagName === 'P' &&
         element.textContent === t.greetingLoginHint.replace('{login}', messages.popChrome.login),
     );
-    /* 「로그인」은 괄호 없이 빨간 라벨(칩)로, 누르는 단추가 아니다. */
     expect(within(hint).getByText(messages.popChrome.login)).toHaveClass('pu-chip');
     expect(within(hint).queryByRole('button')).toBeNull();
     expect(screen.queryByText(t.greetingSub)).toBeNull();
@@ -191,11 +185,6 @@ describe('PopHomeScreen — 홈(#291)', () => {
     expect(card.getByText(NEXT.workOrderNo)).toBeInTheDocument();
     expect(card.getByText(t.nextPlan('FG-COVER', '200'))).toBeInTheDocument();
 
-    /*
-     * 진행·대기는 작업지시 목록과 같은 조건(open)·설비 축으로, 완료는 오늘 0시 이후 갱신분(updatedSince)으로
-     * 묻는다 — POP 단말은 그 두 길로만 목록을 읽는다(서버 단말 읽기 규칙 · #291).
-     */
-    /* 수만 세는 조회(목록 줄은 `withProgress` 로 따로 받는다 — 아래 목록 시험). */
     const counts = queries.filter((url) => url.searchParams.get('withProgress') === null);
     expect(counts.map((url) => url.searchParams.get('statusCode')).sort()).toEqual([
       'COMPLETED,CLOSED',
@@ -210,7 +199,6 @@ describe('PopHomeScreen — 홈(#291)', () => {
       expect(url.searchParams.get('includeUnplannedEquipment')).toBe('true');
     }
 
-    /* 다음 작업을 누르면 그 W/O 를 고른 채로 작업지시 목록을 연다 — 홈에서 보던 설비 범위(지정 설비)와 함께. */
     await user.click(card.getByRole('button', { name: new RegExp(NEXT.workOrderNo, 'u') }));
     expect(screen.getByText('지금: /pop/work-start')).toBeInTheDocument();
     expect(
@@ -220,7 +208,6 @@ describe('PopHomeScreen — 홈(#291)', () => {
     ).toBeInTheDocument();
   });
 
-  /* 작업지시 목록 「전체」는 긴급을 뺀다(#330) — 긴급 다음 작업은 「긴급」 보기로 열어야 고른 채로 보인다. */
   it('다음 작업이 긴급 W/O 면 작업지시 목록을 「긴급」 보기로 연다', async () => {
     const user = userEvent.setup();
     setup({}, EQUIPMENT, [], null, { ...NEXT, workOrderTypeCode: 'EMERGENCY' });
@@ -244,7 +231,6 @@ describe('PopHomeScreen — 홈(#291)', () => {
     const card = within(await screen.findByRole('region', { name: t.statusTitle }));
     const tile = (label: string) =>
       card.getByRole('button', { name: new RegExp(`^${label}`, 'u'), pressed: undefined });
-    /* 처음에는 진행 중 — 이 시험의 진행 중 목록은 비어 있다. */
     expect(tile(t.inProgress)).toHaveAttribute('aria-pressed', 'true');
     expect(await card.findByText(t.listEmpty)).toBeInTheDocument();
 
@@ -280,7 +266,6 @@ describe('PopHomeScreen — 홈(#291)', () => {
       'aria-selected',
       'true',
     );
-    /* 수 셋 + 고른 칸(진행 중) 목록 하나. */
     await waitFor(() => expect(queries).toHaveLength(4));
 
     await user.click(toggle.getByRole('tab', { name: t.statusEveryEquipment }));
@@ -306,7 +291,6 @@ describe('PopHomeScreen — 홈(#291)', () => {
 
   it('[편집]으로 바로가기를 빼고 넣으면 단말에 남고, [기본 설정]으로 되돌린다', async () => {
     const user = userEvent.setup();
-    /* 비가동 실적 입력은 설비가 지정된 단말에만 선다(#291) — 그래서 설비를 준다. */
     setup({}, EQUIPMENT);
 
     const shortcuts = () =>

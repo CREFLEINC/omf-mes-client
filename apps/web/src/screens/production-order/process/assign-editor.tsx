@@ -58,16 +58,6 @@ import {
   useMoldSource,
 } from './reference-sources';
 
-/**
- * 4M 배정 편집 영역(T-W-C 「대상 안의 하위 항목」, C-20 재사용 부품 점검 반영).
- * 업무 로직(초안, 검증, 저장, 추천, 교대에 따른 계획 시각)은 기존 W-02-03 모델을 쓰고 표시만 규범대로 바꿨다.
- * - 3열 격자, 상자 안 상자 없음, 묶음 소제목(설비, 작업자, 위치, 계획)
- * - 라인, 설비, 금형, 작업자, 위치는 참조 선택 팝업(C-12), 교대는 Select, 계획 시각은 DateTimeField
- * - 채움 버튼 없음. [저장]은 테두리이고 주 동작은 하단 바다(C-3, C-19)
- * - 자동으로 채워지는 값(라인 기본 위치, 교대 기준 계획 시각)은 요약 한 줄과 [변경]으로 접는다. 값을 정하는 칸
- *   (생산 라인, 계획 교대)을 고른 뒤에도 비었거나, 오류가 있거나, 점검이 그 값을 막으면 펼친다(T-W-C 높이가 모자랄 때 ①).
- *   우선순위는 계획 묶음과 함께 접는다.
- */
 const t = messages.erpWorkOrderFlow.process.assign;
 
 type IdField = Exclude<
@@ -82,7 +72,6 @@ const LOCATION_FIELDS = ['defaultFgLocationId'] as const;
 const isLocationField = (field: string): field is (typeof LOCATION_FIELDS)[number] =>
   (LOCATION_FIELDS as readonly string[]).includes(field);
 const PLAN_FIELDS = ['plannedStartAtLocal', 'plannedEndAtLocal', 'priorityNo'] as const;
-/* 점검 지적의 칸 이름으로 접힌 묶음을 펼칠지 정한다. */
 const LOCATION_FINDING = /location/i;
 const PLAN_FINDING = /planned(start|end)|priority/i;
 
@@ -94,10 +83,6 @@ interface FoldPair {
   unset?: boolean;
 }
 
-/**
- * 접힌 묶음의 요약과 [변경](T-W-C 높이가 모자랄 때 ①). 값은 지난 단계 요약 형식처럼 「라벨 값」 쌍으로 쓰고,
- * 한 줄에 다 들어가지 않으면 쌍 단위로 줄을 바꾼다(쌍 안에서는 줄바꿈하지 않는다). 고른 값을 자르지 않는다.
- */
 const FoldLine = ({
   label,
   pairs,
@@ -165,7 +150,6 @@ const RecommendationLinks = ({
   );
 };
 
-/** 표의 한 줄로 그릴 때 줄 앞쪽에 쓰는 값과 줄 고르기(시안 B · 사용자 결정 2026-11-27). */
 export interface AssignRowInfo {
   workOrderNo: string;
   operationName: string;
@@ -173,30 +157,20 @@ export interface AssignRowInfo {
   quantity: string;
   lineName?: string;
   selected: boolean;
-  /** 읽기 전용(배포 뒤)에서 점검 대신 보일 상태 칩. */
   status?: ReactNode;
   columnCount: number;
   onFocus: () => void;
 }
 
-/** 표 아래 단추가 줄마다 부르는 동작. */
 export interface AssignRowHandle {
   save: () => Promise<void>;
   reset: () => void;
   check: () => void;
-  /** 지금 초안의 생산 라인 — 금형 라인 일괄 적용이 줄을 고른다(사용자 지시 2026-12-02). */
   lineId: () => string;
-  /** 금형이 필요한 공정이고 고칠 수 있는 줄인가. */
   moldNeeded: () => boolean;
-  /** 금형을 초안에 넣는다(저장 전). */
   applyMold: (moldId: string, label: string) => void;
 }
 
-/**
- * 표 칸의 일시 — 「11-27 08:00」 한 칸으로 보이고, 누르면 날짜 · 시각을 고르는 판이 열린다(사용자 지시 2026-11-27).
- * 판은 `body` 에 고정 위치로 그린다 — 표가 넘치는 칸을 자르기 때문이다. 표 안의 다른 곳을 누르거나 Esc 로 닫는다.
- * 달력 · 시각 목록은 판 밖(`body`)에 펼쳐질 수 있어, 「판 밖을 눌렀다」가 아니라 「화면 본문을 눌렀다」로 닫는다.
- */
 const DateTimeCell = ({
   label,
   value,
@@ -296,20 +270,17 @@ const DateTimeCell = ({
 };
 
 interface EditorSessionProps {
-  /** 주면 편집 영역 대신 표의 한 줄(`<tr>`)로 그린다. 편집 로직은 같다. */
   row?: AssignRowInfo;
   onRegister?: (handle: AssignRowHandle | null) => void;
   readOnly?: boolean;
   actionTargetId?: string;
   summary?: string;
-  /** 편집 중인 W/O(번호와 공정). 편집 영역 제목이다. */
   title: string;
   workOrder: WorkOrderFact;
   plantId: number | null;
   erpStorage?: Pick<ProductionOrderFact, 'erpStorageLocationCode' | 'erpStorageWarehouse'>;
   planDate: string | null;
   onDirtyChange: (dirty: boolean) => void;
-  /** 저장이 끝나고 점검을 다시 받은 뒤. `ready`는 배포 가능 판정(필수 칸과 점검 차단 없음)이다. */
   onSaved: (ready: boolean) => void;
 }
 
@@ -335,7 +306,6 @@ const EditorSession = ({
   const seeded = workOrderAssignmentDraftFrom(workOrder);
   const [baseline, setBaseline] = useState(seeded);
   const [draft, setDraft] = useState(seeded);
-  /* 팝업과 추천에서 방금 고른 값의 이름. 「칸:번호」로 둔다(값이 바뀌면 자연히 쓰이지 않는다). */
   const occupancy = useEquipmentOccupancy(
     idOrNull(draft.plannedEquipmentId),
     workOrder.workOrderId,
@@ -345,7 +315,6 @@ const EditorSession = ({
   const [labels, setLabels] = useState<Record<string, string>>({});
   const [revealErrors, setRevealErrors] = useState(false);
   const [locationOpen, setLocationOpen] = useState(true);
-  /* 라인 기본 위치를 채울지 판단을 마쳤는가. 마치기 전에는 비어 보여도 펼치지 않는다. */
   const [prefillSettled, setPrefillSettled] = useState(false);
   const [planOpen, setPlanOpen] = useState(true);
   const errorIdPrefix = useId();
@@ -399,7 +368,6 @@ const EditorSession = ({
   const update = useUpdateWorkOrder({
     workOrderId: workOrder.workOrderId,
     onSuccess: (saved) => {
-      /* 4M을 저장하면 서버 칩 판정(처리 화면 머리, 작업함, 칩 건수)이 바뀔 수 있다. 저장 경로는 W/O만 무효화하므로 흐름 전체를 다시 읽는다. */
       void invalidateFlow(queryClient);
       const next = workOrderAssignmentDraftFrom(saved);
       setBaseline(next);
@@ -420,11 +388,6 @@ const EditorSession = ({
 
   const lineOf = (id: string) =>
     lines.data?.items.find((item) => String(item.productionLineId) === id);
-  /*
-   * 라인이 정해진 W/O의 빈 위치만 라인 기본값으로 채운다. 저장된 입고 위치는 보존한다.
-   * 라인을 고를 때 채우는 기존 4M 규칙과 같은 값이고, 사용자는 요약을 보고 [저장]만 누르면 된다(T-W-C 높이가 모자랄 때 ①).
-   * 저장 전이므로 저장하지 않은 변경으로 다룬다.
-   */
   const linesLoaded = lines.data !== undefined || lines.isError;
   useEffect(() => {
     if (readOnly || prefillSettled || !linesLoaded) return;
@@ -466,7 +429,6 @@ const EditorSession = ({
     update.reset();
     setDraft((current) => {
       const merged = { ...current, ...next };
-      /* 완제품 입고 목적지는 라인 변경으로 덮어쓰지 않는다. */
       if (
         next.productionLineId !== undefined &&
         next.productionLineId !== current.productionLineId
@@ -493,7 +455,6 @@ const EditorSession = ({
   ) => {
     setLabels((current) => ({
       ...current,
-      /* 위치는 「코드 · 별칭」(#267) — 고르기 표의 이름 칸이 이미 별칭 → 이름이다(`reference-sources.ts`). */
       [`${field}:${String(picked.id)}`]: isLocationField(field)
         ? locationOptionLabel({ locationCode: picked.code, locationName: picked.name })
         : field === 'productionLineId' && row !== undefined
@@ -524,7 +485,6 @@ const EditorSession = ({
     switch (field) {
       case 'productionLineId': {
         const line = lineOf(value);
-        /* 표에서는 생산 라인을 이름만 쓴다 — 코드는 붙이지 않는다(사용자 지시 2026-11-27). */
         return line === undefined
           ? ''
           : row !== undefined
@@ -560,10 +520,6 @@ const EditorSession = ({
       : field === 'plannedMoldId'
         ? operation?.moldRequired === true
         : field !== 'responsibleWorkerId' && field !== 'plannedShiftId';
-  /*
-   * 생산 라인에 설정된 설비를 기본으로 고른다(사용자 지시 2026-12-02 · 여러 대면 설비 코드 순 첫 번째 — 사용자 결정).
-   * 설비가 필요한 공정이고 칸이 비었을 때만, 라인마다 한 번만 채운다 — 사람이 비운 칸을 다시 채우지 않는다. 저장 전 변경이다.
-   */
   const lineEquipments = useWorkOrderEquipments(plantId, idOrNull(draft.productionLineId), 1);
   const equipmentFilledFor = useRef<string | null>(null);
   const equipmentNeeded = resourceRequired('plannedEquipmentId');
@@ -675,7 +631,6 @@ const EditorSession = ({
       </ReferenceField>
     );
 
-  /* 표의 선택 칸이 받아 온 행 — 고른 값의 이름과 설비의 소속 라인을 여기서 찾는다. */
   const fetchedRows = useRef(new Map<string, ReferenceRow>());
   const optionLabel = (field: IdField, found: ReferenceRow): string =>
     isLocationField(field)
@@ -683,10 +638,6 @@ const EditorSession = ({
       : field === 'productionLineId'
         ? found.name
         : named(found.name, found.code);
-  /**
-   * 표 칸의 선택 — 펼치면 검색창이 있고, 찾기 창과 같은 조회를 쓴다(사용자 지시 2026-11-27).
-   * 필수가 아닌 칸은 맨 앞 「미지정」으로 비운다.
-   */
   const selectCell = (
     field: IdField,
     label: string,
@@ -766,7 +717,6 @@ const EditorSession = ({
             worker.data === undefined ? null : named(worker.data.workerName, worker.data.workerNo),
         });
 
-  /* 접힌 묶음: 값을 정하는 칸을 고른 뒤에도 비었거나, 오류가 있거나, 점검이 막으면 펼치고, 한 번 펼치면 이 W/O 안에서는 펼친 채 둔다. */
   const blockingFields = (report?.findings ?? [])
     .filter((item) => item.severity === 'BLOCK')
     .map((item) => item.field ?? '');
@@ -862,7 +812,6 @@ const EditorSession = ({
     setOccupancyError('');
     update.reset();
   };
-  /* 표 아래 단추가 부를 동작을 올려 둔다 — 늘 지금 초안으로 동작하게 참조로 감싼다. */
   const applyMold = (moldId: string, label: string) => {
     setLabels((current) => ({ ...current, [`plannedMoldId:${moldId}`]: label }));
     patch({ plannedMoldId: moldId });
@@ -894,7 +843,6 @@ const EditorSession = ({
       applyMold: (moldId, label) => handle.current.applyMold(moldId, label),
     });
     return () => onRegister(null);
-    // 줄이 서고 사라질 때 한 번씩만 올린다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -967,10 +915,6 @@ const EditorSession = ({
         }}
       />
     );
-    /*
-     * 줄 아래에 붙는 알림 — 저장 오류, 저장을 막은 설비 중복, 점검이 막은 까닭.
-     * 고른 줄 아래에 설비 배정 내역을 펼치거나 설비 칸에 배정 상태 칩을 두지 않는다(사용자 지시 2026-11-27).
-     */
     const notes =
       update.error !== null && update.error !== undefined
         ? true
@@ -988,7 +932,6 @@ const EditorSession = ({
           <th scope="row" className="nowrap-cell">
             {row.workOrderNo}
           </th>
-          {/* 공정명은 자르지 않는다 — 칸 폭을 넘으면 줄을 바꾼다. */}
           <td className="erp-wo-assign-operation">{row.operationName}</td>
           <td className="nowrap-cell erp-wo-assign-qty" data-align="end">
             {row.quantity}
@@ -1001,7 +944,6 @@ const EditorSession = ({
             {equipmentCell === null ? (
               <span className="erp-wo-assign-none">—</span>
             ) : (
-              /* 설비 칸에는 추천 단추를 두지 않는다(사용자 지시 2026-12-03). */
               <div className="erp-wo-assign-cell">{equipmentCell}</div>
             )}
           </td>
@@ -1015,10 +957,6 @@ const EditorSession = ({
               </div>
             )}
           </td>
-          {/*
-           * 입고 위치는 창고까지만 보인다(사용자 지시 2026-11-27) — 위치는 창고의 입고 위치나 라인 기본 위치로 채워지고,
-           * 칸에 올리면 채워진 위치가 나타난다. 채워지지 않았을 때만 위치를 고르는 선택 칸을 연다.
-           */}
           <td
             className="nowrap-cell"
             title={draft.defaultFgLocationId === '' ? undefined : labelOf('defaultFgLocationId')}
@@ -1268,7 +1206,6 @@ export interface AssignEditorProps {
   readOnly?: boolean;
   actionTargetId?: string;
   summary?: string;
-  /** 편집 중인 W/O(번호와 공정) */
   title: string;
   workOrderId: number;
   plantId: number | null;

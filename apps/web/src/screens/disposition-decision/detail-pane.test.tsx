@@ -53,7 +53,6 @@ describe('DetailPane', () => {
 
     expect(screen.getByText('NC-TEST-0042')).toBeInTheDocument();
     expect(screen.getByText('도장 표면 박리')).toBeInTheDocument();
-    /* 품목은 PQC 처럼 이름 위 · 코드 아래(#275). */
     expect(screen.getByText('합성 품목')).toBeInTheDocument();
     expect(screen.getByText('SYNTH-ITEM-1')).toBeInTheDocument();
   });
@@ -62,7 +61,6 @@ describe('DetailPane', () => {
     renderPane();
 
     expect(screen.getByText('LOT-TEST-0088')).toBeInTheDocument();
-    /* 수량에 단위를 붙여 「320 EA」 — 기본 정보의 대상 수량 · LOT 표 두 곳(#223). */
     expect(screen.getAllByText('320 EA')).toHaveLength(2);
   });
 
@@ -85,7 +83,6 @@ describe('DetailPane', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  /* 상태는 구획 머리의 배지가 말한다 — 기본 정보 상자에는 심각도만(사용자 시안 · #223). */
   it('심각도는 공통코드 이름으로 보이고, 이름이 없으면 코드를 그대로 보인다(G-32 · G-9)', () => {
     const coded = { ...view(), severityCode: 'CODE-B' };
     const { unmount } = renderPane({ view: coded });

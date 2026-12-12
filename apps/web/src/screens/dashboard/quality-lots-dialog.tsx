@@ -14,7 +14,6 @@ import { formatFigure } from './types';
 
 const t = messages.dashboard.quality;
 
-/** 상태별 이름 · 점 색 · 단위 — 「현재 현황」 줄과 같은 말을 쓴다. */
 export const QUALITY_LOT_STATUS: Record<
   DashboardQualityLotStatus,
   { label: string; tone: ChipStatus; cases: boolean }
@@ -26,7 +25,6 @@ export const QUALITY_LOT_STATUS: Record<
   IQC_SORTED: { label: t.sortedLots, tone: 'info', cases: false },
 };
 
-/** 줄의 보조 정보 — 상태마다 있는 값만(검사 구분 · 상대 · 호기 · 업무 번호 · 설명), 없으면 빈 줄. */
 export const lotInfoOf = (item: DashboardQualityLotItem): string =>
   [item.inspectionType, item.counterpartName, item.equipmentCode, item.refNo, item.detail]
     .filter((part): part is string => part !== null && part.trim() !== '')
@@ -37,19 +35,12 @@ const qtyOf = (item: DashboardQualityLotItem): string =>
     ? t.rateNone
     : `${formatFigure(item.qty)}${item.unitCode === null ? '' : ` ${item.unitCode}`}`;
 
-/**
- * 「현재 현황」 상태별 LOT 목록 창(⭐ 사용자 결정 2026-10-19 「서버 추가 + 팝업」). 대시보드 탭 「외 n대」 창과 같은
- * 목록형 원칙 — 카드가 아니라 줄 구분선 목록, 본문만 스크롤, 좁으면 줄을 내린다. 머리 = 상태 이름 + 건수
- * (`totalCount` — 카드 숫자와 같은 정의), 줄 = LOT 번호(없으면 「LOT 번호 없음」) · 품목 / 상세 / 수량 · 시각.
- * 서버가 200건까지만 주면 「전체 n건 중 200건 표시」. 이동 링크 · 새 동작은 없다.
- */
 export const QualityLotsDialog = ({
   status,
   inspectionType = null,
   onClose,
 }: {
   status: DashboardQualityLotStatus | null;
-  /** 검사 보류를 한 검사 유형으로 좁힌다 — IQC 탭(사용자 지시 2026-10-19). */
   inspectionType?: 'IQC' | 'PQC' | 'OQC' | null;
   onClose: () => void;
 }) => {
@@ -138,7 +129,6 @@ export const QualityLotsDialog = ({
     <Dialog
       open={status !== null}
       onClose={onClose}
-      /* X 대신 아래 [닫기](팝업 통일 · omf-all-around#378). */
       showCloseButton={false}
       footer={
         <Button variant="outlined" onClick={onClose}>
@@ -154,7 +144,6 @@ export const QualityLotsDialog = ({
             </span>
             {data !== undefined && (
               <span className="dash-detail-sub">
-                {/* LOT 수 · 기록 건수(사용자 결정 2026-10-19) — 서버가 주지 않으면(이전 서버) 기존 건수만. */}
                 {meta?.cases !== true &&
                 data.lotCount !== undefined &&
                 data.recordCount !== undefined
@@ -176,11 +165,6 @@ export const QualityLotsDialog = ({
   );
 };
 
-/**
- * 반복 부적합 품목 창(omf-all-around#251 · 사용자 지시 2026-11-10 「반복 부적합 품목이 뭔지도 알 수 있어야」). 품질 종합 「주요 현황」의
- * 같은 줄 숫자와 같은 값 — 부적합 현황 탭 「반복 부적합 품목」 표와 같은 목록(건수 → 최근 발생 순 상위 5)을 LOT 목록 창과 같은
- * 목록형(왼쪽 품목 코드 · 이름, 오른쪽 건수 굵게 · 그 아래 최근 발생일)으로 보인다. 서버가 상위 5 만 주므로 전체가 더 많으면 「상위 n개 / 전체 m개」. 이동 링크 · 새 동작은 없다.
- */
 export const RepeatedItemsDialog = ({
   open,
   rows,
@@ -195,7 +179,6 @@ export const RepeatedItemsDialog = ({
   <Dialog
     open={open}
     onClose={onClose}
-    /* X 대신 아래 [닫기](팝업 통일 · omf-all-around#378). */
     showCloseButton={false}
     footer={
       <Button variant="outlined" onClick={onClose}>

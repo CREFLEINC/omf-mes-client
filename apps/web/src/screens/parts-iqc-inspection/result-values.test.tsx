@@ -87,7 +87,6 @@ describe('검사 결과 입력 값 — dx-vina IQC 치수 측정 표 짜임(사�
     mount();
 
     const table = await screen.findByRole('table', { name: t.caption(2) });
-    /* 제목 오른쪽 요약 칩 — 합격 1 · 불합격 1 · 덜 잼 1 · 미입력 1(시안 A). */
     for (const text of [
       t.summary.done(1),
       t.summary.err(1),
@@ -99,18 +98,14 @@ describe('검사 결과 입력 값 — dx-vina IQC 치수 측정 표 짜임(사�
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(4);
 
-    /* 다 잼 — OK, 규격 두 층. */
     expect(within(rows[0] as HTMLElement).getByTitle(t.state.done)).toHaveTextContent('1');
     expect(rows[0]).toHaveTextContent('6.76 ±0.1');
     expect(rows[0]).toHaveTextContent('6.66 ~ 6.86');
     expect(rows[0]).toHaveTextContent(t.accepted);
-    /* 덜 잼 — 잰 수/시료 수. */
     expect(within(rows[1] as HTMLElement).getByTitle(t.state.wait)).toBeInTheDocument();
     expect(rows[1]).toHaveTextContent(t.partial(1, 3));
-    /* 규격 밖 — NG. */
     expect(within(rows[2] as HTMLElement).getByTitle(t.state.err)).toBeInTheDocument();
     expect(rows[2]).toHaveTextContent(t.rejected);
-    /* 안 잼 — 「-」. */
     expect(within(rows[3] as HTMLElement).getByTitle(t.state.empty)).toBeInTheDocument();
 
     expect(await screen.findByText(t.defect('합성 긁힘', '3 EA'))).toBeInTheDocument();
@@ -125,7 +120,6 @@ describe('검사 결과 입력 값 — dx-vina IQC 치수 측정 표 짜임(사�
     expect(both?.band).toEqual({ start: 20, end: 80 });
     expect(both?.nominal).toBeCloseTo(50);
     expect(both?.dots[0]?.at).toBeCloseTo(50);
-    /* 막대 밖 값은 끝에 붙는다. */
     expect(both?.dots[1]).toEqual({ at: 98, ng: true });
 
     const upperOnly = distributionOf(

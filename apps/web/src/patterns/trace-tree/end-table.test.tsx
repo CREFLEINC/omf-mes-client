@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 
 import { TraceEndTable } from './end-table';
 
-/* 피처 017 W-02-13·W-02-14 — 최종 마감 전 W/O 몫을 끝 표에 넣지 않았다는 안내(screens/W-02-13-W-02-14 노트). */
 const t = messages.traceTree;
 interface Row {
   id: string;

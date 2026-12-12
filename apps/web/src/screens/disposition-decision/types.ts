@@ -8,35 +8,23 @@ import type {
 import { messages } from '@omf-mes/i18n';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 
-/**
- * ⭐ 이 화면은 계약 두 벌을 부른다 — 조회는 **제품출하(04)**, 판정 저장은 **품질(03)**이다.
- * 경로 앞머리가 `/quality/**`로 같아 한 계약처럼 보이지만 정본 파일이 다르다.
- * 소유가 갈린 근거는 공유계약 B-13(누가 정하고 누가 반영하는가)이다.
- */
-/** 005 — 입하 LOT · IQC 결과 매칭 요약을 함께 받는다(계약 §10). */
 export type Nonconformance = NonconformanceForward005;
 export type NonconformanceLot = NonconformanceLotForward005;
 export type IqcResultRef = NonconformanceIqcResultRefForward005;
 export type DispositionDecision = components['schemas']['DispositionDecision'];
 export type PageMeta = components['schemas']['PageMeta'];
-/** W-03-10 ② 「남은 수량」 구획 — 판정 이력 조회 봉투가 목록과 함께 싣는다. */
 export type DispositionRemainingSummary = components['schemas']['DispositionRemainingSummary'];
 
-/**
- * 목록 봉투 — 005 덧댐(`ForwardPaths005Quality`)의 행 모양을 쓴다. 생성 계약의 봉투(`items` · `page`)와 같은 짜임이다.
- */
 export interface NonconformanceListResponse {
   items: Nonconformance[];
   page: PageMeta;
 }
 
-/** 한 부적합에 딸린 판정 목록. 이 봉투에는 그 부적합에 대한 집계 구획이 함께 온다. */
 export type DispositionDecisionListResponse =
   paths['/quality/nonconformances/{nonconformanceId}/disposition-decisions']['get']['responses']['200']['content']['application/json'];
 
 const quantityFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 6 });
 
-/** 날짜만 있는 값의 앞부분(`YYYY-MM-DD`) — 날짜는 시간대를 적용하지 않는다(하루 밀림 방지). */
 const DATE_PATTERN = /^(\d{4}-\d{2}-\d{2})/;
 
 export const formatQty = (value: number | undefined): string =>
@@ -44,12 +32,6 @@ export const formatQty = (value: number | undefined): string =>
     ? messages.dispositionDecision.values.unknownQty
     : quantityFormat.format(value);
 
-/**
- * 시각을 «분»까지만 보인다.
- *
- * **공장 시각으로 보인다**(`patterns/plant-time` · omf-all-around#20). 보는 사람(실행 환경)의
- * 시간대로 옮기지 않는다 — 서버가 UTC 로 보내므로 글자만 자르면 7시간 이르게 찍힌다.
- */
 export const formatDateTime = (value: string): string => {
   return formatPlantDateTime(value) ?? value;
 };
@@ -65,16 +47,13 @@ export interface NonconformanceRow {
   itemId: number;
   severityCode: string;
   statusCode: string;
-  /** 접수일시 원문(RFC3339) — 목록 머리 정렬용(#352). */
   openedAt: string;
   openedAtText: string;
   affectedQtyText: string;
-  /** 부적합 수량의 단위 — 목록 수량 칸에 함께 보인다(omf-all-around#286). */
   uomId: number;
   dispositionProgressCode: Nonconformance['dispositionProgressCode'];
 }
 
-/** 목록 「원천」 칸 글(screens/W-03-10.md 목록 행). 입하 LOT 이 있으면 자재 입하 IQC 부적합이다. */
 export const sourceTextOf = (nonconformance: Nonconformance): string => {
   const t = messages.dispositionDecision.inboundLot;
   const base =
@@ -94,19 +73,12 @@ export const toNonconformanceRow = (nonconformance: Nonconformance): Nonconforma
   severityCode: nonconformance.severityCode,
   statusCode: nonconformance.statusCode,
   openedAt: nonconformance.openedAt,
-  /* 「접수일시」 — 상세와 같은 공장 시각 날짜 · 시각(omf-all-around#286). */
   openedAtText: formatDateTime(nonconformance.openedAt),
-  /* ⭐ lots를 세지 않는다 — 서버가 롤업해 낸 합을 그대로 옮긴다(공유계약 L-2). 근거: omf-mes#253 */
   affectedQtyText: formatQty(nonconformance.affectedQtyTotal),
   uomId: nonconformance.uomId,
   dispositionProgressCode: nonconformance.dispositionProgressCode,
 });
 
-/**
- * ⭐ W-03-10 ① 「판정 진행」 열의 표시 문구. 서버가 대상 수량 합과 결정 수량 합을 롤업해 세 값
- * 중 하나로 낸다(공유계약 L-2) — 화면이 `statusCode`나 판정 이력을 세어 다시 판정하지 않는다.
- * 무기본절 switch로 셋을 전수 처리한다 — 계약이 값을 늘리면 컴파일이 먼저 잡는다.
- */
 export const dispositionProgressLabel = (
   code: Nonconformance['dispositionProgressCode'],
 ): string => {
@@ -129,13 +101,9 @@ export interface NonconformanceLotRow {
   affectedQtyText: string;
   uomId: number;
   qualityStatusText: string;
-  /** 지금 품질 상태(판정 뒤 값) — 상세 LOT 표가 표시명으로 보인다(#223). */
   qualityStatusCode: string;
-  /** 005 — 수량 그대로(선별 미리 보기의 합). */
   affectedQty?: number;
-  /** 005 — 이 자재 관리 LOT 에 매칭된 IQC 결과(참고용). */
   matchedResults?: IqcResultRef[];
-  /** 005 — 불합격 결과 수(참고용). 서버가 주지 않으면 없음. */
   rejectedResultCount?: number;
 }
 
@@ -183,14 +151,11 @@ export interface NonconformanceDetailView {
   statusCode: string;
   openedAtText: string;
   description: string;
-  /** 대상 수량 합 — 「50」. 단위는 LOT 의 단위로 붙인다(#223). */
   affectedQtyText: string;
   lots: NonconformanceLotRow[];
-  /** 005 — 입하 LOT(자재 입하 IQC 부적합). 반품 · OQC 는 null — 선별이 없다. */
   inboundLotNo?: string | null;
   inspectionRequestNo?: string | null;
   supplierName?: string | null;
-  /** 선별로 떼어 낸 불량에서 생긴 부적합이면 원래 부적합. */
   sortedFrom?: { nonconformanceId: number; nonconformanceNo: string } | null;
   unmatchedResults?: IqcResultRef[];
 }
@@ -223,13 +188,6 @@ export const toDetailView = (nonconformance: Nonconformance): NonconformanceDeta
   unmatchedResults: nonconformance.unmatchedResults ?? [],
 });
 
-/**
- * 대상 LOT의 단위로 고정한다(스펙 §4-B) — 판정 수량의 단위를 사용자가 고르지 않는다.
- *
- * ⛔ **단위가 섞이면 고르지 않는다.** 계약은 대상 LOT마다 제 `uomId`를 갖도록 허용하는데,
- * 첫 LOT의 단위를 말없이 집으면 **다른 단위의 수량이 그 단위로 저장된다** — 되돌릴 수 없는
- * 쓰기라 되돌리지 못한다. 갈리면 `undefined`를 돌려 저장을 막고 사람이 판단하게 한다.
- */
 export const decisionUomIdOf = (lots: NonconformanceLot[] | undefined): number | undefined => {
   const first = lots?.[0];
   if (first === undefined) return undefined;

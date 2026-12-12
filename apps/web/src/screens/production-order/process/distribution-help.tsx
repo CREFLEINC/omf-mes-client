@@ -1,9 +1,5 @@
 import { Button, Dialog } from '@crefle/web-ui';
 
-/**
- * 자동 분배 도움말 — 화면 그림 설명(사용자 결정 2026-12-02 「B」). 사용 순서 네 단계와, 미리보기 표를 작게 그린 그림에 번호를
- * 달고 한 줄씩 설명한다. 긴 규칙 · 설명 문단은 두지 않는다(사용자 지시 2026-12-02 「필요한 것만 남겨」).
- */
 const Marker = ({ n }: { n: number }) => (
   <span className="dist-help-marker" aria-hidden="true">
     {n}
@@ -34,10 +30,6 @@ export const DistributionHelp = ({ onClose }: { onClose: () => void }) => (
     }
   >
     <div className="dist-help">
-      {/*
-       * 사용 순서 — 상자를 나란히 두면 누를 수 있는 탭처럼 보여(사용자 지적 2026-12-02 「탭이야?」) 제목을 달고 화살표로 잇는
-       * 한 줄 흐름으로 둔다.
-       */}
       <section aria-labelledby="dist-help-order">
         <h3 id="dist-help-order">사용 순서</h3>
         <ol className="dist-help-steps" aria-label="사용 순서">

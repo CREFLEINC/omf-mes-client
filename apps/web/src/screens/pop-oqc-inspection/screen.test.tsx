@@ -16,11 +16,6 @@ import {
 } from '../oqc-inspection/fixtures';
 import { PopOqcInspectionScreen } from './screen';
 
-/**
- * P-04-06 — 판정 규칙(R1~R4)은 W-04-03 의 시험이 잰다. 여기서는 POP 이 «더한» 것만 잰다:
- * 대기 목록 질의 · 사번 헤더 · 판정 단추 · 사번 없을 때의 잠금.
- */
-
 const pop = messages.popOqcInspection;
 
 const renderScreen = (workerNo: string | null) => {
@@ -81,7 +76,6 @@ const fillQuantities = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.type(screen.getByLabelText(pop.result.fields.held), '5');
 };
 
-/* 1 수량 입력 → [저장](2단계로) → 2 최종 판정에서 종합 판정을 고른다(#295 두 단계). */
 const fillJudgment = async (user: ReturnType<typeof userEvent.setup>) => {
   await fillQuantities(user);
   await user.click(screen.getByRole('button', { name: pop.bar.next }));
@@ -93,7 +87,6 @@ const fillJudgment = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 describe('PopOqcInspectionScreen (P-04-06)', () => {
-  /* 판정 대기·판정 완료 두 목록의 건수를 함께 보인다(사용자 지시 2026-11-17 · #291). */
   it('OQC 판정 대기와 판정 완료를 함께 묻는다', async () => {
     const { queueQueries } = renderScreen('900028');
 
@@ -169,7 +162,6 @@ describe('PopOqcInspectionScreen (P-04-06)', () => {
     await user.click(screen.getByRole('radio', { name: '합격' }));
     expect(screen.getByRole('button', { name: pop.bar.save })).toBeEnabled();
 
-    /* [이전]으로 돌아가도 넣은 값은 그대로다. */
     await user.click(screen.getByRole('button', { name: pop.bar.prev }));
     expect(screen.getByLabelText(pop.result.fields.accepted)).toHaveValue('480');
   });

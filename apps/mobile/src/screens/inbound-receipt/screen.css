@@ -1,11 +1,6 @@
-/*
- * M-01-01 입하 등록(005) — 스캔 칸 · 방금 찍은 라벨(하나) · 전송 대기 띠 · 이번 입하 표, 품목 줄을 누르면 그 품목의
- * 자재 관리 LOT(screens/M-01-01.md · 사용자 지시 2026-11-20 「정말로 중요한 것만」).
- */
 .receive {
   display: flex;
   flex-direction: column;
-  /* 한 화면 안에 들도록 구획 사이를 12px 로 둔다(사용자 지시 2026-10-21). */
   gap: var(--space-3);
   padding: var(--space-4, 16px);
 }
@@ -28,12 +23,10 @@
   color: var(--on-semantic-info-container);
 }
 
-/* 결과가 없으면 자리를 차지하지 않는다 — 구획 사이 간격도 생기지 않게. */
 .receive__result:empty {
   display: none;
 }
 
-/* 결과 · 알림 줄 오른쪽 ✕ — 줄을 지운다. */
 .receive__dismiss {
   flex: none;
   margin: calc(-1 * var(--space-1, 4px)) calc(-1 * var(--space-2, 8px))
@@ -50,7 +43,6 @@
   border-radius: var(--radius-md);
 }
 
-/* 전송 대기 번호 — 고정폭 굵은 글자, 길면 접힌다(셸의 overflow-wrap). */
 .receive__pending-no {
   font: var(--type-body-sm);
   font-family: var(--font-mono);
@@ -63,14 +55,12 @@
   list-style: none;
 }
 
-/* ── 이번 입하 표 — 공급사 머리 줄 › 품목 줄. 품목 칸만 꺾이고 나머지 칸은 한 줄. ── */
 .receive-tally {
   display: flex;
   flex-direction: column;
   gap: var(--space-2, 8px);
 }
 
-/* 탭 안 — 날짜 · 건수 줄과 표. 탭 줄 바로 아래에 붙인다(사용자 결정 2026-11-30, 시안 A). */
 .receive-tally__panel {
   display: flex;
   flex-direction: column;
@@ -82,7 +72,6 @@
   display: flex;
   align-items: center;
   gap: var(--space-2, 8px);
-  /* [전체 마감]이 없는 입하 마감 탭에서도 줄 높이를 같게 — 탭을 바꿔도 표가 오르내리지 않는다. */
   min-height: 32px;
 }
 
@@ -97,7 +86,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 드물게 쓰는 [마감] — 머리 오른쪽에 작게. 빨강은 확인 창에서만. */
 .receive-tally__close {
   margin-inline-start: auto;
 }
@@ -127,10 +115,6 @@
   font: var(--type-body-sm);
 }
 
-/*
- * 행 번호 칸 — 가장 큰 번호의 자릿수만큼(표의 `--row-no-digits`, patterns/row-number.ts). 26px 고정일 때 세 자리부터
- * 번호가 품목 칸으로 넘쳐 겹쳤다(사용자 지적 2026-11-23).
- */
 .receive-tally__col-no {
   width: calc(var(--row-no-digits, 2) * 1ch + 8px);
 }
@@ -139,7 +123,6 @@
   width: 32px;
 }
 
-/* 스캔 시각 — 행 번호 바로 뒤, 날짜 위 · 시각 아래 두 줄(사용자 지시 2026-11-23). 입하 마감 표와 같은 모양. */
 .receive-tally__col-when {
   width: 44px;
 }
@@ -159,7 +142,6 @@
   width: 84px;
 }
 
-/* 표 머리 줄은 낭독기에만 — 화면에서는 노이즈다(사용자 지시 2026-11-20). */
 .receive-tally__table thead {
   position: absolute;
   width: 1px;
@@ -232,10 +214,6 @@
   white-space: normal;
 }
 
-/*
- * 품목 칸 전체가 누르는 자리 — 코드 위 · 이름 아래. 셸의 `.mobile-shell button { white-space: nowrap }` 보다 앞서도록
- * 표 클래스를 겹쳐 적는다 — 이름이 꺾여야 잘리지 않는다.
- */
 .receive-tally__table .receive-tally__open {
   display: flex;
   flex-direction: column;
@@ -264,7 +242,6 @@
   font-weight: 700;
 }
 
-/* 품목명은 작게 — 대조는 품목코드로 하고 이름은 거든다(사용자 지시 2026-11-20). 줄여서라도 전체 — fit-name 이 7px 까지 줄이고 그래도 넘치면 다음 줄로. */
 .receive-tally__name {
   overflow: hidden;
   color: var(--on-surface-variant);
@@ -274,10 +251,6 @@
   white-space: nowrap;
 }
 
-/*
- * 방금 찍은 라벨이 들어간 줄 — 초록 바탕 + 왼쪽 6px 선. 3px 은 옅어 한눈에 안 들어왔다 · 줄을 둘러싼
- * 테두리는 지나쳤다(사용자 지시 2026-11-20). 이미 찍은 라벨이면 같은 모양을 회색으로.
- */
 .receive-tally__table tr[data-current='true'] > td {
   background: var(--semantic-success-container);
 }
@@ -294,7 +267,6 @@
   box-shadow: inset 6px 0 0 var(--on-surface-muted);
 }
 
-/* ── 품목 시트 안 — 그 품목의 자재 관리 LOT(patterns/lot-table.css). ── */
 .item-lots {
   display: flex;
   flex-direction: column;
@@ -322,10 +294,6 @@
   width: 100%;
 }
 
-/*
- * 마감 단추는 빨간 글자 · 테두리(사용자 결정 2026-11-20) — 찾기 쉽되, 꽉 찬 빨강은 확인 창의 [마감] 한 자리에만.
- * 막혔을 때는 공용 외곽선 단추의 흐린 모양 그대로.
- */
 .receive-tally__close.pda-button--outlined.pda-button--outlined:not(:disabled),
 .item-lots__close.pda-button--outlined.pda-button--outlined:not(:disabled) {
   color: var(--primary);
@@ -362,10 +330,6 @@
   font-size: 10px;
 }
 
-/*
- * 공급사 LOT 칸 — 다른 칸이 쓰고 남은 폭만 갖고 길면 말줄임(contain 으로 글 폭을 표 폭 계산에서 뺀다). 그래서 표는
- * 화면보다 넓어지지 않고 ✕ 가 늘 보인다(사용자 지시 2026-11-19).
- */
 .item-lots__supplier-cell {
   width: 100%;
   max-width: 0;

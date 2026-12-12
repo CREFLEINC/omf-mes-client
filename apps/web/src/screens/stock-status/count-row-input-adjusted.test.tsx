@@ -17,10 +17,6 @@ import { lineStartOf, patchLineDraft, type LineStart, type LineStarts } from './
 import { CountRowInput } from './count-row-input';
 import type { StockCountState } from './use-stock-count';
 
-/*
- * 조정이 걸린 실사 줄 다시 세기(omf-all-around#451) — 결재 중 · 승인된 조정만 잠그고, 반영 · 반려 · 결재 전은 연다.
- * 반영된 조정이 걸렸던 줄을 다시 세어 저장했는데 차이가 남으면 실사 차이 조정 창을 연다. 반려 · 결재 전 전표는 서버가 수량을 맞춘다.
- */
 const ts = messages.stocktaking.inStatus;
 const COUNT_ID = 9001;
 const DETAIL_PATH = `/inventory/counts/${String(COUNT_ID)}`;
@@ -28,9 +24,7 @@ const LINES_PATH = `${DETAIL_PATH}/lines`;
 const ITEM = 9301;
 const LOC = 9701;
 
-/** 줄 번호 — 걸린 조정의 상태별 하나씩. 모두 장부 10 · 센 값 8. */
 const LINE = { pending: 9401, approved: 9402, posted: 9403, rejected: 9404, draft: 9405 } as const;
-/** 조정 번호 — 줄 번호와 같은 순서. */
 const ADJUSTMENTS = [
   {
     id: 801,
@@ -64,24 +58,16 @@ const listBody = (items: unknown[]) => ({
 const pathOf = (request: Request): string => new URL(request.url).pathname;
 
 interface Server {
-  /** 저장 뒤 서버 `varianceOnly` 가 돌려줄 줄 — 조정할 차이가 남은 줄. */
   remaining: number[];
   puts: { lines: { inventoryCountLineId: number; countedQty: number }[] }[];
-  /** 잔액이 상한에 걸려 다 오지 않는다 — 첫 쪽에 다른 LOT 만 오고 총계는 더 크다. */
   balancesTruncated?: boolean;
-  /** 잔액 조회가 받아 간 쪽 번호. */
   balancePages?: number[];
-  /** 반영된 조정이 걸린 줄(LOT-3)의 지금 재고 — 없으면 9(6 + 3). */
   postedStock?: number;
-  /** 반영된 조정이 걸린 줄의 저장된 값을 바꾼다. */
   postedLine?: Partial<(typeof lines)[number]>;
-  /** 서버처럼 거절한 저장 — 400 응답을 낸 오류. */
   rejected?: { field: string; code: string }[];
-  /** 결재 상세를 부른 횟수 — 화면은 부르지 않는다(잠김은 줄의 `adjustmentLockCode`). */
   approvalCalls?: number;
 }
 
-/** 서버가 판정한 잠김 까닭 — 결재 중 · 승인됨만. */
 const LOCK_CODE: Record<number, 'APPROVAL_PENDING' | 'APPROVED_NOT_POSTED'> = {
   [LINE.pending]: 'APPROVAL_PENDING',
   [LINE.approved]: 'APPROVED_NOT_POSTED',
@@ -106,7 +92,6 @@ const linesOf = (server: Server) =>
     line.inventoryCountLineId === LINE.posted ? { ...line, ...server.postedLine } : line,
   );
 
-/** 지금 재고 — 반영된 조정이 걸린 줄의 LOT 만 잔액이 있다. */
 const stockOf = (server: Server, lotId: number | null | undefined): number =>
   lotId === 9602 ? (server.postedStock ?? 9) : 0;
 
@@ -118,10 +103,6 @@ type SentLine = {
   varianceReasonCode?: string;
 };
 
-/**
- * 서버의 차이 사유 검사(`prepareLines`)를 흉내 낸다 — 같은 수량 · 시각으로 다시 보낸 줄은 저장된 장부, 고쳐 보낸 줄은 지금
- * 재고를 장부로 읽어 차이가 있는데 사유가 없으면 REQUIRED, 차이가 없는데 사유가 오면 INVALID.
- */
 const serverReasonErrors = (server: Server, sent: SentLine[]) =>
   sent.flatMap((line, index) => {
     const stored = linesOf(server).find(
@@ -216,7 +197,6 @@ const routesOf = (server: Server): StubRoute[] => [
   {
     match: (request) =>
       request.method === 'GET' && /^\/app\/approval-requests\/\d+$/.test(pathOf(request)),
-    /* 실사 담당자는 상신자 · 승인자가 아니다 — 결재 상세는 403(서버 `assertVisible`). */
     respond: () => {
       server.approvalCalls = (server.approvalCalls ?? 0) + 1;
 
@@ -231,7 +211,6 @@ const routesOf = (server: Server): StubRoute[] => [
       ),
   },
   {
-    /* 창고 위치별 잔액 — 반영된 조정이 걸린 줄의 지금 재고는 9(장부 10에서 움직였다). 소유가 갈린 두 줄을 더한다. */
     match: (request) => request.method === 'GET' && pathOf(request) === '/inventory/balances',
     respond: (request) => {
       server.balancePages?.push(Number(new URL(request.url).searchParams.get('page')));
@@ -353,11 +332,9 @@ const renderInput = (server: Server) => {
   return { user: userEvent.setup() };
 };
 
-/** 표의 실물 수량 칸 — 줄 순서(반영 · 반려 · 결재 전)대로. 잠긴 줄(결재 중 · 승인)은 칸 없이 글자로 보인다. */
 const qtyFields = async (): Promise<HTMLInputElement[]> =>
   (await screen.findAllByRole('textbox', { name: /실물 수량/ })) as HTMLInputElement[];
 
-/** 조정 상태를 다 읽어 결재 중 · 승인 두 줄에 자물쇠가 보일 때까지 기다린다. */
 const waitForHolds = async (): Promise<void> => {
   expect(await screen.findByLabelText(ts.lockedPendingTip)).toBeInTheDocument();
   expect(screen.getByLabelText(ts.lockedApprovedTip)).toBeInTheDocument();
@@ -375,7 +352,6 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
     await waitFor(async () => {
       expect((await qtyFields()).map((field) => field.disabled)).toEqual([false, false, false]);
     });
-    /* 잠긴 두 줄은 [수정] 뒤에도 글자 + 자물쇠 그대로다. */
     expect(screen.getByLabelText(ts.lockedPendingTip)).toBeInTheDocument();
     expect(screen.getByLabelText(ts.lockedApprovedTip)).toBeInTheDocument();
   });
@@ -421,7 +397,6 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
     await waitForHolds();
     const postedRow = (): HTMLElement =>
       screen.getAllByRole('row').find((row) => row.textContent?.includes('LOT-3')) as HTMLElement;
-    /* 장부 10 → 지금 재고 9, 센 값 8 → 차이 -1. 다른 줄은 장부 10 · 차이 -2 그대로. */
     await waitFor(() => {
       expect(postedRow()).toHaveTextContent('9 EA');
     });
@@ -448,7 +423,6 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
     renderInput(server);
 
     await waitForHolds();
-    /* 둘째 쪽이 비어 받기를 멈춘 뒤(다 받지 못함)에도 저장된 장부 그대로다. */
     await waitFor(() => {
       expect(server.balancePages).toContain(2);
     });
@@ -461,7 +435,6 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
   });
 
   it('반영 뒤 재고가 센 수량과 같아졌으면 같은 수량을 다시 저장할 때 사유를 요구하지도 보내지도 않는다 — 서버도 차이 0 으로 본다', async () => {
-    /* 장부 10 · 센 값 8 · −2 반영 → 지금 재고 8. 저장된 장부(10)로 가르면 사유를 요구하고, 보내면 서버가 거절해 막힌다. */
     const server: Server = { remaining: [], puts: [], postedStock: 8 };
     const { user } = renderInput(server);
 
@@ -480,7 +453,6 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
   });
 
   it('저장된 장부로는 차이가 없어도 지금 재고와 다르면 사유를 요구한다 — 서버도 사유를 요구한다', async () => {
-    /* 장부 10 · 센 값 10(사유 없음) 인데 지금 재고 8 — 다시 저장하면 서버는 차이 +2 로 본다. */
     const server: Server = {
       remaining: [],
       puts: [],
@@ -497,7 +469,6 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
 
     const save = screen.getByRole('button', { name: ts.saveCounted });
     expect(save).toBeDisabled();
-    /* 사유가 필요한 줄로 막혔다(이 시험 서버는 사유 목록을 비워 「사유 목록 없음」 문구로 나온다). */
     expect(save).toHaveAccessibleDescription(
       messages.stocktaking.actionReasons.saveReasonListPending,
     );
@@ -531,17 +502,12 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
     await user.click(screen.getByRole('button', { name: ts.editSaved }));
     const fields = await qtyFields();
 
-    /* 반영 · 반려 · 결재 전 세 줄이 열리고, 반려 줄(둘째)도 고칠 수 있다. */
     expect(fields.map((field) => field.disabled)).toEqual([false, false, false]);
     expect(screen.getByLabelText(ts.lockedApprovedTip)).toBeInTheDocument();
     expect(server.approvalCalls ?? 0).toBe(0);
   });
 
   it('재고 목록 캐시가 낡았으면 저장 직전 그 위치 재고를 새로 읽어 가른다 — 사유를 빼서 보내 서버가 거절하지 않게', async () => {
-    /*
-     * 처음 읽은 재고 7 이라 새로 센 7 은 캐시로는 「차이 없음」(사유를 뺄 줄). 그 뒤 재고가 6 으로 움직였다 — 서버는 차이 +1 로
-     * 보아 사유가 없으면 거절한다. 보내기 직전 새로 읽은 재고(6)로 가르면 저장된 사유를 그대로 실어 보낸다.
-     */
     const server: Server = { remaining: [], puts: [], postedStock: 7, balancePages: [] };
     const { user } = renderInput(server);
 

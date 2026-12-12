@@ -78,7 +78,6 @@ describe('SaveErrorBanner', () => {
 
     const banner = screen.getByRole('alert');
     expect(banner).toHaveTextContent(messages.stateLocked.description);
-    // 일반 문구로 뭉개면 사용자가 다음 행동을 정할 수 없다.
     expect(banner).toHaveTextContent('확정된 항목입니다.');
     expect(banner).toHaveTextContent('먼저 확정을 해제하세요.');
   });
@@ -105,10 +104,6 @@ describe('SaveErrorBanner', () => {
     expect(screen.queryByRole('button', { name: reloadName })).not.toBeInTheDocument();
   });
 
-  /*
-   * omf-all-around#242 — 실제 서버는 403 을 오류 봉투에 담아 보내 정규화가 validation 으로 접는다.
-   * 할 일(권한 요청)을 먼저 말하고, 무엇이 막혔는지는 서버 사유로 덧붙인다.
-   */
   it('오류 봉투에 담긴 403 은 권한 문구와 서버 사유를 함께 낸다', () => {
     render(<SaveErrorBanner error={contractForbidden} onReload={vi.fn()} />);
 
@@ -146,7 +141,6 @@ describe('SaveErrorBanner', () => {
 
     const banner = screen.getByRole('alert');
     expect(banner).toHaveTextContent(messages.httpError.description);
-    // 한 줄뿐이면 목록으로 내지 않는다. 빈 <li>가 생기면 없는 항목이 있는 것처럼 읽힌다.
     expect(banner.querySelectorAll('li')).toHaveLength(0);
   });
 

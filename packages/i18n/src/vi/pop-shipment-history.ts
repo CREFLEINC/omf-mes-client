@@ -1,4 +1,3 @@
-/** P-04-09 Lịch sử xuất hàng — bản tiếng Việt của `ko/pop-shipment-history`. */
 export const popShipmentHistory = {
   title: 'Lịch sử xuất hàng',
 

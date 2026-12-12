@@ -33,10 +33,6 @@ const stub = (
 
     if (options.fail === true) return jsonResponse({ message: '실패' }, { status: 500 });
 
-    /*
-     * 표시순서와 이름순이 **갈리게** 짠 값이다 — 같으면 「마스터 순서를 따른다」와 「이름순으로
-     * 다시 줄 세운다」를 감지기가 구분하지 못한다. 받는 순서도 낼 순서와 다르게 둔다.
-     */
     const items = options.items ?? [
       codeValue('SYN_WAIT', '대기', 2),
       codeValue('SYN_RUN', '진행중', 1),
@@ -69,7 +65,6 @@ describe('useWorkOrderStatusOptions', () => {
     ]);
   });
 
-  /* G-33 — 고객이 늘리는 코드의 표시명은 다국어 컬럼이 먼저고 기본 이름은 fallback이다. */
   it('다국어 이름이 있으면 그것을 표시명으로 쓰고, 비면 기본 이름으로 물러난다', async () => {
     const { result } = renderOptions({
       items: [
@@ -96,10 +91,6 @@ describe('useWorkOrderStatusOptions', () => {
     expect(result.current.labelOf('SYN_RUN')).toBe('진행중');
   });
 
-  /*
-   * 상태 코드는 품목 식별자와 달리 그 자체가 사람이 읽을 수 있는 말이다 — 표시명을 모른다고
-   * 값을 감추면 오히려 정보가 준다.
-   */
   it('표시명을 모르는 코드는 받은 값을 그대로 둔다', async () => {
     const { result } = renderOptions();
 
@@ -148,11 +139,6 @@ describe('useWorkOrderStatusOptions', () => {
     });
   });
 
-  /*
-   * ⛔ 선택지를 세울 수 없으면 필터를 **지우지 않고 끄고 이유를 적는다**(G-1·G-2). 조용히
-   * 사라지면 「원래 없는 기능」으로 읽히고, 값이 채워지는 날에도 아무도 눈치채지 못한다.
-   * 실패와 빈 목록을 하나로 묶는 이유는 사용자가 할 수 있는 일이 같기 때문이다.
-   */
   describe('선택지를 세울 수 없을 때', () => {
     it.each([
       ['조회가 실패하면', { fail: true }],

@@ -28,7 +28,6 @@ describe('roleToFormValues', () => {
     expect(roleToFormValues(role)).toEqual(values);
   });
 
-  /** 계약이 널을 허용한다 — 입력칸의 「지정하지 않음」이 하나의 값이어야 한다. */
   it('설명이 널이거나 없으면 빈 문자열이다', () => {
     expect(roleToFormValues({ ...role, description: null }).description).toBe('');
     expect(roleToFormValues({ ...role, description: undefined }).description).toBe('');
@@ -46,10 +45,6 @@ describe('emptyRoleFormValues', () => {
 });
 
 describe('toRoleUpdate', () => {
-  /**
-   * 계약의 `RoleUpdate`는 `roleCode`·`roleName`·`description` 셋뿐이다.
-   * 폼 값을 통째로 보내면 계약에 없는 키가 나간다.
-   */
   it('계약이 정한 세 키만 싣는다', () => {
     expect(Object.keys(toRoleUpdate(values)).sort()).toEqual([
       'description',
@@ -58,7 +53,6 @@ describe('toRoleUpdate', () => {
     ]);
   });
 
-  /** 번호는 경로에 있고 사용 여부는 `:deactivate`로만 바뀐다. */
   it('번호와 사용 여부를 싣지 않는다', () => {
     const body: Record<string, unknown> = { ...toRoleUpdate(values) };
 
@@ -66,7 +60,6 @@ describe('toRoleUpdate', () => {
     expect(body).not.toHaveProperty('isActive');
   });
 
-  /** 로그인 ID와 갈리는 자리다 — 계약의 수정 본문에 이 키가 있다. */
   it('역할 코드를 싣는다', () => {
     expect(toRoleUpdate(values).roleCode).toBe('SYN-ROLE-01');
   });
@@ -83,10 +76,6 @@ describe('toRoleUpdate', () => {
     expect(body.description).toBe('합성 역할 A 설명');
   });
 
-  /**
-   * 키를 빼면 서버가 이전 값을 남길 수 있어 한 번 넣은 설명을 지울 방법이 사라진다.
-   * 부서·전자우편과 같은 규칙이다.
-   */
   it('설명이 비어도 키를 빼지 않고 널을 명시한다', () => {
     const body = toRoleUpdate({ ...values, description: '' });
 
@@ -108,7 +97,6 @@ describe('toRoleCreate', () => {
     ]);
   });
 
-  /** 계약이 「신규는 항상 사용 중」이라 사용 여부를 받지 않는다. */
   it('사용 여부와 번호를 싣지 않는다', () => {
     const body: Record<string, unknown> = { ...toRoleCreate(values) };
 

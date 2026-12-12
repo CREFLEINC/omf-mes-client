@@ -2,7 +2,6 @@ import type { ko } from '../ko';
 
 import type { Translated } from './translated';
 
-/** Hộp thoại chọn mặt hàng — bộ phận dùng chung. Thuật ngữ theo GLOSSARY.md. */
 export const itemPicker: Translated<typeof ko.itemPicker> = {
   title: 'Tìm mặt hàng',
 
@@ -42,7 +41,6 @@ export const itemPicker: Translated<typeof ko.itemPicker> = {
     next: 'Sau',
   },
 
-  /** 아직 아무것도 고르지 않았을 때. `compact` 창은 두지 않는다. */
   needsSelection: 'Chọn mặt hàng thì bấm được.',
 
   selectedCount: (count: number): string => `Đã chọn ${String(count)}`,

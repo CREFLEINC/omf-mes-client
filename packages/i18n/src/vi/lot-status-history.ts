@@ -1,12 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-03-01 Lot Status 현황·변경이력 조회. LOT 의 현재 상태를 찾고 보류 사건 이력을 되짚는다.
- *
- * ⚠ 「전이」는 사이드바가 세운 `chuyển đổi` 를 그대로 쓴다. 「사건」(`sự kiện`)은 알림·알람과
- * 다른 말이므로 용어집의 `thông báo`·`cảnh báo` 와 섞지 않는다.
- */
 export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
   title: 'Tra cứu Lot Status · lịch sử thay đổi',
   breadcrumbRoot: 'Chất lượng',
@@ -57,15 +51,12 @@ export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
     inboundLotChip: (inboundLotNo: string): string => `LOT nhập hàng ${inboundLotNo}`,
     inboundLotChipRemove: 'Bỏ lọc LOT nhập hàng',
     wipRemainingOnly: 'Chỉ LOT còn số lượng',
-    /** LOT 상태 묶음 네 탭의 LOT 조회 칸 이름(사용자 2026-11-02). */
     lotScanLabel: 'Quét LOT',
     lotNoScanPlaceholder: 'Quét mã vạch LOT hoặc nhập số',
-    /** 창고 검색 칸의 흐린 문구(사용자 2026-11-02). */
     warehousePlaceholder: 'Nhập kho',
     itemPlaceholder: 'Nhập mặt hàng',
     itemClear: 'Xóa mặt hàng',
     itemPick: 'Chọn',
-    /** 창고는 검색 팝업에서 고른다(사용자 2026-10-30). */
     warehousePicker: { title: 'Chọn kho', code: 'Mã kho', name: 'Tên kho' },
     fields: {
       lotType: 'Loại LOT',
@@ -210,7 +201,6 @@ export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
     pick: 'Hãy chọn LOT trong danh sách.',
     pickHint: 'Thông tin chi tiết của LOT đã chọn sẽ hiển thị.',
     trace: 'Tra cứu lịch sử sản xuất',
-    /** LOT 상세 아래 이력 탭 묶음 이름(화면 읽기용). */
     historyTabs: 'Lịch sử LOT',
     attributes: 'Thuộc tính LOT',
     split: {

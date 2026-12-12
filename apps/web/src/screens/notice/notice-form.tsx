@@ -22,10 +22,6 @@ export interface NoticeFormProps {
   onChange: (patch: Partial<NoticeDraft>) => void;
 }
 
-/**
- * 쓸 수 있는 범위(전사 · 작업지시)만 보인다 — 설계 W-CO-04 §8-2 「(사업부 · 생산라인 · 근무조는) 화면에
- * 보이지 않는다(G-24)」(#1918). 고를 수 있게 두었더니 고르면 「저장」이 흐려질 뿐 이유가 보이지 않았다.
- */
 const scopeOptions = (): SelectOption[] =>
   SCOPE_CODES.filter(isSupportedScope).map((code) => ({
     value: code,
@@ -48,7 +44,6 @@ export const NoticeForm = ({
 
   const wantsWorkOrder = needsWorkOrder(draft.scopeCode);
 
-  /** 필수인데 비어 있는 칸 — 빨간 테두리로 알리고, 값이 들어오면 걷는다(#361 · 긴급 작업지시와 같은 방식). */
   const emptyRequired = (value: string): string | undefined =>
     value.trim() === '' ? 'notice-required-empty' : undefined;
 
@@ -111,7 +106,6 @@ export const NoticeForm = ({
         </div>
 
         <div className="field-cell">
-          {/* 종료일은 선택 입력이다(#361) — 지나면 게시가 끝난다는 사실은 라벨 옆 ⓘ 로(관리웹 정리 시안 A). */}
           <FieldLabel htmlFor={endId} label={t.form.endDate} info={t.form.endDateNote} />
           <DatePicker
             id={endId}
@@ -134,21 +128,15 @@ export const NoticeForm = ({
           label={t.form.scope}
           options={scopeOptions()}
           value={draft.scopeCode}
-          /*
-           * 전사의 뜻(새 계정도 대상)은 전사를 골랐을 때 라벨 옆 ⓘ 로. 1차 미지원 범위는 선택지 꼬리와
-           * 저장 전 오류가 알린다 — 늘 펼친 「서버가 거부」 문장은 걷는다(관리웹 정리 시안 A).
-           */
           info={draft.scopeCode === 'COMPANY' ? t.scope.companyNote : undefined}
           error={errors.scopeCode ?? fieldErrors.scopeCode}
           placeholder={t.form.scopePlaceholder}
           wide
           onChange={(value) => {
-            /* 범위를 바꾸면 짝인 작업지시를 함께 정리한다 — 어긋난 짝은 서버가 거부한다. */
             onChange({ scopeCode: value, workOrder: needsWorkOrder(value) ? draft.workOrder : '' });
           }}
         />
 
-        {/* 대상 작업지시는 대상 범위가 작업지시일 때만 보인다(#361). */}
         {wantsWorkOrder && (
           <SelectField
             required

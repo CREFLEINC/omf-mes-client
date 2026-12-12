@@ -33,12 +33,10 @@ describe('validateBulkRange', () => {
     );
   });
 
-  /* 하루짜리 기간은 정상이다 — 「이 날 하나만 바꾼다」도 일괄의 한 갈래다. */
   it('시작과 종료가 같아도 통과한다', () => {
     expect(validateBulkRange(make({ from: '2026-08-15', to: '2026-08-15' }))).toEqual({});
   });
 
-  /* ⛔ 요일은 재지 않는다 — 비어 있으면 「기간 전체」라는 뜻이다. */
   it('요일을 고르지 않아도 막지 않는다', () => {
     expect(validateBulkRange(make({ weekdays: [] }))).toEqual({});
   });

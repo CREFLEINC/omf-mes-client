@@ -11,7 +11,6 @@
   gap: var(--space-3, 12px);
 }
 
-/* Select 는 스스로 라벨을 갖지 않는다. 라벨과 칸을 한 덩이로 세운다. */
 .shopfloor-receipt__field {
   display: flex;
   flex-direction: column;
@@ -24,31 +23,18 @@
   gap: var(--space-2, 8px);
 }
 
-/*
- * 호퍼는 같은 품목이 여러 LOT 으로 남아 줄이 길게 늘어선다. 줄 사이를 가르지 않으면 장부가
- * 제 칸 아래인지 다음 칸 위인지 눈으로 갈리지 않는다 - 구획 간격과 줄 안 간격이 4px 밖에
- * 차이 나지 않는다.
- */
 .shopfloor-receipt__line + .shopfloor-receipt__line {
   border-top: 1px solid var(--outline-variant);
   margin-top: var(--space-1, 4px);
   padding-top: var(--space-4, 16px);
 }
 
-/*
- * 무엇을 재는 줄인가. 셋을 같은 간격으로 쌓으면 어디까지가 그 줄을 가리키는 값이고 어디부터
- * 적는 자리인지 갈리지 않아, 한 덩이로 묶어 칸과 사이를 벌린다.
- */
 .shopfloor-receipt__stock-head {
   display: flex;
   flex-direction: column;
   gap: var(--space-1, 4px);
 }
 
-/*
- * 견줄 값과 벌어진 값을 한 줄에 마주 세운다. 차이를 오른쪽 끝에 붙이면 줄이 열넷이어도
- * 어느 줄이 얼마나 벌어졌는지 세로로 훑어진다.
- */
 .shopfloor-receipt__stock-figures {
   display: flex;
   gap: var(--space-3, 12px);
@@ -56,24 +42,17 @@
   align-items: baseline;
 }
 
-/* 줄을 훑는 눈이 가장 먼저 잡아야 할 값이다. */
 .shopfloor-receipt__stock-item {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
-/* 34자리 LOT 은 한 줄에 안 들어간다. 마디가 없는 값이라 어디서든 접히게 둔다. */
 .shopfloor-receipt__stock-lot {
   margin: 0;
   font-family: var(--font-mono, monospace);
   overflow-wrap: anywhere;
 }
 
-/*
- * 무엇을 보고 있는지 말하는 자리. 값보다 뒤로 물러나야 값이 먼저 잡힌다. DS 가 이 색을
- * 약한 텍스트와 라벨용으로 정의했으므로 값에는 쓰지 않는다 - 34자리 LOT 은 실물 라벨과
- * 한 자씩 견주는 값이라 또렷해야 한다.
- */
 .shopfloor-receipt__stock-name {
   color: var(--on-surface-muted);
 }
@@ -82,7 +61,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 모자란 것은 사유를 물어야 하는 자리라 눈에 들어와야 한다. */
 .shopfloor-receipt__short {
   font-variant-numeric: tabular-nums;
   color: var(--semantic-warning);
@@ -92,12 +70,10 @@
   margin: 0;
 }
 
-/* 핵심 단추는 장갑 낀 손으로 누른다. 폭을 꽉 채워 겨냥하지 않아도 닿게 한다. */
 .shopfloor-receipt__wide {
   width: 100%;
 }
 
-/* 008 — 자재 LOT 라벨로 연 전표: 스캔한 LOT 의 줄을 표시하고, 분할 LOT 줄에는 원래 LOT 을 붙인다. */
 .shopfloor-receipt__found {
   margin: 0;
   font-weight: 500;
@@ -118,7 +94,6 @@
   color: var(--on-surface-muted);
 }
 
-/* 같은 LOT 의 입고 안 된 출고가 여럿 — 고르기. */
 .shopfloor-receipt__pick {
   display: flex;
   flex-direction: column;
@@ -133,8 +108,6 @@
   font-size: 18px;
   line-height: 26px;
 }
-
-/* ── B안(사용자 결정 2026-12-02) — 출고 전표 카드 · 확인 표 · 누른 줄의 수량 칸 ── */
 
 .shopfloor-receipt__issue {
   display: flex;
@@ -189,7 +162,6 @@
   font: var(--type-body-sm);
 }
 
-/* 행 번호 칸 — 가장 큰 번호의 자릿수만큼(patterns/row-number.ts). */
 .shopfloor-receipt__col-no {
   width: calc(var(--row-no-digits, 2) * 1ch + 8px);
 }
@@ -241,7 +213,6 @@
   font-size: 10px;
 }
 
-/* 받은 수량이 출고와 다르거나 잘못 적힌 줄 — 그 수량만 오류 색으로. */
 .shopfloor-receipt__table .shopfloor-receipt__num--short {
   color: var(--semantic-error-text, var(--semantic-error));
   font-weight: 700;
@@ -256,7 +227,6 @@
   color: var(--semantic-success);
 }
 
-/* 품목 칸 전체가 누르는 자리 — 코드 굵게, 이름은 작게 한 줄. */
 .shopfloor-receipt__table td.shopfloor-receipt__item {
   overflow: hidden;
 }
@@ -292,7 +262,6 @@
   white-space: nowrap;
 }
 
-/* 방금 확인한 줄 — 초록 바탕 + 왼쪽 6px 선(입하 등록 · 재고 이동 표와 같은 모양). */
 .shopfloor-receipt__table tr[data-current='true'] > td {
   background: var(--semantic-success-container);
 }
@@ -301,7 +270,6 @@
   box-shadow: inset 6px 0 0 var(--semantic-success);
 }
 
-/* 수량을 고치려고 누른 줄. */
 .shopfloor-receipt__table tr[data-selected='true'] > td {
   background: var(--surface-container-high);
 }

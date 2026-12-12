@@ -1,6 +1,3 @@
-/* P-01-01 자재 관리 LOT 라벨 — #295 시안 모양(화면 전용 `mll-*`). 공통 모양은 `app/pop-uniform.css`. */
-
-/* 맨 위 띠 칸은 옛 `.pop-ui > *` 좌우 여백(20)을 받지 않는다 — 본문과 같은 16 을 직접 둔다. */
 .pop-ui.mll-screen.mll-screen > .mll-banner.mll-banner {
   margin-inline: 0;
 }
@@ -20,8 +17,6 @@
   padding: 12px 16px 0;
 }
 
-/* ── 공급사 칸: 찾기 + 목록 + 쪽 넘김 ── */
-/* 왼쪽 칸 머리 탭 [P/O | 공급사](사용자 지시 2026-12-01) — 공급사 칸과 P/O 칸이 같은 높이. */
 .mll-left .pu-card-head > .pu-seg button,
 .mll-po-left .pu-card-head > .pu-seg button {
   height: 40px;
@@ -69,7 +64,6 @@
   white-space: nowrap;
 }
 
-/* 품목 줄 — 코드는 다 보이고, 이름이 오른쪽 끝에서 먼저 말줄임. */
 .mll-pairs .mll-pair-item > .mll-pair-name:first-child {
   flex: none;
 }
@@ -83,7 +77,6 @@
   text-align: right;
 }
 
-/* 공급사 카드 — 라벨 미출력 수는 공급사명 줄 오른쪽 끝, 작게. */
 .mll-pairs .mll-pair-item > .mll-pair-unprinted {
   flex: none;
   margin-left: auto;
@@ -92,7 +85,6 @@
   color: var(--pu-text-2);
 }
 
-/* 공급사명 줄 — 라벨 미출력 수는 같은 줄 오른쪽 끝(줄바꿈 없이, 공급사명이 먼저 말줄임). */
 .mll-pairs .mll-pair-supplier {
   flex-wrap: nowrap;
 }
@@ -103,7 +95,6 @@
   color: var(--pu-text-2);
 }
 
-/* ── 오른쪽(LOT 탭)과 가운데 발주 품목: 머리 아래 한 줄 + 안내 + 단추 줄 + 표 + 쪽 넘김 ── */
 .mll-right > .pu-card-body,
 .mll-lines > .pu-card-body {
   display: flex;
@@ -133,7 +124,6 @@
   position: relative;
 }
 
-/* 발주 품목에서 연 품목 — LOT 칸 머리 아래 한 줄: 공급사 · 발주 · 남음 · 납기 · IQC(안 B). 칸 선 없이 글만. */
 .mll-facts {
   display: flex;
   flex-wrap: wrap;
@@ -152,12 +142,10 @@
   color: var(--pu-text-3);
 }
 
-/* 연 발주 품목 줄 — 바탕(고른 줄)에 왼쪽 빨간 막대를 더해 체크한 줄과 가른다. */
 .mll-po-lines .pu-table tbody tr.mll-open td:first-child {
   box-shadow: inset 4px 0 0 var(--pu-primary);
 }
 
-/* 아래 작업 줄의 발행 단위 — [폐기] 왼쪽(안 B, 사용자 2026-12-01). */
 .mll-bar-unit {
   display: flex;
   align-items: center;
@@ -186,7 +174,6 @@
   flex: 0 1 auto;
 }
 
-/* 품목코드 · 기본 단위는 다 보이고, 품목명 · 공급사가 먼저 줄어든다. */
 .mll-head-field:first-child,
 .mll-head-field:nth-child(4) {
   flex: none;
@@ -214,7 +201,6 @@
   text-overflow: ellipsis;
 }
 
-/* 제목이 먼저 자리를 갖고, 남는 폭만 이 줄이 쓴다(넘치면 말줄임). */
 .mll-head-sub {
   flex: 1 1 0;
   min-width: 0;
@@ -252,8 +238,6 @@
   height: 48px;
 }
 
-/* 표: 바깥 칸(`mll-table`)이 남는 높이를 갖고 쪽 건수를 잰다. 칸 폭·줄 높이는 공통 표(`pu-table`) 규칙.
- * LOT 번호 칸은 번호만큼(넘치면 말줄임) — 남는 폭은 발행 대기면 마지막 「라벨」, 재발행이면 「품목」 칸이 갖는다. */
 .mll-table {
   overflow: hidden;
 }
@@ -266,11 +250,6 @@
   font-size: 12px;
 }
 
-/*
- * 칸 폭(사용자 지시 2026-11-19 「잘리지 않게 적절히 배치」): 칸 머리 글은 줄이지 않는다(머리 글 폭이 칸의 최소 폭).
- * LOT 번호 칸은 번호 길이만큼(약 32자)만 갖고, 남는 폭은 발행 대기면 공급사 LOT 번호, 재발행이면 품목 칸이 갖는다.
- * 좁은 화면(1024)에서 모자라면 품목 값 → LOT 번호 값 순으로 말줄임이 된다.
- */
 .mll-table .pu-table th.mll-lotcol {
   width: 260px;
 }
@@ -283,7 +262,6 @@
   width: 108px;
 }
 
-/* 재발행 표는 칸이 아홉 개라 칸 안 여백을 줄인다 — 1280 에서 LOT 번호가 다 보이고 품목 칸에 폭이 남는다. */
 .mll-table.is-received .pu-table th,
 .mll-table.is-received .pu-table td {
   padding-inline: 6px;
@@ -369,7 +347,6 @@
   stroke-width: 3;
 }
 
-/* 진행 줄(발행 중) */
 .mll-progress-line {
   display: flex;
   align-items: center;
@@ -382,7 +359,6 @@
   height: 8px;
 }
 
-/* ── 창 ── */
 .mll-help {
   display: grid;
   gap: 8px;
@@ -450,7 +426,6 @@
   gap: 12px;
 }
 
-/* 1024 단말: 발행 단위 줄은 두 줄로, 재발행 표는 LOT 번호 칸을 줄여 품목 칸 자리를 남긴다. */
 @media (max-width: 1100px) {
   .mll-units {
     gap: 6px;
@@ -474,15 +449,12 @@
   }
 }
 
-/* 자재 관리 LOT 만들기 창 — 칸 이름은 위, 필수는 빨간 *(규칙 5). */
 .mll-batch {
   display: grid;
   gap: 12px;
-  /* 입력 칸은 창 위에서부터(사용자 지시 2026-11-19) — 키패드만 아래에 붙는다. */
   align-self: start;
 }
 
-/* 단위(EA · 개)는 칸마다 입력 칸 높이 가운데에 선다. */
 .mll-batch-grid .pu-row {
   align-items: center;
 }
@@ -563,15 +535,10 @@
   font-size: 14px;
 }
 
-/*
- * 자재 관리 LOT 만들기 창: 입력만 — 키패드 · 글자판은 창 밖 화면 아래 판에 뜬다(사용자 지시 2026-11-24 · `PuDialog`
- * `keyboard`). 폭은 예전 왼쪽 입력 칸 폭(760) 그대로다.
- */
 .pu-dialog:has(.mll-batch-wrap) {
   width: min(800px, calc(100vw - 32px));
 }
 
-/* 만들기 창 머리 오른쪽 출처 칩(사용자 지시 2026-11-19) — 제목 줄(`pu-dialog-head`)에 맞춰 세운다. */
 .pu-dialog:has(.mll-batch-wrap) {
   position: relative;
 }
@@ -586,7 +553,6 @@
   white-space: nowrap;
 }
 
-/* LOT 1개 수 칸은 오른쪽에 포장 곱 칩을 같은 줄에 둔다 — 그 칸을 넓힌다. */
 .mll-batch-grid.is-lot {
   grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 0.8fr);
 }
@@ -609,7 +575,6 @@
   color: var(--pu-bad);
 }
 
-/* 1024 단말: 칸 안 여백을 줄이고 짧은 칸 머리 글(재고 수량 · 최근 출력 일시)은 두 줄로 — LOT 번호 칸이 남는 폭을 나눠 갖는다. */
 @media (max-width: 1100px) {
   .mll-table .pu-table th,
   .mll-table .pu-table td {
@@ -625,7 +590,6 @@
     width: auto;
   }
 
-  /* 공급사 LOT 번호는 머리 글 폭만 — 남는 폭은 LOT 번호가 갖는다. 재발행 표는 머리 글을 두 줄로(마지막 수단). */
   .mll-table .pu-table th.mll-slotcol {
     width: 1%;
   }
@@ -637,11 +601,6 @@
   }
 }
 
-/*
- * 발행 대기 · 재발행 표의 품목 칸(사용자 지시 2026-11-19 「여기 표도 품목 데이터 보여야 할 거 같아」):
- * 짧은 칸(재고량 · 포장 · 상태 · 라벨/출력 · 일시)은 글자만큼, 공급사 LOT 번호는 머리 글 폭만.
- * LOT 번호 칸은 화면 폭에 따라 줄고(넘치면 말줄임 + title), 남는 폭은 품목이 갖는다 — 1280 에서 품목 약 220 · 1024 에서 약 130.
- */
 .mll-table .pu-table th.mll-slotcol {
   width: 108px;
 }
@@ -667,20 +626,17 @@
     line-height: 15px;
   }
 
-  /* LOT 번호 머리 글도 두 줄로 — 값은 말줄임 + title. */
   .mll-table .pu-table th.mll-lotcol {
     width: 72px;
     white-space: normal;
     line-height: 15px;
   }
 
-  /* 재발행 표는 칸이 열 개라 1024 에서는 품목명 칸을 접는다 — LOT 번호가 먼저다. 품목코드 칸 title 에 이름이 있다. */
   .mll-table.is-received .pu-table .mll-itemcol {
     display: none;
   }
 }
 
-/* 세 칸(#1751 · 피처 014 FR-010 세 칸): 공급사 · 고른 공급사의 품목 표 · 상세. 공급사 칸을 접으면 56. */
 .pu-cols.list.mll-cols3 {
   grid-template-columns: 280px 640px minmax(0, 1fr);
 }
@@ -689,10 +645,6 @@
   grid-template-columns: 56px 640px minmax(0, 1fr);
 }
 
-/*
- * 스캔 · 찾기 줄(시안 6판 · 사용자 2026-11-24) — 공급사 칸 + 품목 표 위에 걸친다. 상세 칸은 위에서부터 전체 높이.
- * 줄 안: 위 단 칸 이름 · [지우기] · [직접 입력], 가운데 단 스캔 칸(넣은 값 전체), 아래 단 결과 안내.
- */
 .pu-cols.list.mll-cols3 {
   grid-template-rows: auto minmax(0, 1fr);
 }
@@ -717,10 +669,6 @@
   grid-row: 1 / span 2;
 }
 
-/*
- * P/O 흐름(사용자 지시 2026-11-30 · 안 B 세 칸 2026-12-01) — [공급사] 탭과 같은 세 칸: P/O 표 · 발주 품목 · LOT 탭.
- * 찾기 줄은 앞 두 칸 위, 오른쪽은 위에서부터 전체 높이. P/O 표는 칸이 여섯이라 앞 두 칸을 같은 폭으로 나눈다.
- */
 .pu-cols.list.mll-cols3.mll-cols-po {
   grid-template-columns: 500px 500px minmax(0, 1fr);
 }
@@ -781,7 +729,6 @@
   border-color: var(--pu-bad);
 }
 
-/* 공급사 칸 「미출력 N」 — 있으면 노랑 굵게, 0 이면 흐리게(시안 P0101 ①). */
 .mll-pairs .mll-pair-item > .mll-pair-unprinted.has {
   color: var(--pu-warn);
   font-weight: 700;
@@ -791,7 +738,6 @@
   color: var(--pu-text-3);
 }
 
-/* 가운데 품목 표 — 바깥 칸이 남는 높이를 갖고 쪽 줄 수를 잰다. 품목명 칸이 남는 폭을 갖는다. */
 .mll-items {
   overflow: hidden;
   min-height: 0;
@@ -830,7 +776,6 @@
   font-weight: 700;
 }
 
-/* 미출력 · 출력됨이 모두 0 인 품목은 흐리게(고를 수는 있다). */
 .mll-items tr.mll-idle td {
   color: var(--pu-text-3);
 }
@@ -857,7 +802,6 @@
   }
 }
 
-/* 라벨 미리보기 — 걸린 라벨지 비율 그대로(100 × 100 · 100 × 50 · viewBox), 창 폭에 맞춰 키운다(사용자 지시 2026-11-23). */
 .mll-preview {
   margin: 0;
   display: grid;
@@ -869,12 +813,10 @@
   display: block;
   width: min(100%, 720px);
   height: auto;
-  /* 100 × 100 판이 창 밖으로 길어지지 않게 — 줄면 가운데 맞춰 비율 그대로 작아진다. */
   max-height: 60vh;
   font-family: var(--pu-font, sans-serif);
 }
 
-/* ── 피처 014: 공급사·품목 줄 칩 · 탭 넷 · 로딩 · 알림(시안 P0101) ── */
 .mll-pairs .mll-pair-item {
   flex-wrap: nowrap;
 }
@@ -899,7 +841,6 @@
   color: var(--pu-bad);
 }
 
-/* 미출력 · 생성 예정이 모두 0 인 조합은 흐리게(고를 수는 있다). */
 .mll-pairs .pu-item.mll-idle {
   opacity: 0.6;
 }
@@ -931,7 +872,6 @@
   color: var(--pu-text-3);
 }
 
-/* 조회 · 생성 중 — 오른쪽 구획을 덮고 문구를 보인다(FR-013). */
 .mll-loading {
   position: absolute;
   inset: 0;
@@ -957,7 +897,6 @@
   color: var(--pu-text-2);
 }
 
-/* ── 피처 014: [수정] · [일괄 출력] 창(시안 P0101 ④ · ⑤) ── */
 .mll-revise-kv {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -985,13 +924,6 @@
   margin-top: 4px;
 }
 
-/*
- * 1100px 이하 상세 칸(세 칸 · 총괄 확인 2026-11-24) — 상세 칸 폭이 약 550px 로 준다.
- * ① LOT 번호가 가장 중요하다: 말줄임 대신 `|` 뒤에서 두 줄로 접어 끝까지 읽히게 하고, 남는 폭을 모두 갖는다.
- *    머리 글은 낱말 단위로만 접는다(「자재 관리 LOT / 번호」).
- * ② 포장 · 만든 방식은 글자를 줄이고 두 줄을 허용하며, [수정] 단추는 작게 — 가로로 넘치지 않는다.
- * ③ 머리 줄: 이름표 칸들을 두 줄로 접고(값은 말줄임), 단추 줄은 그 아래로 — 글자가 겹치지 않는다.
- */
 @media (max-width: 1100px) {
   .mll-right .mll-table.mll-table .pu-table th.mll-lotcol {
     width: auto;
@@ -1014,7 +946,6 @@
     line-height: 15px;
   }
 
-  /* 포장은 단위명 | 곱 두 줄까지(T054) — 줄이 3~4줄로 높아지지 않는다. */
   .mll-right .mll-table.mll-table .pu-table td.mll-pkgcol {
     max-width: none;
     white-space: normal;
@@ -1027,7 +958,6 @@
     white-space: nowrap;
   }
 
-  /* 단위명이 길면(「롤 (추가 설명)」) 한 줄로 말줄임 — 포장 칸이 두 줄을 넘지 않는다. 전체 글은 칸 title. */
   .mll-right .mll-table .mll-pkg-unit {
     display: inline-block;
     max-width: 64px;
@@ -1080,10 +1010,6 @@
   }
 }
 
-/*
- * 1100px 이하 스캔 직후(T059 · FR-021) — 탭 안내 · 사유 고르기가 세로를 다 차지해 표 칸이 0 이
- * 되던 것을 줄인다. 안내 띠는 작게, 스캔 안내가 서 있으면 탭 안내는 접고, 사유는 이름 옆 한 줄 타일로.
- */
 @media (max-width: 1100px) {
   .mll-right .pu-note {
     padding: 6px 10px;
@@ -1114,8 +1040,6 @@
   }
 }
 
-/* ── #1758(사용자 지시 2026-11-23) 상세 정리를 014 화면에 옮김 ── */
-/* 발행 단위 고르기 칸도 단추와 같은 높이. */
 .mll-units .mll-unit-select,
 .mll-units .mll-unit-select button,
 .mll-bar-unit .mll-unit-select,
@@ -1128,15 +1052,10 @@
   min-width: 140px;
 }
 
-/* 품목 표의 품목코드 — 공통 단추 글자(17px)보다 2px 작게. */
 .mll-items .pu-table td .mll-item-code {
   font-size: 15px;
 }
 
-/*
- * 미출력 표 칸 배치(「표 컬럼의 위치를 조정」) — LOT 번호는 280, 나머지 칸이 남는 폭을 고르게 나눠 가운데 맞춤.
- * 1100 이하는 T054 의 칸 배치를 그대로 둔다.
- */
 @media (min-width: 1101px) {
   .mll-table.is-unprinted .pu-table th.mll-lotcol {
     width: 280px;
@@ -1149,7 +1068,6 @@
   }
 }
 
-/* [수정] 창 [나누기] 탭(안 C, 사용자 2026-12-02) — 포장 단위 칸 아래 나눈 뒤 모습을 크게 한 줄로. */
 .mll-batch > .pu-seg {
   margin-bottom: 4px;
 }
@@ -1190,15 +1108,6 @@
   white-space: nowrap;
 }
 
-/*
- * 1024 × 768 단말 · P/O 흐름(사용자 지시 2026-12-04 — 1920 · 1024 둘 다 찌그러지지 않게). 세 칸이 300 · 260 으로
- * 좁아 P/O 표는 품목 · 미출력 칸이 밖으로 밀려 안 보였고, 발주 품목 표는 품목명이 몇 픽셀로 줄어 읽히지 않았다.
- * ① P/O 표: 발주일 · 품목 수 칸을 접는다 — 고를 때 보는 것은 공급사 · 발주번호 · 납기 · 미출력이다.
- * ② 발주 품목 표 · 공급사 품목 표: 품목명 칸을 접는다(공급사 품목 표는 출력됨 · 최근 발행도 — 출력됨은 오른쪽
- *    [출력됨] 탭에 있다) — 품목코드 칸 힌트에 이름이 있고, 줄을 열면 오른쪽 머리에 이름이 선다
- *    (재발행 표가 1024 에서 품목명 칸을 접은 것과 같다).
- * ③ 오른쪽 LOT 탭 줄: 넷이 칸 폭(약 380)에 들게 글자 · 여백을 줄인다 — 「폐기 LOT」이 잘렸다.
- */
 @media (max-width: 1100px) {
   .mll-pos .pu-table .mll-po-ordercol,
   .mll-pos .pu-table .mll-po-linescol,
@@ -1209,7 +1118,6 @@
     display: none;
   }
 
-  /* 공급사 목록 쪽 넘김 — 220 칸에 「총 17건」이 왼쪽에서 잘렸다. */
   .mll-left .pu-pager {
     gap: 4px;
   }
@@ -1228,10 +1136,6 @@
   }
 }
 
-/*
- * 공급사 칸(좁은 왼쪽 칸)의 안내 줄 — 칸이 좁으면 [다시 불러오기]를 아랫줄로 내린다(#452).
- * 1024 폭에서 단추가 자리를 다 가져가 안내 글이 한 글자씩 세로로 꺾였다.
- */
 .mll-left .pu-note {
   flex-wrap: wrap;
   align-content: flex-start;

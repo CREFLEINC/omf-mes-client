@@ -23,10 +23,6 @@ const filters = (overrides: Partial<AdjustmentFilters> = {}): AdjustmentFilters 
   ...overrides,
 });
 
-/**
- * 화면이 풀어 넘기는 이름. **번호가 들어 있지 않은 이름을 쓴다** — 이름 자체가 그 숫자를
- * 담고 있으면 「내부 번호가 새지 않는다」를 재는 음성 단언이 그 이름 때문에 무너진다.
- */
 const NAMES = { count: 'SAMPLE-IC-A · 2026-08-17' };
 
 describe('DEFAULT_ADJUSTMENT_FILTERS — 아무 조건도 걸지 않은 상태', () => {
@@ -39,12 +35,7 @@ describe('DEFAULT_ADJUSTMENT_FILTERS — 아무 조건도 걸지 않은 상태',
     });
   });
 
-  /**
-   * ⛔ **승인 대기 조건을 만들지 않는다**(D-3 · C41). 계약에 남아 있는 조건이라 자리를 두면
-   * 저절로 실린다 — 조건 목록에 그 이름이 **아예 없다**는 것이 이 화면의 방어다.
-   */
   it('조건이 셋뿐이다 — 승인 대기·상태 조건이 목록에 없다', () => {
-    /* 상태 조건은 선택지가 늘 비어 걷었다(사용자 지시 2026-11-18). */
     expect(Object.keys(DEFAULT_ADJUSTMENT_FILTERS)).toEqual(['count', 'reason', 'from', 'to']);
     expect(Object.keys(DEFAULT_ADJUSTMENT_FILTERS)).not.toContain('pendingApprovalOnly');
   });
@@ -64,10 +55,6 @@ describe('readAdjustmentFilters — 주소가 정본이다', () => {
     });
   });
 
-  /**
-   * **등록 탭의 `count`와 키가 겹치지 않는다.** 겹치면 재고실사에서 넘어온 주소가 이력 조회의
-   * 조건으로 그대로 실려, 사용자가 걸지 않은 조건으로 목록이 좁혀진다.
-   */
   it('등록 탭의 진입 맥락(`count`)을 이력 조건으로 읽지 않는다', () => {
     expect(readAdjustmentFilters(params('?count=9101')).count).toBe('');
   });
@@ -132,10 +119,6 @@ describe('toHistorySearchParams — 조건을 주소로', () => {
     expect(toHistorySearchParams(DEFAULT_ADJUSTMENT_FILTERS, 2).get('hpage')).toBe('2');
   });
 
-  /**
-   * **고른 전표를 이 모듈이 만들지 않는다.** 조건·쪽이 바뀌면 그 전표가 새 결과에 없을 수
-   * 있어 함께 비워져야 한다 — 고르는 쪽만 이 결과에 덧붙인다.
-   */
   it('고른 전표 키를 만들지 않는다 — 조건이 바뀌면 저절로 풀린다', () => {
     const written = toHistorySearchParams(filters({ reason: 'SAMPLE_AR_A' }), 3);
 
@@ -182,11 +165,6 @@ describe('toAdjustmentFilterQuery — 계약이 쓰는 이름', () => {
     });
   });
 
-  /**
-   * ⛔ **C41의 자리다.** 계약에 남아 있는 승인 대기 조건을 **어떤 값으로도** 싣지 않는다 —
-   * 거짓으로 실어도 그 조건이 요청 URL에 서고, 그러면 이 화면에 없는 탭이 계약 수준에서
-   * 되살아난다.
-   */
   it('승인 대기 조건을 어떤 값으로도 싣지 않는다', () => {
     const query = toAdjustmentFilterQuery(filters({ reason: 'SAMPLE_AR_A' }));
 
@@ -204,7 +182,6 @@ describe('toAdjustmentFilterChips — 걸린 조건을 눈에 보이게', () => 
     expect(toAdjustmentFilterChips(DEFAULT_ADJUSTMENT_FILTERS, NAMES)).toEqual([]);
   });
 
-  /** **실사는 번호가 아니라 이름으로 적는다**(`omf-mes#44`) — 화면이 풀어 넘긴다. */
   it('실사 칩에 내부 번호가 담기지 않는다', () => {
     const [chip] = toAdjustmentFilterChips(filters({ count: '9101' }), NAMES);
 
@@ -234,10 +211,6 @@ describe('toAdjustmentFilterChips — 걸린 조건을 눈에 보이게', () => 
     expect(chips[0]?.removeLabel).toBeNull();
   });
 
-  /**
-   * **칩의 판정 기준을 요청의 판정 기준과 같게 둔다.** 둘이 갈리면 손으로 고친 주소에서
-   * 조건은 걸리지 않는데 칩만 뜬다.
-   */
   it.each(['?hfrom=2026-13-01', '?hrs=%20', '?hc=abc'])(
     '조건이 되지 않는 %o에는 칩도 서지 않는다',
     (search) => {

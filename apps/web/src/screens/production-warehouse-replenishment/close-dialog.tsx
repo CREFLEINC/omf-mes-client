@@ -18,7 +18,6 @@ export interface CloseDialogProps {
   onClose: () => void;
 }
 
-/** 잔량 마감 창(US3-1) — 사유 코드(공통코드) 필수, 메모 선택. 줄마다 닫을 남은 양을 보인다. */
 export const CloseDialog = ({ open, detail, close, onClose }: CloseDialogProps) => {
   const [reason, setReason] = useState('');
   const [remark, setRemark] = useState('');
@@ -26,7 +25,6 @@ export const CloseDialog = ({ open, detail, close, onClose }: CloseDialogProps) 
   const reasonId = useId();
   const reasons = useCloseReasons();
   const { request, lines } = detail;
-  /* 마감하면 줄의 미출고분이 닫힌다 — 미리 보이는 양은 지금 상태를 마감했다고 보고 센다. */
   const preview = { ...request, status: 'CLOSED' as const };
 
   const submit = (): void => {
@@ -57,7 +55,6 @@ export const CloseDialog = ({ open, detail, close, onClose }: CloseDialogProps) 
         </>
       }
     >
-      {/* 확인 팝업 시안(#360) — 대상 상자 · 줄별 남은 양 · 질문 · 안내 줄. 사유 · 메모 칸은 그 아래 그대로. */}
       <div className="dialog-stack">
         <div className="users-roles-worker-block">
           <span className="users-roles-worker-block-caption">{tc.caption}</span>
@@ -83,7 +80,6 @@ export const CloseDialog = ({ open, detail, close, onClose }: CloseDialogProps) 
           {tc.body}
         </p>
         {close.error !== null && <SaveErrorBanner error={close.error} />}
-        {/* 사유 · 메모 칸 — 다른 입력 팝업과 같이 이름(필수는 빨간 *) 위, 칸은 팝업 폭에 맞춘다(omf-all-around#378). */}
         <div className="field-cell">
           <span className="field-label">
             <label htmlFor={reasonId}>{tc.reason}</label>

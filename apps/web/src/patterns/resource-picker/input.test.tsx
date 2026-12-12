@@ -54,7 +54,6 @@ const renderInput = (props: Partial<Parameters<typeof ResourcePickerInput>[0]> =
 };
 
 describe('ResourcePickerInput', () => {
-  /* 칸에 직접 쳐서 값을 만들지 못하게 한다 — 값은 찾기 창에서 고른 것뿐이다. */
   it('고른 값을 읽기 전용으로 보인다', () => {
     renderInput({ valueLabel: 'SYN-MOLD-01 · 합성 금형 A' });
 
@@ -76,7 +75,6 @@ describe('ResourcePickerInput', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  /* 읽기 전용 칸이라 키보드 사용자에게는 엔터가 유일한 입구다. */
   it('칸에서 엔터를 치면 찾기 창이 열린다', async () => {
     const { user } = renderInput();
 

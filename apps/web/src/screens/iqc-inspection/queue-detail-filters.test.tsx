@@ -7,11 +7,6 @@ import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/a
 import { EMPTY_FILTERS, type QueueFilters } from './filters';
 import { QueueDetailFilters } from './queue-detail-filters';
 
-/**
- * 검사 조회·판정 IQC 의 「조건 더보기」(C-6) — 품목 · 공급사 · 의뢰번호는 늘 접힌 채로 들어오고, 접힌 칸에 걸린 조건은
- * 칩으로 알린다. ⛔ 전부 지어낸 값이다.
- */
-
 const t = messages.iqcInspection.filters;
 const more = messages.common.filterMore;
 

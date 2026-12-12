@@ -22,7 +22,6 @@ const loadingInfo = (overrides: Partial<LoadingInfoDraft> = {}): LoadingInfoDraf
   ...overrides,
 });
 
-/* 현지 시각으로 만든다 — 영업일은 단말의 현지 날짜이고 오프셋은 실행 환경을 따른다. */
 const NOW = new Date(2026, 8, 3, 17, 5, 0);
 
 describe('toShipmentCreatePayload', () => {

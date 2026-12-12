@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** M-01-05 적치·입고 완료. 지시가 둬도 되는 위치 중 아무 데나 받는다. */
 export const putaway: Translated<typeof ko.putaway> = {
   title: 'Cất hàng',
   record: 'Xong cất hàng',
@@ -45,9 +44,7 @@ export const putaway: Translated<typeof ko.putaway> = {
     notFound: (code: string) => `Không tìm thấy vị trí ${code} trong kho này`,
     manual: 'Nhập tay',
     manualSubmit: 'Dùng vị trí đã nhập',
-    /** 스캔으로 정한 위치를 되돌리고 스캔 칸을 다시 연다. */
     rescan: 'Quét lại vị trí',
-    /** 판정 배너 제목 — 읽은 위치(주 정보). 판정은 본문이 보조로 말한다. */
     scanned: (code: string, name: string) => `${code} · ${name}`,
   },
   lot: {
@@ -78,10 +75,8 @@ export const putaway: Translated<typeof ko.putaway> = {
     autoAnywhere: 'Ghi nhận ngay vào vị trí đã quét. Hãy kiểm tra chỗ cất trước khi quét',
   },
   verdict: {
-    /** 판정(보조 정보) — 제목의 위치 아래에 선다. */
     matched: 'Đây là vị trí bảo quản của mặt hàng này',
     temporary: 'Nếu phải để tạm, hãy sang màn hình cất hàng vào vị trí tạm',
-    /** 임시로 두는 화면으로 가는 버튼 — 안내 문구와 갈라 둔다. */
     temporaryMove: 'Chuyển sang xếp tạm',
     notAllowed: (allowed: string) => `Không phải vị trí bảo quản của mặt hàng này (${allowed})`,
     outsideConfirmed: 'Cất vào vị trí không phải vị trí lưu trữ',

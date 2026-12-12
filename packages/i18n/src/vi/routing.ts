@@ -1,12 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-06-01 Routing(공정) 등록·관리. `Routing`·`Rev`는 계약이 쓰는 말이라 옮기지 않는다.
- *
- * 상태 문구(작성중·확정·폐기)는 화면이 매핑해서 고른다 — 매핑의 정본은
- * screens/routing/routing-status.ts 한 곳이다.
- */
 export const routing: Translated<typeof ko.routing> = {
   title: 'Routing (công đoạn)',
   breadcrumbRoot: 'Dữ liệu gốc',
@@ -23,7 +17,6 @@ export const routing: Translated<typeof ko.routing> = {
     tabsLabel: 'Chi tiết lộ trình công đoạn',
     settingsTab: 'Thiết lập',
     historyTab: 'Quản lý lịch sử',
-    /** 설정 탭 맨 아래 취소 · 저장 · 확정 · 폐기 줄(#231). */
     actionsLabel: 'Nút chỉnh sửa',
     operationsTitle: 'Cấu thành công đoạn',
     operationsCount: (count: number): string => `${count}`,
@@ -41,7 +34,6 @@ export const routing: Translated<typeof ko.routing> = {
     addProcessTarget: 'Công đoạn',
     editProcess: 'Sửa',
     activateProcess: 'Dùng lại',
-    /** 공정 수정 팝업 제목 — 목록 행 끝 [수정]으로 연다(#360). */
     editProcessTitle: 'Sửa công đoạn',
     confirm: 'Xác nhận',
     obsolete: 'Hủy bỏ',
@@ -49,7 +41,6 @@ export const routing: Translated<typeof ko.routing> = {
     dependencies: 'Thiết lập trước sau',
     compareRevisions: 'So sánh Rev',
     changeHistory: 'Lịch sử thay đổi',
-    /* 행 안의 아이콘 버튼은 보이는 글자가 없다 — 표시 번호를 함께 넣어야 행마다 이름이 갈린다. */
     editOperation: (displayNo: number): string => `Sửa công đoạn số ${displayNo}`,
     removeOperation: (displayNo: number): string => `Xóa công đoạn số ${displayNo}`,
   },
@@ -67,28 +58,19 @@ export const routing: Translated<typeof ko.routing> = {
       'Việc so sánh Rev hiện chưa thể thực hiện. Khi chức năng so sánh sẵn sàng thì có thể dùng nút này.',
     changeHistoryUnavailable:
       'Lịch sử thay đổi hiện chưa thể xem. Khi chức năng tra cứu sẵn sàng thì có thể dùng nút này.',
-    /** 계약이 라인 1건 이상을 요구한다(위반 시 400 LINE_REQUIRED) — 화면이 먼저 막고 사유를 밝힌다. */
     confirmNeedsOperations:
       'Việc xác nhận chỉ thực hiện được sau khi đã đăng ký ít nhất 1 công đoạn.',
     confirmNeedsDraft:
       'Việc xác nhận chỉ thực hiện được với Rev đang soạn. Muốn thay đổi thì hãy phát hành Rev mới.',
-    /* 확정하면 그 Rev는 더 이상 수정할 수 없다 — 저장하지 않은 편집을 잃기 전에 막는다. */
     confirmBlockedByUnsaved:
       'Việc xác nhận không thực hiện được khi còn thay đổi chưa lưu. Hãy lưu hoặc hủy trước.',
     obsoleteNeedsConfirmed:
       'Việc hủy bỏ chỉ thực hiện được với Rev đã xác nhận. Hãy xác nhận trước.',
-    /* 발행하면 새 판이 선택돼 지금 판을 떠난다 — 저장하지 않은 편집은 그때 사라진다. */
     newRevisionBlockedByUnsaved:
       'Việc phát hành Rev mới không thực hiện được khi còn thay đổi chưa lưu. Hãy lưu hoặc hủy trước.',
-    /** 첫 Rev 등록 폼이 열려 있는 동안. 여러 컨트롤이 공유하는 안내라 무엇에 대한 안내인지로 시작한다. */
     transitionNeedsRouting: 'Việc xác nhận · hủy bỏ chỉ thực hiện được sau khi đã đăng ký Routing.',
-    /*
-     * 확정·폐기 Rev에서는 공정 라인도 잠긴다. 여러 컨트롤이 공유하는 안내라
-     * 컨트롤 이름이 아니라 무엇에 대한 안내인지로 시작한다.
-     */
     operationsLocked:
       'Dòng công đoạn chỉ sửa được ở Rev đang soạn. Muốn thay đổi thì hãy phát hành Rev mới.',
-    /* 라인을 저장하면 헤더도 다시 불러온다 — 저장하지 않은 헤더 편집을 조용히 잃지 않도록 먼저 막는다. */
     operationsSaveBlockedByHeader:
       'Việc lưu công đoạn không thực hiện được khi thông tin Routing còn thay đổi chưa lưu. Hãy lưu hoặc hủy trước.',
     operationsSaveBlockedByInvalid:
@@ -134,10 +116,8 @@ export const routing: Translated<typeof ko.routing> = {
     routingCode: 'Mã Routing',
     revision: 'Rev',
     status: 'Trạng thái',
-    /** 이력 관리 표 — 확정 일시(#231). */
     confirmedAt: 'Thời điểm xác nhận',
     defaultRevision: 'Rev mặc định',
-    /** 품목 목록 열 — 최신 Rev · 그 상태 · 발행한 Rev 수(#231). */
     latestRevision: 'Rev mới nhất',
     progressStatus: 'Tiến độ',
     revisionCount: 'Số Rev',
@@ -148,19 +128,14 @@ export const routing: Translated<typeof ko.routing> = {
     processNameVi: 'Tên tiếng Việt',
     processType: 'Loại công đoạn',
     isActive: 'Trạng thái sử dụng',
-    /** 목록 행 끝 단추 열(사용 중지/재사용 · 수정 · #360). */
     manage: 'Quản lý',
     operationName: 'Tên công đoạn',
     managedItems: 'Hạng mục quản lý',
-    /** 단위를 라벨에 적는다 — 값만 보고는 분·초를 구분할 수 없다. */
     standardCycleTimeSec: 'C/T tiêu chuẩn (giây)',
-    /** 허용 범위를 라벨에 적는다 — 퍼센트로 오입력하면 100배가 조용히 통과한다. */
     standardYieldRate: 'Tỷ lệ đạt tiêu chuẩn (%)',
     pqcPlan: 'Tiêu chuẩn PQC',
-    /** 행 안의 수정·삭제 열. 머리글이 없으면 보조기술이 열의 뜻을 읽을 수 없다. */
     rowActions: 'Chỉnh sửa',
   },
-  /** 공정 라인의 관리 플래그 7종. 표에서는 켜진 것의 이름만 이어 낸다. */
   operationFlags: {
     mesManaged: 'Quản lý MES',
     materialInputManaged: 'Quét nạp vật tư',
@@ -231,7 +206,6 @@ export const routing: Translated<typeof ko.routing> = {
     draft: 'Đang soạn',
     confirmed: 'Đã xác nhận',
     obsolete: 'Đã hủy bỏ',
-    /** 공정 마스터의 사용여부. 표의 칸과 편집 폼이 같은 말을 써야 두 자리가 갈리지 않는다. */
     active: 'Đang dùng',
     inactive: 'Ngừng dùng',
     none: 'Không có',
@@ -242,20 +216,16 @@ export const routing: Translated<typeof ko.routing> = {
     inputScanWorkOrderNote:
       'W/O theo giá trị dòng công đoạn tại thời điểm phát lệnh. Rev đã xác nhận không sửa được nên không đổi sau khi phát lệnh.',
     empty: '—',
-    /** 표준 수율 표시 — 화면은 퍼센트(#231). */
     percent: (value: string): string => `${value}%`,
     inactiveSuffix: ' (ngừng dùng)',
     inactiveMarker: '[Ngừng dùng]',
     revision: (version: number): string => `Rev ${version}`,
-    /** 품목 목록 「진행 상태」 — Rev 가 하나도 없는 품목(#231). */
     unregistered: 'Chưa đăng ký',
     lockedBadge: 'Không thể sửa · thay đổi',
     dependenciesBlockedBadge: 'Cần từ 2 công đoạn',
-    /** 이력 관리 — 기본 Rev 고르기 칸 · 확인 창(#231). */
     defaultSelect: 'Rev mặc định',
     defaultNone: 'Chưa chỉ định',
     defaultNoConfirmed: 'Chưa có Rev đã xác nhận',
-    /** Rev 상세 보기 창 제목(#231). */
     detailTitle: (revision: string): string => `Chi tiết ${revision}`,
     setDefaultConfirm: 'Đặt làm mặc định',
     setDefaultTitle: 'Chỉ định Rev mặc định',
@@ -274,9 +244,7 @@ export const routing: Translated<typeof ko.routing> = {
     processCodeBlank: 'Mã công đoạn không được chỉ gồm khoảng trắng.',
     processNameBlank: 'Tên công đoạn không được chỉ gồm khoảng trắng.',
     processTypeRequired: 'Hãy chọn loại công đoạn.',
-    /** 단위가 초이고 0은 불가다 — 라벨과 같은 말을 오류에도 적어야 무엇을 고칠지 알 수 있다. */
     cycleTimeInvalid: 'C/T tiêu chuẩn phải là số theo đơn vị giây và lớn hơn 0.',
-    /** 퍼센트로 넣으면 여기서 막힌다. 막지 않으면 100배 오입력이 조용히 통과한다. */
     yieldRateInvalid: 'Nhập tỷ lệ đạt tiêu chuẩn trong khoảng 0~100.',
   },
   dialog: {
@@ -291,7 +259,6 @@ export const routing: Translated<typeof ko.routing> = {
     processTypePlaceholder: 'Hãy chọn loại công đoạn',
     inputScanHelp:
       'Công đoạn mới bật sẵn «Quét nạp vật tư». Nếu tắt, POP không nhận nạp LOT vật tư và khi quyết toán vật tư, vật tư được nối theo thứ tự xuất kho. Bán thành phẩm của công đoạn trước luôn được nạp.',
-    /* 되돌리기 어려운 전이라 무엇이 일어나는지와 그 뒤에 무엇을 할 수 있는지를 먼저 밝힌다. */
     confirmTitle: 'Xác nhận Rev',
     confirmCaption: 'Đối tượng xác nhận',
     confirmQuestion: 'Bạn có muốn xác nhận Rev này không?',

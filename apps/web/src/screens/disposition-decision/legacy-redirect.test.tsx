@@ -28,7 +28,6 @@ const render = (
     nc?: Record<string, unknown>;
     inspectionType?: string;
     list?: unknown[];
-    /** 그 조회가 실패한다. */
     fail?: 'nc' | 'request';
   },
 ) =>

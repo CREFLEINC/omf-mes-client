@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** W-CO-13 알림 발송 이력. 사이드바 라벨(`nav-tree.ts`)과 제목 글자가 같아야 한다. */
 export const dispatchHistory: Translated<typeof ko.dispatchHistory> = {
   panes: { dispatches: 'Kết quả xử lý sự kiện', deliveries: 'Chi tiết gửi Zalo' },
   filters: {

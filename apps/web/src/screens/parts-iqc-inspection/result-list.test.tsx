@@ -8,11 +8,6 @@ import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/a
 import { InboundDetail, type InboundDetailProps } from './inbound-detail';
 import type { InboundInspection } from './inbound-queries';
 
-/**
- * 005 T066 — W-01-01 새 흐름 결과 목록(screens/W-01-01.md). 지어낸 값만 쓴다(공개 저장소 경계).
- * 결과 드로어의 양식은 지금 IQC 양식 그대로라 여기서는 자리표시로 대신한다(`result-drawer.test.tsx` 가 저장을 본다).
- */
-
 const t = messages.iqcInboundLot;
 
 const lot = (lotId: number, statusCode = 'INSPECTION_PENDING') => ({
@@ -141,7 +136,6 @@ const mount = (
     </SessionProvider>,
     {
       fetch,
-      /* 결과 기록만 하는 계정(W-01-01) — 확정 바는 C4 의 confirm-bar.test.tsx 가 본다. */
       session: {
         userId: 8101,
         loginId: 'TST-LOGIN-01',
@@ -157,7 +151,6 @@ const mount = (
   return { sent };
 };
 
-/** 검사 결과 탭으로 옮긴다 — 결과 표 · 판정 바뀜 줄은 상세 정보 탭이 아니라 옆 탭에 있다(사용자 결정 2026-12-06 시안 D). */
 const openResultsTab = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(
     await screen.findByRole('tab', { name: new RegExp(`^${t.results.title}`, 'u') }),
@@ -169,7 +162,6 @@ describe('W-01-01 새 흐름 결과 목록', () => {
     const user = userEvent.setup();
     mount(inspection());
 
-    /* LOT 표 — 적용 검사는 그 LOT 을 매칭한 최신 회차, 없으면 「없음」 · 판정(예상)은 「미판정」(사용자 시안 2026-11-16 · #274). */
     const lots = await screen.findByRole('table', { name: t.detail.lotsHeading(3) });
     const lot2 = within(lots).getAllByRole('row')[2] as HTMLElement;
     expect(lot2).toHaveTextContent(t.detail.appliedSeq(2));
@@ -177,7 +169,6 @@ describe('W-01-01 새 흐름 결과 목록', () => {
     const lot3 = within(lots).getAllByRole('row')[3] as HTMLElement;
     expect(lot3).toHaveTextContent(t.detail.appliedNone);
     expect(lot3).toHaveTextContent(t.detail.noJudgment);
-    /* 발주 정보 줄은 뺐다(사용자 지시 2026-12-06 「표시할 필요 없음」). */
     expect(screen.queryByText(/TST-PO-1/u)).toBeNull();
 
     await openResultsTab(user);
@@ -197,7 +188,6 @@ describe('W-01-01 새 흐름 결과 목록', () => {
     await user.click(await screen.findByRole('button', { name: t.results.add }));
     const drawer = await screen.findByRole('dialog', { name: t.drawer.addTitle(3) });
 
-    /* 「n회차에도 매칭됨」 줄은 뺐다(사용자 지시 2026-11-30) — 이미 매칭된 LOT 도 다시 고를 수 있다. */
     expect(within(drawer).queryByText(/매칭됨/)).toBeNull();
     expect(within(drawer).getByRole('checkbox', { name: lot(2).lotNo })).not.toBeDisabled();
   });
@@ -232,10 +222,6 @@ describe('W-01-01 새 흐름 결과 목록', () => {
   it('US3-5 종합 판정 미리 보기는 불합격 > 보류 > 합격이고, 자재 관리 LOT 상태는 검사 대기 그대로다', async () => {
     mount(inspection());
 
-    /*
-     * 확정 전 — 예상 종합 판정 안내 줄은 없다(사용자 지시 2026-11-16 · #274). 판정 띠는 상태 · 결과 건수 · 마지막 결과만
-     * (사용자 결정 2026-12-06 시안 D — 머리의 종합 판정 칸은 없다).
-     */
     const band = await screen.findByRole('group', { name: t.detail.band.label });
     expect(band).toHaveTextContent(t.detail.band.results(2));
     expect(band).toHaveTextContent(t.detail.band.latest(2, '불합격'));
@@ -255,7 +241,6 @@ describe('W-01-01 새 흐름 결과 목록', () => {
     await openResultsTab(user);
     expect(await screen.findByText(t.results.empty)).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
-    /* 입하 마감 구성 고정 안내도 상시 보이지 않는다. */
     expect(screen.queryByText(/입하 마감으로 구성이 고정/)).toBeNull();
   });
 
@@ -287,7 +272,6 @@ describe('W-01-01 새 흐름 결과 목록', () => {
       },
     ]);
 
-    /* 「작업 이력」 탭(#274) — 종전에는 오른쪽 창이었다. */
     await user.click(await screen.findByRole('tab', { name: t.history.open }));
     const history = await screen.findByRole('table', {
       name: t.history.title('IL-20991111-0003'),
@@ -295,9 +279,7 @@ describe('W-01-01 새 흐름 결과 목록', () => {
 
     expect(await within(history).findByText('2회차 수정 · 합격 → 불합격')).toBeInTheDocument();
     expect(within(history).getByText(t.history.events.RESULT_UPDATED ?? '')).toBeInTheDocument();
-    /* 일시는 목록과 같은 짧은 표기(사용자 결정 2026-11-30 시안 A). */
     expect(within(history).getByText('99.11.11 09:00')).toBeInTheDocument();
-    /* 열 순서 — 일시 · 작업 유형 · 상세 내용 · 작업자. */
     expect(
       within(history)
         .getAllByRole('columnheader')
@@ -342,27 +324,20 @@ describe('W-01-01 새 흐름 결과 목록', () => {
       }),
     );
 
-    /*
-     * 판정 띠 — 판정 · 적용 회차(사용자 결정 2026-12-06 시안 D). 종전 머리 상태 · 종합 판정 칸과 배너는 없다. 합격 뒤
-     * 「입고할 수 있습니다」는 뺐다(같은 날 사용자 지시).
-     */
     const band = await screen.findByRole('group', { name: t.detail.band.label });
     expect(band).toHaveTextContent(t.detail.band.accepted);
     expect(band).toHaveTextContent(t.detail.band.applied(1));
     expect(band).not.toHaveTextContent('입고할 수 있습니다');
-    /* LOT 표 품질 상태에 「입고 완료」는 없다(사용자 지시 2026-12-06). */
     const lots = screen.getByRole('table', { name: t.detail.lotsHeading(3) });
     expect(within(lots).getByText(t.detail.lotStatus.NORMAL)).toBeInTheDocument();
     expect(within(lots).queryByText('입고 완료')).toBeNull();
     expect(screen.queryByText(t.detail.banner.acceptedTitle)).toBeNull();
     expect(screen.queryByRole('button', { name: t.results.add })).toBeNull();
-    /* 확정 뒤에는 분리할 수 없어 단추째 감춘다(종전 꺼진 단추 + 까닭). */
     expect(screen.queryByRole('button', { name: t.split.open })).toBeNull();
 
     await openResultsTab(user);
     const table = await screen.findByRole('table', { name: t.results.heading(1) });
     expect(within(table).queryByRole('button')).toBeNull();
-    /* 「확정」 칸 · 확정 일시 칸은 뺐다 — 판정 띠가 말한다. */
     expect(within(table).queryByText(t.results.lockedRow)).toBeNull();
     expect(screen.queryByRole('button', { name: t.results.add })).toBeNull();
   });
@@ -433,17 +408,11 @@ describe('W-01-01 새 흐름 결과 목록', () => {
     );
     const user = userEvent.setup();
 
-    /* LOT 표의 판정(예상) · 적용 검사 칸 — LOT 표 순서(0001 · 0002 · 0003). */
     const lots = await screen.findByRole('table', { name: t.detail.lotsHeading(3) });
     const rows = within(lots).getAllByRole('row').slice(1);
     expect(rows[0]).toHaveTextContent(`합격${t.detail.appliedSeq(2)}`);
     expect(rows[1]).toHaveTextContent(`불합격${t.detail.appliedSeq(1)}`);
-    /* 매칭한 결과가 없는 LOT 0003 은 「미판정」 · 「없음」(#274). */
     expect(rows[2]).toHaveTextContent(`${t.detail.noJudgment}${t.detail.appliedNone}`);
-    /*
-     * 1회차는 LOT 0002 의 판정이라 최종 결과로 남는다. 「LOT 0001: 1회차 불합격 → 2회차 합격」 줄은 뺐다(사용자 지시
-     * 2026-12-06).
-     */
     await openResultsTab(user);
     const table = await screen.findByRole('table', { name: t.results.heading(2) });
     expect(screen.queryByText(/→/u)).toBeNull();

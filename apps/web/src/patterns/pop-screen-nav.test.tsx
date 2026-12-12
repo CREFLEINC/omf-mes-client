@@ -23,9 +23,6 @@ const SESSION = {
   loginId: 'pop.terminal',
   userName: '합성 단말',
   scopes: [{ businessUnitId: 1001 }],
-  /*
-   * 자재 1 · 생산 3(재작업 실적 등록 포함 · #295) · 출하 1(출하 완료 · 피처 010) · 품질 1 — 설비·창고 화면은 없다.
-   */
   permissions: ['P-01-01', 'P-02-01', 'P-02-03', 'P-04-03', 'P-04-06', 'P-04-07'],
 };
 
@@ -36,7 +33,6 @@ const COUNTS: TerminalWorkCounts = {
   oqcInspection: 12,
 };
 
-/** 지금 주소(인자 포함) — 이동이 실제로 일어났는지 잰다. */
 const Here = () => {
   const { pathname, search } = useLocation();
   return <p>지금: {`${pathname}${search}`}</p>;
@@ -79,7 +75,6 @@ const setup = (
           respond: () => jsonResponse({ workOrderId: 7801, workOrderNo: 'WO-SYN-7801' }),
         },
         {
-          /* 단말에 열린 W/O 가 아니면(마감 등) 서버는 상세를 401 로 거절한다 — 단말 읽기 규칙. */
           match: (request) => new URL(request.url).pathname === '/production/work-orders/7803',
           respond: () => jsonResponse({ message: '단말 인증 범위 밖입니다.' }, { status: 401 }),
         },
@@ -106,7 +101,6 @@ const setup = (
 
 const groupsNav = () => screen.getByRole('navigation', { name: nav.groupsLabel });
 
-/** 묶음 이름으로 단추를 찾는다 — 남은 작업이 있으면 접근 이름에 수가 붙는다. */
 const groupButton = (name: string) =>
   within(groupsNav()).getByRole('button', { name: new RegExp(`^${name}`, 'u') });
 
@@ -121,20 +115,17 @@ afterEach(() => {
 });
 
 describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
-  /* 사번 칩이 곧 [사용자 전환] 버튼이다(사용자 지시 2026-11-17 · #291) — 누르면 사번을 지우고 사번 입력 창을 연다(2026-11-20). */
   it('맨 위 줄에 단말·사번 버튼이 서고, 사번을 누르면 사번을 지우고 홈에서 사번 입력 창을 연다', async () => {
     const user = userEvent.setup();
     const onLogin = vi.fn();
     setup({ onLogin });
 
-    /* 칩 글은 「이름 / 값」 두 조각이라(#452 · 폭이 모자라면 두 줄로 쌓인다) 칩 전체 글로 찾는다. */
     const terminalChip = screen.getByTitle(header.terminalLabel('POP-OA-01'));
     expect(terminalChip).toHaveTextContent(header.terminalLabel('POP-OA-01'));
     expect(terminalChip.querySelector('.pop-nav-top__chip-value')).toHaveTextContent('POP-OA-01');
     expect(terminalChip.querySelector('.pop-nav-top__chip-label')).toHaveTextContent(
       header.terminalLabel('').trim(),
     );
-    /* 칩이 줄어도 전체 문구를 볼 수 있다(omf-all-around#435). */
     expect(terminalChip).toHaveAttribute('title', header.terminalLabel('POP-OA-01'));
     expect(screen.getByText(header.workerLabel('2048', null))).toBeInTheDocument();
 
@@ -145,7 +136,6 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     expect(onLogin).toHaveBeenCalledOnce();
   });
 
-  /* 작업 단계 화면(자재 투입 등)은 탭에 두지 않고 작업 지시 목록 탭 아래 단계 줄이 연다(#291 · 사용자 승인 2026-11-17). */
   it('갈 수 있는 화면이 있는 묶음만 서고, 단계 화면에서는 작업 지시 목록 탭과 단계 줄이 지금 자리를 표시한다', async () => {
     setup();
 
@@ -159,7 +149,6 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
       within(tabs)
         .getAllByRole('button')
         .map((tab) => tab.textContent?.replace(/\d+\+?$/u, '')),
-      /* 재작업 실적 등록은 생산 묶음이다(#295) — 작업지시 목록 다음. */
     ).toEqual(['작업지시 목록', '재작업 실적 등록']);
     expect(within(tabs).getByRole('button', { name: /^작업지시 목록/u })).toHaveAttribute(
       'aria-current',
@@ -188,18 +177,15 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     expect(firstTab).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByText('지금: /pop/material-input')).not.toBeInTheDocument();
 
-    /* 출하 묶음의 탭은 출하 완료뿐이다(피처 010). */
     expect(
       within(tabs)
         .getAllByRole('button')
         .map((tab) => tab.textContent),
     ).toEqual([expect.stringMatching(/^출하 완료/u)]);
     expect(screen.getByText('지금: /pop/shipment-complete')).toBeInTheDocument();
-    /* 재작업 실적 등록은 출하가 아니라 생산 묶음에 선다(#295). */
     expect(within(tabs).queryByRole('button', { name: /^재작업 실적 등록/u })).toBeNull();
   });
 
-  /* 사용자 결정 2026-12-09 — 생산 작업 중에 다른 묶음에 다녀와도 작업지시를 다시 고르지 않는다. */
   it('다른 묶음에 다녀오면 그 묶음에서 하던 작업 화면으로 돌아간다', async () => {
     const user = userEvent.setup();
     setup({
@@ -261,7 +247,6 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
 
     const steps = await screen.findByRole('list', { name: messages.popChrome.workSteps.label });
     expect(screen.queryByText('WO-SYN-7801')).toBeNull();
-    /* 자재 투입은 ② 생산 작업의 「투입」 탭이다(사용자 결정 2026-12-11) — 「실적」 탭으로 W/O 를 싣고 간다. */
     const tabs = within(steps).getByRole('tablist', {
       name: messages.popChrome.workSteps.tabs.label,
     });
@@ -293,7 +278,6 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
         name: new RegExp(messages.popChrome.workSteps.pickWorkOrder, 'u'),
       }),
     ).toHaveAttribute('aria-current', 'step');
-    /* 자재 투입은 따로 된 단계가 아니다(사용자 결정 2026-12-11) — ② 생산 작업 하나만 잠긴 채 선다. */
     expect(within(steps).queryByRole('button', { name: /자재 투입/u })).toBeNull();
     expect(within(steps).getByRole('button', { name: /생산 작업/u })).toBeDisabled();
     expect(screen.getByRole('button', { name: '작업 중단' })).toBeDisabled();
@@ -325,7 +309,6 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     await waitFor(() => expect(counted).toHaveLength(1));
 
     expect(
-      /* 긴급 작업지시는 작업지시 목록에 합쳐(#295) 따로 세지 않는다 — 서버가 준 긴급 수 1 을 더하지 않는다. */
       await within(groupsNav()).findByRole('button', { name: nav.groupCount('생산', 3) }),
     ).toBeInTheDocument();
     expect(groupButton('품질')).toHaveAccessibleName(nav.groupCount('품질', 12));
@@ -334,13 +317,9 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     const tab = within(
       screen.getByRole('navigation', { name: nav.screensLabel('품질') }),
     ).getByRole('button', { name: remaining.count('OQC 출하검사', 12) });
-    /* 탭 건수는 수 그대로(#295 시안 「창고 29」) — 「9+」로 줄이지 않는다. */
     expect(within(tab).getByText('12')).toBeInTheDocument();
   });
 
-  /*
-   * #295 시안 — 남은 작업 수가 없는 화면도 그 화면 대기 건수를 탭에 붙이고, 묶음 수는 탭 수의 합이다.
-   */
   it('배지 창고 화면 탭에 대기 건수가 붙고 묶음 수는 탭 합이며, 남은 작업 창 수는 그대로다 — 자재 관리 LOT 라벨은 이미 만든 미출력 수(피처 014 D-9)', async () => {
     const user = userEvent.setup();
     const asked: string[] = [];
@@ -353,7 +332,6 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
           match: (request) => path(request) === '/logistics/material-lot-pairs',
           respond: (request) => {
             asked.push(request.url);
-            /* 배지는 한 쪽(size 1)만 불러 공장 전체 미출력 합계(`summary.unprintedCount`)를 쓴다. */
             return jsonResponse({
               items: [],
               page: { page: 1, size: 1, total: 132 },
@@ -399,10 +377,6 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     expect(
       tabs.getByRole('button', { name: remaining.count('분할 LOT 라벨', 3) }),
     ).toBeInTheDocument();
-    /*
-     * 남은 작업 창은 남은 작업 수(`/app/terminal-work-counts`)만 — 3 + 12(긴급 수는 작업지시 목록에 합쳐,
-     * 감춘 출하 포장 수 4 는 빠진다).
-     */
     expect(
       await screen.findByRole('button', { name: remaining.buttonLabel(15) }),
     ).toBeInTheDocument();
@@ -455,9 +429,6 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     expect(refresh).toBeGreaterThan(printer);
   });
 
-  /*
-   * Q21 — 수가 있는 화면만 많은 순으로 보인다.
-   */
   it('Q21 [남은 작업] 창은 수가 있는 화면만 많은 순으로 보이고, 누르면 그 화면으로 간다', async () => {
     const user = userEvent.setup();
     const { counted } = setup();
@@ -519,7 +490,6 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
   it('사번이 확인되기 전에는 수를 묻지 않는다', async () => {
     const { counted } = setup({ workerNo: null });
 
-    /* 사번 확인 전에는 [남은 작업]이 잠긴다(#334). */
     expect(await screen.findByRole('button', { name: /^남은 작업 \d+건$/u })).toBeDisabled();
     expect(counted).toHaveLength(0);
     expect(screen.getByText(header.workerUnset)).toBeInTheDocument();
@@ -539,7 +509,6 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     expect(screen.getByRole('button', { name: remaining.buttonLabel(0) })).toBeDisabled();
   });
 
-  /* 사번 확인 전에는 메뉴를 감추지 않고 잠근다(omf-all-around#334). 사번 칩은 「사번 미입력 | 로그인」으로 열려 있다. */
   it('사번이 없으면 묶음 · 남은 작업을 잠그고, 사번 칩은 [로그인]으로 눌린다', async () => {
     const user = userEvent.setup();
     const onLogin = vi.fn();
@@ -558,7 +527,6 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
       name: new RegExp(`^${messages.popChrome.login}`, 'u'),
     });
     expect(login).toBeEnabled();
-    /* 사번이 없으면 빨강 강조. */
     expect(login).toHaveClass('pop-nav-top__login');
     expect(login).toHaveTextContent(header.workerUnset);
     expect(login).toHaveTextContent(messages.popChrome.login);
@@ -567,7 +535,6 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     expect(screen.getByText('지금: /pop/home')).toBeInTheDocument();
   });
 
-  /* 사용자 지시 2026-12-04 — 톱니 메뉴를 없애고 묶음 줄 오른쪽 [설정]으로. 사번이 없어도 열린다. */
   it('묶음 줄 [설정]은 사번이 없어도 눌리고 설정 화면(프린터 탭)으로 간다', async () => {
     const user = userEvent.setup();
     setup({ route: '/pop/home', workerNo: null });
@@ -604,7 +571,6 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
   it('맨 위 줄에 톱니 · [단말 재등록] · [라벨지 설정]이 없다 — 설정 화면으로 옮겼다', () => {
     setup({ route: '/pop/home', workerNo: null });
 
-    /* 「설정」 단추는 묶음 줄의 것 하나뿐이다. */
     expect(screen.getAllByRole('button', { name: settingsText.title })).toHaveLength(1);
     expect(document.querySelector('.pop-nav-top [aria-haspopup="menu"]')).toBeNull();
     expect(

@@ -1,15 +1,7 @@
-/*
- * 통일 배치(#350) — 편성 상세 자리. 안내 상자 하나만 설 때(고른 S/O 없음 · 불러오는 중 · 오류)는 목록 상자와
- * 같은 높이까지 채운다(검사 조회·판정의 상세 자리와 같다). 편성 폼은 상자 둘을 그대로 쌓는다.
- */
 .sr-create-detail > .pane:only-child {
   flex: 1 0 auto;
 }
 
-/*
- * 고른 ERP S/O 줄 — 다른 목록 | 상세 화면과 같은 정보 파랑 바탕 + 왼쪽 3px 선(#350 회귀 시험 — 종전엔 S/O 번호 단추의
- * `aria-pressed` 만 있어 어느 줄을 골랐는지 보이지 않았다).
- */
 .sr-create-source-list tbody tr:has(button[aria-pressed='true']) > td,
 .sr-create-source-list tbody tr:has(button[aria-pressed='true']):hover > td {
   background: var(--semantic-info-container);
@@ -19,10 +11,6 @@
   box-shadow: inset 3px 0 0 var(--semantic-info);
 }
 
-/*
- * ERP S/O 없이 생성 팝업(#360) — 넓은 등록 팝업. 라인 표(품목 · 요청 수량 · 단위 · 가용 · 배정 · 출고 창고 · 검사 · 삭제)가
- * 가로로 밀리지 않게 DS 「lg」보다 넓힌다. 화면이 좁으면 화면 폭까지만.
- */
 dialog.sr-create-dialog {
   width: min(80rem, calc(100vw - var(--space-8)));
   max-width: min(80rem, calc(100vw - var(--space-8)));
@@ -32,15 +20,10 @@ dialog.sr-create-dialog {
   margin-top: var(--space-5);
 }
 
-/* [라인 추가]는 표 제목 줄 오른쪽 끝. */
 .sr-create-dialog-lines .sr-create-add-line {
   margin-inline-start: auto;
 }
 
-/*
- * 출하 품목 표는 다른 목록처럼 모두 가운데 정렬(사용자 지시 · #360 — 종전 수량 열 오른쪽 정렬을 바꿈).
- * 칸 안 입력칸 · 선택칸은 열 폭을 다 채워 칸마다 가운데에 고르게 놓이고, 수량 입력 글자도 가운데.
- */
 .sr-create-dialog
   td
   :is(.field-cell, [class*='_field_'], [class*='_root_']):has(
@@ -60,22 +43,16 @@ dialog.sr-create-dialog {
   text-align: center;
 }
 
-/*
- * 비어 있는 필수 칸(사용자 지시 · #360 — 팝업 시안 「연한 빨간 바탕」) — 머리 칸(사업부 · 고객 · 납품처 · 출하 요청일)은 앱 공통
- * 규칙이 칠하고, 표 안 칸(품목 · 단위 · 출고 창고 선택칸)은 칸 이름이 머리줄에 있어 공통 규칙에 걸리지 않으므로 여기서 칠한다.
- */
 .sr-create-dialog
   td
   button[role='combobox'][aria-required='true']:not(:disabled):has(> [class*='_placeholder_']) {
   background: var(--semantic-error-container);
 }
 
-/* 좁은 화면 — 표만 가로로 민다(열 폭 합만큼 최소 폭). 팝업 본문 세로 넘침은 DS 팝업이 본문만 스크롤한다. */
 .sr-create-dialog .wide-table table {
   min-width: 76.5rem;
 }
 
-/* 가용 부족(사용자 개선안 · #360) — 줄은 배정 칸 아래 작은 황갈색 글자(칸 높이는 다른 줄과 같게 겹쳐 띄움), 표 아래는 한 줄 안내. */
 .sr-create-dialog td .field-cell:has(> .sr-shortage-note) {
   position: relative;
 }
@@ -99,12 +76,6 @@ tr:has(.sr-shortage-note) > td {
   column-gap: var(--space-2);
 }
 
-/* ===== ERP S/O 편성 상세(사용자 결정 2026-12-08 출하작업지시 상세 개선안 A) ===== */
-
-/*
- * 칸 하나 — 머리 표 · 출하 품목 표 · 단추 줄. 겹친 상자를 두지 않는다(카드 안 카드 금지). 넘치면 상세 칸(`.list-detail-detail`)이
- * 구르고, 단추 줄은 그 칸 바닥에 붙는다.
- */
 .sr-create-sheet {
   display: flex;
   flex-direction: column;
@@ -116,7 +87,6 @@ tr:has(.sr-shortage-note) > td {
   flex: none;
 }
 
-/* 머리 표 값은 한 줄 — 좁으면 말줄임(값 두 줄 쌓기 금지). 입력 칸(사업부 · 출하 요청일)은 칸 폭을 채운다. */
 .sr-create-head .bom-parent-grid dd {
   overflow: hidden;
   white-space: nowrap;
@@ -141,7 +111,6 @@ tr:has(.sr-shortage-note) > td {
   font: inherit;
 }
 
-/* 표 제목 줄 — 「출하 품목 27줄」 왼쪽, 「출고 창고 모두」 오른쪽. */
 .sr-create-lines-head {
   display: flex;
   flex-wrap: wrap;
@@ -172,7 +141,6 @@ tr:has(.sr-shortage-note) > td {
   width: 14rem;
 }
 
-/* 한 줄 표 — 칸마다 값 하나. 품목명 열이 120px 아래로 줄면 표만 가로로 민다(지정 폭 합 712px + 120px). */
 .sr-order-lines table {
   min-width: 52rem;
 }
@@ -181,7 +149,6 @@ tr:has(.sr-shortage-note) > td {
   white-space: nowrap;
 }
 
-/* 줄 높이를 입력칸 높이에 맞춘다 — 칸 위아래 여백을 줄이고, 창고 칸 상자의 덧붙은 높이를 걷는다. */
 .sr-order-lines :is(th, td) {
   padding: var(--space-1) var(--space-2);
 }
@@ -214,20 +181,17 @@ tr:has(.sr-shortage-note) > td {
   text-align: right;
 }
 
-/* 배정 입력칸 — 숫자 6자리 아래로 줄지 않는다(사용자 지시 2026-12-10). 열도 104px 고정이다. */
 .sr-order-lines td [class*='_inputWrap_']:has(input[inputmode='decimal']) {
   flex-shrink: 0;
   min-width: calc(7ch + 2 * var(--space-3));
 }
 
-/* 비어 있는 출고 창고 칸 — 연한 빨간 바탕(직접 생성 창과 같다). 막는 사유는 단추 줄이 한 번 말한다. */
 .sr-order-lines
   td
   button[role='combobox'][aria-required='true']:not(:disabled):has(> [class*='_placeholder_']) {
   background: var(--semantic-error-container);
 }
 
-/* 가용이 배정보다 적은 줄 — 가용 숫자만 황갈색 굵게. 개수는 단추 줄 「가용 부족 N줄」. */
 .sr-short-qty {
   color: color-mix(in srgb, var(--semantic-warning) 70%, var(--on-semantic-warning-container));
   font-weight: 700;
@@ -239,7 +203,6 @@ tr:has(.sr-shortage-note) > td {
   gap: var(--space-1);
 }
 
-/* 검사 칸 — 체크 + 「기준 없음」 한 줄(사용자 결정 2026-12-09 안 A). 단추 줄 「검사 생략 N줄」은 가용 부족과 같은 황갈색. */
 .sr-inspection-cell {
   display: inline-flex;
   align-items: center;
@@ -260,7 +223,6 @@ tr:has(.sr-shortage-note) > td {
   font: var(--type-label-lg);
 }
 
-/* 편성 직전 「출하검사 생략」 확인 창(안 B) — 설명 · 품목 표 · 경고 한 줄. */
 .sr-skip-confirm {
   display: grid;
   gap: var(--space-3);
@@ -270,7 +232,6 @@ tr:has(.sr-shortage-note) > td {
   margin: 0;
 }
 
-/* 취소된 S/O · 남은 수량 없음 — 표 자리에 한 줄. */
 .sr-create-blocked {
   margin: 0;
   padding: var(--space-3) var(--space-4);
@@ -281,7 +242,6 @@ tr:has(.sr-shortage-note) > td {
   font: var(--type-body-sm);
 }
 
-/* 단추 줄 — 칸 바닥에 붙어 늘 보인다. 내용이 짧으면 칸 맨 아래로 내려간다. */
 .sr-create-sheet > .sr-create-actions {
   position: sticky;
   bottom: 0;
@@ -324,7 +284,6 @@ tr:has(.sr-shortage-note) > td {
   color: var(--semantic-success-text);
 }
 
-/* 사유 글이 없을 때도 단추는 오른쪽 끝. */
 .sr-create-actions-row > button:last-child {
   margin-inline-start: auto;
 }

@@ -26,7 +26,6 @@ export interface BulkTarget {
   productionOrderId: number;
   productionOrderNo: string;
   displayNumber?: string;
-  /** 배포 확인 자재의 가용 수량을 셀 공장(omf-all-around#320). */
   plantId?: number | null;
 }
 
@@ -49,7 +48,6 @@ const outcomeOf = (
   ...(status === 'processed' ? {} : { fixHref: processPath(target.productionOrderNo) }),
 });
 
-/** 확인 창 예고: ERP W/O마다 배포될 W/O 수. 실행과 같은 판정이다(C-18). */
 export interface ForecastEntry extends BulkTarget {
   forecast: ReleaseForecast | null;
   error: string | null;
@@ -68,16 +66,8 @@ interface BulkState {
 
 const IDLE: BulkState = { run: null, isRunning: false };
 
-/**
- * 실행 상태와 결과는 화면 상태가 아니라 쿼리 캐시에 둔다. 실행 중에 다른 화면으로 갔다 돌아와도 진행과 결과가
- * 남는다. `production-orders` 접두를 쓰지 않아 배포 뒤 무효화가 결과를 지우지 않는다.
- */
 const BULK_STATE_KEY = ['worklist-bulk-state'] as const;
 
-/**
- * 작업함 일괄 동작(C-17, C-18). 고른 ERP W/O마다 차례로 실행하고, 한 건이 실패해도 나머지를 계속한다.
- * 결과는 ERP W/O 단위로 세고, W/O 일부만 배포되면 「일부 처리」다.
- */
 export const useWorklistBulk = () => {
   const { client } = useApiClient();
   const queryClient = useQueryClient();

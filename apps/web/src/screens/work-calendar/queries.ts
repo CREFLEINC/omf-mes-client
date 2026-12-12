@@ -21,15 +21,9 @@ export const calendarKeys = {
   detail: (workCalendarId: number) => ['work-calendars', 'detail', workCalendarId] as const,
 };
 
-/** 상세 경로. **잠금 토큰이 이 경로에 보관된다** — 쓰기 경로로 꺼내면 늘 비어 있다. */
 export const calendarDetailPath = (workCalendarId: number): string =>
   `/mdm/work-calendars/${String(workCalendarId)}`;
 
-/**
- * 캘린더 목록.
- *
- * ⛔ **거짓인 참·거짓 조건을 싣지 않는다** — 끄면 조건 자체를 빼야 서버 기본값과 다투지 않는다.
- */
 export const useCalendarList = (filters: CalendarFilters): UseQueryResult<CalendarListResponse> => {
   const { client } = useApiClient();
 
@@ -49,13 +43,8 @@ export const useCalendarList = (filters: CalendarFilters): UseQueryResult<Calend
   });
 };
 
-/** 코드가 겹치는지 볼 때 한 번에 받는 수 — 이보다 많으면 추측하지 않고 비워 둔다. */
 const CODE_SCAN_SIZE = 200;
 
-/**
- * 등록 창에 채울 다음 코드. `base` 로 시작하는 코드를 사용 중지까지 받아 다음 번호를 고른다.
- * 아직 모르거나 목록이 잘렸으면 `null` — 칸을 비워 두고 사용자가 친다.
- */
 export const useNextCalendarCode = (base: string | null): string | null => {
   const { client } = useApiClient();
   const query = useQuery({
@@ -79,19 +68,11 @@ export const useNextCalendarCode = (base: string | null): string | null => {
 };
 
 export const calendarDayKeys = {
-  /** 일자 캐시 전부. 하루를 고쳐도 그 달의 다른 조회가 낡으므로 통째로 거둔다. */
   all: ['work-calendar-days'] as const,
   ofCalendar: (workCalendarId: number, from: string, to: string) =>
     ['work-calendar-days', workCalendarId, from, to] as const,
 };
 
-/**
- * 캘린더 일자 — **기간을 반드시 지정해 부른다.**
- *
- * ⛔ 계약이 그렇게 못박았다(한 해가 365행이라 전량을 내리지 않는다 · 공유계약 L-3).
- * ⭐ **화면에 보이는 달만 받는다** — 앞뒤 빈칸에 걸친 이웃 달의 날은 칠하지 않으므로 받을
- * 이유가 없고, 받아 두면 「보이지 않는 날의 설정」을 들고 있게 된다.
- */
 export const useCalendarDays = (
   workCalendarId: number | null,
   range: { from: string; to: string },
@@ -115,13 +96,8 @@ export const useCalendarDays = (
   });
 };
 
-/** 받은 건수가 전체보다 적으면 목록이 잘린 것이다. */
 export const isTruncated = (page: PageMeta, shown: number): boolean => page.total > shown;
 
-/**
- * 캘린더 상세. **잠금 토큰·코드 편집 가부·따르는 대상 수가 이 응답으로 온다** —
- * 목록 행만으로는 저장을 시작할 수 없다.
- */
 export const useCalendarDetail = (
   workCalendarId: number | null,
 ): UseQueryResult<WorkCalendarDetailResponse> => {
@@ -160,7 +136,6 @@ export interface ApplicationListResponse {
   page: PageMeta;
 }
 
-/** 이 캘린더를 따르는 대상. 캘린더를 고르기 전에는 부르지 않는다. */
 export const useCalendarApplications = (
   workCalendarId: number | null,
 ): UseQueryResult<ApplicationListResponse> => {
@@ -181,12 +156,6 @@ export const useCalendarApplications = (
   });
 };
 
-/**
- * 공장 적용 전부 — **어느 캘린더를 따르든** 모아 본다.
- *
- * ⭐ 「기본 캘린더가 지정되지 않은 공장」을 세려면 **이 캘린더의 것이 아니라 전체**가 필요하다.
- * 다른 캘린더를 따르는 공장은 미지정이 아니기 때문이다.
- */
 export const usePlantApplications = (): UseQueryResult<ApplicationListResponse> => {
   const { client } = useApiClient();
 
@@ -201,10 +170,8 @@ export const usePlantApplications = (): UseQueryResult<ApplicationListResponse> 
   });
 };
 
-/** 적용을 한 번에 받는 건수 — 넘치면 공장으로 거르지 않는다. */
 const APPLICATION_PAGE_SIZE = 200;
 
-/** 적용 전부(`null`) 또는 그 공장의 적용(설비 그룹 포함 — 서버가 공장으로 푼다). */
 const usePlantScopedApplications = (
   plantId: number | null,
   enabled: boolean,
@@ -225,10 +192,6 @@ const usePlantScopedApplications = (
   });
 };
 
-/**
- * 이 공장의 목록에서 뺄 캘린더 — 다른 공장에만 적용된 것. 캘린더에는 공장 값이 없어 적용으로 가른다.
- * 아직 아무 데도 적용되지 않은 캘린더는 공통이라 남는다. 판단할 수 없으면(조회 실패 · 잘림) 빼지 않는다.
- */
 export const useOtherPlantCalendarIds = (
   plantId: number | null,
 ): { isPending: boolean; ids: ReadonlySet<number> } => {
@@ -259,7 +222,6 @@ export interface TargetOption {
 
 const NO_TARGETS: TargetOption[] = [];
 
-/** 공장 선택 목록. 이름을 풀 수 있어야 하므로 문 닫은 것까지 받는다. */
 export const usePlantTargets = (): TargetOption[] => {
   const { client } = useApiClient();
 
@@ -277,13 +239,6 @@ export const usePlantTargets = (): TargetOption[] => {
   );
 };
 
-/**
- * 설비 그룹 선택 목록.
- *
- * ⭐ **계약이 대응을 못박았다** — `EQUIPMENT_GROUP` 의 대상은 생산라인이다. 화면의 말은
- * 「설비 그룹」이지만 목록은 생산라인 경로에서 온다. 한 칸이 상황에 따라 다른 표를 가리키므로
- * 화면이 짐작하지 않고 계약이 정한 대응을 따른다.
- */
 export const useEquipmentGroupTargets = (
   enabled: boolean,
   plantId: number | null = null,
@@ -292,10 +247,6 @@ export const useEquipmentGroupTargets = (
 
   const lines = useQuery({
     queryKey: ['lookups', 'production-lines', plantId] as const,
-    /*
-     * ⭐ **고를 자리가 열렸을 때만 받는다.** 공장은 「미지정 공장」을 세느라 늘 필요하지만
-     * 설비 그룹은 지정 창에서만 쓴다 — 화면을 열 때마다 받으면 아무도 안 보는 목록을 나른다.
-     */
     enabled,
     queryFn: () =>
       runRequest(() =>
@@ -315,14 +266,8 @@ export const useEquipmentGroupTargets = (
 
 type WorkCalendarEffectiveResponse = components['schemas']['WorkCalendarEffectiveResponse'];
 
-/** 설비 해석 미리보기 키 뿌리 — 적용 지정·해제가 이 뿌리를 무효화한다(omf-all-around#388). */
 export const EFFECTIVE_CALENDAR_KEY = ['work-calendar-effective'] as const;
 
-/**
- * 이 설비가 따르는 캘린더와 그 경로.
- *
- * ⭐ **화면이 계산하지 않는다** — 결과와 훑은 경로를 서버가 함께 내린다(스펙 §6).
- */
 export const useEffectiveCalendar = (
   equipmentId: number | null,
 ): UseQueryResult<WorkCalendarEffectiveResponse> => {
@@ -345,7 +290,6 @@ export const useEffectiveCalendar = (
   });
 };
 
-/** 설비 선택 목록. 해석 미리보기가 쓴다 — 고를 자리가 열렸을 때만 받는다. */
 export const useEquipmentTargets = (
   enabled: boolean,
   plantId: number | null = null,

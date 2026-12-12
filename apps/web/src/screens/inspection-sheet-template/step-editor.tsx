@@ -16,7 +16,6 @@ export interface StepEditorProps {
 
 const METHODS: readonly InspectionSheetMethodCode[] = ['FULL', 'SAMPLE'];
 
-/** 항목 이름 상한 — TextArea 의 maxLength 는 알림만 하므로 입력에서 잘라 서버 상한(200)을 넘지 않게 한다. */
 const NAME_MAX = 200;
 
 export interface StepListProps {
@@ -26,10 +25,6 @@ export interface StepListProps {
   onSelect: (stepCode: StepDraft['stepCode']) => void;
 }
 
-/**
- * 단계 목록 — 가로 단추 줄(사용자 시안 2026-10-30). 단추 둘째 줄에 사용 여부 · 항목 수를 늘 보인다 — 고르지 않아도 안다(사용자 지시 · 검사 단계 UI/UX).
- * 고른 단계는 테두리로, 사용 여부는 초록 · 회색 점과 글로 따로 보인다. 입력을 고쳐야 할 단계는 붉은 테두리. 서명 여부는 풍선 글(title).
- */
 export const StepList = ({ steps, selected, isInvalid, onSelect }: StepListProps) => (
   <ul className="inspection-sheet-template-step-list" aria-label={t.editor.stepList}>
     {steps.map((step) => {
@@ -41,7 +36,6 @@ export const StepList = ({ steps, selected, isInvalid, onSelect }: StepListProps
           ].join(', ')
         : t.editor.stepUnused;
       const invalid = step.enabled && isInvalid(step);
-      /* 고를 단계가 하나뿐이면 단추가 아니라 이름표다 — 누르는 모양 · 동작이 없다(사용자 지시 2026-10-30). */
       if (steps.length === 1)
         return (
           <li key={step.stepCode}>
@@ -74,7 +68,6 @@ export const StepList = ({ steps, selected, isInvalid, onSelect }: StepListProps
   </ul>
 );
 
-/** 한 단계 — 사용 여부·이름·서명 필요와 항목 표. 항목 순서가 출력 순서다. */
 export const StepEditor = ({ step, readOnly, errors, onChange }: StepEditorProps) => {
   const stepLabel = t.steps[step.stepCode] ?? step.stepCode;
   const setItem = (key: string, patch: Partial<ItemDraft>) =>
@@ -94,7 +87,6 @@ export const StepEditor = ({ step, readOnly, errors, onChange }: StepEditorProps
           </span>
         </>
       ),
-      /* 항목 번호는 30자까지 — 「PROCESS_1-1」 정도가 잘리지 않는 폭(#208). */
       width: '140px',
       render: (item) => (
         <TextField
@@ -199,10 +191,6 @@ export const StepEditor = ({ step, readOnly, errors, onChange }: StepEditorProps
 
   return (
     <fieldset className="inspection-sheet-template-step" data-enabled={step.enabled}>
-      {/*
-       * 머리 줄 — 왼쪽 단계 이름 · 항목 수, 오른쪽 사용 · 관리자 서명 체크(사용자 지시 · 검사 단계 UI/UX).
-       * 쓰지 않는 단계는 이 줄만 둔다 — 체크를 끄면 항목은 지우지 않고 감춘다(다시 켜면 그대로 보인다).
-       */}
       <legend className="inspection-sheet-template-step-head">
         <span className="inspection-sheet-template-step-title">
           <span className="inspection-sheet-template-step-title-name">
@@ -253,7 +241,6 @@ export const StepEditor = ({ step, readOnly, errors, onChange }: StepEditorProps
               onChange={(event) => onChange({ ...step, nameVi: event.target.value })}
             />
           </div>
-          {/* 「항목 추가」는 검사 항목 칸 오른쪽 위(사용자 지시 · 검사 단계 UI/UX). */}
           <div className="inspection-sheet-template-items-head">
             <span className="inspection-sheet-template-items-title">{t.editor.itemsTitle}</span>
             {!readOnly && (
@@ -271,7 +258,6 @@ export const StepEditor = ({ step, readOnly, errors, onChange }: StepEditorProps
             <p className="inspection-sheet-template-muted">{t.editor.noItems}</p>
           )}
           {step.items.length > 0 && (
-            /* 표는 둥근 테두리 상자 안에 — 검사 기준 탭 항목 표와 같다(#208). */
             <div className="inspection-sheet-template-items inspection-standard-table-box">
               <Table
                 caption={

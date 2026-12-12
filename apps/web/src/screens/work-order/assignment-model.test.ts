@@ -39,7 +39,6 @@ const workOrderFact = (overrides: Partial<WorkOrderFact> = {}): WorkOrderFact =>
 const validDraft = (
   overrides: Partial<WorkOrderAssignmentDraft> = {},
 ): WorkOrderAssignmentDraft => ({
-  /* 생산 라인과 기본 위치 셋은 저장 필수다 — 유효한 초안은 넷을 모두 채운다. */
   productionLineId: '901',
   responsibleWorkerId: '',
   plannedEquipmentId: '',

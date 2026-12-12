@@ -40,7 +40,6 @@ describe('폼 값 옮기기', () => {
     });
   });
 
-  /* 없는 값과 「0」은 다르다 — 없는 것을 0으로 옮기면 정밀도 0이 저장된다. */
   it('없는 값은 빈 칸으로 옮긴다', () => {
     const bare = makeGauge(3002, 'GA-02');
     const values = formValuesFrom(bare);
@@ -59,7 +58,6 @@ describe('폼 값 옮기기', () => {
 });
 
 describe('이 화면이 정하지 않는 값', () => {
-  /* ⭐ 형제 화면이 주기·정밀도를 두고 하는 일과 뒤집힌 모양이다. */
   it('소속을 떠 둔다', () => {
     expect(carriedFrom(gauge)).toEqual({ productionLineId: 501, processId: 601 });
   });
@@ -92,7 +90,6 @@ describe('수정 본문', () => {
     expect(body).not.toHaveProperty('calibrationDueDate');
   });
 
-  /* 공장을 옮기는 것은 자산을 옮기는 일이라 이 화면의 일이 아니다 — 계약도 받지 않는다. */
   it('공장을 싣지 않는다', () => {
     expect(toGaugeUpdate(formValuesFrom(gauge), carried, true)).not.toHaveProperty('plantId');
   });
@@ -115,10 +112,6 @@ describe('수정 본문', () => {
     expect(toGaugeUpdate(values, carried, true).equipmentName).toBe('캘리퍼스');
   });
 
-  /*
-   * ⭐ 대상이 아닌데 주기가 붙어 있으면 서버 자료가 모순 상태가 된다.
-   * 폼에는 남겨 두고 **보낼 때 하나에서** 비운다.
-   */
   it('검교정 대상이 아니면 주기를 비워 보낸다', () => {
     const values = { ...formValuesFrom(gauge), calibrationRequired: false };
     const body = toGaugeUpdate(values, carried, true);
@@ -134,7 +127,6 @@ describe('수정 본문', () => {
     expect(body.calibrationCycleInterval).toBe(12);
   });
 
-  /* 정밀도는 검교정 대상 여부와 무관하다 — 두 축을 엮지 않는다. */
   it('검교정 대상이 아니어도 정밀도는 남는다', () => {
     const values = { ...formValuesFrom(gauge), calibrationRequired: false };
     const body = toGaugeUpdate(values, carried, true);
@@ -160,10 +152,6 @@ describe('등록 본문', () => {
     expect(body.equipmentCode).toBe('');
   });
 
-  /**
-   * ⭐ **고르지 않은 채로 연다.** 값 목록이 확정돼(설계 회신 `omf-mes#195`) 사용자가 실제로
-   * 고를 수 있다 — 자리표시 값을 미리 넣어 두면 «고른 것»으로 읽히고, 필수 검증도 통과한다.
-   */
   it('신규 폼의 유형은 비어 있다', () => {
     expect(emptyFormValues('11').equipmentTypeCode).toBe('');
   });

@@ -75,7 +75,6 @@ describe('제품군별 생산 현황(omf-all-around#251)', () => {
       `${t.unclassified}10095` + '10' + '10%',
       `${t.sum}40037730` + '7.5%',
     ]);
-    /* 모든 칸 가운데 정렬 — 대시보드 표 공통 규칙에 맡겨 정렬 속성을 두지 않는다(사용자 지시 2026-11-10). */
     for (const header of within(table).getAllByRole('columnheader')) {
       expect(header).not.toHaveAttribute('data-align');
     }
@@ -137,7 +136,6 @@ describe('제품군별 생산 현황(omf-all-around#251)', () => {
     expectFooterCloseOnly(dialog);
     const adt = await within(dialog).findByRole('region', { name: 'ADT 그룹' });
     expect(adt).toHaveTextContent('찍힘15 EA');
-    /* 상위 5 아래 한 줄 — 기타 유형 · 유형 미입력(0 인 쪽은 뺀다). 반복 문구 「불량 유형 상위 5」는 없다. */
     expect(adt).toHaveTextContent(t.restLine([t.otherTypesQty('1'), t.untypedQty('5')]));
     expect(dialog).not.toHaveTextContent(t.worst);
     expect(within(dialog).getByRole('region', { name: t.unclassified })).toHaveTextContent(

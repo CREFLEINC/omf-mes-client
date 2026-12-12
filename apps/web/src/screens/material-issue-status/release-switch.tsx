@@ -11,10 +11,6 @@ const t = messages.materialIssueStatus.autoRelease;
 
 type Start = 'NOW' | 'TOMORROW';
 
-/**
- * 대기 요청 상세 「배포」 줄에 적을 말 — 0시 자동 배포가 이 요청에 듣지 않을 때만(꺼짐 · 서버에서 꺼짐 · 내일부터).
- * 설정을 모르면(옛 서버) `null`.
- */
 export const releaseRowNote = (
   setting: ReleaseSetting | undefined,
   today: string = plantToday(),
@@ -26,7 +22,6 @@ export const releaseRowNote = (
   return null;
 };
 
-/** `MM-DD HH:mm`(공장 시각). */
 const minute = (value: string): string => {
   const parts = toPlantDateTimeParts(value);
   return parts === null ? value : `${parts.date.slice(5)} ${parts.time}`;
@@ -66,7 +61,6 @@ const ReleaseDialog = ({
           </Button>
           <Button
             loading={saving}
-            /* 밀린 요청이 없으면 고를 것이 없다 — 「지금」으로 켠다(서버 계약). */
             onClick={() => onConfirm(on ? (overdue > 0 ? choice : 'NOW') : undefined)}
           >
             {on ? t.confirmOn : t.confirmOff}
@@ -121,14 +115,9 @@ export interface ReleaseSwitchProps {
   plantId: number;
   plantName: string;
   setting: ReleaseSetting;
-  /** 켜고 끌 권한(W-02-12). 없으면 상태만 보인다. */
   canToggle: boolean;
 }
 
-/**
- * 조회 상자 오른쪽 끝 「0시 자동 배포」 — 공장 단위 값이라 목록 · 상세가 아니라 조회 상자에 둔다(사용자 결정 2026-12-10,
- * 자동 보충 설정 탭의 공장 기본 시각과 같은 자리). 스위치를 누르면 확인 창을 띄우고, 저장해야 바뀐다.
- */
 export const ReleaseSwitch = ({ plantId, plantName, setting, canToggle }: ReleaseSwitchProps) => {
   const toast = useToast();
   const fieldId = useId();

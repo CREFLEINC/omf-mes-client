@@ -112,7 +112,6 @@ describe('POP 연결 표시', () => {
     vi.stubGlobal('fetch', probe);
     const { result } = renderHook(() => usePopConnection(HEALTH));
 
-    /* 닿는 동안에는 찔러 보지 않는다. */
     await act(async () => {
       await vi.advanceTimersByTimeAsync(POP_SERVER_PROBE_INTERVAL_MS * 2);
     });
@@ -133,7 +132,6 @@ describe('POP 연결 표시', () => {
     });
     expect(result.current).toBe('online');
 
-    /* 돌아온 뒤에는 더 보내지 않는다. */
     const sent = probe.mock.calls.length;
     await act(async () => {
       await vi.advanceTimersByTimeAsync(POP_SERVER_PROBE_INTERVAL_MS * 3);

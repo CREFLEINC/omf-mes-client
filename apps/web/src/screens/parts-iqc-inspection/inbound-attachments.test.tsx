@@ -6,10 +6,6 @@ import { describe, expect, it } from 'vitest';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { InboundAttachDialog, InboundAttachmentTable } from './inbound-attachments';
 
-/**
- * omf-all-around#296 — 검사 결과 상자의 파일 첨부: 파일 · 연결할 자재 관리 LOT 를 고르고 [저장]하면 고른 LOT 마다 붙고,
- * 표는 여러 LOT 에 붙은 같은 파일을 한 줄로 모은다. 지어낸 값만 쓴다.
- */
 const t = messages.iqcInboundLot.attachments;
 
 const lot = (lotId: number) => ({
@@ -42,7 +38,6 @@ describe('IQC 입하 LOT 파일 첨부', () => {
       {
         match: (request) => request.method === 'POST' && path(request) === '/app/attachments',
         respond: async (request) => {
-          /* 여러 부분 본문을 글로 읽어 칸 값을 꺼낸다(jsdom 의 `formData()` 는 파일 칸을 읽지 못한다). */
           const body = await request.clone().text();
           const field = (name: string): string =>
             new RegExp(
@@ -54,7 +49,6 @@ describe('IQC 입하 LOT 파일 첨부', () => {
           posted.push({
             targetTypeCode: field('targetTypeCode'),
             targetId: field('targetId'),
-            /* jsdom 은 파일 이름 · 내용을 그대로 싣지 않는다 — 파일 칸이 실렸는지만 본다. */
             hasFile: body.includes('name="file"'),
           });
           return jsonResponse(attachment(posted.length, Number(field('targetId')), 'report.pdf'), {
@@ -75,7 +69,6 @@ describe('IQC 입하 LOT 파일 첨부', () => {
     );
 
     const dialog = await screen.findByRole('dialog', { name: t.title });
-    /* 받는 형식 · 크기 한도는 늘 펼쳐 두지 않고 「첨부할 파일」 옆 ⓘ 로 둔다. */
     expect(
       within(dialog).getByRole('button', { name: messages.inspectionDocuments.help }),
     ).toBeInTheDocument();
@@ -87,7 +80,6 @@ describe('IQC 입하 LOT 파일 첨부', () => {
       within(dialog).getByLabelText(t.pick),
       new File(['%PDF-1.4'], 'report.pdf', { type: 'application/pdf' }),
     );
-    /* 처음엔 아무 LOT 도 고르지 않는다(omf-all-around#356) — 둘을 골라 저장한다. */
     for (const lot of LOTS) {
       expect(within(dialog).getByRole('checkbox', { name: lot.lotNo })).not.toBeChecked();
     }
@@ -189,7 +181,6 @@ describe('IQC 입하 LOT 파일 첨부', () => {
     expect(report).toHaveTextContent('0001');
     expect(report).toHaveTextContent('0002');
     expect(report).not.toHaveTextContent('0003');
-    /* LOT 없이 검사 의뢰에 붙은 파일은 연결 LOT 번호 칸이 「-」. */
     expect(within(table).getByText('summary.xlsx').closest('tr')).toHaveTextContent('-');
     expect(screen.getByText(t.count(3))).toBeInTheDocument();
   });

@@ -11,7 +11,6 @@ const more = messages.common.filterMore;
 
 const EMPTY_PAGE = { items: [], page: { page: 1, size: 50, total: 0 } };
 
-/** 목록은 비워 둔다 — 여기서 재는 것은 조회 조건 줄이고, 나간 조건은 요청 주소로 본다. */
 const setup = (route = '/equipment/tool-pm-order') => {
   const moldQueries: URL[] = [];
 
@@ -48,7 +47,6 @@ describe('ToolPmOrderScreen — 조회 조건(C-6)', () => {
     expect(filterPane().getAllByRole('checkbox')).toHaveLength(3);
   });
 
-  /* 기본이 켜진 두 조건은 접혀서도 칩으로 보인다 — 무엇으로 좁혀 보고 있는지가 드러난다. */
   it('접힌 체크칸에 걸린 조건이 칩이 되고 × 가 그 조건만 풀어 다시 조회한다', async () => {
     const { moldQueries, user } = setup();
 

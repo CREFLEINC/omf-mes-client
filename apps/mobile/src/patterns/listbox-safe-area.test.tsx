@@ -15,7 +15,6 @@ describe('placeListbox', () => {
   });
 
   it('아래가 바에 가리면 위로 연다', () => {
-    // 창 높이(768) 기준이면 아래에 들어가지만, 바를 뺀 720 까지는 모자란다.
     expect(placeListbox({ ...room, triggerTop: 400, triggerBottom: 448 })).toEqual({
       top: 108,
       maxHeight: null,
@@ -80,7 +79,6 @@ describe('keepListboxesInSafeArea', () => {
     const listbox = await screen.findByRole('listbox');
     await Promise.resolve();
 
-    // DS 는 448(트리거 바로 아래)에 두었다. 바 위 720 까지 288 이 안 들어가 위로 옮긴다.
     expect(listbox.style.top).toBe('112px');
     expect(listbox.style.maxHeight).toBe('');
   });
@@ -98,7 +96,6 @@ describe('keepListboxesInSafeArea', () => {
     const listbox = await screen.findByRole('listbox');
     await Promise.resolve();
 
-    // 아래 468-248=220, 위 200-120=80. 아래로 열고 여백까지 220 안에 넣는다.
     expect(listbox.style.top).toBe('248px');
     expect(listbox.style.maxHeight).toBe('220px');
     expect(listbox.style.boxSizing).toBe('border-box');

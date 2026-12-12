@@ -43,22 +43,16 @@ describe('readIssueFilters — 주소에서 이력 조건 읽기', () => {
     });
   });
 
-  /*
-   * **대상 조건과 키가 갈려 있어야 한다.** 한 주소에 두 탭의 조건이 함께 실리므로, 키가
-   * 겹치면 한 탭의 조회가 다른 탭의 조건으로 나간다.
-   */
   it('대상 조건 키를 이력 조건으로 읽지 않는다', () => {
     const read = readIssueFilters(params('from=2026-08-01&to=2026-08-31&ty=X&st=Y&q=Z'));
 
     expect(read).toEqual(DEFAULT_ISSUE_FILTERS);
   });
 
-  /* 자릿수는 맞지만 없는 날이다 — 그대로 보내면 조회가 늘 실패하는데 조건은 걸린 것처럼 보인다. */
   it('실존하지 않는 날짜는 조건이 아니다', () => {
     expect(readIssueFilters(params('ifrom=2026-02-31')).from).toBe('');
     expect(readIssueFilters(params('ito=2026-13-01')).to).toBe('');
     expect(readIssueFilters(params('ifrom=2026-8-1')).from).toBe('');
-    /* 짝 방향 — 실존하는 날짜는 통과한다. */
     expect(readIssueFilters(params('ifrom=2026-02-28')).from).toBe('2026-02-28');
   });
 
@@ -70,10 +64,6 @@ describe('readIssueFilters — 주소에서 이력 조건 읽기', () => {
     expect(read.status).toBe('');
   });
 
-  /*
-   * 검색어만 원문 그대로 읽는다 — 이 값은 검색칸에 그대로 서야 한다. 다듬기는 쓰는 자리
-   * (요청 조립·칩·주소)가 한다.
-   */
   it('검색어는 원문 그대로 읽는다', () => {
     expect(readIssueFilters(params('iq=%20%20')).q).toBe('  ');
   });
@@ -82,7 +72,6 @@ describe('readIssueFilters — 주소에서 이력 조건 읽기', () => {
 describe('readIssuePage · readSelectedIssueId', () => {
   it('쪽은 이력 전용 키에서 읽는다', () => {
     expect(readIssuePage(params('ipage=3'))).toBe(3);
-    /* 대상 탭의 쪽을 이력 쪽으로 읽으면 두 목록이 함께 넘어간다. */
     expect(readIssuePage(params('page=3'))).toBe(1);
   });
 
@@ -98,7 +87,6 @@ describe('readIssuePage · readSelectedIssueId', () => {
     expect(readSelectedIssueId(params('gi=xyz'))).toBeNull();
     expect(readSelectedIssueId(params('gi=0'))).toBeNull();
     expect(readSelectedIssueId(params(''))).toBeNull();
-    /* 대상 탭의 선택을 품의 선택으로 읽지 않는다. */
     expect(readSelectedIssueId(params('gr=9001'))).toBeNull();
   });
 
@@ -123,10 +111,6 @@ describe('toHistorySearchParams — 조건을 주소로', () => {
     expect(toHistorySearchParams(DEFAULT_ISSUE_FILTERS, 2).get('ipage')).toBe('2');
   });
 
-  /*
-   * **`gi`를 만들지 않는다**(수명 표 9행). 이력 조건·쪽이 바뀌면 고른 품의가 새 결과에 없을
-   * 수 있어 함께 비워져야 하고, 그 규칙이 이 함수 하나로 지켜진다.
-   */
   it('gi를 만들지 않는다', () => {
     const search = toHistorySearchParams(filters({ status: 'CODE_C' }), 2);
 
@@ -188,7 +172,6 @@ describe('toIssueFilterQuery — 계약 쿼리 이름', () => {
     });
   });
 
-  /* 반품 축이라 이 화면의 조건이 아니다 — 실으면 폐기 품의가 공급사로 걸러진다. */
   it('공급사 조건을 만들지 않는다', () => {
     const query: Record<string, unknown> = { ...toIssueFilterQuery(filters({ q: 'GI' })) };
 
@@ -222,10 +205,6 @@ describe('toIssueFilterChips — 걸린 조건이 보인다', () => {
     );
   });
 
-  /*
-   * 날짜 컨트롤이 값을 개별로 비우는 수단을 주지 않아 기간을 푸는 길이 「초기화」뿐이다.
-   * ×를 달면 눌러도 값이 남아 **칩은 사라졌는데 조건은 걸려 있는** 상태가 된다.
-   */
   it('기간 칩에만 해제 버튼이 없다', () => {
     const chips = toIssueFilterChips(
       filters({
@@ -257,10 +236,6 @@ describe('toIssueFilterChips — 걸린 조건이 보인다', () => {
     expect(chips.map((chip) => chip.key)).toEqual(['period', 'issueType', 'reason', 'status', 'q']);
   });
 
-  /*
-   * **칩의 판정 기준과 요청의 판정 기준이 같아야 한다.** 갈리면 손으로 고친 주소에서
-   * 조건은 걸리지 않는데 칩만 뜨고, 사용자는 결과가 그대로인 이유를 읽을 수 없다.
-   */
   it('요청에 실리지 않는 값은 칩도 되지 않는다', () => {
     expect(toIssueFilterChips(filters({ from: '2026-02-31', q: '  ', status: ' ' }))).toEqual([]);
   });

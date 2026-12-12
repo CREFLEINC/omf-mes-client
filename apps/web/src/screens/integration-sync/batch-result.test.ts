@@ -66,7 +66,6 @@ describe('toBatchResultView — 전건 실패', () => {
 
 describe('toBatchResultView — 되짚을 수 없는 위치 번호', () => {
   it('보낸 건수보다 큰 번호가 와도 그 항목을 버리지 않는다', () => {
-    // 목 서버가 실제로 범위 밖 번호를 내려준다. 삼키면 실패한 건이 사용자에게 보이지 않는다.
     const view = toBatchResultView(result(1, [failure(1)]), [REQUESTED[0]!]);
 
     expect(view.failed).toHaveLength(1);

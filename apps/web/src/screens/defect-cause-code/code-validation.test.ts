@@ -4,10 +4,6 @@ import { validateCode, type CodeHierarchyContext } from './code-validation';
 import { deepHierarchyFixtures, hierarchyFixtures, legacyThreeLevelFixtures } from './fixtures';
 import type { CodeFormValues } from './types';
 
-/**
- * DF-10(1001)은 하위 둘, DF-90(1006)은 하위 없음, DF-11(1002)은 상세 코드다.
- * `savedParentId`는 서버에 저장돼 있는 상위 값이며, 주지 않으면 대분류로 본다.
- */
 const context = (editingId: number | null, savedParentId = ''): CodeHierarchyContext => ({
   items: hierarchyFixtures,
   editingId,
@@ -67,10 +63,6 @@ describe('validateCode — 차단 R2 3계층 금지', () => {
     expect(validateCode(values({ parentId: '1001' }), context(null))).toEqual({});
   });
 
-  /*
-   * 전체 목록이 잘리면 계층을 판정할 수 없다. 여기서 막아 버리면 고칠 길이 사라지므로
-   * 서버 400에 맡기고 그 오류를 상위 선택칸 옆에 낸다.
-   */
   it('목록에 없는 상위는 화면에서 막지 않는다', () => {
     expect(validateCode(values({ parentId: '9999' }), context(null))).toEqual({});
   });
@@ -102,11 +94,6 @@ describe('validateCode — 차단 R3 하위가 있는 코드', () => {
   });
 });
 
-/*
- * 이미 3계층인 기존 데이터의 중간 노드(DF-41 · 4002)는 상위와 하위를 동시에 갖는다.
- * R3가 「상위 값이 비어 있지 않다」만 보면 명칭조차 고칠 수 없다. 그래서 R3는
- * **상위를 바꾸려 할 때만** 발동한다.
- */
 describe('validateCode — R3는 상위를 바꾸려 할 때만 발동한다', () => {
   const legacyContext = (savedParentId: string): CodeHierarchyContext => ({
     items: legacyThreeLevelFixtures,
@@ -170,13 +157,6 @@ describe('validateCode — R3는 상위를 바꾸려 할 때만 발동한다', (
   });
 });
 
-/*
- * R2도 같은 기준을 따른다. 규칙이 엄해서가 아니라 **명칭만 고치려는 사람까지 막기** 때문이다.
- * 기존 값을 그대로 되돌려 보내는 것은 서버에 이미 있는 상태라 새 위반을 만들지 않는다.
- *
- * 특히 DF-52(5003)는 **상위가 상세 코드이면서 자기도 하위를 갖는다** — R2와 R3가 동시에 걸린다.
- * 둘 중 하나라도 「값이 비어 있지 않다」만 보면 두 규칙이 서로의 탈출구를 막아 그 행은 영구히 잠긴다.
- */
 describe('validateCode — R2도 상위를 바꾸려 할 때만 발동한다', () => {
   const deepContext = (editingId: number, savedParentId: string): CodeHierarchyContext => ({
     items: deepHierarchyFixtures,
@@ -229,7 +209,6 @@ describe('validateCode — R2도 상위를 바꾸려 할 때만 발동한다', (
     ).toEqual({});
   });
 
-  /** 이번 사고의 그 조합 — R2와 R3가 함께 걸리는 유일한 행이다. */
   it('상위가 상세 코드이면서 하위도 가진 행도 명칭만 고칠 수 있다', () => {
     expect(
       validateCode(
@@ -255,11 +234,6 @@ describe('validateCode — R2도 상위를 바꾸려 할 때만 발동한다', (
   });
 });
 
-/*
- * 등록에는 **저장된 상위가 없다.** 폼의 기준값은 「상세 추가」가 심은 씨앗이지 서버 값이 아니다.
- * 호출자가 그 씨앗을 `savedParentId`로 넘겨도 규칙이 그대로 믿으면 3계층이 새로 만들어진다.
- * 규칙 쪽이 정본이라 여기서 막는다 — 호출자가 무엇을 넘기든 뚫리지 않아야 한다.
- */
 describe('validateCode — 등록에서는 저장된 상위를 보지 않는다', () => {
   const createContext = (savedParentId: string): CodeHierarchyContext => ({
     items: hierarchyFixtures,
@@ -294,7 +268,6 @@ describe('validateCode — 등록에서는 저장된 상위를 보지 않는다'
     ).toEqual({});
   });
 
-  /* 하위가 있는 대분류 밑에 상세를 하나 더 만드는 것은 2계층 그대로다 — R3의 대상이 아니다. */
   it('씨앗이 하위를 가진 대분류여도 등록은 통과한다', () => {
     expect(
       validateCode(

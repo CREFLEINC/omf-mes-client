@@ -8,8 +8,6 @@ import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/ap
 import type { SelectedLotSnapshot } from './candidate-model';
 import { AffectedProductionLotsSection, MaterialDefectPane } from './material-defect-pane';
 
-/** W-03-03 자재 불량 기록 + 영향 생산 LOT(omf-all-around#108). */
-
 const t = messages.materialDefect;
 
 const LOT: SelectedLotSnapshot = {
@@ -21,7 +19,6 @@ const LOT: SelectedLotSnapshot = {
   lotStatusCode: 'NORMAL',
 };
 
-/** 쓰기 응답 — 보통 · LOT 거절 · 처음 한 번 5xx(8102 만) · 8102 는 끝내 응답 없음. */
 type PostMode = 'ok' | 'reject' | 'fail-8102-once' | 'hang-8102';
 
 const SelectionHarness = ({ initial }: { initial: SelectedLotSnapshot[] }) => {
@@ -72,7 +69,6 @@ const renderPane = (
         ],
       });
     }
-    /* 목록에 단위가 없는 LOT 은 LOT 상세의 단위를 쓴다(사용자 2026-11-02). */
     if (path === '/trace/lots/8101') {
       return jsonResponse({
         lot: {
@@ -139,7 +135,6 @@ const renderPane = (
 
 type User = ReturnType<typeof userEvent.setup>;
 
-/** LOT 줄에 유형 · 수량(· 내용)을 넣는다 — 팝업 없이 표 줄에서 바로(사용자 결정 2026-12-08 안 B). */
 const fillRow = async (
   user: User,
   qty: string,
@@ -155,7 +150,6 @@ const fillRow = async (
     await user.type(screen.getByRole('textbox', { name: `${lotNo} 불량 내용` }), description);
 };
 
-/** 바닥 [불량 등록] → 확인 화면의 [불량 등록]. */
 const confirmDefect = async (user: User, count = 1): Promise<void> => {
   const submit = screen.getByRole('button', { name: '불량 등록' });
   await waitFor(() => expect(submit).toBeEnabled());
@@ -188,7 +182,6 @@ describe('MaterialDefectPane (W-03-03)', () => {
     ).toBeInTheDocument();
   });
 
-  /* 담당자 검증 #108 ② — 상태는 코드값이 아니라 이름이다. */
   it('영향 생산 LOT 의 상태를 공통코드 이름으로 보인다', async () => {
     renderPane([LOT]);
 
@@ -282,7 +275,6 @@ describe('MaterialDefectPane (W-03-03)', () => {
     });
   });
 
-  /* 담당자 결정(#108) — 같은 불량이 거듭 기록되지 않게 성공하면 줄을 비우고 등록 건수를 남긴다. */
   it('기록이 성공하면 줄을 비우고 「등록 완료 · 1건」을 보인다', async () => {
     const user = userEvent.setup();
     const { writes } = renderPane([LOT]);
@@ -316,7 +308,6 @@ describe('MaterialDefectPane (W-03-03)', () => {
       ]),
     );
     await waitFor(() => expect(screen.getAllByText('등록 완료 · 1건')).toHaveLength(2));
-    /* 묶음이 끝나면 오른쪽 아래 알림 한 번(사용자 2026-11-02). */
     expect(await screen.findAllByText('등록되었습니다.')).toHaveLength(1);
     expect(screen.getByRole('button', { name: '불량 등록' })).toBeDisabled();
   });

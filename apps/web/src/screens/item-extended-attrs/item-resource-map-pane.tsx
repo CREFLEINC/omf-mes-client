@@ -14,18 +14,11 @@ export interface ItemResourceMapPaneProps {
   rows: ItemResourceMap[];
   isLoading: boolean;
   plantOptions: SelectOption[];
-  /** 고른 공장. 없으면 표를 만들지 않는다 */
   plantId: string;
   onChangePlant: (plantId: string) => void;
-  /** 선택 목록이 잘렸거나 실패했다는 안내 슬롯 */
   optionsNotice: ReactNode;
   loadError: ReactNode;
-  /** 줄 작업(기본 지정·사용 중지·다시 사용) 실패 배너 슬롯 */
   banner: ReactNode;
-  /**
-   * 줄 작업·수정을 모두 닫는다. 줄 작업이 나가 있거나 목록을 다시 받는 동안에는 표의 `versionNo`가
-   * 곧 낡으므로, 그 판으로 `If-Match`를 만들면 남이 아니라 내가 낸 충돌이 된다.
-   */
   rowActionsLocked: boolean;
   onAdd: () => void;
   onEdit: (row: ItemResourceMap) => void;
@@ -45,21 +38,11 @@ const equipmentLabel = (row: ItemResourceMap): string =>
 const moldLabel = (row: ItemResourceMap): string =>
   codeName(row.moldCode, row.moldName) ?? shared.values.empty;
 
-/** 줄 작업의 접근 이름. 같은 공정에 여러 줄이 있어 설비·금형까지 붙여야 서로 구분된다. */
 export const resourceMapRowName = (row: ItemResourceMap): string =>
   [processLabel(row), row.equipmentCode, row.moldCode]
     .filter((part): part is string => part !== null)
     .join(' / ');
 
-/**
- * 부속 정보 하위 탭 — 설비·금형 매핑.
- *
- * **줄마다 바로 저장한다.** 다른 부속 하위 탭처럼 표 아래 저장·취소가 없다 — 계약이 전체 치환이
- * 아니라 줄 단위 `POST`·`PUT`이다.
- *
- * 삭제가 없다. 계약에 삭제 경로가 없고, 사용 중지한 줄도 유일 제약에 들어 같은 조합을 다시
- * 쓰려면 「다시 사용」으로 되살린다.
- */
 export const ItemResourceMapPane = ({
   rows,
   isLoading,
@@ -81,7 +64,6 @@ export const ItemResourceMapPane = ({
       header: t.fields.isDefault,
       align: 'center',
       width: '64px',
-      /* 기호만 두면 보조기술이 「별」로 읽는다 — 뜻은 숨김 글로 낸다. */
       render: (row) =>
         row.isDefault ? (
           <>
@@ -96,7 +78,6 @@ export const ItemResourceMapPane = ({
     { key: 'equipment', header: t.fields.equipment, render: equipmentLabel },
     { key: 'mold', header: t.fields.mold, render: moldLabel },
     {
-      /* 금형 캐비티(서버 #1219) — 줄여 쓰면 「4 중 3」. 계획의 기준 수량이 사용 캐비티를 쓴다. */
       key: 'cavity',
       header: t.fields.cavity,
       width: '72px',
@@ -162,7 +143,6 @@ export const ItemResourceMapPane = ({
               aria-label={t.actions.editRow(name)}
               onClick={() => onEdit(row)}
             />
-            {/* 사용 중지한 줄은 기본이 될 수 없다 — 서버가 기본 자리를 사용 중인 줄로만 센다. */}
             {row.isActive && !row.isDefault && (
               <Button
                 size="sm"
@@ -193,7 +173,6 @@ export const ItemResourceMapPane = ({
 
   const hasLoadError = loadError !== null && loadError !== undefined;
 
-  /** 조회 실패 → 공장 미선택 → 로딩 → 표 순서로 하나만 낸다. */
   const listSlot = (): ReactNode => {
     if (hasLoadError) return loadError;
 
@@ -233,7 +212,6 @@ export const ItemResourceMapPane = ({
           onChange={onChangePlant}
         />
         <div className="field-cell field-cell-unlabeled">
-          {/* 목록이 없으면 중복 판정의 근거가 없다 — 받는 중이거나 받지 못했으면 열지 않는다. */}
           <Button
             variant="outlined"
             disabled={plantId === '' || isLoading || hasLoadError}

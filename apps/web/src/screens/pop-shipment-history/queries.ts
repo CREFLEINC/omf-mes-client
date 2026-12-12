@@ -22,9 +22,6 @@ export const shipmentHistoryKeys = {
   detail: (shipmentId: number) => [...ALL_KEY, 'detail', shipmentId] as const,
 };
 
-/**
- * 이 단말 공장의 출하 — 출하 날짜(공장 날짜, 양 끝 포함)로 묻는다. 목록 줄에는 품목 · LOT 이 없다(상세에서 읽는다).
- */
 export const useShipmentHistory = (
   period: Period,
   q: string,
@@ -57,7 +54,6 @@ export const useShipmentHistory = (
   });
 };
 
-/** 출하 한 건 — 품목 줄과 LOT 배분까지. */
 export const useShipmentDetail = (shipmentId: number | null): UseQueryResult<Shipment> => {
   const { client } = useApiClient();
 
@@ -84,7 +80,6 @@ export interface ShipmentLotRow {
   oqcPassed: boolean;
 }
 
-/** 출하 LOT 표의 줄 — 품목 줄 차례, 그 안에서는 배분 차례 그대로. */
 export const lotRowsOf = (shipment: Shipment | undefined): ShipmentLotRow[] =>
   [...(shipment?.lines ?? [])]
     .sort((a, b) => a.lineNo - b.lineNo)

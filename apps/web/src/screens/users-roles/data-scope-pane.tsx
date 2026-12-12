@@ -19,13 +19,10 @@ const t = messages.usersRoles;
 export interface DataScopePaneProps {
   drafts: DataScopeDraft[];
   isLoading: boolean;
-  /** 번호를 사람이 읽는 이름으로 옮기는 데 쓴다 */
   businessUnitEntries: LookupEntry[];
   plantEntries: LookupEntry[];
-  /** 선택 목록이 잘렸거나 실패했다는 안내 슬롯 */
   optionsNotice: ReactNode;
   loadError: ReactNode;
-  /** 저장 실패 배너 슬롯 */
   banner: ReactNode;
   isDirty: boolean;
   isSaving: boolean;
@@ -34,20 +31,9 @@ export interface DataScopePaneProps {
   onRemove: (draftId: string) => void;
   onSave: () => void;
   onCancel: () => void;
-  /**
-   * 이 칸의 [취소][저장] 줄을 그릴지. 사용자 설정 카드는 아래에 한 줄만 두므로 끈다(사용자 지시 2026-11-20 · #333).
-   */
   showActions?: boolean;
 }
 
-/**
- * 축 하나의 표기.
- *
- * **빈 축은 「(전체)」다** — 고르지 않은 것이 아니라 그 축 전체를 고른 것이다(공유계약 A-7).
- * **목록에 없는 번호는 번호로 내지 않는다** — 내부 식별자라 사용자가 쓸 수 없고, 보이면 자료로 읽힌다.
- * **미사용 값에는 표식을 붙인다** — 편집 창(`selectableOptions`)과 역할 부여(`toRoleChoices`)가
- * 같은 규칙을 쓴다. 표에만 표식이 없으면 같은 값이 창을 열 때 갑자기 「(미사용)」으로 바뀐다.
- */
 const axisLabel = (entries: LookupEntry[], value: string): string => {
   if (value === '') return t.scope.values.all;
 
@@ -58,17 +44,6 @@ const axisLabel = (entries: LookupEntry[], value: string): string => {
   return entry.isActive ? entry.label : `${entry.label}${t.values.inactiveSuffix}`;
 };
 
-/**
- * 우 칸 아래 — 데이터 접근범위.
- *
- * **저장은 전체 치환이다.** 줄을 더하고 지우는 것은 표에만 반영되고, 「저장」에서 최종 목록이
- * 한 번에 나간다 — 계약이 개별 부여·회수 경로를 두지 않았다.
- *
- * **쪽 이동을 두지 않는다** — 계약의 접근범위 목록에 쪽 나눔이 없다(`items`만 온다).
- *
- * 표는 `.wide-table`(최소 58rem)로 감싸지 않는다 — 열이 셋뿐이라 그 하한이 카드 폭(52rem)을 넘겨
- * 편집 열이 가로 스크롤 밖으로 밀린다. 긴 「코드 · 이름」은 셀 안에서 줄바꿈한다.
- */
 export const DataScopePane = ({
   drafts,
   isLoading,
@@ -86,17 +61,12 @@ export const DataScopePane = ({
   onCancel,
   showActions = true,
 }: DataScopePaneProps) => {
-  /** 줄을 가리키는 이름. 「수정」이 여러 줄에 있으면 어느 줄을 고치는 것인지 알 수 없다. */
   const rowLabel = (draft: DataScopeDraft): string =>
     t.scope.values.pair(
       axisLabel(businessUnitEntries, draft.businessUnitId),
       axisLabel(plantEntries, draft.plantId),
     );
 
-  /*
-   * 열 비율 — 사업부·공장은 같은 무게(각 40%), 편집은 아이콘 둘이 여유 있게 드는 20%
-   * (사용자 요청 2026-09-18). 사업부·공장 칸은 왼쪽(표 정렬 규칙 2026-12-05).
-   */
   const columns: Column<DataScopeDraft>[] = [
     {
       key: 'businessUnitId',
@@ -113,11 +83,9 @@ export const DataScopePane = ({
     {
       key: 'edit',
       align: 'center',
-      /* 머리 이름은 화면에 내지 않는다(사용자 지시 2026-11-20 · #333) — 화면 낭독기에만 남긴다. */
       header: <span className="visually-hidden">{t.scope.fields.edit}</span>,
       width: '20%',
       render: (row) => (
-        /* 마우스를 올리면 짧은 이름을 보인다 — 공통 `Tooltip` 을 쓰고 표 액션 자체는 바꾸지 않는다. */
         <span className="users-roles-row-actions">
           <Tooltip content={t.scope.actions.editTooltip}>
             <IconButton
@@ -145,10 +113,6 @@ export const DataScopePane = ({
   ];
 
   const listSlot = (): ReactNode => {
-    /*
-     * 실패를 빈 표로 내면 「지정된 범위가 없다」로 읽힌다 — 그 상태로 저장하면
-     * 사용자가 의도한 적 없는 전체 회수가 나간다.
-     */
     if (loadError !== null && loadError !== undefined) return loadError;
 
     if (isLoading) {
@@ -167,7 +131,6 @@ export const DataScopePane = ({
           rows={drafts}
           getRowId={(row) => row.draftId}
           empty={
-            /* 다른 목록의 빈 상태와 같은 모양 — 아이콘 · 제목 · 안내(사용자 지시 2026-11-20 · #333). */
             <EmptyState
               size="sm"
               live
@@ -187,9 +150,7 @@ export const DataScopePane = ({
 
   return (
     <section className="pane users-roles-pane" aria-label={t.panes.dataScope}>
-      {/* 추가는 이 구획의 표에 줄을 더하는 일이라 구획 표제 오른쪽에 둔다. */}
       <div className="pane-heading-row users-roles-heading">
-        {/* 안내는 표제 바로 오른쪽, 본문과 같은 글자 크기(사용자 지시 2026-11-20 · #333). */}
         <div className="users-roles-scope-title">
           <h3 className="pane-title">{t.panes.dataScope}</h3>
           <p className="iqc-inspection-action-note users-roles-scope-hint" data-tone="info">
@@ -217,7 +178,6 @@ export const DataScopePane = ({
             {messages.common.cancel}
           </Button>
 
-          {/* 규범 4(비활성 사유 상시 표시)의 예외 — 사용자 지시 2026-09-18: 이 화면의 저장 사유 문구를 내지 않는다. */}
           <Button disabled={!isDirty || isSaving} loading={isSaving} onClick={onSave}>
             {t.actions.saveScopes}
           </Button>

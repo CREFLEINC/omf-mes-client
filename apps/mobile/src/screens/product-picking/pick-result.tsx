@@ -15,10 +15,8 @@ import '../../patterns/scan-result.css';
 
 const t = messages.productPicking;
 
-/** 방금 찍은 결과 칸에 서는 것 — 한 자리에 하나만. */
 export type PickNotice =
   | { kind: 'picked'; result: ShipmentLotPickResult }
-  /** 이 지시서에 이미 피킹한 LOT — 서버에 보내지 않고 몇 번 라인인지 알린다. */
   | { kind: 'duplicate'; lotNo: string; lineNo: number }
   | {
       kind: 'rejected';
@@ -28,7 +26,6 @@ export type PickNotice =
     }
   | { kind: 'replaced'; lotNo: string; result: ShipmentLotReplaceResult }
   | { kind: 'replaceRefused'; lotNo: string; notRejected: boolean }
-  /** 피킹 빼기(omf-all-around#403). 물린 이유는 서버 문구 — 없으면(연결 실패) 다시 누르라고 한다. */
   | { kind: 'unpicked'; lotNo: string; result: ShipmentLotUnpickResult }
   | { kind: 'unpickRefused'; lotNo: string; message: string | null };
 
@@ -36,7 +33,6 @@ interface PickResultProps {
   notice: PickNotice;
   itemOf: (itemId: number) => { itemCode: string; itemName: string } | undefined;
   uomOf: (uomId: number) => string;
-  /** 전송 실패 칸의 [다시 시도] — 그 LOT 을 같은 멱등 키로 다시 보낸다. */
   onRetry: (lotNo: string) => void;
 }
 
@@ -53,7 +49,6 @@ const rejectionTitle = (rejection: Extract<PickNotice, { kind: 'rejected' }>['re
             ? t.rejected.outOfScope
             : t.rejected.NO_LINE_FOR_ITEM;
 
-/** 라인이 채워진 정도 한 줄 — 「라인 1 남음 60」 · 「라인 1 목표 100 을 채웠습니다」. */
 const progressOf = (line: ShipmentRequestLine): string => {
   const tiles = lineTiles(line);
 
@@ -66,10 +61,6 @@ const progressOf = (line: ShipmentRequestLine): string => {
     : t.picked.reached(line.lineNo, String(tiles.target));
 };
 
-/**
- * 방금 찍은 결과 칸(사용자 지시 2026-11-20, 입하 등록 시안 A 와 같은 모양) — 피킹됨 초록 · 이미 피킹함 회색 ·
- * 피킹 안 됨 빨강. LOT 번호는 줄이지 않고 전체를 보인다(라벨과 대조).
- */
 export const PickResult = ({ notice, itemOf, uomOf, onRetry }: PickResultProps) => {
   if (notice.kind === 'picked') {
     const { pickedLot, line } = notice.result;
@@ -94,9 +85,6 @@ export const PickResult = ({ notice, itemOf, uomOf, onRetry }: PickResultProps) 
           </p>
           <p className="last-scan__lot">{pickedLot.lotNo}</p>
           <p className="last-scan__note">{progressOf(line)}</p>
-          {/*
-           * 두 창고에 걸친 LOT — 줄 창고 몫만 집었고 다른 창고 몫은 그대로 남는다(피처 012 Edge · otherWarehouseQty).
-           */}
           {notice.result.otherWarehouseQty === undefined ||
           notice.result.otherWarehouseQty <= 0 ? null : (
             <>
@@ -252,7 +240,6 @@ export const PickResult = ({ notice, itemOf, uomOf, onRetry }: PickResultProps) 
         {rejection.kind === 'outOfScope' ? (
           <p className="last-scan__sub">{t.rejected.outOfScopeDetail}</p>
         ) : null}
-        {/* 피처 012 — 줄 창고에 없는 LOT 은 LOT 이 있는 창고(공장)를 다 적는다(FR-012 · US2-5). */}
         {rejection.kind === 'code' &&
         rejection.code === 'LOT_NOT_IN_LINE_WAREHOUSE' &&
         rejection.warehouses !== undefined &&

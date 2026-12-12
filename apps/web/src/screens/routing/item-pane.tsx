@@ -18,25 +18,17 @@ import { resolveRoutingStatus } from './routing-status';
 
 const t = messages.routing;
 
-/** 화면을 처음 열었을 때의 조회 조건. 예시 데이터가 아니라 화면 상수라 여기가 자리다. */
 export const DEFAULT_ITEM_FILTERS: ItemFilters = {
   q: '',
   onlyWithoutRouting: false,
   latestStatus: '',
 };
 
-/** 검색 칸이 한 번에 받는 건수 — 목록 끝에 닿으면 다음 쪽을 받는다. */
 const SEARCH_PAGE_SIZE = 20;
 
 export interface ItemFilterBarProps {
-  /** 적용된(URL에 반영된) 조건 */
   appliedFilters: ItemFilters;
-  /** 조회 버튼·Enter·칩 제거·초기화가 호출 */
   onApplyFilters: (next: ItemFilters) => void;
-  /**
-   * 위 줄 사업부의 공장(`useMasterDataPlant`) — 목록과 같은 공장 품목에서 찾고 센다. `plantId` 가 비면 공장으로
-   * 거르지 않고, 공장을 정하는 동안(`isChecking`)은 세지 않는다.
-   */
   plant?: Pick<MasterDataPlant, 'plantId' | 'isChecking'>;
 }
 
@@ -48,34 +40,21 @@ const UNRESTRICTED: Pick<MasterDataPlant, 'plantId' | 'isChecking'> = {
 export interface ItemPaneProps {
   items: Item[];
   isLoading: boolean;
-  /** 적용된 조건 — 빈 목록 안내(조건 없음 / 조건에 맞는 품목 없음)를 가른다. */
   appliedFilters: ItemFilters;
-  /** 빈 목록 안내의 「초기화」가 호출 */
   onApplyFilters: (next: ItemFilters) => void;
   selectedItemId: number | null;
   onSelect: (itemId: number) => void;
-  /** 품목의 개정 요약(기본 Rev · 작성중 Rev · 개정 수) — undefined 는 아직 받는 중(#231). */
   revisionSummaryOf: (itemId: number) => ItemRevisionSummary | undefined;
-  /** 쪽 이동 줄 — 총 건수 · 건수 고르기 · 처음/이전/다음/마지막(#231). */
   pageMeta: PageNavMeta;
   onChangePage: (page: number) => void;
   onChangePageSize: (size: TabPageSize) => void;
-  /**
-   * 조회 실패 표시. null이 아니면 표·빈 상태 대신 이것을 낸다 —
-   * 실패를 「등록된 품목이 없습니다」로 보이면 사실과 다른 안내가 된다.
-   */
   loadError: ReactNode;
-  /** 목록 맨 위 제목 줄(건수 · 「목록 접기」 · #350). 화면이 `PaneListHead` 로 넘긴다. */
   head?: ReactNode;
 }
 
 const hasAnyFilter = (filters: ItemFilters): boolean =>
   filters.q !== '' || filters.onlyWithoutRouting || filters.latestStatus !== '';
 
-/**
- * 품목 조회 조건 — 목록 위 조회 상자에 선다(검사 조회·판정과 같은 짜임 · omf-all-around#231).
- * 결과가 없어도 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다.
- */
 export const ItemFilterBar = ({
   appliedFilters,
   onApplyFilters,
@@ -83,7 +62,6 @@ export const ItemFilterBar = ({
 }: ItemFilterBarProps) => {
   const { client } = useApiClient();
   const searchId = useId();
-  // 트리거 모델: 편집은 모아서 적용, 해제는 즉시. 편집 중인 값은 draft에만 있다.
   const [draft, setDraft] = useState<ItemFilters>(appliedFilters);
   const {
     q: appliedQ,
@@ -99,16 +77,10 @@ export const ItemFilterBar = ({
     });
   }, [appliedQ, appliedOnlyWithoutRouting, appliedLatestStatus]);
 
-  /* 「초기화」는 바뀐 것이 있을 때만 보인다(C-6) — 초기화가 진행 상태 칩도 되돌리므로 함께 견준다. */
   const isChanged = hasChangedFilters(DEFAULT_ITEM_FILTERS, draft, appliedFilters);
 
-  /* 품목 검색 칸에 고른 값이 보인다 — 칩으로 겹쳐 적지 않는다(C-6). */
   return (
     <div className="filter-bar">
-      {/*
-       * 품목은 칸에서 바로 검색해서 고른다(다른 화면과 같다 · #226 · #231) — 고른 품목코드가 검색어로 들어간다.
-       * 「전체」는 조건을 푼다. 조회를 눌러야 목록에 걸린다(종전 검색어와 같은 트리거 · 같은 서버 조건 `q`).
-       */}
       <div className="field-cell search-select-cell">
         <label className="field-label" htmlFor={searchId}>
           {t.filters.searchLabel}
@@ -129,7 +101,6 @@ export const ItemFilterBar = ({
                 params: {
                   query: {
                     ...(q === '' ? {} : { q }),
-                    /* 목록과 같은 범위에서 찾는다 — 목록에 없는 품목을 고르지 않게. */
                     ...(appliedFilters.onlyWithoutRouting ? { hasRouting: false } : {}),
                     ...(appliedFilters.latestStatus === ''
                       ? {}
@@ -154,10 +125,6 @@ export const ItemFilterBar = ({
           value={draft.q}
           placeholder={t.filters.all}
           onChange={(value) => setDraft((prev) => ({ ...prev, q: value }))}
-          /*
-           * 검색창에 친 글자로 Enter 를 누르면 그 글자로 바로 조회한다(품목코드 · 품목명 일부 · 사용자 지시 2026-12-10).
-           * 종전에는 Enter 가 받는 중이면 「전체」를, 받은 뒤면 첫 줄을 고를 뿐 조회하지 않았다.
-           */
           onSearchEnter={(typed) => {
             const next = { ...draft, q: typed };
             setDraft(next);
@@ -166,8 +133,6 @@ export const ItemFilterBar = ({
         />
       </div>
 
-      {/* 「공정 경로 미등록」 체크는 진행 상태 칩 「미등록」으로 옮겼다(#231). */}
-      {/* 조회와 초기화는 짝이라 함께 줄바꿈되게 묶는다(배치 규범 2-1). 라벨 층은 묶음이 한 번만 갖는다. */}
       <div className="filter-actions field-cell-unlabeled">
         <Button onClick={() => onApplyFilters(draft)}>{messages.common.search}</Button>
         {isChanged && (
@@ -186,7 +151,6 @@ export const ItemFilterBar = ({
   );
 };
 
-/** 품목 목록 — Routing은 품목에 매달리므로 이 선택이 화면 전체의 출발점이다. */
 export const ItemPane = ({
   items,
   isLoading,
@@ -205,15 +169,7 @@ export const ItemPane = ({
     {
       key: 'itemCode',
       header: t.fields.itemCode,
-      /*
-       * 짧은 칸은 기본 폭을 준다 — 폭이 없으면 모든 칸이 똑같이 줄어 상태 라벨까지 잘렸다(#231). 품목명이 남는 폭을 가진다.
-       * 폭은 머리글(글자 + 끌기 손잡이 + 칸 여백)과 값이 다 들어가게 잡는다 — 「기본 Rev」가 80px 에서 「기…」로 잘렸다(사용자 지시 2026-12-06).
-       */
       width: '136px',
-      /*
-       * 코드는 링크 모양 없이 본문 글자 — 줄 아무 곳이나 눌러 고른다(검사 기준 탭과 같다 · #231).
-       * 단추는 남긴다: 키보드·화면 낭독기가 줄을 고르는 길이고, 고른 줄 표시(`aria-current`)가 여기 실린다.
-       */
       render: (row) => (
         <button
           type="button"
@@ -227,10 +183,6 @@ export const ItemPane = ({
       ),
     },
     { key: 'itemName', header: t.fields.itemName },
-    /*
-     * 최신 Rev · 진행 상태 · 개정 수 · 기본 Rev(사용자 시안 · #231).
-     * 받는 중이면 비워 둔다 — 「아직 모른다」와 「없다(—·미등록)」가 같아 보이지 않게.
-     */
     {
       key: 'latestRevision',
       header: t.fields.latestRevision,
@@ -251,7 +203,6 @@ export const ItemPane = ({
         const summary = revisionSummaryOf(row.itemId);
         if (summary === undefined) return '';
         const revision = summary.latestRevision;
-        /* 라벨로 낸다 — 개정 목록의 상태 열과 같은 작은 칩(사용자 지시 · #231). 미등록은 노랑 — 등록할 일이 남았다. */
         if (revision === null) {
           return (
             <Chip variant="status" size="sm" status="warning">
@@ -290,10 +241,8 @@ export const ItemPane = ({
     },
   ];
 
-  /* 열 순서·폭은 사용자가 바꾸고 브라우저에 남는다(표 공통 · #231). */
   const ordered = useColumnOrder('omf-mes:routing:item-columns:order', columns);
   const resizable = useColumnWidths('omf-mes:routing:item-columns', ordered, { fitContent: true });
-  /* 상자 폭을 넘지 않는다 — 넓혀 둔 열이 많으면 비율대로 줄여 맞춘다. 더 넓히면 표 안에서 가로로 구른다. */
   const fit = useFitColumns(resizable.columns, { scrollX: true });
 
   const emptySlot = hasAnyFilter(appliedFilters) ? (
@@ -317,7 +266,6 @@ export const ItemPane = ({
     />
   );
 
-  /** 조회 실패 → 로딩 → 표 순서로 하나만 낸다. 실패했는데 빈 표를 함께 보이면 안 된다. */
   const listSlot = (): ReactNode => {
     if (loadError !== null && loadError !== undefined) return loadError;
 
@@ -330,7 +278,6 @@ export const ItemPane = ({
     }
 
     return (
-      /* 줄 아무 곳이나 눌러도 고른다 — DS 표에 줄 클릭이 없어 눌린 줄의 코드 단추로 넘긴다. */
       <div
         ref={fit.ref}
         className="inspection-queue-table inspection-standard-plan-rows inspection-standard-table-box wide-table"

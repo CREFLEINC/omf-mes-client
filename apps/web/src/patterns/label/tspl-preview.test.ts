@@ -5,7 +5,6 @@ import { layoutLocationSheet } from './location-sheet';
 import { PAPER_50X30, sheetBytes } from './sheet';
 import { parseTspl, renderTsplPreview, tsplPaperMm } from './tspl-preview';
 
-/** 한 줄을 3 × 2 점판으로 그리는 가짜 — 왼쪽 위 한 점만 검다. */
 const tinyRaster = () => {
   const bitmap = createBitmap(3, 2);
   bitmap.dots[0] = true;

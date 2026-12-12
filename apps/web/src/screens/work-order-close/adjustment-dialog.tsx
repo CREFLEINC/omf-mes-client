@@ -33,7 +33,6 @@ import { StockUnconfirmedConfirm } from './stock-unconfirmed-confirm';
 
 const t = messages.workOrderClose.finalClose;
 const a = t.adjust;
-/** 서버가 받는 사유 길이의 상한(data-model `reason_text varchar(500)`). */
 const REASON_MAX_LENGTH = 500;
 
 export type AdjustTarget =
@@ -51,7 +50,6 @@ export interface AdjustmentDialogProps {
   onClose: () => void;
 }
 
-/** 수량 칸 글 → 수(0 보다 큰 유한수만). */
 export const parseAdjustQty = (text: string): number | null => {
   const trimmed = text.trim();
   if (trimmed === '') return null;
@@ -68,11 +66,6 @@ const titleOf = (target: AdjustTarget): string =>
         ? a.fill.title
         : a.inputConfirm.title;
 
-/**
- * 소모 조정 등록 대화 넷(020 시안 ③) — 현장 반납 · 사용 후 폐기(사유) · 채움(LOT · 수량 · 줄일 곳) · 투입 확인(사유).
- * 수량은 재고 단위. 「가능 양」은 서버 미리보기 LOT 줄로 미리 알리고(I-1), 막는 것은 서버다 — 서버 거절 문구는 그대로
- * 보인다. 채움 409 `STOCK_UNCONFIRMED` 는 작은 확인 대화를 한 번 더 띄우고 `stockUnconfirmed: true` 로 다시 보낸다.
- */
 export const AdjustmentDialog = ({
   workOrderId,
   workOrderNo,
@@ -122,10 +115,6 @@ export const AdjustmentDialog = ({
   const needsReason = target.kind === 'SCRAP' || target.kind === 'INPUT_CONFIRM';
   const needsQty = target.kind !== 'INPUT_CONFIRM';
 
-  /*
-   * 칸 검사 — 빈 칸은 단추만 잠그고, 넘친 양·글자 수만 칸 아래에 알린다(세션 강제 종료 대화와 같은 관용구). 채움은
-   * 서버가 상한을 두지 않는다 — 「모자란 양 n 까지」는 안내만이고, 넘기면 남음이 되어 대조가 최종 마감을 막는다.
-   */
   const overText =
     target.kind !== 'FILL' && parsedQty !== null && available !== null && parsedQty > available
       ? a.over(formatQtyNumber(available))
@@ -165,7 +154,6 @@ export const AdjustmentDialog = ({
     create.write(body);
   };
 
-  /* 재고 없음(409) — 확인 대화를 띄운다. 거절 문구 자리에는 내지 않는다. */
   const error = create.error;
   const stockUnconfirmed = error !== null && isStockUnconfirmed(error);
   const askBody = stockUnconfirmed

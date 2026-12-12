@@ -16,14 +16,9 @@ export interface LinkDialogProps {
   row: Registration;
   kind: LinkKind;
   onClose: () => void;
-  /** 이었다 — 부른 쪽이 창을 닫고 알린다. */
   onDone: () => void;
 }
 
-/**
- * [발주 연결] · [작업지시 연결](omf-all-around#383) — 반영된 등록을 그 공장 · 품목의 ERP P/O 라인 또는 ERP W/O 에 한 번 잇는다.
- * 고를 칸 하나(필수)와 등록 요약, 무엇이 일어나는지 한 줄. 서버 칸 오류는 칸 아래 쉬운 말로 되말한다.
- */
 export const LinkDialog = ({ row, kind, onClose, onDone }: LinkDialogProps) => {
   const selectId = useId();
   const errorId = `${selectId}-error`;
@@ -40,7 +35,6 @@ export const LinkDialog = ({ row, kind, onClose, onDone }: LinkDialogProps) => {
   };
   const write = useLinkRegistration(kind, row.stockDirectRegistrationId, restate, onDone);
   const fetchDetail = useDetailFetcher();
-  /* 잠금 토큰(ETag)을 받는 동안에도 단추를 잠근다 — 다시 상신 · 결재 창과 같은 규칙(두 번 누름 · 받는 중 닫기). */
   const [preparing, setPreparing] = useState(false);
   const preparingRef = useRef(false);
   const [detailError, setDetailError] = useState(false);
@@ -59,7 +53,6 @@ export const LinkDialog = ({ row, kind, onClose, onDone }: LinkDialogProps) => {
     preparingRef.current = true;
     setPreparing(true);
     try {
-      /* 상세의 잠금 토큰(ETag)을 새로 받는다 — 연결의 If-Match 가 그 값이다(다시 상신과 같다). */
       await fetchDetail(row.stockDirectRegistrationId);
     } catch {
       setDetailError(true);
@@ -73,7 +66,6 @@ export const LinkDialog = ({ row, kind, onClose, onDone }: LinkDialogProps) => {
 
   return (
     <Dialog
-      /* 다른 입력 창과 같은 틀(#360 · #378) — 제목 앞 아이콘, 바깥 클릭 · X 로 닫지 않고 바닥 단추로만 닫는다. */
       className="dialog-icon-link"
       open
       size="md"

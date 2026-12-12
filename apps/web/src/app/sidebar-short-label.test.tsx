@@ -7,22 +7,12 @@ import { SessionProvider } from '../patterns/session';
 import { renderWithProviders } from '../test/api-harness';
 import { NAV_GROUPS, navSidebarLabel, type NavEntry } from './nav-tree';
 
-/**
- * vi 사이드바 전용 짧은 이름(omf-all-around#449).
- *
- * 사이드바 2단 이름 칸(약 136px)을 넘는 vi 이름은 사이드바에서만 짧은 이름(`sidebarLabelVi`)을 그리고,
- * 화면 제목·탐색 경로는 긴 이름(`labelVi`)을 그대로 쓴다. 전체 이름은 항목의 `title` 에 남는다.
- */
-
-/** ⚠ `vi` 는 vitest 의 이름이다 — 문구 쪽은 다른 이름으로 받는다. */
 const viMessages = LOCALES.vi;
 
-/** 자재 재고 관리 — 짧은 이름이 있는 탭 없는 항목(셸이 탐색 경로를 세운다). */
 const STOCK = NAV_GROUPS.flatMap((group) => group.items).find(
   (item) => item.to === '/logistics/stock-status',
 ) as NavEntry;
 
-/** ⭐ 화면 모듈은 언어를 고른 «뒤에» 싣는다 — `shell-vi-labels.test.tsx` 와 같은 이유. */
 let AppLayout: typeof import('./layout').AppLayout;
 
 beforeAll(async () => {
@@ -95,7 +85,6 @@ describe('사이드바 — vi 짧은 이름 · 전체 이름 툴팁', () => {
     expect(
       within(sidebar()).queryByRole('link', { name: 'Quản lý tồn kho vật tư' }),
     ).not.toBeInTheDocument();
-    /* 셸이 세우는 탐색 경로(본문 맨 위)는 긴 이름이다. */
     const crumb = screen.getByRole('navigation', { name: viMessages.common.shell.breadcrumb });
 
     expect(within(crumb).getByText('Quản lý tồn kho vật tư')).toBeInTheDocument();

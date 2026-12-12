@@ -32,7 +32,6 @@ const dotsOf = (paper: LabelPaperSize) => ({
   height: Math.round((paper.heightMm / 25.4) * 203),
 });
 
-/** 글자 수 × 글꼴 크기 절반 폭의 점판 — jsdom 에는 Canvas 가 없어 글꼴 대신 쓴다. */
 const fakeRaster: LotLabelRasterizer = (content, fontPx) =>
   createBitmap(Math.ceil(Array.from(content).length * fontPx * 0.5), fontPx);
 

@@ -13,7 +13,6 @@ import { PopInspectionHistoryScreen } from './screen';
 
 const t = messages.popInspectionHistory;
 
-/* 값은 모두 지어낸 것이다. */
 const REQUEST = {
   inspectionRequestId: 41,
   inspectionRequestNo: 'SYN-IR-41',
@@ -133,7 +132,6 @@ describe('P-04-10 검사 이력', () => {
     const from = Date.parse(search?.get('inspectedFrom') ?? '');
     const to = Date.parse(search?.get('inspectedTo') ?? '');
 
-    /* 공장 날짜 7일 — 시작 날 0시 이상, 끝 날 다음 날 0시 미만. */
     expect((to - from) / (24 * 60 * 60 * 1000)).toBe(7);
     expect(search?.get('inspectedFrom')).toMatch(/T00:00:00[+-]\d{2}:\d{2}$/u);
     expect(search?.get('inspectionTypeCode')).toBe('OQC');
@@ -151,7 +149,6 @@ describe('P-04-10 검사 이력', () => {
     expect(screen.getByText('SYN-IR-41')).toBeTruthy();
     expect(screen.getByText('SYN-FG-A')).toBeTruthy();
     expect(screen.getByText('120 EA')).toBeTruthy();
-    /* 요약의 검사 일시는 가장 늦은 검사와 그 검사자. */
     expect(screen.getByText(/^\d{2}-\d{2} \d{2}:\d{2} 합성 검사자 2$/u)).toBeTruthy();
 
     const [first, second] = screen.getAllByRole('row').slice(1) as [HTMLElement, HTMLElement];
@@ -161,7 +158,6 @@ describe('P-04-10 검사 이력', () => {
     expect(within(second).getByText('SYN-LOT-902')).toBeTruthy();
     expect(within(second).getByText(t.judgment.REJECTED)).toBeTruthy();
     expect(within(second).getByText('합성 불량')).toBeTruthy();
-    /* 조회만 한다 — 판정 · 재검사 단추가 없다. */
     expect(screen.queryByRole('button', { name: /판정|재검사/u })).toBeNull();
   });
 });

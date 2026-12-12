@@ -6,7 +6,6 @@ import { SYNTHETIC_SESSION } from '../test/session-harness';
 import { useOaAccess, usePlantMode } from './oa-access';
 import { SessionProvider } from './session';
 
-/* omf-all-around#336 — OA·부품 공장을 모두 가진 계정은 고른 동작을 따른다. */
 const fetch = createStubFetch([
   {
     match: (request) => request.url.includes('/mdm/code-values'),

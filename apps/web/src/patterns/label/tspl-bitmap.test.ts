@@ -19,7 +19,6 @@ describe('toTsplBitmap', () => {
     expect(text.startsWith('SIZE 80 mm,30 mm\r\n')).toBe(true);
     expect(text.charCodeAt(start)).toBe(0x7f);
     expect(text.charCodeAt(start + 80 + 1)).toBe(0xbf);
-    /* 폭(639)을 넘는 끝 비트는 흰색이다 — 검게 두면 오른쪽 끝에 세로줄이 찍힌다. */
     expect(text.charCodeAt(start + 79)).toBe(0xff);
     expect(text.slice(start + 80 * 240)).toBe('\r\nPRINT 1,1\r\n');
   });

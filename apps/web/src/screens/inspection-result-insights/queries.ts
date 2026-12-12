@@ -19,10 +19,6 @@ import {
 } from './request-queries';
 
 type Client = ApiClient['client'];
-/**
- * 서버 선행 P-76 — 검사자 이름(`inspectorName`)을 함께 받는다(omf-all-around#85).
- * 005 D-18 — 입하 LOT IQC 결과는 확정 주기(`confirmCycle`)를 함께 받는다(계약 §8).
- */
 export type InspectionResult = InspectionResultForward005;
 export type InspectionRequest = components['schemas']['InspectionRequest'];
 export type InspectionSummary = components['schemas']['InspectionSummary'];
@@ -74,10 +70,6 @@ export const useInspectionResults = (
   });
 };
 
-/**
- * 종합 판정 칩의 건수(사용자 2026-10-30 · #217) — 지금 조건(판정 칩만 빼고)으로 판정마다 한 줄만 받아 쪽 정보의 전체 건수를
- * 쓴다. `''` 는 「전체」다. 조회할 수 없는 조건(기간 없음 · LOT 미확인)이면 세지 않는다(undefined).
- */
 export const useJudgmentCounts = (
   filters: InspectionInsightFilters,
   codes: readonly string[],
@@ -167,7 +159,6 @@ export interface DefectRecordList {
   page: PageMeta;
 }
 
-/** 고른 불량의 기록 — 분포와 같은 기간 · 출처, 최근 것부터(「불량 분석」 탭 상세). */
 export const useDefectRecords = (
   filters: InspectionInsightFilters,
   scope: DefectRecordScope | null,
@@ -203,12 +194,6 @@ export const useInspectionResultDetail = (
   });
 };
 
-/**
- * 고른 결과의 검사 의뢰를 부른다.
- *
- * ⚠ 「기준 버전」은 `InspectionResult` 계약에 없고 `InspectionRequest` 에만 있다 — 그리려면
- * 의뢰를 한 번 더 읽어야 한다. 결과를 고르기 전에는 부르지 않는다(client#589).
- */
 export const useInspectionRequestDetail = (
   inspectionRequestId: number | null,
 ): UseQueryResult<InspectionRequest> => {

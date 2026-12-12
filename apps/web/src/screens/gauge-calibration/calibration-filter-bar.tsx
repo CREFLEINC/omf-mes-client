@@ -13,7 +13,6 @@ import type { SelectOption } from './types';
 const t = messages.gaugeCalibration;
 
 export interface CalibrationFilterBarProps {
-  /** 주소에 반영된(= 조회에 쓰인) 조건. 편집 중인 값은 이 부품 안에만 있다. */
   appliedFilters: CalibrationFilters;
   equipmentOptions: SelectOption[];
   equipmentNote?: string;
@@ -21,14 +20,6 @@ export interface CalibrationFilterBarProps {
   onReset: () => void;
 }
 
-/**
- * 조회 조건 줄. 트리거 모델은 「모아서 적용」이다 — 「조회」를 누를 때만 주소가 바뀐다.
- *
- * **기간이 선택이다** — 계약이 두 날짜를 각각 선택으로 두었다. 그래서 잠그는 것은 **달력에 없는
- * 날**과 **뒤집힌 기간** 둘뿐이고, 비어 있는 것은 막지 않는다(「이 계측기의 전부」가 정상 조회다).
- *
- * 이 화면 슬라이스가 소유한다 — 다른 화면 슬라이스의 같은 이름 부품을 참조하지 않는다.
- */
 export const CalibrationFilterBar = ({
   appliedFilters,
   equipmentOptions,
@@ -41,7 +32,6 @@ export const CalibrationFilterBar = ({
 
   const [filters, setFilters] = useState<CalibrationFilters>(appliedFilters);
 
-  /* 주소가 정본이다 — 되돌림을 참조가 아니라 값으로 판정한다. */
   const {
     equipment: appliedEquipment,
     historyType: appliedHistoryType,
@@ -116,7 +106,6 @@ export const CalibrationFilterBar = ({
             >
               {t.filters.search}
             </Button>
-            {/* 「초기화」는 편집 중이거나 조회에 쓰인 조건이 처음 값과 다를 때만 보인다(C-6). */}
             {hasChangedFilters(EMPTY_FILTERS, filters, appliedFilters) && (
               <Button variant="outlined" onClick={onReset}>
                 {t.filters.reset}

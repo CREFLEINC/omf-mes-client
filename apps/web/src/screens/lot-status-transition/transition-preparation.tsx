@@ -46,11 +46,6 @@ const formatDateTime = (value: string): string => {
 };
 const formatQty = (value: number): string => new Intl.NumberFormat('ko-KR').format(value);
 
-/*
- * LOT 상세의 「상태 변경」 줄 — 이름 · 바꿀 상태 · [상태 변경 검토]가 한 줄이고, 그 아래로 해제할 보류 · 입력 칸이 이어진다
- * (탭 통합 · 사용자 결정 2026-12-08, 종전에는 「LOT 상태 변경」 탭의 카드였다). 현재 상태는 위 상세 표의 칩으로 충분해 따로
- * 두지 않는다(사용자 2026-11-02).
- */
 const PreparationPane = ({ children }: { children?: ReactNode }) => (
   <div className="lot-status-transition-preparation" role="group" aria-label={t.pane}>
     {children}
@@ -132,7 +127,6 @@ export const LotStatusTransitionPreparation = ({
   onConfirmationChange,
 }: LotStatusTransitionPreparationProps) => {
   const { etags } = useApiClient();
-  /* [상태 변경 검토]가 잠긴 까닭(아래 안내 줄)을 단추에 잇는다. */
   const noteId = useId();
   const [confirmationPinned, setConfirmationPinned] = useState(false);
   const changeConfirmation = useCallback(
@@ -144,13 +138,8 @@ export const LotStatusTransitionPreparation = ({
   );
   const transitions = useTransitions(lot.lotId, !confirmationPinned);
   const statuses = useLotStatusOptions();
-  /* 보류 사유는 공통코드 이름으로 보인다(LOT 이력 화면과 같은 매핑) — 코드면 코드 그대로. */
   const holdReasons = useHoldReasonNames();
   const uomCodeOf = useUomCodeOf();
-  /*
-   * 보류량 — 일부 보류면 그 수량, 전량 보류(holdQty 없음)면 LOT 의 보유 수량을 숫자 + 단위로(사용자 지시 2026-11-27).
-   * LOT 수량을 받지 못했으면(재고 잔액이 없는 LOT 등) 지어내지 않고 「전량」으로 둔다.
-   */
   const holdQtyText = (item: LotHold): string =>
     item.holdQty !== undefined && item.holdQty !== null
       ? withUom(formatQty(item.holdQty), uomCodeOf(item.uomId ?? null))
@@ -160,10 +149,6 @@ export const LotStatusTransitionPreparation = ({
   const [selectedTransitionKey, setSelectedTransitionKey] = useState<string | null>(null);
   const [autoSelectOwner, setAutoSelectOwner] = useState<string | null>(null);
   const [selectedHoldId, setSelectedHoldId] = useState<number | null>(null);
-  /*
-   * 입력 칸은 [상태 변경 검토]를 눌러야 열린다(사용자 시안 2026-11-02) — 고른 상태 · 보류가 바뀌면 다시 닫힌다.
-   * 해제는 팝업으로 뜬다(사용자 지시 2026-11-27).
-   */
   const [reviewing, setReviewing] = useState(false);
   const allowed = transitions.data?.transitions.filter((item) => item.allowed) ?? [];
   const selectedTransition = allowed.find((item) => transitionKey(item) === selectedTransitionKey);
@@ -232,10 +217,6 @@ export const LotStatusTransitionPreparation = ({
   };
   const targetLabel = (code: string): string =>
     statuses.data?.items.find((item) => item.code === code)?.label ?? code;
-  /*
-   * 해제 대상은 줄을 눌러 고른다(앱 공통 줄 고르기 · 파랑 — 사용자 지시 2026-11-27, 「해제 대상」 열 없앰). 고른 줄을 다시
-   * 누르면 선택을 푼다. 보류가 한 건이면 종전처럼 저절로 골라진다.
-   */
   const toggleHold = (lotHoldId: number): void => {
     if (confirmationPinned) return;
     setAutoSelectOwner(null);
@@ -243,10 +224,6 @@ export const LotStatusTransitionPreparation = ({
     setSelectedHoldId((current) => (current === lotHoldId ? null : lotHoldId));
   };
   const holdColumns: Column<LotHold>[] = [
-    /*
-     * 처음 폭은 종전 비율(사유 · 시각 · 수량)에 맞춘 px — 끌어 바꾼 폭 · 순서는 브라우저에 남는다
-     * (표는 늘 폭 · 순서를 바꿀 수 있다 · 사용자 2026-11-02). 가운데 정렬은 `app.css` 의 `.lot-status-transition-holds`.
-     */
     {
       key: 'reason',
       header: t.holds.reason,
@@ -293,7 +270,6 @@ export const LotStatusTransitionPreparation = ({
       fitContent: true,
     },
   );
-  /* 카드 폭에 맞춰 줄인다 — 가로로 밀면 보류량이 칸 밖으로 숨는다(점검 2026-11-02). */
   const fitHolds = useFitColumns(resizableHolds.columns);
 
   const choiceTitle = <span className="lot-status-transition-line-title">{t.lineTitle}</span>;
@@ -318,7 +294,6 @@ export const LotStatusTransitionPreparation = ({
         />
       </PreparationPane>
     );
-  /* 바꿀 수 있는 상태가 없으면 「상태 변경 불가」와 까닭 한 줄(정보 아이콘 + 글자 · 사용자 시안 2026-11-02). */
   if (allowed.length === 0)
     return (
       <PreparationPane>
@@ -335,7 +310,6 @@ export const LotStatusTransitionPreparation = ({
 
   let preparation: string | null = null;
   if (isCreate) {
-    /* 준비가 끝나면 문구 없이 [상태 변경 검토]만 선다(사용자 2026-11-02). */
     preparation = Number.isSafeInteger(lot.versionNo) ? null : t.notes.lockUnknown;
   } else if (isRelease) {
     preparation = holds.isFetching
@@ -348,17 +322,14 @@ export const LotStatusTransitionPreparation = ({
             ? t.notes.detailLoading
             : detail.isError
               ? t.notes.detailFailed
-              : /* 준비가 끝나면 문구 없이 아래 해제 정보가 열린다(사용자 지시). */
-                (selectedHold !== undefined && token !== undefined) || selectedHold === undefined
+              : (selectedHold !== undefined && token !== undefined) || selectedHold === undefined
                 ? null
                 : t.notes.lockUnknown;
   }
 
-  /* 검토로 넘어갈 수 있는가 — 등록은 LOT 잠금 정보, 해제는 고른 보류의 상세 · 잠금 정보가 서야 한다. */
   const canReview = isCreate
     ? lot.versionNo !== undefined && Number.isSafeInteger(lot.versionNo)
     : isRelease && selectedHold !== undefined && detailData !== undefined && token !== undefined;
-  /* 검토 중에 고른 보류가 사라지면 입력 칸 대신 다시 [상태 변경 검토]가 선다. */
   const reviewOpen = reviewing && canReview;
 
   return (
@@ -379,7 +350,6 @@ export const LotStatusTransitionPreparation = ({
             </Radio>
           ))}
         </RadioGroup>
-        {/* 해제는 팝업이라 뒤에 [상태 변경 검토]가 그대로 남는다. 등록은 입력 칸이 열리면 그 칸의 단추가 맡는다. */}
         {(!reviewOpen || isRelease) && (
           <Button
             className="lot-status-transition-review"

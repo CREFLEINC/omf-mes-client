@@ -51,14 +51,11 @@ interface FieldProps {
   label: string;
   required?: boolean;
   error?: string;
-  /** 칸 이름 옆 ⓘ — 마우스를 올리거나 초점을 주면 뜨는 안내. */
   info?: string;
-  /** 칸 묶음에 더할 클래스(예: 줄 전체 `form-grid-full`). */
   className?: string;
   children: (props: { id: string; invalid: boolean; describedBy?: string }) => ReactNode;
 }
 
-/** 칸 이름(필수면 빨간 *) · 입력 · 오류 한 묶음. */
 const Field = ({ label, required = false, error, info, className, children }: FieldProps) => {
   const id = useId();
   const errorId = `${id}-error`;
@@ -127,17 +124,12 @@ export type DialogMode = { kind: 'create' } | { kind: 'edit'; row: Registration 
 
 export interface RegisterDialogProps {
   mode: DialogMode;
-  /** 위 줄에서 고른 사업부의 공장 — 반제품의 공장 · 품목 · 창고를 좁힌다. */
   plantId: number | null;
   plantName: string;
   onClose: () => void;
   onDone: (data: Registration) => void;
 }
 
-/**
- * 「직접 등록」 · 「고쳐서 다시 상신」 팝업 — LOT 종류 → 품목 → 종류별 칸(자재 · 생산: 창고 · 위치 / 반제품: 공장 ·
- * 투입할 공정) → 수량 · 날짜 · (자재만) 포장 → 사유 · 비고. 품목을 바꾸면 기본값을 다시 채운다.
- */
 export const RegisterDialog = ({
   mode,
   plantId,
@@ -152,7 +144,6 @@ export const RegisterDialog = ({
   const [touched, setTouched] = useState(false);
   const [confirmingClose, setConfirmingClose] = useState(false);
   const [detailError, setDetailError] = useState(false);
-  /* 기본값을 이미 채운 품목 · 창고 — 고쳐서 다시 상신은 저장된 값을 덮지 않게 처음부터 채운 것으로 둔다. */
   const [itemFilled, setItemFilled] = useState<string | null>(
     editing === null ? null : initial.itemId,
   );
@@ -179,18 +170,10 @@ export const RegisterDialog = ({
   const create = useCreateRegistration(finish);
   const update = useUpdateRegistration(editing?.stockDirectRegistrationId ?? null, finish);
   const write = editing === null ? create : update;
-  /*
-   * 재상신은 잠금 토큰(ETag)을 먼저 받는다 — 그동안에도 단추를 잠가 두 번 누름이 PUT 을 두 번 내지 않게, [닫기]로 창만
-   * 닫히고 상신은 나가지 않게 한다(PR #1857 리뷰). 같은 순간의 두 번째 누름은 ref 로 막는다.
-   */
   const [preparing, setPreparing] = useState(false);
   const preparingRef = useRef(false);
   const isBusy = write.isSaving || preparing;
 
-  /*
-   * 품목 기본값 — 수량(품목 LOT 기본 크기) · 자재는 포장(품목 기본 포장), 날짜는 오늘(공장 날짜).
-   * 창고 · 위치(자재 · 생산)는 품목 지정 위치가 이 공장 창고에 하나뿐이면 그 위치, 없거나 둘 이상이면 비운다(명세 5장).
-   */
   if (
     itemId !== null &&
     itemFilled !== draft.itemId &&
@@ -226,7 +209,6 @@ export const RegisterDialog = ({
       manufacturedOn: plantToday(),
     }));
   }
-  /* 투입할 공정이 하나뿐이면 그 공정으로. */
   if (
     isWip &&
     itemId !== null &&
@@ -242,7 +224,6 @@ export const RegisterDialog = ({
       }));
     }
   }
-  /* 창고를 고르면 위치는 그 창고의 적치 대기(나눈 창고) 또는 창고 전체(나누지 않은 창고). */
   if (
     !isWip &&
     warehouseId !== null &&
@@ -289,7 +270,6 @@ export const RegisterDialog = ({
     preparingRef.current = true;
     setPreparing(true);
     try {
-      /* 잠금 토큰(ETag)을 상세 경로에 새로 받는다 — 다시 상신의 If-Match 가 그 값이다. */
       await fetchDetail(editing.stockDirectRegistrationId);
     } catch {
       setDetailError(true);
@@ -366,10 +346,6 @@ export const RegisterDialog = ({
             error={errorOf('lotTypeCode')}
             onChange={(value) => {
               if (!isLotType(value) || value === draft.lotTypeCode) return;
-              /*
-               * 종류가 바뀌면 칸이 달라진다 — 기본값을 다시 채운다. 먼저 고른 품목은 새 종류가 받는 품목이면 두고,
-               * 아니면 비운다(품목을 먼저 고를 수 있다 · 사용자 지시 2026-12-02).
-               */
               const keepsItem =
                 item.data !== undefined &&
                 ITEM_TYPES_BY_LOT_TYPE[value].includes(item.data.itemTypeCode);
@@ -401,7 +377,6 @@ export const RegisterDialog = ({
                 invalid={invalid}
                 aria-required
                 aria-describedby={describedBy}
-                /* 종류를 고르기 전에는 세 종류가 받는 품목 전부에서 고른다. */
                 itemTypeCodes={
                   draft.lotTypeCode === ''
                     ? ALL_ITEM_TYPES
@@ -410,7 +385,6 @@ export const RegisterDialog = ({
                 plantId={plantId === null ? '' : String(plantId)}
                 onChange={(value) => {
                   if (value === draft.itemId) return;
-                  /* 품목을 바꾸면 기본값을 다시 채운다. */
                   setItemFilled(null);
                   setOperationFilled(null);
                   setLocationFilled(null);
@@ -455,7 +429,6 @@ export const RegisterDialog = ({
 
           {isWip && (
             <>
-              {/* 공장을 모르면(조회 공장 「전체」) 단추가 꺼진 이유를 칸 아래에 바로 보인다(PR #1857 리뷰). */}
               <Field
                 label={t.fields.plant}
                 required
@@ -561,7 +534,6 @@ export const RegisterDialog = ({
             error={errorOf('reasonCode')}
             onChange={(value) => edit({ reasonCode: value })}
           />
-          {/* 비고는 줄 전체 너비(사용자 지시 2026-12-02). */}
           <Field label={t.fields.remarks} error={errorOf('remarks')} className="form-grid-full">
             {({ id, invalid, describedBy }) => (
               <TextField

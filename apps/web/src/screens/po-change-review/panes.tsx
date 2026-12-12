@@ -30,7 +30,6 @@ import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 
 const t = messages.poChangeReview;
 
-/** 상세 상자 제목 — 앞에 상자 아이콘(시안 · #360). */
 const PaneTitle = ({ icon, children }: { icon: string; children: ReactNode }) => (
   <h2 className="po-change-review-title">
     <Icon name={icon} size={20} aria-hidden />
@@ -38,12 +37,8 @@ const PaneTitle = ({ icon, children }: { icon: string; children: ReactNode }) =>
   </h2>
 );
 
-/** 원문은 연계 동기화 현황(지금 「ERP 연동 현황·이력」 첫 탭)에서 본다. */
 const SOURCE_PATH = '/master-data/integration-sync';
 
-/**
- * 작업지시 상태 칩 색 — 진행 중은 파랑, 계획은 회색(사용자 지시 · #360). 이름은 공통코드 마스터에서 받는다.
- */
 const STATUS_TONE: Readonly<Record<string, 'info' | 'success' | 'warning' | 'error' | 'idle'>> = {
   IN_PROGRESS: 'info',
   RELEASED: 'info',
@@ -53,12 +48,9 @@ const STATUS_TONE: Readonly<Record<string, 'info' | 'success' | 'warning' | 'err
   CANCELLED: 'error',
 };
 
-/** 「2026-08-05T09:12:00+09:00」 → 「2026-08-05 07:12」(공장 시각 · `patterns/plant-time`) — 분까지만. 초는 판단에 쓰이지 않는다. */
 const dateTimeText = (value: string): string => {
   return formatPlantDateTime(value) ?? value;
 };
-
-/* ── ① 변경 알림 목록 ───────────────────────────────────────────────────── */
 
 export interface NotificationListProps {
   rows: ChangeNotification[];
@@ -68,16 +60,12 @@ export interface NotificationListProps {
   onSelect: (productionOrderId: number) => void;
 }
 
-/** 목록 「변경 항목」 열 — 못 받았으면 「변경 내역 없음」, 열거 밖이면 「항목 미상」(G-9). */
 const changedFieldsText = (row: ChangeNotification): string => {
   const summary = changedFieldsSummary(row.lastChange);
   if (summary === null) return t.list.changedFieldsUnknown;
   return summary === '' ? t.list.changedFieldsOutOfScope : summary;
 };
 
-/**
- * ① 변경 알림 목록 — 행마다 「무엇이 몇에서 몇으로」를 `lastChange`로 그린다(§4-A).
- */
 export const NotificationList = ({
   rows,
   selectedId,
@@ -139,7 +127,6 @@ export const NotificationList = ({
   }
 
   return (
-    /* 줄 아무 곳이나 눌러 고른다(#360) — 배치에 끼지 않는 상자(`display: contents`)가 누름만 받는다. */
     <div className="row-pick-box" {...rowPickHandlers}>
       <Table
         className="po-change-review-table po-change-review-list"
@@ -156,14 +143,11 @@ export const NotificationList = ({
   );
 };
 
-/* ── ② 무엇이 바뀌었나 ─────────────────────────────────────────────────── */
-
 export interface DiffPaneProps {
   selected: ChangeNotification | null;
   uoms: LookupSource;
 }
 
-/** 비고 열 — 수량이면 「▼ n 감소」/「▲ n 증가」, 값이 같으면 「(동일)」, 그 밖은 빈칸. */
 const noteOf = (field: ChangedField, orderQty: number): string => {
   const delta = qtyDeltaOf(field, orderQty);
   if (delta !== null && delta !== 0) {
@@ -172,15 +156,6 @@ const noteOf = (field: ChangedField, orderQty: number): string => {
   return field.beforeText === field.afterText ? t.diff.same : '';
 };
 
-/**
- * ② 무엇이 바뀌었나 — 2열 비교표(§3 · §4-A).
- *
- * ⛔ **화면이 코드→이름 표를 갖지 않는다** — `label`·`beforeText`·`afterText`가 계약에서 그대로
- * 온다. 화면이 더하는 것은 수량 항목의 감소량(단순 뺄셈)과 단위 표시뿐이다.
- *
- * ⚠ **간접 비교로 채우지 않는다** — 변경 내역이 안 왔으면 그 사실을 적는다(G-9). 열거 밖 항목만
- * 바뀌어 빈 배열이 오면 「항목을 낼 수 없다 — 원문은 연계 동기화 현황에서」를 적는다(§5-1).
- */
 export const DiffPane = ({ selected, uoms }: DiffPaneProps) => {
   if (selected === null) {
     return (
@@ -241,31 +216,20 @@ export const DiffPane = ({ selected, uoms }: DiffPaneProps) => {
   );
 };
 
-/* ── ③ 영향 받는 W/O ───────────────────────────────────────────────────── */
-
 export interface WorkOrderPaneProps {
   rows: AffectedWorkOrder[];
   isLoading: boolean;
   isError: boolean;
   hasSelection: boolean;
-  /** 상태 코드 → 표시명(공통코드 마스터). */
   statusNameOf: (code: string) => string;
   overProduced: readonly AffectedWorkOrder[];
   changedQty: number | null;
-  /** 반영을 골랐을 때만 조정 수량 칸이 열린다. */
   showAdjustments: boolean;
   adjustments: Readonly<Record<string, string>>;
   adjustmentErrors: Readonly<Record<string, string>>;
   onChangeAdjustment: (workOrderId: number, value: string) => void;
 }
 
-/**
- * ③ 영향 받는 W/O — 반영이면 W/O별 조정 수량을 여기서 적는다(§5 「수량 — W/O 수량 조정 — 한 트랜잭션」).
- *
- * ⚠ **실적을 못 받은 것과 0인 것을 가른다**(G-9) — 0으로 접으면 「아직 안 만든 W/O」로 보여
- * 「이미 생산됨」 경고가 사라진다. 반영하면 계획이 실적보다 작아지는 바로 그 경우다.
- * ⛔ 판번호가 없는 W/O 는 조정할 수 없다 — 계약이 `versionNo`를 필수로 둔다. 칸을 잠그고 사유를 적는다(규범 4).
- */
 export const WorkOrderPane = ({
   rows,
   isLoading,
@@ -305,7 +269,6 @@ export const WorkOrderPane = ({
       key: 'produced',
       header: t.workOrders.fields.produced,
       align: 'end',
-      /* 숫자만(사용자 지시 · #360) — 실적이 계획을 넘는 경우는 표 아래 경고가 말한다. */
       render: (row) =>
         row.producedQty === null ? messages.common.reference.unknown : String(row.producedQty),
     },
@@ -344,7 +307,6 @@ export const WorkOrderPane = ({
         {hasSelection && !isError && !isLoading
           ? t.panes.workOrdersCount(rows.length)
           : t.panes.workOrders}
-        {/* 조정 수량을 적는 법은 제목 옆 ⓘ 로 — 늘 펼쳐 둘 문장은 아니다(관리웹 정리 시안 A). */}
         {hasSelection && !isError && !isLoading && showAdjustments && rows.length > 0 && (
           <InfoTip text={t.workOrders.adjustHelp} />
         )}
@@ -368,7 +330,6 @@ export const WorkOrderPane = ({
             getRowId={(row) => String(row.workOrderId)}
             empty={<EmptyState size="sm" title={t.workOrders.empty} />}
           />
-          {/* ⚠ 막지 않고 경고한다(A-9 ⓑ) — 반영이 업무적으로 옳을 수 있고 그것은 관리자가 안다. */}
           {overProduced.length > 0 && changedQty !== null && (
             <div className="banner-slot">
               <AlertBanner variant="warning">
@@ -385,28 +346,15 @@ export const WorkOrderPane = ({
   );
 };
 
-/* ── ④ 판정 ────────────────────────────────────────────────────────────── */
-
 export interface DecisionPaneProps {
   draft: DecisionDraft;
   showError: boolean;
   warnings: { mismatch: boolean; applyWithoutAdjustment: boolean };
-  /** 처리할 수 없는 건이면 그 한 줄(주황) — 상자 위에 둔다. */
   blockedNote?: string;
-  /** 맨 아래 오른쪽 [처리] 단추 줄과 서버 거절 상자. */
   footer: ReactNode;
   onChange: (patch: Partial<DecisionDraft>) => void;
 }
 
-/**
- * ④ 판정 — 반영 / 강행.
- *
- * ⛔ **강행 사유는 화면이 막는다** — DB 는 강제하지 않는다(§6). 나중에 이 판단의 근거가 되는
- * 유일한 글이라 비워 보내면 「왜 어긋난 채 두었나」에 답할 것이 남지 않는다.
- *
- * ⭐ **파급을 저장 «전»에 말한다**(G-19) — 강행하면 불일치 표식이 남고, 반영인데 조정을 하나도
- * 적지 않으면 조정되지 않은 W/O 에 같은 표식이 남는다.
- */
 export const DecisionPane = ({
   draft,
   showError,
@@ -419,7 +367,6 @@ export const DecisionPane = ({
 
   return (
     <>
-      {/* 처리할 수 없으면 처리 방식 상자 위에 주황 한 줄만(사용자 지시 · #360). */}
       {blockedNote !== undefined && (
         <p
           className="iqc-inspection-action-note po-change-review-note"
@@ -434,7 +381,6 @@ export const DecisionPane = ({
         <h2 className="po-change-review-title">
           <Icon name="settings" size={20} aria-hidden />
           <span id={labelId}>{t.panes.decision}</span>
-          {/* 중단·취소 반영 뒤 W/O 취소는 건별로 따로 한다는 것 — 제목 옆 ⓘ 로 둔다(관리웹 정리 시안 A). */}
           <InfoTip text={t.withdrawn.cancelFollowUp} />
         </h2>
 
@@ -445,7 +391,6 @@ export const DecisionPane = ({
           aria-labelledby={labelId}
           onChange={(next) => onChange({ decision: next as DecisionCode })}
         >
-          {/* 이름 아래 흐린 설명 한 줄(시안 · #360) — 이름은 aria-label, 설명은 aria-describedby 로 읽힌다. */}
           <Radio value="APPLY" aria-label={t.decision.apply} aria-describedby={`${labelId}-apply`}>
             <span className="po-change-review-choice">
               {t.decision.apply}

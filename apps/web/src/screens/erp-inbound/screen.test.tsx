@@ -23,10 +23,6 @@ interface Recorded {
   pathname: string;
 }
 
-/**
- * 서버를 흉내 낸다 — 상태 응답은 `states` 를 차례로 내고 마지막 것을 되풀이한다.
- * 「지금 읽기」를 받기 전까지는 첫 상태만 낸다(요청이 서버에 닿기 전에 상태가 바뀌지 않는다).
- */
 const createServer = (
   states: SyncTablesResult[],
   run: () => Response = () =>
@@ -66,7 +62,6 @@ const createServer = (
 
 const result = (items: SyncTableStatus[], enabled = true): SyncTablesResult => ({ enabled, items });
 
-/** 받는 표 목록 — 상세 상자는 없다. 「지금 읽기」는 목록 줄마다 있다(#358). */
 const list = () => within(screen.getByRole('region', { name: 'ERP 수신 목록' }));
 
 afterEach(() => {
@@ -81,7 +76,6 @@ describe('ErpInboundScreen — 표시', () => {
     expect(await list().findByText('품목')).toBeInTheDocument();
     const headers = list()
       .getAllByRole('columnheader')
-      /* 열 순서 끌기 손잡이(아이콘 글자 `drag_indicator`)는 빼고 이름만 본다(#358). */
       .map((cell) => cell.textContent?.replace('drag_indicator', ''));
     expect(headers).toEqual([
       '수신 항목',
@@ -96,16 +90,13 @@ describe('ErpInboundScreen — 표시', () => {
       '오류 내용',
       '지금 읽기',
     ]);
-    // 주기 설명 같은 안내문은 두지 않는다(사용자 지시 2026-10-27).
     expect(screen.queryByText(/12시간/)).toBeNull();
 
     const itemRow = list().getByRole('row', { name: /^품목/ });
-    // 시각은 공장 시각(UTC+7)으로 낸다.
     expect(within(itemRow).getByText('2026-10-20 14:00')).toBeInTheDocument();
     expect(within(itemRow).getByText('성공')).toBeInTheDocument();
 
     const bomRow = list().getByRole('row', { name: /^BOM/ });
-    // 실패 사유는 「오류 내용」 열에 한 줄로 낸다 — 상세 상자는 없다(#358).
     expect(within(bomRow).getByText('실패')).toBeInTheDocument();
     expect(within(bomRow).getByText('모품목을 찾지 못했습니다')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: '받는 표 상세' })).toBeNull();
@@ -209,7 +200,6 @@ describe('ErpInboundScreen — 지금 읽기', () => {
     await user.click(await list().findByRole('button', { name: '품목 지금 읽기' }));
 
     expect(requests).toContainEqual({ method: 'POST', pathname: RUN_PATH });
-    // 받은 뒤 목록을 다시 읽어 요청이 걸린 것을 보인다. 그동안 버튼은 잠긴다.
     expect(await list().findByText('대기 중')).toBeInTheDocument();
     expect(list().getByRole('button', { name: '품목 지금 읽기' })).toBeDisabled();
 
@@ -227,7 +217,6 @@ describe('ErpInboundScreen — 지금 읽기', () => {
     expect(list().getByText('성공')).toBeInTheDocument();
     expect(list().getByRole('button', { name: '품목 지금 읽기' })).toBeEnabled();
 
-    // 다 읽었으면 더 다시 읽지 않는다.
     const reads = requests.filter((request) => request.method === 'GET').length;
     await act(async () => {
       await vi.advanceTimersByTimeAsync(SYNC_POLL_MS * 3);

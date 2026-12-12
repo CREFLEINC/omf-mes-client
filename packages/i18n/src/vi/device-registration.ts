@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** M-CO-01 기기 등록·사번 확인. */
 export const deviceRegistration: Translated<typeof ko.deviceRegistration> = {
   title: 'Đăng ký máy',
   checking: 'Đang kiểm tra trạng thái đăng ký',
@@ -40,7 +39,6 @@ export const deviceRegistration: Translated<typeof ko.deviceRegistration> = {
   },
   registered: {
     title: 'Đã đăng ký',
-    /** 등록 완료를 보고 사번 확인으로 넘어간다(omf-all-around#437). */
     confirm: 'Xác nhận',
   },
   signIn: {

@@ -25,7 +25,6 @@ describe('W-02-12 생산 창고 보충 — 창고 보충 요청 목록', () => {
     const auto = await rowOf('SYN-MIR-01');
     expect(auto.getByText(t.origin.AUTO)).toBeInTheDocument();
     expect(auto.getByText(t.status.RELEASED)).toBeInTheDocument();
-    /* 나간 출고가 없으면 수령은 「—」. */
     expect(auto.getAllByText(t.common.none).length).toBeGreaterThan(0);
 
     const progressing = await rowOf('SYN-MIR-02');
@@ -37,7 +36,6 @@ describe('W-02-12 생산 창고 보충 — 창고 보충 요청 목록', () => {
     expect(other.getByText('SYN-PW-B 합성 생산창고 B')).toBeInTheDocument();
     expect(other.getByText(tp.itemCount(2))).toBeInTheDocument();
 
-    /* 상태 칩 5종 — 배포 · 진행 중 · 완료 · 마감 · 취소. */
     expect((await rowOf('SYN-MIR-04')).getByText(t.status.CLOSED)).toBeInTheDocument();
     expect((await rowOf('SYN-MIR-05')).getByText(t.status.DONE)).toBeInTheDocument();
     expect((await rowOf('SYN-MIR-06')).getByText(t.status.CANCELLED)).toBeInTheDocument();

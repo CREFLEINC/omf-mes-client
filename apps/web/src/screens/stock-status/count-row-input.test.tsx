@@ -16,10 +16,6 @@ import { lineStartOf, patchLineDraft, type LineStart, type LineStarts } from './
 import { CountRowInput, type CountTarget } from './count-row-input';
 import type { StockCountState } from './use-stock-count';
 
-/*
- * 정보 탭 「실사 입력」(omf-all-around#393 · PR #1881 리뷰 Major 3) — 저장 단추 막힘 · 저장 흐름 · 위치별 결과 ·
- * [못 한 위치 다시 저장] · 권한 없으면 조회만.
- */
 const ts = messages.stocktaking.inStatus;
 const COUNT_ID = 9001;
 const DETAIL_PATH = `/inventory/counts/${String(COUNT_ID)}`;
@@ -42,15 +38,11 @@ const isGet = (request: Request, pathname: string): boolean =>
   request.method === 'GET' && new URL(request.url).pathname === pathname;
 
 interface Server {
-  /** 위치마다 서버가 들고 있는 줄. 시험이 중간에 바꿔 「남이 저장함」을 만든다. */
   lines: Record<number, ReturnType<typeof countLineResponse>[]>;
   puts: { locationId: number; lines: { inventoryCountLineId: number; countedQty: number }[] }[];
   failPutAt: number | null;
-  /** 참이면 저장한 값을 서버 줄에 반영한다(저장 뒤 다시 읽기를 흉내). */
   applyPuts?: boolean;
-  /** 이 위치의 저장에 409(남이 먼저 바꿈)로 답한다. */
   conflictPutAt?: number;
-  /** 실사 줄 조회(GET …/lines) 횟수 — 위치 저장 전 다시 읽기는 위치 조건이 붙어 따로 센다. */
   wholeLineGets?: number;
 }
 
@@ -126,11 +118,9 @@ const routesOf = (server: Server): StubRoute[] => [
         item: { itemId: ITEM, itemCode: 'SAMPLE-ITEM-01', itemName: '합성 품목 가' },
       }),
   },
-  /* 코드 목록 · 조정 · LOT 은 빈 목록 — 사유는 코드 목록이 비어 있어도 차이가 없으면 필요 없다. */
   { match: (request) => request.method === 'GET', respond: () => jsonResponse(listBody([])) },
 ];
 
-/** 화면의 `useStockCount` 가 들고 있는 입력 상태와 같은 모양 — 시험이 직접 든다. */
 const Harness = ({ target, isReadOnly = false }: { target: CountTarget; isReadOnly?: boolean }) => {
   const [drafts, setDrafts] = useState<LineDrafts>(EMPTY_LINE_DRAFTS);
   const [starts, setStarts] = useState<LineStarts>({});
@@ -325,7 +315,6 @@ describe('CountRowInput — 실사 입력 저장(PR #1881 리뷰 Major 3)', () =
     await user.type(qtyA as HTMLInputElement, '10');
     await user.clear(qtyB as HTMLInputElement);
     await user.type(qtyB as HTMLInputElement, '10');
-    /* 내가 입력하는 사이 남이 위치 B 의 그 줄을 7 로 셌다. */
     server.lines[LOC_B] = [
       countLineResponse({
         inventoryCountLineId: LINE_B,
@@ -365,10 +354,6 @@ describe('CountRowInput — 실사 입력 저장(PR #1881 리뷰 Major 3)', () =
     await waitFor(() => {
       expect(screen.queryByText(messages.conflict.user)).not.toBeInTheDocument();
     });
-    /*
-     * 남이 바꾼 위치 B 의 줄은 입력이 거둬져 서버 값(7)이 글자로 보이고, 저장된 위치 A 도 글자다 — 고칠 것이 없어
-     * [실사 수량 저장]은 꺼진다. [수정]을 눌러 다시 입력칸으로 연다(사용자 결정 · omf-all-around#405).
-     */
     expect(await screen.findByText('7 EA')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: ts.saveCounted })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: ts.editSaved }));
@@ -484,7 +469,6 @@ describe('CountRowInput — 저장한 줄은 글자 · [수정]으로 다시 입
     failPutAt: null,
   });
   const inputTable = () => screen.findByRole('table', { name: ts.inputTitle });
-  /** 저장한 줄의 실물 수량 칸(글자만). */
   const savedCell = async () => {
     const table = await inputTable();
     await waitFor(() => {
@@ -527,10 +511,6 @@ describe('CountRowInput — 저장한 줄은 글자 · [수정]으로 다시 입
     const save = screen.getByRole('button', { name: ts.saveCounted });
     await user.click(save);
 
-    /*
-     * 의도한 동작(사용자 결정 · omf-all-around#405 · PR #1893 리뷰 Major 1에 답함) — 미실사 줄(LOC_B)은 장부 수량으로
-     * 채워져 있어 고친 줄이 한 위치뿐이어도 함께 「센 것」으로 보낸다. 확인 창은 두지 않는다.
-     */
     await waitFor(() => {
       expect(server.puts.map((put) => put.locationId).sort()).toEqual([LOC_A, LOC_B]);
     });
@@ -609,7 +589,6 @@ describe('CountRowInput — 이 실사의 다른 줄 · 장부 수량 채움(사
     await waitFor(() => {
       expect(srv.puts.map((put) => put.locationId).sort()).toEqual([LOC_A, LOC_C]);
     });
-    /* 위치 하나를 통째로 바꾸는 저장 — 장부로 채운 줄(4)과 그 위치의 센 줄(3)을 함께 싣는다. */
     expect(
       srv.puts
         .find((put) => put.locationId === LOC_C)
@@ -656,7 +635,6 @@ describe('CountRowInput — 이 실사의 다른 줄 · 장부 수량 채움(사
     const user = renderInput(srv);
 
     await qtyFields();
-    /* 화면을 연 뒤 남이 위치 C 의 미실사 줄을 5 로 셌다. */
     srv.lines[LOC_C] = [
       countLineResponse({
         inventoryCountLineId: LINE_OTHER,

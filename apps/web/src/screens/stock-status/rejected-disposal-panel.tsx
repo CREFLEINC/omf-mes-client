@@ -27,10 +27,8 @@ import { PickEmpty } from './detail-block';
 
 const t = messages.stockStatus.rejected.disposal;
 
-/** 출고 전(등록) 폐기 전표를 한 번에 넉넉히 읽는다 — 반려 여부는 전표마다 결재를 읽어야 알 수 있어 화면이 거른다(서버 상한 200). */
 const SCAN_SIZE = 200;
 
-/** 처분 판정에서 온 출고 전 폐기 전표 — 「폐기 처리 이력」과 같은 질의에 출고 전 조건만 더한다. */
 const useRegisteredDisposals = (page: number, itemTypeCodes: readonly string[]) => {
   const { client } = useApiClient();
   return useQuery({
@@ -55,13 +53,6 @@ const useRegisteredDisposals = (page: number, itemTypeCodes: readonly string[]) 
   });
 };
 
-/**
- * [반려 건 재상신] 창의 「폐기」 탭(omf-all-around#400) — 메뉴 범위의 출고 전 폐기 전표 중 결재가 반려이고, 그 판정으로 아직
- * 다시 요청하지 않은 것만 모은다(「폐기 전표 관리」 탭의 체크 조건과 같다).
- *
- * 폐기는 반려 전표를 그대로 다시 올리지 않고 **그 판정으로 새 폐기 요청**을 낸다 — 현황 관리 [폐기 요청]과 같은 창
- * (`DisposalRequestDialog`)을 그 판정 · LOT 으로 연다. 전표를 고르면 결재 진행 · 반려 의견(`IssuePanel`)이 아래에 선다.
- */
 export const RejectedDisposalPanel = ({
   scope,
   onChanged,
@@ -82,7 +73,6 @@ export const RejectedDisposalPanel = ({
     row.approvalRequestId === null ? null : approvals.statusOf(row.approvalRequestId);
   const rejectedRows = items.filter((row) => issueStateOf(row, approvalOf(row)) === 'rejected');
   const decisions = useDecisionsRequested(rejectedRows.map((row) => row.sourceDocumentId));
-  /* 같은 판정이 여러 번 반려됐으면 마지막 전표 하나만 — 다시 요청은 판정 단위라 한 줄이면 된다. */
   const latestOf = new Map<number, number>();
   for (const row of rejectedRows) {
     latestOf.set(

@@ -16,11 +16,6 @@ import { lot, receipt, receiptLineFixtures, WORK_ORDER_ID } from './fixtures';
 import { MaterialInputScanScreen } from './screen';
 import { PuToastHost } from '../../patterns/pop-uniform';
 
-/*
- * 005 US1-6 — POP 투입(P-02-03)에서 대기 · 폐기 자재 관리 LOT 을 스캔하면 담지 않고 그 사실을 말한다.
- * 보존 시험 파일(`scan-screen.test.tsx` 등)은 손대지 않고 이 파일에 새로 둔다(T132).
- */
-
 const t = messages.materialInputScan;
 
 const ROUTE = `/pop/material-input?workOrderId=${String(WORK_ORDER_ID)}`;
@@ -40,7 +35,6 @@ const listBody = (items: unknown[]) => ({
   page: { page: 1, size: 50, total: items.length },
 });
 
-/** 수령 대조 · 상태 표시명은 이 시험의 관심사가 아니다 — 늘 같은 답을 주고 비켜 둔다. */
 const baseRoutes = (): StubRoute[] => [
   {
     match: (request) => isGet(request, '/mdm/code-values'),
@@ -76,7 +70,6 @@ const baseRoutes = (): StubRoute[] => [
   },
 ];
 
-/** 스캔한 LOT — 정확 일치 축에 이 한 건을 낸다. */
 const lotsRoute = (item: unknown): StubRoute => ({
   match: (request) => isGet(request, '/trace/lots'),
   respond: () => jsonResponse(listBody([item])),
@@ -109,7 +102,6 @@ const scanCode = async (user: ReturnType<typeof userEvent.setup>, code: string):
   await user.type(screen.getByLabelText(t.scan.label), `${code}{Enter}`);
 };
 
-/** 그 LOT 이 스캔으로 담겼는가(「투입 중」 칩). */
 const scannedHas = (lotNo: string): boolean => {
   const list = screen.queryByRole('list', { name: t.scanned.materialsLabel });
   if (list === null) return false;

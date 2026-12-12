@@ -1,9 +1,3 @@
-/**
- * P-06-02 재고 조회.
- *
- * 용어집을 따른다 — 재고 `tồn kho` · 창고 `kho` · 위치 `vị trí` · 품목 `mặt hàng` · 보유 `tồn` · 가용 `khả dụng` ·
- * 보류 `tạm giữ` · 품질 상태 `trạng thái chất lượng`.
- */
 export const popStockInquiry = {
   title: 'Tra cứu tồn kho',
 

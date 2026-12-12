@@ -42,7 +42,6 @@ describe('CodeGroupListPane — 목록 표시', () => {
     expect(headers).toEqual(['그룹코드', '그룹명']);
   });
 
-  /* 좁은 좌 페인에서 「사용 여부」 열을 더 두면 이름 열이 짓눌린다(결정 11). */
   it('미사용 행은 열을 늘리지 않고 이름 옆 「미사용」 라벨로 알린다', () => {
     renderPane();
 
@@ -72,7 +71,6 @@ describe('CodeGroupListPane — 목록 표시', () => {
     expect(onSelect).toHaveBeenCalledWith(1003);
   });
 
-  /* 실패를 「등록된 코드그룹이 없습니다」로 보이면 사실과 다른 안내가 된다. */
   it('조회 실패 표시가 있으면 표와 빈 상태를 함께 내지 않는다', () => {
     renderPane({ codeGroups: [], loadError: <p>불러오지 못했습니다</p> });
 
@@ -89,7 +87,6 @@ describe('CodeGroupListPane — 목록 표시', () => {
   });
 });
 
-/* 「임시 목록」 안내(결정 6)는 늘 보이는 개발 사정 안내라 걷었다(관리웹 정리 시안 A, 2026-11-20). */
 describe('CodeGroupListPane — 늘 보이는 안내 없음', () => {
   it('코드그룹 목록 위에 「임시 목록」 안내를 두지 않는다', () => {
     renderPane();
@@ -108,7 +105,6 @@ describe('CodeGroupListPane — 조건', () => {
     expect(onApplyFilters).toHaveBeenCalledWith({ q: 'SYN', includeInactive: false });
   });
 
-  /* 해제 축이라 조회를 기다리지 않는다 — 켜는 즉시 적용한다. */
   it('미사용 포함은 켜는 즉시 적용된다', async () => {
     const { onApplyFilters, user } = renderPane();
 
@@ -127,7 +123,6 @@ describe('CodeGroupListPane — 조건', () => {
     expect(onApplyFilters).toHaveBeenCalledWith(EMPTY_CODE_GROUP_FILTERS);
   });
 
-  /* C-6 — 초기화는 편집 중인 값이나 걸린 조건이 처음 값과 다를 때만 보인다. */
   it('초기화는 바뀐 것이 있을 때만 보인다', async () => {
     const { user } = renderPane();
 
@@ -136,12 +131,10 @@ describe('CodeGroupListPane — 조건', () => {
     await user.type(screen.getByLabelText('코드그룹 검색'), 'SYN');
     await user.click(screen.getByRole('button', { name: '초기화' }));
 
-    /* 걸린 조건이 처음 그대로여도 치던 검색어를 비우고 단추를 거둔다. */
     expect(screen.getByLabelText('코드그룹 검색')).toHaveValue('');
     expect(screen.queryByRole('button', { name: '초기화' })).not.toBeInTheDocument();
   });
 
-  /* 조건 칸이 모두 줄에 보인다 — 보이는 칸의 값을 칩으로 겹쳐 적지 않는다(C-6). */
   it('걸린 조건을 칩으로 겹쳐 적지 않는다', () => {
     renderPane({ appliedFilters: { q: 'SYN', includeInactive: true } });
 
@@ -170,7 +163,6 @@ describe('CodeGroupListPane — 빈 상태', () => {
     expect(screen.queryByText('등록된 코드그룹이 없습니다')).not.toBeInTheDocument();
   });
 
-  /* 결과는 있는데 이 쪽에 없다 — 「등록된 것이 없다」로 내면 거짓말이 된다. */
   it('범위 밖 쪽에는 첫 쪽으로 돌아갈 길을 준다', async () => {
     const { onChangePage, user } = renderPane({
       codeGroups: [],

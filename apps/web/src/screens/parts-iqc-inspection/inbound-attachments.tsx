@@ -41,7 +41,6 @@ type AttachmentUpload = NonNullable<
 const t = messages.iqcInboundLot.attachments;
 const td = messages.inspectionDocuments;
 
-/** 같은 파일을 여러 LOT 에 붙이면 LOT 마다 첨부가 하나씩 생긴다 — 표에서는 파일 하나를 한 줄로 모은다. */
 interface FileRow {
   key: string;
   first: Attachment;
@@ -56,10 +55,6 @@ const fileKeyOf = (row: Attachment): string =>
     row.uploadedAt.slice(0, 16),
   ].join('|');
 
-/**
- * 이 입하 LOT 의 첨부 전부 — 자재 관리 LOT 마다 붙은 것과, LOT 을 고르지 않아 검사 의뢰에 붙은 것(omf-all-around#296).
- * 대상마다 같은 캐시(`attachmentKeys`)를 쓴다.
- */
 export const useLotAttachments = (
   inspectionRequestId: number,
   lots: readonly InspectionLotForward[],
@@ -85,7 +80,6 @@ export const useLotAttachments = (
     const target = targets[index];
     if (target === undefined) return;
     for (const item of query.data ?? []) {
-      /* 검사 의뢰에 붙은 것은 LOT 연결이 없다 — 같은 파일이라도 따로 한 줄. */
       const key = target.lotNo === null ? `request|${String(item.attachmentId)}` : fileKeyOf(item);
       const row = rows.get(key);
       if (row === undefined)
@@ -102,10 +96,6 @@ export const useLotAttachments = (
   };
 };
 
-/**
- * 검사 결과 상자 · 결과 입력 창의 첨부 파일 표(사용자 지시 2026-11-18 · omf-all-around#296) — 파일명 · 연결 LOT · 크기,
- * 파일명 옆 단추로 내려받는다. 확정 일시 열은 뺐다(사용자 지시 2026-11-30). 열 폭 끌기 · 순서 바꾸기는 다른 표와 같다.
- */
 export const InboundAttachmentTable = ({
   inspectionRequestId,
   lots,
@@ -116,9 +106,7 @@ export const InboundAttachmentTable = ({
   inspectionRequestId: number;
   lots: readonly InspectionLotForward[];
   uomCode: string;
-  /** LOT 없이 올린 파일에 [LOT 연결]을 보일지 — 확정 전(작성 중·대기)만(omf-all-around#296). */
   canLink: boolean;
-  /** 제목 줄 오른쪽 단추([파일 첨부]). */
   action?: ReactNode;
 }) => {
   const { client } = useApiClient();
@@ -171,7 +159,6 @@ export const InboundAttachmentTable = ({
       header: t.columns.lots,
       width: '220px',
       render: (row) =>
-        /* LOT 을 고르지 않고 올린 파일 — 연결 LOT 없음. */
         row.lotNos.length === 0 ? (
           canLink ? (
             <Button
@@ -228,7 +215,6 @@ export const InboundAttachmentTable = ({
               list.isPending ? (
                 <p className="field-note">{td.loading}</p>
               ) : (
-                /* 빈 표 안내는 목록과 같은 모양(아이콘 + 글)으로(사용자 지시 2026-11-19 · omf-all-around#296). */
                 <EmptyState
                   size="sm"
                   icon={
@@ -257,10 +243,6 @@ export const InboundAttachmentTable = ({
   );
 };
 
-/**
- * [LOT 연결] 창(사용자 지시 2026-11-19 · omf-all-around#296) — LOT 없이 올린 파일을 고른 자재 관리 LOT 에 연결한다.
- * 서버가 LOT 마다 같은 파일의 첨부를 만들고 검사 의뢰 첨부는 지운다.
- */
 const LinkLotsDialog = ({
   attachment,
   inspectionRequestId,
@@ -281,7 +263,6 @@ const LinkLotsDialog = ({
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  /* 같은 저장 시도의 재전송은 같은 키로 — 서버가 앞 응답을 돌려준다. */
   const idempotencyKey = useRef(createIdempotencyKey());
 
   const save = async (): Promise<void> => {
@@ -357,11 +338,6 @@ const LinkLotsDialog = ({
   );
 };
 
-/**
- * 결과 입력 창의 [파일 첨부] — 누르면 바로 파일 고르기 창(사용자 지시 2026-12-07 「파일첨부하면 그냥 파일 선택 창 뜨게」).
- * 고른 파일은 창에서 매칭해 둔 자재 관리 LOT 마다 곧장 올리고, 매칭한 LOT 이 없으면 검사 의뢰(입하 LOT)에 붙인다 — 종전 창의
- * 「LOT 고르기 → 저장」 규칙과 같다. 받지 않는 형식 · 크기는 올리지 않고 알린다. 실패하면 남은 것은 다시 고르면 된다.
- */
 export const DirectAttachButton = ({
   inspectionRequestId,
   lots,
@@ -458,11 +434,6 @@ export const DirectAttachButton = ({
   );
 };
 
-/**
- * [파일 첨부] 창(사용자 지시 2026-11-18 · omf-all-around#296) — 파일을 고르고 연결할 자재 관리 LOT 를 골라 [저장]. 파일 하나를 고른
- * LOT 마다 붙인다(서버는 요청 하나에 파일 하나 · 대상 하나). LOT 고르기는 선택이다 — 고르지 않으면 검사 의뢰(입하 LOT)에 붙인다
- * (사용자 지시 2026-11-19). 중간에 실패하면 올라간 것은 기억해 다시 [저장]할 때 남은 것만 보낸다.
- */
 export const InboundAttachDialog = ({
   inspectionRequestId,
   lots,
@@ -474,9 +445,7 @@ export const InboundAttachDialog = ({
   inspectionRequestId: number;
   lots: readonly InspectionLotForward[];
   uomCode: string;
-  /** 스캔해 연 자재 관리 LOT — 그 LOT 만 골라 둔다(omf-all-around#356). */
   scannedLotId?: number | null;
-  /** 결과 입력 창에서 열었을 때 — 그 창에서 매칭해 둔 LOT 을 골라 둔다(사용자 지시 2026-11-30). 주면 `scannedLotId` 보다 앞선다. */
   preselectedLotIds?: readonly number[];
   onClose: () => void;
 }) => {
@@ -485,7 +454,6 @@ export const InboundAttachDialog = ({
   const toast = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<File[]>([]);
-  /* 처음에는 아무 LOT 도 고르지 않는다 — LOT 을 스캔해 왔으면 그 LOT 만(omf-all-around#356). */
   const [lotIds, setLotIds] = useState<number[]>(() => {
     const wanted = preselectedLotIds ?? (scannedLotId === null ? [] : [scannedLotId]);
     return lots.map((lot) => lot.lotId).filter((id) => wanted.includes(id));
@@ -493,7 +461,6 @@ export const InboundAttachDialog = ({
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  /* 이미 올라간 「파일 · LOT」 짝 — 다시 저장할 때 건너뛴다. */
   const sent = useRef(new Set<string>());
 
   const fileId = (file: File): string =>
@@ -514,7 +481,6 @@ export const InboundAttachDialog = ({
   const save = async (): Promise<void> => {
     setTried(true);
     if (files.length === 0 || hasPrecheckError) return;
-    /* LOT 을 고르지 않았으면 검사 의뢰 하나에 붙인다. */
     const targets: { type: 'LOT' | 'INSPECTION_REQUEST'; id: number }[] =
       lotIds.length === 0
         ? [{ type: 'INSPECTION_REQUEST', id: inspectionRequestId }]
@@ -584,10 +550,6 @@ export const InboundAttachDialog = ({
       <div className="iqc-inbound-attach-dialog">
         <section className="parts-iqc-card" aria-labelledby="iqc-inbound-attach-files">
           <div className="parts-iqc-block-head">
-            {/*
-             * 받는 형식 · 크기 한도는 칸 아래 대신 제목 옆 ⓘ 로(관리웹 정리 시안 A). ⓘ 는 제목 밖에 둔다 — 구획 이름
-             * (`aria-labelledby`)에 ⓘ 문장이 섞이지 않게.
-             */}
             <span className="info-label">
               <h3 id="iqc-inbound-attach-files" className="parts-iqc-sub-title">
                 {t.fileHeading}{' '}

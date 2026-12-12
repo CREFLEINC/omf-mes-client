@@ -22,7 +22,6 @@ import './screen.css';
 
 const t = messages.productLotSplitConfirm;
 
-/** 결과 — 한 번에 하나. */
 type Notice =
   | { kind: 'half'; scanned: SplitRole }
   | { kind: 'done' }
@@ -32,16 +31,6 @@ type Notice =
   | { kind: 'offline'; retry: () => void }
   | { kind: 'failed' };
 
-/**
- * `M-04-05` LOT 분리 확인 (PDA · 피처 013 · omf-all-around#303 · 시안 M0405 승인 2026-11-20).
- *
- * 라벨 하나를 스캔하면 그 분리의 원래 · 새 LOT 두 칸이 서고, 남은 한 장을 스캔하면 `:confirm` 한 번으로 확인된다.
- * 순서는 상관없다. 한 장만 스캔한 중간 상태는 서버에 남기지 않는다 — 나가면 처음부터 한다.
- *
- * ⭐ 첫 스캔이 이미 확인된 분리면 바로 「이미 확인된 분리입니다」(시각 · 작업자).
- * ⭐ 같은 라벨을 두 번 스캔하면 무시한다. 짝이 아닌 라벨은 알리고 진행은 그대로 둔다.
- * ⛔ 온라인 전용 — 끊기면 [다시 시도]가 같은 멱등 키로 다시 보낸다.
- */
 export const ProductLotSplitConfirmScreen = () => {
   useScreenTitle(t.title);
 
@@ -52,9 +41,7 @@ export const ProductLotSplitConfirmScreen = () => {
   const [split, setSplit] = useState<ProductLotSplit | null>(null);
   const [scanned, setScanned] = useState<SplitRole | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
-  /* 보내는 동안 잠근다 — 스캐너가 같은 값을 잇달아 보내도 한 건만 나간다. */
   const inFlight = useRef(false);
-  /* 확인 한 건에 키 하나. 응답을 받으면 버리고, 연결이 끊겼을 때만 같은 키로 다시 보낸다. */
   const confirmKey = useRef<{ splitId: number; key: string } | null>(null);
 
   const isSettled = notice?.kind === 'done' || notice?.kind === 'already';
@@ -157,10 +144,6 @@ export const ProductLotSplitConfirmScreen = () => {
     }
 
     const role = roleOf(split, lotNo);
-    /*
-     * 같은 라벨을 또 읽었다 — 보내지 않는다. 직전 「이 분리의 라벨이 아닙니다」 띠는 지우고 남은 라벨 안내로
-     * 돌린다(검증 둘러보기 11 — 지난 거절이 방금 스캔의 결과로 읽혔다).
-     */
     if (role === scanned) {
       if (scanned !== null) setNotice({ kind: 'half', scanned });
       return;
@@ -173,17 +156,9 @@ export const ProductLotSplitConfirmScreen = () => {
     await sendConfirm(split, lotNo);
   };
 
-  /*
-   * 첫 라벨을 찾는 동안 읽은 둘째 라벨은 버리지 않고 이어서 처리한다 - 두 라벨을 잇달아 스캔하면 둘째가
-   * 소리 없이 빠졌다.
-   */
   const scanField = useScanField({ onScan: useScanQueue(accept) });
   const busy = find.isPending || confirm.isPending;
 
-  /*
-   * 바닥 단추는 많아야 하나 — [나가기]는 앱바의 ← · 홈과 겹쳐 걷었다(PDA 최근 화면 정돈 2026-12-10). 진행 중이면
-   * [처음부터], 끝나면 [다른 분리 확인], 연결이 끊기면 [다시 시도].
-   */
   const bar =
     notice?.kind === 'offline' ? (
       <BottomActionBar primary={{ label: t.actions.retry, onClick: notice.retry, busy }} />
@@ -197,7 +172,6 @@ export const ProductLotSplitConfirmScreen = () => {
   return (
     <div className="split-confirm">
       <div className="split-confirm__body">
-        {/* 무엇을 확인하는가 — 품목 · 분리 시각 · 위치와 라벨 몇 장째. 다른 PDA 화면의 작업 카드와 같다. */}
         {split === null ? null : (
           <TaskHeader
             fields={[
@@ -241,10 +215,6 @@ export const ProductLotSplitConfirmScreen = () => {
 
 const qtyText = (qty: number, uomCode: string): string => `${String(qty)} ${uomCode}`;
 
-/**
- * 결과 — 한 장 읽으면 방금 찍은 결과 칸(남은 라벨), 끝나면 결과 머리, 오류만 빨간 띠(PDA 최근 화면 정돈 2026-12-10).
- * 수량 · 어느 칸이 남았는지는 아래 두 LOT 표가 말한다.
- */
 const NoticeView = ({ notice }: { notice: Notice }) => {
   const n = t.notice;
   const p = t.pair;
@@ -308,10 +278,6 @@ const NoticeView = ({ notice }: { notice: Notice }) => {
   }
 };
 
-/**
- * 두 LOT 표 — 원래 · 새 LOT 한 줄씩(✓ · 구분 · LOT · 수량). 읽은 줄은 ✓ 와 초록 바탕, 남은 줄은 상자 아이콘.
- * 확인됐으면 둘 다 ✓. LOT 번호는 줄여서라도 한 줄에 다 보인다 — 라벨과 한 자씩 대조한다.
- */
 const PairTable = ({
   split,
   scanned,

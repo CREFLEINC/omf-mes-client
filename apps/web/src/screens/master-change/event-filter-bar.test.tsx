@@ -34,14 +34,9 @@ describe('EventFilterBar — 조회 기간', () => {
     expect(screen.getByLabelText('조회 종료일')).toHaveTextContent('2026-08-07');
   });
 
-  /* 트리거 모델은 「모아서 적용」이다 — 고치는 동안 조회가 나가면 반쯤 지운 기간으로 요청이 나간다. */
   it('고친 기간은 조회를 눌러야 올라간다', async () => {
     const { onSearch, user } = renderBar();
 
-    /*
-     * **양끝을 모두 적용값과 다른 날로 옮긴다.** 종료를 적용값과 같은 날로 고르면
-     * 컨트롤이 새 종료를 버려도 결과가 같아, 기간의 절반이 무보증으로 남는다.
-     */
     await pickDateRange(
       user,
       screen.getByLabelText('조회 시작일'),
@@ -57,18 +52,12 @@ describe('EventFilterBar — 조회 기간', () => {
     expect(onSearch).toHaveBeenCalledWith({ from: '2026-07-20', to: '2026-07-25' }, EMPTY_FILTERS);
   });
 
-  /*
-   * **빈 기간은 주소에서 온다.** 기간 컨트롤에는 고른 날짜를 다시 비우는 수단이 없어
-   * 「비운다」는 조작이 없어졌지만, 주소는 사용자가 직접 고칠 수 있고 조회 조건의 정본은 주소다.
-   * 막아야 할 상태는 그대로 있으므로 그 상태에서 잣대를 댄다.
-   */
   it('기간이 비어 있으면 조회가 잠기고 사유가 보이며 조회가 올라가지 않는다', () => {
     const { onSearch } = renderBar({ appliedPeriod: { from: '', to: '' } });
 
     const searchButton = screen.getByRole('button', { name: '조회' });
     expect(searchButton).toBeDisabled();
 
-    // 비활성 컨트롤은 포커스를 받지 못한다 — 사유는 감추지 않고 항상 보이는 DOM 텍스트여야 한다.
     const reasonId = searchButton.getAttribute('aria-describedby') ?? '';
     expect(document.getElementById(reasonId)).toHaveTextContent(
       '조회는 기간을 모두 채운 뒤에 쓸 수 있습니다.',
@@ -88,10 +77,6 @@ describe('EventFilterBar — 조회 기간', () => {
     );
   });
 
-  /*
-   * 두 칸은 서로의 한계를 달력에 건다 — 시작 칸은 종료일 뒤를, 종료 칸은 시작일 앞을 고를 수 없다.
-   * 그래서 이 칸들을 거쳐 뒤집힌 기간이 조회로 새어 나가지 않는다.
-   */
   it('시작일은 종료일 뒤를, 종료일은 시작일 앞을 고를 수 없다', async () => {
     const { user } = renderBar({ appliedPeriod: { from: '2026-08-10', to: '2026-08-20' } });
     const cellIn = (trigger: HTMLElement, date: string): Element | null =>
@@ -135,11 +120,6 @@ describe('EventFilterBar — 조회 기간', () => {
     expect(screen.getByLabelText('조회 종료일')).toHaveTextContent('2026-07-31');
   });
 
-  /*
-   * 위 테스트의 짝이다. 부모는 렌더할 때마다 주소에서 값을 새로 읽어 **내용은 같은데 참조만
-   * 새로운** 객체를 내려보낼 수 있다(조회 응답이 도착해 다시 그려질 때가 그렇다).
-   * 되돌림을 참조로 판정하면 그때마다 사용자가 입력하던 값이 사라진다.
-   */
   it('같은 내용의 새 참조가 와도 편집 중인 값을 건드리지 않는다', async () => {
     const props = baseProps();
     const { rerender } = render(<EventFilterBar {...props} />);
@@ -154,7 +134,6 @@ describe('EventFilterBar — 조회 기간', () => {
     );
     await user.type(screen.getByLabelText('대상'), '9101');
 
-    // 값은 같고 참조만 새로운 객체를 내려보낸다.
     rerender(
       <EventFilterBar
         {...props}
@@ -184,7 +163,6 @@ describe('EventFilterBar — 조회 기간', () => {
     await user.type(screen.getByLabelText('대상'), '9101');
     await user.click(screen.getByRole('button', { name: '초기화' }));
 
-    /* 걸린 조건이 처음 그대로여도 치던 값을 비우고 단추를 거둔다. */
     expect(screen.getByLabelText('대상')).toHaveValue(null);
     expect(screen.queryByRole('button', { name: '초기화' })).not.toBeInTheDocument();
   });
@@ -223,7 +201,6 @@ describe('EventFilterBar — 조건 5종', () => {
     expect(screen.getByRole('option', { name: 'WORKER' })).toBeInTheDocument();
   });
 
-  /* 두지 않으면 한 번 고른 뒤에 조건을 해제할 방법이 선택칸 안에 없어진다. */
   it('선택칸에 「전체」가 있다', async () => {
     const { user } = renderBar();
 

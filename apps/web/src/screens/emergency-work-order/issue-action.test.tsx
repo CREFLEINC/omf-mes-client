@@ -18,11 +18,6 @@ const pendingWorkOrder = (failedAt: PendingWorkOrder['failedAt']): PendingWorkOr
   failedAt,
 });
 
-/*
- * 발행 단추는 **발행 정보 구획의 머리**에 서고(`IssueActionButtons`), 결과·사유는 아래
- * 구획(`IssueAction`)이 낸다. 화면에서는 둘이 함께 서므로 여기서도 함께 태운다 —
- * 사유와 단추를 잇는 `aria-describedby` 가 둘 사이를 건너기 때문이다.
- */
 const renderAction = (overrides: Partial<IssueActionProps> = {}) => {
   const onIssue = vi.fn();
   const onRetryRelease = vi.fn();
@@ -62,10 +57,6 @@ describe('IssueAction', () => {
     expect(action).toHaveAccessibleDescription(t.lock.forbidden);
   });
 
-  /*
-   * ⛔ **품목을 안 골랐다는 말만은 여기서 하지 않는다**(사용자 결정 2026-09-21) — 품목 구획이
-   * 이미 그 말을 하고 있다. 단추는 그대로 잠긴다.
-   */
   it('품목을 아직 안 골랐을 때는 사유를 되풀이하지 않고 잠그기만 한다', () => {
     const { action } = renderAction({
       lock: { reason: t.lock.itemNotChosen, isUncertain: false, canRetryRelease: false },
@@ -88,10 +79,6 @@ describe('IssueAction', () => {
       expect(screen.getByText(t.outcome.released('SYN-WO-0007'))).toBeInTheDocument();
     });
 
-    /*
-     * ⛔ 아는 만큼만 말한다. 보내지도 못한 것은 단언해도 되지만, 보냈는데 답을 못 받은 것을
-     * 「안 됐다」고 단언하면 거짓일 수 있다 — 실제로 배포됐는데 다시 눌러 이중 배포를 시도한다.
-     */
     it('배포를 «보내지 못했으면» 그렇게 말한다', () => {
       renderAction({ pending: pendingWorkOrder('notSent') });
 
@@ -140,12 +127,6 @@ describe('IssueAction', () => {
     });
   });
 
-  /*
-   * ⛔ **거절당한 사실이 화면에 남아야 한다.** 잠금 사유는 화면이 «아는» 것만 말하는데,
-   * 발행이 **반려**되는 경우가 따로 있다 — 고른 개정이 조회와 저장 사이에 폐기되면 서버가
-   * 물린다. 그 문구를 내지 않으면 사용자는 버튼을 눌렀는데 화면이 그대로인 것을 보고
-   * **아무 일도 안 일어난 줄 알고 다시 누른다.**
-   */
   describe('서버가 되돌린 오류', () => {
     it('⛔ 반려 문구를 그대로 보인다 — 뭉뚱그리면 왜 반려됐는지가 사라진다', () => {
       renderAction({

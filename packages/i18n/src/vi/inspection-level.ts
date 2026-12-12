@@ -1,4 +1,3 @@
-/** Quản lý mức kiểm tra (web quản trị · Quản lý chất lượng). */
 export const inspectionLevel = {
   levels: {
     NONE: 'Miễn kiểm',

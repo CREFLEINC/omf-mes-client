@@ -30,17 +30,14 @@ vi.mock('./local-store', () => ({
 
 const OFFLINE = '사번을 확인할 수 없습니다. 연결을 확인하세요.';
 const denied = { errors: [{ scope: 'screen', code: 'PERMISSION_DENIED', message: '거절' }] };
-/** 서버 `loginRequired()` - 토큰이 없거나 죽었을 때, 단말에 열지 않은 경로일 때 같은 문구다. */
 const loginRequired = {
   errors: [{ scope: 'screen', code: 'PERMISSION_DENIED', message: '로그인이 필요합니다.' }],
 };
-/** 서버 `wrongTerminalType()` - 토큰은 맞는데 단말 유형이 다르다(omf-mes-server#859). */
 const WRONG_TYPE =
   '이 기능은 POP 단말에서만 쓸 수 있습니다(지금 단말: PDA(모바일 단말)) — POP 단말에서 하세요.';
 const wrongType = { errors: [{ scope: 'screen', code: 'PERMISSION_DENIED', message: WRONG_TYPE }] };
 const page = { page: 1, size: 1, total: 0 };
 
-/** 화면의 조회 하나와 문구 고르기를 함께 돌린다. */
 const useScreen = () => {
   const { client } = useApiClient();
   const items = useQuery({
@@ -57,7 +54,6 @@ const items = (respond: StubRoute['respond']): StubRoute => ({
   respond,
 });
 
-/** 토큰 확인은 등록 때와 같은 조회다 - 공장을 싣고 한 줄만 묻는다. */
 const probe = (respond: StubRoute['respond']): StubRoute => ({
   match: (request) => {
     const url = new URL(request.url);
@@ -92,10 +88,6 @@ describe('조회 실패 문구 고르기', () => {
     });
   });
 
-  /*
-   * 재발급·단말 정보 변경으로 토큰이 죽으면 모든 조회가 401 이다. 새 QR 이 필요하다는 말은
-   * 셸이 한 번만 한다 - 조회마다 달면 한 화면에 여러 번 뜬다(#1198).
-   */
   it('거절됐고 토큰도 죽었으면 조회 자리에는 아무 문구도 달지 않는다', async () => {
     const fetch = createStubFetch([
       items(() => jsonResponse(denied, { status: 401 })),
@@ -110,7 +102,6 @@ describe('조회 실패 문구 고르기', () => {
     });
   });
 
-  /* 토큰은 사는데 이 조회만 막혔다. 새 QR 을 받아도 풀리지 않는다. */
   it('거절됐지만 토큰이 살아 있으면 이 조회가 막혔다고 말한다', async () => {
     const fetch = createStubFetch([
       items(() => jsonResponse(loginRequired, { status: 401 })),
@@ -124,7 +115,6 @@ describe('조회 실패 문구 고르기', () => {
     });
   });
 
-  /* 토큰은 사는데 단말 유형이 다르다. 서버가 어느 단말·화면에서 할지를 실어 보낸다(#202). */
   it('거절됐고 토큰이 살아 있으면 서버가 실은 까닭을 그대로 보인다', async () => {
     const fetch = createStubFetch([
       items(() => jsonResponse(wrongType, { status: 401 })),
@@ -149,10 +139,6 @@ describe('조회 실패 문구 고르기', () => {
     });
   });
 
-  /*
-   * 실기(#1198) - 토큰 확인이 답하기 전 잠깐 조회마다 「받아들여지지 않았습니다」가 두 줄 떴다가
-   * 만료 한 줄로 바뀌었다. 판정이 나기 전에는 아무것도 달지 않는다.
-   */
   it('토큰 확인이 답하기 전에는 거절 문구를 달지 않는다', async () => {
     let answer: ((response: Response) => void) | null = null;
     const fetch = createStubFetch([
@@ -180,10 +166,6 @@ describe('조회 실패 문구 고르기', () => {
     });
   });
 
-  /*
-   * 기다림은 확인을 보낸 때부터 센다. 화면이 선 때부터 세면, 연 지 오래 뒤에 거절된 조회는
-   * 기다리지 않고 단정하지 않는 문구를 먼저 달았다가 바꾼다(#1198 리뷰).
-   */
   it('화면이 선 지 오래 뒤에 거절돼도 토큰 확인이 답하기 전에는 문구를 달지 않는다', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
 
@@ -220,7 +202,6 @@ describe('조회 실패 문구 고르기', () => {
     }
   });
 
-  /* 오래전에 받은 「산다」로 지금의 거절을 판정하지 않는다. 다시 묻는 동안은 기다린다. */
   it('앞서 받은 판정이 낡았으면 다시 묻는 동안 문구를 달지 않는다', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
 
@@ -231,7 +212,6 @@ describe('조회 실패 문구 고르기', () => {
         items(() =>
           refuse ? jsonResponse(denied, { status: 401 }) : jsonResponse({ items: [], page }),
         ),
-        /* 앞 판정은 캐시에 직접 넣는다. 다시 묻는 확인은 답하지 않게 붙잡는다. */
         probe(() => {
           probes += 1;
           return new Promise<Response>(() => undefined);
@@ -269,7 +249,6 @@ describe('조회 실패 문구 고르기', () => {
     }
   });
 
-  /* 확인까지 막혀 답이 오지 않으면 끝내 아무 말도 없게 된다. 기다림에 끝을 둔다. */
   it('토큰 확인이 오래 답하지 않으면 단정하지 않는 문구로 넘어간다', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
 
@@ -345,7 +324,6 @@ describe('조회 실패 문구 고르기', () => {
   });
 });
 
-/** 화면의 바로 저장 하나와 거절 문구 고르기를 함께 돌린다. */
 const useSave = () => {
   const { client } = useApiClient();
   const save = useMutation({

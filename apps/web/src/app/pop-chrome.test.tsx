@@ -11,10 +11,6 @@ import { PopRegistrationProvider } from '../patterns/pop-registration';
 import { setWorkerSession } from '../patterns/worker-session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../test/api-harness';
 
-/*
- * POP 셸 연결을 그려서 잰다(PR #1731 리뷰 · #334) — 맨 위 줄 칩 → 사번 입력 창 → 확인하면 닫히고 풀림,
- * [전환] → 홈 + 창, 사번 없이 다른 화면 → 홈.
- */
 const header = messages.popChrome.header;
 const input = messages.workerAssignment.input;
 
@@ -38,14 +34,12 @@ const WORKER = {
 
 const Here = () => <output aria-label="현재 경로">{useLocation().pathname}</output>;
 
-/** 등록된 단말처럼 단말 번호만 얹는다 — 교대 목록은 단말 토큰으로만 읽는다. */
 const AsTerminal = ({ terminalId, children }: { terminalId: number; children: ReactNode }) => (
   <PopIdentityProvider value={{ ...usePopIdentity(), terminalId }}>{children}</PopIdentityProvider>
 );
 
 const pad = (value: number): string => String(value).padStart(2, '0');
 
-/** `shiftStartedAt` 을 주면 등록된 단말이고, 그 시각에 시작하는 교대 하나를 서버가 답한다. */
 const renderChrome = (route: string, shiftStartedAt?: Date) => {
   const routes = (
     <Routes>
@@ -133,7 +127,6 @@ describe('PopChrome — 맨 위 줄 로그인 · 사번 없을 때', () => {
     expect(screen.queryByText('생산 작업 화면')).toBeNull();
   });
 
-  /* 사용자 지시 2026-12-04 — 서버 주소 · 프린터는 사번보다 먼저 맞춘다. */
   it('⭐ 설정 화면은 사번 없이도 열린다', async () => {
     renderChrome('/pop/settings');
 
@@ -180,7 +173,6 @@ describe('PopChrome — 맨 위 줄 로그인 · 사번 없을 때', () => {
     expect(loginChip()).toBeInTheDocument();
   });
 
-  /* 작업자 관점 점검 중-6 — 교대 시각이 지나면 어느 화면에서든 작업자를 다시 묻는다. */
   it('교대 뒤 확인 창의 [작업자 변경]은 [전환]과 같다 — 사번을 지우고 홈에서 사번 입력 창을 연다', async () => {
     const user = userEvent.setup();
     const shiftCheck = messages.popChrome.shiftCheck;

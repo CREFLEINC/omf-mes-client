@@ -24,7 +24,6 @@ const plant = (plantId: number, plantCode: string): Plant => ({
 const PLANTS = [plant(11, 'PL-PARTS'), plant(12, 'PL-OA')];
 const EMPTY_PAGE = { page: 1, size: 20, total: 0 };
 
-/** 공장 둘 중 PL-OA 가 OA 공장이다(코드 그룹 INSPECTION_SHEET_PLANT). 나머지 조회는 빈 목록으로 답한다. */
 const recordingFetch = () => {
   const urls: URL[] = [];
   const fetch = async (request: Request): Promise<Response> => {

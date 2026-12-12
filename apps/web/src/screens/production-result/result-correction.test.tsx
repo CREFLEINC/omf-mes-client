@@ -43,7 +43,6 @@ const result = (
   occurredAt: `2026-12-03T0${String(resultSequence)}:00:00+07:00`,
   workerId: 1,
   statusCode: 'RECORDED',
-  /* 불량은 유형 「외관 › 긁힘」 한 줄이다. */
   defects:
     defectQty === 0
       ? []
@@ -56,7 +55,6 @@ const result = (
             qty: defectQty,
           },
         ],
-  /* 양품은 지금 LOT 하나에 다 배분했다. */
   lotAllocations:
     goodQty === 0 ? [] : [{ lotId: LOT_ID, lotNo: 'LOT-SYN-0001', allocatedQty: goodQty }],
   ...(correctsProductionResultId === undefined ? {} : { correctsProductionResultId }),
@@ -80,7 +78,6 @@ const DEFECT_CODES = [
   },
 ];
 
-/* 순번 1 은 순번 2 로 이미 정정됐다 — 서버(`latestOnly`)가 체인 끝(2)과 순번 3 만 낸다. */
 const RESULTS = [result(5001, 1, 10, 0), result(5002, 2, 9, 0, 5001), result(5003, 3, 6, 1)];
 
 const codeValue = (code: string, codeName: string, displayOrder: number) => ({
@@ -113,7 +110,6 @@ interface Written {
 const screenError = (message: string) =>
   jsonResponse({ errors: [{ scope: 'screen', code: 'STATE_LOCKED', message }] }, { status: 400 });
 
-/** 정정 응답 — 양품을 고쳤으면 지금 LOT 배분이 그 수량이 된다(서버 규칙). */
 const corrected = (body: Record<string, unknown>) => {
   const goodQty = typeof body.goodQty === 'number' ? body.goodQty : 6;
   return jsonResponse(
@@ -125,7 +121,6 @@ const corrected = (body: Record<string, unknown>) => {
   );
 };
 
-/** LOT 마다 서버 누계(정정 반영). 없으면 4. */
 const lotTotals: Record<number, number> = { 90103: 0, 90105: 3 };
 
 const routes = (
@@ -254,7 +249,6 @@ const renderAction = (
 
 type User = ReturnType<typeof userEvent.setup>;
 
-/** 순번 3 을 골라 입력 창까지 간다. */
 const openEdit = async (user: User): Promise<HTMLElement> => {
   await user.click(screen.getByRole('button', { name: t.button }));
   const pick = await screen.findByRole('dialog', { name: t.title('WO-SYN-1') });
@@ -298,7 +292,6 @@ describe('ResultCorrectionAction — 정정', () => {
     const dialog = await screen.findByRole('dialog', { name: t.title('WO-SYN-1') });
     const good = within(dialog).getByRole('textbox', { name: t.fields.goodQty });
     expect(good).toHaveValue('6');
-    /* 숫자판으로 양품을 고친다(오기입 6 → 5). 불량은 그대로라 싣지 않는다. */
     await user.click(
       within(dialog).getByRole('button', { name: messages.popUniform.keypad.clearAll }),
     );
@@ -316,11 +309,9 @@ describe('ResultCorrectionAction — 정정', () => {
       workerNo: '900028',
       body: { reasonCode: 'MISENTRY', goodQty: 5 },
     });
-    /* 불량 줄을 건드리지 않았으면 불량을 싣지 않는다 — 서버가 원본 유형별 내역을 옮긴다. */
     expect(corrections(writes)[0]?.body).toEqual({ reasonCode: 'MISENTRY', goodQty: 5 });
     expect(corrections(writes)[0]?.key).toBeTruthy();
     expect(await screen.findByText(t.done)).toBeVisible();
-    /* 본 화면이 들고 있는 LOT 값을 정정본으로 바꾸게 알린다. */
     expect(onCorrected).toHaveBeenCalledWith(
       expect.objectContaining({
         lotAllocations: [{ lotId: LOT_ID, lotNo: 'LOT-SYN-0001', allocatedQty: 5 }],
@@ -347,7 +338,6 @@ describe('ResultCorrectionAction — 정정', () => {
     const second = within(dialog).getByRole('listitem', { name: t.defects.row(2) });
     await user.click(within(second).getByRole('combobox', { name: t.defects.type }));
     await user.click(await screen.findByRole('option', { name: '외관 › 찍힘' }));
-    /* 새 줄을 고르면 숫자판이 그 줄에 넣는다. */
     await user.click(within(dialog).getByRole('button', { name: '1' }));
     expect(within(second).getByRole('textbox', { name: t.defects.qty })).toHaveValue('1');
 
@@ -415,7 +405,6 @@ describe('ResultCorrectionAction — 정정', () => {
     expect(await within(pick).findByText(t.truncated(200))).toBeVisible();
   });
 
-  /* 양품 0 · 불량 3 이던 실적 — 배분이 하나도 없어 정정 양품을 받을 LOT 을 골라야 한다. */
   const defectOnly = { ...result(5006, 6, 0, 3), lotAllocations: [] };
 
   const openResult = async (user: User, sequence: number): Promise<HTMLElement> => {
@@ -441,7 +430,6 @@ describe('ResultCorrectionAction — 정정', () => {
     const lot = await within(dialog).findByRole('combobox', { name: new RegExp(t.fields.lot) });
     expect(lot).toHaveTextContent('LOT-SYN-0001');
     await user.click(lot);
-    /* 폐번 슬롯은 고르지 못한다 — 대기 슬롯은 고를 수 있다. */
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
       'LOT-SYN-0001',
       'LOT-SYN-0002',
@@ -483,10 +471,6 @@ describe('ResultCorrectionAction — 정정', () => {
               )
             : corrected(body);
         },
-        /*
-         * 배분 행(0)이 남아 화면은 LOT 이 필요 없다고 본다. 판정의 정본은 체인 전체를 보는 서버라, 서버가 요구하면
-         * 화면이 따른다 — 화면 판정이 어긋날 때를 대비한 길이다.
-         */
         [
           {
             ...result(5006, 6, 0, 3),
@@ -537,7 +521,6 @@ describe('ResultCorrectionAction — 정정', () => {
               )
             : corrected(body);
         },
-        /* 자기 배분 행은 없지만 조상에 배분이 있는 옛 정정본 — 화면은 LOT 이 필요하다고 본다. */
         [defectOnly],
       ),
     );
@@ -643,7 +626,6 @@ describe('ResultCorrectionAction — 라벨 재출력', () => {
         printerName: 'LP-SYN',
       },
     });
-    /* 라벨 수량은 서버가 센 LOT 양품 누계(정정 반영)다. */
     const bytes = save.mock.calls[0]?.[0] ?? new Uint8Array();
     expect(new TextDecoder().decode(bytes)).toContain('"4 EA"');
     expect(await within(reprint).findByText(t.reprint.printed)).toBeVisible();

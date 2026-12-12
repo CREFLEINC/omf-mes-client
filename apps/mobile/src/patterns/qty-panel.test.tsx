@@ -14,7 +14,6 @@ const props = {
 };
 
 describe('수량 판', () => {
-  /* 숫자판이 이 칸을 가리킨다. 단말 키보드가 뜨면 판을 덮는다. */
   it('이름으로 찾히는 칸이고 단말 키보드를 부르지 않는다', () => {
     render(<QtyPanel {...props} onFocus={vi.fn()} />);
 
@@ -49,7 +48,6 @@ describe('수량 판', () => {
     expect(screen.queryByText('잔여 수량을 채워 두었습니다')).toBeNull();
   });
 
-  /* 넘친 몫은 막대 끝에서 자르고 색으로 말한다 - 얼마나 넘쳤는지는 판정 칩이 말한다. */
   it('발주를 넘기면 막대가 넘침 색이 된다', () => {
     const { container } = render(
       <QtyPanel {...props} onFocus={vi.fn()} meter={{ before: 200, now: 400, total: 500 }} />,

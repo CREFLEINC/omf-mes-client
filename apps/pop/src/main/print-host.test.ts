@@ -11,7 +11,6 @@ import {
   encodeJobLine,
 } from './print-host';
 
-/** 도우미 흉내 — 받은 줄을 기록하고, 시험이 답할 줄을 흘린다. */
 const fakeHost = () => {
   const stdin = new PassThrough();
   const stdout = new PassThrough();

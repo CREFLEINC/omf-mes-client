@@ -78,7 +78,6 @@ const graph = (root: string, nodes: TraceGraphNode[], edges: TraceGraphEdge[]): 
 const keysOf = (rows: readonly VisibleRow[]) =>
   rows.map((row) => (row.type === 'node' ? row.line.nodeKey : `${row.type}:${row.key}`));
 
-/* A → W/O 1 → P1 → W/O 2 → P3 → SH-1, W/O 1 → P2, A → A-S1 → W/O 3 */
 const small = graph(
   'L:1',
   [
@@ -230,7 +229,6 @@ describe('계보 줄 만들기(graph → rows)', () => {
   });
 });
 
-/* C → W/O 1 → 생산 LOT 234개, 각 LOT → 재고(재고는 줄이 아니라 그 LOT 줄의 `stocks`) */
 const bigCount = 234;
 const big = (() => {
   const nodes: TraceGraphNode[] = [lot(1, 'MATERIAL_LOT', 'C'), wo(1)];
@@ -321,7 +319,7 @@ describe('Q17 큰 계보 — 묶음 · [더 보기] · 처음 펼침', () => {
 describe('Q18 최종 LOT 줄 → 경로 펼치기', () => {
   it('기준 LOT 에서 그 LOT 까지 첫 경로와 묶음을 펴고 그 줄 키를 돌려준다', () => {
     const lineage = buildLineage(big);
-    const target = 'L:209'; // 110번째 생산 LOT
+    const target = 'L:209';
     const located = locate(lineage, collapseAll(lineage), target);
     expect(located).not.toBeNull();
     const rows = visibleRows(lineage, located?.view ?? firstView(lineage));
@@ -344,7 +342,6 @@ describe('Q18 최종 LOT 줄 → 경로 펼치기', () => {
   });
 });
 
-/* 피처 017 — 최종 마감 전 W/O 는 그 자리에서 멈추고 아래를 펼치지 않는다(FR-005, screens/W-02-13-W-02-14 노트). */
 describe('최종 마감 전 W/O 줄', () => {
   const blockedWo = (id: number): TraceGraphNode => ({
     nodeKey: `W:${String(id)}`,

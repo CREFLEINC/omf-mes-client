@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** M-01-12 재생재 등록. 번호는 서버가 매긴다는 것을 저장 전에 말한다. */
 export const recycleEntry: Translated<typeof ko.recycleEntry> = {
   title: 'Đăng ký vật tư tái chế',
   record: 'Đăng ký vật tư tái chế',

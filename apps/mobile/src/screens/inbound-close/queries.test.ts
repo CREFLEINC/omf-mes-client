@@ -4,10 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { createStubFetch, jsonResponse, renderHookWithProviders } from '../../test/api-harness';
 import { useClosableLots } from './queries';
 
-/*
- * 한 쪽(100건)만 받으면 그 뒤의 입하는 목록에 없어 마감할 길이 없고, [전체 마감]도 보이는 것만 닫았다
- * (PDA 사용성 점검 3-8).
- */
 describe('입하 마감 목록 조회', () => {
   it('100건이 넘으면 끝 쪽까지 이어 받는다', async () => {
     const seen: number[] = [];

@@ -14,7 +14,6 @@ import { ErpPartnerScreen } from './screen';
 const ROUTE = '/system/erp-data/partners';
 const LIST_PATH = '/mdm/partners';
 
-/** 지어낸 합성값만 쓴다 — 실제 거래처처럼 보이는 값을 넣지 않는다(공개 저장소 경계). */
 const partner = (overrides: Partial<Partner> = {}): Partner => ({
   partnerId: 7001,
   partnerCode: 'SAMPLE-P1',
@@ -38,19 +37,16 @@ const ROWS = [
 ];
 
 const ROLES: Record<number, PartnerRole[]> = {
-  // 응답 순서와 상관없이 고객사가 먼저 선다.
   7001: [{ roleTypeCode: 'SUPPLIER' }, { roleTypeCode: 'CUSTOMER' }],
   7002: [],
 };
 
-/** 행 단위로 칸을 읽는다 — 같은 문구가 다른 행에도 있어 화면 전체로 찾으면 어느 행인지 모른다. */
 const rowOf = (cell: HTMLElement): HTMLElement => {
   const row = cell.closest('tr');
   if (row === null) throw new Error('행 밖의 칸입니다.');
   return row;
 };
 
-/** 화면 한 벌(조회 상자 + 목록 상자). */
 const workspace = (): HTMLElement => {
   const el = document.querySelector<HTMLElement>('.list-detail-workspace');
   if (el === null) throw new Error('화면이 그려지지 않았습니다.');
@@ -80,7 +76,6 @@ const listRoute = (items: Partner[] = ROWS, total = items.length): StubRoute => 
   respond: () => jsonResponse({ items, page: { page: 1, size: 50, total } }),
 });
 
-/** 7003 의 역할 조회는 실패한다 — 실패가 「역할 없음」으로 보이지 않는지 본다. */
 const rolesRoute: StubRoute = {
   match: (request) =>
     request.method === 'GET' && /^\/mdm\/partners\/\d+\/roles$/.test(new URL(request.url).pathname),
@@ -100,7 +95,6 @@ describe('ErpPartnerScreen', () => {
     const rowA = rowOf(await screen.findByText('예시 거래처 A'));
     expect(await within(rowA).findByText('고객사, 공급사')).toBeInTheDocument();
 
-    // 국가 열은 있고 ERP 거래처 코드 열은 없다(사용자 지시 2026-12-06).
     const table = screen.getByRole('table');
     expect(
       within(table).queryByRole('columnheader', { name: 'ERP 거래처 코드' }),
@@ -109,16 +103,13 @@ describe('ErpPartnerScreen', () => {
     expect(within(rowA).getAllByText('SAMPLE-P1')).toHaveLength(1);
 
     const rowB = rowOf(screen.getByText('예시 거래처 B'));
-    // 국가 · 역할이 비어 있다.
     expect(await within(rowB).findAllByText('—')).toHaveLength(2);
-    // 사용 여부는 상태 라벨로 낸다(사용자 지시 2026-11-24).
     expect(within(rowB).getByText('미사용').parentElement?.className).toMatch(/status-idle/);
 
     const rowC = rowOf(screen.getByText('예시 거래처 C'));
     expect(await within(rowC).findByText('불러오지 못함')).toBeInTheDocument();
 
     expect(screen.getByText('총 3건')).toBeInTheDocument();
-    // 쓰기 조작이 없다.
     expect(screen.queryByRole('button', { name: /저장|등록|삭제/ })).not.toBeInTheDocument();
   });
 
@@ -126,7 +117,6 @@ describe('ErpPartnerScreen', () => {
     const { urls, user } = renderScreen([listRoute(ROWS, 120), rolesRoute]);
     await screen.findByText('예시 거래처 A');
 
-    /* 쪽 넘김 줄 — 왼쪽 「총 N건」 + 쪽 크기, 오른쪽 [처음] [이전] n / N [다음] [마지막](ERP 수신 묶음 공통 · 사용자 지시 2026-11-24). */
     const nav = within(screen.getByRole('navigation', { name: '쪽 이동' }));
     expect(nav.getByText('총 120건')).toBeInTheDocument();
     expect(nav.getByRole('combobox', { name: '페이지 크기' })).toHaveTextContent('50건');
@@ -145,7 +135,6 @@ describe('ErpPartnerScreen', () => {
   it('검색어·역할·미사용 포함을 조회 조건으로 싣는다', async () => {
     const { urls, user } = renderScreen([listRoute(), rolesRoute]);
     await screen.findByText('예시 거래처 B');
-    // 초기화는 바뀐 것이 있을 때만 보인다.
     expect(screen.queryByRole('button', { name: '초기화' })).toBeNull();
 
     await user.type(screen.getByLabelText('거래처 검색'), 'SAMPLE');
@@ -177,7 +166,6 @@ describe('ErpPartnerScreen', () => {
     const table = await screen.findByRole('table');
     const rowA = rowOf(await within(table).findByText('예시 거래처 A'));
     expect(await within(rowA).findByText('고객사, 공급사')).toBeInTheDocument();
-    /* 화면 몫의 구획만 센다(알림 구획은 앱 몫이다). */
     const regionNames = () =>
       within(workspace())
         .queryAllByRole('region')
@@ -185,7 +173,6 @@ describe('ErpPartnerScreen', () => {
     expect(regionNames()).toEqual(['조회 조건', '거래처 목록']);
     expect(screen.queryByRole('separator')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '목록 접기' })).not.toBeInTheDocument();
-    // 줄 고르기 단추가 없다.
     expect(table.querySelector('.users-roles-row-pick')).toBeNull();
     const before = urls.length;
 
@@ -195,7 +182,6 @@ describe('ErpPartnerScreen', () => {
     expect(regionNames()).toEqual(['조회 조건', '거래처 목록']);
     expect(screen.queryByText('거래처 상세')).not.toBeInTheDocument();
     expect(table.querySelector('[aria-current]')).toBeNull();
-    // 역할은 목록 칸 한 곳에만 있다 — 다른 곳에 값이 다시 그려지지 않고, 요청도 더 나가지 않는다.
     expect(screen.getAllByText('고객사, 공급사')).toHaveLength(1);
     expect(urls.length).toBe(before);
   });
@@ -226,7 +212,6 @@ describe('ErpPartnerScreen', () => {
 
     expect(await screen.findByRole('button', { name: '다시 시도' })).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    // 배너는 목록 상자 안 표 자리에 선다(ERP 수신 탭과 같은 자리) — 조회 상자에는 없다.
     expect(
       within(screen.getByRole('region', { name: '거래처 목록' })).getByRole('button', {
         name: '다시 시도',

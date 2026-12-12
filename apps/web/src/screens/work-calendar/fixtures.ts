@@ -2,11 +2,6 @@ import type { components } from '@omf-mes/api-client';
 
 import type { WorkCalendar } from './types';
 
-/**
- * 시험용 합성 자료. **실 운영 값을 쓰지 않는다** — 캘린더 코드·이름은 전부 지어낸 것이다.
- * V3 워크플로의 공개 저장소 경계가 테스트 픽스처에도 그대로 적용된다.
- */
-
 type PageMeta = components['schemas']['PageMeta'];
 type WorkCalendarDetailResponse = components['schemas']['WorkCalendarDetailResponse'];
 type Editability = components['schemas']['Editability'];
@@ -31,7 +26,6 @@ export const makeCalendar = (
 
 export const calendarDefault = makeCalendar(5001, 'CAL-A');
 
-/** 쓰지 않기로 한 캘린더. 「미사용 포함」을 켰을 때만 보인다. */
 export const calendarInactive = makeCalendar(5002, 'CAL-B', { isActive: false });
 
 export const calendarItems: WorkCalendar[] = [calendarDefault, calendarInactive];
@@ -43,10 +37,6 @@ export const calendarsResponse = (items: WorkCalendar[] = calendarItems) => ({
 
 export const editableCode: Editability = { codeEditable: true, reason: 'EDITABLE' };
 
-/**
- * 따르는 대상이 있어 코드가 잠긴 상태.
- * ⭐ 계약이 「`calendarCode` 는 참조가 0일 때만 보낼 수 있다」고 못박았다.
- */
 export const referencedCode: Editability = {
   codeEditable: false,
   reason: 'REFERENCED',
@@ -93,10 +83,6 @@ export const plantsResponse = (items: Plant[] = plantItems) => ({
   page: pageOf(items),
 });
 
-/**
- * ⭐ **계약이 대응을 못박았다** — `EQUIPMENT_GROUP` 의 대상은 생산라인이다.
- * 화면의 말은 「설비 그룹」이지만 목록은 이 경로에서 온다.
- */
 export const lineItems: ProductionLine[] = [
   {
     productionLineId: 21,

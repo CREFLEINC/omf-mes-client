@@ -1,17 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-CO-06 단말기-공정 매핑 설정.
- *
- * ⚠ **단말(`máy quét`)과 설비(`thiết bị`)를 섞지 않는다.** 이 화면은 한 표 안에 둘을 나란히
- * 세운다 — 단말에 어떤 설비가 붙어 있는가가 곧 한 열이다. 용어집이 가른 두 말을 지킨다.
- *
- * ⭐ **여덟 플래그는 보안이 아니라 오조작 방지다.** `quyền`(권한)으로 옮기지 않는다 — 그 말은
- * 사용자·역할 화면이 쓰는 보안 경계이고, 여기서 여는 것은 단말에 띄울 기능일 뿐이다.
- *
- * ⭐ **중지는 지우는 것이 아니다.** `xóa` 를 쓰지 않는다 — 그 단말이 남긴 기록이 참조로 남는다.
- */
 export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
   title: 'Quản lý thiết bị đầu cuối',
   menuPath: 'Hệ thống › Quản lý thiết bị đầu cuối',
@@ -70,13 +59,11 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
     edit: 'Sửa máy quét',
     widthGrip: 'Kéo để chỉnh độ rộng cửa sổ',
     code: 'Mã máy quét',
-    /** ⛔ 등록 뒤에는 못 바꾼다 — 키다. */
     codeLocked: 'Không thể thay đổi sau khi đăng ký.',
     plant: 'Nhà máy',
     type: 'Loại máy quét',
     status: 'Trạng thái vận hành',
     registration: 'Đăng ký',
-    /** 단말 정보 카드 — 설비 · 창고를 정하지 않았을 때(사용자 지시 2026-11-20 · #333). */
     unassigned: 'Chưa chỉ định',
     allProcesses: 'Tất cả công đoạn',
     registeredAt: 'Thời điểm đăng ký',
@@ -102,7 +89,6 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
     deactivateCaption: 'Đối tượng ngừng sử dụng',
     deactivateMeta: (type: string): string => `Loại máy quét: ${type}`,
     deactivateQuestion: 'Bạn có muốn ngừng sử dụng máy quét này không?',
-    /** ⭐ `xóa` 를 쓰지 않는다 — 끄는 것이지 지우는 것이 아니다. */
     deactivateLead: 'Bản ghi máy quét để lại vẫn được giữ để tham chiếu.',
     deactivateConfirm: 'Ngừng sử dụng',
     requiredCode: 'Hãy nhập mã máy quét.',
@@ -163,19 +149,15 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
 
   grid: {
     process: 'Công đoạn',
-    /** 어디서든 사용 가능한 단말(omf-all-around#402) — 켜면 공정을 고르지 않는다. */
     anyProcess: 'Máy quét dùng ở mọi công đoạn',
     anyProcessNote:
       'Dùng mọi chức năng ở tất cả công đoạn. Công đoạn mới cũng được tự động thêm vào.',
-    /** 1단계(omf-all-around#402) — 공정별 기능 권한은 고르지 않는다. */
     allFunctionsNote:
       'Ở công đoạn được gán, dùng được mọi chức năng (bắt đầu, nạp liệu, kết quả, đóng lệnh, trả liệu…).',
-    /** 설비를 고른 POP 은 사용 공정이 있어야 W/O 목록이 보인다 — 없으면 저장을 막는다(omf-all-around#490). */
     processRequired:
       'Máy POP đã gắn thiết bị cần chọn công đoạn sử dụng. Không có công đoạn thì danh sách lệnh sản xuất sẽ không hiển thị.',
     add: 'Thêm công đoạn',
     nothingToAdd: 'Không còn công đoạn để thêm.',
-    /** 공정 추가 창(omf-all-around#402) — 여러 공정을 한 번에 고른다. */
     pickAll: 'Chọn tất cả',
     processCode: 'Mã công đoạn',
     processName: 'Tên công đoạn',
@@ -197,7 +179,6 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
     lockFailed: 'Không tải được cấu hình máy quét nên không lưu được. Hãy thử lại.',
   },
 
-  /** 여덟 플래그. ⚠ 이름만 보면 창고 작업 같지만 실재하는 여덟은 전부 생산 축이다. */
   flags: {
     canStartWork: 'Bắt đầu công việc',
     canCompleteWork: 'Hoàn tất công việc',

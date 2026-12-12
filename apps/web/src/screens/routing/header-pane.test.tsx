@@ -54,7 +54,6 @@ const STATE_LOCK_CONFIRMED = '확정된 Rev는 수정할 수 없습니다. 변�
 const CODE_LOCK = '이미 다른 자료에서 사용 중이라 코드를 바꿀 수 없습니다.';
 
 describe('HeaderPane', () => {
-  /* 검사 항목은 품목에 붙는다 — 이 품목의 PQC 검사 기준을 머리에 보인다(사용자 지시 2026-11-05). */
   it('이 품목의 PQC 검사 기준을 보인다', () => {
     renderPane({ pqcPlanLabel: 'PQC-1 · 하우징 공정검사' });
     expect(screen.getByText('PQC 검사 기준')).toBeInTheDocument();
@@ -80,10 +79,8 @@ describe('HeaderPane', () => {
     renderPane();
 
     expect(screen.getByLabelText('Routing 코드')).toHaveValue('STANDARD');
-    /* 유효 시작일 · 종료일은 입력받지 않는다(#231). */
     expect(screen.queryByLabelText('유효시작')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('유효종료')).not.toBeInTheDocument();
-    /* 품목코드 · 품목명은 두 칸(사용자 지시 2026-11-24). */
     expect(screen.getByText('ITM-001')).toBeInTheDocument();
     expect(screen.getByText('하우징 커버')).toBeInTheDocument();
     expect(screen.getByText('Rev 3')).toBeInTheDocument();
@@ -104,7 +101,6 @@ describe('HeaderPane', () => {
     expect(onChange).toHaveBeenCalledWith({ routingCode: 'STANDARDX' });
   });
 
-  /* 확정 · 폐기는 경고 상자 없이 읽기 전용 값으로 낸다 — 카드 머리 「Rev · 상태」가 잠금을 말한다(#231). */
   it.each(['CONFIRMED', 'OBSOLETE'])(
     '%s Rev 에서는 Routing 코드를 읽기 전용 값으로 내고 경고 상자가 없다',
     (code) => {
@@ -113,23 +109,17 @@ describe('HeaderPane', () => {
       const value = screen.getByLabelText('Routing 코드');
       expect(value).toHaveTextContent('STANDARD');
       expect(value).toHaveAttribute('aria-readonly', 'true');
-      /* 입력칸이 아니라 값 표기다. */
       expect(value.tagName).toBe('SPAN');
       expect(screen.queryByText(STATE_LOCK_CONFIRMED)).not.toBeInTheDocument();
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     },
   );
 
-  /*
-   * 상태 잠금과 코드 잠금은 사유가 다르다 — 코드 잠금은 값 옆 라벨로 따로 알린다.
-   */
   it('코드 잠금은 읽기 전용 값 옆에 「사용 중 · 변경 불가」 라벨을 달고 사유를 숨긴 글로 잇는다', () => {
     renderPane({ codeLockReason: CODE_LOCK });
 
     const value = screen.getByLabelText('Routing 코드');
     expect(value).toHaveAttribute('aria-readonly', 'true');
-    /* 긴 문장 대신 값 옆 라벨(#231) — 문장은 숨긴 글로 값에 이어 화면 낭독기가 읽는다. */
-    /* 「사용 중 · 변경 불가」 라벨은 두지 않는다(omf-all-around#360). */
     expect(screen.queryByText('사용 중 · 변경 불가')).toBeNull();
     expect(screen.getByText(CODE_LOCK)).toHaveClass('visually-hidden');
     expect(value).toHaveAccessibleDescription(CODE_LOCK);
@@ -146,7 +136,6 @@ describe('HeaderPane', () => {
     renderPane();
 
     expect(screen.getByLabelText('Routing 코드')).toHaveAttribute('aria-required', 'true');
-    /* 남은 입력칸은 코드 하나뿐이다(#231). */
     expect(screen.getAllByText('*', { selector: '[aria-hidden="true"]' })).toHaveLength(1);
   });
 
@@ -171,9 +160,6 @@ describe('HeaderPane', () => {
     expect(screen.queryByRole('button', { name: '변경 이력' })).not.toBeInTheDocument();
   });
 
-  /*
-   * 확정·폐기는 활성 조건이 서로 다르다 — 하나로 묶으면 무엇을 하면 풀리는지 알 수 없다.
-   */
   it('막을 사유가 없으면 확정을 눌러 상위에 올린다', async () => {
     const { onConfirm, user } = renderPane();
 
@@ -191,7 +177,6 @@ describe('HeaderPane', () => {
     expect(screen.getByText(CONFIRM_NEEDS_OPERATIONS)).toBeInTheDocument();
   });
 
-  /* 작성중은 폐기할 수 없다 — 비활성으로 두지 않고 단추를 세우지 않는다(사용자 지시 · #231). */
   it('작성중이면 폐기 단추를 세우지 않는다', () => {
     renderPane();
 
@@ -240,8 +225,6 @@ describe('HeaderPane', () => {
     expect(onSave).toHaveBeenCalled();
   });
 
-  /* 잠긴 상태에서는 고칠 수도 없지만, 잠금 직전에 고친 값이 남아 있을 수 있어 함께 막는다. */
-  /* 확정 Rev 에서는 쓸 수 없는 취소 · 저장 · 확정을 세우지 않는다(#231). */
   it('확정 Rev에서는 취소 · 저장 · 확정을 세우지 않고 폐기만 둔다', () => {
     renderPane({
       isDirty: true,

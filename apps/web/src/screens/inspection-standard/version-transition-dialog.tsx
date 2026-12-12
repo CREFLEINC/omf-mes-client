@@ -15,7 +15,6 @@ const TEXT: Record<
     action: string;
     description: string;
     tone: 'warning' | 'info';
-    /** 제목 앞 아이콘(app.css `dialog-icon-*` · #360). */
     icon: string;
   }
 > = {
@@ -63,22 +62,11 @@ export interface VersionTransitionDialogProps {
   onClose: () => void;
   onConfirm: () => void;
   isSaving: boolean;
-  /** 실패 배너 슬롯. 창을 닫지 않고 이유를 보여야 사용자가 다음 행동을 정할 수 있다. */
   banner: ReactNode;
-  /** 대상 버전 번호 — 대상 상자에 「버전 N」으로 담는다(#258 · #360). 0 이면(아직 모름) 상자를 두지 않는다. */
   planVersion: number;
-  /** 대상 상자의 보조 한 줄 — 어느 기준의 버전인지(「기준코드 · 기준명」). */
   planLabel?: string;
 }
 
-/**
- * 확정·사용 중지·재사용·작성 취소 확인 — 확정은 그 버전을 수정 불가로 만들고, 사용 중지는 그 버전을
- * 새 검사에 쓸 수 없게 하고(재사용으로 되돌린다 · omf-all-around#258), 작성 취소는 그 버전을 지운다.
- * 그래서 확인을 한 단계 두고 **무엇이 일어나는지 먼저 밝힌다.**
- *
- * 스크림 클릭으로 닫히지 않게 한다. 되돌리기 어려운 액션의 확인 창이 실수로 사라지면
- * 사용자는 자기가 무엇을 취소했는지 모른다.
- */
 export const VersionTransitionDialog = ({
   open,
   kind,
@@ -111,7 +99,6 @@ export const VersionTransitionDialog = ({
       }
     >
       {banner}
-      {/* 단말 사용 중지 창과 같은 짜임 — 대상 상자 · 질문 · 안내 줄(#360). */}
       <div className="users-roles-worker-dialog">
         {planVersion > 0 && (
           <div className="users-roles-worker-block">

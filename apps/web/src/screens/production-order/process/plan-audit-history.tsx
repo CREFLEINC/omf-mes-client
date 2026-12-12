@@ -22,7 +22,6 @@ export const ProposalAuditHistory = ({ id, number }: { id: string; number: strin
   const { baseUrl } = useApiClient();
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(1);
-  /* 쪽 크기 — 기본은 종전대로 20건(품질 화면과 같은 10 · 20 · 50 선택 · #360). */
   const [size, setSize] = useState(AUDIT_PAGE_SIZE);
   const query = useQuery({
     queryKey: ['production-order-proposal-audit', id, page, size],
@@ -38,7 +37,6 @@ export const ProposalAuditHistory = ({ id, number }: { id: string; number: strin
   });
   return (
     <>
-      {/* 외곽선 없는 글자 단추 + 이력 아이콘(사용자 지시 2026-12-02). */}
       <Button
         variant="text"
         size="sm"

@@ -7,7 +7,6 @@ import { locationLabelImage } from './location-label-image';
 
 export interface LocationLabelPreview {
   documentIssueLogId: number;
-  /** 라벨에 싣는 값 — POP 위치 라벨(P-06-01)과 같은 판으로 그린다. */
   fields: LocationLabelFields;
 }
 
@@ -19,7 +18,6 @@ export interface LocationLabelDialogProps {
 const t = messages.warehouseLocation;
 
 interface LabelSource {
-  /** 그림 주소. 그리지 못했으면(Canvas 없음) `null`. */
   src: string | null;
   alt: string;
   paper: { widthMm: number; heightMm: number } | null;
@@ -30,10 +28,6 @@ const sourceOf = (preview: LocationLabelPreview): LabelSource => ({
   alt: t.labelSection.alt(preview.fields.locationCode, preview.fields.issueSeq),
 });
 
-/**
- * 라벨 그림만 인쇄한다 — 화면을 통째로 찍지 않게 숨긴 틀에 그림만 한 장에 하나씩 놓고 그 틀을 인쇄한다.
- * 그림을 다 받은 뒤 인쇄해야 빈 장이 나오지 않는다.
- */
 const printLabelImages = (sources: readonly LabelSource[]): void => {
   const drawn = sources.filter(
     (source): source is LabelSource & { src: string } => source.src !== null,
@@ -56,7 +50,6 @@ const printLabelImages = (sources: readonly LabelSource[]): void => {
   }
 
   const style = frameDocument.createElement('style');
-  /* 한 장에 라벨 하나 — 종이를 라벨지 크기로 잡아 드라이버가 줄이거나 늘리지 않게 한다. */
   const pageSize =
     paper === null ? '' : `size: ${String(paper.widthMm)}mm ${String(paper.heightMm)}mm; `;
   const imageSize =
@@ -98,7 +91,6 @@ const printLabelImages = (sources: readonly LabelSource[]): void => {
   });
 };
 
-/** 라벨 일괄 출력 — 발행한 라벨을 POP 양식 그대로 모아 보고, 한 장씩 내려받거나 그림만 인쇄한다. */
 export const LocationLabelDialog = ({ previews, onClose }: LocationLabelDialogProps) => {
   const sources = useMemo(() => previews.map(sourceOf), [previews]);
 

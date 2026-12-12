@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** Khác với gửi thất bại: bản ghi chờ gửi sẽ tự đi khi có kết nối. */
 export const outboxPending: Translated<typeof ko.outboxPending> = {
   title: 'Bản ghi chờ gửi',
   lead: 'Bản ghi chưa gửi được. Khi có kết nối sẽ tự gửi.',

@@ -22,11 +22,6 @@ describe('hierarchyText', () => {
     );
   });
 
-  /*
-   * ⛔ 잇기 «전에» 항목별로 거른다. 이어 붙인 뒤 검사하는 형태에서는 이음쇠만 남은 조각
-   * (`제1공장 >  > 프레스 1호기`)이 그대로 그려진다 — 같은 구멍이 사본 열다섯 곳에 공유된
-   * 적이 있다(client#192).
-   */
   it('빈 이름이 섞여도 이음쇠만 남은 조각을 만들지 않는다', () => {
     expect(hierarchyText(make({ groupNames: ['', '1구역'] }))).toBe(
       '제1공장 > 1구역 > 프레스 1호기',
@@ -50,20 +45,12 @@ describe('groupAssignmentNote', () => {
     expect(groupAssignmentNote(make())).toBeNull();
   });
 
-  /*
-   * ⚠ 빈칸으로 두지 않는다(G-9). 알람 화면에서 위치가 공장으로만 나오면 찾아갈 수 없으므로
-   * 여기서 비어 있음이 보여야 채운다.
-   */
   it('소속이 없으면 그 사실을 밝힌다', () => {
     expect(groupAssignmentNote(make({ groupAssigned: false, groupNames: [] }))).toBe(
       messages.equipmentMaster.values.noGroupAssigned,
     );
   });
 
-  /*
-   * ⭐ 판정의 주인은 `groupAssigned` 다. 이름 목록이 비었는지로 세면, 소속은 있는데 이름을
-   * 풀지 못한 경우와 소속이 아예 없는 경우가 같은 모양이 된다 — 다른 사실이다.
-   */
   it('이름 목록이 비어도 소속이 있다고 하면 밝히지 않는다', () => {
     expect(groupAssignmentNote(make({ groupAssigned: true, groupNames: [] }))).toBeNull();
   });

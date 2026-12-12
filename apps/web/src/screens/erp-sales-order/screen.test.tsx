@@ -26,7 +26,6 @@ const order = {
   shipToPartnerId: 4102,
   orderDate: '2026-10-02',
   statusCode: 'RECEIVED',
-  /* 서버 #737 · 장부 P-67 — 계약에 없는 ERP 원본 칸. 수주 뷰는 값이 없으면 키를 뺀다. */
   erpOrderTypeCode: 'SYN-SOT1',
   erpMovementTypeCode: 'SYN-MOV1',
   erpSalesGroupCode: 'SYN-SG1',
@@ -42,9 +41,7 @@ const line = {
   erpStorageLocationCode: 'SYN-SL1',
 };
 
-/** 공통코드 — 그룹마다 따로 답한다. 이 화면이 부를 그룹이 아니면 스텁이 던진다. */
 const CODE_VALUES: Record<string, { code: string; codeName: string; isActive?: boolean }[]> = {
-  /* 서버 장부 P-68 — 시드의 수주 상태. */
   SALES_ORDER_STATUS: [
     { code: 'RECEIVED', codeName: '수신' },
     { code: 'CANCELLED', codeName: '취소' },
@@ -109,7 +106,6 @@ const normalRoutes: StubRoute[] = [
   },
 ];
 
-/** 라인 표 첫 행의 마지막 두 칸 — 창고 · 취소. 열 이름 「취소」와 표지 「취소」가 겹쳐 글로 찾지 않는다. */
 const storageAndCancelCells = (linesPane: HTMLElement): (string | null)[] => {
   const row = within(linesPane).getAllByRole('row')[1] as HTMLElement;
   return within(row)
@@ -136,7 +132,6 @@ const recordingFetch = (routes: StubRoute[]): { fetch: StubFetch; requests: Requ
   };
 };
 
-/** 주소의 조건을 읽는 탐침 — 진행 단추가 주소로 가는지 본다. */
 const LocationProbe = () => {
   const location = useLocation();
   return <output data-testid="location">{location.search}</output>;
@@ -146,7 +141,6 @@ const listUrls = (requests: Request[]): URL[] =>
   requests
     .map((request) => new URL(request.url))
     .filter((url) => url.pathname === '/logistics/sales-orders')
-    /* 진행 라벨 건수용 요청(한 줄만 받는다)은 목록 요청이 아니다. */
     .filter((url) => url.searchParams.get('size') !== '1');
 
 describe('ErpSalesOrderScreen', () => {
@@ -167,13 +161,10 @@ describe('ErpSalesOrderScreen', () => {
       requests.some((r) => new URL(r.url).pathname.startsWith('/logistics/sales-orders/')),
     ).toBe(false);
     const listPane = screen.getByRole('region', { name: t.panes.list });
-    /* 고객사 코드와 이름은 열을 나눠 보인다(C-10). */
     expect(await within(listPane).findByText('SYN-CUS')).toBeInTheDocument();
     expect(within(listPane).getByText('합성 고객')).toBeInTheDocument();
-    /* ERP 원번호·납품처는 수주번호·고객사와 겹쳐 보이지 않는다. */
     expect(within(listPane).queryByText('SYN-ERP-SO-801')).not.toBeInTheDocument();
     expect(within(listPane).queryByText('SYN-SHIP · 합성 납품처')).not.toBeInTheDocument();
-    /* 상태는 공통코드 이름으로(서버 장부 P-68). 수주 유형 · 영업 그룹도 목록에서 본다(사용자 지시 2026-11-24). */
     expect(await within(listPane).findByText('수신')).toBeInTheDocument();
     expect(await within(listPane).findByText('합성 수주유형')).toBeInTheDocument();
     expect(await within(listPane).findByText('합성 영업그룹')).toBeInTheDocument();
@@ -183,27 +174,22 @@ describe('ErpSalesOrderScreen', () => {
     expect(codeGroups.every((url) => url.searchParams.get('includeInactive') === 'true')).toBe(
       true,
     );
-    /* 창고는 라인에만 있다 — 고르기 전에는 부르지 않는다. */
     expect(codeGroups.map((url) => url.searchParams.get('codeGroupCode'))).not.toContain('SL_TYPE');
 
     await user.click(select);
     const linesPane = await screen.findByRole('region', { name: t.panes.lines });
-    /* 품목코드 · 품목명은 두 칸, 수량은 단위를 붙인다 — 단위 칸은 없다(사용자 지시 2026-11-24). */
     expect(await within(linesPane).findByText('SYN-ITEM')).toBeInTheDocument();
     expect(within(linesPane).getByText('합성 품목')).toBeInTheDocument();
     expect(await within(linesPane).findByText('120 SYN-EA')).toBeInTheDocument();
     expect(
       within(linesPane).queryByRole('columnheader', { name: t.fields.uom }),
     ).not.toBeInTheDocument();
-    /* 미출하 수량 = 수주 120 - 출하 20. */
     expect(within(linesPane).getByText('100 SYN-EA')).toBeInTheDocument();
     expect(await within(linesPane).findByText('합성 창고')).toBeInTheDocument();
-    /* 취소 칸이 없으면(키 없음) 취소되지 않은 라인. */
     expect(storageAndCancelCells(linesPane)).toEqual(['합성 창고', t.values.missing]);
     expect(detailValue(t.fields.status)).toBe('수신');
     expect(detailValue(t.fields.orderType)).toBe('합성 수주유형');
     expect(detailValue(t.fields.salesGroup)).toBe('합성 영업그룹');
-    /* 이동 유형은 코드 그룹이 없어 원본 그대로. */
     expect(detailValue(t.fields.movementType)).toBe('SYN-MOV1');
     const detailPane = screen.getByRole('region', { name: t.panes.detail });
     expect(within(detailPane).queryByText('SYN-ERP-SO-801')).not.toBeInTheDocument();
@@ -211,7 +197,6 @@ describe('ErpSalesOrderScreen', () => {
 
     expect(requests.every((request) => request.method === 'GET')).toBe(true);
     expect(screen.queryByRole('button', { name: /저장|수정|삭제|등록/ })).not.toBeInTheDocument();
-    /* 읽기 전용 안내 문구는 두지 않는다 — 수정 컨트롤이 없는 것으로 충분하다. */
     expect(screen.queryByText(/수정할 수 없습니다/)).not.toBeInTheDocument();
   });
 
@@ -226,7 +211,6 @@ describe('ErpSalesOrderScreen', () => {
     );
     await screen.findByRole('button', { name: 'SYN-SO-801' });
     expect(listUrls(requests)[0]?.searchParams.has('progress')).toBe(false);
-    /* 진행 라벨 「미완료 N · 완료 N」은 탭 줄에서 걷었다(사용자 지시 2026-12-04) — 진행은 주소의 값으로만 이어 간다. */
     expect(screen.queryByRole('group', { name: t.progress.group })).toBeNull();
   });
 
@@ -300,13 +284,11 @@ describe('ErpSalesOrderScreen', () => {
         .filter((url) => url.pathname === '/logistics/sales-orders');
     expect(listUrls()[0]?.searchParams.get('statusCode')).toBe('RECEIVED');
 
-    /* 상태는 「조건 더보기」에 접혀 있다 — 펼쳐야 칸이 보인다. */
     expect(
       screen.queryByRole('combobox', { name: t.filters.statusSelect }),
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
 
-    /* 글로 적는 칸이 아니라 선택지다. */
     expect(screen.queryByRole('textbox', { name: t.fields.status })).not.toBeInTheDocument();
     const status = screen.getByRole('combobox', { name: t.filters.statusSelect });
     await waitFor(() => expect(status).toHaveTextContent('수신'));
@@ -333,7 +315,6 @@ describe('ErpSalesOrderScreen', () => {
       screen.queryByRole('button', { name: messages.common.filterMore.remove(label) });
 
     await screen.findByRole('button', { name: 'SYN-SO-801' });
-    /* 코드가 아니라 선택지 이름으로. 보이는 칸(고객사)은 칩으로 겹쳐 적지 않는다. */
     expect(await screen.findByText(t.filters.chip(t.fields.status, '수신'))).toBeVisible();
     expect(removeOf(t.fields.unassignedOnly)).toBeVisible();
     expect(removeOf(t.fields.customer)).toBeNull();
@@ -348,7 +329,6 @@ describe('ErpSalesOrderScreen', () => {
     expect(removeOf(t.fields.unassignedOnly)).toBeNull();
     expect(removeOf(t.fields.status)).toBeVisible();
 
-    /* 펼치면 칸에 값이 보이므로 칩을 거둔다. */
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
     expect(screen.getByRole('checkbox', { name: t.fields.unassignedOnly })).not.toBeChecked();
     expect(removeOf(t.fields.status)).toBeNull();
@@ -395,7 +375,6 @@ describe('ErpSalesOrderScreen', () => {
     await user.type(q, 'SYN');
     await user.click(screen.getByRole('button', { name: messages.common.reset }));
 
-    /* 주소는 이미 처음 값이라 바뀌지 않는다 — 그래도 치던 값은 비워지고 초기화는 다시 숨는다. */
     expect(q).toHaveValue('');
     expect(screen.queryByRole('button', { name: messages.common.reset })).toBeNull();
   });
@@ -423,7 +402,6 @@ describe('ErpSalesOrderScreen', () => {
 
     const linesPane = await screen.findByRole('region', { name: t.panes.lines });
     expect(await within(linesPane).findByText(/2026-10-10 10:00/)).toBeInTheDocument();
-    /* 창고 없음 「-」 · 취소 표지 + 공장 시각(UTC+7). */
     expect(storageAndCancelCells(linesPane)).toEqual([
       t.values.missing,
       `${t.values.cancelled} 2026-10-10 10:00`,

@@ -8,9 +8,7 @@ type Client = ReturnType<typeof useApiClient>['client'];
 
 export type Balance = components['schemas']['InventoryBalance'];
 
-/** 서버 목록 한 쪽의 최대 줄 수. 넘으면 쪽을 넘겨 다 받는다. */
 const PAGE_SIZE = 200;
-/** 쪽 넘김 상한 — 창고 하나에 품목이 2,000 개를 넘는 일은 없다. 끝없이 돌지 않게 막는다. */
 const MAX_PAGES = 10;
 
 export const stockInquiryKeys = {
@@ -39,10 +37,6 @@ const fetchAll = async (
   return rows;
 };
 
-/**
- * 이 창고의 품목별 재고(`groupBy=ITEM`) — 현재고가 있는 품목만 온다(서버 기본 includeZero=false). 화면을 열 때마다 다시 묻는다.
- * 기기 토큰(MOBILE 단말)에 열린 조회다(서버 terminal-inventory-scope).
- */
 export const useItemBalances = (warehouseId: number | null): UseQueryResult<Balance[]> => {
   const { client } = useApiClient();
 
@@ -60,7 +54,6 @@ export const useItemBalances = (warehouseId: number | null): UseQueryResult<Bala
   });
 };
 
-/** 한 품목의 LOT · 위치별 재고(`groupBy=LOCATION`) — 같은 LOT 이 두 위치에 있으면 두 줄이다. */
 export const useLotBalances = (
   warehouseId: number | null,
   itemId: number | null,

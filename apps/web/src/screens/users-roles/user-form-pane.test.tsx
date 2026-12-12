@@ -7,7 +7,6 @@ import type { UserFormValues } from './types';
 
 const values: UserFormValues = {
   loginId: 'SYN-LOGIN-01',
-  // 합성 값이다 — 실제 계정에 쓰이는 값이 아니다. 규칙(숫자+알파벳, 8자 이상)을 통과하도록 지었다.
   password: 'SynPw1234',
   userName: '합성 사용자 A',
   departmentId: '3001',
@@ -67,13 +66,6 @@ const renderPane = (overrides: Partial<UserFormPaneProps> = {}) => {
 
 const pane = (): HTMLElement => screen.getByRole('region', { name: '사용자 상세 정보' });
 
-/**
- * 그 칸에 **실제로 매인** 문구. `aria-describedby`가 가리키는 요소들을 따라간다.
- * 선례: `password-change/screen.test.tsx`의 `errorTextFor`.
- *
- * ⭐ 화면 어딘가에 문구가 있다는 것과 **그 칸에 붙어 있다**는 것은 다르다 — 붙은 자리를 재야
- * 디자인 시스템이 안내와 오류를 같은 자리에서 갈아끼우는지(오류가 서면 안내가 걷히는지)를 잡는다.
- */
 const describedTextOf = (box: HTMLElement): string =>
   (box.getAttribute('aria-describedby') ?? '')
     .split(' ')
@@ -82,10 +74,6 @@ const describedTextOf = (box: HTMLElement): string =>
     .join(' ');
 
 describe('UserFormPane 초기 비밀번호', () => {
-  /*
-   * ⚠ `type="password"`인 칸은 `role="textbox"`로 잡히지 않는다 — `getByLabelText`로 찾는다.
-   * 이 파일의 기존 `queryByRole('textbox', …)` 부재 단언들은 그래서 이 칸과 무관하며 그대로 둔다.
-   */
   const passwordBox = (): HTMLElement => within(pane()).getByLabelText('초기 비밀번호');
 
   it('등록에서만 칸이 선다', () => {
@@ -101,11 +89,6 @@ describe('UserFormPane 초기 비밀번호', () => {
   });
 
   it('type이 password이고 새 비밀번호로 자동완성한다', () => {
-    /*
-     * ⭐ `autoComplete`이 `new-password`가 아니면(예: `current-password`이거나 없으면) 브라우저가
-     * **관리자 자신의** 저장된 비밀번호를 이 칸에 채우려 하고, 그 값이 그대로 등록 요청에 실릴 수
-     * 있다 — 남의 계정에 관리자 자신의 비밀번호가 초기값으로 걸리는 사고다.
-     */
     renderPane({ mode: 'create', values: { ...values, loginId: '' } });
 
     const input = passwordBox();
@@ -120,7 +103,6 @@ describe('UserFormPane 초기 비밀번호', () => {
     expect(passwordBox()).toHaveAttribute('aria-required', 'true');
   });
 
-  /** 사용자 지시(2026-09-18) — 규칙 도움말을 두지 않는다. 규칙은 어겼을 때 오류 문구가 알린다. */
   it('규칙 도움말이 없다', () => {
     renderPane({ mode: 'create', values: { ...values, loginId: '' } });
 
@@ -153,7 +135,6 @@ describe('UserFormPane 초기 비밀번호', () => {
 });
 
 describe('UserFormPane 로그인 ID', () => {
-  /** 계약의 수정 본문에 그 키가 아예 없다 — 잠긴 입력칸은 「언젠가 열린다」는 뜻이 된다. */
   it('수정에서는 입력칸이 아니라 값 표기다', () => {
     renderPane({ mode: 'edit' });
 
@@ -163,7 +144,6 @@ describe('UserFormPane 로그인 ID', () => {
     expect(within(pane()).getByText('SYN-LOGIN-01')).toBeInTheDocument();
   });
 
-  /* 바꿀 수 없다는 안내 문구는 두지 않는다(사용자 지시 2026-11-20 · #333). */
   it('수정에서도 잠금 안내 문구가 없다', () => {
     renderPane({ mode: 'edit' });
 
@@ -222,7 +202,6 @@ describe('UserFormPane 입력', () => {
     expect(onChange).toHaveBeenCalledWith({ email: 'a' });
   });
 
-  /* 001 W-CO-02 — 이메일 옆, 필수 아님. 오류는 그 칸에 잇는다. */
   it('휴대폰 번호는 이메일 다음 칸이고 필수가 아니며, 고치면 상위에 알린다', async () => {
     const { onChange, user } = renderPane();
 
@@ -282,8 +261,6 @@ describe('UserFormPane 입력', () => {
 });
 
 describe('UserFormPane 액션', () => {
-  /** 사유가 없으면 사용자는 버튼이 왜 안 눌리는지 알 방법이 없다(배치 규범 4). */
-  /** 사용자 지시(2026-09-18)로 이 화면의 저장 사유 문구는 내지 않는다 — 비활성만으로 알린다. */
   it('고친 것이 없으면 저장이 비활성이고 사유 문구는 내지 않는다', () => {
     renderPane({ isDirty: false });
 
@@ -293,7 +270,6 @@ describe('UserFormPane 액션', () => {
     expect(within(pane()).queryByText(/저장은 변경된 내용이 있을 때/)).not.toBeInTheDocument();
   });
 
-  /** 사용자 지시(2026-09-18) — 비활성 조건은 그대로, 사유 문구는 내지 않는다. */
   it('등록에서 입력이 없으면 사용자 추가가 비활성이고 사유 문구는 내지 않는다', () => {
     renderPane({ mode: 'create', isDirty: false, values: { ...values, loginId: '' } });
 
@@ -301,7 +277,6 @@ describe('UserFormPane 액션', () => {
     expect(within(pane()).queryByText(/입력한 내용이 있을 때/)).not.toBeInTheDocument();
   });
 
-  /** 등록에서 「취소」는 폼을 닫는 것이라 고친 것이 없어도 눌러야 한다. */
   it('등록의 취소는 고친 것이 없어도 누를 수 있다', () => {
     renderPane({ mode: 'create', isDirty: false, values: { ...values, loginId: '' } });
 
@@ -327,7 +302,6 @@ describe('UserFormPane 액션', () => {
     expect(within(pane()).queryByRole('button', { name: '저장' })).not.toBeInTheDocument();
   });
 
-  /** 아직 없는 자원이라 「언젠가 풀린다」가 아니라 애초에 해당하지 않는 액션이다. */
   it('등록에는 사용 중지가 아예 없다', () => {
     renderPane({ mode: 'create', values: { ...values, loginId: '' } });
 
@@ -342,7 +316,6 @@ describe('UserFormPane 액션', () => {
     expect(onDeactivate).toHaveBeenCalledTimes(1);
   });
 
-  /** 사용자 결정(2026-12-07 · omf-all-around#457) — 미사용이면 「사용 중지」 자리에 「사용 재개」. */
   it('이미 미사용이면 사용 중지 대신 사용 재개가 서고 누르면 상위에 알린다', async () => {
     const { onActivate, onDeactivate, user } = renderPane({ isActive: false });
 
@@ -359,7 +332,6 @@ describe('UserFormPane 액션', () => {
     expect(within(pane()).queryByRole('button', { name: '사용 재개' })).not.toBeInTheDocument();
   });
 
-  /** omf-all-around#456 — 사용 중지 뒤 상세에서도 미사용임을 알 수 있어야 한다. */
   it('미사용이면 표제 옆에 「미사용」 라벨이 붙는다', () => {
     renderPane({ isActive: false });
 
@@ -373,7 +345,6 @@ describe('UserFormPane 액션', () => {
     expect(within(pane()).queryByText('미사용')).not.toBeInTheDocument();
   });
 
-  /** 설계 §5-1 — 기본 정보 폼 · 「항상」. 아직 없는 사용자에게는 초기화할 비밀번호가 없다. */
   it('등록에는 비밀번호 초기화가 없다', () => {
     renderPane({ mode: 'create', values: { ...values, loginId: '' } });
 
@@ -390,7 +361,6 @@ describe('UserFormPane 액션', () => {
     expect(onResetPassword).toHaveBeenCalledTimes(1);
   });
 
-  /** 폼 값을 저장하지 않고 바로 나가는 계정 작업이라 「취소·저장」과 한 무리로 읽히면 안 된다. */
   it('비밀번호 초기화·사용 중지는 취소·저장과 다른 묶음이다', () => {
     renderPane({ mode: 'edit' });
 

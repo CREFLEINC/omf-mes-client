@@ -22,13 +22,6 @@ import {
   uomFixtures,
 } from './fixtures';
 
-/**
- * BOM 탭(`bom-screen.tsx`) — 「ERP 연동 현황·이력 > BOM」 짜임(사용자 지시 2026-10-28). 지어낸 합성값만 쓴다.
- *
- * 모품목 1001 의 BOM 은 둘(2001 · 2002, 기본은 2002). 2001 의 구성품은 1002 · 9001(품목 없음) · 1003 이고, 그 품목들은
- * 하위 BOM 이 없다 — 하이라키가 한 단계로 선다.
- */
-
 const ROUTE = '/master-data/item-boms';
 const ITEMS_PATH = '/mdm/items';
 const BOMS_PATH = '/planning/boms';
@@ -199,7 +192,6 @@ describe('ItemBomScreen — 모품목 목록', () => {
     const { requests, user } = renderScreen();
 
     const hasBom = await screen.findByRole('checkbox', { name: 'BOM 있는 품목만' });
-    // 초기화는 바뀐 것이 있을 때만 보인다.
     expect(screen.queryByRole('button', { name: '초기화' })).toBeNull();
     await user.click(hasBom);
 
@@ -222,7 +214,6 @@ describe('ItemBomScreen — 모품목 목록', () => {
     await user.click(await screen.findByRole('button', { name: 'SYN-ITEM-01 선택' }));
 
     expect(probeSearch).toBe('?item=1001');
-    /* 기본 BOM 은 2002 — 사실 칸에 그 코드가 선다. */
     expect(await screen.findByText('SYN-BOM-02')).toBeInTheDocument();
   });
 
@@ -246,10 +237,6 @@ describe('ItemBomScreen — 하이라키', () => {
     await waitFor(() => {
       expect(within(table).getByText('SYN-ITEM-02')).toBeInTheDocument();
     });
-    /*
-     * 편집이 첫 칸(사용자 지시 2026-11-30), 그 뒤 품목코드 · 품목명 두 칸 — 하이라키 칸에 코드, 옆 칸에 이름
-     * (사용자 지시 2026-11-24 · ERP BOM 과 같은 모양).
-     */
     expect(
       within(table)
         .getAllByRole('columnheader')
@@ -258,11 +245,8 @@ describe('ItemBomScreen — 하이라키', () => {
     ).toEqual(['편집', '품목코드', '품목명']);
     const itemRow = within(table).getByText('SYN-ITEM-02').closest('tr');
     expect(itemRow?.querySelectorAll('td')[2]?.textContent).toBe('합성 품목 B');
-    /* 손실률은 「BOM 조회 (ERP)」와 같이 퍼센트로. */
     expect(within(table).getByText('5%')).toBeInTheDocument();
-    /* 확장 표시는 켜진 것만 칩으로. */
     expect(within(table).getAllByText('LOT 추적').length).toBeGreaterThan(0);
-    /* 뿌리 줄에는 편집 단추가 없고, 구성품 줄마다 하나씩이다. */
     expect(within(table).getAllByRole('button', { name: /투입 설정$/ })).toHaveLength(3);
   });
 
@@ -325,7 +309,6 @@ describe('ItemBomScreen — 쓰기', () => {
   });
 });
 
-/* 사실 칸 — 품목 칸과 그 BOM 칸이 한 줄이다. */
 describe('ItemBomScreen — 모품목 상세', () => {
   it('고른 BOM 의 코드 · Rev · 상태 이름을 낸다', async () => {
     renderScreen('?item=1001&rev=2001');

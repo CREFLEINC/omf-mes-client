@@ -24,7 +24,6 @@ interface RecordedRequest {
   body: string;
 }
 
-/** 요청을 기록하면서 스텁 규칙으로 응답한다. 규칙에 없는 요청은 하네스가 던져 스텁 누락을 드러낸다. */
 const createRecordingFetch = (
   routes: StubRoute[],
 ): { fetch: StubFetch; requests: RecordedRequest[] } => {
@@ -69,14 +68,12 @@ const failingListRoute = (status: number, body: unknown = { message: '' }): Stub
   respond: () => jsonResponse(body, { status }),
 });
 
-/** 주소가 실제로 어떻게 바뀌는지 본다 — 기본 기간이 주소에 채워지는지 판정할 유일한 근거다. */
 const LocationProbe = () => {
   const location = useLocation();
 
   return <output data-testid="location">{`${location.pathname}${location.search}`}</output>;
 };
 
-/** 상세를 열면 그 건을 부른다 — 시험이 따로 주지 않았으면 같은 번호의 픽스처로 답한다(재처리 단추가 상세에 있다 · #358). */
 const fallbackDetailRoute: StubRoute = {
   match: (request) =>
     request.method === 'GET' &&
@@ -89,7 +86,6 @@ const fallbackDetailRoute: StubRoute = {
   },
 };
 
-/** 건별 재처리 단추 — 목록 줄의 [재처리](#358). */
 const rowRetryButton = async (_user: ReturnType<typeof userEvent.setup>): Promise<HTMLElement> =>
   screen.findByRole('button', { name: 'IF-SAMPLE-A SAMPLE-KEY-0001 재처리' });
 
@@ -110,34 +106,28 @@ const renderScreen = (
   return { requests, user: userEvent.setup() };
 };
 
-/** 위 줄 송수신 구분 라벨의 건수 조회(`size=1`) — 목록 · 선택지 조회와 따로 센다(#358). */
 const isDirectionCount = (request: RecordedRequest): boolean =>
   request.url.searchParams.get('size') === '1';
 
 const requestsTo = (requests: RecordedRequest[], pathname: string): RecordedRequest[] =>
   requests.filter((request) => request.url.pathname === pathname && !isDirectionCount(request));
 
-/** 목록과 선택지가 같은 경로를 쓴다. 조건이 실렸는지로 가른다. */
 const NARROWING_KEYS = ['statusCode', 'interfaceCode', 'directionCode', 'retryCountMin', 'page'];
 
 const isNarrowed = (request: RecordedRequest): boolean =>
   NARROWING_KEYS.some((key) => request.url.searchParams.has(key));
 
-/** 조건이 걸린 요청 = 목록 조회. 조건 없는 요청 = 선택지 조회(또는 조건 없는 목록 조회). */
 const narrowedRequests = (requests: RecordedRequest[]): RecordedRequest[] =>
   requestsTo(requests, LIST_PATH).filter(isNarrowed);
 
 const plainRequests = (requests: RecordedRequest[]): RecordedRequest[] =>
   requestsTo(requests, LIST_PATH).filter((request) => !isNarrowed(request));
 
-/** 연계 메시지 목록 구획. 표·행·글자는 이 안에서 찾는다. */
 const messageList = () => within(screen.getByRole('region', { name: '연동 이력 목록' }));
-/** 오른쪽 상세 구획 — 늘 선다. 고르기 전에는 고르라는 안내만 있다. */
 const detailPane = () => within(screen.getByRole('region', { name: '연동 이력 상세' }));
 
 const currentLocation = (): string => screen.getByTestId('location').textContent ?? '';
 
-/** 오늘 날짜(로컬). 기본 기간이 「오늘까지」인지 보기 위해 테스트도 같은 기준으로 만든다. */
 const todayText = (): string => {
   const today = new Date();
   const pad = (value: number): string => String(value).padStart(2, '0');
@@ -179,7 +169,6 @@ describe('IntegrationSyncScreen — 기간 필수 조회', () => {
     expect(first?.url.searchParams.get('createdFrom')).toMatch(
       /^2026-08-01T00:00:00[+-]\d{2}:\d{2}$/,
     );
-    // 종료가 그날 00:00:00이면 마지막 날에 생긴 건이 통째로 빠진다.
     expect(first?.url.searchParams.get('createdTo')).toMatch(
       /^2026-08-06T23:59:59[+-]\d{2}:\d{2}$/,
     );
@@ -267,10 +256,8 @@ describe('IntegrationSyncScreen — 목록 표시', () => {
     const table = messageList().getByRole('table');
     const headers = within(table)
       .getAllByRole('columnheader')
-      /* 열 순서 끌기 손잡이(아이콘 글자 `drag_indicator`)는 빼고 이름만 본다(#358). */
       .map((cell) => cell.textContent?.replace('drag_indicator', ''));
 
-    // 첫 칸은 디자인 시스템이 렌더하는 선택 열이라 머리글 글자가 없다.
     expect(headers).toEqual([
       '',
       '송수신 구분',
@@ -288,7 +275,6 @@ describe('IntegrationSyncScreen — 목록 표시', () => {
     renderScreen([listRoute([messageRow({ lastErrorMessage: null, lockedBy: null })])]);
     await screen.findByText('SAMPLE-KEY-0001');
 
-    // 빈 값이 섞여도 보이는 칸은 비지 않는다(빈 값이 많은 오류 내용은 상세로 옮겼다 · #358).
     const row = messageList().getAllByRole('row')[1] as HTMLElement;
     for (const cell of within(row).getAllByRole('cell').slice(1)) {
       expect(cell.textContent?.trim()).not.toBe('');
@@ -298,7 +284,6 @@ describe('IntegrationSyncScreen — 목록 표시', () => {
   it('생성 시각을 공장 시각(UTC+7)으로 옮겨 낸다', async () => {
     renderScreen([listRoute([messageRow()])]);
 
-    // 픽스처 2026-08-04T09:12:00+09:00 은 공장 시각 07:12 다(omf-all-around#20).
     expect(await screen.findByText('2026-08-04 07:12')).toBeInTheDocument();
   });
 
@@ -306,7 +291,6 @@ describe('IntegrationSyncScreen — 목록 표시', () => {
     renderScreen([listRoute()]);
 
     expect(await screen.findByText('ERROR')).toBeInTheDocument();
-    // 확인된 코드에만 화면 문구를 붙인다. 픽스처의 FAILED 두 건이 그 문구로 나온다.
     expect(messageList().getAllByText('실패')).toHaveLength(2);
   });
 
@@ -344,7 +328,6 @@ describe('IntegrationSyncScreen — 빈 상태와 실패', () => {
     expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
     expect(messageList().queryByRole('table')).not.toBeInTheDocument();
     expect(screen.queryByText('조건에 맞는 연동 이력이 없습니다')).not.toBeInTheDocument();
-    // 서버가 빈 message를 줘도 배너에 제목만 남으면 안 된다 — 무엇을 하라는 안내가 사라진다.
     expect(
       screen.getByText('잠시 뒤 재시도하세요. 지속적인 요청 불가 시 담당자에게 문의하세요.'),
     ).toBeInTheDocument();
@@ -378,7 +361,6 @@ describe('IntegrationSyncScreen — 조건으로 좁히기', () => {
 
     await user.click(screen.getByRole('combobox', { name: '상태 선택' }));
     await user.click(screen.getByRole('option', { name: 'ERROR' }));
-    /* 재시도 횟수는 「조건 더보기」 안에 접혀 있다(C-6). */
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
     await user.type(screen.getByLabelText('최소 재시도 횟수'), '2');
     await user.click(screen.getByRole('button', { name: '조회' }));
@@ -413,7 +395,6 @@ describe('IntegrationSyncScreen — 조건으로 좁히기', () => {
     const { requests } = renderScreen([listRoute()], `${PERIOD}&status=FAILED`);
     await screen.findByText('SAMPLE-KEY-0001');
 
-    // 조건이 실린 목록 조회와, 조건이 하나도 실리지 않은 선택지 조회가 따로 나간다.
     expect(narrowedRequests(requests)).toHaveLength(1);
     expect(plainRequests(requests)).toHaveLength(1);
     for (const key of NARROWING_KEYS) {
@@ -427,7 +408,6 @@ describe('IntegrationSyncScreen — 조건으로 좁히기', () => {
 
     await user.click(screen.getByRole('combobox', { name: '상태 선택' }));
 
-    // 아는 상태는 업무 이름(실패), 모르는 코드는 코드 그대로(ERROR).
     expect(screen.getByRole('option', { name: 'ERROR' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: '실패' })).toBeInTheDocument();
   });
@@ -444,7 +424,6 @@ describe('IntegrationSyncScreen — 조건으로 좁히기', () => {
   it('접힌 조건 칩의 ×는 그 조건만 풀고 다시 조회한다', async () => {
     const { requests, user } = renderScreen([listRoute()], `${PERIOD}&status=FAILED&retryMin=2`);
     await screen.findByText('SAMPLE-KEY-0001');
-    /* 보이는 칸(상태)의 조건은 칩이 없다 — 접힌 재시도 횟수만 칩이다(C-6). */
     expect(screen.queryByRole('button', { name: '상태 조건 제거' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '재시도 횟수 조건 제거' }));
@@ -611,10 +590,6 @@ describe('IntegrationSyncScreen — 상세', () => {
   const PERIOD = '?from=2026-08-01&to=2026-08-06';
   const DETAIL_PATH = `${LIST_PATH}/9001`;
 
-  /**
-   * 상세 응답은 **전문을 언제나 싣는다.** 여기 값이 화면 어디에도 나오지 않아야 한다.
-   * 합성값임이 한눈에 보이는 이름만 쓴다(공개 저장소 경계).
-   */
   const PAYLOAD_MARKER = 'SAMPLE-PAYLOAD-MARKER';
 
   const detailRoute = (overrides: Record<string, unknown> = {}, status = 200): StubRoute => ({
@@ -681,7 +656,6 @@ describe('IntegrationSyncScreen — 상세', () => {
     expect(requestsTo(requests, DETAIL_PATH)).toHaveLength(1);
   });
 
-  /* ERP 송신 탭의 메시지 키는 `?sel=` 만 싣고 온다 — 기본 기간을 채워도 고른 메시지가 남아야 한다. */
   it('기간 없이 상세만 실려 오면 기본 기간을 채우면서 상세는 그대로 연다', async () => {
     const { requests } = renderScreen([listRoute(), detailRoute()], '?sel=9001');
 
@@ -783,7 +757,6 @@ describe('IntegrationSyncScreen — 단건 재처리', () => {
 
     const request = requestsTo(requests, RETRY_PATH)[0];
     expect(request?.headers.get('Idempotency-Key')).toMatch(UUID_PATTERN);
-    // 이 리소스에는 낙관적 잠금이 없다. If-Match를 꺼내려 하면 요청 자체가 나가지 않는다.
     expect(request?.headers.has('If-Match')).toBe(false);
     expect(request?.body).toBe('');
   });
@@ -843,7 +816,6 @@ describe('IntegrationSyncScreen — 단건 재처리', () => {
         '이 건을 처리하는 작업이 2026-08-04 09:20부터 진행 중입니다. 잠시 뒤 다시 시도하세요.',
       ),
     ).toBeInTheDocument();
-    // 실패했으면 창을 닫지 않는다 — 사유를 보고 다음 행동을 정해야 한다.
     expect(
       within(screen.getByRole('dialog')).getByText('이 연동 건을 재처리할까요?'),
     ).toBeInTheDocument();
@@ -960,10 +932,6 @@ describe('IntegrationSyncScreen — 선택 일괄 재처리', () => {
     errors: [{ scope: 'field', field: '문자열', code: 'STANDARD', message }],
   });
 
-  /**
-   * 디자인 시스템은 행 체크박스의 접근 이름을 모든 행에 같게 붙인다 —
-   * 이름으로 특정할 수 없어 **순서**로 찾는다.
-   */
   const selectRow = async (user: ReturnType<typeof userEvent.setup>, index: number) => {
     const boxes = await screen.findAllByRole('checkbox', { name: '행 선택' });
     await user.click(boxes[index] as HTMLElement);
@@ -1046,10 +1014,8 @@ describe('IntegrationSyncScreen — 선택 일괄 재처리', () => {
     expect(
       within(dialog).getByText('1건의 재처리를 요청했습니다. 1건은 요청하지 못했습니다.'),
     ).toBeInTheDocument();
-    // 건은 「항목 번호」로 부른다 — 모르는 연계 코드는 코드 그대로.
     expect(within(dialog).getByText('IF-SAMPLE-B SAMPLE-KEY-0002')).toBeInTheDocument();
     expect(within(dialog).getByText('상태가 맞지 않습니다')).toBeInTheDocument();
-    // 부분 실패라도 목록은 달라졌다 — 다시 조회한다.
     await waitFor(() => {
       expect(requestsTo(requests, LIST_PATH).length).toBeGreaterThan(before);
     });
@@ -1072,7 +1038,6 @@ describe('IntegrationSyncScreen — 선택 일괄 재처리', () => {
   });
 
   it('보낸 건수 밖의 위치 번호가 와도 그 항목이 사라지지 않는다', async () => {
-    // 목 서버가 실제로 이렇게 내려준다 — 한 건만 보내도 index: 1이 온다.
     const { user } = renderScreen(
       [listRoute(), batchRoute(() => jsonResponse({ succeeded: 1, failed: [failureItem(1)] }))],
       PERIOD,
@@ -1182,19 +1147,16 @@ describe('IntegrationSyncScreen — 선택의 수명', () => {
     await user.click(boxes[index] as HTMLElement);
   };
 
-  /** 조회할 때마다 다른 결과를 주는 목록. 재조회로 행이 달라지는 상황을 만든다. */
   const shrinkingListRoute = (): StubRoute => {
     let calls = 0;
 
     return {
       match: (request) => isGet(request, LIST_PATH),
       respond: (request) => {
-        // 위 줄 송수신 구분 라벨의 건수 조회는 세지 않는다(#358).
         if (new URL(request.url).searchParams.get('size') === '1') {
           return jsonResponse(listBody(messageRowFixtures));
         }
         calls += 1;
-        // 두 번째 조회부터 첫 행이 사라진다 — 워커가 그 사이에 처리했다는 뜻이다.
         const items = calls === 1 ? messageRowFixtures : messageRowFixtures.slice(1);
 
         return jsonResponse(listBody(items));
@@ -1203,11 +1165,6 @@ describe('IntegrationSyncScreen — 선택의 수명', () => {
   };
 
   it('줄을 눌러 상세를 열면 그 줄도 체크되고, 다시 누르면 상세를 닫고 그 줄의 체크만 푼다(#358)', async () => {
-    /*
-     * 고른 행(9001)과 상세를 여는 행(9002)을 일부러 다르게 둔다 — 선택과 상세가
-     * 서로 다른 축임을 드러낸다. 스텁 경로는 **여는 행에 맞춘다.**
-     * 어긋나면 상세가 조회 실패 경로로 열려, 단언은 통과해도 정상 경로를 태우지 못한다.
-     */
     const { user } = renderScreen(
       [
         listRoute(),
@@ -1223,14 +1180,12 @@ describe('IntegrationSyncScreen — 선택의 수명', () => {
 
     await user.click(screen.getByRole('button', { name: 'IF-SAMPLE-B SAMPLE-KEY-0002 상세 열기' }));
 
-    // 정상 경로로 열렸는지 확인한다 — 실패 배너가 아니라 상세 항목이 보여야 한다.
     expect(
       await detailPane().findByRole('heading', { name: 'SAMPLE-KEY-0002' }),
     ).toBeInTheDocument();
     expect(detailPane().queryByText('목록을 불러오지 못했습니다')).not.toBeInTheDocument();
     expect(screen.getByText('선택 2건')).toBeInTheDocument();
 
-    // 열린 줄을 다시 누르면 상세를 닫고 그 줄의 체크도 푼다 — 먼저 고른 줄은 그대로(사용자 지시 2026-11-24).
     await user.click(screen.getByRole('button', { name: 'IF-SAMPLE-B SAMPLE-KEY-0002 상세 열기' }));
     expect(await screen.findByText('선택 1건')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'SAMPLE-KEY-0002' })).not.toBeInTheDocument();
@@ -1274,11 +1229,9 @@ describe('IntegrationSyncScreen — 선택의 수명', () => {
     await user.click(await screen.findByRole('checkbox', { name: '전체 선택' }));
     expect(screen.getByText('선택 3건')).toBeInTheDocument();
 
-    // 재처리에 성공하면 목록을 다시 조회한다. 그 결과에서 9001이 사라진다.
     await user.click(await rowRetryButton(user));
     await user.click(await screen.findByRole('button', { name: '재처리' }));
 
-    // 남은 두 건만 선택으로 남는다 — 보이지 않는 건이 일괄 요청에 실리면 안 된다.
     expect(await screen.findByText('선택 2건')).toBeInTheDocument();
   });
 });
@@ -1287,11 +1240,6 @@ describe('IntegrationSyncScreen — 선택칸 폭', () => {
   const PERIOD = '?from=2026-08-01&to=2026-08-06';
 
   it('코드값을 고르는 두 칸이 넓은 선택칸으로 표시된다', async () => {
-    /*
-     * 디자인 시스템 선택 목록은 트리거 상자에 못 박혀 있어(left:0; right:0) 값이 길면 잘린다.
-     * 바깥 칸에 최소 폭을 주는 것이 지금의 우회이고, 그 표시가 떨어지면 다시 잘린다.
-     * jsdom 은 폭을 재지 못하므로 **표시가 붙어 있는지**를 고정한다.
-     */
     renderScreen([listRoute()], PERIOD);
     await screen.findByText('SAMPLE-KEY-0001');
 
@@ -1338,10 +1286,6 @@ describe('IntegrationSyncScreen — 선택의 수명 · 일괄 창', () => {
   });
 
   it('전건 성공 뒤에도 목록에 남아 있는 행은 선택에 남는다', async () => {
-    /*
-     * 서버가 요청만 접수하고 상태를 바로 바꾸지 않을 수 있다. 그때 그 행은 목록에 그대로 남는다 —
-     * 보이는 행이 달라지지 않았으므로 선택도 그대로여야 한다.
-     */
     const { user } = renderScreen(
       [listRoute(), batchRoute(() => jsonResponse({ succeeded: 3, failed: [] }))],
       PERIOD,
@@ -1392,7 +1336,6 @@ describe('IntegrationSyncScreen — 선택의 수명 · 일괄 창', () => {
           match: (request) => isGet(request, LIST_PATH),
           respond: () => {
             calls += 1;
-            // 재처리 뒤 재조회에서 첫 행만 처리돼 사라진다.
             return jsonResponse(
               listBody(calls === 1 ? messageRowFixtures : messageRowFixtures.slice(1)),
             );
@@ -1425,16 +1368,10 @@ describe('IntegrationSyncScreen — 선택의 수명 · 일괄 창', () => {
       within(screen.getByRole('dialog')).getByRole('button', { name: '일괄 재처리' }),
     );
 
-    // 부분 실패라 창이 남는다.
     const dialog = await screen.findByRole('dialog');
-    /*
-     * 머리글의 X와 하단 액션의 「닫기」는 접근 이름이 같다(디자인 시스템이 X에 aria-label을 붙인다).
-     * 하단 액션이 나중에 나오므로 마지막 것을 고른다.
-     */
     const closeButtons = within(dialog).getAllByRole('button', { name: '닫기' });
     await user.click(closeButtons.at(-1) as HTMLElement);
 
-    // 실패해 남은 두 건은 고른 채로 둔다 — 곧바로 다시 시도할 수 있어야 한다.
     expect(await screen.findByText('선택 2건')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '일괄 재처리' })).toBeEnabled();
   });
@@ -1443,7 +1380,6 @@ describe('IntegrationSyncScreen — 선택의 수명 · 일괄 창', () => {
 describe('IntegrationSyncScreen — 조회를 기다리는 동안의 선택', () => {
   const PERIOD = '?from=2026-08-01&to=2026-08-06';
 
-  /** 화면 밖에서 주소만 바꾼다 — 뒤로·앞으로 이동과 같은 경로다(applyQuery 를 거치지 않는다). */
   const NavProbe = ({ to }: { to: string }) => {
     const navigate = useNavigate();
 
@@ -1460,10 +1396,6 @@ describe('IntegrationSyncScreen — 조회를 기다리는 동안의 선택', ()
   };
 
   it('조회 키가 바뀌어 결과를 기다리는 동안에도 선택이 살아 있다', async () => {
-    /*
-     * 뒤로·앞으로 이동은 applyQuery 를 거치지 않아 선택이 남은 채 조회 키만 바뀐다.
-     * 그 순간 목록은 비어 있는데, 「고른 행이 전부 사라졌다」로 읽으면 선택이 통째로 날아간다.
-     */
     let release = () => {};
     const gate = new Promise<void>((resolve) => {
       release = resolve;
@@ -1472,10 +1404,8 @@ describe('IntegrationSyncScreen — 조회를 기다리는 동안의 선택', ()
 
     const stub = createStubFetch([listRoute()]);
     const fetch: StubFetch = async (request) => {
-      // 위 줄 송수신 구분 라벨의 건수 조회는 세지도 붙잡지도 않는다(#358).
       if (new URL(request.url).searchParams.get('size') === '1') return stub(request);
       calls += 1;
-      // 두 번째 조회부터 붙잡아 둔다 — 결과를 기다리는 순간을 관찰할 수 있게 한다.
       if (calls > 1) await gate;
 
       return stub(request);
@@ -1495,7 +1425,6 @@ describe('IntegrationSyncScreen — 조회를 기다리는 동안의 선택', ()
 
     await user.click(screen.getByRole('button', { name: '주소 이동' }));
 
-    // 아직 결과가 오지 않았다. 여기서 비우면 사용자는 고른 것을 이유 없이 잃는다.
     expect(screen.getByText('선택 3건')).toBeInTheDocument();
 
     release();

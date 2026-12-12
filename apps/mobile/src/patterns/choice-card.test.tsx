@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { ChoiceCard } from './choice-card';
 
 describe('고르는 카드', () => {
-  /* 아이콘은 이름에 섞이지 않는다 - 「receipt_long PO-…」로 읽히면 번호로 찾지 못한다. */
   it('번호로 시작하는 이름의 단추이고 한 번 누르면 고른다', async () => {
     const user = userEvent.setup();
     const pick = vi.fn();

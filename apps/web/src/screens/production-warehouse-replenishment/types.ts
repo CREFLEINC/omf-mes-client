@@ -16,14 +16,9 @@ const t = messages.productionWarehouseReplenishment;
 
 type Line = components['schemas']['MaterialIssueRequestLine'];
 
-/**
- * 화면 표시 상태(screens/W-02-12.md 「상태 표시」) — 서버 `replenishmentStatus` 를 화면 이름으로 옮긴 것.
- * `WAITING` 은 배포 실패(대기 + 실패 글)에만 쓴다.
- */
 export type ReplenishmentStatus =
   'WAITING' | 'RELEASED' | 'IN_PROGRESS' | 'DONE' | 'CLOSED' | 'CANCELLED';
 
-/** 진행 보기 상태 조건 5종(시안 순서). */
 export const FILTER_STATUSES: readonly ReplenishmentStatus[] = [
   'RELEASED',
   'IN_PROGRESS',
@@ -36,7 +31,6 @@ export const STATUS_TONE: Record<
   ReplenishmentStatus,
   'info' | 'success' | 'warning' | 'idle' | 'error'
 > = {
-  /* 표시 색(사용자 지시 2026-12-08 · #472) — 요청 대기 · 잔량 마감 · 요청 취소 회색, 출고 대기 · 보충 진행 중 파랑, 보충 완료 초록. */
   WAITING: 'idle',
   RELEASED: 'info',
   IN_PROGRESS: 'info',
@@ -47,7 +41,6 @@ export const STATUS_TONE: Record<
 
 export const REMAINDER_CLOSED = 'REMAINDER_CLOSED';
 
-/** 화면 상태 ↔ 서버 `replenishmentStatus`(계약 §1). */
 export const SERVER_STATUS: Record<
   Exclude<ReplenishmentStatus, 'WAITING'>,
   ReplenishmentStatusCode
@@ -67,7 +60,6 @@ const FROM_SERVER: Record<ReplenishmentStatusCode, ReplenishmentStatus> = {
   CANCELLED: 'CANCELLED',
 };
 
-/** 창고 보충 요청 한 건(화면 모양). W/O 칸은 읽지 않는다. */
 export interface ReplenishmentRequestView {
   id: number;
   no: string;
@@ -81,7 +73,6 @@ export interface ReplenishmentRequestView {
   status: ReplenishmentStatus;
   releaseFailed: boolean;
   releaseErrorText: string | null;
-  /** 닫힘 사유 — 창고 보충 잔량 마감은 `REMAINDER_CLOSED`. */
   closeReasonCode: NonNullable<MaterialIssueRequest['closeReasonCode']> | null;
   closeReasonDetailCode: string | null;
   closeRemark: string | null;
@@ -89,7 +80,6 @@ export interface ReplenishmentRequestView {
   remarks: string | null;
   requestedAt: string | null;
   receipt: { issuedCount: number; receivedCount: number } | null;
-  /** 한 품목 요청의 요청 · 출고 · 마감 수량. 두 품목 이상이면 null. */
   qty: ReplenishmentQtySummary | null;
   goodsIssues: ReplenishmentGoodsIssue[];
   versionNo: number;
@@ -101,9 +91,7 @@ export interface ReplenishmentLineView {
   itemName: string;
   uomCode: string;
   requested: number;
-  /** 소포장 단위로 맞추기 전 필요 수량 — 맞추지 않은 줄은 null. */
   required: number | null;
-  /** 요청을 맞출 때 쓴 소포장 크기 — 맞추지 않은 줄은 null. */
   packageQty: number | null;
   picked: number;
   issued: number;
@@ -115,7 +103,6 @@ export interface ReplenishmentDetailView {
   lines: ReplenishmentLineView[];
 }
 
-/** 대기(배포 실패)만 `displayStatus` 로 보고, 나머지는 서버 `replenishmentStatus` 를 그대로 옮긴다. */
 const statusOf = (raw: MaterialIssueRequest): ReplenishmentStatus => {
   if (raw.displayStatus === 'WAITING') return 'WAITING';
   if (raw.replenishmentStatus !== null && raw.replenishmentStatus !== undefined) {
@@ -172,22 +159,18 @@ export const toDetailView = (raw: MaterialIssueRequestDetail): ReplenishmentDeta
   lines: raw.lines.map(toLineView),
 });
 
-/** 줄의 마감 양 — 잔량 마감한 요청은 미출고분이 닫혔다(요청 − 출고). */
 export const lineClosedQty = (request: ReplenishmentRequestView, line: ReplenishmentLineView) =>
   request.status === 'CLOSED' ? Math.max(0, line.requested - line.issued) : 0;
 
-/** 집었지만 출고하지 않은 양 — 있으면 잔량 마감을 잠근다(R-5, plan 확인할 것 5). */
 export const pickedNotIssued = (lines: readonly ReplenishmentLineView[]): number =>
   lines.reduce((sum, line) => sum + Math.max(0, line.picked - line.issued), 0);
 
-/** 진행이 있는가 — 출고나 피킹이 하나라도 있으면 취소 대신 잔량 마감이다. */
 export const hasProgress = (
   request: ReplenishmentRequestView,
   lines: readonly ReplenishmentLineView[],
 ): boolean =>
   request.status === 'IN_PROGRESS' || lines.some((line) => line.issued > 0 || line.picked > 0);
 
-/** 상세 버튼 — 진행 없음은 취소, 진행 있음은 잔량 마감, 닫힌 요청은 보기만. */
 export type DetailAction = 'cancel' | 'close' | 'none';
 
 export const detailAction = (
@@ -203,14 +186,9 @@ export const statusLabel = (request: Pick<ReplenishmentRequestView, 'status'>): 
 
 export const formatQty = (value: number): string => value.toLocaleString('ko-KR');
 
-/**
- * 창고 표시 — 「코드 이름」(출고 창고와 같은 꼴). 생산 창고는 이름이 같은 것이 있어(S220 · S420) 코드로 가른다
- * (omf-all-around#483).
- */
 export const warehouseText = (code: string | null | undefined, name: string): string =>
   code === null || code === undefined || code === '' ? name : `${code} ${name}`;
 
-/** 코드가 없는 응답(요청 · 도착 대기)은 설정의 생산 창고 목록에서 코드를 찾는다. */
 export const productionWarehouseText = (
   warehouses: readonly { warehouseId: number; warehouseCode: string }[],
   warehouseId: number | null | undefined,
@@ -221,21 +199,18 @@ export const productionWarehouseText = (
 export const qtyWithUom = (value: number, uom: string): string =>
   uom === '' ? formatQty(value) : `${formatQty(value)} ${uom}`;
 
-/** `YYYY-MM-DD` → `MM-DD(요일)`. 요일 글자는 W-CO-15 와 같은 문구를 쓴다. */
 export const formatDay = (iso: string | null | undefined): string => {
   if (iso === null || iso === undefined || iso === '') return t.common.none;
   const day = new Date(`${iso.slice(0, 10)}T12:00:00Z`).getUTCDay();
   return `${iso.slice(5, 10)}(${messages.plantWorkingDays.weekdays[day] ?? ''})`;
 };
 
-/** `MM-DD HH:mm`(공장 시각) — 응답 시각은 UTC 로 올 수 있다. */
 export const plantMinute = (value: string | null | undefined): string => {
   if (value === null || value === undefined || value === '') return t.common.none;
   const parts = toPlantDateTimeParts(value);
   return parts === null ? value : `${parts.date.slice(5)} ${parts.time}`;
 };
 
-/** 오류 응답에 이 업무 코드가 있는가. */
 export const hasErrorCode = (error: ApiError | null, code: string): boolean => {
   if (error === null) return false;
   switch (error.kind) {
@@ -250,7 +225,6 @@ export const hasErrorCode = (error: ApiError | null, code: string): boolean => {
   }
 };
 
-/** 수량 칸 글을 수로 — 비었거나 수가 아니면 null. */
 export const parseQty = (text: string): number | null => {
   const trimmed = text.replaceAll(',', '').trim();
   if (trimmed === '') return null;
@@ -258,7 +232,6 @@ export const parseQty = (text: string): number | null => {
   return Number.isFinite(value) ? value : null;
 };
 
-/** 상세 줄의 소포장 안내 — 서버가 소포장 단위로 맞춘 줄만. */
 export const packageFitDetailOf = (line: ReplenishmentLineView): string | null =>
   line.required === null || line.packageQty === null
     ? null
@@ -269,7 +242,6 @@ export const packageFitDetailOf = (line: ReplenishmentLineView): string | null =
         line.uomCode,
       );
 
-/** 요청 결과의 소포장 안내 — 맞춘 품목마다 이름과 ⓘ 문장. */
 export const packageFitNotesOf = (lines: readonly ReplenishmentLineView[]): PackageFitNote[] =>
   lines.flatMap((line) => {
     if (line.required === null || line.packageQty === null) return [];

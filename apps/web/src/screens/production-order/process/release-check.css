@@ -1,7 +1,3 @@
-/*
- * 배포 확인(B안) — 맨 위 반영 사항 한 줄, 왼쪽 목록(확인 칸), 오른쪽 상세(확인 항목 줄).
- * 테두리는 반영 사항 · 목록 카드 둘뿐이다. 상세는 줄마다 아래 선 하나로 가른다(카드 안 카드 금지).
- */
 .release-check {
   container-type: inline-size;
   container-name: release-check;
@@ -9,7 +5,6 @@
   padding-top: var(--space-2);
 }
 
-/* 반영 사항 — 제목 + 이름표 칸. 칸은 같은 폭, 사이에 세로 선. */
 .release-effects {
   display: flex;
   align-items: center;
@@ -55,10 +50,6 @@
   text-overflow: ellipsis;
 }
 
-/*
- * 목록에 작업일 · 설비 · 금형 열이 있어(사용자 지시 2026-12-03) 왼쪽을 넓힌다. 열 11개가 44rem 에 들어가지 않아 표가 카드 밖으로
- * 나왔다(2026-12-11 현장 사진) — 50rem 까지 늘리고, 상세는 20rem 을 지킨다. 그래도 좁으면 표가 카드 안에서 가로로 구른다.
- */
 .release-check-panes {
   display: grid;
   grid-template-columns: minmax(34rem, 50rem) minmax(20rem, 1fr);
@@ -73,7 +64,6 @@
   justify-content: flex-start;
   gap: var(--space-3);
 }
-/* 상세가 길어 내려 보아도 목록은 제자리에 남는다 — 어느 작업지시를 보고 있는지 놓치지 않게. */
 .release-check-panes > .erp-wo-release-targets {
   position: sticky;
   top: var(--space-2);
@@ -96,7 +86,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* 표는 글자 길이대로 늘어난다 — 감싼 칸이 표 폭에 끌려 카드를 넘지 않게 하고, 긴 설비 · 금형 이름은 줄여 보인다(잘리면 힌트). */
 .erp-wo-release-selection-table {
   min-width: 0;
 }
@@ -104,7 +93,6 @@
   max-width: 10rem;
 }
 
-/* 확인 표시 — 모양(동그라미 체크 · 세모)으로 가르고 색은 거든다. */
 .release-check-mark {
   display: inline-flex;
   flex: none;
@@ -121,7 +109,6 @@
 .release-check-mark.is-ok {
   color: var(--semantic-success);
 }
-/* 경고 노랑은 밝은 바탕에서 흐리다 — 글자색을 섞어 3:1 을 넘긴다. */
 .release-check-mark.is-warn {
   color: color-mix(in srgb, var(--semantic-warning) 62%, var(--on-surface));
 }
@@ -172,13 +159,11 @@
   outline: none;
   box-shadow: var(--focus-ring);
 }
-/* 제목 칸은 가장 긴 제목(「연결 단말기」)만큼 — 요약이 왼쪽으로 붙어 줄임표가 덜 생긴다(사용자 지시 2026-12-03). */
 .release-check-row-title {
   flex: none;
   width: 5.25rem;
   font-weight: 500;
 }
-/* 요약 — 값 칸을 간격으로 나눈다(가운뎃점 · 쉼표로 잇지 않는다). 이름표는 작고 흐리게. */
 .release-check-row-summary,
 .release-check-detail-facts {
   display: flex;
@@ -196,7 +181,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* 접힌 줄의 요약은 작은 글씨(12px) · 좁은 간격 — 한 줄에 더 많이 든다(사용자 지시 2026-12-03). */
 .release-check-row-summary {
   gap: var(--space-3);
   font-size: 0.75rem;
@@ -205,7 +189,6 @@
 .release-check-row-summary .release-check-summary-label {
   font-size: 0.6875rem;
 }
-/* 펼침 화살표는 늘 오른쪽 끝 — 요약이 없고 칩만 있어도 칩은 제목 바로 뒤에 온다. */
 .release-check-row-toggle {
   flex: none;
   margin-left: auto;
@@ -221,13 +204,11 @@
   padding: 0 0 var(--space-4);
 }
 
-/* 줄 안에 든 자재 · 단말기 — 제목과 카드 테두리는 줄이 대신한다. */
 .release-materials-plain {
   display: grid;
   gap: var(--space-3);
   min-width: 0;
 }
-/* 묶음(작업지시별 section)도 그리드 칸이라 기본 최소 폭이 표 폭이다 — 0 으로 두어야 표가 상자 안에서 가로로 굴러간다. */
 .release-materials-plain > * {
   min-width: 0;
 }
@@ -248,7 +229,6 @@
   justify-content: flex-end;
   gap: var(--space-4);
 }
-/* 연결 단말기가 없을 때 — 찾은 기준(공정 · 배정 설비)을 이름표 값 한 줄로, 단추는 오른쪽 끝. */
 .erp-wo-terminal-connections.is-plain .erp-wo-terminal-target {
   flex: 1;
   min-width: 0;
@@ -270,12 +250,10 @@
   align-items: center;
   gap: var(--space-2);
 }
-/* [단말기 다시 조회] — 표(또는 찾은 기준 줄) 아래 오른쪽 끝(사용자 지시 2026-12-03). */
 .erp-wo-terminal-foot {
   display: flex;
   justify-content: flex-end;
 }
-/* 표 이름은 줄 제목이 이미 말한다 — 보조기기에만 남긴다. */
 .erp-wo-terminal-connections.is-plain caption {
   position: absolute;
   width: 1px;
@@ -284,13 +262,11 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* 공정 설정 칸은 한 줄 — 공정 이름 뒤에 실행 권한을 잇는다. */
 .erp-wo-terminal-connections.is-plain .erp-wo-terminal-table small {
   display: inline;
   margin-left: var(--space-2);
 }
 
-/* 「연결 문서」 줄 — 문서 유형(표 이름) 아래 요청번호 · 출발 생산 창고 · 상태 · 출고 예정일. 연결 단말기 표와 같은 모양. */
 .release-check-docs {
   max-width: 100%;
   overflow-x: auto;

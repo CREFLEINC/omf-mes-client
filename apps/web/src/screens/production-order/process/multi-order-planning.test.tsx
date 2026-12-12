@@ -119,7 +119,6 @@ const mount = (initialPlans: Record<string, unknown>[] = []) => {
     const page = (items: unknown[]) =>
       jsonResponse({ items, page: { page: 1, size: 100, total: items.length } });
     if (url.pathname.endsWith('/components')) return jsonResponse({ items: [] });
-    /* 공장 1 의 교대 — 계획은 라인을 고르면 교대도 고른다(사용자 결정 2026-12-02). */
     if (url.pathname === '/mdm/shifts')
       return page([
         {
@@ -247,7 +246,6 @@ const distribute = async (targets: Record<string, string> = {}) => {
       (row) =>
         targets[row.querySelector('.erp-wo-distribution-owner-number')?.textContent ?? ''] !== '0',
     );
-  /* 한 라인의 하루에는 계획 하나 — A 는 첫날 하루, B 는 둘째 · 셋째 날로 기간을 나눈다. */
   const pickPeriod = async (n: number, from: string, to: string) => {
     await user.click(screen.getByRole('button', { name: `조건 ${n} 분배 기간` }));
     for (const date of [from, to]) {
@@ -266,7 +264,6 @@ const distribute = async (targets: Record<string, string> = {}) => {
     const n = index + 1;
     await user.click(screen.getByRole('combobox', { name: `조건 ${n} 생산 라인 선택` }));
     await user.click(await screen.findByRole('option', { name: /^라인 1/ }));
-    /* 분배 기간 단추는 YY.MM.DD 로 보인다(사용자 지시 2026-12-02) — 달력 날짜 단추 이름(yyyy-MM-dd)으로 바꾼다. */
     const shown = screen
       .getByRole('button', { name: `조건 ${n} 분배 기간` })
       .textContent!.slice(0, 8);
@@ -471,7 +468,6 @@ describe('복수 ERP W/O 편성 저장 연결', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: '계획 확정 후 4M 배정' })).toBeEnabled(),
     );
-    // 확인 창 없이 바로 확정한다(사용자 지시 2026-12-02).
     await user.click(screen.getByRole('button', { name: '계획 확정 후 4M 배정' }));
     expect(await screen.findByText('실행 단계 assign')).toBeVisible();
     const executionList = screen.getByRole('complementary', { name: 'ERP W/O 목록' });

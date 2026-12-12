@@ -46,10 +46,6 @@ interface Validation {
   reasonError?: string;
 }
 
-/**
- * 보류 사유는 공통코드 선택지다(스펙 §5-4 · G-31) — 목록이 서지 않으면 그 사유로 잠그고, 선택지에
- * 없는 값은 보내지 않는다(fail-closed). 자유 입력으로 물러나지 않는다.
- */
 const validate = (
   draft: Draft,
   props: CreateHoldExecutionProps,
@@ -103,7 +99,6 @@ export interface CreateHoldExecutionProps {
   impact: TransitionImpact | null | undefined;
   statusLabel: (code: string) => string;
   onCreated: () => void;
-  /** [취소] — 입력 칸을 닫고 [상태 변경 검토]가 있는 줄로 돌아간다. */
   onCancel: () => void;
   onConfirmationChange: (pinned: boolean) => void;
   onStale: () => void;
@@ -152,10 +147,6 @@ export const CreateHoldExecution = (props: CreateHoldExecutionProps) => {
     props.onStale();
     void queryClient.invalidateQueries({ queryKey: ROOT_KEY });
   };
-  /*
-   * 사유를 아직 고르지 않은 칸 아래에는 글을 두지 않는다 — 칸의 흐린 글자가 이미 「사유를 선택하세요」다(사용자 지시
-   * 2026-12-08 · 해제 창과 같다). 목록에 없는 사유와 사유 목록을 못 받은 사정만 글자로 알린다. 판정은 그대로다.
-   */
   const reasonNote =
     reasons.unavailableReason ?? (draft.reasonCode === '' ? undefined : validation.reasonError);
   const place = usePlaceNames(props.warehouseId, props.locationId);
@@ -199,11 +190,9 @@ export const CreateHoldExecution = (props: CreateHoldExecutionProps) => {
             }
           />
         )}
-        {/* 규범 3 — Select 에 label prop 이 없어 라벨을 직접 세운다. 잠긴 사유는 상시 텍스트(규범 4). */}
         <div className="field-cell wide-select">
           <span className="field-label">
             <label htmlFor={reasonId}>{tReason.holdLabel}</label>
-            {/* 필수 표시는 라벨 밖 — 칸 이름에 `*` 가 섞이지 않게 한다. */}
             <span className="required-mark" aria-hidden="true">
               {' *'}
             </span>

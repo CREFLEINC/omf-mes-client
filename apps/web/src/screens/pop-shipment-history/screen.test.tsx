@@ -13,7 +13,6 @@ import { PopShipmentHistoryScreen } from './screen';
 
 const t = messages.popShipmentHistory;
 
-/* 값은 모두 지어낸 것이다. */
 const SHIPMENT = {
   shipmentId: 31,
   shipmentNo: 'SYN-SH-31',
@@ -128,7 +127,6 @@ describe('P-04-09 출하 이력', () => {
     const from = Date.parse(`${search?.get('shipDateFrom') ?? ''}T00:00:00Z`);
     const to = Date.parse(`${search?.get('shipDateTo') ?? ''}T00:00:00Z`);
 
-    /* 양 끝 날짜를 포함한 7일. */
     expect((to - from) / (24 * 60 * 60 * 1000)).toBe(6);
     expect(search?.get('sort')).toBe('shippedAtDesc');
     expect(search?.has('q')).toBe(false);
@@ -147,7 +145,6 @@ describe('P-04-09 출하 이력', () => {
 
     const [first, second] = screen.getAllByRole('row').slice(1) as [HTMLElement, HTMLElement];
 
-    /* 품목 줄 번호(lineNo) 차례 — 받은 차례가 뒤섞여 와도 1번 줄의 LOT 이 먼저다. */
     expect(within(first).getByText('SYN-FG-A')).toBeTruthy();
     expect(within(first).getByText('합성 제품 A')).toBeTruthy();
     expect(within(first).getByText('60 EA')).toBeTruthy();

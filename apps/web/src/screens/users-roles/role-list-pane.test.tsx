@@ -19,7 +19,6 @@ const PAGE_VIEW: PageView = {
   isBeyondLast: false,
 };
 
-/** 조회 묶음(위 카드)과 목록(왼쪽 칸)을 함께 그린다 — 화면에서 둘이 한 조회 흐름이다(#333). */
 const renderPane = (overrides: Partial<RoleListPaneProps> = {}) => {
   const onApplyFilters = vi.fn<(next: RoleFilters) => void>();
   const onChangePage = vi.fn<(page: number) => void>();
@@ -67,7 +66,6 @@ describe('RoleListPane 표', () => {
 
     const headers = within(pane()).getAllByRole('columnheader');
 
-    /* 머리에는 열 순서를 바꾸는 손잡이 아이콘이 함께 있다 — 이름만 견준다. */
     expect(headers.map((header) => header.textContent?.replace('drag_indicator', ''))).toEqual([
       '역할 코드',
       '역할명',
@@ -81,17 +79,12 @@ describe('RoleListPane 표', () => {
     expect(within(pane()).getAllByRole('row')).toHaveLength(roleFixtures.length + 1);
   });
 
-  /** 계약이 널을 허용하고 목 서버가 실제로 그런 행을 준다 — 설명이 없어도 행이 깨지지 않아야 한다. */
   it('설명이 널인 역할도 행이 그려진다', () => {
     renderPane();
 
     expect(within(rowOf('SYN-ROLE-02')).getByText('합성 역할 B')).toBeInTheDocument();
   });
 
-  /**
-   * 역할에는 상태 코드가 없다(계약이 준 필드가 `isActive` 하나뿐이다) —
-   * 상태 열이 사용 여부를 그대로 낸다.
-   */
   it('미사용 역할의 상태 열에 「미사용」이 나온다', () => {
     renderPane();
 
@@ -136,7 +129,6 @@ describe('RoleListPane 조건', () => {
     expect(within(pane()).queryByLabelText('부서')).not.toBeInTheDocument();
   });
 
-  /** 사용자 탭과 갈리는 자리다 — 그쪽은 값 목록이 미정이라 비활성으로 두었고, 여기는 조건 자체가 없다. */
   it('상태 조건을 두지 않는다 — 계약에 그 쿼리가 없다', () => {
     renderPane();
 
@@ -152,7 +144,6 @@ describe('RoleListPane 조건', () => {
     expect(onApplyFilters).toHaveBeenCalledWith({ q: 'SYN', includeInactive: false, status: '' });
   });
 
-  /** 해제 축이라 변경 즉시 적용한다 — 편집 중인 검색어를 함께 보내지 않는다. */
   it('미사용 포함은 누르는 즉시 적용된다', async () => {
     const { onApplyFilters, user } = renderPane({
       appliedFilters: { q: 'SYN', includeInactive: false, status: '' },
@@ -185,7 +176,6 @@ describe('RoleListPane 조건', () => {
     expect(onApplyFilters).toHaveBeenCalledWith({ q: '', includeInactive: false, status: '' });
   });
 
-  /* 조건이 모두 조건 줄 · 탭 줄 라벨에 보여 조건 칩을 두지 않는다(C-6 · main #1712). */
   it('걸린 조건을 칩으로 겹쳐 적지 않는다', () => {
     renderPane({ appliedFilters: { q: 'SYN', includeInactive: true, status: 'inactive' } });
 
@@ -201,7 +191,6 @@ describe('RoleListPane 빈 상태와 실패', () => {
     expect(within(pane()).getByText('등록된 역할이 없습니다')).toBeInTheDocument();
   });
 
-  /** 조건이 걸린 0건을 「등록된 것이 없다」로 내면 사실과 다른 안내가 된다. */
   it('조건이 걸린 0건은 다른 안내이고 초기화 길을 준다', async () => {
     const { onApplyFilters, user } = renderPane({
       roles: [],
@@ -210,7 +199,6 @@ describe('RoleListPane 빈 상태와 실패', () => {
 
     expect(within(pane()).getByText('조건에 맞는 역할이 없습니다')).toBeInTheDocument();
 
-    // 조건 줄에도 「초기화」가 있다 — 빈 상태 안의 것만 눌러야 이 안내의 길이 열렸는지 알 수 있다.
     await user.click(within(screen.getByRole('status')).getByRole('button', { name: '초기화' }));
 
     expect(onApplyFilters).toHaveBeenCalledWith({ q: '', includeInactive: false, status: '' });
@@ -229,7 +217,6 @@ describe('RoleListPane 빈 상태와 실패', () => {
     expect(onChangePage).toHaveBeenCalledWith(1);
   });
 
-  /** 실패를 「등록된 것이 없습니다」로 내면 사실과 다른 안내가 된다. */
   it('조회 실패에는 표도 빈 상태도 내지 않는다', () => {
     renderPane({ roles: [], loadError: <p>역할 조회 실패 표시</p> });
 

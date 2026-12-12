@@ -12,22 +12,6 @@ import {
   toDots,
 } from './text';
 
-/**
- * 시스템 글꼴 래스터의 감지기.
- *
- * ⚠⚠ **실제 글자 모양은 여기서 검사되지 않는다.** 시험은 jsdom 에서 도는데 그곳에는
- *    `OffscreenCanvas` 가 없다(실측 2026-09-16). 그래서 이 파일이 재는 것은 셋뿐이다 —
- *
- * | 무엇 | 어떻게 |
- * | --- | --- |
- * | Canvas **밖**의 순수한 일(임계값 · 점판에 얹기) | 손으로 만든 화소를 넣어 되읽는다 |
- * | 갈래 판정과 **대체 경로** | Canvas 가 없는 그대로 재고, 있을 때는 가짜 판을 심어 잰다 |
- * | 글자 모양 | ⛔ **못 잰다.** 실기에서 눈으로 본다(통합 담당 승인 2026-09-16) |
- *
- * ⛔ 가짜 판으로 잰 것을 「글꼴이 맞게 그려졌다」로 말하지 않는다 — 배선이 맞다는 것뿐이다.
- */
-
-/** 불투명한 화소 하나. 색은 뜻이 없다 — 알파만 신호다. */
 const pixel = (alpha: number, red = 0): number[] => [red, 0, 0, alpha];
 
 const rgba = (rows: number[][][]): Uint8ClampedArray => new Uint8ClampedArray(rows.flat().flat());
@@ -42,12 +26,6 @@ interface FakeCall {
 
 const calls: FakeCall[] = [];
 
-/**
- * 가짜 Canvas — **글자 한 자를 4점 폭의 채운 상자로 그린다.**
- *
- * ⚠ 모양을 흉내 내지 않는다. 이 판이 재는 것은 「부르는 쪽이 판을 열고, 글꼴·기준선을 세우고,
- *   받은 화소를 점판으로 옮겨 얹는가」뿐이다.
- */
 const installFakeCanvas = (glyphWidth = 4): void => {
   class FakeCanvas {
     width: number;
@@ -81,7 +59,6 @@ const installFakeCanvas = (glyphWidth = 4): void => {
         getImageData(_x: number, _y: number, width: number, height: number) {
           const data = new Uint8ClampedArray(width * height * 4);
 
-          /* 글자 자리를 위 두 줄만 채워 둔다 — 「어디에 얹혔나」를 되읽을 수 있게. */
           for (let row = 0; row < Math.min(2, height); row += 1) {
             for (let column = 0; column < width; column += 1) {
               data[(row * width + column) * 4 + 3] = 255;
@@ -115,10 +92,6 @@ describe('화소를 점으로 — 임계값', () => {
     ]);
   });
 
-  /*
-   * ⚠ **가장자리는 반투명으로 흐려진다**(안티에일리어싱). 문턱을 어디 두느냐로 획이 통통해지거나
-   *   끊긴다 — 203dpi 라벨에서는 끊기는 쪽이 더 위험하다.
-   */
   it('문턱 이상이면 검다 — 경계값을 포함한다', () => {
     const data = rgba([[pixel(95), pixel(96), pixel(97)]]);
     const bitmap = toDots(data, 3, 1, 96);
@@ -130,7 +103,6 @@ describe('화소를 점으로 — 임계값', () => {
     ]);
   });
 
-  /* ⛔ 색을 보지 않는다 — 글자는 투명 바탕에 그리므로 알파만이 신호다. */
   it('색은 보지 않는다', () => {
     const opaqueWhite = toDots(rgba([[pixel(255, 255)]]), 1, 1);
     const opaqueBlack = toDots(rgba([[pixel(255, 0)]]), 1, 1);
@@ -169,7 +141,6 @@ describe('점판에 얹기', () => {
 
     blit(target, source(), 0, 0);
 
-    /* 원래 있던 (1,0) 이 살아 있어야 한다 — 원본의 그 자리는 흰 점이다. */
     expect(readDot(target, 1, 0)).toBe(true);
     expect(readDot(target, 0, 0)).toBe(true);
     expect(readDot(target, 1, 1)).toBe(true);
@@ -184,7 +155,6 @@ describe('점판에 얹기', () => {
     expect(target.dots.filter(Boolean)).toHaveLength(2);
   });
 
-  /* 판 밖은 조용히 버린다 — 옆줄로 새면 라벨 반대편에 점이 찍힌다. */
   it('판 밖으로 나간 것은 버리고 옆줄로 새지 않는다', () => {
     const target = createBitmap(4, 4);
 
@@ -198,7 +168,6 @@ describe('점판에 얹기', () => {
 });
 
 describe('갈래 판정', () => {
-  /* 시험 환경에는 Canvas 가 없다 — 그것이 정상이고, 던지지 않아야 한다. */
   it('Canvas 가 없으면 없다고 답한다 — 던지지 않는다', () => {
     expect(hasTextCanvas()).toBe(false);
     expect(rasterizeText('가나다', 4)).toBeNull();
@@ -242,7 +211,6 @@ describe('Canvas 경로 — 배선', () => {
 
     const call = calls.at(-1);
     expect(call?.font).toBe(`${String(GLYPH_H * 3)}px sans-serif`);
-    /* ⛔ 기준선을 바꾸면 글이 점 글꼴 줄과 어긋나 한 줄만 아래로 내려앉는다. */
     expect(call?.textBaseline).toBe('top');
     expect(call?.at).toEqual([0, 0]);
   });
@@ -250,7 +218,6 @@ describe('Canvas 경로 — 배선', () => {
   it('너비를 시스템 글꼴 기준으로 잰다 — 점 글꼴 너비와 다르다', () => {
     installFakeCanvas(4);
 
-    /* 가짜 판은 한 자를 4점으로 잰다. 점 글꼴은 같은 배율에서 더 넓다. */
     expect(measureLabelText('ABC', 3)).toBe(12);
     expect(measureLabelText('ABC', 3)).not.toBe(textDots('ABC', 3));
   });
@@ -261,17 +228,12 @@ describe('Canvas 경로 — 배선', () => {
 
     drawLabelText(bitmap, 'AB', 5, 6, 2);
 
-    /* 가짜 판은 위 두 줄을 채운다 — 폭은 2자 × 2점 = 4. */
     expect(readDot(bitmap, 5, 6)).toBe(true);
     expect(readDot(bitmap, 8, 7)).toBe(true);
     expect(readDot(bitmap, 9, 6)).toBe(false);
     expect(readDot(bitmap, 5, 8)).toBe(false);
   });
 
-  /*
-   * ⛔ **비례 글꼴은 글자마다 폭이 다르다** — 셈으로는 자를 자리를 못 정한다. 한 글자씩 줄이며
-   *    재야 하고, 자른 뒤에도 **반드시 주어진 폭 안에** 들어가야 한다.
-   */
   it('넘치면 한 글자씩 줄이며 재고, 잘린 사실을 `~` 로 남긴다', () => {
     installFakeCanvas(4);
 
@@ -297,7 +259,6 @@ describe('Canvas 경로 — 배선', () => {
   });
 });
 
-/* 윗변 위로 넘치는 한글 획을 담을 여백(omf-all-around#9 · HT800 실기에서 윗획이 깎였다). */
 describe('headroomOf', () => {
   it('글꼴 값과 잉크 값 중 큰 쪽을 올림하고 1점을 더한다', () => {
     expect(

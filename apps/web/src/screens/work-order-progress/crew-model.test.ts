@@ -106,14 +106,12 @@ describe('toWorkerResults', () => {
         result(1, 101, 100, {
           workerAllocations: [allocation(101, 'MAIN', 60), allocation(102, 'SUB', 40)],
         }),
-        /* 1 을 정정한 실적 — 1 은 세지 않는다. */
         result(2, 101, 90, {
           correctsProductionResultId: 1,
           workerAllocations: [allocation(101, 'MAIN', 50), allocation(102, 'SUB', 40)],
         }),
         result(3, 102, 10, { workerAllocations: [allocation(102, 'MAIN', 10)] }),
         result(4, 105, 7, { workerAllocations: [] }),
-        /* 그 구간에 없던 참여자의 0 몫 줄은 작업자를 새로 세우지 않는다. */
         result(5, 101, 3, {
           workerAllocations: [allocation(101, 'MAIN', 3), allocation(109, 'SUB', 0)],
         }),
@@ -146,10 +144,8 @@ describe('toDefectTypes', () => {
       result(1, 101, 10, { defects: [defect(11, 5)] }),
       result(2, 101, 10, { correctsProductionResultId: 1, defects: [defect(11, 3)] }),
       result(3, 101, 0, { defectQty: 3, defects: [defect(11, 2), defect(12, 1, null)] }),
-      /* 유형 없이 수량만 남은 불량 — 「유형 없음」으로 모은다. */
       result(6, 101, 0, { defectQty: 4, defects: [defect(11, 1)] }),
       result(4, 101, 5),
-      /* 대분류로 단 옛 기록 — 대분류 칸이 아예 없다. */
       result(5, 101, 0, {
         defects: [
           { defectRecordId: 99, defectCodeId: 1, defectCode: 'A', defectName: '외관', qty: 6 },

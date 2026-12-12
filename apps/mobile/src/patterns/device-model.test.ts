@@ -10,7 +10,6 @@ describe('기기 정보 읽기', () => {
     expect(readDeviceModel(PM95)).toEqual({ model: 'PM95', platform: 'Android 13' });
   });
 
-  /* 빌드 번호가 붙지 않는 기기가 있다. */
   it('빌드 번호가 없어도 기종을 읽는다', () => {
     const ua = 'Mozilla/5.0 (Linux; Android 14; SYN-DEV-01) AppleWebKit/537.36';
 

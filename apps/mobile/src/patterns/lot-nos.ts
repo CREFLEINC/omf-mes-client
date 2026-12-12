@@ -16,13 +16,6 @@ const fetchLotNo = async (client: Client, lotId: number): Promise<string> => {
   return data.lot.lotNo;
 };
 
-/**
- * LOT 번호를 상태와 함께 푼다.
- *
- * 받은 것만 담은 지도로 돌려주면 못 받은 번호와 아직 받는 중인 번호가 똑같이 빠진다. 부르는
- * 쪽이 그 자리에 대리키를 끼우면 **사람이 읽을 수 없는 숫자가 LOT 번호인 척한다** - 라벨에
- * 찍힌 34자리와 견줄 수 없는데 견줄 것처럼 보인다.
- */
 export const useLotNos = (lots: readonly number[]): ReferenceResolver => {
   const { client } = useApiClient();
   const lotIds = [...new Set(lots)];

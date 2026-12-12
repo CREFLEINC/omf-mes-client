@@ -1,4 +1,3 @@
-/** 제품 검사표 조회(관리웹 · 품질 관리 · W-03-13·W-03-14 · omf-all-around#89). */
 export const inspectionSheet = {
   title: '제품 검사표 조회',
   breadcrumbRoot: '품질 관리',
@@ -8,10 +7,8 @@ export const inspectionSheet = {
   list: {
     heading: '검사표 목록',
     caption: '제품 검사표 목록',
-    /* LOT · 시리얼 스캔 칸 하나 — 검사 실적의 LOT 스캔 칸과 같은 이름 · 모양(사용자 지시 2026-11-02 · #217). */
     scan: 'LOT 스캔',
     scanPlaceholder: 'LOT·시리얼 바코드 스캔 또는 전체 번호 입력',
-    /* 상태 칩(탭 줄 오른쪽) — 검사 실적의 판정 칩과 같은 자리 · 모양(#217). */
     statuses: '검사표 상태',
     statusAll: '전체',
     from: '시작일 선택',
@@ -29,12 +26,10 @@ export const inspectionSheet = {
     loadFailed: '검사표 목록을 불러오지 못했습니다.',
     retry: '다시 시도',
     openRow: (serialNo: string) => `${serialNo} 검사표 보기`,
-    /* 목록 · 상세 한 화면(#217) — 고르기 전 상세 자리 안내. */
     pickTitle: '검사표를 선택하세요',
     pickHint: '목록에서 검사표를 선택하면 내용을 확인할 수 있습니다.',
   },
 
-  /* 시리얼로 검사표 작성 — 없으면 새로 만든다(omf-all-around#316). */
   create: {
     button: '시리얼로 추가',
     addTarget: '검사표',
@@ -63,7 +58,6 @@ export const inspectionSheet = {
 
   detail: {
     heading: (serialNo: string) => `검사표 ${serialNo}`,
-    /* 상세 머리 · 진행 · 탭(사용자 시안 2026-11-02 · #217). */
     title: '제품 검사표 상세',
     progress: {
       label: '검사표 진행',
@@ -76,10 +70,8 @@ export const inspectionSheet = {
     tabs: {
       basic: '기본 정보',
       items: (count: number): string => `검사 항목 ${String(count)}개`,
-      /* 탭마다 건수 — 검사 조회·판정 탭과 같은 「이름 N건」(사용자 지시 2026-11-02). */
       ngs: (count: number): string => `불량·조치 이력 ${String(count)}건`,
       events: (count: number): string => `서명·승인 이력 ${String(count)}건`,
-      /* 머리 값 · 단계 판정 · NG 기록 입력(omf-all-around#316) — 작성 중인 검사표에만. */
       entry: '검사 입력',
     },
     itemsEmpty: '검사 항목이 없습니다.',
@@ -87,7 +79,6 @@ export const inspectionSheet = {
     loading: '검사표를 불러오는 중입니다.',
     loadFailed: '검사표를 불러오지 못했습니다.',
     close: '닫기',
-    /* 기본 정보 탭 머리 두 카드(사용자 시안 2026-11-02 · #217). */
     overview: {
       basic: '기본 정보',
       progress: '진행 현황',
@@ -129,7 +120,6 @@ export const inspectionSheet = {
     fourMNote:
       '이 시리얼을 만들 때 쓰던 4M 변경품 자재입니다(투입 시각 기준 추정). 계보 기록 이전 작업지시는 작업지시 단위입니다.',
     fourMNone: '투입된 변경 자재가 없습니다.',
-    /** 최종 마감 전 W/O(피처 020 FR-023 · 시안 ⑥) — 계보가 없어 변경품 자재를 보이지 않는다. */
     fourMNotFinalized:
       '자재 정산 전이라 이 시리얼에 들어간 변경품 자재를 볼 수 없습니다. 작업지시의 자재 정산을 마치면 보입니다.',
     fourMColumns: {
@@ -155,7 +145,6 @@ export const inspectionSheet = {
     signRequiredNo: '불필요',
     oqc: '(출하검사 화면)',
     items: (name: string) => `${name} 항목 판정`,
-    /* 공정 줄 「상세 보기」 팝업(사용자 지시 2026-11-02 · #217). */
     stepDetail: {
       button: '상세',
       open: (name: string): string => `${name} 상세 보기`,
@@ -201,12 +190,10 @@ export const inspectionSheet = {
     signRow: (step: string) => `${step} 서명`,
     approve: '승인',
     check: '확인',
-    /* 취소 단추 — 승인 · 확인이 모두면 일괄 취소, 하나면 그것의 취소(사용자 지시 2026-11-02 · #217). */
     reopen: { all: '일괄 취소', approve: '승인 취소', check: '확인 취소' } as Record<
       'all' | 'approve' | 'check',
       string
     >,
-    /* 승인 · 확인이 막히는 까닭(사용자 지시 2026-11-02 · #217). */
     blockedUnsigned: (steps: string): string =>
       `서명이 필요한 공정이 남아 있어 승인·확인할 수 없습니다: ${steps}`,
     blockedNg: (steps: string): string =>
@@ -220,7 +207,6 @@ export const inspectionSheet = {
     permissionSettings: '권한 설정',
   },
 
-  /* 엑셀 내려받기(PDF 출력 대신 · 사용자 지시 2026-11-02 · #217). */
   excel: {
     button: '엑셀 다운로드',
     fileName: (serialNo: string): string => `제품검사표_${serialNo}.xlsx`,
@@ -228,7 +214,6 @@ export const inspectionSheet = {
     failed: '파일을 저장하지 못했습니다.',
   },
 
-  /* 서명 확인 창(사용자 지시 2026-11-02 · #217). */
   signDialog: {
     title: '서명',
     body: (step: string): string =>
@@ -236,7 +221,6 @@ export const inspectionSheet = {
     ok: '서명',
   },
 
-  /* 승인 · 확인 확정 창(사용자 지시 2026-11-02 · #217). */
   confirmDialog: {
     title: { approve: '검사표 승인', check: '검사표 확인' } as Record<'approve' | 'check', string>,
     ok: { approve: '승인', check: '확인' } as Record<'approve' | 'check', string>,
@@ -251,7 +235,6 @@ export const inspectionSheet = {
     completes: '승인과 확인이 모두 되어 검사표가 완료되고, 이후에는 고칠 수 없습니다.',
   },
 
-  /* 취소 창(사용자 시안 2026-11-02 · #217) — 제목 · 확인 단추는 취소 단추 이름과 같다. */
   reopenDialog: {
     body: {
       all: '승인과 확인이 취소되고 작성 중 상태로 변경됩니다.',

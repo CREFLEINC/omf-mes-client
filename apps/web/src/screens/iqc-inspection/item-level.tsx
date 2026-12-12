@@ -16,29 +16,16 @@ type ItemInspectionLevel = components['schemas']['ItemInspectionLevel'];
 const t = messages.iqcInspection.detail.level;
 const levelNames = messages.inspectionLevel.levels;
 
-/** 검사 수준 지정 권한 — 검사 수준 관리(W-03-12)를 검사기준 등록(W-06-02)에 합쳤다(#357). */
 const INSPECTION_LEVEL_PATH = '/master-data/inspection-standard';
 
 export interface ItemLevelProps {
   itemId: number;
-  /** 풀린 품목 코드·이름. 못 풀었으면 `null` — 변경 창을 열지 않는다 */
   item: { itemCode: string; itemName: string } | null;
-  /**
-   * `view` — 수준만 보인다(상세 머리 · 검사가 끝난 의뢰 포함). `set-if-unset` — 검사 중 4M 변경 정보 단계에서 수준이
-   * 없을 때만 서고 [지정]을 둔다(omf-all-around#247 · 사용자 지시 2026-11-09).
-   */
   mode?: 'view' | 'set-if-unset';
-  /** 4M 단계에서 골라 둔 수준 — 판정 확정 때 저장된다(사용자 지시 2026-11-09). 없으면 `null` */
   pending?: LevelDialogValues | null;
-  /** 창의 [저장] — 서버에 쓰지 않고 골라 두기만 한다 */
   onPick?: (values: LevelDialogValues) => void;
 }
 
-/**
- * IQC 「검사 수준」 칸(omf-all-around#133) — 품목의 현재 검사 수준을 보인다. 지정은 검사 중 수준이 없을 때만
- * 4M 변경 정보 단계에서 고르고, 판정을 확정할 때 저장된다(#247) — 변경은 검사 기준 관리의 IQC 기준 「기본 정보 수정」에서 한다(#357).
- * 자동 전환은 없다 — 사용자가 정한 수준만 쓴다.
- */
 export const ItemLevel = ({
   itemId,
   item,
@@ -97,7 +84,6 @@ export const ItemLevel = ({
     </span>
   );
   if (mode === 'view') return body;
-  /* 4M 변경 정보 오른쪽의 제 상자(사용자 지시 · #252) — 수준이 이미 있으면 상자째 서지 않는다. */
   return (
     <section className="parts-iqc-card iqc-inspection-level-step" aria-labelledby="iqc-level-step">
       <h3 id="iqc-level-step" className="parts-iqc-sub-title">
@@ -108,7 +94,6 @@ export const ItemLevel = ({
   );
 };
 
-/** 4M 변경 정보 오른쪽의 「검사 수준」 상자 — 품목 수준이 없을 때만 선다(#247 · #252). */
 export const ItemLevelStep = ({ itemId, item, pending, onPick }: Omit<ItemLevelProps, 'mode'>) => (
   <ItemLevel
     key={itemId}
@@ -120,10 +105,6 @@ export const ItemLevelStep = ({ itemId, item, pending, onPick }: Omit<ItemLevelP
   />
 );
 
-/*
- * 4M 변경 정보에서 골라 둔 검사 수준(사용자 지시 2026-11-09) — 판정을 확정해야 저장한다. 임시 저장 뒤 다시 열어도 남도록 의뢰별로
- * 이 브라우저에 둔다(서버에는 임시 저장할 자리가 없다).
- */
 const pendingLevelKey = (requestId: number): string =>
   `omf-mes:iqc-inspection:pending-level:${String(requestId)}`;
 
@@ -140,7 +121,5 @@ export const storePendingLevel = (requestId: number, values: LevelDialogValues |
   try {
     if (values === null) window.localStorage.removeItem(pendingLevelKey(requestId));
     else window.localStorage.setItem(pendingLevelKey(requestId), JSON.stringify(values));
-  } catch {
-    /* 저장소를 못 쓰면 이 화면에서만 기억한다. */
-  }
+  } catch {}
 };

@@ -18,14 +18,12 @@ import './release-result.css';
 
 interface Props {
   focusedWorkOrderId?: number | null;
-  /** 고른 작업지시를 다시 눌러 풀었다 — 첫 작업지시로 되돌리지 않는다. */
   focusCleared?: boolean;
   plans: ProductionPlanFact[];
   workOrders: OrderWorkOrder[];
   pending: boolean;
   failed: boolean;
   attempts: ReleaseAttempt[];
-  /** 배포 순간의 자재 준비 안내 — 알릴 것이 없으면 `null`. */
   readiness: ReadinessNotice | null;
   uomLabelOf: (id: number) => string;
   lineNameOf: (id: number | null) => string;
@@ -36,11 +34,6 @@ interface Props {
 }
 const tr = messages.erpWorkOrderFlow.process.release.productionWarehouse.readiness;
 
-/**
- * 자재 준비 안내(사용자 결정 2026-12-09) — 묶음마다 한 줄 요약만 먼저 보이고 W/O · 품목 줄은 [자세히]를 눌러야 편다.
- * 자재 창고에도 없거나 채울 날이 지난 것이 있을 때만 경고 색 · 「부족 있는 출고 요청 보기」. 채울 자재 · 생산 전 반제품뿐이면
- * 알림 색 — 자동 보충과 앞 공정이 알아서 채우는 평소 흐름이다.
- */
 export const ReadinessBanner = ({ notice }: { notice: ReadinessNotice }) => {
   const [open, setOpen] = useState(false);
   const tableId = useId();
@@ -129,11 +122,6 @@ const dateTime = (value?: string | null) => {
   const parts = toPlantDateTimeParts(value);
   return parts ? `${parts.date} ${parts.time}` : value;
 };
-/**
- * 고른 작업지시에서 카드에 남기는 것 — 배포 실패 · 보류 사유만. 작업지시 번호 · 공정 · 배포 일시 · 상태 · LOT 은 위 머리와
- * 배포 확인 상세에 이미 있어 두지 않는다(사용자 지시 2026-12-03). 그 작업지시의 연결 문서는 오른쪽 상세의 「연결 문서」 줄이
- * 보인다 — 카드는 ERP W/O 전체 건수만(사용자 지시 2026-12-04).
- */
 const SelectedNotes = ({ row, attempt }: { row: OrderWorkOrder; attempt?: ReleaseAttempt }) =>
   attempt && attempt.status !== 'released' ? (
     <AlertBanner
@@ -154,7 +142,6 @@ export const ReleaseResult = (props: Props) => {
       : (props.workOrders.find(
           (entry) => entry.workOrderId === (props.focusedWorkOrderId ?? selected),
         ) ?? props.workOrders[0]);
-  /* 고른 작업지시를 다시 누르면 푼다(목록 공통). */
   const pick = (workOrderId: number) => {
     setCleared(workOrderId === row?.workOrderId);
     setSelected(workOrderId);
@@ -165,15 +152,10 @@ export const ReleaseResult = (props: Props) => {
     (entry) => releasePresence(entry.statusCode, entry.releasedAt) === '미배포',
   );
   const successes = props.attempts.filter((entry) => entry.status === 'released').length;
-  /* 「자재 출고요청 N건」은 고른 작업지시가 아니라 이 ERP W/O 전체 합이다 — 한 작업지시 것만 보여 전체로 읽혔다(2026-12-04). */
   const docs = useLinkedDocTotal(props.workOrders.map((entry) => entry.workOrderId));
   const plans = props.plans.filter((plan) =>
     props.workOrders.some((entry) => entry.productionPlanId === plan.productionPlanId),
   );
-  /*
-   * 카드는 한 줄 요약 — 제목 · 배포 상태 · 배포된 · 미배포 건수(사용자 지시 2026-12-03 「compact · 상단」). ERP W/O · 품목은 화면 머리에,
-   * 작업지시별 값은 배포 확인 상세에 있어 두지 않는다. 그 아래는 실패 사유 · 연결 문서 · 자재 부족 · 다시 배포처럼 여기에만 있는 것.
-   */
   return (
     <section className="pane erp-wo-step-pane erp-wo-release-result" aria-label="배포 결과">
       <div className="erp-wo-release-result-bar">

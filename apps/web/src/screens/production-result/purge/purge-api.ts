@@ -6,10 +6,6 @@ import { runRequest } from '../../../patterns/request';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 
-/**
- * 퍼지 계약(서버 #1379 · `contracts/production-02생산실행.json` 의 MaterialPurge · MaterialPurgeCreate · `/production/purges`).
- * ⭐ 퍼지는 W/O 에 남은 LOT 양에서 빠진다 — 창고 재고 원장은 남기지 않는다(수지는 출고 때 이미 빠졌다).
- */
 export type PurgeCreate = components['schemas']['MaterialPurgeCreate'];
 export type PurgeRow = components['schemas']['MaterialPurge'];
 
@@ -24,7 +20,6 @@ export const purgeKeys = {
   lots: (workOrderId: number) => ['production-purge', 'issued-lots', workOrderId] as const,
 };
 
-/** 퍼지할 수 있는 LOT — 투입 목록이 아니라 이 W/O 로 나온 LOT(투입 스캔을 끈 공정도 고를 수 있게 · 서버 회신). */
 export const usePurgeLots = (workOrderId: number) => {
   const { client } = useApiClient();
   return useQuery({
@@ -76,10 +71,6 @@ export const usePurgeList = (workOrderId: number) => {
   });
 };
 
-/*
- * 409 QTY_EXCEEDED 의 `meta.availableQty`(지금 퍼지할 수 있는 양). 공용 오류 정규화가 이 meta 를 버리므로
- * 받은 본문에서 따로 꺼내 던진 오류에 붙여 둔다.
- */
 const availableByError = new WeakMap<object, number>();
 
 const rememberAvailable = (error: unknown, raw: unknown): void => {
@@ -94,10 +85,6 @@ const rememberAvailable = (error: unknown, raw: unknown): void => {
 export const purgeAvailableOf = (error: unknown): number | null =>
   typeof error === 'object' && error !== null ? (availableByError.get(error) ?? null) : null;
 
-/**
- * 퍼지 등록. 멱등키는 «같은 입력»을 다시 보낼 때 그대로 쓴다 — 응답을 못 받고 다시 누른 것이 두 번 빠지지 않게.
- * 입력이 바뀌면 새 키를 쓴다.
- */
 export const useCreatePurge = (workerNo: string | null) => {
   const { client } = useApiClient();
   const queryClient = useQueryClient();

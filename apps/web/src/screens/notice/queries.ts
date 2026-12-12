@@ -13,21 +13,6 @@ import {
   type NoticeView,
 } from './types';
 
-/**
- * 이 화면의 오퍼레이션.
- *
- * ⭐ **상태를 쓰는 경로가 없다.** 게시·종료는 각각 전용 경로이고 상태는 서버가 파생한다 —
- * 「내려버리기」도 상태를 바꾸는 것이 아니라 종료일을 당기는 것이다.
- *
- * ⛔ **게시된 공지를 고치는 경로를 부르지 않는다.** 서버가 409 로 막지만, 그 전에 화면이
- * 잠근다 — 사람이 본문을 다 고친 뒤에 거부당하면 그 글이 어디에도 남지 않는다.
- *
- * 잠금 토큰은 **공지 상세**가 준 것이다. 게시·종료·수정 모두 같은 공지를 바꾼다.
- *
- * 경로 리터럴은 이 파일에만 둔다 — `openapi-fetch`가 경로를 리터럴 타입으로 요구해 문자열
- * 변수로 넘기면 타입 검사가 풀린다.
- */
-
 type Notice = components['schemas']['Notice'];
 type NoticeCreate = components['schemas']['NoticeCreate'];
 
@@ -56,13 +41,11 @@ export const noticeKeys = {
     ['notice', 'acks', noticeId ?? 0, pendingOnly] as const,
 };
 
-/** 공지 상세 경로 — **이 화면의 모든 쓰기가 여기서 잠금 토큰을 받는다.** */
 export const noticeDetailPath = (noticeId: number): string => `/app/notices/${String(noticeId)}`;
 
 type StatusQuery = components['schemas']['Notice']['statusCode'];
 type ScopeQuery = components['schemas']['Notice']['scopeCode'];
 
-/** `size`는 사용자가 고른 쪽 크기 — 고르지 않았으면 화면 기본(`PAGE_SIZE`)으로 조회한다(#361). */
 export const useNotices = (
   filters: NoticeFilters,
   size: number | null = null,
@@ -113,12 +96,6 @@ export const useNoticeDetail = (noticeId: number | null): UseQueryResult<NoticeV
   });
 };
 
-/**
- * 확인 현황.
- *
- * ⭐ **확인을 요구한 공지에서만 뜻이 있다** — 아닌 공지에서는 부르지 않는다. 부르면 빈
- * 목록이 오고, 그것을 「아무도 확인하지 않았다」로 읽을 사람이 생긴다.
- */
 export const useAcknowledgements = (
   noticeId: number | null,
   enabled: boolean,
@@ -147,17 +124,8 @@ export const useAcknowledgements = (
   });
 };
 
-/** 「아직 확인 안 함」 판정에 한 번에 보는 줄 수 — 같은 제목이 이보다 많을 일은 없다. */
 const UNACKNOWLEDGED_PROBE_SIZE = 100;
 
-/**
- * 고른 공지를 **내가 아직 확인하지 않았는가**(#361 — 목록에서 고르면 확인한 것으로 친다).
- *
- * ⛔ 확인을 다시 보내면 서버가 확인 일시를 그 순간으로 덮어쓴다 — 고를 때마다 보내면 확인 현황의
- * 「확인 일시」가 「마지막으로 연 때」가 된다. 그래서 확인하지 않은 공지일 때만 보낸다.
- * 상세 응답에 「내 확인 여부」가 없어 목록의 「내가 확인하지 않은 것만」 조건(게시 중 · 확인 기록 없음)으로
- * 같은 제목의 공지를 거르고 그 안에 이 공지가 있는지 본다. 게시 중이 아니면 부르지 않는다.
- */
 export const useUnacknowledgedByMe = (notice: NoticeView | null): UseQueryResult<boolean> => {
   const { client } = useApiClient();
   const noticeId = notice?.noticeId ?? null;
@@ -207,7 +175,6 @@ export const useNoticeCreate = (
     etagPath: null,
     invalidateKeys: [noticeKeys.all],
     knownFields: KNOWN_FIELDS,
-    /* 작성만 하는 쓰기다 — 게시는 따로 누른다. 잘못 쓴 초안은 고칠 수 있다. */
     keyLifetime: 'per-attempt',
     onSuccess: (data) => {
       onSuccess(toNoticeView(data));
@@ -241,12 +208,6 @@ export const useNoticeUpdate = (
   });
 };
 
-/**
- * 게시 — **되돌릴 수 없다.** 게시하면 본문이 잠기고, 이미 확인한 사람이 생긴다.
- *
- * ⛔ 본문이 없는 액션이라 멱등 키 수명을 `until-applied` 로 두지 않는다 — 고쳐서 다시 보낼
- * 것이 없는데 키가 남으면 뒤엣것이 통하지 않는다.
- */
 export const useNoticePublish = (
   noticeId: number | null,
   onSuccess: () => void,
@@ -272,7 +233,6 @@ export const useNoticePublish = (
   });
 };
 
-/** 종료 — 지우지 않고 종료일을 당긴다. 확인 이력이 남아야 한다. */
 export const useNoticeClose = (
   noticeId: number | null,
   onSuccess: () => void,
@@ -298,12 +258,6 @@ export const useNoticeClose = (
   });
 };
 
-/**
- * 확인 — 목록에서 공지를 고르면 아직 확인하지 않은 게시 중 공지일 때 한 번 보낸다(#361).
- *
- * ⛔ 잠금 토큰을 싣지 않는다 — 계약이 요구하지 않는다. 확인은 공지를 고치는 일이 아니라
- * 내 이름으로 한 줄을 더하는 일이다.
- */
 export const useAcknowledge = (
   noticeId: number | null,
   onSuccess: () => void,

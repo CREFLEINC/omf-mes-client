@@ -328,7 +328,6 @@ const makeApi = (
         : jsonResponse(openLotsBody);
     if (url.pathname.startsWith('/mdm/items/'))
       return jsonResponse(itemBody(Number(url.pathname.split('/').at(-1))));
-    /* 머리 표 생산라인 칸의 이름표(W/O 진행현황과 같은 조회). */
     if (url.pathname === '/mdm/production-lines') return jsonResponse({ items: [], page: page(0) });
     if (url.pathname === paths.uoms) return jsonResponse(uoms);
     if (request.method === 'POST' && url.pathname.endsWith(':force-end')) {
@@ -377,9 +376,7 @@ const dispositionField = (pane: HTMLElement) =>
   within(pane).getByRole('radio', { name: t.input.remainder.WRITE_OFF });
 const expectReasonPlaceholder = (pane: HTMLElement) =>
   expect(reasonField(pane)).toHaveTextContent(t.input.reason.placeholder);
-/** 마감 전 할 일 — 막힘과 입력을 합친 목록(사용자 결정 2026-12-08 안 A). */
 const todoRegion = () => screen.findByRole('region', { name: t.todo.pane });
-/** 남은 할 일 줄의 이름 — 예전 막힘 목록 차례 그대로다. */
 const blocks = (pane: HTMLElement) =>
   within(pane)
     .queryAllByRole('img', { name: t.todo.pending })
@@ -388,7 +385,6 @@ const blocks = (pane: HTMLElement) =>
         ?.querySelector('.work-order-close-todo-title')
         ?.textContent?.replace(' *', ''),
     );
-/** 할 일 줄 이름 전부(끝낸 줄 포함). */
 const todoTitles = (pane: HTMLElement) =>
   [...pane.querySelectorAll('.work-order-close-todo-title')].map((title) =>
     title.textContent?.replace(' *', ''),
@@ -579,7 +575,6 @@ describe('WorkOrderCloseCandidateScreen', () => {
     void queryClient.invalidateQueries({ queryKey: ['work-order-close', 'detail', 701] });
     await screen.findByRole('status', { name: t.detailSummary.loading });
     api.releaseDetail();
-    /* 열린 확인 팝업의 정보 상자에도 같은 번호가 선다 — 화면 상세가 다시 선 것만 기다린다. */
     await screen.findAllByText('SYN-WO-DETAIL-701');
     api.releaseClose();
     const dialog = await screen.findByRole('dialog');
@@ -632,7 +627,6 @@ describe('WorkOrderCloseCandidateScreen', () => {
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
     const daily = await screen.findByRole('region', { name: t.dailyResults.pane });
     expect(await within(daily).findByText('2026-10-20')).toBeVisible();
-    /* 지시 수량 · 단위는 머리 표에 있어 실적 표 제목 줄에서 되풀이하지 않는다. */
     expect(within(daily).queryByText(t.dailyResults.values.unit)).toBeNull();
     const status = await todoRegion();
     expect(status.compareDocumentPosition(daily) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -658,7 +652,6 @@ describe('WorkOrderCloseCandidateScreen', () => {
     api.setWithClosed(true);
     renderWithProviders(<View />, { fetch: api.fetch });
     await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
-    /* 마감 상태는 체크 박스(사용자 결정 2026-12-10) — 진행을 풀고 마감만 체크한다. */
     await user.click(screen.getByRole('checkbox', { name: '진행' }));
     await user.click(screen.getByRole('checkbox', { name: '마감' }));
     await user.click(screen.getByRole('button', { name: t.filter.search }));
@@ -669,7 +662,6 @@ describe('WorkOrderCloseCandidateScreen', () => {
     const daily = await screen.findByRole('region', { name: t.dailyResults.pane });
     expect(await within(daily).findByText('2026-10-20')).toBeVisible();
     expect(screen.queryByRole('region', { name: t.detailSummary.pane })).not.toBeInTheDocument();
-    /* 정정은 마감 전 POP 에서만 한다 — 마감된 W/O 에는 실적 목록을 읽지도, 정정 단추를 두지도 않는다. */
     expect(screen.queryByRole('button', { name: '정정' })).not.toBeInTheDocument();
     expect(api.urls.some((url) => url.pathname === '/production/production-results')).toBe(false);
   });
@@ -772,7 +764,6 @@ describe('WorkOrderCloseCandidateScreen', () => {
     expect(sessionUrls(api.urls)[0]!.search).toBe('?open=true&workOrderId=701&page=1&size=20');
     api.releaseSession();
     const status = await todoRegion();
-    /* 정상 판정 — 할 일은 세션 종료 하나이고 열린 세션이 없어 모두 끝났다. */
     await waitFor(() => expect(todoTitles(status)).toEqual([t.todo.session.title]));
     expect(within(status).getByRole('status')).toHaveTextContent(t.todo.allDone);
     api.setSessionMode('pending-error');
@@ -819,7 +810,6 @@ describe('WorkOrderCloseCandidateScreen', () => {
 
     const voided = t.confirm.voidedSlots(3);
     const remaining = t.confirm.openLots(1, 'LOT-SYN-ACTIVE');
-    /* 남는 LOT · 폐번 안내는 확인 창에만 — 화면은 머리 표 「폐번될 선발행 LOT」 칸 하나. */
     expect(screen.queryByText(remaining)).not.toBeInTheDocument();
     expect(screen.queryByText(voided)).not.toBeInTheDocument();
     expect(
@@ -835,7 +825,6 @@ describe('WorkOrderCloseCandidateScreen', () => {
     expect(valueOf(t.confirm.fields.remainder)).toHaveTextContent(t.input.remainder.WRITE_OFF);
     expect(valueOf(t.confirm.fields.reason)).toHaveTextContent('Synthetic second reason');
     expect(dialog).toHaveTextContent(voided);
-    /* 팝업은 남는 LOT 을 문장에 엮지 않고 「미마감 LOT N건」 아래 번호를 줄마다 보인다. */
     expect(dialog).not.toHaveTextContent(remaining);
     const lots = within(dialog).getByRole('region', { name: t.confirm.openLotsHeading(1) });
     expect(lots).toHaveTextContent(t.confirm.openLotsNote);
@@ -855,7 +844,6 @@ describe('WorkOrderCloseCandidateScreen', () => {
     renderWithProviders(<View />, { fetch: api.fetch });
     const action = await selectCloseTarget(user);
 
-    /* 단추 줄 왼쪽이 확인 중이라고 말한다. */
     expect(await screen.findByText(t.actionBar.checking)).toBeVisible();
     expect(action).toBeDisabled();
   });
@@ -979,7 +967,6 @@ describe('WorkOrderCloseCandidateScreen', () => {
     expectReasonPlaceholder(nextInput);
     await user.click(reasonField(nextInput));
     await user.click(screen.getByRole('option', { name: 'Synthetic second reason' }));
-    /* 조건이 처음 값 그대로라 「초기화」는 없다 — 같은 조건으로 다시 조회해 첫 쪽으로 돌아간다. */
     expect(screen.queryByRole('button', { name: t.filter.reset })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: t.filter.search }));
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
@@ -1047,7 +1034,6 @@ describe('WorkOrderCloseCandidateScreen', () => {
   it('holds candidates until exact IN_PROGRESS is ready and resolves only current-page references', async () => {
     const api = makeApi('pending');
     renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch });
-    /* 상태 목록을 받기 전에는 체크 박스가 없다 — 이름과 차례를 상태 목록에서 받는다. */
     const status = screen.getByRole('group', { name: t.filter.status });
     expect(within(status).queryAllByRole('checkbox')).toHaveLength(0);
     expect(candidateUrls(api.urls)).toHaveLength(0);
@@ -1062,7 +1048,6 @@ describe('WorkOrderCloseCandidateScreen', () => {
     expect(
       api.urls.find((url) => url.pathname === paths.uoms)?.searchParams.get('includeInactive'),
     ).toBe('true');
-    /* 품목코드 · 품목명은 두 열(사용자 지시 2026-11-24). */
     expect(await screen.findByText('Synthetic Item')).toBeVisible();
     expect(screen.getByText('SYN-ITEM')).toBeVisible();
     expect(screen.getByText('12.5 SYN-EA · Synthetic Each')).toBeVisible();
@@ -1079,7 +1064,6 @@ describe('WorkOrderCloseCandidateScreen', () => {
   ] as const)('locks the %s field in %s lookup state', async (kind, mode, reason) => {
     const api = makeApi(kind === 'status' ? mode : 'ready', kind === 'orders' ? mode : 'ready');
     renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch });
-    /* 마감 상태는 체크 박스 묶음(사용자 결정 2026-12-10) — 못 받은 목록이면 체크 박스가 없거나 모두 막힌다. */
     const select = await screen.findByRole(kind === 'status' ? 'group' : 'combobox', {
       name: kind === 'status' ? t.filter.status : t.filter.productionOrder,
     });
@@ -1090,7 +1074,6 @@ describe('WorkOrderCloseCandidateScreen', () => {
             .forEach((box) => expect(box).toBeDisabled())
         : expect(select).toBeDisabled(),
     );
-    /* 칸 아래 안내문은 없다(사용자 지시 2026-11-29) — 마감 상태를 못 받은 사유는 목록 자리가 말한다. */
     expect(select).not.toHaveAccessibleDescription();
     for (const note of [
       messages.productionOrder.values.referenceLoading,
@@ -1194,7 +1177,6 @@ describe('WorkOrderCloseCandidateScreen', () => {
     expect(api.urls.slice(before.length).map((url) => url.pathname)).toEqual([paths.candidates]);
   });
 
-  /* 목록 접기(#350) — 접힌 탭에 건수, 펼치면 고른 W/O · 고른 사유가 그대로. */
   it('목록을 접으면 「목록 N건」 탭이 서고, 펼쳐도 고른 W/O 와 입력이 그대로다(#350)', async () => {
     const storageKey = 'omf-mes:work-order-close:list:collapsed';
     window.localStorage.removeItem(storageKey);

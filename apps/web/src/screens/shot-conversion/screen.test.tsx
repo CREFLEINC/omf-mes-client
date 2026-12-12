@@ -41,9 +41,7 @@ interface Options {
   policies?: OperationPolicy[];
   total?: number;
   listStatus?: number;
-  /** 이름 풀이 하나를 실패시킨다 */
   failLookup?: string;
-  /** 이름 풀이 하나를 잘린 것으로 만든다 */
   truncateLookup?: string;
 }
 
@@ -65,19 +63,11 @@ const lookupBody = (path: string, options: Options) => {
 };
 
 const routes = (options: Options): StubRoute[] => [
-  /*
-   * ⭐ **상세 조회가 잠금 토큰을 준다** — 이 응답의 `ETag` 가 다음 쓰기의 `If-Match` 로 나간다.
-   * 단일 행 경로라 두 목록 조회와 갈라야 한다.
-   */
   {
     match: (request) => request.method === 'GET' && isPolicyDetailPath(request),
     respond: (request) =>
       jsonResponse(makeRatio(policyIdOf(request), 0.25), { headers: { ETag: POLICY_ETAG } }),
   },
-  /*
-   * ⭐ **두 조회가 같은 경로를 쓴다** — 정책 코드로 갈라 주지 않으면 사용 여부 조회가
-   * 비율 정책을 받아 「아직 정하지 않음」이 엉뚱한 근거로 서고, 실패도 함께 난다.
-   */
   {
     match: (request) =>
       isPath(request, '/app/operation-policies') &&
@@ -131,16 +121,11 @@ const only = (requests: readonly Request[], index = 0): Request => {
   return found;
 };
 
-/** 목록에서 그 줄을 고른다 — 줄 고르기 단추의 이름은 「<범위 문구> 정책 선택」. */
 const pickRow = async (user: ReturnType<typeof userEvent.setup>, scope: string): Promise<void> => {
   await user.click(await within(pane()).findByRole('button', { name: t.board.pick(scope) }));
 };
 
 describe('W-05-01 ① — 비율 정책을 본다', () => {
-  /**
-   * ⭐ **코드로 좁혀 부른다.** 같은 표를 다른 화면도 쓰므로(작업 통제 · 경미 정지 임계),
-   * 좁히지 않으면 **남의 정책이 이 화면의 표에 섞인다.**
-   */
   it('비율 코드로 좁혀 조회한다', async () => {
     const reads: Request[] = [];
 
@@ -150,7 +135,6 @@ describe('W-05-01 ① — 비율 정책을 본다', () => {
     expect(queryOf(only(reads)).get('policyCode')).toBe('SHOT_CONVERSION_RATIO');
   });
 
-  /** ⚠ 기준일을 비우면 끝난 것까지 함께 온다 — 그것이 기본이다. */
   it('첫 조회에는 기준일을 싣지 않는다', async () => {
     const reads: Request[] = [];
 
@@ -160,7 +144,6 @@ describe('W-05-01 ① — 비율 정책을 본다', () => {
     expect(queryOf(only(reads)).has('effectiveOn')).toBe(false);
   });
 
-  /** 범위 칸은 가장 좁은 단계 하나, 대상 칸은 그 값 이름(2026-12-11 안 A). */
   it('네 정책이 범위 · 대상 두 칸으로 그려진다', async () => {
     renderScreen();
 
@@ -181,7 +164,6 @@ describe('W-05-01 ① — 비율 정책을 본다', () => {
     expect(within(pane()).getByText('2026-12-31')).toBeInTheDocument();
   });
 
-  /** 계산식은 상세 격자 표로 옮겼다 — 목록 열은 비율과 같은 값을 되풀이하지 않는다. */
   it('계산식은 목록이 아니라 상세에 보인다', async () => {
     const user = userEvent.setup();
     renderScreen();
@@ -194,7 +176,6 @@ describe('W-05-01 ① — 비율 정책을 본다', () => {
     expect(await within(detail()).findByText(t.formula(0.25))).toBeInTheDocument();
   });
 
-  /** ⭐ 겹치는 것이 정상이다. 규칙은 조회 줄 ⓘ 로 둔다. */
   it('겹칠 때의 규칙을 조회 줄 ⓘ 로 말한다', async () => {
     renderScreen();
     await within(pane()).findByText(t.scope.all);
@@ -267,7 +248,6 @@ describe('W-05-01 ① — 조회 줄', () => {
     expect(queryOf(only(reads, reads.length - 1)).get('effectiveOn')).toBe('2026-08-23');
   });
 
-  /** ⛔ 적용하지 않은 입력도 초기화가 거둔다 — 남으면 다음 조회에서 되살아난다. */
   it('적용하지 않은 입력도 초기화가 거둔다', async () => {
     const user = userEvent.setup();
 
@@ -275,7 +255,6 @@ describe('W-05-01 ① — 조회 줄', () => {
     await within(pane()).findByText(t.scope.all);
 
     const box = within(filterBox()).getByLabelText(t.ratioList.effectiveOnLabel);
-    /* 「초기화」는 처음 값과 달라진 것이 있을 때만 보인다(C-6). */
     expect(within(filterBox()).queryByRole('button', { name: messages.common.reset })).toBeNull();
 
     await user.type(box, '2026-08-23');
@@ -296,7 +275,6 @@ describe('W-05-01 ① — 조회 줄', () => {
     expect(await within(pane()).findByText(t.ratioList.noMatchTitle)).toBeInTheDocument();
   });
 
-  /** 범위 조건은 받은 목록을 화면이 거른다 — 서버 조건은 기준일뿐이다. */
   it('범위를 고르면 그 단계의 정책만 남고 서버에 싣지 않는다', async () => {
     const user = userEvent.setup();
     const reads: Request[] = [];
@@ -315,9 +293,6 @@ describe('W-05-01 ① — 조회 줄', () => {
 });
 
 describe('W-05-01 ① — 끝난 정책', () => {
-  /**
-   * ⛔ **감추지 않고 상태 칸에 「종료」를 적는다.** 이 화면에는 지우는 길이 없어 끝난 것이 곧 이력이다.
-   */
   it('끝난 정책은 상태가 종료다', async () => {
     renderScreen({
       policies: [makeRatio(9001, 1, { plantId: 11, effectiveTo: '2020-01-01' })],
@@ -341,7 +316,6 @@ describe('W-05-01 ① — 끝난 정책', () => {
 });
 
 describe('W-05-01 ① — 빈 상태와 실패', () => {
-  /** ⭐ 정책이 없으면 환산이 동작하지 않는다 — 빈 상태가 그 사실을 말한다. */
   it('정책이 하나도 없으면 그 결과까지 말한다', async () => {
     renderScreen({ policies: [] });
 
@@ -349,10 +323,6 @@ describe('W-05-01 ① — 빈 상태와 실패', () => {
     expect(within(pane()).getByText(t.ratioList.emptyDescription)).toBeInTheDocument();
   });
 
-  /**
-   * ⛔ **쪽 크기를 서버 기본값에 맡기지 않는다.** 싣지 않으면 기본값 너머가 조용히 잘리고,
-   * 이 표는 **겹치는 정책을 함께 봐야** 무엇이 이길지 짐작할 수 있으므로 반쪽이면 오독한다.
-   */
   it('조회에 쪽 크기를 싣는다', async () => {
     const reads: Request[] = [];
 
@@ -384,7 +354,6 @@ describe('W-05-01 ① — 빈 상태와 실패', () => {
 });
 
 describe('W-05-01 ① — 이름 풀이의 한계', () => {
-  /** 화면 맨 위 띠는 걷었다 — 선택 목록 안내는 고르는 창(등록 · 적용 확인) 안에서만 보인다. */
   it('화면 위에는 선택 목록 안내를 띄우지 않는다', async () => {
     renderScreen({ truncateLookup: '/mdm/plants' });
     await within(pane()).findByText(t.scope.all);
@@ -404,7 +373,6 @@ describe('W-05-01 ① — 이름 풀이의 한계', () => {
     ).toBeInTheDocument();
   });
 
-  /** ⭐ 실패가 잘림보다 앞선다 — 아무것도 못 받은 것이 더 큰 사실이다. */
   it('잘렸을 뿐이면 잘렸다고만 말한다', async () => {
     const user = userEvent.setup();
     renderScreen({ truncateLookup: '/mdm/plants' });
@@ -417,7 +385,6 @@ describe('W-05-01 ① — 이름 풀이의 한계', () => {
     expect(dialog.queryByText(t.optionsLoadFailed)).not.toBeInTheDocument();
   });
 
-  /** ⭐ 잘렸다는 안내는 칸마다 되풀이하지 않고 「적용 범위」 ⓘ 뒤에 한 번만 붙인다. */
   it('잘렸다는 안내를 등록 창의 적용 범위 ⓘ 에 한 번만 붙인다', async () => {
     const user = userEvent.setup();
 
@@ -445,7 +412,6 @@ describe('W-05-01 ① — 이름 풀이의 한계', () => {
     expect(dialog.getByRole('button', { name: t.form.scopeNote })).toBeInTheDocument();
   });
 
-  /** ⛔ 이름을 못 받아도 대상 칸이 비거나 내부 숫자가 노출되지 않는다. */
   it('이름을 못 받으면 실패 상태가 선다', async () => {
     renderScreen({ failLookup: '/mdm/items', policies: [makeRatio(9003, 0.25, { itemId: 21 })] });
 

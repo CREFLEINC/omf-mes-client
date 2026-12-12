@@ -9,8 +9,6 @@ import { workOrderFixtures } from './fixtures';
 
 const t = messages.materialIssueRequest;
 
-/** 최소 갈래 — 역할·라벨이 서는지만 본다. */
-
 const uomLookup: LookupResult = {
   entries: [{ value: '7501', label: 'SAMPLE-UOM-EA · 개', isActive: true }],
   truncated: false,

@@ -19,19 +19,6 @@ import {
   type ShipmentRow,
 } from './types';
 
-/**
- * 이 화면의 읽기·쓰기.
- *
- * | 무엇 | 경로 | 계약 |
- * | --- | --- | --- |
- * | 원 출하 목록 | `GET /logistics/shipments` | 04 |
- * | 원 출하 한 건(배분이 채워진다) | `GET /logistics/shipments/{shipmentId}` | 04 |
- * | LOT 찾기(원 출하 없이) | `GET /trace/lots?lotNo=` | 03 |
- * | 반품 입고 등록 | `POST /logistics/goods-receipts` | 01 |
- *
- * 경로 리터럴은 이 파일에만 둔다 — `openapi-fetch` 가 경로를 리터럴 타입으로 요구한다.
- */
-
 const ROOT = 'return-receipt';
 
 export const returnReceiptKeys = {
@@ -46,7 +33,6 @@ export interface ShipmentListResult {
   page: PageMeta;
 }
 
-/** 원 출하 목록. ⚠ 기간이 없으면 부르지 않는다(L-3). */
 export const useShipmentList = (
   query: ShipmentListQuery | null,
 ): UseQueryResult<ShipmentListResult> => {
@@ -66,7 +52,6 @@ export const useShipmentList = (
   });
 };
 
-/** 고른 원 출하 — 라인·배분이 여기서 온다. 목록 응답의 라인은 요약일 뿐 배분 번호를 믿지 않는다. */
 export const useShipmentDetail = (shipmentId: number | null): UseQueryResult<Shipment> => {
   const { client } = useApiClient();
 
@@ -83,12 +68,6 @@ export const useShipmentDetail = (shipmentId: number | null): UseQueryResult<Shi
   });
 };
 
-/**
- * LOT 번호로 LOT 하나를 찾는다 — 원 출하 없이 등록하는 갈래.
- *
- * **정확히 같은 번호만 받는다.** `lotNo` 질의가 부분 일치로 여러 건을 내더라도 사용자가 적은 번호와
- * 다른 LOT 을 줄에 넣지 않는다 — 다른 LOT 이 반품으로 들어가면 되돌릴 수 없다.
- */
 export const useFindLot = (): UseMutationResult<Lot | null, unknown, string> => {
   const { client } = useApiClient();
 
@@ -103,18 +82,8 @@ export const useFindLot = (): UseMutationResult<Lot | null, unknown, string> => 
   });
 };
 
-/**
- * 화면이 «칸으로» 받는 필드 — 서버 필드 오류를 그 칸 아래 붙인다. 여기 없는 필드(라인 배열 등)는
- * 배너로 간다 — 칸이 없는 필드를 여기 적으면 오류가 어디에도 보이지 않는다.
- */
 const POST_FORM_FIELDS = ['reasonCode', 'remarks', 'warehouseId', 'destinationLocationId'] as const;
 
-/**
- * 반품 입고 등록 — **이 화면의 유일한 쓰기이고 되돌릴 수 없다.**
- *
- * 잠금 토큰이 없다(`etagPath: null`) — 신규 생성이라 잠글 대상이 없다. 멱등 키는 **적용될 때까지**
- * 지킨다 — 응답을 못 받은 뒤 다시 누르면 같은 키가 나가 서버가 재전송으로 본다.
- */
 export const useReturnReceiptPost = (
   onSuccess: (created: GoodsReceiptDetailResponse) => void,
 ): MasterWriteResult<GoodsReceiptCreate> => {

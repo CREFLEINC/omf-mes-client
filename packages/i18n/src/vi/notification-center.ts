@@ -1,19 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-CO-03 알림센터.
- *
- * ⚠ **읽음·안 읽음은 `Đã xem`·`Chưa xem` 이다.** #1113 이 대시보드의 같은 상태를 그렇게 옮겼고
- * (`vi/dashboard.ts` 의 `alerts.read`·`alerts.unread`), 두 화면이 같은 알림을 가리키므로 낱말이
- * 갈리면 사용자는 서로 다른 두 상태로 읽는다.
- *
- * ⛔ **알림 문장을 이 슬라이스가 짓지 않는다.** 카드 본문은 서버가 준 말 그대로다 — 그 말이
- * 발송 시점의 언어로 저장돼 있다는 사실도 화면에 적지 않는다(늘 참인데 할 조치가 없다).
- *
- * ⚠ **기간은 풀 수 없는 조건이라 「지우세요」로 읽히면 안 된다.** 사유 문구는 전부 **고쳐서
- * 다시 고르는** 길만 말한다.
- */
 export const notificationCenter: Translated<typeof ko.notificationCenter> = {
   panes: {
     list: 'Danh sách thông báo',
@@ -37,10 +24,6 @@ export const notificationCenter: Translated<typeof ko.notificationCenter> = {
   actions: {
     goFirstPage: 'Về trang đầu',
     markAllRead: 'Đánh dấu tất cả đã xem',
-    /**
-     * ⚠ **보이는 글자(`targetActions` 중 하나)를 그대로 품는다.** 담지 않으면 음성 조작이 보이는
-     * 글자로 이 링크를 부를 수 없다.
-     */
     openTarget: (targetTitle: string, action: string): string => `${targetTitle} — ${action}`,
     targetActions: {
       approval: 'Phê duyệt',
@@ -48,7 +31,6 @@ export const notificationCenter: Translated<typeof ko.notificationCenter> = {
       inboundSchedule: 'Mở quản lý nhập kho',
     },
   },
-  /** 비활성 사유는 **그 컨트롤의 이름으로 시작한다**(공유계약 G-3). 옮긴 말에서도 앞머리를 지킨다. */
   actionReasons: {
     nothingUnread: 'Đánh dấu tất cả đã xem chỉ dùng được khi có thông báo chưa xem.',
     markingAllRead: 'Đánh dấu tất cả đã xem đang chờ phản hồi. Có phản hồi rồi thì dùng lại được.',
@@ -59,10 +41,6 @@ export const notificationCenter: Translated<typeof ko.notificationCenter> = {
   writeError: {
     readTitle: 'Không chuyển được sang đã xem',
     allReadTitle: 'Không chuyển được tất cả sang đã xem',
-    /**
-     * ⭐ **쓰기는 됐다.** 「못 바꿨다」로 옮기면 거짓이 된다 — 서버는 이미 바꿨고 다시 눌러도
-     * 아무 일도 일어나지 않는다. 할 수 있는 일(다시 조회)만 말한다.
-     */
     readFeedbackTitle: 'Đã chuyển sang đã xem nhưng chưa phản ánh lên màn hình',
     allReadFeedbackTitle: 'Đã chuyển tất cả sang đã xem nhưng chưa phản ánh lên màn hình',
     feedbackDescription: 'Tra cứu lại khoảng thời gian thì sẽ thấy trạng thái mới nhất.',

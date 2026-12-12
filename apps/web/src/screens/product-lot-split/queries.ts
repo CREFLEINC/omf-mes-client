@@ -6,19 +6,6 @@ import { useApiClient } from '../../patterns/api-context';
 import { plantToday } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
 
-/**
- * P-04-08 생산 LOT 분리의 서버 호출(피처 013 · contracts §0~2).
- *
- * | 무엇 | 경로 |
- * | --- | --- |
- * | 스캔 조회 — LOT · 위치별 잔액 · 막힌 이유 | `GET /logistics/product-lot-splits:lookup` |
- * | 분리 — 자식 LOT · 재고 이동 · 발행 기록 2건 | `POST /logistics/product-lot-splits` |
- * | 확인 대기 목록 | `GET /logistics/product-lot-splits?status=UNCONFIRMED` |
- * | 다시 출력 — 두 LOT 의 생산 LOT 라벨 발행 | `POST /app/document-issues` |
- *
- * 경로 리터럴은 이 파일에만 둔다 — `openapi-fetch` 가 경로를 리터럴 타입으로 요구한다.
- */
-
 export type SplitLookup = components['schemas']['ProductLotSplitLookup'];
 export type SplitLookupLocation = SplitLookup['locations'][number];
 export type SplitBlock = components['schemas']['ProductLotSplitBlock'];
@@ -31,13 +18,8 @@ export const productLotSplitKeys = {
   queue: ['product-lot-split', 'queue'] as const,
 };
 
-/** 확인 대기 목록 한 쪽 크기. 하루 수~수십 건이라 한 번에 받는다. */
 export const QUEUE_PAGE_SIZE = 200;
 
-/**
- * 스캔 조회. 같은 번호를 다시 스캔하면 «다시» 읽는다(그사이 피킹·적치가 바뀌었을 수 있다) — 그래서
- * 캐시를 쓰는 조회가 아니라 `useMutation` 이다(P-04-07 `:lookup` 과 같은 까닭).
- */
 export const useSplitLookup = () => {
   const { client } = useApiClient();
 
@@ -49,7 +31,6 @@ export const useSplitLookup = () => {
   });
 };
 
-/** 확인 대기 목록 — 오래된 순(서버 정렬), 머리 수는 `unconfirmedCount`. */
 export const useSplitQueue = (enabled: boolean) => {
   const { client } = useApiClient();
 
@@ -72,13 +53,6 @@ export interface SplitInput {
   workerNo: string;
 }
 
-/**
- * [분리하고 라벨 2장 출력] — 한 번 누르면 서버가 한 트랜잭션에서 나누고 발행 기록 두 건을 만든다.
- *
- * ⭐ **멱등 키는 한 시도에 하나**(`docs/decisions.md` 결정 10). 응답을 못 받아 다시 누르면 같은 키로 보내 두 번
- *    나뉘지 않게 한다. 같은 LOT · 위치 · 수량이 아니면 새 키다. 서버가 판정을 끝낸 뒤에는 `resetKey` 로 버린다.
- * ⭐ 영업일은 단말이 보낸다(공유계약 C-8) — 누른 순간의 공장 날짜다(P-04-07 `:complete` 와 같은 꼴).
- */
 export const useCreateSplit = () => {
   const { client } = useApiClient();
   const queryClient = useQueryClient();
@@ -136,10 +110,6 @@ export interface ReissuedLabels {
   child: DocumentIssue;
 }
 
-/**
- * 확인 대기 분리의 두 라벨을 다시 발행한다 — 사람이 고른 사유를 싣는다(분리 직후 자동 사유 `LOT_SPLIT` 은 서버만
- * 쓴다). 한 요청 두 대상이라 둘 다 발행되거나 둘 다 안 된다.
- */
 export const useReissueSplitLabels = () => {
   const { client } = useApiClient();
 

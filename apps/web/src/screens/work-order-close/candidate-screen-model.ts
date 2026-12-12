@@ -27,9 +27,7 @@ export interface WorkOrderCloseCandidateScreenState {
   initializationKind: WorkOrderCloseFilterInitialization['kind'];
   appliedFilters: WorkOrderCloseFilterValues;
   page: number;
-  /** 한 쪽 건수 — 품질 화면과 같은 10 · 20 · 50(#360). 기본은 서버 기본(50)이라 보내지 않는다. */
   pageSize?: number;
-  /** 계획 시작 정렬 — 처음은 오래된순(사용자 결정 2026-12-10). 목록 머리를 누르면 뒤집는다. */
   plannedStartSort?: 'asc' | 'desc';
   selectedWorkOrderId: number | null;
 }
@@ -113,7 +111,6 @@ export const reduceWorkOrderCloseCandidateScreen = (
       return { ...state, pageSize: action.pageSize, page: 1, selectedWorkOrderId: null };
     case 'TOGGLE_PLANNED_START_SORT':
       if (state.initializationKind !== 'READY') return state;
-      /* 고른 줄은 둔다 — 새 쪽에 없으면 CLEAR_MISSING_SELECTION 이 지운다. */
       return {
         ...state,
         plannedStartSort: (state.plannedStartSort ?? 'asc') === 'asc' ? 'desc' : 'asc',
@@ -140,7 +137,6 @@ const optionalFilter = (value: string): string | null => (value === '' ? null : 
 
 const pad = (value: number, width: number): string => String(value).padStart(width, '0');
 
-/** 고정 오프셋(분)을 `+07:00` 꼴로. 대상 지역(한국·베트남)에 서머타임이 없어 하나로 충분하다. */
 const zoneOf = (offsetMinutes: number): string => {
   const sign = offsetMinutes < 0 ? '-' : '+';
   const absolute = Math.abs(offsetMinutes);
@@ -149,13 +145,6 @@ const zoneOf = (offsetMinutes: number): string => {
 
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-/**
- * 날짜 칸 값(`YYYY-MM-DD`)을 서버 계약의 `date-time` 경계로 바꾼다 — 서버는 날짜만 오면 400 을 낸다.
- *
- * 끝 경계는 **반열림**이다(서버가 `lt` 로 묻는다). 「그날까지」를 **익일 00:00:00** 으로 보낸다 —
- * 진행현황 조회(`work-order-progress/period.ts`)와 같은 규약(L-3-1).
- * 형식이 아니면 그대로 넘겨 서버가 칸 이름으로 사유를 돌려주게 한다.
- */
 const toPlannedStartBound = (
   value: string,
   edge: 'from' | 'to',
@@ -171,10 +160,6 @@ const toPlannedStartBound = (
   return `${date}T00:00:00${zoneOf(offsetMinutes)}`;
 };
 
-/**
- * @param offsetMinutes 브라우저 시간대의 UTC 오프셋(분, 동쪽이 양수) — 호출부가 `-new Date().getTimezoneOffset()`
- *   로 준다. 이 함수 안에서 «지금»을 읽지 않아 결과가 실행 환경에 따라 바뀌지 않는다.
- */
 export const toWorkOrderCloseCandidateFilters = (
   state: WorkOrderCloseCandidateScreenState,
   offsetMinutes: number,
@@ -193,7 +178,6 @@ export const toWorkOrderCloseCandidateFilters = (
     isValidProductionOrder &&
     isValidPage;
 
-  /* 「최종 마감 전」은 합성 보기다 — 상태는 마감, 최종 마감 조건은 false(피처 017). */
   const statusQuery = toStatusQuery(state.appliedFilters.statusCode);
 
   return {
@@ -236,10 +220,6 @@ export const toWorkOrderCloseCandidateRows = (
     );
     const uom = resolveWorkOrderCloseUomReference(uomSource, candidate.uomId);
 
-    /*
-     * 마감된 줄만 최종 마감 칩(피처 017). 서버는 값 없는 키를 생략하므로 `finalizedAt` 이 없으면 최종 마감 전이다
-     * (실제 앱 확인 F2).
-     */
     const finalized = candidate.finalizedAt !== undefined && candidate.finalizedAt !== null;
 
     return {
@@ -251,7 +231,6 @@ export const toWorkOrderCloseCandidateRows = (
       ...(candidate.statusCode !== 'CLOSED'
         ? {}
         : { finalizeChip: finalized ? ('FINALIZED' as const) : ('NOT_FINALIZED' as const) }),
-      /* 소모 까닭 칩(피처 020 시안 ①) — 서버가 까닭을 실은 최종 마감 전 줄만. */
       ...(candidate.statusCode !== 'CLOSED' ||
       finalized ||
       candidate.consumptionBlockCode === undefined ||
@@ -267,7 +246,6 @@ export const toWorkOrderCloseCandidateRows = (
         candidate.progress === null
           ? listText.values.unknown
           : achievementLabel(candidate.progress.achievementRate),
-      /* 일괄 마감 체크는 마감할 수 있는 줄만 — 마감 · 취소 줄이 섞인 목록에서도 체크되지 않게(사용자 결정 2026-12-10). */
       judgmentCode: CLOSABLE_WORK_ORDER_STATUSES.includes(candidate.statusCode)
         ? (candidate.progress?.completionJudgmentCode ?? null)
         : null,

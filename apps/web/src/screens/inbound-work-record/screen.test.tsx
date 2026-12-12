@@ -32,7 +32,6 @@ const rowOf = async (inboundLotNo: string) => {
   const cell = await within(table).findByRole('button', { name: t.list.open(inboundLotNo) });
   return cell.closest('tr') as HTMLElement;
 };
-/** 오른쪽 상세 구획(2026-12-06 — 종전 덮개 창). 그 입하 LOT 머리가 설 때까지 기다린다. */
 const drawer = async (inboundLotNo: string) => {
   const pane = await screen.findByRole('region', { name: t.detail.label });
   await within(pane).findByText(inboundLotNo);
@@ -82,10 +81,8 @@ describe('W-01-16 입하/입고 작업 기록 — 목록', () => {
     setup();
 
     const row = await rowOf(READY.inboundLotNo);
-    /* 마감 승인 대기 · 진행 · 최종 마감은 조회 조건 선택칸이다(사용자 지시 2026-12-05). */
     expect(screen.getByRole('combobox', { name: t.views.label })).toHaveTextContent(t.views.ready);
 
-    /* P/O 매칭 열은 뺐다 — 매칭은 상세에서 본다(사용자 지시 2026-12-06). */
     expect(screen.queryByRole('columnheader', { name: 'P/O 매칭' })).toBeNull();
     expect(within(row).queryByText('0031/10: 300')).toBeNull();
     expect(within(row).getByText(t.list.readyChip)).toBeVisible();
@@ -99,7 +96,6 @@ describe('W-01-16 입하/입고 작업 기록 — 목록', () => {
 
     await rowOf(READY.inboundLotNo);
     const lists = recorded.filter((call) => call.url.pathname === '/logistics/inbound-lots');
-    /* 지금 보는 보기 하나만 묻는다(성능 점검 중-3 — 세 보기를 늘 함께 받던 것). */
     expect(lists).toHaveLength(1);
     for (const call of lists) {
       expect(call.url.searchParams.get('erpSendModeCode')).toBe('ON_FINALIZE');
@@ -156,7 +152,6 @@ describe('W-01-16 입하/입고 작업 기록 — 상세', () => {
     await user.click(within(await rowOf(READY.inboundLotNo)).getByRole('button'));
 
     const dialog = await drawer(READY.inboundLotNo);
-    /* 마감 점검 줄 — 입하 2,050 ≠ P/O 매칭 1,875(P/O 없음 175) · [최종 마감]이 줄 끝(사용자 결정 2026-12-06 안 B). */
     const check = within(dialog).getByRole('group', { name: t.detail.check.label });
     expect(check).toHaveAttribute('data-state', 'mismatch');
     expect(within(check).getByText('1,875')).toBeVisible();
@@ -198,9 +193,7 @@ describe('W-01-16 입하/입고 작업 기록 — 상세', () => {
     ).toBeVisible();
     expect(within(dialog).getAllByText(t.detail.lotStatus.iqcInProgress)).toHaveLength(2);
     expect(within(dialog).getByRole('button', { name: t.detail.finalize })).toBeDisabled();
-    /* 입하 완료면 「마감 승인 대기」가 아니어도 매칭을 고칠 수 있다(plan 확인할 것 11). */
     expect(await within(dialog).findByRole('button', { name: t.detail.editMatch })).toBeVisible();
-    /* 닫기 단추는 없다 — 목록에서 고른 줄을 다시 누르면 고르기가 풀린다. */
     await user.click(within(await rowOf(IQC_PENDING.inboundLotNo)).getByRole('button'));
     expect(await within(dialog).findByText(t.detail.pickTitle)).toBeVisible();
   });
@@ -269,7 +262,6 @@ describe('W-01-16 입하/입고 작업 기록 — 조회 조건', () => {
     return { ...stub, user: userEvent.setup() };
   };
 
-  /* 공장 칸은 뺐다(사용자 지시 2026-12-05) — 공장이 여럿이어도 칸 · 「조건 더보기」가 없고, 첫 공장으로 조회한다. */
   it('공장이 여럿이어도 공장 칸 · 「조건 더보기」가 없고 첫 공장으로 조회한다', async () => {
     const { recorded } = setupPlants();
 
@@ -283,7 +275,6 @@ describe('W-01-16 입하/입고 작업 기록 — 조회 조건', () => {
     ).toBe(true);
   });
 
-  /* 조건은 [조회]를 눌러야 걸린다(사용자 지시 2026-12-05 — 종전 즉시 적용). 찾기 칸에서 Enter 도 같다. */
   it('찾기 칸에 친 값은 [조회]를 눌러야 목록에 걸린다', async () => {
     const { user } = setup();
 

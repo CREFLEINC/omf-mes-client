@@ -7,7 +7,6 @@ import { WORK_ORDER, emergencyListUrls, listUrls, renderScreen } from './screen-
 const t = messages.workStart;
 const selectName = (workOrderNo: string): string => t.list.select(workOrderNo);
 
-/** 긴급 W/O — 배정 없이 발행된 지시(옛 「긴급 작업지시」 화면이 보이던 것). */
 const EMERGENCY = {
   ...WORK_ORDER,
   workOrderId: 8301,
@@ -31,9 +30,6 @@ const rowNames = () =>
     .getAllByRole('button')
     .map((button) => button.getAttribute('aria-label'));
 
-/*
- * 옛 「긴급 작업지시」(P-02-12)를 작업지시 목록의 「긴급」 보기로 합쳤다(#295).
- */
 describe('P-02-01 작업지시 목록 — 전체 / 긴급 보기(#295)', () => {
   it('[전체 | 긴급 N] 탭이 서고, 긴급 수는 옛 화면과 같은 조건(유형 + open, 설비 축 없음)의 합계다', async () => {
     const { recorded } = renderScreen({ emergencyWorkOrders: [EMERGENCY] });
@@ -53,7 +49,6 @@ describe('P-02-01 작업지시 목록 — 전체 / 긴급 보기(#295)', () => {
   });
 
   it('전체 작업지시는 서버에 긴급을 빼고 묻는다 — 화면은 따로 거르지 않고 받은 순서 그대로다(omf-all-around#330)', async () => {
-    /* 이 조건을 모르는 옛 서버가 긴급을 실어 보내도 맨 위로 올리지 않고 받은 순서 그대로 둔다. */
     const { recorded } = renderScreen({ workOrders: [WORK_ORDER, EMERGENCY] });
 
     await screen.findByRole('button', { name: selectName(EMERGENCY.workOrderNo) });
@@ -90,7 +85,6 @@ describe('P-02-01 작업지시 목록 — 전체 / 긴급 보기(#295)', () => {
       'aria-selected',
       'true',
     );
-    /* 긴급 보기 동안 「전체」 목록은 묻지 않는다. */
     expect(listUrls(recorded.urls)).toHaveLength(0);
   });
 
@@ -107,7 +101,6 @@ describe('P-02-01 작업지시 목록 — 전체 / 긴급 보기(#295)', () => {
     expect(within(group).getByText(t.selection.releasedAt)).toBeInTheDocument();
     expect(within(group).getByText(t.selection.bypassTitle)).toBeInTheDocument();
     expect(within(group).getByText(t.selection.bypassBody)).toBeInTheDocument();
-    /* 사번 입력 창이 함께 열린다 — 닫고 버튼을 본다. */
     const dialog = screen.queryByRole('dialog', { name: t.worker.dialogTitle });
     if (dialog !== null)
       await user.click(within(dialog).getByRole('button', { name: t.worker.cancel }));

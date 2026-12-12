@@ -10,7 +10,6 @@ import {
 
 type Location = components['schemas']['Location'];
 
-/** 필수 필드를 채운 팩토리 — 회피 캐스팅(as never) 없이 계약 타입을 그대로 만족시킨다. */
 const makeLocation = (
   locationId: number,
   locationCode: string,
@@ -48,7 +47,6 @@ describe('buildLocationRows', () => {
   });
 
   it('계층을 깊이 우선으로 평탄화하고 형제를 코드 오름차순으로 정렬한다', () => {
-    // B가 A보다 먼저 들어와도 형제 정렬은 코드 오름차순이어야 한다.
     const items = [
       makeLocation(2, 'B'),
       makeLocation(1, 'A'),
@@ -82,10 +80,6 @@ describe('buildLocationRows', () => {
     expect(rootB?.hasChildren).toBe(false);
   });
 
-  /*
-   * 자기 자신을 부모로 갖는 행은 계층에서 의미가 없다.
-   * 그것을 부모-자식으로 세면 하위가 없는데도 접기 버튼이 붙어 누를 것이 없는 컨트롤이 생긴다.
-   */
   it('자기 자신을 부모로 갖는 행은 최상위로 두고 하위가 있다고 세지 않는다', () => {
     const items = [makeLocation(1001, 'A-01', 1001), makeLocation(1002, 'B-01')];
 
@@ -107,9 +101,9 @@ describe('buildLocationRows', () => {
   });
 
   it('고아는 최상위로 올리고 순환이 있어도 모든 항목이 정확히 한 번씩 나온다', () => {
-    const orphan = makeLocation(9, 'Z', 404); // 부모 404가 목록에 없다
+    const orphan = makeLocation(9, 'Z', 404);
     const cycleA = makeLocation(5, 'C-1', 6);
-    const cycleB = makeLocation(6, 'C-2', 5); // 5 ↔ 6 순환
+    const cycleB = makeLocation(6, 'C-2', 5);
     const items = [makeLocation(1, 'A'), orphan, cycleA, cycleB];
 
     const rows = buildLocationRows(items, new Set([1, 5, 6, 9]));
@@ -124,7 +118,6 @@ describe('buildLocationRows', () => {
 
 describe('compareLocationCodes', () => {
   it('숫자를 수로 읽어 R100 이 R99 뒤에 놓인다', () => {
-    // 자리 수가 섞인 옛 코드도 수의 차례로 놓인다.
     const codes = ['Z01-R100', 'Z01-R99', 'Z01-R2', 'Z01-R010'];
 
     expect([...codes].sort(compareLocationCodes)).toEqual([
@@ -137,7 +130,6 @@ describe('compareLocationCodes', () => {
 });
 
 describe('처음 펼칠 노드', () => {
-  // Z01 › R001 › L01, Z02(하위 없음)
   const items = [
     makeLocation(1, 'Z01'),
     makeLocation(2, 'Z01-R001', 1),

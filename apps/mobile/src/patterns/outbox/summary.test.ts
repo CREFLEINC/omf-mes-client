@@ -11,7 +11,6 @@ describe('summaryOfNames', () => {
     expect(summaryOfNames(['LOT-1', 'LOT-2', 'LOT-3'])).toBe('LOT-1 외 2건');
   });
 
-  /* 번호 조회가 덜 된 채 보낸 기록 - 이름이 없어도 몇 건인지는 남긴다. */
   it('이름을 모르면 건수만 적는다', () => {
     expect(summaryOfNames(['', ''])).toBe('2건');
   });

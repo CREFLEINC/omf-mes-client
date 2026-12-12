@@ -1,9 +1,4 @@
-/**
- * 자재 불량 기록(omf-all-around#108) — POP P-02-14 자재 불량 등록과 관리웹 W-03-03 의심자재 등록의 한 구획이
- * 함께 쓴다. 「자재 불량」은 투입 «뒤» 생산·검사 중에 발견한 자재의 불량이다(수입검사 불합격과 다르다).
- */
 export const materialDefect = {
-  /** POP 화면 이름 — 메뉴(`pop-screen-catalog.ts`)와 같은 말이다. */
   title: '자재 불량 등록',
 
   lot: {
@@ -41,9 +36,7 @@ export const materialDefect = {
     reasonPlaceholder: '선택하세요',
     releaseCondition: '해제 조건',
     releaseConditionDefault: '품질 판정 후 해제',
-    /** LOT 상세의 잠금 값(ETag)을 못 읽었을 때 — 보류를 보내지 않는다. */
     noVersion: 'LOT 의 잠금 정보를 읽지 못해 보류할 수 없습니다. LOT 을 다시 조회하세요.',
-    /** 관리웹에는 보류 입력이 같은 화면에 있다. */
     webNote: '보류가 필요하면 이 화면의 보류 입력에서 함께 실행하세요.',
   },
 
@@ -53,7 +46,6 @@ export const materialDefect = {
   recorded: '자재 불량을 기록했습니다.',
   held: 'LOT 을 보류했습니다.',
   holdFailed: '불량은 기록했지만 LOT 보류에 실패했습니다.',
-  /** 기록은 끝났고 보류만 실패했을 때 — 단추가 기록을 다시 내지 않고 보류만 다시 한다. */
   retryHold: '보류 다시 시도',
   holdFailure: {
     versionConflict:

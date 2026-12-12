@@ -75,7 +75,6 @@ const renderKpis = (
 
 const PRODUCTION = { totalQty: 4321, goodQty: 4200, ngQty: 112, holdQty: 9, defectRate: 2.6 };
 
-/** KPI 띠 문구 · 밀도(사용자 지시 2026-10-16) — 긴 설명은 툴팁, 칸에는 짧은 한 줄. 「NG」를 쓰지 않는다. */
 describe('OverviewKpis', () => {
   it('가동 설비 · 상태 태그 · 시간가동률(짧은 기준 줄) · 생산 수량(불량 · 전일 대비) · 종합 불량률', () => {
     renderKpis(PRODUCTION);
@@ -85,11 +84,9 @@ describe('OverviewKpis', () => {
       screen.getByText(`${messages.dashboard.equipment.status.STOPPED} 1`),
     ).toBeInTheDocument();
     const availability = screen.getByRole('group', { name: '시간가동률' });
-    /* 이름과 숫자 사이는 붙는 칸(U+00A0) — 화면 글자를 비교할 때는 보통 칸으로 본다. */
     expect(availability).toHaveTextContent(
       `${k.availabilityBasis} · ${k.workedEquipment('7')}`.replace(/\u00a0/g, ' '),
     );
-    /* 서버 설명 원문은 칸에 펼치지 않는다(툴팁으로). 「금일 누계」는 「금일」 표시와 겹쳐 없앴다. */
     expect(availability).not.toHaveTextContent('시험 설명');
     expect(availability).not.toHaveTextContent('누계');
     const production = screen.getByRole('group', { name: '생산 수량' });
@@ -121,7 +118,6 @@ describe('OverviewKpis', () => {
     renderKpis(PRODUCTION);
 
     await user.hover(screen.getByRole('button', { name: v.infoLabel(k.myUnreadAlerts) }));
-    /* 문장마다 한 줄로 선다 — 글은 그대로 이어진다. */
     const tip = await screen.findByRole('tooltip');
     expect(tip.textContent).toBe(k.myUnreadAlertsTip.replace(/(?<=\.)\s+/g, ''));
     expect(tip.querySelectorAll('.dash-tip-line')).toHaveLength(2);
@@ -150,7 +146,6 @@ describe('OverviewKpis', () => {
     expect(markIn(groupOf('생산 수량'))).toHaveClass('dash-delta-flat');
     third.unmount();
 
-    /* 역방향 — 안 읽은 알림이 늘면 나쁜 색, 줄면 좋은 색. */
     const alarmRow = () => screen.getByText(k.myUnreadAlerts).closest('div') as HTMLElement;
     const fourth = renderKpis(PRODUCTION, withDelta('UNHANDLED_ALARM', 0.5));
     expect(markIn(alarmRow())).toHaveClass('dash-delta-bad');
@@ -199,7 +194,6 @@ describe('OverviewKpis', () => {
 
       await user.click(button);
       expect(await screen.findByText(k.oeeTip)).toBeInTheDocument();
-      /* 뜬 순간부터 3초 — 3초 직전에는 아직 보인다. */
       await act(() => vi.advanceTimersByTimeAsync(INFO_TIP_CLICK_CLOSE_MS - 100));
       expect(screen.getByText(k.oeeTip)).toBeInTheDocument();
       await act(() => vi.advanceTimersByTimeAsync(500));
@@ -226,7 +220,6 @@ describe('OverviewKpis', () => {
   });
 
   it('설명 원문 · 기준 줄 계산', () => {
-    /* ⭐ 성능률 · OEE · 미확인 알림은 사용자 지정 문구, 그 밖은 서버 원문. */
     expect(auxInfoOf(card({ cardCode: 'PERFORMANCE_RATE', note: null }))).toBe(k.performanceTip);
     expect(auxInfoOf(card({ cardCode: 'OEE', note: OEE_NOTE }))).toBe(k.oeeTip);
     expect(auxInfoOf(card({ cardCode: 'UNHANDLED_ALARM', note: ALARM_NOTE }))).toBe(
@@ -251,7 +244,6 @@ describe('OverviewKpis', () => {
   });
 });
 
-/** #1910 — 서버 카드 이름 · 단위는 한국어 고정이라 화면 문구를 쓴다(베트남어 화면에 한국어가 남았다). */
 describe('OverviewKpis 이름 · 단위는 화면 문구', () => {
   it('서버 이름이 달라도 시간가동률 · 생산 수량 · 양품률은 화면 이름', () => {
     const renamed = cards.map((entry) => ({ ...entry, label: `서버-${entry.cardCode}` }));

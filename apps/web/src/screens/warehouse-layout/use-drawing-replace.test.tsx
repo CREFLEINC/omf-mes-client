@@ -11,15 +11,6 @@ import { useLayout } from './queries';
 import { DEFAULT_MARKER_SHAPE } from './layout-draft';
 import { useDrawingReplace } from './use-drawing-replace';
 
-/**
- * 도면 교체 — **두 호출 사이에서 무엇이 일어나는가**를 잰다.
- *
- * ⭐ 이 흐름의 실패는 전부 «조용하다». 저장 본문에서 도면 id 가 빠지면 화면은 성공을 말하고
- * 서버는 도면을 지운다. 409 뒤에 그대로 다시 보내면 남이 방금 올린 도면을 덮는다. 올리기가
- * 끝난 뒤 저장만 실패했는데 다시 올리면 고아 첨부가 하나 더 생긴다. 셋 다 화면에서는 보이지
- * 않으므로 여기서 본다.
- */
-
 const WAREHOUSE_ID = 12;
 const LAYOUT_PATH = `/mdm/warehouses/${String(WAREHOUSE_ID)}/layout`;
 const UPLOAD_PATH = '/app/attachments';
@@ -51,16 +42,9 @@ interface PutRecord {
 
 interface UploadRecord {
   headers: Headers;
-  /**
-   * 보낸 멀티파트 원문.
-   *
-   * ⚠ **`request.formData()` 로 되읽지 않는다** — 시험 환경의 `File`(jsdom)과 `Request`(undici)가
-   * 다른 구현이라 되읽기에서 거절된다. 실제로 나간 바이트를 그대로 보는 편이 더 정확하다.
-   */
   text: string;
 }
 
-/** 멀티파트 한 칸의 값. 파일 칸은 `filename` 을 본다. */
 const formField = (text: string, name: string): string | null =>
   new RegExp(`name="${name}"\\r?\\n\\r?\\n([^\\r\\n]*)`).exec(text)?.[1] ?? null;
 
@@ -98,7 +82,6 @@ const conflictResponse = (): Response =>
     { status: 409 },
   );
 
-/** 응답 시점을 시험이 쥔다 — 「올리는 중」·「저장하는 중」을 붙들어 보려면 필요하다. */
 const deferred = (): { promise: Promise<Response>; settle: (response: Response) => void } => {
   let settle!: (response: Response) => void;
   const promise = new Promise<Response>((resolve) => {
@@ -109,13 +92,9 @@ const deferred = (): { promise: Promise<Response>; settle: (response: Response) 
 };
 
 interface Script {
-  /** 배치도 조회가 차례로 돌려줄 값. 모자라면 마지막 것을 되풀이한다. */
   layouts: LayoutSeed[];
-  /** ⚠ 이 차례(0부터)의 배치도 조회는 500 으로 깨진다 — 409 뒤 재조회 실패를 재는 자리다. */
   layoutFailsAt?: number;
-  /** 올리기 응답. 주지 않으면 첨부 하나를 만들어 준다. */
   upload?: () => Response | Promise<Response>;
-  /** 저장 응답 — 부른 차례대로. 모자라면 마지막 것을 되풀이한다. */
   puts?: (() => Response | Promise<Response>)[];
 }
 
@@ -189,7 +168,6 @@ const renderReplace = (script: Script) => {
   return { ...rendered, layoutGets, uploads, puts, onReplaced };
 };
 
-/** 배치도가 도착할 때까지 — 잠금 토큰이 그 응답에 실려 온다. */
 const loaded = async (result: { current: { layout: { isSuccess: boolean } } }): Promise<void> => {
   await waitFor(() => {
     expect(result.current.layout.isSuccess).toBe(true);
@@ -232,17 +210,11 @@ describe('useDrawingReplace — 올리기와 저장을 잇는다', () => {
     });
     expect(result.current.replace.pendingAttachmentId).toBe(NEW_ATTACHMENT_ID);
 
-    /* 올리기 — 다형 참조 두 칸과 파일, 그리고 전 쓰기 필수인 멱등 키. */
     const sent = uploads[0];
 
     expect(uploads).toHaveLength(1);
     expect(formField(sent?.text ?? '', 'targetTypeCode')).toBe('WAREHOUSE');
     expect(formField(sent?.text ?? '', 'targetId')).toBe(String(WAREHOUSE_ID));
-    /*
-     * ⚠ 파일 이름은 시험 환경에서 `blob` 이 된다 — jsdom 의 `File` 을 undici 가 제 `File` 로
-     * 알아보지 못해 이름 없는 덩어리로 싣는다. 브라우저에서는 고른 파일 이름이 그대로 간다.
-     * 여기서 재는 것은 **파일 칸이 파일로 실렸는가**이고, 그것은 형식에 남는다.
-     */
     expect(formFileName(sent?.text ?? '')).not.toBeNull();
     expect(sent?.text).toContain('Content-Type: image/png');
     expect(sent?.headers.get(KEY_HEADER)).not.toBeNull();
@@ -263,12 +235,10 @@ describe('useDrawingReplace — 올리기와 저장을 잇는다', () => {
       expect(result.current.replace.phase).toBe('idle');
     });
 
-    /* 저장 — 조회가 준 잠금 토큰과, 새 첨부 id, 그리고 **서버가 준 점 그대로**. */
     expect(puts).toHaveLength(1);
     expect(puts[0]?.headers.get('If-Match')).toBe('"7"');
     expect(puts[0]?.headers.get(KEY_HEADER)).not.toBeNull();
     expect(puts[0]?.body.drawingAttachmentId).toBe(NEW_ATTACHMENT_ID);
-    /* 응답에 크기 · 회전이 없으면 화면 기본값으로 실린다(서버 확정 2026-10-30). */
     expect(puts[0]?.body.markers).toEqual([
       { locationId: 7, x: 0.1, y: 0.2, ...DEFAULT_MARKER_SHAPE },
     ]);
@@ -279,10 +249,6 @@ describe('useDrawingReplace — 올리기와 저장을 잇는다', () => {
     expect(result.current.replace.errorStep).toBeNull();
   });
 
-  /*
-   * ⛔ **돌연변이 감지 지점.** 저장은 도면과 점을 통째로 바꾸므로 본문에서 `drawingAttachmentId`
-   * 를 빼면 서버는 「도면을 비우라」로 읽는다 — 방금 올린 도면이 그대로 사라진다.
-   */
   it('⛔ 점이 이미 있는 배치에도 새 도면 id 를 싣는다 — 빠지면 서버가 도면을 지운다', async () => {
     const { result, puts } = renderReplace({
       layouts: [
@@ -321,7 +287,6 @@ describe('useDrawingReplace — 올리기와 저장을 잇는다', () => {
           drawingAttachmentId: 100,
           markers: [
             { locationId: 7, x: 0.1, y: 0.2 },
-            /* 그사이 남이 점 하나를 더 찍었다 — 이 점을 덮지 않아야 한다. */
             { locationId: 9, x: 0.5, y: 0.6 },
           ],
         },
@@ -350,10 +315,8 @@ describe('useDrawingReplace — 올리기와 저장을 잇는다', () => {
     expect(puts).toHaveLength(2);
     expect(puts[0]?.headers.get('If-Match')).toBe('"7"');
     expect(puts[1]?.headers.get('If-Match')).toBe('"9"');
-    /* 다시 읽은 점을 그대로 싣는다 — 남이 찍은 점이 이 저장에서 지워지지 않는다. */
     expect(puts[1]?.body.markers.map((marker) => marker.locationId)).toEqual([7, 9]);
     expect(puts[1]?.body.drawingAttachmentId).toBe(NEW_ATTACHMENT_ID);
-    /* 보낼 값이 달라졌으니 새 키다 — 서버가 앞 시도의 중복으로 흡수하면 안 된다. */
     expect(puts[1]?.headers.get(KEY_HEADER)).not.toBe(puts[0]?.headers.get(KEY_HEADER));
 
     expect(result.current.replace.phase).toBe('idle');
@@ -361,16 +324,11 @@ describe('useDrawingReplace — 올리기와 저장을 잇는다', () => {
     expect(result.current.replace.error).toBeNull();
   });
 
-  /*
-   * ⛔ **감지 지점.** `refetch` 는 실패해도 직전 데이터를 그대로 돌려준다 — 그 값을 성공으로
-   * 읽으면 옛 도면 id 가 「바뀌지 않았다」로 통과해, **낡은 잠금 토큰으로 두 번째 저장이 나간다.**
-   */
   it('⛔ 409 뒤 재조회가 실패하면 다시 보내지 않는다 — 옛 토큰으로는 나가지 않는다', async () => {
     const { result, puts, layoutGets, onReplaced } = renderReplace({
       layouts: [
         { etag: '"7"', drawingAttachmentId: 100, markers: [{ locationId: 7, x: 0.1, y: 0.2 }] },
       ],
-      /* 409 뒤의 재조회(두 번째 GET)가 깨진다. */
       layoutFailsAt: 1,
       puts: [conflictResponse],
     });
@@ -385,7 +343,6 @@ describe('useDrawingReplace — 올리기와 저장을 잇는다', () => {
       expect(result.current.replace.error?.kind).toBe('conflict');
     });
 
-    /* 재조회는 실제로 나갔고(그리고 깨졌고), 저장은 그 한 번으로 끝났다. */
     expect(layoutGets).toHaveLength(2);
     expect(puts).toHaveLength(1);
     expect(result.current.replace.errorStep).toBe('save');
@@ -394,17 +351,11 @@ describe('useDrawingReplace — 올리기와 저장을 잇는다', () => {
     expect(onReplaced).not.toHaveBeenCalled();
   });
 
-  /*
-   * ⛔ **감지 지점.** 멱등 키는 보낼 값의 지문으로 정해지므로, 재조회한 점이 앞 시도와 같으면
-   * **같은 키가 다시 나간다** — 서버는 앞 요청의 중복으로 보고 그 409 를 되돌려 주고, 자동
-   * 재시도는 무엇을 해도 실패한다. 409 는 실행 전 거부라 키를 붙들 이유가 없다.
-   */
   it('⛔ 409 재시도는 점이 그대로여도 새 멱등 키로 나간다', async () => {
     const sameMarkers = [{ locationId: 7, x: 0.1, y: 0.2 }];
     const { result, puts, onReplaced } = renderReplace({
       layouts: [
         { etag: '"7"', drawingAttachmentId: 100, markers: sameMarkers },
-        /* 남이 도면이 아닌 무언가를 건드려 판 번호만 올랐다 — 점은 그대로다. */
         { etag: '"9"', drawingAttachmentId: 100, markers: sameMarkers },
       ],
       puts: [
@@ -429,7 +380,6 @@ describe('useDrawingReplace — 올리기와 저장을 잇는다', () => {
     });
 
     expect(puts).toHaveLength(2);
-    /* 보낸 값은 같다 — 그런데도 키는 달라야 한다. */
     expect(puts[1]?.body).toEqual(puts[0]?.body);
     expect(puts[1]?.headers.get(KEY_HEADER)).not.toBe(puts[0]?.headers.get(KEY_HEADER));
     expect(puts[1]?.headers.get('If-Match')).toBe('"9"');
@@ -439,7 +389,6 @@ describe('useDrawingReplace — 올리기와 저장을 잇는다', () => {
     const { result, puts, onReplaced } = renderReplace({
       layouts: [
         { etag: '"7"', drawingAttachmentId: 100, markers: [{ locationId: 7, x: 0.1, y: 0.2 }] },
-        /* 그사이 누군가 다른 도면을 붙였다. */
         { etag: '"9"', drawingAttachmentId: 777, markers: [{ locationId: 7, x: 0.1, y: 0.2 }] },
       ],
       puts: [conflictResponse],
@@ -457,7 +406,6 @@ describe('useDrawingReplace — 올리기와 저장을 잇는다', () => {
 
     expect(puts).toHaveLength(1);
     expect(result.current.replace.errorStep).toBe('save');
-    /* 첨부는 이미 올라가 있다 — 화면이 「저장 다시 시도」를 낼 수 있어야 한다. */
     expect(result.current.replace.pendingAttachmentId).toBe(NEW_ATTACHMENT_ID);
     expect(result.current.replace.phase).toBe('idle');
     expect(onReplaced).not.toHaveBeenCalled();
@@ -501,23 +449,13 @@ describe('useDrawingReplace — 올리기와 저장을 잇는다', () => {
       expect(result.current.replace.pendingAttachmentId).toBeNull();
     });
 
-    /* ⛔ 두 번째 올리기가 있으면 고아 첨부가 하나 더 생긴 것이다. */
     expect(uploads).toHaveLength(1);
     expect(puts).toHaveLength(2);
-    /*
-     * ⭐ 같은 값을 다시 보내는 것이므로 **같은 멱등 키**다 — 앞 요청이 서버에 닿았는지 모르는
-     * 채로 새 키를 쓰면 통째 치환이 두 번 적용될 수 있다.
-     */
     expect(puts[1]?.headers.get(KEY_HEADER)).toBe(puts[0]?.headers.get(KEY_HEADER));
     expect(result.current.replace.error).toBeNull();
   });
 
   it('올리기 실패는 저장으로 넘어가지 않는다 — 413·400 file 은 올리기 자리로, 403 은 배너로 나뉜다', async () => {
-    /*
-     * ⚠ **계약·목 모양 그대로**(`tools/mock/seeded.mjs` §POST /app/attachments 413) — `scope:
-     * 'field', field: 'file'` 봉투다. `{message}` 뿐인 옛 스텁은 `kind: 'http'` 로 접혀 배너
-     * 경로를 고정했는데, 실제 모양에서는 `knownFields`(`file`)에 걸려 인라인으로 간다.
-     */
     const tooLarge = renderReplace({
       layouts: [{ etag: '"7"', drawingAttachmentId: null, markers: [] }],
       upload: () =>
@@ -545,10 +483,8 @@ describe('useDrawingReplace — 올리기와 저장을 잇는다', () => {
     await waitFor(() => {
       expect(tooLarge.result.current.replace.fileError).toBe('파일이 너무 큽니다(10MB 초과).');
     });
-    /* 필드 오류로 인라인에 섰으니 배너용 오류는 남지 않는다. */
     expect(tooLarge.result.current.replace.error).toBeNull();
     expect(tooLarge.result.current.replace.errorStep).toBe('upload');
-    /* 올리기가 실패했으면 붙일 첨부가 없다 — 저장으로 넘어가지 않는다. */
     expect(tooLarge.result.current.replace.pendingAttachmentId).toBeNull();
     expect(tooLarge.puts).toHaveLength(0);
     expect(tooLarge.result.current.replace.phase).toBe('idle');
@@ -580,11 +516,9 @@ describe('useDrawingReplace — 올리기와 저장을 잇는다', () => {
     await waitFor(() => {
       expect(badFile.result.current.replace.fileError).toBe('PNG·JPEG만 올릴 수 있습니다.');
     });
-    /* 파일 칸에 낸 것은 배너로 겹쳐 내지 않는다. */
     expect(badFile.result.current.replace.error).toBeNull();
     expect(badFile.result.current.replace.errorStep).toBe('upload');
     expect(badFile.puts).toHaveLength(0);
-    /* ⛔ 실패한 채로 굳지 않는다 — 단계가 남으면 화면의 버튼과 가림막이 영영 풀리지 않는다. */
     expect(badFile.result.current.replace.phase).toBe('idle');
 
     const forbidden = renderReplace({
@@ -605,7 +539,6 @@ describe('useDrawingReplace — 올리기와 저장을 잇는다', () => {
     await waitFor(() => {
       expect(forbidden.result.current.replace.error?.kind).toBe('validation');
     });
-    /* 403 은 고칠 입력이 없는 거부다 — 상태가 남아야 화면이 「권한」으로 안내할 수 있다. */
     expect(forbidden.result.current.replace.error).toEqual({
       kind: 'validation',
       status: 403,
@@ -619,7 +552,6 @@ describe('useDrawingReplace — 올리기와 저장을 잇는다', () => {
     const { result } = renderReplace({
       layouts: [{ etag: '"7"', drawingAttachmentId: null, markers: [] }],
       puts: [conflictResponse],
-      /* 재조회가 같은 도면을 주면 한 번 더 보내고 또 409 — 그대로 멈춘다. */
     });
 
     await loaded(result);

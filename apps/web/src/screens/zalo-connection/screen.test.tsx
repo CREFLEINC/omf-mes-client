@@ -46,7 +46,6 @@ const connection = (overrides: Partial<ZaloConnection> = {}): ZaloConnection => 
 const setup = (
   options: {
     data?: ZaloConnection;
-    /** 저장 뒤 서버가 돌려주는 값(PUT 응답이자 그 뒤의 GET) */
     saved?: ZaloConnection;
     respondPut?: (request: Request) => Response | Promise<Response>;
   } = {},
@@ -84,10 +83,6 @@ const setup = (
   return { writes, router: view.router };
 };
 
-/*
- * 템플릿 상세 상자는 걷었다(사용자 지시 2026-11-25) — 이름 검색으로 찾고, 그 줄의 [수정]을 누르면 줄의 템플릿 ID 가
- * 입력 칸이 된다.
- */
 const openTemplate = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
   const search = await screen.findByRole('searchbox', { name: t.workspace.search });
   await user.clear(search);
@@ -97,9 +92,7 @@ const openTemplate = async (user: ReturnType<typeof userEvent.setup>, name: stri
   return screen.findByRole('textbox', { name: t.fields.templateIdFor(name) });
 };
 
-/** 상자마다 아래 오른쪽 [변경 취소][저장](#358) — 상자 이름으로 그 상자 안 단추를 찾는다. */
 const box = (name: string) => within(screen.getByRole('region', { name }));
-/* 앱 ID · 변수 값 길이 제한은 [수정](비었으면 [등록])을 눌러야 입력 칸이 열린다(사용자 지시 2026-11-25). */
 const openField = async (user: ReturnType<typeof userEvent.setup>, label: string) => {
   await user.click(
     await screen.findByRole('button', {
@@ -108,13 +101,11 @@ const openField = async (user: ReturnType<typeof userEvent.setup>, label: string
   );
   return screen.getByRole('textbox', { name: new RegExp(label) });
 };
-/* 상자(Zalo 발송 설정)는 상자 안 [저장], 템플릿은 그 줄의 [저장](접근 이름 「<템플릿명> 저장」). */
 const saveIn = (name: string) =>
   screen.queryByRole('region', { name }) === null
     ? screen.getByRole('button', { name: `${name} ${t.actions.save}` })
     : box(name).getByRole('button', { name: t.actions.save });
 
-/** 받은 본문을 그대로 저장한 것처럼 돌려준다 — ETag 는 "6", "7" … 로 오른다. */
 const echoPut = (initial: ZaloConnection) => {
   let current = initial;
   let version = 5;
@@ -141,15 +132,11 @@ describe('ZaloConnectionScreen', () => {
 
     await screen.findByRole('button', { name: `${t.fields.appId} ${t.actions.change}` });
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
-    /* 정상 연결 · 발송 켜짐이면 제목 옆 상태 칩은 없다. */
     expect(screen.queryByRole('group', { name: t.panes.status })).toBeNull();
-    /* 토큰 일시는 값이 있을 때 보조 글로 선다. */
     expect(screen.getByText(t.fields.expiresAt)).toBeInTheDocument();
     expect(screen.getByText(t.fields.refreshedAt)).toBeInTheDocument();
-    /* 이벤트 6종 + 인계 작업 템플릿이 한 목록에 선다. */
     const list = within(await screen.findByRole('region', { name: t.workspace.list }));
     expect(await list.findAllByText(t.workspace.kinds.event)).toHaveLength(6);
-    /* 템플릿 상세 상자는 없다 — 「템플릿 ID」 안내는 목록 제목 옆 안내 라벨(사용자 지시 2026-11-25). */
     expect(screen.queryByRole('heading', { name: '템플릿 상세' })).toBeNull();
     expect(list.getByText(t.handover.templateIdHelp)).toBeInTheDocument();
     expect(list.queryByRole('columnheader', { name: '관리' })).toBeNull();
@@ -161,7 +148,6 @@ describe('ZaloConnectionScreen', () => {
       t.actions.copy,
     );
 
-    /* [수정]을 누르면 그 줄의 템플릿 ID 가 입력 칸이 되고 단추는 [취소] · [저장]으로 바뀐다. */
     const input = await openTemplate(user, '생산 중단');
     expect(input).toHaveAccessibleDescription(t.handover.templateIdHelp);
     expect(screen.getByRole('button', { name: `생산 중단 ${t.actions.revert}` })).toBeEnabled();
@@ -169,7 +155,6 @@ describe('ZaloConnectionScreen', () => {
     expect(screen.queryByRole('button', { name: `생산 중단 ${t.actions.change}` })).toBeNull();
   });
 
-  /* 변수명 복사 알림은 화면 오른쪽 아래 잠깐 뜨는 알림(사용자 지시 2026-11-25) — 상세 상자 안에는 뜨지 않는다. */
   it('변수명을 복사하면 「템플릿 변수를 복사했습니다.」 알림이 뜬다', async () => {
     const user = userEvent.setup();
     setup();
@@ -180,7 +165,6 @@ describe('ZaloConnectionScreen', () => {
     expect(await navigator.clipboard.readText()).toBe('line, work_order, event_time, reason');
   });
 
-  /* 템플릿명 검색은 템플릿 변수로도 찾는다(사용자 지시 2026-11-25). */
   it('템플릿 변수 이름으로 검색하면 그 변수를 쓰는 템플릿만 남는다', async () => {
     const user = userEvent.setup();
     setup();
@@ -195,7 +179,6 @@ describe('ZaloConnectionScreen', () => {
     expect(list.queryByText('생산 실행')).toBeNull();
   });
 
-  /* 템플릿 ID(저장 값)로도 찾는다(사용자 지시 2026-11-25). */
   it('템플릿 ID 로 검색하면 그 ID 의 템플릿만 남는다', async () => {
     const user = userEvent.setup();
     setup({
@@ -224,9 +207,7 @@ describe('ZaloConnectionScreen', () => {
     await openTemplate(user, '생산 중단');
     const table = screen.getByRole('table', { name: t.workspace.list });
     const wrapper = table.closest('.notify-list-table');
-    /* 가운데 · 보통 굵기는 app.css `.notify-list-centered`, 고른 줄 바탕은 `.inspection-queue-table` 공용 규칙. */
     expect(wrapper).toHaveClass('inspection-queue-table', 'notify-list-centered');
-    /* 고른 줄 굵게 · 회색 바탕(`.users-roles-list`)과 이름 열 왼쪽 정렬 표식은 쓰지 않는다. */
     expect(wrapper).not.toHaveClass('users-roles-list');
     expect(table.querySelector('.notify-name-head')).toBeNull();
     expect(within(table).getByRole('columnheader', { name: t.workspace.name })).toBeInTheDocument();
@@ -237,7 +218,6 @@ describe('ZaloConnectionScreen', () => {
     setup();
 
     const search = await screen.findByRole('searchbox', { name: t.workspace.search });
-    /* 검색은 길이 제한 줄과 같은 「템플릿 설정」 상자 안에 선다 — 목록 · 검색 줄에는 저장 단추가 없다. */
     const filter = box(t.panes.templates);
     expect(filter.getByRole('searchbox', { name: t.workspace.search })).toBe(search);
     expect(filter.getByRole('button', { name: t.workspace.apply })).toBeInTheDocument();
@@ -259,7 +239,6 @@ describe('ZaloConnectionScreen', () => {
         name: t.actions.save,
       }),
     ).toBeNull();
-    /* 화면 위 오른쪽의 한꺼번 저장은 없다 — Zalo 발송 설정 상자 하나, 템플릿은 줄마다. 템플릿 조회 상자에는 없다. */
     expect(saveIn(t.panes.connection)).toBeDisabled();
     expect(box(t.panes.templates).queryByRole('button', { name: t.actions.save })).toBeNull();
 
@@ -267,11 +246,9 @@ describe('ZaloConnectionScreen', () => {
     const save = saveIn('생산 실행');
     expect(save).toBeEnabled();
     expect(saveIn(t.panes.connection)).toBeDisabled();
-    /* 상자 [저장]은 Zalo 발송 설정 하나, 템플릿은 [수정]으로 연 줄의 [저장]. */
     expect(screen.getAllByRole('button', { name: t.actions.save })).toHaveLength(1);
 
     await user.click(screen.getByRole('button', { name: `생산 실행 ${t.actions.revert}` }));
-    /* 줄의 [취소]는 입력 칸을 닫고 저장 값으로 되돌린다. */
     expect(screen.queryByRole('textbox', { name: t.fields.templateIdFor('생산 실행') })).toBeNull();
     expect(screen.queryByRole('button', { name: `생산 실행 ${t.actions.save}` })).toBeNull();
     expect(
@@ -279,7 +256,6 @@ describe('ZaloConnectionScreen', () => {
     ).toBeInTheDocument();
   });
 
-  /* 변수 값 길이 제한은 Zalo 발송 설정 상자 안 — [취소]는 앱 ID 와 함께 되돌린다(사용자 지시 2026-11-25). */
   it('앱 ID · 변수 값 길이 제한을 고쳤다가 [취소]하면 둘 다 되돌린다', async () => {
     const user = userEvent.setup();
     setup();
@@ -295,7 +271,6 @@ describe('ZaloConnectionScreen', () => {
       box(t.panes.connection).getByRole('textbox', { name: new RegExp(t.fields.paramMaxLength) }),
     ).toBe(length);
     await user.click(box(t.panes.connection).getByRole('button', { name: t.actions.revert }));
-    /* 되돌리면 연 칸도 닫히고 저장 값이 보인다. */
     expect(appId).not.toBeInTheDocument();
     expect(length).not.toBeInTheDocument();
     expect(box(t.panes.connection).getByText('1234567890')).toBeInTheDocument();
@@ -340,7 +315,6 @@ describe('ZaloConnectionScreen', () => {
 
     expect(await box(t.panes.connection).findByText(t.state.saved)).toBeInTheDocument();
     expect(saveIn(t.panes.connection)).toBeDisabled();
-    /* 템플릿 ID 는 고친 채 남고 그 저장은 그대로 열려 있다. */
     expect(screen.getByRole('textbox', { name: t.fields.templateIdFor('생산 실행') })).toHaveValue(
       'TPL01',
     );
@@ -356,7 +330,6 @@ describe('ZaloConnectionScreen', () => {
       eventCode: 'WORK_SESSION_STARTED',
       templateId: 'TPL01',
     });
-    /* 저장하면 그 줄의 입력 칸이 닫히고 저장한 ID 가 보인다. */
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: `생산 실행 ${t.actions.save}` })).toBeNull(),
     );
@@ -414,7 +387,6 @@ describe('ZaloConnectionScreen', () => {
     ).toBeNull();
   });
 
-  /* 칸별 [취소]는 없다 — 상자 아래 [취소]가 연 칸을 닫는다(사용자 지시 2026-11-25). */
   it('[수정]으로 연 비밀값 칸은 상자 아래 [취소]로 닫고 저장 값을 그대로 둔다', async () => {
     const user = userEvent.setup();
     setup();
@@ -469,7 +441,6 @@ describe('ZaloConnectionScreen', () => {
     expect('secretKey' in body).toBe(false);
   });
 
-  /* 필수 칸이 비어 있으면 [저장]이 막힌다(사용자 지시 2026-11-25). */
   it('비밀값 칸을 열고 비워 두거나 길이 제한을 비우면 [저장]이 막히고 보내지 않는다', async () => {
     const user = userEvent.setup();
     const { writes } = setup();
@@ -504,7 +475,6 @@ describe('ZaloConnectionScreen', () => {
     expect(screen.getByRole('button', { name: t.actions.reload })).toBeInTheDocument();
   });
 
-  /* 연결 오류는 안내 줄 하나에 한글 요약 + 재등록 안내, 코드 · 원문은 「오류 상세」 안(사용자 지시 2026-11-24). */
   it('재등록 필요면 제목 옆 「연결 오류」 · 「발송 OFF」 칩과 오류 안내 한 줄, 오류 상세를 보인다', async () => {
     setup({
       data: connection({
@@ -522,7 +492,6 @@ describe('ZaloConnectionScreen', () => {
       screen.getAllByText(t.state.lastError('-14014'), { exact: false }).length,
     ).toBeGreaterThan(0);
     expect(screen.getAllByText(t.state.reauth, { exact: false }).length).toBeGreaterThan(0);
-    /* 「오류 상세」는 처음 접힘 — 누르면 코드 · 원문이 펼쳐진다. */
     const toggle = screen.getByRole('button', { name: t.actions.errorDetail });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('-14014')).toBeNull();
@@ -552,7 +521,6 @@ describe('ZaloConnectionScreen', () => {
       }),
     });
 
-    /* 앱 ID · 앱 비밀 키 · 갱신 토큰 셋 다 「미등록」. */
     expect(await screen.findAllByText(t.values.notRegistered)).toHaveLength(3);
     expect(
       screen.getByRole('button', { name: `${t.fields.refreshToken} ${t.actions.register}` }),
@@ -602,7 +570,6 @@ describe('ZaloConnectionScreen', () => {
     expect(
       screen.getByRole('button', { name: `${t.fields.secretKey} ${t.actions.change}` }),
     ).toBeInTheDocument();
-    /* 저장하면 연 칸은 닫히고 저장 값이 보인다. */
     expect(box(t.panes.connection).getByText('123')).toBeInTheDocument();
     expect(await openTemplate(user, '생산 실행')).toHaveValue('100');
   });

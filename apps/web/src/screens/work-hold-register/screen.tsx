@@ -34,33 +34,6 @@ import './uniform.css';
 
 const t = messages.workHoldRegister;
 
-/**
- * P-02-10 컨테이너 — **POP(현장 단말) 화면이라 관리웹 셸을 쓰지 않는다.**
- *
- * ## 이 화면이 하는 것과 하지 않는 것
- *
- * | | |
- * | --- | --- |
- * | 한다 | 현재 세션 표시 · 이벤트 이력 · 중단 사유 선택·비고 입력 |
- * | **하지 않는다** | 세션 열기(`P-02-01`) · 비가동 집계(02-S-H 미정 · 이 화면은 기록까지) · 이벤트 정정 |
- *
- * ⛔ **세션이 없으면 성립하지 않는다**(스펙 §5-2). `work_session_event.work_session_id` 가
- * NOT NULL 이라 세션 없이는 중단을 «기록할 자리»가 없다 — 그래서 빈 목록이 아니라 차단 안내다.
- *
- * ⛔ **단말 게이팅을 두지 않는다.** 8플래그 중 작업 중단에 맞는 것이 없고(스펙 §5-1), 착수
- * 이슈 §4 가 「만들지 않는다 — 임의 매핑을 만들지 않고 게이팅 없이 시작한다」로 정했다.
- * 집행은 어차피 서버의 403 이다(공유계약 F-1·F-5).
- *
- * ⭐ **중단·재개는 호출 둘로 나간다**(2026-09-06 게이트 승인) — W/O 층의 상태 전환(`:hold`·
- * `:resume`)과 세션 구간 안의 사건(`events`)이다. 둘은 한 트랜잭션이 아니라서 큐가 순서와
- * 묶음을 진다(`outbox.ts`).
- *
- * ⭐ **세션 종료도 이 화면이 낸다** — 《현재 세션》 구획의 [세션 종료]가 확인 창을 거쳐
- * `:end` 를 부른다. `END` 사건을 따로 보내지는 않는다 — 그 오퍼레이션이 같은 트랜잭션으로
- * 만든다.
- *
- * ⭐ **비고는 W/O 중단 본문이 받는다** — 세션 «사건» 에는 담을 칸이 없다(스펙 §4-A).
- */
 export const WorkHoldRegisterScreen = () => {
   const { workOrderId, workerNo } = useWorkHoldEntry();
   const titleId = useId();
@@ -70,50 +43,33 @@ export const WorkHoldRegisterScreen = () => {
   const [draftError, setDraftError] = useState<string | null>(null);
 
   const [isEndConfirmOpen, setEndConfirmOpen] = useState(false);
-  /* 왼쪽 「현재 세션」 구획 접기(시안) — 접으면 오른쪽이 그 폭만큼 넓어진다. */
   const [sessionFolded, setSessionFolded] = useState(false);
 
   const session = useOpenSession(workOrderId);
   const events = useSessionEvents(session.session?.workSessionId ?? null);
   const reasons = useHoldReasons();
   const outbox = useWorkHoldOutbox();
-  /* 종료가 서버에 닿은 뒤에만 「끝냈다」고 말한다 — 큐에 담기만 한 동안은 세션이 아직 열려 있다. */
   const endedHere = outbox.lastSentType === DIRECTION_END;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const isLockedRejection = outbox.rejection?.kind === 'stateLocked';
 
-  /* ⭐ 「세션을 종료했습니다」는 종료가 서버에 닿은 뒤에만 알린다 — 담기만 한 동안은 세션이 아직 열려 있다. */
   useEffect(() => {
     if (endedHere) puToast(t.toast.ended);
   }, [endedHere]);
 
-  /* 끝난 세션이라 거부됐으면 화면의 세션을 다시 읽어 「세션 없음」으로 맞춘다. */
   useEffect(() => {
     if (isLockedRejection) void queryClient.invalidateQueries({ queryKey: workHoldKeys.all });
   }, [isLockedRejection, queryClient]);
 
-  /**
-   * 세션 값을 마지막으로 받은 시각.
-   *
-   * ⭐ **전송 효과보다 «먼저» 세운다.** 전송이 닿은 것과 무관한 다시 읽기가 같은 순간에
-   * 끝나면 둘이 한 커밋에 실리는데, 순서가 반대면 전송이 옛 시각을 집어 「이미 새 값을 받았다」로
-   * 읽힌다 — 그 자리에서 같은 방향이 두 번 열린다. 겹치면 **전송이 이겨야 한다.**
-   */
   const latestSessionStamp = useRef(session.dataUpdatedAt);
 
   useEffect(() => {
     latestSessionStamp.current = session.dataUpdatedAt;
   }, [session.dataUpdatedAt]);
 
-  /** 전송이 닿은 순간의 세션 값 시각. 아직 그대로면 새 값을 받지 못한 것이다. */
   const [stampAtSend, setStampAtSend] = useState<number | null>(null);
 
-  /**
-   * ⛔ **서버가 받았으면 세션을 다시 읽는다.** 중단이 닿으면 세션 상태가 서버에서 「중단」으로
-   * 옮겨 가는데, 화면이 옛 상태를 들고 있으면 「중단 등록」이 열린 채 남아 **같은 중단이 한 번
-   * 더 기록된다** — 사건은 정정 경로가 없다.
-   */
   useEffect(() => {
     if (outbox.sentCount === 0) return;
 
@@ -121,21 +77,11 @@ export const WorkHoldRegisterScreen = () => {
     void queryClient.invalidateQueries({ queryKey: workHoldKeys.all });
   }, [outbox.sentCount, queryClient]);
 
-  /**
-   * ⛔ **보낸 유형은 «그 전송의» 다시 읽기까지만 쓴다.** 새 세션 값이 오면 판정 근거는 서버가
-   * 말하는 상태로 넘어가야 한다 — 옛 유형이 그대로 남으면 뒤에 다른 이유로 세션을 다시 읽는
-   * 동안 반대 방향 버튼이 열린다(돌고 있는 설비에 「재개」가 열리는 식이다).
-   *
-   * 값이 새로 왔는지는 **받은 시각**으로만 가른다 — 「다시 읽는 중인가」는 어느 읽기인지를
-   * 말해 주지 못한다.
-   */
   const sendAwaitingRefresh = stampAtSend !== null && session.dataUpdatedAt === stampAtSend;
 
-  /** 세션이 없으면 사유를 고를 수 없다 — 고른 값을 실을 곳이 없기 때문이다. */
   const inputDisabled = session.session === null;
 
   const stopped = session.session !== null && isStoppedSession(session.session);
-  /* ⛔ 「중단이 아니면 진행 중」이 아니다 — 종료된 세션·모르는 상태에 중단을 걸지 않는다. */
   const running = session.session !== null && isRunningSession(session.session);
 
   const { canStop, canResume, canEnd } = resolveActions({
@@ -146,14 +92,6 @@ export const WorkHoldRegisterScreen = () => {
     isRefetching: session.isFetching,
   });
 
-  /**
-   * 한 조작을 큐에 담고 화면을 비운다 — **담은 것이 곧 성공이다**(C-1 #2).
-   *
-   * ⛔ **사번이 없으면 담지 않는다.** 헤더가 비면 서버가 거부하는데(D-5), 큐에 담긴 뒤의
-   * 거부는 작업자가 화면을 떠난 뒤에 온다 — 그때는 무엇이 실패했는지 말할 자리가 없다.
-   *
-   * ⛔ **두 호출을 «따로» 담지 않는다** — 그 사이에 다른 조작이 끼어들면 순서가 뜻을 잃는다.
-   */
   const submit = (toGroup: (target: HoldTarget) => OutboxDraft[] | null): boolean => {
     if (session.session === null || workerNo === null) return false;
 
@@ -163,7 +101,6 @@ export const WorkHoldRegisterScreen = () => {
       workerNo,
     });
 
-    /* ⛔ 만들지 못한 묶음을 담지 않는다 — 계약 필수 칸이 빈 요청이 큐에 들어가면 거부가 큐를 멈춘다. */
     if (group === null) {
       setDraftError(t.form.reasonRequired);
 
@@ -181,7 +118,6 @@ export const WorkHoldRegisterScreen = () => {
     const invalid = validateHoldDraft(draft, reasons.reasons);
 
     if (invalid !== null) {
-      /* 「고르지 않았다」와 「모르는 값이다」는 작업자가 할 일이 다르다 — 같은 말로 덮지 않는다. */
       setDraftError(invalid === 'reasonRequired' ? t.form.reasonRequired : t.form.reasonUnknown);
 
       return;
@@ -192,14 +128,12 @@ export const WorkHoldRegisterScreen = () => {
     if (submit((target) => toStopGroup(draft, occurredAt, target))) puToast(t.toast.stopped);
   };
 
-  /* ⛔ 재개는 사유를 비운다(§5-4) — 초안에 남은 사유를 실어 보내지 않는다. */
   const handleResume = (): void => {
     const occurredAt = new Date().toISOString();
 
     if (submit((target) => toResumeGroup(occurredAt, target))) puToast(t.toast.resumed);
   };
 
-  /* ⭐ 확인 창을 거친 뒤에만 닫는다 — 되돌릴 수 없다(§5-4). */
   const handleEnd = (): void => {
     const endedAt = new Date().toISOString();
 
@@ -207,30 +141,17 @@ export const WorkHoldRegisterScreen = () => {
     submit((target) => toEndGroup(endedAt, target));
   };
 
-  /** [입력 초기화] — 고른 사유 · 비고를 한 번에 지운다(시안). */
   const resetDraft = (): void => {
     setDraft(EMPTY_HOLD_DRAFT);
     setDraftError(null);
   };
 
-  /*
-   * 「중단 등록」 구획 맨 위 안내 줄들(시안 규칙 9) — 작업지시 없음 · 세션 없음 · 미전송 · 거부.
-   *
-   * ⛔ **미전송 건수와 연결 상태를 상시 세운다**(C-1 #4). 이것이 없으면 「등록했습니다」가 서버에 닿았다는
-   *    뜻으로 읽히고, 단말이 꺼지면 그 사실이 아무 데도 남지 않는다.
-   */
   const notes = (
     <>
-      {/* ⭐ 사번 미확인은 모든 POP 화면이 같은 말로 알린다(사용자 지시 2026-09-17). */}
       {workerNo === null && <PuNote tone="warn">{messages.popChrome.workerMissing}</PuNote>}
 
-      {/* 작업지시가 없으면 **조회가 나가지 않는다.** 그 사실을 먼저 말한다. */}
       {workOrderId === null && <PuNote tone="warn">{t.entry.missingWorkOrder}</PuNote>}
 
-      {/*
-       * ⭐ 「현재 세션 없음」 — 조회 실패·조회 중에는 「없다」가 아니므로 세우지 않는다.
-       * ⭐ 작업지시를 못 받았으면 세우지 않는다 — 위 「작업지시를 고르라」 줄 하나만 남긴다.
-       */}
       {workOrderId !== null &&
         !session.isError &&
         !session.isPending &&
@@ -247,7 +168,6 @@ export const WorkHoldRegisterScreen = () => {
         </PuNote>
       )}
 
-      {/* 보낼 것이 남아 있을 때만 다시 보내기를 권한다 — 0건에 [다시 보내기]는 할 일이 아니다. */}
       {outbox.isStalled && outbox.pendingCount > 0 && !isLockedRejection && (
         <PuNote
           tone="warn"
@@ -263,10 +183,6 @@ export const WorkHoldRegisterScreen = () => {
 
       {outbox.rejection !== null &&
         (isLockedRejection ? (
-          /*
-           * 이미 끝난 세션(관리웹 강제 종료 등)이나 더 바꿀 수 없는 작업지시다 — 다시 보내도 같은
-           * 답이 온다. 다시 시도를 권하지 않고 작업을 새로 시작할 곳으로 보낸다.
-           */
           <PuNote
             tone="bad"
             action={
@@ -278,7 +194,6 @@ export const WorkHoldRegisterScreen = () => {
             <b>{t.outbox.locked}</b> {describeError(outbox.rejection)}
           </PuNote>
         ) : (
-          /* 큐가 들고 있는 것은 이미 정규화된 오류다 — 다시 정규화하면 서버 문구가 사라진다. */
           <LoadErrorBanner
             error={new ApiRequestError(outbox.rejection)}
             title={t.outbox.rejected}
@@ -294,11 +209,6 @@ export const WorkHoldRegisterScreen = () => {
       labelledBy={titleId}
       band={workOrderId !== null}
       actionBar={
-        /*
-         * ⭐ **두 버튼을 함께 세우고 상태로 가른다.** 하나를 숨기면 지금 세션이 어느 쪽인지 화면에서
-         * 사라진다(스펙 §6 — 「이미 중단 상태면 재개만 활성」). 사번을 모르면 서버가 거부한다(D-5) —
-         * 큐에 담긴 뒤의 거부는 작업자가 떠난 뒤에 오므로 버튼을 잠근다.
-         */
         <PuActionBar label={t.title}>
           <PuButton
             icon="reset"
@@ -313,7 +223,6 @@ export const WorkHoldRegisterScreen = () => {
           >
             {t.form.resumeAction}
           </PuButton>
-          {/* 사유를 고르기 전에는 흐리게만 — 막힌 사유는 사유 칸의 빨간 테두리가 말한다(시안 규칙 3·5). */}
           <PuButton
             variant="primary"
             disabled={inputDisabled || workerNo === null || !canStop || draft.reasonCode === null}
@@ -324,7 +233,6 @@ export const WorkHoldRegisterScreen = () => {
         </PuActionBar>
       }
     >
-      {/* 표제는 셸 탭이 보인다 — 본문 이름으로만 남긴다. */}
       <h1 id={titleId} className="visually-hidden">
         {t.title}
       </h1>
@@ -332,11 +240,6 @@ export const WorkHoldRegisterScreen = () => {
       {workOrderId !== null && <WorkOrderBand workOrderId={workOrderId} />}
 
       <PuCols variant="list">
-        {/*
-         * ⛔ **실패했을 때 「세션이 없습니다」를 함께 말하지 않는다.** 조회가 실패하면 세션은 `null` 이지만
-         * 그것은 「없다」가 아니라 **「모른다」**다.
-         * ⛔ **세션을 모르면 이력도 모른다** — 이력 조회가 실패하면 「기록된 이벤트가 없습니다」를 세우지 않는다.
-         */}
         <SessionPanel
           session={session.session}
           isPending={workOrderId !== null && session.isPending}

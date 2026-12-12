@@ -50,7 +50,6 @@ describe('ListDetailWorkspace — 목록 제목 줄 · 접기(#350)', () => {
     expect(listTab()).toHaveTextContent('목록1234건');
     expect(window.localStorage.getItem(`${STORAGE_KEY}:split:collapsed`)).toBe('1');
 
-    /* 다시 열어도 접힌 채다. */
     unmount();
     renderWorkspace();
     expect(split()).toHaveAttribute('data-left-collapsed', 'true');
@@ -102,7 +101,6 @@ describe('ListDetailWorkspace — 배치 · 탭 줄(#350)', () => {
     expect(toolbar).toContainElement(screen.getByText('합성 일 단추'));
     expect(toolbar).not.toContainElement(layout);
     expect(head).toContainElement(layout);
-    /* 배치 단추 → 목록 접기 순서(왼쪽에서 오른쪽). */
     expect(
       layout.compareDocumentPosition(
         within(head as HTMLElement).getByRole('button', { name: '목록 접기' }),
@@ -116,7 +114,6 @@ describe('ListDetailWorkspace — 배치 · 탭 줄(#350)', () => {
     document.body.append(slot);
     renderWorkspace({ toolbar: <span>합성 일 단추</span> });
 
-    /* 탭 줄이 있으면 조회 조건 위 줄을 두지 않는다 — toolbar 는 스스로 탭 줄로 옮겨 가는 부품을 넣는다. */
     await waitFor(() => {
       expect(document.querySelector('.list-detail-toolbar')).toBeNull();
     });
@@ -135,20 +132,17 @@ describe('ListDetailWorkspace — 배치 · 탭 줄(#350)', () => {
 
     await user.click(screen.getByRole('button', { name: '상세 접기' }));
     expect(head()).toHaveAttribute('data-detail-collapsed', 'true');
-    /* 켜고 끄는 단추 — 이름은 그대로 「상세 접기」이고 눌린 칸으로 채워진다(사용자 지시 2026-12-05). */
     expect(screen.getByRole('button', { name: '상세 접기' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
     expect(window.localStorage.getItem(`${STORAGE_KEY}:split:detail-collapsed`)).toBe('1');
-    /* 접어도 상세에 적어 둔 값이 남도록 감추기만 한다. */
     expect(screen.getByRole('textbox', { name: '합성 메모' })).toBeInTheDocument();
 
     unmount();
     renderWorkspace();
     expect(head()).toHaveAttribute('data-detail-collapsed', 'true');
 
-    /* 목록을 접으면 상세는 다시 펴진다. */
     await user.click(screen.getAllByRole('button', { name: '목록 접기' })[0]!);
     expect(split()).toHaveAttribute('data-left-collapsed', 'true');
     expect(head()).not.toHaveAttribute('data-detail-collapsed');

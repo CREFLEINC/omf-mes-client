@@ -19,32 +19,23 @@ import {
 type OqcSerialScan = components['schemas']['OqcSerialScan'];
 
 const t = messages.oqcInspection.serials;
-/** 칸 모양 · 이름은 IQC · PQC 의 LOT 스캔과 같다(사용자 지시 2026-10-26 · #185) — 찾는 값은 시리얼 번호 또는 제품 LOT 번호다. */
 const scanText = messages.inspectionDocuments.scan;
 
 type PickedRequest = OqcSerialScan['pickedRequests'][number];
 
-/** 의뢰가 여럿일 때 고를 것들 — 시리얼로 찾았는지 LOT 으로 찾았는지에 따라 여는 방법이 다르다. */
 interface Choices {
   note: string;
   requests: PickedRequest[];
   open: (inspectionRequestId: number) => void;
 }
 
-/**
- * 「LOT 스캔」 — 왼쪽 목록 위(omf-all-around#68). 시리얼 번호면 그 시리얼의 LOT 을, 제품 LOT 번호면 그 LOT 을 피킹한
- * OQC 의뢰를 연다 — 대기·진행이 없으면 완료된 의뢰를 연다(재검사 회차를 더하러).
- * 시리얼을 먼저 찾고, 없는 시리얼일 때만 LOT 으로 찾는다. 여럿이면 고르게 한다 — 화면이 하나를 짐작하지 않는다.
- */
 export const SerialOpenByScan = ({
   onOpen,
   onOpenByLot,
   onFound,
 }: {
   onOpen: (inspectionRequestId: number, scan: OqcSerialScan) => void;
-  /** LOT 번호로 찾은 의뢰를 연다 — 시리얼이 없으므로 「검사한 시리얼」에 줄을 넣지 않는다. */
   onOpenByLot: (inspectionRequestId: number) => void;
-  /** 찾은 시리얼과 열 수 있는 의뢰들 — 고르기 전에도 목록의 시리얼 번호 칸이 그 줄을 가리킨다(#136). */
   onFound?: (scan: OqcSerialScan) => void;
 }) => {
   const lookup = useSerialLookup();
@@ -52,14 +43,12 @@ export const SerialOpenByScan = ({
   const [error, setError] = useState<string | null>(null);
   const [choices, setChoices] = useState<Choices | null>(null);
   const [value, setValue] = useState('');
-  /* 영문 입력 상태가 아닌 채 스캔했는가 — 칸 아래 경고를 띄우고 찾지 않는다(사용자 지시 2026-11-30). */
   const nonEnglish = isNonEnglishInput(value);
   const keyboardWarningId = useId();
   const [isFinding, setIsFinding] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const fitSearchRef = useFitPlaceholderWidth(scanText.placeholder);
 
-  /** 시리얼이 아닌 번호 — 제품 LOT 번호로 찾는다. `false` 면 LOT 도 없다. */
   const scanLot = async (lotNo: string): Promise<boolean> => {
     const found = await lookupLot(lotNo);
     if (found.kind === 'notFound') {
@@ -82,7 +71,6 @@ export const SerialOpenByScan = ({
     return true;
   };
 
-  /** `false` 면 찾지 못했다 — 칸이 친 번호를 남긴다. */
   const scan = async (serialNo: string): Promise<boolean> => {
     setChoices(null);
     const found = await lookup(serialNo);
@@ -112,15 +100,10 @@ export const SerialOpenByScan = ({
     return true;
   };
 
-  /**
-   * 스캐너는 번호를 치고 Enter 를 보낸다 — 폼 제출 하나로 받는다(LOT 스캔과 같다). 찾으면 칸을 비우고,
-   * 못 찾으면 친 번호를 골라 둔다 — 다음 스캔이 덮어쓴다(뒤에 이어 붙지 않는다). 찾는 동안에도 칸은 잠그지 않는다.
-   */
   const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     const serialNo = value.trim();
     if (serialNo === '' || isFinding) return;
-    /* 영문 입력 상태가 아니면 찾지 않는다 — 칸 아래 경고가 까닭을 말한다(IQC · PQC 스캔 칸과 같다 · 2026-11-30). */
     if (isNonEnglishInput(serialNo)) {
       inputRef.current?.focus();
       inputRef.current?.select();
@@ -148,7 +131,6 @@ export const SerialOpenByScan = ({
         onSubmit={(event) => void submit(event)}
       >
         <TextField
-          /* 스캔 칸은 돋보기 대신 스캐너 아이콘 — IQC · PQC 스캔 칸과 같다(사용자 지시 2026-11-30). */
           leadingIcon={<Icon name="barcode_scanner" size={18} />}
           containerClassName={
             nonEnglish ? `${FIT_PLACEHOLDER_CLASS} ${SCAN_FIELD_WARN_CLASS}` : FIT_PLACEHOLDER_CLASS

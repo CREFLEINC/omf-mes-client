@@ -21,7 +21,6 @@ describe('정렬 키 제한 — L-4', () => {
     },
   );
 
-  /* ⛔ 인덱스 없는 열에서 전체 정렬이 돌면 목록이 멎는다 — 지정된 열만 통과시킨다. */
   it.each([
     ['지정 밖의 열', 'remarks,asc'],
     ['없는 열', 'hold_qty,desc'],
@@ -31,10 +30,6 @@ describe('정렬 키 제한 — L-4', () => {
     expect(parseSort(raw, NARROW)).toEqual(DEFAULT_SORT);
   });
 
-  /*
-   * 막는 것은 «열»이지 방향이 아니다. 열이 허용된 값이면 방향이 없거나 이상해도 그 열의
-   * 오름차순으로 둔다 — 기본 순서로 되돌리면 사용자가 고른 열이 이유 없이 사라진다.
-   */
   it.each([
     ['방향이 없음', 'workOrderNo'],
     ['방향이 이상함', 'workOrderNo,sideways'],
@@ -64,10 +59,6 @@ describe('달성률만 조건이 붙는다 — 파생이라 정렬이 비싸다'
     }
   });
 
-  /*
-   * ⛔ 막힌 기간을 「넓다」로 보면, 기간을 채우기도 «전»에 정렬이 사라진다.
-   * 조회가 안 나가는 상태에서는 정렬을 따질 자리가 없다.
-   */
   it('⛔ 막힌 기간은 「넓다」로 보지 않는다', () => {
     expect(isWidePeriod(BLOCKED)).toBe(false);
     expect(isSortKeyAllowed('achievementRate', BLOCKED)).toBe(true);
@@ -84,7 +75,6 @@ describe('toSortParam', () => {
     expect(toSortParam({ key: 'workOrderNo', direction: 'desc' }, NARROW)).toBe('workOrderNo,desc');
   });
 
-  /* 문이 둘이어야 하나가 무너져도 남는다 — 주소를 손으로 고쳐 넣는 길이 있다. */
   it('⛔ 넓은 기간에 달성률 정렬이 들어와도 기본 순서로 나간다', () => {
     expect(toSortParam({ key: 'achievementRate', direction: 'desc' }, WIDE)).toBe(
       'plannedStartAt,asc',

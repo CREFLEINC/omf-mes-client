@@ -48,7 +48,6 @@ interface ListResponse<T> {
   page: PageMeta;
 }
 
-/** 조회 조건(#209 · 2026-12-09) — 공정 검색어 · 대분류 · 불량코드 검색어. 「조회」를 눌러야 걸린다. */
 interface MappingFilters {
   processQ: string;
   q: string;
@@ -57,10 +56,8 @@ interface MappingFilters {
 
 const EMPTY_MAPPING_FILTERS: MappingFilters = { processQ: '', q: '', categoryId: '' };
 
-/** 연결 상태 보기 — 체크 목록 위 붙임 단추로 고른다. 누르면 바로 걸린다. */
 type MappingLink = 'all' | 'linked' | 'unlinked';
 
-/** 체크 목록 한 줄 — 대분류(묶음 머리)이거나 그 아래 상세 코드. */
 interface CheckRow {
   key: string;
   role: 'group' | 'child';
@@ -74,15 +71,10 @@ interface MappingToggle {
   intent: 'assign' | 'revoke';
 }
 
-/**
- * 한 번 누름에 바꿀 칸들 — 상세 줄은 한 칸, 대분류 줄은 그 아래 상세 코드 여러 칸(사용자 결정 2026-12-09).
- * 서버는 상세 코드 단위 API 만 있어 한 칸씩 차례로 보낸다.
- */
 interface MappingBatch {
   toggles: MappingToggle[];
 }
 
-/** 대분류 줄 칸의 상태 — 아래 상세 코드가 모두 · 일부 · 하나도 매핑 안 됨. */
 type GroupState = 'all' | 'some' | 'none';
 
 const toToggleResult = <T,>(result: {
@@ -124,7 +116,6 @@ const revokeMapping = async (
     }),
   );
 
-/** W-06-03의 공정 × 상세 불량코드 N:M 연결 — 공정을 고르고 불량코드를 체크한다(2026-12-09). 체크는 계약대로 즉시 반영한다. */
 export const ProcessMappingPane = () => {
   const { client } = useApiClient();
   const toast = useToast();
@@ -132,11 +123,6 @@ export const ProcessMappingPane = () => {
   const defectsQuery = useQuery({
     queryKey: mappingKeys.defects,
     queryFn: () =>
-      /*
-       * 미사용까지 받는다(#209 버그 수정) — 상위 대분류만 미사용이면 사용 중인 상세 코드가 「상위를 찾을 수 없는 코드」로 보였다.
-       * 표의 줄은 아래에서 사용 중인 상세 코드만 남긴다(종전과 같다).
-       * 끝까지 받는다(#209 버그 수정) — 첫 쪽만 받으면 미사용 · 대분류가 칸을 차지해 사용 중인 상세 코드가 표에서 빠졌다.
-       */
       fetchAllPages(
         (page, size) =>
           runRequest(() =>
@@ -149,7 +135,6 @@ export const ProcessMappingPane = () => {
   const processesQuery = useQuery({
     queryKey: mappingKeys.processes,
     queryFn: () =>
-      // 공정도 끝까지 받는다 — 첫 쪽만 받으면 뒤쪽 공정 열이 빠진다(#209 버그 수정).
       fetchAllPages(
         (page, size) =>
           runRequest(() =>
@@ -192,7 +177,6 @@ export const ProcessMappingPane = () => {
   );
 
   const write = useMasterWrite<MappingBatch, DefectCodeProcess | null>({
-    /* 차례로 보내고 처음 실패에서 멈춘다 — 앞서 바뀐 칸은 다시 받은 표에 그대로 보인다. 첫 칸은 훅의 키, 나머지는 칸마다 새 키. */
     request: async ({ toggles }, headers) => {
       let last: ApiCallResult<DefectCodeProcess | null> | null = null;
       for (const [index, toggle] of toggles.entries()) {
@@ -207,7 +191,6 @@ export const ProcessMappingPane = () => {
       return last;
     },
     etagPath: null,
-    // 불량코드 탭 목록도 공정 조건으로 걸러 캐시하므로 함께 무효화한다(omf-all-around#388).
     invalidateKeys: [mappingKeys.all, defectCodeAdapter.keys.all],
     knownFields: [],
     onSuccess: () => {
@@ -226,10 +209,6 @@ export const ProcessMappingPane = () => {
     [allDefects],
   );
 
-  /*
-   * 조회 조건(#209 · 2026-12-09) — 화면에 받은 목록 안에서 거른다. [조회]를 눌러야 걸린다.
-   * 공정 검색은 왼쪽 공정 목록을, 대분류 · 불량코드는 오른쪽 체크 목록을 거른다.
-   */
   const processQueryId = useId();
   const categoryFieldId = useId();
   const codeFieldId = useId();
@@ -237,7 +216,6 @@ export const ProcessMappingPane = () => {
   const [draft, setDraft] = useState<MappingFilters>(EMPTY_MAPPING_FILTERS);
   const [applied, setApplied] = useState<MappingFilters>(EMPTY_MAPPING_FILTERS);
   const [view, setView] = useState<MappingLink>('all');
-  /* 접어 둔 대분류 — 이 화면에 머무는 동안만 기억한다. */
   const [folded, setFolded] = useState<ReadonlySet<number>>(() => new Set());
   const resetFilters = (): void => {
     setDraft(EMPTY_MAPPING_FILTERS);
@@ -245,7 +223,6 @@ export const ProcessMappingPane = () => {
   };
   const isFilterChanged = hasChangedFilters(EMPTY_MAPPING_FILTERS, draft, applied);
 
-  /* 고른 공정 — 주소에 남는다(새로고침 · 공유가 같은 공정을 연다). */
   const [searchParams, setSearchParams] = useSearchParams();
   const openParam = searchParams.get('open') ?? '';
   const openProcessId = /^\d+$/.test(openParam) ? Number(openParam) : null;
@@ -274,7 +251,6 @@ export const ProcessMappingPane = () => {
     defects.filter((defect) => isAssigned(defect.id, processId)).length;
 
   const needle = applied.q.trim().toLowerCase();
-  /* 조회 조건(대분류 · 검색어)으로 거른 코드. */
   const searchedDefects = defects.filter((defect) => {
     if (applied.categoryId !== '' && String(defect.parentId) !== applied.categoryId) return false;
     if (needle === '') return true;
@@ -302,10 +278,6 @@ export const ProcessMappingPane = () => {
     for (const query of mappingQueries) void query.refetch();
   };
 
-  /*
-   * 체크를 누르면 바로 연결 · 해제한다(종전 매트릭스와 같은 동작). 저장 중에는 막는다.
-   * 저장 뒤 연결 상태를 다시 받는 동안에도 막는다(#209 버그 수정) — 옛 상태로 같은 요청이 한 번 더 나갔다.
-   */
   const isBusy = write.isSaving || mappingQueries.some((query) => query.isFetching);
 
   const emptyIcon = (name: string): ReactNode => (
@@ -419,10 +391,6 @@ export const ProcessMappingPane = () => {
         ],
       });
     };
-    /*
-     * 대분류 줄(사용자 결정 2026-12-09) — 줄에 보이는 상세 코드를 묶는다. 조회 조건으로 거른 코드만 바꾼다.
-     * 모두 연결됐으면 모두 해제, 아니면 빠진 것만 연결한다.
-     */
     const groups: { id: number; code: string; name: string; children: HierarchyCode[] }[] = [];
     for (const defect of shownDefects) {
       const parentId = defect.parentId ?? 0;
@@ -473,12 +441,10 @@ export const ProcessMappingPane = () => {
         rows.push({ key: `code:${String(child.id)}`, role: 'child', group, code: child });
     }
 
-    /* 접고 펼 대분류 — 하위가 있는 것만. 머리의 전체 접기 · 펼치기가 다룬다(2026-12-09). */
     const foldable = groups.filter((group) => group.children.length > 0);
     const anyOpen = foldable.some((group) => !folded.has(group.id));
 
     const columns: Column<CheckRow>[] = [
-      /* 연결 체크는 첫 칸 — 고르는 칸이 맨 앞에 놓인다(사용자 지시 2026-12-09 · 시안). */
       {
         key: 'linked',
         align: 'center',
@@ -621,7 +587,6 @@ export const ProcessMappingPane = () => {
             <span className="defect-cause-section-count">
               {t.values.referenceCount(shownDefects.length)}
             </span>
-            {/* 연결 상태 보기는 라디오(사용자 지시 2026-12-09) — 누르면 바로 거른다. */}
             <span className="defect-cause-section-action defect-mapping-view">
               <RadioGroup
                 name={viewName}
@@ -711,10 +676,6 @@ export const ProcessMappingPane = () => {
           onChange={(value) => setDraft((prev) => ({ ...prev, categoryId: value }))}
         />
       </div>
-      {/*
-       * 불량코드는 **칸에서 바로 검색해서 고른다**(omf-all-around#226) — 고른 코드가 검색어로 들어간다. 조회를 눌러야 걸린다.
-       * 「전체」는 종전 × 자리다 — 검색어만 푼다.
-       */}
       <div className="field-cell defect-mapping-search-field search-select-cell">
         <span className="field-label">
           <label htmlFor={codeFieldId}>{t.mappingView.searchLabel}</label>
@@ -725,7 +686,6 @@ export const ProcessMappingPane = () => {
           includeInactive={false}
           value={draft.q}
           onPick={(code) =>
-            /* 대분류를 고르면 대분류 조건으로 건다 — 표의 줄은 상세 코드라 대분류 코드로는 걸리지 않는다(#209 버그 수정). */
             setDraft((prev) =>
               code === null
                 ? { ...prev, q: '' }
@@ -756,7 +716,6 @@ export const ProcessMappingPane = () => {
           <AlertBanner variant="warning">{t.mapping.truncated}</AlertBanner>
         </div>
       )}
-      {/* 입고 관리 짜임 — 위 조회 조건, 왼쪽 공정 목록 | 오른쪽 불량코드 체크 목록(사용자 결정 2026-12-09, 매트릭스를 대신함). */}
       <BoardFrame
         splitKey="omf-mes:defect-process-mapping:split"
         initialRatio={0.38}

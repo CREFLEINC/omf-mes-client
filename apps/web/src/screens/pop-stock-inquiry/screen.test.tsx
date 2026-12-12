@@ -16,7 +16,6 @@ import { PopStockInquiryScreen } from './screen';
 const t = messages.popStockInquiry;
 const history = messages.popWorkHistory;
 
-/* 값은 모두 지어낸 것이다. 번호와 코드를 닮지 않게 둔다 — 코드에서 번호를 유추하는 잘못을 잡으려는 것이다. */
 const IDENTITY: PopIdentity = {
   terminalId: 101,
   processes: [],
@@ -52,7 +51,6 @@ const SUMMARY = {
   asOf: '2026-12-02T00:00:00Z',
 };
 
-/** 잔액 줄 — 시험이 읽는 칸만 타입으로 적는다. */
 interface Row {
   itemId: number;
   itemCode: string;
@@ -149,7 +147,6 @@ interface Sent {
 interface Options {
   balanceCalls?: URLSearchParams[];
   identity?: PopIdentity;
-  /** 라벨 재출력이 보낸 요청(LOT 조회 · 번호 찾기 · 발행 · 결과 보고) */
   sent?: Sent[];
 }
 
@@ -191,7 +188,6 @@ const routes = (options: Options): StubRoute[] => [
       }),
   },
   {
-    /* 두 LOT 모두 자재 LOT — 공급사를 모르는 LOT 이라 번호 찾기는 404, LOT 조회 값으로 찍는다. */
     match: (request) => /^\/trace\/lots\/\d+$/u.test(pathOf(request)),
     respond: (request) => {
       const lotId = Number(pathOf(request).split('/').at(-1));
@@ -335,7 +331,6 @@ const renderScreen = (options: Options = {}) =>
     { fetch: createStubFetch(routes(options)), route: '/pop/stock' },
   );
 
-/** LOT 번호 칸 — 글자는 `|` 마디마다 나뉘어 그려진다(1024 에서 접히도록). 칸 전체 글로 찾는다. */
 const findLotCell = (lotNo: string): Promise<HTMLElement> =>
   screen.findByText((_, element) => element?.tagName === 'TD' && element.textContent === lotNo);
 
@@ -343,7 +338,6 @@ const scan = async (user: ReturnType<typeof userEvent.setup>, value: string): Pr
   await user.type(screen.getByLabelText(t.scan.label), `${value}{Enter}`);
 };
 
-/** 셸 인쇄 통로 — 보낸 라벨 글을 모은다. */
 const shellPrints = (): string[] => {
   const printed: string[] = [];
 
@@ -378,7 +372,6 @@ describe('P-06-02 재고 조회', () => {
     expect(first?.get('groupBy')).toBe('ITEM');
     expect(first?.get('warehouseId')).toBe('21');
     expect(first?.get('includeZero')).toBe('false');
-    /* 보류 0 은 「—」, 단위는 코드. */
     const rowB = screen.getByText('합성 품목 B').closest('tr');
     expect(rowB).not.toBeNull();
     expect(within(rowB as HTMLElement).getByText(t.none)).toBeInTheDocument();
@@ -476,7 +469,6 @@ describe('P-06-02 재고 조회', () => {
     });
   });
 
-  /* 라벨 재출력(사용자 결정 2026-12-10 · 시안 안 A) — 스캔한 LOT 은 처음부터 골라 둔다. */
   it('LOT 번호를 스캔하면 그 LOT 을 라벨 재출력 대상으로 골라 둔다', async () => {
     const user = userEvent.setup();
     renderScreen();
@@ -530,7 +522,6 @@ describe('P-06-02 재고 조회', () => {
         printerName: 'syn-label-printer',
       },
     ]);
-    /* 공급사 묶음 라벨 값은 공장 · LOT 번호로 먼저 찾는다. */
     const lookup = sent.find((each) => each.path === '/logistics/material-lots/lookup');
     expect(lookup?.search.get('plantId')).toBe('1');
     expect(lookup?.search.get('lotNo')).toBe('SYN-ITEM-A|1000|261201|SYN-P|0001');
@@ -541,7 +532,6 @@ describe('P-06-02 재고 조회', () => {
     expect(printed).toHaveLength(2);
     expect(printed[0]).toContain('SYN-SUP-LOT-9001');
     expect(printed[1]).toContain('SYN-SUP-LOT-9002');
-    /* 다 찍으면 고른 것을 비운다. */
     await waitFor(() => {
       expect(screen.getByRole('button', { name: history.bar.reprint })).toBeDisabled();
     });

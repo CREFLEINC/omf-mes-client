@@ -17,10 +17,6 @@ const displayOr = (value: string | null | undefined): string =>
 
 const formatQty = (value: number): string => value.toLocaleString();
 
-/**
- * 고른 건의 표시 상태. 네 갈래를 타입으로 가른다 — 「안 고름」과 「불러오는 중」과 「실패」를
- * 한 빈 상태로 뭉개면 실패가 「라인이 없습니다」로 읽힌다.
- */
 export type DetailState =
   { kind: 'idle' } | { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; data: SalesOrder };
 
@@ -30,13 +26,11 @@ export interface ErpSalesOrderDetailPaneProps {
   itemNameOf: (id: number) => string;
   uomNameOf: (id: number) => string;
   statusNameOf: (code: string) => string;
-  /** 공통코드 이름 — 서버 #737 · P-67 의 ERP 원본 코드 칸 */
   orderTypeNameOf: (code: string | null | undefined) => string;
   salesGroupNameOf: (code: string | null | undefined) => string;
   storageLocationNameOf: (code: string | null | undefined) => string;
 }
 
-/** 「코드 · 이름」을 두 칸으로 나눈다(사용자 지시 2026-11-24). 이름을 못 풀었으면(불러오는 중 · 없음) 안내를 코드 칸에 둔다. */
 const splitCodeName = (label: string): { code: string; name: string } => {
   const at = label.indexOf(' · ');
   return at < 0
@@ -44,7 +38,6 @@ const splitCodeName = (label: string): { code: string; name: string } => {
     : { code: label.slice(0, at), name: label.slice(at + 3) };
 };
 
-/** 라인 취소 표시 — 취소 표지와 ERP 가 취소를 보낸 시각(공장 시각). 취소되지 않았으면 「-」 */
 const renderCancelled = (cancelledAt: string | null | undefined) => {
   if (cancelledAt === null || cancelledAt === undefined || cancelledAt === '') {
     return t.values.missing;
@@ -96,7 +89,6 @@ export const ErpSalesOrderDetailPane = ({
   }
 
   const order = state.data;
-  /* 계약상 `lines` 는 선택 필드다 — 오지 않으면 빈 라인으로 읽는다. */
   const lines = order.lines ?? [];
   const fields = [
     { key: 'no', label: t.fields.salesOrderNo, value: order.salesOrderNo },
@@ -109,7 +101,6 @@ export const ErpSalesOrderDetailPane = ({
       label: t.fields.salesGroup,
       value: salesGroupNameOf(order.erpSalesGroupCode),
     },
-    /* 이동 유형은 코드 그룹이 없어 원본 코드를 그대로 보인다. */
     {
       key: 'movementType',
       label: t.fields.movementType,
@@ -117,13 +108,7 @@ export const ErpSalesOrderDetailPane = ({
     },
   ];
 
-  /* 미출하 수량은 서버가 내리지 않는다 — 수주에서 출하를 뺀 값을 표시로만 보인다(0 아래로 내리지 않는다). */
-  /* 수량은 단위를 붙여 보인다 — 단위 칸은 따로 두지 않는다(사용자 지시 2026-11-24). */
   const withUom = (qty: number, uomId: number): string => `${formatQty(qty)} ${uomNameOf(uomId)}`;
-  /*
-   * 열 폭은 값 길이에 맞추고 남는 폭은 품목명에 준다. 그래도 긴 품목명은 글자를 줄여 한 줄에 다 보인다
-   * (FitLine · 사용자 지시 2026-12-06).
-   */
   const columns: Column<SalesOrderLine>[] = [
     { key: 'lineNo', header: t.fields.lineNo, width: '56px', align: 'end' },
     {
@@ -181,7 +166,6 @@ export const ErpSalesOrderDetailPane = ({
     },
   ];
 
-  /* 머리 칸은 「이름 : 값」, 그 아래 라인 표(열 조절 · 화면 안 쪽 넘김 · #358). 상자가 통째로 스크롤한다. */
   return (
     <div className="erp-data-detail erp-data-detail-fill">
       <ErpDetailFields title={t.panes.detail} fields={fields} />
@@ -190,7 +174,6 @@ export const ErpSalesOrderDetailPane = ({
   );
 };
 
-/** 라인 표 — 다 받은 라인을 화면에서 쪽으로 나눈다. 고른 건이 바뀌면 상자가 새로 서므로 첫 쪽부터다. */
 const Lines = ({
   columns,
   rows,

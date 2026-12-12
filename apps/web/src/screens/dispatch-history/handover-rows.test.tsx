@@ -27,7 +27,6 @@ const row = (overrides: Partial<Dispatch>): Dispatch => ({
 
 const ROWS: Dispatch[] = [
   row({ notificationEventId: 1 }),
-  /* 인계 사건 — 부서가 없고(null) 대상 칸에 피킹 지시 번호가 온다. */
   row({
     notificationEventId: 2,
     eventCode: 'MATERIAL_PICKING_REQUESTED',

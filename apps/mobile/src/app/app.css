@@ -1,8 +1,3 @@
-/*
- * 문서는 스크롤하지 않는다. WebView 의 배치 뷰포트는 상태바까지 세어 100dvh 보다 35px 길고,
- * 그만큼 문서가 밀 수 있다. 스캔 화면은 입력칸을 자동으로 잡아 IME 가 늘 뜨는데, 그때 밀린
- * 자리가 되돌아오지 않아 앱바가 상태바 밑으로 잘려 들어간다. 넘치는 것은 셸 안 main 이 흘린다.
- */
 html,
 body {
   margin: 0;
@@ -10,31 +5,10 @@ body {
   overflow: hidden;
 }
 
-/*
- * 빨강은 주 단추와 진짜 오류에만(사용자 결정 2026-10-21, 개편 제안 v2 ④).
- *
- * 디자인 시스템은 외곽선 · 글자 단추, 고른 항목, 라디오 점을 «빨간 글자»(--primary-text)로
- * 그린다. 관리웹에서는 강조지만 이 앱은 한 화면에 그런 자리가 열 곳이 넘어, 화면 전체가 경고처럼
- * 읽히고 정작 눌러야 할 주 단추가 묻혔다. 글자 빨강만 차콜로 돌린다 - 주 단추의 바탕(--primary)
- * 과 오류색(--semantic-error*)은 그대로다.
- *
- * body 에 둔다. 드롭다운 목록과 알림은 셸 밖에 그려져 셸에만 걸면 그 안은 빨간 채로 남는다.
- */
 body {
   --primary-text: var(--on-surface);
 }
 
-/*
- * 사이드바 열을 접는다. DS AppShell 은 sidebar 를 넘기지 않아도 그 칸을 항상 렌더하므로
- * 열 폭을 0 으로 두지 않으면 360dp 중 72px 을 빈 칸이 가져간다.
- * 세로 배치는 DS 그리드의 auto 1fr 행이 그대로 하게 둔다 — display 를 덮으면 그 장치가 사라진다.
- * 시스템 바가 떠 있는 동안 100vh 는 뷰포트보다 커져 셸 바닥이 화면 밖으로 밀린다.
- *
- * 시스템 바 여백은 Capacitor 가 넣어 주는 --safe-area-inset-* 를 먼저 읽는다. Android 15 는
- * 앱을 화면 끝까지 늘리는데, 실기(WebView 140)에서 env() 가 0 으로 와 앱바가 상태바와,
- * 바닥이 내비게이션 바와 겹쳤다. 네이티브가 WebView 를 직접 띄워 주는 기기에서는 이 변수가
- * 0 으로 들어와 여백이 두 번 붙지 않는다. 변수가 없는 브라우저 개발 화면만 env() 로 떨어진다.
- */
 .mobile-shell {
   grid-template-columns: 0 1fr;
   height: 100dvh;
@@ -45,35 +19,16 @@ body {
   padding-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
 }
 
-/*
- * 셸이 늘어나면 화면이 통째로 스크롤돼 화면 바닥에 붙여 둔 액션이 흐름 안으로 밀린다.
- * 셸 높이를 뷰포트에 못 박고 본문 칸만 남는 높이를 갖게 해, 넘치는 것은 그 안에서 흐르게 한다.
- */
 .mobile-shell > main {
   min-height: 0;
   overflow-y: auto;
-  /*
-   * 작업대. 바탕을 한 단 낮춰 흰 카드 · 스캔 구역 · 수량 판이 그 위에 서게 한다. 바탕과 카드가
-   * 같은 흰색이면 무엇이 한 덩어리인지 테두리로만 갈려 화면이 선으로 가득 찼다.
-   */
   background: var(--surface-container-low);
 }
 
-/*
- * 계기판(앱바). 화면 이름 · 연결 · 사번 · 보내지 못한 건수가 서는 어두운 띠다(사용자 결정
- * 2026-10-21, 개편 제안 v2 ①). 다크 토큰은 이 상자에 건 data-theme 으로만 들어온다.
- *
- * DS Topbar 는 높이가 64px 로 못박혀 있어, 줄을 접기만 하면 접힌 줄이 본문 위로 넘친다.
- * 그래서 셸의 행 높이와 앱바 높이를 함께 풀어 준다.
- */
 .mobile-shell {
   grid-template-rows: auto 1fr;
 }
 
-/*
- * 앱바에만 건다. 대화상자의 머리도 header 라, 태그로만 고르면 그 안까지 닿는다 - 제목이
- * 디자인 시스템이 정한 여백 대신 이 여백을 뒤집어써 상태바에 붙는다. 실기에서 확인했다.
- */
 .mobile-shell header.mobile-shell__topbar {
   height: auto;
   min-height: 0;
@@ -82,16 +37,9 @@ body {
   padding: 0 var(--space-2);
   background: var(--surface);
   color: var(--on-surface);
-  /* 밝은 앱바를 본문과 가르던 선이다. 어두운 띠는 색이 경계라 두지 않는다. */
   box-shadow: none;
 }
 
-/*
- * ⭐ 앱바는 모든 화면에서 두 줄이다 - 첫 줄에 제목과 연결 상태, 둘째 줄에 사번과 보내지 못한
- * 건수(사용자 지시 2026-09-14 · 배치 개정 2026-09-21 · 2026-10-21). 제목 길이에 따라 상태가
- * 섰다 내려갔다 하지 않게 줄마다 한 줄 통째로 준다 - 디자인 시스템의 칸은 내용만큼만 넓다.
- * 제목이 그 한 줄보다 길면 말줄임한다. DS 가 두 칸 사이에 두는 늘어나는 빈 칸은 접는다.
- */
 .mobile-shell header.mobile-shell__topbar > *:first-child,
 .mobile-shell header.mobile-shell__topbar > *:last-child {
   flex: 1 0 100%;
@@ -102,12 +50,10 @@ body {
   display: none;
 }
 
-/* 아래 줄에 실을 것이 없는 화면에서는 줄을 만들지 않는다 — 빈 줄이 앱바만 키운다. */
 .mobile-shell header.mobile-shell__topbar > *:last-child:empty {
   display: none;
 }
 
-/* 첫 줄 — 홈 · 화면 이름 · 연결. */
 .mobile-shell__titlebar {
   display: flex;
   align-items: center;
@@ -117,10 +63,8 @@ body {
   width: 100%;
 }
 
-/* 앱바 한 줄에 들어가야 해서 본문 제목 크기를 그대로 쓰지 않는다. */
 .mobile-shell__titlebar > .mobile-shell__title,
 .mobile-shell__titlebar > strong {
-  /* 홈 단추가 앞에 서도 제목이 남는 폭을 다 가져 상태가 오른쪽 끝에 머문다. */
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
@@ -133,27 +77,21 @@ body {
   white-space: nowrap;
 }
 
-/* 홈 단추가 앞에 서면 단추 안쪽 여백이 이미 간격이다. 더 띄우면 제목이 단추와 따로 논다. */
 .mobile-shell__home + .mobile-shell__title,
 .mobile-shell__back + .mobile-shell__title {
   padding-inline-start: 0;
 }
 
-/* 첫 화면의 이름. 화면 제목이 아니라 앱 이름이라 한 단계 굵다. */
 .mobile-shell__titlebar > strong {
   font-weight: 700;
 }
 
-/*
- * 작업 목록으로 가는 단추. 제목 앞에 둔다 - 안드로이드 앱바의 «위로» 자리와 같아 손이 먼저 간다.
- */
 .mobile-shell__home,
 .mobile-shell__back,
 .mobile-shell__refresh {
   flex: 0 0 auto;
 }
 
-/* 새로고침 — 받는 동안 아이콘이 돈다(사용자 지시 2026-12-02). */
 .mobile-shell__refresh--busy span {
   animation: mobile-shell-spin 0.8s linear infinite;
 }
@@ -170,7 +108,6 @@ body {
   }
 }
 
-/* 연결 상태. 점의 색을 먼저 보고 글자로 확인한다. */
 .mobile-shell__net {
   flex: 0 0 auto;
   display: inline-flex;
@@ -191,7 +128,6 @@ body {
   box-shadow: 0 0 0 3px var(--semantic-success-container);
 }
 
-/* 끊기면 점과 글자가 함께 바뀐다. 색만 바꾸면 색을 못 가리는 사람에게는 같은 화면이다. */
 .mobile-shell__net--offline {
   color: var(--on-semantic-warning-container);
 }
@@ -201,9 +137,7 @@ body {
   box-shadow: 0 0 0 3px var(--semantic-warning-container);
 }
 
-/* 둘째 줄 — 누구로 기록되는가 · 무엇이 아직 안 갔나. */
 .mobile-shell__statusbar {
-  /* DS 의 actions 칸은 내용만큼만 준다. 줄을 끝까지 늘려야 사번 · 설정이 오른쪽 끝에 붙는다. */
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
@@ -217,7 +151,6 @@ body {
   color: var(--on-surface-variant);
 }
 
-/* 이 기기의 창고 코드 — 아래 줄 왼쪽 끝(사용자 지시 2026-12-09). 사번 칩과 같은 글자 크기, 줄지 않는다. */
 .mobile-shell__warehouse {
   flex: 0 0 auto;
   display: inline-flex;
@@ -226,10 +159,6 @@ body {
   white-space: nowrap;
 }
 
-/*
- * 사번 · 설정 묶음은 오른쪽 끝이다(사용자 지시 2026-11-23). 보내지 못한 건수가 없어도 오른쪽에
- * 머물도록 앞을 밀어 둔다 - 칸 사이 벌리기만으로는 혼자 남은 칸이 왼쪽으로 붙는다.
- */
 .mobile-shell__who {
   display: flex;
   align-items: center;
@@ -239,7 +168,6 @@ body {
   margin-inline-start: auto;
 }
 
-/* 누르는 자리는 40px 그대로 두고 줄 높이는 늘리지 않는다 - 홈에서만 앱바가 8px 커지면 화면을 옮길 때 본문이 출렁인다. */
 .mobile-shell__settings {
   flex: 0 0 auto;
   margin-block: calc(-1 * var(--space-1));
@@ -267,7 +195,6 @@ body {
   gap: var(--space-1);
 }
 
-/* 누르면 목록으로 간다. 글자 높이만 눌리면 장갑 낀 손이 빗나가 칩 전체를 누르는 자리로 둔다. */
 .mobile-shell__queue-link {
   display: inline-flex;
   align-items: center;
@@ -284,7 +211,6 @@ body {
   white-space: nowrap;
 }
 
-/* 실패한 것은 기다려도 가지 않는다. 대기와 같은 모양이면 갈 것으로 읽힌다. */
 .mobile-shell__queue-link--failed {
   background: var(--semantic-error-container);
   color: var(--on-semantic-error-container);
@@ -295,10 +221,6 @@ body {
   outline-offset: 2px;
 }
 
-/*
- * ⭐ 사번 확인·기기 등록 해제 화면은 한 줄이다 - 제목 왼쪽, 상태 오른쪽(사용자 지시
- * 2026-09-14). 사번을 싣지 않아 아래 줄이 없다.
- */
 .mobile-shell header.mobile-shell__topbar--compact {
   flex-wrap: nowrap;
 }
@@ -307,17 +229,10 @@ body {
   flex: 1 1 auto;
 }
 
-/* 사번을 싣지 않는 줄이라 칸이 비어 있다 — 자리를 차지하지 않게 접는다. */
 .mobile-shell header.mobile-shell__topbar--compact > *:last-child {
   flex: 0 0 auto;
 }
 
-/*
- * 셸 밖 최상위 층에 뜨는 것도 시스템 바를 피한다. 알림은 셸 여백을 받지 않고 화면 맨 위에
- * 붙어 상태바를 덮는다. 대화상자는 DS 가 좁은 화면(768px 이하)에서 전체 화면으로 띄워
- * 머리줄의 닫기 단추가 상태바 밑에 깔린다 - 높이 한도만 줄이면 위에 붙은 채 아래만 비므로,
- * 대화상자 상자 안쪽에 위아래 바 높이만큼 여백을 둬 판을 그 사이로 옮긴다.
- */
 [role='region'][data-position^='top'] {
   padding-top: calc(
     var(--space-4, 16px) + var(--safe-area-inset-top, env(safe-area-inset-top, 0px))
@@ -330,11 +245,6 @@ body {
   padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
 }
 
-/*
- * 팝업의 머리(제목)와 본문을 나눈다(사용자 지시 2026-11-20). 디자인 시스템은 판 전체가 한 회색이라
- * 제목이 본문 첫 줄처럼 읽혔다 - 판은 흰 바탕, 머리만 회색 띠에 아래 선. 판 · 머리는 해시 클래스라
- * 자리(dialog > div > header)로 고른다.
- */
 .mobile-shell dialog > div {
   background: var(--surface);
 }
@@ -349,51 +259,22 @@ body {
   padding-top: var(--space-4);
 }
 
-/*
- * 디자인 시스템의 카드 본문은 위 여백이 0 이다 - 머리말이 그 위에 온다고 보기 때문이다.
- * 이 셸은 머리말 없이 본문만 쓰는 카드가 많아, 그대로 두면 글자가 카드 위 테두리에 붙는다.
- * 머리말을 두는 카드가 생기면 그 카드에는 이 클래스를 붙이지 않는다.
- */
 .card-body {
   padding-top: var(--space-5);
 }
 
-/*
- * 스캔한 코드는 띄어쓰기가 없는 한 덩어리다. 자재 LOT 번호는 수십 자라 360dp 한 줄에 들어가지
- * 않는데, 줄바꿈을 허용하지 않으면 상자 밖으로 나가 뒷자리가 잘린 채 보인다. 잘렸다는 표시가
- * 없어 작업자는 화면에 보이는 데까지를 번호 전체로 읽고 실물 라벨과 대조한다.
- *
- * 화면마다 두지 않는다 - 코드를 그리는 자리가 스무 화면에 흩어져 있어 새 화면에서 빠뜨리면
- * 그 화면만 다시 넘친다. anywhere 는 끊을 자리가 있으면 그곳에서 먼저 끊고, 한 덩어리가
- * 줄보다 길 때만 덩어리 안에서 끊는다. 덩어리가 상자 폭을 넓히지 못하게 하는 것도 이 값이다 -
- * break-word 는 줄만 접고 최소 폭은 그대로 둬, 칸에 든 코드가 칸째로 화면을 넘긴다.
- */
 .mobile-shell > main {
   overflow-wrap: anywhere;
 }
 
-/*
- * 단추 글자는 접지 않는다. 칸 옆에 선 단추는 폭이 모자라면 글자가 한 자씩 세로로 서는데,
- * 그 줄에서 줄어들 몫은 단추가 아니라 칸이다.
- */
 .mobile-shell button {
   white-space: nowrap;
 }
 
-/*
- * 단추 안 줄 맞춤을 요즘 Chrome 기본값(normal = 늘이기)으로 고정한다. 현장 PDA 의 WebView(Chrome 109 무렵)는
- * 단추에 기본으로 `align-items: flex-start` 를 줘, 세로 flex 단추(표의 품목 칸) 안 품목명이 칸 폭으로 늘지 않고
- * 글자 길이만큼 뻗어 옆 칸 위로 겹쳤다(현장 지적 2026-12-11 입하 등록). 이름 줄이기(fit-name)도 넘침을 못 잰다.
- * `:where` 라 점수가 0 이다 - 단추마다 적은 align-items 는 그대로 이긴다.
- */
 :where(button) {
   align-items: normal;
 }
 
-/*
- * 화면의 유일한 행동이 링크인 자리가 있다. 그대로 두면 글자 한 줄 높이(24px)라 장갑 낀 손으로
- * 짚기 어렵다. 이 앱의 핵심 액션 규격과 같은 높이를 링크에도 준다.
- */
 .action-link {
   display: flex;
   align-items: center;
@@ -411,35 +292,17 @@ body {
   text-decoration: none;
 }
 
-/*
- * 고르는 줄은 글자 높이(24px)뿐이라 장갑 낀 손으로 짚기 어렵다. DS 부품의 생김새는 그대로
- * 두고 누를 수 있는 높이만 넓힌다.
- */
 .mobile-shell label:has(> input[type='radio']),
 .mobile-shell label:has(> input[type='checkbox']) {
   min-height: 44px;
 }
 
-/*
- * 화면 구획의 제목.
- *
- * 크기로 가른다. 본문 크기에 두고 약한 색으로만 갈랐더니 제목이 제 아래 딸린 것들보다 흐려져,
- * 구획을 거느리는 줄이 가장 눈에 안 띄는 줄이 됐다. 그 색은 디자인 시스템이 약한 텍스트용으로
- * 정의한 것이라 본문 크기 글자에 쓰면 명도대비도 4.5:1 에 못 미친다.
- *
- * 화면마다 따로 두지 않는다 - 새 화면에서 빠뜨리면 그 화면만 브라우저 기본 크기로 크게 뜨고,
- * 실제로 두 화면이 그랬다.
- */
 section > h2 {
   margin: 0;
   font: var(--type-title-lg);
   letter-spacing: var(--type-title-lg-tracking);
 }
 
-/*
- * 주 액션은 본문이 길어도 늘 화면에 있어야 한다. 바닥까지 내려야 누를 수 있으면 목록을
- * 보러 들어간 사람이 그 안에 갇히고, 폼을 다 채운 사람이 단추를 찾아 다시 훑는다.
- */
 .action-bar {
   position: sticky;
   bottom: 0;
@@ -447,15 +310,10 @@ section > h2 {
   background: var(--surface, #fff);
 }
 
-/*
- * 셸이 화면 위에 한 번만 띄우는 기기 상태 알림(등록 만료, #1198). 본문 칸에는 안쪽 여백이
- * 없고 화면들이 저마다 16px 을 둔다 - 같은 여백 안에 세워 화면 첫 줄과 가장자리를 맞춘다.
- */
 .mobile-shell__notice {
   padding: var(--space-4, 16px) var(--space-4, 16px) 0;
 }
 
-/* 사번 칩은 사번 확인 화면으로 가는 길이다. 글자 모양은 그대로, 밑줄만 없다. */
 a.mobile-shell__worker {
   color: inherit;
   text-decoration: none;

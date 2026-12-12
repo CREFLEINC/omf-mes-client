@@ -188,7 +188,6 @@ describe('LOT 상태 화면 참조 선택지', () => {
   });
 });
 
-/** 별칭이 있는 위치 하나만 주는 스텁(피처 007 · #267). */
 const aliasedLocationFetch = () =>
   createStubFetch([
     {

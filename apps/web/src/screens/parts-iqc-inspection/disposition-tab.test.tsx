@@ -5,12 +5,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { SessionProvider, type Session } from '../../patterns/session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 
-/**
- * omf-all-around#354 — 부품 화면 단일 의뢰 상세의 「부적합 처분」 탭. 탭의 부적합은 의뢰 상세가 확정 시각으로 고정해 내리는
- * `nonconformanceId` 다 — 처분을 마쳐 부적합이 판정 완료가 되고 LOT 이 불량에서 벗어나도(불합격 안내 조회가 null) 탭과 이력이 남는다.
- * 값은 전부 지어낸 것이다.
- */
-
 const detailOf = vi.hoisted(() => ({ value: null as unknown, slow: false }));
 const roundsOf = vi.hoisted(() => ({ value: [] as unknown[] }));
 const PENDING = {
@@ -36,7 +30,6 @@ vi.mock('../iqc-inspection/queries', async (importOriginal) => {
 
   return {
     ...(await importOriginal<typeof import('../iqc-inspection/queries')>()),
-    /* `slow` 면 처음엔 불러오는 중, 다음 틀에 도착 — 실제 앱처럼 로딩 → 데이터 순서(G2 H1). */
     useInspectionRequestDetail: () => {
       const [ready, setReady] = useState(!detailOf.slow);
       useEffect(() => {
@@ -80,7 +73,6 @@ vi.mock('../iqc-inspection/queries', async (importOriginal) => {
 
 vi.mock('./queries', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./queries')>()),
-  /* 꺼진 조회(react-query)는 「불러오는 중」으로 남는다 — 실제 앱과 같게. */
   usePlanVersion: (id: number | null) =>
     id === null
       ? PENDING
@@ -117,7 +109,6 @@ vi.mock('../inspection-documents/attachment-panel', async (importOriginal) => ({
 
 vi.mock('../../patterns/inspection-guide', () => ({ InspectionGuideNotice: () => null }));
 
-/* 상자 속은 처분 화면 시험이 본다 — 여기서는 어느 부적합을 넘기는지만 본다. */
 vi.mock('../disposition-decision/disposition-box', () => ({
   DispositionBox: ({ nonconformanceId }: { nonconformanceId: number | null }) => (
     <p data-testid="disposition-box">{`NC ${nonconformanceId}`}</p>

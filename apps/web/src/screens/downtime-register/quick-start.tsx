@@ -18,12 +18,6 @@ export interface ReasonGridProps {
   onPick: (code: string) => void;
 }
 
-/**
- * 생산 작업 「비가동」 탭의 사유 단추판(사용자 결정 2026-12-11).
- *
- * ⭐ 장갑 낀 손으로 한 번에 누르도록 사유를 큰 단추로 펼친다 — 고르기 칸을 열고 닫는 두 손짓을 없앤다.
- * 사유 목록은 서버가 준 것을 그대로 쓴다(고객이 늘리는 목록이라 화면이 표를 들지 않는다).
- */
 export const ReasonGrid = ({
   reasons,
   reasonCode,
@@ -70,10 +64,6 @@ export interface RunningCardProps {
   equipmentName: string | null;
 }
 
-/**
- * 진행 중 비가동 — 탭에서는 줄이 아니라 큰 카드로 보인다. 지난 시간은 분 단위(화면 시계가 30초마다 돈다).
- * 종료는 아래 작업 줄의 [비가동 종료]가 맡는다.
- */
 export const RunningCard = ({ downtime, now, equipmentName }: RunningCardProps) => {
   const started = new Date(downtime.startedAt);
   const minutes = Number.isNaN(started.getTime())

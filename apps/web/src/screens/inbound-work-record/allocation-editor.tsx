@@ -26,16 +26,11 @@ const te = t.editor;
 
 type Banner = { text: string; reload: boolean } | null;
 
-/** 표에 세울 라인 — 최종 마감이면 이 입하 LOT 에 매칭된 라인만, 아니면 후보 전부(screens/W-01-16.md). */
 const shownLines = (detail: WorkRecordDetail, candidates: readonly Candidate[]): Candidate[] =>
   detail.statusCode === 'FINALIZED'
     ? candidates.filter((candidate) => candidate.thisLotQty > 0)
     : [...candidates];
 
-/**
- * 상세의 「P/O 매칭」 구획과 [매칭 수정](screens/W-01-16.md 「매칭 수정」). 입하 완료(`RECEIVED`)면 「마감 승인 대기」가
- * 아니어도 고칠 수 있고, 입하 중 · 최종 마감이면 단추가 없다. 「P/O 없음」은 입력이 아니라 입하 수량 − 매칭 합이다.
- */
 export const AllocationSection = ({
   detail,
   onEditingChange,
@@ -107,7 +102,6 @@ export const AllocationSection = ({
         queryKey: workRecordKeys.candidates(detail.inboundLotId),
       });
       void queryClient.invalidateQueries({ queryKey: workRecordKeys.lists });
-      // 같은 메뉴 다른 탭 · ERP 발주 화면도 받은 수량이 바뀐다(omf-all-around#388).
       invalidateInboundSiblings(queryClient);
       toast.show({ variant: 'success', description: te.saved(detail.inboundLotNo) });
       setEditing(null);
@@ -120,7 +114,6 @@ export const AllocationSection = ({
         const received = failure.details?.receivedQty;
         const allocated = failure.details?.allocatedQty;
         if (line === undefined && received !== undefined && allocated !== undefined)
-          /* 합계가 입하 수량을 넘음 — 라인 없이 `{receivedQty, allocatedQty}`(G2 L3). */
           setServerErrors([
             {
               purchaseOrderLineId: null,
@@ -156,10 +149,6 @@ export const AllocationSection = ({
   };
 
   const badLines = new Set(errors.map((error) => error.purchaseOrderLineId));
-  /*
-   * 허용치 · 남은 한도 열과 합계 줄은 [매칭 수정] 중에만 — 평소 합계는 머리 아래 마감 점검 줄이 진다(사용자 결정 2026-12-06 안 B).
-   * 「P/O 없음」 줄은 그 수량이 있거나 고치는 중일 때만(0 인데 빨강으로 서면 문제가 있는 줄로 보인다).
-   */
   const isEditing = values !== null;
   const showUnallocated = isEditing || unallocated > 0;
 
@@ -209,7 +198,6 @@ export const AllocationSection = ({
               const remaining = known ? candidate.maxQty - qty : null;
               return (
                 <tr key={id} data-invalid={badLines.has(id) ? true : undefined}>
-                  {/* 라인 이름과 「마감 뒤 생김」을 한 줄에 — 덮개 폭이 모자라면 꼬리표만 아래 줄로(사용자 지시 2026-11-18). */}
                   <td className="iwr-line-cell">
                     <span className="iwr-code">
                       {td.lineName(candidate.purchaseOrderNo, candidate.lineNo)}

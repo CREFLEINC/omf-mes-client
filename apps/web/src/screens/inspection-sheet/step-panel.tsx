@@ -20,7 +20,6 @@ const t = messages.inspectionSheetEntry.step;
 const nameOf = (step: InspectionSheetStep): string =>
   masterName({ nameKo: step.nameKo, nameVi: step.nameVi }, step.nameKo);
 
-/** 탭에 붙는 상태 — 미입력 · 입력 중(임시 저장) · OK · NG→OK · NG, 서명은 따로. */
 const stateLabel = (step: InspectionSheetStep): string => {
   if (step.result === null) {
     const done = step.items.filter((item) => item.judgmentCode !== null).length;
@@ -37,10 +36,6 @@ export interface StepPanelProps {
   onSave: (variables: StepWriteVariables) => void;
 }
 
-/**
- * 단계별 검사 — 단계를 고르고 항목마다 OK/NG 를 누른다. 1차 판정은 항목이 정한다(하나라도 NG 면 NG).
- * NG 단계는 수리 뒤 재검이 OK 면 「NG → OK」로 저장한다(양식의 판정 칸과 같다).
- */
 export const StepPanel = ({ steps, disabled, isSaving, onSave }: StepPanelProps) => {
   const [selected, setSelected] = useState(steps[0]?.stepCode ?? null);
   const step = steps.find((row) => row.stepCode === selected) ?? null;
@@ -62,7 +57,6 @@ export const StepPanel = ({ steps, disabled, isSaving, onSave }: StepPanelProps)
         ))}
       </div>
       {step !== null && (
-        /* 단계를 바꾸면 그 단계의 저장값으로 입력을 새로 채운다. */
         <StepForm
           key={`${step.stepCode}-${step.result?.inspectedAt ?? ''}`}
           step={step}
@@ -100,7 +94,6 @@ const StepForm = ({ step, disabled, isSaving, onSave }: StepFormProps) => {
   const progress = fullProgress(step, judgments);
   const locked = disabled || oqcLocked;
   const name = nameOf(step);
-  // 저장값에서 바뀐 것이 없으면 저장할 것이 없다(저장 뒤에는 새 저장값과 같아져 다시 꺼진다).
   const changed =
     !sameJudgments(judgments, savedJudgments(step)) ||
     (step.items.length === 0 && manualFirst !== (step.result?.firstJudgmentCode ?? null)) ||
@@ -168,14 +161,12 @@ const StepForm = ({ step, disabled, isSaving, onSave }: StepFormProps) => {
       <div className="inspection-sheet-entry-judgment" role="group" aria-label={t.first}>
         <span className="field-label">
           <span>{t.first}</span>
-          {/* 항목이 없는 단계는 사람이 골라야 저장된다(`t.blocked.first`) — 그때만 필수 표시. */}
           {step.items.length === 0 && (
             <span className="required-mark" aria-hidden="true">
               {' *'}
             </span>
           )}
         </span>
-        {/* 항목 판정으로 정해진다는 사실은 라벨 옆 ⓘ 로(관리웹 정리 시안 A). */}
         {step.items.length > 0 && <InfoTip text={t.firstFromItems} />}
         {step.items.length === 0 ? (
           (['OK', 'NG'] as const).map((option) => (

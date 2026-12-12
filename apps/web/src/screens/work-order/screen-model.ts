@@ -24,7 +24,6 @@ const readPositiveId = (params: URLSearchParams, name: string): number | null =>
 export const readWorkOrderProductionPlanId = (params: URLSearchParams): number | null =>
   readPositiveId(params, 'productionPlanId');
 
-/** 다른 화면이 특정 W/O 를 고친 채로 열라고 보낸 선택. 목록에 없으면 무시된다. */
 export const readWorkOrderSelectedId = (params: URLSearchParams): number | null =>
   readPositiveId(params, 'workOrderId');
 

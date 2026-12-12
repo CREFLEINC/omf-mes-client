@@ -34,8 +34,6 @@ describe('BlobStore 계약 — 실제 파일에 대해 잰다', () => {
     expect(store.read('k')).toBeDefined();
   });
 
-  // ⛔ 이 감지기가 M1의 재발을 막는다. 이전 판은 파일을 지우지 않고 빈 내용을 써서
-  //    read가 길이 0 버퍼를 돌려주었고, 메모리 대역으로만 재던 감지기는 통과했다.
   it('delete 뒤의 read는 undefined다', () => {
     const store = createFileBlobStore(dir);
     store.write('device-token', Buffer.from([1, 2, 3]));

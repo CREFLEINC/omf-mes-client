@@ -14,7 +14,6 @@ import {
 
 const LABELS = { ko: ko.inspectionSheetPrint, vi: vi.inspectionSheetPrint } as const;
 
-/** 날짜 칸 — 현장 시각의 날짜만(양식의 작성일·수리일·재검일). */
 const day = (iso: string | null): string =>
   iso === null ? '' : (formatPlantDateTime(iso) ?? '').slice(0, 10);
 
@@ -24,7 +23,6 @@ const ItemTable = ({
   l,
 }: {
   rows: PrintItemRow[];
-  /** 양식처럼 빈 줄까지 그려 칸 높이를 채운다. */
   minRows: number;
   l: (typeof LABELS)[PrintLang];
 }) => (
@@ -78,14 +76,9 @@ const ItemTable = ({
 export interface SheetPrintProps {
   sheet: InspectionSheet;
   lang: PrintLang;
-  /** 4M 변경 종류 코드 → 이름. */
   changeTypeLabel: (code: string) => string;
 }
 
-/**
- * 제품 검사표 A4 한 장 — 고객 종이 양식(B-05-101 · OP·PP향 제품검사표 공검및출하)과 같은 배치(담당자 결정 ④).
- * 왼쪽에 머리·서명·NG·단계 판정, 가운데와 오른쪽에 단계별 검사 항목. 빈 양식이 아니라 입력된 결과를 찍는다.
- */
 export const SheetPrint = ({ sheet, lang, changeTypeLabel }: SheetPrintProps) => {
   const l = LABELS[lang];
   const pp = sheet.formLayoutCode === 'PP';
@@ -111,7 +104,6 @@ export const SheetPrint = ({ sheet, lang, changeTypeLabel }: SheetPrintProps) =>
           )
           .join(', ')}`;
   const rohs = sheet.rohsFlag ? `■${l.rohsYes} □${l.rohsNo}` : `□${l.rohsYes} ■${l.rohsNo}`;
-  /** 이름 · 값 두 쌍을 한 줄에 — 양식의 「생산부 F/W | 값 | 품질부 F/W | 값」 줄. */
   const pair = (a: [string, string | null], b: [string, string | null]) => (
     <tr key={a[0]}>
       <th>{a[0]}</th>
@@ -155,7 +147,6 @@ export const SheetPrint = ({ sheet, lang, changeTypeLabel }: SheetPrintProps) =>
       lang={lang}
     >
       <div className="sheet-print__left">
-        {/* 양식 머리 — 왼쪽 Model·사양·발송지와 가운데 제목, 오른쪽 작성일·승인·확인·작성자 칸이 한 덩어리다. */}
         <table className="sheet-print__head">
           <colgroup>
             <col className="sheet-print__col-label" />

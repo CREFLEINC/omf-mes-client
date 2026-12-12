@@ -15,7 +15,6 @@ const renderNav = (meta: Meta, shown: number) => {
   return { onChange, user: userEvent.setup() };
 };
 
-/* 공용 쪽 이동 줄(총 N건 · [처음] [이전] n / m [다음] [마지막])로 그린다 — 1쪽 · 0건이어도 늘 보인다(#360). */
 describe('PageNav — 공용 쪽 이동 줄', () => {
   it('총 건수와 지금 위치를 보인다', () => {
     renderNav({ page: 2, size: 20, total: 45 }, 20);

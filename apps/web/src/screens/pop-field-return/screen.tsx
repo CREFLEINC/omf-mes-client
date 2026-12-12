@@ -52,7 +52,6 @@ import { TransferTo, type Transferred } from './transfer';
 import './uniform.css';
 import { localName } from '../../patterns/master-name';
 
-/* 부를 때 읽는다 — 단말 언어를 모듈이 실릴 때 붙잡지 않는다. */
 const words = () => messages.fieldReturn;
 const qtyFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 6 });
 const withUnit = (qty: number, uom: string | undefined): string =>
@@ -60,10 +59,6 @@ const withUnit = (qty: number, uom: string | undefined): string =>
 
 export const FIELD_RETURN_SCREEN_CODE = 'P-02-16';
 
-/**
- * 거절 문구 — 서버 문구 그대로(계약 §3: 「이 W/O 로 나간 양보다 많이 … (가능 n)」 · 「최종 마감된 작업지시라 반납 처리할
- * 수 없습니다.」 등). 409 처럼 `errors[]` 없이 `message` 만 오는 거절도 그 글을 보인다. 권한 · 연결은 공용 문구.
- */
 export const fieldReturnErrorText = (cause: unknown, fallback: string): string => {
   const error = toApiError(cause);
   if (!isForbidden(error) && (error.kind === 'http' || error.kind === 'conflict')) {
@@ -74,23 +69,6 @@ export const fieldReturnErrorText = (cause: unknown, fallback: string): string =
   return text === '' ? fallback : text;
 };
 
-/**
- * `P-02-16` 반납 처리(POP · 피처 020 이야기 4 · 시안 ⑤). 생산 묶음 하위 탭(재작업 실적 등록 · 자재 불량 등록 옆).
- *
- * ```
- * ① W/O 고르기(주소 workOrderId 로 넘어오면 건너뜀)
- * ② ┌ W/O 띠: 번호 · 공정 · 품목 · 상태 ─────────────────────────────┐
- *    │ [자재 LOT 스캔]            │ 반납 수량 *                        │
- *    │ 이 작업지시로 나간 자재 LOT │ [  15 ] EA  반납 가능 100 EA       │
- *    │  LOT · 출고 · 반납 · 반납 가능 │ [키패드]                          │
- *    └ 작업 줄: [W/O 바꾸기]          [다음 작업지시로 이관] [반납 처리] ┘
- * ③ 다음 작업지시로 이관 — 받을 작업지시 · 이관할 수량(`transfer.tsx`)
- * ```
- *
- * ⭐ 재고는 움직이지 않는다 — 그 W/O 소모 계산에서만 반납으로 잡힌다. 창고로 가져간 자재는 창고가 019 반납 입고로 받는다.
- * ⭐ 「반납 가능」(`can_return_material`) 단말만 — 서버 화면 정책이 거르고, 주소로 들어와도 홈으로 보낸다(019 와 같다).
- * ⛔ 오프라인 대기열은 없다 — 오프라인이면 막고 관리웹에서 대신 등록할 수 있다고 알린다.
- */
 export const PopFieldReturnScreen = () => {
   const access = useAccessiblePopScreens();
   const decided = access.state === 'ready' || access.state === 'empty';
@@ -126,7 +104,6 @@ const FieldReturnWork = () => {
   );
 };
 
-/** ① W/O 고르기 — 진행 · 마감(최종 마감 전). 번호 일부로 거른다. */
 const ChooseWorkOrder = ({ onChoose }: { onChoose: (workOrderId: number) => void }) => {
   const t = words();
   const [query, setQuery] = useState('');
@@ -215,7 +192,6 @@ interface Registered {
   qtyText: string;
 }
 
-/** ② LOT 스캔 · 수량 · 등록 · 내 등록 취소 · ③ 이관으로 들어가는 자리. */
 const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: () => void }) => {
   const t = words();
   const tt = t.transfer;
@@ -223,10 +199,6 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
   const isOnline = usePopOnline();
   const workOrder = useFieldReturnWorkOrder(workOrderId);
   const state = workOrder.data === undefined ? null : workOrderStateOf(workOrder.data);
-  /*
-   * W/O 단건을 못 읽어도(단말 읽기 범위 등) 출고 LOT 은 따로 묻는다 — 반납 가능 여부는 등록 때 서버가 다시 본다.
-   * 최종 마감으로 읽힌 W/O 만 묻지 않는다.
-   */
   const lots = useFieldReturnLots(
     workOrderId,
     workOrder.isError || (state !== null && state !== 'finalized'),
@@ -240,17 +212,14 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
   const [selected, setSelected] = useState<IssuedLotRow | null>(null);
   const [qtyText, setQtyText] = useState('');
   const [error, setError] = useState<{ title: string; detail?: string } | null>(null);
-  /* 끝난 일의 알림 한 줄과 덧말 — 반납은 「창고에서 반납 입고」까지 말한다. 이관은 덧말이 없다(자재가 라인에 그대로 있다). */
   const [done, setDone] = useState<{ text: string; detail?: string } | null>(null);
   const [mine, setMine] = useState<Registered[]>([]);
   const [cancelling, setCancelling] = useState<Registered | null>(null);
-  /* ③ 이관 — 이관할 LOT 을 들고 있는 동안 그 단계를 그린다. */
   const [transferLot, setTransferLot] = useState<IssuedLotRow | null>(null);
   const [sent, setSent] = useState<Transferred[]>([]);
   const [cancellingTransfer, setCancellingTransfer] = useState<TransferLine | null>(null);
 
   const rows = issuedLotsOf(lots.data ?? []);
-  /* 등록 뒤 다시 읽은 줄로 고른 LOT 을 바꿔 든다(반납 가능 양이 줄었다). */
   const current =
     selected === null ? null : (rows.find((row) => row.lotId === selected.lotId) ?? selected);
   const returnable = current === null ? 0 : returnableOf(current);
@@ -267,10 +236,6 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
     isOnline &&
     !finalized &&
     !isBusy;
-  /*
-   * 이 작업지시의 이관 — 서버 기록을 읽었으면 그것(이관한 것 · 이관 받은 것), 못 읽었으면(단말 읽기 범위 밖) 이 화면에서
-   * 방금 이관한 것만. 취소는 이 단말이 등록한 이관에만 둔다.
-   */
   const sentIds = new Set(sent.map((item) => item.adjustmentId));
   const transferLines: TransferLine[] =
     transfers.data === undefined
@@ -303,7 +268,6 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
     setScanText('');
     setDone(null);
     if (lots.data === undefined) {
-      /* 목록을 아직(또는 못) 읽었으면 「출고되지 않았다」고 말하지 않는다. */
       setSelected(null);
       setError({ title: lots.isError ? t.lotsFailed : t.lotsLoading });
       return;

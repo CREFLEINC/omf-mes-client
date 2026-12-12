@@ -9,10 +9,6 @@ import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/a
 import { InboundDetail } from './inbound-detail';
 import type { InboundInspection } from './inbound-queries';
 
-/**
- * 005 T075 · T083 — W-01-01 판정 확정 · 확정 취소(권한 W-01-15 · screens/W-01-01.md). 지어낸 값만 쓴다.
- */
-
 const t = messages.iqcInboundLot;
 const tj = messages.judgmentConfirm;
 const INSPECTION_REQUEST_NO = 'TST-REQ-0501';
@@ -208,7 +204,6 @@ describe('W-01-01 판정 확정', () => {
     const { sent } = mount(base());
 
     await user.click(await screen.findByRole('button', { name: t.confirm.open }));
-    /* 확인 창(PQC · OQC 의 「판정 확정」 창)은 나타나지 않는다 — 잘못 확정했으면 [확정 취소]로 되돌린다. */
     expect(screen.queryByRole('dialog', { name: tj.title })).toBeNull();
 
     expect(await screen.findByText(t.confirm.done('합격'))).toBeInTheDocument();
@@ -286,7 +281,6 @@ describe('W-01-01 판정 확정', () => {
   it('SC-005 확정된 의뢰도 W-01-15 가 없으면 [확정 취소]가 없다', async () => {
     mount(confirmedOf(), { permissions: ['W-01-01'] });
 
-    /* 확정은 판정 띠가 말한다(사용자 결정 2026-12-06 시안 D — 결과 표의 「확정」 칸은 뺐다). */
     expect(await screen.findByRole('group', { name: t.detail.band.label })).toHaveTextContent(
       t.detail.band.accepted,
     );
@@ -312,7 +306,6 @@ describe('W-01-01 확정 취소', () => {
     expect(dialog).toHaveTextContent(t.cancel.question);
     expect(dialog).toHaveTextContent(`${t.cancel.lotsLabel}${t.cancel.lotsCount(2)}`);
     expect(dialog).toHaveTextContent(t.cancel.lotsTo);
-    /* 검사 결과는 그대로 · 적용 검사 회차와 그 검사 일시(omf-all-around#296). */
     expect(dialog).toHaveTextContent(`${t.cancel.resultsLabel}${t.cancel.resultsKept(2)}`);
     expect(dialog).toHaveTextContent(
       t.cancel.appliedValue(1, formatPlantDateTime('2099-11-11T01:00:00Z') ?? ''),
@@ -332,7 +325,6 @@ describe('W-01-01 확정 취소', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: t.results.add })).toBeInTheDocument(),
     );
-    /* 결과 표는 검사 결과 탭에 있다(시안 D). */
     await user.click(screen.getByRole('tab', { name: new RegExp(`^${t.results.title}`, 'u') }));
     expect(
       await screen.findByRole('button', { name: `${t.results.seq(1)} ${t.results.edit}` }),
@@ -431,12 +423,10 @@ describe('W-01-01 상세 머리', () => {
 
     expect(group).not.toBeNull();
     expect(group?.parentElement).toHaveClass('parts-iqc-detail-head');
-    /* 작업 이력은 단추가 아니라 탭이다(#274). */
     expect(screen.getByRole('tab', { name: t.history.open })).toBeInTheDocument();
     expect(
       within(group as HTMLElement).getByRole('button', { name: t.split.open }),
     ).toBeInTheDocument();
-    /* 입하 LOT 번호는 단추 묶음이 아니라 요약 줄에(#274). */
     expect(within(group as HTMLElement).queryByText('IL-20991111-0003')).toBeNull();
   });
 });

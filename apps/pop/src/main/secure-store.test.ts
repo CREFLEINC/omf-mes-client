@@ -7,14 +7,6 @@ import {
   SecureStore,
 } from './secure-store';
 
-/**
- * OS 자격증명 저장소 대역.
- *
- * 되돌릴 수 있으면서 **평문이 바이트에 그대로 남지 않는** 변환이어야 한다 — 접두사만 붙이는
- * 대역을 쓰면 「평문이 저장소에 남지 않는다」 감지기가 대역 때문에 울려 무엇도 재지 못한다.
- * base64는 암호가 아니지만 이 감지기가 재려는 것(SecureStore가 safeStorage를 우회해
- * 평문을 직접 쓰지 않는가)에는 충분하다.
- */
 function fakeSafeStorage(available = true): SafeStorageLike {
   return {
     isEncryptionAvailable: () => available,
@@ -23,7 +15,6 @@ function fakeSafeStorage(available = true): SafeStorageLike {
   };
 }
 
-/** 앱 재시작을 흉내 내려면 저장소가 SecureStore 바깥에 살아 있어야 한다. */
 function memoryBlobs(): BlobStore {
   const map = new Map<string, Buffer>();
   return {
@@ -51,7 +42,6 @@ describe('단말 토큰 보관', () => {
   });
 
   it('앱을 재시작해도 값이 남는다', () => {
-    // 같은 저장소를 물려받은 새 인스턴스 = 프로세스 재시작
     new SecureStore(fakeSafeStorage(), blobs).set('token-survives');
     const afterRestart = new SecureStore(fakeSafeStorage(), blobs);
     expect(afterRestart.get()).toBe('token-survives');

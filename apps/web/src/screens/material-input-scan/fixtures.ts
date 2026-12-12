@@ -1,20 +1,5 @@
 import type { components } from '@omf-mes/api-client';
 
-/**
- * 테스트 전용 예시 데이터. 런타임 코드는 이 모듈을 참조하지 않는다.
- *
- * 전부 지어낸 합성값이다 — 한눈에 예시임이 보이는 접두(`SAMPLE-`)만 쓴다. 실 운영 코드·품목
- * 코드·LOT 번호를 넣지 않는다(공개 저장소 경계).
- *
- * **내부 번호(FK)는 서로 겹치지 않는 대역으로 나눈다** — 7000대(전표) · 7100대(수령 줄) ·
- * 7200대(품목) · 7300대(LOT) · 7400대(단위).
- */
-
-/**
- * ⭐ **사람이 읽는 값을 기본으로 싣는다.** 실서버가 `lotNo`·`itemCode`·`itemName` 을 함께 준다
- *    (실측 2026-09-15 · 공유계약 C-6). 이 자리를 비워 두면 「번호를 그대로 찍는」 화면이 시험을
- *    통과한다 — 실제로 그렇게 배포됐다(WIP-CHAIN-01 D9). 없는 경우는 그 줄에서만 지운다.
- */
 const BASE_LINE = {
   shopfloorReceiptLineId: 7101,
   shopfloorReceiptId: 7001,
@@ -30,7 +15,6 @@ const BASE_LINE = {
   uomId: 7401,
 };
 
-/** 한 항목만 다른 줄을 만든다. 무엇을 검사하는 테스트인지 그 인자만 보고 읽히게 한다. */
 export const receiptLine = (overrides: Record<string, unknown> = {}) => ({
   ...BASE_LINE,
   ...overrides,
@@ -51,12 +35,8 @@ export const receipt = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-/** 화면이 쓰는 작업지시 번호. 주소에 실려 조회 조건이 된다. */
 export const WORK_ORDER_ID = 7801;
 
-/**
- * 세 갈래(수령 완료 · 부족 · 미수령)를 한 벌에 담는다 — 상태 칩이 실제로 갈리는지 한 렌더로 잰다.
- */
 export const receiptLineFixtures = [
   receiptLine(),
   receiptLine({
@@ -87,11 +67,6 @@ export const receiptLineFixtures = [
 type LotResponse = components['schemas']['Lot'];
 type MoldResponse = components['schemas']['Mold'];
 
-/**
- * ⚠ **자재LOT·금형은 계약 타입으로 고정한다.** 이 둘은 스텁 응답으로만 쓰이는 것이 아니라
- * 화면 변환 함수에 그대로 들어간다 — 느슨하게 두면 계약이 바뀌어도 픽스처가 조용히 통과하고,
- * 감지기가 **없는 모양의 자료**를 검사하게 된다.
- */
 const BASE_LOT: LotResponse = {
   lotId: 7301,
   lotNo: 'SAMPLE-LOT-0001',

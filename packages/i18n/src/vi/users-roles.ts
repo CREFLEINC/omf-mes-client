@@ -1,19 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-CO-02 사용자·역할·권한 관리.
- *
- * ⛔ **「관리자」(`quản trị viên`)라는 낱말을 이 슬라이스에 쓰지 않는다.** 어느 역할이
- * 관리자인지 판정할 근거가 계약에 없어 화면이 그 판정을 하지 않기로 했다(계획 결정 4) —
- * 옮기면서 그 낱말을 들이면 베트남어 화면에서만 화면이 판정하는 것처럼 읽힌다.
- *
- * ⚠ **로그인 ID 는 `tên đăng nhập`.** 로그인 화면(`vi/login.ts`)이 같은 값을 그 말로 부르고,
- * 사번(`mã nhân viên`)과는 다른 것이다 — 용어집이 가른 두 말을 지킨다.
- *
- * ⚠ **역할·권한 탭의 문구는 아직 없다.** 만든 화면의 몫만 옮긴다 — 없는 화면의 라벨을 미리
- * 지으면 무엇이 렌더되는지 흐려진다.
- */
 export const usersRoles: Translated<typeof ko.usersRoles> = {
   tabs: {
     label: 'Quản lý người dùng · vai trò · quyền',
@@ -45,7 +32,6 @@ export const usersRoles: Translated<typeof ko.usersRoles> = {
     saveRoles: 'Lưu',
     saveScopes: 'Lưu',
   },
-  /** 비활성 사유는 **그 컨트롤의 이름으로 시작한다**(배치 규범 4). 옮긴 말에서도 앞머리를 지킨다. */
   actionReasons: {
     statusLookupLoading:
       'Trong lúc tải danh sách tình trạng làm việc thì chưa chọn được tình trạng làm việc.',
@@ -53,16 +39,13 @@ export const usersRoles: Translated<typeof ko.usersRoles> = {
       'Không tải được danh sách tình trạng làm việc. Thông tin khác vẫn lưu được và tình trạng làm việc cũ được giữ nguyên.',
     statusLookupEmpty:
       'Chưa đăng ký tình trạng làm việc nào nên không chọn được tình trạng làm việc.',
-    /** ⚠ 「언젠가 풀린다」가 아니라 **보낼 자리가 없다**는 뜻이다 — 그 사실 그대로 옮긴다. */
     deactivateRoleAlreadyDone: 'Ngừng sử dụng không làm lại được với vai trò đã ngừng dùng.',
     saveNoChanges: 'Lưu chỉ bấm được khi có nội dung đã sửa.',
     addRoleNoInput: 'Thêm vai trò chỉ bấm được khi đã nhập nội dung.',
     dataScopeTargetRequired:
       'Xác nhận chỉ bấm được sau khi chọn ít nhất một trong đơn vị kinh doanh và nhà máy.',
-    /** ⚠ 비운 축을 「(전체)」로 접어 판정한다 — 그 사실을 빼면 중복 사유가 설명되지 않는다. */
     dataScopeDuplicate: 'Hãy chọn sao cho không trùng với phạm vi truy cập đã đăng ký.',
   },
-  /** ⛔ 참조 건수·배정 건수를 내지 않는다 — 화면이 낼 수 있는 건수가 그 뜻이 아니다. */
   dialog: {
     deactivateUserTitle: 'Ngừng sử dụng tài khoản',
     deactivateUserCaption: 'Đối tượng ngừng sử dụng',
@@ -77,11 +60,9 @@ export const usersRoles: Translated<typeof ko.usersRoles> = {
     deactivateRoleTitle: 'Ngừng sử dụng vai trò',
     deactivateRoleCaption: 'Đối tượng ngừng sử dụng',
     deactivateRoleCode: (roleCode: string): string => `Mã vai trò: ${roleCode}`,
-    /** ⚠ 사용자 문구를 그대로 쓰지 않는다 — 중지했을 때 일어나는 일이 서로 다르다. */
     deactivateRoleDescription: 'Bạn có muốn ngừng sử dụng vai trò này?',
     deactivateRoleWarning:
       'Không thể gán mới, và quyền của người dùng hiện có cũng bị ảnh hưởng.\nDữ liệu hiện có được giữ nguyên, nhưng không thể khôi phục sau khi ngừng sử dụng.',
-    /** ⚠ 임시 비밀번호는 **한 번만** 보인다 — 누르기 전과 받은 뒤 두 번 말한다. */
     resetPasswordTitle: 'Đặt lại mật khẩu',
     resetPasswordQuestion: 'Bạn có muốn cấp mật khẩu tạm thời mới không?',
     resetPasswordDescription: 'Mật khẩu tạm thời chỉ xem được một lần sau khi cấp.',
@@ -89,7 +70,6 @@ export const usersRoles: Translated<typeof ko.usersRoles> = {
     temporaryPasswordTitle: 'Mật khẩu tạm thời',
     temporaryPasswordLead:
       'Mật khẩu chỉ xem được lần này. Hãy chuyển cho người dùng trước khi đóng cửa sổ.',
-    /** ⛔ 「바꾸기 전엔 다른 화면을 못 쓴다」고 옮기지 않는다 — 막지 않는다. */
     temporaryPasswordNextLogin:
       'Khi đăng nhập bằng mật khẩu tạm thời này, màn hình đổi sang mật khẩu mới sẽ hiện ra trước.',
     temporaryPasswordLabel: 'Mật khẩu tạm thời',
@@ -115,7 +95,6 @@ export const usersRoles: Translated<typeof ko.usersRoles> = {
     userSearchPlaceholder: 'Nhập tên đăng nhập hoặc tên',
     department: 'Chọn phòng ban',
     departmentAll: 'Tất cả',
-    /** ⚠ 인사 상태다 — 사용 여부(ngừng dùng)와 다른 축이라 가려 부른다. */
     status: 'Tình trạng làm việc',
     statusAll: 'Tất cả tình trạng làm việc',
     includeInactive: 'Bao gồm không sử dụng',
@@ -141,7 +120,6 @@ export const usersRoles: Translated<typeof ko.usersRoles> = {
   values: {
     empty: '—',
     inactiveSuffix: ' (ngừng dùng)',
-    /** ⛔ 못 찾은 번호를 그대로 내지 않는다 — 내부 식별자가 화면에 서면 자료로 읽힌다. */
     unknown: 'Không rõ',
     active: 'Sử dụng',
     inactive: 'Không sử dụng',
@@ -167,7 +145,6 @@ export const usersRoles: Translated<typeof ko.usersRoles> = {
     showPassword: 'Hiện mật khẩu',
     optionalMark: '(tùy chọn)',
     hidePassword: 'Ẩn mật khẩu',
-    /** 부서를 고르지 않은 상태. 계약이 널을 허용하므로 **비우는 것이 정상 값이다.** */
     departmentNone: 'Không chỉ định',
     empty: {
       noneTitle: 'Chưa đăng ký người dùng nào',
@@ -185,7 +162,6 @@ export const usersRoles: Translated<typeof ko.usersRoles> = {
       emailTooLong: 'Thư điện tử không được quá 200 ký tự.',
       emailFormat: 'Không đúng dạng thư điện tử. Hãy nhập theo dạng «tên@tên miền».',
       phoneFormat: 'Không đúng dạng số điện thoại di động Việt Nam (ví dụ: 0912 345 678)',
-      /** 빈 값은 이 키를 쓰지 않는다 — 그 갈래는 이미 있는 `required`를 그대로 쓴다. */
       initialPasswordWeak: (minLength: number): string =>
         `Mật khẩu ban đầu phải có tối thiểu ${String(minLength)} ký tự, gồm cả chữ cái và chữ số.`,
     },
@@ -217,18 +193,15 @@ export const usersRoles: Translated<typeof ko.usersRoles> = {
       roleNameTooLong: 'Tên vai trò không được quá 200 ký tự.',
     },
   },
-  /** 기능 권한 격자 — **부여·회수할 수 있다.** 저장은 이 역할의 권한 전체를 한 번에 바꾼다. */
   permission: {
     editNote:
       'Nhấn vào ô để cấp hoặc thu hồi quyền, rồi lưu. Lần lưu sẽ thay toàn bộ quyền của vai trò này.',
-    /* 표의 열 머리. 권한이 117개라 세로로 세우고, 코드는 화면을 짚어 보는 열쇠라 함께 보인다. */
     columns: {
       granted: 'Cấp quyền',
       name: 'Tên chức năng',
       code: 'Nơi dùng',
     },
     tableCaption: (roleLabel: string) => `Quyền chức năng của vai trò ${roleLabel}`,
-    /* 고르기만 하고 저장하지 않는다 - 되돌리는 길은 「취소」다. */
     selectAll: 'Chọn tất cả quyền',
     clearAll: 'Bỏ chọn tất cả quyền',
     groupSelectAll: 'Cả nhóm',
@@ -236,10 +209,6 @@ export const usersRoles: Translated<typeof ko.usersRoles> = {
     groupCount: (granted: number, total: number): string => `${String(granted)} / ${String(total)}`,
     groupCountLabel: (granted: number, total: number): string =>
       `Đã cấp ${String(granted)} / ${String(total)}`,
-    /*
-     * 묶음 이름 - groupCode 는 개체 식별자라 서버가 이름을 주지 않는다.
-     * 고정 설계의 권한 목록 생성기가 적어 둔 축 7개를 옮겼고, 모르는 축은 코드를 그대로 낸다.
-     */
     groups: {
       byCode: {
         '01': 'Vật tư · Kho',
@@ -260,7 +229,6 @@ export const usersRoles: Translated<typeof ko.usersRoles> = {
       description:
         'Không lưu được vì sẽ không còn ai giữ quyền «Quản lý người dùng · vai trò · quyền». Hãy cấp quyền này cho một vai trò khác trước, rồi thu hồi lại.',
     },
-    /** ⚠ 부여되지 않은 칸의 접근 이름도 **화면이 만든다** — 없으면 빈 칸의 뜻이 닿지 않는다. */
     granted: 'Đã cấp',
     notGranted: 'Chưa cấp',
     empty: {
@@ -273,7 +241,6 @@ export const usersRoles: Translated<typeof ko.usersRoles> = {
       none: 'Không có vai trò nào để chọn',
       noneDescription: 'Vai trò được đăng ký thì sẽ gán được ở đây.',
     },
-    /** ⚠ 미사용 역할은 **이미 부여돼 있을 때만** 남는다 — 빼면 저장할 때 그 부여가 사라진다. */
     lockedInactiveNote:
       'Vai trò ngừng dùng còn trong danh sách vì đã được gán sẵn. Ở đây không đổi được.',
   },
@@ -284,7 +251,6 @@ export const usersRoles: Translated<typeof ko.usersRoles> = {
       edit: 'Quản lý',
     },
     values: {
-      /** ⭐ 빈 축은 「고르지 않음」이 아니라 **고른 값**이다 — 그 축 전체를 뜻한다. */
       all: '(Tất cả)',
       pair: (businessUnit: string, plant: string): string => `${businessUnit} · ${plant}`,
     },

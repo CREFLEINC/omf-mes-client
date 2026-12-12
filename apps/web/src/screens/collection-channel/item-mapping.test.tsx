@@ -35,11 +35,8 @@ interface Options {
   writes?: Request[];
   reads?: Request[];
   channels?: CollectionChannel[];
-  /** 이 경로를 500으로 되돌린다 */
   failPath?: string;
-  /** 항목 목록을 비운다 */
   emptySpecs?: boolean;
-  /** 단위 목록을 실패시킨다 — 옮길 표가 비어 「모른다」가 선다 */
   failUoms?: boolean;
 }
 
@@ -154,7 +151,6 @@ const pickFirstEquipment = async (): Promise<void> => {
   await within(channelPane()).findByText('CYCLE_TIME');
 };
 
-/** 선택칸에서 한 값을 고른다. DS `Select` 는 트리거를 눌러야 목록이 열린다. */
 const choose = async (label: string, optionName: string | RegExp): Promise<void> => {
   const user = userEvent.setup();
 
@@ -182,10 +178,6 @@ const onlyWrite = (writes: readonly Request[]): Request => {
 };
 
 describe('W-05-07 ③ — 세 칸을 차례로 좁힌다', () => {
-  /**
-   * ⭐ **창을 열기 전에는 세 조회가 돌지 않는다.** 목록만 보는 사람에게는 쓸 일이 없는
-   * 자료라, 화면을 열자마자 부르면 아무도 안 볼 것을 받아 온다.
-   */
   it('창을 열기 전에는 검사기준을 조회하지 않는다', async () => {
     const reads: Request[] = [];
 
@@ -205,7 +197,6 @@ describe('W-05-07 ③ — 세 칸을 차례로 좁힌다', () => {
     expect(new URL(reads[0]?.url ?? '').pathname).toBe('/quality/inspection-plans');
   });
 
-  /** 계약이 `inspectionPlanId` 를 필수로 두었다 — 고르기 전에는 부를 수 없다. */
   it('기준을 고르기 전에는 버전 칸이 나타나지 않는다', async () => {
     renderScreen();
     await openCreate();
@@ -269,10 +260,6 @@ describe('W-05-07 ③ — 세 칸을 차례로 좁힌다', () => {
     );
   });
 
-  /**
-   * ⭐ **위 칸을 바꾸면 아래 칸이 함께 풀린다.** 기준을 바꿨는데 앞 기준에서 고른 버전이
-   * 남으면, 화면은 새 기준을 보이면서 **옛 기준의 항목을 이어 두게 된다.**
-   */
   it('기준을 바꾸면 고른 버전이 풀린다', async () => {
     renderScreen();
     await openCreate();
@@ -287,10 +274,6 @@ describe('W-05-07 ③ — 세 칸을 차례로 좁힌다', () => {
     ).not.toBeInTheDocument();
   });
 
-  /**
-   * ⛔ **길을 남기면 앞 채널의 기준·버전이 다음 창에 그대로 보인다.** 창은 「어느 항목인지
-   * 확인할 수 없습니다」라고 말해 놓고 그 아래에 엉뚱한 길을 펼쳐 두는 셈이 된다.
-   */
   it('창을 다시 열면 좁혀 둔 길이 처음으로 돌아간다', async () => {
     const user = userEvent.setup();
 
@@ -312,7 +295,6 @@ describe('W-05-07 ③ — 세 칸을 차례로 좁힌다', () => {
     ).not.toBeInTheDocument();
   });
 
-  /** 반대 방향도 같다 — 수정 창에서 좁혀 둔 길이 등록 창에 딸려 오지 않는다. */
   it('수정 창에서 좁힌 길이 등록 창에 남지 않는다', async () => {
     const user = userEvent.setup();
 
@@ -368,7 +350,6 @@ describe('W-05-07 ③ — 잇고 끊는다', () => {
     expect((await bodyOf(onlyWrite(writes))).inspectionItemId).toBe(5001);
   });
 
-  /** ⭐ 이어 둔 데 없이도 등록할 수 있다(스펙 §5-2) — 항목이 아직 없어도 채널은 먼저 만든다. */
   it('잇지 않고도 등록할 수 있고 그때는 아예 싣지 않는다', async () => {
     const user = userEvent.setup();
     const writes: Request[] = [];
@@ -382,7 +363,6 @@ describe('W-05-07 ③ — 잇고 끊는다', () => {
     expect('inspectionItemId' in (await bodyOf(onlyWrite(writes)))).toBe(false);
   });
 
-  /* 「미지정」 줄은 걷었다(#360) — 값이 버려진다는 말은 「검사 기준」 옆 ⓘ 에 있다. */
   it('잇지 않은 채널의 창은 상태 줄 없이 고르는 칸만 낸다', async () => {
     renderScreen();
     await openCreate();
@@ -391,7 +371,6 @@ describe('W-05-07 ③ — 잇고 끊는다', () => {
     expect(dialog().queryByText(t.itemPicker.mappedUnknown)).not.toBeInTheDocument();
   });
 
-  /** ⛔ 아는 척하지 않는다 — 이어 둔 것이 «무엇인지» 계약으로는 되찾을 수 없다. */
   it('이어 둔 채널의 창은 어느 항목인지 모른다고 밝힌다', async () => {
     const user = userEvent.setup();
 
@@ -402,10 +381,6 @@ describe('W-05-07 ③ — 잇고 끊는다', () => {
     expect(await dialog().findByText(t.itemPicker.mappedUnknown)).toBeInTheDocument();
   });
 
-  /**
-   * ⛔ **찾은 뒤에도 「모른다」고 하지 않는다.** 바로 옆에 이름을 적어 두고 모른다고 말하면
-   * 사용자는 둘 중 어느 쪽을 믿어야 할지 알 수 없다. 브라우저 확인에서 실제로 그렇게 보였다.
-   */
   it('아래에서 골라 이름을 알게 되면 그 이름으로 말한다', async () => {
     renderScreen();
     await openCreate();
@@ -434,7 +409,6 @@ describe('W-05-07 ③ — 잇고 끊는다', () => {
     expect((await bodyOf(onlyWrite(writes))).inspectionItemId).toBeNull();
   });
 
-  /** 끊을 것이 없으면 누를 자리도 없다 — 눌러도 아무 일도 없는 컨트롤을 두지 않는다(G-23). */
   it('이어 둔 데가 없으면 연결 해제가 보이지 않는다', async () => {
     renderScreen();
     await openCreate();
@@ -446,7 +420,6 @@ describe('W-05-07 ③ — 잇고 끊는다', () => {
 });
 
 describe('W-05-07 ③ — 단위가 다르면', () => {
-  /** ⛔ 자동 변환하지 않는다 — 틀리면 측정값이 조용히 어긋난다(스펙 §5-5). */
   it('경고하고 두 단위를 함께 말한다', async () => {
     renderScreen();
     await openCreate();
@@ -470,7 +443,6 @@ describe('W-05-07 ③ — 단위가 다르면', () => {
     expect(dialog().queryByText(t.unitMatch.unknown)).not.toBeInTheDocument();
   });
 
-  /** ⛔ 「모른다」를 「같다」로 접지 않는다 — 침묵하면 맞는 것으로 읽힌다(G-9). */
   it('항목의 단위를 옮기지 못하면 모른다고 말한다', async () => {
     renderScreen();
     await openCreate();

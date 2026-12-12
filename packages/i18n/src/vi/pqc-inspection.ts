@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** PQC 검사 결과 입력 부품(관리웹). POP PQC 제품 검사(P-02-13)는 #293 에서 없앴다. */
 export const pqcInspection: Translated<typeof ko.pqcInspection> = {
   emptyValue: '—',
   detail: {
@@ -13,7 +12,6 @@ export const pqcInspection: Translated<typeof ko.pqcInspection> = {
       inspectionPlanVersionId: 'Phiên bản tiêu chuẩn kiểm tra',
       lotId: 'LOT đối tượng',
       itemId: 'Mặt hàng',
-      /* ⚠ 머리줄 표기는 「W/O」로 통일한다(사용자 지시 2026-09-10). */
       workOrderId: 'W/O',
     },
     planLabel: (code: string, version: number): string => `Tiêu chuẩn ${code} v${String(version)}`,

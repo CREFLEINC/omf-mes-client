@@ -49,7 +49,6 @@ const renderDialog = (overrides: Partial<SubmitConfirmDialogProps> = {}) =>
   );
 
 describe('SubmitConfirmDialog 보이는 것', () => {
-  /** 확인 창에서 **처음 보는 값이 없어야** 한다 — 보낼 것을 그대로 되비춘다. */
   it('전표·코드·일시를 다시 보인다', () => {
     renderDialog();
 
@@ -63,13 +62,6 @@ describe('SubmitConfirmDialog 보이는 것', () => {
     expect(within(dialog).getByText('2026-08-11 09:30')).toBeInTheDocument();
   });
 
-  /**
-   * **도착지를 한 행으로 보인다**(완료 조건 C19 · 변경 통지 #128).
-   *
-   * 없앤 「도착지 유형」·「폐기 계정」 두 행 자리에 **한 행**이 선다 — 사용자가 정한 것은
-   * 유형과 번호 둘이 아니라 「어디로 가는가」 하나이고, 나가는 본문의 두 키는 그 하나에서
-   * 따라온다(`describeDisposalDestination`).
-   */
   it('도착지 한 행을 보인다', () => {
     renderDialog();
 
@@ -79,7 +71,6 @@ describe('SubmitConfirmDialog 보이는 것', () => {
     expect(within(dialog).getByText(t.values.selfDisposal)).toBeInTheDocument();
   });
 
-  /** 고른 거래처도 **같은 한 행**에 선다 — 갈래마다 자리가 달라지면 사용자가 찾아야 한다. */
   it('폐기 거래처를 골랐으면 그 이름이 같은 자리에 선다', () => {
     renderDialog({
       summary: { ...SUMMARY, destination: 'SAMPLE-PARTNER-01 · 합성 폐기업체 가' },
@@ -89,35 +80,25 @@ describe('SubmitConfirmDialog 보이는 것', () => {
 
     expect(within(dialog).getByText(t.formFields.disposalPartner)).toBeInTheDocument();
     expect(within(dialog).getByText('SAMPLE-PARTNER-01 · 합성 폐기업체 가')).toBeInTheDocument();
-    /* 짝 방향 — 자체 폐기 글자가 함께 서지 않는다(두 갈래가 한 자리를 나눠 쓴다). */
     expect(within(dialog).queryByText(t.values.selfDisposal)).not.toBeInTheDocument();
   });
 
-  /**
-   * **없앤 두 칸은 확인 창에도 서지 않는다**(#124 · #128). 사용자가 확인한 글자와 나가는 값은
-   * 같은 자리에서 나와야 하는데, 본문이 싣지 않는 값을 창이 보이면 그 둘이 갈린다.
-   *
-   * 위 「전표·코드·일시를 다시 보인다」가 짝 양성이고, 여기서는 같은 창을 그린 뒤 잰다.
-   */
   it.each(['폐기 계정', '도착지 유형'])('%s 행이 없다', (label) => {
     renderDialog();
 
     const dialog = screen.getByRole('dialog');
 
-    /* 짝 양성 — 창이 실제로 요약 행을 그렸다. */
     expect(within(dialog).getByText(t.formFields.issueType)).toBeInTheDocument();
 
     expect(within(dialog).queryByText(label)).not.toBeInTheDocument();
   });
 
-  /** 사용자가 넣은 적 없는 값이 전표에 실린다 — **값 자체가** 파생임을 밝힌다(접힌 「처리 상세」 안). */
   it('영업일이 파생임을 값에서 밝힌다', () => {
     renderDialog();
 
     expect(screen.getByText(t.dialog.businessDateAuto('2026-08-11'))).toBeInTheDocument();
   });
 
-  /** 확인 빈도가 낮은 값은 접힌 「처리 상세」 안에 선다. */
   it('출고 유형 · 원천 문서 유형 · 영업일은 처리 상세 안에 있다', () => {
     const { container } = renderDialog();
 
@@ -131,7 +112,6 @@ describe('SubmitConfirmDialog 보이는 것', () => {
     expect(details).toHaveTextContent(t.dialog.businessDateAuto('2026-08-11'));
   });
 
-  /** 「출고 정보」 상자 — 입고 번호 · 창고 · 폐기 사유 · 출고 일시 · 폐기 거래처. */
   it('출고 정보 상자에 다섯 값을 보인다', () => {
     renderDialog();
 
@@ -148,7 +128,6 @@ describe('SubmitConfirmDialog 보이는 것', () => {
     }
   });
 
-  /** 비고는 값이 있을 때만 — 빈 비고 행은 세우지 않는다. */
   it('비고는 값이 있을 때만 보인다', () => {
     const { unmount } = renderDialog();
 
@@ -163,7 +142,6 @@ describe('SubmitConfirmDialog 보이는 것', () => {
     expect(within(info).getByText('합성 비고')).toBeInTheDocument();
   });
 
-  /** 합계만 보이면 어느 줄이 얼마인지 확인할 수 없다 — 줄마다 다시 보인다. */
   it('폐기 대상을 줄마다 품목명 · 코드 · LOT · 수량으로 보인다', () => {
     renderDialog();
 
@@ -182,7 +160,6 @@ describe('SubmitConfirmDialog 보이는 것', () => {
 });
 
 describe('SubmitConfirmDialog 사유', () => {
-  /** 사유는 **한 번만** 보인다 — 첫 줄을 따로 되풀이하지 않는다. 첫 줄 안내 문장은 걷었다(사용자 지시 · #360). */
   it('결재 요청 사유를 한 번만 보인다', () => {
     renderDialog();
 
@@ -190,13 +167,6 @@ describe('SubmitConfirmDialog 사유', () => {
     expect(screen.queryByText('결재함 목록에는 첫 줄이 표시됩니다.')).not.toBeInTheDocument();
   });
 
-  /**
-   * 줄바꿈이 뜻을 나른다 — 한 줄로 이어 붙이면 문단 구분이 사라진다.
-   *
-   * **접근성 조회로 재지 않는다.** 이름으로 집는 조회는 공백을 접어 U+00A0과 보통 공백을
-   * 가르지 못한다 — 빈 줄과 들여쓰기가 **보이는 글자로 남는가**가 이 잣대의 요점이라 DOM을
-   * 직접 센다(결재 진행 구획 시험과 같은 처리).
-   */
   it('전문의 줄바꿈과 들여쓰기를 살린다', () => {
     renderDialog();
 
@@ -214,21 +184,18 @@ describe('SubmitConfirmDialog 사유', () => {
 });
 
 describe('SubmitConfirmDialog 사실', () => {
-  /** 이 조작으로 재고가 움직이지 않는다 — 경계를 흐리면 승인 뒤의 처리를 잊는다. */
   it('지금은 재고가 움직이지 않는다고 적는다', () => {
     renderDialog();
 
     expect(screen.getByText(t.dialog.submitEffects)).toBeInTheDocument();
   });
 
-  /** 되돌릴 수 없다는 **사실을 정확히** 말한다 — 반려 뒤 재상신은 새 요청이다. */
   it('되돌릴 수 없음을 적는다', () => {
     renderDialog();
 
     expect(screen.getByText(t.dialog.submitNoUndo)).toBeInTheDocument();
   });
 
-  /** 상한을 확인하지 못한 줄이 **섞여 있을 때만** 밝힌다 — 늘 적으면 경고가 배경이 된다. */
   it('보유 수량 미확인 줄이 섞였을 때만 그 사실을 적는다', () => {
     const { unmount } = renderDialog();
 
@@ -242,14 +209,12 @@ describe('SubmitConfirmDialog 사실', () => {
 });
 
 describe('SubmitConfirmDialog 창의 규율', () => {
-  /** **창 안에 선택칸을 두지 않는다**(`omf-mes#45` · 완료 조건 C79). */
   it('선택칸이 없다', () => {
     renderDialog();
 
     expect(screen.queryAllByRole('combobox')).toHaveLength(0);
   });
 
-  /** 되돌릴 수 없는 조작의 확인이 스치는 클릭에 사라지면 확인 자체가 형식이 된다. */
   it('X 손잡이가 없다', () => {
     renderDialog();
 
@@ -263,12 +228,6 @@ describe('SubmitConfirmDialog 창의 규율', () => {
     expect(screen.getByRole('button', { name: t.actions.requestApproval })).toBeInTheDocument();
   });
 
-  /**
-   * **사용자가 지정한 낱말**(#360) — 바닥 버튼은 「입력으로 돌아가기」 · 「결재 요청」이다.
-   *
-   * 나머지 시험은 버튼을 키로 조회해서 값이 무엇이든 늘 통과한다. 낱말이 되돌아가는 것을
-   * 잡으려면 **보이는 글자를 직접 무는 자리**가 하나 있어야 한다.
-   */
   it('바닥 버튼의 보이는 글자가 지정 문면 그대로다', () => {
     renderDialog();
 
@@ -295,7 +254,6 @@ describe('SubmitConfirmDialog 창의 규율', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  /** **내부 번호를 내지 않는다**(`omf-mes#44`) — 짝으로 업무 번호가 보이는 것을 함께 잰다. */
   it('업무 번호는 보이고 내부 번호는 보이지 않는다', () => {
     const { container } = renderDialog();
 

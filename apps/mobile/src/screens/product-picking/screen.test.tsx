@@ -77,7 +77,6 @@ const line = (overrides: Partial<ShipmentRequestLine> = {}): ShipmentRequestLine
   picks: [],
   overQty: 0,
   lots: [pickedLot()],
-  /* 피처 012 — 줄 출고 창고. 옛 줄(창고 미지정)과 같다. */
   warehouse: null,
   unpickedLots: [],
   ...overrides,
@@ -105,7 +104,6 @@ const request = (overrides: Partial<ShipmentRequest> = {}): ShipmentRequest =>
     ...overrides,
   }) as ShipmentRequest;
 
-/** 스캔값 → LOT. 품목 31 이 라인의 품목이다. */
 const LOTS: Record<string, { lotId: number; itemId: number }> = {
   'P2611-0001': { lotId: 1, itemId: 31 },
   'P2611-0003': { lotId: 3, itemId: 31 },
@@ -181,7 +179,6 @@ const setOnline = (value: boolean) => {
 
 type User = ReturnType<typeof userEvent.setup>;
 
-/* 스캐너 대신 직접 입력으로 같은 값을 넣는다. */
 const scan = async (user: User, value: string) => {
   if (screen.queryByRole('button', { name: '피킹' }) === null) {
     await user.click(await screen.findByRole('button', { name: '직접 입력' }));
@@ -199,14 +196,11 @@ const openRequest = async (user: User) => {
   await screen.findByLabelText('제품 LOT 스캔');
 };
 
-/** 라인 줄의 품목 단추 — 접근 이름이 「FG-A100 센서 모듈 라인 열기」. */
 const lineButton = (itemCode = 'FG-A100') =>
   screen.findByRole('button', { name: new RegExp(`^${itemCode} .*라인 열기$`) });
 
-/** 피킹 라인 표의 그 라인 줄. */
 const lineRow = async (itemCode = 'FG-A100') => (await lineButton(itemCode)).closest('tr')!;
 
-/** 라인 줄을 눌러 라인 시트를 연다 — 그 라인의 LOT · 교체 · 출하 관리 코드는 시트에 있다(사용자 지시 2026-11-20). */
 const openLine = async (user: User, itemCode = 'FG-A100') => {
   await user.click(await lineButton(itemCode));
   return screen.findByRole('region', { name: '피킹한 LOT' });
@@ -225,7 +219,6 @@ const capture = (
   },
 });
 
-/** 쓰기 뒤 다시 읽으면 서버가 새 값을 준다 — 시험의 목록도 그 값을 따라간다. */
 const liveList = (read: () => ShipmentRequest[]): StubRoute => ({
   match: (req) => new URL(req.url).pathname === '/logistics/shipment-requests',
   respond: () => jsonResponse({ items: read(), page }),
@@ -274,7 +267,6 @@ describe('M-04-01 제품 피킹 — 지시서 목록', () => {
 
     const card = await screen.findByRole('button', { name: /SR-261118-001/ });
 
-    /* 피처 012 — 줄 창고를 붙인다. 옛 줄은 「창고 미지정」. */
     expect(await within(card).findByText('1. FG-A100 창고 미지정 피킹 40 / 목표 100')).toBeTruthy();
     expect(await within(card).findByText('2. FG-B200 창고 미지정 피킹 0 / 목표 50')).toBeTruthy();
     expect(within(card).getByText('피킹 중, LOT 1')).toBeTruthy();
@@ -295,7 +287,6 @@ describe('M-04-01 제품 피킹 — 지시서 목록', () => {
     mount([], { requests: [] });
 
     expect(await screen.findByText('오늘 이 기기에서 피킹할 출하 지시서가 없습니다')).toBeTruthy();
-    /* 피처 012 — 범위가 좁아졌으니 무엇이 안 보이는지 적는다(시안 ⑨). */
     expect(screen.getByText(/이 기기 공장 창고 라인이 없는 지시서는 보이지 않습니다/)).toBeTruthy();
   });
 });
@@ -306,7 +297,6 @@ describe('M-04-01 제품 피킹 — LOT 통째 피킹', () => {
     mount();
     await openRequest(user);
 
-    /* 라인 한 줄 — No · 품목 · LOT 수 · 피킹 / 목표(사용자 지시 2026-11-20). */
     const row = await lineRow();
     expect(row).toHaveTextContent('1');
     expect(row).toHaveTextContent('FG-A100');
@@ -429,7 +419,6 @@ describe('M-04-01 제품 피킹 — LOT 통째 피킹', () => {
     expect(await seen[0]?.json()).toEqual({ lotNo: 'P2611-0003' });
     expect(seen[0]?.headers.get('X-Worker-No')).toBe('900028');
     expect(seen[0]?.headers.get('Idempotency-Key')).toBeTruthy();
-    /* 방금 찍은 결과 칸 — 품목 · 큰 수량 · LOT 번호 전체 · 「목표 채움」(사용자 지시 2026-11-20). */
     const result = within(await screen.findByRole('region', { name: '피킹됨' }));
     expect(result.getByText('P2611-0003')).toBeTruthy();
     expect(result.getByText('70')).toBeTruthy();
@@ -510,13 +499,11 @@ describe('M-04-01 제품 피킹 — LOT 통째 피킹', () => {
     await scan(user, 'P2611-0003');
     expect(await screen.findByText('다른 작업에 잡힌 LOT 입니다')).toBeTruthy();
 
-    /* 이미 피킹한 LOT 은 보내지 않고 회색으로 몇 번 라인인지 알린다(사용자 지시 2026-11-20). */
     await scan(user, 'P2611-0001');
     const already = within(await screen.findByRole('region', { name: '이미 피킹한 LOT입니다' }));
     expect(already.getByText('피킹 라인 No 1에 있습니다')).toBeTruthy();
     expect(await lineRow()).toHaveAttribute('data-duplicate', 'true');
 
-    /* 다른 기기가 먼저 집어 서버가 막으면 코드별 문구로. */
     answer = 'LOT_ALREADY_PICKED';
     await scan(user, 'P2611-0003');
     expect(await screen.findByText('이미 이 지시서에 피킹한 LOT 입니다')).toBeTruthy();
@@ -742,7 +729,6 @@ describe('M-04-01 제품 피킹 — OQC 판정과 [교체]', () => {
     });
     await openRequest(user);
 
-    /* 불합격은 라인 줄 칩으로만 알린다 — [교체]는 시트에. */
     expect(await lineRow()).toHaveTextContent('불합격 1');
     expect(screen.queryByRole('button', { name: /교체/ })).toBeNull();
 
@@ -844,7 +830,6 @@ describe('M-04-01 제품 피킹 — OQC 판정과 [교체]', () => {
     await openLine(user);
     await user.click(await screen.findByRole('button', { name: 'P2611-0003 교체' }));
 
-    /* 확인 창이 시트 자리에 선다. */
     const dialog = await screen.findByRole('dialog', { name: 'P2611-0003 을 교체할까요?' });
     expect(within(dialog).getByText('P2611-0003 을 교체할까요?')).toBeTruthy();
     expect(
@@ -939,7 +924,6 @@ describe('M-04-01 제품 피킹 — 출하 관리 코드', () => {
     await openLine(user);
     await user.click(await screen.findByRole('button', { name: 'P2611-0001 출하 관리 코드 수정' }));
 
-    /* 스캐너는 초점이 있는 코드 칸에 글자와 Enter 를 친다. */
     await user.type(
       screen.getByLabelText('출하 관리 코드(선택), 100자 이하'),
       'GN-PLT-0007{Enter}',
@@ -1088,7 +1072,6 @@ describe('M-04-01 제품 피킹 — 지시서 코드 보기', () => {
       mount([partnersDenied], { requests: [named()] });
       await openRequest(user);
 
-      /* 지시서는 머리 한 줄 — 「고객, 납품처, 수주, 출하 예정」(사용자 지시 2026-11-20). */
       const head = screen.getByRole('region', { name: 'SR-261118-001' });
       expect(head).toHaveTextContent(/가나전자.*가나전자 2공장/);
     });
@@ -1130,8 +1113,6 @@ describe('M-04-01 제품 피킹 — 지시서 코드 보기', () => {
   });
 });
 
-/* ── 피처 012 — 줄 출고 창고 · 이 기기 범위(US2 · quickstart Q6~Q8) ───────────────────────── */
-
 const WH_A = {
   warehouseId: 1,
   warehouseCode: 'WH-FG-A',
@@ -1155,7 +1136,6 @@ const WH_C = {
 };
 const UNIT_X = { businessUnitId: 7, businessUnitCode: 'BU-X', businessUnitName: '사업부 X' };
 
-/** 줄1 = 창고 A(이 기기) · 줄2 = 창고 B(다른 공장) · 줄3 = 창고 C(같은 공장, 같은 품목). */
 const scopedRequest = (overrides: Partial<ShipmentRequest> = {}) =>
   request({
     businessUnit: UNIT_X,
@@ -1205,7 +1185,6 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
     expect(within(card).getByText('3. FG-A100 완제품창고 C (1공장) 피킹 0 / 목표 40')).toBeTruthy();
     expect(within(card).queryByText(/완제품창고 B/)).toBeNull();
     expect(within(card).getByText('다른 공장 창고 라인 1')).toBeTruthy();
-    /* 목록 끝의 범위 설명문은 걷었다 - 왜 안 보이는지는 목록이 비었을 때만 말한다(PDA 사용성 점검 3-3). */
     expect(screen.queryByText(/라인이 있는 지시서만 보입니다/)).toBeNull();
   });
 
@@ -1225,10 +1204,8 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
       .closest('tr')!;
 
     expect(outside).toHaveAttribute('data-out-of-scope', 'true');
-    /* 누를 자리가 없다 — LOT · 교체 · 코드 칸을 여는 길이 없다. */
     expect(within(outside).queryByRole('button')).toBeNull();
     expect(outside).toHaveTextContent('0/40 EA');
-    /* FR-025 — 완료 전 화면에 ERP 송신 여부를 보이지 않는다. */
     expect(screen.queryByText(/ERP/)).toBeNull();
   });
 
@@ -1277,7 +1254,6 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
     await openRequest(user);
     await scan(user, 'P2611-0003');
 
-    /* 경로는 이 기기 줄 중 앞 줄(77)이지만, 서버가 고른 줄 3 이 피킹됐다고 말한다. */
     expect(await screen.findByText('라인 3 목표 40 을 채웠습니다')).toBeTruthy();
     expect(seen).toHaveLength(1);
     const row3 = screen
@@ -1434,7 +1410,6 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
     await openRequest(user);
 
     expect(screen.getByText('이 기기 몫은 끝났습니다')).toBeTruthy();
-    /* #347 사업부 이름 뒤 「의」는 붙여 쓴다. */
     expect(screen.getByText(/사업부 X의 아무 POP 「출하 완료」에서 합니다/)).toBeTruthy();
   });
 

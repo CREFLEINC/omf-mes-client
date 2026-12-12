@@ -12,7 +12,6 @@ import { toHistoryRow, type HistoryChange, type HistoryRow } from './version-his
 const t = messages.inspectionStandard;
 const usage = messages.common.usage;
 
-/** 사용 여부 칸의 전/후 값은 「사용 / 미사용」 라벨로 — 그 밖의 값은 글자 그대로(사용자 지시 2026-11-24 · #358). */
 const valueOf = (change: HistoryChange, value: string | undefined): ReactNode =>
   change.usage === true && (value === usage.active || value === usage.inactive) ? (
     <UsageChip isActive={value === usage.active} />
@@ -25,10 +24,6 @@ export interface VersionHistoryTableProps {
   labels: CompareLabels;
 }
 
-/**
- * 버전 변경 이력 표(사용자 지시 · omf-all-around#196) — 일시 · 처리자 · 구분 · 변경 내용.
- * 서버가 버전 쓰기마다 남긴 감사 이력을 최근 1년만 읽는다. 최신이 위다.
- */
 export const VersionHistoryTable = ({
   inspectionPlanVersionId,
   labels,
@@ -73,7 +68,6 @@ export const VersionHistoryTable = ({
     {
       key: 'changes',
       header: t.history.changes,
-      /* 바뀐 칸마다 한 줄 — 이름은 왼쪽, 「전 → 후」는 오른쪽, 바뀐 뒤 값은 초록(사용자 시안 · #196). */
       render: (row): ReactNode =>
         row.changes.length === 0 ? (
           t.values.empty

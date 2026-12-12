@@ -23,7 +23,6 @@ vi.mock('../../patterns/error-tone', () => ({
     tone.played += 1;
   },
 }));
-/* 기기 토큰 — 이 PDA 에 지정된 창고를 묻는 단말 번호가 여기서 나온다. 기본은 없음(창고 모름). */
 const token = vi.hoisted(() => ({ value: null as string | null }));
 vi.mock('../../patterns/device-token', async (importOriginal) => {
   const original = await importOriginal<typeof import('../../patterns/device-token')>();
@@ -31,11 +30,9 @@ vi.mock('../../patterns/device-token', async (importOriginal) => {
   return { ...original, currentDeviceToken: () => token.value ?? original.currentDeviceToken() };
 });
 
-/** 단말 번호(sub)만 든 합성 토큰. 서명은 보지 않는다. */
 const tokenFor = (terminalId: number): string =>
   `x.${btoa(JSON.stringify({ sub: String(terminalId) })).replaceAll('=', '')}.y`;
 
-/** 단말 보관소가 거절하는 상황을 만든다. 담기지 못한 것을 화면이 말하는지 보기 위해서다. */
 const held = vi.hoisted(() => ({ failWrite: null as string | null }));
 const claims = vi.hoisted(() => ({ plantId: 1001 as number | null }));
 
@@ -57,7 +54,6 @@ vi.mock('../../patterns/local-store', () => ({
 
 vi.mock('../../patterns/plant', () => ({
   currentPlantId: () => claims.plantId,
-  /* 셸이 기동할 때 부른다. 빠뜨리면 모의가 실제 모듈과 어긋나 처리되지 않은 오류가 난다. */
   readPlantId: () => Promise.resolve(null),
   rememberPlant: () => Promise.resolve(),
   forgetPlant: () => Promise.resolve(),
@@ -66,60 +62,37 @@ vi.mock('../../patterns/plant', () => ({
 const page = { page: 1, size: 200, total: 1, totalElements: 1, totalPages: 1 };
 
 const LOT_NO = 'FG-2026-000311';
-/** 두 번째 생산 LOT. `secondLot` · `twoItems` 를 켜면 찾을 수 있다. */
 const LOT_NO_2 = 'FG-2026-000312';
 const LOC_CODE = 'FG-A-02-01';
 
 interface Options {
-  /** 창고를 위치로 나누지 않았다 - 사람이 만든 위치가 없어 「창고 전체」로 들어간다. */
   unmanaged?: boolean;
-  /** 「창고 전체」가 없다 - 목적지를 지어낼 수 없다. */
   noWholeLocation?: boolean;
-  /** LOT 이 아직 검사 대기다. */
   pending?: boolean;
-  /** LOT 상세를 받지 못한다 - 연결이 끊긴 자리를 흉내 낸다. */
   lotFailed?: boolean;
-  /** 입고 응답이 적치 지시를 싣지 않는다. */
   noPutawayTask?: boolean;
-  /** 적치 완료를 서버가 거절한다 - 입고는 섰고 적치만 되돌아온다. */
   putawayRejected?: boolean;
-  /** 보낸 요청을 모은다. */
   seen?: Request[];
-  /** 물어본 주소를 모은다. */
   asked?: string[];
-  /** 스캔한 위치의 보관 품목. 기본은 이 LOT 의 품목(2101) 하나, 빈 목록은 품목을 가리지 않는 위치다. */
   designated?: number[];
-  /** 이 LOT 이 이미 재고로 서 있다 - 다른 기기가 먼저 입고한 갈래다. */
   alreadyStocked?: boolean;
-  /** 재고 조회가 닿지 않는다 - 오프라인에서 이 판정을 할 수 없는 자리다. */
   stockUnreachable?: boolean;
-  /** 두 번째 생산 LOT 이 다른 품목(2102)이다 - 담은 줄의 품목이 둘이 된다. */
   twoItems?: boolean;
-  /**
-   * 생산 LOT 라벨(FG-2026-000311)의 모양(omf-all-around#293). 기본은 생산 완료 · 양품 480 인 생산 LOT 이다.
-   */
   scanLot?: {
     completed?: boolean;
     goodQty?: number;
     lotTypeCode?: string;
-    /** 공정 반제품(피처 016)이면 만든 공정 순번. */
     operationSeq?: number;
   };
-  /** 두 번째 생산 LOT(8202 · FG-2026-000312, 같은 품목)도 찾을 수 있다. */
   secondLot?: boolean;
-  /** 이 LOT 들만 이미 재고로 서 있다(`alreadyStocked` 는 전부). */
   stockedLotIds?: number[];
-  /** 이 LOT 들은 재공창고(1051)에만 잔액이 있다 — 실적이 잡은 재고라 입고 전이다. */
   inProcessLotIds?: number[];
-  /** 스캔한 위치가 「지정 품목만 받기」를 켰다(피처 009 T058). */
   restricted?: boolean;
-  /** 적치 완료를 「지정 품목만 받기」 위치라 서버가 거절한다(LOCATION_ITEM_RESTRICTED). */
   putawayRestricted?: boolean;
 }
 
 const routes = (options: Options = {}): StubRoute[] => [
   {
-    /* 이 기기(단말 55)에 지정된 창고. */
     match: (req) => new URL(req.url).pathname === '/mdm/terminals/55',
     respond: () => jsonResponse({ terminalId: 55, warehouseId: 1002, warehouseName: '완제품창고' }),
   },
@@ -154,7 +127,6 @@ const routes = (options: Options = {}): StubRoute[] => [
         page,
       }),
   },
-  /* ⛔ 포장(HU)은 서버에서 걷어 낸다(사용자 결정 2026-12-03) — 묻기만 해도 기록해 시험이 잡는다. */
   {
     match: (req) => new URL(req.url).pathname.startsWith('/inventory/handling-units'),
     respond: (req) => {
@@ -321,7 +293,6 @@ const routes = (options: Options = {}): StubRoute[] => [
         );
       }
 
-      /* 고쳐야 풀리는 거절이다. 다시 보내도 같은 답이 온다. */
       if (options.putawayRejected === true) {
         return jsonResponse(
           { code: 'STATE_LOCKED', message: '완료할 수 없는 지시입니다.', errors: [] },
@@ -427,7 +398,6 @@ const openUnit = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 const pickLocation = async (user: ReturnType<typeof userEvent.setup>) => {
-  /* 칸은 하나다. 직접 입력을 누르면 그 스캔 칸이 손 입력으로 열린다. */
   await user.click(await screen.findByRole('button', { name: '위치 직접 입력' }));
   await user.type(await screen.findByLabelText(/위치 스캔/), LOC_CODE);
   await user.click(screen.getByRole('button', { name: '위치 입력' }));
@@ -450,10 +420,6 @@ beforeEach(() => {
 });
 
 describe('제품 입고 화면', () => {
-  /*
-   * 전에는 화면에 들어올 때마다 창고를 다시 골라야 했다(PDA 사용성 점검 2-4). 지난번에 고른 창고, 없으면 이 기기에
-   * 지정된 창고를 미리 넣어 두고 [바꾸기]로만 다시 고른다.
-   */
   it('선택한 창고를 기기에 적어 두고, 다시 들어오면 그 창고가 잡혀 있다', async () => {
     const user = userEvent.setup();
     const first = mount();
@@ -466,7 +432,6 @@ describe('제품 입고 화면', () => {
 
     mount();
 
-    /* 고르는 칸 없이 곧바로 LOT 라벨을 스캔할 수 있다. */
     expect(await screen.findByLabelText(/LOT 라벨 스캔/)).toBeTruthy();
     expect(screen.getByText('완제품창고')).toBeTruthy();
     expect(screen.queryByRole('combobox', { name: '입고 창고' })).toBeNull();
@@ -514,7 +479,6 @@ describe('제품 입고 화면', () => {
     expect(screen.getByRole('button', { name: '입고·적치 완료' })).toBeDisabled();
   });
 
-  /* 여기서 막으면 물건이 갈 곳이 없다. 막히는 것은 하류의 피킹·출하다. */
   it('검사 대기 LOT 도 입고할 수 있다', async () => {
     const user = userEvent.setup();
     mount({ pending: true });
@@ -535,7 +499,6 @@ describe('제품 입고 화면', () => {
     expect(screen.getByRole('button', { name: '입고·적치 완료' })).toBeDisabled();
   });
 
-  /* 계약이 목적지를 필수로 요구한다. 위치를 나누지 않은 창고도 어딘가로 들어가야 한다. */
   it('위치를 나누지 않은 창고는 「창고 전체」로 들어간다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -555,7 +518,6 @@ describe('제품 입고 화면', () => {
     expect(body.lines[0]?.destinationLocationId).toBe(3199);
   });
 
-  /* 아무 위치나 골라 넣으면 재고가 남의 자리에 들어간다. */
   it('「창고 전체」가 없으면 완료할 수 없다', async () => {
     const user = userEvent.setup();
     mount({ unmanaged: true, noWholeLocation: true });
@@ -583,10 +545,6 @@ describe('제품 입고 화면', () => {
     expect(paths).toContain('/logistics/putaway-tasks/7701:complete');
   });
 
-  /*
-   * 적치가 되돌아왔는데 입고까지 섰다고 말하면 사람은 물건이 자리에 든 줄 안다. 입고는 실제로
-   * 섰으므로 되돌아온 것이 적치라는 사실이 문구에 남아야 한다.
-   */
   it('적치가 되돌아오면 입고만 섰다고 말한다', async () => {
     const user = userEvent.setup();
     mount({ putawayRejected: true });
@@ -599,7 +557,6 @@ describe('제품 입고 화면', () => {
     expect(await screen.findByText('입고했습니다. 적치를 전송하지 못했습니다')).toBeTruthy();
   });
 
-  /* 적치 지시 식별자는 입고 응답에만 있다. 없으면 적치를 이어 담을 수 없다. */
   it('적치 지시가 없으면 적치가 남았다고 말한다', async () => {
     const user = userEvent.setup();
     mount({ noPutawayTask: true });
@@ -612,7 +569,6 @@ describe('제품 입고 화면', () => {
     expect(await screen.findByText('입고했습니다. 적치가 남았습니다')).toBeTruthy();
   });
 
-  /* 유일성이 아니라 재고다. 공장을 모르면 어느 공장의 재고인지 정할 수 없다. */
   it('단말 공장을 모르면 완료할 수 없다', async () => {
     const user = userEvent.setup();
     claims.plantId = null;
@@ -624,10 +580,6 @@ describe('제품 입고 화면', () => {
     expect(screen.getByRole('button', { name: '입고·적치 완료' })).toBeDisabled();
   });
 
-  /*
-   * 연타는 button.click() 을 연속으로 불러야 갈린다. await user.click() 세 번은 클릭 사이에
-   * 다시 그리기가 끼어 결함이 있어도 통과한다.
-   */
   it('연타해도 한 건만 담는다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -653,7 +605,6 @@ describe('제품 입고 화면', () => {
     expect(keys.size).toBe(1);
   });
 
-  /* 담기지 못하면 입고가 어디에도 없다. 말하지 않으면 사람은 입고된 줄 안다. */
   it('단말 보관소가 거절하면 기록되지 않았다고 말한다', async () => {
     const user = userEvent.setup();
     mount();
@@ -667,10 +618,6 @@ describe('제품 입고 화면', () => {
     expect(await screen.findByText('입고를 저장하지 못했습니다')).toBeTruthy();
   });
 
-  /*
-   * 피처 009 T058 · FR-017b — 품목 지정은 안내다. 「지정 품목만 받기」를 켠 위치만 지정 밖 품목을 막고(서버 코어도 거절),
-   * 꺼진 위치는 확인 한 번 뒤 받는다. 제품 입고는 보관 품목을 더하지 않는다.
-   */
   it('FR-017b·T058 「지정 품목만 받기」 위치에 지정 밖 품목이면 막는다', async () => {
     const user = userEvent.setup();
     mount({ designated: [9999], restricted: true });
@@ -741,7 +688,6 @@ describe('제품 입고 화면', () => {
     await readyToSubmit();
   });
 
-  /* 보관 품목을 정하지 않은 위치는 막지 않는다. 확인 단추는 없어졌다(서버 #906). */
   it('품목을 가리지 않는 위치면 확인 없이 입고하고 적치까지 선다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -765,7 +711,6 @@ describe('제품 입고 화면', () => {
     expect(await screen.findByText('입고하고 적치했습니다')).toBeTruthy();
   });
 
-  /* 확인하지 못한 것을 서 있지 않은 것으로 읽지 않는다. 다만 막지도 않는다. */
   it('이미 입고됐는지 확인하지 못하면 그 사실을 밝히되 막지는 않는다', async () => {
     const user = userEvent.setup();
     mount({ stockUnreachable: true });
@@ -776,7 +721,6 @@ describe('제품 입고 화면', () => {
     await readyToSubmit();
   });
 
-  /* 장갑을 끼고 한 손으로 조작한다. 기기 키보드는 위치 스캔 칸과 완료 단추를 덮는다. */
   it('실물 수량을 숫자판으로 넣는다', async () => {
     const user = userEvent.setup();
     mount();
@@ -788,10 +732,6 @@ describe('제품 입고 화면', () => {
     expect(await screen.findByDisplayValue('4808')).toBeTruthy();
   });
 
-  /*
-   * 옮긴 자리에 커서가 없으면 어디에 적히는지 화면이 말하지 않는다. 숫자판을 누르면 값은
-   * 들어가는데 테두리는 앞 줄에 남아 있어, 잘못 적고도 모른다.
-   */
   it('다음 라인으로 옮기면 포커스도 그 칸으로 간다', async () => {
     const user = userEvent.setup();
     mount({ twoItems: true });
@@ -811,7 +751,6 @@ describe('제품 입고 화면', () => {
     });
   });
 
-  /* 기기를 허리에 매단 채 읽는다. 화면에만 적으면 통과한 줄 알고 다음 동작으로 넘어간다. */
   it('LOT 을 찾지 못한 것을 소리로도 알린다', async () => {
     const user = userEvent.setup();
     mount();
@@ -823,7 +762,6 @@ describe('제품 입고 화면', () => {
     expect(tone.played).toBeGreaterThan(0);
   });
 
-  /* 담은 줄의 품목이 여럿이면 전부 보관 품목이어야 한다. */
   it('FR-017b·T058 담은 LOT 의 품목 중 하나라도 보관 품목이 아니면 확인을 묻는다', async () => {
     const user = userEvent.setup();
     mount({ twoItems: true });
@@ -834,12 +772,10 @@ describe('제품 입고 화면', () => {
     });
     await pickLocation(user);
 
-    /* T058 — 옵션이 꺼진 위치라 막지 않고 확인을 묻는다. 확인 전에는 입고하지 않는다. */
     expect(await screen.findByText('지정된 위치가 아닙니다. 정말 적치합니까?')).toBeTruthy();
     expect(screen.getByRole('button', { name: '입고·적치 완료' })).toBeDisabled();
   });
 
-  /* LOT 상세를 못 받으면 줄을 지어내지 않는다 — 대리키가 LOT 번호인 척하면 라벨과 견줄 것처럼 보인다. */
   it('LOT 을 불러오지 못하면 담지 않고 그 사실을 말한다', async () => {
     const user = userEvent.setup();
     mount({ lotFailed: true });
@@ -852,7 +788,6 @@ describe('제품 입고 화면', () => {
     expect(screen.queryByText(/8201/)).toBeNull();
   });
 
-  /* ⛔ 서버가 포장(HU) 경로를 지운다(사용자 결정 2026-12-03) — 조회가 남으면 404 로 입고가 막힌다. */
   it('⛔ 상자(HU) 조회 없이 생산 LOT 으로 바로 찾는다', async () => {
     const user = userEvent.setup();
     const asked: string[] = [];
@@ -863,9 +798,6 @@ describe('제품 입고 화면', () => {
     expect(asked.some((url) => url.includes('/trace/lots'))).toBe(true);
   });
 
-  /*
-   * 포장을 없애 상자가 생기지 않는다 — 제품은 생산 LOT 라벨로 들어온다(omf-all-around#293).
-   */
   describe('생산 LOT 라벨로 입고', () => {
     const scanLotLabel = async (user: ReturnType<typeof userEvent.setup>) => {
       await pickWarehouse(user);
@@ -883,7 +815,6 @@ describe('제품 입고 화면', () => {
       scanUnit(LOT_NO_2);
       await screen.findByLabelText(new RegExp(`${LOT_NO_2} 실물 수량`));
 
-      /* 담은 LOT 상세(검사 상태 · 제조 일시)는 LOT 마다 한 번 — 스캔 확인용 진척 조회(withProgress)는 따로 센다. */
       const details = (lotId: number) =>
         asked.filter((url) => {
           const parsed = new URL(url);
@@ -906,7 +837,6 @@ describe('제품 입고 화면', () => {
 
       scanUnit(LOT_NO);
 
-      /* 전에는 소리도 알림도 없이 넘어갔다(사용자 지시 2026-11-20). */
       const already = within(await screen.findByRole('region', { name: '이미 추가된 LOT입니다' }));
       expect(already.getByText('인수 대상 No 1에 있습니다')).toBeTruthy();
       expect(screen.getAllByLabelText(/실물 수량/)).toHaveLength(1);
@@ -924,7 +854,6 @@ describe('제품 입고 화면', () => {
       const field = (await findLotField()) as HTMLInputElement;
 
       expect(field.value).toBe('480');
-      /* 결과 칸 초록 「담음」, 양품 실적은 줄을 눌러 연 시트에(사용자 결정 2026-11-20). */
       expect(await screen.findByRole('region', { name: '추가됨' })).toBeTruthy();
       await user.click(await screen.findByRole('button', { name: /FG-2026-000311 열기$/ }));
       const sheet = await screen.findByRole('dialog', { name: '인수 대상' });
@@ -1054,7 +983,6 @@ describe('제품 입고 화면', () => {
       scanUnit(LOT_NO_2);
       expect(await screen.findByText(`${LOT_NO_2} 은(는) 이미 입고한 LOT입니다`)).toBeTruthy();
 
-      /* 다른 번호를 거친 뒤 다시 읽어도 줄이 되살아나지 않는다. */
       scanUnit(LOT_NO);
       await waitFor(() => {
         expect(screen.queryByText(`${LOT_NO_2} 은(는) 이미 입고한 LOT입니다`)).toBeNull();

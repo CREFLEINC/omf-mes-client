@@ -26,7 +26,6 @@ interface BatchPostConfirmProps {
   onClose: () => void;
 }
 
-/** 여러 전표 [기타출고 처리] 확인 창 — 전표마다 모든 LOT · 수량. */
 const BatchPostConfirm = ({ issues, onConfirm, onClose }: BatchPostConfirmProps) => {
   const lines = useIssueLines(issues.map((issue) => issue.goodsIssueId));
   const uoms = useUomLookup();
@@ -85,7 +84,6 @@ export interface BatchPostPanelProps {
   onChanged: () => void;
 }
 
-/** 전표 여럿을 고르면 — 승인이 끝난 출고 전 전표만 골라 한 번에 기타출고한다(omf-all-around#395). */
 export const BatchPostPanel = ({ issues, approvalOf, onChanged }: BatchPostPanelProps) => {
   const toast = useToast();
   const batch = useDisposalBatchPost();
@@ -94,7 +92,6 @@ export const BatchPostPanel = ({ issues, approvalOf, onChanged }: BatchPostPanel
   const postable = issues.filter((row) => issueStateOf(row, approvalOf(row)) === 'approved');
   const excluded = issues.length - postable.length;
   const failed = (batch.outcomes ?? []).filter((outcome) => outcome.error !== null);
-  /* 다시 보낼 것 — 실패한 전표 중 지금도 고른 상태인 것. */
   const retryable = issues.filter((row) =>
     failed.some((outcome) => outcome.goodsIssueId === row.goodsIssueId),
   );
@@ -164,16 +161,11 @@ export const BatchPostPanel = ({ issues, approvalOf, onChanged }: BatchPostPanel
 };
 
 export interface IssueSelectionPanelProps {
-  /** 고른 전표들(표 순서). */
   issues: readonly IssueRow[];
   approvalOf: (row: IssueRow) => ApprovalStatusQuery | null;
   onChanged: () => void;
 }
 
-/**
- * 표에서 고른 전표에 따른 오른쪽 칸(omf-all-around#395) — 없으면 고르라는 안내, 하나면 그 전표의 결재 진행 · 다음 단추,
- * 여럿이면 한꺼번에 기타출고. 「폐기」 탭과 [일괄 폐기] 팝업이 같은 부품을 쓴다.
- */
 export const IssueSelectionPanel = ({
   issues,
   approvalOf,
@@ -182,13 +174,6 @@ export const IssueSelectionPanel = ({
   const [only] = issues;
   if (only === undefined) return <PickIssueEmpty />;
   if (issues.length === 1)
-    return (
-      <IssuePanel
-        /* 전표를 바꾸면 앞 전표의 오류 · 입력을 끌고 오지 않는다(리뷰 #1874). */
-        key={only.goodsIssueId}
-        issue={only}
-        onChanged={onChanged}
-      />
-    );
+    return <IssuePanel key={only.goodsIssueId} issue={only} onChanged={onChanged} />;
   return <BatchPostPanel issues={issues} approvalOf={approvalOf} onChanged={onChanged} />;
 };

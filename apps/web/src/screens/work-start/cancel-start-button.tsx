@@ -11,11 +11,6 @@ import { useOpenSession } from './queries';
 
 const t = messages.workStart;
 
-/**
- * 자재 투입 화면 아래 단추 줄의 [작업 시작 취소](omf-all-around#484 · 사용자 지시 2026-12-10). 시작하면 바로 자재 투입으로 넘어가므로,
- * 작업지시 선택 화면에만 두면 시작한 직후에 찾을 수 없다. 세우는 조건은 작업 시작 화면과 같다 — 이 단말이 연 첫 작업이고 지금 작업 중.
- * 기록이 있는지는 서버가 판정해 까닭과 함께 거절한다. 취소되면 작업지시 선택으로 돌아간다.
- */
 export const CancelStartButton = ({
   workOrderId,
   workOrderNo,

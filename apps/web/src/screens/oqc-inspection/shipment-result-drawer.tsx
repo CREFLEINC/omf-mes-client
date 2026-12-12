@@ -80,13 +80,10 @@ type MeasurementInput = components['schemas']['InspectionMeasurementInput'];
 type Measured = components['schemas']['InspectionMeasurement'];
 
 const s = messages.oqcInspection.shipment;
-/* 저장 안 한 입력을 두고 닫을 때의 확인 — 관리웹 공통 창과 같은 문구(omf-all-around#378). */
 const leave = messages.common.unsavedLeave;
 const d = s.drawer;
-/** IQC 결과 서랍과 같은 칸 이름 · 판정 문구를 쓴다(omf-all-around#356 — 모양 · 동작을 IQC 와 같게). */
 const t = messages.partsIqcInspection;
 
-/** 판정 셋 — 합격 · 불합격 · 보류(계약 `overallJudgmentCode`). POP 도 쓴다. */
 export const SHIPMENT_JUDGMENTS = ['ACCEPTED', 'REJECTED', 'HELD'] as const;
 
 const toOffset = (local: string): string => `${local}:00${PLANT_UTC_OFFSET}`;
@@ -94,37 +91,19 @@ const toOffset = (local: string): string => `${local}:00${PLANT_UTC_OFFSET}`;
 export interface ShipmentResultDrawerProps {
   inspectionRequestId: number;
   itemId: number;
-  /** 품목 이름 · 코드 — 맨 위 요약 줄(IQC 결과 서랍의 「자재명」 자리). 못 풀었으면 `null`. */
   itemParts: { code: string; name: string } | null;
   uomId: number;
   uomCode: string;
-  /** 의뢰의 검사 기준 버전 — 있으면 검사 항목 측정 표를 둔다(FR-009 · T052). */
   planVersionId: number | null | undefined;
-  /** 매칭 후보 — 지금 피킹된(살아 있는) LOT. 교체된 LOT 은 빠진다(US3-5). */
   views: readonly PickedLotView[];
   results: readonly InspectionResultSummaryForward[];
-  /** 고칠 결과 — 새로 더하면 `null`. */
   editing: InspectionResultSummaryForward | null;
-  /** 제목의 순번 — 고칠 때는 그 결과의 순번, 더할 때는 다음 순번. */
   seqNo: number;
-  /** 새 결과의 미리 고른 LOT — 미검사 LOT(시안 W0403 ②). */
   preselectedLotIds: readonly number[];
   onClose: () => void;
   onSaved: (seqNo: number, edited: boolean) => void;
 }
 
-/**
- * W-04-03 결과 추가 · 수정 창 — IQC 결과 입력 창(`parts-iqc-inspection/result-drawer.tsx` + `InspectionForm` 드로어 모드)과 같은
- * 모양 · 동작(omf-all-around#356 · 사용자 지시 2026-11-30 「같은 모양으로 맞춰」): 제목 줄 · X 없는 가운데 넓은 창(1200)을 두 단으로
- * 나누고, 입력 중이면 닫을 때 한 번 묻는다. 왼쪽 단 — 검사 대상 → 피킹 LOT 매칭(재검 사유) → 기준서 도면 · 안내. 오른쪽 단 —
- * 검사일시 · 검사 수량 → 검사 항목 → 종합 판정(단추 셋) → 시리얼별 검사 결과. 아래 줄 [되돌리기][다시하기] … [비우기][취소][제출].
- * 이름(`ShipmentResultDrawer`)은 오른쪽 드로어였을 때 것 그대로다.
- *
- * 저장 값은 그대로다 — 매칭 · 판정 · 재검 사유 · 검사일시 · 측정치 · 시리얼. ⛔ 판정 변경 사유 · 비고는 싣지 않는다(이 흐름 서버가
- * 판정 변경 사유를 받지 않는다). 검사 수량은 서버가 매칭한 피킹 LOT 수량의 합으로 채우므로 읽기 전용으로 보인다.
- * 결과는 작성중으로 쌓이고 출하 완료 때 확정된다. 시리얼은 결과를 더할 때만(서버가 작성중 저장에서 받는다).
- */
-/** 결과 상세 — 저장된 불합격 사유(`defects`)를 읽는다. 새로 더할 때는 부르지 않는다. */
 const useStoredResult = (resultId: number | null) => {
   const { client } = useApiClient();
   return useQuery({
@@ -149,13 +128,11 @@ export const ShipmentResultDrawer = (props: ShipmentResultDrawerProps) => {
   const plan = useInspectionPlan(version.data?.inspectionPlanId ?? null);
   const drawings = useDrawings(versionId);
   const measured = useMeasurements(versionId === null ? null : resultId);
-  /* 고칠 결과의 불합격 사유(서버 #1280) — 결과 요약에는 이름만 실려 상세를 한 번 읽는다. */
   const storedResult = useStoredResult(resultId);
   const save = useSaveShipmentResult(inspectionRequestId, () => onSaved(seqNo, editing !== null));
 
   const [dirty, setDirty] = useState(false);
   const [asking, setAsking] = useState(false);
-  /* 가운데 창이라 닫힘 움직임(오른쪽으로 밀려 나가기)은 두지 않는다(IQC 결과 입력 창과 같다 · 2026-11-30). */
   const requestClose = () => {
     if (save.isSaving) return;
     if (dirty) setAsking(true);
@@ -178,7 +155,6 @@ export const ShipmentResultDrawer = (props: ShipmentResultDrawerProps) => {
         size="lg"
         className="iqc-result-dialog oqc-shipment-drawer"
         closeOnBackdropClick={false}
-        /* 제목 줄 · X 없이(IQC 결과 입력 창과 같다) — 닫기는 아래 [취소] · Esc. 이름은 화면 읽기용으로만. */
         showCloseButton={false}
         aria-label={title}
         onClose={requestClose}
@@ -240,7 +216,6 @@ interface FormProps extends ShipmentResultDrawerProps {
   planLabel: string;
   drawings: { attachmentId: number; blob: Blob }[];
   measured: readonly Measured[];
-  /** 고칠 결과에 저장된 불합격 사유 — 새로 더하면 빈 배열. */
   storedDefects: readonly { defectCodeId: number; defectQty: number; defectDescription?: string }[];
   save: ReturnType<typeof useSaveShipmentResult>;
   onDirtyChange: (dirty: boolean) => void;
@@ -286,7 +261,6 @@ const ShipmentResultForm = ({
   const initialReason = editing?.reinspectionReasonCode ?? null;
   const [reason, setReason] = useState<string | null>(initialReason);
   const [serialRows, setSerialRows] = useState<SerialRow[]>([]);
-  /* 불합격 사유(사용자 결정 2026-12-09 · 서버 #1280) — 불합격 판정일 때만 보이고 싣는다. 합계는 맞추지 않는다. */
   const [initialDefects] = useState(() => toDefectRows(storedDefects));
   const [defectRows, setDefectRows] = useState<DefectRowDraft[]>(initialDefects);
   const [planOpen, setPlanOpen] = useState(false);
@@ -295,11 +269,9 @@ const ShipmentResultForm = ({
   const targetId = useId();
   const verdictId = useId();
 
-  /* 검사 수량 — 서버가 매칭한 피킹 LOT 수량의 합으로 채운다(이 흐름은 수량을 받지 않는다). */
   const qtyOf = (lotIds: readonly number[]): number =>
     lots.filter((lot) => lotIds.includes(lot.lotId)).reduce((sum, lot) => sum + lot.lotQty, 0);
 
-  /* IQC 결과 양식과 같은 자동 판정 입력 — 출하 OQC 는 AQL 불량 수가 없다. */
   const judgmentInputOf = (f: PartsIqcForm, qty: number): JudgmentInput =>
     sharedJudgmentInputOf(f, { dimensions, checkItems }, versionAcceptance, {
       inspectedQty: qty > 0 ? qty : null,
@@ -309,7 +281,6 @@ const ShipmentResultForm = ({
 
   const [initial] = useState((): PartsIqcForm => {
     const saved = toPlantDateTimeParts(editing?.inspectedAt ?? null);
-    /* 저장된 측정치를 IQC 양식 값으로 되살린다 — 불합격 줄이 하나라도 있으면 NG, 적은 글은 처음 것. */
     return restoreMeasured(
       emptyForm(saved === null ? plantNowLocal() : `${saved.date}T${saved.time}`),
       specs,
@@ -317,7 +288,6 @@ const ShipmentResultForm = ({
       { aqlDefects: false, keepRejected: true },
     );
   });
-  /* 피킹 LOT 매칭도 같은 되돌리기 기록에 쌓는다 — [되돌리기]가 LOT 바꿈부터 되돌린다(IQC 와 같다 · omf-all-around#356). */
   const [history, dispatch] = useReducer(
     historyReducer<FormSnapshot>,
     { form: initial, lots: initialMatch },
@@ -333,7 +303,6 @@ const ShipmentResultForm = ({
     dispatch({ type: 'change', next: { form, lots: lotIds } });
   const inspectedQty = qtyOf(matched);
 
-  /* 고친 결과의 판정이 자동 판정과 같으면 자동 판정을 따르게 둔다(IQC 와 같다). */
   const [initialChosen] = useState<string | null>(() => {
     const stored = editing?.overallJudgmentCode ?? '';
     if (stored === '') return null;
@@ -355,7 +324,6 @@ const ShipmentResultForm = ({
   const changeInspectedAt = (date: string, time: string) =>
     change({ ...form, inspectedAt: date === '' ? '' : `${date}T${time === '' ? '00:00' : time}` });
 
-  /* 자동 판정이 꺼진 항목에 값만 적고 판정을 고르지 않았으면 저장을 막는다 — 판정 없는 측정값은 서버가 받지 않는다. */
   const manualUnjudged = dimensions.filter(
     (item) =>
       isManualDimension(item) &&
@@ -389,18 +357,15 @@ const ShipmentResultForm = ({
     serialRows.length > 0;
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
-  /* 측정치 — IQC 결과 서랍과 같은 값으로 싣는다(수치는 시료마다, 그 밖은 판정한 항목 한 줄). */
   const measurementsOf = (measuredAt: string): MeasurementInput[] =>
     sharedMeasurementsOf(form, { dimensions, checkItems }, measuredAt);
 
-  /* 필수 칸(피킹 LOT 매칭 · 검사일시 · 검사 수량 · 종합 판정 · 재검 사유 · 측정 판정)이 다 차야 [제출]이 눌린다(#356). */
   const blocked =
     save.isSaving ||
     matched.length === 0 ||
     inspectedQty <= 0 ||
     form.inspectedAt === '' ||
     overall === null ||
-    /* 기준 항목이 있으면 필수 항목이 다 차 자동 판정이 나와야 한다 — 판정만 골라 제출하지 못한다. */
     (suggested === null && !noPlan) ||
     manualUnjudged.length > 0 ||
     (rejected && hasIncompleteDefectRow(defectRows)) ||
@@ -416,13 +381,8 @@ const ShipmentResultForm = ({
       matchedLotIds: matched,
       reinspectionReasonCode: reason,
       inspectedAt,
-      /* 검사 기준 · 항목이 없으면 싣지 않는다 — 서버가 그대로 둔다(고칠 때 빈 배열은 저장된 측정치를 지운다). */
       measurements: specs.length === 0 ? undefined : measurementsOf(inspectedAt),
       serials: toSerialInputs(serialRows),
-      /*
-       * 불합격이고 줄을 고쳤을 때만 싣는다(빈 배열이면 지움) — 안 실으면 서버가 그대로 둔다. 판정을 불합격이 아닌 값으로 고치면
-       * 서버가 남은 기록을 지운다.
-       */
       defects:
         overall === 'REJECTED' && !sameDefectRows(defectRows, initialDefects)
           ? toDefectInputs(defectRows)
@@ -435,14 +395,12 @@ const ShipmentResultForm = ({
     save.write(variables);
   };
 
-  /* 비우기 — 적은 값 · 판정을 처음으로. 검사일시 · 매칭한 LOT · 재검 사유 · 스캔한 시리얼은 남긴다(IQC 와 같다). */
   const clearForm = () => {
     change(emptyForm(form.inspectedAt));
     setChosen(null);
     setDefectRows([]);
   };
 
-  /* 규칙 오류는 칸 옆에 문구로 — 나머지만 띠로(서버 원문을 삼키지 않는다). */
   const bannerError =
     ruleCode === 'MATCHED_LOT_REQUIRED' || ruleCode === 'REINSPECTION_REASON_REQUIRED'
       ? null
@@ -464,7 +422,6 @@ const ShipmentResultForm = ({
       )}
 
       <div className="iqc-result-panes">
-        {/* 왼쪽 단 — 읽는 곳: 검사 대상 · 피킹 LOT 매칭 · 기준서 도면 · 검사 안내. */}
         <div className="iqc-result-ref">
           <section className="iqc-result-sec" aria-labelledby={targetId}>
             <div className="iqc-result-sec-head">
@@ -476,7 +433,6 @@ const ShipmentResultForm = ({
               </Chip>
             </div>
             <dl className="iqc-result-kv">
-              {/* 품목은 품목코드 · 품목명 두 칸(품목 표기 분리 · #358). */}
               <dt>{s.facts.itemCode}</dt>
               <dd className="iqc-result-key">{itemParts?.code ?? '-'}</dd>
               <dt>{s.facts.itemName}</dt>
@@ -509,7 +465,6 @@ const ShipmentResultForm = ({
             </dl>
           </section>
 
-          {/* 피킹 LOT 매칭 — IQC 의 자재 관리 LOT 매칭 자리. 판정이 LOT 판정을 바꾸면 재검 사유 칸이 나타난다. */}
           <LotMatchField
             lots={lots}
             uomCode={uomCode}
@@ -536,7 +491,6 @@ const ShipmentResultForm = ({
               lotLabel={(lotNo) => lotNo}
             />
           ) : reasonError !== null ? (
-            /* 화면 셈은 덮지 않는다는데 서버가 사유를 요구했다 — 문구만 보인다(서버가 정본). */
             <p className="field-error" role="alert">
               {reasonError}
             </p>
@@ -546,7 +500,6 @@ const ShipmentResultForm = ({
           <InspectionGuideNotice inspectionRequestId={inspectionRequestId} />
         </div>
 
-        {/* 오른쪽 단 — 적는 곳: 검사일시 · 검사 수량 · 검사 항목 · 종합 판정 · 시리얼별 검사 결과. */}
         <div className="iqc-result-input">
           <div className="parts-iqc-lot-inspected">
             <div className="field-cell date-time-field">
@@ -618,7 +571,6 @@ const ShipmentResultForm = ({
             </div>
           )}
 
-          {/* 종합 판정 — 단추 셋으로 한 번에 고르고, 자동 판정 결과는 옆에 칩으로(IQC 결과 입력 창과 같다). */}
           <section className="iqc-result-sec" aria-labelledby={verdictId}>
             <div className="iqc-result-verdict">
               <h3 id={verdictId} className="parts-iqc-sub-title">
@@ -627,14 +579,12 @@ const ShipmentResultForm = ({
                   {' *'}
                 </span>
               </h3>
-              {/* 필수 항목이 다 차 자동 판정이 나와야 고를 수 있다 — 기준이 없으면 바로 고른다(IQC 와 같다 · omf-all-around#356). */}
               <VerdictButtons
                 label={t.verdict.overall}
                 value={overall}
                 disabled={save.isSaving || (suggested === null && !noPlan)}
                 onChange={setChosen}
               />
-              {/* 자동 판정 결과 — 판정이 나왔을 때만 보인다(IQC 결과 입력 창과 같다 · 사용자 지시 2026-11-30). */}
               {suggested === null ? null : (
                 <span className="iqc-result-auto">
                   <span className="parts-iqc-auto-label">{t.verdict.suggested}</span>
@@ -659,7 +609,6 @@ const ShipmentResultForm = ({
             </section>
           )}
 
-          {/* 시리얼별 OK/NG — 출하 검사에만 있다. 고침(PUT)은 시리얼을 받지 않아 더할 때만. */}
           {editing === null ? (
             <SerialJudgments
               inspectionRequestId={inspectionRequestId}
@@ -698,7 +647,6 @@ const ShipmentResultForm = ({
         <Button variant="text" disabled={save.isSaving} onClick={clearForm}>
           {t.footer.clear}
         </Button>
-        {/* 창에 X 가 없어 닫는 단추는 여기 하나. */}
         <Button variant="outlined" disabled={save.isSaving} onClick={onCancel}>
           {d.cancel}
         </Button>

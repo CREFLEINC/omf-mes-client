@@ -1,7 +1,3 @@
-/*
- * 자재 위치 확인 — 다른 화면과 같은 짜임이다: 맨 위 스캔 구역, 그 아래 스캔한 자재, 그 아래 위치 표
- * (PDA 사용성 점검 2-5). 전에는 이 화면만 글자 칸 모양의 스캔 칸 · 위치마다 카드 · 바닥 단추였다.
- */
 .material-location {
   display: flex;
   flex-direction: column;
@@ -9,7 +5,6 @@
   padding: var(--space-4, 16px);
 }
 
-/* 세로 간격은 위 gap 하나로만 준다. 기본 여백이 남으면 그 위에 겹쳐 리듬이 두 배가 된다. */
 .material-location > p {
   margin: 0;
 }
@@ -44,7 +39,6 @@
   font: var(--type-body-sm);
 }
 
-/* 스캔한 LOT 번호 - 카드 아래 한 줄. 식별 번호라 크게 · 굵게 세우지 않는다. */
 .material-location__lot {
   display: flex;
   align-items: center;
@@ -87,7 +81,6 @@
   text-align: end;
 }
 
-/* 창고 이름 한 줄 — 그 아래 줄들이 이 창고의 위치다. */
 .material-location__warehouse th {
   height: 32px;
   padding: 0 var(--space-2, 8px);
@@ -112,10 +105,6 @@
   border-bottom: 0;
 }
 
-/*
- * 위치가 이 화면의 답이다 — 이 칸만 크고 굵게, 남는 폭을 다 갖는다(수량 칸은 내용만큼만). 길면 글자를 줄여
- * 한 줄에 다 보인다. 이름이 코드와 다른 위치는 이름이 앞에 크게, 코드가 뒤에 작게 선다(뒤는 자리가 없으면 줄인다).
- */
 .material-location__table td.material-location__place {
   width: 100%;
   max-width: 0;
@@ -138,7 +127,6 @@
   font-weight: 600;
 }
 
-/* 이름(「창고 전체」)은 코드가 아니라 본문 글꼴로 적는다 - 고정폭이면 한글 낱말 사이가 벌어진다. */
 .material-location__place-main--name {
   font-family: inherit;
 }
@@ -165,7 +153,6 @@
   font-size: 10px;
 }
 
-/* 소진된 위치는 감추지 않고 흐리게 둔다 — 재고가 지나간 곳이다. */
 .material-location__table tr[data-depleted='true'] td {
   color: var(--on-surface-muted);
 }
@@ -174,7 +161,6 @@
   font-weight: 400;
 }
 
-/* 마이너스 재고는 정상일 수 있어 오류색을 쓰지 않는다. 확인이 필요하다는 뜻만 준다. */
 .material-location__num[data-negative='true'],
 .material-location__negative {
   color: var(--semantic-warning);

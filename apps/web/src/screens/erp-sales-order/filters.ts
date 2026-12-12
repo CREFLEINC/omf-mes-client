@@ -1,17 +1,10 @@
-/**
- * 조회 조건은 전부 주소가 소유한다 — 새로고침·뒤로가기·공유가 같은 결과를 낸다.
- * 고른 수주(`sel`)도 주소에 두어 링크 하나로 같은 상세를 연다.
- */
-
 export interface SalesOrderFilters {
   q: string;
   customer: string;
   status: string;
   from: string;
   to: string;
-  /** 아직 편성되지 않은 것만. 주소에는 `1` 로 적는다 */
   unassignedOnly: boolean;
-  /** 진행(출하가 다 됐는가) — 「전체 · 미완료 · 완료」. 주소에는 `progress=open|done` 으로 적고 전체는 적지 않는다 */
   progress: ProgressFilter;
 }
 
@@ -29,7 +22,6 @@ export const DEFAULT_FILTERS: SalesOrderFilters = {
 
 const TEXT_KEYS = ['q', 'customer', 'status', 'from', 'to'] as const;
 
-/** 진행 조건. 모르는 값은 전체로 읽는다 — 손으로 고친 주소가 400 을 부르지 않게. */
 const readProgress = (params: URLSearchParams): ProgressFilter => {
   const progress = params.get('progress');
   return progress === 'open' || progress === 'done' ? progress : 'all';
@@ -45,17 +37,14 @@ export const readFilters = (params: URLSearchParams): SalesOrderFilters => ({
   progress: readProgress(params),
 });
 
-/** 1 보다 작거나 정수가 아닌 쪽 번호는 첫 쪽으로 읽는다 — 손으로 고친 주소가 화면을 깨지 않게. */
 export const readPage = (params: URLSearchParams): number => {
   const page = Number(params.get('page'));
   return Number.isSafeInteger(page) && page > 0 ? page : 1;
 };
 
-/** 목록 쪽 크기 선택지 — 처음 값은 20이다. */
 export const LIST_PAGE_SIZES = [10, 20, 50] as const;
 export type ListPageSize = (typeof LIST_PAGE_SIZES)[number];
 
-/** 고른 쪽 크기. 고른 적이 없거나 선택지에 없으면 `null`(처음 값 20). */
 export const readSize = (params: URLSearchParams): ListPageSize | null => {
   const size = Number(params.get('size'));
   return LIST_PAGE_SIZES.find((option) => option === size) ?? null;
@@ -66,9 +55,6 @@ export const readSelectedId = (params: URLSearchParams): number | null => {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 };
 
-/**
- * 조건·쪽을 주소로 옮긴다. **조건이 바뀌면 고른 건을 놓는다** — 새 결과에 그 건이 없을 수 있다.
- */
 export const toSearchParams = (
   filters: SalesOrderFilters,
   page: number,
@@ -86,7 +72,6 @@ export const toSearchParams = (
   return params;
 };
 
-/** 고른 건만 바꾼다 — 조건과 쪽은 그대로 둔다. */
 export const toSelectionSearchParams = (
   current: URLSearchParams,
   salesOrderId: number,
@@ -96,14 +81,12 @@ export const toSelectionSearchParams = (
   return next;
 };
 
-/** 고른 건을 푼 주소 — 조건 · 쪽은 그대로 둔다. */
 export const toClearedSelectionSearchParams = (current: URLSearchParams): URLSearchParams => {
   const next = new URLSearchParams(current);
   next.delete('sel');
   return next;
 };
 
-/** 숫자로 읽히지 않는 식별자는 보내지 않는다 — 서버가 400 으로 목록 전체를 막는다. */
 const toId = (value: string): number | undefined => {
   const id = Number(value);
   return value !== '' && Number.isSafeInteger(id) && id > 0 ? id : undefined;
@@ -116,10 +99,6 @@ export interface SalesOrderListQuery {
   orderDateFrom?: string;
   orderDateTo?: string;
   unassignedOnly?: boolean;
-  /**
-   * 진행 조건 — **계약 사본에 아직 없다**(서버 #851 · 장부 P-132). 대소문자를 가리고 두 값 말고는 400 이라 이 둘만
-   * 싣는다. 계약에 실리면 이 칸을 걷고 계약 타입을 따른다.
-   */
   progress?: 'OPEN' | 'COMPLETED';
   page?: number;
   size?: number;
@@ -127,7 +106,6 @@ export interface SalesOrderListQuery {
 
 export const LIST_PAGE_SIZE = 20;
 
-/** 주소의 조건을 계약의 쿼리로 옮긴다. 빈 조건은 싣지 않는다. */
 export const toListQuery = (
   filters: SalesOrderFilters,
   page: number,

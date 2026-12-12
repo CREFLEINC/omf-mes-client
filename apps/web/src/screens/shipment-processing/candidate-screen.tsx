@@ -55,7 +55,6 @@ import { LoadErrorAlert } from '../../patterns/load-error-banner';
 
 const t = messages.shipmentProcessing;
 
-/** 후보 목록 조회 스냅샷 — `CLEAR_MISSING_SELECTION`이 선택이 결과에 남아 있는지 판정한다. */
 export const toShipmentProcessingCandidateSnapshot = (source: {
   enabled: boolean;
   isFetching: boolean;
@@ -96,7 +95,6 @@ export interface SubmitBlockersInput {
   warehouseId: number | null;
 }
 
-/** 관문 3종(계획서) — 피킹완료·검사완료(`candidate-gate.ts`) + LOT 배분 합계(`line-allocation-draft.ts`) + 창고 확정. */
 export const toSubmitBlockers = ({
   gateBlockers,
   lineDrafts,
@@ -140,7 +138,6 @@ export const ShipmentProcessingCandidateScreen = () => {
     undefined,
     createShipmentProcessingCandidateScreenState,
   );
-  /* 목록 | 상세 공용 분할 — 폭 비율 · [좌우 | 상하] 배치 단추 · 상하일 때 목록 높이(#360). */
   const { splitRef, aboveRef } = useFitToViewport();
   const split = usePaneSplit('omf-mes:shipment-processing:split', 0.4);
   const layout = useSplitOrientation('omf-mes:shipment-processing:split-orientation');
@@ -163,7 +160,6 @@ export const ShipmentProcessingCandidateScreen = () => {
   const partnerLookup = usePartnerLookup();
   const workerLookup = useWorkerLookup();
   const warehouseQuery = useActiveWarehouses();
-  /* 출하 창고는 위 줄 사업부의 공장 것만(사용자 지시 2026-12-10). */
   const inCurrentPlant = useCurrentPlantFilter();
   const warehouseOptions =
     warehouseQuery.data === undefined
@@ -194,7 +190,6 @@ export const ShipmentProcessingCandidateScreen = () => {
     draft: { ...EMPTY_LOADING_INFO_DRAFT },
   });
 
-  // 선택이 바뀌면 이전 지시서의 초안을 들고 있지 않는다 — 되돌릴 수 없는 쓰기라 잘못 섞이면 안 된다.
   useEffect(() => {
     setOwnedLineDrafts({ shipmentRequestId: state.selectedShipmentRequestId, drafts: [] });
     setOwnedLoadingInfo({
@@ -203,7 +198,6 @@ export const ShipmentProcessingCandidateScreen = () => {
     });
   }, [state.selectedShipmentRequestId]);
 
-  // 상세가 도착하면 라인마다 빈 초안을 세운다. 이미 세워져 있으면(사용자가 입력 중) 덮지 않는다.
   useEffect(() => {
     if (detailState.kind !== 'RESOLVED') return;
     if (detailState.detail.shipmentRequestId !== state.selectedShipmentRequestId) return;
@@ -223,7 +217,6 @@ export const ShipmentProcessingCandidateScreen = () => {
 
   const lineDrafts = toSelectedLineDrafts(ownedLineDrafts, state.selectedShipmentRequestId);
   const loadingInfo = toSelectedLoadingInfo(ownedLoadingInfo, state.selectedShipmentRequestId);
-  /* 고른 줄을 다시 눌러 풀 때 적던 출하수량·LOT 배분·적재 정보가 사라지는가 — 있으면 먼저 묻는다(#360). */
   const deselectConfirm = useDeselectConfirm();
   const hasDraftInput =
     Object.values(loadingInfo).some((value) => value !== '') ||
@@ -271,7 +264,6 @@ export const ShipmentProcessingCandidateScreen = () => {
           warehouseId,
           loadingInfo,
           lineDrafts,
-          /* 확인 대화상자가 여는 순간의 본문을 얼려 쓰므로 렌더마다 새 시각이어도 보내는 값은 하나다. */
           now: new Date(),
         })
       : null;
@@ -294,11 +286,6 @@ export const ShipmentProcessingCandidateScreen = () => {
     setConfirmation(null);
     write.reset();
   };
-  /*
-   * 충돌(409)만 재조회로 풀린다(`SaveErrorBanner`의 규칙) — 다른 사용자·외부 동기화·워커가
-   * 먼저 처리해 이 초안이 낡았다는 뜻이므로, 선택을 비우고 후보 목록을 다시 받는다.
-   * 비운 상세로 그대로 이어가면 이미 처리됐을 수도 있는 지시서에 다시 쓰기를 시도하게 된다.
-   */
   const reloadAfterConflict = (): void => {
     closeConfirm();
     dispatch({ type: 'CLEAR_SELECTION' });
@@ -322,7 +309,6 @@ export const ShipmentProcessingCandidateScreen = () => {
     blockers: shipmentGateBlockers(candidate),
   }));
 
-  /* 목록 제목 줄 「이름 · 건수 · [좌우 | 상하] [목록 접기 | 상세 접기]」(사용자 지시 2026-12-04 — 다른 목록 · 상세 화면과 같다). */
   const listCollapse = {
     collapsed: split.collapsed,
     onToggle: split.toggleCollapsed,
@@ -346,7 +332,6 @@ export const ShipmentProcessingCandidateScreen = () => {
           }}
         />
       </div>
-      {/* 목록 | 상세 공용 분할 — 가운데 막대로 폭, [좌우 | 상하]로 배치, 상하일 때 높이 막대(입고 관리와 같은 짜임 · #360). */}
       <div
         ref={splitRef}
         className={`po-board-split shipment-processing-split${isStacked ? ' is-stacked' : ''}`}
@@ -361,7 +346,6 @@ export const ShipmentProcessingCandidateScreen = () => {
           loadError={loadError}
           page={page}
           onSelect={(shipmentRequestId) => {
-            /* 고른 줄을 한 번 더 누르면 고르기를 푼다(사용자 지시 2026-11-24) — 적던 것이 있으면 먼저 묻는다(#360). */
             if (shipmentRequestId === state.selectedShipmentRequestId) {
               deselectConfirm.request(hasDraftInput, () => dispatch({ type: 'CLEAR_SELECTION' }));
               return;

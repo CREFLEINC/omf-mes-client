@@ -1,7 +1,5 @@
 export const suspiciousMaterialHold = {
-  /* 용어 정리(사용자 2026-11-02) — 실제 일이 보류 등록이라 「의심자재 보류」. */
   title: '의심자재 보류',
-  /** 보류 · 불량 등록이 끝나면 오른쪽 아래 알림(사용자 2026-11-02). */
   registered: '등록되었습니다.',
   breadcrumbRoot: '품질 관리',
   candidate: {
@@ -10,7 +8,6 @@ export const suspiciousMaterialHold = {
       excludeFullyHeld: '전량 보류 제외',
       lotNo: 'LOT 번호',
       item: '품목',
-      /** 표의 품목은 코드 · 이름 두 칸으로 나눠 보인다(사용자 지시 2026-11-20). */
       itemCode: '품목코드',
       itemName: '품목명',
       warehouse: '창고',
@@ -18,16 +15,12 @@ export const suspiciousMaterialHold = {
       quantity: '보유 수량',
       status: '상태',
       latestTransition: '최근 상태 변경일',
-      /** 상세 검색의 선택 칸 이름(사용자 2026-11-02 — 창고 칸도 「위치 검색」). */
       itemSearch: '품목 검색',
       warehouseSearch: '위치 검색',
-      /** 조회 줄 기간 두 칸 — 이름 · 흐린 글자(사용자 2026-11-02). */
-      /* LOT 상태 이력 · 변경과 같은 이름, 흐린 문구는 연월일 꼴(omf-all-around#228). */
       periodFrom: '조회 시작일',
       periodTo: '조회 종료일',
       periodFromPlaceholder: '연도-월-일',
       periodToPlaceholder: '연도-월-일',
-      /** LOT 스캔 칸 이름 — 스캔 · 직접 입력 모두 되므로 「LOT 번호」. */
       lotScan: 'LOT 번호',
     },
     values: {
@@ -43,7 +36,6 @@ export const suspiciousMaterialHold = {
       selected: (count: number): string => `${String(count)}건 선택`,
     },
     actions: {
-      /** 목록 머리의 전체 선택 칸 이름(사용자 2026-11-02). */
       selectAll: '이 쪽 LOT 전체 선택',
       select: (lotNo: string): string => `${lotNo} 선택`,
       search: '조회',
@@ -53,7 +45,6 @@ export const suspiciousMaterialHold = {
     loading: '의심자재 후보를 불러오는 중',
     failed: '의심자재 후보를 불러오지 못했습니다.',
     empty: '조건에 맞는 LOT이 없습니다.',
-    /** 빈 목록 소제목(omf-all-around#228). */
     emptyHint: '검색 조건을 변경하거나 필터를 초기화하세요.',
   },
   input: {
@@ -66,7 +57,6 @@ export const suspiciousMaterialHold = {
       `보류량은 보류 가능 수량 ${limit} 이하여야 합니다.`,
     quantityPlaceholder: '수량을 입력하세요',
     reason: '보류 사유',
-    /* 칸 안 흐린 글자 — 사용자 시안(2026-11-02) 글자 그대로. */
     reasonPlaceholder: '사유를 선택하세요',
     releaseCondition: '해제 조건',
     releaseConditionPlaceholder: '해제 조건을 입력하세요',
@@ -82,11 +72,8 @@ export const suspiciousMaterialHold = {
     quantityName: '수량',
     uomName: '단위',
     locationName: '위치',
-    /** 못 받은 값 이름을 「수량 · 위치 · 단위 미확인」처럼 묶는다(사용자 시안 2026-11-02). */
-    /** 재고 기록이 없는 LOT — 전량 보류는 된다(사용자 2026-11-02). */
     noStock: '재고 없음',
     unknownFacts: (names: string): string => `${names} 미확인`,
-    /** 제한 사항 항목 단추의 이름 — 누르면 LOT 상세 팝업(사용자 2026-11-02). */
     openDetail: (lotNo: string): string => `${lotNo} 상세 보기`,
     impactRestriction: '출고 · 출하 · 피킹 제한',
   },
@@ -103,7 +90,6 @@ export const suspiciousMaterialHold = {
     register: '보류 등록',
     reload: '최신 불러오기',
     fieldError: '입력값을 확인하세요.',
-    /* 확인 창 경고 — 굵은 한 줄 + 아래 두 줄(사용자 시안 2026-11-02). */
     impact: (count: number): string => `${String(count)}개 LOT의 출고·출하·피킹이 제한됩니다.`,
     impactRelease: '보류 해제는 LOT 상태 변경에서 따로 처리합니다.',
     impactShipped: '이미 출고된 수량은 회수되지 않습니다.',
@@ -113,18 +99,15 @@ export const suspiciousMaterialHold = {
       `${owner}의 상태가 변경되었습니다. 최신 정보를 다시 불러오세요.`,
     conflictServer: (owner: string, message: string): string => `${owner}: ${message}`,
   },
-  /** 오른쪽 한 카드 — 보류 입력 · 등록 · 자재 불량 기록 · 영향 생산 LOT(사용자 시안 2026-11-02). */
   card: {
     title: '의심자재 보류 등록',
   },
   tabs: { hold: '보류', defect: '불량 기록', affected: '연관 생산 LOT' },
-  /** 자재 불량 기록 · 관련 생산 LOT 구획의 이 화면 문구 — POP 자재 불량 화면의 기본 문구는 그대로 둔다(사용자 시안 2026-11-02). */
   defect: {
     targetLot: '대상 LOT',
     saveDraft: '등록',
     draftedCount: (count: number): string => `입력 완료 · ${String(count)}건`,
     noDrafts: '불량을 기록할 LOT 줄에 불량 유형 · 수량을 입력하세요.',
-    /** 고른 LOT 줄 · 입력 팝업(사용자 2026-11-02). */
     openLot: (lotNo: string): string => `${lotNo} 불량 내역 입력`,
     enter: '불량 내용 입력',
     rowColumns: { no: 'No', lot: 'LOT No.', state: '등록' },
@@ -136,7 +119,6 @@ export const suspiciousMaterialHold = {
     saving: '등록 중',
     rowPlaceholder: '선택',
     recordedCount: (count: number): string => `등록 완료 · ${String(count)}건`,
-    /** 불량 등록 확인 창(사용자 2026-11-02). */
     confirm: {
       titleMany: (count: number): string => `불량 내역 ${String(count)}건을 등록하시겠습니까?`,
       skipped: (count: number): string =>

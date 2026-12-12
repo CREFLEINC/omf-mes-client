@@ -54,7 +54,6 @@ const JUDGMENT_TONE: Record<JudgmentCode, PuChipTone> = {
 
 const at = (value: string | null | undefined): string => listDateTimeText(value) ?? t.none;
 
-/** 판정 칩 — 판정이 없을 때의 말은 자리마다 다르다(LOT 줄은 「미검사」, 의뢰는 「검사 중」). */
 const JudgmentChip = ({
   judgment,
   pending = t.judgment.notInspected,
@@ -71,19 +70,6 @@ const JudgmentChip = ({
 const itemText = (request: InspectionRequest): string =>
   request.itemName ?? request.itemCode ?? request.inspectionRequestNo;
 
-/**
- * P-04-10 검사 이력 — 출하검사(OQC)에서 판정한 의뢰를 기간으로 찾아 LOT 별 판정을 본다(사용자 결정 2026-12-09 · 2차).
- * 짜임은 생산 「작업 이력」(P-02-17)과 같다 — 왼쪽 기간 · 검색 · 목록, 오른쪽 요약 + 표. 조회만 한다.
- *
- * ⚠ 판정은 「OQC 출하검사 판정」(P-04-06)에서 한다 — 이 화면에는 판정 · 재검사 단추를 두지 않는다.
- *
- * ```
- * ┌ [오늘 | 최근 7일 | 기간 선택] ┐┌ 품목명                                        [합격] ┐
- * │ [검색]                        ││ 출하 지시서 · 의뢰 번호 · 품목 코드 · 검사 수량 · 검사 일시 │
- * │ 검사 카드 …                   ││ 표: No. · LOT No. · 수량 · 판정 · 검사 일시 · 검사자 · 불량 유형 │
- * │                 총 N건 ‹ 1/3 ›││                                      총 N건 ‹ 1/2 › │
- * ```
- */
 export const PopInspectionHistoryScreen = () => {
   const [periodKind, setPeriodKind] = useState<PeriodKind>('week');
   const [customPeriod, setCustomPeriod] = useState<Period | null>(null);
@@ -195,7 +181,6 @@ export const PopInspectionHistoryScreen = () => {
                 />
               ) : null}
 
-              {/* 한 쪽 건수를 재는 칸 — 늘 그려 두고 줄이 없을 때만 감춘다. */}
               <div
                 ref={listFitRef}
                 className="pu-list pu-fit pwh-list-rows"
@@ -342,7 +327,6 @@ const InspectionSummary = ({
   const inspectedAt = last?.inspectedAt ?? request.lastInspectedAt ?? request.confirmedAt;
   const inspector = last?.inspectorName ?? null;
 
-  /* 1024 단말에서는 품목 코드 · 검사 수량 칸을 접는다(`pwh-wide`). */
   return (
     <dl className="pu-kv pwh-summary">
       <dt>{t.detail.shipmentRequestNo}</dt>

@@ -1,9 +1,3 @@
-/* 출하 취소 결재 요청 창(팝업 디자인 시안 · omf-all-around#360) — 이 창 전용. 선택자는 `.ship-cancel-request-dialog` 아래만. */
-
-/*
- * 앱 공통 「팝업의 빈 필수 칸 연한 빨강」(app.css 2)을 이 창에서만 덮는다(사용자 지시) — 처음 열면 기본 바탕이고,
- * 빈 사유는 [취소 결재 요청]을 누를 때 칸 아래 오류로 알린다. 공통 규칙의 선택자가 길어 우선순위로 이기기 어렵다.
- */
 .ship-cancel-request-dialog [class*='_areaWrap_']:has(> textarea:not(:disabled)) {
   background: transparent !important;
 }
@@ -36,7 +30,6 @@
   padding-inline-start: var(--space-5);
 }
 
-/* 긴 창고명 · 번호도 칸 안에서 자연스럽게 줄바꿈한다. */
 .ship-cancel-effects li,
 .ship-cancel-records > p {
   overflow-wrap: anywhere;
@@ -47,7 +40,6 @@
   font-weight: 600;
 }
 
-/* 보조 영역 — 연한 바탕 상자(변경 사항과 구분). */
 .ship-cancel-records {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);

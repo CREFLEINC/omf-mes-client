@@ -1,10 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-01-04 재고실사. 장부 수량·실물 수량·차이 세 낱말을 가려 쓰고, 차이는 서버가 계산한다.
- * 상태말을 화면이 짓지 않고 서버가 준 코드를 그대로 낸다.
- */
 export const stocktaking: Translated<typeof ko.stocktaking> = {
   title: 'Kiểm kê tồn kho',
   breadcrumbRoot: 'Mua / vật tư',

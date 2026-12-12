@@ -63,7 +63,6 @@ import './screen.css';
 const t = messages.productReceipt;
 const required = messages.common.required;
 
-/** 서버가 「지정 품목만 받기」 위치라 거절했나 — 코어 코드 LOCATION_ITEM_RESTRICTED(T058). */
 const isRestrictedRejection = (error: ApiError | undefined): boolean =>
   error !== undefined &&
   (error.kind === 'validation' || error.kind === 'stateLocked'
@@ -75,7 +74,6 @@ type Outcome = 'held' | 'sent' | 'receivedOnly' | 'putawayRejected' | 'rejected'
 export const ProductReceiptScreen = () => {
   useScreenTitle(t.title);
   const failureText = useLoadFailure();
-  /* 확인하지 못한 까닭. 판정 훅은 까닭을 싣지 않아 캐시에서 읽는다. */
   const stockedError = useQueryErrorOf('product-receipt-stocked');
 
   const { enqueue, flush, isRejected, loaded, pendingOf } = useOutbox();
@@ -83,39 +81,25 @@ export const ProductReceiptScreen = () => {
   const online = useOnlineStatus();
 
   const [warehouseId, setWarehouseId] = useState<number | null>(null);
-  /* 스캔한 생산 LOT 라벨 값(omf-all-around#293). 포장(인식표 · 상자)은 없앴다(사용자 결정 2026-12-03). */
   const [scannedCode, setScannedCode] = useState<string | null>(null);
   const [scannedLocation, setScannedLocation] = useState<string | null>(null);
-  /* 지정되지 않은 위치를 알고 [미지정 위치 적치]를 눌렀나(T058). 위치를 다시 읽으면 걷는다. */
   const [confirmedOutside, setConfirmedOutside] = useState(false);
-  /* 서버가 「지정 품목만 받기」로 거절했나(LOCATION_ITEM_RESTRICTED) — 결과 화면에 같은 판정 문구로. */
   const [restrictedRejection, setRestrictedRejection] = useState(false);
   const [lines, setLines] = useState<DraftLine[]>([]);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
-  /* 키패드는 지금 적는 줄 아래에만 선다(공유계약 D-4). 줄마다 두면 화면이 키패드로 찬다. */
   const [keypadFor, setKeypadFor] = useState<string | null>(null);
-  /* 같은 라벨을 다시 읽으면 상태는 그대로라 소리가 다시 나지 않는다. 회차를 함께 센다. */
   const [scanSeq, setScanSeq] = useState(0);
-  /* LOT 스캔만 센다 — 위치 스캔으로 결과 칸이 바뀌면 안 된다. */
   const [codeSeq, setCodeSeq] = useState(0);
-  /* 이번 스캔을 판정했나 — 같은 회차를 두 번(조회가 다시 와도) 판정하지 않는다. */
   const judgedSeq = useRef(0);
   const codeSeqRef = useRef(0);
   codeSeqRef.current = codeSeq;
-  /** 방금 담은 줄 · 이미 담은 LOT 을 또 찍은 줄 — 결과 칸과 표 강조(사용자 지시 2026-11-20). */
   const [addedKey, setAddedKey] = useState<string | null>(null);
   const [duplicateKey, setDuplicateKey] = useState<string | null>(null);
-  /** 시트로 연 줄. */
   const [viewKey, setViewKey] = useState<string | null>(null);
-  /* 이미 입고해 줄에서 뺀 생산 LOT. 다시 스캔하면 줄을 더하지 않고 바로 거절한다. */
   const [refusedStockedLotIds, setRefusedStockedLotIds] = useState<ReadonlySet<number>>(new Set());
   const contentsSection = useRef<HTMLDivElement | null>(null);
   const locationSection = useRef<HTMLDivElement | null>(null);
-  /*
-   * 보내는 중인가. 상태로 두면 같은 틱에 두 번 누른 것을 막지 못한다 - 다시 그리기 전에
-   * 두 번째가 들어와 같은 LOT 이 두 번 재고로 선다.
-   */
   const inFlight = useRef(false);
   const linesRef = useRef<DraftLine[]>([]);
   linesRef.current = lines;
@@ -124,13 +108,8 @@ export const ProductReceiptScreen = () => {
   const warehouse =
     (warehouses.data ?? []).find((each) => each.warehouseId === warehouseId) ?? null;
 
-  /*
-   * 입고 창고를 미리 넣어 둔다 — 지난번에 고른 창고, 없으면 이 기기에 지정된 창고. 전에는 화면에 들어올 때마다
-   * 창고를 다시 골라야 했다(PDA 사용성 점검 2-4). 사람이 고르거나 [바꾸기]를 누른 뒤에는 다시 넣지 않는다.
-   */
   const terminalWarehouse = useTerminalWarehouse();
   const warehouseTouched = useRef(false);
-  /* 지난번에 고른 창고. 아직 읽지 못했으면 undefined, 없으면 null. */
   const [remembered, setRemembered] = useState<number | null | undefined>(undefined);
 
   useEffect(() => {
@@ -165,7 +144,6 @@ export const ProductReceiptScreen = () => {
       return;
     }
 
-    /* 목록에 없는 창고(사용 중지 등)는 넣지 않는다 — 고르는 칸이 그대로 남는다. */
     const next = [remembered, terminalWarehouseId].find(
       (id) => id !== null && options.some((each) => each.warehouseId === id),
     );
@@ -189,7 +167,6 @@ export const ProductReceiptScreen = () => {
   const foundLot = scannedLot.data ?? null;
   const lotRefusal = foundLot === null ? null : lotRefusalOf(foundLot);
   const lotStocked = foundLot !== null && refusedStockedLotIds.has(foundLot.lotId);
-  /* 맞는 LOT 이 없다. */
   const codeNotFound = scannedCode !== null && scannedLot.isSuccess && scannedLot.data === null;
 
   const locations = useLocations(warehouseId);
@@ -199,14 +176,9 @@ export const ProductReceiptScreen = () => {
 
   const itemCode = useItemCodes(lines.map((line) => line.itemId));
   const itemLabels = useItemLabels(lines.map((line) => line.itemId));
-  /* 줄의 LOT 상세. */
   const lots = useLots([...new Set(lines.map((line) => line.lotId))]);
   const plantId = currentPlantId();
 
-  /*
-   * 적치 지시는 입고 응답에서야 생긴다. 스캔한 위치가 이 품목을 받는지는 그 전에 알아야 하므로
-   * 위치의 보관 품목을 직접 묻는다. 묻지 못했으면 막지 않는다 - 서버가 다시 판정한다.
-   */
   const itemIds = [...new Set(lines.map((line) => line.itemId))];
   const designated = useLocationItemIds(atLocation.data?.locationId ?? null);
   const verdict = designated.isError
@@ -214,17 +186,9 @@ export const ProductReceiptScreen = () => {
     : verdictOf(designated.data, itemIds, atLocation.data?.itemRestricted ?? false);
   const stocked = useStockedLots(lines.map((line) => line.lotId));
   const alreadyStocked = stockedLines(lines, stocked);
-  /*
-   * 생산 LOT 라벨 줄은 하나씩 쌓인다 — 이미 입고한 LOT 이 줄로 남으면 지울 길이 없어 같이 스캔한
-   * 다른 LOT 까지 못 보낸다. 그 줄은 빼고 스캔 칸에서 거절로 알린다(omf-all-around#293).
-   */
   const stockedLotIds = alreadyStocked.map((line) => line.lotId).join(',');
   const unverified = unverifiedLines(lines, stocked);
 
-  /*
-   * 큐에 담긴 것은 서버 응답에 없다. 읽기 전에는 담긴 것이 없는 것과 구별되지 않아 같은
-   * LOT 을 두 번 입고하게 되므로, 읽기 전에는 담긴 것으로 세어 막아 둔다.
-   */
   const queuedForLots = loaded
     ? queuedForLotsOf(
         pendingOf(RECEIPT_LABEL),
@@ -245,10 +209,6 @@ export const ProductReceiptScreen = () => {
     confirmedOutside,
   });
 
-  /*
-   * 스캔한 것이 이 화면의 대상이 아니라는 것을 소리로도 알린다(공유계약 D-2). 기기를 허리에
-   * 매단 채 읽으므로 화면에만 적으면 사람은 통과한 줄 알고 다음 동작으로 넘어간다.
-   */
   const scanMissed =
     codeNotFound ||
     lotRefusal !== null ||
@@ -262,15 +222,9 @@ export const ProductReceiptScreen = () => {
     }
   }, [scanMissed, scanSeq]);
 
-  /* 세로 화면이라 채운 구획이 자리를 차지한 채 남으면 다음에 할 일이 접힌 자리에 있다. */
   useAdvanceTo(lines.length > 0, contentsSection);
   useAdvanceTo(lines.length > 0 && managed, locationSection);
 
-  /* 받을 수 있는 생산 LOT 이면 줄을 더한다. 수량은 양품 실적으로 채우고 고칠 수 있게 둔다. */
-  /*
-   * 이미 담은 LOT 을 또 읽으면 전에는 소리도 알림도 없이 넘어갔다 — 회색 「이미 담은 LOT」과 몇 번 줄인지 알린다
-   * (사용자 지시 2026-11-20).
-   */
   useEffect(() => {
     const lot = scannedLot.data;
 
@@ -328,10 +282,6 @@ export const ProductReceiptScreen = () => {
     },
   });
 
-  /*
-   * 뒤로가기는 담은 줄을 먼저 놓는다. 두지 않으면 수량을 적던 사람이 한 번에 작업
-   * 목록까지 나가 LOT 을 다시 스캔해야 한다.
-   */
   const clearLines = () => {
     setScannedCode(null);
     setScannedLocation(null);
@@ -341,23 +291,14 @@ export const ProductReceiptScreen = () => {
     setDuplicateKey(null);
     unitScan.focus();
   };
-  /*
-   * 입고 전에 스캔해 둔 LOT 이 있으면 뒤로가기 · 홈으로 나가기 전에 한 번 묻는다. 전에는 묻지 않고 비워,
-   * 뒤로가기 한 번에 처음부터 다시 스캔했다.
-   */
   useBackStep(lines.length > 0 && outcome !== null, clearLines);
   const unsavedGuard = useUnsavedGuard(lines.length > 0 && outcome === null, clearLines);
   useBackStep(viewKey !== null, () => {
     setViewKey(null);
   });
 
-  /* 한 번에 받는 조회라 실패하면 줄 전부가 같은 상태다. 그래도 대리키는 보이지 않는다. */
   const lotNo = referenceFromQuery(lots, (lot) => lot.lotNo);
 
-  /*
-   * 숫자판이 지금 적는 줄. 목록 밖에 서므로 자리를 번호가 아니라 줄 자체로 든다 - 줄을
-   * 빼면 숫자판도 함께 닫힌다.
-   */
   const keypadAt = lines.findIndex((line) => line.key === keypadFor);
   const keypad = keypadAt === -1 ? null : { at: keypadAt, line: lines[keypadAt] as DraftLine };
 
@@ -393,7 +334,6 @@ export const ProductReceiptScreen = () => {
 
     try {
       const now = new Date();
-      /* 조회가 덜 돼 번호를 모르는 줄은 빈 이름으로 넘긴다 - 요약이 건수만 적는다. */
       const lotNos = lines.map((line) => {
         const found = lotNo(line.lotId);
 
@@ -409,7 +349,6 @@ export const ProductReceiptScreen = () => {
         lotNos,
       );
 
-      /* 담기지 못하면 입고가 어디에도 없다. 말하지 않으면 사람은 입고된 줄 안다. */
       try {
         await enqueue(draft);
       } catch {
@@ -421,10 +360,6 @@ export const ProductReceiptScreen = () => {
       const mine = (each: { idempotencyKey: string }) =>
         each.idempotencyKey === draft.idempotencyKey;
 
-      /*
-       * 자기가 부른 보내기의 결과만 보면 셸이 도는 다른 회차에서 되돌려진 건을 놓친다 -
-       * 화면은 빈 결과를 받아 담아 두었다고 잘못 말한다.
-       */
       if (
         (result !== null && result.rejected.some((each) => mine(each.entry))) ||
         isRejected(draft.idempotencyKey)
@@ -441,10 +376,6 @@ export const ProductReceiptScreen = () => {
         return;
       }
 
-      /*
-       * 적치 지시 식별자는 입고 응답에만 있다. 담긴 채로 끝나면 아직 없어서 적치를 이어 담을
-       * 수 없고, 남은 지시는 적치 화면이 되찾는다 - 계약이 그 상태를 오류로 두지 않는다.
-       */
       const taskIds = putawayTaskIdsOf(result.responses.get(draft.idempotencyKey));
 
       if (taskIds.length === 0) {
@@ -464,10 +395,6 @@ export const ProductReceiptScreen = () => {
       const keys = putawayDrafts.map((each) => each.idempotencyKey);
       const isMine = (each: { idempotencyKey: string }) => keys.includes(each.idempotencyKey);
 
-      /*
-       * 적치가 되돌아왔는데 입고까지 섰다고 말하면 사람은 물건이 자리에 든 줄 안다. 내 것만
-       * 본다 - 남의 화면이 담아 둔 건까지 세면 다 간 적치를 안 갔다고 말한다.
-       */
       if (putaway !== null && putaway.rejected.some((each) => isMine(each.entry))) {
         setRestrictedRejection(
           putaway.rejected.some((each) => isMine(each.entry) && isRestrictedRejection(each.error)),
@@ -497,7 +424,6 @@ export const ProductReceiptScreen = () => {
             <Link to="/putaway">{t.receivedOnly.action}</Link>
           </AlertBanner>
         ) : null}
-        {/* 「지정 품목만 받기」 위치라 거절됐다 — 스캔 때와 같은 판정 문구(T058). */}
         {restrictedRejection ? <AlertBanner variant="error" title={t.location.notAllowed} /> : null}
         {outcome === 'putawayRejected' ? (
           <AlertBanner variant="error" title={t.putawayRejected.title}>
@@ -537,13 +463,8 @@ export const ProductReceiptScreen = () => {
   const added = lines.find((line) => line.key === addedKey) ?? null;
   const duplicateAt = lines.findIndex((line) => line.key === duplicateKey);
   const total = lines.reduce((sum, line) => sum + (Number(line.qty) || 0), 0);
-  /*
-   * 손 입력 아이콘은 화면 오른쪽 아래 한 자리에 뜬다 — 두 구역이 함께 띄우면 겹친다. 지금 받을 스캔 쪽 하나만:
-   * 담은 뒤 위치가 아직이면 위치, 아니면 LOT.
-   */
   const locationStep = lines.length > 0 && managed && destination === null;
 
-  /* 방금 찍은 결과 칸 — 담음 초록 · 이미 담음 회색 · 담지 않음 빨강(사용자 지시 2026-11-20). */
   const rejectTitle = scannedLot.isError
     ? (failureText(scannedLot.error, t.unit.lotLoadFailed) ?? t.unit.lotLoadFailed)
     : codeNotFound
@@ -554,7 +475,6 @@ export const ProductReceiptScreen = () => {
           ? t.unit.lotRefused.stocked(foundLot.lotNo)
           : null;
 
-  /* 반제품(피처 016)은 둘째 줄에 할 일을 — 「LOT · 공정 10 반제품 — 다음 공정에서 POP 자재 투입으로 투입하세요.」 */
   const rejectDetail =
     rejectTitle !== null && foundLot !== null && lotRefusal === 'semiFinished'
       ? t.unit.semiFinishedHint(foundLot.lotNo, foundLot.producedOperation?.operationSeq ?? null)
@@ -607,7 +527,6 @@ export const ProductReceiptScreen = () => {
   return (
     <div className={keypad === null ? 'product-receipt' : 'product-receipt docked-pad-open'}>
       {unsavedGuard}
-      {/* 창고를 고르면 맨 위 한 줄로 접는다 — [바꾸기]로 다시 고른다(사용자 지시 2026-11-20). */}
       {warehouse !== null ? (
         <section className="product-receipt__dest" aria-label={t.warehouse.pick}>
           <span className="product-receipt__dest-label">{t.warehouse.pick}</span>
@@ -656,7 +575,6 @@ export const ProductReceiptScreen = () => {
             label={required(t.unit.scanLabel)}
             prompt={t.unit.scanPlaceholder}
             standby
-            /* 스캐너가 못 읽는 라벨이 있다. 손으로 넣는 길은 구역 아래 아이콘(공유계약 D-3). */
             tools={
               locationStep ? undefined : (
                 <IconButton
@@ -678,7 +596,6 @@ export const ProductReceiptScreen = () => {
             <h2 className="product-receipt__title">
               {t.contents.legend} <span>{t.tally.total(lines.length)}</span>
             </h2>
-            {/* 다른 기기가 먼저 입고한 것은 큐로는 알 수 없다. 두 번 서면 제품이 두 벌이 된다. */}
             {alreadyStocked.length > 0 ? (
               <AlertBanner variant="error" title={t.stocked.title}>
                 {t.stocked.description}
@@ -704,7 +621,6 @@ export const ProductReceiptScreen = () => {
               onKeypad={setKeypadFor}
               onOpen={setViewKey}
             />
-            {/* 판정에 쓰는 값이라 캐시하지 않는다. 끊겨 있으면 물어볼 수 없다. */}
             {online ? null : <AlertBanner variant="info" title={t.releaseUnknown} />}
           </section>
 
@@ -749,10 +665,6 @@ export const ProductReceiptScreen = () => {
                     {atLocation.data.locationCode}
                   </AlertBanner>
                 ) : verdict === UNDESIGNATED ? (
-                  /*
-                   * 지정 밖 품목이지만 옵션이 꺼진 위치 — 확인 한 번(T058 · FR-017b). 제품 입고는 보관 품목을 더하지 않아
-                   * 그 문구는 두지 않는다.
-                   */
                   confirmedOutside ? (
                     <AlertBanner variant="info" title={t.location.undesignatedConfirmed}>
                       {atLocation.data.locationCode}

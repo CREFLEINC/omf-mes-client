@@ -16,9 +16,7 @@ const t = messages.inboundReceipt;
 
 export interface ItemLotsProps {
   detail: InboundLotDetail;
-  /** 해제 · 공급사 LOT 을 고칠 수 있는가 — 입하 중 · 온라인 · 전송 대기 없음 · 일하는 중 아님. */
   editable: boolean;
-  /** [이 품목만 마감]이 막힌 까닭 — 없으면 null. */
   closeLock: string | null;
   closing: boolean;
   onUnregister: (lot: InboundLotMaterialLot) => void;
@@ -27,12 +25,6 @@ export interface ItemLotsProps {
   onDismiss: () => void;
 }
 
-/**
- * 이번 입하 표의 품목 줄을 누르면 아래에서 올라오는 시트 — 그 품목(입하 LOT 하나)으로 찍은 자재 관리 LOT.
- * 하나씩 빼기(✕) · 공급사 LOT 번호 · 이 품목만 마감처럼 드물지만 꼭 필요한 일은 여기에만 둔다(사용자 지시
- * 2026-11-20 「필요한 순간에 필요한 내용만」). 화면을 바꾸지 않아 닫으면 하던 자리 그대로다.
- * 공급사 LOT 은 스캔으로 알 수 없어 손으로 적는다.
- */
 export const ItemLots = ({
   detail,
   editable,
@@ -51,7 +43,6 @@ export const ItemLots = ({
   return (
     <Dialog open onClose={onDismiss} title={t.lots.title} size="sm" className="item-sheet">
       <section className="item-lots" aria-label={t.lots.label}>
-        {/* 품목코드 · 품목명 · 공급사를 이름표와 함께 같은 수준으로(사용자 지시 2026-11-20). */}
         <dl className="item-lots__head">
           <dt>{t.lots.fields.itemCode}</dt>
           <dd className="item-lots__code">{detail.itemCode}</dd>

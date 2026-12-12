@@ -127,7 +127,6 @@ describe('RetryErrorBanner — 그 밖의 실패', () => {
     expect(screen.queryByRole('button', { name: '다시 조회' })).not.toBeInTheDocument();
   });
 
-  /* omf-all-around#242 — 실제 서버는 403 을 오류 봉투에 담아 보내 정규화가 validation 으로 접는다. */
   it('오류 봉투에 담긴 403 도 권한 안내와 서버 사유를 내고 다시 조회를 권하지 않는다', () => {
     renderBanner(
       normalizeApiError(403, {

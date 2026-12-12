@@ -61,7 +61,6 @@ describe('toGoodsReceiptBody — 되돌릴 수 없는 본문', () => {
     });
   });
 
-  /* 원 출하를 못 찾는 갈래가 정상이다 — 원천 문서 «둘 다» 비우고 배분 번호도 비운다. */
   it('원 출하가 없으면 원천 문서·배분 번호·빈 사유를 싣지 않는다', () => {
     const drafts = setLineQty(
       [{ source: toLotLineSource(lotFixture()), qtyText: '' }],

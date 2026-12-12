@@ -4,7 +4,6 @@ export const workOrderRelease = {
   filter: {
     pane: '배포 후보 조회 조건',
     productionLine: '생산 라인',
-    /** 두 칸은 「계획 시작일」 하나의 범위다 — 묶음 라벨을 한 번만 보이고 칸 이름은 읽어 주기용으로 남긴다. */
     plannedStartRange: '계획 시작일 범위',
     plannedStartRangeSeparator: '~',
     plannedStartFrom: '계획 시작일(부터)',
@@ -26,17 +25,13 @@ export const workOrderRelease = {
   input: {
     pane: '생산LOT 선발행 입력',
     heading: '생산LOT 선발행',
-    /** 전달사항은 비워 보낼 수 있다(`release-draft` 가 빈 값을 본문에서 뺀다) */
     fields: { lotSize: 'LOT 크기', handoverNote: '전달사항 (선택)' },
-    /** 품목 확장속성의 기본 생산 LOT 크기로 채웠을 때 칸 아래 안내 */
     lotSizeDefaulted: '품목 기본 LOT 크기로 채웠습니다. 바꿀 수 있습니다.',
     helper: {
-      /** 라벨 옆 안내 — 옆 단추가 그 화면(W-CO-04 공지·전달 게시/조회)을 연다 */
       handoverNote: '공지 확인 이력은 별도 화면에서 관리합니다.',
       handoverNoteGo: '공지 화면 열기',
     },
     locked: {
-      /** 원인은 「배포 전 확인」이 한 번 말한다 — 여기서는 입력이 왜 잠겼는지만 */
       bySetup: 'W/O 설정을 완료하면 LOT 정보를 입력할 수 있습니다.',
     },
     preview: {
@@ -102,7 +97,6 @@ export const workOrderRelease = {
     retryValidation: '작업지시 검증 다시 시도',
     reloadDetail: '작업지시 상세 다시 불러오기',
   },
-  /** 여러 W/O 를 품목 기본 LOT 크기로 한 번에 배포한다 */
   bulk: {
     selectAll: '이 쪽의 배포 후보 모두 선택',
     selectRow: (workOrderNo: string): string => `${workOrderNo} 일괄 배포에 넣기`,
@@ -129,10 +123,8 @@ export const workOrderRelease = {
     actions: { select: (workOrderNo: string): string => `${workOrderNo} 선택` },
     values: { missingItem: '품목 표시명 없음' },
     loading: '배포 후보 작업지시 목록을 불러오는 중입니다.',
-    /** 다른 목록 화면과 같은 두 단추(이전·다음) */
     page: { label: '배포 후보 쪽 이동', prev: '이전', next: '다음' },
     empty: {
-      /** 아직 조회하지 않은 상태 — 「없다」가 아니라 「아직 찾지 않았다」다 */
       notSearchedTitle: '배포 후보를 조회해 주세요.',
       notSearchedDescription: '조회 조건을 선택한 후 「조회」를 눌러 주세요.',
       title: '배포 후보 작업지시가 없습니다.',
@@ -147,9 +139,7 @@ export const workOrderRelease = {
     notSelectedDescription: '목록에서 작업지시를 선택하면 정적 확인 결과를 볼 수 있습니다.',
   },
   status: {
-    /** 선택한 W/O 의 배포 가능 여부를 알리는 영역 — W/O 번호는 바로 위 요약 카드가 이미 보인다 */
     heading: '배포 전 확인',
-    /** 제목 옆 안내 — 이 구획이 무엇을 말하는 자리인지 알린다(사용자 지시 2026-09-20) */
     headingHint: '배포 가능 여부는 여기서 확인합니다.',
     staticPassed: '정적 확인을 통과했습니다. 남은 입력 조건은 계속 확인하세요.',
     alreadyReleased: '이미 배포된 작업지시입니다. 다시 배포할 수 없습니다.',
@@ -157,11 +147,9 @@ export const workOrderRelease = {
     validationUnavailable:
       '검증 결과를 불러올 수 없습니다. 다시 선택하거나 새로고침한 뒤 계속하세요.',
     missingDefaultLocations: '생산품 입고 위치를 확인하세요.',
-    /** 위치 누락·검증 차단은 둘 다 W-02-03 에서 고친다 — 그 화면으로 가는 버튼 */
     openAssignment: '4M 자원배정에서 설정',
   },
   locations: {
-    /** 빠진 위치를 먼저 말하고(원인) 고칠 곳을 뒤에 말한다(해결) */
     missingTitle: (names: string): string => `${names}가 설정되지 않았습니다.`,
     missingAction: '배포하려면 4M 자원배정에서 위치를 설정해 주세요.',
     finishedGoods: '완제품 위치',

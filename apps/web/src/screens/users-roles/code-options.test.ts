@@ -74,7 +74,6 @@ describe('lookupLabel', () => {
     expect(lookupLabel(source(), undefined)).toBe(messages.common.reference.empty);
   });
 
-  /** 내부 식별자라 사용자가 쓸 수 없는 값이고, 그것을 보이면 자료로 읽힌다. */
   it('목록에 없으면 번호를 화면에 내지 않는다', () => {
     expect(lookupLabel(source(), 9999)).toBe(messages.common.reference.unknown);
     expect(lookupLabel(source(), 9999)).not.toContain('9999');
@@ -86,10 +85,6 @@ describe('lookupLabel', () => {
 });
 
 describe('pendingCodeOptions', () => {
-  /**
-   * 값 목록이 확정되지 않은 코드의 선택지. **값을 지어내지 않는다** —
-   * 자리표시 하나뿐이고, 서버가 준 값이 있으면 그것만 덧붙인다(계획 결정 16).
-   */
   it('고른 값이 없으면 자리표시 하나뿐이다', () => {
     expect(pendingCodeOptions('')).toEqual([
       { value: '', label: messages.pendingCode.placeholder },

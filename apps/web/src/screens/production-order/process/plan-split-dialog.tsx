@@ -17,7 +17,6 @@ import { validPlanSplit, type PlanSplitPart } from '../../production-plan/quanti
 import { shiftPlanDate } from './plan-view-model';
 import { formatQty } from './process-model';
 
-/** 팝업 칸 안 흐린 안내(사용자 지시 2026-11-26). */
 const ph = messages.erpWorkOrderFlow.process.placeholders;
 
 export const PlanSplitDialog = ({
@@ -297,7 +296,6 @@ export const PlanSplitDialog = ({
                 setConditionsDirty(true);
               }}
             />
-            {/* 늘 값이 골라진 칸(비울 수 없음) — 「(선택)」을 달지 않는다(#360). */}
             <div className="field-cell no-optional-mark">
               <span className="field-label">분할 방식</span>
               <Select

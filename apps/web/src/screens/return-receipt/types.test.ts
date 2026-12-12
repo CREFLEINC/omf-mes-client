@@ -48,7 +48,6 @@ describe('toShipmentRow — 한 칸에 값 하나', () => {
     expect(row.shippedQty).toBe(650);
   });
 
-  /* 목록 응답에 라인이 없으면 「없다」가 아니라 «모른다»다 — 0 으로 접지 않는다. */
   it('라인이 없으면 품목 · LOT 수 · 수량 모두 null 이다', () => {
     const row = toShipmentRow(shipmentFixture({ lines: undefined }));
 
@@ -163,7 +162,6 @@ describe('toReturnLineSources — 배분 한 줄이 반품 라인 한 줄이다'
   });
 });
 
-/* 출하 일시(date-time)의 날짜는 공장 시각(UTC+7)의 날짜다 — omf-all-around#20. */
 describe('formatDate', () => {
   it('UTC 로 온 일시가 공장 시각으로 자정을 넘기면 다음날 날짜다', () => {
     expect(formatDate('2026-09-17T18:30:00Z')).toBe('2026-09-18');

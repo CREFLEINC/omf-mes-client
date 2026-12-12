@@ -11,7 +11,6 @@ import {
 
 const t = messages.login;
 
-/** 합성값이다. 그럴듯한 자격이 되지 않게 대역을 드러내는 글자만 쓴다(공개 저장소 경계). */
 const SYNTHETIC_LOGIN_ID = 'SYN-LOGIN-01';
 const SYNTHETIC_PASSWORD = 'SYN-PW-VALUE-01';
 
@@ -27,11 +26,6 @@ describe('emptyLoginDraft', () => {
 });
 
 describe('LOGIN_ID_MAX_LENGTH', () => {
-  /**
-   * 계약이 정한 상한이며 **생성 타입에서는 잴 수 없다** — `openapi-typescript`가 `maxLength`를
-   * 내보내지 않는다(전례 `users-roles/user-validation.ts`가 같은 자리에 같은 경고를 남겼다).
-   * 그래서 값을 여기서 고정한다.
-   */
   it('계약이 정한 아이디 상한 100을 그대로 든다', () => {
     expect(LOGIN_ID_MAX_LENGTH).toBe(100);
   });
@@ -57,10 +51,6 @@ describe('canSubmit', () => {
     expect(canSubmit(draft({ loginId: '   ', password: '   ' }))).toBe(false);
   });
 
-  /**
-   * client#197 — 가려진 칸(`type="password"`)에서 공백은 점으로 **보인다.** 아이디 칸과 같은
-   * 잣대(`trim()`)를 쓰면 값을 바르게 친 사용자가 채워진 칸을 보면서도 잠긴 버튼을 만난다.
-   */
   it('비밀번호는 가려진 칸이라 공백도 값으로 본다', () => {
     expect(canSubmit(draft({ loginId: SYNTHETIC_LOGIN_ID, password: '   ' }))).toBe(true);
   });
@@ -73,19 +63,10 @@ describe('canSubmit', () => {
     ).toBe(true);
   });
 
-  /**
-   * **길이를 재지 않는다.** 계약이 `LoginRequest.password`에 최소 길이를 두지 않았다 —
-   * 여기서 하한을 만들면 그보다 짧게 발급된 기존 계정이 **로그인 자체를 못 한다.**
-   * 최소 8자는 비밀번호를 바꾸는 화면의 규칙이고 이 화면의 규칙이 아니다.
-   */
   it('비밀번호 길이를 재지 않는다', () => {
     expect(canSubmit(draft({ loginId: SYNTHETIC_LOGIN_ID, password: 'a' }))).toBe(true);
   });
 
-  /**
-   * **아이디 길이도 재지 않는다.** 상한은 칸의 `maxLength`가 막고, 넘긴 값을 판정하는 것은
-   * 서버 몫이다 — 화면이 여기서 또 재면 「칸에 들어가지도 않는 값」에 대한 죽은 갈래가 생긴다.
-   */
   it('아이디 상한을 넘겨도 이 판정은 막지 않는다', () => {
     expect(
       canSubmit(
@@ -102,13 +83,11 @@ describe('firstEmptyField', () => {
     ).toBeUndefined();
   });
 
-  /** 위에서 아래로 채우는 차례라 아이디가 먼저다 — 둘 다 비었으면 아이디 칸으로 간다. */
   it('아이디가 비었으면 비밀번호가 있어도 아이디 칸이다', () => {
     expect(firstEmptyField(emptyLoginDraft)).toBe('loginId');
     expect(firstEmptyField(draft({ password: SYNTHETIC_PASSWORD }))).toBe('loginId');
   });
 
-  /** 공백만 친 아이디는 사용자 눈에도 빈 칸이라 채운 것으로 세지 않는다. */
   it('공백뿐인 아이디는 빈 칸이다', () => {
     expect(firstEmptyField(draft({ loginId: '   ', password: SYNTHETIC_PASSWORD }))).toBe(
       'loginId',
@@ -119,17 +98,12 @@ describe('firstEmptyField', () => {
     expect(firstEmptyField(draft({ loginId: SYNTHETIC_LOGIN_ID }))).toBe('password');
   });
 
-  /** 가려진 칸의 공백은 점으로 보인다 — 비밀번호는 공백도 값이다(`isPasswordFilled`). */
   it('공백뿐인 비밀번호는 채운 것이다', () => {
     expect(
       firstEmptyField(draft({ loginId: SYNTHETIC_LOGIN_ID, password: '   ' })),
     ).toBeUndefined();
   });
 
-  /**
-   * **옮길 칸이 없는 것과 보낼 수 있는 것이 언제나 같다.** 둘이 어긋나면 「보낼 수 없는데 아무
-   * 일도 없는」 버튼이나 「보낼 수 있는데 커서만 도는」 버튼이 생긴다.
-   */
   it('옮길 칸이 없는 것과 보낼 수 있는 것이 언제나 같다', () => {
     const cases: LoginDraft[] = [
       emptyLoginDraft,
@@ -146,23 +120,7 @@ describe('firstEmptyField', () => {
   });
 });
 
-/**
- * 문구 자체의 사실을 재는 자리다 — 렌더와 무관하므로 순수 시험이 든다.
- *
- * **리터럴을 쓰지 않고 i18n 키로 잰다.** 문구를 다듬을 때 리터럴로 적힌 감지기는 함께 고쳐야
- * 하고, 고치는 김에 규칙까지 느슨해진다. 키로 재면 문구가 바뀌어도 **규칙만 남는다.**
- */
-/**
- * ⚠ **「한쪽 칸만 지목하지 않는다」 규칙에서 빼는 문구는 없다.** 잠금 안내(「비밀번호 초기화를
- * 요청하세요」)가 유일한 예외였는데, 서버가 계정 잠금을 없애며(서버 #1165) 그 문구도 사라졌다.
- */
-
 describe('login 블록의 문구 규율', () => {
-  /**
-   * **비활성 사유에 컨트롤 이름을 앞에 붙이지 않는다**(배치 규범 4-5 · 결정 57). 사유는 버튼
-   * 바로 아래 붙고 `aria-describedby` 로 이어져 어느 컨트롤의 것인지 이미 보인다 — 이름을 앞에
-   * 붙이면 같은 말이 두 번 읽힌다. **사유가 늘어도 이 규칙이 따라붙게** 블록 전체를 훑는다.
-   */
   it('비활성 사유가 로그인 버튼 이름으로 시작하지 않는다', () => {
     const reasons = Object.values(t.actionReasons);
 
@@ -173,23 +131,10 @@ describe('login 블록의 문구 규율', () => {
     }
   });
 
-  /**
-   * ⛔ **한쪽 칸만 지목하는 문장을 두지 않는다**(공유계약 F-7 · 완료 조건 T2-8).
-   *
-   * 「아이디가 없습니다」도 「비밀번호가 틀렸습니다」도 **계정이 있는지를 흘린다.** 두 칸을
-   * 함께 말하거나 둘 다 말하지 않거나 둘 중 하나여야 한다. 칸 이름 자체(라벨)는 이 규칙의
-   * 대상이 아니다 — 규칙은 **사유와 실패 문구**에 걸린다.
-   */
   it('사유와 실패 문구가 한쪽 칸만 지목하지 않는다', () => {
     const bannerValues: readonly unknown[] = Object.values(t.banner);
     const plain = bannerValues.filter((value): value is string => typeof value === 'string');
 
-    /*
-     * ⭐ **모든 배너 문구가 평문이어야 한다**(#1034). 앞 회차에는 인자를 받는 문구 조립기가
-     * 둘 있었고 이 시험이 그것을 표본 인자로 펴서 함께 쟀다. 실패가 둘로 줄며 조립기가
-     * 사라졌으니 **개수가 어긋나면 새 조립기가 들어온 것**이고, 그 문구는 이 규칙을 조용히
-     * 비켜 갈 수 있다 — 그때 여기서 먼저 걸린다.
-     */
     expect(plain.length).toBe(bannerValues.length);
 
     const sentences = [...Object.values(t.actionReasons), ...Object.values(t.hints), ...plain];

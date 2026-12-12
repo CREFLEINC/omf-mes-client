@@ -1,10 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-05-06 보전 실적·예비품 출고. 이 화면이 「하지 않는 일」(출고 생성·재고 차감·상태 변경)을
- * 원문이 먼저 말한다 - 옮긴 말에서도 그 부정을 흐리지 않는다.
- */
 export const maintenanceResult: Translated<typeof ko.maintenanceResult> = {
   title: 'Kết quả bảo trì · phụ tùng',
   breadcrumbRoot: 'Quản lý bảo trì thiết bị',

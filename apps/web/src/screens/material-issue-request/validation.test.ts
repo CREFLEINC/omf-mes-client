@@ -15,13 +15,6 @@ import {
 
 const t = messages.materialIssueRequest;
 
-/**
- * 집중 갈래 — **발행 활성 조건**(D-4)과 **수량 읽기**(D-7).
- *
- * 발행 조건은 스펙 두 절이 갈리는 지점이라 판정을 한 함수에 가두었다. `&&` 를 `||` 로 잘못
- * 쓰면 화면은 멀쩡하고 사유 없는 전표만 늘어난다 — 진리표로 여덟 갈래를 전부 짚는다.
- */
-
 const line = (patch: Partial<MaterialIssueLineDraft> = {}): MaterialIssueLineDraft => ({
   key: 'shortage:1',
   origin: 'shortage',
@@ -158,12 +151,6 @@ describe('hasRequestableLine · hasReasonOrRemarks', () => {
   });
 });
 
-/**
- * 진리표 — {라인 유·무} × {사유 유·무} × {비고 유·무} 여덟 갈래.
- *
- * 스펙 §5-6 을 정본으로 둔 판정이다. **사유 없이 비고만 있어도 열린다**가 이 표의 핵심이고,
- * 설계가 §6 을 좁게 의도했다면 이 표의 셋째·넷째 행이 뒤집힌다.
- */
 describe('publishBlockReason — 발행 활성 조건 (D-4)', () => {
   const base = {
     isSaving: false,

@@ -15,10 +15,6 @@ import { useWorkerSession } from '../../patterns/worker-session';
 import type { ProductLotSplit } from './queries';
 import { ProductLotSplitConfirmScreen } from './screen';
 
-/*
- * M-04-05 LOT 분리 확인(피처 013 · 시안 M0405 상태 ①~⑦). 합성값만 쓴다.
- */
-
 const t = messages.productLotSplitConfirm;
 const store = vi.hoisted(() => new Map<string, string>());
 
@@ -134,7 +130,6 @@ const mount = (
 
 type User = ReturnType<typeof userEvent.setup>;
 
-/* 스캐너 대신 직접 입력으로 같은 값을 넣는다. */
 const scan = async (user: User, value: string) => {
   if (screen.queryByRole('button', { name: t.scan.manualSubmit }) === null) {
     await user.click(await screen.findByRole('button', { name: t.scan.manualLabel }));
@@ -163,10 +158,8 @@ describe('M-04-05 LOT 분리 확인', () => {
 
     await scan(user, CHILD);
     expect(await screen.findByText(t.notice.needParentTitle)).toBeTruthy();
-    /* 방금 찍은 결과 칸 — 읽은 라벨과 남은 라벨. 수량은 두 LOT 표가 말한다. */
     expect(screen.getByText(`${t.pair.child} ${t.pair.scanned}`)).toBeTruthy();
     expect(within(await slot(t.pair.parent)).getByText('70 EA')).toBeTruthy();
-    /* 작업 카드 — 품목과 라벨 몇 장째. */
     expect(screen.getByText(messages.taskFlow.header.progress(1, 2))).toBeTruthy();
     expect((await slot(t.pair.child)).getAttribute('aria-label')).toBe(
       `${t.pair.child} ${t.pair.scanned}`,
@@ -235,7 +228,6 @@ describe('M-04-05 LOT 분리 확인', () => {
     );
     expect(sent).toHaveLength(0);
 
-    /* 이어서 남은 원래 LOT 을 스캔하면 확인된다. */
     await scan(user, PARENT);
     expect(await screen.findByText(t.notice.doneTitle)).toBeTruthy();
   });

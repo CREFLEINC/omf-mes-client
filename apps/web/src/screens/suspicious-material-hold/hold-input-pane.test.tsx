@@ -116,7 +116,6 @@ const renderPane = (
   ]);
   const Harness = () => {
     const [current, setCurrent] = useState(lots);
-    /* 막힌 까닭은 카드 제목 줄이 보인다 — 이 시험은 받은 문장을 그대로 그린다. */
     const [notices, setNotices] = useState<string[]>([]);
     return (
       <>
@@ -133,12 +132,10 @@ const renderPane = (
         {notices.map((notice) => (
           <p key={notice}>{notice}</p>
         ))}
-        {/* 보류 시 제한 사항은 카드 안에서 따로 선다(사용자 2026-11-02) — 이 시험은 함께 본다. */}
         <SuspiciousMaterialHoldImpact selection={current} />
       </>
     );
   };
-  /* 제한 사항 항목의 상세 팝업(LOT 상태 이력과 같은 팝업)이 세션 권한을 읽는다. */
   const view = renderWithProviders(
     <SessionProvider>
       <Harness />
@@ -162,7 +159,6 @@ describe('의심자재 보류 입력 pane', () => {
     expect(screen.queryByRole('radio', { name: '일부 보류' })).toBeNull();
   });
 
-  /* G-33 — 사유 선택지의 표시명은 다국어 컬럼이 먼저다. 값(reasonCode)은 그대로 코드다. */
   it('다국어 이름이 있으면 선택지 라벨로 쓰고 값은 코드로 보낸다', async () => {
     const { onBodyChange, user } = renderPane(
       [display(701)],
@@ -212,7 +208,6 @@ describe('의심자재 보류 입력 pane', () => {
       reasons([{ code: 'DAMAGE', codeName: '파손', isActive: true }], 2),
     );
     expect(await screen.findByText(/보류 사유 목록이 완결되지 않았습니다/)).toBeVisible();
-    /* 못 받은 값은 그 칸에 「… 미확인」(고른 LOT 표 · 사용자 결정 2026-12-08 안 B). */
     expect(screen.getByText('위치 미확인')).toBeVisible();
     expect(screen.getByText('단위 미확인')).toBeVisible();
     expect(onBodyChange).toHaveBeenLastCalledWith(null);

@@ -1,15 +1,6 @@
 import type { components } from '@omf-mes/api-client';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 
-/**
- * W-05-03이 다루는 모양들.
- *
- * ⭐ **리셋 직전 누계는 서버가 얼린다.** 화면은 그 값을 **읽기만** 한다 — 「이번 예방보전까지
- * 얼마나 썼는지」가 수명 분석의 유일한 재료이고, 화면이 보내면 서버 값과 갈릴 수 있다.
- *
- * 이 화면이 소유한다 — 다른 화면 슬라이스의 같은 이름 파일을 참조하지 않는다.
- */
-
 type MaintenanceResult = components['schemas']['MaintenanceResult'];
 type Mold = components['schemas']['Mold'];
 
@@ -35,7 +26,6 @@ export interface ToolView {
   moldCode: string;
   moldName: string;
   currentShotCount: number;
-  /** 없으면 예방보전이 돌지 않는다 — ⛔ 0으로 채우지 않는다. */
   guaranteedShotCount: number | null;
 }
 
@@ -46,7 +36,6 @@ export interface ToolResultView {
   finishedAt: string | null;
   resultNote: string;
   resetCounter: boolean;
-  /** 서버가 얼린 값. 화면은 읽기만 한다. */
   shotCountBeforeReset: number | null;
   shotCountAfterReset: number | null;
   closed: boolean;
@@ -83,7 +72,6 @@ const groupThousands = (digits: string): string => digits.replace(/\B(?=(\d{3})+
 
 export const formatCount = (value: number): string => groupThousands(String(Math.round(value)));
 
-/** 서버가 준 시각을 공장 시각(`patterns/plant-time`)으로 보인다. 알아볼 수 없으면 원문 그대로 낸다. */
 export const formatMoment = (value: string): string => {
   return formatPlantDateTime(value) ?? value;
 };

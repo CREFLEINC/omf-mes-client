@@ -72,7 +72,6 @@ describe('LOT 상태 목록·요약 요청', () => {
   });
 });
 
-/* 탭 통합(2026-12-08) — 「LOT 상태 변경」 탭의 기간 조건(최근 전이 시각 · 반열림)을 LOT 현황 조건으로 옮겼다. */
 describe('LOT 상태 목록·요약 요청 — 최종 변경일 기간', () => {
   const filters: LotFilters = {
     ...EMPTY_LOT_FILTERS,
@@ -135,7 +134,6 @@ describe('LOT 상세 보류 문서 요청', () => {
   );
 });
 
-/* 피처 018 FR-017·FR-018 — 「남은 수량 있는 것만」은 반제품 유형에서만 질의에 싣는다(목록 · 요약 같은 모집단). */
 describe('LOT 상태 목록·요약 요청 — 반제품 남은 수량(피처 018)', () => {
   const wip = (overrides: Partial<LotFilters> = {}): LotFilters => ({
     ...EMPTY_LOT_FILTERS,

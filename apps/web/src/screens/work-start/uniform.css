@@ -1,9 +1,3 @@
-/*
- * P-02-01 작업지시 목록 — POP 통일 시안 화면 전용 모양(#295). 공통 모양은 `app/pop-uniform.css`.
- * 선택자는 `ws-` 로 시작한다.
- */
-
-/* 왼쪽 작업지시 구획: 설비 칸 · 목록(남는 높이) · 쪽 넘김 */
 .ws-list-body.pu-card-body {
   grid-template-rows: auto minmax(0, 1fr) auto;
   align-content: stretch;
@@ -28,7 +22,6 @@
   padding: 14px 16px;
 }
 
-/* 한 쪽 건수를 재는 칸 — 남는 높이를 다 갖는다 */
 .ws-list-area > .ws-list-rows {
   flex: 1 1 0;
   min-height: 0;
@@ -42,7 +35,6 @@
   min-width: 0;
 }
 
-/* 설비 칸은 이름을 칸 왼쪽에 둔다 — 이름 줄 높이만큼 목록에 한 장 더 들인다(1280 은 3장 · 사용자 지시 2026-11-19). */
 .ws-equipment.pu-field {
   grid-template-columns: max-content minmax(0, 1fr);
   align-items: center;
@@ -68,8 +60,6 @@
   gap: 4px;
 }
 
-/* 카드 정보는 두 줄(사용자 지시 2026-11-19 — 한 쪽에 1280 은 3건, 1024 는 2건 이상):
- * 「품목 · 공정 · (다른 설비일 때만) 설비」, 「계획 시작 · 실적 막대」. 넘치면 값이 한 줄 말줄임. */
 .ws-item-sub.pu-item-sub {
   display: grid;
   gap: 2px;
@@ -88,10 +78,6 @@
   flex: none;
 }
 
-/*
- * 값은 줄이지 않는다 — 품목 코드가 「AD9…」로 잘리면 작업지시를 가려낼 수 없다. 380 칸에 세 값이 함께 「…」가 되던 것은
- * 간격을 줄여 들였고, 그래도 모자라면 첫 줄은 맨 끝 값(설비, 없으면 공정)만 줄인다.
- */
 .ws-line > b {
   flex: none;
   min-width: 0;
@@ -108,7 +94,6 @@
   flex: 0 1 auto;
 }
 
-/* 첫 줄은 이름표 없이 값만 — 값 사이는 가는 세로선으로 가른다(사용자 결정 2026-12-09). */
 .ws-line.ws-vals {
   gap: 0;
 }
@@ -127,10 +112,6 @@
   padding-right: 0;
 }
 
-/*
- * 둘째 줄의 일시·수량은 줄이지 않는다 — 좁으면 진행 막대가 먼저 줄어들고, 그래도 모자라면 맨 앞 이름표가 줄어든다
- * (베트남어 이름표 · 1024). 수량 끝이 잘려 「280 / 2」로 보이면 틀린 수로 읽힌다.
- */
 .ws-line + .ws-line > span:first-child {
   flex: 0 1 auto;
   min-width: 0;
@@ -168,7 +149,6 @@
   background: var(--pu-warn);
 }
 
-/* 오른쪽 작업 확인 구획 */
 .ws-side-body.pu-card-body {
   align-content: start;
   gap: 12px;
@@ -259,7 +239,6 @@
   vertical-align: middle;
 }
 
-/* 긴급 작업지시 상세(#295) — 발행 줄과 우회 안내가 더해져 줄 간격을 좁히고 안내는 한 줄로 둔다. */
 .ws-sel-emergency .pu-kv {
   row-gap: 0;
 }
@@ -277,7 +256,6 @@
   text-overflow: ellipsis;
 }
 
-/* 주 동작 설명(읽어 주기용) — 화면에는 보이지 않는다. */
 .ws-visually-hidden {
   position: absolute;
   width: 1px;
@@ -289,12 +267,10 @@
   border: 0;
 }
 
-/* 접기 단추는 제목 줄 오른쪽 끝(시안) */
 .ws-list .pu-fold-btn {
   margin-left: auto;
 }
 
-/* 머리 보기 탭 [전체 작업지시 | 긴급 작업지시 N] — 제목 없이 탭이 머리 폭을 갖는다. 글자만큼 나눠 가져 잘리지 않게. */
 .ws-list > .pu-card-head > .pu-seg button {
   flex: 1 1 auto;
   padding: 0 10px;
@@ -306,10 +282,6 @@
     font-size: 14px;
   }
 
-  /*
-   * 1024 × 768 — 작업 확인 칸의 세로가 모자라 맨 아래 안내(지시량을 채운 작업지시의 마감 안내)가 잘렸다. 칸은 넘기지
-   * 않으므로 구획 · 줄 사이를 좁혀 안내 두 줄까지 한 화면에 둔다.
-   */
   .ws-side-body.pu-card-body {
     gap: 8px;
   }
@@ -323,10 +295,6 @@
   }
 }
 
-/*
- * 교대 칩(omf-all-around#484) — 상태 칩(색 하나에 상태 하나)과 섞이지 않게 테두리를 둔다. 주간은 밝은 바탕, 야간은 어두운 바탕이라
- * 목록을 훑어도 갈린다.
- */
 .pu-chip.ws-shift {
   background: #fff;
   color: #8a5a00;

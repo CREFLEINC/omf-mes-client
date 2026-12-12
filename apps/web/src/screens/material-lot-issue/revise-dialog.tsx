@@ -22,7 +22,6 @@ import type { Group, Lot } from './types';
 
 const tp = messages.materialLotIssue.precreate;
 const t = tp.revise;
-/** 칸 안 흐린 안내는 발행 창과 같은 글(사용자 지시 2026-11-26). */
 const ph = messages.materialLotIssue.dialog.placeholders;
 
 export interface ReviseDialogProps {
@@ -30,20 +29,11 @@ export interface ReviseDialogProps {
   lot: Lot;
   uoms: readonly UomOption[] | undefined;
   onClose: () => void;
-  /** 저장됨 — 새 번호. */
   onSaved: (lotNo: string) => void;
-  /** 나눔 — 조각 수(서버 #1206). */
   onDivided: (count: number) => void;
-  /** 409 로 거절(이미 출력 · 상태 잠김) — 화면이 알린다. 목록은 이 창이 다시 받게 한다. */
   onRejected: (message: string) => void;
 }
 
-/**
- * W-01-14 [수정] 창(피처 014 FR-016 · FR-017 · 시안 W0114 W5) — POP 수정 창과 같은 규칙, 관리웹 발행 창의 칸 이름
- * (패키징 단위 · 패키징 수 · 패키징당 수량). 저장은 `POST /logistics/material-lots/{lotId}:revise`(사번 없음).
- * ⭐ 창 위 붙임 단추 [수량 수정 | 나누기](POP 과 같은 안 C, 사용자 2026-12-02) — 나누기는 포장 단위(조각 하나의 수량)로
- *    LOT 을 여러 개로 나눈다(`POST …:divide`). 기본값이 없어 P/O 남은 양 전체로 온 LOT 이 주 대상이다.
- */
 export const ReviseDialog = ({
   group,
   lot,
@@ -74,7 +64,6 @@ export const ReviseDialog = ({
       : plan.problem === 'range'
         ? t.divide.problems.range(formatBaseQty(lot.lotQty, uomCode))
         : t.divide.problems[plan.problem];
-  /** 지금 창의 쓰기 — 붙임 단추가 고른 쪽. */
   const write = mode === 'divide' ? divide : revise;
   const shownQty =
     draft.packageOn && !draft.lotQtyEdited && check.product !== null
@@ -95,7 +84,6 @@ export const ReviseDialog = ({
   const renumbers = nextLotNo !== null && nextLotNo !== lot.lotNo;
   const rejection = write.error === null ? null : reviseRejectionOf(write.error);
 
-  /* 409 이미 출력 · 상태 잠김 — 창을 닫고 알린 뒤 목록을 다시 받는다. */
   const locked = rejection === 'alreadyPrinted' || rejection === 'stateLocked' ? rejection : null;
   useEffect(() => {
     if (locked === null) return;
@@ -223,7 +211,6 @@ export const ReviseDialog = ({
           </>
         ) : (
           <>
-            {/* 필수 칸(checkBatch lotQty) — 발행 창과 같이 * (#360). */}
             <TextField
               label={t.qty}
               required
@@ -238,7 +225,6 @@ export const ReviseDialog = ({
 
             <section className="mlot-issue-package" aria-label={t.package}>
               <div className="mlot-issue-package-head">
-                {/* 발행 창과 같이 「패키징 유무」 체크칸(사용자 지시 2026-11-26) — 켜고 끌 때 값 처리는 종전 단추와 같다. */}
                 <span className="mlot-issue-package-title">
                   <Checkbox
                     checked={draft.packageOn}
@@ -256,7 +242,6 @@ export const ReviseDialog = ({
               </div>
               {draft.packageOn ? (
                 <div className="mlot-issue-package-fields">
-                  {/* 패키징 세 칸은 켜면 필수(checkBatch) — 발행 창과 같이 * (#360). */}
                   <div className="field-cell">
                     <span className="field-label">
                       <label htmlFor={packageUomId}>{t.packageUom}</label>

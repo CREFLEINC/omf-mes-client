@@ -19,17 +19,9 @@ const d = messages.putaway.direct;
 type Outcome = 'queued' | 'sent' | 'rejected';
 
 export interface TemporaryLotModeProps {
-  /** M-01-05 가 넘긴 적치 대기 LOT(`:lookup` 결과 — `temporaryWarehouses` 를 싣는다). */
   found: PendingLotLookup & { lot: PendingLot };
 }
 
-/**
- * M-01-07 LOT 모드(피처 009, 시안 M0107-After ①~④).
- *
- * 위치를 못 정한 적치 대기 LOT 을 창고만 골라 그 창고의 「창고 전체」 자리로 입고한다. 사유는 받지 않고, 확인
- * 창 없이 [임시 적치 등록] 한 번이 확인이다. 창고 목록은 서버가 준 차례(지정 위치가 있는 창고가 위, 불량 규칙에
- * 맞는 창고만)를 그대로 쓴다.
- */
 export const TemporaryLotMode = ({ found }: TemporaryLotModeProps) => {
   const { enqueue, flush, isRejected } = useOutbox();
   const queryClient = useQueryClient();
@@ -41,7 +33,6 @@ export const TemporaryLotMode = ({ found }: TemporaryLotModeProps) => {
   );
   const [outcome, setOutcome] = useState<{ kind: Outcome; receiptNo: string | null } | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
-  /* 같은 틱에 두 번 누르면 멱등키가 다른 두 건이 담긴다. */
   const inFlight = useRef(false);
   const qty = `${String(lot.qty)} ${lot.uomCode}`;
   const chosen = warehouses.find((each) => each.warehouseId === warehouseId) ?? null;
@@ -64,7 +55,6 @@ export const TemporaryLotMode = ({ found }: TemporaryLotModeProps) => {
       }
 
       const result = await flush().catch(() => null);
-      /* 이 LOT 은 적치 대기에서 빠진다 — M-01-05 로 돌아갔을 때 그대로 서 있으면 두 번 적치할 수 있다. */
       await queryClient.invalidateQueries({ queryKey: ['putaway-pending-lots'] });
 
       const mine = (each: { idempotencyKey: string }) =>

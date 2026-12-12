@@ -19,41 +19,22 @@ import { PaneEmptyIcon } from '../../patterns/pane-empty-icon';
 const t = messages.inspectionStandard;
 
 export interface PlanListPaneProps {
-  /** 목록 맨 위 제목 줄(「이름 · 건수 · 목록 접기」 · #350). 화면이 `PaneListHead` 로 넘긴다. */
   head?: ReactNode;
   plans: InspectionPlan[];
   isLoading: boolean;
-  /** 적용된 조건 — 0건 안내를 가른다(조건 줄은 `PlanFilterBar` 가 목록 위에 따로 세운다) */
   appliedFilters: PlanFilters;
-  /** 0건 안내의 초기화가 호출한다 */
   onApplyFilters: (next: PlanFilters) => void;
   pageView: PageView;
-  /** 서버가 준 쪽 정보 — 공용 쪽 이동(총 건수 · 쪽 크기 · 처음/이전/다음/마지막)이 읽는다(#196). */
   pageMeta: PageNavMeta;
   onChangePageSize: (size: PageSize) => void;
   onChangePage: (page: number) => void;
   selectedPlanId: number | null;
   onSelect: (inspectionPlanId: number) => void;
-  /**
-   * 조회 실패 표시. null이 아니면 표·빈 상태 대신 이것을 낸다 —
-   * 실패를 「등록된 검사기준이 없습니다」로 보이면 사실과 다른 안내가 된다.
-   */
   loadError: ReactNode;
-  /** 품목 번호 → 이름 · 코드. 품목이 없으면(전 품목 공통) null */
   itemPartsOf: (itemId: number | null | undefined) => ItemNameParts | null;
-  /** 줄마다 가장 높은 버전의 상태 코드(#208). 없으면 null, 받는 중이면 undefined */
   versionStatusOf?: (inspectionPlanId: number) => string | null | undefined;
 }
 
-/**
- * 좌 페인 — 검사기준을 찾아 고르는 자리.
- *
- * 열은 유형 · 품목코드 · 품목명 · 상태 · 사용 유무다. 기준코드 · 기준명은 걷었다(사용자 지시 2026-11-27) —
- * 상세의 「기준 정보」에서 본다. 승인 열은 승인 기능과 함께 걷었다(omf-all-around#357).
- *
- * **정렬 가능한 열을 두지 않는다.** 계약의 목록 쿼리에 정렬 파라미터가 없어
- * 화면이 정렬하면 지금 쪽 안에서만 도는 정렬이 되어 사용자를 속인다.
- */
 export const PlanListPane = ({
   plans,
   isLoading,
@@ -71,12 +52,6 @@ export const PlanListPane = ({
   head,
 }: PlanListPaneProps) => {
   const columns: Column<InspectionPlan>[] = [
-    /*
-     * 기준코드 · 기준명 열은 걷었다(사용자 지시 2026-11-27) — 기준은 유형 · 품목으로 가른다. 코드 · 이름은 상세의 기준 정보에서 본다.
-     * 검사 유형이 줄을 고르는 단추를 맡는다 — 링크 모양 없이 본문 글자다(omf-all-around#196). 줄 아무 곳이나 눌러도 고르고,
-     * 단추는 키보드 · 화면 낭독기가 줄을 고르는 길이며 고른 줄 표시(`aria-current`)가 여기 실린다.
-     * 화면 낭독기에는 기준명까지 읽힌다 — 유형만으로는 「전 품목 공통」 IQC 기준끼리 가를 수 없다.
-     */
     {
       key: 'inspectionTypeCode',
       align: 'center',
@@ -97,15 +72,9 @@ export const PlanListPane = ({
         );
       },
     },
-    /* 목록에서 바로 가를 수 있게 품목 · 사용을 함께 싣는다(사용자 지시 · #196). 승인은 걷었다(omf-all-around#357). */
-    /*
-     * 품목은 코드 · 이름 두 칸이다(사용자 지시 2026-11-20, 한 칸에 붙이던 「이름 코드」를 나눴다 · 검사 조회·판정 목록과
-     * 같다). 전 품목 공통 기준은 이름 칸에 「전 품목 공통」, 코드 칸은 「—」다.
-     */
     {
       key: 'itemCode',
       header: t.listColumns.itemCode,
-      /* 품목코드가 잘리지 않는 폭 — 품목 마스터 9,277건의 99%가 이 안에 든다(사용자 지시 2026-11-27). 더 긴 코드만 말줄임 · title. */
       width: '160px',
       render: (row) => {
         const code = itemPartsOf(row.itemId)?.code ?? null;
@@ -121,12 +90,6 @@ export const PlanListPane = ({
     {
       key: 'itemName',
       header: t.listColumns.itemName,
-      /*
-       * 폭을 정하지 않는다 — 남는 폭을 이 열이 맡는다(검사 조회·판정 표와 같다 · 사용자 지시 #196).
-       * 모든 열이 폭을 가지면 한 열을 끌 때 나머지가 비율대로 함께 늘고 줄어 끈 대로 서지 않는다.
-       * 칸이 좁아도 이 열은 사라지지 않는다 — 표 최소 폭(app.css `.inspection-standard-plan-rows table`)이 자리를 남긴다.
-       * 잘린 이름은 커서를 두면 힌트로 다 보인다.
-       */
       render: (row) => {
         const parts = itemPartsOf(row.itemId);
         if (parts === null) return t.values.allItems;
@@ -137,7 +100,6 @@ export const PlanListPane = ({
         );
       },
     },
-    /* 상태 — 가장 높은 버전의 상태(작성중 · 확정 · 폐기, 사용자 지시 · #208). 버전이 없으면 「—」. */
     {
       key: 'versionStatus',
       align: 'center',
@@ -168,25 +130,12 @@ export const PlanListPane = ({
     },
   ];
 
-  /* 열 순서·폭은 사용자가 바꾸고 브라우저에 남는다 — 검사 조회·판정 목록과 같다(omf-all-around#196). */
   const ordered = useColumnOrder('omf-mes:inspection-standard:columns:plans:order', columns);
-  /* `:v2` — 모든 열이 고정 폭이던 때 최소 폭으로 잘못 저장된 값을 버리고 새로 시작한다(#196). */
   const resizable = useColumnWidths('omf-mes:inspection-standard:columns:plans:v2', ordered, {
     fitContent: true,
   });
-  /* 상자 폭을 넘지 않는다 — 넓혀 둔 열이 많으면 비율대로 줄여 맞춘다. 더 넓히면 표 안에서 가로로 구른다. */
   const fit = useFitColumns(resizable.columns, { scrollX: true });
 
-  /**
-   * 빈 상태는 세 갈래다 — **셋을 뭉치면 사실과 다른 안내가 된다.**
-   *
-   * ① 범위 밖 쪽: 결과는 있는데 이 쪽에 없다. 주소를 손으로 고치거나 조건이 좁아졌을 때 생기며
-   *   「등록된 것이 없다」로 내면 거짓말이 된다 — 돌아갈 길(첫 쪽으로)을 함께 준다.
-   * ② 조건이 걸린 0건: 조건을 줄이면 나올 수 있다.
-   * ③ 조건 없는 0건: 정말로 아무것도 없다.
-   *
-   * ①을 먼저 본다. 범위 밖은 `total > 0`일 때만 참이라 ②·③과 겹치지 않는다.
-   */
   const emptySlot = ((): ReactNode => {
     if (pageView.isBeyondLast) {
       return (
@@ -232,7 +181,6 @@ export const PlanListPane = ({
     );
   })();
 
-  /** 조회 실패 → 로딩 → 표 순서로 하나만 낸다. 실패했는데 빈 표를 함께 보이면 안 된다. */
   const listSlot = (): ReactNode => {
     if (loadError !== null && loadError !== undefined) return loadError;
 
@@ -245,10 +193,6 @@ export const PlanListPane = ({
     }
 
     return (
-      /*
-       * 줄 아무 곳이나 눌러도 고른다 — DS 표에 줄 클릭이 없어 눌린 줄의 검사 유형 단추로 넘긴다(검사 조회·판정과 같다).
-       * 키보드·화면 낭독기는 그 단추 하나로 고른다(줄마다 탭 멈춤을 늘리지 않는다).
-       */
       <div
         ref={fit.ref}
         className="inspection-queue-table inspection-standard-plan-rows cells-start"

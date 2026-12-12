@@ -33,11 +33,6 @@ const renderPicker = (props: Partial<Parameters<typeof ItemPicker>[0]> = {}) =>
     />,
   );
 
-/**
- * ⛔ **불러오는 중에 「없다」고 말하지 않는다.** 받기 전에는 목록이 비어 있는 것이 정상인데,
- * 그때 「이 버전에는 아직 검사 항목이 없습니다」를 내면 **거짓을 한 번 보이고 지운다** —
- * 그 사이에 창을 닫은 사람은 없는 줄 알고 다른 길을 찾는다.
- */
 describe('고르는 칸의 보조 문구', () => {
   it('불러오는 중에는 없다고 말하지 않는다', () => {
     renderPicker({ specs: slot([], { isLoading: true }) });
@@ -57,7 +52,6 @@ describe('고르는 칸의 보조 문구', () => {
     expect(screen.getByText(t.itemPicker.noVersions)).toBeInTheDocument();
   });
 
-  /** 실패가 잘림보다, 잘림이 「비었다」보다 앞선다 — 아무것도 못 받은 것이 가장 큰 사실이다. */
   it('불러오지 못했으면 잘림 대신 실패를 말한다', () => {
     renderPicker({ plans: slot([], { isError: true, truncated: true }) });
 
@@ -73,7 +67,6 @@ describe('고르는 칸의 보조 문구', () => {
   });
 });
 
-/** ⛔ 읽을 수 없는 값을 식별자로 삼지 않는다 — 서버가 400으로 되받고 원인이 감춰진다. */
 describe('고른 값과 식별자 옮기기', () => {
   it('고르지 않았으면 빈 값이다', () => {
     expect(asOptionValue(null)).toBe('');
@@ -100,7 +93,6 @@ describe('고른 값과 식별자 옮기기', () => {
   });
 });
 
-/* 버전 선택지는 상태 코드(DRAFT 등) 대신 상태 이름으로 보인다(#360). */
 describe('버전 선택지 이름', () => {
   it('「Rev 2 · DRAFT」가 아니라 「Rev 2 · 작성중」으로 보인다', () => {
     renderPicker({ versions: slot([makeVersion(4101, 4001, 2, 'DRAFT')]) });

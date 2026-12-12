@@ -94,7 +94,6 @@ describe('FR-035 W-01-09 LOT 줄 · 라인의 입하 LOT', () => {
 
     expect(screen.getByText(t.lot.package('합성 봉지', '10', '100'))).toBeInTheDocument();
     expect(screen.getByText(t.lot.receivedOn('2026.10.20'))).toBeInTheDocument();
-    /* 입하 LOT 번호는 라인 줄의 몫 글에 있다 — LOT 줄마다 적지 않는다(사용자 결정 2026-12-01). */
     expect(screen.queryByText(/IL-20261112-0001/)).toBeNull();
   });
 
@@ -137,7 +136,6 @@ describe('FR-035 W-01-09 LOT 줄 · 라인의 입하 LOT', () => {
 
   it('FR-035 패키징 단위 이름이 없으면 코드로 보인다', () => {
     expect(
-      /* 생성 계약은 이름을 늘 싣는다 — 이름이 빠진 응답(계약 밖)에도 코드로 보이는지 지킨다. */
       packageText({
         uomId: 8601,
         uomCode: 'SAMPLE-BAG',
@@ -177,7 +175,6 @@ describe('FR-035 W-01-09 LOT 줄 · 라인의 입하 LOT', () => {
   });
 });
 
-/* omf-all-around#268 — 적치 위치도 다른 화면과 같은 「코드 · 별칭」 표기. */
 describe('lotLocation — 적치 위치 표기', () => {
   const putaway = (location: { code: string | null; name: string | null; alias: string | null }) =>
     lotProgress({

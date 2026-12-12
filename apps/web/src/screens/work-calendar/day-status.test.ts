@@ -9,10 +9,6 @@ const day = (overrides: Partial<WorkCalendarDay> = {}): WorkCalendarDay => ({
 });
 
 describe('dayStatusOf', () => {
-  /*
-   * ⭐ **「설정 없음」이 네 번째 갈래다.** 계약은 설정이 있는 날만 내려 준다 —
-   * 받지 않은 날을 「가동」으로 그리면 실제로 쉬는 날이 일하는 날로 보인다(G-9).
-   */
   it('설정이 없으면 「미설정」이지 「가동」이 아니다', () => {
     expect(dayStatusOf(undefined)).toBe('unset');
     expect(dayStatusOf(undefined)).not.toBe('working');
@@ -46,7 +42,6 @@ describe('byDate', () => {
     expect(map.get('2026-08-03')).toBeUndefined();
   });
 
-  /* 계약상 키가 캘린더와 일자라 그런 응답은 없어야 하지만, 왔을 때 둘 다 그리는 것보다 낫다. */
   it('같은 날짜가 두 번 오면 나중 것이 이긴다', () => {
     const map = byDate([
       day({ calendarDate: '2026-08-01', dayTypeCode: 'WORKING' }),
@@ -66,10 +61,6 @@ describe('partialHours', () => {
     expect(partialHours(day({ startTime: '08:00', endTime: '12:00' }))).toBe('08:00 ~ 12:00');
   });
 
-  /*
-   * ⛔ **하나만 있으면 아무 말도 하지 않는다.** 언제부터인지 언제까지인지 알 수 없는데
-   * 한쪽만 그리면 사용자가 나머지를 지어내 읽는다.
-   */
   it.each([
     [{ startTime: '08:00' }],
     [{ endTime: '12:00' }],

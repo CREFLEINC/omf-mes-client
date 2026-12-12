@@ -1,6 +1,3 @@
-/**
- * 설비·금형 찾기 — 공용 부품의 문구. 금형은 공장마다 수백 건이라 선택칸 대신 찾아서 고른다.
- */
 export const resourcePicker = {
   title: { equipment: '설비 선택', mold: '금형 선택' },
   open: '눌러서 찾기',

@@ -5,42 +5,21 @@ import { expect } from 'vitest';
 
 import { createStubFetch, jsonResponse, type StubFetch } from '../../test/api-harness';
 
-/**
- * 이 화면의 감지기와 라우트 감지기가 함께 쓰는 목 응답.
- *
- * ⚠ 값은 전부 **지어낸 합성값**이다 — 실 사번·품목코드·LOT 번호를 쓰지 않는다(공개 저장소 경계).
- * 코드 문자열도 값 목록이 미확정이라 자리표시(`CODE-*`)로 둔다.
- */
 export interface DispositionStubOptions {
-  /** 이미 판정된 수량. 남은 수량 계산을 감지기가 짚을 때 쓴다. */
   decidedQty?: number;
-  /** 대상 LOT 의 지금 상태(`GET /trace/lots/{lotId}`). 없으면 그 조회를 실패시킨다(#223). */
   lotStatusCode?: string;
-  /** 목록 조회를 실패시킨다. */
   listStatus?: number;
-  /** 상세 조회를 실패시킨다. */
   detailStatus?: number;
-  /** 저장 응답을 갈아 끼운다. */
   saveResponse?: () => Response;
-  /** 저장이 «응답 없이» 실패한다 — 적용 여부를 모르는 상태를 만든다. */
   saveThrows?: boolean;
-  /** 목록에 부적합을 둘 둔다 — 선택을 옮기는 감지기가 쓴다. */
   secondNonconformance?: boolean;
-  /** 대상 LOT을 갈아 끼운다(단위 혼재 등). */
   lots?: unknown[];
-  /** 005 — 부적합 칸을 덮는다(입하 LOT · IQC 매칭 · 선별로 생김 등). */
   nonconformance?: Record<string, unknown>;
-  /** 005 — 특채 목록(`GET /quality/concessions`). 주면 특채 요청(`POST`)도 받는다. */
   concessions?: unknown[];
-  /** 005 — 특채 요청 응답을 갈아 끼운다. */
   concessionResponse?: () => Response;
-  /** #352 — 이미 판정된 행에 덮을 칸(선별로 생긴 새 부적합 등). */
   decision?: Record<string, unknown>;
 }
 
-/**
- * [판정 저장] → 판정 확인 팝업의 [확인](#352). 화면 검증에 막혀 팝업이 뜨지 않으면 저장만 누르고 끝낸다.
- */
 export const saveAndConfirm = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
   await user.click(screen.getByRole('button', { name: messages.dispositionDecision.actions.save }));
   if (screen.queryByRole('dialog') === null) return;
@@ -53,7 +32,6 @@ export const saveAndConfirm = async (user: ReturnType<typeof userEvent.setup>): 
 
 let sent: Request[] = [];
 
-/** 감지기가 「무엇이 나갔나」를 볼 수 있게 모아 둔다. */
 export const requestsSent = (): Request[] => sent;
 export const requestedPaths = (): string[] =>
   sent.map((request) => {
@@ -64,7 +42,6 @@ export const requestedPaths = (): string[] =>
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-/** 대상 LOT 수량 합. 부적합 픽스처와 판정 이력 summary가 같은 값을 쓰도록 한곳에 모은다. */
 const affectedQtyTotalOf = (lots: unknown[]): number =>
   lots.reduce<number>(
     (sum, lot) =>
@@ -102,7 +79,6 @@ const nonconformanceFixture = (
   ...overrides,
 });
 
-/** 저장 409 응답 몸통. 코드별 필드까지 채운 완성형이라 테스트는 필요한 것만 덮어쓴다. */
 export const conflictResponseFixture = (
   overrides: Record<string, unknown> = {},
 ): Record<string, unknown> => ({
@@ -143,7 +119,6 @@ export const dispositionStub = (options: DispositionStubOptions = {}): StubFetch
       : [{ ...decisionFixture(options.decidedQty), ...options.decision }];
   const decidedQtyTotal = options.decidedQty ?? 0;
   const affectedQtyTotal = affectedQtyTotalOf(lots);
-  /** W-03-10 ② 「남은 수량」 구획 — 서버가 이미 뺀 값이라 화면은 그대로 읽기만 한다. */
   const summary = {
     affectedQtyTotal,
     decidedQtyTotal,
@@ -210,7 +185,6 @@ export const dispositionStub = (options: DispositionStubOptions = {}): StubFetch
           : jsonResponse({ message: '권한이 없습니다' }, { status: options.detailStatus }),
     },
     {
-      /* 심각도·상태 공통코드 — 목록 행의 합성 코드(CODE-B·CODE-C)에 이름을 붙인다. */
       match: (request) => pathOf(request) === '/mdm/code-values',
       respond: (request) => {
         const group = new URL(request.url).searchParams.get('codeGroupCode');

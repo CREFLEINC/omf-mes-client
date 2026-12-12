@@ -23,7 +23,6 @@ const lookup = (overrides: Partial<DispositionLookup> = {}): DispositionLookup =
   isLoading: false,
   ...overrides,
 });
-/* 합성 코드 — 실제 값 목록은 서버 공통코드가 준다. 비활성 값은 「지난 값」의 이름을 보이기 위해 둔다. */
 const entries = [
   { value: 'CODE-B', label: '합성 심각도 B', isActive: true },
   { value: 'CODE-X', label: '합성 심각도 X', isActive: false },

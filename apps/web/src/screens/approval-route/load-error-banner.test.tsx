@@ -26,7 +26,6 @@ describe('describeLoadError', () => {
   });
 
   it('서버가 빈 문구를 주면 본문을 지우지 않는다', () => {
-    // `??`는 빈 문자열을 통과시켜 배너 본문을 비운다 — 사유 없는 배너가 된다.
     expect(describeLoadError({ kind: 'http', status: 500, message: '' })).toBe(
       messages.httpError.description,
     );
@@ -48,7 +47,6 @@ describe('LoadErrorBanner', () => {
   it('권한 없음에는 다시 시도를 내지 않는다', () => {
     renderBanner(httpError(403));
 
-    // 선행 단언 — 사유는 보여야 「버튼이 없다」가 뜻을 갖는다.
     expect(screen.getByText(messages.httpError.forbidden)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: messages.common.retry })).not.toBeInTheDocument();
   });

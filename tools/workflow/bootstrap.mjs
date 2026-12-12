@@ -13,7 +13,6 @@ const ADAPTERS = {
   claude: { file: 'CLAUDE.md', title: 'Claude' },
 };
 
-/** 팀 번호는 폐지됐다. 옛 명령을 그대로 치면 조용히 넘기지 않고 알린다. */
 export function rejectRetiredTeam(options) {
   if (options.team !== undefined) {
     throw new Error('팀 번호는 더 이상 쓰지 않습니다. --team 없이 실행하세요.');

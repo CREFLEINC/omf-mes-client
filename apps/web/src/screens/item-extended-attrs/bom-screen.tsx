@@ -71,18 +71,12 @@ type Item = components['schemas']['Item'];
 const t = messages.itemExtendedAttrs;
 const tb = t.bomTab;
 
-/**
- * 모품목 목록의 유형 — BOM 이 있는 제품 · 반제품만(원자재 · 상품 · 부자재는 BOM 이 없다).
- * 처음은 「전체」(빈 값) — 제품과 반제품을 함께 본다(사용자 지시 2026-11-30).
- */
 const PARENT_TYPES = ['FINISHED', 'SEMI_FINISHED'] as const;
 const DEFAULT_PARENT_TYPE = '';
 
-/** 주소의 조건 — 「BOM 조회 (ERP)」와 같은 키다. 새로고침·뒤로가기·공유가 같은 결과를 낸다. */
 interface Filters {
   q: string;
   type: string;
-  /** BOM 이 있는 품목만 — 처음은 켜짐. 끄면 주소에 `bom=all`. */
   hasBom: boolean;
 }
 
@@ -102,7 +96,6 @@ const readFilters = (params: URLSearchParams): Filters => {
   };
 };
 
-/** 고른 BOM(`rev`)은 모품목 아래에 매달린 선택이다 — 모품목을 바꾸면 함께 떨어진다. */
 const toSearchParams = (
   filters: Filters,
   page = 1,
@@ -125,20 +118,14 @@ interface FilterBarProps {
   onSearch: (filters: Filters) => void;
 }
 
-/**
- * 모품목 목록의 조건 줄 — 품목 탭과 같은 차례(품목코드·품목명 → 품목유형 → 확인칸 → 조회 · 초기화 · 사용자 지시 2026-10-28).
- * 유형 · BOM 있는 품목만은 고르는 즉시, 검색어는 「조회」로 건다.
- */
 const FilterBar = ({ applied, typeName, onSearch }: FilterBarProps) => {
   const typeId = useId();
   const [q, setQ] = useState(applied.q);
 
-  // 뒤로가기 등으로 주소가 바뀌면 입력칸도 따라간다.
   useEffect(() => {
     setQ(applied.q);
   }, [applied.q]);
 
-  /* 「초기화」는 바뀐 것이 있을 때만 보인다(C-6). 치던 검색어도 함께 비운다 — 주소가 이미 처음 값이면 effect 가 깨어나지 않는다. */
   const isChanged = hasChangedFilters(DEFAULT_FILTERS, { ...applied, q }, applied);
 
   return (
@@ -149,7 +136,6 @@ const FilterBar = ({ applied, typeName, onSearch }: FilterBarProps) => {
         onSearch({ ...applied, q: q.trim() });
       }}
     >
-      {/* 품목 탭과 같은 공용 검색창(바탕색 · 돋보기 · 지우기 · 사용자 지시 2026-11-24). Enter 는 form 제출이 받는다. */}
       <SearchInput
         containerClassName="item-attrs-search-input"
         label={tb.fields.q}
@@ -209,13 +195,11 @@ const FilterBar = ({ applied, typeName, onSearch }: FilterBarProps) => {
   );
 };
 
-/** 손실률은 0~1 비율로 온다(A-8) — 「BOM 조회 (ERP)」와 같이 퍼센트로 낸다. 부동소수 꼬리는 소수 둘째 자리에서 자른다. */
 const formatRate = (rate: number): string => `${String(Math.round(rate * 10000) / 100)}%`;
 
 const orEmpty = (value: string | null | undefined): string =>
   value === null || value === undefined || value === '' ? t.values.empty : value;
 
-/** 문자열 칸만 넓힌다 — 생성 타입에 아직 없는 ERP 원본 칸(erp-item/types.ts 와 같은 사정). */
 type ItemWithErp = Item & { erpSpec?: string | null };
 
 interface ParentFactsProps {
@@ -226,7 +210,6 @@ interface ParentFactsProps {
   uomName: (uomId: number) => string;
 }
 
-/** 모품목 상세 — 품목 칸과 그 BOM 칸을 하이라키 위에 한 줄로(「BOM 조회 (ERP)」와 같은 모양). */
 const ParentFacts = ({ item, bom, typeName, statusName, uomName }: ParentFactsProps) => {
   const detail = item.item as ItemWithErp | null;
   const facts: { key: string; label: string; value: string; code?: boolean; wide?: boolean }[] = [
@@ -259,16 +242,11 @@ const ParentFacts = ({ item, bom, typeName, statusName, uomName }: ParentFactsPr
     {
       key: 'effective',
       label: t.bom.fields.validPeriod,
-      /* 끝이 없는 BOM 은 「~ —」로 — 끝이 비면 잘린 값처럼 보인다. */
       value: t.bom.values.period(bom.effectiveFrom, bom.effectiveTo ?? t.values.empty),
       wide: true,
     },
   ];
 
-  /*
-   * 이름표 | 값 짝을 칸으로 둔 격자 표(사용자 지시 2026-11-24 「상세정보를 깔끔한 표로」). 상자 폭에 따라 세 짝 · 두 짝씩
-   * 줄을 바꿔 카드 밖으로 넘지 않는다(같은 날 「가로폭을 줄이면 표가 카드를 넘어간다」). 품목명 · 유효기간은 두 칸을 쓴다.
-   */
   return (
     <div className="bom-parent-box">
       <dl className="bom-parent-grid" aria-label={tb.parentFacts}>
@@ -283,11 +261,6 @@ const ParentFacts = ({ item, bom, typeName, statusName, uomName }: ParentFactsPr
   );
 };
 
-/**
- * 공정 칸 — 「등록 공정 · 실사용 공정」. 등록 공정은 **그 줄의 윗 BOM 모품목**의 공정 흐름에서 찾는다 —
- * 하이라키 아래 단계는 모품목이 다르다. 같은 품목의 흐름은 한 번만 받는다(조회 키가 같다).
- */
-/** 투입 공정 한 칸 — 등록 공정 · 실사용 공정을 하나로 합쳐 투입 공정(라우팅 공정)만 보인다(사용자 지시 2026-11-30). */
 const ProcessCell = ({
   component,
   parentItemId,
@@ -309,7 +282,6 @@ const ProcessCell = ({
   );
 };
 
-/** 편집 창을 연 줄 — 그 줄의 윗 BOM 과 모품목(공정 선택지의 출처). */
 interface EditingRow {
   bomId: number;
   bomComponentId: number;
@@ -327,26 +299,17 @@ interface ComponentFormState {
 
 interface BomTreeTableProps {
   bom: Bom;
-  /** 위 줄 사업부의 공장 — 자품목의 BOM 도 이 공장 것으로 편다. */
   plantId: string;
   uoms: LookupResult;
   onEdit: (row: EditingRow) => void;
 }
 
-/**
- * 고른 BOM 의 **하이라키**(사용자 지시 2026-10-28 — 「BOM 조회 (ERP)」처럼). 모품목 줄 아래로 자품목을 들여 쓰고,
- * 자품목이 또 BOM 을 가지면 그 기본 BOM 구성을 한 단계 더 들여 쓴다. 처음에는 다 펼친 채로 서고 줄마다 접는다.
- *
- * ERP 원본 열(소요량 · 손실률 · 필수) 뒤에 **MES 확장 열**(공정 · 확장 표시)을 두고, 줄마다 확장 열 편집 단추를 둔다 —
- * 원본 열은 값 표기만이다(계약에 구성품 추가 · 삭제 · 원본 열 쓰기가 없다).
- */
 const BomTreeTable = ({ bom, plantId, uoms, onEdit }: BomTreeTableProps) => {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const source = useMemo(() => itemBomTree(plantId), [plantId]);
   const rows = useBomTree({ itemId: bom.parentItemId, bomId: bom.bomId }, collapsed, source);
   const itemOf = useItemSummaries(rows.map((row) => row.itemId));
   const queryClient = useQueryClient();
-  /* 받지 못한 하위 구성(BOM 목록 · 구성품)만 다시 부른다 — 받으면 트리가 그 자리부터 다시 펴진다. */
   const retryFailed = (): void => {
     void queryClient.refetchQueries({
       queryKey: bomKeys.all,
@@ -372,7 +335,6 @@ const BomTreeTable = ({ bom, plantId, uoms, onEdit }: BomTreeTableProps) => {
   };
 
   const columns: Column<BomTreeRow>[] = [
-    /* 편집 단추가 첫 열이다(사용자 지시 2026-11-30) — 줄을 훑다 바로 고칠 수 있게. */
     {
       key: 'edit',
       header: t.component.fields.edit,
@@ -400,10 +362,6 @@ const BomTreeTable = ({ bom, plantId, uoms, onEdit }: BomTreeTableProps) => {
         );
       },
     },
-    /*
-     * 폭을 주지 않는 유일한 열 — 들여 쓴 품목코드가 남는 폭을 다 쓴다. 품목명은 옆 칸에 따로 둔다(사용자 지시 2026-11-24 ·
-     * ERP BOM 과 같은 모양) — 이 칸은 펼침 단추 이름에 쓰려고 이름도 넘기고, 보이는 이름은 app.css `.bom-tree-split` 이 감춘다.
-     */
     {
       key: 'item',
       header: t.origin.fields.itemCode,
@@ -427,7 +385,6 @@ const BomTreeTable = ({ bom, plantId, uoms, onEdit }: BomTreeTableProps) => {
       width: '180px',
       render: (row) => {
         const item = itemOf(row.itemId);
-        /* 받기 전 · 못 받음은 코드 칸이 그 사정을 낸다 — 여기는 비운다. */
         return item.code === null ? t.values.empty : <OneLine text={item.name} />;
       },
     },
@@ -467,7 +424,6 @@ const BomTreeTable = ({ bom, plantId, uoms, onEdit }: BomTreeTableProps) => {
     {
       key: 'process',
       header: t.component.fields.process,
-      /* 공정 · 확장 표시는 대부분 비어 「—」뿐이다 — 좁혀서 품목 열이 덜 잘리게(사용자 지시 2026-11-24). 긴 값은 한 줄 말줄임. */
       width: '96px',
       render: (row) =>
         row.component === null || row.parentItemId === null ? (
@@ -498,10 +454,6 @@ const BomTreeTable = ({ bom, plantId, uoms, onEdit }: BomTreeTableProps) => {
       label={t.component.paneTitle}
       className="bom-tree-table bom-tree-split"
       widthKey="omf-mes:item-boms:columns:tree"
-      /*
-       * 열을 좁힌 뒤 품목 열이 300px 안팎 남는 폭 — 그보다 좁은 창에서만 표 상자 안 가로 스크롤(2026-11-24).
-       * 품목명 열(180px)을 따로 둔 만큼 더한다(품목코드/품목명 분리 · #358).
-       */
       minWidth="59rem"
       columns={columns}
       rows={rows}
@@ -512,17 +464,11 @@ const BomTreeTable = ({ bom, plantId, uoms, onEdit }: BomTreeTableProps) => {
 
 interface BomDetailProps {
   parentItemId: number;
-  /** 위 줄 사업부의 공장 — 그 공장 BOM 과 공장이 빈 BOM 만 받는다. 비면 공장을 가리지 않는다. */
   plantId: string;
-  /** 주소가 고른 BOM — 이 모품목의 것이 아니면 무시하고 기본 BOM 을 연다. */
   requestedBomId: number | null;
   onPickBom: (bomId: number) => void;
 }
 
-/**
- * 오른쪽 구획 — 고른 모품목의 BOM. 모품목이 바뀌면 통째로 새로 선다(`key`) — 열린 창 · 쓰기 오류 · 접은 줄이
- * 다음 모품목에 따라가지 않는다.
- */
 const BomDetail = ({ parentItemId, plantId, requestedBomId, onPickBom }: BomDetailProps) => {
   const toast = useToast();
   const { client } = useApiClient();
@@ -539,7 +485,6 @@ const BomDetail = ({ parentItemId, plantId, requestedBomId, onPickBom }: BomDeta
   const uomName = (uomId: number): string =>
     lookupLabel(uoms.entries, uomId, uoms.isLoading, uoms.isError);
 
-  /* ── 기본 지정 ── 확인 창의 확인이 `:set-default` 한 번으로 끝낸다(결정 9). */
   const [pendingDefault, setPendingDefault] = useState<Bom | null>(null);
   const setDefaultWrite = useMasterWrite<number, Bom>({
     request: (bomId, headers) =>
@@ -551,7 +496,6 @@ const BomDetail = ({ parentItemId, plantId, requestedBomId, onPickBom }: BomDeta
       }),
     /* **반드시 `null`이다**(§5.3 표 5행) — 계약에 이 쓰기의 `If-Match` 가 없다. 상세 경로를 주면 요청이 멈춘다. */
     etagPath: null,
-    /* 서버가 지정한 줄만 돌려주므로 목록을 다시 받아야 어느 줄이 기본인지 안다. */
     invalidateKeys: [bomTreeKeys.list(parentItemId, plantId)],
     knownFields: [],
     onSuccess: () => {
@@ -560,13 +504,11 @@ const BomDetail = ({ parentItemId, plantId, requestedBomId, onPickBom }: BomDeta
     },
   });
 
-  /* ── 구성품 확장 열 ── 창을 여는 것이 곧 행 상세 조회를 켜는 것이다(잠금 토큰이 그 응답에만 온다 · §5.3 6행). */
   const [editing, setEditing] = useState<EditingRow | null>(null);
   const detail = useBomComponentDetail(editing?.bomId ?? null, editing?.bomComponentId ?? null);
   const operations = useRoutingOperationOptions(editing?.parentItemId ?? null, editing !== null);
   const [formState, setFormState] = useState<ComponentFormState | null>(null);
 
-  /* 출처가 그대로면 폼을 다시 세우지 않는다 — 고르는 동안 값이 서버 값으로 되돌아가지 않는다. */
   const formSource = detail.data ?? null;
   if (formSource === null) {
     if (formState !== null) setFormState(null);
@@ -585,13 +527,10 @@ const BomDetail = ({ parentItemId, plantId, requestedBomId, onPickBom }: BomDeta
             'If-Match': headers['If-Match'] ?? '',
           },
         },
-        /* **키를 열거해 만든다** — 원본 열을 섞어 보내도 서버가 막지 않는다(실측 P). */
         body: toBomComponentUpdate(values),
       }),
-    /* **행 단위 상세 경로다**(§5.3 표 6행) — 목록 조회는 `ETag`를 주지 않는다. */
     etagPath:
       editing === null ? null : bomComponentDetailPath(editing.bomId, editing.bomComponentId),
-    /* 행 상세(다음 저장의 토큰)와 하이라키의 그 BOM 구성품을 함께 다시 받는다. */
     invalidateKeys:
       editing === null
         ? []
@@ -620,7 +559,6 @@ const BomDetail = ({ parentItemId, plantId, requestedBomId, onPickBom }: BomDeta
 
   return (
     <>
-      {/* BOM 이 여럿이면 고르고, 고른 BOM 이 기본이 아니면 기본으로 지정한다. 하나뿐인 기본 BOM 이면 줄 자체가 없다. */}
       {(boms.length > 1 || !bom.isDefault) && (
         <div className="filter-bar item-bom-choice">
           <div className="field-cell">
@@ -661,7 +599,6 @@ const BomDetail = ({ parentItemId, plantId, requestedBomId, onPickBom }: BomDeta
         statusName={statusName}
         uomName={uomName}
       />
-      {/* BOM 을 바꾸면 접은 줄을 잊는다 — 다른 BOM 의 경로다. */}
       <BomTreeTable
         key={bom.bomId}
         bom={bom}
@@ -673,7 +610,6 @@ const BomDetail = ({ parentItemId, plantId, requestedBomId, onPickBom }: BomDeta
         }}
       />
 
-      {/* 열 때만 마운트한다 — 닫힌 창을 남기면 지난 값이 살아 있고, 창이 행 상세 조회를 붙잡고 있게 된다. */}
       {editing !== null && (
         <BomComponentFormDialog
           itemCode={editing.itemCode}
@@ -685,10 +621,6 @@ const BomDetail = ({ parentItemId, plantId, requestedBomId, onPickBom }: BomDeta
           }
           values={formState?.values ?? null}
           onChange={(patch) => {
-            /*
-             * 등록 공정 · 실사용 공정을 「투입 공정」 하나로 합쳤다(사용자 지시 2026-11-30) — 투입 공정을 고르면 실사용 공정은
-             * 늘 그 줄의 공정으로 맞춘다. 비우면 함께 비운다. 계약은 두 칸을 그대로 받는다.
-             */
             setFormState((prev) => {
               if (prev === null) return prev;
               const next = { ...prev.values, ...patch };
@@ -701,7 +633,6 @@ const BomDetail = ({ parentItemId, plantId, requestedBomId, onPickBom }: BomDeta
             for (const field of Object.keys(patch)) componentWrite.clearFieldError(field);
           }}
           routingOperationOptions={(selected) => selectableOptions(operations, selected)}
-          /* 윗 모품목에 공정 흐름이 하나도 없으면 고를 값이 없다 — 감추지 않고 사유를 붙인다(배치 규범 4). */
           routingOperationDisabledReason={
             operations.isLoading || operations.entries.length > 0
               ? undefined
@@ -746,15 +677,7 @@ const EMPTY_BOMS: Bom[] = [];
 
 type ParentRow = Item;
 
-/**
- * W-06-05 「품목·BOM 정보」의 BOM 탭. 품목 탭(`screen.tsx`)과 셸 탭 막대로 오간다.
- *
- * 「ERP 연동 현황·이력 > BOM」과 같은 짜임이다(사용자 지시 2026-10-28): 위에 조건(유형 · BOM 있는 품목만 · 품목코드·
- * 품목명), 왼쪽 모품목 목록 | 오른쪽 고른 모품목의 상세와 기본 BOM(없으면 첫 BOM) 하이라키. 그 화면과 달리 여기서는
- * 줄마다 구성품 **확장 열**을 고치고 기본 BOM 을 지정한다. 조건 · 쪽 · 고른 모품목 · 고른 BOM 을 전부 주소에 둔다.
- */
 export const ItemBomScreen = () => {
-  /* 쪽 크기 — 품질 화면과 같은 10 · 20 · 50, 주소 `size`. 기본(종전 50)은 적지 않는다(#360). */
   const { searchParams, setSearchParams, pageSize, changePageSize } =
     usePageSizeSearchParams(PARENT_PAGE_SIZE);
   const filters = readFilters(searchParams);
@@ -762,7 +685,6 @@ export const ItemBomScreen = () => {
   const parentItemId = readId(searchParams.get('item'));
   const requestedBomId = readId(searchParams.get('rev'));
 
-  /* 위 줄 사업부의 공장 모품목만(서버 #1156). 공장을 정하는 동안은 조회를 미룬다. */
   const plant = useMasterDataPlant();
   const parents = useParentItems(
     {
@@ -775,7 +697,6 @@ export const ItemBomScreen = () => {
     },
     !plant.isChecking,
   );
-  /* 사업부를 바꾸면 첫 쪽부터 보고 다른 공장의 모품목 선택을 푼다 — 구성품 수정 창은 화면을 덮어 그동안 바꿀 수 없다. */
   useOnMasterDataPlantChange(plant, () => {
     setSearchParams(toSearchParams(filters));
   });
@@ -788,7 +709,6 @@ export const ItemBomScreen = () => {
   );
 
   const parentColumns: Column<ParentRow>[] = [
-    /* 고르는 단추 자리(`BoardTable` 의 `pick`) — 품목코드는 굵게. */
     {
       key: 'itemCode',
       header: t.origin.fields.itemCode,
@@ -804,14 +724,12 @@ export const ItemBomScreen = () => {
       key: 'itemTypeCode',
       header: t.origin.fields.itemType,
       align: 'center',
-      /* 머리 「품목유형」과 「반제품」이 잘리지 않는 폭(사용자 지시 2026-11-30). */
       width: '104px',
       render: (row) => <OneLine text={typeName(row.itemTypeCode)} />,
     },
   ];
 
   const listContent = (): ReactNode => {
-    // 조회에 실패했으면 표도 빈 상태도 내지 않는다 — 실패를 「없습니다」로 보이면 안 된다.
     if (parents.isError) {
       return <LoadErrorBanner error={parents.error} onRetry={() => void parents.refetch()} />;
     }
@@ -826,7 +744,6 @@ export const ItemBomScreen = () => {
       <>
         <BoardTable
           label={tb.panes.parents}
-          /* 열쇠를 바꿔 예전에 좁혀 둔 폭(품목유형 40px — 「제…」로 잘림)을 버리고 새 기본 폭으로 시작한다(사용자 지시 2026-11-30). */
           widthKey="omf-mes:item-boms:columns:parents:v2"
           minWidth="26rem"
           columns={parentColumns}
@@ -890,7 +807,6 @@ export const ItemBomScreen = () => {
           parentItemId === null ? (
             <EmptyState size="sm" title={tb.empty.noParentTitle} />
           ) : plant.isChecking ? (
-            /* 주소에 모품목이 있어도 공장을 정한 뒤에 BOM 을 받는다 — 다른 공장 BOM 이 잠깐 보이지 않게. */
             <div role="status" aria-label={tb.loading.boms}>
               <SkeletonText lines={4} />
             </div>

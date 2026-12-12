@@ -5,15 +5,6 @@ import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import type { LookupEntry, PageMeta } from './types';
 
-/**
- * 이 화면이 푸는 참조 셋 — 툴 · 수행자 · **이 툴의 열린 보전 오더**.
- *
- * ⭐ **오더 목록을 툴로 좁힌다.** 좁히지 않으면 다른 툴의 오더를 골라 마감하게 되고, 그
- * 마감은 되돌릴 수 없다.
- *
- * 이 화면이 소유한다 — 다른 화면 슬라이스의 같은 이름 파일을 참조하지 않는다.
- */
-
 const t = messages.toolPmResult;
 
 export interface LookupResult {
@@ -28,7 +19,6 @@ const EMPTY_ENTRIES: LookupEntry[] = [];
 
 const isTruncated = (page: PageMeta, shown: number): boolean => page.total > shown;
 
-/** **실패가 잘림보다 앞선다** — 낡은 자료와 실패가 함께 참일 때 실패를 감추지 않는다. */
 export const lookupNote = (lookup: LookupResult, failed: string): string | undefined => {
   if (lookup.isError) return failed;
   if (lookup.truncated) return t.tool.lookupTruncated;
@@ -90,7 +80,6 @@ export const useUserOptions = (): LookupResult => {
   };
 };
 
-/** ⭐ **이 툴의** 오더만 낸다 — 다른 툴의 오더를 마감하면 되돌릴 수 없다. */
 export const useOrderOptions = (moldId: number | null): LookupResult => {
   const { client } = useApiClient();
   const query = useQuery({

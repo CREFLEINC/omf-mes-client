@@ -23,7 +23,6 @@ const tr = messages.iqcInspection.result.rejection;
 
 interface HistoryProps {
   inspectionRequestId: number;
-  /** 이 의뢰 검사기준의 항목 — 측정값을 항목 이름 · 차례로 읽는다. */
   specs: ItemSpec[];
   defectCodes: readonly { defectCodeId: number; defectName: string }[];
 }
@@ -37,13 +36,11 @@ const judgmentStatus = (code: string): 'success' | 'error' | 'warning' | 'idle' 
         ? 'warning'
         : 'idle';
 
-/** 수량 + 단위 — 단위를 모르면 수량만. */
 const QtyCell = ({ qty, uomId }: { qty: number; uomId: number }) => {
   const uoms = useUomLookup();
   return withUom(String(qty), uoms.codeOf(uomId));
 };
 
-/* 수입검사 목록 표처럼 열 폭 끌기 · 순서 바꾸기(사용자 지시 2026-11-04). 줄을 펼치는 표라 DS 표 대신 이 열 정의로 직접 그린다. */
 const HISTORY_COLUMNS: Column<InspectionResultRow>[] = [
   {
     key: 'round',
@@ -79,7 +76,6 @@ const HISTORY_COLUMNS: Column<InspectionResultRow>[] = [
     header: t.history.judgment,
     align: 'center',
     width: '96px',
-    /* 판정 전 회차(작성 중)는 빈 라벨 대신 「-」(#247 · 사용자 지시 2026-11-10). */
     render: (row) =>
       row.overallJudgmentCode == null || row.overallJudgmentCode === '' ? (
         '-'
@@ -94,7 +90,6 @@ const HISTORY_COLUMNS: Column<InspectionResultRow>[] = [
     header: t.history.status,
     align: 'center',
     width: '96px',
-    /* 상태도 라벨로 — 작성 중은 파랑, 확정은 회색(#247 · 사용자 지시 2026-11-10). */
     render: (row) => (
       <Chip size="sm" status={row.statusCode === 'DRAFT' ? 'info' : 'idle'}>
         {t.history.statusOf[row.statusCode] ?? row.statusCode}
@@ -103,10 +98,6 @@ const HISTORY_COLUMNS: Column<InspectionResultRow>[] = [
   },
 ];
 
-/**
- * 검사 이력(사용자 지시 2026-10-30) — 이 의뢰의 회차를 위에서부터 최신 순으로 읽는다. 줄을 누르면 그 회차의 측정값 ·
- * 판정 항목 · 불량 유형을 펼친다. 읽기 전용이다 — 확정한 회차는 고치지 않는다(재검사는 새 회차).
- */
 export const InspectionHistory = ({ inspectionRequestId, specs, defectCodes }: HistoryProps) => {
   const history = useRoundHistory(inspectionRequestId);
   const [openId, setOpenId] = useState<number | null>(null);
@@ -115,13 +106,11 @@ export const InspectionHistory = ({ inspectionRequestId, specs, defectCodes }: H
     fitContent: true,
   });
   const fit = useFitColumns(resizable.columns, { scrollX: true });
-  /* 건수 · 쪽 표시는 목록 표 아래 줄과 같은 부품(「총 N건」 · 쪽 크기 · 쪽 넘김 · 사용자 지시 2026-11-04). */
   const paging = useClientPage(history.data ?? []);
 
   if (history.isPending) return <p className="field-note">{t.history.loading}</p>;
   if (history.isError) return <p className="field-note">{t.history.failed}</p>;
   if (history.data.length === 0)
-    /* 첨부 파일 탭의 빈 화면과 같은 모양 — 아이콘 · 제목 · 안내(#247 · 사용자 지시 2026-11-10). */
     return (
       <EmptyState
         size="sm"
@@ -206,7 +195,6 @@ const valueTextOf = (m: Measurement): string => {
   return '-';
 };
 
-/** 항목 판정 — 회차 중 불합격이 있으면 불합격, 모두 합격이면 합격. 판정이 없으면 `''`. */
 const itemJudgmentOf = (samples: readonly Measurement[]): string => {
   if (samples.some((m) => m.judgmentCode === 'REJECTED')) return 'REJECTED';
   return samples.length > 0 && samples.every((m) => m.judgmentCode === 'ACCEPTED')
@@ -214,7 +202,6 @@ const itemJudgmentOf = (samples: readonly Measurement[]): string => {
     : '';
 };
 
-/** 규격 — 입력표와 같은 두 줄. 단위는 윗줄 끝에 붙인다. */
 const HistorySpec = ({
   spec,
   unitOf,
@@ -252,7 +239,6 @@ const RoundDetail = ({
   if (measurements.isPending) return <p className="field-note">{t.history.loading}</p>;
   if (measurements.isError) return <p className="field-note">{t.history.failed}</p>;
 
-  /* 기준 차례로 — 기준에 없는 측정(기준이 바뀐 뒤의 옛 회차)은 뒤에 번호로 둔다. */
   const order = new Map(specs.map((spec, index) => [spec.inspectionItemSpecId, index]));
   const byItem = new Map<number, typeof measurements.data>();
   for (const m of measurements.data) {

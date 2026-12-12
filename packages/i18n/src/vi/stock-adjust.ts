@@ -1,11 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-01-12 재고조정. 수량을 부르는 말은 **장부 · 실물 · 차이** 셋뿐이다 —
- * 결과 수량을 뜻하는 말을 쓰면 사용자가 덮어쓰기 화면으로 읽는다.
- * 승인·반려는 결재함이 소유하므로 이 묶음이 말하지 않는다.
- */
 export const stockAdjust: Translated<typeof ko.stockAdjust> = {
   title: 'Điều chỉnh tồn kho',
   breadcrumbRoot: 'Mua / vật tư',

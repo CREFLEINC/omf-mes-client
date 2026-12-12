@@ -13,14 +13,12 @@ type WorkOrder = components['schemas']['WorkOrder'] & {
   productionOrderId?: number;
 };
 
-/** ERP W/O 하나에 딸린 배포 전 W/O. 처리 화면의 4M 배정과 배포 확인 단계가 쓴다. */
 export interface OrderWorkOrder {
   workOrderId: number;
   workOrderNo: string;
   productionPlanId: number;
   productionLineId?: number | null;
   plannedEquipmentId?: number | null;
-  /** 계획 교대 — 배포 확인 목록의 교대 열(사용자 지시 2026-12-03). */
   plannedShiftId?: number | null;
   processId?: number;
   operationName: string;
@@ -32,7 +30,6 @@ export interface OrderWorkOrder {
   releasedAt?: string | null;
 }
 
-/** `work-orders` 접두를 써서 계획 확정, 4M 저장, 배포 뒤의 기존 무효화가 이 목록에도 닿는다. */
 export const orderWorkOrderKeys = {
   unreleased: (productionOrderId: number) =>
     ['work-orders', 'by-order', productionOrderId, 'unreleased'] as const,
@@ -86,18 +83,10 @@ export const useUnreleasedWorkOrders = (productionOrderId: number | null) =>
     released: false,
   });
 
-/**
- * 배포 전 W/O마다 배포 가능 여부. 상세(라인, 기본 위치 셋)와 점검 결과(차단 지적)로 판정한다. 배포 요청이 실제로 막는 조건과 같다.
- *
- * 목록 필터 `releasable`은 쓰지 않는다. 실측에서 라인과 위치를 모두 채운 W/O를 `releasable=false`로 돌려주면서
- * 배포 요청은 성공했다(omf-all-around#129). 대상 하나의 하위 W/O라 W/O 수만큼 부른다.
- */
 export interface WorkOrderReadiness {
   workOrderId: number;
   ready: boolean;
-  /** 비어 있는 첫 필수 칸. 칸이 다 찼는데 점검이 막으면 null. */
   missingField: (typeof REQUIRED_ASSIGNMENT_FIELDS)[number] | null;
-  /** 칸이 다 찼는데 점검이 막으면 그 첫 지적 */
   finding: string | null;
 }
 
@@ -140,7 +129,6 @@ export const useWorkOrderReadiness = (workOrders: readonly OrderWorkOrder[] | un
   return ids.map((workOrderId, index): WorkOrderReadiness => {
     const detail = details[index]?.data;
     const report = validations[index]?.data;
-    /* 못 받은 W/O는 배포 가능으로 보지 않는다. */
     const missingField =
       detail === undefined
         ? null

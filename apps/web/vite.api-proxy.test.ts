@@ -14,10 +14,6 @@ describe('apiProxy', () => {
     });
   });
 
-  /*
-   * 경로를 다시 쓰지 않는 것이 핵심이다 — 계약의 `servers` 가 `/api` 이므로
-   * 클라이언트가 보내는 `/api/...` 를 그대로 넘겨야 백엔드 경로와 맞는다.
-   */
   it('경로를 고쳐 쓰지 않는다', () => {
     const proxy = apiProxy('http://backend.test:3100');
     expect(proxy?.['/api']).not.toHaveProperty('rewrite');

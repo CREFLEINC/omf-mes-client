@@ -11,18 +11,14 @@ const t = messages.shipmentSchedule;
 
 export type PrintLang = 'ko' | 'vi';
 
-/** 출력 언어는 화면 언어와 따로 고른다 — 양식 글은 두 언어를 다 읽는다(검사표 인쇄 선례). */
 const LABELS = { ko: ko.shipmentSchedule.print, vi: vi.shipmentSchedule.print } as const;
-/** 피처 012 — 사업부 · 줄 출고 창고 칸의 이름(출력 언어로). */
 const BU_LABELS = { ko: ko.shipmentSchedule.bu012, vi: vi.shipmentSchedule.bu012 } as const;
 
 export interface PrintNames {
   customer: string;
   shipToPartner: string;
-  /** 피처 012 FR-007 — 「출하 담당 공장」 자리에 사업부. */
   businessUnit: string;
   item: (itemId: number) => string;
-  /** 인쇄한 사람 — 관리웹 세션 사용자 이름(시안 「관리웹 · 1공장 출하 관리자」). 모르면 빈 값. */
   printedBy: string;
 }
 
@@ -33,12 +29,6 @@ export interface ShipmentRequestSheetProps {
   printedAt: string;
 }
 
-/**
- * 출하 지시서 A4 세로 한 장(시안 Print-Preview).
- *
- * 큰 QR(`SHPREQ:{지시서 번호}` — POP P-04-07 이 읽는 값)과 사람이 읽는 번호, 머리 표, 품목 표,
- * 인쇄 시점의 피킹 LOT(교체 LOT 제외), 서명 칸 넷. ⛔ ERP 송신 표시는 없다(결정 2026-11-18).
- */
 export const ShipmentRequestSheet = ({
   detail,
   names,
@@ -200,14 +190,9 @@ export interface PrintPreviewDialogProps {
   detail: ShipmentRequestDetail;
   names: PrintNames;
   onClose: () => void;
-  /** 인쇄 시각 — 시험이 고정할 수 있게 밖에서 받는다. */
   now?: Date;
 }
 
-/**
- * 지시서 인쇄 미리 보기. [인쇄]는 브라우저 인쇄(`window.print`)를 부르고, 인쇄 때는 이 장만
- * 보인다(`body` 바로 아래 `.sheet-print-root` — 검사표 인쇄와 같은 자리 규칙, 세로 A4 는 이름 붙은 쪽).
- */
 export const PrintPreviewDialog = ({ detail, names, onClose, now }: PrintPreviewDialogProps) => {
   const [lang, setLang] = useState<PrintLang>('ko');
   const langLabelId = useId();

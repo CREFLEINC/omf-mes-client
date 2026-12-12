@@ -14,7 +14,6 @@ const sdr = messages.stockDirectRegistration;
 const stockWork = messages.stockStatus.actions.stockWork;
 const rejected = messages.stockStatus.rejected;
 
-/** 직접 등록 스텁이 모르는 현황 관리 요청(창고 · 잔액 등)은 빈 목록으로 답한다. */
 const fetchFor = (): StubFetch => {
   const direct = directRegistrationStub();
   return async (request) => {
@@ -69,7 +68,6 @@ describe('현황 관리 [재고 직접 등록] 창(omf-all-around#400)', () => {
         .getAllByRole('tab')
         .map((tab) => tab.textContent),
     ).toEqual([rejected.tabs.adjust]);
-    /* 재고 미반영 전표를 메뉴 범위로 읽고, 반려가 없으면 빈 안내. */
     expect(await within(dialog).findByText(rejected.adjust.empty)).toBeInTheDocument();
     const list = requestsSent().find(
       (request) => new URL(request.url).pathname === '/inventory/adjustments',

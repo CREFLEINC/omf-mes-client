@@ -18,10 +18,6 @@ import type {
 import { ProductionWarehouseReplenishmentScreen } from './screen';
 import { SessionProvider } from '../../patterns/session';
 
-/**
- * W-02-12 화면 시험 받침 — 공장 · 창고 · 품목 · 요청은 모두 합성 값이다(시험 전용, 화면이 쓰지 않는다).
- * 생산창고 A(7001) · B(7002), 자재창고 1(7101) · 2(7102), 불량창고(7199).
- */
 export const PLANT = {
   plantId: 8401,
   businessUnitId: 8301,
@@ -107,7 +103,6 @@ const item = (id: number, code: string, name: string, uomId: number) => ({
   isActive: true,
 });
 
-/** 품목 마스터 — 동선(관리 품목) · 라벨지(관리 품목, 기준 아래) · 테이프(관리 품목 아님). */
 export const ITEMS = [
   item(601, 'SYN-IT-1', '합성 동선', 1),
   item(602, 'SYN-IT-2', '합성 라벨지', 2),
@@ -159,7 +154,6 @@ export const MANAGED: ReplenishmentItem[] = [
   }),
 ];
 
-/** (창고, 품목) 가용 · 예정 · 남은 수량. 자재창고 2 의 테이프는 남은 수량 0. */
 export const PLANNED_STOCK = {
   items: [
     { sourceWarehouseId: 7001, itemId: 601, availableQty: 80, plannedQty: 40, freeQty: 40 },
@@ -176,7 +170,6 @@ export const PLANNED_STOCK = {
   })),
 };
 
-/** 잔량 마감 사유 공통코드 — 고객이 더한 사유 하나, 쓰지 않는 사유 하나를 섞는다. */
 export const CLOSE_REASONS = [
   {
     codeValueId: 1,
@@ -212,7 +205,6 @@ export const CLOSE_REASONS = [
   },
 ];
 
-/** 수령 차이 사유 공통코드(`VARIANCE_REASON`). */
 export const VARIANCE_REASONS = [
   {
     codeValueId: 11,
@@ -263,10 +255,8 @@ export const arrival = (
   ...overrides,
 });
 
-/** 도착 대기 — 91 한 줄 30 KG, 92 경과 4일, 93 두 품목. */
 export const ARRIVALS: ReplenishmentArrival[] = [
   arrival(91),
-  /* 같은 품목 LOT 두 줄 — 「품목, LOT 2개」, 수량은 합. */
   arrival(92, {
     elapsedDays: 4,
     issuedAt: '2026-11-01T09:30:00Z',
@@ -302,7 +292,6 @@ const runLine = (
   demandQty,
 });
 
-/** 실행 기록 — 창고 A: 11-05 실패, 11-04 완료(기준 아래 4), 창고 B: 11-05 완료(모두 기준 이상). */
 export const RUNS: ReplenishmentRun[] = [
   {
     replenishmentRunId: 3,
@@ -436,7 +425,6 @@ const line = (requestId: number, requested: number, picked: number, issued: numb
   issuedQty: issued,
 });
 
-/** 상세 — 1 진행 없음, 2 출고 100/160, 3 집고 출고 안 함 120(필요 250을 소포장 100에 맞춤), 4 마감(출고 100, 마감 60). */
 export const detailOf = (id: number): MaterialIssueRequestDetail => {
   const base = REQUESTS.find((row) => row.materialIssueRequestId === id) ?? request(id);
   const lines =
@@ -457,7 +445,6 @@ export const detailOf = (id: number): MaterialIssueRequestDetail => {
             received: true,
             shopfloorReceiptId: 81,
           },
-          /* 받지 않은 출고 — 도착 대기 91(한 줄 30 KG)과 같은 전표. */
           {
             goodsIssueId: 91,
             goodsIssueNo: 'SYN-GI-91',
@@ -474,7 +461,6 @@ export interface Recorded {
   method: string;
   url: URL;
   body: unknown;
-  /** 보낸 멱등 키 — 본문을 바꿔 다시 보낼 때 새 키인지 본다. */
   key: string | null;
 }
 
@@ -482,19 +468,12 @@ export interface SetupOptions {
   route?: string;
   settings?: ReplenishmentSettings;
   managed?: ReplenishmentItem[];
-  /** 쓰기 응답을 바꾼다 — 없으면 경로별 기본 응답. */
   respondWrite?: (method: string, path: string, body: unknown) => Response | undefined;
-  /** 이력에 넣을 사건. */
   history?: unknown[];
-  /** 창고 하나의 실행 · 설정 기록(기록 창 위 표). */
   warehouseHistory?: unknown[];
-  /** 실행 기록. 없으면 `RUNS`. */
   runs?: ReplenishmentRun[];
-  /** 도착 대기 출고. 없으면 `ARRIVALS`. */
   arrivals?: ReplenishmentArrival[];
-  /** 그릴 화면. 없으면 생산 창고 보충. */
   screen?: ReactElement;
-  /** 이동한 주소를 잴 때 — 돌려주는 `router` 로 읽는다. */
   dataRouter?: boolean;
 }
 
@@ -549,7 +528,6 @@ export const setupScreen = (options: SetupOptions = {}) => {
     },
     { match: (req) => isGet(req, '/mdm/items'), respond: () => jsonResponse(page(ITEMS)) },
     {
-      /* 창고별 조회(includeUnplanned) — 그 창고 행만 돌려준다. */
       match: (req) => isGet(req, '/logistics/material-issue-requests/planned-stock'),
       respond: (req) => {
         const warehouseId = new URL(req.url).searchParams.get('sourceWarehouseId');
@@ -572,7 +550,6 @@ export const setupScreen = (options: SetupOptions = {}) => {
         ),
     },
     {
-      /* 도착 위치 — 501 은 서버가 둔 적치 대기(SYS-STAGING), 502 는 사람이 만든 위치. */
       match: (req) => isGet(req, /^\/mdm\/locations\/\d+$/),
       respond: (req) => {
         const id = Number(pathOf(req).split('/').at(-1));
@@ -622,7 +599,6 @@ export const setupScreen = (options: SetupOptions = {}) => {
       match: (req) => isGet(req, '/logistics/material-issue-requests'),
       respond: (req) => {
         const query = new URL(req.url).searchParams;
-        /* 도착 대기만 — 받지 않은 출고가 있는 요청(2)만. */
         if (query.get('hasUnreceivedIssue') === 'true') {
           return jsonResponse(page(REQUESTS.filter((row) => row.materialIssueRequestId === 2)));
         }

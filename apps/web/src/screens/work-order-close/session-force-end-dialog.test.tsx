@@ -59,11 +59,9 @@ describe('SessionForceEndDialog', () => {
 
     const confirm = within(dialog).getByRole('button', { name: t.confirm });
     expect(confirm).toBeDisabled();
-    /* 빈 사유는 단추만 잠그고 같은 안내를 되풀이하지 않는다(#360). */
     expect(within(dialog).queryByText(t.reasonRequired)).not.toBeInTheDocument();
     await user.type(within(dialog).getByLabelText(t.reason), '   ');
     expect(confirm).toBeDisabled();
-    /* 공백만 친 사유도 빈 칸 — 단추가 잠긴 동안 칸도 빨간 바탕 표시를 유지한다(#360 점검). */
     expect(dialog.querySelector('.session-force-end-reason-empty')).not.toBeNull();
     await user.type(within(dialog).getByLabelText(t.reason), '단말 고장으로 종료 불가 ');
     await user.click(confirm);
@@ -73,7 +71,6 @@ describe('SessionForceEndDialog', () => {
       {
         body: { reason: '단말 고장으로 종료 불가' },
         key: expect.stringMatching(/.+/),
-        /* 서버가 세션을 잠그고 상태로 판정한다 — 잠금 값을 싣지 않는다. */
         ifMatch: null,
       },
     ]);

@@ -31,13 +31,6 @@ const TIME_CELLS: readonly PuDigitCell<CellKey>[] = [
 
 const CELLS = [...DATE_CELLS, ...TIME_CELLS];
 
-/**
- * 날짜 · 시각을 숫자 판으로 넣는 창(사용자 결정 2026-12-09) — 지난 시각을 맞추는 보정 경로다. 평소에는 [지금]이다.
- *
- * 날짜가 비어 있으면 오늘(공장 날짜)을 채워 두고 연다 — 지난 시각은 대개 오늘이라 시 · 분 네 자리만 누르면 된다.
- * 날짜만 또는 시각만 넣고 [확인]할 수 있다. 그때 「마저 입력해 주세요」는 종전처럼 화면이 말한다.
- * 없는 날(2월 31일) · 없는 시각(24시 · 60분)이면 [확인]이 꺼진다.
- */
 export const TimePadDialog = ({
   title,
   initial,
@@ -47,7 +40,6 @@ export const TimePadDialog = ({
 }: {
   title: string;
   initial: TimeFieldDraft;
-  /** 처음 숫자가 들어갈 칸 — 날짜 칸을 눌러 열었으면 일, 시각 칸이면 시. */
   first: 'day' | 'hour';
   onCancel: () => void;
   onConfirm: (next: TimeFieldDraft) => void;
@@ -72,7 +64,6 @@ export const TimePadDialog = ({
   const time = timeOfDigits(hour, minute);
   const isDateEmpty = year === '' && month === '' && day === '';
   const isTimeEmpty = hour === '' && minute === '';
-  /* 다 채웠는데 읽히지 않으면 없는 날 · 없는 시각이다. 덜 채운 것은 말하지 않고 [확인]만 끈다. */
   const isDateInvalid = year.length === 4 && month !== '' && day !== '' && date === '';
   const isTimeInvalid = hour !== '' && minute !== '' && time === '';
   const canConfirm = (isDateEmpty || date !== '') && (isTimeEmpty || time !== '');

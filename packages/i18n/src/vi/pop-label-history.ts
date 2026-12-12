@@ -1,4 +1,3 @@
-/** P-06-04 Lịch sử phát hành nhãn — bản tiếng Việt của `ko/pop-label-history`. */
 export const popLabelHistory = {
   title: 'Lịch sử phát hành nhãn',
 

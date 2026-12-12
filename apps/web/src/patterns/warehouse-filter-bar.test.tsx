@@ -10,7 +10,6 @@ import {
   warehouseListQuery,
 } from './warehouse-filter-bar';
 
-/* 조건 상자의 선택지 — 화면 픽스처에 기대지 않는다(패턴은 화면을 모른다). */
 const lookupFixtures = {
   plants: [
     { value: '11', label: '1공장' },
@@ -40,7 +39,6 @@ const renderPane = (overrides: Partial<Parameters<typeof WarehouseFilterBar>[0]>
 };
 
 describe('WarehouseFilterBar', () => {
-  /* 안 A(사용자 결정 2026-11-24) — 한 줄, [조회] · [창고 추가] 없음. */
   it('검색 · 공장 · 유형 · 미사용 포함이 한 줄에 있고 조회 · 창고 추가 단추가 없다', () => {
     renderPane();
 

@@ -14,7 +14,6 @@ import {
 
 const TODAY = new Date(2026, 7, 12);
 const KST = 540;
-/** ⚠ 지어낸 자리표시다 — 심각도·상태의 실제 값 목록은 아직 확정되지 않았다. */
 const SEVERITY_CODES = ['CODE-B'];
 const STATUS_CODES = ['CODE-C'];
 
@@ -91,18 +90,12 @@ describe('readPendingFilters', () => {
     expect(readPendingFilters(params('sev=CODE-B'), TODAY).severityCode).toBe('');
   });
 
-  /* 공통코드 조회가 끝나기 전(null)에 주소의 코드를 버리면 새로고침마다 필터가 풀린다. */
   it('목록이 아직 서기 전(null)에는 코드 꼴이면 그대로 읽고, 꼴이 아니면 버린다', () => {
     expect(readPendingFilters(params('sev=CODE-B'), TODAY, null).severityCode).toBe('CODE-B');
     expect(readPendingFilters(params('sev=CODE B'), TODAY, null).severityCode).toBe('');
     expect(readPendingFilters(params('st=CODE-C'), TODAY, [], null).statusCode).toBe('CODE-C');
   });
 
-  /*
-   * ⭐ 원천은 **값 목록을 주입받지 않는데도** 읽혀야 한다 — 계약이 두 값을 열거한 축이라
-   * 공통코드 확정을 기다리지 않는다. 심각도·상태와 같은 자리에 두면 값 목록이 비었다고
-   * 판단해 조용히 버리게 되므로, 주입 없이 부르는 갈래를 따로 물어 둔다.
-   */
   it('⭐ 원천은 값 목록을 주입하지 않아도 읽는다 — 계약이 열거한 축이다', () => {
     expect(readPendingFilters(params('src=RETURN'), TODAY).sourceCode).toBe('RETURN');
     expect(readPendingFilters(params('src=PRODUCT'), TODAY).sourceCode).toBe('PRODUCT');
@@ -167,7 +160,6 @@ describe('toAppliedSearchParams', () => {
     expect(next.get('src')).toBeNull();
   });
 
-  /* 주소에 실려야 새로고침·뒤로가기·주소 공유가 같은 목록을 낸다. */
   it('원천을 주소에 싣고, 그 주소를 다시 읽으면 같은 값이 나온다', () => {
     const next = toAppliedSearchParams(params(''), filters({ sourceCode: 'RETURN' }), 1);
 

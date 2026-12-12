@@ -16,10 +16,6 @@ export type WorkOrderCloseResultState =
   | { kind: 'UNAVAILABLE'; onRetry: () => void }
   | { kind: 'RESOLVED'; detail: WorkOrderCloseDetailFact; reasonLabel: (code: string) => string };
 
-/**
- * 마감자 · 사번 · 마감 경로를 한 칸에 하나씩. POP 작업자 → 관리웹 계정 순서이고, 둘 다 없으면
- * (이 기능 전 마감) 지어내지 않는다.
- */
 const closerFields = (detail: WorkOrderCloseDetailFact): [string, string][] => {
   if (detail.closedWorkerName !== null) {
     return [
@@ -79,7 +75,6 @@ export const WorkOrderCloseResultPane = ({
   }
 
   const { detail } = state;
-  /* 마감 시점 판정 — 지금 판정은 마감 뒤 지연 실적으로 바뀔 수 있다. */
   const judgment = detail.closeJudgmentCode;
   const fields: [label: string, value: string][] = [
     [t.fields.closedAt, formatPlantDateTime(detail.closedAt) ?? t.values.unknown],
@@ -108,7 +103,6 @@ export const WorkOrderCloseResultPane = ({
   return (
     <section aria-label={t.pane} className="pane work-order-close-summary-pane">
       <h2 className="pane-title">{t.pane}</h2>
-      {/* 이름표 | 값 격자 표 — 마감 전 상세 머리 표 · 입고 관리 상세와 같은 생김새(사용자 지시 2026-12-10). */}
       <DetailHead
         label={t.pane}
         className="work-order-close-head"

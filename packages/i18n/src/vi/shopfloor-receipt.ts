@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** M-01-09 생산창고 입고. 한 출고 전표를 두 번 받지 않게 그 사실을 먼저 말한다. */
 export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
   title: 'Nhập kho sản xuất',
   itemLabel: 'Mặt hàng',

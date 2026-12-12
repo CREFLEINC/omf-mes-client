@@ -93,7 +93,6 @@ export const SuspiciousMaterialHoldExecution = ({
       setConfirmation(null);
       setApplied(true);
       onConfirmationChange(false);
-      /* 오른쪽 아래 알림은 짧게 「등록되었습니다.」(사용자 2026-11-02) — 다음 할 일은 아래 띠가 알린다. */
       toast.show({ variant: 'success', description: messages.suspiciousMaterialHold.registered });
       onApplied();
     },
@@ -117,7 +116,6 @@ export const SuspiciousMaterialHoldExecution = ({
         ? t.completeInput
         : t.ready(selected.length);
 
-  /* 「의심자재 보류 등록」 카드 안 [보류 등록] 한 줄 — 제목 · 안내 문구 없이 단추만(사용자 시안 2026-11-02). */
   return (
     <div className="suspicious-material-hold-action" role="group" aria-label={t.pane}>
       <div className="suspicious-material-hold-action-row">

@@ -8,7 +8,6 @@ import { PopCrash, PopScreenError } from './pop-screen-error';
 
 const t = messages.popChrome.screenError;
 
-/** 처음 그릴 때만 멈추는 화면 — [다시 시도]로 다시 들어오면 그려진다. */
 let shouldFail = true;
 const Flaky = () => {
   if (shouldFail) throw new Error('그리다 멈춤');

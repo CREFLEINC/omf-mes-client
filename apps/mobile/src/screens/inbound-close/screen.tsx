@@ -50,10 +50,6 @@ import './screen.css';
 
 const t = messages.inboundClose;
 
-/**
- * 마감 취소 · 막힘 창의 이름표 칸 — 무엇을 취소하는지 이름표를 붙여 적는다(사용자 지시 2026-11-23 「명시적으로 항목
- * 타이틀」, 가운데 점으로 잇지 않는다). 품목 시트와 같은 모양이다.
- */
 const LotFacts = ({ lot }: { lot: InboundLot }) => (
   <dl className="sheet-facts">
     <dt>{t.sheet.fields.itemCode}</dt>
@@ -71,14 +67,11 @@ const LotFacts = ({ lot }: { lot: InboundLot }) => (
   </dl>
 );
 
-/** 자재 관리 LOT 수의 합 — [전체 마감]의 이름 · 확인 창. */
 const lotsOf = (lots: readonly InboundLot[]): number =>
   lots.reduce((sum, lot) => sum + lot.lotCount, 0);
 
-/** 목록 위에 「입하 품목」 시트를 띄웠나. 마감 결과 화면은 없앴다 — 알림 한 줄과 표의 초록 줄로 대신한다(사용자 결정 2026-11-20). */
 type View = { kind: 'list' } | { kind: 'detail'; inboundLotId: number };
 
-/** 마감 결과 한 줄 — 「입하 완료 — IQC 요청이 생겼습니다(…)」. */
 const closedHeadline = (closed: InboundLotClosed): string =>
   !closed.inspectionRequired
     ? t.result.noInspection
@@ -94,23 +87,6 @@ type Dialog =
   | { kind: 'blocked'; target: InboundLot; codes: string[]; openLot: OpenBlocker | null }
   | null;
 
-/**
- * `M-01-03` 입하 마감(PDA · 005 · omf-all-around#254 · screens/M-01-03.md).
- *
- * ```
- * ←  입하 마감
- * [ 입하 중 | 입하 완료 ]                 ← 탭
- * 입하 중:                    [전체 마감]   ← closable=true — No · 스캔 시각 · 품목 · LOT 수 · 수량, 줄을 누르면 상세
- * 입하 완료:                                ← reopenable=true — No · 마감 시각 · 품목 · 개수 · 수량 · [취소]
- * ```
- *
- * ⭐ 입하 중 · 입하 완료는 탭으로 가른다 — 한 화면에 이으면 입하 중이 많을 때 입하 완료가 밑에 깔린다(사용자 지시
- *    2026-11-23). 건수 · 「마감 대상」 · 「마감 취소 가능」은 적지 않는다.
- *
- * ⭐ 온라인에서만 쓴다 — 마감 · 해제 · 마감 취소 모두 바로 부르는 API 다(아웃박스에 담지 않는다).
- * ⭐ 부분 입하 사유는 묻지 않는다. P/O 매칭 결과는 작업자에게 보이지 않는다(설계 변경 1 · 3).
- * ⭐ 경과일 강조는 없다 — 공장 날짜가 바뀌면 시스템이 자동 마감한다(「자동 마감」 칩).
- */
 export const InboundCloseScreen = () => {
   useScreenTitle(t.title);
   const failureText = useLoadFailure();
@@ -124,7 +100,6 @@ export const InboundCloseScreen = () => {
   const [view, setView] = useState<View>({ kind: 'list' });
   const [tab, setTab] = useState<'open' | 'done'>('open');
   const [dialog, setDialog] = useState<Dialog>(null);
-  /* 이 기기에서 스캔한 입하 LOT 번호. 읽기 전에는 null. */
   const [scannedIds, setScannedIds] = useState<Set<number> | null>(null);
 
   useEffect(() => {
@@ -139,10 +114,8 @@ export const InboundCloseScreen = () => {
     };
   }, []);
   const [actionError, setActionError] = useState<string | null>(null);
-  /* 같은 틱에 두 번 누른 것을 막는다 — 상태는 다음 그리기에서야 바뀐다. */
   const busy = useRef(false);
   const [saving, setSaving] = useState(false);
-  /** 방금 마감한 입하 LOT — 「마감 취소 가능」 표의 그 줄을 초록으로. */
   const [justClosedId, setJustClosedId] = useState<number | null>(null);
 
   const closable = useClosableLots(plantId);
@@ -161,7 +134,6 @@ export const InboundCloseScreen = () => {
     await queryClient.invalidateQueries({ queryKey: inboundCloseKeys.all });
   };
 
-  /** 쓰기 하나를 돌린다 — 실패는 그 자리에서 말하고 목록을 다시 받는다. */
   const run = async (
     task: (workerNo: string) => Promise<void>,
     onError?: (error: ReturnType<typeof toApiError>) => boolean,
@@ -233,10 +205,6 @@ export const InboundCloseScreen = () => {
     });
   };
 
-  /**
-   * [전체 마감] — 이 기기에서 스캔한 입하 중 품목을 차례로. 하나라도 막히면 거기서 멈추고 까닭을 보인다(마감된 것은
-   * 목록이 보인다).
-   */
   const confirmCloseAll = (targets: readonly InboundLot[]): void => {
     void run(async (workerNo) => {
       for (const lot of targets) {
@@ -278,7 +246,6 @@ export const InboundCloseScreen = () => {
     );
   };
 
-  /** [마감 취소] — 같은 공급사·품목이 입하 중이면 묻지 않고 막힘 창을 연다(목록에서 이미 안다). */
   const askReopen = (target: InboundLot): void => {
     const blocker = openBlockerOf(target, receiving);
 
@@ -372,7 +339,6 @@ export const InboundCloseScreen = () => {
             >
               <p className="inbound-close__text">
                 {`${t.closeDialog.total(target.lots.length, formatQty(target.receivedQty, target.uomCode))} ${
-                  /* 「검사 생략」으로 남는 것은 기본 생략 기준이 걸릴 때만(G2 L15 · US2-7). */
                   target.inspectionRequired
                     ? t.closeDialog.withIqc
                     : target.iqcDefaultSkipApplies === true
@@ -410,10 +376,6 @@ export const InboundCloseScreen = () => {
 
   const done = reopenable.data ?? [];
   const loadError = closable.error ?? reopenable.error;
-  /*
-   * [전체 마감]이 닫는 것 - 입하 중인 품목 가운데 이 기기에서 스캔한 것만(PDA 사용성 점검 2-2). 목록은 공장 전체라
-   * 전에는 다른 작업자가 받고 있던 입하까지 함께 닫혔다.
-   */
   const mine = receiving.filter((lot) => scannedIds?.has(lot.inboundLotId) === true);
 
   const openPanel = (
@@ -425,12 +387,10 @@ export const InboundCloseScreen = () => {
             size="sm"
             className="inbound-close__close-all"
             aria-label={t.open.closeAllLabel(mine.length, lotsOf(mine))}
-            /* 이 기기의 스캔 기록을 읽기 전에는 무엇을 닫을지 모른다. */
             disabled={lockReason !== null || saving || scannedIds === null}
             onClick={() => {
               setActionError(null);
 
-              /* 닫을 것이 없으면 창을 띄우지 않고 까닭만 알린다 - 다른 기기에서 받은 것은 줄을 눌러 마감한다. */
               if (mine.length === 0) {
                 toast.show({ variant: 'warning', description: t.open.closeAllNone });
                 return;
@@ -504,10 +464,6 @@ export const InboundCloseScreen = () => {
             confirmCloseAll(mine);
           }}
         >
-          {/*
-            문장마다 줄을 가른다 - 이어 붙이면 좁은 창에서 무엇을 닫고 무엇이 남는지가 한 덩어리로 읽힌다. 낱말
-            사이에서만 꺾는다(「마감합니 / 다.」가 되지 않게).
-          */}
           <div className="inbound-close__lines">
             <p className="inbound-close__text">
               <Words text={t.closeAllDialog.summary(mine.length, lotsOf(mine))} />
@@ -551,7 +507,6 @@ export const InboundCloseScreen = () => {
   );
 };
 
-/** 마감 취소 막힘 창 — 무엇이 막혔는지 이름표 칸과 까닭. 같은 공급사·품목 입하 중이면 그것을 열 단추를 둔다. */
 const BlockedDialog = ({
   dialog,
   onClose,

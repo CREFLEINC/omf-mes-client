@@ -84,7 +84,6 @@ describe('부품 IQC 판정 (omf-all-around#211)', () => {
     expect(suggestedJudgmentOf(base)).toBe('ACCEPTED');
     expect(suggestedJudgmentOf({ ...base, checks: ['REJECTED'] })).toBe('REJECTED');
     expect(suggestedJudgmentOf({ ...base, checks: [null] })).toBeNull();
-    /* 필수 항목만 다 적으면 판정한다 — 선택 항목은 비어 있어도 된다(#247). */
     expect(
       suggestedJudgmentOf({
         ...base,
@@ -126,15 +125,10 @@ describe('부품 IQC 판정 (omf-all-around#211)', () => {
     expect(serverExpectedOf(1, 0)).toBe('REJECTED');
     expect(serverExpectedOf(0, 0)).toBe('ACCEPTED');
     expect(serverExpectedOf(3, null)).toBeNull();
-    /* 보류로 확정하면 보류 수량이 나가 서버도 보류를 기대한다 — 사유를 받지 않는다(#247). */
     expect(serverExpectedOf(0, 0, 10)).toBe('HELD');
     expect(serverExpectedOf(1, 0, 9)).toBe('REJECTED');
   });
 
-  /*
-   * omf-all-around#264 — AQL 샘플링은 기타 항목(외관 등)에서 찾은 불량 수 합이 Ac 이하면 합격, 넘으면 불합격.
-   * 치수 항목은 AQL 과 상관없이 하나라도 불합격이면 불합격이다(사용자 결정 2026-11-12) — 서버 자동 판정과 같다.
-   */
   it('AQL 은 NG 항목의 불량 수 합을 Ac 와 견준다', () => {
     const input: JudgmentInput = {
       ...base,
@@ -142,7 +136,6 @@ describe('부품 IQC 판정 (omf-all-around#211)', () => {
       checks: ['REJECTED', 'ACCEPTED'],
     };
     expect(suggestedJudgmentOf(input)).toBe('REJECTED');
-    /* 불량 수를 아직 적지 않았으면 판정을 내지 않는다. */
     expect(suggestedJudgmentOf({ ...input, aqlAcceptance: 1 })).toBeNull();
     expect(suggestedJudgmentOf({ ...input, aqlAcceptance: 1, checkDefects: [1, null] })).toBe(
       'ACCEPTED',
@@ -197,7 +190,6 @@ describe('입력 되돌리기·다시 실행', () => {
     expect(numberOf('')).toBeNull();
   });
 
-  /* 앞자리 0 을 빼고 치는 현장 습관(omf-all-around#476). */
   it('「.66」은 0.66 이다 — 그 밖의 덜 친 값은 아직 값이 아니다', () => {
     expect(numberOf('.66')).toBe(0.66);
     expect(numberOf('-.05')).toBe(-0.05);
@@ -212,10 +204,6 @@ describe('입력 되돌리기·다시 실행', () => {
     expect(withValue(form, 1, 0, '0.6').values[1]?.[0]).toBe('0.6');
   });
 
-  /*
-   * 현장 오류(2026-12-11 · mes.crefle.ai 「Cannot read properties of undefined (reading 'trim')」) — 앞 칸을 비운 채 뒤 시료부터
-   * 적으면 줄에 빈자리가 생기고, 다음 글자에서 그 빈자리가 `undefined` 로 바뀌어 「고친 것」 비교가 터지며 화면째 날아갔다.
-   */
   it('⭐ 앞 시료를 비운 채 뒤 시료부터 적어도 줄에 빈자리 · undefined 가 없고 「고친 것」 비교가 터지지 않는다', () => {
     const start = emptyForm('2026-12-11T00:00:00.000Z');
     const first = withValue(start, 1, 2, '6');
@@ -246,7 +234,6 @@ describe('치수 줄의 형편 (참고: omf-dx-vina 수입검사)', () => {
   });
 });
 
-/* omf-all-around#264 — AQL 의 NG 항목은 찾은 불량 수만큼 불량 시료 줄로 저장하고, 다시 열 때 줄 수로 되살린다. */
 describe('AQL 불량 수 ↔ 측정 줄', () => {
   it('AQL 에서 NG 면 불량 수만큼 줄을 싣고, 아니면 한 줄이다', () => {
     expect(checkRowCount('REJECTED', 3, true)).toBe(3);

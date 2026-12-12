@@ -20,10 +20,6 @@ const issue = (goodsIssueId: number, decisionId: number, approvalRequestId: numb
   approvalRequestId,
 });
 
-/**
- * 4: 반려 · 다시 요청 전 → 보인다 / 1: 같은 판정의 앞선 반려 → 마지막(4) 하나만 / 2: 반려 · 이미 다시 요청 → 빠진다 /
- * 3: 결재 중 → 빠진다.
- */
 const ISSUES = [issue(1, 101, 501), issue(2, 102, 502), issue(3, 103, 503), issue(4, 101, 504)];
 const APPROVAL: Record<string, string> = {
   '501': 'REJECTED',

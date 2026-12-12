@@ -9,11 +9,6 @@ import { QueueTable } from './queue-table';
 import type { ItemNameLookup, NameLookup } from './reference-lookup';
 import { toInspectionQueueRow } from './types';
 
-/**
- * W-01-01 대기열 — 새 흐름(대상 = 입하 LOT) 줄(005 · screens/W-01-01.md 「대기열 행 = 입하 LOT」).
- * ⛔ 전부 지어낸 값이다.
- */
-
 const t = messages.iqcInspection.queue;
 const ti = messages.iqcInboundLot.queue;
 
@@ -68,7 +63,6 @@ const renderRows = (items: InspectionRequestForward[]) =>
     { fetch: uomFetch },
   );
 
-/* 의뢰번호 칸은 없다(사용자 지시 2026-11-30) — 줄은 여는 단추의 접근 이름(의뢰번호를 담는다)으로 찾는다. */
 const rowOf = (requestNo: string): HTMLElement =>
   screen.getByRole('button', { name: new RegExp(requestNo) }).closest('tr') as HTMLElement;
 
@@ -80,19 +74,16 @@ describe('W-01-01 대기열 입하 LOT 행', () => {
     expect(within(table).getByText(ti.columns.lotCount)).toBeInTheDocument();
     expect(within(table).getByText(ti.columns.overallJudgment)).toBeInTheDocument();
 
-    /* 입하 LOT 번호 · 의뢰번호 칸은 뺐다(사용자 지시 2026-11-30) — 번호는 상세가 보인다. */
     expect(within(table).queryByText(/IL-20991231-0003/)).not.toBeInTheDocument();
     expect(within(table).queryByText(t.columns.lotId)).not.toBeInTheDocument();
     expect(within(table).queryByText(t.columns.inspectionRequestNo)).not.toBeInTheDocument();
 
-    /* 「3개 · 3,000 EA」 한 줄(omf-all-around#274). */
     const lotCountCell = table.querySelector('.iqc-inbound-queue-one');
     await waitFor(() => {
       expect(lotCountCell).toHaveTextContent(`${ti.lotCount(3)} · 3,000 EA`);
     });
 
     expect(within(table).getByText(ti.status.REQUESTED)).toBeInTheDocument();
-    /* 표 위 안내 · 표 아래 건수 줄은 없다(omf-all-around#274). */
     expect(document.querySelector('.iqc-inbound-queue-hint')).toBeNull();
     expect(document.querySelector('.iqc-inbound-queue-counts')).toBeNull();
   });
@@ -134,7 +125,6 @@ describe('W-01-01 대기열 입하 LOT 행', () => {
     expect(confirmed.getByText(ti.status.CONFIRMED)).toBeInTheDocument();
 
     const previewed = within(rowOf('IR-T-2'));
-    /* 확정 전 예상 판정은 보이지 않는다(사용자 지시 2026-11-16 · #274). */
     expect(previewed.getByText('—')).toBeInTheDocument();
     expect(previewed.queryByText(judgment.REJECTED ?? '')).toBeNull();
     expect(previewed.getByText(ti.status.IN_PROGRESS)).toBeInTheDocument();

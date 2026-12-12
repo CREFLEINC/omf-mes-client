@@ -33,13 +33,8 @@ export interface DraftErrors {
 export interface ValidationInput {
   draft: ReinstatementDraft;
   maxQty: number | null;
-  /**
-   * 고른 창고에서 재고를 둘 수 있는 위치 수(P-153). 아직 모르면 null.
-   * 둘 이상일 때만 위치를 고르게 하고, 하나면 서버가 그 위치로 넣는다. 0 이면 이 창고로는 못 넣는다.
-   */
   stockableLocationCount: number | null;
   releaseReasonsReady: boolean;
-  /** 처분이 특채면 보류·해제 사유를 묻지 않는다 — 특채 적용이 보류를 이미 닫았다(omf-all-around#207). */
   concession: boolean;
   text: {
     warehouseRequired: string;
@@ -83,7 +78,6 @@ export const validateDraft = (input: ValidationInput): DraftErrors => {
 export const hasErrors = (errors: DraftErrors): boolean => Object.keys(errors).length > 0;
 
 const pad = (value: number): string => String(value).padStart(2, '0');
-/** 영업일 — **공장 날짜**다(omf-all-around#364). 브라우저 날짜면 한국 PC 00:00~02:00 에 하루 앞선 날이 된다. */
 const toBusinessDate = (at: Date): string => plantToday(at);
 const toLocalDate = (at: Date): string =>
   `${String(at.getFullYear())}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;

@@ -1,11 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-CO-15 thiết lập ngày làm việc của nhà máy (003).
- *
- * ⚠ **화면 이름은 사이드바와 글자가 같아야 한다** — `apps/web/src/app/nav-tree.ts` 의 `labelVi`.
- */
 export const plantWorkingDays: Translated<typeof ko.plantWorkingDays> = {
   description:
     'Ngày xuất kho được xác định là ngày làm việc ngay trước ngày sản xuất, theo các ngày làm việc trong tuần của từng nhà máy.\nKhông loại trừ riêng ngày lễ.\nNhà máy chưa thiết lập áp dụng chuẩn làm việc 5 ngày/tuần.',

@@ -10,7 +10,6 @@ const cell = (key: string, size?: DetailHeadCell['size']): DetailHeadCell => ({
 });
 
 describe('headSpans — 머리 격자 표 칸 폭(빈칸 없이)', () => {
-  /* IQC 상세(사용자 지시 2026-12-06 「중요도 순」) — 품목코드 · 품목명 · 공급사 · 검사 수량 · 입하 LOT · 검사 기준. */
   const iqc = [
     cell('itemCode'),
     cell('itemName', 'wide'),

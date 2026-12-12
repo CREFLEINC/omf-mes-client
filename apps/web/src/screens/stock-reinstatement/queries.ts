@@ -88,17 +88,12 @@ export const useLotStatus = (
     }
     const data = await runRequest(() =>
       client.GET('/quality/lot-statuses', {
-        /*
-         * LOT 종류로 거르지 않는다 — 반품 제품도, 특채·처분 정상을 받은 자재도 이 화면에 온다(#207).
-         * 처분 유형으로 종류를 짐작하면 「제품 + 특채」·「자재 + 처분 정상」에서 LOT 을 못 찾는다. id 로 고른다.
-         */
         params: { query: { itemId, q: lotNo, size: 50 } },
       }),
     );
     return data.items.find((item) => item.lotId === lotId) ?? null;
   });
 
-/** 품목유형 — 대상 창고를 그 유형에 맞는 창고로 좁힌다(omf-all-around#375 · PDA 적치와 같은 규칙). */
 export const useItemType = (itemId: number | null): UseQueryResult<string> =>
   useSelectedQuery(reinstatementKeys.itemType(itemId), itemId !== null, async (client) => {
     if (itemId === null) throw new Error('품목을 알기 전에는 품목유형을 조회하지 않습니다.');
@@ -120,7 +115,6 @@ export const useOpenHolds = (lotId: number | null): UseQueryResult<LotHoldRespon
 export interface Lookups {
   warehouses: WarehouseResponse[];
   releaseReasons: SelectOption[];
-  /** 보류 사유 이름 — 「해제할 보류」 선택지에 코드 대신 이름을 쓴다. 끈 코드도 지난 보류에 남아 있어 모두 받는다. */
   holdReasons: SelectOption[];
   reinstatementReasons: SelectOption[];
   uoms: SelectOption[];
@@ -165,7 +159,6 @@ export const useLookups = (): UseQueryResult<Lookups> => {
           .filter((item) => item.isActive)
           .map((item) => ({
             value: item.code,
-            /* 표시명은 고른 언어의 다국어 컬럼이 먼저, 기본 이름이 fallback(G-33). */
             label: masterName(item, nameOf(item.codeName, item.code)),
           }));
       return {

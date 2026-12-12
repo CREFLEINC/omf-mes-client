@@ -14,7 +14,6 @@ import { useWorkerSession } from '../../patterns/worker-session';
 import { RecycleEntryScreen } from './screen';
 
 const store = vi.hoisted(() => new Map<string, string>());
-/** 단말 보관소가 거절하는 상황을 만든다. 담기지 못한 것을 화면이 말하는지 보기 위해서다. */
 const held = vi.hoisted(() => ({ failWrite: null as string | null }));
 
 vi.mock('../../patterns/local-store', () => ({
@@ -124,7 +123,6 @@ const entryRoute = (seen: Request[], lotNo = '0001234500000012002607310001230007
 });
 
 const findItem = async (user: ReturnType<typeof userEvent.setup>) => {
-  /* 칸은 하나다. 직접 입력을 누르면 그 스캔 칸이 손 입력으로 열린다. */
   await user.click(await screen.findByRole('button', { name: '직접 입력' }));
   await user.type(await screen.findByLabelText('품목코드'), CODE);
   await user.click(screen.getByRole('button', { name: '찾기' }));
@@ -154,7 +152,6 @@ const scan = (code: string) => {
   field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
 };
 
-/* 기본 스텁은 어떤 코드에도 같은 행을 준다. 대상이 바뀌었는지 재려면 코드를 갈라야 한다. */
 const byCode: StubRoute = {
   match: (req) => new URL(req.url).pathname === '/mdm/items',
   respond: (req) => {
@@ -171,7 +168,6 @@ const byCode: StubRoute = {
 };
 
 describe('재생재 등록 화면', () => {
-  /* 서버 찾기는 부분 일치다 — 비슷한 코드가 먼저 와도 코드가 같은 품목을 고른다(omf-all-around#376). */
   it('찾은 행 중 코드가 같은 품목을 고른다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -192,7 +188,6 @@ describe('재생재 등록 화면', () => {
     expect(body.itemId).toBe(31);
   });
 
-  /* 이 화면은 품목을 만들지 않는다. 없으면 어디서 만드는지 알린다. */
   it('코드가 같은 품목이 없으면 등록할 수 없다고 말한다', async () => {
     const user = userEvent.setup();
     mount([], { items: [itemRow({ itemId: 30, itemCode: 'ABC-1234' })] });
@@ -203,7 +198,6 @@ describe('재생재 등록 화면', () => {
     expect(screen.queryByRole('button', { name: '재생재 등록' })).toBeNull();
   });
 
-  /* 번호를 화면이 정하면 오프라인 두 단말이 같은 번호를 만든다. 저장 전에 그 사실을 말한다. */
   it('저장 전에는 번호가 아직 없다고 말한다', async () => {
     const user = userEvent.setup();
     mount();
@@ -213,7 +207,6 @@ describe('재생재 등록 화면', () => {
     expect(screen.getByText('자재 LOT 번호는 등록한 뒤에 정해집니다')).toBeTruthy();
   });
 
-  /* 단위는 품목의 기본 단위를 서버가 쓴다. 화면은 읽기만 하고 보내지 않는다. */
   it('품목의 기본 단위를 읽기 전용으로 보이고 싣지 않는다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -245,7 +238,6 @@ describe('재생재 등록 화면', () => {
     expect(screen.getByText('자재 LOT SYN-LOT-0001')).toBeTruthy();
   });
 
-  /* 버려지는 것이 아니라 미뤄지는 것임이 드러나야 한다. */
   it('오프라인이면 미뤄진다는 것과 번호가 나중에 정해진다는 것을 말한다', async () => {
     const user = userEvent.setup();
     mount([
@@ -279,7 +271,6 @@ describe('재생재 등록 화면', () => {
     expect(screen.getByRole('button', { name: '재생재 등록' })).toBeDisabled();
   });
 
-  /* 위치는 비울 수 없다. 서버도 400 으로 막지만 보내기 전에 알아야 한다. */
   it('위치를 고르지 않으면 등록을 막는다', async () => {
     const user = userEvent.setup();
     mount();
@@ -293,10 +284,6 @@ describe('재생재 등록 화면', () => {
     expect(screen.getByRole('button', { name: '재생재 등록' })).toBeDisabled();
   });
 
-  /*
-   * 장갑 낀 손은 한 번 더 누른다. 상태로 잠그면 다시 그리기 전의 연타를 놓쳐, 멱등키가 다른
-   * 두 건이 담기고 서버가 흡수하지 못해 재고가 두 번 는다.
-   */
   it('같은 틱에 등록을 세 번 눌러도 한 건만 나간다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -315,7 +302,6 @@ describe('재생재 등록 화면', () => {
     expect(seen).toHaveLength(1);
   });
 
-  /* 담기지 못하면 적은 것이 어디에도 없다. 말하지 않으면 사람은 등록된 줄 안다. */
   it('담아 두지 못하면 등록되지 않았다고 말한다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -332,7 +318,6 @@ describe('재생재 등록 화면', () => {
     expect(seen).toHaveLength(0);
   });
 
-  /* 사번은 인증이 아니라 귀속이다. 없으면 서버가 요청 자체를 받지 않는다. */
   it('등록은 사번과 멱등키를 실어 보낸다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -349,10 +334,6 @@ describe('재생재 등록 화면', () => {
     expect(seen[0]?.headers.get('X-Worker-No')).toBe('900028');
     expect(seen[0]?.headers.get('Idempotency-Key')).toBeTruthy();
   });
-  /*
-   * 스캔 하나가 이 화면의 대상을 정한다. 이미 읽은 뒤에 다른 라벨을 스치면 대상이 조용히
-   * 바뀌는데, 작업자는 앞엣것에 적는 줄 알고 다음 단계로 넘어간다.
-   */
   it('이미 읽은 뒤 다른 값을 읽으면 되묻는다', async () => {
     mount([byCode]);
     await screen.findByLabelText('품목코드');
@@ -361,7 +342,6 @@ describe('재생재 등록 화면', () => {
 
     scan(OTHER_CODE);
 
-    /* 제목은 창이 닫혀도 DOM 에 남는다. 닿을 수 있는 단추로 열렸는지를 잰다. */
     expect(await screen.findByRole('button', { name: '그대로 두기' })).toBeTruthy();
     expect(
       screen.queryByText(`등록되지 않은 품목입니다 — 읽은 값 ${OTHER_CODE}`),
@@ -383,13 +363,6 @@ describe('재생재 등록 화면', () => {
     ).toBeTruthy();
   });
 
-  /*
-   * 품목을 바꿨는데 앞 품목을 넣으려던 창고·위치·수량이 남으면, 재생재 재고가 엉뚱한 품목으로
-   * 는다. 되돌릴 자리가 없는 쓰기다.
-   *
-   * 못 찾는 코드로 재면 안 된다 - 수량 칸 자체가 안 그려져 값이 남았는지 가릴 수 없다. 찾아지는
-   * 코드로 바꿔 칸이 선 채로 잰다.
-   */
   it('새 품목을 받으면 적어 둔 것이 비워진다', async () => {
     const user = userEvent.setup();
     mount([byCode]);

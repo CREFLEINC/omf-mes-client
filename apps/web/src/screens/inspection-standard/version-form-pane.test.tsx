@@ -36,10 +36,6 @@ const renderPane = (overrides: Partial<Parameters<typeof VersionFormPane>[0]> = 
 };
 
 describe('VersionFormPane — 샘플 비율 표기', () => {
-  /**
-   * ⭐ **라벨의 뜻 자체를 잰다.** 구현과 같은 문면 상수만 질의하면 그 상수가 「샘플 수량」으로
-   * 돌아가도 시험이 함께 움직인다. 비율·백분율을 담고 수량을 배제하는 것이 이 칸의 잣대다.
-   */
   it('라벨이 비율과 백분율 단위를 담고 수량으로 읽히지 않는다', () => {
     renderPane();
 
@@ -52,14 +48,9 @@ describe('VersionFormPane — 샘플 비율 표기', () => {
     expect(screen.queryByLabelText(/샘플 수량/)).not.toBeInTheDocument();
   });
 
-  /*
-   * 「비율이 아니라 개수」를 밝히던 보조 안내를 정의째 없앴다 — 그 한 줄의 존재 이유가
-   * 「확정은 비율인데 받는 값은 수량」이라는 어긋남이었고 #201 이 그것을 해소했다.
-   */
   it('옛 보조 안내가 화면에 없다', () => {
     renderPane();
 
-    // 음성 단언은 짝 양성과 같은 시점에 잰다 — 칸이 실제로 그려졌음을 먼저 확인한다.
     expect(screen.getByLabelText('샘플 비율(%)')).toBeInTheDocument();
     expect(screen.queryByText(/비율\(%\)이 아니라/)).not.toBeInTheDocument();
     expect(screen.queryByText(/검사할 개수입니다/)).not.toBeInTheDocument();
@@ -75,13 +66,6 @@ describe('VersionFormPane — 샘플 비율 표기', () => {
     expect(input).not.toHaveValue(3000);
   });
 
-  /*
-   * `step` 기본값 1 은 소수를 브라우저 단에서 막는다 — 계약이 double 이다(#201 ③).
-   *
-   * **jsdom 은 step 제약을 실제로 강제하지 않는다**(실측 — `step` 을 지워도
-   * `validity.stepMismatch` 가 거짓이다). 그래서 여기서는 속성이 실제 잣대이고,
-   * 브라우저가 소수를 받는지는 사람 확인 몫이다. 대신 소수 값이 자릿수 그대로 그려지는지는 잰다.
-   */
   it('숫자 입력칸이 소수를 막지 않는다', () => {
     renderPane({ values: versionToFormValues(inspectionPlanVersionFixtures[1]!) });
 
@@ -92,7 +76,6 @@ describe('VersionFormPane — 샘플 비율 표기', () => {
     expect(input).toHaveAttribute('step', 'any');
   });
 
-  /* 0 은 이제 허용되지 않는 값이라 `min={0}`은 거짓 안내다. 상한만 브라우저에 알린다. */
   it('상한 100이 걸려 있고 하한 0은 걸려 있지 않다', () => {
     renderPane();
 
@@ -126,7 +109,6 @@ describe('VersionFormPane — 샘플링 방법 (omf-all-around#103)', () => {
     expect(screen.getByLabelText(/샘플 비율/)).toBeEnabled();
   });
 
-  /* omf-all-around#264 — AQL 샘플링은 판정 수를 표로 정한다. */
   it('AQL 샘플링으로 바꾸면 검사 수준을 G-II 로 채우고 비율 · 판정 수를 비운다', async () => {
     const { onChange, user } = renderPane();
 
@@ -156,12 +138,10 @@ describe('VersionFormPane — 샘플링 방법 (omf-all-around#103)', () => {
 
     expect(screen.getByRole('combobox', { name: /AQL 검사 수준/ })).toBeEnabled();
     expect(screen.getByLabelText('합격 허용 불량 수')).toBeDisabled();
-    // 불합격 판정 불량 수는 칸이 없다 — 합격 허용 불량 수 + 1 로 정해진다(사용자 지시 2026-11-30).
     expect(screen.queryByLabelText('불합격 판정 불량 수')).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/샘플 비율/)).not.toBeInTheDocument();
   });
 
-  /* AQL 은 IQC 기준에서만 쓴다(사용자 지시 · omf-all-around#264). */
   it('IQC 기준이 아니면 AQL 샘플링 선택지와 AQL 칸이 없다', async () => {
     const { user } = renderPane({ showAql: false });
 
@@ -194,7 +174,6 @@ describe('VersionFormPane — 상태 표기', () => {
     expect(screen.queryByText(/상태 표시는 임시입니다/)).not.toBeInTheDocument();
   });
 
-  /* 서버가 채우는 값을 미리 지어내 보이지 않는다. */
   it('등록 폼에서는 판 번호와 상태를 내지 않는다', () => {
     renderPane({
       mode: 'create',
@@ -214,7 +193,6 @@ describe('VersionFormPane — 상태 잠금', () => {
     renderPane({ status: resolveVersionStatus('CONFIRMED') });
 
     expect(screen.getByLabelText('샘플 비율(%)')).toBeDisabled();
-    // 적용 시작일 · 종료일은 칸이 없다(사용자 지시 2026-11-30).
     expect(screen.queryByLabelText('적용 시작일')).toBeNull();
     expect(screen.getByLabelText('AQL')).toBeDisabled();
     expect(
@@ -232,7 +210,6 @@ describe('VersionFormPane — 상태 잠금', () => {
     ).toBeInTheDocument();
   });
 
-  /* 잠금 직전에 고친 값이 남아 있을 수 있어 저장도 함께 막는다. */
   it('잠긴 버전에서는 고친 것이 있어도 저장이 막힌다', () => {
     renderPane({ status: resolveVersionStatus('CONFIRMED'), isDirty: true });
 
@@ -271,7 +248,6 @@ describe('VersionFormPane — 편집', () => {
     expect(screen.getByRole('button', { name: '취소' })).toBeDisabled();
   });
 
-  /* 검사 주기 · 주기 값 · 주기 단위는 기록용이라 입력을 걷었다(omf-all-around#263). */
   it('검사 주기 · 주기 값 · 주기 단위 칸이 없다', () => {
     renderPane();
 

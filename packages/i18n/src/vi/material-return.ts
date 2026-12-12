@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** P-01-03 · M-01-15 Nhập trả vật tư (POP · PDA · tính năng 019). Thuật ngữ theo GLOSSARY.md. */
 export const materialReturn: Translated<typeof ko.materialReturn> = {
   title: 'Nhập trả vật tư',
 

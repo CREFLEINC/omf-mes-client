@@ -45,10 +45,6 @@ interface Options {
 }
 
 const routes = (options: Options): StubRoute[] => [
-  /*
-   * ⭐ **상세 조회가 잠금 토큰을 준다** — 이 응답의 `ETag` 가 다음 쓰기의 `If-Match` 로 나간다.
-   * 단일 행 경로라 두 목록 조회와 갈라야 한다.
-   */
   {
     match: (request) => request.method === 'GET' && isPolicyDetailPath(request),
     respond: (request) =>
@@ -113,7 +109,6 @@ const renderScreen = (options: Options = {}) =>
     { session: null, fetch: createStubFetch(routes(options)) },
   );
 
-/* 「환산 사용」은 목록 제목 줄의 스위치 한 줄이다(2026-12-11 안 A) — 긴 안내는 옆 ⓘ 의 이름으로 읽힌다. */
 const pane = (): HTMLElement => screen.getByRole('region', { name: t.board.listLabel });
 const toggle = (): HTMLElement =>
   within(pane()).getByRole('switch', { name: t.board.enabledLabel });
@@ -144,7 +139,6 @@ describe('W-05-01 ④ — 상태가 셋이다', () => {
     expect(within(pane()).queryByText(t.board.enabledUnset)).not.toBeInTheDocument();
   });
 
-  /** ⛔ 아직 정하지 않은 것을 「끔」으로 그리지 않는다(G-9) — 스위치 옆에 「미정」, ⓘ 에 그 뜻. */
   it('정한 적이 없으면 그 사실을 밝힌다', async () => {
     renderScreen({ enabled: [] });
 
@@ -159,15 +153,6 @@ describe('W-05-01 ④ — 상태가 셋이다', () => {
   });
 });
 
-/**
- * ⛔ **켜도 손 입력이 사라지지 않는다**(스펙 §5-4 · QA #12). 손 입력이 기본 경로이고
- * 환산은 보조다 — 적지 않으면 **켜는 순간 손 입력이 막히는 줄 안다.**
- */
-/**
- * ⚠ **기준일을 비워 부른다** — 끝난 것까지 함께 받아야 「정한 적이 있는가」를 알 수 있다.
- * 좁혀 부르면 **끝난 정책과 정한 적 없는 것이 같아 보이고**, 화면은 아무도 정한 적 없다고
- * 말하게 된다(공유계약 G-9).
- */
 describe('W-05-01 ④ — 사용 여부 조회', () => {
   it('기준일을 싣지 않는다', async () => {
     const reads: Request[] = [];
@@ -216,12 +201,10 @@ describe('W-05-01 ④ — 손 입력은 그대로', () => {
 });
 
 describe('W-05-01 ④ — 켜 두었는데 비율이 없으면', () => {
-  /** ⚠ 막지 않고 알린다 — 정책은 나중에 더할 수 있다(G-12·G-15). */
   it('동작하지 않는다고 알리되 막지 않는다', async () => {
     renderScreen({ enabled: [makeEnabled(8001, true)], ratios: [] });
 
     expect(await within(pane()).findByText(t.board.enabledNoRatio)).toBeInTheDocument();
-    /* 잠금 토큰을 받고 나면 열린다 — 비율이 없다는 것이 막는 이유가 되지 않는다. */
     await waitFor(() => expect(toggle()).toBeEnabled());
   });
 
@@ -239,10 +222,6 @@ describe('W-05-01 ④ — 켜 두었는데 비율이 없으면', () => {
     expect(within(pane()).queryByText(t.board.enabledNoRatio)).not.toBeInTheDocument();
   });
 
-  /**
-   * ⛔ **셀 수 없을 때 「없다」고 단정하지 않는다.** 기준일로 좁힌 목록이 비었다고 정책이
-   * 없는 것은 아니다 — 단정하면 **있는 정책을 두고 없다고 말하게 된다**(G-9).
-   */
   it('기준일로 좁혀 목록이 비었을 때는 알리지 않는다', async () => {
     const user = userEvent.setup();
 
@@ -259,7 +238,6 @@ describe('W-05-01 ④ — 켜 두었는데 비율이 없으면', () => {
 });
 
 describe('W-05-01 ④ — 켜고 끈다', () => {
-  /** ⭐ 정한 적이 없으면 만든다 — 계약에 켜고 끄는 전용 경로가 없다. */
   it('정한 적이 없으면 전체 범위 정책을 새로 만든다', async () => {
     const user = userEvent.setup();
     const writes: Request[] = [];
@@ -277,14 +255,12 @@ describe('W-05-01 ④ — 켜고 끈다', () => {
     expect(request.method).toBe('POST');
     expect(body.policyCode).toBe('SHOT_CONVERSION_ENABLED');
     expect(body.valueBoolean).toBe(true);
-    /* 전체 범위다 — 네 축을 다 비운다. */
     expect(body.itemId).toBeNull();
     expect(body.processId).toBeNull();
     expect(body.plantId).toBeNull();
     expect(body.businessUnitId).toBeNull();
   });
 
-  /** ⭐ 정한 적이 있으면 고친다 — 같은 코드로 두 건을 만들면 어느 것이 이기는지 흐려진다. */
   it('정한 적이 있으면 그 정책을 고친다', async () => {
     const user = userEvent.setup();
     const writes: Request[] = [];
@@ -309,7 +285,6 @@ describe('W-05-01 ④ — 켜고 끈다', () => {
     });
   });
 
-  /** ⛔ 값 칸 셋 중 하나만 쓴다 — 수정은 이미 있는 행을 덮으므로 나머지를 못박는다. */
   it('쓰지 않는 값 칸을 비우도록 실어 보낸다', async () => {
     const user = userEvent.setup();
     const writes: Request[] = [];
@@ -341,7 +316,6 @@ describe('W-05-01 ④ — 켜고 끈다', () => {
     expect(onlyWrite(writes).headers.get('If-Match')).toBeNull();
   });
 
-  /* 스위치가 한 줄이라 저장 실패 배너는 화면 위에 선다. */
   it('저장이 실패하면 그 사실을 화면 위에 세운다', async () => {
     const user = userEvent.setup();
 
@@ -362,7 +336,6 @@ describe('W-05-01 ④ — 조회가 실패하면', () => {
     expect(within(pane()).getByRole('button', { name: messages.common.retry })).toBeInTheDocument();
   });
 
-  /** 스위치를 그리지 않는다 — 지금 상태를 모르는 채로 켜면 남의 값을 덮는다. */
   it('스위치를 그리지 않는다', async () => {
     renderScreen({ enabledStatus: 500 });
 
@@ -372,12 +345,6 @@ describe('W-05-01 ④ — 조회가 실패하면', () => {
   });
 });
 
-/**
- * ⭐ **스위치도 잠금 토큰을 싣는다** — 단, 새로 만드는 길에는 잠글 것이 없다.
- *
- * ⛔ **창이 없는 조작이라 토큰을 «미리» 받아 둔다.** 누른 뒤에 받을 틈이 없고, 못 받은 채
- * 누르면 「잠시 뒤 다시 저장하세요」로 되돌아와 사용자가 무엇을 기다리는지 알 수 없다.
- */
 describe('W-05-01 ④ — 낙관적 잠금', () => {
   it('정한 적이 있으면 잠금 토큰을 싣는다', async () => {
     const user = userEvent.setup();
@@ -392,7 +359,6 @@ describe('W-05-01 ④ — 낙관적 잠금', () => {
     expect(onlyWrite(writes).headers.get('If-Match')).toBe(POLICY_ETAG);
   });
 
-  /** 새로 만드는 길에는 잠글 것이 없다 — 없는 헤더를 지어내 보내지 않는다. */
   it('정한 적이 없으면 잠금 토큰을 싣지 않는다', async () => {
     const user = userEvent.setup();
     const writes: Request[] = [];
@@ -406,7 +372,6 @@ describe('W-05-01 ④ — 낙관적 잠금', () => {
     expect(onlyWrite(writes).headers.get('If-Match')).toBeNull();
   });
 
-  /** ⭐ 충돌은 다시 불러와야 풀린다 — 스위치도 그 자리를 갖는다. */
   it('충돌하면 다시 불러올 자리를 준다', async () => {
     const user = userEvent.setup();
     const custom: StubRoute[] = [
@@ -438,7 +403,6 @@ describe('W-05-01 ④ — 낙관적 잠금', () => {
     ).toBeInTheDocument();
   });
 
-  /** ⛔ 토큰을 못 받았으면 아예 누르지 못하게 한다 — 「모르면 잠근다」. */
   it('토큰을 받지 못하면 스위치가 잠긴다', async () => {
     const custom: StubRoute[] = [
       {
@@ -456,10 +420,6 @@ describe('W-05-01 ④ — 낙관적 잠금', () => {
     );
 
     await waitFor(() => expect(toggle()).toBeInTheDocument());
-    /*
-     * ⚠ **조회가 끝나기를 기다린 «뒤»에 잰다.** 실패로 끝나면 「불러오는 중」은 거짓이 되지만
-     * **토큰은 여전히 없다** — 가라앉기 전에 재면 두 판정이 같아 보여 감지기가 헛돈다.
-     */
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     expect(toggle()).toBeDisabled();

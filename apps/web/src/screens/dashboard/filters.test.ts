@@ -37,7 +37,6 @@ describe('readFilters', () => {
     expect(readFilters(params(''))).toEqual(EMPTY_FILTERS);
   });
 
-  /** 주소는 사람이 손으로 고치는 자리다. 쓰레기를 그대로 서버에 넘기지 않는다. */
   it('모양이 틀린 날짜 · 한쪽만 있는 기간은 조건이 아니다', () => {
     expect(readFilters(params('from=2026-8-24&to=2026-08-24')).dateFrom).toBe('');
     expect(readFilters(params('from=2026-08-24')).dateFrom).toBe('');

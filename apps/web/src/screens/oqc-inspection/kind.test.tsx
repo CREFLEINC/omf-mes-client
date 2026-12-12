@@ -8,8 +8,6 @@ import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import { readKind, withKind } from './kind';
 import { OqcInspectionScreen } from './screen';
 
-/** OQC 탭 「구분」 — OQC 검사 / 판정 의뢰(omf-all-around#354). */
-
 const d = messages.dispositionDecision;
 
 describe('readKind · withKind', () => {
@@ -31,7 +29,6 @@ const render = (route: string) => {
     const url = new URL(request.url);
     paths.push(`${url.pathname}${url.search}`);
     if (url.pathname.endsWith('/app/sessions/current')) return jsonResponse(SYNTHETIC_SESSION);
-    /* 이 시험은 어느 목록이 서는지만 본다 — 목록 조회는 모두 빈 쪽이다. */
     return jsonResponse({ items: [], page: { page: 1, size: 20, total: 0 } });
   };
   renderWithProviders(

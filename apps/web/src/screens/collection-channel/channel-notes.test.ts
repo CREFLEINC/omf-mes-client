@@ -32,7 +32,6 @@ describe('연결 여부 판정', () => {
     expect(isUnmapped(makeChannel(1, 'A', { inspectionItemId: 5001 }))).toBe(false);
   });
 
-  /** ⭐ 0은 값이다 — 거짓 같은 값을 「없음」으로 읽으면 이어 둔 항목이 미매핑으로 뒤집힌다. */
   it('대상 검사 항목이 0 이어도 연결된 것으로 본다', () => {
     expect(isUnmapped(makeChannel(1, 'A', { inspectionItemId: 0 }))).toBe(false);
   });
@@ -63,10 +62,6 @@ describe('표에 설 채널', () => {
     expect(rows.map((row) => row.channelKey)).toEqual(['BARREL_TEMP', 'PRESS_FORCE']);
   });
 
-  /**
-   * ⛔ **미사용 조건을 화면이 한 번 더 걸지 않는다** — 그것은 서버가 이미 걸었다.
-   * 두 곳에서 걸면 서버가 규칙을 바꿨을 때 화면이 조용히 옛 규칙으로 덮어쓴다.
-   */
   it('미사용 포함을 껐다고 해서 받아 온 미사용 채널을 화면이 빼지 않는다', () => {
     const rows = visibleChannels([makeChannel(1, 'A', { isActive: false })], filters());
 
@@ -91,7 +86,6 @@ describe('목록이 전부인가', () => {
     expect(channelLimitNote(10, 10, 200)).toBeNull();
   });
 
-  /** ⛔ 꽉 찬 쪽을 「다 받았다」로 읽지 않는다 — 침묵하면 이게 전부라고 믿는다. */
   it('전체 건수를 모르는데 쪽이 꽉 찼으면 더 있을 수 있다고 말한다', () => {
     expect(channelLimitNote(200, null, 200)).toBe(t.mayHaveMore(200));
   });

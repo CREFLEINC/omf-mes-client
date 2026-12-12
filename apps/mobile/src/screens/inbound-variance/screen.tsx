@@ -67,15 +67,10 @@ export const InboundVarianceScreen = () => {
   const [search, setSearch] = useState('');
   const [receipt, setReceipt] = useState<InboundReceipt | null>(null);
   const [draft, setDraft] = useState<VarianceDraft>(emptyDraft);
-  /* 숫자판은 칸을 눌렀을 때만 선다. 늘 띄우면 사유 선택과 등록 단추를 덮는다. */
   const [keypadOpen, setKeypadOpen] = useState(false);
   const [asking, setAsking] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
-  /*
-   * 보내는 중인가. 상태로 두면 같은 틱에 두 번 누른 것을 막지 못한다 - 다시 그리기 전에
-   * 두 번째가 들어와 멱등키가 다른 두 건이 담기고, 서버가 흡수하지 못해 두 건이 기록된다.
-   */
   const inFlight = useRef(false);
   const formSection = useRef<HTMLDivElement | null>(null);
 
@@ -83,13 +78,8 @@ export const InboundVarianceScreen = () => {
     setDraft((current) => ({ ...current, ...next }));
   };
 
-  /* 세로 화면이라 채운 구획이 자리를 차지한 채 남으면 다음에 할 일이 접힌 자리에 있다. */
   useAdvanceTo(draft.line !== null, formSection);
 
-  /*
-   * 뒤로가기는 고른 라인을 먼저 놓는다. 두지 않으면 수량을 적던 사람이 한 번에 작업 목록까지
-   * 나가 입하를 다시 찾아야 한다.
-   */
   useBackStep(draft.line !== null, () => {
     setDraft(emptyDraft);
   });
@@ -136,7 +126,6 @@ export const InboundVarianceScreen = () => {
     try {
       const entry = toOutboxDraft(draft, line, new Date(), worker.workerNo);
 
-      /* 담기지 못하면 적은 것이 어디에도 없다. 말하지 않으면 사람은 등록된 줄 안다. */
       try {
         await enqueue(entry);
       } catch {
@@ -148,10 +137,6 @@ export const InboundVarianceScreen = () => {
       const mine = (each: { idempotencyKey: string }) =>
         each.idempotencyKey === entry.idempotencyKey;
 
-      /*
-       * 자기가 부른 보내기의 결과만 보면 딸려 되돌아간 건을 놓친다 - 그 판정은 셸이 도는 다른
-       * 회차에서 내려질 수 있고, 화면은 빈 결과를 받아 담아 두었다고 잘못 말한다.
-       */
       if (
         (result !== null && result.rejected.some((each) => mine(each.entry))) ||
         isRejected(entry.idempotencyKey)
@@ -186,25 +171,16 @@ export const InboundVarianceScreen = () => {
     );
   }
 
-  /*
-   * 「오류 등록」이 잠긴 이유(공유계약 G-1). 위에서부터 처음 비어 있는 것 하나 - 유형, 그다음 수량.
-   * 사유는 비워도 된다.
-   */
   const submitLock = ready
     ? undefined
     : draft.varianceTypeCode === ''
       ? t.form.typeRequired
       : qtyProblem(draft.varianceQty) !== null
-        ? /* 무엇이 틀렸는지는 수량 판 아래가 말한다. 바에서 같은 말을 되풀이하지 않는다. */
-          draft.varianceQty === ''
+        ? draft.varianceQty === ''
           ? t.form.empty
           : t.form.qtyFix
         : undefined;
 
-  /*
-   * 칸을 담은 구획이 사라지면 판도 함께 진다. 열린 채로 두면 다음 회차에 판이 계속 mount 라
-   * 기기 자판 내리기와 칸 끌어올리기가 다시 돌지 않는다.
-   */
   const padOpen = keypadOpen && draft.line !== null;
 
   return (
@@ -215,10 +191,6 @@ export const InboundVarianceScreen = () => {
           : 'variance with-bottom-action-bar'
       }
     >
-      {/*
-       * 대상 라인을 고르면 입하 찾기를 걷고 계기판 작업 카드로 올린다. 오류를 적는 동안 어느 입하의
-       * 어느 라인인지가 늘 같은 자리에 있고, 찾기 구획만큼 화면이 짧아진다. 다른 대상은 카드 아이콘.
-       */}
       {draft.line === null ? null : (
         <TaskHeader
           fields={[]}
@@ -229,13 +201,10 @@ export const InboundVarianceScreen = () => {
               setDraft(emptyDraft);
             },
           }}
-          /* 적는 법과 이 화면이 못 하는 것. 등록을 막지 않는 설명이라 「자세히」에 둔다. */
           details={
             <>
               <p className="variance__note">{t.form.qtyNote}</p>
-              {/* 예정 수량이 이 화면에 오지 않아 차이와 견주지 못한다. 감추지 않는다. */}
               <p className="variance__note">{t.form.noExpectedQty}</p>
-              {/* 사유가 비어도 기록은 막히지 않는다. 모를 때 적지 못하면 오류가 남지 않는다. */}
               <p className="variance__note">{t.form.reasonOptional}</p>
             </>
           }
@@ -273,7 +242,6 @@ export const InboundVarianceScreen = () => {
             }}
           />
           {receipts.isPending ? <p role="status">{t.receipt.loading}</p> : null}
-          {/* 확인하지 못한 것을 입하가 없는 것으로 말하지 않는다. */}
           {receipts.isError ? (
             <FailureBanner
               variant="error"
@@ -362,16 +330,13 @@ export const InboundVarianceScreen = () => {
                 </li>
               ))}
             </ul>
-            {/* 담아 둔 것은 서버 목록에 없다. 없는 것으로 읽지 않게 함께 적는다. */}
             {pending === 0 ? null : (
               <AlertBanner variant="warning" title={t.known.pending(pending)} />
             )}
           </section>
 
           <section className="variance__section" ref={formSection}>
-            {/* 무엇에 대한 오류인지는 위 작업 카드가, 무엇을 적는지는 칸 이름이 말한다. */}
             <h2 className="variance__hidden">{t.form.legend}</h2>
-            {/* 세 값 고정 그룹이다. 펼침 목록은 열고 고르고 닫는 세 동작이라 장갑에 불리하다. */}
             <div className="variance__choices">
               <p id="variance-type-label">{required(t.form.typeLabel)}</p>
               <RadioGroup
@@ -391,7 +356,6 @@ export const InboundVarianceScreen = () => {
             </div>
             {types.isError ? <p className="variance__note">{t.form.typeLoadFailed}</p> : null}
 
-            {/* 방향은 유형이 말한다. 사람에게는 얼마인지만 묻는다(적는 법은 「자세히」). */}
             <QtyPanel
               id="variance-qty"
               label={required(t.form.qtyLabel)}
@@ -432,7 +396,6 @@ export const InboundVarianceScreen = () => {
             ) : null}
           </section>
 
-          {/* 수정도 삭제도 없다. 단추 바로 위에 늘 적어 두고, 누르면 한 번 더 묻는다. */}
           <BottomActionBar
             prompt={
               <p className="variance__irreversible">
@@ -452,7 +415,6 @@ export const InboundVarianceScreen = () => {
         </>
       )}
 
-      {/* 수정도 삭제도 없다. 누르기 전에 그 사실을 묻는다. */}
       <Dialog
         open={asking}
         onClose={() => {
@@ -462,10 +424,6 @@ export const InboundVarianceScreen = () => {
         closeOnBackdropClick={false}
         footer={
           <>
-            {/*
-             * 되돌릴 수 없는 등록의 마지막 단추라 핵심 액션 규격(72px)이다. 두 단추가 나란히 서므로
-             * 높이를 맞춘다.
-             */}
             <Button
               variant="outlined"
               size="2xl"

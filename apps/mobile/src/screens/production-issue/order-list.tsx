@@ -15,16 +15,11 @@ export interface OrderListProps {
   scope: ListScope;
   orders: UseQueryResult<PickingOrder[]>;
   nameOf: (warehouseId: number) => string | undefined;
-  /** 연결 없는 기기에서 고른 창고 — null 이면 전체. */
   chosenWarehouseId: number | null;
   onChooseWarehouse: (warehouseId: number | null) => void;
   onOpen: (pickingOrderId: number) => void;
 }
 
-/**
- * 지시서 고르기(FR-020a) — 기기 창고 연결을 따른다. 생산 창고가 연결된 기기는 그 창고 지시서만, 연결이 없으면 창고별로
- * 묶고 맨 위에 창고 고르기(고른 창고는 이 기기에 기억), 자재창고가 연결된 기기는 안내만.
- */
 export const OrderList = ({
   scope,
   orders,
@@ -54,7 +49,6 @@ export const OrderList = ({
 
   return (
     <section className="pissue__section" aria-label={t.heading}>
-      {/* 창고는 앱바에 있다 — 「기기 창고, …, 지시서 n」 문장 대신 자재 출고·피킹처럼 제목과 건수만(PDA 최근 화면 정돈). */}
       <h2 className="pissue__title">
         {t.heading}
         {all.length === 0 ? null : <span className="pissue__count">{all.length}</span>}
@@ -63,7 +57,6 @@ export const OrderList = ({
         <>
           <div className="pissue__chips" role="group" aria-label={t.chooseWarehouse}>
             <Button
-              /* 고른 창고는 채움으로(시안 ① · 실제 앱 확인 T-4). */
               variant={chosenWarehouseId === null ? 'filled' : 'outlined'}
               size="lg"
               aria-pressed={chosenWarehouseId === null}
@@ -111,10 +104,6 @@ export const OrderList = ({
   );
 };
 
-/**
- * 지시서 표 — 자재 출고·피킹과 같은 번호 표(No · W/O · 자재 수 · 피킹한 LOT 수 · ›). 카드마다 붉은 「LOT 통째」 칩 · 쉼표로
- * 늘어놓은 문장을 세우던 것을 걷었다(PDA 최근 화면 정돈 2026-12-10). 줄을 누르면 그 지시서를 연다.
- */
 const OrderTable = ({
   orders,
   onOpen,

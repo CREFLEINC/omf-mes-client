@@ -11,22 +11,11 @@ const t = messages.productionIssue.order;
 export interface ItemTableProps {
   className?: string;
   rows: ItemRow[];
-  /** 이 지시서가 집은 LOT(추천 외 포함). */
   picked: LotRow[];
-  /** 아직 집지 않은 추천 LOT. */
   recommended: LotRow[];
-  /** LOT 줄을 누르면 시트를 연다. */
   onOpenLot: (lot: LotRow) => void;
 }
 
-/**
- * 자재 · LOT 표(PDA 최근 화면 정돈 2026-12-10) — 자재 한 줄(요청 · 피킹 · 남음) 아래에 그 자재의 피킹한 LOT(✓ · 초록 바탕)과
- * 아직 집지 않은 추천 LOT(순번)을 붙인다.
- *
- * 전에는 자재 요약 · 피킹한 LOT · 추천 LOT 세 구획이 따로 서서, 스캔하기 전부터 화면이 두 화면 넘게(1,509px) 길었다.
- * 출고 예정 · 초과는 [출고 완료] 확인 창이 보인다. LOT 은 목록 안에서 가를 수 있는 가장 짧은 번호로 한 줄, 전체 번호 ·
- * 피킹 취소는 줄을 누르면 올라오는 시트에 있다.
- */
 export const ItemTable = ({ className, rows, picked, recommended, onOpenLot }: ItemTableProps) => {
   const short = shortLotNos([...picked, ...recommended].map((lot) => lot.lotNo));
   const s = t.summary;
@@ -94,7 +83,6 @@ const ItemRows = ({
   onOpenLot: (lot: LotRow) => void;
 }) => {
   const s = t.summary;
-  /* 집을 LOT 없음(#469)은 덜 집은 채로 끝난 것이라 「피킹 완료」와 가른다. */
   const status = row.noLotLeft ? s.noLotLeft : row.fullyPicked ? s.fullyPicked : null;
 
   return (
@@ -141,7 +129,6 @@ const LotLine = ({
   picked?: boolean;
   onOpen: (lot: LotRow) => void;
 }) => (
-  /* 줄 어디를 눌러도 시트가 열린다 — 키보드 · 낭독기는 LOT 칸의 단추로. */
   <tr
     className="pissue-table__lot"
     data-picked={picked ? 'true' : undefined}
@@ -180,7 +167,6 @@ const LotLine = ({
   </tr>
 );
 
-/** LOT 줄을 누르면 올라오는 시트 — 전체 번호 · 위치 · 수량, 피킹한 LOT 이면 [피킹 취소]. */
 export const LotSheet = ({
   lot,
   item,

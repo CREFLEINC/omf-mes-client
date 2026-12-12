@@ -11,7 +11,6 @@ import type { GaugeFormValues } from './types';
 
 const t = messages.gaugeMaster;
 
-/** 검교정 칸 첫 선택 — 대상 · 대상 아님(스위치와 흐린 칸 상자를 걷었다 · 2026-12-09 안 B). */
 const CALIBRATION_TARGET_OPTIONS: CodeOption[] = [
   { value: 'Y', label: t.form.calibrationTarget },
   { value: 'N', label: t.form.calibrationNotTarget },
@@ -37,10 +36,6 @@ export interface GaugeFormDialogProps {
   onSave: () => void;
 }
 
-/**
- * 계측기 등록 · 수정 창. 짝 칸은 한 줄로 — 정밀도 [값][단위], 검교정 [대상][간격][단위] 마다(2026-12-09 안 B).
- * 상태 · 검교정 날짜는 상세에 있어 창에 다시 두지 않는다. 날짜는 상세의 [+ 검교정] 기록이 바꾼다.
- */
 export const GaugeFormDialog = ({
   mode,
   values,
@@ -119,10 +114,6 @@ export const GaugeFormDialog = ({
           />
         </div>
 
-        {/*
-         * ⭐ **공장은 등록에서만 고른다** — 수정 본문이 받지 않는다. 범위 공장이 여럿이거나 범위를 모를 때만
-         * 등록에서 고른다(#369 사용자 지시).
-         */}
         {mode === 'create' && !plantFixed && (
           <div className="form-grid-full">
             <SelectField
@@ -138,7 +129,6 @@ export const GaugeFormDialog = ({
           </div>
         )}
 
-        {/* 정밀도 — 값과 단위가 짝이다(「0.01」만으로는 mm 인지 μm 인지 모른다). 필수는 아니다. */}
         <div className="field-cell form-grid-full">
           <FieldLabel
             htmlFor={precisionId}
@@ -174,10 +164,6 @@ export const GaugeFormDialog = ({
           )}
         </div>
 
-        {/*
-         * 검교정 — [대상 · 대상 아님][간격][단위] 마다. 대상 아님이면 주기 두 칸을 감춘다.
-         * 값은 지우지 않고 남겨 두고, 비우는 자리는 보낼 때 하나다(`toGaugeUpdate`).
-         */}
         <div className="field-cell form-grid-full">
           <FieldLabel
             htmlFor={calibrationId}

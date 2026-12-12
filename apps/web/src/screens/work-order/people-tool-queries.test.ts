@@ -73,7 +73,6 @@ describe('workOrderPeopleToolKeys', () => {
     expect(workOrderPeopleToolKeys.workers(501, 1, '', 200)).not.toEqual(
       workOrderPeopleToolKeys.workers(501, 1, 'kim', 200),
     );
-    /* 쪽 건수가 다르면 다른 조회다 — 「담당 작업자 선택」 창은 20건씩 받는다. */
     expect(workOrderPeopleToolKeys.workers(501, 1, '', 200)).not.toEqual(
       workOrderPeopleToolKeys.workers(501, 1, '', 20),
     );

@@ -56,15 +56,12 @@ const t = messages.zaloConnection;
 const w = t.workspace;
 const leave = messages.common.unsavedLeave;
 
-/** 템플릿명 검색 칸 — 왼쪽 라벨(「템플릿명」)과 잇는다. */
 const SEARCH_ID = 'zalo-template-search';
 const TEMPLATE_ID_HELP = 'zalo-template-id-help';
 
 type SecretField = 'secretKey' | 'refreshToken';
 
-/** 저장 결과(오류 · 저장했습니다)를 보이는 상자 — 저장한 상자 안에 보인다. */
 type FeedbackArea = 'connection' | 'template';
-/** [수정]으로 여는 일반 칸 — 비밀값(앱 비밀 키 · 갱신 토큰)은 따로(`secretRow`). */
 type PlainField = 'appId' | 'paramMaxLength';
 
 const CONNECTION_SECTION: SaveSection = { kind: 'connection' };
@@ -72,19 +69,13 @@ const CONNECTION_SECTION: SaveSection = { kind: 'connection' };
 const areaOf = (section: SaveSection): FeedbackArea =>
   section.kind === 'connection' ? 'connection' : 'template';
 
-/** 템플릿 목록 한 줄 — 이벤트별 템플릿과 인계 작업 템플릿을 한 목록에 둔다(#358). */
 interface TemplateRow {
-  /** `event:<코드>` · `handover:<코드>` */
   key: string;
   kind: 'event' | 'handover';
   code: string;
   name: string;
 }
 
-/**
- * W-CO-12 알림 연결 설정 — Zalo 연결 정보와 이벤트별 템플릿 ID(001 신설, 결정 #20).
- * 비밀값은 다시 보이지 않는다. [등록]·[수정]으로 새 값을 넣을 때만 보낸다.
- */
 export const ZaloConnectionScreen = () => {
   const queryClient = useQueryClient();
   const connection = useConnection();
@@ -97,20 +88,15 @@ export const ZaloConnectionScreen = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [flash, setFlash] = useState<string | null>(null);
   const [feedbackAt, setFeedbackAt] = useState<FeedbackArea | null>(null);
-  /** 보내는 중인 저장 — 어느 단위를, 어떤 저장 값 위에 얹었는지(응답이 오면 나머지 고친 값을 새 값 위로 옮긴다). */
   const pendingRef = useRef<{
     section: SaveSection;
     before: ConnectionFormValues;
     handoverBefore: HandoverTemplateValues;
   } | null>(null);
-  /* 템플릿 이름 검색 — 화면 안에서만 거른다(#358). 입력 중인 글과 [조회]로 건 글을 따로 든다. */
   const [search, setSearch] = useState('');
   const [keyword, setKeyword] = useState('');
-  /* 오류 안내 줄 오른쪽 「오류 상세」 — 처음엔 접힘. */
   const [errorDetailOpen, setErrorDetailOpen] = useState(false);
-  /* 앱 ID · 변수 값 길이 제한 — 처음엔 값만 보이고 [수정]을 눌러야 입력 칸이 열린다(사용자 지시 2026-11-25). */
   const [editing, setEditing] = useState<ReadonlySet<PlainField>>(new Set());
-  /* 템플릿 ID 를 고치는 줄 — 목록 줄의 [수정]으로 열고, 그 줄의 [취소]·[저장]으로 닫는다(사용자 지시 2026-11-25). */
   const [editingRows, setEditingRows] = useState<ReadonlySet<string>>(new Set());
 
   const seed = (data: Connection): void => {
@@ -125,23 +111,17 @@ export const ZaloConnectionScreen = () => {
     setEditingRows(new Set());
   };
 
-  /* 처음 한 번만 채운다 — 저장 뒤 캐시를 바꿔도 다른 상자의 저장 안 한 값을 지우지 않는다(다시 불러오기는 `reload`). */
   useEffect(() => {
     if (connection.data !== undefined && baseline === null) seed(connection.data);
   }, [connection.data]);
 
   const replace = useReplaceConnection((saved) => {
-    /*
-     * ⭐ 조회 캐시도 저장 응답으로 바꾼다 — 상태 Chip·「등록」은 캐시를 읽으므로, 폼만 다시 채우면
-     * 첫 조회(미설정)가 새로 고칠 때까지 남는다(G2 실측).
-     */
     queryClient.setQueryData(zaloConnectionKeys.connection, saved);
     const pending = pendingRef.current;
     pendingRef.current = null;
     if (pending === null) {
       seed(saved);
     } else {
-      /* 저장한 단위는 응답 값으로, 다른 상자에서 고친 값은 고친 채 새 저장 값 위로 옮긴다. */
       const next = toFormValues(saved);
       const nextHandover = toHandoverValues(saved, HANDOVER_ALERT_ORDER);
       setValues((current) =>
@@ -153,7 +133,6 @@ export const ZaloConnectionScreen = () => {
       setBaseline(next);
       setHandoverBaseline(nextHandover);
       setErrors({});
-      /* 저장한 상자의 연 칸은 닫는다 — 비밀값 칸이 저장 뒤 「등록 [수정]」으로 돌아가는 것과 같다. */
       if (pending.section.kind === 'connection') setEditing(new Set());
       else closeRow(sectionKey(pending.section));
     }
@@ -188,7 +167,6 @@ export const ZaloConnectionScreen = () => {
     return name.trim() === '' ? code : name;
   };
 
-  /* 목록 줄 키(`event:<코드>` · `handover:<코드>`)와 저장 단위를 잇는다. */
   const sectionKey = (section: SaveSection): string =>
     section.kind === 'event' || section.kind === 'handover'
       ? `${section.kind}:${section.code}`
@@ -203,10 +181,6 @@ export const ZaloConnectionScreen = () => {
       return next;
     });
 
-  /**
-   * 한 상자 저장 — 본문은 종전처럼 전체(PUT · If-Match)지만, 마지막 저장 값 위에 이 단위의 고친 값만 얹는다.
-   * 다른 상자의 저장 안 한 값은 싣지 않고 화면에 고친 채 남는다(#358).
-   */
   const save = (section: SaveSection): void => {
     if (values === null || baseline === null) return;
     const body = withSection(baseline, values, section);
@@ -231,14 +205,10 @@ export const ZaloConnectionScreen = () => {
 
   const toast = useToast();
   const copy = async (params: string): Promise<void> => {
-    /* 보안 연결이 아니면 클립보드가 없다 — 파라미터는 화면에 보이므로 조용히 둔다. */
     try {
       await navigator.clipboard.writeText(params);
-      /* 복사 알림은 화면 오른쪽 아래 잠깐 뜨는 알림으로(사용자 지시 2026-11-25) — 상세 상자 안 안내 줄은 쓰지 않는다. */
       toast.show({ variant: 'success', description: t.state.copied });
-    } catch {
-      /* 실패는 조용히 둔다(종전과 같다). */
-    }
+    } catch {}
   };
 
   const isDirty = (section: SaveSection): boolean =>
@@ -247,7 +217,6 @@ export const ZaloConnectionScreen = () => {
     (!sameValues(withSection(baseline, values, section), baseline) ||
       !sameHandover(withHandoverSection(handoverBaseline, handover, section), handoverBaseline));
 
-  /** 이 상자의 칸만 저장 값으로 되돌린다 — 다른 상자에서 고친 값은 그대로. */
   const revert = (section: SaveSection): void => {
     if (baseline === null) return;
     setValues((current) => (current === null ? current : withSection(current, baseline, section)));
@@ -257,10 +226,8 @@ export const ZaloConnectionScreen = () => {
     touched();
   };
 
-  /** 상자 아래 오른쪽 [취소][저장] — 다른 화면과 같은 자리. */
   const sectionActions = (section: SaveSection): ReactNode => {
     const dirty = isDirty(section);
-    /* 필수 칸(연 비밀값 · 변수 값 길이 제한)이 비어 있으면 [저장]을 막는다(사용자 지시 2026-11-25). */
     const missingRequired =
       section.kind === 'connection' &&
       values !== null &&
@@ -283,7 +250,6 @@ export const ZaloConnectionScreen = () => {
     );
   };
 
-  /** 저장 결과 — 저장(복사)한 상자 안에만 보인다. */
   const feedback = (area: FeedbackArea): ReactNode => {
     if (feedbackAt !== area) return null;
     return (
@@ -309,7 +275,6 @@ export const ZaloConnectionScreen = () => {
 
   const fieldError = (key: string): string | undefined => errors[key] ?? replace.fieldErrors[key];
 
-  /** 연결 정보 한 줄 — 라벨은 왼쪽 같은 폭, 값은 같은 자리에서 시작한다(앱 ID · 앱 비밀 키 · 갱신 토큰). */
   const fieldRow = (
     label: string,
     value: ReactNode,
@@ -330,10 +295,6 @@ export const ZaloConnectionScreen = () => {
     </div>
   );
 
-  /**
-   * 앱 ID · 변수 값 길이 제한 — 닫혀 있으면 「저장 값 [수정]」(앱 ID 가 비었으면 「미등록 [등록]」), 열면 입력 칸 · [취소].
-   * 칸별 [취소]는 없다 — 상자 아래 [취소]가 연 칸을 닫고 저장 값으로 되돌린다. 저장 본문 · 검사는 종전 그대로.
-   */
   const plainRow = (
     field: PlainField,
     label: string,
@@ -347,7 +308,6 @@ export const ZaloConnectionScreen = () => {
       return fieldRow(
         label,
         <div className="zalo-secret">
-          {/* 미등록은 비밀값 칸과 같은 무채색 라벨(사용자 지시 2026-11-26). */}
           {isSet ? (
             <span>{shown}</span>
           ) : (
@@ -365,7 +325,6 @@ export const ZaloConnectionScreen = () => {
             {action}
           </Button>
         </div>,
-        /* 빨간 * 는 입력 칸이 열렸을 때만 — 비밀값 칸과 같다. */
         false,
       );
     }
@@ -380,12 +339,10 @@ export const ZaloConnectionScreen = () => {
   ): ReactNode => {
     const value = values?.[field] ?? null;
     if (value === null) {
-      /* 없으면 「미등록 [등록]」, 있으면 「등록 [수정]」. */
       const action = isSet ? t.actions.change : t.actions.register;
       return fieldRow(
         label,
         <div className="zalo-secret">
-          {/* 「등록」 · 「미등록」은 라벨 모양(사용자 지시 2026-11-25) — 등록은 초록, 미등록은 무채색. */}
           <Chip size="sm" status={isSet ? 'success' : 'idle'}>
             {isSet ? t.values.registered : t.values.notRegistered}
           </Chip>
@@ -404,14 +361,9 @@ export const ZaloConnectionScreen = () => {
       );
     }
 
-    /*
-     * [등록]·[수정]으로 연 칸은 필수 — 비어 있으면 [저장]이 막힌다. 칸별 [취소]는 두지 않는다(사용자 지시 2026-11-25):
-     * 상자 아래 [취소]가 연 칸을 모두 닫고 저장 값으로 되돌린다.
-     */
     return fieldRow(
       label,
       <div className="zalo-secret">
-        {/* 필수인데 비어 있으면 빨간 테두리(사용자 지시 2026-11-25 · 다른 화면 `*-required-empty` 와 같은 방식). */}
         <TextField
           aria-label={label}
           required
@@ -428,7 +380,6 @@ export const ZaloConnectionScreen = () => {
     );
   };
 
-  /* 목록 — 이벤트별 템플릿(서버가 준 순서) 다음 인계 작업 템플릿(업무 흐름 순서). 값은 폼 상태에 그대로 둔다. */
   const allTemplates: TemplateRow[] = [
     ...eventOrder.map((code) => ({
       key: `event:${code}`,
@@ -444,10 +395,8 @@ export const ZaloConnectionScreen = () => {
     })),
   ];
   const needle = keyword.trim().toLowerCase();
-  /* 템플릿명 · 템플릿 변수 · 템플릿 ID 로 찾는다(사용자 지시 2026-11-25). */
   const paramsOfRow = (row: TemplateRow): string =>
     row.kind === 'event' ? paramsOf(row.code) : handoverParamsOf(row.code);
-  /* 템플릿 ID(저장 값)로도 찾는다(사용자 지시 2026-11-25). 고치는 중인 값이 아니라 저장된 값 기준이라 입력 중에 줄이 사라지지 않는다. */
   const savedTemplateIdOf = (row: TemplateRow): string =>
     row.kind === 'event'
       ? (baseline?.templates[row.code] ?? '')
@@ -475,15 +424,10 @@ export const ZaloConnectionScreen = () => {
     },
     {
       key: 'name',
-      /* 이름 열도 다른 열처럼 가운데 · 보통 굵기(알림 수신자 · 인계작업 알림 목록과 같다 · app.css `.notify-list-centered`). */
       header: w.name,
       render: (row) => row.name,
     },
     {
-      /*
-       * 템플릿 변수 — 길면 열 폭에서 줄임표(사용자 지시 2026-11-25). [변수명 복사]는 변수 바로 오른쪽(관리 열을 걷었다 ·
-       * 사용자 지시 2026-11-26). 복사하는 값은 종전 그대로 이 줄의 변수명이다.
-       */
       key: 'params',
       header: t.fields.params,
       width: '420px',
@@ -509,10 +453,6 @@ export const ZaloConnectionScreen = () => {
       header: w.templateId,
       width: '360px',
       render: (row) => {
-        /*
-         * [수정]은 템플릿 ID 바로 오른쪽(사용자 지시 2026-11-26). 누르면 그 자리가 입력 칸이 되고 옆 단추는 [취소] · [저장].
-         * 오류는 칸 테두리 · 문구로 보인다. 저장은 그 줄의 ID 만 싣는다(종전 그대로).
-         */
         const section = sectionOf(row);
         if (editingRows.has(row.key)) {
           const dirty = isDirty(section);
@@ -575,12 +515,10 @@ export const ZaloConnectionScreen = () => {
       },
     },
   ];
-  /* 열 순서 · 폭은 사용자가 바꾸고 브라우저에 남는다(단말 관리와 같다 · #358). */
   const orderedColumns = useColumnOrder('omf-mes:zalo-connection:columns:order', templateColumns);
   const resizable = useColumnWidths('omf-mes:zalo-connection:columns:v3', orderedColumns);
   const fit = useFitColumns(resizable.columns);
 
-  /** 고정 상자 — 연결 상태 · 연결 정보. 아래 오른쪽 [취소][저장]은 앱 ID · 앱 비밀 키 · 갱신 토큰 · 변수 값 길이 제한만 저장한다. */
   const connectionBox = (): ReactNode => {
     if (connection.isError) {
       return <LoadErrorAlert error={connection.error} onRetry={() => void connection.refetch()} />;
@@ -588,9 +526,7 @@ export const ZaloConnectionScreen = () => {
     if (connection.isPending || values === null) return <Skeleton variant="rect" height="10rem" />;
 
     const data = connection.data;
-    /* 연결 오류 — 재등록 필요이거나 마지막 오류가 남아 있을 때(아래 오류 안내 줄과 같은 조건). */
     const hasConnectionError = data.status === 'REAUTH_REQUIRED' || data.lastErrorCode !== null;
-    /* 토큰 일시 — 값이 있는 것만 작은 보조 글로. */
     const tokenTimes = [
       { label: t.fields.expiresAt, value: data.accessTokenExpiresAt },
       { label: t.fields.refreshedAt, value: data.lastRefreshedAt },
@@ -602,7 +538,6 @@ export const ZaloConnectionScreen = () => {
 
     return (
       <>
-        {/* 제목 옆 상태 칩 — 해당할 때만 「연결 오류」(경고색) · 「발송 OFF」(무채색). */}
         <div className="zalo-connection-head">
           <h2 className="pane-title">{t.panes.connection}</h2>
           {(hasConnectionError || !data.deliveryEnabled) && (
@@ -620,22 +555,16 @@ export const ZaloConnectionScreen = () => {
             </div>
           )}
         </div>
-        {/*
-         * 연결 오류는 안내 줄 하나로 — 한글 요약, 코드 · 원문은 「오류 상세」를 펼쳐 본다(사용자 지시 2026-11-24).
-         * 갱신 토큰 교체 안내는 재등록 필요(REAUTH_REQUIRED — 서버가 갱신 토큰으로 새 토큰을 받지 못했을 때만 둔다)일 때만.
-         */}
         {data.status === 'REAUTH_REQUIRED' && data.lastErrorCode === null && (
           <AlertBanner variant="error">{t.state.reauth}</AlertBanner>
         )}
         {data.lastErrorCode !== null && (
           <AlertBanner variant="error">
-            {/* 한 줄 — 왼쪽 요약, 오른쪽 「오류 상세」(테두리 단추 모양 유지 · 시안 2026-11-25). 펼치면 코드 · 원문이 아래에. */}
             <div className="zalo-error-line">
               <span>
                 {t.state.lastError(data.lastErrorCode)}
                 {data.status === 'REAUTH_REQUIRED' && <> {t.state.reauth}</>}
               </span>
-              {/* 「Zalo 연결 설정」 단추와 같은 작은 테두리 단추 — 색은 오류 줄 글자색(사용자 지시 2026-11-25). */}
               <Button
                 variant="outlined"
                 size="sm"
@@ -674,7 +603,6 @@ export const ZaloConnectionScreen = () => {
             false,
           )}
           {secretRow('secretKey', t.fields.secretKey, data.secretKeySet)}
-          {/* 토큰 일시는 갱신 토큰 칸 아래 보조 글(사용자 지시 2026-11-25) — 갱신 토큰으로 받는 접속 토큰의 시각이다. */}
           {secretRow(
             'refreshToken',
             t.fields.refreshToken,
@@ -713,7 +641,6 @@ export const ZaloConnectionScreen = () => {
             true,
           )}
         </div>
-        {/* 아래 줄 — 오른쪽 [취소][저장](시안 2026-11-25). */}
         <div className="zalo-connection-foot">{sectionActions(CONNECTION_SECTION)}</div>
       </>
     );
@@ -745,10 +672,8 @@ export const ZaloConnectionScreen = () => {
     );
   };
 
-  /* 템플릿명 검색 — 라벨 · 입력 칸 · [조회] · [초기화]를 한 줄에 붙여 둔다(템플릿 조회 상자 안). */
   const listSearch = (
     <div className="filter-bar zalo-template-search">
-      {/* 이름은 입력 칸 위(다른 화면 조회 칸과 같다 · 사용자 지시 2026-11-25). */}
       <div className="field-cell zalo-search-cell">
         <label className="field-label" htmlFor={SEARCH_ID}>
           {w.search}
@@ -763,10 +688,8 @@ export const ZaloConnectionScreen = () => {
           clearLabel={messages.common.clear}
         />
       </div>
-      {/* [조회]·[초기화]는 줄 오른쪽 끝(사용자 지시 2026-11-25). */}
       <div className="filter-actions field-cell-unlabeled zalo-search-actions">
         <Button onClick={() => setKeyword(search)}>{w.apply}</Button>
-        {/* 초기화는 검색어가 처음 값(빈칸)과 다를 때만 보인다. */}
         {hasChangedFilters({ q: '' }, { q: search }, { q: keyword }) && (
           <Button
             variant="outlined"
@@ -782,7 +705,6 @@ export const ZaloConnectionScreen = () => {
     </div>
   );
 
-  /* 어느 상자든 저장하지 않은 값이 있으면 다른 화면으로 가기 전에 묻는다(#358). */
   const hasUnsavedChanges =
     values !== null &&
     baseline !== null &&
@@ -799,22 +721,15 @@ export const ZaloConnectionScreen = () => {
         showCloseButton={false}
         size="sm"
       />
-      {/* 머리글(경로 · 화면 이름)은 두지 않는다 — 사이드바가 위치를 말한다(단말 관리와 같은 틀 · #358). */}
 
-      {/*
-       * 템플릿 조회 — 템플릿명 검색 · [조회]만(길이 제한은 Zalo 발송 설정 상자로 옮겼다 · 사용자 지시 2026-11-25).
-       * 템플릿 ID 저장은 목록 줄의 [수정] → [저장](템플릿 상세 상자는 걷었다).
-       */}
       <section className="pane zalo-template-box" aria-label={t.panes.templates}>
         {listSearch}
       </section>
 
-      {/* 템플릿 조회 아래 — Zalo 발송 설정(연결 정보 + 변수 값 길이 제한). 아래 오른쪽 [취소][저장]은 이 상자의 칸만 저장한다. */}
       <section className="pane zalo-pane zalo-connection-box" aria-label={t.panes.connection}>
         {connectionBox()}
       </section>
 
-      {/* 템플릿 목록 — 화면 폭 한 상자(사용자 지시 2026-11-25). 「템플릿 ID」 안내는 제목 오른쪽 안내 라벨. */}
       <section className="pane list-detail-list zalo-template-list" aria-label={w.list}>
         <div className="po-board-list-head">
           <h2 className="pane-title">{w.list}</h2>
@@ -823,7 +738,6 @@ export const ZaloConnectionScreen = () => {
               {messages.common.paneList.count(shownTemplates.length)}
             </span>
           )}
-          {/* 템플릿 ID 안내는 건수 옆 ⓘ — 마우스를 올리면 뜬다(사용자 지시 2026-11-25). 입력 칸 설명으로도 잇는다. */}
           <InfoTip text={t.handover.templateIdHelp} />
           <span id={TEMPLATE_ID_HELP} className="visually-hidden">
             {t.handover.templateIdHelp}

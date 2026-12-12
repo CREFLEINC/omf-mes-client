@@ -1,17 +1,7 @@
-/*
- * 툴/금형/지그 마스터 — 조회 조건 상자(#350).
- * 조회 줄을 두 줄로 접는 기준(app.css `@container (max-width: 52rem)`)은 조회 조건 상자의 폭이다.
- */
 .tool-master-filter-box {
   container-type: inline-size;
 }
 
-/*
- * 툴 생성 · 엑셀 업로드가 조회 줄 끝에 함께 서서 한 줄 최소 폭이 약 68rem 으로 늘었다 — 그보다 좁으면 종전과 같은
- * 모양(검색 · 단추 / 공장 · 유형)으로 접는다. 접지 않으면 두 단추가 상자 밖으로 밀려 잘린다.
- * 공장 · 유형은 종전 최소 폭(10rem)을 지키고, 단추 칸이 모자라면 툴 생성 · 엑셀 업로드가 그 칸 안 다음 줄로 내려간다.
- * 아주 좁을 때(36rem 이하)는 app.css 의 한 칸씩 배치가 그대로 맡는다.
- */
 @container (36rem < width <= 68rem) {
   .filter-bar.tool-master-filter {
     grid-template-columns: repeat(2, minmax(10rem, 1fr)) auto;
@@ -36,7 +26,6 @@
     grid-area: actions;
     justify-self: start;
     flex-wrap: wrap;
-    /* 조회 · 초기화 · 조건 더보기는 줄 오른쪽 끝(사용자 지시 2026-11-27) — 다음 줄로 내려간 툴 생성 · 엑셀 업로드도 오른쪽에 붙는다. */
     justify-content: flex-end;
   }
 
@@ -49,10 +38,8 @@
   }
 }
 
-/* 위 줄 사업부가 공장을 정하면 공장 칸이 없다 — 검색 · 유형 · 단추 세 칸을 한 줄로. */
 @container (width > 36rem) {
   .filter-bar.tool-master-filter.is-no-plant {
-    /* 검색 · 유형은 제 폭, 조회 · 조건 더보기는 그 바로 뒤에(사용자 지시 2026-12-05) — 남는 폭은 단추 칸이 갖는다. */
     grid-template-columns: 16rem 176px minmax(max-content, 1fr);
     grid-template-areas: 'search type actions';
   }
@@ -70,7 +57,6 @@
   }
 }
 
-/* 엑셀 업로드 파일 상자(검사 기준 업로드와 같은 모양) — 반 폭 칸이라 단추 글자가 접히지 않게, 긴 파일 이름은 말줄임. */
 .tool-master-file-field .inspection-standard-import-box-head > button {
   flex: none;
   white-space: nowrap;
@@ -83,7 +69,6 @@
   white-space: nowrap;
 }
 
-/* 상세 구획(입고 관리 짜임 · 2026-12-11) — 위 [사용 중지] [폐기 처리] [수정], 아래 격자 표. 품질 코드 관리 상세와 같은 모양. */
 .tool-master-detail {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -91,7 +76,6 @@
   align-content: start;
 }
 
-/* 이름칸 9rem — 「마지막 예방보전일」 · 「캐비티 줄인 까닭」이 한 줄에 든다(공용 7rem 에서는 잘렸다). */
 .tool-master-detail .detail-head .bom-parent-grid > div {
   grid-template-columns: 9rem minmax(0, 1fr);
 }
@@ -102,7 +86,6 @@
   gap: var(--space-2);
 }
 
-/* 「대상 아님」(칩 없는 예방보전 칸)도 칩 높이(24px)만큼 — 칩이 선 줄만 높아져 줄 높이가 들쭉날쭉했다. */
 .board-table .tool-master-pm-plain {
   display: inline-flex;
   align-items: center;

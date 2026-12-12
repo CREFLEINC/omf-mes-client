@@ -19,7 +19,6 @@ const closed = (overrides: Partial<WorkOrderCloseDetailFact>): WorkOrderCloseDet
     voidedLotCount: 2,
     closedByUserName: null,
     closeJudgmentCode: 'UNDER',
-    /* 마감 뒤 지연 실적으로 지금 판정은 정상이 됐다 — 마감 결과는 마감 시점 판정을 보인다. */
     progress: { goodQty: 10, achievementRate: 1, completionJudgmentCode: 'NORMAL' },
     ...overrides,
   }) as WorkOrderCloseDetailFact;

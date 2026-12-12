@@ -7,10 +7,6 @@ import { countLineResponse } from '../stocktaking/fixtures';
 import { AdjustDialog } from './adjust-dialog';
 import { balance } from './fixtures';
 
-/*
- * 실사 단위 [재고 조정] 창 — 블라인드 실사면 현재 보유 · 조정 수량(차이)을 가리고, 조정 후 예상(센 수량)은 보인다
- * (omf-all-around#405).
- */
 const BLIND = messages.stocktaking.inStatus.blindBadge;
 const COUNT_ID = 9001;
 

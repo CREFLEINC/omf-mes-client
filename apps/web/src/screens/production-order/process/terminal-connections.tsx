@@ -12,13 +12,8 @@ import type { SectionCheck } from './release-checks';
 
 const c = messages.erpWorkOrderFlow.process.release.checks;
 
-/** 작업지시 하나에 닿는 단말기 — 배정 설비가 같거나, 그 공정을 실행하도록 설정된 단말기. */
 type TerminalDirectory = ReturnType<typeof useTerminalDirectory>;
 
-/**
- * 공장의 단말기와 단말기마다의 공정 설정. 배포 확인의 목록(확인 칸)과 상세(연결 단말기 표)가 함께 쓴다 —
- * 조회 키가 같아 한 번만 받는다. 공장을 모르면 묻지 않는다.
- */
 export const useTerminalDirectory = (plantId: number | null | undefined) => {
   const { client } = useApiClient();
   const known = plantId != null;
@@ -72,23 +67,17 @@ export const useTerminalDirectory = (plantId: number | null | undefined) => {
   };
 };
 
-/** 단말 관리(W-CO-06) — 단말기에 설비 · 공정을 연결하는 자리. */
 export const TERMINAL_SCREEN_PATH = '/system/terminal-process-map';
 
 const terminalStatusText = (statusCode: string): string =>
   statusCode === 'RUNNING' ? '가동 중' : statusCode === 'STOPPED' ? '정지' : statusCode;
 
-/**
- * 작업지시의 연결 단말기 확인 결과. 연결이 하나도 없거나 다 받지 못했으면 「확인 필요」다.
- * 공정 정보가 없는 작업지시는 연결 없음으로 단정하지 않는다.
- */
 export const terminalCheckOf = (
   directory: TerminalDirectory,
   workOrder: OrderWorkOrder,
 ): SectionCheck | undefined => {
   if (!directory.known) return undefined;
   if (directory.loading) return { state: 'pending', summary: [c.pending] };
-  /* 확인이 필요한 까닭은 요약 글이 아니라 경고 칩으로 보인다(자재의 「부족 1종」과 같은 자리). */
   const links = directory.linksOf(workOrder);
   if (links.length > 0) {
     return {
@@ -116,7 +105,6 @@ export const TerminalConnections = ({
 }: {
   plantId: number;
   workOrder: OrderWorkOrder;
-  /** 배포 확인의 「연결 단말기」 줄 안 — 제목과 공정 · 배정 설비 칸은 그 줄과 4M 배정 줄이 이미 보인다. */
   plain?: boolean;
 }) => {
   const equipment = useWorkOrderEquipment(workOrder.plannedEquipmentId ?? null);
@@ -127,7 +115,6 @@ export const TerminalConnections = ({
   };
   const { loading, incomplete } = directory;
   const links = directory.linksOf(workOrder);
-  /* 줄 안에서 연결 단말기가 없을 때 — 문장 대신 무엇으로 찾았는지(공정 · 배정 설비)와 고칠 자리를 보인다. */
   const empty = plain && !loading && links.length === 0;
   const target = (
     <dl className="erp-wo-terminal-target">
@@ -256,7 +243,6 @@ export const TerminalConnections = ({
           )}
         </>
       )}
-      {/* [단말기 다시 조회]는 표 아래 오른쪽 — 글자만(사용자 지시 2026-12-03). */}
       <div className="erp-wo-terminal-foot">
         <Button size="sm" variant="text" onClick={refresh}>
           단말기 다시 조회

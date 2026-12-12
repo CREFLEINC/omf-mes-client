@@ -72,7 +72,6 @@ const failingListRoute = (status: number, body: unknown = { message: '' }): Stub
   respond: () => jsonResponse(body, { status }),
 });
 
-/** 조건이 걸린 조회에는 그 조건에 맞는 행만 돌려준다. */
 const filteringListRoute = (): StubRoute => ({
   match: (request) => isGet(request, LIST_PATH),
   respond: (request) => {
@@ -98,7 +97,6 @@ const failingLookupRoute = (pathname: string): StubRoute => ({
   respond: () => jsonResponse({ message: '' }, { status: 500 }),
 });
 
-/** 고객·납품처 둘 다 같은 자원(`/mdm/partners`)에서 온다 — 독립 훅 둘이 같은 경로를 두 번 부른다. */
 const partnerRoutes = (): StubRoute[] => [lookupRoute(PARTNERS_PATH, partnerFixtures)];
 
 const LocationProbe = () => {
@@ -148,17 +146,14 @@ const currentLocation = (): string => screen.getByTestId('location').textContent
 
 const listTable = (): HTMLElement => screen.getAllByRole('table')[0] as HTMLElement;
 
-/** 고른 지시서의 상세 응답(`GET /logistics/shipment-requests/{id}`). */
 const detailRouteFor = (body: Record<string, unknown>): StubRoute => ({
   match: (request) => isGet(request, `${LIST_PATH}/${String(body.shipmentRequestId)}`),
   respond: () => jsonResponse(body, { headers: { ETag: '"sample-v1"' } }),
 });
 
-/** 오른쪽 상세 구획(입고 관리 짜임 · 사용자 결정 2026-12-09 안 A) — 종전 덮개 창 대신. */
 const findDetailPane = (): Promise<HTMLElement> =>
   screen.findByRole('region', { name: t.board.detail });
 
-/** 목록 줄을 골라 오른쪽 상세 머리에 그 지시서 번호가 설 때까지 기다린다. */
 const pickRow = async (
   user: ReturnType<typeof userEvent.setup>,
   no: string,
@@ -172,7 +167,6 @@ const pickRow = async (
   return pane;
 };
 
-/** 상세 탭 — 이름 뒤에 건수가 붙는다(「피킹 LOT 2」). */
 const openTab = async (
   user: ReturnType<typeof userEvent.setup>,
   pane: HTMLElement,
@@ -184,7 +178,6 @@ const openTab = async (
 const SHIP_DATE_FROM = '?shipDateFrom=2026-08-01';
 
 describe('ShipmentScheduleScreen — 출하일 시작 없이는 조회하지 않는다', () => {
-  /* L-3 필수 — 처음 들어오면 시작일을 오늘(공장 날짜)로 채워 바로 조회한다(사용자 지시 2026-11-27 · #360). */
   it('출하일 시작 없이 진입하면 시작일을 오늘로 채워 조회한다', async () => {
     const { requests } = renderScreen([listRoute(), ...partnerRoutes()]);
 
@@ -251,7 +244,6 @@ describe('ShipmentScheduleScreen — 조건과 주소', () => {
 
     await screen.findByText('SAMPLE-SR-0001');
 
-    /* 달력 칸은 글자로 치는 자리가 아니다 — 열어서 고른다(`test/date-picker`). */
     await pickDate(user, screen.getByLabelText(t.fields.periodTo), '2026-08-31');
     await user.click(screen.getByRole('button', { name: messages.common.search }));
 
@@ -333,7 +325,6 @@ describe('ShipmentScheduleScreen — 정렬', () => {
     });
   });
 
-  /* 「진행」은 계약 정렬 열거값 밖이라 정렬 버튼이 서지 않는다. */
   it('진행 열에는 정렬 버튼이 없다', async () => {
     renderScreen([listRoute(), ...partnerRoutes()], SHIP_DATE_FROM);
 
@@ -398,7 +389,6 @@ describe('ShipmentScheduleScreen — 참조 값', () => {
 
     await screen.findAllByText('SAMPLE-CUS-01 · 합성 고객 가');
 
-    // 9002 행의 customerId(9102)는 목록에 없다.
     expect(listTable()).toHaveTextContent(t.values.unknown);
   });
 
@@ -422,7 +412,6 @@ describe('ShipmentScheduleScreen — 참조 값', () => {
 });
 
 describe('ShipmentScheduleScreen — 목표/피킹/출하·검사 열', () => {
-  /* 수량 칸은 「피킹 / 목표」다(목표 = 배정, 사용자 결정 2026-12-09). 요청 · 출하는 상세 「출하 품목」 탭에. */
   it('Q1 라인 합계를 한 칸에 「피킹 / 목표」로 보인다', async () => {
     renderScreen([listRoute(), ...partnerRoutes()], SHIP_DATE_FROM);
 
@@ -431,12 +420,10 @@ describe('ShipmentScheduleScreen — 목표/피킹/출하·검사 열', () => {
     expect(listTable()).toHaveTextContent('500 / 500');
   });
 
-  /* ⛔ 화면에 `NaN` 이 나가지 않는다 — 88단계 66번에서 실제로 나갔다(client#1042). */
   it('수량 칸이 비어 온 축은 빈 표기로 그리고 NaN 을 내지 않는다', async () => {
     const broken = [
       {
         ...ROWS[0],
-        /* 배정만 오고 요청·출하는 비어 온 응답 — 실측된 모양이다. */
         lines: [
           {
             shipmentRequestLineId: 9701,
@@ -454,14 +441,9 @@ describe('ShipmentScheduleScreen — 목표/피킹/출하·검사 열', () => {
     await screen.findByText('SAMPLE-SR-0001');
 
     expect(listTable()).not.toHaveTextContent('NaN');
-    /* 받은 축(목표 = 배정)은 그대로 보이고, 못 받은 피킹 축만 빈 표기다. */
     expect(listTable()).toHaveTextContent(`${t.values.empty} / 500`);
   });
 
-  /*
-   * 「출하 준비」 칸(사용자 결정 2026-12-09) — 검사 열을 합쳤다. 막힘 · 지연이 없고 미검사 LOT 이 있으면 「미검사 n」, 막는 이유가
-   * 없으면 「완료 대기」.
-   */
   it('Q4 출하 준비 칸은 막힘 · 지연이 없을 때 미검사 LOT 수를 보인다', async () => {
     const rows = [
       shipmentRequest({
@@ -494,7 +476,6 @@ describe('ShipmentScheduleScreen — 목표/피킹/출하·검사 열', () => {
     expect(within(row as HTMLElement).queryByText(t.values.inspectionPending)).toBeNull();
   });
 
-  /* 코드를 그대로 내지 않고 표시명으로 옮긴다 — 낱말은 출하 처리 화면과 같다(사용자 지시). */
   it('진행 열은 서버의 6개 진행 코드를 모두 표시명으로 보인다', async () => {
     const progressCodes = [
       'NOT_ALLOCATED',
@@ -518,15 +499,10 @@ describe('ShipmentScheduleScreen — 목표/피킹/출하·검사 열', () => {
 
     for (const code of progressCodes) {
       expect(within(listTable()).getByText(t.progressCodes[code])).toBeInTheDocument();
-      /* ⛔ 내부 코드는 화면에 나오지 않는다. */
       expect(within(listTable()).queryByText(code)).toBeNull();
     }
   });
 
-  /*
-   * 계약에 값이 늘어도 **빈 칸이 되지 않는다**(공유계약 G-9). 표시명을 모르면 코드를 그대로
-   * 남겨 담당자에게 전할 단서를 둔다 — 지우면 「진행 상태가 비었다」로 잘못 보고된다.
-   */
   it('표시명을 모르는 진행 코드는 코드를 그대로 보인다', async () => {
     const rows = [shipmentRequest({ shipmentProgressCode: 'SAMPLE_FUTURE_CODE' })];
 
@@ -539,7 +515,6 @@ describe('ShipmentScheduleScreen — 목표/피킹/출하·검사 열', () => {
 });
 
 describe('ShipmentScheduleScreen — 조건 초안의 수명', () => {
-  /* 바깥에서 주소가 바뀌면(뒤로가기·앞으로가기·직접 편집) 조건 줄이 그 값으로 되돌아간다. */
   it('바깥에서 주소가 바뀌면 조건 줄이 따라간다', async () => {
     const { user } = renderScreen(
       [filteringListRoute(), ...partnerRoutes()],
@@ -617,7 +592,6 @@ describe('ShipmentScheduleScreen — 조건 더보기(C-6)', () => {
   it('「초기화」는 처음 값과 달라진 것이 있을 때만 보이고, 누르면 처음 값으로 돌아간다', async () => {
     const { user } = renderScreen([listRoute(), ...partnerRoutes()]);
 
-    /* 선행 단언 — 조건 줄이 실제로 그려져야 「초기화가 없다」가 뜻을 갖는다. */
     expect(await screen.findByRole('button', { name: messages.common.search })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: messages.common.reset })).toBeNull();
 
@@ -644,10 +618,6 @@ const plantLabel = (plant: (typeof plantFixtures)[number]): string =>
 
 const plantsRoute = (): StubRoute => lookupRoute(PLANTS_PATH, plantFixtures);
 
-/*
- * ⛔ 「출하 담당 공장」 지정을 없앴다(피처 012 D-1 · FR-007) — 서버가 공장 지정 PUT 을 지웠다.
- *    옛 지시서만 공장이 있고, 그 이름은 그대로 보인다(사업부 칸으로 바꾸는 일은 C3).
- */
 describe('ShipmentScheduleScreen — 공장 지정 없음 · 사업부(피처 012)', () => {
   it('FR-007 [공장 지정]·[변경] 단추와 「출하 담당 공장」 칸이 없고, 상세 머리에 사업부(없으면 「사업부 미지정」)가 선다', async () => {
     const withUnit = shipmentRequest({
@@ -695,7 +665,6 @@ describe('ShipmentScheduleScreen — 피처 010 진행·교체 표시', () => {
 
     expect(row).toHaveTextContent('110 / 100');
     expect(row.querySelector('.shipment-schedule-over')).toHaveTextContent('110');
-    /* #342 — 미검사는 정상 진행이라 세지 않는다. 수주 라인 취소 하나만. 막힘이 미검사보다 앞선다. */
     expect(within(row).getByText(t.values.blocked(1))).toBeInTheDocument();
     expect(within(row).queryByText(t.values.judgmentNotInspected(1))).toBeNull();
   });
@@ -732,7 +701,6 @@ describe('ShipmentScheduleScreen — 피처 010 진행·교체 표시', () => {
 
     await screen.findByText('SAMPLE-SR-0001');
     await user.type(screen.getByRole('textbox', { name: t.filters.q }), 'SAMPLE');
-    /* 두 체크는 「조건 더보기」 안에 접혀 있다(C-6). */
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
     await user.click(screen.getByRole('checkbox', { name: t.filters.readyOnly }));
     await user.click(screen.getByRole('checkbox', { name: t.filters.hasReplacement }));
@@ -746,9 +714,6 @@ describe('ShipmentScheduleScreen — 피처 010 진행·교체 표시', () => {
   });
 });
 
-/*
- * #342 — 「막힘」은 진짜 이슈만, 출하일 지난 피킹 부족은 「지연」. 오늘은 시계를 고정해 정한다.
- */
 describe('ShipmentScheduleScreen — #342 막힘 · 지연 · 완료 대기', () => {
   beforeEach(() => {
     vitest.useFakeTimers({ toFake: ['Date'] });
@@ -777,19 +742,16 @@ describe('ShipmentScheduleScreen — #342 막힘 · 지연 · 완료 대기', ()
 
   it('#342 확인 1·2·3·4 — 목록 진행 칩 아래 칩을 갈래대로 단다', async () => {
     const rows = [
-      /* 1. 피킹 중 — 피킹 부족 · 미검사만, 출하일 전: 칩 없음. */
       request(9301, {
         completionBlockers: [
           { code: 'PICKING_SHORT', lineNo: 1 },
           { code: 'NOT_INSPECTED', lotNo: 'SAMPLE-LOT-0101' },
         ],
       }),
-      /* 2. 출하일이 어제인 피킹 부족 — 주황 「지연」. */
       request(9302, {
         requestedShipDate: '2026-11-19',
         completionBlockers: [{ code: 'PICKING_SHORT', lineNo: 1 }],
       }),
-      /* 3. 불합격 · 보류 + 피킹 부족(출하일 지남) — 붉은 「막힘 2」가 「지연」보다 앞선다. */
       request(9303, {
         requestedShipDate: '2026-11-19',
         completionBlockers: [
@@ -798,14 +760,11 @@ describe('ShipmentScheduleScreen — #342 막힘 · 지연 · 완료 대기', ()
           { code: 'PICKING_SHORT', lineNo: 1 },
         ],
       }),
-      /* 4. 막는 이유 없음 — 초록 「완료 대기」. */
       request(9304, { shipmentProgressCode: 'PICKED', completionBlockers: [] }),
-      /* 4. 출하 완료 — 칩 없음. */
       request(9305, {
         shipmentProgressCode: 'SHIPPED',
         completionBlockers: [{ code: 'ALREADY_COMPLETED' }],
       }),
-      /* 오늘이 출하일인 피킹 부족은 아직 지연이 아니다. */
       request(9306, {
         requestedShipDate: '2026-11-20',
         completionBlockers: [{ code: 'PICKING_SHORT', lineNo: 1 }],
@@ -814,7 +773,6 @@ describe('ShipmentScheduleScreen — #342 막힘 · 지연 · 완료 대기', ()
     renderScreen([listRoute(rows), ...partnerRoutes()], SHIP_DATE_FROM);
 
     await screen.findByText('SAMPLE-SR-9301');
-    /* 진행 칩 아래 칩만 본다(검사 · 진행 칩은 빼고). */
     const marks = [t.values.delayed, t.values.completionReady, ...[1, 2, 3].map(t.values.blocked)];
     const completion = (no: string) =>
       statusChips(rowOf(no)).filter((chip) => marks.some((text) => chip.endsWith(`:${text}`)));
@@ -873,7 +831,6 @@ describe('ShipmentScheduleScreen — #342 막힘 · 지연 · 완료 대기', ()
       `${t.board.check.short} ${t.board.check.lines('1')}`,
       t.board.check.lots.NOT_INSPECTED(1),
     ]);
-    /* 라인 번호를 누르면 그 탭으로 간다. */
     expect(
       within(band).getByRole('button', { name: t.board.check.goLines('1') }),
     ).toBeInTheDocument();
@@ -927,24 +884,19 @@ describe('ShipmentScheduleScreen — 피처 010 지시서 상세', () => {
 
     const pane = await openDetail(user);
 
-    /* #342 — 진짜 이슈(수주 라인 취소)가 있어 빨간 줄, 남은 일은 갈래 수. */
     const band = within(pane).getByRole('group', { name: t.board.check.remaining(2) });
     expect(band).toHaveAttribute('data-tone', 'error');
     expect(band).toHaveTextContent(t.board.check.salesOrderCancelled);
     expect(band).toHaveTextContent(t.board.check.lots.NOT_INSPECTED(1));
-    /* FR-028b — 수주 라인 취소는 푸는 길이 없어 「담당자에게 문의」만 — 할 일 문장은 ⓘ. */
     expect(band.querySelector('.info-tip')?.getAttribute('aria-label')).toContain(
       t.detail.blockers.SALES_ORDER_LINE_CANCELLED('1'),
     );
-    /* 출하 완료를 어디서 하는지는 「진행」 옆 ⓘ 로 읽힌다(관리웹 정리 시안 A). */
     expect(within(pane).getByRole('button', { name: t.detail.popOnly })).toBeInTheDocument();
 
-    /* 첫 탭은 출하 품목 — 품목코드와 목표보다 더 피킹한 차이. */
     const lines = within(pane).getByRole('table', { name: t.board.tabs.lines });
     expect(await within(lines).findByText('SAMPLE-FG-A100')).toBeInTheDocument();
     expect(lines).toHaveTextContent(t.values.over(10));
 
-    /* 피킹 LOT — 살아 있는 LOT 만, 위치는 위치 코드. 교체된 LOT 은 교체 이력 탭으로. */
     await openTab(user, pane, t.board.tabs.lots);
     const lots = within(pane).getByRole('table', { name: t.board.tabs.lots });
     const lot1 = within(lots).getByText('SAMPLE-LOT-0001').closest('tr') as HTMLElement;
@@ -955,12 +907,10 @@ describe('ShipmentScheduleScreen — 피처 010 지시서 상세', () => {
 
     await openTab(user, pane, t.board.tabs.replacements);
     const history = within(pane).getByRole('table', { name: t.board.tabs.replacements });
-    /* 근거 결과는 회차로 보인다(시안 「결과 #2」). */
     expect(history).toHaveTextContent(t.detail.resultRound(2));
     expect(history).toHaveTextContent('SAMPLE-NC-0003');
     expect(history).toHaveTextContent('SAMPLE-LOT-0003');
 
-    /* ⛔ 출하 완료 전 지시서에는 ERP 송신을 보이지 않는다. */
     expect(pane).not.toHaveTextContent('송신');
   });
 
@@ -986,7 +936,6 @@ describe('ShipmentScheduleScreen — 피처 010 지시서 상세', () => {
 
     const pane = await openDetail(user);
 
-    /* 피처 012 — 출하 번호는 더 이상 출하 내역으로 넘어가지 않는다(US5-4 · T061). */
     expect(within(pane).getByText('SAMPLE-SH-0001')).toBeInTheDocument();
     expect(within(pane).queryByRole('link', { name: /SAMPLE-SH-0001/ })).toBeNull();
     expect(within(pane).queryByText(/출하 내역/)).toBeNull();
@@ -1095,7 +1044,6 @@ describe('ShipmentScheduleScreen — 피처 010 지시서 상세', () => {
     const history = within(pane).getByRole('table', { name: t.board.tabs.unpicks });
     const row = within(history).getByText('SAMPLE-LOT-0005').closest('tr') as HTMLElement;
 
-    /* 한 칸에 값 하나 — LOT 과 수량은 따로. */
     expect(row).toHaveTextContent('20');
     expect(row).toHaveTextContent('합성 작업자 SAMPLE-W-01');
     expect(row).toHaveTextContent(`${t.detail.unpickReasons.OTHER}, 합성 사유`);
@@ -1199,19 +1147,15 @@ describe('ShipmentScheduleScreen — 피처 010 지시서 상세', () => {
 
     const pane = await openDetail(user);
 
-    /* 수주 번호 · 단위는 머리에(「피킹」 칸 끝 단위). */
     expect(within(pane).getByText('SAMPLE-SO-0001')).toBeInTheDocument();
     expect(
       within(pane).getByText(t.board.head.pickedSummary(2, '110', '100', 'SAMPLE-EA')),
     ).toBeInTheDocument();
-    /* 수주 잔량 — 넘으면 「0 + 초과 n」, 수주 · 출하 수량은 커서를 두면 뜬다. */
     const lines = within(pane).getByRole('table', { name: t.board.tabs.lines });
     const over = within(lines).getByText(t.detail.salesOrderOver(10));
     await user.hover(over);
     expect(await screen.findByText(t.detail.salesOrderQtyShipped(100, 110))).toBeInTheDocument();
-    /* 출하한 라인이 있으면 「출하」 열이 선다. */
     expect(lines).toHaveTextContent(t.detail.lineColumns.shipped);
-    /* 적치 대기 자리 몫은 위치 뒤에 따로 적는다. */
     await openTab(user, pane, t.board.tabs.lots);
     expect(within(pane).getByText(`SAMPLE-STAGING (${t.detail.staging})`)).toBeInTheDocument();
   });
@@ -1264,7 +1208,6 @@ describe('ShipmentScheduleScreen — 피처 010 지시서 상세', () => {
     expect(sheet.getByText('SAMPLE-LOT-0001')).toBeInTheDocument();
     expect(sheet.getByText('SAMPLE-LOT-0004')).toBeInTheDocument();
     expect(sheet.queryByText('SAMPLE-LOT-0003')).toBeNull();
-    /* 시안 Print-Preview — 피킹 LOT 표의 OQC 판정 칸과 라인 합계·초과 줄. */
     expect(sheet.getByRole('columnheader', { name: t.print.oqc })).toBeInTheDocument();
     expect(sheet.getByText('SAMPLE-LOT-0001').closest('tr')).toHaveTextContent(
       t.print.oqcStatus.ACCEPTED,
@@ -1310,8 +1253,6 @@ describe('ShipmentScheduleScreen — 피처 010 지시서 상세', () => {
   });
 });
 
-/* ── 피처 012 — ERP 송신 칩 · 사업부 거르기 · 결재에서 열림 · 출고 창고(US4 · US6 · quickstart Q13·Q15·Q16) ── */
-
 describe('ShipmentScheduleScreen — 피처 012 목록', () => {
   const countedListRoute = (
     counts: Record<string, number>,
@@ -1340,7 +1281,6 @@ describe('ShipmentScheduleScreen — 피처 012 목록', () => {
     expect(
       screen.getByRole('option', { name: t.bu012.erpChip(t.bu012.erpStatus.SENT, 15) }),
     ).toBeInTheDocument();
-    /* 0 건 — 송신 오류 · 송신 안 함 · 취소됨은 선택지에 없다. */
     expect(
       screen.queryByRole('option', { name: new RegExp(t.bu012.erpStatus.SEND_ERROR, 'u') }),
     ).toBeNull();
@@ -1408,7 +1348,6 @@ describe('ShipmentScheduleScreen — 피처 012 목록', () => {
     );
 
     await user.click(await screen.findByRole('combobox', { name: t.bu012.businessUnit }));
-    /* 세션 범위(사업부 8301) 밖 사업부는 고를 수 없다. */
     expect(screen.queryByRole('option', { name: '범위 밖 사업부' })).toBeNull();
     await user.click(await screen.findByRole('option', { name: '합성 사업부 X' }));
     await user.click(screen.getByRole('button', { name: messages.common.search }));

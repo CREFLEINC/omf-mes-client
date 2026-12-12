@@ -27,7 +27,6 @@ const loc = (
 
 const STAGING = loc(1, 'SYS-STAGING', null, 'ZONE', { systemRoleCode: 'PUTAWAY_STAGING' });
 
-/** Z01(랙 R001~R003) · Z02(구역에 재고) */
 const WITH_ZONES: Location[] = [
   STAGING,
   loc(10, 'WH-Z01', null, 'ZONE'),
@@ -165,7 +164,6 @@ describe('planBulkCreate', () => {
   });
 
   it('EC-limit 셀이 1,000 안이어도 위치 전체가 1,200 을 넘으면 overLimit', () => {
-    /* 구역 1 · 랙 100 · 층 1,100 · 셀 0 = 1,201 */
     const plan = planBulkCreate(newZones(1, 100, 11, 0), [], new Set(), 'WH');
     expect(plan.totals.all).toBe(1201);
     expect(plan.error).toBe('overLimit');

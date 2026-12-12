@@ -13,11 +13,6 @@ const tf = t.finalizeDialog;
 
 type Failure = { text: string; reload: boolean } | null;
 
-/**
- * 최종 마감 확인 창(screens/W-01-16.md 「최종 마감 확인 창」, 560). P/O 없음이 남으면 「그 수량은 ERP 로 가지 않습니다」를
- * 확인해야 [최종 마감]이 풀린다 → `acknowledgeUnallocated=true`(FR-049 — 시안에 없던 확인란).
- * 409 막힘이면 이유를 띄우고 상세를 다시 읽는다(`onReload` 가 새 막힘을 돌려준다).
- */
 export const FinalizeDialog = ({
   detail,
   onClose,
@@ -53,7 +48,6 @@ export const FinalizeDialog = ({
     } catch (cause) {
       const result = classifyFailure(cause);
       if (result.kind === 'unallocated') {
-        /* 그사이 P/O 없음이 생겼다 — 같은 확인 줄을 띄우고 다시 확인받는다. */
         setUnallocatedQty(result.details?.unallocatedQty ?? Math.max(unallocatedQty, 1));
         setAcknowledged(false);
       } else if (result.kind === 'blocked') {
@@ -92,7 +86,6 @@ export const FinalizeDialog = ({
       }
     >
       <div className="iwr-finalize-body">
-        {/* 확인 팝업 사실 상자 — 정보 표시 팝업 시안 상자(#360). 첫 줄 입하 LOT · 공급사 · 품목, 둘째 줄 수량. */}
         <InfoFacts
           rows={[
             [

@@ -22,7 +22,6 @@ describe('validateItemResourceMap', () => {
     expect(validateItemResourceMap(values({ moldId: '8503' }), [], null)).toEqual({});
   });
 
-  /* 서버가 같은 오류를 `equipmentId`에 붙인다 — 같은 칸을 짚어야 한다. */
   it('설비·금형이 둘 다 비면 설비 칸에 오류가 난다', () => {
     expect(validateItemResourceMap(values(), [], null)).toEqual({
       equipmentId: '설비나 금형 중 하나는 골라야 합니다.',
@@ -43,7 +42,6 @@ describe('validateItemResourceMap', () => {
     expect(validateItemResourceMap(values({ ...base, priorityNo: '0' }), [], null)).toEqual({});
   });
 
-  /* 유일 제약은 사용 중지한 줄도 센다 — 6003은 사용 중지한 줄이다. */
   it('사용 중지한 줄과 같은 조합도 중복이다', () => {
     const errors = validateItemResourceMap(
       values({ processId: '3001', equipmentId: '8002' }),
@@ -90,7 +88,6 @@ describe('restateItemResourceMapError', () => {
     ).toMatch(/같은 공정·설비·금형 줄이 이미 있습니다/);
   });
 
-  /* 서버가 중복을 화면 범위로 낸다 — 배너로 가는 오류도 화면의 말로 바뀌어야 한다. */
   it('배너로 가는 화면 범위 중복도 되말하고 나머지는 그대로 둔다', () => {
     const restated = restateItemResourceMapApiError({
       kind: 'validation',

@@ -1,6 +1,3 @@
-/**
- * 이 화면의 시험 전용 합성 값 — 런타임 코드는 이 모듈을 참조하지 않는다. 값은 **전부 지어낸 것이다**(공개 저장소 경계).
- */
 import type { LabelLot } from './types';
 
 export const labelLot = (lotId: number, over: Partial<LabelLot> = {}): LabelLot => ({

@@ -32,7 +32,6 @@ describe('startHandlingLockReason', () => {
     expect(startHandlingLockReason(detail())).toBeNull();
   });
 
-  /** 처리중·완료에서 다시 누를 수 있게 두면 서버가 거부하는데, 화면에는 「눌렀는데 아무 일도 없다」로 보인다. */
   it('처리중·완료에서는 막는다', () => {
     expect(startHandlingLockReason(detail({ statusCode: HANDLING_STATUS }))).not.toBeNull();
     expect(startHandlingLockReason(detail({ statusCode: DONE_STATUS }))).not.toBeNull();
@@ -44,10 +43,6 @@ describe('startHandlingLockReason', () => {
 });
 
 describe('completeLockReason', () => {
-  /**
-   * ⚠ 원인 코드 목록이 비어 있는 것이 **지금의 사실**이라 완료는 늘 막힌다. 그 사유가
-   * 「원인 코드를 고르세요」이면 사용자가 고를 것이 없는 칸을 보게 되어 풀 수 없다.
-   */
   it('원인 코드 목록이 없으면 그 사실이 첫 사유다', () => {
     expect(completeLockReason(detail(), 'SYN_CAUSE', '합성 처리 내역')).toBe(
       '원인 코드 목록이 아직 등록되지 않아 완료할 수 없습니다. 값이 등록되면 열립니다.',
@@ -70,7 +65,6 @@ describe('saveLockReason', () => {
     expect(saveLockReason(detail({ statusCode: DONE_STATUS }))).not.toBeNull();
   });
 
-  /** 원인 코드만 먼저 적어 두고 처리 내역을 나중에 채우는 것이 정상 경로다. */
   it('접수·처리중에서는 언제든 적을 수 있다', () => {
     expect(saveLockReason(detail())).toBeNull();
     expect(saveLockReason(detail({ statusCode: HANDLING_STATUS }))).toBeNull();
@@ -78,10 +72,6 @@ describe('saveLockReason', () => {
 });
 
 describe('openDowntimeWarning', () => {
-  /**
-   * ⚠ 완료가 비가동을 닫아 주지 않는다(계약이 못 박았다). 완료한 뒤에 알면 되돌릴 수 없고,
-   * 비가동은 계속 열린 채 집계에서 빠진다.
-   */
   it('끝나지 않은 비가동이 있으면 건수와 함께 경고한다', () => {
     expect(openDowntimeWarning(detail({ openLinkedDowntimeCount: 2 }))).toContain('2건');
   });

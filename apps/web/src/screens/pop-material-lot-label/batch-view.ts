@@ -2,9 +2,6 @@ import { toIssueFailure, type IssueFailure } from './failure';
 import type { BatchIssueHandle, IssueCommand, IssueRunResult } from './mutations';
 import type { LabelLot } from './types';
 
-/**
- * 일괄 발행이 남긴 것을 **줄마다 · 동작 바 한 줄로** 읽는다 — 화면이 그리기만 하게 판정을 여기 모은다.
- */
 export type RowStatus =
   | { kind: 'notSelected' }
   | { kind: 'waiting' }
@@ -33,23 +30,13 @@ export const rowStatusOf = (lotId: number, batch: BatchSnapshot): RowStatus => {
   return { kind: 'failed', failure: toIssueFailure(result) ?? 'other' };
 };
 
-/**
- * 다시 보내서 풀릴 수 있는 실패인가.
- *
- * ⛔ 권한 없음 · 발행할 수 없는 LOT 은 다시 보내도 같은 답이다. 「인쇄됐는데 기록만 못
- *    남김」은 종이가 이미 나왔다 — 다시 찍으면 같은 LOT 의 라벨이 두 장 돈다.
- */
 const RETRYABLE: ReadonlySet<IssueFailure> = new Set(['printFailed', 'other']);
 
 export interface BatchSummary {
-  /** 이번 묶음에 넣은 장수. */
   total: number;
   printed: number;
-  /** 아직 나오지 않은 장(실패 · 멈춤). 이미 발행된 줄은 세지 않는다. */
   unfinished: number[];
-  /** 「다시 발행」으로 이어갈 수 있는 장. */
   retryable: number[];
-  /** 동작 바가 말할 첫 실패 — 멈췄으면 `stopped`. 모두 나왔으면 `null`. */
   headline: IssueFailure | 'stopped' | null;
 }
 
@@ -79,13 +66,6 @@ export const summarize = (batch: BatchSnapshot): BatchSummary => {
   return { total: batch.order.length, printed, unfinished, retryable, headline };
 };
 
-/**
- * 「다시 발행」으로 보낼 명령.
- *
- * ⭐ **발행 기록이 이미 남은 장**(인쇄만 실패)은 2회차라 사유가 필수다 — 「인쇄 실패」를 싣는다. 받은 사유
- *    목록에 그 값이 없으면(`printFailureCode` 가 `null`) 그 장은 여기서 보내지 않고 다시 인쇄 보기로 넘긴다.
- * ⭐ 기록 전에 멈춘 장은 첫 발행이다 — 사유 없이, 보내기 직전 확인(`verifyUnissued`)을 단다.
- */
 export const retryCommands = (
   lotIds: readonly number[],
   lots: ReadonlyMap<number, LabelLot>,

@@ -7,11 +7,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiRequestError } from '../../patterns/request';
 import { LoadErrorBanner, describeLoadError } from './load-error-banner';
 
-/**
- * 배너 자체는 표현 전용이라 렌더 단언만 둔다.
- * 다만 `describeLoadError`는 **다섯 갈래로 갈리는 판정**이라 갈래마다 고정한다 —
- * 한 갈래로 뭉개면 사용자가 할 수 있는 조치가 원인과 어긋난다.
- */
 describe('describeLoadError', () => {
   it('연결이 끊긴 경우는 연결을 확인하라고 안내한다', () => {
     expect(describeLoadError({ kind: 'network' })).toBe(messages.httpError.offline);
@@ -27,7 +22,6 @@ describe('describeLoadError', () => {
     );
   });
 
-  /** 서버가 빈 문구를 주는 일이 실제로 있다 — 빈 배너가 되면 원인을 알 길이 없다. */
   it('서버 문구가 비었거나 없으면 기본 안내로 채운다', () => {
     expect(describeLoadError({ kind: 'http', status: 500, message: '' })).toBe(
       messages.httpError.description,
@@ -86,10 +80,6 @@ describe('LoadErrorBanner', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  /**
-   * 같은 권한으로 다시 불러도 같은 답이 온다 — 누를 수 있는 조치를 주면 사용자를 헛돌게 하고,
-   * 정작 해야 할 일(담당자 문의)을 가린다.
-   */
   it('권한 없음에는 「다시 시도」를 내지 않는다', () => {
     renderBanner(new ApiRequestError({ kind: 'http', status: 403 }));
 
@@ -97,7 +87,6 @@ describe('LoadErrorBanner', () => {
     expect(screen.queryByRole('button', { name: '다시 시도' })).not.toBeInTheDocument();
   });
 
-  /** 요청 경로 밖에서 생긴 값이 와도 배너가 비지 않아야 한다. */
   it('정규화되지 않은 값이 와도 기본 안내를 낸다', () => {
     renderBanner(new Error('알 수 없는 오류'));
 

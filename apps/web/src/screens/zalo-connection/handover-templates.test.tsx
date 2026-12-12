@@ -35,10 +35,6 @@ const HANDOVER_NAMES: Record<string, string> = {
   SHIPMENT_PICKING_REQUESTED: '제품 출하 피킹',
 };
 
-/*
- * 인계 칸(`handoverTemplates`)은 서버 전달본 2026-10-29부터 필수다. 칸을 싣지 않던 병합 전 서버의 응답도
- * 그대로 그려야 하므로, 칸을 빼고 만든 응답은 타입을 단언해 넘긴다.
- */
 const connection = (handoverTemplates?: HandoverTemplate[]): Connection =>
   ({
     appId: '1234567890',
@@ -73,7 +69,6 @@ const setup = (data: Connection) => {
         match: (request) => new URL(request.url).pathname === '/app/handover-alert-types',
         respond: () =>
           jsonResponse({
-            /* 서버 차례가 흔들려도 화면은 업무 흐름 순서다. */
             items: [...HANDOVER_ALERT_ORDER].reverse().map((alertTypeCode) => ({
               alertTypeCode,
               name: HANDOVER_NAMES[alertTypeCode],
@@ -102,13 +97,11 @@ const setup = (data: Connection) => {
   return { writes };
 };
 
-/* 조회 조건 · 목록 · 상세 통일 배치(#358) — 템플릿은 목록에서 골라 상세에서 고친다. 이름 검색으로 찾아 고른다. */
 const openTemplate = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
   const search = await screen.findByRole('searchbox', { name: t.workspace.search });
   await user.clear(search);
   await user.type(search, name);
   await user.click(screen.getByRole('button', { name: t.workspace.apply }));
-  /* 템플릿 상세 상자는 걷었다 — 그 줄의 [수정]으로 줄의 템플릿 ID 를 연다(사용자 지시 2026-11-25). */
   await user.click(await screen.findByRole('button', { name: `${name} ${t.actions.change}` }));
   return screen.findByRole('textbox', { name: t.fields.templateIdFor(name) });
 };
@@ -124,7 +117,6 @@ describe('ZaloConnectionScreen — 인계 작업 템플릿(피처 002)', () => {
         const cells = within(row).getAllByRole('cell');
         return `${cells[0]?.textContent ?? ''}|${cells[1]?.textContent ?? ''}`;
       });
-    /* 한 쪽 10건 — 둘째 쪽까지 이어 본다. */
     const firstPage = await waitFor(async () => {
       const found = await names();
       expect(found).toHaveLength(10);
@@ -148,9 +140,7 @@ describe('ZaloConnectionScreen — 인계 작업 템플릿(피처 002)', () => {
 
     const pickingId = await openTemplate(user, '자재 출고 피킹');
     expect(pickingId).toHaveValue('200002');
-    /* 안내는 목록 제목 옆 안내 라벨 — 입력 칸의 설명으로 이어진다. */
     expect(pickingId).toHaveAccessibleDescription(t.handover.templateIdHelp);
-    /* [수정]으로 열지 않은 줄에는 [변수명 복사]가 선다. 목록 「템플릿 변수」 열에 변수 이름이 선다. */
     const search = screen.getByRole('searchbox', { name: t.workspace.search });
     await user.clear(search);
     await user.type(search, 'IQC 수입검사');
@@ -171,7 +161,6 @@ describe('ZaloConnectionScreen — 인계 작업 템플릿(피처 002)', () => {
 
     const putaway = await openTemplate(user, '적치');
     await user.type(putaway, 'H0001');
-    /* 저장은 그 줄의 [저장](#358 · 템플릿 상세 상자 없음). */
     await user.click(screen.getByRole('button', { name: `적치 ${t.actions.save}` }));
 
     await waitFor(() => expect(writes).toHaveLength(1));
@@ -197,7 +186,6 @@ describe('ZaloConnectionScreen — 인계 작업 템플릿(피처 002)', () => {
     const { writes } = setup(connection([]));
 
     await user.type(await openTemplate(user, '적치'), 'H-1');
-    /* 저장은 그 줄의 [저장](#358 · 템플릿 상세 상자 없음). */
     await user.click(screen.getByRole('button', { name: `적치 ${t.actions.save}` }));
 
     expect(await screen.findByText(t.errors.templateId)).toBeInTheDocument();

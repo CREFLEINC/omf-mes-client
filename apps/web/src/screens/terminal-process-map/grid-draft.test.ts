@@ -17,13 +17,6 @@ import {
 } from './grid-draft';
 import type { ProcessRowView } from './types';
 
-/**
- * 「틀려도 조용한 것」만 시험한다 — 화면은 정상으로 보이면서 서버에 다른 뜻이 전달되는 계산.
- *
- * ⭐ 이 저장은 **집합을 통째로 치환한다**(검증 수준 「중요」 3번 지점). 본문에 빠진 행은
- * 지워지므로, 표를 본문으로 옮기는 규칙이 틀리면 **아무도 지우라고 하지 않은 구성이 사라진다.**
- */
-
 const row = (processId: number, patch: Partial<ProcessRowView> = {}): ProcessRowView => ({
   processId,
   processName: `공정 ${String(processId)}`,
@@ -148,7 +141,6 @@ describe('기능 없는 줄과 서버의 줄 오류', () => {
   it('여덟 칸이 모두 꺼진 줄만 기능 없음이다', () => {
     expect(hasNoFlag(row(1))).toBe(true);
     expect(hasNoFlag(row(1, { canReturnMaterial: true }))).toBe(false);
-    /* 작업지시 마감만 켠 줄은 서버가 받지 않는다 — 할 수 있는 작업이 없는 줄이다. */
     expect(hasNoFlag(row(1, { canCloseWorkOrder: true }))).toBe(true);
   });
 

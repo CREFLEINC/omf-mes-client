@@ -44,7 +44,6 @@ describe('GrFilterBar — 모아서 적용', () => {
     expect(screen.getByLabelText(t.fields.q)).toHaveValue('GR-2026');
   });
 
-  /* 조건을 고치는 동안 조회가 나가면 반쯤 지운 검색어로 요청이 나간다. */
   it('입력만으로는 조회하지 않는다', async () => {
     const { onSearch, user } = renderBar();
 
@@ -62,7 +61,6 @@ describe('GrFilterBar — 모아서 적용', () => {
     expect(onSearch).toHaveBeenCalledWith({ ...DEFAULT_FILTERS, q: 'GR-2026' });
   });
 
-  /** 기간은 시작일 · 종료일 두 칸이다(사용자 지시 2026-11-25). 칸마다 지우기가 있어 한쪽만 남은 기간도 풀 수 있다. */
   it('기간을 시작일 · 종료일 두 칸에서 고르고 조회에 함께 싣는다', async () => {
     const { onSearch, user } = renderBar();
 
@@ -85,17 +83,11 @@ describe('GrFilterBar — 모아서 적용', () => {
 });
 
 describe('GrFilterBar — 초기화', () => {
-  /**
-   * 날짜 컨트롤에 값 비우기가 없어(설치본 실측) 기간을 푸는 길이 「초기화」뿐이다.
-   * 이 부품이 **자기 편집 상태까지 함께 비우지 않으면**, 아직 조회하지 않은 기간은 주소가
-   * 바뀌지 않아 되돌림 effect도 깨어나지 않고 값이 그대로 남는다.
-   */
   it('초기화가 아직 조회하지 않은 기간까지 비운다', async () => {
     const { onReset, user } = renderBar();
 
     await pickDateRange(user, startTrigger(), endTrigger(), '2026-08-01', '2026-08-05');
 
-    /* 짝 방향 — 실제로 값이 들어갔다(아무것도 고르지 않아서 통과한 것이 아니다). */
     expect(startTrigger().textContent).toContain('2026-08-01');
     expect(endTrigger().textContent).toContain('2026-08-05');
 
@@ -117,11 +109,6 @@ describe('GrFilterBar — 초기화', () => {
 });
 
 describe('GrFilterBar — 되돌림', () => {
-  /**
-   * **되돌림을 참조가 아니라 값으로 판정한다**(`omf-mes#43`). 부모는 렌더할 때마다 주소에서
-   * 값을 새로 읽으므로 내용이 같아도 참조가 달라질 수 있고(조회 응답이 도착해 다시 그려질 때가
-   * 그렇다), 참조로 판정하면 그때마다 사용자가 치던 값이 사라진다.
-   */
   it('같은 조건으로 다시 그려도 치던 값이 남는다', async () => {
     const props = baseProps();
     const { rerender } = render(<GrFilterBar {...props} />);
@@ -148,10 +135,6 @@ describe('GrFilterBar — 되돌림', () => {
 });
 
 describe('GrFilterBar — 값 목록이 확정되지 않은 코드', () => {
-  /**
-   * 값 목록이 확정되지 않아 **선택지가 비어 있다.** 자리표시 값을 하나 넣어 두지 않는다 —
-   * 넣으면 서버가 모르는 코드가 조건에 실려 결과가 늘 비어 보인다.
-   */
   it.each([[t.fields.receiptType], [t.fields.status]])(
     '%s 선택지가 비어도 칸 아래에 안내문을 달지 않는다',
     (label) => {
@@ -162,20 +145,14 @@ describe('GrFilterBar — 값 목록이 확정되지 않은 코드', () => {
     },
   );
 
-  /**
-   * 고를 것이 하나도 없는데 「전체」만 있으면 **목록이 준비된 것처럼 보인다.**
-   * 왜 비었는지는 안내가 말한다.
-   */
   it('비어 있는 코드 칸에는 「전체」도 붙지 않는다', () => {
     renderBar();
 
     expect(screen.getByLabelText(t.fields.receiptType)).not.toHaveTextContent(t.filters.all);
     expect(screen.getByLabelText(t.fields.status)).not.toHaveTextContent(t.filters.all);
-    /* 짝 방향 — 선택지가 있는 칸에는 「전체」가 있다. */
     expect(screen.getByLabelText(t.fields.warehouse)).toHaveTextContent(t.filters.all);
   });
 
-  /* **차면 거둔다** — 남으면 화면이 거짓말을 한다. */
   it('선택지가 차면 안내를 거둔다', () => {
     renderBar({
       receiptTypeOptions: [{ value: 'SAMPLE_TY_A', label: 'SAMPLE_TY_A' }],
@@ -186,14 +163,7 @@ describe('GrFilterBar — 값 목록이 확정되지 않은 코드', () => {
   });
 });
 
-/**
- * **창고 좁힘**(부품 수준).
- *
- * 화면이 좁힌 뒤 넘기므로 이 부품이 보는 것은 「몇 개가 왔는가」뿐이다 — 좁힘 자체의 판정은
- * `code-options.test.ts`가 잰다.
- */
 describe('GrFilterBar — 폐기 대상 창고 좁힘', () => {
-  /* 「폐기 대상 창고를 가려내지 못해」 안내는 개발 사정이라 걷었다(관리웹 정리 시안 A). */
   it('좁히지 못한 동안에도 그 사정을 칸 아래에 적지 않는다', () => {
     renderBar();
 
@@ -212,7 +182,6 @@ describe('GrFilterBar — 조건 칩', () => {
     q: 'GR-2026',
   };
 
-  /* C-6 — 보이는 칸(창고 · 입고일 · 입고번호)의 조건은 칩으로 겹쳐 적지 않는다. 접힌 입고 유형 · 상태만 칩이 된다. */
   it('접힌 칸에 걸린 조건만 칩이 되고, 보이는 칸의 조건은 칩이 없다', () => {
     renderBar({ appliedFilters: applied });
 
@@ -247,10 +216,6 @@ describe('GrFilterBar — 조건 칩', () => {
     expect(screen.queryByText(t.filters.chipStatus('SAMPLE_ST_A'))).not.toBeInTheDocument();
   });
 
-  /**
-   * **선택지에 없는 창고는 칸이 값을 보일 수 없다** — 주소로 좁힘 밖 창고를 걸었거나 이름을 못 푼 경우다. 그때 조건을
-   * 말할 자리는 칩뿐이라, 보이는 칸이어도 칩이 남는다. 이름으로 적고 번호를 내지 않는다(`omf-mes#44`).
-   */
   it('선택지에 없는 창고는 보이는 칸이어도 칩으로 이름을 말한다', () => {
     renderBar({
       appliedFilters: { ...DEFAULT_FILTERS, warehouse: '9799' },
@@ -266,7 +231,6 @@ describe('GrFilterBar — 조건 칩', () => {
   it('조건이 없으면 칩도 없다', () => {
     renderBar();
 
-    /* 선행 단언 — 조건 줄이 실제로 그려져야 「칩이 없다」가 뜻을 갖는다. */
     expect(screen.getByRole('button', { name: messages.common.search })).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: t.filters.chipRemoveStatus }),
@@ -275,7 +239,6 @@ describe('GrFilterBar — 조건 칩', () => {
 });
 
 describe('GrFilterBar — 선택지의 한계', () => {
-  /* 기본 기간이 없다는 사실은 입고일 라벨 옆 ⓘ 로 읽힌다 — 늘 펼쳐 두지 않는다(관리웹 정리 시안 A). */
   it('기본 기간이 없다는 사실은 입고일 옆 ⓘ 의 설명으로 읽힌다', () => {
     renderBar();
 
@@ -284,11 +247,6 @@ describe('GrFilterBar — 선택지의 한계', () => {
   });
 });
 
-/**
- * **이 회차에는 잠글 것이 없다.** 쓰기가 하나도 없어 「전송 중」 상태 자체가 서지 않는다 —
- * 그 잠금은 쓰기가 생기는 회차에서 이 부품에 더해진다. 지금은 조회·초기화가 늘 열려 있다는
- * 사실을 고정해 두어, 잠금이 더해질 때 그 변화가 감지기에 잡히게 한다.
- */
 describe('GrFilterBar — 조회와 초기화', () => {
   it('조회는 늘 열려 있다', () => {
     renderBar();
@@ -296,7 +254,6 @@ describe('GrFilterBar — 조회와 초기화', () => {
     expect(screen.getByRole('button', { name: messages.common.search })).not.toBeDisabled();
   });
 
-  /* C-6 — 처음 조건 그대로면 「초기화」가 할 일이 없다. 칸을 고치거나 걸린 조건이 있으면 그때 보인다. */
   it('초기화는 처음 조건에서는 없고, 칸을 고치면 나타난다', async () => {
     const { user } = renderBar();
 

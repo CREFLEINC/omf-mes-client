@@ -19,7 +19,6 @@ const COLUMNS: Column<Row>[] = [
 
 const STORAGE_KEY = 'test:columns';
 
-/** `split` — 배치 고르기가 있는 화면의 두 구획 상자 이름(`po-board.tsx` `usePaneLayout`). 없으면 그 밖의 화면이다. */
 const Harness = ({
   columns = COLUMNS,
   split,
@@ -58,7 +57,6 @@ const handleOf = (header: string): HTMLElement => {
   return handle;
 };
 
-/** 머리칸을 `startWidth` 로 재게 하고, 손잡이를 `dx` 만큼 끈다. */
 const drag = (header: string, startWidth: number, dx: number): void => {
   const cell = screen.getByRole('columnheader', { name: header });
   vi.spyOn(cell, 'getBoundingClientRect').mockReturnValue({ width: startWidth } as DOMRect);
@@ -111,7 +109,6 @@ describe('layoutColumns', () => {
       b: '150px',
       c: undefined,
     });
-    /* 다 끌었으면 첫째 열이 흡수한다 — 표가 칸을 채우지 못하는 일이 없게. */
     expect(layoutColumns(columns, { b: 150, c: 90 })).toEqual({
       widths: { a: '100px', b: undefined, c: '90px' },
       grow: 0,
@@ -166,7 +163,6 @@ describe('useColumnWidths', () => {
   it('상하 배치에서는 넓혀도 표 폭은 그대로다 — 남는 폭을 맡는 열이 줄고 80px 은 남긴다(#186)', () => {
     render(<Harness split="is-stacked" />);
     const table = screen.getByRole('table');
-    /* jsdom 은 폭을 재지 못한다 — 상자 400px, 표 500px(이미 옆으로 넘기는 좁은 칸), 수량 열 88px 로 둔다. */
     Object.defineProperty(table.parentElement, 'clientWidth', { configurable: true, value: 400 });
     vi.spyOn(table, 'getBoundingClientRect').mockReturnValue({ width: 500 } as DOMRect);
     vi.spyOn(
@@ -176,7 +172,6 @@ describe('useColumnWidths', () => {
 
     drag('코드', 120, 300);
 
-    /* 500 − 이름(남는 폭 · 80) − 수량(88) = 332. 끈 만큼(420px)이 아니다. */
     expect(renderedColWidths()).toEqual(['332px', undefined, '88px']);
   });
 
@@ -200,14 +195,12 @@ describe('useColumnWidths', () => {
 
     drag('코드', 120, 300);
 
-    /* 내용 폭(jsdom 은 끌기 시작 폭 120 으로 잰다)과 칸 한도 가운데 넓은 쪽 — 끈 만큼(420px)은 아니다. */
     expect(renderedColWidths()[0]).not.toBe('420px');
   });
 
   it('목록만 있는 구획(옆 칸 없음)은 표가 칸보다 넓어도 열을 넓힌다(omf-all-around#376)', () => {
     render(<Harness split="erp-data-list-only-split" />);
     const table = screen.getByRole('table');
-    /* 상자 400px, 표 1750px — 칸 한도로 묶으면 넓힐 수 없던 상태다. */
     Object.defineProperty(table.parentElement, 'clientWidth', { configurable: true, value: 400 });
     vi.spyOn(table, 'getBoundingClientRect').mockReturnValue({ width: 1750 } as DOMRect);
 

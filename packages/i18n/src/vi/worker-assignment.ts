@@ -2,7 +2,6 @@ import type { ko } from '../ko';
 import { common } from './common';
 import type { Translated } from './translated';
 
-/** P-CO-01 작업자 지정(사번 경량 인증). */
 export const workerAssignment: Translated<typeof ko.workerAssignment> = {
   registration: {
     title: 'Đăng ký máy trạm',
@@ -68,7 +67,6 @@ export const workerAssignment: Translated<typeof ko.workerAssignment> = {
     unusual: 'Mã nhân viên không phải 6 chữ số. Hãy nhập lại.',
   },
   offline: {
-    /** ⭐ 오프라인에서도 **미리 받아 둔 목록으로 확인한다**(§5-6) — 막지 않는다. */
     note: 'Đang ngoại tuyến. Kiểm tra bằng danh sách công nhân đã nhận trước.',
   },
   current: {

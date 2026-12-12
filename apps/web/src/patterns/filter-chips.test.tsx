@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { FilterChips } from './filter-chips';
 
-/* 표 위 거르기 칩 — 「전체」 없이 「이름 N건」, 0건 감춤, 다시 누르면 전체(사용자 지시 2026-11-24 · #358). */
 describe('FilterChips', () => {
   const COUNTS: Record<string, number> = { ACCEPTED: 3, REJECTED: 0 };
 

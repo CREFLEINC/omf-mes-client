@@ -319,7 +319,6 @@ export function repositoryPolicyErrors(root) {
     'tools/mock/resolve-spec.mjs',
   ];
   const forbiddenText = [
-    /* 라벨은 `Agent : Client` 처럼 콜론 앞뒤를 띄운다. `User-Agent:` 헤더는 붙여 써서 걸리지 않는다. */
     [/\bAgent\s+:\s+\S/, '폐지된 에이전트 라벨'],
     [/--team\b/, '폐지된 팀 번호 인자'],
     [/\[uiux→client\]\s*착수 가능/, '폐기된 설계팀 착수 배정 채널'],
@@ -356,19 +355,11 @@ export function repositoryPolicyErrors(root) {
       }
     }
   }
-  /*
-   * .client-dev/ 에는 로컬 상태·요청서·설계 참조 클론이 들어간다. 개인 작업 환경이라
-   * 저장소에 올리지 않는다(V3 §5).
-   *
-   * .gitignore 로는 모자란다 - 이미 추적 중인 파일에는 듣지 않고, git add -f 는 그냥
-   * 지나간다. 무엇이 추적되고 있는지를 직접 본다.
-   */
   if (insideGitRepository) {
     try {
       const tracked = git(['ls-files', '--', '.client-dev'], root);
       if (tracked !== '') {
         const files = tracked.split('\n');
-        /* 몇 건인지를 함께 적는다. 보인 것만 빼면 되는 줄로 읽히면 나머지가 그대로 남는다. */
         const names = files.slice(0, 3).join(', ');
         const rest = files.length > 3 ? ` 외 ${files.length - 3}건` : '';
         errors.push(

@@ -11,17 +11,11 @@ export class CameraPermissionDenied extends Error {
 export interface CapturedPhoto {
   fileName: string;
   mimeType: string;
-  /** base64. 단말 보관소가 문자열만 담는다. */
   data: string;
-  /** 화면에 미리 보일 주소. 보관소에 담지 않는다. */
   previewUrl: string;
   byteLength: number;
 }
 
-/*
- * 큐에 담길 크기를 줄인다. 원본은 한 장이 수 MB 라 세 장이면 큐가 금세 커지는데, 고장 증상을
- * 알아보는 데 원본 해상도가 필요하지는 않다.
- */
 const TARGET_WIDTH = 1280;
 const QUALITY = 70;
 
@@ -59,12 +53,6 @@ const toBase64 = (blob: Blob): Promise<string> =>
     reader.readAsDataURL(blob);
   });
 
-/**
- * 찍은 사진을 큐가 담을 수 있는 모양으로 읽는다.
- *
- * 촬영 결과는 파일 주소로 오고 내용은 따로 읽어야 한다. 주소만 들고 있으면 앱이 다시 뜬 뒤
- * 그 파일이 남아 있다는 보장이 없다.
- */
 export const readCapturedPhoto = async (result: MediaResult): Promise<CapturedPhoto> => {
   const source = result.uri ?? result.webPath;
 

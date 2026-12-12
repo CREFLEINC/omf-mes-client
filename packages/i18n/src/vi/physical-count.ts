@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** M-01-11 실물 카운트. 0 과 빈칸이 다르다는 것이 이 화면의 핵심이다. */
 export const physicalCount: Translated<typeof ko.physicalCount> = {
   title: 'Kiểm kê tồn kho',
   record: {

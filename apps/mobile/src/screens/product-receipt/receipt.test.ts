@@ -74,7 +74,6 @@ describe('실물 수량 검사', () => {
     expect(qtyProblemOf(line({ qty: '-1' }))).toBe('negative');
   });
 
-  /* 계약이 입고 수량에 0 보다 큰 값을 요구한다. 안 들어온 줄은 입고할 것이 없다. */
   it('0 을 막는다', () => {
     expect(qtyProblemOf(line({ qty: '0' }))).toBe('zero');
   });
@@ -88,7 +87,6 @@ describe('실물 수량 검사', () => {
   });
 });
 
-/* 생산이 500 을 넘겼는데 실물이 498 이면 실물대로 받는다. 사유를 담을 자리가 없다. */
 describe('양품 실적과의 차이', () => {
   it('다르면 다르다고 본다', () => {
     expect(differsFromExpected(line({ qty: '498' }))).toBe(true);
@@ -102,7 +100,6 @@ describe('양품 실적과의 차이', () => {
     expect(differsFromExpected(line({ qty: '' }))).toBe(false);
   });
 
-  /* 차이가 있어도 막지 않는다. 막으면 물건이 갈 곳이 없다. */
   it('차이가 있어도 완료할 수 있다', () => {
     expect(
       canSubmit({
@@ -153,12 +150,10 @@ describe('목적지 위치', () => {
     expect(destinationOf(warehouse(), null, [rack, whole])).toBeNull();
   });
 
-  /* 계약이 목적지를 필수로 요구한다. 나누지 않은 창고는 「창고 전체」로 들어간다. */
   it('나누지 않은 창고면 「창고 전체」다', () => {
     expect(destinationOf(warehouse(), null, [whole])?.locationId).toBe(3199);
   });
 
-  /* 아무 위치나 골라 넣으면 재고가 남의 자리에 들어간다. */
   it('「창고 전체」가 없으면 지어내지 않는다', () => {
     expect(destinationOf(warehouse(), null, [])).toBeNull();
   });
@@ -263,7 +258,6 @@ describe('완료 가능 여부', () => {
     ).toBe(false);
   });
 
-  /* 서버 응답에는 아직 안 간 건이 없다. 큐를 세지 않으면 같은 LOT 이 두 번 재고로 선다. */
   it('큐에 이 LOT 의 입고가 담겨 있으면 완료할 수 없다', () => {
     expect(
       canSubmit({
@@ -323,7 +317,6 @@ describe('보낼 것', () => {
     expect(body.plantId).toBe(1001);
   });
 
-  /* 한쪽만 채우면 없는 행을 가리킨다. LOT 라벨에서 생산 실적 식별자를 얻을 길이 없다. */
   it('원천 문서 두 칸을 함께 비운다', () => {
     const draft = toReceiptDraft(warehouse(), location(), [line()], 1001, now, '100028');
     const body = draft.body as {
@@ -335,7 +328,6 @@ describe('보낼 것', () => {
     expect(body.sourceDocumentId).toBeUndefined();
   });
 
-  /* 입고 시각은 단말 시계다. 서버가 받은 시각으로 덮지 않는다. */
   it('단말 시각과 업무 기준일을 싣는다', () => {
     const draft = toReceiptDraft(warehouse(), location(), [line()], 1001, now, '100028');
     const body = draft.body as { receiptDatetime: string; businessDate: string };
@@ -370,7 +362,6 @@ describe('보낼 것', () => {
     expect(body.actualLocationId).toBe(3101);
   });
 
-  /* 서버 #906 이 확인 표식을 없앴다. */
   it('확인 표식을 싣지 않는다', () => {
     expect(toPutawayDraft(7701, location(), now, '100028').body).not.toHaveProperty(
       'confirmedNoRule',
@@ -383,8 +374,6 @@ describe('위치의 보관 품목', () => {
     expect(verdictOf([2003], [2003])).toBe(MATCHED);
   });
 
-  /* 담은 줄의 품목이 여럿이면 전부 보관 품목이어야 한다. */
-  /* T058 · FR-017b — 품목 지정은 안내. 막는 것은 「지정 품목만 받기」를 켠 위치뿐이다. */
   it('FR-017b·T058 하나라도 보관 품목이 아니면 옵션이 꺼진 위치는 확인, 켠 위치는 막는다', () => {
     expect(verdictOf([2003], [2003, 2004])).toBe(UNDESIGNATED);
     expect(verdictOf([2003], [2003, 2004], true)).toBe(NOT_ALLOWED);
@@ -394,7 +383,6 @@ describe('위치의 보관 품목', () => {
     expect(verdictOf([], [2003])).toBe(ANYWHERE);
   });
 
-  /* 모르는 채 통과시키면 막아야 할 자리가 잠깐 열린다. */
   it('묻는 중이면 아직 판정하지 않는다', () => {
     expect(verdictOf(undefined, [2003])).toBe(CHECKING);
   });
@@ -427,7 +415,6 @@ describe('입고 응답의 적치 지시', () => {
     expect(putawayTaskIdsOf(response)).toEqual([7701, 7702]);
   });
 
-  /* 서버가 만들지 않았으면 화면이 지어낼 수 없다. */
   it('없는 라인은 건너뛴다', () => {
     const response = { lines: [{ putawayTaskId: null }, { putawayTaskId: 7702 }] };
 

@@ -100,7 +100,6 @@ type DocumentIssueCreate = components['schemas']['DocumentIssueCreate'];
 type DocumentIssueBatchResponse = components['schemas']['DocumentIssueBatchResponse'];
 type DocumentIssueSummaryResponse = components['schemas']['DocumentIssueSummaryResponse'];
 
-/** 폼의 현재 값과 그것이 어디서 나왔는지. 「고친 것이 있는가」는 둘의 비교로 판정한다. */
 interface WarehouseFormState {
   source: WarehouseDetailResponse;
   baseline: WarehouseFormValues;
@@ -109,10 +108,6 @@ interface WarehouseFormState {
 
 const NO_EXPANDED_IDS: ReadonlySet<number> = new Set();
 
-/**
- * Location 수정 창이 어느 위치를 다루는지. 위치는 [Location 추가](일괄 생성)와 랙 창으로만 만든다 — 하나씩 추가하는
- * 창은 없앴다(사용자 지시 2026-11-24). 계층 값은 폼이 소유한다.
- */
 interface LocationDialogState {
   open: boolean;
   locationId: number | null;
@@ -123,19 +118,10 @@ const CLOSED_LOCATION_DIALOG: LocationDialogState = {
   locationId: null,
 };
 
-/**
- * 위치 계층은 창고가 아니라 위치가 정한다(사용자 결정 2026-10-29 · 서버 위치 계층 계약): 구역(0) › 랙(1) › 층(2) ›
- * 셀(3). 구역은 늘 창고 바로 밑이고(구역 안에 구역은 없다), 그 밑은 한 단계씩이다.
- */
 const ZONE_DEPTH = 0;
 
-/** 라벨 발행 · 발행 이력 집계 한 번의 상한(서버 1000건). 넘으면 일괄 출력을 막는다. */
 const LABEL_BATCH_MAX = 1000;
 
-/**
- * W-06-07 컨테이너. 목록·상세·Location 계층을 서버 응답으로 그리고
- * 조회 조건과 선택을 URL에 둔다.
- */
 export const WarehouseLocationScreen = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const toast = useToast();
@@ -164,14 +150,8 @@ export const WarehouseLocationScreen = () => {
   const lookups = useLookupOptions();
 
   const [formState, setFormState] = useState<WarehouseFormState | null>(null);
-  /** 창고 정보 수정 창(안 B, 사용자 결정 2026-11-24) — 창고 칸은 오른쪽 창이 아니라 이 창에서 고친다. */
   const [warehouseEditOpen, setWarehouseEditOpen] = useState(false);
 
-  /*
-   * 폼의 기준값은 상세 응답에서 온다. 응답 객체가 바뀔 때만 다시 세워
-   * 사용자가 입력하는 동안 값이 서버 값으로 되돌아가지 않게 한다.
-   * 캐시가 같은 값을 돌려주면 객체 동일성이 유지되므로 다시 세우지 않는다.
-   */
   const formSource = detail.data ?? null;
 
   if (formSource !== null && formState?.source !== formSource) {
@@ -183,16 +163,11 @@ export const WarehouseLocationScreen = () => {
   const isDirty =
     formState !== null && !isSameWarehouseValues(formState.values, formState.baseline);
 
-  /*
-   * 「연결 자재 창고」 선택지 — 생산창고일 때만 그 공장의 창고를 조건 없이 받는다(목록은 조회 조건에 걸러져 있어 못 쓴다).
-   * 미사용까지 받는 것은 지금 짝인 창고가 꺼져 있어도 이름을 보이려는 것이고, 고를 수 있는 것은 `replenishSourceOptions` 가 거른다.
-   */
   const pairCandidates = useWarehouseList(
     { q: '', plantId: formValues.plantId, warehouseTypeCode: '', includeInactive: true },
     formValues.warehouseTypeCode === PRODUCTION_WAREHOUSE_TYPE && formValues.plantId !== '',
   );
 
-  /** 보내기 전에 화면에서 잡은 오류. 저장을 누른 뒤에만 세운다 — 입력 도중에 붉은 글씨를 띄우지 않는다. */
   const [localFieldErrors, setLocalFieldErrors] = useState<Record<string, string>>({});
 
   const warehouseWrite = useMasterWrite<WarehouseFormValues, Warehouse>({
@@ -207,7 +182,6 @@ export const WarehouseLocationScreen = () => {
         },
         body: toWarehouseUpdate(values),
       }),
-    // ETag는 상세 경로에 보관된다. 저장 응답의 ETag도 같은 경로로 갱신돼 연속 수정이 된다.
     etagPath: selectedWarehouseId === null ? null : warehouseDetailPath(selectedWarehouseId),
     invalidateKeys: WAREHOUSE_WRITE_KEYS,
     knownFields: WAREHOUSE_FORM_FIELDS,
@@ -222,7 +196,6 @@ export const WarehouseLocationScreen = () => {
   });
 
   const [warehouseStatusOpen, setWarehouseStatusOpen] = useState(false);
-  /* 창고를 끄기 전 남은 재고 — 사용 중지 확인 창을 열 때만 묻는다(사용자 지시 2026-10-30). */
   const stockSummary = useWarehouseStockSummary(
     selectedWarehouseId,
     warehouseStatusOpen && detail.data?.warehouse.isActive === true,
@@ -249,12 +222,8 @@ export const WarehouseLocationScreen = () => {
               },
             },
           }),
-    /*
-     * 잠금 토큰은 상세 경로에 보관돼 있다. 요청 경로(`...:deactivate`)로 꺼내면 언제나 비어 있다.
-     */
     etagPath: selectedWarehouseId === null ? null : warehouseDetailPath(selectedWarehouseId),
     invalidateKeys: WAREHOUSE_WRITE_KEYS,
-    // 대응하는 입력칸이 없다 — 필드 오류도 전부 배너로 올린다.
     knownFields: [],
     onSuccess: () => {
       setWarehouseStatusOpen(false);
@@ -265,7 +234,6 @@ export const WarehouseLocationScreen = () => {
   const [locationFilterText, setLocationFilterText] = useState('');
   const locations = useLocationList(selectedWarehouseId, locationFilterText);
   const locationItems = useMemo(() => locations.data?.items ?? [], [locations.data]);
-  /* 검색 결과와 별도로 완전한 계층을 유지해야 부모 후보·깊이 판정이 검색어에 흔들리지 않는다. */
   const locationHierarchy = useLocationList(selectedWarehouseId, '');
   const hierarchyItems = useMemo(
     () => locationHierarchy.data?.items ?? [],
@@ -274,14 +242,11 @@ export const WarehouseLocationScreen = () => {
 
   const [expansion, setExpansion] = useState<{
     warehouseId: number;
-    /** 이 펼침을 정한 검색어 — 검색어가 바뀌면 다시 정한다. */
     q: string;
     ids: ReadonlySet<number>;
   } | null>(null);
   const [selectedLocationIds, setSelectedLocationIds] = useState<string[]>([]);
-  /** 일괄 생성 창 — 열 때만 그려 닫으면 입력 · 계획이 함께 사라진다(#267 R-3). */
   const [bulkCreateOpen, setBulkCreateOpen] = useState(false);
-  /* 「+ 재공창고」(사용자 지시 2026-12-10) — MES 에서 만드는 창고는 재공창고뿐이다. */
   const [warehouseCreateOpen, setWarehouseCreateOpen] = useState(false);
   const [dialogState, setDialogState] = useState<LocationDialogState>(CLOSED_LOCATION_DIALOG);
   const [locationValues, setLocationValues] = useState<LocationFormValues>(emptyLocationFormValues);
@@ -289,10 +254,6 @@ export const WarehouseLocationScreen = () => {
   const [locationFormSource, setLocationFormSource] = useState<LocationDetailResponse | null>(null);
   const [locationSourceEtag, setLocationSourceEtag] = useState<string | null>(null);
 
-  /*
-   * 편집 다이얼로그를 열 때만 상세를 조회한다. 목록 응답에는 잠금 토큰도 코드 편집 가능 여부도 없다.
-   * 다이얼로그의 초기값은 목록 행에서 오고, 이 조회는 그 둘을 확보하는 데만 쓴다.
-   */
   const locationDetail = useLocationDetail(dialogState.open ? dialogState.locationId : null);
 
   /* 폼 값과 ETag는 반드시 같은 상세 응답에서 시작해야 최신 ETag로 오래된 목록값을 덮지 않는다. */
@@ -321,7 +282,6 @@ export const WarehouseLocationScreen = () => {
             'If-Match': locationSourceEtag ?? '',
           },
         },
-        /* 저장된 위치명 · 별칭과 견줘 위치명을 정한다 — 편집은 상세를 받은 뒤에만 저장할 수 있다. */
         body: toLocationUpdate(
           values,
           locationFormSource?.location ?? {
@@ -335,10 +295,6 @@ export const WarehouseLocationScreen = () => {
     invalidateKeys: LOCATION_WRITE_KEYS,
     knownFields: LOCATION_FORM_FIELDS,
     onSuccess: (saved) => {
-      /*
-       * 보관 품목도 바꿨으면 이어서 보낸다 — 창은 그것까지 끝나야 닫는다. 위치는 이미 저장됐으니 기준값 · 잠금 토큰을
-       * 응답으로 옮겨 둔다(품목이 거절돼 다시 저장할 때 위치를 또 보내지 않게).
-       */
       const pendingItems = pendingItemsRef.current;
       if (pendingItems !== null) {
         setLocationFormSource((prev) => (prev === null ? prev : { ...prev, location: saved }));
@@ -355,18 +311,12 @@ export const WarehouseLocationScreen = () => {
     },
   });
 
-  /** 랙 창 — 구역만 있으면 추가, 랙이 있으면 그 랙의 층 · 셀 수 고치기. */
   const [rackDialog, setRackDialog] = useState<{ zone: Location; rack: Location | null } | null>(
     null,
   );
-  /* 랙 창이 받는 상세와 같은 조회 — 사용 중지의 잠금 토큰 · 지금 상태를 여기서도 본다. */
   const editRackId = rackDialog?.rack?.locationId ?? null;
   const rackDetail = useLocationDetail(editRackId);
 
-  /*
-   * 사용 중지 · 다시 사용은 구역과 랙 단위로(사용자 지시 2026-10-29) — 밑의 층 · 셀은 서버가 함께 바꾼다. 랙 창이
-   * 열려 있으면 그 랙, 아니면 수정 창의 위치(구역 · 창고 전체)가 대상이다.
-   */
   const statusLocationId = editRackId ?? dialogState.locationId;
   const statusSource = editRackId !== null ? rackDetail.data : locationDetail.data;
   const locationStatusMode = statusSource?.location.isActive === false ? 'activate' : 'deactivate';
@@ -377,7 +327,6 @@ export const WarehouseLocationScreen = () => {
         path: { locationId: statusLocationId ?? 0 },
         header: {
           'Idempotency-Key': headers['Idempotency-Key'],
-          /* 수정 창은 폼과 같은 상세 응답의 토큰, 랙 창은 상세 경로에 보관된 토큰. */
           'If-Match': (editRackId !== null ? headers['If-Match'] : locationSourceEtag) ?? '',
         },
       };
@@ -396,10 +345,6 @@ export const WarehouseLocationScreen = () => {
     },
   });
 
-  /*
-   * 라벨 일괄 출력(사용자 지시 2026-10-29) — 이력을 세어 처음이면 바로, 이미 낸 것이 섞였으면 사유를 받아 모두
-   * 발행하고, 발행한 그림을 모아 보인다.
-   */
   const [labelPreviews, setLabelPreviews] = useState<LocationLabelPreview[] | null>(null);
   const [pendingLabelIds, setPendingLabelIds] = useState<number[] | null>(null);
   const [labelReasonCode, setLabelReasonCode] = useState('');
@@ -477,16 +422,11 @@ export const WarehouseLocationScreen = () => {
 
   const selectedWarehouse = detail.data?.warehouse ?? null;
 
-  /**
-   * 처음 펼칠 노드. 검색하지 않을 때는 구역(맨 위)만 펼쳐 랙까지 보인다 — 랙이 백 개를 넘으면 층 · 셀까지 다 펼친
-   * 표는 수천 행이 된다(사용자 지시 2026-10-29). 검색 중에는 찾은 위치가 묻히지 않게 하위를 가진 노드를 다 펼친다.
-   */
   const initialExpandedIds = useMemo(
     () => initialExpandedLocationIds(locationItems, locationFilterText !== ''),
     [locationItems, locationFilterText],
   );
 
-  // 고른 창고나 검색어가 바뀌면 펼침 상태를 다시 계산한다. 같은 조건을 다시 조회할 때는 사용자의 접기를 지킨다.
   if (
     locations.data !== undefined &&
     selectedWarehouseId !== null &&
@@ -501,16 +441,11 @@ export const WarehouseLocationScreen = () => {
 
   const expandedIds = expansion?.ids ?? NO_EXPANDED_IDS;
 
-  /* 상위 경로는 검색과 무관한 전체 계층에서 찾는다 — 검색으로 빠진 랙도 이름이 보이게. */
   const hierarchyById = useMemo(
     () => new Map(hierarchyItems.map((item) => [item.locationId, item] as const)),
     [hierarchyItems],
   );
 
-  /*
-   * 「배치도」 아이콘(사용자 지시 2026-11-24) — 배치도 수정 창을 그 창고 · 그 위치로 바로 연다. 배치도에는 구역 · 랙만
-   * 놓을 수 있어 그 줄에만 두고, 배치도 수정 권한이 없으면 두지 않는다.
-   */
   const canEditLayout = useCanEditLayout();
   const layoutHrefOf = (location: Location): string | null =>
     canEditLayout &&
@@ -519,7 +454,6 @@ export const WarehouseLocationScreen = () => {
       ? `/master-data/warehouse-layout?warehouse=${String(selectedWarehouseId)}&location=${String(location.locationId)}&edit=1`
       : null;
 
-  /* 보기(사용자 지시 2026-11-19) — 적치 위치만은 랙 아래 말단을 한 줄씩. */
   const locationViewMode = readLocationViewMode(searchParams.get(LOCATION_VIEW_PARAM));
   const locationRows = useMemo(
     () =>
@@ -550,12 +484,10 @@ export const WarehouseLocationScreen = () => {
     setSearchParams(next);
   };
 
-  /* 사업부를 바꾸면 다른 공장의 창고 선택을 푼다 — 고치던 값이 있으면 그대로 둔다. */
   useOnMasterDataPlantChange(plant, () => {
     if (!isDirty) updateParams({ wh: null, plant: null });
   });
 
-  // 조회 조건은 화면 상태가 아니라 URL이 소유한다 — 새로고침·뒤로가기·공유가 같은 결과를 낸다.
   const handleApplyFilters = (next: WarehouseFilters) => {
     updateParams({
       q: next.q === '' ? null : next.q,
@@ -565,7 +497,6 @@ export const WarehouseLocationScreen = () => {
     });
   };
 
-  /** 값을 고치는 중에 옛 오류가 남아 있으면 무엇을 고쳐야 하는지 알 수 없다. */
   const changeFormValues = (patch: Partial<WarehouseFormValues>) => {
     setFormState((prev) =>
       prev === null ? prev : { ...prev, values: { ...prev.values, ...patch } },
@@ -587,16 +518,11 @@ export const WarehouseLocationScreen = () => {
 
     setLocalFieldErrors(errors);
 
-    // 화면에서 잡히는 오류는 서버로 보내지 않는다.
     if (Object.keys(errors).length > 0) return;
 
     warehouseWrite.write(formValues);
   };
 
-  /**
-   * 저장 충돌을 푸는 유일한 경로. 계약이 덮어쓰기 강제를 제공하지 않으므로
-   * 최신 값을 받아 다시 입력하는 수밖에 없고, 입력한 내용은 사라진다.
-   */
   const handleReloadDetail = () => {
     warehouseWrite.reset();
     setLocalFieldErrors({});
@@ -604,7 +530,6 @@ export const WarehouseLocationScreen = () => {
     void detail.refetch();
   };
 
-  /** 사용 중지 충돌 — 랙이면 랙 상세를, 아니면 수정 창의 상세를 다시 받는다. */
   const handleReloadStatusTarget = () => {
     if (editRackId === null) {
       handleReloadLocationDetail();
@@ -635,10 +560,6 @@ export const WarehouseLocationScreen = () => {
     });
   };
 
-  /**
-   * 선택 목록이 잘리거나 실패했다는 사실을 폼 위에 낸다.
-   * 알리지 않으면 선택칸이 이유 없이 비어 보이고 사용자는 값이 사라진 줄 안다.
-   */
   const lookupNotice = (() => {
     if (lookups.isError) {
       return (
@@ -659,7 +580,6 @@ export const WarehouseLocationScreen = () => {
     return null;
   })();
 
-  /** 선택 목록은 사용 중인 것과 지금 선택된 값만 낸다 — 값이 사라진 것처럼 보이면 안 된다. */
   const formLookups: LookupOptions = {
     plants: selectableOptions(lookups.sources.plants, formValues.plantId),
     businessUnits: selectableOptions(lookups.sources.businessUnits, formValues.businessUnitId),
@@ -693,7 +613,6 @@ export const WarehouseLocationScreen = () => {
   };
 
   const handleEditLocation = (location: Location) => {
-    /* 랙을 누르면 랙 창 — 별칭과 층 · 셀 수를 함께 고친다(사용자 지시 2026-10-29). */
     const zone = hierarchyItems.find((item) => item.locationId === location.parentLocationId);
     if (
       !isSystemLocation(location) &&
@@ -730,13 +649,6 @@ export const WarehouseLocationScreen = () => {
     }
   };
 
-  /**
-   * 저장 하나가 둘을 맡는다 — 위치 칸(별칭 · 「지정 품목만 받기」)을 고쳤으면 위치 수정, 보관 품목을 바꿨으면 품목 목록 교체.
-   * 둘 다면 위치가 먼저다 — 단, 「지정 품목만 받기」를 **켜는** 저장은 품목이 먼저다(피처 009). 서버가 켤 때 저장된 지정
-   * 품목으로 조건을 보므로, 품목을 더하면서 켜면 품목이 먼저 들어가 있어야 한다. 끄는 저장은 위치가 먼저라 끈 뒤의 품목
-   * 교체가 지정 밖 재고 검사에 걸리지 않는다.
-   * 켜는데 지정 품목이 하나도 없으면 보내지 않고 스위치 아래에 알린다(서버도 거절한다).
-   */
   const handleSaveLocation = () => {
     const errors: Record<string, string> = { ...validateLocation(locationValues) };
     const storedRestricted = locationFormSource?.location.itemRestricted ?? false;
@@ -776,10 +688,6 @@ export const WarehouseLocationScreen = () => {
     (row) => String(row.location.locationId) === selectedLocationIds[0],
   );
   const canAddRootLocation = selectedWarehouse !== null && locationHierarchy.data !== undefined;
-  /*
-   * 단추는 단계로 나눈다(사용자 지시 2026-10-29) — 구역은 창고 밑에, 랙은 고른 구역 밑에 그 층 · 셀과 함께 만든다.
-   * 시스템 자리(창고 전체 · 적치 대기) 밑에는 달 수 없다(서버 400 INVALID).
-   */
   const selectedUserLocationDepth =
     selectedLocationIds.length === 1 &&
     selectedLocationRow !== undefined &&
@@ -788,10 +696,6 @@ export const WarehouseLocationScreen = () => {
       ? selectedLocationRow.depth
       : null;
   const canAddChildLocation = selectedUserLocationDepth === ZONE_DEPTH;
-  /**
-   * 라벨은 맨 아래 위치에만(사용자 결정 2026-10-29) — 재고는 하위가 없는 위치에만 둘 수 있어(서버 위치 ④) 하위가 있는
-   * 구역 · 랙 · 층의 라벨은 찍어도 쓸 데가 없다. 서버 `isLeaf` 를 따르고, 목록에 없으면 켜진 하위가 있는지 본다.
-   */
   const isLeafLocation = (locationId: number): boolean => {
     const item = hierarchyItems.find((candidate) => candidate.locationId === locationId);
     if (item !== undefined) return item.isLeaf;
@@ -801,18 +705,12 @@ export const WarehouseLocationScreen = () => {
     );
   };
 
-  /*
-   * 보관 품목(사용자 지시 2026-10-29) — 고치는 맨 아래 위치에만. 제한은 그 위치에만 걸려 하위로 물려주지 않으므로 하위가
-   * 있는 위치에는 두지 않고, 서버가 만든 자리(적치 대기 · 창고 전체)는 서버가 거절한다(400 STATE_LOCKED).
-   */
   const editingLocation =
     dialogState.open && dialogState.locationId !== null
       ? (locationDetail.data?.location ??
         hierarchyItems.find((item) => item.locationId === dialogState.locationId) ??
         null)
-      : /* 층 없는 랙은 랙 창이 맨 아래 위치의 수정 창이다(#1673). */
-        (rackDialog?.rack ?? null);
-  /* 창고 유형이 보관 품목의 유형을 정한다 — 예비품창고는 보관 품목을 두지 않는다(`item-scope.ts`). */
+      : (rackDialog?.rack ?? null);
   const itemTypeScope = itemTypesForWarehouse(selectedWarehouse?.warehouseTypeCode);
   const itemsTargetId =
     editingLocation !== null &&
@@ -823,18 +721,11 @@ export const WarehouseLocationScreen = () => {
       : null;
   const itemsQuery = useLocationItems(itemsTargetId);
   const [itemsDraft, setItemsDraft] = useState<LocationItemsDraft | null>(null);
-  /*
-   * 층 없는 랙(랙 창 · #1673)의 「지정 품목만 받기」 — 랙 창은 위치 폼 값을 쓰지 않아 따로 둔다(피처 009 · FR-017c).
-   * null 이면 고치지 않았다(받은 값 그대로).
-   */
   const [rackRestricted, setRackRestricted] = useState<boolean | null>(null);
   const [rackRestrictError, setRackRestrictError] = useState<string | undefined>(undefined);
-  /** 위치를 먼저 저장한 뒤 이어 보낼 품목 목록 — 위치 저장의 성공 처리기가 읽는다. */
   const pendingItemsRef = useRef<{ locationId: number; itemIds: number[] } | null>(null);
-  /** 품목을 먼저 저장한 뒤 이어 보낼 위치 값 — 「지정 품목만 받기」를 켜는 저장(피처 009). 품목 저장의 성공 처리기가 읽는다. */
   const pendingLocationRef = useRef<LocationFormValues | null>(null);
 
-  /* 고칠 목록은 받은 목록에서 시작한다 — 다시 받는 중에는 기다려 옛 캐시로 시작하지 않는다. */
   if (
     itemsTargetId !== null &&
     itemsDraft === null &&
@@ -857,12 +748,10 @@ export const WarehouseLocationScreen = () => {
         body: { itemIds },
       }),
     etagPath: null,
-    /* 목록의 표식(hasItemRestriction)과 품목 목록을 함께 다시 받는다. */
     invalidateKeys: [locationKeys.all],
     knownFields: ['itemIds'],
     onSuccess: () => {
       pendingItemsRef.current = null;
-      /* 「지정 품목만 받기」를 켜는 저장 — 품목이 들어갔으니 이제 위치를 보낸다. 창은 그것까지 끝나야 닫는다. */
       const pendingLocation = pendingLocationRef.current;
       if (pendingLocation !== null) {
         pendingLocationRef.current = null;
@@ -875,7 +764,6 @@ export const WarehouseLocationScreen = () => {
     },
   });
 
-  /** 창을 열고 닫을 때 · 최신을 다시 받을 때 — 고치던 품목 목록과 그 오류를 버린다. */
   const resetItemsDraft = (): void => {
     setItemsDraft(null);
     setRackRestricted(null);
@@ -894,7 +782,6 @@ export const WarehouseLocationScreen = () => {
     locationFormSource === null ||
     !isSameLocationValues(locationValues, locationToFormValues(locationFormSource.location));
 
-  /* 지정 밖 품목의 재고가 있다는 거절(STATE_LOCKED · itemIds)은 배너가 아니라 품목 칸 아래에 둔다. */
   const itemsLockedMessage =
     itemsWrite.error?.kind === 'stateLocked' &&
     itemsWrite.error.errors.length > 0 &&
@@ -914,10 +801,6 @@ export const WarehouseLocationScreen = () => {
     });
   };
 
-  /*
-   * 「지정 품목만 받기」 켜기를 서버가 거절한 까닭(STATE_LOCKED · itemRestricted — 지정 밖 재고 · 시스템 자리)은 배너가 아니라
-   * 스위치 아래에 둔다(피처 009).
-   */
   const restrictLockedMessage =
     locationWrite.error?.kind === 'stateLocked' &&
     locationWrite.error.errors.length > 0 &&
@@ -926,7 +809,6 @@ export const WarehouseLocationScreen = () => {
       : undefined;
   const restrictionSaving = locationWrite.isSaving || itemsWrite.isSaving;
   const restrictionChecked = locationValues.itemRestricted ?? false;
-  /** 고치는 위치의 「지정 품목만 받기」 스위치. 지정 품목이 없으면 켜기만 미리 잠근다 — 켠 것을 끄는 것은 늘 된다. */
   const restriction = {
     checked: restrictionChecked,
     onChange: (checked: boolean) => changeLocationValues({ itemRestricted: checked }),
@@ -938,22 +820,13 @@ export const WarehouseLocationScreen = () => {
     disabled: restrictionSaving,
   };
 
-  /**
-   * 층 없는 랙의 보관 품목(#1673) — 칸은 수정 창과 같고, 저장은 랙 창이 별칭 다음에 이어 부른다. 실패는 랙 창이 멈춘
-   * 자리와 서버 문구로 알린다.
-   */
   const rackItemsId =
     itemsTargetId !== null && rackDialog?.rack?.locationId === itemsTargetId ? itemsTargetId : null;
-  /*
-   * 랙 창의 「지정 품목만 받기」(피처 009 · FR-017c) — Location 수정 창과 같은 규칙: 지정 품목이 없으면 켜기만 미리 잠그고,
-   * 그 밖의 조건은 저장 때 서버가 검사한다. 거절은 스위치 아래에 서버 문구로.
-   */
   const rackStoredRestricted =
     rackDetail.data?.location.itemRestricted ?? rackDialog?.rack?.itemRestricted ?? false;
   const rackRestrictedNow = rackRestricted ?? rackStoredRestricted;
   const rackRestrictChanged = rackRestrictedNow !== rackStoredRestricted;
   const rackItemsEmpty = itemsDraft !== null && itemsDraft.items.length === 0;
-  /* 빈 목록은 「지정 없음」일 뿐이다(피처 009) — 켜는 저장에서만 막는다(서버도 거절한다). */
   const rackItemsInvalid = rackRestrictChanged && rackRestrictedNow && rackItemsEmpty;
   const putRackItems = async (locationId: number): Promise<void> => {
     if (!itemsChanged || itemsDraft === null) return;
@@ -967,7 +840,6 @@ export const WarehouseLocationScreen = () => {
       }),
     );
   };
-  /** 옵션만 바꾼다 — 별칭을 먼저 저장했을 수 있어 상세를 다시 받아 그 잠금 토큰으로 보낸다. */
   const putRackRestriction = async (locationId: number): Promise<void> => {
     if (!rackRestrictChanged) return;
     const fresh = (
@@ -1028,10 +900,6 @@ export const WarehouseLocationScreen = () => {
           ),
           changed: itemsChanged || rackRestrictChanged,
           invalid: rackItemsInvalid,
-          /*
-           * 켜는 저장은 품목이 먼저(서버가 저장된 지정으로 켜기를 검사한다), 끄는 저장은 옵션이 먼저(끈 뒤의 품목 교체가 지정 밖
-           * 재고 검사에 걸리지 않게) — Location 수정 창과 같다.
-           */
           save: async () => {
             if (rackRestrictChanged && !rackRestrictedNow) {
               await putRackRestriction(rackItemsId);
@@ -1044,12 +912,7 @@ export const WarehouseLocationScreen = () => {
         }
       : null;
 
-  /** 지울 위치 — 확인 창이 열린다. */
   const [deleteTarget, setDeleteTarget] = useState<Location | null>(null);
-  /**
-   * 일괄 출력할 위치 — 고른 맨 아래 위치와, 고른 구역 · 랙 · 층 밑의 켜진 맨 아래 위치 전부(랙을 고르면 그 셀이 다
-   * 나온다). 꺼진 위치 · 적치 대기는 빼고 겹친 것은 한 번만.
-   */
   const labelTargetIds = useMemo(() => {
     const byId = new Map(hierarchyItems.map((item) => [item.locationId, item]));
     const children = new Map<number, Location[]>();
@@ -1077,21 +940,11 @@ export const WarehouseLocationScreen = () => {
   }, [hierarchyItems, selectedLocationIds]);
   const labelBatchBusy = labelSummary.isPending || labelWrite.isSaving;
 
-  /** 다이얼로그가 어느 창고의 Location을 다루는지 값으로 밝힌다. */
   const warehouseLabel =
     selectedWarehouse === null
       ? ''
       : `${selectedWarehouse.warehouseCode} · ${selectedWarehouse.warehouseName}`;
 
-  /*
-   * 상위 위치(사용자 지시 2026-10-29 — 「최상위」는 없다). 추가는 단추가 상위를 정해 글자로만 보인다. 구역 · 서버가
-   * 만든 위치는 창고 바로 밑이라 고칠 때도 글자다. 랙 · 층 · 셀을 고칠 때만 지금 상위와 같은 단계(한 단계 위)의
-   * 사람이 만든 위치 가운데서 고른다 — 자기 자신과 하위는 뺀다.
-   */
-  /*
-   * 상위는 고치지 않는다 — 코드가 상위 경로를 담고 바꿀 수 없어(위치 ③) 잘못 달았으면 지우고 다시 만든다.
-   * 별칭이 있으면 별칭, 없으면 코드 하나만 보인다(사용자 지시 2026-10-29).
-   */
   const fixedParent =
     locationValues.parentLocationId === ''
       ? undefined
@@ -1103,19 +956,13 @@ export const WarehouseLocationScreen = () => {
         ? t.values.currentParentOutsideList
         : locationAliasOrCode(fixedParent);
 
-  /* 창 머리의 단계 — 고치는 그 위치. */
   const formSubject = locationDetail.data?.location ??
     hierarchyItems.find((item) => item.locationId === dialogState.locationId) ?? {
       locationLevelCode: null,
       systemRoleCode: null,
     };
-  /* 사용 중지 · 다시 사용 확인의 대상 — 랙 창이 열려 있으면 그 랙, 아니면 수정 창의 위치. */
   const statusTarget = statusSource?.location ?? null;
 
-  /*
-   * 남은 재고 — 있으면 품목 수 · LOT 수 한 줄(막지 않는다), 묻지 못했으면 그 사실 한 줄, 권한이 없으면(403) 아무것도
-   * 보이지 않는다. 단위가 섞여 수량 합계는 보이지 않는다.
-   */
   const warehouseStockNotice = (() => {
     if (selectedWarehouse?.isActive !== true || stockSummary.isFetching) return null;
     if (stockSummary.isError) {
@@ -1135,15 +982,12 @@ export const WarehouseLocationScreen = () => {
   })();
 
   const listPage = warehouseList.data?.page;
-  /* 서버가 자른 것인지는 받은 줄 수로 본다 — 외부 창고를 숨긴 뒤의 수로 보면 잘리지 않았는데도 잘렸다고 한다. */
   const receivedCount = warehouseList.data?.items.length ?? 0;
   const listTruncated = listPage !== undefined && isTruncated(listPage, receivedCount);
 
-  /** 창고 정보 수정 창의 칸 · 오류 · 고르기. */
   const warehouseFormProps = {
     values: formValues,
     onChange: changeFormValues,
-    // 로컬 검증 결과가 서버 오류를 덮는다 — 지금 고칠 수 있는 것을 먼저 보인다.
     fieldErrors: { ...warehouseWrite.fieldErrors, ...localFieldErrors },
     banner: (
       <>
@@ -1166,17 +1010,12 @@ export const WarehouseLocationScreen = () => {
     },
   };
 
-  /** 고친 값 · 오류를 버린다 — 수정 창의 닫기 · [취소]. */
   const discardWarehouseEdits = () => {
     setLocalFieldErrors({});
     warehouseWrite.reset();
     setFormState((prev) => (prev === null ? prev : { ...prev, values: prev.baseline }));
   };
 
-  /**
-   * 우측 페인. 상세를 받지 못한 상태에서 빈 폼을 보이면 사용자가 그것을 자료로 읽는다 —
-   * 선택 전·불러오는 중·실패를 각각 다른 화면으로 낸다.
-   */
   const renderDetailPane = () => {
     if (selectedWarehouseId === null) {
       return (
@@ -1327,7 +1166,6 @@ export const WarehouseLocationScreen = () => {
             />
           ) : undefined,
           content: (
-            /* 조회 조건은 목록 위에 좁게(사용자 지시 2026-10-29) — 화면 위 상자를 두지 않는다. 표는 구획의 바로 아래 자식이라 남은 높이에서 스크롤한다. */
             <>
               {listTruncated && listPage !== undefined && (
                 <AlertBanner variant="warning">
@@ -1360,7 +1198,6 @@ export const WarehouseLocationScreen = () => {
                   setLocationFormSource(null);
                   setLocationSourceEtag(null);
                   setWarehouseEditOpen(false);
-                  /* 고른 줄을 한 번 더 누르면 고르기를 푼다(사용자 지시 2026-11-24). */
                   updateParams({
                     wh: warehouseId === selectedWarehouseId ? null : String(warehouseId),
                     tab: null,
@@ -1423,7 +1260,6 @@ export const WarehouseLocationScreen = () => {
         }
         notice={warehouseStockNotice}
         confirmDisabled={selectedWarehouse?.isActive === true && stockSummary.isFetching}
-        // 충돌은 상세를 다시 받아 잠금 토큰을 갱신하면 풀린다. 버릴 입력이 없다.
         banner={
           <SaveErrorBanner error={warehouseStatusWrite.error} onReload={handleReloadDetail} />
         }
@@ -1520,10 +1356,6 @@ export const WarehouseLocationScreen = () => {
         systemLocked={
           locationDetail.data !== undefined && isSystemLocation(locationDetail.data.location)
         }
-        /*
-         * 삭제도 구역 · 랙 단위로(사용자 지시 2026-10-29) — 이 창에서는 구역만, 층 · 셀은 랙 창에서 줄여 지운다.
-         * 서버가 만든 자리는 지울 수 없다(400 STATE_LOCKED).
-         */
         onDelete={
           locationDetail.data !== undefined &&
           !isSystemLocation(locationDetail.data.location) &&
@@ -1531,7 +1363,6 @@ export const WarehouseLocationScreen = () => {
             ? () => setDeleteTarget(locationDetail.data?.location ?? null)
             : undefined
         }
-        /* 구역(과 창고 전체)만 — 층 · 셀은 랙 창에서 랙째로 끈다. 적치 대기는 끌 수 없다. */
         canToggleActive={
           dialogState.locationId !== null &&
           locationDepthById.get(dialogState.locationId) === ZONE_DEPTH &&
@@ -1567,7 +1398,6 @@ export const WarehouseLocationScreen = () => {
               restriction={restriction}
             />
           ) : editingLocation !== null && isSystemLocation(editingLocation) ? (
-            /* 시스템 자리(창고 전체 · 적치 대기)는 켤 수 없다 — 잠긴 스위치 줄만(까닭 글은 걷었다 · #360 · FR-017c). */
             <section
               className="location-section location-items-section"
               aria-label={t.itemsSection.restrict.label}
@@ -1577,7 +1407,6 @@ export const WarehouseLocationScreen = () => {
             </section>
           ) : null
         }
-        /* 라벨은 맨 아래 위치에만. */
         labelSlot={
           dialogState.locationId !== null && isLeafLocation(dialogState.locationId) ? (
             <LocationLabelSection

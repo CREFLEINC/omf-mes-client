@@ -23,7 +23,6 @@ const renderFilter = (overrides: Partial<StatusFilterProps> = {}) => {
     />,
   );
 
-  /* 라디오 묶음(사용자 지시 2026-12-03 「radio 로」). */
   const group = screen.getByRole('radiogroup', { name: t.statusLabel });
 
   return {
@@ -50,7 +49,6 @@ describe('StatusFilter', () => {
     expect(names()).not.toContain('완료 0');
   });
 
-  /* ⛔ 풀 수단이 사라지면 안 된다 — 조건을 좁혀 0 건이 돼도 걸린 칩은 남는다. */
   it('⛔ 걸려 있는 상태는 0 건이어도 남긴다', () => {
     const { names, chip } = renderFilter({ selected: 'SYN_DONE' });
 
@@ -75,7 +73,6 @@ describe('StatusFilter', () => {
     expect(onSelect).toHaveBeenLastCalledWith('');
   });
 
-  /* 라디오는 고른 것을 다시 눌러도 그대로다 — 풀 때는 「전체」를 고른다. */
   it('고른 상태를 다시 눌러도 조회를 다시 걸지 않는다', async () => {
     const { onSelect, user, chip } = renderFilter({ selected: 'SYN_RUN' });
 
@@ -84,14 +81,12 @@ describe('StatusFilter', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  /* ⛔ G-8 — 상태 값 목록은 서버가 정한다. 마스터에 없는 코드도 칩에서 빠지지 않는다. */
   it('⛔ 마스터에 없는 상태 코드도 받은 그대로 선택지가 된다', () => {
     const { names } = renderFilter({ counts: { SYN_RUN: 2, SYN_NEW: 1 }, total: 3 });
 
     expect(names()).toEqual(['전체 3', '진행 2', 'SYN_NEW 1']);
   });
 
-  /* 건수를 못 받았다고 0 으로 적지 않는다 — 모르는 수다. */
   it('건수를 아직 못 받았으면 수 없이 「전체」와 걸린 상태만 둔다', () => {
     const { names } = renderFilter({ counts: undefined, total: undefined, selected: 'SYN_RUN' });
 

@@ -13,7 +13,6 @@ vi.mock('./local-store', () => ({
   },
 }));
 
-/** jsdom 은 배치를 하지 않는다. 칸마다 그려진 폭을 정해 준다. */
 const DRAWN = [120, 100, 60, 60];
 
 const Table = () => {
@@ -32,7 +31,6 @@ const Table = () => {
                 }
               }}
               data-testid={name}
-              /* 여백 없는 칸 - 건 폭이 그려진 폭과 같다. */
               style={{ padding: 0, ...columns.styleOf(index) }}
             >
               {name}
@@ -51,7 +49,6 @@ describe('칸 경계 옮기기', () => {
     expect(moveColumnBorder(120, 100, -30)).toEqual([90, 130]);
   });
 
-  /* 칸이 0 이 되면 머리도 값도 사라져 다시 잡을 곳이 없다. */
   it('어느 쪽도 최소 폭 밑으로 내려가지 않는다', () => {
     expect(moveColumnBorder(120, 100, 500)).toEqual([220 - MIN_COLUMN_WIDTH, MIN_COLUMN_WIDTH]);
     expect(moveColumnBorder(120, 100, -500)).toEqual([MIN_COLUMN_WIDTH, 220 - MIN_COLUMN_WIDTH]);
@@ -66,7 +63,6 @@ describe('칸 폭 조절', () => {
   it('남는 폭을 가지는 칸에는 폭을 걸지 않는다', async () => {
     render(<Table />);
 
-    /* 번호|이름 경계 - 이름이 남는 폭을 가지므로 번호에만 폭이 걸린다. */
     fireEvent.keyDown(screen.getByRole('separator', { name: '번호 칸 폭' }), { key: 'ArrowLeft' });
 
     await waitFor(() => {
@@ -86,7 +82,6 @@ describe('칸 폭 조절', () => {
     expect(screen.getByTestId('수량').style.width).toBe('52px');
   });
 
-  /* 현장 단말은 한 번 맞춘 폭을 계속 쓴다 - 화면을 다시 열 때마다 맞추게 하지 않는다. */
   it('정한 폭을 기기에 남겨 다음에 열어도 같다', async () => {
     const { unmount } = render(<Table />);
     fireEvent.keyDown(screen.getByRole('separator', { name: '번호 칸 폭' }), { key: 'ArrowRight' });

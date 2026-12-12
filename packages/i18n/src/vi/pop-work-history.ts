@@ -1,4 +1,3 @@
-/** P-02-17 Lịch sử công việc — bản tiếng Việt của `ko/pop-work-history`. */
 export const popWorkHistory = {
   title: 'Lịch sử công việc',
 
@@ -145,7 +144,6 @@ export const popWorkHistory = {
     kind: 'Phân loại',
     note: 'Nội dung',
     worker: 'Công nhân',
-    /** 기록 종류 이름 — 서버가 주는 종류 코드 그대로. */
     types: {
       START: 'Bắt đầu',
       STOP: 'Tạm dừng',

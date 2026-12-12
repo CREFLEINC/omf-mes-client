@@ -29,17 +29,9 @@ import {
   pinName,
 } from './test-harness';
 
-/**
- * W-CO-08 조회 화면 — **도면이 보이고, 위치 계층이 맞는가.**
- *
- * ⭐ 도면 주소를 잘못 만들면 「깨진 그림」 하나만 남는다. 편집(찍기 · 저장 · 도면 교체)은 편집 창 시험
- * (`layout-editor-dialog.test.tsx`)이 본다.
- */
-
 stubObjectUrls();
 
 describe('W-CO-08 창고 배치도 — 조건 상자', () => {
-  /* 사용자 지시 2026-11-24 — 검색칸 없이 공장 · 유형 · 창고 · 미사용 포함 · 중지된 위치도 보기가 한 묶음 안에. */
   it('⭐ 조회 묶음 하나에 공장 · 유형 다음 창고 선택, 중지된 위치도 보기가 있고 검색칸 · 창고 등록 단추는 없다', async () => {
     renderScreen({ layouts: [withDrawing([])] });
 
@@ -61,7 +53,6 @@ describe('W-CO-08 창고 배치도 — 조건 상자', () => {
       messages.common.includeInactive,
       t.locations.includeInactive,
     ]);
-    /* 고른 창고와 그 위치 계층은 그대로다. */
     expect(locationButton('SYN-LOC-07')).toBeInTheDocument();
   });
 });
@@ -98,7 +89,6 @@ describe('W-CO-08 창고 배치도 — 위치 계층', () => {
     expect(
       within(rowOf('SYS-STAGING')).getByText(wl.values.systemRoles.PUTAWAY_STAGING),
     ).toBeInTheDocument();
-    /* 이름은 별칭이 먼저다 — Location 목록과 같다. */
     expect(within(rowOf('Z01')).getByText('A구역')).toBeInTheDocument();
   });
 });
@@ -117,7 +107,6 @@ describe('W-CO-08 창고 배치도 — 도면 보이기', () => {
 
     unmount();
 
-    /* ⛔ 되돌려주지 않으면 도면 수 MB 가 문서가 닫힐 때까지 남는다 — 화면에 증상이 없다. */
     expect(URL.revokeObjectURL).toHaveBeenCalledWith(BLOB_URL);
   });
 
@@ -131,15 +120,9 @@ describe('W-CO-08 창고 배치도 — 도면 보이기', () => {
 
     expect(await screen.findByText(t.map.drawingLoadFailed)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.map.drawingRetry })).toBeInTheDocument();
-    /* 주소가 없으면 `<img>` 자체를 그리지 않는다 — 깨진 그림은 사유를 말하지 못한다. */
     expect(screen.queryByRole('img', { name: t.map.imageLabel })).toBeNull();
   });
 
-  /*
-   * ⭐ **표식의 자리는 듣는 사람에게 글로만 전해진다.** 판 부품은 표현 전용이라 사람의 말을
-   * 갖지 않고 숫자만 낸다(`"10% / 20%"`) — 그 말을 화면이 넘기지 않으면 낭독기가 듣는 것은
-   * 숫자뿐이다. 여기서 재는 것은 부품의 기본값이 아니라 **이 화면이 문구를 넘겼는가**다.
-   */
   it('⭐ 표식의 자리가 화면의 말로 읽힌다 — 숫자만 들리지 않는다', async () => {
     renderScreen({ layouts: [withDrawing()] });
 
@@ -151,7 +134,6 @@ describe('W-CO-08 창고 배치도 — 도면 보이기', () => {
   });
 });
 
-/* 피처 006 — 조회 화면은 상태 확인에만 쓴다(FR-001~FR-003 · FR-012). */
 describe('W-CO-08 조회 화면 — 읽기 전용 · [수정] (US2)', () => {
   const editorTitle = t.editor.title;
 
@@ -161,12 +143,10 @@ describe('W-CO-08 조회 화면 — 읽기 전용 · [수정] (US2)', () => {
     await loaded();
     stubBoardRect(board());
 
-    /* 위치를 고른 채 빈 자리를 눌러도 표식이 생기지 않는다. */
     fireEvent.click(locationButton('SYN-LOC-08'));
     fireEvent.click(board(), { clientX: 140, clientY: 80 });
     expect(within(board()).getAllByRole('button')).toHaveLength(1);
 
-    /* 표식을 끌어도 자리가 그대로다. */
     const pin = within(board()).getByRole('button', { name: pinName('SYN-LOC-07') });
     fireEvent.pointerDown(pin, {
       pointerId: 1,
@@ -289,10 +269,6 @@ describe('W-CO-08 조회 화면 — 읽기 전용 · [수정] (US2)', () => {
   });
 });
 
-/*
- * 피처 006 — 조회 화면의 재고(FR-011 · FR-013 · FR-014). 계층: 구역 Z01(1) › 랙 Z01-R001(7) › 층 Z01-R001-L01(9),
- * 서버 위치 SYS-STAGING(3). 표식은 랙 7 · 층 9 · 적치 대기 3.
- */
 describe('W-CO-08 조회 화면 — 재고 (US2)', () => {
   const STOCK_MARKERS = [
     { locationId: 7, x: 0.2, y: 0.2 },
@@ -317,18 +293,12 @@ describe('W-CO-08 조회 화면 — 재고 (US2)', () => {
         'marker-overlay-pin-muted',
       );
     });
-    /*
-     * 2차(FR-016)로 고쳤다 — 옛 시험은 층(Z01-R001-L01) 표식이 기본 모양으로 그려진다고 기대했다. 층 · 셀 표식은 이제 판에
-     * 그리지 않는다. 재고가 조상으로 올라가는 것은 아래 랙 줄이 그대로 잰다.
-     */
     expect(within(board()).queryByRole('button', { name: pinName('Z01-R001-L01') })).toBeNull();
-    /* 랙은 아래 층에 재고가 있어 「있음」이다. */
     expect(within(board()).getByRole('button', { name: pinName('Z01-R001') })).not.toHaveClass(
       'marker-overlay-pin-muted',
     );
     expect(screen.getByText(t.stock.legendStocked)).toBeInTheDocument();
     expect(screen.getByText(t.stock.legendEmpty)).toBeInTheDocument();
-    /* 「도면에 없는 위치는 목록의 「아직」」은 범례 옆 ⓘ 로 읽힌다(관리웹 정리 시안 A). */
     expect(screen.getByRole('button', { name: t.stock.legendNote })).toBeInTheDocument();
   });
 
@@ -351,7 +321,6 @@ describe('W-CO-08 조회 화면 — 재고 (US2)', () => {
     const table = await screen.findByRole('table', {
       name: t.stock.title('Z01-R001-L01 · Z01-R001-L01 위치'),
     });
-    /* 좁은 구획에서 칸을 깨지 않고 옆으로 미는 감싸개 안에 선다. */
     expect(table.closest('.layout-stock-scroll')).not.toBeNull();
     const rows = within(table).getAllByRole('row').slice(1);
 
@@ -477,17 +446,11 @@ describe('W-CO-08 조회 화면 — 재고 (US2)', () => {
   });
 });
 
-/*
- * 2차 변경(FR-015 · FR-016 · R2-3 · R2-7) — 도면에는 구역 · 랙만. 층 · 셀을 고르면 그 위치가 든 랙(없으면 구역) 표식을 강조하고,
- * 목록 「도면」 칸은 구역 · 랙 줄에만 찍음/아직을 보인다.
- */
 describe('W-CO-08 조회 화면 — 구역 · 랙만 배치 (2차)', () => {
-  /** 구역 Z01(1) › 랙 Z01-R001(7) › 층 Z01-R001-L01(9) › 셀 Z01-R001-L01-C01(10), 적치 대기(3). */
   const ROWS_WITH_CELL: LocationSeed[] = [
     ...TREE_ROWS,
     locationSeed(10, 'Z01-R001-L01-C01', { parentLocationId: 9, locationLevelCode: 'CELL' }),
   ];
-  /** 랙 표식과, 2차 전에 저장된 셀 표식. */
   const MARKERS = [
     { locationId: 7, x: 0.2, y: 0.2 },
     { locationId: 10, x: 0.6, y: 0.6 },
@@ -519,7 +482,6 @@ describe('W-CO-08 조회 화면 — 구역 · 랙만 배치 (2차)', () => {
     const heading = screen.getByRole('heading', { name: /Z01-R001-L01-C01/ });
     expect(heading).toHaveTextContent(t.locations.insideOnDrawing('Z01-R001 · Z01-R001 위치'));
     expect(heading).not.toHaveTextContent(t.locations.notOnDrawing);
-    /* 재고 표는 고른 셀 기준 그대로다. */
     expect(
       await screen.findByRole('table', {
         name: t.stock.title('Z01-R001-L01-C01 · Z01-R001-L01-C01 위치'),
@@ -538,7 +500,6 @@ describe('W-CO-08 조회 화면 — 구역 · 랙만 배치 (2차)', () => {
     expect(within(rowOf('Z01-R001')).getByText(t.locations.onMap)).toBeInTheDocument();
     expect(within(rowOf('Z01')).getByText(t.locations.notOnMap)).toBeInTheDocument();
     for (const code of ['Z01-R001-L01', 'Z01-R001-L01-C01']) {
-      /* 저장된 셀 표식이 있어도 「찍음」이 아니다 — 그리지 않는 표식이다. */
       expect(within(rowOf(code)).queryByText(t.locations.onMap)).toBeNull();
       expect(within(rowOf(code)).queryByText(t.locations.notOnMap)).toBeNull();
     }
@@ -571,7 +532,6 @@ describe('W-CO-08 창고 배치도 — 표식 이름은 별칭(#267)', () => {
     expect(zone.querySelector('.marker-overlay-pin-label')).toHaveTextContent(/^A구역$/);
   });
 
-  /* 사용자 지시 2026-11-24 — 도면 위에 위치명이 보이게. 별칭이 없으면 위치명, 접근명은 「코드 위치명」. */
   it('US2-3 별칭이 없으면 표식은 위치명이다', async () => {
     renderScreen({ layouts: [withDrawing(ALIAS_MARKERS)], locations: ALIAS_ROWS });
 

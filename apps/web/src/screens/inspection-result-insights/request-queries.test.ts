@@ -8,7 +8,6 @@ import {
   toInspectionSummaryQuery,
 } from './request-queries';
 
-/* 계약이 기간의 두 끝을 `date-time` 으로 받는다 — 화면이 고른 날짜의 시작·끝 시각이 실린다. */
 const zone = (): string => {
   const offsetMinutes = -new Date().getTimezoneOffset();
   const absolute = Math.abs(offsetMinutes);
@@ -84,7 +83,6 @@ describe('검사 목록·요약·추이 모집단', () => {
     };
 
     expect(toInspectionSummaryQuery(FILTERS)).toEqual(common);
-    // 추이는 판정 조건만 뺀다 — 판정으로 거르면 불량률이 100% · 0% 로 굳는다(2026-12-07 판정 칸 노출).
     const { overallJudgmentCode: _judgment, ...trendCommon } = common;
     expect(toDefectRateTrendQuery(FILTERS)).toEqual(trendCommon);
     expect(toInspectionListQuery(FILTERS, 'rejectedQty,asc', 3)).toEqual({
@@ -97,7 +95,6 @@ describe('검사 목록·요약·추이 모집단', () => {
   it('기간은 날짜가 아니라 하루의 시작·끝 시각으로 실린다', () => {
     const query = toInspectionSummaryQuery(FILTERS);
 
-    /* 날짜만 보내면 계약이 형식에서 막는다 — 목 서버가 400 을 돌려준 자리다. */
     expect(query?.inspectedFrom).toMatch(/^2026-08-01T00:00:00[+-]\d{2}:\d{2}$/);
     expect(query?.inspectedTo).toMatch(/^2026-08-31T23:59:59[+-]\d{2}:\d{2}$/);
   });
@@ -143,7 +140,6 @@ describe('LOT 번호 목록 질의 (omf-all-around#85 · 서버 P-76)', () => {
     });
   });
 
-  /* LOT 조회는 기간 칸의 값과 상관없이 그 LOT 의 전 이력이다(사용자 2026-11-02 — 화면이 기간을 오늘로 채워 둔다). */
   it('기간이 있어도 LOT 이 있으면 기간을 싣지 않고 lotId 만 싣는다', () => {
     const query = toInspectionListQuery({ ...FILTERS, lotNo: 'LOT-1' }, 'inspectedAt,desc', 1, 7);
     expect(query).toMatchObject({ lotId: 7 });

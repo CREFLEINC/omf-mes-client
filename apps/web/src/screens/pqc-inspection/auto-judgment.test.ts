@@ -44,7 +44,6 @@ describe('standsAutomatically — 셋이 모두 참일 때만 선다', () => {
     expect(standsAutomatically(rowOf({ automaticJudgment: false }))).toBe(false);
   });
 
-  /* ⛔ 상·하한은 수치형에만 뜻이 있다 — 문자·불리언 항목은 언제나 사람이 고른다. */
   it('수치형이 아니면 서지 않는다', () => {
     expect(standsAutomatically(rowOf({ dataTypeCode: DATA_TYPES.text }))).toBe(false);
     expect(standsAutomatically(rowOf({ dataTypeCode: DATA_TYPES.boolean }))).toBe(false);
@@ -56,7 +55,6 @@ describe('standsAutomatically — 셋이 모두 참일 때만 선다', () => {
     ).toBe(false);
   });
 
-  /* 「9.9 이상」 같은 한쪽 공차가 흔하다 — 둘 다 있을 때만 세면 그런 항목이 빠진다. */
   it('한쪽만 있어도 선다', () => {
     expect(
       standsAutomatically(rowOf({ spec: { target: null, lower: 9.9, upper: null, uomId: null } })),
@@ -78,7 +76,6 @@ describe('lacksLimits — 플래그는 켜졌는데 기준이 없다', () => {
     expect(lacksLimits(rowOf())).toBe(false);
   });
 
-  /* 플래그가 꺼진 항목은 애초에 자동 판정을 기대하지 않는다 — 사유를 낼 자리가 아니다. */
   it('플래그가 꺼져 있으면 거짓이다', () => {
     expect(
       lacksLimits(
@@ -111,7 +108,6 @@ describe('judgeAutomatically — 채우되 잴 값이 있을 때만', () => {
     expect(judgeAutomatically(rowOf({ measured: measured(12) }))).toBe(ITEM_JUDGMENTS.rejected);
   });
 
-  /* ⛔ 아직 재지 않은 항목에 판정을 채우면 사람이 내리지 않은 판정이 저장된다. */
   it('잴 값이 없으면 아무것도 내지 않는다', () => {
     expect(judgeAutomatically(rowOf())).toBeNull();
   });
@@ -122,7 +118,6 @@ describe('judgeAutomatically — 채우되 잴 값이 있을 때만', () => {
     ).toBeNull();
   });
 
-  /* 표시와 판정이 다른 자를 쓰면 「규격 밖」이라 말하면서 합격을 채우는 일이 생긴다. */
   it('경계값은 규격 안이라 합격이다', () => {
     expect(judgeAutomatically(rowOf({ measured: measured(9.9) }))).toBe(ITEM_JUDGMENTS.accepted);
     expect(judgeAutomatically(rowOf({ measured: measured(10.1) }))).toBe(ITEM_JUDGMENTS.accepted);

@@ -1,12 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-03-10 처분 판정 처리. 부적합 하나를 골라 재작업·폐기·정상 중 무엇을 할지 정한다.
- *
- * ⚠ 「판정」(`đánh giá`)과 「처분」(`quyết định xử lý`)은 다른 일이다 — 판정은 가르는 일이고
- * 처분은 가른 뒤 무엇을 할지다. 용어집의 짝을 그대로 두고 한 화면 안에서 섞지 않는다.
- */
 export const dispositionDecision: Translated<typeof ko.dispositionDecision> = {
   title: 'Ra quyết định xử lý',
   splitter: 'Kéo để điều chỉnh độ rộng danh sách·chi tiết',
@@ -19,7 +13,6 @@ export const dispositionDecision: Translated<typeof ko.dispositionDecision> = {
   listCollapse: 'Thu gọn danh sách',
   listExpand: 'Mở rộng danh sách',
   breadcrumbRoot: 'Chất lượng',
-  /** 탭 줄 오른쪽 상태 칩 — 「판정 대기 3」. 건수를 아직 모르면 이름만(#223). */
   statusChip: (label: string, count: number | undefined): string =>
     count === undefined ? label : `${label} ${String(count)}`,
   panes: {
@@ -32,7 +25,6 @@ export const dispositionDecision: Translated<typeof ko.dispositionDecision> = {
     decisions: 'Lịch sử xử lý',
   },
   fields: {
-    /** 조회 조건 선택칸 이름 — 「…선택」(사용자 지시 · #223). */
     severityPick: 'Chọn mức độ',
     sourcePick: 'Chọn nguồn',
     period: 'Ngày tiếp nhận',
@@ -89,7 +81,6 @@ export const dispositionDecision: Translated<typeof ko.dispositionDecision> = {
     affectedQty: 'Số lượng không phù hợp',
   },
   decisions: {
-    /** 접는 머리의 건수 — 「판정 이력 0건」(사용자 시안 · #223). */
     count: (count: number): string => `${String(count)}`,
     loading: 'Đang tải lịch sử đánh giá',
     empty: 'Chưa có lịch sử xử lý.',
@@ -103,7 +94,6 @@ export const dispositionDecision: Translated<typeof ko.dispositionDecision> = {
     applied: 'Đã áp dụng đặc cách. LOT quản lý vật tư đã được giải phóng về bình thường.',
     appliedLots: (count: number): string =>
       `Đã áp dụng đặc cách. ${String(count)} LOT quản lý vật tư đã được giải phóng về bình thường.`,
-    /** 요청 단추가 잠겼을 때 읽는 이유 — 칸별 안내 문구는 두지 않는다(필수 표시로 알린다). */
     blocked: {
       date: 'Hãy kiểm tra thời hạn hiệu lực.',
     },
@@ -251,7 +241,6 @@ export const dispositionDecision: Translated<typeof ko.dispositionDecision> = {
     total: (total: number): string => `Tổng ${String(total)} mục`,
   },
   values: {
-    /** 대상 LOT 의 품질 상태 표시명(#223) — 모르는 값은 코드 그대로. */
     qualityStatus: {
       NORMAL: 'Bình thường',
       DEFECTIVE: 'Lỗi',

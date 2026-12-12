@@ -17,7 +17,6 @@ export interface InspectionInsightFilters {
   itemId: string;
   processId: string;
   overallJudgmentCode: string;
-  /** MES LOT 번호(정확히) — 있으면 기간 없이 그 LOT 의 전 이력을 본다(omf-all-around#85). 목록에만 건다. */
   lotNo: string;
   finalRoundOnly: boolean;
   calibrationExpired: CalibrationFilter;
@@ -49,7 +48,6 @@ export const EMPTY_INSPECTION_INSIGHT_FILTERS: InspectionInsightFilters = {
   calibrationExpired: '',
 };
 
-/** 기간이 조회를 막는 사유 — LOT 번호가 있으면 기간을 비워 둘 수 있다. 짝이 맞지 않거나 거꾸로면 막는다. */
 export type PeriodProblem = 'REQUIRED' | 'PAIR' | 'REVERSED' | null;
 
 export const periodProblem = (
@@ -130,7 +128,6 @@ export const readInspectionInsightFilters = (
 export const readInspectionResultSort = (params: URLSearchParams): InspectionResultSort =>
   SORTS.find((sort) => sort === params.get('sort')) ?? DEFAULT_INSPECTION_RESULT_SORT;
 
-/** 한 쪽 결과 수 — 고를 수 있는 값(20 · 50 · 100)만 받고, 없으면 50(사용자 2026-10-30 · #217). */
 export const DEFAULT_INSPECTION_RESULT_PAGE_SIZE: PageSize = 50;
 export const readInspectionResultPageSize = (params: URLSearchParams): PageSize =>
   PAGE_SIZES.find((size) => String(size) === params.get('size')) ??

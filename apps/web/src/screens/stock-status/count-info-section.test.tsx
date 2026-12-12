@@ -8,9 +8,6 @@ import { CLOSABLE_SUMMARY, countDetailBody, countLineResponse } from '../stockta
 import { toCountDetailView } from '../stocktaking/types';
 import { CountInfoSection, type CountInfoActions } from './count-info-section';
 
-/*
- * 「실사 정보」 제목 줄의 [재고 조정] · [마감] 과 마감이 막힌 까닭(omf-all-around#393 · PR #1881 리뷰 Major 3).
- */
 const ts = messages.stocktaking.inStatus;
 const CLOSE = messages.stocktaking.actions.close;
 
@@ -30,7 +27,6 @@ const renderSection = (
     isActive?: boolean;
     blindCount?: boolean;
     given?: CountInfoActions;
-    /** 실사 차이 조정 창이 싣는 줄(`varianceOnly`) 수 — 0 이면 남은 차이가 모두 등록 전표에 잡혀 있다. */
     adjustableLines?: number;
   } = {},
 ) => {
@@ -81,7 +77,6 @@ describe('CountInfoSection — [마감] · 막힌 까닭', () => {
     expect(screen.queryByText(ts.closeReasons.VARIANCE_UNADJUSTED)).not.toBeInTheDocument();
   });
 
-  /* 조정할 차이가 없으면 [재고 조정]을 잠가 두지 않고 감춘다 — [마감]만(omf-all-around#405). */
   it('조정할 차이가 없으면 [재고 조정]은 없고 [마감]만 있다', () => {
     renderSection({ ...CLOSABLE_SUMMARY, closeBlockedReasonCode: null });
 
@@ -108,7 +103,6 @@ describe('CountInfoSection — [마감] · 막힌 까닭', () => {
     );
 
     expect(screen.getByText(ts.closeReasons.VARIANCE_UNADJUSTED)).toBeInTheDocument();
-    /* 목록을 다 읽은 뒤에도 없다. */
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByRole('button', { name: ts.adjustVariance })).not.toBeInTheDocument();
   });

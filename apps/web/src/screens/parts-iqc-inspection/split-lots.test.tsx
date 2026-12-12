@@ -10,7 +10,6 @@ import { SplitLotsDialog } from './split-lots-dialog';
 
 const t = messages.iqcInboundLot.split;
 
-/* 지어낸 값 — 실제 품목 · 공급사 · LOT 번호가 아니다. */
 const inspection = {
   inspectionRequestId: 501,
   inboundLotId: 77,
@@ -117,7 +116,6 @@ describe('W-01-01 자재 관리 LOT 분리 창 (T092 · T093)', () => {
     expect(screen.getByRole('button', { name: t.intro })).toBeInTheDocument();
     expect(screen.getByText(t.pickedCount(0, 3))).toBeInTheDocument();
     expect(screen.queryByText(/P\/O 배분/)).toBeNull();
-    /* 결과 칩 — 0003 은 결과 1 · 2 에 매칭돼 있다. */
     const lot3 = lotBox('0003').closest('li') as HTMLElement;
     expect(within(lot3).getByText(t.resultChip(1))).toBeInTheDocument();
     expect(within(lot3).getByText(t.resultChip(2))).toBeInTheDocument();
@@ -147,7 +145,6 @@ describe('W-01-01 자재 관리 LOT 분리 창 (T092 · T093)', () => {
     expect(submitButton()).toBeDisabled();
     expect(submitButton()).toHaveAccessibleDescription(t.allSelected);
     expect(screen.queryByRole('region', { name: t.preview })).toBeNull();
-    /* 전부 고른 조합으로는 미리 보기를 묻지 않는다. */
     expect(previewRequests.every((url) => url.searchParams.getAll('lotIds').length < 3)).toBe(true);
   });
 

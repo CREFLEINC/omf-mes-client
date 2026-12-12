@@ -20,22 +20,12 @@ const t = messages.stockStatus.rejected.adjust;
 
 type InventoryAdjustment = components['schemas']['InventoryAdjustment'];
 
-/** 재고 미반영 전표를 한 번에 넉넉히 읽는다 — 반려 여부는 전표마다 결재를 읽어야 알 수 있어 화면이 거른다(서버 쪽 크기 상한 200). */
 const SCAN_SIZE = 200;
-/** 보이는 목록의 한 쪽 줄 수 — 「재고 직접 등록」 탭과 같다(omf-all-around#405). */
 const DEFAULT_VIEW_SIZE: PageSize = 20;
 
-/**
- * [반려 건 재상신] 창의 「재고조정」 탭(omf-all-around#400) — 메뉴 범위(품목유형)의 재고 미반영 조정 전표 중 마지막 결재가
- * 반려인 것만 모은다. 재고실사 차이 조정도 같은 재고조정 결재라 함께 보이고 「구분」으로 가른다.
- *
- * 전표를 고르면 「조정 관리」 탭과 **같은 상세**(`AdjustmentDetail`)가 아래에 선다 — 반려 의견 · 조정 품목과 [조정 상신]
- * (확인 창 · 상신 사유)이 그대로다. 다시 올리면 결재가 「결재 중」이 되어 목록에서 빠진다.
- */
 export const RejectedAdjustPanel = ({ itemTypeCode }: { itemTypeCode: string[] }) => {
   const [page, setPage] = useState(1);
   const [pickedId, setPickedId] = useState<number | null>(null);
-  /* 반려 여부는 화면이 거르므로 쪽 넘김도 거른 목록 위에서 한다 — 「재고 직접 등록」 탭과 같은 쪽 넘김 줄(omf-all-around#405). */
   const [viewPage, setViewPage] = useState(1);
   const [viewSize, setViewSize] = useState<PageSize>(DEFAULT_VIEW_SIZE);
   const list = useAdjustHistoryList({

@@ -26,15 +26,9 @@ interface CheckedTarget extends BatchCloseTarget {
 export interface WorkOrderBatchCloseDialogProps {
   targets: readonly BatchCloseTarget[];
   reasonOptions: readonly { value: string; label: string }[];
-  /** 닫는다. 마감을 마쳤으면 마감하지 못한 작업지시 번호들을 넘긴다(목록에 체크된 채 남긴다). */
   onClose: (failedIds: readonly number[] | null) => void;
 }
 
-/**
- * 일괄 마감 확인 창(사용자 결정 2026-12-10 안 B). 열 때 작업지시마다 열린 작업이 있는지 확인하고, 작업 중이거나 확인하지 못한
- * 것은 이번 마감에서 뺀다. 미달 · 초과가 있으면 변동 사유를, 미달이 있으면 잔량 처리를 한 번 골라 모두에 적용한다.
- * 마치면 같은 창이 결과로 바뀐다.
- */
 export const WorkOrderBatchCloseDialog = ({
   targets,
   reasonOptions,

@@ -50,7 +50,6 @@ describe('앞 건이 만든 것에 붙는 건', () => {
     expect(result.sent).toBe(2);
   });
 
-  /* 붙을 곳이 없으면 이 건만 다시 보내서는 풀리지 않는다. */
   it('앞 건이 거부되면 붙을 곳이 없어 함께 되돌아온다', async () => {
     const result = await flushQueue([leader, follower], rejectWith(new Set(['body'])));
 
@@ -61,7 +60,6 @@ describe('앞 건이 만든 것에 붙는 건', () => {
     ]);
   });
 
-  /* 본문은 갔는데 사진이 다음 회차로 넘어가면, 그때는 앞 건이 큐에 없어 붙을 곳을 잃는다. */
   it('앞 건이 간 뒤 멈추면 뒤 건이 완성된 경로를 들고 남는다', async () => {
     const send: OutboxTransport = (item) => {
       if (item.id === 'body') {
@@ -108,7 +106,6 @@ describe('큐 전송', () => {
     expect(result.remaining).toEqual([]);
   });
 
-  /* 마흔 건 중 하나가 거부됐다고 서른아홉을 되돌리면 현장이 멈춘다. */
   it('거부된 건만 빼고 나머지를 계속 보낸다', async () => {
     const seen: string[] = [];
     const send: OutboxTransport = (item) => {
@@ -154,7 +151,6 @@ describe('큐 전송', () => {
     expect(result.rejected[1]?.error).toEqual(result.rejected[0]?.error);
   });
 
-  /* 연결이 없는 것은 그 건의 잘못이 아니다. */
   it('닿지 못하면 거기서 멈추고 남은 것을 그대로 둔다', async () => {
     const send: OutboxTransport = (item) =>
       item.id === 'b' ? Promise.reject(new ApiRequestError(NETWORK_ERROR)) : Promise.resolve();
@@ -167,7 +163,6 @@ describe('큐 전송', () => {
     expect(result.rejected).toEqual([]);
   });
 
-  /* 판정을 받지 못한 기록을 버리면 되찾을 자리가 없다. */
   it('무엇인지 모를 실패에는 기록을 버리지 않는다', async () => {
     const send: OutboxTransport = (item) =>
       item.id === 'b' ? Promise.reject(new TypeError('예상 못 한 것')) : Promise.resolve();
@@ -196,10 +191,6 @@ describe('큐 전송', () => {
 });
 
 describe('서버가 돌려준 값', () => {
-  /*
-   * 서버가 매기는 값을 화면이 보여야 할 때가 있다 - 자재 LOT 번호처럼 화면이 미리 지어낼 수
-   * 없는 것이다. 여기서 끊기면 큐를 타는 쓰기는 그 값을 다시 얻을 길이 없다.
-   */
   it('보낸 건의 응답을 멱등키로 찾을 수 있다', async () => {
     const send: OutboxTransport = (item) =>
       Promise.resolve({ lotNo: `LOT-${(item.body as { id: string }).id}` });
@@ -210,7 +201,6 @@ describe('서버가 돌려준 값', () => {
     expect(result.responses.get('key-b')).toEqual({ lotNo: 'LOT-b' });
   });
 
-  /* 못 간 건의 응답을 내면 화면이 가지 않은 것을 갔다고 말한다. */
   it('되돌아온 건의 응답은 내지 않는다', async () => {
     const result = await flushQueue([entry('a')], rejectWith(new Set(['a'])));
 
@@ -218,7 +208,6 @@ describe('서버가 돌려준 값', () => {
     expect(result.rejected).toHaveLength(1);
   });
 
-  /* 도중에 멈춰도 그때까지 간 건의 값은 화면이 써야 한다. */
   it('도중에 멈춰도 그때까지 간 건의 응답은 낸다', async () => {
     const send: OutboxTransport = (item) => {
       if ((item.body as { id: string }).id === 'b') {

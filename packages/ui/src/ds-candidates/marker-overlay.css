@@ -1,9 +1,3 @@
-/*
- * 표식 판. 바깥 크기는 쓰는 쪽이 정하고, 안쪽 배치만 여기서 정한다.
- *
- * ⭐ 판의 가로세로 비는 **그림이 정한다** — 고정 비를 박으면 도면을 갈 때마다 여백이나
- * 잘림이 생기고, 비율 좌표가 가리키는 자리가 눈에 보이는 자리와 어긋난다.
- */
 .marker-overlay {
   width: 100%;
 }
@@ -11,11 +5,6 @@
 .marker-overlay-board {
   position: relative;
   width: 100%;
-  /*
-   * ⭐ **판이 접히지 않게 최소 높이를 준다.** 그림이 아직 안 왔거나 못 받았을 때 판이 몇
-   * 픽셀로 줄어들면, 표식이 판 «위»로 삐져나와 겹친다 — 그림이 없다는 사실보다 「배치가
-   * 망가졌다」로 보인다. 그림이 오면 그림의 높이가 이 값을 넘어 판을 늘린다.
-   */
   min-height: 16rem;
   border: 1px solid var(--outline, #d0d5dd);
   border-radius: var(--radius-2, 8px);
@@ -23,7 +12,6 @@
   background: var(--surface-2, #f5f6f8);
 }
 
-/* 그림이 판의 폭을 결정한다 — block 이 아니면 아래에 서너 픽셀의 빈 줄이 남는다. */
 .marker-overlay-image {
   display: block;
   width: 100%;
@@ -31,7 +19,6 @@
   user-select: none;
 }
 
-/* 그림이 없을 때의 판. 사람이 「무엇을 해야 하는가」를 읽을 만큼의 높이는 준다. */
 .marker-overlay-placeholder {
   display: flex;
   align-items: center;
@@ -42,10 +29,6 @@
   color: var(--on-surface-muted, #667085);
 }
 
-/*
- * 표식. 좌표가 «중심»을 가리키므로 자기 크기의 절반만큼 되민다 —
- * 되밀지 않으면 왼쪽 위 모서리가 좌표에 붙어 점이 오른쪽 아래로 치우쳐 보인다.
- */
 .marker-overlay-pin {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -61,11 +44,6 @@
   line-height: 1.4;
   white-space: nowrap;
   cursor: pointer;
-  /*
-   * ⭐ **손가락으로 끄는 것을 브라우저에 뺏기지 않는다.** 이것이 없으면 표식 위에서 끄는
-   * 동작을 브라우저가 화면 넘김으로 가져가, 점은 안 움직이고 판만 스크롤된다(터치 기기에서만
-   * 나타나므로 마우스로는 끝까지 못 본다).
-   */
   touch-action: none;
 }
 
@@ -74,7 +52,6 @@
   box-shadow: var(--focus-ring, 0 0 0 3px rgb(37 99 235 / 40%));
 }
 
-/* 고른 표식은 채워서 구분한다 — 테두리 굵기만으로는 작은 점에서 알아보기 어렵다. */
 .marker-overlay-pin-selected {
   background: var(--primary, #2563eb);
   color: var(--on-primary, #fff);
@@ -84,13 +61,6 @@
   pointer-events: none;
 }
 
-/*
- * 사각형 표식 — 크기 · 회전을 가진다(사용자 지시 2026-10-30). 크기는 판에 대한 비율이라 쓰는 쪽이 `width` · `height` 를
- * 백분율로 주고, 회전은 `transform` 으로 준다.
- *
- * ⭐ **이름은 말줄임하지 않는다**(피처 006 FR-010 · R-5). `-` 뒤(`<wbr>`)에서 줄을 바꾸고, 그래도 넘치면 부품이 글자를
- * 12px 에서 최소 8px 까지 줄인다. 최소에서도 넘치면 자르지 않고 상자 밖으로 보인다 — 「Z01-R0…」로는 셀을 가릴 수 없다.
- */
 .marker-overlay-box {
   justify-content: center;
   padding: 0 0.125rem;
@@ -105,11 +75,9 @@
   min-width: 0;
   text-align: center;
   line-height: 1.15;
-  /* 줄바꿈은 `-` 뒤에서만 — 단계 이름 한가운데서 끊으면 코드를 잘못 읽는다. */
   word-break: keep-all;
 }
 
-/* 최소 글자로도 넘친다 — 상자 밖으로 보인다(자르지 않는다). 표식을 키우라는 뜻이 화면에서 바로 보인다. */
 .marker-overlay-box .marker-overlay-pin-label-overflow {
   overflow: visible;
 }
@@ -118,10 +86,6 @@
   background: color-mix(in srgb, var(--primary, #2563eb) 85%, transparent);
 }
 
-/*
- * 옅은 표식 — 창고 배치도 조회의 「비어 있음」(피처 006 FR-011 · R-6). 테두리 · 글자를 회색 계열로, 배경을 더 옅게.
- * 고른 표식은 부품이 이 클래스를 붙이지 않아 늘 채운 모양이 이긴다.
- */
 .marker-overlay-pin-muted {
   border-color: var(--outline);
   color: var(--on-surface-variant);
@@ -132,7 +96,6 @@
   background: color-mix(in srgb, var(--surface-container-high) 90%, transparent);
 }
 
-/* 크기 손잡이 — 모서리 넷. 표식과 함께 돈다. */
 .marker-overlay-handle,
 .marker-overlay-rotate {
   position: absolute;
@@ -167,7 +130,6 @@
   cursor: nesw-resize;
 }
 
-/* 회전 손잡이 — 위 가운데에서 조금 떨어진 동그라미, 상자와 짧은 선으로 잇는다. */
 .marker-overlay-rotate {
   top: -26px;
   left: calc(50% - 6px);
@@ -184,12 +146,6 @@
   border-left: 2px solid var(--primary, #2563eb);
 }
 
-/*
- * 듣는 사람에게만 주는 말(표식의 자리·옮긴 결과).
- *
- * ⛔ **`display: none` 이나 `visibility: hidden` 으로 숨기지 않는다** — 그러면 낭독기에서도
- * 함께 사라져 말이 아예 전해지지 않는다. 자리만 지우고 글은 남긴다.
- */
 .marker-overlay-sr-only {
   position: absolute;
   width: 1px;

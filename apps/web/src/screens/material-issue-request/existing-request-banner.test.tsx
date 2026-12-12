@@ -9,8 +9,6 @@ import { toExistingRequestView } from './types';
 
 const t = messages.materialIssueRequest;
 
-/** 최소 갈래 — 0건이면 아무것도 그리지 않고, 있으면 요청번호를 그대로 나열한다. */
-
 const requests = existingRequestFixtures.map(toExistingRequestView);
 
 describe('ExistingRequestBanner — 한 줄(사용자 지시 2026-12-09)', () => {
@@ -30,10 +28,6 @@ describe('ExistingRequestBanner — 한 줄(사용자 지시 2026-12-09)', () =>
     expect(line.querySelectorAll('li')).toHaveLength(0);
   });
 
-  /**
-   * ⚠ **건수는 쪽 길이가 아니라 전체다**(리뷰 m-2). 쪽 크기를 서버가 정하므로 첫 쪽 길이로
-   * 말하면 요청이 쌓인 W/O 에서 실제보다 적게 단언한다 — 중복 경고의 값이 그만큼 깎인다.
-   */
   it('보이는 두 건보다 전체가 많으면 전체 건수로 말하고 나머지는 「외 N건」', () => {
     render(<ExistingRequestBanner requests={requests} total={9} />);
 
@@ -56,10 +50,6 @@ describe('ExistingRequestBanner — 한 줄(사용자 지시 2026-12-09)', () =>
   });
 });
 
-/**
- * 요청 시각은 **공장 시각(베트남, UTC+7)** 으로 보인다(omf-all-around#20). offset 이 붙은 값은
- * 그 순간을 공장 시각으로 옮기고, 브라우저 시간대와는 상관없다.
- */
 describe('formatRequiredAt (리뷰 m-3)', () => {
   it('offset 이 붙은 값을 공장 시각의 날짜와 분까지로 보인다', () => {
     expect(formatRequiredAt('2026-09-01T14:00:00+09:00')).toBe('2026-09-01 12:00');

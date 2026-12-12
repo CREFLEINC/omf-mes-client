@@ -19,7 +19,6 @@ const PROCESSES: SelectOption[] = [{ value: '3001', label: 'SYN-PROC-01 · 합�
 
 const page = (items: unknown[]) => ({ items, page: { page: 1, size: 20, total: items.length } });
 
-/** 찾기 창이 서버에 묻는 설비·금형. 창 밖에서는 아무것도 받지 않는다. */
 const resourceFetch = createStubFetch([
   {
     match: (request) => new URL(request.url).pathname === '/mdm/equipments',
@@ -79,7 +78,6 @@ const renderDialog = (overrides: Partial<Parameters<typeof ItemResourceMapFormDi
   return { onClose, onSave, user: userEvent.setup() };
 };
 
-/** 칸을 눌러 찾기 창을 열고 한 줄을 골라 확인한다. */
 const pickFrom = async (
   user: ReturnType<typeof userEvent.setup>,
   field: '설비' | '금형',
@@ -96,7 +94,6 @@ const pickFrom = async (
 };
 
 describe('ItemResourceMapFormDialog — 표시', () => {
-  /* 공장은 창에서 바꾸지 않는다 — 어느 공장의 줄인지는 제목이 말한다. */
   it('등록 제목에 공장이 들어가고 공장 칸은 없다', () => {
     renderDialog();
 
@@ -117,7 +114,6 @@ describe('ItemResourceMapFormDialog — 표시', () => {
     expect(screen.getByLabelText('금형')).toHaveValue('SYN-MOLD-01 · 합성 금형 A');
   });
 
-  /* 공정을 비운 것이 정상 값(전체 공정)이다 — 자리표시가 아니라 값으로 보인다. */
   it('공정을 비우면 「전체 공정」으로 보인다', () => {
     renderDialog();
 
@@ -130,7 +126,6 @@ describe('ItemResourceMapFormDialog — 표시', () => {
     expect(screen.getByLabelText(/추천 순서/)).toHaveValue(100);
   });
 
-  /* 열기만 해서는 설비·금형을 받지 않는다 — 금형은 공장마다 수백 건이다. */
   it('설비·금형 칸은 비어 있고 창을 열기 전에는 찾기 창이 없다', () => {
     renderDialog();
 
@@ -141,7 +136,6 @@ describe('ItemResourceMapFormDialog — 표시', () => {
 });
 
 describe('ItemResourceMapFormDialog — 사용 중지한 줄의 자동 배정', () => {
-  /* 서버가 자동 배정 자리를 사용 중인 줄로만 센다 — 체크해 저장해도 자동 배정이 되지 않는다. */
   it('사용 중지한 줄을 고칠 때는 자동 배정 칸이 없다', () => {
     const row = itemResourceMapFixtures[2]!;
     renderDialog({ row, initialValues: toItemResourceMapFormValues(row) });
@@ -185,7 +179,6 @@ describe('ItemResourceMapFormDialog — 찾기 창으로 고르기', () => {
     );
   });
 
-  /* 찾기 창을 닫아도 바깥 창은 남는다 — 고르던 줄을 잃지 않는다. */
   it('찾기 창을 취소하면 값이 그대로다', async () => {
     const { onClose, user } = renderDialog();
 

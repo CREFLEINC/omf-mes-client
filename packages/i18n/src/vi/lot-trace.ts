@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** W-02-09 LOT 생산 이력 조회 — 이력 줄 하나의 목록과 LOT 상세. 수는 베트남어 자리 구분으로 적는다. */
 const num = (value: number): string => value.toLocaleString('vi-VN');
 
 export const lotTrace: Translated<typeof ko.lotTrace> = {

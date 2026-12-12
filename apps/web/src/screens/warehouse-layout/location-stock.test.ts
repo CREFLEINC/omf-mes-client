@@ -3,11 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { buildLocationStock, type StockBalance } from './location-stock';
 import type { LocationView } from './types';
 
-/*
- * 재고 줄 → 위치별 유무 · 고른 위치의 줄(피처 006 FR-011 · FR-013). 화면 없이 값으로 잰다.
- * 계층: 구역 Z01(1) › 랙 R001(2) › 층 L01(3) › 셀 C01(4) · C02(5), 랙 R002(6).
- */
-
 const location = (
   locationId: number,
   locationCode: string,

@@ -1,6 +1,5 @@
 import type { components, paths } from '@omf-mes/api-client';
 
-/** W-CO-13 알림 발송 이력. api-client 는 `import type` 으로만 참조한다. */
 type Schemas = components['schemas'];
 
 export type NotificationEvent = Schemas['NotificationEvent'];

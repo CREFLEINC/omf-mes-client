@@ -20,11 +20,9 @@ type TerminalWorkCounts = components['schemas']['TerminalWorkCounts'];
 
 const t = messages.shellHome;
 
-/* 기기 토큰 — 수의 기준(창고)을 묻는 단말 번호가 여기서 나온다. 기본은 등록 전(없음). */
 const token = vi.hoisted(() => ({ value: null as string | null }));
 vi.mock('../patterns/device-token', () => ({ currentDeviceToken: () => token.value }));
 
-/** 단말 번호(sub)만 든 합성 토큰. 서명은 보지 않는다. */
 const tokenFor = (terminalId: number): string =>
   `x.${btoa(JSON.stringify({ sub: String(terminalId) })).replaceAll('=', '')}.y`;
 
@@ -40,7 +38,6 @@ interface Setup {
   signedIn?: boolean;
   path?: string;
   warehouseName?: string | null;
-  /** 단말 창고의 마스터 — 주면 단말 응답에 창고 번호 3001 이 실리고 창고 상세가 이 코드 · 유형을 답한다. */
   warehouse?: { code: string; typeCode: string };
 }
 
@@ -88,7 +85,6 @@ const setup = (options: Setup = {}) => {
         ...(options.warehouse === undefined ? {} : { warehouseId: 3001 }),
       });
     }
-    /* 기기 토큰은 창고 상세를 읽지 못한다(서버 terminal-read-policy) — 목록만 답한다. */
     if (pathname === '/mdm/warehouses' && options.warehouse !== undefined) {
       return jsonResponse({
         items: [
@@ -145,10 +141,6 @@ const setup = (options: Setup = {}) => {
 
 const warehouseLabel = t.areas.warehouse.label;
 const shippingLabel = t.areas.shipping.label;
-/**
- * 배지가 없을 때 창고 줄의 이름은 보이는 글자(「창고 화면 7개」)다. 7 — 피처 011 이 적치 기록을 더했고, 임시 위치 적재는
- * 목록에서 뺐다(2026-11-23).
- */
 const areaName = new RegExp(`^${warehouseLabel}`);
 
 beforeEach(() => {
@@ -171,7 +163,6 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     expect(
       screen.getByRole('link', { name: t.workCount.label(shippingLabel, 2) }),
     ).toBeInTheDocument();
-    /* 셀 것이 없는 업무는 지금처럼 「화면 N개」다(입하 오류 등록 · 재생재 등록은 감춤). */
     expect(
       screen.getByRole('link', { name: new RegExp(`^${t.areas.inbound.label}`) }),
     ).toHaveTextContent(t.areas.count(2));
@@ -187,7 +178,6 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     expect(
       screen.getByRole('link', { name: t.workCount.label(messages.putaway.title, 2) }),
     ).toBeInTheDocument();
-    /* 셀 수 없는 작업에는 배지가 없다. */
     expect(screen.getByRole('link', { name: messages.physicalCount.title })).toBeInTheDocument();
   });
 
@@ -207,7 +197,6 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
 
     await waitFor(() => expect(counted).toHaveLength(1));
     expect(screen.queryByText(t.workCount.left)).toBeNull();
-    /* 창고 11 — 피처 021 이 생산창고 출고(M-01-16)를, 2026-12-10 위치 이동을, 2026-12-11 재고 조회를 더했다. 창고를 모르는 기기라 위치 이동도 건다. */
     expect(screen.getByRole('link', { name: areaName })).toHaveTextContent(t.areas.count(11));
   });
 
@@ -260,10 +249,6 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     expect(screen.queryByText(t.workCount.left)).toBeNull();
   });
 
-  /*
-   * 업무 행의 남은 작업 수를 읽기 전에 기준을 본다 - 업무 바로 위에 아이콘과 창고 이름만 적는다
-   * (사용자 지시 2026-11-23).
-   */
   it('업무 위에 수의 기준을 적는다 — 창고가 있으면 그 창고 이름, 없으면 공장 전체', async () => {
     token.value = tokenFor(9001);
     setup({ warehouseName: '합성 자재창고 A' });
@@ -300,7 +285,6 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     });
   });
 
-  /* 화면은 생산 창고가 아니면 모두 막는다 — 완제품 · 일반 창고 기기는 들어가서야 막혔다(PDA 사용성 점검 2-3). */
   it('완제품 창고에 연결된 기기에도 생산창고 출고가 목록에 없다', async () => {
     token.value = tokenFor(9001);
     const { paths } = setup({
@@ -333,7 +317,6 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     ).toBeInTheDocument();
   });
 
-  /* 위치 이동은 이 기기의 창고 안에서만 한다 — 창고가 지정되지 않은 기기에는 걸지 않는다(사용자 결정 2026-12-10). */
   it('창고가 지정되지 않은 기기에는 위치 이동이 목록에 없다', async () => {
     token.value = tokenFor(9001);
     const { paths } = setup({ path: '/screens/warehouse' });
@@ -387,7 +370,6 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
 describe('모바일 홈 배지 — 출고 요청 대기 · 배포(피처 003)', () => {
   it('US1-4 대기 요청은 피킹 배지에 세지 않고, 배포되면 다시 받을 때 센다 — 화면은 출고 요청을 따로 세지 않는다', async () => {
     const user = userEvent.setup();
-    /* 서버 수 — 대기 요청은 피킹 지시가 없어 0, 00:00 배포 뒤 피킹 지시가 생기면 1. */
     let released = false;
     const { paths } = setup({
       path: '/screens/warehouse',

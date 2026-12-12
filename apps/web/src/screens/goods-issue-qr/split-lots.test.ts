@@ -64,7 +64,6 @@ describe('분할 LOT 판정 (008 P-01-02)', () => {
   });
 
   it('찍음 보기의 출고일 범위는 공장 날짜 오늘까지다', () => {
-    /* 2026-11-17 01:00 UTC = 공장(+07:00) 08:00 */
     const now = new Date('2026-11-17T01:00:00Z');
 
     expect(issuedRangeOf('today', now)).toEqual({

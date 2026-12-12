@@ -1,4 +1,3 @@
-/* 왼쪽 목록 위 찾기 칸(`PuSearchBox`) — 누르면 찾기 창이 뜬다. 거르는 글자는 [×]로 비운다. */
 .pu-search > input[readonly] {
   cursor: pointer;
 }

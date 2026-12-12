@@ -8,14 +8,6 @@ import {
   type ToolResultDraft,
 } from './result-draft';
 
-/**
- * 「틀려도 조용한 것」만 시험한다 — 화면은 정상으로 보이면서 서버에 다른 뜻이 전달되는 계산.
- *
- * ⛔ 누계 리셋·마감은 이 화면의 폼에서 걷어냈다(통보 113·114 · 대응표 「보전 실적 마감·리셋」) —
- * 서버 v0.1.2 가 `resetCounter=true`·`closed=true`를 항상 422 로 거부하기 때문이다. 그래서
- * `toCreateBody`가 그 두 필드를 절대 싣지 않는다는 것을 시험한다.
- */
-
 const draftOf = (patch: Partial<ToolResultDraft>): ToolResultDraft => ({
   ...EMPTY_DRAFT,
   tool: '7',

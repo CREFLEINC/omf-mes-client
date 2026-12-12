@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** M-05-01 설비 점검. 못 보낸 건이 작업 통제에 반영되지 않는다는 것을 이름으로 적는다. */
 export const equipmentInspection: Translated<typeof ko.equipmentInspection> = {
   title: 'Kiểm tra định kỳ thiết bị',
   record: 'Kiểm tra định kỳ thiết bị',

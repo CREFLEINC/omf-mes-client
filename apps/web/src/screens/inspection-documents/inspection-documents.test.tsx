@@ -7,8 +7,6 @@ import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/ap
 import { AttachmentPanel } from './attachment-panel';
 import { LotScan } from './lot-scan';
 
-/** omf-all-around#58 — LOT 스캔으로 검사 대상 열기 · 검사 문서 첨부(서버 선행 P-57). */
-
 const t = messages.inspectionDocuments;
 
 describe('LotScan', () => {
@@ -44,7 +42,6 @@ describe('LotScan', () => {
     await waitFor(() => expect(onFound).toHaveBeenCalledWith(1001, 8801));
   });
 
-  /* Enter 를 보내지 않는 스캐너 — 글자가 몰려 들어온 뒤 멈추면 저절로 찾는다(사용자 지시 2026-11-30). */
   it('Enter 없이 스캔이 끝나도 저절로 찾는다', async () => {
     const onFound = vi.fn();
     renderWithProviders(<LotScan inspectionTypeCode="IQC" onFound={onFound} />, {
@@ -82,7 +79,6 @@ describe('LotScan', () => {
     expect(onFound).toHaveBeenCalledTimes(1);
   });
 
-  /* 한글 · 베트남어 입력 상태에서 스캔하면 글자가 바뀌어 들어온다 — 찾지 않고 칸 아래에 경고를 띄운다(사용자 지시 2026-11-30). */
   it('영문 입력 상태가 아니면 경고를 띄우고 찾지 않는다 — 영문으로 다시 넣으면 경고가 걷히고 찾는다', async () => {
     const onFound = vi.fn();
     renderWithProviders(<LotScan inspectionTypeCode="IQC" onFound={onFound} />, {
@@ -98,7 +94,6 @@ describe('LotScan', () => {
     expect(onFound).not.toHaveBeenCalled();
     expect(screen.queryByRole('dialog')).toBeNull();
 
-    /* 바뀐 글자가 골라져 있어 다음 스캔이 덮어쓴다. */
     await userEvent.keyboard('MLOT-8801{Enter}');
     await waitFor(() => expect(onFound).toHaveBeenCalledWith(1001, 8801));
     expect(screen.queryByRole('alert')).toBeNull();
@@ -115,7 +110,6 @@ describe('LotScan', () => {
     expect(onFound).not.toHaveBeenCalled();
   });
 
-  /* 스캐너는 칸에 이어 친다 — 못 찾은 번호가 남아 있으면 다음 번호가 뒤에 붙는다(#133). */
   it('못 찾으면 번호를 골라 두어 다음 스캔이 덮어쓴다', async () => {
     const onFound = vi.fn();
     renderWithProviders(<LotScan inspectionTypeCode="IQC" onFound={onFound} />, {
@@ -123,7 +117,6 @@ describe('LotScan', () => {
     });
     const box = screen.getByRole('textbox', { name: t.scan.label });
     await userEvent.type(box, 'MLOT-8801{Enter}');
-    /* 까닭은 알림 창으로 뜬다(사용자 지시 2026-11-30) — 스캔한 번호도 함께 보인다. */
     const alert = await screen.findByRole('dialog', { name: t.scan.resultTitle });
     expect(within(alert).getByText(t.scan.noRequest)).toBeInTheDocument();
     expect(within(alert).getByText('MLOT-8801')).toBeInTheDocument();
@@ -137,7 +130,6 @@ describe('LotScan', () => {
 });
 
 describe('LotScan — 입하 LOT 번호(005 T138)', () => {
-  /** 공장 8301 에 입하 LOT `IL-20991231-0003`(id 7001)이 있고, 그 대기 IQC 의뢰는 `requests` 다. */
   const inboundStub =
     (requests: unknown[], seen: string[] = []): StubFetch =>
     async (request) => {
@@ -173,7 +165,6 @@ describe('LotScan — 입하 LOT 번호(005 T138)', () => {
     );
     const box = screen.getByRole('textbox', { name: t.scan.inbound.label });
     expect(box).toHaveAttribute('placeholder', t.scan.inbound.placeholder);
-    /* 칸 아래 안내 글은 없다(omf-all-around#274). */
     expect(box).not.toHaveAccessibleDescription();
 
     await userEvent.type(box, 'IL-20991231-0003{Enter}');
@@ -192,7 +183,6 @@ describe('LotScan — 입하 LOT 번호(005 T138)', () => {
     await userEvent.type(box, 'IL-20991231-0009{Enter}');
     expect(await screen.findByText(t.scan.inbound.notFound)).toBeInTheDocument();
 
-    /* 알림 창을 닫으면 실패한 번호가 골라져 있어 다음 번호가 덮어쓴다. */
     await userEvent.click(screen.getByRole('button', { name: messages.common.confirm }));
     await waitFor(() => expect(box).toHaveFocus());
     await userEvent.keyboard('IL-20991231-0003{Enter}');
@@ -202,7 +192,6 @@ describe('LotScan — 입하 LOT 번호(005 T138)', () => {
 });
 
 describe('AttachmentPanel', () => {
-  /** `failAt` 번째(1부터) 업로드를 서버가 거절한다. */
   const renderPanel = (failAt?: number) => {
     const posts: Request[] = [];
     let gets = 0;
@@ -240,7 +229,6 @@ describe('AttachmentPanel', () => {
     return { posts, gets: () => gets };
   };
 
-  /* 불러오는 중에 닫으면 늦게 온 결과가 창을 다시 띄우지 않는다(#185 리뷰). */
   it('미리보기를 불러오는 중에 닫으면 늦은 결과를 버린다', async () => {
     let release: (response: Response) => void = () => undefined;
     const content = new Promise<Response>((resolve) => {
@@ -295,20 +283,17 @@ describe('AttachmentPanel', () => {
     const file = new File(['%PDF-1.7'], '측정.pdf', { type: 'application/pdf' });
     await userEvent.upload(screen.getByLabelText(t.upload), file);
 
-    /* 고르기만 해서는 보내지 않는다 — 이름·크기를 보이고 [업로드]를 눌러야 한다(3단계 검증). */
     const selected = screen.getByRole('group', { name: t.selected });
     expect(within(selected).getByText('측정.pdf')).toBeInTheDocument();
     expect(posts).toHaveLength(0);
     await userEvent.click(screen.getByRole('button', { name: t.submit }));
 
     await waitFor(() => expect(posts).toHaveLength(1));
-    /* ⚠ 시험 환경(jsdom File ↔ undici)은 multipart 를 다시 읽지 못한다 — 본문 글자로 대상을 본다. */
     const body = (await posts[0]?.text()) ?? '';
     expect(body).toContain('name="targetTypeCode"');
     expect(body).toContain('LOT');
     expect(body).toContain('8801');
     expect(await screen.findByText(t.uploaded)).toBeInTheDocument();
-    /* 성공하면 고른 상태를 비운다. */
     expect(screen.queryByRole('group', { name: t.selected })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
   });
@@ -350,7 +335,6 @@ describe('AttachmentPanel', () => {
     expect(within(selected).queryByText('측정1.pdf')).not.toBeInTheDocument();
     expect(within(selected).getByText('측정2.pdf')).toBeInTheDocument();
     expect(within(selected).getByText('측정3.pdf')).toBeInTheDocument();
-    /* 앞서 올라간 파일이 목록에 보이도록 다시 부른다. */
     await waitFor(() => expect(gets()).toBeGreaterThan(before));
   });
 

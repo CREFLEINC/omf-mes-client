@@ -51,10 +51,6 @@ describe('byRecentFirst', () => {
     expect(rows.map((row) => row.calibrationId)).toEqual([2, 1]);
   });
 
-  /**
-   * ⭐ 잘못 적은 이력은 **정정 이력을 덧붙여** 바로잡는다. 같은 날 나중에 넣은 것이 아래에
-   * 묻히면 덧붙인 뜻이 사라진다 — 읽는 사람이 먼저 만나는 것이 옛 값이 된다.
-   */
   it('같은 날이면 나중에 넣은 것이 위다', () => {
     const rows = byRecentFirst([
       view({ calibrationId: 10, performedOn: '2026-08-11' }),

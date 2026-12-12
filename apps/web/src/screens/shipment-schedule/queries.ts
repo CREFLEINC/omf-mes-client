@@ -8,29 +8,12 @@ import type { PeriodQuery } from './period';
 import type { SortQuery } from './sort';
 import { toShipmentRequestView, type ShipmentScheduleListResult } from './types';
 
-/**
- * 이 화면의 읽기 — **오퍼레이션이 하나뿐이다.** 상세(`GET /logistics/shipment-requests/{id}`)는
- * 부르지 않는다 — 이 슬라이스는 행 클릭 이동이 없어(계획서 미결 항목) 상세로 갈 경로가 없다.
- *
- * 경로 리터럴은 이 파일에만 둔다 — `openapi-fetch`가 경로를 리터럴 타입으로 요구해 문자열
- * 변수로 넘기면 타입 검사가 풀린다.
- *
- * **쓰기 오퍼레이션이 없다.** 이 슬라이스는 조회 전용이다.
- */
-
 type Client = ApiClient['client'];
 
-/**
- * 목록 조회의 쿼리 전체. **채운 조건만 키가 실린다.**
- *
- * `size`는 고른 쪽 크기가 기본(서버 기본 50)이 아닐 때만 싣는다(#360).
- */
 export type ShipmentScheduleListQuery = PeriodQuery &
   ShipmentFilterQuery &
   SortQuery & {
-    /** 첫 쪽이면 싣지 않는다 — 서버 기본값이 1이다. */
     page?: number;
-    /** 기본(50)이면 싣지 않는다. */
     size?: number;
   };
 
@@ -61,12 +44,6 @@ const fetchShipmentSchedule = async (
   };
 };
 
-/**
- * 출하 예정 목록.
- *
- * **출하일 시작이 없으면 부르지 않는다**(공유계약 L-3, 계약이 `shipDateFrom`을 필수로 표시).
- * `query`가 `null`이면 그 상태다 — W-01-09(기간이 선택이라 빈 값으로도 부른다)와 반대다.
- */
 export const useShipmentScheduleList = (
   query: ShipmentScheduleListQuery | null,
 ): UseQueryResult<ShipmentScheduleListResult> => {
@@ -104,12 +81,6 @@ export const useShipmentRequestDetail = (shipmentRequestId: number | null) => {
   });
 };
 
-/**
- * 피처 010 — 상세 창 · 인쇄의 품목 표기. 지시서 라인은 품목 번호만 실어 번호로
- * 하나씩 푼다(`GET /mdm/items/{itemId}`). 같은 품목은 한 번만 묻는다. 못 풀면 `null` — 화면이
- * 번호를 대신 적는다. 코드 · 이름을 따로 돌려준다 — 상세 라인 표는 품목코드 · 품목명 두 칸으로
- * 나눠 보이고(사용자 지시 2026-11-24), 인쇄는 종전처럼 「코드 이름」으로 잇는다.
- */
 export interface ItemCodeName {
   code: string;
   name: string;

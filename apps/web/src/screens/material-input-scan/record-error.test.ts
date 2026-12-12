@@ -12,7 +12,6 @@ describe('describeRecordError', () => {
     );
   });
 
-  /* omf-all-around#242 — 실제 서버는 403 을 오류 봉투에 담아 보내 정규화가 validation 으로 접는다. */
   it('오류 봉투에 담긴 403 은 권한 문구 뒤에 서버 사유를 잇는다', () => {
     const error = new ApiRequestError(
       normalizeApiError(403, {
@@ -61,7 +60,6 @@ describe('describeRecordError', () => {
     );
   });
 
-  /* 피처 018 FR-001·002 — 409 meta 에 옛 자동 연결·조정이 오면 이미 투입 = 실적 − 남은 − 연결 + 조정. */
   it('FR-002 반제품 남은 수량 초과(409) meta 의 옛 자동 연결·조정을 빼고 이미 투입을 말한다', () => {
     const error = new ApiRequestError(
       normalizeApiError(409, {
@@ -92,7 +90,6 @@ describe('describeRecordError', () => {
     );
   });
 
-  /* 피처 018 FR-015·K-2 — 끔 공정의 자재 LOT·배포 전 W/O 반제품 거절은 서버 문구 그대로(오프라인 대기분 거절도 같다). */
   it('US4-1 「자재 투입 스캔」 끔 공정 거절(400 STATE_LOCKED)은 서버 문구를 그대로 낸다', () => {
     for (const message of [
       '이 공정은 자재 투입 스캔을 쓰지 않습니다 — 출고된 자재로 매칭합니다',
@@ -107,7 +104,6 @@ describe('describeRecordError', () => {
     }
   });
 
-  /* 피처 017 FR-012 — 최종 마감된 W/O 투입은 서버 400 STATE_LOCKED 문구를 그대로(오프라인 대기분 거절 목록도 같은 문구). */
   it('US3-1 최종 마감된 작업지시 투입 거절(400 STATE_LOCKED)은 서버 문구를 그대로 낸다', () => {
     const error = new ApiRequestError(
       normalizeApiError(400, {

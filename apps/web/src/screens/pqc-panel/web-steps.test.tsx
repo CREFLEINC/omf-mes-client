@@ -50,7 +50,6 @@ const Harness = ({ initialJudgment = '' }: { initialJudgment?: string }) => {
 
 const judgmentValue = () => screen.getByLabelText('판정 값');
 
-/** PQC 관리웹 단계의 자동 판정(#197) — 근거가 생기면 채우고, 사라지면 비우고, 사람이 고른 값은 둔다. */
 describe('PqcWebSteps 자동 판정', () => {
   it('수량으로 판정을 채우고, 근거가 사라지면 비운다', async () => {
     render(<Harness />);
@@ -77,7 +76,6 @@ describe('PqcWebSteps 자동 판정', () => {
 const draft = (accepted: string, rejected: string, held: string) => ({ accepted, rejected, held });
 
 describe('PqcWebSteps 종합 판정 칸', () => {
-  /* 펼침 선택칸 대신 단추 묶음(사용자 지시 2026-11-30 · IQC 결과 입력 창과 같다) — 받은 판정 목록마다 단추가 하나씩. */
   it('종합 판정은 받은 판정 목록을 단추 묶음으로 그린다', () => {
     render(<Harness />);
 
@@ -98,7 +96,6 @@ describe('remainingAcceptedOf (PQC)', () => {
   });
 });
 
-/** PQC [확정] 때 채우는 최종 판정(사용자 지시 2026-10-29 · #197) — IQC 와 같은 규칙. */
 describe('autoJudgmentOf (PQC)', () => {
   it.each([
     [draft('100', '', ''), 'ACCEPTED'],

@@ -12,15 +12,12 @@ import { VersionSettingRow } from './version-setting-row';
 
 const t = messages.inspectionStandard.versionSection;
 
-/** 서버 첨부 상한과 같다. 넘으면 보내기 전에 막는다. */
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
-/** 서버가 받는 종류(검사 문서와 같은 허용 목록) — 파일 고르기 창의 거름이다. 서버가 앞 바이트로 다시 본다. */
 const FILE_ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx,.ppt,.pptx,.csv,.txt';
 const ACCEPTED_EXTENSIONS = FILE_ACCEPT.split(',');
 
 export type VersionFileProblem = 'invalid' | 'tooLarge';
 
-/** 고른 파일 사전 검사 — 통과하면 null. */
 export const versionFileProblem = (file: File): VersionFileProblem | null => {
   const name = file.name.toLowerCase();
   if (!ACCEPTED_EXTENSIONS.some((extension) => name.endsWith(extension))) return 'invalid';
@@ -28,13 +25,11 @@ export const versionFileProblem = (file: File): VersionFileProblem | null => {
   return null;
 };
 
-/** 파일 크기 글 — 「820 KB」 · 「1.4 MB」. */
 export const fileSizeText = (bytes: number): string =>
   bytes >= 1024 * 1024
     ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
     : `${String(Math.max(1, Math.round(bytes / 1024)))} KB`;
 
-/** 저장된 원본 파일 한 개. */
 export interface VersionFile {
   attachmentId: number;
   fileName: string;
@@ -44,7 +39,6 @@ export interface VersionFile {
 const filesKey = (versionId: number | null) =>
   ['inspection-plan-version-files', versionId ?? 0] as const;
 
-/** 버전 원본 파일 목록(서버 #1268) — `GET /app/attachments`(targetTypeCode=INSPECTION_PLAN_VERSION_FILE). */
 export const useVersionFiles = (versionId: number | null): UseQueryResult<VersionFile[]> => {
   const { client } = useApiClient();
   return useQuery({
@@ -72,7 +66,6 @@ export const useVersionFiles = (versionId: number | null): UseQueryResult<Versio
   });
 };
 
-/** 초안 파일 — `file` 이 있으면 저장할 때 보낼 새 파일이다. */
 interface DraftFile {
   key: number;
   attachmentId: number | null;
@@ -93,10 +86,6 @@ const fromServer = (versionId: number | null, files: readonly VersionFile[]): Dr
   removed: [],
 });
 
-/**
- * 원본 파일 초안 — 검사 도면처럼 붙이기 · 빼기는 화면에만 담고 [임시 저장]이 작성중 버전에 보낸다.
- * 다른 버전으로 옮기면 버린다. 서버 목록이 새로 오면 저장하지 않은 변경이 없을 때만 다시 세운다.
- */
 export const useVersionFileDraft = (
   versionId: number | null,
   files: UseQueryResult<VersionFile[]>,
@@ -154,7 +143,6 @@ export const useVersionFileDraft = (
     setState(fromServer(versionId, files.data ?? []));
   };
 
-  /** 빼기 → 붙이기 차례로 하나씩 보낸다. 중간에 실패하면 남은 변경만 남아 다시 저장하면 이어서 보낸다. */
   const save = async (): Promise<void> => {
     if (versionId === null) return;
     const path = { inspectionPlanVersionId: versionId };
@@ -210,10 +198,6 @@ export const useVersionFileDraft = (
 
 export type VersionFileDraft = ReturnType<typeof useVersionFileDraft>;
 
-/**
- * 버전 상세 「첨부 파일」 줄(사용자 결정 2026-12-07) — 고객 기준서 같은 근거 원본 파일을 버전에 붙여 둔다. 엑셀을 읽어 반영하지
- * 않는다. 읽기에서는 이름을 눌러 내려받고, 수정 모드(작성중 버전)에서는 「파일 첨부」로 붙이고 휴지통으로 뺀 뒤 [임시 저장]한다.
- */
 export const VersionFiles = ({
   files,
   draft,
@@ -241,7 +225,6 @@ export const VersionFiles = ({
     setProblems(rejected);
   };
 
-  /* 내려받기 — 내용을 받아 원래 파일 이름으로 저장한다. */
   const download = async (attachmentId: number, fileName: string): Promise<void> => {
     setDownloadError(null);
     try {

@@ -17,17 +17,11 @@ export interface PolicyDetailPaneProps {
   policy: OperationPolicy;
   lookups: ScopeLookups;
   today: string;
-  /** 수정 · 정책 종료는 상세(잠금 토큰)를 받은 뒤에 누른다. */
   actionsReady: boolean;
   onEdit: () => void;
   onEnd: () => void;
 }
 
-/**
- * 고른 비율 정책 — 위 [정책 종료] [수정], 격자 표, 아래 「이 비율로 계산」 한 줄(2026-12-11 안 A).
- *
- * ⛔ 지우는 단추는 없다 — 과거 실적이 그때의 비율로 계산됐다. 끝내기만 한다.
- */
 export const PolicyDetailPane = ({
   policy,
   lookups,
@@ -75,7 +69,6 @@ export const PolicyDetailPane = ({
   return (
     <div className="shot-conversion-detail">
       <div className="shot-conversion-detail-actions">
-        {/* 이미 끝난 정책은 끝낼 것이 없다 — 감추지 않고 잠그며 사유를 단추 앞에 적는다(G-2). */}
         {!end.can && end.reason !== null && <span className="field-note">{end.reason}</span>}
         <Button
           variant="outlined"
@@ -126,7 +119,6 @@ export const PolicyDetailPane = ({
   );
 };
 
-/** 아무것도 고르지 않았을 때 — 입고 관리와 같은 안내. */
 export const PolicyDetailEmpty = () => (
   <EmptyState
     size="sm"

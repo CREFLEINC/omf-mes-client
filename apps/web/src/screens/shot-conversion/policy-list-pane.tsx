@@ -30,16 +30,12 @@ export const PolicyStatusChip = ({ status }: { status: PolicyStatus }) => (
 );
 
 export interface PolicyListPaneProps {
-  /** 이 쪽에 보일 줄(범위 조건과 쪽 나눔을 마친 것). */
   rows: OperationPolicy[];
   isLoading: boolean;
-  /** 받은 것보다 서버 전체가 많으면(목록 잘림) 알린다. */
   truncated: { shown: number; total: number } | null;
-  /** 조건을 걸어 비었는가 — 빈 안내를 가른다. */
   filtered: boolean;
   onResetFilters: () => void;
   lookups: ScopeLookups;
-  /** 상태(예정 · 적용 중 · 종료)를 재는 오늘. 밖에서 받는다. */
   today: string;
   pageMeta: PageNavMeta;
   onChangePage: (page: number) => void;
@@ -50,12 +46,6 @@ export interface PolicyListPaneProps {
   loadError: ReactNode;
 }
 
-/**
- * 비율 정책 목록 — 줄을 고르면 오른쪽에 정책 상세가 선다(입고 관리 짜임 · 2026-12-11 안 A).
- * 줄 끝 [정책 종료] 열과 범위 글자 링크(수정 창)는 상세 머리로 옮겼고, 계산식 열은 상세 격자 표로 옮겼다.
- *
- * ⛔ 여기서 「무엇이 이기는가」를 판정하지 않는다 — 그 답은 서버가 준다([적용 확인] 창).
- */
 export const PolicyListPane = ({
   rows,
   isLoading,

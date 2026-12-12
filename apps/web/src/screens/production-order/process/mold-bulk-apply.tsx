@@ -1,8 +1,3 @@
-/**
- * 4M 배정 — 금형을 생산 라인 단위로 한 번에 넣는다(사용자 지시 2026-12-02 「금형 생산라인 단위로 일괄 적용 기능 넣어줘」).
- * 고른 라인의 W/O 가운데 금형이 필요한 공정에만 넣고, 저장은 [배정 저장]이 줄마다 한다. 다른 라인에서 같은 금형을 같은
- * 시간에 쓰면 서버가 저장을 막는다(409 MOLD_DOUBLE_BOOKED · 서버 요청 2026-12-02) — 막힌 줄은 그 줄 아래에 까닭이 뜬다.
- */
 import { Button, Dialog } from '@crefle/web-ui';
 import { useId, useState } from 'react';
 
@@ -12,7 +7,6 @@ import { PagedSelect, Select } from '../../../patterns/select';
 export interface MoldBulkLine {
   id: string;
   name: string;
-  /** 그 라인에서 금형이 필요한 W/O 수. */
   count: number;
 }
 
@@ -22,11 +16,9 @@ export const MoldBulkApply = ({
   disabled,
   onApply,
 }: {
-  /** 창을 열 때 지금 초안 기준으로 라인을 센다. */
   linesOf: () => MoldBulkLine[];
   source: ReferenceSource | null;
   disabled: boolean;
-  /** 넣은 W/O 수를 돌려준다. */
   onApply: (lineId: string, mold: { id: string; label: string }) => number;
 }) => {
   const [lines, setLines] = useState<MoldBulkLine[] | null>(null);
@@ -69,7 +61,6 @@ export const MoldBulkApply = ({
               <Button variant="outlined" onClick={() => setLines(null)}>
                 취소
               </Button>
-              {/* 막힌 까닭은 화면 읽기 도구에만 — 두 칸이 바로 위에 있어 눈으로는 보인다. */}
               <span id={reasonId} className="visually-hidden">
                 {line === undefined || mold === null ? '생산 라인과 금형을 고르세요' : ''}
               </span>

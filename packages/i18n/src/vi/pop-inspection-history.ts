@@ -1,4 +1,3 @@
-/** P-04-10 Lịch sử kiểm tra — bản tiếng Việt của `ko/pop-inspection-history`. */
 export const popInspectionHistory = {
   title: 'Lịch sử kiểm tra',
 

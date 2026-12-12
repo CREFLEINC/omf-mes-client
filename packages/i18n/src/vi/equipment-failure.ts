@@ -1,10 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-05-04 설비고장 상세처리. 사건 기록이라 되돌리는 길이 없다 —
- * 「무엇을 고칠 수 없는가」와 「누르면 되돌릴 수 없다」를 옮긴 말에서도 지킨다.
- */
 export const equipmentFailure: Translated<typeof ko.equipmentFailure> = {
   title: 'Xử lý chi tiết sự cố thiết bị',
   breadcrumbRoot: 'Quản lý bảo trì thiết bị',
@@ -66,7 +62,6 @@ export const equipmentFailure: Translated<typeof ko.equipmentFailure> = {
     empty: 'Chọn một mục trong danh sách sự cố thì chi tiết sẽ mở ở đây.',
 
     reportHeading: 'Nội dung hiện trường đã ghi',
-    /** 「처리 내역」은 diễn giải xử lý, 「처리 내용」은 nội dung xử lý 로 갈라 둔다. */
     reportReadOnly:
       'Hiện tượng · tình trạng khi xảy ra · giờ dừng · ảnh là do hiện trường ghi nên không sửa được ở đây. Có gì cần đính chính thì ghi thêm vào diễn giải xử lý.',
     symptom: 'Hiện tượng',

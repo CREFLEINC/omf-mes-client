@@ -19,19 +19,13 @@ export interface CalibrationRecordDialogProps {
   errors: RecordErrors;
   historyTypeOptions: CodeOption[];
   resultOptions: CodeOption[];
-  /** 저장 실패 안내 자리 */
   banner: ReactNode;
   isSaving: boolean;
-  /** 검교정일을 바꾸면 차기 예정일을 주기로 다시 채운다 — 창을 연 쪽이 주기를 안다 */
   onChange: (patch: Partial<CalibrationRecordDraft>) => void;
   onClose: () => void;
   onSave: () => void;
 }
 
-/**
- * 검교정 기록 창(2026-12-09 사용자 결정 안 B) — 계측기 상세 이력 머리 [+ 검교정]이 연다.
- * 기관 · 성적서 · 차기 예정일은 「교정」에만 뜻이 있어 점검을 고르면 감춘다.
- */
 export const CalibrationRecordDialog = ({
   gaugeCode,
   draft,

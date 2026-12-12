@@ -61,7 +61,6 @@ const transitionRoute = (
   note?: string,
 ): StubRoute =>
   route(TRANSITIONS, { lotId: 701, currentLotStatusCode: 'NORMAL', transitions, note });
-/* 사유 선택지 — 보류(`LOT_HOLD_REASON`)·해제(`LOT_HOLD_RELEASE_REASON`)는 그룹으로 나눠 답한다. */
 const REASON_LABELS: Record<string, string> = {
   SYN_REASON: 'Synthetic hold reason',
   SYN_RELEASE_REASON: 'Synthetic release reason',
@@ -91,7 +90,6 @@ const reasonRoutes = [
   reasonRoute('LOT_HOLD_RELEASE_REASON', 'SYN_RELEASE_REASON'),
 ];
 type ReasonListState = 'empty' | 'failed' | 'truncated';
-/** 사유 목록이 서지 않는 세 갈래 — 비어 옴 · 못 받음 · 잘려 옴(total 이 받은 건수보다 크다). */
 const reasonStateRoute = (group: string, state: ReasonListState): StubRoute => ({
   match: (request) => {
     const url = new URL(request.url);
@@ -197,7 +195,6 @@ const renderPreparation = (
   );
   return { ...view, requests, urls, user: userEvent.setup() };
 };
-/** 입력 칸은 [상태 변경 검토]를 눌러야 열린다 — 누를 수 있게 되면 누른다(보류 · 상세를 아직 못 받았으면 그대로 둔다). */
 const reviewIfReady = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
   const ready = await waitFor(
     () => {
@@ -212,7 +209,6 @@ const reviewIfReady = async (user: ReturnType<typeof userEvent.setup>): Promise<
 const chooseHold = async (
   user: ReturnType<typeof userEvent.setup>,
   reasonCode: string,
-  /** 화면에 보이는 보류 시각 — 공장 시각(UTC+7) `YYYY-MM-DD HH:mm` (omf-all-around#20) */
   visibleHeldAt: string,
 ): Promise<void> => {
   await screen.findAllByText(reasonCode);
@@ -221,11 +217,9 @@ const chooseHold = async (
     return text.includes(reasonCode) && text.includes(visibleHeldAt);
   });
   if (row === undefined) throw new Error(`보류 ${reasonCode} / ${visibleHeldAt}의 행이 없습니다.`);
-  /* 줄 아무 곳이나 눌러 고른다(앱 공통 줄 고르기) — 보류일시 칸을 누른다. */
   await user.click(within(row).getByText(visibleHeldAt));
   await reviewIfReady(user);
 };
-/** 해제 팝업의 [취소] — 팝업을 닫는다. */
 const closeReleasePopup = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: '취소' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -284,7 +278,6 @@ const prepareRelease = async (
   await screen.findByRole('region', { name: '보류 해제 입력' });
   return view;
 };
-/** 사유 Select — 선택지가 서기(질의 완료) 전엔 잠겨 있어 열리기를 기다린 뒤 코드에 맞는 이름을 고른다. */
 const chooseReason = async (
   user: ReturnType<typeof userEvent.setup>,
   label: '보류 사유' | '해제 사유',
@@ -367,7 +360,6 @@ describe('Lot Status 전이 준비', () => {
     expect(within(group).getByRole('radio', { name: 'SYN-UNKNOWN' })).toBeVisible();
     expect(within(group).queryByRole('radio', { name: '정상' })).toBeNull();
     await chooseTransition(user, '불량');
-    /* 준비가 끝나면 안내 문구 없이 입력 칸이 열린다(사용자 2026-11-02). */
     expect(await screen.findByRole('region', { name: '보류 등록 입력' })).toBeVisible();
     expect(screen.queryByText('보류 등록 준비가 완료되었습니다.')).toBeNull();
   });
@@ -398,7 +390,6 @@ describe('Lot Status 전이 준비', () => {
   it.each([
     ['0', 'SYN_REASON', '보류량은 0보다 커야 합니다.'],
     ['21', 'SYN_REASON', '보류량은 보류 가능 수량 20 이하여야 합니다.'],
-    /* 사유를 고르지 않은 칸 아래에는 글을 두지 않는다(사용자 지시 2026-12-08) — 단추만 잠긴다. */
     ['5', '', null],
   ])('CREATE_HOLD 입력 %s/%s를 fail-closed한다', async (quantity, reason, message) => {
     const { requests, user } = await prepareCreate();
@@ -636,7 +627,6 @@ describe('Lot Status 전이 준비', () => {
 
     expect(within(list).getByText('QUALITY_A')).toBeVisible();
     expect(within(list).getByText('QUALITY_B')).toBeVisible();
-    /* 「해제 대상」 열 · 「선택」 단추 없이 줄을 눌러 고른다 — 아직 아무 줄도 고르지 않았다. */
     expect(within(list).queryByRole('columnheader', { name: '해제 대상' })).toBeNull();
     expect(within(list).queryByRole('button', { name: '선택' })).toBeNull();
     expect(within(list).queryAllByRole('button', { pressed: true })).toHaveLength(0);
@@ -646,7 +636,6 @@ describe('Lot Status 전이 준비', () => {
     await screen.findByRole('region', { name: '보류 해제 입력' });
     await fillRelease(user);
     await closeReleasePopup(user);
-    /* 팝업을 닫으면 목록을 다시 불러온다 — 표를 새로 찾는다. */
     expect(await screen.findByRole('button', { name: 'QUALITY_A', pressed: true })).toBeEnabled();
     await chooseHold(user, 'QUALITY_B', '2026-08-25 06:00');
     expect(screen.getByRole('button', { name: 'QUALITY_A', pressed: false })).toBeVisible();
@@ -678,7 +667,6 @@ describe('Lot Status 전이 준비', () => {
     await chooseTransition(user, '정상');
     const list = await screen.findByRole('region', { name: '열린 보류 목록' });
     expect(within(list).getAllByText('SAME_REASON')).toHaveLength(3);
-    /* 보류 시각은 공장 시각(UTC+7)으로 보인다 — omf-all-around#20 */
     expect(within(list).getByText('2026-08-25 06:00')).toBeVisible();
     expect(within(list).getByText('2026-08-25 07:00')).toBeVisible();
     expect(within(list).getByText('2026-08-25 08:00')).toBeVisible();
@@ -807,7 +795,6 @@ describe('Lot Status 전이 준비', () => {
     ]);
     await chooseTransition(view.user, '정상');
     await screen.findByRole('region', { name: '보류 해제 입력' });
-    /* 팝업이 떠 있는 동안은 조회가 멈춘다 — 닫은 뒤 다시 불러오는 사이를 본다. */
     await closeReleasePopup(view.user);
 
     void view.queryClient.invalidateQueries({
@@ -867,7 +854,6 @@ describe('Lot Status 전이 준비', () => {
     await chooseTransition(view.user, '정상');
     await screen.findByRole('region', { name: '보류 해제 입력' });
     await closeReleasePopup(view.user);
-    /* 팝업을 닫으면 멈췄던 조회가 다시 돈다 — 그 뒤부터 센다. */
     await waitFor(() => expect(view.queryClient.isFetching()).toBe(0));
     const base = calls;
 
@@ -936,7 +922,6 @@ describe('Lot Status 전이 준비', () => {
   it.each([
     ['0', 'SYN_RELEASE_REASON', '재검사 합격으로 해제', '해제 수량은 0보다 커야 합니다.'],
     ['11', 'SYN_RELEASE_REASON', '재검사 합격으로 해제', '해제 수량은 보류량 10 이하여야 합니다.'],
-    /* 빈 필수 칸은 글자 오류 없이 연한 빨간 바탕만(팝업 시안) — 단추만 잠긴다. */
     ['5', '', '재검사 합격으로 해제', null],
     ['5', 'SYN_RELEASE_REASON', '', null],
   ])('해제 입력 %s/%s/%s를 fail-closed한다', async (quantity, reason, remarks, message) => {
@@ -957,7 +942,6 @@ describe('Lot Status 전이 준비', () => {
     expect(requests.filter((request) => request.method === 'POST')).toHaveLength(0);
   });
 
-  /* 처음부터 빨간 오류가 서지 않는다 — 칸을 건드리기 전에는 판정만 하고(단추 잠금) 알리지 않는다. */
   it('해제 입력을 건드리기 전에는 필수 오류를 보이지 않는다', async () => {
     await prepareRelease(releaseRoute());
     await screen.findByRole('radio', { name: '전량 해제' });
@@ -978,7 +962,6 @@ describe('Lot Status 전이 준비', () => {
     expect(screen.getByRole('button', { name: '상태 변경 및 보류 해제' })).toBeDisabled();
     await fillFullRelease(user);
     const dialog = screen.getByRole('dialog');
-    /* 사실 상자 — 이름 · 값. 위치를 모르면 「창고 미확인 · 위치 미확인」. */
     expect(dialog).toHaveTextContent('대상 위치창고 미확인 · 위치 미확인');
     await user.click(within(dialog).getByRole('button', { name: '상태 변경 및 보류 해제' }));
     await waitFor(() =>
@@ -1014,7 +997,6 @@ describe('Lot Status 전이 준비', () => {
     expect(requests.filter((request) => request.method === 'POST')).toHaveLength(0);
 
     await user.click(screen.getByRole('button', { name: '상태 변경 검토' }));
-    /* 취소하면 입력은 버려진다 — 다시 열면 빈 칸부터. */
     expect(await screen.findByRole('radio', { name: '전량 해제' })).toBeChecked();
     expect(screen.getByLabelText('비고')).toHaveValue('');
     await fillRelease(user);
@@ -1130,7 +1112,6 @@ describe('Lot Status 전이 준비', () => {
     expect(screen.queryByLabelText('해제 수량')).toBeNull();
     expect(screen.getByLabelText('해제 사유')).toHaveTextContent('사유를 선택하세요');
     expect(screen.getByLabelText('비고')).toHaveValue('');
-    /* 다시 연 팝업에는 앞 충돌 안내가 남지 않는다. */
     expect(screen.queryByRole('button', { name: '최신 불러오기' })).toBeNull();
   });
 

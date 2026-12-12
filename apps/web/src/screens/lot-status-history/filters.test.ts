@@ -23,9 +23,7 @@ describe('readLotFilters', () => {
         warehouse: '202',
         location: '303',
         sort: 'latestTransitionDesc',
-        /* FR-035 — 행의 입하 LOT 번호로 건 거르기(이 주소에는 없어 빈 값). */
         inboundLot: '',
-        /* 최종 변경일 기간(이 주소에는 없어 빈 값). */
         changedFrom: '',
         changedTo: '',
       },
@@ -61,7 +59,6 @@ describe('readLotFilters', () => {
     expect(readLotFilters(paramsOf(`sort=${raw}`))).toMatchObject({ sort: expected });
   });
 
-  /* 탭 통합(2026-12-08) — 「LOT 상태 변경」 탭의 기간 조건을 옮겨 왔다. 처음 값은 비어 있다. */
   it('최종 변경일 기간을 주소에서 읽고, 없으면 비워 둔다', () => {
     expect(readLotFilters(paramsOf('changedFrom=2026-12-01&changedTo=2026-12-08'))).toMatchObject({
       changedFrom: '2026-12-01',
@@ -180,7 +177,6 @@ describe('withSelectedLot', () => {
   });
 });
 
-/* 피처 018 FR-017 — 「남은 수량 있는 것만」은 끌 때만 주소에 적는다(켬이 기본). */
 describe('반제품 「남은 수량 있는 것만」 주소(피처 018)', () => {
   it('US1-2 켬(기본)은 주소에 적지 않고, 반제품에서 끄면 wipRemaining=false, 다시 읽으면 끔', () => {
     const on = toAppliedLotSearchParams(

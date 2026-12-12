@@ -69,7 +69,6 @@ const resolved = (
   ...overrides,
 });
 
-/** 칩의 글자 — 보조기기용 앞말과 보이는 「N건」. */
 const chip = (count: number) => `${t.values.correctedPrefix} ${t.values.corrected(count)}`;
 const pane = () => screen.getByRole('region', { name: t.pane });
 const bodyRows = () =>
@@ -165,7 +164,6 @@ describe('WorkOrderCloseDailyResultsPane', () => {
       t.fields.corrected,
     ]);
     expect(screen.getByRole('button', { name: t.workDateHintLabel })).toBeInTheDocument();
-    /* 표를 읽는 법은 제목 옆 ⓘ 의 설명으로 읽힌다(관리웹 정리 시안 A). */
     expect(within(pane()).getByRole('button', { name: t.lead })).toBeInTheDocument();
     const [first, second] = bodyRows();
     const firstCells = cellTexts(first!);
@@ -180,7 +178,6 @@ describe('WorkOrderCloseDailyResultsPane', () => {
       '5',
       chip(1),
     ]);
-    /* 교대가 하나뿐인 날(야간만)은 날짜 줄의 교대 칸에 그 이름이 보인다. */
     expect(cellTexts(second!).slice(0, 2)).toEqual(['2026-10-21', '야간']);
     expect(cellTexts(second!).at(-1)).toBe('');
   });

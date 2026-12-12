@@ -179,18 +179,15 @@ describe('WorkOrderCloseAction — 보내는 순서', () => {
     expect(within(dialog).getByText(t.fields.shortfallQty).nextElementSibling).toHaveTextContent(
       '6 EA',
     );
-    /* LOT 마감 때 고른 사유가 마감 사유 선택 칸에 이미 골라져 있다(선택 창 칸, 시안). */
     expect(
       await within(dialog).findByRole('combobox', { name: new RegExp(t.fields.reason) }),
     ).toHaveTextContent('설비 고장');
-    /* 폐번될·마감되지 않은 LOT 은 묶음마다 제목·건수·번호로 보인다(시안). 폐번 건수는 서버가 센 값이다. */
     const voided = await within(dialog).findByRole('region', { name: t.voidedTitle });
     expect(within(voided).getByText(t.lotCount(2))).toBeVisible();
     expect(within(voided).getByText('LOT-SYN-WAITING')).toBeVisible();
     const open = within(dialog).getByRole('region', { name: t.openTitle });
     expect(within(open).getByText(t.lotCount(1))).toBeVisible();
     expect(within(open).getByText('LOT-SYN-ACTIVE')).toBeVisible();
-    /* 판정은 노랑 칩, 미달량은 기본 글자색(시안). */
     expect(within(dialog).getByText(t.judgments.UNDER)).not.toHaveAttribute('data-tone');
     expect(within(dialog).getByText(t.needRemainder)).toBeVisible();
     expect(confirmOf(dialog)).toBeDisabled();
@@ -414,7 +411,6 @@ describe('WorkOrderCloseAction — 실패 경로', () => {
     renderAction(
       routes(writes, {
         sessions: ownRunning,
-        /* 권한·없음 응답도 계약의 오류 봉투로 온다. */
         end: () =>
           jsonResponse(
             { errors: [{ scope: 'screen', code: 'SYN_DENIED', message: '합성 거부' }] },
@@ -651,10 +647,6 @@ describe('WorkOrderCloseAction — 단추를 막는 까닭', () => {
   });
 });
 
-/*
- * 피처 018 FR-008d · 시안 ⑤ — 반제품 대조 대상 W/O 에서 반제품 투입이 실적보다 적으면 마감 창에 노란 안내. 막지 않는다.
- * 창을 열 때 다시 읽는 단건 조회에 `withWipReconcile=true` 를 실어 받은 `wipReconcileResult` 로만 판단한다.
- */
 describe('WorkOrderCloseAction — 반제품 투입 부족 안내(피처 018)', () => {
   const wipResult = (overrides: Record<string, unknown> = {}) => ({
     target: true,
@@ -670,7 +662,6 @@ describe('WorkOrderCloseAction — 반제품 투입 부족 안내(피처 018)', 
     ...overrides,
   });
 
-  /** 단건 조회만 바꾸고 나머지(세션 · LOT · 사유 · 마감)는 기본 시나리오. */
   const withDetail = (
     writes: Recorded[],
     extra: Record<string, unknown>,
@@ -735,7 +726,6 @@ describe('WorkOrderCloseAction — 반제품 투입 부족 안내(피처 018)', 
   });
 });
 
-/* 반제품 투입 부족 안내의 앞 공정은 베트남어 화면에서 공정의 베트남어 이름(서버 #1328)으로 나온다. 그 이름이 없으면 원래 이름이 나온다. */
 describe('wipSourceOperationText', () => {
   afterEach(() => setLocale('ko'));
 

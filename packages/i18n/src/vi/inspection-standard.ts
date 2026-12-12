@@ -1,10 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-06-02 검사기준 등록. 샘플 비율의 라벨과 검증 문구는 단위 `%`를 그대로 담는다 —
- * 단위를 지우면 30을 30개로 읽는다(#201).
- */
 export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
   panes: {
     plan: 'Tiêu chuẩn kiểm tra',
@@ -19,7 +15,6 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     reactivate: 'Sử dụng lại',
     activateConfirm: 'Sử dụng lại',
     copy: 'Sao chép',
-    /* 검사 항목 · 도면 탭의 바닥 단추 — 작성 중 버전에 담을 뿐이고 확정해야 반영된다(사용자 지시 · #227). */
     tempSave: 'Lưu tạm',
     prevPage: 'Trước',
     nextPage: 'Sau',
@@ -35,24 +30,18 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     discard: 'Hủy bản nháp',
     compareVersions: 'So sánh phiên bản',
     addItem: 'Thêm hạng mục',
-    /** 검사 항목 표 제목 줄 오른쪽 「+ 항목」 — 목록 「+ 기준」과 같은 단추(사용자 지시 2026-12-07). */
     addItemTarget: 'Hạng mục',
-    /* 행 안의 아이콘 버튼은 보이는 글자가 없다 — 표시 번호를 함께 넣어야 행마다 이름이 갈린다. */
     editItem: (displayNo: number): string => `Sửa hạng mục số ${String(displayNo)}`,
     removeItem: (displayNo: number): string => `Xóa hạng mục số ${String(displayNo)}`,
   },
   actionReasons: {
-    /* 계약의 Routing 조회가 품목을 필수 쿼리로 둔다 — 품목을 비우면 고를 라우팅 자체가 없다. */
     routingNeedsItem: 'Chọn mặt hàng thì routing sẽ hiển thị.',
-    /* 발행하면 새 버전이 선택돼 지금 버전을 떠난다 — 저장하지 않은 편집은 그때 사라진다. */
     newVersionBlockedByUnsaved:
       'Việc phát hành phiên bản mới không thực hiện được khi còn thay đổi chưa lưu. Hãy lưu hoặc hủy trước.',
-    /* 작성중 판은 기준당 하나만 둔다(#196). */
     newVersionBlockedByDraft: (planVersion: number): string =>
       `Phiên bản ${String(planVersion)} đang được soạn. Hãy xác nhận hoặc hủy soạn.`,
     confirmNeedsDraft:
       'Việc xác nhận chỉ thực hiện được với phiên bản đang soạn. Muốn thay đổi thì hãy phát hành phiên bản mới.',
-    /* 계약이 항목 1건 이상을 요구한다(위반 시 400 LINE_REQUIRED) — 화면이 먼저 막고 사유를 밝힌다. */
     confirmNeedsItems:
       'Việc xác nhận chỉ thực hiện được sau khi đã lưu ít nhất 1 hạng mục kiểm tra.',
     confirmBlockedByUnsaved:
@@ -61,26 +50,16 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
       'Việc ngừng dùng chỉ thực hiện được với phiên bản đã xác nhận. Hãy xác nhận trước.',
     discardNeedsDraft:
       'Chỉ hủy bản nháp được với phiên bản đang soạn. Phiên bản đã xác nhận thì hãy ngừng dùng.',
-    /** 여러 컨트롤이 공유하는 안내라 무엇에 대한 안내인지로 시작한다. */
     transitionNeedsVersion:
       'Việc xác nhận · ngừng dùng chỉ thực hiện được sau khi đã đăng ký phiên bản.',
-    /*
-     * 확정·사용 중지 버전에서는 검사 항목도 잠긴다. 여러 컨트롤이 공유하는 안내라
-     * 컨트롤 이름이 아니라 무엇에 대한 안내인지로 시작한다.
-     */
     versionLocked:
       'Hạng mục kiểm tra chỉ sửa được ở phiên bản đang soạn. Muốn thay đổi thì hãy phát hành phiên bản mới.',
   },
-  /**
-   * 서버가 코드로만 알려 주는 거부 사유의 화면 문구.
-   * 서버 문구가 비어 있어도 무엇을 하라는 안내가 남아야 한다.
-   */
   serverErrors: {
     confirmedVersionRequired:
       'Việc phê duyệt chỉ thực hiện được khi có phiên bản đã xác nhận. Hãy xác nhận phiên bản trước.',
     lineRequired: 'Việc xác nhận chỉ thực hiện được sau khi đã lưu ít nhất 1 hạng mục kiểm tra.',
   },
-  /** 확정·사용 중지 버전의 편집 잠금 안내. 「어떻게 풀 것인가」를 함께 담는다. */
   stateLock: {
     title: 'Đây là phiên bản hiện không sửa được',
     confirmed:
@@ -121,10 +100,6 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     itemCreateTitle: 'Thêm hạng mục kiểm tra',
     itemEditTitle: 'Sửa hạng mục kiểm tra',
     numericSpecTitle: 'Nhập tiêu chuẩn số',
-    /*
-     * 순서 컬럼에 유일 제약이 있어 행 단위 저장이 성립하지 않는다 —
-     * 이 창의 확인은 표에만 반영된다는 사실을 감추지 않는다.
-     */
     itemLocalNote: 'Bấm Xác nhận thì thêm vào danh sách, bấm Lưu thì mới áp dụng chính thức.',
     planCodePlaceholder: 'Để trống để tự động cấp mã',
     planPlaceholders: {
@@ -157,7 +132,6 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     requiredFlagLabel: 'Hạng mục kiểm tra bắt buộc',
     automaticJudgmentLabel: 'Sử dụng đánh giá tự động',
   },
-  /** 되돌리기 어려운 상태 변경은 일반 저장과 구별해 방금 끝난 일을 그대로 말한다. */
   result: {
     deactivated: 'Đã ngừng sử dụng tiêu chuẩn kiểm tra.',
     activated: 'Đã sử dụng lại tiêu chuẩn kiểm tra.',
@@ -192,12 +166,10 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     chipItem: (label: string): string => `Mặt hàng: ${label}`,
     chipRemoveItem: 'Bỏ điều kiện mặt hàng',
   },
-  /** IQC 기준 상세의 품목 검사 수준 칸 — 검사 수준 설정 화면을 합쳤다(omf-all-around#357). */
   itemLevel: {
     label: 'Mức kiểm tra',
     unset: 'Chưa chỉ định',
     loadFailed: 'Không tải được',
-    /** 기본 정보 수정 창 — 수준을 바꾸면 나오는 사유 칸(선택 · 이력에 남는다). */
     reason: 'Lý do thay đổi',
     reasonPlaceholder: 'Nhập lý do (không bắt buộc)',
     historyTitle: 'Lịch sử thay đổi mức kiểm tra',
@@ -252,7 +224,6 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     sampleQtyN: 'Mẫu n',
     acceptanceC: 'Chấp nhận C',
     conditionsTitle: 'Điều kiện vận hành',
-    /* 검사 안내 문구(#252). */
     guideText: 'Hướng dẫn',
     guideTooLong: (max: number): string => `Tối đa ${max.toLocaleString()} ký tự.`,
     samplingByRatio: 'Tỷ lệ (%)',
@@ -302,11 +273,9 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     drawingRemoveConfirm: 'Xóa',
     drawingFileInvalid: 'Chỉ tải lên được hình PNG·JPEG.',
     drawingFileTooLarge: 'Chỉ tải lên được hình tối đa 10MB.',
-    /* 이미 붙은 도면과 내용이 같은 그림(#227). */
     drawingDuplicate: 'Bản vẽ đã được đăng ký.',
     drawingDuplicateFile: (name: string): string =>
       `Không thể thêm tệp ${name} vì đã được đăng ký.`,
-    /* 그림이 아니거나 큰 파일 — 제목이 까닭을 말한다. */
     drawingRejectedFile: (name: string): string => `Không thể thêm tệp ${name}.`,
     notSet: 'Chưa thiết lập',
   },
@@ -438,7 +407,6 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     planNoneDescription: 'Hãy đăng ký tiêu chuẩn kiểm tra đầu tiên bằng «Thêm tiêu chuẩn».',
     planNoMatchTitle: 'Không có tiêu chuẩn kiểm tra khớp điều kiện',
     planNoMatchDescription: 'Hãy giảm bớt hoặc đặt lại điều kiện rồi tra cứu lại.',
-    /* 결과는 있는데 이 쪽에만 없다 — 「등록된 것이 없다」로 내면 사실과 다른 안내가 된다. */
     beyondLastTitle: 'Trang này không có kết quả',
     beyondLastDescription: 'Hãy chuyển về trang đầu.',
     planNotSelected: 'Hãy chọn tiêu chuẩn kiểm tra trong danh sách trước',
@@ -467,12 +435,10 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     effectiveFrom: 'Hiệu lực từ',
     effectiveTo: 'Hiệu lực đến',
     samplingMethod: 'Phương pháp lấy mẫu',
-    /* 단위를 라벨에 박는다 — 받는 값이 백분율인데 라벨이 그것을 말하지 않으면 30을 30개로 읽는다(#201). */
     samplingRatio: 'Tỷ lệ lấy mẫu (%)',
     samplingQty: 'Số lượng mẫu',
     aqlValue: 'AQL',
     aqlInspectionLevel: 'Mức kiểm tra AQL',
-    /** 합격·불합격 판정 개수는 AQL 표의 Ac·Re 다 — 검사 결과 건수가 아니다. */
     acceptanceNumber: 'Số chấp nhận',
     rejectionNumber: 'Số bác bỏ',
     inspectionFrequency: 'Chu kỳ kiểm tra',
@@ -480,14 +446,12 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     frequencyIntervalUom: 'Đơn vị chu kỳ',
     guideText: 'Hướng dẫn',
     sequence: 'Thứ tự',
-    /** 표의 「항목」 열 — 코드와 이름을 한 칸에 담는다. `item`(품목)과 다른 것이다. */
     itemSpec: 'Hạng mục',
     dataType: 'Kiểu dữ liệu',
     target: 'Mục tiêu',
     limitRange: 'Phạm vi',
     measurementCount: 'Số lần đo',
     judgment: 'Đánh giá',
-    /** 행 안의 수정·삭제 열. 머리글이 없으면 보조기술이 열의 뜻을 읽을 수 없다. */
     rowActions: 'Chỉnh sửa',
     inspectionItemCode: 'Mã hạng mục',
     inspectionItemName: 'Tên hạng mục',
@@ -501,24 +465,15 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     automaticJudgment: 'Đánh giá tự động',
   },
   values: {
-    /* 검사값 유형 BOOLEAN 의 화면 이름 — 공통코드 「불리언」 대신(사용자 지시 2026-12-07). */
     booleanDataType: 'Đạt / Không đạt',
-    /* 공정 · 라우팅을 비운 선택지(사용자 시안 · #208). */
     notSelected: 'Không chọn',
-    /* 다른 자료가 쓰는 기준의 코드 잠금 안내(사용자 시안 · #208). */
     codeInUseLocked: 'Không thể thay đổi mã đang được sử dụng.',
-    /** 값이 없는 칸. 빈 칸으로 두면 자료가 없는 것인지 화면이 빠뜨린 것인지 구분되지 않는다. */
     empty: '—',
     inactiveSuffix: ' (ngừng dùng)',
-    /** 「전 품목 공통 기준」. 계약이 품목 널을 허용한다 — 빈 칸으로 두면 빠뜨린 것처럼 보인다. */
     allItems: 'Chung mọi mặt hàng',
     pickItem: 'Hãy chọn mặt hàng',
     active: 'Đang dùng',
     inactive: 'Ngừng dùng',
-    /*
-     * 검사 유형 3값의 이름 — 약어만 적는다(사용자 지시 2026-12-07, 종전 「IQC (수입검사)」).
-     * 값(IQC · PQC · OQC)은 계약이 정한 코드다 — `screens/inspection-standard/code-options.ts`가 짝이다.
-     */
     inspectionTypes: {
       iqc: 'IQC',
       pqc: 'PQC',
@@ -547,10 +502,8 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     confirmed: 'Đã xác nhận',
     obsolete: 'Ngừng dùng',
     none: 'Không có',
-    /** 「코드 · 이름」. 코드가 앞에 온다 — 중복 검증의 대상이라 훑을 수 있어야 한다. */
     itemLabel: (code: string, name: string): string => `${code} · ${name}`,
     planRowLabel: (type: string, planName: string): string => `${type}, ${planName}`,
-    /** 목표·하한~상한·단위를 한 칸에 담는다. 없는 값은 지어내지 않고 자리를 비워 표기한다. */
     range: (lower: string, upper: string): string => `${lower}~${upper}`,
   },
   validation: {
@@ -558,31 +511,22 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     planCodeBlank: 'Mã tiêu chuẩn không được chỉ gồm khoảng trắng.',
     planNameBlank: 'Tên tiêu chuẩn không được chỉ gồm khoảng trắng.',
     effectiveRangeReversed: 'Hiệu lực đến phải bằng hoặc sau Hiệu lực từ.',
-    /* 계약 CHECK > 0 — 0 은 「없음」이 아니라 위반이다. */
     rejectionNumberInvalid: 'Số bác bỏ phải là số lớn hơn 0.',
-    /* 계약 CHECK ≥ 0 — 0 은 허용된다. 불합격판정개수와 규칙이 다르다. */
     acceptanceNumberInvalid: 'Số chấp nhận phải là số từ 0 trở lên.',
-    /* 계약 exclusiveMinimum: 0 · maximum: 100. 라벨과 같은 말을 쓴다 — 단위 `%`를 빼지 않는다. */
     samplingRatioInvalid: 'Tỷ lệ lấy mẫu (%) phải là giá trị lớn hơn 0 và nhỏ hơn hoặc bằng 100.',
     samplingRatioRequired: 'Với phương thức lấy mẫu, hãy nhập tỷ lệ lấy mẫu (%) hoặc số lượng mẫu.',
     samplingQtyBoth: 'Chỉ nhập một trong tỷ lệ lấy mẫu (%) hoặc số lượng mẫu.',
     samplingQtyInvalid: 'Số lượng mẫu phải là số nguyên từ 1 trở lên.',
-    /* 계약이 버전 내 유일 제약을 두지 않았다 — 중복이 저장되면 측정 기록의 임자를 가릴 수 없다. */
     itemCodeDuplicated: 'Mã hạng mục này đã có trong phiên bản này. Hãy nhập mã khác.',
-    /* 계약 ck_inspection_limits — 데이터베이스가 막는다. 먼저 막는 것이 사용자에게 이롭다. */
     limitsReversed: 'Giới hạn trên phải bằng hoặc lớn hơn giới hạn dưới.',
-    /* 계약 CHECK > 0. 측정 횟수는 표본 번호의 상한이라 정수여야 한다. */
     measurementCountInvalid: 'Số lần đo phải là số nguyên từ 1 trở lên.',
-    /* 경고이지 차단이 아니다 — 관리 한계와 규격 한계가 다른 경우가 업무상 정상이다. */
     targetOutOfRange:
       'Giá trị mục tiêu nằm ngoài khoảng giới hạn dưới~giới hạn trên. Hãy kiểm tra xem có đúng ý định không.',
   },
-  /** 쪽 이동. 번호 목록을 두지 않는다 — 조건을 좁히는 것이 정상 경로다. */
   pageNav: {
     label: 'Chuyển trang',
     range: (start: number, end: number, total: number): string =>
       `${String(start)}–${String(end)} / Tổng ${String(total)}`,
-    /** 이 쪽에 보일 것이 없을 때. 범위를 지어내지 않고 전체 건수만 밝힌다. */
     totalOnly: (total: number): string => `Tổng ${String(total)}`,
   },
 };

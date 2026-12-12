@@ -13,14 +13,6 @@ import type { ReleaseAttempt } from '../release-runner';
 import { PlanAddDialog } from './plan-add-dialog';
 import { planQuantities } from './plan-quantities';
 import { WorkOrderOverview } from './work-order-overview';
-/**
- * W-02-01 작업지시 목록 처리 화면 (W-02-02 W/O 전개와 편성, W-02-03 4M 자원배정, W-02-04 W/O 확정과 배포를 단계로 합침)
- * 유형: T-W-C 처리형 (작업함: ProductionOrderScreen, 처리 화면: ProductionOrderProcessScreen)
- * 이탈: C-17 「자동」 표시 없음(배정 출처 칸 계약 대기, omf-all-around#129).
- *       C-12 BOM·Routing 단계의 BOM, Routing 개정은 그 품목의 개정 목록이라 Select다(구성안 C-20 표).
- *       T-W-C 4M 편집 영역은 위치 묶음을 펼치면(라인에 기본 위치가 없을 때) 1280×800에 들어가지 않아
- *       편집 영역 안에서만 스크롤하고 머리를 고정한다(높이가 모자랄 때 ②, 구성안 8장).
- */
 import { AlertBanner, Button, Icon, SkeletonText, Tabs, useToast } from '@crefle/web-ui';
 import { createIdempotencyKey, type ApiError } from '@omf-mes/api-client';
 import { messages, named } from '@omf-mes/i18n';
@@ -101,7 +93,6 @@ const PLAN_FIELD_NAMES: Partial<Record<ProductionPlanDraftField, string>> = {
   bomId: tp.master.bom,
   routingId: tp.master.routing,
 };
-/** 계획 편집 영역에 칸이 없는 BOM·Routing 칸 */
 const MASTER_FIELD_KIND: Partial<Record<ProductionPlanDraftField, 'bom' | 'routing'>> = {
   bomId: 'bom',
   routingId: 'routing',
@@ -133,19 +124,13 @@ export const ProcessWorkspace = ({
   const item = useItemCodeNames([order.itemId]).get(order.itemId);
   const stepName = (key: ProcessStepKey) => tp.steps[key];
 
-  /* BOM·Routing */
   const boms = useBomReferenceQuery(order.itemId);
   const lines = useProductionLineReferenceQuery(order.plantId);
   const editor = useProductionPlanEditorSession(order.productionOrderId);
   const allWorkOrders = useAllOrderWorkOrders(order.productionOrderId);
-  /*
-   * 배포 결과(완료 화면)의 작업지시 — 취소된 것은 뺀다. 편성을 고치며 취소된 W/O 까지 넣으면 만든 7건이 26건으로 보였다
-   * (사용자 지시 2026-12-03).
-   */
   const liveWorkOrders = (allWorkOrders.data ?? []).filter(
     (work) => work.statusCode !== 'CANCELLED',
   );
-  /* 배포 작업지시 목록에 보이는 차례(작업일 정렬) — 아래 이전 · 다음 이동과 배포 완료 내역의 고른 작업지시가 따른다. */
   const [releaseListOrder, setReleaseListOrder] = useState<readonly number[]>([]);
   const releaseListRank = new Map(releaseListOrder.map((id, index) => [id, index]));
   const inReleaseListOrder = <T extends { workOrderId: number }>(rows: readonly T[]): T[] =>
@@ -159,17 +144,8 @@ export const ProcessWorkspace = ({
   const [distributionDirty, setDistributionDirty] = useState(false);
   const planFacts = editor.plans.data?.items ?? [];
   const confirmedPlans = planFacts.filter((plan) => plan.confirmedAt !== null);
-  /*
-   * 확정 계획량. 서버 값(`confirmedPlanQty`)은 W/O 가 모두 취소된 확정 계획을 뺀다 — 목록의 「남은 수량 계획 필요」와
-   * 생산계획 단계의 남은 수량이 이 값이다. 단계 판정과 요약도 같은 값을 써야 「완료」로 잘못 보이지 않는다.
-   * 서버가 싣지 않을 때만 확정 계획을 더한다.
-   */
   const confirmedQty =
     order.confirmedPlanQty ?? confirmedPlans.reduce((sum, entry) => sum + entry.plannedQty, 0);
-  /*
-   * 확정된 계획이 있으면 개정은 바꿀 수 없다. 그 계획이 쓰는 개정이 지금은 쓸 수 없는(작성중, 기간 밖) 개정이어도
-   * 보여야 하므로, 이때는 쓸 수 있는 것만이 아니라 모든 개정을 받는다.
-   */
   const fixedByPlan = confirmedPlans.length > 0;
   const routings = useRoutingReferenceQuery(order.itemId, !fixedByPlan);
   const planBom = confirmedPlans[0]?.bomId;
@@ -220,17 +196,11 @@ export const ProcessWorkspace = ({
     stepName('plan'),
   );
 
-  /*
-   * 생산계획: 확정 전 줄은 품목의 지금 ERP 기본 BOM과 BOM·Routing 단계의 Routing을 따른다. 서버가 작성중 계획에
-   * 기본 BOM만 받는다(`BOM_NOT_DEFAULT`) — 확정 계획의 BOM을 이어 쓰지 않는다. 기본 BOM이 없으면 비워 두고 막힌 까닭을
-   * 하단 문구와 저장 실패 목록으로 알린다(#249).
-   */
   const { change } = editor;
   useEffect(() => {
     if (boms.isPending || boms.isError) return;
     editor.rows.forEach((row) => {
       if (row.confirmed || row.isPending) return;
-      // MES 계획은 저장한 개정을 보존한다. 공통 기본값은 새 행에 쓰고, 명시적으로 변경한 개정만 저장 행에 적용한다.
       if (
         (!order.isMesInternal || bomChoice !== null || !row.draft.bomId) &&
         row.draft.bomId !== draftBomId
@@ -269,10 +239,6 @@ export const ProcessWorkspace = ({
           };
     })
     .find((entry) => entry !== null);
-  /*
-   * 한 라인 · 한 날 · 한 교대에는 계획 하나 — 선택 계획 편집에서도 막는다(사용자 지시 2026-12-02). 이 ERP W/O 의 계획(저장 전
-   * 줄 포함)과 같은 공장의 다른 ERP W/O 계획을 견준다(line-day-plans.ts).
-   */
   const planShifts = usePlanShifts();
   const slots = usePlanSlotConflicts(
     editor.rows.map((row) => ({
@@ -299,7 +265,6 @@ export const ProcessWorkspace = ({
       .join(' ');
   const slotTakenRow = unconfirmedRows.find((row) => slots.conflicts.has(row.key));
   const [planFailures, setPlanFailures] = useState<string[]>([]);
-  /* 불러온 뒤 서버 계획이 바뀌어 저장이 409로 돌아온 경우. 덮어쓰지 않고 다시 불러오기를 안내한다. */
   const [planConflict, setPlanConflict] = useState<ApiError | null>(null);
   const plan = judgePlan(
     {
@@ -321,7 +286,6 @@ export const ProcessWorkspace = ({
               holder: slotHolderText(slots.conflicts.get(slotTakenRow.key)!),
             },
       slotCheck: slots.failed ? 'failed' : slots.checking ? 'checking' : null,
-      /* 확정 계획량(서버 값) + 작성중 줄. W/O 가 모두 취소된 확정 계획은 세지 않는다(#250). */
       totalQty:
         confirmedQty +
         unconfirmedRows.reduce((sum, row) => sum + (Number(row.draft.plannedQty) || 0), 0),
@@ -344,7 +308,6 @@ export const ProcessWorkspace = ({
     return line === undefined ? null : named(line.name, line.code);
   };
 
-  /* 4M 배정 */
   const unreleased = useUnreleasedWorkOrders(order.productionOrderId);
   const readiness = useWorkOrderReadiness(unreleased.data);
   const blockedIds = useMemo(
@@ -359,7 +322,6 @@ export const ProcessWorkspace = ({
     (entry) => entry.workOrderId === firstBlockedReadiness?.workOrderId,
   );
   const [assignSelected, setAssignSelected] = useState<number | null>(null);
-  /* 고른 W/O를 다시 눌러 풀었다 — 첫 W/O를 저절로 다시 고르지 않는다. */
   const [assignCleared, setAssignCleared] = useState(false);
   const selectAssign = (workOrderId: number | null) => {
     setAssignCleared(workOrderId === null);
@@ -398,15 +360,12 @@ export const ProcessWorkspace = ({
     assign,
   };
 
-  /* 배포 확인 */
   const defaultLots = useDefaultLotSizes(unreleased.data ?? []);
   const issueDates = useReleaseIssueDates(unreleased.data ?? [], order.plantId);
   const [lotSizeTexts, setLotSizeTexts] = useState<Record<number, string>>({});
   const [failures, setFailures] = useState<ReleaseFailure[]>([]);
-  /** 배포 순간의 자재 준비 안내 — 채울 자재 · 자재 창고에도 없는 자재 · 생산 전 반제품(서버 #1318). */
   const [materialReadiness, setMaterialReadiness] = useState<ReadinessNotice | null>(null);
   const [releasing, setReleasing] = useState(false);
-  /* 같은 W/O와 LOT 크기의 배포는 반영될 때까지 같은 멱등 키를 다시 쓴다(옛 배포 화면의 until-applied 수명). */
   const releaseKeys = useRef(new Map<string, string>());
   const releaseLines =
     unreleased.data === undefined
@@ -414,7 +373,6 @@ export const ProcessWorkspace = ({
       : toReleaseLines(unreleased.data, lotSizeTexts, defaultLots);
   const missingLotLine = releaseLines?.find((line) => line.lotSize === null);
   const missingLot = missingLotLine?.workOrder.workOrderNo ?? null;
-  /* 안내는 고칠 곳인 품목을 말하고 [품목 정보 열기]로 그 품목을 연다(사용자 결정 2026-12-03). */
   const missingLotItemId = missingLotLine?.workOrder.itemId ?? null;
   const missingLotItem = useItemCodeNames(missingLotItemId === null ? [] : [missingLotItemId]).get(
     missingLotItemId ?? -1,
@@ -432,10 +390,8 @@ export const ProcessWorkspace = ({
     onDirtyChange?.(planDirty || distributionDirty || assignDirty || lotDirty);
   }, [planDirty, distributionDirty, assignDirty, lotDirty, onDirtyChange]);
 
-  /* 단계 */
   const [step, setStep] = useState<ScreenStep | null>(null);
   const [releaseSelectedId, setReleaseSelectedId] = useState<number | null>(null);
-  /* 고른 작업지시를 다시 눌러 풀었다 — 첫 작업지시를 저절로 다시 고르지 않는다. */
   const [releaseCleared, setReleaseCleared] = useState(false);
   const selectRelease = (workOrderId: number | null) => {
     setReleaseCleared(workOrderId === null);
@@ -477,11 +433,6 @@ export const ProcessWorkspace = ({
     !distributionDirty &&
     !assignDirty &&
     !lotDirty;
-  /*
-   * 확정한 뒤에는 생산계획 단계의 수동 · 자동 분배 단추 자리에 확정 취소를 둔다(사용자 지시 2026-12-03). 취소할 수 없는 상태
-   * (배포 · 진행한 W/O, 편집 중 등)면 그 자리를 비운다. 확정 계획이 있어도 미계획 수량이 남았으면(W/O 취소 · ERP 수량 변경,
-   * #250) 분배 단추를 두고 그 앞에 둔다.
-   */
   const unconfirmAction = canUnconfirm ? (
     <OrderPlanUnconfirm
       orderId={order.productionOrderId}
@@ -507,7 +458,6 @@ export const ProcessWorkspace = ({
       0) > 0;
   useEffect(() => {
     if (step !== null || loading) return;
-    /* 처음 한 번만 정한다(T-W-C 처음 여는 단계). 이후 이동은 사용자가 한다. */
     setStep(
       alreadyReleased ||
         (allWorkOrders.data ?? []).some((entry) =>
@@ -536,7 +486,6 @@ export const ProcessWorkspace = ({
     }
   }, [assignCleared, assignSelected, firstBlocked, step, unreleased.data]);
 
-  /* 계획을 확정하면 서버가 자동 계획 결과(머리 칩)를 다시 정한다. 머리 요약을 그 값으로 맞춘다. */
   const plansUpdatedAt = editor.plans.dataUpdatedAt;
   useEffect(() => {
     if (plansUpdatedAt === 0) return;
@@ -546,7 +495,6 @@ export const ProcessWorkspace = ({
   }, [order.productionOrderNo, plansUpdatedAt, queryClient]);
 
   const derivedBase = deriveWorklistState(order);
-  /* 서버 사유에 없어도 데이터로 보이는 막힘(작성 중 계획의 생산 라인 없음)을 앞에 둔다(T-W-C 처음 여는 단계와 같은 판단). */
   const derived =
     expiredPlans.length > 0
       ? { ...derivedBase, state: 'ACTION_REQUIRED' as const }
@@ -593,7 +541,6 @@ export const ProcessWorkspace = ({
           result.failures.flatMap((failure) => {
             if (failure.error?.kind === 'conflict') return [];
             if (failure.message !== null) return [failure.message];
-            /* 저장 전 검사에서 막힌 줄. 편집 영역에 없는 칸(BOM·Routing)은 칸 오류가 보일 곳이 없어 여기서 알린다(#249). */
             const kind = (['bomId', 'routingId'] as const)
               .filter((name) => failure.errors[name] !== undefined)
               .map((name) => MASTER_FIELD_KIND[name])[0];
@@ -605,7 +552,6 @@ export const ProcessWorkspace = ({
         return;
       }
       if (confirm) {
-        /* 확정하면 바로 다음 단계로 넘어간다(T-W-C 중간 단계의 확정). */
         await queryClient.refetchQueries({
           queryKey: ['work-orders', 'by-order', order.productionOrderId],
         });
@@ -713,22 +659,18 @@ export const ProcessWorkspace = ({
     }
   };
 
-  /* 지난 단계 요약: 지난 단계에서 정한 값만. 단계별 묶음과 「라벨 값」 쌍(T-W-C 지난 단계 요약 형식) */
-
   const guidance =
     step === 'done'
       ? { text: '' }
       : step === 'release'
         ? releaseGuidance
         : judgments[step].guidance;
-  /* BOM·Routing 단계에서는 카드 안 단추가 고칠 화면을 연다 — 아래 줄에 같은 단추를 겹쳐 두지 않는다(2026-11-27). */
   const remainingLink =
     step === 'plan' && invalidRow?.master === 'bom' ? (
       <Link className="action-link-button" to="/system/erp-data/boms">
         {tp.links.bom}
       </Link>
     ) : step === 'release' && missingLot !== null && missingLotItemId !== null ? (
-      /* 품목 화면(기준정보 › 품목 정보)의 그 품목 — 새 탭으로 열어 이 화면의 배포 확인을 잃지 않는다. */
       <Link
         className="action-link-button"
         to={`/master-data/item-extended-attrs?${new URLSearchParams({
@@ -743,10 +685,6 @@ export const ProcessWorkspace = ({
       </Link>
     ) : undefined;
 
-  /*
-   * 저장하지 않은 변경(T-W-C 저장하지 않은 변경): 생산계획의 고친 줄, 4M 편집, 배포 확인의 LOT 크기.
-   * 단계 표시와 [이전]은 지금 단계의 변경을, 화면을 떠나는 이동은 모든 변경을 확인한다.
-   */
   const unsavedIn = (key: ScreenStep): boolean =>
     key === 'plan'
       ? planDirty || distributionDirty
@@ -830,7 +768,6 @@ export const ProcessWorkspace = ({
       planDateOf={(planId) =>
         planFacts.find((entry) => entry.productionPlanId === planId)?.planDate ?? null
       }
-      /* 배포 확인 상세의 생산 라인은 이름만(사용자 지시 2026-12-03). */
       lineNameOf={(lineId) => {
         const line = planLines.find((entry) => entry.id === lineId);
         return line === undefined ? tp.plan.workspace.unassigned : line.name;
@@ -894,10 +831,6 @@ export const ProcessWorkspace = ({
             />
             <PlanStep
               confirmedAction={confirmedPlans.length > 0 ? unconfirmAction : undefined}
-              /*
-               * 수동 분배 C안(사용자 결정 2026-12-03) — 달력 판의 빈 칸을 눌러 그 칸에 계획을 넣는다. 날 · 라인 · 교대는 칸이
-               * 정하므로 계획일 출처는 사람이 고른 날(USER)이다. 목록 보기에서는 [수동 분배] 창을 그대로 쓴다.
-               */
               onAddAt={(slot) =>
                 editor.add({
                   ...manualPlanDefaults(
@@ -922,14 +855,9 @@ export const ProcessWorkspace = ({
                     : undefined
               }
               confirmedActionBeside={
-                /* 확정만 있고 미계획 수량이 없으면 분배 단추 자리를 확정 취소로 바꾼다(계획일이 지난 것과는 상관없다). */
                 editor.rows.some((row) => !row.confirmed) ||
                 planQuantities(order.orderQty, order.confirmedPlanQty, editor.rows).remaining > 0
               }
-              /*
-               * [변경 이력]은 숨긴다(사용자 지시 2026-12-03). 되살릴 때는 progressAction 에
-               * <ProposalAuditHistory id={String(order.productionOrderId)} number={displayErpOrderNo(order)} /> 를 넘긴다.
-               */
               slotConflictOf={(row) => {
                 const by = slots.conflicts.get(row.key);
                 return by === undefined
@@ -1064,7 +992,6 @@ export const ProcessWorkspace = ({
                 }
               />
             )}
-            {/* 배포 완료 내역은 한 줄 카드로 맨 위 — 그 아래 배포 확인 목록 · 상세(사용자 지시 2026-12-03). */}
             <ReleaseResult
               focusedWorkOrderId={releaseSelectedId}
               focusCleared={releaseCleared}
@@ -1087,11 +1014,9 @@ export const ProcessWorkspace = ({
     }
   })();
 
-  /* 아래 [이전 · 다음 작업지시]는 목록에 보이는 차례(작업일 정렬 반영)를 따른다. */
   const releaseNavigationOrders = inReleaseListOrder(
     step === 'done' ? liveWorkOrders : (releaseLines ?? []).map((line) => line.workOrder),
   );
-  /* 풀었으면 -1 — [다음 작업지시]가 첫 작업지시를 연다. */
   const releaseNavigationIndex = releaseCleared
     ? -1
     : Math.max(
@@ -1165,7 +1090,6 @@ export const ProcessWorkspace = ({
             loading={planBusy}
             disabled={!plan.canConfirm || planBusy || distributionDirty}
             aria-describedby={plan.canConfirm && !distributionDirty ? undefined : remainingId}
-            /* 확인 창 없이 바로 확정한다 — 확정한 계획은 계획 확정 취소로 되돌릴 수 있다(사용자 지시 2026-12-02). */
             onClick={() => void savePlans(true)}
           >
             {tp.plan.confirm}
@@ -1227,8 +1151,6 @@ export const ProcessWorkspace = ({
         />
       }
       headerActions={
-        /* 「생산계획 자동 전개 다시 실행」은 없앴다 — 자동 전개 제안 화면을 지웠다(사용자 지시 2026-12-02). */
-        /* 확정 취소는 머리에서 뺐다 — 생산계획 단계의 분배 단추 자리에 있다(사용자 지시 2026-12-03). */
         order.isMesInternal ? (
           <div className="production-order-head-actions">
             {order.isMesInternal ? (
@@ -1303,7 +1225,6 @@ export const ProcessWorkspace = ({
           remainingId={remainingId}
           leading={
             step === 'done' ? (
-              /* [이전 · 다음 작업지시]는 배포 확인 탭에서만 — 다른 탭에서는 고른 작업지시가 없다(사용자 지시 2026-12-03). */
               completedView === 'release' ? (
                 releaseNavigation
               ) : undefined
@@ -1386,7 +1307,6 @@ export const ProcessWorkspace = ({
 };
 
 export interface ProductionOrderProcessScreenProps {
-  /** 권한 안내가 가리킬 메뉴 경로. 라우트가 사이드바 이름으로 넘긴다. */
   permissionMenuPath?: string | null;
 }
 

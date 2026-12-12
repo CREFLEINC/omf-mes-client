@@ -24,14 +24,10 @@ const renderBar = (overrides: Partial<DashboardFilterBarProps> = {}) => {
   return { onRefresh };
 };
 
-/** 접힌 기간 단추를 눌러 기간 칸을 편다. */
 const openPeriod = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(screen.getByRole('button', { name: /^기간 / }));
 };
 
-/**
- * 「갱신」은 아이콘 하나뿐이다 — 공장 칸 · 「N분마다 자동 갱신 · 마지막 갱신 …」 안내는 걷었다(사용자 지시 2026-12-05).
- */
 describe('DashboardFilterBar — 갱신', () => {
   it('글자 없는 아이콘 단추 하나 · 공장 칸 · 갱신 안내 글은 없다', async () => {
     const user = userEvent.setup();
@@ -64,7 +60,6 @@ describe('DashboardFilterBar — 갱신', () => {
 });
 
 describe('DashboardFilterBar — 기간', () => {
-  /* 기간 칸은 접힌 채로 들어온다(사용자 지시 2026-12-05) — 단추에는 지금 기간만. */
   it('접힌 채로 들어오고 단추에 지금 기간이 보인다 · 누르면 펴고, 빠른 항목을 고르거나 Esc 면 접힌다', async () => {
     const user = userEvent.setup();
     renderBar({ filters: { dateFrom: '2026-10-01', dateTo: '2026-10-16', plant: '' } });
@@ -149,7 +144,6 @@ describe('DashboardFilterBar — 기간', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(t.periodTooLong(92));
     expect(start).toHaveTextContent('2026-06-01');
 
-    /* 종료 칸 하한은 초안 시작일(06-01) — 기존 시작일(10-02)보다 앞도 고를 수 있다. */
     await pickDate(user, end, '2026-06-30');
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith({

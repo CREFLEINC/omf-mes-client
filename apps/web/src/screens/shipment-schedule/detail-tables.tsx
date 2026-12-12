@@ -37,7 +37,6 @@ const OQC_TONE: Record<string, ChipStatus> = {
   SKIPPED: 'idle',
 };
 
-/** 표 칸의 시각 — 「12-09 15:20」(연도는 머리 출하일이 말한다). 좁은 상세에서 칸을 아낀다. */
 const dateTime = (value: string): string => {
   const parts = toPlantDateTimeParts(value);
   return parts === null ? value : `${parts.date.slice(5)} ${parts.time}`;
@@ -46,7 +45,6 @@ const dateTime = (value: string): string => {
 const workerText = (worker: { workerName: string; workerNo: string } | null): string =>
   worker === null ? t.values.empty : `${worker.workerName} ${worker.workerNo}`;
 
-/** 피킹 LOT 탭의 줄 — 살아 있는 LOT(교체된 LOT 은 교체 이력 탭으로). */
 export interface PickedLotRow {
   lineNo: number;
   lot: RequestLot;
@@ -59,14 +57,9 @@ export const pickedLotsOf = (detail: ShipmentRequestDetail): PickedLotRow[] =>
       .map((lot) => ({ lineNo: line.lineNo, lot })),
   );
 
-/**
- * 요청과 목표(배정)가 다른 라인이 있을 때만 「요청」 열을 세운다 — 같으면 같은 수가 두 번 선다. 「출하」 열도 출하한 라인이 있을
- * 때만. 출하 검사 필요 여부는 피킹 LOT 탭의 OQC 칸(「대상 아님」)이 말한다 — 좁은 상세에서 열을 줄였다.
- */
 const showsRequested = (lines: readonly RequestLine[]): boolean =>
   lines.some((line) => line.requestedQty !== line.allocatedQty);
 
-/** 차이 — 목표보다 덜 피킹했으면 「부족 n」(빨강), 더 했으면 「초과 n」(노랑), 같으면 「—」. */
 const diffCell = (line: RequestLine): ReactNode => {
   if (line.overQty > 0) {
     return <span className="shipment-schedule-over">{t.values.over(line.overQty)}</span>;
@@ -81,7 +74,6 @@ const diffCell = (line: RequestLine): ReactNode => {
   return t.values.empty;
 };
 
-/** 수주 잔량 — 한 칸에 값 하나. 수주 · 출하 수량은 커서를 두면 보인다. 넘으면 「0 + 초과 n」(D-16). */
 const salesOrderCell = (line: RequestLine): ReactNode => {
   const value = salesOrderRemainingOf(line);
   switch (value.kind) {
@@ -108,7 +100,6 @@ const salesOrderCell = (line: RequestLine): ReactNode => {
   }
 };
 
-/** [출하 품목] — 라인마다 한 줄. */
 export const LinesTable = ({
   detail,
   itemLabel,
@@ -189,10 +180,6 @@ export const LinesTable = ({
   );
 };
 
-/**
- * [피킹 LOT] — 살아 있는 LOT. 위치는 위치 코드만 한 줄로 잇고, 잘리면 커서를 두어 본다. 피킹 시각 · 작업자는 두지 않는다 — 좁은
- * 상세에서 LOT No. 에 자리를 준다(교체 · 취소는 그 탭에 시각이 있다).
- */
 export const LotsTable = ({ detail }: { detail: ShipmentRequestDetail }) => {
   const locked = detail.completedShipment !== null;
   const columns: Column<PickedLotRow>[] = [
@@ -209,7 +196,6 @@ export const LotsTable = ({ detail }: { detail: ShipmentRequestDetail }) => {
       key: 'place',
       header: tc.place,
       width: '128px',
-      /* 위치 코드만 — 창고는 머리 「출고 창고」, 수량은 옆 칸. 적치 대기 자리면 뒤에 표시. */
       render: (row) => (
         <OneLine
           text={row.lot.portions
@@ -244,7 +230,6 @@ export const LotsTable = ({ detail }: { detail: ShipmentRequestDetail }) => {
       render: (row) => (
         <span className="shipment-schedule-code">
           <OneLine text={row.lot.managementCode ?? t.values.empty} />
-          {/* 완료 뒤에는 고칠 수 없다(FR-021 · 코드 옆 자물쇠). */}
           {locked && (
             <span className="ship-request-code-lock" role="img" aria-label={t.detail.codeLocked}>
               <Icon name="lock" size={14} />
@@ -273,7 +258,6 @@ const judgmentText = (judgment: string | null): string =>
     ? t.values.empty
     : (t.detail.oqc[judgment as keyof typeof t.detail.oqc] ?? judgment);
 
-/** [교체 이력] — OQC 불합격 · 보류로 PDA 에서 [교체]한 LOT. 근거 결과 · 부적합 · 다음 피킹 LOT. */
 export const ReplacementsTable = ({ detail }: { detail: ShipmentRequestDetail }) => {
   const columns: Column<ReplacementRow>[] = [
     {
@@ -342,7 +326,6 @@ export const ReplacementsTable = ({ detail }: { detail: ShipmentRequestDetail })
   );
 };
 
-/** [피킹 취소] — PDA 가 피킹에서 뺀 LOT(#403). 읽기만 한다. */
 export const UnpicksTable = ({ detail }: { detail: ShipmentRequestDetail }) => {
   const columns: Column<UnpickRow>[] = [
     {

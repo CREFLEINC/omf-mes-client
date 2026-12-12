@@ -65,11 +65,6 @@ describe('toIssueLock', () => {
   });
 
   describe('배포가 끝나지 않은 W/O', () => {
-    /*
-     * ⛔ **보내는 중이 이것보다 앞이다.** 정상 흐름에서도 W/O 가 만들어진 «뒤 배포가 도는
-     * 동안» 이 상태가 잠깐 존재한다 — 뒤에 두면 그 찰나에 「배포되지 않았습니다」가 뜨고
-     * **재시도 버튼이 살아난다.** 첫 배포가 아직 전선에 있는데 두 번째를 부르게 된다.
-     */
     it('⛔ 배포가 도는 동안에는 재시도를 열지 않는다 — 정상 흐름에 잠깐 존재하는 상태다', () => {
       const lock = toIssueLock(input({ pending: pendingWorkOrder(null), isIssuing: true }));
 
@@ -100,10 +95,6 @@ describe('toIssueLock', () => {
       expect(lock.reason).not.toContain('발행하지');
     });
 
-    /*
-     * ⛔ **보내지 못한 것과 답을 못 받은 것을 갈라 말한다.** 「안 됐다」고 단언했다가 실제로
-     * 됐으면 사용자가 두 번 배포를 시도한다 — 되돌릴 수 없는 쓰기에서 가장 나쁜 오독이다.
-     */
     it('⛔ 답을 못 받았으면 「안 됐다」고 단언하지 않는다', () => {
       const lock = toIssueLock(input({ pending: pendingWorkOrder('unknown') }));
 
@@ -132,24 +123,12 @@ describe('toIssueLock', () => {
     });
   });
 
-  /*
-   * ⚠ **계약 형태로 온 오류를 상태로 가릴 수 있는가** — 정규화가 무엇을 남기는지에 달렸다.
-   * 손으로 지은 오류로만 검사하면 그 사정이 감지기 뒤에 숨으므로 **실제 정규화를 통과시킨다.**
-   *
-   * 5xx 는 #789 가 고쳤다 — 봉투가 실려도 상태 코드가 남아 「결과 불명」으로 잡힌다. 403 은
-   * 여전히 `validation` 으로 접히지만 `status` 가 남으므로, 갈래가 아니라 상태 코드로 본다
-   * (omf-all-around#242).
-   */
   describe('⚠ 계약 형태로 온 오류를 상태로 가릴 수 있는가', () => {
     const contractShaped = (status: number): ApiError =>
       normalizeApiError(status, {
         errors: [{ scope: 'screen', code: 'SYN_CODE', message: '서버 문구' }],
       });
 
-    /*
-     * ⭐ **#789 로 달라진 자리.** 예전에는 봉투가 상태 코드를 이겨 5xx 가 `validation` 으로
-     * 접혔고, 그래서 「답을 못 받았다」를 말하지 못했다. 이제 상태가 남아 불명으로 잡힌다.
-     */
     it('계약 형태의 5xx 도 「결과 불명」으로 잡힌다', () => {
       expect(toIssueLock(input({ issueError: contractShaped(500) })).isUncertain).toBe(true);
     });
@@ -158,10 +137,6 @@ describe('toIssueLock', () => {
       expect(toIssueLock(input({ issueError: contractShaped(403) })).reason).toBe(t.forbidden);
     });
 
-    /*
-     * ⭐ **그래서 배포 단계의 불명은 상태에 기대지 않는다.** 어디까지 갔는지로 판정하므로
-     * 정규화가 무엇을 버리든 영향받지 않는다 — 안전이 걸린 자리를 부품 사정에서 떼어 놨다.
-     */
     it('배포 불명 판정은 이 한계와 무관하다', () => {
       const lock = toIssueLock(
         input({ pending: pendingWorkOrder('unknown'), issueError: contractShaped(500) }),
@@ -216,11 +191,6 @@ describe('toIssueLock', () => {
     expect(lock.isUncertain).toBe(false);
   });
 
-  /*
-   * ⭐ **값은 정해졌지만 이 잠금은 남는다.** 상수를 채운 것과 「빈 값으로는 못 보낸다」는
-   * 다른 보장이고, 뒤엣것은 계속 필요하다 — 빈 유형으로 나가면 서버가 양산으로 채워
-   * **오류 없이** 엉뚱한 지시가 만들어진다.
-   */
   describe('유형 코드', () => {
     it.each([
       ['빈 문자열', ''],
@@ -273,7 +243,6 @@ describe('toIssueLock', () => {
       expect(toIssueLock(input()).reason).toBeUndefined();
     });
 
-    /* 넘기지 않으면 화면이 쓰는 상수를 그대로 쓴다 — 그 값이 이제 정해져 있어 열린다. */
     it('넘기지 않으면 확정된 상수를 쓴다 — 발행이 열려 있다', () => {
       expect(toIssueLock(input({ typeCode: undefined })).reason).toBeUndefined();
     });
@@ -331,11 +300,6 @@ describe('toIssueLock', () => {
     });
   });
 
-  /*
-   * ⛔ **사유에 단추 이름을 되풀이하지 않는다**(사용자 결정 2026-09-21). 사유는 그 단추
-   * 바로 옆에 서므로 「발행·배포:」를 앞에 붙이면 한 화면에서 같은 말을 두 번 읽는다.
-   * 대신 **사유마다 할 일이나 사실이 첫 마디에 오는지**를 잰다 — 비어 있지 않고 문장이다.
-   */
   it('사유가 단추 이름을 되풀이하지 않는다', () => {
     const reasons = [
       t.issuing,
@@ -354,10 +318,8 @@ describe('toIssueLock', () => {
 
     for (const reason of reasons) {
       expect(reason).not.toContain(`${messages.emergencyWorkOrder.action}:`);
-      /* 사유는 문장이다 — 낱말만 던지면 무엇이 막혔는지도, 무엇을 하면 되는지도 알 수 없다. */
       expect(reason.trim()).toMatch(/[.!?]$/);
     }
-    /* 사유끼리 겹치지 않는다 — 같은 문장이 둘이면 어느 쪽에 걸렸는지 가릴 수 없다. */
     expect(new Set(reasons).size).toBe(reasons.length);
   });
 });

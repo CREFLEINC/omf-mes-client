@@ -24,10 +24,6 @@ describe('defaultPeriod', () => {
 });
 
 describe('resolvePeriod', () => {
-  /**
-   * ⭐ 이 화면의 두 칸은 계약에서 **`date`**다. 형제 화면들이 쓰는 `date-time` 반열림 규약
-   * (끝 경계를 익일 00:00으로 미는 것)을 여기로 옮겨 오면 **하루가 통째로 밀린다.**
-   */
   it('고른 날짜를 그대로 보낸다 — 끝 경계를 익일로 밀지 않는다', () => {
     const state = resolvePeriod({ from: '2026-08-01', to: '2026-08-18' });
 
@@ -46,7 +42,6 @@ describe('resolvePeriod', () => {
     expect(periodLockReason({ from: '2026-08-01', to: '' })).not.toBeNull();
   });
 
-  /** 달력에 없는 날을 「두 날짜를 바꾸세요」로 안내하면 바꿔도 풀리지 않는다. */
   it('달력에 없는 날은 「바꾸세요」가 아니라 「다시 고르세요」다', () => {
     const reason = periodLockReason({ from: '2026-02-31', to: '2026-03-01' });
 

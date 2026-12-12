@@ -53,16 +53,11 @@ import './screen.css';
 
 const t = messages.productPicking;
 
-/** ✎ 로 연 출하 관리 코드 칸 — 시트 안 그 LOT 줄에 선다. */
 interface CodeTarget {
   lotId: number;
   draft: string;
 }
 
-/**
- * 같은 쓰기를 다시 보낼 때 같은 멱등 키를 쓴다. 응답이 온 뒤(성공이든 거절이든)에만 키를 버린다 —
- * 연결이 끊겨 답을 못 받은 경우만 같은 키로 다시 간다(두 번 기록되지 않는다).
- */
 const useKeyRing = () => {
   const ring = useRef(new Map<string, string>());
 
@@ -95,13 +90,10 @@ export const ProductPickingScreen = () => {
   const today = useMemo(() => new Date(), []);
   const queries = useQueryClient();
 
-  /* 어느 지시서인가만 들고 있는다. 화면이 보는 값은 늘 새 조회에서 나온다. */
   const [chosenId, setChosenId] = useState<number | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
   const [notice, setNotice] = useState<PickNotice | null>(null);
-  /* 라인 시트로 연 라인. */
   const [viewLineId, setViewLineId] = useState<number | null>(null);
-  /* 결과가 바뀔 때마다 하나씩 — 표가 강조한 줄로 옮겨 간다. */
   const [noticeKey, setNoticeKey] = useState(0);
   const [replaceTarget, setReplaceTarget] = useState<{
     lot: ShipmentRequestLot;
@@ -113,10 +105,6 @@ export const ProductPickingScreen = () => {
   } | null>(null);
   const [codeTarget, setCodeTarget] = useState<CodeTarget | null>(null);
   const [codeFailedLotId, setCodeFailedLotId] = useState<number | null>(null);
-  /*
-   * 두 창고에 걸쳐 줄 창고 몫만 집은 LOT 의 「다른 창고에 n 남음」(피처 012 Edge) — 피킹 응답에만 오므로 이 회차에 집은 것만
-   * 기억해 라인 시트의 LOT 줄에도 적는다.
-   */
   const [otherQtyByLot, setOtherQtyByLot] = useState<ReadonlyMap<number, number>>(new Map());
   const [, setRetried] = useState(0);
   const keys = useKeyRing();
@@ -150,7 +138,6 @@ export const ProductPickingScreen = () => {
     };
   };
 
-  /** 이 지시서에 이미 피킹한(교체로 빠지지 않은) LOT 이 들어 있는 라인. */
   const lineOfLot = (lotNo: string): ShipmentRequestLine | undefined =>
     lines.find((each) => activeLots(each).some((lot) => lot.lotNo === lotNo));
 
@@ -194,7 +181,6 @@ export const ProductPickingScreen = () => {
       return;
     }
 
-    /* 이미 피킹한 LOT 은 보내지 않고 몇 번 라인에 있는지 회색으로 알린다(사용자 지시 2026-11-20). */
     const already = lineOfLot(lotNo);
 
     if (already !== undefined) {
@@ -228,7 +214,6 @@ export const ProductPickingScreen = () => {
       keys.settle(ring, cause);
       const rejection =
         error instanceof LocalPickRejection ? null : pickRejectionOf(toApiError(cause));
-      /* 다른 기기가 먼저 집은 LOT — 새로 읽은 목록에 있으면 회색 「이미 피킹」으로. */
       const known =
         rejection?.kind === 'code' && rejection.code === 'LOT_ALREADY_PICKED'
           ? lineOfLot(lotNo)
@@ -239,7 +224,6 @@ export const ProductPickingScreen = () => {
         return;
       }
 
-      /* 화면을 보고 있지 않을 수 있다. 소리로도 알린다(공유계약 D-2). */
       playErrorTone();
       announce({
         kind: 'rejected',
@@ -253,13 +237,8 @@ export const ProductPickingScreen = () => {
     }
   };
 
-  /*
-   * 앞 LOT 을 피킹하는 동안 들어온 스캔은 버리지 않고 차례로 피킹한다. 같은 값을 잇달아 보낸 것은 한 건만
-   * 나간다(`useScanQueue`).
-   */
   const queuePick = useScanQueue(pickScanned);
 
-  /* 스캔은 늘 LOT 이다 — 시트가 열려 있으면 닫고 피킹한다. 출하 관리 코드는 ✎ 로 연 칸만 받는다(사용자 결정 2026-11-20). */
   const takeScan = (value: string) => {
     setViewLineId(null);
     setCodeTarget(null);
@@ -339,10 +318,6 @@ export const ProductPickingScreen = () => {
     setViewLineId(null);
   };
 
-  /*
-   * 뒤로가기는 화면 안 단계를 먼저 되돌린다. 라우터 이력에는 이 화면 하나뿐이라, 두지
-   * 않으면 지시서를 열고 스캔하던 사람이 한 번에 작업 목록까지 나간다.
-   */
   useBackStep(qrOpen, () => {
     setQrOpen(false);
   });
@@ -363,7 +338,6 @@ export const ProductPickingScreen = () => {
         <AlertBanner variant="warning" title={t.offline.title}>
           {t.offline.description}
         </AlertBanner>
-        {/* 연결이 돌아온 것을 단말이 놓칠 수 있다. 사람이 다시 물을 길을 둔다. */}
         <Button className="picking__pick" variant="outlined" size="xl" onClick={retry}>
           {t.offline.retry}
         </Button>
@@ -372,7 +346,6 @@ export const ProductPickingScreen = () => {
   }
 
   const customerOf = (partnerId: number) => customers.data?.get(partnerId) ?? null;
-  /* 단말은 거래처 마스터를 못 읽는다 — 지시서 응답의 이름을 먼저 쓰고, 없을 때만 조회값을 쓴다. */
   const namesOf = (request: ShipmentRequest) => ({
     customer: request.customer?.partnerName ?? customerOf(request.customerId),
     shipTo: request.shipTo?.partnerName ?? customerOf(request.shipToPartnerId),
@@ -388,7 +361,6 @@ export const ProductPickingScreen = () => {
           ) : null}
           {requests.isPending ? <p role="status">{t.requests.loading}</p> : null}
           {requests.isError ? <AlertBanner variant="error" title={t.requests.loadFailed} /> : null}
-          {/* 피처 012 — 이 기기 공장 창고 줄이 있는 지시서만 온다. 범위를 적어 「왜 안 보이지」를 막는다(시안 ⑨). */}
           {requests.isSuccess && requests.data.length === 0 ? (
             <AlertBanner variant="info" title={t.requests.none}>
               {t.requests.scopeHidden}
@@ -402,7 +374,6 @@ export const ProductPickingScreen = () => {
               );
               const { customer, shipTo } = namesOf(request);
               const allLines = request.lines ?? [];
-              /* 카드에는 이 기기가 피킹할 줄만 「피킹 / 목표」로 세고, 범위 밖 줄은 한 줄로 접는다(FR-010 · 시안 ①). */
               const mine = allLines.filter(inTerminalScope);
               const otherPlant = allLines.filter(
                 (line) => !inTerminalScope(line) && line.outOfScopeReason !== 'OTHER_WAREHOUSE',
@@ -501,11 +472,9 @@ export const ProductPickingScreen = () => {
 
   return (
     <div className="picking">
-      {/* 지시서는 머리 한 줄 — 번호 · 고객 · 수주 · 출하 예정(사용자 지시 2026-11-20). */}
       <section className="picking__head" aria-label={target.shipmentRequestNo}>
         <div className="picking__head-text">
           <strong className="picking__head-no">{target.shipmentRequestNo}</strong>
-          {/* 피처 012 — 지시서 사업부. 사업부 없는 공장의 옛 지시서는 「사업부 미지정」(빈 곳 ⑨). */}
           <Chip status={target.businessUnit === null ? 'warning' : 'idle'}>
             {target.businessUnit?.businessUnitName ?? t.request.noBusinessUnit}
           </Chip>
@@ -538,7 +507,6 @@ export const ProductPickingScreen = () => {
         label={t.scan.label}
         prompt={t.scan.hint}
         standby
-        /* 스캐너가 못 읽는 라벨이 있다. 손으로 넣는 길은 구역 아래 아이콘(공유계약 D-3). */
         tools={
           <IconButton
             icon={scanField.manual ? 'keyboard_return' : 'keyboard'}
@@ -561,7 +529,6 @@ export const ProductPickingScreen = () => {
         )}
       </div>
 
-      {/* 이 기기 줄이 다 찼고 다른 공장 · 창고 줄이 남았다 — 완료는 사업부 안 아무 POP 에서 한 번(시안 ⑦ · US3). */}
       {terminalShareDone(lines) ? (
         <AlertBanner variant="info" title={t.warehouse.terminalDone}>
           {target.businessUnit === null || target.businessUnit === undefined

@@ -24,14 +24,6 @@ import {
   type ReferenceSource,
 } from './lookups';
 
-/**
- * 참조 다섯의 표기와 조회 시점.
- *
- * **네 갈래를 가르는 것이 요점이다**(미도착 · 목록에 없음 · 실패 · 정상). 하나로 뭉개면
- * 본 자료가 참조보다 먼저 오는 순간 정상 값이 「알 수 없음」으로 보이고, 그 문구는
- * *값이 잘못됐다*는 뜻이라 사용자에게 반대로 읽힌다.
- */
-
 const t = messages.stockAdjust;
 
 const source = (overrides: Partial<ReferenceSource> = {}): ReferenceSource => ({
@@ -51,13 +43,6 @@ const lookup = (overrides: Partial<LookupResult> = {}): LookupResult => ({
   ...overrides,
 });
 
-/**
- * 캐시 키의 모양 — **형제(`stockAdjustKeys`)와 같은 잣대를 받는다.**
- *
- * 창고를 축으로 갖는 위치와 품목을 축으로 갖는 LOT은 **그 축이 키에 들어 있어야** 한다.
- * 빠지면 창고를 바꿔도 앞 창고의 위치 목록이 그대로 서고, 그 목록에 없는 위치가
- * 「목록에 없음」으로 보인다.
- */
 describe('lookupKeys', () => {
   it('읽는 대상마다 앞머리가 갈린다', () => {
     expect(lookupKeys.warehouses).toEqual(['stock-adjust-lookups', 'warehouses']);
@@ -88,7 +73,6 @@ describe('toReference', () => {
     expect(toReference(source(), null)).toEqual({ kind: 'unknown' });
   });
 
-  /** 순서가 뜻을 정한다 — **실패·미도착이 「목록에 없음」보다 앞선다.** */
   it('불러오기에 실패하면 「목록에 없음」이 아니라 실패다', () => {
     expect(toReference(source({ isError: true, entries: [] }), 9401)).toEqual({ kind: 'failed' });
   });
@@ -127,10 +111,6 @@ describe('toSelectOptions', () => {
   });
 });
 
-/**
- * **좁힘은 선택지 한 자리에만 건다**(사본 체크리스트 10번). 이름 풀이는 받은 전체로 한다 —
- * 좁힌 목록을 이름 풀이에도 쓰면 좁힘 밖의 정상 LOT이 「알 수 없음」으로 보인다.
- */
 describe('lotOptionsFor', () => {
   const lots: LotLookupResult = {
     entries: [
@@ -151,7 +131,6 @@ describe('lotOptionsFor', () => {
     expect(lotOptionsFor(lots, '')).toEqual([]);
   });
 
-  /** 좁혀도 **이름 풀이는 전체가 그대로 쓴다** — 이 감지기가 그 짝이다. */
   it('좁힌 선택지가 이름 풀이를 줄이지 않는다', () => {
     expect(toReference(lots, 9702)).toEqual({ kind: 'named', label: 'SAMPLE-LOT-0002' });
   });
@@ -197,10 +176,6 @@ const recordingFetch = (
   };
 };
 
-/**
- * **창고를 모르면 위치를 부르지 않는다.** 계약이 창고를 필수 조건으로 요구하므로 요청 자체가
- * 성립하지 않는다 — 부르면 400이 오고 사용자에게는 「화면이 안 된다」로 보인다.
- */
 describe('useLocationLookup', () => {
   it('대상 창고를 알기 전에는 요청이 나가지 않는다', async () => {
     const { fetch, urls } = recordingFetch([route('/mdm/locations', locationFixtures)]);
@@ -222,15 +197,10 @@ describe('useLocationLookup', () => {
     });
 
     expect(urls[0]?.searchParams.get('warehouseId')).toBe('9201');
-    /* 미사용 위치의 이름도 풀 수 있어야 한다 — 그 위치에 남은 재고를 조정하는 것이 정상 업무다. */
     expect(urls[0]?.searchParams.get('includeInactive')).toBe('true');
   });
 });
 
-/**
- * 자재 LOT은 **품목마다 한 번씩** 받는다 — 계약에 번호 목록으로 받는 조건이 없기 때문이다.
- * 같은 품목의 줄이 여럿이어도 요청은 하나여야 한다.
- */
 describe('useLotLookup', () => {
   it('품목마다 한 번씩만 부른다', async () => {
     const { fetch, urls } = recordingFetch([route('/trace/lots', lotFixtures)]);
@@ -256,13 +226,6 @@ describe('useLotLookup', () => {
     expect(urls).toHaveLength(0);
   });
 
-  /**
-   * **쪽 크기를 실어 부른다.** 자재 LOT은 다섯 참조 중 유일한 거래 기록이라 한 품목의 LOT이
-   * 시간이 갈수록 쌓인다 — 싣지 않으면 서버 기본 쪽 크기에 조용히 잘린다.
-   *
-   * 단언이 상수를 **정본으로** 쓴다(`queries.test.ts`의 `VARIANCE_LINE_PAGE_SIZE` 짝과 같은
-   * 형태). 값을 시험에 다시 적으면 상수만 바뀌었을 때 둘이 어긋난 채로 통과한다.
-   */
   it('쪽 크기를 실어 부른다', async () => {
     const { fetch, urls } = recordingFetch([route('/trace/lots', lotFixtures)]);
     const { result } = renderHookWithProviders(() => useLotLookup([9501], true), { fetch });
@@ -290,7 +253,6 @@ const itemLots = (): unknown[] => [
   { lotId: 9701, lotNo: 'SAMPLE-LOT-0001', itemId: itemFixtures[0]?.itemId ?? 9501 },
 ];
 
-/** 별칭이 있는 위치 하나만 주는 스텁(피처 007 · #267). */
 const aliasedLocationFetch = () =>
   createStubFetch([
     {

@@ -26,7 +26,6 @@ describe('validateRoutingHeader', () => {
     );
   });
 
-  /* 유효 시작일 · 종료일은 화면에서 받지 않는다 — 검사하지 않는다(#231). */
   it('날짜는 비어 있거나 순서가 뒤바뀌어도 오류를 내지 않는다', () => {
     expect(validateRoutingHeader({ ...VALID, effectiveFrom: '', effectiveTo: '' })).toEqual({});
     expect(

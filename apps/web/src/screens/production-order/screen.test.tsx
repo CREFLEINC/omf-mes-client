@@ -13,7 +13,6 @@ import { reasonHelpText, reasonLabel } from './worklist-chips';
 
 const t = messages.erpWorkOrderFlow;
 const path = (request: Request) => new URL(request.url).pathname;
-/** 펼친 선택지의 이름. 선택지마다 앞에 붙는 선택 표시 아이콘 글자(check)는 뺀다. */
 const optionNames = (): string[] =>
   screen.getAllByRole('option').map((option) => (option.textContent ?? '').replace(/^check/, ''));
 const page = (items: unknown[]) => ({ items, page: { page: 1, size: 20, total: items.length } });
@@ -80,11 +79,8 @@ const workOrder = (
 interface Options {
   orders: unknown[];
   released?: number[];
-  /** 목록과 건수 조회를 403(오류 봉투)으로 거절한다 */
   forbidden?: boolean;
-  /** `/mdm/plants` 응답. 범위 안 공장 선택지와 공장 열의 이름이 된다. */
   plants?: { plantId: number; plantCode: string; plantName: string; isActive: boolean }[];
-  /** OA 공장 코드(`INSPECTION_SHEET_PLANT`). 범위에 OA · 부품 공장이 함께 있으면 위 줄 사업부를 고르게 된다. */
   oaCodes?: string[];
 }
 
@@ -96,7 +92,6 @@ const stub = ({
   oaCodes = [],
 }: Options): { fetch: StubFetch; requests: Request[] } => {
   const requests: Request[] = [];
-  /* 9004는 배포 시각이 없지만 취소된 W/O다. 배포 전 W/O로 세지 않는다. */
   const pending = [
     workOrder(9001, 702, null),
     workOrder(9002, 702, 11),
@@ -209,7 +204,6 @@ const Location = () => {
   return <output data-testid="location">{`${location.pathname}${location.search}`}</output>;
 };
 
-/** 화면이 세션의 데이터 범위로 공장 선택지를 정한다. 범위 줄이 없으면 전체 공장(admin)이다. */
 const renderInSession = (
   ui: ReactNode,
   options: Parameters<typeof renderWithProviders>[1],
@@ -220,7 +214,6 @@ const renderInSession = (
     ...options,
   });
 
-/** 일괄 동작 시험은 여러 건 고르기를 켜서 그린다 — 화면 기본은 숨김(사용자 지시 2026-12-02). */
 const render = (
   options: Options,
   route = '/production/production-orders',
@@ -280,7 +273,6 @@ describe('작업지시 목록 작업함', () => {
     expect(screen.getByRole('columnheader', { name: '계획 시작일' })).toBeVisible();
     const date = within(row).getByText('26.10.20', { exact: true });
     expect(date).toHaveAttribute('datetime', '2026-10-20');
-    /* 계획 시작일 · 처리 상태 값은 가운데(사용자 지시 2026-12-03). */
     expect(date.closest('td')).toHaveAttribute('data-align', 'center');
     expect(within(row).getByText(t.status.ACTION_REQUIRED).closest('td')).toHaveAttribute(
       'data-align',
@@ -346,7 +338,6 @@ describe('작업지시 목록 작업함', () => {
     const list = queries.find((query) => query.get('size') === '20');
     expect(list?.get('worklistState')).toBeNull();
     expect(list?.has('autoPlanStatus')).toBe(false);
-    /* 칩 건수는 같은 조건에 쪽 크기 1로 센다. 「전체」는 거르지 않는다. */
     const counts = queries.filter((query) => query.get('size') === '1');
     expect(counts.map((query) => query.get('worklistState')).sort()).toEqual([
       'ACTION_REQUIRED',
@@ -356,7 +347,6 @@ describe('작업지시 목록 작업함', () => {
       'RELEASE_PENDING',
       null,
     ]);
-    /* 배포 전 W/O 목록을 따로 불러 판정하지 않는다. */
     expect(requests.some((request) => path(request) === '/production/work-orders')).toBe(false);
   });
 
@@ -376,7 +366,6 @@ describe('작업지시 목록 작업함', () => {
     const filterPane = screen.getByRole('region', { name: t.filters.pane });
     const select = within(filterPane).getByLabelText(t.filters.state);
     await waitFor(() => expect(select).toHaveTextContent(new RegExp(`^${t.counts.allName}`)));
-    /* 페이지 머리의 상태 탭은 없다(사용자 지시 2026-11-27). */
     expect(
       screen.queryByRole('button', { name: new RegExp(`^${t.status.BEFORE_PLAN}`) }),
     ).toBeNull();
@@ -407,7 +396,6 @@ describe('작업지시 목록 작업함', () => {
       await user.click(
         await screen.findByRole('option', { name: new RegExp(`^${t.status[state]}`) }),
       );
-      /* 다른 조건 칸처럼 [조회]를 눌러야 걸린다. */
       expect(screen.getByTestId('location')).not.toHaveTextContent(`state=${state}`);
       await user.click(screen.getByRole('button', { name: messages.common.search }));
       await waitFor(() =>
@@ -436,7 +424,6 @@ describe('작업지시 목록 작업함', () => {
         expect(query.get('plannedStartDateTo')).toBe('2026-10-31');
       }
 
-      /* 고른 상태는 선택 칸에 남고, [초기화]로 전체로 돌아간다. */
       await waitFor(() => expect(select).toHaveTextContent(new RegExp(`^${t.status[state]}`)));
       await user.click(screen.getByRole('button', { name: messages.common.reset }));
       await waitFor(() =>
@@ -458,7 +445,6 @@ describe('작업지시 목록 작업함', () => {
         .map((query) => query.get('sort'));
 
     await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
-    /* 따로 둔 정렬 단추는 없다. */
     expect(screen.queryByRole('button', { name: /오래된순|최신순/ })).toBeNull();
     const header = screen.getByRole('columnheader', { name: t.list.columns.plannedStartDate });
     expect(header).toHaveAttribute('aria-sort', 'ascending');
@@ -471,7 +457,6 @@ describe('작업지시 목록 작업함', () => {
       screen.getByRole('columnheader', { name: t.list.columns.plannedStartDate }),
     ).toHaveAttribute('aria-sort', 'descending');
 
-    /* 다시 누르면 오래된순으로 돌아온다 — 기본값이라 주소에서 빠진다(정렬을 끄는 차례는 없다). */
     await user.click(
       within(screen.getByRole('columnheader', { name: t.list.columns.plannedStartDate })).getByRole(
         'button',
@@ -645,12 +630,10 @@ describe('작업지시 목록 작업함', () => {
     expect(screen.queryByText(t.bulk.selected(0))).not.toBeInTheDocument();
     for (const name of [t.bulk.plan, t.bulk.autoPlan, t.bulk.release])
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
-    /* 고르기 줄 자체가 없다 — 정렬은 표의 「계획 시작일」 머리에서 한다. */
     expect(screen.queryByRole('region', { name: t.bulk.selectionActions })).not.toBeInTheDocument();
     expect(
       screen.getByRole('columnheader', { name: t.list.columns.plannedStartDate }),
     ).toHaveAttribute('aria-sort', 'ascending');
-    /* 계획 시작일이 맨 앞 열이다(사용자 지시 2026-12-02). */
     expect(screen.getAllByRole('columnheader')[0]).toHaveTextContent(
       t.list.columns.plannedStartDate,
     );
@@ -681,7 +664,6 @@ describe('작업지시 목록 작업함', () => {
 
     const dialog = screen.getByRole('dialog', { name: t.bulk.releaseDialog.title });
     expect(within(dialog).getByText(t.bulk.releaseDialog.target(2))).toBeVisible();
-    /* 취소된 9004는 예고에도 배포에도 들지 않는다(서버 「배포 전」 수와 같은 조건). */
     expect(
       await within(dialog).findByText(t.bulk.releaseDialog.forecast(1, 1, 0, 2)),
     ).toBeVisible();
@@ -747,7 +729,6 @@ describe('작업지시 목록 작업함', () => {
     );
 
     await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
-    /* 사업부를 정하기 전에는 조회하지 않아 공장 없는 조회가 한 번도 나가지 않는다. */
     expect(listPlantIds(requests)).toEqual(expect.arrayContaining(['8401']));
     expect(listPlantIds(requests).every((id) => id === '8401')).toBe(true);
     expect(countPlantIds(requests).every((id) => id === '8401')).toBe(true);
@@ -762,18 +743,15 @@ describe('작업지시 목록 작업함', () => {
     );
 
     await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
-    /* 공장 칸은 걷었다(사용자 지시 2026-12-05) — 범위 안 공장으로 정해져 조회만 그 공장으로 걸린다. */
     expect(screen.queryByLabelText(t.filters.plant)).toBeNull();
     expect(screen.queryByRole('columnheader', { name: '공장' })).toBeNull();
     expect(screen.getByTestId('location')).not.toHaveTextContent('plant=');
-    /* 바꿀 수 없는 범위라 접힌 칸의 칩도, 「초기화」도 세우지 않는다. */
     expect(screen.queryByText(t.filters.plantChip('합성 공장 가'))).toBeNull();
     expect(
       within(screen.getByRole('region', { name: t.filters.pane })).queryByRole('button', {
         name: messages.common.reset,
       }),
     ).toBeNull();
-    /* 목록과 칩 건수가 모두 그 공장으로 걸린다. */
     await waitFor(() => expect(listPlantIds(requests).at(-1)).toBe('8401'));
     expect(countPlantIds(requests).slice(-3)).toEqual(['8401', '8401', '8401']);
   });

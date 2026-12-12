@@ -160,7 +160,6 @@ describe('P-02-01 작업자 — 진행 중인 세션', () => {
     });
 
     await pick(user);
-    /* 옛 역할 값은 부로 읽고, 정에는 빼기 단추가 없다. */
     expect(await within(crewPanel()).findByText(nameOf(SUB_A))).toBeInTheDocument();
     expect(within(crewPanel()).getByText(c.count(2, 4))).toBeInTheDocument();
     expect(

@@ -29,7 +29,6 @@ export const chunkTargets = <T>(items: readonly T[]): T[][] =>
     items.slice(index * CONTRACT_BATCH_SIZE, (index + 1) * CONTRACT_BATCH_SIZE),
   );
 
-/** 서버가 계산한 LOT 양품 누계가 있으면 생산 실적은 이미 적용된 상태다. */
 export const appliedGoodQty = (
   lot: { progress?: { goodQty: number } | null } | null | undefined,
 ): number | null => {
@@ -66,7 +65,6 @@ export const completedLotPageBoundary = (meta: PageMeta | undefined): PageBounda
   };
 };
 
-/** 품목 마스터가 명시한 시리얼 미관리 값만 비대상이다. 품목 유형 등으로 추정하지 않는다. */
 export const requiresIdentificationTag = (item: Item): boolean =>
   item.serialControlTypeCode !== 'NONE';
 
@@ -110,16 +108,11 @@ const offsetText = (at: Date): string => {
   return `${sign}${pad(Math.floor(absolute / 60), 2)}:${pad(absolute % 60, 2)}`;
 };
 
-/**
- * LOT 마감 본문. 미달 사유는 서버가 «미달일 때만» 받는다 — 정상·초과에 실으면 400 이라, 미달이
- * 아니면 키를 싣지 않는다.
- */
 export const buildLotComplete = (
   at: Date,
   varianceReasonCode: string | null = null,
 ): LotComplete => ({
   ...(varianceReasonCode === null ? {} : { completionVarianceReasonCode: varianceReasonCode }),
-  /* 영업일은 공장 날짜다(omf-all-around#364) — 발생 시각은 같은 순간이라 브라우저 기준 그대로 둔다. */
   businessDate: plantToday(at),
   occurredAt: `${String(at.getFullYear())}-${pad(at.getMonth() + 1, 2)}-${pad(
     at.getDate(),

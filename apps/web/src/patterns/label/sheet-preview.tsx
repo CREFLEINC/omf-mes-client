@@ -3,23 +3,14 @@ import { useMemo } from 'react';
 
 import { lineHeight, type LabelSheet } from './sheet';
 
-/** 굵게 그리는 칸 — 품목코드 · 수량 · 별칭(종이에서 가장 크게 나오는 값). 나머지 글도 내장 글꼴은 굵다. */
 const STRONG = new Set(['itemCode', 'qty', 'aliasName']);
 
-/**
- * 라벨 한 장(`LabelSheet`)을 **종이와 같은 자리**에 그린다 — 인쇄와 같은 자리 셈(`layout…Sheet`)을 받으므로 줄 크기 ·
- * 줄 바꿈 · 선 · QR 자리가 종이와 같다.
- *
- * ⭐ QR 은 실제 격자(식별번호)를 그린다 — 휴대폰으로 찍어 읽히는지 볼 수 있다.
- * ⚠ 글자 모양은 프린터 내장 글꼴과 같지 않다 — 화면 글꼴을 잰 폭(`width`)에 맞춰 눌러 그린다.
- */
 export const SheetPreview = ({
   sheet,
   label,
   className,
 }: {
   sheet: LabelSheet;
-  /** 읽어 주는 이름(보통 식별번호). */
   label: string;
   className?: string;
 }) => {

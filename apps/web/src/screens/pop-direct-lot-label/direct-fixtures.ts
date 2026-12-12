@@ -1,6 +1,5 @@
 import type { DirectRegistrationLot } from './direct-lots';
 
-/** 시험 전용 직접 등록 LOT(합성값). 런타임 코드는 이 모듈을 참조하지 않는다. */
 export const directLot = (
   overrides: Partial<DirectRegistrationLot> = {},
 ): DirectRegistrationLot => ({
@@ -11,7 +10,6 @@ export const directLot = (
   documentTypeCode: 'MATERIAL_LOT_LABEL',
   item: { itemId: 8201, itemCode: 'SYN-ITEM-M', itemName: '합성 자재' },
   qty: 500,
-  /* 서버처럼 — 떼어 낸 양이 없으면 라벨 수량은 LOT 수량이다(omf-all-around#407). */
   labelQty: overrides.labelQty ?? overrides.qty ?? 500,
   labelQtyChanged: false,
   uomCode: 'EA',

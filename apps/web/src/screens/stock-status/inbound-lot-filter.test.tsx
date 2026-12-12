@@ -22,11 +22,6 @@ import {
 import { StockStatusScreen } from './screen';
 import { SessionProvider } from '../../patterns/session';
 
-/*
- * FR-035 W-01-07 재고 현황 — 입하 LOT 칸 · 거르기(005 계약 §13 · screens/W-01-07.md).
- * 값은 전부 지어낸 합성값이다.
- */
-
 const t = messages.stockStatus;
 
 const ROUTE = '/logistics/stock-status';
@@ -35,7 +30,6 @@ const IL_NO = 'IL-20261112-0001';
 
 const LOT_ROWS = [
   balance({ groupBy: 'LOT', lotId: 9401, inboundLotId: 9901, inboundLotNo: IL_NO }),
-  /* 입하 LOT 이 없는 LOT(생산 · 재생) — 칸은 빈칸이다. */
   balance({ groupBy: 'LOT', lotId: 9402, onHandQty: 30, availableQty: 30, blockedQty: 0 }),
 ];
 
@@ -108,7 +102,6 @@ const lastRequest = (requests: URL[]): URL => {
   return last;
 };
 
-/** 입하 LOT 번호 칸은 「조건 더보기」에 접혀 있다(C-6) — 그 칸을 쓰는 시험은 먼저 편다. */
 const openMore = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
   await user.click(await screen.findByRole('button', { name: messages.common.filterMore.open }));
 };
@@ -118,7 +111,6 @@ describe('FR-035 W-01-07 재고 현황 — 입하 LOT 칸 · 거르기', () => {
     renderScreen('?wh=9101&view=lot&item=9301');
 
     expect(await screen.findByRole('columnheader', { name: t.table.inboundLot })).toBeVisible();
-    /* 번호는 글로만 보인다 — 눌러 거르는 단추가 없다(omf-all-around#451). 둘째 줄(입하 LOT 없음)에는 번호도 대시도 없다. */
     expect(screen.getAllByText(IL_NO)).toHaveLength(1);
     expect(screen.queryByRole('button', { name: new RegExp(IL_NO) })).toBeNull();
   });
@@ -142,7 +134,6 @@ describe('FR-035 W-01-07 재고 현황 — 입하 LOT 칸 · 거르기', () => {
     const field = (await screen.findByRole('searchbox', {
       name: t.filterLabels.inboundLotNo,
     })) as HTMLInputElement;
-    /* 화면 상태가 따라오기 전에 Enter 가 닿은 셈 — 칸의 글자만 바뀌어 있다. */
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, IL_NO);
     fireEvent.keyDown(field, { key: 'Enter' });
 
@@ -164,7 +155,6 @@ describe('FR-035 W-01-07 재고 현황 — 입하 LOT 칸 · 거르기', () => {
     await openMore(user);
     await user.type(screen.getByRole('searchbox', { name: t.filterLabels.inboundLotNo }), IL_NO);
 
-    /* 범위 안내(창고 필수)가 사라지고 조회가 풀린다. */
     expect(screen.queryByText(t.reasons.warehouseRequired)).toBeNull();
     await user.click(screen.getByRole('button', { name: messages.common.search }));
 
@@ -174,7 +164,6 @@ describe('FR-035 W-01-07 재고 현황 — 입하 LOT 칸 · 거르기', () => {
     const request = lastRequest(balanceRequests);
     expect(request.searchParams.get('inboundLotNo')).toBe(IL_NO);
     expect(request.searchParams.has('warehouseId')).toBe(false);
-    /* 입하 LOT 번호 칸은 조회 첫 줄에 늘 보인다(사용자 지시 2026-12-02) — 칸이 값을 보이므로 칩으로 겹쳐 적지 않는다. */
     expect(screen.getByRole('searchbox', { name: t.filterLabels.inboundLotNo })).toHaveValue(IL_NO);
     expect(screen.queryByText(t.filters.chipInboundLotNo(IL_NO))).toBeNull();
   });

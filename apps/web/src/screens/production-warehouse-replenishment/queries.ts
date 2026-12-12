@@ -36,7 +36,6 @@ type HistoryItem = components['schemas']['MaterialIssueRequestHistoryItem'];
 
 export const PAGE_SIZE = 50;
 
-/** 이 화면이 소유하는 캐시 키. 쓰기가 성공하면 `all` 을 무효화한다. */
 export const replenishmentKeys = {
   all: ['production-warehouse-replenishment'] as const,
   plants: ['production-warehouse-replenishment', 'plants'] as const,
@@ -68,10 +67,6 @@ export const replenishmentKeys = {
   closeReasons: ['production-warehouse-replenishment', 'close-reasons'] as const,
 };
 
-/**
- * 공장 선택지 — 위 줄 사업부의 공장만 낸다(사용자 지시 2026-12-10). 첫 공장이 기본값이라 창고 선택지도
- * 지금 공장 것으로 시작한다. 사업부를 정할 근거가 없으면 거르지 않는다.
- */
 export const usePlants = (): UseQueryResult<Plant[]> => {
   const { client } = useApiClient();
   const inCurrentPlant = useCurrentPlantFilter();
@@ -90,10 +85,6 @@ export const usePlants = (): UseQueryResult<Plant[]> => {
   });
 };
 
-/**
- * 공장의 생산 창고와 실행 시각(계약 §4). 창고 목록이 곧 「공장 생산 창고」다 — 비어 있으면 이 공장은 이 화면을
- * 쓸 수 없다(US1-8).
- */
 export const useSettings = (plantId: number | null): UseQueryResult<ReplenishmentSettings> => {
   const { client } = useApiClient();
   return useQuery({
@@ -117,7 +108,6 @@ export interface WarehouseOption extends Option {
   isDefect: boolean;
 }
 
-/** 공장의 사용 중인 창고 — 출고 자재 창고 후보(생산 창고 · 불량창고는 쓰는 쪽에서 뺀다). */
 export const useWarehouses = (plantId: number | null): UseQueryResult<WarehouseOption[]> => {
   const { client } = useApiClient();
   return useQuery({
@@ -136,14 +126,12 @@ export const useWarehouses = (plantId: number | null): UseQueryResult<WarehouseO
         .filter((warehouse) => warehouse.plantId === plantId && warehouse.isActive)
         .map((warehouse) => ({
           value: String(warehouse.warehouseId),
-          /* 이름이 같은 창고가 있어 코드를 앞에 붙인다(G1 확인 5). */
           label: `${warehouse.warehouseCode} ${warehouse.warehouseName}`,
           isDefect: warehouse.isDefect,
         })),
   });
 };
 
-/** 출고 자재 창고 후보 — 같은 공장 활성 창고, 고른 생산 창고 · 불량창고 제외(FR-002). */
 export const sourceOptions = (
   warehouses: readonly WarehouseOption[],
   productionWarehouseId: string,
@@ -158,7 +146,6 @@ export interface StockFigures {
   free: number;
 }
 
-/** 창고별로 받은 (창고, 품목) 수치. 받은 창고만 `loaded` 에 든다. */
 export interface StockLookup {
   figures: ReadonlyMap<string, StockFigures>;
   loaded: ReadonlySet<string>;
@@ -166,10 +153,6 @@ export interface StockLookup {
 
 const ZERO: StockFigures = { available: 0, planned: 0, free: 0 };
 
-/**
- * (창고, 품목) 가용 · 예정 · 남은 수량(계약 §1 `planned-stock`, G1 보완). 창고마다 `includeUnplanned=true` +
- * `sourceWarehouseId` 로 부른다 — 예정이 없어도 잔액이 있는 쌍이 오고, 받은 창고에 행이 없는 쌍은 가용 0 · 예정 0 이다.
- */
 export const usePlannedStock = (
   plantId: number | null,
   warehouseIds: readonly string[],
@@ -213,7 +196,6 @@ export const usePlannedStock = (
   return { figures, loaded };
 };
 
-/** 받은 창고면 행이 없어도 0, 아직 못 받았으면 undefined(「—」). */
 export const stockOf = (
   stock: StockLookup,
   warehouseId: string,
@@ -226,7 +208,6 @@ export const stockOf = (
 export const stockKey = (warehouseId: number | string, itemId: number | string): string =>
   `${String(warehouseId)}:${String(itemId)}`;
 
-/** 한 생산 창고의 관리 품목 전부 — 요청 보기의 기본 출고 자재 창고와 「기준 아래 불러오기」. */
 export const useManagedItems = (
   plantId: number | null,
   warehouseId: number | null,
@@ -255,10 +236,6 @@ export const useManagedItems = (
   });
 };
 
-/**
- * 공장의 모든 생산 창고 관리 품목 — 생산 창고를 아직 고르지 않았을 때 품목으로 생산 창고를 정한다(omf-all-around#474).
- * 창고를 좁히지 않고 묻는다(목록 계약은 `productionWarehouseId` 가 선택).
- */
 export const usePlantManagedItems = (
   plantId: number | null,
   enabled: boolean,
@@ -285,7 +262,6 @@ export const useItemList = (
   filters: ItemFilters,
   page: number,
   enabled: boolean,
-  /** 한 쪽 건수 — 쪽 크기 선택(10 · 20 · 50 · #360). 기본은 종전대로 50. */
   size: number = PAGE_SIZE,
 ): UseQueryResult<{ items: ReplenishmentItem[]; page: PageMeta }> => {
   const { client } = useApiClient();
@@ -306,7 +282,6 @@ export const useRequestList = (
   filters: RequestFilters,
   page: number,
   enabled: boolean,
-  /** 한 쪽 건수 — 쪽 크기 선택(10 · 20 · 50 · #360). 기본은 종전대로 50. */
   size: number = PAGE_SIZE,
 ): UseQueryResult<{ items: ReplenishmentRequestView[]; page: PageMeta }> => {
   const { client } = useApiClient();
@@ -332,7 +307,6 @@ export const useDetail = (id: number | null): UseQueryResult<ReplenishmentDetail
   return useQuery({
     queryKey: replenishmentKeys.detail(id ?? 0),
     enabled: id !== null,
-    /* 다른 기기의 출고 · 피킹이 바로 보이게 — 열 때마다 새로 받는다(G1 확인 4). */
     staleTime: 0,
     refetchOnMount: 'always',
     queryFn: async () =>
@@ -351,7 +325,6 @@ export const useHistory = (id: number | null): UseQueryResult<HistoryItem[]> => 
   return useQuery({
     queryKey: replenishmentKeys.history(id ?? 0),
     enabled: id !== null,
-    /* 다른 기기의 출고 · 피킹이 바로 보이게 — 열 때마다 새로 받는다(G1 확인 4). */
     staleTime: 0,
     refetchOnMount: 'always',
     queryFn: async () =>
@@ -368,13 +341,10 @@ export const useHistory = (id: number | null): UseQueryResult<HistoryItem[]> => 
 export const CLOSE_REASON_GROUP = 'REPLENISHMENT_CLOSE_REASON';
 
 export interface CloseReasons {
-  /** 고를 수 있는 사유(사용 중, 표시 순서). */
   options: Option[];
-  /** 코드 → 이름(지난 사유 포함). */
   names: ReadonlyMap<string, string>;
 }
 
-/** 잔량 마감 사유 — 공통코드 `REPLENISHMENT_CLOSE_REASON`(고객이 값을 늘린다, 계약 §2). */
 export const useCloseReasons = (): UseQueryResult<CloseReasons> => {
   const { client } = useApiClient();
   return useQuery({
@@ -400,10 +370,6 @@ export const useCloseReasons = (): UseQueryResult<CloseReasons> => {
   });
 };
 
-/**
- * 도착 대기 출고 — 창고 보충 요청에서 나간 `POSTED` 출고 중 수령이 없는 것(계약 §2). 상세의 출고 전표 줄이 경과 일수와 [수령]
- * 창의 줄(품목 · LOT · 수량)을 여기서 찾는다 — 요청 상세의 출고 전표에는 줄이 없다.
- */
 export const useArrivalList = (
   plantId: number | null,
   filters: ArrivalFilters,
@@ -415,7 +381,6 @@ export const useArrivalList = (
   return useQuery({
     queryKey: replenishmentKeys.arrivals(plantId ?? 0, filters, page, size),
     enabled: enabled && plantId !== null,
-    /* 모바일 생산창고 입고에서 받은 전표가 바로 빠지게 — 열 때마다 새로 받는다. */
     staleTime: 0,
     refetchOnMount: 'always',
     queryFn: () =>
@@ -429,7 +394,6 @@ export const useArrivalList = (
 
 export const VARIANCE_REASON_GROUP = 'VARIANCE_REASON';
 
-/** 수령 차이 사유 — 모바일 생산창고 입고와 같은 공통코드(`VARIANCE_REASON`). */
 export const useVarianceReasons = (): UseQueryResult<Option[]> => {
   const { client } = useApiClient();
   return useQuery({
@@ -448,17 +412,14 @@ export const useVarianceReasons = (): UseQueryResult<Option[]> => {
   });
 };
 
-/** 실행 기록을 받는 기간(일) — 최근 실행과 [기록 보기]가 같은 묶음을 쓴다. */
 export const RUN_LOG_DAYS = 14;
 
-/** `YYYY-MM-DD` 에 날을 더한다(달력 날짜, 시간대와 무관). */
 export const addDays = (iso: string, days: number): string => {
   const date = new Date(`${iso}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 };
 
-/** 공장의 자동 보충 실행 기록(계약 §5) — 최근 `RUN_LOG_DAYS` 일, 쪽을 끝까지 받는다(서버 기본 50건). */
 export const useRuns = (
   plantId: number | null,
   today: string,
@@ -483,13 +444,8 @@ export const useRuns = (
   });
 };
 
-/** 창고 기록 창에 싣는 줄 수 — 최근 것부터 한 쪽. */
 export const WAREHOUSE_HISTORY_SIZE = 50;
 
-/**
- * 생산 창고 하나의 자동 보충 기록(서버 #1356) — 실행 줄과 켜고 끈 · 시각을 바꾼 설정 줄이 시간
- * 역순으로 섞여 온다. 품목 결과 줄은 싣지 않는다(실행 기록 목록에 있음).
- */
 export const useWarehouseHistory = (
   warehouseId: number | null,
 ): UseQueryResult<ReplenishmentHistoryRow[]> => {
@@ -513,10 +469,6 @@ export const useWarehouseHistory = (
 
 const SYSTEM_ROLE_NAMES = messages.warehouseLocation.values.systemRoles;
 
-/**
- * 도착 위치 표시 이름(G2 확인 2) — 서버가 창고마다 두는 위치(적치 대기 · 창고 전체)는 코드(`SYS-…`) 대신 역할 이름,
- * 사람이 만든 위치는 「코드 · 별칭」 또는 「코드 · 이름」(`locationOptionLabel`, #267). 위치를 아직 못 받았으면 코드로 보인다.
- */
 export const useLocationNames = (
   locations: readonly { id: number; code: string }[],
 ): ReadonlyMap<number, string> => {

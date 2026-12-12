@@ -1,16 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * 알람 수신자 설정 — 부서 × 이벤트마다 받을 사람을 정한다(001 재설계).
- *
- * ⚠ **화면 이름은 사이드바와 글자가 같아야 한다**(`Thiết lập người nhận thông báo`). 사이드바
- * 라벨은 `apps/web/src/app/nav-tree.ts` 가 들고 있어 이 파일과 갈릴 수 있다 — 메뉴에서 누른
- * 이름과 열린 화면의 제목이 다르면 사용자는 다른 자리에 왔다고 읽는다.
- *
- * ⚠ **알림(`thông báo`)과 사건(`sự kiện`)을 섞지 않는다.** 고르는 축은 이벤트(`sự kiện`)이고
- * 가는 것은 알림이다 — 용어집이 가른 두 말을 그대로 지킨다.
- */
 export const alarmRecipientSettings: Translated<typeof ko.alarmRecipientSettings> = {
   panes: {
     events: 'Sự kiện',
@@ -26,7 +16,6 @@ export const alarmRecipientSettings: Translated<typeof ko.alarmRecipientSettings
   values: {
     on: 'ON',
     off: 'OFF',
-    /** Zalo 연결이 ACTIVE 가 아닐 때 Zalo 발송 옆 노란 칩. */
     notConnected: 'Chưa kết nối',
     approver: 'Người phê duyệt',
     noPhone: 'Không có số điện thoại',
@@ -84,7 +73,6 @@ export const alarmRecipientSettings: Translated<typeof ko.alarmRecipientSettings
     inactiveRecipient: 'Không thể đặt người dùng ngừng sử dụng làm người nhận. Hãy xóa rồi lưu.',
     lookupFailed: 'Không tải được danh sách. Hãy thử lại.',
   },
-  /** 지정한 수신자 표(두 알림 설정 화면이 함께 쓴다 · 사용자 지시 2026-11-25). */
   recipientTable: {
     name: 'Tên',
     department: 'Bộ phận',

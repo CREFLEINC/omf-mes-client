@@ -64,39 +64,16 @@ import {
 
 const t = messages.toolPmOrder;
 
-/** 목록 쪽 크기 기본 — 계약 `size` 기본 50(종전에는 싣지 않아 이 값이었다 · #360). */
 const LIST_PAGE_SIZE = 50;
 
-/** 「조건 더보기」에 접힌 체크칸. */
 type HiddenFlag = 'dueOnly' | 'withoutOpenOrder' | 'guaranteedMissing';
 
-/** 참조가 매 렌더 새로 만들어지면 이 값을 의존성에 둔 계산이 멈추지 않는다. */
 const EMPTY_ROWS: MoldView[] = [];
 
-/** 값이 없는 칸. ⛔ 0으로 채우지 않는다 — 「0이었다」와 「낼 수 없다」는 다른 사실이다. */
 const notComputable = (value: number | null, format: (value: number) => string): string =>
   value === null ? t.table.notComputable : format(value);
 
-/**
- * W-05-02 컨테이너 — 예방보전이 도래한 툴을 보고 오더를 낸다.
- *
- * ⭐ **도래 판정을 서버가 한다.** 화면은 날짜도 초과율도 계산하지 않고 서버가 준 값과 「왜
- * 도래했는가」를 그대로 옮긴다 — 계산하면 서버 값과 갈리고, 갈린 순간 어느 쪽이 맞는지
- * 화면에서 확인할 수단이 없다.
- *
- * ⭐ **한 오더 = 한 툴이다.** 여럿을 고르면 오더가 여럿 만들어지고 **일부만 성공할 수 있다** —
- * 계약이 경로를 하나로 둔 이유가 그것이다. 그래서 결과를 툴마다 말하고, 실패한 툴은 고른 채로
- * 남긴다.
- *
- * ⛔ **값이 없으면 0으로 채우지 않는다.** 적정타수가 없으면 초과율·사용 가능이 「산출 불가」이고,
- * 기준일·주기가 없으면 다음 예정일이 「기준 없음」이다.
- *
- * **보이는 조건은 둘이다**(C-6) — 공장 · 정렬. 체크칸 셋은 「조건 더보기」에 접고, 걸려 있으면 칩으로
- * 알린다. 「도래한 것만」 · 「열린 오더 없는 것만」은 기본이 켜짐이라 처음부터 칩이 보인다 — 무엇으로
- * 좁혀 보고 있는지가 접혀서도 드러난다. 「초기화」는 처음 값과 다를 때만 보인다.
- */
 export const ToolPmOrderScreen = () => {
-  /* 쪽 크기 — 품질 화면과 같은 10 · 20 · 50, 주소 `size`. 기본(계약 기본 50)은 싣지도 적지도 않는다(#360). */
   const { searchParams, setSearchParams, pageSize, changePageSize } =
     usePageSizeSearchParams(LIST_PAGE_SIZE);
   const plannedId = useId();
@@ -127,7 +104,6 @@ export const ToolPmOrderScreen = () => {
 
   const create = useBulkOrderCreate();
 
-  /* 결과가 있으면 성공한 툴을 선택에서 빼고 실패한 것만 남긴다. */
   const failedIds = create.outcomes
     .filter((outcome) => outcome.kind === 'error')
     .map((outcome) => outcome.moldId);
@@ -138,7 +114,6 @@ export const ToolPmOrderScreen = () => {
   const toOptions = (entries: { value: string; label: string }[]): SelectOption[] =>
     entries.map((entry) => ({ value: entry.value, label: entry.label }));
 
-  /* 접힌 칸(체크칸 셋)에 걸린 조건만 칩으로 — 보이는 칸(공장 · 정렬)의 값은 칸이 말한다. */
   const hiddenChips: HiddenFilterChip<HiddenFlag>[] = [
     ...(filters.dueOnly ? [{ key: 'dueOnly' as const, label: t.filters.dueOnly }] : []),
     ...(filters.withoutOpenOrder
@@ -204,11 +179,6 @@ export const ToolPmOrderScreen = () => {
       key: 'shotUsage',
       header: t.table.shotUsage,
       align: 'end',
-      /*
-       * ⭐ 초과율은 100을 넘을 수 있다. 막대는 100에서 멈추고 **넘었다는 사실은 글자와 색이**
-       * 말한다 — 막대만 길게 두면 다른 줄과 견줄 수 없고, 색만 두면 색을 못 보는 사람에게
-       * 아무것도 전해지지 않는다.
-       */
       render: (row) => (
         <span className="stacked-cell">
           <span className={isOverLimit(row.shotUsageRatio) ? 'figure-alert' : undefined}>
@@ -234,10 +204,6 @@ export const ToolPmOrderScreen = () => {
       render: (row) => formatCount(row.currentShotCount),
     },
     {
-      /*
-       * ⛔ 누계와 적정타수를 한 칸에 쌓지 않는다 — 머리글이 하나뿐이라 **아래 수가 무엇인지
-       * 이름이 없다.** 브라우저 확인에서 두 수가 이름 없이 겹쳐 보였다.
-       */
       key: 'guaranteed',
       header: t.table.guaranteed,
       align: 'end',
@@ -253,7 +219,6 @@ export const ToolPmOrderScreen = () => {
       key: 'nextPm',
       header: t.table.nextPm,
       align: 'center',
-      /* ⛔ 기준일이나 주기가 없으면 「기준 없음」이다 — 빈 칸으로 두면 자료가 빠진 것으로 읽힌다. */
       render: (row) => row.nextPmDate ?? t.table.noBaseline,
     },
     {
@@ -285,7 +250,6 @@ export const ToolPmOrderScreen = () => {
         />
       )}
 
-      {/* 조회 조건 · 목록 | 오더 폼 공용 분할 — 가운데 막대로 폭, [좌우 | 상하]로 배치, 상하일 때 높이 막대(#360). */}
       <ListDetailWorkspace
         storageKey="omf-mes:tool-pm-order"
         filter={{
@@ -341,7 +305,6 @@ export const ToolPmOrderScreen = () => {
                 </div>
               </div>
 
-              {/* `hidden` 은 감싸는 상자에 둔다 — `.filter-bar` 의 display 가 속성을 덮는다. */}
               <div id={more.id} hidden={!more.isOpen}>
                 <div className="filter-bar tool-pm-order-filter-more">
                   <div className="check-group check-group-row">
@@ -373,7 +336,6 @@ export const ToolPmOrderScreen = () => {
                 </div>
               </div>
 
-              {/* 조건은 바꾸는 즉시 나가므로 칩의 × 도 그 조건만 풀어 곧바로 다시 조회한다. */}
               <HiddenFilterChips
                 open={more.isOpen}
                 chips={hiddenChips}
@@ -446,7 +408,6 @@ export const ToolPmOrderScreen = () => {
             <>
               <h2 className="pane-title">{t.panes.form}</h2>
               <p className="pane-lead">{t.form.selected(effectiveSelection.length)}</p>
-              {/* ⭐ 한 오더 = 한 툴 — 몇 건이 만들어지는지 미리 말한다. */}
               <p className="pane-lead">{t.form.oneOrderPerTool(effectiveSelection.length)}</p>
 
               {create.outcomes.length > 0 && (
@@ -523,12 +484,10 @@ export const ToolPmOrderScreen = () => {
 
               <h3>
                 {t.form.items}
-                {/* 항목이 하나도 없으면 발행이 막힌다 — 필수 표시. */}
                 <span className="required-mark" aria-hidden="true">
                   {' *'}
                 </span>
               </h3>
-              {/* ⭐ 툴은 항목 마스터가 없어 이름을 직접 적는다. */}
               <p className="pane-lead">{t.form.itemsFreeInput}</p>
 
               {draft.items.map((item, index) => (

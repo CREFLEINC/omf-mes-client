@@ -22,7 +22,6 @@ const renderPane = (overrides: Partial<Parameters<typeof DepartmentListPane>[0]>
 
   render(
     <DepartmentListPane
-      // 화면이 미리 정렬해 넘긴다 — 디자인 시스템 Table의 그룹 순서가 이 배열 순서로 정해진다.
       rows={orderForGrouping(sourceRows, byId)}
       byId={byId}
       isLoading={false}
@@ -68,7 +67,6 @@ describe('DepartmentListPane — 목록 표시', () => {
     ).toEqual(['부서코드', '부서명']);
   });
 
-  /* 좁은 좌 페인에서 「사용 여부」 열을 더 두면 이름 열이 짓눌린다(결정 11). */
   it('미사용 행은 열을 늘리지 않고 이름 옆 「미사용」 라벨로 알린다', () => {
     renderPane();
 
@@ -100,10 +98,6 @@ describe('DepartmentListPane — 목록 표시', () => {
 });
 
 describe('DepartmentListPane — 계층 표시', () => {
-  /*
-   * 목 서버가 자기참조 행을 준다 — 접히지 않으면 대표가 자기 자신인 그룹이 생겨
-   * 「합성 부서 A」가 자기 그룹의 하위로도 보인다.
-   */
   it('그룹 머리글이 대표 부서의 코드·이름으로 보인다', () => {
     renderPane();
 
@@ -111,7 +105,6 @@ describe('DepartmentListPane — 계층 표시', () => {
     expect(screen.getByText('SYN-DEPT-03 · 합성 부서 C')).toBeInTheDocument();
   });
 
-  /* 빈 그룹 키를 쓰면 디자인 시스템 Table이 빈 머리글을 그대로 그린다. */
   it('상위를 이 쪽에서 찾을 수 없는 행은 고아 그룹에 모이고 머리글이 비지 않는다', () => {
     const rows = [row(3001, 'SYN-DEPT-01'), row(3009, 'SYN-DEPT-09', 9999)];
 
@@ -120,7 +113,6 @@ describe('DepartmentListPane — 계층 표시', () => {
     expect(screen.getByText('상위 부서가 이 쪽에 없음')).toBeInTheDocument();
   });
 
-  /* 이슈 §6이 예고한 「2단 표시로는 부족한」 상태를 감추지 않는다. */
   it('3단 이상 계층이 있으면 목록 위에 안내가 뜬다', () => {
     const rows = [
       row(3001, 'SYN-DEPT-01'),
@@ -141,7 +133,6 @@ describe('DepartmentListPane — 계층 표시', () => {
 });
 
 describe('DepartmentListPane — 조건', () => {
-  /* 칸 순서: 사업부 선택 → 부서 검색 → 미사용 포함(사용자 지시 2026-11-25). */
   it('조건 칸이 사업부 선택 · 부서 검색 · 미사용 포함 순서로 선다', () => {
     renderPane();
 
@@ -167,7 +158,6 @@ describe('DepartmentListPane — 조건', () => {
     });
   });
 
-  /* 해제 축이라 변경 즉시 적용한다 — 조회 버튼을 기다리지 않는다. */
   it('미사용 포함은 누르는 즉시 적용된다', async () => {
     const { onApplyFilters, user } = renderPane();
 
@@ -176,7 +166,6 @@ describe('DepartmentListPane — 조건', () => {
     expect(onApplyFilters).toHaveBeenCalledWith({ q: '', scopeId: '', includeInactive: true });
   });
 
-  /* 조건 칸이 모두 줄에 보인다 — 보이는 칸의 값을 칩으로 겹쳐 적지 않는다(C-6). */
   it('걸린 조건은 칸에 보이고 칩으로 겹쳐 적지 않는다', () => {
     renderPane({ appliedFilters: { q: 'SYN', scopeId: '4001', includeInactive: false } });
 
@@ -214,7 +203,6 @@ describe('DepartmentListPane — 빈 상태와 실패', () => {
 
     expect(screen.getByText('조건에 맞는 부서가 없습니다')).toBeInTheDocument();
     expect(screen.queryByText('등록된 부서가 없습니다')).not.toBeInTheDocument();
-    // 빈 상태 안에도 초기화 길이 있다 — 필터 바까지 눈을 옮기지 않고 되돌릴 수 있어야 한다.
     expect(
       within(screen.getByRole('table')).getByRole('button', { name: '초기화' }),
     ).toBeInTheDocument();
@@ -230,7 +218,6 @@ describe('DepartmentListPane — 빈 상태와 실패', () => {
     expect(screen.getByText('등록된 부서가 없습니다')).toBeInTheDocument();
   });
 
-  /* 결과는 있는데 이 쪽에 없다 — 「등록된 것이 없다」로 내면 거짓말이 된다. */
   it('범위 밖 쪽에는 첫 쪽으로 돌아갈 길을 낸다', async () => {
     const { onChangePage, user } = renderPane({
       rows: [],

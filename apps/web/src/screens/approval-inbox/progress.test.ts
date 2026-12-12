@@ -6,7 +6,6 @@ import type { ApprovalRequest, ApprovalStep } from './types';
 
 const t = messages.approvalInbox;
 
-/** 고정 OpenAPI가 닫은 반려 결과 코드. */
 const SYNTHETIC_REJECTION_CODE = 'REJECTED';
 
 const step = (overrides: Partial<ApprovalStep> = {}): ApprovalStep => ({
@@ -18,7 +17,6 @@ const step = (overrides: Partial<ApprovalStep> = {}): ApprovalStep => ({
   ...overrides,
 });
 
-/** 요청 몸통. 진행 구획이 읽는 값 셋만 갈아 끼운다. */
 const request = (overrides: Partial<ApprovalRequest> = {}): ApprovalRequest => ({
   approvalRequestId: 9001,
   approvalRequestNo: 'SYNTH-REQ-001',
@@ -63,8 +61,6 @@ describe('단계 상태', () => {
   });
 
   it('결재했으면 지금 차례라고 와도 완료다 — 두 값이 어긋나면 결재 기록이 이긴다', () => {
-    /* 목 서버가 실제로 이런 응답을 준다(계획 §6.3). 결재된 단계를 「진행 중」으로 그리면
-       사용자는 이미 끝난 단계를 기다린다. */
     const [view] = toStepProgressViews(
       [step({ decisionCode: 'APPROVED', isCurrent: true })],
       REJECTION_DECISION_CODES,
@@ -77,8 +73,7 @@ describe('단계 상태', () => {
     const [empty] = toStepProgressViews(
       [
         step({
-          decisionCode:
-            '' as never /* 계약 밖 값 — 서버가 빈 판정을 내렸을 때의 화면 동작을 시험한다 */,
+          decisionCode: '' as never,
           isCurrent: true,
         }),
       ],
@@ -108,13 +103,11 @@ describe('반려 코드', () => {
       REJECTION_DECISION_CODES,
     );
 
-    /* 선행 단언 — 두 단계가 실제로 그려졌다. */
     expect(views).toHaveLength(2);
     expect(views.map((view) => view.status)).toEqual(['rejected', 'complete']);
   });
 
   it('자리표시를 채우면 그 코드가 반려가 된다 — 자리표시가 죽은 가지가 아니다', () => {
-    /* 전환 감지기(계획 M22). */
     const views = toStepProgressViews(
       [
         step({ decisionCode: SYNTHETIC_REJECTION_CODE }),
@@ -239,10 +232,6 @@ describe('승인자 이름', () => {
 
 describe('진행 위치와 차례 — 서버 값을 그대로 쓴다', () => {
   it('현재 단계는 서버가 준 번호다 — 단계 배열에서 다시 찾지 않는다', () => {
-    /*
-     * **모순 픽스처**(계획 M19): 서버가 「2단계」라 하는데 배열에는 단계가 하나뿐이고
-     * 그 하나가 `isCurrent`다. 배열을 훑어 인덱스+1로 만들면 「1」이 나온다.
-     */
     const view = toRequestProgressView(
       {
         request: request({ currentStepNo: 2, totalStepNo: 3 }),
@@ -278,7 +267,6 @@ describe('진행 위치와 차례 — 서버 값을 그대로 쓴다', () => {
   });
 
   it('내 차례인지는 서버 값이다 — 배열로는 아니라고 나와도 서버를 따른다', () => {
-    /* **모순 픽스처 방향 ①**(계획 M20): 내 단계가 하나도 없는데 서버는 내 차례라 한다. */
     const view = toRequestProgressView(
       {
         request: request({ isMyTurn: true }),
@@ -291,7 +279,6 @@ describe('진행 위치와 차례 — 서버 값을 그대로 쓴다', () => {
   });
 
   it('내 차례가 아닌 것도 서버 값이다 — 배열로는 맞다고 나와도 서버를 따른다', () => {
-    /* **모순 픽스처 방향 ②**: 미결인 내 단계가 지금 차례인데 서버는 내 차례가 아니라 한다. */
     const view = toRequestProgressView(
       {
         request: request({ isMyTurn: false }),

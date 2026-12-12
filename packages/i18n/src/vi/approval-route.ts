@@ -1,19 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-06-15 결재선 정의.
- *
- * ⚠ **결재함(#1120)과 같은 낱말을 쓴다** — 결재선 `luồng phê duyệt` · 승인/결재 `phê duyệt` ·
- * 상신 `trình` · 반려 `từ chối` · 단계 `bước`. 두 화면이 같은 요청을 가리키므로 낱말이 갈리면
- * 사용자는 서로 다른 두 제도로 읽는다.
- *
- * ⛔ **내부 번호를 문구로 만들지 않는다.** 이름을 못 풀면 그 사실을 적고 번호를 대신 내지
- * 않는다 — 번호를 담을 자리가 옮긴 문구에도 없어야 새는 경로가 없다.
- *
- * ⛔ **화면이 아는 것만 말한다.** 「이 결재선이 지금 상신에 쓰인다」로 읽히는 말을 만들지
- * 않는다 — 고르는 규칙은 서버가 갖는다.
- */
 export const approvalRoute: Translated<typeof ko.approvalRoute> = {
   panes: {
     basicInfo: 'Thông tin cơ bản luồng phê duyệt',
@@ -28,10 +15,8 @@ export const approvalRoute: Translated<typeof ko.approvalRoute> = {
     businessUnit: 'Đơn vị kinh doanh',
     minValue: 'Cận dưới khoảng giá trị',
     maxValue: 'Cận trên khoảng giá trị',
-    /** 하한 · 상한 칸 안 흐린 글자(사용자 지시 2026-11-25). 접근 이름은 위 `minValue` · `maxValue`. */
     minValuePlaceholder: 'Nhập giá trị cận dưới',
     maxValuePlaceholder: 'Nhập giá trị cận trên',
-    /** ⚠ 목록 열 이름이라 **한 낱말**이어야 한다 — 길면 좁은 칸에서 접힌다. */
     status: 'Dùng',
     stepCount: 'Bước',
     inProgressCount: 'Đang xử lý',
@@ -49,14 +34,12 @@ export const approvalRoute: Translated<typeof ko.approvalRoute> = {
     goFirstPage: 'Về trang đầu',
     create: 'Luồng phê duyệt mới',
     addTarget: 'Luồng phê duyệt',
-    /** 등록의 주 액션. 수정의 「저장」과 갈라 적는다 — 없던 것이 생기는 일이다. */
     submitCreate: 'Đăng ký',
     discardChanges: 'Hủy',
     activate: 'Dùng lại',
     openExisting: 'Xem luồng phê duyệt đã có',
     keepEditing: 'Tiếp tục chỉnh sửa',
     discardDraft: 'Rời đi không lưu',
-    /** ⚠ 보이는 글자(승인 유형)를 그대로 담고 **내부 번호는 접근 이름에도 넣지 않는다.** */
     selectRow: (approvalTypeCode: string, businessUnitLabel: string): string =>
       `Chọn ${approvalTypeCode} · ${businessUnitLabel}`,
     addStep: 'Thêm bước',
@@ -65,7 +48,6 @@ export const approvalRoute: Translated<typeof ko.approvalRoute> = {
     moveUp: 'Di chuyển lên',
     moveDown: 'Di chuyển xuống',
     saveRoute: 'Lưu thông tin cơ bản',
-    /** 「저장」이 아니라 무엇을 저장하는지 적는다 — 이 화면에는 저장이 둘이다. */
     saveSteps: 'Lưu bước phê duyệt',
   },
   loading: {
@@ -97,7 +79,6 @@ export const approvalRoute: Translated<typeof ko.approvalRoute> = {
     noSelectionDescription: 'Nội dung và các bước phê duyệt của luồng đã chọn sẽ hiển thị.',
     notFoundTitle: 'Không tìm thấy luồng phê duyệt đã chọn',
     notFoundDescription: 'Đã bị xóa hoặc số trên địa chỉ sai. Hãy chọn lại từ danh sách bên trái.',
-    /** ⭐ 등록 직후가 늘 이 상태다 — 사실만 적지 않고 **무엇을 하면 열리는지**까지 적는다. */
     noStepsTitle: 'Luồng phê duyệt này không có bước phê duyệt nào',
     noStepsDescription:
       'Không có bước thì yêu cầu trình của loại này sẽ bị từ chối. Thêm ít nhất một bước là mở lại.',
@@ -108,14 +89,12 @@ export const approvalRoute: Translated<typeof ko.approvalRoute> = {
     referenceLoading: 'Đang tải tên',
     referenceFailed: 'Không tải được tên',
     inactiveSuffix: ' (ngừng dùng)',
-    /** ⭐ 빈 값이 아니라 **확정된 뜻**이다 — 「알 수 없음」이나 대시로 두면 정반대가 된다. */
     allBusinessUnits: 'Chung mọi đơn vị kinh doanh',
     allBusinessUnitsOption: 'Tất cả đơn vị kinh doanh',
     active: 'Đang dùng',
     inactive: 'Không dùng',
     stepCountOf: (count: number): string => `Tổng ${String(count)} bước`,
     noSteps: 'Không có bước',
-    /** ⛔ 승인자 번호를 대신 내지 않는다 — 한 번 화면에 서면 그것이 식별자로 읽힌다. */
     approverUnknown: 'Không xác nhận được thông tin người phê duyệt',
   },
   notes: {
@@ -125,18 +104,15 @@ export const approvalRoute: Translated<typeof ko.approvalRoute> = {
     inProgressNone: 'Không có yêu cầu nào đang xử lý.',
     stepAdded: 'Đã thêm.',
     approverInactiveWarning: 'Người phê duyệt này đang ngừng sử dụng — phê duyệt sẽ dừng lại.',
-    /** ⭐ **막지 않는다** — 없는 규칙을 지어내는 대신 보이기만 한다. */
     approverDuplicateWarning: 'Cùng người phê duyệt này còn ở bước khác nữa. Vẫn lưu như vậy được.',
     approverListTruncated:
       'Lựa chọn người phê duyệt chỉ hiện một phần ở đầu. Không thấy người cần tìm thì hãy báo người phụ trách.',
     approverListFailed: 'Không tải được lựa chọn người phê duyệt.',
     approvalTypeFixed: 'Để dùng loại phê duyệt khác, hãy đăng ký luồng phê duyệt mới.',
     valueRangeEmpty: 'Để trống cả cận dưới và cận trên thì áp dụng cho toàn bộ khoảng.',
-    /** ⭐ **막지 않는다** — 화면의 선검사는 마지막 방어가 아니고 서버가 다시 검사한다. */
     duplicateUnknown:
       'Chưa xác nhận được có luồng phê duyệt nào đang dùng cùng loại phê duyệt · đơn vị kinh doanh hay không. Vẫn lưu được và máy chủ sẽ kiểm tra lại.',
     duplicateUnknownCreate: 'Sẽ kiểm tra trùng lặp lại khi đăng ký.',
-    /** ⭐ 응답이 오지 않은 요청은 **실패가 아니다** — 다시 보내면 같은 것이 둘 생길 수 있다. */
     networkUnconfirmed:
       'Không xác nhận được yêu cầu đã tới nơi hay chưa. Trước khi lưu lại hãy bấm «Tìm» để xem kết quả.',
   },
@@ -145,13 +121,11 @@ export const approvalRoute: Translated<typeof ko.approvalRoute> = {
     valueNotNumber: 'Chỉ nhập được số.',
     maxLessThanMin: 'Cận trên phải lớn hơn hoặc bằng cận dưới.',
   },
-  /** 비활성 사유는 **그 컨트롤의 이름으로 시작한다**(배치 규범 4). 옮긴 말에서도 앞머리를 지킨다. */
   actionReasons: {
     createPendingCode:
       'Đăng ký: Không tải được danh sách loại phê duyệt nên không tạo được luồng mới. Luồng đã có thì vẫn sửa, tắt và bật lại được.',
     createNoType: 'Đăng ký: Chọn loại phê duyệt thì đăng ký được.',
     saveNoChanges: 'Lưu: Không có nội dung nào đã sửa. Đổi giá trị thì lưu được.',
-    /** ⭐ **기존 것을 고치라고 말한다** — 결재선에는 물리 삭제가 없어 잘못 만들면 지울 수 없다. */
     duplicateActive:
       'Đã có luồng phê duyệt đang dùng với cùng loại phê duyệt · đơn vị kinh doanh. Hãy sửa luồng đã có.',
     activateNoSteps:
@@ -185,7 +159,6 @@ export const approvalRoute: Translated<typeof ko.approvalRoute> = {
     activateOpens: (approvalTypeCode: string): string =>
       `Yêu cầu trình của loại «${approvalTypeCode}» sẽ mở lại.`,
     activateStepCount: (count: number): string => `Có ${String(count)} bước phê duyệt.`,
-    /** ⚠ 「확인/취소」로 두지 않는다 — 무엇을 누르는지 창을 다시 읽지 않아도 알아야 한다. */
     discardTitle: 'Thay đổi chưa lưu',
     discardBody: 'Nếu rời đi mà không lưu, các thay đổi sẽ bị mất.',
   },

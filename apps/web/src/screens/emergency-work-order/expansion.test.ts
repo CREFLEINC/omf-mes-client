@@ -23,10 +23,6 @@ const failed = <TValue>(): LoadState<TValue> => ({
   isError: true,
   value: undefined,
 });
-/**
- * 꺼 둔 조회. 받는 중도 아니고 실패도 아닌데 값이 없다 — 조회 라이브러리가 이렇게 보고한다.
- * 「아직 안 받았다」를 「없다」로 읽지 않는지 확인하는 데 쓴다.
- */
 const notFetched = <TValue>(): LoadState<TValue> => ({
   isLoading: false,
   isError: false,
@@ -255,7 +251,6 @@ describe('resolveExpansion', () => {
     });
 
     it('개정이 여럿이면 전부 내준다 — 화면이 최신을 골라 주지 않는다', () => {
-      /* 계약은 개정을 «내림차순»으로 준다 — 응답 모양을 그대로 흉내 낸다. */
       const routings = [routing({ routingId: 32, routingVersion: 3 }), routing()];
       const state = resolveExpansion(
         input({ routings: loaded(routings), selectedRoutingId: null }),
@@ -293,11 +288,6 @@ describe('resolveExpansion', () => {
       expect(state.routings[0]?.statusCode).toBe('SYN_OBSOLETE');
     });
 
-    /*
-     * 고른 것까지 그대로 통과시킨다. 목록에만 남기고 고르면 막으면 **고를 수 있는데 골라도
-     * 안 되는** 자리가 된다 — 사용자는 왜 안 되는지 알 수 없다. 폐기된 개정으로 발행하는 것이
-     * 옳은지는 화면이 정할 일이 아니라 설계가 정할 일이고, 그동안 화면은 값을 해석하지 않는다.
-     */
     it('⛔ 폐기 개정을 «골랐을 때»도 화면이 대신 막지 않는다 — 상태 해석은 화면의 일이 아니다', () => {
       const state = resolveExpansion(
         input({ routings: loaded([routing({ statusCode: 'SYN_OBSOLETE' })]) }),

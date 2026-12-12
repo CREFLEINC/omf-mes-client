@@ -1,9 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-02-10 추가 자재 출고 요청(수동). 발행은 되돌릴 수 없다 — 취소 경로가 이 화면에 없다.
- */
 export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = {
   title: 'Yêu cầu xuất kho bổ sung',
   form: {
@@ -66,7 +63,6 @@ export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = 
     publish: 'Phát hành yêu cầu',
     retry: 'Thử lại',
   },
-  /** 비활성 사유는 그 컨트롤이 막힌 까닭과 푸는 법을 함께 적는다 — 원문의 성질을 지킨다. */
   actionReasons: {
     noWorkOrder: 'Hãy chọn W/O đích trước.',
     noDestination: 'Hãy chọn vị trí đến. Chọn kho trước thì các vị trí của kho đó sẽ hiện ra.',
@@ -86,7 +82,6 @@ export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = 
     requestedQtyNotNumber: 'Hãy nhập bằng số.',
     requestedQtyNotPositive: 'Số lượng yêu cầu phải từ 0 trở lên.',
   },
-  /** ⚠ 경고는 **막지 않는다.** 「막지 않습니다」를 옮길 때도 그 말을 빼지 않는다. */
   warnings: {
     outsideBom: 'Ngoài BOM',
     outsideBomTitle: 'Có mặt hàng không nằm trong BOM',

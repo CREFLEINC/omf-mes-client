@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** W-02-13 Truy vết sản xuất theo vật tư · W-02-14 Truy vết ngược theo sản phẩm (feature 015). */
 const num = (value: number): string => value.toLocaleString('vi-VN');
 
 export const traceTree: Translated<typeof ko.traceTree> = {
@@ -10,7 +9,6 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     scanLabel: 'Số LOT',
     scanPlaceholder: 'LOT vật tư, nhập hàng, NCC',
     partner: 'Nhà cung cấp',
-    /** 상대 선택 칸의 흐린 문구 — 조회 줄 선택칸 폭(176px)에 잘리지 않는 길이. */
     partnerPlaceholder: 'Hãy chọn',
     partnerRequired: 'Hãy chọn nhà cung cấp',
     period: 'Ngày nhập hàng',
@@ -36,7 +34,6 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     scanLabel: 'Số',
     scanPlaceholder: 'LOT sản phẩm, số xuất hàng, serial',
     partner: 'Khách hàng',
-    /** 상대 선택 칸의 흐린 문구 — 조회 줄 선택칸 폭(176px)에 잘리지 않는 길이. */
     partnerPlaceholder: 'Hãy chọn',
     partnerRequired: 'Hãy chọn khách hàng',
     period: 'Ngày xuất hàng',
@@ -232,7 +229,6 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     iqc: (name: string): string => `IQC ${name}`,
     shipped: 'Đã xuất',
     finalizeChips: { notFinalized: 'Chưa quyết toán vật tư', finalized: 'Đã quyết toán vật tư' },
-    /** Phả hệ dừng ở lệnh chưa chốt cuối — một cảnh báo phía trên phả hệ. */
     blockedTitle: 'Có lệnh sản xuất chưa quyết toán vật tư',
     blockedBody: (workOrders: string, forward: boolean): string =>
       forward

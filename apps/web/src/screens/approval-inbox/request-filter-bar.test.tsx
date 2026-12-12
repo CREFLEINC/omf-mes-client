@@ -43,7 +43,6 @@ describe('RequestFilterBar — 자리표시 선택칸', () => {
     expect(screen.getByRole('button', { name: messages.common.reset })).toBeEnabled();
   });
 
-  /* #361 — 상태는 화면 맨 위 라벨이 맡는다. 조회 상자에는 상태 칸도 「조건 더보기」도 없다. */
   it('상태 칸과 「조건 더보기」를 두지 않는다', () => {
     renderBar();
 
@@ -54,9 +53,7 @@ describe('RequestFilterBar — 자리표시 선택칸', () => {
   it('값이 오면 선택칸이 살아난다 — 자리표시가 죽은 가지가 아니다', () => {
     renderBar({ approvalTypeOptions: toCodeOptions(['GOODS_ISSUE_DISPOSAL']) });
 
-    /* 안내는 채워진 칸에서 사라진다. */
     expect(screen.queryByText(messages.pendingCode.note)).toBeNull();
-    /* 「전체」가 붙는다 — 한 번 고른 뒤 해제할 방법이 칸 안에 생긴다. */
     expect(screen.getByLabelText(t.fields.approvalTypeFilter)).toHaveTextContent(t.filters.all);
   });
 
@@ -139,7 +136,6 @@ describe('RequestFilterBar — 주소가 정본이다', () => {
 
     await user.type(screen.getByLabelText(t.fields.q), 'SYNTH');
 
-    /* 부모가 다시 그려지는 것은 조회 응답이 도착할 때마다 실제로 일어난다(#43). */
     rerender(<RequestFilterBar {...props} appliedFilters={{ ...EMPTY_FILTERS }} />);
 
     expect(screen.getByLabelText(t.fields.q)).toHaveValue('SYNTH');
@@ -162,7 +158,6 @@ describe('RequestFilterBar — 상태는 라벨 몫', () => {
       appliedFilters: { ...EMPTY_FILTERS, statusCode: 'APPROVED' },
     });
 
-    /* 상태만 걸려 있으면 바뀐 조건이 아니다. */
     expect(screen.queryByRole('button', { name: messages.common.reset })).toBeNull();
 
     await user.type(screen.getByLabelText(t.fields.q), 'S');

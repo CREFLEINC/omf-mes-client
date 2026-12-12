@@ -54,31 +54,20 @@ import { QueueTable } from './queue-table';
 import { useItemNames, useLotNumbers, useLotSuppliers } from './reference-lookup';
 
 const t = messages.iqcInspection;
-/* 상세는 부품 화면과 같은 부품 · 같은 말이다(#247 · 사용자 지시 2026-11-10). */
 const parts = messages.partsIqcInspection;
 const hubText = messages.common.inspectionHub;
 
-/** 「오늘 입고」 켜짐 — 부품 IQC 화면과 같은 주소 키(omf-all-around#228). */
 const TODAY_KEY = 'td';
 
-/**
- * OA 공장 IQC 수입검사·판정. 검색 줄 · 상태 칩 · 목록 표 · 쪽 이동 · 좌우/상하 배치와 오른쪽 상세는 부품 화면과 같다
- * (#247 · 사용자 지시 2026-11-10). 상세에는 OA 만의 「검사 수준」 · 「4M 변경 정보」가 더 선다.
- */
 const IqcInspectionScreenBody = () => {
   const hub = usePageHub();
   const toast = useToast();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
-  /* 입하 LOT 번호 스캔(T138)은 공장으로 찾는다 — OA 화면은 범위의 OA 공장들에서 찾는다. */
   const scopedPlants = useScopedPlants();
   const oaPlantIds =
     scopedPlants.status === 'ready' ? scopedPlants.oa.map((plant) => plant.plantId) : [];
 
-  /*
-   * 들어올 때 세션을 다시 읽는다(omf-all-around#104) — 다른 관리자가 이 계정의 작업자 지정을 해제·변경했어도
-   * 세션 캐시(5분)가 남아 저장이 열려 보이지 않게 한다. 서버도 지정 없는 계정의 저장을 거부한다.
-   */
   useEffect(() => {
     void queryClient.invalidateQueries({ queryKey: sessionKeys.current });
   }, [queryClient]);
@@ -87,7 +76,6 @@ const IqcInspectionScreenBody = () => {
   const page = readPage(searchParams);
   const pageSize = readPageSize(searchParams);
   const selectedId = readSelectedId(searchParams);
-  /* 오늘 입고 — 공장 하루로 요청 시각을 자른다(부품 IQC 와 같은 셈 · 서버 P-156). */
   const todayOnly = searchParams.get(TODAY_KEY) === '1';
 
   const queue = useInspectionQueue({
@@ -100,7 +88,6 @@ const IqcInspectionScreenBody = () => {
   const lotNumbers = useLotNumbers(rows.map((row) => row.lotId));
   const lotSuppliers = useLotSuppliers(rows.map((row) => row.lotId));
 
-  /* 주소를 다시 쓸 때 고른 의뢰 · 쪽 크기 · 오늘 입고를 남긴다. */
   const keep = (params: URLSearchParams): URLSearchParams => {
     if (selectedId !== null) params.set(URL_KEYS.selected, String(selectedId));
     if (pageSize !== PAGE_SIZE) params.set(URL_KEYS.size, String(pageSize));
@@ -108,7 +95,6 @@ const IqcInspectionScreenBody = () => {
     return params;
   };
 
-  /* 조건 줄의 다른 조건 · 고른 의뢰는 그대로 두고 첫 쪽으로 간다. */
   const toggleToday = (on: boolean): void => {
     const params = keep(toSearchParams(filters));
     if (on) params.set(TODAY_KEY, '1');
@@ -117,7 +103,6 @@ const IqcInspectionScreenBody = () => {
   };
 
   const applyFilters = (next: QueueFilters): void => {
-    // 같은 조건의 '조회'도 서버를 다시 보겠다는 뜻이다 — 키가 같으면 그사이 들어온 입하 의뢰가 캐시에 가려진다.
     if (
       page === 1 &&
       next.itemId === filters.itemId &&
@@ -141,9 +126,7 @@ const IqcInspectionScreenBody = () => {
     setSearchParams(next);
   };
 
-  /* 입력이 있는 채로 다른 의뢰를 고르거나 닫으면 한 번 묻는다. */
   const [dirty, setDirty] = useState(false);
-  /* 제출 뒤 · 결과 입력 창이 닫힌 뒤 LOT 스캔 칸으로 커서를 옮기는 신호(사용자 지시 2026-10-30 · 2026-11-30). */
   const [scanFocus, setScanFocus] = useState(0);
   const focusScan = useCallback(() => setScanFocus((n) => n + 1), []);
   const [leaveTo, setLeaveTo] = useState<{ to: number | null } | null>(null);
@@ -153,19 +136,10 @@ const IqcInspectionScreenBody = () => {
     if (selectedId !== null && dirty) setLeaveTo({ to });
     else openRequest(to);
   };
-  /* 고른 줄을 다시 누르면 상세가 닫힌다. */
-  /*
-   * 의뢰를 골라도 목록은 그대로 둔다 — 접기·펼치기는 목록과 상세 사이의 단추로만 한다(사용자 지시 2026-11-20, 고르면
-   * 저절로 접던 #252 를 걷음).
-   */
   const select = (inspectionRequestId: number): void => {
     moveTo(inspectionRequestId === selectedId ? null : inspectionRequestId);
   };
 
-  /*
-   * 스캔으로 연다 — 같은 의뢰를 다시 스캔해도 닫지 않는다. 찾으면 결과 추가 창을 바로 연다 — 자재 관리 LOT 으로 찾았으면
-   * 그 LOT 을 고른 채로(사용자 지시 2026-11-16 · omf-all-around#274), 입하 LOT 번호로 찾았어도 연다(사용자 지시 2026-11-30).
-   */
   const { scanOpen, setScanOpen, stay } = useScanOpen(selectedId);
   const openByScan = (inspectionRequestId: number, scannedLotId: number | null): void => {
     if (inspectionRequestId !== selectedId) select(inspectionRequestId);
@@ -175,7 +149,6 @@ const IqcInspectionScreenBody = () => {
   const { splitRef, aboveRef } = useFitToViewport();
   const split = usePaneSplit('omf-mes:iqc-inspection:split', 0.45);
   const layout = useSplitOrientation('omf-mes:inspection-hub:split-orientation');
-  /* 목록 접기 단추 — 좌우 배치는 세로 막대, 상하 배치는 가로 막대에 같은 모양으로 선다(사용자 지시 · #252). */
   const listCollapse = {
     collapsed: split.collapsed,
     onToggle: split.toggleCollapsed,
@@ -212,7 +185,6 @@ const IqcInspectionScreenBody = () => {
 
   return (
     <>
-      {/* 탭 묶음(검사 조회·판정) 안이면 탭 막대가 화면 이름을 말한다 — 경로·제목을 세우지 않는다. */}
       {hub === null && (
         <PageHeader
           title={t.title}
@@ -225,31 +197,26 @@ const IqcInspectionScreenBody = () => {
         />
       )}
 
-      {/* 검색 묶음 — 부품 IQC 검색 묶음과 같은 모양(omf-all-around#228). */}
       <section
         ref={aboveRef}
         className="pane iqc-inspection-panes iqc-inspection-search parts-iqc-search filter-field-surface"
       >
         <div className="parts-iqc-scan-row">
-          {/* LOT 바코드로 대기 의뢰를 바로 연다(#58) — 목록 조건은 그대로 두고 선택만 한다. */}
           <LotScan
             inspectionTypeCode="IQC"
             onFound={openByScan}
             focusSignal={scanFocus}
             inboundLotPlantIds={oaPlantIds}
           />
-          {/* 종합 판정 — 스캔 칸 뒤(사용자 지시 2026-11-30 · 종전 맨 왼쪽) · 고르면 바로 조회한다(omf-all-around#356). */}
           <JudgmentFilter
             value={filters.overallJudgmentCode}
             onChange={(code) => applyFilters(withJudgmentFilter(filters, code))}
           />
-          {/* 「오늘 입고」는 체크 칸(사용자 지시 2026-11-30 · 종전 켜지면 채운 단추) — 켜고 끄면 바로 조회한다. */}
           <div className="field-cell field-cell-unlabeled iqc-inspection-pending-only">
             <Checkbox checked={todayOnly} onChange={(event) => toggleToday(event.target.checked)}>
               {parts.today}
             </Checkbox>
           </div>
-          {/* 켜고 끄면 바로 조회한다. */}
           <div className="field-cell field-cell-unlabeled iqc-inspection-pending-only">
             <Checkbox
               checked={filters.pendingOnly}
@@ -261,7 +228,6 @@ const IqcInspectionScreenBody = () => {
             </Checkbox>
           </div>
         </div>
-        {/* 품목 · 공급사 · 의뢰번호는 「조건 더보기」로 접는다 — 단추는 스캔 줄 오른쪽 끝(#225), 걸린 조건은 칩으로. */}
         <QueueDetailFilters filters={filters} onApply={applyFilters} />
       </section>
 
@@ -286,7 +252,6 @@ const IqcInspectionScreenBody = () => {
             />
           )}
           <QueueTable
-            /* 좌우 · 상하 배치 모두 열 폭을 끌어 넓히면 줄이지 않고 표 안에서 가로로 구른다(사용자 지시 2026-10-27 · #185). */
             scrollX
             rows={rows}
             itemNames={itemNames}
@@ -296,10 +261,6 @@ const IqcInspectionScreenBody = () => {
             onSelect={select}
             empty={emptyContent}
           />
-          {/*
-           * ⛔ **셀 것이 없으면 그리지 않는다.** 조회가 끝나기 전이나 실패했을 때는 총계를
-           * 모르는데, 그리면 대신 넘긴 0이 「전체 0건」이라는 **사실 주장**이 되어 화면에 선다.
-           */}
           {queue.data !== undefined && (
             <PageNav
               meta={queue.data.page}
@@ -365,7 +326,6 @@ const IqcInspectionScreenBody = () => {
         </section>
       </div>
 
-      {/* 고친 것이 있는 채로 다른 화면으로 가거나 새로 고치면 묻는다. 의뢰를 바꾸는 이동은 아래 창이 묻는다. */}
       <LeaveGuard when={dirty} />
       {leaveTo !== null && (
         <DiscardDialog
@@ -384,10 +344,6 @@ const IqcInspectionScreenBody = () => {
   );
 };
 
-/**
- * OA 공장 전용(사용자 지시 2026-10-29) — 부품 공장은 부품 화면이 선다. 계정 범위에 OA 공장이 없으면 안내만
- * 보이고 조회를 보내지 않는다.
- */
 export const IqcInspectionScreen = () => (
   <OaOnlyGate title={t.title} breadcrumbRoot={t.breadcrumbRoot}>
     <IqcInspectionScreenBody />

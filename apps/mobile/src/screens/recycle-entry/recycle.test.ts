@@ -32,7 +32,6 @@ const draft = (overrides: Partial<RecycleDraft> = {}): RecycleDraft => ({
 });
 
 describe('품목코드로 찾은 품목 (omf-all-around#376)', () => {
-  /* 서버 찾기는 부분 일치다 — 코드가 같은 행만 고른다. MES 구분(재생재)으로 거르지 않는다. */
   it('코드가 같은 행을 고른다 — 앞에 비슷한 코드가 와도', () => {
     const rows = [item({ itemId: 30, itemCode: 'ABC-1234' }), item({ itemId: 31 })];
 
@@ -69,7 +68,6 @@ describe('등록 조건', () => {
     expect(canSubmit(draft(), null, true)).toBe(false);
   });
 
-  /* 위치는 비울 수 없다. 서버도 400 으로 막지만 보내기 전에 알아야 한다. */
   it('위치를 고르지 않으면 등록할 수 없다', () => {
     expect(canSubmit(draft({ location: null }), item(), true)).toBe(false);
   });
@@ -82,7 +80,6 @@ describe('등록 조건', () => {
     expect(canSubmit(draft({ quantity: '0' }), item(), true)).toBe(false);
   });
 
-  /* 누가 한 일인지 없이 재고를 늘릴 수 없다. */
   it('사번이 없으면 등록할 수 없다', () => {
     expect(canSubmit(draft(), item(), false)).toBe(false);
   });
@@ -100,7 +97,6 @@ describe('등록 본문', () => {
     expect(body).not.toHaveProperty('itemCode');
   });
 
-  /* 품목의 기본 단위를 서버가 쓴다. 화면이 보내면 서버 값과 갈릴 수 있다. */
   it('단위를 싣지 않는다', () => {
     expect(bodyOf()).not.toHaveProperty('uomId');
   });
@@ -112,7 +108,6 @@ describe('등록 본문', () => {
     expect(body.occurredAt).toBe(NOW.toISOString());
   });
 
-  /* 비운 비고를 빈 문자로 실으면 서버가 적힌 값으로 받는다. */
   it('비고를 비우면 아예 싣지 않는다', () => {
     expect(bodyOf({ remarks: '   ' })).not.toHaveProperty('remarks');
     expect(bodyOf({ remarks: ' 파쇄분 ' }).remarks).toBe('파쇄분');

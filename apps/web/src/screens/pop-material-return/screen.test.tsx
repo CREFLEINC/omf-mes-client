@@ -14,11 +14,6 @@ import {
   scanLot,
 } from './test-kit';
 
-/*
- * P-01-03 반납 입고(피처 019 · 시안 ②). 합성값만 쓴다.
- * 시험 이름 앞 ID 는 verification.md · quickstart.md 의 것이다.
- */
-
 const t = messages.materialReturn;
 const LOT_A = 'SYN-M00000220261120000031';
 const LOT_B = 'SYN-M00000220261127000039';
@@ -54,10 +49,8 @@ describe('P-01-03 반납 입고', () => {
     expect(within(row).getByText('합성 볼트 M4×10')).toBeTruthy();
     expect(within(row).getByText('100 EA')).toBeTruthy();
     expect(within(row).getByText(t.pop.staging)).toBeTruthy();
-    /* 받는 곳은 줄마다 칩으로만 보인다 — 목록 위 「받는 곳: …」 안내 줄은 없다. */
     expect(screen.queryByText(/생산창고의 적치 대기/)).toBeNull();
 
-    /* 수량 처음 값은 빈칸, 남은 양 · 반납 가능 양은 칸 아래에. */
     expect((screen.getByRole('textbox', { name: t.pop.qtyLabel }) as HTMLInputElement).value).toBe(
       '',
     );
@@ -66,7 +59,6 @@ describe('P-01-03 반납 입고', () => {
     ).toBeTruthy();
     expect(submitButton(1)).toHaveProperty('disabled', true);
 
-    /* W/O 를 묻는 칸이 없고, 귀속될 W/O 번호도 그리지 않는다(FR-013). */
     expect(screen.queryByText('WO-SYN-0010')).toBeNull();
     const fields = screen
       .getAllByRole('textbox')
@@ -101,12 +93,10 @@ describe('P-01-03 반납 입고', () => {
     await scanLot(user, LOT_C);
     await pressKeys(user, '3.2');
 
-    /* 다른 창고에서 나간 LOT 은 주황 칩으로 따로 보인다. */
     expect(within(table()).getByText(t.pop.otherWarehouse('H 생산창고'))).toBeTruthy();
     expect(screen.getByText(t.pop.sum(3, '60 EA · 3.2 KG'))).toBeTruthy();
 
     await user.click(submitButton(3));
-    /* 받은 창고 이름을 붙인다 — 이 창고 G 둘 · 다른 창고 H 하나(시안 「G 생산창고 적치 대기」 · F-10). */
     await screen.findByText(t.pop.doneIn(3, 'G 생산창고, H 생산창고'));
 
     const posts = sent.filter((each) => each.method === 'POST');
@@ -127,7 +117,6 @@ describe('P-01-03 반납 입고', () => {
       { lotId: 502, returnQty: 40 },
       { lotId: 503, returnQty: 3.2 },
     ]);
-    /* 보낸 뒤 목록을 비운다. */
     expect(screen.queryByRole('group', { name: t.pop.table.label })).toBeNull();
     expect(screen.getByText(t.pop.emptyHint)).toBeTruthy();
   });
@@ -175,7 +164,6 @@ describe('P-01-03 반납 입고', () => {
         2,
       ),
     ).toBe(t.pop.doneIn(2, 'G 생산창고, K 생산창고'));
-    /* 응답 줄이 없으면(옛 응답) 예전대로 적치 대기로 본다. */
     expect(doneTextOf(sent, [], 2)).toBe(t.pop.doneIn(2, 'G 생산창고, K 생산창고'));
   });
 
@@ -226,7 +214,6 @@ describe('P-01-03 반납 입고', () => {
 
   it('서버 #1361 실적으로 쓴 양을 뺀 남은 양은 칸 아래 안내로만 보이고 칸은 비어 있으며, 수량 검사는 허용 10% 를 더한 반납 가능 양으로 한다', async () => {
     const user = userEvent.setup();
-    /* 120 출고 · 실적으로 100 사용 → 남은 양 20 · 반납 가능 30(허용 10%). */
     renderReturn({
       lookup: (lotNo) => jsonResponse(lookupOf({ lotNo, suggestedQty: 20, returnableQty: 30 })),
     });

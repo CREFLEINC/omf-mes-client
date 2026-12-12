@@ -28,7 +28,6 @@ describe('toCandidateRow', () => {
     );
   });
 
-  /* ⛔ 모르는 상태 코드에 이름을 지어내지 않는다(G-9) — 코드를 그대로 든다. */
   it('모르는 상태 코드는 단계 없이 코드를 그대로 든다', () => {
     const row = toCandidateRow(
       productCandidate({ nonconformanceStatusCode: 'SYN-UNKNOWN' as never }),
@@ -49,7 +48,6 @@ describe('toNonconformanceRow', () => {
     expect(row.stage).toBe('NOT_REQUESTED');
   });
 
-  /* 이 화면의 등록은 LOT 하나 단위다 — 여러 LOT 부적합에는 새로 등록할 LOT 이 없다. */
   it('LOT 이 여럿이면 LOT 을 비우고 건수로 적는다', () => {
     const lots = nonconformanceFixture().lots;
     const row = toNonconformanceRow(
@@ -79,7 +77,6 @@ describe('toDecisionRow', () => {
   it('판정 일시를 분까지 자르고 결재 여부를 든다', () => {
     const row = toDecisionRow(decisionFixture({ approvalRequestId: 501 }));
 
-    // 공장 시각(UTC+7) 표시 — +09:00 14:20 은 공장 12:20 이다(omf-all-around#20).
     expect(row.decidedAtText).toBe('2026-09-02 12:20');
     expect(row.hasApproval).toBe(true);
     expect(row.qtyText).toBe('240');

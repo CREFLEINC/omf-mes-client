@@ -1,11 +1,3 @@
-/*
- * P-04-07 출하 완료 — #295 POP 통일 모양(화면 전용 `psc-*`, omf-all-around#334). 공통 모양은 `app/pop-uniform.css`.
- *
- * 위 구획(스캔 칸 · [직접 입력] · [지시서 검색]) → 본문(확인 화면 · 결과) → 아래 작업 줄.
- * 본문만 구르고 스캔 칸과 [출하 완료]는 늘 보인다. 확인 화면 표는 넓은 배치(1200 이상)에서 좌우 2단(왼쪽 출하 품목·창고,
- * 오른쪽 피킹 LOT), 1024 배치는 한 단으로 쌓는다. 표 높이는 데이터만큼이다.
- */
-
 .psc-title {
   position: absolute;
   inline-size: 1px;
@@ -16,7 +8,6 @@
   margin: 0;
 }
 
-/* ── 위 구획: 스캔 칸 + [지시서 검색] — 분할 LOT 라벨 위 구획(스캔 칸 옆 칸)과 같은 배치 ── */
 .psc-top > .pu-card-body {
   display: flex;
   align-items: flex-start;
@@ -30,13 +21,11 @@
   min-width: 0;
 }
 
-/* 칸 이름 줄(20) + 간격(6) 만큼 내려 스캔 칸과 같은 줄에 선다. */
 .psc-search-btn {
   flex: none;
   margin-top: 26px;
 }
 
-/* ── 본문: 이 칸만 구른다 ── */
 .psc-content {
   min-height: 0;
   overflow-y: auto;
@@ -49,12 +38,10 @@
   flex: none;
 }
 
-/* 첫 화면 안내 — 남는 높이 가운데에 둔다. */
 .psc-content > .pu-empty {
   flex: 1 1 auto;
 }
 
-/* ── 표 두 개: 출하 품목 · 피킹 LOT ── */
 .psc-tables {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -68,10 +55,6 @@
   min-width: 0;
 }
 
-/*
- * 두 카드는 늘 같은 높이(위 · 아래 맞춤). 한 쪽에 다 들면 내용 높이, 쪽을 나눌 때(`is-paged`)만 남는 높이를 다 갖는다 —
- * 그때 피킹 LOT 표가 그 높이에 드는 줄만 보이고 아래 쪽 넘김. 표 칸은 첫 줄 높이만큼은 늘 지킨다(`useFitPages`).
- */
 .psc-content > .psc-tables {
   align-items: stretch;
 }
@@ -81,7 +64,6 @@
   min-height: min-content;
 }
 
-/* 쪽을 나눌 때 표 칸 최소 높이는 첫 줄만큼(내용 전체 높이로 늘지 않게 `contain: size`). */
 .psc-tables.is-paged .pu-card-body.split {
   grid-template-rows: minmax(min-content, 1fr) auto;
   min-height: min-content;
@@ -91,7 +73,6 @@
   contain: size;
 }
 
-/* 한 쪽이면 카드 본문 · 표 칸은 내용 높이 — 「총 N건」은 표 바로 아래. */
 .psc-tables:not(.is-paged) .pu-card-body {
   flex: none;
 }
@@ -100,11 +81,6 @@
   grid-template-rows: auto auto;
 }
 
-/*
- * 두 표는 늘 좌우로 둔다(사용자 지시 2026-11-20 — 1024 포함). 공통 표 규칙 그대로: 코드·수량·머리글은 글자만큼
- * 한 줄(`fit`), 남는 폭은 품목명과 LOT 칸(번호 아래 창고 몫)이 갖고 모자라면 그 둘만 낱말 경계에서 줄을 바꾼다.
- * 반 폭에 들게 칸 좌우 여백만 줄인다.
- */
 .psc-tables .pu-table th,
 .psc-tables .pu-table td {
   padding-left: 6px;
@@ -121,23 +97,19 @@
   white-space: nowrap;
 }
 
-/* 막는 이유가 짚는 줄 — 연한 빨강. */
 .psc-row-blocked > td {
   background: var(--pu-bad-bg);
 }
 
-/* 초과는 경고가 아니라 정보다 — 노란 글자만. */
 .pu-table td.psc-over {
   color: var(--pu-warn);
   font-weight: 700;
 }
 
-/* 초과 0 은 흐리게(시안 2026-11-20). */
 .pu-table td.psc-zero {
   color: var(--pu-text-3);
 }
 
-/* 피킹 수량 = 지시 수량 — 초록 글자 + 체크(시안 「수량 일치 시각적 강조」). */
 .psc-match {
   display: inline-flex;
   align-items: center;
@@ -152,7 +124,6 @@
   display: block;
 }
 
-/* LOT 번호 — 좁은 폭(1024)에서 말줄임 없이 다 보이게 줄을 바꾼다. */
 .pu-table td.psc-lot-no {
   white-space: normal;
   overflow: visible;
@@ -163,10 +134,6 @@
   text-align: center;
 }
 
-/*
- * 머리 박스 — 지시서 번호 · 출하 여부까지 정보 격자 한 박스에(사용자 지시 2026-11-20). 박스 모양(테두리 · 둥근 모서리 ·
- * 바탕 · 안쪽 여백)은 OQC 정보 띠(`pu-band-stack > .pu-band.grid`)와 같고, 안쪽 격자는 테두리·바탕을 박스에 넘긴다.
- */
 .psc-band {
   flex: none;
   display: flex;
@@ -187,13 +154,11 @@
   min-height: 0;
 }
 
-/* 출하 품목 표의 라인 · 지시량 · 피킹량 · 초과량 · LOT 수 — 머리·칸 모두 가운데(사용자 지시 2026-11-20). */
 .pu-table th.psc-c,
 .pu-table td.psc-c {
   text-align: center;
 }
 
-/* 창고 칩은 여럿이면 줄을 바꾼다(값 칸 기본은 한 줄). */
 .psc-band .pu-band .kv > b:has(> .psc-wh-chips) {
   white-space: normal;
 }
@@ -228,15 +193,6 @@
   text-align: center;
 }
 
-/* ── 지시서 검색 창: 찾기 칸 · 거르기 줄은 늘 보이고, 결과가 많을 때만 목록이 구른다 ── */
-/*
- * 창 안은 구르지 않는다 — 결과가 한 쪽에 다 들면 창은 내용만큼, 넘치면 창 높이를 화면 끝까지(위아래 12px 여백) 키우고
- * 목록 칸이 남은 높이를 갖는다 — 큰 화면일수록 한 쪽에 카드가 더 든다. 한 쪽 건수는 그 칸 높이로 잰다(`useFitCount`).
- */
-/*
- * ⛔ 내용만큼일 때의 최대 높이도 같은 값으로 둔다 — 기본(86vh)보다 낮으면 「한 쪽에 다 든다 → 내용만큼 줄임 → 잘림 →
- *    쪽 넘김 → 다시 다 든다」가 끝없이 돈다(1700×1350 에서 실측, 화면 오류).
- */
 .pu-dialog:has(.psc-search) {
   max-height: calc(100vh - 24px);
 }
@@ -297,5 +253,3 @@
   color: var(--pu-text-2);
   font-size: 15px;
 }
-
-/* 1024 배치에서는 두 표를 한 단으로 쌓는다 — 반 폭에는 출하 품목 표의 수량 칸이 다 들지 않아 잘린다. */

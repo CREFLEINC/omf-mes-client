@@ -38,7 +38,6 @@ describe('재고 재등록 본문', () => {
     expect(body).not.toHaveProperty('remarks');
   });
 
-  /* omf-all-around#364 — 영업일은 공장 날짜다. 한국 자정 직후 제출이면 공장의 전날이다. */
   it('한국 자정 직후 제출이면 영업일은 공장의 전날이다', () => {
     const body = toCreateBody({
       draft: {

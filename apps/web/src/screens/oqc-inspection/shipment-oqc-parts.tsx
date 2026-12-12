@@ -13,10 +13,6 @@ import {
 
 type ShipmentRequestLot = components['schemas']['ShipmentRequestLot'];
 
-/**
- * 출하 OQC 새 흐름(피처 010)의 작은 표시 부품 — W-04-03 · P-04-06 이 같은 말 · 같은 색으로 그린다.
- */
-
 const s = messages.oqcInspection.shipment;
 
 export const overviewText = (overview: LotOverview): string => {
@@ -60,12 +56,9 @@ export const LotJudgmentChip = ({
   </Chip>
 );
 
-/** 창고 · 위치별 몫 — 「창고A A-01-01 40 · 창고B B-02-01 20」. 지시서를 못 읽었으면 빈 글. */
 export const portionsText = (
   lot: ShipmentRequestLot | null,
-  /** 적치 대기 자리를 시스템 코드 대신 이 이름으로 적는다(P-04-06). 없으면 위치 코드 그대로. */
   stagingLabel?: string,
-  /** 수량 옆 단위(P-04-06 — 다른 POP 화면처럼 단위를 붙인다). 비우면 수량만(관리웹 그대로). */
   uom?: string,
 ): string =>
   (lot?.portions ?? [])
@@ -82,7 +75,6 @@ export const portionsText = (
     )
     .join(' · '); // ui-check-ignore: C-13 시안 W0403 · P0406 「창고 · 위치」 칸 표기
 
-/** 교체된 LOT 의 근거 한 줄 — 「불합격 · PDA 교체 11-18 11:02 작업자 · 부적합 NC-…」. */
 export const replacedText = (lot: ShipmentRequestLot | null): string => {
   const replacement = lot?.replacement ?? null;
   if (replacement === null) return s.lots.replacedFallback;

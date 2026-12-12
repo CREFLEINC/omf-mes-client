@@ -24,27 +24,17 @@ const number = (value: number): string => new Intl.NumberFormat('ko-KR').format(
 interface DefectDistributionListProps {
   distribution: UseQueryResult<DefectDistribution>;
   rows: readonly DistributionRow[];
-  /** 수입검사만 고르면 서버가 분포를 따로 내지 못한다 — 표 대신 안내를 둔다. */
   iqcOnly: boolean;
   group: DistributionGroup;
   onGroupChange: (group: DistributionGroup) => void;
-  /** 추이에서 고른 날 — 그 날의 분포만 보이는 중이다. */
   pickedDay: string | null;
   onClearDay: () => void;
   pickedKey: string | null;
-  /** 줄을 고른다. 고른 줄을 다시 누르면 `null`. */
   onPick: (key: string | null) => void;
   collapse: PaneCollapse;
-  /** 좌우 배치 — 열을 줄이지 않고 표 안에서 가로로 구른다. */
   scrollX: boolean;
 }
 
-/**
- * 「불량 분포」 목록 — 「불량 분석」 탭의 왼쪽(사용자 2026-12-09 개선안 A + C).
- * - 묶음 기준은 제목 줄의 붙임 단추(종전에는 이름표가 달린 선택 칸 한 줄이었다).
- * - 대분류 합계 줄 없이 상세 줄만 — 같은 수가 두 줄로 보이지 않는다(`toDistributionRows`). 비중 칸에 막대.
- * - 줄을 고르면 오른쪽에 그 불량의 기록이 보인다. 추이에서 날을 고르면 그 날의 분포만 보인다.
- */
 export const DefectDistributionList = ({
   distribution,
   rows,
@@ -72,7 +62,6 @@ export const DefectDistributionList = ({
       header: a.columns.defectCode,
       align: 'start',
       width: '200px',
-      /* 줄 아무 곳이나 눌러 고른다 — 키보드는 이 단추로(Tab · Enter · 위아래). */
       render: (row) => (
         <button
           type="button"
@@ -103,7 +92,6 @@ export const DefectDistributionList = ({
       header: a.columns.share,
       align: 'end',
       width: '180px',
-      /* 막대는 가장 큰 줄을 꽉 채운 길이로 — 순위가 길이로 읽힌다. 수는 소수 한 자리. */
       render: (row) => (
         <span className="defect-share">
           <span className="defect-share-track" aria-hidden="true">
@@ -130,10 +118,6 @@ export const DefectDistributionList = ({
         className="inspection-results-pane-head defect-distribution-head"
       >
         <span className="defect-analysis-basis">{a.distributionBasis}</span>
-        {/*
-         * 공정으로 묶으면 합계가 실제보다 클 수 있다 — 종전의 노란 경고 줄 대신 ⓘ 단추 뒤에 풀어 쓴 설명
-         * (사용자 지시 2026-12-09).
-         */}
         {!iqcOnly && group !== 'defectCode' && (
           <InfoTip
             label={a.processTotal.label}

@@ -1,10 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-05-12 설비·설비그룹 마스터. 화면이 부르는 말은 「설비 그룹」(`nhóm thiết bị`)이고,
- * 저장처 이름(`productionLineId`)은 옮기지 않는다.
- */
 export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
   title: 'Quản lý dây chuyền sản xuất',
   actions: {
@@ -24,7 +20,6 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
       'Chưa có chu kỳ hiệu chuẩn nên không bật được. Hãy đặt chu kỳ ở dữ liệu gốc thiết bị đo trước.',
     calibrationDatesReadOnly:
       'Ngày hiệu chuẩn được đặt khi đăng ký lịch sử hiệu chuẩn. Ở đây chỉ xem được.',
-    /** 폐기(`thanh lý`)와 사용 중지(`ngừng sử dụng`)가 다른 축이라는 말을 그대로 옮긴다. */
     statusNotEditableHere:
       'Trạng thái vận hành chỉ đổi bằng thanh lý. Đây là trục khác với ngừng sử dụng.',
     codeLockUnknown: 'Chưa tải được thông tin thiết bị nên không đổi được mã.',
@@ -73,7 +68,6 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
   tabs: {
     group: 'Thông tin dây chuyền',
     equipment: 'Thiết bị',
-    /** 부여(`gán`) 탭이다 — 마스터(`dữ liệu gốc`)는 화면 수준 탭이 따로 갖는다. */
     inspection: 'Gán hạng mục kiểm tra định kỳ',
   },
   dispose: {
@@ -169,7 +163,6 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     lastCalibrationDate: 'Ngày hiệu chuẩn gần nhất',
     calibrationDueDate: 'Ngày hiệu chuẩn dự kiến kế tiếp',
     calibrationCycle: 'Chu kỳ hiệu chuẩn',
-    /** 선택칸의 «Không chỉ định» 과 글자가 겹치면 안 된다 — 값 없음이 아니라 기록 없음이다. */
     notRecorded: 'Không có ghi nhận',
     equipmentCode: 'Mã thiết bị',
     equipmentName: 'Tên thiết bị',
@@ -188,7 +181,6 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     isActive: 'Sử dụng',
     memberCount: 'Thiết bị trực thuộc',
   },
-  /** 계약이 닫은 두 값. 라인은 생산 라인이라 `chuyền sản xuất`, 작업구역은 `khu vực làm việc`. */
   groupTypes: {
     LINE: 'Chuyền sản xuất',
     WORK_AREA: 'Khu vực làm việc',
@@ -216,13 +208,11 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
       'Gán hạng mục kiểm tra định kỳ thì thiết bị của dây chuyền này sẽ thực hiện hạng mục đó.',
     editAction: 'Hạng mục kiểm tra định kỳ',
     dialogTitle: 'Gán hạng mục kiểm tra định kỳ',
-    /** 부여 창 머리의 대상 상자 제목 — 아래에 이름 · 코드가 선다(#360). */
     targetCaption: 'Đối tượng gán',
     addLabel: 'Thêm hạng mục',
     addPlaceholder: 'Hãy chọn hạng mục kiểm tra định kỳ để gán',
     cycleTypePlaceholder: 'Hãy chọn đơn vị chu kỳ',
     cycleIntervalPlaceholder: 'Hãy nhập khoảng chu kỳ',
-    /** 「어디서 만드나」를 같은 화면의 탭 이름으로 짚는다 — 탭 이름과 글자를 맞춘다. */
     masterLoadFailed: 'Không tải được danh sách hạng mục kiểm tra định kỳ.',
     removeAction: 'Gỡ gán',
     removeLabel: (itemName: string): string => `Gỡ gán ${itemName}`,
@@ -237,7 +227,6 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
       cycleBaseDate: 'Ngày cơ sở',
       activation: 'Sử dụng',
     },
-    /** 베트남어는 수를 뒤에 두지 못한다 — `Mỗi 3 ngày` 처럼 앞에 «Mỗi» 를 세운다. */
     cycleText: (interval: number, unitLabel: string): string =>
       `Mỗi ${String(interval)} ${unitLabel}`,
     baseDateNote: 'Để trống thì ngày gán trở thành ngày cơ sở.',

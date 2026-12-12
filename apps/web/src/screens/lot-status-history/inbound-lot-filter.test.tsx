@@ -10,11 +10,6 @@ import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/a
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import { LotStatusHistoryScreen } from './screen';
 
-/*
- * FR-035 W-03-01 LOT 현황·변경이력 — 입하 LOT 칸 · 거르기(005 계약 §13 · screens/W-03-01.md).
- * 값은 전부 지어낸 합성값이다.
- */
-
 const t = messages.lotStatusHistory;
 const IL_NO = 'IL-20261112-0001';
 
@@ -35,7 +30,6 @@ const row = (overrides: Partial<LotQualityStatusForward>): LotQualityStatusForwa
 
 const ROWS = [
   row({ lotId: 401, lotNo: 'SAMPLE-LOT-001', inboundLotId: 9901, inboundLotNo: IL_NO }),
-  /* 입하 LOT 이 없는 LOT(생산 · 재생) — 칸은 빈칸이다. */
   row({ lotId: 402, lotNo: 'SAMPLE-LOT-002' }),
 ];
 
@@ -76,7 +70,6 @@ const setup = (route = '/quality/lot-status') => {
         return jsonResponse(list(items));
       },
     },
-    /* 나머지 참조(창고 · 품목 · 단위 …)는 빈 목록이다 — 이 시험이 보는 것은 입하 LOT 칸 · 조건뿐이다. */
     {
       match: (request) => request.method === 'GET',
       respond: () => jsonResponse(list([])),
@@ -124,7 +117,6 @@ describe('FR-035 W-03-01 LOT 현황 — 입하 LOT 칸 · 거르기', () => {
     ).toBe(true);
   });
 
-  /* 조회 줄의 「입하 LOT 번호」 칸은 뺐다(사용자 지시 2026-12-08) — 입하 LOT 으로는 행의 번호를 눌러 거른다. */
   it('조회 조건에 「입하 LOT 번호」 칸이 없다 — 조건 더보기를 펼쳐도', async () => {
     const { user } = setup();
 
@@ -147,7 +139,6 @@ describe('FR-035 W-03-01 LOT 현황 — 입하 LOT 칸 · 거르기', () => {
     expect(lastOf(urls, '/quality/lot-status-summary')?.searchParams.get('inboundLotId')).toBe(
       '9901',
     );
-    /* 단추 누름은 줄 고르기로 번지지 않는다. */
     expect(locationSearch().has('lot')).toBe(false);
     expect(screen.getByText(t.lotFilter.inboundLotChip(IL_NO))).toBeInTheDocument();
 

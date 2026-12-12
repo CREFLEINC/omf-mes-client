@@ -26,10 +26,6 @@ const named = (source: LookupResult, id: number | null | undefined) =>
     ? '미지정'
     : (source.entries.find((entry) => entry.value === String(id))?.label ??
       (source.isLoading ? '조회 중' : source.isError ? '조회 실패' : '연결 정보 확인 필요'));
-/**
- * 개정 요약 — 코드 · 개정 · 기준 수량을 카드 제목 아래 한 줄에 「이름 값」으로 나란히(사용자 지시 2026-12-03). 상태 칩
- * (「확정」 · 「기본 BOM」)과 유효기간은 두지 않는다.
- */
 function RevisionSummary({
   kind,
   code,
@@ -73,11 +69,9 @@ const Grid = ({
   children,
 }: {
   label: string;
-  /** 열 폭 저장 이름 — 열 구성이 다른 표가 같은 이름으로 폭을 나눠 쓰지 않게 한다. */
   storageName?: string;
   columns: string[];
   widths: number[];
-  /** 표를 상자 폭까지 늘리지 않고 열 폭 합만큼 — 칸 사이가 벌어지지 않는다(BOM 구성, 사용자 지시 2026-12-03). */
   compact?: boolean;
   className?: string;
   children: ReactNode;
@@ -100,10 +94,6 @@ const Grid = ({
       const codeWidth = code?.getBoundingClientRect().width ?? 104;
       const nameWidth = name?.getBoundingClientRect().width ?? 180;
       element.style.setProperty('--revision-code-width', `${codeWidth}px`);
-      /*
-       * BOM 구성 · Routing 의 코드 · 이름 열은 같은 폭(사용자 지시 2026-12-06) — 두 표가 함께 선 칸에 넓은 쪽 폭을 적어 두고,
-       * 두 표의 열이 그 폭보다 좁아지지 않게 한다(열 폭은 줄지 않고 넓은 쪽으로만 맞춘다).
-       */
       const host = element.parentElement?.closest<HTMLElement>('.erp-wo-master-details');
       if (host && codeWidth > 0 && nameWidth > 0) {
         for (const [key, width] of [
@@ -174,7 +164,6 @@ const Grid = ({
           <tbody>{children}</tbody>
         </table>
       </div>
-      {/* 쪽 이동 줄은 두지 않는다 — 구성 자재 · 공정은 한 번에 다 보인다(사용자 지시 2026-12-03). */}
     </>
   );
 };
@@ -182,13 +171,8 @@ const quantityText = (value: number) =>
   value.toLocaleString(undefined, { maximumFractionDigits: 6 });
 const mode = (value: boolean | undefined, yes = '사용', no = '미사용') =>
   value == null ? '미제공' : value ? yes : no;
-/** Routing 공정 표의 조건 값 — 필수 · 사용 · 예는 Y, 선택 · 미사용 · 아니요는 N(사용자 지시 2026-12-03). */
 const yesNo = (value: boolean | undefined) => mode(value, 'Y', 'N');
 
-/**
- * `plantId`·`quantity` 를 주면 구성 자재마다 필요 수량·가용 수량·재고 상태 칸을 더한다(omf-all-around#320).
- * 필요 수량은 `quantity`(만들 모품목 수량) 기준이고 부족해도 경고만 한다.
- */
 export const BomTable = ({
   id,
   plantId,
@@ -199,12 +183,7 @@ export const BomTable = ({
   id: number;
   plantId?: number | null;
   quantity?: number | null;
-  /**
-   * 카드 제목 줄(제목 · 안내)을 주면 그 줄에 「기준 수량 N EA」를 제목 바로 오른쪽에 두고 코드 · 개정 요약은 두지 않는다
-   * (사용자 지시 2026-12-03 — 작업계획 편성 BOM 카드). 주지 않으면 개정 요약 한 줄(개정 상세 화면).
-   */
   heading?: ReactNode;
-  /** 제목 줄 끝에 둘 안내(적용 개정 안내) — 기준 수량 뒤, 줄 오른쪽 끝. */
   headingAside?: ReactNode;
 }) => {
   const { client } = useApiClient();
@@ -250,10 +229,6 @@ export const BomTable = ({
   const processes = useProcessOptions(
     shown.some((row) => row.actualUseProcessId != null || row.routingOperationId != null),
   );
-  /*
-   * 관리 공정 · 실제 사용 공정은 공정 코드만 — 「Rev N · 1. 사출」 · 「코드 · 사출」의 개정 · 순서 · 공정명은 뺀다(사용자 지시
-   * 2026-12-03). 관리 공정(Routing 공정)은 그 공정이 가리키는 공정 마스터의 코드다.
-   */
   const processCodeOf = (processId: string | undefined) => {
     const entry = processes.entries.find((item) => item.value === processId);
     return (
@@ -332,7 +307,6 @@ export const BomTable = ({
       {rows.length ? (
         <Grid
           label="BOM 구성"
-          /* 열 폭을 좁힌 기본값(2026-12-03)이 예전에 저장한 폭에 덮이지 않게 저장 이름을 바꾼다. */
           storageName={withAvailability ? 'BOM 구성 가용 수량 v2' : 'BOM 구성 v2'}
           compact
           className="erp-wo-bom-table"
@@ -415,7 +389,6 @@ export const RoutingTable = ({
   hideHeading = false,
 }: {
   id: number;
-  /** 표 위의 「코드 · 개정」 줄을 빼는가 — 선택 칸이 같은 값을 보일 때. */
   hideHeading?: boolean;
 }) => {
   const { client } = useApiClient();
@@ -452,12 +425,7 @@ export const RoutingTable = ({
   if (!operations.data) return <SkeletonText lines={4} />;
   return (
     <>
-      {/* Routing 기본 정보(상태 · 코드 · 개정 · 유효기간) 상자는 두지 않는다 — 위 선택 칸이 같은 값을 보인다(사용자 지시 2026-12-02). */}
       {rows.length ? (
-        /*
-         * 조건 열 이름은 짧게(설비 · 금형 · 자재 투입), 값은 Y / N, 표는 열 폭 합만큼(사용자 지시 2026-12-03).
-         * 좁힌 기본 폭이 예전에 저장한 폭에 덮이지 않게 저장 이름을 바꾼다.
-         */
         <Grid
           label="Routing 공정"
           storageName="Routing 공정 v2"

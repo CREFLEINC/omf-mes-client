@@ -31,7 +31,6 @@ const renderPane = (overrides: Partial<Parameters<typeof ItemListPane>[0]> = {})
     ...overrides,
   };
 
-  /* 화면처럼 위 조건 상자와 왼쪽 목록을 함께 세운다. */
   render(
     <>
       <ItemFilterBar
@@ -74,7 +73,6 @@ describe('ItemListPane — 목록', () => {
     expect(onSelect).toHaveBeenCalledWith(1001);
   });
 
-  /* 줄 어디를 눌러도 그 품목을 고른다(`BoardTable` 의 `pick`). */
   it('품목명 칸을 눌러도 고른다', async () => {
     const { onSelect, user } = renderPane();
 
@@ -101,7 +99,6 @@ describe('ItemListPane — 목록', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  /* 좁은 좌 페인에서 열 하나를 더 두면 이름 열이 짓눌린다 — 이름 옆 라벨로 붙인다(#358). */
   it('미사용 품목은 이름 옆에 「미사용」 라벨을 붙인다', () => {
     renderPane();
 
@@ -113,11 +110,6 @@ describe('ItemListPane — 목록', () => {
   });
 });
 
-/**
- * M12 — 품목 신규 생성 경로가 없다.
- *
- * 계약에 `POST /mdm/items`가 없다. 품목은 외부 정본이고 이 화면은 확장 속성만 단다.
- */
 describe('ItemListPane — 신규 생성 경로가 없다 (M12)', () => {
   it('추가 액션이 없다', () => {
     renderPane();
@@ -147,7 +139,6 @@ describe('ItemListPane — 조회 조건', () => {
     });
   });
 
-  /* 해제 축이라 변경 즉시 적용한다 — 「조회」를 한 번 더 누르게 하지 않는다. */
   it('미사용 포함은 즉시 적용한다', async () => {
     const { onApplyFilters, user } = renderPane();
 
@@ -161,7 +152,6 @@ describe('ItemListPane — 조회 조건', () => {
     });
   });
 
-  /* 품목유형처럼 「조회」로 건다. */
   it('IQC 대상 조건을 골라 조회한다', async () => {
     const { onApplyFilters, user } = renderPane();
 
@@ -182,7 +172,6 @@ describe('ItemListPane — 조회 조건', () => {
     expect(onApplyFilters).toHaveBeenCalledWith(EMPTY_ITEM_FILTERS);
   });
 
-  /* C-6 — 초기화는 편집 중인 값이나 걸린 조건이 처음 값과 다를 때만 보인다. */
   it('초기화는 바뀐 것이 있을 때만 보이고, 누르면 치던 검색어도 비운다', async () => {
     const { user } = renderPane();
 
@@ -195,7 +184,6 @@ describe('ItemListPane — 조회 조건', () => {
     expect(screen.queryByRole('button', { name: '초기화' })).not.toBeInTheDocument();
   });
 
-  /* 선택지 이름은 코드 그룹이 준다. 목록 밖 코드가 주소에 실려 와도 사라지지 않는다. */
   it('품목 유형 선택지를 코드 그룹 이름으로 낸다', () => {
     renderPane({
       itemTypeOptions: [{ code: 'FINISHED', codeName: '완제품' }],

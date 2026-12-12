@@ -4,8 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { createStubFetch, jsonResponse, renderHookWithProviders } from '../../test/api-harness';
 import { useItemLookupFor } from './lookups';
 
-/** W-03-10 품목 이름(G2 L-c) — 첫 쪽 목록 밖 품목은 단건으로 받는다. 값은 지어낸 것이다. */
-
 const item = (itemId: number, itemCode: string, itemName: string) => ({
   itemId,
   itemCode,

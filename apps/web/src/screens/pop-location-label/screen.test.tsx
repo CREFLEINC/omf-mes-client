@@ -14,7 +14,6 @@ import { PopLocationLabelScreen } from './screen';
 
 const t = messages.popLocationLabel;
 
-/** 사번을 갖춘 정상 진입. 값은 지어낸 것이다. */
 const ENTRY_ROUTE = '/pop/location-label?workerNo=3391';
 
 const pathOf = (request: Request): string => new URL(request.url).pathname;
@@ -30,10 +29,6 @@ const WAREHOUSE = {
   isActive: true,
 };
 
-/*
- * ⚠ `locationId` 와 `locationCode` 를 «닮지 않게» 둔다. 코드에서 식별자를 유추하는 잘못을
- *   테스트가 잡아내야 한다 — 실 데이터에서 둘은 전혀 다른 축이다.
- */
 const location = (locationId: number, locationCode: string, isActive = true) => ({
   locationId,
   warehouseId: 7,
@@ -62,23 +57,14 @@ const issuedRecord = (documentIssueLogId: number, targetId: number, issueSeq: nu
 });
 
 interface Options {
-  /** 위치별 발행 횟수. 없는 위치는 요약에서 빠진다(=아직 안 찍었다). */
   issueCounts?: Record<number, number>;
-  /** 프린터 목록. 기본은 1건 */
   printers?: unknown[];
-  /** 발행 요청을 담아 둔다 */
   writes?: Request[];
-  /** 인쇄 결과 보고 요청을 담아 둔다 */
   reports?: Request[];
-  /** 렌디션 조회 요청을 담아 둔다 — 건별로 나가는지 검사한다 */
   renditionCalls?: string[];
-  /** 렌디션 조회가 실패하는 경우 — 인쇄 실패로 이어져야 한다 */
   renditionFails?: boolean;
-  /** 발행 이력 요약 조회가 실패하는 경우 — 발행이 막히고 사유가 보여야 한다 */
   summaryFails?: boolean;
-  /** 위치 목록을 바꾼다 — 서버 한 쪽(50건 묶음) 시험용. */
   locations?: ReturnType<typeof location>[];
-  /** 위치 조회 요청을 담아 둔다 */
   locationCalls?: URLSearchParams[];
 }
 
@@ -91,7 +77,6 @@ const routes = (options: Options): StubRoute[] => [
     match: (request) => pathOf(request) === '/mdm/locations',
     respond: (request) => {
       const search = new URL(request.url).searchParams;
-      /* 서버처럼 `includeInactive` 가 참이 아니면 사용 중인 위치만 낸다. */
       const all = (options.locations ?? LOCATIONS).filter(
         (each) => search.get('includeInactive') === 'true' || each.isActive,
       );
@@ -215,7 +200,6 @@ const renderScreen = (options: Options = {}) =>
     },
   );
 
-/** 셸 인쇄 통로를 세운다. 실기에서는 preload 가 `window.pop` 을 심는다. */
 const installPrintBridge = (save: (...args: unknown[]) => Promise<string>) => {
   (globalThis as { pop?: unknown }).pop = { rendition: { save } };
 };
@@ -233,15 +217,7 @@ const chooseLocation = async (user: ReturnType<typeof userEvent.setup>, location
   await user.click(await screen.findByRole('checkbox', { name: t.location.choose(locationCode) }));
 };
 
-/**
- * 발행 단추가 열릴 때까지 기다렸다가 누른다.
- *
- * ⚠ **고른 직후에는 잠겨 있다** — 회차를 모르는 채 보내면 사유가 빠져 전건이 실패하므로,
- *   화면이 발행 이력 요약을 받을 때까지 단추를 열지 않는다. 기다리지 않고 누르면 **아무 일도
- *   일어나지 않은 것**을 시험이 「보내지 않았다」로 잘못 읽는다.
- */
 const clickIssue = async (user: ReturnType<typeof userEvent.setup>) => {
-  /* 고른 수가 단추 이름에 붙는다 — 「라벨 N장 발행」. */
   const button = await screen.findByRole('button', { name: /^라벨 \d+장 발행$/u });
 
   await waitFor(() => {
@@ -270,20 +246,12 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
       expect(writes).toHaveLength(1);
     });
 
-    /*
-     * ⛔ **첫 발행에 재발행 사유가 실리면 안 된다** — 서버는 회차 2 이상인 기록에만 이 값을
-     *    남기므로, 붙여 보내면 이력이 거짓이 된다. `toEqual` 이라 여분의 칸도 잡힌다.
-     */
     await expect(writes[0]?.clone().json()).resolves.toEqual({
       documentTypeCode: 'LOCATION_LABEL',
       targets: [{ targetTypeCode: 'LOCATION', targetId: 41 }],
       printerName: 'label-a',
     });
 
-    /*
-     * 발행 기록 1건 = 인쇄 1번 = 보고 1번. ⭐ 서버 렌디션은 부르지 않는다 — 100 × 60 mm 좌표라
-     * 80 × 30 mm 라벨지에 맞지 않아 POP 이 직접 짠다(#1344).
-     */
     await waitFor(() => {
       expect(save).toHaveBeenCalledTimes(1);
     });
@@ -306,7 +274,6 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     await chooseLocation(user, 'S230-02');
     await clickIssue(user);
 
-    /* 사유를 받기 전에는 한 건도 나가지 않는다 — 나가면 전건이 422 로 실패한다. */
     expect(await screen.findByText(t.reissue.notice(1))).toBeInTheDocument();
     expect(writes).toHaveLength(0);
 
@@ -324,7 +291,6 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
   it('한 건이 인쇄에 실패해도 나머지를 계속 찍고, 실패한 자리를 위치 코드로 짚는다', async () => {
     const user = userEvent.setup();
     const reports: Request[] = [];
-    /* 첫 건만 실패시킨다 — 「건별 실패가 정상」이 지켜지는지 잰다. */
     const save = vi
       .fn()
       .mockRejectedValueOnce(new Error('프린터를 찾을 수 없습니다'))
@@ -347,7 +313,6 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
       await screen.findByText(t.print.failedAt('S230-01', '프린터를 찾을 수 없습니다')),
     ).toBeInTheDocument();
 
-    /* 실패도 보고한다 — 찍히지 않았다는 사실이 서버에 남아야 재발행 사유가 선다. */
     await waitFor(() => {
       expect(reports).toHaveLength(2);
     });
@@ -360,7 +325,6 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     const reports: Request[] = [];
     const renditionCalls: string[] = [];
 
-    /* 통로를 세우지 않는다 — 관리웹 브라우저에서 이 화면을 연 상황이다. */
     renderScreen({ writes, reports, renditionCalls });
 
     await chooseWarehouse(user);
@@ -371,10 +335,6 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
       expect(writes).toHaveLength(1);
     });
 
-    /*
-     * ⛔ **통로가 없으면 그리지도 보고하지도 않는다.** 받아 봐야 버릴 바이트이고, 보고하면
-     *    나오지 않은 라벨이 나온 것으로 남는다(공유계약 F-6).
-     */
     expect(renditionCalls).toHaveLength(0);
     expect(reports).toHaveLength(0);
     expect(await screen.findByText(t.print.noBridge)).toBeInTheDocument();
@@ -398,10 +358,8 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     const [bytes, , , format] = save.mock.calls[0] as [Uint8Array, string, string, string];
     const command = new TextDecoder().decode(bytes);
 
-    /* ⛔ 형식은 바이트가 정한다 — 셸이 고른 형식을 따라가면 TSPL 이 그림으로 저장된다. */
     expect(format).toBe('tspl');
     expect(command).toContain('SIZE 50 mm,30 mm');
-    /* 별칭이 없는 위치 — 코드가 큰 줄, 끝 줄은 창고와 회차. 위치명은 싣지 않는다. */
     expect(command).toContain('"S230-02"');
     expect(command).toContain('"WH S230"');
     expect(command).toContain('"#1"');
@@ -429,7 +387,6 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
       ...new TextDecoder().decode(bytes).matchAll(/^TEXT \d+,\d+,"0",0,(\d+),\d+,"([^"]*)"\r$/gmu),
     ].map((match) => ({ point: Number(match[1]), content: match[2] }));
 
-    /* jsdom 에는 Canvas 가 없어 한글 별칭은 결정 17 대로 ? 로 찍힌다 — 자리와 크기만 본다. */
     const alias = lines.find((line) => line.content === '?? ??');
     const code = lines.find((line) => line.content === 'S230-01');
 
@@ -446,10 +403,6 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     await chooseWarehouse(user);
     await chooseLocation(user, 'S230-01');
 
-    /*
-     * ⛔ **조용히 잠그지 않는다.** 사유가 없으면 작업자는 고른 자리를 앞에 두고 죽은 단추만
-     *    누른다 — 기다려도 풀리지 않는 상태다.
-     */
     expect(await screen.findByText(t.issue.summaryFailed)).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: t.issue.retrySummary })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.issue.actionCount(1) })).toBeDisabled();
@@ -490,7 +443,6 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     expect(screen.getByText(t.location.awaitingWarehouse)).toBeInTheDocument();
   });
 
-  /* 세 번째 열은 「상태」 — 모든 줄에 사용 여부를 적는다(사용자 지시 2026-09-18 · omf-all-around#11). */
   it('상태 열에 사용·미사용을 모든 줄에 적는다', async () => {
     const user = userEvent.setup();
     renderScreen();
@@ -512,7 +464,6 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     expect(stateOf('S230-03')).toBe('미사용');
   });
 
-  /* 사용 여부 보기(사용자 결정 2026-12-10) — 처음엔 사용만, 미사용은 미사용만, 전체는 모두. 바꾸면 고른 자리가 풀린다. */
   it('사용 여부 구분 단추로 미사용 위치를 숨기거나 따로 본다', async () => {
     const user = userEvent.setup();
     const locationCalls: URLSearchParams[] = [];
@@ -560,7 +511,6 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     expect(await screen.findByText(t.location.emptyInactive)).toBeInTheDocument();
   });
 
-  /* 위치명 옆에 별칭 열(`aliasName`) — 없으면 「–」(사용자 지시 2026-11-19). */
   it('별칭 열에 위치 별칭을 적는다', async () => {
     const user = userEvent.setup();
     renderScreen();
@@ -578,14 +528,9 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     expect(aliasOf('S230-02')).toBe('–');
   });
 
-  /*
-   * 「등록된 프린터가 없다」 띠는 두지 않고, 본문에 프린터 칸도 두지 않는다 — 프린터는 공통 메뉴 맨 위 줄
-   * 프린터 칩이 «프린터 미연결»로 말한다(#291 · 사용자 지시 2026-11-17).
-   */
   it('프린터가 없으면 맨 위 줄 프린터 칩이 미연결이라 말하고, 본문에 프린터 칸은 없다', async () => {
     renderScreen({ printers: [] });
 
-    /* 맨 위 줄은 아이콘 + 점만 보인다(사용자 지시 2026-12-04) — 「미연결」은 힌트로 남는다. */
     expect(
       await screen.findByTitle(messages.productionResult.flow.work.printerNone),
     ).toBeInTheDocument();
@@ -605,10 +550,6 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     expect(screen.getByRole('button', { name: t.issue.action })).toBeDisabled();
   });
 
-  /*
-   * 서버에서는 전처럼 50건 묶음으로 받고 화면에서 쪽으로 나눈다. 「전체 선택」은 받은 묶음 50건을 모두 고른다 —
-   * 한 화면 쪽(표 높이)만 고르면 많이 뽑는 일이 불편해진다(main 결정 #295).
-   */
   it('전체 선택은 받은 50건 묶음을 모두 고르고, 다음 묶음에서 다시 누르면 더해진다', async () => {
     const user = userEvent.setup();
     const many = Array.from({ length: 60 }, (_, index) =>
@@ -622,13 +563,11 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
 
     expect(locationCalls[0]?.get('size')).toBe('50');
     expect(locationCalls[0]?.get('page')).toBe('1');
-    /* 한 화면 쪽에는 표 높이만큼만(시험 환경 기본 5줄) 보인다. */
     expect(screen.getAllByRole('checkbox')).toHaveLength(5);
 
     await user.click(screen.getByRole('button', { name: t.location.selectAll(50) }));
     expect(screen.getByRole('button', { name: t.issue.actionCount(50) })).toBeInTheDocument();
 
-    /* 마지막 화면 쪽으로 가면 다음 묶음(51~60)을 받는다 — 쪽 번호는 전체 기준 하나다. */
     await user.click(screen.getByRole('button', { name: messages.popUniform.pager.next }));
     for (let index = 0; index < 9; index += 1) {
       await user.click(screen.getByRole('button', { name: messages.popUniform.pager.next }));

@@ -12,16 +12,6 @@ type Warehouse = components['schemas']['Warehouse'];
 
 const t = messages.shipmentProcessing.loadingInfo;
 
-/**
- * ②상차 정보 — 6항목(차량번호·운전자명·봉인번호·운송장번호·상차담당·운송사) + 출하 창고.
- *
- * 창고는 계획서 미결 항목이다 — `ShipmentCreate.warehouseId`(필수)의 값 출처가 스펙에 없다.
- * `GET /mdm/warehouses?includeInactive=false`로 활성 창고를 받아 **정확히 1개면 자동 채움**,
- * **2개 이상이면 임시 필수 Select를 노출**한다(스펙 이탈 — `AlertBanner`로 밝힌다).
- *
- * 이 화면이 소유한다 — 다른 화면 슬라이스의 같은 이름 파일을 참조하지 않는다.
- */
-
 export interface LoadingInfoDraft {
   vehicleNo: string;
   driverName: string;
@@ -29,7 +19,6 @@ export interface LoadingInfoDraft {
   transportDocumentNo: string;
   loadingWorkerId: string;
   carrierId: string;
-  /** 활성 창고가 여럿일 때만 쓰는 임시 선택값 — 하나뿐이면 무시된다. */
   warehouseId: string;
 }
 
@@ -77,7 +66,6 @@ export const resolveWarehouse = (
   return { kind: 'AMBIGUOUS', options };
 };
 
-/** 이 화면이 결국 어느 창고로 제출할지 — 자동이면 그 값, 모호하면 사용자가 고른 값. */
 export const resolvedWarehouseId = (
   resolution: WarehouseResolution,
   chosenValue: string,

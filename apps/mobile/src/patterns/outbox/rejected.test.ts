@@ -69,7 +69,6 @@ describe('되돌아온 건', () => {
     expect(kept.map((record) => record.entry.id)).toEqual(['e-1', 'e-2']);
   });
 
-  /* 다시 보내지 않는 건이라 사진의 몸을 들고 있을 곳이 없다. 무엇이었는지는 이름이 말한다. */
   it('파일의 몸은 버리고 이름은 남긴다', () => {
     const withPhoto = entry({
       file: { fileName: 'a.jpg', mimeType: 'image/jpeg', data: 'AAAABBBB' },
@@ -101,7 +100,6 @@ describe('되돌아온 건', () => {
     expect(read[0]?.entry.label).toBe('설비 고장 보고');
   });
 
-  /* 여기서 버리면 무엇이 되돌아왔는지가 통째로 사라진다. */
   it('읽지 못한 내용은 원본을 다른 자리에 남긴다', async () => {
     store.set(OUTBOX_REJECTED_KEY, '{망가진');
 

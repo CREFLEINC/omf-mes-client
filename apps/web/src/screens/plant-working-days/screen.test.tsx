@@ -18,10 +18,8 @@ import { todayIn } from './working-days';
 type OperationPolicy = components['schemas']['OperationPolicy'];
 
 const t = messages.plantWorkingDays;
-/** 운영 정책 코드 — 계약 §4 의 `WEEKLY_WORKING_DAYS`. */
 const WEEKLY: OperationPolicy['policyCode'] = 'WEEKLY_WORKING_DAYS';
 
-/** 공장 · 정책 값은 모두 합성 값이다. 시간대는 IANA 이름이 아니라 브라우저 날짜를 쓴다. */
 const PLANTS = [
   { plantId: 8401, plantCode: 'G1', plantName: '합성 1공장' },
   { plantId: 8402, plantCode: 'G2', plantName: '합성 2공장' },
@@ -38,14 +36,12 @@ const TODAY = todayIn('SYN-TZ');
 
 interface SetupOptions {
   policies?: OperationPolicy[];
-  /** 쓰기(POST · PUT) 응답을 바꾼다. */
   respondWrite?: () => Response;
 }
 
 const setup = (options: SetupOptions = {}) => {
   const writes: { method: string; path: string; body: unknown; headers: Headers }[] = [];
   let policies = options.policies ?? [];
-  /* 서버처럼 행마다 판 번호를 둔다 — 수정은 If-Match 가 맞아야 하고, 맞으면 판이 오른다. */
   const versions = new Map<number, number>(policies.map((row) => [row.operationPolicyId, 7]));
   const etagOf = (id: number) => `"${String(versions.get(id) ?? 7)}"`;
   const pathOf = (request: Request) => new URL(request.url).pathname;
@@ -96,7 +92,6 @@ const setup = (options: SetupOptions = {}) => {
           );
           return jsonResponse(policies.find((row) => row.operationPolicyId === id));
         }
-        /* 같은 공장 · 같은 시작일은 유일 인덱스 — 둘째 등록은 400(서버 S3 #947). */
         if (
           policies.some(
             (row) => row.plantId === body.plantId && row.effectiveFrom === body.effectiveFrom,
@@ -130,7 +125,6 @@ const setup = (options: SetupOptions = {}) => {
       },
     },
   );
-  /** 화면을 연 뒤 다른 사람이 한 일. */
   const other = {
     edit: (id: number) => versions.set(id, (versions.get(id) ?? 7) + 1),
     add: (row: OperationPolicy) => {
@@ -161,14 +155,12 @@ describe('W-CO-15 공장 근무일 설정', () => {
     expect(screen.queryByText('합성 3공장')).not.toBeInTheDocument();
   });
 
-  /* 주간 근무일이 무엇을 세는지는 머리 아래 설명 줄이 아니라 구획 제목 옆 ⓘ 다(관리웹 정리 시안 A). */
   it('주간 근무일의 뜻은 구획 제목 옆 ⓘ 의 설명으로 읽힌다', async () => {
     setup();
     await table();
 
     const title = screen.getByRole('heading', { level: 2 });
 
-    /* 목록 상자 제목 줄 「공장 목록 N건」(#358) — 머리글(h1)은 없다. */
     expect(title).toHaveTextContent(t.workspace.list);
     expect(
       within(title).getByRole('button', {
@@ -178,7 +170,6 @@ describe('W-CO-15 공장 근무일 설정', () => {
       }),
     ).toBeInTheDocument();
     expect(screen.queryByText(t.description)).not.toBeInTheDocument();
-    /* 표 위 안내 줄은 없다 — 예시 생산일은 ⓘ 안에만(사용자 지시 2026-11-26). */
     expect(screen.queryByText(/^예시 생산일/)).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
     expect(screen.getByText('2건')).toBeInTheDocument();
@@ -190,7 +181,6 @@ describe('W-CO-15 공장 근무일 설정', () => {
     const rows = async () => (await table()).getAllByRole('row').slice(1);
 
     expect(await rows()).toHaveLength(2);
-    /* 초기화는 검색어가 처음 값(빈칸)과 다를 때만 보인다. */
     expect(screen.queryByRole('button', { name: t.workspace.clear })).toBeNull();
     await user.type(screen.getByRole('searchbox', { name: t.workspace.search }), '2공장');
     await user.click(screen.getByRole('button', { name: t.workspace.apply }));
@@ -335,7 +325,6 @@ describe('W-CO-15 공장 근무일 설정', () => {
   });
 
   it('충돌(409)이면 「다른 사람이 먼저 저장했습니다」와 다시 불러오기를 보인다', async () => {
-    /* 오늘 시작한 행을 남이 먼저 고쳤다 — If-Match 가 낡아 수정이 409 다. */
     const { user } = setup({
       policies: [
         {
@@ -427,7 +416,6 @@ describe('W-CO-15 공장 근무일 설정', () => {
     expect(await screen.findByRole('dialog', { name: t.discard.title })).toBeInTheDocument();
   });
 
-  /* 머리 아래 상시 띠는 걷었다 — 적용 시점은 저장할 때 알림으로 말한다(사용자 지시 2026-11-20). */
   it('US7-3 바꾼 설정은 「이후 만드는 출고 요청부터」 적용된다고 저장 알림이 말한다', async () => {
     const { user } = setup();
 

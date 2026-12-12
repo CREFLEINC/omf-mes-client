@@ -20,7 +20,6 @@ describe('defectToHierarchyCode', () => {
       name: '스크래치',
       parentId: 1001,
       isActive: true,
-      // 목록 · 상세에 값으로만 싣는 칸(#209) — 픽스처에 없으면 null 로 접는다.
       nameKo: null,
       nameVi: null,
       processId: null,
@@ -37,9 +36,6 @@ describe('defectToHierarchyCode', () => {
     expect(defectToHierarchyCode(raw).parentId).toBeNull();
   });
 
-  /*
-   * 목 서버가 실제로 내려주는 모양이다. 부모-자식으로 세면 「하위가 있는데 열 수 없는」 행이 생긴다.
-   */
   it('자기 자신을 상위로 가리키면 대분류로 접는다', () => {
     const folded = defectToHierarchyCode(defectCodeFixtures[3]!);
 
@@ -113,10 +109,6 @@ describe('toWritePayload', () => {
     ).toBe(1001);
   });
 
-  /*
-   * 화면에 입력칸이 없는 값이다. 수정은 전체 치환이라 빠뜨리면 서버에 저장돼 있던 값이
-   * 조용히 지워진다 — 화면에 없는 값이 소리 없이 사라지는 것이 가장 나쁜 결과다.
-   */
   it('보존해야 할 공정 번호를 그대로 들고 간다', () => {
     expect(
       toWritePayload({ code: 'A', name: '가', nameKo: '', nameVi: '', parentId: '' }, 3001)
@@ -147,7 +139,6 @@ describe('toFormFieldErrors · toServerFieldName', () => {
     });
   });
 
-  /* 화면이 모르는 이름은 여기서 버리지 않는다 — useMasterWrite가 배너로 올린다. */
   it('화면이 모르는 필드 이름은 폼 필드로 옮기지 않는다', () => {
     expect(
       toFormFieldErrors({ 문자열: '알 수 없는 오류' }, defectCodeAdapter.serverFields),

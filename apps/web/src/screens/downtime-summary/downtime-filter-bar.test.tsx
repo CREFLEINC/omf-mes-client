@@ -45,7 +45,6 @@ describe('DowntimeFilterBar — 조건 더보기(C-6)', () => {
     const { onSearch, user } = renderBar({ appliedFilters: applied });
 
     expect(screen.getByText(t.filters.chipPlant('제1공장'))).toBeVisible();
-    /* 설비 그룹은 보이는 칸이라 칩으로 겹쳐 적지 않는다. */
     expect(screen.getAllByRole('button', { name: /조건 제거$/ })).toHaveLength(1);
 
     await user.click(screen.getByRole('button', { name: more.remove(t.filters.plant) }));

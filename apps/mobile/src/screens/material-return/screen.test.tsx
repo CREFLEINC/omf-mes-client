@@ -10,10 +10,6 @@ import { useWorkerSession } from '../../patterns/worker-session';
 import type { MaterialReturnLotLookup, ReturnWorkOrder, ReturnWorkOrderLot } from './queries';
 import { MaterialReturnScreen } from './screen';
 
-/*
- * M-01-15 반납 입고(피처 019 · 시안 ⑤). 합성값만 쓴다.
- */
-
 const t = messages.materialReturn;
 const store = vi.hoisted(() => new Map<string, string>());
 
@@ -37,7 +33,6 @@ const lookupOf = (overrides: Partial<MaterialReturnLotLookup> = {}): MaterialRet
   lotNo: LOT_NO,
   item: { itemId: 11, itemCode: 'SYN-A100', itemName: '합성 볼트 M4×10' },
   uom: { uomId: 1, uomCode: 'EA' },
-  /* 실적으로 쓴 양을 뺀 남은 양 — 수량 칸 밑 안내로만 보인다(서버 #1361). */
   returnableQty: 100,
   suggestedQty: 80,
   workOrder: { workOrderId: 610, workOrderNo: 'WO-SYN-0010', finalized: false },
@@ -49,7 +44,6 @@ const lookupOf = (overrides: Partial<MaterialReturnLotLookup> = {}): MaterialRet
 const WORK_ORDER: ReturnWorkOrder = {
   workOrderId: 635,
   workOrderNo: 'WO-SYN-0011',
-  /* W/O 생산 품목 — 목록 줄에는 보이지 않는다. 줄에는 나간 자재(`returnableMaterial`)를 보인다. */
   item: { itemId: 90, itemCode: 'SYN-P900', itemName: '합성 완제품' },
   processName: '공정 20 조립',
   lineName: 'L2',
@@ -63,7 +57,6 @@ const WORK_ORDER: ReturnWorkOrder = {
   },
 };
 
-/** 다른 품목 없이 자재 하나만 나간 W/O — 「외 n」 없이 품목만. */
 const WORK_ORDER_ONE: ReturnWorkOrder = {
   ...WORK_ORDER,
   workOrderId: 601,
@@ -98,7 +91,6 @@ interface Sent {
   body: unknown;
 }
 
-/** 공장의 위치 — G 는 출고 생산창고, H 는 같은 공장의 다른 생산창고, R 은 자재창고(생산창고 아님). */
 const G = { warehouseId: 31, warehouseCode: 'SYN-WH-G', warehouseName: 'G 생산창고' };
 const H = { warehouseId: 32, warehouseCode: 'SYN-WH-H', warehouseName: 'H 생산창고' };
 const R = { warehouseId: 11, warehouseCode: 'SYN-WH-R', warehouseName: '합성 자재창고' };
@@ -129,7 +121,6 @@ const mount = (
   } = {},
 ) => {
   const sent: Sent[] = [];
-  /* 위치 조회의 질의 — 반납 전용 조회는 코드만 싣는다(창고로 묶지 않는다 · 2026-11-28 사용자 결정). */
   const locationQueries: URLSearchParams[] = [];
   const pathIs = (path: string) => (request: Request) => new URL(request.url).pathname === path;
   const fetch = createStubFetch([
@@ -157,7 +148,6 @@ const mount = (
             { status: 404 },
           );
         }
-        /* 서버와 같이 — 적치 대기 자리는 400 STAGING. */
         if (code === 'G-STAGE') {
           return jsonResponse(
             {
@@ -173,7 +163,6 @@ const mount = (
             { status: 400 },
           );
         }
-        /* 서버와 같이 — 생산창고 위치가 아니면 400 NOT_PRODUCTION_WAREHOUSE. */
         if (found.warehouse === R) {
           return jsonResponse(
             {
@@ -252,7 +241,6 @@ const mount = (
 
 type User = ReturnType<typeof userEvent.setup>;
 
-/* 스캐너 대신 직접 입력으로 같은 값을 넣는다. */
 const scan = async (user: User, label: string, manual: string, value: string) => {
   await user.click(await screen.findByRole('button', { name: manual }));
   const field = screen.getByLabelText(label);
@@ -261,7 +249,6 @@ const scan = async (user: User, label: string, manual: string, value: string) =>
   await user.click(screen.getByRole('button', { name: manual }));
 };
 
-/** 끝난 한 건의 이름표 · 값 — [품목, LOT, 수량, 위치]의 값. */
 const doneFacts = () =>
   [...document.querySelectorAll('.mreturn__done dd')].map((each) => each.textContent);
 
@@ -293,10 +280,6 @@ describe('M-01-15 반납 입고', () => {
     const { sent, locationQueries } = mount();
 
     await scanLot(user);
-    /*
-     * 수량은 빈칸에서 시작한다 — 채워 두면 확인 없이 보낼 수 있다(서버 #1361 · 사용자 결정 2026-12-10 나안).
-     * 머리 카드에는 실적으로 쓴 양을 뺀 남은 양 하나만 보이고, 받는 상한(반납 가능 100)은 보이지 않는다(12-11).
-     */
     const qty = (await screen.findByLabelText(t.pda.qty)) as HTMLInputElement;
     expect(qty.value).toBe('');
     const qtyHeader = screen.getByRole('group', { name: messages.taskFlow.header.label });
@@ -310,7 +293,6 @@ describe('M-01-15 반납 입고', () => {
     await typeQty(user, '20');
     await user.click(screen.getByRole('button', { name: t.pda.next }));
     expect(await screen.findByLabelText(t.pda.location)).toBeTruthy();
-    /* 작업 카드가 품목 · LOT · 고른 수량을 위에 붙여 두고, [LOT 다시 하기]로 처음으로 돌아간다. */
     const header = screen.getByRole('group', { name: messages.taskFlow.header.label });
     expect(within(header).getByText('SYN-A100')).toBeTruthy();
     expect(within(header).getByText(LOT_NO)).toBeTruthy();
@@ -320,7 +302,6 @@ describe('M-01-15 반납 입고', () => {
     await scanLocation(user, 'G-S-01-03');
 
     expect(await screen.findByText(t.pda.doneLocated)).toBeTruthy();
-    /* 위치 코드만 싣는다 — 창고로 묶지 않는다(공장의 생산창고 어디서든 찾는다). */
     expect(locationQueries.map((query) => Object.fromEntries(query))).toEqual([
       { locationCode: 'G-S-01-03' },
     ]);
@@ -470,7 +451,6 @@ describe('M-01-15 반납 입고', () => {
     expect(sent.at(-1)?.body).toMatchObject({
       lines: [{ destinationLocationId: 813, confirmUndesignated: true }],
     });
-    /* 두 번 스캔 모두 창고를 싣지 않았다. */
     expect(locationQueries.map((query) => query.get('warehouseId'))).toEqual([null, null]);
   });
 
@@ -514,7 +494,6 @@ describe('M-01-15 반납 입고', () => {
     await typeQty(user, '20');
     await user.click(screen.getByRole('button', { name: t.pda.next }));
 
-    /* 출고 생산창고는 G 인데 H 생산창고 위치를 스캔한다 — 「G 에 없음」이 아니라 받는다. */
     await scanLocation(user, 'H-S-01-01');
     expect(
       await screen.findByText(
@@ -559,7 +538,6 @@ describe('M-01-15 반납 입고', () => {
       await screen.findByText(`${messages.httpError.loadServer} ${t.pda.locationLookupCaution}`),
     ).toBeTruthy();
     expect(screen.queryByText(t.pda.locationLookupFailed)).toBeNull();
-    /* 막힌 스캔은 반납을 보내지 않는다. */
     expect(sent).toHaveLength(0);
   });
 
@@ -589,7 +567,6 @@ describe('M-01-15 반납 입고', () => {
 
     await scanLot(user);
     await typeQty(user, '120');
-    /* 받는 상한은 넘겨 적었을 때만 숫자로 나온다 — 「반납 가능」 이름 없이(12-11). */
     expect(screen.getByText(t.pda.qtyMax('100 EA'))).toBeTruthy();
     expect(screen.getByRole('button', { name: t.pda.next })).toBeDisabled();
   });
@@ -629,7 +606,6 @@ describe('M-01-15 반납 입고', () => {
     await user.click(await screen.findByRole('button', { name: t.pda.byWorkOrder }));
     const list = await screen.findByRole('list', { name: t.findByWo.recent });
     expect(within(list).getByText(t.findByWo.unprintedShort(1))).toBeTruthy();
-    /* 줄에는 W/O 생산 품목이 아니라 나간 자재 코드 — 다른 품목이 있으면 「외 n」, 없으면 코드만(시안 ⑤). */
     const rows = within(list).getAllByRole('listitem');
     expect(rows[0]?.textContent).toContain('SYN-B220 외 2 · 공정 20 조립 · ');
     expect(rows[0]?.textContent).not.toContain('SYN-P900');
@@ -639,7 +615,6 @@ describe('M-01-15 반납 입고', () => {
 
     const lots = await screen.findByRole('list', { name: t.findByWo.lotTable.label });
     expect(await within(lots).findByText(t.findByWo.autoPicked)).toBeTruthy();
-    /* LOT 줄도 머리 카드처럼 남은 양 하나만 — 반납 가능(300)은 보이지 않는다(12-11). */
     expect(within(lots).getByText(t.pda.leftOf('280 EA'))).toBeTruthy();
     expect(within(lots).queryByText(t.pda.returnableOf('300 EA'))).toBeNull();
     await user.click(screen.getByRole('button', { name: t.findByWo.next }));
@@ -652,7 +627,6 @@ describe('M-01-15 반납 입고', () => {
     expect((sent[0]?.body as { lines: unknown[] }).lines).toEqual([
       { lotId: 541, returnQty: 40, workOrderId: 635 },
     ]);
-    /* PDA 는 라벨을 찍지 않는다 — 미발행으로 남아 POP 분할 LOT 라벨에 보인다(FR-017). */
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByText(t.label.print)).toBeNull();
   });

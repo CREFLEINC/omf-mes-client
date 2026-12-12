@@ -50,7 +50,6 @@ describe('라벨지 설정', () => {
     expect(readLabelMedia()).toMatchObject({ widthMm: 80, heightMm: 30, kind: 'bline', gapMm: 3 });
   });
 
-  /* ⛔ 못 읽은 값으로 프린터를 설정하지 않는다 — 그 자리가 곧 「멈춤」이 된다. */
   it.each(['', '   ', '0', '-5', '숫자아님'])('쓸 수 없는 값(%s)은 기본으로 물러선다', (raw) => {
     process.env.POP_LABEL_WIDTH_MM = raw;
 
@@ -66,7 +65,6 @@ describe('용지 줄 갈아 끼우기', () => {
     expect(applied()).not.toContain('SIZE 80 mm,30 mm');
   });
 
-  /* ⛔ 글자·바코드는 손대지 않는다 — 바꾸는 것은 용지 줄뿐이다. */
   it.each([
     'CLS',
     'BOX 0,0,638,239,2',
@@ -85,7 +83,6 @@ describe('용지 줄 갈아 끼우기', () => {
     expect(label).toContain('REFERENCE 0,0');
   });
 
-  /* ⭐ 설정은 `CLS` «앞»에 서야 그 장에 적용된다. */
   it('용지 줄이 CLS 앞에 선다', () => {
     const label = applied();
 
@@ -108,7 +105,6 @@ describe('용지 줄 갈아 끼우기', () => {
     expect(applied()).toContain('GAP 0 mm,0 mm');
   });
 
-  /* ⚠ 두 번 태워도 용지 줄이 겹쳐 쌓이지 않아야 한다 — 재인쇄가 그 길을 다시 탄다. */
   it('두 번 태워도 용지 줄이 하나다', () => {
     const once = applied();
     const twice = applyLabelMedia(once, readLabelMedia());
@@ -128,7 +124,6 @@ describe('라벨지 보정', () => {
 });
 
 describe('드라이버에 설정된 용지 읽기', () => {
-  /* ⚠ `.NET` 이 1/100 인치로 준다 — 100 × 60 mm 는 394 × 236 쯤이다. */
   it('1/100 인치를 mm 로 옮긴다', () => {
     expect(parseMediaProbe('394 236')).toEqual({ widthMm: 100.1, heightMm: 59.9 });
   });
@@ -157,7 +152,6 @@ describe('드라이버에 설정된 용지 읽기', () => {
     });
   });
 
-  /* ⛔ 사람이 못 박은 값을 드라이버가 덮지 않는다. */
   it('환경 변수로 못 박았으면 드라이버가 이기지 못한다', () => {
     process.env.POP_LABEL_WIDTH_MM = '80';
 
@@ -165,10 +159,6 @@ describe('드라이버에 설정된 용지 읽기', () => {
   });
 });
 
-/*
- * ⛔ **한 작업에 라벨이 둘이어도 둘째 장이 대지 선언을 잃지 않는다**(리뷰 지적 2026-09-08).
- *    머리말을 맨 앞에 한 번만 붙이면 둘째 덩이는 걷어낸 채로 나간다.
- */
 it('라벨 덩이마다 대지 선언을 다시 세운다', () => {
   const two = [
     'SIZE 80 mm,30 mm',
@@ -196,7 +186,6 @@ it('라벨 덩이마다 대지 선언을 다시 세운다', () => {
   expect(applied.match(/^SIZE 100 mm,60 mm$/gm)).toHaveLength(2);
   expect(applied.match(/^CLS$/gm)).toHaveLength(2);
 
-  /* 대지 선언이 «자기» CLS 앞에 선다 — 뒤에 서면 그 장에는 적용되지 않는다. */
   const lines = applied.split('\r\n');
   lines.forEach((line, index) => {
     if (line !== 'CLS') return;
@@ -205,10 +194,6 @@ it('라벨 덩이마다 대지 선언을 다시 세운다', () => {
   });
 });
 
-/*
- * ⛔ 그림째 보내는 라벨(납품 라벨)은 `BITMAP` 뒤에 바이너리가 붙는다. 그 안의 줄바꿈 바이트로
- *    자료를 쪼개면 다시 이을 때 바이트가 늘어 그림이 밀린다(2026-09-17).
- */
 it('BITMAP 자료 안의 줄바꿈 바이트를 건드리지 않는다', () => {
   const payload = '\n\r\nÿ\r';
   const label = ['SIZE 80 mm,30 mm', 'CLS', `BITMAP 0,0,5,1,0,${payload}`, 'PRINT 1,1', ''].join(

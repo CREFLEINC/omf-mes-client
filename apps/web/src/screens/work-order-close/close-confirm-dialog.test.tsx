@@ -39,7 +39,6 @@ describe('WorkOrderCloseConfirmDialog', () => {
     expect(t.confirm).toBe('작업지시 마감');
     expect(dialog).toHaveAttribute('open');
     expect(dialog).toHaveTextContent(t.title);
-    /* 번호는 정보 상자에 한 번만 */
     expect(within(dialog).getByText(t.workOrderNo).nextElementSibling).toHaveTextContent(
       'SYN-WO-ALPHA',
     );

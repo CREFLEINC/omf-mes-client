@@ -14,7 +14,6 @@ const mountField = (): HTMLInputElement => {
   return field;
 };
 
-/* 스캐너가 밀어 넣는 속도를 시계로 정확히 재현한다. 실제 대기 없이 간격만 흉내 낸다. */
 const typeInto = (
   field: HTMLInputElement,
   value: string,
@@ -266,7 +265,6 @@ describe('종료 문자가 없는 스캐너', () => {
     expect(onScan).toHaveBeenNthCalledWith(2, 'SYN-LOT-0108');
   });
 
-  /* 앞 스캔의 판정이 남아 있으면 그다음 손으로 친 한 글자가 스캔으로 나간다. */
   it('스캔 뒤 손으로 친 값은 넘기지 않는다', () => {
     const scanner = createKeyboardWedgeScanner();
     const field = mountField();
@@ -483,7 +481,6 @@ describe('세션 경계', () => {
     expect(onScan).toHaveBeenCalledWith('SYN-LOT-0300');
   });
 
-  /* 손으로 치던 중에 스캔이 들어오면 두 값이 한 칸에서 이어 붙어 어느 LOT 도 안 가리킨다. */
   it('손으로 치던 중에 스캔이 오면 친 것을 대체한다', () => {
     const scanner = createKeyboardWedgeScanner();
     const field = mountField();
@@ -581,7 +578,6 @@ describe('세션 경계', () => {
     expect(onScan).not.toHaveBeenCalled();
   });
 
-  /* 지운 뒤 곧바로 스캔이 들어오면 앞선 대기가 살아 있어 조기에 제출된다. */
   it('지운 직후의 스캔을 조기에 넘기지 않는다', () => {
     const scanner = createKeyboardWedgeScanner();
     const field = mountField();
@@ -614,7 +610,6 @@ describe('세션 경계', () => {
 });
 
 describe('임계값 조합', () => {
-  /* 조용해짐 판정이 문자 사이보다 짧으면 버스트 한가운데서 터져 한 건이 쪼개진다. */
   it('평균 기준을 크게 올려도 한 건으로 넘긴다', () => {
     const scanner = createKeyboardWedgeScanner({ burstAvgGapMs: 150 });
     const field = mountField();

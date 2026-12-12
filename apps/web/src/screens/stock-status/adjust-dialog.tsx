@@ -52,17 +52,8 @@ import { useItemNames, useUomOptions } from './lookups';
 const t = messages.stockStatus.adjust;
 const EMPTY = messages.stockStatus.values.empty;
 
-/** 실사 차이 조정의 사유 기본값 — 조정 사유 코드 「정기 실사 차이 조정」(명세 3-1 실사 결과 줄). */
 const COUNT_REASON_CODE = 'COUNT_VARIANCE';
 
-/**
- * 창을 여는 대상(명세 3-1). 창 하나는 창고 하나만 다룬다.
- *
- * - 위치별: 고른 위치의 줄 전부. 누른 줄(품목 · LOT)을 맨 위에 강조한다.
- * - 품목별 · LOT별: 고른 창고 안 그 품목 / LOT 의 줄 전부. 위에서 창고를 안 골랐으면 창에서 고른다.
- * - 실사: 그 실사의 차이 있는 줄 전부 — 수량은 실사 차이로 고정. 블라인드 실사면 현재 보유 · 조정 수량(차이)을 「블라인드」로
- *   가린다 — 조정 후 예상(센 수량)과 사유는 그대로 보인다(omf-all-around#405).
- */
 export type AdjustTarget =
   | {
       kind: 'location';
@@ -93,7 +84,6 @@ export const hasErrorCode = (error: ApiError | null, code: string): boolean =>
   (error.kind === 'validation' || error.kind === 'stateLocked') &&
   error.errors.some((item) => item.code === code);
 
-/** 결재선이 없으면 상신을 서버가 거절한다(명세 4-3) — 그때는 [승인 없이 전기]로 이끈다. */
 export const describeFollowUpError = (error: ApiError): string =>
   hasErrorCode(error, 'ROUTE_NOT_FOUND') ? t.errors.noRoute : describeLoadError(error);
 
@@ -124,7 +114,6 @@ export const toDoneNotice = (result: AdjustAndFollowResult): AdjustDoneNotice =>
 
 export interface AdjustDialogProps {
   target: AdjustTarget;
-  /** 위 조회 조건(품목 · 조건 더보기의 위치 · LOT · 상태 · 0 재고 포함) — 창의 줄에도 그대로 적용한다. */
   filterQuery: AdjustBalanceQuery;
   scope: StockScope;
   onClose: () => void;
@@ -144,7 +133,6 @@ export const AdjustDialog = ({
   const [pickedWarehouseId, setPickedWarehouseId] = useState<number | null>(null);
   const warehouseId = target.warehouseId ?? pickedWarehouseId;
   const isCount = target.kind === 'count';
-  /* 블라인드 실사의 조정 — 장부(현재 보유)와 차이는 가린다(omf-all-around#405). */
   const isBlindCount = target.kind === 'count' && target.isBlind;
   const blindBadge = (
     <Chip variant="status" size="sm" status="idle">
@@ -152,7 +140,6 @@ export const AdjustDialog = ({
     </Chip>
   );
 
-  /* 품목별 · LOT별에서 창고 없이 열면 그 재고가 있는 창고를 찾는다(명세 3-1). */
   const needsWarehouse = target.warehouseId === null;
   const warehouseSearch = useAdjustBalances(
     !needsWarehouse
@@ -184,8 +171,7 @@ export const AdjustDialog = ({
           ? { ...filterQuery, warehouseId, itemId: target.itemId, itemTypeCode }
           : target.kind === 'lot'
             ? { ...filterQuery, warehouseId, lotId: target.lotId, itemTypeCode }
-            : /* 실사 줄의 장부 수량을 찾는 데만 쓴다 — 위 조건을 싣지 않는다. */
-              { warehouseId, includeZero: true, itemTypeCode };
+            : { warehouseId, includeZero: true, itemTypeCode };
   const balances = useAdjustBalances(balanceQuery);
   const variance = useCountVarianceLines(isCount ? target.inventoryCountId : null);
   const varianceLines = useMemo(() => variance.data?.lines ?? [], [variance.data]);
@@ -267,7 +253,6 @@ export const AdjustDialog = ({
       ? { qty: null, after: row.onHand, error: t.errors.ambiguous }
       : checkRow(row, qtyTextOf(row), negativeAllowed.get(row.itemId) ?? null),
   );
-  /* 상태가 둘 이상인 줄은 넣지 않으면 막지 않는다 — 고칠 줄은 «넣은» 줄 가운데 걸린 것만 센다. */
   const summary = summarize(
     checks.map((check, index) =>
       rows[index]?.isAmbiguous === true && check.qty === null ? { ...check, error: null } : check,
@@ -280,7 +265,6 @@ export const AdjustDialog = ({
   }));
   const [showReasonError, setShowReasonError] = useState(false);
   const reasonLookup = useAdjustReasonLookup();
-  /* 사유는 이름만 보인다(사용자 시안 2026-12-03 「전산 오류 정정」) — 코드까지 붙이면 선택칸에서 잘린다. */
   const reasonOptions = reasonLookup.entries.map((entry) => ({
     value: entry.value,
     label: adjustReasonName(reasonLookup, entry.value),
@@ -303,11 +287,9 @@ export const AdjustDialog = ({
     rows,
     checks,
   });
-  /* 조정 사유를 고르기 전에는 [승인 없이 반영] · [조정 상신]을 잠근다(사용자 지시 · omf-all-around#405). */
   const needsReason = header.reasonCode.trim() === '';
   const isLocked = summary.includedCount === 0 || summary.errorCount > 0 || needsReason;
   const summaryId = useId();
-  /* 제목의 「대상 · 창고 이름」(명세 3-2) — 잔액 줄이 실어 오는 창고 이름, 없으면 창고 선택지 이름. */
   const warehouseName =
     rows.find((row) => row.warehouseName !== null)?.warehouseName ??
     warehouseOptions.find((option) => option.value === String(warehouseId))?.label ??
@@ -335,7 +317,6 @@ export const AdjustDialog = ({
     if (!write.isSaving) onClose();
   };
 
-  /* 수량에는 단위를 붙인다(사용자 지시 2026-12-03) — 단위를 아직 모르면 숫자만. */
   const uoms = useUomOptions();
   const uomOf = (uomId: number): string | undefined =>
     uoms.entries.find((entry) => entry.value === String(uomId))?.label;
@@ -346,7 +327,6 @@ export const AdjustDialog = ({
   };
 
   const columns: Column<AdjustRow>[] = [
-    /* 품목은 품목코드 · 품목명 두 열(사용자 지시 2026-12-03 — 한 칸 두 줄로 합치지 않는다). */
     {
       key: 'itemCode',
       header: t.table.itemCode,
@@ -359,7 +339,6 @@ export const AdjustDialog = ({
       key: 'itemName',
       header: t.table.itemName,
       width: '260px',
-      /* 이름은 줄바꿈 없이 다 보인다(사용자 지시 2026-12-03) — 넘치면 표가 옆으로 밀린다. */
       render: (row) => (
         <span className="stock-adjust-nowrap">{row.itemName === '' ? EMPTY : row.itemName}</span>
       ),
@@ -396,7 +375,6 @@ export const AdjustDialog = ({
       align: 'end',
       render: (row) => withUom(String(row.reserved), row.uomId),
     },
-    /* 피킹도 줄일 수 없는 수량이다 — 「예약 · 피킹 · 보류」 경고의 근거가 표에 보이게 둔다(클릭 시험에서 찾음). */
     {
       key: 'picked',
       header: t.table.picked,
@@ -415,7 +393,6 @@ export const AdjustDialog = ({
       key: 'qty',
       align: 'end',
       header: (
-        /* `stock-adjust-qty-head` — 오른쪽에 붙이는 머리칸을 app.css 가 고르는 표지(DS 열에 className 이 없다). */
         <span className="info-label stock-adjust-qty-head">
           {t.table.qty}
           <span className="required-mark" aria-hidden="true">
@@ -573,10 +550,7 @@ export const AdjustDialog = ({
         open={confirming === null}
         onClose={close}
         closeOnBackdropClick={false}
-        title={
-          /* 진행 중 실사 안내는 제목 오른쪽(사용자 지시 2026-12-03). */
-          t.title
-        }
+        title={t.title}
         footer={
           <div className="confirm-foot">
             <p id={summaryId} className="field-note stock-adjust-summary" role="status">
@@ -618,13 +592,6 @@ export const AdjustDialog = ({
           </div>
         }
       >
-        {/*
-         * 대상 · 창고는 제목 아래 보조 정보 한 줄(사용자 개선 지시 2026-12-03). 품목 · LOT 은 표에 있어 빼고, 표에 열이 없는
-         * 위치(위치별에서 연 창) · 실사만 남긴다.
-         */}
-        {/*
-         * 창고 · 실사 진행 중 · 조정 사유 · ERP 송신을 한 줄에(사용자 지시 2026-12-03). 폭이 모자라면 다음 줄로 넘긴다.
-         */}
         <div className="stock-adjust-top-row">
           <div className="stock-adjust-context">
             <InfoTable

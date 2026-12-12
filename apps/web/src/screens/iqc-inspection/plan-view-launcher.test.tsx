@@ -58,7 +58,6 @@ const open = (permissions: string[]) =>
     },
   );
 
-/** PQC · OQC 의 [기준 조회] · [검사 항목 조회](#197) — IQC 와 같은 「검사 기준 상세」 창을 연다(#353). */
 describe('PlanViewLauncher', () => {
   it('누르면 그 기준 버전을 불러 검사 기준 상세 창을 연다 — 검사 기준 권한이 없으면 [수정]이 없다', async () => {
     open([]);

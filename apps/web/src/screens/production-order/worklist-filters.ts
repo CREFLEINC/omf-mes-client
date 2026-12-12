@@ -2,7 +2,6 @@ import { PAGE_SIZES } from '../../patterns/page-nav';
 import { DEFAULT_WORKLIST_FILTER, isWorklistFilter, type WorklistFilter } from './worklist-model';
 import type { WorklistFilters } from './worklist-queries';
 
-/** 작업함 조회 조건과 주소 쿼리. 기본 조건(전체, 오래된순, 1쪽, 20건)은 주소에 쓰지 않는다. */
 export const DEFAULT_WORKLIST_FILTERS: WorklistFilters = {
   state: DEFAULT_WORKLIST_FILTER,
   q: '',
@@ -28,7 +27,6 @@ const positive = (value: string | null): number | null => {
   return Number.isSafeInteger(parsed) ? parsed : null;
 };
 
-/** 옛 주소의 `autoPlan` 값. 옛 W-02-04 주소와 저장해 둔 작업함 조건이 이 값을 쓴다. */
 const LEGACY_AUTO_PLAN: Record<string, WorklistFilter> = {
   NEEDS_REVIEW: 'ACTION_REQUIRED',
   DONE: 'RELEASE_PENDING',
@@ -46,7 +44,6 @@ export const readWorklistFilters = (params: URLSearchParams): WorklistFilters =>
   return {
     state: stateOf(params),
     q: (params.get('q') ?? '').trim(),
-    /* 계획 시작일 기간. 옛 주소의 납기 기간(dueFrom · dueTo)은 뜻이 달라 읽지 않는다. */
     plannedFrom: dateOf(params, 'plannedFrom'),
     plannedTo: dateOf(params, 'plannedTo'),
     item: String(positive(params.get('item')) ?? ''),
@@ -71,22 +68,15 @@ export const toWorklistSearchParams = (filters: WorklistFilters): URLSearchParam
   return next;
 };
 
-/** 처리 화면 주소. 내부 번호가 아니라 업무 번호를 쓴다(T-W-C 주소와 이동). 단계는 주소에 넣지 않는다. */
 export const processPath = (orderNo: string): string =>
   `/production/production-orders/${encodeURIComponent(orderNo)}`;
 
 const REMEMBER_KEY = 'omf.erp-wo-worklist.search';
 
-/**
- * 사용자가 마지막으로 본 작업함 조건. 처리 화면의 [← 작업지시 목록]과 완료 화면의 [다음 ERP W/O]가 쓴다
- * (T-W-C 완료 화면 「마지막으로 본 작업함 조건과 정렬에서 다음 행」). 저장소를 못 쓰면 기본 조건이다.
- */
 export const rememberWorklistSearch = (params: URLSearchParams): void => {
   try {
     sessionStorage.setItem(REMEMBER_KEY, params.toString());
-  } catch {
-    /* 저장소를 못 쓰는 창이면 기본 조건으로 돌아간다. */
-  }
+  } catch {}
 };
 
 export const rememberedWorklistSearch = (): URLSearchParams => {

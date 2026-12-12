@@ -5,11 +5,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { SessionProvider, type Session } from '../../patterns/session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 
-/**
- * omf-all-around#351 — 검사 기준이 없는 IQC 의뢰도 양식을 열어 검사 항목 없이 종합 판정을 직접 고른다.
- * 기준이 있든 없든 「바뀐 기준은 새로 발행되는 건부터」 안내를 둔다. 값은 전부 지어낸 것이다.
- */
-
 const detailOf = vi.hoisted(() => ({ value: null as unknown, slow: false }));
 const PENDING = {
   data: undefined,
@@ -34,7 +29,6 @@ vi.mock('../iqc-inspection/queries', async (importOriginal) => {
 
   return {
     ...(await importOriginal<typeof import('../iqc-inspection/queries')>()),
-    /* `slow` 면 처음엔 불러오는 중, 다음 틀에 도착 — 실제 앱처럼 로딩 → 데이터 순서(G2 H1). */
     useInspectionRequestDetail: () => {
       const [ready, setReady] = useState(!detailOf.slow);
       useEffect(() => {
@@ -78,7 +72,6 @@ vi.mock('../iqc-inspection/queries', async (importOriginal) => {
 
 vi.mock('./queries', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./queries')>()),
-  /* 꺼진 조회(react-query)는 「불러오는 중」으로 남는다 — 실제 앱과 같게. */
   usePlanVersion: (id: number | null) =>
     id === null
       ? PENDING

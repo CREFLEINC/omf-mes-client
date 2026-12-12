@@ -52,7 +52,6 @@ const renderExecution = (reply: Reply, value: Body | null = body) => {
 describe('의심자재 보류 실행', () => {
   it('유효 body만 확인하고 exact POST와 Idempotency-Key만 보낸다', async () => {
     const blocked = renderExecution(() => jsonResponse([]), null);
-    /* 카드 안 [보류 등록] 한 줄 — 제목 · 안내 문구 없이 단추만, 막힌 까닭은 단추 풍선 도움말(사용자 시안 2026-11-02). */
     expect(screen.getByRole('group', { name: '의심자재 보류 실행' })).toBeVisible();
     expect(screen.getByRole('button', { name: '보류 등록' })).toBeDisabled();
     expect(screen.getByRole('button', { name: '보류 등록' })).toHaveAttribute(

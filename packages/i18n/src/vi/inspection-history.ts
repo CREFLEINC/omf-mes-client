@@ -1,4 +1,3 @@
-/** Lịch sử đối tượng kiểm tra (omf-all-around#61). */
 export const inspectionHistory = {
   heading: 'Lịch sử kiểm tra',
   filterLabel: 'Lọc theo đánh giá',

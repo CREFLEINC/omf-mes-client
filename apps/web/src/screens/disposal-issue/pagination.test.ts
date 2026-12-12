@@ -29,19 +29,16 @@ describe('toPageView', () => {
     expect(view.rangeLabel).toBe(t.pageNav.range(101, 120, 120));
   });
 
-  /** **보이는 것이 없으면 범위를 지어내지 않는다.** 전체 건수는 그대로 밝힌다. */
   it('결과가 없으면 전체 건수만 낸다', () => {
     expect(toPageView({ page: 1, size: 50, total: 0 }, 0).rangeLabel).toBe(t.pageNav.totalOnly(0));
   });
 
-  /** 결과는 있는데 이 쪽에 없다 — 「없습니다」와 사용자가 할 조치가 다르다. */
   it('쪽 밖을 가른다', () => {
     expect(toPageView({ page: 9, size: 50, total: 120 }, 0).isBeyondLast).toBe(true);
     expect(toPageView({ page: 1, size: 50, total: 0 }, 0).isBeyondLast).toBe(false);
     expect(toPageView({ page: 3, size: 50, total: 120 }, 20).isBeyondLast).toBe(false);
   });
 
-  /** 서버가 0을 주면 나눗셈이 무한대가 된다 — 계산이 깨지지 않게 하한을 둔다. */
   it('쪽 크기가 0이어도 계산이 깨지지 않는다', () => {
     const view = toPageView({ page: 0, size: 0, total: 0 }, 0);
 

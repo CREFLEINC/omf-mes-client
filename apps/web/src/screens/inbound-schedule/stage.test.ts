@@ -42,7 +42,6 @@ describe('단계 코드 → 묶음 · 색', () => {
     expect(stageTone('INSPECTION_REQUESTED')).toBe('warning');
     expect(stageTone('INSPECTION_HELD')).toBe('error');
     expect(stageTone('COMPLETED')).toBe('success');
-    /* 라벨 발행(POP)은 적치(PDA)와 같은 「다른 곳의 할 일」. */
     expect(stageTone('LABEL_PENDING')).toBe('idle');
     expect(stageTone('SOMETHING_NEW')).toBe('idle');
   });

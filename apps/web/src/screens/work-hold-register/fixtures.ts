@@ -1,6 +1,5 @@
 import type { components } from '@omf-mes/api-client';
 
-/** 합성값이다 — 실 운영 값을 쓰지 않는다. */
 export const WORK_ORDER_ID = 4013;
 export const WORK_SESSION_ID = 9102;
 export const WORKER_NO = '20260901';

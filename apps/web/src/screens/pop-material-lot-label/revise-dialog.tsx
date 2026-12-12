@@ -49,22 +49,11 @@ export interface ReviseDialogProps {
   lot: LabelLot;
   workerNo: string;
   onClose: () => void;
-  /** 저장됨 — 새 번호를 알린다. */
   onSaved: (lotNo: string) => void;
-  /** 나눔 — 조각 수를 알린다(서버 #1206). */
   onDivided: (count: number) => void;
-  /** 409 로 거절됨(이미 출력 · 상태 잠김) — 화면이 알리고 목록을 다시 받는다. */
   onRejected: (reason: Exclude<ReviseRejection, 'conflict' | 'other'>) => void;
 }
 
-/**
- * POP [수정] 창(피처 014 FR-016 · FR-017 · 시안 P0101 ⑤) — 미출력 LOT 의 재고량 · 포장을 찍기 전에 고친다.
- * 칸 · 곱 검사는 [자재 관리 LOT 생성] 창과 같은 규칙(`patterns/material-lot-revise`). 오른쪽 키패드는 누른 숫자 칸에 들어간다.
- * ⭐ 수량이 바뀌면 번호를 새로 받는다 — 「지금 / 저장 뒤」 번호를 함께 보인다(일련은 서버가 매겨 `NNNN`).
- * ⭐ 멱등 키는 창 하나에 하나 — 끊긴 뒤 다시 눌러도 같은 쓰기다. POP 은 사번(`X-Worker-No`)을 싣는다.
- * ⭐ 창 위 탭 [수량 수정 | 나누기](안 C, 사용자 2026-12-02) — 나누기는 포장 단위(조각 하나의 수량)를 넣어 LOT 을 여러 개로
- *    나눈다(`POST …:divide`). 원래 LOT 이 첫 조각이고 번호는 새로 받는다. 기본값이 없어 P/O 남은 양 전체로 온 LOT 이 주 대상이다.
- */
 export const ReviseDialog = ({
   lot,
   workerNo,
@@ -120,7 +109,6 @@ export const ReviseDialog = ({
   const nextLotNo = lotNoAfterRevise(lot.lotNo, check.lotQty);
   const renumbers = nextLotNo !== null && nextLotNo !== lot.lotNo;
 
-  /* 포장 켜고 끄기 단추는 없다 — 포장 수를 넣었는가로 정한다(사용자 2026-12-01, `editByPackageCount`). */
   const update = (patch: Partial<BatchDraft>): void => {
     setDraft((previous) => editByPackageCount(previous, patch));
     setError(null);
@@ -255,7 +243,6 @@ export const ReviseDialog = ({
             <dt>{t.pair}</dt>
             <dd>
               {lot.supplierName} {lot.supplierCode} / {lot.itemCode} {lot.itemName}{' '}
-              {/* P/O 라인은 POP 에 보이지 않는다(T058 · 사용자 2026-11-24) — 만든 방식 칩만. */}
               {lot.creationModeCode === undefined ? null : (
                 <PuChip tone={lot.creationModeCode === 'AUTO' ? 'info' : 'idle'}>
                   {tp.mode[lot.creationModeCode]}
@@ -332,7 +319,6 @@ export const ReviseDialog = ({
                 </div>
               </PuField>
 
-              {/* 포장은 선택 — [포장 넣기 | 포장 없음] 단추 없이 칸을 늘 보인다. 포장 수를 비우면 포장 없이 저장한다(사용자 2026-12-01). */}
               <section className="mll-batch-package" aria-label={t.package}>
                 <span className="pu-label">
                   {t.package} <span className="opt">{t.optional}</span>

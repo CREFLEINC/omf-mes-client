@@ -13,7 +13,6 @@ export interface ProductionPlanDraft {
   bomId: string;
   routingId: string;
   plannedLineId: string;
-  /** 교대. 생산 라인을 고르면 필수다(사용자 결정 2026-12-02) — 한 라인 · 한 날 · 한 교대에는 계획 하나. */
   plannedShiftId: string;
   remarks: string;
 }
@@ -156,7 +155,6 @@ export const buildProductionPlanCreate = (
       bomId: Number(draft.bomId.trim()),
       routingId: Number(draft.routingId.trim()),
       ...(plannedLineId === '' ? {} : { plannedLineId: Number(plannedLineId) }),
-      // 교대는 라인과 함께만 보낸다 — 라인 없이 보내면 서버가 400 INVALID(서버 #1207).
       ...(plannedLineId === '' || plannedShiftId === ''
         ? {}
         : { plannedShiftId: Number(plannedShiftId) }),
@@ -178,7 +176,6 @@ export const buildProductionPlanUpdate = (
     bomId: Number(draft.bomId.trim()),
     routingId: Number(draft.routingId.trim()),
     plannedLineId: draft.plannedLineId.trim() === '' ? null : Number(draft.plannedLineId.trim()),
-    // 라인을 비우면 교대도 비운다(서버 #1207 과 같은 규칙).
     plannedShiftId:
       draft.plannedLineId.trim() === '' || draft.plannedShiftId.trim() === ''
         ? null
@@ -244,10 +241,6 @@ export const summarizeProductionPlanQuantities = (
   };
 };
 
-/**
- * 새 계획 줄의 수량 기본값 — 오더 수량에서 이미 잡은 계획을 뺀 잔량. 숫자가 아닌 칸이 하나라도 있으면
- * 합계를 믿을 수 없어 비우고, 잔량이 없으면 비운다(0 을 넣으면 저장이 막힌다).
- */
 export const remainingPlanQtyText = (
   orderQty: number,
   plannedQtyTexts: readonly string[],

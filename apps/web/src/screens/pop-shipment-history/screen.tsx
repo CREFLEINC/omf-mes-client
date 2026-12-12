@@ -61,17 +61,6 @@ const at = (value: string | null | undefined): string => listDateTimeText(value)
 const customerText = (shipment: Shipment): string =>
   shipment.customer?.partnerName ?? shipment.customer?.partnerCode ?? t.none;
 
-/**
- * P-04-09 출하 이력 — 출하를 마친 전표를 기간으로 찾아 고객 · 품목 · LOT 을 본다(사용자 결정 2026-12-09 · 2차).
- * 짜임은 생산 「작업 이력」(P-02-17)과 같다 — 왼쪽 기간 · 검색 · 목록, 오른쪽 요약 + 표. 조회만 한다.
- *
- * ```
- * ┌ [오늘 | 최근 7일 | 기간 선택] ┐┌ 고객 이름                                   [확정] ┐
- * │ [검색]                        ││ 출하 번호 · 출하 지시서 · S/O · 납품처 · 출하 일시   │
- * │ 출하 카드 …                   ││ 표: No. · 품목 코드 · 품목명 · LOT No. · 수량 · 검사 │
- * │                 총 N건 ‹ 1/3 ›││                                    총 N건 ‹ 1/2 › │
- * ```
- */
 export const PopShipmentHistoryScreen = () => {
   const [periodKind, setPeriodKind] = useState<PeriodKind>('week');
   const [customPeriod, setCustomPeriod] = useState<Period | null>(null);
@@ -177,7 +166,6 @@ export const PopShipmentHistoryScreen = () => {
                 />
               ) : null}
 
-              {/* 한 쪽 건수를 재는 칸 — 늘 그려 두고 줄이 없을 때만 감춘다. */}
               <div
                 ref={listFitRef}
                 className="pu-list pu-fit pwh-list-rows"
@@ -301,7 +289,6 @@ const ShipmentSummary = ({ shipment }: { shipment: Shipment }) => {
   );
   const shipTo = shipment.shipTo?.partnerName ?? shipment.shipTo?.partnerCode ?? null;
 
-  /* 1024 단말에서는 S/O · 납품처 칸을 접는다(`pwh-wide`). */
   return (
     <dl className="pu-kv pwh-summary">
       <dt>{t.detail.shipmentNo}</dt>

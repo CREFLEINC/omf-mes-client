@@ -23,7 +23,6 @@ type Partner = components['schemas']['Partner'];
 const t = messages.iqcInspection.filters.supplierPicker;
 const itemPicker = messages.itemPicker;
 
-/** 처음 한 쪽에 보이는 공급사 수 — 품목 검색 창과 같다. */
 const SUPPLIER_PAGE_SIZE: TabPageSize = 20;
 
 export interface SupplierPickerDialogProps {
@@ -31,12 +30,6 @@ export interface SupplierPickerDialogProps {
   onConfirm: (partner: Partner) => void;
 }
 
-/**
- * 공급사 검색 창(#133) — 품목 검색 창(`patterns/item-picker` 의 compact 창)과 같은 모양·동작이다.
- * 검색어 · [검색] → 표에서 한 곳을 골라 [선택]. 닫는 길은 꼬리말의 [취소] 하나다.
- *
- * 찾는 범위는 종전 선택칸과 같다 — 거래처 전체를 사용 중지까지(`includeInactive`). 지난 의뢰를 찾는 조건이다.
- */
 export const SupplierPickerDialog = ({ onClose, onConfirm }: SupplierPickerDialogProps) => {
   const keywordId = useId();
   const { client } = useApiClient();
@@ -70,7 +63,6 @@ export const SupplierPickerDialog = ({ onClose, onConfirm }: SupplierPickerDialo
     setSubmitted(keyword.trim());
   };
 
-  /* 한 곳만 고른다 — 다시 누르면 고름을 푼다. */
   const toggle = (row: Partner): void => {
     setPicked((prev) => (prev?.partnerId === row.partnerId ? null : row));
   };
@@ -94,7 +86,6 @@ export const SupplierPickerDialog = ({ onClose, onConfirm }: SupplierPickerDialo
     {
       key: 'partnerCode',
       header: t.columns.code,
-      /* 코드는 가운데(#133 · 담당자 지시). */
       width: '160px',
       render: (row) => row.partnerCode,
     },
@@ -151,7 +142,6 @@ export const SupplierPickerDialog = ({ onClose, onConfirm }: SupplierPickerDialo
               onChange={(event) => {
                 setKeyword(event.target.value);
               }}
-              /* 검색칸의 엔터는 검색만 한다 — 바깥 조회 조건 줄을 제출하지 않는다. */
               onKeyDown={(event) => {
                 if (event.key !== 'Enter') return;
 
@@ -173,7 +163,6 @@ export const SupplierPickerDialog = ({ onClose, onConfirm }: SupplierPickerDialo
           </div>
         )}
 
-        {/* 줄 아무 곳이나 눌러도 그 공급사를 고른다 — 품목 검색 창과 같다. */}
         <div
           className="item-picker-results"
           onClick={(event) => {
@@ -193,7 +182,6 @@ export const SupplierPickerDialog = ({ onClose, onConfirm }: SupplierPickerDialo
           />
         </div>
 
-        {/* 목록 표 아래와 같은 쪽 이동 줄 — 총 건수 · 10 · 20 · 50건 · [처음] [이전] n/N [다음] [마지막](사용자 지시 2026-10-28 · #197). */}
         <PageNav
           meta={{ page, size, total }}
           sizes={TAB_PAGE_SIZES}

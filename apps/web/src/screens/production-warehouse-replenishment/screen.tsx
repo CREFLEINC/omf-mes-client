@@ -29,23 +29,12 @@ const t = messages.productionWarehouseReplenishment;
 const tp = t.progress;
 const hub = messages.common.inspectionHub;
 
-/** 창고·위치(창고 유형을 생산창고로 지정) — W-06-07. */
 export const WAREHOUSE_PATH = '/master-data/warehouse-location';
 
-/** 자동 보충 설정 탭 — 실행 시각 · 실행 결과 · 관리 품목(사용자 지시 2026-12-09 「기능 단위로 분리」). */
 export const AUTO_SETTINGS_PATH = '/production/warehouse-replenishment-settings';
 
-/**
- * W-02-12 생산 창고 보충(004, omf-all-around#230). 「구매 / 자재 관리 › 출고 관리」의 탭, W-02-11 다음.
- *
- * 요청 · 진행 · 도착 대기 세 보기를 창고 보충 요청 목록 하나로 합쳤다(사용자 결정 2026-12-09) — 입고 관리 짜임:
- * 위 조회 상자(생산 창고 · 품목 · 기간 · 구분 · 상태 · 도착 대기만), 왼쪽 요청 목록, 오른쪽 고른 요청 상세. 작성은 목록 제목 줄
- * [+ 보충 요청]이 오른쪽 칸에 연다. 공장 · 조건 · 쪽 · 고른 요청(`id`) · 작성 중(`new`)은 주소가 갖는다.
- * 자동 보충의 실행 시각 · 실행 결과 · 관리 품목은 「자동 보충 설정」 탭이다.
- */
 export const ProductionWarehouseReplenishmentScreen = () => {
   const navigate = useNavigate();
-  /* 쪽 크기(10 · 20 · 50)는 주소 `size` — 기본 50건은 적지 않고, 바꾸면 첫 쪽으로 간다(품질 화면과 같다 · #360). */
   const { searchParams, setSearchParams, pageSize, changePageSize, pageSizes } =
     usePageSizeSearchParams(PAGE_SIZE);
   const state: ScreenState = {
@@ -69,7 +58,6 @@ export const ProductionWarehouseReplenishmentScreen = () => {
     setSearchParams(toSearchParams({ ...state, ...next }));
   };
 
-  /* 옛 관리 품목 보기 주소(`?view=items`) — 공장 · 관리 품목 조건을 들고 자동 보충 설정 탭으로 넘긴다. */
   if (searchParams.get('view') === ITEMS_VIEW_PARAM) {
     const moved = new URLSearchParams(searchParams);
     moved.delete('view');
@@ -78,7 +66,6 @@ export const ProductionWarehouseReplenishmentScreen = () => {
       <Navigate replace to={query === '' ? AUTO_SETTINGS_PATH : `${AUTO_SETTINGS_PATH}?${query}`} />
     );
   }
-  /* 옛 보기 주소(요청 · 진행 · 도착 대기) — 한 목록의 주소로 바꾼다. */
   const legacy = readLegacyView(searchParams);
   if (legacy !== null) return <Navigate replace to={{ search: legacy.toString() }} />;
 
@@ -108,7 +95,6 @@ export const ProductionWarehouseReplenishmentScreen = () => {
     return (
       <BoardFrame
         splitKey="omf-mes:replenishment:split"
-        /* 오른쪽 상세(요청 줄 · 출고 전표)와 작성 양식이 열이 많아 목록은 좁게 시작한다. */
         initialRatio={0.42}
         splitter={{
           label: hub.splitter,
@@ -122,7 +108,6 @@ export const ProductionWarehouseReplenishmentScreen = () => {
               <RequestFilterBar
                 productionWarehouses={productionWarehouses}
                 filters={state.filters}
-                /* 조건을 바꾸면 첫 쪽으로 — 고른 요청 · 작성 중인 양식은 그대로 둔다([조회]가 열린 상세도 새로 받는다). */
                 onSearch={(filters) => update({ filters, page: 1 })}
               />
             </div>
@@ -149,7 +134,6 @@ export const ProductionWarehouseReplenishmentScreen = () => {
               onPageSize={(size) => changePageSize(size)}
               selectedId={state.id}
               onPick={(id) => update({ id, creating: false })}
-              /* 고른 줄을 한 번 더 누르면 고르기를 푼다(사용자 지시 2026-11-27 · #360). */
               onUnpick={() => update({ id: null })}
             />
           ),

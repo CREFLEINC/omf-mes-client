@@ -74,7 +74,6 @@ type Lot = components['schemas']['LotQualityStatus'];
 const t = messages.suspiciousMaterialHold.candidate;
 const tHistory = messages.lotStatusHistory;
 
-/* 좌우 · 상하 배치와 가운데 막대 비율은 다른 LOT 상태 탭과 따로 기억한다. */
 const SPLIT_KEY = 'omf-mes:suspicious-material-hold:split';
 const SPLIT_ORIENTATION_KEY = 'omf-mes:suspicious-material-hold:split-orientation';
 
@@ -83,14 +82,9 @@ interface Props {
   selection: SelectedLotSnapshot[];
   onSelectionChange: (selection: SelectedLotSnapshot[]) => void;
   onAvailabilityChange?: (ready: boolean) => void;
-  /** 목록 옆(상하 배치면 아래) 칸 — 보류 입력 · 실행 · 자재 불량 기록(LOT 상태 변경 탭과 같은 두 칸 · 사용자 2026-11-02). */
   detail: ReactNode;
 }
 
-/*
- * 목록이 한 쪽에서 잘렸어도 찾은 이름은 보인다 — 잘림은 「없음」을 단정할 수 없을 뿐이다. 예전에는 잘리면
- * 이름을 아예 내지 않아 줄마다 「이름 미확인」이 섰다.
- */
 const referenceLabel = (
   query: { data?: ReferenceOptionsResult; isPending: boolean; isError: boolean } | undefined,
   id: number | undefined,
@@ -104,7 +98,6 @@ const EMPTY = '—';
 const SELECT_COLUMN_WIDTH = 56;
 const quantity = (value: number): string => new Intl.NumberFormat('ko-KR').format(value);
 
-/** 칸 안 한 줄 — 넘치면 말줄임하고 전체 값은 title 로(LOT 현황과 같다). */
 const OneLine = ({ text }: { text: string }) => (
   <span className="lot-status-one-line" title={text}>
     {text}
@@ -148,7 +141,6 @@ export const SuspiciousMaterialCandidatePane = ({
   const periodFromId = useId();
   const periodToId = useId();
   const periodReasonId = useId();
-  /* 기간 — 둘 다 비우면 기간 없이 조회한다. 한쪽만 채웠으면 [조회]만 잠그고, 틀린 날짜 · 뒤바뀐 순서는 알린다. */
   const periodError = validateSuspiciousMaterialPeriod(draft);
   const periodReason =
     periodError === 'invalid'
@@ -156,15 +148,10 @@ export const SuspiciousMaterialCandidatePane = ({
       : periodError === 'reversed'
         ? messages.lotStatusTransition.candidate.filters.periodReversed
         : null;
-  /*
-   * 품목 · 창고는 「조건 더보기」로 접어 둔다(LOT 상태 이력 · 변경과 같다 · C-6). 늘 접힌 채로 들어오고, 걸린 조건은
-   * 아래 칩으로 알린다 — × 는 그 조건만 풀어 바로 다시 조회한다.
-   */
   const more = useFilterMore();
   const warehouses = useWarehouseReferenceOptions();
   const inCurrentPlant = useCurrentPlantFilter();
   const rows = candidates.data?.items ?? [];
-  /* 이름은 보이는 행으로 푼다 — 품목은 상세로, 위치는 행의 창고마다(품목 목록은 첫 쪽만 받아 거의 다 「미확인」이었다). */
   const itemNames = useItemNameSources(rows.map((row) => row.itemId));
   const locationsByWarehouse = useLocationNameSources(
     rows.flatMap((row) => (row.warehouseId === undefined ? [] : [row.warehouseId])),
@@ -225,14 +212,12 @@ export const SuspiciousMaterialCandidatePane = ({
     setDraft(EMPTY_SUSPICIOUS_MATERIAL_FILTERS);
     move(EMPTY_SUSPICIOUS_MATERIAL_FILTERS, 1);
   };
-  /* 「초기화」는 바뀐 것이 있을 때만(C-6) — 편집 중인 값이나 조회에 쓰인 값(상태 칩 포함)이 처음 값과 다를 때. */
   const isChanged = hasChangedFilters(EMPTY_SUSPICIOUS_MATERIAL_FILTERS, draft, filters);
   const removeChip = (key: 'itemId' | 'warehouseId'): void => {
     if (isLocked) return;
     setDraft((current) => ({ ...current, [key]: '' }));
     move({ ...filters, [key]: '' }, 1);
   };
-  /* 고른 LOT 한 건의 스냅숏 — 위치 · 단위 이름은 고를 때의 표시 값을 함께 남긴다. 고를 수 없는 LOT 이면 null. */
   const toSnapshot = (row: Lot): SelectedLotSnapshot | null => {
     const snapshot = toSelectedLotSnapshot(row);
     if (snapshot === null) return null;
@@ -257,7 +242,6 @@ export const SuspiciousMaterialCandidatePane = ({
       if (snapshot !== null) onSelectionChange([...selection, snapshot]);
     }
   };
-  /* 전체 선택 — 이 쪽에서 고를 수 있는 LOT 만 고르고 푼다(사용자 2026-11-02). */
   const selectableRows = rows.filter((row) => toSelectedLotSnapshot(row) !== null);
   const pickedOnPage = selectableRows.filter((row) =>
     selection.some((value) => value.lotId === row.lotId),
@@ -282,7 +266,6 @@ export const SuspiciousMaterialCandidatePane = ({
     statuses.data?.isTruncated === false
       ? (statuses.data.items.find((item) => item.code === code)?.label ?? t.values.statusUnknown)
       : t.values.statusUnknown;
-  /* 표의 품목은 코드 · 이름 두 칸이다(사용자 지시 2026-11-20). */
   const itemParts = (itemId: number): { code: string; name: string } =>
     itemCodeAndName(
       itemNames.get(itemId) ?? { entries: [], isError: false, isLoading: true },
@@ -291,7 +274,6 @@ export const SuspiciousMaterialCandidatePane = ({
   const lotTypeLabel = (code: string): string =>
     lotTypes.data?.items.find((item) => item.code === code)?.label ??
     messages.lotStatusHistory.values.unlisted(code);
-  /* 재고가 없는 LOT 은 창고 · 수량이 비어 온다 — 「미확인」이 아니라 빈 값(—)이다(LOT 현황과 같다). */
   const locationLabel = (row: Lot): string => {
     if (row.warehouseId === undefined) return EMPTY;
     const warehouse = referenceLabel(warehouses, row.warehouseId, t.values.warehouseUnknown);
@@ -320,10 +302,6 @@ export const SuspiciousMaterialCandidatePane = ({
       />
     ),
   };
-  /*
-   * 표는 LOT 현황 목록과 같은 짜임이다 — 모든 열 가운데 정렬, 폭은 px 로 두고 끌어 바꾼 폭 · 순서는 브라우저에 남는다.
-   * 선택 칸은 늘 맨 앞이라 순서 · 폭 바꾸기에서 뺀다.
-   */
   const columns: Column<Lot>[] = [
     {
       key: 'lot',
@@ -382,7 +360,6 @@ export const SuspiciousMaterialCandidatePane = ({
       header: t.fields.status,
       align: 'center',
       width: '88px',
-      /* 상태 색은 LOT 현황과 같다 — 정상 초록 · 검사 대기 노랑 · 불량 빨강 · 그 밖 회색. */
       render: (row) => (
         <Chip variant="status" status={lotStatusTone(row.lotStatusCode)} size="sm">
           {statusLabel(row.lotStatusCode)}
@@ -409,10 +386,6 @@ export const SuspiciousMaterialCandidatePane = ({
   const fit = useFitColumns(resizable.columns, { scrollX: true, reserve: SELECT_COLUMN_WIDTH });
   const options = (data: ReferenceOptionsResult | undefined) =>
     data?.entries.map(({ value, label }) => ({ value, label })) ?? [];
-  /*
-   * 접힌 칸 칩 — 라벨은 대상 이름(표 머리글)이고 값은 펼친 칸이 보이는 글자와 같다. 창고 칸의 라벨은 「위치 검색」이지만
-   * 고르는 값이 창고라 칩은 「창고」다.
-   */
   const chipOf = (
     key: 'itemId' | 'warehouseId',
     label: string,
@@ -455,7 +428,6 @@ export const SuspiciousMaterialCandidatePane = ({
   ];
   const meta = candidates.data?.page;
   const currentPage = meta !== undefined && meta.page > 0 ? meta.page : page;
-  /* 고를 수 없는 크기(10 · 20 · 50 밖)를 서버가 돌려주면 크기 칸이 비므로 고른 크기를 보인다. */
   const shownPageSize: LotPageSize = LOT_PAGE_SIZES.find((size) => size === meta?.size) ?? pageSize;
 
   const listCollapse = {
@@ -469,17 +441,12 @@ export const SuspiciousMaterialCandidatePane = ({
   };
   return (
     <div className="suspicious-material-hold-flow">
-      {/* 조회 조건 카드 — LOT 상태 이력 · 변경과 같은 짜임(LOT 스캔 · 조회 · 초기화 · 상세 검색). */}
       <section
         ref={aboveRef}
         className="pane lot-status-search"
         aria-label={tHistory.lotFilter.pane}
       >
         <div className="filter-bar lot-status-filter lot-status-transition-filter">
-          {/*
-           * 최종 변경 시작일 · 종료일 — 칸마다 제 이름을 위에 두고, 칸 안 흐린 글자는 두지 않는다(사용자 2026-11-02).
-           * 막힌 까닭은 종료일 칸 아래 한 줄.
-           */}
           <div className="field-cell">
             <label className="field-label" htmlFor={periodFromId}>
               {t.fields.periodFrom}
@@ -524,10 +491,6 @@ export const SuspiciousMaterialCandidatePane = ({
             onSearch={apply}
             clearLabel={messages.common.clear}
           />
-          {/*
-           * 전량 보류 제외 — LOT 번호 바로 오른쪽(사용자 2026-11-02). 이미 전부 보류돼 고를 수 없는 LOT 을 서버에서 빼고
-           * 받는다(건수 칩도 같이). 누르면 바로 다시 조회한다.
-           */}
           <div className="field-cell field-cell-unlabeled suspicious-material-hold-exclude-held">
             <Checkbox
               checked={draft.excludeFullyHeld}
@@ -541,7 +504,6 @@ export const SuspiciousMaterialCandidatePane = ({
               {t.fields.excludeFullyHeld}
             </Checkbox>
           </div>
-          {/* [조회](주 동작) → [초기화] → 조건 더보기 — 다른 LOT 상태 탭과 같은 순서, 줄의 오른쪽 끝. */}
           <div className="filter-actions field-cell-unlabeled lot-status-filter-actions">
             <Button
               variant="filled"
@@ -559,13 +521,8 @@ export const SuspiciousMaterialCandidatePane = ({
             <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
           </div>
         </div>
-        {/* `hidden` 은 감싸는 상자에 둔다 — `.filter-bar` 의 display 가 속성을 덮는다. */}
         <div id={more.id} hidden={!more.isOpen}>
           <div className="filter-bar lot-status-filter lot-status-transition-filter">
-            {/*
-             * 품목은 LOT 현황과 같은 칸에서 바로 검색하는 칸(서버에 묻는다 · omf-all-around#226), 창고는 이름 검색 선택 —
-             * 칸 폭도 LOT 현황과 같다(사용자 2026-11-02).
-             */}
             <ItemFilterField
               label={t.fields.itemSearch}
               value={draft.itemId}
@@ -581,13 +538,11 @@ export const SuspiciousMaterialCandidatePane = ({
                 value={draft.warehouseId}
                 options={[
                   { value: '', label: t.values.all },
-                  /* 창고 선택지는 위 줄 사업부의 공장 것만(사용자 지시 2026-12-10). 줄 이름 풀이는 거르지 않는다. */
                   ...(warehouses.data?.entries ?? [])
                     .filter((entry) => inCurrentPlant(entry.plantId))
                     .map(({ value, label }) => ({ value, label })),
                 ]}
                 disabled={isLocked}
-                /* 칸 안에서 글자로 찾는다(omf-all-around#228). */
                 searchable
                 onChange={(warehouseId) => setDraft((current) => ({ ...current, warehouseId }))}
               />
@@ -596,17 +551,12 @@ export const SuspiciousMaterialCandidatePane = ({
         </div>
         <HiddenFilterChips open={more.isOpen} chips={hiddenChips} onRemove={removeChip} />
       </section>
-      {/* 목록과 보류 입력을 처음부터 나란히(상하 배치면 위아래로) 둔다 — LOT 상태 변경과 같다. */}
       <div
         ref={splitRef}
         className={`po-board-split inspection-split lot-status-split${layout.orientation === 'column' ? ' is-stacked' : ''}`}
         style={{ ...split.style, ...layout.style }}
         data-left-collapsed={split.collapsed ? 'true' : undefined}
       >
-        {/*
-         * 결과 카드 — 제목 줄 「의심자재 후보 · N건 · 목록 접기」(#350 · 이름은 2026-11-23 지시로 다시 붙였다). 고른 건수는 오른쪽
-         * 「의심자재 보류 등록」 제목 옆에, 총 건수는 표 아래 쪽 이동 줄에.
-         */}
         <section className="pane lot-status-pane suspicious-material-hold-pane" aria-label={t.pane}>
           <PaneListHead title={t.pane} collapse={listCollapse} />
           {candidates.isError ? (
@@ -626,10 +576,6 @@ export const SuspiciousMaterialCandidatePane = ({
                 className="wide-table lot-status-table suspicious-material-hold-table inspection-queue-table cells-start"
                 style={resizable.style}
                 aria-busy={candidates.isFetching}
-                /*
-                 * 줄 아무 곳이나 눌러도 그 LOT 을 고르고 푼다(사용자 2026-11-02) — 선택 칸은 키보드로 고르는 자리로 남는다.
-                 * 고를 수 없는 LOT · 잠금 · 다시 받는 중에는 선택 칸처럼 아무 일도 하지 않는다.
-                 */
                 onClick={(event) => {
                   const target = event.target as Element;
                   if (target.closest('button, input, label, a') !== null) return;

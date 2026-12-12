@@ -1,8 +1,5 @@
 import type { SplitMaterialLot } from './split-lots';
 
-/**
- * 시험 전용 분할 LOT(합성값) — 원래 LOT 1,000 EA 에서 300 을 부분 출고한 것. 런타임 코드는 이 모듈을 참조하지 않는다.
- */
 export const splitLot = (overrides: Partial<SplitMaterialLot> = {}): SplitMaterialLot => ({
   rowKind: 'SPLIT',
   lotId: 7101,

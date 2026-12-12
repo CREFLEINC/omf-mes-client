@@ -21,10 +21,6 @@ const WORK_ORDER = {
 const STARTED_AT = '2026-09-02T09:00:00+09:00';
 
 describe('작업 시작 요청 본문', () => {
-  /**
-   * ⛔ 통지 #563 · omf-mes#271 — 서버가 받지 않는 키다. 선택으로 남기면 조용히 무시되고,
-   * 「화면이 정한다」는 옛 전제가 코드에 남는다.
-   */
   it('단말·작업자·교대를 싣지 않는다', () => {
     const body = toSessionRequest({
       workOrder: WORK_ORDER,
@@ -38,7 +34,6 @@ describe('작업 시작 요청 본문', () => {
     expect(body).not.toHaveProperty('shiftId');
   });
 
-  /** ⭐ 계획 설비가 아니라 **실제로 도는 설비**가 세션에 남는다 — 사후 추적의 근거다. */
   it('설비는 계획값이 아니라 지금 단말이 붙은 설비를 싣는다', () => {
     const body = toSessionRequest({
       workOrder: { ...WORK_ORDER, plannedEquipmentId: 9999 },
@@ -49,7 +44,6 @@ describe('작업 시작 요청 본문', () => {
     expect(body.equipmentId).toBe(6301);
   });
 
-  /** ⛔ 없는 값을 0으로 채우면 「배정이 없다」가 「0번 설비다」로 기록에 남는다. */
   it('설비를 모르면 키 자체를 싣지 않는다', () => {
     const body = toSessionRequest({
       workOrder: WORK_ORDER,

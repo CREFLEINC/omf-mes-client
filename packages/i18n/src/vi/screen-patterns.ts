@@ -2,14 +2,9 @@ import type { ko } from '../ko';
 
 import type { Translated } from './translated';
 
-/**
- * 화면 구성 규범 6장 공용 부품의 문구(`ko/screen-patterns.ts`). 목록 화면 전부가 쓰는 쪽 이동이
- * 여기 있어, 빠지면 베트남어 화면 아래에 한국어가 남는다(#1908).
- */
 export const screenPatterns: Translated<typeof ko.screenPatterns> = {
   pageNav: {
     label: 'Chuyển trang',
-    /* 칸이 좁은 목록 판에서도 한 줄에 들도록 짧은 말(「Trang đầu」는 두 줄로 접히고 끝이 잘렸다). */
     first: 'Đầu',
     prev: 'Trước',
     next: 'Sau',

@@ -59,7 +59,6 @@ const receivedLabel = (iso: string): string => {
   return `${pad(at.getMonth() + 1)}-${pad(at.getDate())} ${pad(at.getHours())}:${pad(at.getMinutes())}`;
 };
 
-/* 숫자판이 옮겨 갈 칸을 찾는 이름. 담는 쪽과 찾는 쪽이 이 함수 하나를 함께 쓴다. */
 const qtyFieldId = (key: number): string => `inspection-measured-${key}`;
 
 const ItemCard = ({
@@ -93,17 +92,12 @@ const ItemCard = ({
 
         {measurable ? (
           <>
-            {/* 실물 계기에는 단위 이름이 찍혀 있지 대리키가 찍혀 있지 않다. */}
             <p className="inspection__item-note">
               {t.items.range(String(item.lowerLimit), String(item.upperLimit), uom)}
             </p>
             <TextField
               id={qtyFieldId(item.equipmentInspectionItemId)}
               label={required(t.items.measured)}
-              /*
-               * 장갑을 끼고 한 손으로 조작한다. 기기 키보드는 키가 촘촘하고, 올라오면 항목
-               * 목록과 완료 단추를 덮는다(설계 §7 · 공유계약 G-6).
-               */
               inputMode="none"
               size="lg"
               fullWidth
@@ -116,7 +110,6 @@ const ItemCard = ({
           </>
         ) : (
           <>
-            {/* 기준이 비어 자동 판정이 서지 않는 것을 감추지 않고 말한다. */}
             {isMeasurement(item) ? (
               <p className="inspection__item-note">{t.items.noRange}</p>
             ) : null}
@@ -163,14 +156,8 @@ export const EquipmentInspectionScreen = () => {
   const [remarks, setRemarks] = useState('');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
-  /*
-   * 보내는 중인가. 상태로 두면 같은 틱에 두 번 누른 것을 막지 못한다 - 다시 그리기 전에
-   * 두 번째가 들어와 멱등키가 다른 두 건이 담기고, 서버가 흡수하지 못해 두 건이 기록된다.
-   */
   const inFlight = useRef(false);
-  /* 키패드는 지금 적는 줄 아래에만 선다. 줄마다 두면 화면이 키패드로 찬다(공유계약 D-4). */
   const [keypadFor, setKeypadFor] = useState<number | null>(null);
-  /* 같은 라벨을 다시 읽으면 상태는 그대로라 소리가 다시 나지 않는다. 회차를 함께 센다. */
   const [scanSeq, setScanSeq] = useState(0);
   const typeSection = useRef<HTMLDivElement | null>(null);
   const itemsSection = useRef<HTMLDivElement | null>(null);
@@ -186,10 +173,6 @@ export const EquipmentInspectionScreen = () => {
   const uomOf = (uomId: number | null | undefined) => uomLabelOf(uoms.data, uomId);
   const today = useTodaysInspection(selected?.equipmentId ?? null, type);
 
-  /*
-   * 목록이 도착한 뒤에 맞춘다. 도착 전에 없다고 말하면 있는 설비를 없다고 하는 것이 되고,
-   * 점검자는 맞는 코드를 들고 계속 다시 쏜다.
-   */
   useEffect(() => {
     if (scanned === null || equipments.data === undefined) {
       return;
@@ -210,10 +193,6 @@ export const EquipmentInspectionScreen = () => {
       : null;
 
   const ofType = itemsOfType(items.data?.effective ?? [], type);
-  /*
-   * 숫자판이 지금 적는 항목. 측정 항목만 오간다 - 기준이 없는 항목은 적을 칸 자체가 없어
-   * 넘어가면 빈 숫자판이 선다.
-   */
   const measurables = ofType.filter((item) => hasRange(item));
   const keypadAt = measurables.findIndex((item) => item.equipmentInspectionItemId === keypadFor);
   const keypad =
@@ -231,21 +210,15 @@ export const EquipmentInspectionScreen = () => {
   const ready = selected !== null && canSubmit(submission, worker !== null);
   const unsent = countPending(t.record);
 
-  /*
-   * 스캔한 코드가 이 공장의 설비가 아니라는 것을 소리로도 알린다(공유계약 D-2). 기기를 들고
-   * 설비 사이를 도는 중이라 화면에만 적으면 통과한 줄 알고 다음 설비로 간다.
-   */
   useEffect(() => {
     if (scanMiss !== null) {
       playErrorTone();
     }
   }, [scanMiss, scanSeq]);
 
-  /* 세로 화면이라 채운 구획이 자리를 차지한 채 남으면 다음에 할 일이 접힌 자리에 있다. */
   useAdvanceTo(selected !== null, typeSection);
   useAdvanceTo(ofType.length > 0, itemsSection);
 
-  /* 뒤로가기는 고른 설비를 먼저 놓는다. 두지 않으면 한 번에 작업 목록까지 나간다. */
   useBackStep(selected !== null, () => {
     setSelected(null);
     setEntries({});
@@ -264,7 +237,6 @@ export const EquipmentInspectionScreen = () => {
     const draft = toOutboxDraft(submission, new Date().toISOString(), worker.workerNo);
 
     try {
-      /* 담기지 못하면 적은 것이 어디에도 없다. 말하지 않으면 사람은 기록된 줄 안다. */
       try {
         await enqueue(draft);
       } catch {
@@ -276,10 +248,6 @@ export const EquipmentInspectionScreen = () => {
       const mine = (entry: { idempotencyKey: string }) =>
         entry.idempotencyKey === draft.idempotencyKey;
 
-      /*
-       * 자기가 부른 보내기의 결과만 보면 딸려 되돌아간 건을 놓친다 - 그 판정은 셸이 도는 다른
-       * 회차에서 내려질 수 있고, 화면은 빈 결과를 받아 담아 두었다고 잘못 말한다.
-       */
       if (
         (result !== null && result.rejected.some((item) => mine(item.entry))) ||
         isRejected(draft.idempotencyKey)
@@ -288,10 +256,6 @@ export const EquipmentInspectionScreen = () => {
         return;
       }
 
-      /*
-       * 방금 남긴 것이 오늘 기록에 들어간다. 캐시를 두면 같은 설비를 다시 골랐을 때 오늘
-       * 기록이 없다고 말하고, 중복을 막으라고 세운 안내가 정반대로 작동한다.
-       */
       void queryClient.invalidateQueries({ queryKey: ['equipment-inspection-today'] });
 
       setOutcome(result === null || result.remaining.some(mine) ? 'queued' : 'sent');
@@ -333,7 +297,6 @@ export const EquipmentInspectionScreen = () => {
 
   return (
     <div className={keypad === null ? 'inspection' : 'inspection docked-pad-open'}>
-      {/* 못 보낸 점검은 서버에 없어 작업 통제가 점검을 안 한 것으로 읽는다. 상시 보인다. */}
       {unsent === 0 ? null : <AlertBanner variant="warning" title={t.unsent(unsent)} />}
 
       <section className="inspection__section">
@@ -383,10 +346,6 @@ export const EquipmentInspectionScreen = () => {
           <Radio value={DAILY}>{t.type.daily}</Radio>
           <Radio value={MONTHLY}>{t.type.monthly}</Radio>
         </RadioGroup>
-        {/*
-         * 막지 않는다. 재점검은 정상 행위이고, 이미 했다는 것만 알려 사람이 정하게 한다.
-         * 확인하지 못한 것을 없는 것으로 말하지 않는다.
-         */}
         {selected === null ? null : today.isError ? (
           <p className="inspection__note">{t.type.todayUnknown}</p>
         ) : today.data == null ? (
@@ -408,7 +367,6 @@ export const EquipmentInspectionScreen = () => {
         <section className="inspection__section" ref={itemsSection}>
           <h2>{t.items.legend}</h2>
           {items.isPending ? <p role="status">{t.items.loading}</p> : null}
-          {/* 확인하지 못한 것을 등록되지 않은 것으로 말하지 않는다. */}
           {items.isError ? (
             <FailureBanner variant="error" title={failureText(items.error, t.items.loadFailed)} />
           ) : null}
@@ -458,7 +416,6 @@ export const EquipmentInspectionScreen = () => {
         <section className="inspection__section">
           <h2>{t.summary.legend}</h2>
           <p>{t.summary.counts(counts.ok, counts.ng)}</p>
-          {/* 점검은 진단이다. 보전 지시는 설비담당이 따로 발행한다. */}
           {counts.ng === 0 ? null : <AlertBanner variant="warning" title={t.summary.ngNotice} />}
           <TextArea
             label={needsRemarks(counts) ? required(t.summary.remarks) : t.summary.remarks}
@@ -481,7 +438,6 @@ export const EquipmentInspectionScreen = () => {
               {t.saveFailed.description}
             </AlertBanner>
           ) : null}
-          {/* 항목 수가 설비마다 다르다. 완료 단추는 언제나 보여야 한다(설계 §3). */}
           <div className="action-bar">
             <Button
               className="inspection__wide"

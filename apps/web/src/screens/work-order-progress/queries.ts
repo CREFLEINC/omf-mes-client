@@ -14,7 +14,6 @@ import {
 import type { ProgressListQuery, StatusCountQuery } from './filters';
 import type { WorkOrder, WorkOrderListResponse, WorkOrderListSummary } from './types';
 
-/** 이 화면이 소유하는 캐시 키. 다른 화면 슬라이스의 키 모듈을 참조하지 않는다. */
 export const workOrderProgressKeys = {
   all: ['work-order-progress'] as const,
   list: (query: ProgressListQuery | null) =>
@@ -25,16 +24,6 @@ export const workOrderProgressKeys = {
   crew: (workOrderId: number | null) => ['work-order-progress', 'crew', workOrderId] as const,
 };
 
-/**
- * 진행현황 목록.
- *
- * ⛔ **기간이 막히면 조회를 열지 않는다** — 막았는데 요청은 나가는 상태를 만들지 않는다.
- * 조건을 만드는 쪽(`toProgressListQuery`)이 `null`을 주므로 여기서는 그것만 보면 된다.
- *
- * ⛔ **자동 갱신을 두지 않는다**(L-6). 관리자 조회 화면에 폴링을 두면 서버 부하가 사용자 수만큼
- * 곱해진다 — 갱신은 **사람이 새로고침을 누를 때만** 일어난다. 그래서 `refetchInterval`도
- * 창 포커스 재조회도 켜지 않는다.
- */
 export const useWorkOrderProgressList = (
   query: ProgressListQuery | null,
 ): UseQueryResult<WorkOrderListResponse> => {
@@ -51,11 +40,6 @@ export const useWorkOrderProgressList = (
   });
 };
 
-/**
- * 상태 칩의 건수 — 걸린 조건에서 상태만 뺀 요약이다. **상태를 골랐을 때만** 묻는다(`query` 가 `null` 이 아닐 때).
- *
- * 갱신 단추가 목록과 함께 다시 받게 같은 뿌리 키(`workOrderProgressKeys.all`) 아래에 둔다.
- */
 export const useWorkOrderStatusCounts = (
   query: StatusCountQuery | null,
 ): UseQueryResult<WorkOrderListSummary | null> => {
@@ -77,18 +61,8 @@ export const useWorkOrderStatusCounts = (
   });
 };
 
-/**
- * 고른 W/O 의 상세. 목록의 줄을 눌렀을 때 연다.
- *
- * 목록 응답에 이미 대부분이 실려 오지만 상세를 따로 부르는 이유는, **목록은 페이지가 바뀌면
- * 사라지는 값**이고 상세는 고른 것 하나를 붙들고 있어야 하기 때문이다.
- */
 export const useWorkOrderDetail = (
   workOrderId: number | null,
-  /**
-   * 목록에서 이미 받은 그 줄. 상세가 오기 전까지 이것을 보인다 — 창 안에서 앞뒤 W/O 로 넘길 때 창이 비었다가
-   * 다시 차지 않는다. 같은 W/O 의 같은 조회 시점 값이라 남의 값이 비치는 일은 없다.
-   */
   seed?: WorkOrder,
 ): UseQueryResult<WorkOrder> => {
   const { client } = useApiClient();
@@ -102,7 +76,6 @@ export const useWorkOrderDetail = (
 
       return runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}', {
-          /* 실적 누계를 함께 받는다 — 상세 창의 양품 · 불량 · 달성률이 여기서 온다. */
           params: { path: { workOrderId }, query: { withProgress: true } },
         }),
       );
@@ -114,17 +87,10 @@ export interface WorkOrderCrew {
   sessions: SessionView[];
   workerResults: WorkerResultRow[];
   defectTypes: DefectTypeRow[];
-  /** 다 받지 못한 것 — 무엇이 빠졌는지 말하려고 갈라 둔다 */
   sessionsTruncated: boolean;
   resultsTruncated: boolean;
 }
 
-/**
- * 고른 W/O 의 작업 세션·참여자와 작업자별 실적.
- *
- * ⚠ 세션 목록은 열린 것과 끝난 것을, 참여자는 남은 사람과 떠난 사람을 따로 내려 준다 — 둘 다
- *   받아 합친다. 세션마다 참여자 조회가 따로 나가므로 창을 열 때만 부른다.
- */
 export const useWorkOrderCrew = (workOrderId: number | null): UseQueryResult<WorkOrderCrew> => {
   const { client } = useApiClient();
 
@@ -175,7 +141,6 @@ export const useWorkOrderCrew = (workOrderId: number | null): UseQueryResult<Wor
         views.flatMap((view) => view.participants),
       );
 
-      /* 배분이 없던 실적은 이름을 모를 수 있다 — 작업자 상세로 풀고, 못 풀면 「알 수 없음」으로 둔다. */
       const named = await Promise.all(
         workerResults.map(async (row) => {
           if (row.workerName !== null) return row;

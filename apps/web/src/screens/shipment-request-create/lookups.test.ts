@@ -91,8 +91,6 @@ describe('describeAvailableQty', () => {
   });
 });
 
-/* ── 피처 012 — 사업부·출고 창고 선택지(계정 데이터 범위) ─────────────────── */
-
 describe('businessUnitInScope — 사업부 선택지(FR-002)', () => {
   it('US1-1 범위에 사업부가 하나면 그 사업부만 고를 수 있다(화면이 자동으로 채운다)', () => {
     const scopes = [{ businessUnitId: 7001 }];

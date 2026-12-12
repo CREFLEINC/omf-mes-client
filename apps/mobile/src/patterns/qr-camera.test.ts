@@ -67,7 +67,6 @@ describe('QR 카메라 어댑터', () => {
     expect(read).toHaveBeenCalledWith('SYN-TOKEN');
   });
 
-  /* 값을 읽지 못한 코드도 인식 결과로 올라온다. */
   it('빈 값이나 값 없는 코드는 넘기지 않는다', async () => {
     const read = vi.fn();
     await createMlkitQrCamera().open(read);
@@ -87,11 +86,6 @@ describe('QR 카메라 어댑터', () => {
     expect(plugin.stops).toBe(1);
   });
 
-  /*
-   * ⭐ **스캐너가 낸 오류를 듣지 않으면 화면이 조용하다.** 미리보기는 그대로 열려 있으므로
-   * 작업자에게는 「비추고 있는데 아무 일도 안 일어난다」로만 보이고, 무엇이 잘못됐는지
-   * 아무도 알 수 없다 — 이 결함의 진단을 어렵게 만든 자리다(#1103).
-   */
   it('스캐너가 낸 오류를 부르는 쪽에 알린다', async () => {
     const fail = vi.fn();
     await createMlkitQrCamera().open(vi.fn(), fail);
@@ -101,7 +95,6 @@ describe('QR 카메라 어댑터', () => {
     expect(fail).toHaveBeenCalledWith('카메라를 쓸 수 없습니다');
   });
 
-  /* 듣는 것만 남으면 다시 시도할 때마다 쌓여 한 번 읽은 것이 여러 번이 된다. */
   it('미리보기를 열지 못하면 듣는 것도 남기지 않는다', async () => {
     plugin.startFails = true;
 

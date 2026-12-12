@@ -38,28 +38,20 @@ import { InboundScheduleScreen } from './screen';
 const t = messages.inboundSchedule;
 
 const ROUTE = '/logistics/inbound-schedule';
-/** server #749 · 장부 P-78 — 입하 예정 = 아직 다 들어오지 않은 P/O 라인. */
-/** 왼쪽 표 — P/O 묶음(server #762). */
 const LIST_PATH = '/logistics/purchase-orders';
-/** 오른쪽 표 — 고른 P/O 의 라인. */
 const LINES_PATH = '/logistics/purchase-order-lines';
 const PARTNERS_PATH = '/mdm/partners';
 const PLANTS_PATH = '/mdm/plants';
 const CODE_VALUES_PATH = '/mdm/code-values';
 const ITEM_PATH_PREFIX = '/mdm/items/';
-/** 초과분 발주 연결(서버 장부 P-115 입하 ↔ P/O 배정) — 계약 밖 경로 셋. */
 const EXCESS_PATH = '/logistics/inbound-unallocated';
-/** 입고 진행 — 발주 하나의 LOT 단계 · 묶음별 수. */
 const PROGRESS_PATH = /^\/logistics\/purchase-orders\/(\d+)\/inbound-progress$/;
 const STAGE_COUNTS_PATH = '/logistics/purchase-orders:inbound-stage-counts';
 
-/** 참조 목록이 만드는 표시 이름 —「코드 · 이름」이다. 화면이 이 형태로 푼다. */
 const SUPPLIER_LABEL = 'SAMPLE-SUP-01 · 합성 공급사 가';
 const ITEM_LABEL = 'SAMPLE-ITEM-01 · 합성 품목 가';
 
-/** 「오늘」은 화면이 공장 달력(`plantToday()`)으로 읽는다 — 픽스처도 같은 기준으로 만든다. */
 const TODAY = plantToday();
-/** 들어왔을 때의 기간 — 오늘 앞뒤 4주. 첫 조회에 실린다. */
 const DEFAULT_PERIOD_SEARCH = `expectedReceiptDateFrom=${addDays(TODAY, -28)}&expectedReceiptDateTo=${addDays(TODAY, 28)}`;
 const ROWS = orderFixtures(TODAY);
 const LINES = scheduleFixtures(TODAY);
@@ -69,7 +61,6 @@ interface RecordedRequest {
   url: URL;
 }
 
-/** 요청을 기록하면서 스텁 규칙으로 응답한다. 규칙에 없는 요청은 하네스가 던져 스텁 누락을 드러낸다. */
 const createRecordingFetch = (
   routes: StubRoute[],
 ): { fetch: StubFetch; requests: RecordedRequest[] } => {
@@ -116,7 +107,6 @@ const failingLookupRoute = (pathname: string): StubRoute => ({
   respond: () => jsonResponse({ message: '' }, { status: 500 }),
 });
 
-/** 품목은 번호로 하나씩 푼다. 픽스처에 없는 번호는 404 — 「목록에 없음」 갈래다. */
 const itemDetailRoute = (): StubRoute => ({
   match: (request) =>
     request.method === 'GET' && new URL(request.url).pathname.startsWith(ITEM_PATH_PREFIX),
@@ -136,7 +126,6 @@ const failingItemDetailRoute = (): StubRoute => ({
   respond: () => jsonResponse({ message: '' }, { status: 500 }),
 });
 
-/** 공통코드 `SL_TYPE` 만 받는다 — 다른 그룹을 부르면 스텁 누락으로 드러난다. */
 const storageLocationRoute = (): StubRoute => ({
   match: (request) =>
     isGet(request, CODE_VALUES_PATH) &&
@@ -144,8 +133,6 @@ const storageLocationRoute = (): StubRoute => ({
   respond: () => jsonResponse(listBody(storageLocationFixtures)),
 });
 
-/** 참조 다섯. 화면이 이름으로 풀 수 있는 정상 상태다. */
-/** 고른 P/O 의 라인 — `purchaseOrderId` 로 거른다. */
 const linesRoute = (lines: unknown[] = LINES): StubRoute => ({
   match: (request) => isGet(request, LINES_PATH),
   respond: (request) => {
@@ -159,7 +146,6 @@ const linesRoute = (lines: unknown[] = LINES): StubRoute => ({
   },
 });
 
-/** 초과분이 남은 입하 줄 목록(서버 「미배정」). 기본은 비어 있다. */
 const excessListRoute = (unlinked: UnallocatedLine[] = []): StubRoute => ({
   match: (request) => isGet(request, EXCESS_PATH),
   respond: () => jsonResponse(listBody(unlinked)),
@@ -170,7 +156,6 @@ const failingExcessListRoute = (status: number): StubRoute => ({
   respond: () => jsonResponse({ message: '' }, { status }),
 });
 
-/** 발주 7101 의 LOT 진행. 다른 발주는 비어 있다. */
 const progressRoute = (items: unknown[] = progressFixtures): StubRoute => ({
   match: (request) => request.method === 'GET' && PROGRESS_PATH.test(new URL(request.url).pathname),
   respond: (request) => {
@@ -195,10 +180,6 @@ const failingStageCountsRoute = (status: number): StubRoute => ({
   respond: () => jsonResponse({ message: '' }, { status }),
 });
 
-/**
- * 참조 다섯 + **앞선 서버**(진행 경로를 모른다 — 404). 지금까지의 시험은 모두 이 상태에서 돈다 —
- * 진행 자료가 있는 상태는 `progressRoutes()` 를 **앞에** 둔다(먼저 맞는 규칙이 이긴다).
- */
 const lookupRoutes = (): StubRoute[] => [
   linesRoute(),
   excessListRoute(),
@@ -210,14 +191,12 @@ const lookupRoutes = (): StubRoute[] => [
   itemDetailRoute(),
 ];
 
-/** 주소가 실제로 어떻게 바뀌는지 본다. */
 const LocationProbe = () => {
   const location = useLocation();
 
   return <output data-testid="location">{`${location.pathname}${location.search}`}</output>;
 };
 
-/** 한 칸 뒤로 간다 — 기억 라우터는 `window.history.back()`이 닿지 않는다. */
 const BackProbe = () => {
   const navigate = useNavigate();
 
@@ -242,7 +221,6 @@ const renderScreen = (
 
   renderWithProviders(
     <SessionProvider>
-      {/* 셸의 탭 막대 오른쪽 자리 — 단계 칩이 여기 선다. */}
       <div id={HUB_ACTIONS_ID} />
       <InboundScheduleScreen />
       <LocationProbe />
@@ -259,25 +237,20 @@ const requestsTo = (requests: RecordedRequest[], pathname: string): RecordedRequ
 
 const currentLocation = (): string => screen.getByTestId('location').textContent ?? '';
 
-/** 왼쪽 P/O 묶음 표. 발주를 고르면 오른쪽에도 표가 생기므로 구획 안에서 찾는다. */
 const listTable = (): HTMLElement =>
   within(screen.getByRole('region', { name: t.panes.orders })).getByRole('table');
 
-/** 오른쪽 라인 구획. */
 const linesPane = (): HTMLElement => screen.getByRole('region', { name: t.panes.lines });
 
-/** 「조건 더보기」(오늘 도착 · 지연 · 공장 · 발주번호 · 미완료만)는 접혀 있다 — 그 칸을 쓰는 시험은 먼저 편다. */
 const openDetail = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
   await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
 };
 
-/** 그 행의 칸 글자를 열 순서대로 낸다. 코드 열·이름 열이 나뉘어 있어 칸 단위로 봐야 읽힌다. */
 const cellsOf = (row: HTMLElement): (string | null)[] =>
   within(row)
     .getAllByRole('cell')
     .map((cell) => cell.textContent);
 
-/** 발주번호로 그 행을 찾는다. */
 const rowOf = (purchaseOrderNo: string): HTMLElement => {
   const row = within(listTable()).getByText(purchaseOrderNo).closest('tr');
   if (row === null) throw new Error(`${purchaseOrderNo} 행이 없습니다`);
@@ -286,9 +259,6 @@ const rowOf = (purchaseOrderNo: string): HTMLElement => {
 };
 
 describe('InboundScheduleScreen — 첫 진입 조회', () => {
-  /*
-   * **조건이 하나도 없어도 조회한다.** 기본 조건(미완료만)도 질의에 싣는다 — 발주 목록 서버는 빼면 거르지 않는다.
-   */
   it('들어오면 오늘 앞뒤 4주 납기로 1회 조회한다', async () => {
     const { requests } = renderScreen([listRoute(), ...lookupRoutes()]);
 
@@ -297,11 +267,9 @@ describe('InboundScheduleScreen — 첫 진입 조회', () => {
     const list = requestsTo(requests, LIST_PATH);
 
     expect(list).toHaveLength(1);
-    // 기본 기간(사용자 지시 2026-10-21) · 미완료만 · 쪽 크기가 실린다 — 한 쪽 20줄(사용자 지시 2026-10-20).
     expect(list[0]?.url.search).toBe(`?${DEFAULT_PERIOD_SEARCH}&openOnly=true&size=20`);
   });
 
-  /* ASN 경로는 고객사가 쓰지 않아 늘 비어 있었다(server #741) — 더는 부르지 않는다. */
   it('ASN 경로를 부르지 않는다', async () => {
     const { requests } = renderScreen([listRoute(), ...lookupRoutes()]);
 
@@ -323,7 +291,6 @@ describe('InboundScheduleScreen — 첫 진입 조회', () => {
 
     await screen.findByText('SAMPLE-PO-0001');
 
-    // 사용자 지시(2026-10-21) — 이름은 한 곳만. 2026-10-28 탭 묶음(입고 관리 · 초과분 발주 연결)부터는 셸의 탭 막대가 그 자리다.
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
     expect(
       screen.queryByRole('navigation', { name: messages.common.shell.breadcrumb }),
@@ -339,7 +306,6 @@ describe('InboundScheduleScreen — 첫 진입 조회', () => {
     expect(screen.queryByText(messages.httpError.loadTitle)).not.toBeInTheDocument();
   });
 
-  /* 이 화면은 조회 전용이다. */
   it('쓰기 요청을 하나도 보내지 않는다', async () => {
     const { requests } = renderScreen([listRoute(), ...lookupRoutes()]);
 
@@ -362,7 +328,6 @@ describe('InboundScheduleScreen — 조건과 주소', () => {
 
     expect(Object.fromEntries(query ?? [])).toEqual({
       size: '20',
-      // 지연은 납기 기간을 싣지 않는다(사용자 지시 2026-10-21).
       supplierId: '8101',
       plantId: '8201',
       itemId: '8301',
@@ -388,7 +353,6 @@ describe('InboundScheduleScreen — 조건과 주소', () => {
     expect(requestsTo(requests, LIST_PATH)[1]?.url.searchParams.get('q')).toBe('SAMPLE-PO-0002');
   });
 
-  /* 같은 조건이 두 곳에 있지 않게 — 지연은 빠른 조회 줄에만 있다(사용자 지시 2026-10-21). */
   it('상세 조건에는 「납기 지난 것만」이 없다', async () => {
     const { user } = renderScreen([listRoute(), ...lookupRoutes()]);
 
@@ -418,7 +382,6 @@ describe('InboundScheduleScreen — 조건과 주소', () => {
     expect(requestsTo(requests, LIST_PATH)[1]?.url.searchParams.get('openOnly')).toBe('false');
   });
 
-  /* 조작 한 번에 주소 갱신도 한 번이다 — 조건과 쪽을 따로 갱신하면 뒤로가기 기록이 두 칸 는다. */
   it('조회하면 첫 쪽으로 돌아가고 히스토리가 한 칸만 는다', async () => {
     const { user } = renderScreen([listRoute(ROWS, { total: 120 }), ...lookupRoutes()], '?page=2');
 
@@ -438,7 +401,6 @@ describe('InboundScheduleScreen — 조건과 주소', () => {
     });
   });
 
-  /* 정수가 아닌 번호를 그대로 보내면 조회 전체가 400으로 실패한다. */
   it('정수가 아닌 참조 조건은 버리고 조회한다', async () => {
     const { requests } = renderScreen(
       [listRoute(), ...lookupRoutes()],
@@ -452,10 +414,6 @@ describe('InboundScheduleScreen — 조건과 주소', () => {
     );
   });
 
-  /*
-   * **없는 날짜는 보내지 않는다.** 서버가 400 `INVALID` 로 막는다 — 사용자에게는
-   * 「조회가 늘 실패한다」로만 보인다. 사유는 조건 줄이 밝힌다.
-   */
   it('없는 날짜가 주소에 있으면 요청을 보내지 않고 「조회하지 않았다」를 낸다', async () => {
     const { requests } = renderScreen([listRoute(), ...lookupRoutes()], '?from=2026-02-31');
 
@@ -477,7 +435,6 @@ describe('InboundScheduleScreen — 조건과 주소', () => {
     expect(requestsTo(requests, LIST_PATH)).toHaveLength(0);
   });
 
-  /* 공급업체 · 품목은 조건 줄의 선택 칸이 값을 보인다 — 칩은 접힌 칸(공장)뿐이다(C-6 · 2026-11-30). */
   it('접힌 조건만 이름으로 칩이 되고, 칩을 지우면 그 조건만 풀린다', async () => {
     const { requests, user } = renderScreen(
       [listRoute(), ...lookupRoutes()],
@@ -487,7 +444,6 @@ describe('InboundScheduleScreen — 조건과 주소', () => {
     expect(
       await screen.findByText(t.filters.chipPlant('SAMPLE-PLT-01 · 합성 공장 가')),
     ).toBeInTheDocument();
-    /* 품목은 칩이 아니라 선택 칸에 고른 이름으로 보인다. */
     await waitFor(() => {
       expect(screen.getByRole('combobox', { name: t.quick.item })).toHaveTextContent(ITEM_LABEL);
     });
@@ -523,7 +479,6 @@ describe('InboundScheduleScreen — 조건과 주소', () => {
     expect(screen.getByRole('checkbox', { name: t.quick.overdue })).not.toBeChecked();
   });
 
-  /* C-6 — 처음 조건 그대로면 「초기화」가 할 일이 없다. 칸을 고치거나 다른 조건이 걸리면 그때 보인다. */
   it('초기화는 처음 조건에서는 없고, 조건을 고치면 나타난다', async () => {
     const { user } = renderScreen([listRoute(), ...lookupRoutes()]);
 
@@ -552,18 +507,12 @@ describe('InboundScheduleScreen — 표의 칸', () => {
 
     await screen.findByText('SAMPLE-PO-0001');
 
-    // 사용자 지시(2026-10-21) — 미착수·부분 입하는 왼쪽 표에서 말하지 않는다.
     expect(cellsOf(rowOf('SAMPLE-PO-0001'))[0]).toBe(t.values.overdue);
     expect(cellsOf(rowOf('SAMPLE-PO-0002'))[0]).toBe(t.values.onTrack);
-    // 끝난 발주(취소·입하 완료)는 「—」 — 지연·정상 둘만 말한다.
     expect(cellsOf(rowOf('SAMPLE-PO-0003'))[0]).toBe(t.values.empty);
     expect(cellsOf(rowOf('SAMPLE-PO-0004'))[0]).toBe(t.values.empty);
   });
 
-  /*
-   * **지연 = 남은 수량이 있고 납기가 공장 현지 오늘보다 앞섬**(서버 `overdueOnly` 와 같은 기준).
-   * 7301(어제·미착수)만 지연이다 — 7302(오늘)는 당일이라, 7303(어제)은 취소라, 7304는 다 들어와서 아니다.
-   */
   it('지연 표식은 납기가 지났고 남은 수량이 있는 라인에만 붙는다', async () => {
     renderScreen([listRoute(), ...lookupRoutes()]);
 
@@ -579,19 +528,10 @@ describe('InboundScheduleScreen — 표의 칸', () => {
 
     expect(rowOf('SAMPLE-PO-0004')).toHaveTextContent(t.values.noDueDate);
   });
-
-  /* 창고는 공통코드 `SL_TYPE` 이름으로 — 없으면 코드를 그대로, 비었으면 대시. */
-
-  /* 품목은 번호로 하나씩 푼다 — 같은 품목이면 요청도 하나다. */
 });
 
-/** 발주 7101 의 라인 — 미착수 100 하나. */
 const RECEIVE_LINES = [scheduleLine({ expectedReceiptDate: TODAY })];
 
-/*
- * 입하 등록 — **005 부터 웹에서 받지 않는다**(FR-036 · T059 · screens/W-01-09.md). 옛 라인 표 입하 등록(체크 일괄 · 행 수량
- * 입력 · 확인 창 · `:per-line`)을 걷고, 그 자리에 「입하는 PDA 에서」 안내 한 줄만 선다.
- */
 describe('InboundScheduleScreen — 입하 등록(라인 표)', () => {
   it('FR-036 라인 표에 입하 등록(체크 · 행 수량 입력 · 등록 단추)이 없다', async () => {
     const { requests } = renderScreen(
@@ -606,7 +546,6 @@ describe('InboundScheduleScreen — 입하 등록(라인 표)', () => {
     expect(requests.every((request) => request.method === 'GET')).toBe(true);
   });
 
-  /* 「자재 입고 처리」는 발주를 주소로 받지 않는다 — 열어도 그 발주가 서지 않아 바로가기를 두지 않는다. */
   it('「자재 입고 처리」 바로가기는 두지 않는다', async () => {
     renderScreen([listRoute(), ...lookupRoutes()]);
 
@@ -657,14 +596,12 @@ describe('InboundScheduleScreen — 쪽 이동과 빈 상태', () => {
 });
 
 describe('InboundScheduleScreen — 조회 실패', () => {
-  /* 실패를 「없습니다」로 보이면 사용자가 자료가 없는 줄 안다. */
   it('조회에 실패하면 배너와 다시 시도가 나오고 빈 상태 안내는 나오지 않는다', async () => {
     const { requests, user } = renderScreen([failingListRoute(500), ...lookupRoutes()]);
 
     await screen.findByText(messages.httpError.loadTitle);
 
     expect(screen.queryByText(t.empty.noResultTitle)).not.toBeInTheDocument();
-    // 조건을 고칠 수단은 남는다.
     expect(
       screen.getByRole('button', { name: messages.common.filterMore.open }),
     ).toBeInTheDocument();
@@ -698,7 +635,6 @@ describe('InboundScheduleScreen — 두 표', () => {
     expect(within(filterPane).getByRole('button', { name: messages.common.search })).toBeVisible();
     expect(within(filterPane).queryByRole('table')).not.toBeInTheDocument();
     expect(listTable()).toBeInTheDocument();
-    // 고르기 전에는 오른쪽이 「고르세요」다.
     expect(within(linesPane()).getByText(t.empty.noOrderTitle)).toBeInTheDocument();
   });
 
@@ -749,10 +685,8 @@ describe('InboundScheduleScreen — 두 표', () => {
       t.table.receiptLines,
       t.table.orderDate,
     ]);
-    // 입하 — 입하 품목 수 / 전체 품목 수(사용자 지시 2026-12-06 — 수량이 아니라 품목 수).
     expect(cellsOf(rowOf('SAMPLE-PO-0002'))[2]).toBe('합성 공급사 다');
     expect(cellsOf(rowOf('SAMPLE-PO-0002'))[5]).toBe('2 / 3');
-    // 납기는 YYYY.MM.DD(사용자 지시 2026-10-21).
     expect(cellsOf(rowOf('SAMPLE-PO-0002'))[1]).toMatch(/^\d{4}\.\d{2}\.\d{2}$/);
   });
 
@@ -770,7 +704,6 @@ describe('InboundScheduleScreen — 두 표', () => {
     ).toHaveAttribute('aria-current', 'true');
 
     const lineRequest = requestsTo(requests, LINES_PATH).at(-1);
-    // 다 들어온 라인까지 보이도록 미완료만을 끈다(서버 기본은 미완료만).
     expect(Object.fromEntries(lineRequest?.url.searchParams ?? [])).toEqual({
       purchaseOrderId: '7102',
       openOnly: 'false',
@@ -783,7 +716,6 @@ describe('InboundScheduleScreen — 두 표', () => {
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
     ).toEqual([
-      /* 체크 열은 없다 — 005 부터 웹에서 입하를 받지 않는다(FR-036). */
       t.table.receiptStatus,
       t.table.lineNo,
       t.table.itemCode,
@@ -794,7 +726,6 @@ describe('InboundScheduleScreen — 두 표', () => {
       t.table.uom,
       t.table.storageLocation,
     ]);
-    // 7302 — 부분 입하 · 창고 없음. 이름 칸은 라인 응답에서 온다(품목을 따로 부르지 않는다).
     expect(cellsOf(within(lineTable).getAllByRole('row')[1] as HTMLElement)).toEqual([
       t.receiptStatus.PARTIAL,
       '2',
@@ -867,7 +798,6 @@ describe('InboundScheduleScreen — 두 표', () => {
     expect(marked[0]?.closest('tr')).toHaveTextContent('SAMPLE-ITEM-01');
   });
 
-  /* 공급업체 칸은 펼칠 때 쪽 단위로 받는다(사용자 지시 2026-10-29) — 못 받으면 펼친 목록 안에서 알린다. */
   it('공급사 목록을 못 받으면 공급업체 칸을 펼쳤을 때 알린다', async () => {
     const { user } = renderScreen([
       listRoute(),
@@ -880,7 +810,6 @@ describe('InboundScheduleScreen — 두 표', () => {
     expect(await screen.findByText(messages.common.selectLoadFailed)).toBeInTheDocument();
   });
 
-  /* #44 — 두 표 어디에도 내부 번호(7100·7300·8100대)가 글자로 서지 않는다. */
   it('표에 내부 번호가 보이지 않는다', async () => {
     renderScreen([listRoute(), ...lookupRoutes()], '?po=7101');
 
@@ -894,7 +823,6 @@ describe('InboundScheduleScreen — 두 표', () => {
 describe('InboundScheduleScreen — 빠른 조회', () => {
   const ITEMS_PATH = '/mdm/items';
 
-  /** 품목 검색(`GET /mdm/items?q=`) — 스캔 값이 품목코드라고 보고 찾는다. */
   const itemSearchRoute = (items: unknown[]): StubRoute => ({
     match: (request) => isGet(request, ITEMS_PATH),
     respond: () => jsonResponse(listBody(items)),
@@ -908,10 +836,6 @@ describe('InboundScheduleScreen — 빠른 조회', () => {
     isActive: true,
   });
 
-  /*
-   * 품목은 팝업 없이 칸에서 바로 찾는다(사용자 지시 2026-11-30) — 공급업체와 같은 선택 칸이다. 펼친 목록 맨 위 검색창에
-   * 친 말은 서버로 가고, 고르는 즉시 조회한다.
-   */
   it('품목 선택 칸에서 고르면 바로 그 품목으로 조회한다', async () => {
     const { requests, user } = renderScreen([
       listRoute(),
@@ -951,7 +875,6 @@ describe('InboundScheduleScreen — 빠른 조회', () => {
     const { user } = renderScreen([listRoute(), ...lookupRoutes()]);
 
     await screen.findByText('SAMPLE-PO-0001');
-    // 다른 선택 칸과 같은 선택 칸이다(사용자 지시 2026-10-28) — 펼쳐서 줄을 고른다.
     await user.click(screen.getByRole('combobox', { name: t.quick.supplier }));
     await user.click(await screen.findByRole('option', { name: new RegExp(`${SUPPLIER_LABEL}$`) }));
 
@@ -972,21 +895,18 @@ describe('InboundScheduleScreen — 빠른 조회', () => {
     });
     expect(screen.getByRole('checkbox', { name: t.quick.today })).toBeChecked();
 
-    // 풀면 기본 기간(오늘 앞뒤 4주)으로 돌아간다 — 기본은 주소에 적지 않는다.
     await user.click(screen.getByRole('checkbox', { name: t.quick.today }));
     await waitFor(() => {
       expect(currentLocation()).toBe(ROUTE);
     });
   });
 
-  /* 날짜만 「조회」를 기다리면 뒤이은 품목코드 조회가 옛 기간으로 나간다(2026-10-21 보고). */
   it('납기를 바꾸면 조회 단추 없이 바로 그 기간으로 조회한다', async () => {
     const { requests, user } = renderScreen([listRoute(), ...lookupRoutes()]);
     const from = addDays(TODAY, 1);
     const to = addDays(TODAY, 3);
 
     await screen.findByText('SAMPLE-PO-0001');
-    // 납기는 한 칸(기간 달력)이다 — 시작과 끝을 함께 골라야 값이 나간다(C-12).
     await pickDateRange(
       user,
       screen.getByLabelText(t.fields.periodFrom),
@@ -1003,7 +923,6 @@ describe('InboundScheduleScreen — 빠른 조회', () => {
     expect(currentLocation()).toBe(`${ROUTE}?from=${from}&to=${to}`);
   });
 
-  /* 지연은 납기와 상관없이 늦은 발주 전부라, 켜져 있는 동안 납기 칸을 잠근다. */
   it('지연이 걸려 있으면 납기 칸이 잠긴다', async () => {
     renderScreen([listRoute(), ...lookupRoutes()], '?overdue=1');
 
@@ -1027,7 +946,6 @@ describe('InboundScheduleScreen — 빠른 조회', () => {
     });
   });
 
-  /* C-6 — 조건 더보기는 늘 접힌 채로 열고, 접힌 칸에 걸린 조건은 칩이 알린다. 칩의 ×는 그 조건만 풀고 바로 다시 조회한다. */
   it('조건 더보기는 접힌 채로 들어오고, 접힌 칸에 걸린 조건은 칩으로 보인다', async () => {
     const { user } = renderScreen([listRoute(), ...lookupRoutes()], `?q=SAMPLE&overdue=1`);
 
@@ -1040,7 +958,6 @@ describe('InboundScheduleScreen — 빠른 조회', () => {
     expect(screen.queryByRole('checkbox', { name: t.quick.today })).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: t.fields.openOnly })).not.toBeInTheDocument();
     expect(screen.getByText(t.filters.chipQ('SAMPLE'))).toBeInTheDocument();
-    // 「지연」은 표의 상태 칸에도 있는 글자라 칩은 × 이름으로 찾는다.
     expect(screen.getByRole('button', { name: t.filters.chipRemoveOverdue })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: t.filters.chipRemoveOverdue }));
@@ -1049,7 +966,6 @@ describe('InboundScheduleScreen — 빠른 조회', () => {
       expect(currentLocation()).toBe(`${ROUTE}?q=SAMPLE`);
     });
 
-    // 펼치면 칸에 값이 보이므로 칩을 거둔다.
     await openDetail(user);
 
     expect(screen.getByLabelText(t.fields.q)).toBeVisible();
@@ -1163,7 +1079,6 @@ describe('InboundScheduleScreen — 초과분 발주 연결(둘째 탭으로 건
 });
 
 describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진행 열)', () => {
-  /** 왼쪽 표 — 묶음 수를 실은 줄(7101 · 7102)과 싣지 않은 줄(7103 · 7104), 미착수인데 LOT 이 없는 7105. */
   const ROWS_WITH_STAGES = [
     orderSummary({ expectedReceiptDate: TODAY, inboundStageCounts: { INSPECTION: 2, RECEIPT: 1 } }),
     orderSummary({
@@ -1190,7 +1105,6 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     items: unknown[] = progressFixtures,
     counts: unknown = stageCountsFixture,
   ): StubRoute[] => [
-    /* 발주 7101 의 라인 둘 — LOT 다섯이 7301 · 7302 아래로 갈린다. */
     linesRoute([
       scheduleLine({ expectedReceiptDate: TODAY }),
       scheduleLine({
@@ -1207,7 +1121,6 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     listRoute(rows),
     ...lookupRoutes(),
   ];
-  /** 줄 글 + 접근 이름 — LOT 줄 번호는 화면에 「LOT No.」로 적고 번호 전체는 접근 이름에 있다. */
   const rowTextWithLabels = (row: HTMLElement): string =>
     [
       row.textContent ?? '',
@@ -1233,10 +1146,6 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     expect(screen.queryByText(t.lot.loadFailed)).toBeNull();
   });
 
-  /*
-   * 피처 009 — PDA 에서 지시 없이 적치한 LOT(입고 = 적치). 7301 아래 입하 LOT 하나(SAMPLE-IL-0001)의 자재 관리 LOT 셋:
-   * 지정 위치로 적치(완료) · 적치 대기 · 임시 적치. 그리고 불합격 적치 대기 하나(라인 7302).
-   */
   const DIRECT_LOTS = [
     lotProgress({
       lotId: 7731,
@@ -1343,7 +1252,6 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     expect(within(pane).queryAllByRole('button', { name: /입고 처리/ })).toHaveLength(0);
     expect(lotRow('SAMPLE|LOT|0032')).toHaveTextContent(t.stage.code.PUTAWAY_PENDING);
     expect(lotRow('SAMPLE|LOT|0032')).toHaveTextContent(t.lot.putawayOnPda);
-    /* 옛 서버가 「입고 처리」(POST_RECEIPT)를 내도 단추를 세우지 않는다. */
     expect(within(lotRow('SAMPLE|LOT|0003')).queryByRole('button')).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
@@ -1359,13 +1267,10 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     expect(lotRow('SAMPLE|LOT|0031')).toHaveTextContent(t.stage.code.COMPLETED);
     expect(lotRow('SAMPLE|LOT|0031')).toHaveTextContent('SAMPLE-B-02 · 합성 위치 나');
     expect(lotRow('SAMPLE|LOT|0031')).toHaveTextContent(t.lot.mode.DESIGNATED);
-    /* 입고 전표 번호 · 적치일은 줄에 적지 않는다 — 위치 칸이 적치를 말한다(사용자 결정 2026-12-01). */
     expect(lotRow('SAMPLE|LOT|0031')).not.toHaveTextContent('SAMPLE-GR-0031');
-    /* 임시 적치는 「완료」가 아니라 「임시 적치」 단계, 자리는 그 창고 「창고 전체」. */
     expect(lotRow('SAMPLE|LOT|0033')).toHaveTextContent(t.stage.code.PUTAWAY_TEMPORARY);
     expect(lotRow('SAMPLE|LOT|0033')).toHaveTextContent('SAMPLE-SYS-WHOLE');
     expect(lotRow('SAMPLE|LOT|0033')).toHaveTextContent(t.lot.mode.TEMPORARY);
-    /* 지시로 적치한 LOT 은 지금처럼 지시 위치, 방식 칩은 없다. */
     expect(lotRow('SAMPLE|LOT|0004')).toHaveTextContent('SAMPLE-A-01 · 합성 위치 가');
     expect(lotRow('SAMPLE|LOT|0004')).not.toHaveTextContent(t.lot.mode.DESIGNATED);
   });
@@ -1380,7 +1285,6 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     const line = within(linesPane()).getByText('SAMPLE-ITEM-01').closest('tr');
     if (line === null) throw new Error('라인 1 줄이 없습니다');
 
-    /* 품목명 옆 입하 LOT 몫 「{IL} · 매칭 {수량}」은 뺐다(사용자 지시 2026-12-06). */
     expect(line).not.toHaveTextContent('SAMPLE-IL-0001');
     expect(line).not.toHaveTextContent('일부 입고');
     expect(lotRow('SAMPLE|LOT|0034')).toHaveTextContent(t.lot.defective);
@@ -1407,17 +1311,12 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     const texts = rows.map(rowTextWithLabels);
     const indexOf = (needle: string): number => texts.findIndex((text) => text.includes(needle));
 
-    /* 라인 1 → 그 LOT 넷(입하 일시 순) → 라인 2 → 그 LOT 하나. */
     expect(indexOf('SAMPLE-ITEM-01')).toBeLessThan(indexOf('SAMPLE|LOT|0004'));
     expect(indexOf('SAMPLE|LOT|0004')).toBeLessThan(indexOf('SAMPLE|LOT|0001'));
     expect(indexOf('SAMPLE|LOT|0001')).toBeLessThan(indexOf('SAMPLE|LOT|0002'));
     expect(indexOf('SAMPLE|LOT|0002')).toBeLessThan(indexOf('SAMPLE|LOT|0003'));
     expect(indexOf('SAMPLE|LOT|0003')).toBeLessThan(indexOf('SAMPLE|LOT|0005'));
 
-    /*
-     * 단계 칩 — 서버 코드의 번역. 줄에는 입하일 · 위치 · 보류 사유만 남는다 — 검사 의뢰 번호 · 검사 결과 · 입고 전표 번호는
-     * 적지 않는다(사용자 결정 2026-12-01 · 정리안 B).
-     */
     expect(lotRow('SAMPLE|LOT|0002')).toHaveTextContent(t.stage.code.INSPECTION_REQUIRED);
     expect(lotRow('SAMPLE|LOT|0001')).toHaveTextContent(t.stage.code.INSPECTION_REQUESTED);
     expect(lotRow('SAMPLE|LOT|0001')).toHaveTextContent(t.lot.receivedOn('2026.10.20'));
@@ -1431,16 +1330,11 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     expect(lotRow('SAMPLE|LOT|0004')).toHaveTextContent('SAMPLE-A-01 · 합성 위치 가');
     expect(lotRow('SAMPLE|LOT|0004')).toHaveTextContent(t.lot.receivedOn('2026.10.19'));
 
-    /*
-     * 다음 할 일 — 이 화면에는 단추가 없다(피처 009 — 「입고 처리」는 없어졌다). 검사 의뢰 전 LOT 에도 단추가 없다 — 의뢰는
-     * 입하 등록 때 서버가 만든다(#909). 검사 화면으로 가는 링크도 없다.
-     */
     expect(within(lotRow('SAMPLE|LOT|0003')).queryByRole('button')).toBeNull();
     expect(within(lotRow('SAMPLE|LOT|0002')).queryByRole('button')).toBeNull();
     expect(within(pane).queryAllByRole('button', { name: /입고 처리/ })).toHaveLength(0);
     expect(within(pane).queryByRole('link')).toBeNull();
 
-    /* 발주 머리의 「진행」. */
     expect(
       within(pane).getByText(t.stage.groupCount(t.stage.group.INSPECTION, 2)),
     ).toBeInTheDocument();
@@ -1513,7 +1407,6 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
 
     await user.click(within(header()).getByRole('button'));
     expect(header()).toHaveAttribute('aria-sort', 'descending');
-    /* 라인 2 와 그 LOT 하나가 먼저, 그 뒤 라인 1 과 그 LOT 넷(입하 순 그대로). */
     expect(order()).toEqual([
       'SAMPLE-ITEM-02',
       'SAMPLE|LOT|0005',
@@ -1579,7 +1472,6 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     expect(merged).not.toHaveTextContent('SAMPLE|LOT|0001');
     expect(cells.filter((cell) => cell.hidden)).toHaveLength(2);
     expect(cells.filter((cell) => cell.colSpan > 2)).toHaveLength(0);
-    /* 라인 줄은 합치지 않는다. */
     const lineRow = within(linesPane()).getByText('SAMPLE-ITEM-01').closest('tr');
     expect(
       Array.from(lineRow?.querySelectorAll('td') ?? []).every((cell) => cell.colSpan === 1),
@@ -1601,7 +1493,6 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     expect(
       within(linesPane()).getByLabelText('SAMPLE-ITEM-01|20|261020|SAMPLE-SUP|0002'),
     ).toHaveTextContent(t.lot.viewLot);
-    /* 번호 전체는 줄에 적지 않는다. */
     expect(within(linesPane()).queryByText('SAMPLE-ITEM-01|20|261020|SAMPLE-SUP|0001')).toBeNull();
   });
 
@@ -1638,7 +1529,6 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
       'aria-expanded',
       'false',
     );
-    /* 접은 동안은 끌 것이 없다 — 끌기 막대가 서지 않는다. */
     expect(screen.queryByRole('separator', { name: t.splitter })).toBeNull();
     expect(
       Object.entries(window.localStorage).some(
@@ -1672,7 +1562,6 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
   it('발주 표의 머리칸을 누르면 정렬이 주소와 목록 요청에 실리고(건수 요청에는 안 실린다) 첫 쪽부터 다시 받는다', async () => {
     const { requests, user } = renderScreen(progressRoutes(), '?page=2&po=7101');
 
-    /* 발주번호가 왼쪽 표와 오른쪽 머리에 둘 다 선다. */
     await screen.findAllByText('SAMPLE-PO-0001');
     const header = (): HTMLElement =>
       within(listTable()).getByRole('columnheader', {
@@ -1687,7 +1576,6 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     });
     expect(currentLocation()).toContain('dir=asc');
     expect(currentLocation()).not.toContain('page=');
-    /* 고른 발주는 남는다 — 정렬은 결과를 바꾸지 않는다. */
     expect(currentLocation()).toContain('po=7101');
     await waitFor(() => {
       expect(lastListQuery()?.get('sort')).toBe('expectedReceiptDate,asc');
@@ -1725,7 +1613,6 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
 
     const list = requestsTo(requests, LIST_PATH);
     expect(list[0]?.url.search).toBe('?lotId=7703&openOnly=false&size=20');
-    /* 단계 칩 수는 기간 조건 기준이라 LOT 으로 좁힌 목록과 어긋난다 — 세지 않는다. */
     expect(requestsTo(requests, STAGE_COUNTS_PATH)).toHaveLength(0);
   });
 

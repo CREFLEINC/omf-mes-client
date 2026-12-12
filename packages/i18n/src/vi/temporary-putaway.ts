@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** M-01-07 임시 위치 적재. 정위치로 옮기는 일이 남는다는 것을 계속 말한다. */
 export const temporaryPutaway: Translated<typeof ko.temporaryPutaway> = {
   title: 'Cất hàng vào vị trí tạm',
   banner: {

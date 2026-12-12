@@ -45,7 +45,6 @@ const warehousesRoute = (items: unknown[]): StubRoute => ({
   respond: () => jsonResponse({ items, page: { page: 1, size: 200, total: items.length } }),
 });
 
-/* 위치 고르기 팝업의 창고 분류 — W/O 의 공장 창고만 받는다(서버 선행 P-109 · omf-mes-server#809). */
 describe('useLocationSource', () => {
   it('창고 목록을 W/O 의 공장(plantId)으로 부른다', async () => {
     const { fetch, requests } = recordingFetch([

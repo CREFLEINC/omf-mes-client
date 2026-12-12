@@ -66,21 +66,14 @@ const listFetch = (): { fetch: ReturnType<typeof createStubFetch>; urls: URL[] }
 };
 
 describe('receiptKeys', () => {
-  /** 조건이 다르면 캐시도 갈린다 — 같으면 앞 조건의 결과가 새 조건의 화면에 그대로 선다. */
   it('조건이 캐시 키에 들어간다', () => {
     expect(receiptKeys.list({ q: 'GR' })).not.toEqual(receiptKeys.list({ q: 'GR-2026' }));
   });
 
-  /** 목록의 앞머리를 따로 둔다 — 상세·잔액과 무효화 범위를 가르기 위해서다. */
   it('앞머리가 목록임을 밝힌다', () => {
     expect(receiptKeys.list({}).slice(0, 2)).toEqual(['disposal-issue-goods-receipts', 'list']);
   });
 
-  /**
-   * **목록과 상세의 앞머리가 갈려 있다**(`omf-mes#43` 방지). 하나로 묶으면 목록만 다시
-   * 부르려 해도 상세까지 함께 무효화되고, 그때 상세 응답이 새 참조로 오면서 **치던 값이
-   * 사라진다.** 초안이 생긴 이 회차부터 그 위험이 실제 피해다.
-   */
   it('목록과 상세의 앞머리가 갈려 있다', () => {
     expect(receiptKeys.detail(9001).slice(0, 2)).toEqual([
       'disposal-issue-goods-receipts',
@@ -89,7 +82,6 @@ describe('receiptKeys', () => {
     expect(receiptKeys.detail(9001)[1]).not.toBe(receiptKeys.list({})[1]);
   });
 
-  /** 잔액은 **창고와 품목마다** 갈린다 — 한 요청이 그 짝의 잔액만 담기 때문이다. */
   it('잔액 키가 창고와 품목으로 갈린다', () => {
     expect(balanceKeys.onHand(9701, 9301)).not.toEqual(balanceKeys.onHand(9701, 9302));
     expect(balanceKeys.onHand(9701, 9301)).not.toEqual(balanceKeys.onHand(9702, 9301));
@@ -114,10 +106,6 @@ describe('useGoodsReceipts', () => {
     expect(result.current.data?.items[0]).toEqual(goodsReceiptFixtures[0]);
   });
 
-  /**
-   * **채운 조건만 실린다.** 요청 URL이 조건을 그대로 드러내야 무엇으로 조회했는지 읽을 수 있고,
-   * 빈 값을 실으면 서버가 그것을 조건으로 해석한다.
-   */
   it('조건이 하나도 없으면 쿼리도 비어 있다', async () => {
     const { result, urls } = render({});
 
@@ -142,7 +130,6 @@ describe('useGoodsReceipts', () => {
     });
   });
 
-  /** 쪽 크기는 서버 기본값을 쓴다 — 화면이 정하면 그 숫자의 근거를 화면이 갖게 된다. */
   it('쪽 크기를 싣지 않는다', async () => {
     const { result, urls } = render({});
 
@@ -194,10 +181,6 @@ const detailRoute = (): StubRoute => ({
 });
 
 describe('useGoodsReceiptDetail', () => {
-  /**
-   * **고르기 전에는 부르지 않는다**(감지기 M17). 스텁을 두고도 요청이 0건이어야 「부르지
-   * 않았다」와 「불렀는데 실패했다」가 구분된다.
-   */
   it('고르기 전에는 요청이 나가지 않는다', async () => {
     const { fetch, urls } = recording([detailRoute()]);
     const { result } = renderHookWithProviders(() => useGoodsReceiptDetail(null, true), { fetch });
@@ -210,7 +193,6 @@ describe('useGoodsReceiptDetail', () => {
     expect(result.current.isError).toBe(false);
   });
 
-  /** **헤더와 라인이 한 번에 온다** — 라인 전용 경로를 따로 부르지 않는다. */
   it('헤더와 라인을 함께 화면 타입으로 옮긴다', async () => {
     const { fetch, urls } = recording([detailRoute()]);
     const { result } = renderHookWithProviders(() => useGoodsReceiptDetail(9001, true), { fetch });
@@ -226,10 +208,6 @@ describe('useGoodsReceiptDetail', () => {
 });
 
 describe('isReceiptNotFound', () => {
-  /**
-   * **404만 「없다」로 읽는다.** 다른 실패와 갈라야 하는 이유는 사용자가 할 조치가 다르기
-   * 때문이다 — 없는 전표는 다시 시도해도 나타나지 않는다.
-   */
   it('404가 아니면 없음이 아니다', async () => {
     const build = (status: number) =>
       recording([
@@ -268,10 +246,6 @@ describe('useOnHandBalances', () => {
     },
   });
 
-  /**
-   * **전표를 고르기 전에는 부르지 않는다**(감지기 M20). 창고 번호가 상세 응답에서 오므로
-   * 그전에는 조건을 만들 수 없다 — `?? 0`으로 메우면 **없는 창고의 조건으로 요청이 나간다.**
-   */
   it('창고가 없으면 요청이 나가지 않고 실패로도 앉지 않는다', async () => {
     const { fetch, urls } = recording([balancesRoute()]);
     const { result } = renderHookWithProviders(() => useOnHandBalances(null, [9301]), { fetch });
@@ -284,10 +258,6 @@ describe('useOnHandBalances', () => {
     expect(result.current.isError).toBe(false);
   });
 
-  /**
-   * **품목마다 한 번 부른다**(감지기 M21). 같은 품목의 줄이 여럿이어도 요청은 한 번이다 —
-   * 라인마다 부르면 같은 품목이 둘일 때 두 번 나간다.
-   */
   it('품목마다 한 번 부르고 조건 넷을 싣는다', async () => {
     const { fetch, urls } = recording([balancesRoute()]);
     const { result } = renderHookWithProviders(() => useOnHandBalances(9701, [9301, 9301, 9302]), {
@@ -308,7 +278,6 @@ describe('useOnHandBalances', () => {
     });
   });
 
-  /** 잔액 줄을 화면 타입으로 옮긴다 — **가용 수량은 옮기지 않는다**(`types.ts`). */
   it('품목별로 나눠 담는다', async () => {
     const { fetch } = recording([balancesRoute()]);
     const { result } = renderHookWithProviders(() => useOnHandBalances(9701, [9301, 9302]), {
@@ -326,10 +295,6 @@ describe('useOnHandBalances', () => {
     ]);
   });
 
-  /**
-   * **한 품목의 실패를 전체 실패로 뭉치지 않는다.** 뭉치면 멀쩡히 받은 품목의 줄까지 상한을
-   * 잃는다 — 그 줄들은 화면이 막아 줄 수 있는데도 못 막게 된다.
-   */
   it('한 품목이 실패해도 다른 품목의 잔액은 남는다', async () => {
     const { fetch } = recording([
       {
@@ -358,7 +323,6 @@ describe('useOnHandBalances', () => {
     expect(result.current.items[1]?.isError).toBe(true);
   });
 
-  /** 잘림은 **줄의 사실을 모아** 접어 올린다 — 두 자리에서 각각 재면 한쪽만 고쳐진다. */
   it('한 품목이라도 잘리면 전체가 잘린 것이다', async () => {
     const { fetch } = recording([
       {
@@ -385,13 +349,11 @@ describe('issueKeys · approvalKeys', () => {
     expect(issueKeys.list({ q: 'GI' })).not.toEqual(issueKeys.list({ q: 'GI-2026' }));
   });
 
-  /** 목록·상세의 앞머리를 갈라 둔다 — 목록만 다시 부르려는데 상세까지 무효화되면 안 된다. */
   it('목록과 상세의 앞머리가 갈려 있다', () => {
     expect(issueKeys.list({}).slice(0, 2)).toEqual(['disposal-issue-goods-issues', 'list']);
     expect(issueKeys.detail(9501).slice(0, 2)).toEqual(['disposal-issue-goods-issues', 'detail']);
   });
 
-  /** 입고 쪽 키와 겹치지 않는다 — 겹치면 한쪽 무효화가 다른 탭의 조회를 함께 끌고 간다. */
   it('입고 전표 키와 갈려 있다', () => {
     expect(issueKeys.list({})[0]).not.toBe(receiptKeys.list({})[0]);
   });
@@ -400,17 +362,12 @@ describe('issueKeys · approvalKeys', () => {
     expect(approvalKeys.detail(9521)).not.toEqual(approvalKeys.detail(9522));
   });
 
-  /**
-   * **잔액 뿌리가 짝별 키를 전부 덮는다.** 전기 성공 뒤 이 하나를 무효화해야 화면이 그때 들고
-   * 있던 품목만이 아니라 잔액 전체가 낡은 것으로 표시된다.
-   */
   it('잔액 뿌리가 짝별 키의 앞머리다', () => {
     expect(balanceKeys.onHand(9701, 9301).slice(0, balanceKeys.all.length)).toEqual([
       ...balanceKeys.all,
     ]);
   });
 
-  /** 출고·승인 키와 겹치지 않는다 — 겹치면 한쪽 무효화가 남의 조회를 함께 끌고 간다. */
   it('잔액 뿌리가 출고·승인 키와 갈려 있다', () => {
     expect(balanceKeys.all[0]).not.toBe(issueKeys.all[0]);
     expect(balanceKeys.all[0]).not.toBe(approvalKeys.all[0]);
@@ -447,7 +404,6 @@ describe('useGoodsIssues', () => {
     });
   });
 
-  /** 탭이 서지 않은 동안에는 부르지 않는다 — 보이지 않는 탭의 조회가 나가면 헛돈다. */
   it('열려 있지 않으면 요청이 나가지 않는다', async () => {
     const { fetch, urls } = issueListFetch();
     const { result } = renderHookWithProviders(() => useGoodsIssues({}, false), { fetch });
@@ -457,7 +413,6 @@ describe('useGoodsIssues', () => {
     });
 
     expect(urls).toHaveLength(0);
-    /* 성립하지 않는 조회를 실패로 앉히지도 않는다. */
     expect(result.current.isError).toBe(false);
   });
 
@@ -478,7 +433,6 @@ describe('useGoodsIssues', () => {
     expect(query?.get('issuedAtFrom')).toBe('2026-08-01');
     expect(query?.get('statusCode')).toBe('CODE_C');
     expect(query?.get('page')).toBe('2');
-    /* 쪽 크기는 서버 기본값을 쓴다. */
     expect(query?.has('size')).toBe(false);
   });
 });
@@ -515,7 +469,6 @@ describe('useGoodsIssueDetail', () => {
     expect(urls).toHaveLength(0);
   });
 
-  /** 탭이 서지 않은 동안에는 고른 품의가 있어도 부르지 않는다. */
   it('열려 있지 않으면 고른 품의가 있어도 부르지 않는다', async () => {
     const urls: URL[] = [];
     const fetch = createStubFetch([
@@ -565,10 +518,6 @@ describe('useApprovalRequest', () => {
     };
   };
 
-  /**
-   * **값이 없으면 부르지 않는다**(계획 결정 10). `?? 0`으로 메우면
-   * `/app/approval-requests/0`이 나가 남의 요청을 열거나 헛돈다.
-   */
   it('상신되지 않은 품의에는 요청이 나가지 않는다', async () => {
     const { route, urls } = approvalRoute();
     const { result } = renderHookWithProviders(
@@ -596,7 +545,6 @@ describe('useApprovalRequest', () => {
     });
   });
 
-  /** **서버가 준 식별자를 그대로 경로 조각으로 옮긴다** — 가공하면 다른 요청을 연다. */
   it('받은 값을 그대로 경로에 싣는다', async () => {
     const { route, urls } = approvalRoute();
     const { result } = renderHookWithProviders(
@@ -657,7 +605,6 @@ describe('isIssueNotFound', () => {
   });
 });
 
-/* 상신·재상신하면 결재함 · 사이드바 결재 숫자가 같은 뿌리 키를 다시 센다(omf-all-around#388). */
 describe('useRequestApproval', () => {
   it('상신이 성공하면 결재함 숫자 캐시를 무효화한다', async () => {
     const submitPath = '/logistics/goods-issues/9501:request-approval';

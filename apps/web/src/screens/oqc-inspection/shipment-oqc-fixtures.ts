@@ -7,10 +7,6 @@ type ResultSummary = components['schemas']['InspectionRequestResultSummary'];
 type LotJudgment = components['schemas']['InspectionRequestLotJudgment'];
 type ShipmentRequest = components['schemas']['ShipmentRequest'];
 
-/**
- * 출하 OQC 새 흐름(피처 010) 시험 자료 — ⛔ 전부 지어낸 값이다(공개 저장소). 시안 W0403 · P0406 의 가상 자료와 같은 모양:
- * 지시서 SR-261118-001 × 품목, 목표 100, 피킹 0001 40 · 0002 40 · 0003 30 · 0004 30.
- */
 export const shipmentLot = (
   lotId: number,
   lotNo: string,
@@ -78,7 +74,6 @@ const defaultResults = (): ResultSummary[] => [
   shipmentResult(2, 'REJECTED', [7003]),
 ];
 
-/** 서버처럼 LOT 마다 그 LOT 을 매칭한 마지막(순번 최대) 결과로 판정을 채운다. */
 export const lotJudgmentsFor = (lots: Lot[], results: ResultSummary[]): LotJudgment[] =>
   lots
     .filter((lot) => lot.pickStatusCode !== 'REPLACED')
@@ -124,10 +119,8 @@ export const shipmentOqcRequest = (
   };
 };
 
-/** 거래처 이름 — 고객 501 · 납품처 502. */
 export const partnerNames: Readonly<Record<number, string>> = { 501: '고객사A', 502: '납품처A' };
 
-/** 지시서 상세 — 고객 · 납품처 · 라인 목표 · 피킹 LOT 의 창고 몫 · 교체 근거(필요한 칸만). */
 export const shipmentRequestForOqc = (): ShipmentRequest =>
   ({
     shipmentRequestId: 6201,

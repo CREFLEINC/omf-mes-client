@@ -17,14 +17,12 @@ import { TaskDraftProvider } from '../patterns/task-draft';
 import { WorkerSessionProvider } from '../patterns/worker-session';
 import { DeviceRegistrationProvider } from '../patterns/device-registration';
 
-/** 테스트 전용 기준 URL. 실제로 접속하지 않으며 스텁 fetch가 모든 요청을 받는다. */
 const TEST_BASE_URL = 'http://api.test';
 
 export type StubFetch = (request: Request) => Promise<Response>;
 
 export interface StubRoute {
   match: (request: Request) => boolean;
-  /** 늦게 답하는 서버를 흉내 내야 하는 시험이 있어 약속도 받는다. */
   respond: (request: Request) => Response | Promise<Response>;
 }
 
@@ -35,10 +33,6 @@ export const jsonResponse = (body: unknown, init: ResponseInit = {}): Response =
     headers: { 'Content-Type': 'application/json', ...init.headers },
   });
 
-/**
- * 규칙에 없는 요청은 조용히 404로 두지 않고 던진다 — 스텁을 빠뜨린 테스트가
- * 조회 실패 경로를 도는 것처럼 통과하면 안 된다.
- */
 export const createStubFetch =
   (routes: StubRoute[]): StubFetch =>
   async (request: Request): Promise<Response> => {
@@ -53,12 +47,6 @@ export const createStubFetch =
 
 export interface ProviderOptions {
   fetch: StubFetch;
-  /**
-   * 여러 번 렌더하는 사이에 캐시를 이어 붙일 때 쓴다.
-   *
-   * 기본은 렌더마다 새 캐시다. 앱에서 화면을 오가는 것은 캐시를 버리지 않으므로, 다시 들어온
-   * 화면이 낡은 응답을 보는 자리는 같은 캐시를 넘겨야 잴 수 있다.
-   */
   queryClient?: QueryClient;
 }
 
@@ -69,13 +57,6 @@ export type ProvidedRenderHookResult<TResult> = RenderHookResult<TResult, unknow
   apiClient: ApiClient;
 };
 
-/**
- * 앱의 캐시 기본값을 그대로 쓴다.
- *
- * 여기서 값을 다시 적으면 앱이 바뀌어도 테스트는 옛 값으로 계속 통과한다. 특히 `staleTime`
- * 을 0 으로 덮으면 앱보다 자주 다시 조회하게 되어, 낡은 응답이 화면에 남는 실패가 시험에
- * 잡히지 않는다 — 다시 조회해야 하는 자리는 화면이 스스로 정하게 두고 여기서 덮지 않는다.
- */
 const createProviders = (fetch: StubFetch, shared?: QueryClient) => {
   const queryClient = shared ?? createTestQueryClient();
   const apiClient = createApiClient({ baseUrl: TEST_BASE_URL, fetch });
@@ -84,7 +65,6 @@ const createProviders = (fetch: StubFetch, shared?: QueryClient) => {
     <QueryClientProvider client={queryClient}>
       <ApiClientProvider client={apiClient}>
         <DeviceRegistrationProvider>
-          {/* 큐가 실제로 같은 스텁 fetch 를 지나야 화면이 보내는 것을 잴 수 있다. */}
           <OutboxProvider send={createOutboxTransport(apiClient)}>
             <WorkerSessionProvider>
               <TaskDraftProvider>
@@ -100,7 +80,6 @@ const createProviders = (fetch: StubFetch, shared?: QueryClient) => {
   return { apiClient, Providers };
 };
 
-/** 훅을 앱과 같은 데이터 계층 구성으로 돌린다. */
 export const renderHookWithProviders = <TResult,>(
   hook: () => TResult,
   options: ProviderOptions,
@@ -113,7 +92,6 @@ export const renderHookWithProviders = <TResult,>(
 
 export type ProvidedRenderResult = RenderResult & { apiClient: ApiClient };
 
-/** 화면을 앱과 같은 프로바이더 구성으로 렌더한다. */
 export const renderWithProviders = (
   ui: ReactNode,
   options: ProviderOptions,

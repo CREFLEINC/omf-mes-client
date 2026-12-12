@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FitItemName } from './supplier-list';
 
-/* jsdom 은 배치를 셈하지 않는다 — 글자 수 × 글자 크기 ÷ 2 를 글 폭으로, 칸 폭은 150px 로 둔다. */
 const stubLayout = () => {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(150);
   vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
@@ -35,7 +34,6 @@ describe('FitItemName — 모아서 한 번에(성능 점검 하-1)', () => {
     );
     await Promise.resolve();
 
-    /* 24자: 15px 180 → 12.5px 150. 10자: 15px 75 라 그대로. 60자: 10px 에서도 넘쳐 10px. */
     expect(screen.getByText('가'.repeat(24)).style.fontSize).toBe('12.5px');
     expect(screen.getByText('나'.repeat(10)).style.fontSize).toBe('15px');
     expect(screen.getByText('다'.repeat(60)).style.fontSize).toBe('10px');

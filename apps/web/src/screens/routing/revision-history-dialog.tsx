@@ -15,7 +15,6 @@ import { formatPlantDateTime } from '../../patterns/plant-time';
 import { useRoutingHistory, useUserNames } from './queries';
 import { toHistoryRow, type HistoryChange, type HistoryRow } from './revision-history';
 
-/** 표 한 줄 — 이력 한 건의 바뀐 칸 하나(없으면 `change: null`). */
 interface ChangeRow extends HistoryRow {
   key: string;
   change: HistoryChange | null;
@@ -30,11 +29,6 @@ export interface RevisionHistoryDialogProps {
   onClose: () => void;
 }
 
-/**
- * 변경 이력(사용자 지시 · omf-all-around#231) — 일시 · 처리자 · 구분 · 변경 내용. 최신이 위.
- * 서버가 Routing 쓰기(등록 · 기본 정보 · 공정 구성 · 선후행 · 확정 · 폐기 · 기본 지정 · 신규 Rev)마다 남긴 감사 이력을 최근 1년만 읽는다.
- * 기록을 시작하기 전의 변경은 없다.
- */
 export const RevisionHistoryDialog = ({
   routingId,
   processLabel,
@@ -62,10 +56,6 @@ export const RevisionHistoryDialog = ({
           : left.occurredAt.localeCompare(right.occurredAt),
       )
       .map((event) => toHistoryRow(event, processLabel))
-      /*
-       * 바뀐 칸 하나가 표 한 줄 — 「변경 항목 | 변경 전 | 변경 후」(사용자 시안 · #231). 한 번에 여러 칸이 바뀌었으면
-       * 같은 일시 · 처리자 · 구분으로 여러 줄이 된다. 바뀐 칸이 없는 이력(등록 · 신규 Rev 발행)은 한 줄에 「—」.
-       */
       .flatMap((row): ChangeRow[] =>
         row.changes.length === 0
           ? [{ ...row, key: String(row.id), change: null }]
@@ -89,7 +79,6 @@ export const RevisionHistoryDialog = ({
         header: t.history.occurredAt,
         align: 'center',
         width: '160px',
-        /* 일시 머리를 누르면 오름 · 내림차순을 오간다(사용자 지시 · #231). 처음은 최신이 위. */
         sortable: true,
         render: (row) => formatPlantDateTime(row.occurredAt) ?? t.values.empty,
       },
@@ -119,7 +108,6 @@ export const RevisionHistoryDialog = ({
       {
         key: 'after',
         header: t.history.after,
-        /* 바뀐 뒤 값은 초록 — 공정 추가는 초록, 삭제는 빨강(검사 기준 변경 이력과 같은 색 · #231). */
         render: (row) => (row.change === null ? t.values.empty : afterCell(row.change)),
       },
     ];
@@ -129,7 +117,6 @@ export const RevisionHistoryDialog = ({
           density="compact"
           columns={columns}
           rows={rows}
-          /* 정렬 해제 단계 없이 두 방향만 오가도록 화면이 쥔다 — 해제되면 「무슨 순서인지」 알 수 없다. */
           sort={{ key: 'occurredAt', direction: newestFirst ? 'descending' : 'ascending' }}
           onSortChange={() => setNewestFirst((value) => !value)}
           getRowId={(row) => row.key}
@@ -150,7 +137,6 @@ export const RevisionHistoryDialog = ({
     <Dialog
       open
       size="lg"
-      /* 변경 내용이 길어 창을 화면 폭에 맞춰 넓힌다(사용자 지시 · #231). */
       className="dialog-icon-history routing-history-dialog"
       closeOnBackdropClick={false}
       showCloseButton={false}

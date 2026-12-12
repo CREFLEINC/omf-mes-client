@@ -81,7 +81,6 @@ describe('목록 보기', () => {
     expect(rows.every((row) => row.depth === 0 && !row.hasChildren)).toBe(true);
   });
 
-  /* 서버가 둔 적치 대기 · 층을 가진 랙 · 셀을 가진 층은 놓는 자리가 아니다. 층 없는 랙은 맨 아래다(서버 #1105). */
   it('서버가 둔 위치 · 하위가 있는 랙과 층은 빠진다', () => {
     const codes = buildLeafLocationRows(ALL).map((row) => row.location.locationCode);
 

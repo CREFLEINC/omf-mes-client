@@ -1,4 +1,3 @@
-/* 언어 고르는 창 - 한 줄에 하나씩, 손가락으로 누를 만한 높이로. */
 .language-setting {
   display: flex;
   flex-direction: column;

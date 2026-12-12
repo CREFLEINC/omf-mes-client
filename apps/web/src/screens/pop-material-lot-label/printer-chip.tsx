@@ -17,13 +17,8 @@ const CHIP_STATUS: Record<PrinterStatus, 'success' | 'warning' | 'error'> = {
   ERROR: 'error',
 };
 
-/** 맨 위 줄 아이콘 단추와 같은 모양(`pop.css` `.pop-nav-top__icon-button`). */
 const ICON_BUTTON_CLASS = 'pop-logout pop-nav-top__icon-button pop-nav-top__printer-button';
 
-/*
- * ⭐ 서버 기준 빌드에서는 「꺼짐」을 경고로 낮춘다 — 그 빌드는 셸이 단말 프린터를 대신 답하지 않아 서버
- *    목록의 상태가 실제 프린터와 다를 수 있다(`pop-server-baseline`).
- */
 export const chipStatusOf = (status: PrinterStatus): 'success' | 'warning' | 'error' =>
   status === 'OFFLINE' && isServerBaselineBuild() ? 'warning' : CHIP_STATUS[status];
 
@@ -32,28 +27,15 @@ export interface PrinterChipProps {
   selected: PrinterView | null;
   isLoading: boolean;
   isError: boolean;
-  /** 발행 중에는 바꾸지 못한다. */
   isLocked: boolean;
   onRetry: () => void;
   onSelect: (printerName: string) => void;
-  /** 머리줄 칩 문구를 화면이 바꿀 때만 넘긴다(생산 작업 · 개선 명세 ② 11). 넘기지 않으면 종전 문구다. */
   noneLabel?: string;
   unknownLabel?: string;
   retryLabel?: string;
-  /**
-   * 「프린터 없음」 칩을 보일까. 공통 메뉴 맨 위 줄(`HeaderPrinter`)만 켠다 — 화면마다 다시 세우지 않는다
-   * (사용자 지시 2026-11-17 · #291). 넘기지 않으면 없을 때 아무것도 그리지 않는다.
-   */
   showNone?: boolean;
 }
 
-/**
- * 맨 위 줄의 프린터 — **지금 나갈 프린터와 상태를 늘 보이고, 누르면 바꾼다**(개편안 2026-10-24).
- *
- * ⭐ 누르면 「프린터 선택」 창(`PopPrinterPicker`)이 뜬다 — 한 대뿐이어도, 없어도(빈 안내) 열린다(사용자 지시
- *    2026-11-19). 고른 프린터는 이 단말에 기억되고(`pop-printer-choice`) 이 단말의 모든 발행이 따른다.
- * ⛔ 「없다」와 「모른다」를 같은 모양으로 그리지 않는다(공유계약 G-9). 조회 중에는 아무것도 단정하지 않는다.
- */
 export const PrinterChip = ({
   printers,
   selected,
@@ -69,7 +51,6 @@ export const PrinterChip = ({
 }: PrinterChipProps) => {
   const [isOpen, setIsOpen] = useState(false);
 
-  /* 못 읽었으면 회색 점 — 누르면 다시 읽는다(「없다」와 「모른다」를 가른다, G-9). */
   if (isError) {
     return (
       <Button
@@ -91,10 +72,6 @@ export const PrinterChip = ({
   if (isLoading || printers === undefined) return null;
   if (selected === null && !showNone) return null;
 
-  /*
-   * ⭐ 맨 위 줄 기본 프린터(`HeaderPrinter`)와 같은 모양 — 아이콘과 상태 점만(사용자 지시 2026-12-04: 머리 줄에
-   *    프린터 이름을 보이지 않는다). 이름은 접근 이름 · 힌트로 남고, 누르면 「프린터 선택」 창이 이름을 보인다.
-   */
   return (
     <>
       <Button

@@ -2,7 +2,6 @@ import type { ko } from '../ko';
 import type { Translated } from './translated';
 import { common } from './common';
 
-/** P-05-02 비가동 실적 입력(POP). */
 export const downtimeRegister: Translated<typeof ko.downtimeRegister> = {
   header: {
     unsent: (count: number): string => `Chờ gửi ${String(count)} mục`,

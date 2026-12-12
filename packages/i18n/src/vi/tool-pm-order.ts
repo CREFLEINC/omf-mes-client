@@ -1,10 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-05-02 툴 보전오더 생성(예방보전 도래 조회). 도래 판정은 서버가 하고 화면은 받은 값을 옮긴다 -
- * 「산출 불가」·「기준 없음」이 0과 갈리는 성질을 옮긴 말에서도 지킨다.
- */
 export const toolPmOrder: Translated<typeof ko.toolPmOrder> = {
   title: 'Tạo lệnh bảo trì công cụ',
   breadcrumbRoot: 'Quản lý bảo trì thiết bị',
@@ -43,7 +39,6 @@ export const toolPmOrder: Translated<typeof ko.toolPmOrder> = {
     nextPm: 'Ngày dự kiến kế tiếp',
     dueAxis: 'Lý do đến hạn',
     notComputable: 'Không tính được',
-    /** 기준일·주기가 없는 경우다 — 계측 기준(`Không có chuẩn`)과 가르려고 `mốc` 을 붙인다. */
     noBaseline: 'Không có mốc chuẩn',
     notDue: 'Chưa đến hạn',
     axisShot: 'Đạt số nhát dập',

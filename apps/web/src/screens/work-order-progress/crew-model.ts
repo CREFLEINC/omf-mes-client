@@ -38,7 +38,6 @@ export interface WorkerResultRow extends Record<QtyKey, number> {
   role: CrewRoleLabel;
 }
 
-/** 옛 행의 역할 `OPERATOR` 는 부다 — 정은 `MAIN` 하나뿐이다. */
 export const toCrewRole = (code: string): CrewRole => (code === 'MAIN' ? 'MAIN' : 'SUB');
 
 const byJoinedAt = (left: ParticipantRow, right: ParticipantRow): number =>
@@ -48,7 +47,6 @@ const byJoinedAt = (left: ParticipantRow, right: ParticipantRow): number =>
       ? -1
       : 1;
 
-/** 세션마다 남아 있는 사람과 떠난 사람을 합쳐 참여 순으로 놓는다. */
 export const toSessionViews = (
   sessions: readonly WorkSession[],
   workersBySession: ReadonlyMap<number, readonly WorkSessionWorker[]>,
@@ -75,14 +73,11 @@ export const toSessionViews = (
     }));
 
 export interface DefectTypeRow {
-  /** 유형 없이 수량만 남은 불량은 `null` 한 줄로 모은다 */
   defectCodeId: number | null;
-  /** 「대분류 › 상세」 — 대분류를 모르면 상세 이름만. 유형 없음이면 `null` */
   label: string | null;
   qty: number;
 }
 
-/** 정정되지 않은 잎 실적 — 정정은 덧붙는 레코드라 원본과 정정본이 둘 다 온다. */
 const leafResults = (results: readonly ProductionResult[]): readonly ProductionResult[] => {
   const corrected = new Set(
     results.flatMap((result) =>
@@ -92,12 +87,6 @@ const leafResults = (results: readonly ProductionResult[]): readonly ProductionR
   return results.filter((result) => !corrected.has(result.productionResultId));
 };
 
-/**
- * 이 W/O 의 불량을 유형별로 합친다. 정정된 원본은 세지 않는다.
- *
- * ⚠ 서버는 유형 없이 불량 수량만 받기도 한다 — 실적의 불량 수량에서 유형별 합을 뺀 나머지를
- *   「유형 없음」 한 줄로 모아, 합계가 「작업자별 실적」의 불량과 맞게 한다.
- */
 export const toDefectTypes = (results: readonly ProductionResult[]): DefectTypeRow[] => {
   const rows = new Map<number | null, DefectTypeRow>();
   const add = (defectCodeId: number | null, label: string | null, qty: number) => {
@@ -121,20 +110,11 @@ export const toDefectTypes = (results: readonly ProductionResult[]): DefectTypeR
     const untyped = result.defectQty - defects.reduce((sum, defect) => sum + defect.qty, 0);
     if (untyped > 0) add(null, null, untyped);
   }
-  /* 「유형 없음」은 맨 끝 — 유형별 줄을 다 읽은 뒤의 나머지다. */
   return [...rows.values()].sort(
     (left, right) => Number(left.defectCodeId === null) - Number(right.defectCodeId === null),
   );
 };
 
-/**
- * 이 W/O 의 실적을 작업자별로 합친다.
- *
- * ⛔ 정정된 원본은 세지 않는다 — 정정은 덧붙는 레코드라 원본과 정정본이 둘 다 오는데, 서버
- *    집계와 같게 정정되지 않은 잎만 센다.
- * ⚠ 배분이 없는 실적(세션 없이 적었거나 참여자가 없던 세션)은 실적을 적은 사람의 몫이다.
- * ⚠ 서버는 그 구간에 참여하지 않은 세션 참여자도 0 몫으로 싣는다 — 몫이 없는 줄은 세지 않는다.
- */
 export const toWorkerResults = (
   results: readonly ProductionResult[],
   known: readonly ParticipantRow[],

@@ -11,7 +11,6 @@ export const allocationInstant = (value: string | null | undefined): number => {
 export const validAllocationWindow = (start: string, end: string): boolean =>
   allocationInstant(start) < allocationInstant(end);
 
-/** 시작일 조건으로 먼저 거르면 전날 시작해 오늘까지 이어지는 배정을 놓친다. */
 export const activeEquipmentAllocations = (
   rows: readonly EquipmentAllocation[],
   selfId: number,

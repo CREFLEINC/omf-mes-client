@@ -5,8 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
 import { InspectionHistoryPanel, detailLines } from './panel';
 
-/** 검사 대상 이력(omf-all-around#61 · 서버 선행 P-55). */
-
 const t = messages.inspectionHistory;
 
 const renderPanel = (fetch: StubFetch) =>

@@ -28,18 +28,14 @@ export interface MasterStepProps {
   bomOptions?: readonly BomRevisionFact[];
   onBomChange?: (value: string) => void;
   routingId: string;
-  /** 확정된 계획이 있으면 그 계획의 개정을 읽기 전용으로 보인다. */
   locked: boolean;
   statusNameOf: (code: string) => string;
   onRoutingChange: (value: string) => void;
-  /** BOM 구성 가용 수량의 공장·기준 수량(ERP W/O 수량 · omf-all-around#320). */
   plantId?: number | null;
   quantity?: number | null;
-  /** ERP W/O 의 품목 — Routing 이 없을 때 등록 화면을 이 품목으로 연다. */
   itemId?: number;
 }
 
-/** BOM·Routing 단계: 계획에 쓸 BOM과 Routing 개정. 없으면 「남은 일」이 담당과 할 일을 말한다(하단 바). */
 export const MasterStep = ({
   boms,
   routings,
@@ -121,7 +117,6 @@ export const MasterStep = ({
   );
 };
 
-/** 기본 BOM 개정이 하나면 그것(기존 W-02-02 규칙). */
 export const automaticBomId = (items: readonly BomRevisionFact[]): number | null => {
   const today = plantToday();
   const defaults = items.filter(
@@ -134,7 +129,6 @@ export const automaticBomId = (items: readonly BomRevisionFact[]): number | null
   return defaults.length === 1 ? (defaults[0]?.bomId ?? null) : null;
 };
 
-/** 후보는 이미 쓸 수 있는 개정뿐이다. 하나면 그것, 여럿이면 기본 개정 하나(기존 W-02-02 규칙). */
 export const automaticRoutingId = (items: readonly RoutingRevisionFact[]): number | null => {
   if (items.length === 1) return items[0]?.routingId ?? null;
   const defaults = items.filter((item) => item.isDefault);

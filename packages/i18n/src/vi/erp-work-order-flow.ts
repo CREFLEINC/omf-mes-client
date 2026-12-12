@@ -2,11 +2,6 @@ import type { ko } from '../ko';
 import type { ReasonDetail } from '../ko/erp-work-order-flow';
 import type { Translated } from './translated';
 
-/**
- * W-02-01 작업지시 목록 — 작업함과 처리 화면(`ko/erp-work-order-flow.ts`). 용어는 GLOSSARY 「생산 —
- * 지시·계획」과 같은 화면의 `production-order.ts` 를 따른다(편성 `lập` · 확정 `chốt` · 배포 `phát hành`).
- * 화면 이름은 사이드바 `labelVi` 와 같다(#1908).
- */
 const SCREEN_NAME = 'Kế hoạch sản xuất';
 
 const status = {

@@ -26,7 +26,6 @@ describe('codeGroupToFormValues', () => {
     });
   });
 
-  /* 널·없음을 빈 문자열로 모은다 — 입력칸의 「지정하지 않음」이 하나의 값이어야 한다. */
   it('설명이 널이면 빈 문자열이 된다', () => {
     expect(codeGroupToFormValues(codeGroupFixtures[1]!).description).toBe('');
   });
@@ -53,10 +52,6 @@ describe('toCodeGroupUpdate', () => {
     });
   });
 
-  /*
-   * 키를 빼면 서버가 이전 값을 남길 수 있다 — 설명을 지울 방법이 사라진다.
-   * 널을 명시해 보낸다.
-   */
   it('설명을 비우면 널을 명시해 보낸다', () => {
     const body = toCodeGroupUpdate(values({ description: '' }));
 
@@ -64,7 +59,6 @@ describe('toCodeGroupUpdate', () => {
     expect('description' in body).toBe(true);
   });
 
-  /* C17 — 사용 여부는 :deactivate로만 바뀌고 번호는 경로에 있다. */
   it('본문에 isActive·codeGroupId를 싣지 않는다', () => {
     const body = toCodeGroupUpdate(values());
 

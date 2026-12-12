@@ -26,7 +26,6 @@ const renderCells = (values: VersionFormValues, baseline: VersionFormValues) => 
   return onChange;
 };
 
-/* 시료 n — 검사 방식 칸 없이 n 으로 방식을 정한다(사용자 결정 2026-12-07). 비우면 저장된 비율 · 방식으로 되돌린다. */
 describe('versionConditionEditCells — 시료 n', () => {
   it('비율 판에서 n 을 치면 비율을 비우고, 다시 비우면 저장된 비율 · 방식으로 돌아간다', () => {
     const typing = renderCells(ratioVersion, ratioVersion);

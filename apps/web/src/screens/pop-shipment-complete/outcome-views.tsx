@@ -9,7 +9,6 @@ const t = messages.popShipmentComplete;
 const requestLine = (completion: Completion): string =>
   `${completion.shipmentRequestNo}, ${completion.customer.partnerName}`;
 
-/** 완료한 POP 단말과 작업자(시안 ⑥⑦). 서버가 둘 다 실었을 때만 — 없으면 `null`. */
 export const completedByOf = (completion: Completion): string | null => {
   const done = completion.completedShipment;
   if (done === null || done.completedTerminal === null || done.completedWorker === null)
@@ -26,10 +25,6 @@ export interface ResultViewProps {
   workerNo: string | null;
 }
 
-/**
- * 완료 결과(시안 ⑥) — 다음 스캔 전까지 남는다(저절로 사라지지 않는다 — 출하 번호를 볼 시간을 준다).
- * ⛔ ERP 송신 여부는 말하지 않는다. 잘못 나갔을 때 갈 곳만 알린다.
- */
 export const ResultView = ({ result, workerNo }: ResultViewProps) => {
   const totals = totalsOf(result.completion);
   const completedBy = completedByOf(result.completion);
@@ -54,7 +49,6 @@ export const ResultView = ({ result, workerNo }: ResultViewProps) => {
         totals.over > 0 ? qtyWithUom(totals.over, uomOf(result.completion)) : null,
       ),
     },
-    /* 피처 012 FR-014 — 창고마다 출고 전표 하나(번호 · 창고 · 공장). */
     ...((result.goodsIssues ?? []).length > 0
       ? [
           {
@@ -96,10 +90,6 @@ export const ResultView = ({ result, workerNo }: ResultViewProps) => {
   );
 };
 
-/**
- * 이미 출하 완료된 지시서(시안 ⑦) — 막힘이 아니라 끝난 일이라 노란 안내다(붉은 오류가 아니다). 확인 화면을
- * 열지 않고 완료된 출하 요약만 둔다.
- */
 export const AlreadyView = ({ completion }: { completion: Completion }) => {
   const done = completion.completedShipment;
   const completedBy = completedByOf(completion);

@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { toDecisionLock, type DecisionLockInput } from './decision-lock';
 
 const t = messages.dispositionDecision;
-/** ⚠ 지어낸 자리표시다 — 처분 유형의 실제 값 목록은 아직 확정되지 않았다. */
 const CODES = ['REWORK'];
 
 const http = (status: number): ApiError => ({ kind: 'http', status });
@@ -73,7 +72,6 @@ describe('toDecisionLock — 잠그는 경우', () => {
     expect(toDecisionLock(input({ writeError: http(403) })).reason).toBe(t.form.forbiddenReason);
   });
 
-  /* omf-all-around#242 — 실제 서버는 403 을 오류 봉투에 담아 보내 정규화가 validation 으로 접는다. */
   it('오류 봉투에 담긴 403 도 잠근다', () => {
     const contractForbidden = normalizeApiError(403, {
       errors: [

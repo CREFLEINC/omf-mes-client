@@ -49,10 +49,6 @@ export const ReleaseInformationTable = ({
   );
 };
 
-/**
- * 이름 · 값 표 — 줄마다 칸 수를 정한다. 짧은 값은 한 줄에 둘씩, 긴 값(BOM · Routing)은 한 줄을 통째로 써서
- * 값이 두세 줄로 꺾이지 않게 한다.
- */
 export const ReleaseFactGrid = ({
   lines,
   label,
@@ -107,7 +103,6 @@ interface AssignmentFactsProps {
   lineNameOf?: Props['lineNameOf'];
 }
 
-/** 4M 배정 값(이름 · 값). 표로도 쓰고, 배포 확인의 접힌 줄 요약으로도 쓴다. */
 export const useAssignmentValues = ({
   fact,
   equipmentRequired,
@@ -185,7 +180,6 @@ export const AssignmentFacts = (props: AssignmentFactsProps) => (
   <ReleaseInformationTable rows={useAssignmentValues(props)} label="4M 배정 정보" />
 );
 
-/** 계획 시작 · 종료 표기 — 값이 없으면 「미지정」. */
 export const releaseDateTime = (value: string | null): string => dateTime(value);
 const ReviewPlan = ({
   plan,

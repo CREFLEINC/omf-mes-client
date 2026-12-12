@@ -29,7 +29,6 @@ const listRow = async (name: string) => {
 };
 
 describe('자동 보충 켜고 끄기 (사용자 결정 2026-12-10)', () => {
-  /* 공장 시각 2026-11-06 10:00. B 는 공장 기본 01:00 이라 오늘 시각이 이미 지났다. */
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-06T03:00:00Z'));

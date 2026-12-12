@@ -45,7 +45,6 @@ describe('위치 조회', () => {
     expect(seen[0]?.searchParams.get('warehouseId')).toBe('2');
   });
 
-  /* 부분 일치는 여러 건을 내고, 찾는 줄이 첫 쪽 밖으로 밀리면 없는 것과 구별되지 않는다. */
   it('스캔한 코드는 정확 일치 축으로 묻는다', async () => {
     const seen: URL[] = [];
     const fetch = createStubFetch([
@@ -62,7 +61,6 @@ describe('위치 조회', () => {
     expect(result.current.data?.locationId).toBe(5);
   });
 
-  /* 정확 일치가 지켜지지 않으면 남의 자리를 이 자리로 보인다. */
   it('코드가 다른 줄이 와도 그것을 이 위치로 보지 않는다', async () => {
     const fetch = createStubFetch([
       {

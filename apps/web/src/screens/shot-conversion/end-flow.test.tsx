@@ -33,7 +33,6 @@ const te = t.end;
 
 const isPath = (request: Request, path: string): boolean => new URL(request.url).pathname === path;
 
-/** 끝낼 수 있는 줄과 이미 끝난 줄을 함께 둔다 — 방향이 줄마다 다르다. */
 const rows: OperationPolicy[] = [
   makeRatio(9003, 0.25, { itemId: 21, effectiveFrom: '2026-03-01' }),
   makeRatio(9004, 1, { processId: 31, effectiveTo: '2026-12-31' }),
@@ -47,10 +46,6 @@ interface Options {
 }
 
 const routes = (options: Options): StubRoute[] => [
-  /*
-   * ⭐ **상세 조회가 잠금 토큰을 준다** — 이 응답의 `ETag` 가 다음 쓰기의 `If-Match` 로 나간다.
-   * 단일 행 경로라 두 목록 조회와 갈라야 한다.
-   */
   {
     match: (request) => request.method === 'GET' && isPolicyDetailPath(request),
     respond: (request) =>
@@ -117,7 +112,6 @@ const dialog = () => within(screen.getByRole('dialog'));
 const itemScope = t.scope.entry(t.scope.itemId, 'ITM-201 · 가상 하우징');
 const processScope = t.scope.entry(t.scope.processId, 'PRC-301 · 가상 프레스');
 
-/** [정책 종료]는 고른 정책의 상세 머리에 선다(2026-12-11 안 A) — 줄을 고른 뒤 그 단추를 찾는다. */
 const endButtonOf = async (scope: string): Promise<HTMLElement> => {
   const user = userEvent.setup();
 
@@ -155,7 +149,6 @@ describe('W-05-01 ③ — 끝낼 수 있는 정책', () => {
     await waitFor(() => expect(button).toBeEnabled());
   });
 
-  /** ⛔ 감추지 않고 사유와 함께 잠근다(G-2) — 사유는 단추 앞 글로 늘 보인다. */
   it('이미 끝난 정책의 단추는 잠기고 사유가 붙는다', async () => {
     renderScreen();
 
@@ -165,7 +158,6 @@ describe('W-05-01 ③ — 끝낼 수 있는 정책', () => {
     expect(within(detail()).getByText(te.alreadyEnded)).toBeInTheDocument();
   });
 
-  /** 줄마다 서던 종료 단추 열은 걷었다 — 표가 단추로 덮이지 않는다. */
   it('목록 줄에는 종료 단추가 없다', async () => {
     renderScreen();
     await within(pane()).findByRole('button', { name: t.board.pick(itemScope) });
@@ -176,7 +168,6 @@ describe('W-05-01 ③ — 끝낼 수 있는 정책', () => {
 });
 
 describe('W-05-01 ③ — 끝내는 창', () => {
-  /** ⛔ 「지우는 것이 아니다」를 먼저 말한다 — 이 창에서 가장 오해하기 쉬운 자리다. */
   it('지우는 것이 아니라고 말하고 그 이유까지 담는다', async () => {
     renderScreen();
     await openEnd();
@@ -185,7 +176,6 @@ describe('W-05-01 ③ — 끝내는 창', () => {
     expect(dialog().getByText(te.target(itemScope))).toBeInTheDocument();
   });
 
-  /** ⚠ 끝낸 뒤 무엇이 적용될지는 이 창이 알 수 없다 — 서버가 판정한다. */
   it('끝낸 뒤 무엇이 적용되는지 단정하지 않는다', async () => {
     renderScreen();
     await openEnd();
@@ -209,7 +199,6 @@ describe('W-05-01 ③ — 끝내는 창', () => {
     expect(writes).toHaveLength(0);
   });
 
-  /** ⭐ 문구에 그 시작일을 담는다 — 그것이 언제인지 창에서 알 길이 없다. */
   it('시작일보다 앞선 날은 그 시작일을 문구에 담아 막는다', async () => {
     const user = userEvent.setup();
     const writes: Request[] = [];
@@ -251,10 +240,6 @@ describe('W-05-01 ③ — 끝내는 창', () => {
 });
 
 describe('W-05-01 ③ — 끝낸다', () => {
-  /**
-   * ⭐ **지금 값을 통째로 되보내며 종료일만 바꾼다.** 계약이 수정 본문의 값 칸을 선택으로
-   * 두어, 종료일만 실으면 서버가 그것을 「나머지를 비우라」로 읽을 수 있다.
-   */
   it('비율과 시작일을 그대로 두고 종료일만 바꾼다', async () => {
     const user = userEvent.setup();
     const writes: Request[] = [];
@@ -279,12 +264,6 @@ describe('W-05-01 ③ — 끝낸다', () => {
     });
   });
 
-  /**
-   * ⭐ **잠금 토큰이 실린다.** ②·③에서는 계약에 없어 싣지 않았고, 설계 회신으로 형제
-   * 자원과 같은 형태가 되어 되살아났다(`omf-mes#210` · 통지 client#387).
-   *
-   * ⛔ **토큰은 «상세» 경로에서 온다** — 쓰기 경로로 꺼내면 늘 비어 있다.
-   */
   it('멱등 키와 잠금 토큰이 함께 실린다', async () => {
     const user = userEvent.setup();
     const writes: Request[] = [];
@@ -369,13 +348,6 @@ describe('W-05-01 ③ — 끝낸다', () => {
   });
 });
 
-/**
- * ⛔ **끝낸 뒤 목록을 다시 받는다.**
- *
- * 이 자원에는 잠금이 없어 **다시 받는 것이 「무엇이 실제로 저장됐는가」를 아는 유일한 길**이다.
- * 받지 않으면 방금 끝낸 정책이 여전히 열려 있는 것처럼 남아, 사용자는 **끝내기가 안 먹은 줄
- * 알고 한 번 더 누른다.**
- */
 describe('W-05-01 ③ — 끝낸 뒤 목록', () => {
   it('바뀐 상태를 다시 받아 그린다', async () => {
     const user = userEvent.setup();
@@ -423,7 +395,6 @@ describe('W-05-01 ③ — 끝낸 뒤 목록', () => {
     await user.type(dialog().getByLabelText(te.dateLabel), '2026-06-30');
     await user.click(dialog().getByRole('button', { name: te.action }));
 
-    /* 끝난 뒤에는 상세의 종료 단추가 잠긴다 — 목록을 다시 받았다는 증거다. */
     await waitFor(() =>
       expect(within(detail()).getByRole('button', { name: te.action })).toBeDisabled(),
     );
@@ -431,7 +402,6 @@ describe('W-05-01 ③ — 끝낸 뒤 목록', () => {
   });
 });
 
-/** ⭐ 충돌은 다시 불러와야 풀린다 — 잠금이 되살아나며 이 자리도 함께 왔다(통지 client#387). */
 describe('W-05-01 ③ — 끝내다 충돌하면', () => {
   it('다시 불러올 자리를 준다', async () => {
     const user = userEvent.setup();

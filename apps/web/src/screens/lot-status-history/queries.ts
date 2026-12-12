@@ -45,7 +45,6 @@ export interface LotHoldListResult {
 
 export interface LotTimelineResult {
   entries: readonly LotTimelineEntry[];
-  /** 보류 사건이 읽기 상한을 넘어 일부만 합쳤다. */
   isTruncated: boolean;
 }
 
@@ -61,7 +60,6 @@ export const useLotActorOptions = (enabled: boolean): UseQueryResult<LotActorLis
     queryKey: lotStatusKeys.actors,
     enabled,
     queryFn: () =>
-      /* 이력 표가 상태 변경 줄의 처리자 이름을 이 목록으로 푼다 — 서버 기본 50명이면 그 밖이 「이름 미확인」이 된다. */
       runRequest(() =>
         client.GET('/app/users', { params: { query: { includeInactive: true, size: 200 } } }),
       ),
@@ -84,9 +82,6 @@ export const useLotDetail = (lotId: number | null): UseQueryResult<LotDetailView
   });
 };
 
-/**
- * 반제품 LOT 을 만든 W/O 번호(피처 016 · 생산 공정 줄). LOT 응답은 W/O id 만 싣는다. 못 받으면 번호 없이 공정만 보인다.
- */
 export const useWorkOrderNo = (workOrderId: number | null): UseQueryResult<string> => {
   const { client } = useApiClient();
 
@@ -186,15 +181,9 @@ export const useLotHolds = (
   });
 };
 
-/** 한 번에 받을 보류 사건 수. 서버 상한(200)과 같다. */
 const HOLD_EVENT_PAGE_SIZE = 200;
-/** 기간이 넓어도 화면이 멎지 않게 읽기를 여기서 멈춘다. 넘으면 「일부만」을 밝힌다. */
 const HOLD_EVENT_MAX_PAGES = 10;
 
-/**
- * 상태 변경과 한 표에 합치려면 기간 안의 보류 사건을 모두 받아야 한다 — 서버 쪽 나눔을
- * 그대로 쓰면 두 줄 종류의 쪽 경계가 어긋난다. 쪽을 넘기며 끝까지 읽는다.
- */
 const fetchAllHoldEvents = async (
   client: Client,
   query: LotHoldEventQuery,
@@ -226,7 +215,6 @@ const fetchStatusEvents = async (
   return data.items.map(toLotStatusEventView);
 };
 
-/** LOT 상세 — 그 LOT 의 보류 사건과 상태 변경 전부. */
 export const useLotTimeline = (lotId: number): UseQueryResult<LotTimelineResult> => {
   const { client } = useApiClient();
 
@@ -246,10 +234,6 @@ export const useLotTimeline = (lotId: number): UseQueryResult<LotTimelineResult>
 export type WipHistoryRow = components['schemas']['WipHistoryRow'];
 export type WipHistoryListResponse = components['schemas']['WipHistoryListResponse'];
 
-/**
- * 반제품 수량 이력(피처 018 FR-019 · 계약 §9) — 실적(+) · 투입(−, 길) · 옛 자동 연결(−) · 조정(부호 그대로), 최신이 위.
- * 반제품 LOT 의 「수량 이력」 탭이 열려 있을 때만 읽는다. 조정을 등록하면 다시 읽는다.
- */
 export const useWipHistory = (
   lotId: number,
   page: number,

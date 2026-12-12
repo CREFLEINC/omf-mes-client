@@ -38,7 +38,6 @@ describe('비가동 › 날짜 · 시각 입력 창', () => {
   });
 
   it('날짜가 비어 있으면 오늘(공장 날짜)을 채워 열고, 시 · 분 네 자리만 누르면 된다', () => {
-    /* 공장 시각(UTC+7)으로 2026-12-10 00:30 — UTC 로는 아직 12-09 다. */
     vi.useFakeTimers({ now: new Date('2026-12-09T17:30:00Z'), toFake: ['Date'] });
     const onConfirm = open({ date: '', time: '' });
 

@@ -37,7 +37,6 @@ describe('parseRangeValue — 세 갈래', () => {
     },
   );
 
-  /** 0은 값이다. `??`가 아니라 `||`로 줄이면 여기서 「없음」이 된다. */
   it('0은 비움이 아니라 값이다', () => {
     expect(parseRangeValue('0')).toEqual({ kind: 'number', value: 0 });
   });
@@ -59,17 +58,12 @@ describe('validateRouteForm — 승인 유형', () => {
     );
   });
 
-  /**
-   * **목이 공백만인 유형을 201로 받는다**(계약에 `minLength`가 없다 — 계획 §6.3).
-   * 막는 곳이 화면뿐이라 이 감지기가 그 자리를 고정한다.
-   */
   it('공백만인 승인 유형은 등록할 수 없다', () => {
     expect(validateRouteForm(values({ approvalTypeCode: '   ' }), 'create').approvalTypeCode).toBe(
       t.validation.approvalTypeRequired,
     );
   });
 
-  /** 계약의 수정 본문에 승인 유형이 없다 — 검사할 대상 자체가 없다. */
   it('수정에서는 승인 유형을 검사하지 않는다', () => {
     expect(validateRouteForm(values({ approvalTypeCode: '' }), 'edit')).toEqual({});
   });
@@ -95,10 +89,6 @@ describe('validateRouteForm — 값 구간', () => {
     expect(validateRouteForm(values({ minValue: '100', maxValue: '100' }), 'edit')).toEqual({});
   });
 
-  /**
-   * **한쪽만 있을 때는 비교하지 않는다.** 비교하면 비어 있는 쪽이 `0`으로 읽혀
-   * 「100 이상」이 「상한 0보다 크다」로 판정된다.
-   */
   it('하한만 있고 상한이 비었으면 비교하지 않는다', () => {
     expect(validateRouteForm(values({ minValue: '500', maxValue: '' }), 'edit')).toEqual({});
   });
@@ -110,7 +100,6 @@ describe('validateRouteForm — 값 구간', () => {
     });
   });
 
-  /** 형식 오류가 짝 제약보다 앞선다 — 읽을 수 없는 값끼리 비교해 봐야 뜻이 없다. */
   it('상한이 숫자가 아니면 짝 제약 오류로 덮지 않는다', () => {
     expect(validateRouteForm(values({ minValue: '100', maxValue: 'abc' }), 'edit')).toEqual({
       maxValue: t.validation.valueNotNumber,
@@ -119,10 +108,6 @@ describe('validateRouteForm — 값 구간', () => {
 });
 
 describe('ROUTE_FORM_FIELDS', () => {
-  /**
-   * **입력칸이 있는 필드 이름만 담는다.** 입력칸 없는 이름을 채우면 그 서버 오류가
-   * 인라인으로 흘러가 어디에도 보이지 않는다.
-   */
   it('폼에 입력칸이 있는 넷만 담는다', () => {
     expect([...ROUTE_FORM_FIELDS]).toEqual([
       'approvalTypeCode',
@@ -151,10 +136,6 @@ describe('saveBlockedReason — 등록', () => {
     ).toBe(t.actionReasons.createPendingCode);
   });
 
-  /**
-   * **선택지 배열이 차면 등록이 열린다.** 잠금을 상수로 굳히면 값 목록이 확정돼도
-   * 화면이 살아나지 않는다 — `code-options.ts`의 배열만 채우면 되는 상태를 여기서 고정한다.
-   */
   it('선택지가 차고 유형을 고르면 등록이 열린다', () => {
     expect(
       saveBlockedReason({
@@ -179,7 +160,6 @@ describe('saveBlockedReason — 등록', () => {
     ).toBe(t.actionReasons.createNoType);
   });
 
-  /** 등록은 고친 것이 없어도 열린다 — 유형만 고르면 만들 수 있는 자원이다. */
   it('등록은 고친 것이 없어도 막히지 않는다', () => {
     expect(
       saveBlockedReason({
@@ -206,7 +186,6 @@ describe('saveBlockedReason — 수정', () => {
     ).toBe(t.actionReasons.saveNoChanges);
   });
 
-  /** 값 목록 미확정은 **등록만** 막는다 — 수정 본문에 승인 유형이 없다. */
   it('승인 유형 선택지가 비어 있어도 수정은 열린다', () => {
     expect(
       saveBlockedReason({
@@ -235,7 +214,6 @@ describe('saveBlockedReason — 활성 중복', () => {
     }
   });
 
-  /** 판정하지 못한 것은 막을 근거가 아니다 — 서버가 400으로 다시 검사한다. */
   it('판정하지 못했으면 막지 않는다', () => {
     expect(
       saveBlockedReason({
@@ -262,7 +240,6 @@ describe('activateBlockedReason', () => {
     );
   });
 
-  /** 둘 다 걸리면 단계 0을 먼저 낸다 — 그것이 사용자가 먼저 해야 할 일이다. */
   it('둘 다 걸리면 단계 0 사유를 먼저 낸다', () => {
     expect(activateBlockedReason({ stepCount: 0, duplicate: BLOCKED })).toBe(
       t.actionReasons.activateNoSteps,

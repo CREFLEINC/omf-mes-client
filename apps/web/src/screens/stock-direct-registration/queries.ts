@@ -55,7 +55,6 @@ export const registrationKeys = {
     [ROOT, 'link-candidates', kind, plantId, itemId] as const,
 };
 
-/** 쓰기 잠금 토큰(ETag)이 앉는 상세 경로 — 다시 상신이 쓴다. */
 export const detailPathOf = (id: number): string =>
   `/inventory/stock-direct-registrations/${String(id)}`;
 
@@ -76,9 +75,6 @@ export const useRegistrations = (
   });
 };
 
-/**
- * 다시 상신 직전에 상세를 늘 새로 부른다 — 목적은 값이 아니라 `ETag`(잠금 토큰)다(재고조정과 같은 규칙).
- */
 export const useDetailFetcher = (): ((id: number) => Promise<Registration>) => {
   const { client } = useApiClient();
   const queryClient = useQueryClient();
@@ -95,7 +91,6 @@ export const useDetailFetcher = (): ((id: number) => Promise<Registration>) => {
     });
 };
 
-/** 서버가 준 필드 오류를 칸 아래에 그리는 이름들. */
 const FORM_FIELDS = [
   'lotTypeCode',
   'itemId',
@@ -136,7 +131,6 @@ export const useUpdateRegistration = (
   const { client } = useApiClient();
   return useMasterWrite<RegistrationCreate, Registration>({
     request: (body, headers) => {
-      /* 없는 번호를 0으로 메우지 않는다 — 남의 등록 건을 고치는 요청이 나갈 수 있다. */
       if (id === null) throw new Error('고칠 등록 건이 없으면 다시 상신하지 않습니다.');
       return client.PUT('/inventory/stock-direct-registrations/{stockDirectRegistrationId}', {
         params: {
@@ -158,9 +152,7 @@ export const useUpdateRegistration = (
 
 export interface Lookups {
   warehouses: Warehouse[];
-  /** 고를 수 있는 사유(사용 중인 것만). */
   reasonOptions: SelectOption[];
-  /** 목록에서 사유 코드를 이름으로 — 사용 안 함 사유도 포함. */
   reasonNames: ReadonlyMap<string, string>;
   uoms: { uomId: number; uomCode: string; uomName: string }[];
 }
@@ -216,7 +208,6 @@ export const useLookups = (plantId: number | null): UseQueryResult<Lookups> => {
   });
 };
 
-/** 고른 창고의 사용 중인 위치 전부(적치 대기 · 창고 전체 포함 — 기본값이 그 위치다). */
 export const useLocations = (warehouseId: number | null): UseQueryResult<Location[]> => {
   const { client } = useApiClient();
   return useQuery({
@@ -236,10 +227,6 @@ export const useLocations = (warehouseId: number | null): UseQueryResult<Locatio
   });
 };
 
-/**
- * 품목 지정 위치 — 기준정보 위치의 지정 품목(`GET /mdm/locations?itemId`, omf-all-around#376). 사용 중인 위치만.
- * 반제품은 창고를 받지 않아 부르지 않는다.
- */
 export const useAssignedLocations = (
   itemId: number | null,
   enabled: boolean,
@@ -260,10 +247,6 @@ export const useAssignedLocations = (
   });
 };
 
-/**
- * 창고를 고르면 넣을 위치 — 생산지시 도착 위치와 같은 규칙(`production-order/process/arrival-location.ts`):
- * 사람이 만든 위치가 있으면 「적치 대기」, 없으면 「창고 전체」.
- */
 export const defaultLocationOf = (locations: readonly Location[]): Location | undefined => {
   const divided = locations.some((location) => location.systemRoleCode === null);
   const role = divided ? 'PUTAWAY_STAGING' : 'WAREHOUSE_WHOLE';
@@ -285,10 +268,6 @@ export const useItem = (itemId: number | null): UseQueryResult<Item> => {
   });
 };
 
-/**
- * 반제품의 투입할 공정 — 품목의 쓸 수 있는 Routing(기본 개정이 있으면 그것, 없으면 최신)의 공정 중 첫 공정을 뺀 것.
- * 쓸 수 있는 개정이 없으면 빈 목록.
- */
 export const useTargetOperations = (
   itemId: number | null,
   enabled: boolean,
@@ -317,10 +296,6 @@ export const useTargetOperations = (
   });
 };
 
-/**
- * 조회 상자 「창고/위치」 선택지 — 창고마다 「창고 전체」와 그 창고의 위치(사용 중지 포함 · 지난 이력을 찾는 조건)를 묶는다.
- * 값은 `w:<창고 id>` · `l:<위치 id>`. 위치는 창고를 주어야 받으므로 창고마다 한 번씩 부른다(창고 수는 공장당 수십 개 안쪽).
- */
 export const usePlaceOptions = (
   warehouses: readonly Warehouse[] | undefined,
 ): UseQueryResult<{ label: string; options: SelectOption[] }[]> => {
@@ -348,7 +323,6 @@ export const usePlaceOptions = (
                 label: messages.stockDirectRegistration.filters.placeWhole(name),
               },
               ...data.items
-                /* 「창고 전체」 시스템 위치는 위 「창고 전체」 선택지와 겹친다. */
                 .filter((location) => location.systemRoleCode !== 'WAREHOUSE_WHOLE')
                 .map((location) => ({
                   value: `l:${String(location.locationId)}`,
@@ -361,16 +335,13 @@ export const usePlaceOptions = (
   });
 };
 
-/** [발주 연결] · [작업지시 연결] 후보 한 줄(omf-all-around#383). */
 export interface LinkCandidate {
   id: number;
   label: string;
 }
 
-/** 소수 수량을 더하고 뺀 끝자리 오차 — 꼭 맞는 한도를 «모자람»으로 보지 않는다. */
 const QTY_EPSILON = 1e-9;
 
-/** 받아 둔 후보 — `room` 은 P/O 라인이 더 받을 수 있는 수량(ERP W/O 는 없음). */
 interface RoomedCandidate extends LinkCandidate {
   room?: number;
 }
@@ -390,14 +361,6 @@ const productionOrderLabel = (order: ProductionOrder, uomCode: string): string =
     order.plannedStartDate ?? order.dueDate ?? null,
   );
 
-/**
- * 연결 후보 — 등록의 공장 · 품목으로 찾는다(omf-all-around#383).
- * - 발주: 남은 P/O 라인 중 ERP 발주번호가 있는 것.
- * - 작업지시: ERP W/O 번호 · 공정번호가 있고 취소가 아닌 것.
- * 둘 다 서버가 단위가 다르면 받지 않으므로 등록과 같은 단위만 남긴다.
- * 발주는 서버와 같은 한도(발주 + 초과 허용치 − 받은 수량)가 등록 수량 이상인 라인만 — 고르면 막힐 라인은 후보가 아니다.
- * 받아 둔 목록(공장 · 품목 하나)은 같이 쓰고, 수량 거르기는 등록마다 한다.
- */
 export const useLinkCandidates = (
   kind: LinkKind,
   row: Pick<Registration, 'plantId' | 'itemId' | 'uomId' | 'uomCode' | 'quantity'>,
@@ -454,16 +417,11 @@ export const useLinkCandidates = (
 
 type LinkBody = { purchaseOrderLineId: number } | { productionOrderId: number };
 
-/** 연결 칸 이름 — 서버가 이 이름으로 칸 오류를 준다. */
 export const LINK_FIELD: Record<LinkKind, 'purchaseOrderLineId' | 'productionOrderId'> = {
   purchaseOrder: 'purchaseOrderLineId',
   productionOrder: 'productionOrderId',
 };
 
-/**
- * [발주 연결] · [작업지시 연결] — 다시 상신과 같이 상세의 `ETag` 를 If-Match 에 싣는다.
- * 받은 수량 · ERP 송신이 따라붙는 되돌릴 수 없는 쓰기라 멱등 키는 적용될 때까지 지킨다(고른 대상이 바뀌면 새 키).
- */
 export const useLinkRegistration = (
   kind: LinkKind,
   id: number,

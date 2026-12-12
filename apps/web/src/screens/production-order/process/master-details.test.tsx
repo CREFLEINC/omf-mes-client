@@ -54,7 +54,6 @@ const mount = (locked = false) => {
 describe('BOM Routing 본문 상세', () => {
   it('팝업 없이 상세를 표시하고, Routing 개정은 고르면 공정을 확인한 뒤 바로 적용한다(사용자 지시 2026-12-03)', async () => {
     const change = mount();
-    /* BOM 카드는 코드 · 개정 줄 없이 제목 옆 기준 수량만. */
     const bomCard = within(screen.getByRole('region', { name: 'BOM 상세 정보' }));
     expect(await bomCard.findByText('기준 수량', { exact: false })).toBeVisible();
     expect(bomCard.queryByText('ERP-SYN')).toBeNull();

@@ -57,16 +57,11 @@ import { toRemainingQty } from './remaining-qty';
 import { lotNames, sumQty } from './sort-split-pane';
 import { decisionUomIdOf, formatQty, toDecisionRow, toDetailView } from './types';
 
-/**
- * 저장에 실어 보내는 값. **대상 식별자를 함께 싣는다** — 멱등 키의 지문이 여기서 나오므로,
- * 경로에만 두면 다른 부적합에 같은 본문을 보낼 때 같은 키가 나간다.
- */
 interface DecisionWriteVariables {
   nonconformanceId: number;
   body: DecisionCreateBody;
 }
 
-/** 결과를 아직 모르는 판정이 겨눈 부적합. 번호까지 기억해야 사용자에게 어디를 확인할지 말할 수 있다. */
 interface PendingWriteTarget {
   nonconformanceId: number;
   nonconformanceNo: string;
@@ -75,12 +70,6 @@ interface PendingWriteTarget {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-/**
- * 저장 409 중 «다시 불러도 안 풀리는» 것(종결 · 판정 있음 · 특채 있음 · 남은 수량 초과)은 「다른 사용자가 먼저 저장했습니다」가 아니라
- * 저장할 수 없는 상태로 그 까닭과 함께 보인다(omf-all-around#354). 서버가 공용 충돌 봉투(`conflictCause`)에 실어 보내
- * 정규화기가 `conflict` 로 접지만, 까닭은 위 `request` 가 되말해 둔 `message` 에 있다. 판 번호 충돌만 「최신 불러오기」로 푼다.
- */
-/** 판정 저장 `request` 가 화면 문구로 되말한 409 코드 — 이 밖의 409 는 서버 원문을 띄우지 않고 공용 처리에 둔다(공유계약 A-9 ⓑ). */
 const RESTATED_CONFLICT_CODES: readonly string[] = ['DISPOSITION_QTY_EXCEEDED', 'INVALID_STATE'];
 
 const shownWriteError = (error: ApiError | null): ApiError | null =>
@@ -96,22 +85,14 @@ const shownWriteError = (error: ApiError | null): ApiError | null =>
     : error;
 
 export interface DispositionBoxProps {
-  /** 보여 줄 부적합. `null` 이면 고르기 전 안내만. */
   nonconformanceId: number | null;
-  /** 상자 안에서 다른 부적합(선별로 생긴 건 · 원래 건)을 열 때. 없으면 상자가 스스로 바꿔 연다. */
   onOpenNonconformance?: (nonconformanceId: number) => void;
-  /** 고르기 전 안내 문구. */
   emptyTitle?: string;
   dispositionTypeCodes?: readonly string[];
   today?: Date;
-  /** 저장 뒤 함께 다시 읽을 바깥 화면의 조회 — 검사 목록 · LOT 품질 상태 · 불합격 안내가 옛 값으로 남지 않게. */
   refreshKeys?: readonly (readonly unknown[])[];
 }
 
-/**
- * 부적합 처분 상자(omf-all-around#354) — 부적합 상세 · 처분 판정 · 처분 이력. 「부적합 처분 관리」 메뉴를 없애며
- * 그 화면 오른쪽 구획을 그대로 떼어 IQC · OQC 판정 화면에 검사 상세와 따로 세운다. 저장 규칙은 #352 그대로다.
- */
 export const DispositionBox = ({
   nonconformanceId,
   onOpenNonconformance,
@@ -121,7 +102,6 @@ export const DispositionBox = ({
   refreshKeys = [],
 }: DispositionBoxProps) => {
   const t = messages.dispositionDecision;
-  /* 상자 안에서 연 다른 부적합 — 바깥이 고른 건이 바뀌면 그 건으로 돌아간다. */
   const [openedId, setOpenedId] = useState<number | null>(nonconformanceId);
   useEffect(() => setOpenedId(nonconformanceId), [nonconformanceId]);
   const selectedId = onOpenNonconformance === undefined ? openedId : nonconformanceId;
@@ -141,7 +121,6 @@ export const DispositionBox = ({
   const detailError = detail.isError ? toApiError(detail.error) : null;
   const isDetailNotFound = detailError?.kind === 'http' && detailError.status === 404;
   const remaining = toRemainingQty(decisions.data?.summary);
-  /** 이 부적합의 판정으로 새로 생긴 부적합(선별로 떼어 낸 불량) — 상세 상자의 「신규 부적합 건」 칸(#352). */
   const derivedNonconformances = (decisions.data?.items ?? [])
     .flatMap((item) =>
       item.newNonconformanceId == null
@@ -169,19 +148,13 @@ export const DispositionBox = ({
   );
 
   const [form, setForm] = useState<DecisionFormValue>(EMPTY_DECISION_FORM);
-  /* 판정 확인 팝업 — 폐기 · 선별 · 특채 모두 저장 전에 띄운다(omf-all-around#352 사용자 지시). */
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
-  /** 선택을 옮겨도 쓰기가 따라다니지 않도록, 겨눈 부적합을 기억한다. */
   const [pendingTarget, setPendingTarget] = useState<PendingWriteTarget | null>(null);
   const { client } = useApiClient();
   const queryClient = useQueryClient();
   const toast = useToast();
 
-  /**
-   * ⭐ **대상 식별자를 «본문 밖»이 아니라 쓰기 변수에 싣는다.** 멱등 키의 지문은 쓰기 변수에서 나오는데
-   * `nonconformanceId`는 경로에 있다. 변수에 얹지 않으면 다른 부적합에 같은 본문을 보낼 때 같은 키가 나간다(공유계약 C-1).
-   */
   const write = useMasterWrite<DecisionWriteVariables, DispositionDecisionCreatedForward005>({
     request: async (variables, headers) => {
       const result = await client.POST(
@@ -191,7 +164,6 @@ export const DispositionBox = ({
             path: { nonconformanceId: variables.nonconformanceId },
             header: {
               'Idempotency-Key': headers['Idempotency-Key'],
-              /* ⛔ 계약이 이 헤더를 **필수**로 바꿨다 — 없으면 빈 값을 채우지 않고 멈춘다. */
               'If-Match': requireIfMatch(headers),
             },
           },
@@ -199,10 +171,6 @@ export const DispositionBox = ({
         },
       );
 
-      /*
-       * ⭐ raw `error`를 가로채 구조화 필드로 문구를 되말한다 — 이 둘은 `conflictCause`를 싣지 않아 공유 정규화기가
-       * `kind: 'http'`로 떨어뜨린다. ⛔ 서버 `message` 원문은 표시·파싱하지 않는다(W-03-10 §6 · 공유계약 A-9 ⓑ).
-       */
       if (result.response.status !== 409 || !isRecord(result.error)) return result;
 
       const raw = result.error as Record<string, unknown>;
@@ -223,7 +191,6 @@ export const DispositionBox = ({
 
       return result;
     },
-    /* ⭐ 토큰은 부적합 «상세»가 내린다 — 저장 경로가 아니다(공유계약 B-1). */
     etagPath: selectedId === null ? null : nonconformanceDetailPath(selectedId),
     invalidateKeys: [dispositionKeys.all, ...refreshKeys],
     knownFields: [
@@ -235,7 +202,6 @@ export const DispositionBox = ({
       'goodQty',
       'defectQty',
     ],
-    /* 되돌릴 수 없는 쓰기다 — 취소 API가 없고 LOT 상태 전이를 함께 부른다(공유계약 B-8). */
     keyLifetime: 'until-applied',
     onSuccess: () => {
       toast.show({ variant: 'success', description: t.form.success });
@@ -245,10 +211,6 @@ export const DispositionBox = ({
     },
   });
 
-  /*
-   * 특채 저장 — 결재 없이 바로 적용된다(omf-all-around#352). 사유는 판정 사유 칸 하나를 쓴다.
-   * 수량은 남은 수량 전부, 자재 관리 LOT 이 여럿이면 `lotId` 없이 보낸다(FR-038 · D-14).
-   */
   const concessionWrite = useMasterWrite<ConcessionCreateForward005, ConcessionCreatedForward005>({
     request: (body, headers) =>
       client.POST('/quality/concessions', {
@@ -274,11 +236,9 @@ export const DispositionBox = ({
     setIsConfirmOpen(false);
   }, [selectedId]);
 
-  /* 서버가 되돌린 필드 오류가 화면 검증을 덮는다 — 계약이 정본이다. */
   const formContext = { remainingQty: remaining.value, lotCount: lotRows.length };
   const serverFieldErrors = { ...write.fieldErrors, ...concessionWrite.fieldErrors };
   const errors = { ...validateDecisionForm(form, formContext), ...serverFieldErrors };
-  /* 005 — 처분 유형마다 막힘(종결 · 선별 규칙 · 선별로 생긴 부적합의 정상). */
   const optionContext: DispositionOptionContext = {
     isClosed:
       detail.data !== undefined &&
@@ -299,7 +259,6 @@ export const DispositionBox = ({
     };
   });
   const concessionLock = dispositionOptionLock(CONCESSION, optionContext);
-  /* 특채도 처분 유형 칸 하나로 — 고르면 아래에 적용 기간 칸이 펼쳐진다(#352). */
   const decisionOptions = [
     ...dispositionOptions,
     {
@@ -308,7 +267,6 @@ export const DispositionBox = ({
     } as (typeof dispositionOptions)[number],
   ];
   const uomText = uomId === undefined ? '' : ` ${lookupDisplayLabel(uoms, uomId)}`;
-  /** 판정 확인 팝업에 늘어놓을 저장 내용 — 고른 유형에 맞춰. */
   const confirmRows = (): DecisionConfirmRow[] => {
     const qty = (value: number | undefined): string => `${formatQty(value)}${uomText}`;
     const rows: DecisionConfirmRow[] = [
@@ -360,7 +318,6 @@ export const DispositionBox = ({
       : {}),
   });
 
-  /** [판정 저장] — 화면 검증을 통과하면 확인 팝업을 연다. 실제 저장은 팝업의 [확인]이 한다. */
   const save = (): void => {
     setShowErrors(true);
     if (uomId === undefined || selectedId === null) return;
@@ -379,7 +336,6 @@ export const DispositionBox = ({
       const onlyLot = lotRows.length === 1 ? lotRows[0] : undefined;
       concessionWrite.write({
         nonconformanceId: selectedId,
-        /* 자재 관리 LOT 이 하나면 그 LOT, 여럿이면 비운다 — 서버가 LOT 마다 특채 행을 만든다(D-14). */
         ...(onlyLot === undefined ? {} : { lotId: onlyLot.lotId }),
         approvedQty: remainingQty,
         uomId,
@@ -390,7 +346,6 @@ export const DispositionBox = ({
       return;
     }
 
-    /* 검증을 통과하지 못하면 본문이 만들어지지 않는다 — 그 자체가 마지막 문이다. */
     const body = toDecisionCreateBody(form, uomId, formContext);
     if (body === undefined) return;
 
@@ -401,10 +356,6 @@ export const DispositionBox = ({
     write.write({ nonconformanceId: selectedId, body });
   };
 
-  /**
-   * 적용 여부를 모르는 저장에서 빠져나가는 길 — 쓰기가 «겨눈» 부적합을 다시 읽고 오류 표시를 지운다.
-   * **멱등 키는 버리지 않는다**(훅이 그렇게 둔다). 다른 것을 겨눴으면 그리로 데려간다.
-   */
   const checkOutcome = (): void => {
     const target = pendingTarget?.nonconformanceId ?? selectedId;
     if (target === null) return;
@@ -415,7 +366,6 @@ export const DispositionBox = ({
     setPendingTarget(null);
   };
 
-  /* 고른 부적합의 상태 — 부적합번호 옆(omf-all-around#275). */
   const statusChip =
     detail.data === undefined ? undefined : (
       <Chip size="sm" status={detail.data.statusCode === 'DECIDED' ? 'success' : 'warning'}>
@@ -448,7 +398,6 @@ export const DispositionBox = ({
           status={statusChip}
         />
       </div>
-      {/* 판정 대기면 처분 판정만, 판정이 끝났으면 처분 이력만(#352 사용자 지시). */}
       {selectedId !== null && detail.data !== undefined && !optionContext.isClosed && (
         <div
           className="disposition-side-part disposition-decision-card"
@@ -487,7 +436,6 @@ export const DispositionBox = ({
             isSaving={write.isSaving || concessionWrite.isSaving}
             canCancel={hasDecisionInput(form)}
             onChange={(next) => {
-              /* 고친 칸의 서버 오류만 지운다 — 남은 칸의 오류까지 지우면 못 본 채 다시 보낸다. */
               if (next.dispositionTypeCode !== form.dispositionTypeCode)
                 write.clearFieldError('dispositionTypeCode');
               if (next.reason !== form.reason) write.clearFieldError('reason');
@@ -503,7 +451,6 @@ export const DispositionBox = ({
             onCancel={() => {
               setForm(EMPTY_DECISION_FORM);
               setShowErrors(false);
-              /* 지운 값에 대한 서버 판정을 남기지 않는다 — 빈 칸에 붙은 오류는 풀 길이 없다. */
               write.reset();
               concessionWrite.reset();
             }}
@@ -511,7 +458,6 @@ export const DispositionBox = ({
           />
         </div>
       )}
-      {/* 처분 이력 — 특채도 판정 한 줄로 남는다. 판정이 끝난 건에만(#352 사용자 지시). */}
       {selectedId !== null && detail.data !== undefined && optionContext.isClosed && (
         <div className="disposition-side-part disposition-history-card">
           <div className="disposition-side-head">

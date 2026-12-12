@@ -30,21 +30,18 @@ describe('validateItemDraft — 필수', () => {
     expect(validateItemDraft(draft(), [])).toEqual({});
   });
 
-  /* omf-all-around#262 — 항목코드는 비우면 서버가 자동 등록한다. 항목명만 필수다. */
   it('항목명이 비면 필수 오류를 내고, 항목코드는 비어도 막지 않는다', () => {
     const errors = validateItemDraft(draft({ inspectionItemCode: '', inspectionItemName: '' }), []);
 
     expect(errors.inspectionItemCode).toBeUndefined();
     expect(errors.inspectionItemName).toBe('필수 입력 항목입니다.');
   });
-  /* omf-all-around#194 — 서버가 필수로 검사한다. 비우면 저장이 거절된다. */
   it('자료형이 비면 필수 오류를 낸다', () => {
     expect(validateItemDraft(draft({ dataTypeCode: '' }), []).dataTypeCode).toBe(
       '필수 입력 항목입니다.',
     );
   });
 
-  /* 사용자 결정 2026-11-10 — 수치 항목은 단위 필수, 텍스트·불리언은 선택. 서버도 같은 검사로 거절한다. */
   it('수치 항목의 단위가 비면 필수 오류를 낸다', () => {
     expect(validateItemDraft(draft({ dataTypeCode: 'NUMERIC', uomId: '' }), []).uomId).toBe(
       '필수 입력 항목입니다.',
@@ -58,10 +55,6 @@ describe('validateItemDraft — 필수', () => {
 });
 
 describe('validateItemDraft — 항목코드 중복', () => {
-  /*
-   * 계약이 버전 내 유일 제약을 두지 않았다 — 막는 곳이 화면과 서버뿐이다.
-   * 중복이 저장되면 측정 기록이 어느 항목의 것인지 가릴 수 없다.
-   */
   it('같은 코드가 다른 행에 있으면 막는다', () => {
     const errors = validateItemDraft(draft({ inspectionItemCode: 'SYN-ITEM-CODE-01' }), saved());
 
@@ -70,7 +63,6 @@ describe('validateItemDraft — 항목코드 중복', () => {
     );
   });
 
-  /* 수정할 때 자기 코드가 그대로여도 통과해야 한다. */
   it('자기 자신은 중복으로 세지 않는다', () => {
     const list = saved();
     const target = list[0]!;
@@ -86,7 +78,6 @@ describe('validateItemDraft — 항목코드 중복', () => {
 });
 
 describe('validateItemDraft — 상하한', () => {
-  /* 계약 ck_inspection_limits — 데이터베이스가 막는다. 먼저 막는 것이 사용자에게 이롭다. */
   it('상한이 하한보다 작으면 두 칸 모두에 오류를 낸다', () => {
     const errors = validateItemDraft(draft({ lowerLimit: '11', upperLimit: '9' }), []);
 
@@ -98,7 +89,6 @@ describe('validateItemDraft — 상하한', () => {
     expect(validateItemDraft(draft({ lowerLimit: '10', upperLimit: '10' }), [])).toEqual({});
   });
 
-  /* 계약: 둘 다 있을 때만 성립하는 제약이다 — 한쪽만 있으면 막지 않는다. */
   it('한쪽만 있으면 막지 않는다', () => {
     expect(validateItemDraft(draft({ lowerLimit: '11' }), [])).toEqual({});
     expect(validateItemDraft(draft({ upperLimit: '9' }), [])).toEqual({});
@@ -106,7 +96,6 @@ describe('validateItemDraft — 상하한', () => {
 });
 
 describe('validateItemDraft — 측정 횟수', () => {
-  /* 계약 CHECK > 0. 표본 번호의 상한이라 정수여야 한다. */
   it('0·음수·소수·문자를 막는다', () => {
     expect(validateItemDraft(draft({ measurementCount: '0' }), []).measurementCount).toBe(
       '측정 횟수는 1 이상의 정수여야 합니다.',
@@ -132,10 +121,6 @@ describe('validateItemDraft — 측정 횟수', () => {
 });
 
 describe('warnItemDraft — 목표값 범위', () => {
-  /*
-   * **경고이지 차단이 아니다.** 계약이 목표값 범위 밖을 데이터베이스로 막지 않고
-   * 서버가 경고 등급으로 다룬다 — 화면이 막으면 서버가 허용한 값을 넣을 방법이 없어진다.
-   */
   it('목표값이 범위 밖이면 경고를 낸다', () => {
     const warnings = warnItemDraft(draft({ targetValue: '12', lowerLimit: '9', upperLimit: '11' }));
 
@@ -163,7 +148,6 @@ describe('warnItemDraft — 목표값 범위', () => {
     expect(warnItemDraft(draft({ lowerLimit: '9', upperLimit: '11' }))).toEqual({});
   });
 
-  /* 경고를 차단으로 올리면 서버가 허용한 값을 넣을 수 없다. */
   it('범위 밖 목표값을 차단 검증이 막지 않는다', () => {
     expect(
       validateItemDraft(draft({ targetValue: '12', lowerLimit: '9', upperLimit: '11' }), []),
@@ -176,10 +160,6 @@ describe('hasInvalidItemDraft', () => {
     expect(hasInvalidItemDraft(saved())).toBe(false);
   });
 
-  /*
-   * 서버가 준 목록에 이미 중복이 있을 수 있다 — 화면이 만든 행만 검사하면
-   * 옛 중복이 전체 치환에 실려 나가 저장 전체가 거부된다.
-   */
   it('서버가 준 목록에 이미 중복 코드가 있으면 참이다', () => {
     const list = saved();
     list[1] = { ...list[1]!, inspectionItemCode: list[0]!.inspectionItemCode };
@@ -191,7 +171,6 @@ describe('hasInvalidItemDraft', () => {
     expect(hasInvalidItemDraft([...saved(), draft({ inspectionItemName: '' })])).toBe(true);
   });
 
-  /* 경고는 저장을 막지 않는다. */
   it('경고만 있는 목록은 거짓이다', () => {
     expect(
       hasInvalidItemDraft([draft({ targetValue: '12', lowerLimit: '9', upperLimit: '11' })]),

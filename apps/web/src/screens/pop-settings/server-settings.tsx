@@ -31,7 +31,6 @@ const settingsText = messages.popChrome.settingsScreen;
 
 type Field = 'host' | 'port';
 
-/** IP 칸은 숫자와 점, 포트 칸은 숫자만. 칸마다 자리 수를 막는다(IP 15 · 포트 5). */
 export const pressServerKey = (field: Field, value: string, key: PuKey): string => {
   if (key === 'back') return value.slice(0, -1);
   if (key === '.' && field === 'port') return value;
@@ -44,23 +43,11 @@ type Check =
   | { kind: 'checking' }
   | { kind: 'done'; target: string; result: ServerTestResult };
 
-/**
- * 설정 › 단말 › 서버 연결(사용자 지시 2026-12-04 — 단말 탭에 합침) — 지금 주소 · 상태, 새 IP · 포트, [연결 시험],
- * [저장하고 다시 시작]. 가운데 칸(`above` 로 받은 구획 + 서버 연결)과 숫자 키패드를 내놓고, 자리는 단말 탭 격자
- * (`settings-terminal`)가 정한다.
- *
- * ⭐ IP · 포트만 받는다(사용자 결정 2026-12-04) — 오른쪽 키패드에 숫자와 「.」만 있다.
- * ⭐ 사번을 넣기 전에만 바꾼다(사용자 결정 2026-12-04). 바꾸면 이 단말의 모든 요청이 다른 서버로 간다.
- * ⛔ [연결 시험]을 통과한 그 주소만 저장한다 — 시험한 뒤 칸을 고치면 다시 시험해야 한다.
- * ⚠ 다른 서버의 토큰은 이 단말 토큰과 다르다 — 바꾼 뒤 켜지면 단말 등록 패널이 다시 선다(노란 안내).
- */
 export const ServerSettings = ({
   above,
   showLockedHint = true,
 }: {
-  /** 서버 연결 위에 쌓을 구획(단말 탭의 소속 창고). */
   above?: ReactNode;
-  /** 「사번을 넣기 전에만…」을 이 구획에 둘까 — 단말 탭은 단말 정보 아래 한 번만 둔다. */
   showLockedHint?: boolean;
 } = {}) => {
   const [shell] = useState(serverTargetShell);
@@ -130,7 +117,6 @@ export const ServerSettings = ({
   const save = async (value: string | null): Promise<void> => {
     setBusy(true);
     try {
-      /* 저장하면 셸이 앱을 다시 띄운다 — 이 뒤로는 돌아오지 않는다. */
       await shell.save(value);
     } catch {
       puToast(t.saveFailed, 'bad');
@@ -170,12 +156,10 @@ export const ServerSettings = ({
 
   return (
     <>
-      {/* 가운데 칸 — 위 구획(소속 창고) · 서버 연결을 한 칸에 쌓는다. 1920 · 1024 모두 넘기지 않고 한 화면에 든다. */}
       <div className="settings-terminal__middle">
         {above}
         <PuSection
           title={t.title}
-          /* 연결 상태는 제목 줄 오른쪽(구획 규칙 4) — 본문 한 줄을 아낀다. */
           meta={
             state === null ? undefined : current === 'checking' ? (
               <PuChip>{t.checking}</PuChip>
@@ -205,7 +189,6 @@ export const ServerSettings = ({
               ]}
             />
           )}
-          {/* IP · 포트 · [연결 시험]을 한 줄에 — 단말 탭 세로 높이 안에 든다. */}
           <div className="pop-settings__server-fields">
             {input('host', t.ip, hostValid, t.invalidIp)}
             {input('port', t.port, portValid, t.invalidPort)}
@@ -248,7 +231,6 @@ export const ServerSettings = ({
           </PuActionBar>
         </PuSection>
       </div>
-      {/* 숫자 키패드는 맨 오른쪽 340(POP 통일 규칙 8). IP 칸은 「.」을 받는다. */}
       <PuSection title={settingsText.keypad} className="settings-terminal__keypad">
         <PuKeypad
           targetLabel={target === null ? null : target === 'host' ? t.ip : t.port}

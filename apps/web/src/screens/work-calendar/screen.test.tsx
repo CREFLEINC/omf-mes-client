@@ -23,7 +23,6 @@ import { WorkCalendarScreen } from './screen';
 
 const t = messages.workCalendar;
 
-/** 시험이 고정해 쓰는 달. 화면이 오늘을 읽으면 시험이 날짜마다 다른 달을 연다. */
 const TEST_MONTH = { year: 2026, month: 8 } as const;
 
 const isPath = (request: Request, pathname: string): boolean =>
@@ -41,7 +40,6 @@ interface RenderOptions {
   respondEffective?: (request: Request) => Response;
 }
 
-/** 나간 쓰기 하나. 없으면 시험이 거기서 멈추는 편이 낫다 — 다음 단언이 헛통과하지 않는다. */
 const onlyWrite = (writes: readonly Request[]): Request => {
   const [first] = writes;
 
@@ -50,7 +48,6 @@ const onlyWrite = (writes: readonly Request[]): Request => {
   return first;
 };
 
-/** 경로 끝의 식별자. 스텁이 늘 같은 건을 돌려주지 않게 한다. */
 const idOf = (request: Request): number => Number(new URL(request.url).pathname.split('/').at(-1));
 
 const renderScreen = (options: RenderOptions = {}) => {
@@ -58,9 +55,7 @@ const renderScreen = (options: RenderOptions = {}) => {
   const writes: Request[] = [];
   /** 일자 조회가 실어 간 조건 — 기간을 반드시 지정하는지 본다 */
   const dayRequests: URL[] = [];
-  /** 적용 조회가 실어 간 조건 */
   const applicationRequests: URL[] = [];
-  /** 해석 조회가 실어 간 조건 */
   const effectiveRequests: URL[] = [];
 
   const defaultDetail = (request: Request): Response => {
@@ -71,7 +66,6 @@ const renderScreen = (options: RenderOptions = {}) => {
       : jsonResponse(calendarDetail(found), { headers: { ETag: '9' } });
   };
 
-  /** 적용 지정·해제가 나간 요청 원본 */
   const applicationWrites: Request[] = [];
 
   const fetch = createStubFetch([
@@ -174,7 +168,6 @@ const renderScreen = (options: RenderOptions = {}) => {
   ]);
 
   const user = userEvent.setup();
-  /* 달을 인자로 고정한다 — 오늘이 언제든 시험이 같은 달을 연다. */
   const view = renderWithProviders(
     <SessionProvider>
       <WorkCalendarScreen initialMonth={TEST_MONTH} />
@@ -198,7 +191,6 @@ const listPane = () => screen.getByRole('region', { name: t.listTitle });
 const gridPane = () => screen.getByRole('region', { name: t.grid.title });
 const formDialog = () => screen.getByRole('dialog');
 
-/** 캘린더를 고른다 — 여는 것이 아니라 고르는 것이다. */
 const selectCalendar = async (
   user: ReturnType<typeof userEvent.setup>,
   code: string,
@@ -206,7 +198,6 @@ const selectCalendar = async (
   await user.click(await screen.findByRole('button', { name: code }));
 };
 
-/** 고른 뒤 그 캘린더의 이름·코드를 고치러 간다. */
 const openEditOf = async (
   user: ReturnType<typeof userEvent.setup>,
   code: string,
@@ -231,7 +222,6 @@ describe('W-05-09 작업 캘린더 — 목록', () => {
 
     await screen.findByRole('button', { name: 'CAL-A' });
 
-    /* 「사용 / 미사용」 라벨(사용자 지시 2026-11-24) — 열 머리 「사용」과 갈라 칸 안의 라벨만 센다. */
     const inCells = (text: string) =>
       screen
         .getAllByText(text, { exact: true })
@@ -272,9 +262,6 @@ describe('W-05-09 작업 캘린더 — 목록', () => {
     });
   });
 
-  /*
-   * ⛔ **모아서 내는 조건이 즉시 적용된 조건을 되돌리면 안 된다**(client#314 에서 실제로 났던 결함).
-   */
   it('미사용 포함을 켠 뒤 검색어로 조회해도 유지된다', async () => {
     const { user, sent } = renderScreen();
 
@@ -296,7 +283,6 @@ describe('W-05-09 작업 캘린더 — 목록', () => {
     expect(sent.at(-1)?.searchParams.get('includeInactive')).toBe('true');
   });
 
-  /* ⛔ **아직 적용하지 않은 입력도 초기화가 거둬야 한다**(client#316 계열). */
   it('적용하지 않은 입력도 초기화가 거둔다', async () => {
     const { user } = renderScreen();
 
@@ -313,7 +299,6 @@ describe('W-05-09 작업 캘린더 — 목록', () => {
     });
   });
 
-  /* 조건 둘이 모두 조회 줄에 보인다 — 보이는 칸은 칩으로 겹쳐 적지 않고, 초기화는 바뀐 것이 있을 때만 선다(C-6). */
   it('조건 칩을 세우지 않고, 초기화는 처음 값과 달라졌을 때만 보인다', async () => {
     const { user } = renderScreen();
 
@@ -332,7 +317,6 @@ describe('W-05-09 작업 캘린더 — 목록', () => {
     expect(await screen.findByText(t.empty.noneTitle)).toBeInTheDocument();
   });
 
-  /* 조건이 걸려 있으면 「없다」가 아니라 「조건에 맞는 것이 없다」다 — 할 일이 다르다. */
   it('조건이 걸려 있으면 조건을 줄이라고 말한다', async () => {
     const { user } = renderScreen({
       respondCalendars: (request) =>
@@ -361,7 +345,6 @@ describe('W-05-09 작업 캘린더 — 목록', () => {
     expect(await screen.findByRole('button', { name: messages.common.retry })).toBeInTheDocument();
   });
 
-  /* ⭐ 「다시 시도」를 누르면 실제로 다시 나가야 한다 — 누를 자리만 있으면 안 된다(G-23). */
   it('「다시 시도」가 조회를 다시 낸다', async () => {
     const { user, sent } = renderScreen({
       respondCalendars: () => jsonResponse({ message: '서버 오류' }, { status: 500 }),
@@ -409,7 +392,6 @@ describe('W-05-09 작업 캘린더 — 등록·수정', () => {
     await user.click(screen.getByRole('button', { name: '캘린더' }));
     await screen.findByRole('dialog', { name: t.form.createTitle });
 
-    /* 공장을 모르는 계정 — 해만 쓴다. */
     await waitFor(() => {
       expect(within(formDialog()).getByRole('textbox', { name: /캘린더 코드/ })).toHaveValue(
         'CAL-2026',
@@ -505,10 +487,6 @@ describe('W-05-09 작업 캘린더 — 등록·수정', () => {
     ).not.toBeInTheDocument();
   });
 
-  /*
-   * ⭐ **따르는 대상 수가 코드가 잠긴 이유이자 사용 중지 판단의 근거다.**
-   * 잠금 사유 문구만으로는 「몇이 따르는가」를 알 수 없다.
-   */
   it('따르는 대상 수를 보인다', async () => {
     const { user } = renderScreen({
       respondDetail: () =>
@@ -524,7 +502,6 @@ describe('W-05-09 작업 캘린더 — 등록·수정', () => {
     );
   });
 
-  /* ⛔ 0곳과 「아직 모른다」를 같은 모양으로 그리지 않는다(G-9). */
   it('따르는 대상이 없으면 없다고 말한다', async () => {
     const { user } = renderScreen();
 
@@ -548,7 +525,6 @@ describe('W-05-09 작업 캘린더 — 등록·수정', () => {
     ).not.toBeInTheDocument();
   });
 
-  /* ⭐ 계약이 「참조가 0일 때만 코드를 보낼 수 있다」고 못박았다. */
   it('따르는 대상이 있으면 코드를 잠그고 사유를 보인다', async () => {
     const { user } = renderScreen({
       respondDetail: () =>
@@ -560,7 +536,6 @@ describe('W-05-09 작업 캘린더 — 등록·수정', () => {
     await openEditOf(user, 'CAL-A');
 
     expect(within(formDialog()).getByRole('textbox', { name: /캘린더 코드/ })).toBeDisabled();
-    /* 칸 이름 옆 「변경 불가」 라벨은 두지 않는다(omf-all-around#360) — 사유는 숨긴 설명으로만. */
     expect(screen.queryByText('변경 불가')).toBeNull();
     expect(
       within(formDialog()).getByRole('textbox', { name: /캘린더 코드/ }),
@@ -597,7 +572,6 @@ describe('W-05-09 작업 캘린더 — 등록·수정', () => {
     expect(await request.json()).toEqual({ calendarCode: 'CAL-Z', calendarName: '새 캘린더' });
   });
 
-  /* ⭐ 잠금 토큰은 상세 응답의 ETag 에서 온다 — 목록만으로는 저장을 시작할 수 없다. */
   it('수정은 상세가 준 잠금 토큰을 그대로 싣는다', async () => {
     const { user, writes } = renderScreen();
 
@@ -614,7 +588,6 @@ describe('W-05-09 작업 캘린더 — 등록·수정', () => {
     expect(request.headers.get('If-Match')).toBe('9');
   });
 
-  /* 고른 캘린더 사본을 저장 응답으로 바꾼다 — 다시 열어 저장하면 옛 이름으로 되돌아가던 문제(omf-all-around#388). */
   it('이름을 고쳐 저장하면 달력 머리글과 다시 연 수정 창이 새 이름을 보인다(#388)', async () => {
     const { user } = renderScreen({
       respondWrite: () => jsonResponse({ ...calendarDefault, calendarName: '새 이름' }),
@@ -689,7 +662,6 @@ describe('W-05-09 작업 캘린더 — 등록·수정', () => {
     expect(within(formDialog()).getByRole('textbox', { name: /캘린더 코드/ })).toBeInvalid();
   });
 
-  /* ⛔ 화면이 모르는 필드명을 버리면 어디에도 표시되지 않는 오류가 생긴다. */
   it('화면이 모르는 필드의 오류는 배너로 올린다', async () => {
     const { user } = renderScreen({
       respondWrite: () =>
@@ -764,7 +736,6 @@ describe('W-05-09 작업 캘린더 — 등록·수정', () => {
   });
 });
 
-/** 확인 창. 폼 창이 뒤에 남아 있어 **가장 나중에 열린 창**을 고른다. */
 const confirmDialog = () => screen.getAllByRole('dialog').at(-1) as HTMLElement;
 
 const openRetire = async (
@@ -777,7 +748,6 @@ const openRetire = async (
 };
 
 describe('W-05-09 작업 캘린더 — 사용 중지', () => {
-  /* 되돌릴 수 없는 조작은 폼 «본문»에 둔다 — 바닥에 두면 저장·취소가 밀려난다. */
   it('수정 창에 사용 중지가 선다', async () => {
     const { user } = renderScreen();
 
@@ -798,7 +768,6 @@ describe('W-05-09 작업 캘린더 — 사용 중지', () => {
     ).not.toBeInTheDocument();
   });
 
-  /* 감추지 않고 잠근다(G-2) — 잠긴 단추 아래 까닭 문장은 걷었다(#360). */
   it('이미 중지된 캘린더는 잠근다(사유 문장 없음)', async () => {
     const { user } = renderScreen();
 
@@ -808,10 +777,6 @@ describe('W-05-09 작업 캘린더 — 사용 중지', () => {
     expect(screen.queryByText(t.retire.alreadyInactive)).not.toBeInTheDocument();
   });
 
-  /*
-   * ⭐ **계약이 시킨 것이다** — 「참조가 있으면 확인 문구에 건수를 함께 보인 뒤 부른다」(B-4).
-   * 중지가 곧 그 대상들을 상위 층으로 떨어뜨리는 일이라 건수가 판단의 근거다.
-   */
   it('확인 창이 따르는 대상 수와 그 파급을 함께 말한다', async () => {
     const { user } = renderScreen({
       respondDetail: () =>
@@ -860,10 +825,6 @@ describe('W-05-09 작업 캘린더 — 사용 중지', () => {
     expect(request.headers.get('Idempotency-Key')).not.toBeNull();
   });
 
-  /*
-   * ⛔ **중지 뒤에는 수정 창도 닫는다.** 중지된 캘린더는 기본 조회에서 빠지므로, 열린 폼을
-   * 남기면 사용자가 목록에 없는 것을 계속 고치게 된다.
-   */
   it('중지 뒤에는 수정 창도 닫는다', async () => {
     const { user } = renderScreen();
 
@@ -887,7 +848,6 @@ describe('W-05-09 작업 캘린더 — 사용 중지', () => {
     });
   });
 
-  /* 창을 닫지 않고 이유를 보여야 다시 시도할 수 있다. */
   it('실패하면 확인 창을 닫지 않고 이유를 보인다', async () => {
     const { user } = renderScreen({
       respondWrite: () =>
@@ -905,7 +865,6 @@ describe('W-05-09 작업 캘린더 — 사용 중지', () => {
   });
 });
 
-/** 일자 설정 응답 하나. **설정이 있는 날만 온다** — 나머지는 「미설정」이다. */
 const dayItem = (calendarDate: string, overrides: Record<string, unknown> = {}) => ({
   calendarDate,
   dayTypeCode: 'WORKING',
@@ -915,7 +874,6 @@ const dayItem = (calendarDate: string, overrides: Record<string, unknown> = {}) 
 const cellOf = (date: string) => screen.getByText(String(Number(date.slice(8, 10)))).closest('td');
 
 describe('W-05-09 작업 캘린더 — 달력 그리드', () => {
-  /* ⛔ 캘린더를 고르기 전에는 그릴 것이 없다 — 빈 달력을 세우지 않는다. */
   it('캘린더를 고르기 전에는 고르라고 말한다', async () => {
     renderScreen();
 
@@ -969,7 +927,6 @@ describe('W-05-09 작업 캘린더 — 달력 그리드', () => {
     expect(within(gridPane()).getByText('CAL-A 캘린더')).toBeInTheDocument();
   });
 
-  /* ⭐ 색만으로 표시하면 색을 보지 못하는 사용자가 어느 캘린더를 보고 있는지 알 수 없다. */
   it('고른 줄을 `aria-current` 로 밝힌다', async () => {
     const { user } = renderScreen();
 
@@ -1002,10 +959,6 @@ describe('W-05-09 작업 캘린더 — 달력 그리드', () => {
     expect(within(gridPane()).getAllByRole('columnheader')).toHaveLength(7);
   });
 
-  /*
-   * ⭐ **이 슬라이스의 본론** — 설정이 없는 날을 「가동」으로 그리면 실제로 쉬는 날이
-   * 일하는 날로 보인다(G-9).
-   */
   it('설정이 없는 날은 「미설정」으로 그린다', async () => {
     const { user } = renderScreen({
       respondDays: () =>
@@ -1057,7 +1010,6 @@ describe('W-05-09 작업 캘린더 — 달력 그리드', () => {
     ).toBeInTheDocument();
   });
 
-  /* 부분 가동의 시각은 상태만으로 알 수 없는 사실이라 함께 낸다. */
   it('부분 가동은 시각을 함께 보인다', async () => {
     const { user } = renderScreen({
       respondDays: () =>
@@ -1132,7 +1084,6 @@ describe('W-05-09 작업 캘린더 — 달력 그리드', () => {
     ).toBeInTheDocument();
   });
 
-  /* 고른 캘린더의 이름·코드를 고치러 가는 자리는 목록이 아니라 여기다. */
   it('고른 캘린더를 그 자리에서 고치러 간다', async () => {
     const { user } = renderScreen();
 
@@ -1167,7 +1118,6 @@ const openDay = async (
 };
 
 describe('W-05-09 작업 캘린더 — 하루 편집', () => {
-  /* ⭐ 칸 전체가 손잡이다 — 날짜 숫자만 누를 수 있게 두면 표적이 작고 고칠 수 있다는 것도 안 보인다. */
   it('칸을 누르면 그 날의 창이 열린다', async () => {
     const { user } = renderScreen();
 
@@ -1176,7 +1126,6 @@ describe('W-05-09 작업 캘린더 — 하루 편집', () => {
     expect(screen.getByRole('dialog', { name: t.dayForm.title('2026-08-04') })).toBeInTheDocument();
   });
 
-  /* 눌러 보지 않고도 무엇을 여는지 알아야 한다 — 접근 이름에 날짜와 지금 상태를 담는다. */
   it('칸의 접근 이름에 날짜와 지금 상태가 있다', async () => {
     const { user } = renderScreen({
       respondDays: () =>
@@ -1214,7 +1163,6 @@ describe('W-05-09 작업 캘린더 — 하루 편집', () => {
     expect(screen.getByRole('textbox', { name: /비고/ })).toHaveValue('반일');
   });
 
-  /* 설정이 없는 날은 「미설정」이라 구분도 고르지 않은 상태다 — 「가동」으로 채우지 않는다. */
   it('설정이 없는 날은 구분이 고르지 않은 채로 열린다', async () => {
     const { user } = renderScreen();
 
@@ -1225,7 +1173,6 @@ describe('W-05-09 작업 캘린더 — 하루 편집', () => {
     }
   });
 
-  /* 감추지 않고 잠근다(G-2) — 잠긴 칸 아래 까닭 문장은 걷었다(#360). */
   it('부분 가동이 아니면 시각 두 칸을 잠근다(사유 문장 없음)', async () => {
     const { user } = renderScreen();
 
@@ -1248,7 +1195,6 @@ describe('W-05-09 작업 캘린더 — 하루 편집', () => {
     expect(screen.getByRole('textbox', { name: /종료 시각/ })).toBeEnabled();
   });
 
-  /* ⭐ 적힌 값을 지우지 않는다 — 다시 부분 가동으로 바꾸면 방금 적은 것이 그대로 있어야 한다. */
   it('구분을 바꿔도 적어 둔 시각을 지우지 않는다', async () => {
     const { user } = renderScreen();
 
@@ -1261,7 +1207,6 @@ describe('W-05-09 작업 캘린더 — 하루 편집', () => {
     expect(screen.getByRole('textbox', { name: /시작 시각/ })).toHaveValue('08:00');
   });
 
-  /* ⭐ 「보낸 날짜만 덮어쓴다」 — 하루를 고칠 때는 그 하루만 담는다. */
   it('그 하루만 담아 보낸다', async () => {
     const { user, writes } = renderScreen();
 
@@ -1278,7 +1223,6 @@ describe('W-05-09 작업 캘린더 — 하루 편집', () => {
     expect(request.method).toBe('PUT');
     expect(new URL(request.url).pathname).toBe('/mdm/work-calendars/5001/days');
     expect(request.headers.get('Idempotency-Key')).not.toBeNull();
-    /* ⛔ 계약이 낙관적 잠금을 요구하지 않는다 — 보낸 날짜만 덮어쓰기 때문이다. */
     expect(request.headers.get('If-Match')).toBeNull();
     expect(await request.json()).toEqual({
       days: [
@@ -1359,10 +1303,6 @@ describe('W-05-09 작업 캘린더 — 하루 편집', () => {
     expect(screen.getByRole('textbox', { name: /시작 시각/ })).toBeInvalid();
   });
 
-  /*
-   * ⭐ **서버가 준 오류도 고치는 순간 낡은 말이 된다.** 로컬 검증만 거두면 서버 오류가 칸에
-   * 눌어붙어, 사용자가 이미 고친 값을 두고 옛 사유가 계속 서 있게 된다.
-   */
   it('서버가 준 오류도 그 칸을 고치면 사라진다', async () => {
     const { user } = renderScreen({
       respondWrite: () =>
@@ -1399,7 +1339,6 @@ describe('W-05-09 작업 캘린더 — 하루 편집', () => {
     expect(screen.getByRole('dialog', { name: t.dayForm.title('2026-08-04') })).toBeInTheDocument();
   });
 
-  /* ⚠ 사유는 계약이 선택으로 두었다 — 필수 표시가 없는 것으로 충분해 따로 문장을 두지 않는다(관리웹 정리 시안 A). */
   it('사유 칸은 필수가 아니고 따로 안내 문장을 두지 않는다', async () => {
     const { user } = renderScreen();
 
@@ -1422,7 +1361,6 @@ const openBulk = async (user: ReturnType<typeof userEvent.setup>): Promise<void>
 const bulkDialog = () => screen.getByRole('dialog', { name: t.bulk.title });
 
 describe('W-05-09 작업 캘린더 — 일괄 적용', () => {
-  /* 달력에서 옮겨 온 맥락을 잃지 않는다 — 처음 값은 지금 보고 있는 달이다. */
   it('처음 기간은 지금 보고 있는 달이다', async () => {
     const { user } = renderScreen();
 
@@ -1432,10 +1370,6 @@ describe('W-05-09 작업 캘린더 — 일괄 적용', () => {
     expect(within(bulkDialog()).getByRole('textbox', { name: /종료일/ })).toHaveValue('2026-08-31');
   });
 
-  /*
-   * ⭐ **이 슬라이스의 본론** — 누르기 «전에» 몇 날이 바뀌는지 말한다. 통째로 되돌리는 수단이
-   * 없으므로 누른 뒤에 세어 보이면 늦다.
-   */
   it('바뀔 날 수를 누르기 전에 보인다', async () => {
     const { user } = renderScreen();
 
@@ -1450,11 +1384,9 @@ describe('W-05-09 작업 캘린더 — 일괄 적용', () => {
     await openBulk(user);
     await user.click(within(bulkDialog()).getByRole('checkbox', { name: t.grid.weekdays[0] }));
 
-    /* 2026-08 의 일요일은 다섯 날이다. */
     expect(within(bulkDialog()).getByText(t.bulk.willChange(5))).toBeInTheDocument();
   });
 
-  /* ⚠ 되돌리는 수단이 없다는 사실을 함께 말한다. */
   it('되돌릴 수 없다는 것을 말한다', async () => {
     const { user } = renderScreen();
 
@@ -1463,7 +1395,6 @@ describe('W-05-09 작업 캘린더 — 일괄 적용', () => {
     expect(within(bulkDialog()).getByText(t.bulk.notReversible)).toBeInTheDocument();
   });
 
-  /* ⛔ 0일이면 누를 것이 없다 — 감추지 않고 잠그고 사유를 말한다(G-2). */
   it('바꿀 날이 없으면 적용을 잠그고 사유를 말한다', async () => {
     const { user } = renderScreen();
 
@@ -1475,10 +1406,6 @@ describe('W-05-09 작업 캘린더 — 일괄 적용', () => {
     expect(within(bulkDialog()).getByText(t.bulk.nothingToChange)).toBeInTheDocument();
   });
 
-  /*
-   * ⭐ **규칙이 아니라 날짜 목록을 보낸다.** 화면이 세어 보인 그 목록을 그대로 보내므로,
-   * 보인 수와 실제로 바뀌는 수가 갈리지 않는다.
-   */
   it('보인 수만큼의 날짜 목록을 보낸다', async () => {
     const { user, writes } = renderScreen({
       respondWrite: () => jsonResponse({ appliedCount: 5 }),
@@ -1524,7 +1451,6 @@ describe('W-05-09 작업 캘린더 — 일괄 적용', () => {
     expect(body.days.every((day) => day.dayTypeCode === 'HOLIDAY')).toBe(true);
   });
 
-  /* 하루 편집과 같은 판정을 쓴다 — 두 벌을 두면 한쪽만 고쳐진다. */
   it('부분 가동인데 시각이 비면 막는다', async () => {
     const { user, writes } = renderScreen();
 
@@ -1623,7 +1549,6 @@ describe('W-05-09 작업 캘린더 — 적용 대상', () => {
     expect(within(applicationPane()).getByText(t.applications.types.plant)).toBeInTheDocument();
   });
 
-  /* ⭐ 해제는 지우는 것이 아니라 상위 층을 따르게 하는 것이다 — 그 사실을 말한다. */
   it('해제가 무엇을 뜻하는지 제목 옆 ⓘ 로 밝힌다', async () => {
     renderScreen();
 
@@ -1634,10 +1559,6 @@ describe('W-05-09 작업 캘린더 — 적용 대상', () => {
     ).toBeInTheDocument();
   });
 
-  /*
-   * ⭐ **「필수」인데 없을 수 있다**(스펙 §6) — 저장을 막지 않고 세어 보인다.
-   * ⛔ 이 캘린더의 적용이 아니라 **전체 공장 적용**으로 센다.
-   */
   it('기본 캘린더가 없는 공장 수를 보인다', async () => {
     renderScreen({
       respondApplications: (request) =>
@@ -1693,7 +1614,6 @@ describe('W-05-09 작업 캘린더 — 적용 대상', () => {
     });
   });
 
-  /* 해석 미리보기 · 캘린더 상세(따르는 대상 수)도 함께 무효화한다(omf-all-around#388). */
   it('대상을 지정하면 해석 미리보기와 캘린더 상세도 무효화한다(#388)', async () => {
     const { user, queryClient, applicationWrites } = renderScreen({
       respondApplications: (request) =>
@@ -1720,7 +1640,6 @@ describe('W-05-09 작업 캘린더 — 적용 대상', () => {
     expect(queryClient.getQueryState(detailKey)?.isInvalidated).toBe(true);
   });
 
-  /* ⭐ 해제는 `workCalendarId` 를 비워 보내는 것이다 — 같은 경로다. */
   it('해제는 캘린더를 비워 보낸다', async () => {
     const { user, applicationWrites } = renderScreen({
       respondApplications: (request) =>
@@ -1746,7 +1665,6 @@ describe('W-05-09 작업 캘린더 — 적용 대상', () => {
     });
   });
 
-  /* ⭐ 공장 기본을 바꾸는 것은 한 번의 부름이다 — 그 사실을 미리 말한다. */
   it('공장을 고르면 지정이 옮겨진다는 것을 말한다', async () => {
     const { user } = renderScreen();
 
@@ -1758,7 +1676,6 @@ describe('W-05-09 작업 캘린더 — 적용 대상', () => {
     ).toBeInTheDocument();
   });
 
-  /* 유형이 바뀌면 앞서 고른 대상은 다른 표의 것이라 뜻을 잃는다. */
   it('유형을 바꾸면 고른 대상을 거둔다', async () => {
     const { user } = renderScreen();
 
@@ -1777,7 +1694,6 @@ describe('W-05-09 작업 캘린더 — 적용 대상', () => {
     expect(within(dialog).getByRole('button', { name: t.applications.add })).toBeDisabled();
   });
 
-  /* ⭐ 설비 그룹의 대상 목록은 생산라인 경로에서 온다 — 계약이 대응을 못박았다. */
   it('설비 그룹을 고르면 생산라인 목록에서 고른다', async () => {
     const { user } = renderScreen();
 
@@ -1807,7 +1723,6 @@ describe('W-05-09 작업 캘린더 — 적용 대상', () => {
 const effectivePane = () => screen.getByRole('region', { name: t.effective.title });
 
 describe('W-05-09 작업 캘린더 — 해석 미리보기', () => {
-  /* 고른 캘린더가 없으면 「내가 손대는 캘린더가 어디 닿는가」라는 물음 자체가 서지 않는다. */
   it('캘린더를 고르기 전에는 서지 않는다', async () => {
     renderScreen();
 
@@ -1832,9 +1747,6 @@ describe('W-05-09 작업 캘린더 — 해석 미리보기', () => {
     expect(effectiveRequests).toHaveLength(0);
   });
 
-  /*
-   * ⭐ **화면이 계산하지 않는다** — 서버가 준 결과와 경로를 그리기만 한다.
-   */
   it('설비를 고르면 따르는 캘린더와 정해진 층을 말한다', async () => {
     const { user } = renderScreen({
       respondEffective: () =>
@@ -1867,7 +1779,6 @@ describe('W-05-09 작업 캘린더 — 해석 미리보기', () => {
     ).toBeInTheDocument();
   });
 
-  /* ⭐ 가까운 층부터 차례로 담긴다 — 그 차례가 곧 「가장 가까운 것이 이긴다」의 모습이다. */
   it('훑은 경로를 차례대로 보인다', async () => {
     const { user } = renderScreen({
       respondEffective: () =>
@@ -1900,10 +1811,6 @@ describe('W-05-09 작업 캘린더 — 해석 미리보기', () => {
     expect(rows[2]).toHaveTextContent(t.effective.hasApplication);
   });
 
-  /*
-   * ⛔ **경로 표의 값은 설비가 아니라 «층의 대상»이다** — 설비 그룹이거나 공장이다.
-   * 「설비」라 적으면 사용자가 설비 이름을 찾다가 그룹 이름을 보고 혼란스러워한다.
-   */
   it('경로 표의 칸 이름이 「대상」이다', async () => {
     const { user } = renderScreen({
       respondEffective: () =>
@@ -1927,7 +1834,6 @@ describe('W-05-09 작업 캘린더 — 해석 미리보기', () => {
     expect(headers.map((header) => header.textContent)).toContain(t.effective.stepTarget);
   });
 
-  /* ⛔ 어느 층에도 지정이 없으면 「없다」 — 「모른다」와 다른 사실이다. */
   it('어느 층에도 지정이 없으면 그 사실을 밝힌다', async () => {
     const { user } = renderScreen({
       respondEffective: () =>

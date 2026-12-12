@@ -21,12 +21,6 @@ const values = (overrides: Partial<VersionFormValues> = {}): VersionFormValues =
 });
 
 describe('VERSION_FORM_FIELDS — 서버 필드 오류 배선', () => {
-  /**
-   * ⭐ **목록은 폼 입력칸 전체와 정확히 같다.** 한 이름이 빠지면 그 칸의 서버 오류가 배너로
-   * 새고, 다른 이름을 넣으면 놓을 칸이 없는 오류를 인라인으로 분류해 화면에서 잃는다.
-   * 타입 좁힘은 오타를, 이 집합 대조는 유효한 키의 누락·오삽입을 각각 문다.
-   */
-  /* 적용 시작일 · 종료일 · 불합격 판정 불량 수는 칸이 없어 빼고 센다(사용자 지시 2026-11-30) — 서버 오류는 배너로 간다. */
   it('버전 폼의 입력칸 키를 한 번씩만 담는다', () => {
     const formFields = Object.keys(emptyVersionFormValues())
       .filter((key) => !['effectiveFrom', 'effectiveTo', 'rejectionNumber'].includes(key))
@@ -50,7 +44,6 @@ describe('validateVersionForm — 필수', () => {
   });
 });
 
-/* 적용 시작일 · 종료일은 화면이 받지 않는다(사용자 지시 2026-11-30) — 화면에서 막지 않는다. */
 describe('validateVersionForm — 적용 기간', () => {
   it('적용 기간은 검사하지 않는다', () => {
     expect(validateVersionForm(values({ effectiveFrom: '', effectiveTo: '2026-07-31' }))).toEqual(
@@ -60,13 +53,10 @@ describe('validateVersionForm — 적용 기간', () => {
 });
 
 describe('validateVersionForm — 판정 개수', () => {
-  /* 계약 CHECK > 0 — 0 은 「없음」이 아니라 위반이다. */
-  /* 불합격 판정 불량 수는 「합격 허용 불량 수 + 1」로 정해져 따로 검사하지 않는다(사용자 지시 2026-11-30). */
   it('불합격 판정 불량 수는 검사하지 않는다', () => {
     expect(validateVersionForm(values({ rejectionNumber: '0' })).rejectionNumber).toBeUndefined();
   });
 
-  /* 계약 CHECK ≥ 0 — 불합격판정개수와 규칙이 다르다. */
   it('합격판정개수 0을 통과시킨다', () => {
     expect(validateVersionForm(values({ acceptanceNumber: '0' })).acceptanceNumber).toBeUndefined();
   });
@@ -85,15 +75,10 @@ describe('validateVersionForm — 판정 개수', () => {
 describe('validateVersionForm — 샘플 비율', () => {
   const RATIO_INVALID = '샘플 비율(%)은 0보다 크고 100 이하인 값이어야 합니다.';
 
-  /*
-   * 계약 exclusiveMinimum: 0 — **0 은 통과가 아니라 위반이다**(#201).
-   * 종전 규칙(minimum: 0)에서는 0 이 통과였다. 뒤집힌 자리라 경계를 양쪽에서 못박는다.
-   */
   it('비율 0을 거부한다', () => {
     expect(validateVersionForm(values({ samplingRatio: '0' })).samplingRatio).toBe(RATIO_INVALID);
   });
 
-  /* 계약 maximum: 100 — 상한은 경계를 포함한다. 전수 검사(100%)가 정상 값이다. */
   it('비율 100을 통과시킨다', () => {
     expect(validateVersionForm(values({ samplingRatio: '100' })).samplingRatio).toBeUndefined();
   });
@@ -104,7 +89,6 @@ describe('validateVersionForm — 샘플 비율', () => {
     );
   });
 
-  /* 계약 format: double — 정수로 좁히면 계약이 허용한 값을 넣을 수 없다(#201 ③). */
   it('소수를 통과시킨다 — 정수로 좁히지 않는다', () => {
     expect(validateVersionForm(values({ samplingRatio: '0.5' })).samplingRatio).toBeUndefined();
     expect(validateVersionForm(values({ samplingRatio: '30.5' })).samplingRatio).toBeUndefined();
@@ -115,12 +99,10 @@ describe('validateVersionForm — 샘플 비율', () => {
     expect(validateVersionForm(values({ samplingRatio: '한' })).samplingRatio).toBe(RATIO_INVALID);
   });
 
-  /* 선택 필드다 — 빈 칸은 「지정하지 않음」이라 검사 대상이 아니다. 0 과 섞지 않는다. */
   it('전수검사면 빈 칸은 검사하지 않는다', () => {
     expect(validateVersionForm(values({ samplingRatio: '' })).samplingRatio).toBeUndefined();
   });
 
-  /* omf-all-around#103 — 샘플 방식은 비율로 검사 수량을 환산한다. */
   it.each(['SAMPLE_BY_UNIT', 'SAMPLE_BY_LOT'])('%s 이면 비율이 필수다', (samplingMethodCode) => {
     expect(
       validateVersionForm(values({ samplingMethodCode, samplingRatio: '' })).samplingRatio,
@@ -128,7 +110,6 @@ describe('validateVersionForm — 샘플 비율', () => {
     expect(validateVersionForm(values({ samplingMethodCode, samplingRatio: '10' }))).toEqual({});
   });
 
-  /* omf-all-around#201 — 샘플은 비율 또는 개수 중 하나다. */
   it('샘플 개수만 넣어도 되고, 둘 다 넣거나 1 미만·소수면 개수 칸 오류다', () => {
     const v = messages.inspectionStandard.validation;
     const sampling = { samplingMethodCode: 'SAMPLE_BY_LOT' };
@@ -146,10 +127,6 @@ describe('validateVersionForm — 샘플 비율', () => {
     );
   });
 
-  /*
-   * 종전에는 「오류 문구에 비율·% 를 쓰지 않는다」가 규칙이었다(저장 값이 개수였다).
-   * #201 로 그 규칙이 정반대가 됐다 — 라벨과 같은 말이어야 무엇을 고칠지 알 수 있다.
-   */
   it('오류 문면이 「비율」과 「%」를 함께 담고 「수량」·「개수」를 담지 않는다', () => {
     const message = validateVersionForm(values({ samplingRatio: '0' })).samplingRatio ?? '';
 
@@ -159,7 +136,6 @@ describe('validateVersionForm — 샘플 비율', () => {
   });
 });
 
-/* omf-all-around#264 — AQL 샘플링은 AQL 값 · 검사 수준만 받는다. */
 describe('validateVersionForm — AQL 샘플링', () => {
   it('AQL 값 · 검사 수준이 비면 각각 필수 오류를 낸다', () => {
     const errors = validateVersionForm(values({ samplingMethodCode: 'AQL' }));

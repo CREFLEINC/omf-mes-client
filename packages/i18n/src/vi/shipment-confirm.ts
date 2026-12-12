@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** W-04-12 Lịch sử xuất hàng (tính năng 010). Chỉ hủy được trước khi gửi sang ERP. */
 export const shipmentConfirm: Translated<typeof ko.shipmentConfirm> = {
   title: 'Lịch sử xuất hàng',
   breadcrumbRoot: 'Xuất hàng',

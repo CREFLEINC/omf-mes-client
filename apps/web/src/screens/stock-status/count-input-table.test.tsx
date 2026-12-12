@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { CountInputTable } from './count-input-table';
 import { toInputRows, type CountLine } from './count-lines';
 
-/* 실사 입력 표 — 필수 표시 · 빈 필수 칸 · 단위(omf-all-around#405). */
 const ts = messages.stocktaking.inStatus;
 
 const line = (overrides: Partial<CountLine> = {}): CountLine => ({
@@ -231,7 +230,6 @@ describe('CountInputTable — 차이를 입력하는 대로 보인다(omf-all-ar
   it('첫 열 이름은 「LOT 번호」 묶음 표기', () => {
     renderTable([line()]);
 
-    /* 묶음이 하나면 「LOT 번호」, 여럿이면 「위치 / LOT 번호」 · 「품목 / LOT 번호」. */
     expect(
       screen.getByRole('columnheader', { name: new RegExp(`^${ts.columns.lot}`) }),
     ).toBeInTheDocument();

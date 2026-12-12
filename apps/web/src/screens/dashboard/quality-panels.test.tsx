@@ -124,7 +124,6 @@ describe('품질 탭', () => {
     render(<QualityOverviewTab quality={quality()} />);
 
     expect(screen.getByRole('group', { name: t.passRateOf('IQC') })).toBeInTheDocument();
-    /* 금일 검사 LOT — 합계 크게, 합격 · 불합격 · 검사 보류를 막대와 같은 색 점 + 이름 + 수량으로(사용자 지시 2026-10-19). */
     const lots = screen.getByRole('group', { name: t.todayLots });
     expect(lots).toHaveTextContent('12');
     expect(lots.querySelectorAll('.dash-lot-legend-item')).toHaveLength(3);
@@ -136,17 +135,12 @@ describe('품질 탭', () => {
       t.customerReturnNoteShort,
     );
     expect(screen.getByRole('img', { name: t.dailyTitleAll })).toBeInTheDocument();
-    /* 불량현상이 빈 배열이면 「기록 없음」. */
     expect(screen.getByText(v.noRecords)).toBeInTheDocument();
     const recent = screen.getByRole('table', { name: t.recentLots });
     expect(within(recent).getByText(t.judgment.HELD)).toBeInTheDocument();
     expect(screen.getByRole('region', { name: t.currentTitle })).toHaveTextContent(t.receiptHold);
   });
 
-  /*
-   * 검사 보류 · 전수 재검을 「선별」로 부르지 않는다(2026-10-19). 「선별」은 MES 처분 종류 선별(SORT)을 가리킬 때만
-   * 쓴다 — IQC 「선별 처분 LOT」과 반복 부적합 품목 설명(omf-all-around#251).
-   */
   it('⛔ 「선별」은 선별 처분을 가리킬 때만 쓴다 — 검사 보류 · 전수 재검은 MES 용어 그대로', () => {
     const { container } = render(
       <>
@@ -177,7 +171,6 @@ describe('품질 탭', () => {
     rerender(<IqcTab quality={q} />);
     expect(screen.getByRole('group', { name: t.reinspectInput })).toHaveTextContent('80');
     expect(screen.getByText(t.fullReinspectNote('70', t.qtyUnit))).toBeInTheDocument();
-    /* 재검 OK 복원율 = 70 ÷ 80(사용자 결정 2026-10-19). */
     expect(screen.getByText('87.5')).toBeInTheDocument();
   });
 
@@ -221,20 +214,15 @@ describe('품질 탭', () => {
 
     const recent = screen.getByRole('table', { name: t.recentLotsOf('PQC') });
     expect(within(recent).getByText('EQ-01')).toBeInTheDocument();
-    /* IQC 와 같이 일시는 시각까지(사용자 지시 2026-10-19). */
     expect(within(recent).getAllByText(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/).length).toBeGreaterThan(
       0,
     );
     expect(within(recent).queryByRole('columnheader', { name: 'LOT' })).not.toBeInTheDocument();
-    /* 불량 수량 보조 글은 집계 기준만 — 재작업 판정은 주요 현황에 있다(간소화 2026-10-19). */
     expect(screen.getByText(t.pqcDefectBasis)).toBeInTheDocument();
-    /* 당월 집계 KPI 는 모두 「당월」 이름표(사용자 지시 2026-10-19). */
     for (const name of [t.pqcLots, t.monthDefectQty]) {
       expect(screen.getByRole('group', { name })).toHaveTextContent(t.tagMonth);
     }
-    /* PQC 는 단위 「건」으로 통일 — LOT 를 쓰지 않는다(사용자 지시 2026-10-19). */
     expect(screen.getByRole('group', { name: t.pqcLots })).not.toHaveTextContent('LOT');
-    /* 「최고 불량률 설비」 KPI 는 없앴다(사용자 지시 2026-10-19) — 설비별 불량률 카드가 같은 정보. */
     expect(screen.queryByText('최고 불량률 설비')).not.toBeInTheDocument();
   });
 
@@ -256,7 +244,6 @@ describe('품질 탭', () => {
 
     const labels = [...container.querySelectorAll('.dash-eqrate-name')].map((l) => l.textContent);
     expect(labels).toEqual(['E-9-1', 'E-17-1', 'E-17-2', 'E-17-10', 'E-17-11']);
-    /* 같은 축 — 최고(7%)가 100%, 5% 는 5/7. 최고값만 진한 막대, 같은 값끼리 같은 길이. 수량은 EA. */
     const bars = [...container.querySelectorAll<HTMLElement>('.dash-eqrate-bar')];
     expect(bars[0]?.style.width).toBe('100%');
     expect(bars[1]?.style.width).toBe(bars[2]?.style.width);
@@ -302,13 +289,11 @@ describe('품질 탭', () => {
     const { container } = render(<OqcTab quality={q} />);
 
     expect(screen.getByRole('group', { name: t.pendingReturn })).toHaveTextContent('2');
-    /* 반품 구분별 수량은 고객별 불합격 아래 가로 막대(수량만) — 공급사 반품 출고 포함. */
     expect(screen.getByText(t.returnByReason)).toBeInTheDocument();
     expect(screen.getByText('공급사반품')).toBeInTheDocument();
     expect(screen.getByText('고객 가')).toBeInTheDocument();
     const bars = container.querySelectorAll('.dash-dayout-col');
     expect(bars).toHaveLength(2);
-    /* 출고 기록 없는 날은 빈 칸(막대 · 숫자 없음), 있는 날은 툴팁에 날짜 · 정확한 수량. */
     expect(bars[1]?.querySelector('.dash-dayout-bar')).toBeNull();
     expect(bars[0]).toHaveAttribute('data-tip', '2026-10-15 4 EA');
   });
@@ -406,15 +391,11 @@ describe('품질 탭', () => {
       '/quality/dispositions?nonconformanceId=31',
     );
     expect(screen.getByText(t.ncOpenMore('7', '1'))).toBeInTheDocument();
-    /* 보이는 수(1)와 전체(4)가 다르면 「상위 1개 / 전체 4개」. */
     expect(screen.getByText(t.ncRepeatedTopOf('1', '4'))).toBeInTheDocument();
-    /* 반복 품목 줄 → 처분 판정 처리(그 품목 조건). */
     expect(screen.getByRole('link', { name: t.openItemDisposition('ITEM-1') })).toHaveAttribute(
       'href',
       '/quality/dispositions?item=1',
     );
-    /* 보이는 1건만 같은 상태여도 안 보이는 6건이 있으면 「모두」라 하지 않고 줄마다 상태를 적는다 —
-     * 좁은 카드라 열이 아니라 번호 아래 한 줄로(열 잘림 방지). */
     expect(screen.queryByRole('columnheader', { name: t.column.status })).not.toBeInTheDocument();
     expect(screen.getByRole('table', { name: t.ncOpenList })).toHaveTextContent('의뢰 전');
     expect(screen.queryByText(t.ncOpenListSubStatus('의뢰 전'))).not.toBeInTheDocument();
@@ -468,16 +449,13 @@ describe('품질 탭', () => {
       </MemoryRouter>,
     );
 
-    /* 재검 투입 · 복원율은 한 칸(간소화 2026-10-19) — 값은 복원율, 투입 · 복원 수량은 보조 글. */
     expect(screen.getByRole('group', { name: t.fullReinspect })).toHaveTextContent('90');
     expect(screen.getByText(t.pqcReinspectNote('10', '9'))).toBeInTheDocument();
-    /* 한 카드에서 탭으로 전환 — 처음은 불량현상, 「품목별」을 누르면 품목별 원형(사용자 지시 2026-10-19). */
     expect(screen.getByRole('img', { name: t.phenomenaOf('PQC') })).toBeInTheDocument();
     expect(screen.queryByRole('img', { name: t.pqcItemDefects })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: t.pqcBreakdownItem }));
     expect(screen.getByRole('img', { name: t.pqcItemDefects })).toBeInTheDocument();
     expect(screen.getAllByText(t.pqcDefectBasis)).toHaveLength(2);
-    /* 상위 밖 나머지는 「기타」 — 합계 = 상단 불량 수량. */
     expect(screen.getAllByText(t.otherRest).length).toBeGreaterThan(0);
     expect(screen.getByText(/최장 대기 2시간 5분/)).toBeInTheDocument();
   });
@@ -508,10 +486,6 @@ describe('품질 탭', () => {
     expect(screen.getByText(t.failed)).toBeInTheDocument();
   });
 
-  /*
-   * 품질 탭 레이아웃(사용자 지정 2026-10-16) — 주 그래프만 행 높이에 맞춰 커진다(`.dash-chart-fit`). 데이터가 없는
-   * 그래프는 그 자리를 두지 않는다 — 빈 카드를 그래프 높이로 키우지 않는다. 틀은 품질 탭 전용 클래스다.
-   */
   it('레이아웃 — 품질 탭 전용 틀, 데이터가 있는 주 그래프만 높이 맞춤 자리', () => {
     const { container, unmount } = render(<IqcTab quality={quality()} />);
     expect(container.querySelector('.dash-tab.dash-tab-quality')).not.toBeNull();
@@ -529,7 +503,6 @@ describe('품질 탭', () => {
     expect(second.container.querySelector('.dash-chart-fit')).toBeNull();
     second.unmount();
 
-    /* 부적합 파레토가 비었으면 높이 맞춤 자리를 두지 않는다. */
     const nc = render(<NonconformanceTab quality={quality()} />);
     expect(nc.container.querySelector('.dash-chart-fit')).toBeNull();
   });
@@ -561,7 +534,6 @@ describe('품질 탭', () => {
     unmount();
   });
 
-  /* 품질 종합 「불량 유형」 도넛(사용자 확정 2026-10-19) — 수량 큰 순, 남는 유형은 「기타 (n종)」, 비율은 전체 합 대비. */
   it('불량 유형 — 수량 큰 순으로 모두, 범례에 유형명 · 수량 · 비율, 숨김 표', () => {
     const data = quality();
     const phenomenon = (id: number, name: string, qty: number) => ({
@@ -582,7 +554,6 @@ describe('품질 탭', () => {
     expect(rows).toEqual(['찍힘60EA60%', '긁힘30EA30%', '이물10EA10%']);
     expect(within(card).getByRole('img', { name: t.phenomena })).toBeInTheDocument();
     expect(card.querySelectorAll('.dash-donut-slice')).toHaveLength(3);
-    /* 가운데 = 전체 불량 수량 · 조각 위에는 비율 글자를 얹지 않는다. */
     expect(card.querySelector('.dash-donut-total')).toHaveTextContent(`100${t.qtyUnit}`);
     expect(within(card).getByText(t.defectTypesTotal)).toBeInTheDocument();
     expect(card.querySelector('.dash-donut-svg')?.textContent).not.toMatch(/%/);
@@ -631,7 +602,6 @@ describe('품질 탭', () => {
       </MemoryRouter>,
     );
     const iqcLink = screen.getByRole('link', { name: t.openInspectionResult('IQC', 'ITEM-1') });
-    /* 2026-10-16T01:00Z = 공장(하노이) 10-16 08:00. */
     expect(iqcLink).toHaveAttribute(
       'href',
       '/quality/inspection-results?from=2026-10-16&to=2026-10-16&type=IQC&selected=1',
@@ -639,12 +609,10 @@ describe('품질 탭', () => {
     expect(
       screen.getByRole('link', { name: t.openInspectionResult('PQC', 'ITEM-2') }),
     ).toHaveAttribute('href', expect.stringContaining('type=PQC&selected=2'));
-    /* 줄 맨 오른쪽 「>」 — 링크가 있는 줄마다 하나. */
     const table = screen.getByRole('table', { name: t.recentLots });
     expect(table.querySelectorAll('tbody .dash-recent-arrow')).toHaveLength(
       table.querySelectorAll('tbody .dash-recent-link').length,
     );
-    /* 일시는 시각까지 — 품질 종합만(사용자 지시 2026-10-19). */
     expect(within(table).getByText('2026-10-16 08:00')).toBeInTheDocument();
     unmount();
 
@@ -654,9 +622,7 @@ describe('품질 탭', () => {
   });
 
   it('불량 유형 비율 표시 — 정수로 적어도 합이 100(최대 나머지 방식)', () => {
-    /* 각자 반올림하면 33 + 33 + 33 = 99 — 소수가 가장 큰 앞 조각이 1을 더 받는다. */
     expect(roundShares([100 / 3, 100 / 3, 100 / 3])).toEqual([34, 33, 33]);
-    /* 각자 반올림하면 13 + 13 + 38 + 38 = 102 — 나머지가 같으면 앞 조각부터. */
     expect(roundShares([12.5, 12.5, 37.5, 37.5])).toEqual([13, 13, 37, 37]);
     expect(roundShares([0, 0])).toEqual([0, 0]);
     const slices = toDonutSlices(
@@ -670,7 +636,6 @@ describe('품질 탭', () => {
     expect(slices.reduce((sum, slice) => sum + slice.shareLabel, 0)).toBe(100);
   });
 
-  /* IQC · PQC · OQC · 부적합 탭 — 품질 종합과 같은 표기(사용자 확정 2026-10-19 · r3). */
   it('IQC · PQC · OQC — 합격률 칸은 품질 종합 형식, LOT 칸은 색 점 범례, 일별 그래프 툴팁', async () => {
     const user = userEvent.setup();
     const data = quality();
@@ -733,7 +698,6 @@ describe('품질 탭', () => {
     expect(line.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  /* omf-all-around#128 — 항목이 하나뿐이어도 막대가 칸 폭만큼 굵어지지 않는다(상한 48px · 칸 가운데). */
   it('부적합 파레토 — 항목이 하나면 막대 굵기가 48px 상한이고 칸 가운데에 선다', () => {
     const data = quality();
     data.nonconformance = {

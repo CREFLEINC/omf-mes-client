@@ -1,10 +1,5 @@
 import type { Completion, CompletionResult, ShipmentRequestRow } from './model';
 
-/**
- * P-04-07 시험 자료 — 시안(`P0407-After`)의 가상 지시서 SR-261118-001 을 계약 모양으로 옮겼다.
- * 라인 1 FG-A100 목표 100 피킹 110(LOT 3개), 라인 2 FG-B200 목표 50 피킹 50(LOT 1개). 시험 전용이다.
- */
-
 type RequestLot = NonNullable<ShipmentRequestRow['lines']>[number]['lots'][number];
 
 const requestLot = (
@@ -46,7 +41,6 @@ const portion = (
   qty,
 });
 
-/* LOT 수량별 몫(한 창고 한 자리). 두 창고에 나뉜 0002 는 따로 적는다(시안 ③). */
 const PORTIONS: Record<number, ReturnType<typeof portion>[]> = {
   40: [portion(11, '완제품 창고 A', 'A-01-01', 40)],
   30: [portion(11, '완제품 창고 A', 'A-01-01', 30)],
@@ -69,7 +63,6 @@ export const completion = (overrides: Partial<Completion> = {}): Completion => (
       warehouseName: '완제품 창고 A',
       lotCount: 3,
       qty: 110,
-      /* 피처 012 — 창고의 공장. 이 화면은 C3 에서 읽는다. */
       plantId: 1,
       plantName: '1공장',
     },
@@ -181,12 +174,10 @@ export const completion = (overrides: Partial<Completion> = {}): Completion => (
   replacedLots: [],
   blockers: [],
   completedShipment: null,
-  /* 피처 012 — 지시서 사업부. 이 화면은 C3 에서 읽는다. */
   businessUnit: null,
   ...overrides,
 });
 
-/** 막힌 같은 지시서 — 라인 2 미피킹, 0002 미검사, 0003 불합격(시안 ④). */
 export const blockedCompletion = (): Completion => {
   const base = completion();
 
@@ -222,7 +213,6 @@ export const completedShipment = {
 export const completionResult = (): CompletionResult => ({
   ...completedShipment,
   completion: completion({ completedShipment, blockers: [{ code: 'ALREADY_COMPLETED' }] }),
-  /* 피처 012 — 창고마다 출고 전표. 이 화면은 C3 에서 읽는다. */
   goodsIssues: [],
 });
 
@@ -295,7 +285,6 @@ export const requestRow = (overrides: Partial<ShipmentRequestRow> = {}): Shipmen
   blockerSummary: {},
   lotJudgmentSummary: { notInspected: 0, accepted: 4, rejected: 0, held: 0 },
   completedShipment: null,
-  /* 피처 012 — 사업부·줄 창고 요약·ERP 송신·출하. */
   businessUnitId: null,
   businessUnit: null,
   warehouses: [],
