@@ -22,6 +22,7 @@ import {
 } from '../../patterns/filter-more';
 import type { LookupSource } from '../../patterns/lookup-display';
 import { PageNav, type PageNavMeta, type PageSize } from '../../patterns/page-nav';
+import { SERVER_STATUS_WORDS, statusWord } from '../../patterns/status-words';
 import { UsageName } from '../../patterns/usage-chip';
 import {
   SORT_OPTIONS,
@@ -228,7 +229,12 @@ export const useToolListPane = ({
       header: t.fields.status,
       align: 'center',
       width: '140px',
-      render: (row) => codeLabel(row.statusCode, statusOptions),
+      render: (row) =>
+        statusWord(
+          SERVER_STATUS_WORDS.EQUIPMENT_STATUS,
+          row.statusCode,
+          codeLabel(row.statusCode, statusOptions),
+        ),
     },
   ];
 

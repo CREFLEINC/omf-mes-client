@@ -8,6 +8,7 @@ import { ListTable } from '../../patterns/list-table';
 import { formatQty } from '../../patterns/package-qty';
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
 import { OneLine } from '../../patterns/po-board';
+import { statusWord, type StatusWord } from '../../patterns/status-words';
 import type { ItemCodeName } from './queries';
 import {
   linesOf,
@@ -37,6 +38,15 @@ const OQC_TONE: Record<string, ChipStatus> = {
   SKIPPED: 'idle',
 };
 
+export const OQC_WORDS: Record<keyof typeof t.detail.oqc, StatusWord> = {
+  ACCEPTED: 'Pass',
+  REJECTED: 'Fail',
+  HELD: 'Hold',
+  NOT_INSPECTED: 'No QC',
+  NOT_REQUIRED: 'N/A',
+  SKIPPED: 'Skip',
+};
+
 const dateTime = (value: string): string => {
   const parts = toPlantDateTimeParts(value);
   return parts === null ? value : `${parts.date.slice(5)} ${parts.time}`;
@@ -62,12 +72,14 @@ const showsRequested = (lines: readonly RequestLine[]): boolean =>
 
 const diffCell = (line: RequestLine): ReactNode => {
   if (line.overQty > 0) {
-    return <span className="shipment-schedule-over">{t.values.over(line.overQty)}</span>;
+    return (
+      <span className="shipment-schedule-over">{`${'Over' satisfies StatusWord} ${String(line.overQty)}`}</span>
+    );
   }
   if (line.pickedQty < line.allocatedQty) {
     return (
       <span className="shipment-schedule-short">
-        {t.detail.short(line.allocatedQty - line.pickedQty)}
+        {`${'Short' satisfies StatusWord} ${String(line.allocatedQty - line.pickedQty)}`}
       </span>
     );
   }
@@ -80,7 +92,7 @@ const salesOrderCell = (line: RequestLine): ReactNode => {
     case 'none':
       return t.values.empty;
     case 'cancelled':
-      return t.detail.salesOrderCancelled;
+      return 'Canceled' satisfies StatusWord;
     case 'remaining':
       return (
         <CutHint text={t.detail.salesOrderQty(value.ordered)} always delay={0}>
@@ -94,7 +106,7 @@ const salesOrderCell = (line: RequestLine): ReactNode => {
           always
           delay={0}
         >
-          {t.detail.salesOrderOver(value.over)}
+          {`0 + ${'Over' satisfies StatusWord} ${String(value.over)}`}
         </CutHint>
       );
   }
@@ -219,7 +231,7 @@ export const LotsTable = ({ detail }: { detail: ShipmentRequestDetail }) => {
           t.values.empty
         ) : (
           <Chip variant="status" status={OQC_TONE[row.lot.oqcLotStatus]} size="sm">
-            {t.detail.oqc[row.lot.oqcLotStatus]}
+            {OQC_WORDS[row.lot.oqcLotStatus]}
           </Chip>
         ),
     },
@@ -256,7 +268,11 @@ export const LotsTable = ({ detail }: { detail: ShipmentRequestDetail }) => {
 const judgmentText = (judgment: string | null): string =>
   judgment === null
     ? t.values.empty
-    : (t.detail.oqc[judgment as keyof typeof t.detail.oqc] ?? judgment);
+    : statusWord(
+        OQC_WORDS,
+        judgment,
+        t.detail.oqc[judgment as keyof typeof t.detail.oqc] ?? judgment,
+      );
 
 export const ReplacementsTable = ({ detail }: { detail: ShipmentRequestDetail }) => {
   const columns: Column<ReplacementRow>[] = [

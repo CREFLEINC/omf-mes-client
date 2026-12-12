@@ -20,9 +20,10 @@ import {
   useFitPlaceholderWidth,
 } from '../../patterns/fit-placeholder-width';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
-import { ListTable } from '../../patterns/list-table';
+import { ListTable, useInListTable } from '../../patterns/list-table';
 import { PAGE_SIZES, PageNav, type PageSize } from '../../patterns/page-nav';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
+import type { StatusWord } from '../../patterns/status-words';
 import {
   ERP_DATA_ORIENTATION_KEY,
   ErpDetailFields,
@@ -52,11 +53,17 @@ const CutText = ({ text }: { text: string }) => (
   </CutHint>
 );
 
-const ActiveChip = ({ isActive }: { isActive: boolean }) => (
-  <Chip variant="status" size="sm" status={isActive ? 'success' : 'idle'}>
-    {activeLabel(isActive)}
-  </Chip>
-);
+const activeWord = (isActive: boolean): StatusWord => (isActive ? 'On' : 'Off');
+
+const ActiveChip = ({ isActive }: { isActive: boolean }) => {
+  const inTable = useInListTable();
+
+  return (
+    <Chip variant="status" size="sm" status={isActive ? 'success' : 'idle'}>
+      {inTable ? activeWord(isActive) : activeLabel(isActive)}
+    </Chip>
+  );
+};
 
 interface ValueFilters {
   q: string;

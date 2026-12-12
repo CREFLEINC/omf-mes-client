@@ -18,6 +18,7 @@ import {
 } from './fixtures';
 import { SessionProvider } from '../../patterns/session';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
+import { ROUTING_STATUS_WORDS } from './routing-status';
 import { RoutingScreen } from './screen';
 import type { Routing } from './types';
 
@@ -1664,6 +1665,7 @@ describe('RoutingScreen — 신규 Rev 발행과 첫 Rev 등록', () => {
     expect(screen.queryByLabelText('유효시작')).not.toBeInTheDocument();
     expect(screen.queryByText('Rev 1')).not.toBeInTheDocument();
     expect(screen.queryByText('작성중')).not.toBeInTheDocument();
+    expect(screen.queryByText(ROUTING_STATUS_WORDS.draft)).not.toBeInTheDocument();
   });
 
   it('등록 폼에서 코드를 비우면 코드 없이 보낸다', async () => {

@@ -73,7 +73,7 @@ describe('최종 마감 전 · 뒤 계보(피처 017)', () => {
       limit,
     });
     const table = screen.getByRole('table');
-    expect(within(table).getByText(tt.finalizeChips.notFinalized)).toBeInTheDocument();
+    expect(within(table).getByText('Open')).toBeInTheDocument();
     expect(within(table).queryByText(/자재 정산을 하면/)).not.toBeInTheDocument();
     expect(within(table).getAllByRole('row')).toHaveLength(3);
     expect(screen.getByText(tt.blockedTitle)).toBeInTheDocument();
@@ -113,7 +113,7 @@ describe('최종 마감 전 · 뒤 계보(피처 017)', () => {
     });
     const table = screen.getByRole('table');
     const body = table.querySelector('tbody') as HTMLElement;
-    expect(within(body).getByText(tt.finalizeChips.finalized)).toBeInTheDocument();
+    expect(within(body).getByText('Settled')).toBeInTheDocument();
     expect(within(table).getByText('매칭 100 EA')).toBeInTheDocument();
     expect(within(table).getByText('투입 스캔 순서 · 추정')).toBeInTheDocument();
     const headers = within(table)

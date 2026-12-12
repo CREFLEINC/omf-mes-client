@@ -8,7 +8,7 @@ import { PaneEmptyIcon } from '../../patterns/pane-empty-icon';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { Select } from '../../patterns/select';
 import { DisabledAction } from './disabled-action';
-import { resolveRoutingStatus } from './routing-status';
+import { resolveRoutingStatus, routingStatusWord } from './routing-status';
 import type { Routing } from './types';
 
 const t = messages.routing;
@@ -115,7 +115,7 @@ export const RevisionPane = ({
 
         return (
           <Chip variant="status" size="sm" status={status.tone}>
-            {status.label}
+            {routingStatusWord(status)}
           </Chip>
         );
       },

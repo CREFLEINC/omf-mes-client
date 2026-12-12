@@ -23,6 +23,7 @@ import {
 import { InfoTip } from '../../patterns/info-tip';
 import { ListEmpty } from '../../patterns/list-empty';
 import { ListTable } from '../../patterns/list-table';
+import type { StatusWord } from '../../patterns/status-words';
 import { SaveErrorBanner } from '../../patterns/master';
 import { PageNav } from '../../patterns/page-nav';
 import { useFitToViewport } from '../../patterns/po-board';
@@ -130,7 +131,7 @@ export const PlantWorkingDaysScreen = () => {
             </CutHint>
             {dirty && (
               <Chip size="sm" status="warning">
-                {t.tags.changed}
+                {'Edited' satisfies StatusWord}
               </Chip>
             )}
           </span>

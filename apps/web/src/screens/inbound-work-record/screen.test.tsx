@@ -85,8 +85,8 @@ describe('W-01-16 입하/입고 작업 기록 — 목록', () => {
 
     expect(screen.queryByRole('columnheader', { name: 'P/O 매칭' })).toBeNull();
     expect(within(row).queryByText('0031/10: 300')).toBeNull();
-    expect(within(row).getByText(t.list.readyChip)).toBeVisible();
-    expect(within(row).getByText(t.list.autoClosed)).toBeVisible();
+    expect(within(row).getByText('Wait')).toBeVisible();
+    expect(within(row).getByText('Closed')).toBeVisible();
     expect(within(row).getAllByText('2,050')).toHaveLength(2);
     expect(screen.getByRole('columnheader', { name: t.list.columns.status })).toBeVisible();
   });
@@ -122,7 +122,7 @@ describe('W-01-16 입하/입고 작업 기록 — 목록', () => {
     await user.click(screen.getByRole('option', { name: t.views.prog }));
 
     const row = await rowOf(IQC_PENDING.inboundLotNo);
-    expect(within(row).getByText(t.blockers.IQC_IN_PROGRESS(2))).toBeVisible();
+    expect(within(row).getByText('Active 2')).toBeVisible();
     const receiving = await rowOf(RECEIVING.inboundLotNo);
     expect(within(receiving).getByText(t.list.receiving)).toBeVisible();
     expect(screen.getByRole('columnheader', { name: t.list.columns.reason })).toBeVisible();

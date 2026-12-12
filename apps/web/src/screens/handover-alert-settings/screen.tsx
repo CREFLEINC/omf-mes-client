@@ -31,6 +31,7 @@ import { InfoTip } from '../../patterns/info-tip';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { ListEmpty } from '../../patterns/list-empty';
 import { ListTable } from '../../patterns/list-table';
+import type { StatusWord } from '../../patterns/status-words';
 import { SaveErrorBanner } from '../../patterns/master';
 import { PageNav } from '../../patterns/page-nav';
 import { useSession } from '../../patterns/session';
@@ -256,7 +257,7 @@ export const HandoverAlertSettingsScreen = () => {
             )}
             {item.inactiveCount > 0 && (
               <Chip size="sm" status="error">
-                {`${t.values.inactive} ${String(item.inactiveCount)}`}
+                {`${'Off' satisfies StatusWord} ${String(item.inactiveCount)}`}
               </Chip>
             )}
           </span>

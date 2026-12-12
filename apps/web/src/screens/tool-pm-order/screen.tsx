@@ -18,6 +18,7 @@ import { useId, useMemo, useState } from 'react';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { ListTable } from '../../patterns/list-table';
+import type { StatusWord } from '../../patterns/status-words';
 
 import {
   FilterMoreButton,
@@ -46,7 +47,7 @@ import { toPageView } from './pagination';
 import { useBulkOrderCreate, useMoldList, type MoldListQuery } from './queries';
 import { SelectField } from './select-field';
 import {
-  dueAxisLabel,
+  dueAxisWord,
   formatCount,
   formatRatio,
   isOverLimit,
@@ -191,7 +192,7 @@ export const ToolPmOrderScreen = () => {
           <span className={isOverLimit(row.shotUsageRatio) ? 'figure-alert' : undefined}>
             {row.shotUsageRatio === null
               ? t.table.notComputable
-              : `${formatRatio(row.shotUsageRatio)}%${isOverLimit(row.shotUsageRatio) ? ` ${t.table.overLimit}` : ''}`}
+              : `${formatRatio(row.shotUsageRatio)}%${isOverLimit(row.shotUsageRatio) ? ` ${'Over' satisfies StatusWord}` : ''}`}
           </span>
           {row.shotUsageRatio !== null && (
             <Progress
@@ -238,7 +239,7 @@ export const ToolPmOrderScreen = () => {
       header: t.table.dueAxis,
       width: '120px',
       align: 'center',
-      render: (row) => <Chip size="sm">{dueAxisLabel(row)}</Chip>,
+      render: (row) => <Chip size="sm">{dueAxisWord(row)}</Chip>,
     },
   ];
 

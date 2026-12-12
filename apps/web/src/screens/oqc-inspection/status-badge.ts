@@ -1,5 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 
+import type { StatusWord } from '../../patterns/status-words';
+
 export type StatusTone = 'idle' | 'info' | 'success' | 'warning' | 'error';
 
 export interface StatusBadge {
@@ -13,6 +15,14 @@ const BADGE_OF: Record<string, StatusBadge> = {
   COMPLETED: { label: messages.oqcInspection.status.completed, tone: 'success' },
   SKIPPED: { label: messages.oqcInspection.status.skipped, tone: 'warning' },
   CANCELLED: { label: messages.oqcInspection.status.cancelled, tone: 'error' },
+};
+
+export const OQC_STATUS_WORDS: Readonly<Record<string, StatusWord>> = {
+  REQUESTED: 'Wait',
+  IN_PROGRESS: 'Active',
+  COMPLETED: 'Done',
+  SKIPPED: 'Skip',
+  CANCELLED: 'Canceled',
 };
 
 const SKIPPED_OF: Record<string, StatusBadge> = {

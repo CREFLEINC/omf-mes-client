@@ -21,7 +21,9 @@ import {
   shipmentRequest,
   shipmentRequestFixtures,
 } from './fixtures';
+import { OQC_WORDS } from './detail-tables';
 import { ShipmentScheduleScreen } from './screen';
+import { PROGRESS_WORDS } from './status-options';
 
 const t = messages.shipmentSchedule;
 
@@ -462,8 +464,8 @@ describe('ShipmentScheduleScreen — 목표/피킹/출하·검사 열', () => {
 
     await screen.findByText('SAMPLE-SR-0004');
 
-    expect(within(listTable()).getByText(t.values.judgmentNotInspected(2))).toBeInTheDocument();
-    expect(within(listTable()).getByText(t.values.completionReady)).toBeInTheDocument();
+    expect(within(listTable()).getByText('No QC 2')).toBeInTheDocument();
+    expect(within(listTable()).getByText('Wait')).toBeInTheDocument();
     expect(listTable()).toHaveTextContent(t.board.readiness);
   });
 
@@ -497,8 +499,11 @@ describe('ShipmentScheduleScreen — 목표/피킹/출하·검사 열', () => {
 
     await screen.findByText('SAMPLE-SR-10');
 
-    for (const code of progressCodes) {
-      expect(within(listTable()).getByText(t.progressCodes[code])).toBeInTheDocument();
+    for (const [index, code] of progressCodes.entries()) {
+      const row = within(listTable())
+        .getByText(`SAMPLE-SR-${String(index + 10)}`)
+        .closest('tr') as HTMLElement;
+      expect(within(row).getByText(PROGRESS_WORDS[code])).toBeInTheDocument();
       expect(within(listTable()).queryByText(code)).toBeNull();
     }
   });
@@ -665,8 +670,8 @@ describe('ShipmentScheduleScreen — 피처 010 진행·교체 표시', () => {
 
     expect(row).toHaveTextContent('110 / 100');
     expect(row.querySelector('.shipment-schedule-over')).toHaveTextContent('110');
-    expect(within(row).getByText(t.values.blocked(1))).toBeInTheDocument();
-    expect(within(row).queryByText(t.values.judgmentNotInspected(1))).toBeNull();
+    expect(within(row).getByText('Blocked 1')).toBeInTheDocument();
+    expect(within(row).queryByText('No QC 1')).toBeNull();
   });
 
   it('Q10 막는 이유가 없는 피킹 완료 지시서는 「완료 대기」다', async () => {
@@ -679,7 +684,7 @@ describe('ShipmentScheduleScreen — 피처 010 진행·교체 표시', () => {
     renderScreen([listRoute([ready]), ...partnerRoutes()], SHIP_DATE_FROM);
 
     await screen.findByText('SAMPLE-SR-0011');
-    expect(within(listTable()).getByText(t.values.completionReady)).toBeInTheDocument();
+    expect(within(listTable()).getByText('Wait')).toBeInTheDocument();
   });
 
   it('Q10 검색어 · 완료 대기만 · LOT 교체 있음이 요청 쿼리에 실린다', async () => {
@@ -773,14 +778,14 @@ describe('ShipmentScheduleScreen — #342 막힘 · 지연 · 완료 대기', ()
     renderScreen([listRoute(rows), ...partnerRoutes()], SHIP_DATE_FROM);
 
     await screen.findByText('SAMPLE-SR-9301');
-    const marks = [t.values.delayed, t.values.completionReady, ...[1, 2, 3].map(t.values.blocked)];
+    const marks = ['Late', 'Wait', ...[1, 2, 3].map((count) => `Blocked ${String(count)}`)];
     const completion = (no: string) =>
       statusChips(rowOf(no)).filter((chip) => marks.some((text) => chip.endsWith(`:${text}`)));
 
     expect(completion('SAMPLE-SR-9301')).toEqual([]);
-    expect(completion('SAMPLE-SR-9302')).toEqual([`warning:${t.values.delayed}`]);
-    expect(completion('SAMPLE-SR-9303')).toEqual([`error:${t.values.blocked(2)}`]);
-    expect(completion('SAMPLE-SR-9304')).toEqual([`success:${t.values.completionReady}`]);
+    expect(completion('SAMPLE-SR-9302')).toEqual(['warning:Late']);
+    expect(completion('SAMPLE-SR-9303')).toEqual(['error:Blocked 2']);
+    expect(completion('SAMPLE-SR-9304')).toEqual(['success:Wait']);
     expect(completion('SAMPLE-SR-9305')).toEqual([]);
     expect(completion('SAMPLE-SR-9306')).toEqual([]);
   });
@@ -895,14 +900,14 @@ describe('ShipmentScheduleScreen — 피처 010 지시서 상세', () => {
 
     const lines = within(pane).getByRole('table', { name: t.board.tabs.lines });
     expect(await within(lines).findByText('SAMPLE-FG-A100')).toBeInTheDocument();
-    expect(lines).toHaveTextContent(t.values.over(10));
+    expect(lines).toHaveTextContent('Over 10');
 
     await openTab(user, pane, t.board.tabs.lots);
     const lots = within(pane).getByRole('table', { name: t.board.tabs.lots });
     const lot1 = within(lots).getByText('SAMPLE-LOT-0001').closest('tr') as HTMLElement;
     expect(lot1).toHaveTextContent('SAMPLE-A-01-01, SAMPLE-B-02-01');
     expect(lot1).toHaveTextContent('SAMPLE-PLT-0007');
-    expect(lot1).toHaveTextContent(t.detail.oqc.ACCEPTED);
+    expect(lot1).toHaveTextContent(OQC_WORDS.ACCEPTED);
     expect(within(lots).queryByText('SAMPLE-LOT-0003')).toBeNull();
 
     await openTab(user, pane, t.board.tabs.replacements);
@@ -1152,7 +1157,7 @@ describe('ShipmentScheduleScreen — 피처 010 지시서 상세', () => {
       within(pane).getByText(t.board.head.pickedSummary(2, '110', '100', 'SAMPLE-EA')),
     ).toBeInTheDocument();
     const lines = within(pane).getByRole('table', { name: t.board.tabs.lines });
-    const over = within(lines).getByText(t.detail.salesOrderOver(10));
+    const over = within(lines).getByText('0 + Over 10');
     await user.hover(over);
     expect(await screen.findByText(t.detail.salesOrderQtyShipped(100, 110))).toBeInTheDocument();
     expect(lines).toHaveTextContent(t.detail.lineColumns.shipped);

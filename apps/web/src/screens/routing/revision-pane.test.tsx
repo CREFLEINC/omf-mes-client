@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { routingFixtures } from './fixtures';
 import { RevisionPane, type RevisionPaneProps } from './revision-pane';
+import { ROUTING_STATUS_WORDS } from './routing-status';
 
 const renderPane = (overrides: Partial<RevisionPaneProps> = {}) => {
   const onViewDetail = vi.fn();
@@ -90,9 +91,9 @@ describe('RevisionPane', () => {
       expect.stringContaining('Rev 1'),
     ]);
 
-    expect(screen.getByText('작성중')).toBeInTheDocument();
-    expect(screen.getByText('확정')).toBeInTheDocument();
-    expect(screen.getByText('폐기')).toBeInTheDocument();
+    expect(screen.getByText(ROUTING_STATUS_WORDS.draft)).toBeInTheDocument();
+    expect(screen.getByText(ROUTING_STATUS_WORDS.confirmed)).toBeInTheDocument();
+    expect(screen.getByText(ROUTING_STATUS_WORDS.obsolete)).toBeInTheDocument();
   });
 
   it('상세 보기를 누르면 그 Rev 를 알린다', async () => {

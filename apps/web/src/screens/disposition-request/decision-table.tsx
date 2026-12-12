@@ -4,7 +4,13 @@ import { messages } from '@omf-mes/i18n';
 import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { OneLine } from '../../patterns/po-board';
-import { dispositionTypeLabel, followUpLabel } from './codes';
+import { statusWord, type StatusWord } from '../../patterns/status-words';
+import {
+  DISPOSITION_TYPE_WORDS,
+  dispositionTypeLabel,
+  FOLLOW_UP_WORDS,
+  followUpLabel,
+} from './codes';
 import type { RequestLookup } from './lookups';
 import type { DecisionRow } from './types';
 
@@ -25,8 +31,13 @@ export const DecisionTable = ({ rows, uoms }: { rows: DecisionRow[]; uoms: Reque
       key: 'type',
       align: 'center',
       header: t.fields.dispositionType,
-      width: '64px',
-      render: (row) => dispositionTypeLabel(row.dispositionTypeCode),
+      width: '72px',
+      render: (row) =>
+        statusWord(
+          DISPOSITION_TYPE_WORDS,
+          row.dispositionTypeCode,
+          dispositionTypeLabel(row.dispositionTypeCode),
+        ),
     },
     {
       key: 'qty',
@@ -51,7 +62,7 @@ export const DecisionTable = ({ rows, uoms }: { rows: DecisionRow[]; uoms: Reque
         <OneLine
           text={
             row.hasApproval
-              ? `${row.decidedAtText} (${t.result.approvalPending})`
+              ? `${row.decidedAtText} (${'Active' satisfies StatusWord})`
               : row.decidedAtText
           }
         />
@@ -61,10 +72,14 @@ export const DecisionTable = ({ rows, uoms }: { rows: DecisionRow[]; uoms: Reque
       key: 'followUp',
       align: 'center',
       header: t.fields.followUp,
-      width: '64px',
+      width: '72px',
       render: (row) => (
         <Chip variant="status" status={followUpTone(row.followUpStatusCode)} size="sm">
-          {followUpLabel(row.followUpStatusCode)}
+          {statusWord(
+            FOLLOW_UP_WORDS,
+            row.followUpStatusCode,
+            followUpLabel(row.followUpStatusCode),
+          )}
         </Chip>
       ),
     },

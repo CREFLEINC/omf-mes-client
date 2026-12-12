@@ -5,8 +5,9 @@ import type { ReactNode } from 'react';
 import { ListEmpty } from '../../patterns/list-empty';
 import { ListTable } from '../../patterns/list-table';
 import { OneLine } from '../../patterns/po-board';
+import type { StatusWord } from '../../patterns/status-words';
 import type { WorkRecordLot } from './forward-contract';
-import { formatAt, formatQty, reasonOf, shortDate, type View } from './types';
+import { formatAt, formatQty, reasonWord, shortDate, type View } from './types';
 
 const t = messages.inboundWorkRecord;
 const tl = t.list;
@@ -21,17 +22,17 @@ const lastCell = (view: View, lot: WorkRecordLot): ReactNode => {
   if (view === 'prog')
     return (
       <Chip size="sm" status="warning">
-        {reasonOf(lot)}
+        {reasonWord(lot)}
       </Chip>
     );
   return (
     <span className="iwr-chips">
       <Chip size="sm" status="success">
-        {tl.readyChip}
+        {'Wait' satisfies StatusWord}
       </Chip>
       {lot.closedAutomatically && (
         <Chip size="sm" status="idle">
-          {tl.autoClosed}
+          {'Closed' satisfies StatusWord}
         </Chip>
       )}
     </span>
