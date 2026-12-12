@@ -495,11 +495,13 @@ export const LeftoverMaterialStep = ({
                       </div>
                       <div className="plm-qty">
                         <span>
-                          {isLotReturn
-                            ? words().lotReturn.qtyLabel
-                            : isTransfer
-                              ? t.qty
-                              : t.returnQty}
+                          {row.spent
+                            ? words().scrap.recorded
+                            : isLotReturn
+                              ? words().lotReturn.qtyLabel
+                              : isTransfer
+                                ? t.qty
+                                : t.returnQty}
                         </span>
                         {typesQty ? (
                           <span className="plm-cell">
