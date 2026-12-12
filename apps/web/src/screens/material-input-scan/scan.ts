@@ -41,6 +41,8 @@ export const isWipLot = (lot: Pick<LotResponse, 'lotTypeCode'>): boolean =>
 
 export type InputPath = 'LIST';
 
+export type StockLeft = Pick<WipLotInfo, 'remainingQty' | 'lookedUpAt'>;
+
 const wipInfoOf = (lot: LotResponse, now: Date): WipLotInfo | null =>
   isWipLot(lot)
     ? {
@@ -61,6 +63,7 @@ export interface ScannedMaterial {
   isHeld: boolean;
   fourMChange: FourMChangeForward | null;
   wip?: WipLotInfo | null;
+  inProcess?: StockLeft | null;
   inputPath?: InputPath;
 }
 

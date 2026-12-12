@@ -72,6 +72,28 @@ const candidate = (lotId: number, lotNo: string, producedOn: string, remainingQt
 
 const SOURCE = { operationSeq: 10, processCode: 'SAMPLE-P10', processName: '가공' };
 
+const SEMI_ITEM_ID = 7252;
+const SEMI_LOT = 'SAMPLE-SEMI-0001';
+
+const semiLot = () =>
+  lot({ lotId: 7361, lotNo: SEMI_LOT, itemId: SEMI_ITEM_ID, lotTypeCode: 'PRODUCTION' });
+
+const inProcessCandidate = (remainingQty: number) => ({
+  lotId: 7361,
+  lotNo: SEMI_LOT,
+  itemId: SEMI_ITEM_ID,
+  itemCode: 'SAMPLE-SEMI',
+  itemName: '합성 반제품',
+  itemNameKo: null,
+  itemNameVi: null,
+  producedOn: '2026-12-11',
+  workOrderId: 7810,
+  workOrderNo: 'SAMPLE-WO-SEMI',
+  remainingQty,
+  uomId: 7401,
+  uomCode: 'EA',
+});
+
 const isGet = (request: Request, pathname: string): boolean =>
   request.method === 'GET' && new URL(request.url).pathname === pathname;
 
@@ -88,11 +110,11 @@ interface Harness {
 
 const renderScreen = (
   shape: WorkOrderShape,
-  options: { candidates?: unknown[]; truncated?: boolean } = {},
+  options: { candidates?: unknown[]; truncated?: boolean; inProcess?: unknown[] } = {},
 ): Harness => {
   const posts: Record<string, unknown>[] = [];
   const urls: URL[] = [];
-  const lots = [wipLot(7351, WIP_S1, 60), wipLot(7352, WIP_S2, 40), lot()];
+  const lots = [wipLot(7351, WIP_S1, 60), wipLot(7352, WIP_S2, 40), lot(), semiLot()];
   const routes: StubRoute[] = [
     {
       match: (request) => isGet(request, WORK_ORDER_PATH),
@@ -128,6 +150,9 @@ const renderScreen = (
           sourceOperation: SOURCE,
           items,
           truncated: options.truncated ?? false,
+          ...(options.inProcess === undefined
+            ? {}
+            : { inProcessItems: options.inProcess, inProcessTruncated: false }),
         });
       },
     },
@@ -505,5 +530,63 @@ describe('P-02-03 「반제품 목록에서 고르기」(피처 018 이야기 5)
     expect(await screen.findByText(t.wipPick.offline)).toBeTruthy();
     expect(screen.queryByRole('dialog', { name: t.wipPick.title })).toBeNull();
     expect(candidateRequests(urls)).toHaveLength(0);
+  });
+});
+
+describe('P-02-03 「반제품 목록에서 고르기」 — 재공창고 반제품 생산 LOT', () => {
+  const NO_SOURCE: WorkOrderShape = {
+    materialInputManaged: true,
+    wipReconcile: true,
+    wipSourceOperation: null,
+  };
+
+  it('앞 공정이 없어도 재공 반제품 생산 LOT 이 있으면 단추가 서고, 창에 재공 줄과 품목을 보인다', async () => {
+    const user = userEvent.setup();
+    renderScreen(NO_SOURCE, { inProcess: [inProcessCandidate(25)] });
+
+    await user.click(await screen.findByRole('button', { name: t.wipPick.open }));
+    const dialog = await screen.findByRole('dialog', { name: t.wipPick.title });
+
+    expect(await within(dialog).findByText(t.wipPick.inProcessScope('SAMPLE-SEMI'))).toBeTruthy();
+    expect(within(dialog).getByText('SAMPLE-WO-SEMI')).toBeTruthy();
+    expect(
+      within(dialog).getByRole('button', { name: t.wipPick.rowLabel(SEMI_LOT, '25 EA') }),
+    ).toBeTruthy();
+  });
+
+  it('재공 줄을 고르면 재공 남은 양으로 채워 담고, 보낼 때 그 LOT 품목 · inputPathCode LIST', async () => {
+    const user = userEvent.setup();
+    const { posts } = renderScreen(NO_SOURCE, { inProcess: [inProcessCandidate(25)] });
+
+    await user.click(await screen.findByRole('button', { name: t.wipPick.open }));
+    const dialog = await screen.findByRole('dialog', { name: t.wipPick.title });
+    await user.click(
+      await within(dialog).findByRole('button', { name: t.wipPick.rowLabel(SEMI_LOT, '25 EA') }),
+    );
+
+    const field = await screen.findByLabelText(t.scanned.qtyLabel(SEMI_LOT));
+    expect(field).toHaveProperty('value', '25');
+    expect(screen.queryByText(t.scan.outcomes.notIssued)).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
+
+    await waitFor(() => {
+      expect(posts).toHaveLength(1);
+    });
+    expect(posts[0]).toMatchObject({
+      lotId: 7361,
+      itemId: SEMI_ITEM_ID,
+      inputQty: 25,
+      inputPathCode: 'LIST',
+    });
+  });
+
+  it('앞 공정도 재공 후보도 없으면 단추가 없다', async () => {
+    const { urls } = renderScreen(NO_SOURCE, { inProcess: [] });
+
+    await waitFor(() => {
+      expect(candidateRequests(urls).length).toBeGreaterThan(0);
+    });
+    expect(screen.queryByRole('button', { name: t.wipPick.open })).toBeNull();
   });
 });

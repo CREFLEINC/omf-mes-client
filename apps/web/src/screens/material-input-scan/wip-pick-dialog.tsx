@@ -5,7 +5,7 @@ import { useId, useState } from 'react';
 import { ListOrderSeg, type ListOrder } from '../../patterns/pop-list-order';
 import { PuButton, PuDialog, PuEmpty, PuNote } from '../../patterns/pop-uniform';
 import { noWorkOrder } from '../../patterns/wip-candidate-work-order';
-import { useWipCandidates, type WipCandidate, type WipCandidateSort } from './queries';
+import { useWipCandidates, type WipCandidateSort } from './queries';
 
 const t = messages.materialInputScan.wipPick;
 
@@ -13,11 +13,27 @@ const QTY_FORMAT = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 6 });
 
 const SORT_OF: Record<ListOrder, WipCandidateSort> = { newest: 'desc', oldest: 'asc' };
 
+export interface PickedLot {
+  lotNo: string;
+  inProcessQty: number | null;
+}
+
+interface PickRow {
+  lotId: number;
+  lotNo: string;
+  producedOn: string;
+  workOrderNo: string | undefined;
+  planNo: string | undefined;
+  remainingQty: number;
+  uomCode: string;
+  inProcessQty: number | null;
+}
+
 export interface WipPickDialogProps {
   workOrderId: number;
   itemLabel: string;
-  operationLabel: string;
-  onPick: (candidate: WipCandidate) => void;
+  operationLabel: string | null;
+  onPick: (picked: PickedLot) => void;
   onClose: () => void;
 }
 
@@ -33,12 +49,42 @@ export const WipPickDialog = ({
   const listId = useId();
   const [isPicked, setIsPicked] = useState(false);
   const candidates = useWipCandidates(workOrderId, SORT_OF[order], producedOn, true);
-  const items = candidates.data?.items ?? [];
+  const inProcessItems = candidates.data?.inProcessItems ?? [];
+  const items: PickRow[] = [
+    ...(candidates.data?.items ?? []).map((item) => ({
+      lotId: item.lotId,
+      lotNo: item.lotNo,
+      producedOn: item.producedOn,
+      workOrderNo: item.workOrderNo,
+      planNo: item.productionPlanNo,
+      remainingQty: item.remainingQty,
+      uomCode: item.uomCode,
+      inProcessQty: null,
+    })),
+    ...inProcessItems.map((item) => ({
+      lotId: item.lotId,
+      lotNo: item.lotNo,
+      producedOn: item.producedOn,
+      workOrderNo: item.workOrderNo,
+      planNo: undefined,
+      remainingQty: item.remainingQty,
+      uomCode: item.uomCode,
+      inProcessQty: item.remainingQty,
+    })),
+  ];
+  const inProcessCodes = [...new Set(inProcessItems.map((item) => item.itemCode))].join(', ');
+  const isTruncated =
+    candidates.data?.truncated === true || candidates.data?.inProcessTruncated === true;
 
   return (
     <PuDialog title={t.title} wide closeInHead onClose={onClose}>
       <div className="mi-wip-pick">
-        <p className="mi-wip-pick-scope">{t.scope(itemLabel, operationLabel)}</p>
+        {operationLabel !== null && (
+          <p className="mi-wip-pick-scope">{t.scope(itemLabel, operationLabel)}</p>
+        )}
+        {inProcessCodes !== '' && (
+          <p className="mi-wip-pick-scope">{t.inProcessScope(inProcessCodes)}</p>
+        )}
         <div className="mi-wip-pick-ctl">
           <ListOrderSeg value={order} onChange={setOrder} />
           <span className="mi-wip-pick-day">
@@ -102,16 +148,14 @@ export const WipPickDialog = ({
                       aria-label={t.rowLabel(item.lotNo, remaining)}
                       onClick={() => {
                         setIsPicked(true);
-                        onPick(item);
+                        onPick({ lotNo: item.lotNo, inProcessQty: item.inProcessQty });
                       }}
                     >
                       <b className="mi-wip-pick-lot">{item.lotNo}</b>
                       <span>{item.producedOn}</span>
                       <span className="mi-wip-pick-wo">
                         <b>{noWorkOrder(item.workOrderNo)}</b>
-                        {item.productionPlanNo !== undefined && (
-                          <small>{item.productionPlanNo}</small>
-                        )}
+                        {item.planNo !== undefined && <small>{item.planNo}</small>}
                       </span>
                       <b className="n">{remaining}</b>
                     </button>
@@ -119,7 +163,7 @@ export const WipPickDialog = ({
                 );
               })}
             </ul>
-            {candidates.data.truncated && <PuNote>{t.truncated}</PuNote>}
+            {isTruncated && <PuNote>{t.truncated}</PuNote>}
           </>
         )}
       </div>

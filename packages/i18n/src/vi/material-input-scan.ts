@@ -150,6 +150,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     title: 'Chọn LOT bán thành phẩm để đưa vào',
     scope: (item: string, operation: string): string =>
       `Mặt hàng ${item} · Công đoạn trước ${operation}`,
+    inProcessScope: (items: string): string => `LOT trong kho bán thành phẩm (mặt hàng ${items})`,
     producedOn: 'Ngày sản xuất',
     producedOnAll: 'Tất cả',
     count: (count: number): string => `${String(count)} mục`,

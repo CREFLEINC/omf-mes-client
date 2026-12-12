@@ -33,10 +33,15 @@ const toLotOutcome = (
   const lifecycle = lifecycleBlockOf(lot);
   if (lifecycle !== null) return { kind: 'blocked-lifecycle', code, lotNo: lot.lotNo, lifecycle };
 
-  const material = toScannedMaterial(lot);
-  if (!isInputAllowedStatus(material.statusCode)) {
-    return { kind: 'blocked-status', code, lotNo: material.lotNo, statusCode: material.statusCode };
+  const scanned = toScannedMaterial(lot);
+  if (!isInputAllowedStatus(scanned.statusCode)) {
+    return { kind: 'blocked-status', code, lotNo: scanned.lotNo, statusCode: scanned.statusCode };
   }
+  const inProcess =
+    lot.lotTypeCode === 'PRODUCTION' && options.inProcessQty !== undefined
+      ? { remainingQty: options.inProcessQty, lookedUpAt: new Date().toISOString() }
+      : null;
+  const material = inProcess === null ? scanned : { ...scanned, inProcess };
 
   return {
     kind: 'material',
@@ -103,6 +108,7 @@ const lookupScan = async (
 export interface ScanLookupOptions {
   materialScanOff?: boolean;
   inputPath?: InputPath;
+  inProcessQty?: number;
   isIssuedLot?: (lotId: number) => Promise<boolean | null>;
 }
 
