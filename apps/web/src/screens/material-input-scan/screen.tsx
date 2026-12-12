@@ -47,6 +47,7 @@ import {
   useReceiptLines,
   useRecordedConsumptions,
   useRecordedLotLabels,
+  useWipCandidates,
 } from './queries';
 import { CancelInputDialog } from './cancel-input-dialog';
 import { byTime, type ListOrder } from '../../patterns/pop-list-order';
@@ -61,7 +62,7 @@ import {
   type ScannedMaterial,
   type InputPath,
   type ScanOutcome,
-  type WipLotInfo,
+  type StockLeft,
 } from './scan';
 import { ScanField, type ScanOutcomeView } from './scan-field';
 import { useScanLookup } from './scan-queries';
@@ -235,7 +236,7 @@ export const MaterialInputScanScreen = () => {
     setQtyDrafts((prev) => writeQty(prev, lotId, left !== null && left > 0 ? qtyText(left) : ''));
   };
 
-  const handleScan = (code: string, inputPath?: InputPath): void => {
+  const handleScan = (code: string, inputPath?: InputPath, inProcessQty?: number): void => {
     if (!flushAuto()) return;
     scan.mutate(
       {
@@ -244,6 +245,7 @@ export const MaterialInputScanScreen = () => {
         materialScanOff: isWipOnly,
         isIssuedLot,
         ...(inputPath === undefined ? {} : { inputPath }),
+        ...(inProcessQty === undefined ? {} : { inProcessQty }),
       },
       {
         onSuccess: (outcome) => {
@@ -297,10 +299,10 @@ export const MaterialInputScanScreen = () => {
   const beginInput = (material: ScannedMaterial): ManualReason | null => {
     const { lotId, uomId } = material;
     const line = receipt.lines.find((candidate) => candidate.lotId === lotId);
-    const wip = material.wip ?? null;
-    const left = wip === null ? remainingQtyOf(lotId, uomId) : wipLeftOf(lotId, wip);
+    const stock = material.wip ?? material.inProcess ?? null;
+    const left = stock === null ? remainingQtyOf(lotId, uomId) : wipLeftOf(lotId, stock);
     const reason: ManualReason | null =
-      wip !== null
+      stock !== null
         ? left === null
           ? 'wipUnknown'
           : left <= 0
@@ -705,7 +707,7 @@ export const MaterialInputScanScreen = () => {
     );
   };
 
-  function wipLeftOf(lotId: number, wip: WipLotInfo): number | null {
+  function wipLeftOf(lotId: number, wip: StockLeft): number | null {
     if (wip.remainingQty === null) return null;
     const since = Math.floor(Date.parse(wip.lookedUpAt) / 1000) * 1000;
     let sent = 0;
@@ -927,8 +929,21 @@ export const MaterialInputScanScreen = () => {
   })();
 
   const wipSource = workOrder?.wipSourceOperation ?? null;
+  const inProcessProbe = useWipCandidates(
+    workOrderId,
+    'desc',
+    null,
+    workOrder !== undefined &&
+      wipSource === null &&
+      gate.verdict === 'allowed' &&
+      scanMode === 'on',
+  );
+  const hasInProcessPick = (inProcessProbe.data?.inProcessItems ?? []).length > 0;
   const canPickWip =
-    workOrderId !== null && wipSource !== null && gate.verdict === 'allowed' && !scanOff;
+    workOrderId !== null &&
+    (wipSource !== null || hasInProcessPick) &&
+    gate.verdict === 'allowed' &&
+    !scanOff;
   const openWipPick = (): void => {
     scan.reset();
     if (isWorkerMissing) {
@@ -1286,17 +1301,17 @@ export const MaterialInputScanScreen = () => {
             }}
           />
         )}
-      {isWipPickOpen && workOrderId !== null && wipSource !== null && (
+      {isWipPickOpen && workOrderId !== null && (
         <WipPickDialog
           workOrderId={workOrderId}
           itemLabel={workOrder?.itemCode ?? ''}
-          operationLabel={wipSourceLabel(wipSource)}
+          operationLabel={wipSource === null ? null : wipSourceLabel(wipSource)}
           onClose={() => {
             setWipPickOpen(false);
           }}
-          onPick={(candidate) => {
+          onPick={(picked) => {
             setWipPickOpen(false);
-            handleScan(candidate.lotNo, 'LIST');
+            handleScan(picked.lotNo, 'LIST', picked.inProcessQty ?? undefined);
           }}
         />
       )}

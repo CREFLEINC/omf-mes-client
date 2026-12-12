@@ -39825,8 +39825,8 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * 반제품 후보 — 같은 품목·바로 앞 공정 반제품 LOT(남은 수량 있는 것)
-     * @description POP 「반제품 목록에서 고르기」(P-02-03)와 관리웹 「반제품 투입 확인」(W-02-05)이 함께 쓴다. 같은 공장·같은 품목이고, 그 W/O 의 Routing 바로 앞 공정(외주 아님)과 같은 공정 마스터에서 만든 반제품(LOT 유형 WIP) LOT 전체 — W/O·생산계획은 묻지 않는다(예전에 만든 반제품 재고 포함). 품질 상태 정상(NORMAL)이고 해제 안 된 보류가 없으며 남은 수량(Lot.wipRemainingQty) > 0 인 것만. 정렬은 생산일(첫 실적 배분일, 공장 현지) → 같은 날은 생산 LOT 순번 → LOT id 이고 sort 가 방향을 정한다(기본 desc — 방금 만든 앞 공정 LOT 이 위). producedOn 을 주면 그 날만. 최대 200줄(넘으면 truncated). 앞 공정이 없는 W/O(첫 공정·앞 공정 외주)는 sourceOperation null·items []. 누가: 관리웹 계정 W-02-05·P-02-03, POP 단말은 단말 공장의 진행 중 W/O 이고 그 공정 매핑에 「자재 투입」이 켜진 단말. 근거: 피처 018 contracts §2 · R-6 · omf-all-around#365
+     * 반제품 후보 — 같은 품목·바로 앞 공정 반제품 LOT(남은 수량 있는 것) + 재공에서 바로 투입할 생산 LOT
+     * @description POP 「반제품 목록에서 고르기」(P-02-03)와 관리웹 「반제품 투입 확인」(W-02-05)이 함께 쓴다. 같은 공장·같은 품목이고, 그 W/O 의 Routing 바로 앞 공정(외주 아님)과 같은 공정 마스터에서 만든 반제품(LOT 유형 WIP) LOT 전체 — W/O·생산계획은 묻지 않는다(예전에 만든 반제품 재고 포함). 품질 상태 정상(NORMAL)이고 해제 안 된 보류가 없으며 남은 수량(Lot.wipRemainingQty) > 0 인 것만. 정렬은 생산일(첫 실적 배분일, 공장 현지) → 같은 날은 생산 LOT 순번 → LOT id 이고 sort 가 방향을 정한다(기본 desc — 방금 만든 앞 공정 LOT 이 위). producedOn 을 주면 그 날만. 최대 200줄(넘으면 truncated). 앞 공정이 없는 W/O(첫 공정·앞 공정 외주)는 sourceOperation null·items []. inProcessItems(사용자 결정 2026-12-12)는 재공에서 바로 투입할 수 있는 생산 LOT(LOT 유형 PRODUCTION)이다 — 투입 등록(POST /production/material-consumptions)이 출고 없이 받는 것과 같은 조건: 같은 공장 · 그 W/O 계획 BOM 의 자재 품목 · LOT 상태 정상 · 해제 안 된 보류 없음 · 재공창고(창고 유형 IN_PROCESS)에 쓸 수 있는 양 > 0. 검사 대기 LOT 은 상태가 정상이 아니라 빠진다. 「자재 투입 스캔」을 끈 공정(실적 때 재공에서 자동 차감)과 추적 시스템 연동 W/O 는 빈 배열이다. 앞 공정이 없어도(sourceOperation null) 따로 찬다. sort·producedOn 은 items 와 같게 적용하고, 최대 200줄(넘으면 inProcessTruncated). 누가: 관리웹 계정 W-02-05·P-02-03, POP 단말은 단말 공장의 진행 중 W/O 이고 그 공정 매핑에 「자재 투입」이 켜진 단말. 근거: 피처 018 contracts §2 · R-6 · omf-all-around#365
      */
     get: {
       parameters: {
@@ -72252,6 +72252,65 @@ export interface components {
       /** @example EA */
       uomCode: string;
     };
+    /** @description 재공에서 바로 투입할 수 있는 생산 LOT 한 줄(사용자 결정 2026-12-12) */
+    InProcessCandidate: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      lotId: number;
+      /** @example P2612010001 */
+      lotNo: string;
+      /**
+       * Format: int64
+       * @description LOT 의 품목 — 그 W/O 계획 BOM 의 자재 품목이다(W/O 품목이 아니다). 투입 등록의 itemId 로 그대로 보낸다
+       * @example 1001
+       */
+      itemId: number;
+      /** @example SF-A100 */
+      itemCode: string;
+      /**
+       * @description 그 품목의 원래 이름. 화면 언어 이름은 itemNameKo · itemNameVi 이고, 비었으면 이 값을 보인다
+       * @example 반제품 A
+       */
+      itemName: string;
+      /**
+       * @description 그 품목의 한국어 이름 — 없으면 null
+       * @example 반제품 A
+       */
+      itemNameKo: string | null;
+      /**
+       * @description 그 품목의 베트남어 이름 — 없으면 null
+       * @example Bán thành phẩm A
+       */
+      itemNameVi: string | null;
+      /**
+       * Format: date
+       * @description 생산일 — 그 LOT 에 처음 실적이 배분된 날(공장 현지 날짜)
+       * @example 2026-12-01
+       */
+      producedOn: string;
+      /**
+       * Format: int64
+       * @description 그 LOT 을 만든 W/O. 만든 W/O 가 없는 LOT 은 이 키와 workOrderNo 가 없다
+       * @example 1001
+       */
+      workOrderId?: number;
+      /** @example WO2612010001 */
+      workOrderNo?: string;
+      /**
+       * @description 재공창고에서 쓸 수 있는 양(LOT 단위) — 투입 줄 처음 값. 투입은 이 LOT 의 단위(uomId)로 보낸다
+       * @example 40
+       */
+      remainingQty: number;
+      /**
+       * Format: int64
+       * @example 1
+       */
+      uomId: number;
+      /** @example EA */
+      uomCode: string;
+    };
     /** @description 반제품 후보 목록(피처 018 FR-009b) */
     WipCandidateListResponse: {
       /**
@@ -72264,6 +72323,10 @@ export interface components {
       items: components['schemas']['WipCandidate'][];
       /** @description 최대 200줄을 넘어 잘렸다 */
       truncated: boolean;
+      /** @description 재공에서 바로 투입할 수 있는 생산 LOT(사용자 결정 2026-12-12) — 없으면 빈 배열 */
+      inProcessItems: components['schemas']['InProcessCandidate'][];
+      /** @description inProcessItems 가 최대 200줄을 넘어 잘렸다 */
+      inProcessTruncated: boolean;
     };
     /** @description 반제품 대조 줄(피처 018 FR-005·008a·008d) — 최종 마감 미리보기와 W/O 단건(withWipReconcile)이 같은 셈을 싣는다. 앞 공정이 없으면(첫 공정·앞 공정 외주) 줄 자체가 null */
     WipReconcile: {

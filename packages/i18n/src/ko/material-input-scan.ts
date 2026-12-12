@@ -147,6 +147,7 @@ export const materialInputScan = {
     open: '반제품 목록에서 고르기',
     title: '투입할 반제품 LOT 선택',
     scope: (item: string, operation: string): string => `품목 ${item} · 이전 공정 ${operation}`,
+    inProcessScope: (items: string): string => `재공창고 반제품 (품목 ${items})`,
     producedOn: '생산일',
     producedOnAll: '전체',
     count: (count: number): string => `${String(count)}건`,
