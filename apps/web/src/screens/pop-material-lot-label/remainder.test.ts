@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { remainderLotIds } from './label-table';
 import type { LabelLot } from './types';
 
-/** 미출력 탭 한 줄 — 자동, P/O 라인 7101, 100 EA. */
 const row = (lotId: number, seq: number, over: Partial<LabelLot> = {}): LabelLot => ({
   lotId,
   lotNo: `SYN|100|261124|SYN-S|${String(lotId)}`,

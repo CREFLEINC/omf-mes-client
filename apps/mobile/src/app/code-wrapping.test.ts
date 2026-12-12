@@ -24,11 +24,6 @@ const cssFiles = (): string[] => {
 
 const stripComments = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
-/**
- * 스캔한 코드는 띄어쓰기가 없는 한 덩어리다. 접히지 않으면 상자 밖으로 나가 뒷자리가 잘리고,
- * 잘렸다는 표시가 없어 작업자는 보이는 데까지를 번호 전체로 읽는다. 실제로 34자리 자재 LOT 이
- * 360dp 화면에서 카드 밖으로 나가 있었다.
- */
 describe('코드 줄바꿈', () => {
   it('본문 전체에 줄바꿈을 허용한다', () => {
     const css = stripComments(readFileSync(join(SRC, 'app', 'app.css'), 'utf-8'));
@@ -37,10 +32,6 @@ describe('코드 줄바꿈', () => {
     expect(css).toMatch(rule);
   });
 
-  /**
-   * 되돌리는 선언 하나면 그 화면만 다시 넘친다. 셸에 건 규칙은 상속이라, 화면 CSS 가
-   * normal 로 덮으면 조용히 꺼진다.
-   */
   it('화면 CSS 가 줄바꿈을 되돌리지 않는다', () => {
     const offenders: string[] = [];
 

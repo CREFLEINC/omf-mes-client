@@ -32,7 +32,6 @@ import { PaneEmptyIcon } from '../../patterns/pane-empty-icon';
 const t = messages.lotStatusHistory;
 const hubText = messages.common.inspectionHub;
 
-/* 좌우 · 상하 배치는 검사 조회·판정 묶음과 따로 기억한다. */
 const LOT_STATUS_ORIENTATION_KEY = 'omf-mes:lot-status:split-orientation';
 
 const inactiveLabel = (label: string, isActive: boolean): string =>
@@ -78,7 +77,6 @@ const LotBoard = ({
   const lotTypes = useLotTypeOptions();
   const lotStatuses = useLotStatusOptions();
   const warehouses = useWarehouseReferenceOptions();
-  /* 창고 선택지는 위 줄 사업부의 공장 것만(사용자 지시 2026-12-10). */
   const inCurrentPlant = useCurrentPlantFilter();
 
   const { splitRef, aboveRef } = useFitToViewport();
@@ -108,7 +106,6 @@ const LotBoard = ({
           onReset={onReset}
         />
       </section>
-      {/* 목록과 LOT 상세를 나란히(상하 배치면 위아래로) 둔다 — 종전에는 상세가 창으로 떴다(사용자 2026-10-30). */}
       <div
         ref={splitRef}
         className={`po-board-split inspection-split lot-status-split${layout.orientation === 'column' ? ' is-stacked' : ''}`}
@@ -128,7 +125,6 @@ const LotBoard = ({
           onPageSizeChange={onPageSizeChange}
           onSelectLot={onSelectLot}
           selectedLotId={selectedLotId}
-          /* 005 FR-035 — 그 입하 LOT 으로 거른다. 다른 조건은 그대로, 쪽은 1로(조회 단추와 같은 길). */
           onFilterInboundLot={(ref) =>
             onSearch({
               ...filters,
@@ -158,7 +154,6 @@ const LotBoard = ({
           aria-label={t.detail.title}
         >
           {selectedLotId === null ? (
-            /* 고른 LOT 이 없으면 아이콘과 한 줄 안내만 — 칸 제목 「LOT 상세」는 두지 않는다(omf-all-around#228). */
             <>
               <EmptyState
                 size="sm"
@@ -181,11 +176,6 @@ const LotBoard = ({
   );
 };
 
-/**
- * 품질관리 > LOT 상태 > LOT 현황 — LOT 을 찾아 고르면 오른쪽 상세에서 변경 이력을 보고 상태를 바꾼다. 종전 「LOT 상태 이력」
- * · 「LOT 상태 변경」 탭을 여기로 합쳤다(사용자 결정 2026-12-08) — 여러 LOT 의 이력을 기간으로 찾던 목록은 없앴고(이력은 LOT
- * 마다 상세의 「LOT 변경 이력」 탭에서 본다), 상태 변경은 상세 표 아래 「상태 변경」 줄이 맡는다.
- */
 export const LotStatusHistoryScreen = () => {
   const hub = usePageHub();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -206,7 +196,6 @@ export const LotStatusHistoryScreen = () => {
 
   return (
     <>
-      {/* 탭 묶음 안이면 탭 막대가 화면 이름을 말한다 — 경로·제목을 세우지 않는다(omf-all-around#210). */}
       {hub === null && (
         <PageHeader
           title={t.title}
@@ -228,7 +217,6 @@ export const LotStatusHistoryScreen = () => {
         onPageChange={changePage}
         pageSize={pageSize}
         onPageSizeChange={(size) => setSearchParams((current) => withLotPageSize(current, size))}
-        /* 고른 줄을 다시 누르면 선택을 푼다. */
         onSelectLot={(lotId) =>
           setSearchParams((current) =>
             withSelectedLot(current, lotId === selectedLotId ? null : lotId),

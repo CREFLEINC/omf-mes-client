@@ -20,9 +20,6 @@ import {
 import { LeftoverMaterialStep } from './leftover-step';
 import type { IssuedLotRow, TransferTarget, TransferTargets } from './lines';
 
-/*
- * 작업지시 마감 뒤 「남은 자재」 단계(사용자 결정 2026-12-10 · 서버 회신 msg_8e62904ef01a). 값은 모두 합성값이다.
- */
 const t = messages.fieldReturn.leftover;
 const WORKER = '900031';
 const WO = 610;
@@ -86,13 +83,11 @@ describe('남은 자재 — 순수 판정', () => {
       lot({ lotId: 34, lotNo: 'SYN-R-3', remainingQty: 0 }),
     ];
     expect(leftoverLotsOf(rows).map((row) => row.lotId)).toEqual([32]);
-    /* 서버가 남는 양을 모르면(키 없음) 남은 양이 있고 이관하지 않은 LOT 만. */
     expect(leftoverLotsOf([pin()]).map((row) => row.lotId)).toEqual([41]);
     expect(leftoverLotsOf([pin({ transferredOutQty: 5, remainingQty: 495 })])).toEqual([]);
   });
 
   it('앞서 이관한 LOT 도 남는 양이 있으면 보이고, 다시 이관할 수는 없어 반납 줄', () => {
-    /* 실데이터(로컬 W/O 573): 50 kg 출고 · 12.5 kg 이관 · 실적 없음 → 남는 양 37.5. */
     const sent = lot({
       issuedQty: 50,
       transferredOutQty: 12.5,
@@ -109,7 +104,6 @@ describe('남은 자재 — 순수 판정', () => {
     expect(leftoverQtyTextOf(lot({ leftoverQty: 16.9 }), [lot()], null)).toBe('16.9');
     expect(leftoverQtyTextOf(lot(), [lot()], 16.9)).toBe('16.9');
     expect(leftoverQtyTextOf(lot(), [lot(), lot({ lotId: 33 })], 16.9)).toBe('');
-    /* 상한은 그 LOT 의 남은 양. */
     expect(leftoverQtyTextOf(lot({ leftoverQty: 30 }), [lot()], null)).toBe('25');
   });
 
@@ -221,7 +215,6 @@ const render = (options: Options = {}) => {
       respond: async (request) => {
         const body = (await request.clone().json()) as { lotId: number; qty: number };
         posts.push({ path: 'transfer', body });
-        /* 서버처럼 이관한 LOT 은 남는 양이 0 이 된다 — 다시 읽혀도 결과 화면에 머물러야 한다(실데이터 W/O 568). */
         lots = lots.map((row) =>
           row.lotId === body.lotId
             ? {
@@ -277,7 +270,6 @@ describe('남은 자재 단계', () => {
     );
     expect(within(lots).getAllByRole('listitem')).toHaveLength(2);
     expect(await screen.findByText('SYN-WO-12')).toBeInTheDocument();
-    /* 이관을 고른 LOT 은 이관 단추가 눌린 채, 마감 안내 문장은 없다. */
     const resin = within(lots).getByRole('radiogroup', {
       name: t.actionLabel('SYN-R|25|261209|1|0001-S1'),
     });

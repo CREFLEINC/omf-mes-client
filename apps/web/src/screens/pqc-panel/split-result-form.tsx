@@ -37,7 +37,6 @@ export interface SplitResultFormProps {
   onDispositionChange: (choice: DispositionState) => void;
   onPadFieldChange: (target: PadTarget | null) => void;
   isLocked: boolean;
-  /** 관리웹 폼과 같은 꼴을 맞추려 받는다 — POP 분할 화면은 쓰지 않는다. */
   targetQty?: number;
 }
 
@@ -52,14 +51,6 @@ const rejectedMicro = (raw: string): bigint | null => (raw.trim() === '' ? 0n : 
 const toDisposition = (value: string): DispositionState =>
   value === 'REWORK' || value === 'SCRAP' ? value : null;
 
-/**
- * POP 생산 실적 분할 패널의 《결과 입력》(omf-all-around#107 UI/UX) — 수량 넷을 한 줄에, 종합 판정 옆에 처분을 둔다.
- * 관리웹 W-03-11 은 `result-form` 을 그대로 쓴다(웹 UI/UX 는 하지 않기로 했다).
- *
- * 판정·수량 규칙은 단독 화면 P-02-13 의 `pqc-inspection/result-panel` 과 같다 — 그 화면은 건드리지 않기로 해
- * (사용자 결정) 패널 몫을 따로 둔다. ⛔ 적용 생산구간(시작·종료 시각) 칸이 없다 — 서버가 그 값을 어디에도
- * 저장하지 않아(계약 저장 본문에 칸이 없다) 패널에서 걷었다(담당자 결정 2026-10-19).
- */
 export const SplitResultForm = ({
   inspectedDraft,
   onInspectedChange,

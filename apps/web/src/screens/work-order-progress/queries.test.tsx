@@ -65,10 +65,6 @@ describe('workOrderProgressKeys', () => {
 });
 
 describe('조회를 열지 않는 자리', () => {
-  /*
-   * 요청이 안 나가는 것만으로는 부족하다. 조회를 열어 둔 채 안에서 던지게 두어도 요청은
-   * 안 나가지만 **훅이 오류 상태가 된다** — 고르기도 전에 화면에 조회 실패가 뜬다.
-   */
   it('⛔ 기간이 막히면 요청도 없고 오류도 아니다', async () => {
     const { urls, fetch } = collecting();
 
@@ -124,10 +120,6 @@ describe('useWorkOrderProgressList', () => {
     expect(new URLSearchParams(urls[0]?.split('?')[1] ?? '').get('withProgress')).toBe('true');
   });
 
-  /*
-   * ⛔ **L-6 — 자동 갱신을 두지 않는다.** 관리자 조회 화면에 폴링을 두면 서버 부하가 사용자
-   * 수만큼 곱해진다. 갱신은 사람이 새로고침을 누를 때만 일어난다.
-   */
   it('⛔ 가만히 두면 다시 부르지 않는다 — 폴링이 없다', async () => {
     const { urls, fetch } = collecting();
 
@@ -155,7 +147,6 @@ describe('useWorkOrderProgressList', () => {
 });
 
 describe('useWorkOrderDetail', () => {
-  /* 상세 창의 양품 · 불량 · 달성률이 실적 누계에서 온다. */
   it('고른 W/O 의 상세를 실적 누계와 함께 부른다', async () => {
     const { urls, fetch } = collecting();
 
@@ -205,7 +196,6 @@ describe('useWorkOrderCrew', () => {
         ]);
       }
       if (url.pathname === '/production/production-results') {
-        /* 배분 없는 실적 — 적은 사람 이름은 작업자 상세로 푼다. */
         return jsonResponse(
           page([
             {
@@ -257,7 +247,6 @@ describe('useWorkOrderCrew', () => {
 });
 
 describe('useWorkOrderStatusCounts', () => {
-  /* 고르지 않았으면 목록의 요약이 이미 상태 전체를 센 것이다. */
   it('⛔ 상태를 고르지 않았으면 요청도 없고 오류도 아니다', async () => {
     const { urls, fetch } = collecting();
 

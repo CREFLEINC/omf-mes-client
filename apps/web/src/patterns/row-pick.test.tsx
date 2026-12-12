@@ -74,10 +74,6 @@ describe('rowPickHandlers — 줄 아무 곳이나 눌러 고르기(#360)', () =
     expect(onPick).not.toHaveBeenCalled();
   });
 
-  /*
-   * 고른 줄을 다시 누르면 고르는 단추의 함수(선택 해제)에 닿는다 — 빈 칸 · 단추 · Enter 모두(사용자 지시 2026-11-27 ·
-   * #360 「2번 클릭하면 선택 해제」). 입력이 사라지는 화면의 확인 팝업은 그 함수가 띄운다.
-   */
   it('고른 줄은 빈 칸 · 고르는 단추 · Enter 어느 쪽으로 눌러도 단추의 함수(해제)에 닿는다', async () => {
     const { onPick, user } = renderTable(null, '합성 나');
 
@@ -125,7 +121,6 @@ describe('rowPickHandlers — 줄 아무 곳이나 눌러 고르기(#360)', () =
     expect(onPick).toHaveBeenCalledTimes(2);
   });
 
-  /* 고른 줄이어도 그 줄의 다른 단추는 그쪽만 받는다. */
   it('고른 줄의 다른 단추는 그대로 받는다', async () => {
     const { onOther, user } = renderTable(null, '합성 가');
 

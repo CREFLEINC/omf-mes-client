@@ -4,8 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { materialLot } from './fixtures';
 import { materialLotStatus } from './types';
 
-/** W-01-16 상세 자재 관리 LOT 상태 칩(G2 L5). 지어낸 값만 쓴다. */
-
 const s = messages.inboundWorkRecord.detail.lotStatus;
 
 describe('W-01-16 자재 관리 LOT 상태 칩', () => {

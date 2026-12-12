@@ -13,28 +13,19 @@ const t = messages.erpSalesOrder;
 export interface ErpSalesOrderListPaneProps {
   rows: SalesOrder[];
   isLoading: boolean;
-  /** 서버가 준 쪽 정보. */
   meta: PageNavMeta;
   selectedId: number | null;
   partnerCodeOf: (id: number) => string;
   partnerNameOf: (id: number) => string;
-  /** 수주 상태(공통코드 `SALES_ORDER_STATUS` · 서버 장부 P-68) */
   statusNameOf: (code: string) => string;
-  /** ERP 수주 유형(공통코드 `SO_TYPE`) — 서버 #737 · P-67 */
   orderTypeNameOf: (code: string | null | undefined) => string;
-  /** ERP 영업그룹(공통코드 `SALE_GROUP`) — 서버 #737 · P-67 */
   salesGroupNameOf: (code: string | null | undefined) => string;
   onSelect: (salesOrderId: number) => void;
-  /** 고른 줄을 다시 누르면 고르기를 푼다. */
   onUnselect: () => void;
   onChangePage: (page: number) => void;
   onChangeSize: (size: ListPageSize) => void;
 }
 
-/**
- * 수주 목록 — 목록 상자 내용. 줄 어디를 눌러도 그 건을 고른다. 수주 유형 · 영업 그룹도 목록에서 본다(되살림 · 사용자
- * 지시 2026-11-24). 행 고르기 말고는 조작이 없다 — 읽기 전용 화면이다.
- */
 export const ErpSalesOrderListPane = ({
   rows,
   isLoading,
@@ -52,7 +43,6 @@ export const ErpSalesOrderListPane = ({
 }: ErpSalesOrderListPaneProps) => {
   const columns: Column<SalesOrder>[] = [
     { key: 'salesOrderNo', header: t.fields.salesOrderNo, width: '152px' },
-    /* 고객사 코드와 이름은 열을 나눈다(C-10 · 사용자 지시 2026-11-30). */
     {
       key: 'customerId',
       header: t.fields.customerCode,
@@ -65,10 +55,8 @@ export const ErpSalesOrderListPane = ({
       width: '168px',
       render: (row) => <OneLine text={partnerNameOf(row.customerId)} />,
     },
-    /* 수주 유형 · 영업 그룹 — 목록에서도 본다(되살림 · 사용자 지시 2026-11-24). */
     {
       key: 'erpOrderTypeCode',
-      /* 정렬 표시 없음 — 수주 유형은 글자째 왼쪽(사용자 지시 2026-12-06). */
       header: t.fields.orderType,
       width: '144px',
       render: (row) => <OneLine text={orderTypeNameOf(row.erpOrderTypeCode)} />,
@@ -114,7 +102,6 @@ export const ErpSalesOrderListPane = ({
       <ErpListTable
         label={t.panes.list}
         storageKey="omf-mes:erp-sales-order:columns:orders"
-        /* 열 일곱 — 줄여 잘리지 않게 가로로 구른다(사용자 지시 2026-11-24 열 되살림). */
         scrollX
         columns={columns}
         rows={rows}

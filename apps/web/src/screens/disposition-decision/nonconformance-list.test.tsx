@@ -87,15 +87,10 @@ describe('NonconformanceList', () => {
         t.values.statusWithProgress('합성 상태 C', t.values.dispositionProgress.PARTIAL),
       ),
     ).toBeInTheDocument();
-    /* 미판정은 상태(판정 대기)와 같은 말이라 덧붙이지 않는다. */
     expect(screen.getByText('합성 상태 C')).toBeInTheDocument();
     expect(screen.queryByText(t.values.dispositionProgress.NOT_STARTED)).toBeNull();
   });
 
-  /*
-   * ⭐ 「원천으로 거를 수 없다」 안내가 «사라졌음»을 못박는다(#648). 축이 되살아났으므로
-   * 그 문장은 이제 거짓이고, 표 머리에 남아 있으면 화면이 있는 기능을 없다고 말한다.
-   */
   it('⭐ 원천을 못 거른다는 안내를 표 머리에 두지 않는다', () => {
     renderList();
 
@@ -131,7 +126,6 @@ describe('NonconformanceList', () => {
   it('대상 LOT이 실려 오지 않은 행의 수량 칸을 비운다', () => {
     renderList();
 
-    /* 「—」는 수량 칸과, 이름을 못 찾은 품목의 품목코드 칸 두 곳(#352). */
     const qtyIndex = screen
       .getAllByRole('columnheader')
       .findIndex((header) => header.textContent?.includes(t.detail.affectedQty));

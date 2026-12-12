@@ -48,10 +48,6 @@ const renderPane = (overrides: Partial<OperationsPaneProps> = {}) => {
 const bodyRows = (): HTMLElement[] => screen.getAllByRole('row').slice(1);
 
 describe('OperationsPane', () => {
-  /*
-   * 서버 채번은 서버 재량이다(연번일 수도, 간격 채번일 수도 있다).
-   * 그 값을 그대로 보이면 사용자가 그것을 자료로 읽고 「10번 공정」이라고 부르게 된다.
-   */
   it('서버가 순서 값 10·20을 줘도 표시 번호는 1·2다', () => {
     renderPane();
 
@@ -62,7 +58,6 @@ describe('OperationsPane', () => {
     expect(screen.queryByText('20')).not.toBeInTheDocument();
   });
 
-  /* 피처 018 FR-014 · Q24 — 칸 이름 「자재 투입 스캔」, 끈 공정의 칩 「자재 스캔 안 씀」(ko·vi). 값은 그대로. */
   it('Q24·US4-5·FR-014 「자재 투입 스캔」을 끈 공정은 「자재 스캔 안 씀」 칩, 이름은 ko·vi 함께 바뀐다', () => {
     const [first, ...rest] = DRAFTS;
     if (first === undefined) throw new Error('픽스처 공정이 없다');
@@ -72,7 +67,6 @@ describe('OperationsPane', () => {
     expect(messages.routing.operationFlags.materialInputManaged).toBe('자재 투입 스캔');
     expect(vi18n.routing.operationFlags.materialInputManaged).toBe('Quét nạp vật tư');
     expect(vi18n.routing.values.inputScanOff).toBe('Không quét vật tư');
-    /* 값(사용 / 스캔 안 함)은 그대로다. */
     expect(messages.routing.values.inputScanUsed).toBe('사용');
     expect(messages.routing.values.inputScanNotUsed).toBe('스캔 안 함');
   });
@@ -85,11 +79,6 @@ describe('OperationsPane', () => {
     expect(within(first).getByText('1차 사출')).toBeInTheDocument();
   });
 
-  /*
-   * 확인 아이콘을 7개 늘어놓으면 보조기술에서 의미가 잡히지 않고 열이 화면 폭을 먹는다.
-   * 켜진 것의 이름만 이어 한 칸에 낸다.
-   */
-  /* 「첫 항목 외 N개」로 줄이고, 누르면 칸 안에서 전체를 펼친다(아코디언 · #231). */
   it('관리 항목 열은 「첫 항목 외 N개」로 줄이고, 누르면 전체를 펼치고 다시 누르면 접는다', async () => {
     const { user } = renderPane();
 
@@ -114,7 +103,6 @@ describe('OperationsPane', () => {
     expect(within(bodyRows()[1] as HTMLElement).getByText('없음')).toBeInTheDocument();
   });
 
-  /* 서버 비율 0.98 을 화면은 98% 로 보인다(사용자 지시 · #231). */
   it('표준 수율을 퍼센트로 내고 라벨에 (%)를 적는다', () => {
     renderPane();
 
@@ -131,10 +119,6 @@ describe('OperationsPane', () => {
     expect(within(bodyRows()[1] as HTMLElement).getAllByText('—').length).toBeGreaterThan(0);
   });
 
-  /*
-   * 정렬은 보는 방식이고 재배치는 편집이라 함께 쓰면 결과가 어긋난다.
-   * 디자인 시스템도 정렬이 켜지면 순서 이동 버튼을 비활성화한다.
-   */
   it('정렬 가능한 열을 두지 않는다 — 헤더에 정렬 버튼도 aria-sort도 없다', () => {
     renderPane();
 
@@ -205,10 +189,6 @@ describe('OperationsPane — 편집', () => {
     expect(props.onAdd).toHaveBeenCalledTimes(1);
   });
 
-  /*
-   * 행 안의 아이콘 버튼은 보이는 글자가 없어 접근 이름이 곧 이름이다.
-   * 표시 번호를 함께 넣지 않으면 「수정」이 행마다 되풀이돼 어느 행인지 알 수 없다.
-   */
   it('행마다 표시 번호가 붙은 수정·삭제를 낸다', async () => {
     const { props, user } = renderPane();
     const rows = bodyRows();
@@ -220,10 +200,6 @@ describe('OperationsPane — 편집', () => {
     expect(props.onRemove).toHaveBeenCalledWith(DRAFTS[0]?.draftId);
   });
 
-  /*
-   * 순서 이동 열은 디자인 시스템 `Table`이 렌더한다.
-   * 첫 행의 위로·마지막 행의 아래로가 비활성인 것도 디자인 시스템의 몫이며, 여기서는 그것이 켜졌는지를 본다.
-   */
   it('순서 이동 버튼을 내고 첫 행 위로·마지막 행 아래로는 비활성이다', () => {
     renderPane();
     const rows = bodyRows();
@@ -240,7 +216,6 @@ describe('OperationsPane — 편집', () => {
     ).toBeDisabled();
   });
 
-  /** 순서를 바꾸는 것은 초안만 바꾼다. 여기서 저장을 부르지 않는다(공유계약 A-5). */
   it('아래로 이동은 자기 자리와 다음 자리를 올리고 저장은 부르지 않는다', async () => {
     const { props, user } = renderPane({ isDirty: true });
 
@@ -294,16 +269,7 @@ describe('OperationsPane — 편집', () => {
     expect(screen.getByText('공정을 저장하지 못했습니다.')).toBeInTheDocument();
   });
 
-  /*
-   * 확정·폐기 Rev에서는 라인도 잠긴다. 「추가·수정·삭제·순서 이동·저장」이 전부 막히고
-   * 무엇이 막혔는지·어떻게 푸는지가 한 번 보인다(여러 컨트롤이 공유하는 안내 — 배치 규범 4의 이탈 조건).
-   */
-  /*
-   * 잠긴 Rev(확정 · 폐기)는 고칠 수단을 세우지 않는다 — 비활성 단추와 사유 문장 대신 조회할 정보만(사용자 지시 · #231).
-   * 저장 · 취소는 이 칸이 아니라 설정 탭 맨 아래 줄 몫이고, 그 줄도 잠긴 Rev 에는 세우지 않는다.
-   */
   it('잠긴 상태에서는 공정 추가 · 수정 · 삭제 · 순서 이동을 세우지 않고 정보 칸만 낸다', () => {
-    /* 상세 카드처럼 저장 줄은 바깥(설정 탭 맨 아래)에 맡긴다. */
     renderPane({ isEditable: false, isDirty: true, showSaveActions: false });
 
     expect(screen.queryByRole('button', { name: '공정 추가' })).not.toBeInTheDocument();
@@ -313,11 +279,9 @@ describe('OperationsPane — 편집', () => {
       expect(within(row).queryByRole('button', { name: /공정 삭제$/ })).toBeNull();
     }
     expect(screen.queryByRole('button', { name: '위로 이동' })).not.toBeInTheDocument();
-    /* 사유 문장은 화면에 펼치지 않는다 — 남은 것은 화면 낭독기용 숨긴 글뿐이다. */
     for (const note of screen.queryAllByText(OPERATIONS_LOCK_REASON)) {
       expect(note.className).toMatch(/visually-hidden/);
     }
-    /* 공정 정보는 그대로 보인다. */
     expect(screen.getByText('1차 사출')).toBeInTheDocument();
   });
 });

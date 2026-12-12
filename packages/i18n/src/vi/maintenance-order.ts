@@ -1,10 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-05-05 보전지시 발행. 트리거 여럿을 지시 하나로 묶는 화면이라, 옮긴 말도
- * 「지금 무엇을 하나로 묶고 있는가」를 계속 말한다.
- */
 export const maintenanceOrder: Translated<typeof ko.maintenanceOrder> = {
   title: 'Phát hành lệnh bảo trì',
   breadcrumbRoot: 'Quản lý bảo trì thiết bị',
@@ -17,7 +13,6 @@ export const maintenanceOrder: Translated<typeof ko.maintenanceOrder> = {
 
   triggers: {
     heading: 'Những mục chưa có lệnh phát hành',
-    /** 트리거는 kích hoạt 로 굳힌다 — 이 화면에서만 쓰는 말이라 한 낱말로 둔다. */
     sameEquipmentOnly:
       'Một lệnh chỉ gộp được các kích hoạt của cùng một thiết bị. Chọn một thiết bị thì dòng của thiết bị khác bị khóa.',
     lockedOtherEquipment:

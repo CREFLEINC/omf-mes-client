@@ -19,15 +19,10 @@ const measuredValue = (row: InspectionMeasurement): string => {
 
 interface MeasurementSectionProps {
   inspectionResultId: number;
-  /** 검사 항목 번호 → 이름(측정 요약에서). */
   itemNames: ReadonlyMap<number, string>;
   judgmentSource: LookupSource;
 }
 
-/**
- * 항목별 측정 결과 — 검사 결과 상세의 「검사 상세 및 이력」 탭 안에 측정치 표를 바로 둔다(사용자 시안 2026-11-02). 창을 따로
- * 열지 않고 검사 결과와 측정값을 이어 본다. 판정은 합격 초록 · 불합격 빨강 표식.
- */
 export const MeasurementSection = ({
   inspectionResultId,
   itemNames,
@@ -99,7 +94,6 @@ export const MeasurementSection = ({
               getRowId={(row) => String(row.inspectionMeasurementId)}
               empty={<p className="field-note">{t.empty}</p>}
             />
-            {/* 공용 쪽 이동 줄 — 1쪽 · 0건이어도 늘 보인다(#360). 쪽 크기는 서버가 정한 값이라 고르는 칸이 없다. */}
             <div role="group" aria-label={t.pagination}>
               <PageNav
                 meta={{

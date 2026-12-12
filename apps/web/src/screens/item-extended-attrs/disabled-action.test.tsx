@@ -12,10 +12,6 @@ describe('DisabledAction — 배치 규범 4', () => {
     expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
   });
 
-  /*
-   * 비활성 컨트롤은 포커스를 받지 못해 툴팁만으로는 키보드·스크린리더 사용자가 닿을 수 없다.
-   * 사유를 항상 보이는 DOM 텍스트로 두고 `aria-describedby`로 잇는 것이 그 답이다.
-   */
   it('사유가 보이는 텍스트로 있고 액션과 이어져 있다', () => {
     render(<DisabledAction label="저장" reason={REASON} />);
 

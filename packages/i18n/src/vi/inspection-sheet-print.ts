@@ -1,4 +1,3 @@
-/** In phiếu kiểm tra sản phẩm A4 — chép đúng tên ô của mẫu giấy (VN · B-05-101). */
 export const inspectionSheetPrint = {
   title: 'Phiếu kiểm tra sản phẩm',
   model: 'Model',

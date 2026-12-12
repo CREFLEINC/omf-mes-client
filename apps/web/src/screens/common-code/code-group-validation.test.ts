@@ -28,7 +28,6 @@ describe('validateCodeGroupForm', () => {
     expect(errors.groupName).toBe('필수 입력 항목입니다.');
   });
 
-  /* 눈으로 구분되지 않는 다른 값이 저장되면 중복 판정이 어긋난다. */
   it('공백만 넣은 필수 항목도 막는다', () => {
     const errors = validateCodeGroupForm(values({ groupCode: '   ', groupName: '\t ' }));
 
@@ -58,22 +57,16 @@ describe('validateCodeGroupForm', () => {
     ).toBeUndefined();
   });
 
-  /* 저장되는 값은 앞뒤 공백을 턴 값이다 — 길이도 그 값으로 센다. */
   it('길이는 앞뒤 공백을 턴 값으로 센다', () => {
     expect(
       validateCodeGroupForm(values({ groupCode: `  ${'A'.repeat(50)}  ` })).groupCode,
     ).toBeUndefined();
   });
 
-  /* 계약이 널을 허용한다 — 비우는 것이 정상 값이다. */
   it('설명은 비어도 막지 않는다', () => {
     expect(validateCodeGroupForm(values({ description: '' })).description).toBeUndefined();
   });
 
-  /*
-   * 코드 중복은 검사하지 않는다 — 계약이 그 판정을 서버 몫으로 두었고(전역 유일 제약),
-   * 화면이 흉내 내면 서버와 다른 답을 낼 수 있다.
-   */
   it('코드 중복을 화면이 판정하지 않는다', () => {
     expect(validateCodeGroupForm(values({ groupCode: 'SYN-GRP-01' }))).toEqual({});
   });

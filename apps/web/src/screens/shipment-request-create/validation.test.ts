@@ -79,13 +79,6 @@ describe('validateHeader', () => {
 });
 
 describe('validateLines', () => {
-  /*
-   * ⛔ **아직 안 채운 칸은 «오류»가 아니라 «미완»이다**(사용자 지시 2026-09-18). 줄마다 붉게
-   *    적지 않는다 — 라인을 막 추가한 사람에게 경고가 먼저 서면 아무것도 안 했는데 잘못한
-   *    것처럼 읽힌다.
-   * ⭐ **그래도 편성은 막는다.** 둘을 한 시험에서 함께 붙든다 — 갈라 두면 「안 적는다」만 남기고
-   *    막는 것을 잃어도 시험이 통과한다. 그러면 단추가 열린 채 눌리고 아무 일도 안 일어난다.
-   */
   it('단독 생성 줄의 빈 품목·단위는 붉게 적지 않되 편성을 막는다', () => {
     const target = line({ salesOrderLineId: null, itemId: '', uomId: '' });
     const { errors, isIncomplete } = validateLines([target]);
@@ -104,7 +97,6 @@ describe('validateLines', () => {
     expect(isIncomplete).toBe(false);
   });
 
-  /* 다 채운 줄은 막지 않는다 — 「늘 막는다」로 굳어도 위 시험은 통과한다. */
   it('다 채운 단독 생성 줄은 막지 않는다', () => {
     const target = line({
       salesOrderLineId: null,
@@ -170,8 +162,6 @@ describe('hasAllocatableLine', () => {
     );
   });
 });
-
-/* ── 피처 012 — 사업부·출고 창고·나눈 줄 합 ─────────────────────────────── */
 
 describe('사업부·출고 창고·나눈 줄 검사(FR-001·003·005)', () => {
   const draft = (patch: Partial<ShipmentRequestLineDraft>): ShipmentRequestLineDraft => ({

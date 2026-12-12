@@ -1,18 +1,4 @@
-/**
- * QR 부호화 — 바이트 모드 · 정정 수준 M · 버전 1~40.
- *
- * ⭐ **화면이 그린 것을 기계가 읽는다.** 사람이 보고 「그럴듯하다」로 판정할 수 없는 그림이라,
- * 틀려도 조용하다 — 격자는 멀쩡히 그려지고 스캐너만 못 읽는다. 그래서 이 파일의 모든 표는
- * **알려진 정답 행렬과 대조하는 시험**을 함께 둔다(`qr-encode.test.ts`).
- *
- * ⛔ **표현을 만들지 않는다.** 여기서 나오는 것은 참/거짓 격자뿐이고 SVG·색·크기는 `qr-code.tsx`가
- * 맡는다 — 부호화가 표현에 얽히면 둘 다 시험하기 어려워진다.
- *
- * 정정 수준을 M 하나로 둔다. 라벨에 인쇄해 현장에서 스캔하는 쓰임이라 L은 얼룩에 약하고
- * Q·H는 같은 자료에 더 큰 격자를 요구한다 — 고를 일이 없는 선택지를 열어 두지 않는다.
- */
 
-/** 갈릭 필드 GF(256), 원시 다항식 0x11D. 리드-솔로몬이 이 위에서 돈다. */
 const EXP = new Uint8Array(512);
 const LOG = new Uint8Array(256);
 
@@ -34,13 +20,6 @@ const gfMul = (a: number, b: number): number => {
   return EXP[((LOG[a] ?? 0) + (LOG[b] ?? 0)) % 255] ?? 0;
 };
 
-/**
- * 생성 다항식 — 차수만큼 (x + α^i)를 곱해 얻는다.
- *
- * ⭐ **계수는 «차수가 큰 쪽이 앞»이다.** 나머지 계산이 앞자리를 최고차로 읽으므로 여기서도
- * 같은 순서로 쌓는다 — 순서가 뒤집히면 격자는 멀쩡히 그려지고 정정 코드워드만 조용히
- * 달라진다. 그래서 이 파일은 정답 행렬과 대조하는 시험을 함께 둔다.
- */
 const generatorPoly = (degree: number): number[] => {
   let poly = [1];
 
@@ -57,7 +36,6 @@ const generatorPoly = (degree: number): number[] => {
   return poly;
 };
 
-/** 한 블록의 정정 코드워드. */
 const errorCodewords = (data: number[], count: number): number[] => {
   const gen = generatorPoly(count);
   const remainder = new Array<number>(count).fill(0);
@@ -76,10 +54,6 @@ const errorCodewords = (data: number[], count: number): number[] => {
   return remainder;
 };
 
-/**
- * 버전별 블록 구성 — 정정 수준 M 한 줄만 둔다.
- * `[블록당 정정 코드워드, 1군 블록 수, 1군 자료 코드워드, 2군 블록 수, 2군 자료 코드워드]`
- */
 const EC_M: readonly (readonly [number, number, number, number, number])[] = [
   [10, 1, 16, 0, 0],
   [16, 1, 28, 0, 0],
@@ -123,7 +97,6 @@ const EC_M: readonly (readonly [number, number, number, number, number])[] = [
   [28, 18, 47, 31, 48],
 ];
 
-/** 버전별 정렬 패턴 중심 좌표. 버전 1은 없다. */
 const ALIGNMENT: readonly (readonly number[])[] = [
   [],
   [6, 18],
@@ -181,17 +154,14 @@ const blocksOf = (version: number): { ecPerBlock: number; groups: number[][] } =
   return { ecPerBlock, groups };
 };
 
-/** 이 버전이 담을 수 있는 자료 코드워드 수. */
 const dataCapacity = (version: number): number => {
   const { groups } = blocksOf(version);
 
   return groups.reduce((sum, block) => sum + block.length, 0);
 };
 
-/** 자료 길이를 적는 비트 수 — 바이트 모드는 버전 10부터 16비트다. */
 const lengthBits = (version: number): number => (version < 10 ? 8 : 16);
 
-/** 이 바이트 수를 담을 수 있는 가장 작은 버전. */
 const pickVersion = (byteLength: number): number => {
   for (let version = 1; version <= 40; version += 1) {
     const bits = 4 + lengthBits(version) + byteLength * 8;
@@ -202,7 +172,6 @@ const pickVersion = (byteLength: number): number => {
   throw new Error('QR 한 장에 담기에 자료가 너무 깁니다.');
 };
 
-/** 자료 코드워드 — 모드·길이·본문·종단자·채움. */
 const toDataCodewords = (bytes: Uint8Array, version: number): number[] => {
   const capacity = dataCapacity(version);
   const bits: number[] = [];
@@ -214,7 +183,6 @@ const toDataCodewords = (bytes: Uint8Array, version: number): number[] => {
   push(bytes.length, lengthBits(version));
   for (const byte of bytes) push(byte, 8);
 
-  /* 종단자는 남은 자리만큼만 넣는다 — 자리가 없으면 넣지 않는다. */
   const terminator = Math.min(4, capacity * 8 - bits.length);
 
   push(0, terminator);
@@ -229,7 +197,6 @@ const toDataCodewords = (bytes: Uint8Array, version: number): number[] => {
     codewords.push(byte);
   }
 
-  /* 채움 바이트는 236·17을 번갈아 쓴다(규격 고정값). */
   const PAD = [0xec, 0x11];
 
   while (codewords.length < capacity) {
@@ -239,7 +206,6 @@ const toDataCodewords = (bytes: Uint8Array, version: number): number[] => {
   return codewords;
 };
 
-/** 블록을 나눠 정정 코드워드를 붙이고 규격 순서로 뒤섞는다. */
 const toFinalCodewords = (data: number[], version: number): number[] => {
   const { ecPerBlock, groups } = blocksOf(version);
   const dataBlocks: number[][] = [];
@@ -279,7 +245,6 @@ const setModule = (grid: Grid, row: number, col: number, value: boolean): void =
 
 const moduleAt = (grid: Grid, row: number, col: number): boolean => grid[row]?.[col] === true;
 
-/** 기능 패턴 — 위치 검출·구분자·타이밍·정렬·예약 자리. */
 const placeFunctionPatterns = (grid: Grid, version: number): boolean[][] => {
   const size = grid.length;
   const reserved: boolean[][] = Array.from({ length: size }, () =>
@@ -313,7 +278,6 @@ const placeFunctionPatterns = (grid: Grid, version: number): boolean[][] => {
   finder(0, size - 7);
   finder(size - 7, 0);
 
-  /* 타이밍 — 여섯 번째 줄과 칸이 한 칸 걸러 검다. */
   for (let i = 8; i < size - 8; i += 1) {
     setModule(grid, 6, i, i % 2 === 0);
     setModule(grid, i, 6, i % 2 === 0);
@@ -327,11 +291,6 @@ const placeFunctionPatterns = (grid: Grid, version: number): boolean[][] => {
 
   for (const row of centers) {
     for (const col of centers) {
-      /*
-       * ⭐ 빼는 것은 **위치 검출 패턴과 겹치는 모서리 세 자리뿐**이다.
-       * ⛔ 「이미 예약된 자리」로 판정하지 않는다 — 타이밍 줄 위에 놓이는 정렬 패턴이
-       * 버전 7부터 실제로 있어서, 예약으로 거르면 그것들이 통째로 빠진다.
-       */
       const isCorner =
         (row === firstCenter && col === firstCenter) ||
         (row === firstCenter && col === lastCenter) ||
@@ -350,7 +309,6 @@ const placeFunctionPatterns = (grid: Grid, version: number): boolean[][] => {
     }
   }
 
-  /* 형식 정보 자리와 늘 검은 칸 하나. */
   for (let i = 0; i < 9; i += 1) {
     reserve(8, i);
     reserve(i, 8);
@@ -362,7 +320,6 @@ const placeFunctionPatterns = (grid: Grid, version: number): boolean[][] => {
   setModule(grid, size - 8, 8, true);
   reserve(size - 8, 8);
 
-  /* 버전 정보 자리 — 버전 7부터. */
   if (version >= 7) {
     for (let i = 0; i < 6; i += 1) {
       for (let j = 0; j < 3; j += 1) {
@@ -375,7 +332,6 @@ const placeFunctionPatterns = (grid: Grid, version: number): boolean[][] => {
   return reserved;
 };
 
-/** 자료 비트를 오른쪽 아래에서 지그재그로 채운다. */
 const placeData = (grid: Grid, reserved: boolean[][], codewords: number[]): void => {
   const size = grid.length;
   let bit = 0;
@@ -384,11 +340,6 @@ const placeData = (grid: Grid, reserved: boolean[][], codewords: number[]): void
   let right = size - 1;
 
   while (right > 0) {
-    /*
-     * ⭐ 여섯 번째 칸은 타이밍이라 건너뛰는데, **건너뛰면 그 뒤 열 짝의 홀짝이 통째로
-     * 뒤집힌다.** 오른쪽 값을 그대로 두고 짝만 옮기면 어떤 열은 두 번 채워지고 0번 열은
-     * 한 번도 채워지지 않는다 — 격자는 멀쩡히 그려지고 스캐너만 못 읽는다.
-     */
     if (right === 6) right = 5;
 
     for (let step = 0; step < size; step += 1) {
@@ -420,7 +371,6 @@ const MASKS: readonly ((row: number, col: number) => boolean)[] = [
   (r, c) => (((r + c) % 2) + ((r * c) % 3)) % 2 === 0,
 ];
 
-/** 규격의 네 가지 벌점 — 낮을수록 스캐너가 헤매지 않는다. */
 const penalty = (grid: Grid): number => {
   const size = grid.length;
   let score = 0;
@@ -454,10 +404,6 @@ const penalty = (grid: Grid): number => {
     }
   }
 
-  /*
-   * 위치 검출 패턴을 흉내 내는 1:1:3:1:1 줄에 벌점을 준다. 앞뒤 두 방향을 다 본다 —
-   * 한 방향만 보면 뒤집힌 모양이 그대로 남아 스캐너가 그것을 모서리로 착각한다.
-   */
   const FORWARD = [true, false, true, true, true, false, true, false, false, false, false];
   const BACKWARD = [...FORWARD].reverse();
   const scanLine = (line: boolean[]): number => {
@@ -499,9 +445,7 @@ const penalty = (grid: Grid): number => {
   return score;
 };
 
-/** BCH(15,5) — 형식 정보. */
 const formatBits = (mask: number): number => {
-  /* 정정 수준 M 의 표시자는 0b00 이다. */
   const data = (0b00 << 3) | mask;
   let value = data << 10;
 
@@ -512,7 +456,6 @@ const formatBits = (mask: number): number => {
   return ((data << 10) | value) ^ 0b101010000010010;
 };
 
-/** BCH(18,6) — 버전 정보. */
 const versionBits = (version: number): number => {
   let value = version << 12;
 
@@ -528,17 +471,12 @@ const applyFormat = (grid: Grid, mask: number): void => {
   const bits = formatBits(mask);
   const at = (index: number): boolean => ((bits >> index) & 1) === 1;
 
-  /*
-   * 왼쪽 위 한 벌 — **세로로 먼저** 여섯 칸(8번 칸의 0~5행), 모퉁이 세 칸, 그다음 가로 여섯 칸.
-   * ⚠ 행과 칸을 바꿔 적기 쉬운 자리다. 바꿔 적어도 격자는 그려지고 스캐너만 못 읽는다.
-   */
   for (let i = 0; i <= 5; i += 1) setModule(grid, i, 8, at(i));
   setModule(grid, 7, 8, at(6));
   setModule(grid, 8, 8, at(7));
   setModule(grid, 8, 7, at(8));
   for (let i = 9; i <= 14; i += 1) setModule(grid, 8, 14 - i, at(i));
 
-  /* 두 번째 벌 — 8번 행의 오른쪽 여덟 칸과 8번 칸의 아래 일곱 행. 늘 검은 칸이 그 끝을 덮는다. */
   for (let i = 0; i <= 7; i += 1) setModule(grid, 8, size - 1 - i, at(i));
   for (let i = 8; i <= 14; i += 1) setModule(grid, size - 15 + i, 8, at(i));
   setModule(grid, size - 8, 8, true);
@@ -561,20 +499,12 @@ const applyVersion = (grid: Grid, version: number): void => {
 };
 
 export interface QrMatrix {
-  /** 한 변의 칸 수. 여백은 포함하지 않는다 — 여백은 그리는 쪽이 정한다. */
   size: number;
-  /** `[행][칸]`. 참이 검은 칸이다. */
   modules: boolean[][];
   version: number;
   mask: number;
 }
 
-/**
- * 글을 QR 격자로 만든다. 정정 수준은 M 고정이다.
- *
- * ⛔ **여백(quiet zone)을 넣지 않는다** — 그리는 쪽이 배경과 함께 정한다. 여백 없이 인쇄하면
- * 스캐너가 못 읽으므로 `qr-code.tsx`가 반드시 넣는다.
- */
 export const encodeQr = (text: string): QrMatrix => {
   const bytes = new TextEncoder().encode(text);
   const version = pickVersion(bytes.length);

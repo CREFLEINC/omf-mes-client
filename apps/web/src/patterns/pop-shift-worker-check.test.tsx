@@ -8,17 +8,12 @@ import { PopIdentityProvider, UNKNOWN_POP_IDENTITY } from './pop-identity';
 import { latestShiftStart, PopShiftWorkerCheck } from './pop-shift-worker-check';
 import { setWorkerSession, type WorkerSession } from './worker-session';
 
-/*
- * 교대 시각이 지난 뒤 작업자를 다시 묻는 창(작업자 관점 점검 중-6). 단말 시계를 멈추지 않고, 교대 시각을
- * 「지금」 앞뒤로 지어 잰다 — 조회와 시계가 함께 도는 실제 흐름을 그대로 본다.
- */
 const t = messages.popChrome.shiftCheck;
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
 const pad = (value: number): string => String(value).padStart(2, '0');
-/** `at` 의 시각을 서버가 주는 꼴(`HH:mm:ss`)로. */
 const clockText = (at: Date): string =>
   `${pad(at.getHours())}:${pad(at.getMinutes())}:${pad(at.getSeconds())}`;
 
@@ -153,7 +148,6 @@ describe('PopShiftWorkerCheck — 교대 뒤 작업자 확인', () => {
   it('창이 뜨면 커서를 창 안으로 옮기고, [계속 작업] 뒤에는 있던 곳으로 돌려준다', async () => {
     const user = userEvent.setup();
     setWorkerSession(session(Date.now() - 2 * HOUR));
-    /* 교대를 읽기 전에 뒤 화면 단추에 커서를 둔다 — 스캔 끝의 Enter 가 이 단추를 누르면 안 된다. */
     let release: (() => void) | undefined;
     const held = new Promise<void>((resolve) => {
       release = resolve;
@@ -186,7 +180,6 @@ describe('PopShiftWorkerCheck — 교대 뒤 작업자 확인', () => {
     expect(dialog.contains(document.activeElement)).toBe(true);
     expect(document.activeElement?.tagName).toBe('P');
 
-    /* 창이 떠 있는 동안 뒤 화면이 커서를 가져가도 다시 창 안으로 옮긴다. */
     behind.focus();
     expect(dialog.contains(document.activeElement)).toBe(true);
 

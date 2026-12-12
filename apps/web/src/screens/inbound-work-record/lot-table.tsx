@@ -11,7 +11,6 @@ import { formatAt, formatQty, reasonOf, shortDate, type View } from './types';
 const t = messages.inboundWorkRecord;
 const tl = t.list;
 
-/** 마지막 칸(보기마다 이름이 바뀐다). ⛔ 최종 마감 보기에 ERP 송신 칩은 두지 않는다(#265). */
 const lastCell = (view: View, lot: WorkRecordLot): ReactNode => {
   if (view === 'final')
     return (
@@ -42,11 +41,6 @@ const lastCell = (view: View, lot: WorkRecordLot): ReactNode => {
 const lastHead = (view: View): string =>
   view === 'final' ? tl.columns.finalized : view === 'prog' ? tl.columns.reason : tl.columns.status;
 
-/**
- * 입하 LOT 목록(시안 W0116-After). 입고 관리 탭의 목록과 같은 표 부품(`BoardTable` — 열 폭 끌기 · 머리줄 고정 · 줄 고르기)을
- * 쓴다(사용자 지시 2026-12-05). 행 어디를 눌러도 상세가 열리고, 키보드는 입하 LOT 칸의 단추가 맡는다. 행은 한 줄이다
- * (사용자 지시 2026-11-18) — 수량 · 단위, 칩 둘을 한 줄에 두고 긴 품목명은 말줄임. P/O 매칭 열은 뺐다 — 매칭은 상세에서 본다(사용자 지시 2026-12-06).
- */
 export const LotTable = ({
   view,
   rows,
@@ -59,13 +53,10 @@ export const LotTable = ({
   rows: readonly WorkRecordLot[];
   openId: number | null;
   onOpen: (inboundLotId: number) => void;
-  /** 고른 줄을 다시 누르면 상세를 닫는다. */
   onClose: () => void;
-  /** 줄이 없을 때 머리줄 아래에 내는 안내. */
   emptyTitle: string;
 }) => {
   const columns: Column<WorkRecordLot>[] = [
-    /* 입하일이 첫 열(사용자 지시 2026-12-06). */
     {
       key: 'receivingDate',
       align: 'center',
@@ -142,7 +133,6 @@ export const LotTable = ({
     <BoardTable
       label={tl.label}
       className="iwr-lot-board"
-      /* `:v3` — P/O 매칭 열을 빼(사용자 지시 2026-12-06) 앞서 끌어 둔 폭을 버린다. */
       widthKey="omf-mes:inbound-work-record:columns:lots:v3"
       minWidth="71rem"
       columns={columns}

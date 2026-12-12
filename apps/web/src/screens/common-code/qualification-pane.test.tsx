@@ -61,7 +61,6 @@ const renderPane = (overrides: Partial<Parameters<typeof QualificationPane>[0]> 
 };
 
 describe('QualificationPane — 표', () => {
-  /* 사용자 지시 2026-11-26 — 표 위 구획 제목 「자격·인증」, [자격 추가]는 그 제목 줄 오른쪽 끝. */
   it('표 위에 구획 제목이 서고 자격 추가가 그 제목 줄에 있다', () => {
     renderPane();
 
@@ -73,7 +72,6 @@ describe('QualificationPane — 표', () => {
     ).toBeTruthy();
   });
 
-  /* 자격 유형 열은 없다(omf-all-around#373). */
   it('다섯 열을 낸다', () => {
     renderPane();
 
@@ -86,7 +84,6 @@ describe('QualificationPane — 표', () => {
     ]);
   });
 
-  /* 계약이 비운 공정을 「모든 공정」으로 정했다(A-7) — 빈 칸으로 두면 뜻이 사라진다. */
   it('공정을 비운 줄은 「(전체 공정)」으로 표기한다', () => {
     renderPane({ drafts: [draft({ processId: '' })] });
 
@@ -130,7 +127,6 @@ describe('QualificationPane — 표', () => {
     expect(screen.getByText('2026-08-01 ~ 2026-12-31')).toBeInTheDocument();
   });
 
-  /* 쪽 나눔이 없다 — 계약의 자격 목록에 `page`가 없다. */
   it('쪽 이동을 두지 않는다', () => {
     renderPane();
 
@@ -154,13 +150,7 @@ describe('QualificationPane — 표', () => {
   });
 });
 
-/* 작업자를 고르기 전의 모습은 화면이 정한다 — 자격 구획 자체를 두지 않는다(screen.test.tsx · 사용자 지시 2026-11-26). */
-
 describe('QualificationPane — 겹친 짝', () => {
-  /*
-   * C70 — 서버가 준 목록에 이미 겹친 짝이 있으면 그대로 보내도 서버가 거부한다.
-   * 저장을 눌러야 알게 하지 않는다.
-   */
   it('겹친 짝이 있으면 저장이 비활성이고 사유가 붙는다', () => {
     renderPane({ drafts: [draft({ processId: '' }), draft({ processId: '' })] });
 
@@ -215,11 +205,6 @@ describe('QualificationPane — 액션', () => {
 });
 
 describe('QualificationPane — 저장이 나가는 중', () => {
-  /**
-   * **막는 것과 가리는 것이 갈린다.** 저장은 한 번에 하나뿐이라 다른 작업자의 저장이 나가는
-   * 중이면 여기도 잠긴다(전역). 그러나 그것은 **다른 사실**이므로 사유가 붙어야 하고
-   * 진행 표시는 돌지 않는다 — 사유 없는 비활성은 「고장」으로 읽힌다(배치 규범 4).
-   */
   it('남의 저장이 나가는 중이면 다섯 컨트롤이 사유와 함께 잠기고 진행 표시를 돌지 않는다', () => {
     renderPane({ isDirty: true, isLocked: true, isSaving: false });
 
@@ -234,7 +219,6 @@ describe('QualificationPane — 저장이 나가는 중', () => {
     expect(save).not.toHaveAttribute('aria-busy', 'true');
   });
 
-  /* 내 저장이 나가는 중이면 진행 표시가 사유 자리를 대신한다 — 두 사실을 한 문구로 뭉개지 않는다. */
   it('내 저장이 나가는 중이면 진행 표시가 돌고 남의 저장 사유를 내지 않는다', () => {
     renderPane({ isDirty: true, isLocked: true, isSaving: true });
 

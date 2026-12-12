@@ -1,21 +1,10 @@
 import { createStubFetch, jsonResponse, type StubFetch } from '../../test/api-harness';
 
-/**
- * 이 화면의 감지기가 쓰는 목 응답.
- *
- * ⚠ 값은 전부 **지어낸 합성값**이다 — 실 사번·품목코드·LOT 번호를 쓰지 않는다(공개 저장소 경계).
- */
-
 export interface PoChangeStubOptions {
-  /** 확인 처리 응답을 갈아 끼운다. */
   acknowledgeResponse?: () => Response;
-  /** 상세가 ETag 를 안 내린다 — 잠금 토큰이 없는 갈래. */
   omitEtag?: boolean;
-  /** 영향 W/O 의 양품 실적. `null`이면 실적을 아예 안 내린다. */
   producedQty?: number | null;
-  /** 목록 조회를 실패시킨다. */
   listStatus?: number;
-  /** 변경 내역 갈래 — 기본은 수량·납기 두 항목, `absent`는 칸이 없음, `empty`는 열거 밖(빈 배열). */
   lastChange?: 'default' | 'absent' | 'empty';
 }
 
@@ -39,7 +28,6 @@ const productionOrderBase = {
   versionNo: 3,
 };
 
-/** 마지막 ERP 변경 — 수량 5000→4000(감소 1000) · 납기 동일. 계약이 표시명까지 내린다. */
 const lastChangeBody = (mode: NonNullable<PoChangeStubOptions['lastChange']>) =>
   mode === 'absent'
     ? {}
@@ -104,7 +92,6 @@ export const poChangeStub = (options: PoChangeStubOptions = {}): StubFetch => {
         /^\/planning\/production-orders\/\d+$/.test(new URL(request.url).pathname),
       respond: () =>
         jsonResponse(productionOrder, {
-          /* ⭐ 확인 처리에 실을 잠금 토큰이 여기서만 온다(B-1-1). */
           headers: options.omitEtag === true ? {} : { ETag: '"3"' },
         }),
     },
@@ -121,7 +108,6 @@ export const poChangeStub = (options: PoChangeStubOptions = {}): StubFetch => {
         }),
     },
     {
-      /* 작업지시 상태 표시명(#360) — 공통코드 마스터. */
       match: (request: Request) => new URL(request.url).pathname === '/mdm/code-values',
       respond: () =>
         jsonResponse({
@@ -143,6 +129,5 @@ export const poChangeStub = (options: PoChangeStubOptions = {}): StubFetch => {
   };
 };
 
-/** 나간 확인 처리 요청. */
 export const acknowledgeRequests = (): Request[] =>
   sent.filter((request) => request.method === 'POST' && request.url.endsWith(':acknowledge'));

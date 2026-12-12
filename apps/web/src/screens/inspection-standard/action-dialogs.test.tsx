@@ -41,7 +41,6 @@ const renderVersionTransition = (overrides: Partial<VersionTransitionDialogProps
 };
 
 describe('PlanActionDialog — 문면 잣대', () => {
-  /* 다시 사용 창 — 단추는 제목과 같은 말, 창 크기는 사용 중지 창과 같게(#360). */
   it('다시 사용 창의 실행 단추는 「다시 사용」이고 창 크기는 사용 중지 창과 같다', () => {
     const { unmount } = renderPlanAction({ kind: 'deactivate' });
     const deactivateClass = document.querySelector('dialog')?.className ?? '';
@@ -57,7 +56,6 @@ describe('PlanActionDialog — 문면 잣대', () => {
     );
   });
 
-  /** 사용 중지는 삭제가 아니며 앞으로 적용되지 않는다는 두 사실을 함께 말해야 한다. */
   it('사용 중지가 삭제가 아니고 새 검사에서 적용되지 않음을 밝힌다', () => {
     renderPlanAction({ kind: 'deactivate' });
 
@@ -72,7 +70,6 @@ describe('PlanActionDialog — 문면 잣대', () => {
 });
 
 describe('VersionTransitionDialog — 문면 잣대', () => {
-  /** 확정은 편집을 잠그며 이후 변경 경로가 신규 버전임을 순서대로 말한다. */
   it('확정 뒤 편집 잠금과 신규 버전 경로를 밝힌다', () => {
     renderVersionTransition();
 
@@ -87,13 +84,11 @@ describe('VersionTransitionDialog — 문면 잣대', () => {
     expect(screen.getByRole('button', { name: t.actions.confirm })).toBeInTheDocument();
   });
 
-  /** 폐기는 삭제와 다르지만 새 검사에 쓸 수 없다는 업무 결과를 함께 말한다. */
   it('폐기가 삭제가 아니고 새 검사에서 적용되지 않음을 밝힌다', () => {
     renderVersionTransition({ kind: 'obsolete' });
 
     const description = t.dialog.obsoleteDescription;
 
-    /* 제목은 짧은 이름, 버전 번호는 대상 상자에(#258 · #360). */
     expect(screen.getByRole('dialog', { name: t.dialog.obsoleteTitle })).toBeInTheDocument();
     expect(screen.getByText('버전 1')).toBeInTheDocument();
     expect(screen.getByText(t.dialog.obsoleteQuestion)).toBeInTheDocument();
@@ -103,7 +98,6 @@ describe('VersionTransitionDialog — 문면 잣대', () => {
     expect(screen.getByRole('button', { name: t.actions.obsolete })).toBeInTheDocument();
   });
 
-  /** 작성 취소는 폐기와 달리 «지운다» — 되돌릴 수 없음과 미저장 변경의 소실을 함께 말한다. */
   it('작성 취소가 버전과 항목을 지우고 되돌릴 수 없음을 밝힌다', () => {
     renderVersionTransition({ kind: 'discard' });
 
@@ -121,10 +115,6 @@ describe.each([
   ['기준 상태 변경', renderPlanAction],
   ['버전 상태 전이', renderVersionTransition],
 ] as const)('%s 확인 창 — 경계', (_name, renderDialog) => {
-  /**
-   * ⭐ 나가는 길을 바닥 버튼 둘로 좁힌다. 머리 닫기 손잡이는 전송 상태를 받지 않아
-   * 보내는 중에도 눌리므로, 취소만 잠그고 손잡이를 남기면 잠근 적이 없는 것과 같다.
-   */
   it('머리 닫기 손잡이를 두지 않는다', () => {
     renderDialog();
 
@@ -171,10 +161,6 @@ describe.each([
 });
 
 describe('검사기준 상태 변경 — 결과 문면 잣대', () => {
-  /**
-   * ⭐ 일반 저장과 구별되는 결과다. 어떤 상태가 바뀌었는지와 완료 시제가 모두 있어야
-   * 사용자가 같은 버튼을 다시 누르지 않는다.
-   */
   it.each([
     ['사용 중지', t.result.deactivated, '검사기준', '중지'],
     ['확정', t.result.confirmed, '버전', '확정'],

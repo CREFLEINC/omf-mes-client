@@ -88,10 +88,6 @@ describe('submitLockReason', () => {
     expect(submitLockReason(input())).toBeUndefined();
   });
 
-  /*
-   * ⭐ 순서가 «사용자가 채우는 순서»다(G-3 — 하나만 낸다). 순서가 흐트러지면 아직 LOT도 안
-   * 고른 사람에게 「사유를 입력하세요」라고 말하게 된다.
-   */
   it('LOT을 고르기 전에는 LOT부터 말한다 — 뒤 칸의 사유를 먼저 내지 않는다', () => {
     expect(submitLockReason(input({ lot: null, draft: EMPTY_DRAFT }))).toBe(t.selectLot);
   });
@@ -123,13 +119,11 @@ describe('submitLockReason', () => {
     expect(submitLockReason(input({ warehouseId: null }))).toBe(t.warehouse);
   });
 
-  /* 「고쳐서 풀 것」이 아니라 「기다려야 할 것」이라 맨 앞이다. */
   it('진행 중이 다른 모든 사유보다 앞선다', () => {
     expect(submitLockReason(input({ isSaving: true, lot: null }))).toBe(t.saving);
   });
 });
 
-/* 현지 시각으로 만든다 — 영업일은 단말의 현지 날짜이고 오프셋은 실행 환경을 따른다. */
 const NOW = new Date(2026, 8, 3, 17, 5, 0);
 
 describe('toShipmentCreateBody', () => {
@@ -177,10 +171,6 @@ describe('toShipmentCreateBody', () => {
     expect(body).not.toHaveProperty('driverName');
   });
 
-  /*
-   * ⭐ 게이트와 본문이 «같은 입력»에서 갈리지 않아야 한다. 갈리면 「버튼은 열렸는데 눌러도
-   * 아무 일도 안 일어나는」 상태나 「막았는데 본문은 만들어지는」 상태가 생긴다.
-   */
   it('⛔ 막을 사유가 하나라도 있으면 본문을 만들지 않는다', () => {
     expect(toShipmentCreateBody(input({ release: { kind: 'held' } }), NOW)).toBeNull();
     expect(toShipmentCreateBody(input({ warehouseId: null }), NOW)).toBeNull();

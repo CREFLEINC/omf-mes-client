@@ -44,7 +44,6 @@ describe('validateDraft', () => {
     expect(validateDraft(draft({ items: [] }), 1).items).toBe('지시 항목을 하나 이상 적으세요.');
   });
 
-  /** 빈 이름을 그대로 보내면 이름 없는 줄이 오더에 남고 담당자가 무엇을 할지 알 수 없다. */
   it('빈 항목 이름을 막는다', () => {
     expect(validateDraft(draft({ items: [{ key: 'a', name: '  ' }] }), 1).items).toBe(
       '빈 항목이 있습니다. 이름을 적거나 그 줄을 빼세요.',
@@ -70,7 +69,6 @@ describe('toCreateBody', () => {
     expect(toCreateBody(draft(), mold())).not.toHaveProperty('maintenanceTypeCode');
   });
 
-  /** ⭐ 툴은 항목 마스터가 없어 이름만 담는다 — 마스터 식별자를 지어내지 않는다. */
   it('항목을 이름으로 담고 마스터 식별자를 만들지 않는다', () => {
     const body = toCreateBody(draft({ items: [{ key: 'a', name: ' 분해 청소 ' }] }), mold());
 
@@ -78,15 +76,10 @@ describe('toCreateBody', () => {
     expect(body.items?.[0]).not.toHaveProperty('inspectionItemId');
   });
 
-  /** ⛔ 주기 도래는 가리킬 행이 없다. */
   it('트리거에 원천 식별자를 싣지 않는다', () => {
     expect(toCreateBody(draft(), mold()).triggers?.[0]).not.toHaveProperty('sourceId');
   });
 
-  /**
-   * ⭐ 누계는 실적 등록에서 리셋된다. 지금 값을 얼려 두지 않으면 나중에 「도래할 때 얼마였는가」를
-   * 되짚을 수 없고, 그것이 수명 분석의 유일한 재료다.
-   */
   it('발행 시점 스냅샷을 얼려 보낸다', () => {
     expect(toCreateBody(draft(), mold()).triggers?.[0]).toEqual({
       triggerTypeCode: 'PM_DUE',

@@ -1,12 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-04-03 W/O 전개·편성. 마스터 점검 → 계획 편집 → 전개 확정의 세 단계가 한 화면에 선다.
- *
- * ⚠ **`확정` 은 `chốt` 이다.** 사이드바 이름(`Chốt · phát hành W/O`)이 그렇게 정했다 —
- * 셸의 일반 「확정」(`xác nhận`)과 달리, 되돌릴 수 없게 굳히는 일을 가리킨다.
- */
 export const productionPlan: Translated<typeof ko.productionPlan> = {
   title: 'Triển khai · lập W/O',
   breadcrumbRoot: 'Sản xuất',
@@ -19,7 +13,6 @@ export const productionPlan: Translated<typeof ko.productionPlan> = {
     dueUnset: 'Không có ngày giao',
   },
 
-  /** ① 없는 것과 못 받은 것을 가른다 — 사용자가 갈 곳이 다르다(다시 시도 · 기준정보 등록). */
   masterCheck: {
     pane: 'Kiểm tra dữ liệu gốc',
     heading: 'Kiểm tra dữ liệu gốc',
@@ -51,7 +44,6 @@ export const productionPlan: Translated<typeof ko.productionPlan> = {
     inactiveSuffix: ' · Ngừng dùng',
   },
 
-  /** ② 줄 하나가 계획 하나다. 줄마다 따로 저장한다. */
   editor: {
     pane: 'Soạn kế hoạch sản xuất',
     heading: 'Kế hoạch sản xuất',
@@ -97,7 +89,6 @@ export const productionPlan: Translated<typeof ko.productionPlan> = {
       `${planned} / ${ordered} ${uomLabel}`,
   },
 
-  /** 네 갈래가 서로 다른 일을 하라고 말한다 — 고쳐라 · 더해라 · 정책을 봐라 · 계속해라. */
   quantitySummary: {
     invalid: 'Hãy sửa lỗi số lượng kế hoạch trước.',
     empty: 'Phải thêm ít nhất 1 kế hoạch mới triển khai được.',
@@ -120,7 +111,6 @@ export const productionPlan: Translated<typeof ko.productionPlan> = {
     fallbackPlanNo: (productionPlanId: number) => `Kế hoạch ${String(productionPlanId)}`,
   },
 
-  /** ③ 무엇이 함께 생기고 무엇을 잃는지 둘 다 적는다. */
   confirmDialog: {
     planLabel: 'Kế hoạch sản xuất',
     cancel: 'Hủy',
@@ -156,7 +146,6 @@ export const productionPlan: Translated<typeof ko.productionPlan> = {
     quantity: (amount: string, uomLabel: string) => `${amount} ${uomLabel}`,
   },
 
-  /** 무엇이 틀렸는지를 말하고 고칠 방향을 함께 준다. */
   draftErrors: {
     REQUIRED: 'Đây là giá trị bắt buộc.',
     INVALID_DATE: 'Hãy chọn ngày hợp lệ.',

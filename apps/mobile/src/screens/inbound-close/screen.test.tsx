@@ -12,10 +12,6 @@ import { useWorkerSession } from '../../patterns/worker-session';
 import { shortWhen } from './close';
 import { InboundCloseScreen } from './screen';
 
-/**
- * M-01-03 입하 마감(005 · T057 · screens/M-01-03.md). 값은 전부 지어낸 것이다(공개 저장소 경계).
- */
-
 const t = messages.inboundClose;
 
 const store = vi.hoisted(() => new Map<string, string>());
@@ -35,7 +31,6 @@ vi.mock('../../patterns/local-store', () => ({
 
 vi.mock('../../patterns/plant', () => ({
   currentPlantId: () => claims.plantId,
-  /* 셸이 기동할 때 부른다. 빠뜨리면 모의가 실제 모듈과 어긋나 처리되지 않은 오류가 난다. */
   readPlantId: () => Promise.resolve(null),
   rememberPlant: () => Promise.resolve(),
   forgetPlant: () => Promise.resolve(),
@@ -114,11 +109,9 @@ interface Options {
   reopenFail?: { status: number; body: unknown };
   closeResult?: Partial<InboundLot> & { iqc?: InboundLot['iqc'] };
   unregisterResult?: Partial<InboundLot>;
-  /** 화면을 나갔다 들어오는 단추를 둔다(같은 질의 저장소 그대로). */
   withLeave?: boolean;
 }
 
-/** 화면을 내렸다 다시 올린다 — 질의 저장소는 그대로라 「들어올 때 다시 읽는가」를 본다. */
 const LeaveAndReturn = ({ children }: { children: ReactNode }) => {
   const [shown, setShown] = useState(true);
 
@@ -266,7 +259,6 @@ describe('US2-10 입하 중 목록 · 상세 · 해제 · 마감', () => {
   it('US2-10 입하 중은 번호 붙은 표 — 스캔 시각 · 품목코드 · 품목명 · LOT 수 · 수량, 입하 LOT 번호 · 경과일은 줄에 없다', async () => {
     const { sent } = mount();
 
-    /* 줄은 품목으로 찾는다 — 입하 LOT 번호는 줄에서 뺐다(사용자 지시 2026-11-20). */
     const row = (
       await screen.findByRole('button', { name: t.list.open('SYN-ITEM-01', '합성 품목 가') })
     ).closest('tr') as HTMLElement;
@@ -274,14 +266,11 @@ describe('US2-10 입하 중 목록 · 상세 · 해제 · 마감', () => {
     expect(row).toHaveTextContent('합성 품목 가');
     expect(row).toHaveTextContent('2,000 EA');
     expect(within(row).getByText('2')).toBeInTheDocument();
-    /* 행 번호 바로 뒤 칸이 스캔 시각(첫 스캔) — 날짜 / 시각(사용자 지시 2026-11-23). */
     const [scanDate = '', scanTime = ''] = shortWhen('2026-11-11T01:05:00Z').split(' ');
     expect(row.children[1]).toHaveClass('close-table__when');
     expect(row.children[1]).toHaveTextContent(`${scanDate}${scanTime}`);
     expect(screen.queryByText('SYN-IL-20261111-0003')).toBeNull();
-    /* 공급사는 하나여도 머리 줄로 보인다(사용자 지시 2026-11-20). */
     expect(screen.getByText('합성 공급사 가')).toBeInTheDocument();
-    /* 입하 중 · 입하 완료는 탭 — 건수 · 「마감 대상」은 적지 않는다(사용자 지시 2026-11-23). */
     expect(screen.getByRole('tab', { name: t.open.heading })).toHaveAttribute(
       'aria-selected',
       'true',
@@ -293,7 +282,6 @@ describe('US2-10 입하 중 목록 · 상세 · 해제 · 마감', () => {
     );
   });
 
-  /* 「마감 취소됨」 칩은 두지 않는다(사용자 지시 2026-11-23). */
   it('마감 취소했던 입하 중 줄에도 칩이 없다', async () => {
     mount({ closable: [inboundLot(3, { reopened: true })] });
 
@@ -310,11 +298,9 @@ describe('US2-10 입하 중 목록 · 상세 · 해제 · 마감', () => {
     await user.click(
       await screen.findByRole('button', { name: t.list.open('SYN-ITEM-01', '합성 품목 가') }),
     );
-    /* 상세는 화면을 바꾸지 않고 「입하 품목」 시트로 뜬다(사용자 지시 2026-11-20). */
     const sheet = await screen.findByRole('dialog', { name: t.sheet.title });
     expect(sheet).toHaveTextContent('합성 공급사 가');
     expect(screen.queryByText(/[MW]-01-\d\d/u)).toBeNull();
-    /* 번호 칸은 번호 전체 대신 끝 일련번호(사용자 지시 2026-11-18). */
     expect(
       within(screen.getByRole('table', { name: t.detail.lots(2) })).getByText('0001'),
     ).toBeInTheDocument();
@@ -327,7 +313,6 @@ describe('US2-10 입하 중 목록 · 상세 · 해제 · 마감', () => {
     expect(within(dialog).queryByRole('textbox')).toBeNull();
     await user.click(within(dialog).getByRole('button', { name: t.closeDialog.proceed }));
 
-    /* 결과 화면 없이 알림 한 줄 — 목록으로 돌아온다(사용자 결정 2026-11-20). */
     expect(await screen.findByText(t.result.withIqc('SYN-IQC-0013'))).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: t.sheet.title })).toBeNull();
     expect(screen.queryByText(/P\/O/u)).toBeNull();
@@ -349,7 +334,6 @@ describe('US2-10 입하 중 목록 · 상세 · 해제 · 마감', () => {
         package: {
           uomId: 8402,
           uomCode: 'SYN-BAG',
-          /* 이름이 빠진 응답(계약 밖)도 코드로 보이는지 지킨다. */
           uomName: names[index] as string,
           count: 10,
           qtyPerPackage: 100,
@@ -364,14 +348,9 @@ describe('US2-10 입하 중 목록 · 상세 · 해제 · 마감', () => {
     expect(await screen.findByText('1,000 EA · 봉지 10')).toBeInTheDocument();
     expect(screen.getByText('1,000 EA · SYN-BAG 10')).toBeInTheDocument();
 
-    /*
-     * 한 행에 번호(끝 일련번호) · 수량 · ✕ — 번호 전체는 행에 쓰지 않고 확인 창에 보인다(사용자 지시 2026-11-18
-     * 「목록과 계층으로 깔끔하게」, 예전 G2 L20 은 번호를 줄 폭 전체로 접어 썼다).
-     */
     const row = screen.getByText('0001').closest('tr') as HTMLElement;
     expect(within(row).getByText('1,000 EA · 봉지 10')).toBeInTheDocument();
     expect(screen.queryByText('SYN-ITEM-01|1000|261111|SYN-P-01|0001')).toBeNull();
-    /* [해제]는 ✕ 아이콘 단추 — 글자 「해제」는 보이지 않는다(사용자 지시 2026-11-18). */
     const unregister = within(row).getByRole('button', { name: t.detail.unregister });
     expect(within(row).queryByText(t.detail.unregister)).toBeNull();
 
@@ -399,7 +378,6 @@ describe('US2-10 입하 중 목록 · 상세 · 해제 · 마감', () => {
 
   it('US2-10 검사 불필요 품목은 「검사 생략」으로 남는다고 묻고, 결과는 「검사 불필요, 자재 관리 LOT 정상」', async () => {
     const user = userEvent.setup();
-    /* 「검사 생략」으로 남는 것은 기본 생략 기준이 걸릴 때만(G2 L15). */
     mount({
       closable: [inboundLot(3, { inspectionRequired: false, iqcDefaultSkipApplies: true })],
       closeResult: { inspectionRequired: false, iqc: null },
@@ -441,7 +419,6 @@ describe('US2-10 입하 중 목록 · 상세 · 해제 · 마감', () => {
   });
 });
 
-/** 이 기기에서 스캔한 입하 LOT — 입하 등록 화면이 기기에 남기는 표와 같은 꼴. */
 const scannedOnThisDevice = (ids: number[], businessDate = '2026-12-10'): void => {
   store.set(
     'inbound-receipt-today',
@@ -453,7 +430,6 @@ const scannedOnThisDevice = (ids: number[], businessDate = '2026-12-10'): void =
 };
 
 describe('입하 중 전체 마감', () => {
-  /* 띠 오른쪽 [전체 마감] — 확인 뒤 이 기기에서 스캔한 입하 중 품목을 차례로 마감한다(사용자 지시 2026-11-23). */
   it('[전체 마감]은 확인 뒤 이 기기에서 스캔한 품목을 모두 마감한다', async () => {
     const user = userEvent.setup();
     scannedOnThisDevice([3, 4]);
@@ -474,10 +450,6 @@ describe('입하 중 전체 마감', () => {
     ]);
   });
 
-  /*
-   * 목록은 공장 전체의 입하 중 품목이다. 전에는 [전체 마감]이 그 전부를 닫아, 다른 작업자가 받고 있던 입하까지
-   * 함께 닫혔다(PDA 사용성 점검 2-2, 사용자 결정 2026-12-10 「이 PDA 것만」).
-   */
   it('다른 기기에서 받은 품목은 닫지 않고 남는다고 알린다', async () => {
     const user = userEvent.setup();
     scannedOnThisDevice([3]);
@@ -509,7 +481,6 @@ describe('입하 중 전체 마감', () => {
     expect(sent.filter((each) => each.path.endsWith(':close-receipt'))).toEqual([]);
   });
 
-  /* 자정을 넘겨 마감하러 와도 조금 전에 스캔한 것은 이 기기의 것이다. 닫힌 옛 번호는 입하 중 목록에 없다. */
   it('날짜가 지난 스캔 기록도 이 기기의 것으로 본다', async () => {
     const user = userEvent.setup();
     scannedOnThisDevice([3, 99], '2026-12-09');
@@ -530,12 +501,10 @@ describe('입하 중 전체 마감', () => {
   });
 });
 
-/** 입하 완료 탭으로 — 입하 중 · 입하 완료는 탭으로 갈린다(사용자 지시 2026-11-23). */
 const openDoneTab = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
   await user.click(await screen.findByRole('tab', { name: t.done.heading }));
 };
 
-/** 입하 완료 줄의 [취소] — 낭독 이름은 무엇을 마감 취소하는지까지. */
 const REOPEN = t.done.reopenLabel('SYN-ITEM-01', '합성 품목 가');
 
 describe('US2-12 입하 완료 목록', () => {
@@ -547,19 +516,15 @@ describe('US2-12 입하 완료 목록', () => {
     });
 
     await openDoneTab(user);
-    /* 줄 — 마감 시각(날짜 / 시각) · 품목 · 개수 · 수량. 공급사는 머리 줄(사용자 지시 2026-11-23). */
     const row = (await screen.findByRole('button', { name: REOPEN })).closest('tr') as HTMLElement;
-    /* 품목코드는 줄이 하이픈에서 꺾이지 않게 붙임표(‑)로 적힌다. */
     expect(row).toHaveTextContent(/SYN.ITEM.01/u);
     const [date = '', time = ''] = shortWhen('2026-11-10T17:00:00Z').split(' ');
     expect(row.querySelector('.close-table__count')).toHaveTextContent('2');
     expect(row.querySelector('.close-table__qty')).toHaveTextContent('2,000EA');
     expect(within(row).getByRole('button', { name: REOPEN })).toHaveTextContent(t.done.reopen);
-    /* 행 번호 바로 뒤 칸이 마감 시각(사용자 지시 2026-11-23). */
     expect(row.children[1]).toHaveClass('close-table__when');
     expect(row.children[1]).toHaveTextContent(`${date}${time}`);
     expect(screen.getByText('합성 공급사 가')).toBeInTheDocument();
-    /* 까닭 칩 · IQC 요청 번호 · 입하 LOT 번호 · 「마감 취소 가능 N」은 두지 않는다. */
     expect(row).not.toHaveTextContent('IQC 결과');
     expect(row).not.toHaveTextContent('SYN-IQC-5');
     expect(row).not.toHaveTextContent('SYN-IL-');
@@ -567,7 +532,6 @@ describe('US2-12 입하 완료 목록', () => {
 
     await user.click(screen.getByRole('button', { name: REOPEN }));
     const dialog = await screen.findByRole('dialog', { name: t.reopenDialog.title });
-    /* 무엇을 취소하는지 이름표 칸으로 — 가운데 점으로 잇지 않는다(사용자 지시 2026-11-23). */
     expect(dialog).toHaveTextContent(`${t.sheet.fields.itemCode}SYN-ITEM-01`);
     expect(dialog).toHaveTextContent(`${t.sheet.fields.supplier}합성 공급사 가`);
     expect(dialog).toHaveTextContent(t.sheet.fields.closedAt);
@@ -590,7 +554,6 @@ describe('US2-12 입하 완료 목록', () => {
 describe('US2-13 같은 공급사·품목 입하 중이면 마감 취소가 막힌다', () => {
   it('US2-13 줄에는 막힘을 적지 않고, [취소]를 누르면 창에서 까닭과 [입하 중 열기]를 준다', async () => {
     const user = userEvent.setup();
-    /* 서버가 「같은 공급사·품목 입하 중」 하나로만 막힌 건도 싣고 막힘 칸을 준다(G1). */
     const { sent } = mount({
       closable: [inboundLot(3)],
       reopenable: [
@@ -605,7 +568,6 @@ describe('US2-13 같은 공급사·품목 입하 중이면 마감 취소가 막�
 
     await openDoneTab(user);
     await user.click(await screen.findByRole('button', { name: REOPEN }));
-    /* 줄에 미리 적던 막힘은 창에서만(사용자 지시 2026-11-23). */
     expect(screen.queryByText(t.blockedDialog.openReceipt, { selector: 'td *' })).toBeNull();
 
     const dialog = await screen.findByRole('dialog', { name: t.blockedDialog.title });
@@ -706,7 +668,6 @@ describe('G1 입하 마감 목록', () => {
 
     const dialog = await screen.findByRole('dialog', { name: t.blockedDialog.title });
     expect(dialog).toHaveTextContent(t.blockedDialog.openReceipt);
-    /* 입하 LOT 번호는 창에도 적지 않는다(사용자 지시 2026-11-23). */
     expect(dialog).not.toHaveTextContent('SYN-IL-20261111-0009');
     expect(
       within(dialog).queryByRole('button', { name: t.blockedDialog.openReceiving }),

@@ -34,7 +34,6 @@ describe('InspectionDrawingImages (omf-all-around#208)', () => {
     expect(revoke).not.toHaveBeenCalledWith('blob:test/3');
   });
 
-  /* 한 장씩 보이고 화살표 · 점 · 화살표 키로 넘긴다(사용자 시안 · #208). */
   it('도면 3건이면 한 장씩 보이고 화살표 · 점 · 키보드로 넘긴다', async () => {
     let seq = 0;
     vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:three/${String(++seq)}`);
@@ -59,7 +58,6 @@ describe('InspectionDrawingImages (omf-all-around#208)', () => {
     await user.click(screen.getByRole('button', { name: '도면 3' }));
     expect(screen.getByRole('img')).toHaveAccessibleName('도면 3');
 
-    // 끝에서 다음은 처음으로, 처음에서 이전은 끝으로 돈다.
     await user.click(screen.getByRole('button', { name: '다음 도면' }));
     expect(screen.getByRole('img')).toHaveAccessibleName('도면 1');
     fireEvent.keyDown(screen.getByRole('group'), { key: 'ArrowLeft' });

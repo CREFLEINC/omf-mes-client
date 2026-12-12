@@ -13,7 +13,6 @@ import {
 import { defectCodeFixtures } from './fixtures';
 import { DefectCauseCodeScreen } from './screen';
 
-/* 공정 매핑은 「품질 코드 관리」 탭 막대의 제 주소로 연다(#208). */
 const ROUTE = '/master-data/defect-process-mapping';
 const DEFECT_LIST_PATH = '/quality/defect-codes';
 const PROCESS_LIST_PATH = '/mdm/processes';
@@ -94,7 +93,6 @@ const baseRoutes = (defectTotal = defectCodeFixtures.length): StubRoute[] => [
   })),
 ];
 
-/** 처음은 사출(3001)을 고른 채 연다 — 체크 목록은 고른 공정의 것이다(2026-12-09). `search` 를 비우면 고르기 전이다. */
 const renderMapping = (
   extraRoutes: StubRoute[] = [],
   defectTotal?: number,
@@ -111,11 +109,9 @@ const renderMapping = (
 const findDetail = (): Promise<HTMLElement> => screen.findByRole('region', { name: '공정 상세' });
 const findList = (): Promise<HTMLElement> => screen.findByRole('region', { name: '공정 목록' });
 
-/** 체크 목록에 그 코드 줄이 있는가. */
 const codeShown = (detail: HTMLElement, code: string): boolean =>
   within(detail).queryByText(code, { selector: '.defect-cause-open' }) !== null;
 
-/** 불량코드 검색 칸을 펼쳐 검색어로 찾아 고른다(#226) — 창(팝업)을 거치지 않는다. */
 const pickCodeInField = async (
   user: ReturnType<typeof userEvent.setup>,
   code: string,
@@ -132,14 +128,12 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
 
     const list = await findList();
     expect(await within(list).findByText('OP-INJ')).toBeInTheDocument();
-    // 사용 중인 상세 코드 4건 중 사출에 연결된 것은 DF-11 하나.
     expect(within(list).getByText('1 / 4')).toBeInTheDocument();
     expect(within(list).getByText('0 / 4')).toBeInTheDocument();
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
 
     const detail = await findDetail();
     expect(within(detail).getByText('OP-INJ')).toBeInTheDocument();
-    // 대분류 줄은 아래 상세의 연결 상태(모두 · 일부 · 없음)를 보인다(12-09).
     expect(
       await within(detail).findByRole('button', { name: 'DF-10 · 사출 · 일부 매핑됨' }),
     ).toHaveAttribute('aria-pressed', 'mixed');
@@ -220,10 +214,8 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
     const { user } = renderMapping();
     const detail = await findDetail();
     await within(detail).findByText('스크래치');
-    /* 초기화는 바뀐 것이 있을 때만 보인다(C-6). */
     expect(screen.queryByRole('button', { name: '초기화' })).not.toBeInTheDocument();
 
-    // 검색 칸은 칸에서 바로 검색해 고른다 — 창(팝업)이 열리지 않는다(#209 · #226).
     const field = screen.getByLabelText('불량코드 검색');
     await pickCodeInField(user, 'DF-12');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -244,7 +236,6 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
 
     await pickCodeInField(user, 'DF-20');
 
-    /* 검색어는 비고 대분류 조건으로 걸린다 — 칸은 「전체」다. */
     expect(screen.getByLabelText('불량코드 검색')).toHaveTextContent('전체');
     await user.click(screen.getByRole('button', { name: '조회' }));
     expect(codeShown(detail, 'DF-11')).toBe(false);
@@ -256,7 +247,6 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
     const list = await findList();
     await within(list).findByText('OP-INJ');
 
-    // 조회 칸 순서: 공정 · 대분류 선택 · 불량코드 검색
     const search = screen.getByRole('search');
     const labels = [...search.querySelectorAll('label')].map((label) => label.textContent);
     expect(labels).toEqual(['공정', '대분류 선택', '불량코드 검색']);
@@ -362,7 +352,6 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
     const detail = await findDetail();
     expect(await within(detail).findByText('살아 있는 상세')).toBeInTheDocument();
     expect(within(detail).getByText('중지된 대분류')).toBeInTheDocument();
-    // 미사용 상세는 줄로 세우지 않는다(종전과 같다).
     expect(codeShown(detail, 'DF-82')).toBe(false);
     const list = requests.find((request) => request.url.pathname === DEFECT_LIST_PATH);
     expect(list?.url.searchParams.get('includeInactive')).toBe('true');
@@ -457,11 +446,9 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
       expect(requests.filter((request) => request.method === 'DELETE')).toHaveLength(2);
     });
     const deletes = requests.filter((request) => request.method === 'DELETE');
-    // 칸마다 다른 멱등 키
     expect(new Set(deletes.map((request) => request.headers.get('Idempotency-Key'))).size).toBe(2);
   });
 
-  /* 불량코드 탭은 공정 조건으로 거른 목록을 따로 캐시한다 — 연결을 바꾸면 함께 무효화한다(omf-all-around#388). */
   it('연결을 바꾸면 불량코드 탭의 공정 조건 목록도 무효화한다(#388)', async () => {
     const { user, queryClient } = renderMapping(
       [

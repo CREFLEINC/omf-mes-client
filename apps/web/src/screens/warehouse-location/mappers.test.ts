@@ -36,10 +36,6 @@ describe('warehouseToFormValues', () => {
     expect(values.businessUnitId).toBe('21');
   });
 
-  /*
-   * ⛔ **컨트롤이 없는 값이라 더 중요하다.** 여기서 흘리면 저장 때 지어낸 값이 나가고
-   * 서버가 갖고 있던 불량창고 여부가 조용히 덮인다.
-   */
   it('⛔ 불량창고 여부를 받은 그대로 들고 있는다', () => {
     expect(warehouseToFormValues({ ...base, isDefect: true }).isDefect).toBe(true);
     expect(warehouseToFormValues({ ...base, isDefect: false }).isDefect).toBe(false);
@@ -73,7 +69,6 @@ describe('emptyWarehouseFormValues', () => {
 });
 
 describe('toWarehouseUpdate', () => {
-  /* 거래처는 조회로 채워지지 않으므로 사람이 고른 뒤의 폼을 흉내 낸다. */
   const values = {
     ...warehouseToFormValues({ ...base, businessUnitId: 21 }),
   };
@@ -86,7 +81,6 @@ describe('toWarehouseUpdate', () => {
     expect(toWarehouseUpdate(values).businessUnitId).toBe(21);
   });
 
-  /* ⛔ 화면에 컨트롤이 없는 값이다 — 지어내 보내면 서버가 갖고 있던 값이 덮인다. */
   it('⛔ 불량창고 여부를 받은 그대로 되돌려 보낸다', () => {
     expect(toWarehouseUpdate({ ...values, isDefect: true }).isDefect).toBe(true);
     expect(toWarehouseUpdate({ ...values, isDefect: false }).isDefect).toBe(false);
@@ -120,7 +114,6 @@ describe('toWarehouseUpdate · 바꿀 수 없는 값', () => {
 describe('locationToFormValues', () => {
   const location: Location = locationFixtures[2]!;
 
-  /* 피처 009 — 「지정 품목만 받기」도 옮긴다(수정 창의 스위치). */
   it('상위 · 코드 · 별칭 · 지정 품목만 받기만 옮긴다 — 위치유형 · 혼적 · 수용량 · 보관조건 칸은 없다', () => {
     const values = locationToFormValues({ ...location, aliasName: '1층' });
 
@@ -137,10 +130,6 @@ describe('locationToFormValues', () => {
   });
 });
 
-/**
- * 수용량 · 수용 단위 · 품질구역 · 보관조건 · 위치유형 · 혼적 허용 — 위치가 다루지 않아 보내지 않는다(사용자 지시
- * 2026-10-29). 코드는 서버가 발행한다.
- */
 const DROPPED_KEYS = [
   'capacityQty',
   'capacityUomId',
@@ -239,7 +228,6 @@ describe('isSameWarehouseValues', () => {
   });
 });
 
-/* 연결 자재 창고(서버 #1311) — 생산창고에만 있는 짝. */
 describe('연결 자재 창고', () => {
   const production = warehouseToFormValues({
     ...base,
@@ -256,7 +244,6 @@ describe('연결 자재 창고', () => {
     ).toBeNull();
   });
 
-  /* 다른 유형에 값을 실으면 서버가 400 으로 막는다 — 빼면 서버가 스스로 비운다. */
   it('생산창고가 아니면 싣지 않는다', () => {
     expect(toWarehouseUpdate({ ...production, warehouseTypeCode: 'MATERIAL' })).not.toHaveProperty(
       'replenishSourceWarehouseId',

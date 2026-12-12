@@ -26,7 +26,6 @@ describe('toPageView', () => {
     expect(view.rangeLabel).toBe('201–240 / 전체 240건');
   });
 
-  /* 경계 — 전체 건수가 쪽 크기의 배수면 마지막 쪽이 꽉 찬다. 여기서 다음이 열리면 빈 쪽으로 간다. */
   it('전체가 쪽 크기의 배수면 마지막 쪽에서 다음이 막힌다', () => {
     const view = toPageView({ page: 2, size: 50, total: 100 }, 50);
 
@@ -34,7 +33,6 @@ describe('toPageView', () => {
     expect(view.canNext).toBe(false);
   });
 
-  /* 결과가 하나도 없으면 범위를 지어내지 않는다 — 「1–0」은 뜻이 없다. */
   it('전체 0건이면 범위 대신 전체 건수만 낸다', () => {
     const view = toPageView({ page: 1, size: 50, total: 0 }, 0);
 
@@ -44,7 +42,6 @@ describe('toPageView', () => {
     expect(view.isBeyondLast).toBe(false);
   });
 
-  /* 주소 조작·조건 변경으로 생긴다. 빈 상태의 안내가 갈린다. */
   it('결과가 있는데 이 쪽에 없으면 범위 밖으로 표시한다', () => {
     const view = toPageView({ page: 9, size: 50, total: 240 }, 0);
 
@@ -53,7 +50,6 @@ describe('toPageView', () => {
     expect(view.canNext).toBe(false);
   });
 
-  /* 서버가 0을 주면 나눗셈이 무한대가 된다 — 계산이 깨지지 않게 하한을 둔다. */
   it('쪽 크기·쪽 번호가 0이어도 계산이 깨지지 않는다', () => {
     const view = toPageView({ page: 0, size: 0, total: 3 }, 3);
 

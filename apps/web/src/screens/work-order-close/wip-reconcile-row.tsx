@@ -10,14 +10,11 @@ const w = t.wipReconcile;
 
 export interface WipReconcileTableProps {
   wip: WorkOrderWipReconcile;
-  /** 연동 W/O 인가 — 대상이 아닐 때 까닭 한 줄을 고른다. */
   trackingSystem: boolean;
-  /** [반제품 투입 확인]을 둘지 — 권한(`W-02-05-FINAL`) · 최종 마감 전. 부족이 있을 때만 단추가 선다. */
   canWrite: boolean;
   onConfirm: () => void;
 }
 
-/** 앞 공정 「10 P10 가공」. */
 export const wipOperationText = (wip: WorkOrderWipReconcile): string =>
   [
     String(wip.sourceOperation.operationSeq),
@@ -27,13 +24,6 @@ export const wipOperationText = (wip: WorkOrderWipReconcile): string =>
     .filter((part) => part !== '')
     .join(' ');
 
-/**
- * 「반제품 대조」 작은 표(피처 018 FR-008a · 시안 ③ 확정 — 자재 소모 대조표 아래 따로). 앞 공정 반제품(품목 · 공정 ·
- * 단위) · 실적 · 반제품 투입 · 부족, 부족이면 줄 끝에 [반제품 투입 확인]. 숫자는 서버 미리보기 그대로다(셈은 서버 한 곳).
- *
- * - 대상이 아니면(018 배포 전 · 연동) 숫자는 보이되 판정하지 않고 「대조 안 함」 칩 + 까닭 한 줄.
- * - 앞 공정이 없는 W/O(첫 공정 · 외주 앞 공정)는 부르는 쪽이 이 표를 그리지 않는다(`wipReconcile` null).
- */
 export const WipReconcileTable = ({
   wip,
   trackingSystem,

@@ -59,7 +59,6 @@ interface Call {
   ifMatch: string | null;
 }
 
-/** 서버 판이 `serverVersion`인 계획 501. If-Match가 다르면 409(충돌)로 돌려준다. */
 const stubServer = (serverVersion: number) => {
   const calls: Call[] = [];
   let version = serverVersion;
@@ -122,7 +121,6 @@ describe('생산계획 단계 저장과 전개 확정(T-W-C 중간 단계의 확
   });
 
   it('한 칸에 다른 계획이 있다는 409(LINE_SHIFT_OCCUPIED)는 교대 칸에 붙이고 다시 불러오기로 돌리지 않는다(서버 #1210)', async () => {
-    // 실서버처럼 계약에 없는 conflictCause 도 함께 온다(2026-12-02 확인) — 그래도 다시 불러오기로 돌리지 않는다.
     const occupied = {
       code: 'LINE_SHIFT_OCCUPIED',
       conflictCause: 'user',
@@ -271,7 +269,6 @@ describe('생산계획 단계 저장과 전개 확정(T-W-C 중간 단계의 확
   });
 
   describe('확정 순서 — 계획일 → 교대 시작 시각(omf-all-around#478)', () => {
-    /* 고치지 않은 줄들 — 확정만 보낸다. 확정한 계획 번호를 순서대로 모은다. */
     const confirmOrder = async (
       rows: ProductionPlanEditorStateRow[],
       shiftStartOf?: (shiftId: string) => string | undefined,

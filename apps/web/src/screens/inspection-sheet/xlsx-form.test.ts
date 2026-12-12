@@ -128,7 +128,6 @@ const readBack = async (content: ArrayBuffer) => {
   };
 };
 
-/* 고객 양식(B-05-101)에 값을 채운 엑셀(사용자 결정 2026-11-02 · #217). */
 describe('제품 검사표 엑셀 — 고객 양식 채우기', () => {
   it('OP 양식: 머리 · 바코드 시리얼 · NG · 단계 판정 · 항목을 양식 칸에 채운다', async () => {
     const cell = await readBack(
@@ -140,20 +139,16 @@ describe('제품 검사표 엑셀 — 고객 양식 채우기', () => {
     expect(cell('B5')).toBe('*SN-0001*');
     expect(cell('C11')).toBe('PCB-1');
     expect(cell('C13')).toBe('1.02');
-    // NG 1 블록 — 발견 부문은 상자에 칠한다.
     expect(cell('B19')).toContain('■ 품질');
     expect(cell('B24')).toBe('배선 정리 불량');
     expect(cell('B36')).toContain('■ 작업');
-    // 빈 NG 블록 · 값 없는 칸은 양식의 안내 글(□ 상자 · 빈칸 틀)이 그대로다.
     expect(cell('D36')).toContain('□ 작업');
     expect(cell('D37')).toContain('□ 기술');
     expect(cell('A10')).toContain('구조 : (');
     expect(cell('H39')).toBe('출하검사');
-    // 단계 판정 — 1차 NG 뒤 재검 OK.
     expect(cell('H19')).toBe('공정검사1');
     expect(cell('I19')).toContain('■ NG');
     expect(cell('I19')).toContain('→ ■ OK');
-    // 항목 칸 — 단계 · 항목 번호 · 이름 · 전수 판정(NG 는 ×).
     expect(cell('N4')).toBe('공정검사1');
     expect(cell('O4')).toBe('S 403');
     expect(cell('P4')).toBe('배선');
@@ -176,7 +171,6 @@ describe('제품 검사표 엑셀 — 고객 양식 채우기', () => {
     expect(cell('K4')).toBe('S 403');
   });
 
-  /* 양식 칸 수를 넘친 기록은 말없이 빠지지 않고 「외 N…」로 남는다(리뷰 2026-11-02). */
   it('OP 양식 칸 수(NG 3 · 공정 7 · 항목 49+52줄)를 넘치면 마지막 칸에 남은 수를 적는다', async () => {
     const base = sheet();
     const step = base.steps[0]!;
@@ -187,7 +181,6 @@ describe('제품 검사표 엑셀 — 고객 양식 채우기', () => {
       stepCode: `PROCESS_${String(index + 1)}` as InspectionSheet['steps'][number]['stepCode'],
       sequenceNo: index + 1,
       nameKo: `공정검사${String(index + 1)}`,
-      // 항목 104줄 = 가운데 49줄 + 오른쪽 55줄(칸 52줄 → 51줄 + 「외 4개 항목」).
       items: Array.from({ length: 13 }, (__, n) => ({
         ...item,
         inspectionSheetTemplateItemId: index * 100 + n,

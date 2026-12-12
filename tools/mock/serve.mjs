@@ -6,7 +6,6 @@ import { resolveSpecPaths } from './resolve-spec.mjs';
 const specPaths = resolveSpecPaths();
 const port = process.env.MOCK_PORT ?? '4010';
 
-// Prism mock 은 문서 하나만 받는다 — 도메인 계약을 병합해 한 포트에서 함께 서빙한다.
 const mergedSpecPath = writeMergedSpec(specPaths);
 
 console.log(`목 서버 시작: http://127.0.0.1:${port}`);

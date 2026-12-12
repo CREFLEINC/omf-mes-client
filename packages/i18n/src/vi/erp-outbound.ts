@@ -1,10 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-06-12 ERP 송신 — 송신 항목 다섯과 고른 항목의 송신 예정 목록.
- * 송신은 `gửi`, 송신 예정은 `chờ gửi`, 연계 메시지는 `bản tin liên kết`(연동 현황·이력과 같다)로 맞춘다.
- */
 export const erpOutbound: Translated<typeof ko.erpOutbound> = {
   title: 'Gửi ERP',
   panes: {

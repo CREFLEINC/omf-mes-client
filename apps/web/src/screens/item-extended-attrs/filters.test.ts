@@ -29,14 +29,12 @@ describe('readItemFilters', () => {
     });
   });
 
-  /* IQC 대상은 `iqc=y|n` — 그 밖의 값은 전체다. */
   it('IQC 대상을 iqc 키에서 읽는다', () => {
     expect(readItemFilters(params('iqc=y')).iqc).toBe('Y');
     expect(readItemFilters(params('iqc=n')).iqc).toBe('N');
     expect(readItemFilters(params('iqc=x')).iqc).toBe('');
   });
 
-  /* 처음 품목유형은 전체다(#471) — 예전에 저장한 `type=all` 주소도 전체로 읽는다. */
   it('품목유형이 없거나 all 이면 전체다', () => {
     expect(readItemFilters(params('')).itemType).toBe('');
     expect(readItemFilters(params('type=all')).itemType).toBe('');
@@ -46,7 +44,6 @@ describe('readItemFilters', () => {
     expect(readItemFilters(params('type=FINISHED')).itemType).toBe('FINISHED');
   });
 
-  /* 켜짐을 나타내는 값은 `1` 하나뿐이다 — 주소를 손으로 고쳐도 뜻이 흔들리지 않는다. */
   it('미사용 포함은 1 이외의 값을 꺼진 것으로 본다', () => {
     expect(readItemFilters(params('inactive=true')).includeInactive).toBe(false);
     expect(readItemFilters(params('inactive=0')).includeInactive).toBe(false);
@@ -76,10 +73,6 @@ describe('readSelectedId', () => {
     expect(readSelectedId(params('item=1001'), ITEM_KEY)).toBe(1001);
   });
 
-  /*
-   * 식별자는 1부터 매겨진다. 걸러 내지 않으면 `?item=abc`가 경로에 `NaN`을 실은
-   * 상세 조회를 내보낸다.
-   */
   it('어떤 자원도 가리키지 않는 값은 고르지 않은 것으로 본다', () => {
     expect(readSelectedId(params('item=0'), ITEM_KEY)).toBeNull();
     expect(readSelectedId(params('item=-1'), ITEM_KEY)).toBeNull();
@@ -114,7 +107,6 @@ describe('toSearchParams', () => {
     expect(toSearchParams(DEFAULT_TAB_ID, EMPTY_ITEM_FILTERS, 1).toString()).toBe('');
   });
 
-  /* 선택은 조건이 아니다 — 보이는 행이 달라지면 선택이 자연히 사라져야 한다. */
   it('고른 품목을 담지 않는다', () => {
     expect(
       toSearchParams(
@@ -125,17 +117,12 @@ describe('toSearchParams', () => {
     ).toBe(false);
   });
 
-  /* 「빈 조건·기본값은 키 자체를 두지 않는다」를 탭에도 그대로 적용한다. */
   it('기본 탭은 주소에 쓰지 않는다', () => {
     const written = toSearchParams(DEFAULT_TAB_ID, EMPTY_ITEM_FILTERS, 1);
 
     expect(written.has(TAB_KEY)).toBe(false);
   });
 
-  /*
-   * 조건이 바뀌어도 「같은 품목의 어느 면을 보고 있는가」는 달라지지 않는다.
-   * 여기서 탭을 떨구면 조건을 고칠 때마다 첫 탭으로 튕긴다.
-   */
   it('기본이 아닌 탭은 조건이 바뀌어도 남는다', () => {
     expect(
       toSearchParams('res', { q: 'SYN', itemType: '', includeInactive: false, iqc: '' }, 1).get(
@@ -145,10 +132,6 @@ describe('toSearchParams', () => {
   });
 });
 
-/**
- * M13 — 주소 왕복이 같은 조건을 낸다.
- * 이 왕복이 깨지면 새로고침·공유가 다른 결과를 낸다.
- */
 describe('주소 왕복 (M13)', () => {
   const cases: { filters: ItemFilters; page: number }[] = [
     { filters: EMPTY_ITEM_FILTERS, page: 1 },
@@ -165,7 +148,6 @@ describe('주소 왕복 (M13)', () => {
     expect(resolveTab(written.get(TAB_KEY)).id).toBe(DEFAULT_TAB_ID);
   });
 
-  /* 기본이 아닌 탭 조합도 왕복해야 한다 — 기본값만 왕복하면 규칙의 절반만 검사된다. */
   it.each(['uom', 'res'] as const)('탭 %s 가 왕복해도 같다', (tab) => {
     const written = toSearchParams(tab, EMPTY_ITEM_FILTERS, 1);
 
@@ -174,17 +156,12 @@ describe('주소 왕복 (M13)', () => {
 });
 
 describe('toItemListQuery', () => {
-  /*
-   * 계약의 기본값이 false라 끈 상태를 값으로 실어 보내면
-   * 「보내지 않음」과 「false를 보냄」 두 상태가 생겨 캐시 키가 갈린다.
-   */
   it('빈 조건·꺼진 확인칸·첫 쪽은 싣지 않는다', () => {
     expect(toItemListQuery({ q: '', itemType: '', includeInactive: false, iqc: '' }, 1)).toEqual(
       {},
     );
   });
 
-  /* 서버 조건 이름은 inspectionRequired(요청함 · hasBom 과 같은 모양). 전체면 싣지 않는다. */
   it('IQC 대상은 inspectionRequired 로 싣는다', () => {
     expect(toItemListQuery({ ...EMPTY_ITEM_FILTERS, iqc: 'Y' }, 1)).toEqual({
       inspectionRequired: true,
@@ -217,7 +194,6 @@ describe('toItemListQuery', () => {
     ).not.toHaveProperty('itemTypeCode');
   });
 
-  /* 화면에 없는 조건을 요청에 실으면 사용자가 되돌릴 수단이 없다. */
   it('화면에 없는 Routing 보유 조건을 싣지 않는다', () => {
     const query = toItemListQuery({ q: 'SYN', itemType: '', includeInactive: true, iqc: '' }, 2);
 

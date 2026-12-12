@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** W-04-11 재고 재등록. 새 LOT 을 만들지 않고 보류를 풀어 완제품창고로 되돌린다. */
 export const stockReinstatement: Translated<typeof ko.stockReinstatement> = {
   title: 'Đăng ký lại tồn kho',
   breadcrumbRoot: 'Xuất hàng',
@@ -14,9 +13,7 @@ export const stockReinstatement: Translated<typeof ko.stockReinstatement> = {
   },
   fields: {
     sourceWarehouse: 'Kho hiện tại',
-    /** 재고를 옮겨 갈 창고 — 서버 toWarehouseId(사용자 지시 2026-12-02 「이동 위치」). */
     targetWarehouse: 'Vị trí chuyển đến',
-    /** 재등록 창의 출발 위치 — 그 LOT 의 보류 재고가 있는 창고 · 위치(읽기 전용). */
     sourceLocation: 'Vị trí xuất phát',
     targetLocation: 'Vị trí đích',
     completedOnly: 'Chỉ đã đánh giá xong',
@@ -77,7 +74,6 @@ export const stockReinstatement: Translated<typeof ko.stockReinstatement> = {
     releaseReasonRequired: 'Hãy chọn lý do gỡ.',
     releaseReasonUnavailable: 'Phải tải xong giá trị gốc của lý do gỡ mới chốt được.',
     selectPlaceholder: 'Hãy chọn',
-    /** Chữ mờ từng ô. */
     placeholders: {
       targetWarehouse: 'Chọn vị trí chuyển đến',
       targetLocation: 'Chọn vị trí đích',

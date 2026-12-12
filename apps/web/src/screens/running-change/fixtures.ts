@@ -3,10 +3,6 @@ import type { components } from '@omf-mes/api-client';
 import type { CurrentMold } from './mold';
 import type { ScannedPart } from './scan';
 
-/**
- * 시험용 값. **전부 지어낸 것이다** — 실 운영 값을 쓰지 않는다.
- */
-
 type Lot = components['schemas']['Lot'];
 type MaterialConsumption = components['schemas']['MaterialConsumption'];
 type Mold = components['schemas']['Mold'];
@@ -18,13 +14,11 @@ export const TERMINAL_ID = 210;
 export const PROCESS_ID = 501;
 export const MOLD_ID = 3301;
 
-/** 이미 투입돼 있는 부품 — 교체 대상이 된다. */
 export const OLD_CONSUMPTION_ID = 55001;
 export const OLD_ITEM_ID = 2001;
 export const OLD_LOT_ID = 90101;
 export const OLD_LOT_NO = 'LOT-SAMPLE-0044';
 
-/** 새로 읽어 담을 부품. */
 export const NEW_LOT_ID = 90202;
 export const NEW_LOT_NO = 'LOT-SAMPLE-0031';
 export const NEW_ITEM_ID = 2002;
@@ -59,7 +53,6 @@ export const makeLot = (overrides: Partial<Lot> = {}): Lot => ({
   sourceTypeCode: 'INBOUND_RECEIPT_LINE',
   sourceId: 12345,
   statusCode: 'NORMAL',
-  /* workOrderSequenceNo·workOrderLotCount 는 2026-09-11 전달본 계약에서 완전히 빠졌다(대체 필드 없음) — 지어내지 않는다. */
   ...overrides,
 });
 
@@ -91,7 +84,6 @@ export const makePart = (overrides: Partial<ScannedPart> = {}): ScannedPart => (
   ...overrides,
 });
 
-/** 화면이 다루는 금형 한 건. 계약 응답이 아니라 **화면 타입**이다. */
 export const makeCurrentMold = (overrides: Partial<CurrentMold> = {}): CurrentMold => ({
   moldId: MOLD_ID,
   moldCode: 'MD-SAMPLE-11',

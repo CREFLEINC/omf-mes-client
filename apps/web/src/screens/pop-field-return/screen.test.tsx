@@ -21,9 +21,6 @@ import {
 } from './lines';
 import { PopFieldReturnScreen } from './screen';
 
-/*
- * 피처 020 P-02-16 반납 처리(시안 ⑤ · 이야기 4). 시험 이름 앞 ID 는 verification.md 의 것이다. 값은 모두 합성값이다.
- */
 const t = messages.fieldReturn;
 const WORKER = '900031';
 const WO = 610;
@@ -80,7 +77,6 @@ describe('반납 처리 — 순수 판정', () => {
       lot({ lotId: 31, lotNo: 'SYN-A-LOT1', lastIssuedAt: '2026-11-30T08:00:00+07:00' }),
       lot(),
       (() => {
-        /* 채움으로만 들어온 LOT — 서버가 lastIssuedAt 키를 싣지 않는다. */
         const filled = lot({ lotId: 49, lotNo: 'SYN-B-LOT9', issuedQty: 0, inputState: 'FILLED' });
         delete filled.lastIssuedAt;
         return filled;
@@ -114,15 +110,10 @@ interface Options {
   workOrder?: Record<string, unknown>;
   lots?: IssuedLotRow[];
   reject?: { status: number; body: unknown };
-  /** 마감 W/O 목록 질의를 401 로 거절한다(단말 읽기 범위 밖 — 020 검증 F1). */
   rejectClosedList?: boolean;
-  /** W/O 단건 읽기를 401 로 거절한다. */
   rejectWorkOrder?: boolean;
-  /** 이관 받을 수 있는 W/O 조회 응답(`transfer-targets`). */
   targets?: TransferTargets;
-  /** 이관 기록 읽기 응답 — 주지 않으면 401(단말 읽기 범위 밖)이다. */
   transfers?: CloseAdjustment[];
-  /** 이 단말의 코드 — 기록의 단말 코드와 같아야 [취소] 가 붙는다. */
   terminalCode?: string;
 }
 
@@ -466,9 +457,6 @@ describe('P-02-16 반납 처리 화면', () => {
   });
 });
 
-/*
- * 이관(서버 #1325 · #1326 · 사용자 결정 2026-12-10) — 라인에 남은 자재 LOT 을 같은 라인의 다음 작업지시로 이관한다.
- */
 const tt = t.transfer;
 
 describe('이관 — 순수 판정', () => {
@@ -545,7 +533,6 @@ describe('P-02-16 반납 처리 화면 — 다음 작업지시로 이관', () =>
     expect(posts[0]?.headers.get('X-Worker-No')).toBe(WORKER);
     expect(posts[0]?.headers.get('Idempotency-Key')).toBeTruthy();
     expect(await screen.findByText(tt.done('SYN-A-LOT2', '20 EA', 'SYN-WO-12'))).toBeTruthy();
-    /* 서버 기록을 못 읽는 단말이어도 방금 이관한 줄은 남고, 그 줄에 [취소] 가 붙는다. */
     const mine = await screen.findByRole('region', { name: tt.listTitle });
     expect(within(mine).getByText(tt.toWorkOrder('SYN-WO-12'))).toBeTruthy();
     expect(within(mine).getByRole('button', { name: tt.cancelOf('SYN-A-LOT2') })).toBeTruthy();

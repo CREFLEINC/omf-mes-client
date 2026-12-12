@@ -76,7 +76,6 @@ describe('ShipmentProcessingCandidateListPane', () => {
     expect(onSelect).toHaveBeenCalledWith(501);
   });
 
-  /* 진행 상태는 계약이 닫은 값이라 표시명은 화면이 갖는다 — 코드 원문을 배지에 그리지 않는다. 모르는 값은 코드 그대로(G-9). */
   it('진행 상태 배지는 표시명을, 모르는 값은 코드를 그대로 낸다', () => {
     render(
       <ShipmentProcessingCandidateListPane

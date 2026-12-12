@@ -1,7 +1,6 @@
 .temporary {
   display: flex;
   flex-direction: column;
-  /* 한 화면 안에 들도록 구획 사이를 12px 로 둔다(사용자 지시 2026-10-21). */
   gap: var(--space-3);
   padding: var(--space-4, 16px);
 }
@@ -40,7 +39,6 @@
   width: 100%;
 }
 
-/* 이 일의 성격 한 줄(임시 상태로 끝난다). 경고 띠가 아니라 아이콘을 단 글줄이다. */
 .temporary__notice {
   display: flex;
   align-items: flex-start;
@@ -61,7 +59,6 @@
   color: var(--on-surface-variant);
 }
 
-/* 정해진 자리 — 초록 확인 줄. */
 .temporary__chosen {
   display: flex;
   align-items: center;
@@ -77,10 +74,6 @@
   font-weight: 600;
 }
 
-/*
- * 사유는 네 값 안팎이라 라디오 줄 대신 두 칸씩 서는 칸이다 - 장갑 낀 손이 짚을 48px, 고른 칸은
- * 굵은 차콜 테두리. 라디오는 그대로 두고 생김새만 바꾼다(낭독기 · 키보드는 라디오로 다룬다).
- */
 .temporary__reasons [role='radiogroup'] {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -117,7 +110,6 @@
   gap: var(--space-2);
 }
 
-/* LOT 모드(피처 009) — 창고 한 줄에 이름과 지정 위치 수. */
 .temporary__warehouse {
   display: flex;
   flex-direction: column;

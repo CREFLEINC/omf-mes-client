@@ -27,9 +27,7 @@ interface FilterSelectProps {
   value: string;
   onChange: (value: string) => void;
   className?: string;
-  /** 거래처 칸 — 선택지를 받지 않고 쪽 단위로 찾는다(`PartnerSelect`, 사용자 지시 2026-10-29). */
   partners?: boolean;
-  /** 선택지가 적어도 맨 위에 검색창을 세운다(공장 검색 · 사용자 지시 2026-11-24). */
   searchable?: boolean;
 }
 
@@ -69,10 +67,8 @@ const FilterSelect = ({
   );
 };
 
-/** 「조건 더보기」에 접는 조건 — 공장 · 상태 · 발주 유형. 진행은 탭 줄 위 라벨이다(#358). */
 type HiddenKey = 'plant' | 'status' | 'orderType';
 
-/** 칩에는 코드가 아니라 선택지 이름을 낸다. 선택지를 아직 못 받았으면 받은 값 그대로. */
 const optionLabel = (options: SelectOption[], value: string): string =>
   options.find((option) => option.value === value)?.label ?? value;
 
@@ -80,22 +76,11 @@ export interface ErpPurchaseOrderFilterBarProps {
   appliedFilters: PurchaseOrderFilters;
   plantOptions: SelectOption[];
   statusOptions: SelectOption[];
-  /** 발주 유형 — 공통코드 `ORDER_TYPE` */
   orderTypeOptions: SelectOption[];
   onSearch: (filters: PurchaseOrderFilters) => void;
   onReset: () => void;
 }
 
-/**
- * 조건 줄. 고치는 동안은 초안(`draft`)에만 담고 「조회」를 눌러야 주소로 간다 —
- * 칸 하나를 바꿀 때마다 조회가 나가면 기간을 다 고르기도 전에 엉뚱한 결과가 뜬다.
- * 진행은 걸린 조건 값을 그대로 이어 간다(#358 — 탭 줄 위 진행 라벨은 2026-12-04 사용자 지시로 걷었다).
- *
- * **보이는 칸은 셋이다**(C-6) — 발주일 · 공급사 · 발주번호. 칸 폭은 C-19 고정 폭이라 값을 넣어도 그대로다 — 기간 · 공급사는
- * 보통, 발주번호는 좁음이다(보통 셋에 조회 · 초기화 · 조건 더보기를 더하면 1280 에서 한 줄을 넘는다).
- * 공장 · 상태 · 발주 유형은 「조건 더보기」에 접고, 접힌 칸에 걸린 조건은 칩으로만 알린다. 「초기화」는 바뀐 것이 있을
- * 때만 보인다. [조회][초기화][조건 더보기]는 줄 오른쪽 끝(#358).
- */
 export const ErpPurchaseOrderFilterBar = ({
   appliedFilters,
   plantOptions,
@@ -108,7 +93,6 @@ export const ErpPurchaseOrderFilterBar = ({
   const searchRef = useFitPlaceholderWidth(t.values.searchPlaceholder);
   const more = useFilterMore();
   const { q, supplier, plant, status, orderType, from, to, progress } = appliedFilters;
-  /* 주소가 바뀌면(뒤로가기·초기화) 초안도 따라간다. 진행은 초안을 거치지 않아 따라가지 않는다. */
   useEffect(
     () => setDraft((current) => ({ ...current, q, supplier, plant, status, orderType, from, to })),
     [q, supplier, plant, status, orderType, from, to],
@@ -119,16 +103,11 @@ export const ErpPurchaseOrderFilterBar = ({
   const search = (): void => {
     onSearch({ ...draft, progress });
   };
-  /*
-   * 초기화는 초안도 함께 비운다 — 주소가 이미 처음 값이면 주소가 바뀌지 않아 따라가는 effect 가
-   * 깨어나지 않고, 치던 값이 그대로 남는다.
-   */
   const reset = (): void => {
     setDraft(DEFAULT_FILTERS);
     onReset();
   };
 
-  /* 진행은 초안을 거치지 않으므로 걸린 값으로 견준다 — 초안에 남은 옛 진행이 「바뀜」으로 읽히지 않게. */
   const isChanged = hasChangedFilters(DEFAULT_FILTERS, { ...draft, progress }, appliedFilters);
   const codeChips: HiddenFilterChip<HiddenKey>[] = (
     [
@@ -143,13 +122,11 @@ export const ErpPurchaseOrderFilterBar = ({
       label: t.filters.chip(label, optionLabel(options, appliedFilters[key])),
       removeLabel: messages.common.filterMore.remove(label),
     }));
-  /* 진행은 탭 줄 위 라벨이 보여 주므로 칩으로 다시 알리지 않는다(#358). */
   const hiddenChips = codeChips;
 
   return (
     <>
       <div className="filter-bar erp-data-filter-row">
-        {/* 발주일 · 공급사 검색 · 발주 번호 검색 순서(사용자 지시 2026-11-24). */}
         <DateRangeFields
           clearable
           className="erp-po-period-field"
@@ -178,7 +155,6 @@ export const ErpPurchaseOrderFilterBar = ({
           clearLabel={messages.common.clear}
           containerClassName={`filter-field-sm erp-order-search ${FIT_PLACEHOLDER_CLASS}`}
         />
-        {/* 조회 · 초기화 · 조건 더보기는 줄 오른쪽 끝(단말 관리와 같다 · #358). 초기화는 바뀐 것이 있을 때만. */}
         <div className="filter-actions field-cell-unlabeled">
           <Button onClick={search}>{messages.common.search}</Button>
           {isChanged && (
@@ -190,7 +166,6 @@ export const ErpPurchaseOrderFilterBar = ({
         </div>
       </div>
 
-      {/* `hidden` 은 감싸는 상자에 둔다 — `.filter-bar` 의 display 가 속성을 덮는다. */}
       <div id={more.id} className="erp-po-more" hidden={!more.isOpen}>
         <div className="filter-bar">
           <FilterSelect
@@ -208,7 +183,6 @@ export const ErpPurchaseOrderFilterBar = ({
             value={draft.status}
             onChange={(value) => update('status', value)}
           />
-          {/* 발주 유형(사용자 지시 2026-10-28) — 외자 · 내자 · 위탁가공 등을 갈라 본다. */}
           <FilterSelect
             label={t.filters.orderTypeSelect}
             className="erp-po-supplier-field"

@@ -5,21 +5,6 @@ import { useApiClient } from './api-context';
 import { isRejected } from './outbox-policy';
 import { runRequest, toApiError } from './request';
 
-/**
- * 없앤 POP 화면이 남긴 오프라인 큐를 비운다(omf-all-around#293).
- *
- * PQC 제품 검사(P-02-13) 화면은 확정을 단말 저장소에 담고 «그 화면이 떠 있을 때»
- * 보냈다. 화면을 없앤 뒤에는 보낼 곳이 없어, 배포 때 단말에 남아 있던 확정이 조용히 사라진다 —
- * 작업자는 이미 「저장했습니다」를 봤다. POP 이 켜져 있는 동안 여기서 같은 멱등 키로 마저 보낸다.
- *
- * - 서버가 받았거나 거부한 건은 내린다(거부는 다시 보내도 풀리지 않는다 — 공유계약 C-2).
- * - 통신·일시 장애는 그 건부터 남겨 두고, 인증(401)은 그 건만 남겨 두고 다음 기회(연결 회복·다시 켜기)에 보낸다.
- * - 모양이 깨진 건은 버린다 — 남기면 그 뒤의 정상 건까지 막는다.
- *
- * 생산 포장(P-02-08) 큐(`omf-mes.packing-work.outbox`)는 보내지 않고 지운다 — 서버가 포장(HU) 경로를 걷어 냈다
- * (사용자 결정 2026-12-03).
- */
-
 type Client = ApiClient['client'];
 type InspectionResultCreate = components['schemas']['InspectionResultCreate'];
 
@@ -51,7 +36,6 @@ interface PqcEntry extends Attributed {
   body: InspectionResultCreate;
 }
 
-/** PQC 제품 검사 큐(`omf-mes.pqc-inspection.outbox`) — 계약이 필수로 둔 칸만 확인한다. */
 export const pqcQueue: LegacyQueue<PqcEntry> = {
   storageKey: 'omf-mes.pqc-inspection.outbox',
   parse: (value) => {
@@ -101,17 +85,9 @@ const writeQueue = (storageKey: string, rest: readonly unknown[]): void => {
     if (rest.length === 0) globalThis.localStorage.removeItem(storageKey);
     else globalThis.localStorage.setItem(storageKey, JSON.stringify(rest));
   } catch {
-    /* 저장소를 못 쓰면 다음에 다시 보낸다 — 멱등 키가 같아 서버가 두 번 세우지 않는다. */
   }
 };
 
-/**
- * 실패를 어떻게 다룰 것인가.
- * - `wait`: 통신·일시 장애 — 이 건부터 남기고 멈춘다(순서를 지킨다).
- * - `keep`: 인증(401) — 단말 토큰이 다시 서면 풀릴 수도, 단말 범위 밖이라 영영 안 풀릴 수도 있다(서버가 둘을
- *   같은 401 로 답한다). 버리지 않고 남기되 뒤의 건은 막지 않는다.
- * - `drop`: 서버가 받지 않기로 판정한 것 — 내린다.
- */
 const failureOf = (error: unknown): 'wait' | 'keep' | 'drop' => {
   const apiError = toApiError(error);
 
@@ -120,9 +96,6 @@ const failureOf = (error: unknown): 'wait' | 'keep' | 'drop' => {
   return isRejected(error) ? 'drop' : 'wait';
 };
 
-/**
- * 보낼 곳이 없어진 큐 — 단말 저장소에서 지운다(사용자 결정 2026-12-03). 남겨 두면 저장소에 영영 남는다.
- */
 export const RETIRED_QUEUE_KEYS: readonly string[] = ['omf-mes.packing-work.outbox'];
 
 export const forgetRetiredQueues = (): void => {
@@ -130,12 +103,10 @@ export const forgetRetiredQueues = (): void => {
     try {
       globalThis.localStorage.removeItem(storageKey);
     } catch {
-      /* 저장소를 못 쓰면 다음에 켤 때 다시 지운다. */
     }
   }
 };
 
-/** 큐 하나를 앞에서부터 한 건씩 보낸다. */
 export const drainLegacyQueue = async <Entry>(
   client: Client,
   queue: LegacyQueue<Entry>,
@@ -173,10 +144,6 @@ export const drainLegacyQueue = async <Entry>(
   if (stored.length > 0) writeQueue(queue.storageKey, kept);
 };
 
-/**
- * 단말이 등록돼 있으면 켜질 때와 연결이 돌아올 때 남은 큐를 비운다.
- * 겹쳐 돌면 같은 건이 두 번 나간다 — 멱등 키가 같아 서버가 흡수하지만 굳이 겹치지 않는다.
- */
 export const useLegacyOutboxDrain = (registered: boolean): void => {
   const { client } = useApiClient();
   const draining = useRef(false);

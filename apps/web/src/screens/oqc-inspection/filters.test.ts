@@ -16,12 +16,6 @@ import {
   toSearchParams,
 } from './filters';
 
-/**
- * 「틀려도 조용한 것」만 잰다.
- *
- * ⭐ 이 화면에서 가장 조용히 틀리는 자리가 **`pendingOnly` 의 기본값**이다 — 주소에 적히지
- * 않으면서 질의에는 실려야 하고, 뒤집히면 화면이 「할 일」 대신 「한 일」을 보인다.
- */
 describe('readFilters', () => {
   it('주소에 아무것도 없으면 대기·진행만 보기가 켜진 상태로 읽는다', () => {
     expect(readFilters(new URLSearchParams())).toEqual(EMPTY_FILTERS);

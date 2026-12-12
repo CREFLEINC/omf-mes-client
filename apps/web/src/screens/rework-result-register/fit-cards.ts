@@ -1,20 +1,11 @@
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
-/** 카드 높이(px). 고른 카드(`expanded`)는 줄이 셋 더 붙고, 배포 전 카드(`planned`)는 「상태」 줄이 하나 더 붙는다. */
 export interface CardHeights {
   compact: number;
   expanded: number;
   planned: number;
 }
 
-/**
- * 목록 한 쪽 건수 — **실제로 생길 쪽마다** 높이를 더해 모두 들어가는 가장 큰 수(사용자 지시 2026-11-19
- * 「아래에 항목 하나 더 보일 수 있을 거 같은데」).
- *
- * ⭐ 고정 규칙: 배포된 줄이 있는 쪽은 **늘 한 장을 고른 카드 높이로 잡는다**. 고르기 전·후, 어느 줄을
- *    고르든 건수가 같아 쪽 번호가 튀지 않는다. 나머지는 접힌 카드, 배포 전 줄은 그 카드 높이로 센다.
- *    (공통 `useFitCount` 는 가장 큰 카드로 모든 줄을 재서, 고른 카드 하나 때문에 한 장이 덜 보였다.)
- */
 export const fitPageSize = ({
   height,
   gap,
@@ -31,11 +22,9 @@ export const fitPageSize = ({
   max?: number;
 }): number => {
   const fits = (size: number): boolean => {
-    /* 데이터가 적어도 «꽉 찬 쪽»이 들어가는 만큼만 — 줄이 늘어도 넘치지 않는다. */
     if (cards.expanded + (size - 1) * (cards.compact + gap) > height) return false;
     let released = releasedTotal;
     let planned = plannedTotal;
-    /* 마지막 쪽까지 — 배포된 줄이 먼저, 그 뒤를 배포 전 줄이 잇는다(화면의 쪽 나누기와 같다). */
     do {
       const r = Math.min(size, released);
       const p = Math.min(size - r, planned);
@@ -56,10 +45,6 @@ export const fitPageSize = ({
   return size;
 };
 
-/**
- * `ref` 목록 칸에 맞는 한 쪽 건수. 카드 높이는 보이는 카드에서 재고, 아직 없는 모양은 글 줄 높이로 어림한다
- * (고른 카드 = 접힌 카드 + 세 줄, 배포 전 카드 = 접힌 카드 + 한 줄). 고른 카드는 잰 값과 어림값 중 큰 쪽.
- */
 export const useFitCardCount = (
   ref: RefObject<HTMLElement | null>,
   totals: { releasedTotal: number; plannedTotal: number },

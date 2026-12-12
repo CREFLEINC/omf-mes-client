@@ -44,7 +44,6 @@ const DETAIL: DashboardEquipmentDetail = {
   ],
 };
 
-/** 상세 창이 열리면 설비 상세를 부른다(omf-all-around#251) — 모든 시험이 같은 응답을 받는다. */
 const render = (ui: ReactElement) =>
   renderWithProviders(ui, {
     fetch: createStubFetch([
@@ -123,7 +122,6 @@ describe('EquipmentBoard', () => {
     expect(stopped.getByText(formatElapsed(85))).toBeInTheDocument();
     expect(tileOf('EQ-02')).toHaveClass('dash-eq-stopped');
 
-    /* 톤수가 없으면 0이 아니라 「—」, 멈췄는데 사유가 없으면 「미등록」. */
     expect(within(tileOf('EQ-03')).getByText(t.none)).toBeInTheDocument();
     expect(within(tileOf('EQ-03')).getByText(t.reasonUnknown)).toBeInTheDocument();
   });
@@ -157,7 +155,6 @@ describe('EquipmentBoard', () => {
 
     await user.click(tileOf('EQ-02'));
     const dialog = screen.getByRole('dialog');
-    /* 머리 — 설비 이름(시험 설비 1)은 코드 · 라인과 달라 보조 줄 앞에 붙는다. 상태는 배지 하나. */
     const heading = within(dialog).getByRole('heading', { level: 2 });
     expect(heading).toHaveTextContent('EQ-02');
     expect(heading).toHaveTextContent(t.status.STOPPED);
@@ -165,8 +162,6 @@ describe('EquipmentBoard', () => {
     for (const group of [t.groupWork, t.groupStandard, t.groupTime, t.groupStops, t.groupDefects]) {
       expect(within(dialog).getByRole('heading', { name: group })).toBeInTheDocument();
     }
-    /* 요약 띠 — 대시보드 KPI 칸과 같은 부품. 멈춘 설비는 상태 지속 칸에 사유 · 시작 시각이 함께 선다. */
-    /* 상세를 받으면 오늘 수량은 상세 값(실적에 설비가 비면 세션 설비로 센 수량)이다 — 창 안 막대와 같은 기준. */
     expect(await within(dialog).findByText(t.goodNote('1,196'))).toBeInTheDocument();
     expect(within(dialog).getByRole('group', { name: t.todayQty })).toHaveTextContent('1,248EA');
     expect(within(dialog).getByRole('group', { name: t.defectRate })).toHaveTextContent(
@@ -175,15 +170,12 @@ describe('EquipmentBoard', () => {
     const elapsed = within(dialog).getByRole('group', { name: t.elapsed });
     expect(elapsed).toHaveTextContent('유압 이상');
     expect(elapsed).toHaveTextContent(t.sinceNote('2026-10-16 08:35'));
-    /* 라인 · 설비 종류 · 상태는 머리로 올려 본문에 되풀이하지 않는다. */
     expect(within(dialog).queryByText(t.line)).not.toBeInTheDocument();
     for (const label of [t.standardCycleTime, t.workOrder, t.item]) {
       expect(within(dialog).getByText(label)).toBeInTheDocument();
     }
-    /* 오른쪽 위 X 는 없고 아래 단추 줄의 [닫기] 하나뿐(#378). */
     const close = expectFooterCloseOnly(dialog);
 
-    /* ESC 는 브라우저의 <dialog> cancel 로 오는데 jsdom 에는 없다 — 같은 길(onClose)로 가는 [닫기]로 잰다. ESC 는 브라우저에서 확인. */
     await user.click(close);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -196,7 +188,6 @@ describe('EquipmentBoard', () => {
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', { name: messages.common.close }),
     );
-    /* 닫힌 창이 포커스를 돌려주는 길 — jsdom 에는 그 동작이 없어 같은 포커스를 직접 준다. */
     act(() => {
       tileOf('EQ-02').focus();
     });
@@ -207,7 +198,6 @@ describe('EquipmentBoard', () => {
     });
     expect(tileOf('EQ-02')).not.toHaveAttribute('data-pointer-focus');
 
-    /* Esc 는 입력 방식을 바꾸지 않는다(창 닫기 키) — 다른 키를 누르면 키보드 입력으로 본다. */
     await user.keyboard('{Escape}');
     act(() => {
       tileOf('EQ-02').focus();
@@ -232,7 +222,6 @@ describe('EquipmentBoard', () => {
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('WO-1')).toBeInTheDocument();
     expect(within(dialog).getByText('ITEM-1 시험 품목')).toBeInTheDocument();
-    /* 가동 중이면 상태 사유 자리를 두지 않는다. */
     expect(within(dialog).queryByText(t.reason)).not.toBeInTheDocument();
   });
 
@@ -248,7 +237,6 @@ describe('EquipmentBoard', () => {
     expect(
       within(dialog).getByText(t.progressValue('1,248', '6,289', '19.8%')),
     ).toBeInTheDocument();
-    /* 가동률은 요약 띠, 시간 분포는 100% 누적 막대의 범례(가동 · 작업 중 정지 · 작업 없음). */
     expect(within(dialog).getByRole('group', { name: t.availabilityRate })).toHaveTextContent(
       '78.3%',
     );
@@ -267,12 +255,10 @@ describe('EquipmentBoard', () => {
     const defects = within(dialog).getByRole('region', { name: t.groupDefects });
     expect(defects).toHaveTextContent('찍힘30 EA');
     expect(defects).toHaveTextContent(t.untypedQty('10'));
-    /* 설비가 빈 실적이 빠진다는 사실은 제목 옆 ⓘ 의 설명이다(관리웹 정리 시안 A). */
     expect(within(defects).getByRole('button', { name: t.unassignedNote })).toBeInTheDocument();
     expect(within(defects).queryByText(t.unassignedNote)).toBeNull();
     const stops = within(dialog).getByRole('region', { name: t.groupStops });
     expect(stops).toHaveTextContent(`금형 고장${formatElapsed(40)}`);
-    /* 사유 없는 정지는 「사유 미등록」. */
     expect(stops).toHaveTextContent(`${t.reasonUnknown}${formatElapsed(20)}`);
   });
 
@@ -332,7 +318,6 @@ describe('StoppedPanel', () => {
     const stoppedGroup = screen.getByRole('region', { name: t.status.STOPPED });
     expect(within(stoppedGroup).getByText(t.countOf('1'))).toBeInTheDocument();
     const row = within(stoppedGroup).getByRole('listitem');
-    /* 코드 굵게 · 설비 종류는 작은 보조 글로 따로. */
     expect(within(row).getByText('EQ-02')).toHaveClass('dash-stopped-code');
     expect(within(row).getByText('100T')).toHaveClass('dash-stopped-type');
     expect(within(row).getByText('유압 이상')).toBeInTheDocument();
@@ -350,7 +335,6 @@ describe('StoppedPanel', () => {
     expect(screen.getByText(t.stoppedTitle)).toBeInTheDocument();
     expect(t.stoppedTitle).toBe('가동 외 설비 현황');
     expect(screen.getByText(t.stoppedElapsedColumn)).toBeInTheDocument();
-    /* 사유는 말줄임 없이 그대로(줄바꿈) — 사용자 지시 2026-10-16. */
     expect(screen.getByText('유압 이상')).toHaveClass('dash-stopped-reason');
     expect(screen.getByText(t.reasonUnknown)).toHaveClass('dash-stopped-reason-none');
   });
@@ -373,7 +357,6 @@ describe('StoppedPanel', () => {
           equipmentId: index,
           equipmentCode: `S-${String(index)}`,
           statusCode: 'STOPPED',
-          /* 번호가 클수록 오래 멈췄다. */
           statusSince: `2026-10-16T0${String(3 - Math.ceil(index / 2))}:${index % 2 === 0 ? '00' : '30'}:00Z`,
           statusReasonName: '합성 사유',
         }),
@@ -394,7 +377,6 @@ describe('StoppedPanel', () => {
     expect(dialog).toHaveTextContent(t.stoppedMoreCount('4'));
     expectFooterCloseOnly(dialog);
     const moreRows = within(dialog).getAllByRole('button', { name: /상세 보기/ });
-    /* 미리 보인 S-5 는 빠지고 나머지 S-4 · S-3 · S-2 · S-1 만 — 목록 줄, 상태 배지는 되풀이하지 않는다. */
     expect(moreRows.map((row) => row.textContent)).toEqual([
       expect.stringContaining('S-4'),
       expect.stringContaining('S-3'),
@@ -500,7 +482,6 @@ describe('EquipmentBoard — 8대 표시 · 전체 보기', () => {
   });
 });
 
-/* omf-all-around#429 — 숫자와 단위: 한국어는 붙여 쓰고(「0대」) 베트남어는 띄어 쓴다(「0 máy」). */
 describe('숫자 + 단위 띄어쓰기', () => {
   it('설비 대수 · 부적합 건수가 언어마다 맞게 붙는다', () => {
     expect(ko.dashboard.equipment.countOf('0')).toBe('0대');

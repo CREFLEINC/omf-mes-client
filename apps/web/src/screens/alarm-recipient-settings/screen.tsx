@@ -57,7 +57,6 @@ const leave = messages.common.unsavedLeave;
 const w = t.workspace;
 const ZALO_CONNECTION_PATH = '/notification/zalo-connection';
 
-/** 아직 한 번도 저장하지 않은 행의 요약 — 서버의 미설정 기본값과 같다(끔·끔·0). */
 const EMPTY_SUMMARY = { enabled: false, zaloEnabled: false, recipientCount: 0, noPhoneCount: 0 };
 
 const eventLabel = (event: NotificationEvent | undefined, code: string): string =>
@@ -72,17 +71,11 @@ const onOffChip = (on: boolean) => (
 const parseId = (value: string | null): number | null =>
   value !== null && /^[1-9][0-9]*$/.test(value) ? Number(value) : null;
 
-/** 이동할 자리 — 저장하지 않은 변경이 있으면 확인 뒤에 간다. */
 interface Move {
   department: string;
   event: string | null;
 }
 
-/**
- * W-CO-11 알림 수신자 설정 — 부서 × 이벤트(001 재설계, 결정 #19).
- *
- * 부서와 이벤트는 URL(`?department=&event=`)이 든다. 알림센터가 정본이고 Zalo 는 부가 전달이다.
- */
 export const AlarmRecipientSettingsScreen = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -91,14 +84,12 @@ export const AlarmRecipientSettingsScreen = () => {
   const enabledId = useId();
   const zaloId = useId();
   const { session } = useSession();
-  /* W-CO-12 권한이 있을 때만 연결 설정으로 가는 길을 단다 — 사이드바와 같은 판정이다. */
   const canOpenConnection = toWebAccess(session?.permissions).allows(ZALO_CONNECTION_PATH);
 
   const departments = useDepartments();
   const events = useEvents();
   const departmentId = parseId(searchParams.get('department'));
   const eventParam = searchParams.get('event');
-  /* 고른 이벤트를 다시 눌러 푼 상태는 빈 `event` 로 둔다 — 그때는 첫 이벤트로 되돌리지 않는다. */
   const isEventCleared = eventParam === '';
   const selectedCode = isEventCleared
     ? null
@@ -117,12 +108,7 @@ export const AlarmRecipientSettingsScreen = () => {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pendingMove, setPendingMove] = useState<Move | null>(null);
 
-  /*
-   * 처음 들어오면 로그인한 계정의 부서를 미리 골라 둔다(사용자 지시 2026-11-24). 한 번만 한다 — [초기화]로
-   * 비운 뒤에는 다시 채우지 않는다. 계정에 부서가 없거나 목록에 없으면 종전처럼 비워 둔다.
-   */
   const accountDepartmentId = session?.departmentId;
-  /* 처음 값 — 목록에 있는 계정 부서, 없으면 고르지 않은 상태. [초기화]는 여기로 돌아간다. */
   const defaultDepartmentId =
     accountDepartmentId !== undefined &&
     departments.data?.items.some((item) => item.departmentId === accountDepartmentId) === true
@@ -137,7 +123,6 @@ export const AlarmRecipientSettingsScreen = () => {
     setSearchParams({ department: String(accountDepartmentId) }, { replace: true });
   }, [accountDepartmentId, departmentId, departments.data, setSearchParams]);
 
-  /* 부서를 고른 뒤 이벤트가 URL 에 없으면 첫 이벤트를 적어 둔다 — 새로고침해도 같은 행이 열린다. */
   useEffect(() => {
     if (departmentId === null || selectedCode === null || eventParam === selectedCode) return;
     setSearchParams({ department: String(departmentId), event: selectedCode }, { replace: true });
@@ -165,9 +150,7 @@ export const AlarmRecipientSettingsScreen = () => {
   const go = (move: Move): void => {
     setInlineError(null);
     replace.reset();
-    /* 고르기를 풀면 고치던 내용은 버린다 — 남겨 두면 다음 이벤트를 누를 때 버릴지 또 묻는다. */
     if (move.event === '') setDraft(baseline);
-    /* 고른 부서가 없는 자리(계정 부서가 없을 때의 처음 값) — 처음 주소로(#358). */
     if (move.department === '') setSearchParams({});
     else
       setSearchParams(
@@ -209,10 +192,8 @@ export const AlarmRecipientSettingsScreen = () => {
   const eventColumns: Column<NotificationEvent>[] = [
     {
       key: 'event',
-      /* 이름 열도 다른 열처럼 가운데 · 보통 굵기(검사 조회·판정 목록과 같다 · app.css `.notify-list-centered`). */
       header: t.columns.event,
       render: (event) => (
-        /* 링크·단추처럼 보이지 않는다 — 줄 아무 곳이나 눌러 고른다. 고른 줄은 기존 강조(인계작업 알림 설정과 같다). */
         <button
           type="button"
           className="users-roles-row-pick handover-type-button"
@@ -260,14 +241,12 @@ export const AlarmRecipientSettingsScreen = () => {
     },
   ];
 
-  /* 열 순서 · 폭은 사용자가 바꾸고 브라우저에 남는다(단말 관리와 같다 · #358). */
   const orderedColumns = useColumnOrder(
     'omf-mes:alarm-recipient-settings:columns:order',
     eventColumns,
   );
   const resizable = useColumnWidths('omf-mes:alarm-recipient-settings:columns', orderedColumns);
   const fit = useFitColumns(resizable.columns);
-  /* 이벤트는 한 번에 다 받는 작은 목록이라 화면 안에서 쪽을 나눈다. */
   const eventPage = useClientPage(departmentId === null ? [] : (events.data ?? []));
 
   const departmentOptions =
@@ -280,7 +259,6 @@ export const AlarmRecipientSettingsScreen = () => {
     <LoadErrorAlert error={error} onRetry={onRetry} />
   );
 
-  /* 연결이 없어도 Switch 는 켤 수 있다 — 지금은 Zalo 가 나가지 않는다는 사실만 밝힌다. */
   const zaloNotActive = summary.data !== undefined && summary.data.zaloStatus !== 'ACTIVE';
 
   const settingBody = () => {
@@ -313,7 +291,6 @@ export const AlarmRecipientSettingsScreen = () => {
           </div>
         )}
 
-        {/* 발송 설정(알림 사용 · Zalo 발송) → 연결 상태(미연결 칩) → 연결 설정(테두리 단추). 스위치는 줄 오른쪽 끝에 맞춘다. */}
         <div className="alarm-switches notify-switches">
           <div className="notify-switch-row">
             <label className="notify-switch-label" htmlFor={enabledId}>
@@ -328,14 +305,12 @@ export const AlarmRecipientSettingsScreen = () => {
           <div className="notify-switch-row">
             <span className="notify-switch-label">
               <label htmlFor={zaloId}>{t.fields.zalo}</label>
-              {/* 요금 · 일일 한도는 ⓘ 로(스위치 아래 문장은 걷었다). */}
               <InfoTip text={t.state.zaloQuota} />
               {zaloNotActive && (
                 <Chip size="sm" status="warning">
                   {t.values.notConnected}
                 </Chip>
               )}
-              {/* Zalo 미연결 — [Zalo 연결 설정] 단추는 미연결 표시 바로 오른쪽(사용자 지시 2026-11-26). */}
               {zaloNotActive && canOpenConnection && (
                 <Button
                   variant="outlined"
@@ -361,7 +336,6 @@ export const AlarmRecipientSettingsScreen = () => {
           <div className="alarm-recipients">
             <div className="alarm-recipients-heading">
               <h3>{t.fields.recipients(draft.recipients.length)}</h3>
-              {/* 전화번호 없는 수신자 안내는 건수 옆 ⓘ 로(사용자 지시 2026-11-25). */}
               {missingPhones > 0 && <InfoTip text={t.state.noPhoneNotice(missingPhones)} />}
               <Button variant="outlined" size="sm" onClick={() => setPickerOpen(true)}>
                 {`+ ${t.actions.add}`}
@@ -422,7 +396,6 @@ export const AlarmRecipientSettingsScreen = () => {
 
     return (
       <>
-        {/* 줄 아무 곳이나 눌러도 고른다 — DS 표에 줄 클릭이 없어 눌린 줄의 이벤트 단추로 넘긴다(단말 관리와 같다). */}
         <div
           ref={fit.ref}
           className="inspection-queue-table notify-list-table notify-list-centered"
@@ -469,7 +442,6 @@ export const AlarmRecipientSettingsScreen = () => {
       <>
         <div className="notify-detail-head">
           <h2 className="pane-title">{t.panes.setting(eventLabel(selectedEvent, selectedCode))}</h2>
-          {/* 고친 값이 저장값과 다르면 알린다 — 목록의 ON/OFF · 명 수는 저장값이다. */}
           {isDirty && (
             <Chip size="sm" status="warning">
               {t.state.unsaved}
@@ -481,7 +453,6 @@ export const AlarmRecipientSettingsScreen = () => {
     );
   };
 
-  /* 위 조회 상자 — 부서 선택 · [조회] · [초기화] 한 줄(다른 화면과 같은 자리 · 사용자 지시 2026-11-25). */
   const listSearch = (
     <div className="filter-bar notify-list-search">
       {departments.isError ? (
@@ -502,8 +473,6 @@ export const AlarmRecipientSettingsScreen = () => {
           }}
         />
       )}
-      {/* 부서는 고르는 즉시 적용한다. [조회]는 그 부서의 목록을 다시 부르고, [초기화]는 처음 부서(계정 부서)로 —
-          고른 부서가 처음 값과 다를 때만 보인다(다른 화면의 hasChangedFilters 규칙 · #358). */}
       <div className="filter-actions field-cell-unlabeled">
         <Button
           onClick={() => {
@@ -535,7 +504,6 @@ export const AlarmRecipientSettingsScreen = () => {
 
   return (
     <>
-      {/* 머리글(경로 · 화면 이름)은 두지 않는다 — 사이드바가 위치를 말한다(단말 관리와 같은 틀 · #358). */}
       <ListDetailWorkspace
         storageKey="omf-mes:alarm-recipient-settings"
         filter={{ label: messages.common.paneList.filter, content: listSearch }}
@@ -554,7 +522,6 @@ export const AlarmRecipientSettingsScreen = () => {
         }}
       />
 
-      {/* 저장하지 않은 변경을 두고 다른 화면으로(사이드바 · 뒤로가기) 갈 때 묻는다(#358). */}
       <LeaveGuard
         when={isDirty}
         discardTitle={leave.title}
@@ -565,7 +532,6 @@ export const AlarmRecipientSettingsScreen = () => {
         size="sm"
       />
 
-      {/* 화면 안 이동(다른 이벤트 · 부서 등)의 확인도 다른 화면으로 갈 때와 같은 창 · 문구(#358). */}
       {pendingMove !== null && (
         <DiscardDialog
           title={leave.title}

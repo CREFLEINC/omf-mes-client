@@ -79,12 +79,9 @@ const execution = {
 
 interface Options {
   defects?: unknown[];
-  /** 이름표를 늦게 주는 서버. 받기 전과 받은 뒤가 다른 말을 하는지 재는 자리다. */
   codesGate?: Promise<void>;
   codesStatus?: number;
-  /** 스캔한 LOT 의 열린 건. 서버가 lotId 로 걸러 준 결과다. */
   open?: unknown[];
-  /** 전체 열린 건. 거르지 않고 물었을 때 오는 것으로, 아래 목록이 쓴다. */
   openAll?: unknown[];
   defectsStatus?: number;
 }
@@ -120,7 +117,6 @@ const routes = (options: Options = {}): StubRoute[] => [
         : jsonResponse({ message: '실패' }, { status: options.defectsStatus }),
   },
   {
-    /* 서버는 lotId 로 거른다. 스텁이 그것을 무시하면 범위가 어긋난 결함을 시험이 덮는다. */
     match: (request) =>
       new URL(request.url).pathname === '/production/repair-executions' && request.method === 'GET',
     respond: (request) => {
@@ -180,7 +176,6 @@ afterEach(() => {
 const OTHER_LOT_NO = 'PLOT-2026-0805-0099-D';
 
 describe('수리 왕복 스캔 화면', () => {
-  /* 앞쪽이 서버에 없으면 반출이 붙을 곳이 없다. 담아 두는 길을 두지 않는다. */
   it('연결이 없으면 진입을 막고 스캔 자리를 열지 않는다', async () => {
     setOnline(false);
     mount();
@@ -199,7 +194,6 @@ describe('수리 왕복 스캔 화면', () => {
     expect(screen.getByText('최근 180일 안에서 찾았습니다')).toBeTruthy();
   });
 
-  /* 확인하지 못한 것을 불량이 아닌 것으로 말하면 현장은 맞는 LOT을 들고 돌아선다. */
   it('불량 조회가 실패한 것을 불량 없음으로 말하지 않는다', async () => {
     mount([], { defectsStatus: 500 });
 
@@ -220,7 +214,6 @@ describe('수리 왕복 스캔 화면', () => {
     expect(screen.getByText('ABC-123')).toBeTruthy();
   });
 
-  /* 같은 불량을 두 번 투입하면 왕복이 갈라져 어느 쪽이 닫혔는지 알 수 없다. */
   it('이미 열린 수리 건이 있으면 투입을 막고 그 사실을 말한다', async () => {
     mount([], { open: [execution] });
 
@@ -245,10 +238,6 @@ describe('수리 왕복 스캔 화면', () => {
     expect(screen.getByRole('button', { name: '투입 등록' }).hasAttribute('disabled')).toBe(true);
   });
 
-  /*
-   * 판이 지면 아래를 비우는 표시도 함께 걷혀야 한다. 남으면 화면 아래가 빈 채로 굳고, 그
-   * 빈자리를 되돌릴 길이 없다 - 바깥을 눌러 닫는 처리는 판과 함께 사라진다.
-   */
   it('다시 읽어 고른 불량이 풀리면 숫자판과 아래 여백이 함께 걷힌다', async () => {
     const user = userEvent.setup();
     mount();
@@ -262,7 +251,6 @@ describe('수리 왕복 스캔 화면', () => {
     expect(await screen.findByRole('button', { name: '7' })).toBeTruthy();
     expect(document.querySelector('.docked-pad-open')).not.toBeNull();
 
-    /* 스캐너로 읽는다. 단추를 누르면 그 누름이 먼저 판을 닫아 이 자리를 재지 못한다. */
     scan(SCANNED);
 
     await waitFor(() => {
@@ -271,7 +259,6 @@ describe('수리 왕복 스캔 화면', () => {
     expect(document.querySelector('.docked-pad-open')).toBeNull();
   });
 
-  /* 사번은 인증이 아니라 귀속이다. 없으면 서버가 요청 자체를 받지 않는다. */
   it('투입은 사번과 멱등키를 실어 보낸다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -302,10 +289,6 @@ describe('수리 왕복 스캔 화면', () => {
     expect(await screen.findByText('수리 투입을 기록했습니다')).toBeTruthy();
   });
 
-  /*
-   * 보낼 때마다 키를 새로 만들면 멱등키가 아무것도 막지 못한다. 서버가 기록한 뒤 응답이
-   * 유실되면 화면은 실패로 보이고, 사람이 다시 누르면 새 키라 서버가 같은 일을 한 번 더 한다.
-   */
   it('투입을 다시 시도해도 같은 멱등키로 간다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -348,7 +331,6 @@ describe('수리 왕복 스캔 화면', () => {
     expect(await screen.findByText('수리 투입을 기록했습니다')).toBeTruthy();
   });
 
-  /* 성공한 쓰기를 같은 키로 다시 보내면 서버가 흡수해 조용히 사라진다. */
   it('투입에 성공한 뒤 다시 적으면 새 멱등키로 간다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -374,7 +356,6 @@ describe('수리 왕복 스캔 화면', () => {
       expect(seen).toHaveLength(1);
     });
 
-    /* 기록한 뒤 화면이 스스로 스캔 자리를 비운다. 다음 라벨을 바로 읽는다. */
     await screen.findByText('수리 투입을 기록했습니다');
     scan(SCANNED);
     await screen.findByText('불량 40 EA');
@@ -389,10 +370,6 @@ describe('수리 왕복 스캔 화면', () => {
     );
   });
 
-  /*
-   * 앞 키를 들고 가면 서버가 그것을 앞 시도로 보고 흡수한다. 화면은 기록했다고 말하는데
-   * 아무것도 기록되지 않는다 - 중복과 정확히 대칭인 조용한 유실이다.
-   */
   it('다른 불량 건을 고르면 새 멱등키로 간다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -437,10 +414,6 @@ describe('수리 왕복 스캔 화면', () => {
     );
   });
 
-  /*
-   * 값이 잠깐 달라졌다 돌아오면 최종 대상은 같다. 직전 렌더와 견주면 그 사이에 키가 버려져,
-   * 같은 것을 다시 보내는데 새 키로 간다 - 막으려던 중복이 그대로 난다.
-   */
   it('수량을 고쳤다 되돌리면 앞 시도와 같은 멱등키로 간다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -475,7 +448,6 @@ describe('수리 왕복 스캔 화면', () => {
       expect(seen).toHaveLength(1);
     });
 
-    /* 손이 미끄러져 지웠다 다시 넣는다. 보낼 값은 그대로 20 이다. */
     await user.type(field, '{backspace}');
     await user.type(field, '0');
 
@@ -488,7 +460,6 @@ describe('수리 왕복 스캔 화면', () => {
     expect(seen[1]?.headers.get('Idempotency-Key')).toBe(seen[0]?.headers.get('Idempotency-Key'));
   });
 
-  /* 대상은 친 문자열이 아니라 보낼 값이다. 20 과 20.0 은 같은 쓰기다. */
   it('같은 수량을 다르게 적어도 같은 멱등키로 간다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -535,7 +506,6 @@ describe('수리 왕복 스캔 화면', () => {
     expect(seen[1]?.headers.get('Idempotency-Key')).toBe(seen[0]?.headers.get('Idempotency-Key'));
   });
 
-  /* 보낼 값이 달라졌으면 다른 쓰기다. 앞 키로 가면 서버가 앞 시도로 보고 흡수한다. */
   it('수량을 바꾸면 새 멱등키로 간다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -576,7 +546,6 @@ describe('수리 왕복 스캔 화면', () => {
     );
   });
 
-  /* 성공과 실패는 다른 쓰기다. 앞 키로 가면 서버가 앞 판정을 되돌려 준다. */
   it('결과를 바꾸면 새 멱등키로 간다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -615,11 +584,9 @@ describe('수리 왕복 스캔 화면', () => {
     );
   });
 
-  /* 한 LOT 에 열린 건이 둘 이상인 것은 화면이 설계로 받는 상태다. 건을 바꾸면 다른 쓰기다. */
   it('다른 수리 건을 고르면 새 멱등키로 간다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
-    /* 다른 수리 건은 다른 불량 건에서 난다. 같은 불량에 열린 수리 둘은 화면이 만들 수 없다. */
     const other = {
       ...execution,
       repairExecutionId: 1002,
@@ -643,7 +610,6 @@ describe('수리 왕복 스캔 화면', () => {
     scan(SCANNED);
     await user.click(await screen.findByRole('tab', { name: '수리 반출' }));
 
-    /* 카드로 세운 뒤로는 수량과 시각이 줄로 갈려 이름이 이어 붙지 않는다. */
     const picks = await screen.findAllByRole('button', { name: /EA/ });
 
     await user.click(picks[0] as HTMLElement);
@@ -666,7 +632,6 @@ describe('수리 왕복 스캔 화면', () => {
     );
   });
 
-  /* 되돌아오면 최종 대상은 같다. 그 사이에 키가 버려지면 같은 것을 새 키로 보낸다. */
   it('결과를 바꿨다 되돌리면 앞 시도와 같은 멱등키로 간다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -704,7 +669,6 @@ describe('수리 왕복 스캔 화면', () => {
     expect(seen[1]?.headers.get('Idempotency-Key')).toBe(seen[0]?.headers.get('Idempotency-Key'));
   });
 
-  /* 반출도 같은 성질을 가져야 한다. 투입만 재면 반출의 회귀를 잡지 못한다. */
   it('반출을 다시 시도해도 같은 멱등키로 간다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -747,10 +711,6 @@ describe('수리 왕복 스캔 화면', () => {
     expect(seen[1]?.headers.get('Idempotency-Key')).toBe(seen[0]?.headers.get('Idempotency-Key'));
   });
 
-  /*
-   * 투입과 반출이 키 그릇을 나눠 쓰면, 실패한 투입의 키가 살아 있는 채로 반출에 실린다. 서버가
-   * 투입의 응답을 되돌려 주면 화면은 반출을 기록했다고 말하는데 왕복은 열린 채다.
-   */
   it('투입이 실패한 뒤 반출해도 투입의 멱등키를 쓰지 않는다', async () => {
     const user = userEvent.setup();
     const dispatched: Request[] = [];
@@ -775,7 +735,6 @@ describe('수리 왕복 스캔 화면', () => {
           },
         },
       ],
-      /* 열린 건이 다른 불량에 걸려 있어야 투입 패널이 막히지 않는다. */
       { open: [{ ...execution, defectRecordId: 599 }], openAll: [execution] },
     );
 
@@ -801,7 +760,6 @@ describe('수리 왕복 스캔 화면', () => {
     );
   });
 
-  /* 서버가 충돌로 되돌린 것은 다시 시도해서 풀리지 않는다. 다시 하라고 말하지 않는다. */
   it('서버가 충돌로 되돌리면 이미 투입된 것으로 말한다', async () => {
     const user = userEvent.setup();
     mount([
@@ -871,10 +829,6 @@ describe('수리 왕복 스캔 화면', () => {
     );
   });
 
-  /*
-   * 스캔 전에는 이 LOT 의 열린 건이 무엇인지 알 수 없다. 그 자리에 전체 목록이 들어오면 남의
-   * 건이 자동으로 골라지고, 결과만 고르면 반출이 열린다 - 되돌릴 수 없는 상태 전이다.
-   */
   it('스캔하지 않았으면 남의 열린 건으로 반출할 수 없다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -894,10 +848,8 @@ describe('수리 왕복 스캔 화면', () => {
 
     await user.click(await screen.findByRole('tab', { name: '수리 반출' }));
 
-    /* 전제 - 전체 목록에는 그 남의 건이 실제로 담겨 있다. 담기지 않으면 이 시험은 공회전이다. */
     expect(await screen.findByText('수리 중 1건')).toBeTruthy();
 
-    /* 빈 화면으로 두지 않는다. 무엇을 해야 하는지 말하고, 반출로 가는 길은 열지 않는다. */
     expect(await screen.findByText('불량 LOT 을 먼저 스캔하세요')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '수리 실패' })).toBeNull();
     expect(screen.queryByRole('button', { name: '반출 등록' })).toBeNull();
@@ -917,7 +869,6 @@ describe('수리 왕복 스캔 화면', () => {
     expect(submit.hasAttribute('disabled')).toBe(true);
   });
 
-  /* 반출까지가 이 화면의 몫이다. 재투입을 여기서 약속하지 않는다. */
   it('재투입을 이 화면이 하지 않는 것을 말한다', async () => {
     const user = userEvent.setup();
     mount([], { open: [execution] });
@@ -938,10 +889,6 @@ describe('수리 왕복 스캔 화면', () => {
     expect(screen.getByRole('table')).toBeTruthy();
   });
 
-  /*
-   * 계약에 수리 건의 업무 번호가 없다. 대리키를 번호인 척 세우면 현장이 그것을 업무 번호로
-   * 읽는데, 실물에도 다른 화면에도 없는 값이라 대조할 데가 없다.
-   */
   it('표에 대리키를 번호로 세우지 않는다', async () => {
     mount([], { open: [execution] });
 
@@ -951,10 +898,6 @@ describe('수리 왕복 스캔 화면', () => {
     expect(screen.queryByText(String(execution.repairExecutionId))).toBeNull();
   });
 
-  /*
-   * 설계는 들어올 때 끊긴 것과 하다가 끊긴 것을 가른다. 하다가 끊겼는데 화면을 갈아치우면
-   * 값이 남아 있어도 작업자에게는 사라진 것으로 보여 스캔을 처음부터 다시 한다.
-   */
   it('하다가 끊기면 스캔한 것을 그대로 두고 저장만 막는다', async () => {
     const user = userEvent.setup();
     mount();
@@ -976,11 +919,6 @@ describe('수리 왕복 스캔 화면', () => {
     expect(screen.getByRole('button', { name: '투입 등록' })).toBeDisabled();
   });
 
-  /* 한 LOT 에 불량이 여럿이면 수량만으로는 고를 수 없다. 무엇이 잘못됐는지가 기준이다. */
-  /*
-   * 단추 안에 값을 넣으면 단추 글자 규격을 따라가 불량 코드와 수량이 같은 무게로 보인다.
-   * 카드로 세워 제목과 부가를 갈라 둔다.
-   */
   it('고르는 불량을 카드로 세워 코드와 수량을 가른다', async () => {
     const other = { ...defect, defectRecordId: 502, defectCodeId: 13, defectQty: 40 };
     mount([], { defects: [defect, other] });
@@ -1005,7 +943,6 @@ describe('수리 왕복 스캔 화면', () => {
     expect(screen.getByRole('button', { name: /DIM-004 치수 초과/ })).toBeTruthy();
   });
 
-  /* 스캐너가 못 읽는 라벨이 있다. 스캔 칸은 키보드를 꺼 둔 자리라 길을 따로 열어야 한다. */
   it('스캔 칸을 손으로 쳐서 넣을 수 있다', async () => {
     const user = userEvent.setup();
     mount();
@@ -1017,7 +954,6 @@ describe('수리 왕복 스캔 화면', () => {
     expect(await screen.findByText('불량 40 EA')).toBeTruthy();
   });
 
-  /* 기기를 허리에 매단 채 읽는다. 화면에만 적으면 통과한 줄 알고 다음 동작으로 넘어간다. */
   it('불량 LOT 이 아닌 것을 소리로도 알린다', async () => {
     mount([], { defects: [] });
 
@@ -1028,7 +964,6 @@ describe('수리 왕복 스캔 화면', () => {
     expect(tone.played).toBeGreaterThan(0);
   });
 
-  /* 결과 화면으로 갈아치우면 방금 늘어난 목록이 사라져 등록이 섰는지를 확인할 수 없다. */
   it('기록한 뒤에도 수리 중 목록이 화면에 남는다', async () => {
     const user = userEvent.setup();
     mount(
@@ -1054,7 +989,6 @@ describe('수리 왕복 스캔 화면', () => {
     expect(screen.getByLabelText(/불량 LOT 스캔/)).toBeTruthy();
   });
 
-  /* 확인하지 못한 것을 확인 실패로 말하면, 조회가 도는 동안 없는 문제가 화면에 뜬다. */
   it('불량 코드 이름표를 받기 전에는 확인할 수 없다고 말하지 않는다', async () => {
     let open = () => {};
     const gate = new Promise<void>((resolve) => {
@@ -1073,7 +1007,6 @@ describe('수리 왕복 스캔 화면', () => {
     expect(await screen.findByText('EXT-002 외관 스크래치')).toBeTruthy();
   });
 
-  /* 못 받은 것과 받았는데 없는 것은 다르다. 뒤쪽은 사람이 알아야 고를 수 있다. */
   it('불량 코드를 확인하지 못하면 그 사실을 말한다', async () => {
     mount([], { codesStatus: 500 });
 
@@ -1082,10 +1015,6 @@ describe('수리 왕복 스캔 화면', () => {
 
     expect(await screen.findByText('불량 코드를 확인할 수 없습니다')).toBeTruthy();
   });
-  /*
-   * 스캔 하나가 이 화면의 대상을 정한다. 이미 읽은 뒤에 다른 라벨을 스치면 대상이 조용히
-   * 바뀌는데, 작업자는 앞엣것에 적는 줄 알고 다음 단계로 넘어간다.
-   */
   it('이미 읽은 뒤 다른 값을 읽으면 되묻는다', async () => {
     mount();
     await screen.findByLabelText(/불량 LOT 스캔/);
@@ -1094,7 +1023,6 @@ describe('수리 왕복 스캔 화면', () => {
 
     scan(OTHER_LOT_NO);
 
-    /* 제목은 창이 닫혀도 DOM 에 남는다. 닿을 수 있는 단추로 열렸는지를 잰다. */
     expect(await screen.findByRole('button', { name: '그대로 두기' })).toBeTruthy();
     expect(screen.queryAllByText(`${OTHER_LOT_NO} LOT을 찾지 못했습니다`)).toHaveLength(0);
   });
@@ -1109,7 +1037,6 @@ describe('수리 왕복 스캔 화면', () => {
 
     await user.click(await screen.findByRole('button', { name: '새로 읽은 값으로' }));
 
-    /* 투입과 반납 두 갈래에 같은 카드가 선다. 몇 개인지가 아니라 섰는지를 잰다. */
     expect(await screen.findAllByText(`${OTHER_LOT_NO} LOT을 찾지 못했습니다`)).not.toHaveLength(0);
   });
 });

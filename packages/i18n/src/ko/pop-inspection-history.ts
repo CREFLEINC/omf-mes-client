@@ -1,8 +1,3 @@
-/**
- * P-04-10 검사 이력 — 출하검사(OQC)에서 판정한 의뢰를 기간으로 찾아 LOT 별 판정을 본다(사용자 결정 2026-12-09 · 2차).
- *
- * 조회만 한다. 기간 낱말은 작업 이력(`popWorkHistory.period`)과 같이 쓴다.
- */
 export const popInspectionHistory = {
   title: '검사 이력',
 
@@ -20,10 +15,6 @@ export const popInspectionHistory = {
     retry: '다시 시도',
   },
 
-  /**
-   * 판정 — 서버 코드(INSPECTION_RESULT_OVERALL_JUDGMENT) 그대로의 이름. 「미검사」는 아직 판정이 없는 LOT,
-   * 「검사 중」은 판정하지 않은 LOT 이 남은 의뢰다.
-   */
   judgment: {
     ACCEPTED: '합격',
     REJECTED: '불합격',

@@ -42,11 +42,6 @@ const TO_CELLS: readonly PuDigitCell<CellKey>[] = [
 
 const CELLS = [...FROM_CELLS, ...TO_CELLS];
 
-/**
- * 기간 선택 창 — 시작일 · 종료일을 연 · 월 · 일 칸으로 나누고, 누른 칸에 화면 아래 숫자 판으로 넣는다
- * (사용자 결정 2026-12-09 — 브라우저 달력 칸은 단말마다 다르게 뜨고 손으로 누르기에 작았다).
- * 덜 채웠거나, 거꾸로 됐거나, 3개월을 넘으면 [조회]가 꺼진다.
- */
 export const PeriodDialog = ({
   initial,
   onCancel,

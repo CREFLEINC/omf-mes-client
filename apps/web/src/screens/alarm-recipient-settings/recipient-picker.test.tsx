@@ -65,14 +65,12 @@ describe('RecipientPicker — 상한(D-11)', () => {
     const { onAdd } = renderPicker({ max: 5, existing: [61, 62, 63] });
 
     await screen.findByText('후보 64');
-    /* 이미 수신자인 사람은 체크 칸 없이 「추가됨」 표식만. */
     expect(screen.queryByRole('checkbox', { name: '후보 61 선택' })).toBeNull();
     const existingRow = screen.getByText('후보 61').closest('tr');
     expect(existingRow).not.toBeNull();
     expect(within(existingRow as HTMLElement).getByText(t.values.alreadyAdded)).toBeInTheDocument();
 
     const dialog = within(screen.getByRole('dialog'));
-    /* 고르기 전에는 「추가」(잠김), 고르면 「N명 추가」. */
     expect(dialog.getByRole('button', { name: t.actions.addPick })).toBeDisabled();
 
     await user.click(box(64));
@@ -110,7 +108,6 @@ describe('RecipientPicker — 상한(D-11)', () => {
 });
 
 describe('RecipientPicker — 부서 · 쪽 이동 · 닫기', () => {
-  /* 체크 칸이 아니라 줄 어디를 눌러도 고르거나 푼다(사용자 지시 2026-11-25). */
   it('줄을 누르면 고르고, 다시 누르면 풀린다 — 이미 수신자인 줄은 반응하지 않는다', async () => {
     const user = userEvent.setup();
     renderPicker({ existing: [61] });
@@ -130,7 +127,6 @@ describe('RecipientPicker — 부서 · 쪽 이동 · 닫기', () => {
     expect(screen.getByRole('button', { name: '1명 추가' })).toBeEnabled();
   });
 
-  /* 후보 조회에 부서 조건이 없어 화면에서 부서 이름으로 거른다. */
   it('부서를 고르면 그 부서 사람만 남고, 고른 사람은 그대로 남는다', async () => {
     const user = userEvent.setup();
     renderPicker({
@@ -185,7 +181,6 @@ describe('RecipientPicker — 부서 · 쪽 이동 · 닫기', () => {
     ]);
   });
 
-  /* 모든 창의 닫기(X)를 없앴다 — [취소] · Esc 로 닫는다(사용자 지시 2026-11-25). */
   it('닫기(X) 단추가 없고 [취소] · Esc 로 닫는다', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
@@ -205,7 +200,6 @@ describe('RecipientPicker — 부서 · 쪽 이동 · 닫기', () => {
     expect(dialog.queryByRole('button', { name: messages.common.close })).toBeNull();
     expect(dialog.queryByRole('button', { name: '닫기' })).toBeNull();
     await user.click(dialog.getByRole('button', { name: t.actions.cancel }));
-    /* Esc — native `<dialog>` 의 `cancel` 을 디자인 시스템이 닫기 요청으로 잇는다(jsdom 은 키로 내지 않는다). */
     fireEvent(
       screen.getByRole('dialog'),
       new Event('cancel', { bubbles: false, cancelable: true }),

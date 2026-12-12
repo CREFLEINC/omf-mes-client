@@ -31,7 +31,6 @@ describe('폼 채우기', () => {
     });
   });
 
-  /** ⭐ 수를 문자열로 옮긴다 — 지우는 도중의 「0.」이 숫자로 억지로 바뀌지 않게. */
   it('비율을 문자열로 든다', () => {
     expect(formValuesFrom(makeRatio(1, 0.25)).ratio).toBe('0.25');
   });
@@ -46,15 +45,10 @@ describe('폼 채우기', () => {
 });
 
 describe('등록 본문', () => {
-  /** ⛔ 정책 코드를 화면이 붙인다 — 사용자에게 묻지 않는다. */
   it('비율 코드를 화면이 붙인다', () => {
     expect(toRatioCreate(form()).policyCode).toBe('SHOT_CONVERSION_RATIO');
   });
 
-  /**
-   * ⛔ **값 칸 셋 중 하나만 채운다.** 물리 제약이 「하나 이상」이라 셋 다 채워도 통과하지만,
-   * 쓰지 않는 칸을 채우면 읽는 쪽이 헷갈린다.
-   */
   it('쓰지 않는 값 칸을 싣지 않는다', () => {
     const body = toRatioCreate(form());
 
@@ -72,7 +66,6 @@ describe('등록 본문', () => {
     expect(body.plantId).toBe(11);
   });
 
-  /** ⭐ 고르지 않은 축은 `null` 이고 그것이 「전체」다 — 빼지 않고 값으로 말한다. */
   it('고르지 않은 축은 없음으로 싣는다', () => {
     const body = toRatioCreate(form());
 
@@ -82,7 +75,6 @@ describe('등록 본문', () => {
     expect(body.businessUnitId).toBeNull();
   });
 
-  /** ⛔ 읽을 수 없는 값을 조건으로 내보내지 않는다 — 서버가 400으로 되받고 원인이 감춰진다. */
   it('읽을 수 없는 축은 고르지 않은 것으로 다룬다', () => {
     const body = toRatioCreate(
       form({ scope: { itemId: '전체', processId: '0', plantId: '-3', businessUnitId: '1.5' } }),
@@ -104,7 +96,6 @@ describe('등록 본문', () => {
 });
 
 describe('수정 본문', () => {
-  /** ⛔ 계약의 수정 본문에 코드와 축이 없다 — 바꾸면 다른 정책이 된다. */
   it('정책 코드와 범위 축을 싣지 않는다', () => {
     const body = toRatioUpdate(
       form({ scope: { itemId: '21', processId: '', plantId: '', businessUnitId: '' } }),
@@ -115,10 +106,6 @@ describe('수정 본문', () => {
     expect('plantId' in body).toBe(false);
   });
 
-  /**
-   * ⭐ **쓰지 않는 값 칸을 `null` 로 못박는다.** 수정은 이미 있는 행을 덮으므로, 다른 화면이
-   * 실수로 채워 둔 칸이 남아 있으면 이 화면이 그것을 그대로 두게 된다.
-   */
   it('쓰지 않는 값 칸을 비우도록 못박는다', () => {
     const body = toRatioUpdate(form());
 

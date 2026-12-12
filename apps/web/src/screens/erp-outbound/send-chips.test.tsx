@@ -48,7 +48,6 @@ describe('ErpSendState — 탭 줄 오른쪽 송신 켜짐 · 꺼짐', () => {
     renderState({ items: [item(2, 1)] });
 
     const hub = screen.getByTestId('hub-actions');
-    /* 설정 응답이 올 때까지 기다린 뒤에도 비어 있다. */
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(hub).toBeEmptyDOMElement();
   });

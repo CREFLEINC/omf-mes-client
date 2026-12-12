@@ -11,36 +11,23 @@ import type { CodeFormValues, CodeOption } from './types';
 const t = messages.defectCauseCode;
 
 export interface CodeFormPaneProps {
-  /** 탭이 무엇인지는 어댑터만 안다 — 이 부품은 라벨과 폼 값만 다룬다. */
   adapter: CodeAdapter;
   mode: 'create' | 'edit';
-  /** 창 제목(대분류 추가 · 상세 추가 · 수정) */
   title: string;
   values: CodeFormValues;
   onChange: (patch: Partial<CodeFormValues>) => void;
-  /** 폼 입력칸 이름 기준의 인라인 오류. 서버 필드 이름은 화면이 미리 옮겨 준다. */
   fieldErrors: Partial<Record<keyof CodeFormValues, string>>;
-  /** 저장 실패·선택 목록 안내 배너 슬롯 */
   banner: ReactNode;
-  /** null이면 코드 입력 가능 */
   codeLockReason: string | null;
   parentOptions: CodeOption[];
-  /** null이 아니면 상위 선택칸을 잠그고 이 사유를 낸다(차단 R3의 1차 방어) */
   parentLockReason: string | null;
-  /** 상위 대분류에 필수 표시를 붙이는가 — 상세를 추가 · 수정할 때(사용자 시안 · #209). 저장 규칙은 그대로다 */
   parentRequired?: boolean;
   isDirty: boolean;
   isSaving: boolean;
   onSave: () => void;
-  /** 「취소」 — 고친 값을 버리고 창을 닫는다 */
   onCancel: () => void;
 }
 
-/**
- * 코드 하나를 등록하거나 고치는 창(omf-all-around#209). 두 탭이 같은 부품을 쓴다.
- * 검사 기준 탭의 창과 같은 모양(#196) — 머리 ✕ 없이 「취소」로 닫고, 입력 안내를 두고,
- * 비어 있는 필수 칸은 테두리만 빨갛게 한다.
- */
 export const CodeFormPane = ({
   adapter,
   mode,
@@ -70,17 +57,8 @@ export const CodeFormPane = ({
   const parentError = fieldErrors.parentId;
   const describedBy = parentError === undefined ? undefined : parentErrorId;
 
-  /*
-   * 대분류는 되돌리기 어려운 축이다. 상위를 비운 채 등록하려 할 때만 경고한다 —
-   * 수정이나 상세 등록에서는 만들어지는 것이 대분류가 아니다.
-   */
   const showCategoryWarning = mode === 'create' && values.parentId === '';
 
-  /*
-   * 처음 열 때는 테두리를 빨갛게 하지 않는다 — 필수는 이름 옆 「*」로 알린다(사용자 시안 · #209).
-   * 비운 채 저장하면 그 칸 테두리만 빨갛게 하고 「필수 입력 항목입니다」 글은 화면 읽기로만 남긴다.
-   * 다른 오류(중복 · 형식)는 글로 낸다.
-   */
   const requiredText = (key: 'code' | 'name') => {
     const error = fieldErrors[key];
     if (error === undefined) return {};
@@ -89,7 +67,6 @@ export const CodeFormPane = ({
       : { error };
   };
 
-  /** 이름 옆 빨간 「*」 — 화면 읽기는 `aria-required` 로 듣는다(라벨 이름에 섞지 않는다). */
   const fieldLabel = (htmlFor: string, label: string, required: boolean) => (
     <span className="field-label">
       <label htmlFor={htmlFor}>{label}</label>
@@ -110,7 +87,6 @@ export const CodeFormPane = ({
       title={title}
       onClose={onCancel}
       closeOnBackdropClick={false}
-      /* 닫기는 「취소」로 한다 — 머리의 ✕는 두지 않는다(검사 기준 탭과 같다 · #196). */
       showCloseButton={false}
       footer={
         <>
@@ -133,8 +109,6 @@ export const CodeFormPane = ({
 
       <div className="form-grid defect-cause-form-grid">
         <div className="field-cell">
-          {/* 잠긴 코드는 고칠 수 없으니 필수 표시를 빼고 칸 안에 자물쇠를 둔다(사용자 시안 · #209). */}
-          {/* 잠금 사유는 문장 대신 칸 이름 오른쪽 「변경 불가」 라벨 — 문장은 라벨 위 마우스 · 화면 읽기(사용자 지시 2026-11-24). */}
           <CodeLockLabel reason={codeLockReason} reasonId={codeLockId}>
             {fieldLabel(codeId, adapter.labels.code, !codeLocked)}
           </CodeLockLabel>
@@ -163,11 +137,6 @@ export const CodeFormPane = ({
           />
         </div>
 
-        {/*
-         * 디자인 시스템 Select에는 label prop이 없다. 라벨을 직접 만들어 htmlFor로 이어야
-         * 스크린리더 접근명과 테스트의 라벨 조회가 함께 성립한다(배치 규범 3).
-         */}
-        {/* 한국어명 · 베트남어명 — 고르지 않아도 된다(설계 W-06-03 · 사용자 지시 #209). */}
         <div className="field-cell">
           {fieldLabel(nameKoId, t.fields.nameKo, false)}
           <TextField
@@ -190,12 +159,7 @@ export const CodeFormPane = ({
           />
         </div>
 
-        {/* 상위 대분류는 줄 전체 폭(사용자 시안 · #209). */}
         <div className="field-cell defect-cause-form-wide">
-          {/*
-           * 잠긴 사유 · 대분류 목록이 임시라는 안내는 이름 옆 ⓘ — 마우스를 올리거나 초점을 주면 뜬다(omf-all-around#360).
-           * 잠기면 고를 것이 없으니 잠긴 사유만 낸다(#209). ⓘ 는 단추라 잠긴 칸이어도 초점이 닿는다.
-           */}
           <InfoLabel
             htmlFor={parentId}
             label={adapter.labels.parent}

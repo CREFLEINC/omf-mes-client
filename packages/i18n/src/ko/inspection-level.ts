@@ -1,4 +1,3 @@
-/** 검사 수준 관리(관리웹 · 품질 관리). 품목별 IQC 검사 수준과 자동 전환 이력. */
 export const inspectionLevel = {
   levels: {
     NONE: '무검사',

@@ -3,8 +3,6 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { LocalDb, type SqlDatabase } from './local-db';
 
-// 대역이 아니라 실물 sql.js로 잰다 — 「로컬 SQLite에 쓰고 읽는 것이 확인된다」(C5)를
-// 증명하려면 SQL이 실제로 돌아야 한다.
 const SQL = await initSqlJs();
 
 function freshDb(): LocalDb {
@@ -74,9 +72,6 @@ describe('전송 대기열', () => {
 });
 
 describe('전원 차단 대비 — 쓰기 시점의 상태가 export에 담긴다', () => {
-  // 현장의 현실적 실패는 정상 종료가 아니라 전원 차단이다. 종료 시에만 내리면
-  // 그 순간의 실적이 통째로 사라지므로, 메인은 enqueue/dequeue 뒤마다 export 해 내린다.
-  // 여기서는 그 전제 — 「쓰기 직후 export 가 그 쓰기를 담고 있다」 — 를 잰다.
   it('enqueue 직후 export 한 바이트에 그 항목이 들어 있다', () => {
     const db = freshDb();
     db.enqueue('/work-results', '{"qty":3}', '2026-08-26T09:30:00Z');

@@ -14,7 +14,6 @@ describe('cycleWindowStart', () => {
   });
 
   it('간격이 여러 날이면 기준일에서 그 배수만큼 떨어진 날이 창의 시작이다', () => {
-    /* 08-01 에서 3일씩: 09-03 이 오늘을 포함하는 구간의 시작이다. */
     expect(cycleWindowStart(assignment('DAY', 3, '2026-08-01'), '2026-09-04')).toBe('2026-09-03');
   });
 
@@ -38,10 +37,6 @@ describe('cycleWindowStart', () => {
     expect(cycleWindowStart(assignment('YEAR', 1, '2024-03-10'), '2026-09-04')).toBe('2026-03-10');
   });
 
-  /**
-   * ⚠ 기준일이 비면 계약이 「부여일이 기준」이라고 적었는데 **부여일이 응답에 없다.**
-   * 지어내지 않고 오늘을 창의 시작으로 둔다 — 가장 좁은 창이라 이력을 넓게 인정하지 않는다.
-   */
   it('기준일이 비면 오늘을 창의 시작으로 둔다', () => {
     expect(cycleWindowStart(assignment('DAY', 1, null), '2026-09-04')).toBe('2026-09-04');
   });
@@ -50,10 +45,6 @@ describe('cycleWindowStart', () => {
     expect(cycleWindowStart(assignment('DAY', 1, '2026-12-01'), '2026-09-04')).toBe('2026-12-01');
   });
 
-  /**
-   * ⛔ 모르는 주기 단위를 임의로 해석하지 않는다 — 오늘 하루로 좁힌다. 넓게 잡으면 지난
-   * 점검이 오늘 것으로 인정돼 **차단해야 할 작업이 열린다.**
-   */
   it('모르는 주기 단위는 오늘 하루로 좁힌다', () => {
     expect(cycleWindowStart(assignment('SHIFT', 1, '2026-08-01'), '2026-09-04')).toBe('2026-09-04');
   });

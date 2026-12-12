@@ -20,7 +20,6 @@ import { periodProblem, type InspectionInsightFilters } from './filters';
 import { useItemNames } from './item-names';
 
 const t = messages.inspectionResultInsights.filter;
-/* 접힌 칸 칩의 라벨 — 대상 이름(목록 머리글 · 상세 라벨)이다. 칸 라벨의 「선택 · 검색」 같은 동작 낱말을 싣지 않는다. */
 const chipLabels = {
   process: messages.inspectionResultInsights.detail.fields.process,
   calibration: messages.inspectionResultInsights.measurement.columns.calibration,
@@ -40,12 +39,10 @@ export interface InspectionFilterOptions {
 
 interface InspectionInsightFilterBarProps {
   appliedFilters: InspectionInsightFilters;
-  /** 처음 값 — 초기화가 되돌리는 값(오늘 · 오늘). 「초기화」는 이것과 다를 때만 보인다(C-6). */
   defaults: InspectionInsightFilters;
   options: InspectionFilterOptions;
   onSearch: (filters: InspectionInsightFilters) => void;
   onReset: () => void;
-  /** 「불량 분석」 탭이면 분석이 쓰지 않는 판정 · LOT 번호 칸을 두지 않는다. 기본은 「검사 결과」 탭. */
   tab?: 'results' | 'analysis';
 }
 
@@ -58,7 +55,6 @@ const ALL_ITEMS: InspectionFilterOption[] = [{ value: '', label: t.all }];
 
 type HiddenKey = 'processId' | 'calibrationExpired' | 'itemId' | 'finalRoundOnly';
 
-/** 접힌 칸 칩 한 개 — 「라벨: 값」 한 줄, × 의 접근명은 「〈라벨〉 조건 제거」. */
 const chipOf = (key: HiddenKey, label: string, value: string): HiddenFilterChip<HiddenKey> => ({
   key,
   label: `${label}: ${value}`,
@@ -76,10 +72,6 @@ export const InspectionInsightFilterBar = ({
   const isAnalysis = tab === 'analysis';
   const [draft, setDraft] = useState(appliedFilters);
   const id = useId();
-  /*
-   * 아랫줄(기간 · LOT 밖 조건)은 「조건 더보기」로 접어 둔다(사용자 2026-10-30 · C-6). 늘 접힌 채로 들어오고, 걸린 조건은
-   * 아래 칩으로 알린다 — × 는 그 조건만 풀어 바로 조회한다.
-   */
   const more = useFilterMore();
   const fitSearchRef = useFitPlaceholderWidth(t.lotNoPlaceholder);
   const {
@@ -118,7 +110,6 @@ export const InspectionInsightFilterBar = ({
     finalRoundOnly,
   ]);
 
-  /* LOT 번호가 있으면 기간을 비워 둘 수 있다(omf-all-around#85). 한쪽만 고르면 막는다. */
   const problem = periodProblem(draft);
   const reason =
     problem === 'REQUIRED'
@@ -128,11 +119,7 @@ export const InspectionInsightFilterBar = ({
         : problem === 'REVERSED'
           ? t.periodReversed
           : null;
-  /*
-   * 안내 줄(LOT · 회차 · 검사 유형 안내)은 뺐다(사용자 2026-11-02). 기간이 잘못돼 [조회]가 막힐 때만 그 까닭을 보인다.
-   */
   const note = reason;
-  /* 윗줄 선택 칸 — 검사 유형 → 판정(판정은 주소 · 조건에만 있고 칸이 없었다 · 사용자 2026-12-07). */
   const selects = (
     [
       [t.inspectionType, 'inspectionTypeCode', optional(options.inspectionType)],
@@ -140,7 +127,6 @@ export const InspectionInsightFilterBar = ({
     ] as const
   ).filter(([, key]) => !(isAnalysis && key === 'overallJudgmentCode'));
 
-  /* 접힌 칸 칩의 값 — 펼친 칸이 보이는 글자와 같다(품목은 품목코드 · 품목명). */
   const appliedItemId = itemId === '' ? undefined : Number(itemId);
   const itemNames = useItemNames([appliedItemId]);
   const labelIn = (values: readonly InspectionFilterOption[], value: string): string =>
@@ -167,7 +153,6 @@ export const InspectionInsightFilterBar = ({
             itemNames.get(appliedItemId)?.label ?? messages.common.reference.loading,
           ),
         ]),
-    /* 「최종 회차만」은 처음 켜져 있다 — 끈 채 접혀 있을 때만 알린다. × 는 다시 켠다. */
     ...(finalRoundOnly
       ? []
       : [
@@ -179,9 +164,7 @@ export const InspectionInsightFilterBar = ({
         ]),
   ];
 
-  /* 「초기화」는 바뀐 것이 있을 때만(C-6) — 편집 중인 값이나 조회에 쓰인 값(판정 칩 포함)이 처음 값과 다를 때. */
   const isChanged = hasChangedFilters(defaults, draft, appliedFilters);
-  /* 편집 상태도 함께 처음으로 — 조회에 쓰인 값이 이미 처음 값이면 주소가 바뀌지 않아 되돌림이 깨어나지 않는다. */
   const reset = (): void => {
     setDraft(defaults);
     onReset();
@@ -189,13 +172,7 @@ export const InspectionInsightFilterBar = ({
 
   return (
     <div className="filter-bar inspection-results-filter">
-      {/*
-       * 윗줄 — 시작일 · 종료일 → 검사 유형 → 판정 → LOT 번호, 바로 뒤 [조회] [초기화] [조건 더보기]
-       * (사용자 2026-12-07 개편 안 A). LOT 옆 따로 서던 [검색]은 [조회]와 같은 일이라 뺐다 — 스캐너의 Enter 는 그대로 조회한다.
-       * 「불량 분석」 탭에는 판정 · LOT 번호 칸이 없다(사용자 지시 2026-12-09 탭 분리).
-       */}
       <div className="inspection-results-filter-row">
-        {/* LOT 번호가 없으면 기간 없이 조회하지 못한다(`periodProblem`) — 그때만 필수 표시. */}
         <DateRangeFields
           startLabel={t.from}
           endLabel={t.to}
@@ -217,7 +194,6 @@ export const InspectionInsightFilterBar = ({
             />
           </div>
         ))}
-        {/* LOT 칸은 흐린 글자가 다 보이는 폭(`useFitPlaceholderWidth`) — 바코드 스캐너의 Enter 는 바로 조회한다. */}
         {!isAnalysis && (
           <TextField
             leadingIcon={<Icon name="search" size={18} />}
@@ -244,9 +220,7 @@ export const InspectionInsightFilterBar = ({
           <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
         </div>
       </div>
-      {/* 아랫줄 — 품목 → 공정 → 교정 상태 → 최종 회차만. `hidden` 은 감싸는 상자에 둔다. */}
       <div id={more.id} className="inspection-results-filter-detail" hidden={!more.isOpen}>
-        {/* 품목은 9천여 건이라 칸이 서버에서 쪽으로 받아 칸 안에서 검색해 고른다(`ItemSelect` · omf-all-around#226). */}
         <div className="field-cell inspection-results-filter-item">
           <label className="field-label" htmlFor={`${id}-itemId`}>
             {t.item}
@@ -312,7 +286,6 @@ export const InspectionInsightFilterBar = ({
           )
         }
       />
-      {/* 기간이 잘못돼 [조회]가 막힐 때만 그 까닭을 보인다(사용자 2026-11-02). */}
       {note !== null && (
         <div className="inspection-results-filter-footer">
           <p className="iqc-inspection-action-note" data-tone="info" role="status">

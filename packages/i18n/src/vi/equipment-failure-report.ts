@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** M-05-02 설비 고장 보고. 못 간 보고는 사람이 기다리므로 그 사실을 이름으로 적는다. */
 export const equipmentFailureReport: Translated<typeof ko.equipmentFailureReport> = {
   title: 'Báo hỏng thiết bị',
   equipment: {

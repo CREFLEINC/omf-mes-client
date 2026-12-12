@@ -34,7 +34,6 @@ const qtyFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 3 });
 const qtyText = (qty: number | null | undefined, uom: string | null | undefined): string =>
   qty === null || qty === undefined ? '' : `${qtyFormat.format(qty)} ${uom ?? ''}`.trim();
 
-/** 창고 · 위치 — 엑셀과 같은 「창고 이름 (코드) / 위치 이름 (코드)」. */
 export const stockPlace = (
   warehouse: { name: string; code: string },
   location: { name: string; code: string } | undefined,
@@ -43,9 +42,6 @@ export const stockPlace = (
     ? named(warehouse.name, warehouse.code)
     : `${named(warehouse.name, warehouse.code)} / ${named(location.name, location.code)}`;
 
-/**
- * 계보 단계 이름 — 공정 반제품(피처 016)은 「반제품 LOT · 공정 10」처럼 만든 공정 순번을 붙인다. 요약 칸도 같은 이름.
- */
 export const stageNameOf = (
   stage: LineageStage,
   lot: { operationSeq?: number | null } | undefined,
@@ -56,18 +52,12 @@ export const stageNameOf = (
   return stage === 'SEMI_LOT' && seq !== null ? t.stageOperation(name, seq) : name;
 };
 
-/**
- * W/O 줄의 공정 「· 공정 30」(피처 016 · 시안 ④). 공정 순번이 없으면 `null`.
- * 번호 줄은 한 줄 말줄임이라 번호 뒤에 붙이면 잘리므로, 단계 이름 뒤(「W/O · 공정 30」)에 붙인다 — 반제품 단계
- * 「반제품 LOT · 공정 20」과 같은 자리.
- */
 export const workOrderOperationOf = (line: LineageLine): string | null => {
   const seq = line.node?.workOrder?.operationSeq ?? null;
 
   return seq === null ? null : t.workOrderOperation(seq);
 };
 
-/** 계보 줄의 단계 칩 글 — 반제품 공정 · W/O 공정을 붙인다. */
 const stageLabelOf = (line: LineageLine): string => {
   const name = stageNameOf(line.stage, line.node?.lot);
   const operation = workOrderOperationOf(line);
@@ -75,10 +65,8 @@ const stageLabelOf = (line: LineageLine): string => {
   return operation === null ? name : `${name} ${operation}`;
 };
 
-/** 들여쓰기 상한 — 이보다 깊으면 더 들이지 않고 단계 칩 앞에 깊이 수를 둔다(번호 자리를 지킨다). */
 const INDENT_CAP = 5;
 
-/** 계보 줄의 번호 — LOT·W/O·출하·시리얼·입하 LOT 번호. */
 export const numberOf = (line: LineageLine): string => {
   const node = line.node;
   if (node === undefined) return line.nodeKey;
@@ -92,7 +80,6 @@ export const numberOf = (line: LineageLine): string => {
   );
 };
 
-/** 창고 칸 — 그 LOT 이 놓인 창고 코드만(사용자 지시 2026-12-08). 여러 곳이면 쉼표로 잇는다. */
 export const warehouseOf = (line: LineageLine): string =>
   [
     ...new Set(
@@ -100,7 +87,6 @@ export const warehouseOf = (line: LineageLine): string =>
     ),
   ].join(', ');
 
-/** 거래처 칸 — 출하는 고객, 입하 LOT · 자재 LOT 은 공급사. */
 const partnerOf = (line: LineageLine): string => {
   const node = line.node;
   if (node === undefined) return '';
@@ -109,10 +95,6 @@ const partnerOf = (line: LineageLine): string => {
   return node.material?.supplier?.name ?? '';
 };
 
-/**
- * 최종 마감 매칭 간선(피처 017 FR-020) — 「매칭 n 단위」와 방식 · 정확도. 그 생산 LOT 으로 덜어 낸 자재 양
- * (`materialQty`)이 있을 때만. 배포 전 마감(LEGACY) 간선은 칸이 없어 지금 그대로다(SC-007).
- */
 export const matchedOf = (line: LineageLine): { qty: string; method: string } | null => {
   const edge = line.edge;
   if (edge === null || edge.materialQty === null || edge.materialQty === undefined) return null;
@@ -124,7 +106,6 @@ export const matchedOf = (line: LineageLine): { qty: string; method: string } | 
   };
 };
 
-/** 수량 칸 — 부모에서 온 이음의 양(투입량·실적·배분량), 뿌리는 LOT 수량. 단위는 그 항목, 없으면 부모 것. */
 const qtyOf = (line: LineageLine): string => {
   const matched = matchedOf(line);
   if (matched !== null) return matched.qty;
@@ -137,7 +118,6 @@ const qtyOf = (line: LineageLine): string => {
   return value;
 };
 
-/** 일시 칸 — 투입 줄은 첫 투입, 그 밖은 항목의 때(입하·생산·분할·출하). */
 const atOf = (line: LineageLine): string => {
   const node = line.node;
   if (line.edge?.firstAt !== undefined) return shortDateTime(line.edge.firstAt);
@@ -167,10 +147,6 @@ const atOf = (line: LineageLine): string => {
   }
 };
 
-/**
- * 줄 설명(마우스를 올리면) — 자재는 공급사·공급사 LOT, 분할은 출고 번호, 분리는 「생산 LOT 분리」. 입하 LOT 번호는
- * 보이지 않는다(사용자 지시 2026-12-09).
- */
 const noteOf = (line: LineageLine): string => {
   const node = line.node;
   if (node === undefined) return '';
@@ -227,7 +203,6 @@ const StatusCell = ({ line, names }: { line: LineageLine; names: TraceNames }) =
   return null;
 };
 
-/** W/O 줄 최종 마감 칩(피처 017) — 칸이 없는 응답(옛 서버)이면 칩을 두지 않는다. */
 const FinalizeChip = ({ line }: { line: LineageLine }) => {
   const workOrder = line.node?.workOrder;
   if (workOrder === undefined) return null;
@@ -243,11 +218,9 @@ const FinalizeChip = ({ line }: { line: LineageLine }) => {
 const indent = (depth: number): CSSProperties =>
   ({ '--trace-depth': Math.min(depth, INDENT_CAP) }) as CSSProperties;
 
-/** 표 최소 폭 — 칸 폭(px) 합. */
 const minWidthOf = (columns: readonly Column<VisibleRow>[]): number =>
   columns.reduce((sum, column) => sum + Number.parseFloat(String(column.width ?? '0')), 0);
 
-/** 최종 마감 칸을 둘지 — 계보에 최종 마감 여부를 실은 W/O 가 하나라도 있으면. */
 const hasFinalizeInfo = (lineage: Lineage): boolean =>
   lineage.all.some((line) => {
     const workOrder = line.node?.workOrder;
@@ -257,14 +230,12 @@ const hasFinalizeInfo = (lineage: Lineage): boolean =>
     );
   });
 
-/** 계보에서 누른 LOT. */
 export interface TraceLotRef {
   lotId: number;
   lotNo: string;
   lotTypeCode: string;
 }
 
-/** 계보 번호 칸 — 한 줄, 길면 글자를 줄인다. LOT 은 누르면 연다(FR-011 · `TraceTreeTableProps.lotAction`). */
 const NumberCell = ({
   number,
   note,
@@ -299,23 +270,11 @@ export interface TraceTreeTableProps {
   lineage: Lineage;
   view: TreeView;
   onViewChange: (view: TreeView) => void;
-  /**
-   * 계보의 LOT 번호를 누를 때 할 일 — 이 화면 목록에 더해 열거나(FR-011), 반대쪽 화면으로 넘어간다(제품 기준의 자재 LOT ·
-   * 사용자 지시 2026-12-09). `null` 이면 번호를 누를 수 없다.
-   */
   lotAction: (lot: TraceLotRef) => { label: string; open: () => void } | null;
   names: TraceNames;
-  /** 열 폭을 남기는 열쇠(화면마다). */
   widthKey: string;
 }
 
-/**
- * LOT 계보 표(R-13) — 들여쓰기·펼침 단추(BOM 하이라키 칸을 본뜸). 칸은 한 칸에 값 하나 · 한 줄(사용자 지시 2026-12-08):
- * 단계 · 번호 · 품목코드 · 품목명 · 거래처 · 수량 · (매칭 방식) · 일시 · 상태 · (최종 마감). 긴 글은 글자를 줄인다.
- * 매칭 방식 · 최종 마감 칸은 계보에 그 값이 있을 때만 둔다(피처 017).
- * 접기·펴기·묶음·[더 보기]는 받은 그래프를 다시 나눠 그릴 뿐 다시 부르지 않는다.
- * 추정 이음은 표시하지 않는다(10-28 결정 — 내려받은 파일의 근거 열에만).
- */
 export const TraceTreeTable = ({
   lineage,
   view,
@@ -333,14 +292,12 @@ export const TraceTreeTable = ({
   const expanded = anyExpanded(lineage, view);
   const blocked = blockedWorkOrders(lineage);
 
-  /* 경로 펼치기로 찾아간 줄로 스크롤한다. */
   useEffect(() => {
     if (view.located === null) return;
     const target = document.getElementById(`${tableId}-${view.located}`);
     target?.scrollIntoView?.({ block: 'center' });
   }, [view.located, tableId]);
 
-  /** 단계 칸 — 들여쓰기 · 펼침 단추 · 단계 이름(+ 깊이 수 · 중복 · 순환 표시). 묶음 · [더 보기] 줄도 여기. */
   const stageCell = (row: VisibleRow) => {
     if (row.type === 'more') {
       return (
@@ -534,7 +491,6 @@ export const TraceTreeTable = ({
       : []),
   ];
 
-  /* 머리칸 끝을 끌어 열 폭을 바꾼다(사용자 지시 2026-12-09) — 다른 두 표와 같다. 폭은 화면마다 남긴다. */
   const resizable = useColumnWidths(widthKey, columns, { fitContent: true });
 
   return (
@@ -544,7 +500,6 @@ export const TraceTreeTable = ({
           {t.title}
         </h3>
         <span className="trace-tree-panel-actions">
-          {/* 한 단추로 펼치기 · 접기(사용자 지시 2026-12-08) — 하나라도 펴져 있으면 접기, 다 접혀 있으면 펼치기. */}
           {expanded ? (
             <Button
               variant="outlined"
@@ -568,10 +523,6 @@ export const TraceTreeTable = ({
           )}
         </span>
       </div>
-      {/*
-       * 최종 마감 전 W/O 에서 멈춘 계보 — 표 안 회색 줄 대신 경고 하나(사용자 결정 2026-12-08). 마감 전까지 늘 맞는
-       * 경고라 닫지 않는다. 어느 줄인지는 W/O 줄 「최종 마감」 칸의 「최종 마감 전」 칩이 보인다.
-       */}
       {blocked !== null && (
         <AlertBanner variant="warning" title={t.blockedTitle}>
           {t.blockedBody(t.workOrderList(blocked.workOrderNos), blocked.forward)}
@@ -579,7 +530,6 @@ export const TraceTreeTable = ({
       )}
       <div
         className="trace-tree-table"
-        /* 칸 폭 합 — 창이 이보다 좁으면 표가 가로로 구르고, 넓으면 칸이 고르게 늘어난다. */
         style={
           {
             ...resizable.style,

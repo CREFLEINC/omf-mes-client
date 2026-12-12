@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { inDataScope } from './lookups';
 
-/* 서버 장부 P-62 와 같은 규칙 — 공장이 있는 줄은 그 공장, 사업부만 있는 줄은 그 사업부 공장 모두, 줄이 없으면 전체. */
 describe('inDataScope (omf-all-around#120)', () => {
   const pl11 = { plantId: 11, businessUnitId: 1 };
   const pl13 = { plantId: 13, businessUnitId: 3 };

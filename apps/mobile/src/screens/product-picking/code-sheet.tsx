@@ -7,7 +7,6 @@ import type { ShipmentCompletionBlocker, ShipmentRequest } from './picking';
 
 const t = messages.productPicking;
 
-/** 막는 이유 한 줄 — 서버가 준 라인·LOT 을 그대로 붙인다. */
 export const blockerText = (blocker: ShipmentCompletionBlocker): string => {
   switch (blocker.code) {
     case 'PICKING_SHORT':
@@ -21,12 +20,6 @@ export const blockerText = (blocker: ShipmentCompletionBlocker): string => {
   }
 };
 
-/**
- * 「지시서 코드 보기」 — POP 「출하 완료」 화면의 스캐너에 비출 QR 을 흰 바탕 전체 화면으로.
- *
- * 값은 인쇄본과 같은 `SHPREQ:{번호}` 다. 막는 이유(`completionBlockers`)를 함께 보여 POP 에
- * 가기 전에 알 수 있게 한다(시안 ⑦ 제안).
- */
 export const CodeSheet = ({
   request,
   customerName,

@@ -32,10 +32,6 @@ const renderDialog = (overrides: Partial<PostSummary> = {}) => {
 };
 
 describe('PostConfirmDialog — 무엇을 처리하는가', () => {
-  /**
-   * **여섯 값을 다시 보인다**(완료 조건 C71 · 감지기 M68). 하나라도 빠지면 사용자가 무엇을
-   * 처리하는지 모르는 채 확인하게 된다 — 되돌릴 수 없는 조작 앞의 마지막 층이다.
-   */
   it('전표 번호·줄 수·합계 수량·사유 첫 줄과 두 사실을 보인다', () => {
     renderDialog();
 
@@ -47,14 +43,12 @@ describe('PostConfirmDialog — 무엇을 처리하는가', () => {
     expect(screen.getByText(t.dialog.postNoUndo)).toBeVisible();
   });
 
-  /** 단위가 섞이면 화면이 합계를 내지 않는다 — 그 사실을 그대로 나른다. */
   it('합계를 낼 수 없으면 그 사실이 보인다', () => {
     renderDialog({ totalQtyText: t.dialog.mixedUom });
 
     expect(screen.getByText(t.dialog.mixedUom)).toBeVisible();
   });
 
-  /** **내부 번호를 담지 않는다**(`omf-mes#44`). 짝으로 업무 번호는 실제로 보인다. */
   it('업무 번호는 보이고 내부 번호는 없다', () => {
     renderDialog();
 
@@ -66,17 +60,12 @@ describe('PostConfirmDialog — 무엇을 처리하는가', () => {
 });
 
 describe('PostConfirmDialog — 화면이 확인하지 못한 것', () => {
-  /** 「화면이 승인 여부를 판정하지 못했다」는 걷었다 — 승인 전이면 서버가 거절한다(사용자 지시 2026-11-20). */
   it('승인 판정을 못 했어도 그 사정을 적지 않는다', () => {
     renderDialog({ isJudgePending: true });
 
     expect(screen.queryByText(/판정하지 못/)).not.toBeInTheDocument();
   });
 
-  /**
-   * **결재 진행을 못 읽은 채 처리하는 갈래**(완료 조건 C71·C78). 막지는 않되 무엇을 모르고
-   * 누르는지는 밝힌다 — 사유 첫 줄도 그때는 낼 것이 없다.
-   */
   it('결재 진행을 못 읽었으면 그 사실이 보이고 사유 첫 줄이 없다', () => {
     renderDialog({ reason: { kind: 'unread' } });
 
@@ -84,7 +73,6 @@ describe('PostConfirmDialog — 화면이 확인하지 못한 것', () => {
     expect(screen.queryByText(t.dialog.postReasonFirstLine)).not.toBeInTheDocument();
   });
 
-  /** 짝 방향 — 읽었으면 그 문장이 없고 사유 첫 줄이 선다. */
   it('결재 진행을 읽었으면 그 문장이 없고 사유 첫 줄이 선다', () => {
     renderDialog();
 
@@ -92,10 +80,6 @@ describe('PostConfirmDialog — 화면이 확인하지 못한 것', () => {
     expect(screen.getByText(t.dialog.postReasonFirstLine)).toBeVisible();
   });
 
-  /**
-   * **이미 전기된 줄이 있는 전표**(값 유무로 판정). 막지 않는 대신 **한 번 더 움직일 수 있다**는
-   * 사실을 되돌릴 수 없는 조작 앞에서 밝힌다.
-   */
   it('이미 전기된 줄이 있으면 그 사실이 보인다', () => {
     renderDialog({ hasPostedLine: true });
 
@@ -110,10 +94,6 @@ describe('PostConfirmDialog — 화면이 확인하지 못한 것', () => {
 });
 
 describe('PostConfirmDialog — 스치는 클릭으로 닫히지 않는다', () => {
-  /**
-   * **스크림·X로 닫히지 않는다**(계획 결정 14의 둘째 겹 · 감지기 M69). 되돌릴 수 없는 조작의
-   * 확인이 스치는 클릭에 사라지면 확인이 형식이 된다.
-   */
   it('닫기 손잡이가 없다', () => {
     renderDialog();
 
@@ -133,7 +113,6 @@ describe('PostConfirmDialog — 스치는 클릭으로 닫히지 않는다', () 
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
-  /** **창 안에 선택칸을 두지 않는다**(완료 조건 C79 · `omf-mes#45`) — 펼침 목록이 잘린다. */
   it('창 안에 선택칸이 없다', () => {
     renderDialog();
 

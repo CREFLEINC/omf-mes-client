@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { fitSelectValue } from './fit-select-value';
 
-/* jsdom 은 배치를 셈하지 않는다 — 글자 수 × 글자 크기 ÷ 3 을 글 폭으로 둔다. 글자 크기는 쓴 값, 없으면 14px. */
 const sizeOf = (element: HTMLElement): number => Number.parseFloat(element.style.fontSize) || 14;
 
 const triggerWith = (text: string, width: number): { trigger: HTMLElement; box: HTMLElement } => {
@@ -32,7 +31,6 @@ describe('fitSelectValue — 비례로 한 번에 맞춘다(성능 점검 중-7)
 
     fitSelectValue(trigger);
 
-    /* 14px 에서 140 → 12px 에서 120. */
     expect(box.style.fontSize).toBe('12px');
   });
 

@@ -15,7 +15,6 @@ import { SessionProvider } from '../../patterns/session';
 
 const t = messages.materialIssueStatus;
 
-/** 공장 · 창고 · 요청 · 품목은 모두 합성 값이다. */
 const PLANT = {
   plantId: 8401,
   businessUnitId: 8301,
@@ -60,7 +59,6 @@ const REQUESTS = [
     productionPlanId: 9002,
     productionPlanNo: 'SYN-PP-02',
   }),
-  /* 「부족 N」 = 저장 부족 15 + 동적 부족 5(서버 S8e). */
   request(3, { shortageQtyTotal: 15, dynamicShortageQtyTotal: 5 }),
   request(4, {
     displayStatus: 'DONE',
@@ -70,10 +68,6 @@ const REQUESTS = [
   request(5, { releaseErrorText: '출발 생산 창고가 비활성입니다.' }),
 ];
 
-/*
- * 피처 021 — 생산 창고 W/O 출고 지시서(LOT 통째) 요청. 시안 ④ 의 예: 커버 플레이트 요청 150 · 추천 A 100 · B 100,
- * 실리콘 패드 요청 60 · 추천 40 · 40. 21 = 출고 전, 22 = 피킹 없이 완료, 23 = 집어서 완료(추천 외 C 포함).
- */
 const wholeLotLine = (
   id: number,
   lineNo: number,
@@ -173,7 +167,6 @@ const WHOLE_LOT: Record<number, MaterialIssueRequestDetailView> = {
       }),
     ],
   },
-  /* 24 = 집는 중(집었지만 출고 전) — A 와 추천 외 C 를 집음. */
   24: {
     materialIssueRequest: request(24, {
       wholeLot: true,
@@ -210,11 +203,8 @@ const detailOf = (id: number): MaterialIssueRequestDetailView =>
         requestedQty: 100,
         issuedQty: id === 2 ? 40 : 0,
         pickedQty: id === 2 ? 60 : 0,
-        /* 요청 3 — 자재 창고가 보낸 12 가 생산 창고로 들어오는 중이다(서버 `incomingQty`). */
         ...(id === 3 ? { incomingQty: 12 } : {}),
-        /* 요청 2 — 같은 라인의 앞 작업지시에서 7 을 이관 받았다(서버 `transferredInQty`). */
         ...(id === 2 ? { transferredInQty: 7 } : {}),
-        /* 요청 4 — 필요 75 를 소포장 25 단위로 맞춰 100 을 요청했다(서버 `requiredQty`·`packageQty`). */
         ...(id === 4 ? { requiredQty: 75, packageQty: 25 } : {}),
       },
     ],
@@ -227,22 +217,14 @@ interface Recorded {
 }
 
 interface SetupOptions {
-  /** 만들기 권한(W-02-10) — 주지 않으면 있다. */
   canCreate?: boolean;
   route?: string;
-  /** PUT 응답을 바꾼다 — 받은 본문을 보고 정한다. */
   respondPut?: (body: Record<string, unknown>) => Response | undefined;
-  /** 이력 조회 응답 상태(기본 200). */
   historyStatus?: number;
-  /** 이력 조회 실패의 본문(기본 `{ message: '' }`). 계약 오류 봉투를 그대로 싣는다. */
   historyErrorBody?: unknown;
-  /** 저장(PUT) 뒤 상세 조회가 돌려줄 상태 — 서버처럼 저장 결과가 남는다. */
   detailAfterPut?: MaterialIssueRequestDetailView;
-  /** 공장 목록에 더할 공장(기본은 합성 1공장 하나). */
   extraPlants?: (typeof PLANT)[];
-  /** 0시 자동 배포 설정 — 주지 않으면 옛 서버처럼 404. */
   releaseSetting?: Record<string, unknown>;
-  /** 0시 자동 배포를 켜고 끌 권한(W-02-12) — 주지 않으면 있다. */
   canToggleRelease?: boolean;
 }
 
@@ -307,7 +289,6 @@ const setup = (options: SetupOptions = {}) => {
         jsonResponse({ location: { locationId: 501, warehouseId: 7101 }, editability: {} }),
     },
     {
-      /* 위치 코드 한 건 찾기(LOT 줄 「위치」 칸) — L1-03 만 별칭이 있다. */
       match: (request) =>
         isGet(request, '/mdm/locations') && new URL(request.url).searchParams.has('locationCode'),
       respond: (request) => {
@@ -381,7 +362,6 @@ const setup = (options: SetupOptions = {}) => {
                   detail: { reason: 'SYN_URGENT', after: [{ itemId: 601, requestedQty: 30 }] },
                 },
                 {
-                  /* UTC 로 와도 공장 현지 시각(UTC+7)으로 보인다 — 11-03 00:00(G2 3). */
                   occurredAt: '2026-11-02T17:00:00Z',
                   actorName: null,
                   eventCode: 'ISSUE_DATE_CHANGED',
@@ -408,7 +388,6 @@ const setup = (options: SetupOptions = {}) => {
           : jsonResponse(detailOf(id));
       },
     },
-    /* 새 규칙 요청의 출발 창고 후보 — W/O 라인 부서의 생산 창고(창고 A 만, G2 13). */
     {
       match: (request) => isGet(request, /^\/production\/work-orders\/\d+$/),
       respond: () =>
@@ -465,9 +444,7 @@ const rowOf = async (requestNo: string) => {
   if (found === null) throw new Error(`${requestNo} 줄이 없다`);
   return within(found);
 };
-/* 상세는 오른쪽 칸(덮는 창이던 것을 두 탭을 합치며 좌우 짜임으로 · 사용자 결정 2026-12-09). */
 const panel = async () => within(await screen.findByRole('region', { name: t.detail.label }));
-/** 이력은 상세 아래 [이력 N] 탭에 있다(시안 C · 2026-12-09). */
 const openHistory = async (user: ReturnType<typeof setup>['user']) => {
   const detail = await panel();
   await user.click(await detail.findByRole('tab', { name: /^이력/u }));
@@ -479,18 +456,15 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
     const { user } = setup();
 
     const row = await rowOf('SYN-MIR-01');
-    /* W/O 열은 뺐다(사용자 지시 2026-12-09) — 상세 격자 표에 있다. */
     expect(row.queryByText('SYN-WO-1')).toBeNull();
     expect(row.getAllByRole('cell')[0]).toHaveTextContent('대기');
     expect(row.getByText('11-20(금)')).toBeInTheDocument();
     expect(row.getByText('합성 생산창고 A')).toBeInTheDocument();
     expect(row.getByText('대기')).toBeInTheDocument();
-    /* 오른쪽에 상세가 서며 목록 열을 줄였다(사용자 결정 2026-12-09) — 생산일 · 입고지는 상세로. */
     expect(row.queryByText('11-23(월)')).toBeNull();
     expect(row.queryByText('합성 조립 현장')).toBeNull();
     await user.click(row.getByRole('button', { name: 'SYN-MIR-01' }));
     const detail = await panel();
-    /* 요청 정보는 이름표 | 값 격자 표(입고 관리 상세와 같은 표 · 사용자 지시 2026-12-09). */
     expect(await detail.findByText('11-23(월)')).toBeInTheDocument();
     expect(detail.getByText('SYN-WO-1')).toBeInTheDocument();
     expect(detail.getByText(t.columns.productionDate)).toBeInTheDocument();
@@ -505,7 +479,6 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
     setup();
 
     const table = await listTable();
-    /* 두 날짜 제목에는 정렬 표시(FR-023a)가 붙어 있어 앞글자로 찾는다. */
     const headers = table
       .getAllByRole('columnheader')
       .map(
@@ -576,7 +549,6 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
 
   it('FR-023a 「출고 완료일」 열 제목을 누르면 내림차순 → 오름차순 → 기본으로 돈다(aria-sort · 질의 sort)', async () => {
     const { user, lists } = setup();
-    /* 조회가 바뀌면 표를 다시 그린다 — 매번 새로 찾는다. */
     const header = async () =>
       (await listTable()).getByRole('columnheader', {
         name: new RegExp(t.columns.issueCompletedDate),
@@ -601,7 +573,6 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
     await user.click(await sortButton(t.sort.issueCompletedDate.toNone));
     await waitFor(() => expect(lists.at(-1)?.searchParams.has('sort')).toBe(false));
     await waitFor(async () => expect(await header()).toHaveAttribute('aria-sort', 'none'));
-    /* 정렬하는 열은 출고 예정일 · 출고 완료일 둘뿐이다. */
     expect(
       (await listTable())
         .getAllByRole('columnheader')
@@ -657,7 +628,6 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
       table.getByRole('columnheader', { name: new RegExp(t.columns.issueCompletedDate) }),
     ).toHaveAttribute('aria-sort', 'ascending');
 
-    /* 키보드로도 — 단추라 Enter 로 바뀐다. */
     (await listTable()).getByRole('button', { name: t.sort.issueCompletedDate.toNone }).focus();
     await user.keyboard('{Enter}');
     await waitFor(() => expect(lists.at(-1)?.searchParams.has('sort')).toBe(false));
@@ -706,7 +676,6 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
 
     expect((await rowOf('SYN-MIR-03')).getByText(t.shortageChip('20'))).toBeInTheDocument();
 
-    /* 확인칸은 「조건 더보기」에 접혀 있다(C-6). */
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
     await user.click(screen.getByRole('checkbox', { name: t.filters.hasShortage }));
     await waitFor(() => expect(lists.at(-1)?.searchParams.get('hasShortage')).toBe('true'));
@@ -777,7 +746,6 @@ describe('W-02-11 출고 요청 현황 — 상세', () => {
   });
 
   it('US5-3 출고 작업일 변경 창은 고른 날의 배포 시점을 안내하고, 저장은 날짜와 versionNo 만 보낸다', async () => {
-    /* 고른 날(11-20)이 «앞날»이어야 예약 안내가 선다 — 오늘이 11-20 이상이면 「바로 배포」로 바뀌므로 시계를 그 전날에 둔다. */
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-19T03:00:00Z'));
     onTestFinished(() => {
@@ -872,7 +840,6 @@ describe('W-02-11 출고 요청 현황 — 상세', () => {
     expect(changed.getByText('11-19(목) → 11-20(금)')).toBeInTheDocument();
     expect(table.getAllByText(t.detail.systemActor).length).toBeGreaterThan(0);
     expect(table.getByText(t.detail.eventKinds.CREATED)).toBeInTheDocument();
-    /* FR-018 — 예정분을 가져간 사건은 요청 사유를 이름으로 보인다. */
     expect(await table.findByText(t.detail.overrideDetail('합성 긴급 대응'))).toBeInTheDocument();
   });
 
@@ -921,7 +888,6 @@ describe('W-02-11 출고 요청 현황 — LOT 통째(피처 021)', () => {
     expect(cover.getByText('200')).toBeInTheDocument();
     expect(cover.getByText('50')).toBeInTheDocument();
     expect(detail.getByText(t.detail.wholeLot.excessPlanned('70 EA'))).toBeInTheDocument();
-    /* 출고 전 LOT 은 「추천」. */
     expect(lotRow(detail, 'SYN-ML-B').getByText(t.detail.wholeLot.recommended)).toBeInTheDocument();
     expect(lotRow(detail, 'SYN-ML-B').getByText('L2-01')).toBeInTheDocument();
   });
@@ -966,7 +932,6 @@ describe('W-02-11 출고 요청 현황 — LOT 통째(피처 021)', () => {
     expect(band).toHaveTextContent(
       t.detail.wholeLot.completionWorker('합성 작업자 2041', 'PDA-07'),
     );
-    /* 공장 현지 시각(UTC+7) — 00:48Z 는 07:48. */
     expect(band).toHaveTextContent('07:48');
     expect(band).toHaveTextContent('SYN-GI-0112');
     expect(lotRow(detail, 'SYN-ML-A').getByText(t.detail.wholeLot.issuedChip)).toBeInTheDocument();
@@ -1059,7 +1024,6 @@ describe('W-02-11 출고 요청 현황 — LOT 통째(피처 021)', () => {
 });
 
 describe('W-02-11 출고 요청 현황 — 「부족」 보기 없음', () => {
-  /* 배포가 소요 전량으로 요청을 만들고 모자란 양은 자동 보충이 채운다(사용자 결정 2026-12-09 · 서버 #1312 · #1315). */
   it('보기 단추가 없고, 옛 주소(?view=shortage)는 요청 목록을 연다', async () => {
     setup({ route: '/production/material-issue-requests?view=shortage' });
 
@@ -1074,7 +1038,6 @@ describe('W-02-11 출고 요청 현황 — G2 확인', () => {
     const { user } = setup();
     await listTable();
 
-    /* 공장 칸은 「조건 더보기」에 접혀 있다(C-6). 펼치면 조회 중인 공장이 보인다. */
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
     expect(screen.getByLabelText(t.filters.plant)).toBeVisible();
     expect(screen.getByLabelText(t.filters.plant)).toHaveTextContent('합성 1공장');
@@ -1097,7 +1060,6 @@ describe('W-02-11 출고 요청 현황 — G2 확인', () => {
         name: messages.common.filterMore.remove(t.filters.hasShortage),
       }),
     ).toBeVisible();
-    /* 보이는 칸(W/O)은 칩으로 겹쳐 적지 않는다. */
     expect(filters.getAllByRole('button', { name: /조건 제거$/ })).toHaveLength(2);
 
     await user.click(
@@ -1135,7 +1097,6 @@ describe('W-02-11 출고 요청 현황 — G2 확인', () => {
   });
 
   it('#232 1 주소로 고른 공장에서 W/O 번호를 검색해도 공장이 첫 공장으로 바뀌지 않는다', async () => {
-    /* 코드 순으로 앞서는 공장 — 주소에 공장이 빠지면 화면이 이 공장으로 넘어간다. */
     const first = { ...PLANT, plantId: 8400, plantCode: 'A0', plantName: '합성 0공장' };
     const { user, lists } = setup({
       route: '/production/material-issue-requests?plant=8401',
@@ -1168,7 +1129,6 @@ describe('W-02-11 출고 요청 현황 — G2 확인', () => {
     expect(detail.queryByText(t.detail.noHistory)).not.toBeInTheDocument();
   });
 
-  /* omf-all-around#242 — 실제 서버는 403 을 오류 봉투에 담아 보내 정규화가 validation 으로 접는다. */
   it('오류 봉투에 담긴 403 도 이력 자리에 권한 안내를 보인다', async () => {
     const { user } = setup({
       route: '/production/material-issue-requests?id=1',
@@ -1267,13 +1227,11 @@ describe('W-02-11 출고 요청 현황 — G2 확인', () => {
     });
     const detail = await editQty(user, 2, '40');
 
-    /* 완료 안내 문구는 없앴다(12-09) — 상태 칩이 「완료」로 바뀌고 안내 띠는 없다. */
     expect(await detail.findByText(t.status.DONE)).toBeInTheDocument();
     expect(detail.queryByText('출고를 마친 요청입니다. 고칠 수 없습니다.')).not.toBeInTheDocument();
   });
 });
 
-/* 004 생산 창고 보충(omf-all-around#230) — W-02-11 은 W/O 요청만 본다. 보충 요청이 안 보이는 것은 서버 기본값(R2-1)이 맡는다. */
 describe('W-02-11 출고 요청 현황 — 004 뒤 불변', () => {
   it('R2-1 목록 요청에 requestTypeCode 를 싣지 않아 서버 기본값(WORK_ORDER)으로 지금과 같은 목록을 받는다', async () => {
     const { user, lists } = setup();
@@ -1290,7 +1248,6 @@ describe('W-02-11 출고 요청 현황 — 004 뒤 불변', () => {
   });
 });
 
-/** 「추가 출고 요청」 · 「출고 요청 현황」 두 탭을 한 탭 「출고 요청」으로 합쳤다(사용자 결정 2026-12-09). */
 describe('출고 요청 탭 — 오른쪽 칸 작성 양식', () => {
   const form = messages.materialIssueRequest.form;
 

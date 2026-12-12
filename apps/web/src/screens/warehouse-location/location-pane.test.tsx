@@ -92,7 +92,6 @@ describe('LocationPane', () => {
     expect(screen.getByRole('cell', { name: '—' })).toBeInTheDocument();
   });
 
-  /* 서버가 만든 위치는 단계가 구역으로 와도 역할 이름으로 — 수정 창 머리와 같다. */
   it('서버가 만든 위치의 단계 칸은 역할 이름(창고 전체 · 적치 대기)이다', () => {
     const [zone] = locationFixtures;
     if (zone === undefined) throw new Error('fixture');
@@ -122,7 +121,6 @@ describe('LocationPane', () => {
   it('접기·펴기 버튼에 상태에 맞는 접근성 이름이 있다', () => {
     renderPane();
 
-    // A-01과 A-01-01은 하위가 있고 둘 다 펼쳐져 있다. B-01·A-01-01-01은 하위가 없어 토글이 없다.
     expect(screen.getAllByRole('button', { name: '하위 접기' })).toHaveLength(2);
     expect(screen.queryByRole('button', { name: '하위 펼치기' })).not.toBeInTheDocument();
   });
@@ -154,7 +152,6 @@ describe('LocationPane', () => {
     expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ locationId: 2002 }));
   });
 
-  /* 선택 막대(안 2, 사용자 결정 2026-11-24) — 고른 행이 있을 때만, 그 행에 할 수 있는 일만. 흐린 단추를 두지 않는다. */
   it('고른 것이 없으면 선택 막대 대신 위치 수 줄이 있고 랙 추가 · 라벨 출력 단추가 없다', () => {
     renderPane({ selectedIds: [], countText: '전체 6 · 구역 2' });
 
@@ -274,7 +271,6 @@ describe('LocationPane', () => {
     expect(screen.getByRole('button', { name: /Location 추가/u })).toBeInTheDocument();
   });
 
-  /* Location 탭 정돈(omf-all-around#17 4차) — 문구·배치만, 활성 조건은 그대로. */
   it('등록할 수 있으면 빈 상태가 [Location 추가]를 안내한다', () => {
     renderPane({ rows: [] });
 

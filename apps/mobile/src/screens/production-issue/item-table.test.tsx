@@ -39,7 +39,6 @@ const statusOf = (code: string) =>
     ?.getAttribute('aria-label') ?? null;
 
 describe('M-01-16 자재 · LOT 표', () => {
-  /* omf-all-around#469 — 덜 집은 채로 집을 LOT 이 없으면 「피킹 완료」가 아니라 「피킹할 LOT 없음」. */
   it('요청을 채우면 피킹 완료, 피킹할 LOT 이 없으면 피킹할 LOT 없음만 보인다', () => {
     render(
       <ItemTable

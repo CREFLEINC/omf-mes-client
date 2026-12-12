@@ -35,7 +35,6 @@ describe('planToFormValues', () => {
     });
   });
 
-  /* 널·없음을 모두 빈 문자열로 모은다 — 입력칸의 「지정하지 않음」이 하나의 값이어야 한다. */
   it('널인 품목·공정·라우팅은 빈 문자열이 된다', () => {
     const values = planToFormValues(inspectionPlanFixtures[2]!);
 
@@ -73,13 +72,11 @@ describe('toPlanUpdate', () => {
     });
   });
 
-  /* RoHS(#1265) — 서버가 실은 값이면 그대로 보내고, 서버가 아직 안 싣는 칸(null)은 본문에서 뺀다. */
   it('RoHS 는 값이 있을 때만 싣는다', () => {
     expect(toPlanUpdate({ ...filled, rohsFlag: false }).rohsFlag).toBe(false);
     expect('rohsFlag' in toPlanUpdate(filled)).toBe(false);
   });
 
-  /* #212 — 기본 생략은 검사 유형 공통이다. 옛 칸(`pqcSkipAllowed`)은 보내지 않는다 — 서버가 같은 값을 채운다. */
   it('기본 생략은 어느 검사 유형이든 그대로 싣는다', () => {
     expect(
       toPlanUpdate({ ...filled, inspectionTypeCode: 'IQC', defaultSkip: true }).defaultSkip,
@@ -103,10 +100,6 @@ describe('toPlanUpdate', () => {
     expect(body.routingId).toBeNull();
   });
 
-  /*
-   * 사용 여부는 전용 액션(:deactivate)으로만 바뀐다. 승인 기능은 없앴다.
-   * 수정 본문에 실으면 계약 위반이다.
-   */
   it('승인 정보와 사용 여부를 싣지 않는다', () => {
     const body = toPlanUpdate(filled) as Record<string, unknown>;
 
@@ -122,7 +115,6 @@ describe('toPlanCreate', () => {
     expect(toPlanCreate(filled)).toEqual(toPlanUpdate(filled));
   });
 
-  /* omf-all-around#262 — 비우면 서버가 기준코드를 자동 등록한다. */
   it('기준코드를 비우면(공백만이어도) 키를 싣지 않는다', () => {
     expect(toPlanCreate({ ...filled, inspectionPlanCode: '  ' })).not.toHaveProperty(
       'inspectionPlanCode',

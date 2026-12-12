@@ -13,7 +13,6 @@ const filled = (overrides: Partial<GaugeFormValues> = {}): GaugeFormValues => ({
   ...emptyFormValues('11'),
   equipmentCode: 'GA-01',
   equipmentName: '버니어 캘리퍼스',
-  /* 유형은 필수다 — 채워 둔 폼에는 고른 값이 있어야 한다(합성 코드값). */
   equipmentTypeCode: 'CALIPER',
   ...overrides,
 });
@@ -27,7 +26,6 @@ describe('소수 자릿수', () => {
     expect(decimalPlaces('0.01')).toBe(2);
   });
 
-  /* 적힌 대로 센다 — 「1.250」을 두 자리로 보면 사용자가 적은 것과 다른 답이 된다. */
   it('뒤에 붙은 0도 자릿수로 센다', () => {
     expect(decimalPlaces('1.250')).toBe(3);
   });
@@ -45,7 +43,6 @@ describe('계측기 검증', () => {
     expect(errors.equipmentName).toBe(t.required);
   });
 
-  /* 공백만 넣은 것은 「안 넣음」과 다른 실수라 다른 말을 한다. */
   it('공백만 넣은 계측기번호는 따로 말한다', () => {
     expect(validateGauge(filled({ equipmentCode: '   ' }), EDIT).equipmentCode).toBe(t.codeBlank);
   });
@@ -61,7 +58,6 @@ describe('계측기 검증', () => {
     expect(validateGauge(values, EDIT).plantId).toBeUndefined();
   });
 
-  /* ⭐ 이 화면의 본론 — 형제 화면이 일부러 재지 않는 짝이다. */
   describe('검교정 짝 제약', () => {
     it('대상이 아니면 주기를 묻지 않는다', () => {
       const errors = validateGauge(
@@ -155,7 +151,6 @@ describe('계측기 검증', () => {
       expect(errors.precisionValue).toBe(t.precisionPositive);
     });
 
-    /* 고른 단위가 허용하는 자릿수를 넘으면 서버가 잘라 버려 적은 것과 다른 값이 저장된다. */
     it('단위가 허용하는 소수 자릿수를 넘으면 막는다', () => {
       const errors = validateGauge(filled({ precisionValue: '0.001', precisionUomId: '1001' }), {
         isCreate: false,
@@ -184,7 +179,6 @@ describe('계측기 검증', () => {
       expect(t.precisionScale(0)).not.toBe(t.precisionScale(2));
     });
 
-    /* 단위를 아직 모르면 자릿수를 판정할 수 없다 — 모르는 것을 아는 척하지 않는다. */
     it('단위를 고르지 않았으면 자릿수를 재지 않는다', () => {
       const errors = validateGauge(filled({ precisionValue: '0.00001' }), EDIT);
 

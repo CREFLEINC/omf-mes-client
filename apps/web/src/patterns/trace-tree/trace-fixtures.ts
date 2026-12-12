@@ -7,10 +7,6 @@ import type {
   TraceStartMatch,
 } from './types';
 
-/**
- * 추적 두 화면 시험의 가상 계보(quickstart 「준비」를 줄인 것) — 합성값만 쓴다(공개 저장소).
- * 자재 A(공급사 S, 입하 IL-1) → W/O 1 → P1(반제품) → W/O 2 → P3 → SH-1(고객 X), W/O 1 → P2(재고).
- */
 export const PLANT2 = {
   plantId: 8402,
   plantCode: 'PL-SYN2',
@@ -238,7 +234,6 @@ export const forwardTreeOf = (lotId: number, lotNo: string): ForwardTree => ({
   },
 });
 
-/** 투입되지 않은 자재 LOT — 계보는 LOT 하나, 최종 LOT 목록은 비었다(US1-4). */
 export const lonelyTreeOf = (lotId: number, lotNo: string): ForwardTree => {
   const full = forwardTreeOf(lotId, lotNo);
   return {
@@ -258,7 +253,6 @@ export const lonelyTreeOf = (lotId: number, lotNo: string): ForwardTree => {
   };
 };
 
-/* 역방향 — P3 → W/O 2 → P1(반제품) → W/O 1 → A → IL-1(공급사 S, IQC 합격). */
 export const P3 = lotRow(303, 'PL-SYN-0002-A01', {
   lot: {
     lotId: 303,
@@ -425,19 +419,13 @@ export interface TraceCalls {
 export interface TraceStubOptions {
   direction: TraceDirection;
   recent: TraceLotRow[];
-  /** 번호 → 맞은 묶음. 없으면 빈 배열. */
   starts?: Record<string, TraceStartMatch[]>;
-  /** lotId(+ serial) → 계보. */
   tree: (lotId: number, serialNo: string | null) => ForwardTree | BackwardTree;
-  /** lotId → LOT 번호(주소로 들어올 때). */
   lotNos?: Record<number, string>;
   condition?: (page: number) => TraceLotRow[];
   conditionTotal?: number;
-  /** 계정 범위 공장(기본: 하나). */
   plants?: (typeof PLANT)[];
-  /** lotId → 공장(주소로 들어올 때). 없으면 첫 공장. */
   lotPlants?: Record<number, number>;
-  /** 목록 · 계보 API 를 403 으로. */
   forbidden?: boolean;
 }
 

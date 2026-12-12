@@ -11,30 +11,16 @@ const t = messages.traceTree;
 
 export interface TraceFilterBarProps {
   direction: TraceDirection;
-  /** 번호 풀기를 부르는 중. */
   scanning: boolean;
-  /** 번호 하나(앞뒤 공백 뺌)를 스캔한 것으로 다룬다. */
   onScan: (q: string) => void;
-  /** 지금 목록에 걸린 조건. 없으면 처음 값(빈 상대 · 최근 30일). */
   condition: ListCondition | null;
   defaultPeriod: Period;
-  /** 상대의 역할 — 자재 기준은 공급사, 제품 기준은 고객. 선택 칸이 그 역할의 거래처만 찾는다. */
   partnerRole: 'SUPPLIER' | 'CUSTOMER';
   onSearch: (condition: ListCondition) => void;
-  /** 목록이 최근 목록이 아니거나 고른 LOT 이 있다 — 칸이 처음 값이어도 [초기화]를 보인다. */
   canReset: boolean;
-  /** [초기화] — 칸을 처음 값으로 돌린 뒤 목록 · 고른 LOT 을 지운다(최근 목록으로). */
   onReset: () => void;
 }
 
-/**
- * 위 조건 줄(피처 015 R-7) — 번호 칸(Enter·스캔) | 공급사·고객(검색창이 든 선택 칸) + 기간 [조회] [초기화].
- * - 번호 칸은 DS `SearchInput` 의 Enter 로 바로 번호를 푼다(LOT 상태 조회와 같다). 풀고 나면 글자를 골라 두어 다음
- *   스캔이 덮어쓴다.
- * - 조건은 상대와 기간이 모두 있어야 찾는다. 빠진 것은 [조회] 때 칸 아래 알린다(C-7).
- * - [초기화]는 입고 관리 탭처럼 바꾼 것이 있을 때만 [조회] 옆에 보인다(사용자 지시 2026-12-08 — 목록 제목 줄의
- *   [최근 목록으로]를 대신한다).
- */
 export const TraceFilterBar = ({
   direction,
   scanning,
@@ -49,7 +35,6 @@ export const TraceFilterBar = ({
   const words = direction === 'FORWARD' ? t.material : t.product;
   const [q, setQ] = useState('');
   const scanRef = useRef<HTMLInputElement>(null);
-  /** 고른 상대의 `partnerId`(글자). 고르지 않았으면 빈 글자다 — 이름은 선택 칸이 번호로 푼다. */
   const [partner, setPartner] = useState('');
   const [period, setPeriod] = useState<Period>(defaultPeriod);
   const [partnerError, setPartnerError] = useState<string | null>(null);
@@ -59,7 +44,6 @@ export const TraceFilterBar = ({
   const partnerErrorId = useId();
   const partnerFieldId = useId();
 
-  /* 조건이 바뀌면(주소 · [최근 목록으로]) 칸을 그 조건으로 맞춘다. */
   const appliedKey = JSON.stringify(condition);
   useEffect(() => {
     const applied = JSON.parse(appliedKey) as ListCondition | null;
@@ -118,10 +102,6 @@ export const TraceFilterBar = ({
         />
       </div>
       <span className="trace-tree-filter-divider" aria-hidden="true" />
-      {/*
-       * 상대(공급사 · 고객)는 팝업 없이 칸에서 바로 찾는다(사용자 지시 2026-11-30) — 입고 관리의 공급업체 칸처럼 펼친
-       * 목록 맨 위에 검색창이 있고, 검색어는 서버로 간다. 지난 자료를 찾는 조건이라 사용 중지 거래처도 찾는다.
-       */}
       <div className="field-cell trace-tree-filter-partner">
         <label className="field-label" htmlFor={partnerFieldId}>
           {words.partner}

@@ -32,7 +32,6 @@ const renderPane = (overrides: Partial<Parameters<typeof WarehouseFormPane>[0]> 
 };
 
 describe('WarehouseFormPane', () => {
-  /* 안 A(사용자 결정 2026-10-30) — 코드 · 창고명은 머리, 공장은 글자, 사업부 · 유형은 연필, 외부 · 불량 창고는 스위치. */
   it('수정에서는 값을 접근성 이름으로 찾을 수 있고 고칠 값만 연필이 있다', () => {
     renderPane();
 
@@ -53,7 +52,6 @@ describe('WarehouseFormPane', () => {
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   });
 
-  /* 연결 자재 창고(서버 #1311) — 생산창고에만 뜻이 있는 짝이라 다른 유형에는 칸이 없다. */
   it('연결 자재 창고 칸은 생산창고에만 있다', () => {
     renderPane();
     expect(screen.queryByText('연결 자재 창고')).not.toBeInTheDocument();
@@ -124,8 +122,6 @@ describe('WarehouseFormPane', () => {
 
     const stateRow = screen.getByText('사용 유무').closest('.warehouse-info-state');
     expect(stateRow).not.toBeNull();
-    /* 상태 칩은 이 줄에 한 번만 — 머리에 두 번 두지 않는다. */
-    /* 사용 여부는 전 화면 같은 「사용 / 미사용」 라벨(#358). */
     expect(screen.getAllByText('사용', { exact: true })).toHaveLength(1);
     await user.click(within(stateRow as HTMLElement).getByRole('button', { name: '사용 중지' }));
     expect(onDeactivate).toHaveBeenCalledOnce();
@@ -139,7 +135,6 @@ describe('WarehouseFormPane', () => {
     ).toBeInTheDocument();
   });
 
-  /* 고칠 수 없는 값은 흐린 입력칸이 아니라 글자로 보인다(사용자 지시 2026-10-29). */
   it('공장 · 창고 코드 · 창고명 · 창고 위치 코드는 입력칸이 아닌 글자로 보인다', () => {
     renderPane();
 
@@ -182,7 +177,6 @@ describe('WarehouseFormPane', () => {
     expect(screen.getByText('미사용')).toBeInTheDocument();
   });
 
-  /* 외부로 바꾸면 목록에서 숨는다(사용자 결정 2026-10-30 · 서버 #932) — 확인 창이 그 뒤를 알린다. */
   it('외부 창고도 확인한 뒤에만 onChange를 부르고, 켤 때는 숨겨진다고 알린다', async () => {
     const user = userEvent.setup();
     const { onChange } = renderPane();
@@ -208,7 +202,6 @@ describe('WarehouseFormPane', () => {
     renderPane();
 
     expect(screen.getByText('사용', { exact: true })).toBeInTheDocument();
-    // 상태를 바꾸는 단추는 폼 칸이 아니라 「사용 상태」 줄에 있다.
     expect(
       screen.getByRole('button', { name: '사용 중지' }).closest('.warehouse-info-state'),
     ).not.toBeNull();

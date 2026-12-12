@@ -1,6 +1,4 @@
-/* POP 설정(사용자 지시 2026-12-04) — 통일 본문(`pu-*`) 위의 작은 보탬만. */
 
-/* 메뉴 아래 남은 높이를 다 갖는다(홈과 같다). */
 .pu-screen.settings-u {
   height: 100%;
 }
@@ -16,7 +14,6 @@
   font-size: 13px;
 }
 
-/* 서버 IP 는 넓게, 포트는 좁게, 끝에 [연결 시험]. */
 .settings-u .pop-settings__server-fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 160px auto;
@@ -25,7 +22,6 @@
   margin-block-start: var(--space-3);
 }
 
-/* [연결 시험]은 칸 줄(이름 아래 입력)과 높이를 맞춘다. */
 .settings-u .pop-settings__test-button {
   align-self: start;
   margin-block-start: calc(14px * 1.45 + 6px);
@@ -46,12 +42,10 @@
   font-weight: 700;
 }
 
-/* 작업 줄은 구획 맨 아래에 붙인다. */
 .settings-u .pu-card-body > .pu-actionbar {
   margin-block-start: auto;
 }
 
-/* 라벨지 판: 설정 본문(1fr) + 키패드 340(규칙 8). */
 .settings-u .pop-label-media-panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
@@ -59,11 +53,6 @@
   min-height: 0;
 }
 
-/*
- * 단말 탭(사용자 지시 2026-12-04 — 단말 · 서버 연결 · 프로그램 종료를 합침):
- * 왼쪽 320 단말 정보 | 가운데 소속 창고 위 · 서버 연결 아래 | 오른쪽 340 숫자 키패드(규칙 8).
- * 왼쪽을 320 으로 줄여 창고 타일 네 칸에 「이름 (코드)」가 잘리지 않게 한다.
- */
 .settings-u .settings-terminal {
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr) 340px;
@@ -77,7 +66,6 @@
   grid-area: info;
 }
 
-/* 가운데 칸: 소속 창고(글 높이만) 위, 서버 연결(남는 높이) 아래. */
 .settings-u .settings-terminal__middle {
   grid-area: middle;
   display: flex;
@@ -91,19 +79,16 @@
   flex: none;
 }
 
-/* 서버 연결은 글 높이만 — 남는 높이는 아래에 빈자리로 둔다(구획을 늘려 [저장] 줄이 바닥에 붙지 않게). */
 .settings-u .settings-terminal__server {
   flex: none;
 }
 
-/* 소속 창고: 선택 칸(남는 폭) + [저장] 한 줄. */
 .settings-u .settings-terminal__warehouse-row {
   display: flex;
   align-items: center;
   gap: var(--space-3);
 }
 
-/* 선택 칸 `className` 은 단추에 붙는다 — 폭은 감싼 `.pop-select` 가 갖는다. 너무 길게 늘이지 않는다. */
 .settings-u .settings-terminal__warehouse-row > .pop-select {
   flex: 1 1 auto;
   min-width: 0;
@@ -119,12 +104,10 @@
   flex: none;
 }
 
-/* 「사번을 넣기 전에만 바꿀 수 있습니다」는 단말 정보 아래 한 번만 — 재등록 · 창고 · 서버 모두에 해당한다. */
 .settings-u .settings-terminal__locked {
   margin-block-start: var(--space-3);
 }
 
-/* 표시 언어 — 이름 한 줄 아래 붙임 단추. 손으로 누르는 자리라 단추 높이를 목록 머리의 붙임 단추보다 키운다. */
 .settings-u .settings-terminal__locale {
   display: grid;
   gap: 6px;
@@ -139,19 +122,11 @@
   grid-area: keypad;
 }
 
-/* 프로그램 종료는 단말 정보 구획 맨 아래. */
 .settings-u .settings-terminal__exit {
   margin-block-start: auto;
 }
 
-/*
- * 1024 × 768 단말(사용자 지시 2026-12-04 — 1920 · 1024 둘 다 찌그러지지 않게). 1920 배치의 고정 폭(320 · 340)을
- * 그대로 두면 가운데 구획이 300 안팎으로 눌려 타일 글자가 잘리고 입력 칸 이름이 세로로 쪼개졌다.
- * 왼쪽 240 · 키패드 280(통일 본문의 1024 키패드 폭과 같다)으로 줄이고, 가운데는 한 단으로 쌓는다.
- * 프린터 탭은 세로가 모자라면 라벨지 입력만 그 안에서 넘긴다 — [저장] 줄은 늘 보인다. 단말 탭은 넘기지 않는다.
- */
 @media (max-width: 1100px) {
-  /* 프린터 탭: 프린터 목록 240 | 라벨지 설정 | 키패드 280 */
   .settings-u .pu-cols.list {
     grid-template-columns: 240px minmax(0, 1fr);
   }
@@ -172,18 +147,15 @@
     overflow-y: auto;
   }
 
-  /* 지금 쓰는 값은 이름 · 값 한 쌍씩 한 줄 — 두 쌍씩 놓으면 값이 세 줄로 접혔다. */
   .settings-u .pop-label-media__current .pu-kv.cols2 {
     grid-template-columns: max-content minmax(0, 1fr);
     gap: 4px 12px;
   }
 
-  /* 용지 크기 타일은 두 칸 — 세 칸이면 「100 × 100 mm」 · 「프린터 설정 따르기」가 잘렸다. */
   .settings-u .pop-label-media__current + .pop-label-media__form .pu-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  /* 프린터 줄: 이름이 먼저 — 기본 · 상태 칩은 이름 아래로 내려간다. */
   .settings-u .pu-opt:has(.prn-pick__tail) {
     flex-wrap: wrap;
     row-gap: 4px;
@@ -193,12 +165,10 @@
     flex: 1 1 100%;
   }
 
-  /* 단말 탭: 단말 정보 240 | 소속 창고 위 · 서버 연결 아래 | 키패드 280 — 넘기지 않고 768 안에 든다. */
   .settings-u .settings-terminal {
     grid-template-columns: 240px minmax(0, 1fr) 280px;
   }
 
-  /* 표시 언어 줄이 더해져 세로가 모자란다 — 구획 사이를 좁혀 [프로그램 종료]까지 한 화면에 둔다(단말 탭은 넘기지 않는다). */
   .settings-u .settings-terminal__locale,
   .settings-u .settings-terminal__info .pop-settings__stack {
     margin-block-start: 12px;
@@ -208,7 +178,6 @@
     margin-block-start: 8px;
   }
 
-  /* 이름 줄(「언어」)도 접는다 — 단추에 언어 이름이 적혀 있고, 접근명은 단추 묶음이 갖는다. 베트남어는 줄이 더 길다. */
   .settings-u .settings-terminal__locale > .pu-label {
     display: none;
   }
@@ -223,29 +192,22 @@
     line-height: 18px;
   }
 
-  /* [저장]을 좁혀 선택 칸이 「SUBSIDIARY MAT WH (WH32)」를 다 보이게. */
   .settings-u .settings-terminal__warehouse-row > .pu-btn {
     min-width: 0;
     width: 88px;
     padding-inline: 0;
   }
 
-  /* 서버 IP 는 넓게, 포트는 좁게, 끝에 [연결 시험]. */
   .settings-u .pop-settings__server-fields {
     grid-template-columns: minmax(0, 1fr) 96px auto;
     gap: var(--space-2);
   }
 }
 
-/*
- * 라벨지 설정을 읽지 못했을 때 · 읽는 중의 안내 줄은 글 높이만큼만 — 본문 칸 높이로 늘어나 큰 빨간 상자가
- * 되었다(#452 · 사용자 지시 2026-12-07).
- */
 .settings-u .pop-label-media-panel__body > .pu-note {
   align-self: start;
 }
 
-/* 프린터 이름은 「…」로 자르지 않고 두 줄까지 보인다(#452 · 사용자 지시 2026-12-07). */
 .settings-u .pu-opt .prn-pick__name {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -256,10 +218,6 @@
   overflow-wrap: anywhere;
 }
 
-/*
- * 프린터가 많아도 칸을 눌러 줄이지 않는다 — 줄이면 두 줄 이름 아래 기본 · 상태 칩이 다음 칸에 덮였다(실기 사진
- * 2026-12-07). 넘치는 만큼은 목록이 스크롤된다(#452).
- */
 .settings-u .pu-list[role='listbox'] {
   grid-auto-rows: max-content;
   overflow-y: auto;

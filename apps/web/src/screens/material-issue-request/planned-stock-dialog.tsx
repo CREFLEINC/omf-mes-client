@@ -12,21 +12,13 @@ const t = messages.materialIssueRequest;
 
 export interface PlannedStockDialogProps {
   conflict: PlannedStockConflict;
-  /** 품목 번호 → 「코드 이름」을 이미 아는 자리(줄 품목). 모르면 창이 품목 상세로 푼다. */
   itemLabel: (itemId: number) => string | undefined;
-  /** 생산 창고 번호 → 이름. 응답은 번호만 준다(W/O 의 라인 부서 생산 창고에서 푼다). */
   warehouseLabel: (warehouseId: number) => string;
   isSaving: boolean;
   onFix: () => void;
-  /** 「그래도 요청」 — `acceptPlannedOverride: true` 로 다시 보낸다. 막힘이면 주지 않는다. */
   onOverride?: () => void;
 }
 
-/**
- * 409 `PLANNED_STOCK_CONFLICT`(screens/W-02-10.md 「발행 흐름」).
- * `overridable` 이면 경고 창 「다른 W/O 의 출고 예정분을 가져갑니다」 + [그래도 요청],
- * 아니면 막힘 창 「남은 수량이 없어 요청할 수 없습니다」. 사유 판단은 서버 값을 따른다.
- */
 export const PlannedStockDialog = ({
   conflict,
   itemLabel,
@@ -36,7 +28,6 @@ export const PlannedStockDialog = ({
   onOverride,
 }: PlannedStockDialogProps) => {
   const { client } = useApiClient();
-  /* 품목은 번호만 온다 — 모르는 품목은 상세로 코드 · 이름을 푼다(G2 6). */
   const unknownItems = [
     ...new Set(
       conflict.details
@@ -56,7 +47,6 @@ export const PlannedStockDialog = ({
         ).item,
     })),
   });
-  /** 품목코드 · 품목명 두 칸(사용자 지시 2026-11-24). 못 찾으면 번호를 코드 칸에 둔다(종전과 같다). */
   const codeNameOf = (itemId: number): { code: string; name: string } => {
     const known = itemLabel(itemId);
     if (known !== undefined) return splitCodeName(known, t.values.empty);
@@ -66,15 +56,7 @@ export const PlannedStockDialog = ({
       : { code: item.itemCode, name: item.itemName };
   };
 
-  /*
-   * 「재고 있는 생산 창고 없음」 품목은 그 줄에만 알린다(G2 14) — 창 전체를 막지 않는다.
-   * 가져갈 예정분이 없으면(가져갈 수량 0, 영향받는 요청 없음) 「남은 수량보다 많습니다」(G2 7).
-   */
   const stocked = conflict.details.filter((detail) => detail.noStockedWarehouse !== true);
-  /*
-   * 「재고 있는 생산 창고 없음」 줄이 하나라도 있으면 서버는 `acceptPlannedOverride` 를 보내도 다시 409 다 —
-   * 「그래도 요청」을 열지 않고 그 줄을 빼라고 알린다(총괄 확인 2026-11-04). 나머지 줄 안내는 그대로.
-   */
   const hasNoStocked = stocked.length < conflict.details.length;
   const canOverride =
     !hasNoStocked &&
@@ -151,7 +133,6 @@ export const PlannedStockDialog = ({
                 <td data-align="end">{detail.freeQty.toLocaleString('ko-KR')}</td>
                 <td data-align="end">{detail.takeFromPlannedQty.toLocaleString('ko-KR')}</td>
                 <td>
-                  {/* 늦은 출고 작업일부터 가져간다(계약 §1) — 서버가 준 차례 그대로. */}
                   {(detail.affectedRequests ?? [])
                     .map((request) =>
                       t.override.affected(

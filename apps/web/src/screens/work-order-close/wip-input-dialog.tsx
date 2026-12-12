@@ -33,7 +33,6 @@ import { wipOperationText } from './wip-reconcile-row';
 const t = messages.workOrderClose.finalClose.wipReconcile;
 const d = t.dialog;
 const r = t.recheck;
-/** 서버가 받는 사유 길이의 상한(계약 `WipInputConfirmCreate.reason` maxLength 500). */
 const REASON_MAX_LENGTH = 500;
 
 export interface WipInputDialogProps {
@@ -43,16 +42,6 @@ export interface WipInputDialogProps {
   onClose: () => void;
 }
 
-/**
- * [반제품 투입 확인](피처 018 FR-008b·c · 계약 §2·§3 · 시안 ② · ④) — 빠진 반제품 투입을 최종 마감 전에 메운다.
- *
- * - 후보는 POP 「반제품 목록에서 고르기」와 같은 조회(같은 품목 · 앞 공정 · 정상 · 남은 > 0). 정렬 최근 순 기본, 생산일은
- *   날짜 칸 하나(처음 비움 = 전체 · 시안 ②).
- * - LOT 을 고르면 수량 처음 값 = min(부족, 그 LOT 남은)(시안 ④). 수량 ≤ 남은, 사유 필수 — 빈 칸은 단추만 잠그고 넘친 양만
- *   칸 아래에 알린다(이 화면의 다른 대화와 같은 관용구). 막는 것은 서버다(409 「남은 수량을 넘습니다 (남은 n)」).
- * - ⛔ 취소 오퍼레이션이 없다(K-1) — [다음]에서 LOT · 수량 · 남은 변화 · 부족 변화 · 사유를 한 번 더 보이고 [등록]은 멱등 키로
- *   한 번만 나간다. 거절되면 앞 단계로 돌아가 그 말을 보인다.
- */
 export const WipInputDialog = ({
   workOrderId,
   workOrderNo,
@@ -66,10 +55,6 @@ export const WipInputDialog = ({
   const [qty, setQty] = useState('');
   const [reason, setReason] = useState('');
   const [step, setStep] = useState<'pick' | 'recheck'>('pick');
-  /*
-   * [다음]을 한 번 눌렀는가 — 빈 사유 칸의 오류색은 그 뒤에만(018 실제 앱 확인 W-02-05). 처음부터 분홍이면 아직 손대지 않은
-   * 칸을 틀렸다고 말한다.
-   */
   const [tried, setTried] = useState(false);
   const noteId = useId();
   const candidates = useWipCandidates(workOrderId, sort, producedOn, true);
@@ -88,7 +73,6 @@ export const WipInputDialog = ({
       onClose();
     },
   });
-  /* 거절되면 앞 단계로 — 수량 · 사유 칸 아래나 창 위에 서버 문구를 보인다. */
   const error = create.error;
   const hasFieldError = Object.keys(create.fieldErrors).length > 0;
   useEffect(() => {
@@ -103,7 +87,6 @@ export const WipInputDialog = ({
       : null;
   const reasonTooLong = trimmedReason.length > REASON_MAX_LENGTH ? d.reasonTooLong : null;
   const reasonMissing = trimmedReason === '';
-  /* 빈 사유는 단추를 잠그지 않는다 — 누르면 칸 아래에 「사유를 입력하세요」. */
   const blocked =
     picked === null || parsedQty === null || overText !== null || reasonTooLong !== null;
 

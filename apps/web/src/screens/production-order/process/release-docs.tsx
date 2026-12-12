@@ -9,11 +9,9 @@ import type { ReleaseAttempt } from '../release-runner';
 import { CheckRow } from './release-check-row';
 import type { SummaryPart } from './release-checks';
 
-/** 배포 응답에 실려 온 출고 요청 — 목록 조회가 실패했을 때 대신 보인다. */
 export type ReleasedRequests = ReleaseAttempt['materialIssueRequests'];
 type ListedRequest = components['schemas']['MaterialIssueRequest'];
 
-/** 연결 문서 한 건 — 목록 조회와 배포 응답이 같은 모양으로 그려지게 맞춘다. */
 interface LinkedDoc {
   id: number;
   no: string;
@@ -22,10 +20,8 @@ interface LinkedDoc {
   issueWorkDate: string | null;
 }
 
-/** 「출고 요청」 탭(W-02-11 목록) — 그 작업지시의 요청을 걸러 열고 이 요청을 고른다. */
 const MATERIAL_ISSUE_STATUS_PATH = '/production/material-issue-requests';
 
-/** 문서가 이만큼 이상이면 「연결 문서」 줄을 접어 둔다(사용자 지시 2026-12-03 「많아지면 기본은 접기」). */
 const DOC_FOLD_AT = 4;
 
 const issueStatus = (status: string) =>
@@ -56,7 +52,6 @@ const fromRelease = (doc: NonNullable<ReleasedRequests>[number]): LinkedDoc => (
   issueWorkDate: doc.issueWorkDate ?? null,
 });
 
-/** 작업지시 하나의 출고 요청(끝까지). 카드의 전체 건수와 상세의 「연결 문서」 줄이 같은 캐시를 쓴다. */
 const requestsQuery = (client: ApiClient['client'], workOrderId: number) => ({
   queryKey: ['work-orders', 'release-result-requests', workOrderId] as const,
   retry: false,
@@ -72,7 +67,6 @@ const requestsQuery = (client: ApiClient['client'], workOrderId: number) => ({
     ).items,
 });
 
-/** 배포 완료 내역 카드의 「자재 출고요청 N건」 — 이 ERP W/O 의 작업지시 전체 합. */
 export const useLinkedDocTotal = (
   workOrderIds: readonly number[],
 ): { pending: boolean; failed: boolean; total: number } => {
@@ -87,10 +81,6 @@ export const useLinkedDocTotal = (
   };
 };
 
-/**
- * 배포 확인 상세의 「연결 문서」 줄 — 고른 작업지시의 자재 출고요청(사용자 지시 2026-12-04 「W/O 별은 오른쪽 상세로」).
- * 문서가 없으면 줄을 두지 않는다. `open` 이 없으면 문서가 적을 때 펼친다.
- */
 export const LinkedDocsRow = ({
   workOrderId,
   workOrderNo,

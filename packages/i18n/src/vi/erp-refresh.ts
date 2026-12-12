@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** ERP 새로고침 — 받기는 `nhận`(ERP 수신과 같다), 새로고침은 `Làm mới`. */
 export const erpRefresh: Translated<typeof ko.erpRefresh> = {
   button: 'Làm mới ERP',
   busy: 'Đang kiểm tra ERP',

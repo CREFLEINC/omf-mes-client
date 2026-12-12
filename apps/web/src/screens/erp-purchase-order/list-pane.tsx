@@ -16,31 +16,22 @@ const displayOr = (value: string | null | undefined): string =>
 export interface ErpPurchaseOrderListPaneProps {
   rows: PurchaseOrderListItem[];
   isLoading: boolean;
-  /** 서버가 준 쪽 정보. */
   meta: PageNavMeta;
   selectedId: number | null;
   supplierCodeOf: (id: number) => string;
   supplierNameOf: (id: number) => string;
   plantNameOf: (id: number) => string;
-  /** ERP 발주 유형(공통코드 `ORDER_TYPE`) — 서버 #737 · P-67 */
   orderTypeNameOf: (code: string | null | undefined) => string;
-  /** ERP 구매그룹(공통코드 `PUR_GROUP`) — 서버 #737 · P-67 */
   purchaseGroupNameOf: (code: string | null | undefined) => string;
   statusNameOf: (code: string) => string;
   onSelect: (purchaseOrderId: number) => void;
-  /** 고른 줄을 다시 누르면 고르기를 푼다. */
   onUnselect: () => void;
   onChangePage: (page: number) => void;
   onChangeSize: (size: ListPageSize) => void;
-  /** 일자 열 정렬(서버 정렬 · 주소 `sort`). null 이면 서버 기본(발주일 최신순). */
   sort: ListSort | null;
   onChangeSort: (sort: ListSort | null) => void;
 }
 
-/**
- * 헤더 목록 — 목록 상자 내용. 줄 어디를 눌러도 그 건을 고른다. 식별 칸만 두고(#358) 공장 · 발주 유형 · 구매그룹 ·
- * 입고예정일은 오른쪽 상세에서 본다. 행 고르기 말고는 조작이 없다 — 읽기 전용 화면이다.
- */
 export const ErpPurchaseOrderListPane = ({
   rows,
   isLoading,
@@ -61,7 +52,6 @@ export const ErpPurchaseOrderListPane = ({
 }: ErpPurchaseOrderListPaneProps) => {
   const columns: Column<PurchaseOrderListItem>[] = [
     { key: 'purchaseOrderNo', header: t.fields.purchaseOrderNo, width: '152px' },
-    /* 공급사 코드와 이름은 열을 나눈다(C-10 · 사용자 지시 2026-11-30). */
     {
       key: 'supplierId',
       header: t.fields.supplierCode,
@@ -74,7 +64,6 @@ export const ErpPurchaseOrderListPane = ({
       width: '168px',
       render: (row) => <OneLine text={supplierNameOf(row.supplierId)} />,
     },
-    /* 공장 · 발주 유형 · 구매 그룹 · 입고 예정일 — 목록에서도 본다(되살림 · 사용자 지시 2026-11-24). */
     {
       key: 'plantId',
       header: t.fields.plant,
@@ -143,7 +132,6 @@ export const ErpPurchaseOrderListPane = ({
       <ErpListTable
         label={t.panes.list}
         storageKey="omf-mes:erp-purchase-order:columns:orders"
-        /* 열 9개 — 줄여 잘리지 않게 가로로 구른다(사용자 지시 2026-11-24 열 되살림). */
         scrollX
         columns={columns}
         rows={rows}

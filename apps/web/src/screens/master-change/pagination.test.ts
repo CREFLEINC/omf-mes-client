@@ -26,10 +26,6 @@ describe('toPageView — 지금 어디를 보고 있는가', () => {
     expect(view.rangeLabel).toBe('101–120 / 전체 120건');
   });
 
-  /*
-   * 경계 비교를 뒤집으면(`<=`) 여기서 드러난다 — 총 건수가 쪽 크기의 배수일 때
-   * 마지막 쪽에서도 「다음」이 열려 빈 쪽으로 넘어간다.
-   */
   it('총 건수가 쪽 크기의 배수여도 마지막 쪽 판정이 맞다', () => {
     expect(toPageView({ page: 2, size: 50, total: 100 }, 50).canNext).toBe(false);
     expect(toPageView({ page: 1, size: 50, total: 100 }, 50).canNext).toBe(true);
@@ -44,7 +40,6 @@ describe('toPageView — 지금 어디를 보고 있는가', () => {
     expect(view.isBeyondLast).toBe(false);
   });
 
-  /* 결과는 있는데 이 쪽에는 없다 — 「결과가 없다」와 사용자가 할 조치가 다르다. */
   it('마지막 쪽보다 큰 쪽은 범위 밖으로 본다', () => {
     const view = toPageView({ page: 9, size: 50, total: 120 }, 0);
 
@@ -59,7 +54,6 @@ describe('toPageView — 지금 어디를 보고 있는가', () => {
     expect(view.canNext).toBe(false);
   });
 
-  /* 서버가 준 쪽을 정본으로 쓴다. 주소의 쪽 번호를 쓰면 표시와 내용이 어긋난다. */
   it('서버가 준 쪽 번호로 위치를 만든다', () => {
     expect(toPageView({ page: 3, size: 10, total: 100 }, 10).page).toBe(3);
   });

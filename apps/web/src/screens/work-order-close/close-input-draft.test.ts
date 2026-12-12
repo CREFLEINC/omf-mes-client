@@ -66,7 +66,6 @@ describe('WorkOrderCloseInputDraft', () => {
     },
   );
 
-  /* 소멸 비고는 다듬지 않고 그대로 든다 — 다듬는 것은 본문을 만들 때 한 번이다. */
   it('replaces only the remarks immutably without trimming', () => {
     const source = draft({ remainderDisposition: 'WRITE_OFF', varianceReasonCode: 'SYN' });
     const result = setWorkOrderCloseRemarks(source, '  규격 변경  ');

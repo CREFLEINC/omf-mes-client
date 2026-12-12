@@ -13,10 +13,6 @@ import {
 const params = (search: string): URLSearchParams => new URLSearchParams(search);
 
 describe('readFilters', () => {
-  /**
-   * ⭐ 기본이 **켜짐**이다 — 적체 화면이다. 형제 화면들의 `params.get(key) === '1'` 한 줄을
-   * 그대로 베끼면 기본값이 조용히 뒤집힌다.
-   */
   it('키가 없으면 도래·열린 오더 없음이 켜져 있다', () => {
     expect(readFilters(params(''))).toEqual(DEFAULT_FILTERS);
     expect(readFilters(params('')).dueOnly).toBe(true);
@@ -58,11 +54,6 @@ describe('toSearchParams', () => {
 });
 
 describe('toListQuery', () => {
-  /**
-   * ⭐ 계약이 이 파라미터를 **세 갈래**로 두었다 — 생략하면 거르지 않고, `false`면 없는 것만,
-   * `true`면 있는 것만. 켠 상태에서 키를 빼면 거르지 않는 조회가 나가 **이미 오더가 나간
-   * 툴이 목록에 섞인다.**
-   */
   it('「열린 오더 없는 것만」을 false로 실어야 뜻이 선다', () => {
     expect(toListQuery(DEFAULT_FILTERS, 1).withOpenMaintenanceOrder).toBe(false);
   });
@@ -73,7 +64,6 @@ describe('toListQuery', () => {
     );
   });
 
-  /** ⭐ 서버 기본값이 코드 순이라 싣지 않으면 적체 화면이 아니게 된다. */
   it('정렬을 늘 싣는다', () => {
     expect(toListQuery(DEFAULT_FILTERS, 1).sort).toBe('SHOT_USAGE_DESC');
   });

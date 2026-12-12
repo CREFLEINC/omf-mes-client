@@ -6,10 +6,6 @@ import { describeLedgerRef, readLedgerRef } from './ledger-ref';
 const t = messages.documentProgress;
 
 describe('readLedgerRef', () => {
-  /**
-   * ⭐ **둘 다 있을 때만 짝이다.** 원장 조회는 영업일이 키의 일부라(계약 경로
-   * `/inventory/transactions/{businessDate}/{inventoryTransactionId}`) 번호만으로는 찾을 수 없다.
-   */
   it('번호와 영업일이 둘 다 있으면 짝을 낸다', () => {
     expect(
       readLedgerRef({ inventoryTransactionNo: 'SYN-TX-0001', businessDate: '2026-08-06' }),
@@ -38,7 +34,6 @@ describe('readLedgerRef', () => {
     });
   });
 
-  /* 빈 문자열은 값이 아니다 — 계약이 선택으로 둔 자리라 빈 글자가 스키마를 통과한다. */
   it('빈 문자열은 값으로 세지 않는다', () => {
     expect(readLedgerRef({ inventoryTransactionNo: '', businessDate: '2026-08-06' })).toEqual({
       kind: 'incomplete',
@@ -60,7 +55,6 @@ describe('describeLedgerRef', () => {
     expect(text).toContain('2026-08-06');
   });
 
-  /* 반쪽은 **무엇이 없는지**를 적는다 — 번호만 보이면 찾을 수 있는 것처럼 읽힌다. */
   it('영업일이 없으면 그 사실을 적는다', () => {
     expect(
       describeLedgerRef({ kind: 'incomplete', transactionNo: 'SYN-TX-0001', businessDate: null }),
@@ -73,7 +67,6 @@ describe('describeLedgerRef', () => {
     ).toBe(t.ledger.noTransactionNo('2026-08-06'));
   });
 
-  /* 없음은 값 없음 표식이다 — 빈 칸으로 두면 화면이 빠뜨린 것인지 구분되지 않는다. */
   it('없음은 값 없음 표식을 낸다', () => {
     expect(describeLedgerRef({ kind: 'none' })).toBe(t.values.empty);
   });

@@ -31,15 +31,8 @@ import { formatDateTime, type IssueRow } from '../product-disposal-request/types
 
 const t = messages.productDisposalRequest;
 
-/** 「폐기」 탭 이력 한 쪽 — 팝업 처리 이력과 같은 50건(명세 7장). */
 const TAB_PAGE_SIZE = 50;
 
-/**
- * 「폐기」 탭이 전표를 찾는 기준(명세 4장).
- * - LOT별: 고른 LOT 이 줄에 담긴 전표.
- * - 품목별 · 위치별: 그 창고 · 품목의 폐기 판정(처리 상태 무관)이 가리키는 LOT 마다의 전표. 판정 목록에 위치 조건이 없어
- *   위치별도 창고 · 품목 기준이다.
- */
 export type DisposalTabTarget =
   | { kind: 'lot'; lotId: number }
   | { kind: 'row'; warehouseId: number; itemId: number; isLocationView: boolean };
@@ -47,16 +40,10 @@ export type DisposalTabTarget =
 export interface DisposalTabProps {
   target: DisposalTabTarget;
   scope: StockScope;
-  /** 위치 이름 — 위치별 「위치」 칸. */
   locationNameOf: (locationId: number) => string;
-  /** 출고 · 상신 뒤 — 잔액 목록 · 상세 박스를 다시 부른다. */
   onChanged: () => void;
 }
 
-/**
- * 현황 관리 상세 박스의 「폐기 이력」 탭(omf-all-around#395) — 그 줄의 폐기 전표(반려 · 출고 완료 포함)와 고른 전표의 결재 진행을
- * 조회만 한다. [기타출고 처리](사용자 지시 2026-12-03) · [재상신](omf-all-around#405)은 정보 탭으로 옮겼다. 같은 전표가 여러 LOT 에 걸치면 한 줄로 합치고, 출고일 최신 순으로 50건씩 보인다.
- */
 export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: DisposalTabProps) => {
   const itemTypeCodes = STOCK_SCOPE_ITEM_TYPES[scope];
   const decisionLots = useScrapDecisionLots(
@@ -69,10 +56,8 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
   );
   const issues = useLotIssues(lotIds, itemTypeCodes);
   const [page, setPage] = useState(1);
-  /* 고른 전표 하나 — 다시 누르면 푼다. 체크 · 처리 단추는 정보 탭 [기타출고 처리]로 옮겼다(사용자 지시 2026-12-03). */
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
-  /* 출고 일시 정렬 — 이 탭은 전표를 모두 받아 화면이 쪽을 나누므로 화면에서 정렬해도 쪽을 넘겨 이어진다(사용자 지시). */
   const [issuedAtOrder, setIssuedAtOrder] = useState<'desc' | 'asc'>('desc');
   const sorted = useMemo(() => {
     const at = (row: IssueRow) => (row.issuedAt === null ? '' : row.issuedAt);
@@ -93,14 +78,12 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
   const lines = useIssueLines(visible.map((row) => row.goodsIssueId));
   const uoms = useUomLookup();
 
-  /* 다시 읽은 목록에 고른 전표가 없으면 고름을 푼다. */
   useEffect(() => {
     if (issues.isPending || selectedId === null) return;
     if (!issues.rows.some((row) => row.goodsIssueId === selectedId)) setSelectedId(null);
   }, [issues.isPending, issues.rows, selectedId]);
 
   const lotSet = new Set(lotIds);
-  /* 이 줄의 LOT 이 담긴 전표 줄만 — 전표에 다른 LOT 이 함께 있어도 이 칸에는 이 줄의 것만 적는다(출고 확인 창이 전부를 보인다). */
   const ownLines = (row: IssueRow): GoodsIssueLine[] | null =>
     lines.linesOf(row.goodsIssueId)?.filter((line) => lotSet.has(line.lotId)) ?? null;
   const joined = (row: IssueRow, pick: (line: GoodsIssueLine) => string): string => {
@@ -110,7 +93,6 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
   };
 
   const columns: Column<IssueRow>[] = [
-    /* LOT 번호만 왼쪽, 나머지는 가운데(사용자 지시 · omf-all-around#395). */
     {
       key: 'no',
       header: t.tab.fields.no,
@@ -153,7 +135,6 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
       header: t.tab.fields.approval,
       width: '96px',
       align: 'center',
-      /* 결재 칸은 [일괄 폐기] 팝업 처리 이력과 같은 라벨(사용자 지시). */
       render: (row) => {
         const state = issueStateOf(
           row,
@@ -217,10 +198,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
         </div>
       ) : (
         <>
-          {/* 「재고 정보」 탭과 같은 틀 — 구획 제목 · 표 · 가는 선으로 가른 결재 진행(사용자 지시 — 디자인 통일). */}
-          {/* 이력 탭은 제목 · 건수를 두지 않는다(사용자 지시 2026-12-04). */}
           <section className="stock-status-detail-block" aria-label={t.search.listTitle}>
-            {/* 위치별이면 다른 위치 LOT 도 보인다는 안내 — 아이콘에 마우스를 올리면 뜬다(사용자 지시). */}
             {target.kind === 'row' && target.isLocationView && (
               <div className="stock-status-detail-head disposal-tab-list-head">
                 <InfoTip text={t.tab.locationNotice} />
@@ -258,7 +236,6 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
                           : 'desc',
                     );
                     setPage(1);
-                    /* 정렬을 바꾸면 고른 전표가 다른 쪽으로 갈 수 있다 — 고름을 푼다(리뷰 #1874). */
                     setSelectedId(null);
                   }}
                 />
@@ -276,7 +253,6 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
           </section>
           {total > 0 && (
             <section className="stock-status-detail-block is-divided" aria-label={t.approval.title}>
-              {/* 고른 전표의 결재 진행(조회만) — [기타출고 처리] · [재상신]은 정보 탭에 있다(omf-all-around#405). */}
               {selected === null ? (
                 <PickIssueEmpty />
               ) : (

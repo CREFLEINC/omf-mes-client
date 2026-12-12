@@ -23,7 +23,6 @@ const boundsOf = (from: string, to: string, offset = KST) => {
 };
 
 describe('defaultPeriod', () => {
-  /* 기간 축이 「계획 시작」이라 앞날에 시작할 지시도 함께 보여야 한다. */
   it('오늘에서 앞뒤로 14일씩 고른다 — 오늘이 기간의 가운데다', () => {
     expect(defaultPeriod(new Date(2026, 7, 15))).toEqual({ from: '2026-08-01', to: '2026-08-29' });
   });
@@ -65,10 +64,6 @@ describe('resolvePeriod — 막는 자리', () => {
     expect(periodLockReason(period('2026-08-30', '2026-08-01'))).toBe(t.periodReversed);
   });
 
-  /*
-   * ⛔ 세 사유의 해법이 서로 다르다. 없는 날짜를 「두 날짜를 바꾸세요」로 안내하면 바꿔도
-   * 풀리지 않는다 — 순서가 뜻을 갖는다.
-   */
   it('⛔ 비어 있으면서 역순으로 보이는 값도 「채우세요」가 먼저다', () => {
     expect(periodLockReason(period('', '2026-08-01'))).toBe(t.periodRequired);
   });
@@ -87,10 +82,6 @@ describe('resolvePeriod — 보내는 값', () => {
     expect(boundsOf('2026-08-01', '2026-08-30').bounds.from).toBe('2026-08-01T00:00:00+09:00');
   });
 
-  /*
-   * ⛔ **L-3-1 반열림.** 「8월 30일까지」를 `23:59:59`로 닫으면 `23:59:59.5`가 어느 경계로
-   * 잘라도 빠진다. 익일 0시를 보내야 그날이 온전히 들어온다.
-   */
   it('⛔ 끝은 «익일» 0시다 — 23:59:59로 닫지 않는다', () => {
     const { bounds } = boundsOf('2026-08-01', '2026-08-30');
 
@@ -130,10 +121,6 @@ describe('resolvePeriod — 보내는 값', () => {
 });
 
 describe('resolvePeriod — 넓은 기간', () => {
-  /*
-   * ⛔ **막지 않는다.** 넓게 봐야 하는 일이 실제로 있다. 느려질 수 있다는 사실만 미리 알린다 —
-   * 예고이지 금지가 아니다.
-   */
   it('⛔ 3개월을 넘겨도 조회를 막지 않는다', () => {
     expect(periodLockReason(period('2026-01-01', '2026-12-31'))).toBeNull();
   });

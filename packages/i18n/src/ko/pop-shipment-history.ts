@@ -1,8 +1,3 @@
-/**
- * P-04-09 출하 이력 — 출하를 마친 전표를 기간으로 찾아 고객 · 품목 · LOT 을 본다(사용자 결정 2026-12-09 · 2차).
- *
- * 조회만 한다. 기간 낱말은 작업 이력(`popWorkHistory.period`)과 같이 쓴다.
- */
 export const popShipmentHistory = {
   title: '출하 이력',
 
@@ -19,7 +14,6 @@ export const popShipmentHistory = {
     retry: '다시 시도',
   },
 
-  /** 출하 상태 — 서버 코드(SHIPMENT_STATUS) 그대로의 이름. */
   status: {
     UNCONFIRMED: '미확정',
     CONFIRMED: '확정',

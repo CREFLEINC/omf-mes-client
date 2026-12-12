@@ -9,29 +9,20 @@ import { lotJudgmentsOf } from './lot-judgment';
 
 const t = messages.iqcInboundLot.cancel;
 
-/** 확정 취소 막힘 한 줄 — 코드 문구와 서버가 실은 내용(LOT 번호 등). */
 export interface ConfirmBlocker {
   code: string;
   message: string;
-  /** 막은 자재 관리 LOT 번호(서버 `lotNos` · G2 L12). 있으면 서버 문구 대신 이것을 보인다. */
   lotNos?: readonly string[];
 }
 
 const HANGUL = /[\u3131-\uD79D]/u;
 
-/**
- * 막힘 한 줄의 덧붙임 — LOT 번호가 있으면 그것, 없으면 서버 문구가 LOT 번호 같은 값일 때만(한국어 문장이면 빼서 베트남어 화면에
- * 한국어가 붙지 않게 · G2 L12).
- */
 export const blockerDetailOf = (blocker: ConfirmBlocker, label: string): string | null => {
   if (blocker.lotNos !== undefined && blocker.lotNos.length > 0) return blocker.lotNos.join(', ');
   const message = blocker.message.trim();
   return message === '' || message === label || HANGUL.test(message) ? null : message;
 };
 
-/**
- * 판정 수정(확정 취소) 확인 창(권한 W-01-15 · screens/W-01-01.md 「확정 취소」 · US5-1). 사유는 선택.
- */
 export const CancelConfirmDialog = ({
   inspection,
   busy,
@@ -49,7 +40,6 @@ export const CancelConfirmDialog = ({
   const reasonId = useId();
   const inboundLotNo = inspection.inboundLotNo ?? inspection.inspectionRequestNo;
   const results = inspection.results ?? [];
-  /* 적용 검사 — LOT 판정에 쓰인 회차(상세 표 「적용 검사」와 같은 값)와 그 검사 일시(사용자 지시 2026-11-18 · #296). */
   const appliedSeqs = new Set(
     lotJudgmentsOf(inspection).flatMap((each) =>
       each.resultSeqNo === null ? [] : [each.resultSeqNo],
@@ -79,8 +69,6 @@ export const CancelConfirmDialog = ({
         </>
       }
     >
-      {/* 사용자 시안(2026-11-17 · omf-all-around#286) — 대상 · 변경 사항 상자 · 안내 한 줄 · 사유. 보내는 값은 그대로다. */}
-      {/* 확인 팝업 시안(#360) — 단말 사용 중지 창처럼 대상 상자 · 질문, 변경 사항 상자 아래 안내 줄, 그 아래 사유. */}
       <div className="users-roles-worker-dialog iqc-cancel-confirm">
         <div className="users-roles-worker-block">
           <span className="users-roles-worker-block-caption">{t.targetCaption}</span>
@@ -88,7 +76,6 @@ export const CancelConfirmDialog = ({
         </div>
         <p>{t.question}</p>
         <h3 className="iqc-cancel-confirm-heading">{t.changesHeading}</h3>
-        {/* 시안(사용자 지시 2026-11-19 · omf-all-around#296) — LOT 묶음 · 결과 묶음을 한 상자에, 묶음 사이만 선. 안내는 한 줄. */}
         <div className="iqc-cancel-confirm-changes">
           <dl className="iqc-cancel-confirm-group">
             <div className="iqc-cancel-confirm-change">
@@ -154,7 +141,6 @@ export const CancelConfirmDialog = ({
   );
 };
 
-/** 확정 취소 막힘 창(409 · 코드별 문구와 LOT 번호). */
 export const CancelBlockedDialog = ({
   blockers,
   onClose,

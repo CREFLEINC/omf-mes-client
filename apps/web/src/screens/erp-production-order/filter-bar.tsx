@@ -28,7 +28,6 @@ interface FilterSelectProps {
   onChange: (value: string) => void;
 }
 
-/** 접힌 칸의 코드 선택 — 선택칸은 모두 같은 폭(구매발주 탭과 같다 · 사용자 지시 2026-11-24). */
 const FilterSelect = ({ label, options, value, onChange }: FilterSelectProps) => {
   const id = useId();
   return (
@@ -51,11 +50,6 @@ interface ItemFieldProps {
   onChange: (value: string) => void;
 }
 
-/**
- * 품목 조건 — 품목 마스터가 9천여 건이라 칸이 쪽 단위로 받는다(펼칠 때 첫 쪽 · 검색은 서버 · 끝에 닿으면 다음 쪽,
- * 사용자 지시 2026-10-29). 지난 ERP W/O 를 찾는 조건이라 사용 중지 품목까지 찾는다. 고른 품목의 이름은 칸이 번호로
- * 푼다 — 주소로 들어온 값도 이름이 보인다.
- */
 const ItemField = ({ value, onChange }: ItemFieldProps) => {
   const id = useId();
   return (
@@ -81,16 +75,6 @@ export interface ErpProductionOrderFilterBarProps {
   onReset: () => void;
 }
 
-/**
- * 조건 줄. 고치는 동안은 초안(`draft`)에만 담고 「조회」를 눌러야 주소로 간다 —
- * 칸 하나를 바꿀 때마다 조회가 나가면 기간을 다 고르기도 전에 엉뚱한 결과가 뜬다.
- * 진행은 걸린 조건 값을 그대로 이어 간다(#358 — 탭 줄 위 진행 라벨은 2026-12-04 사용자 지시로 걷었다).
- *
- * **보이는 칸은 셋이다**(C-6) — 계획 시작일 · 품목 · ERP W/O 번호. 계획 시작일은 흐린 문구 길이만큼, 선택칸(품목 · 상태)은
- * 같은 폭, 번호는 좁음이다(구매발주 탭과 같다 · 사용자 지시 2026-11-24).
- * 상태는 「조건 더보기」에 접고, 걸려 있으면 칩으로만 알린다. 「초기화」는 바뀐 것이 있을 때만 보인다.
- * [조회][초기화][조건 더보기]는 줄 오른쪽 끝(#358).
- */
 export const ErpProductionOrderFilterBar = ({
   appliedFilters,
   statusOptions,
@@ -101,7 +85,6 @@ export const ErpProductionOrderFilterBar = ({
   const searchRef = useFitPlaceholderWidth(t.values.searchPlaceholder);
   const more = useFilterMore();
   const { q, item, status, from, to, progress } = appliedFilters;
-  /* 주소가 바뀌면(뒤로가기·초기화) 초안도 따라간다. 진행은 초안을 거치지 않아 따라가지 않는다. */
   useEffect(
     () => setDraft((current) => ({ ...current, q, item, status, from, to })),
     [q, item, status, from, to],
@@ -114,16 +97,11 @@ export const ErpProductionOrderFilterBar = ({
   const search = (): void => {
     onSearch({ ...draft, progress });
   };
-  /*
-   * 초기화는 초안도 함께 비운다 — 주소가 이미 처음 값이면 주소가 바뀌지 않아 따라가는 effect 가
-   * 깨어나지 않고, 치던 값이 그대로 남는다.
-   */
   const reset = (): void => {
     setDraft(DEFAULT_FILTERS);
     onReset();
   };
 
-  /* 진행은 초안을 거치지 않으므로 걸린 값으로 견준다 — 초안에 남은 옛 진행이 「바뀜」으로 읽히지 않게. */
   const isChanged = hasChangedFilters(DEFAULT_FILTERS, { ...draft, progress }, appliedFilters);
   const hiddenChips: HiddenFilterChip<'status'>[] = [
     ...(status === ''
@@ -131,7 +109,6 @@ export const ErpProductionOrderFilterBar = ({
       : [
           {
             key: 'status' as const,
-            /* 칩에는 코드가 아니라 선택지 이름을 낸다. 선택지를 아직 못 받았으면 받은 값 그대로. */
             label: t.filters.chip(
               t.fields.status,
               statusOptions.find((option) => option.value === status)?.label ?? status,
@@ -144,7 +121,6 @@ export const ErpProductionOrderFilterBar = ({
   return (
     <>
       <div className="filter-bar erp-data-filter-row">
-        {/* 계획 시작일 · 품목 검색 · ERP W/O 번호 검색 순서(구매발주 탭과 같다 · 사용자 지시 2026-11-24). */}
         <DateRangeFields
           clearable
           className="erp-wo-period-field"
@@ -180,7 +156,6 @@ export const ErpProductionOrderFilterBar = ({
         </div>
       </div>
 
-      {/* `hidden` 은 감싸는 상자에 둔다 — `.filter-bar` 의 display 가 속성을 덮는다. */}
       <div id={more.id} className="erp-wo-more" hidden={!more.isOpen}>
         <div className="filter-bar">
           <FilterSelect

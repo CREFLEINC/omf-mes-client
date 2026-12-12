@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** W-CO-12 알림 연결 설정. 사이드바 라벨(`nav-tree.ts`)과 제목 글자가 같아야 한다. */
 export const zaloConnection: Translated<typeof ko.zaloConnection> = {
   panes: {
     status: 'Trạng thái kết nối',

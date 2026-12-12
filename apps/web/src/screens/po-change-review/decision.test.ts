@@ -51,9 +51,6 @@ const draft = (over: Partial<DecisionDraft> = {}): DecisionDraft => ({
 });
 
 describe('reasonError', () => {
-  /*
-   * ⛔ **강행일 때만 필수다**(§6) — 반영에 사유를 요구하면 정상 흐름이 매번 글쓰기를 요구받는다.
-   */
   it('⛔ 강행에만 사유를 요구한다 — 반영에는 요구하지 않는다', () => {
     expect(reasonError(draft({ decision: 'PROCEED', reason: '' }))).toBe(t.decision.reasonRequired);
     expect(reasonError(draft({ decision: 'APPLY', reason: '' }))).toBeUndefined();
@@ -78,7 +75,6 @@ describe('reasonError', () => {
 });
 
 describe('decisionLockReason', () => {
-  /* 서버가 「확인할 변경이 없습니다」로 거절하는 건 — 누르기 전에 잠근다(#360). */
   it('⛔ 변경 내역을 못 받은 건은 판정과 상관없이 잠근다', () => {
     const withoutChange = { ...selected, lastChange: null };
     expect(decisionLockReason(input({ selected: withoutChange }))).toBe(t.lock.noChange);
@@ -109,10 +105,6 @@ describe('decisionLockReason', () => {
 });
 
 describe('toAcknowledgeBody', () => {
-  /*
-   * ⚠ **반영에는 사유를 싣지 않는다.** 계약이 「강행이면 사유가 필요하다」로 적었고, 빈 글자를
-   * 실어 보내면 서버가 「사유를 적었는데 비어 있다」로 읽는다.
-   */
   it('⚠ 반영에는 사유 칸을 싣지 않는다', () => {
     const body = toAcknowledgeBody(
       input({ draft: draft({ decision: 'APPLY', reason: '무시됨' }) }),
@@ -128,7 +120,6 @@ describe('toAcknowledgeBody', () => {
     ).toEqual({ decisionCode: 'PROCEED', reason: '납기 우선' });
   });
 
-  /* ⭐ 게이트와 본문이 «같은 입력»에서 갈리지 않아야 한다. */
   it('게이트가 열린 것과 본문이 만들어지는 것이 언제나 같이 간다', () => {
     const cases: DecisionGateInput[] = [
       input(),
@@ -146,10 +137,6 @@ describe('toAcknowledgeBody', () => {
 });
 
 describe('decisionWarnings', () => {
-  /*
-   * ⭐ **저장 «전»에 파급을 말한다**(G-19). 되돌릴 수 없는 판정이라 무엇이 남는지를 누르기
-   * 전에 보여야 한다 — 막지는 않는다(A-9 ⓑ).
-   */
   it('⭐ 강행하면 불일치 표식이 남는다고 미리 말한다', () => {
     expect(decisionWarnings(draft({ decision: 'PROCEED', reason: 'x' }), [], 4000).mismatch).toBe(
       true,
@@ -157,25 +144,16 @@ describe('decisionWarnings', () => {
     expect(decisionWarnings(draft({ decision: 'APPLY' }), [], 4000).mismatch).toBe(false);
   });
 
-  /*
-   * ⚠ 지금은 조정을 «보낼 수가» 없어 반영을 고르면 언제나 참이다 — 그 사실을 화면이 말한다.
-   * 조정 칸이 계약에 앉으면 「하나도 지정하지 않았을 때만」으로 좁아진다.
-   */
   it('⚠ 반영인데 영향 W/O가 있으면 조정 파급을 말한다', () => {
     expect(
       decisionWarnings(draft({ decision: 'APPLY' }), [workOrder(13, 0)], 4000)
         .applyWithoutAdjustment,
     ).toBe(true);
-    /* 영향 W/O가 없으면 조정할 것도 없다 — 쓸데없는 경고를 내지 않는다. */
     expect(decisionWarnings(draft({ decision: 'APPLY' }), [], 4000).applyWithoutAdjustment).toBe(
       false,
     );
   });
 
-  /*
-   * ⛔ **실적을 못 받은 것과 0인 것을 가른다**(G-9). 0으로 접으면 「이미 생산됨」 경고가
-   * 사라진다 — 반영하면 계획이 실적보다 작아지는 바로 그 경우다.
-   */
   it('⛔ 실적이 변경 후 수량을 넘는 W/O만 경고 대상이다', () => {
     const warnings = decisionWarnings(
       draft({ decision: 'APPLY' }),
@@ -217,7 +195,6 @@ describe('W/O 조정 — 반영은 조정을 함께 싣는다(한 트랜잭션)'
     });
   });
 
-  /* ⛔ 강행에 조정을 실으면 400 이다 — 강행은 「기존을 유지한다」라 조정이 성립하지 않는다. */
   it('강행은 적어 둔 조정을 버린다', () => {
     const body = toAcknowledgeBody(
       input({
@@ -251,7 +228,6 @@ describe('W/O 조정 — 반영은 조정을 함께 싣는다(한 트랜잭션)'
     );
 
     expect(warnings.applyWithoutAdjustment).toBe(false);
-    /* 조정하지 않은 14는 수량이 그대로라 경고 대상이 아니다 — 13은 실적 1200 > 조정 1000. */
     expect(warnings.overProduced.map((one) => one.workOrderId)).toEqual([13]);
   });
 });

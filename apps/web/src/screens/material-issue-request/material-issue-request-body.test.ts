@@ -10,17 +10,6 @@ import {
 } from './material-issue-request-body';
 import type { MaterialIssueLineDraft, ShortageLineView } from './types';
 
-/**
- * 집중 갈래 — **되돌릴 수 없는 쓰기의 본문**을 만드는 자리다.
- *
- * 여기서 틀리면 화면은 정상으로 보이고 전표에만 틀린 값이 실린다. D-1(요청 수량 0 줄 제외) ·
- * D-2(영업일·발생 시각 산출) · D-5(제출 순간 고정)를 이 파일이 지킨다.
- *
- * ⚠ **시간대를 단언하지 않는다.** 검사기가 도는 기기의 시간대가 정해져 있지 않아 `+09:00` 을
- * 못 박으면 다른 시간대에서 거짓으로 붉어진다. 대신 **형태**(초·offset 존재)와 **관계**(영업일이
- * 필요 시각의 날짜가 아니라 제출 순간의 날짜다)를 본다 — 실제 결함은 그 관계에서 난다.
- */
-
 const OFFSET_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/;
 
 const shortage: ShortageLineView[] = [
@@ -67,7 +56,6 @@ const input = (patch: Partial<MaterialIssueRequestInput> = {}): MaterialIssueReq
   ...patch,
 });
 
-/** 2026-09-01 00:12:30 — **로컬 시각으로** 만든다. 자정 직후라 영업일이 어긋나면 바로 드러난다. */
 const submittedAt = new Date(2026, 8, 1, 0, 12, 30);
 
 describe('toMaterialIssueRequestBody — 요청 수량 0 줄의 자동 제외 (D-1)', () => {
@@ -121,7 +109,6 @@ describe('toMaterialIssueRequestBody — 영업일·발생 시각 (D-2)', () => 
     expect(body?.requiredAt?.startsWith('2026-09-04T14:00:00')).toBe(true);
   });
 
-  /* omf-all-around#364 — 영업일은 공장 날짜다. 한국 자정 직후 제출이면 공장의 전날이다. */
   it('한국 자정 직후 제출이면 영업일은 공장의 전날이다', () => {
     const body = toMaterialIssueRequestBody(input(), new Date('2026-09-01T00:12:30+09:00'));
 
@@ -135,7 +122,6 @@ describe('toMaterialIssueRequestBody — 영업일·발생 시각 (D-2)', () => 
     expect(body?.occurredAt?.startsWith('2026-09-01T00:12:30')).toBe(true);
   });
 
-  /* 칸의 글자는 공장 시각이다 — 브라우저 시간대와 무관하게 공장 offset(+07:00)을 단다(omf-all-around#364). */
   it('필요 시각은 공장 offset(+07:00)을 단다 — 브라우저가 한국이어도', () => {
     const offset = vi.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(-540);
     const body = toMaterialIssueRequestBody(
@@ -227,12 +213,6 @@ describe('stampSubmission — 제출 순간을 초안에 매어 둔다 (D-5)', (
     );
   });
 
-  /**
-   * ⭐ **줄 키는 본문에 실리지 않는다** — 그러니 지문에도 들지 않아야 한다(리뷰 M-2 의 여파).
-   *
-   * 초안이 다시 세워지면 줄 키가 새로 발급된다. 그때마다 지문이 갈리면 **보낼 값이 하나도 달라지지
-   * 않았는데 새 멱등 키**가 나가고, 서버가 중복을 막지 않으므로 전표가 둘 쌓인다.
-   */
   it('줄 키만 새로 발급돼도 같은 도장을 쓴다 — 보낼 값이 그대로다', () => {
     const first = stampSubmission(null, input(), submittedAt);
     const reseated = stampSubmission(

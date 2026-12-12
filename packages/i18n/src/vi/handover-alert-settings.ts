@@ -1,12 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-CO-14 thiết lập thông báo công việc bàn giao (피처 002).
- *
- * ⚠ **화면 이름은 사이드바와 글자가 같아야 한다** — `apps/web/src/app/nav-tree.ts` 의 `labelVi`.
- * 긴 작업 이름은 표가 두 줄로 접는다(시안 WCO14-States 상태 C).
- */
 export const handoverAlertSettings: Translated<typeof ko.handoverAlertSettings> = {
   panes: {
     types: 'Công việc bàn giao',
@@ -30,7 +24,6 @@ export const handoverAlertSettings: Translated<typeof ko.handoverAlertSettings> 
   values: {
     on: 'ON',
     off: 'OFF',
-    /** Zalo 연결이 ACTIVE 가 아닐 때 Zalo 발송 옆 노란 칩. */
     notConnected: 'Chưa kết nối',
     noPhone: 'Không có số điện thoại — chỉ nhận ở trung tâm thông báo',
     inactive: 'Ngừng sử dụng',

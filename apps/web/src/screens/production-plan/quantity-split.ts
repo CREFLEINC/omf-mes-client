@@ -1,4 +1,3 @@
-/** 단위 자릿수의 정수로 나눠 분할 전후 수량 합계를 보존한다. */
 export const splitPlanQuantity = (
   total: number,
   quantity: number,

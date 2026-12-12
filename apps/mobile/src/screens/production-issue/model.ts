@@ -3,11 +3,6 @@ import { messages } from '@omf-mes/i18n';
 
 import { ApiRequestError } from '../../patterns/request';
 
-/**
- * M-01-16 생산창고 출고의 값 — 서버 응답을 화면이 그릴 모양으로 읽는다(피처 021 · contracts/whole-lot-api.md).
- *
- * 판정(집을 양 · 다 집음 · 출고 예정 · 초과)은 서버가 내린다. 화면은 다시 계산하지 않고 고르고 묶기만 한다.
- */
 export type PickingOrder = components['schemas']['PickingOrder'];
 export type PickingLine = components['schemas']['PickingLine'];
 export type OrderDetail = components['schemas']['PickingOrderDetailResponse'];
@@ -21,22 +16,16 @@ export type CompletionResult = components['schemas']['PickingCompletionResult'];
 
 const t = messages.productionIssue;
 
-/** 상태 — 아직 출고할 수 있는 지시서만 목록에 세운다(M-01-08 과 같다). */
 export const OPEN_ORDER_STATUS = 'REGISTERED';
-/** 자재 출고 요청에서 나온 지시만 — 출하 피킹은 같은 표를 쓴다(M-01-08 과 같다). */
 export const MATERIAL_ISSUE_REQUEST = 'MATERIAL_ISSUE_REQUEST';
-/** 창고 유형 — 생산 창고(`WAREHOUSE_TYPE`). */
 export const PRODUCTION_WAREHOUSE = 'PRODUCTION';
 
 const numberFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 });
 
-/** 「1,000 EA」 — 단위가 없으면 수만. */
 export const qtyText = (qty: number, uomCode?: string): string =>
   uomCode === undefined || uomCode === ''
     ? numberFormat.format(qty)
     : `${numberFormat.format(qty)} ${uomCode}`;
-
-/* ── 자재 요약 ─────────────────────────────────────────────── */
 
 export interface ItemRow {
   itemId: number;
@@ -45,12 +34,10 @@ export interface ItemRow {
   uomCode: string;
   requested: number;
   picked: number;
-  /** 집을 양 — 0 아래는 0 으로 보인다(초과는 따로 보인다). */
   remaining: number;
   planned: number;
   excess: number;
   fullyPicked: boolean;
-  /** 집을 LOT 없음 — 덜 집었는데 더 집을 LOT 이 없다(서버 판정 · omf-all-around#469). 「다 집음」 대신 보인다. */
   noLotLeft: boolean;
 }
 
@@ -69,18 +56,13 @@ export const itemRowsOf = (items: readonly WholeLotItem[]): ItemRow[] =>
     noLotLeft: each.noLotLeft,
   }));
 
-/* ── 집은 LOT · 추천 LOT ───────────────────────────────────── */
-
 export interface LotRow {
   lotId: number;
   lotNo: string;
   itemId: number;
-  /** 같은 LOT 이 여러 위치에 있으면 위치마다 줄이 있다 — 한 덩이로 보이고 위치를 잇는다. */
   locations: string;
   qty: number;
-  /** 추천 LOT 이 아닌데 집은 것(「추천 LOT 외」). */
   outside: boolean;
-  /** 추천 순위(추천 LOT 만). */
   rank: number | null;
 }
 
@@ -116,17 +98,12 @@ const joinByLot = (
   return [...rows.values()];
 };
 
-/** 이 지시서가 집은 LOT(추천 외 포함) — 집은 순서(줄 번호)대로. */
 export const pickedLotsOf = (lines: readonly PickingLine[]): LotRow[] =>
   joinByLot(
     [...lines].filter((each) => each.pickedQty > 0).sort((a, b) => a.lineNo - b.lineNo),
     (each) => each.pickedQty,
   );
 
-/**
- * 아직 집지 않은 추천 LOT — 품목 순(요약 표 순서), 그 안에서 추천 순위 순. 다 집은 자재의 추천 LOT 은 숨긴다(나가지
- * 않는다 · 화면 설계 M-01-16 표시 항목). 지금 집을 수 없는 LOT(`pickable` 거짓 — 다른 W/O 로 나감 등)도 숨긴다(#469).
- */
 export const recommendedLotsOf = (
   lines: readonly PickingLine[],
   items: readonly WholeLotItem[],
@@ -157,19 +134,9 @@ export const recommendedLotsOf = (
   );
 };
 
-/**
- * 작업 카드 「n/N 완료」의 n — 다 피킹한 자재 수. 집을 LOT 이 없는 자재(`noLotLeft`)는 서버가 `fullyPicked` 도 참으로 주지만
- * 피킹한 것이 아니라 막힌 것이라 세지 않는다(계약: 참이면 화면은 「다 집음」 대신 「집을 LOT 없음」).
- */
 export const pickedItemCountOf = (items: readonly WholeLotItem[]): number =>
   items.filter((each) => each.fullyPicked && !each.noLotLeft).length;
 
-/* ── 출고 완료 단추 ────────────────────────────────────────── */
-
-/**
- * 단추는 늘 누를 수 있다(시안 확정 2026-12-01) — 상태는 누른 뒤 무엇이 뜰지(알림 · 일반 확인 · 막힘)를 미리 말할 뿐이다.
- * 판정은 미리보기를 받아 서버가 한다.
- */
 export type CompleteState = 'unpicked' | 'allPicked' | 'partial';
 
 export const completeStateOf = (
@@ -180,12 +147,6 @@ export const completeStateOf = (
   return items.every((each) => each.fullyPicked) ? 'allPicked' : 'partial';
 };
 
-/* ── 선출 순서 경고(FR-010) ─────────────────────────────────── */
-
-/**
- * 방금 집은 LOT 이 추천 LOT 이고, 같은 자재에 순위가 앞선 집지 않은 추천 LOT 이 남아 있으면 그 LOT 번호. 막지 않는다.
- * 추천 외 LOT 은 「추천 LOT 외」 칩으로 알린다 — 순서 경고는 추천 LOT 사이에서만 낸다.
- */
 export const fifoWarningOf = (lines: readonly PickingLine[], lotNo: string): string | null => {
   const picked = lines.filter((each) => each.lotNo === lotNo && each.pickedQty > 0);
   const mine = picked.find(
@@ -210,12 +171,6 @@ export const fifoWarningOf = (lines: readonly PickingLine[], lotNo: string): str
   return ahead[0]?.lotNo ?? null;
 };
 
-/* ── 거절 본문 읽기 ───────────────────────────────────────── */
-
-/**
- * 통째 지시서 쓰기의 거절은 코드 · 막힘 · 새 미리보기를 본문에 싣는다. 공용 정규화(`normalizeApiError`)는 그 칸을
- * 버리므로 본문을 함께 든 오류로 던진다(queries.ts). 화면은 이 오류만 읽는다.
- */
 export class WholeLotRequestError extends ApiRequestError {
   readonly status: number;
   readonly body: unknown;
@@ -305,11 +260,9 @@ export const wholeLotFailureOf = (error: unknown): WholeLotFailure => {
   };
 };
 
-/** 피킹할 수 없는 사유 이름 — 모르는 코드는 코드 그대로. */
 export const notPickableReasonOf = (code: string): string =>
   (t.notPickableReasons as Record<string, string>)[code] ?? code;
 
-/** 스캔 거절 문구(계약 §1). 코드를 모르면 보낸 문구, 그것도 없으면 공통 문구. */
 export const pickRejectionText = (failure: WholeLotFailure): string => {
   if (failure.kind === 'network') return t.order.offlineTitle;
 
@@ -337,8 +290,6 @@ export const pickRejectionText = (failure: WholeLotFailure): string => {
       return failure.message ?? t.reject.failed;
   }
 };
-
-/* ── 출고 완료 실패 ───────────────────────────────────────── */
 
 export type CompletionFailure =
   | { kind: 'offline' }
@@ -374,7 +325,6 @@ export const completionFailureOf = (failure: WholeLotFailure): CompletionFailure
       };
     case 'UNPICKED_CONFIRM_REQUIRED':
       return { kind: 'confirmRequired' };
-    /* 닫힌 지시서, 또는 피킹 0건인데 나갈 LOT 이 없음(「출고할 LOT 이 없습니다」) — 보낸 문구를 그대로 보인다. */
     case 'STATE_LOCKED':
       return failure.message === undefined
         ? { kind: 'locked' }
@@ -385,8 +335,6 @@ export const completionFailureOf = (failure: WholeLotFailure): CompletionFailure
         : { kind: 'other', message: failure.message };
   }
 };
-
-/* ── 미리보기 ─────────────────────────────────────────────── */
 
 export interface PreviewGroup {
   itemId: number;
@@ -400,10 +348,6 @@ export interface PreviewGroup {
   shortage: number;
 }
 
-/**
- * 나갈 LOT 을 자재마다 묶는다(처음 나온 순서) — 피킹 0건 알림의 펼침 목록. 나갈 LOT 이 없는 자재(집을 LOT 없음 · #469)는
- * 미리보기에 이름이 없어 지시서 자재 요약(`items`)에서 코드 · 이름 · 단위를 잇는다.
- */
 export const previewGroupsOf = (
   preview: Preview,
   items: readonly WholeLotItem[] = [],
@@ -432,19 +376,15 @@ export const previewGroupsOf = (
   };
 
   for (const lot of preview.lots) groupOf(lot.itemId, lot).lots.push(lot);
-  /* 채울 LOT 이 하나도 없는 자재도 부족으로 보인다. */
   for (const each of preview.items) groupOf(each.itemId);
 
   return [...groups.values()];
 };
 
-/** 다시 받은 목록에서 빠진 LOT — 「목록 바뀜」 시트의 한 줄. */
 export const droppedLotsOf = (before: Preview, after: Preview): string[] => {
   const now = new Set(after.lots.map((each) => each.lotNo));
   return [...new Set(before.lots.map((each) => each.lotNo))].filter((lotNo) => !now.has(lotNo));
 };
-
-/* ── 목록 범위(FR-020a) ───────────────────────────────────── */
 
 export interface DeviceWarehouse {
   warehouseId: number;
@@ -462,11 +402,6 @@ export type ListScope =
   | { kind: 'device'; warehouseId: number; warehouseName: string }
   | { kind: 'notProduction'; warehouseName: string };
 
-/**
- * 기기 창고 연결을 따른다 — 생산 창고면 그 창고만, 연결이 없으면 공장 전체(창고별 묶음), 생산 창고가 아니면(자재 ·
- * 완제품 · 일반 창고) 안내만. 안내는 어느 창고가 지정되어 있는지 말한다 — 전에는 모두 「자재창고에 연결」이라고 했다.
- * 창고 유형을 못 읽으면 기기 창고로 좁혀 보인다(막지 않는다 — 판정은 서버 목록이다).
- */
 export const listScopeOf = (
   device: DeviceWarehouse | null | undefined,
   factsOf: (warehouseId: number) => WarehouseFacts | undefined,
@@ -505,8 +440,5 @@ export const groupOrdersByWarehouse = (
   return [...groups.values()];
 };
 
-/* ── 오프라인(FR-018) ─────────────────────────────────────── */
-
-/** 연결이 없거나 방금 보낸 것이 닿지 않았으면 스캔 · 완료를 막는다 — 대기열에 넣지 않는다. */
 export const isBlockedOffline = (online: boolean, lastSendLost: boolean): boolean =>
   !online || lastSendLost;

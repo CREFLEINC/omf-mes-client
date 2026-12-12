@@ -34,7 +34,6 @@ import { LIST_PAGE_SIZES, type ListPageSize } from './filters';
 const t = messages.stocktaking;
 const ts = t.inStatus;
 
-/** ① 실사 목록 조건 — 재고실사 탭과 같이 계획일 시작 · 종료 · 진행만(창고는 위 조회 조건). */
 interface CountListFilters {
   from: string;
   to: string;
@@ -43,11 +42,9 @@ interface CountListFilters {
 
 const EMPTY_LIST_FILTERS: CountListFilters = { from: '', to: '', inProgressOnly: false };
 
-/** 조건 상자의 값(기간)만 — 「진행」은 목록 제목 줄의 칩이라 [초기화] 대상이 아니다. */
 const EMPTY_DATE_FILTERS = { from: '', to: '' };
 const toDateFilters = ({ from, to }: CountListFilters) => ({ from, to });
 
-/** 계획일 머리글을 누른 다음 정렬 — 서버가 늘 정렬하므로 「정렬 없음」이 없다(내림 ↔ 오름만 오간다). */
 const nextCountSort = (next: SortState | null): CountSortKey =>
   next !== null && next.key === 'plannedDate' && next.direction === 'descending'
     ? 'plannedDate,desc'
@@ -58,15 +55,10 @@ export interface CountPaneProps {
   warehouseLabel: string;
 }
 
-/**
- * 「실사 이력」 창의 본문(omf-all-around#393) — ① 실사 목록 · ② 고른 실사의 실사 정보 · 실사 상세.
- * 조회만 한다 — 실사 단위 [재고 조정] · [마감]과 입력은 정보 탭에 있다(사용자 지시 2026-12-03). 고른 실사는 주소에 싣지 않는다.
- */
 export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
   const statusNames = useCountStatusNames();
   const codeLists = useStocktakingCodeLists();
 
-  /* ① 실사 목록 — 조건은 이 탭 안에서만 쓴다(주소에 싣지 않는다). */
   const [draftFilters, setDraftFilters] = useState<CountListFilters>(EMPTY_LIST_FILTERS);
   const [listFilters, setListFilters] = useState<CountListFilters>(EMPTY_LIST_FILTERS);
   const [listPage, setListPage] = useState(1);
@@ -135,14 +127,11 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
   });
   const fitList = useFitColumns(resizableList.columns, { scrollX: true });
 
-  /* ② 고른 실사 — 다시 누르면 푼다(왼쪽 목록과 같다). */
   const [countId, setCountId] = useState<number | null>(null);
   const detailQuery = useInventoryCountDetail(countId);
   const detail = detailQuery.data;
   const isClosed = detail?.summary.closeBlockedReasonCode === 'ALREADY_CLOSED';
 
-  /* ---------- ① ---------- */
-  /* 「진행」 칩의 건수 — 지금 조회 기간 안의 진행 중 실사 수(품질 상태 칩이 조건 안의 건수를 보이는 것과 같다). */
   const inProgressTotal = useWarehouseCounts({
     warehouseId,
     ...(listFilters.from === '' ? {} : { plannedDateFrom: listFilters.from }),
@@ -154,10 +143,8 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
 
   const isPeriodMissing = draftFilters.from === '' || draftFilters.to === '';
 
-  /* 조건 상자 → 목록 제목(「진행」 칩) → 표 — 현황 관리 본 화면의 조건 줄 → 목록 제목 → 표와 같은 차례(사용자 지시 2026-12-03). */
   const listBlock = (
     <section className="stock-status-detail-block" aria-label={listTitle}>
-      {/* 조회 조건 — 다른 조회 줄과 같은 상자 · 차례([조회] → [초기화], 초기화는 조건이 바뀌었을 때만 · 사용자 지시 2026-12-03). */}
       <section
         className="stock-status-count-filter filter-field-surface"
         aria-label={ts.listFilterLabel}
@@ -168,7 +155,6 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
             startLabel={ts.plannedFromLabel}
             endLabel={ts.plannedToLabel}
             placeholder={messages.common.selectDate}
-            /* 두 날짜 칸은 같은 폭 — 흐린 문구와 달력 아이콘이 다 들어가는 만큼만, 좁으면 단추가 다음 줄로 내려간다(사용자 지시 2026-12-03). */
             className="stock-status-count-date"
             from={draftFilters.from}
             to={draftFilters.to}
@@ -178,7 +164,6 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
           />
           <div className="field-cell field-cell-unlabeled filter-actions-end">
             <div className="filter-actions">
-              {/* 기간 두 칸을 다 골라야 [조회] — 열 때는 기간 없이 전체 목록 그대로(사용자 지시 · omf-all-around#405). */}
               <Button
                 disabled={isPeriodMissing}
                 onClick={() => {
@@ -210,7 +195,6 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
       </section>
 
       <div className="stock-status-detail-head">
-        {/* 건수는 다른 목록 제목(「재고 잔액 목록 8건」)과 같은 작은 글씨(사용자 지시 2026-12-03). */}
         <div className="stock-status-count-list-title">
           <h3 className="stock-status-detail-title">{ts.listTitle}</h3>
           {list.data !== undefined && (
@@ -219,7 +203,6 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
             </span>
           )}
         </div>
-        {/* 「진행」 칩 — 누르면 진행 중 실사만 바로 다시 조회한다(현황 관리 품질 상태 칩과 같은 모양 · 동작). */}
         <div className="inspection-hub-counts" role="group" aria-label={ts.listTitle}>
           <Chip
             variant="filter"
@@ -272,7 +255,6 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
                   ? messages.stockStatus.actions.deselectRow(row.inventoryCountNo)
                   : t.actions.selectRow(row.inventoryCountNo)
               }
-              /* 계획일 정렬은 서버가 한다(전체 결과를 정렬해 쪽을 나눈다) — 바꾸면 첫 쪽부터. */
               sort={{
                 key: 'plannedDate',
                 direction: listSort === 'plannedDate,asc' ? 'ascending' : 'descending',
@@ -282,7 +264,6 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
                 setListPage(1);
               }}
               onActivate={(row) => {
-                /* 고른 실사를 다시 누르면 푼다 — 왼쪽 목록과 같다. */
                 setCountId((current) =>
                   current === row.inventoryCountId ? null : row.inventoryCountId,
                 );
@@ -310,7 +291,6 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
     </section>
   );
 
-  /* 고른 실사의 「실사 정보」 — 조회만(단추 · 마감은 정보 탭 · 사용자 지시 2026-12-03). */
   const countHead = (): ReactNode =>
     detail === undefined ? null : (
       <CountInfoSection
@@ -322,7 +302,6 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
       />
     );
 
-  /* ---------- ② ---------- */
   const detailBlock = (): ReactNode => {
     if (countId === null) return null;
 
@@ -384,10 +363,6 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
   return (
     <>
       {listBlock}
-      {/*
-       * 실사 정보 · 실사 상세만 — 입력은 정보 탭(재고 정보 · LOT 정보)의 [실사 입력]으로 옮겼고, 작은 탭이 하나만 남아 막대를
-       * 걷었다(사용자 지시 2026-12-03). 위 목록 쪽 넘기기와는 줄로 갈라 둔다.
-       */}
       {countId !== null && (
         <div className="stock-status-detail-block is-divided stock-status-count-subtabs">
           {countHead()}

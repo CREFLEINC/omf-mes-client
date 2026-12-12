@@ -5,13 +5,6 @@ import { MAX_AUTO_ATTEMPTS, retryDelayOf } from '../../patterns/outbox-policy';
 import { createStubFetch, jsonResponse, renderHookWithProviders } from '../../test/api-harness';
 import { isSendableEntry, useOutbox, type OutboxEntry } from './outbox';
 
-/**
- * 이 큐가 지키는 것은 **되돌릴 수 없는 쓰기**다 — 실적은 정정 실적을 새로 만들어야 지워진다.
- *
- * ⚠ 실패 판정·백오프는 화면 밖 공용물이라 `patterns/outbox-policy.test.ts` 가 본다. 여기서는
- * **이 화면의 큐**만 겨눈다.
- */
-
 describe('isSendableEntry — 저장소에서 읽은 값을 믿지 않는다', () => {
   const body = {
     workOrderId: 1001,
@@ -30,10 +23,6 @@ describe('isSendableEntry — 저장소에서 읽은 값을 믿지 않는다', (
     expect(isSendableEntry({ ...entry, idempotencyKey: '' })).toBe(false);
   });
 
-  /*
-   * ⭐ **사번은 헤더로만 나가므로 본문 검사로는 걸러지지 않는다.** 없으면 서버가 그대로
-   * 거부하고, 그 거부는 화면이 이미 성공을 말한 뒤에 온다.
-   */
   it('사번이 없으면 보내지 않는다 — 없으면 서버가 거부한다', () => {
     expect(isSendableEntry({ idempotencyKey: 'key-1', body })).toBe(false);
     expect(isSendableEntry({ ...entry, workerNo: '' })).toBe(false);
@@ -58,10 +47,6 @@ describe('isSendableEntry — 저장소에서 읽은 값을 믿지 않는다', (
 });
 
 describe('useOutbox — 끝나지 않는 장애에서 멈추되 실적은 남긴다', () => {
-  /*
-   * ⛔⛔ **`resultSourceCode` 가 다시 필수다**(2026-09-11 전달본 · `save-request.ts` 머리말
-   * 참고). 이 화면은 사람이 입력하는 POP 단말이라 `IOT` 일 수 없어 `MANUAL` 을 싣는다.
-   */
   const body = {
     workOrderId: 1001,
     goodQty: 120,
@@ -70,7 +55,6 @@ describe('useOutbox — 끝나지 않는 장애에서 멈추되 실적은 남긴
     resultSourceCode: 'MANUAL',
   } satisfies OutboxEntry['body'];
 
-  /** 언제 물어도 「지금은 못 받는다」고 답하는 서버. */
   const alwaysUnavailable = [
     {
       match: (request: Request) =>
@@ -89,7 +73,6 @@ describe('useOutbox — 끝나지 않는 장애에서 멈추되 실적은 남긴
     globalThis.localStorage.clear();
   });
 
-  /** 상한에 닿을 때까지 기다림을 흘려보낸다 — 간격이 시도마다 늘어난다. */
   const runOutRetries = async (): Promise<void> => {
     for (let tried = 1; tried < MAX_AUTO_ATTEMPTS; tried += 1) {
       await act(async () => {
@@ -127,15 +110,10 @@ describe('useOutbox — 끝나지 않는 장애에서 멈추되 실적은 남긴
 
     expect(onApplied).toHaveBeenCalledTimes(1);
     expect(onApplied.mock.calls[0]?.[0].body).toEqual(withLot);
-    /* 서버 응답을 함께 넘긴다 — 작업지시 진척(`workOrderProgress`)이 실려 올 수 있다. */
     expect(onApplied.mock.calls[0]?.[1]).toEqual({ productionResultId: 501 });
     expect(result.current.isPendingForLot(90101)).toBe(false);
   });
 
-  /*
-   * ⛔ **멈출 때도 큐에서 내리지 않는다.** 내리면 작업자가 친 실적이 사라지고, 그것이 이 큐가
-   * 막으려는 바로 그 일이다.
-   */
   it('자동 재전송을 멈춰도 실적은 큐에 남는다', async () => {
     const { result } = renderHookWithProviders(() => useOutbox(), {
       fetch: createStubFetch(alwaysUnavailable),
@@ -149,7 +127,6 @@ describe('useOutbox — 끝나지 않는 장애에서 멈추되 실적은 남긴
 
     expect(result.current.isStalled).toBe(true);
     expect(result.current.pendingCount).toBe(1);
-    /* 거부가 아니므로 배너용 오류는 세우지 않는다 — 「멈췄다」와 「거부됐다」는 다른 말이다. */
     expect(result.current.rejection).toBeNull();
   });
 
@@ -213,7 +190,6 @@ describe('useOutbox — 끝나지 않는 장애에서 멈추되 실적은 남긴
 
     expect(result.current.isStalled).toBe(false);
     expect(sent.length).toBeGreaterThan(sentSoFar);
-    /* 다시 보내도 **같은 멱등 키**다 — 새 실적이 되면 안 된다. */
     expect(sent.at(-1)?.headers.get('Idempotency-Key')).toBe(
       sent[0]?.headers.get('Idempotency-Key'),
     );

@@ -40,21 +40,18 @@ import {
 
 const t = messages.erpCommonCode;
 
-/** 값이 없는 칸은 비워 두지 않는다 — 자료가 없는 것인지 화면이 빠뜨린 것인지 구분되지 않는다. */
 const orEmpty = (value: string | number | null | undefined): string =>
   value === null || value === undefined || value === '' ? t.display.empty : String(value);
 
 const activeLabel = (isActive: boolean): string =>
   isActive ? t.display.active : t.display.inactive;
 
-/** 사용 여부 — 라벨 모양(사용자 지시 2026-11-24). 사용은 초록, 미사용은 회색(사원 탭의 재직 라벨과 같다). */
 const ActiveChip = ({ isActive }: { isActive: boolean }) => (
   <Chip variant="status" size="sm" status={isActive ? 'success' : 'idle'}>
     {activeLabel(isActive)}
   </Chip>
 );
 
-/** 코드값 조건. 그룹·조건·쪽은 전부 주소가 소유한다 — 새로고침·뒤로가기·공유가 같은 결과를 낸다. */
 interface ValueFilters {
   q: string;
   includeInactive: boolean;
@@ -67,16 +64,11 @@ const readPage = (params: URLSearchParams): number => {
   return Number.isInteger(page) && page > 1 ? page : 1;
 };
 
-/** 코드값 쪽 크기 — 고른 적이 없으면 `null`(서버 기본값). */
 const readSize = (params: URLSearchParams): PageSize | null => {
   const size = Number(params.get('size') ?? '');
   return PAGE_SIZES.find((option) => option === size) ?? null;
 };
 
-/**
- * 주소의 그룹. ERP 여덟 밖의 그룹은 버린다 — 손으로 고친 주소로 MES 자체 그룹을 이 화면에서
- * 보게 되면 「ERP 에서 받은 것」이라는 화면의 약속이 깨진다.
- */
 const readGroup = (params: URLSearchParams): string | null => {
   const group = params.get('group') ?? '';
   return isErpCodeGroup(group) ? group : null;
@@ -119,20 +111,14 @@ interface FilterBarProps {
   onReset: () => void;
 }
 
-/** 입력 중인 값은 이 줄이 갖고, 「조회」를 눌러야 주소로 옮긴다 — 글자마다 요청이 나가지 않게 한다. */
 const FilterBar = ({ applied, onSearch, onReset }: FilterBarProps) => {
   const [draft, setDraft] = useState<ValueFilters>(applied);
   const { q, includeInactive } = applied;
 
-  // 뒤로가기 등으로 주소가 바뀌면 입력칸도 따라간다.
   useEffect(() => {
     setDraft({ q, includeInactive });
   }, [q, includeInactive]);
 
-  /*
-   * 초기화는 초안도 함께 비운다 — 주소가 이미 처음 값이면 주소가 바뀌지 않아 따라가는 effect 가
-   * 깨어나지 않고, 치던 값이 그대로 남는다. 「초기화」는 바뀐 것이 있을 때만 보인다(C-6).
-   */
   const reset = (): void => {
     setDraft(EMPTY_FILTERS);
     onReset();
@@ -179,7 +165,6 @@ const FilterBar = ({ applied, onSearch, onReset }: FilterBarProps) => {
 
 interface ValuesSectionProps {
   group: string;
-  /** 제목에 쓰는 그룹명 — 없으면 그룹코드. */
   groupName: string;
   filters: ValueFilters;
   page: number;
@@ -187,16 +172,11 @@ interface ValuesSectionProps {
   onApply: (filters: ValueFilters, page?: number, size?: PageSize | null) => void;
 }
 
-/**
- * 고른 그룹의 코드값 — 상세 상자 아래 칸. 조건 줄·쪽 이동을 함께 갖는다(조건이 그룹 목록이 아니라 이 표를 거르므로
- * 위 조회 상자가 아니라 이 칸에 둔다). 코드값 조회는 종전 그대로(그룹 코드 · 검색어 · 미사용 포함 · 쪽).
- */
 const ValuesSection = ({ group, groupName, filters, page, size, onApply }: ValuesSectionProps) => {
   const values = useCodeValues(toValueQuery(group, filters, page, size));
   const rows = values.data?.items ?? [];
   const meta = values.data?.page ?? { page, size: size ?? 0, total: 0 };
 
-  // 서버가 준 쪽을 정본으로 쓴다. size가 0이면 나눗셈이 무한대가 되므로 하한을 둔다.
   const shownPage = meta.page > 0 ? meta.page : 1;
   const totalPages = Math.ceil(meta.total / (meta.size > 0 ? meta.size : 1));
   const isBeyondLast = meta.total > 0 && shownPage > totalPages;
@@ -210,7 +190,6 @@ const ValuesSection = ({ group, groupName, filters, page, size, onApply }: Value
       render: (row) => <OneLine text={row.codeName} />,
     },
     { key: 'displayOrder', header: t.values.displayOrder, width: '80px', align: 'end' },
-    /* 유효기간 한 칸 — 공통코드 화면과 같은 「시작 ~ 종료」(사용자 지시 2026-11-24 · 용어 정정). */
     {
       key: 'effectivePeriod',
       header: t.values.effectivePeriod,
@@ -256,10 +235,6 @@ const ValuesSection = ({ group, groupName, filters, page, size, onApply }: Value
         <h2 className="pane-title">{t.values.labelOf(groupName)}</h2>
       </div>
 
-      {/*
-       * 결과가 없어도 조건 줄은 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. 다른 화면의 조회 조건처럼 상자로
-       * 감싼다(사용자 지시 2026-11-24).
-       */}
       <div className="pane po-board-filter erp-code-value-filter">
         <FilterBar
           applied={filters}
@@ -283,7 +258,6 @@ const ValuesSection = ({ group, groupName, filters, page, size, onApply }: Value
           <ErpListTable
             label={t.values.labelOf(groupName)}
             storageKey="omf-mes:erp-common-code:columns:values"
-            /* 줄을 눌러 하는 일이 없다 — 눌리는 것처럼 보이지 않게(사용자 지시 2026-11-25). */
             className="erp-data-list-static"
             columns={columns}
             rows={rows}
@@ -317,13 +291,6 @@ const matchesGroup = (row: CodeGroup, q: string): boolean => {
   );
 };
 
-/**
- * 공통코드 조회 (ERP). ERP 가 보낸 코드 그룹과 코드값을 읽기만 한다 — 쓰기 조작이 없다.
- *
- * 조회 조건 · 목록 | 상세 통일 배치(omf-all-around#358): 위 그룹 검색(화면 안에서만 거른다 — 그룹은 이미 다 받는다),
- * 왼쪽 ERP 그룹 목록, 오른쪽 고른 그룹의 모든 칸 + 그 그룹의 코드값(조건 줄 · 표 · 쪽 이동). 어떤 그룹이 ERP 것인지는
- * `erp-groups.ts`가 정한다(API 가 출처를 내리지 않는다). 그룹·코드값 조건·쪽은 전부 주소에 둔다.
- */
 export const ErpCommonCodeScreen = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [groupSearch, setGroupSearch] = useState('');
@@ -404,7 +371,6 @@ export const ErpCommonCodeScreen = () => {
         label: t.groups.label,
         title: t.groups.label,
         count: groups.data === undefined ? undefined : shownGroups.length,
-        /* 조회에 실패했으면 표도 빈 상태도 내지 않는다 — 실패를 「없습니다」로 보이면 안 된다. */
         content: (
           <>
             {groups.isError ? (
@@ -420,12 +386,10 @@ export const ErpCommonCodeScreen = () => {
                   storageKey="omf-mes:erp-common-code:columns:groups"
                   columns={groupColumns}
                   rows={groupPage.rows}
-                  /* 그룹 코드가 주소의 값이자 줄의 열쇠다 — 고른 줄을 주소로 바로 맞춘다. */
                   getRowId={(row) => row.groupCode}
                   pick={{
                     currentId: group,
                     onPick: (row) => {
-                      // 그룹을 바꾸면 코드값 조건을 비운다 — 앞 그룹의 검색어가 새 그룹을 빈 결과로 만든다.
                       setSearchParams(toSearchParams(row.groupCode, EMPTY_FILTERS, 1, size));
                     },
                     onUnpick: () => {
@@ -459,7 +423,6 @@ export const ErpCommonCodeScreen = () => {
             <div className="erp-data-detail erp-data-detail-fill">
               <ErpDetailFields
                 title={t.panes.detail}
-                /* 그룹명 · 그룹코드 · 설명 · 사용 여부 순(사용자 지시 2026-11-24). */
                 fields={[
                   {
                     key: 'groupName',

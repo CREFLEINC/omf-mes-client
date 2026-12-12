@@ -19,14 +19,12 @@ const t = messages.putawayHistory;
 
 const store = vi.hoisted(() => new Map<string, string>());
 
-/* 기기 토큰 — 「이 기기」 코드를 묻는 단말 번호(sub)가 여기서 나온다. 기본은 없음. */
 const token = vi.hoisted(() => ({ value: null as string | null }));
 vi.mock('../../patterns/device-token', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../patterns/device-token')>()),
   currentDeviceToken: () => token.value,
 }));
 
-/** 단말 번호(sub)만 든 합성 토큰. 서명은 보지 않는다. */
 const tokenFor = (terminalId: number): string =>
   `x.${btoa(JSON.stringify({ sub: String(terminalId) })).replaceAll('=', '')}.y`;
 
@@ -42,7 +40,6 @@ vi.mock('../../patterns/local-store', () => ({
   },
 }));
 
-/** 공장 시각 2026-11-18 21:44(UTC+7). 영업일 「오늘」이 이 날이다. */
 const NOW = new Date('2026-11-18T14:44:00.000Z');
 
 const KIM: Worker = { workerNo: '90901', workerName: 'V9 적치 작업자' };
@@ -86,9 +83,7 @@ interface Seen {
 }
 
 interface BackendOptions {
-  /** 위치 마스터의 별칭 — 주지 않으면 위치 마스터를 읽지 못한다(줄은 코드의 마지막 마디). */
   aliasName?: string | null;
-  /** 기준 · 날짜 · 쪽마다 돌려줄 줄. 주지 않으면 「내 기록」은 한 줄, 「이 단말」은 두 줄. */
   rows?: (seen: Seen) => Row[];
   total?: (seen: Seen) => number;
 }
@@ -164,7 +159,6 @@ const backend = (options: BackendOptions = {}) => {
         });
       },
     },
-    /* 셸이 큐를 읽자마자 보내 본다. 닿지 않게 두어야 대기 건이 남는다. */
     {
       match: (request) => new URL(request.url).pathname.startsWith('/logistics/putaway-tasks/'),
       respond: () => {
@@ -192,7 +186,6 @@ const SignedIn = ({ as = KIM, children }: { as?: Worker; children: ReactNode }) 
   return worker === null ? null : children;
 };
 
-/** 교대 — 셸의 「사용자 전환」 뒤 다른 사번으로 들어온 것과 같다. */
 const SwitchWorker = ({ to }: { to: Worker }) => {
   const { signIn } = useWorkerSession();
 
@@ -203,7 +196,6 @@ const SwitchWorker = ({ to }: { to: Worker }) => {
   );
 };
 
-/** 셸이 연결이 돌아왔을 때 큐를 보내는 것과 같다. */
 const SendNow = () => {
   const { flush } = useOutbox();
 
@@ -240,10 +232,8 @@ const render = (
 
 const listOf = () => screen.getByRole('table', { name: t.listLabel });
 
-/** 표의 몸 줄(머리 줄 빼고). */
 const bodyRows = () => within(listOf()).getAllByRole('row').slice(1);
 
-/** 품목코드 · 위치로 그 줄을 눌러 시트를 연다. */
 const openSheet = async (
   user: ReturnType<typeof userEvent.setup>,
   itemCode: string,
@@ -274,7 +264,6 @@ describe('적치 기록 화면', () => {
     await screen.findByRole('table', { name: t.listLabel });
     const [row] = bodyRows();
     const cells = within(row as HTMLElement).getAllByRole('cell');
-    /* 품목코드 · 위치는 FitName 이 줄바꿈 없는 붙임표(U+2011)로 바꿔 그린다. */
     expect(cells.map((cell) => cell.textContent?.replaceAll('\u2011', '-'))).toEqual([
       '1',
       '21:39',
@@ -287,7 +276,6 @@ describe('적치 기록 화면', () => {
         .getAllByRole('columnheader')
         .map((each) => each.textContent),
     ).toEqual([t.columns.no, t.columns.time, t.columns.item, t.columns.location, t.columns.qty]);
-    /* 줄에는 LOT 번호 · 품목명 · 전표 번호를 두지 않는다. */
     expect(row).not.toHaveTextContent('V9-X|10|261118|V9-S1|0002');
     expect(row).not.toHaveTextContent('GR-20261118-0002');
 
@@ -505,7 +493,6 @@ describe('적치 기록 화면', () => {
           putawayModeCode: 'TASK_TEMPORARY',
           sourceCode: 'PURCHASE',
         }),
-        /* 피처 019 — 반납 입고를 적치 대기로 받은 줄의 지시 적치. */
         record({
           recordType: 'TASK',
           recordId: 7,
@@ -542,7 +529,6 @@ describe('적치 기록 화면', () => {
     await chipOf('PT-4', t.mode.TASK(t.source.REPLENISHMENT));
     await chipOf('PT-5', t.mode.TASK(t.source.PRODUCT));
     await chipOf('PT-6', t.mode.TASK_TEMPORARY(t.source.PURCHASE));
-    /* US2-4 반납 입고 적치 지시. */
     await chipOf('PT-7', t.mode.TASK(t.source.MATERIAL_RETURN));
     expect(t.mode.TASK(t.source.MATERIAL_RETURN)).toBe('지시 적치(반납)');
   });

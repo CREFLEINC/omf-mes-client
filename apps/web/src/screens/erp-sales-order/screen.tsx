@@ -33,14 +33,6 @@ import type { SalesOrder } from './types';
 const t = messages.erpSalesOrder;
 const EMPTY_ROWS: SalesOrder[] = [];
 
-/**
- * 수주정보 조회(ERP) — ERP 가 내려 준 수주를 **읽기만** 한다.
- *
- * 조회 · 목록 | 상세 통일 배치(#358): 위에 조건 상자, 왼쪽 수주 목록 | 오른쪽 고른 건의 상세·라인. 조건·쪽·고른
- * 건은 전부 주소가 소유한다. **쓰기 조작이 하나도 없다** — 수주는 연계가 채우고 MES 에는 고치는 경로가 없다(읽기
- * 전용 안내 문구는 두지 않는다 — 사용자 지시 2026-10-27).
- * 출하지시를 만드는 일은 출하요청 화면이 진다 — 이 화면은 원천을 보여 줄 뿐이다.
- */
 export const ErpSalesOrderScreen = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = useMemo(() => readFilters(searchParams), [searchParams]);
@@ -53,7 +45,6 @@ export const ErpSalesOrderScreen = () => {
   const partners = usePartnerLookup();
   const uoms = useUomLookup(selectedId !== null);
   const status = useSalesOrderStatusLookup();
-  /* ERP 원본 코드 칸(서버 #737 · P-67)의 이름. 창고는 라인에만 있어 고른 뒤에 부른다. */
   const orderTypes = useCodeLookup('SO_TYPE');
   const salesGroups = useCodeLookup('SALE_GROUP');
   const storageLocations = useCodeLookup('SL_TYPE', selectedId !== null);
@@ -81,7 +72,6 @@ export const ErpSalesOrderScreen = () => {
         label: t.panes.filters,
         content: (
           <>
-            {/* 조회에 실패했으면 표도 빈 상태도 내지 않는다 — 실패를 「없습니다」로 보이면 안 된다. */}
             {list.isError && (
               <AlertBanner variant="error" title={t.listLoadFailedTitle}>
                 {t.loadFailedDescription}

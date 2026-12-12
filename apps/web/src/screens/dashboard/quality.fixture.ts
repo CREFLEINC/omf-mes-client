@@ -1,6 +1,5 @@
 import type { DashboardQuality, DashboardQualityTypeBlock } from '@omf-mes/api-client';
 
-/** 품질 섹션 시험값. ⛔ 시안의 예시 숫자 · 업체명을 옮기지 않는다(공개 저장소). */
 export const qualityBlock = (
   overrides: Partial<DashboardQualityTypeBlock> = {},
 ): DashboardQualityTypeBlock => ({

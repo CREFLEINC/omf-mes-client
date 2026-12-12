@@ -20,7 +20,6 @@ interface ReadOnlyRowProps {
   value: string;
 }
 
-/** 현장이 적은 칸. **입력칸으로 그리지 않는다** — 고칠 수 있을 것처럼 보이면 안 된다. */
 const ReadOnlyRow = ({ label, value }: ReadOnlyRowProps) => (
   <div className="field-cell equipment-failure-readonly">
     <span className="field-label">{label}</span>
@@ -42,21 +41,6 @@ export interface DetailPaneProps {
   onComplete: () => void;
 }
 
-/**
- * 고장 하나의 상세 처리.
- *
- * ⭐ **화면이 두 층으로 갈린다** — 위는 **현장이 적은 것**(고칠 수 없다), 아래는 **사무가 적는
- * 것**(고칠 수 있다). 그 갈림을 감추지 않고 안내로 밝힌다: 감추면 사용자가 증상을 고치려다
- * 못 고치는 이유를 알 수 없고, 정정할 길(처리 내역에 덧붙이기)도 모른다.
- *
- * ⭐ **상태 전이 둘은 되돌릴 수 없다.** 그래서 버튼을 잠그는 사유를 늘 함께 낸다 — 잠그기만
- * 하고 이유를 감추면 사용자가 할 수 있는 것이 없다.
- *
- * ⚠ **완료가 비가동을 닫아 주지 않는다.** 끝나지 않은 비가동이 있으면 **완료를 누르기 전에**
- * 경고한다 — 완료한 뒤에는 되돌릴 수 없고, 비가동은 계속 열린 채 집계에서 빠진다.
- *
- * 이 화면 슬라이스가 소유한다 — 다른 화면 슬라이스의 같은 이름 부품을 참조하지 않는다.
- */
 export const DetailPane = ({
   detail,
   isLoading,
@@ -91,7 +75,6 @@ export const DetailPane = ({
       </div>
 
       <h3>{t.detail.reportHeading}</h3>
-      {/* ⛔ 현장 기록은 사무가 고치지 않는다. 감추지 않고 그 사실을 말한다. */}
       <p className="pane-lead">{t.detail.reportReadOnly}</p>
 
       <div className="form-grid">
@@ -102,7 +85,6 @@ export const DetailPane = ({
         />
         <ReadOnlyRow
           label={t.detail.stoppedAt}
-          /* ⭐ 비어 있음이 곧 「현장이 모른다」다 — 빈 칸으로 두면 자료가 빠진 것으로 읽힌다. */
           value={
             detail.stoppedAt === null ? t.detail.stoppedAtUnknown : formatMoment(detail.stoppedAt)
           }
@@ -158,7 +140,6 @@ export const DetailPane = ({
 
         <div className="field-cell form-grid-full">
           <FieldLabel htmlFor={noteId} label={t.detail.handlingNote} required />
-          {/* 오류 문구는 `TextField`가 스스로 그린다 — 밖에서 또 그리면 같은 말이 두 번 선다. */}
           <TextField
             id={noteId}
             aria-required="true"
@@ -205,7 +186,6 @@ export const DetailPane = ({
         </Button>
       </div>
 
-      {/* 규범 4 — 잠근 이유를 감추지 않는다. 셋의 사유가 서로 다르므로 각각 낸다. */}
       {saveReason !== null && <p className="pane-lead">{saveReason}</p>}
       {startReason !== null && <p className="pane-lead">{startReason}</p>}
       {completeReason !== null && <p className="pane-lead">{completeReason}</p>}

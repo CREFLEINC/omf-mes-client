@@ -1,4 +1,3 @@
-/** Ghi nhận lỗi vật tư (omf-all-around#108). */
 export const materialDefect = {
   title: 'Đăng ký lỗi vật tư',
 

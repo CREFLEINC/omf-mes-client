@@ -1,9 +1,6 @@
 import { formatQty } from './process-model';
 import type { StandardCycle } from './segmented-distribution-model';
 
-/**
- * 표준 C/T 값 글자 — 기준 수량이 1이면 「12초/개」, 4면 「60초/4개」(EA 가 아니면 「60초/4 KG」). 정해지지 않았으면 「미설정」.
- */
 export const cycleTimeText = (cycle: StandardCycle | null, unit: string): string => {
   if (cycle === null) return '미설정';
   const per =

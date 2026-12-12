@@ -1,9 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * Tra cứu ERP W/O (W-06-23). Màn hình **chỉ đọc** ERP W/O nhận từ ERP, đúng như đã nhận.
- */
 export const erpProductionOrder: Translated<typeof ko.erpProductionOrder> = {
   title: 'Tra cứu ERP W/O',
   breadcrumbRoot: 'Hệ thống',

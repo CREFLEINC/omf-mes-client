@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** M-01-06 입하 오류 등록. 고칠 수 없다는 것을 누르기 전에 묻는다. */
 export const inboundVariance: Translated<typeof ko.inboundVariance> = {
   title: 'Đăng ký sai lệch nhập hàng',
   record: 'Sai lệch nhập hàng',

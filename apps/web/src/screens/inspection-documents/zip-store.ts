@@ -1,9 +1,3 @@
-/**
- * 여러 파일을 zip 하나로 묶는다 — 압축하지 않고(STORE) 담기만 한다(첨부 일괄 내려받기 · 사용자 지시 2026-10-27 · #185).
- * 첨부는 대개 이미 압축된 형식(PDF · 이미지 · 오피스)이라 다시 압축해도 크기가 거의 줄지 않는다 — 외부 묶음 없이 쓴다.
- * 파일 이름은 UTF-8 로 적고 그 표시(일반 목적 비트 11)를 켠다 — 한글 이름이 깨지지 않는다.
- * ⚠ zip64 를 쓰지 않는다 — 합이 4GB 를 넘으면 안 된다(첨부 한 건이 10MB 상한이라 닿지 않는다).
- */
 
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
@@ -21,13 +15,11 @@ const crc32 = (data: Uint8Array): number => {
   return (crc ^ 0xffffffff) >>> 0;
 };
 
-/** MS-DOS 날짜 · 시각(zip 머리의 형식). */
 const dosTime = (date: Date): { time: number; day: number } => ({
   time: (date.getHours() << 11) | (date.getMinutes() << 5) | Math.floor(date.getSeconds() / 2),
   day: ((date.getFullYear() - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate(),
 });
 
-/** 같은 이름이 둘이면 뒤의 것에 「 (2)」를 붙인다 — 풀 때 앞 파일을 덮지 않게. */
 export const uniqueNames = (names: readonly string[]): string[] => {
   const used = new Set<string>();
   return names.map((name) => {

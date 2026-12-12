@@ -44,12 +44,10 @@ describe('수령 수량 검사', () => {
     expect(qtyProblemOf(line({ receivedQty: '-1' }))).toBe('negative');
   });
 
-  /* 하나도 못 받은 라인이 있을 수 있고 그것도 수령 결과다. */
   it('0 은 막지 않는다', () => {
     expect(qtyProblemOf(line({ receivedQty: '0' }))).toBeNull();
   });
 
-  /* 데이터베이스가 초과를 막는다. 화면이 통과시키면 확정이 서버에서 되돌아온다. */
   it('출고한 것보다 많이 받을 수 없다', () => {
     expect(qtyProblemOf(line({ receivedQty: '500' }))).toBeNull();
     expect(qtyProblemOf(line({ receivedQty: '501' }))).toBe('overIssued');
@@ -81,16 +79,11 @@ describe('차이와 사유', () => {
     expect(needsReason(line({ receivedQty: '500' }), true)).toBe(false);
   });
 
-  /* 안 적은 라인은 이번 수령에 없다. 없는 것에 사유를 물으면 확정이 영영 막힌다. */
   it('안 적은 라인에는 사유를 묻지 않는다', () => {
     expect(needsReason(line(), true)).toBe(false);
   });
 });
 
-/*
- * 에뮬레이터에서 드러난 자리다. 초과를 차이로 뭉치면 모자란 양이 음수로 적히고, 이미 막힌
- * 라인에 사유까지 묻는다.
- */
 describe('초과 수령은 모자란 것이 아니다', () => {
   it('출고보다 많이 받은 라인은 모자란 라인이 아니다', () => {
     expect(isShort(line({ receivedQty: '501' }))).toBe(false);
@@ -106,10 +99,6 @@ describe('초과 수령은 모자란 것이 아니다', () => {
   });
 });
 
-/*
- * 사유 값 목록은 아직 확정 전이라 실서버에서 빈 목록이 온다. 고를 것이 없는데 요구하면
- * 부족 수령을 영영 확정하지 못한다 - 물건은 이미 와 있다.
- */
 describe('선택할 사유가 없을 때', () => {
   it('사유를 요구하지 않는다', () => {
     expect(needsReason(line({ receivedQty: '480' }), false)).toBe(false);
@@ -121,7 +110,6 @@ describe('선택할 사유가 없을 때', () => {
     expect(canConfirm(issue(), short, true, false, 0, false)).toBe(true);
   });
 
-  /* 고를 것이 있으면 다시 요구한다 - 값 목록이 확정되면 저절로 되돌아와야 한다. */
   it('사유가 생기면 다시 요구한다', () => {
     const short = [line({ receivedQty: '480' })];
 
@@ -163,10 +151,6 @@ describe('확정 가능 여부', () => {
   });
 });
 
-/*
- * 수령 전표는 출고 전표 하나에 하나다. 단말이 기억하는 것으로는 재시작을 넘지 못해, 앱을 다시
- * 켜거나 다른 단말로 같은 전표를 열면 같은 물건을 두 번 받은 것이 된다.
- */
 describe('이미 받은 출고 전표', () => {
   const lines = [line({ receivedQty: '500' })];
 
@@ -174,7 +158,6 @@ describe('이미 받은 출고 전표', () => {
     expect(canConfirm(issue(), lines, true, true, 0, true)).toBe(false);
   });
 
-  /* 서버 응답에는 아직 안 간 건이 없다. 큐를 세지 않으면 오프라인에서 둘 다 통과한다. */
   it('큐에 이 전표의 입고가 담겨 있으면 확정할 수 없다', () => {
     expect(canConfirm(issue(), lines, true, false, 1, true)).toBe(false);
   });
@@ -221,7 +204,6 @@ describe('보낼 것', () => {
     expect(body.destinationLocationId).toBe(42);
   });
 
-  /* 서버가 저장 시점에 스스로 만드는 값이라 본문에 실으면 계약이 받지 않는다. */
   it('차이 수량은 싣지 않는다', () => {
     const draft = toReceiptDraft(
       issue(),
@@ -244,7 +226,6 @@ describe('보낼 것', () => {
     expect(body.lines[0]?.varianceReasonCode).toBeNull();
   });
 
-  /* 오프라인에서 늦게 닿아도 언제 한 일인지가 남아야 수불이 그날로 선다. */
   it('업무일자를 함께 싣는다', () => {
     const draft = toReceiptDraft(issue(), 700, 42, [line({ receivedQty: '500' })], now, '900028');
     const body = draft.body as { businessDate: string };
@@ -253,7 +234,6 @@ describe('보낼 것', () => {
   });
 });
 
-/* 004 생산 창고 보충(omf-all-around#230) — 창고 보충 출고는 W/O 없이 받는다. */
 describe('창고 보충 수령(004)', () => {
   it('US2-6 workOrderId 가 null 이면 본문에 싣지 않는다', () => {
     const draft = toReceiptDraft(

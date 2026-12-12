@@ -65,7 +65,6 @@ describe('formatDateTime', () => {
     expect(formatDateTime('2026-08-06T09:05:00+09:00')).toBe('2026-08-06 07:05');
   });
 
-  /* 공장 시각(UTC+7)으로 낸다 — 보는 사람의 실행 환경 시간대와 무관하다(omf-all-around#20). */
   it('같은 순간이면 offset이 달라도 같은 공장 시각이다 — 순간이 다르면 표기도 다르다', () => {
     expect(formatDateTime('2026-08-06T23:50:00-05:00')).toBe('2026-08-07 11:50');
     expect(formatDateTime('2026-08-07T04:50:00Z')).toBe('2026-08-07 11:50');
@@ -109,7 +108,6 @@ describe('toRequestRow', () => {
     const row = toRequestRow(baseRequest);
     const keys = Object.keys(row);
 
-    /* 짝 방향 — 담아야 할 값은 실제로 담긴다. 아무것도 담지 않아도 아래 단언은 통과한다. */
     expect(row.approvalTypeCode).toBe('GOODS_ISSUE_DISPOSAL');
     expect(row.reasonFirstLine).toBe('첫 줄 사유');
 
@@ -122,7 +120,6 @@ describe('toRequestRow', () => {
   it('내부 번호를 담지 않는다 — 담기지 않으면 화면으로 샐 경로도 없다', () => {
     const row = toRequestRow(baseRequest);
 
-    /* 짝 방향 — 이름은 실제로 담긴다. */
     expect(row.requesterName).toBe('합성 상신자1');
 
     expect(Object.keys(row)).not.toContain('requestedBy');
@@ -138,10 +135,6 @@ describe('toRequestRow', () => {
   });
 
   it('공백만인 상신자 이름도 비어 있는 것과 같이 다룬다', () => {
-    /*
-     * 계약이 이 필드를 필수로 두었으나 공백만인 값은 스키마를 통과한다. 여기서 걸러 내지
-     * 않으면 목록에는 빈 칸이 서고 **상세에는 안내가 서서 같은 요청이 두 얼굴을 갖는다.**
-     */
     expect(toRequestRow({ ...baseRequest, requestedByName: '   ' }).requesterName).toBe(
       t.values.unknownRequester,
     );
@@ -203,7 +196,6 @@ describe('toRequestDetailView', () => {
   it('내부 번호를 담지 않는다 — 담기지 않으면 화면으로 샐 경로도 없다', () => {
     const view = toRequestDetailView(baseRequest);
 
-    /* 짝 방향 — 담아야 할 값은 실제로 담긴다. */
     expect(view.approvalRequestNo).toBe('SYNTH-REQ-001');
     expect(view.requesterName).toBe('합성 상신자1');
 
@@ -241,7 +233,6 @@ describe('toRequestDetailView', () => {
   it('공백만인 상신자 이름을 목록과 **같은** 판정으로 다룬다', () => {
     const spaced = { ...baseRequest, requestedByName: '   ' };
 
-    /* 한 화면 안에서 같은 요청이 두 얼굴을 갖지 않는다 — 판정이 한 자리에 있어야 지켜진다. */
     expect(toRequestDetailView(spaced).requesterName).toBe(toRequestRow(spaced).requesterName);
     expect(toRequestDetailView(spaced).requesterName).toBe(t.values.unknownRequester);
   });

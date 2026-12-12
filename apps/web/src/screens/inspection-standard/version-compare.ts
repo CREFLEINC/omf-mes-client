@@ -4,10 +4,8 @@ import type { InspectionItemSpec, VersionFormValues } from './types';
 
 const t = messages.inspectionStandard;
 
-/** 코드 · id 를 사람이 읽는 이름으로 — 화면이 가진 선택 목록에서 찾는다. */
 export interface CompareLabels {
   samplingMethod: (code: string) => string;
-  /** 검사 주기 · 주기 단위 — 비교 줄은 걷었고(#263) 변경 이력이 예전 기록을 풀 때 쓴다. */
   inspectionFrequency: (code: string) => string;
   frequencyIntervalUom: (code: string) => string;
   dataType: (code: string) => string;
@@ -30,10 +28,8 @@ export interface ItemCompareRow {
   code: string;
   name: string;
   status: ItemCompareStatus;
-  /** 버전마다의 대표 값(기준값 · 범위 · 검사값 유형 순) — 그 버전에 없으면 「—」 */
   baseValue: string;
   targetValue: string;
-  /** 바뀐 칸만 — 「이름: 전 → 후」 */
   changes: string[];
 }
 
@@ -43,14 +39,12 @@ const text = (value: string): string => (value === '' ? EMPTY : value);
 const labelOrEmpty = (value: string, label: (value: string) => string): string =>
   value === '' ? EMPTY : label(value);
 
-/** 버전 설정 칸마다 두 값을 나란히 — 다른 칸은 `changed` 로 표시한다. */
 export const compareSettings = (
   base: VersionFormValues,
   target: VersionFormValues,
   labels: CompareLabels,
 ): SettingRow[] => {
   const fields: {
-    /* 검사 방법 글은 서버가 아직 안 실을 수 있어(null) 비교 줄에 두지 않는다. */
     key: Exclude<keyof VersionFormValues, 'inspectionMethodText'>;
     label: string;
     format: (value: string) => string;
@@ -90,7 +84,6 @@ const idText = (value: number | null | undefined): string =>
   value === null || value === undefined ? '' : String(value);
 const flagText = (value: boolean): string => (value ? t.compare.yes : t.compare.no);
 
-/** 검사 항목 한 줄에서 견줄 칸 — 이름과 사람이 읽는 값. */
 const itemFields = (
   spec: InspectionItemSpec,
   labels: CompareLabels,
@@ -114,7 +107,6 @@ const itemFields = (
   { label: t.dialog.automaticJudgmentLabel, value: flagText(spec.automaticJudgment) },
 ];
 
-/** 표의 한 칸에 담을 그 항목의 대표 값 — 기준값이 있으면 기준값, 없으면 범위, 그것도 없으면 검사값 유형. */
 const summaryOf = (spec: InspectionItemSpec | undefined, labels: CompareLabels): string => {
   if (spec === undefined) return EMPTY;
   if (spec.targetValue !== null && spec.targetValue !== undefined) return String(spec.targetValue);
@@ -127,10 +119,6 @@ const summaryOf = (spec: InspectionItemSpec | undefined, labels: CompareLabels):
   return labelOrEmpty(spec.dataTypeCode, labels.dataType);
 };
 
-/**
- * 검사 항목을 **항목코드로 짝지어** 견준다 — 순서 값은 서버 채번이라 짝의 기준이 될 수 없다.
- * 비교 버전의 순서대로 놓고, 기준 버전에만 있는(삭제된) 항목은 뒤에 붙인다.
- */
 export const compareItems = (
   base: readonly InspectionItemSpec[],
   target: readonly InspectionItemSpec[],

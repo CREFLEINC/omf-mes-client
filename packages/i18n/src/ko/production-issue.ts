@@ -1,11 +1,3 @@
-/**
- * 생산창고 출고 — PDA `M-01-16`(피처 021 · omf-all-around#374 · 시안 3판 확정 2026-12-01).
- *
- * 생산 창고에서 W/O 로 나가는 자재를 LOT 통째로 출고한다. 라인을 고르지 않고 LOT 을 스캔해 집고, 출고 지시서 한 장을
- * 「출고 완료」 한 번으로 내보낸다. 피킹을 하나도 안 했으면 추천 LOT 전부가 나가고 알림을 한 번 확인한다.
- *
- * ⚠ 모바일 말 규칙(`apps/mobile/src/app/plain-words.test.ts`)에 따라 시안의 「줄」은 「라인」, 「단말」은 「기기」로 쓴다.
- */
 export const productionIssue = {
   title: '생산창고 출고',
   menuDescription: 'W/O 자재를 LOT 통째로 출고',
@@ -15,7 +7,6 @@ export const productionIssue = {
     loading: '지시서를 불러오는 중입니다.',
     loadFailed: '지시서를 불러오지 못했습니다.',
     none: '출고할 지시서가 없습니다',
-    /** 지시서 표 — 자재 출고·피킹과 같은 번호 표(PDA 최근 화면 정돈 2026-12-10). */
     columns: { no: 'No', workOrder: 'W/O', items: '자재', picked: '피킹 LOT' },
     open: (orderNo: string, workOrderNo: string) => `${orderNo} ${workOrderNo} 열기`,
     all: (count: number) => `전체 (${String(count)})`,
@@ -28,7 +19,6 @@ export const productionIssue = {
   },
 
   order: {
-    /** 작업 카드 「자세히」 — 화면에 띠로 두던 규칙(PDA 최근 화면 정돈 2026-12-10). */
     rule: {
       title: 'LOT 을 통째로 출고합니다',
       scan: '라인을 선택하지 않고 스캔해 주세요.',
@@ -41,7 +31,6 @@ export const productionIssue = {
     loading: '지시서를 불러오는 중입니다.',
     loadFailed: '지시서를 불러오지 못했습니다.',
     change: '다른 지시 선택',
-    /** 자재 · LOT 표 — 자재 줄 아래 그 자재의 피킹한 LOT · 추천 LOT 줄. */
     summary: {
       heading: '자재 · LOT',
       item: '자재 · LOT',
@@ -60,7 +49,6 @@ export const productionIssue = {
     recommended: {
       rankLabel: (rank: number) => `추천 ${String(rank)}순위`,
     },
-    /** LOT 줄을 누르면 올라오는 시트. */
     lotSheet: {
       title: 'LOT',
       open: (lotNo: string) => `${lotNo} 자세히`,
@@ -89,7 +77,6 @@ export const productionIssue = {
     complete: '출고 완료',
   },
 
-  /** 스캔 거절 — 계약 §1 의 코드마다 한 문구. */
   reject: {
     itemNotRequired: '이 지시서에 필요한 자재가 아닙니다',
     noRemainingNeed: '이 자재는 더 피킹할 수량이 없습니다',
@@ -103,7 +90,6 @@ export const productionIssue = {
     failed: 'LOT 을 피킹하지 못했습니다. 다시 스캔해 주세요.',
   },
 
-  /** 피킹할 수 없는 사유 — 계약 §1 「보류·불량·대기·폐기·재고 없음」. 모르는 코드는 코드 그대로 보인다. */
   notPickableReasons: {
     HELD: '보류',
     DEFECTIVE: '불량',

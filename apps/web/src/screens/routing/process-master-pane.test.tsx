@@ -24,7 +24,6 @@ interface RecordedRequest {
 
 const process = { ...processFixtures[0]!, processTypeCode: 'MACHINING' };
 const inactiveProcess = { ...processFixtures[2]!, processTypeCode: 'INSPECTION' };
-/* 이 공정을 쓰는 라우팅 4건 — 예시는 앞 3건만 온다. */
 const routingUsage = {
   routingCount: 4,
   examples: [
@@ -157,7 +156,6 @@ const routes = (): StubRoute[] => [
   },
 ];
 
-/** `extra` 는 기본 규칙보다 먼저 잡힌다 — 실패 응답 등을 덮어쓸 때 쓴다. */
 const renderScreen = (extra: StubRoute[] = []) => {
   const recorded: RecordedRequest[] = [];
   const stub = createStubFetch([...extra, ...routes()]);
@@ -178,7 +176,6 @@ const renderScreen = (extra: StubRoute[] = []) => {
   return { recorded, user: userEvent.setup() };
 };
 
-/** 공정 목록 요청 — 사용 · 미사용 라벨의 건수 요청(size=1 · #231)은 뺀다. */
 const processListRequests = <T extends { method: string; url: URL }>(recorded: T[]): T[] =>
   recorded.filter(
     (request) =>
@@ -187,7 +184,6 @@ const processListRequests = <T extends { method: string; url: URL }>(recorded: T
       request.url.searchParams.get('size') !== '1',
   );
 
-/** 그 공정 줄 끝 단추(#360) — 줄 고르기 · 상세 상자는 걷었다. */
 const findRowButton = async (code: string, name: string): Promise<HTMLElement> => {
   const row = (await screen.findByText(code, { selector: '.routing-process-open' })).closest('tr');
   if (row === null) throw new Error(`${code} 줄이 없습니다.`);
@@ -202,7 +198,6 @@ describe('RoutingScreen — 공정 관리 탭', () => {
   it('탭은 셸 탭 막대(주소)가 고르고, 공정 목록은 품목 선택 없이 조회한다', async () => {
     const { recorded } = renderScreen();
 
-    /* 화면 안 탭 줄은 두지 않는다(#231) — 탭 막대는 셸이 세운다. */
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     expect(await screen.findByText('OP-INJ')).toBeInTheDocument();
     expect(screen.getByText('가공')).toBeInTheDocument();
@@ -225,7 +220,6 @@ describe('RoutingScreen — 공정 관리 탭', () => {
     const name = within(form).getByLabelText('공정명');
     await user.clear(name);
     await user.type(name, '정밀 사출');
-    /* 베트남어명은 선택 칸 — 앞뒤 공백을 떼고 보낸다. */
     expect(within(form).getByLabelText('베트남어명')).toHaveValue('');
     await user.type(within(form).getByLabelText('베트남어명'), ' Ép phun ');
     await user.click(within(form).getByRole('button', { name: '저장' }));
@@ -245,7 +239,6 @@ describe('RoutingScreen — 공정 관리 탭', () => {
       nameVi: 'Ép phun',
       processTypeCode: 'MACHINING',
     });
-    /* 저장하면 팝업이 닫힌다. */
     await waitFor(() => expect(screen.queryByRole('dialog', { name: '공정 수정' })).toBeNull());
   });
 
@@ -415,7 +408,6 @@ describe('RoutingScreen — 공정 관리 탭', () => {
     expect(screen.getByRole('heading', { name: '공정 목록' })).toBeInTheDocument();
   });
 
-  /* 상세 상자를 걷어도 실패는 알린다(#360) — 줄 끝 단추로 받던 상세가 실패하면 목록 위에 배너를 낸다. */
   it('줄 끝 [수정]의 상세 조회에 실패하면 팝업 대신 오류 배너와 다시 시도가 뜬다(#360)', async () => {
     const { user } = renderScreen([
       {
@@ -430,7 +422,6 @@ describe('RoutingScreen — 공정 관리 탭', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  /* 공정 추가는 팝업(사용자 지시 · #231) — 저장하면 닫힌다(줄 고르기는 걷었다 · #360). */
   it('새 공정은 팝업에서 코드·명칭·동적 유형만 등록하고, 저장하면 팝업이 닫힌다', async () => {
     const { recorded, user } = renderScreen();
     await screen.findByText('OP-INJ');
@@ -456,7 +447,6 @@ describe('RoutingScreen — 공정 관리 탭', () => {
     expect(JSON.parse(create?.body ?? '{}')).toEqual({
       processCode: 'OP-CUT',
       processName: '절단',
-      /* 베트남어명을 비워 두면 null 로 보낸다. */
       nameVi: null,
       processTypeCode: 'MACHINING',
     });

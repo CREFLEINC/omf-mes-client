@@ -1,10 +1,4 @@
-/**
- * W-02-12 생산 창고 보충(004 생산 창고 보충, omf-all-around#230). 생산 창고가 자재 창고에 W/O 없이 자재를 요청한다 —
- * 직접 요청 · 진행(취소 · 잔량 마감) · 도착 대기, 그리고 자동 보충 설정 탭(실행 시각 · 실행 결과 · 관리 품목). 004 의 말은 언제나 「창고 보충」이다(R-11).
- */
 export const productionWarehouseReplenishment = {
-  /* 탭 이름과 같은 글자다(시안 검토 1). */
-  /* 탭 이름 — 자재가 나가는 창고(사용자 결정 2026-12-09). 문서는 그대로 「보충 요청」이다. */
   title: '자재 창고 출고',
   breadcrumb: { root: '구매 / 자재 관리', parent: '출고 관리' },
   plant: '공장',
@@ -17,7 +11,6 @@ export const productionWarehouseReplenishment = {
   },
   noPlant: '사용 중인 공장이 없습니다.',
   origin: { DIRECT: '직접', AUTO: '자동' },
-  /* 상태 이름 정정(사용자 지시 2026-12-08 · #472). */
   status: {
     WAITING: '요청 대기',
     RELEASED: '출고 대기',
@@ -35,16 +28,13 @@ export const productionWarehouseReplenishment = {
     cancel: '취소',
     reload: '다시 불러오기',
     none: '—',
-    /** 조회 줄 날짜 칸의 흐린 글 — 칸이 좁아(160px) 짧게 쓴다(작업계획 조회 줄과 같은 말). */
     datePlaceholder: '날짜 선택',
   },
   request: {
-    /* 작성 · 등록 단추는 「출고 요청」(탭 이름 「자재 창고 출고」와 짝, 사용자 지시 2026-12-09). */
     title: '출고 요청 작성',
     lead: '자재 창고에 W/O 없이 자재를 요청합니다. 만들면 바로 자재 창고 피킹 목록에 나갑니다.',
     productionWarehouse: '생산 창고',
     warehousePlaceholder: '생산 창고를 선택하세요',
-    /** 요청 품목이 있는데 생산 창고를 바꿀 때(omf-all-around#474). */
     warehouseChange: {
       title: '생산 창고 변경',
       body: '생산 창고를 변경하면 입력한 요청 품목이 모두 삭제됩니다.',
@@ -52,7 +42,6 @@ export const productionWarehouseReplenishment = {
       cancel: '취소',
       confirm: '변경',
     },
-    /** 여러 생산 창고에 등록된 품목을 골랐을 때(omf-all-around#474). */
     warehousePick: {
       title: '생산 창고 선택',
       body: (item: string): string =>
@@ -138,14 +127,12 @@ export const productionWarehouseReplenishment = {
     empty: '창고 보충 요청이 없습니다',
     emptyUnreceived: '도착 대기 중인 요청이 없습니다',
     pickLabel: (no: string): string => `${no} 상세 보기`,
-    /** 목록 제목 줄 「+ 출고 요청」 — 오른쪽 칸에 작성 양식을 연다. */
     addTarget: '출고 요청',
     itemCount: (count: number): string => `${String(count)}품목`,
     receipt: (received: number, issued: number): string => `${String(received)}/${String(issued)}`,
   },
   detail: {
     label: '창고 보충 요청 상세',
-    /** 고르기 전 오른쪽 칸. */
     pickTitle: '요청을 선택하세요',
     head: {
       origin: '구분',
@@ -178,7 +165,6 @@ export const productionWarehouseReplenishment = {
       empty: '출고 전표가 없습니다',
       elapsed: '경과',
       action: '처리',
-      /** 받지 않은 출고 줄의 예외 수령(PDA 를 쓸 수 없을 때). */
       receive: '수령',
     },
     history: '이력',
@@ -265,7 +251,6 @@ export const productionWarehouseReplenishment = {
     save: '설정 저장',
     saveBlocked: '바꾼 시각이 없습니다.',
   },
-  /* 자동 보충 설정 탭 — 입고 관리 짜임(왼쪽 생산 창고 목록 | 오른쪽 고른 창고 상세, 사용자 결정 2026-12-09 안 A). */
   autoSettings: {
     filterLabel: '자동 보충 설정 조건',
     listLabel: '생산 창고 목록',
@@ -278,7 +263,6 @@ export const productionWarehouseReplenishment = {
     plantSave: '공장 기본 시각 저장',
     warehouseSave: (name: string): string => `${name} 실행 시각 저장`,
   },
-  /* 실행 시각 저장 전 확인 — 오늘 이미 실행했거나, 저장하면 곧바로 실행되는 경우에만 띄운다. */
   runTimeConfirm: {
     title: '실행 시각 저장',
     ranToday: (ranAt: string, next: string): string =>
@@ -293,7 +277,6 @@ export const productionWarehouseReplenishment = {
     confirm: '저장',
     saveAndRun: '저장 후 지금 실행',
   },
-  /* [지금 실행] — 고른 생산 창고 하나를 지금 돌린다(사용자 결정 2026-12-09 B안). */
   runNow: {
     action: '지금 실행',
     actionLabel: (name: string): string => `${name} 자동 보충 지금 실행`,
@@ -309,10 +292,6 @@ export const productionWarehouseReplenishment = {
     failed: '자동 보충을 실행했지만 실패했습니다. 기록 보기에서 원인을 확인하세요.',
     running: '같은 창고의 자동 보충이 지금 실행 중입니다. 잠시 뒤 결과를 확인하세요.',
   },
-  /*
-   * 자동 보충 켜고 끄기 — 생산 창고마다(사용자 결정 2026-12-10 · 서버 #1355). 켤 때 오늘 시각이 이미 지났으면 두 가지
-   * 중 고른다(지금 한 번 실행하고 내일부터 · 내일부터). 서버 비상 스위치(REPLENISHMENT_ENABLED)가 꺼져 있으면 알린다.
-   */
   auto: {
     label: '자동 보충',
     on: '켜짐',
@@ -348,7 +327,6 @@ export const productionWarehouseReplenishment = {
     toastRunSkipped:
       '자동 보충을 켰습니다. 같은 창고의 실행이 돌고 있어 이번에는 실행하지 않았습니다.',
   },
-  /* 실행 기록 창 위쪽 — 실행 줄과 설정 줄을 시간 역순으로(서버 #1356). */
   history: {
     title: '기록',
     listLabel: '실행 · 설정 기록',
@@ -396,7 +374,6 @@ export const productionWarehouseReplenishment = {
       status: '상태',
       action: '처리',
     },
-    /* 2단 머리 묶음(사용자 지시 2026-12-08 · #472). 수량은 모두 생산 창고 기준이다. */
     groups: {
       item: '품목 정보',
       basis: '보충 기준',
@@ -413,16 +390,11 @@ export const productionWarehouseReplenishment = {
   },
   arrival: {
     elapsed: (days: number): string => `${String(days)}일`,
-    /*
-     * 「도착 대기만」 · 상세 출고 전표 옆 ⓘ 말풍선(omf-all-around#472 · 사용자 정정 2026-12-08) — 수령은 현장 PDA 가 원칙, 관리 웹은 예외.
-     * 한 문장은 한 줄로 보이게 문장 사이를 줄바꿈으로 나눈다.
-     */
     pdaNote:
       '수령은 현장 PDA에서 처리합니다.\nPDA 사용이 불가한 경우에만 관리 웹에서 수령해주세요.',
     footNote: '출고 때 재고는 이미 생산 창고에 들어왔습니다.\n수령은 도착을 기록합니다.',
   },
   receiveDialog: {
-    /** 창 제목 — 출고번호는 옆에 흐리게 따로 둔다(시안 2026-12-08). */
     title: '자재 수령',
     linesLabel: '수령 줄',
     columns: {
@@ -437,7 +409,6 @@ export const productionWarehouseReplenishment = {
     reasonLabel: (item: string): string => `${item} 차이 사유`,
     reasonPlaceholder: '사유를 선택하세요',
     receivedPlaceholder: '수량을 입력하세요',
-    /** 관리웹 수령은 예외(omf-all-around#472). */
     exceptionTitle: '관리 웹 수령 안내',
     exceptionWarning:
       'PDA를 사용할 수 없는 경우에만 수령 처리할 수 있습니다. 실제 수령한 수량을 입력하세요.',
@@ -474,7 +445,6 @@ export const productionWarehouseReplenishment = {
     created: (count: number): string => (count > 0 ? `요청 ${String(count)}장` : '요청 없음'),
     skipped: (count: number, detail: string): string => `건너뜀 ${String(count)}(${detail})`,
     skippedPart: (name: string, count: number): string => `${name} ${String(count)}`,
-    /* 관리 품목도, 3근무일 안 W/O 출고 예정 품목도 없을 때(서버 #1315). */
     noItems: '대상 품목 없음',
     allAbove: '보충할 품목 없음',
     showLog: '기록 보기',
@@ -504,7 +474,6 @@ export const productionWarehouseReplenishment = {
       requested: '요청',
       shortage: '부족',
       requestNo: '요청번호',
-      /* 왜 본 품목인가(서버 `basisCode`) · 3근무일 안 W/O 가 이 생산 창고에서 가져갈 양(`demandQty`). */
       basis: '구분',
       demand: 'W/O 출고 예정',
     },
@@ -532,7 +501,6 @@ export const productionWarehouseReplenishment = {
     point: '보충 기준 수량',
     target: '목표 재고 수량',
     source: '출고 창고',
-    /** 칸 안 흐린 안내(사용자 지시 2026-11-26 「흐린 문구 추가」). 고르는 칸은 이 화면의 「… 고르기」를 따른다. */
     productionWarehousePlaceholder: '생산 창고를 선택하세요',
     pointPlaceholder: '보충 기준 수량을 입력하세요',
     targetPlaceholder: '목표 재고 수량을 입력하세요',

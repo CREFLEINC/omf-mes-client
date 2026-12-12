@@ -68,7 +68,6 @@ describe('PopSelect — 항목 뒤 표시·맨 위 묶음(D-10)', () => {
     expect(trigger).toHaveTextContent(/^선택$/);
     await user.click(trigger);
     const options = screen.getAllByRole('option');
-    /* 검색 칸 아래 글자판이 자리를 차지해 한 쪽 건수는 남은 칸 높이로 잰다 — 높이가 없는 시험 환경에서는 넷(#295). */
     expect(options.map((option) => option.textContent)).toEqual([
       '항목 1',
       '항목 2',
@@ -76,7 +75,6 @@ describe('PopSelect — 항목 뒤 표시·맨 위 묶음(D-10)', () => {
       '항목 4',
     ]);
     const list = screen.getByRole('listbox');
-    // 검색 칸 → 목록 → 쪽 넘김. 글자판은 창 밖 화면 아래 판에(사용자 지시 2026-11-24).
     expect(list.previousElementSibling).toHaveClass('pu-search');
     expect(list.parentElement?.lastElementChild).toHaveClass('pu-pager');
     expect(list.closest('.pu-dialog')?.querySelector('.pu-kbd-dock .pu-tkbd')).not.toBeNull();

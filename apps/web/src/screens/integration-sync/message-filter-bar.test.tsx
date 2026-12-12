@@ -21,7 +21,6 @@ interface FilterChangeCase {
   key: keyof MessageFilters;
   label: string;
   value: string;
-  /** 선택칸에 보이는 이름 — 코드 대신 업무 이름(모르는 코드는 코드 그대로). */
   shown: string;
 }
 
@@ -168,7 +167,6 @@ describe('MessageFilterBar — 기간', () => {
     await user.click(screen.getByRole('option', { name: '실패' }));
     await user.click(screen.getByRole('button', { name: '초기화' }));
 
-    /* 걸린 조건이 처음 그대로여도 고르던 값을 되돌리고 단추를 거둔다. */
     expect(screen.getByRole('combobox', { name: '상태 선택' })).toHaveTextContent('전체');
     expect(screen.queryByRole('button', { name: '초기화' })).not.toBeInTheDocument();
   });
@@ -181,7 +179,6 @@ describe('MessageFilterBar — 조건 4종', () => {
     for (const label of ['송수신 구분 선택', '연동 항목 선택', '상태 선택', '최소 재시도 횟수']) {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
-    // 대상 유형 칸은 두지 않는다 — 값이 시스템 코드라 읽을 수 없고 항목과 짝이다.
     expect(screen.queryByLabelText('대상 유형')).toBeNull();
   });
 
@@ -230,7 +227,6 @@ describe('MessageFilterBar — 조건 4종', () => {
 
     expect(screen.getByText('송수신 구분: 송신')).toBeInTheDocument();
     expect(screen.getByText('재시도 2회 이상')).toBeInTheDocument();
-    /* 보이는 칸(상태)의 조건은 칩으로 겹쳐 적지 않는다. */
     expect(screen.queryByText('상태: 실패')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '재시도 횟수 조건 제거' }));

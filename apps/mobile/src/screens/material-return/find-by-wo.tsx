@@ -17,10 +17,6 @@ import {
 
 const t = messages.materialReturn;
 
-/**
- * 처음 고를 LOT — 라벨 미발행 LOT 이 «한 품목에만» 있고 그 품목에 하나뿐이면 그 LOT(US4-3 · FR-015), 목록에 LOT 이
- * 하나뿐이면 그 LOT. POP 창과 같은 규칙이다.
- */
 export const initialLotId = (lots: readonly ReturnWorkOrderLot[]): number | null => {
   if (lots.length === 1) return lots[0]?.lotId ?? null;
   const unprinted = lots.filter((lot) => lot.labelUnprinted);
@@ -29,7 +25,6 @@ export const initialLotId = (lots: readonly ReturnWorkOrderLot[]): number | null
   return unprinted.length === 1 && items.size === 1 ? (unprinted[0]?.lotId ?? null) : null;
 };
 
-/** 「B-220 외 2 · 공정 20 · 출고 11-27 09:40」 — 생산 품목이 아니라 그 W/O 로 나간 자재(시안 ⑤ W/O 로 찾기). */
 const itemLine = (workOrder: ReturnWorkOrder): string =>
   t.findByWo.workOrderLine(
     t.findByWo.withOthers(
@@ -40,12 +35,6 @@ const itemLine = (workOrder: ReturnWorkOrder): string =>
     plantShortDateTime(workOrder.lastIssuedAt),
   );
 
-/**
- * 「라벨이 없어요 · W/O 로 찾기」(US4 · 시안 ⑤ W/O 로 찾기) — W/O → 자재 LOT 을 고르면 수량 단계로 이어진다.
- *
- * ⭐ POP 와 같은 목록이지만 라벨을 찍지 않는다 — 그 LOT 은 POP 「분할 LOT 라벨」 발행 대기에 남는다(FR-017).
- * ⭐ 고른 LOT 은 한 번 더 조회해 받는 곳(출고 생산창고)과 지금 반납 가능 양을 스캔 LOT 과 같은 값으로 갖는다.
- */
 export const FindByWorkOrder = ({
   onPick,
   onClose,
@@ -191,7 +180,6 @@ export const FindByWorkOrder = ({
                     {`${t.findByWo.lotTable.issued} ${plantShortDateTime(lot.issuedAt)} · ${qtyText(lot.issueQty, lot.uom.uomCode)}`}
                   </span>
                   <span className="mreturn__sub">
-                    {/* 수량 단계 머리 카드와 같은 값 — 남은 양. 서버가 아직 보내지 않으면(#1361 전) 반납 가능. */}
                     {(lot.suggestedQty as number | undefined) === undefined
                       ? t.pda.returnableOf(qtyText(lot.returnableQty, lot.uom.uomCode))
                       : t.pda.leftOf(qtyText(lot.suggestedQty, lot.uom.uomCode))}

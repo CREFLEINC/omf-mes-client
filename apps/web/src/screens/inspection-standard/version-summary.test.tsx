@@ -8,7 +8,6 @@ import { inspectionConditionText, sampleSizeText, versionSummaryCells } from './
 const t = messages.inspectionStandard;
 const values = versionToFormValues(inspectionPlanVersionFixtures[0]!);
 
-/* 운영 조건 표의 버전 줄 — 검사 조건 · 시료 수(사용자 결정 2026-12-07). */
 describe('versionSummaryCells — 버전 줄', () => {
   it('검사 조건 · 시료 수 두 칸이고 검사 방식 · 적용 기간 칸은 없다', () => {
     const labels = versionSummaryCells(values).map((cell) => cell.label);

@@ -103,7 +103,6 @@ describe('SourceFilterBar', () => {
       />,
     );
 
-    /* 선행 단언 — 조건 줄이 그려지고 처음 값과 다르다. */
     expect(screen.getByRole('button', { name: t.filters.reset })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.filters.chipRemoveCustomer })).toBeNull();
     expect(screen.queryByRole('button', { name: t.filters.chipRemovePeriod })).toBeNull();
@@ -148,7 +147,6 @@ describe('SourceFilterBar', () => {
     const search = screen.getByRole('button', { name: t.filters.search });
     const start = screen.getByRole('button', { name: t.actions.startStandalone });
 
-    /* 조건을 안 바꿨으니 [초기화]는 없다 — [조회] | 구분선 | [ERP S/O 없이 생성](채움 단추). */
     const divider = search.nextElementSibling;
 
     expect(divider).toHaveClass('inspection-standard-filter-divider');

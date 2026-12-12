@@ -53,7 +53,6 @@ describe('큐 전송기', () => {
     expect(seen[0]?.headers.get('Idempotency-Key')).toBe('key-1');
   });
 
-  /* 계약이 전 쓰기에 사번을 요구한다. 없으면 서버가 요청 자체를 받지 않는다. */
   it('담을 때의 사번을 싣는다', async () => {
     const seen: Request[] = [];
 
@@ -70,7 +69,6 @@ describe('큐 전송기', () => {
     expect(seen[0]?.headers.has('X-Worker-No')).toBe(false);
   });
 
-  /* 큐에 담긴 건의 토큰은 이미 낡았고 충돌 화면을 볼 작업자가 그 자리에 없다. */
   it('낙관적 잠금 토큰을 싣지 않는다', async () => {
     const seen: Request[] = [];
 

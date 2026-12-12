@@ -83,7 +83,6 @@ describe('sendWithLp', () => {
   const ID = 'TSC_TH240_LAN-300';
   const LINE = `${ID}       woojushin         1024   Mon Dec  7 18:00:00 2026\n`;
 
-  /** 대기 목록에 `pendingPolls` 번 보였다가 빠지는 가짜 CUPS. */
   const fakeCups = (
     pendingPolls: number,
     completed: boolean,

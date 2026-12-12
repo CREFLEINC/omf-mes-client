@@ -6,7 +6,6 @@ afterEach(() => {
   try {
     globalThis.localStorage.removeItem(ISSUE_UNIT_STORAGE_KEY);
   } catch {
-    /* 저장소가 없는 시험 환경 — 지울 것도 없다. */
   }
 });
 

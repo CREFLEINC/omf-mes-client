@@ -48,14 +48,6 @@ import {
 
 const t = messages.stockReinstatement;
 
-/**
- * 409 중 **다시 불러도 안 풀리는** 사유를 그 사유대로 말한다.
- *
- * ⭐ **원인(`cause`)이 아니라 코드(`code`)로 가른다.** 서버는 공용 충돌 봉투를 쓰므로 이
- * 응답에도 `conflictCause`가 늘 실린다(통보 221) — 원인만 보면 「다른 사용자가 먼저
- * 수정했습니다」가 되는데, 이미 재등록이 끝난 건에 그 말을 하면 사용자는 새로고침을
- * 되풀이한다. 경합(`VERSION_CONFLICT`)은 여기서 걸리지 않고 공용 배너가 원인별로 말한다.
- */
 const conflictMessage = (error: ApiError | null): string | null => {
   if (error === null || error.kind !== 'conflict') return null;
   switch (error.code) {
@@ -65,7 +57,6 @@ const conflictMessage = (error: ApiError | null): string | null => {
       return t.conflict.released;
     case 'DISPOSITION_NOT_REINSTATABLE':
       return t.conflict.notEligible;
-    /* 불량창고에 재고가 없거나 LOT 상태가 맞지 않음 — 「먼저 저장」이 아니다(omf-all-around#397). */
     case 'INVALID_STATE':
       return t.conflict.invalidState;
     default:
@@ -94,10 +85,8 @@ interface SelectFieldProps {
   options: SelectOption[];
   error?: string;
   note?: string;
-  /** 흐린 문구 — 칸마다 「OO을 선택하세요」(사용자 지시 2026-12-02). */
   placeholder?: string;
   disabled?: boolean;
-  /** 필수 칸 — 이름 옆 빨간 `*`(라벨 밖 · 접근 이름에 섞지 않는다). */
   required?: boolean;
   onChange: (value: string) => void;
 }
@@ -156,20 +145,11 @@ const SelectField = ({
 };
 
 export interface ReinstatementDialogProps {
-  /** 재등록할 처분 판정. `null` 이면 닫혀 있다. */
   decisionId: number | null;
   onClose: () => void;
-  /** 재등록이 저장된 뒤 — 부른 화면이 목록을 다시 부른다. */
   onDone: () => void;
 }
 
-/**
- * 재등록 입력 창(omf-all-around#375) — 반품·클레임 「재고 재등록」 탭의 입력을 그대로 옮겼다. 자재 · 제품 현황 관리의
- * [재등록] 단추가 고른 LOT 의 처분 판정으로 연다. [재등록 확인] 뒤 확인 창이 한 번 더 묻는 흐름도 그대로다.
- *
- * 바뀐 것 — 이동 위치는 품목유형에 맞는 창고만(자재는 자재창고 · 명세 3장)이고, 해제할 보류가 있을 때만
- * 고를 수 있다(사용자 지시 2026-12-02).
- */
 export const ReinstatementDialog = ({ decisionId, onClose, onDone }: ReinstatementDialogProps) => {
   const decision = useDecision(decisionId);
   const selected = decision.data ?? null;
@@ -182,7 +162,6 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
   const lot = useLotDetail(lotId);
   const lotStatus = useLotStatus(lotId, resolvedItemId, selected?.lotNo ?? null);
   const itemType = useItemType(resolvedItemId);
-  /* 특채는 보류를 고르지 않는다 — 적용이 보류를 이미 닫았다(#207). */
   const holds = useOpenHolds(concession ? null : lotId);
 
   const [draft, setDraft] = useState<ReinstatementDraft>(EMPTY_DRAFT);
@@ -191,13 +170,7 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
   const selectedWarehouse = lookups.data?.warehouses.find(
     (warehouse) => String(warehouse.warehouseId) === draft.toWarehouseId,
   );
-  /*
-   * 도착 위치는 서버 규칙(P-153)을 따른다 — 재고를 둘 수 있는 위치(활성 · 적치 대기 아님 · 켜진 하위 없음)가
-   * 하나면 서버가 그 위치로 넣고, 둘 이상이면 사람이 고르고, 없으면 그 창고로는 넣을 수 없다.
-   * 그래서 창고를 고르면 위치를 먼저 읽고, 수를 알기 전에는 확정을 막는다.
-   */
   const locations = useLocations(selectedWarehouse?.warehouseId ?? null);
-  /* 출발 위치 — 서버는 그 LOT 의 보류 재고(불량창고 잔액)에서 꺼낸다. 위치 이름을 붙이려고 그 창고의 위치를 읽는다. */
   const sourceLocations = useLocations(lotStatus.data?.warehouseId ?? null);
   const stockableLocations = (locations.data ?? []).filter(isStockableLocation);
   const stockableLocationCount =
@@ -208,10 +181,6 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
   const locationsLoading = selectedWarehouse !== undefined && locations.isPending;
   const noStockableLocationError =
     stockableLocationCount === 0 ? t.form.noStockableLocation : undefined;
-  /*
-   * 넣을 수 있는 수량은 보유와 판정 잔량 중 작은 쪽 — 서버는 판정 수량을 넘는 재등록을 400 으로 막는다
-   * (assertWithinDecision). 보유만 보면 기본값(보유 전부)이 판정보다 커 확정이 늘 실패한다.
-   */
   const remainingQty = selected === null ? null : remainingDecisionQty(selected);
   const onHandQty = lotStatus.data?.onHandQty ?? null;
   const maxQty =
@@ -242,10 +211,6 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
       );
     }
   }, [onlyHold]);
-  /*
-   * 보유 수량을 읽은 «뒤»에 채운다 — 판정 수량으로 먼저 채우면 일부 특채(판정 수량 = 나눈 뒤 남은 수량 전체)에서
-   * 보유보다 큰 값이 남는다(#207). 채우는 값은 보유와 판정 잔량 중 작은 쪽(maxQty)이다.
-   */
   const heldQty = lotStatus.data === undefined ? null : maxQty;
   useEffect(() => {
     if (heldQty !== null && draft.qty === '')
@@ -317,16 +282,7 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
   const currentWarehouse = lookups.data?.warehouses.find(
     (warehouse) => warehouse.warehouseId === lotStatus.data?.warehouseId,
   );
-  /*
-   * 대상 창고는 품목유형에 맞는 창고만(omf-all-around#375 · 명세 3장) — 원자재 · 부자재는 자재창고, 제품은 제품창고,
-   * 상품 · 반제품은 불량창고만 아니면 어디든. 특채도 같은 규칙이다(종전에는 특채면 어디든, 아니면 제품창고뿐이라
-   * 자재 LOT 에 제품창고만 보였다). 서버도 저장할 때 같은 규칙으로 확인한다.
-   */
   const wantedType = itemType.data === undefined ? undefined : expectedWarehouseType(itemType.data);
-  /*
-   * 이동 위치는 해제할 보류가 있을 때만 내놓는다(사용자 지시 2026-12-02) — 보류가 없으면 재등록을 확정할 수 없다.
-   * 특채는 보류를 고르지 않으므로(#207) 이 조건을 두지 않는다.
-   */
   const noReleasableHold = !concession && holds.isSuccess && (holds.data ?? []).length === 0;
   const targetWarehouses =
     wantedType === undefined || noReleasableHold
@@ -365,7 +321,6 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
         ].join(' · ');
   const holdOptions = (holds.data ?? []).map((hold) => ({
     value: String(hold.lotHoldId),
-    /* 사유는 코드가 아니라 이름으로(사용자 지적 2026-12-02) — 이름을 못 찾으면 코드를 그대로 둔다. */
     label: `${
       lookups.data?.holdReasons.find((reason) => reason.value === hold.reasonCode)?.label ??
       hold.reasonCode
@@ -389,7 +344,6 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
       <>
         {relatedReadError && <AlertBanner variant="error">{t.empty.relatedLoadError}</AlertBanner>}
         <div className="form-grid stock-reinstatement-form">
-          {/* 고칠 수 없는 칸 — 잠긴 칸 모양(사용자 지시 2026-12-02 · 폐기 요청 창과 같다). */}
           <LockedValue id={sourceId} label={t.fields.sourceLocation} value={sourceText} />
           <SelectField
             label={t.fields.targetWarehouse}
@@ -413,7 +367,6 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
               reinstate.reset();
             }}
           />
-          {/* 재고를 둘 위치가 둘 이상일 때만 묻는다 — 하나면 서버가 그 위치로 넣는다. */}
           {locationRequired && (
             <SelectField
               label={t.fields.targetLocation}
@@ -487,10 +440,6 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
         {days !== null && days < 180 && (
           <AlertBanner variant="warning">{t.warning.shelfLife(days)}</AlertBanner>
         )}
-        {/*
-         * 확정하면 바뀌는 것은 주의 줄로 — 다른 팝업의 주의 안내 줄과 같은 모양(관리웹 팝업 모양 통일 omf-all-around#378 ·
-         * 보류 해제 창과 같다). 큰 주의 상자를 두지 않는다.
-         */}
         <p
           className="iqc-inspection-action-note users-roles-dialog-note stock-reinstatement-caution"
           data-tone="warning"
@@ -508,7 +457,6 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
             <span className="stock-reinstatement-caution-line">{t.warning.noUndo}</span>
           </span>
         </p>
-        {/* 저장 실패는 이 창 안에서 알린다 — 확인 창을 없애 그 자리가 여기로 왔다. */}
         <ReinstatementErrorBanner error={reinstate.error} />
       </>
     );

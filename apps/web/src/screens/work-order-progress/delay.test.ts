@@ -32,10 +32,6 @@ describe('resolveDelay', () => {
     );
   });
 
-  /*
-   * ⛔ **「모른다」를 「아니다」와 가른다.** 계획 종료가 없는 지시는 판정할 수 없는데, 그것을
-   * 「지연 아님」과 같은 값으로 두면 화면이 빈칸으로 그리고 사용자는 「정상이구나」로 읽는다.
-   */
   it.each([
     ['계획 종료가 없음', undefined],
     ['빈 문자열', ''],
@@ -72,7 +68,6 @@ describe('resolveDelay', () => {
       ).toBe('onTime');
     });
 
-    /* 끝났더라도 계획 종료가 없으면 여전히 판정할 수 없다. */
     it('⛔ 끝났는데 계획 종료가 없으면 「모름」이다', () => {
       expect(resolveDelay(workOrder({ completedAt: '2026-08-05T08:00:00+09:00' }), BASIS)).toBe(
         'unknown',
@@ -104,9 +99,6 @@ describe('resolveDelay', () => {
   });
 });
 
-/*
- * ⭐ 서버가 판정을 주면 그것이 먼저다 — 요약의 지연 건수와 같은 기준이라 줄과 요약이 어긋나지 않는다.
- */
 describe('서버 판정', () => {
   const progress = (delayStatusCode: 'ON_TIME' | 'DELAYED' | 'UNDETERMINABLE') => ({
     goodQty: 0,
@@ -124,7 +116,6 @@ describe('서버 판정', () => {
   });
 
   it('⛔ 화면 계산과 달라도 서버 판정을 쓴다', () => {
-    /* 계획 종료가 지났지만 서버는 정상이라 했다 — 화면이 뒤집지 않는다. */
     const served = workOrder({
       plannedEndAt: '2026-08-04T18:00:00+09:00',
       progress: progress('ON_TIME'),

@@ -1,4 +1,3 @@
-/** 자동 보충 실행 결과를 한 줄 글로 — 표는 자동 보충 설정 탭(`run-time-panel.tsx`)에 있다. */
 import { messages } from '@omf-mes/i18n';
 
 import type {
@@ -13,20 +12,14 @@ import { formatDay, plantMinute } from './types';
 const t = messages.productionWarehouseReplenishment;
 const tu = t.runs;
 
-/** 건너뛴 결과(요청을 만들지 않은 줄) — 일부만 요청(`SHORTAGE`)은 요청을 만들었으니 건너뜀이 아니다. */
 const SKIPPED: readonly ReplenishmentRunResultCode[] = [
   'IN_PROGRESS',
   'NO_SOURCE_STOCK',
   'SOURCE_INACTIVE',
 ];
 
-/**
- * 마지막 실행 결과 한 줄(시안 「요청 1장, 건너뜀 2(진행 중 요청 있음 1, 자재 창고 재고 없음 1)」).
- * 기준 아래 품목이 없으면 「모든 관리 품목이 보충 시점 이상」.
- */
 export const runSummary = (run: ReplenishmentRun): string => {
   if (run.status === 'FAILED') return tu.failed;
-  /* 관리 품목이 하나도 없던 창고는 「모두 보충 시점 이상」이 아니다(G2 재확인). */
   if (run.checkedItemCount === 0) return tu.noItems;
   if (run.lines.length === 0) return `${tu.created(0)}, ${tu.allAbove}`;
   const parts = SKIPPED.map((code) => ({
@@ -43,7 +36,6 @@ export const runSummary = (run: ReplenishmentRun): string => {
       )}`;
 };
 
-/** 실행 기록을 받지 못했을 때 설정 응답의 `lastRun` 으로 한 줄. */
 export const lastRunSummary = (last: ReplenishmentLastRun): string =>
   last.status === 'FAILED' ? tu.failed : tu.created(last.createdRequestCount);
 
@@ -52,7 +44,6 @@ export const lastRunWhen = (last: ReplenishmentLastRun): string =>
 
 type SettingsWarehouse = ReplenishmentSettings['warehouses'][number];
 
-/** 창고 하나의 실행 기록 — 최근 것부터. */
 export const runsOfWarehouse = (
   runs: readonly ReplenishmentRun[] | undefined,
   warehouseId: number,
@@ -61,13 +52,9 @@ export const runsOfWarehouse = (
     .filter((run) => run.productionWarehouseId === warehouseId)
     .sort((left, right) => right.runDate.localeCompare(left.runDate));
 
-/** 지금 실행이면 일시 뒤에 「수동」만 붙인다 — 머리 표 칸이 한 줄에 들게, 실행한 사람은 [기록 보기]에서 본다. */
 const withTrigger = (when: string, run: Pick<ReplenishmentRun, 'triggerCode'>): string =>
   run.triggerCode === 'MANUAL' ? `${when} · ${t.runLog.manualShort}` : when;
 
-/**
- * 마지막 실행 · 결과 — 실행 기록(최근 7일)이 있으면 그 맨 앞 것, 받기 전이거나 없으면 설정 응답의 `lastRun`.
- */
 export const lastRunFacts = (
   row: SettingsWarehouse,
   runs: readonly ReplenishmentRun[] | undefined,

@@ -70,7 +70,6 @@ const location = (
   ...extra,
 });
 
-/** 재고를 둘 수 없는 위치 — 적치 대기와 켜진 하위가 있는 랙. 어느 경우든 고를 거리에서 빠진다. */
 export const unstockableLocations = [
   location(301, 'FG-STAGING', '적치 대기', {
     locationLevelCode: 'ZONE',
@@ -79,7 +78,6 @@ export const unstockableLocations = [
   location(302, 'FG-A', '합성 완제품 랙', { locationLevelCode: 'RACK', isLeaf: false }),
 ];
 
-/** 재고를 둘 수 있는 위치 둘 — 기본은 위치를 고르게 하는 창고. */
 export const stockableLocations = [
   location(303, 'FG-A-01', '합성 완제품 셀'),
   location(304, 'FG-A-02', '합성 완제품 둘째 셀'),
@@ -90,15 +88,10 @@ const pathOf = (request: Request): string => new URL(request.url).pathname;
 export interface ReinstatementStubOptions {
   emptyOptionalReasons?: boolean;
   postResponse?: () => Response;
-  /** 대상 창고(202)의 위치 목록. 기본은 고를 수 있는 둘과 고를 수 없는 둘. */
   locations?: readonly Record<string, unknown>[];
-  /** 처분 유형 — 기본 정상. 특채(#207)도 이 화면에 온다. */
   dispositionTypeCode?: string;
-  /** LOT 종류 — 기본 제품. 처분 유형과 따로 움직인다(제품 + 특채 · 자재 + 정상). */
   lotTypeCode?: string;
-  /** 품목유형 — 기본 제품(FINISHED). 재등록 대상 창고 유형을 정한다(omf-all-around#375). */
   itemTypeCode?: string;
-  /** 열린 보류가 없는 LOT — 「해제할 보류」 칸 안내를 본다. */
   noOpenHolds?: boolean;
 }
 

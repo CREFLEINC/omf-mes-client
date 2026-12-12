@@ -3,28 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { encodeQr, type QrMatrix } from './qr-encode';
 import fixtures from './qr-fixtures.json';
 
-/**
- * ⭐ **사람이 보고 판정할 수 없는 그림이라 기계로 판정한다.**
- *
- * QR 은 틀려도 조용하다 — 격자는 멀쩡히 그려지고 스캐너만 못 읽는다. 「틀려도 조용한 것」의
- * 가장 순수한 예다.
- *
- * ⚠ **정답 행렬과 칸 단위로 맞추는 시험은 쓸 수 없다.** 규격에 맞는 부호기 둘이 같은 글에
- * 서로 다른 격자를 낸다 — 채움 바이트와 마스크 선택에 여지가 있어서다(널리 쓰이는 파이썬
- * 구현 두 벌을 대조해 실측했다: 같은 글·같은 정정 수준에 다른 행렬이 나온다). 그래서 이
- * 시험은 **읽어서 되돌아오는가**로 판정한다.
- *
- * 붙인 그물 셋:
- *
- * 1. **되읽기** — 규격을 따로 구현한 판독기가 격자를 읽어 원문을 되찾는다. 자료 배치·마스크
- *    적용·형식 정보·블록 뒤섞기·길이 표시 전환이 여기서 걸린다.
- * 2. **신드롬** — 각 블록의 코드워드를 α^0…α^(정정길이-1) 에 넣어 0이 나오는지 본다. 리드-솔로몬
- *    계산과 정정 블록 구성표가 여기서 걸린다. **정답 없이 성립하는 검사**다.
- * 3. **기능 패턴 대조** — 위치 검출·타이밍·정렬 패턴은 자료와 무관해 부호기가 달라도 같다.
- *    독립 구현이 만든 행렬(`qr-fixtures.json`)과 그 자리만 맞춘다 — 정렬 패턴 좌표표의 오타가
- *    여기서 걸린다.
- */
-
 interface Fixture {
   text: string;
   why: string;
@@ -34,7 +12,6 @@ interface Fixture {
 
 const SAMPLES = fixtures as Fixture[];
 
-/* ── 갈릭 필드 — 시험이 제 몫으로 따로 갖는다(구현과 같은 표를 빌려 쓰면 검사가 아니다). ── */
 const EXP: number[] = [];
 const LOG: number[] = new Array<number>(256).fill(0);
 
@@ -52,7 +29,6 @@ const LOG: number[] = new Array<number>(256).fill(0);
 const mul = (a: number, b: number): number =>
   a === 0 || b === 0 ? 0 : (EXP[((LOG[a] ?? 0) + (LOG[b] ?? 0)) % 255] ?? 0);
 
-/** 정정 수준 M 의 블록 구성 — 되읽기와 신드롬 검사가 쓴다. */
 const EC_M: Record<number, [number, number, number, number, number]> = {
   1: [10, 1, 16, 0, 0],
   2: [16, 1, 28, 0, 0],
@@ -80,7 +56,6 @@ const ecPerBlock = (version: number): number => {
   return row[0];
 };
 
-/** 이 자리가 기능 패턴인가 — 판독기가 자료 칸을 고르는 기준. */
 const isFunction = (size: number, version: number, row: number, col: number): boolean => {
   if (row <= 8 && col <= 8) return true;
   if (row <= 8 && col >= size - 8) return true;
@@ -96,7 +71,6 @@ const isFunction = (size: number, version: number, row: number, col: number): bo
   return false;
 };
 
-/** 정렬 패턴 중심 — 좌표표는 픽스처 대조가 따로 검증한다. */
 const ALIGNMENT: Record<number, number[]> = {
   1: [],
   2: [6, 18],
@@ -137,7 +111,6 @@ const MASKS: ((row: number, col: number) => boolean)[] = [
   (r, c) => (((r + c) % 2) + ((r * c) % 3)) % 2 === 0,
 ];
 
-/** 격자에 적힌 형식 정보를 읽어 정정 수준과 마스크를 되찾는다. */
 const readFormat = (m: QrMatrix): { ecl: number; mask: number } => {
   const at = (r: number, c: number): number => (m.modules[r]?.[c] === true ? 1 : 0);
   const bits: number[] = [];
@@ -169,7 +142,6 @@ const readFormat = (m: QrMatrix): { ecl: number; mask: number } => {
   throw new Error('형식 정보를 읽지 못했습니다.');
 };
 
-/** 격자에서 코드워드를 뽑는다 — 뒤섞기를 되돌리기 전 순서 그대로. */
 const readCodewords = (m: QrMatrix, mask: number): number[] => {
   const size = m.size;
   const rule = MASKS[mask];
@@ -209,7 +181,6 @@ const readCodewords = (m: QrMatrix, mask: number): number[] => {
   return codewords;
 };
 
-/** 뒤섞기를 되돌려 블록별 (자료 + 정정) 을 되찾는다. */
 const deinterleave = (
   codewords: number[],
   version: number,
@@ -272,7 +243,6 @@ describe('encodeQr — 되읽기', () => {
       const m = encodeQr(sample.text);
       const { ecl, mask } = readFormat(m);
 
-      /* 정정 수준 M 의 표시자는 0b00 이다. 다른 값이면 스캐너가 다른 블록 구성으로 읽는다. */
       expect(ecl).toBe(0);
       expect(mask).toBe(m.mask);
 
@@ -315,7 +285,6 @@ describe('encodeQr — 기능 패턴은 부호기가 달라도 같다', () => {
       expect(m.version).toBe(sample.version);
       expect(m.size).toBe(sample.rows.length);
 
-      /* 위치 검출 패턴과 구분자 — 세 모서리 8×8. */
       for (const [top, left] of [
         [0, 0],
         [0, m.size - 8],
@@ -328,13 +297,11 @@ describe('encodeQr — 기능 패턴은 부호기가 달라도 같다', () => {
         }
       }
 
-      /* 타이밍 — 여섯 번째 줄과 칸. */
       for (let i = 8; i < m.size - 8; i += 1) {
         expect(mine(6, i)).toBe(expected(6, i));
         expect(mine(i, 6)).toBe(expected(i, 6));
       }
 
-      /* 정렬 패턴 — 좌표표가 틀리면 여기서 어긋난다. */
       const centers = alignmentCenters(m.version);
 
       for (const [row, col] of centers) {

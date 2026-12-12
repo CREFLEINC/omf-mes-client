@@ -21,10 +21,8 @@ export const shiftKeys = {
   detail: (shiftId: number) => ['shift-management', 'detail', shiftId] as const,
 };
 
-/** 잠금 토큰(ETag)은 상세 경로에 보관된다 — 수정·중지가 이 경로로 꺼낸다. */
 export const shiftDetailPath = (shiftId: number): string => `/mdm/shifts/${String(shiftId)}`;
 
-/** 데이터 범위 안인가 — 줄에 공장이 있으면 그 공장, 없으면 그 사업부의 공장 모두, 줄이 없으면 전체. */
 const inDataScope = (plant: Plant, scopes: readonly SessionScope[]): boolean =>
   scopes.length === 0 ||
   scopes.some((scope) =>
@@ -33,7 +31,6 @@ const inDataScope = (plant: Plant, scopes: readonly SessionScope[]): boolean =>
       : scope.businessUnitId === plant.businessUnitId,
   );
 
-/** 세션 데이터 범위 안의 사용 중인 공장(공장 코드 차례). 교대는 공장마다 따로 둔다. */
 export const usePlants = (scopes: readonly SessionScope[]): UseQueryResult<Plant[]> => {
   const { client } = useApiClient();
   return useQuery({
@@ -51,10 +48,6 @@ export const usePlants = (scopes: readonly SessionScope[]): UseQueryResult<Plant
   });
 };
 
-/**
- * 공장의 교대 — 사용 중지한 것까지(기존 조회 API `includeInactive` · 시작 시각 차례). 사용 유무 라벨이 화면에서 거른다.
- * `'all'` 이면 공장 조건 없이 모두 받는다(공장이 지정되지 않은 계정 · 화면이 볼 수 있는 공장으로 다시 거른다).
- */
 export const useShifts = (plantId: number | 'all' | null): UseQueryResult<Shift[]> => {
   const { client } = useApiClient();
   return useQuery({
@@ -87,10 +80,6 @@ export const useShifts = (plantId: number | 'all' | null): UseQueryResult<Shift[
   });
 };
 
-/**
- * 수정 창을 열 때 — 잠금 토큰과 코드 수정 가부를 받는다.
- * 창을 열 때마다 새로 받는다(남겨 두지 않음) — 남긴 값을 쓰면 그 사이 누가 고친 내용을 못 보고 저장이 충돌한다.
- */
 export const useShiftDetail = (shiftId: number | null): UseQueryResult<ShiftDetailResponse> => {
   const { client } = useApiClient();
   return useQuery({
@@ -116,7 +105,6 @@ export const SHIFT_FORM_FIELDS = [
   ...BREAK_FIELDS,
 ] as const;
 
-/** 교대 추가 · 수정. 수정은 상세의 ETag 로 잠근다(409 저장 충돌). */
 export const useSaveShift = (
   editingId: number | null,
   onSuccess: () => void,
@@ -146,7 +134,6 @@ export const useSaveShift = (
   });
 };
 
-/** 교대 사용 중지(`off`) · 재사용(`on`) — 본문이 빈 액션이라 멱등 키 수명은 기본값(`per-attempt`)이다. */
 export const useToggleShift = (
   shiftId: number | null,
   to: 'on' | 'off',

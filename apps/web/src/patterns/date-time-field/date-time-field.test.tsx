@@ -11,7 +11,6 @@ describe('일시의 시·분 선택', () => {
     renderWithProviders(
       <DateTimeField timePicker label="계획 시작" value="2026-11-16T08:00" onChange={onChange} />,
     );
-    /* 시각은 칸에 바로 칠 수도 있고(24시간), 시계 아이콘으로 고르기 창을 열 수도 있다(omf-all-around#360). */
     expect(screen.getByRole('textbox', { name: '계획 시작 시각' })).toHaveValue('08:00');
     await user.click(screen.getByRole('button', { name: '계획 시작 시각 고르기' }));
     await user.click(

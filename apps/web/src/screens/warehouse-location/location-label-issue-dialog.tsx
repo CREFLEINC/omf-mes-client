@@ -5,7 +5,6 @@ import type { ReactNode } from 'react';
 import { SelectField } from './warehouse-form-pane';
 
 export interface LocationLabelIssueDialogProps {
-  /** 여럿을 한꺼번에 낼 때 이미 발행한 건수 — 한 줄로 알린다. 하나만 다시 낼 때는 없다. */
   alreadyIssuedCount?: number;
   reasonCode: string;
   reasonOptions: { value: string; label: string }[];
@@ -17,7 +16,6 @@ export interface LocationLabelIssueDialogProps {
   banner: ReactNode;
 }
 
-/** 이미 발행한 라벨을 다시 발행할 때 회차를 올릴 사유를 받는다. */
 export const LocationLabelIssueDialog = ({
   alreadyIssuedCount,
   reasonCode,

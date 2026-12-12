@@ -36,7 +36,6 @@ describe('NG 블록 보낼 모양', () => {
     });
   });
 
-  /* omf-all-around#364 — 칸의 글자는 공장 시각(+07:00)이다. 브라우저가 한국이어도 같은 순간으로 오간다. */
   it('수리 일시 칸은 공장 시각으로 보이고 공장 시각으로 읽힌다 — 브라우저가 한국이어도', () => {
     const originalTz = process.env.TZ;
     process.env.TZ = 'Asia/Seoul';

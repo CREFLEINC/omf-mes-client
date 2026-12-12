@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** 못 보낸 것과 다른 말을 쓴다. 이것은 기다려도 가지 않는다. */
 export const outboxRejections: Translated<typeof ko.outboxRejections> = {
   title: 'Bản ghi gửi thất bại',
   lead: 'Đã gửi nhưng không được đăng ký. Sẽ không gửi lại.',

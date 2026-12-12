@@ -1,8 +1,3 @@
-/**
- * 자동 분배 교대 달력의 근무일 조회 — 조건(라인 · 기간)마다 교대별 가동 시간(휴식 뺀 값 · 서버 #1217), 그 라인에서 품목들의
- * 기본 금형과 생산 전환 시간(#1218 · #1222), 기간 직전 마지막 계획(#1218)을 한 번에 받는다.
- * 서버는 한 묶음에 92일까지만 받으므로 긴 기간은 나눠 묻는다 — 전환 정보는 첫 조각, 직전 계획도 첫 조각의 것이다.
- */
 import { useQuery } from '@tanstack/react-query';
 import type { ApiClient } from '@omf-mes/api-client';
 import { useApiClient } from '../../../patterns/api-context';
@@ -11,15 +6,12 @@ import { shiftPlanDate } from './plan-view-model';
 import type { CalendarDay, LineChangeover, LineContext } from './segmented-distribution-model';
 
 export interface DistributionCalendarTarget {
-  /** 조건 id — 결과를 찾는 열쇠. */
   key: string;
   plantId: number;
   productionLineId: number;
   from: string;
   to: string;
-  /** 표준 C/T 를 알면 보낸다 — 교대별 가동 시간과 전환 정보는 이것을 보낸 묶음만 온다. */
   capacity?: { cycleTimeSec: number; decimalScale: number };
-  /** 전환 정보를 물을 품목 — 맨 앞이 분배할 품목, 뒤는 기간 안 다른 계획의 품목(20개까지). */
   itemIds?: readonly number[];
 }
 

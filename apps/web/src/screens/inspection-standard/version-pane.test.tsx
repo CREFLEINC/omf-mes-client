@@ -64,7 +64,6 @@ describe('VersionPane — 목록', () => {
     expect(screen.getByRole('button', { name: '버전 2' })).not.toHaveAttribute('aria-current');
   });
 
-  /* 기준을 고르기 전에는 조회 자체를 하지 않는다 — 「없다」와 「아직 안 골랐다」는 다른 안내다. */
   it('기준을 고르기 전에는 선택 안내를 내고 액션도 내지 않는다', () => {
     renderPane({ isPlanSelected: false, versions: [] });
 
@@ -80,7 +79,6 @@ describe('VersionPane — 목록', () => {
     expect(screen.queryByText('등록된 버전이 없습니다')).not.toBeInTheDocument();
   });
 
-  /* 좁은 페인에서 행마다 되풀이하면 표가 읽히지 않는다 — 임시 안내는 「버전 정보」가 한 번만 낸다. */
   it('상태 임시 안내를 목록에 되풀이하지 않는다', () => {
     renderPane();
 
@@ -89,7 +87,6 @@ describe('VersionPane — 목록', () => {
 });
 
 describe('VersionPane — 신규 버전 두 갈래', () => {
-  /* 버전이 하나도 없으면 복사할 원본이 없다 — 계약이 두 경로를 그렇게 나눴다. */
   it('버전이 0건이면 「버전 등록」을 낸다', () => {
     renderPane({ versions: [] });
 
@@ -127,10 +124,6 @@ describe('VersionPane — 신규 버전 두 갈래', () => {
     expect(screen.getByText('먼저 저장하세요.')).toBeInTheDocument();
   });
 
-  /*
-   * 갈림의 기준이 버전 건수라 불러오는 중의 0건을 「버전이 없다」로 읽으면
-   * 개정해야 할 자리에서 생성 경로가 열리고 그 요청은 유일 제약 위반으로 거부된다.
-   */
   it('목록을 받기 전에는 두 액션을 모두 내지 않는다', () => {
     renderPane({ versions: [], isLoading: true });
 

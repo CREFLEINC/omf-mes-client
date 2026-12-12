@@ -20,7 +20,6 @@ describe('readSortKey — 주소가 담은 정렬 열', () => {
     expect(readSortKey('')).toBeNull();
   });
 
-  /* 계약 열거값 밖은 400이 된다 — 주소는 손으로 고쳐지는 자리다. */
   it('계약 열거값 밖은 버린다', () => {
     expect(readSortKey('nope')).toBeNull();
     expect(readSortKey('progress')).toBeNull();
@@ -40,7 +39,6 @@ describe('nextSortKey — 머리글을 눌렀을 때', () => {
     );
   });
 
-  /* 내림차순 상태로 들어가지 않는다 — 계약이 방향을 받지 않는다. */
   it('같은 열을 다시 누르면 방향이 무엇이든 해제한다', () => {
     expect(nextSortKey('customerId', { key: 'customerId', direction: 'descending' })).toBeNull();
     expect(nextSortKey('customerId', { key: 'customerId', direction: 'ascending' })).toBeNull();

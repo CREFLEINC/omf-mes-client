@@ -1,9 +1,4 @@
-/*
- * 위치 이동 — 스캔 칸 · 도착 위치 칸 · 이동 목록 · 바닥 단추(사용자 결정 2026-12-10, 개선안 A). 바깥 짜임과 표는 재고
- * 이동(`stock-transfer/screen.css`)과 같다.
- */
 
-/* 도착 위치 칸 — 비었을 때는 얇은 테두리와 흐린 안내, 정해지면 굵은 테두리와 큰 위치 코드. */
 .location-move__place {
   display: flex;
   align-items: center;
@@ -47,7 +42,6 @@
   white-space: nowrap;
 }
 
-/* 아직 담은 자재가 없다 — 점선 상자 안에 무엇을 스캔할지. */
 .location-move__empty {
   margin: 0;
   padding: var(--space-4, 16px);

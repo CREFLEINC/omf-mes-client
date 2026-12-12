@@ -1,7 +1,3 @@
-/**
- * W-02-13 자재 기준 생산 추적 · W-02-14 제품 기준 역추적(피처 015, omf-all-around#355) — 두 화면이 같은 틀
- * (`patterns/trace-tree`)을 쓴다. 방향마다 다른 문구는 `material`·`product` 에, 같은 문구는 그 밖에 둔다.
- */
 const num = (value: number): string => value.toLocaleString('ko-KR');
 
 export const traceTree = {
@@ -10,12 +6,10 @@ export const traceTree = {
     scanLabel: 'LOT 번호',
     scanPlaceholder: '자재 LOT, 입하 LOT, 공급사 LOT',
     partner: '공급사',
-    /** 상대 선택 칸의 흐린 문구 — 조회 줄 선택칸 폭(176px)에 잘리지 않는 길이. */
     partnerPlaceholder: '선택하세요',
     partnerRequired: '공급사를 선택하세요',
     period: '입하일',
     recentDate: '최근 투입',
-    /** 날짜 칸이 빌 때 — 스캔 목록에는 투입 전 LOT 도 들어온다. */
     noDate: '투입 전',
     conditionDate: '입하일',
     conditionEmptyHint: '공급사나 입하일을 바꿔 보세요.',
@@ -36,12 +30,10 @@ export const traceTree = {
     scanLabel: '번호',
     scanPlaceholder: '제품 LOT, 출하번호, 시리얼',
     partner: '고객',
-    /** 상대 선택 칸의 흐린 문구 — 조회 줄 선택칸 폭(176px)에 잘리지 않는 길이. */
     partnerPlaceholder: '선택하세요',
     partnerRequired: '고객을 선택하세요',
     period: '출하일',
     recentDate: '기준일',
-    /** 날짜 칸이 빌 때 — 출하일도 제품 창고 입고일도 없는 LOT. */
     noDate: '출하 전',
     conditionDate: '출하일',
     conditionEmptyHint: '고객이나 출하일을 바꿔 보세요.',
@@ -198,10 +190,8 @@ export const traceTree = {
       COMPONENT_SERIAL: '부품 시리얼',
       INBOUND_LOT: '입하 LOT',
     },
-    /** 공정 반제품(피처 016) 단계 이름 「반제품 LOT · 공정 10」(시안 2판 ④). */
     stageOperation: (stage: string, operationSeq: number): string =>
       `${stage} · 공정 ${String(operationSeq)}`, // ui-check-ignore: C-13 승인 시안 2판 표기 「반제품 LOT · 공정 10」(016 screens/W-02-13-W-02-14)
-    /** W/O 줄 번호 뒤 공정(피처 016 · 시안 2판 ④ 「W/O WO-… · 공정 30」). */
     workOrderOperation: (operationSeq: number): string => `· 공정 ${String(operationSeq)}`, // ui-check-ignore: C-13 승인 시안 2판 표기(016 screens/W-02-13-W-02-14)
     bundle: (kind: string, count: number): string => `${kind} ${num(count)}개`,
     more: (next: number, remaining: number): string =>
@@ -214,7 +204,6 @@ export const traceTree = {
     cycle: '같은 LOT 이 다시 나와 더 펼치지 않음',
     located: '선택한 최종 LOT',
     openLot: (lotNo: string): string => `${lotNo} 목록에 더해 열기`,
-    /** 반대쪽 화면으로 넘어가 여는 LOT(제품 기준의 자재 LOT · 2026-12-09) — 「번호 자재 기준 생산 추적에서 열기」. */
     openOther: (lotNo: string, where: string): string => `${lotNo} ${where}`,
     consumed: (qty: string): string => `투입 ${qty}`,
     produced: (qty: string): string => `실적 ${qty}`,
@@ -229,28 +218,22 @@ export const traceTree = {
     supplierLotNote: (no: string): string => `공급사 LOT ${no}`,
     iqc: (name: string): string => `IQC ${name}`,
     shipped: '출하',
-    /** W/O 줄 최종 마감 칩(피처 017 · screens/W-02-13-W-02-14 노트). */
     finalizeChips: { notFinalized: '정산 전', finalized: '정산 완료' },
-    /** 최종 마감 전 W/O 에서 멈춘 계보 — 계보 위 경고 하나(FR-005 · 사용자 결정 2026-12-08). */
     blockedTitle: '아직 자재 정산을 하지 않은 작업지시가 있습니다',
-    /** 어느 자재 LOT 이 어느 생산 LOT 에 들어갔는지는 최종 마감 때 정해진다 — 그 전에는 서버가 W/O 아래를 펼치지 않는다. */
     blockedBody: (workOrders: string, forward: boolean): string =>
       forward
         ? `${workOrders} 자재 정산 후에 생산한 LOT 이 보입니다.`
         : `${workOrders} 자재 정산 후에 사용한 자재 LOT 이 보입니다.`,
-    /** W/O 번호 — 셋까지는 모두, 넘으면 「외 n건」. */
     workOrderList: (nos: readonly string[]): string =>
       nos.length <= 3
         ? nos.join(', ')
         : `${nos.slice(0, 3).join(', ')} 외 ${num(nos.length - 3)}건`,
-    /** 최종 마감 매칭 간선 — 그 생산 LOT 으로 덜어 낸 자재 양(FR-020). */
     matched: (qty: string): string => `매칭 ${qty}`,
     methods: {
       FINAL_CLOSE_INPUT_ORDER: '투입 스캔 순서',
       FINAL_CLOSE_ISSUE_ORDER: '출고 순서',
       FINAL_CLOSE_WIP_CHAIN: '앞 공정 반제품',
     },
-    /** 방식을 모르는 최종 마감 매칭(서버가 방식 칸을 싣지 않을 때). */
     methodUnknown: '자재 정산 매칭',
     estimated: (method: string): string => `${method} · 추정`, // ui-check-ignore: C-13 승인 시안 ④ 「투입 스캔 순서 · 추정」(017 screens/W-02-13-W-02-14)
   },
@@ -258,10 +241,8 @@ export const traceTree = {
     caption: (title: string): string => title,
     locateHint: '줄을 선택하면 계보에서 그 LOT 까지 펼칩니다',
     openRow: (lotNo: string): string => `${lotNo} 계보에서 찾기`,
-    /** 끝 표 아래 — 최종 마감 전 W/O 몫은 넣지 않는다(피처 017). */
     notFinalizedForward: '자재 정산 전 작업지시의 생산 LOT 은 넣지 않습니다.',
     notFinalizedBackward: '자재 정산 전 작업지시의 자재는 넣지 않습니다.',
-    /** LOT 현황 생산 LOT 투입 자재 · 자재 LOT 사용 시리얼(피처 020 FR-023 · 시안 ⑥). */
     notFinalizedInputs:
       '자재 정산 전이라 투입 자재를 볼 수 없습니다. 이 작업지시의 자재 정산을 마치면 LOT 계보로 보입니다.',
     notFinalizedSerials: '아직 자재 정산을 하지 않은 작업지시의 시리얼은 자재 정산 후에 보입니다.',
@@ -297,9 +278,7 @@ export const traceTree = {
       PARTIAL: '출하·재고', // ui-check-ignore: C-13 엑셀 「최종 LOT」 시트 값과 같은 글(총괄 결정)
       CONSUMED_OUT: '소진',
       VOIDED: '폐기',
-      /** 피처 016 — 다음 공정에 아직 투입되지 않은 반제품. */
       WIP_PENDING: '다음 공정 투입 전',
-      /** 계약 값 목록에만 있다(피처 017) — 서버 최종 줄 계산은 이 값을 내지 않는다. 엑셀 「추정(최종 마감)」과 같은 글. */
       FINAL_CLOSE_ESTIMATE: '추정(자재 정산)',
     },
     count: (count: number): string => num(count),

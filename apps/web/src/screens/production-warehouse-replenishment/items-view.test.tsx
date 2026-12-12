@@ -10,7 +10,6 @@ const t = messages.productionWarehouseReplenishment;
 const ti = t.items;
 const td = t.itemDialog;
 
-/* 자동 보충 설정 탭에서 생산 창고 A 를 고른 상태 — 관리 품목은 고른 창고의 상세에 선다. */
 const ITEMS = '/production/warehouse-replenishment-settings?ipw=7001';
 
 const listTable = async () => within(await screen.findByRole('table', { name: ti.listLabel }));
@@ -34,7 +33,6 @@ describe('자동 보충 설정 — 고른 생산 창고의 관리 품목', () =>
     const label = await rowOf('SYN-IT-2');
     const cells = label.getAllByRole('cell').map((cell) => cell.textContent);
     expect(cells).toEqual([
-      /* 행 번호(사용자 지시 2026-12-09) — SYN-IT-1 다음 줄. */
       '2',
       'SYN-IT-2',
       '합성 라벨지',
@@ -50,7 +48,6 @@ describe('자동 보충 설정 — 고른 생산 창고의 관리 품목', () =>
       `edit${ti.edit}`,
     ]);
     expect((await rowOf('SYN-IT-1')).getByText(ti.above)).toBeInTheDocument();
-    /* 2단 머리 — 재고 수량 넷은 「생산 창고 재고 현황」 아래(#472). */
     const table = await listTable();
     for (const group of [ti.groups.item, ti.groups.basis, ti.groups.source, ti.groups.stock]) {
       expect(table.getByRole('columnheader', { name: group })).toHaveAttribute('scope', 'colgroup');
@@ -108,7 +105,6 @@ describe('자동 보충 설정 — 고른 생산 창고의 관리 품목', () =>
       screen: <AutoReplenishmentSettingsScreen />,
     });
 
-    /* 행 · 품목코드를 눌러서는 열리지 않는다 — 줄 끝 [수정]으로만(#472). */
     await user.click((await listTable()).getByText('SYN-IT-1'));
     expect(screen.queryByRole('dialog')).toBeNull();
     await user.click((await listTable()).getByRole('button', { name: ti.editLabel('SYN-IT-1') }));
@@ -148,7 +144,6 @@ describe('자동 보충 설정 — 고른 생산 창고의 관리 품목', () =>
           : undefined,
     });
 
-    /* 「+ 관리 품목 등록」은 상세의 관리 품목 구획 제목 줄 맨 오른쪽 — 추가 창의 생산 창고는 고른 창고(A)로 시작한다. */
     const listHead = (await screen.findByRole('heading', { name: t.autoSettings.managedTitle }))
       .parentElement;
     await user.click(within(listHead as HTMLElement).getByRole('button', { name: ti.addTarget }));
@@ -170,7 +165,6 @@ describe('자동 보충 설정 — 고른 생산 창고의 관리 품목', () =>
       sourceWarehouseId: 7102,
     });
     expect(await dialog.findByText(t.errors.duplicateItem)).toBeInTheDocument();
-    /* 품목 고르기는 자재 유형만 묻는다(plan 확인할 것 3). */
     const itemSearch = gets.filter((url) => url.pathname === '/mdm/items').at(-1);
     expect(itemSearch?.searchParams.getAll('itemTypeCode').join(',')).toContain('RAW_MATERIAL');
   });
@@ -199,7 +193,6 @@ describe('자동 보충 설정 — 고른 생산 창고의 관리 품목', () =>
     expect(await screen.findByText(t.toast.itemDeletedInProgress(2))).toBeInTheDocument();
   });
 
-  /* 행 누르기로는 열리지 않는다 — 수정은 줄 끝 [수정]으로만(사용자 지시 2026-12-08 · #472). */
   it('행의 다른 칸을 눌러도 수정 창이 열리지 않고, [수정]을 누르면 열린다', async () => {
     const { user } = setupScreen({ route: ITEMS, screen: <AutoReplenishmentSettingsScreen /> });
 

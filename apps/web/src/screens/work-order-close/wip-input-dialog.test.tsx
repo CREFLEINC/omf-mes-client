@@ -19,10 +19,6 @@ import type {
   WorkOrderWipReconcile,
 } from './queries';
 
-/*
- * 피처 018 W-02-05 최종 마감 구역의 「반제품 대조」(FR-008a) · [반제품 투입 확인](FR-008b·c) · 막힘(FR-005). 숫자는 명세
- * 이야기 2 그대로(실적 75, 스캔 60, 부족 15, S2 남은 40 → 15 확인 → S2 남은 25). 값은 모두 합성값이다.
- */
 const f = messages.workOrderClose.finalClose;
 const w = f.wipReconcile;
 const d = w.dialog;
@@ -219,7 +215,6 @@ describe('W-02-05 반제품 대조 — 화면(피처 018)', () => {
     expect(within(row).getByText(w.shortage('15'))).toBeVisible();
     expect(screen.getByText(w.blockerTitle('15 EA'))).toBeVisible();
     expect(screen.getByRole('button', { name: f.action })).toBeDisabled();
-    /* 따로 작은 표 — 자재 대조표(구역 첫 표) 뒤에 선다. */
     const tables = screen.getAllByRole('table');
     expect(tables.at(-1)).toBe(within(section).getByRole('table'));
   });
@@ -269,7 +264,6 @@ describe('W-02-05 반제품 대조 — 화면(피처 018)', () => {
       name: new RegExp(d.qty('EA').replace(/[()]/g, '\\$&')),
     });
     expect(qty).toHaveValue('15');
-    /* 실제 앱 확인 — 사유 칸은 [다음]을 누르기 전에는 오류색이 아니다. 누르면 「사유를 입력하세요」, 다음 단계로 가지 않는다. */
     const dialogEl = dialog.closest('dialog');
     expect(dialogEl?.classList.contains('is-tried')).toBe(false);
     expect(within(dialog).queryByText(d.reasonRequired)).toBeNull();

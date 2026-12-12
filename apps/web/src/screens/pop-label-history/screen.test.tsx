@@ -17,7 +17,6 @@ const t = messages.popLabelHistory;
 const period = messages.popWorkHistory.period;
 const history = messages.popWorkHistory;
 
-/* 값은 모두 지어낸 것이다. */
 const issue = (id: number, fields: Record<string, unknown> = {}) => ({
   documentIssueLogId: id,
   documentTypeCode: 'MATERIAL_LOT_LABEL',
@@ -60,7 +59,6 @@ const ROWS = [
     label: { warehouseCode: 'SYN', locationCode: 'SYN-Z01-R001', aliasName: '합성 선반' },
   }),
   issue(3, { documentTypeCode: 'PRODUCTION_LOT_LABEL', printOutcome: 'FAILED' }),
-  /* 폐번된 LOT 의 옛 발행 기록 — 서버가 다시 찍을 수 없다고 알린다. */
   issue(4, { documentTypeCode: 'PRODUCTION_LOT_LABEL', reprintable: false }),
 ];
 
@@ -263,7 +261,6 @@ describe('P-06-04 라벨 발행 이력', () => {
     const reprint = screen.getByRole('button', { name: history.bar.reprint });
 
     expect(reprint.hasAttribute('disabled')).toBe(true);
-    /* 폐번된 LOT 의 줄에는 선택 칸이 없다. */
     expect(within(bodyRows()[3] as HTMLElement).queryByRole('checkbox')).toBeNull();
 
     await user.click(within(bodyRows()[0] as HTMLElement).getByRole('checkbox'));
@@ -295,7 +292,6 @@ describe('P-06-04 라벨 발행 이력', () => {
       { outcome: 'SUCCEEDED' },
       { outcome: 'SUCCEEDED' },
     ]);
-    /* 자재 LOT 라벨에는 서버가 실어 준 지금 수량(40)과 공급사 LOT 이, 위치 라벨에는 위치 코드가 실린다. */
     expect(printed).toHaveLength(2);
     expect(printed[0]).toContain('SYN-SUP-LOT-7');
     expect(printed[0]).toContain('40');

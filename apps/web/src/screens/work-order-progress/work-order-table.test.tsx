@@ -69,7 +69,6 @@ const renderTable = (overrides: Partial<WorkOrderTableProps> = {}) => {
 };
 
 describe('WorkOrderTable', () => {
-  /* 표 하나뿐인 구획이라 「목록」 제목은 보태는 것이 없다 — 이름은 접근 이름으로만 둔다. */
   it('목록을 이름 있는 구획으로 두되 제목을 따로 세우지 않는다', () => {
     const { region } = renderTable();
 
@@ -88,7 +87,6 @@ describe('WorkOrderTable', () => {
   describe('보류 · 스크랩 · 재작업 열', () => {
     const quiet = { hasHoldQty: false, hasScrapQty: false, hasReworkQty: false };
 
-    /* 실적 없는 지시만 있는 쪽에서 0 이 다섯 번 되풀이되면 표가 읽히지 않는다. */
     it('이 쪽에 값이 하나도 없으면 열을 열지 않는다 — 양품 · 불량은 늘 둔다', () => {
       const { region } = renderTable({ rows: [row(quiet)] });
 
@@ -121,7 +119,6 @@ describe('WorkOrderTable', () => {
     expect(within(region).getByText('10')).not.toHaveClass('work-order-progress-zero');
   });
 
-  /* 달성률은 숫자만 — 막대는 뺐다(사용자 지시 2026-12-04). 숫자는 서버가 준 값 그대로(L-2). */
   describe('달성률', () => {
     it('서버가 준 숫자만 보이고 막대는 그리지 않는다', () => {
       const { region } = renderTable();
@@ -161,7 +158,6 @@ describe('WorkOrderTable', () => {
     expect(onSelect).toHaveBeenCalledWith(7001);
   });
 
-  /* 지연 열은 없다 — 넘긴 계획 종료를 빨강으로 적어 늦은 줄을 짚는다(사용자 지시 2026-12-03). */
   describe('계획 종료 · 지연', () => {
     it('계획 종료는 「YY.MM.DD HH:mm」 가운데이고, 넘겼으면 빨강으로 짚는다', () => {
       const { region } = renderTable({ rows: [row({ delay: 'delayed' })] });
@@ -182,7 +178,6 @@ describe('WorkOrderTable', () => {
     });
   });
 
-  /* 계획 시작 열 — 첫 열, 표의 기본 순서(사용자 지시 2026-12-04). */
   it('계획 시작은 첫 열 「YY.MM.DD HH:mm」 가운데이고, 기본 순서로 오름차순이 걸려 있다', () => {
     const { region } = renderTable();
     const headers = within(region).getAllByRole('columnheader');
@@ -195,7 +190,6 @@ describe('WorkOrderTable', () => {
     expect(start.closest('td')).toHaveAttribute('data-align', 'center');
   });
 
-  /* 교대 열 — 공정 뒤, 값은 가운데(표 정렬 규칙 2026-12-05). 숫자 칸은 오른쪽. */
   describe('교대 · 정렬', () => {
     it('교대는 공정 뒤에 이름으로 가운데, 교대가 없으면 「—」 · 번호 머리는 「MES W/O 번호」', () => {
       const { region } = renderTable({
@@ -213,7 +207,6 @@ describe('WorkOrderTable', () => {
           headers.indexOf(t.columns.shift)
         ];
       expect(shiftCell(/SYN-WO-0008/)).toHaveTextContent('주간');
-      /* 교대는 유형 값이라 가운데(표 정렬 규칙 2026-12-05). */
       expect(shiftCell(/SYN-WO-0008/)).toHaveAttribute('data-align', 'center');
       expect(headers).toContain('MES W/O 번호');
       expect(shiftCell(/SYN-WO-0007/)).toHaveTextContent(t.blank);
@@ -250,7 +243,6 @@ describe('WorkOrderTable', () => {
       expect(onSort).toHaveBeenCalledWith('workOrderNo');
     });
 
-    /* DS 표는 내림차순인 머리를 다시 누르면 null 을 준다 — 버리면 그 뒤로 정렬이 멎는다(사용자 제보 2026-12-04). */
     it('내림차순인 머리를 다시 누르면 그 열을 넘긴다 — 몇 번을 눌러도 정렬이 멎지 않는다', async () => {
       const { onSort, user, region } = renderTable({
         sort: { key: 'plannedStartAt', direction: 'desc' },
@@ -274,10 +266,6 @@ describe('WorkOrderTable', () => {
       ).toHaveAttribute('aria-sort', 'descending');
     });
 
-    /*
-     * ⛔ 눌러도 안 되는 머리를 두면 사용자가 고장으로 읽는다. 기간이 넓으면 달성률 정렬이
-     * 막히므로(L-4) 그 머리는 누를 수 없어야 한다.
-     */
     it('⛔ 기간이 넓으면 달성률 머리를 누를 수 없다', () => {
       const { region } = renderTable({ period: WIDE });
 
@@ -322,7 +310,6 @@ describe('WorkOrderTable', () => {
       expect(within(region).getByRole('status')).toHaveTextContent(t.loading);
     });
 
-    /* ⛔ 조회 실패를 빈 표로 두면 「결과가 없다」로 읽힌다 — 다른 사실이다. */
     it('⛔ 조회 실패를 「결과 0건」으로 두지 않는다', () => {
       const { region } = renderTable({ isError: true, rows: [] });
 
@@ -344,7 +331,6 @@ describe('WorkOrderTable', () => {
       expect(within(region).getByRole('cell', { name: '합성 라인' })).toBeInTheDocument();
     });
 
-    /* ⛔ 숫자 번호는 사용자가 쓰는 말이 아니다 — 이름을 모르면 모른다고 적는다. */
     it('⛔ 이름을 못 찾은 라인은 번호 대신 「이름 확인 중」이다', () => {
       const { region } = renderTable({ rows: [row({ productionLineIdText: '99' })] });
 
@@ -365,7 +351,6 @@ describe('WorkOrderTable', () => {
     });
   });
 
-  /* 공정명은 응답에 실려 온다 — 줄마다 다시 묻지 않는다. P/O 는 상세 창에 둔다. */
   it('공정 열을 둔다', () => {
     const { region } = renderTable();
 
@@ -374,10 +359,6 @@ describe('WorkOrderTable', () => {
   });
 });
 
-/*
- * ⚠ 상태는 품목과 다르다 — 코드 자체가 사람이 읽을 수 있는 말이라, 표시명을 모른다고
- * 감추면 오히려 정보가 준다.
- */
 describe('상태 열', () => {
   it('마스터의 표시명으로 바꾼다', () => {
     renderTable({ rows: [row({ statusCode: 'SYN_RUN' })] });
@@ -392,10 +373,6 @@ describe('상태 열', () => {
   });
 });
 
-/*
- * ⛔ 「SYN-WO-0007 상세 열기」를 눈에 보이는 글자로 쓰면 번호 열이 문장 열이 되어, 번호끼리
- * 견주며 훑는 일이 안 된다. 무엇을 여는지는 화면 읽기 도구에만 들려주면 된다.
- */
 describe('W/O 번호 열', () => {
   it('⛔ 칸에는 번호만 보인다', () => {
     renderTable({ rows: [row({ workOrderNo: 'SYN-WO-0007' })] });

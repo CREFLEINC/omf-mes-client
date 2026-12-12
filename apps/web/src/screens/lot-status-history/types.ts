@@ -2,7 +2,6 @@ import type { components, FourMChangeForward } from '@omf-mes/api-client';
 
 type Lot = components['schemas']['Lot'];
 
-/** 005 FR-035 — 입하 LOT 칸(`inboundLotId` · `inboundLotNo`)이 실린 모양. */
 type LotQualityStatusResponse = components['schemas']['LotQualityStatus'];
 type LotDetailResponse = components['schemas']['LotDetailResponse'];
 type LotStatusSummaryResponse = components['schemas']['LotStatusSummary'];
@@ -26,10 +25,8 @@ export interface LotStatusRow {
   fullyHeld: boolean;
   latestTransitionAt: string | null;
   latestReasonCode: string | null;
-  /** 005 FR-035 — 자재 관리 LOT 의 입하 LOT. 입하 LOT 이 없는 LOT(생산 · 재생)은 null — 표는 빈칸. */
   inboundLotId: number | null;
   inboundLotNo: string | null;
-  /** 피처 018 FR-016 — 반제품 줄의 남은 수량(서버 셈). 반제품이 아니거나 칸이 없으면 null. */
   wipRemainingQty: number | null;
 }
 
@@ -68,32 +65,19 @@ export interface LotDetailView {
   uomId: number | null;
   manufacturedAt: string | null;
   expiryDate: string | null;
-  /** 생산 LOT 이면 `WORK_ORDER` 와 그 W/O id — 4M 변경 자재 투입(W/O 단위 추정)을 부른다(omf-all-around#63). */
   sourceTypeCode: string;
   sourceId: number;
-  /** IQC 에서 적은 4M 변경품(서버 선행 P-86). 아니면 `null`. */
   fourMChange: FourMChangeForward | null;
-  /** 부분 출고로 떼어 낸 분할 LOT 이면 그 부모·분할 시각·출고(008 · contracts §7). 아니면 `null`. */
   split: LotSplitView | null;
-  /** 이 LOT 에서 나온 분할 LOT 수(자손 전체). */
   splitChildCount: number;
-  /**
-   * 생산 LOT 분리(피처 013) — 자식이면 자기 분리(CHILD), 원래 LOT 이면 가장 최근 분리(PARENT). 아니면 `null`.
-   */
   productSplit: ProductLotSplitView | null;
-  /** 공정 반제품 LOT(`lotTypeCode=WIP` · 피처 016)이면 생산 공정과 실적 · 남은 투입 가능 수량. 아니면 `null`. */
   wip: LotWipView | null;
 }
 
 export interface LotWipView {
-  /** 만든 공정 — 서버가 원천 W/O 에서 읽는다. 받지 못했으면 `null`. */
   operation: NonNullable<Lot['producedOperation']> | null;
   producedQty: number | null;
   remainingQty: number | null;
-  /**
-   * 피처 018 FR-019 — 수량 내역(서버 LOT 상세 그대로). 투입 합 · 길별 · 옛 자동 연결 · 조정(부호 그대로, 0 이하) · 생산일.
-   * 칸이 없는 응답(옛 서버)이면 `null` — 상자 대신 016 의 「남은 투입 가능」 한 줄로 보인다.
-   */
   quantities: LotWipQuantities | null;
   producedOn: string | null;
 }
@@ -138,7 +122,6 @@ export interface LotSplitView {
   goodsIssue: { goodsIssueNo: string; lineNo: number } | null;
 }
 
-/** 분할 LOT 인가 — 부모와 분할 시각이 함께 있을 때만(옛 처분 선별 분할은 출고가 없을 수 있다). */
 const toSplitView = (lot: Lot): LotSplitView | null =>
   lot.parentLotId === null ||
   lot.parentLotId === undefined ||

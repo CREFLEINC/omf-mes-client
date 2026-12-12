@@ -40,7 +40,6 @@ import { fieldReturnErrorText } from './screen';
 import { TARGET_STATUS, TargetRow } from './transfer';
 import './uniform.css';
 
-/* 부를 때 읽는다 — 단말 언어를 모듈이 실릴 때 붙잡지 않는다. */
 const words = () => messages.fieldReturn;
 const qtyFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 6 });
 const withUnit = (qty: number, uom: string): string =>
@@ -55,32 +54,11 @@ interface Done {
   uomCode: string;
 }
 
-/**
- * 작업지시 마감 뒤 「남은 자재」 단계(생산 작업 P-02-04 의 ④ · 사용자 결정 2026-12-10 · 서버 회신 msg_8e62904ef01a).
- *
- * ```
- * ┌ 흐름 띠: [마감한 작업지시] → [받을 작업지시 · 계획 시작 · 상태 · 소요][바꾸기] ──────────────┐
- * │ 남은 자재 LOT n                                           │ 이관 수량        단위 KG │
- * │ ┌ 품목 · 자재 LOT(끝 번호 굵게) │ 남은 양 │ [이관][반납] │ 이관 수량 ┐ │ 품목 · 끝 번호 [전체 삭제] │
- * │ └──────────────────────────────────────────────┘ │ [키패드]                 │
- * └ 작업 줄: [나중에]                     이관 n LOT · 합 │ 반납 n LOT  [확인] ┘
- * ```
- *
- * A안(시안 CnBfdPYBC7QYMP8vY91SGX · 사용자 선택 2026-12-11): LOT 마다 카드 한 장, 이관 · 반납은 어디로 가는지 적힌
- * 큰 단추, 이관할 수 없으면 이관 단추에 까닭을 적고 끈다. 마감 안내 문장은 두지 않는다.
- *
- * ⭐ 이관만 등록한다(소모 조정 TRANSFER). 반납은 기록하지 않고 결과 화면의 「창고로 반납할 LOT」으로만 알린다 — 창고가
- *    반납 입고(수량 빈칸)로 받는다(사용자 결정 ③).
- * ⭐ [확인]의 끝에 이관 예정을 닫는다(`transfer-plans:settle`). 닫지 못해도 받는 W/O 작업 시작 때 서버가 닫으므로 막지 않는다.
- * ⭐ 남은 자재가 없으면 이 단계를 건너뛰고 작업지시 목록으로 간다.
- * ⛔ 오프라인 대기열은 없다 — [나중에]를 누르면 정산 전까지 반납 처리 탭에서 이관할 수 있다.
- */
 export const LeftoverMaterialStep = ({
   workOrderId,
   onLeave,
 }: {
   workOrderId: number;
-  /** 작업지시 목록으로 — [나중에] · 결과의 [작업지시 목록] · 남은 자재가 없을 때. */
   onLeave: () => void;
 }) => {
   const t = words().leftover;
@@ -88,10 +66,6 @@ export const LeftoverMaterialStep = ({
   const isOnline = usePopOnline();
   const workOrder = useFieldReturnWorkOrder(workOrderId);
   const lotsQuery = useFieldReturnLots(workOrderId, true);
-  /*
-   * ⭐ 줄은 단계를 연 때의 LOT 으로 붙든다. 이관을 등록하면 반납 처리 캐시가 다시 읽히고 그 LOT 의 남는 양이 0 이
-   *    되는데(실데이터 W/O 568), 그 답으로 줄을 다시 짜면 「남은 자재 없음」으로 보고 결과 화면 대신 목록으로 나갔다.
-   */
   const [lotsAtOpen, setLotsAtOpen] = useState<readonly LeftoverLot[] | null>(null);
   useEffect(() => {
     if (lotsAtOpen === null && lotsQuery.data !== undefined)
@@ -112,13 +86,11 @@ export const LeftoverMaterialStep = ({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** 이번에 이관한 LOT — 중간에 거절되면 다시 [확인]할 때 건너뛴다(같은 LOT 을 두 번 보내지 않는다). */
   const doneRef = useRef<Map<number, Done>>(new Map());
   const [result, setResult] = useState<{ transferred: Done[]; returned: LeftoverLot[] } | null>(
     null,
   );
 
-  /* 남은 자재가 없으면 이 단계를 건너뛴다. */
   const noLots = lotsAtOpen !== null && lotsAtOpen.length === 0;
   const workOrderNo = workOrder.data?.workOrderNo ?? '';
   useEffect(() => {
@@ -240,7 +212,6 @@ export const LeftoverMaterialStep = ({
     try {
       await settle.mutateAsync({ workOrderId, workerNo });
     } catch {
-      /* 닫지 못해도 받는 W/O 작업 시작 · 이 W/O 정산 때 서버가 닫는다(서버 #1372 안전망) — 막지 않는다. */
     }
     setResult({
       transferred: transferRows.flatMap((row) => {
@@ -302,7 +273,6 @@ export const LeftoverMaterialStep = ({
     setError(null);
   };
 
-  /** 이관 단추가 꺼진 까닭 — 받을 W/O 가 없다 · 받을 W/O 의 BOM 에 없다 · 이미 이관한 LOT. */
   const whyNoTransfer = (lot: LeftoverLot): string =>
     !canTransfer(lot)
       ? t.cannotTransfer.transferred
@@ -442,7 +412,6 @@ export const LeftoverMaterialStep = ({
                 onKey={(key) => {
                   if (current === null) return;
                   const lotId = current.lot.lotId;
-                  /* 처음 값이 보이는 채로 숫자를 누르면 그 값을 지우고 새로 적는다(이관 단계와 같다). */
                   setTyped((all) => ({
                     ...all,
                     [lotId]: applyKeypadKey(
@@ -494,7 +463,6 @@ export const LeftoverMaterialStep = ({
   );
 };
 
-/** 이관 수량 합 — 단위가 모두 같고 칸이 모두 숫자일 때만(「7.934 KG」). */
 const sumOf = (rows: readonly { qtyText: string; uomCode: string }[]): string | null => {
   if (rows.length === 0) return null;
   const uom = rows[0]?.uomCode ?? '';
@@ -507,7 +475,6 @@ const sumOf = (rows: readonly { qtyText: string; uomCode: string }[]): string | 
   return withUnit(Number(total.toFixed(6)), uom);
 };
 
-/** 결과 한 줄 — 품목 · 자재 LOT(끝 번호 굵게) · 수량. */
 const ResultRow = ({ itemName, lotNo, qty }: { itemName: string; lotNo: string; qty: string }) => {
   const tail = lotTailOf(lotNo);
   return (
@@ -524,7 +491,6 @@ const ResultRow = ({ itemName, lotNo, qty }: { itemName: string; lotNo: string; 
   );
 };
 
-/** [확인] 뒤 — 「이관함」 | 「창고로 가져갈 LOT」 두 칸(A안 · 사용자 선택 2026-12-11). 안내 문장은 두지 않는다. */
 const LeftoverResult = ({
   target,
   transferred,

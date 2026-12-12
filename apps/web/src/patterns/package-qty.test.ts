@@ -37,7 +37,6 @@ describe('package-qty — 자재 관리 LOT 재고 수량 · 패키징 표기(T0
     expect(matchesPackage(1000, BAG)).toBe(true);
     expect(matchesPackage(950, BAG)).toBe(false);
     expect(matchesPackage(950, null)).toBe(true);
-    /* 소수 곱의 찌꺼기를 걷는다 — 0.1 × 3 = 0.3. */
     expect(matchesPackage(0.3, { uomCode: '드럼', count: 3, qtyPerPackage: 0.1 })).toBe(true);
   });
 

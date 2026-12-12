@@ -37,10 +37,6 @@ const StatusChips = ({ detail }: { detail: WorkRecordDetail }) => {
   );
 };
 
-/**
- * 고른 입하 LOT 머리 — 이름표 | 값 격자 표(품목·BOM 정보 상세와 같은 모양, 사용자 지시 2026-12-06). 수량은 아래 마감
- * 점검 줄(`CheckLine`)이 진다.
- */
 const Head = ({ detail }: { detail: WorkRecordDetail }) => {
   const closedAt = formatAt(detail.receivedClosedAt);
   return (
@@ -85,10 +81,6 @@ const Head = ({ detail }: { detail: WorkRecordDetail }) => {
   );
 };
 
-/**
- * 마감 점검 줄 — 입하 = P/O 매칭 = 입고(사용자 결정 2026-12-06 안 B). 마감해도 되는지를 숫자 셋으로 본다. 어긋나면 노란 바탕에
- * 어긋난 숫자만 빨강, P/O 없음 수량이 있으면 그 수량을 덧붙인다. [최종 마감]은 줄 끝에 선다(부르는 쪽이 넘긴다).
- */
 const CheckLine = ({ detail, action }: { detail: WorkRecordDetail; action: ReactNode }) => {
   const matched = detail.receivedQty - Math.max(0, detail.unallocatedQty);
   const matchedOk = matched === detail.receivedQty;
@@ -175,11 +167,6 @@ const LotsSection = ({ detail }: { detail: WorkRecordDetail }) => (
   </section>
 );
 
-/**
- * 입하 LOT 상세 — 목록 오른쪽 구획(입고 관리 상세와 같은 짜임 · 사용자 지시 2026-12-06, 종전 오른쪽 덮개 창).
- * 최종 마감이면 읽기 전용(🔒 문구), 진행 중이면 막힘 이유, 마감 승인 대기면 [최종 마감]. 닫기 단추는 없다 — 목록에서 고른 줄을
- * 다시 누르면 고르기가 풀린다. ⛔ 「ERP 구매입고: …」 표시와 [ERP 반영] 흉내는 두지 않는다(#265).
- */
 export const DetailPane = ({
   inboundLotId,
   onFinalize,
@@ -188,7 +175,6 @@ export const DetailPane = ({
   onFinalize: (detail: WorkRecordDetail) => void;
 }) => {
   if (inboundLotId === null) return <EmptyState size="sm" title={td.pickTitle} />;
-  /* 고른 건이 바뀌면 편집 상태까지 새로 — 다른 LOT 의 매칭 편집이 남지 않게. */
   return <DetailBody key={inboundLotId} inboundLotId={inboundLotId} onFinalize={onFinalize} />;
 };
 
@@ -210,13 +196,11 @@ const DetailBody = ({
 
   const view = viewOf(data);
   const finalizedAt = formatAt(data.finalizedAt) ?? '—';
-  /* 마감 승인 대기면 [최종 마감], 진행 중이면 꺼진 단추(막힌 이유는 아래 알림), 최종 마감이면 단추 없음. */
   const action =
     view === 'final' ? null : (
       <span className="iwr-check-action">
         <Button
           disabled={view !== 'ready' || editing}
-          /* 진행 중이면 꺼진 까닭은 아래 막힘 알림이다(C-4). */
           aria-describedby={view === 'prog' ? blockedId : undefined}
           leadingIcon={<Icon name="lock" size={16} aria-hidden />}
           onClick={() => onFinalize(data)}

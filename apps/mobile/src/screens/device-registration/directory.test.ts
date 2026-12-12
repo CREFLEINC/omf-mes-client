@@ -52,7 +52,6 @@ describe('작업자 목록 수신', () => {
     expect(seen[0]?.searchParams.get('includeInactive')).toBe('false');
   });
 
-  /* 한 페이지만 받으면 뒤쪽 사번이 오프라인에서 없는 사번이 된다. */
   it('여러 페이지를 끝까지 받는다', async () => {
     const seen: URL[] = [];
     const first = Array.from({ length: 100 }, (_, index) => worker(index + 1));
@@ -81,7 +80,6 @@ describe('작업자 목록 수신', () => {
     expect(entries.at(-1)?.workerNo).toBe('SYN-W-0458');
   });
 
-  /* total 이 실제보다 크면 빈 페이지를 영원히 청하게 된다. */
   it('빈 페이지가 오면 거기서 멈춘다', async () => {
     const seen: URL[] = [];
     const route: StubRoute = {
@@ -120,7 +118,6 @@ describe('받아 둔 목록', () => {
     expect(await loadWorkerDirectory()).toBeNull();
   });
 
-  /* 재직자 0명과 받은 적 없음은 다른 뜻이다. 뒤엣것만 다시 받아야 한다. */
   it('빈 목록을 받아 둔 것은 null이 아니다', async () => {
     await saveWorkerDirectory([]);
 

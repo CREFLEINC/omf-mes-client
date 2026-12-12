@@ -33,7 +33,6 @@ const BASELINE = path.join(HERE, 'baseline.json');
 const SCAN_DIRS = ['apps/web/src', 'apps/mobile/src', 'packages/ui/src'];
 const I18N_DIR = 'packages/i18n/src/ko';
 
-// 저장소에 이미 있는 typescript 패키지를 저장소 루트 기준으로 찾는다.
 let ts;
 try {
   ts = createRequire(path.join(ROOT, 'package.json'))('typescript');
@@ -44,7 +43,6 @@ try {
   process.exit(2);
 }
 
-/** 화면 문구에 영어로 남겨도 되는 업무 용어와 고유 명칭(C-13). 설계 용어집에서 영어로 정한 것만 더한다. */
 const BUSINESS_TERMS = [
   'W/O',
   'P/O',
@@ -82,21 +80,21 @@ const ENGLISH_WORD = new RegExp(
  * 업무 용어와 겹치는 낱말은 넣지 않는다. 「임시」는 「임시 위치 적재」, 「임시 적치」처럼 업무 이름이라 단독으로 넣지 않는다.
  */
 const DEV_PHRASES = [
-  '서버가 아직', // 서버 지원 여부를 알리는 문장(C-13 예시)
-  '아직 확정되지 않은', // 계약 미확정을 알리는 문장(C-13 예시)
-  '응답에 ', // 응답 구조를 설명하는 문장(C-13 예시)
-  '해석하지 않고', // 화면 처리 방식을 설명하는 문장(C-13 예시)
-  '규약', // 연동 규약 설명
-  'API', // 내부 연동 이름
-  '스키마', // 데이터 구조 설명
-  '계약이 ', // 연동 계약 설명
-  '개발 중', // 미완성 기능 안내
-  '준비 중', // 「준비 중」 버튼과 칸(C-4에서 금지)
-  '구현 예정', // 미완성 기능 안내
-  '업데이트 예정', // 미완성 기능 안내(문구 리소스에 「업데이트 예정입니다」 사례가 있음)
-  '미구현', // 미완성 기능 안내
-  'TODO', // 개발 메모가 문구로 남은 것. 주석은 파서가 빼므로 문자열 안의 것만 잡는다
-  '임시 목록', // 계약 미확정 목록 안내(C-13 예시 「아직 확정되지 않은 임시 목록」)
+  '서버가 아직',
+  '아직 확정되지 않은',
+  '응답에 ',
+  '해석하지 않고',
+  '규약',
+  'API',
+  '스키마',
+  '계약이 ',
+  '개발 중',
+  '준비 중',
+  '구현 예정',
+  '업데이트 예정',
+  '미구현',
+  'TODO',
+  '임시 목록',
 ];
 const SCREEN_DIRS = ['apps/web/src/screens', 'apps/mobile/src/screens'];
 const SHARED_NAMES = new Set([
@@ -105,13 +103,9 @@ const SHARED_NAMES = new Set([
   'load-error-banner.tsx',
   'select-field.tsx',
 ]);
-/** 화면에 보이는 글을 받는 속성(C-13 영어 낱말, 개발 사정 표현). children 글은 JSX 글로 따로 본다. */
 const VISIBLE_PROPS = new Set(['label', 'title', 'placeholder', 'aria-label']);
-/** 브라우저 기본 날짜, 일시, 시각 입력(C-12). */
 const NATIVE_DATE_TYPES = new Set(['date', 'datetime-local', 'time']);
-/** 행 선택 버튼 열로 보는 열 키(C-1). */
 const SELECT_KEYS = new Set(['select', 'pick', 'choose']);
-/** 직접 지정한 색(COLOR). var() 대체값 안의 색은 토큰 정의 쪽 문제라 뺀다. */
 const RAW_COLOR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(\s*(?!var\()/;
 const stripVarFallback = (s) => s.replace(/var\([^)]*\)/g, ' ');
 
@@ -134,10 +128,8 @@ const ignored = (line, rule) =>
   new RegExp(`ui-check-ignore:\\s*${rule.replace('-', '\\-')}(?![0-9A-Za-z])`).test(line);
 const isCommentLine = (l) => /^\s*(\/\/|\*|\/\*)/.test(l);
 
-/** DS와 앱이 정의한 CSS 사용자 정의 속성 이름. DS CSS를 찾지 못하면 검사를 멈춘다. */
 const definedTokens = () => {
   const names = new Set();
-  // DS 패키지는 앱 워크스페이스의 node_modules 링크로 찾는다(walk는 node_modules를 건너뛰므로 직접 연다).
   const dsDirs = ['apps/web', 'apps/mobile', 'packages/ui', '.']
     .map((d) => path.join(ROOT, d, 'node_modules', '@crefle', 'web-ui'))
     .filter((d) => existsSync(d));
@@ -157,7 +149,6 @@ const definedTokens = () => {
   for (const f of [...dsRoots, ...appFiles.filter((x) => x.endsWith('.css'))]) {
     for (const m of readFileSync(f, 'utf8').matchAll(/(--[a-zA-Z0-9-]+)\s*:/g)) names.add(m[1]);
   }
-  // 화면 코드가 style 객체로 정하는 사용자 정의 속성(예: style={{ '--pop-reg-scale': scale }}).
   for (const f of appFiles.filter((x) => /\.tsx?$/.test(x))) {
     for (const m of readFileSync(f, 'utf8').matchAll(/['"](--[a-zA-Z0-9-]+)['"]\s*[:,]/g))
       names.add(m[1]);
@@ -181,7 +172,6 @@ const RULES = {
 
 const findings = [];
 const squash = (s) => s.replace(/\s+/g, ' ').trim();
-/** key는 지문에 쓰는 글이다. 줄 번호를 넣지 않아 줄이 밀려도 같은 지문이 된다. */
 const add = (rule, file, line, text, key = text) =>
   findings.push({
     rule,
@@ -194,7 +184,6 @@ const add = (rule, file, line, text, key = text) =>
 const files = SCAN_DIRS.flatMap((d) => walk(path.join(ROOT, d))).filter((f) => !isTest(f));
 const tokens = definedTokens();
 
-// ── 파서 도우미 ─────────────────────────────────────────────
 const parse = (f, src) =>
   ts.createSourceFile(
     f,
@@ -205,7 +194,6 @@ const parse = (f, src) =>
   );
 const lineOf = (sf, pos) => sf.getLineAndCharacterOfPosition(pos).line + 1;
 const span = (sf, node) => [lineOf(sf, node.getStart(sf)), lineOf(sf, node.getEnd())];
-/** 노드가 걸친 줄과 바로 위 주석 줄 중 하나에 예외 주석이 있는가. */
 const ignoredNode = (sf, lines, node, rule) => {
   const [a, b] = span(sf, node);
   for (let i = a; i <= b; i++) if (ignored(lines[i - 1] ?? '', rule)) return true;
@@ -223,7 +211,6 @@ const attrsOf = (el) => {
   return map;
 };
 const isStr = (n) => ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n);
-/** 식 안의 문자열 조각(조건식의 갈래 포함). 템플릿의 ${...} 자리는 X로 둔다. */
 const stringsIn = (expr) => {
   const out = [];
   if (!expr) return out;
@@ -234,12 +221,10 @@ const stringsIn = (expr) => {
   });
   return out;
 };
-/** 값으로 쓰이는 문자열(조건식 갈래, 문자열 잇기, ?? 포함). 함수 호출 인자나 비교 값은 넣지 않는다. */
 const valueStrings = (e) => {
   if (!e) return [];
   if (ts.isParenthesizedExpression(e) || ts.isAsExpression(e)) return valueStrings(e.expression);
   if (isStr(e)) return [textOf(e)];
-  // 템플릿의 ${...} 자리에 든 문자열(예: `${'Cancel'}`)도 화면에 그대로 보이므로 따로 꺼낸다.
   if (ts.isTemplateExpression(e))
     return [textOf(e), ...e.templateSpans.flatMap((s) => valueStrings(s.expression))];
   if (ts.isConditionalExpression(e))
@@ -248,25 +233,21 @@ const valueStrings = (e) => {
     return [...valueStrings(e.left), ...valueStrings(e.right)];
   return [];
 };
-/** style 속성 안의 노드인가. */
 const inStyleAttr = (n) => {
   for (let p = n.parent; p; p = p.parent)
     if (ts.isJsxAttribute(p)) return p.name.getText() === 'style';
   return false;
 };
-/** JSX 속성 값을 식으로 꺼낸다. 값이 없으면(예: disabled) null. */
 const attrExpr = (a) => {
   if (!a?.initializer) return null;
   return ts.isJsxExpression(a.initializer) ? a.initializer.expression : a.initializer;
 };
-/** 문자열 노드의 글. 템플릿은 ${...} 자리를 X로 둔다. */
 const textOf = (n) => {
   if (isStr(n)) return n.text;
   if (ts.isTemplateExpression(n))
     return n.head.text + n.templateSpans.map((s) => `X${s.literal.text}`).join('');
   return null;
 };
-/** 코드 쪽 문자열(가져오기 경로, 타입 위치, 속성 이름, 비교 값)은 화면 문구가 아니다. */
 const isCodeString = (n) => {
   const p = n.parent;
   if (!p) return false;
@@ -282,14 +263,12 @@ const isCodeString = (n) => {
     (ts.isBinaryExpression(p) && /^(===|!==|==|!=)$/.test(p.operatorToken.getText()))
   );
 };
-/** 화면 문구 검사(C-13): 개발 사정 표현, 영어 낱말. 가운뎃점은 모든 문자열에서 따로 본다. */
 const wording = (s) => {
   if (DEV_PHRASES.some((ph) => s.includes(ph))) return '개발 사정 표현';
   if (ENGLISH_WORD.test(s.replace(/X/g, ' '))) return '영어 낱말';
   return null;
 };
 
-/** JSX 속성 값이 참일 수 있는가. disabled={false}는 거짓, 값 없음과 {true}는 참, 그 밖의 식은 참일 수 있음으로 본다. */
 const maybeTrue = (a) => {
   if (!a) return false;
   const e = attrExpr(a);
@@ -297,7 +276,6 @@ const maybeTrue = (a) => {
   if (e.kind === ts.SyntaxKind.FalseKeyword) return false;
   return true;
 };
-/** variant가 채움일 수 있는가. 없음은 기본값 filled, 문자열 식은 갈래 중 filled가 있으면, 문자열이 없는 식은 알 수 없어 채움일 수 있음으로 본다. */
 const maybeFilled = (a) => {
   if (!a) return true;
   const strs = valueStrings(attrExpr(a));
@@ -307,10 +285,8 @@ const maybeFilled = (a) => {
 const scanTs = (f, src, lines) => {
   const sf = parse(f, src);
   visit(sf, (n) => {
-    // C-4: 채움(기본값 포함) 버튼이 비활성일 수 있는데 aria-describedby가 없으면 위반.
     if ((ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) && tagName(n) === 'Button') {
       const at = attrsOf(n);
-      // 저장, 전송 중의 일시 비활성(loading과 함께 쓰는 경우)은 사유를 붙일 대상이 아니다.
       if (
         maybeTrue(at.get('disabled')) &&
         !at.has('aria-describedby') &&
@@ -321,7 +297,6 @@ const scanTs = (f, src, lines) => {
         add('C-4', f, lineOf(sf, n.getStart(sf)), n.getText(sf).slice(0, 110), n.getText(sf));
       }
     }
-    // C-12: type="date", type={'datetime-local'}, type={"time"}, 조건식 갈래 포함.
     if (
       ts.isJsxAttribute(n) &&
       n.name.getText() === 'type' &&
@@ -335,7 +310,6 @@ const scanTs = (f, src, lines) => {
         lines[lineOf(sf, n.getStart(sf)) - 1],
         n.getText(sf),
       );
-    // C-12: 객체 속성 type: 'date' 형태(입력 칸 설정 객체).
     if (
       ts.isPropertyAssignment(n) &&
       n.name.getText().replace(/['"]/g, '') === 'type' &&
@@ -344,7 +318,6 @@ const scanTs = (f, src, lines) => {
       !ignoredNode(sf, lines, n, 'C-12')
     )
       add('C-12', f, lineOf(sf, n.getStart(sf)), n.getText(sf));
-    // C-1: 표 열 정의 객체 { key, render }에서 선택 버튼 열. 첫 열 체크박스(여러 건 선택)는 허용이라 Button이 있는 열만 본다.
     if (ts.isObjectLiteralExpression(n)) {
       const prop = (name) =>
         n.properties.find(
@@ -361,7 +334,6 @@ const scanTs = (f, src, lines) => {
           )
             buttons.push(x);
         });
-        // 버튼 글이 「선택」이거나, 글이나 접근 이름이 select, pick, choose 문구 키를 가리키는 버튼.
         const children = (b) =>
           ts.isJsxOpeningElement(b) ? b.parent.children.map((c) => c.getText(sf)).join(' ') : '';
         const selectText = (b) =>
@@ -382,7 +354,6 @@ const scanTs = (f, src, lines) => {
           );
       }
     }
-    // COLOR: style={...} 안의 문자열, 색 이름 속성(color, background 등)의 문자열에 직접 지정한 색.
     if (ts.isJsxAttribute(n) && n.name.getText() === 'style') {
       for (const s of stringsIn(attrExpr(n))) {
         if (RAW_COLOR.test(stripVarFallback(s)) && !ignoredNode(sf, lines, n, 'COLOR'))
@@ -398,7 +369,6 @@ const scanTs = (f, src, lines) => {
       if (t !== null && RAW_COLOR.test(stripVarFallback(t)) && !ignoredNode(sf, lines, n, 'COLOR'))
         add('COLOR', f, lineOf(sf, n.getStart(sf)), n.getText(sf));
     }
-    // C-13: 문자열을 가운뎃점으로 잇는 곳(예: `${code} · ${name}`, '계획 · 배포', join(' · ')).
     const t = isStr(n) || ts.isTemplateExpression(n) ? textOf(n) : ts.isJsxText(n) ? n.text : null;
     if (t !== null && t.includes('·') && !isCodeString(n) && !ignoredNode(sf, lines, n, 'C-13')) {
       add(
@@ -410,7 +380,6 @@ const scanTs = (f, src, lines) => {
       );
       return;
     }
-    // C-13: 화면에 보이는 글(JSX 글, {'…'} 자식, label, title, placeholder, aria-label 값)의 개발 사정 표현과 영어 낱말.
     let visible = [];
     if (ts.isJsxText(n) && n.text.trim()) visible = [n.text.trim()];
     else if (ts.isJsxExpression(n) && (ts.isJsxElement(n.parent) || ts.isJsxFragment(n.parent)))
@@ -447,11 +416,9 @@ for (const f of files) {
   if (isCss || isTsx) {
     lines.forEach((l, i) => {
       if (isCommentLine(l)) return;
-      // 대체값이 있어도(var(--x, 8px)) 토큰이 정의되지 않았으면 위반이다. 대체값은 화면마다 값이 갈라지는 원인이다.
       for (const m of l.matchAll(/var\((--[a-zA-Z0-9-]+)/g)) {
         if (!tokens.has(m[1]) && !ignored(l, 'TOKEN')) add('TOKEN', f, i + 1, l, `${m[1]}|${l}`);
       }
-      // 토큰 정의 줄은 제외하고, 선언 값 안의 16진 색과 rgb(), hsl()을 본다. var() 대체값 안의 색은 뺀다.
       const decl = l.match(/:\s*([^;{]*)/);
       if (
         isCss &&
@@ -465,7 +432,6 @@ for (const f of files) {
   }
 }
 
-// C-13: 한국어 화면 문구 리소스. 문구 파일의 문자열 값은 모두 화면 문구다(주석은 파서가 뺀다).
 for (const f of walk(path.join(ROOT, I18N_DIR)).filter((x) => x.endsWith('.ts') && !isTest(x))) {
   const src = readFileSync(f, 'utf8');
   const lines = src.split('\n');
@@ -480,7 +446,7 @@ for (const f of walk(path.join(ROOT, I18N_DIR)).filter((x) => x.endsWith('.ts') 
       ? '개발 사정 표현'
       : /[가-힣A-Za-z0-9)X]\s*·\s*[가-힣A-Za-z0-9(X]/.test(s)
         ? '가운뎃점'
-        : // 영어 낱말(업무 약어 제외). 값이 영어 낱말 하나로만 된 문구를 잡는다(예: 'Machine', 'Validation 다시 실행').
+        :
           ENGLISH_WORD.test(s.replace(/X/g, ' '))
           ? '영어 낱말'
           : null;
@@ -488,7 +454,6 @@ for (const f of walk(path.join(ROOT, I18N_DIR)).filter((x) => x.endsWith('.ts') 
   });
 }
 
-// ── 기준선: 위반 지문(규칙|파일|글 해시)별 개수 ─────────────────
 const fp = (x) =>
   `${x.rule}|${x.file}|${createHash('sha1').update(x.key).digest('hex').slice(0, 12)}`;
 const current = {};
@@ -539,7 +504,6 @@ if (args.has('--list'))
   for (const x of findings) console.log(`${x.rule}\t${x.file}:${x.line}\t${x.text}`);
 
 if (args.has('--update-baseline')) {
-  // 고친 지문만 지우거나 개수를 낮춘다. 새 지문은 더하지 않는다.
   const next = { ...baseline };
   for (const [k] of shrunk) {
     if (current[k]) next[k] = { ...next[k], n: current[k].n };

@@ -131,14 +131,11 @@ describe('검사실적·검사결과 공개 페이지 셸', () => {
     expect(await screen.findByText('이름을 불러오지 못했습니다')).toBeVisible();
     expect(screen.queryByText('101')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '실패한 조건 다시 시도' }));
-    /* 목록 품목은 품목코드 · 품목명 두 칸(품목 표기 분리). */
     expect(await screen.findByText('합성 품목 (미사용)')).toBeVisible();
     expect(screen.getByText('ITEM-101')).toBeVisible();
-    /* 잘린 조회 조건 목록 안내 배너는 두지 않는다(사용자 지시 · omf-all-around#217). */
     expect(screen.queryByText('조회 조건 목록 일부만 표시됩니다.')).not.toBeInTheDocument();
     expect(itemRequests).toBe(2);
 
-    // 조회 조건 목록만 본다 — 목록 줄의 품목 단건(/mdm/items/{id})은 번호로 받는다.
     const lookupCalls = calls.filter(
       (url) => url.pathname.startsWith('/mdm/') && !/^\/mdm\/items\/\d+$/.test(url.pathname),
     );
@@ -153,17 +150,14 @@ describe('검사실적·검사결과 공개 페이지 셸', () => {
     ).toEqual([INSPECTION_TYPE_GROUP, OVERALL_JUDGMENT_GROUP].sort());
 
     await user.click(screen.getByText('REQUEST-801'));
-    // 상세는 목록 오른쪽 창(사용자 2026-12-07 개편 안 A · 종전 팝업).
     const dialog = screen.getByRole('region', { name: '검사 결과 상세' });
     expect(within(dialog).getAllByText('불합격').length).toBeGreaterThan(0);
-    // 측정 결과는 쪽을 옮기지 않고 상세 안의 탭으로 본다(사용자 2026-11-02).
     expect(
       await within(dialog).findByRole('tab', { name: '항목별 측정 결과' }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('현재 경로')).not.toHaveTextContent('/measurements');
   });
 
-  /* 「불량 분석」은 보기 단추에서 탭으로 옮겼다(사용자 지시 2026-12-09) — 옛 주소는 새 탭으로 넘긴다. */
   it('옛 주소 view=analysis 는 불량 분석 탭으로 넘기고 분석이 쓰는 조건만 가져간다', async () => {
     renderWithProviders(
       <Routes>

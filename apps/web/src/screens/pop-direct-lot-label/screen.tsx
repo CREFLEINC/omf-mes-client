@@ -55,11 +55,9 @@ import './uniform.css';
 
 const t = messages.popDirectLotLabel;
 
-/** 탭의 처음 정렬 — 종전 서버 차례(발행 대기 = 반영 오래된 순, 재발행 = 최근 발행 순). */
 const defaultOrderOf = (state: LabelState): ListOrder =>
   state === 'UNPRINTED' ? 'oldest' : 'newest';
 
-/** 공장 시각 `MM-DD HH:mm`. */
 const shortAt = (value: string): string => (formatPlantDateTime(value) ?? value).slice(5);
 
 interface ResultView {
@@ -67,7 +65,6 @@ interface ResultView {
   text: string;
 }
 
-/** 찍은 뒤 한 줄 — 분할 LOT 라벨과 같은 판정. */
 const toResultView = (results: readonly DirectPrintResult[], isReprint: boolean): ResultView => {
   const count = (outcome: DirectPrintResult['outcome']) =>
     results.filter((each) => each.outcome === outcome).length;
@@ -97,20 +94,6 @@ const toResultView = (results: readonly DirectPrintResult[], isReprint: boolean)
   };
 };
 
-/**
- * `P-06-03` 직접 등록 LOT 라벨 (POP) — omf-all-around#376. 분할 LOT 라벨(P-01-02)과 같은 모양이다.
- *
- * ```
- * ┌ 위 구획: LOT 번호 스캔 [직접 입력]                                                    ┐
- * ├ 아래 구획: [미출력 N | 출력됨]                          [전체 선택 (N건)] [선택 해제] ┤
- * │ 표: 선택 · LOT 번호 · 종류 · 품목 · 수량 · 위치 · 반영 시각 (출력됨: 출력 횟수 · 최근 발행) │
- * │                                                               총 N건 ‹ 1 / 2 ›        │
- * ├ 작업 줄: [라벨 N장 발행] / [재인쇄] ─────────────────────────────────────────────────┤
- * ```
- *
- * ⭐ 미출력은 여러 줄을 골라 한 장씩 찍고, 출력됨은 한 줄을 골라 사유와 함께 재인쇄한다.
- * ⭐ 스캔은 직접 등록 LOT 만 찾는다 — 입하·생산으로 만든 LOT 은 원래 화면에서 발행한다.
- */
 export const PopDirectLotLabelScreen = () => {
   const { client } = useApiClient();
   const { workerNo, plantId = null } = usePopIdentity();
@@ -142,11 +125,6 @@ export const PopDirectLotLabelScreen = () => {
   const unprintedCount = unprinted.data?.unprintedCount ?? null;
   const isPrintedTab = tab === 'PRINTED';
 
-  /*
-   * 표 차례 — 왼쪽 아래 [최신순 | 오래된순](사용자 지시 2026-12-02). 처음 값은 종전 서버 차례 그대로다: 발행 대기는 반영
-   * 오래된 순, 재발행은 최근 발행 순. 발행 대기는 반영 시각, 재발행은 최근 발행 시각으로 견준다.
-   */
-  /* 스캔으로 찾은 LOT 이 받은 목록 밖(재발행 보기의 최근 것보다 오래됨)이면 맨 앞에 더한다 — 고르고 찍을 수 있게. */
   const all = useMemo(() => {
     const items = current.data?.items ?? [];
     return scannedLot === null ||
@@ -155,7 +133,6 @@ export const PopDirectLotLabelScreen = () => {
       ? items
       : [scannedLot.lot, ...items];
   }, [current.data, scannedLot, tab]);
-  /* 거르기 전의 표 차례 — 스캔으로 고른 줄의 쪽을 찾을 때도 이 차례를 쓴다(찾기 글을 비우면 표가 이 차례다). */
   const ordered = useMemo(
     () =>
       sortByTime(all, order, (lot) =>
@@ -168,7 +145,6 @@ export const PopDirectLotLabelScreen = () => {
     [ordered, query],
   );
   const lotById = useMemo(() => new Map(all.map((lot) => [lot.lotId, lot] as const)), [all]);
-  /* 찍는 차례도 서버 차례(미출력 = 오래된 순)를 따른다. */
   const chosen = all.filter((lot) => selected.has(lot.lotId));
   const chosenNeedingReason = chosen.filter(needsReissueReason);
   const asksReason = chosenNeedingReason.length > 0;
@@ -178,10 +154,6 @@ export const PopDirectLotLabelScreen = () => {
   const allOn = rows.length > 0 && rows.every((lot) => selected.has(lot.lotId));
 
   const tableFitRef = useRef<HTMLDivElement>(null);
-  /*
-   * 탭 · 정렬 · 찾기 · 인쇄 중 안내가 바뀌면 진동 막기 천장을 푼다(pager `resetKey`, T054) — 인쇄 중 안내가 잠깐 자리를
-   * 차지해 줄 수가 줄었다가, 안내가 사라진 뒤에도 그 줄 수에 묶여 아래가 비던 것을 막는다.
-   */
   const pageSize = useFitTableRows(tableFitRef, {
     fallback: 5,
     resetKey: `${tab}|${order}|${query}|${String(printing.isRunning)}`,
@@ -197,7 +169,6 @@ export const PopDirectLotLabelScreen = () => {
     page.setPage(1);
   };
 
-  /* 출력됨은 한 줄만 고른다 — 다시 누르면 푼다. */
   const toggle = (lotId: number): void => {
     setSelected((previous) => {
       if (isPrintedTab) return previous.has(lotId) ? new Set() : new Set([lotId]);
@@ -215,10 +186,6 @@ export const PopDirectLotLabelScreen = () => {
     setSelected(on ? new Set(rows.map((lot) => lot.lotId)) : new Set());
   };
 
-  /*
-   * 스캐너가 번호를 치고 Enter — 서버에 두 보기를 모두 묻는다. 찾으면 그 보기로 옮겨 고르고, 아니면 칸 아래에
-   * 「직접 등록 LOT 이 아니다」를 알린다.
-   */
   const submitScan = async (value: string): Promise<void> => {
     const code = value.trim();
 
@@ -232,7 +199,6 @@ export const PopDirectLotLabelScreen = () => {
       );
       setQuery('');
       setScanError(null);
-      /* 서버 차례가 아니라 표 차례로 — [최신순]으로 바꾼 뒤 스캔해도 고른 줄이 있는 쪽을 보인다(PR #1857 리뷰). */
       page.showIndex(ordered.indexOf(inView));
       return;
     }
@@ -253,7 +219,6 @@ export const PopDirectLotLabelScreen = () => {
       return;
     }
 
-    /* 다른 보기에 있거나 아직 목록에 없다 — 그 보기로 옮겨 번호로 거른 뒤 고른다. 차례는 탭을 눌러 옮길 때와 같다. */
     setTab(found.state);
     setScannedLot(found);
     setOrder(defaultOrderOf(found.state));
@@ -509,7 +474,6 @@ const DirectLotTable = ({
           <tr>
             <th className="fit mid">{t.table.select}</th>
             <th className="fit">{t.table.lotNo}</th>
-            {/* 종류 · 수량은 가운데, 품목은 코드 · 품목명 두 칸(사용자 지시 2026-12-02). */}
             <th className="fit mid">{t.table.lotType}</th>
             <th className="fit">{t.table.itemCode}</th>
             <th>{t.table.itemName}</th>
@@ -602,7 +566,6 @@ const DirectLotTable = ({
   </div>
 );
 
-/** 재인쇄 사유 창 — 분할 LOT 라벨과 같다. 머리 X 없이 사유 타일 + [취소] · [발행]. 사유를 골라야 켜진다. */
 const ReasonDialog = ({
   reasons,
   count,
@@ -613,7 +576,6 @@ const ReasonDialog = ({
 }: {
   reasons: ReturnType<typeof useReissueReasons>;
   count: number;
-  /** 미출력 탭에서 인쇄가 실패한 LOT 수 — 출력됨 탭이면 null. */
   needCount: number | null;
   isReprint: boolean;
   onCancel: () => void;

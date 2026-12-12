@@ -12,18 +12,10 @@ const t = messages.materialPicking;
 
 export interface PickingOrderListProps {
   orders: UseQueryResult<PickingOrder[]>;
-  /* 목록이 현장이 먼저 보고 고르는 자리다. 코드를 그대로 보이면 거기서 영문을 읽는다. */
   pickingTypes: CodeValue[];
   onChoose: (pickingOrderId: number) => void;
 }
 
-/**
- * 집을 지시를 고르는 자리 — 한 줄 표(No · 지시 번호 · 유형 · ›, 사용자 결정 2026-12-02 시안 B). 카드를 줄마다 세우던
- * 것을 걷었다. 줄을 누르면 그 지시를 연다.
- *
- * 확인하지 못한 것을 없는 것으로 말하지 않는다 - 조회가 실패한 것과 받은 지시가 없는 것은
- * 현장에서 할 일이 다르다.
- */
 export const PickingOrderList = ({ orders, pickingTypes, onChoose }: PickingOrderListProps) => {
   const failureText = useLoadFailure();
   const list = orders.data ?? [];
@@ -60,9 +52,6 @@ export const PickingOrderList = ({ orders, pickingTypes, onChoose }: PickingOrde
             </thead>
             <tbody>
               {list.map((order, index) => (
-                /*
-                 * 줄 어디를 눌러도 그 지시를 연다(사용자 지시 2026-12-11). 단추의 눌림(키보드 포함)도 줄로 올라와 한 번만 연다.
-                 */
                 <tr
                   key={order.pickingOrderId}
                   className="pick-table__row-open"

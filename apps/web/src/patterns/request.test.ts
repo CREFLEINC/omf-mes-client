@@ -7,7 +7,6 @@ const errorResponse = (status: number): Response => new Response(null, { status 
 
 describe('runRequest', () => {
   it('성공하면 응답 데이터를 그대로 돌려준다', async () => {
-    // patterns는 리소스 이름을 알지 않는다 — 스텁 본문도 특정 리소스의 형태를 쓰지 않는다.
     const data = await runRequest(async () => ({
       data: { id: 1001 },
       response: okResponse(),
@@ -63,12 +62,6 @@ describe('runRequest', () => {
     });
   });
 
-  /*
-   * ⛔ **이미 정규화된 실패를 network로 덮지 않는다.** 요청을 만들면서 「보낼 수 없다」고
-   * 판정한 실패(낙관적 잠금 토큰 없음 등)가 여기로 올라오는데, 연결 문제로 바꿔 말하면
-   * 사용자는 **할 수 없는 조치**를 한다 — 연결을 확인하고 다시 눌러 본다. 실제로는 화면이
-   * 스스로 멈춘 것이고 푸는 길이 따로 있다.
-   */
   it('⛔ 이미 정규화된 실패는 그대로 올린다 — 연결 문제로 덮지 않는다', async () => {
     const original = new ApiRequestError({
       kind: 'validation',

@@ -28,15 +28,12 @@ const td = t.dialog;
 
 export interface IssueDialogProps {
   plantId: number;
-  /** 고를 수 있는 공급사·품목(목록 위 단추로 열 때). */
   groups: readonly Group[];
-  /** 상세 창에서 열면 그 조합으로 고정. */
   fixed: Group | null;
   onClose: () => void;
   onIssued: (created: MaterialLotBatchCreated, group: Group) => void;
 }
 
-/** 발행 미리보기에 줄로 보일 LOT 수 — 넘으면 「외 N건」. */
 const PREVIEW_ROWS = 5;
 
 const SOURCE_STATUS: Record<BatchSource, 'success' | 'info' | 'idle'> = {
@@ -45,10 +42,6 @@ const SOURCE_STATUS: Record<BatchSource, 'success' | 'info' | 'idle'> = {
   none: 'idle',
 };
 
-/**
- * W-01-14 발행 창 — POP 「자재 관리 LOT 만들기」와 **같은 칸 · 같은 규칙**(screens/W-01-14.md 「발행 창」 · US1-8).
- * 채우기 · 검사 · 본문은 `patterns/material-lot-batch` 하나가 정한다. 라벨은 여기서 찍지 않는다(POP).
- */
 export const IssueDialog = ({ plantId, groups, fixed, onClose, onIssued }: IssueDialogProps) => {
   const reasonId = useId();
   const lotCountId = useId();
@@ -64,7 +57,6 @@ export const IssueDialog = ({ plantId, groups, fixed, onClose, onIssued }: Issue
   const itemDefault = useItemLotDefault(group?.itemId ?? null);
   const uoms = useUomOptions();
 
-  /* 고른 조합의 기본값을 다 읽으면 그 조합으로 한 번 채운다 — 사람이 쓰는 중인 값을 다시 덮지 않는다. */
   const [filled, setFilled] = useState<{
     key: string;
     source: BatchSource;
@@ -153,10 +145,6 @@ export const IssueDialog = ({ plantId, groups, fixed, onClose, onIssued }: Issue
         )
       : null;
 
-  /*
-   * 회색 상자 맨 위에 「발행 예정 LOT」 — 입력 전에는 그 아래 안내 한 줄, 다 넣으면 같은 자리에 발행 예정 LOT 목록
-   * (사용자 지시 2026-11-27). 목록은 앞 `PREVIEW_ROWS` 건만 — 번호 끝 일련번호는 서버가 정하므로 짓지 않는다.
-   */
   const summary =
     check?.ok === true && check.lotQty !== null && check.lotCount !== null && group !== null ? (
       <>
@@ -251,7 +239,6 @@ export const IssueDialog = ({ plantId, groups, fixed, onClose, onIssued }: Issue
 
         {showDraft && draft !== null && filled !== null && (
           <>
-            {/* 기본값이 없을 때의 안내는 아래 「패키징 (선택)」 옆 ⓘ 로(사용자 지시 2026-11-26). */}
             {filled.source !== 'none' && (
               <div>
                 <Chip size="sm" status={SOURCE_STATUS[filled.source]}>
@@ -262,10 +249,6 @@ export const IssueDialog = ({ plantId, groups, fixed, onClose, onIssued }: Issue
 
             <section className="mlot-issue-package" aria-label={td.package}>
               <div className="mlot-issue-package-head">
-                {/*
-                 * 「패키징 유무 (선택)」 체크칸 + ⓘ 한 줄(사용자 지시 2026-11-26) — 켜면 패키징 세 칸이 보이고, 끄면
-                 * 넣던 패키징을 취소한다. 값(`packageOn`)과 검사 · 발행 규칙은 그대로. ⓘ 에 마우스를 올리면 기본값 없음 안내.
-                 */}
                 <span className="mlot-issue-package-title">
                   <Checkbox
                     checked={draft.packageOn}
@@ -281,7 +264,6 @@ export const IssueDialog = ({ plantId, groups, fixed, onClose, onIssued }: Issue
               </div>
               {draft.packageOn ? (
                 <>
-                  {/* 세 칸 한 줄 · 패키징 단위도 이름표를 단다(사용자 지시 2026-11-26). */}
                   <div className="mlot-issue-package-fields mlot-issue-package-row">
                     <div className="field-cell">
                       <span className="field-label">
@@ -298,7 +280,6 @@ export const IssueDialog = ({ plantId, groups, fixed, onClose, onIssued }: Issue
                         value={draft.packageUomId === null ? null : String(draft.packageUomId)}
                         options={packageUoms.map((row) => ({
                           value: String(row.uomId),
-                          /* 패키징 단위는 이름(「봉지」)으로 — 이름이 비면 코드(G2 L17). */
                           label: row.uomName.trim() === '' ? row.uomCode : row.uomName,
                         }))}
                         onChange={(value) => edit({ packageUomId: Number(value) })}
@@ -358,7 +339,6 @@ export const IssueDialog = ({ plantId, groups, fixed, onClose, onIssued }: Issue
               value={draft.supplierLotNo}
               onChange={(event) => edit({ supplierLotNo: event.target.value })}
             />
-            {/* 개수 범위는 라벨 옆 ⓘ 로 — 칸 아래 설명문을 두지 않는다(관리웹 정리 시안 A). 넘으면 오류 문구가 범위를 말한다. */}
             <div className="field-cell">
               <InfoLabel htmlFor={lotCountId} label={td.lotCount} info={td.lotCountHelp} required />
               <TextField

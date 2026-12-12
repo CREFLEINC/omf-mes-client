@@ -66,7 +66,6 @@ describe('측정값 자동 판정', () => {
     expect(judgeMeasured(item(), '십삼')).toBeNull();
   });
 
-  /* 기준이 비어 있으면 자동 판정이 설 수 없다. 육안으로 넘긴다. */
   it('상하한이 비어 있으면 자동 판정이 서지 않는다', () => {
     const noRange = item({ lowerLimit: null, upperLimit: null });
 
@@ -76,7 +75,6 @@ describe('측정값 자동 판정', () => {
 });
 
 describe('항목 판정', () => {
-  /* 사람이 덮어쓸 수 있으면 기준이 뜻을 잃는다. */
   it('측정 항목은 사람이 고른 판정을 쓰지 않는다', () => {
     const entry: Entry = { measured: '20', judged: OK };
 
@@ -88,7 +86,6 @@ describe('항목 판정', () => {
     expect(resultOf(visual(), {})).toBeNull();
   });
 
-  /* 기준이 없어 육안으로 넘어간 측정 항목도 사람이 고른 것을 쓴다. */
   it('기준 없는 측정 항목은 고른 판정을 쓴다', () => {
     const noRange = item({ lowerLimit: null, upperLimit: null });
 
@@ -128,7 +125,6 @@ describe('완료 조건', () => {
     );
   });
 
-  /* 누가 한 점검인지 없이 기록을 남길 수 없다. */
   it('사번이 없으면 완료할 수 없다', () => {
     const entries = { 1: { measured: '13' } };
 
@@ -143,7 +139,6 @@ describe('완료 조건', () => {
     ).toBe(false);
   });
 
-  /* NG 는 남이 읽고 무엇을 할지 정한다. 비고 없이 넘기면 그 판단 근거가 없다. */
   it('NG가 있으면 비고 없이 완료할 수 없다', () => {
     const entries = { 1: { measured: '20' } };
 
@@ -185,7 +180,6 @@ describe('점검 초안', () => {
     ]);
   });
 
-  /* 서버가 라인에서 정해 얼려 둔다. 화면이 실으면 두 곳에 판정 규칙이 생긴다. */
   it('종합 판정을 싣지 않는다', () => {
     const body = toOutboxDraft(submission, '2026-09-01T00:00:00.000Z', '900028').body as Record<
       string,

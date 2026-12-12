@@ -5,13 +5,11 @@ import { runRequest } from '../request';
 
 export type ResourceKind = 'equipment' | 'mold';
 
-/** 찾기 창 한 줄 — 설비·금형을 같은 모양으로 맞춘다. */
 export interface ResourceRow {
   id: number;
   plantId: number;
   code: string;
   name: string;
-  /** 설비의 라인. 금형은 늘 `null` */
   productionLineId: number | null;
   isActive: boolean;
 }
@@ -33,11 +31,6 @@ export const resourcePickerKeys = {
   ) => ['resource-picker', kind, plantId, lineId, term, page] as const,
 };
 
-/**
- * 사용 중인 것만 낸다 — 사용 중지한 설비·금형을 새로 배정하는 길을 열지 않는다.
- * 서버가 찾는다(`q`) — 금형은 공장마다 수백 건이라 다 받아 화면에서 거르지 않는다.
- * 설비는 라인을 주면 그 라인 것만 낸다(4M 은 라인으로 설비를 좁혀 왔다).
- */
 export const useResourceSearch = (
   kind: ResourceKind,
   plantId: number | null,

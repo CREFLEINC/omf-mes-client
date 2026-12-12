@@ -12,10 +12,8 @@ export type BalanceSummary = components['schemas']['InventoryBalanceSummary'];
 export type Warehouse = components['schemas']['Warehouse'];
 export type Location = components['schemas']['Location'];
 
-/** 오른쪽 표는 한 번에 받는다 — 한 품목 · 한 위치의 LOT 줄은 많지 않다. 넘으면 앞 쪽만 보인다. */
 export const DETAIL_SIZE = 200;
 
-/** 이 화면이 쓰는 조회와 캐시 키. 이 화면이 소유한다. */
 export const popStockKeys = {
   all: ['pop-stock-inquiry'] as const,
   warehouses: ['pop-stock-inquiry', 'warehouses'] as const,
@@ -31,7 +29,6 @@ export interface Page<T> {
   total: number;
 }
 
-/** 사용 중인 창고 — 같은 공장 것만 온다(서버가 단말 공장으로 거른다). */
 export const useWarehouses = (): UseQueryResult<Warehouse[]> => {
   const { client } = useApiClient();
 
@@ -47,7 +44,6 @@ export const useWarehouses = (): UseQueryResult<Warehouse[]> => {
   });
 };
 
-/** 단위 번호 → 코드. 잔액 줄은 단위를 번호로만 준다. */
 export const useUomCodes = (): ((uomId: number) => string) => {
   const { client } = useApiClient();
   const query = useQuery({
@@ -65,7 +61,6 @@ export const useUomCodes = (): ((uomId: number) => string) => {
   return (uomId) => query.data?.get(uomId) ?? '';
 };
 
-/** 품질 상태 코드 → 이름(관리웹 재고 현황과 같은 코드 그룹 `LOT_STATUS`). 모르면 코드 그대로. */
 export const useQualityNames = (): ((code: string) => string) => {
   const { client } = useApiClient();
   const query = useQuery({
@@ -93,7 +88,6 @@ export interface ItemQuery {
   size: number;
 }
 
-/** 품목별 왼쪽 표 — 창고의 품목 한 줄씩(`groupBy=ITEM`). */
 export const useItemBalances = (
   query: ItemQuery | null,
 ): UseQueryResult<Page<Balance> & { summary: BalanceSummary }> => {
@@ -133,7 +127,6 @@ export interface LocationQuery {
   size: number;
 }
 
-/** 위치별 왼쪽 표 — 창고의 사용 중인 위치. */
 export const useLocations = (query: LocationQuery | null): UseQueryResult<Page<Location>> => {
   const { client } = useApiClient();
 
@@ -168,10 +161,6 @@ export type DetailQuery =
   | { kind: 'item'; warehouseId: number; itemId: number }
   | { kind: 'location'; warehouseId: number; locationId: number };
 
-/**
- * 오른쪽 표 — 고른 품목의 LOT 과 위치, 또는 고른 위치의 품목과 LOT. 둘 다 가장 잘게 나눈 줄(`groupBy=LOCATION`,
- * 품목 · LOT · 위치 한 줄)이다. 요약(보유 · 가용 · 보류 · LOT 수)은 서버가 거른 전체로 센다.
- */
 export const useDetailBalances = (
   query: DetailQuery | null,
 ): UseQueryResult<Page<Balance> & { summary: BalanceSummary }> => {
@@ -204,7 +193,6 @@ export const useDetailBalances = (
   });
 };
 
-/** 스캔 값이 무엇인가. */
 export type ScanMatch =
   | { kind: 'lot'; lotId: number; lotNo: string; itemId: number }
   | { kind: 'location'; locationId: number; locationCode: string }
@@ -214,10 +202,6 @@ export type ScanMatch =
 const same = (left: string, right: string): boolean =>
   left.trim().toUpperCase() === right.trim().toUpperCase();
 
-/**
- * 스캔 값 하나를 LOT · 위치 · 품목 중 하나로 찾는다. 셋을 함께 묻고 **LOT → 위치 → 품목** 차례로 정확히 같은 것을 고른다.
- * 위치는 고른 창고 안에서만 찾는다(위치 코드는 창고마다 겹칠 수 있다).
- */
 export const resolveScan = async (
   client: Client,
   value: string,

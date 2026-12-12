@@ -27,11 +27,9 @@ import type { ErpItem, SelectOption } from './types';
 
 const t = messages.erpItem;
 
-/** 값이 없는 칸은 비워 두지 않는다 — 자료가 없는 것인지 화면이 빠뜨린 것인지 구분되지 않는다. */
 const orEmpty = (value: string | number | null | undefined): ReactNode =>
   value === null || value === undefined || value === '' ? t.values.empty : String(value);
 
-/** 주소의 조건. 조건은 전부 주소가 소유한다 — 새로고침·뒤로가기·공유가 같은 결과를 낸다. */
 interface Filters {
   q: string;
   itemTypeCode: string;
@@ -45,7 +43,6 @@ const readPage = (params: URLSearchParams): number => {
   return Number.isInteger(page) && page > 1 ? page : 1;
 };
 
-/** 쪽 크기 — 고른 적이 없으면 `null`(서버 기본값). */
 const readSize = (params: URLSearchParams): PageSize | null => {
   const size = Number(params.get('size') ?? '');
   return PAGE_SIZES.find((option) => option === size) ?? null;
@@ -76,22 +73,16 @@ interface FilterBarProps {
   onReset: () => void;
 }
 
-/** 입력 중인 값은 이 줄이 갖고, 「조회」를 눌러야 주소로 옮긴다 — 글자마다 요청이 나가지 않게 한다. */
 const FilterBar = ({ applied, itemTypeOptions, onSearch, onReset }: FilterBarProps) => {
   const [draft, setDraft] = useState<Filters>(applied);
   const searchRef = useFitPlaceholderWidth(t.fields.qPlaceholder);
   const typeId = useId();
   const { q, itemTypeCode, includeInactive } = applied;
 
-  // 뒤로가기 등으로 주소가 바뀌면 입력칸도 따라간다.
   useEffect(() => {
     setDraft({ q, itemTypeCode, includeInactive });
   }, [q, itemTypeCode, includeInactive]);
 
-  /*
-   * 초기화는 초안도 함께 비운다 — 주소가 이미 처음 값이면 주소가 바뀌지 않아 따라가는 effect 가
-   * 깨어나지 않고, 치던 값이 그대로 남는다. 「초기화」는 바뀐 것이 있을 때만 보인다(C-6).
-   */
   const reset = (): void => {
     setDraft(EMPTY_FILTERS);
     onReset();
@@ -107,12 +98,10 @@ const FilterBar = ({ applied, itemTypeOptions, onSearch, onReset }: FilterBarPro
         onSearch({ ...draft, q: draft.q.trim() });
       }}
     >
-      {/* 품목 유형 선택 · 품목 검색 · 미사용 포함 순서(사용자 지시 2026-11-24). */}
       <div className="field-cell">
         <label className="field-label" htmlFor={typeId}>
           {t.fields.itemType}
         </label>
-        {/* 유형 목록을 못 받아도 「전체」로는 조회할 수 있다 — 길을 막지 않는다. */}
         <Select
           id={typeId}
           options={[{ value: '', label: t.filters.all }, ...itemTypeOptions]}
@@ -151,17 +140,8 @@ const FilterBar = ({ applied, itemTypeOptions, onSearch, onReset }: FilterBarPro
 
 const EMPTY_ROWS: ErpItem[] = [];
 
-/**
- * 품목정보 조회 (ERP) · W-06-17. ERP 가 보낸 품목을 읽기만 한다 — 쓰기 조작이 하나도 없다.
- *
- * 조회 조건 · 목록만 둔다(omf-all-around#358) — ERP 가 준 칸은 모두 목록 열에 있어 상세 칸은 두지 않는다(사용자 지시
- * 2026-11-24). 조건·쪽을 전부 주소에 둔다.
- * **ERP 에서 온 칸만** 보인다 — 다국어 명칭·LOT 관리 같은 MES 확장 속성은 품목 확장속성 화면의 몫이다. 여기서 함께
- * 보이면 「ERP 가 준 값」으로 읽힌다. 품목그룹은 ERP 코드 그대로 낸다 — 이름을 담은 코드 그룹이 아직 없다(장부 P-67).
- */
 export const ErpItemScreen = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  /* 목록이 창 바닥에서 멈추게 윗변을 잰다(ERP 수신 탭과 같은 아래 여백). */
   const { splitRef, aboveRef } = useFitToViewport();
 
   const filters: Filters = {
@@ -178,12 +158,10 @@ export const ErpItemScreen = () => {
   const rows = list.data?.items ?? EMPTY_ROWS;
   const meta = list.data?.page ?? { page, size: size ?? 0, total: 0 };
 
-  // 서버가 준 쪽을 정본으로 쓴다. size가 0이면 나눗셈이 무한대가 되므로 하한을 둔다.
   const shownPage = meta.page > 0 ? meta.page : 1;
   const totalPages = Math.ceil(meta.total / (meta.size > 0 ? meta.size : 1));
   const isBeyondLast = meta.total > 0 && shownPage > totalPages;
 
-  /** 조건·쪽을 주소로 옮긴다 — 주소가 바뀌면 목록을 다시 조회한다. */
   const applyQuery = (nextFilters: Filters, nextPage = 1, nextSize = size) => {
     setSearchParams(toSearchParams(nextFilters, nextPage, nextSize));
   };
@@ -203,7 +181,6 @@ export const ErpItemScreen = () => {
       width: '112px',
       render: (row) => itemTypes.nameOf(row.itemTypeCode),
     },
-    /* 규격 · 품목 그룹 — 레이아웃 통일(055c65e62)에서 빠졌던 열을 종전 모양 그대로 되살린다(사용자 지시 2026-11-24). */
     {
       key: 'erpSpec',
       header: t.table.erpSpec,
@@ -256,10 +233,6 @@ export const ErpItemScreen = () => {
     <EmptyState size="sm" live title={t.empty.noResultTitle} />
   );
 
-  /*
-   * 조회 상자 + 목록 한 상자 — 상세 칸은 두지 않는다(목록에 같은 값이 모두 열로 있다 · 사용자 지시 2026-11-24).
-   * 상자 짜임 · 클래스는 같은 묶음의 ERP 수신 탭과 같다. 줄 고르기도 없다 — 고를 상세가 없다.
-   */
   return (
     <div className="list-detail-workspace">
       <section
@@ -267,7 +240,6 @@ export const ErpItemScreen = () => {
         className="pane po-board-filter list-detail-filter"
         aria-label={t.panes.filter}
       >
-        {/* 결과가 없어도 조건 줄은 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. */}
         <FilterBar
           applied={filters}
           itemTypeOptions={itemTypes.options}
@@ -289,10 +261,6 @@ export const ErpItemScreen = () => {
               </span>
             )}
           </div>
-          {/*
-           * 조회에 실패했으면 표 자리에 오류 배너만 낸다 — 실패를 「없습니다」로 보이면 안 된다. 배너는 목록 상자 안(ERP 수신
-           * 탭과 같은 자리 · 사용자 지시 2026-11-24).
-           */}
           {list.isError ? (
             <LoadErrorBanner error={list.error} onRetry={() => void list.refetch()} />
           ) : list.isPending ? (

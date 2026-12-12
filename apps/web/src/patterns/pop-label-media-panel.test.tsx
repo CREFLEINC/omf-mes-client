@@ -109,7 +109,6 @@ describe('설정 › 프린터 › 라벨지', () => {
       t.manual,
     ]);
     await user.click(within(sizes).getByRole('radio', { name: t.sizeValue(50, 30) }));
-    /* 규격을 고르면 가로 · 세로 칸은 없다 — 이형지 폭만 남는다. */
     expect(within(dialog()).queryByLabelText(new RegExp(`^${t.width}`, 'u'))).toBeNull();
     await user.click(within(dialog()).getByRole('button', { name: t.save }));
 

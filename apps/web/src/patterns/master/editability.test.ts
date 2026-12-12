@@ -56,7 +56,6 @@ describe('codeLockMessage', () => {
     expect(result).toBe(messages.editability.labelIssued(null));
   });
 
-  /** 그룹 전체가 잠기는 사유다(omf-mes-server#45) — 개별 값의 참조 건수와 무관하다. */
   it('그룹이 시스템 소유면 참조 건수가 있어도 잠근다', () => {
     const result = codeLockMessage({
       codeEditable: false,

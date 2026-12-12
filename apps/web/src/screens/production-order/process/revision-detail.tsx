@@ -33,17 +33,14 @@ import {
   type AvailabilityRequest,
 } from './material-availability';
 
-/** BOM 상세에 재고 칸을 보일 공장·만들 수량(omf-all-around#320). */
 export interface BomAvailabilityContext {
   plantId?: number | null;
   quantity?: number | null;
 }
 
-/** 공정 줄 「자재 투입 스캔」 이름 — Routing 화면과 같은 문구(피처 017 D-6 · 018 FR-014). */
 const inputScanLabel = messages.routing.operationFlags.materialInputManaged;
 
 const flag = (value: boolean | undefined) => (value == null ? '미제공' : value ? '예' : '아니요');
-/** BOM 상세 펼침 칸 — 예/아니요 대신 뜻이 바로 읽히는 말. */
 const said = (value: boolean | undefined, yes: string, no: string) =>
   value == null ? '정보 없음' : value ? yes : no;
 
@@ -72,10 +69,8 @@ const STATUS_CHIP: Record<string, ChipStatus> = {
 const statusLabel = (status: string) =>
   ({ CONFIRMED: '확정', DRAFT: '작성중', OBSOLETE: '폐기' })[status] ?? status;
 
-/** 「ROUTE-F534103708 (개정 1)」 — Routing 상세 머리에서 코드와 개정 번호를 가른다. */
 const REVISION_LABEL = /^(.+) \(개정 (\d+)\)$/;
 
-/** 공정 기준정보 이름만(선택지 이름은 「코드 · 이름」). 모르면 `null`. */
 const processNameOf = (source: LookupResult, id: number | null | undefined): string | null => {
   if (id == null) return null;
   const found = source.entries.find((entry) => entry.value === String(id));
@@ -84,7 +79,6 @@ const processNameOf = (source: LookupResult, id: number | null | undefined): str
   return found.label.startsWith(prefix) ? found.label.slice(prefix.length) : found.label;
 };
 
-/** Routing 상세 표의 조건 칸 — 묶음 순서대로(A안, 사용자 결정 2026-12-03). 짧은 머리 이름 · 읽어 주는 전체 이름. */
 const ROUTING_FLAGS = [
   { key: 'equipmentRequired', short: '설비', name: '설비 필수', group: '필수' },
   { key: 'moldRequired', short: '금형', name: '금형 필수', group: '필수' },
@@ -94,7 +88,6 @@ const ROUTING_FLAGS = [
   { key: 'productionResultManaged', short: '실적', name: '실적 관리', group: '관리' },
   { key: 'isOutsourced', short: '외주', name: '외주', group: '관리' },
 ] as const;
-/** 묶음의 첫 칸 — 왼쪽에 세로선을 그어 「필수 · 관리」를 가른다. */
 const startsGroup = (index: number): boolean =>
   index === 0 || ROUTING_FLAGS[index - 1]?.group !== ROUTING_FLAGS[index]?.group;
 const ROUTING_FLAG_GROUPS = ['필수', '관리'].map((name) => ({
@@ -102,7 +95,6 @@ const ROUTING_FLAG_GROUPS = ['필수', '관리'].map((name) => ({
   size: ROUTING_FLAGS.filter((flagColumn) => flagColumn.group === name).length,
 }));
 
-/** 조건 값 — 예는 ✓, 아니요는 —, 받지 못했으면 「미제공」. 색은 파랑 하나(빨강은 쓰지 않는다). */
 const FlagMark = ({ value }: { value: boolean | undefined | null }) =>
   value == null ? (
     <span className="erp-wo-routing-flag is-unknown">미제공</span>
@@ -141,7 +133,6 @@ export const BomContents = ({
     ...(header.data?.bom.parentItemId ? [header.data.bom.parentItemId] : []),
   ];
   const names = useProductionOrderItemNames(itemIds);
-  /* 품목코드 · 품목명을 두 칸으로 나눠 보인다(사용자 지시 2026-11-24) — 같은 품목 상세 캐시를 쓴다. */
   const items = useItemCodeNames(itemIds);
   const operations = useRoutingOperationOptions(
     header.data?.bom.parentItemId ?? null,
@@ -347,7 +338,6 @@ export const BomContents = ({
           </Chip>
         )}
       </div>
-      {/* 기본 정보 상자는 검사 조회·판정 상세 요약(parts-iqc-facts)과 같은 모양. */}
       <dl className="parts-iqc-facts iqc-inbound-facts" aria-label="BOM 기본 정보">
         <div className="parts-iqc-fact">
           <dt className="field-label">모품목</dt>
@@ -540,7 +530,6 @@ export const RoutingContents = ({
                     '표준 작업시간 (1사이클)',
                     row.standardCycleTimeSec == null ? '미설정' : `${row.standardCycleTimeSec}초`,
                   ],
-                  /* 피처 017 D-6 · 018 FR-014 — 「자재 투입 스캔」(Routing 화면과 같은 이름). */
                   [
                     inputScanLabel,
                     row.materialInputManaged
@@ -602,7 +591,6 @@ export const RoutingContents = ({
   const revision = label === undefined ? null : REVISION_LABEL.exec(label);
   return (
     <>
-      {/* 머리 — Routing 코드 · 개정 칩 · 공정 수(A안, 사용자 결정 2026-12-03). */}
       {label !== '' && (
         <p className="erp-wo-routing-head">
           <strong>{revision?.[1] ?? label ?? '선택한 Routing'}</strong>
@@ -638,10 +626,6 @@ export const RoutingContents = ({
       {!ordered.length ? (
         <p>등록된 공정이 없습니다.</p>
       ) : (
-        /*
-         * 공정 하나 = 표 한 줄(A안, 사용자 결정 2026-12-03). 조건은 「표준 · 필수 · 관리」로 묶은 머리 아래 ✓ / — 로 —
-         * 이름표와 값을 위아래로 쌓지 않는다. 표시명은 정해진 것만 공정 이름 뒤에 흐리게.
-         */
         <>
           <div className="erp-wo-revision-table erp-wo-routing-table">
             <table>
@@ -762,7 +746,6 @@ export const RevisionDetailButton = ({
   itemId?: number;
   iconOnly?: boolean;
   content?: ReactNode;
-  /** BOM 상세에 구성 자재 재고(필요·가용 수량, 재고 상태)를 함께 보인다(omf-all-around#320). */
   availabilityContext?: BomAvailabilityContext;
 }) => {
   const [open, setOpen] = useState(false);

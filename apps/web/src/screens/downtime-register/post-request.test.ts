@@ -24,7 +24,6 @@ describe('toOffsetDateTime', () => {
     expect(toOffsetDateTime(new Date('2026-08-11T07:20:00Z'))).toBe('2026-08-11T14:20:00+07:00');
   });
 
-  /* omf-all-around#364 — 한국(+09:00) 브라우저에서도 칸에 넣은 시각 그대로 +07:00 으로 나간다. */
   it('브라우저가 한국이어도 칸의 14:20 이 `+07:00` 으로 나간다', () => {
     const originalTz = process.env.TZ;
     process.env.TZ = 'Asia/Seoul';
@@ -39,7 +38,6 @@ describe('toOffsetDateTime', () => {
     }
   });
 
-  /* 공장 단말(POP)은 브라우저가 곧 공장 시간대다 — 결과가 같아야 한다. */
   it('브라우저가 공장 시간대여도 같은 값이다', () => {
     const originalTz = process.env.TZ;
     process.env.TZ = 'Asia/Ho_Chi_Minh';
@@ -67,7 +65,6 @@ describe('toDowntimeCreate', () => {
       draft({ interval: interval({ stillOngoing: true }) }),
     );
 
-    /* 「진행 중」이라는 별도 값이 아니라 **끝의 부재**가 그 뜻이다. */
     expect(body).not.toBeNull();
     expect('endedAt' in (body ?? {})).toBe(false);
   });
@@ -90,7 +87,6 @@ describe('toDowntimeCreate', () => {
     );
 
     expect(linked?.breakdownId).toBe(5301);
-    /* 앞뒤 공백은 내용이 아니다 — 그대로 보내면 빈 메모가 값 있는 메모로 남는다. */
     expect(linked?.remarks).toBe('합성 메모');
 
     const bare = toDowntimeCreate(EQUIPMENT_ID, draft({ remarks: '   ' }));

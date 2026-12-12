@@ -5,7 +5,6 @@ import { destinationLocationLabel, locationLabelWithRole } from './system-locati
 
 const ROLES = messages.warehouseLocation.values.systemRoles;
 
-/* omf-all-around#268 — 출고 요청 입고지 · 입하 적치 위치를 다른 화면과 같은 규칙으로. */
 describe('locationLabelWithRole', () => {
   it('사람이 만든 위치는 「코드 · 별칭」, 별칭이 없으면 「코드 · 이름」', () => {
     expect(

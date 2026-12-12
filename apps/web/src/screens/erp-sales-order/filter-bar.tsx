@@ -21,29 +21,15 @@ import type { SelectOption } from './types';
 
 const t = messages.erpSalesOrder;
 
-/** 「조건 더보기」에 접는 조건 — 상태 · 미편성만. 진행은 탭 줄 위 라벨이다(#358). */
 type HiddenKey = 'status' | 'unassignedOnly';
 
 export interface ErpSalesOrderFilterBarProps {
   appliedFilters: SalesOrderFilters;
-  /** 수주 상태 선택지 — 공통코드 `SALES_ORDER_STATUS`(서버 장부 P-68) */
   statusOptions: SelectOption[];
   onSearch: (filters: SalesOrderFilters) => void;
   onReset: () => void;
 }
 
-/**
- * 조건 줄. 고치는 동안은 초안(`draft`)에만 담고 「조회」를 눌러야 주소로 간다.
- *
- * 진행은 걸린 조건 값을 그대로 이어 간다(#358 — 탭 줄 위 진행 라벨은 2026-12-04 사용자 지시로 걷었다).
- *
- * 상태 선택지는 공통코드 `SALES_ORDER_STATUS` 에서 온다(서버 #737 · 장부 P-68). 화면에 값을 박지 않는다.
- *
- * **보이는 칸은 셋이다**(C-6) — 수주일 · 고객사 · 수주번호. 수주일은 흐린 문구 길이만큼, 선택칸(고객사 · 상태)은 같은
- * 폭, 수주번호는 좁음이다(구매발주 탭과 같다 · 사용자 지시 2026-11-24).
- * 상태 · 미편성만은 「조건 더보기」에 접고, 접힌 칸에 걸린 조건은 칩으로만 알린다. 「초기화」는 바뀐 것이 있을
- * 때만 보인다. [조회][초기화][조건 더보기]는 줄 오른쪽 끝(#358).
- */
 export const ErpSalesOrderFilterBar = ({
   appliedFilters,
   statusOptions,
@@ -56,7 +42,6 @@ export const ErpSalesOrderFilterBar = ({
   const statusId = useId();
   const more = useFilterMore();
   const { q, customer, status, from, to, unassignedOnly, progress } = appliedFilters;
-  /* 주소가 바뀌면(뒤로가기·초기화) 초안도 따라간다. 진행은 초안을 거치지 않아 따라가지 않는다. */
   useEffect(
     () => setDraft((current) => ({ ...current, q, customer, status, from, to, unassignedOnly })),
     [q, customer, status, from, to, unassignedOnly],
@@ -67,22 +52,16 @@ export const ErpSalesOrderFilterBar = ({
   const search = (): void => {
     onSearch({ ...draft, progress });
   };
-  /*
-   * 초기화는 초안도 함께 비운다 — 주소가 이미 처음 값이면 주소가 바뀌지 않아 따라가는 effect 가
-   * 깨어나지 않고, 치던 값이 그대로 남는다.
-   */
   const reset = (): void => {
     setDraft(DEFAULT_FILTERS);
     onReset();
   };
 
-  /* 진행은 초안을 거치지 않으므로 걸린 값으로 견준다 — 초안에 남은 옛 진행이 「바뀜」으로 읽히지 않게. */
   const isChanged = hasChangedFilters(DEFAULT_FILTERS, { ...draft, progress }, appliedFilters);
   const hiddenChips: HiddenFilterChip<HiddenKey>[] = [];
   if (status !== '') {
     hiddenChips.push({
       key: 'status',
-      /* 칩에는 코드가 아니라 선택지 이름을 낸다. 선택지를 아직 못 받았으면 받은 값 그대로. */
       label: t.filters.chip(
         t.fields.status,
         statusOptions.find((option) => option.value === status)?.label ?? status,
@@ -101,7 +80,6 @@ export const ErpSalesOrderFilterBar = ({
   return (
     <>
       <div className="filter-bar erp-data-filter-row">
-        {/* 수주일 · 고객사 검색 · 수주 번호 검색 순서(구매발주 탭과 같다 · 사용자 지시 2026-11-24). */}
         <DateRangeFields
           clearable
           className="erp-so-period-field"
@@ -116,7 +94,6 @@ export const ErpSalesOrderFilterBar = ({
           <label className="field-label" htmlFor={customerId}>
             {t.filters.customerSelect}
           </label>
-          {/* 거래처는 천여 건이라 칸이 쪽 단위로 받는다(사용자 지시 2026-10-29). */}
           <PartnerSelect
             id={customerId}
             includeInactive
@@ -135,7 +112,6 @@ export const ErpSalesOrderFilterBar = ({
           clearLabel={messages.common.clear}
           containerClassName={`filter-field-sm erp-order-search ${FIT_PLACEHOLDER_CLASS}`}
         />
-        {/* 조회 · 초기화 · 조건 더보기는 줄 오른쪽 끝(단말 관리와 같다 · #358). 초기화는 바뀐 것이 있을 때만. */}
         <div className="filter-actions field-cell-unlabeled">
           <Button onClick={search}>{messages.common.search}</Button>
           {isChanged && (
@@ -147,7 +123,6 @@ export const ErpSalesOrderFilterBar = ({
         </div>
       </div>
 
-      {/* `hidden` 은 감싸는 상자에 둔다 — `.filter-bar` 의 display 가 속성을 덮는다. */}
       <div id={more.id} className="erp-so-more" hidden={!more.isOpen}>
         <div className="filter-bar">
           <div className="field-cell erp-so-select-field">
@@ -161,7 +136,6 @@ export const ErpSalesOrderFilterBar = ({
               onChange={(value) => update('status', value)}
             />
           </div>
-          {/* 확인칸은 라벨이 오른쪽에 붙어 라벨 층이 없다 — 윗선을 맞추려 라벨 없는 셀에 담는다. */}
           <div className="field-cell field-cell-unlabeled">
             <Checkbox
               checked={draft.unassignedOnly}

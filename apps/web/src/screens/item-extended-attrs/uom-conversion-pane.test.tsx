@@ -55,10 +55,6 @@ describe('UomConversionPane — 표시', () => {
     expect(screen.queryByText('7001')).not.toBeInTheDocument();
   });
 
-  /*
-   * **환산 비율을 표기만 바꾸지 않는다.** 자릿수를 맞추거나 반올림하면
-   * 사용자가 고치지 않은 줄이 저장할 때 다른 값이 된 것처럼 보인다.
-   */
   it('환산 비율을 자릿수 그대로 낸다', () => {
     renderPane();
 
@@ -93,19 +89,12 @@ describe('UomConversionPane — 표시', () => {
   });
 });
 
-/**
- * **이 자원에는 유일 제약이 있다.**
- *
- * 서버가 준 목록에 이미 겹친 줄이 있을 수 있으므로(옛 자료) 저장을 눌러야 알게 하지 않고
- * 미리 밝히고 막는다. 배치 규범 4에 따라 **사유를 붙인** 비활성이다.
- */
 describe('UomConversionPane — 이미 겹친 줄 (M29)', () => {
   const duplicated = (() => {
     const [first] = toUomConversionDrafts(uomConversionFixtures);
 
     return [
       { ...first!, draftId: 'saved:4001' },
-      /* 환산 비율과 유효 종료만 다른 줄 — 유일 제약의 컬럼이 아니라 서버에게는 같은 짝이다. */
       { ...first!, draftId: 'saved:4002', conversionRate: '9', effectiveTo: '' },
     ];
   })();
@@ -129,7 +118,6 @@ describe('UomConversionPane — 이미 겹친 줄 (M29)', () => {
     expect(screen.getByText(/겹친 줄을 고치거나 지운 뒤 저장하세요/)).toHaveAttribute('id', noteId);
   });
 
-  /* 사유가 붙은 비활성은 저장을 실제로 부르지 않아야 한다 — 눌러도 아무 일이 없다. */
   it('겹친 줄이 있으면 저장을 눌러도 바깥에 알리지 않는다', async () => {
     const { onSave, user } = renderPane({ drafts: duplicated, isDirty: true });
 
@@ -138,10 +126,6 @@ describe('UomConversionPane — 이미 겹친 줄 (M29)', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
-  /*
-   * 반대 방향 — **겹치지 않으면 사유를 붙이지 않는다.**
-   * 모든 비활성에 문구를 붙이면 정작 읽어야 할 사유가 묻힌다(배치 규범 4).
-   */
   it('겹친 줄이 없으면 저장에 사유가 붙지 않는다', () => {
     renderPane({ isDirty: true });
 
@@ -170,7 +154,6 @@ describe('UomConversionPane — 액션', () => {
     expect(onAdd).toHaveBeenCalledTimes(1);
   });
 
-  /* 「수정」이 둘이면 어느 줄을 고치는 것인지 알 수 없다. */
   it('행 액션의 이름이 줄마다 다르다', () => {
     renderPane();
 

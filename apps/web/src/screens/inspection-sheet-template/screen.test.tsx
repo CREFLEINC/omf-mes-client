@@ -70,7 +70,6 @@ const template = (overrides: Partial<InspectionSheetTemplate> = {}): InspectionS
 interface Recorded {
   method: string;
   path: string;
-  /** 조회 조건(쿼리) — 모델 칸이 목록 요청에 싣는 품목 번호를 본다(#226). */
   search: URLSearchParams;
   headers: Headers;
   body: string;
@@ -81,12 +80,10 @@ const setup = (
   plantCode = 'PL13',
   auditEvents: Record<string, unknown>[] = [],
   discardError: Record<string, unknown> | null = null,
-  /** 목록 응답 — 없으면 상세 하나 */
   listRows: InspectionSheetTemplate[] = [detail],
 ) => {
   const requests: Recorded[] = [];
   const stub = createStubFetch([
-    /* OA 공장 판단(omf-all-around#89) — 계정 범위(사업부 8301 전체)가 덮는 공장의 코드. */
     {
       match: (r) =>
         new URL(r.url).pathname.endsWith('/mdm/code-values') &&
@@ -122,7 +119,6 @@ const setup = (
       match: (r) => r.method === 'GET' && new URL(r.url).pathname.endsWith(`${LIST}/11`),
       respond: () => jsonResponse(detail, { headers: { ETag: '"4"' } }),
     },
-    /* 모델 칸(`ItemSelect`)이 펼칠 때 묻는 품목 목록(#226). */
     {
       match: (r) => new URL(r.url).pathname.endsWith('/mdm/items'),
       respond: () =>
@@ -154,12 +150,10 @@ const setup = (
       match: (r) => r.method === 'POST' && new URL(r.url).pathname.endsWith(':confirm'),
       respond: () => jsonResponse(detail),
     },
-    /* 작성 취소 · 폐기 · 변경 이력(omf-all-around#214) */
     {
       match: (r) => r.method === 'POST' && new URL(r.url).pathname.endsWith(':obsolete'),
       respond: () => jsonResponse({ ...detail, statusCode: 'OBSOLETE' }),
     },
-    /* 재사용(omf-all-around#255) */
     {
       match: (r) => r.method === 'POST' && new URL(r.url).pathname.endsWith(':reactivate'),
       respond: () => jsonResponse({ ...detail, statusCode: 'CONFIRMED' }),
@@ -214,7 +208,6 @@ const openRow = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 describe('검사표 기준', () => {
-  /* 골라도 목록은 그대로 — 접기는 「목록 접기」로만(#350 사용자 지시). */
   it('목록에서 기준을 골라도 목록은 펼친 채이고, 「목록 접기」 · 「목록 펼치기」로 접고 편다', async () => {
     window.localStorage.removeItem('omf-mes:inspection-sheet-template:split');
     const { user } = setup(template());
@@ -255,7 +248,6 @@ describe('검사표 기준', () => {
     );
   });
 
-  /* 모델(품목)은 칸에서 바로 검색해 고른다(omf-all-around#226) — 고르면 바로 조회하고 「전체」는 종전 × 처럼 조건을 푼다. */
   it('모델은 칸에서 검색해 고르면 바로 조회하고, 「전체」를 고르면 조건을 푼다(#226)', async () => {
     const { user, requests } = setup(template());
     await screen.findByRole('button', { name: t.list.openRow('AAR4') });
@@ -282,15 +274,12 @@ describe('검사표 기준', () => {
     );
     expect(row).toHaveTextContent(t.layouts.OP!);
     expect(row).toHaveTextContent(t.statuses.DRAFT!);
-    /* 재료 · 확정자 열(#208) */
     expect(row).toHaveTextContent('방청 처리');
     expect(screen.getByRole('columnheader', { name: t.columns.material })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: t.columns.confirmedBy })).toBeInTheDocument();
-    /* 표는 품목마다 한 줄 — 버전은 상세에서 고른다(#208). */
     expect(screen.queryByRole('columnheader', { name: t.columns.version })).not.toBeInTheDocument();
   });
 
-  /* 사용 여부 — 작성중 · 확정은 사용, 폐기는 미사용. 처음에는 사용만 보인다(#208). */
   it('사용 여부 열이 보이고, 폐기된 버전은 처음 목록에서 빠진다', async () => {
     setup(template());
     const row = await screen.findByRole('row', { name: /AAR4/ });
@@ -300,12 +289,10 @@ describe('검사표 기준', () => {
 
   it('폐기된 버전만 있으면 처음 목록은 비어 있다', async () => {
     setup(template({ statusCode: 'OBSOLETE' }));
-    /* 받은 판은 있으니 「등록한 기준이 없다」가 아니라 「조건에 맞는 기준이 없다」다. */
     expect(await screen.findByText(t.list.emptyFiltered)).toBeInTheDocument();
     expect(screen.queryByRole('row', { name: /AAR4/ })).not.toBeInTheDocument();
   });
 
-  /* 조건을 바꾸면 「조회」를 누르지 않아도 바로 걸린다(사용자 지시 · #208). 재료는 입력을 멈추면 걸린다. */
   it('재료를 입력하면 조회 단추 없이 바로 걸린다', async () => {
     const { user } = setup(template());
     await screen.findByRole('row', { name: /AAR4/ });
@@ -319,7 +306,6 @@ describe('검사표 기준', () => {
     const { user } = setup(template());
     await screen.findByRole('row', { name: /AAR4/ });
 
-    /* 상태는 「조건 더보기」 안에 접혀 있다(C-6). */
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
     await user.click(screen.getByRole('combobox', { name: t.list.status }));
     await user.click(screen.getByRole('option', { name: t.statuses.CONFIRMED }));
@@ -327,7 +313,6 @@ describe('검사표 기준', () => {
     expect(await screen.findByText(t.list.emptyFiltered)).toBeInTheDocument();
   });
 
-  /* 상태는 줄(품목의 가장 높은 버전) 기준으로 거른다(#208). */
   it('상태를 확정으로 거르면 작성중인 품목 줄은 빠진다', async () => {
     const { user } = setup(template());
     await screen.findByRole('row', { name: /AAR4/ });
@@ -340,7 +325,6 @@ describe('검사표 기준', () => {
     expect(await screen.findByText(t.list.emptyFiltered)).toBeInTheDocument();
   });
 
-  /* C-6 — 보이는 칸은 품목 · 재료(검사 기준 탭 안이면 맨 앞 검사 유형까지 셋), 양식 · 상태는 「조건 더보기」. */
   it('양식 · 상태는 접혀 있고, 접힌 채 걸린 조건은 칩으로 알리며 ×가 그 조건만 푼다', async () => {
     const { user } = setup(template());
     await screen.findByRole('row', { name: /AAR4/ });
@@ -352,7 +336,6 @@ describe('검사표 기준', () => {
     await user.click(screen.getByRole('combobox', { name: t.list.status }));
     await user.click(screen.getByRole('option', { name: t.statuses.CONFIRMED }));
     expect(await screen.findByText(t.list.emptyFiltered)).toBeInTheDocument();
-    /* 펼쳐 있으면 칸에 값이 보이므로 칩을 내지 않는다. */
     expect(screen.queryByText(t.list.chipStatus(t.statuses.CONFIRMED!))).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.close }));
@@ -377,7 +360,6 @@ describe('검사표 기준', () => {
     expect(screen.queryByRole('button', { name: messages.common.reset })).not.toBeInTheDocument();
   });
 
-  /* 양식 · 재료는 받은 쪽 안에서 거른다(#208). */
   it('재료 조건에 맞지 않으면 조건 결과 없음 안내가 나온다', async () => {
     const { user } = setup(template());
     await screen.findByRole('row', { name: /AAR4/ });
@@ -389,7 +371,6 @@ describe('검사표 기준', () => {
     expect(screen.queryByRole('row', { name: /AAR4/ })).not.toBeInTheDocument();
   });
 
-  /* 양식 · 재료 조건은 품목의 가장 높은 버전에 건다(#208 리뷰 반영) — 옛 버전이 그 품목의 줄로 나오지 않게. */
   it('옛 버전만 재료 조건에 맞으면 그 품목은 걸리지 않는다', async () => {
     const latest = template();
     const old = template({
@@ -417,7 +398,6 @@ describe('검사표 기준', () => {
     expect(await screen.findByRole('row', { name: /AAR4/ })).toBeInTheDocument();
   });
 
-  /* 확정 일시는 머리를 눌러 오름 · 내림차순으로 줄을 세운다(#208). */
   it('확정 일시 머리를 누르면 정렬된다', async () => {
     const { user } = setup(template());
     await screen.findByRole('table', { name: t.list.caption });
@@ -474,7 +454,6 @@ describe('검사표 기준', () => {
     ).toHaveAttribute('aria-current', 'true');
   });
 
-  /* 버전 줄 — 검사 기준 탭 상세와 같다(#208). 버전이 하나면 비교할 것이 없어 「버전 비교」가 없다. */
   it('상세에 버전 줄(버전 · 버전 목록)이 서고, 버전이 하나면 버전 비교는 없다', async () => {
     const { user } = setup(template());
     await openRow(user);
@@ -525,7 +504,6 @@ describe('검사표 기준', () => {
     expect(body.steps).toHaveLength(1);
   });
 
-  /* 기준코드 · 기준명(omf-all-around#260) — 옛 기준은 「-」로 보이고, 새 버전을 만들기 전에 코드 · 이름을 받는다. */
   it('기준코드가 없는 옛 기준은 「-」로 보이고, 새 버전 만들기는 코드 · 이름을 먼저 받아 등록한다', async () => {
     const { user, requests } = setup(
       template({
@@ -543,7 +521,6 @@ describe('검사표 기준', () => {
     await user.click(screen.getByRole('button', { name: t.editor.copyAsNew }));
     const dialog = await screen.findByRole('dialog', { name: t.editor.codeHeading });
     await user.click(within(dialog).getByRole('button', { name: t.editor.basicConfirm }));
-    /* 기준코드는 비우면 서버가 자동 등록한다(omf-all-around#262) — 기준명만 막는다. */
     expect(within(dialog).queryByText(t.editor.noTemplateName)).toBeInTheDocument();
     expect(requests.some((r) => r.method === 'POST')).toBe(false);
 
@@ -579,7 +556,6 @@ describe('검사표 기준', () => {
     });
   });
 
-  /* 새 기준의 모델 · 사업부 · 양식은 팝업에서 고른다 — 검사 기준 탭의 「기준 추가」 창과 같다(#208). */
   it('새 기준 등록은 기본 정보 팝업으로 열리고, 모델을 고르지 않으면 넘어가지 않는다', async () => {
     const { user, requests } = setup(template());
     await user.click(await screen.findByRole('button', { name: '기준' }));
@@ -594,7 +570,6 @@ describe('검사표 기준', () => {
     expect(requests.some((r) => r.method === 'POST')).toBe(false);
   });
 
-  /* 버그 수정(#208) — 팝업을 여는 것만으로 뒤 상세 칸이 새 기준으로 바뀌면 안 된다. */
   it('새 기준 등록 팝업을 열어도 뒤에 열린 기준 상세는 그대로다', async () => {
     const { user } = setup(template());
     await openRow(user);
@@ -678,7 +653,6 @@ describe('검사표 기준', () => {
       );
     });
 
-    /* 재사용(omf-all-around#255) — 폐기 버전만. 줄은 그 품목의 가장 높은 버전이라 줄은 확정, 연 상세는 폐기로 둔다. */
     it('폐기 버전은 「재사용」이 서고, 확인 뒤 :reactivate 를 잠금 버전과 함께 보낸다', async () => {
       const obsolete = template({
         statusCode: 'OBSOLETE',
@@ -710,7 +684,6 @@ describe('검사표 기준', () => {
       expect(screen.queryByRole('button', { name: t.editor.reactivate })).not.toBeInTheDocument();
     });
 
-    /* 다른 모델로 복사(omf-all-around#255) — 기본 정보 창에서 모델을 골라야 넘어간다. */
     it('「복사」는 「검사표 기준 복사」 창을 열고, 모델을 고르지 않으면 등록하지 않는다', async () => {
       const { user, requests } = setup(template());
       await openRow(user);

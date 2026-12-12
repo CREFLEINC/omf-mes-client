@@ -21,10 +21,6 @@ const renderMenu = (onChange: (value: string) => void) =>
   );
 
 describe('PopoverButton', () => {
-  /**
-   * 선택 칸의 목록은 `body` 에 그려져 DOM 으로는 판 밖이다. 선택지를 누르는 것을 「밖을 눌렀다」로 보면 판이 먼저
-   * 닫혀 고른 값이 전해지지 않는다(상단 바 언어 선택 · 사용자 2026-11-27).
-   */
   it('판 안 선택 칸의 선택지를 누르면 고른 값이 전해진다', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

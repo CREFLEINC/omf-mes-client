@@ -1,7 +1,3 @@
-/**
- * 교대 휴식(점심 · 휴식 · 야식) 줄 — 이름 · 시작 · 종료(서버 #1215, 사용자 2026-12-02 「점심시간, 휴식시간 … 고려 필요」).
- * 자동 분배가 교대 가동 시간에서 이 시간을 뺀다. 교대 시간 밖이거나 서로 겹치면 서버가 그 칸에 오류를 붙인다.
- */
 import { Button, Icon, IconButton, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
@@ -12,14 +8,12 @@ const td = messages.shiftManagement.dialog;
 export interface BreakDraft {
   key: string;
   breakName: string;
-  /** `HH:MM` — 보낼 때 초를 붙인다. */
   startTime: string;
   endTime: string;
 }
 
 export const MAX_BREAKS = 10;
 
-/** 서버가 휴식 줄에 붙이는 칸 오류 열쇠 — `breaks[0].startTime`. */
 export const breakFieldKey = (index: number, field: 'breakName' | 'startTime' | 'endTime') =>
   `breaks[${String(index)}].${field}`;
 

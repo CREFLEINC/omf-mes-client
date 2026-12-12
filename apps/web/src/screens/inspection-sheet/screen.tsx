@@ -63,7 +63,6 @@ type InspectionSheetSummary = components['schemas']['InspectionSheetSummary'];
 const t = messages.inspectionSheet;
 const hubText = messages.common.inspectionHub;
 
-/** 한 줄 말줄임 칸 — 전체 값은 `title` 로 보인다. */
 const Ellipsis = ({ text, title, muted }: { text: string; title?: string; muted?: boolean }) => (
   <span
     className={
@@ -76,7 +75,6 @@ const Ellipsis = ({ text, title, muted }: { text: string; title?: string; muted?
 );
 const SIGN_PERMISSION = 'W-03-14';
 
-/** `YYYY-MM-DD`(브라우저 로컬 = 현장) → 그날 0시의 UTC ISO. 「까지」는 다음 날 0시 미만으로 보낸다. */
 const dayStart = (day: string, plusDays = 0): string | undefined => {
   if (day === '') return undefined;
   const date = new Date(`${day}T00:00:00`);
@@ -85,11 +83,8 @@ const dayStart = (day: string, plusDays = 0): string | undefined => {
 };
 
 interface Filter {
-  /** LOT · 시리얼 스캔 칸 하나(사용자 지시 2026-11-02) — 무엇으로 거를지는 `useScanFilter` 가 정한다. */
   scan: string;
-  /** 상세 조건(펼치기) — 모델(품목 번호 · 이름)과 작업지시 번호(사용자 지시 2026-11-02 · #217). */
   itemId: string;
-  /** 양식(OP향 · PP향) — 비면 전체(사용자 지시 2026-11-02). */
   formLayoutCode: '' | 'OP' | 'PP';
   workOrderNo: string;
   status: '' | InspectionSheet['statusCode'];
@@ -111,7 +106,6 @@ const EMPTY_FILTER: Filter = {
   size: PAGE_SIZE,
 };
 
-/** 「초기화」를 세울지 견줄 꼴 — 쪽 번호 · 쪽 크기는 조회 조건이 아니라 같은 값으로 둔다. */
 const conditionsOf = (filter: Filter): Filter => ({ ...filter, page: 1, size: PAGE_SIZE });
 
 type HiddenKey = 'itemId' | 'workOrderNo';
@@ -130,7 +124,6 @@ const toQuery = (
   size: filter.size,
 });
 
-/** 스캔 칸(LOT · 시리얼)과 작업지시 번호를 서버 조건으로 — 둘 다 정해지기 전은 `null`(조회를 미룬다). */
 const useListFilter = (
   filter: Filter,
 ): Pick<InspectionSheetListQuery, 'lotNo' | 'serialNo' | 'workOrderId'> | null => {
@@ -139,13 +132,8 @@ const useListFilter = (
   return scan === null || workOrder === null ? null : { ...scan, ...workOrder };
 };
 
-/** 모델 칸 맨 앞 — 거르지 않음. */
 const ALL_MODELS = [{ value: '', label: t.list.statusAll }];
 
-/**
- * 승인 · 확인이 막히는 까닭 — 서버(`inspection-sheet-sign.service` assertDecidable)와 같은 조건: 서명이 필요한 공정은 모두
- * 서명돼 있어야 하고, 판정이 들어간 공정은 최종 판정이 모두 OK 여야 한다. 막히지 않으면 `null`(사용자 지시 2026-11-02).
- */
 const decideBlockOf = (sheet: InspectionSheet): string | null => {
   const unsigned = sheet.steps.filter((step) => step.signRequired && !step.result?.signedAt);
   if (unsigned.length > 0)
@@ -159,25 +147,16 @@ const decideBlockOf = (sheet: InspectionSheet): string | null => {
 
 type CancelKind = 'all' | 'approve' | 'check';
 
-/** 상태 표식 색 — 완료 초록, 작성중 주황(검사 실적의 판정 표식과 같은 모양 · #217). */
 const StatusChip = ({ status }: { status: InspectionSheet['statusCode'] }) => (
   <Chip variant="status" size="sm" status={status === 'COMPLETED' ? 'success' : 'warning'}>
     {t.statuses[status] ?? status}
   </Chip>
 );
 
-/**
- * 검사표 진행 — ① 공정 검사(입력한 단계/전체) → ② 승인, 끝에 완료 · 미완료(사용자 시안 2026-11-02 · #217).
- * 승인 단계는 승인과 확인이 모두 되면(검사표 완료) 끝난다.
- */
 const SheetProgress = ({ sheet }: { sheet: InspectionSheet }) => {
   const p = t.detail.progress;
   const recorded = sheet.steps.filter((step) => step.result !== null).length;
   const completed = sheet.statusCode === 'COMPLETED';
-  /*
-   * 승인 · 확인이 하나라도 됐으면 승인 단계로 넘어간 것이다 — 서버는 서명이 필요 없는 공정이 비어 있어도 승인을 받으므로
-   * 공정 검사 수만 보면 승인했는데도 1단계에 머물렀다(사용자 지시 2026-11-02).
-   */
   const deciding = sheet.approvedBy !== null || sheet.checkedBy !== null;
   const inspected = recorded === sheet.steps.length || deciding || completed;
   const steps = [
@@ -186,10 +165,8 @@ const SheetProgress = ({ sheet }: { sheet: InspectionSheet }) => {
       state: inspected ? 'complete' : 'current',
     },
     { label: p.approval, state: completed ? 'complete' : inspected ? 'current' : 'pending' },
-    /* ③ 완료 — 승인 · 확인이 모두 되면 칠한다(끝의 「미완료/완료」 글을 단계로 바꿨다 · 사용자 지시 2026-11-02). */
     { label: p.done, state: completed ? 'complete' : 'pending' },
   ] as const;
-  /* 번호 동그라미 + 이름을 한 줄로, 단계 사이 「—」(시안 모양 — 공용 Stepper 는 이름이 동그라미 아래로 내려간다). */
   return (
     <div className="inspection-sheet-progress">
       <ol aria-label={p.label}>
@@ -208,12 +185,6 @@ const SheetProgress = ({ sheet }: { sheet: InspectionSheet }) => {
   );
 };
 
-/**
- * 제품 검사표 조회(관리웹 · 품질 관리 · W-03-13 · omf-all-around#89). 시리얼별 검사표를 LOT·시리얼로
- * 찾아 본다(후속 공정·품질 부서 조회). 서명 권한(W-03-14)이 있는 관리자는 단계 서명·승인·확인·승인 취소를 한다.
- * 시리얼로 검사표를 열고(없으면 서버가 만든다) 검사 입력 탭에서 입력한다(omf-all-around#316).
- */
-/** OA 공장 전용(omf-all-around#89) — 계정 범위에 OA 공장이 없으면 안내만 보이고 조회를 보내지 않는다. */
 export const InspectionSheetScreen = () => (
   <OaOnlyGate title={t.title} breadcrumbRoot={t.breadcrumbRoot}>
     <InspectionSheetScreenBody />
@@ -224,7 +195,6 @@ const InspectionSheetScreenBody = () => {
   const toast = useToast();
   const { session } = useSession();
   const hub = usePageHub();
-  /* 목록 · 상세 배치 — 검사 조회·판정과 같은 좌우 · 상하 고름과 폭/높이 막대(사용자 지시 · omf-all-around#217). */
   const { splitRef, aboveRef } = useFitToViewport();
   const split = usePaneSplit('omf-mes:inspection-sheet:split', 0.45);
   const layout = useSplitOrientation('omf-mes:inspection-sheet:split-orientation');
@@ -239,22 +209,18 @@ const InspectionSheetScreenBody = () => {
   const [draft, setDraft] = useState<Filter>(EMPTY_FILTER);
   const [filter, setFilter] = useState<Filter>(EMPTY_FILTER);
   const [openId, setOpenId] = useState<number | null>(null);
-  /* 고른 줄을 다시 누르면 고르기를 푼다(상세 닫기 · 사용자 지시 2026-11-02 · #217). */
   const toggleOpen = (id: number) => {
     setDetailTab('basic');
     setOpenId((current) => (current === id ? null : id));
   };
-  /* 상세의 고른 탭 — 꼬리 단추(엑셀 · 승인 · 확인)는 기본 정보 탭에서만 보인다(사용자 지시 2026-11-02). */
   const [detailTab, setDetailTab] = useState<DetailTab>('basic');
   const [reopening, setReopening] = useState(false);
-  /* 승인 · 확인 확정 창(사용자 지시 2026-11-02). */
   const [confirming, setConfirming] = useState<'approve' | 'check' | null>(null);
   const cancelKindRef = useRef<CancelKind>('all');
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState('');
   const lastDecision = useRef<Decision | null>(null);
   const changeTypeLabel = useFourMChangeTypeLabel();
-  /* 시리얼로 추가 창(omf-all-around#316) — 열면 그 검사표를 고르고 검사 입력 탭으로 연다. */
   const [creating, setCreating] = useState(false);
   const [serialDraft, setSerialDraft] = useState('');
   const openSheet = useOpenSheet((opened) => {
@@ -271,7 +237,6 @@ const InspectionSheetScreenBody = () => {
 
   const scan = useListFilter(filter);
   const list = useSheetList(toQuery(filter, scan ?? {}), scan !== null);
-  /* 목록 제목 줄 「검사표 목록 · N건 · 목록 접기」 — 접으면 왼쪽 「목록 N건」 탭(#350). */
   const listCollapse = {
     collapsed: split.collapsed,
     onToggle: split.toggleCollapsed,
@@ -281,10 +246,6 @@ const InspectionSheetScreenBody = () => {
     detail: split.detail,
     layout: layout.control,
   };
-  /*
-   * 모델 · 작업지시는 「조건 더보기」로 접어 둔다(사용자 지시 2026-11-02 · #217 · C-6). 늘 접힌 채로 들어오고, 걸린 조건은
-   * 아래 칩으로 알린다 — × 는 그 조건만 풀어 바로 조회한다.
-   */
   const more = useFilterMore();
   const filterItemId = filter.itemId === '' ? undefined : Number(filter.itemId);
   const filterItemNames = useItemNames([filterItemId]);
@@ -293,9 +254,7 @@ const InspectionSheetScreenBody = () => {
     label: `${label}: ${value}`,
     removeLabel: messages.common.filterMore.remove(label),
   });
-  /* 칩 라벨은 대상 이름(목록 머리글)이다 — 칸 라벨의 「검색」 같은 동작 낱말을 싣지 않는다. */
   const hiddenChips: HiddenFilterChip<HiddenKey>[] = [
-    /* 칩의 값은 펼친 칸이 보이는 글자와 같다(품목코드 · 품목명). */
     ...(filterItemId === undefined
       ? []
       : [
@@ -313,18 +272,15 @@ const InspectionSheetScreenBody = () => {
     setDraft((prev) => ({ ...prev, [key]: '' }));
     setFilter((prev) => ({ ...prev, [key]: '', page: 1 }));
   };
-  /* 「초기화」는 바뀐 것이 있을 때만(C-6) — 편집 중인 값이나 조회에 쓰인 값(상태 칩 포함)이 처음 값과 다를 때. */
   const isChanged = hasChangedFilters(
     conditionsOf(EMPTY_FILTER),
     conditionsOf(draft),
     conditionsOf(filter),
   );
   const periodReversed = draft.from !== '' && draft.to !== '' && draft.from > draft.to;
-  /* 선택 칸(양식 · 모델)은 고르는 즉시 조회 — 조회 단추를 누른 것과 같다(사용자 지시 2026-11-02). */
   const applyNow = (patch: Partial<Filter>) => {
     const next = { ...draft, ...patch };
     setDraft(next);
-    // 기간이 거꾸로면 조회하지 않는다(조회 단추와 같다).
     if (next.from !== '' && next.to !== '' && next.from > next.to) return;
     setFilter((prev) => ({ ...next, page: 1, size: prev.size }));
   };
@@ -355,7 +311,6 @@ const InspectionSheetScreenBody = () => {
   const rows = list.data?.items ?? [];
   const data = sheet.data ?? null;
   const completed = data?.statusCode === 'COMPLETED';
-  /* 취소 갈래 — 승인 · 확인이 모두면 일괄, 하나면 그것(서버는 둘을 함께 비운다 · 사용자 지시 2026-11-02). */
   const cancelKind: CancelKind =
     data?.approvedBy != null && data.checkedBy != null
       ? 'all'
@@ -364,7 +319,6 @@ const InspectionSheetScreenBody = () => {
         : 'check';
   const decideBlock = data === null ? null : decideBlockOf(data);
   const openCancel = () => {
-    /* 알림 문구는 취소를 연 때의 갈래로 — 저장 뒤 다시 받은 검사표로 세면 늘 「확인 취소」가 된다. */
     cancelKindRef.current = cancelKind;
     setReason('');
     setReasonError('');
@@ -373,12 +327,10 @@ const InspectionSheetScreenBody = () => {
   };
 
   const columns: Column<InspectionSheetSummary>[] = [
-    /* 시리얼 번호 · 모델 · 생산 LOT · 작업지시를 칸마다 따로(사용자 지시 2026-11-02 · #217). */
     {
       key: 'serial',
       header: t.columns.serialNo,
       width: '170px',
-      /* 줄 아무 곳이나 눌러 상세를 연다(「보기」 단추 없음 · 사용자 2026-11-02). 시리얼은 키보드로도 여는 글자 단추. */
       render: (row) => (
         <button
           type="button"
@@ -434,7 +386,6 @@ const InspectionSheetScreenBody = () => {
       header: t.columns.status,
       align: 'center',
       width: '80px',
-      /* 승인·확인자는 칸을 따로 두지 않고 title 로 — 1024 폭 창에서 열 하나를 아낀다(상세에는 그대로 보인다). */
       render: (row) => (
         <span
           title={`${t.columns.approval}: ${[row.approvedByName, row.checkedByName].map((name) => name ?? '—').join(', ')}`}
@@ -448,7 +399,6 @@ const InspectionSheetScreenBody = () => {
       header: t.columns.createdAt,
       align: 'center',
       width: '120px',
-      /* 월-일 시:분 — 연도는 title 에. */
       render: (row) => {
         const full = formatPlantDateTime(row.createdAt) ?? '';
         return <Ellipsis text={full.slice(5)} title={full} />;
@@ -458,7 +408,6 @@ const InspectionSheetScreenBody = () => {
 
   return (
     <>
-      {/* 탭 묶음 안이면 탭 막대가 화면 이름을 말한다 — 경로·제목을 세우지 않는다(omf-all-around#210 · #217). */}
       {hub === null && (
         <PageHeader
           title={t.title}
@@ -471,9 +420,7 @@ const InspectionSheetScreenBody = () => {
         />
       )}
 
-      {/* 검색 묶음 — 검사 조회·판정처럼 표와 다른 카드에 둔다(#217). */}
       <section ref={aboveRef} className="pane inspection-sheet-search" aria-label={t.list.search}>
-        {/* 검사 실적 조회 줄과 같은 짜임 — 시작일 · 종료일 · 시리얼 · LOT(스캔 칸 모양), 오른쪽 끝에 [조회] [초기화](#217). */}
         <form
           className="filter-bar inspection-results-filter"
           onSubmit={(event) => {
@@ -495,7 +442,6 @@ const InspectionSheetScreenBody = () => {
               value={draft.to}
               onChange={(e) => setDraft({ ...draft, to: e.target.value })}
             />
-            {/* 양식 — 종료일 바로 오른쪽(OP향 · PP향 제품검사표 · 사용자 지시 2026-11-02). */}
             <div className="field-cell inspection-sheet-layout">
               <label className="field-label" htmlFor={ids.layout}>
                 {t.list.layout}
@@ -510,13 +456,11 @@ const InspectionSheetScreenBody = () => {
                     label: messages.inspectionSheetTemplate.layouts[code] ?? code,
                   })),
                 ]}
-                /* 고르면 바로 조회한다 — 지금 적힌 다른 조건과 함께(사용자 지시 2026-11-02). */
                 onChange={(value) =>
                   applyNow({ formLayoutCode: value as Filter['formLayoutCode'] })
                 }
               />
             </div>
-            {/* LOT · 시리얼 스캔 칸 하나 — LOT 번호로 먼저 찾고 없으면 시리얼로 찾는다(사용자 지시 2026-11-02 · #217). */}
             <TextField
               leadingIcon={<Icon name="search" size={18} />}
               id={ids.scan}
@@ -526,7 +470,6 @@ const InspectionSheetScreenBody = () => {
               value={draft.scan}
               onChange={(e) => setDraft({ ...draft, scan: e.target.value })}
             />
-            {/* 조회 → 초기화 → 조건 더보기 차례(검사 실적 조회 줄과 같다 · 사용자 지시 2026-11-02). */}
             <div className="form-actions inspection-results-filter-actions">
               {/* ui-check-ignore: C-4 막히는 까닭은 조회 줄 아래 안내 */}
               <Button type="submit" disabled={periodReversed}>
@@ -546,12 +489,7 @@ const InspectionSheetScreenBody = () => {
               <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
             </div>
           </div>
-          {/* 아랫줄 — 모델 · 작업지시. `hidden` 은 감싸는 상자에 둔다. */}
           <div id={more.id} className="inspection-results-filter-detail" hidden={!more.isOpen}>
-            {/*
-             * 모델 — 칸을 누르면 바로 검색창이 펼쳐져 칸 안에서 찾아 고른다(팝업 없음 · #226 공용 칸 · 담당자 지시 2026-11-02).
-             * 넘기는 값(품목 번호)과 조회 시점(조회 단추)은 그대로다.
-             */}
             <div className="field-cell inspection-sheet-model">
               <label className="field-label" htmlFor={ids.model}>
                 {t.list.model}
@@ -575,7 +513,6 @@ const InspectionSheetScreenBody = () => {
             />
           </div>
           <HiddenFilterChips open={more.isOpen} chips={hiddenChips} onRemove={removeChip} />
-          {/* 기간이 거꾸로면 조회를 막고 까닭을 보인다(검사 실적 조회 줄과 같다 · 실검증 2026-11-02). */}
           {periodReversed && (
             <p className="iqc-inspection-action-note" data-tone="info" role="status">
               <Icon name="info" size={14} aria-hidden />
@@ -595,7 +532,6 @@ const InspectionSheetScreenBody = () => {
           <PaneListHead
             title={t.list.heading}
             collapse={listCollapse}
-            /* 시리얼로 새 검사표를 연다 — 자리는 제목 줄 맨 오른쪽(사용자 결정 2026-12-05). */
             action={<ListAddButton label={t.create.addTarget} onClick={startCreate} />}
           />
           {list.isError && (
@@ -606,7 +542,6 @@ const InspectionSheetScreenBody = () => {
               </Button>
             </AlertBanner>
           )}
-          {/* 열 폭 · 순서를 바꾸는 표 — 검사 실적 목록과 같다(브라우저에 남는다 · 사용자 지시 #217). */}
           <ManagedTable
             storageKey="omf-mes:inspection-sheet:columns:list"
             className="inspection-sheet-list"
@@ -626,7 +561,6 @@ const InspectionSheetScreenBody = () => {
               />
             }
           />
-          {/* 표 아래 쪽 이동 줄 — 총 건수 · 쪽 크기 · 처음/이전/n·N/다음/마지막(검사 실적과 같은 공용 부품 · #217). */}
           {list.data !== undefined && (
             <PageNav
               meta={{
@@ -669,7 +603,6 @@ const InspectionSheetScreenBody = () => {
                 : t.detail.heading(data.serialNo)
           }
         >
-          {/* 고른 검사표가 없어도 상세 자리에 안내가 선다(검사 조회·판정과 같다). */}
           {openId === null && (
             <EmptyState
               size="sm"
@@ -682,7 +615,6 @@ const InspectionSheetScreenBody = () => {
           {openId !== null && sheet.isPending && <p className="field-note">{t.detail.loading}</p>}
           {data !== null && (
             <>
-              {/* 머리 — 「제품 검사표 상세」 + 상태 표식(시리얼은 기본 정보 상자에 · 사용자 지시 2026-11-02). 오른쪽 진행(공정 검사 n/N → 승인) · 사용자 시안 2026-11-02. */}
               <div className="inspection-sheet-detail-head">
                 <div>
                   <h2 className="pane-title inspection-sheet-detail-title">
@@ -719,12 +651,9 @@ const InspectionSheetScreenBody = () => {
                   )
                 }
               />
-              {/* 꼬리 — 왼쪽 엑셀 다운로드, 오른쪽 승인 · 확인(사용자 시안 2026-11-02). 기본 정보 탭에서만(사용자 지시 2026-11-02). */}
-              {/* 완료되면 검사 입력 탭이 사라져 기본 정보로 돌아간다(`SheetDetail`). */}
               {(detailTab === 'basic' || (detailTab === 'entry' && completed)) && (
                 <div className="form-actions inspection-sheet-detail-actions">
                   <div className="inspection-sheet-detail-actions-start">
-                    {/* 고객 양식(B-05-101) 엑셀 내려받기(사용자 지시 2026-11-02 · #217). */}
                     <Button
                       variant="outlined"
                       leadingIcon={<Icon name="download" size={18} aria-hidden />}
@@ -737,20 +666,13 @@ const InspectionSheetScreenBody = () => {
                       {t.excel.button}
                     </Button>
                   </div>
-                  {/* 상세는 목록 줄을 다시 눌러 닫는다 — [닫기] 단추는 두지 않는다(사용자 지시 2026-11-02). */}
                   <div className="inspection-sheet-detail-actions-end">
-                    {/* 승인 · 확인이 막히는 까닭 — 단추 왼쪽 안내 한 줄(사용자 지시 2026-11-02). */}
                     {canSign && !completed && decideBlock !== null && (
                       <p className="iqc-inspection-action-note" data-tone="info" role="status">
                         <Icon name="info" size={14} aria-hidden />
                         {decideBlock}
                       </p>
                     )}
-                    {/*
-                     * 승인 자리 · 확인 자리는 고정 — 하기 전엔 승인 / 확인, 한 뒤엔 같은 자리 · 같은 모양의 승인 취소 / 확인 취소
-                     * (승인은 테두리, 확인은 빨간 채움 · 사용자 지시 2026-11-02). 둘 다 했으면(완료) 승인 자리에 일괄 취소 하나다 —
-                     * 서버 취소는 승인 · 확인을 함께 비운다.
-                     */}
                     {canSign &&
                       (data.approvedBy === null ? (
                         !completed && (
@@ -820,10 +742,8 @@ const InspectionSheetScreenBody = () => {
             </>
           }
         >
-          {/* 묻는 말 한 줄 + 아래 흐린 작은 글로 남는 기록(사용자 시안 2026-11-02). */}
           <p className="inspection-sheet-confirm-body">{t.confirmDialog.body[confirming]}</p>
           <p className="field-note">{t.confirmDialog.note[confirming]}</p>
-          {/* 남은 쪽까지 되면 완료 — 고칠 수 없게 된다는 것을 미리 알린다. */}
           {(confirming === 'approve' ? data.checkedBy : data.approvedBy) !== null && (
             <p className="iqc-inspection-action-note" data-tone="info">
               <Icon name="info" size={14} aria-hidden />
@@ -867,10 +787,6 @@ const InspectionSheetScreenBody = () => {
               openSheet.write({ serialNo });
             }}
           >
-            {/*
-             * 이미 있는 시리얼이면 그 검사표를 연다는 사실은 칸 아래 대신 라벨 옆 ⓘ 로(관리웹 정리 시안 A). DS 라벨은
-             * 글자만 받으므로 라벨을 따로 두고 같은 id 로 잇는다 — 필수 표시는 DS 와 같은 자리(라벨 뒤 *)에.
-             */}
             <span className="info-label">
               <label className="field-label" htmlFor={ids.serialInput}>
                 {t.create.serial}
@@ -924,7 +840,6 @@ const InspectionSheetScreenBody = () => {
           }
         >
           <p>{t.reopenDialog.body[cancelKind]}</p>
-          {/* 필수 칸 — 이름 옆 빨간 *(공용 `.required-mark`). */}
           <span className="field-label">
             <label htmlFor={ids.reason}>{t.reopenDialog.reason}</label>
             <span aria-hidden="true" className="required-mark">

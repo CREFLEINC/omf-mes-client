@@ -1,11 +1,3 @@
-/**
- * 자동 분배 팝업 — 교대 달력 안(사용자 결정 2026-12-02 「C안」, 시안 https://claude.ai/artifact/MwTz1KCazgvpQkY4KfZxb1).
- * 한 화면에서 조건을 고치면 교대 달력이 바로 다시 계산된다(단계 · [분배 미리보기] 없음). 칸마다 분배 수량과 최대 생산 가능
- * 수량을 보이고, 칸에서 수량을 고친다. 분배 수량이 미계획 수량을 넘으면 라인별 수량을 더한 식으로 까닭을 보인다.
- *
- * 점심 · 휴식 · 금형 교체 · 퍼징 시간은 서버에 칸이 생기면 최대 수량에서 뺀다(서버 요청 2026-12-02, 퍼징은 생산 전환
- * 시점에만 — 사용자 지시). 그 전까지 최대 수량은 교대 시간 ÷ 표준 C/T 다.
- */
 import { useEffect, useId, useRef, useState } from 'react';
 import { AlertBanner, Button, Dialog, Icon } from '@crefle/web-ui';
 import { formatQty } from './process-model';
@@ -54,17 +46,10 @@ import {
 } from './segmented-distribution-model';
 import './distribution-calendar.css';
 
-/** 화면이 가진 계획 하나. */
 export interface ExistingDraft extends OwnedDraft {
-  /**
-   * 고칠 수 있는 줄(확정 전 · 지나지 않은 날)의 행 열쇠. 있으면 그 줄은 「이미 있는 계획」이 아니라 이 분배의 몫이다 — 창을 열
-   * 때 조건 · 칸 수량을 이 줄들에 맞춰 지금 편성을 그대로 보이고, 다시 적용하면 같은 칸 줄은 수량을 고치고 없어진 칸 줄은 뺀다
-   * (사용자 지시 2026-12-03). 빼는 법(저장 전 줄은 버리고 저장된 줄은 서버에서 지운다)은 화면이 정한다.
-   */
   draftKey?: string;
 }
 
-/** 다시 적용할 때 지난 분배로 넣은 줄을 고치는 법 — 같은 칸은 수량만 바꾸고, 이번 분배에 없는 칸은 뺀다. */
 export interface DistributionReplace {
   update: {
     key: string;
@@ -77,14 +62,9 @@ export interface DistributionReplace {
 
 export interface DistributionControlsProps {
   orders: readonly DistributionTarget[];
-  /**
-   * 화면이 편집 중인 ERP W/O 의 번호. 그 계획은 `existing` 으로 보므로, 라인의 하루가 비었는지 서버에 물을 때 뺀다
-   * (`line-day-plans.ts`).
-   */
   orderIds?: readonly number[];
   existing: readonly ExistingDraft[];
   disabled: boolean;
-  /** `drafts` 는 새로 넣을 칸만. 지난 분배를 다시 적용하면 `replace` 로 그 줄을 고치거나 뺀다. */
   onApply: (drafts: OwnedDraft[], replace: DistributionReplace) => void;
   onDirtyChange?: (dirty: boolean) => void;
 }
@@ -96,7 +76,6 @@ const NO_TAKEN: TakenLineShifts = new Map();
 const resultKey = (
   row: Pick<OwnedDraft, 'owner' | 'planDate' | 'plannedLineId' | 'plannedShiftId'>,
 ) => `${row.owner}:${row.planDate}:${row.plannedLineId}:${row.plannedShiftId}`;
-/** `resultKey` 를 되읽는다 — ERP W/O 열쇠에 쌍점이 있어도 뒤 세 마디가 날 · 라인 · 교대다. */
 const slotOf = (key: string) => {
   const parts = key.split(':');
   const shiftId = parts.pop() ?? '';
@@ -104,7 +83,6 @@ const slotOf = (key: string) => {
   const date = parts.pop() ?? '';
   return { owner: parts.join(':'), date, lineId, shiftId };
 };
-/** 조건이 덮는 칸의 고친 수량만 버린다 — 바꾸지 않은 조건의 칸 수량(지금 편성)은 그대로 둔다. */
 const withoutSlotsOf = (
   current: Record<string, string>,
   segments: readonly Pick<DistributionSegment, 'owner' | 'lineId' | 'start' | 'end'>[],
@@ -141,11 +119,6 @@ export const DistributionControls = ({
   onDirtyChange,
 }: DistributionControlsProps) => {
   const id = useId();
-  /*
-   * 창은 지금 편성을 그대로 보인다(사용자 지시 2026-12-02 · 2026-12-03) — 고칠 수 있는 줄(`draftKey`)은 「이미 있는 계획」이
-   * 아니라 이 분배의 몫으로 보고 수량을 남은 수량에 되돌린다. 판에서 칸을 지웠거나 [편성 수정]으로 되돌린 계획도 같다. 창을 열
-   * 때 조건 수량 · 칸 수량을 이 줄들에 맞추고(`syncWithBoard`), 다시 적용하면 그 줄을 고치거나 뺀다.
-   */
   const [lastApplied, setLastApplied] = useState<Record<string, string>>({});
   const reopened = givenExisting.filter((row) => row.draftKey !== undefined);
   const existing = reopened.length
@@ -184,28 +157,23 @@ export const DistributionControls = ({
   const [activeOwner, setActiveOwner] = useState('');
   const [rows, setRows] = useState<DistributionSegment[]>([]);
   const baseline = useRef<DistributionSegment[]>([]);
-  /* 조건 초기화가 돌아갈 칸 수량 · 지난 적용 때의 칸 수량(다시 열 때 편성 표에서 고친 값만 덧씌운다). */
   const baselineOverrides = useRef<Record<string, string>>({});
-  /* 창을 열 때 판에서 옮겨 온 칸 수량 — 그대로인 칸은 사람이 고친 값으로 치지 않는다(계획일 출처를 지킨다). */
   const boardCells = useRef<Record<string, string>>({});
   const [selected, setSelected] = useState<string[]>([]);
   const [dirty, setDirty] = useState(false);
   const [message, setMessage] = useState('');
-  /* 칸에서 고친 수량 — 열쇠는 ERP W/O · 날 · 라인 · 교대. 조건을 바꾸면 비운다(칸이 달라진다). */
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [commonStart, setCommonStart] = useState(plantToday());
   const [commonEnd, setCommonEnd] = useState(shiftPlanDate(plantToday(), 6));
   const [commonLine, setCommonLine] = useState('');
   const [commonPeriodChanged, setCommonPeriodChanged] = useState(false);
   const [commonHoliday, setCommonHoliday] = useState('');
-  /* 일괄 변경의 교대(사용자 지시 2026-12-02) — 빈 값은 「변경하지 않음」. */
   const [commonShift, setCommonShift] = useState('');
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
-  /** 처음 고를 교대 — 교대가 둘이면 주야간 모두(사용자 지시 2026-12-02 「기본은 주야간 모두」). */
   const defaultShift = (owner: string) => {
     const shifts = shiftsOfOwner(owner);
     return shifts !== undefined && shifts.length > 1 ? ALL_SHIFTS : firstShiftId(shifts);
@@ -236,7 +204,6 @@ export const DistributionControls = ({
     };
   };
 
-  /* 교대 목록이 조건보다 늦게 오면 빈 교대를 기본값으로 채운다(편집으로 치지 않는다). */
   const shiftsReady = planShifts.isPending ? 'pending' : 'ready';
   useEffect(() => {
     if (shiftsReady !== 'ready') return;
@@ -259,17 +226,10 @@ export const DistributionControls = ({
   const singleOrder = isSingle ? orders[0] : undefined;
   const canBulkEdit = rows.length > 1;
   const active = rows.filter((row) => !row.applied);
-  /*
-   * 분배 수량이 0 인 조건 — 그 줄 수량 칸을 빨간 테두리로 짚고, 알림 끝 [균등 분배]로 채운다(사용자 지시 2026-12-03).
-   */
   const zeroRows = active.filter(
     (row) => row.quantity.trim() !== '' && !(Number(row.quantity) > 0),
   );
   const zeroIds = new Set(zeroRows.map((row) => row.id));
-  /*
-   * 균등 분배 — 그 ERP W/O 의 남은 수량에서 다른 줄이 쓰고 남은 만큼을 0 인 줄에 고르게 나눈다. 다른 줄이 다 써서 남는 것이
-   * 없으면 그 ERP W/O 의 모든 줄에 남은 수량을 고르게 다시 나눈다. 단위 소수 자릿수에서 나누고 나머지는 앞 줄부터 하나씩.
-   */
   const splitEvenly = () => {
     const next = new Map<string, string>();
     for (const order of orders) {
@@ -306,7 +266,6 @@ export const DistributionControls = ({
   const ready = active.filter((row) => segmentReady(targetOf(row.owner), row));
   const allReady = active.length > 0 && ready.length === active.length;
 
-  /* 한 라인 · 한 날 · 한 교대에는 계획 하나 — 다른 ERP W/O 계획이 찬 칸과 그 품목(line-day-plans.ts). */
   const readyDates = ready.flatMap((row) => [row.start, row.end]).sort();
   const takenQuery = useTakenLineSlots(
     orders.flatMap((order) => (order.plantId ? [order.plantId] : [])),
@@ -319,11 +278,6 @@ export const DistributionControls = ({
   const takenItems = takenQuery.data?.items;
   const takenCodes = takenQuery.data?.codes;
   const takenQuantities = takenQuery.data?.quantities;
-  /*
-   * 가동 시간(교대별 · 휴식 뺀 값) · 그 라인 기본 금형과 전환 시간 · 직전 계획 — 조건(라인 · 기간)마다. 다른 계획의 품목도 함께
-   * 물어 앞 칸과 금형이 같은지 본다. 표준 C/T 는 교대별 값을 받으려고 보낼 뿐, 최대 수량은 화면이 (가동 − 전환) × 기준 수량 ÷
-   * C/T 로 센다 — 기준 수량을 고쳐도 다시 묻지 않는다.
-   */
   const calendarTargets: DistributionCalendarTarget[] = ready.flatMap((row) => {
     const order = targetOf(row.owner);
     if (!order?.plantId) return [];
@@ -388,14 +342,12 @@ export const DistributionControls = ({
     }
   }
 
-  /* 달력 칸 — 분배 결과가 있으면 채운 뒤의 판정(채운 칸 다음 칸은 전환을 빼지 않는다), 없으면 지금 계획만으로. */
   const cells =
     preview?.cells ??
     (ready.length > 0 && !dataPending
       ? distributionCells(shiftTargets, rows, existing, calendarBySegment, taken, context)
       : []);
 
-  /* 칸 — 분배 결과 + (단건이면) 비어 있지만 넣을 수 있는 칸. 고친 수량을 덧씌운다. */
   const candidates: OwnedDraft[] = preview ? [...preview.drafts] : [];
   if (preview && singleOrder) {
     const placed = new Set(candidates.map(resultKey));
@@ -408,7 +360,6 @@ export const DistributionControls = ({
         plannedShiftId: cell.shiftId,
         plannedQty: '',
       };
-      /* 휴일 칸은 넣지 않는다 — 판에 이미 계획이 있던 칸(창을 열 때 옮겨 온 수량)만 그대로 둔다. */
       if (cell.holiday && !overrides[resultKey(draft)]?.trim()) continue;
       if (!placed.has(resultKey(draft))) candidates.push(draft);
     }
@@ -471,7 +422,6 @@ export const DistributionControls = ({
         );
         finalDrafts = reviewed.drafts.map((row) => {
           const key = resultKey(row);
-          /* 창을 열 때 판에서 옮겨 온 수량 그대로면 판 계획의 출처를 지킨다 — 사람이 고친 칸만 USER. */
           const fromBoard =
             overrides[key] !== undefined && overrides[key] === boardCells.current[key];
           return {
@@ -488,10 +438,8 @@ export const DistributionControls = ({
       }
     }
   }
-  /* 최대 수량이 모자란 조건 — 라인마다 한 문장씩 이어 한 알림에(사용자 지시 2026-12-02 「어느 생산 라인인지」). */
   const shortages = preview?.shortages ?? [];
 
-  /* 교대 달력 — 조건이 쓰는 라인마다 쓰는 교대 줄. */
   const calendarLines: CalendarLine[] = [];
   for (const row of ready) {
     const target = targetOf(row.owner)!;
@@ -530,10 +478,6 @@ export const DistributionControls = ({
   const cellMap = new Map(
     cells.map((cell) => [cellKey(cell.date, cell.lineId, cell.shiftId), cell]),
   );
-  /*
-   * 다른 계획이 찬 칸의 품목코드 · 생산량(사용자 지시 2026-12-02 「품목 코드와 계획 수량만」) — 다른 ERP W/O 계획은 조회한
-   * 값, 이 화면이 이미 가진 계획은 그 ERP W/O 의 품목과 그 계획의 생산량.
-   */
   const takenItemCodes = new Map<string, string>();
   const takenItemQuantities = new Map<string, number>();
   for (const cell of cells) {
@@ -570,7 +514,6 @@ export const DistributionControls = ({
     });
   }
 
-  /* 알림은 한 자리에 하나 — 적용 실패 → 한도 초과 → 칸 수량 → 최대 수량 부족 → 조건 오류 순. */
   const alert: { title: string; detail?: string } | null = message
     ? { title: message }
     : overs.length
@@ -608,7 +551,6 @@ export const DistributionControls = ({
               ? '분배할 수량이 없습니다.'
               : '';
 
-  /** 조건의 기본 표준 C/T — 그 라인 기본 금형의 사용 캐비티로 기준 수량을 정한다(서버 #1222). */
   const cycleInfoOf = (row: DistributionSegment): CycleInfo => {
     const target = targetOf(row.owner);
     if (!target) return { base: null };
@@ -622,7 +564,6 @@ export const DistributionControls = ({
       seconds === null || seconds === undefined ? null : seconds / 60;
     return {
       base,
-      /* 그 라인의 생산 전환 기본 시간 — 품목 설비 · 금형 연결 값(서버 #1216). 라인 정보를 받은 뒤에만. */
       ...(line
         ? {
             changeover: {
@@ -651,24 +592,15 @@ export const DistributionControls = ({
       current.map((row) => (row.id === key ? { ...row, ...patch, applied: false } : row)),
     );
     setDirty(true);
-    /* 바꾼 조건의 칸만 다시 센다 — 다른 조건의 칸 수량(지금 편성)은 그대로 둔다. */
     if (before)
       setOverrides((current) => withoutSlotsOf(current, [before, { ...before, ...patch }]));
     setMessage('');
   };
 
-  /** 조건이 쓰는 교대 번호 — 교대를 모르면 하루 전체. */
   const shiftIdsOf = (segment: DistributionSegment) =>
     segmentShifts(targetOf(segment.owner) ?? { shifts: undefined }, segment.shiftId).map((shift) =>
       shift === undefined ? WHOLE_DAY : String(shift.id),
     );
-  /*
-   * 조건 · 칸 수량을 판의 고칠 수 있는 줄에 맞춘다(사용자 지시 2026-12-03 「수동으로 일부를 지운 뒤 조건 숫자와 미리보기가
-   * 맞지 않음」 · 「편성 수정 뒤 자동 분배에 지금 분배가 보이지 않음」).
-   * - 줄을 덮는 조건은 남기고 분배 수량을 덮은 줄의 합으로 고친다. 덮는 줄이 없어진 조건은 뺀다.
-   * - 어느 조건에도 들지 않는 줄은 라인마다 조건 하나로 묶는다 — 기간은 첫 날 ~ 끝 날, 교대는 하나면 그 교대 아니면 주야간 모두.
-   * - 칸 수량은 판의 수량, 조건 안 나머지 칸은 비운다 — 미리보기 합이 조건 수량과 같고 판과 같은 칸에 같은 수량이 보인다.
-   */
   const syncWithBoard = (current: readonly DistributionSegment[]) => {
     const covered = new Map<string, ExistingDraft[]>();
     const loose = new Map<string, ExistingDraft[]>();
@@ -712,7 +644,6 @@ export const DistributionControls = ({
         lineId: first.plannedLineId,
         shiftId: shifts.length === 1 ? shifts[0]! : ALL_SHIFTS,
         mode: 'equal',
-        /* 일요일 칸에 계획이 있으면 휴일도 넣는 조건으로 — 그 칸을 미리보기에서 빼지 않는다. */
         includeHolidays: list.some(
           (row) => new Date(`${row.planDate}T00:00:00Z`).getUTCDay() === 0,
         ),
@@ -751,7 +682,6 @@ export const DistributionControls = ({
       return;
     }
     if (reopened.length > 0 && !(dirty && rows.length > 0)) {
-      /* 판에 고칠 수 있는 계획이 있다 — 고치던 조건이 없으면 그 계획에 맞춰 보인다. */
       const synced = syncWithBoard(rows);
       setRows(synced.rows);
       baseline.current = synced.rows;
@@ -770,10 +700,6 @@ export const DistributionControls = ({
       baselineOverrides.current = {};
       boardCells.current = {};
     } else if (reopened.length === 0 && Object.keys(lastApplied).length) {
-      /*
-       * 지난 분배로 넣은 줄이 고칠 수 있는 줄로 남지 않았다. 저장돼 고칠 수 없게 됐으면 조건을 「반영됨」으로 두고(다시 세면 두 번
-       * 넣는다), 모두 지워졌으면 같은 조건으로 새로 센다.
-       */
       const saved = givenExisting.some((row) => lastApplied[resultKey(row)] !== undefined);
       const next = saved ? rows.map((row) => ({ ...row, applied: true })) : rows;
       setRows(next);
@@ -810,7 +736,6 @@ export const DistributionControls = ({
           <div className="dist-summary-head">
             <div className="dist-summary-order">
               <span>{singleOrder.orderNo ?? singleOrder.label}</span>
-              {/* 품목코드를 품목명 앞에, 품목명과 같은 크기 · 굵기로(사용자 지시 2026-12-02). */}
               <p className="dist-summary-item">
                 {singleOrder.itemCode && <span>{singleOrder.itemCode}</span>}
                 {singleOrder.itemName && <strong>{singleOrder.itemName}</strong>}
@@ -835,7 +760,6 @@ export const DistributionControls = ({
               </p>
             </div>
           </div>
-          {/* 분배 수량 / 미계획 수량 진행바는 두지 않는다(사용자 지시 2026-12-02) — 숫자로 본다. */}
         </section>
       );
     })();
@@ -872,7 +796,6 @@ export const DistributionControls = ({
           className="dialog-icon-auto erp-wo-distribution-dialog"
           closeOnBackdropClick={false}
           showCloseButton={false}
-          /* 닫아도 조건은 남는다(Esc 도 닫는다). 분배안 적용 뒤에야 계획이 늘어난다. */
           footer={
             <>
               <Button variant="outlined" onClick={closeDialog}>
@@ -899,17 +822,12 @@ export const DistributionControls = ({
                   try {
                     if (finalDrafts.some((row) => row.planDate < plantToday()))
                       throw new Error('계획일이 지났습니다. 분배 기간을 다시 확인하세요.');
-                    /*
-                     * 지난 분배로 넣은 줄이 남은 칸은 그 줄을 고치고(수량), 이번에 없는 칸의 줄은 뺀다 — 새 칸만 더한다. 조건 · 칸
-                     * 수량은 그대로 두어 다시 열면 이 분배가 보인다(사용자 지시 2026-12-02).
-                     */
                     const slots = new Map(reopened.map((row) => [resultKey(row), row]));
                     const kept = new Set(finalDrafts.map(resultKey));
                     const replace: DistributionReplace = reopened.length
                       ? {
                           update: finalDrafts.flatMap((row) => {
                             const was = slots.get(resultKey(row));
-                            /* 수량 · 출처가 같은 줄은 건드리지 않는다(저장할 것이 없는데 고친 줄로 보이지 않게). */
                             return was?.draftKey === undefined ||
                               (Number(was.plannedQty) === Number(row.plannedQty) &&
                                 (was.planDateSourceCode ?? row.planDateSourceCode) ===
@@ -1041,10 +959,6 @@ export const DistributionControls = ({
               </AlertBanner>
             )}
 
-            {/*
-             * 일괄 적용 옵션 — 조건을 둘 이상 고르면 [일괄 변경] 단추 없이 바로 나타난다(사용자 지시 2026-12-02). [취소]는 입력한
-             * 값을 비우고 선택도 풀어 닫는다.
-             */}
             {canBulkEdit && selected.length >= 2 && (
               <section className="erp-wo-common-conditions" aria-label="일괄 적용 옵션">
                 <div className="erp-wo-common-conditions-header">
@@ -1178,7 +1092,6 @@ export const DistributionControls = ({
                                 ]),
                               );
                               setMessage('');
-                              /* 적용 결과 안내 문구는 두지 않는다 — 표의 값이 바로 바뀐다(사용자 지시 2026-12-02). */
                               setCommonPeriodChanged(false);
                               setCommonLine('');
                               setCommonHoliday('');
@@ -1245,7 +1158,6 @@ export const DistributionControls = ({
                 ) : (
                   <p className="field-note">이 ERP W/O에 분배 조건이 없습니다.</p>
                 )}
-                {/* 생산 라인 추가는 표 아래 점선 줄 전체(사용자 결정 2026-12-02 「A」) — 새 줄이 생길 자리에서 누른다. */}
                 <button
                   type="button"
                   className="dist-condition-add"

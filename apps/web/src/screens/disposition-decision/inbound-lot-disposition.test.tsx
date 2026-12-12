@@ -9,8 +9,6 @@ import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import { dispositionStub, lotFixture, requestsSent, saveAndConfirm } from './fixtures';
 import { DispositionDecisionScreen } from './screen';
 
-/* 005 T077 — W-03-10 입하 LOT 단위 처분(US4-4 · R14a-1 · FR-031 · FR-038). 값은 전부 지어낸 합성값이다. */
-
 const t = messages.dispositionDecision;
 const TODAY = new Date(2026, 10, 11);
 const KST = 540;
@@ -24,7 +22,6 @@ const result = (seqNo: number, overallJudgmentCode: string, defectSummary: strin
   defectSummary,
 });
 
-/** 입하 LOT 하나에 자재 관리 LOT 셋 — 결과 2(불합격)는 셋째 LOT 에만 매칭됐다. */
 const INBOUND_LOTS = [
   lotFixture({
     nonconformanceLotId: 9101,
@@ -93,7 +90,6 @@ describe('W-03-10 입하 LOT 단위 처분', () => {
     expect(screen.getAllByText('SAMPLE-IL-0501').length).toBeGreaterThan(0);
     expect(screen.getByText('SAMPLE-IR-0701')).toBeInTheDocument();
     const lots = screen.getByRole('region', { name: t.panes.lots });
-    /* 처분 단위 상시 안내는 두지 않는다(#275) — 유형을 고르면 「자재 관리 LOT n개 …」로 알린다. */
     expect(within(lots).queryByText(/처분 결과는/)).toBeNull();
     expect(
       within(lots).getByText(t.inboundLot.resultChip(2, '불합격', '합성 외관 결함')),
@@ -115,7 +111,6 @@ describe('W-03-10 입하 LOT 단위 처분', () => {
     await user.type(screen.getByLabelText(t.form.reasonLabel), '합성 폐기 사유');
     await saveAndConfirm(user);
 
-    /* #352 — 결재 없이 판정 저장 경로로 바로 반영한다. */
     await waitFor(() =>
       expect(posted('/quality/nonconformances/41/disposition-decisions')).toBeDefined(),
     );
@@ -127,7 +122,6 @@ describe('W-03-10 입하 LOT 단위 처분', () => {
       uomId: 7001,
       reason: '합성 폐기 사유',
     });
-    /* 결과 상자는 두지 않는다 — 종결은 「처분 판정」 제목 옆 라벨이 말한다(#352 사용자 지시). */
     expect(await screen.findByText(t.form.success)).toBeInTheDocument();
     expect(document.querySelector('.disposition-result')).toBeNull();
   });
@@ -154,7 +148,6 @@ describe('W-03-10 입하 LOT 단위 처분', () => {
     });
     await screen.findByText('SAMPLE-ML|0003');
 
-    // 팝업 없이 특채를 고르면 아래에 적용 기간 칸이 펼쳐지고, 사유는 판정 사유 칸 하나로 보낸다(#352).
     await user.click(screen.getByRole('radio', { name: '특채' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByLabelText(t.concession.validFrom, { exact: false })).toBeInTheDocument();

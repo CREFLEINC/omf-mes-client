@@ -18,7 +18,6 @@ const groupNameOf = (
 ): string =>
   row.itemGroupCode === null ? t.unclassified : (row.itemGroupName ?? row.itemGroupCode);
 
-/** 상위 5 아래 한 줄 — 「기타 유형 n EA · 유형 미입력 m EA」, 0 인 쪽은 뺀다(시안 2026-11-10). */
 const restOf = (group: { otherTypedQty?: number; untypedNgQty: number }): string =>
   t.restLine([
     ...((group.otherTypedQty ?? 0) > 0
@@ -30,7 +29,6 @@ const restOf = (group: { otherTypedQty?: number; untypedNgQty: number }): string
 const rateText = (rate: number | null): string =>
   rate === null ? k.none : `${formatFigure(rate)}%`;
 
-/* 모든 칸 가운데 정렬(대시보드 표 공통 · 사용자 지시 2026-11-10). 단위는 부제가 말해 열 제목에 두지 않는다. */
 const COLUMNS: Column<ItemGroupRow>[] = [
   {
     key: 'group',
@@ -43,12 +41,6 @@ const COLUMNS: Column<ItemGroupRow>[] = [
   { key: 'defectRate', header: t.defectRate, render: (row) => rateText(row.defectRate) },
 ];
 
-/**
- * 제품군별 생산 현황(omf-all-around#251) — KPI 띠 아래 한 줄 표. 값은 summary 의 `production.byItemGroup` 그대로이고
- * 맨 끝 「합계」는 공장 합(`production`)이다 — 서버가 같은 규칙이라 제품군 합과 같다. 서버가 칸을 주지 않으면(이전 서버) 그리지 않는다.
- * 표 아래 오른쪽 「상세 보기」로 제품군별 불량 현황 창을 연다(사용자 지시 2026-11-10 — 종합 불량률 칸을 누르는 대신).
- * 요약 표라 열 폭 조절 · 순서 바꾸기는 두지 않는다(사용자 지시 2026-11-10).
- */
 export const ItemGroupPanel = ({
   production,
   isLoading,
@@ -57,7 +49,6 @@ export const ItemGroupPanel = ({
   isLoading: boolean;
 }) => {
   const singleDay = useSingleDay();
-  /* 한 번 연 뒤에는 남겨 둔다 — 닫을 때 포커스가 「상세 보기」로 돌아온다. */
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const groups = production?.byItemGroup;
@@ -127,11 +118,6 @@ export const ItemGroupPanel = ({
   );
 };
 
-/**
- * 제품군별 불량 현황 창(omf-all-around#251 · 시안 2026-11-10). 「현재 현황」 LOT 목록 창과 같은 목록형 — 머리 줄(제품군 · 불량률 · 불량 ·
- * 생산)과 줄 구분선, 본문만 스크롤. 줄마다 불량 유형 상위 5 를 바탕 줄이 있는 막대로 보이고, 그 아래 한 줄에 상위 5 밖 유형과
- * 유형 없이 들어온 불량을 적는다.
- */
 export const ItemGroupDefectsDialog = ({
   open,
   onClose,
@@ -139,7 +125,6 @@ export const ItemGroupDefectsDialog = ({
 }: {
   open: boolean;
   onClose: () => void;
-  /** 머리 줄 — KPI 띠 「종합 불량률」과 같은 값을 그대로 보인다(창이 다시 계산하지 않는다). */
   production: DashboardProduction | null;
 }) => {
   const query = useContext(FilterQueryContext);
@@ -217,7 +202,6 @@ export const ItemGroupDefectsDialog = ({
     <Dialog
       open={open}
       onClose={onClose}
-      /* X 대신 아래 [닫기](팝업 통일 · omf-all-around#378). */
       showCloseButton={false}
       footer={
         <Button variant="outlined" onClick={onClose}>

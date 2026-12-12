@@ -22,14 +22,6 @@ export interface ShipmentLinesPaneProps {
   onSetShippedQty: (shipmentRequestLineId: number, shippedQty: string) => void;
 }
 
-/**
- * ①출하 내역 — 라인별 LOT 수동 선택 + 수량 입력.
- *
- * `Table`의 `groupBy`로 라인→LOT을 묶는다(계획서 결정). 배분이 아직 없는 라인도 표에서
- * 사라지지 않도록 자리표시 행을 하나씩 낸다(`line-allocation-draft.ts`의 `toAllocationRows`).
- *
- * 이 화면이 소유한다 — 다른 화면 슬라이스의 같은 이름 파일을 참조하지 않는다.
- */
 export const ShipmentLinesPane = ({
   lines,
   lotCandidates,

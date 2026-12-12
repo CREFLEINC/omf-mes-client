@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HUB_ACTIONS_ID } from './hub-actions';
 import { SplitOrientationToggle, useSplitOrientation } from './split-orientation';
 
-/** 창 폭을 흉내 낸다 — `(max-width: …)`, `(min-width: …)` 질의가 맞는지 정한다. */
 const stubWidth = (width: number) => {
   const listeners = new Set<() => void>();
   vi.stubGlobal(
@@ -35,7 +34,6 @@ const mountHubActions = () => {
   return target;
 };
 
-/* 배치 단추는 「⋯」에 접지 않고 [좌우 | 상하] 붙임 단추로 탭 줄에 늘 보인다(사용자 지시 2026-12-04). */
 describe('목록 · 상세 배치', () => {
   it('배치 단추는 「더보기」 없이 탭 줄에 [좌우 | 상하]로 늘 보인다', async () => {
     stubWidth(1536);

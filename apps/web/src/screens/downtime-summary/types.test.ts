@@ -39,7 +39,6 @@ describe('formatDuration', () => {
     expect(formatDuration(125)).toBe('2시간 5분');
   });
 
-  /** 「0시간 32분」은 시간 칸이 있다는 오해를 준다. */
   it('한 시간이 안 되면 시간 부분을 만들지 않는다', () => {
     expect(formatDuration(32)).toBe('32분');
     expect(formatDuration(0)).toBe('0분');
@@ -67,10 +66,6 @@ const summary = (overrides: Partial<DowntimeSummary> = {}): DowntimeSummary => (
 });
 
 describe('toDistributionRows', () => {
-  /**
-   * ⭐ 서버는 요청한 묶음 축의 배열 **하나만** 채운다. 셋을 합치면 직전 탭의 줄이 남아
-   * 새 탭에 섞이고, 사용자는 사유 탭에서 설비 이름을 보게 된다.
-   */
   it('지금 탭의 배열만 읽는다', () => {
     const source = summary({
       byReason: [{ reasonCode: 'SAMPLE_R', count: 1, totalMinutes: 10 }],
@@ -127,7 +122,6 @@ describe('toDistributionRows', () => {
 });
 
 describe('toSummaryView', () => {
-  /** ⛔ 조업 시간이 0이면 0%가 아니라 「낼 수 없다」다. 0%는 「하루 종일 섰다」로 읽힌다. */
   it('가동률이 오지 않으면 null이다 — 0으로 채우지 않는다', () => {
     expect(toSummaryView(summary(), 'REASON').availabilityPercent).toBeNull();
   });

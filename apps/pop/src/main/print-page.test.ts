@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { labelFileName, renderPrintPage } from './print-page';
 
 describe('인쇄면', () => {
-  // ⛔ 이 셋이 「급지는 되는데 백지」를 막는다. 하나라도 빠지면 그림이 대지 밖으로 밀린다.
   it('대지에 여백을 두지 않는다', () => {
     expect(renderPrintPage('label.png')).toContain('@page { margin: 0; }');
   });

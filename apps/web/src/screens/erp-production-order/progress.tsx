@@ -14,7 +14,6 @@ const CHIP_STATUS: Record<ProgressCode, ChipStatus> = {
 
 const isProgressCode = (code: string): code is ProgressCode => Object.hasOwn(CHIP_STATUS, code);
 
-/** 목록의 진행 칸. 모르는 코드는 받은 그대로, 칸이 없으면(서버가 싣기 전) 「없음」이다. */
 export const ProgressChip = ({ code }: { code: string | null | undefined }) => {
   if (code === null || code === undefined || code === '') return <>{t.values.missing}</>;
   if (!isProgressCode(code)) {

@@ -22,16 +22,7 @@ const cssFiles = (): string[] => {
   return found;
 };
 
-/**
- * 구획 제목 규칙이 갈라지면 그 화면만 조용히 다른 크기로 선다.
- *
- * 같은 규칙이 세 파일에 복제돼 있었고, 그중 하나가 본문 크기에 묶여 그 화면만 제목이 서지
- * 않았다. 파일을 열어 보면 셋 다 그럴듯해 보여, 기기에서 재기 전까지 아무도 몰랐다.
- *
- * 예외를 두려면 여기에 적는다 - 적히지 않은 예외는 복제와 구별되지 않는다.
- */
 const ALLOWED = [
-  /* 화면 구획이 아니라 라벨과 값의 짝이다. 안내 패널 안이라 본문 크기로 둔다. */
   'app/../screens/device-registration/screen.css :: .device-registration__info h2',
 ];
 

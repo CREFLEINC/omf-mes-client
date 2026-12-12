@@ -75,9 +75,6 @@ describe('toPrintReportBody — 인쇄 결과 보고', () => {
   });
 });
 
-/*
- * 008(omf-all-around#289 · plan C1) — P-01-01 의 셸 인쇄 걸음을 꺼낸 것. 분할 LOT 라벨(P-01-02)도 같은 길로 찍는다.
- */
 describe('printMaterialLotLabel — 셸 인쇄', () => {
   const BYTES = new Uint8Array([1, 2, 3]);
   const shellOf = (save: RenditionShell['save']): RenditionShell => ({ save });
@@ -127,7 +124,6 @@ describe('materialLotLabelFieldsOf — 라벨 수량 (omf-all-around#407)', () =
   it('부분 출고로 떼어 낸 LOT 은 남은 수량을 찍고 패키징 줄을 뺀다 — LOT 번호는 그대로', () => {
     const fields = materialLotLabelFieldsOf({ ...lot, labelQty: 200 }, 2);
 
-    /* 남은 수량은 「최초 수량」이 아니다 — 이름표가 `QTY` 로 바뀐다. */
     expect(fields).toMatchObject({ qty: 200, lotNo: lot.lotNo, packing: null, qtyKind: 'current' });
   });
 

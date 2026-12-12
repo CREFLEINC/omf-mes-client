@@ -49,24 +49,17 @@ import '../stock-transfer/screen.css';
 import './screen.css';
 
 const t = messages.locationMove;
-/* 재고 이동과 같은 말 — 결과 · 재고 없음 · 이미 담음 · 수량 잘못 · 숫자판 이동. */
 const st = messages.stockTransfer;
 
 type Outcome = 'held' | 'sent' | 'rejected';
 
-/** 방금 스캔한 것을 받지 못한 까닭. */
 type Problem =
-  /** 이 창고가 아닌 창고의 위치. */
   | { kind: 'otherWarehouse' }
   | { kind: 'notStockable' }
-  /** 스캔한 위치에 이미 있는 자재가 목록에 있다 — 몇 번 자재인지. */
   | { kind: 'samePlace'; no: number }
-  /** 방금 스캔한 자재가 이미 도착 위치에 있다. */
   | { kind: 'alreadyThere' }
-  /** 자재가 이 PDA 의 창고가 아닌 창고에 있다. */
   | { kind: 'notMyWarehouse' };
 
-/** 이 PDA 가 위치 이동을 하지 못하는 까닭을 알리는 말. */
 const blockText = (why: MoveBlock): { title: string; body: string } => {
   switch (why) {
     case 'unassigned':
@@ -78,7 +71,6 @@ const blockText = (why: MoveBlock): { title: string; body: string } => {
   }
 };
 
-/** 담은 줄의 현재 위치 코드 — 잔고 줄에는 위치 번호만 있다. 위치마다 한 번 묻고 앱 안에 둔다. */
 const useLocationCodes = (locationIds: readonly number[]): Map<number, string> => {
   const { client } = useApiClient();
   const unique = [...new Set(locationIds)];
@@ -102,13 +94,6 @@ const useLocationCodes = (locationIds: readonly number[]): Map<number, string> =
   );
 };
 
-/**
- * 위치 이동 — 이 PDA 에 지정된 창고 안에서 자재 LOT 의 위치를 바꾼다(사용자 결정 2026-12-10, 개선안 A).
- *
- * 전에는 재고 이동 「보내기」 탭에서 도착 창고로 자기 창고를 골라야 나타나, 메뉴와 탭 이름만 보고는 찾을 수 없었고
- * 위치 이동 중에도 「반출 목록」이 그대로 보였다. 이 화면에는 탭 · 이동 유형 · 창고 선택이 없다. 창고는 앱바의 이 기기
- * 창고로 정해져 있고, 스캔 칸 하나가 자재 LOT 라벨과 도착 위치 라벨을 함께 받는다(어느 쪽을 먼저 스캔해도 된다).
- */
 export const LocationMoveScreen = () => {
   useScreenTitle(t.title);
   const failureText = useLoadFailure();
@@ -119,12 +104,10 @@ export const LocationMoveScreen = () => {
   const [scanned, setScanned] = useState<string | null>(null);
   const [place, setPlace] = useState<Location | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
-  /** 방금 도착 위치를 정했다 — 다음 스캔까지 초록 알림. */
   const [placedNotice, setPlacedNotice] = useState(false);
   const [lines, setLines] = useState<DraftLine[]>([]);
   const [duplicateLotId, setDuplicateLotId] = useState<number | null>(null);
   const [addedLotId, setAddedLotId] = useState<number | null>(null);
-  /** 결과가 바뀔 때마다 하나씩 — 표가 강조한 줄로 옮겨 간다. */
   const [scanKey, setScanKey] = useState(0);
   const [viewLotId, setViewLotId] = useState<number | null>(null);
   const [stockGap, setStockGap] = useState<false | 'noStock' | 'inTransit'>(false);
@@ -133,17 +116,12 @@ export const LocationMoveScreen = () => {
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const [keypadFor, setKeypadFor] = useState<number | null>(null);
-  /* 상태로 두면 같은 틱에 두 번 누른 것을 막지 못한다 — 같은 물건이 두 번 옮겨진다. */
   const inFlight = useRef(false);
   const linesRef = useRef<DraftLine[]>([]);
   linesRef.current = lines;
   const placeRef = useRef<Location | null>(null);
   placeRef.current = place;
 
-  /*
-   * 위치 이동은 이 PDA 에 지정된 창고 안에서만 한다(사용자 결정 2026-12-09). 창고가 지정되지 않은 PDA 는 홈 목록에
-   * 이 화면을 걸지 않지만, 주소로 들어오면 까닭을 알리고 막는다. 서버도 같은 기준으로 거절한다.
-   */
   const myWarehouse = useTerminalWarehouse();
   const myWarehouseId =
     myWarehouse === undefined || myWarehouse === null ? myWarehouse : myWarehouse.warehouseId;
@@ -152,7 +130,6 @@ export const LocationMoveScreen = () => {
   const warehouses = useWarehouses();
   const foundLot = useScannedLot(scanned);
   const balances = useLotBalances(foundLot.data?.lotId ?? null);
-  /* 자재 LOT 이 아닌 라벨은 위치로 찾아본다 — 도착 위치다. */
   const lotMissing = scanned !== null && foundLot.data === null;
   const scannedPlace = useLocationByCodeAnywhere(lotMissing ? scanned : null);
   const itemLabels = useItemLabels(lines.map((line) => line.itemId));
@@ -162,7 +139,6 @@ export const LocationMoveScreen = () => {
 
   const held = heldLines(lines);
   const moveProblem = place === null ? null : moveProblemOf(lines, place.locationId);
-  /* 아직 가지 않은 반출 · 위치 이동이 있는 LOT 은 출발 위치가 곧 바뀐다. 읽기 전에는 담긴 것으로 세어 막는다. */
   const queued = loaded
     ? queuedShipsFor(
         [...pendingOf(SHIP_LABEL), ...pendingOf(MOVE_LABEL)],
@@ -172,10 +148,6 @@ export const LocationMoveScreen = () => {
   const ready =
     block === null && canMove(lines, place?.locationId ?? null, worker !== null, queued);
 
-  /*
-   * 스캔한 LOT 을 목록에 얹는다. 재고가 온 뒤에 일어나야 해서 렌더 중에 하지 않는다. 같은 LOT 을 두 번 세면 같은
-   * 물건을 두 번 옮기는 것이 된다.
-   */
   useEffect(() => {
     const lot = foundLot.data;
     const rows = balances.data;
@@ -205,7 +177,6 @@ export const LocationMoveScreen = () => {
       return;
     }
 
-    /* 이 창고에 있는 재고를 먼저 본다 — 한 LOT 이 여러 창고에 걸쳐 있어도 이 창고 몫만 옮긴다. */
     const mine = rows.filter((row) => row.warehouseId === myWarehouseId);
     const pick = sourcePickOf(mine.length > 0 ? mine : rows, warehouses.data ?? []);
 
@@ -234,7 +205,6 @@ export const LocationMoveScreen = () => {
       return;
     }
 
-    /* 도착 위치를 정해 둔 뒤 — 이미 그 위치에 있는 자재는 옮길 것이 없다. */
     if (placeRef.current?.locationId === fromLocationId) {
       setProblem({ kind: 'alreadyThere' });
       playErrorTone();
@@ -258,14 +228,12 @@ export const LocationMoveScreen = () => {
               businessUnitId,
               onHandQty: at.onHandQty,
               held: lot.held === true,
-              /* 재고 전량으로 채워 둔다 — 덜 옮길 때만 고친다(사용자 결정 2026-11-20). */
               qty: String(at.onHandQty),
             },
           ],
     );
   }, [foundLot.data, balances.data, warehouses.data, myWarehouseId]);
 
-  /* 스캔한 라벨이 위치였다 — 이 창고의 둘 수 있는 위치면 도착 위치로 정한다. */
   useEffect(() => {
     const found = scannedPlace.data;
 
@@ -293,7 +261,6 @@ export const LocationMoveScreen = () => {
       return;
     }
 
-    /* 목록의 자재가 이미 그 위치에 있다 — 몇 번 자재인지 말한다(서버도 출발 = 도착을 받지 않는다). */
     const same = linesRef.current.findIndex((line) => line.fromLocationId === found.locationId);
 
     if (same !== -1) {
@@ -307,7 +274,6 @@ export const LocationMoveScreen = () => {
     signal('confirm');
   }, [scannedPlace.data, lotMissing, myWarehouseId]);
 
-  /* 자재 LOT 도 위치도 아니다 — 담지 않음 빨강과 거부음. */
   const notFound = lotMissing && scannedPlace.data === null;
 
   useEffect(() => {
@@ -351,7 +317,6 @@ export const LocationMoveScreen = () => {
     setSaveFailed(false);
   };
 
-  /* 스캔해 둔 자재가 있으면 뒤로가기 · 홈으로 나가기 전에 한 번 묻는다. */
   const holding = lines.length > 0;
   useBackStep(holding && outcome !== null, restart);
   const unsavedGuard = useUnsavedGuard(holding && outcome === null, clear);
@@ -380,7 +345,6 @@ export const LocationMoveScreen = () => {
     try {
       const draft = toMoveDraft(myWarehouseId, place, lines, new Date(), worker.workerNo);
 
-      /* 담기지 못하면 적은 것이 어디에도 없다. 말하지 않으면 사람은 옮긴 줄 안다. */
       try {
         await enqueue(draft);
       } catch {
@@ -444,7 +408,6 @@ export const LocationMoveScreen = () => {
     (warehouses.data ?? []).find((each) => each.warehouseId === myWarehouseId)?.warehouseName ??
     null;
 
-  /* 받지 못한 까닭 — 조회 실패 · 모르는 라벨 · 위치 문제 · 대기 · 폐기 · 재고 없음 · 사업장 모름. */
   const rejectOf = (): { title: string; body: string | null; clear: () => void } | null => {
     if (foundLot.isError) {
       return {
@@ -508,7 +471,6 @@ export const LocationMoveScreen = () => {
   };
   const reject = rejectOf();
 
-  /* 스캔 칸 바로 아래 알림 한 자리 — 담음 · 이미 담음 · 받지 않음 · 도착 위치 선택 가운데 마지막 하나만. */
   const notice =
     scanned !== null && (foundLot.isPending || (lotMissing && scannedPlace.isPending)) ? (
       <p role="status">{t.scan.checking}</p>
@@ -583,7 +545,6 @@ export const LocationMoveScreen = () => {
         </AlertBanner>
       ) : null}
 
-      {/* 도착 위치 칸 — 비었으면 무엇을 스캔할지, 정해지면 위치 코드를 크게. */}
       <section
         className="location-move__place"
         data-set={place !== null}
@@ -600,11 +561,9 @@ export const LocationMoveScreen = () => {
         </span>
       </section>
 
-      {/* 목록의 자재가 이미 도착 위치에 있다 — 스캔할 때 거르므로 보통은 여기까지 오지 않는다. 보내기 전 마지막 방어다. */}
       {moveProblem === null ? null : (
         <AlertBanner variant="error" title={t.problem.samePlace(moveProblem.at + 1)} />
       )}
-      {/* 결정 14 — 보류는 막지 않고 알린다. 막으면 현장이 물건을 못 옮긴다. */}
       {held.length > 0 ? (
         <AlertBanner variant="warning" title={st.hold.title(held.length)}>
           {st.hold.description}

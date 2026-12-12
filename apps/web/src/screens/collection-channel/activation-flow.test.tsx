@@ -29,7 +29,6 @@ const ta = t.activation;
 
 const isPath = (request: Request, path: string): boolean => new URL(request.url).pathname === path;
 
-/** 켜져 있는 줄과 꺼져 있는 줄을 함께 둔다 — 방향이 줄마다 다르다. */
 const rows: CollectionChannel[] = [
   makeChannel(7001, 'CYCLE_TIME', {
     signalName: '사이클 타임',
@@ -41,11 +40,9 @@ const rows: CollectionChannel[] = [
 
 interface Options {
   writes?: Request[];
-  /** 상세 응답. 「지금 값」이 여기서 온다 */
   detail?: CollectionChannel;
   writeStatus?: number;
   writeBody?: unknown;
-  /** 상세를 영영 주지 않는다 — 잠금이 걸리는지 본다 */
   detailPending?: boolean;
 }
 
@@ -122,7 +119,6 @@ const renderScreen = (options: Options = {}, custom?: StubRoute[]) =>
 const channelPane = (): HTMLElement => screen.getByRole('region', { name: t.channels.paneTitle });
 const dialog = () => within(screen.getByRole('dialog'));
 
-/** 「미사용 포함」을 켜야 꺼진 줄이 보인다. */
 const pickEquipment = async (includeInactive = false): Promise<void> => {
   const user = userEvent.setup();
   const first = equipmentItems[0];
@@ -164,7 +160,6 @@ describe('W-05-07 ⑤ — 줄마다 방향이 다르다', () => {
     ).toBeInTheDocument();
   });
 
-  /** ⭐ 형제 화면과 갈리는 자리 — 여기서는 계약이 되살리는 것도 허용한다. */
   it('꺼져 있는 줄에는 켜는 단추가 선다', async () => {
     renderScreen();
     await pickEquipment(true);
@@ -174,7 +169,6 @@ describe('W-05-07 ⑤ — 줄마다 방향이 다르다', () => {
     ).toBeInTheDocument();
   });
 
-  /** 줄이 여럿일 때 「사용 중지」만으로는 어느 채널인지 알 수 없다. */
   it('단추의 접근 이름에 대상이 담긴다', async () => {
     renderScreen();
     await pickEquipment();
@@ -208,7 +202,6 @@ describe('W-05-07 ⑤ — 확인 창', () => {
     expect(dialog().getByText(ta.deactivateQuestion)).toBeInTheDocument();
   });
 
-  /** ⭐ 되돌릴 수 있다는 사실을 밝힌다 — 형제 화면과 여기가 갈리는 자리다. */
   it('되돌릴 수 있다고 밝힌다', async () => {
     renderScreen();
     await openDeactivate();
@@ -216,10 +209,6 @@ describe('W-05-07 ⑤ — 확인 창', () => {
     expect(dialog().getByText(ta.deactivateReversible)).toBeInTheDocument();
   });
 
-  /**
-   * ⚠ **모르는 것을 단정하지 않는다.** 사용 안 함이 수집까지 멈추는지 아직 확인되지 않았다 —
-   * 단정하면 사용자는 그 말을 믿고 라인을 세우거나 세우지 않는다.
-   */
   it('값이 버려진다고도 담긴다고도 말하지 않는다', async () => {
     renderScreen();
     await openDeactivate();
@@ -258,11 +247,6 @@ describe('W-05-07 ⑤ — 확인 창', () => {
 });
 
 describe('W-05-07 ⑤ — 끄고 켠다', () => {
-  /**
-   * ⛔ **이 슬라이스에서 가장 중요한 감지기다.** 사용 중지가 전용 경로가 아니라 «수정
-   * 요청»이라, `isActive` 만 실어 보내면 서버가 그것을 「나머지를 비우라」로 읽을 수 있고
-   * **이름·단위·이어 둔 항목이 함께 지워진다.**
-   */
   it('지금 값을 통째로 되보내며 사용 여부만 바꾼다', async () => {
     const user = userEvent.setup();
     const writes: Request[] = [];
@@ -280,7 +264,6 @@ describe('W-05-07 ⑤ — 끄고 켠다', () => {
       signalName: '사이클 타임',
       unitCode: 'SEC',
       inspectionItemId: 5001,
-      /* ⭐ 조건도 «지금 값»으로 되보낸다 — 빠뜨리면 유일 범위가 달라진다. */
       itemId: null,
       processId: null,
       isActive: false,
@@ -303,7 +286,6 @@ describe('W-05-07 ⑤ — 끄고 켠다', () => {
     expect((await bodyOf(onlyWrite(writes))).isActive).toBe(true);
   });
 
-  /** ⭐ 잠금 토큰은 «상세» 경로에 보관된다 — 쓰기 경로로 꺼내면 늘 비어 있다. */
   it('잠금 토큰이 실린다', async () => {
     const user = userEvent.setup();
     const writes: Request[] = [];
@@ -359,10 +341,6 @@ describe('W-05-07 ⑤ — 끄고 켠다', () => {
   });
 });
 
-/**
- * ⛔ **지금 값을 모르는 채로는 보내지 않는다.** 모르는 채 보내면 이름·단위·이어 둔 항목이
- * 함께 지워진다 — 「모르면 잠근다」가 여기서 값을 한다.
- */
 describe('W-05-07 ⑤ — 대상의 지금 값을 못 받았으면', () => {
   it('실행이 잠기고 잠긴 이유가 함께 선다', async () => {
     const user = userEvent.setup();
@@ -385,10 +363,6 @@ describe('W-05-07 ⑤ — 대상의 지금 값을 못 받았으면', () => {
   });
 });
 
-/**
- * ⛔ **끈 뒤에는 목록을 다시 받는다.** 받지 않으면 방금 끈 줄이 여전히 켜져 있는 것처럼
- * 남아, 사용자는 **끄기가 안 먹은 줄 알고 한 번 더 누른다.**
- */
 describe('W-05-07 ⑤ — 끈 뒤 목록', () => {
   it('바뀐 상태를 다시 받아 그린다', async () => {
     const user = userEvent.setup();
@@ -414,7 +388,6 @@ describe('W-05-07 ⑤ — 끈 뒤 목록', () => {
       {
         match: (request) => isPath(request, '/maintenance/collection-channels'),
         respond: () =>
-          /* 끈 뒤에는 「미사용 포함」이 꺼져 있어 그 줄이 목록에서 빠진다. */
           jsonResponse(channelListResponse(deactivated ? [] : rows)),
       },
       ...routes({}),
@@ -433,7 +406,6 @@ describe('W-05-07 ⑤ — 끈 뒤 목록', () => {
     );
   });
 
-  /** 창을 닫으면 앞서 실패한 저장의 배너가 다음 창에 남지 않는다. */
   it('앞서 실패한 저장의 배너가 다음 창에 남지 않는다', async () => {
     const user = userEvent.setup();
 

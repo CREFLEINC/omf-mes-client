@@ -38,10 +38,6 @@ const draft = (overrides: Partial<OrderDraft> = {}): OrderDraft => ({
 });
 
 describe('derivedTypeLabel', () => {
-  /**
-   * ⭐ 서버가 정하는 값을 화면도 판정한다 — 발행 전에 무엇이 될지 보여 주기 위해서다.
-   * 둘이 갈리면 사용자는 발행한 뒤에 유형을 보고 놀란다.
-   */
   it('고장이 하나라도 섞이면 사후다', () => {
     expect(derivedTypeLabel([trigger({ triggerTypeCode: PM_DUE_TRIGGER }), trigger()])).toBe(
       '사후',
@@ -59,7 +55,6 @@ describe('derivedTypeLabel', () => {
 });
 
 describe('usesBaseDate', () => {
-  /** ⭐ 사후인데 기준일이 실리면 다음 주기가 엉뚱한 날부터 시작한다. */
   it('고장이 섞이면 주기 기준일을 쓰지 않는다', () => {
     expect(usesBaseDate([trigger()])).toBe(false);
   });
@@ -98,7 +93,6 @@ describe('validateDraft', () => {
     expect(validateDraft(draft(), []).triggers).toBe('트리거를 하나 이상 고르세요.');
   });
 
-  /** ⭐ 섞인 것을 발행하면 지시 하나가 두 설비를 가리키고 되돌릴 길이 없다. */
   it('다른 설비가 섞이면 막는다', () => {
     expect(
       validateDraft(draft(), [trigger(), trigger({ key: 'b', equipmentId: 8102 })]).triggers,
@@ -135,7 +129,6 @@ describe('toCreateBody', () => {
     ]);
   });
 
-  /** ⛔ 주기 도래는 가리킬 행이 없다 — 계약이 「비운다」로 못 박았다. */
   it('주기 도래 트리거에는 원천 식별자를 싣지 않는다', () => {
     const body = toCreateBody(draft(), [
       trigger({ triggerTypeCode: PM_DUE_TRIGGER, sourceId: null }),
@@ -151,7 +144,6 @@ describe('toCreateBody', () => {
     });
   });
 
-  /** ⛔ 사후인데 기준일이 실리면 다음 주기가 엉뚱한 날부터 시작한다. */
   it('고장이 섞이면 주기 기준일을 싣지 않는다', () => {
     expect(toCreateBody(draft({ baseDate: '2026-08-01' }), [trigger()])).not.toHaveProperty(
       'baseDate',

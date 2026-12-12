@@ -45,7 +45,6 @@ describe('적치 대기 LOT 묶음(피처 009)', () => {
       ['A-1', 'A-2'],
       ['B-1'],
     ]);
-    /* 공급사는 표의 머리 줄, 진척은 입하 LOT 에서 읽는다. */
     expect(groups[0]?.supplierName).toBe('대성정밀');
     expect(groups[0]?.inboundLotId).toBe(5);
   });
@@ -85,7 +84,6 @@ describe('적치 진척(사용자 지시 2026-11-23)', () => {
           { lifecycleStatusCode: 'VOIDED' },
           { dispositionStatusCode: 'RETURNED' },
           { dispositionStatusCode: 'DISPOSED' },
-          /* 검사 보류는 아직 남은 것으로 센다. */
           { statusCode: 'HOLD', dispositionStatusCode: 'IN_PROGRESS' },
         ]),
       ),

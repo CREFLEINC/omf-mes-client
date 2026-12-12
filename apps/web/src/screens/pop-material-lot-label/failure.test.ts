@@ -4,13 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { toIssueFailure } from './failure';
 import type { IssueRunResult } from './mutations';
 
-/**
- * 실패 갈래 판정 — **화면을 띄우지 않고 조합만 잰다.**
- *
- * 흐름 시험(`issue-flow.test.tsx`)은 목이 답할 수 있는 모양만 지나간다. 정규화가 내는 갈래는
- * 그보다 넓어서(같은 403 이 봉투 유무로 `http`·`validation`·`stateLocked` 로 갈린다) 여기서
- * 갈래별로 직접 잰다.
- */
 const resultOf = (over: Partial<IssueRunResult>): IssueRunResult => ({
   lotId: 1,
   isPrinted: false,
@@ -44,11 +37,6 @@ describe('toIssueFailure', () => {
     expect(toIssueFailure(resultOf({ failedAt: 'issue', error: bare }))).toBe('other');
   });
 
-  /**
-   * ⛔ **봉투로 온 403 이 이 판정의 실제 모양이다.** 계약이 403 을 오류 봉투로 정의하므로
-   * 정규화는 상태 코드를 버리고 `validation`(또는 `stateLocked`)으로 접는다 — 상태 코드만 보는
-   * 판정은 실서버에서 한 번도 참이 되지 않는다.
-   */
   it('권한 거부는 봉투로 와도 상태 코드로 와도 같은 갈래다', () => {
     const bare: ApiError = { kind: 'http', status: 403 };
 

@@ -45,12 +45,6 @@ const renderDialog = (overrides: Partial<Parameters<typeof BomComponentFormDialo
   return { onChange, onSave, onClose, user: userEvent.setup() };
 };
 
-/**
- * C14 — **창에 확장 열 넷뿐이다.**
- *
- * 계약의 `BomComponentUpdate`가 넷만 받는데 서버가 경계를 막지 않는다(실측 P) —
- * 창에 입력칸을 두지 않으면 실수로도 실을 수 없다.
- */
 describe('BomComponentFormDialog — 확장 열만 있다 (C14)', () => {
   it('원본 열의 입력칸이 없다', () => {
     renderDialog();
@@ -60,7 +54,6 @@ describe('BomComponentFormDialog — 확장 열만 있다 (C14)', () => {
     }
   });
 
-  /* 등록 공정 · 실사용 공정은 「투입 공정」 하나로 합쳤다(사용자 지시 2026-11-30). */
   it('투입 공정 · LOT 추적 · 백플러시 컨트롤이 있고 실사용 공정 칸은 없다', () => {
     renderDialog();
 
@@ -70,7 +63,6 @@ describe('BomComponentFormDialog — 확장 열만 있다 (C14)', () => {
     expect(screen.getByRole('switch', { name: '백플러시 허용' })).toBeInTheDocument();
   });
 
-  /* 입력칸 수를 세면 원본 열이 하나라도 늘었을 때 잡힌다. */
   it('폼 컨트롤이 셋뿐이다', () => {
     renderDialog();
 
@@ -87,10 +79,6 @@ describe('BomComponentFormDialog — 확장 열만 있다 (C14)', () => {
   });
 });
 
-/**
- * §5.3 6행 — **잠금 토큰이 행 상세에만 온다.**
- * 목록만 받은 상태에서 저장을 누를 수 있게 두면 요청이 조용히 멈춘다.
- */
 describe('BomComponentFormDialog — 상세를 받기 전에는 저장이 닫혀 있다', () => {
   it('값이 오기 전에는 자리표시를 내고 저장이 닫혀 있다', () => {
     renderDialog({ values: null });
@@ -137,7 +125,6 @@ describe('BomComponentFormDialog — 입력', () => {
     expect(onChange).toHaveBeenCalledWith({ routingOperationId: '8001' });
   });
 
-  /* 계약이 널을 허용한다 — 비우는 것이 정상 값이라 선택지로 둔다. */
   it('공정을 비울 수 있다', async () => {
     const { onChange, user } = renderDialog();
 
@@ -165,10 +152,6 @@ describe('BomComponentFormDialog — 입력', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  /**
-   * 공정 흐름이 하나도 없으면 고를 값이 없다. **감추지 않고 사유를 붙인다**(배치 규범 4) —
-   * 빈 선택칸만 두면 사용자가 목록이 안 나오는 것으로 읽는다.
-   */
   it('공정 흐름이 없으면 투입 공정이 사유 붙은 비활성이다', () => {
     renderDialog({
       routingOperationOptions: () => [],
@@ -185,13 +168,6 @@ describe('BomComponentFormDialog — 입력', () => {
     );
   });
 
-  /**
-   * **선택칸을 모두 돈다.** 한 칸만 재면 다른 칸의 오류 키 오타가 그대로 통과한다 —
-   * `useMasterWrite`가 `knownFields`를 보고 그 오류를 **인라인으로 분류해 배너에서 빼는데**
-   * 창이 없는 키를 읽으면 서버가 거절한 이유가 화면 어디에도 나오지 않는다.
-   *
-   * 그래서 **오류가 붙는 칸까지** 함께 잰다. 문구가 어딘가 있는 것만으로는 부족하다.
-   */
   it.each([['투입 공정', 'routingOperationId']])(
     '%s 의 서버 필드 오류를 그 칸에 낸다',
     (label, field) => {
@@ -205,7 +181,6 @@ describe('BomComponentFormDialog — 입력', () => {
     },
   );
 
-  /* 오류가 없는 칸까지 붉어지면 사용자가 고칠 곳을 잘못 찾는다. */
   it.each([['투입 공정', 'lotTraceRequired']])(
     '%s 은 다른 칸의 오류로 붉어지지 않는다',
     (label, otherField) => {
@@ -215,7 +190,6 @@ describe('BomComponentFormDialog — 입력', () => {
     },
   );
 
-  /* 창을 닫으면 실패 이유가 사라진다 — 창 안에서 보여야 다시 시도할 수 있다. */
   it('저장 실패 배너를 창 안에 담는다', () => {
     renderDialog({ banner: <p>지금은 저장할 수 없는 상태입니다</p> });
 

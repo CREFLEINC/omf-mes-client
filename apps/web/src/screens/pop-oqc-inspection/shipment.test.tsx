@@ -17,10 +17,6 @@ import { toShipmentRequestRef } from '../oqc-inspection/shipment-oqc-queries';
 import type { InspectionRequestResponse } from '../oqc-inspection/types';
 import { PopOqcInspectionScreen } from './screen';
 
-/**
- * P-04-06 출하 OQC 새 흐름(피처 010 · 시안 P0406-After) — 결과 추가만 · 확인 창 없음 · 미검사 LOT 미리 체크.
- */
-
 const pop = messages.popOqcInspection;
 const ps = messages.popOqcInspection.shipment;
 const s = messages.oqcInspection.shipment;
@@ -36,7 +32,6 @@ const reasonValues = [
   },
 ];
 
-/** 피킹 LOT 이 모두 판정을 가진 열린 의뢰 — 「판정 완료」 탭에 선다. */
 const judgedRequest = shipmentOqcRequest({
   inspectionRequestId: 4202,
   inspectionRequestNo: 'IR-OQC-0202',
@@ -46,7 +41,6 @@ const judgedRequest = shipmentOqcRequest({
   lotJudgmentSummary: { notInspected: 0, accepted: 1, rejected: 0, held: 0 },
 });
 
-/** 의뢰 기준 버전 3101 의 검사 항목 — 수치(길이 9.9~10.1) 하나(T052). */
 const lengthSpec = {
   inspectionItemSpecId: 7911,
   inspectionPlanVersionId: 3101,
@@ -68,10 +62,8 @@ const renderPop = (
   request = shipmentOqcRequest(),
   options: {
     withItems?: boolean;
-    /** 기준에 항목이 0개(읽기는 성공). */
     noItems?: boolean;
     before?: InspectionRequestResponse[];
-    /** `GET …/oqc-serials` — 의뢰의 저장된 시리얼 기록. */
     serials?: unknown[];
   } = {},
 ) => {
@@ -167,7 +159,6 @@ describe('P-04-06 출하 OQC 새 흐름', () => {
 
   it('#334 판정 불가(피킹 LOT 없음) 의뢰는 판정 대기 목록 맨 아래로, 고른 의뢰는 그대로', async () => {
     const user = userEvent.setup();
-    /* 서버 순서: 판정 불가 → 판정 가능(IR-OQC-0201). 화면은 판정 가능을 먼저 보인다. */
     const noLot = shipmentOqcRequest({
       inspectionRequestId: 4209,
       inspectionRequestNo: 'IR-OQC-0209',
@@ -185,7 +176,6 @@ describe('P-04-06 출하 OQC 새 흐름', () => {
     });
     const blocked = screen.getByRole('button', { name: pop.queue.selectRow('IR-OQC-0209') });
     expect(within(blocked).getByText(ps.cannotJudge)).toBeInTheDocument();
-    /* 판정 가능 카드가 판정 불가 카드보다 앞에 선다. */
     expect(
       judgeable.compareDocumentPosition(blocked) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -226,7 +216,6 @@ describe('P-04-06 출하 OQC 새 흐름', () => {
     expect(screen.getByText(ps.itemValue('FG-A100', '센서 모듈 A'))).toBeInTheDocument();
     expect(screen.getByText('100 EA')).toBeInTheDocument();
     expect(screen.getByText('140 EA')).toBeInTheDocument();
-    /* 정보 띠 — 지시량 · 피킹량 · 초과량(단위 포함, 출하 완료와 같은 말). */
     const band = screen.getByRole('group', { name: ps.bandLabel });
     expect(within(band).getByText(ps.target)).toBeInTheDocument();
     expect(within(band).getByText(ps.picked)).toBeInTheDocument();
@@ -247,7 +236,6 @@ describe('P-04-06 출하 OQC 새 흐름', () => {
     expect(match.getByRole('checkbox', { name: 'P2611-0004' })).toBeChecked();
     expect(match.getByRole('checkbox', { name: 'P2611-0001' })).not.toBeChecked();
     expect(screen.queryByLabelText(pop.result.fields.accepted)).toBeNull();
-    /* 긴 안내 문단은 없다(POP 통일 · 2026-11-20). */
     expect(screen.queryByText(s.note)).toBeNull();
     expect(screen.getByText(ps.bar.blocked.judgment)).toBeInTheDocument();
   });
@@ -277,7 +265,6 @@ describe('P-04-06 출하 OQC 새 흐름', () => {
     const { saves } = renderPop('900028', shipmentOqcRequest(), { withItems: true });
 
     await openRequest(user);
-    /* ① 검사 대상 LOT · 판정에서 판정, ② 검사 항목에서 값 — 구획을 바꿔도 넣은 것은 남는다. */
     await user.click(screen.getByRole('radio', { name: s.judgments.ACCEPTED }));
     await user.click(await screen.findByRole('tab', { name: new RegExp(pr.heading, 'u') }));
     await user.type(
@@ -364,7 +351,6 @@ describe('P-04-06 출하 OQC 새 흐름', () => {
     expect(match.queryByRole('checkbox', { name: 'P2611-0003' })).toBeNull();
     expect(screen.getByText(ps.lotsReplacedHeading)).toBeInTheDocument();
     expect(await screen.findByText(/NC-261118-0003/)).toBeInTheDocument();
-    /* US3-5 시안 — 「2회차 불합격 · PDA 교체 시각 작업자 · 부적합 NC-…」. */
     expect(
       screen.getByText(/^2회차 불합격 · PDA 교체 .* 작업자A · 부적합 NC-261118-0003$/u),
     ).toBeInTheDocument();
@@ -434,7 +420,6 @@ describe('P-04-06 출하 OQC 새 흐름', () => {
     expect(within(serials).getByText(messages.oqcInspection.serials.ng)).toBeInTheDocument();
   });
 
-  /* 사용자 지시 2026-11-20 — 판정을 마친 열린 의뢰는 결과 등록을 닫아 두고 [재검사]로 연다. */
   it('#334 판정 완료 의뢰는 결과 등록 없이 [재검사]만 서고, 누르면 재검사 회차로 열리고 [취소]로 닫힌다', async () => {
     const user = userEvent.setup();
     const { saves } = renderPop();
@@ -447,7 +432,6 @@ describe('P-04-06 출하 OQC 새 흐름', () => {
     );
     const reinspect = await screen.findByRole('button', { name: ps.bar.reinspect });
     expect(screen.queryByRole('region', { name: /회차 (재)?검사 결과 등록/u })).toBeNull();
-    /* 판정 완료는 탭 대신 피킹 LOT 현황 · 검사 결과 두 카드(2026-11-20). */
     expect(screen.getByRole('region', { name: ps.lotsTitle })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: s.results.title })).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: new RegExp(s.results.title, 'u') })).toBeNull();
@@ -487,8 +471,6 @@ describe('P-04-06 출하 OQC 새 흐름', () => {
     expect(screen.queryByRole('tab', { name: new RegExp(s.results.title, 'u') })).toBeNull();
   });
 });
-
-/* ── 피처 012 US3-5 — 피킹 LOT 에 라인 · 출고 창고 · 공장 ─────────────────────────── */
 
 describe('P-04-06 — 피처 012 LOT 의 출고 창고', () => {
   it('US3-5 같은 품목이 창고별 라인으로 나뉘어도 LOT 마다 라인 · 창고 · 공장을 안다', () => {

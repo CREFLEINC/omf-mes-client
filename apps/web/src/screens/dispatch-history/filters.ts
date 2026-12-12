@@ -1,11 +1,9 @@
 import type { PeriodInput } from './period';
 import type { DispatchQuery } from './types';
 
-/** 조회 조건 — **주소가 정본이다.** 빈 조건은 키를 두지 않는다. */
 export interface DispatchFilters {
   event: string;
   department: string;
-  /** `NOTIFIED` · `SKIPPED` · 빈 값(전체) */
   result: string;
 }
 
@@ -30,7 +28,6 @@ export const readPage = (params: URLSearchParams): number => {
   return POSITIVE.test(raw) ? Number(raw) : 1;
 };
 
-/** 고른 이벤트 처리 건 — 상세 드로어가 이 번호로 Zalo 발송을 부른다(T-W-A `?selected=`). */
 export const readSelected = (params: URLSearchParams): number | null => {
   const raw = params.get('selected') ?? '';
   return POSITIVE.test(raw) ? Number(raw) : null;

@@ -3,15 +3,6 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-/**
- * POP 머리줄의 보조 동작([사용자 전환], [단말 재등록])은 테두리 버튼이다
- * (화면 구성 규범 C-3, C-19: 채움과 빨강은 화면의 주 동작 하나에만 쓴다).
- *
- * 부품의 `variant` 를 바꿔도 CSS 가 바탕과 글자색을 덮어쓰면 화면은 그대로다. 실제로
- * `.pop-logout button` 이 바탕을 빨강으로 칠해 [사용자 전환]이 채움 버튼으로 남았다. 이 시험은
- * 보조 동작 버튼을 겨냥한 CSS 규칙이 모양(바탕, 글자색, 테두리)을 덮어쓰지 않는지 잰다. 버튼 변형 자체(테두리)는
- * `patterns/pop-screen-nav.test.tsx` 가 그려서 잰다.
- */
 const SECONDARY_SELECTORS = ['.pop-logout'];
 const LOOK_PROPERTIES = /(?:^|;|\s)(background(?:-color)?|color|border(?:-color)?|box-shadow)\s*:/u;
 

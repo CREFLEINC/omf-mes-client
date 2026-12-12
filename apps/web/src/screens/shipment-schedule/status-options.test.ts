@@ -24,10 +24,6 @@ describe('progressLabel', () => {
     }
   });
 
-  /*
-   * ⛔ 모르는 값을 빈 문자열로 만들지 않는다 — 계약에 값이 늘면 「진행 상태가 비었다」로
-   * 잘못 보고된다. 코드를 그대로 남겨 담당자에게 전할 단서를 둔다(공유계약 G-9).
-   */
   it('표시명을 모르는 코드는 코드를 그대로 돌려준다', () => {
     expect(progressLabel('SAMPLE_FUTURE_CODE')).toBe('SAMPLE_FUTURE_CODE');
   });

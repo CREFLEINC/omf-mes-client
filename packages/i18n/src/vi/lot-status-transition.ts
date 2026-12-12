@@ -1,13 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-03-02 Lot Status 판정·전이 처리. 대상 LOT 을 골라 보류를 걸거나(Hold) 푼다(Release).
- *
- * ⚠ 「전이」는 사이드바가 `chuyển đổi` 로 세웠다(`nav-tree.ts`) — 여기서도 같은 말을 쓴다.
- * 「보류」(`tạm giữ`)와 「해제」(`gỡ`)는 용어집의 짝이고, 한 화면에 둘이 나란히 서므로
- * 서로 섞이지 않게 앞말을 붙여 가른다.
- */
 export const lotStatusTransition: Translated<typeof ko.lotStatusTransition> = {
   title: 'Xử lý đánh giá · chuyển đổi Lot Status',
   breadcrumbRoot: 'Chất lượng',

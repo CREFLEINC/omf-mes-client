@@ -30,10 +30,6 @@ describe('useUomLookup — 이름을 모르면 아무것도 붙이지 않는다'
     });
   });
 
-  /*
-   * ⛔ **숫자 식별자를 보이지 않는다.** `10` 은 사용자가 쓰는 말이 아니라, 붙이면 수량 뒤에
-   * 뜻 없는 숫자가 하나 더 서서 「120 10」처럼 읽힌다.
-   */
   it('조회가 실패하면 null 이다 — 식별자로 대신하지 않는다', async () => {
     const { result } = renderHookWithProviders(() => useUomLookup(), {
       fetch: createStubFetch(failRoutes),

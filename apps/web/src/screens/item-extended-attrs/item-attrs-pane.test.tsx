@@ -43,7 +43,6 @@ describe('ItemAttrsPane — 폼 구성', () => {
     expect(screen.getByRole('region', { name: '확장 속성' })).toBeInTheDocument();
   });
 
-  /* 다국어 명칭은 이 화면에서 고치지 않는다(사용자 지시 2026-10-28) — 값은 저장 때 그대로 되돌려 싣는다. */
   it('확장 속성을 의미별 세 구획으로 묶는다', () => {
     renderPane();
 
@@ -80,7 +79,6 @@ describe('ItemAttrsPane — 폼 구성', () => {
     expect(screen.queryByLabelText('품목명(베트남어)')).not.toBeInTheDocument();
   });
 
-  /* 검사 기준의 IQC 「기본 생략」과 함께 바뀐다는 사실은 스위치 아래 대신 항목 이름 옆 ⓘ 로 둔다(관리웹 정리 시안 A). */
   it('IQC 대상이 검사 기준과 함께 바뀐다는 안내는 항목 이름 옆 ⓘ 의 설명으로 읽힌다', () => {
     renderPane();
 
@@ -90,7 +88,6 @@ describe('ItemAttrsPane — 폼 구성', () => {
     expect(screen.getByRole('switch', { name: 'IQC 대상' })).toBeInTheDocument();
   });
 
-  /* 동작에 쓰이지 않는 항목은 뺐다(사용자 지시 2026-10-28) — 값은 저장 때 조회한 그대로 되돌려 실린다. */
   it('시리얼 관리 유형 · 개발품 · 개봉 후 유효시간 · 보관 조건 · LOT 관리를 내지 않는다', () => {
     renderPane();
 
@@ -106,12 +103,6 @@ describe('ItemAttrsPane — 폼 구성', () => {
   });
 });
 
-/**
- * 결정 3 — 사용 여부에 컨트롤을 두지 않는다.
- *
- * 계약이 저장 본문에 필수로 요구하지만 같은 계약이 「사용 중지 액션이 화면에 없다」고 못 박았다.
- */
-/** 고치지 않는 값(MES 구분 · 사용 여부)은 위 사실 칸에 있다 — 폼에는 고치는 칸만 둔다. */
 describe('ItemAttrsPane — 고치지 않는 값은 폼에 없다', () => {
   it('MES 구분 · 사용 여부를 내지 않는다', () => {
     renderPane();
@@ -131,14 +122,12 @@ describe('ItemAttrsPane — 유효기한 관리 토글', () => {
     expect(onChange).toHaveBeenCalledWith({ shelfLifeManaged: false });
   });
 
-  /* 조건부 필수(A-2) — 표시가 없으면 저장을 눌러야 필수임을 알게 된다. */
   it('토글이 켜져 있으면 유효기한(일)이 필수로 표시된다', () => {
     renderPane();
 
     expect(screen.getByLabelText('유효기한(일)')).toHaveAttribute('aria-required', 'true');
   });
 
-  /* 꺼져 있으면 일수 칸 자체가 없다 — 저장 때 비워 보낸다(계약 A-2). */
   it('토글이 꺼져 있으면 일수 칸이 없다', () => {
     renderPane({
       values: { ...itemToAttrsFormValues(itemFixtures[0]!), shelfLifeManaged: false },
@@ -193,7 +182,6 @@ describe('ItemAttrsPane — 입력과 액션', () => {
   });
 });
 
-/* LOT 기본크기는 품목유형마다 뜻이 다르다(사용자 지시 2026-10-28) — 칸은 하나를 함께 쓴다. */
 describe('ItemAttrsPane — 품목유형별 LOT 기본크기', () => {
   it('반제품 · 제품은 생산 LOT, 원자재 · 부자재는 자재 LOT, 상품은 칸이 없다', () => {
     expect(lotSizeLabelOf('FINISHED')).toBe('생산 LOT 기본크기');
@@ -220,7 +208,6 @@ describe('ItemAttrsPane — 품목유형별 LOT 기본크기', () => {
   });
 });
 
-/* 피처 014 FR-018 · 시안 W0114-W0605 W6·W7 — 원자재 · 부자재의 LOT 기본값에 패키징 두 칸. */
 describe('US5-1 ItemAttrsPane — 패키징 기본값 두 칸', () => {
   it('US5-1 원자재 · 부자재는 패키징 단위 · LOT 당 패키징 수량 기본값 칸을 LOT 기본값 묶음에 낸다', () => {
     renderPane({ itemTypeCode: 'SUBSIDIARY_MATERIAL' });
@@ -253,7 +240,6 @@ describe('US5-1 ItemAttrsPane — 패키징 기본값 두 칸', () => {
     expect(screen.getByText(message)).toBeInTheDocument();
   });
 
-  /* 사용자 결정 2026-11-24 — 기본크기 ÷ 패키징 수량이 소수 1자리까지 떨어지면 통과(Q15). */
   it.each([
     ['2.5', '5', true],
     ['10', '4', true],
@@ -292,7 +278,6 @@ describe('US5-1 ItemAttrsPane — 패키징 기본값 두 칸', () => {
   });
 });
 
-/* omf-all-around#475 — IQC 대상인데 확정 IQC 기준이 없으면 막지 않고 「입하 때 생략」을 알리고 검사 기준으로 보낸다. */
 describe('ItemAttrsPane — IQC 확정 기준 없음 안내', () => {
   const on = { ...itemToAttrsFormValues(itemFixtures[0]!), inspectionRequired: true };
   const notice = '확정된 IQC 검사 기준이 없어 입하 시 검사를 생략합니다.';

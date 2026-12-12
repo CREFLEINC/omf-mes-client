@@ -3,7 +3,6 @@ import { erpWorkOrderFlow } from './erp-work-order-flow';
 export const productionOrder = {
   title: erpWorkOrderFlow.title,
   breadcrumbRoot: '생산 관리',
-  /** 메뉴에서 이 화면까지의 경로 — 다른 화면이 「어디로 가라」고 안내할 때 쓴다. 메뉴 라벨과 같아야 한다(app/nav-menu-path.test.ts). */
   menuPath: `생산 관리 › ${erpWorkOrderFlow.title}`,
   fields: {
     productionOrderNo: 'ERP W/O 번호',
@@ -79,7 +78,6 @@ export const productionOrder = {
   basic: {
     heading: '기본 정보',
     workOrderProgressHelp: 'W/O 생성/예정 설명',
-    /** 말풍선 — 제목 한 줄, 뜻 한 줄, 보충 한 줄(사용자 지시 2026-09-20). */
     workOrderProgressTooltip: [
       'W/O 생성 현황',
       '앞 숫자: 생성 완료, 뒤 숫자: 생성 예정',

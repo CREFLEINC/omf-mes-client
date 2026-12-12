@@ -15,7 +15,6 @@ describe('단계 흐름', () => {
     expect(result.current.total).toBe(3);
   });
 
-  /* 라우터 이력에는 화면 하나뿐이다. 이것이 없으면 뒤로가기 한 번에 작업 목록까지 나간다. */
   it('단말의 뒤로가기가 화면을 나가기 전에 앞 단계로 돌아간다', () => {
     const { result } = renderHook(() => useStepFlow(STEPS, 'scan'));
 
@@ -36,11 +35,9 @@ describe('단계 흐름', () => {
     });
     expect(result.current.step).toBe('scan');
 
-    /* 첫 단계에서는 받지 않는다 - 셸이 이력으로 넘긴다. */
     expect(runBackStep()).toBe(false);
   });
 
-  /* 고를 것이 하나뿐이라 건너뛴 단계로 돌아가면 그 단계가 다시 건너뛰며 제자리를 돈다. */
   it('건너뛴 단계가 아니라 지나온 단계로 돌아간다', () => {
     const { result } = renderHook(() => useStepFlow(STEPS, 'scan'));
 

@@ -37,7 +37,6 @@ describe('rowStatusOf — 목록 상태', () => {
     expect(rowStatusOf({ statusCode: 'REGISTERED', approvalStatusCode: 'PENDING' })).toBe(
       'PENDING',
     );
-    /* 마지막 승인이 곧 반영이라 「승인됐는데 반영 전」은 상태가 아니다. */
     expect(rowStatusOf({ statusCode: 'REGISTERED', approvalStatusCode: 'APPROVED' })).toBeNull();
     expect(rowStatusOf({ statusCode: 'REGISTERED', approvalStatusCode: 'REJECTED' })).toBe(
       'REJECTED',

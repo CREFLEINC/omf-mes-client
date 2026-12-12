@@ -2,7 +2,6 @@
   display: grid;
   gap: var(--space-2);
 }
-/* 한 줄 카드 — 제목 뒤에 배포 상태 · 건수를 이름표 값으로 잇는다(사용자 지시 2026-12-03 「compact · 상단」). */
 .erp-wo-release-result-bar {
   display: flex;
   flex-wrap: wrap;
@@ -64,7 +63,6 @@
   justify-content: flex-end;
 }
 
-/* 자재 준비 안내 — 요약 줄은 점 없이 한 줄씩, [자세히]를 누르면 테두리 상자 안 회색 머리줄 표. */
 .erp-wo-release-readiness-summary {
   display: grid;
   gap: 2px;
@@ -72,7 +70,6 @@
   padding: 0;
   list-style: none;
 }
-/* W/O 가 많으면 줄이 수십 개다 — 아래 작업지시 목록을 밀어내지 않게 상자 안에서 굴린다(머리줄은 고정). */
 .erp-wo-release-readiness-box {
   max-height: 232px;
   margin-top: var(--space-2);

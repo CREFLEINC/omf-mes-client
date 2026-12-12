@@ -14,14 +14,9 @@ interface NumberedRow extends DecisionRow {
   no: number;
 }
 
-/** 후속 칩의 색 — 끝난 것만 초록, 하는 중은 파랑, 아직이면 회색. */
 const followUpTone = (code: DecisionRow['followUpStatusCode']): 'success' | 'info' | 'idle' =>
   code === 'COMPLETED' ? 'success' : code === 'PARTIAL' ? 'info' : 'idle';
 
-/**
- * 처분 목록 — 품질 화면이 내린 판정이다. 부분 처분이 정상이라 여러 줄일 수 있다(§5-5).
- * No · 처분 · 수량 · 사유 · 판정자 · 판정 일시 · 후속. 결재가 걸린 처분은 판정 일시 뒤에 「결재 진행」을 붙인다.
- */
 export const DecisionTable = ({ rows, uoms }: { rows: DecisionRow[]; uoms: RequestLookup }) => {
   const numbered: NumberedRow[] = rows.map((row, index) => ({ ...row, no: index + 1 }));
   const columns: Column<NumberedRow>[] = [

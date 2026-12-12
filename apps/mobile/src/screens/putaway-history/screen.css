@@ -16,7 +16,6 @@
   padding-top: var(--space-3, 12px);
 }
 
-/* 날짜 ‹ › — 가운데 날짜, 양옆에 하루씩 옮기는 단추(시안 A · 사용자 결정 2026-12-02). */
 .putaway-history__date {
   display: flex;
   align-items: center;
@@ -36,10 +35,6 @@
   font: var(--type-title-sm);
 }
 
-/*
- * 한 줄 표 — No · 시각 · 품목코드 · 위치 · 수량. 입하 등록 표(receive-tally)와 같은 상자 · 줄 모양이고, 이 표는 머리 줄을
- * 보인다(시안 A).
- */
 .putaway-history__box {
   overflow: hidden;
   border: 1px solid var(--outline-variant);
@@ -63,7 +58,6 @@
 }
 
 .putaway-history__col-place {
-  /* 위치는 마지막 마디(별칭)만이라 좁게 — 남는 폭은 품목 칸이 쓴다(PDA 최근 화면 정돈 2026-12-10). */
   width: 64px;
 }
 
@@ -104,7 +98,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 품목 칸의 단추 — 셸의 단추 규칙보다 앞서게 표 클래스를 겹친다. 줄 전체도 누르면 시트가 열린다. */
 .putaway-history__table td.putaway-history__item {
   padding: 0;
 }
@@ -127,7 +120,6 @@
 }
 
 .putaway-history__code {
-  /* 블록이어야 칸 폭을 넘는지 잰다 — 인라인이면 글씨가 줄지 않고 옆 칸 글자와 겹쳤다. */
   display: block;
   overflow: hidden;
   font-family: var(--font-mono);
@@ -151,7 +143,6 @@
   font-size: 10px;
 }
 
-/* 줄의 예외 — 입고 취소됨은 흐리게, 취소 요청 중 · 불량은 옅은 경고 바탕(까닭은 시트의 칩). */
 .putaway-history__row[data-state='cancelled'] > td {
   color: var(--on-surface-muted);
   opacity: 0.62;
@@ -166,7 +157,6 @@
   width: 100%;
 }
 
-/* 시트 — 이름표 칸(patterns/item-sheet.css). 경로는 위치 코드 아래 작게, LOT 번호는 아무 데서나 접는다. */
 .putaway-history__facts {
   padding: var(--space-4, 16px);
 }

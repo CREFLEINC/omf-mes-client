@@ -14,7 +14,6 @@ import { TerminalSettings, selectableWarehouses } from './terminal-tab';
 
 const t = messages.popChrome.settingsScreen;
 
-/* 값은 모두 지어낸 것이다. */
 const IDENTITY: PopIdentity = {
   terminalId: 101,
   processes: [],
@@ -232,7 +231,6 @@ describe('설정 › 단말', () => {
       { fetch: fetch() },
     );
 
-    /* 소속 창고는 선택 칸(사용자 지시 2026-12-04) — 누르면 POP 선택 창에 목록이 뜬다. */
     const select = await screen.findByRole('combobox', { name: t.terminal.warehouseTitle });
     await waitFor(() => expect(select).toHaveTextContent('원자재 창고 (SYN-WH21)'));
     expect(screen.getByText(t.terminal.current('원자재 창고 (SYN-WH21)'))).toBeInTheDocument();
@@ -249,7 +247,6 @@ describe('설정 › 단말', () => {
     expect(screen.getByText('SYN-POP-9')).toBeInTheDocument();
   });
 
-  /* 사용자 결정 2026-12-09 — 표시 언어를 설정에서 고른다. 고르면 이 단말이 기억하고 화면을 다시 연다. */
   it('표시 언어를 고르면 기억해 두고 화면을 다시 연다 — 사번이 있어도 고를 수 있다', async () => {
     const user = userEvent.setup();
     const reload = vi.fn();
@@ -273,7 +270,6 @@ describe('설정 › 단말', () => {
       'true',
     );
 
-    /* 지금 언어를 다시 눌러도 화면을 다시 열지 않는다. */
     await user.click(within(choice).getByRole('tab', { name: '한국어' }));
     expect(reload).not.toHaveBeenCalled();
 
@@ -347,7 +343,6 @@ describe('설정 › 단말 › 프로그램 종료', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(close).not.toHaveBeenCalled();
 
-    /* 브라우저 — 셸 통로가 없으면 창 닫기. */
     await openExit();
     await user.click(
       within(screen.getByRole('dialog', { name: exit.title })).getByRole('button', {
@@ -356,7 +351,6 @@ describe('설정 › 단말 › 프로그램 종료', () => {
     );
     expect(close).toHaveBeenCalledTimes(1);
 
-    /* POP 앱(Electron) — 셸의 앱 종료를 부르고 창 닫기는 하지 않는다. */
     const quit = vi.fn(() => Promise.resolve());
     carrier.pop = { app: { quit } };
     try {

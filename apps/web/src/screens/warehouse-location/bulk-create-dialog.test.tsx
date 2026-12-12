@@ -34,7 +34,6 @@ const loc = (
 });
 
 const STAGING = loc(1, 'SYS-STAGING', null, { systemRoleCode: 'PUTAWAY_STAGING' });
-/** Z01(랙 3, A동) · Z02(구역 자체에 재고) */
 const ZONED: Location[] = [
   STAGING,
   loc(10, 'K7PM-Z01', null, { aliasName: 'A동 자재 구역' }),
@@ -46,13 +45,9 @@ const ZONED: Location[] = [
 
 interface Options {
   items?: Location[];
-  /** 재고 조회 응답 — 위치 id 목록이면 그 위치에 재고, 숫자면 그 상태로 실패 */
   stock?: number[] | number;
-  /** 랙 호출 응답 — 순번별(없으면 성공). 'hang' 이면 응답하지 않는다. */
   rack?: (call: number) => Response | 'hang' | undefined;
-  /** 구역 POST 응답 코드를 바꾼다(동시 생성 흉내) */
   renameTo?: Record<string, string>;
-  /** 이름 고치기 PUT 이 실패한다 */
   failPut?: boolean;
 }
 
@@ -138,11 +133,9 @@ describe('BulkCreateDialog', () => {
 
     expect(within(summary()).getByText(b.count(452))).toBeInTheDocument();
     expect(within(summary()).getByText(b.parts(2, 10, 40, 400))).toBeInTheDocument();
-    /* 첫 · 마지막 위치 코드는 보이지 않는다(사용자 지시 2026-11-24) — 수만. */
     expect(within(summary()).queryByText('K7PM-Z01')).toBeNull();
   });
 
-  /* 사용자 지시 2026-11-24 — 제목은 「Location 추가」만, 어느 창고인지는 본문 맨 위에. */
   it('제목에는 창고를 싣지 않고 본문 맨 위에 창고 · 창고 위치 코드를 보인다', () => {
     setup();
 
@@ -175,7 +168,6 @@ describe('BulkCreateDialog', () => {
 
     expect(await within(dialog()).findByText(b.done(452))).toBeInTheDocument();
     expect(posts).toHaveLength(12);
-    /* 머리의 × 와 발의 [닫기] 둘 다 다시 선다. */
     for (const button of within(dialog()).getAllByRole('button', { name: messages.common.close })) {
       expect(button).toBeEnabled();
     }
@@ -223,7 +215,6 @@ describe('BulkCreateDialog', () => {
     expect(within(dialog()).getByRole('button', { name: b.make })).toBeDisabled();
   });
 
-  /* 「0 이면 …까지만」은 칸 아래가 아니라 층 수 · 셀 수 라벨 옆 ⓘ 로 읽힌다(관리웹 정리 시안 A). */
   it('층 수 · 셀 수의 0 뜻은 라벨 옆 ⓘ 로 둔다', () => {
     setup();
 
@@ -273,7 +264,6 @@ describe('BulkCreateDialog', () => {
     const z02 = within(dialog()).getByRole('checkbox', { name: 'K7PM-Z02' });
     await waitFor(() => expect(z02).toBeDisabled());
     expect(within(dialog()).getByText(b.stockBlocked)).toBeInTheDocument();
-    /* 랙에만 재고가 있는 Z01 은 고를 수 있다. */
     expect(
       within(dialog()).getByRole('checkbox', { name: b.zoneName('K7PM-Z01', 'A동 자재 구역') }),
     ).toBeEnabled();
@@ -330,7 +320,6 @@ describe('BulkCreateDialog', () => {
 
     expect(await within(dialog()).findByText(b.partial(7, 1))).toBeInTheDocument();
     expect(within(dialog()).getByText(/Z01-R002/)).toBeInTheDocument();
-    /* 굳힌 계획 — 입력칸은 잠긴다. */
     expect(within(dialog()).getByLabelText(b.racksPerZone)).toBeDisabled();
 
     failing = false;
@@ -414,7 +403,6 @@ describe('Location 표 [Location 추가] 단추', () => {
   it('US1-1 위치를 만드는 단추는 이것 하나이고, 누르면 창을 연다', async () => {
     const { onBulkCreate } = renderPane({ canBulkCreate: true });
 
-    /* 하나씩 만드는 [구역 추가]는 없앴다(사용자 지시 2026-11-24). 고르지 않으면 [랙 추가]도 없다 — 선택 막대에 있다. */
     expect(screen.queryByRole('button', { name: '구역 추가' })).toBeNull();
     expect(
       screen.queryByRole('button', { name: messages.warehouseLocation.actions.addRack }),

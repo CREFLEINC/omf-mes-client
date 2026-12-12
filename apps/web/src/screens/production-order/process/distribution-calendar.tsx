@@ -1,9 +1,3 @@
-/**
- * 자동 분배 교대 달력(사용자 결정 2026-12-02 「C안」) — 앞 두 열은 생산 라인 · 교대(사용자 지시 2026-12-02 「생산라인을 컬럼으로」),
- * 나머지 칸은 날짜. 칸마다 분배 수량과 최대 생산 가능
- * 수량(교대 시간 ÷ 표준 C/T)을 같이 보이고, 칸에서 수량을 바로 고친다. 7일씩 넘겨 본다. 제목은 「미리보기」, 칸은 한 줄 높이로
- * 줄이고 가동 시간 칩 줄은 두지 않는다(사용자 지시 2026-12-02). 휴일 칸은 빗금 · 입력 없음.
- */
 import { useId, useState } from 'react';
 import { IconButton, TextField } from '@crefle/web-ui';
 import { formatQty } from './process-model';
@@ -11,7 +5,6 @@ import { changeoverTag } from './distribution-summary';
 import { formatShortDate } from '../../../patterns/date-display';
 import type { DistributionCell } from './segmented-distribution-model';
 
-/** 「2026-12-08」 + n 일 — 날짜만 다루므로 UTC 로 센다. */
 const addDays = (date: string, days: number) => {
   const next = new Date(`${date}T00:00:00Z`);
   next.setUTCDate(next.getUTCDate() + days);
@@ -27,7 +20,6 @@ export const cellKey = (date: string, lineId: string, shiftId: string) =>
 export interface CalendarShiftRow {
   shiftId: string;
   label: string;
-  /** 「07:00~20:00」 — 교대를 모르면 없다. */
   time?: string;
 }
 export interface CalendarLine {
@@ -35,12 +27,10 @@ export interface CalendarLine {
   lineName: string;
   shifts: readonly CalendarShiftRow[];
 }
-/** 칸에 넣을 수량 — 분배 결과(또는 고친 값). */
 export interface CalendarEntry {
   key: string;
   qty: string;
   editable: boolean;
-  /** 다건에서 칸 주인 — ERP W/O 번호. */
   ownerLabel?: string;
 }
 
@@ -64,9 +54,7 @@ export const DistributionCalendar = ({
   dates: readonly string[];
   lines: readonly CalendarLine[];
   cells: ReadonlyMap<string, DistributionCell>;
-  /** 다른 계획이 찬 칸(`cellKey`)의 품목코드 — 모르면 없다. */
   takenItemCodes?: ReadonlyMap<string, string>;
-  /** 다른 계획이 찬 칸(`cellKey`)의 생산량 — 모르면 없다. */
   takenItemQuantities?: ReadonlyMap<string, number>;
   entries: ReadonlyMap<string, CalendarEntry>;
   unit: string;
@@ -85,9 +73,6 @@ export const DistributionCalendar = ({
   const [page, setPage] = useState(0);
   const current = Math.min(page, pages - 1);
   const visible = dates.slice(current * DAYS_PER_PAGE, (current + 1) * DAYS_PER_PAGE);
-  /*
-   * 분배 기간이 7일보다 짧아도 표를 창 폭으로 늘리지 않는다 — 기간 뒤 날짜를 빈 칸으로 채워 늘 7칸(사용자 지시 2026-12-06).
-   */
   const filler = visible.length
     ? Array.from({ length: DAYS_PER_PAGE - visible.length }, (_, index) =>
         addDays(visible.at(-1)!, index + 1),
@@ -95,10 +80,6 @@ export const DistributionCalendar = ({
     : [];
   const fillerDates = new Set(filler);
   const shown = [...visible, ...filler];
-  /*
-   * 보이지 않는 앞 · 뒤 주에 분배 수량이 있으면 그쪽 화살표를 파랗게 채운다 — 다음 쪽에도 값이 있다는 표시(사용자 지시
-   * 2026-12-02 「화살표 색을 확실히 눈에 띄게」).
-   */
   const navId = useId();
   const hasValues = (range: readonly string[]) =>
     range.some((date) =>
@@ -128,7 +109,6 @@ export const DistributionCalendar = ({
     <section className="dist-calendar" aria-label="미리보기">
       <div className="dist-calendar-head">
         <h3 className="section-title">미리보기</h3>
-        {/* 교대 시간은 줄마다 두지 않고 여기 한 번(사용자 지시 2026-12-02). */}
         {shiftHours && <span className="dist-calendar-shifts">{shiftHours}</span>}
         {visible.length > 0 && (
           <div className="dist-calendar-nav">
@@ -202,10 +182,6 @@ export const DistributionCalendar = ({
             </tr>
           </thead>
           {lines.map((line) => {
-            /*
-             * 그 라인의 교대 칸이 모두 빈 휴일(다른 계획 · 입력 없음)은 세로로 합쳐 「휴일」을 한 번만 보인다 — 생산계획의 주간
-             * 편성과 같게(사용자 지시 2026-12-02).
-             */
             const mergedHolidays = new Set(
               shown.filter(
                 (date) =>
@@ -254,10 +230,6 @@ export const DistributionCalendar = ({
                       const cell = cells.get(key);
                       const entry = entries.get(key);
                       if (cell === undefined) return <td key={date} className="is-outside" />;
-                      /*
-                       * 다른 계획이 찬 칸 — 지금 분배하는 칸(흰 바탕 · 입력)과 확실히 다르게: 회색 바탕 · 입력 없음(왼쪽 띠는 뺌).
-                       * 품목코드와 그 계획의 생산량만 보인다(사용자 지시 2026-12-02). 「다른 계획」 · ERP W/O 번호는 읽기 이름에만.
-                       */
                       if (cell.takenBy !== undefined && entry === undefined) {
                         const itemCode = takenItemCodes?.get(key);
                         const takenQty = takenItemQuantities?.get(key);
@@ -274,7 +246,6 @@ export const DistributionCalendar = ({
                           </td>
                         );
                       }
-                      /* 휴일 칸 — 빗금 · 입력 없음(조건의 [휴일] 포함을 켜면 다른 칸처럼 입력). */
                       if (cell.holiday && entry === undefined)
                         return (
                           <td
@@ -346,7 +317,6 @@ export const DistributionCalendar = ({
                   <td key={date} className="is-outside" />
                 ) : (
                   <td key={date}>
-                    {/* 숫자는 오른쪽 — 화면 공용 칸 정렬(왼쪽 · !important)을 피해 안쪽 글에 건다. */}
                     <span className="dist-calendar-total">
                       {formatQty(dayTotal(date))} {unit}
                     </span>

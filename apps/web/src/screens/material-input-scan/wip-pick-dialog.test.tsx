@@ -19,11 +19,6 @@ import { pickDate } from '../../test/date-picker';
 import { lot, WORK_ORDER_ID } from './fixtures';
 import { MaterialInputScanScreen } from './screen';
 
-/*
- * 피처 018 — P-02-03 「자재 투입 스캔」 끔 공정의 반제품 대조 대상 W/O(이야기 4)와 「반제품 목록에서 고르기」(이야기 5).
- * 합성 데이터만 쓴다. 판정(같은 품목 · 앞 공정 · 남은 수량)은 서버 몫이라 스텁이 정한 값을 화면이 그대로 보이는지만 잰다.
- */
-
 const t = messages.materialInputScan;
 const ROUTE = `/pop/material-input?workOrderId=${String(WORK_ORDER_ID)}`;
 const TERMINAL_ID = 7901;
@@ -222,7 +217,6 @@ const WIP_ONLY: WorkOrderShape = {
 };
 
 const scan = async (user: ReturnType<typeof userEvent.setup>, code: string): Promise<void> => {
-  /* 이 파일의 스캔은 모두 끔 공정 반제품 대조 대상 W/O — 칸 이름이 「반제품 LOT 번호」다. */
   await user.type(screen.getByLabelText(t.scan.wipLabel), `${code}{Enter}`);
 };
 
@@ -245,10 +239,8 @@ describe('P-02-03 「자재 투입 스캔」 끔 공정 — 반제품 대조 대
     expect(await screen.findByText(t.inputScanOff.wipOnlyTitle)).toBeTruthy();
     expect(screen.getByText(t.inputScanOff.wipOnlyBody)).toBeTruthy();
     expect(screen.queryByText(t.inputScanOff.title)).toBeNull();
-    /* 018 실제 앱 확인 P20 — 반제품만 받으니 칸 이름도 「반제품 LOT 번호」. */
     expect(screen.getByLabelText(t.scan.wipLabel)).toBeEnabled();
     expect(screen.queryByLabelText(t.scan.label)).toBeNull();
-    /* 「남은 일」(읽어 주기)은 반제품 투입을 말한다. */
     expect(screen.getByText(t.remaining.wip)).toBeTruthy();
   });
 
@@ -294,7 +286,6 @@ describe('P-02-03 「자재 투입 스캔」 끔 공정 — 반제품 대조 대
 
     await scan(user, WIP_S1);
     await screen.findByLabelText(t.scanned.qtyLabel(WIP_S1));
-    /* 다음 스캔이 앞 반제품(남은 전량 60)을 보낸다. */
     await scan(user, WIP_S2);
     await waitFor(() => {
       expect(posts).toHaveLength(1);
@@ -356,14 +347,12 @@ describe('P-02-03 「반제품 목록에서 고르기」(피처 018 이야기 5)
       t.wipPick.rowLabel(WIP_S2, '40 EA'),
       t.wipPick.rowLabel('SAMPLE-WIP-S3', '30 EA'),
     ]);
-    /* 줄 = LOT 번호 | 생산일 | W/O(생산계획) | 투입 가능 수량, 줄 전체가 고르기(사용자 지시 2026-12-02). */
     const firstRow = rows[0]?.closest('li') as HTMLElement;
     expect(within(firstRow).getByText(WIP_S2)).toBeTruthy();
     expect(within(firstRow).getByText('2026-11-29')).toBeTruthy();
     expect(within(firstRow).getByText('SAMPLE-WO-P10')).toBeTruthy();
     expect(within(firstRow).getByText('SAMPLE-PP-1')).toBeTruthy();
     expect(within(firstRow).getByText('40 EA')).toBeTruthy();
-    /* [닫기]는 제목 줄 오른쪽, 아래 단추 줄 · 선택 안내문은 없다. */
     expect(dialog.querySelector('.pu-dialog-head .pu-dialog-head-close')).not.toBeNull();
     expect(dialog.querySelector('.pu-dialog-foot')).toBeNull();
     expect(within(dialog).getByText(t.wipPick.scope('SAMPLE-HA', '10 가공'))).toBeTruthy();
@@ -481,7 +470,6 @@ describe('P-02-03 「반제품 목록에서 고르기」(피처 018 이야기 5)
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: t.wipPick.title })).toBeNull();
     });
-    /* 라벨을 다시 읽은 것과 같다 — 앞 「미전송」을 보내고, 줄은 하나 그대로(다 넣었으면 「모두 투입」). */
     await waitFor(() => {
       expect(posts).toHaveLength(1);
     });

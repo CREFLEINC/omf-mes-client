@@ -17,7 +17,6 @@ import {
 const t = messages.iqcInboundLot.split;
 const judgmentLabel = messages.partsIqcInspection.judgment;
 
-/** 자재 관리 LOT 번호의 끝 4자리 — 화면이 굵게 보이는 몫. */
 const TAIL = 4;
 const FINALIZED_CODE = 'INBOUND_LOT_FINALIZED';
 
@@ -27,7 +26,6 @@ const JUDGMENT_STATUS: Record<string, 'success' | 'error' | 'warning'> = {
   HELD: 'warning',
 };
 
-/** 오류가 실은 업무 코드들 — 봉투 모양(conflict · http 의 `code`, 잠김 · 검증의 `errors[].code`)을 가리지 않는다. */
 const codesOf = (error: ApiError): string[] => {
   switch (error.kind) {
     case 'conflict':
@@ -75,17 +73,11 @@ const joined = (items: ReactNode[]): ReactNode[] =>
 
 export interface SplitLotsDialogProps {
   inspection: InboundInspection;
-  /** 품목 기본 단위 코드 — 「1,000 EA」. */
   uomCode: string;
   onClose: () => void;
   onSplit: (result: InboundLotSplitResult) => void;
 }
 
-/**
- * W-01-01 자재 관리 LOT 분리 창(권한 W-01-01 · 확정 전만 · screens/W-01-01.md · 계약 §3 `:split-lots` · `split-preview`).
- * 고른 자재 관리 LOT 를 새 입하 LOT 로 옮긴다. 원래 입하 LOT 에 하나 이상 남아야 해서 전부 고르면 잠근다.
- * 미리 보기는 서버 `split-preview` 를 그대로 보인다(새 입하 LOT 번호는 실행 뒤 정해진다).
- */
 export const SplitLotsDialog = ({
   inspection,
   uomCode,
@@ -105,7 +97,6 @@ export const SplitLotsDialog = ({
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
-  /* 고른 순서가 아니라 표의 순서로 보낸다 — 미리 보기 캐시 열쇠와 요청이 같은 순서를 쓴다. */
   const lotIds = lots.map((lot) => lot.lotId).filter((id) => selected.includes(id));
   const allSelected = lots.length > 0 && lotIds.length === lots.length;
   const showPreview = lotIds.length > 0 && !allSelected;
@@ -283,7 +274,6 @@ export const SplitLotsDialog = ({
             <span className="required-mark" aria-hidden="true">
               {' *'}
             </span>
-            {/* 분리 안내는 목록 이름 옆 ⓘ — 마우스를 올리면 뜬다(omf-all-around#360). */}
             <InfoTip text={t.intro} />
           </span>
           <span className="iqc-split-muted">{t.pickedCount(selected.length, lots.length)}</span>
@@ -330,7 +320,6 @@ export const SplitLotsDialog = ({
             {t.allSelected}
           </AlertBanner>
         ) : lockReason !== null ? (
-          /* [분리] 잠긴 까닭은 화면에 펼치지 않고 화면 읽기용으로만 남긴다(#274 · omf-all-around#360). */
           <p id={reasonId} className="visually-hidden">
             {lockReason}
           </p>

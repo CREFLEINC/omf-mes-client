@@ -5,7 +5,6 @@ import { defaultPeriod, isDate, isUsablePeriod, toDateString } from './period';
 describe('isDate', () => {
   it('달력에 있는 날만 받는다', () => {
     expect(isDate('2026-09-01')).toBe(true);
-    /* ⚠ 모양은 맞지만 없는 날이다 — 정규식만으로는 통과한다. */
     expect(isDate('2026-02-31')).toBe(false);
     expect(isDate('2026-13-01')).toBe(false);
   });

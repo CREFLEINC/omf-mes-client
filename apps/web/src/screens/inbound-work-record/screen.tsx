@@ -28,7 +28,6 @@ const t = messages.inboundWorkRecord;
 
 const NO_ROWS: WorkRecordLot[] = [];
 
-/** 기본 입하일 기간 — 공장 오늘에서 30일 앞까지(C6 정함 — 설계는 기본값을 적지 않았다). */
 const DEFAULT_DAYS = 30;
 
 const daysBefore = (date: string, days: number): string => {
@@ -39,7 +38,6 @@ const daysBefore = (date: string, days: number): string => {
 
 const viewName = (view: View): string => t.views[view];
 
-/** 목록 한 쪽 줄 수 — 입고 관리 목록과 같은 10 · 20 · 50(성능 점검 중-3 — 한 보기가 수천 줄이다). */
 const FIRST_PAGE_SIZE: PageSize = 20;
 
 interface SupplierOption {
@@ -55,10 +53,6 @@ interface FilterDraft {
   q: string;
 }
 
-/**
- * 조회 조건 상자. 친 값(draft)은 이 안에만 둔다 — 화면에 두면 글자 하나 칠 때마다 목록 표까지 다시 그렸다(성능 점검 중-3).
- * [조회]를 눌러야 주소(= 걸린 조건)로 간다. 주소가 바뀌면(뒤로가기 · 다른 화면 링크) 따라간다.
- */
 const WorkRecordFilterBar = ({
   view,
   applied,
@@ -80,7 +74,6 @@ const WorkRecordFilterBar = ({
     setDraft(applied);
   }, [applied]);
 
-  /* [조회] — 친 조건을 걸고, 같은 조건이어도 목록을 다시 받는다(그사이 들어온 입하가 보이게). */
   const search = (event?: FormEvent): void => {
     event?.preventDefault();
     onSearch(draft);
@@ -88,7 +81,6 @@ const WorkRecordFilterBar = ({
 
   return (
     <form className="filter-bar iwr-filter-bar" onSubmit={search}>
-      {/* 마감 승인 대기 · 진행 · 최종 마감 — 탭이 아니라 조회 조건에서 고른다(사용자 지시 2026-12-05). 고르면 바로 바뀐다. */}
       <div className="field-cell iwr-view">
         <label className="field-label" htmlFor={viewFieldId}>
           {t.views.label}
@@ -127,7 +119,6 @@ const WorkRecordFilterBar = ({
           onChange={(value) => setDraft((prev) => ({ ...prev, supplier: value ?? '' }))}
         />
       </div>
-      {/* 베트남어 placeholder 가 잘리지 않는 폭(G2 L7). */}
       <div className="field-cell iwr-query">
         <label className="field-label" htmlFor={queryFieldId}>
           {t.filters.query}
@@ -151,18 +142,6 @@ const WorkRecordFilterBar = ({
   );
 };
 
-/**
- * W-01-16 입하/입고 작업 기록(005 · omf-all-around#254 · screens/W-01-16.md · 시안 W0116-After). 「구매 / 자재 관리 ›
- * 입고 관리」 탭 묶음의 마지막 탭이다(머리 · 탭은 셸이 세운다). 새 흐름(`ON_FINALIZE`) 입하 LOT 만 — 이전 데이터는 나오지
- * 않는다(FR-051). 관리자가 P/O 매칭을 고치고 「마감 승인 대기」 건을 최종 마감한다(US8).
- *
- * ⛔ 시안의 「ERP 송신 상태」(보냄 · 반영 대기 / ERP 반영) 표시와 [ERP 반영] 흉내는 만들지 않는다 — #265.
- * 주소: 입하일(`from` · `to`) · 공급사(`supplier`) · 찾기(`q`) · 보기(`view`) · 연 입하 LOT(`open`).
- *
- * 조건 칸은 입하일 · 공급사 · 품목·입하 LOT 셋이고 [조회]를 눌러야 걸린다(사용자 지시 2026-12-05 — 종전 즉시 적용).
- * 공장 칸은 뺐다(같은 날) — 공장은 위 줄에서 고른 사업부의 공장이다(`useMasterDataPlant`, 기준정보와 같다).
- * 짜임은 입고 관리 탭과 같다 — 위 조회 조건 상자, 아래 목록 | 상세 구획(`BoardFrame` · `BoardTable`).
- */
 export const InboundWorkRecordScreen = () => {
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -183,7 +162,6 @@ export const InboundWorkRecordScreen = () => {
     [from, to, supplierParam, query],
   );
 
-  /* 공장 — 위 줄 사업부의 공장. 사업부로 정할 근거가 없으면 첫 공장. */
   const plants = usePlants();
   const scopedPlant = useMasterDataPlant();
   const plantId = scopedPlant.isChecking
@@ -191,7 +169,6 @@ export const InboundWorkRecordScreen = () => {
     : scopedPlant.plantId !== ''
       ? Number(scopedPlant.plantId)
       : (plants.data?.[0]?.plantId ?? null);
-  /* 지금 보는 보기만 받는다(성능 점검 중-3 — 세 보기를 늘 함께 끝까지 받았다). */
   const current = useWorkRecordList(view, plantId, from, to);
 
   const update = (patch: Record<string, string | null>): void => {
@@ -203,10 +180,6 @@ export const InboundWorkRecordScreen = () => {
     setSearchParams(next, { replace: true });
   };
 
-  /*
-   * 다른 화면이 `?open=` 만 넘기면(W-01-09 「매칭 조정」 링크) 연 입하 LOT 의 보기 · 입하일로 목록을 맞춘다 — 빠지면 다른
-   * 보기 목록 위에 덮개만 열린다(G2 L4). 주소에 이미 있는 값은 건드리지 않는다.
-   */
   const opened = useWorkRecordDetail(openId);
   const openedLot = opened.data;
   useEffect(() => {
@@ -234,7 +207,6 @@ export const InboundWorkRecordScreen = () => {
     );
   }, [lots, supplierParam, query]);
 
-  /* 공급사 선택지 — 지금 보기의 공급사. 걸어 둔 공급사가 이 보기에 없어도 선택지에서 빠지지 않게 본 적 있는 것을 남긴다. */
   const [seenSuppliers] = useState(() => new Map<number, SupplierOption>());
   const suppliers = useMemo(() => {
     const byId = new Map<number, SupplierOption>();
@@ -249,7 +221,6 @@ export const InboundWorkRecordScreen = () => {
     );
   }, [lots, supplierParam, seenSuppliers]);
 
-  /* 쪽 — 조건이 바뀌면 첫 쪽. 다른 화면 링크로 연 줄은 그 줄이 있는 쪽으로. */
   const pageKey = `${view}|${from}|${to}|${supplierParam}|${query}`;
   const [pageSize, setPageSize] = useState<PageSize>(FIRST_PAGE_SIZE);
   const [paging, setPaging] = useState({ key: pageKey, page: 1 });
@@ -326,10 +297,8 @@ export const InboundWorkRecordScreen = () => {
 
   return (
     <>
-      {/* 목록 | 상세 두 구획 — 입고 관리 탭과 같은 짜임(사용자 지시 2026-12-06, 종전 상세는 오른쪽 덮개 창). */}
       <BoardFrame
         splitKey="omf-mes:inbound-work-record:split"
-        /* 상세 머리 칸이 여덟이라 반반으로 시작한다. */
         initialRatio={0.5}
         splitter={{ label: t.splitter, collapseLabel: t.listCollapse, expandLabel: t.listExpand }}
         above={{
@@ -355,7 +324,6 @@ export const InboundWorkRecordScreen = () => {
           onFinalized={(finalized) => {
             setFinalizing(null);
             void queryClient.invalidateQueries({ queryKey: workRecordKeys.all });
-            // 같은 메뉴 다른 탭 · ERP 발주 화면도 함께 무효화한다(omf-all-around#388).
             invalidateInboundSiblings(queryClient);
             update({ view: 'final', open: String(finalized.inboundLotId) });
             toast.show({

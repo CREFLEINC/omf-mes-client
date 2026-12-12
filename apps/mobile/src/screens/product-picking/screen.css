@@ -50,10 +50,6 @@
   list-style: none;
 }
 
-/*
- * 카드 전체가 누를 수 있는 자리다. 단추 안에 값을 넣으면 단추 글자 규격을 따라가 제목과
- * 수치가 같은 무게로 보인다. 값은 줄로 세우고 왼쪽에 붙인다.
- */
 .picking__target {
   align-items: flex-start;
   text-align: start;
@@ -63,7 +59,6 @@
   margin: 0;
 }
 
-/* ── 피킹 라인 표 — 입하 등록 「이번 입하」 표와 같은 모양(사용자 지시 2026-11-20). ── */
 .picking-tally {
   display: flex;
   flex-direction: column;
@@ -95,10 +90,6 @@
   font: var(--type-body-sm);
 }
 
-/*
- * 행 번호 칸 — 가장 큰 번호의 자릿수만큼(표의 `--row-no-digits`, patterns/row-number.ts). 26px 고정일 때 세 자리부터
- * 번호가 품목 칸으로 넘쳐 겹쳤다(사용자 지적 2026-11-23).
- */
 .picking-tally__col-no {
   width: calc(var(--row-no-digits, 2) * 1ch + 8px);
 }
@@ -111,7 +102,6 @@
   width: 84px;
 }
 
-/* 표 머리 줄은 낭독기에만 — 화면에서는 노이즈다(사용자 지시 2026-11-20). */
 .picking-tally__table thead {
   position: absolute;
   width: 1px;
@@ -168,10 +158,6 @@
   white-space: normal;
 }
 
-/*
- * 품목 칸 전체가 누르는 자리 — 코드 위 · 이름 아래. 셸의 `.mobile-shell button { white-space: nowrap }` 보다 앞서도록
- * 표 클래스를 겹쳐 적는다 — 이름이 꺾여야 잘리지 않는다.
- */
 .picking-tally__table .picking-tally__open {
   display: flex;
   flex-direction: column;
@@ -200,7 +186,6 @@
   font-weight: 700;
 }
 
-/* 품목명은 작게 — 대조는 품목코드로 하고 이름은 거든다. 줄여서라도 전체 — fit-name 이 7px 까지 줄이고 그래도 넘치면 다음 줄로(사용자 지시 2026-11-20). */
 .picking-tally__name {
   overflow: hidden;
   color: var(--on-surface-variant);
@@ -210,10 +195,6 @@
   white-space: nowrap;
 }
 
-/*
- * 방금 피킹한 라인 — 초록 바탕 + 왼쪽 6px 선. 3px 은 옅어 한눈에 안 들어왔다 · 줄을 둘러싼
- * 테두리는 지나쳤다(사용자 지시 2026-11-20). 이미 피킹한 LOT 을 또 찍으면 그 라인을 같은 모양의 회색으로.
- */
 .picking-tally__table tr[data-current='true'] > td {
   background: var(--semantic-success-container);
 }
@@ -239,7 +220,6 @@
   width: 96px;
 }
 
-/* 불합격 LOT 이 있는 라인 — 줄 안 칩으로만(교체는 시트에서). 빨강은 진짜 오류라 쓴다. */
 .picking-tally__rejected {
   padding: 0 6px;
   border-radius: var(--radius-sm);
@@ -249,12 +229,10 @@
   font-family: var(--font-sans);
 }
 
-/* 목표를 채운 라인 — 수량을 초록 글자로. */
 .picking-tally__table tr[data-reached='true'] .picking-tally__num:last-child {
   color: var(--semantic-success-text);
 }
 
-/* ── 지시서 머리 한 줄 — 번호 · 고객 · 수주 · 출하 예정, 오른쪽 작은 [지시서 코드]. ── */
 .picking__head {
   display: flex;
   align-items: center;
@@ -276,7 +254,6 @@
   display: none;
 }
 
-/* ── 라인 시트 — 이름표 칸 아래 피킹 LOT. ── */
 .picking-sheet {
   display: flex;
   flex-direction: column;
@@ -305,7 +282,6 @@
   border-bottom: 0;
 }
 
-/* 교체로 빠진 LOT — 흐린 이력 줄. */
 .picking-lot--replaced {
   opacity: 0.6;
 }
@@ -327,7 +303,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 창고 · 위치 몫 — 찍을 때마다 보는 정보라 LOT 번호 아래 늘 작게(사용자 결정 2026-11-20). */
 .picking-lot__portions {
   display: flex;
   flex-direction: column;
@@ -368,7 +343,6 @@
   color: var(--on-surface-muted);
 }
 
-/* 불합격 LOT 의 [교체] — 작은 빨간 외곽선. 꽉 찬 빨강은 교체 확인 창에만(사용자 결정 2026-11-20). */
 .picking-lot__replace.pda-button--outlined.pda-button--outlined:not(:disabled) {
   color: var(--primary);
   box-shadow: inset 0 0 0 1.5px var(--primary);
@@ -401,7 +375,6 @@
   padding-inline-start: var(--space-5, 20px);
 }
 
-/* 「지시서 코드 보기」 — 흰 바탕 전체 화면, QR 은 화면 폭의 70% 쯤. */
 .picking--qr {
   align-items: center;
   min-height: 100%;
@@ -429,7 +402,6 @@
   text-align: start;
 }
 
-/* 피처 012 — 줄 출고 창고 꼬리표(이 기기 줄은 파랑, 창고 미지정은 흐림). */
 .picking-tally__warehouse {
   display: block;
   white-space: normal;
@@ -442,7 +414,6 @@
   color: var(--on-surface-muted);
 }
 
-/* 이 기기 범위 밖 줄(FR-011) — 점선 테 · 회색 바탕, 읽기만. */
 .picking-tally__table tr[data-out-of-scope='true'] td {
   background: var(--surface-container-low);
   color: var(--on-surface-muted);
@@ -459,15 +430,10 @@
   overflow-wrap: anywhere;
 }
 
-/* 두 창고에 걸친 LOT — 다른 창고에 남은 몫(Edge). */
 .picking-lot__split {
   color: var(--on-surface-variant);
 }
 
-/*
- * 피킹 빼기 사유(omf-all-around#403) — 네 값이라 두 칸씩 서는 칸(임시 적치 사유와 같은 생김새). 장갑 낀 손이 짚을 48px,
- * 고른 칸은 굵은 차콜 테두리. 라디오는 그대로 두고 생김새만 바꾼다.
- */
 .picking-unpick__reasons {
   display: flex;
   flex-direction: column;
@@ -482,7 +448,6 @@
 
 .picking-unpick__reasons [role='radiogroup'] {
   display: grid;
-  /* 한 줄에 하나 — 두 칸이면 390px 폭에서 「선입선출 어김」이 「어 / 김」으로 끊긴다(셸이 아무 데서나 접는다). */
   grid-template-columns: 1fr;
   gap: var(--space-2, 8px);
 }

@@ -14,22 +14,14 @@ type DocumentIssueBatchResponse = components['schemas']['DocumentIssueBatchRespo
 
 export interface LocationLabelSectionProps {
   locationId: number;
-  /** 그림 설명 · 내려받는 파일 이름 · QR 에 쓴다. */
   locationCode: string;
-  /** 라벨 첫 줄에 크게 찍는 별칭. 없으면 위치 코드를 크게 찍는다. */
   aliasName: string | null;
-  /** 라벨 끝 줄의 창고 코드. */
   warehouseCode: string;
   reasonOptions: { value: string; label: string }[];
 }
 
 const t = messages.warehouseLocation.labelSection;
 
-/**
- * 위치 수정 창 안의 라벨(사용자 지시 2026-10-29) — 목록의 「라벨 이미지 생성」을 걷고 위치를 누르면 여기서 본다.
- * 마지막 회차의 라벨을 POP 위치 라벨과 같은 양식으로 그려 보이고(사용자 결정 2026-12-03), 없으면 발행 · 있으면 사유를
- * 받아 재발행한다. 물리 인쇄는 이 화면의 범위가 아니다.
- */
 export const LocationLabelSection = ({
   locationId,
   locationCode,
@@ -43,7 +35,6 @@ export const LocationLabelSection = ({
   const [reissueOpen, setReissueOpen] = useState(false);
   const [reasonCode, setReasonCode] = useState('');
 
-  /* 발행은 회차를 올리는 되돌릴 수 없는 쓰기다 — 끊긴 뒤 다시 눌러도 한 번만 발행되게 키를 붙들어 둔다. */
   const issueWrite = useMasterWrite<DocumentIssueCreate, DocumentIssueBatchResponse>({
     request: (body, headers) =>
       client.POST('/app/document-issues', {

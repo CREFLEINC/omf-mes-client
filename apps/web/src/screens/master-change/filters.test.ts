@@ -35,10 +35,6 @@ describe('readFilters — 주소가 조건의 정본이다', () => {
     expect(readFilters(params(''))).toEqual(EMPTY_FILTERS);
   });
 
-  /*
-   * 주소는 사람이 손으로 고치는 자리다. 정수가 아닌 값을 그대로 실어 보내면
-   * 조회 전체가 400으로 실패해 「조회가 늘 안 된다」로만 보인다.
-   */
   it('정수가 아닌 대상 번호는 조건에서 뺀다', () => {
     expect(readFilters(params('target=abc')).targetId).toBe('');
     expect(readFilters(params('target=-1')).targetId).toBe('');
@@ -107,7 +103,6 @@ describe('toSearchParams — 빈 조건은 키 자체를 두지 않는다', () =
     expect(next.has('by')).toBe(false);
   });
 
-  /** 창을 여는 것은 조건이 아니다 — `sel`은 이 함수가 만들지 않고 여는 쪽이 붙인다. */
   it('sel을 만들지 않는다 — 조건을 바꾸면 열린 창이 함께 닫힌다', () => {
     const next = toSearchParams({ from: '2026-08-01', to: '2026-08-07' }, EMPTY_FILTERS, 1);
 

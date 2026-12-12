@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { ResubmitDialog } from '../product-disposal-request/issue-panel';
 import { AdjustConfirmDialog } from './adjust-confirm-dialog';
 
-/* 상신 확인 창 — 상신 사유를 넣기 전에는 [상신]이 잠긴다(omf-all-around#405). */
 const t = messages.stockStatus.adjust.confirm;
 const tr = messages.productDisposalRequest.resubmit;
 

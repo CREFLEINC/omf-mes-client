@@ -4,9 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../test/api-harness';
 import { InspectionGuideNotice, guideTextOf } from './inspection-guide';
 
-/** omf-all-around#252 — 검사 기준 버전 안내 문구 띠. */
 describe('검사 안내 문구', () => {
-  /* 지시문은 한 칸이다(#261) — 화면 언어와 상관없이 그 글이다. */
   it('지시문 글을 쓰고, 비었거나 공백만이면 null 이다', () => {
     expect(guideTextOf({ guideText: ' 장갑 착용 ' })).toBe('장갑 착용');
     expect(guideTextOf({ guideText: '  ' })).toBeNull();
@@ -48,7 +46,6 @@ describe('검사 안내 문구', () => {
     expect(
       [...note.querySelectorAll('.inspection-guide-scope')].map((el) => el.textContent),
     ).toEqual(['공통 안내', '품목 안내']);
-    /* 한국어 화면이라도 한국어 칸이 비면 베트남어 문구를 보인다. */
     expect(note).toHaveTextContent('Xác nhận NG');
   });
 
@@ -64,7 +61,6 @@ describe('검사 안내 문구', () => {
       vi.restoreAllMocks();
     });
 
-    /* 시험 환경은 그리지 않는다 — 그려진 높이(scrollHeight > clientHeight)를 흉내 낸다. */
     const drawnLines = (lines: number) => {
       vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(lines * 16);
       vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(

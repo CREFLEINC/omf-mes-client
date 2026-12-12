@@ -183,13 +183,11 @@ describe('검사 결과 상세(오른쪽 창)', () => {
     expect(await within(dialog).findByText('SAMPLE-REQUEST-801')).toBeInTheDocument();
     expect(await within(dialog).findByText('4101')).toBeInTheDocument();
     expect(within(dialog).getByText('합성 품목 (미사용)')).toBeInTheDocument();
-    // 상세 정보는 한 장의 격자 표 — 수량은 검사 수량 · 판정 수량 두 칸(사용자 2026-12-07 · 표로 compact).
     expect(within(dialog).getByText('판정 수량')).toBeInTheDocument();
     expect(within(dialog).getByText('합격 27')).toBeInTheDocument();
     expect(within(dialog).getByText('불합격 2')).toHaveAttribute('data-tone', 'error');
     expect(within(dialog).getByText('보류 1')).toBeInTheDocument();
     expect(within(dialog).getByText('PQC (공정검사)')).toBeInTheDocument();
-    // 측정 결과는 「검사 상세 및 이력」 안의 탭 — 따로 여는 단추 · 창은 없다(사용자 2026-11-02).
     expect(within(dialog).getByRole('tab', { name: '항목별 측정 결과' })).toHaveAttribute(
       'aria-selected',
       'true',
@@ -207,12 +205,10 @@ describe('검사 결과 상세(오른쪽 창)', () => {
     expect(
       within(dialog).queryByRole('button', { name: '측정 결과 보기' }),
     ).not.toBeInTheDocument();
-    // 처리 이력 탭 — LOT 상태 화면과 같은 표를 쓰되 열 이름은 이 창에서만 바꿔 부른다(사용자 2026-11-02).
     await userEvent.click(within(dialog).getByRole('tab', { name: '처리 이력' }));
     const history = await within(dialog).findByRole('table', { name: 'LOT 변경 이력' });
     for (const name of ['처리 일시', '처리 유형', '상태 변경', '처리자', '처리 사유'])
       expect(within(history).getByRole('columnheader', { name })).toBeInTheDocument();
-    // 처리 일시 머리로 오름 · 내림차순을 바꾼다 — 처음은 최신이 위(사용자 2026-11-02).
     const actors = () =>
       within(history)
         .getAllByRole('row')
@@ -224,7 +220,6 @@ describe('검사 결과 상세(오른쪽 창)', () => {
     await userEvent.click(within(history).getByRole('button', { name: /처리 일시/ }));
     expect(actors()).toEqual(['해제', '등록']);
     await userEvent.click(within(dialog).getByRole('tab', { name: '항목별 측정 결과' }));
-    // 「기준 …」 시각은 뺐다(사용자 2026-10-30).
     expect(within(dialog).queryByText(/^기준 \d/)).not.toBeInTheDocument();
     expect(within(dialog).queryByText('901')).not.toBeInTheDocument();
 
@@ -245,9 +240,7 @@ describe('검사 결과 상세(오른쪽 창)', () => {
     ]);
 
     const dialog = await screen.findByRole('region', { name: '검사 결과 상세' });
-    // 기준 버전·샘플링 방식(omf-all-around#85) 두 칸 모두 「기준 없음」이다.
     expect(await within(dialog).findAllByText(/기준 없음/)).toHaveLength(2);
-    // 기준이 없어 측정 대상이 아니면 「항목별 측정 결과」 탭을 두지 않는다(사용자 2026-11-02).
     await waitFor(() =>
       expect(within(dialog).queryByText('항목별 측정 결과')).not.toBeInTheDocument(),
     );

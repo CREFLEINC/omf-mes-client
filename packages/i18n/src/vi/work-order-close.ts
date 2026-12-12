@@ -1,17 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-02-05 W/O 마감·ERP 실적 송신.
- *
- * ⚠ **마감은 되돌릴 수 없다.** `confirm.irreversible` 이 그것을 마감 «전»에 말한다 — 무르게
- * 옮기면 확인 창이 형식이 된다.
- *
- * ⚠ **정정은 덮어쓰기가 아니라 덧쓰기다.** `immutable` 의 「원본을 지우거나 덮어쓰지 않는다」를
- * 빼면 정정이 원본을 없애는 일로 읽힌다.
- *
- * ⚠ **`상신`(`trình duyệt`)과 `승인`(`phê duyệt`)을 가른다** — 올리는 일과 판단하는 일이다.
- */
 export const workOrderClose: Translated<typeof ko.workOrderClose> = {
   title: 'Đóng W/O',
   breadcrumbRoot: 'Sản xuất',
@@ -70,7 +59,6 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     },
     actions: { select: (workOrderNo: string) => `Chọn ${workOrderNo}` },
     finalizeChips: { finalized: 'Đã quyết toán vật tư', notFinalized: 'Chưa quyết toán vật tư' },
-    /* Ngắn hơn 「Chưa chốt cuối」 — cột trạng thái của danh sách hẹp (1440) không bị cuộn ngang che chip. */
     consumptionChips: {
       CONSUMPTION_MISMATCH: 'Lệch tiêu hao',
       INPUT_UNCONFIRMED: 'Chưa xác nhận nạp',
@@ -306,7 +294,6 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
         'Không có lý do chênh lệch nào để chọn nên chưa đóng được. Hãy nhờ quản trị hệ thống đăng ký lý do.',
       prefilled: 'Đây là lý do đã chọn khi đóng LOT. Có thể đổi.',
     },
-    /** 소멸은 다른 전표를 만들지 않아 이유가 이 비고에만 남는다 — 그 사실을 그대로 옮긴다. */
     remarks: {
       label: 'Lý do xóa bỏ (ghi chú)',
       placeholder: 'Lý do xóa bỏ lượng còn lại',
@@ -391,13 +378,6 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       web: 'Web quản trị',
     },
   },
-  /**
-   * Chốt cuối (tính năng 017 · 020). ⚠ 「최종 마감」 = `chốt cuối`, 「마감」 = `đóng` — hai việc khác nhau, không gộp.
-   * 020: 「기대 소모」 = `tiêu hao dự kiến`, 「실제 소모」 = `tiêu hao thực tế`, 「현장 반납」 = `trả tại xưởng`,
-   * 「사용 후 폐기」 = `hủy sau sử dụng`, 「채움」 = `bổ sung`, 「투입 확인」 = `xác nhận nạp liệu`.
-   * ⚠ `hủy` 는 폐기에만 쓴다(재고 폐기 `disposal-issue`·처분 `disposition-decision` 과 같다). 기록 취소는 `hủy bỏ`
-   * (처분 판정의 취소와 같다), 폐기 칸이 있는 대화의 닫기 단추는 `Quay lại`(입하 차이·단말 등록 대화와 같다).
-   */
   finalClose: {
     pane: 'Quyết toán vật tư',
     loading: 'Đang tải xem trước quyết toán vật tư.',

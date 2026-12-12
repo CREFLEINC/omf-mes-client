@@ -13,7 +13,6 @@ const t = messages.workOrderClose.batch;
 
 export type BatchCloseJudgment = 'NORMAL' | 'UNDER' | 'OVER';
 
-/** 목록에서 체크한 작업지시 한 건 — 판정을 아는 줄만 체크할 수 있다. */
 export interface BatchCloseTarget {
   workOrderId: number;
   workOrderNo: string;
@@ -22,7 +21,6 @@ export interface BatchCloseTarget {
   achievementLabel: string;
 }
 
-/** 미달 · 초과에 함께 적용하는 입력(사용자 결정 2026-12-10 안 B). 잔량 처리는 처음에 비어 있다. */
 export interface BatchCloseInput {
   reasonCode: string;
   remainder: WorkOrderCloseRemainderDisposition | null;
@@ -40,7 +38,6 @@ export const countBatchJudgments = (
   OVER: targets.filter((target) => target.judgment === 'OVER').length,
 });
 
-/** 고른 작업지시가 요구하는 입력을 다 골랐는가 — 미달 · 초과가 있으면 사유, 미달이 있으면 잔량 처리. */
 export const isBatchCloseInputComplete = (
   targets: readonly BatchCloseTarget[],
   input: BatchCloseInput,
@@ -54,7 +51,6 @@ export const isBatchCloseInputComplete = (
 const firstMessage = (errors: readonly { message?: string }[]): string | undefined =>
   errors.find((error) => (error.message ?? '').trim() !== '')?.message;
 
-/** 마감하지 못한 까닭 한 줄 — 서버가 준 문구가 있으면 그대로, 없으면 종류별 문구. */
 export const batchCloseFailureText = (error: ApiError): string => {
   switch (error.kind) {
     case 'network':
@@ -71,10 +67,6 @@ export const batchCloseFailureText = (error: ApiError): string => {
   }
 };
 
-/**
- * 일괄 마감 실행 — 서버에 일괄 API 가 없어 작업지시마다 상세를 다시 읽고(최신 판정과 ETag) `:close` 를 차례로 보낸다.
- * 한 건이 실패해도 나머지는 이어 간다. 판정이 확인 창에서 본 것과 달라졌으면 보내지 않는다(입력이 맞지 않을 수 있다).
- */
 export const useWorkOrderBatchClose = (): ((
   targets: readonly BatchCloseTarget[],
   input: BatchCloseInput,

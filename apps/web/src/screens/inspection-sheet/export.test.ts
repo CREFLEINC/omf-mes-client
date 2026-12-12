@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildSheetXlsx, downloadSheetXlsx } from './export';
 
-/* 양식 채우기는 따로 시험한다(xlsx-form.test) — 여기서는 저장 창 · 내려받기 길만 본다. */
 vi.mock('./xlsx-form', () => ({ fillSheetWorkbook: vi.fn(async () => new ArrayBuffer(4)) }));
 
 const sheet = { serialNo: 'SN-0001', formLayoutCode: 'OP' } as InspectionSheet;

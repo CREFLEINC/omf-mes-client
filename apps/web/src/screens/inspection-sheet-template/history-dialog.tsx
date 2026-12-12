@@ -16,7 +16,6 @@ import type { VersionAuditEvent } from '../inspection-standard/version-history';
 import { useUserNames } from './queries';
 
 const t = messages.inspectionSheetTemplate;
-/* 표 머리 · 구분 이름은 검사 기준 탭의 변경 이력과 같은 말을 쓴다(#214). */
 const h = messages.inspectionStandard.history;
 
 interface HistoryChange {
@@ -33,7 +32,6 @@ interface HistoryRow {
   changes: HistoryChange[];
 }
 
-/** 머리 칸 이름 — 서버가 남긴 키(계약 필드 이름)를 편집 화면의 이름표로 푼다. */
 const FIELD_LABELS: Record<string, string> = {
   materialText: t.editor.materialText,
   structureText: t.editor.structureText,
@@ -44,7 +42,6 @@ const FIELD_LABELS: Record<string, string> = {
   remarks: t.editor.remarks,
 };
 
-/** 단계 · LOT 칸은 배열 통째로 남는다 — 값 대신 「변경」으로만 적는다. */
 const LIST_LABELS: Record<string, string> = {
   steps: t.editor.stepSection,
   lotSources: t.editor.lotSection,
@@ -56,13 +53,11 @@ const raw = (value: unknown): string => {
   return String(value);
 };
 
-/** 서버가 남긴 전/후 값으로 무슨 일이었는지 가른다 — 이벤트 유형은 생성 · 수정 · 삭제 셋뿐이다. */
 const actionOf = (event: VersionAuditEvent): string => {
   const after = event.afterValue ?? {};
   if (event.eventTypeCode === 'DELETE') return h.discarded;
   if (event.eventTypeCode === 'CREATE') return h.created;
   if (after.statusCode === 'CONFIRMED') return h.confirmed;
-  /* 검사표 기준은 되살릴 수 있어 「폐기」가 아니라 「사용 중지」다(#255 사용자 지시). */
   if (after.statusCode === 'OBSOLETE') return t.statuses.OBSOLETE ?? h.obsoleted;
   return h.updated;
 };
@@ -92,10 +87,6 @@ export interface TemplateHistoryDialogProps {
   onClose: () => void;
 }
 
-/**
- * 검사표 기준 버전의 변경 이력 창(omf-all-around#214) — 검사 기준 탭의 「변경 이력」 창과 같은 모양:
- * 제목 줄 오른쪽에 조회 기간, 일시 · 처리자 · 구분 · 변경 내용 표, 최신이 위.
- */
 export const TemplateHistoryDialog = ({ events, onClose }: TemplateHistoryDialogProps) => {
   const nameOf = useUserNames((events ?? []).map((event) => event.performedBy));
   const rows = [...(events ?? [])]

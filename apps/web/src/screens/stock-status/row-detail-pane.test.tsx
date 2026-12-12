@@ -72,7 +72,6 @@ const renderPane = () => {
       locationName={null}
       uomLookup={{ entries: [], isError: false, isLoading: false }}
       codeNames={{ quality: (c) => c, inventory: (c) => c, ownership: (c) => c, lotType: (c) => c }}
-      /* 화면이 넘기는 일 단추 — 폐기 권한이 있으면 [재등록] · [폐기 요청] 둘 다(사용자 지시 2026-12-03). */
       actions={
         <LotDispositionActions
           target={{ warehouseId: 9101, itemId: row.itemId }}
@@ -91,7 +90,6 @@ const renderPane = () => {
 };
 
 describe('RowDetailPane — 품목별 · 위치별 줄 상세(omf-all-around#375)', () => {
-  /* 줄 조작은 정보 탭 제목 줄에 모은다 — 폐기 판정뿐이면 [폐기 요청]만 선다(사용자 지시 2026-12-03). */
   it('고른 줄의 LOT 과 처리 대기 판정을 보이고, 폐기 판정뿐이면 제목 줄에 [폐기 요청]만 세운다', async () => {
     const sent = renderPane();
 
@@ -135,7 +133,6 @@ describe('RowDetailPane — LOT · 처리 대기 판정을 쪽 끝까지, 수량
     lotNo: `LOT-D-${String(id)}`,
     decisionQty: 7,
   });
-  /* 두 쪽으로 나눠 준다 — 첫 쪽만 읽으면 둘째 쪽 줄이 빠진다. */
   const paged = (pages: unknown[][]) => (r: Request) => {
     const query = new URL(r.url).searchParams;
     const index = Number(query.get('page') ?? '1');
@@ -209,7 +206,6 @@ describe('RowDetailPane — LOT · 처리 대기 판정을 쪽 끝까지, 수량
     expect(await within(pending).findByText('LOT-D-12')).toBeInTheDocument();
     expect(within(pending).getAllByText('7 EA')).toHaveLength(2);
 
-    /* 서버 상한(200)으로 쪽을 넘긴다. */
     const balancePages = sent
       .filter((r) => new URL(r.url).pathname === '/inventory/balances')
       .map((r) => [

@@ -20,15 +20,12 @@ import { withUom } from './uoms';
 const t = messages.lotStatusHistory;
 const h = t.detail.wipHistory;
 const EMPTY = '—';
-/** 계약 기본 쪽 크기(50) — 이 화면이 고르는 쪽 크기(10 · 20 · 50) 중 가장 큰 것. */
 const WIP_HISTORY_PAGE_SIZE: LotPageSize = 50;
 
-/** 같은 시각 · 같은 양의 줄이 둘일 수 있어 줄 열쇠는 받은 차례로 단다. */
 type HistoryLine = WipHistoryRow & { rowKey: string };
 
 const QTY_FORMAT = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 6 });
 
-/** 남은 수량에 준 영향 — 늘면 「+n」, 줄면 「−n」(서버 부호 그대로). */
 export const signedQtyText = (qty: number): string =>
   qty > 0 ? `+${QTY_FORMAT.format(qty)}` : qty < 0 ? `−${QTY_FORMAT.format(-qty)}` : '0';
 
@@ -39,10 +36,6 @@ const KIND_TONE = {
   ADJUST: 'warning',
 } as const;
 
-/**
- * 「수량 이력」 탭(피처 018 FR-019 · 계약 §9 · 시안 ③) — 반제품 LOT 에만. 실적 배분 · 투입(길) · 옛 자동 연결 · 조정을 최신이
- * 위로. 칸: 시각 · 구분 · 길과 사유 · 수량(+/−) · W/O · 작업자와 처리자 · 메모. 관리자 확인 투입의 사유는 메모 칸에 온다.
- */
 export const WipHistory = ({
   lotId,
   uomCode,

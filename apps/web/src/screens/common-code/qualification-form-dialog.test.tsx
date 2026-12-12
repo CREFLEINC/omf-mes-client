@@ -8,7 +8,6 @@ import { QualificationFormDialog } from './qualification-form-dialog';
 
 const draft = (overrides: Partial<QualificationDraft> = {}): QualificationDraft => ({
   ...createQualificationDraft(),
-  // 필수 칸 시험이 빈 유효 시작에서 출발한다 — 새 줄의 오늘 날짜 채움은 qualification-draft 시험이 본다.
   validFrom: '',
   ...overrides,
 });
@@ -33,7 +32,6 @@ const renderDialog = (overrides: Partial<Parameters<typeof QualificationFormDial
 };
 
 describe('QualificationFormDialog — 확인은 저장이 아니다 (C65)', () => {
-  /* 안내 문구 · 닫기(X) 없이 바닥 단추로만 나간다(사용자 지시 2026-11-25). */
   it('창 안에 저장 안내 문구와 닫기(X)가 없고 [취소] · [확인]만 있다', () => {
     renderDialog();
 
@@ -57,14 +55,12 @@ describe('QualificationFormDialog — 확인은 저장이 아니다 (C65)', () =
 });
 
 describe('QualificationFormDialog — 입력칸 (C73)', () => {
-  /* 자격 유형 칸은 없다(omf-all-around#373). */
   it('자격 유형 칸이 없다', () => {
     renderDialog();
 
     expect(screen.queryByLabelText('자격 유형')).not.toBeInTheDocument();
   });
 
-  /* 계약이 비운 공정을 「모든 공정」으로 정했다(A-7) — 비우는 선택지가 있어야 한다. */
   it('공정에 「(전체 공정)」 선택지가 있다', async () => {
     const { user } = renderDialog();
 
@@ -94,7 +90,6 @@ describe('QualificationFormDialog — 입력칸 (C73)', () => {
     expect(screen.getByText(failed)).toBeInTheDocument();
   });
 
-  /* 불러오는 중 · 고를 사람 없음은 꺼진 칸으로만 — 까닭 문장을 내지 않는다(사용자 지시 · #360). */
   it('인증자 목록이 비면 선택만 막고 문장은 내지 않는다', () => {
     const empty = '선택할 수 있는 활성 사용자가 없습니다.';
     renderDialog({ certifierOptions: [], certifierDisabledReason: empty });
@@ -152,7 +147,6 @@ describe('QualificationFormDialog — 검증 (C69·C71·C72)', () => {
     expect(screen.getByText('인증번호는 100자를 넘을 수 없습니다.')).toBeInTheDocument();
   });
 
-  /* C69 — 같은 공정 자격은 한 줄이다. 공정을 비운 두 줄은 둘 다 (전체 공정)이다. */
   it('공정을 비운 자격이 이미 있으면 확인이 막힌다', async () => {
     const existing = draft({ validFrom: '2026-08-01' });
     const { onConfirm, user } = renderDialog({
@@ -166,7 +160,6 @@ describe('QualificationFormDialog — 검증 (C69·C71·C72)', () => {
     expect(screen.getByText(/같은 공정의 자격이 이미 있습니다/)).toBeInTheDocument();
   });
 
-  /* C69 — 수정할 때 공정을 그대로 두는 것이 정상이다. */
   it('자기 자신은 중복으로 세지 않는다', async () => {
     const editing = draft({ validFrom: '2026-08-01' });
     const { onConfirm, user } = renderDialog({
@@ -180,10 +173,6 @@ describe('QualificationFormDialog — 검증 (C69·C71·C72)', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
-  /*
-   * 짝 오류는 두 칸에 함께 붙는다 — 한쪽만 지우면 고친 칸의 오류는 사라지는데
-   * 다른 칸에 같은 문구가 남아, 사용자가 이미 고친 것을 다시 고치려 든다.
-   */
   it('유효 시작을 고치면 유효 종료의 짝 오류도 함께 지워진다', async () => {
     const { user } = renderDialog({
       draft: draft({

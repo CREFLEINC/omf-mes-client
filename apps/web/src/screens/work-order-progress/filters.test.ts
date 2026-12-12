@@ -67,7 +67,6 @@ describe('readFilters', () => {
     });
   });
 
-  /* 취소는 기본으로 뺀다 — 마스터의 상태 가운데 취소만 빼고 쉼표로 묶어 보낸다(사용자 지시 2026-12-03). */
   describe('취소 포함', () => {
     const CODES = ['PLANNED', 'RELEASED', 'CANCELLED'];
 
@@ -78,7 +77,6 @@ describe('readFilters', () => {
       expect(toStatusCountQuery(filters({ statusCode: 'PLANNED' }), KST, CODES)?.statusCode).toBe(
         'PLANNED,RELEASED',
       );
-      /* 고른 상태가 있으면 목록은 그 상태 하나. */
       expect(
         toProgressListQuery(filters({ statusCode: 'PLANNED' }), DEFAULT_SORT, 1, KST, 50, CODES)
           ?.statusCode,
@@ -110,7 +108,6 @@ describe('readFilters', () => {
     });
   });
 
-  /* 품목코드 검색 · 교대(omf-mes-server#1232) — 목록과 상태 칩 건수가 같은 조건으로 묻고, 주소에 남는다. */
   it('품목코드 · 교대 조건을 itemQ · plannedShiftId 로 보내고 주소에 싣는다', () => {
     const applied = filters({ itemQ: 'SYN-IT', shiftId: '42', statusCode: 'SYN_RUN' });
 
@@ -122,12 +119,10 @@ describe('readFilters', () => {
     const search = toAppliedSearchParams(params(''), applied, 1);
     expect(search.get('item')).toBe('SYN-IT');
     expect(search.get('shift')).toBe('42');
-    /* 비우면 보내지도, 적지도 않는다. */
     expect(toProgressListQuery(filters(), DEFAULT_SORT, 1, KST)).not.toHaveProperty('itemQ');
     expect(toAppliedSearchParams(params('item=X&shift=1'), filters(), 1).has('item')).toBe(false);
   });
 
-  /* BOM 하위 품목 포함(omf-mes-server#1252) — 품목코드가 있을 때만 걸리고, 목록과 상태 칩 건수가 같은 조건으로 묻는다. */
   describe('BOM 하위 품목 포함', () => {
     it('품목코드와 함께 켜면 includeBomChildren 을 보내고 주소에 bom=1 을 싣는다', () => {
       const applied = filters({ itemQ: 'SYN-IT', includeBomChildren: true, statusCode: 'SYN_RUN' });
@@ -165,7 +160,6 @@ describe('readFilters', () => {
     });
   });
 
-  /* P/O 조건은 걷었다(사용자 지시 2026-11-28) — 옛 주소에 남은 `po` 는 읽지 않는다. */
   it('⛔ P/O 조건을 읽지 않는다', () => {
     const read = readFilters(params('from=2026-08-01&to=2026-08-30&po=31'), TODAY);
 
@@ -173,7 +167,6 @@ describe('readFilters', () => {
     expect(toProgressListQuery(read, DEFAULT_SORT, 1, KST)).not.toHaveProperty('productionOrderId');
   });
 
-  /* ⛔ L-3 — 「조건 없는 조회」라는 상태를 만들지 않는다. 비면 기본 기간(오늘 앞뒤 14일)으로 되돌린다. */
   it.each([
     ['빈 주소', ''],
     ['기간 절반만', 'from=2026-08-01'],
@@ -182,7 +175,6 @@ describe('readFilters', () => {
   ])('⛔ %s 이면 기본 기간으로 되돌린다', (_name, search) => {
     const read = readFilters(params(search), TODAY);
 
-    /* 오늘(08-30)에서 앞뒤로 14일씩. */
     expect({ from: read.from, to: read.to }).toEqual({ from: '2026-08-16', to: '2026-09-13' });
   });
 
@@ -211,7 +203,6 @@ describe('toProgressListQuery', () => {
     expect(queryOf()?.withProgress).toBe(true);
   });
 
-  /* 요약은 조건 전체 기준이고 목록과 같은 트랜잭션에서 온다 — 화면이 이 쪽의 줄을 더해 만들지 않는다. */
   it('요약 집계를 함께 받는다 — 요약 줄과 상태 칩의 건수가 여기서 온다', () => {
     expect(queryOf()?.withSummary).toBe(true);
   });
@@ -253,7 +244,6 @@ describe('toProgressListQuery', () => {
     expect(queryOf({}, DEFAULT_SORT, 2)?.page).toBe(2);
   });
 
-  /* ⛔ 공정은 계약의 `processId` 하나로만 건다 — Routing 공정 번호로 화면이 거르지 않는다(쪽 단위라 틀린다). */
   it('⛔ 공정 조건은 processId 로만 싣는다', () => {
     const query = queryOf({ processId: '41' });
 
@@ -264,7 +254,6 @@ describe('toProgressListQuery', () => {
 });
 
 describe('toStatusCountQuery', () => {
-  /* 고르지 않았으면 목록의 요약이 이미 상태 전체를 센 것이다 — 같은 것을 두 번 묻지 않는다. */
   it('상태를 고르지 않았으면 묻지 않는다', () => {
     expect(toStatusCountQuery(filters(), KST)).toBeNull();
   });
@@ -303,7 +292,6 @@ describe('보기', () => {
     expect(withView(params('q=WO-1&view=timeline'), 'table').toString()).toBe('q=WO-1');
   });
 
-  /* 일정 보기는 계획 시작 순으로 다시 받는다 — 2쪽의 내용이 달라진다. 고른 W/O 는 그대로다. */
   it('⛔ 보기를 바꾸면 첫 쪽으로 되돌리되 고른 W/O 는 놓지 않는다', () => {
     const next = withView(params('page=3&workOrderId=7001&sort=workOrderNo,desc'), 'timeline');
 
@@ -322,14 +310,12 @@ describe('주소 갱신', () => {
     expect(next.has('st')).toBe(false);
   });
 
-  /* 조건이 바뀌면 앞서 고른 W/O가 목록에 없을 수 있다. */
   it('⛔ 조건을 바꾸면 고른 W/O를 지운다', () => {
     expect(toAppliedSearchParams(params('workOrderId=7001'), filters(), 1).has('workOrderId')).toBe(
       false,
     );
   });
 
-  /* 순서가 바뀌면 2쪽의 내용이 통째로 달라진다 — 그 자리에 머물면 엉뚱한 줄을 본다. */
   it('⛔ 순서를 바꾸면 첫 쪽으로 되돌린다', () => {
     const next = withSort(params('page=3'), { key: 'workOrderNo', direction: 'asc' });
 
@@ -369,10 +355,6 @@ describe('readPage · readSelectedWorkOrderId', () => {
   });
 });
 
-/*
- * 주소에 기간이 없이 들어온 첫 화면에서 쓴다. ⛔ **조회를 다시 거는 것이 아니다** —
- * `?workOrderId=…` 만 담긴 링크를 받아 들어온 사용자에게서 선택을 빼앗지 않으려는 것이다.
- */
 describe('withPeriod', () => {
   it('기간을 적는다', () => {
     const next = withPeriod(params(''), NARROW);
@@ -401,7 +383,6 @@ describe('withPeriod', () => {
     expect(next.get('line')).toBe('7');
   });
 
-  /* 달력에 없는 값이 주소에 남으면 그 주소로 들어온 다음 사람이 막힌 화면을 본다. */
   it('쓸 수 없는 날짜는 적지 않는다', () => {
     const next = withPeriod(params(''), { from: '2026-13-01', to: '' });
 

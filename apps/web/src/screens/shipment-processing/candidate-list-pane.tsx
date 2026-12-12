@@ -27,10 +27,8 @@ export interface ShipmentProcessingCandidateListPaneProps {
   page: PageView;
   onSelect: (shipmentRequestId: number) => void;
   onChangePage: (page: number) => void;
-  /** 쪽 크기 — 주면 쪽 이동 줄에 「N건 ▾」를 그린다(#360). */
   pageSizes?: readonly number[];
   onChangePageSize?: (size: number) => void;
-  /** 목록 맨 위 제목 줄(「이름 · 건수 · [좌우 | 상하] [목록 접기 | 상세 접기]」) — 화면이 `PaneListHead` 로 넘긴다. */
   head?: ReactNode;
 }
 
@@ -57,7 +55,6 @@ const GateBadge = ({ blockers }: { blockers: readonly ShipmentGateBlocker[] }) =
   );
 };
 
-/** 좌측 — 확정 대기 출하작업지시 목록. `work-order-close/candidate-list-pane.tsx`를 구조 원형으로 삼는다. */
 export const ShipmentProcessingCandidateListPane = ({
   rows,
   selectedShipmentRequestId,

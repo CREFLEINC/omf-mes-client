@@ -35,17 +35,10 @@ describe('어디로 보낼지 정한다', () => {
     ).toEqual({ kind: 'named', deviceName: 'ZD421_1' });
   });
 
-  // ⛔ 이 항목이 「엉뚱한 프린터에서 라벨이 나오는 것」을 막는다. 종이는 나오는 즉시 자재에
-  //    붙어 되돌릴 수 없다 — 지정한 장치가 없으면 인쇄하지 않는 편이 낫다.
   it('지정한 이름이 목록에 없으면 다른 프린터로 대신 보내지 않는다', () => {
     expect(selectPrinter([printer('A'), printer('B')], '없는프린터')).toEqual({ kind: 'none' });
   });
 
-  /*
-   * ⭐ 이 묶음이 실기에서 인쇄를 막았던 결함을 문다. 종전 판은 목록에서 「기본」 표시를
-   *    찾았는데 Electron 의 프린터 정보에는 그런 항목이 없어 **언제나 못 찾았고**, 기본
-   *    프린터를 제대로 지정한 단말에서도 전부 막혔다.
-   */
   it('지정이 없으면 OS 기본 프린터에 맡긴다', () => {
     expect(selectPrinter([printer('A'), printer('B'), printer('C')])).toEqual({
       kind: 'systemDefault',
@@ -108,7 +101,6 @@ describe('무음 인쇄', () => {
     expect(page.print).toHaveBeenCalledWith('ZD421', 'LOT-0001');
   });
 
-  // ⚠ 키오스크는 재시작 없이 며칠씩 돈다. 실패마다 창·파일이 남으면 그 단말이 느려진다.
   it('인쇄가 실패해도 창을 닫고 임시 파일을 지운다', async () => {
     const { deps, page, discarded } = fakeDeps({
       print: async () => {
@@ -123,7 +115,6 @@ describe('무음 인쇄', () => {
     expect(discarded).toEqual(['/tmp/job.png']);
   });
 
-  // ⚠ 창 열기가 던지는 경로. 종전 판은 이 자리에서만 임시 파일이 남았다.
   it('창을 열지 못해도 임시 파일을 지운다', async () => {
     const { deps, discarded } = fakeDeps();
     const failing: SilentPrintDeps = {
@@ -139,8 +130,6 @@ describe('무음 인쇄', () => {
     expect(discarded).toEqual(['/tmp/job.png']);
   });
 
-  // ⛔ 이 묶음이 「인쇄 중에 갇히는 화면」을 막는다. 프린터를 껐다 켜는 중이면 콜백이 영영
-  //    오지 않고, 상한이 없으면 사용자는 성공도 실패도 보지 못한 채 아무것도 할 수 없다.
   it('프린터가 응답하지 않으면 상한에서 끊고 실패로 만든다', async () => {
     const { deps, page, discarded } = fakeDeps({ print: () => new Promise(() => undefined) });
 
@@ -173,10 +162,6 @@ describe('무음 인쇄', () => {
 });
 
 describe('OS 인쇄 경로', () => {
-  /*
-   * ⭐ 이 묶음이 「급지는 되는데 백지」의 대응을 문다. 브라우저 엔진의 무음 인쇄가 이 라벨
-   *    프린터에서 빈 종이를 냈고, 같은 프린터의 사진 앱 인쇄는 정상이었다.
-   */
   it('OS 경로가 있으면 창을 열지 않는다 — 열지 않은 창은 비지도 않는다', async () => {
     const { deps, page } = fakeDeps();
     const printFile = { print: vi.fn(async () => undefined) };
@@ -192,10 +177,6 @@ describe('OS 인쇄 경로', () => {
     });
   });
 
-  /*
-   * ⛔ 이 항목이 「성적서·보고서가 단말에서 언제나 실패하는 것」을 막는다. 그림 인쇄는 파일을
-   *    이미지로 열어 PDF 에서 던진다 — 문서는 문서 보기가 있는 창 경로로 가야 한다.
-   */
   it('문서(pdf)는 OS 경로로 보내지 않는다', async () => {
     const { deps, page } = fakeDeps();
     const printFile = { print: vi.fn(async () => undefined) };
@@ -223,11 +204,6 @@ describe('OS 인쇄 경로', () => {
   });
 });
 
-/*
- * ⭐ 대기열의 RAW 자리는 **받은 바이트를 프린터에 그대로 밀어 넣는 길**이다(#831). 그래서
- *    여기로 무엇이 가는지가 곧 프린터가 무엇을 명령으로 읽는지다 — 그림이 새면 프린터가
- *    그림의 바이트를 명령으로 읽고 아무 말이나 찍거나 멈춘다.
- */
 describe('대기열 RAW 로 보내는 것', () => {
   it.each([
     ['그림(png)', label],
@@ -246,18 +222,6 @@ describe('대기열 RAW 로 보내는 것', () => {
   );
 });
 
-/**
- * 어디로 보낼지의 **판정 전부**(#1098).
- *
- * ⭐ 이 묶음이 **단말을 멈추게 했던 결함**을 문다. 종전 판은 목록의 첫 대를 골랐고, Windows
- * 목록은 대체로 이름순이라 가상 프린터(Microsoft Print to PDF)가 앞을 차지했다. 라벨이
- * 그쪽으로 가면 드라이버가 저장 대화상자를 띄우는데, 그 상자는 키오스크 창 뒤에 깔려 누를 수
- * 없고 인쇄 호출은 응답을 기다린 채 멈춘다 — 프로그램을 껐다 켜는 것 말고 방법이 없었다.
- *
- * ⛔ **판정을 조각내지 않는다.** 규칙만 순수 함수로 빼고 「목록을 어떻게 얻어 어떻게 넘기는가」를
- *    조립부에 남기면, 규칙이 옳은 채로 **아무도 부르지 않는** 상태가 시험을 통과한다
- *    (독립 검증이 실제로 그 뮤테이션을 살려 냈다 — 옛 결함을 배선에 되살려도 전건 통과했다).
- */
 describe('보낼 곳 판정', () => {
   const printers = [
     printer('Microsoft Print to PDF'),
@@ -271,7 +235,6 @@ describe('보낼 곳 판정', () => {
     });
   });
 
-  /** ⛔ 이 시험이 옛 결함을 문다 — 첫 대는 가상 프린터다. */
   it('⛔ 목록의 첫 대를 고르지 않는다', () => {
     expect(resolveTerminalPrinter({ printers, defaultName: 'HPRT HT800' }).choice).not.toEqual({
       kind: 'named',
@@ -301,10 +264,6 @@ describe('보낼 곳 판정', () => {
     });
   });
 
-  /**
-   * ⭐ 화면은 목록의 `name` 으로 「이 프린터로 나갑니다」를 맞춰 보인다. 표기가 갈리면
-   * 인쇄는 맞는 곳으로 가는데 화면이 다른 이름을 가리킨다.
-   */
   it('OS 이름이 목록의 표시명과 같으면 목록의 이름으로 싣는다', () => {
     expect(resolveTerminalPrinter({ printers, defaultName: '라벨기 1호' }).choice).toEqual({
       kind: 'named',

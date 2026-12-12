@@ -7,16 +7,6 @@ import { masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { SelectOption } from './types';
 
-/**
- * 내부 번호(FK)·코드로 이어진 값을 이름으로 푼다 — 단위·품목, 그리고 상태·창고 코드.
- *
- * **번호를 화면에 내지 않는다.** 이름을 못 찾으면 「알 수 없음」, 아직 안 왔으면 「불러오는 중」,
- * 못 받았으면 「불러오지 못함」으로 갈라 낸다 — 셋을 뭉개면 정상 값이 잘못된 값처럼 보인다.
- *
- * 전부 `includeInactive=true` 로 받는다. ERP 수신본이라 사용 중지된 값을 참조하는 행이 실제로 온다.
- * 이 화면이 소유한다 — 다른 화면 슬라이스의 같은 이름 파일을 참조하지 않는다.
- */
-
 const t = messages.erpProductionOrder;
 
 export interface NameLookup {
@@ -45,7 +35,6 @@ export const lookupKeys = {
   item: (itemId: number) => ['erp-production-order', 'lookup', 'item', itemId] as const,
 };
 
-/** 단위 — 목록의 「지시 수량」 칸이 수량 뒤에 붙인다. */
 export const useUomLookup = (): NameLookup => {
   const { client } = useApiClient();
   const query = useQuery({
@@ -67,10 +56,6 @@ export interface CodeLookup {
 
 const EMPTY_OPTIONS: SelectOption[] = [];
 
-/**
- * 공통코드 표시명. 값을 화면에 박지 않는다. 그룹이 크지 않다고 단정하지 않고 끝까지 받는다.
- * 이름을 못 찾으면 코드를 그대로 낸다 — 「알 수 없음」으로 가리면 받은 값이 사라진다.
- */
 const useCodeLookup = (groupCode: string): CodeLookup => {
   const { client } = useApiClient();
   const query = useQuery({
@@ -94,13 +79,8 @@ const useCodeLookup = (groupCode: string): CodeLookup => {
   return { options, nameOf: (code) => names.get(code) ?? code };
 };
 
-/** 상태 — 공통코드 `PRODUCTION_ORDER_STATUS`(공유계약 G-32 · 수신/수정됨/취소). */
 export const useStatusLookup = (): CodeLookup => useCodeLookup('PRODUCTION_ORDER_STATUS');
 
-/**
- * 창고 — 공통코드 `SL_TYPE`(ERP 수신이 만든 시스템 소유 그룹 · 장부 P-67). 서버는 코드만 싣는다.
- * 이름이 있으면 「코드 · 이름」, 없으면 받은 코드만 낸다.
- */
 export const useStorageLocationNames = (): ((code: string) => string) => {
   const lookup = useCodeLookup('SL_TYPE');
   return (code) => {
@@ -114,9 +94,6 @@ const isNotFound = (error: unknown): boolean => {
   return apiError.kind === 'http' && apiError.status === 404;
 };
 
-/**
- * 품목 — 마스터가 수천 건이라 목록을 받지 않고 **번호로 하나씩** 푼다. 화면에 뜬 품목만 부른다.
- */
 export const useItemNames = (itemIds: readonly number[]): ((itemId: number) => string) => {
   const { client } = useApiClient();
   const uniqueIds = [...new Set(itemIds)];

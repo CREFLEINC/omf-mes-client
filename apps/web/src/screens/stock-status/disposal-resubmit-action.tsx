@@ -17,7 +17,6 @@ import type { DisposalTabTarget } from './disposal-tab';
 const t = messages.productDisposalRequest;
 const ts = messages.stockStatus;
 
-/** 전표 하나 — 「폐기 이력」에서 하던 그대로: 사유를 받아 같은 전표로 결재를 다시 올린다. */
 const SingleResubmit = ({
   issue,
   onClose,
@@ -28,7 +27,6 @@ const SingleResubmit = ({
   onChanged: () => void;
 }) => {
   const toast = useToast();
-  /* 잠금 토큰을 전표 상세 경로에 앉힌다 — 재상신은 그 토큰(`If-Match`)으로 보낸다(「폐기 이력」과 같다). */
   const detail = useIssueDetail(issue.goodsIssueId);
   const resubmit = useDisposalResubmitMutation({
     goodsIssueId: issue.goodsIssueId,
@@ -57,7 +55,6 @@ const SingleResubmit = ({
   );
 };
 
-/** 전표가 여럿이면 어느 전표인지 먼저 고른다(재등록 · 폐기 요청의 고르는 창과 같은 모양). */
 const PickIssue = ({
   issues,
   onClose,
@@ -116,17 +113,12 @@ export interface DisposalResubmitActionProps {
   onChanged: () => void;
 }
 
-/**
- * 정보 탭의 [재상신](omf-all-around#405 — 「폐기 이력」 탭의 단추를 옮겼다). 고른 줄의 폐기 전표 중 결재를 올리지 못한
- * 전표(「상신 안 됨」 — 옛 탭에서 [재상신]이 서던 그 상태)가 대상이다. 하나면 바로 사유 창, 여럿이면 고르는 창, 없으면 세우지 않는다.
- */
 export const DisposalResubmitAction = ({
   target,
   scope,
   onChanged,
 }: DisposalResubmitActionProps) => {
   const itemTypeCodes = STOCK_SCOPE_ITEM_TYPES[scope];
-  /* 출고 전(등록) 폐기 전표만 — 줄 하나 고를 때 폐기 LOT 마다 이력을 받지 않는다(성능 점검 상-3). */
   const issues = useOpenDisposalIssues(
     target.kind === 'lot'
       ? { kind: 'lot', lotId: target.lotId }

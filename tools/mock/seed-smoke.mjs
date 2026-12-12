@@ -1,11 +1,3 @@
-/**
- * 씨앗 목 서버가 «모든 화면을 열 수 있는가»를 본다.
- *
- * 화면이 진입에 거는 질의를 그대로 눌러 보고, 하나라도 빈 목록이면 실패한다. 데이터가 없어
- * 열리지 않는 화면은 시험할 수 없는 화면이고, 그 사실이 조용히 지나가면 실기에서야 안다.
- *
- * 화면을 새로 만들면 여기에 한 줄을 더한다.
- */
 
 import { spawn } from 'node:child_process';
 
@@ -18,7 +10,6 @@ const today = () => {
   return `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 };
 
-/** 각 줄이 한 화면의 진입 조건이다. `least` 만큼은 나와야 화면이 선다. */
 const ENTRIES = [
   ['M-CO-01 사번 확인', '/mdm/workers?q=100027', 1],
   ['M-01-01 발주 목록', '/logistics/purchase-orders?statusCode=OPEN', 1],
@@ -34,7 +25,6 @@ const ENTRIES = [
   ['M-01-05 내 적치 지시', '/logistics/putaway-tasks?assignedWorkerId=1001', 1],
   ['M-01-05 창고 위치', '/mdm/locations?warehouseId=1001', 2],
   ['M-01-06 입하 목록', '/logistics/inbound-receipts', 1],
-  /* 화면은 아직 출고할 수 있는 지시만 담는다. 상태가 어긋나면 목록이 늘 빈다. */
   [
     'M-01-08 내 피킹 지시',
     '/logistics/picking-orders?assignedWorkerId=1001&statusCode=REGISTERED',
@@ -61,7 +51,6 @@ const ENTRIES = [
   ['M-02-01 다음 공정', '/production/work-orders?successorOfWorkOrderId=11001', 2],
   ['M-02-02 불량 기록', '/quality/defect-records?lotId=8102', 2],
   ['M-02-02 불량 코드', '/quality/defect-codes', 2],
-  /* 완제품 입고는 스캔한 위치의 보관 품목을 묻는다(서버 #901) — 적치 규칙이 가리키던 자리다. */
   ['M-04-04 위치 보관 품목', '/mdm/locations/3004/items', 1],
   [
     'M-04-01 오늘 출하',
@@ -86,18 +75,11 @@ const ENTRIES = [
   ['W-06-07 위치 단계', '/mdm/code-values?codeGroupCode=LOCATION_LEVEL', 4],
   ['W-06-07 보관 조건', '/mdm/code-values?codeGroupCode=STORAGE_CONDITION', 3],
   ['W-06-07 재발행 사유', '/mdm/code-values?codeGroupCode=REISSUE_REASON', 5],
-  /*
-   * ⭐ **권한 후보는 «정확히» 116건이어야 한다**(계약 `Permission.groupCode` 2026-09-01 실측 117 에서
-   *    적치 규칙 W-06-14 를 뺐다 — 서버 #907). 격자의 열이 이 목록이라, 하나라도 빠지면 그 화면은
-   *    아무에게도 줄 수 없는 권한이 된다. 최소로 걸어 두면 줄어드는 쪽을 잡는다 — 늘어나는 쪽은
-   *    화면이 늘었다는 뜻이다.
-   */
   ['W-CO-02 권한 후보', '/app/permissions', 116],
   ['W-CO-02 역할 목록', '/app/roles', 4],
   ['W-CO-02 역할 부여분', '/app/roles/4/permissions', 15],
 ];
 
-/** 목록이 아닌 상세는 형태로 본다. */
 const DETAILS = [
   [
     'M-01-01 발주 상세 라인',
@@ -140,10 +122,6 @@ const DETAILS = [
       typeof body.item.inspectionRequired === 'boolean' &&
       typeof body.item.negativeStockAllowed === 'boolean',
   ],
-  /*
-   * 되돌릴 수 없는 쓰기를 하는 화면은 한 번 하고 나면 그 대상이 목록에서 빠진다. 하나만 두면
-   * 첫 시험에서 소진돼 두 번째 사람이 빈 화면을 만난다. 건수까지 본다.
-   */
   [
     'M-01-02 사전부착 빈 LOT 라인',
     '/logistics/inbound-receipts/9002/lines?supplierLotMissing=false',
@@ -174,23 +152,17 @@ const DETAILS = [
     '/inventory/counts?statusCode=IN_PROGRESS',
     (body) => body.items.length >= 2,
   ],
-  /* 출하 줄은 요청 응답에 실려 온다. 따로 부르는 경로가 없다. */
   [
     'M-04-01 남는 출하 줄',
     `/logistics/shipment-requests?shipDateFrom=${today()}&shipDateTo=${today()}`,
     (body) => body.items.some((row) => (row.lines ?? []).length >= 2),
   ],
-  /* 재생재 행이 없으면 재생재 등록은 늘 등록되지 않은 품목이라고만 말한다. */
   [
     'M-01-12 재생재 품목',
     '/mdm/items?q=RM-1001&size=50',
     (body) => body.items.some((row) => row.mesCategoryCode === 'RECYCLED'),
   ],
   [
-    /*
-     * 계약이 「이 값이 있으므로 마스터를 다시 부르지 않는다」로 못 박은 자리다. 여기가 비면
-     * 화면은 부를 곳도 없이 「알 수 없음」만 보이고, 그 사이 아무 시험도 깨지지 않는다.
-     */
     'M-01-04 잔액 표시값',
     '/inventory/balances?groupBy=LOCATION&lotId=8001',
     (body) =>
@@ -234,7 +206,6 @@ const DETAILS = [
       !('capacityQty' in body.location) &&
       !('locationTypeCode' in body.location),
   ],
-  /* 「창고 전체」 — 단말 적치가 스캔하지 않고 고르는 갈래가 이 자리로 판정한다. */
   [
     'W-06-07 창고 전체 위치',
     '/mdm/locations?warehouseId=1004',
@@ -243,10 +214,6 @@ const DETAILS = [
       body.items[0].systemRoleCode === 'WAREHOUSE_WHOLE' &&
       body.items[0].locationLevelCode === 'ZONE',
   ],
-  /*
-   * 단말 적치는 `task.allowedLocations` 를 반드시 읽는다 — 없으면 화면이 깨진다(서버 #906).
-   * 하나 · 비어 있음(어디든) · 「창고 전체」 하나, 세 갈래가 다 있어야 한다.
-   */
   [
     'M-01-05 둬도 되는 위치',
     '/logistics/putaway-tasks?assignedWorkerId=1001',
@@ -266,7 +233,6 @@ const DETAILS = [
         (row) => row.allowedLocations.length === 1 && row.allowedLocations[0].locationId === 3007,
       ),
   ],
-  /* W-CO-08 — 도면·점이 있는 창고. 아래 흐름 블록이 이 창고의 배치도를 갈아 치우므로 여기서 먼저 본다. */
   [
     'W-CO-08 배치도 조회(도면·점 있음)',
     '/mdm/warehouses/1001/layout',
@@ -278,7 +244,6 @@ const DETAILS = [
         (marker) => marker.x >= 0 && marker.x <= 1 && marker.y >= 0 && marker.y <= 1,
       ),
   ],
-  /* 도면도 점도 없는 창고 — 「빈 배치도」도 조회는 200이어야 화면이 「도면을 올리세요」를 보인다. */
   [
     'W-CO-08 빈 배치도 조회',
     '/mdm/warehouses/1002/layout',
@@ -301,7 +266,6 @@ const reachable = async () => {
         return true;
       }
     } catch {
-      /* 아직 안 떴다. */
     }
 
     await wait(500);
@@ -400,7 +364,6 @@ for (const [name, path, check] of DETAILS) {
     ...jsonHeaders,
     'Idempotency-Key': 'seed-smoke-w-06-07-location-create',
   };
-  /* 코드는 서버가 발행한다(서버 #890) — 상위가 없으면 구역 Z01. */
   const locationCreateBody = {
     warehouseId: warehouse.warehouseId,
     parentLocationId: null,
@@ -536,10 +499,6 @@ for (const [name, path, check] of DETAILS) {
   console.log(`${ok ? '✔' : '✘'} W-06-07 상태·검색·ETag·라벨 흐름`);
 }
 
-/*
- * 위치 보관 품목(서버 #901) — 바꾸면 그대로 읽히고, 빈 배열이면 제한이 풀린다. 「창고 전체」 같은
- * 서버가 만든 자리에는 걸 수 없다.
- */
 {
   const put = (locationId, itemIds, key) =>
     fetch(`${BASE}/mdm/locations/${String(locationId)}/items`, {
@@ -570,7 +529,6 @@ for (const [name, path, check] of DETAILS) {
   console.log(`${ok ? '✔' : '✘'} W-06-07 위치 보관 품목 바꾸기·풀기`);
 }
 
-/* 둬도 되는 위치가 있으면 그 밖에는 적치를 끝내지 못한다(서버 #906 · 400 INVALID actualLocationId). */
 {
   const response = await fetch(`${BASE}/logistics/putaway-tasks/9401:complete`, {
     method: 'POST',
@@ -596,8 +554,6 @@ for (const [name, path, check] of DETAILS) {
   if (!ok) failed += 1;
   console.log(`${ok ? '✔' : '✘'} P-02-04 현재 LOT 작업지시 필수`);
 }
-
-
 
 {
   const occurredAt = new Date().toISOString();
@@ -673,10 +629,6 @@ for (const [name, path, check] of DETAILS) {
   console.log(`${ok ? '✔' : '✘'} M-01-01 분리 실패 전건 롤백`);
 }
 
-/*
- * 임시 적치가 만든 상태를 정위치 이동 쪽이 되찾을 수 있는가. 상태값이 계약과 다르거나 끝난
- * 건을 목록이 무조건 빼면 임시로 둔 물건을 아무도 찾지 못한다.
- */
 {
   const occurredAt = new Date().toISOString();
   const response = await fetch(`${BASE}/logistics/putaway-tasks/9405:complete-temporary`, {
@@ -702,10 +654,6 @@ for (const [name, path, check] of DETAILS) {
   console.log(`${ok ? '✔' : '✘'} M-01-07 임시 적치를 정위치 이동 쪽이 되찾는다`);
 }
 
-/*
- * 지시 상세가 시드를 내리는가. 잇지 않으면 계약 예시값이 내려가 모든 지시가 이미 적치된
- * 것으로 보이고, 임시 위치 적재 화면이 통째로 막힌다.
- */
 {
   const response = await fetch(`${BASE}/logistics/putaway-tasks/9401`);
   const task = await response.json();
@@ -715,10 +663,6 @@ for (const [name, path, check] of DETAILS) {
   console.log(`${ok ? '✔' : '✘'} M-01-07 지시 상세가 시드를 내린다`);
 }
 
-/*
- * 투입한 건을 그 LOT 으로 되찾을 수 있는가. LOT 축은 실행 기록에 없고 원 불량을 거쳐 풀어야
- * 한다 - 곧장 찾으면 방금 투입한 건이 반출 탭에서 사라져 왕복이 닫히지 않는다.
- */
 {
   const startedAt = new Date().toISOString();
   const response = await fetch(`${BASE}/production/repair-executions`, {
@@ -759,10 +703,6 @@ for (const [name, path, check] of DETAILS) {
   console.log(`${ok ? '✔' : '✘'} M-02-02 투입한 건을 LOT 으로 되찾고 반출이 닫는다`);
 }
 
-/*
- * 불량 기록이 계약 모양인가. 불량 코드와 검출 시각이 없으면 화면이 무엇을 고르는지 말하지
- * 못하고 날짜 자리에 못 쓸 값을 적는다.
- */
 {
   const response = await fetch(`${BASE}/quality/defect-records?lotId=8102`);
   const body = await response.json();
@@ -779,11 +719,6 @@ for (const [name, path, check] of DETAILS) {
   console.log(`${ok ? '✔' : '✘'} M-02-02 불량 기록이 코드와 검출 시각을 들고 온다`);
 }
 
-
-/*
- * 점검 항목이 계약 모양인가. 이름과 순번이 다른 이름으로 실려 있으면 화면이 항목 자리에
- * 빈 값을 적고, 점검자가 무엇을 재는지 알 수 없다.
- */
 {
   const response = await fetch(`${BASE}/mdm/equipments/5001/inspection-items`);
   const body = await response.json();
@@ -801,10 +736,6 @@ for (const [name, path, check] of DETAILS) {
   console.log(`${ok ? '✔' : '✘'} M-05-01 점검 항목이 이름과 순번과 단위를 들고 온다`);
 }
 
-/*
- * 점검 이력이 유형과 기간 축을 거르는가. 무시하면 일상 점검 기록이 정기를 고른 화면에도 떠,
- * 중복을 막으라고 세운 안내가 엉뚱한 것을 가리킨다.
- */
 {
   const daily = await (
     await fetch(`${BASE}/maintenance/inspections?equipmentId=5001&inspectionTypeCode=DAILY`)
@@ -818,15 +749,6 @@ for (const [name, path, check] of DETAILS) {
   console.log(`${ok ? '✔' : '✘'} M-05-01 점검 이력이 유형 축을 거른다`);
 }
 
-/*
- * W-04-05 IQC 대기 큐와 W-CO-09 결재(#1032).
- *
- * 씨앗에 IQC 의뢰가 없어 16번이 늘 「전체 0건」이었고, 승인 요청 «단건»을 씨앗이 다루지
- * 않아 목록과 상세가 다른 건을 가리켰다. 상세가 ETag 를 내지 않으면 화면은 승인 요청을
- * 아예 내지 못한다.
- *
- * 이 블록도 씨앗 상태를 바꾼다(요청 하나가 결재된다) - 그래서 뒤쪽에 둔다.
- */
 {
   const queue = await (
     await fetch(`${BASE}/quality/inspection-requests?inspectionTypeCode=IQC&pendingOnly=true`)
@@ -843,7 +765,6 @@ for (const [name, path, check] of DETAILS) {
     'Idempotency-Key': 'seed-smoke-w-co-09-approve',
     'If-Match': etag ?? '',
   };
-  /* 반려는 의견이 필수다 - 빈 의견은 400 으로 막힌다(공유계약 A-12). */
   const emptyReject = await fetch(
     `${BASE}/app/approval-requests/${String(target?.approvalRequestId ?? 0)}:reject`,
     {
@@ -860,7 +781,6 @@ for (const [name, path, check] of DETAILS) {
   const ok =
     queue.items.length >= 1 &&
     queue.items.every((row) => row.inspectionTypeCode === 'IQC') &&
-    /* 목록과 상세가 «같은 건»을 가리킨다 - 예시 서버가 답하면 여기서 갈린다. */
     detail.request?.approvalRequestNo === target?.approvalRequestNo &&
     typeof etag === 'string' &&
     detail.steps?.length >= 1 &&
@@ -872,16 +792,6 @@ for (const [name, path, check] of DETAILS) {
   console.log(`${ok ? '✔' : '✘'} W-04-05 IQC 큐와 W-CO-09 결재가 선다`);
 }
 
-/*
- * 라벨 발행 이력 조회가 **질의 축을 지키는가**(#1006).
- *
- * 씨앗이 이 경로를 다루지 않던 동안에는 계약 예시 서버가 답했고, 그쪽은 조건을 무시한 채 예시
- * 한 건을 그대로 돌려주었다 — 발행한 적 없는 LOT 이 「이미 발행됨(2회차)」으로 서서 생산 실적
- * 등록이 늘 재인쇄 갈래로 시작했다. 없는 번호로 물어도 같은 답이 왔다(실측).
- *
- * ⚠ **`ENTRIES` 에 둘 수 없다** — 그쪽은 「비면 실패」인데 여기서 재는 첫 조건은 「비어야
- *   통과」다. 두 규칙이 한 표에 들어가지 않아 제 블록으로 둔다.
- */
 {
   const target = 8102;
   const scope = 'documentTypeCode=PRODUCTION_LOT_LABEL&targetTypeCode=LOT';
@@ -901,7 +811,6 @@ for (const [name, path, check] of DETAILS) {
 
   const after = await ask(`${scope}&targetId=${String(target)}`);
   const other = await ask(`${scope}&targetId=8103`);
-  /* 계약이 둔 축이다 — 개체 단위 출력물을 LOT 으로 모아 볼 때 쓴다(listDocumentIssues). */
   const byLot = await ask(`${scope}&lotId=${String(target)}`);
   const byOtherLot = await ask(`${scope}&lotId=8103`);
 
@@ -919,14 +828,6 @@ for (const [name, path, check] of DETAILS) {
   console.log(`${ok ? '✔' : '✘'} P-02-04 라벨 발행 이력이 대상·LOT 축을 거른다`);
 }
 
-/*
- * 실적 입력 -> 마감 -> 포장 체인의 가운데 토막(#1031).
- *
- * 이 경로가 없어 계약 예시 서버가 받아 400 을 돌려주었고, 88단계 시험이 46번에서 멈춰 그
- * 뒤의 포장 - 납품 라벨까지 볼 수 없었다.
- *
- * 이 블록은 씨앗 상태를 바꾼다(현재 생산 LOT 이 마감된다) - 그래서 맨 뒤에 둔다.
- */
 {
   const detail = await fetch(`${BASE}/trace/lots/8103`);
   const etag = detail.headers.get('etag');
@@ -945,7 +846,6 @@ for (const [name, path, check] of DETAILS) {
     body,
   });
   const completed = await complete.json();
-  /* 되돌릴 수 없는 전이다 - 다른 키로 다시 부르면 거절한다. */
   const again = await fetch(`${BASE}/trace/lots/8103:complete`, {
     method: 'POST',
     headers: { ...headers, 'Idempotency-Key': 'seed-smoke-p-02-04-complete-again' },
@@ -963,14 +863,6 @@ for (const [name, path, check] of DETAILS) {
   console.log(`${ok ? '✔' : '✘'} P-02-04 생산 LOT 마감이 포장 대상으로 이어진다`);
 }
 
-/*
- * P-02-13 검사 결과 저장 - 되읽기 체인(#1154).
- *
- * 이 경로가 통째로 없어 확정을 보내도 남는 것이 없었고, PQC 의 「확정 이후」 갈래를 목으로
- * 한 번도 밟을 수 없었다. 저장한 것이 목록 · 단건 · 측정치로 «되읽혀야» 체인이 산다.
- *
- * ⛔ 검사 «의뢰»의 상태는 변하지 않아야 한다 - 누가 옮기는지가 설계에 없다(#1146).
- */
 {
   const headers = {
     'Content-Type': 'application/json',
@@ -1010,7 +902,6 @@ for (const [name, path, check] of DETAILS) {
   const measurements = await (
     await fetch(`${BASE}/quality/inspection-results/${String(resultId)}/measurements`)
   ).json();
-  /* 유계가 아니면 400 이다(L-3) - 전수 조회를 열어 두지 않는다. */
   const unbounded = await fetch(`${BASE}/quality/inspection-results`);
   const request = await (await fetch(`${BASE}/quality/inspection-requests/16001`)).json();
 
@@ -1028,13 +919,6 @@ for (const [name, path, check] of DETAILS) {
   console.log(`${ok ? '✔' : '✘'} P-02-13 확정한 검사 결과가 목록 · 단건 · 측정치로 되읽힌다`);
 }
 
-/*
- * P-02-13 확정 경로(`:confirm`)와 **이름 경로가 번호 자리에 먹히지 않는 것**(#1157 리뷰).
- *
- * ⛔ `/quality/inspection-results/{id}` 를 세우면서 같은 깊이의 `…/summary` ·
- *    `…/defect-rate-trend` 를 삼켜 404 를 냈다. 종전에는 Prism 으로 넘어가 답하던 자리라
- *    W-03-05 의 요약·추이 패널이 «조용히» 고장 났다 — 감지기가 없어 게이트는 초록이었다.
- */
 {
   const save = await fetch(`${BASE}/quality/inspection-results`, {
     method: 'POST',
@@ -1044,7 +928,6 @@ for (const [name, path, check] of DETAILS) {
     },
     body: JSON.stringify({
       inspectionRequestId: 16001,
-      /* 소수 수량 - 부동소수를 그대로 견주면 여기서 합계가 어긋난다. */
       inspectedQty: 1,
       acceptedQty: 0.7,
       rejectedQty: 0.2,
@@ -1066,12 +949,6 @@ for (const [name, path, check] of DETAILS) {
   };
   const body = JSON.stringify({ overallJudgmentCode: 'ACCEPTED' });
 
-  /*
-   * If-Match 를 안 실으면 막힌다 - 계약이 필수로 못박았다.
-   *
-   * ⛔ **아래 확정과 «같은 키»를 쓴다.** 거부를 멱등 캐시가 기억하면, 토큰을 제대로 실어
-   *    다시 보내도 옛 400 이 그대로 되돌아온다 - 고친 뒤 재시도가 영영 막힌다.
-   */
   const noToken = await fetch(`${path}:confirm`, {
     method: 'POST',
     headers: {
@@ -1086,15 +963,8 @@ for (const [name, path, check] of DETAILS) {
     body,
   });
   const settled = await confirmed.json();
-  /* 같은 키로 다시 오면 최초 응답을 재생한다 - 없는 충돌을 지어내지 않는다. */
   const replay = await fetch(`${path}:confirm`, { method: 'POST', headers: confirmHeaders, body });
 
-  /*
-   * 같은 깊이의 이름 경로가 번호 자리에 먹히지 않는다.
-   *
-   * ⚠ **200 을 요구하지 않는다** — 이 둘은 씨앗이 다루지 않아 Prism 이 답하는 자리이고,
-   *    Prism 은 목보다 늦게 뜬다. 재는 것은 「목이 «자기» 404 로 가로챘는가」 하나다.
-   */
   const swallowed = async (path) => {
     const answer = await fetch(`${BASE}${path}`);
 
@@ -1108,11 +978,6 @@ for (const [name, path, check] of DETAILS) {
   const summarySwallowed = await swallowed('/quality/inspection-results/summary');
   const trendSwallowed = await swallowed('/quality/inspection-results/defect-rate-trend');
 
-  /*
-   * ⛔ **거부가 재시도를 영영 막지 않는다**(#1157 2회차 리뷰). 합계를 어긋나게 저장한 회차를
-   *    같은 키로 확정하면 400 이 오는데, 그 400 이 캐시되면 수량을 고쳐도 같은 400 이
-   *    되돌아온다. 그리고 거부된 확정이 판정·비고를 «이미 써 두면» 안 된다.
-   */
   const bad = await fetch(`${BASE}/quality/inspection-results`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'seed-smoke-p-02-13-bad' },
@@ -1142,14 +1007,8 @@ for (const [name, path, check] of DETAILS) {
     headers: badHeaders,
     body: JSON.stringify({ overallJudgmentCode: 'ACCEPTED', remarks: 'changed' }),
   });
-  /* 거부된 확정이 저장본을 건드리지 않았는가. */
   const untouched = await (await fetch(badPath)).json();
 
-  /*
-   * ⛔ **키가 회차를 건너가지 않는다**(#1157 3회차 리뷰). 멱등 범위에 회차 번호가 없으면
-   *    회차 A 로 받은 응답이 **회차 B 의 같은 키에 그대로 되돌아온다.** 두 회차에 «같은 키»를
-   *    겹쳐 쏘아, 각자 자기 번호로 답하는지 본다.
-   */
   const crossed = [];
   for (const round of [0, 1]) {
     const made = await fetch(`${BASE}/quality/inspection-results`, {
@@ -1175,7 +1034,6 @@ for (const [name, path, check] of DETAILS) {
     const settledOne = await (
       await fetch(`${onePath}:confirm`, {
         method: 'POST',
-        /* ⭐ 두 회차가 «같은» 멱등 키를 쓴다 — 범위가 좁지 않으면 여기서 섞인다. */
         headers: {
           'Content-Type': 'application/json',
           'Idempotency-Key': 'seed-smoke-p-02-13-shared',
@@ -1210,12 +1068,6 @@ for (const [name, path, check] of DETAILS) {
 }
 
 {
-  /*
-   * W-CO-08 창고 배치도 — 올리기→저장→충돌→받기→거부 두 가지를 한 번에 밟는다(#1064).
-   *
-   * ⭐ **PNG «흉내»면 충분하다.** 목의 판정은 파일 내용 시그니처(선두 8바이트)만 본다 —
-   *   실제 디코딩 가능한 PNG를 만들 필요가 없다. 시그니처 뒤에는 임의 바이트만 붙인다.
-   */
   const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   const pngBytes = Buffer.concat([PNG_SIGNATURE, Buffer.from('seed-smoke 흉내 PNG')]);
 
@@ -1234,7 +1086,6 @@ for (const [name, path, check] of DETAILS) {
   });
   const uploaded = await upload.json();
 
-  /* 계획 C-2 — 점은 «서버가 준 점 그대로» 다시 싣는다. 도면만 간다. */
   const save = await fetch(`${BASE}/mdm/warehouses/1001/layout`, {
     method: 'PUT',
     headers: {
@@ -1249,7 +1100,6 @@ for (const [name, path, check] of DETAILS) {
   });
   const saved = await save.json();
 
-  /* 방금 쓴 판(v1)을 다시 낸다 — 이미 한 번 갈아 낡았으니 409여야 한다. */
   const staleSave = await fetch(`${BASE}/mdm/warehouses/1001/layout`, {
     method: 'PUT',
     headers: {
@@ -1308,16 +1158,6 @@ for (const [name, path, check] of DETAILS) {
 }
 
 {
-  /*
-   * W-CO-02 기능 권한 전체 치환 — 정상과 거부 세 갈래를 한 번에 밟는다.
-   *
-   * ⭐ **거부 갈래를 여기서 재는 이유.** 격자는 체크박스를 통째로 보내므로, 「없는 코드」가 몇째
-   *   칸인지와 「마지막 관리자」인지를 서버가 갈라 주지 않으면 화면이 아무 말도 못 한다. 목이
-   *   그 갈래를 실제로 내는지는 화면을 다 만든 뒤가 아니라 지금 재야 한다.
-   *
-   * ⛔ **끝에서 씨앗 상태로 되돌린다.** 이 블록이 역할 4의 부여분을 실제로 갈아 치우므로,
-   *   되돌리지 않으면 뒤에 붙는 검사가 「15건이어야 한다」를 보고 까닭 없이 실패한다.
-   */
   const SEED_CODES = [
     'W-02-01',
     'W-02-02',
@@ -1349,11 +1189,9 @@ for (const [name, path, check] of DETAILS) {
   const noKey = await replace(null, ['W-CO-02']);
   const unknown = await replace('seed-smoke-w-co-02-unknown', ['W-CO-02', 'W-99-99']);
   const unknownBody = await unknown.json();
-  /* 마지막 관리자 — 이 역할에서 W-CO-02 를 빼면 보유자가 0명이 된다(씨앗 배정 기준). */
   const lastAdmin = await replace('seed-smoke-w-co-02-last-admin', ['W-06-01']);
   const lastAdminBody = await lastAdmin.json();
 
-  /* 같은 코드를 두 번 보낸다 — 하나로 접혀야 한다. */
   const saved = await replace('seed-smoke-w-co-02-save', ['W-CO-02', 'W-01-01', 'W-CO-02']);
   const savedBody = await saved.json();
   const reread = await (await fetch(`${BASE}/app/roles/4/permissions`)).json();
@@ -1371,7 +1209,6 @@ for (const [name, path, check] of DETAILS) {
     saved.status === 200 &&
     savedBody.items.length === 2 &&
     reread.items.map((row) => row.permissionCode).join(',') === 'W-CO-02,W-01-01' &&
-    /* 세션이 역할 부여분을 따라간다 — POP 고정분은 그대로 남아 있어야 한다. */
     session.permissions.includes('W-01-01') &&
     !session.permissions.includes('W-06-01') &&
     session.permissions.includes('P-02-04') &&

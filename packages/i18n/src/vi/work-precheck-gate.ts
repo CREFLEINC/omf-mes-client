@@ -1,13 +1,11 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** P-02-02 작업 전 점검 이력 확인·통제. */
 export const workPrecheckGate: Translated<typeof ko.workPrecheckGate> = {
   title: 'Xác nhận kiểm tra trước sản xuất',
 
   header: {
     equipmentUnknown: 'Chưa xác nhận thiết bị',
-    /* ⭐ 「설비 <이름>」으로 읽힌다 — 이름이 비면 코드(사용자 지시 2026-09-14). */
     equipmentLabel: (code: string, name: string): string =>
       `Thiết bị ${name.trim() === '' ? code : name}`,
     workOrderLabel: (workOrderNo: string): string => workOrderNo,

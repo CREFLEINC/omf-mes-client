@@ -25,13 +25,6 @@ const t = messages.productionWarehouseReplenishment;
 const ta = t.autoSettings;
 const hub = messages.common.inspectionHub;
 
-/**
- * 자동 보충 설정 — 「구매 / 자재 관리 › 출고 관리」의 탭, 생산 창고 보충(W-02-12) 다음. 입고 관리 짜임(사용자 결정 2026-12-09
- * 안 A): 위 조회 상자(관리 품목 조건 · 오른쪽 끝 공장 기본 시각), 왼쪽 생산 창고 목록(실행 시각 · 마지막 실행 · 결과),
- * 오른쪽 고른 창고 상세(머리 표에서 실행 시각을 바꾸고 실행 기록을 보며, 아래에서 관리 품목을 등록 · 수정한다). 자동 보충이
- * 창고 단위로 돌아 설정이 창고 하나에 모인다. 권한은 W-02-12 를 따른다(`WEB_SCREEN_TABS`).
- * 공장 · 고른 창고(`ipw`) · 관리 품목 조건 · 쪽은 주소가 갖는다.
- */
 export const AutoReplenishmentSettingsScreen = () => {
   const navigate = useNavigate();
   const { searchParams, setSearchParams, pageSize, changePageSize, pageSizes } =
@@ -112,7 +105,6 @@ export const AutoReplenishmentSettingsScreen = () => {
     selected === undefined ? (
       <EmptyState size="sm" title={ta.pickTitle} description={ta.pickHint} />
     ) : (
-      /* 고른 창고가 바뀌면 머리 표의 고치던 시각도 새로 — 다른 창고의 값이 남지 않게. */
       <div key={selected.warehouseId} className="replenishment-auto-detail">
         <WarehouseRunHead
           plantId={plantId}
@@ -138,7 +130,6 @@ export const AutoReplenishmentSettingsScreen = () => {
       {header}
       <BoardFrame
         splitKey="omf-mes:replenishment-auto:split"
-        /* 오른쪽 관리 품목 표가 열이 많아 목록은 좁게 시작한다. */
         initialRatio={0.3}
         splitter={{
           label: hub.splitter,

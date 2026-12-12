@@ -23,11 +23,6 @@ export interface RevisionDetailDialogProps {
   onClose: () => void;
 }
 
-/**
- * Rev 상세 보기(사용자 지시 · omf-all-around#231) — Rev 이력 표의 「상세 보기」가 연다.
- * 설정 탭으로 넘어가지 않고 그 Rev 의 정보와 공정 구성을 창 안에서 보기만 한다. 고칠 것이 없어 「닫기」 하나.
- * 공정 표는 설정 탭과 같은 표를 읽기 전용으로 그린다.
- */
 export const RevisionDetailDialog = ({
   revision,
   itemCode,
@@ -44,7 +39,6 @@ export const RevisionDetailDialog = ({
     <Dialog
       open
       size="lg"
-      /* 공정 표가 6칸이라 창을 화면 폭에 맞춰 넓힌다 — 좁으면 표준 C/T · 수율이 밀려 안 보였다(#231). */
       className="dialog-icon-view routing-history-dialog"
       showCloseButton={false}
       title={t.values.detailTitle(t.values.revision(revision.routingVersion))}
@@ -56,7 +50,6 @@ export const RevisionDetailDialog = ({
       }
     >
       <div className="routing-detail-dialog">
-        {/* 정보 표시 팝업 — 첫 줄 품목 · Routing 코드(크게), 둘째 줄 상태 · 확정 일시(시안 2026-11-27 · #360). */}
         <InfoFacts
           rows={[
             [

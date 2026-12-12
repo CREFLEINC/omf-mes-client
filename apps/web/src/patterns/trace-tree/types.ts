@@ -1,12 +1,7 @@
 import type { components, paths } from '@omf-mes/api-client';
 
-/**
- * 자재 기준 생산 추적(W-02-13) · 제품 기준 역추적(W-02-14) 계약 이름표(피처 015, omf-all-around#355).
- * 정본: 서버 `contracts/logistics-01자재창고.json`.
- */
 type Schemas = components['schemas'];
 
-/** 추적 방향 — FORWARD 자재 기준(정방향), BACKWARD 제품 기준(역방향). */
 export type TraceDirection = 'FORWARD' | 'BACKWARD';
 
 export type TraceLot = Schemas['TraceTreeLot'];

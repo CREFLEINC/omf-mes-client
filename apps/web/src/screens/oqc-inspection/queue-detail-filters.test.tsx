@@ -7,11 +7,6 @@ import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/a
 import { EMPTY_FILTERS, type QueueFilters } from './filters';
 import { QueueDetailFilters } from './queue-detail-filters';
 
-/**
- * 검사 조회·판정 OQC 의 「조건 더보기」(C-6) — 품목 · 의뢰번호는 늘 접힌 채로 들어오고, 접힌 칸에 걸린 조건은 칩으로
- * 알린다. ⛔ 전부 지어낸 값이다.
- */
-
 const t = messages.oqcInspection.filters;
 const more = messages.common.filterMore;
 
@@ -42,7 +37,6 @@ describe('QueueDetailFilters — 조건 더보기(OQC)', () => {
 
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('textbox', { name: t.keyword })).toBeNull();
-    /* 칩 라벨은 대상 이름 — 칸 라벨의 「검색」은 싣지 않는다. */
     expect(screen.getByText('의뢰번호: IR-OQC')).toBeInTheDocument();
     expect(await screen.findByText('품목: SAMPLE-FG-01 · 합성 제품 가')).toBeInTheDocument();
 

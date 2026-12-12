@@ -14,7 +14,6 @@ describe('shipmentProgressLabel — 계약이 닫은 6값의 표시명은 화면
     expect(shipmentProgressLabel(code)).toBe(label);
   });
 
-  /* 계약이 값을 늘렸는데 라벨이 아직 없으면 코드를 그대로 — 뜻을 지어내지 않는다(G-9). */
   it('모르는 값은 코드를 그대로 보인다', () => {
     expect(shipmentProgressLabel('SYN_NEW')).toBe('SYN_NEW');
   });

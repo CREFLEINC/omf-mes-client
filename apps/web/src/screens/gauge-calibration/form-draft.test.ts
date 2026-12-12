@@ -27,10 +27,6 @@ describe('isCalibrationType', () => {
 });
 
 describe('updatesMaster', () => {
-  /**
-   * ⭐ 이 판정이 틀리면 화면이 **사실과 다른 파급을 사람에게 말한다** — 확인 창이 「갱신됩니다」로
-   * 물었는데 갱신되지 않거나, 그 반대가 된다. 저장을 되돌릴 수 없어 뒤늦게 바로잡을 길이 없다.
-   */
   it('검교정 · 합격일 때만 계측기 마스터를 갱신한다', () => {
     expect(updatesMaster(draft())).toBe(true);
   });
@@ -65,10 +61,6 @@ describe('validateDraft', () => {
     expect(validateDraft(draft({ performedOn: '2026-02-31' })).performedOn).toContain('달력');
   });
 
-  /**
-   * ⭐ 계약이 막지 않는 짝 제약이라 화면이 진다. 막지 않으면 **이미 지난 기한**이 계측기
-   * 마스터로 넘어가고, 되돌릴 길이 없다.
-   */
   it('유효기한이 실시일보다 앞서면 막는다', () => {
     expect(validateDraft(draft({ nextDueOn: '2026-08-10' })).nextDueOn).toContain('앞섭니다');
   });
@@ -92,10 +84,6 @@ describe('toCreateBody', () => {
     });
   });
 
-  /**
-   * ⭐ 화면이 잠가 둔 칸에 값이 남아 있을 수 있다(유형을 바꾸기 전에 적었다면). 그대로 보내면
-   * 점검 이력에 성적서 번호가 붙는데, **화면에는 보이지 않으므로 아무도 눈치채지 못한다.**
-   */
   it('검교정이 아니면 검교정 전용 칸을 싣지 않는다', () => {
     const body = toCreateBody(
       draft({

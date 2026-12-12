@@ -1,10 +1,8 @@
-/** 부품 공장 IQC 수입검사(omf-all-around#211) — 고객사 성적서·레퍼런스 화면의 말을 따른다. */
 export const partsIqcInspection = {
   title: 'IQC (수입검사) 조회·판정',
   breadcrumbRoot: '품질 관리',
   plant: '공장',
 
-  /** 검사 이력 · 오늘 입고(사용자 지시 2026-10-30). */
   tabs: { input: '검사 진행', history: '검사 이력' },
   history: {
     loading: '검사 이력을 불러오는 중입니다.',
@@ -25,14 +23,12 @@ export const partsIqcInspection = {
   },
   today: '오늘 입고',
 
-  /** 검사 기준 조회 팝업(사용자 지시 2026-10-30). */
   plan: {
     open: '기준 조회',
     title: '검사 기준 상세',
     edit: '수정',
     version: '버전',
     versionNo: (no: number) => `${String(no)}판`,
-    /** 검사 회차(사용자 지시 2026-11-18 · omf-all-around#296) — 결과 창에서 열 때만. */
     seq: '검사 회차',
     seqNo: (no: number) => `${String(no)}회차`,
     facts: {
@@ -45,7 +41,6 @@ export const partsIqcInspection = {
     >,
     sampling: '검사 방식',
     full: '전수검사',
-    /* 시료 수를 풀어 쓴다 — 「3개」만으로는 검사 항목 개수로 읽혔다(사용자 지시 2026-11-23 · #353). */
     ratio: (r: number) => `샘플 LOT 의 ${String(r)}%`,
     qty: (n: number) => `샘플 ${String(n)}개`,
     no: 'No.',
@@ -55,14 +50,12 @@ export const partsIqcInspection = {
     okNg: 'OK / NG',
     items: '검사 항목',
     itemCount: (n: number) => `(${String(n)}개)`,
-    /** 등록된 검사 항목이 없을 때 — 「도면 미등록」과 같은 자리(사용자 지시 2026-11-26). */
     itemsNone: '검사 항목 미등록',
   },
 
   dialog: {
     reinspectNote: '제출하면 새 검사 회차가 추가되며, 기존 결과는 유지됩니다.',
     title: 'IQC 수입검사',
-    /** 결과 입력 창 좌우 가장자리 손잡이(사용자 지시 2026-12-07). */
     widthGrip: '끌어서 창 폭 조절',
     loading: '검사 정보를 불러오는 중입니다.',
     loadFailed: '검사 정보를 불러오지 못했습니다.',
@@ -82,15 +75,12 @@ export const partsIqcInspection = {
     plan: '검사 기준서',
     planName: '모델',
     condition: '검사 조건',
-    /** 「AQL 1.0」 — 정수도 소수 한 자리로(G2 L13). */
     conditionAql: (aql: number) =>
       `AQL ${Number.isInteger(aql) ? aql.toFixed(1) : String(aql)} · 육안 검사`, // ui-check-ignore: C-13 설계 확정 표기 「AQL 1.0 · 육안 검사」(screens/W-01-01.md)
     conditionNone: '미지정',
-    /* AQL 샘플링 기준 — LOT 수량으로 표에서 낸 시료 수 · 합격/불합격 판정 수(omf-all-around#264). */
     conditionAqlPlan: (aql: number, level: string, n: number, ac: number, re: number) =>
       `AQL ${String(aql)} · ${level} → 시료 ${String(n)}개, 불량 ${String(ac)}개 이하 합격 · ${String(re)}개 이상 불합격`,
     sample: '시료 수',
-    /** AQL 기준이면 위 「검사 조건」이 외관 시료를 말한다 — 이 줄은 치수 항목의 시료 · 허용 수다(omf-all-around#264). */
     sampleDimension: '치수 시료 수',
     sampleValue: (n: number, c: number) => `시료 n=${String(n)}, C=${String(c)}`,
     dimensionCount: '치수 항목',
@@ -112,16 +102,13 @@ export const partsIqcInspection = {
     hourHead: '시',
     minuteHead: '분',
     timePlaceholder: '시각을 선택하세요',
-    /** 본문(서랍 밖) 검사 양식의 종전 시각 칸 흐린 글자 — 품질 화면 본문은 팝업 디자인 전 그대로(#360). */
     panelTimePlaceholder: '시각 선택',
   },
 
   dimension: {
-    /** 치수 · 기타 항목을 한 상자로(사용자 지시 · #252). */
     heading: '검사 항목',
     progress: (done: number, total: number) => `${String(done)}/${String(total)} 항목`,
     item: 'No.',
-    /** 규격 왼쪽 — 항목 이름(#247 · 사용자 지시 2026-11-10). */
     content: '검사 내용',
     spec: '규격',
     range: '범위',
@@ -145,10 +132,8 @@ export const partsIqcInspection = {
     checks: '기타 검사 항목',
     checkNo: 'No.',
     checkItem: '검사 항목',
-    /** 텍스트 항목의 글 칸(#247 · 사용자 지시 2026-11-10) — 다른 항목 줄은 비어 있다. */
     checkValue: '측정 결과',
     checkValueLabel: (name: string) => `${name} 측정 결과`,
-    /** AQL 기준에서 NG 인 항목의 찾은 불량 수(omf-all-around#264) */
     defects: '불량 수',
     defectsLabel: (name: string) => `${name} 불량 수`,
     defectsRequired: 'NG 를 고른 항목에 찾은 불량 수(1 ~ 검사 수량)를 적어 주세요.',
@@ -169,25 +154,16 @@ export const partsIqcInspection = {
   },
 
   judgment: { ACCEPTED: '합격', REJECTED: '불합격', HELD: '보류' } as Record<string, string>,
-  /** 생략된 의뢰의 읽기 전용 요약(#225). */
   skipped: {
-    /*
-     * 생략 띠(사용자 지시 2026-12-07 「합격 확정 표시처럼」) — 굵은 상태 글 뒤 세로선, 그 뒤 까닭. 종전 안내 줄
-     * 「기본 설정에 따라 검사를 생략했습니다.」(2026-11-23 · omf-all-around#353)를 띠의 값으로 줄였다.
-     */
     band: '검사 생략',
     notice: '기본 설정에 따라 생략',
-    /* 생략 건 요약 — IQC · PQC · OQC 공통 틀(#353). */
     requestNo: '의뢰번호',
-    /** 생략 건은 진행할 검사가 없어 첫 탭 이름을 「검사 상세」로(사용자 정정 2026-11-23 · #353). */
     detailTab: '검사 상세',
-    /** 품목은 품목코드 · 품목명 두 칸으로 나눠 보인다(품목 표기 분리). */
     itemCode: '품목코드',
     itemName: '품목명',
   },
 
   requestStatus: {
-    /* 상단 건수 칩(대기 · 진행)과 같은 말(사용자 지시 2026-11-16 · #274). */
     REQUESTED: '대기',
     IN_PROGRESS: '진행',
     SKIPPED: '검사 생략',
@@ -203,7 +179,6 @@ export const partsIqcInspection = {
     submitting: '제출 중…',
     submitted: '검사를 확정했습니다.',
   },
-  /** 제출 확인 창(사용자 시안 2026-11-04). 조사는 판정 끝 글자의 받침으로 고른다(합격으로 · 보류로). */
   confirm: {
     title: (judgment: string): string => {
       const last = judgment.charCodeAt(judgment.length - 1) - 0xac00;

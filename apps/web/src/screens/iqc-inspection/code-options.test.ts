@@ -4,10 +4,6 @@ import { CODE_GROUPS, isKnownCode, toCodeOptions } from './code-options';
 import { overallJudgmentCodeValues, retiredCodeValue } from './fixtures';
 
 describe('CODE_GROUPS', () => {
-  /*
-   * ⛔ 판정 그룹이 둘이고 합치면 안 된다 — 항목 판정에는 보류가 없다. 합쳐 쓰면 항목
-   * 선택칸에 보류가 떠서 화면이 설계와 어긋난 값을 저장한다(omf-mes#179).
-   */
   it('종합 판정과 항목 판정을 다른 그룹으로 부른다', () => {
     expect(CODE_GROUPS.overallJudgment).not.toBe(CODE_GROUPS.measurementJudgment);
   });
@@ -59,10 +55,6 @@ describe('isKnownCode', () => {
     expect(isKnownCode(options, 'HELD')).toBe(true);
   });
 
-  /*
-   * ⚠ 저장된 값이 사용 중지되면 목록에서 사라진다. 그때 선택칸이 조용히 빈 것으로 보이면
-   * 사용자가 고르지 않았는데 고른 것이 지워진다.
-   */
   it('저장된 값이 목록에서 사라진 것을 잡는다', () => {
     expect(isKnownCode(options, 'RETIRED')).toBe(false);
   });

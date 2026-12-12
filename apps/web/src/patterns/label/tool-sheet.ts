@@ -1,23 +1,3 @@
-/**
- * 툴(금형 · 지그) QR 라벨 — **100 × 50(B) · 50 × 30(S) 두 판, 선으로 나눈 표**. 위치 라벨(`location-sheet`)과 같은
- * 틀이고, 어느 판을 찍을지는 프린터에 걸린 라벨지 크기가 정한다(`toolSheetKindOf`).
- *
- * ```
- * B 100 × 50                                   S 50 × 30
- * ┌──────────┬───────────────────────────┐     ┌──────────────┬───────┐
- * │TOOL    #1│ TOOL CODE · Mã công cụ    │     │ TOOL      #1 │       │
- * │Công cụ   │ MD-0001 (24pt)            │     ├──────────────┤  QR   │
- * ├──────────┼───────────────────────────┤     │ MD-0001(16pt)│       │
- * │          │ TOOL NAME · Tên công cụ   │     │ 사출 금형 A    │       │
- * │   QR     │ 사출 금형 A (12pt)          │     └──────────────┴───────┘
- * │          ├───────────────────────────┤
- * │          │ TYPE · Loại   금형          │
- * └──────────┴───────────────────────────┘
- * ```
- *
- * ⭐ 툴코드를 가장 크게 찍는다 — QR 이 안 읽힐 때 툴 사용실적(P-05-01)에서 손으로 치는 값이다.
- * ⛔ QR 에는 툴코드만 싣는다 — 툴 사용실적이 스캔 값을 그대로 툴코드 조회에 넣는다(`tool-usage/queries`).
- */
 import {
   PAPER_50X30,
   captionBlockHeight,
@@ -39,20 +19,16 @@ import {
 
 export interface ToolSheetFields {
   toolCode: string;
-  /** 툴명 — 한글일 수 있다(그 줄은 그림으로 찍힌다). */
   toolName: string;
-  /** 도구 유형 이름(금형 · 지그 …). 없으면 그 칸을 뺀다. */
   toolTypeName: string | null;
   issueSeq: number;
 }
 
 export type ToolSheetKind = 'B' | 'S';
 
-/** 걸린 라벨지가 정한다 — 가로 90 mm 이상이면 100 × 50 판, 아니면 50 × 30 판. */
 export const toolSheetKindOf = (paper: LabelPaperSize): ToolSheetKind =>
   paper.widthMm >= 90 ? 'B' : 'S';
 
-/** 라벨지를 모를 때(셸 밖) 쓰는 판. */
 export const TOOL_DEFAULT_PAPER = PAPER_50X30;
 
 const typeOf = (fields: ToolSheetFields): string | null => {
@@ -76,7 +52,6 @@ const sheetOf = (
   overflow: draft.overflow,
 });
 
-/** 50 × 30 — 왼쪽 위 제목 · 회차, 아래 툴코드(크게) · 툴명(한 줄), 오른쪽 QR. */
 const layoutS = (
   fields: ToolSheetFields,
   paper: LabelPaperSize,
@@ -138,7 +113,6 @@ const layoutS = (
   return sheetOf(paper, area, draft, qr);
 };
 
-/** 100 × 50 — 왼쪽 열 제목 · QR, 오른쪽은 칸 위 이름표 표(툴코드 칸에 남는 높이를 더 준다). */
 const layoutB = (
   fields: ToolSheetFields,
   paper: LabelPaperSize,
@@ -218,7 +192,6 @@ const layoutB = (
     (cells.length - 1) * RULE;
   if (natural > innerHeight) draft.overflow.push(`세로 ${String(natural - innerHeight)}점 넘침`);
   const extra = Math.max(0, innerHeight - natural);
-  /* 남는 높이는 큰 칸(툴코드)에 두 몫. */
   const shares = cells.map((_, index) => (index === 0 ? 2 : 1));
   const total = shares.reduce((sum, share) => sum + share, 0);
   let given = 0;
@@ -241,10 +214,6 @@ const layoutB = (
   return sheetOf(paper, area, draft, qr);
 };
 
-/**
- * 툴 QR 라벨 한 장의 **자리**. `paper` 는 프린터에 걸린 라벨지 — 가로 90 mm 이상이면 B 판, 아니면 S 판을 그 크기에
- * 짠다.
- */
 export const layoutToolSheet = (
   fields: ToolSheetFields,
   paper: LabelPaperSize = TOOL_DEFAULT_PAPER,

@@ -46,11 +46,9 @@ export const InspectionResultInsightsScreen = ({
     search,
     reset,
   } = useInsightConditions(lookups, 'results');
-  /* 검사 결과 목록 | 상세 배치 — 검사 조회·판정과 같은 좌우 · 상하 고름과 막대(사용자 2026-12-07 개편 안 A). */
   const { splitRef, aboveRef } = useFitToViewport();
   const split = usePaneSplit('omf-mes:inspection-results:split:v2', 0.6);
   const layout = useSplitOrientation('omf-mes:inspection-results:split-orientation');
-  /* 요약 제목 줄 오른쪽 끝 [좌우 | 상하] [목록 접기 | 상세 접기](사용자 지시 2026-12-04 — 다른 목록 · 상세 화면과 같다). */
   const listCollapse = {
     collapsed: split.collapsed,
     onToggle: split.toggleCollapsed,
@@ -139,7 +137,6 @@ export const InspectionResultInsightsScreen = ({
             collapse={listCollapse}
           />
         )}
-        {/* 오른쪽 상세 — 고르기 전에는 안내(검사 조회·판정과 같은 모양). 종전 팝업을 이 자리로 옮겼다. */}
         <section
           className="pane inspection-results-pane inspection-results-detail-pane"
           aria-label={t.overview.detailPane}

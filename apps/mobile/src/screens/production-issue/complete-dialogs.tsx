@@ -17,7 +17,6 @@ import '../../patterns/item-sheet.css';
 
 const t = messages.productionIssue.complete;
 
-/** 아래에서 올라오는 시트 — 이 화면의 출고 완료 대화는 모두 이 틀이다(시안 ③). */
 const Sheet = ({
   title,
   onClose,
@@ -71,10 +70,6 @@ const OneButton = ({ label, onClick }: { label: string; onClick: () => void }) =
   </div>
 );
 
-/**
- * 피킹 0건 출고(FR-014) — 알림 한 번 + 나갈 추천 LOT 을 자재별로 펼쳐 보인다(자재마다 접기 · 모두 접기/펼치기).
- * 「확인 완료」를 눌러야 출고한다. 목록이 바뀌어 다시 띄운 때는 머리와 빠진 LOT 한 줄이 더 선다(FR-013).
- */
 export const UnpickedSheet = ({
   preview,
   items,
@@ -177,7 +172,6 @@ export const UnpickedSheet = ({
   );
 };
 
-/** 다 집은 지시서 — 알림 없이 일반 확인(LOT 수 · 요청 → 출고 · 초과). 집은 LOT 만 나간다. */
 export const PickedSheet = ({
   preview,
   items,
@@ -215,7 +209,6 @@ export const PickedSheet = ({
             qtyText(group.issued),
             qtyText(group.excess),
           )}
-          {/* 집을 LOT 없이 모자란 채로 나가는 자재(#469) — 부족을 함께 보인다. */}
           {group.shortage > 0 ? `, ${t.shortage(qtyText(group.shortage))}` : ''}
         </p>
       ))}
@@ -228,7 +221,6 @@ export const PickedSheet = ({
   );
 };
 
-/** 덜 집음(409 PICKING_INCOMPLETE) — 덜 집은 자재 · 집을 양 · 다음 추천 LOT, 피킹 없이 내보내는 길 한 줄. */
 export const IncompleteSheet = ({
   blockers,
   itemOf,
@@ -288,9 +280,7 @@ export const IncompleteSheet = ({
   );
 };
 
-/** 집은 LOT 보류(409 LOT_HELD) — 아무것도 나가지 않았다. LOT 과 사유. */
 export const HeldSheet = ({ blockers, onClose }: { blockers: Blocker[]; onClose: () => void }) => {
-  /* 보류 사유는 공통 코드(LOT_HOLD_REASON) 이름으로 — 못 읽거나 없는 코드면 코드 그대로(실제 앱 확인 T-5). */
   const reasons = useCodeValues(LOT_HOLD_REASON);
   const reasonOf = (code: string | undefined): string =>
     code === undefined ? t.heldReasonDefault : displayNameOf(reasons.data ?? [], code);
@@ -314,7 +304,6 @@ export const HeldSheet = ({ blockers, onClose }: { blockers: Blocker[]; onClose:
   );
 };
 
-/** 이미 완료(409 ALREADY_COMPLETED) — 두 번 나가지 않았다. 완료한 사람 · 시각. */
 export const AlreadySheet = ({
   completedByName,
   completedAt,

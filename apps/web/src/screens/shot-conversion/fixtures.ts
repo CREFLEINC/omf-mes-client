@@ -1,7 +1,5 @@
 import type { Mold, OperationPolicy, OperationPolicyEffective, PageMeta } from './types';
 
-/** 값은 전부 합성이다. 실 운영 값을 쓰지 않는다. */
-
 export const pageMeta = (total: number, size = 200): PageMeta => ({ page: 1, size, total });
 
 export const makeRatio = (
@@ -16,10 +14,6 @@ export const makeRatio = (
   ...overrides,
 });
 
-/**
- * 네 줄이 **서로 다른 넓이**다 — 표가 그 차이를 그리는지 보는 자리다.
- * 전체 → 사업부 → 공장 → 공정 → 품목 차례로 좁아진다.
- */
 export const ratioItems: OperationPolicy[] = [
   makeRatio(9001, 1, {}),
   makeRatio(9002, 1, { plantId: 11 }),
@@ -85,11 +79,9 @@ export const enabledListResponse = (items: OperationPolicy[] = []) => ({
   page: pageMeta(items.length),
 });
 
-/** 요청의 정책 코드로 갈라 준다 — 두 조회가 같은 경로를 쓴다. */
 export const policyCodeOf = (request: Request): string | null =>
   new URL(request.url).searchParams.get('policyCode');
 
-/** ⭐ 계약이 `cavityCount` 를 필수(최솟값 1)로 두어 「없는 툴」은 만들 수 없다. */
 export const makeMold = (moldId: number, moldCode: string, cavityCount: number): Mold => ({
   moldId,
   plantId: 11,
@@ -121,13 +113,10 @@ export const effectiveResponse = (
   ...overrides,
 });
 
-/** 상세 응답의 잠금 토큰. 이 값이 다음 쓰기의 `If-Match` 로 나간다. */
 export const POLICY_ETAG = 'W/"7"';
 
-/** 단일 행 경로인가 — 두 정책 조회(목록)와 갈라야 한다. */
 export const isPolicyDetailPath = (request: Request): boolean =>
   /^\/app\/operation-policies\/\d+$/.test(new URL(request.url).pathname);
 
-/** 경로의 정책 식별자. */
 export const policyIdOf = (request: Request): number =>
   Number(new URL(request.url).pathname.split('/').at(-1));

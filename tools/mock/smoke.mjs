@@ -9,25 +9,20 @@ import { resolveSpecPaths } from './resolve-spec.mjs';
 const specPaths = resolveSpecPaths();
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const prismCli = path.join(repoRoot, 'node_modules/@stoplight/prism-cli/dist/index.js');
-// 서빙과 같은 병합본을 검사한다 — 병합이 깨지면 여기서 먼저 드러나야 한다.
 const mergedSpecPath = writeMergedSpec(specPaths);
 const port = process.env.MOCK_PORT ?? '4010';
 const baseUrl = `http://127.0.0.1:${port}`;
 
-// 대표 경로 9종 — 리소스 패턴별 하나씩 (마스터 형 · 버전 마스터 형 · 연계 실행) + 첫 벌 외 계약 벌마다 하나.
-// 뒤의 여섯은 계약 벌을 대표한다 — 계약 벌이 하나라도 병합본에서 빠지면 여기서 먼저 드러난다.
-// **계약이 늘면 이 목록에도 한 줄을 더한다.** 배열에만 더하고 여기를 잊으면 새 계약이 조용히
-// 빠져도 스모크가 통과한다 — 그 침묵이 이 목록이 막으려는 것이다.
 const REPRESENTATIVE_PATHS = [
   '/mdm/warehouses',
   '/planning/routings',
   '/integration/messages',
-  '/logistics/asns', // 2 자재창고
-  '/app/approval-routes', // 3 공통
-  '/planning/production-orders', // 4 생산실행
-  '/quality/defect-records', // 5 품질
-  '/logistics/shipments', // 6 제품출하
-  '/maintenance/breakdowns', // 7 설비툴
+  '/logistics/asns',
+  '/app/approval-routes',
+  '/planning/production-orders',
+  '/quality/defect-records',
+  '/logistics/shipments',
+  '/maintenance/breakdowns',
 ];
 
 const spec = JSON.parse(readFileSync(mergedSpecPath, 'utf-8'));
@@ -35,7 +30,6 @@ const spec = JSON.parse(readFileSync(mergedSpecPath, 'utf-8'));
 const resolveParameter = (parameter) =>
   '$ref' in parameter ? spec.components.parameters[parameter.$ref.split('/').at(-1)] : parameter;
 
-// 필수 쿼리 파라미터를 계약에서 읽어 형식에 맞는 고정값으로 채운다 — 경로별 지식을 하드코딩하지 않는다.
 const sampleValue = (name, schema) => {
   if (schema?.format === 'date-time') {
     return name.endsWith('To') ? '2026-12-31T23:59:59Z' : '2026-01-01T00:00:00Z';

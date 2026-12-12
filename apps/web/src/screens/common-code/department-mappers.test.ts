@@ -21,10 +21,6 @@ const department = (overrides: Partial<Department> = {}): Department => ({
 });
 
 describe('toDepartmentRows', () => {
-  /*
-   * **목 서버가 실제로 자기참조 행을 준다**(departmentId 1001 · parentDepartmentId 1001).
-   * 접지 않으면 「하위가 있는데 그 하위가 자기 자신인」 그룹이 생긴다.
-   */
   it('자기 자신을 상위로 가리키는 행을 뿌리로 접는다', () => {
     const [row] = toDepartmentRows([department({ parentDepartmentId: 1001 })]);
 
@@ -71,7 +67,6 @@ describe('departmentToFormValues', () => {
     });
   });
 
-  /* 접기는 매퍼 한 곳에서만 한다 — 폼도 같은 판정을 쓴다. */
   it('자기참조 상위는 폼에서도 비어 있다', () => {
     expect(
       departmentToFormValues(department({ parentDepartmentId: 1001 })).parentDepartmentId,
@@ -99,10 +94,6 @@ describe('toDepartmentUpdate', () => {
     ).toMatchObject({ departmentCode: 'SYN-DEPT-01', departmentName: '합성 부서 A' });
   });
 
-  /*
-   * 키를 빼면 서버가 이전 값을 남길 수 있어 하위 부서를 뿌리로 되돌릴 방법이 사라진다 —
-   * 수정에서는 「없음」을 널로 명시한다.
-   */
   it('상위·사업부가 비어도 키를 빼지 않고 널을 명시한다', () => {
     const body = toDepartmentUpdate({
       departmentCode: 'SYN-DEPT-01',
@@ -128,7 +119,6 @@ describe('toDepartmentUpdate', () => {
     ).toMatchObject({ parentDepartmentId: 1001, businessUnitId: 2002 });
   });
 
-  /* 사용 여부는 `:deactivate`로만 바뀌고 번호는 경로에 있다 — 실어 보내면 계약 위반이다. */
   it('사용 여부와 번호를 싣지 않는다', () => {
     const body: Record<string, unknown> = toDepartmentUpdate({
       departmentCode: 'SYN-DEPT-01',
@@ -143,7 +133,6 @@ describe('toDepartmentUpdate', () => {
 });
 
 describe('toDepartmentCreate', () => {
-  /* 새로 만드는 행이라 「없음」이 곧 뿌리다 — 지울 이전 값이 없다. */
   it('상위·사업부가 비면 키 자체를 싣지 않는다', () => {
     const body: Record<string, unknown> = toDepartmentCreate({
       departmentCode: 'SYN-DEPT-09',

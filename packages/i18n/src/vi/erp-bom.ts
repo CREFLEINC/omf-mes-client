@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** Tra cứu BOM (ERP). Chỉ đọc — đầu BOM và thành phần nhận từ ERP. */
 export const erpBom: Translated<typeof ko.erpBom> = {
   title: 'Tra cứu BOM (ERP)',
   breadcrumbRoot: 'Hệ thống',
@@ -50,7 +49,6 @@ export const erpBom: Translated<typeof ko.erpBom> = {
     empty: '—',
     mandatory: 'Bắt buộc',
     optional: 'Tùy chọn',
-    /** 끝 날짜가 없는 적용 기간 — 「—」 대신(사용자 지시 2026-11-25). */
     unspecified: 'Chưa xác định',
     loadingName: 'Đang tải',
     failedName: 'Không tải được',

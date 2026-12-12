@@ -1,35 +1,11 @@
-/**
- * 조회 조건 — **주소가 정본이다.** 새로고침·뒤로가기·공유가 같은 결과를 내게 하려면
- * 화면 상태가 아니라 주소가 조건을 들고 있어야 한다.
- *
- * **고른 실사(`ct`)와 위치(`loc`)는 이 모듈이 만들지 않는다.** 조건·쪽이 바뀌면 그 둘이
- * 새 결과에 없을 수 있어 함께 비워져야 한다(수명 표 1~3행 · `SELECTION_KEYS`).
- *
- * **초안은 주소에 싣지 않는다.** 글자마다 뒤로가기 기록이 쌓이고, 화면이 조회 조건과 입력을
- * 같은 통로로 다루게 된다. 이 화면의 초안은 둘(개시·라인)이며 PR ②·③에서 생긴다.
- *
- * 이 화면이 소유한다 — 다른 화면 슬라이스의 같은 이름 파일을 참조하지 않는다.
- */
 
 export interface CountFilters {
-  /** 창고 번호. 정수만 뜻이 있다 — 계약이 `warehouseId`를 정수로 요구한다. */
   warehouse: string;
-  /** 계획일 범위. `<input type="date">`가 주는 `YYYY-MM-DD` 그대로다. */
   from: string;
   to: string;
-  /** 진행 중인 실사만. **참일 때만** 주소와 요청에 실린다. */
   inProgressOnly: boolean;
 }
 
-/**
- * 화면이 아무 조건도 걸지 않은 상태.
- *
- * **기본 기간을 심지 않는다**(W-01-09가 세운 규칙). 심으면 첫 진입 요청에 날짜가 실리고,
- * 사용자는 왜 그 기간만 보이는지 화면 어디에서도 읽을 수 없다.
- *
- * **「진행 중만」도 기본으로 켜지 않는다.** 켜 두면 이미 마감된 실사를 찾을 방법이 첫 화면에
- * 없고, 걸린 조건을 사용자가 고른 적이 없다.
- */
 export const DEFAULT_FILTERS: CountFilters = {
   warehouse: '',
   from: '',
@@ -37,7 +13,6 @@ export const DEFAULT_FILTERS: CountFilters = {
   inProgressOnly: false,
 };
 
-/** 주소 키는 짧게 쓰고 계약 이름과 분리한다 — 주소는 사람이 읽고 고치는 자리다. */
 const URL_KEYS = {
   warehouse: 'wh',
   from: 'from',
@@ -47,39 +22,20 @@ const URL_KEYS = {
   size: 'size',
 } as const;
 
-/**
- * `toSearchParams`가 **만들지 않는** 키. 고르는 쪽이 덧붙이고, 조건이 바뀌면 함께 사라진다.
- * 이름을 여기 한 번만 적어 두면 화면과 이 모듈이 같은 문자열을 쓴다.
- */
 export const SELECTION_KEYS = {
   count: 'ct',
   location: 'loc',
 } as const;
 
-/** 켜짐을 나타내는 유일한 값. 다른 값은 꺼진 것으로 본다 — 주소를 손으로 고쳐도 뜻이 흔들리지 않는다. */
 const ON = '1';
 
 const POSITIVE_INTEGER = /^\d+$/;
 
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-/**
- * 정수가 아닌 번호는 조건으로 받지 않는다. 그대로 `Number()`에 넘기면 `NaN`이 요청 URL에 실려
- * **조회 전체가 400으로 실패**하고, 사용자에게는 「조회가 늘 안 된다」로만 보인다.
- * 주소를 손으로 고친 경우가 이 자리다.
- */
 const readNumberFilter = (raw: string): string =>
   POSITIVE_INTEGER.test(raw) && Number(raw) >= 1 ? raw : '';
 
-/**
- * **자릿수뿐 아니라 실제로 있는 날짜인지도 본다.** `2026-02-31`은 자릿수가 맞지만 없는 날이라
- * 그대로 보내면 요청이 늘 400으로 되돌아오는데 화면에는 값이 제대로 들어간 것처럼 보인다.
- * `Date`로 되짚어 같은 날짜가 나오는지 확인한다.
- *
- * **이 슬라이스에서 날짜가 달력에 있는지 재는 유일한 자리다.** 조회 조건(계획일 범위)과
- * 개시 폼의 계획일이 같은 규칙을 써야 한다 — 갈리면 한쪽은 버리고 한쪽은 받는 값이 생겨,
- * 주소에서는 사라진 날짜가 개시 요청에는 실린다(`validation.ts`가 이 함수를 쓴다).
- */
 export const isCalendarDate = (raw: string): boolean => {
   const matched = DATE_PATTERN.exec(raw);
 
@@ -93,7 +49,6 @@ export const isCalendarDate = (raw: string): boolean => {
   return at.toISOString().slice(0, 10) === raw;
 };
 
-/** 조건으로 받을 수 있는 날짜만 남긴다. 달력에 없는 날은 **조건이 아니다**. */
 const readDateFilter = (raw: string): string => (isCalendarDate(raw) ? raw : '');
 
 export const readFilters = (params: URLSearchParams): CountFilters => ({
@@ -103,37 +58,23 @@ export const readFilters = (params: URLSearchParams): CountFilters => ({
   inProgressOnly: params.get(URL_KEYS.inProgressOnly) === ON,
 });
 
-/** 목록 한 쪽 건수 기본 — 서버 기본값(50)이라 싣지 않는다. 주소에 적지 않는다. */
 export const PAGE_SIZE = 50;
 
-/** 고를 쪽 크기 — 품질 목록과 같은 10 · 20 · 50건(#360). */
 export const LIST_PAGE_SIZES = [10, 20, 50] as const;
 export type ListPageSize = (typeof LIST_PAGE_SIZES)[number];
 
-/** 쪽 크기. 고를 수 있는 값이 아니면 기본(50)으로 읽는다. */
 export const readPageSize = (params: URLSearchParams): ListPageSize =>
   LIST_PAGE_SIZES.find((size) => String(size) === params.get(URL_KEYS.size)) ?? PAGE_SIZE;
 
-/** 주소가 가리키는 쪽. 이상한 값은 첫 쪽으로 본다 — 주소는 손으로 고쳐지는 자리다. */
 export const readPage = (params: URLSearchParams): number => {
   const raw = params.get(URL_KEYS.page) ?? '';
 
   return readNumberFilter(raw) === '' ? 1 : Number(raw);
 };
 
-/**
- * 조건 전체를 주소로 옮긴다. **빈 조건은 키 자체를 두지 않는다** —
- * 주소가 조건을 그대로 드러내야 무엇으로 조회했는지 읽을 수 있다.
- *
- * 첫 쪽이면 `page`를 적지 않는다. 기본값을 주소에 적으면 같은 화면의 주소가 두 가지가 된다.
- *
- * **`ct`·`loc`를 만들지 않는다.** 조건·쪽이 바뀌면 고른 실사와 위치가 새 결과에 없을 수
- * 있어 함께 비워져야 하고(수명 표 1~3행), 고르는 쪽만 이 결과에 덧붙인다.
- */
 export const toSearchParams = (
   filters: CountFilters,
   page: number,
-  /** 고른 쪽 크기 — 기본(50)이면 적지 않는다. */
   size: number = PAGE_SIZE,
 ): URLSearchParams => {
   const next = new URLSearchParams();
@@ -156,17 +97,10 @@ export const toSearchParams = (
   return next;
 };
 
-/**
- * 계약이 쓰는 쿼리 이름.
- *
- * `size`는 싣지 않는다 — 목록의 쪽 크기는 서버 기본값을 쓴다. 라인 조회만 예외로 상수를
- * 싣는데(계획 결정 8) 그 자리는 PR ③이다.
- */
 export interface CountFilterQuery {
   warehouseId?: number;
   plannedDateFrom?: string;
   plannedDateTo?: string;
-  /** **참일 때만 실린다.** 거짓을 실으면 「조건을 걸지 않았다」와 「끄기로 골랐다」가 뭉개진다. */
   inProgressOnly?: true;
 }
 

@@ -12,11 +12,6 @@ import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import { toReceiveBody } from './receipt';
 
-/**
- * M-01-01 의 읽기 · 쓰기(계약 §2·§3). 경로 리터럴은 이 파일에만 둔다 — `openapi-fetch` 가 경로를 리터럴 타입으로
- * 요구한다.
- */
-
 type Client = ApiClient['client'];
 
 export const inboundLotKeys = {
@@ -24,7 +19,6 @@ export const inboundLotKeys = {
   detail: (inboundLotId: number) => ['inbound-receipt', 'inbound-lot', inboundLotId] as const,
 };
 
-/** 카드마다 입하 LOT 상세 — 자재 관리 LOT 목록 · 상태 · 판(versionNo). */
 export const useInboundLotDetails = (
   ids: readonly number[],
 ): ReadonlyMap<number, UseQueryResult<InboundLotDetail>> => {
@@ -55,7 +49,6 @@ const headers = (idempotencyKey: string, workerNo: string) => ({
   'X-Worker-No': workerNo,
 });
 
-/** 스캔 한 건 받기 — 키는 부르는 쪽이 만든다(실패하면 같은 키로 아웃박스에 담는다). */
 export const receiveLot = (
   client: Client,
   lotNo: string,

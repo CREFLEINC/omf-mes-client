@@ -56,7 +56,6 @@ describe('등록 조건', () => {
     expect(canSubmit(draft({ varianceQty: '0' }), true)).toBe(false);
   });
 
-  /* 사유를 모를 때 기록 자체가 막히면 안 된다. 무엇이 틀렸나는 유형이 이미 받는다. */
   it('사유를 비워도 등록할 수 있다', () => {
     expect(canSubmit(draft({ reasonCode: '' }), true)).toBe(true);
   });
@@ -77,7 +76,6 @@ describe('등록 본문', () => {
     expect(entry.confirmation).toBe('pending');
   });
 
-  /* 차이를 부호로 담지 않는다. 방향은 유형이 말한다. */
   it('수량을 양수로 싣는다', () => {
     const body = toOutboxDraft(draft({ varianceQty: ' 20 ' }), line(), NOW, '900028').body as {
       varianceQty: number;

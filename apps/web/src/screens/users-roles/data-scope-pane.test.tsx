@@ -60,7 +60,6 @@ describe('DataScopePane', () => {
 
     const heading = screen.getByRole('heading', { name: '데이터 접근 범위' });
 
-    /* 표제 · 안내가 한 묶음이고, 범위 추가는 그 묶음과 같은 줄 오른쪽이다. */
     expect(heading.parentElement?.parentElement).toContainElement(
       screen.getByRole('button', { name: '범위 추가' }),
     );
@@ -78,17 +77,12 @@ describe('DataScopePane', () => {
     ).toBeInTheDocument();
   });
 
-  /** 빈 축은 「고르지 않음」이 아니라 그 축 전체를 뜻하는 **고른 값**이다. */
   it('빈 축은 「(전체)」로 보인다', () => {
     renderPane();
 
     expect(within(rows()[1] as HTMLElement).getByText('(전체)')).toBeInTheDocument();
   });
 
-  /**
-   * 같은 값을 편집 창은 「(미사용)」으로 낸다(`selectableOptions`) — 표에만 표식이 없으면
-   * 사용 중인 값과 구분되지 않다가 창을 여는 순간 갑자기 바뀐다.
-   */
   it('미사용 값에는 표식이 붙는다', () => {
     renderPane({ drafts: [{ draftId: 'a', businessUnitId: '', plantId: '4002' }] });
 
@@ -105,7 +99,6 @@ describe('DataScopePane', () => {
     ).toBeInTheDocument();
   });
 
-  /** 내부 식별자는 사용자가 쓸 수 없는 값이라 그대로 보이면 자료로 읽힌다. */
   it('선택 목록에 없는 번호는 번호가 아니라 「알 수 없음」으로 보인다', () => {
     renderPane({ drafts: [{ draftId: 'a', businessUnitId: '9999', plantId: '' }] });
 
@@ -151,7 +144,6 @@ describe('DataScopePane', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  /** 실패를 빈 표로 내면 「범위가 없다」로 읽혀 그 상태로 저장하면 전체 회수가 나간다. */
   it('조회에 실패하면 표를 그리지 않는다', () => {
     renderPane({ loadError: <p>목록을 불러오지 못했습니다</p> });
 
@@ -159,7 +151,6 @@ describe('DataScopePane', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  /** 사용자 지시(2026-09-18)로 이 화면의 저장 사유 문구는 내지 않는다 — 비활성만으로 알린다. */
   it('고친 것이 없으면 저장이 비활성이고 사유 문구는 내지 않는다', () => {
     renderPane();
 

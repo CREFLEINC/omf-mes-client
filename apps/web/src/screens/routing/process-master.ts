@@ -25,7 +25,6 @@ export const isSameProcessValues = (left: ProcessFormValues, right: ProcessFormV
   left.nameVi === right.nameVi &&
   left.processTypeCode === right.processTypeCode;
 
-/** 베트남어 이름은 비우면 null 로 보낸다 — 서버가 빈 값을 지움으로 읽는다. */
 const nameViOrNull = (value: string): string | null => {
   const trimmed = value.trim();
   return trimmed === '' ? null : trimmed;

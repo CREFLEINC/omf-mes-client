@@ -14,11 +14,9 @@ const BASE = '/production/warehouse-replenishment';
 
 const detail = async () => {
   const region = within(await screen.findByRole('region', { name: td.label }));
-  /* 다 받으면 아래 탭이 선다 — 처음 탭(요청 품목)이 아니어도 된다. */
   await region.findByRole('tablist');
   return region;
 };
-/** 출고 전표는 상세 아래 탭 안(사용자 지시 2026-12-09) — 탭을 열고 상세를 돌려준다. */
 const issuesTab = async () => {
   const region = await detail();
   fireEvent.click(
@@ -39,7 +37,6 @@ const issueRows = async () => {
     .map((row) => within(row));
 };
 
-/** 하나씩 받기 창 — 출고 수량 그대로 적고 예외 확인을 체크한 뒤 [수령](#472). */
 const fillAndConfirm = async (
   dialog: ReturnType<typeof within>,
   user: ReturnType<typeof setupScreen>['user'],
@@ -63,11 +60,9 @@ describe('W-02-12 생산 창고 보충 — 요청 상세(오른쪽 칸)', () => 
     setupScreen({ route: `${BASE}?id=2` });
 
     const region = await issuesTab();
-    /* 건수는 탭 이름에만 — 표 위 「N장」 줄은 걷었다(사용자 지적 2026-12-09). */
     expect(region.queryByText(/장$/)).toBeNull();
     const [received, waiting] = await issueRows();
     expect(received!.getByText('SYN-GI-90')).toBeInTheDocument();
-    /* UTC 로 와도 공장 현지 시각(UTC+7). */
     expect(received!.getByText('11-03 14:20')).toBeInTheDocument();
     expect(received!.getByText(td.goodsIssues.receivedYes)).toBeInTheDocument();
     expect(received!.queryByRole('button')).toBeNull();
@@ -89,7 +84,6 @@ describe('W-02-12 생산 창고 보충 — 요청 상세(오른쪽 칸)', () => 
     expect(cell).toHaveClass('replenishment-late');
     const query = gets.find((url) => url.pathname.endsWith('/arrivals'));
     expect(query?.searchParams.get('productionWarehouseId')).toBe('7001');
-    /* 출고일(공장 날짜 11-05) 하루 앞부터 — 날짜 경계에서 빠뜨리지 않게. */
     expect(query?.searchParams.get('goodsIssuedFrom')).toBe('2026-11-04');
   });
 
@@ -269,7 +263,6 @@ describe('W-02-12 생산 창고 보충 — 요청 상세(오른쪽 칸)', () => 
     expect(dialog.getByText(t.closeDialog.reasonRequired)).toBeInTheDocument();
     expect(writesTo(writes, 'POST', ':close-remaining')).toHaveLength(0);
 
-    /* 사유는 공통코드에서 읽는다 — 고객이 더한 사유도 나오고, 쓰지 않는 사유는 없다. */
     await user.click(dialog.getByRole('combobox', { name: t.closeDialog.reason }));
     expect(await screen.findByRole('option', { name: '합성 고객 사유' })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: '합성 지난 사유' })).not.toBeInTheDocument();
@@ -314,7 +307,6 @@ describe('W-02-12 생산 창고 보충 — 요청 상세(오른쪽 칸)', () => 
         `${td.closed('100 KG', '60 KG', '합성 자재 창고 결품')} ${td.closedBy('11-05 10:00', '합성 관리자')}`,
       ),
     ).toBeInTheDocument();
-    /* 메모는 사유와 섞지 않고 따로 한 줄(G1 확인 7). */
     expect(region.getByText(td.closedRemark('합성 납기 지연'))).toBeInTheDocument();
     expect(region.queryByRole('button', { name: td.closeRemaining })).not.toBeInTheDocument();
     expect(region.queryByRole('button', { name: td.cancel })).not.toBeInTheDocument();

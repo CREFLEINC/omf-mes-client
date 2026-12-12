@@ -93,7 +93,6 @@ export function CreateInternalOrderDialog({
         }),
       ),
     onSuccess: (order) => {
-      /* 새 오더가 작업 목록 · 상태별 건수에 바로 보이게(omf-all-around#388). */
       void queryClient.invalidateQueries({ queryKey: productionOrderKeys.all });
       onCreated(order.productionOrderNo);
     },

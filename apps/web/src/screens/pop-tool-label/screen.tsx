@@ -50,7 +50,6 @@ import './uniform.css';
 
 const t = messages.popToolLabel;
 
-/** 공장 시각 `MM-DD HH:mm`. */
 const shortAt = (value: string): string => (formatPlantDateTime(value) ?? value).slice(5);
 
 interface ResultView {
@@ -58,7 +57,6 @@ interface ResultView {
   text: string;
 }
 
-/** 찍은 뒤 한 줄 — 직접 등록 LOT 라벨과 같은 판정. */
 const toResultView = (results: readonly ToolPrintResult[], isReprint: boolean): ResultView => {
   const count = (outcome: ToolPrintResult['outcome']) =>
     results.filter((each) => each.outcome === outcome).length;
@@ -88,23 +86,6 @@ const toResultView = (results: readonly ToolPrintResult[], isReprint: boolean): 
   };
 };
 
-/**
- * `P-05-03` 금형 QR 라벨 발행 (POP) — 사용자 지시 2026-12-11. 직접 등록 LOT 라벨(P-06-03)과 같은 모양이다.
- *
- * ```
- * ┌ 위 구획: 툴코드 또는 툴명 스캔 [직접 입력]                                              ┐
- * ├ 아래 구획: [발행 대기 N | 재발행]                           [전체 선택 (N건)] [선택 해제] ┤
- * │ 표: 선택 · 툴코드 · 툴명 · 도구 유형 · 캐비티 수 (재발행: 발행 횟수 · 최근 발행)            │
- * │                                                                  총 N건 ‹ 1 / 2 ›     │
- * ├ 작업 줄: [라벨 N장 발행] / [N장 재인쇄] ─────────────────────────────────────────────────┤
- * ```
- *
- * ⭐ 설계보다 앞선 화면이다(P-06-01 과 같은 길). 서버는 툴 QR 라벨(`TOOL_LABEL` · 대상 `MOLD`) 발행 · 인쇄 결과 보고 ·
- *    발행 요약을 이미 단말에 연다(대상 툴이 단말 공장의 것일 때). 화면 코드는 툴 사용실적(P-05-01) · 비가동(P-05-02)
- *    다음 번호다.
- * ⭐ QR 에는 툴코드만 싣는다 — 툴 사용실적(P-05-01)이 그 QR 을 스캔한다.
- * ⭐ 두 보기 모두 여러 줄을 골라 한 장씩 찍는다. 발행한 적 있는 툴이 섞이면 사유를 받은 뒤에 찍는다.
- */
 export const PopToolLabelScreen = () => {
   const { workerNo } = usePopIdentity();
   const printing = useToolLabelPrint(workerNo);
@@ -133,7 +114,6 @@ export const PopToolLabelScreen = () => {
   const rows = useMemo(() => inTab.filter((row) => matchesTool(row, query)), [inTab, query]);
   const unprintedCount = list.data?.unprintedCount ?? null;
 
-  /* 찍는 차례는 표 차례(툴코드 순)를 따른다. */
   const chosen = inTab.filter((row) => selected.has(row.moldId));
   const asksReason = chosen.some(needsReissueReason);
   const reasons = useReissueReasons(asksReason);
@@ -171,10 +151,6 @@ export const PopToolLabelScreen = () => {
     setSelected(on ? new Set(rows.map((row) => row.moldId)) : new Set());
   };
 
-  /*
-   * 스캐너가 툴코드를 치고 Enter — 목록에서 같은 툴코드를 찾는다. 지금 보기에 있으면 고르고 그 줄이 든 쪽을 보인다.
-   * 다른 보기에 있으면 그 보기로 옮겨 툴코드로 거른 뒤 고른다. 없으면 칸 아래에 알린다.
-   */
   const submitScan = (value: string): void => {
     const code = value.trim();
 
@@ -514,7 +490,6 @@ const ToolTable = ({
   </div>
 );
 
-/** 재인쇄 사유 창 — 직접 등록 LOT 라벨과 같다. 머리 X 없이 사유 타일 + [취소] · [재인쇄]. 사유를 골라야 켜진다. */
 const ReasonDialog = ({
   reasons,
   count,

@@ -44,8 +44,6 @@ describe('정상 경로', () => {
 });
 
 describe('없는 자산은 폴백하지 않는다', () => {
-  // 폴백하면 브라우저가 JS 자리에서 HTML을 받아 MIME 오류로 둔갑한다 —
-  // 「자산이 없다」가 엉뚱한 증상으로 바뀌어 원인 추적이 끊긴다.
   it('없는 .js는 not-found다', () => {
     expect(resolvePosix('/assets/missing.js')).toEqual({ kind: 'not-found' });
   });
@@ -67,13 +65,10 @@ describe('경로 탈출 차단', () => {
   });
 
   it('형제 디렉터리를 막는다 — prefix 비교로는 통과하던 자리다', () => {
-    // '/app/dist/renderer' + '../renderer-secret/x' -> '/app/dist/renderer-secret/x'
-    // startsWith(rendererDir) 는 true 가 되어 새어 나간다.
     expect(resolvePosix('/../renderer-secret/x')).toEqual({ kind: 'forbidden' });
   });
 
   it('Windows 백슬래시 형제 디렉터리를 막는다 — 대상 플랫폼이 Windows다', () => {
-    // 비특수 스킴이라 WHATWG URL이 `\`를 정규화하지 않아 pathname에 그대로 남는다.
     expect(resolveWin('/..\\renderer-secret\\x')).toEqual({ kind: 'forbidden' });
   });
 

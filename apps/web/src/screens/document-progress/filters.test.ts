@@ -21,10 +21,6 @@ const filters = (overrides: Partial<ProgressFilters> = {}): ProgressFilters => (
 });
 
 describe('DEFAULT_PROGRESS_FILTERS', () => {
-  /*
-   * 기본 기간도 기본 유형도 심지 않는다. 심으면 사용자가 확인하지 않은 조건으로 첫 요청이
-   * 나가고, 왜 그 결과만 보이는지 화면 어디에서도 읽을 수 없다.
-   */
   it('아무 조건도 걸려 있지 않다', () => {
     expect(DEFAULT_PROGRESS_FILTERS).toEqual({
       documentType: '',
@@ -48,13 +44,11 @@ describe('readNumberFilter', () => {
     expect(readNumberFilter('1.5')).toBe('');
   });
 
-  /* `NaN`이 요청 URL에 실리면 조회 전체가 실패하고 사용자에게는 「늘 안 된다」로만 보인다. */
   it('숫자가 아닌 값은 조건이 아니다', () => {
     expect(readNumberFilter('창고')).toBe('');
     expect(readNumberFilter('')).toBe('');
   });
 
-  /* 상한이 없으면 `1e+21`이 URL에 실린다 — 막겠다고 적은 결함이 상한 쪽에서 되살아난다. */
   it('16자리 이상은 조건이 아니다', () => {
     expect(readNumberFilter('999999999999999')).toBe('999999999999999');
     expect(readNumberFilter('1000000000000000')).toBe('');
@@ -66,7 +60,6 @@ describe('readDateFilter', () => {
     expect(readDateFilter('2026-08-06')).toBe('2026-08-06');
   });
 
-  /* 자릿수만 보면 통과하는 없는 날 — 보내면 조회가 늘 실패하는데 조건은 걸린 것처럼 보인다. */
   it('없는 날짜는 조건이 아니다', () => {
     expect(readDateFilter('2026-02-31')).toBe('');
     expect(readDateFilter('2026-13-01')).toBe('');
@@ -79,10 +72,6 @@ describe('readDateFilter', () => {
 });
 
 describe('readFlagFilter', () => {
-  /*
-   * 「참으로 읽히는 아무 값」을 켬으로 받으면 `?conly=false`가 켜진 상태가 되어
-   * 주소가 화면과 반대를 말한다.
-   */
   it("'1'만 켬으로 본다", () => {
     expect(readFlagFilter('1')).toBe(true);
     expect(readFlagFilter('false')).toBe(false);
@@ -108,12 +97,6 @@ describe('readFilters', () => {
     });
   });
 
-  /*
-   * 손으로 고친 주소가 이 자리다 — 이상한 값은 조건으로 받지 않는다.
-   *
-   * **코드 조건 두 축을 함께 잰다**(`ty`·`st`). 한 축만 재면 나머지의 다듬기가 빠져도
-   * 하류(`toListQuery`·`toSearchParams`)의 재다듬기가 가려 주어 감지기가 침묵한다.
-   */
   it('이상한 값은 조건에서 떨어뜨린다', () => {
     const params = new URLSearchParams('ty=%20%20&st=%20&from=2026-02-31&conly=yes');
 
@@ -123,10 +106,6 @@ describe('readFilters', () => {
     });
   });
 
-  /*
-   * **검색어만 원문 그대로 읽는다.** 검색칸에 그대로 서야 하므로 다듬기는 쓰는 자리가 한다 —
-   * 친 공백이 말없이 사라지면 사용자가 자기가 무엇을 쳤는지 되짚을 수 없다.
-   */
   it('검색어는 다듬지 않고 읽는다', () => {
     expect(readFilters(new URLSearchParams('q=%20%20')).q).toBe('  ');
   });
@@ -151,7 +130,6 @@ describe('toSearchParams', () => {
     expect(params.toString()).toBe('ty=GOODS_RECEIPT&st=SYN_STATUS_A');
   });
 
-  /* 기본값을 주소에 적으면 같은 화면의 주소가 두 가지가 된다. */
   it('첫 쪽과 꺼진 취소 조건은 주소에 적지 않는다', () => {
     const params = toSearchParams(filters({ cancellableOnly: false }), 1);
 
@@ -166,7 +144,6 @@ describe('toSearchParams', () => {
     expect(params.get('page')).toBe('3');
   });
 
-  /* 요청 조립과 같은 판정을 쓴다 — 갈리면 조건은 안 걸리는데 주소만 걸린 것처럼 보인다. */
   it('이상한 값은 주소에도 적지 않는다', () => {
     const params = toSearchParams(filters({ from: '2026-02-31', q: '   ' }), 1);
 
@@ -193,14 +170,12 @@ describe('toListQuery — 조회가 성립하는가', () => {
     ).toBeNull();
   });
 
-  /* ⛔ 비활성 유형으로는 요청이 나가지 않는다 — 주소를 손으로 고쳐도 마찬가지다. */
   it('고를 수 없는 유형이면 질의를 만들지 않는다', () => {
     expect(
       toListQuery(filters({ documentType: 'INBOUND_RECEIPT' }), documentTypeFixtures, 1),
     ).toBeNull();
   });
 
-  /* **표를 채우면 저절로 살아난다** — 다른 자리는 하나도 바뀌지 않는다. */
   it('표를 채우면 같은 조건으로 질의가 만들어진다', () => {
     expect(toListQuery(filters(), documentTypeFixtures, 1)).toEqual({
       documentTypeCode: 'GOODS_RECEIPT',
@@ -233,10 +208,6 @@ describe('toListQuery — 조건 옮기기', () => {
     });
   });
 
-  /*
-   * ⭐ **`cancellableOnly`만 늘 실린다.** 계약의 기본값을 화면이 알 수 없는데 이 조건은 결과
-   * 집합을 통째로 가른다 — 끈 상태에서 키를 빼면 화면은 껐다고 말하는데 서버는 켠 채로 답할 수 있다.
-   */
   it('취소 가능 조건을 끄면 거짓을 싣는다 — 빼지 않는다', () => {
     const query = toListQuery(filters({ cancellableOnly: false }), documentTypeFixtures, 1);
 
@@ -260,7 +231,6 @@ describe('toListQuery — 조건 옮기기', () => {
     expect(query).toEqual({ documentTypeCode: 'GOODS_RECEIPT', cancellableOnly: false });
   });
 
-  /* 걷은 번호 조건(품목 · 자재 LOT · 창고)은 옛 주소에 남아 있어도 질의에 실리지 않는다. */
   it('옛 주소의 번호 조건은 싣지 않는다', () => {
     const params = new URLSearchParams('ty=GOODS_RECEIPT&item=9301&lot=9601&wh=9701');
 
@@ -270,7 +240,6 @@ describe('toListQuery — 조건 옮기기', () => {
     });
   });
 
-  /* 유형 코드는 **표의 값**을 그대로 싣는다 — 주소의 공백은 다듬고 값은 지어내지 않는다. */
   it('유형 코드를 표에 있는 값 그대로 싣는다', () => {
     expect(
       toListQuery(filters({ documentType: ' GOODS_ISSUE ' }), documentTypeFixtures, 1)

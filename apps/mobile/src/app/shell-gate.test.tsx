@@ -55,7 +55,6 @@ afterEach(() => {
   store.clear();
 });
 
-/** 관문은 지금 경로로 무엇을 감출지 정한다. 라우터 안에서 세운다. */
 const at = (path: string, children: ReactNode) => (
   <MemoryRouter initialEntries={[path]}>
     <ShellGate>{children}</ShellGate>
@@ -89,10 +88,6 @@ describe('셸 관문', () => {
     expect(screen.queryByText('작업 화면')).not.toBeInTheDocument();
   });
 
-  /*
-   * 실제 흐름 — 관문을 거쳐 등록한다(omf-all-around#437). 등록 화면만 따로 그린 시험은 상태가 바뀌어도 화면이
-   * 남아 있어, 관문이 등록 화면을 곧바로 걷어 내 「등록되었습니다」가 한 순간도 보이지 않던 것을 잡지 못했다.
-   */
   it('등록하면 「등록되었습니다 · 단말 코드」를 남기고, [확인]을 누를 때 넘어간다', async () => {
     const terminalId = 1001;
     const body = btoa(
@@ -149,7 +144,6 @@ describe('셸 관문', () => {
     expect(screen.getByText('SYN-TERM-01')).toBeInTheDocument();
     expect(keystore.token).toBe(code);
 
-    /* 저절로 넘어가지 않는다 — 잠시 뒤에도 등록 표시가 그대로다. */
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
     });
@@ -165,7 +159,6 @@ describe('셸 관문', () => {
 
 const denied = { errors: [{ scope: 'screen', code: 'PERMISSION_DENIED', message: '거절' }] };
 
-/** 조회 둘을 가진 화면. 토큰이 죽으면 둘 다 거절된다. */
 const TwoLookups = () => {
   const { client } = useApiClient();
   const describe = useLoadFailure();
@@ -192,10 +185,6 @@ const TwoLookups = () => {
   );
 };
 
-/*
- * 실기 실측(#1198) - 토큰이 죽자 적치 화면이 사번·지시 조회마다 같은 만료 문구를 달아 두 번
- * 떴다. 만료는 기기의 상태라 셸이 화면 위에 한 번만 알린다.
- */
 describe('등록 만료 알림', () => {
   it('한 화면의 조회가 모두 거절돼도 만료는 한 번만 뜬다', async () => {
     keystore.token = 'tok-1';
@@ -216,7 +205,6 @@ describe('등록 만료 알림', () => {
     expect(screen.queryByText(messages.httpError.deviceRejected)).not.toBeInTheDocument();
   });
 
-  /* 앞 등록의 판정이 남으면 새 QR 로 다시 등록한 멀쩡한 단말에 만료가 뜬다. */
   it('등록이 풀리면 앞 토큰의 판정을 버린다', async () => {
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(deviceTokenKey, 'dead');
@@ -229,10 +217,6 @@ describe('등록 만료 알림', () => {
     });
   });
 
-  /*
-   * 등록이 끊기면 작업 화면은 쓸 수 없다. 지시 목록·완료 단추를 보이지 않고 알림만 둔다
-   * (사용자 지시 2026-09-14). 등록을 풀 수 있는 사번 확인 화면은 남긴다.
-   */
   it('만료면 작업 화면의 내용을 감추고 알림만 둔다', async () => {
     keystore.token = 'tok-1';
     const queryClient = createTestQueryClient();
@@ -273,11 +257,6 @@ describe('등록 만료 알림', () => {
   });
 });
 
-/*
- * REG-ALL-01 N15 - targetSdk 37 앱은 로컬 네트워크 권한이 없으면 사내망 서버에 닿지 못하고,
- * 작업자에게는 2분 뒤 「오프라인」으로만 보였다. 이미 등록된 기기도 업데이트 뒤에는 권한이
- * 없을 수 있어 등록 여부와 무관하게 관문에서 한 번 묻는다.
- */
 describe('로컬 네트워크 권한', () => {
   const localNetwork = messages.deviceRegistration.localNetwork;
 

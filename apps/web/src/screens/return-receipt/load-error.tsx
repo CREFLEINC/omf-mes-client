@@ -5,12 +5,6 @@ import type { ReactNode } from 'react';
 
 import { toApiError } from '../../patterns/request';
 
-/**
- * 조회 실패를 화면 문구로 옮긴다. 이 화면은 조회가 여럿이라(출하 목록·상세·LOT·선택지) 각자 나름의
- * 실패 문구를 갖게 두면 같은 사태가 자리마다 다르게 읽힌다 — 한 곳에 모은다.
- *
- * ⚠ 저장 실패는 여기 오지 않는다 — `patterns/master`의 `SaveErrorBanner`가 맡는다.
- */
 export const describeLoadError = (error: ApiError): string => {
   if (isForbidden(error)) return messages.httpError.forbidden;
   switch (error.kind) {
@@ -36,7 +30,6 @@ export interface LoadErrorBannerProps {
   onRetry: () => void;
 }
 
-/** 권한 없음(403)에는 「다시 시도」를 내지 않는다 — 눌러도 풀리지 않는 것에 버튼을 두지 않는다(G-3). */
 export const LoadErrorBanner = ({
   error,
   isDetail = false,

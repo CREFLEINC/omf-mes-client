@@ -81,21 +81,9 @@ type Sheet =
 interface Done {
   preview: Preview;
   goodsIssueNo: string;
-  /** 자재 요약 — 나간 LOT 이 없는 자재의 코드를 잇는다(#469). */
   items: readonly WholeLotItem[];
 }
 
-/**
- * `M-01-16` 생산창고 출고 (PDA · 피처 021 · omf-all-around#374 · 시안 3판 확정 2026-12-01).
- *
- * 생산 창고에서 W/O 로 나가는 자재를 LOT 통째로 출고한다. 목록 → 지시서(스캔 먼저) → 출고 완료.
- *
- * ⭐ 라인을 고르지 않고 LOT 을 스캔하면 서버가 「필요한 자재인가 · 더 집을 양이 남았나」만 보고 통째로 집는다(FR-006·007).
- *    수량 · 패키징 입력 · 분할 안내가 없다.
- * ⭐ 「출고 완료」는 늘 누를 수 있다 — 미리보기를 받아 피킹 0건이면 알림(+ 나갈 LOT), 다 집었으면 일반 확인, 막혔으면 막힘
- *    안내를 띄운다(FR-011·014). 확인 창을 띄운 뒤 목록이 바뀌면 바뀐 목록으로 다시 묻는다(FR-013).
- * ⭐ 연결이 있어야 한다 — 쓰기를 대기열에 넣지 않는다(FR-018). 연결이 없으면 스캔 · 완료를 막는다.
- */
 export const ProductionIssueScreen = () => {
   useScreenTitle(t.title);
 
@@ -122,13 +110,10 @@ export const ProductionIssueScreen = () => {
 
   const [banner, setBanner] = useState<Banner | null>(null);
   const [sheet, setSheet] = useState<Sheet | null>(null);
-  /* 표에서 누른 LOT — 시트로 전체 번호 · 피킹 취소를 본다. */
   const [openedLot, setOpenedLot] = useState<{ lot: LotRow; picked: boolean } | null>(null);
   const [done, setDone] = useState<Done | null>(null);
-  /* 방금 보낸 것이 닿지 않았다 — 다시 닿을 때까지 막는다(대기열에 넣지 않는다). */
   const [lost, setLost] = useState(false);
   const offline = isBlockedOffline(online, lost);
-  /* 한 시도에 키 하나 — 응답을 못 받아 다시 누르면 같은 키로 보낸다(두 번 적용되지 않는다). */
   const attempt = useRef<{ target: string; key: string } | null>(null);
 
   useEffect(() => {
@@ -144,7 +129,6 @@ export const ProductionIssueScreen = () => {
     };
   }, []);
 
-  /* 연결이 돌아오면 다시 받는다 — 그사이 다른 기기가 집었을 수 있다. */
   useEffect(() => {
     if (online && lost) setLost(false);
   }, [online, lost]);
@@ -183,7 +167,6 @@ export const ProductionIssueScreen = () => {
   const noteFailure = (cause: unknown): boolean => {
     const failure = wholeLotFailureOf(cause);
     if (failure.kind === 'network') {
-      /* 키는 그대로 둔다 — 다시 누르면 같은 키로 보내 두 번 적용되지 않는다. */
       setLost(true);
       return true;
     }
@@ -301,7 +284,6 @@ export const ProductionIssueScreen = () => {
       setSheet({ kind: 'incomplete', blockers: next.blockers });
       return;
     }
-    /* 피킹 0건인데 나갈 LOT 이 하나도 없다 — 서버도 409 STATE_LOCKED 로 막는다. 빈 확인 창을 띄우지 않는다. */
     if (next.lots.length === 0) {
       setSheet(null);
       playErrorTone();
@@ -410,10 +392,6 @@ export const ProductionIssueScreen = () => {
     );
   };
 
-  /*
-   * 앞 LOT 을 피킹하는 동안 들어온 스캔은 버리지 않고 차례로 피킹한다 - 이어서 스캔하면 뒤의 것이 소리 없이
-   * 빠졌다.
-   */
   const lotField = useScanField({ onScan: useScanQueue(scanLot) });
 
   if (orderId === null) {
@@ -456,10 +434,6 @@ export const ProductionIssueScreen = () => {
       ) : null}
       {data === undefined ? null : (
         <>
-          {/*
-           * 작업 카드 — 지시서 · 창고 · W/O 와 다 피킹한 자재 수. LOT 통째 규칙은 띠 · 제목 · 설명 세 곳에 같은 말로 있던 것을
-           * 「자세히」 한 곳으로 모았다(PDA 최근 화면 정돈 2026-12-10). 붉은 「LOT 통째」 칩은 걷었다 — 이 화면의 지시서는 모두 그렇다.
-           */}
           <TaskHeader
             fields={[]}
             progress={{
@@ -479,7 +453,6 @@ export const ProductionIssueScreen = () => {
                 .filter((each): each is string => each !== null && each !== '')
                 .join(' · ')}
             </p>
-            {/* W/O 는 글자를 줄여서라도 한 줄에 다 — 끝자리(차수)가 잘리면 다른 W/O 와 헷갈린다. */}
             <FitName
               className="pissue__head-wo"
               text={data.pickingOrder.workOrderNo ?? data.pickingOrder.pickingOrderNo}
@@ -526,7 +499,6 @@ export const ProductionIssueScreen = () => {
           )}
 
           {state === 'allPicked' ? (
-            /* 집을 LOT 없는 자재가 있으면 「다 집었습니다」가 아니다(#469) — 출고 완료는 그대로 누를 수 있다. */
             items.some((each) => each.noLotLeft) ? (
               <AlertBanner variant="warning" title={t.order.allPickedNoLot}>
                 {t.order.allPickedBody}
@@ -645,14 +617,12 @@ export const ProductionIssueScreen = () => {
   );
 };
 
-/** 결과 — 결과 머리(출고 번호 · LOT 수 · 방식)와 자재별 요청 · 출고 · 초과 표. 분할 LOT 이 없어 라벨 안내가 없다. */
 const DoneView = ({ done, onNext }: { done: Done; onNext: () => void }) => {
   const groups = previewGroupsOf(done.preview, done.items);
   const mode = done.preview.mode === 'UNPICKED' ? t.result.modeUnpicked : t.result.modePicked;
 
   return (
     <div className="pissue">
-      {/* 끝난 일은 결과 머리 — 다른 등록 화면과 같은 모양(PDA 최근 화면 정돈 2026-12-10). */}
       <ResultHead
         tone="success"
         title={t.result.title}

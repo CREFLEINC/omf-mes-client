@@ -1,7 +1,3 @@
-/*
- * 자동 분배 — 교대 달력 안(사용자 결정 2026-12-02 「C안」). 위에서부터 요약(분배 수량 / 미계획 수량 · 막대), 알림 하나,
- * 조건 표, 교대 달력. 테두리는 표 상자 둘뿐이다(카드 안 카드 금지).
- */
 .dist-body {
   display: flex;
   flex-direction: column;
@@ -9,7 +5,6 @@
   min-width: 0;
 }
 
-/* 요약 — 품목은 굵게, 번호는 흐리게. 분배 수량은 크게, 넘치면 빨강. */
 .dist-summary {
   display: flex;
   flex-direction: column;
@@ -40,7 +35,6 @@
   min-width: 0;
   margin: 0;
 }
-/* 품목코드는 품목명과 같은 크기 · 굵기(사용자 지시 2026-12-02). */
 .dist-summary-item > span {
   flex: none;
   font: var(--type-title-sm);
@@ -123,7 +117,6 @@
   font-weight: 500;
 }
 
-/* 조건 표 — 줄 하나가 조건 하나. */
 .dist-conditions {
   display: flex;
   flex-direction: column;
@@ -141,7 +134,6 @@
   align-items: center;
   gap: var(--space-3);
 }
-/* 생산 라인 추가 — 조건 표 아래 점선 줄 전체가 단추(사용자 결정 2026-12-02 「A」). */
 .dist-condition-add {
   display: flex;
   align-items: center;
@@ -176,7 +168,6 @@
 }
 .dist-condition-table {
   width: 100%;
-  /* 선택 칸을 늘 두고도 창(88rem) 안에 들게 — 라인을 더해도 삭제 단추가 밀려나지 않는다(사용자 지시 2026-12-06). */
   min-width: 74rem;
   border-collapse: collapse;
   table-layout: fixed;
@@ -194,7 +185,6 @@
   text-align: center;
   white-space: nowrap;
 }
-/* 값은 모두 가운데(사용자 지시 2026-12-03 「분배 조건 목록 값 가운데 정렬」) — 입력 · 선택 칸은 칸을 채우고 글자를 가운데에. */
 .dist-condition-table td {
   padding: var(--space-1) 6px;
   border-bottom: 1px solid var(--outline-variant);
@@ -208,10 +198,6 @@
 .dist-condition-table tr.is-applied td {
   background: var(--surface-container-low);
 }
-/*
- * 열 폭은 내용에 맞춘 비율(사용자 지시 2026-12-03 「컬럼들 가로폭 조정」) — 「주야간 모두」만 드는 교대는 줄이고, 캐비티 안내가
- * 붙는 기준 수량 · 분배 수량은 넓힌다. 창이 더 넓으면 같은 비율로 늘어난다.
- */
 .dist-condition-select {
   width: 2.25rem;
 }
@@ -221,7 +207,6 @@
 .dist-condition-period {
   width: 11.5rem;
 }
-/* 금형 교체 · 퍼징 칸(main #1861)이 더해져 88rem 창에 맞게 줄였다 — 기간 · 교대 · 삭제. */
 .dist-condition-shift {
   width: 8.5rem;
 }
@@ -236,7 +221,6 @@
 .dist-condition-qty {
   width: 8.5rem;
 }
-/* 금형 교체 · 퍼징 (분) — 칸 3자리 + 고쳤을 때 「기본 30」. 단위는 머리글에 둔다. */
 .dist-condition-changeover {
   width: 6.5rem;
 }
@@ -272,7 +256,6 @@
 .dist-condition-cycle input {
   text-align: center;
 }
-/* 고른 라인 이름은 한 줄 — 넘치면 말줄임(공용 규칙은 줄을 꺾어 줄 높이가 커진다). */
 .dist-condition-table .erp-wo-distribution-line-buttons [role='combobox'] {
   white-space: nowrap;
 }
@@ -291,7 +274,6 @@
 .dist-condition-table td input[inputmode='numeric'] {
   text-align: center;
 }
-/* 교대 선택 칸은 열을 채우고, 생산 라인 · 분배 기간 · 교대 칸의 글자는 가운데(화살표 · 달력 아이콘은 오른쪽 그대로). */
 .dist-condition-table td > [class*='_root_'] {
   display: block;
   width: 100%;
@@ -303,7 +285,6 @@
   text-align: center;
 }
 
-/* 교대 달력 — 줄은 라인의 교대, 칸은 날짜. */
 .dist-calendar {
   display: flex;
   flex-direction: column;
@@ -316,8 +297,6 @@
   gap: var(--space-3);
   min-height: 32px;
 }
-/* 보이지 않는 앞 · 뒤 주에 분배 수량이 있으면 화살표를 파랗게 채운다(사용자 지시 2026-12-02). */
-/* 원은 단추(32px)보다 작게 22px 로만 칠한다 — 누르는 자리는 그대로(사용자 지시 2026-12-02 「원을 좀 더 작게」). */
 .dist-calendar-nav button[data-has-values] {
   --dist-nav-dot: var(--semantic-info);
   border-color: transparent;
@@ -375,7 +354,6 @@
 .dist-calendar-table thead th.is-rest {
   color: var(--semantic-error-text);
 }
-/* 칸은 입력(32px) + 막대 한 줄 높이로 줄인다(사용자 지시 2026-12-02 「미리보기 표 높이도 컴팩트하게」). */
 .dist-calendar-table tbody th,
 .dist-calendar-table tbody td {
   padding: var(--space-1) var(--space-2);
@@ -407,34 +385,26 @@
 .dist-calendar-table td.is-outside {
   background: var(--surface-container-low);
 }
-/* 분배 기간 뒤 빈 날짜 머리는 흐린 글(사용자 지시 2026-12-06 「빈 나머지 날짜도 보이게」). */
 .dist-calendar-table thead th.is-outside {
   color: var(--on-surface-muted);
   font-weight: 500;
 }
-/* 휴일 칸 — 빗금 · 입력 없음, 쓸 수 없는 칸으로 보인다(사용자 지시 2026-12-02). */
 .dist-calendar-table td.is-holiday {
   background:
     repeating-linear-gradient(135deg, transparent 0 7px, var(--outline-variant) 7px 8px),
     var(--surface-container-low);
   vertical-align: middle;
 }
-/* 화면 공용 표 규칙이 칸 글자를 왼쪽으로 붙이므로(!important) 안쪽 글자에서 가운데로 둔다. */
 .dist-cell-holiday {
   display: block;
   color: var(--on-surface-variant);
   font: var(--type-body-sm);
   text-align: center;
 }
-/*
- * 다른 계획이 찬 칸 — 지금 분배하는 칸(흰 바탕 · 입력칸 · 막대)과 한눈에 갈리게: 진한 회색 바탕 · 흐린 글자 ·
- * 입력 없음(사용자 지시 2026-12-02 「지금 계획하는 것과는 시각적으로 확실히 분리」).
- */
 .dist-calendar-table td.is-taken {
   background: var(--surface-container-high);
   vertical-align: middle;
 }
-/* 다른 계획 칸 — 품목코드(12px, 2px 작게)와 그 계획 생산량만(사용자 지시 2026-12-02). */
 .dist-cell-taken-item {
   display: block;
   overflow: hidden;
@@ -444,7 +414,6 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-/* 미리보기 표의 숫자는 오른쪽 맞춤(사용자 지시 2026-12-02) — 칸 정렬은 화면 공용 규칙이 막아 안쪽 글에 건다. */
 .dist-calendar-total {
   display: block;
   text-align: right;
@@ -453,7 +422,6 @@
   text-align: right;
   display: block;
   margin-top: 2px;
-  /* 품목코드와 같은 12px(사용자 지시 2026-12-02). */
   font: var(--type-label-sm);
   font-weight: 700;
   color: var(--on-surface-variant);
@@ -479,14 +447,9 @@
   flex: 1 1 auto;
   min-width: 0;
 }
-/* 칸 입력 숫자는 오른쪽 — 작업계획 화면 공용 「td input 왼쪽」 규칙보다 앞서게 표 이름을 붙인다(사용자 지시 2026-12-02). */
 .dist-calendar-table .dist-cell-qty input {
   text-align: right;
 }
-/*
- * 칸 입력은 최대 수량(「/ 780」)과 같은 12px 글자, 높이도 그에 맞춰 24px(사용자 지시 2026-12-02). 공용 sm 입력 규칙보다
- * 앞서도록 표 이름을 붙인다.
- */
 .dist-calendar-table .dist-cell-qty [class*='_inputWrap_'] {
   height: 24px;
   padding: 0 6px;
@@ -510,7 +473,6 @@
   color: var(--on-surface-variant);
   white-space: nowrap;
 }
-/* 그 칸에서 뺀 생산 전환 — 앞 칸과 품목 · 금형이 달라 가동 시간이 줄었다. */
 .dist-cell-tag {
   display: inline-block;
   max-width: 100%;
@@ -565,10 +527,6 @@
   text-align: center;
 }
 
-/*
- * 자동 분배 도움말 — 화면 그림 설명(사용자 결정 2026-12-02 「B」). 위 사용 순서 세 단계, 가운데 미리보기 그림 + 번호 설명,
- * 아래 알아 두기. 그림은 미리보기 표 모양을 그대로 쓰고 폭만 줄인다.
- */
 .dist-help {
   display: grid;
   gap: var(--space-5);
@@ -591,7 +549,6 @@
   list-style: none;
   counter-reset: dist-help-step;
 }
-/* 번호 원 + 단계 이름, 단계 사이는 화살표 — 상자 · 테두리는 두지 않는다(탭처럼 보이지 않게). */
 .dist-help-steps > li {
   display: inline-flex;
   align-items: center;
@@ -618,7 +575,6 @@
   color: var(--on-surface-muted);
   font-weight: 500;
 }
-/* 그림은 창 폭 전체, 번호 설명은 그 아래 두 줄 칸(그림이 좁으면 칸 입력이 눌리고 품목코드가 잘렸다). */
 .dist-help-figure {
   display: grid;
   gap: var(--space-4);
@@ -660,7 +616,6 @@
   margin-left: 4px;
   border-radius: 50%;
   background: var(--semantic-info);
-  /* 파란 원 안 번호는 흰 글자(사용자 지시 2026-12-02 「번호가 잘 안 보인다」). */
   color: var(--on-primary);
   font: var(--type-label-sm);
   font-size: 11px;
@@ -676,7 +631,6 @@
   padding: 0;
   list-style: none;
 }
-/* 번호 · 이름 · 한 줄 설명을 한 줄에. */
 .dist-help-legend > li {
   display: flex;
   align-items: center;

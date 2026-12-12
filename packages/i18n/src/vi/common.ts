@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** 화면 여럿이 함께 쓰는 말. 여기가 갈리면 화면마다 같은 뜻이 다른 모양으로 나간다. */
 export const common: Translated<typeof ko.common> = {
   required: (label: string) => `${label} (bắt buộc)`,
   optional: (label: string) => `${label} (tùy chọn)`,
@@ -134,7 +133,6 @@ export const common: Translated<typeof ko.common> = {
     listCollapse: 'Thu gọn danh sách',
     listExpand: 'Mở rộng danh sách',
     layoutLabel: 'Bố cục danh sách · chi tiết',
-    /** 배치 붙임 단추의 칸 — 묶음 이름(layoutLabel)이 「배치」를 말하므로 짧게(사용자 지시 2026-12-04). */
     layoutSide: 'Trái phải',
     layoutStack: 'Trên dưới',
     stepConfirm: 'Xác nhận',

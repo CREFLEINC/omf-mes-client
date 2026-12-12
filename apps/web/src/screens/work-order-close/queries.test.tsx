@@ -308,7 +308,6 @@ describe('work-order close reads', () => {
         completionJudgmentCode: 'NORMAL',
       },
       preIssuedLots: { slotCount: 3, withResultCount: 2, withoutResultCount: 1 },
-      /* 머리 표 표시 값 — P/O 번호 · 품목코드 · 품목명. */
       productionOrderNo: 'SYN-PO-702',
       itemCode: 'SYN-ITEM-702',
       itemName: 'Synthetic item 702',
@@ -519,7 +518,6 @@ describe('work-order close lookups', () => {
         {
           code: 'SYN-CLOSED',
           codeName: 'Synthetic closed',
-          /* 두 언어를 함께 실어 나른다 — 표시명을 고르는 일은 `patterns/master-name.ts` 몫이다. */
           nameKo: null,
           nameVi: null,
           displayOrder: 20,

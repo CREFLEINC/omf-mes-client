@@ -26,7 +26,6 @@ const renderBar = (overrides: Partial<CodeFilterBarProps> = {}) => {
     ...overrides,
   };
 
-  /* 코드 · 공정 칸은 펼칠 때 서버에 묻는다(#226) — 공정 하나만 돌려준다. */
   renderWithProviders(<CodeFilterBar {...props} />, {
     fetch: createStubFetch([
       {
@@ -102,7 +101,6 @@ describe('CodeFilterBar — 조회 조건', () => {
     });
   });
 
-  /* C-6 — 조건 칸이 모두 줄에 보이므로 칩으로 겹쳐 적지 않는다. */
   it('적용된 조건을 칩으로 겹쳐 적지 않는다', () => {
     renderBar({
       appliedFilters: {
@@ -161,7 +159,6 @@ describe('CodeFilterBar — 조회 조건', () => {
     const field = screen.getByLabelText('공정 검색');
     expect(field).toHaveTextContent('P-10 · 조립');
 
-    /* 「전체」는 종전 × 자리다 — 조회를 눌러야 적용된다. */
     await user.click(field);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await user.click(await screen.findByRole('option', { name: '전체' }));

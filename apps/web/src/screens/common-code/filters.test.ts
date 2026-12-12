@@ -33,7 +33,6 @@ describe('readCodeGroupFilters', () => {
     expect(readCodeGroupFilters(params(''))).toEqual({ q: '', includeInactive: false });
   });
 
-  /* 켜짐을 나타내는 값은 하나뿐이다 — 주소를 손으로 고쳐도 뜻이 흔들리지 않는다. */
   it('미사용 포함은 1일 때만 켜진 것으로 본다', () => {
     expect(readCodeGroupFilters(params('?inactive=true')).includeInactive).toBe(false);
     expect(readCodeGroupFilters(params('?inactive=0')).includeInactive).toBe(false);
@@ -58,10 +57,6 @@ describe('readPage', () => {
   });
 });
 
-/*
- * 선택 번호는 네 자리(`grp`·`val`·`dep`·`wkr`)에서 같은 규칙으로 읽는다 —
- * 자리마다 따로 해석하면 한 자리만 규칙이 어긋나도 드러나지 않는다.
- */
 describe('readSelectedId', () => {
   it('주소의 선택 번호를 읽는다', () => {
     expect(readSelectedId(params('?grp=1001'), 'grp')).toBe(1001);
@@ -73,7 +68,6 @@ describe('readSelectedId', () => {
     expect(readSelectedId(params('?grp='), 'grp')).toBeNull();
   });
 
-  /* 식별자는 1부터 매겨진다 — 0·음수·소수·문자는 어떤 자원도 가리키지 않는다. */
   it('양의 정수가 아니면 고르지 않은 것으로 본다', () => {
     expect(readSelectedId(params('?grp=0'), 'grp')).toBeNull();
     expect(readSelectedId(params('?grp=-3'), 'grp')).toBeNull();
@@ -105,15 +99,10 @@ describe('readScopedFilters', () => {
     });
   });
 
-  /* 다른 탭의 선택 축 키를 읽지 않는다 — 읽으면 탭 사이로 조건이 샌다. */
   it('자기 탭의 선택 축만 읽는다', () => {
     expect(readScopedFilters(params('?dept=2002'), 'bu').scopeId).toBe('');
   });
 
-  /*
-   * 선택 축도 **선택 번호와 같은 규칙**으로 거른다. 이 값은 그대로 `Number()`를 거쳐
-   * 계약 쿼리로 나가므로, 걸러 내지 않으면 `?bu=abc`가 `businessUnitId=NaN`을 서버로 보낸다.
-   */
   it('양의 정수가 아닌 선택 축은 「전체」로 본다', () => {
     expect(readScopedFilters(params('?bu=0'), 'bu').scopeId).toBe('');
     expect(readScopedFilters(params('?bu=-3'), 'bu').scopeId).toBe('');
@@ -200,7 +189,6 @@ describe('toWorkerListQuery', () => {
     });
   });
 
-  /* 공장·사업부 필터를 만들지 않았다 — 화면에 없는 조건을 요청에 실으면 되돌릴 수단이 없다. */
   it('공장·사업부를 싣지 않는다', () => {
     const query = toWorkerListQuery({ q: 'SYN', scopeId: '2002', includeInactive: false }, 1);
 
@@ -232,10 +220,6 @@ describe('toSearchParams', () => {
     expect(next.get('page')).toBe('3');
   });
 
-  /*
-   * 조건·쪽이 바뀌면 이 함수의 결과로 주소를 통째로 갈아 끼운다 —
-   * 선택을 담지 않으므로 보이는 행이 달라질 때 선택이 자연히 사라진다.
-   */
   it('선택 파라미터를 담지 않는다', () => {
     const next = toSearchParams('code', { q: 'SYN', includeInactive: true }, 2);
 
@@ -258,7 +242,6 @@ describe('toCodeGroupListQuery', () => {
     });
   });
 
-  /* 계약의 기본값이 false다 — 끈 상태를 값으로 실어 보내면 캐시 키가 갈린다. */
   it('미사용 포함이 꺼져 있으면 키 자체가 없다', () => {
     expect('includeInactive' in toCodeGroupListQuery({ q: 'SYN', includeInactive: false }, 1)).toBe(
       false,
@@ -274,10 +257,6 @@ describe('hasAnyFilter', () => {
   });
 });
 
-/*
- * 거래처 탭은 **자기 파서를 갖는다.** 코드그룹 탭과 모양이 같아도 돌려쓰지 않는다 —
- * 이름이 거짓말을 하게 되고, 한쪽 탭의 조건이 바뀔 때 다른 탭이 끌려간다.
- */
 describe('readPartnerFilters', () => {
   it('주소에서 조건을 읽는다', () => {
     expect(readPartnerFilters(params('?tab=partner&q=SAMPLE&inactive=1'))).toEqual({
@@ -295,7 +274,6 @@ describe('readPartnerFilters', () => {
     expect(readPartnerFilters(params('?inactive=0')).includeInactive).toBe(false);
   });
 
-  /* 선택은 조건이 아니다 — 조건 객체에 섞이면 선택만 바뀌어도 조회 캐시 키가 갈린다. */
   it('고른 거래처를 조건에 담지 않는다', () => {
     expect('ptn' in readPartnerFilters(params('?ptn=9001'))).toBe(false);
   });
@@ -306,7 +284,6 @@ describe('PARTNER_SELECT_KEY', () => {
     expect(PARTNER_SELECT_KEY).toBe('ptn');
   });
 
-  /* 선택 번호는 다른 자리와 **같은 규칙**으로 읽는다 — 자리마다 따로 해석하지 않는다. */
   it('선택 번호를 다른 자리와 같은 규칙으로 읽는다', () => {
     expect(readSelectedId(params('?ptn=9001'), PARTNER_SELECT_KEY)).toBe(9001);
     expect(readSelectedId(params('?ptn=0'), PARTNER_SELECT_KEY)).toBeNull();
@@ -330,7 +307,6 @@ describe('toPartnerSearchParams', () => {
     expect(next.get('page')).toBe('3');
   });
 
-  /* 조건·쪽이 바뀌면 보이는 행이 달라진다 — 선택을 담지 않으므로 선택이 자연히 사라진다. */
   it('선택 파라미터를 담지 않는다', () => {
     const next = toPartnerSearchParams('partner', { q: 'SAMPLE', includeInactive: true }, 2);
 
@@ -359,11 +335,6 @@ describe('toPartnerListQuery', () => {
     ).toBe(false);
   });
 
-  /*
-   * **역할로 좁히지 않는다.** 계약에 `roleTypeCode` 질의가 있지만 이 탭은 역할을 *붙이는* 곳이라
-   * 역할이 아직 없는 거래처가 반드시 보여야 한다 — 좁히면 「역할이 없는 거래처에는 역할을
-   * 붙일 수 없는」 화면이 된다.
-   */
   it('역할 코드를 싣지 않는다', () => {
     const query = toPartnerListQuery({ q: 'SAMPLE', includeInactive: true }, 2);
 

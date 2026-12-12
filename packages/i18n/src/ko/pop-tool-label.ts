@@ -1,13 +1,6 @@
-/**
- * POP 생산 › 금형 QR 라벨 발행(P-05-03 · 사용자 지시 2026-12-11).
- *
- * 툴 마스터(W-05-13)에 등록된 툴에 붙일 QR 라벨을 찍는다. QR 에는 툴코드만 싣고, 툴 사용실적(P-05-01)이 그 QR 을
- * 스캔한다. 보기 이름은 직접 등록 LOT 라벨(P-06-03)과 같다(발행 대기 · 재발행).
- */
 export const popToolLabel = {
   title: '금형 QR 라벨 발행',
 
-  /** 발행 대기(아직 안 찍음 · 인쇄 실패) / 재발행(찍음). */
   tabs: {
     label: '보기',
     unprinted: '발행 대기',
@@ -17,7 +10,6 @@ export const popToolLabel = {
     label: '툴코드 또는 툴명',
     filtered: (query: string) => `${query}(으)로 찾은 결과입니다.`,
     clearFilter: '전체 보기',
-    /** 스캔한 값이 이 공장의 툴코드가 아니다. */
     notFound: '등록된 툴이 아닙니다. 툴코드를 확인해 주세요.',
   },
   table: {
@@ -30,7 +22,6 @@ export const popToolLabel = {
     issueCount: '발행 횟수',
     lastIssuedAt: '최근 발행',
     issueCountValue: (count: number) => `${String(count)}회`,
-    /** 발행했지만 인쇄가 실패해 발행 대기에 남은 툴. */
     printFailed: '인쇄 실패',
     choose: (toolCode: string) => `${toolCode} 선택`,
   },

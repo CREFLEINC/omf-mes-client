@@ -9,7 +9,6 @@ import { LotDetailPane } from './lot-detail-pane';
 
 const t = messages.lotStatusHistory;
 
-/** 합성값이다 — 실 운영 값을 쓰지 않는다. */
 const baseLot = {
   lotId: 9101,
   lotNo: 'SYN-WIP-0001',

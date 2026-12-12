@@ -34,7 +34,6 @@ export interface WorkOrderFact {
   defaultFgLocationId: number | null;
   defaultScrapLocationId: number | null;
   remarks: string | null;
-  /** 상세에만 — 공장이 생산 창고 방식인가(배포 단계 출고 작업일). 목록에서 온 값이면 없다. */
   productionWarehouseMode?: boolean;
 }
 
@@ -178,7 +177,6 @@ export const useWorkOrderValidation = (
   });
 };
 
-/** 설비·금형 추천 — 못 받아도 배정은 손으로 할 수 있으니 실패를 화면에 막지 않는다. */
 export const useWorkOrderResourceRecommendations = (
   workOrderId: number | null,
 ): UseQueryResult<ResourceRecommendations> => {

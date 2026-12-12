@@ -20,19 +20,6 @@ import {
   type WarehouseFacts,
 } from './model';
 
-/**
- * M-01-16 생산창고 출고의 서버 호출(피처 021 · contracts/whole-lot-api.md §1~§4).
- *
- * | 무엇 | 경로 |
- * | --- | --- |
- * | 지시서 목록(LOT 통째만) | `GET /logistics/picking-orders?wholeLot=true&statusCode=REGISTERED` |
- * | 지시서 상세 | `GET /logistics/picking-orders/{id}` |
- * | LOT 통째 집기 · 집기 취소 | `POST …/{id}:pick-lot` · `POST …/{id}:unpick-lot` |
- * | 출고 완료 미리보기 · 출고 완료 | `GET …/{id}/completion-preview` · `POST …/{id}:complete` |
- *
- * ⭐ 쓰기는 오프라인 대기열(outbox)에 넣지 않고 바로 보낸다(FR-018) — 「다른 지시서에서 집지 않았는지」를 그 순간 서버가
- *    판정해야 한다. 멱등 키는 한 시도에 하나다(같은 누름을 다시 보내도 한 번만 적용된다).
- */
 export const productionIssueKeys = {
   orders: (warehouseId: number | null) => ['production-issue', 'orders', warehouseId] as const,
   order: (pickingOrderId: number | null) => ['production-issue', 'order', pickingOrderId] as const,
@@ -40,14 +27,10 @@ export const productionIssueKeys = {
   warehouses: ['production-issue', 'warehouses'] as const,
 };
 
-/** 고른 창고를 이 기기에 기억하는 키(FR-020a). */
 export const CHOSEN_WAREHOUSE_KEY = 'production-issue.warehouse';
 
 const PAGE_SIZE = 100;
 
-/**
- * 통째 지시서 쓰기 — 거절 본문(코드 · 막힘 · 새 미리보기)을 버리지 않고 함께 던진다. 연결 판정은 공용 `runRequest` 와 같다.
- */
 const runWholeLot = async <TData>(call: () => Promise<ApiCallResult<TData>>): Promise<TData> => {
   let result: ApiCallResult<TData>;
 
@@ -68,7 +51,6 @@ const runWholeLot = async <TData>(call: () => Promise<ApiCallResult<TData>>): Pr
   return result.data as TData;
 };
 
-/** 이 PDA 에 연결된 창고 — 없으면 null(공장 전체), 모르면 undefined. */
 export const useDeviceWarehouse = (): DeviceWarehouse | null | undefined => {
   const { client } = useApiClient();
   const token = currentDeviceToken();
@@ -84,7 +66,6 @@ export const useDeviceWarehouse = (): DeviceWarehouse | null | undefined => {
       ),
   });
 
-  /* 기기 번호가 없으면(등록 전 시험 · 개발) 연결 없음으로 본다. */
   if (terminalId === null) return null;
   if (query.isError) return null;
   if (query.data === undefined) return undefined;
@@ -95,7 +76,6 @@ export const useDeviceWarehouse = (): DeviceWarehouse | null | undefined => {
     : { warehouseId, warehouseName };
 };
 
-/** 창고 이름 · 유형 — 기기 창고가 생산 창고인지, 창고별 묶음의 이름. 못 읽으면 빈 표. */
 export const useWarehouseFacts = (): ((warehouseId: number) => WarehouseFacts | undefined) => {
   const { client } = useApiClient();
   const query = useQuery({
@@ -117,9 +97,6 @@ export const useWarehouseFacts = (): ((warehouseId: number) => WarehouseFacts | 
   return (warehouseId) => query.data?.get(warehouseId);
 };
 
-/**
- * LOT 통째 지시서 목록 — 기기 창고가 있으면 그 창고만(`warehouseId`). 쪽을 이어 받고 출하 피킹은 버린다(M-01-08 과 같다).
- */
 export const useWholeLotOrders = (
   warehouseId: number | null,
   enabled: boolean,
@@ -161,7 +138,6 @@ export const useWholeLotOrders = (
   });
 };
 
-/** 지시서 상세 — 열 때마다 다시 묻는다(다른 기기가 그사이 집었을 수 있다). */
 export const useWholeLotOrder = (pickingOrderId: number | null): UseQueryResult<OrderDetail> => {
   const { client } = useApiClient();
 
@@ -185,7 +161,6 @@ interface WriteBase {
   workerNo: string;
 }
 
-/** LOT 통째 집기(§1) — 수량은 보내지 않는다. */
 export const usePickLot = () => {
   const { client } = useApiClient();
 
@@ -208,7 +183,6 @@ export const usePickLot = () => {
   });
 };
 
-/** 집기 취소(§2). */
 export const useUnpickLot = () => {
   const { client } = useApiClient();
 
@@ -231,7 +205,6 @@ export const useUnpickLot = () => {
   });
 };
 
-/** 출고 완료 미리보기(§3) — 누를 때마다 그 순간 재고로 다시 받는다. */
 export const useCompletionPreview = () => {
   const { client } = useApiClient();
 
@@ -245,7 +218,6 @@ export const useCompletionPreview = () => {
   });
 };
 
-/** 출고 완료(§3) — 미리보기 token 과 피킹 0건 확인. */
 export const useCompleteOrder = () => {
   const { client } = useApiClient();
 
@@ -263,7 +235,6 @@ export const useCompleteOrder = () => {
             path: { pickingOrderId },
             header: { 'Idempotency-Key': idempotencyKey, 'X-Worker-No': workerNo },
           },
-          /* C-8 — 공장 업무일(필수) · 발생 시각. 피킹 0건 출고만 확인을 싣는다. */
           body: {
             token,
             ...(confirmUnpicked ? { confirmUnpicked: true } : {}),

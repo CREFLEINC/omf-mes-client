@@ -28,13 +28,11 @@ const tr = t.runNow;
 
 type SettingsWarehouse = ReplenishmentSettings['warehouses'][number];
 
-/** 시각 고르기 — 30분 단위 `HH:MM`(T023). */
 export const HALF_HOURS: readonly string[] = Array.from({ length: 48 }, (_, index) => {
   const hour = String(Math.floor(index / 2)).padStart(2, '0');
   return `${hour}:${index % 2 === 0 ? '00' : '30'}`;
 });
 
-/** 창고 칸의 「공장 기본」 값 — 창고 시각 `null`. */
 const PLANT_DEFAULT = '';
 
 const timeOptions = (current: string): { value: string; label: string }[] =>
@@ -42,7 +40,6 @@ const timeOptions = (current: string): { value: string; label: string }[] =>
     (time) => ({ value: time, label: time }),
   );
 
-/** 결과 한 줄 — 실패면 빨간 칩. */
 const ResultText = ({ failed, result }: { failed: boolean; result: string }) =>
   failed ? (
     <Chip size="sm" status="error">
@@ -52,10 +49,6 @@ const ResultText = ({ failed, result }: { failed: boolean; result: string }) =>
     <>{result}</>
   );
 
-/**
- * 저장 전 확인 — 오늘 이미 돌았거나(내일부터), 저장하면 곧바로 도는 경우(사용자 요청 2026-12-09 안 A). 창고 하나가 오늘
- * 이미 돌았으면 [저장 후 지금 실행]도 둔다(B안).
- */
 const RunTimeConfirmDialog = ({
   lines,
   onConfirm,
@@ -96,10 +89,6 @@ const RunTimeConfirmDialog = ({
   </Dialog>
 );
 
-/**
- * 확인이 필요하면 창을 띄우고, 아니면 바로 저장한다. `saveAndRun` 을 주면 오늘 이미 돈 창고의 확인 창에
- * [저장 후 지금 실행]이 붙는다.
- */
 const useConfirmedSave = (
   write: (save: RunTimeSave) => void,
   saveAndRun?: (save: RunTimeSave) => void,
@@ -131,13 +120,11 @@ const useConfirmedSave = (
   return { request, dialog };
 };
 
-/** 409 `REPLENISHMENT_RUNNING` — 같은 창고의 실행(정해진 시각 · 다른 지금 실행)이 돌고 있다. 기록은 남지 않는다. */
 const isRunning = (error: ApiError): boolean =>
   (error.kind === 'conflict' && error.code === 'REPLENISHMENT_RUNNING') ||
   ((error.kind === 'stateLocked' || error.kind === 'validation') &&
     error.errors.some((item) => item.code === 'REPLENISHMENT_RUNNING'));
 
-/** [지금 실행] 확인 — 무엇을 하고 무엇을 건너뛰는지 적는다(B안). */
 const RunNowDialog = ({
   name,
   running,
@@ -170,25 +157,17 @@ const RunNowDialog = ({
   </Dialog>
 );
 
-/* ───────────────────────── 조회 상자 오른쪽 — 공장 기본 시각 ───────────────────────── */
-
 export interface PlantDefaultTimeProps {
   plantId: number;
   settings: ReplenishmentSettings;
-  /** 최근 실행 기록 — 오늘 정해진 시각 실행이 돌았는지 본다. 받기 전이면 설정의 `lastRun` 으로. */
   runs?: readonly ReplenishmentRun[] | undefined;
 }
 
-/**
- * 공장 기본 시각 — 창고별 시각을 따로 정하지 않은 창고가 이 시각에 돈다. 공장 단위 값이라 창고 상세가 아니라 조회 상자 오른쪽
- * 끝에 둔다(사용자 결정 2026-12-09 안 A). 「하루 한 번 · 오늘 이미 돌았으면 내일부터」는 ⓘ 로.
- */
 export const PlantDefaultTime = ({ plantId, settings, runs }: PlantDefaultTimeProps) => {
   const toast = useToast();
   const fieldId = useId();
   const [value, setValue] = useState(settings.plantDefaultRunTime);
   const [seeded, setSeeded] = useState(settings.plantDefaultRunTime);
-  /* 저장 뒤 다시 받은 설정으로 칸을 다시 세운다 — 렌더 중 갱신. */
   if (seeded !== settings.plantDefaultRunTime) {
     setSeeded(settings.plantDefaultRunTime);
     setValue(settings.plantDefaultRunTime);
@@ -240,8 +219,6 @@ export const PlantDefaultTime = ({ plantId, settings, runs }: PlantDefaultTimePr
   );
 };
 
-/* ───────────────────────── 왼쪽 — 생산 창고 목록 ───────────────────────── */
-
 export interface WarehouseListProps {
   settings: ReplenishmentSettings;
   runs: readonly ReplenishmentRun[] | undefined;
@@ -250,7 +227,6 @@ export interface WarehouseListProps {
   onUnpick: () => void;
 }
 
-/** 생산 창고 목록 — 창고마다 실행 시각 · 마지막 실행 · 결과. 줄을 누르면 오른쪽에 그 창고 상세. */
 export const WarehouseList = ({
   settings,
   runs,
@@ -258,10 +234,6 @@ export const WarehouseList = ({
   onPick,
   onUnpick,
 }: WarehouseListProps) => {
-  /*
-   * 고른 안(2026-12-09 안 A)대로 세 열 — 생산 창고 · 실행 시각 · 결과. 마지막 실행 일시와 「공장 기본」 여부는 오른쪽 상세 머리
-   * 표에서 본다. 결과는 실행 전이면 「실행 전」, 길면 말줄임 + 잘린 글 힌트.
-   */
   const columns: Column<SettingsWarehouse>[] = [
     {
       key: 'warehouse',
@@ -275,7 +247,6 @@ export const WarehouseList = ({
         </CutHint>
       ),
     },
-    /* 서버 #1355 뒤에만 — 생산 창고마다 켜짐 · 꺼짐(사용자 결정 2026-12-10). */
     ...(settings.warehouses.some(hasAutoFields)
       ? [
           {
@@ -317,7 +288,6 @@ export const WarehouseList = ({
       label={ta.listLabel}
       className="replenishment-warehouse-board"
       widthKey="omf-mes:replenishment-auto:columns:warehouses"
-      /* 목록 구획이 좁아도 결과 열까지 칸 안에 들게 비율대로 줄인다. */
       fit
       columns={columns}
       rows={[...settings.warehouses]}
@@ -334,8 +304,6 @@ export const WarehouseList = ({
   );
 };
 
-/* ───────────────────────── 오른쪽 위 — 고른 창고의 머리 표 ───────────────────────── */
-
 export interface WarehouseRunHeadProps {
   plantId: number;
   settings: ReplenishmentSettings;
@@ -343,10 +311,6 @@ export interface WarehouseRunHeadProps {
   runs: readonly ReplenishmentRun[] | undefined;
 }
 
-/**
- * 고른 생산 창고의 머리 격자 표(입고 관리 상세와 같은 `DetailHead`) — 생산 창고 · 실행 시각(고르고 [저장]) · 마지막 실행 ·
- * 결과 + [지금 실행] · [기록 보기]. 시각을 저장하기 전에 언제 적용되는지 확인 창으로 알린다(2026-12-09 A · B안).
- */
 export const WarehouseRunHead = ({ plantId, settings, warehouse, runs }: WarehouseRunHeadProps) => {
   const toast = useToast();
   const name = warehouseText(warehouse.warehouseCode, warehouse.warehouseName);
@@ -364,7 +328,6 @@ export const WarehouseRunHead = ({ plantId, settings, warehouse, runs }: Warehou
     if (run.status === 'FAILED') toast.show({ variant: 'error', description: tr.failed });
     else toast.show({ variant: 'success', description: tr.done(run.createdRequestCount) });
   });
-  /* [저장 후 지금 실행] — 저장이 끝나면 이어서 돌린다. 저장이 실패하면 돌리지 않는다. */
   const runAfterSave = useRef(false);
   const save = useSaveRunTimes(() => {
     toast.show({ variant: 'success', description: t.toast.runTimeSaved });
@@ -388,7 +351,6 @@ export const WarehouseRunHead = ({ plantId, settings, warehouse, runs }: Warehou
 
   return (
     <>
-      {/* 서버 비상 스위치(REPLENISHMENT_ENABLED)가 꺼져 있다 — 켜 둔 창고도 정해진 시각에 돌지 않는다. */}
       {settings.serverEnabled === false && (
         <AlertBanner variant="warning">{t.auto.serverOffBanner}</AlertBanner>
       )}

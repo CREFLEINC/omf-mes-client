@@ -13,11 +13,6 @@ interface CalibrationNoticeProps {
   onViewExpiredCalibration: () => void;
 }
 
-/**
- * 검교정 만료 장비로 잰 결과가 조회에 섞였을 때의 알림 한 줄(목록 위).
- * KPI 카드 · 유형별 요약 탭은 뺐다(사용자 2026-12-07 개편 안 A) — 요약 조회는 이 건수를 세는 데만 쓴다.
- * 조회에 실패하거나 0건이면 아무것도 그리지 않는다(목록 쪽 오류 알림이 따로 있다).
- */
 export const CalibrationNotice = ({
   filters,
   queriesEnabled,

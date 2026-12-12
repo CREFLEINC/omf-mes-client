@@ -20,12 +20,6 @@ import { tallyDateText } from './receipt-tally';
 import { TODAY_CARDS_KEY } from './today-cards';
 import { InboundReceiptScreen } from './screen';
 
-/**
- * 005 T055 — M-01-01 입하 등록: 스캔마다 `:receive` 1건 · 방금 찍은 라벨 · 이번 입하 표 · 품목 화면(해제 · 공급사 LOT
- * 시트 · 이 품목만 마감) · 모두 마감 · 오프라인 전송 대기(screens/M-01-01.md · 사용자 지시 2026-11-20). 값은 전부
- * 지어낸 것이다(공개 저장소 경계).
- */
-
 vi.mock('../../patterns/scan-feedback', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../patterns/scan-feedback')>()),
   signal: vi.fn(),
@@ -34,7 +28,6 @@ vi.mock('../../patterns/scan-feedback', async (importOriginal) => ({
 const t = messages.inboundReceipt;
 const WORKER = '900028';
 
-/** 라벨 번호 — 품목 · 수량 · 날짜 · 공급사 · 일련(MES 형식). */
 const label = (item: string, supplier: string, serial: number): string =>
   `${item}|1000|261111|${supplier}|${String(serial).padStart(4, '0')}`;
 
@@ -49,25 +42,16 @@ interface Sent {
 }
 
 interface ServerOptions {
-  /** 이 번호는 폐기됨(409). */
   voided?: string[];
-  /** 스캔 때 지난 날짜로 자동 마감할 입하 LOT 번호. */
   autoClose?: string;
-  /** 공급사 LOT 저장을 409(그사이 마감)로. */
   supplierLotLocked?: boolean;
-  /** 이 번호는 자재 관리 LOT 이 아님(409 NOT_MATERIAL_LOT). */
   notMaterial?: string[];
-  /** 새 입하 LOT 의 검사 필요 여부(기본 참). */
   inspectionRequired?: boolean;
-  /** IQC 기본 생략 기준이 걸리는가(서버 S12 · G2 L15). 주지 않으면 칸을 싣지 않는다. */
   iqcDefaultSkipApplies?: boolean;
-  /** 이미 입하된 번호 — 서버가 거부 줄에 그 입하 LOT 번호 · 상태를 싣는다(S8). */
-  /** 패키징 단위 이름(S8) — 없으면 칸을 싣지 않는다. */
   packageUomName?: string;
   receivedElsewhere?: Record<string, { inboundLotNo: string; statusCode: string }>;
 }
 
-/** 흉내 서버 — 공장 · 공급사 · 품목마다 「입하 중」 입하 LOT 하나. */
 const createServer = (options: ServerOptions = {}) => {
   const sent: Sent[] = [];
   const lots = new Map<number, InboundLotDetail>();
@@ -98,7 +82,6 @@ const createServer = (options: ServerOptions = {}) => {
   const lock = (message: string) =>
     jsonResponse({ errors: [{ scope: 'screen', code: 'STATE_LOCKED', message }] }, { status: 409 });
 
-  /** 받기 거부 — 서버처럼 줄마다 `errors[]` 하나와 `rejectedLots[].reasonCode`(계약 §3). */
   const rejectReceive = (lotNo: string, reasonCode: string, message: string) =>
     jsonResponse(
       {
@@ -223,7 +206,6 @@ const createServer = (options: ServerOptions = {}) => {
           package: {
             uomId: 2,
             uomCode: '봉지',
-            /* 이름이 없으면 화면은 코드를 쓴다 — 코드와 같은 값을 실어 그 모양을 지킨다. */
             uomName: options.packageUomName ?? '봉지',
             count: 10,
             qtyPerPackage: 100,
@@ -382,7 +364,6 @@ const mount = (server: ReturnType<typeof createServer>) =>
     { fetch: server.fetch },
   );
 
-/** 스캔하고 방금 스캔한 칸에 그 번호가 나올 때까지 기다린다. */
 const scanDone = async (code: string): Promise<void> => {
   await scan(code);
   await waitFor(() => expect(lastScan()).toHaveTextContent(code));
@@ -403,16 +384,13 @@ const ITEM = '합성 자재';
 
 const lastScan = (): HTMLElement => screen.getByRole('status', { name: t.scan.results });
 
-/** 입하 표의 이름 — 「26.11.23 입하」처럼 공장 날짜가 붙는다. */
 const tallyTitle = (): string => t.tally.title(tallyDateText(businessDateOf(new Date())));
 
 const tally = (): HTMLElement => screen.getByRole('region', { name: tallyTitle() });
 
-/** 입하 표의 품목 줄 — 품목코드로. */
 const rowOf = (itemCode: string): HTMLElement =>
   screen.getByRole('button', { name: t.tally.open(itemCode, ITEM) }).closest('tr') as HTMLElement;
 
-/** 표의 행 번호 · 품목코드 차례. */
 const tallyCodes = (): string[] =>
   [...tally().querySelectorAll('tbody tr:not(.receive-tally__group)')].map(
     (tr) =>
@@ -429,7 +407,6 @@ const openItem = async (user: ReturnType<typeof userEvent.setup>, itemCode: stri
 
 const signals = (): string[] => vi.mocked(signal).mock.calls.map(([kind]) => kind);
 
-/* 오늘 표는 기기 보관소에 남는다 — 비우지 않으면 앞 시험이 찍은 줄이 다음 시험의 표에 다시 나타난다. */
 beforeEach(() => {
   localStorage.clear();
 });
@@ -447,7 +424,6 @@ describe('M-01-01 입하 등록 — 화면에 없는 것', () => {
     expect(screen.queryByText(/P\/O/u)).toBeNull();
     expect(screen.queryByText(/LOT 번호 없음/u)).toBeNull();
     expect(screen.queryByRole('combobox')).toBeNull();
-    /* 스캔만 받는다(사용자 지시 2026-11-20 「직접 입력 단추 없애」). */
     expect(screen.queryByRole('button', { name: /직접 입력|입력한 번호/u })).toBeNull();
     expect(screen.getByText(t.tally.empty)).toBeInTheDocument();
   });
@@ -459,7 +435,6 @@ describe('M-01-01 입하 등록 — 화면에 없는 것', () => {
     await screen.findByRole('button', { name: t.tally.open('SYN-CAP', ITEM) });
 
     expect(document.body.textContent).not.toMatch(/[MPW]-0\d-\d\d/u);
-    /* 작업자가 쓰지 않는 번호다(사용자 지시 2026-11-20). */
     expect(document.body.textContent).not.toMatch(/SYN-IL-/u);
   });
 });
@@ -482,19 +457,15 @@ describe('US2-1 스캔마다 바로 등록', () => {
       sent[1]?.headers.get('Idempotency-Key'),
     );
 
-    /* 방금 찍은 라벨 — 품목코드 · 품목명 · 수량 · 번호 끝. 공급사는 표에 있어 되풀이하지 않는다. */
     const last = within(lastScan());
     expect(last.getByText(t.last.ok)).toBeInTheDocument();
     expect(last.getByText('SYN-CAP')).toBeInTheDocument();
     expect(last.getByText('1,000')).toBeInTheDocument();
     expect(last.queryByText('합성 공급사 SYN01')).toBeNull();
-    /* 번호는 줄이지 않고 전체를. */
     expect(last.getByText(A(2))).toBeInTheDocument();
 
-    /* 입하 표 — 품목 줄 하나, 개수 2 · 수량 2,000, 방금 찍은 줄. */
     const row = rowOf('SYN-CAP');
     expect(row).toHaveAttribute('data-current', 'true');
-    /* 행 번호 바로 뒤 칸이 스캔 시각(처음 찍은 때) — 날짜 / 시각(사용자 지시 2026-11-23). */
     expect(row.children[1]).toHaveClass('receive-tally__when');
     expect(row.children[1]).toHaveTextContent(
       plantShortDateTime('2026-11-11T01:00:00Z').replace(' ', ''),
@@ -506,7 +477,6 @@ describe('US2-1 스캔마다 바로 등록', () => {
 
   it('앞 스캔을 등록하는 동안 이어서 스캔한 라벨도 빠지지 않고 차례로 등록된다', async () => {
     const server = createServer();
-    /* 등록 응답을 붙잡아 둔다 - 문을 열어야 그 스캔의 등록이 끝난다. */
     const gates: (() => void)[] = [];
     const heldFetch = async (request: Request): Promise<Response> => {
       const response = await server.fetch(request);
@@ -520,7 +490,6 @@ describe('US2-1 스캔마다 바로 등록', () => {
       return response;
     };
     mount({ ...server, fetch: heldFetch });
-    /* 스캐너가 값을 끊어 내보낼 만큼 기다린다. */
     const settle = () =>
       new Promise<void>((resolve) => {
         setTimeout(resolve, 250);
@@ -528,7 +497,6 @@ describe('US2-1 스캔마다 바로 등록', () => {
 
     await scan(A(1));
     await waitFor(() => expect(gates).toHaveLength(1));
-    /* 앞 등록이 끝나기 전에 이어서 스캔한다 - 전에는 둘 다 소리 없이 버려졌다. */
     await scan(A(2));
     await settle();
     await scan(A(3));
@@ -560,7 +528,6 @@ describe('US2-1 스캔마다 바로 등록', () => {
     await scan(A(2));
     await waitFor(() => expect(rowOf('SYN-CAP')).toHaveAttribute('data-current', 'true'));
 
-    /* 마지막에 찍은 것이 위로 올라오지 않는다 — 행 번호로 센다. */
     expect(tallyCodes()).toEqual(['1 SYN-CAP', '2 SYN-RES']);
     expect(
       within(tally())
@@ -572,7 +539,6 @@ describe('US2-1 스캔마다 바로 등록', () => {
     expect(signals()).toEqual(['confirm', 'warn', 'warn']);
   });
 
-  /* 「새 품목」 칩은 두지 않고, 머리 오른쪽 ✕ 로 칸을 내린다(사용자 지시 2026-11-23). 등록은 그대로다. */
   it('방금 찍은 칸은 ✕ 로 내리고, 표와 등록은 그대로다', async () => {
     const user = userEvent.setup();
     const server = createServer();
@@ -624,7 +590,6 @@ describe('US2-1 스캔마다 바로 등록', () => {
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
   });
 
-  /* 화면을 떠났다 오거나 앱을 다시 켜도 그날 찍은 표가 남는다(사용자 지시 2026-11-23). */
   it('오늘 찍은 표는 화면을 다시 열어도 같은 차례로 남고, 서버에 다시 보내지 않는다', async () => {
     const server = createServer();
     const first = mount(server);
@@ -653,7 +618,6 @@ describe('US2-1 스캔마다 바로 등록', () => {
     mount(server);
 
     expect(await screen.findByText(t.tally.empty)).toBeInTheDocument();
-    /* 지난 날의 입하 LOT 은 읽지도 않는다. */
     expect(
       server.sent.filter((entry) => entry.path.startsWith('/logistics/inbound-lots/')),
     ).toEqual([]);
@@ -679,7 +643,6 @@ describe('US2-1 스캔마다 바로 등록', () => {
     await scan(A(1));
 
     const last = await screen.findByRole('region', { name: t.last.duplicate });
-    /* 품목코드 품목명만 — 몇 번 줄인지 · 라벨 번호는 적지 않는다(사용자 지시 2026-11-23). */
     expect(within(last).getByText(`SYN-CAP ${ITEM}`)).toBeInTheDocument();
     expect(last).not.toHaveTextContent(A(1));
     expect(rowOf('SYN-CAP')).toHaveAttribute('data-duplicate', 'true');
@@ -732,13 +695,11 @@ describe('US2-1 스캔마다 바로 등록', () => {
     await scan(A(2));
 
     expect(await screen.findByText(t.last.autoClosed)).toBeInTheDocument();
-    /* 입하 중 탭에는 새 줄 하나만, 행 번호는 탭마다 1부터다. */
     await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(1)));
     expect(tallyCodes()).toEqual(['1 SYN-CAP']);
 
     await user.click(screen.getByRole('tab', { name: t.tally.tabs.done }));
     expect(tallyCodes()).toEqual(['1 SYN-CAP']);
-    /* 입하 마감 탭의 시각 칸은 마감 시각이고, [전체 마감]은 없다. */
     expect(
       within(tally()).getByRole('columnheader', { name: t.tally.columns.closedAt }),
     ).toBeInTheDocument();
@@ -757,7 +718,6 @@ describe('방금 찍은 칸의 [취소]', () => {
     await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(2)));
     await user.click(await screen.findByRole('button', { name: t.last.undoLabel(A(2)) }));
 
-    /* 무엇을 취소했는지만 — 품목코드 품목명 등록 취소(사용자 지시 2026-11-23). */
     expect(await screen.findByText(t.unregistered.done('SYN-CAP', ITEM))).toBeInTheDocument();
     expect(screen.getByText(`SYN-CAP ${ITEM} 등록을 취소했습니다`)).toBeInTheDocument();
     expect(server.sent.find((each) => each.path.endsWith(':unregister-lots'))?.body).toMatchObject({
@@ -783,7 +743,6 @@ describe('품목 시트', () => {
     expect(within(lots).getByText('SYN-CAP')).toBeInTheDocument();
     expect(lots).toHaveTextContent(`${t.lots.fields.itemName}${ITEM}`);
     expect(within(lots).getByText(/봉지 포장 10/u)).toBeInTheDocument();
-    /* 화면은 그대로 — 시트만 위에 선다. */
     expect(screen.getByRole('region', { name: tallyTitle() })).toBeInTheDocument();
 
     act(() => {
@@ -792,7 +751,6 @@ describe('품목 시트', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: t.lots.title })).toBeNull());
   });
 
-  /* 표 맨 위에서 어느 공급사 것인지 보인다(사용자 지시 2026-11-23). */
   it('공급사가 하나여도 공급사 머리 줄이 맨 위에 있다 — 표 머리 줄은 낭독기에만', async () => {
     mount(createServer());
 
@@ -829,7 +787,6 @@ describe('품목 시트', () => {
 
     await scan(A(1));
     const lots = await openItem(user, 'SYN-CAP');
-    /* 이름 있는 단추다(G2 L22) — 글자로는 ✕ 아이콘. */
     const x = await within(lots).findByRole('button', { name: t.lots.unregister });
     expect(x).toHaveAccessibleName('해제');
     await user.click(x);
@@ -854,7 +811,6 @@ describe('US2-2 입하 마감', () => {
     const dialog = await screen.findByRole('dialog', { name: t.closeDialog.titleOne(ITEM) });
     expect(dialog).toHaveTextContent('합성 공급사 SYN01');
     expect(dialog).toHaveTextContent(t.closeDialog.summaryOne(1, '1,000 EA'));
-    /* 검사가 필요한 품목의 창에는 마감 뒤 안내 문장이 없다(사용자 지시 2026-11-30). */
     expect(dialog).not.toHaveTextContent('마감하면');
     await user.click(within(dialog).getByRole('button', { name: t.closeDialog.confirm }));
 
@@ -867,7 +823,6 @@ describe('US2-2 입하 마감', () => {
       versionNo: 2,
     });
 
-    /* 마감한 품목은 입하 중 탭에서 빠진다. */
     await waitFor(() => expect(tally()).toHaveTextContent(t.tally.emptyOpen));
   });
 
@@ -879,7 +834,6 @@ describe('US2-2 입하 마감', () => {
     await scanDone(A(1));
     await scanDone(B(1));
     await user.click(await screen.findByRole('button', { name: t.close.all(2, 2) }));
-    /* 확인 창은 「n품목 n개 입하 마감합니다.」 한 줄과 [취소] · [마감]뿐이다(사용자 지시 2026-11-30). */
     const dialog = await screen.findByRole('dialog', { name: '2품목 2개 입하 마감합니다.' });
     expect(dialog).not.toHaveTextContent('마감하면');
     expect(dialog).not.toHaveTextContent('마감할까요');
@@ -893,11 +847,9 @@ describe('US2-2 입하 마감', () => {
     await waitFor(() => expect(tally()).toHaveTextContent(t.tally.emptyOpen));
     expect(screen.queryByRole('button', { name: /^전체 마감/u })).toBeNull();
 
-    /* 마감한 두 품목은 입하 마감 탭에 있다. */
     await user.click(screen.getByRole('tab', { name: t.tally.tabs.done }));
     expect(tallyCodes()).toEqual(['1 SYN-CAP', '2 SYN-RES']);
 
-    /* 입하 마감 탭을 보다가 찍으면 입하 중 탭으로 돌아오고, 새 줄이 1번이다. */
     await scan(A(2));
     await waitFor(() => expect(tallyCodes()).toEqual(['1 SYN-CAP']));
     expect(screen.getByRole('tab', { name: t.tally.tabs.open })).toHaveAttribute(
@@ -905,7 +857,6 @@ describe('US2-2 입하 마감', () => {
       'true',
     );
 
-    /* 마감한 라벨을 또 찍으면 그 줄이 있는 입하 마감 탭을 열어 회색으로 짚는다. */
     await scan(B(1));
     await screen.findByRole('region', { name: t.last.duplicate });
     expect(screen.getByRole('tab', { name: t.tally.tabs.done })).toHaveAttribute(
@@ -924,7 +875,6 @@ describe('US2-2 입하 마감', () => {
     await user.click(await screen.findByRole('button', { name: t.close.one(1) }));
     const dialog = await screen.findByRole('dialog', { name: t.closeDialog.titleOne(ITEM) });
 
-    /* 공급사 · 개수와 수량만 — IQC 가 어떻게 남는지는 적지 않는다(사용자 지시 2026-11-30). */
     expect(dialog).toHaveTextContent(t.closeDialog.summaryOne(1, '1,000 EA'));
     expect(dialog).not.toHaveTextContent('마감하면');
     expect(dialog).not.toHaveTextContent('IQC');
@@ -942,7 +892,6 @@ describe('US2-6 공급사 LOT 번호 시트', () => {
     await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(2)));
     const lots = await openItem(user, 'SYN-CAP');
     expect(within(lots).getAllByText(t.lots.noSupplierLot)).toHaveLength(2);
-    /* 번호 칸은 끝 일련번호, 행 번호 · 수량 · 공급사 LOT · ✕ 가 같은 행이다. */
     const row = within(lots).getByText('0001').closest('tr') as HTMLElement;
     expect(within(row).getByText('1')).toBeInTheDocument();
     expect(within(row).getByRole('button', { name: t.lots.unregister })).toBeInTheDocument();
@@ -962,7 +911,6 @@ describe('US2-6 공급사 LOT 번호 시트', () => {
       lotIds: [9001, 9002],
       supplierLotNo: 'SYN-SL-77',
     });
-    /* 시트를 닫은 사이 품목 시트는 내려갔다가 다시 선다. */
     await waitFor(() =>
       expect(
         within(screen.getByRole('region', { name: t.lots.label })).getAllByText('SYN-SL-77'),
@@ -1010,13 +958,11 @@ describe('US2-14 오프라인', () => {
     expect(screen.getByRole('region', { name: t.last.offline })).toHaveTextContent(
       t.last.offlineBody,
     );
-    /* 전송 대기에 들어간 것도 소리로 알린다 — 조용하면 스캔이 들어갔는지 화면을 봐야 안다(PDA 사용성 점검 2-1). */
     expect(signals()).toEqual(['confirm', 'warn']);
     const closeAll = screen.getByRole('button', { name: t.close.all(1, 1) });
     expect(closeAll).toBeDisabled();
     expect(closeAll).toHaveAccessibleDescription(t.close.blockedOffline);
 
-    /* 같은 라벨을 또 찍으면 「이미 전송 대기」. */
     await scan(A(2));
     expect(await screen.findByText(t.reject.alreadyQueued)).toBeInTheDocument();
 
@@ -1030,7 +976,6 @@ describe('US2-14 오프라인', () => {
     await waitFor(() => expect(rowOf('SYN-CAP')).toHaveTextContent('2,000EA'));
     expect(screen.queryByText(t.offline.title(1))).toBeNull();
     expect(screen.queryByText(t.reject.alreadyQueued)).toBeNull();
-    /* 화면이 직접 보낸 1건 + 아웃박스가 보낸 1건 — 오프라인 때 실패한 시도는 서버에 닿지 않았다. */
     expect(receives(server.sent)).toHaveLength(2);
     await user.click(screen.getByRole('button', { name: t.close.all(1, 2) }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();

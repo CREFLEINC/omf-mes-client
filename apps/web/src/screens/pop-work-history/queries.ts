@@ -36,10 +36,6 @@ export interface WorkOrderPage {
   total: number;
 }
 
-/**
- * 「작업 이력」 목록 — 기간 안에 마감된 작업지시와 지금 진행 중인 작업지시. 범위는 작업지시 목록과 같다
- * (이 단말에 연결된 공정, 설비는 전체 — 사용자 결정 2026-12-09).
- */
 export const useHistoryWorkOrders = (
   period: Period,
   q: string,
@@ -76,11 +72,9 @@ export const useHistoryWorkOrders = (
 
 export interface AllRows<Item> {
   items: Item[];
-  /** 다 받지 못했다 — 합계를 이 목록으로 세면 틀린다. */
   truncated: boolean;
 }
 
-/** 작업지시의 LOT 전부(제품 분리 자식 포함 — 줄을 고르는 것은 화면이다). */
 export const useHistoryLots = (workOrderId: number | null): UseQueryResult<AllRows<Lot>> => {
   const { client } = useApiClient();
 
@@ -103,7 +97,6 @@ export const useHistoryLots = (workOrderId: number | null): UseQueryResult<AllRo
   });
 };
 
-/** 작업지시의 실적 전부 — 정정된 옛 실적까지. 「실적」 탭과 LOT 별 수량이 같이 쓴다. */
 export const useHistoryResults = (
   workOrderId: number | null,
 ): UseQueryResult<AllRows<ProductionResult>> => {
@@ -153,7 +146,6 @@ export const useHistoryInputs = (
   });
 };
 
-/** 「툴 사용」 탭 — 이 작업지시에 입력한 툴 사용실적 전부(P-05-01 에서 입력한 것). */
 export const useHistoryToolUsages = (
   workOrderId: number | null,
   enabled: boolean,
@@ -184,10 +176,6 @@ export const useHistoryToolUsages = (
   });
 };
 
-/**
- * 「반납」 탭 — 이 작업지시에서 반납 처리한 자재(P-02-16). 같은 조회가 관리웹 최종 마감의 폐기 · 채움 · 투입 확인도
- * 함께 주므로 현장 반납만 남긴다. 취소한 줄도 남긴다(흐리게 보인다).
- */
 export const useHistoryReturns = (
   workOrderId: number | null,
   enabled: boolean,
@@ -212,10 +200,6 @@ export const useHistoryReturns = (
   });
 };
 
-/**
- * 「작업 기록」 — 작업지시의 시작 · 중단 · 재개 · 종료 · 마감을 시각 차례로 한 번에 받는다.
- * 마감 줄의 내용(양품 · 불량 수량)은 화면이 붙인다.
- */
 export const useHistoryEvents = (
   workOrderId: number | null,
   closedNote: string | null,
@@ -241,7 +225,6 @@ export const useHistoryEvents = (
   });
 };
 
-/** LOT 마다 생산 LOT 라벨을 몇 번, 언제 마지막으로 찍었는지. */
 export const useLotIssueSummary = (
   lotIds: readonly number[],
 ): UseQueryResult<Map<number, DocumentIssueSummary>> => {

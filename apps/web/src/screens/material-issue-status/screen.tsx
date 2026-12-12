@@ -71,10 +71,6 @@ const t = messages.materialIssueStatus;
 
 type SortTexts = { toDesc: string; toAsc: string; toNone: string };
 
-/**
- * 오른쪽 칸 작성 양식의 주소 열쇠 — `new=1` 이 양식을 열고, 나머지는 양식에 채울 값이다(`readPrefill`).
- * 조회 · 쪽을 옮겨도 양식은 그대로 둔다(아래 `go`). 옛 주소(`?wo=…`)도 양식을 연다.
- */
 const FORM_KEYS = ['new', 'wo', 'woNo', 'item', 'qty', 'reason', 'src'] as const;
 
 const isFormOpen = (params: URLSearchParams): boolean =>
@@ -85,7 +81,6 @@ const readPage = (params: URLSearchParams): number => {
   return Number.isInteger(page) && page > 1 ? page : 1;
 };
 
-/** 쪽 크기. 고를 수 있는 값이 아니면 기본(50)으로 읽는다(#360). */
 const readPageSize = (params: URLSearchParams): number =>
   LIST_PAGE_SIZES.find((size) => String(size) === params.get('size')) ?? PAGE_SIZE;
 
@@ -95,7 +90,6 @@ interface PlanGroup {
   rows: MaterialIssueRequestView[];
 }
 
-/** 계획별 묶음 — 생산계획이 없는 요청(수동 · 지금 방식)은 맨 끝 묶음. */
 const groupByPlan = (rows: readonly MaterialIssueRequestView[]): PlanGroup[] => {
   const groups = new Map<string, PlanGroup>();
   for (const row of rows) {
@@ -116,26 +110,10 @@ const groupByPlan = (rows: readonly MaterialIssueRequestView[]): PlanGroup[] => 
   );
 };
 
-/** 「조건 더보기」에 접힌 칸 — 칩의 키. */
 type HiddenFilterKey = 'plant' | 'warehouse' | 'shortageOnly' | 'failedOnly' | 'groupByPlan';
 
-/**
- * 「출고 요청」 탭 — W-02-11 출고 요청 현황(003 · US5 · US6)과 W-02-10 추가 출고 요청을 한 탭으로 합쳤다(사용자 결정
- * 2026-12-09). 입고 관리 짜임: 위 조회 상자, 왼쪽 요청 목록, 오른쪽 상세 · 작성 양식.
- * 목록 제목 줄 「+ 출고 요청」이 오른쪽 칸에 작성 양식을 연다 — 탭을 건너가지 않는다.
- * 조건 · 쪽 · 고른 요청(`id`) · 열린 양식(`new`)은 주소가 갖는다(screens/W-02-11.md 「진입」).
- *
- * 「부족」 보기는 없앴다(사용자 결정 2026-12-09) — 배포가 소요 전량으로 요청을 만들고 모자란 양은 자동 보충이 생산 창고에
- * 채운다(서버 #1312 · #1315). 못 채우는 양은 목록 「부족」 칸과 상세 요청 품목의 「들어오는 중」 · 「부족」이 보인다.
- *
- * **조회 조건 줄에 보이는 칸은 셋이다**(C-6) — 출고 작업일 · 생산일 · W/O. 공장 · 출발 생산 창고와 세 확인칸은
- * 「조건 더보기」에 접고, 처음 값과 다른 것만 칩으로 알린다(공장은 첫 공장이 처음 값이다). 상태 줄은 그대로 둔다.
- * 「초기화」는 처음 값(공장은 지금 공장)과 다를 때만 보인다.
- */
 export interface MaterialIssueStatusScreenProps {
-  /** 새 요청을 만들 수 있는가(W-02-10) — 아니면 「+ 출고 요청」을 두지 않는다(`route.tsx`). */
   canCreate?: boolean;
-  /** 0시 자동 배포를 켜고 끌 수 있는가(W-02-12) — 아니면 스위치는 상태만 보인다(`route.tsx`). */
   canToggleRelease?: boolean;
 }
 
@@ -146,7 +124,6 @@ export const MaterialIssueStatusScreen = ({
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const formOpen = canCreate && isFormOpen(searchParams);
-  /* 채울 값이 바뀌면 양식을 새로 연다 — 양식은 채울 값을 열 때 한 번만 읽는다. */
   const formKey = FORM_KEYS.map((key) => searchParams.get(key) ?? '').join('|');
   const applied = readFilters(searchParams);
   const page = readPage(searchParams);
@@ -165,7 +142,6 @@ export const MaterialIssueStatusScreen = ({
 
   const [draft, setDraft] = useState<StatusFilters>(filters);
   const [draftSource, setDraftSource] = useState(searchParams.toString());
-  /* 주소가 바뀌면(뒤로가기 · 초기화) 조건 줄을 주소 값으로 다시 세운다 — 렌더 중 갱신. */
   if (draftSource !== searchParams.toString()) {
     setDraftSource(searchParams.toString());
     setDraft(filters);
@@ -175,13 +151,11 @@ export const MaterialIssueStatusScreen = ({
 
   const list = useRequestList(filters, page, pageSize, plantId !== null);
   const warehouses = useWarehouseOptions(plantId);
-  /* 0시 자동 배포(서버 #1357) — 서버가 아직 주지 않으면 스위치 · 「배포」 줄을 두지 않는다. */
   const releaseSetting = useReleaseSetting(plantId);
 
   const go = (next: StatusFilters, nextPage = 1, id?: number, nextSize = pageSize): void => {
     const params = toSearchParams(next, nextPage, nextSize);
     if (id !== undefined) params.set('id', String(id));
-    /* 열린 작성 양식은 조회 · 쪽을 옮겨도 그대로 둔다 — 적던 초안이 사라지지 않게. */
     for (const key of FORM_KEYS) {
       const value = searchParams.get(key);
       if (value !== null) params.set(key, value);
@@ -189,15 +163,10 @@ export const MaterialIssueStatusScreen = ({
     setSearchParams(params);
   };
 
-  /*
-   * 조회 — 조건 줄의 공장이 비어 있으면(공장 목록을 받기 전에 조건 줄을 세웠다) 지금 조회 중인 공장을 싣는다.
-   * 빼고 보내면 주소에서 공장이 빠져 첫 공장으로 넘어갔다(omf-all-around#232 1).
-   */
   const search = (): void => {
     go({ ...draft, plant: draft.plant === '' ? filters.plant : draft.plant });
   };
 
-  /* 요청을 고르면 오른쪽 칸은 그 상세다 — 열려 있던 작성 양식은 닫는다. */
   const select = (id: number | null): void => {
     const params = new URLSearchParams(searchParams);
     for (const key of FORM_KEYS) params.delete(key);
@@ -206,7 +175,6 @@ export const MaterialIssueStatusScreen = ({
     setSearchParams(params);
   };
 
-  /* 「+ 출고 요청」 — 고른 요청을 풀고 빈 양식을 연다. */
   const openForm = (): void => {
     const params = new URLSearchParams(searchParams);
     for (const key of FORM_KEYS) params.delete(key);
@@ -221,10 +189,7 @@ export const MaterialIssueStatusScreen = ({
     setSearchParams(params);
   };
 
-  /* 초기화는 공장을 남긴다. 주소가 그대로여도(이미 처음 값) 조건 줄의 고친 값은 되돌린다. */
-  /* 초기화는 「출고 완료일」 정렬도 풀어 서버 기본 순서로 돌아간다(FR-023a · 사용자 결정 2026-12-01). */
   const resetFilters: StatusFilters = { ...EMPTY_FILTERS, plant: filters.plant };
-  /* 「출고 예정일」 · 「출고 완료일」 열 제목: 내림차순 → 오름차순 → 기본(FR-023a · 사용자 지시 2026-12-09). 1쪽으로. */
   const sortBy = (column: SortColumn): void => {
     go({ ...filters, sort: nextSort(filters.sort, column) });
   };
@@ -257,9 +222,6 @@ export const MaterialIssueStatusScreen = ({
       </button>
     );
   };
-  /*
-   * 목록 열 — 상태가 맨 앞, W/O 열은 뺐다(상세에 있음) · 폭은 머리칸 끝을 끌어 바꾸고 브라우저에 남는다(사용자 지시 2026-12-09).
-   */
   const listColumns = useColumnWidths<MaterialIssueRequestView>(
     'omf-mes:material-issue-status:columns:list',
     [
@@ -298,7 +260,6 @@ export const MaterialIssueStatusScreen = ({
     filters,
   );
 
-  /* 접힌 칸의 조건만 칩으로 — 보이는 칸(출고 작업일 · 생산일 · W/O)은 칩으로 겹쳐 적지 않는다. */
   const firstPlant = plants.data?.[0];
   const plantName = plants.data?.find((plant) => plant.plantId === plantId)?.plantName;
   const warehouseName =
@@ -319,7 +280,6 @@ export const MaterialIssueStatusScreen = ({
   ];
   const removeHidden = (key: HiddenFilterKey): void => {
     switch (key) {
-      /* 공장을 풀면 첫 공장으로 돌아간다. 출발 생산 창고는 공장에 딸려 함께 비운다. */
       case 'plant':
         go({ ...filters, plant: '', warehouse: '' });
         return;
@@ -334,16 +294,9 @@ export const MaterialIssueStatusScreen = ({
     }
   };
 
-  /*
-   * 조회 줄 — W/O 진행현황 · 작업계획 · 입고 관리와 같은 모양(사용자 지시 2026-12-04 「참고해서 compact 하게」): 칸 위에 이름,
-   * 폭이 정해진 칸 한 줄, 줄 오른쪽 끝에 [조회] [초기화] [조건 더보기]. 펼친 칸은 줄을 바꾸지 않고 W/O 칸 뒤에 잇는다.
-   * 상태는 이 줄이 아니라 표 바로 위 확인칸 줄이 맡는다(누르면 바로 조회).
-   */
-  /* 조회 상자의 안 — 상자(`pane`)는 `ListDetailWorkspace` 가 씌운다. */
   const filterBar = (
     <div className="material-issue-status-filters filter-field-surface">
       <div className="filter-bar material-issue-status-filter-row">
-        {/* FR-023 — 출고 예정일 하나(범위 아님). 비우면 날짜로 거르지 않는다. */}
         <FilterField label={t.filters.issueWorkDate} className="filter-field-sm">
           {(id) => (
             <DatePicker
@@ -355,7 +308,6 @@ export const MaterialIssueStatusScreen = ({
             />
           )}
         </FilterField>
-        {/* FR-023b — 출고 완료일 하나. 비우면 날짜로 거르지 않는다. */}
         <FilterField label={t.filters.issueCompletedDate} className="filter-field-sm">
           {(id) => (
             <DatePicker
@@ -389,14 +341,12 @@ export const MaterialIssueStatusScreen = ({
             }}
           />
         </div>
-        {/* `hidden` 은 감싸는 상자에 둔다 — 줄의 display 가 속성을 덮는다. */}
         <div id={more.id} className="material-issue-status-filter-more" hidden={!more.isOpen}>
           <div className="filter-bar material-issue-status-filter-row">
             <FilterField label={t.filters.plant} className="filter-field-place">
               {(id) => (
                 <Select
                   id={id}
-                  /* 처음 열 때(주소에 공장이 없거나 목록을 받기 전)도 실제 조회 중인 공장을 보인다(G2 2). */
                   value={draft.plant === '' ? filters.plant : draft.plant}
                   options={(plants.data ?? []).map((plant) => ({
                     value: String(plant.plantId),
@@ -459,7 +409,6 @@ export const MaterialIssueStatusScreen = ({
     </div>
   );
 
-  /* 상태 — 표 바로 위 한 줄(W/O 진행현황의 상태 줄과 같은 자리). 여럿 고를 수 있고, 누르면 바로 조회한다. */
   const statusChecks = (
     <CheckFilter
       label={t.filters.status}
@@ -470,7 +419,6 @@ export const MaterialIssueStatusScreen = ({
     />
   );
 
-  /* 줄 차례(묶음마다 1부터)로 짝수 줄에 옅은 바탕을 깐다 — 공용 표(DS Table zebra)와 같은 `data-parity`. */
   const row = (request: MaterialIssueRequestView, index: number): ReactNode => (
     <tr
       key={request.materialIssueRequestId}
@@ -494,7 +442,6 @@ export const MaterialIssueStatusScreen = ({
           type="button"
           className={`link-cell ${ROW_PICK_CLASS}`}
           aria-current={request.materialIssueRequestId === selectedId ? 'true' : undefined}
-          /* 고른 줄을 한 번 더 누르면 고르기를 푼다(사용자 지시 2026-11-27 · #360). */
           onClick={() =>
             select(
               request.materialIssueRequestId === selectedId ? null : request.materialIssueRequestId,
@@ -535,12 +482,6 @@ export const MaterialIssueStatusScreen = ({
 
     return (
       <>
-        {/*
-         * 표 모양은 자재 창고 출고 목록의 공용 표와 같다(사용자 지시 2026-12-10 「목록 테이블 스타일 통일」) — 테두리 상자 없이
-         * 회색 머리줄 · 짝수 줄 옅은 바탕 · 같은 칸 여백. 생산계획별 묶음 줄 때문에 공용 표 대신 직접 그린다. 좁으면 가로로 민다.
-         * 오른쪽에 상세가 서며 열을 줄였다(사용자 결정 2026-12-09): 생산일 · 입고지는 상세로. 출고 완료일은 정렬(FR-023a)이
-         * 걸린 열이라 남긴다.
-         */}
         <div className="material-issue-status-list-box" style={listColumns.style}>
           <table
             className="material-issue-status-table is-resizable"
@@ -593,7 +534,6 @@ export const MaterialIssueStatusScreen = ({
             ))}
           </table>
         </div>
-        {/* 공용 쪽 이동 줄 — 1쪽 · 0건이어도 늘 보인다. 쪽 크기를 바꾸면 첫 쪽부터 다시 받는다(#360). */}
         <PageNav
           meta={{ page, size: pageSize, total }}
           onChangePage={(nextPage) => go(filters, nextPage)}
@@ -604,7 +544,6 @@ export const MaterialIssueStatusScreen = ({
     );
   };
 
-  /* 공장을 아직 모르면 목록을 그리지 않는다 — 공장으로 거르는 조회다. */
   const plantGate = (): ReactNode => {
     if (plants.isError) {
       return <LoadErrorAlert error={plants.error} onRetry={() => void plants.refetch()} />;
@@ -625,10 +564,6 @@ export const MaterialIssueStatusScreen = ({
     );
   };
 
-  /*
-   * 오른쪽 칸 — 열린 작성 양식이 먼저, 그다음 고른 요청의 상세, 둘 다 없으면 고르라는 빈 칸.
-   * 상세는 예전엔 덮는 창이었다(2026-12-04 결정) — 두 탭을 합치며 입고 관리 짜임 좌우로 바꿨다(사용자 결정 2026-12-09).
-   */
   const detailContent = (): ReactNode => {
     if (formOpen) {
       return (
@@ -637,11 +572,9 @@ export const MaterialIssueStatusScreen = ({
           prefill={readPrefill(searchParams)}
           onClose={closeForm}
           onShowExisting={(workOrderNo) => {
-            /* 왼쪽 목록을 이 W/O 로 거른다 — 작성 양식은 `go` 가 그대로 둔다. */
             go({ ...filters, q: workOrderNo });
           }}
           onCreated={() => {
-            /* 새 요청이 목록에 바로 보이게 다시 받는다. */
             void queryClient.invalidateQueries({ queryKey: statusKeys.all });
           }}
         />
@@ -676,9 +609,6 @@ export const MaterialIssueStatusScreen = ({
           />
         }
       />
-      {/*
-       * 조회 상자 · 목록 · 오른쪽 칸 — 입고 관리 짜임(사용자 결정 2026-12-09 「출고 요청」 탭 합치기 시안 ①~③).
-       */}
       <ListDetailWorkspace
         storageKey="omf-mes:material-issue"
         filter={{

@@ -2,10 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { resolveApiTarget } from './api-target.mjs';
 
-/**
- * **설치본이 어디를 부르는가**를 지킨다. 여기가 흔들리면 화면에는 「서버에 연결하지
- * 못했습니다」로만 보이고, 원인은 구워서 단말에 올려야 드러난다.
- */
 describe('resolveApiTarget', () => {
   it('원점을 그대로 낸다', () => {
     expect(resolveApiTarget('http://example.test', true)).toBe('http://example.test');
@@ -16,7 +12,6 @@ describe('resolveApiTarget', () => {
     expect(resolveApiTarget('http://example.test/', true)).toBe('http://example.test');
   });
 
-  /* ⛔ 이 값이 통과하면 요청이 `/api/api/...` 로 나간다 — 실측된 함정이다. */
   it('`/api` 가 붙은 값을 거절한다', () => {
     expect(() => resolveApiTarget('http://example.test/api', true)).toThrow(/경로가 붙어 있다/);
     expect(() => resolveApiTarget('http://example.test/api/', true)).toThrow(/경로가 붙어 있다/);
@@ -27,7 +22,6 @@ describe('resolveApiTarget', () => {
     expect(() => resolveApiTarget('pop://app', true)).toThrow(/http·https/);
   });
 
-  /* ⛔ 비어 있으면 화면이 `pop://app/api` 를 부르고 셸이 404 를 돌려준다 — 죽은 설치본이다. */
   it('릴리스에서 비면 멈춘다', () => {
     expect(() => resolveApiTarget('', true)).toThrow(/비어 있다/);
     expect(() => resolveApiTarget(undefined, true)).toThrow(/비어 있다/);

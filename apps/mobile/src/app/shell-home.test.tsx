@@ -16,21 +16,12 @@ import { appRoutes } from '../routes';
 import { hiddenScreens, homeAreas, parentScreenOf, screenOf } from './home-menu';
 import { HomeAreaScreen, ShellHome } from './shell-home';
 
-/*
- * 작업 목록에 걸 자리가 아닌 것.
- * - 홈 자신과 업무 목록, 사번 확인
- * - 전송 기록 두 화면 — 업무가 아니다. 앱바의 칩과 홈의 전송 현황이 그 길이고, 걸린 것이 없을
- *   때는 갈 일이 없다.
- * - 설정 — 업무가 아니다. 작업 목록 앱바의 설정 아이콘이 그 길이다.
- * - 감춘 작업 화면(`hiddenScreens`) — 라우트는 남기고 목록에서만 뺐다(피처 010 재포장).
- */
 const NOT_LISTED = new Set([
   'screens',
   'screens/:area',
   'outbox',
   'rejections',
   'settings',
-  /* 닫은 공정 인계(피처 016 · D-7) — 홈으로 넘기는 주소만 남았다. */
   'wip-handover',
   ...hiddenScreens.map((hidden) => hidden.to.slice(1)),
 ]);
@@ -55,10 +46,6 @@ const Shell = ({
   path?: string;
   send?: OutboxTransport;
 }) => (
-  /*
-   * 홈이 남은 작업 수를 부른다(피처 002) — 이 시험들은 그 수를 재지 않으므로 조회는 늘 실패하게 둔다.
-   * 실패하면 배지가 서지 않아 지금과 같은 홈이다(배지는 `shell-home.badge.test.tsx`).
-   */
   <QueryClientProvider client={createTestQueryClient()}>
     <ApiClientProvider
       client={createApiClient({
@@ -85,7 +72,6 @@ const HomeRoutes = () => (
   </Routes>
 );
 
-/* 화면이 적던 것을 남기는 자리를 대신한다. */
 const DraftingScreen = () => {
   const [, setDraft] = useTaskDraft(
     'inbound-receipt',
@@ -109,7 +95,6 @@ const DraftingScreen = () => {
   );
 };
 
-/* 보내지 못한 것을 담는 자리를 대신한다. */
 const EnqueueScreen = () => {
   const { enqueue } = useOutbox();
 
@@ -137,12 +122,6 @@ beforeEach(() => {
   localStorage.clear();
 });
 
-/**
- * 홈이 화면 목록의 전부다.
- *
- * 이 셸에는 좌측 레일이 없어 홈에 걸리지 않은 화면은 주소를 아는 사람만 연다. 실제로 임시
- * 위치 적재가 라우트에만 있고 홈에 없어, 만들어 놓고도 현장에서 열 수 없었다.
- */
 describe('작업 목록', () => {
   it('라우트에 있는 작업 화면이 모두 어느 업무엔가 걸려 있다', () => {
     const linked = new Set<string>();
@@ -162,10 +141,6 @@ describe('작업 목록', () => {
     expect(missing).toEqual([]);
   });
 
-  /*
-   * Q21 피처 010 — 출하는 PDA 피킹 → OQC → POP 출하 완료로 끝나 재포장(포장 수정)을 쓰지 않는다.
-   * 제품 출하 업무에서 감추되 라우트는 남긴다(배포 전 진행분).
-   */
   it('창고 작업 목록에서 생산창고 입고를 열 수 있다', () => {
     render(
       <Shell path="/screens/warehouse">
@@ -229,8 +204,6 @@ describe('작업 목록', () => {
     }
   });
 
-  /* 스물한 타일을 늘어놓던 첫 화면을 네 업무로 줄였다(사용자 지시 2026-10-20). */
-  /* 생산 현장 업무는 감췄다(사용자 지시 2026-11-20). */
   it('첫 화면에는 세 업무만 선다', () => {
     render(
       <Shell>
@@ -245,10 +218,6 @@ describe('작업 목록', () => {
         .getAllByRole('link')
         .map((link) => link.getAttribute('href')),
     ).toEqual(['/screens/inbound', '/screens/warehouse', '/screens/shipping']);
-    /*
-     * 창고 10 — 피처 011 이 적치 기록(M-01-14)을, 피처 019 가 반납 입고(M-01-15)를, 피처 021 이 생산창고 출고(M-01-16)를,
-     * 재고 이동에서 떼어 낸 위치 이동(2026-12-10)을 더했다. 이 기기의 창고를 아직 모르면 위치 이동도 건다.
-     */
     expect(screen.getByRole('link', { name: /^창고/ })).toHaveTextContent('화면 11개');
   });
 
@@ -267,7 +236,6 @@ describe('작업 목록', () => {
     expect(within(list).getAllByRole('link')).toHaveLength(11);
   });
 
-  /* 재고 이동 「보내기」 탭에 섞여 있던 같은 창고 안 위치 이동을 따로 된 메뉴로 떼어 냈다(사용자 결정 2026-12-10, 개선안 A). */
   it('창고 업무에 「위치 이동」이 「재고 이동」 바로 다음에 나타난다', async () => {
     const user = userEvent.setup();
     render(
@@ -288,7 +256,6 @@ describe('작업 목록', () => {
     );
   });
 
-  /* 피처 019 — 반납 입고(M-01-15)가 적치 바로 아래, 그 다음이 적치 기록이다(시안 ④). */
   it('FR-003 · D-6 · US2-1 창고 업무에 「반납 입고」 · 「적치 기록」이 적치 다음에 차례로 나타난다', async () => {
     const user = userEvent.setup();
     render(
@@ -306,7 +273,6 @@ describe('작업 목록', () => {
     expect(hrefs.indexOf('/putaway-history')).toBe(hrefs.indexOf('/putaway') + 2);
   });
 
-  /* 피처 021 — 생산창고 출고(M-01-16)가 자재 출고·피킹(M-01-08) 바로 다음이다(시안 ①). */
   it('FR-019 창고 업무에 「생산창고 출고」가 「자재 출고·피킹」 바로 다음에 나타난다', async () => {
     const user = userEvent.setup();
     render(
@@ -327,7 +293,6 @@ describe('작업 목록', () => {
     );
   });
 
-  /* 적치에서 LOT 을 들고만 들어온다 — 목록에서 열면 안내뿐이었다(사용자 지시 2026-11-23). */
   it('임시 위치 적재는 창고 업무에 없고 라우트는 남는다', () => {
     render(
       <Shell path="/screens/warehouse">
@@ -355,7 +320,6 @@ describe('작업 목록', () => {
     expect(screen.getByRole('heading', { name: '업무' })).toBeInTheDocument();
   });
 
-  /* 사용자 전환은 앱바의 사번 칩이, 설정은 그 오른쪽 아이콘이 한다(사용자 지시 2026-11-23). */
   it('맨 아래에 「사용자 전환」 · 「설정」 단추를 두지 않는다', () => {
     render(
       <Shell>
@@ -367,7 +331,6 @@ describe('작업 목록', () => {
     expect(screen.queryByRole('button', { name: /설정/ })).toBeNull();
   });
 
-  /* 걸린 것이 없는데 자리를 세우면 0 이 홈 맨 위를 차지한다. */
   it('이어서 할 작업도 못 보낸 기록도 없으면 맨 위에 아무것도 세우지 않는다', () => {
     render(
       <Shell>

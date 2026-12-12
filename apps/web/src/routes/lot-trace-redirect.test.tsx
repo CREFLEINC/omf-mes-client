@@ -21,7 +21,6 @@ const renderAt = (url: string) =>
     </MemoryRouter>,
   );
 
-/* 피처 015 FR-018 · SC-005 — W-02-09 옛 주소는 LOT 종류에 맞는 새 화면에서 그 LOT 을 골라 연다. */
 describe('옛 주소 /production/lot-trace', () => {
   it('Q21 mlot + selected → 자재 기준 생산 추적 ?lot=', () => {
     renderAt('/production/lot-trace?mlot=ITEM-A%7C1&selected=201&from=2026-11-01');

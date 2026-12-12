@@ -1,15 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-02-06 P/O 변경 관리자 확인.
- *
- * ⚠ **「확인」은 승인이 아니다.** 결재선이 없는 단일 행위라 `phê duyệt`(승인)을 쓰지 않고
- * `xác nhận`(확인)으로 옮긴다 — 사이드바 이름(`Quản trị xác nhận thay đổi P/O`)과 맞춘다.
- *
- * ⚠ **`판정` 은 검사 판정이 아니다.** 여기서는 「반영이냐 강행이냐」를 고르는 일이라
- * 용어집의 `đánh giá`(검사·상태 판정)가 아니라 `quyết định` 으로 옮긴다.
- */
 export const poChangeReview: Translated<typeof ko.poChangeReview> = {
   title: 'Quản trị xác nhận thay đổi P/O',
   breadcrumbRoot: 'Sản xuất',
@@ -35,7 +26,6 @@ export const poChangeReview: Translated<typeof ko.poChangeReview> = {
       changedFields: 'Mục thay đổi',
       acknowledged: 'Xác nhận',
     },
-    /** 지어내지 않고 모른다고 적는다 — 원문이 그렇게 돼 있다. */
     changedFieldsUnknown: 'Không có nội dung thay đổi',
     changedFieldsOutOfScope: 'Chưa rõ mục',
     unacknowledgedChip: 'Chưa xác nhận',
@@ -102,10 +92,6 @@ export const poChangeReview: Translated<typeof ko.poChangeReview> = {
     adjustment: 'Hãy sửa lỗi số lượng điều chỉnh',
     saving: 'Đang lưu xử lý xác nhận',
   },
-  /**
-   * ⚠ **부딪치는 상대가 사람이 아니라 ERP 배치다.** 공용 저장 충돌 문구(`người khác`)를 쓰면
-   * 동료를 찾으러 간다 — 주어를 ERP 로 못박는다.
-   */
   conflict: {
     title: 'ERP đã thay đổi lần nữa',
     description:

@@ -117,7 +117,6 @@ describe('설비 배정 중복', () => {
     expect(new Set(splits)).toEqual(
       new Set(['released=false open=null', 'released=null open=true']),
     );
-    /* 두 갈래에 같은 W/O 가 와도 한 줄이다. */
     expect(screen.getAllByRole('row', { name: 'ERP-2 WO-2 배정 상세' })).toHaveLength(1);
   });
   it('고른 배정을 다시 누르면 상세가 풀리고 겹치는 배정을 저절로 다시 고르지 않는다', async () => {
@@ -184,7 +183,6 @@ describe('설비 배정 중복', () => {
     expect(screen.getByRole('button', { name: /^선택$/ })).toBeDisabled();
     await user.click(screen.getByRole('row', { name: 'EQ-2 사출 2호기 배정 내역 확인' }));
     await waitFor(() => expect(screen.getByRole('button', { name: /^선택$/ })).toBeEnabled());
-    /* 고른 설비를 다시 누르면 풀려 [선택]이 꺼지고, 다시 고르면 켜진다. */
     await user.click(screen.getByRole('row', { name: 'EQ-2 사출 2호기 배정 내역 확인' }));
     expect(screen.getByRole('button', { name: /^선택$/ })).toBeDisabled();
     await user.click(screen.getByRole('row', { name: 'EQ-2 사출 2호기 배정 내역 확인' }));

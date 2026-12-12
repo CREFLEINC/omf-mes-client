@@ -9,17 +9,10 @@ import {
   toInspectionResultRound,
 } from './types';
 
-/**
- * 「틀려도 조용한 것」만 잰다 — 이 셋은 틀려도 **화면이 멀쩡히 돈다.**
- *
- * `latestRound` 가 잘못 고르면 다른 회차 위에 판정을 쌓고, `formatDateTime` 이 값을 삼키면
- * 서버가 보낸 시각이 화면에서 사라진다. 둘 다 오류도 빈 화면도 내지 않는다.
- */
 describe('latestRound', () => {
   it('서버가 준 차례를 믿지 않고 회차 번호로 고른다 — 정렬이 계약에 적혀 있지 않다', () => {
     const rounds = [reinspectionRound, confirmedRound].map(toInspectionResultRound);
 
-    /* 큰 회차가 뒤에 오도록 뒤집어도 같은 것을 고른다. */
     expect(latestRound(rounds)?.inspectionRound).toBe(2);
     expect(latestRound(rounds.slice().reverse())?.inspectionRound).toBe(2);
   });

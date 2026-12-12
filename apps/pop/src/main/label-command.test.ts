@@ -22,7 +22,6 @@ const lotFields = {
 };
 
 describe('명령줄 읽기', () => {
-  // ⚠ 깃발이 없으면 평소 기동이다 — 여기서 막으면 단말이 켜지지 않는다.
   it.each([[[]], [['--inspect']], [['/path/to/app']]])('라벨 깃발이 없으면 비운다', (argv) => {
     expect(parseLabelCommand(argv)).toBeUndefined();
   });
@@ -44,14 +43,12 @@ describe('명령줄 읽기', () => {
     });
   });
 
-  /* ⭐ 여러 대가 물린 단말에서만 이름으로 고른다. */
   it('보낼 프린터 이름을 명령에서 읽는다', () => {
     expect(
       parseLabelCommand(['app', '--print-sample', 'lot', '--printer', 'TSC TTP-247'])?.printerName,
     ).toBe('TSC TTP-247');
   });
 
-  // ⚠ 이름을 안 주면 OS 기본 프린터로 간다 — 여기서 이름을 지어내지 않는다.
   it.each([
     [['app', '--print-sample', 'lot']],
     [['app', '--print-sample', 'lot', '--printer', '   ']],
@@ -59,7 +56,6 @@ describe('명령줄 읽기', () => {
     expect(parseLabelCommand(argv)?.printerName).toBeUndefined();
   });
 
-  /* ⛔ 값을 빠뜨린 깃발이 다음 깃발을 값으로 삼키면 엉뚱한 프린터로 보낸다. */
   it('값을 빠뜨린 깃발이 다음 깃발을 삼키지 않는다', () => {
     expect(
       parseLabelCommand(['app', '--print-sample', 'lot', '--printer', '--print-label'])
@@ -67,10 +63,6 @@ describe('명령줄 읽기', () => {
     ).toBeUndefined();
   });
 
-  /*
-   * ⛔ 모르는 값을 견본으로 흘려보내지 않는다. 잘못 적은 것을 조용히 기본값으로 바꾸면
-   *    엉뚱한 규격이 나오고, 그 종이는 이미 자재에 붙는다.
-   */
   it.each([
     [['app', '--print-sample']],
     [['app', '--print-sample', 'pallet']],
@@ -107,10 +99,6 @@ describe('값 파일에서 라벨 만들기', () => {
     );
   });
 
-  /*
-   * ⛔ 여기가 「빈 칸이 있는 라벨을 찍지 않는다」가 서는 자리다. 라벨은 나오는 순간 자재에
-   *    붙고, 빠진 칸은 그 자재의 이력을 끊는다.
-   */
   it('빠진 값을 한 번에 말하고 아무것도 만들지 않는다', () => {
     const broken = { ...lotFields, lotNo: '  ', qty: '' };
 
@@ -132,10 +120,6 @@ describe('값 파일에서 라벨 만들기', () => {
 });
 
 describe('견본', () => {
-  /*
-   * ⭐ **대지는 «걸린 라벨지»다**(사용자 확인 2026-09-08) — 서식 크기가 아니다. 어긋나게
-   *    적으면 프린터가 오류를 내고 한 장도 안 나온다.
-   */
   it.each(['lot', 'shipping'] as const)('%s 견본은 걸린 라벨지 대지를 잡는다', (kind) => {
     expect(sampleLabel(kind)).toContain('SIZE 100 mm,60 mm');
   });
@@ -146,10 +130,6 @@ describe('손으로 적은 JSON', () => {
     expect(parseHandWrittenJson('{ "port": "COM3" }')).toEqual({ port: 'COM3' });
   });
 
-  /*
-   * ⚠ 메모장이 UTF-8 로 저장하면 보이지 않는 표식이 앞에 붙는다. 그대로 넘기면 파일은
-   *   멀쩡해 보이는데 앱만 형식이 틀렸다고 해서 사람이 원인을 찾을 수 없다.
-   */
   it('메모장이 붙인 BOM 을 견딘다', () => {
     expect(parseHandWrittenJson('﻿{ "port": "COM3" }')).toEqual({ port: 'COM3' });
   });

@@ -10,27 +10,20 @@ import type { HierarchyCode } from './types';
 
 const t = messages.defectCauseCode;
 
-/** 상세 코드에 연결된 공정 한 줄. */
 export interface LinkedProcess {
   processId: number;
   processName: string;
-  /** 공정 목록에서 찾지 못하면 빈 글 */
   processCode: string;
 }
 
 export interface CodeDetailPaneProps {
   adapter: CodeAdapter;
-  /** 고른 코드 — 목록 줄 값(상세 응답을 받기 전에도 바로 그린다). */
   code: HierarchyCode;
-  /** 상세 코드의 상위 대분류. 대분류이거나 찾지 못하면 null */
   parent: HierarchyCode | null;
-  /** 대분류의 하위 코드(미사용 포함 전체 목록 기준) */
   children: readonly HierarchyCode[];
   referenceCountOf: (id: number) => number | null;
   linkedProcessCountOf: (id: number) => number | null;
-  /** 상세 코드의 연결 공정 — 받는 중이면 null */
   linkedProcesses: readonly LinkedProcess[] | null;
-  /** 수정 · 사용 중지는 상세 응답(잠금 토큰)을 받은 뒤에 누를 수 있다. */
   actionsReady: boolean;
   onEdit: () => void;
   onToggleActive: () => void;
@@ -42,11 +35,6 @@ export interface CodeDetailPaneProps {
 const orEmpty = (value: string | null | undefined): string =>
   value === null || value === undefined || value === '' ? t.values.empty : value;
 
-/**
- * 불량코드 상세 — 입고 관리 상세처럼 위에 격자 표, 아래에 딸린 표(2026-12-09 사용자 결정).
- * 대분류는 하위 코드 표 + [+ 하위 코드], 상세 코드는 연결 공정 표(읽기만 — 고치기는 공정 연결 탭).
- * 목록 줄 끝에 있던 [사용 중지 · 재사용] [수정]은 이 상세 위 한 곳으로 옮겼다.
- */
 export const CodeDetailPane = ({
   adapter,
   code,
@@ -148,7 +136,6 @@ export const CodeDetailPane = ({
         <span className="defect-cause-section-count">
           {t.detail.childCountValue(children.length)}
         </span>
-        {/* 미사용 대분류에는 하위를 더하지 않는다(#209). */}
         {code.isActive && (
           <Button
             variant="outlined"
@@ -219,7 +206,6 @@ export const CodeDetailPane = ({
   return (
     <div className="defect-cause-detail">
       <div className="defect-cause-detail-actions">
-        {/* 사용 중이면 사용 중지, 미사용이면 같은 자리에 재사용(#209). */}
         <Button
           variant="outlined"
           size="sm"
@@ -247,7 +233,6 @@ export const CodeDetailPane = ({
   );
 };
 
-/** 아무것도 고르지 않았을 때 — 다른 목록 · 상세 화면과 같은 안내. */
 export const CodeDetailEmpty = () => (
   <EmptyState
     size="sm"

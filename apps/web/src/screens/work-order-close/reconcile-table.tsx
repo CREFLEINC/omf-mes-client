@@ -15,25 +15,16 @@ import { LotReviewTable } from './lot-review-table';
 import type { WorkOrderFinalClosePreview, WorkOrderFinalClosePreviewMaterial } from './queries';
 
 const t = messages.workOrderClose.finalClose;
-/** 자재코드 · 자재명 · 단위 + 수량 일곱 칸. */
 const BASE_COLUMN_COUNT = 10;
 
 const qty = (value: number | null): string => (value === null ? '—' : formatQtyNumber(value));
 
 export interface ReconcileTableProps {
   preview: WorkOrderFinalClosePreview;
-  /** 등록 단추를 둘지 — 권한 · 최종 마감 전 · 대조 대상. */
   canWrite: boolean;
   onAction: (target: AdjustTarget) => void;
 }
 
-/**
- * 소모 대조표(020 시안 ② · FR-005) — 품목마다 기대 소모 · 출고 · 반영 반납 · 폐기 · 채움 · 실제 소모 · 차이. 숫자 칸은
- * 단위를 빼고 자재 칸에 「단위 EA」로 한 번 적는다. 품목 줄을 펼치면 LOT 표. 반제품 줄은 대조하지 않는다.
- *
- * ⭐ 이관(서버 #1325)이 있는 작업지시에만 출고 옆에 「이관 받음 · 이관 보냄」 칸을 둔다 — 실제 소모 = 출고 + 이관 받음 − 이관 보냄
- *    − 반납 − 폐기 + 채움이라, 칸이 없으면 줄의 셈이 맞아 보이지 않는다. 이관이 없으면 표는 종전과 같다.
- */
 export const ReconcileTable = ({
   preview,
   canWrite,
@@ -43,7 +34,6 @@ export const ReconcileTable = ({
   const showTransfer = preview.materials.some(
     (material) => material.transferredInQty > 0 || material.transferredOutQty > 0,
   );
-  /* 처리 칸은 줄 단추(채움)가 하나라도 있을 때만 — 한 행에 한 줄(사용자 지시 2026-12-10). */
   const fillOf = (material: WorkOrderFinalClosePreviewMaterial): number | null =>
     canWrite && material.judgement !== 'NOT_RECONCILED' ? fillQtyOf(material) : null;
   const showActions = preview.materials.some((material) => fillOf(material) !== null);
@@ -103,7 +93,6 @@ export const ReconcileTable = ({
         </thead>
         <tbody>
           {preview.materials.map((material, index) => {
-            /* 줄무늬는 자재 줄끼리 센다 — 펼친 LOT 줄은 세지 않는다(DS 표와 같은 짝수 줄 바탕). */
             const parity = index % 2 === 0 ? 'odd' : 'even';
             if (material.judgement === 'NOT_RECONCILED')
               return (
@@ -130,7 +119,6 @@ export const ReconcileTable = ({
             return (
               <Fragment key={material.itemId}>
                 <tr data-parity={parity}>
-                  {/* 처리 칸은 맨 앞(사용자 지시 2026-12-10). */}
                   {showActions && (
                     <td>
                       {fill !== null && (

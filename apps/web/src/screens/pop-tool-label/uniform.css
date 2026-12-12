@@ -1,5 +1,3 @@
-/* P-05-03 금형 QR 라벨 발행 — 직접 등록 LOT 라벨(P-06-03 `pop-direct-lot-label/uniform.css`)과 같은 모양(화면 전용 `ptl-*`).
- * 공통 모양은 `app/pop-uniform.css`. */
 
 .ptl-title {
   position: absolute;
@@ -11,7 +9,6 @@
   margin: 0;
 }
 
-/* ── 위 구획: 스캔 칸 ── */
 .ptl-top > .pu-card-body {
   display: flex;
   align-items: flex-start;
@@ -29,7 +26,6 @@
   margin: 0;
 }
 
-/* ── 아래 구획: 탭 머리 + 표 + 쪽 넘김 ── */
 .ptl-list .pu-card-head > .pu-seg {
   flex: none;
   width: 380px;
@@ -55,7 +51,6 @@
   margin-top: auto;
 }
 
-/* 재인쇄 사유 — 칸마다 글자 폭에서 시작해 남는 폭을 한 줄의 칸들이 나눠 갖는다(직접 등록 LOT 라벨과 같다). */
 .ptl-reasons .pu-tiles {
   display: flex;
   flex-wrap: wrap;
@@ -66,7 +61,6 @@
   min-width: min(100%, max-content);
 }
 
-/* 표: 바깥 칸(`ptl-table`)이 남는 높이를 갖고 쪽 건수를 잰다. */
 .ptl-table {
   overflow: hidden;
 }
@@ -126,7 +120,6 @@
   stroke-width: 3;
 }
 
-/* 1024 단말: 보기 바꿈을 좁히고, 툴명은 두 줄까지 접는다. */
 @media (max-width: 1100px) {
   .ptl-list .pu-card-head > .pu-seg {
     width: 300px;

@@ -71,7 +71,6 @@ const renderPane = (
   props: Partial<WorkOrderCloseDetailSummaryPaneProps> = {},
 ) => render(<WorkOrderCloseDetailSummaryPane state={state} {...props} />);
 
-/** 머리 표에서 그 이름표의 값 칸. 칸이 없으면 null. */
 const valueOf = (label: string): string | null => {
   const term = screen.queryAllByRole('term').find((dt) => dt.textContent === label);
   return term?.nextElementSibling?.textContent ?? null;
@@ -87,7 +86,6 @@ describe('WorkOrderCloseDetailSummaryPane', () => {
     expect(document.querySelector('dl')).toHaveAccessibleName(t.pane);
     expect(valueOf(t.fields.workOrderNo)).toBe('SYN-WO-ALPHA');
     expect(valueOf(t.fields.statusCode)).toBe('SYN 진행');
-    /* 단위는 지시 수량 칸에만 붙인다. */
     expect(valueOf(t.fields.orderQty)).toBe('100 SYN-EA');
     expect(valueOf(t.fields.goodQty)).toBe('180');
     expect(valueOf(t.fields.itemCode)).toBe('SYN-ITEM');

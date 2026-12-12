@@ -7,8 +7,6 @@ import type { InspectionResult } from './queries';
 import { toInspectionResultTreeRows } from './reinspection-chain';
 import { toInspectionListQuery } from './request-queries';
 
-/* 005 D-18 · T128 — 입하 LOT IQC 결과는 확정 주기(`confirmCycle`)로 「처음」·「재검 n차」, 옛 결과는 사슬 깊이 그대로. */
-
 const t = messages.inspectionResultInsights.overview;
 
 const result = (

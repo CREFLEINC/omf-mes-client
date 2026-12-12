@@ -18,13 +18,11 @@ import { withUom } from './uoms';
 import { useWipAdjustMutation } from './wip-mutations';
 
 const t = messages.lotStatusHistory.detail.wipAdjust;
-/** 서버가 받는 메모 길이의 상한(계약 `WipAdjustmentCreate.memo` maxLength 500). */
 const MEMO_MAX_LENGTH = 500;
 const QTY_FORMAT = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 6 });
 
 export type WipAdjustDirection = 'decrease' | 'increase';
 
-/** 수량 칸 글 → 수(0 보다 큰 유한수만). */
 export const parseWipAdjustQty = (text: string): number | null => {
   const trimmed = text.trim();
   if (trimmed === '') return null;
@@ -32,10 +30,6 @@ export const parseWipAdjustQty = (text: string): number | null => {
   return Number.isFinite(value) && value > 0 ? value : null;
 };
 
-/**
- * 조정 한도(FR-011·012) — 줄이기는 남은 수량까지, 늘리기는 앞서 줄인 만큼까지(조정 누계 ≤ 0, 최대 = −조정 합). 서버가 잠금 안에서
- * 다시 세어 막는다 — 화면은 미리 알린다.
- */
 export const wipAdjustLimitOf = (
   direction: WipAdjustDirection,
   remainingQty: number,
@@ -59,17 +53,11 @@ export interface WipAdjustDialogProps {
   lotId: number;
   lotNo: string;
   remainingQty: number;
-  /** 지금까지의 조정 합(부호 그대로, 0 이하). */
   adjustedQty: number;
   uomCode: string | null;
   onClose: () => void;
 }
 
-/**
- * [조정] 창(피처 018 FR-010~013 · FR-020 · 계약 §10 · 시안 ③) — 구분(줄이기 · 늘리기) · 사유(공통코드 WIP_ADJUST_REASON) ·
- * 수량 · 메모. 처음 값은 줄이기와 첫 사유(시안 가정). 품질 상태 · 최종 마감과 상관없이 받는다. 취소 오퍼레이션이 없다 — 잘못
- * 줄였으면 늘리기로 되돌린다. 넘친 양은 칸 아래에 서버와 같은 문구로 미리 알리고, 그 사이 서버가 막으면 같은 자리에 보인다.
- */
 export const WipAdjustDialog = ({
   lotId,
   lotNo,

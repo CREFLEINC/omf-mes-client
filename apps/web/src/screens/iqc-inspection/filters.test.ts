@@ -206,7 +206,6 @@ describe('상태 칩(#185)', () => {
   });
 });
 
-/** #197 — 목록 쪽 크기 10 · 20 · 50건. 기본 50건은 주소에 적지 않는다. */
 describe('목록 쪽 크기', () => {
   it('고를 수 없는 값이면 기본 50건으로 읽는다', () => {
     expect(readPageSize(new URLSearchParams('size=20'))).toBe(20);

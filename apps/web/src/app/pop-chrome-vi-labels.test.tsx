@@ -5,18 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../test/api-harness';
 
-/**
- * POP 공통 조작 문구가 **고른 언어를 따르는지**를 베트남어로 잰다.
- *
- * 한국어 회차로는 문구를 코드에 박아 두어도 초록이다 — 실제로 `화면 이동`(#291 부터 공통 이동 메뉴)·`사용자 전환`·
- * `선택`·`○시간 ○분` 이 베트남어 단말에서 한국어로 나왔다(2026-09-14). 그래서 베트남어로
- * 세우고, 한국어로는 찾히지 않는지 뒤집어 확인한다.
- */
-
-/** ⚠ `vi` 는 vitest 의 이름이다 — 문구 쪽은 다른 이름으로 받는다. */
 const viMessages = LOCALES.vi;
 
-/* ⭐ 부품 모듈은 언어를 고른 «뒤에» 싣는다 — 모듈 최상위에서 문구를 붙잡는 자리가 있다. */
 let PopSelect: typeof import('../patterns/pop-select').PopSelect;
 let PopScreenNav: typeof import('../patterns/pop-screen-nav').PopScreenNav;
 let toDurationLabel: typeof import('../screens/downtime-register/formatting').toDurationLabel;
@@ -28,7 +18,6 @@ beforeAll(async () => {
   ({ toDurationLabel } = await import('../screens/downtime-register/formatting'));
 });
 
-/** ⚠ 고른 언어는 모듈 하나가 든 전역이다 — 두고 나가면 뒤에 도는 것이 베트남어로 선다. */
 afterAll(() => {
   setLocale('ko');
 });
@@ -57,7 +46,6 @@ describe('POP 공통 조작 문구 — 베트남어', () => {
       screen.getByRole('button', { name: viMessages.popChrome.remaining.buttonLabel(0) }),
     ).toHaveTextContent(viMessages.popChrome.remaining.button);
     expect(
-      /* 사번이 없으면 사번 칩은 「사번 미입력 | 로그인」(#334). */
       screen.getByRole('button', { name: new RegExp(`^${viMessages.popChrome.login}`, 'u') }),
     ).toHaveTextContent(viMessages.popChrome.login);
     expect(screen.queryByText('홈')).not.toBeInTheDocument();
@@ -78,14 +66,12 @@ describe('POP 공통 조작 문구 — 베트남어', () => {
     expect(
       screen.getByRole('searchbox', { name: viMessages.popChrome.selectDialog.searchLabel }),
     ).toBeInTheDocument();
-    /* 쪽 넘김은 POP 공통 쪽 넘김(「총 N건 ‹ 1 / 2 ›」 · #295). */
     expect(
       screen.getByRole('button', { name: viMessages.popUniform.pager.next }),
     ).toBeInTheDocument();
     expect(screen.getByText(viMessages.popUniform.pager.total(7))).toBeInTheDocument();
     expect(screen.queryByText(/다음|총 7건/u)).not.toBeInTheDocument();
 
-    /* 검색어 지우기 X 는 검색어가 있을 때 선다(#295 시안). */
     await user.type(
       screen.getByRole('searchbox', { name: viMessages.popChrome.selectDialog.searchLabel }),
       '1',

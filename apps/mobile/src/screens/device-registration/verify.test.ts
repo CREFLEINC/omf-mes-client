@@ -17,7 +17,6 @@ describe('확인 없이 들어가는 사번', () => {
     expect(autoSignInOf(people, '10002')).toBeNull();
   });
 
-  /* 여기서 넘기면 더 긴 사번을 가진 사람은 들어올 길이 없다. 그때는 「확인」을 누른다. */
   it('더 쳐서 될 다른 사번이 있으면 넘기지 않는다', () => {
     expect(autoSignInOf(people, '1000')).toBeNull();
   });
@@ -44,7 +43,6 @@ describe('사번 확인', () => {
     expect(verifyWorkerNo(directory, 'SYN-W-9999')).toEqual({ kind: 'unknown' });
   });
 
-  /* 없는 사번은 다시 치면 되고, 목록 미수신은 작업자가 할 수 있는 것이 없다. */
   it('목록을 받지 못한 것은 없는 사번과 다르다', () => {
     expect(verifyWorkerNo(null, 'SYN-W-0001')).toEqual({ kind: 'no-directory' });
   });
@@ -73,7 +71,6 @@ describe('더 눌러도 맞는 사번이 될 수 없는 값', () => {
     expect(isDeadEnd(people, '100027')).toBe(false);
   });
 
-  /* 첫 자리부터 알리면 치는 도중에 오류가 뜨고, 어떤 앞자리가 있는지도 드러난다. */
   it('가장 짧은 사번만큼 누르기 전에는 알리지 않는다', () => {
     expect(isDeadEnd(people, '9')).toBe(false);
     expect(isDeadEnd(people, '99999')).toBe(false);

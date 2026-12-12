@@ -15,7 +15,6 @@ import { PopWorkHistoryScreen } from './screen';
 
 const t = messages.popWorkHistory;
 
-/* 값은 모두 지어낸 것이다. 번호와 코드를 닮지 않게 둔다. */
 const IDENTITY: PopIdentity = {
   terminalId: 101,
   processes: [],
@@ -424,7 +423,6 @@ describe('P-02-17 작업 이력', () => {
     const closed = await screen.findByRole('button', { name: /SYN-WO-71/u });
     const running = screen.getByRole('button', { name: /SYN-WO-72/u });
 
-    /* 카드에는 상태 칩 「마감」과 마감 시각의 이름 「마감」이 함께 있다 — 칩으로 찾는다. */
     expect(within(closed).getByText(t.status.closed, { selector: '.pu-chip' })).toBeTruthy();
     expect(within(running).getByText(t.status.inProgress)).toBeTruthy();
     expect(screen.getByRole('tab', { name: t.period.week }).getAttribute('aria-selected')).toBe(
@@ -435,12 +433,10 @@ describe('P-02-17 작업 이력', () => {
 
     expect(search?.get('workHistory')).toBe('true');
     expect(search?.get('withProgress')).toBe('true');
-    /* 닫힌 구간 7일 = 시작일 0시부터 오늘 다음 날 0시까지(공장 시각). */
     const from = Date.parse(search?.get('closedFrom') ?? '');
     const to = Date.parse(search?.get('closedTo') ?? '');
 
     expect((to - from) / (24 * 60 * 60 * 1000)).toBe(7);
-    /* 정렬은 서버가 정한다 — sort 를 보내면 거절된다. */
     expect(search?.has('sort')).toBe(false);
     expect(search?.has('open')).toBe(false);
   });
@@ -461,7 +457,6 @@ describe('P-02-17 작업 이력', () => {
     expect(screen.getByRole('checkbox', { name: t.lots.select('SYN-LOT-502') })).toBeTruthy();
     expect(screen.queryByRole('checkbox', { name: t.lots.select('SYN-LOT-503') })).toBeNull();
     expect(await screen.findByText(t.lots.issueCountValue(2))).toBeTruthy();
-    /* 정정된 옛 실적(100)은 세지 않는다 — 502 의 양품은 99, 불량 1. */
     const row = screen.getByRole('checkbox', { name: t.lots.select('SYN-LOT-502') }).closest('tr');
 
     expect(within(row as HTMLElement).getByText('99')).toBeTruthy();
@@ -481,7 +476,6 @@ describe('P-02-17 작업 이력', () => {
     const dialog = await screen.findByRole('dialog');
 
     expect(within(dialog).getByText(t.reasons.targetValue(1))).toBeTruthy();
-    /* 서버만 쓰는 사유(LOT_SPLIT)는 고를 수 없다. */
     expect(within(dialog).queryByText('분할')).toBeNull();
 
     const confirm = within(dialog).getByRole('button', { name: t.bar.reprint });
@@ -502,7 +496,6 @@ describe('P-02-17 작업 이력', () => {
     expect(sent.filter((each) => each.path === 'report').map((each) => each.body)).toEqual([
       { outcome: 'SUCCEEDED' },
     ]);
-    /* 라벨에는 서버가 센 그 LOT 의 양품 누계(99)와 품목 코드 · LOT 번호가 실린다. */
     expect(printed).toHaveLength(1);
     expect(printed[0]).toContain('SYN-LOT-502');
     expect(printed[0]).toContain('SYN-ITEM-A');
@@ -519,7 +512,6 @@ describe('P-02-17 작업 이력', () => {
     expect(await screen.findByText(t.results.corrected)).toBeTruthy();
     expect(screen.getByText(t.results.correction)).toBeTruthy();
     expect(screen.getByText('외관 › 스크래치 1')).toBeTruthy();
-    /* 조회 탭에서는 재출력이 꺼진다. */
     expect(screen.getByRole('button', { name: t.bar.reprint }).hasAttribute('disabled')).toBe(true);
 
     await user.click(screen.getByRole('tab', { name: t.tabs.inputs }));
@@ -538,7 +530,6 @@ describe('P-02-17 작업 이력', () => {
 
     await user.click(screen.getByRole('tab', { name: t.tabs.returns }));
 
-    /* 현장 반납만 — 같은 조회가 주는 폐기 줄(3 KG)은 보이지 않는다. */
     expect(await screen.findByText('7 KG')).toBeTruthy();
     expect(screen.queryByText('3 KG')).toBeNull();
     expect(sent.find((each) => each.path === 'returns')?.search.get('workHistory')).toBe('true');

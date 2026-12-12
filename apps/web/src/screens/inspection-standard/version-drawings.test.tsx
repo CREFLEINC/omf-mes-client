@@ -18,7 +18,6 @@ const Harness = ({ isEditable }: { isEditable: boolean }) => {
     <>
       <span data-testid="draft-count">{draft.list.length}</span>
       <VersionDrawings drawings={drawings} draft={draft} isEditable={isEditable} />
-      {/* 화면 바닥 줄 「임시 저장」 대역 — 저장은 화면이 draft.save 로 부른다(#258). */}
       {isEditable && (
         <button type="button" disabled={!draft.isDirty} onClick={() => void draft.save()}>
           {messages.inspectionStandard.actions.tempSave}
@@ -39,7 +38,6 @@ const attachment = (attachmentId: number) => ({
   uploadedBy: 1,
 });
 
-/** 서버 도면 목록을 흉내 낸다 — 쓰기 요청을 기록하고 목록에 반영한다. */
 const drawingServer = (initial: number[]) => {
   let ids = [...initial];
   let next = Math.max(0, ...initial) + 1;
@@ -50,7 +48,6 @@ const drawingServer = (initial: number[]) => {
       return jsonResponse({ items: ids.map(attachment) });
     }
     if (request.method === 'GET' && url.pathname.endsWith('/content')) {
-      /* 본문은 글자로 준다 — 화면 쪽 Blob 을 응답에 넣으면 내용이 「[object Blob]」으로 바뀐다. 그림 내용은 'x'. */
       return new Response('x', {
         headers: { 'Content-Type': 'image/png' },
       });
@@ -113,7 +110,6 @@ describe('검사 기준 도면 탭 추가·수정·제거 후 저장 (omf-all-ar
     const user = userEvent.setup();
     const { fetch, writes } = drawingServer([]);
     renderWithProviders(<Harness isEditable />, { fetch, session: null });
-    /* 수정 모드는 점선 「+ 도면 추가」 타일(시안 B). */
     expect(await screen.findByRole('button', { name: t.drawingAdd })).toBeVisible();
     expect(
       screen.getByRole('button', { name: messages.inspectionStandard.actions.tempSave }),
@@ -160,7 +156,6 @@ describe('검사 기준 도면 탭 추가·수정·제거 후 저장 (omf-all-ar
     expect(writes).toEqual([]);
   });
 
-  /* 타일 [바꾸기]는 그 자리 도면만 바꾸고, 저장하면 그 도면만 보낸다(되살림 · 사용자 지시 2026-12-07). */
   it('타일 [바꾸기]는 그 자리 도면을 바꾸고, 저장하면 그 도면만 보낸다', async () => {
     const user = userEvent.setup();
     const { fetch, writes } = drawingServer([1, 2]);
@@ -183,7 +178,6 @@ describe('검사 기준 도면 탭 추가·수정·제거 후 저장 (omf-all-ar
     );
   });
 
-  /* 타일 ✕ 는 확인 창을 거친다(되살림 · 사용자 지시 2026-12-07). 저장하면 지운다. */
   it('타일 ✕ 는 확인 창을 거쳐 그 도면만 빼고, 저장하면 지운다', async () => {
     const user = userEvent.setup();
     const { fetch, writes } = drawingServer([1, 2]);
@@ -217,13 +211,11 @@ describe('검사 기준 도면 탭 추가·수정·제거 후 저장 (omf-all-ar
     renderWithProviders(<Harness isEditable />, { fetch, session: null });
     await screen.findByRole('img', { name: t.drawingAlt(1) });
 
-    /* 저장된 도면(내용 'x')과 같은 그림 — 이름이 달라도 막는다. */
     await user.upload(screen.getByTestId('drawing-file-input'), png('other-name.png'));
     expect(await screen.findByText(t.drawingDuplicate)).toBeVisible();
     expect(screen.getByText(t.drawingDuplicateFile('other-name.png'))).toBeVisible();
     expect(screen.getByTestId('draft-count')).toHaveTextContent('1');
 
-    /* 저장 전 추가한 그림과 같은 그림도 막는다. */
     await user.upload(
       screen.getByTestId('drawing-file-input'),
       new File(['y'], 'y.png', { type: 'image/png' }),
@@ -244,7 +236,6 @@ describe('검사 기준 도면 탭 추가·수정·제거 후 저장 (omf-all-ar
     renderWithProviders(<Harness isEditable />, { fetch, session: null });
     await screen.findByRole('img', { name: t.drawingAlt(1) });
 
-    /* [도면 추가]를 눌러야 파일 칸이 여러 장 고르기로 열린다. */
     await user.click(screen.getByRole('button', { name: t.drawingAdd }));
     expect(screen.getByTestId('drawing-file-input')).toHaveProperty('multiple', true);
     await user.upload(screen.getByTestId('drawing-file-input'), [
@@ -259,7 +250,6 @@ describe('검사 기준 도면 탭 추가·수정·제거 후 저장 (omf-all-ar
     expect(screen.getByText(t.drawingDuplicateFile('a-copy.png'))).toBeVisible();
     expect(screen.getByText(t.drawingRejectedFile('c.pdf'))).toBeVisible();
 
-    /* 띠마다 닫기가 있다 — 닫으면 그 까닭의 띠만 사라진다. */
     const duplicateBanner = screen
       .getByText(t.drawingDuplicate)
       .closest('[role="alert"]') as HTMLElement;

@@ -15,14 +15,6 @@ import {
 import { useMaterialIssueRequestMutation } from './mutations';
 import type { MaterialIssueRequestCreate, MaterialIssueLineDraft } from './types';
 
-/**
- * 집중 갈래 — **멱등 키의 수명과 제출 순간의 고정**(D-5).
- *
- * ⭐ 이 화면에서 가장 조용한 결함이다. 본문 조립 안에서 `new Date()` 를 뜨면 지문이 매번 달라져
- * 키가 매번 새로 나가고, **그 사실은 서버에 전표가 둘 쌓여야 드러난다.** 서버가 중복 요청을
- * 막지 않으므로(스펙 §6) 같은 키가 나가는 것이 유일한 방어선이다.
- */
-
 const CREATE_PATH = '/logistics/material-issue-requests';
 
 const submittedAt = new Date(2026, 8, 1, 0, 12, 30);
@@ -100,7 +92,6 @@ describe('useMaterialIssueRequestMutation', () => {
 
     expect(capture.keys[0]).toBeTruthy();
     expect(capture.ifMatch[0]).toBeNull();
-    /* 피처 003 — 등록 응답이 배열이다(계약 §1, D-6). 표시 상태가 없으면 서버 글자 그대로. */
     expect(onSuccess).toHaveBeenCalledWith({
       requests: [
         {
@@ -115,7 +106,6 @@ describe('useMaterialIssueRequestMutation', () => {
     });
   });
 
-  /* 발행하면 출고 예정이 늘어 남은 수량이 준다 — 남은 수량 캐시를 다시 받게 한다(omf-all-around#388). */
   it('발행에 성공하면 기존 요청과 남은 수량 캐시를 무효화한다', async () => {
     const capture: Capture = { keys: [], ifMatch: [] };
 
@@ -150,7 +140,6 @@ describe('useMaterialIssueRequestMutation', () => {
       { fetch: createStubFetch(routes) },
     );
 
-    /* 재시도가 **같은 제출 순간**을 쓴다 — `stampSubmission` 이 화면에서 하는 일과 같다. */
     const body = bodyOf(draft());
 
     act(() => {

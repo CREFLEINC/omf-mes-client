@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** Tra cứu mặt hàng (ERP). Chỉ đọc — dữ liệu gốc nhận từ ERP. */
 export const erpItem: Translated<typeof ko.erpItem> = {
   title: 'Tra cứu mặt hàng (ERP)',
   breadcrumbRoot: 'Hệ thống',

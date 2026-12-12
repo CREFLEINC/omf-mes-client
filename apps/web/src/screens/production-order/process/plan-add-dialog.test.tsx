@@ -23,7 +23,6 @@ const target: PlanAddTarget = {
   },
 };
 
-/** 다른 ERP W/O(900, 「PD-900」)의 계획을 답하고, 근무일 판정은 받침에 넘긴다. */
 const server =
   (plans: { planDate: string; plannedLineId: number; plannedShiftId: number | null }[]) =>
   async (request: Request) => {
@@ -157,7 +156,6 @@ describe('수동 분배 — 한 라인 · 한 날 · 한 교대에는 계획 하
       ],
     );
     const add = within(dialog).getByRole('button', { name: '추가' });
-    // 처음 날짜는 빈 다음 날(01-06)로 옮겨 열린다 — 사람이 그 찬 날(01-05)을 다시 고른다.
     await waitFor(() => expect(add).toBeEnabled());
     await user.click(within(dialog).getByRole('button', { name: '추가할 계획일' }));
     await user.click(await screen.findByRole('gridcell', { name: '5' }));

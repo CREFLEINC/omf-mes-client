@@ -1,4 +1,3 @@
-/** P-04-06 OQC 출하검사 판정(POP). */
 export const popOqcInspection = {
   queue: {
     heading: 'Chờ đánh giá',

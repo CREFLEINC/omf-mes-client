@@ -47,7 +47,6 @@ describe('printSampleLotLabel', () => {
 
     const [bytes, label, , format] = save.mock.calls[0] as [Uint8Array, string, string, string];
 
-    /* 라벨지 통로(`labelMedia`)가 없으면 라벨지를 모른다 — 기본 판. */
     expect(Array.from(bytes)).toEqual(Array.from(sampleLabelBytes(null)));
     expect(label).toBe('lot-sample');
     expect(format).toBe('tspl');

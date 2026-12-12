@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** POP 본문 통일 부품 문구(#295). */
 export const popUniform: Translated<typeof ko.popUniform> = {
   scan: {
     ready: 'Chờ quét',
@@ -25,7 +24,6 @@ export const popUniform: Translated<typeof ko.popUniform> = {
     symbols: 'Ký hiệu',
     space: 'Dấu cách',
   },
-  /** 왼쪽 목록 위 찾기 칸(`PuSearchBox`). */
   search: {
     clear: 'Xóa từ khóa',
   },

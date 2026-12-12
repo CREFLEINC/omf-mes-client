@@ -24,13 +24,11 @@ import { SessionProvider } from '../../patterns/session';
 
 const t = messages.materialIssueRequest;
 
-/** 「출고 요청」 탭이 여는 그대로 — 주소의 채울 값을 읽어 작성 양식을 띄운다. */
 const FormUnderTest = () => {
   const [params] = useSearchParams();
   return <MaterialIssueRequestForm prefill={readPrefill(params)} onClose={() => {}} />;
 };
 
-/** 작성 양식 위 W/O 선택 칸을 펼쳐 그 W/O 를 고른다(선택지 글자는 「W/O 번호 · 품목코드」). */
 const pickWorkOrder = async (
   user: ReturnType<typeof userEvent.setup>,
   workOrderNo: string,
@@ -43,19 +41,12 @@ const pickWorkOrder = async (
   );
 };
 
-/** [요청 발행] 확인 창에서 [요청 발행]을 누른다(#360). */
 const confirmPublish = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
   const dialog = await screen.findByRole('dialog', { name: t.confirm.title });
   await user.click(within(dialog).getByRole('button', { name: t.confirm.submit }));
 };
 
-/**
- * W-02-10 생산 창고 공장(피처 003 · tasks T052) — 출발 생산 창고 칸, 예정 재고 경고(US4-7 · US4-8),
- * 창고별 결과, W-02-11 보충 요청으로 채워 열기(US4-6 · US2-12). 값은 모두 합성이다.
- */
-
 const WORK_ORDER = workOrderFixtures[0]!;
-/* 작성 양식 W/O 선택 칸에서 고를 W/O 번호. */
 const WORK_ORDER_LABEL = WORK_ORDER.workOrderNo;
 
 const PRODUCTION_WAREHOUSES = [
@@ -74,7 +65,6 @@ const pageOf = (items: readonly unknown[]) => ({
   total: items.length,
 });
 
-/** 서버 S8e 등록 응답 — 옛 칸(첫 요청)과 만든 요청 전부(`requests`). */
 const created = (count: number) => {
   const requests = PRODUCTION_WAREHOUSES.slice(0, count).map((warehouse, index) => ({
     materialIssueRequestId: 7710 + index,
@@ -90,7 +80,6 @@ const created = (count: number) => {
   return jsonResponse({ materialIssueRequest: requests[0], lines: [], requests }, { status: 201 });
 };
 
-/** 품목별 충돌을 직접 준다(G2 6 · 7 · 14). */
 const conflictWith = (details: Record<string, unknown>[]) =>
   jsonResponse(
     {
@@ -102,7 +91,6 @@ const conflictWith = (details: Record<string, unknown>[]) =>
     { status: 409 },
   );
 
-/** 서버 S8e `PlannedStockConflictResponse` — 품목별 충돌은 최상위 `plannedStockConflicts`. */
 const conflict = (overridable: boolean) =>
   jsonResponse(
     {
@@ -160,7 +148,6 @@ const setup = (
       item: { ...itemFixtures[0], isActive: true },
       editability: { editableFields: [], readOnlyFields: [] },
     }),
-    /* 품목 목록 첫 쪽에 없는 품목 — 경고 창이 상세로 코드 · 이름을 푼다(G2 6). */
     get('/mdm/items/7409', {
       item: {
         itemId: 7409,
@@ -175,10 +162,6 @@ const setup = (
       warehouse: { ...warehouseFixtures[0], warehouseId: 7211, plantId: 7000 },
       editability: { editableFields: [], readOnlyFields: [] },
     }),
-    /*
-     * 남은 수량(G2 9) — 창고 A 50(예정 50), 창고 B 30(예정 없음). 서버처럼 물은 창고·품목만,
-     * 가용도 예정도 없는 쌍은 빼고 낸다(omf-all-around#232 2).
-     */
     {
       match: (request) =>
         request.method === 'GET' &&
@@ -250,7 +233,6 @@ describe('W-02-10 생산 창고 공장', () => {
     expect(screen.getByLabelText(t.sourceWarehouse.label)).toHaveTextContent(
       t.sourceWarehouse.auto,
     );
-    /* 고른 값의 뜻은 라벨 옆 ⓘ 의 설명으로 읽힌다(관리웹 정리 시안 A). */
     expect(screen.getByRole('button', { name: t.sourceWarehouse.autoHelp(2) })).toBeInTheDocument();
     expect(screen.queryByLabelText(t.sourceWarehouse.destination)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.reasonHelp })).toBeInTheDocument();
@@ -304,7 +286,6 @@ describe('W-02-10 생산 창고 공장', () => {
     await confirmPublish(user);
 
     expect(await screen.findByText(t.result.splitTitle(2))).toBeInTheDocument();
-    /* 결과 목록 안에서 찾는다 — 품목 표의 출발 생산 창고 열에도 같은 이름이 선다. */
     const result = within(document.querySelector('.material-issue-request-created') as HTMLElement);
     expect(result.getByText('합성 생산창고 A')).toBeInTheDocument();
     expect(result.getByText('합성 생산창고 B')).toBeInTheDocument();
@@ -406,7 +387,6 @@ describe('W-02-10 생산 창고 공장', () => {
     await confirmPublish(user);
 
     const dialog = within(await screen.findByRole('dialog', { name: t.override.title }));
-    /* 품목코드 · 품목명 두 칸으로 나눠 보인다(사용자 지시 2026-11-24). */
     expect(await dialog.findByText('SAMPLE-ITEM-09')).toBeInTheDocument();
     expect(dialog.getByText('합성 품목 자')).toBeInTheDocument();
     expect(dialog.queryByText('7409')).not.toBeInTheDocument();
@@ -475,7 +455,6 @@ describe('W-02-10 생산 창고 공장', () => {
     expect(dialog.queryByRole('button', { name: t.override.submit })).not.toBeInTheDocument();
 
     await user.click(dialog.getByRole('button', { name: t.override.fix }));
-    /* 셋째 줄(SAMPLE-ITEM-03)이 재고 없는 품목이다 — 지우고 다시 발행한다. */
     await user.click(screen.getByRole('button', { name: t.actions.removeLine(3) }));
     await user.click(screen.getByRole('button', { name: t.actions.publish }));
     await confirmPublish(user);
@@ -508,9 +487,7 @@ describe('W-02-10 생산 창고 공장', () => {
     const table = within(screen.getByRole('table', { name: t.panes.lines }));
     expect(await table.findByText('합성 생산창고 B')).toBeInTheDocument();
     expect(table.getByText(t.lineTable.overRemaining('50'))).toBeInTheDocument();
-    /* 재고가 정말 없는 나머지 두 자재만 「재고 있는 생산 창고 없음」이다. */
     expect(table.getAllByText(t.lineTable.noStockedWarehouse)).toHaveLength(2);
-    /* 남은 수량은 쓸 수 있는 양 조회로 — 생산 창고와 줄의 품목을 실어 묻는다. */
     expect(freeStockQueries.at(-1)?.warehouseIds).toEqual(['7212']);
     expect(freeStockQueries.at(-1)?.itemIds).toContain('7401');
   });

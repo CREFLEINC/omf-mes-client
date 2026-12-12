@@ -7,7 +7,6 @@ import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/a
 import { AdjustDialog } from './adjust-dialog';
 import { balance } from './fixtures';
 
-/* [재고 조정] 창 — 조정 사유 · 조정 수량을 채우기 전에는 [승인 없이 반영] · [조정 상신]이 잠긴다(omf-all-around#405). */
 const t = messages.stockStatus.adjust;
 const listBody = (items: unknown[]) => ({
   items,

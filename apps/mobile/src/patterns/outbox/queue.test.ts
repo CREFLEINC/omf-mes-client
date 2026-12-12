@@ -42,7 +42,6 @@ describe('큐 보관', () => {
     expect(await readQueue()).toEqual([]);
   });
 
-  /* 읽지 못한 큐를 그대로 두면 다음 저장이 덮어 없앤다. */
   it('보관된 값이 깨져 있으면 옮겨 두고 빈 큐로 본다', async () => {
     store.set('outbox', '{');
 
@@ -72,7 +71,6 @@ describe('큐에 담기', () => {
     expect(next.map((entry) => entry.idempotencyKey)).toEqual(['k-1', 'k-2']);
   });
 
-  /* 같은 키가 두 번 담기면 서버가 하나를 흡수해 화면은 두 건이 갔다고 믿는다. */
   it('큐 안의 같은 키는 다시 담지 않는다', () => {
     const once = appendEntry([], draft('k-1'));
     const twice = appendEntry(once, draft('k-1'));
@@ -85,12 +83,10 @@ describe('큐에 담기', () => {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 describe('멱등키', () => {
-  /* 계약이 형식을 UUID 로 못 박았다. 다른 모양이면 서버가 요청 자체를 거부한다. */
   it('계약이 요구하는 형식이다', () => {
     expect(createIdempotencyKey()).toMatch(UUID);
   });
 
-  /* 내용으로 지으면 다른 대상에 보낸 뒤 요청이 조용히 사라진다. */
   it('부를 때마다 다른 키다', () => {
     expect(createIdempotencyKey()).not.toEqual(createIdempotencyKey());
   });

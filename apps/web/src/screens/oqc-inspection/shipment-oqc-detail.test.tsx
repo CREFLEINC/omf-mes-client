@@ -17,10 +17,6 @@ import {
 } from './shipment-oqc-fixtures';
 import type { InspectionRequestResponse } from './types';
 
-/**
- * W-04-03 출하 OQC 새 흐름(피처 010 · 시안 W0403-After) — IQC 방식 결과 목록 · 피킹 LOT 매칭 · 판정만 · 확정 없음.
- */
-
 const t = messages.oqcInspection;
 const s = messages.oqcInspection.shipment;
 
@@ -35,7 +31,6 @@ const reasonValues = [
   },
 ];
 
-/** 검사 기준 항목 하나(육안 · 글 입력) — 의뢰 기준 버전 3101 의 것. */
 const appearanceSpec = {
   inspectionItemSpecId: 7902,
   inspectionPlanVersionId: 3101,
@@ -49,7 +44,6 @@ const appearanceSpec = {
 };
 const iq = messages.partsIqcInspection;
 
-/** 의뢰 기준 버전 3101 · 기준서 3001 — 결과 서랍 머리 줄(IQC 와 같은 요약)이 읽는다. */
 const planVersion = {
   inspectionPlanVersionId: 3101,
   inspectionPlanId: 3001,
@@ -64,11 +58,8 @@ const inspectionPlan = {
 
 interface Options {
   request?: InspectionRequestResponse;
-  /** 검사 기준 항목(외관)을 내린다(T052) — 없으면 항목이 비어 있다. */
   withItems?: boolean;
-  /** 결과마다 저장된 측정치. */
   savedMeasurements?: Record<number, unknown[]>;
-  /** 결과 저장 응답 — 기본 201. */
   save?: (request: Request) => Response | undefined;
 }
 
@@ -88,7 +79,6 @@ const renderShipmentOqc = (options: Options = {}) => {
       return jsonResponse(request);
     }
     if (path === '/quality/inspection-results' && req.method === 'GET') {
-      /* 회차 목록 — 결과 요약을 회차 모양으로. */
       const items = (request.results ?? []).map((result) => ({
         ...result,
         inspectionRequestId: request.inspectionRequestId,
@@ -123,7 +113,6 @@ const renderShipmentOqc = (options: Options = {}) => {
     if (path === '/quality/inspection-plans/3001') {
       return jsonResponse({ inspectionPlan });
     }
-    /* 고칠 결과 상세 — 저장된 불합격 사유(서버 #1280)를 읽는다. */
     if (/^\/quality\/inspection-results\/\d+$/u.test(path) && req.method === 'GET') {
       return jsonResponse({ defects: [] });
     }
@@ -151,7 +140,6 @@ const renderShipmentOqc = (options: Options = {}) => {
       );
     }
     if (path === '/app/approval-requests') return jsonResponse({ items: [], page: pageOf(0) });
-    /* 참고 조회(품목 이름 · 기준 안내 · 이력 · 시리얼 등)는 이 시험의 관심이 아니다 — 비어 있다. */
     if (req.method === 'GET') return jsonResponse({ message: '없음' }, { status: 404 });
 
     throw new Error(`스텁에 없는 요청입니다: ${req.method} ${req.url}`);
@@ -173,12 +161,10 @@ const lotsTable = async (count = 4) =>
 const openAddDrawer = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('button', { name: s.results.add }));
   const drawer = within(await screen.findByRole('dialog', { name: s.drawer.addTitle(3) }));
-  /* 기준 · 항목을 읽은 뒤 양식이 선다. */
   await drawer.findByRole('button', { name: s.drawer.save });
   return drawer;
 };
 
-/** 종합 판정 단추 — IQC 결과 입력 창과 같은 단추 셋(사용자 지시 2026-11-30 · 종전 펼침 선택칸 #356). */
 const overallButton = (
   drawer: ReturnType<typeof within>,
   code: 'ACCEPTED' | 'REJECTED' | 'HELD',
@@ -206,14 +192,12 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     expect(row3.getByText(s.judgments.REJECTED)).toBeInTheDocument();
     expect(row3.getByText(s.lots.applied(2))).toBeInTheDocument();
     expect(row3.getByText(s.lots.replaceHint)).toBeInTheDocument();
-    /* 지시서에서 읽은 창고 · 위치 몫. */
     const row1 = within(lots.getByText('P2611-0001').closest('tr') as HTMLElement);
     expect(
       row1.getByText(
         `${s.lots.portion('창고A', 'A-01-01', '30')} · ${s.lots.portion('창고A', 'K7QX-SYS-STAGING', '10')}`,
       ),
     ).toBeInTheDocument();
-    /* 고객 · 지시서 번호. */
     expect(await screen.findByText(partnerNames[501] as string)).toBeInTheDocument();
     expect(screen.getAllByText('SR-261118-001').length).toBeGreaterThan(0);
   });
@@ -232,14 +216,12 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.result.save })).toBeNull();
     expect(screen.queryByLabelText(t.result.fields.accepted)).toBeNull();
-    /* 출하 OQC 결과는 서버가 지우지 않는다 — [삭제] 없음. */
     expect(
       results.queryByRole('button', { name: `${s.results.seq(1)} ${s.results.remove}` }),
     ).toBeNull();
     expect(
       results.getByRole('button', { name: `${s.results.seq(1)} ${s.results.edit}` }),
     ).toBeInTheDocument();
-    /* 판정 규칙은 늘 펼쳐 두지 않고 「검사 결과」 제목 옆 ⓘ 로 둔다. */
     expect(screen.getByRole('button', { name: s.note })).toBeInTheDocument();
     expect(screen.queryByText(s.note)).toBeNull();
   });
@@ -291,7 +273,6 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     const { writes } = renderShipmentOqc({ withItems: true });
 
     const drawer = await openAddDrawer(user);
-    /* 필수 항목을 아직 안 재 자동 판정이 없다 — 종합 판정도 고를 수 없고 [저장]은 잠김(IQC 와 같다). */
     expect(drawer.getByRole('button', { name: s.drawer.save })).toBeDisabled();
     for (const code of ['ACCEPTED', 'REJECTED', 'HELD'] as const) {
       expect(overallButton(drawer, code)).toBeDisabled();
@@ -304,7 +285,6 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
       within(drawer.getByRole('group', { name: '외관' })).getByRole('button', { name: iq.ok }),
     );
     expect(drawer.getByRole('button', { name: s.drawer.save })).toBeEnabled();
-    /* 매칭을 다 풀면 — 다시 잠김. */
     await user.click(drawer.getByRole('button', { name: s.drawer.selectNone }));
     expect(drawer.getByRole('button', { name: s.drawer.save })).toBeDisabled();
     await user.click(drawer.getByRole('button', { name: s.drawer.save }));
@@ -371,7 +351,6 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
       drawer.getByText(s.drawer.reasonLine('P2611-0003', 2, '불합격', '합격')),
     ).toBeInTheDocument();
 
-    /* 재검 사유를 고르기 전 — [저장]이 잠긴다(omf-all-around#356). */
     expect(drawer.getByRole('button', { name: s.drawer.save })).toBeDisabled();
     expect(writes).toHaveLength(0);
 
@@ -426,7 +405,6 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     await user.click(
       within(drawer.getByRole('group', { name: '외관' })).getByRole('button', { name: iq.ok }),
     );
-    /* 필수 항목을 다 판정하면 자동 판정이 종합 판정을 채운다(IQC 와 같다). */
     expect(overallButton(drawer, 'ACCEPTED')).toHaveAttribute('aria-pressed', 'true');
     await user.click(drawer.getByRole('button', { name: s.drawer.save }));
 
@@ -485,44 +463,34 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     const { writes } = renderShipmentOqc({ withItems: true });
 
     const drawer = await openAddDrawer(user);
-    /* 왼쪽 단 「검사 대상」 — 기준서 번호(IQC 결과 입력 창과 같다). 기준 이름(「모델」) 칸은 뺐다(2026-11-30). */
     expect(await drawer.findByText('IP-OQC-01')).toBeInTheDocument();
     expect(drawer.getByRole('heading', { name: iq.target.heading })).toBeInTheDocument();
     expect(drawer.queryByText('출하 기준A')).toBeNull();
-    /* 검사 수량은 매칭한 피킹 LOT 수량의 합 — 읽기 전용. */
     const qty = drawer.getByRole('textbox', { name: iq.lot.inspectedQty });
     expect(qty).toHaveValue('30');
     expect(qty).toHaveAttribute('readonly');
     await user.click(drawer.getByRole('checkbox', { name: 'P2611-0001' }));
     expect(qty).toHaveValue('70');
-    /* 자동 판정이 아직 없다 — 안내 글은 없고(사용자 지시 2026-11-30) 판정 단추가 잠겨 있다. */
     expect(drawer.queryByText(iq.verdict.pending)).toBeNull();
     expect(overallButton(drawer, 'ACCEPTED')).toBeDisabled();
-    /* 판정 변경 사유 칸은 없다 — 이 흐름 서버가 받지 않는다. */
     expect(drawer.queryByLabelText(iq.verdict.reason)).toBeNull();
 
-    /* 항목을 NG 로 — 자동 판정이 불합격, 되돌리면 다시 대기. */
     await user.click(
       within(drawer.getByRole('group', { name: '외관' })).getByRole('button', { name: iq.ng }),
     );
     expect(overallButton(drawer, 'REJECTED')).toHaveAttribute('aria-pressed', 'true');
     await user.click(drawer.getByRole('button', { name: iq.footer.undo }));
-    /* 자동 판정이 아직 없다 — 안내 글은 없고(사용자 지시 2026-11-30) 판정 단추가 잠겨 있다. */
     expect(drawer.queryByText(iq.verdict.pending)).toBeNull();
     expect(overallButton(drawer, 'ACCEPTED')).toBeDisabled();
     await user.click(drawer.getByRole('button', { name: iq.footer.redo }));
     expect(overallButton(drawer, 'REJECTED')).toHaveAttribute('aria-pressed', 'true');
-    /* 비우기 — 판정은 비고 매칭한 LOT 은 남는다. */
     await user.click(drawer.getByRole('button', { name: iq.footer.clear }));
-    /* 자동 판정이 아직 없다 — 안내 글은 없고(사용자 지시 2026-11-30) 판정 단추가 잠겨 있다. */
     expect(drawer.queryByText(iq.verdict.pending)).toBeNull();
     expect(overallButton(drawer, 'ACCEPTED')).toBeDisabled();
     expect(drawer.getByRole('checkbox', { name: 'P2611-0001' })).toBeChecked();
 
-    /* 입력 중 [취소] — 한 번 묻는다. */
     await user.click(drawer.getByRole('button', { name: s.drawer.cancel }));
     expect(await screen.findByText(messages.common.unsavedLeave.body)).toBeInTheDocument();
-    /* 묻는 창의 [취소] — 서랍 바닥의 [취소]와 이름이 같아 묻는 창 안에서 찾는다. */
     const ask = screen
       .getByText(messages.common.unsavedLeave.body)
       .closest('dialog') as HTMLElement;
@@ -547,7 +515,6 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]?.method).toBe('PUT');
     expect(writes[0]?.headers.get('If-Match')).toBe('1');
-    /* 검사일시는 저장된 값을 공장 시각으로 되살려 그대로 싣는다(01:12Z = 08:12 +07:00). */
     expect(await writes[0]?.json()).toEqual({
       overallJudgmentCode: 'REJECTED',
       matchedLotIds: [7001],
@@ -561,12 +528,10 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     });
 
     expect(await screen.findByText(messages.partsIqcInspection.skipped.notice)).toBeInTheDocument();
-    /* 생략 띠만 — 제목 줄 · 검사 이력 탭은 없다(사용자 지시 2026-12-07). */
     expect(
       screen.getByRole('group', { name: messages.partsIqcInspection.skipped.band }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('tab')).toBeNull();
-    /* 생략 요약은 머리 격자 표 하나 — LOT 번호 칸이 그 안에 있다(사용자 지시 2026-12-06). */
     expect(screen.getByText(messages.partsIqcInspection.lot.lotNo)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: s.results.add })).toBeNull();
     expect(screen.queryByRole('table', { name: s.lots.heading(4) })).toBeNull();
@@ -598,7 +563,6 @@ describe('W-04-03 출하 OQC 새 흐름 — 목록', () => {
     expect(row.getByText('SR-261118-001')).toBeInTheDocument();
     expect(row.getByText(s.queue.pickedLots(4))).toBeInTheDocument();
     expect(row.getByText(s.overview.rejected(1))).toBeInTheDocument();
-    /* 건별 생략 요청 칸은 없어졌다(omf-all-around#353). */
     expect(screen.queryByRole('columnheader', { name: '생략' })).toBeNull();
   });
 });

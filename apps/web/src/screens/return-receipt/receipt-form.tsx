@@ -30,9 +30,7 @@ const dash = t.values.notAvailable;
 
 export interface TargetState {
   selection: Selection;
-  /** 고른 원 출하의 머리 — 상세가 오기 전 · 원 출하 없이 등록이면 `null` */
   head: ShipmentHead | null;
-  /** 머리 응답에 출고 창고 이름이 없을 때 쓰는, 창고 목록에서 찾은 출고 창고 */
   sourceWarehouse: WarehouseView | null;
   isDetailPending: boolean;
   detailError: unknown;
@@ -51,22 +49,18 @@ export interface ReceiptFormProps {
   lines: LineDraft[];
   lineErrors: Record<string, string>;
   draft: ReceiptDraft;
-  /** 서버가 칸에 붙여 준 오류 */
   fieldErrors: Record<string, string>;
   reasons: CodeOptionSource;
-  /** 원 출하(또는 LOT)와 같은 공장의 창고 — 불량창고가 먼저다 */
   warehouseOptions: readonly WarehouseView[];
   warehouses: OptionListResult<WarehouseView>;
   locations: OptionListResult<LocationView>;
   uoms: LookupSource;
   statusLookup: LookupSource;
-  /** 품목은 번호마다 하나씩 푼다 — 목록 원천이 아니라 풀이 함수를 받는다. */
   items: ItemNameLookup;
   check: Check;
   writeError: ApiError | null;
   isSaving: boolean;
   canClear: boolean;
-  /** 등록을 마쳤다 — 입력 칸 대신 등록한 LOT 과 초록 줄을 보인다 */
   outcome: Outcome | null;
   onChangeQty: (key: string, qtyText: string) => void;
   onRemoveLine: (key: string) => void;
@@ -84,7 +78,6 @@ const optionNote = (source: CodeOptionSource): string | undefined => {
   return undefined;
 };
 
-/** 목록의 한계 — 실패 → 잘림 → 빈 목록 차례로 말한다. 겹치면 앞선 것이 이긴다. 불러오는 중은 말하지 않는다. */
 const listNote = (list: OptionListResult<unknown>, emptyText?: string): string | undefined => {
   if (list.isError) return t.lookupFailed;
   if (list.isLoading) return undefined;
@@ -104,7 +97,6 @@ const CHECK_ICON: Record<CheckTone, string> = {
   ready: 'check_circle',
 };
 
-/** 점검 줄의 색 — 띠의 색 이름으로 옮긴다. 등록할 수 있음은 파랑(`skip`), 초록은 등록을 마친 줄의 것이다. */
 const CHECK_TONE: Record<CheckTone, string | undefined> = {
   idle: undefined,
   error: 'error',
@@ -112,7 +104,6 @@ const CHECK_TONE: Record<CheckTone, string | undefined> = {
   ready: 'skip',
 };
 
-/** 출고 창고 글 — 응답이 준 이름들, 없으면 창고 목록에서 찾은 것. 여럿이면 쉼표로 잇는다. */
 const sourceWarehouseText = (head: ShipmentHead, fallback: WarehouseView | null): string => {
   const list =
     head.sourceWarehouses.length > 0 ? head.sourceWarehouses : fallback ? [fallback] : [];
@@ -163,13 +154,6 @@ const headCells = (
   },
 ];
 
-/**
- * 반품 입고 — 상세 한 장(사용자 결정 2026-12-09 안 A). 위에서부터 원 출하 머리 표 → 입고 창고 · 위치 · 사유 한 줄 →
- * 반품 LOT 표 → 비고 한 줄 → 바닥 점검 줄과 단추다. 등록을 누르면 확인 창이 한 번 묻는다.
- *
- * 원천은 묻지 않는다 — 출하가 끝난 뒤 돌아오는 입고는 전부 고객 클레임이다(§5-2).
- * 알림은 바닥 점검 줄 한 곳에만 둔다 — 불량창고가 아님 · 수량 오류 · 남은 입력이 모두 그 줄에서 나온다.
- */
 export const ReceiptForm = ({
   target,
   lotFind,
@@ -199,7 +183,6 @@ export const ReceiptForm = ({
 }: ReceiptFormProps) => {
   const remarksId = useId();
   const checkTextId = useId();
-  /* 취소된 출하는 등록하지 않는다 — 칸을 잠그고 까닭은 바닥 점검 줄이 말한다. */
   const isCancelled = target.head?.statusCode === SHIPMENT_STATUS_CANCELLED;
   const fieldsLocked = isSaving || check.isUncertain || isCancelled;
   const isDirect = target.selection.kind === 'direct';
@@ -255,7 +238,6 @@ export const ReceiptForm = ({
       />
     );
 
-  /* 등록을 마쳤다 — 무엇이 어디로 들어갔는지와 다음 화면으로 가는 길만 남긴다. */
   if (outcome !== null) {
     return (
       <div className="return-receipt-detail">
@@ -263,7 +245,6 @@ export const ReceiptForm = ({
         {head}
         <div className="detail-section-head">
           <h3>{t.panes.registered}</h3>
-          {/* 어디로 들어갔는지 — 초록 줄은 입고번호와 수량만 적어 한 줄에 든다. */}
           <span className="detail-section-count">{t.values.lotCount(outcome.lines.length)}</span>
           <span className="detail-section-count">
             {`${outcome.warehouse.warehouseCode} › ${outcome.locationCode}`}
@@ -280,7 +261,6 @@ export const ReceiptForm = ({
       {title}
       {head}
 
-      {/* 결과를 모르는 저장은 바닥 점검 줄이 말한다 — 같은 일을 두 자리에서 알리지 않는다. */}
       {!check.isUncertain && <SaveErrorBanner error={writeError} onReload={onCheckOutcome} />}
 
       <div className="filter-bar return-receipt-target" role="group" aria-label={t.panes.target}>
@@ -326,7 +306,6 @@ export const ReceiptForm = ({
       </div>
 
       <div className="detail-section-head">
-        {/* 나눠 반품해도 되고 빈 줄은 보내지 않는다는 규칙은 제목 옆 ⓘ 로 둔다. */}
         <h3>
           {t.panes.lines}
           <InfoTip text={t.lines.partialNote} />
@@ -381,7 +360,6 @@ export const ReceiptForm = ({
         role="status"
         aria-label={t.check.label}
       >
-        {/* 글은 좁으면 이 안에서 줄을 바꾼다 — 단추는 늘 줄 오른쪽 끝 같은 자리다. */}
         <span id={checkTextId} className="return-receipt-check-text">
           <span
             className={

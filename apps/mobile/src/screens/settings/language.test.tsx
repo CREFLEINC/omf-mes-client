@@ -32,7 +32,6 @@ const renderSetting = () => {
         </button>
       )}
     />,
-    /* 이 창은 서버에 묻지 않는다. */
     { fetch: createStubFetch([]) },
   );
 
@@ -43,10 +42,6 @@ beforeEach(() => {
   store.clear();
 });
 
-/*
- * 전에는 기기의 시스템 언어만 따랐다(PDA 사용성 점검 2-8). 기기 언어가 우리가 내지 않는 언어면 한국어로 뜨는데,
- * 앱 안에서 바꿀 길이 없었다.
- */
 describe('앱 언어 고르기', () => {
   it('고른 적이 없으면 기기 언어를 따른다고 보인다', async () => {
     renderSetting();

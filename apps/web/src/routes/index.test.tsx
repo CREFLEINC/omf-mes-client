@@ -53,28 +53,12 @@ import {
 } from '../test/api-harness';
 import { appRouter } from './index';
 
-/**
- * 사이드바가 가리키는 주소와 라우트 표를 **맞춰 본다.**
- *
- * 둘은 서로 다른 파일에 있고 서로를 참조하지 않는다. 한쪽만 고치면 링크가 죽은 채로
- * 남는데, 사이드바 테스트는 `href`만 보고 화면 테스트는 라우터를 거치지 않아
- * **어느 쪽도 그 어긋남을 잡지 못한다.** 이 파일이 그 사이를 잇는다.
- */
-
-/** 라우터가 실제로 받는 경로. 자식 라우트의 `path`는 앞머리 `/`가 없다. */
 const routedPaths = (): string[] =>
   (appRouter.routes[0]?.children ?? [])
     .map((route) => route.path)
     .filter((path): path is string => path !== undefined)
     .map((path) => `/${path}`);
 
-/**
- * ⭐ **셸 자식이 아닌 라우트의 경로.**
- *
- * `routedPaths()`는 `routes[0].children`만 훑으므로 **셸 밖에 선 라우트를 보지 못한다** —
- * 그 자리에 무엇을 넣거나 빼도 위 함수를 쓰는 시험은 전부 조용하다. 셸 밖 화면이 생긴
- * 이 회차부터 그 자리를 직접 훑는 잣대를 따로 둔다.
- */
 const topLevelPaths = (): string[] =>
   appRouter.routes.map((route) => route.path).filter((path): path is string => path !== undefined);
 
@@ -86,7 +70,6 @@ const sidebarHrefs = (): string[] => {
     { session: SYNTHETIC_SESSION },
   );
 
-  /* 묶음이 접힌 채로는 항목이 DOM 에 없다 — 재려는 것은 **주소**이지 접힘이 아니다(#1079). */
   expandAllNavGroups();
 
   return within(screen.getByRole('navigation', { name: '주 메뉴' }))
@@ -94,15 +77,6 @@ const sidebarHrefs = (): string[] => {
     .map((link) => link.getAttribute('href') ?? '');
 };
 
-/**
- * 탭 묶음 안 화면의 **진입 경로**를 눌러서 읽는다 — 사이드바의 묶음 줄을 누르면 첫 탭으로 가고,
- * 본문 위 탭 막대(`app/hub-tabs.tsx` — 묶음 이름을 접근명으로 가진 `navigation`)에 그 묶음의
- * 화면들이 선다. 짝을 이루는 화면은 사이드바에 한 줄로만 서므로(`nav-tree.ts` `tabs`) 「사이드바에
- * 이 화면 항목이 있다」는 이제 **묶음 줄 → 탭** 두 걸음이다.
- *
- * 주소와 글자를 **둘 다** 돌려준다 — 주소만 보면 이름이 다른 탭이 같은 화면을 열어도 통과하고,
- * 글자만 보면 이름만 같고 다른 곳으로 가는 탭이 통과한다.
- */
 const hubTabLinks = async (hubLabel: string): Promise<{ name: string; href: string | null }[]> => {
   const user = userEvent.setup();
 
@@ -126,16 +100,11 @@ const hubTabLinks = async (hubLabel: string): Promise<{ name: string; href: stri
     .map((link) => ({ name: link.textContent ?? '', href: link.getAttribute('href') }));
 };
 
-/** 탭 막대 안의 링크 하나 — 메뉴를 눌러 들어가는 시험이 «탭»을 누를 때 쓴다. */
 const hubTab = (hubLabel: string, tabLabel: string): HTMLElement =>
   within(screen.getByRole('navigation', { name: hubLabel })).getByRole('link', {
     name: tabLabel,
   });
 
-/**
- * 탭 묶음 화면이 섰다 — 그 탭이 지금 탭이다. 묶음 안 화면은 제목을 세우지 않으므로(시안 A) 탭 막대가
- * 화면 이름을 말한다.
- */
 const findCurrentHubTab = async (hubLabel: string, tabLabel: string): Promise<HTMLElement> => {
   const nav = await screen.findByRole('navigation', { name: hubLabel });
   const tab = within(nav).getByRole('link', { name: tabLabel });
@@ -143,27 +112,14 @@ const findCurrentHubTab = async (hubLabel: string, tabLabel: string): Promise<HT
   return tab;
 };
 
-/**
- * **실제 라우트 표를 그대로 태운다.** 손으로 만든 두 줄짜리 표로 이동을 재면 그 표가 앱의
- * 표와 어긋나도 통과한다 — 이 파일이 존재하는 이유가 바로 그 어긋남이다.
- */
 const AppRoutes = () => useRoutes(appRouter.routes);
 
-/**
- * 라우트 표를 **앱과 같은 프로바이더 구성**으로 태운다. 셸이 세션을 읽으므로 프로바이더 없이는
- * 서지 않고(`useSession`이 던진다), **로그인 화면과 셸이 한 세션을 나눠 봐야** 셸 안팎 전환을
- * 잴 수 있다 — `app/providers.tsx`가 앱에서 같은 자리에 이 프로바이더를 둔다.
- */
 const RoutedApp = () => (
   <SessionProvider>
     <AppRoutes />
   </SessionProvider>
 );
 
-/**
- * 주소를 읽어 내는 탐침. **이동이 일어났는지는 주소로만 판정할 수 있다** — 화면이 같아 보여도
- * 질의가 달라지는 이동이 있고(메뉴로 다시 들어오기), 그 갈래는 그린 것만 봐서는 가릴 수 없다.
- */
 const LocationProbe = () => {
   const location = useLocation();
 
@@ -172,10 +128,6 @@ const LocationProbe = () => {
 
 const currentLocation = (): string => screen.getByTestId('location').textContent ?? '';
 
-/**
- * 한 칸 뒤로 간다. **히스토리가 몇 칸 늘었는지를 판정하는 유일한 수단**이다 —
- * 기억 라우터는 브라우저 히스토리를 쓰지 않아 `window.history.back()`이 닿지 않는다.
- */
 const BackProbe = () => {
   const navigate = useNavigate();
 
@@ -191,14 +143,9 @@ const BackProbe = () => {
   );
 };
 
-/**
- * 라우트 표·셸·탐침을 한 벌로 태운다. **사이드바를 실제로 눌러** 이동을 재는 시험이 쓴다 —
- * 링크의 `href` 글자만 보면 그 주소가 라우트 표에 없어도 통과한다.
- */
 const renderRoutedApp = (
   route: string,
   routes: StubRoute[],
-  /** 이탈 확인(`LeaveGuard` · `useBlocker`)을 쓰는 화면은 앱처럼 데이터 라우터로 띄운다 */
   { dataRouter = false }: { dataRouter?: boolean } = {},
 ): void => {
   renderWithProviders(
@@ -207,21 +154,9 @@ const renderRoutedApp = (
       <LocationProbe />
       <BackProbe />
     </>,
-    /*
-     * ⭐ **로그인된 채로 태운다.** 라우트 표 전체가 이제 가드 아래에 서므로(#1019), 세션을
-     * 주지 않으면 이 파일의 시험이 전부 로그인 화면을 재게 된다 — 재려던 것은 이동이다.
-     * 가드 자체는 `patterns/session/session-guards.test.tsx`가 잰다.
-     *
-     * **조회로 받지 않고 심는다.** 조회로 받으면 판정이 끝날 때까지 한 틱을 「확인하는 중」에
-     * 머물러, 이 파일의 시험 전부가 첫 렌더를 기다리는 모양으로 바뀐다.
-     */
     { fetch: createStubFetch(routes), route, session: SYNTHETIC_SESSION, dataRouter },
   );
 
-  /*
-   * 사이드바 항목을 **눌러서** 이동을 재는 시험들이 이 하네스를 쓴다. 앱은 현재 묶음만 펼친 채
-   * 서므로(#1079) 다른 묶음의 항목은 DOM 에 없다 — 재려는 것은 **이동**이지 접힘이 아니다.
-   */
   expandAllNavGroups();
 };
 
@@ -245,7 +180,6 @@ const productionOrderRoutes = (): StubRoute[] => [
   lookupRoute('/mdm/uoms', []),
 ];
 
-/** 옛 적치 규칙 주소가 넘겨 주는 창고·Location 화면이 첫 진입에 부르는 이름 풀이. */
 const warehouseLocationRoutes = (): StubRoute[] => [
   lookupRoute('/mdm/warehouses', []),
   lookupRoute('/mdm/locations', []),
@@ -253,7 +187,6 @@ const warehouseLocationRoutes = (): StubRoute[] => [
   lookupRoute('/mdm/uoms', []),
 ];
 
-/** W-CO-03이 첫 진입에 부르는 것들 — 목록·유형 목록·안 읽은 수. */
 const notificationCenterRoutes = (): StubRoute[] => [
   {
     match: (request) => isGet(request, '/app/notifications'),
@@ -269,7 +202,6 @@ const notificationCenterRoutes = (): StubRoute[] => [
   },
 ];
 
-/** W-CO-11 첫 진입 — 부서를 고르기 전이라 이벤트 카탈로그와 부서 목록만 부른다(001 재설계). */
 const alarmRecipientRoutes = (): StubRoute[] => [
   {
     match: (request) => isGet(request, '/app/notification-events'),
@@ -279,11 +211,8 @@ const alarmRecipientRoutes = (): StubRoute[] => [
   lookupRoute('/mdm/departments', []),
 ];
 
-/** W-01-01이 첫 진입에 부르는 것 — 검사 대기 큐 하나다. 고른 의뢰가 없으면 그것뿐이다. */
 const iqcInspectionRoutes = (): StubRoute[] => [
-  /* 화면이 들어올 때 세션을 다시 읽는다(omf-all-around#104). */
   signedInRoute(SYNTHETIC_SESSION),
-  /* OA 공장 전용 화면이라 먼저 세션 공장이 OA 공장인지 본다 — 시험 세션의 공장(8401)을 OA 로 둔다. */
   lookupRoute('/mdm/code-values', [{ code: 'OA-SYN', codeName: '합성 OA 공장' }]),
   lookupRoute('/mdm/plants', [
     { plantId: 8401, businessUnitId: 8301, plantCode: 'OA-SYN', plantName: '합성 OA 공장' },
@@ -309,7 +238,6 @@ const equipmentMasterRoutes = (): StubRoute[] => [
   },
 ];
 
-/** W-05-11이 첫 진입에 부르는 것들 — 목록·공장·단위·코드값. */
 const gaugeMasterRoutes = (): StubRoute[] => [
   {
     match: (request) => isGet(request, '/mdm/equipments'),
@@ -323,7 +251,6 @@ const gaugeMasterRoutes = (): StubRoute[] => [
   lookupRoute('/mdm/code-values', []),
 ];
 
-/** W-05-13이 첫 진입에 부르는 것들 — 목록·공장·코드값. */
 const toolMasterRoutes = (): StubRoute[] => [
   {
     match: (request) => isGet(request, '/mdm/molds'),
@@ -336,7 +263,6 @@ const toolMasterRoutes = (): StubRoute[] => [
   lookupRoute('/mdm/code-values', []),
 ];
 
-/** W-05-09가 첫 진입에 부르는 것들 — 캘린더 목록·공장 적용·공장 목록. */
 const workCalendarRoutes = (): StubRoute[] => [
   {
     match: (request) => isGet(request, '/mdm/work-calendars'),
@@ -352,7 +278,6 @@ const workCalendarRoutes = (): StubRoute[] => [
   },
 ];
 
-/** W-05-07이 첫 진입에 부르는 것들 — 설비 목록과 공장(채널은 설비를 고른 뒤에 온다). */
 const collectionChannelRoutes = (): StubRoute[] => [
   {
     match: (request) => isGet(request, '/mdm/equipments'),
@@ -377,11 +302,6 @@ const collectionChannelRoutes = (): StubRoute[] => [
     match: (request) => isGet(request, '/mdm/plants'),
     respond: () => jsonResponse(calendarPlantsResponse()),
   },
-  /*
-   * ⭐ **고른 뒤에 도는 것까지 스텁을 둔다.** `createStubFetch` 는 스텁에 없는 요청을 던지지만
-   * 그 던짐이 `queryFn` 안에서 삼켜져 **조용히 오류로 끝난다** — 화면이 그 오류를 그리지 않으면
-   * 아무 흔적도 남지 않고, 시험은 통과하면서 실제로는 실패 경로를 돌게 된다.
-   */
   {
     match: (request) => isGet(request, '/maintenance/collection-channels'),
     respond: () => jsonResponse({ items: [] }),
@@ -393,12 +313,6 @@ const collectionChannelRoutes = (): StubRoute[] => [
   lookupRoute('/mdm/uoms', []),
 ];
 
-/**
- * W-05-01이 첫 진입에 부르는 것들.
- *
- * ⚠ **정책 조회가 «둘»이다** — 비율과 사용 여부가 같은 경로를 `policyCode` 로만 가른다.
- * 하나만 스텁하면 나머지가 조용히 실패한다.
- */
 const shotConversionRoutes = (): StubRoute[] => [
   {
     match: (request) => isGet(request, '/app/operation-policies'),
@@ -531,10 +445,6 @@ describe('appRouter', () => {
     }
   });
 
-  /*
-   * 탭 묶음 안의 화면은 사이드바에 줄로 서지 않고 탭 막대로만 닿는다 — 위 감지기는 묶음 줄(첫 탭)만
-   * 보므로 **둘째 탭부터는 여기서** 잰다. `NAV_ENTRIES` 가 탭을 펴서 담는다(`nav-tree.ts`).
-   */
   it('탭 막대가 가리키는 주소도 전부 라우트 표에 있다', () => {
     const routes = routedPaths();
     const missing = NAV_ENTRIES.map((entry) => entry.to).filter((to) => !routes.includes(to));
@@ -546,33 +456,19 @@ describe('appRouter', () => {
     expect(routedPaths()).toContain('/logistics/inbound-schedule');
   });
 
-  /*
-   * **앞머리는 사이드바 섹션(도메인)을 따르고 계약 경로를 따르지 않는다.**
-   * 이 화면의 계약 경로는 `/inventory/**`·`/trace/**`인데 주소는 `/logistics/`다 —
-   * 계약 경로를 따랐다면 같은 섹션 안에서 앞머리가 갈렸을 것이다.
-   */
   it('재고 현황·상태 조회도 같은 자재창고 앞머리를 쓴다', () => {
     expect(routedPaths()).toContain('/logistics/stock-status');
     expect(routedPaths()).not.toContain('/inventory/stock-status');
   });
 
-  /*
-   * W-01-03 「입하 등록」은 화면이 아니라 입고 관리의 라인 표에서 바로 한다(사용자 지시 2026-10-24 · 옛 창은 걷었다).
-   * 옛 주소는 즐겨찾기가 죽지 않게 라우트에 남아 입고 관리로 옮겨 준다(`register-redirect.test` 가 옮기는 모양을 잰다).
-   */
   it('옛 초과 입하 분리 주소가 자재창고 앞머리로 남아 있다', () => {
     expect(routedPaths()).toContain('/logistics/over-receipt-split');
   });
 
-  /*
-   * W-01-10 은 화면이 아니라 입고 관리의 「입고 처리」 창이다(사용자 지시 2026-10-23 탭 합치기). 옛 「자재 입고 처리」
-   * 주소는 즐겨찾기가 죽지 않게 라우트에 남아 입고 관리로 옮겨 준다.
-   */
   it('옛 자재 입고 처리 주소가 자재창고 앞머리로 남아 있다', () => {
     expect(routedPaths()).toContain('/logistics/goods-receipt');
   });
 
-  /* 라우트가 있는 것만으로는 어디로 옮기는지 모른다 — 그 라우트의 요소를 실제로 태워 착지점을 잰다. */
   it('옛 자재 입고 처리 주소로 들어오면 질의가 붙어도 입고 관리에 조건 없이 착지한다', async () => {
     const oldRoute = (appRouter.routes[0]?.children ?? []).find(
       (route) => route.path === 'logistics/goods-receipt',
@@ -594,10 +490,6 @@ describe('appRouter', () => {
     });
   });
 
-  /*
-   * 재고실사는 현황 관리 안으로 합쳤다(omf-all-around#393). 옛 주소는 북마크 · 알림 링크가 끊기지 않게 라우트에 남아
-   * 현황 관리의 위치별 · 「실사 이력」으로 옮겨 준다.
-   */
   it('옛 재고실사 주소가 자재창고 앞머리로 남아 있다', () => {
     expect(routedPaths()).toContain('/logistics/stocktaking');
     expect(routedPaths()).toContain('/shipment/product-stocktaking');
@@ -643,120 +535,62 @@ describe('appRouter', () => {
     });
   });
 
-  /*
-   * W-01-05의 계약 경로는 `/logistics/goods-issues`(출고)인데 화면 주소는 **공급사 반품**이다 —
-   * 주소는 계약 리소스가 아니라 **화면**을 가리킨다. 같은 경로를 일반 출고·기타 출고가 함께
-   * 쓰므로(착수 이슈 §6) 리소스 이름을 주소로 삼으면 세 화면이 한 주소를 다투게 된다.
-   */
   it('공급사 반품 처리가 자재창고 앞머리로 등록돼 있다', () => {
     expect(routedPaths()).toContain('/logistics/supplier-return');
     expect(routedPaths()).not.toContain('/logistics/goods-issues');
   });
 
-  /*
-   * W-01-06은 반품과 **같은 계약 경로**(`/logistics/goods-issues`)를 쓰는데 주소가 다르다 —
-   * 일반 출고·반품·기타 출고가 그 경로를 함께 쓰므로(착수 이슈 §6) 리소스 이름을 주소로
-   * 삼으면 세 화면이 한 주소를 다툰다. 주소는 계약 리소스가 아니라 **화면**을 가리킨다.
-   */
   it('폐기 품의·기타출고가 자재창고 앞머리로 등록돼 있다', () => {
     expect(routedPaths()).toContain('/logistics/disposal-issue');
     expect(routedPaths()).not.toContain('/logistics/goods-issues');
     expect(routedPaths()).not.toContain('/approval/disposal-issue');
   });
 
-  /*
-   * W-06-15의 계약 경로는 `/app/**`이고 주소 앞머리는 `/system/`이다 — 근거는 여기서도
-   * **섹션**이다. 결재선은 마스터이지만 창고·품목 같은 업무 기준정보가 아니라 운영 설정이라
-   * 사용자·역할·권한과 같은 섹션에 선다.
-   */
   it('결재선 정의가 시스템 관리 앞머리로 등록돼 있다', () => {
     expect(routedPaths()).toContain('/system/approval-route');
     expect(routedPaths()).not.toContain('/master-data/approval-route');
   });
 
-  /*
-   * W-CO-10의 계약 경로는 `/app/users/me:change-password`이고 주소 앞머리는 `/system/`이다 —
-   * 근거는 여기서도 **섹션**이다. 자기 비밀번호를 바꾸는 일은 업무 기준정보가 아니라 계정 설정이라
-   * 사용자·역할·권한과 같은 섹션에 선다. ⛔ 「내 계정」류의 새 앞머리를 만들지 않는다 — 그 섹션에
-   * 들어갈 화면이 지금 이것 하나뿐이라 섹션 하나에 항목 하나가 된다.
-   */
   it('비밀번호 변경이 시스템 관리 앞머리로 등록돼 있다', () => {
     expect(routedPaths()).toContain('/system/password-change');
   });
 
-  /**
-   * ⭐ **단말은 시스템 관리의 자원이다.** 계약 경로는 `/mdm/terminals`이지만 이 화면이 하는 일은
-   * 기준정보 편집이 아니라 「어느 단말에서 무엇을 열어 둘 것인가」의 운영 설정이다.
-   */
   it('W-CO-06 단말기-공정 매핑을 시스템 관리 아래에 둔다', () => {
     expect(routedPaths()).toContain('/system/terminal-process-map');
     expect(routedPaths()).not.toContain('/account/password');
     expect(routedPaths()).not.toContain('/app/users/me:change-password');
   });
 
-  /*
-   * W-CO-09의 계약 경로는 `/app/approval-requests`인데 주소는 `/approval/inbox`다 —
-   * 근거는 여기서도 **섹션**이다. 결재함은 결재선 정의(운영 설정)와 달리 **일하는 자리**라
-   * 「시스템 관리」에 들어가지 않고 자기 섹션을 갖는다.
-   */
   it('결재함이 승인 앞머리로 등록돼 있다', () => {
     expect(routedPaths()).toContain('/approval/inbox');
     expect(routedPaths()).not.toContain('/system/approval-inbox');
     expect(routedPaths()).not.toContain('/app/approval-requests');
   });
 
-  /* W-01-02 긴급 IQC 생략 한도승인은 없어졌다(omf-all-around#353) — 주소도 남기지 않는다. */
   it('긴급 IQC 생략 한도승인 주소가 없다', () => {
     expect(routedPaths()).not.toContain('/logistics/iqc-skip-approval');
   });
 
-  /*
-   * **W-01-12 · C46** — 계약 경로는 `/inventory/adjustments`인데 주소 앞머리는 `/logistics/`다.
-   * 근거는 여기서도 **섹션**이다(D-1) — 재고실사·재고 현황과 한 섹션에 서는 화면이 저 혼자
-   * 계약 앞머리를 쓰면 사용자와 개발자 모두 섹션과 주소를 대응시킬 수 없다.
-   *
-   * **`stock-status`와 한 글자도 겹치지 않는다** — 「재고」로 시작하는 화면이 둘이라 주소가
-   * 비슷하면 손으로 고칠 때 서로의 화면이 열린다.
-   */
   it('재고조정이 자재창고 앞머리로 등록돼 있다', () => {
-    /* 화면은 없앴고(omf-all-around#394) 옛 주소만 현황 관리로 넘기는 줄로 남는다. */
     expect(routedPaths()).toContain('/logistics/stock-adjust');
     expect(routedPaths()).not.toContain('/inventory/adjustments');
     expect(routedPaths()).not.toContain('/logistics/stock-status/adjust');
   });
 
-  /**
-   * W-CO-03 — 계약 경로는 `/app/notifications`인데 앞머리는 **사이드바 섹션**을 따른다.
-   * 알림은 자기 섹션을 가지므로 앞머리도 그 이름이다.
-   */
   it('알림센터가 알림 앞머리로 등록돼 있다', () => {
     expect(routedPaths()).toContain('/notification/center');
   });
 
-  /** ⭐ 알림센터가 «받는» 자리이고 공지·전달이 «보내는» 자리다 — 같은 묶음에 둔다. */
   it('W-CO-04 공지·전달을 알림 아래에 둔다', () => {
     expect(routedPaths()).toContain('/notification/notices');
     expect(routedPaths()).not.toContain('/app/notifications');
     expect(routedPaths()).not.toContain('/system/notification-center');
   });
 
-  /** ⭐ 창고·Location 이 만든 위치를 이 화면이 도면에 얹는다 — 같은 묶음이다. */
   it('W-CO-08 창고 배치도를 기준정보 아래에 둔다', () => {
     expect(routedPaths()).toContain('/master-data/warehouse-layout');
   });
 
-  /*
-   * **W-01-13 · C5-1** — 계약 경로도 `/logistics/document-progress`라 주소와 **우연히 같다.**
-   * 그래도 근거는 여기서도 **섹션**이다 — 계약을 근거로 삼았다면 W-01-07·W-01-12에서 앞머리가
-   * 갈렸을 것이다(그쪽 계약은 `/inventory/**`인데 주소는 `/logistics/`다).
-   *
-   * ⛔ **취소 리소스의 이름을 주소로 삼지 않는다.** 이 화면이 취소를 보내는 계약 경로는 셋이고
-   * (`goods-receipts`·`inbound-receipts`·`goods-issues`) 그 경로들은 이미 다른 화면들이 쓴다 —
-   * 리소스를 주소로 삼으면 한 주소를 여러 화면이 다툰다. 주소는 **화면**을 가리킨다.
-   *
-   * ⛔ **「승인」 앞머리가 아니다.** 취소가 승인을 타지만 이 화면이 하는 일은 결재가 아니라
-   * 상신과 실행이다.
-   */
   it('물류 전표 조회·취소가 자재창고 앞머리로 등록돼 있다', () => {
     expect(routedPaths()).toContain('/logistics/document-progress');
     expect(routedPaths()).not.toContain('/approval/document-progress');
@@ -765,12 +599,10 @@ describe('appRouter', () => {
   });
 });
 
-/** 없어진 적치 규칙(omf-mes-server #907) — 메뉴에 없고, 옛 주소는 창고·Location 화면으로 넘어간다. */
 describe('appRouter — 옛 적치 규칙 주소', () => {
   it('사이드바의 창고·위치 묶음에 적치 규칙 탭이 없다', async () => {
     const links = await hubTabLinks('창고·위치');
 
-    /* 짝 양성 — 묶음 탭은 실제로 읽혔다. */
     expect(links).toContainEqual({
       name: '창고·Location',
       href: '/master-data/warehouse-location',
@@ -778,7 +610,6 @@ describe('appRouter — 옛 적치 규칙 주소', () => {
     expect(links.map((link) => link.href)).not.toContain('/master-data/putaway-rule');
   });
 
-  /* **실제 라우트 표를 태운다** — 옛 라우트 줄이 빠지면 와일드카드가 대시보드로 보내 여기서 운다. */
   it('옛 주소로 들어가면 창고·Location 화면으로 넘어간다', async () => {
     renderRoutedApp('/master-data/putaway-rule?wh=9201', warehouseLocationRoutes());
 
@@ -788,12 +619,7 @@ describe('appRouter — 옛 적치 규칙 주소', () => {
   });
 });
 
-/**
- * 재고조정 탭을 없앴다(omf-all-around#394) — 조정은 현황 관리의 [재고조정] · 재고실사의 [조정 등록]에서 한다.
- * 메뉴에 탭이 없고, 옛 주소(북마크 · 옛 실사 링크)는 그 메뉴의 현황 관리 · 재고실사로 넘어간다.
- */
 describe('appRouter — 없앤 재고조정 탭', () => {
-  /* 자재 재고 관리는 탭 없는 메뉴 한 줄이 됐다(omf-all-around#400) — 메뉴 어디에도 재고조정 주소가 없다. */
   it('메뉴에 재고조정 탭이 없다', () => {
     renderWithProviders(
       <SessionProvider>
@@ -805,7 +631,6 @@ describe('appRouter — 없앤 재고조정 탭', () => {
     expandAllNavGroups();
     const menu = screen.getByRole('navigation', { name: '주 메뉴' });
 
-    /* 짝 양성 — 메뉴는 실제로 읽혔다. */
     expect(within(menu).getByRole('link', { name: '자재 재고 관리' })).toHaveAttribute(
       'href',
       '/logistics/stock-status',
@@ -842,43 +667,22 @@ describe('appRouter — 없앤 재고조정 탭', () => {
   });
 });
 
-/**
- * **W-CO-01은 이 저장소에서 셸 밖에 서는 첫 화면이다**(스펙 근거: omf-mes#155).
- *
- * 아직 로그인하지 않은 사람에게 사이드바를 보이면 누를 수 없는 항목만 늘어선 화면이 된다.
- * 이 describe가 그 사실을 **세 자리에서** 잰다 — 라우트 표의 어느 층에 있는가, 메뉴에 없는가,
- * 그리고 로그인하면 셸 안으로 실제로 들어가는가.
- */
-/** 가드가 지키는 자리를 대표하는 업무 주소 하나. 사이드바 첫 항목이라 늘 표에 있다. */
 const PROTECTED_ENTRY = '/master-data/warehouse-location';
 
 describe('appRouter — 계정 로그인의 자리', () => {
-  /**
-   * ⭐ **셸 자식이 아니라 형제다.** `routedPaths()`(셸 자식)와 `topLevelPaths()`(최상위)를
-   * **둘 다** 재야 「어느 층에 있는가」가 고정된다 — 한쪽만 보면 층이 바뀌어도 조용하다.
-   */
   it('최상위 라우트에 있고 셸 자식 목록에는 없다', () => {
     expect(topLevelPaths()).toContain('/login');
     expect(routedPaths()).not.toContain('/login');
   });
 
-  /** 앞머리를 두지 않는다 — 셸 밖 화면이라 사이드바 섹션이라는 근거 자체가 없다. */
   it('앞머리 없는 주소를 쓴다', () => {
     expect(topLevelPaths()).not.toContain('/system/login');
     expect(topLevelPaths()).not.toContain('/app/sessions');
   });
 
-  /**
-   * ⛔ **메뉴에 두지 않는다.** 로그인은 메뉴 항목이 아니다 — 이미 로그인한 사람에게는 죽은
-   * 항목이고, 로그인하지 않은 사람은 그 메뉴를 볼 수 없다(이 화면에 사이드바가 없다).
-   *
-   * 주소와 글자를 **둘 다** 센다: 주소만 보면 이름이 다른 메뉴가 같은 화면을 열어도 통과하고,
-   * 글자만 보면 이름을 바꿔 단 메뉴가 통과한다.
-   */
   it('사이드바에 로그인 항목이 없다', () => {
     const hrefs = sidebarHrefs();
 
-    /* 짝 양성 — 사이드바는 실제로 그려졌다. */
     expect(hrefs).toContain('/master-data/warehouse-location');
     expect(hrefs).not.toContain('/login');
 
@@ -887,9 +691,6 @@ describe('appRouter — 계정 로그인의 자리', () => {
     expect(within(nav).queryByText('로그인')).not.toBeInTheDocument();
   });
 
-  /**
-   * ⭐ **셸이 없다.** 라우트 표를 그대로 태워 재므로, 이 화면을 셸 자식으로 옮기면 여기서 운다.
-   */
   it('그 주소로 들어가면 사이드바 없이 로그인 화면이 선다', () => {
     renderWithProviders(<RoutedApp />, { route: '/login', session: null });
 
@@ -900,11 +701,6 @@ describe('appRouter — 계정 로그인의 자리', () => {
     expect(screen.queryByRole('banner')).toBeNull();
   });
 
-  /**
-   * ⭐ **셸 안팎 전환이 실제로 일어난다**(완료 조건 T4-7). 로그인하면 셸 밖 화면에서 셸 안으로
-   * 들어가고, **그 셸의 상단 바에 방금 담긴 이름이 선다** — 세션이 화면에서 셸로 건너갔다는
-   * 것을 이 한 시험이 끝에서 끝까지 잰다.
-   */
   it('로그인에 성공하면 셸 안으로 들어가고 상단 바에 이름이 선다', async () => {
     const user = userEvent.setup();
     const session = sessionBody();
@@ -912,11 +708,6 @@ describe('appRouter — 계정 로그인의 자리', () => {
     renderWithProviders(<RoutedApp />, {
       session: null,
       route: '/login',
-      /*
-       * 로그인 응답만 정하고 **나머지는 빈 목록으로 받아 준다.** 넘어간 뒤 서는 화면이 무엇을
-       * 부르는지는 이 시험의 관심이 아니다 — 그 화면의 조회를 하나씩 흉내 내면 이 시험이
-       * 그 화면의 사정에 묶인다.
-       */
       fetch: (request) =>
         Promise.resolve(
           request.method === 'POST' && new URL(request.url).pathname === '/app/sessions'
@@ -929,15 +720,10 @@ describe('appRouter — 계정 로그인의 자리', () => {
     await user.type(screen.getByLabelText(messages.login.fields.password), 'SYN-PW-VALUE-01');
     await user.click(screen.getByRole('button', { name: messages.login.actions.submit }));
 
-    /* 셸이 섰다 — 로그인 화면에는 없던 랜드마크다. */
     const nav = await screen.findByRole('navigation', { name: '주 메뉴' });
 
     expect(nav).toBeInTheDocument();
 
-    /*
-     * 셸 상단 바를 **브랜드로 찾는다.** 넘어간 뒤 서는 화면의 `PageHeader`도 `banner` 역할을
-     * 가져 이 문서에 그 역할이 둘이다 — 순서로 고르면 화면 구성이 바뀔 때 조용히 어긋난다.
-     */
     const shellTopbar = screen
       .getAllByRole('banner')
       .find((element) => within(element).queryByText('SAMJINLND VINA MES 관리웹') !== null);
@@ -948,14 +734,9 @@ describe('appRouter — 계정 로그인의 자리', () => {
 
     expect(within(shellTopbar).getByText(session.userName)).toBeInTheDocument();
 
-    /* 로그인 화면은 사라졌다 — 셸 안에 그 폼이 남아 있으면 전환이 아니라 겹침이다. */
     expect(screen.queryByLabelText(messages.login.fields.password)).toBeNull();
   });
 
-  /**
-   * ⭐ **라우트 표 전체가 가드 아래에 선다**(#1019). 손으로 만든 두 줄짜리 표로 재면 앱의 표에
-   * 가드를 씌우는 것을 잊어도 통과한다 — 그래서 **실제 표를 그대로 태워서** 잰다.
-   */
   it('로그인하지 않고 업무 주소로 들어가면 로그인 화면이 선다', async () => {
     renderWithProviders(
       <>
@@ -970,14 +751,9 @@ describe('appRouter — 계정 로그인의 자리', () => {
     ).toBeVisible();
     expect(currentLocation()).toBe('/login');
 
-    /* 셸이 서지 않았다 — 막으려던 것은 자료가 아니라 화면 구성이다. */
     expect(screen.queryByRole('navigation', { name: '주 메뉴' })).toBeNull();
   });
 
-  /**
-   * ⭐ **막힌 주소로 돌아간다.** 즐겨찾기로 깊은 화면을 열었다가 첫 화면에 떨어지면, 자기가
-   * 어디로 가려 했는지 기억해 다시 찾아 들어가야 한다.
-   */
   it('막혀서 로그인한 사람은 원래 가려던 주소로 돌아간다', async () => {
     const user = userEvent.setup();
     const session = sessionBody();
@@ -1011,17 +787,7 @@ describe('appRouter — 계정 로그인의 자리', () => {
   });
 });
 
-/**
- * **W-CO-03은 진입 경로가 사이드바 하나뿐이다** — 다른 화면에서 넘어오는 링크가 없다
- * (종 배지를 만들지 않았으므로 상단 바에도 길이 없다 · 결정 ②).
- *
- * **네 PR이 함께 여는 자리다.** 기간·목록·조건·쪽 이동·읽음 처리가 다 서기 전에는 라우트를
- * 두지 않았다(정책 §5.2) — 읽음으로 바꿀 수 없는 동안에는 알림이 계속 쌓이기만 한다.
- * 그래서 이 describe가 **여는 쪽을 양쪽에서** 잰다: 메뉴에 있고, 그 메뉴가 가리키는 주소가
- * 실제로 이 화면을 연다.
- */
 describe('appRouter — IQC 수입검사·판정의 진입 경로', () => {
-  /* 사이드바는 「검사 조회·판정」 묶음 한 줄이고 그 줄이 IQC 화면을 가리킨다(IQC · PQC · OQC 는 본문 맨 위 탭 · #185). */
   it('사이드바에 이 화면 항목이 있다', () => {
     expect(sidebarHrefs()).toContain('/logistics/iqc-inspection');
 
@@ -1033,10 +799,6 @@ describe('appRouter — IQC 수입검사·판정의 진입 경로', () => {
     );
   });
 
-  /**
-   * 메뉴 IA 개편으로 검사는 **「품질 관리」 한 곳에 모였다** — IQC(입하) → PQC(공정) → OQC(출하)
-   * 흐름 차례의 첫 자리다. 그래서 「구매 / 자재 관리」의 끝(물류 전표 조회·취소) 바로 뒤에 선다.
-   */
   it('품질 관리 섹션의 첫 항목으로 구매 / 자재 관리 바로 뒤에 선다', () => {
     const hrefs = sidebarHrefs();
 
@@ -1048,10 +810,6 @@ describe('appRouter — IQC 수입검사·판정의 진입 경로', () => {
     );
   });
 
-  /**
-   * **실제 라우트 표를 태우므로** 라우트 줄이 없거나 다른 화면을 가리키면 여기서 운다. 묶음 안에서는 제목을 세우지
-   * 않으므로(탭 막대가 화면 이름을 말한다 · #185) 검사 대기 목록 구획으로 잰다.
-   */
   it('그 주소로 들어가면 화면이 첫 상태로 선다', async () => {
     renderRoutedApp('/logistics/iqc-inspection', iqcInspectionRoutes(), { dataRouter: true });
 
@@ -1060,16 +818,6 @@ describe('appRouter — IQC 수입검사·판정의 진입 경로', () => {
     ).toBeInTheDocument();
   });
 
-  /**
-   * ⭐ 라우트만 열고 화면이 서지 않는 상태를 잡으려면 **조회가 실제로 도는 것**까지 봐야 한다.
-   * 이 화면의 첫 진입은 검사 대기 큐 하나다.
-   *
-   * ⚠ **의뢰번호를 보이는 글자로 찾지 않는다.** 큐 표의 첫 칸은 의뢰번호가 아니라 품목이고
-   * (omf-all-around#40), 의뢰번호는 그 줄을 여는 버튼의 **접근 이름**에만 남는다. 품목 이름은
-   * 참조 조회(`/mdm/items/{itemId}`)가 풀어 주는데 여기서는 그것을 스텁하지 않았으므로 —
-   * 재려는 것은 라우트이지 이름 풀이가 아니다 — 자리에 사유가 선다. 줄이 그려졌다는 사실은
-   * 접근 이름에 실린 의뢰번호로 잰다.
-   */
   it('첫 진입에 검사 대기 큐가 실제로 그려진다', async () => {
     renderRoutedApp('/logistics/iqc-inspection', iqcInspectionRoutes(), { dataRouter: true });
 
@@ -1078,7 +826,6 @@ describe('appRouter — IQC 수입검사·판정의 진입 경로', () => {
 });
 
 describe('appRouter — Lot Status 현황·변경이력 조회의 진입 경로', () => {
-  /* 「LOT 상태」 묶음 줄이 첫 탭(조회)을 걸고, 탭 막대의 「LOT 상태 조회」가 같은 주소다. */
   it('품질 관리의 LOT 상태 묶음 줄이 화면 주소를 가리킨다', () => {
     expect(sidebarHrefs()).toContain('/quality/lot-status');
 
@@ -1096,17 +843,11 @@ describe('appRouter — Lot Status 현황·변경이력 조회의 진입 경로'
     });
   });
 
-  /* 탭 묶음 안이라 탭 막대가 화면 이름을 말한다 — 제목·탐색 경로를 세우지 않는다(omf-all-around#210). */
   it('그 주소로 들어가면 LOT 조회의 첫 상태가 선다', async () => {
     renderRoutedApp('/quality/lot-status', lotStatusRoutes());
 
-    /* 조회 줄 안내문은 걷었다(#1822) — 첫 상태는 LOT 조회 조건 줄이 서는 것으로 본다. */
     expect(await screen.findByRole('region', { name: 'LOT 조회 조건' })).toBeVisible();
     expect(hubTab('LOT 상태', 'LOT 현황')).toHaveAttribute('aria-current', 'page');
-    /*
-     * 탭 막대 오른쪽에는 상태 건수 칩을 두지 않는다(사용자 지시 2026-12-04). 배치 단추([좌우 | 상하])는 목록 제목 줄
-     * 「목록 접기」 왼쪽이다.
-     */
     const hubActions = document.getElementById('hub-actions');
     const layoutGroup = await screen.findByRole('group', {
       name: messages.common.inspectionHub.layoutLabel,
@@ -1119,10 +860,6 @@ describe('appRouter — Lot Status 현황·변경이력 조회의 진입 경로'
   });
 });
 
-/*
- * 「LOT 상태 이력」 · 「LOT 상태 변경」 탭은 LOT 현황에 합쳤다(사용자 결정 2026-12-08) — 탭 막대에는 LOT 현황 · 의심자재 보류만
- * 남고, 옛 두 주소(북마크 · 옛 링크)는 LOT 현황으로 넘긴다.
- */
 describe('appRouter — LOT 현황에 합친 옛 LOT 상태 탭 주소', () => {
   it.each(['/quality/lot-status-history', '/quality/lot-status-transition'])(
     '%s 는 LOT 현황으로 넘긴다',
@@ -1151,7 +888,6 @@ describe('appRouter — LOT 현황에 합친 옛 LOT 상태 탭 주소', () => {
 });
 
 describe('appRouter — 의심자재 등록의 진입 경로', () => {
-  /* 「LOT 상태」 묶음의 둘째 탭이다(omf-all-around#210) — 탭 막대가 화면 이름을 말해 제목·탐색 경로를 세우지 않는다. */
   it('LOT 상태 묶음의 의심자재 등록 탭을 키보드로 열면 탭이 켜지고 첫 상태가 선다', async () => {
     const user = userEvent.setup();
     renderRoutedApp('/quality/lot-status', [
@@ -1181,7 +917,6 @@ describe('appRouter — 의심자재 등록의 진입 경로', () => {
 });
 
 describe('appRouter — 검사실적·검사결과 조회의 진입 경로', () => {
-  /* 「검사 실적·결과」 묶음 줄이 첫 탭(검사실적)을 연다(omf-all-around#210). */
   it('품질관리 메뉴의 검사 실적·결과 줄을 키보드로 열면 첫 탭(검사실적)이 선다', async () => {
     const user = userEvent.setup();
     renderRoutedApp('/quality/suspicious-material-hold', [
@@ -1189,16 +924,11 @@ describe('appRouter — 검사실적·검사결과 조회의 진입 경로', () 
       ...inspectionResultRoutes(),
     ]);
 
-    /* 사이드바 줄 이름은 묶음 이름이다 — 「검사 결과 조회」(omf-all-around#217). */
     const link = screen.getByRole('link', { name: '검사 실적·결과' });
     link.focus();
     await user.keyboard('{Enter}');
 
-    /* 조건 없이 들어오면 기간을 오늘로 채운다(#217) — 경로만 본다. */
     await waitFor(() => expect(currentLocation()).toMatch(/^\/quality\/inspection-results(\?|$)/));
-    /*
-     * 「검사 결과 조회」 묶음 안이다 — 탭 막대가 화면 이름을 말하고, 화면은 경로·제목을 세우지 않는다(#217).
-     */
     const tabs = screen.getByRole('navigation', { name: '검사 실적·결과' });
     expect(within(tabs).getByRole('link', { name: '검사 결과' })).toHaveAttribute(
       'aria-current',
@@ -1230,8 +960,6 @@ describe('appRouter — 품질 승인 처리 삭제(omf-all-around#352)', () => 
 });
 
 describe('appRouter — 부적합 처분 관리의 진입 경로', () => {
-  /* 화면 제목 줄은 걷었다(#223) — 사이드바 그 줄이 켜지고 탭 줄이 선다. */
-  /* 메뉴는 없앴다(omf-all-around#354) — 옛 주소는 검사 조회·판정 탭으로 넘긴다. */
   it('메뉴에 「부적합 처분 관리」가 없고, 옛 주소는 IQC 탭으로 넘긴다', async () => {
     renderRoutedApp('/quality/dispositions', [...lotStatusRoutes(), ...dispositionRoutes()]);
 
@@ -1240,15 +968,10 @@ describe('appRouter — 부적합 처분 관리의 진입 경로', () => {
   });
 
   it('⭐ 다른 화면이 부르는 진입 주소와 등록된 라우트가 «같다»', () => {
-    /* 둘이 갈리면 「부적합 열기」가 조용히 404로 간다 — 여기서 묶어 둔다. */
     expect(routedPaths()).toContain(DISPOSITION_SCREEN_PATH);
     expect(dispositionEntryPath(1001).startsWith(DISPOSITION_SCREEN_PATH)).toBe(true);
   });
 
-  /*
-   * ⛔ W/O 진행현황은 자기 주소를 화면 슬라이스가 들고 있다(의존 방향 때문에 라우트를 참조할
-   * 수 없다). 둘이 갈리면 조건을 주소에 적는 일이 조용히 어긋난다 — 여기서 묶어 둔다.
-   */
   it('⭐ W/O 진행현황이 아는 자기 주소와 등록된 라우트가 «같다»', () => {
     expect(routedPaths()).toContain(WORK_ORDER_PROGRESS_PATH);
   });
@@ -1261,7 +984,6 @@ describe('appRouter — 부적합 처분 관리의 진입 경로', () => {
 });
 
 describe('appRouter — 재고 재등록의 진입 경로', () => {
-  /* 탭은 없앴고 옛 주소는 제품 현황 관리 「처리 대기만」으로 넘긴다(omf-all-around#375) — 북마크가 끊기지 않는다. */
   it('옛 재등록 주소가 남아 제품 현황 관리로 넘긴다', () => {
     expect(routedPaths()).toContain('/shipment/stock-reinstatements');
     expect(routedPaths()).toContain('/shipment/product-stock-status');
@@ -1278,11 +1000,9 @@ describe('appRouter — W/O 마감의 진입 경로', () => {
     await user.keyboard('{Enter}');
 
     await waitFor(() => expect(currentLocation()).toBe('/production/work-order-close'));
-    /* 화면 제목 줄(경로 · 큰 제목)은 두지 않는다(#360). */
     expect(
       screen.queryByRole('heading', { level: 1, name: messages.workOrderClose.title }),
     ).not.toBeInTheDocument();
-    /* 탐색 경로는 W/O 진행현황 조회와 같이 맨 위에 둔다(사용자 지시 2026-12-05). */
     expect(screen.getByRole('navigation', { name: '탐색 경로' })).toHaveTextContent(
       messages.workOrderClose.title,
     );
@@ -1298,9 +1018,6 @@ describe('appRouter — W/O 마감의 진입 경로', () => {
 });
 
 describe('appRouter — 작업지시 목록 작업함의 진입 경로', () => {
-  /*
-   * 생산 관리의 「작업지시 목록」 묶음 줄은 첫 탭(작업지시 목록)을 건다. W-02-01은 처리형 작업함이다(화면 구성 규범 T-W-C).
-   */
   it('생산 관리 메뉴(작업지시 목록)를 키보드로 열면 작업함이 「전체」 조건으로 선다', async () => {
     const user = userEvent.setup();
     renderRoutedApp('/quality/lot-status', [...productionOrderRoutes(), ...lotStatusRoutes()]);
@@ -1312,10 +1029,6 @@ describe('appRouter — 작업지시 목록 작업함의 진입 경로', () => {
     await user.keyboard('{Enter}');
 
     await waitFor(() => expect(currentLocation()).toBe('/production/production-orders'));
-    /*
-     * ERP W/O 변경 확인 탭을 메뉴에서 감춰 탭 막대가 없다. 탐색 경로는 두고 큰 제목은 세우지 않는다(사용자 지시
-     * 2026-11-27 「작업계획 타이틀 제거」 · 「크럼블은 놔둬야지」).
-     */
     const breadcrumb = await screen.findByRole('navigation', { name: '탐색 경로' });
     expect(within(breadcrumb).getByText(messages.erpWorkOrderFlow.breadcrumbRoot)).toBeVisible();
     expect(within(breadcrumb).getByText(messages.erpWorkOrderFlow.title)).toBeVisible();
@@ -1331,10 +1044,6 @@ describe('appRouter — 작업지시 목록 작업함의 진입 경로', () => {
   });
 });
 
-/*
- * W-02-02(전개, 편성), W-02-03(4M 자원배정)은 처리 화면의 단계로, W-02-04(확정, 배포)는 작업함의 일괄 배포와
- * 처리 화면 마지막 단계로 합쳤다. 옛 주소는 살려 두고 작업지시 목록으로 넘긴다.
- */
 describe('appRouter — 합친 옛 주소', () => {
   it('대상 없는 전개, 편성 주소는 작업함으로 넘어간다', async () => {
     renderRoutedApp('/production/production-plans', productionOrderRoutes());
@@ -1371,11 +1080,9 @@ describe('appRouter — 알림센터의 진입 경로', () => {
     expect(within(nav).getByText('알림센터')).toBeInTheDocument();
   });
 
-  /** **실제 라우트 표를 태우므로** 라우트 줄이 없거나 다른 화면을 가리키면 여기서 운다. */
   it('그 주소로 들어가면 알림센터 화면이 첫 상태로 선다', async () => {
     renderRoutedApp('/notification/center', notificationCenterRoutes());
 
-    /* 화면 제목 줄은 두지 않는다(#361) — 목록 제목으로 화면이 섰는지 본다. */
     expect(
       await screen.findByRole('heading', {
         level: 2,
@@ -1385,9 +1092,6 @@ describe('appRouter — 알림센터의 진입 경로', () => {
     expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
   });
 
-  /**
-   * ⭐ **주소에 기간이 없으면 기간 없이 모든 알림을 본다**(#361) — 주소에 날짜를 심지 않는다.
-   */
   it('첫 진입에 기간을 주소에 심지 않는다', async () => {
     renderRoutedApp('/notification/center', notificationCenterRoutes());
 
@@ -1398,10 +1102,6 @@ describe('appRouter — 알림센터의 진입 경로', () => {
 });
 
 describe('appRouter — 알람 수신자 설정의 진입 경로', () => {
-  /*
-   * W-CO-11 — 관리자가 **누가 받을지**를 정하는 자리라 「업무함」이 아니라 「시스템 관리」의
-   * 결재선 정의 바로 뒤에 선다(결재선처럼 받을 사람을 정한다). 알림센터·공지는 업무함에 남는다.
-   */
   it('시스템 관리의 결재선 정의 바로 뒤에 사이드바 항목이 있다', () => {
     const hrefs = sidebarHrefs();
 
@@ -1409,7 +1109,6 @@ describe('appRouter — 알람 수신자 설정의 진입 경로', () => {
     expect(hrefs.indexOf('/notification/recipient-settings')).toBe(
       hrefs.indexOf('/system/approval-route') + 1,
     );
-    /* 업무함의 알림센터·공지는 붙어 있다 — 수신자 설정이 그 사이에 끼지 않는다. */
     expect(hrefs.indexOf('/notification/notices')).toBe(hrefs.indexOf('/notification/center') + 1);
   });
 
@@ -1418,7 +1117,6 @@ describe('appRouter — 알람 수신자 설정의 진입 경로', () => {
       dataRouter: true,
     });
 
-    /* 경로 · 큰 제목은 두지 않는다(시스템 관리 화면 통일 · #358) — 부서를 고르기 전에는 주소에 아무것도 적지 않는다 — 어느 부서의 설정인지가 먼저다. */
     expect(
       await screen.findByText(messages.alarmRecipientSettings.state.selectDepartment),
     ).toBeInTheDocument();
@@ -1426,27 +1124,11 @@ describe('appRouter — 알람 수신자 설정의 진입 경로', () => {
   });
 });
 
-/**
- * **W-01-13은 진입 경로가 사이드바 하나뿐이다** — 다른 화면에서 넘어오는 링크가 없다.
- *
- * **다섯 PR이 함께 여는 자리다.** 목록·상세·취소 요청·승인 진행·취소 실행이 다 서기 전에는
- * 라우트를 두지 않았다(정책 §5.2) — 취소는 반드시 승인을 타는데 실행할 자리가 없는 채로 열면
- * 사용자가 **승인을 받아 놓고 아무것도 할 수 없다.**
- *
- * ⚠ **지금 이 화면은 목록을 한 번도 부르지 못한다.** 문서 유형 값 목록이 아직 확정되지 않아
- * (자리표시 빈 표) 계약이 필수로 두는 질의값을 만들 수 없다. 아래 감지기들은 그 **정직한 첫
- * 상태**를 그대로 재며, 표가 채워지는 순간 같은 자리에서 조회가 살아난다.
- */
 describe('appRouter — 물류 전표 조회·취소의 진입 경로', () => {
   const docProgress = messages.documentProgress;
 
-  /** 합성 문서번호다 — 실 운영 값을 쓰지 않는다(V3 워크플로 공개 저장소 경계). */
   const SYNTHETIC_DOCUMENT_NO = 'SYN-GR-2026-0001';
 
-  /*
-   * **C5-2** — 메뉴에 항목이 있다. 주소와 글자를 **둘 다** 센다: 주소만 보면 이름이 다른 메뉴가
-   * 같은 화면을 열어도 통과하고, 글자만 보면 이름만 같고 다른 곳으로 가는 메뉴가 통과한다.
-   */
   it('사이드바에 이 화면 항목이 있다', () => {
     expect(sidebarHrefs()).toContain('/logistics/document-progress');
 
@@ -1455,28 +1137,12 @@ describe('appRouter — 물류 전표 조회·취소의 진입 경로', () => {
     expect(within(nav).getByText('물류 전표 조회·취소')).toBeInTheDocument();
   });
 
-  /*
-   * **C5-1** — 그 주소로 들어가면 화면이 선다. **실제 라우트 표를 태우므로** 라우트 줄이 없거나
-   * 다른 화면을 가리키면 여기서 운다.
-   *
-   * 스텁을 **빈 목록으로 준다** — 이 진입에서 나가는 요청이 하나라도 있으면 스텁이 던져 시험이
-   * 운다. 「부르지 않는다」를 라우트 경로에서도 지키는 자리다.
-   */
   it('그 주소로 들어가면 물류 전표 조회·취소 화면이 첫 상태로 선다', async () => {
     renderRoutedApp('/logistics/document-progress', []);
 
-    /* 화면 제목 줄은 두지 않는다(#360) — 첫 상태 안내로 화면이 섰음을 본다. */
-    /* 빈 표가 아니라 **왜 비었는지 말하는 안내**가 선다 — 화면이 자기 첫 상태로 섰다는 사실이다. */
     expect(await screen.findByText(docProgress.empty.noDocumentTypeTitle)).toBeInTheDocument();
   });
 
-  /*
-   * ⭐ **라우트를 여는 것이 요청을 시작하는 것이 아니다**(완료 조건 C1-1의 라우트 쪽 짝).
-   *
-   * 유형 표가 비어 있는 동안 이 화면은 어떤 주소로 들어와도 조회를 내지 않는다. 위 시험은 스텁이
-   * **던져서** 잡지만 그것은 「오류가 났다」로 보고돼 **몇 번 나갔는지**를 말하지 못한다 — 여기서는
-   * 받아 주고 **횟수를 센다.** 둘의 차이가 곧 「막혔다」와 「막힌 줄 알았다」의 차이다.
-   */
   it('그 주소로 들어가도 요청이 하나도 나가지 않는다', async () => {
     const requests: Request[] = [];
 
@@ -1490,14 +1156,8 @@ describe('appRouter — 물류 전표 조회·취소의 진입 경로', () => {
       },
     });
 
-    /* 짝 양성 — 화면이 실제로 섰다. 서지도 않은 화면에서 「0회」는 아무것도 뜻하지 않는다. */
-    /* 화면 제목 줄은 두지 않는다(#360) — 첫 상태 안내로 화면이 섰음을 본다. */
     expect(await screen.findByText(docProgress.empty.noDocumentTypeTitle)).toBeInTheDocument();
 
-    /*
-     * 셸의 OA 공장 판단(메뉴의 OA 전용 화면 감춤 · omf-all-around#89)이 공장·공통코드를 한 번 읽는다 — 화면의 조회가
-     * 아니라 빼고 센다.
-     */
     const isOaLookup = (request: Request) => {
       const url = new URL(request.url);
       return (
@@ -1506,10 +1166,6 @@ describe('appRouter — 물류 전표 조회·취소의 진입 경로', () => {
           url.searchParams.get('codeGroupCode') === 'INSPECTION_SHEET_PLANT')
       );
     };
-    /*
-     * 셸의 검사 대기 배지(IQC 피처 002 · omf-all-around#190, 뒤에 PQC · OQC 도 붙었다)도 화면의 조회가 아니다 — 사이드바가
-     * 유형마다 한 번 센다.
-     */
     const isIqcBadge = (request: Request) => {
       const url = new URL(request.url);
       return (
@@ -1518,7 +1174,6 @@ describe('appRouter — 물류 전표 조회·취소의 진입 경로', () => {
         url.searchParams.get('size') === '1'
       );
     };
-    /* 상태 조건의 선택지(공통코드)는 조건 줄이 읽는다 — 목록 · 상세 조회가 아니라 빼고 센다. */
     const isStatusOptions = (request: Request) => {
       const url = new URL(request.url);
       return (
@@ -1526,7 +1181,6 @@ describe('appRouter — 물류 전표 조회·취소의 진입 경로', () => {
         url.searchParams.get('codeGroupCode') === 'LOGISTICS_DOCUMENT_STATUS'
       );
     };
-    /* 업무함 배지(#361) — 사이드바가 내 결재 대기 수 · 미확인 알림 수를 센다. 화면의 조회가 아니다. */
     const isInboxBadge = (request: Request) => {
       const url = new URL(request.url);
       return (
@@ -1548,21 +1202,11 @@ describe('appRouter — 물류 전표 조회·취소의 진입 경로', () => {
     ).toHaveLength(0);
   });
 
-  /*
-   * ⭐ **사이드바와 라우트 표를 잇는 이음매.** 둘은 서로 다른 파일에 있고 서로를 참조하지 않는다 —
-   * 한쪽만 고치면 죽은 링크가 남는데, 사이드바 시험은 `href` 글자만 보고 화면 시험은 라우터를
-   * 거치지 않아 **어느 쪽도 그 어긋남을 보지 못한다.** 그래서 **누른다.**
-   *
-   * 조건이 실린 주소에서 누르는 것은 우연이 아니다 — 메뉴는 **조건 없는 같은 라우트**를 가리키므로
-   * 이 화면에서 사이드바가 여는 길이 곧 「같은 라우트에 질의만 다른 이동」이다. 조건 줄이 그 이동을
-   * 따라오지 못하면 **주소는 비었는데 조건 줄은 옛 값을 말하는** 화면이 된다.
-   */
   it('사이드바 항목을 누르면 그 주소로 가고 조건 줄이 첫 상태로 돌아온다', async () => {
     const user = userEvent.setup();
 
     renderRoutedApp(`/logistics/document-progress?q=${SYNTHETIC_DOCUMENT_NO}&conly=1`, []);
 
-    /* 짝 양성 — 주소의 조건이 라우트를 지나 조건 줄까지 실려 왔다. */
     expect(await screen.findByLabelText(docProgress.fields.q)).toHaveValue(SYNTHETIC_DOCUMENT_NO);
 
     const nav = screen.getByRole('navigation', { name: '주 메뉴' });
@@ -1573,25 +1217,16 @@ describe('appRouter — 물류 전표 조회·취소의 진입 경로', () => {
       expect(currentLocation()).toBe('/logistics/document-progress');
     });
     expect(screen.getByLabelText(docProgress.fields.q)).toHaveValue('');
-    /* 「지금 취소 가능한 것만」은 「조건 더보기」에 접혀 있다 — 풀렸으면 접힌 조건 칩도 없다. */
     expect(
       screen.queryByRole('button', { name: docProgress.filters.chipRemoveCancellableOnly }),
     ).toBeNull();
   });
 
-  /*
-   * **히스토리가 한 칸이다.** 메뉴 이동이 칸을 둘 이상 늘리면 사용자는 뒤로 눌러도 보던 자리로
-   * 돌아오지 못한다 — 이 화면은 조건도 고른 문서도 전부 주소에 싣는다.
-   *
-   * **돌아온 자리가 그 조건의 화면임을 함께 본다** — 주소만 되돌고 조건 줄이 빈 채로 남으면
-   * 돌아온 것이 아니다.
-   */
   it('메뉴로 들어간 뒤 뒤로가기 한 번이면 앞 자리로 돌아온다', async () => {
     const user = userEvent.setup();
 
     renderRoutedApp(`/logistics/document-progress?q=${SYNTHETIC_DOCUMENT_NO}&conly=1`, []);
 
-    /* 화면 제목 줄은 두지 않는다(#360) — 첫 상태 안내로 화면이 섰음을 본다. */
     await screen.findByText(docProgress.empty.noDocumentTypeTitle);
 
     const before = currentLocation();
@@ -1610,21 +1245,11 @@ describe('appRouter — 물류 전표 조회·취소의 진입 경로', () => {
     expect(screen.getByLabelText(docProgress.fields.q)).toHaveValue(SYNTHETIC_DOCUMENT_NO);
   });
 
-  /*
-   * ⛔ **내부 번호는 주소에만 산다**(`omf-mes#44`). 이 화면은 고른 문서를 번호로 주소에 싣는데,
-   * 그 번호가 글자로 새면 사용자가 읽을 수 없는 값이 화면의 사실이 된다.
-   *
-   * **주소에 실려 있음을 먼저 확인한 뒤** 글자에서 센다 — 값이 없어서 통과하는 일이 없게.
-   *
-   * ⚠ **지금 이 감지기가 닿는 자리는 얇다.** 유형을 고르지 않은 주소라 목록도 상세도 조회되지 않는다.
-   */
   it('메뉴와 화면 어디에도 내부 번호가 글자로 나오지 않는다', async () => {
     renderRoutedApp('/logistics/document-progress?sel=9101', []);
 
-    /* 화면 제목 줄은 두지 않는다(#360) — 첫 상태 안내로 화면이 섰음을 본다. */
     await screen.findByText(docProgress.empty.noDocumentTypeTitle);
 
-    /* 짝 양성 — 그 번호들은 주소에 실제로 실려 있다. */
     expect(currentLocation()).toContain('sel=9101');
 
     const nav = screen.getByRole('navigation', { name: '주 메뉴' });
@@ -1637,18 +1262,7 @@ describe('appRouter — 물류 전표 조회·취소의 진입 경로', () => {
   });
 });
 
-/**
- * **W-05-12 는 도메인 05(설비/툴)의 첫 화면이자 그 섹션을 여는 자리다.**
- *
- * **여섯 PR이 함께 여는 자리다.** 그룹 목록·등록·수정·중지와 설비 목록·등록·수정·중지가
- * 다 서기 전에는 라우트를 두지 않았다(정책 §5.2) — 그룹만 있고 설비를 붙일 수 없는
- * 「설비 마스터」를 노출하면 사용자가 화면을 열어 놓고 할 일을 할 수 없다.
- *
- * 그래서 이 describe 가 **여는 쪽을 양쪽에서** 잰다: 메뉴에 있고, 그 메뉴가 가리키는 주소가
- * 실제로 이 화면을 연다.
- */
 describe('appRouter — 생산라인 관리의 진입 경로', () => {
-  /* 「생산라인 관리」 한 줄이 이 화면을 건다 — 탭 묶음이 아니다(2026-11-30, 옛 「설비」 묶음). 이름은 화면 제목과 같다. */
   it('사이드바의 생산라인 관리 줄이 이 화면을 가리킨다', () => {
     sidebarHrefs();
 
@@ -1659,11 +1273,6 @@ describe('appRouter — 생산라인 관리의 진입 경로', () => {
     ).toHaveAttribute('href', '/equipment/master');
   });
 
-  /**
-   * **「기준정보 관리」의 공정(Routing) 바로 뒤다** — 설비 «마스터»는 정해 두는 자리라 기준정보에
-   * 들고(메뉴 IA 개편), 공정이 먼저 선 뒤 그 공정을 도는 설비 묶음이 뒤따른다. 고장·보전처럼 일하는
-   * 화면은 「설비 보전 관리」에 남는다.
-   */
   it('기준정보 관리에서 공정(Routing) 바로 뒤에 선다', () => {
     const hrefs = sidebarHrefs();
 
@@ -1673,11 +1282,9 @@ describe('appRouter — 생산라인 관리의 진입 경로', () => {
     );
   });
 
-  /** **실제 라우트 표를 태우므로** 라우트 줄이 없거나 다른 화면을 가리키면 여기서 운다. */
   it('그 주소로 들어가면 화면이 첫 상태로 선다', async () => {
     renderRoutedApp('/equipment/master', equipmentMasterRoutes());
 
-    /* 탭 막대가 없는 한 화면이다 — 화면 안 보기 탭(생산라인/설비 · 점검 항목)이 선다. */
     expect(
       await screen.findByRole('tab', { name: messages.equipmentMaster.views.assets }),
     ).toHaveAttribute('aria-selected', 'true');
@@ -1685,51 +1292,26 @@ describe('appRouter — 생산라인 관리의 진입 경로', () => {
     expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
   });
 
-  /**
-   * ⭐ 라우트만 열고 화면이 서지 않는 상태를 잡으려면 **조회가 실제로 도는 것**까지 봐야 한다.
-   * 이 화면의 첫 진입은 설비 그룹 목록 하나다.
-   */
   it('첫 진입에 설비 그룹 목록이 실제로 그려진다', async () => {
     renderRoutedApp('/equipment/master', equipmentMasterRoutes());
 
     expect(await screen.findByRole('button', { name: 'GRP-A' })).toBeInTheDocument();
   });
 
-  /*
-   * 주소 앞머리는 계약 경로(`/mdm/**`)가 아니라 설비 영역(`/equipment/**`)을 따른다 — 묶음을
-   * 옮겨도 주소는 옮기지 않았다(`nav-tree.ts`). 차례도 함께 잰다: 사이드바가 닿는 **화면 차례**
-   * (`NAV_ENTRIES` — 탭 묶음은 탭으로 편다)에서 설비 화면만 뽑는다.
-   */
   it('주소 앞머리가 설비 영역을 따른다', () => {
     expect(
       NAV_ENTRIES.map((entry) => entry.to).filter((href) => href.startsWith('/equipment/')),
     ).toEqual([
-      /* 기준정보 관리 「생산라인 관리」. */
       '/equipment/master',
-      /* 「툴·금형」 — 캐비티 수(마스터)와 환산 비율(타발수)은 한 계산의 두 입력이다. */
       '/equipment/tool-master',
       '/equipment/shot-conversion',
-      /* 계측기 마스터 — 툴·금형 다음(2026-11-30 감춤 해제). 검교정 이력은 계속 감춘다. */
       '/equipment/gauge-master',
-      /* 작업 캘린더 설정 — 창고·위치 다음, 교대 관리 앞(2026-11-30 생산라인 관리 탭에서 옮김). */
       '/equipment/work-calendar',
-      /*
-       * 수집 채널 매핑 관리는 메뉴에서 감췄다(사용자 결정 2026-11-30).
-       * 「계측기」 묶음과 설비 보전 관리 묶음(고장 → 보전지시 → 실적 · 툴 보전 · 비가동 집계)은 메뉴에서
-       * 감췄다(사용자 지시 2026-11-20) — 주소는 남아 라우트 표에서 잰다.
-       */
     ]);
   });
 });
 
-/**
- * **W-05-09는 미결이 있는데도 메뉴를 연다** — 형제 W-05-11 과 갈리는 근거를 이 describe 가 잰다.
- *
- * 사유 코드 값 목록이 아직 없으나(`omf-mes#145`) 사유는 계약이 **선택**으로 둔 값이라 비워도
- * 저장되고, 목록의 내용을 정하는 조건도 아니다 — 메뉴 이름이 약속하는 것은 그대로 참이다.
- */
 describe('appRouter — 작업 캘린더 설정의 진입 경로', () => {
-  /* 기준정보 관리의 한 줄이다 — 공장 · 생산라인의 일정이라 생산라인 관리 탭에서 옮겼다(2026-11-30). */
   it('사이드바의 작업 캘린더 설정 줄이 이 화면을 가리킨다', () => {
     sidebarHrefs();
 
@@ -1740,7 +1322,6 @@ describe('appRouter — 작업 캘린더 설정의 진입 경로', () => {
     ).toHaveAttribute('href', '/equipment/work-calendar');
   });
 
-  /* 교대 관리 바로 앞이다 — 둘 다 언제 일하는가를 정한다. */
   it('기준정보 관리에서 교대 관리 바로 앞에 선다', () => {
     const hrefs = sidebarHrefs();
 
@@ -1753,14 +1334,9 @@ describe('appRouter — 작업 캘린더 설정의 진입 경로', () => {
     expect(routedPaths()).toContain('/equipment/work-calendar');
   });
 
-  /** **실제 라우트 표를 태우므로** 라우트 줄이 없거나 다른 화면을 가리키면 여기서 운다. */
   it('그 주소로 들어가면 화면이 첫 상태로 선다', async () => {
     renderRoutedApp('/equipment/work-calendar', workCalendarRoutes());
 
-    /*
-     * 탭 묶음 밖 한 화면이라 셸이 탐색 경로를 세운다(사용자 지시 2026-12-05 「탭이 없는 단일 화면에는 크럼블」 — 같은 날 앞선
-     * 「크럼블은 두지 않는다」를 바꿨다). 큰 제목은 세우지 않는다.
-     */
     const crumb = await screen.findByRole('navigation', {
       name: messages.common.shell.breadcrumb,
     });
@@ -1769,14 +1345,12 @@ describe('appRouter — 작업 캘린더 설정의 진입 경로', () => {
     expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
   });
 
-  /* ⭐ 라우트만 열고 화면이 서지 않는 상태를 잡으려면 조회가 실제로 도는 것까지 봐야 한다. */
   it('첫 진입에 캘린더 목록이 실제로 그려진다', async () => {
     renderRoutedApp('/equipment/work-calendar', workCalendarRoutes());
 
     expect(await screen.findByRole('button', { name: 'CAL-A' })).toBeInTheDocument();
   });
 
-  /* 일자를 고칠 수 없는 「설정」 화면을 노출하지 않는다(정책 §5.2). */
   it('첫 진입에 캘린더를 골라 일자를 고치러 갈 수 있다', async () => {
     renderRoutedApp('/equipment/work-calendar', workCalendarRoutes());
 
@@ -1791,13 +1365,6 @@ describe('appRouter — 작업 캘린더 설정의 진입 경로', () => {
   });
 });
 
-/**
- * **W-05-01은 도메인 05 의 마지막 화면이다** — 라우트와 메뉴를 함께 연다.
- *
- * ⚠ 낙관적 잠금이 이 자원에 없지만(`omf-mes#210`) 메뉴를 미루지 않는다 — 그것은 동시
- * 편집에서만 드러나는 한계이지 「타발수 환산 파라미터 설정」이라는 이름이 약속하는 것을
- * 어기지 않는다.
- */
 describe('appRouter — 타발수 환산 파라미터 설정의 진입 경로', () => {
   it('사이드바의 툴·금형 묶음에서 이 화면 탭으로 닿는다', async () => {
     await hubTabLinks('툴·금형');
@@ -1808,10 +1375,6 @@ describe('appRouter — 타발수 환산 파라미터 설정의 진입 경로', 
     );
   });
 
-  /*
-   * 툴 마스터 바로 뒤 탭이다 — 캐비티 수는 툴 마스터가, 환산 비율은 이 화면이 갖는 **한 계산의 두
-   * 입력**이다. 세는 규칙은 셀 대상(툴)이 선 뒤에 온다.
-   */
   it('툴·금형 묶음에서 툴 마스터 바로 뒤 탭이다', async () => {
     expect((await hubTabLinks('툴·금형')).map((tab) => tab.href)).toEqual([
       '/equipment/tool-master',
@@ -1823,7 +1386,6 @@ describe('appRouter — 타발수 환산 파라미터 설정의 진입 경로', 
     expect(routedPaths()).toContain('/equipment/shot-conversion');
   });
 
-  /** **실제 라우트 표를 태우므로** 라우트 줄이 없거나 다른 화면을 가리키면 여기서 운다. */
   it('그 주소로 들어가면 화면이 첫 상태로 선다', async () => {
     renderRoutedApp('/equipment/shot-conversion', shotConversionRoutes());
 
@@ -1831,18 +1393,15 @@ describe('appRouter — 타발수 환산 파라미터 설정의 진입 경로', 
     expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
   });
 
-  /* ⭐ 라우트만 열고 화면이 서지 않는 상태를 잡으려면 조회가 실제로 도는 것까지 봐야 한다. */
   it('첫 진입에 비율 정책이 실제로 그려진다', async () => {
     renderRoutedApp('/equipment/shot-conversion', shotConversionRoutes());
 
-    /* 목록은 범위 · 대상을 두 칸으로 나눠 그린다(#2092 안 A) — 대상 칸의 값 이름이 서면 조회가 돈 것이다. */
     const list = await screen.findByRole('table', {
       name: messages.shotConversion.board.listLabel,
     });
     expect(await within(list).findByText('ITM-201 · 가상 하우징')).toBeInTheDocument();
   });
 
-  /* 비율을 정할 수 없는 「설정」 화면을 노출하지 않는다(정책 §5.2). */
   it('첫 진입에 정책을 더하러 갈 수 있다', async () => {
     renderRoutedApp('/equipment/shot-conversion', shotConversionRoutes());
 
@@ -1852,15 +1411,7 @@ describe('appRouter — 타발수 환산 파라미터 설정의 진입 경로', 
   });
 });
 
-/**
- * **W-05-07은 미결이 있는데도 메뉴를 연다** — 형제 W-05-11 과 갈리는 근거를 이 describe 가 잰다.
- *
- * 계약이 이어 둔 검사 항목의 **이름**을 내려주지 않지만(`omf-mes#203`), 그것은 표시의
- * 한계이지 「수집 채널 매핑 관리」라는 이름이 약속하는 것 — 채널을 항목에 잇는 자리 — 을
- * 어기지 않는다. 잇는 일은 온전히 된다.
- */
 describe('appRouter — 수집 채널 매핑 관리의 진입 경로', () => {
-  /* 메뉴에서 감췄다(사용자 결정 2026-11-30) — 설비 자동 수집이 돌기 전에는 연결할 신호가 없다. 주소 · 화면은 남긴다. */
   it('사이드바에 없다', () => {
     expect(sidebarHrefs()).not.toContain('/equipment/collection-channels');
   });
@@ -1869,26 +1420,19 @@ describe('appRouter — 수집 채널 매핑 관리의 진입 경로', () => {
     expect(routedPaths()).toContain('/equipment/collection-channels');
   });
 
-  /** **실제 라우트 표를 태우므로** 라우트 줄이 없거나 다른 화면을 가리키면 여기서 운다. */
   it('그 주소로 들어가면 화면이 첫 상태로 선다', async () => {
     renderRoutedApp('/equipment/collection-channels', collectionChannelRoutes());
 
-    /* 메뉴 밖 화면이라 탭 막대 없이 그린다. */
     expect(await screen.findByText('EQ-101')).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: '설비' })).toBeNull();
   });
 
-  /* ⭐ 라우트만 열고 화면이 서지 않는 상태를 잡으려면 조회가 실제로 도는 것까지 봐야 한다. */
   it('첫 진입에 설비 목록이 실제로 그려진다', async () => {
     renderRoutedApp('/equipment/collection-channels', collectionChannelRoutes());
 
     expect(await screen.findByText('EQ-101')).toBeInTheDocument();
   });
 
-  /*
-   * 잇지 못하는 「매핑 관리」를 노출하지 않는다(정책 §5.2). 첫 진입에서 설비를 골라
-   * 채널을 더하는 데까지 갈 수 있어야 한다.
-   */
   it('첫 진입에 설비를 골라 채널을 더하러 갈 수 있다', async () => {
     const user = userEvent.setup();
 
@@ -1908,19 +1452,7 @@ describe('appRouter — 수집 채널 매핑 관리의 진입 경로', () => {
   });
 });
 
-/**
- * **W-05-13은 형제(W-05-11)와 갈리는 자리다** — 메뉴를 함께 연다.
- *
- * 그쪽은 계측기 전용 자원이 없어 전체 설비를 보이는 중이라 「계측기 마스터」라는 메뉴 이름이
- * 약속을 어긴다. 이쪽은 **자원이 따로 있어**(`/mdm/molds`) 목록에 서는 것이 정확히 툴이다 —
- * 도구 유형 값 목록이 미결이지만 그것은 **좁히는 축 하나**이지 목록의 내용을 정하는 조건이
- * 아니다. 두 판단이 갈리는 근거가 이 describe 가 재는 것이다.
- */
 describe('appRouter — 툴/금형/지그 마스터의 진입 경로', () => {
-  /*
-   * 주소와 글자를 **둘 다** 센다 — 주소만 보면 이름이 다른 메뉴가 같은 화면을 열어도 통과한다.
-   * 「툴·금형」 묶음 줄이 이 화면(첫 탭)을 걸고, 탭 이름은 화면 제목에서 「관리」를 뺀 형태다.
-   */
   it('사이드바의 툴·금형 묶음 줄이 이 화면을 가리키고 첫 탭이 이 화면이다', async () => {
     const tabs = await hubTabLinks('툴·금형');
 
@@ -1932,7 +1464,6 @@ describe('appRouter — 툴/금형/지그 마스터의 진입 경로', () => {
     ).toHaveAttribute('href', '/equipment/tool-master');
   });
 
-  /* 한정어 없는 이름(설비)이 먼저 서고 자기 이름을 붙인 묶음들이 뒤따른다. */
   it('같은 섹션의 설비 묶음 바로 뒤에 선다', () => {
     const hrefs = sidebarHrefs();
 
@@ -1943,7 +1474,6 @@ describe('appRouter — 툴/금형/지그 마스터의 진입 경로', () => {
     expect(routedPaths()).toContain('/equipment/tool-master');
   });
 
-  /** **실제 라우트 표를 태우므로** 라우트 줄이 없거나 다른 화면을 가리키면 여기서 운다. */
   it('그 주소로 들어가면 화면이 첫 상태로 선다', async () => {
     renderRoutedApp('/equipment/tool-master', toolMasterRoutes());
 
@@ -1951,18 +1481,12 @@ describe('appRouter — 툴/금형/지그 마스터의 진입 경로', () => {
     expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
   });
 
-  /* ⭐ 라우트만 열고 화면이 서지 않는 상태를 잡으려면 **조회가 실제로 도는 것**까지 봐야 한다. */
   it('첫 진입에 툴 목록이 실제로 그려진다', async () => {
     renderRoutedApp('/equipment/tool-master', toolMasterRoutes());
 
     expect(await screen.findByRole('button', { name: 'TL-01' })).toBeInTheDocument();
   });
 
-  /*
-   * ⚠ **메뉴를 여는 근거가 화면에 실제로 서 있는지** 함께 잰다 — 형제와 달리 「지금 보이는
-   * 것이 툴만은 아니다」는 배너가 없어야 한다. 배너가 선다면 메뉴 이름이 약속을 어기는 것이고,
-   * 그때는 형제와 같은 판단(메뉴를 미룬다)을 해야 한다.
-   */
   it('무엇이 보이는지 변명하는 배너가 없다', async () => {
     renderRoutedApp('/equipment/tool-master', toolMasterRoutes());
 
@@ -1971,7 +1495,6 @@ describe('appRouter — 툴/금형/지그 마스터의 진입 경로', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  /* 되돌릴 수 없는 조작까지 다 선 뒤에 메뉴를 연다(정책 §5.2 — 접근 불가능한 경계). */
   it('첫 진입에 등록과 엑셀 올리기를 곧바로 시작할 수 있다', async () => {
     renderRoutedApp('/equipment/tool-master', toolMasterRoutes());
 
@@ -1986,22 +1509,7 @@ describe('appRouter — 툴/금형/지그 마스터의 진입 경로', () => {
   });
 });
 
-/**
- * **W-05-11이 메뉴에 섰다** — 값 목록이 확정될 때까지 «잠시» 미뤄 두었던 자리다.
- *
- * 「계측기 마스터」라는 메뉴 이름은 「여기 있는 것은 계측기다」를 약속한다. 유형 값 목록이
- * 없던 동안에는 그 약속을 지킬 수 없어 미뤘고(설계 질의 `omf-mes#195`), 값이 확정돼
- * (회신 · 시드 `omf-mes#182`) 사용자가 실제로 계측기만 골라 볼 수 있게 되면서 세웠다.
- */
 describe('appRouter — 계측기 마스터의 진입 경로', () => {
-  /*
-   * 주소와 글자를 **둘 다** 센다: 주소만 보면 이름이 다른 메뉴가 같은 화면을 열어도 통과하고,
-   * 글자만 보면 이름을 바꿔 단 메뉴가 통과한다.
-   */
-  /**
-   * 계측기 마스터는 **다시 메뉴에 선다**(사용자 지시 2026-11-30) — 툴·금형 바로 뒤, 창고·위치 앞.
-   * 검교정 이력은 계속 감춘다(2026-11-20). 주소는 둘 다 남는다(아래).
-   */
   it('사이드바에서 툴·금형 바로 뒤에 계측기 마스터가 서고 검교정 이력은 없다', () => {
     const hrefs = sidebarHrefs();
 
@@ -2018,10 +1526,6 @@ describe('appRouter — 계측기 마스터의 진입 경로', () => {
     expect(routedPaths()).toContain('/equipment/gauge-master');
   });
 
-  /**
-   * **실제 라우트 표를 태우므로** 라우트 줄이 없거나 다른 화면을 가리키면 여기서 운다. 화면 제목 줄은 두지 않고
-   * 조회 조건 · 목록 · 상세 통일 배치로 선다(#350 · omf-all-around#369).
-   */
   it('그 주소로 들어가면 화면이 첫 상태로 선다', async () => {
     renderRoutedApp('/equipment/gauge-master', gaugeMasterRoutes());
 
@@ -2035,16 +1539,12 @@ describe('appRouter — 계측기 마스터의 진입 경로', () => {
     expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
   });
 
-  /*
-   * ⭐ 라우트만 열고 화면이 서지 않는 상태를 잡으려면 **조회가 실제로 도는 것**까지 봐야 한다.
-   */
   it('첫 진입에 계측기 목록이 실제로 그려진다', async () => {
     renderRoutedApp('/equipment/gauge-master', gaugeMasterRoutes());
 
     expect(await screen.findByRole('cell', { name: 'GA-01' })).toBeInTheDocument();
   });
 
-  /* 형제와 같은 섹션 앞머리를 쓴다 — 메뉴에 서지 않아도 주소가 업무 묶음을 말해야 한다. */
   it('설비 섹션 앞머리를 쓴다', () => {
     expect(routedPaths().filter((path) => path.startsWith('/equipment/'))).toEqual(
       expect.arrayContaining(['/equipment/master', '/equipment/gauge-master']),

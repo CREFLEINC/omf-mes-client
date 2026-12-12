@@ -7,7 +7,6 @@ const t = messages.zaloConnection.errors;
 const APP_ID = /^[0-9]{1,40}$/;
 const TEMPLATE_ID = /^[A-Za-z0-9]{1,40}$/;
 const INTEGER = /^[0-9]+$/;
-/** 서버 계약(P-96)의 상한 — 비밀 키 200자, 갱신 토큰 2000자. */
 const SECRET_KEY_MAX = 200;
 const REFRESH_TOKEN_MAX = 2000;
 
@@ -27,7 +26,6 @@ const secretError = (value: string | null, max: number): string | undefined => {
   return value.length > max ? t.secretTooLong(max) : undefined;
 };
 
-/** 화면 검증 — 서버도 같은 규칙으로 400 을 낸다. 키는 계약 칸 이름(템플릿은 `templates.<코드>`). */
 export const validateConnection = (values: ConnectionFormValues): Record<string, string> => {
   const errors: Record<string, string> = {};
   const appId = values.appId.trim();
@@ -51,10 +49,6 @@ export const validateConnection = (values: ConnectionFormValues): Record<string,
   return errors;
 };
 
-/**
- * 저장 본문. ⭐ **비밀값은 [바꾸기]를 연 때만 싣는다** — 생략은 「유지」다. 비운 채 싣으면
- * 서버가 400 으로 막고, 실수로 다른 값이 실리면 연결이 끊긴다.
- */
 export const toReplaceBody = (
   values: ConnectionFormValues,
   eventOrder: readonly string[],
@@ -78,10 +72,6 @@ export const sameValues = (left: ConnectionFormValues, right: ConnectionFormValu
     (code) => (left.templates[code] ?? '') === (right.templates[code] ?? ''),
   );
 
-/**
- * `base` 위에 `section` 의 칸만 `draft` 값으로 얹는다. 저장 본문(마지막 저장 값 + 이 단위의 고친 값),
- * 단위별 [변경 취소](고친 값 + 이 단위만 저장 값), 단위별 고침 여부에 함께 쓴다(#358).
- */
 export const withSection = (
   base: ConnectionFormValues,
   draft: ConnectionFormValues,
@@ -94,7 +84,6 @@ export const withSection = (
         appId: draft.appId,
         secretKey: draft.secretKey,
         refreshToken: draft.refreshToken,
-        /* 변수 값 길이 제한도 Zalo 발송 설정 상자 안 — 같이 저장 · 되돌린다(사용자 지시 2026-11-25). */
         paramMaxLength: draft.paramMaxLength,
       };
     case 'event':
@@ -109,10 +98,6 @@ export const withSection = (
 
 const keepEdited = <V>(draft: V, before: V, after: V): V => (draft === before ? after : draft);
 
-/**
- * 한 단위를 저장한 뒤 — 저장한 단위는 새 저장 값으로, 다른 단위는 고친 칸만 그대로 두고 고치지 않은 칸은
- * 새 저장 값으로 바꾼다(고친 표시가 남고, 다음 저장은 새 값 · 새 ETag 위에 얹힌다).
- */
 export const rebaseValues = (
   draft: ConnectionFormValues,
   before: ConnectionFormValues,

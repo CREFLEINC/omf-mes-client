@@ -1,6 +1,5 @@
 import type { InspectionRequest, Lot, WorkOrder } from './types';
 
-/** 합성값이다 — 실 운영 값을 쓰지 않는다. */
 export const WORK_ORDER_ID = 1001;
 export const TERMINAL_ID = 7;
 export const PROCESS_ID = 42;
@@ -9,7 +8,6 @@ export const LOT_ID = 2002;
 export const UOM_ID = 10;
 export const ORDER_QTY = 500;
 
-/** 생산 LOT 번호. 34자리 자재 LOT 규칙에 걸리지 않는 모양이다. */
 export const LOT_NO = 'PLOT-2026-0902-0007';
 
 export const makeLot = (patch: Partial<Lot> = {}): Lot =>
@@ -40,7 +38,6 @@ export const makeWorkOrder = (goodQty: number | null = 120): WorkOrder =>
     workOrderTypeCode: 'NORMAL',
     priorityNo: 100,
     statusCode: 'IN_PROGRESS',
-    /* `withProgress` 를 켜지 않은 응답을 흉내 낼 때는 `null` 을 넘긴다 — 「모르는 것」이다. */
     ...(goodQty === null
       ? {}
       : {

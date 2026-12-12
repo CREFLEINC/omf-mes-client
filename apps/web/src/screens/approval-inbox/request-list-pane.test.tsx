@@ -56,26 +56,11 @@ const renderPane = ({
   return { ...result, onSelect, onChangePage, user: userEvent.setup() };
 };
 
-/**
- * **표에 실제로 전달된 열 폭.** 상수가 아니라 산출물을 읽는다.
- *
- * 상수는 「무엇이 폭을 가져야 하는가」의 선언일 뿐이고, 표가 받는 것은 열 정의다. 둘을 잇지
- * 않으면 열 정의에만 폭을 박거나, 한 줄을 지우거나, 두 열의 폭을 맞바꿔도 상수가 그대로라
- * 잣대가 침묵한다.
- *
- * 디자인 시스템 `Table`은 열마다 `<col>`을 그리고 **폭이 없으면 `style`을 붙이지 않는다**
- * (설치본 실측). 그래서 `<col>` 집합이 곧 「어느 열이 폭을 갖고 그 값이 무엇인가」다.
- * 이 표에는 선택 열도 순서 이동 열도 없어 `<col>` 차례가 열 차례와 같다.
- */
 const renderedColumnWidths = (container: HTMLElement): (string | null)[] =>
   [...container.querySelectorAll<HTMLElement>('colgroup col')].map((col) =>
     col.style.width === '' ? null : col.style.width,
   );
 
-/**
- * 열 정의가 가져야 할 폭 — **차례까지 포함해** 상수에서 만든다.
- * 마지막 `null`이 흡수 열(사유)이다.
- */
 const EXPECTED_COLUMN_WIDTHS: (string | null)[] = [
   REQUEST_COLUMN_WIDTH.approvalRequestNo,
   REQUEST_COLUMN_WIDTH.approvalTypeCode,
@@ -89,7 +74,6 @@ const pxOf = (width: string): number => Number.parseInt(width, 10);
 
 describe('열 폭 예산 — 선언(상수)', () => {
   it('흡수 열은 사유 하나뿐이다', () => {
-    /* 흡수 열이 둘이면 좁은 화면에서 둘 다 짓눌린다. */
     expect(Object.keys(REQUEST_COLUMN_WIDTH)).toEqual([
       'approvalRequestNo',
       'approvalTypeCode',
@@ -109,12 +93,10 @@ describe('열 폭 예산 — 선언(상수)', () => {
     expect(specified + REASON_COLUMN_BUDGET_PX).toBeLessThanOrEqual(WIDE_TABLE_MIN_WIDTH_PX);
   });
 
-  /** 일시 칸은 `2026-08-06 09:12`이 한 줄에 들어가야 한다 — 접히면 행 높이가 무너진다. */
   it('상신 일시 칸이 일시 표기의 저장소 전례 폭을 갖는다', () => {
     expect(REQUEST_COLUMN_WIDTH.requestedAt).toBe('160px');
   });
 
-  /** 1440 좌우 배치의 목록 칸(약 510px)에서 처음 보이는 폭에 상태까지 들어온다(omf-all-around#426). */
   it('요청번호 · 승인 유형 · 상태 · 상신자가 좌우 배치 목록 칸 폭 안에 든다', () => {
     const leading =
       pxOf(REQUEST_COLUMN_WIDTH.approvalRequestNo) +
@@ -126,20 +108,10 @@ describe('열 폭 예산 — 선언(상수)', () => {
   });
 });
 
-/**
- * **선언이 아니라 산출물을 재는 자리.** 위 세 단언은 상수가 무엇을 말하는지만 보고,
- * 그 상수가 표까지 닿았는지는 보지 않는다 — 열 정의에만 폭을 박거나, 한 줄을 지우거나,
- * 두 열의 폭을 맞바꾸면 상수는 그대로라 위 셋이 침묵한다.
- *
- * 여기서는 표가 실제로 받은 열 정의(`<col>`)를 읽어 **합·흡수 열 개수·열마다의 폭·차례**를
- * 함께 잰다. 넷을 한 자리에 두는 이유는 셋 중 하나만으로는 못 잡는 결함이 각각 있기 때문이다 —
- * 합만 재면 폭 맞바꿈이, 개수만 재면 폭 초과가, 차례를 빼면 키↔폭 결속이 새 나간다.
- */
 describe('열 폭 예산 — 산출물(열 정의)', () => {
   it('표가 받은 폭이 열마다·차례대로 선언과 같다', () => {
     const { container } = renderPane();
 
-    /* 선행 단언 — 열이 실제로 여섯이어야 폭 목록을 견주는 것이 뜻을 갖는다. */
     expect(screen.getAllByRole('columnheader')).toHaveLength(6);
     expect(renderedColumnWidths(container)).toEqual(EXPECTED_COLUMN_WIDTHS);
   });
@@ -150,7 +122,6 @@ describe('열 폭 예산 — 산출물(열 정의)', () => {
 
     expect(widths).toHaveLength(6);
     expect(widths.filter((width) => width === null)).toHaveLength(1);
-    /* 흡수 열은 **마지막**(사유)이다 — 자리가 바뀌면 확정 필드 차례가 어긋난 것이다. */
     expect(widths.at(-1)).toBeNull();
   });
 
@@ -166,10 +137,6 @@ describe('열 폭 예산 — 산출물(열 정의)', () => {
 });
 
 describe('RequestListPane — 확정된 여섯 열', () => {
-  /**
-   * 필드 목록은 설계가 확정했고 화면이 바꾸지 않는다. 이 단언이 그 목록을 **차례까지** 고정한다 —
-   * 열 하나를 더하거나 다른 값으로 갈아 끼우면 여기서 멈춘다.
-   */
   it('머리글이 확정 목록 그대로이고 차례도 같다', () => {
     renderPane();
 
@@ -187,18 +154,12 @@ describe('RequestListPane — 확정된 여섯 열', () => {
     ]);
   });
 
-  /**
-   * **날짜만 그리면 통과하지 못한다.** 픽스처의 시각이 서로 다르고, 같은 날 올라온 요청이
-   * 있어 날짜만으로는 행을 가릴 수도 없다.
-   */
   it('상신 일시를 시각까지 낸다', () => {
     const { container } = renderPane();
     const text = container.textContent ?? '';
 
     expect(screen.getByText('2026-08-06 12:20')).toBeInTheDocument();
-    /* 앞자리 0이 붙는 시각도 그대로 읽힌다. */
     expect(screen.getByText('2026-08-05 07:05')).toBeInTheDocument();
-    /* 날짜만 그리는 구현은 이 두 단언을 함께 넘지 못한다. */
     expect(text).toContain('12:20');
     expect(text).toContain('16:40');
   });
@@ -217,7 +178,6 @@ describe('RequestListPane — 확정된 여섯 열', () => {
     const { container } = renderPane();
     const text = container.textContent ?? '';
 
-    /* 선행 단언 — 열이 실제로 서 있어야 「그 값이 없다」가 뜻을 갖는다. */
     expect(screen.getAllByRole('columnheader')).toHaveLength(6);
     expect(text).toContain('폐기 출고');
 
@@ -241,7 +201,6 @@ describe('RequestListPane — 보이는 값', () => {
     renderPane();
 
     expect(screen.getByText('SYNTH-REQ-001')).toBeInTheDocument();
-    /* 같은 상신자가 여러 행에 선다 — 그것이 이 픽스처가 담은 사실이다. */
     expect(screen.getAllByText('합성 상신자1').length).toBe(2);
   });
 
@@ -249,7 +208,6 @@ describe('RequestListPane — 보이는 값', () => {
     const { container } = renderPane();
     const text = container.textContent ?? '';
 
-    /* 선행 단언 — 이름이 보여야 「번호가 없다」가 뜻을 갖는다. */
     expect(text).toContain('합성 상신자1');
     expect(text).toContain('SYNTH-REQ-001');
 
@@ -278,7 +236,6 @@ describe('RequestListPane — 보이는 값', () => {
 });
 
 describe('RequestListPane — 고르기', () => {
-  /* #361 — 요청번호 단추 대신 줄 아무 곳이나 눌러 고른다. */
   it('줄 아무 곳이나 누르면 그 요청을 고른다', async () => {
     const { onSelect, user } = renderPane();
 
@@ -305,7 +262,6 @@ describe('RequestListPane — 빈 상태', () => {
   it('0건이어도 표를 그리고 그 안의 빈 자리가 맡는다', () => {
     renderPane({ rows: [], meta: { page: 1, size: 20, total: 0 } });
 
-    /* 바깥에서 0건을 가르면 표의 빈 자리가 닿을 수 없는 가지가 된다. */
     expect(screen.getByRole('table')).toBeInTheDocument();
     expect(screen.getByText(t.empty.noResultTitle)).toBeInTheDocument();
   });

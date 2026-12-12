@@ -105,11 +105,6 @@ describe('RouteFilterBar — 모아서 적용', () => {
     expect(screen.getByLabelText(t.fields.q)).toHaveValue('');
   });
 
-  /**
-   * 부모는 렌더할 때마다 주소에서 값을 새로 읽으므로 **내용이 같아도 참조가 달라진다**
-   * (조회 응답이 도착해 다시 그려질 때가 그렇다). 되돌림을 참조에 반응시키면 그때마다
-   * 사용자가 치던 값이 사라진다 — 그래서 **일부러 매번 새 객체를 준다.**
-   */
   it('내용이 같은 새 조건 객체가 와도 치던 값을 지우지 않는다', async () => {
     const { rerender } = render(
       <RouteFilterBar {...baseProps({ appliedFilters: { ...DEFAULT_FILTERS } })} />,
@@ -175,7 +170,6 @@ describe('RouteFilterBar — 조건 칩', () => {
       },
     });
 
-    /* 선행 단언 — 조건이 칸에 서 있어야 「칩이 없다」가 뜻을 갖는다. */
     expect(screen.getByLabelText(t.fields.q)).toHaveValue('SAMPLE');
     expect(screen.getByRole('checkbox', { name: messages.common.includeInactive })).toBeChecked();
     expect(screen.queryByRole('button', { name: /조건 제거$/ })).not.toBeInTheDocument();

@@ -22,16 +22,10 @@ const t = messages.inspectionStandard.defectCodes;
 
 export interface PlanDefectCodesProps {
   plan: InspectionPlan;
-  /** 기준 상세 응답의 목록 — 대분류 코드 · 상세 코드 순, 사용 중지 코드도 실린다. */
   defectCodes: readonly PlanDefectCode[];
-  /** 버전 [수정] 중이면 [수정]을 감춘다 — 같은 기준 헤더를 두 쓰기가 서로 다른 잠금 토큰으로 고치지 않게. */
   canEdit: boolean;
 }
 
-/**
- * 기준의 불량코드 목록(사용자 결정 2026-12-09 · 서버 #1278) — IQC · OQC 결과 입력이 이 목록에서 불합격 사유를 고른다.
- * 목록은 버전이 아니라 기준에 붙어 확정된 버전이 있어도 바꾼다. 줄마다 대분류 | 상세 코드들.
- */
 export const PlanDefectCodes = ({ plan, defectCodes, canEdit }: PlanDefectCodesProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const groups = groupPlanDefectCodes(defectCodes, false);
@@ -88,7 +82,6 @@ interface DefectCodePickerDialogProps {
   onClose: () => void;
 }
 
-/** 대분류 머리 체크는 그 아래 상세를 모두 켜거나 끈다 — 일부만 켜졌으면 「−」. */
 const DefectCodePickerDialog = ({ plan, defectCodes, onClose }: DefectCodePickerDialogProps) => {
   const { client } = useApiClient();
   const toast = useToast();
@@ -96,7 +89,6 @@ const DefectCodePickerDialog = ({ plan, defectCodes, onClose }: DefectCodePicker
   const [picked, setPicked] = useState<ReadonlySet<number>>(
     () => new Set(defectCodes.filter((code) => code.isActive).map((code) => code.defectCodeId)),
   );
-  /* 사용 중지된 코드는 창에 없다 — 이미 목록에 있던 것은 그대로 남겨 저장 때 지워지지 않게 한다. */
   const keptInactive = defectCodes
     .filter((code) => !code.isActive)
     .map((code) => code.defectCodeId);
@@ -111,7 +103,6 @@ const DefectCodePickerDialog = ({ plan, defectCodes, onClose }: DefectCodePicker
             'If-Match': headers['If-Match'] ?? '',
           },
         },
-        /* 수정 본문은 헤더 칸이 필수라 지금 값을 그대로 싣고 목록만 바꾼다(빠진 검사 수준은 서버가 그대로 둔다). */
         body: { ...toPlanUpdate(planToFormValues(plan)), defectCodeIds },
       }),
     etagPath: planDetailPath(plan.inspectionPlanId),

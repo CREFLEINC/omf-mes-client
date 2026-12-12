@@ -67,7 +67,6 @@ const renderTab = (respond: () => Response, data = quality()) => {
   return fetch;
 };
 
-/** 품질 종합 「현재 현황」 상태별 LOT 목록 창(사용자 결정 2026-10-19 「서버 추가 + 팝업」). */
 describe('현재 현황 LOT 목록 창', () => {
   it('줄을 누르면 그 상태 · 같은 기간 · 공장으로 부르고, 머리에 상태 이름과 건수, 줄마다 LOT · 품목 · 상세 · 수량 · 시각', async () => {
     const user = userEvent.setup();
@@ -92,7 +91,6 @@ describe('현재 현황 LOT 목록 창', () => {
     expect(first).toHaveTextContent('ITEM-1 시험 품목 1');
     expect(first).toHaveTextContent('공급사 A · IR-1 · 수입검사 대기');
     expect(first).toHaveTextContent('100 EA');
-    /* LOT 번호 · 수량이 없으면 지어내지 않는다. */
     expect(second).toHaveTextContent(t.lots.noLot);
     expect(second).toHaveTextContent(t.rateNone);
   });

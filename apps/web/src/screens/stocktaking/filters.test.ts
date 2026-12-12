@@ -29,7 +29,6 @@ describe('readFilters', () => {
     });
   });
 
-  /* 실사 유형(`ty`)·상태(`st`) 조건은 걷었다(사용자 지시 2026-11-18) — 옛 주소에 남아 있어도 읽지 않는다. */
   it('걷은 실사 유형·상태 키는 조건으로 읽지 않는다', () => {
     expect(readFilters(params('ty=SAMPLE_COUNT_TYPE_A&st=SAMPLE_COUNT_STATUS_A'))).toEqual(
       DEFAULT_FILTERS,
@@ -40,10 +39,6 @@ describe('readFilters', () => {
     expect(readFilters(params(''))).toEqual(DEFAULT_FILTERS);
   });
 
-  /*
-   * 주소는 **손으로 고쳐지는 자리**다. 정수가 아닌 창고 번호를 그대로 `Number()`에 넘기면
-   * `NaN`이 요청 URL에 실려 조회 전체가 실패하는데, 사용자에게는 「조회가 늘 안 된다」로만 보인다.
-   */
   it('정수가 아닌 창고 번호는 조건으로 받지 않는다', () => {
     expect(readFilters(params('wh=abc')).warehouse).toBe('');
     expect(readFilters(params('wh=0')).warehouse).toBe('');
@@ -51,22 +46,13 @@ describe('readFilters', () => {
     expect(readFilters(params('wh=1.5')).warehouse).toBe('');
   });
 
-  /*
-   * **자릿수뿐 아니라 실제로 있는 날짜인지도 본다.** `2026-02-31`은 자릿수가 맞지만 없는 날이라
-   * 그대로 보내면 조회가 늘 실패하는데 화면에는 조건이 걸린 것처럼 보인다.
-   */
   it('형식이 아니거나 없는 날짜는 조건으로 받지 않는다', () => {
     expect(readFilters(params('from=2026-13-01')).from).toBe('');
     expect(readFilters(params('from=2026-02-31')).from).toBe('');
     expect(readFilters(params('to=20260801')).to).toBe('');
-    /* 짝 방향 — 있는 날짜는 그대로 통과한다. */
     expect(readFilters(params('from=2026-02-28')).from).toBe('2026-02-28');
   });
 
-  /*
-   * **켜짐을 나타내는 값은 하나뿐이다**(저장소 전례 `ON = '1'`). 다른 값은 꺼진 것으로 본다 —
-   * 주소를 손으로 고쳐도 「무엇이 참인가」가 갈리지 않는다.
-   */
   it('진행 중만은 1일 때만 켜진다', () => {
     expect(readFilters(params('prog=1')).inProgressOnly).toBe(true);
     expect(readFilters(params('prog=maybe')).inProgressOnly).toBe(false);
@@ -96,7 +82,6 @@ describe('toSearchParams', () => {
     expect(search.has('st')).toBe(false);
   });
 
-  /** 참일 때만 싣는다 — 꺼진 조건을 주소에 적으면 걸리지 않은 조건이 걸린 것처럼 보인다. */
   it('진행 중만은 참일 때만 주소에 실린다', () => {
     expect(toSearchParams(filters({ inProgressOnly: true }), 1).get('prog')).toBe('1');
     expect(toSearchParams(filters({ inProgressOnly: false }), 1).has('prog')).toBe(false);
@@ -107,11 +92,6 @@ describe('toSearchParams', () => {
     expect(toSearchParams(DEFAULT_FILTERS, 2).get('page')).toBe('2');
   });
 
-  /*
-   * **`ct`·`loc`를 만들지 않는 것이 수명 표 1~3행의 구현이다**(계획 결정 3의 구현 규칙 1).
-   * 조건·쪽이 바뀌면 고른 실사와 위치가 새 결과에 없을 수 있어 함께 비워져야 하고,
-   * 고르는 쪽만 이 결과에 덧붙인다.
-   */
   it('고른 실사·위치를 만들지 않는다', () => {
     const search = toSearchParams(filters({ warehouse: '9101' }), 2);
 
@@ -119,7 +99,6 @@ describe('toSearchParams', () => {
     expect(search.has(SELECTION_KEYS.location)).toBe(false);
   });
 
-  /** 조건을 걸러 내는 잣대가 읽기와 같다 — 다르면 주소에 못 쓰는 값이 남는다. */
   it('이상한 값은 주소에 남기지 않는다', () => {
     const search = toSearchParams(filters({ warehouse: 'abc', from: '2026-13-01' }), 1);
 
@@ -147,7 +126,6 @@ describe('toFilterQuery', () => {
     });
   });
 
-  /* **기본 기간을 심지 않는다**(W-01-09가 세운 규칙) — 빈 조건은 키 자체가 없다. */
   it('조건이 없으면 쿼리가 비어 있다', () => {
     expect(toFilterQuery(DEFAULT_FILTERS)).toEqual({});
   });
@@ -160,7 +138,6 @@ describe('toFilterQuery', () => {
     expect(toFilterQuery(filters({ warehouse: 'abc' }))).toEqual({});
   });
 
-  /** 창고 번호는 **수로** 실린다 — 계약이 정수를 요구한다. */
   it('창고 번호를 수로 싣는다', () => {
     expect(toFilterQuery(filters({ warehouse: '9101' })).warehouseId).toBe(9101);
   });

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { buildProductionLotLabel, type ProductionLotLabelFields } from './label-tspl';
 
-/** 합성값이다 — 실 운영 값을 쓰지 않는다(공개 저장소 경계). 생산 LOT 번호는 34자 짜임 그대로. */
 const FIELDS: ProductionLotLabelFields = {
   itemCode: 'SYN-ITEM-01',
   lotNo: 'M00000020260916000001SYNTHETIC0001',
@@ -13,7 +12,6 @@ const FIELDS: ProductionLotLabelFields = {
   producedOn: '2026-09-16',
 };
 
-/* 50 × 30 mm(203 dpi)와 실기에서 맞춘 안전 여백(`patterns/label/lot-label-tspl` LABEL_MARGIN). */
 const WIDTH = 400;
 const HEIGHT = 240;
 const TOP = 16;

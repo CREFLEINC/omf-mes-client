@@ -1,13 +1,11 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** Kiểm tra đầu vào IQC cho nhà máy linh kiện (omf-all-around#211). */
 export const partsIqcInspection: Translated<typeof ko.partsIqcInspection> = {
   title: 'IQC (kiểm tra đầu vào) tra cứu · đánh giá',
   breadcrumbRoot: 'Chất lượng',
   plant: 'Nhà máy',
 
-  /** Lịch sử kiểm tra · nhập hôm nay (2026-10-30). */
   tabs: { input: 'Tiến hành kiểm tra', history: 'Lịch sử kiểm tra' },
   history: {
     loading: 'Đang tải lịch sử kiểm tra.',
@@ -28,7 +26,6 @@ export const partsIqcInspection: Translated<typeof ko.partsIqcInspection> = {
   },
   today: 'Nhập hôm nay',
 
-  /** Xem tiêu chuẩn kiểm tra (2026-10-30). */
   plan: {
     open: 'Xem tiêu chuẩn',
     title: 'Chi tiết tiêu chuẩn kiểm tra',

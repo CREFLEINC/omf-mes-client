@@ -3,15 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-/**
- * 화면 글자판의 베트남어 판 — 베트남어 단말에서만 [한/영] 키에 낀다(작업자 관점 점검 2026-12-09).
- * 조합 자체는 `telex.test.ts` 가 잰다. 여기서는 판이 도는 차례 · 처음 판 · 키가 조합으로 이어지는지를 본다.
- */
-
-/** ⚠ `vi` 는 vitest 의 이름이다 — 문구 쪽은 다른 이름으로 받는다. */
 const words = LOCALES.vi.popUniform;
 
-/* ⭐ 부품 모듈은 언어를 고른 «뒤에» 싣는다 — 모듈 최상위에서 문구를 붙잡는다. */
 let PuTextKeyboard: typeof import('./text-keyboard').PuTextKeyboard;
 
 beforeAll(async () => {
@@ -42,7 +35,6 @@ const pressAll = (keys: string): void => {
   for (const key of keys) press(key);
 };
 
-/** [한/영] 키에 짙게 보이는 지금 판 이름. */
 const nowLetters = (): string | null =>
   document.querySelector('.pu-tkbd-langs > .is-now')?.textContent ?? null;
 

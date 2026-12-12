@@ -47,16 +47,11 @@ const stockLocked = () =>
     { status: 400 },
   );
 
-/**
- * 가짜 서버. 구역 POST 는 id 100, 101 … 을 주고 코드는 요청 이름 그대로(`rename` 이면 다른 코드), 랙은 `fail` 에 든 순번
- * (랙 호출 몇 번째인지, 0부터)이면 실패한다.
- */
 const fakeServer = (
   options: {
     failRackCalls?: number[];
     failZoneCalls?: number[];
     renameZone?: Record<string, string>;
-    /** 이름 고치기 PUT 이 실패하는 횟수 */
     failPuts?: number;
   } = {},
 ) => {
@@ -160,7 +155,6 @@ describe('useBulkCreate', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['locations'] });
   });
 
-  /* 창고 배치도 화면이 위치를 제 키로 들고 있다 — 함께 무효화한다(omf-all-around#388). */
   it('끝나면 창고 배치도 화면의 배치 · 위치 목록도 무효로 한다(#388)', async () => {
     const server = fakeServer();
     const { result, invalidate, steps } = renderRun(plan(1, 1, 0, 0), server.fetch);
@@ -228,14 +222,12 @@ describe('useBulkCreate', () => {
         },
       ],
       failedRacks: 1,
-      /* 구역 1 + 랙 2 × (랙 · 층 · 셀 3) */
       created: 7,
     });
 
     server.calls.length = 0;
     await act(() => result.current.run(steps));
 
-    /* 남은 랙 하나만 — 구역은 다시 만들지 않고 만든 구역 id 를 쓴다. */
     expect(posts(server.calls).map((call) => [call.path, call.body?.parentLocationId])).toEqual([
       ['/mdm/locations:rack', 100],
     ]);

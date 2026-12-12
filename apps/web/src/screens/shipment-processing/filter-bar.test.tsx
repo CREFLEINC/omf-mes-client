@@ -89,7 +89,6 @@ describe('ShipmentProcessingFilterBar', () => {
 
     expect(screen.queryByRole('button', { name: '초기화' })).toBeNull();
 
-    /* 「피킹완료만」은 켜진 것이 처음 값이다 — 끄면 바뀐 것이다. */
     await user.click(screen.getByRole('checkbox', { name: '피킹완료만' }));
     await user.click(screen.getByRole('button', { name: '초기화' }));
 

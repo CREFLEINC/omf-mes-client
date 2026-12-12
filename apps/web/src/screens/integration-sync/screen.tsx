@@ -49,13 +49,6 @@ interface RetryConfirmDialogProps {
   banner: ReactNode;
 }
 
-/**
- * 단건 재처리 확인. 되돌리기 쉽지 않은 조작이라 한 단계를 둔다.
- *
- * 확인 창을 이 파일이 갖는 이유는 이 화면 말고 열 곳이 없기 때문이다.
- * 재처리 조작은 표의 열 하나에만 두고 상세에는 두지 않는다 —
- * 두 자리에 두면 같은 쓰기의 실패 표시가 두 곳으로 갈라진다.
- */
 const RetryConfirmDialog = ({
   target,
   onClose,
@@ -67,7 +60,6 @@ const RetryConfirmDialog = ({
     className="dialog-icon-refresh"
     open={target !== null}
     onClose={onClose}
-    /* 닫기는 [취소] 하나(창의 X 단추는 두지 않는다 · #358). */
     showCloseButton={false}
     title={t.retry.confirmTitle}
     footer={
@@ -75,7 +67,6 @@ const RetryConfirmDialog = ({
         <Button variant="outlined" onClick={onClose}>
           {messages.common.cancel}
         </Button>
-        {/* loading이 곧 비활성이다 — 연타해도 같은 요청이 두 번 나가지 않는다. */}
         <Button loading={isSaving} onClick={onConfirm}>
           {t.actions.retry}
         </Button>
@@ -83,7 +74,6 @@ const RetryConfirmDialog = ({
     }
   >
     {banner}
-    {/* 대상 — 「문서 번호 GR-…」(#358). */}
     {target !== null && (
       <p className="integration-sync-confirm-target">
         <strong>{t.retry.targetLabel}</strong>
@@ -94,36 +84,11 @@ const RetryConfirmDialog = ({
   </Dialog>
 );
 
-/**
- * W-06-10 컨테이너 — 이 저장소의 **첫 조회 형 화면**이다.
- *
- * **입고 관리와 같은 짜임이다**(사용자 지시 2026-10-27): 제목 · 경로 없이 탭 막대 오른쪽에 송신 상태 칩, 위에 접히는
- * 「ERP 받기 상태」와 조회 조건, 아래에 왼쪽 연계 메시지 목록 · 오른쪽 고른 메시지 상세. 두 구획은 창 바닥에서 멈추고
- * 넘치는 줄은 구획 안에서 스크롤한다. 조회 조건은 전부 주소가 소유한다 — 새로고침·뒤로가기·공유가 같은 결과를 낸다.
- */
 export const IntegrationSyncScreen = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const toast = useToast();
   const { client } = useApiClient();
 
-  /**
-   * 고른 행. **주소에 두지 않는다** — 조건·쪽이 바뀌면 비워야 하는 상태라
-   * 주소에 남기면 화면에 보이지 않는 건이 요청에 실린다.
-   *
-   * **선택의 수명 — 보이는 행이 달라지면 비우고, 달라지지 않으면 유지한다.**
-   * 이 규칙이 흩어지면 한쪽만 고쳐져 비대칭이 생긴다(실제로 상세를 여는 쪽은 유지하는데
-   * 닫는 쪽은 비우는 어긋남이 있었다). 조회 형 골격은 뒤따르는 화면들이 그대로 가져가므로
-   * 규칙과 그 이유가 한 곳에 있어야 한다.
-   *
-   * | # | 조작 | 선택 | 왜 |
-   * | :-: | --- | --- | --- |
-   * | 1 | 조건 변경 · 쪽 이동 · 다시 조회 | **비운다** | 다른 행이 온다. 남기면 보이지 않는 건이 요청에 실린다 |
-   * | 2 | 상세 열기·닫기 · **일괄 확인 취소** | **유지한다** | 보이는 행이 그대로다. 비우면 창을 한 번 열었다고 고른 것이 사라진다 |
-   * | 3 | 갱신된 목록에서 고른 행이 사라짐 · **일괄 결과 닫기** | **그 식별자만 뺀다** | 「선택 N건」이 실제와 어긋나면 안 된다 |
-   *
-   * **비우는 지점은 세 곳뿐이다** — `applyQuery` · `reloadList` · 「사라진 행 정리」.
-   * 네 번째가 생기면 이 표에 행을 먼저 더한다. 표에 없는 자리에서 비우면 규칙이 다시 흩어진다.
-   */
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const period: PeriodInput = {
@@ -133,18 +98,9 @@ export const IntegrationSyncScreen = () => {
   const hasPeriodParams = searchParams.has('from') || searchParams.has('to');
   const filters = readFilters(searchParams);
   const page = readPage(searchParams);
-  /** 고른 쪽 크기 — 고른 적이 없으면 `null` 이라 요청에 싣지 않는다(서버 기본값 · #358). */
   const size = readSize(searchParams);
-  /** 상세를 연 메시지. 주소에 두어 새로고침·공유가 같은 상세를 연다. */
   const selectedId = Number(searchParams.get('sel') ?? '') || null;
 
-  /*
-   * 빈 화면으로 시작하지 않는다 — 매번 날짜를 고르는 비용이 크다.
-   * 주소에 기간이 아예 없을 때만 채운다. 비운 채로 들어온 주소(`?from=&to=`)는 사용자의 뜻이므로
-   * 덮지 않고 「기간을 고르고 조회하세요」로 안내한다.
-   * replace로 바꿔 뒤로가기가 빈 주소로 되돌아가지 않게 한다. 고른 메시지(`sel`)는 남긴다 — ERP 송신 탭의 메시지 키가
-   * `?sel=` 만 싣고 이리로 온다.
-   */
   useEffect(() => {
     if (hasPeriodParams) return;
 
@@ -161,10 +117,6 @@ export const IntegrationSyncScreen = () => {
     );
   }, [hasPeriodParams, setSearchParams]);
 
-  /*
-   * 실행 환경의 시간대를 한 번만 읽어 넘긴다. 변환 함수 안에서 읽으면
-   * 그 함수가 환경에 따라 다른 값을 내어 테스트가 환경을 검사하게 된다.
-   */
   const offsetMinutes = -new Date().getTimezoneOffset();
   const now = new Date();
 
@@ -184,26 +136,10 @@ export const IntegrationSyncScreen = () => {
   const rows = list.data?.items ?? [];
   const pageView = toPageView(list.data?.page ?? { page, size: 0, total: 0 }, rows.length);
 
-  /*
-   * 선택지는 **같은 기간에 다른 조건 없이** 조회한 결과에서 만든다.
-   * 목록이 좁아진 결과에서 뽑으면 상태를 고른 순간 선택지가 그 값 하나로 줄어 되돌릴 수 없다.
-   *
-   * 조건이 하나도 걸리지 않은 첫 쪽에서는 **목록 조회가 곧 그 「조건 없는 조회」**다.
-   * 그럴 때 따로 부르면 같은 경로로 똑같은 요청이 한 번 더 나간다.
-   */
   const needsOptionQuery = hasAnyFilter(filters) || page > 1;
   const options = useFilterOptions(needsOptionQuery ? periodQuery : null);
   const optionRows = needsOptionQuery ? options.rows : rows;
 
-  /**
-   * 조건을 주소에 반영한다. **조건이 바뀌면 쪽을 첫 쪽으로 되돌린다** —
-   * 3쪽을 보다가 조건을 좁히면 결과가 3쪽에 못 미쳐 사용자에게는
-   * 「조건을 좁혔더니 아무것도 없다」로 보인다.
-   */
-  /**
-   * 조건·쪽을 바꾼다 — **다른 행이 오므로 선택을 비운다**(수명 규칙 1행).
-   * 주소에서 `sel`이 빠지므로 열려 있던 상세도 함께 닫힌다 — 그 건이 새 결과에 없을 수 있다.
-   */
   const applyQuery = (
     nextPeriod: PeriodInput,
     nextFilters: MessageFilters,
@@ -216,10 +152,6 @@ export const IntegrationSyncScreen = () => {
 
   const detail = useMessageDetail(selectedId);
 
-  /*
-   * 줄을 누르면 오른쪽 상세 상자에 그 건이 서고, 그 줄도 체크된다(이미 체크돼 있으면 그대로 · 사용자 지시 2026-11-24).
-   * 다른 줄의 체크는 건드리지 않는다.
-   */
   const openDetail = (id: number) => {
     const key = String(id);
     setSelectedIds((prev) => (prev.includes(key) ? prev : [...prev, key]));
@@ -228,26 +160,12 @@ export const IntegrationSyncScreen = () => {
     setSearchParams(next);
   };
 
-  /*
-   * 열린 줄을 다시 누르면 상세를 닫고(`sel` 을 뺀다) 그 줄의 체크도 푼다 — 누를 때 함께 걸린 체크가 남지 않게
-   * (사용자 지시 2026-11-24). 다른 줄의 체크는 그대로 둔다.
-   */
   const closeDetail = () => {
     const opened = searchParams.get('sel');
     if (opened !== null) setSelectedIds((prev) => prev.filter((id) => id !== opened));
     setSearchParams(toSearchParams(period, filters, page, size));
   };
 
-  /*
-   * 갱신된 목록에서 고른 행이 사라지면 그 식별자를 뺀다. 남겨 두면 「선택 N건」이 실제와 어긋나고
-   * 확인 창의 건수와도 갈린다(「선택 3건」인데 「선택한 2건을 다시 보낼까요?」).
-   *
-   * **받은 결과가 있을 때만 판정한다.** 조회를 기다리는 동안에는 행이 비어 있어, 가드가 없으면
-   * 「고른 행이 전부 사라졌다」로 읽혀 선택이 통째로 날아간다.
-   *
-   * 이 가드가 실제로 발동하는 자리: **뒤로·앞으로 이동**은 `applyQuery`를 거치지 않아
-   * 선택이 남은 채 조회 키만 바뀐다. 그 키의 결과가 아직 없는 순간이 바로 여기다.
-   */
   if (list.data !== undefined && selectedIds.length > 0) {
     const visibleIds = new Set(rows.map((row) => String(row.integrationMessageId)));
     const remaining = selectedIds.filter((id) => visibleIds.has(id));
@@ -255,19 +173,12 @@ export const IntegrationSyncScreen = () => {
     if (remaining.length !== selectedIds.length) setSelectedIds(remaining);
   }
 
-  /** 확인 창을 연 대상. 409 안내에 붙일 `lockedAt`도 이 행에서 가져온다. */
   const [retryTarget, setRetryTarget] = useState<IntegrationMessageRow | null>(null);
 
   const retryWrite = useMasterWrite<number, IntegrationMessageRow>({
     request: (id, headers) => retryMessage(client, id, headers),
-    /*
-     * **반드시 null이다.** 이 리소스에는 낙관적 잠금이 없어 상세 응답에 ETag가 오지 않는다.
-     * 경로를 주면 훅이 잠금 토큰을 찾지 못해 **요청을 보내기도 전에 멈추고**
-     * 「최신 정보를 불러오는 중입니다」만 되풀이돼 재처리가 영영 되지 않는다.
-     */
     etagPath: null,
     invalidateKeys: [messageKeys.all],
-    // 대응하는 입력칸이 없다 — 필드 오류도 전부 배너로 올린다.
     knownFields: [],
     onSuccess: () => {
       setRetryTarget(null);
@@ -275,10 +186,6 @@ export const IntegrationSyncScreen = () => {
     },
   });
 
-  /**
-   * 충돌·상태 불일치는 지금 상태를 다시 받아야 풀린다. 버릴 입력이 없다.
-   * **다른 행이 올 수 있으므로 선택을 비운다**(수명 규칙 1행).
-   */
   const reloadList = () => {
     retryWrite.reset();
     setSelectedIds([]);
@@ -287,7 +194,6 @@ export const IntegrationSyncScreen = () => {
 
   const [isBatchOpen, setIsBatchOpen] = useState(false);
   const [batchResult, setBatchResult] = useState<BatchResultView | null>(null);
-  /** 보낸 순서 그대로의 목록. 응답의 위치 번호를 되짚는 정본이다. */
   const [requested, setRequested] = useState<RequestedMessage[]>([]);
 
   const batchWrite = useMasterWrite<RequestedMessage[], BatchResult>({
@@ -297,27 +203,18 @@ export const IntegrationSyncScreen = () => {
         targets.map((target) => target.id),
         headers,
       ),
-    // 단건과 같은 이유로 null이다 — 이 리소스에는 낙관적 잠금이 없다.
     etagPath: null,
     invalidateKeys: [messageKeys.all],
     knownFields: [],
     onSuccess: (result) => {
       const view = toBatchResultView(result, requested);
 
-      /*
-       * 전건 성공이면 창을 닫는다. **선택을 통째로 비우지 않는다**(수명 규칙 3행) —
-       * 처리된 건은 목록 재조회에서 사라지고 그것은 「사라진 행 정리」가 뺀다.
-       *
-       * 서버가 재처리 요청만 접수하고 그 행이 목록에 그대로 남는 경우까지 여기서 비우면,
-       * 보이는 행이 달라지지 않았는데 고른 것이 사라진다 — 취소가 선택을 비우던 것과 같은 어긋남이다.
-       */
       if (view.isAllSucceeded) {
         setIsBatchOpen(false);
         toast.show({ variant: 'success', description: view.summary ?? t.retry.requested });
         return;
       }
 
-      // 하나라도 실패했으면 창을 닫지 않는다 — 건별 사유가 이 창에만 있다.
       setBatchResult(view);
     },
   });
@@ -325,17 +222,6 @@ export const IntegrationSyncScreen = () => {
   const openBatch = () => {
     batchWrite.reset();
     setBatchResult(null);
-    /*
-     * **고른 순서가 아니라 표에 보이는 순서로 보낸다.**
-     *
-     * 계약이 순서를 요구하지 않고, 되짚기의 정본은 「보낸 배열」인데 그 배열과 `requested`가
-     * **같은 식(式)에서 함께 나오므로** 어떤 순서를 쓰든 위치 번호와 어긋나지 않는다.
-     * 표 순서를 고른 이유는 결과 창의 실패 목록을 사용자가 표와 위에서 아래로 대조할 수 있어서다 —
-     * 고른 순서로 보내면 그 대조가 뒤죽박죽이 된다.
-     *
-     * 이 순서를 바꾸려면 `requested`와 요청 배열을 **함께** 바꿔야 한다. 한쪽만 바꾸면
-     * 엉뚱한 건에 실패 사유가 붙는다.
-     */
     setRequested(
       rows
         .filter((row) => selectedIds.includes(String(row.integrationMessageId)))
@@ -344,25 +230,11 @@ export const IntegrationSyncScreen = () => {
     setIsBatchOpen(true);
   };
 
-  /**
-   * 확인 단계에서 물러난다 — **선택을 건드리지 않는다**(수명 규칙 2행).
-   * 요청을 보내지 않았고 보이는 행도 그대로다. 여기서 비우면 잘못 열었다는 이유로
-   * 고른 것이 사라져, 사용자가 처음부터 다시 골라야 한다.
-   */
   const cancelBatch = () => {
     batchWrite.reset();
     setIsBatchOpen(false);
   };
 
-  /**
-   * 결과 단계를 닫는다 — **여기서도 통째로 비우지 않는다**(수명 규칙 3행).
-   * 성공한 건은 목록 재조회에서 사라지고 그것은 「사라진 행 정리」가 처리한다.
-   * 실패해 남은 건은 고른 채로 두어야 곧바로 다시 시도할 수 있다.
-   *
-   * 확인 단계와 함수를 나눈 이유는 **두 닫기가 서로 다른 사건**이기 때문이다.
-   * 한 함수가 겸하면 한쪽 사정으로 넣은 처리가 다른 쪽에 조용히 딸려 간다 —
-   * 실제로 취소가 선택을 비우는 결함이 그렇게 생겼다.
-   */
   const closeBatchResult = () => {
     batchWrite.reset();
     setIsBatchOpen(false);
@@ -371,21 +243,15 @@ export const IntegrationSyncScreen = () => {
 
   return (
     <>
-      {/*
-       * 조회 조건 · 목록 | 상세(공용 목록 · 상세 틀 · #358). 줄을 누르면 오른쪽 상세 상자에 그 건이 선다(사용자 지시
-       * 2026-11-24 — 창으로 띄우지 않는다). 탭 막대 오른쪽에 송신 켜짐 · 꺼짐.
-       */}
       <ListDetailWorkspace
         storageKey="omf-mes:integration-sync"
         orientationKey={ERP_LINK_ORIENTATION_KEY}
         initialRatio={0.65}
         toolbar={
-          /* 송수신 구분 라벨(전체 · 수신 · 송신)은 두지 않는다 — 구분은 조회 상자의 선택칸이 거른다(사용자 지시 2026-11-24). */
           <ErpSendState />
         }
         filter={{
           label: t.panes.filter,
-          /* 결과가 없어도 조건 줄은 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. */
           content: (
             <MessageFilterBar
               appliedPeriod={period}
@@ -425,7 +291,6 @@ export const IntegrationSyncScreen = () => {
           title: t.panes.list,
           count: list.data?.page.total,
           className: 'integration-sync-list',
-          /* 선택 건수 · 일괄 재처리는 제목 줄 오른쪽 「목록 접기」 앞에 한 줄로(#358). 고른 건이 없으면 단추만 잠근다. */
           actions: list.isError ? undefined : (
             <>
               <span className="list-detail-list-selection">
@@ -442,7 +307,6 @@ export const IntegrationSyncScreen = () => {
             </>
           ),
           content: list.isError ? (
-            /* 조회에 실패했으면 표도 빈 상태도 내지 않는다 — 실패를 「기록이 없습니다」로 보이면 안 된다. */
             <LoadErrorBanner error={list.error} onRetry={() => void list.refetch()} />
           ) : (
             <>
@@ -470,7 +334,6 @@ export const IntegrationSyncScreen = () => {
                   now={now}
                 />
               </div>
-              {/* 공용 쪽 넘김(처음 · 이전 · n/N · 다음 · 마지막 + 쪽 크기 · #358). 쪽 · 크기는 서버에 그대로 넘긴다. */}
               {listQuery !== null && list.data !== undefined && (
                 <PageNav
                   meta={list.data.page}
@@ -488,7 +351,6 @@ export const IntegrationSyncScreen = () => {
         }}
         detail={{
           label: t.panes.detail,
-          /* 상세 구획은 늘 선다 — 고르기 전에는 무엇을 하라는지만 말한다(단말 관리와 같은 빈 상태 · #358). */
           content:
             selectedId === null ? (
               <EmptyState
@@ -538,7 +400,6 @@ export const IntegrationSyncScreen = () => {
 
       <BatchRetryDialog
         open={isBatchOpen}
-        // 확인 단계의 「취소」와 결과 단계의 「닫기」는 서로 다른 사건이다.
         onClose={batchResult === null ? cancelBatch : closeBatchResult}
         onConfirm={() => {
           batchWrite.write(requested);
@@ -546,7 +407,6 @@ export const IntegrationSyncScreen = () => {
         selectedCount={requested.length}
         isSaving={batchWrite.isSaving}
         result={batchResult}
-        // 요청 자체가 실패한 경우다(권한 없음·형식 오류·연결 끊김). 건별 결과와 다른 층이다.
         banner={<RetryErrorBanner error={batchWrite.error} />}
       />
     </>

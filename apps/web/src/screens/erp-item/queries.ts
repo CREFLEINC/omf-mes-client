@@ -5,22 +5,11 @@ import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 import type { ErpItemListResult, SelectOption } from './types';
 
-/**
- * 품목정보 조회 (ERP)의 읽기. 경로 리터럴은 이 파일에만 둔다 —
- * `openapi-fetch`가 경로를 리터럴 타입으로 요구해 문자열 변수로 넘기면 타입 검사가 풀린다.
- *
- * 쓰기 경로는 없다. 품목 본체는 ERP 수신본이고, MES 확장 속성은 이 화면이 다루지 않는다.
- */
-
-/** 값이 있을 때만 키가 실린다 — 요청 URL이 조건을 그대로 드러내야 무엇으로 조회했는지 읽힌다. */
 export interface ErpItemListQuery {
   q?: string;
-  /** 서버 #905 부터 여러 값을 받는다. 이 화면은 하나만 고른다. */
   itemTypeCode?: string[];
   includeInactive?: boolean;
-  /** 첫 쪽이면 싣지 않는다 — 서버 기본값이 1이다. */
   page?: number;
-  /** 쪽 크기를 고른 때만 싣는다 — 고르지 않으면 서버 기본값. */
   size?: number;
 }
 
@@ -45,7 +34,6 @@ export const useErpItemList = (query: ErpItemListQuery): UseQueryResult<ErpItemL
 
 export interface CodeLookup {
   options: SelectOption[];
-  /** 이름을 못 찾으면 받은 값을 그대로 낸다 — 「알 수 없음」으로 가리면 정보가 준다. */
   nameOf: (key: string | number) => string;
 }
 
@@ -57,10 +45,6 @@ const toLookup = (options: SelectOption[] | undefined): CodeLookup => {
   return { options: list, nameOf: (key) => names.get(String(key)) ?? String(key) };
 };
 
-/**
- * 품목유형 표시명 — 공통코드 ITEM_TYPE(공유계약 G-32). 값을 화면에 박지 않는다.
- * 중지된 유형도 받는다 — ERP 수신본이라 중지된 값을 참조하는 품목이 실제로 온다.
- */
 export const useItemTypeLookup = (): CodeLookup => {
   const { client } = useApiClient();
   const query = useQuery({
@@ -80,7 +64,6 @@ export const useItemTypeLookup = (): CodeLookup => {
   return toLookup(query.data);
 };
 
-/** 단위 — 건수가 적어 한 번에 받는다. 못 찾으면 번호를 그대로 낸다. */
 export const useUomLookup = (): CodeLookup => {
   const { client } = useApiClient();
   const query = useQuery({

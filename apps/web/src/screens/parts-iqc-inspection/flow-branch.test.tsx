@@ -5,15 +5,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { SessionProvider, type Session } from '../../patterns/session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 
-/**
- * 005 — W-01-01 상세가 의뢰 대상으로 길을 가른다(`isInboundLotInspection` · FR-051 · R18-1).
- * - 이전 데이터 IQC(대상 LOT): 지금 상세 그대로 — 결과 단위 확정([제출]), 판정 확정 단추 없음
- * - 새 흐름(대상 = 입하 LOT): 결과 목록 상세 — 검사 단위 [판정 확정], [제출] 없음
- *
- * 기준 · 도면 · 품목 풀이 같은 무거운 조회는 같은 값을 돌려주는 가짜로 둔다 — 여기서 재는 것은 갈림길 하나다.
- * 값은 전부 지어낸 것이다.
- */
-
 const detailOf = vi.hoisted(() => ({ value: null as unknown, slow: false }));
 
 const done = <T,>(data: T) => ({
@@ -30,7 +21,6 @@ vi.mock('../iqc-inspection/queries', async (importOriginal) => {
 
   return {
     ...(await importOriginal<typeof import('../iqc-inspection/queries')>()),
-    /* `slow` 면 처음엔 불러오는 중, 다음 틀에 도착 — 실제 앱처럼 로딩 → 데이터 순서(G2 H1). */
     useInspectionRequestDetail: () => {
       const [ready, setReady] = useState(!detailOf.slow);
       useEffect(() => {
@@ -122,7 +112,6 @@ const request = (targetTypeCode: string) => ({
   requestedAt: '2099-11-11T01:00:00Z',
   fourMChange: null,
   skipBasisCode: null,
-  /* main #264 — AQL 시료 계획(없으면 null). */
   aqlPlan: null,
   targetTypeCode,
 });
@@ -209,11 +198,9 @@ describe('W-01-01 상세의 갈림길 — 이전 데이터 IQC 와 새 흐름', 
     detailOf.value = { ...request('INBOUND_LOT'), statusCode: 'SKIPPED', skipBasisCode: 'DEFAULT' };
     mount();
 
-    /* 생략 띠(합격 확정 띠와 같은 생김새) · 제목 줄 「IQC 수입검사」 없음(사용자 지시 2026-12-07). */
     const band = await screen.findByRole('group', { name: tp.skipped.band });
     expect(band).toHaveTextContent(tp.skipped.notice);
     expect(screen.queryByRole('heading', { name: tp.dialog.title })).toBeNull();
-    /* 생략 건은 검사 이력 탭 · 탭 줄이 없다(사용자 지시 2026-12-07). */
     expect(screen.queryByRole('tab')).toBeNull();
     expect(screen.queryByRole('button', { name: t.results.add })).toBeNull();
     expect(screen.queryByRole('button', { name: t.confirm.open })).toBeNull();

@@ -7,9 +7,6 @@ import { REFERENCE_PAGE_SIZE, type ReferenceSource } from '../../../patterns/ref
 import { runRequest } from '../../../patterns/request';
 import { useWorkOrderWarehouses } from '../../work-order/resource-queries';
 
-/**
- * 4M 배정과 생산계획 단계의 참조 선택 팝업 조회(C-12). 공장 안에서 사용 중인 것만 찾는다.
- */
 const t = messages.erpWorkOrderFlow.process.pickers;
 
 export const useLineSource = (plantId: number | null): ReferenceSource | null => {
@@ -167,12 +164,6 @@ export const useWorkerSource = (plantId: number | null): ReferenceSource | null 
   );
 };
 
-/**
- * 위치는 창고에 딸린다(C-12 의존 관계). 완제품은 ERP 입고 창고 또는 같은 공장의 적합 창고로 제한하고, 나머지는 칸의 창고 유형을 분류 필터로 두고,
- * 창고를 바꿔 가며 위치를 찾는다. 위치를 고르면 창고도 정해진다.
- *
- * 창고는 W/O 의 공장 창고만 받는다(`plantId` — 서버 선행 P-109). 기본 위치 칸과 같은 캐시를 쓴다.
- */
 export const useLocationSource = (
   plantId: number | null,
   warehouseTypeCode: string,

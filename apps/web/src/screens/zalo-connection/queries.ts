@@ -21,7 +21,6 @@ export const useConnection = (): UseQueryResult<Connection> => {
   });
 };
 
-/** 템플릿 행의 이벤트 이름 — 카탈로그가 정본이다. */
 export const useEventNames = (): UseQueryResult<components['schemas']['NotificationEvent'][]> => {
   const { client } = useApiClient();
   return useQuery({

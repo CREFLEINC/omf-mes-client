@@ -24,17 +24,12 @@ const CHANGE_TONE: Record<ItemChange, 'info' | 'success' | 'error' | 'idle'> = {
 };
 
 export interface TemplateVersionCompareDialogProps {
-  /** 같은 품목의 모든 버전 */
   versions: readonly InspectionSheetTemplate[];
   initialBaseId: number;
   initialTargetId: number;
   onClose: () => void;
 }
 
-/**
- * 검사표 기준 버전 비교 — 검사 기준 탭의 「버전 비교」 창과 같은 모양(사용자 지시 · #208).
- * 두 버전의 상세를 받아 상단 정보 · LOT 표시 자재와 검사 항목을 견준다. 같은 버전끼리는 고를 수 없다.
- */
 export const TemplateVersionCompareDialog = ({
   versions,
   initialBaseId,

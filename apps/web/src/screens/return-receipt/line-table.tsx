@@ -11,7 +11,6 @@ import { formatQty, type ReturnLineSource } from './types';
 
 const t = messages.returnReceipt;
 
-/** 표의 한 줄 — 적는 중인 줄(`qtyText`)이거나 등록을 마친 줄(`qty`). 한 표가 둘 다 그린다. */
 export interface LineRow {
   source: ReturnLineSource;
   qtyText?: string;
@@ -19,28 +18,17 @@ export interface LineRow {
 }
 
 export interface LineTableProps {
-  /** 적는 중인 줄. 등록을 마친 뒤에는 `registered` 를 준다 */
   drafts?: readonly LineDraft[];
   registered?: readonly ActiveLine[];
-  /** 수량이 틀린 줄(키 = 줄의 `source.key`) — 칸 테두리만 빨갛게 하고 까닭은 바닥 점검 줄이 말한다 */
   errors?: Record<string, string>;
   uoms: LookupSource;
-  /** 품목은 번호마다 하나씩 푼다 — 목록 원천이 아니라 풀이 함수를 받는다. */
   items: ItemNameLookup;
   isLocked?: boolean;
-  /** 원 출하 없이 등록 — 직접 찾은 LOT 줄은 지울 수 있다 */
   canRemove?: boolean;
   onChangeQty?: (key: string, qtyText: string) => void;
   onRemove?: (key: string) => void;
 }
 
-/**
- * 반품 LOT 표 — No · 품목코드 · 품목명 · LOT No. · 출하 · 반품 수량 · 단위. **한 줄에 한 LOT, 한 칸에 값 하나**다
- * (사용자 결정 2026-12-09 안 A).
- *
- * 배분에서 온 줄은 지울 수 없다(수량을 비우면 보내지 않는다). 직접 찾은 LOT 줄만 지운다.
- * 수량이 틀리면 칸 테두리만 빨갛다 — 줄 아래 글을 쌓지 않아 줄 높이가 흔들리지 않는다.
- */
 export const LineTable = ({
   drafts,
   registered,
@@ -55,7 +43,6 @@ export const LineTable = ({
   const rows: LineRow[] = [...(registered ?? drafts ?? [])];
   const isDone = registered !== undefined;
 
-  /** 배분은 코드 · 이름을 실어 온다. 직접 찾은 LOT 은 품목 번호로 푼다 — 못 푼 안내는 품목코드 칸에 둔다. */
   const itemOf = (source: ReturnLineSource): { code: string; name: string } => {
     if (source.itemCode !== null && source.itemName !== null) {
       return { code: source.itemCode, name: source.itemName };
@@ -100,9 +87,7 @@ export const LineTable = ({
     {
       key: 'lotNo',
       header: t.fields.lotNo,
-      /* 지우기 칸이 붙는 표(원 출하 없이)는 그만큼 좁힌다 — 단위 머리칸이 잘리지 않게. */
       width: canRemove ? '160px' : '170px',
-      /* 번호가 칸보다 길면 **앞**을 줄인다 — LOT 을 가르는 것은 끝 번호다. 커서를 두면 전체가 뜬다. */
       render: (row) => (
         <CutHint text={row.source.lotNo}>
           <span data-cut-text className="cut-hint-text return-receipt-lot-no">
@@ -122,7 +107,6 @@ export const LineTable = ({
     {
       key: 'returnQty',
       align: 'end',
-      /* 한 줄 이상 반품 수량이 있어야 등록된다 — 열 제목에 필수 표시. */
       header: isDone ? (
         t.fields.returnQty
       ) : (

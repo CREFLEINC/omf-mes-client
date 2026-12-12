@@ -18,10 +18,6 @@ interface SelectCellProps {
   onChange: (value: string) => void;
 }
 
-/**
- * 디자인 시스템 `Select`에는 `label` prop이 없다 — 라벨을 직접 붙이고 `htmlFor`로 잇는다(배치 규범 3).
- * 칸 아래에 안내문은 달지 않는다(사용자 지시 2026-11-29).
- */
 const SelectCell = ({ label, options, value, wide, onChange }: SelectCellProps) => {
   const id = useId();
   const isPending = options.length === 0;
@@ -44,11 +40,6 @@ const SelectCell = ({ label, options, value, wide, onChange }: SelectCellProps) 
   );
 };
 
-/**
- * 상태 칸의 선택지 — **「전체」와 「부적합 없음」 둘이다.** 의뢰 전 · 판정 대기 · 판정 완료는 서버가 대상 목록을 그 상태로
- * 걸러 주지 못해(부적합 목록은 기간이 필수다) 고를 수 없는 값을 늘어놓지 않는다. 다른 화면이 그 값을 주소에 실어 들어오면
- * 그 값만 함께 보여 무엇이 걸려 있는지 알린다 — 목록 위 알림이 까닭을 말한다.
- */
 const stageChoices = (current: string): CodeOption[] =>
   stageOptions().filter((option) => option.value === 'NONE' || option.value === current);
 
@@ -59,10 +50,6 @@ export interface FilterBarProps {
   onReset: () => void;
 }
 
-/**
- * 조회 상자 — 원천 · 상태 · 창고 · 검색어 · [조회] [초기화] 한 줄(사용자 결정 2026-12-09 안 A). 「조건 더보기」는 없다 —
- * 창고도 같은 줄에 있다. 조건은 주소가 정본이라 여기서는 초안만 들고 「조회」때 올린다. 「초기화」는 바뀐 것이 있을 때만 보인다.
- */
 export const FilterBar = ({ applied, warehouses, onApply, onReset }: FilterBarProps) => {
   const [draft, setDraft] = useState<TargetFilters>(applied);
   const { warehouseId, sourceCode, stage, q } = applied;
@@ -71,10 +58,6 @@ export const FilterBar = ({ applied, warehouses, onApply, onReset }: FilterBarPr
     setDraft({ warehouseId, sourceCode, stage, q });
   }, [warehouseId, sourceCode, stage, q]);
 
-  /*
-   * 초기화. **편집 중인 값도 함께 비운다** — 조회한 값이 이미 처음 값이면 주소가 바뀌지 않아
-   * 되돌림 effect 가 깨어나지 않고, 치던 값이 그대로 남는다.
-   */
   const reset = (): void => {
     setDraft(EMPTY_FILTERS);
     onReset();
@@ -83,7 +66,6 @@ export const FilterBar = ({ applied, warehouses, onApply, onReset }: FilterBarPr
   return (
     <div className="pane po-board-filter disposition-request-filter">
       <div className="filter-bar">
-        {/* 원천 — 서버가 파생하는 축이고 화면은 «거르는 축»으로만 쓴다(스펙 §5-1-1). */}
         <SelectCell
           label={t.fields.sourceCode}
           options={sourceCodeOptions()}
@@ -96,7 +78,6 @@ export const FilterBar = ({ applied, warehouses, onApply, onReset }: FilterBarPr
           value={draft.stage}
           onChange={(value) => setDraft((current) => ({ ...current, stage: value }))}
         />
-        {/* 창고 — 판정 대상은 불량창고에 들어온 LOT 이라 선택지는 불량창고 목록이다. */}
         <SelectCell
           label={t.fields.warehouse}
           options={warehouses.options}

@@ -22,7 +22,6 @@ describe('lineDraftsFromSalesOrder', () => {
     const detail = toSalesOrderDetailView(salesOrderDetailFixture);
     const drafts = lineDraftsFromSalesOrder(detail.lines);
 
-    /* 라인 8602는 주문 50 · 출하 50이라 잔여가 0이라 빠진다. */
     expect(drafts).toHaveLength(1);
     expect(drafts[0]?.salesOrderLineId).toBe(8601);
   });
@@ -31,7 +30,6 @@ describe('lineDraftsFromSalesOrder', () => {
     const detail = toSalesOrderDetailView(salesOrderDetailFixture);
     const [draft] = lineDraftsFromSalesOrder(detail.lines);
 
-    /* 주문 100 · 편성 20 → 잔여 80. */
     expect(draft?.requestedQty).toBe('80');
     expect(draft?.allocatedQty).toBe('80');
   });
@@ -138,8 +136,6 @@ describe('patchLineDraft', () => {
   });
 });
 
-/* ── 피처 012 — 출고 창고 기본값·S/O 줄 나누기·사업부 바꿈 ─────────────────── */
-
 describe('출고 창고 기본값(FR-004)', () => {
   it('US1-4 첫 줄 창고를 고르면 아직 빈 줄을 그 창고로 채우고 「첫 줄 창고로 채움」 표시를 단다', () => {
     const lines = [emptyLineDraft(), emptyLineDraft()];
@@ -159,7 +155,6 @@ describe('출고 창고 기본값(FR-004)', () => {
     const changed = setLineWarehouse(added, added[1]!.key, '9102');
 
     expect(changed[1]).toMatchObject({ warehouseId: '9102', warehouseFilled: false });
-    /* 첫 줄이 아닌 줄을 바꿔도 다른 줄은 그대로다. */
     expect(changed[0]?.warehouseId).toBe('9101');
   });
 

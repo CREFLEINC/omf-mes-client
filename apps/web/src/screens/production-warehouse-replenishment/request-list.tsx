@@ -33,7 +33,6 @@ const tp = t.progress;
 
 const ORIGINS: readonly ReplenishmentOriginCode[] = ['DIRECT', 'AUTO'];
 
-/** 구분 칩 「직접」「자동」 — 회색 작은 칩(screens/W-02-12.md 「상태 표시」). */
 export const OriginChip = ({ origin }: { origin: string | null }) =>
   origin === null ? null : (
     <Chip size="sm" status="idle">
@@ -54,13 +53,10 @@ export const StatusChips = ({ request }: { request: ReplenishmentRequestView }) 
   </span>
 );
 
-/** 수령 칸 — 받은 출고 / 나간 출고. 나간 출고가 없으면 「—」. */
 export const receiptText = (request: ReplenishmentRequestView): string =>
   request.receipt === null || request.receipt.issuedCount === 0
     ? t.common.none
     : tp.receipt(request.receipt.receivedCount, request.receipt.issuedCount);
-
-/* ───────────────────────── 위 조회 상자 ───────────────────────── */
 
 export interface RequestFilterBarProps {
   productionWarehouses: ReplenishmentSettings['warehouses'];
@@ -68,10 +64,6 @@ export interface RequestFilterBarProps {
   onSearch: (filters: RequestFilters) => void;
 }
 
-/**
- * 조회 상자 — 첫 줄은 생산 창고 · 품목 · 요청 기간 · [조회](칸 위 이름, 출고 요청 현황과 같은 모양), 둘째 줄은 구분 · 상태 ·
- * 「도착 대기만」(누르면 바로 조회). 도착 대기만은 옛 도착 대기 보기를 대신한다(사용자 결정 2026-12-09).
- */
 export const RequestFilterBar = ({
   productionWarehouses,
   filters,
@@ -79,18 +71,15 @@ export const RequestFilterBar = ({
 }: RequestFilterBarProps) => {
   const [draft, setDraft] = useState<RequestFilters>(filters);
   const [source, setSource] = useState(filters);
-  /* 주소가 바뀌면(뒤로가기 · 초기화) 조건 줄을 주소 값으로 다시 세운다 — 렌더 중 갱신. */
   if (JSON.stringify(source) !== JSON.stringify(filters)) {
     setSource(filters);
     setDraft(filters);
   }
   const queryClient = useQueryClient();
-  /* [조회]는 조건이 같아도 목록 · 열린 상세를 새로 받는다(G1 확인 4). */
   const search = (next: RequestFilters): void => {
     void queryClient.invalidateQueries({ queryKey: replenishmentKeys.all });
     onSearch(next);
   };
-  /* 「초기화」는 처음 값과 다를 때만 보인다(C-6). 주소가 그대로여도 고친 값은 되돌린다. */
   const isChanged = hasChangedFilters(EMPTY_REQUEST_FILTERS, draft, filters);
 
   return (
@@ -173,15 +162,12 @@ export const RequestFilterBar = ({
           >
             {tp.filters.unreceived}
           </Checkbox>
-          {/* 수령은 현장 PDA 가 원칙 · 수령은 도착만 기록한다(옛 도착 대기 보기의 ⓘ). */}
           <InfoTip text={`${t.arrival.pdaNote}\n${t.arrival.footNote}`} />
         </div>
       </div>
     </div>
   );
 };
-
-/* ───────────────────────── 왼쪽 요청 목록 ───────────────────────── */
 
 export interface RequestListProps {
   plantId: number;
@@ -197,10 +183,6 @@ export interface RequestListProps {
   onUnpick: () => void;
 }
 
-/**
- * 창고 보충 요청 목록 — 요청번호 · 구분 · 생산 창고 · 품목 수 · 수령 · 상태 · 요청일. 수량(요청 · 출고 · 마감 · 부족)과 출고
- * 창고는 오른쪽 상세에서 본다. 줄을 누르면 상세, 고른 줄을 다시 누르면 풀린다.
- */
 export const RequestList = ({
   plantId,
   productionWarehouses,
@@ -296,7 +278,6 @@ export const RequestList = ({
         }}
       />
       {list.data.items.length === 0 ? null : (
-        /* 쪽 이동은 공용 줄 — 「총 N건 · N건 ▾」 + [처음] [이전] n / m [다음] [마지막](품질 화면과 같다 · #360). */
         <PageNav
           meta={{ page, size: pageSize, total }}
           sizes={pageSizes}
@@ -309,7 +290,6 @@ export const RequestList = ({
   );
 };
 
-/** 목록 제목 줄 건수 — 조회 전 · 실패면 비운다. */
 export const useRequestCount = (
   plantId: number | null,
   filters: RequestFilters,

@@ -34,7 +34,6 @@ const UOMS_PATH = '/mdm/uoms';
 const BALANCES_PATH = '/inventory/balances';
 const CODE_VALUES_PATH = '/mdm/code-values';
 
-/** 품목 유형 선택지 — 화면이 값 목록을 갖지 않는다(공유계약 G-32). 서버가 준 것을 그대로 쓴다. */
 const itemTypeFixtures = [
   { code: 'FINISHED', codeName: '제품' },
   { code: 'RAW_MATERIAL', codeName: '원자재' },
@@ -42,15 +41,12 @@ const itemTypeFixtures = [
 
 const ROUTE = '/shipment/shipment-request-create';
 
-/** 피처 012 — 계정 범위가 사업부 X 하나인 세션(사업부 자동 채움 · US1-1). */
 const ONE_BU_SESSION: Session = { ...SYNTHETIC_SESSION, scopes: [{ businessUnitId: 7001 }] };
-/** 사업부 X·Y 둘 — 고르기 전엔 빈 칸(US1-2). */
 const TWO_BU_SESSION: Session = {
   ...SYNTHETIC_SESSION,
   scopes: [{ businessUnitId: 7001 }, { businessUnitId: 7002 }],
 };
 
-/** 세션을 심어 화면을 세운다 — 사업부·창고 선택지가 계정 범위를 따른다(피처 012). */
 const renderScreen = (
   options: { fetch: ReturnType<typeof createStubFetch>; route?: string },
   session: Session = ONE_BU_SESSION,
@@ -72,7 +68,6 @@ const listBody = (items: unknown[]) => ({
 
 const READINESS_PATH = '/quality/inspection-plans:readiness';
 
-/** 묻는 품목마다 같은 상태로 답한다 — 쉼표로 이은 `itemIds` 를 푼다. */
 const readinessRoute = (readinessCode: 'READY' | 'MISSING', seen?: URL[]): StubRoute => ({
   match: (request) => isGet(request, READINESS_PATH),
   respond: (request) => {
@@ -89,7 +84,6 @@ const readinessRoute = (readinessCode: 'READY' | 'MISSING', seen?: URL[]): StubR
   },
 });
 
-/** 이 화면이 부르는 참조 조회 전부에 응답하는 기본 경로 목록. */
 const baseRoutes = (): StubRoute[] => [
   {
     match: (request) => isGet(request, '/mdm/business-units'),
@@ -120,7 +114,6 @@ const baseRoutes = (): StubRoute[] => [
     respond: (request) => {
       const term = new URL(request.url).searchParams.get('q');
 
-      /* 검색어가 있을 때만 결과를 준다 — 서버처럼 «거른» 것을 돌려준다. */
       return jsonResponse(
         listBody(
           term === null
@@ -132,7 +125,6 @@ const baseRoutes = (): StubRoute[] => [
       );
     },
   },
-  /* 품목 이름은 번호 하나씩 푼다 — 목록 첫 쪽에 기대지 않는다. 상세는 봉투로 온다. */
   {
     match: (request) =>
       request.method === 'GET' && /^\/mdm\/items\/\d+$/u.test(new URL(request.url).pathname),
@@ -153,7 +145,6 @@ const baseRoutes = (): StubRoute[] => [
     match: (request) => isGet(request, UOMS_PATH),
     respond: () => jsonResponse(listBody(uomFixtures)),
   },
-  /* OQC 검사 기준 준비 상태(2026-12-09) — 기본은 모든 품목에 기준이 있다. 기준 없음을 재는 시험은 앞에 경로를 얹는다. */
   readinessRoute('READY'),
   {
     match: (request) => isGet(request, BALANCES_PATH),
@@ -167,7 +158,6 @@ const baseRoutes = (): StubRoute[] => [
 
 const tp = messages.itemPicker;
 
-/** 그 줄 품목 검색 선택칸을 펼쳐 품목 하나를 고른다(#360 — 찾기 창 대신 표 안 선택칸). */
 const selectRowItem = async (
   user: ReturnType<typeof userEvent.setup>,
   rowIndex: number,
@@ -255,20 +245,10 @@ describe('ShipmentRequestCreateScreen — 지시서 경유(완료 조건 C2)', (
     const headerPane = await screen.findByRole('region', { name: t.panes.header });
     const linesPane = await screen.findByRole('region', { name: t.panes.lines });
 
-    /* 고객·납품처는 값 표기다 — 선택칸이 아니다. */
     expect(within(headerPane).getByText('SAMPLE-CUST-01 · 합성 고객 가')).toBeInTheDocument();
     expect(within(headerPane).getByText('SAMPLE-SHIP-01 · 합성 납품처 가')).toBeInTheDocument();
     expect(within(headerPane).queryByRole('combobox', { name: /고객/ })).not.toBeInTheDocument();
 
-    /*
-     * 라인 8602(잔여 0)는 빠지고 8601(잔여 80)만 남는다.
-     *
-     * ⛔ **아래 두 줄의 순서를 바꾸거나 `findBy`를 `getBy`로 되돌리지 않는다.** 머리와 라인은
-     * 서로 다른 부품이고(`screen.tsx` 대 `assignment-form-pane.tsx`) 채워지는 시점도 다르다 —
-     * 머리만 기다리고 라인을 동기로 조회하면, 아직 비어 있는 라인을 보고 **부정 단언이 헛되이
-     * 통과**하고 긍정 단언만 깨진다. 실제로 그 모양으로 `web-v0.3.12` 이미지 빌드가 CI 에서만
-     * 멈췄다(로컬은 초록). 먼저 나타날 것을 기다린 뒤에 없어야 할 것을 본다.
-     */
     expect(await within(linesPane).findByText('합성 품목 가')).toBeInTheDocument();
     expect(within(linesPane).queryByText('합성 품목 나')).not.toBeInTheDocument();
   });
@@ -302,7 +282,6 @@ describe('ShipmentRequestCreateScreen — 단독 생성(완료 조건 C3)', () =
     expect(within(headerPane).getByRole('combobox', { name: /고객/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.dialog.removeLine })).toBeDisabled();
 
-    /* 「품목 추가」는 찾기 창 없이 표에 빈 줄을 바로 붙인다(#360). */
     await user.click(screen.getByRole('button', { name: t.dialog.addLine }));
     expect(screen.queryByRole('dialog', { name: tp.title })).not.toBeInTheDocument();
 
@@ -317,17 +296,6 @@ describe('ShipmentRequestCreateScreen — 단독 생성(완료 조건 C3)', () =
     expect(screen.getAllByRole('button', { name: t.dialog.removeLine })).toHaveLength(1);
   });
 
-  /*
-   * ⭐ **팝업이 라인을 만든다**(사용자 결정 2026-09-18). 품목 마스터가 9,269건이라 표 안
-   *    선택칸으로는 감당할 수 없었다 — 첫 쪽 밖의 품목은 고를 방법이 아예 없었다.
-   * ⭐ **기준 단위도 함께 채운다** — 서버가 준 `baseUomId` 다. 담당이 줄마다 단위를 고르지 않는다.
-   */
-  /*
-   * ⛔ **빈 줄에 경고가 먼저 서지 않는다**(사용자 지시 2026-09-18). 라인을 막 추가한 사람에게
-   *    붉은 문구가 두 개 먼저 뜨면, 아무것도 안 했는데 잘못한 것처럼 읽힌다.
-   * ⭐ **그래도 편성은 막힌다** — 막는 것과 「줄마다 붉게 적는 것」은 다른 일이다. 사유는 편성
-   *    단추 옆에 한 번 선다.
-   */
   it('아직 안 채운 줄에 붉은 문구를 띄우지 않되 편성은 막는다', async () => {
     const user = userEvent.setup();
 
@@ -342,10 +310,6 @@ describe('ShipmentRequestCreateScreen — 단독 생성(완료 조건 C3)', () =
     expect(screen.getByRole('button', { name: t.dialog.submit })).toBeDisabled();
   });
 
-  /*
-   * ⛔ **친 값이 잘못된 것은 그대로 짚는다.** 「아직 안 쳤다」와 「잘못 쳤다」는 다른 사실이고,
-   *    뒤엣것까지 감추면 사용자는 왜 막혔는지 알 길이 없다.
-   */
   it('잘못 친 값은 그 자리에서 짚는다', async () => {
     const user = userEvent.setup();
 
@@ -366,7 +330,6 @@ describe('ShipmentRequestCreateScreen — 단독 생성(완료 조건 C3)', () =
     await user.click(screen.getByRole('button', { name: t.dialog.addLine }));
     await selectRowItem(user, 2, 'SAMPLE-ITEM-01');
 
-    /* 처음 빈 줄 하나 + 붙인 줄 하나 = 둘. */
     expect(await screen.findAllByRole('button', { name: t.dialog.removeLine })).toHaveLength(2);
     expect(
       await screen.findByRole('combobox', { name: t.lineTable.itemLabel(2) }),
@@ -376,10 +339,6 @@ describe('ShipmentRequestCreateScreen — 단독 생성(완료 조건 C3)', () =
     );
   });
 
-  /*
-   * ⭐ **품목 셀은 검색 선택칸이다(#360)** — 잘못 고른 줄을 지우고 다시 만들지 않아도 된다.
-   *    하나만 고르고 그 줄을 바꾼다.
-   */
   it('품목 선택칸에서 고르면 그 줄의 품목을 바꾼다', async () => {
     const user = userEvent.setup();
 
@@ -394,7 +353,6 @@ describe('ShipmentRequestCreateScreen — 단독 생성(완료 조건 C3)', () =
 
     await selectRowItem(user, 1, 'SAMPLE-ITEM-02');
 
-    /* 줄이 늘지 않는다 — 바꾼 것이지 더한 것이 아니다. */
     expect(screen.getAllByRole('button', { name: t.dialog.removeLine })).toHaveLength(1);
     expect(screen.getByRole('combobox', { name: t.lineTable.itemLabel(1) })).toHaveTextContent(
       'SAMPLE-ITEM-02 · 합성 품목 나',
@@ -425,12 +383,10 @@ describe('ShipmentRequestCreateScreen — 배정 수량 검증(완료 조건 C4)
   });
 });
 
-/* 지시서 가져오기는 파일 형식이 정해지지 않아 쓸 수 없다 — 쓸 수 없는 단추는 세우지 않는다(C-4 · 관리웹 정리 시안 A). */
 describe('ShipmentRequestCreateScreen — 지시서 가져오기(완료 조건 C7)', () => {
   it('쓸 수 없는 「지시서 가져오기」 단추를 세우지 않는다', async () => {
     renderScreen({ fetch: createStubFetch(baseRoutes()) });
 
-    /* 제목 줄은 통일 배치에서 뺐다(#350) — 편성 상세 상자가 화면 이름을 단다. */
     expect(await screen.findByRole('region', { name: t.title })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '지시서 가져오기' })).toBeNull();
     expect(screen.getByRole('button', { name: t.actions.startStandalone })).toBeInTheDocument();
@@ -453,8 +409,6 @@ describe('ShipmentRequestCreateScreen — 시간대 입력란 없음(완료 조�
     expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
   });
 });
-
-/* ── 피처 012 — 사업부·줄 출고 창고·S/O 줄 나누기(US1 · quickstart Q1~Q5) ───────────── */
 
 describe('ShipmentRequestCreateScreen — 사업부·출고 창고(피처 012)', () => {
   const openOrder = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -492,7 +446,6 @@ describe('ShipmentRequestCreateScreen — 사업부·출고 창고(피처 012)',
     expect(
       within(headerPane).queryByRole('combobox', { name: t.fields.businessUnit }),
     ).not.toBeInTheDocument();
-    /* 「출하 담당 공장」 칸은 없다(FR-007). */
     expect(within(headerPane).queryByText('출하 담당 공장')).not.toBeInTheDocument();
   });
 
@@ -621,7 +574,6 @@ describe('ShipmentRequestCreateScreen — 사업부·출고 창고(피처 012)',
 
     await user.click(screen.getByRole('button', { name: t.actions.splitLineLabel(1) }));
 
-    /* 나눈 줄은 첫 줄 창고(A)로 시작한다 — 나누는 까닭대로 B 로 바꾼다. */
     expect(screen.getByRole('combobox', { name: t.lineTable.warehouseLabel(2) })).toHaveTextContent(
       'SAMPLE-WH-9101 · 합성 창고 A',
     );
@@ -640,7 +592,6 @@ describe('ShipmentRequestCreateScreen — 사업부·출고 창고(피처 012)',
         t.lineTable.splitTotal('SAMPLE-SO-0001 1행', 80, 80, '합성 창고 A 40, 합성 창고 B 40'),
       ),
     ).toBeInTheDocument();
-    /* 합은 맞다 — 남은 막힘은 출하 요청일 하나다. */
     expect(reasonText()).toBe(t.actionReasons.requestedShipDateMissing);
 
     await user.clear(origin);
@@ -652,7 +603,6 @@ describe('ShipmentRequestCreateScreen — 사업부·출고 창고(피처 012)',
     expect(reasonText()).toBe(t.actionReasons.splitOverRemaining('SAMPLE-SO-0001 1행'));
     expect(screen.getByRole('button', { name: t.actions.submit })).toBeDisabled();
 
-    /* 나눈 줄을 지우면 묶음이 사라진다. */
     await user.click(screen.getByRole('button', { name: t.actions.removeSplitLine(2) }));
     expect(screen.queryByLabelText(t.lineTable.allocatedQtyLabel(2))).not.toBeInTheDocument();
   });
@@ -663,7 +613,6 @@ describe('ShipmentRequestCreateScreen — 사업부·출고 창고(피처 012)',
     renderScreen({ fetch: createStubFetch(baseRoutes()) });
 
     await user.click(await screen.findByRole('button', { name: t.actions.startStandalone }));
-    /* 팝업에는 「자동으로 채웠습니다」 안내가 없다(#360) — 사업부 칸이 채워지기를 기다린다. */
     expect(
       await screen.findByRole('combobox', { name: new RegExp(t.fields.businessUnit, 'u') }),
     ).toHaveTextContent('합성 사업부 X');
@@ -675,7 +624,6 @@ describe('ShipmentRequestCreateScreen — 사업부·출고 창고(피처 012)',
     expect(
       await screen.findByRole('combobox', { name: t.lineTable.warehouseLabel(2) }),
     ).toHaveTextContent('SAMPLE-WH-9103 · 합성 창고 C');
-    /* 새 줄 창고 규칙은 출고 창고 칸 이름 옆 ⓘ 에 고를 수 있는 창고 규칙과 함께 적는다(#360 — [라인 추가] 아래 ⓘ 줄을 걷었다). */
     expect(
       screen.getByRole('button', { name: `${t.notes.warehouseRule} ${t.notes.addLineWarehouse}` }),
     ).toBeInTheDocument();
@@ -705,7 +653,6 @@ describe('ShipmentRequestCreateScreen — 사업부·출고 창고(피처 012)',
       t.lineTable.warehouseReselect,
     );
 
-    /* 다시 고르면 띠가 걷힌다. */
     await chooseWarehouse(user, 1, 'SAMPLE-WH-9105 · 합성 창고 Y');
     expect(screen.queryByText(t.warehouseCleared.title(1))).not.toBeInTheDocument();
   });
@@ -728,7 +675,6 @@ describe('ShipmentRequestCreateScreen — 사업부·출고 창고(피처 012)',
     await openOrder(user);
     await screen.findByText('합성 사업부 X');
 
-    /* 창고를 고르기 전에는 묻지 않는다 — 다른 창고 재고로 넉넉해 보이지 않게. */
     expect(balanceQueries).toHaveLength(0);
 
     await chooseWarehouse(user, 1, 'SAMPLE-WH-9102 · 합성 창고 B');
@@ -738,8 +684,6 @@ describe('ShipmentRequestCreateScreen — 사업부·출고 창고(피처 012)',
     });
   });
 });
-
-/* ── ERP S/O 없이 생성 팝업(#360) — 자리와 모양만 바꿨다. 보내는 본문 · 잠금 조건은 종전 그대로다. ───────────── */
 
 describe('ShipmentRequestCreateScreen — ERP S/O 없이 생성 팝업(#360)', () => {
   const openStandalone = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -763,7 +707,6 @@ describe('ShipmentRequestCreateScreen — ERP S/O 없이 생성 팝업(#360)', (
     renderScreen({ fetch: createStubFetch(baseRoutes()) });
     const dialog = await openStandalone(user);
 
-    /* [조회] | 구분선 | [ERP S/O 없이 생성] — 조건을 안 바꿨으니 [초기화]는 없다. */
     const divider = screen.getByRole('button', { name: t.filters.search }).nextElementSibling;
 
     expect(divider).toHaveClass('inspection-standard-filter-divider');
@@ -772,7 +715,6 @@ describe('ShipmentRequestCreateScreen — ERP S/O 없이 생성 팝업(#360)', (
     );
     expect(dialog.getByRole('region', { name: t.panes.header })).toBeInTheDocument();
     expect(dialog.getByRole('region', { name: t.dialog.lines })).toBeInTheDocument();
-    /* 상세 자리는 빈 안내 그대로 — 입력 상자는 팝업 안에만 있다. */
     expect(screen.getAllByRole('region', { name: t.panes.header })).toHaveLength(1);
     expect(screen.getByText(t.empty.noTargetTitle)).toBeInTheDocument();
   });
@@ -858,7 +800,6 @@ describe('ShipmentRequestCreateScreen — ERP S/O 없이 생성 팝업(#360)', (
     await waitFor(() => {
       expect(bodies).toHaveLength(1);
     });
-    /* 본문은 종전 단독 생성과 같다 — S/O 번호 없이, 줄마다 창고 · 배정 · 검사 여부. */
     expect(bodies[0]).toEqual({
       salesOrderId: null,
       businessUnitId: 7001,
@@ -910,7 +851,6 @@ describe('ShipmentRequestCreateScreen — ERP S/O 없이 생성 팝업(#360)', (
       await screen.findByRole('dialog', { name: messages.common.unsavedLeave.title }),
     );
 
-    /* 되묻기의 [계속 편집]은 입력을 그대로 둔다. */
     await user.click(confirm.getByRole('button', { name: messages.common.unsavedLeave.keep }));
     expect(
       dialog.getByRole('combobox', { name: new RegExp(t.fields.customer, 'u') }),
@@ -926,10 +866,6 @@ describe('ShipmentRequestCreateScreen — ERP S/O 없이 생성 팝업(#360)', (
   });
 });
 
-/*
- * ⭐ 검사를 켠 줄의 품목에 OQC 검사 기준이 없으면 편성 때 서버가 검사를 생략으로 남긴다(omf-all-around#366) — 화면이 미리
- *    「기준 없음」 · 「검사 생략 N줄」로 보이고(안 A), 편성 단추를 누르면 한 번 확인받는다(안 B · 사용자 결정 2026-12-09).
- */
 describe('ShipmentRequestCreateScreen — OQC 검사 생략 안내(2026-12-09)', () => {
   const POST_PATH = '/logistics/shipment-requests';
 
@@ -950,7 +886,6 @@ describe('ShipmentRequestCreateScreen — OQC 검사 생략 안내(2026-12-09)',
     },
   });
 
-  /** S/O 를 고르고 창고 · 출하 요청일을 채워 편성할 수 있게 한다. 검사는 켜지 않은 채다. */
   const fillOrder = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.click(
       await screen.findByRole('button', { name: t.table.selectRow('SAMPLE-SO-0001') }),
@@ -972,7 +907,6 @@ describe('ShipmentRequestCreateScreen — OQC 검사 생략 안내(2026-12-09)',
     renderScreen({ fetch: createStubFetch([readinessRoute('MISSING'), ...baseRoutes()]) });
     await fillOrder(user);
 
-    /* 검사를 켜기 전에는 아무 표시도 없다 — 검사를 하지 않는 줄은 생략될 것도 없다. */
     expect(screen.queryByText(t.lineTable.inspectionPlanMissing)).toBeNull();
 
     await user.click(screen.getByRole('checkbox', { name: t.lineTable.inspectionLabel(1) }));
@@ -1078,7 +1012,6 @@ describe('ShipmentRequestCreateScreen — OQC 검사 생략 안내(2026-12-09)',
   it('편성한 S/O 를 다시 고르면 새로 받은 남은 수량으로 연다 — 다 편성했으면 같은 수량으로 또 만들 수 없다(12-10)', async () => {
     const user = userEvent.setup();
     const bodies: unknown[] = [];
-    /* 서버처럼 편성한 만큼 `assignedQty` 가 는다 — 편성 전 20(잔여 80), 편성 뒤 100(잔여 0). */
     const detailRoute: StubRoute = {
       match: (request) => isGet(request, DETAIL_PATH),
       respond: () =>
@@ -1096,7 +1029,6 @@ describe('ShipmentRequestCreateScreen — OQC 검사 생략 안내(2026-12-09)',
       fetch: createStubFetch([detailRoute, postRoute(bodies), ...baseRoutes()]),
     });
 
-    /* 앱과 같은 신선도 30초(`app/providers.tsx`) — 시험 도구 기본(0)이면 다시 고를 때 늘 새로 받아 버그가 가려진다. */
     queryClient.setDefaultOptions({
       ...queryClient.getDefaultOptions(),
       queries: { ...queryClient.getDefaultOptions().queries, staleTime: 30_000 },
@@ -1108,7 +1040,6 @@ describe('ShipmentRequestCreateScreen — OQC 검사 생략 안내(2026-12-09)',
     });
     expect(await screen.findByText(t.result.title)).toBeInTheDocument();
 
-    /* 풀었다 다시 고른다. */
     const row = screen.getByRole('button', { name: t.table.selectRow('SAMPLE-SO-0001') });
     await user.click(row);
     await user.click(row);

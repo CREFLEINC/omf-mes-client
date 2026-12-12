@@ -1,12 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-06-03 불량·원인코드 2계층 마스터. 두 탭이 문구 한 벌을 그대로 나눠 쓴다 —
- * 탭마다 달라지는 말은 `tabs`·`filters`에만 있다.
- *
- * 계층의 단은 `cấp`, 대분류는 `cấp lớn`, 상세는 `chi tiết` 으로 한 벌로 맞춘다.
- */
 export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
   title: 'Mã lỗi · mã nguyên nhân',
   breadcrumbRoot: 'Chất lượng',
@@ -35,13 +29,11 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
     codeDetail: 'Đang tải thông tin mã',
     mapping: 'Đang tải ánh xạ công đoạn',
   },
-  /** 서버가 목록을 잘라 내려보냈을 때. 잘림을 감추지 않고 조건을 좁힐 방법을 함께 알린다. */
   listTruncated: (shown: number, total: number): string =>
     `Hiển thị ${shown} trong tổng số ${total}. Hãy thu hẹp điều kiện rồi tra cứu.`,
   optionsTruncated:
     'Chỉ hiển thị một phần danh sách chọn. Không thấy giá trị cần tìm thì hãy báo người phụ trách.',
   optionsLoadFailed: 'Không tải được danh sách chọn. Chỉ hiển thị giá trị đang lưu.',
-  /** 상위가 목록에 없는 코드를 모으는 그룹. 감추면 사용자는 코드가 사라진 줄 안다. */
   groupHeaderOrphan: 'Mã không tìm được cấp trên',
   categoryWarning:
     'Cấp lớn là trục dùng chung toàn công ty. Thêm vào thì mọi hiện trường đều dùng, hãy cân nhắc kỹ.',
@@ -182,18 +174,15 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
     nameViPlaceholder: 'Nhập tên tiếng Việt',
   },
   values: {
-    /** 사용 유무 칸 값 — 목록 · 상세 모두 Y · N(사용자 지시 2026-12-09, 단말 관리와 같다). */
     yes: 'Y',
     no: 'N',
     active: 'Đang dùng',
     inactive: 'Ngừng dùng',
     noParent: 'Không có (cấp lớn)',
-    /** 미사용 항목을 선택지에 남길 때 라벨 뒤에 붙인다. */
     inactiveSuffix: ' (ngừng dùng)',
     referenceCount: (count: number): string => `${String(count)} bản ghi`,
     processCount: (count: number): string => `${String(count)} công đoạn`,
     empty: '—',
-    /** 그룹 머리글 — 대분류의 코드와 명칭을 함께 낸다. */
     groupHeader: (code: string, name: string): string => `${code} · ${name}`,
   },
   validation: {
@@ -204,7 +193,6 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
     parentBlockedByChildren:
       'Có mã cấp dưới nên không chỉ định được cấp trên. Phân cấp tối đa 2 bậc.',
   },
-  /** 되돌리기 어려운 액션이라 확인을 한 단계 둔다. 무엇이 일어나는지 먼저 밝힌다. */
   deactivate: {
     title: 'Ngừng sử dụng mã lỗi',
     caption: 'Đối tượng ngừng sử dụng',
@@ -212,7 +200,6 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
     description:
       'Ngừng sử dụng thì không chọn được mã này ở công việc mới. Dữ liệu cũ vẫn được giữ.',
     confirm: 'Ngừng sử dụng',
-    /* 목록이 잘렸으면 하위 건수가 실제보다 적을 수 있어 「표시된 목록 기준」이라는 단서를 함께 남긴다. */
     childCount: (count: number): string => `Có ${String(count)} mã cấp dưới được liên kết.`,
   },
   activate: {

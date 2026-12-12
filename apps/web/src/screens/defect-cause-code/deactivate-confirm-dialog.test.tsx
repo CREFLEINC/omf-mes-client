@@ -36,10 +36,6 @@ describe('DeactivateConfirmDialog', () => {
     ).toBeInTheDocument();
   });
 
-  /*
-   * 되돌리기 어려운 조작의 확인 창이 실수로 사라지면 사용자는 자기가 무엇을 취소했는지 모른다.
-   * 디자인 시스템 Dialog는 스크림 클릭을 「대상이 dialog 요소인 클릭」으로 판정한다.
-   */
   it('바깥 어둠을 눌러도 닫히지 않는다', () => {
     const { props } = renderDialog();
 

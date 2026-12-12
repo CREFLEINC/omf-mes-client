@@ -206,7 +206,6 @@ describe('자재 환산 확인', () => {
       { state: 'warn', summary: [c.materialKinds(1)], alerts: [c.materialRate(1)] },
       { state: 'none', summary: [c.materialNone] },
     ]);
-    /* 줄 안에 들 때는 제목과 작업지시 번호를 되풀이하지 않는다. */
     expect(screen.queryByRole('heading', { name: '자재 소요량 확인' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'SYN-WO-1' })).toBeNull();
     await user.type(input, '2');

@@ -34,13 +34,11 @@ describe('readFilters', () => {
     });
   });
 
-  /* `inactive`는 1일 때만 켠다 — 다른 값이 켜짐으로 읽히면 주소를 손으로 고친 사람이 뜻을 잃는다. */
   it('inactive가 1이 아니면 꺼진 것으로 읽는다', () => {
     expect(readFilters(params('inactive=0')).includeInactive).toBe(false);
     expect(readFilters(params('inactive=true')).includeInactive).toBe(false);
   });
 
-  /* 품목 조건(#196) — 양의 정수만 받는다. 손으로 고친 이상한 값은 전 품목으로 본다. */
   it('item은 숫자일 때만 품목 조건으로 읽는다', () => {
     expect(readFilters(params('item=42')).itemId).toBe('42');
     expect(readFilters(params('item=abc')).itemId).toBe('');
@@ -56,7 +54,6 @@ describe('readPage', () => {
     expect(readPage(params('page=3'))).toBe(3);
   });
 
-  /* 주소는 사람이 손으로 고치는 자리다 — 이상한 값에 조회 전체가 실패하면 안 된다. */
   it('0·음수·정수가 아닌 값은 첫 쪽으로 본다', () => {
     expect(readPage(params('page=0'))).toBe(1);
     expect(readPage(params('page=-2'))).toBe(1);
@@ -101,7 +98,6 @@ describe('toSearchParams', () => {
     expect(search.get('page')).toBe('2');
   });
 
-  /* 기본값을 주소에 적으면 같은 화면의 주소가 두 가지가 된다. */
   it('첫 쪽이면 page를 적지 않고 미사용 포함이 꺼지면 inactive를 적지 않는다', () => {
     const search = toSearchParams(
       {
@@ -119,10 +115,6 @@ describe('toSearchParams', () => {
     expect(search.has('inactive')).toBe(false);
   });
 
-  /*
-   * 조건·쪽이 바뀌면 보이는 행이 달라진다 — 목록에 없는 기준의 폼이 우 칸에 남으면
-   * 그것이 어디서 왔는지 알 수 없다. 새 주소를 처음부터 만들어 선택이 따라오지 못하게 한다.
-   */
   it('선택(plan·ver)을 담지 않는다 — 조건이 바뀌면 선택이 사라져야 한다', () => {
     const search = toSearchParams(
       {
@@ -174,7 +166,6 @@ describe('toListQuery', () => {
     ).toEqual({});
   });
 
-  /* 계약의 기본값이 false다 — 끈 상태를 값으로 실어 보내면 캐시 키가 갈린다. */
   it('미사용 포함이 꺼져 있으면 includeInactive를 싣지 않는다', () => {
     const query = toListQuery(
       {
@@ -269,7 +260,6 @@ describe('toFilterChips', () => {
     ).toEqual([]);
   });
 
-  /* 사용 여부는 탭 줄 칩이 보인다 — 조건 칩으로 되풀이하지 않는다(#208). */
   it('검색어·유형이 각각 칩이 되고 사용 여부는 칩이 되지 않는다', () => {
     const chips = toFilterChips({
       q: 'SYN',
@@ -285,7 +275,6 @@ describe('toFilterChips', () => {
     expect(chips[1]?.label).toBe('검사 유형: IQC');
   });
 
-  /* 「제거」가 셋이면 어느 조건을 푸는 것인지 알 수 없다. */
   it('제거 라벨이 조건마다 다르다', () => {
     const chips = toFilterChips({
       q: 'SYN',

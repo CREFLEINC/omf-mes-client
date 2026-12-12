@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** P-02-03 자재 투입. */
 export const materialInputScan: Translated<typeof ko.materialInputScan> = {
   title: 'Đưa vật tư vào',
   band: {

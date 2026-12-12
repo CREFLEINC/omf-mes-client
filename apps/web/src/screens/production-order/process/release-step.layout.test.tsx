@@ -92,7 +92,6 @@ describe('배포 대상 상세', () => {
     await user.click(screen.getByRole('row', { name: 'WO-2 배포 상세' }));
     expect(within(detail).getByText('선택 자재 2')).toBeVisible();
     expect(within(detail).queryByText('선택 자재 1')).toBeNull();
-    /* 상세 머리는 고른 작업지시 번호다. 반영 사항은 고른 작업지시와 상관없이 전체 값이다. */
     expect(within(detail).getByRole('heading', { name: 'WO-2' })).toBeVisible();
     expect(screen.getByText(t.count(2))).toBeVisible();
     expect(screen.getByText(t.effects.lotsValue(6))).toBeVisible();
@@ -175,7 +174,6 @@ describe('배포 대상 상세', () => {
     expect(
       within(second).getByRole('img', { name: `${c.columns.material} ${c.ok}` }),
     ).toBeVisible();
-    /* 계획일을 모르는 작업지시의 계획 칸은 이상 없음이다(지난 계획일만 확인 필요). */
     expect(within(first).getByRole('img', { name: `${c.columns.plan} ${c.ok}` })).toBeVisible();
 
     const detail = within(screen.getByRole('region', { name: '선택 작업지시 배포 상세' }));
@@ -183,16 +181,13 @@ describe('배포 대상 상세', () => {
     expect(material()).toHaveAttribute('aria-expanded', 'true');
     expect(material()).toHaveTextContent(c.materialShort(1));
     expect(detail.getByText('선택 자재 1')).toBeVisible();
-    /* 이상 없는 줄도 펼친 채로 연다(사용자 지시 2026-12-03 「기본적으로 펴져 있는 상태」). */
     expect(detail.getByRole('button', { name: new RegExp(c.plan) })).toHaveAttribute(
       'aria-expanded',
       'true',
     );
 
-    /* 다른 작업지시로 옮겨도 펼친 채다. 손수 접으면 작업지시를 바꿔도 접힌 채다. */
     await user.click(second);
     expect(material()).toHaveAttribute('aria-expanded', 'true');
-    /* 펼친 줄은 요약을 감춘다 — 아래 내용이 같은 값을 보인다(사용자 지시 2026-12-03). */
     expect(material()).not.toHaveTextContent(c.materialKinds(2));
     expect(detail.getByText('선택 자재 2')).toBeVisible();
     await user.click(material());
@@ -223,7 +218,6 @@ describe('배포 대상 상세', () => {
     expect(detail.getByText(c.materialNone)).toBeVisible();
     expect(detail.queryByRole('button', { name: new RegExp(c.material) })).toBeNull();
     expect(detail.queryByText('선택 자재 1')).toBeNull();
-    /* 대상 없음은 확인 필요로 세지 않는다. */
     expect(screen.queryByText(t.needsCheck(1))).toBeNull();
     expect(screen.queryByText(t.needsCheck(2))).toBeNull();
   });

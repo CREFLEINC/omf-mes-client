@@ -1,9 +1,3 @@
-/**
- * P-02-17 작업 이력 — 생산 POP 단말의 조회 화면(사용자 결정 2026-12-09, 시안 안 A).
- *
- * 마감된 작업지시를 다시 찾아 LOT 라벨을 재출력하고, 실적 · 자재 투입 · 작업 기록을 본다. 정정은 없다.
- * 낱말은 생산 작업(P-02-04) · 직접 등록 LOT 라벨(P-06-03)을 따른다 — 양품 수량 · 불량 수량 · 재출력 · 재발행 사유.
- */
 export const popWorkHistory = {
   title: '작업 이력',
 
@@ -15,10 +9,8 @@ export const popWorkHistory = {
     dialogTitle: '기간 선택',
     from: '시작일',
     to: '종료일',
-    /** 날짜 칸 셋의 이름 — 숫자 판 위에 「시작일 월」처럼 보인다. */
     part: { year: '연', month: '월', day: '일' },
     apply: '조회',
-    /** 고른 기간 — 단추에 「12-01 ~ 12-05」로 보인다. */
     range: (from: string, to: string): string => `${from} ~ ${to}`,
     invalidOrder: '종료일이 시작일보다 빠릅니다.',
     tooLong: (days: number): string => `기간은 ${String(days)}일까지 조회할 수 있습니다.`,
@@ -123,7 +115,6 @@ export const popWorkHistory = {
     empty: '투입된 자재가 없습니다.',
   },
 
-  /** 「툴 사용」 탭 — 이 작업지시에 입력한 툴 사용실적(P-05-01). */
   tools: {
     label: '툴 사용 목록',
     no: 'No.',
@@ -134,7 +125,6 @@ export const popWorkHistory = {
     empty: '툴 사용실적이 없습니다.',
   },
 
-  /** 「반납」 탭 — 이 작업지시에서 반납 처리한 자재(P-02-16). 취소한 줄은 흐리게 보인다. */
   returns: {
     label: '반납 목록',
     no: 'No.',
@@ -154,7 +144,6 @@ export const popWorkHistory = {
     kind: '구분',
     note: '내용',
     worker: '작업자',
-    /** 기록 종류 이름 — 서버가 주는 종류 코드 그대로. */
     types: {
       START: '작업 시작',
       STOP: '작업 중단',

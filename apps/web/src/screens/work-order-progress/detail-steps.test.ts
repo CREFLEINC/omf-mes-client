@@ -55,12 +55,10 @@ describe('toDetailSteps', () => {
     ]);
   });
 
-  /* 중단은 진행하다 멈춘 것이다 — 길에서 벗어난 것이 아니라 진행 자리에 머문다. */
   it('중단은 진행 자리에 머문다', () => {
     expect(states({ statusCode: 'SUSPENDED' })).toEqual(states({ statusCode: 'IN_PROGRESS' }));
   });
 
-  /* 취소 · 마스터에 새로 생긴 값 — 「지금」 자리가 없다. 어디까지 갔는지는 남은 시각이 말한다. */
   it.each(['CANCELLED', 'SYN_NEW'])(
     '길 밖의 상태(%s)는 지금 단계가 없고 시각이 남은 단계만 지난 것이다',
     (statusCode) => {

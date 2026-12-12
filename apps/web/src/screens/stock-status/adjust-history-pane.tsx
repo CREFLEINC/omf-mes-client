@@ -57,7 +57,6 @@ const EMPTY = messages.stockStatus.values.empty;
 type InventoryAdjustment = components['schemas']['InventoryAdjustment'];
 type InventoryAdjustmentLine = components['schemas']['InventoryAdjustmentLine'];
 
-/** 고른 재고의 축 — 목록이 이 축에 맞는 줄이 하나라도 있는 전표를 고르고(명세 3-1 표), 상세가 맞은 줄을 강조한다. */
 export interface AdjustHistoryScope {
   warehouseId?: number;
   locationId?: number;
@@ -65,7 +64,6 @@ export interface AdjustHistoryScope {
   lotId?: number;
 }
 
-/** 표의 열 → 계약 `sort` 값(omf-all-around#394). */
 const SORT_FIELD: Readonly<Record<string, 'inventoryAdjustmentNo' | 'reasonCode' | 'adjustedAt'>> =
   {
     no: 'inventoryAdjustmentNo',
@@ -84,7 +82,6 @@ const matchesScope = (scope: AdjustHistoryScope, line: InventoryAdjustmentLine):
   (scope.itemId === undefined || line.itemId === scope.itemId) &&
   (scope.lotId === undefined || line.lotId === scope.lotId);
 
-/** 결재가 없는 전표는 뜻대로 가른다 — 이미 반영됐으면 「결재 없이 반영」, 아직이면 「미상신」(사용자 지시 2026-12-03). */
 const approvalLabel = (state: ApprovalState, isPosted: boolean): string => {
   switch (state.kind) {
     case 'none':
@@ -106,17 +103,6 @@ const approvalTone = (state: ApprovalState): 'success' | 'warning' | 'error' | '
   return 'warning';
 };
 
-/**
- * 전표 상태별로 할 수 있는 일(명세 4-2).
- *
- * | 전표 | 결재 | 단추 |
- * | --- | --- | --- |
- * | 전기 전 | 없음 | [조정 상신] · [승인 없이 전기] |
- * | 전기 전 | 결재 중 | 없음 — 「결재함에서 승인을 기다리고 있습니다」 |
- * | 전기 전 | 승인 | [재고 전기] |
- * | 전기 전 | 반려 | [조정 상신] (다시 올리기) |
- * | 전기 완료 | — | 없음 |
- */
 export type AdjustActions = 'submitOrPost' | 'waiting' | 'post' | 'resubmit' | 'none';
 
 export const actionsOf = (
@@ -142,7 +128,6 @@ export const actionsOf = (
 export interface AdjustHistoryPaneProps {
   scope: AdjustHistoryScope;
   itemTypeCode: string[];
-  /** [조정 이력에서 보기]로 들어오면 그 전표 하나를 바로 연다(명세 4-1 「전표번호로 열기」). */
   focus: { inventoryAdjustmentId: number; inventoryAdjustmentNo: string } | null;
   onClearFocus: () => void;
 }
@@ -157,7 +142,6 @@ export const AdjustHistoryPane = ({
   const [page, setPage] = useState(1);
   const [size, setSize] = useState<ListPageSize>(PAGE_SIZE);
   const [pickedId, setPickedId] = useState<number | null>(null);
-  /* 열 정렬 — 고르지 않으면 서버 기본(최근 등록이 위 · 사용자 지시 2026-12-03). */
   const [sort, setSort] = useState<SortState | null>(null);
   const selectedId = focus?.inventoryAdjustmentId ?? pickedId;
 
@@ -173,7 +157,6 @@ export const AdjustHistoryPane = ({
           ...(size === PAGE_SIZE ? {} : { size }),
         };
   const list = useAdjustHistoryList(query);
-  /* 「재고 미반영만 보기 N건」의 건수 — 같은 범위의 미반영 전표 수(사용자 지시 2026-12-03). */
   const pendingCount = useAdjustHistoryList(
     focus !== null ? null : { ...scope, itemTypeCode, statusCode: 'REGISTERED' },
   ).data?.page.total;
@@ -210,7 +193,6 @@ export const AdjustHistoryPane = ({
       key: 'reason',
       header: t.table.reason,
       width: '160px',
-      /* 조정 사유만 왼쪽, 나머지는 가운데(사용자 지시 2026-12-03). */
       sortable: true,
       render: (row) => adjustReasonName(reasons, row.reasonCode),
     },
@@ -260,11 +242,6 @@ export const AdjustHistoryPane = ({
 
     return (
       <>
-        {/*
-         * 이력 탭은 제목 · 건수를 두지 않는다(사용자 지시 2026-12-04). 「재고 미반영만 보기」는 이 줄 오른쪽 끝의
-         * 라벨로 누르는 즉시 건다(사용자 지시 2026-12-03 — 검사 조회 판정 라벨과 같은 모양).
-         * 0건이면 라벨을 두지 않는다 — 켜 둔 채 0건이 되면 끌 수 있게 남긴다(사용자 지시 2026-12-03). 라벨이 없으면 줄도 없다.
-         */}
         {(pendingOnly || (pendingCount !== undefined && pendingCount > 0)) && (
           <div className="po-board-list-head stock-adjust-list-head">
             <span className="stock-adjust-list-actions">
@@ -343,7 +320,6 @@ export const AdjustHistoryPane = ({
       aria-label={messages.stockStatus.detailTabs.adjustHistory}
     >
       {listSection()}
-      {/* 목록이 0건이면 고를 전표가 없다 — 「고른 전표가 없습니다」는 두지 않는다(사용자 지시 2026-12-03). */}
       {selectedId === null ? (
         items.length === 0 ? null : (
           <PickEmpty title={t.pickTitle} description={t.pickDescription} />
@@ -395,15 +371,11 @@ export const AdjustmentDetail = ({
   const id = adjustment.inventoryAdjustmentId;
   const done = (message: string): void => {
     setConfirming(null);
-    /* 성공은 오른쪽 아래 짧은 알림으로(사용자 지시 2026-12-03). */
     toast.show({ variant: 'success', description: message });
-    /* 전기는 재고를 움직인다 — 현황 목록 · 상세도 다시 읽는다. */
     void queryClient.invalidateQueries({ queryKey: balanceKeys.all });
     void queryClient.invalidateQueries({ queryKey: transactionKeys.listAll });
     void queryClient.invalidateQueries({ queryKey: ['stock-status-adjust'] });
-    /* 조정 상태가 실사의 마감 막힘 까닭 · 잠긴 줄을 바꾼다 — 실사 조회도 다시 읽는다(PR #1881 리뷰). */
     void queryClient.invalidateQueries({ queryKey: ['inventory-counts'] });
-    /* 실사 정보 [재고 조정]의 노출(조정할 차이 목록)도 바뀐다(omf-all-around#451). */
     void queryClient.invalidateQueries({ queryKey: stockAdjustKeys.varianceLinesAll });
     onRefresh();
   };
@@ -423,7 +395,6 @@ export const AdjustmentDetail = ({
   const writeError = submit.error ?? post.error;
   const actions = actionsOf(adjustment, approval);
   const itemNames = useItemNames(lines.map((line) => line.itemId));
-  /* 이름 풀이 라벨은 「코드 · 이름」 한 글자열이라 두 열로 다시 가른다. */
   const itemPartsOf = (itemId: number): [string, string] => {
     const label = itemNames.get(itemId)?.entries[0]?.label;
 
@@ -477,7 +448,6 @@ export const AdjustmentDetail = ({
 
   const uoms = useUomOptions();
   const lineColumns: Column<InventoryAdjustmentLine>[] = [
-    /* 품목은 코드 · 이름 두 열(사용자 지시 2026-12-03). */
     {
       key: 'itemCode',
       header: t.lines.itemCode,
@@ -517,7 +487,6 @@ export const AdjustmentDetail = ({
       header: t.lines.qty,
       width: '110px',
       align: 'end',
-      /* 수량에 단위를 붙인다(사용자 지시 2026-12-03). */
       render: (line) => {
         const qty =
           line.adjustmentQty > 0 ? `+${String(line.adjustmentQty)}` : String(line.adjustmentQty);
@@ -529,12 +498,10 @@ export const AdjustmentDetail = ({
   ];
   const ordered = useColumnOrder('omf-mes:stock-status:columns:adjust-lines:order', lineColumns);
   const resizable = useColumnWidths('omf-mes:stock-status:columns:adjust-lines', ordered);
-  /* 칸 글자가 두 줄로 꺾이지 않게(사용자 지시 2026-12-03) — 넘치면 표가 옆으로 밀린다. */
   const fit = useFitColumns(resizable.columns, { scrollX: true });
 
   return (
     <>
-      {/* 목록과 전표 정보 사이 가는 선(사용자 지시 2026-12-03). */}
       <DetailBlock
         title={t.detail.info}
         divided
@@ -585,7 +552,6 @@ export const AdjustmentDetail = ({
                 {t.waiting}
               </p>
             )}
-            {/* 지금 결재할 차례인 사람에게만 [결재함 이동](사용자 지시 2026-12-03). */}
             {actions === 'waiting' &&
               approval.kind === 'ready' &&
               approval.detail.request.isMyTurn && (
@@ -593,7 +559,6 @@ export const AdjustmentDetail = ({
                   size="sm"
                   variant="outlined"
                   onClick={() => {
-                    /* 화면은 app/ 을 가져오지 않는다(의존 규칙) — 알림 센터 `target-link` 와 같은 주소다. */
                     void navigate(
                       `/approval/inbox?rq=${String(approval.detail.request.approvalRequestId)}`,
                     );
@@ -605,7 +570,6 @@ export const AdjustmentDetail = ({
           </div>
         }
       >
-        {/* 전기 거절 · 상신 거절 — 서버 문구를 그대로 상세에 보인다(명세 4-2 「전기 거절」 · 4-3). */}
         {confirming === null && writeError !== null && (
           <div className="banner-slot">
             <AlertBanner variant="error">{describeFollowUpError(writeError)}</AlertBanner>

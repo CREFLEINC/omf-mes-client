@@ -16,7 +16,6 @@ import { itemRoutes } from '../../test/master-routes';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { StockTransferScreen } from './screen';
 
-/* 기기 토큰 — 이 PDA 에 지정된 창고를 묻는 단말 번호가 여기서 나온다. 기본은 없음(창고 모름). */
 const token = vi.hoisted(() => ({ value: null as string | null }));
 vi.mock('../../patterns/device-token', async (importOriginal) => {
   const original = await importOriginal<typeof import('../../patterns/device-token')>();
@@ -24,12 +23,10 @@ vi.mock('../../patterns/device-token', async (importOriginal) => {
   return { ...original, currentDeviceToken: () => token.value ?? original.currentDeviceToken() };
 });
 
-/** 단말 번호(sub)만 든 합성 토큰. 서명은 보지 않는다. */
 const tokenFor = (terminalId: number): string =>
   `x.${btoa(JSON.stringify({ sub: String(terminalId) })).replaceAll('=', '')}.y`;
 
 const store = vi.hoisted(() => new Map<string, string>());
-/** 단말 보관소가 거절하는 상황을 만든다. 담기지 못한 것을 화면이 말하는지 보기 위해서다. */
 const held = vi.hoisted(() => ({ failWrite: null as string | null }));
 
 vi.mock('../../patterns/local-store', () => ({
@@ -53,31 +50,19 @@ const page = { page: 1, size: 20, total: 1, totalElements: 1, totalPages: 1 };
 const LOT_NO = 'MLOT-2026-0001';
 const OTHER_LOT_NO = 'MLOT-2026-0002';
 const TO_CODE = 'R-01-02';
-/** 자재 LOT 이 아닌 라벨. */
 const UNKNOWN_CODE = 'NOPE-0001';
-/** 스캔 칸 하나 — 자재 LOT 라벨을 받는다. 도착 위치는 받는 쪽이 정한다(QC 2026-12-09). */
 const SCAN = '자재 LOT 라벨 스캔';
-/** 창고마다 서버가 두는 「창고 전체」 자리. */
 const wholeIdOf = (warehouseId: number) => 3900 + (warehouseId % 100);
 
 interface Options {
-  /** 이 LOT 이 보류 중이라고 답한다. */
   lotHeld?: boolean;
-  /** 재고를 비워 답한다 - 옮길 것이 없는 자리다. */
   noStock?: boolean;
-  /** LOT 의 생애 — 대기 · 폐기 자재 관리 LOT 을 흉내 낸다(US1-6). */
   lifecycle?: 'WAITING' | 'VOIDED';
-  /** LOT 재고가 도착 창고(불량창고)에 있다고 답한다. */
   sameWarehouse?: boolean;
-  /** 이 PDA 에 지정된 창고. null 이면 창고 지정이 없는 PDA, 주지 않으면 단말을 묻지 않는다(창고 모름). */
   myWarehouse?: number | null;
-  /** 도착 창고가 위치를 나누지 않았다고 답한다 — 구역은 「창고 전체」 · 「적치 대기」뿐이다. */
   undividedTo?: boolean;
-  /** 반출됐으나 도착하지 않은 이동을 하나 답한다. */
   unfinished?: boolean;
-  /** 보낸 요청을 모은다. 한 건인지는 요청 수가 아니라 멱등키가 하나인지로 잰다. */
   seen?: Request[];
-  /** 조회가 어떤 축을 실었는지 보려면 응답이 아니라 요청을 봐야 한다. */
   asked?: string[];
 }
 
@@ -138,13 +123,11 @@ const routes = (options: Options = {}): StubRoute[] => [
   {
     match: (req) => new URL(req.url).pathname === '/mdm/locations',
     respond: (req) => {
-      /* 위치 코드는 모든 창고를 통틀어 유일하다 — 창고 없이 코드로 물으면 그 위치의 창고(불량창고)로 답한다. */
       const url = new URL(req.url);
       const asked = url.searchParams.get('warehouseId');
       const code = url.searchParams.get('locationCode');
       const warehouseId = asked === null ? 1003 : Number(asked);
 
-      /* 구역 — 「창고 전체」 · 「적치 대기」, 위치를 나눈 창고면 사람이 만든 구역 하나 더. */
       if (url.searchParams.get('locationLevelCode') === 'ZONE') {
         const zone = (
           locationId: number,
@@ -182,7 +165,6 @@ const routes = (options: Options = {}): StubRoute[] => [
         });
       }
 
-      /* 스캔 칸 하나가 두 라벨을 받는다 — 위치가 아닌 코드(자재 LOT)는 0건. */
       if (code !== null && code !== TO_CODE) {
         return jsonResponse({ items: [], page: { ...page, total: 0 } });
       }
@@ -206,10 +188,8 @@ const routes = (options: Options = {}): StubRoute[] => [
   {
     match: (req) => new URL(req.url).pathname === '/trace/lots',
     respond: (req) => {
-      /* 물어본 번호로 답한다. 한 번호만 답하면 둘째 스캔이 같은 LOT 이 되어 줄이 하나로 남는다. */
       const lotNo = new URL(req.url).searchParams.get('lotNo') ?? LOT_NO;
 
-      /* 위치 라벨 · 모르는 라벨은 자재 LOT 이 아니다. */
       if (lotNo === TO_CODE || lotNo === UNKNOWN_CODE) {
         return jsonResponse({ items: [], page: { ...page, total: 0 } });
       }
@@ -380,16 +360,11 @@ const scanInto = (label: string, code: string) => {
   field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
 };
 
-/** 도착 창고를 고른다 — 보내는 쪽은 창고만 고른다(QC 2026-12-09). */
 const pickDestination = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('combobox', { name: '도착 창고' }));
   await user.click(await screen.findByRole('option', { name: 'WH-03 불량창고' }));
 };
 
-/*
- * 뒤로가기 단계는 화면을 그린 뒤에 걸린다. 방금 바뀐 화면에서는 한 박자 늦을 수 있어, 물음 창이 뜰 때까지
- * 뒤로가기를 다시 보낸다. 창이 이미 떠 있으면 보내지 않는다 - 그때의 뒤로가기는 창을 닫는다.
- */
 const backUntilAsked = async (title: string) => {
   await waitFor(() => {
     if (screen.queryByRole('dialog', { name: title }) === null) {
@@ -400,7 +375,6 @@ const backUntilAsked = async (title: string) => {
   });
 };
 
-/** 받기 탭을 연다 — 도착이 남은 이동은 이 탭에 있다(사용자 결정 2026-12-02, 시안 A). */
 const openReceive = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('tab', { name: '받기' }));
 };
@@ -436,10 +410,6 @@ describe('재고 이동 화면', () => {
     expect(await screen.findByText('등록되지 않은 라벨입니다')).toBeTruthy();
   });
 
-  /*
-   * 같은 창고 안 위치 이동은 홈의 「위치 이동」이 맡는다(사용자 결정 2026-12-10). 전에는 여기서 자기 창고를 고르면 위치
-   * 이동으로 바뀌어 메뉴와 탭 이름만 보고는 찾을 수 없었다.
-   */
   it('자재를 담으면 그 자재가 있는 창고는 도착 창고 선택지에서 빠진다', async () => {
     const user = userEvent.setup();
     mount({ myWarehouse: 1001 });
@@ -460,7 +430,6 @@ describe('재고 이동 화면', () => {
 
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['보내기', '받기']);
     expect(screen.queryByLabelText('반출 LOT 스캔')).toBeNull();
-    /* 아무것도 담지 않았으면 반출 단추는 잠겨 있다. */
     expect(screen.getByRole('combobox', { name: '도착 창고' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '반출' })).toBeDisabled();
   });
@@ -488,14 +457,12 @@ describe('재고 이동 화면', () => {
     expect(screen.getByRole('button', { name: '반출 (1건)' })).toBeDisabled();
   });
 
-  /* 재고보다 많이 내보내면 반출이 되돌아오는데, 그때 물건은 이미 옮겨진 뒤다. */
   it('담으면 수량을 재고 전량으로 채우고 같은 LOT 을 또 찍으면 회색으로 몇 번 줄인지 알린다', async () => {
     mount();
     await screen.findByLabelText(SCAN);
 
     scanInto(SCAN, LOT_NO);
 
-    /* 수량은 재고 전량으로 채워 둔다(사용자 결정 2026-11-20). */
     expect(await screen.findByText('ABC-123 120 EA 반출 목록에 추가했습니다')).toBeTruthy();
     expect(await screen.findByLabelText(/반출 수량/)).toHaveValue('120');
 
@@ -539,14 +506,12 @@ describe('재고 이동 화면', () => {
     expect(screen.getByRole('button', { name: /^반출/ })).toBeDisabled();
   });
 
-  /* 결정 14 — 보류는 막지 않고 알린다. 막으면 현장이 물건을 못 옮긴다. */
   it('보류 중인 LOT 은 알리되 막지 않는다', async () => {
     const user = userEvent.setup();
     mount({ lotHeld: true });
     await screen.findByLabelText(SCAN);
 
     scanInto(SCAN, LOT_NO);
-    /* 수량은 재고 전량으로 채워져 온다 — 덜 옮길 때만 고친다(사용자 결정 2026-11-20). */
     await user.clear(await screen.findByLabelText(/반출 수량/));
     await user.type(screen.getByLabelText(/반출 수량/), '80');
     await pickDestination(user);
@@ -587,7 +552,6 @@ describe('재고 이동 화면', () => {
     expect(await screen.findByText('폐기된 LOT')).toBeTruthy();
   });
 
-  /* 도착 창고를 먼저 고르고 그 창고의 자재를 스캔한 경우 — 고른 뒤라 선택지로는 막지 못한다. */
   it('도착 창고를 먼저 선택한 뒤 그 창고의 자재를 스캔하면 보낼 수 없다고 알리고 반출을 막는다', async () => {
     const user = userEvent.setup();
     mount({ sameWarehouse: true, myWarehouse: 1003 });
@@ -602,10 +566,6 @@ describe('재고 이동 화면', () => {
     expect(screen.queryByRole('button', { name: /^위치 이동/ })).toBeNull();
   });
 
-  /*
-   * 반출과 도착 사이에 그만두면 반쪽만 저장된 이동이 남는데 데이터베이스가 막지 않는다.
-   * 진입에서 보이지 않으면 작업자는 같은 물건을 또 반출한다.
-   */
   it('반출됐으나 도착하지 않은 이동을 받기 탭에서 보인다', async () => {
     const user = userEvent.setup();
     mount({ unfinished: true });
@@ -623,10 +583,6 @@ describe('재고 이동 화면', () => {
     expect(await screen.findByText('도착이 남은 이동이 없습니다')).toBeTruthy();
   });
 
-  /*
-   * 축을 빼면 이미 끝난 이동까지 이어할 것으로 보인다. 작업자가 그것을 또 도착시키면
-   * 서버가 되돌리는데, 그 사이 화면은 할 일이 있는 것처럼 말한다.
-   */
   it('도착이 남은 이동은 아직 도착하지 않은 것만 묻는다', async () => {
     const user = userEvent.setup();
     const asked: string[] = [];
@@ -649,7 +605,6 @@ describe('재고 이동 화면', () => {
     expect(screen.queryByLabelText(SCAN)).toBeNull();
   });
 
-  /* 받기 탭에서 스캔하면 보내기 탭으로 넘어가 반출 목록에 담았다(사용자 지적 2026-12-10). */
   it('받기 탭에서 LOT 을 스캔하면 그 LOT 이 든 이동의 도착 화면이 열린다', async () => {
     const user = userEvent.setup();
     mount({ unfinished: true });
@@ -676,10 +631,6 @@ describe('재고 이동 화면', () => {
     expect(screen.queryByLabelText(/반출 수량/)).toBeNull();
   });
 
-  /*
-   * 반출할 때 찍는 것은 「어디로 보낼지」이고, 이어서 할 때 찍는 것은 「물건을 놓은 자리」다.
-   * 한 이름으로 부르면 반출 단계에서 벌써 도착한 것으로 읽힌다.
-   */
   it('도착 화면은 무엇을 옮기는 중인지 — 이동 번호 · 출발 → 도착 · 도착할 LOT 표를 보인다', async () => {
     const user = userEvent.setup();
     mount({ unfinished: true });
@@ -687,7 +638,6 @@ describe('재고 이동 화면', () => {
 
     await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
 
-    /* 전에는 도착 화면에 옮기는 것이 없었다(사용자 지시 2026-11-20). */
     expect(await screen.findByRole('region', { name: 'ST-2026-000001' })).toBeTruthy();
     const lots = await screen.findByRole('region', { name: '도착할 LOT' });
     await waitFor(() => {
@@ -704,22 +654,16 @@ describe('재고 이동 화면', () => {
     const user = userEvent.setup();
     mount({ unfinished: true });
 
-    /* 반출 단계 - 아직 가지 않았다. */
     expect(await screen.findByLabelText(SCAN)).toBeTruthy();
     expect(screen.queryByLabelText('도착 위치 스캔')).toBeNull();
 
     await openReceive(user);
     await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
 
-    /* 도착 단계 - 놓고 찍는다. */
     expect(await screen.findByLabelText('도착 위치 스캔')).toBeTruthy();
     expect(screen.queryByLabelText(SCAN)).toBeNull();
   });
 
-  /*
-   * 장갑을 끼고 한 손으로 조작한다. 단말 키보드는 키가 촘촘하고, 올라오면 라인 목록과 기록
-   * 단추를 덮는다. 다른 열두 화면이 화면 안 숫자판을 쓴다.
-   */
   it('수량 칸을 누르면 화면 숫자판이 선다', async () => {
     const user = userEvent.setup();
     mount();
@@ -728,21 +672,15 @@ describe('재고 이동 화면', () => {
     scanInto(SCAN, LOT_NO);
     const qty = await screen.findByLabelText(/반출 수량/);
 
-    /* 기기 키보드를 막지 않으면 둘이 함께 떠 화면을 두 겹으로 덮는다. */
     expect(qty.getAttribute('inputmode')).toBe('none');
 
     await user.click(qty);
 
     const key = await screen.findByRole('button', { name: '7' });
 
-    /* 목록 밖에 선다 - 줄 사이에 끼면 그 아래 줄이 화면 밖으로 밀린다. */
     expect(key.closest('.stock-transfer__line')).toBeNull();
   });
 
-  /*
-   * 옮긴 자리에 커서가 없으면 어디에 적히는지 화면이 말하지 않는다. 숫자판을 누르면 값은
-   * 들어가는데 테두리는 앞 라인에 남아 있어, 잘못 적고도 모른다.
-   */
   it('다음 라인으로 옮기면 포커스도 그 칸으로 간다', async () => {
     const user = userEvent.setup();
     mount();
@@ -762,10 +700,6 @@ describe('재고 이동 화면', () => {
     });
   });
 
-  /*
-   * 라우터 이력에는 이 화면 하나뿐이다. 화면 안 단계를 되돌리지 않으면 이어서 하던 이동을
-   * 놓치고 작업 목록까지 나가, 미완 목록에서 다시 찾아 들어와야 한다.
-   */
   it('이어하던 이동에서 뒤로가기는 미완 목록으로 되돌린다', async () => {
     const user = userEvent.setup();
     mount({ unfinished: true });
@@ -776,14 +710,10 @@ describe('재고 이동 화면', () => {
 
     expect(runBackStep()).toBe(true);
 
-    /* 미완 목록으로 돌아온다 - 화면 밖으로 나가지 않는다. */
     expect(await screen.findByRole('button', { name: '이어서 하기' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: '이동 완료' })).toBeNull();
   });
 
-  /*
-   * 전에는 뒤로가기 한 번에 스캔해 둔 자재가 묻지 않고 전부 비워져, 처음부터 다시 스캔해야 했다.
-   */
   it('스캔해 둔 자재가 있으면 뒤로가기가 바로 비우지 않고 먼저 묻는다', async () => {
     const user = userEvent.setup();
     const discard = messages.taskFlow.discard;
@@ -794,7 +724,6 @@ describe('재고 이동 화면', () => {
     await screen.findByLabelText(/반출 수량/);
 
     await backUntilAsked(discard.title);
-    /* 아직 비우지 않았다. 「취소」를 누르면 그대로 남는다. */
     expect(screen.getByLabelText(/반출 수량/)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: discard.cancel }));
     expect(screen.getByLabelText(/반출 수량/)).toBeTruthy();
@@ -814,7 +743,6 @@ describe('재고 이동 화면', () => {
     await screen.findByLabelText(SCAN);
 
     scanInto(SCAN, LOT_NO);
-    /* 수량은 재고 전량으로 채워져 온다 — 덜 옮길 때만 고친다(사용자 결정 2026-11-20). */
     await user.clear(await screen.findByLabelText(/반출 수량/));
     await user.type(screen.getByLabelText(/반출 수량/), '80');
     await pickDestination(user);
@@ -872,7 +800,6 @@ describe('재고 이동 화면', () => {
     expect(body.lines[0]?.toLocationId).toBe(wholeIdOf(1003));
   });
 
-  /* 반출이 서버에 닿으면 표만 비우지 않고 띠로 알린다 — 다음 스캔에서 걷힌다(omf-all-around#345). */
   it('#345 반출이 보내지면 「반출했습니다」 띠를 띄우고 다음 스캔에서 걷는다', async () => {
     const user = userEvent.setup();
     mount();
@@ -892,10 +819,6 @@ describe('재고 이동 화면', () => {
     });
   });
 
-  /*
-   * 연타는 button.click() 을 연속으로 불러야 갈린다. await user.click() 세 번은 클릭 사이에
-   * 다시 그리기가 끼어 결함이 있어도 통과한다. 요청 수가 아니라 멱등키가 하나인지로 잰다.
-   */
   it('연타해도 한 건만 담는다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -903,7 +826,6 @@ describe('재고 이동 화면', () => {
     await screen.findByLabelText(SCAN);
 
     scanInto(SCAN, LOT_NO);
-    /* 수량은 재고 전량으로 채워져 온다 — 덜 옮길 때만 고친다(사용자 결정 2026-11-20). */
     await user.clear(await screen.findByLabelText(/반출 수량/));
     await user.type(screen.getByLabelText(/반출 수량/), '80');
     await pickDestination(user);
@@ -922,14 +844,12 @@ describe('재고 이동 화면', () => {
     expect(keys.size).toBe(1);
   });
 
-  /* 담기지 못하면 적은 것이 어디에도 없다. 말하지 않으면 사람은 옮긴 줄 안다. */
   it('단말 보관소가 거절하면 기록되지 않았다고 말한다', async () => {
     const user = userEvent.setup();
     mount();
     await screen.findByLabelText(SCAN);
 
     scanInto(SCAN, LOT_NO);
-    /* 수량은 재고 전량으로 채워져 온다 — 덜 옮길 때만 고친다(사용자 결정 2026-11-20). */
     await user.clear(await screen.findByLabelText(/반출 수량/));
     await user.type(screen.getByLabelText(/반출 수량/), '80');
     await pickDestination(user);

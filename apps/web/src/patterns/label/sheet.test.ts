@@ -26,10 +26,6 @@ import {
   type LabelSheet,
 } from './sheet';
 
-/*
- * 합성값이다 — 실 운영 값을 쓰지 않는다(공개 저장소 경계). 길이는 정의서(LOT 라벨 출력 규격 2026-12-04)의 보통 값 ·
- * 가장 긴 값(로컬 DB 실측 최대: 품목코드 13자 · LOT 번호 39자 → 시험 62자 · 품명 89자 · 공급사 50자)에 맞췄다.
- */
 const NORMAL: MaterialLotLabelFields = {
   itemCode: 'SYN0000001',
   itemName: 'SYN BUSH D-CUT FLANGE (SYN 01)',
@@ -59,7 +55,6 @@ const LONG: MaterialLotLabelFields = {
   packing: 'ROLL 120 x 6,250.001',
 };
 
-/** 모든 글 · 선이 인쇄 여백 안, 글이 QR 여유 칸 밖에 있는가. */
 const expectInside = (sheet: LabelSheet): void => {
   const area = safeAreaOf(sheet.paper);
   const quiet = 4 * sheet.qr.cell;
@@ -84,7 +79,6 @@ const expectInside = (sheet: LabelSheet): void => {
       bottom > zone.top;
     expect(overlapsQr, `${text.content} 이 QR 여유 칸에 닿음`).toBe(false);
   }
-  /* 글끼리 · 글과 선이 겹치지 않는다 — 시작점만 보면 잘림을 못 잡는다(실기 HT800 2026-09-15). */
   const boxes = sheet.texts.map((text) => ({
     content: text.content,
     left: text.x,
@@ -120,7 +114,6 @@ const expectInside = (sheet: LabelSheet): void => {
   }
 };
 
-/** 한 칸(field)의 줄을 이으면 원문 그대로인가 — 식별번호는 자르지 않는다. */
 const joined = (sheet: LabelSheet, field: string): string =>
   sheet.texts
     .filter((text) => text.field === field)
@@ -357,7 +350,6 @@ describe('명령', () => {
   });
 });
 
-/** 글자 수 × 글꼴 크기 절반 폭의 체크무늬 점판 — jsdom 에는 Canvas 가 없어 글꼴 대신 쓴다. */
 const fakeRaster: LotLabelRasterizer = (content, fontPx) => {
   const bitmap = createBitmap(Math.ceil(Array.from(content).length * fontPx * 0.5), fontPx);
 
@@ -371,7 +363,6 @@ const fakeRaster: LotLabelRasterizer = (content, fontPx) => {
 const latin1 = (bytes: Uint8Array): string =>
   Array.from(bytes, (byte) => String.fromCharCode(byte)).join('');
 
-/** 바이트에서 `BITMAP` 명령을 찾아 자리 · 판 크기를 되읽는다. */
 const decodeBitmaps = (bytes: Uint8Array): { x: number; y: number; bitmap: LabelBitmap }[] => {
   const text = latin1(bytes);
   const found: { x: number; y: number; bitmap: LabelBitmap }[] = [];

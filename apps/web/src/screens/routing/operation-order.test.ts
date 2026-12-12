@@ -18,10 +18,6 @@ describe('toOperationDrafts', () => {
     expect(drafts.map((draft) => draft.operationName)).toEqual(['1차 사출', '2차 조립']);
   });
 
-  /*
-   * 전체 치환은 「행 교체」가 아니다. 식별자를 버리면 서버가 행을 새로 만들 수밖에 없고
-   * 진행 중 작업지시가 참조하던 행이 사라진다.
-   */
   it('기존 행의 식별자를 보존한다', () => {
     const drafts = toOperationDrafts(routingOperationFixtures);
 
@@ -36,9 +32,6 @@ describe('toOperationDrafts', () => {
     expect(keys.every((key) => key !== '')).toBe(true);
   });
 
-  /*
-   * 순서 값은 초안에 담지 않는다. 들고 다니면 화면이 그것을 표시하거나 되돌려 보낼 여지가 생긴다.
-   */
   it('서버가 준 순서 값을 초안에 담지 않는다', () => {
     const [first] = toOperationDrafts(routingOperationFixtures);
 
@@ -60,8 +53,6 @@ describe('toOperationDrafts', () => {
 
     expect(first?.processId).toBe('9001');
     expect(first?.standardCycleTimeSec).toBe('45');
-    // 비율 그대로 옮긴다 — 퍼센트로 바꾸면 100배 오입력이 조용히 통과한다.
-    /* 서버 비율 0.98 → 화면 퍼센트 98(#231). */
     expect(first?.standardYieldRate).toBe('98');
     expect(second?.standardCycleTimeSec).toBe('');
     expect(second?.standardYieldRate).toBe('');
@@ -88,10 +79,6 @@ describe('moveDraft', () => {
     expect(names(moveDraft(drafts, 1, 0))).toEqual(['2차 조립', '1차 사출']);
   });
 
-  /*
-   * 디자인 시스템이 첫 행의 위로·마지막 행의 아래로를 비활성으로 만들지만,
-   * 순서는 이 파일이 소유하므로 경계를 여기서도 막는다.
-   */
   it('첫 행을 위로 옮기려 하면 순서가 그대로다', () => {
     const drafts = toOperationDrafts(routingOperationFixtures);
 
@@ -145,7 +132,6 @@ describe('removeDraft · upsertDraft', () => {
     expect(names(edited)).toEqual(['1차 사출(개정)', '2차 조립']);
   });
 
-  /* 피처 017 FR-025 — 「자재 투입 스캔」(018 FR-014 옛 「투입 스캔 사용」)은 새 공정에서 켜진 채로 시작한다(계약 §7 default true). */
   it('US6-5 새 공정 초안은 자재 투입 스캔(materialInputManaged)이 켜진 채로 시작한다', () => {
     expect(createOperationDraft().materialInputManaged).toBe(true);
   });
@@ -160,10 +146,6 @@ describe('removeDraft · upsertDraft', () => {
 });
 
 describe('toOperationsPayload', () => {
-  /*
-   * 순서 컬럼에 유일 제약이 있어 화면이 최종 순서 전체를 한 번에 보낸다.
-   * 그때 순서 값은 화면이 1부터 연속으로 다시 매긴다 — 서버 채번 값을 되돌려 보내지 않는다.
-   */
   it('순서 값을 1부터 연속으로 다시 매긴다', () => {
     const drafts = toOperationDrafts(routingOperationFixtures);
     const payload = toOperationsPayload(7003, moveDraft(drafts, 0, 1));
@@ -172,10 +154,6 @@ describe('toOperationsPayload', () => {
     expect(payload.map((item) => item.operationName)).toEqual(['2차 조립', '1차 사출']);
   });
 
-  /*
-   * 전체 치환은 「행 교체」가 아니다. 식별자를 버리면 서버가 행을 새로 만들 수밖에 없고
-   * 진행 중 작업지시가 참조하던 행이 사라진다.
-   */
   it('기존 행의 식별자를 보존하고 새 행은 식별자를 넣지 않는다', () => {
     const drafts = toOperationDrafts(routingOperationFixtures);
     const added = { ...createOperationDraft(), processId: '9003', operationName: '3차 검사' };
@@ -203,7 +181,6 @@ describe('toOperationsPayload', () => {
     expect(payload[1]?.standardYieldRate).toBeNull();
   });
 
-  /* 표준 수율 — 화면 퍼센트 ↔ 서버 비율. 부동소수 찌꺼기 없이 오가고, 받은 값을 그대로 보내면 같은 값이다(#231). */
   it('표준 수율은 받을 때 ×100, 보낼 때 ÷100 이고 왕복해도 값이 같다', () => {
     const [base] = routingOperationFixtures;
     if (base === undefined) throw new Error('픽스처가 없습니다');
@@ -220,7 +197,6 @@ describe('toOperationsPayload', () => {
     ).toBe(0.955);
   });
 
-  /** 외주 공정(#231) — 받은 값을 초안에 담고, 고친 값 그대로 싣는다. `draftId`(화면 전용 키)는 싣지 않는다. */
   it('외주 공정은 받은 값을 담아 그대로 싣고, 화면 전용 키는 싣지 않는다', () => {
     const [base] = routingOperationFixtures;
     if (base === undefined) throw new Error('픽스처가 없습니다');

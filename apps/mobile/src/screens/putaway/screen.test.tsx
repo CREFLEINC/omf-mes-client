@@ -19,7 +19,6 @@ import { signal } from '../../patterns/scan-feedback';
 import { PutawayScreen } from './screen';
 
 const store = vi.hoisted(() => new Map<string, string>());
-/** 소리는 화면에 남지 않는다. 울렸는지를 재려면 세는 수밖에 없다. */
 const tone = vi.hoisted(() => ({ played: 0 }));
 
 vi.mock('../../patterns/error-tone', () => ({
@@ -28,7 +27,6 @@ vi.mock('../../patterns/error-tone', () => ({
   },
 }));
 
-/* 소리 · 진동은 화면에 남지 않는다. 무엇을 알렸는지는 부른 것을 모아 본다. */
 vi.mock('../../patterns/scan-feedback', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../patterns/scan-feedback')>()),
   signal: vi.fn(),
@@ -36,7 +34,6 @@ vi.mock('../../patterns/scan-feedback', async (importOriginal) => ({
 
 const signals = (): string[] => vi.mocked(signal).mock.calls.map(([kind]) => kind);
 
-/* 기기 토큰 — 이 PDA 에 지정된 창고를 묻는 단말 번호가 여기서 나온다. 기본은 없음(창고 모름). */
 const token = vi.hoisted(() => ({ value: null as string | null }));
 vi.mock('../../patterns/device-token', async (importOriginal) => {
   const original = await importOriginal<typeof import('../../patterns/device-token')>();
@@ -44,11 +41,9 @@ vi.mock('../../patterns/device-token', async (importOriginal) => {
   return { ...original, currentDeviceToken: () => token.value ?? original.currentDeviceToken() };
 });
 
-/** 단말 번호(sub)만 든 합성 토큰. 서명은 보지 않는다. */
 const tokenFor = (terminalId: number): string =>
   `x.${btoa(JSON.stringify({ sub: String(terminalId) })).replaceAll('=', '')}.y`;
 
-/** 단말 보관소가 거절하는 상황을 만든다. 담기지 못한 것을 화면이 말하는지 보기 위해서다. */
 const held = vi.hoisted(() => ({ failWrite: null as string | null }));
 
 vi.mock('../../patterns/local-store', () => ({
@@ -103,7 +98,6 @@ const FROM = location({ locationId: 1, locationCode: 'DOCK-1', locationName: '�
 
 interface Options {
   tasks?: unknown[];
-  /** 피처 009 — 적치 대기 LOT(지시 없음). 주지 않으면 없다. */
   pendingLots?: unknown[];
   locations?: unknown[];
   workers?: unknown[];
@@ -119,10 +113,6 @@ const routes = (options: Options = {}): StubRoute[] => [
         page: { page: 1, size: 100, total: (options.pendingLots ?? []).length },
       }),
   },
-  /*
-   * LOT 확인(피처 009) — 지시가 있는 LOT 은 HAS_TASK 로 답해 지금 지시 경로(#272)로 연다. 모르는 라벨은
-   * 찾지 못함.
-   */
   {
     match: (req) => new URL(req.url).pathname === '/logistics/putaway-pending-lots:lookup',
     respond: (req) => {
@@ -216,7 +206,6 @@ const SignedIn = ({ children }: { children: ReactNode }) => {
   return worker === null ? null : children;
 };
 
-/** 임시 적치 화면이 무엇을 받는지만 비춘다. 인계 내용은 DOM 에 남지 않는다. */
 const HandoffProbe = () => {
   const routed = useLocation();
   const state = routed.state as { location?: unknown; pendingLot?: { lotNo?: string } } | null;
@@ -257,7 +246,6 @@ const scan = (code: string) => {
   into(screen.getByLabelText(/위치 코드 스캔/) as HTMLInputElement, code);
 };
 
-/** 위치가 통과해야 이 칸이 선다. 설계가 스캔을 두 단계로 두었다. */
 const scanLot = async (lotNo: string) => {
   into((await screen.findByLabelText(/LOT 라벨 스캔/)) as HTMLInputElement, lotNo);
 };
@@ -267,7 +255,6 @@ const chooseTask = async (user: ReturnType<typeof userEvent.setup>) => {
   await screen.findByLabelText(/위치 코드 스캔/);
 };
 
-/** 위치까지 통과시키고 LOT 까지 맞춰 적치 단추를 여는 데까지. */
 const readyToRecord = async (user: ReturnType<typeof userEvent.setup>) => {
   await chooseTask(user);
   scan('A-01-03');
@@ -288,28 +275,16 @@ beforeEach(() => {
 });
 
 describe('적치 화면', () => {
-  /*
-   * 비우고 물으면 남의 지시까지 온다. 끝낸 지시까지 함께 오면 같은 자리를 두 번 다녀온다.
-   */
-  /*
-   * 단추 안에 값을 넣으면 단추 글자 규격을 따라가 지시 제목과 보관 위치가 같은
-   * 무게로 보인다. 카드로 세워 제목과 부가를 갈라 둔다.
-   */
   it('적치 지시를 카드로 세워 제목과 부가를 가른다', async () => {
     mount();
 
     const pick = await screen.findByRole('button', { name: /PT-2026-0007/ });
 
     expect(pick.querySelector('dl')?.textContent).toContain('PT-2026-0007');
-    /* 집는 것이 먼저 읽혀야 한다. 넷이 같은 무게로 서면 무엇을 집는지 눈이 먼저 잡지 못한다. */
     expect(pick.querySelectorAll('strong')).toHaveLength(1);
     expect(pick.querySelector('strong')?.textContent).toContain('RM-1001');
   });
 
-  /*
-   * 값만 늘어놓으면 어느 것이 품목이고 어느 것이 지시 번호인지 형식을 아는 사람만 읽는다.
-   * 같은 자리에 셋이 서고 둘은 번호라, 자릿수로 가늠하게 된다.
-   */
   it('네 값에 각각 이름을 붙인다', async () => {
     mount();
 
@@ -324,10 +299,6 @@ describe('적치 화면', () => {
     ]);
   });
 
-  /*
-   * 단위를 못 받으면 수량 뒤가 그냥 비어 40 이 마흔 개인지 마흔 킬로그램인지 가릴 수 없다.
-   * 한 목록에 EA 와 KG 가 섞여 서므로 자릿수로도 가늠하지 못한다.
-   */
   it('단위를 못 받으면 없다고 말한다', async () => {
     mount([
       {
@@ -345,10 +316,6 @@ describe('적치 화면', () => {
     });
   });
 
-  /*
-   * 코드만 보이면 무엇을 집는지 알려면 코드를 외우고 있어야 한다. 이름만 보이면 실물 라벨과
-   * 눈으로 대조할 수 없다 - 라벨에 찍히는 것은 코드다. 둘을 함께 보인다.
-   */
   it('품목을 이름과 코드로 함께 보인다', async () => {
     mount();
 
@@ -359,11 +326,6 @@ describe('적치 화면', () => {
     });
   });
 
-  /*
-   * 연결이 끊기면 목록은 캐시에서 뜨는데 품목 이름은 못 받는다. 빈 글자로 적으면 구분자만
-   * 남아, 사람은 품목이 원래 없는 줄로 읽는다 - 실기에서 일곱 줄이 통째로 그렇게 섰다.
-   * 적치는 물건을 들고 자리에 넣는 일이라 무슨 자재인지 모르면 할 수 없다.
-   */
   it('품목 이름을 못 받으면 그 사실을 말한다', async () => {
     mount([
       {
@@ -381,7 +343,6 @@ describe('적치 화면', () => {
     });
   });
 
-  /* omf-all-around#26 — 적치에는 담당자가 없어 담당자로 거르지 않는다. */
   it('사번 확인 뒤 담당자 없이 적치 대기 상태로 묻는다', async () => {
     const seen: URL[] = [];
     mount([
@@ -400,7 +361,6 @@ describe('적치 화면', () => {
     expect(seen[0]?.searchParams.get('statusCode')).toBe('PENDING');
   });
 
-  /* 지시 번호는 라벨에 없다. 품목과 수량이 있어야 손에 든 것과 눈으로 맞춘다. */
   it('목록에 품목과 수량을 보인다', async () => {
     mount();
 
@@ -415,19 +375,13 @@ describe('적치 화면', () => {
     expect(screen.queryByRole('button', { name: /RM-1001/ })).toBeNull();
   });
 
-  /* 확인하지 못한 것을 지시가 없는 것으로 말하지 않는다. */
   it('지시 조회 실패를 지시 없음으로 말하지 않는다', async () => {
     mount([], { tasksStatus: 500 });
 
-    /* 서버가 답을 못 준 것이다. 연결을 보라고 하면 멀쩡한 망을 뒤진다(#1187). */
     expect(await screen.findByText(messages.httpError.loadServer)).toBeTruthy();
     expect(screen.queryByText(messages.putaway.direct.none)).toBeNull();
   });
 
-  /*
-   * 실기(#1198) - 등록이 끊기기 전에 받은 「0건」이 남아, 다시 묻다 거절된 뒤에도 「받은 적치
-   * 지시가 없습니다」가 떴다. 지금 확인하지 못한 것을 없다고 말하지 않는다.
-   */
   it('앞서 0건을 받았어도 다시 묻다 실패하면 지시 없음이라고 하지 않는다', async () => {
     const queryClient = createTestQueryClient();
     const options: Options = { tasks: [] };
@@ -453,15 +407,9 @@ describe('적치 화면', () => {
     expect(
       await screen.findByText('사번을 확인할 수 없습니다. 연결을 확인해 주세요.'),
     ).toBeTruthy();
-    /* 지시 조회는 사번이 풀려야 나간다. 실패 옆에 불러오는 중이 남으면 기다리게 된다(#1198). */
     expect(screen.queryByText('적치 지시를 불러오는 중입니다')).toBeNull();
   });
 
-  /*
-   * 실기 실측(#1187) - 서버는 닿았고 단말 토큰이 무효라 401 이었는데 화면은 연결을 보라고 했다.
-   * 토큰 확인까지 거절되면 새 QR 이 필요하다는 말은 셸이 한 번만 한다(#1198 - 화면이 사번·지시
-   * 조회마다 달아 두 번 떴다). 화면은 연결을 보라고도, 만료라고도 따로 말하지 않는다.
-   */
   it('사번 조회가 거절되고 토큰도 무효면 연결 탓도 만료도 화면이 따로 말하지 않는다', async () => {
     await rememberPlant(3);
     const denied = { errors: [{ scope: 'screen', code: 'PERMISSION_DENIED', message: '거절' }] };
@@ -470,7 +418,6 @@ describe('적치 화면', () => {
       {
         match: (req) => new URL(req.url).pathname === '/mdm/workers',
         respond: (req) => {
-          /* 토큰 확인은 공장을 싣고 묻는다. 그것까지 거절돼야 토큰이 죽은 것이다. */
           if (new URL(req.url).searchParams.get('plantId') === '3') {
             probed = true;
           }
@@ -497,10 +444,6 @@ describe('적치 화면', () => {
     expect(await screen.findByText('보관 위치 A-01-03')).toBeTruthy();
   });
 
-  /*
-   * 위치만 맞으면 통과시키면 손에 든 것이 그 지시의 자재인지 아무도 확인하지 않는다. 설계가
-   * 스캔을 두 단계로 둔 이유다.
-   */
   it('위치가 통과해야 LOT 을 묻는다', async () => {
     const user = userEvent.setup();
     mount();
@@ -519,13 +462,11 @@ describe('적치 화면', () => {
     mount();
     await readyToRecord(user);
 
-    /* 위치와 같은 틀 — 제목은 읽은 LOT, 본문은 판정. 맞으면 스캔 칸을 접는다(사용자 지정). */
     expect(screen.getByText(LOT_NO)).toBeTruthy();
     expect(screen.getByText('지시 LOT 과 일치합니다')).toBeTruthy();
     expect(screen.queryByLabelText(/LOT 라벨 스캔/)).toBeNull();
   });
 
-  /* 맞춘 LOT 은 [LOT 재스캔]으로만 다시 연다 — 칸이 다시 서고, 다시 맞추기 전에는 적치가 닫힌다. */
   it('LOT 재스캔으로 스캔 칸을 다시 연다', async () => {
     const user = userEvent.setup();
     mount();
@@ -538,7 +479,6 @@ describe('적치 화면', () => {
     expect(screen.getByRole('button', { name: '적치 완료' })).toBeDisabled();
   });
 
-  /* 다른 자재를 얹으면 그 뒤로 재고가 있다는 자리에 없다. */
   it('지시의 LOT 이 아니면 적치할 수 없다', async () => {
     const user = userEvent.setup();
     mount();
@@ -548,15 +488,12 @@ describe('적치 화면', () => {
     await screen.findByText('이 품목의 보관 위치입니다');
     await scanLot('RM-LOT-9999');
 
-    /* 읽은 값이 함께 보여야 잘못 읽은 것인지 다른 LOT 인지 가릴 수 있다 — 배너 제목이 읽은 값이다. */
     expect(await screen.findByText('이 지시의 LOT 이 아닙니다')).toBeTruthy();
     expect(screen.getByText('RM-LOT-9999')).toBeTruthy();
-    /* 맞지 않으면 곧바로 다시 읽어야 하므로 칸을 남긴다. */
     expect(screen.getByLabelText(/LOT 라벨 스캔/)).toBeTruthy();
     expect(screen.getByRole('button', { name: '적치 완료' })).toBeDisabled();
   });
 
-  /* 다른 곳에 두면 다음 사람이 찾지 못한다. 서버도 막는다. */
   it('보관 위치가 아닌 곳을 스캔하면 막고 보관 위치를 말한다', async () => {
     const user = userEvent.setup();
     mount();
@@ -568,10 +505,6 @@ describe('적치 화면', () => {
     expect(screen.queryByLabelText(/LOT 라벨 스캔/)).toBeNull();
   });
 
-  /*
-   * 임시 적치로 넘어가는 이유는 이 자리에 둘 수 없어서다. 그 자리를 함께 넘기면 다음 화면이
-   * 임시 목적지로 고른 채 열려, 막혔던 그 자리에 임시 적치가 기록된다.
-   */
   it('임시 적치로 넘길 때 막힌 위치는 넘기지 않는다', async () => {
     const user = userEvent.setup();
     mount();
@@ -585,10 +518,6 @@ describe('적치 화면', () => {
     expect(await screen.findByText('위치 안 넘김')).toBeTruthy();
   });
 
-  /*
-   * 장갑 낀 손은 단말을 허리에 매달고 읽는다. 화면에만 적으면 사람은 통과한 줄 알고 다음
-   * 동작으로 넘어간다(공유계약 D-2 · §6).
-   */
   it('막힌 위치를 스캔하면 소리로도 알린다', async () => {
     const user = userEvent.setup();
     mount();
@@ -600,7 +529,6 @@ describe('적치 화면', () => {
     expect(tone.played).toBeGreaterThan(0);
   });
 
-  /* 막혔을 때만 소리가 나면 조용한 것이 통과인지 못 들은 것인지 알 수 없다(PDA 사용성 점검 2-1). */
   it('보관 위치를 스캔하면 실패음 대신 받아들였다는 신호를 낸다', async () => {
     const user = userEvent.setup();
     mount();
@@ -625,7 +553,6 @@ describe('적치 화면', () => {
     expect(await screen.findByText('Z-99-99 위치를 이 창고에서 찾지 못했습니다')).toBeTruthy();
   });
 
-  /* 보관 위치를 정하지 않은 품목은 이 창고 어디든 둔다 — 확인 단추는 없어졌다(서버 #906). */
   it('둘 곳이 정해지지 않았으면 어디든 받고 곧바로 LOT 을 묻는다', async () => {
     const user = userEvent.setup();
     mount([], { tasks: [task({ allowedLocations: [] })] });
@@ -674,14 +601,6 @@ describe('적치 화면', () => {
     expect(await screen.findByText('이 품목의 보관 위치입니다')).toBeTruthy();
   });
 
-  /*
-   * 잔액을 받지 못한 것은 부딪치는 것이 없다는 뜻이 아니다. 빈 목록으로 판정하면 혼적이 막힌
-   * 자리가 조회 실패 한 번에 열린다.
-   */
-  /*
-   * ⭐ 스캔으로 위치가 정해지면 스캔 칸을 접고, 판정 줄의 [위치 재스캔]으로만 다시 연다(사용자 지정).
-   *   칸이 남으면 다음에 읽는 라벨이 위치 칸으로 들어갈 수 있다.
-   */
   it('위치가 정해지면 스캔 칸을 접고 재스캔으로 다시 연다', async () => {
     const user = userEvent.setup();
     mount([]);
@@ -690,11 +609,9 @@ describe('적치 화면', () => {
     scan('A-01-03');
     await screen.findByText('이 품목의 보관 위치입니다');
 
-    /* 자리 내용까지 확인돼 판정이 선 뒤에 접힌다. */
     await waitFor(() => {
       expect(screen.queryByLabelText(/위치 코드 스캔/)).toBeNull();
     });
-    /* 읽은 위치는 배너 제목(주 정보)으로 한 번만 선다 — 따로 떠 있던 위치 줄은 없다. */
     expect(screen.getAllByText('A-01-03 · 자재 A열')).toHaveLength(1);
 
     await user.click(screen.getByRole('button', { name: '위치 재스캔' }));
@@ -703,10 +620,6 @@ describe('적치 화면', () => {
     expect(screen.queryByText('이 품목의 보관 위치입니다')).toBeNull();
   });
 
-  /*
-   * ⭐ 보관 위치가 아니면 **스캔 칸을 남긴다**(사용자 지정) — 곧바로 다른 자리를 읽어야 한다. 읽은
-   *   위치는 판정 배너 한 줄에 함께 서고, 임시로 두는 길은 안내 글과 버튼으로 갈린다.
-   */
   it('보관 위치가 아니면 스캔 칸을 남기고 임시 적재로 가는 버튼을 보인다', async () => {
     const user = userEvent.setup();
     mount([], {
@@ -723,14 +636,12 @@ describe('적치 화면', () => {
     expect(await screen.findByText('이 품목의 보관 위치(A-01-03)가 아닙니다')).toBeTruthy();
     expect(screen.getByLabelText(/위치 코드 스캔/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: '위치 재스캔' })).toBeNull();
-    /* T054 — 막지 않고 확인을 묻는다. 임시 위치 적재로 가는 길도 남는다. */
     expect(screen.getByText(messages.putaway.direct.verdict.UNDESIGNATED)).toBeTruthy();
     expect(screen.getByRole('button', { name: '이 위치에 적치' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: /임시/ })).toBeNull();
     expect(screen.getByRole('button', { name: '임시 위치 적재로 이동' })).toBeTruthy();
   });
 
-  /* 못 찾은 코드는 정해진 위치가 아니다 — 칸을 접지 않고 그 자리에서 고쳐 읽게 한다. */
   it('못 찾은 위치 코드면 스캔 칸을 남긴다', async () => {
     const user = userEvent.setup();
     mount([]);
@@ -743,10 +654,6 @@ describe('적치 화면', () => {
     expect(screen.queryByRole('button', { name: '위치 재스캔' })).toBeNull();
   });
 
-  /*
-   * 사람이 만든 위치에서 목록 선택을 함께 열면 라벨을 읽지 않고 화면만 보고 적치가 끝난다.
-   * 「창고 전체」에는 스캔할 라벨이 없어 반대로 목록만 연다.
-   */
   it('사람이 만든 위치로 가면 스캔만 연다', async () => {
     const user = userEvent.setup();
     mount();
@@ -784,7 +691,6 @@ describe('적치 화면', () => {
     expect(screen.queryByLabelText(/위치 코드 스캔/)).toBeNull();
   });
 
-  /* 사번은 인증이 아니라 귀속이다. 없으면 서버가 요청 자체를 받지 않는다. */
   it('완료는 실제 위치와 업무 기준일을 실어 지시 경로로 보낸다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -816,17 +722,9 @@ describe('적치 화면', () => {
     expect(body.actualLocationId).toBe(5);
     expect(body).not.toHaveProperty('confirmedNoRule');
     expect(body.businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    /*
-     * 목록 위 결과 띠 한 곳에만 선다 — 아래 「적치됨」 줄은 지웠다(피처 011 · 적치 기록 화면으로 옮김).
-     * 전에는 띠와 「적치됨」 줄 두 곳이었다(omf-all-around#272).
-     */
     expect(await screen.findAllByText('A-01-03에 적치했습니다')).toHaveLength(1);
   });
 
-  /*
-   * 연속 작업이다. 한 건마다 화면이 끝나면 다음 지시를 고르러 매번 되돌아와야 한다. 설계는
-   * 건별로 저장하고 마지막에 한 번 마친다.
-   */
   it('한 건을 적치하면 목록에 쌓고 다음 지시를 고르게 한다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -835,18 +733,12 @@ describe('적치 화면', () => {
 
     await user.click(screen.getByRole('button', { name: '적치 완료' }));
 
-    /* 쌓이던 「적치됨」 목록 대신 결과 띠가 방금 한 1건을 말한다(피처 011). */
     expect(await screen.findByText(/에 적치했습니다$/)).toBeTruthy();
     expect(screen.queryByText(/적치됨/)).toBeNull();
     expect(await screen.findByRole('button', { name: /RM-1001/ })).toBeTruthy();
-    /* 목록에는 화면만 닫던 단추가 없다(omf-all-around#272). 닫기는 위 ← · 홈 아이콘이다. */
     expect(screen.queryByRole('button', { name: '적치 완료' })).toBeNull();
   });
 
-  /*
-   * 목록을 그대로 두면 방금 끝낸 지시가 그 자리에 서 있다. 다시 골라 같은 자리에 두 번
-   * 적치하면 재고가 두 번 움직인다.
-   */
   it('적치를 마치면 지시 목록을 다시 읽는다', async () => {
     const user = userEvent.setup();
     const asked: URL[] = [];
@@ -867,10 +759,6 @@ describe('적치 화면', () => {
     expect(await screen.findByText(messages.putaway.direct.none)).toBeTruthy();
   });
 
-  /*
-   * 화면만 닫던 [적치 완료]는 기록 단추로 오해됐다(omf-all-around#272). 목록에는 단추가 없고, 기록은
-   * 지시를 연 뒤의 [적치 완료]가 한다.
-   */
   it('목록에는 마치는 단추가 없다', async () => {
     mount();
 
@@ -887,10 +775,6 @@ describe('적치 화면', () => {
     },
   });
 
-  /*
-   * 장갑 낀 손은 한 번 더 누른다. 상태로 잠그면 다시 그리기 전의 연타를 놓쳐, 멱등키가 다른
-   * 두 건이 담기고 서버가 흡수하지 못해 같은 적치가 두 번 기록된다.
-   */
   it('같은 틱에 완료를 세 번 눌러도 한 건만 나간다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -907,7 +791,6 @@ describe('적치 화면', () => {
     expect(seen).toHaveLength(1);
   });
 
-  /* 담기지 못하면 적은 것이 어디에도 없다. 말하지 않으면 사람은 기록된 줄 안다. */
   it('담아 두지 못하면 기록되지 않았다고 말한다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -923,7 +806,6 @@ describe('적치 화면', () => {
   });
 });
 
-/* 004 생산 창고 보충(omf-all-around#230) — 창고 보충 수령에서 생긴 지시(screens/M-putaway.md). */
 const replenishmentTask = task({
   goodsReceiptLineId: null,
   shopfloorReceiptLineId: 55,
@@ -1012,7 +894,6 @@ describe('적치 화면 — 원천 요청번호(004, 서버 S7e)', () => {
   });
 });
 
-/* 019 반납 입고(omf-all-around#367) — 적치 대기로 받은 반납 줄의 지시(T019 · 실제 앱 확인 F-02). */
 describe('적치 화면 — 반납 입고 지시(019)', () => {
   it('US2-4·Q8 반납 입고로 생긴 지시는 원천 줄 「반납 입고(MR-…)」을 붙인다', async () => {
     mount([
@@ -1037,10 +918,6 @@ describe('적치 화면 — 반납 입고 지시(019)', () => {
   });
 });
 
-/*
- * omf-all-around#272 — 목록에서 자재 LOT 라벨을 스캔하면 그 지시가 열리고, 맞는 위치를 스캔하면 단추
- * 없이 기록된다.
- */
 describe('목록 LOT 스캔으로 연 적치 지시', () => {
   const lotRoute = (asked: URL[] = []): StubRoute => ({
     match: (req) => new URL(req.url).pathname === '/trace/lots',
@@ -1057,7 +934,6 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
     },
   });
 
-  /* LOT 으로 묻는 지시 조회만 따로 답한다. 목록 조회는 기본 경로가 받는다. */
   const lotTasksRoute = (items: unknown[], asked: URL[] = []): StubRoute => ({
     match: (req) => {
       const url = new URL(req.url);
@@ -1091,7 +967,6 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
 
     await scanListLot(LOT_NO);
 
-    /* LOT 은 확인된 채로 열린다 - LOT 스캔 칸이 없다. */
     expect(await screen.findByText('목록에서 스캔한 LOT 입니다')).toBeTruthy();
     expect(screen.queryByLabelText(/LOT 라벨 스캔/)).toBeNull();
     expect(screen.queryByRole('button', { name: '적치 완료' })).toBeNull();
@@ -1106,10 +981,8 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
     });
     const body = (await seen[0]!.json()) as { actualLocationId: number };
     expect(body.actualLocationId).toBe(5);
-    /* 목록 위 배너가 무엇을 어디에 두었는지 말한다 — 아래 「적치됨」 줄은 없다(피처 011). */
     expect(await screen.findAllByText('A-01-03에 적치했습니다')).toHaveLength(1);
     expect(await screen.findByLabelText(/자재 LOT 스캔/)).toBeTruthy();
-    /* LOT 을 받았다 · 기록됐다 — 스캔마다 신호 하나(위치 스캔은 기록 결과가 신호다). */
     expect(tone.played).toBe(0);
     expect(signals()).toEqual(['confirm', 'confirm']);
   });
@@ -1123,16 +996,11 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
 
     scan('B-02-01');
 
-    /* T054 — 확인 전에는 기록하지 않는다. */
     expect(await screen.findByText(messages.putaway.direct.notYetRecorded)).toBeTruthy();
     expect(seen).toHaveLength(0);
     expect(tone.played).toBeGreaterThan(0);
   });
 
-  /*
-   * 피처 009 T054 · FR-017b — 서버는 지시 적치를 허용 위치 밖이라고 막지 않는다. 단말은 확인 한 번 뒤 기록하고, 「지정 품목만
-   * 받기」 위치라 서버가 거절하면 그 판정 문구를 보인다.
-   */
   it('FR-017b·T054 보관 위치 밖은 [미지정 위치 적치]를 누르면 그 위치로 기록한다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -1225,7 +1093,6 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
     });
   });
 
-  /* 알고 정한 위험(2026-11-14) — 보관 위치를 정하지 않은 품목은 어느 위치든 받는다. 그 사실을 알린다. */
   it('보관 위치를 정하지 않은 품목은 스캔한 위치에 바로 기록하고 그 사실을 미리 알린다', async () => {
     const seen: Request[] = [];
     const anywhere = task({ allowedLocations: [] });
@@ -1308,10 +1175,6 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
   });
 });
 
-/*
- * 피처 009 — 적치 지시 없는 구매 입고 적치(omf-all-around#294). IQC 판정 · 입하 마감이 끝난 LOT 은 지시 없이
- * 목록에 서고, LOT 을 스캔한 뒤 위치를 스캔하면 서버가 판정한다. 지정 위치면 단추 없이 기록(입고)한다.
- */
 describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
   const PENDING_NO = 'RM-LOT-0101';
 
@@ -1354,7 +1217,6 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     },
   ];
 
-  /** 창고 코드 — 지정 위치 표의 창고코드 칸. */
   const warehousesRoute: StubRoute = {
     match: (req) => new URL(req.url).pathname === '/mdm/warehouses',
     respond: () =>
@@ -1386,7 +1248,6 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
       }),
   };
 
-  /** 위치 나무의 줄 — 「단계 이름」. 코드는 하이픈에서 꺾이지 않게 붙임표(‑)로 적혀 되돌린다. */
   const treeLines = (tree: HTMLElement): string[] =>
     within(tree)
       .getAllByRole('treeitem')
@@ -1414,7 +1275,6 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     );
 
   const verdicts: Record<string, Record<string, unknown>> = {
-    /* 서버는 지정 위치라고 답하지만 제품창고다 — 자재 LOT 은 화면이 막는다(사용자 지시 2026-11-23). */
     'WH20-A01-01': {
       verdictCode: 'DESIGNATED',
       locationId: 40,
@@ -1437,7 +1297,6 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
       warehouseName: '원자재창고',
       designationAddable: true,
     },
-    /* 나뉜 창고의 「창고 전체」 — 미지정이지만 시스템 자리라 보관 품목에 더하지 않는다(Q24). */
     'WH01-SYS-WHOLE': {
       verdictCode: 'UNDESIGNATED',
       locationId: 13,
@@ -1517,13 +1376,11 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     await screen.findByRole('tree', { name: messages.putaway.direct.designatedLabel });
   };
 
-  /* 위치를 스캔하고 확인 단추를 한 번 누른다(사용자 지시 2026-12-10 — 지정 위치도 곧바로 기록하지 않는다). */
   const putAt = async (code: string, confirm = '이 위치에 적치') => {
     scan(code);
     await userEvent.setup().click(await screen.findByRole('button', { name: confirm }));
   };
 
-  /** 입하 LOT 상세 — 표의 진척(적치 완료 / 자재 관리 LOT)과 수량을 여기서 읽는다. */
   const inboundLotRoute = (
     inboundLotId: number,
     lots: { goodsReceived: boolean; lifecycleStatusCode?: string }[],
@@ -1550,7 +1407,6 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
   it('US1-1 적치 대기는 표 — 공급사 머리 줄 › No · 품목 · 수량 · 진척(적치 완료 / 자재 관리 LOT), 번호는 적지 않는다', async () => {
     mount(
       [
-        /* 입하 LOT 5 — 넷 중 하나 적치, 하나는 해제(세지 않는다). */
         inboundLotRoute(
           5,
           [
@@ -1590,17 +1446,12 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
       },
     );
 
-    /*
-     * 따로 서던 요약 줄은 걷고, 목록 제목 줄 오른쪽에 적치 대기 LOT 수만(사용자 지시 2026-11-23). 적치 지시 수는 적지
-     * 않는다.
-     */
     const title = await screen.findByRole('heading', { name: /^적치 대기 자재 목록/u });
     expect(within(title).getByText(messages.putaway.direct.count('4'))).toBeTruthy();
     expect(screen.queryByText(/적치 대기 LOT \d+건/u)).toBeNull();
     expect(screen.queryByText(/적치 지시 \d+건/u)).toBeNull();
 
     const table = screen.getByRole('table');
-    /* 공급사 머리 줄 — 공급사가 없는 이전 흐름 LOT 은 「입하 LOT 없음(이전 흐름)」. */
     expect(
       within(table)
         .getAllByRole('columnheader')
@@ -1608,7 +1459,6 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
         .map((th) => th.textContent),
     ).toEqual(['대성정밀', '한빛케미칼', messages.putaway.direct.noInboundLot]);
 
-    /* 줄 하나 = 입하 LOT · 품목. 입하 LOT · 자재 관리 LOT 번호는 적지 않는다. */
     const row = within(table).getByText('RM-1001').closest('tr') as HTMLElement;
     expect(row).toHaveTextContent('수지A');
     await waitFor(() => expect(row).toHaveTextContent('3,000EA'));
@@ -1617,17 +1467,13 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     );
     expect(table).not.toHaveTextContent('RM-LOT-');
     expect(table).not.toHaveTextContent('IL-2026');
-    /* 상세를 못 읽은 줄은 진척 「—」, 수량은 적치 대기 LOT 의 합. */
     const legacy = within(table).getByText('GK-3003').closest('tr') as HTMLElement;
     expect(legacy).toHaveTextContent('1,000EA');
     expect(legacy).toHaveTextContent('—');
-    /* 줄마다 품목 칸이 누르는 자리다(적치로 간다). */
     expect(within(table).getAllByRole('button')).toHaveLength(3);
-    /* 지시는 지금처럼 같은 목록에 선다(004 보충 · 배포 전 구매 입고). */
     expect(screen.getByRole('button', { name: /PT-2026-0007/ })).toBeTruthy();
   });
 
-  /* 줄을 누르면 적치(위치 스캔)로 간다(사용자 지시 2026-11-23). */
   it('줄을 누르면 적치로 — 그 줄의 LOT 이 하나면 곧바로 그 LOT 을 연다', async () => {
     const user = userEvent.setup();
     const asked: string[] = [];
@@ -1658,7 +1504,6 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     expect(asked).toEqual([PENDING_NO]);
   });
 
-  /** 여러 LOT 을 아는 `:lookup` — 목록에 없는 번호는 찾지 못한다. */
   const lotsLookup = (
     lots: ReturnType<typeof pendingLot>[],
     asked: string[] = [],
@@ -1683,7 +1528,6 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     itemName: '수지B',
   });
 
-  /* 체크 칸으로 여럿을 골라 한 위치에 함께 적치한다(사용자 지시 2026-12-10). 정상과 불량은 함께 고르지 못한다. */
   it('그 줄의 LOT 이 여럿이면 고르는 시트를 띄우고, 체크한 LOT 을 담은 채 연다', async () => {
     const user = userEvent.setup();
     const asked: string[] = [];
@@ -1704,7 +1548,6 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     await user.click(
       within(sheet).getByRole('checkbox', { name: messages.putaway.direct.pick.check(PENDING_NO) }),
     );
-    /* 정상을 골랐으니 불량 LOT 은 함께 고르지 못한다. */
     expect(
       within(sheet).getByRole('checkbox', {
         name: messages.putaway.direct.pick.check('RM-LOT-0103'),
@@ -1741,9 +1584,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
       pendingLots: [pendingLot(), SECOND],
     });
     await openPending();
-    /* LOT 하나면 표 없이 지금 모양 그대로. */
     expect(screen.queryByRole('table', { name: messages.putaway.direct.lotList })).toBeNull();
-    /* LOT 화면에는 목록의 「적치 기록」 바닥 단추가 겹치지 않는다. */
     expect(screen.queryByRole('button', { name: messages.putaway.historyLink })).toBeNull();
 
     scan('RM-LOT-0102');
@@ -1751,7 +1592,6 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     const table = await screen.findByRole('table', { name: messages.putaway.direct.lotList });
     expect(within(table).getAllByRole('row')).toHaveLength(3);
     expect(screen.getByText(messages.putaway.direct.lotCount(2))).toBeTruthy();
-    /* 카드 수량은 합계. */
     expect(screen.getByText('1,500 EA')).toBeTruthy();
 
     scan('WH01-A01-03');
@@ -1865,10 +1705,6 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     await openPending();
 
     expect(asked).toEqual([PENDING_NO]);
-    /*
-     * 지정 위치는 나무 — 창고(코드 · 이름) › 구역 › 랙 › 위치(코드 · 이름), 관리웹 BOM 처럼 단계마다 들여 쓴다(사용자 지시
-     * 2026-11-23). 「지정 위치 — 공장 안 모든 창고」 머리 글은 없다.
-     */
     const tree = screen.getByRole('tree', { name: messages.putaway.direct.designatedLabel });
     await waitFor(() =>
       expect(treeLines(tree)).toEqual([
@@ -1884,7 +1720,6 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     expect(screen.getByText(messages.putaway.direct.scanMore)).toBeTruthy();
   });
 
-  /* 품목의 지정 위치가 없으면 이 PDA 에 지정된 창고만(사용자 지시 2026-11-23). */
   it('지정 위치가 없으면 이 PDA 에 지정된 창고만 — 그 아래 「지정 위치 없음」', async () => {
     token.value = tokenFor(77);
     mount(
@@ -1915,7 +1750,6 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     await waitFor(() => expect(treeLines(tree)).toEqual(['1 WH01원자재창고', '2 지정 위치 없음']));
   });
 
-  /* 불량 LOT 은 불량창고에만 둘 수 있다 — 단말 창고(일반)를 안내하지 않는다. */
   it('불량 LOT 은 지정 위치가 없어도 이 PDA 창고를 보이지 않고 「지정 위치 없음」', async () => {
     token.value = tokenFor(77);
     const defective = pendingLot({ lotStatusCode: 'DEFECTIVE' });
@@ -1979,7 +1813,6 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     mount([eligible()], { pendingLots: [pendingLot()] });
     await openPending();
 
-    /* 바닥 바에는 없고 ⋮ 메뉴에 있다(사용자 결정 2026-12-02, 시안 A). */
     expect(screen.queryByRole('button', { name: '임시 적치' })).toBeNull();
     await user.click(screen.getByRole('button', { name: messages.putaway.direct.more }));
     await user.click(screen.getByRole('menuitem', { name: '임시 적치' }));
@@ -2010,7 +1843,6 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
 
     scan('WH01-A01-03');
 
-    /* 지정 위치여도 확인 단추를 누르기 전에는 기록하지 않는다(사용자 지시 2026-12-10). */
     expect(await screen.findByText(messages.putaway.direct.verdict.DESIGNATED)).toBeTruthy();
     expect(screen.getByText('원자재창고 › A구역 › 랙 01 › 3단')).toBeTruthy();
     expect(screen.getByRole('button', { name: '취소' })).toBeTruthy();
@@ -2024,12 +1856,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     expect(body.locationId).toBe(5);
     expect(body).not.toHaveProperty('confirmUndesignated');
     expect(seen[0]!.headers.get('X-Worker-No')).toBe('900028');
-    /*
-     * 결과 띠 한 곳(LOT → 위치 수량 · 입고 전표 · 창고). 「적치됨」 줄과 그 방식 칩은 지웠다 — 방식은 「적치 기록」이
-     * 보인다(피처 011). 전에는 띠와 「적치됨」 줄 두 곳에 같은 글이 섰다.
-     */
     expect(await screen.findAllByText('WH01-A01-03에 적치했습니다')).toHaveLength(1);
-    /* 입고 번호 · 창고는 알림에 적지 않는다(사용자 지시 2026-12-02). */
     expect(screen.queryByText('입고 GR-20261118-0003, 원자재창고')).toBeNull();
     await waitFor(() => {
       expect(listed).toBeGreaterThan(1);
@@ -2049,7 +1876,6 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     expect(screen.getByText(messages.putaway.direct.addsDesignation('RM-1001'))).toBeTruthy();
     expect(screen.getByRole('button', { name: '이 위치에 적치' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '취소' })).toBeTruthy();
-    /* 「아직 적치하지 않았습니다」 같은 덧말은 두지 않는다 — 단추가 말한다. */
     expect(screen.queryByText(messages.putaway.direct.notYetRecorded)).toBeNull();
     expect(seen).toHaveLength(0);
     expect(tone.played).toBeGreaterThan(0);
@@ -2094,7 +1920,6 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     expect(screen.queryByRole('button', { name: '이 위치에 적치' })).toBeNull();
     expect(seen).toHaveLength(0);
 
-    /* 바닥 [다시 스캔] 대신 알림의 ✕ 로 닫는다 — 스캔 칸은 늘 맨 위에 있다(사용자 지시 2026-12-02). */
     expect(screen.queryByRole('button', { name: '다시 스캔' })).toBeNull();
     expect(screen.getByLabelText(/위치 코드 스캔/)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: messages.putaway.result.close }));
@@ -2113,14 +1938,12 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     ).toBeTruthy();
     expect(screen.getByText('원자재창고 › C구역 › 랙 01 › 2단')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '이 위치에 적치' })).toBeNull();
-    /* 지정 위치 목록(다른 위치들)도 접는다 — 막힌 배너 하나만 선다. */
     expect(
       screen.queryByRole('tree', { name: messages.putaway.direct.designatedLabel }),
     ).toBeNull();
     expect(seen).toHaveLength(0);
   });
 
-  /* 자재는 자재창고, 완제품은 제품창고, 불량은 불량창고(사용자 지시 2026-11-23). */
   it('원자재 LOT 의 지정 위치는 자재창고 것만 — 제품창고 지정 위치는 보이지 않는다', async () => {
     mount(
       [
@@ -2244,15 +2067,10 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
 
     expect((await screen.findAllByText(messages.putaway.rejected.title)).length).toBeGreaterThan(0);
     expect(seen).toHaveLength(1);
-    /* Q28 · FR-014 — 거절은 따로 모아 「전송 실패한 기록」으로 안내한다(피처 011 뒤에도 그대로). */
     expect(screen.getByText(messages.putaway.rejected.count('1'))).toBeTruthy();
     expect(screen.getByRole('link', { name: messages.putaway.rejected.action })).toBeTruthy();
   });
 
-  /*
-   * 피처 011 — 스캔 · 확인 화면 아래에 쌓이던 「적치됨 N건」 목록을 지웠다. 지난 기록은 「적치 기록」(M-01-14)이
-   * 서버 이력으로 보인다. 화면에는 지금 다루는 LOT 과 직전 1건 결과 띠만 남는다.
-   */
   it('US2-1 · SC-003 적치 뒤 다음 LOT 의 미지정 확인 창 아래에 지난 기록 목록이 없다', async () => {
     const seen: Request[] = [];
     const { container } = mount([eligible(), checkRoute(), putawayRoute(seen)], {
@@ -2315,7 +2133,6 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     expect(screen.queryByRole('heading', { name: /^적치 대기 자재 목록/u })).toBeNull();
     failed.unmount();
 
-    /* 연결 끊김 — 사번 확인부터 닿지 않는다. */
     mount([
       {
         match: (req) => new URL(req.url).pathname === '/mdm/workers',
@@ -2369,7 +2186,6 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     await scanListLot('RM-LOT-0777');
 
     expect(await screen.findByText(messages.putaway.direct.reason.RECEIVING)).toBeTruthy();
-    /* 자재 LOT 번호는 알림에 적지 않는다(사용자 지시 2026-12-02). */
     expect(screen.queryByText('RM-LOT-0777')).toBeNull();
     expect(screen.getByText('RM-1001')).toBeTruthy();
     expect(tone.played).toBeGreaterThan(0);

@@ -11,8 +11,6 @@ import { PopSerialDialog } from './serial-step';
 
 type OqcSerialScan = components['schemas']['OqcSerialScan'];
 
-/** P-04-06 검사한 시리얼(omf-all-around#68) — 스캐너로 찍고 OK/NG 를 누른다. */
-
 const t = messages.oqcInspection.serials;
 const pop = messages.popOqcInspection.serial;
 

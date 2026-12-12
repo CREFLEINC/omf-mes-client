@@ -18,14 +18,6 @@ import { useUomLookup as useGaugeMasterUomLookup } from '../gauge-master/queries
 import { useLookupOptions as useWarehouseLookupOptions } from '../warehouse-location/queries';
 import { useUomOptions } from './queries';
 
-/*
- * #1240 — 여러 화면이 `['lookups', 'uoms']` 한 키를 나눠 쓴다.
- *
- * ⛔ 한 화면이 그 키에 응답 원형(`{ items, page }`)이 아닌 모양을 담으면, 그 화면을 거친 뒤
- * 같은 키를 원형으로 읽는 화면이 렌더 중에 던져 오류 화면으로 죽는다. 화면 하나씩 따로 재는
- * 시험은 QueryClient 를 새로 만들어 이 결합을 보지 못하므로, 여기서는 **한 캐시를 공유**한다.
- */
-
 const uomItems = [
   { uomId: 1, uomCode: 'EA', uomName: '개', decimalScale: 0, isActive: true },
   { uomId: 2, uomCode: 'KG', uomName: '킬로그램', decimalScale: 3, isActive: false },
@@ -39,7 +31,6 @@ const routes: StubRoute[] = [
     respond: () =>
       jsonResponse({ items: uomItems, page: { page: 1, size: 200, total: uomItems.length } }),
   },
-  // 창고·Location 조회 훅이 함께 부르는 다른 선택 목록 — 이 시험의 관심사가 아니라 비워 둔다.
   {
     match: (request) =>
       ['/mdm/plants', '/mdm/business-units', '/mdm/partners', '/mdm/code-values'].includes(
@@ -49,7 +40,6 @@ const routes: StubRoute[] = [
   },
 ];
 
-/** 첫 화면을 띄워 캐시를 채운 뒤, 그 캐시를 그대로 둔 채 다음 화면의 훅을 띄운다. */
 const visitInOrder = async <TFirst, TSecond>(
   first: () => TFirst,
   isFirstLoaded: (result: TFirst) => boolean,
@@ -116,7 +106,6 @@ describe('단위 조회 공유 캐시 (#1240)', () => {
       useUomOptions,
     );
 
-    // 다시 받기 «전», 캐시에 남은 원형으로 그리는 첫 렌더부터 배열이어야 한다 — 화면이 곧장 `.map` 한다.
     expect(Array.isArray(result.current.data)).toBe(true);
 
     await waitFor(() => {

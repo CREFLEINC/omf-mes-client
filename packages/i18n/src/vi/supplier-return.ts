@@ -1,10 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-01-05 공급사 반품 처리. 상태말을 화면이 짓지 않고 서버 코드를 그대로 낸다.
- * 보유 수량을 못 구한 줄은 「확인하지 못함」이라 적고 그 줄을 막지 않는다.
- */
 export const supplierReturn: Translated<typeof ko.supplierReturn> = {
   title: 'Trả hàng nhà cung cấp',
   breadcrumbRoot: 'Mua / vật tư',

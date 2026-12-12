@@ -26,7 +26,6 @@ const Go = ({ to }: { to: string }) => {
 
 interface Setup {
   total?: number | 'fail';
-  /** 검사 유형별 수 — 주면 `total` 대신 쓴다(PQC · OQC 탭). */
   totalsByType?: Record<string, number>;
   permissions?: string[];
   route?: string;
@@ -120,13 +119,11 @@ describe('관리웹 IQC 대기 배지(피처 002)', () => {
     const tabs = await screen.findByRole('navigation', { name: INSPECTION_ROW });
     const pqcTab = within(tabs).getByRole('link', { name: /^PQC/ });
     expect(await within(pqcTab).findByLabelText(t.pqcPending(12))).toHaveTextContent('9+');
-    /* 0건이면 배지가 없다. */
     const oqcTab = within(tabs).getByRole('link', { name: /^OQC/ });
     expect(within(oqcTab).queryByLabelText(t.oqcPending(0))).toBeNull();
     expect(await within(sidebar()).findByLabelText(t.inspectionPending(16))).toHaveTextContent(
       '9+',
     );
-    /* 유형마다 목록과 같은 조건(대기만 · size 1)으로 묻는다. */
     await waitFor(() =>
       expect(new Set(counted.map((url) => url.searchParams.get('inspectionTypeCode')))).toEqual(
         new Set(['IQC', 'PQC', 'OQC']),
@@ -147,7 +144,6 @@ describe('관리웹 IQC 대기 배지(피처 002)', () => {
     const iqcTab = within(tabs).getByRole('link', { name: /^IQC/ });
     expect(await within(iqcTab).findByLabelText(t.iqcPending(1))).toHaveTextContent('1');
 
-    /* 확정으로 대기가 0이 됐다 — 화면은 건수 칩 키만 무효화한다(iqc-inspection/queries.ts). */
     totalsByType.IQC = 0;
     await act(() => queryClient.invalidateQueries({ queryKey: INSPECTION_HUB_COUNTS_KEY }));
 
@@ -281,7 +277,6 @@ describe('관리웹 IQC 대기 배지(피처 002)', () => {
             respond: (request) => {
               const url = new URL(request.url);
               if (url.searchParams.get('inspectionTypeCode') === 'IQC') counted.push(url);
-              /* 부품 공장 의뢰는 0건, 전체(OA 포함)는 7건. */
               const total = url.searchParams.get('plantId') === '11' ? 0 : 7;
               return jsonResponse({ items: [], page: { page: 1, size: 1, total } });
             },

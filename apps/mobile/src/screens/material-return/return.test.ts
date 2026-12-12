@@ -14,10 +14,6 @@ import {
   type ReturnLot,
 } from './return';
 
-/*
- * M-01-15 반납 입고의 판정(피처 019). 합성값만 쓴다.
- */
-
 const LOT: ReturnLot = {
   lotId: 501,
   lotNo: 'SYN-M00000220261120000031',
@@ -226,7 +222,6 @@ describe('M-01-15 반납 입고 판정', () => {
       lot: LOT,
       qty: 20,
     });
-    /* 적치 지시가 없는 줄 — 사람 위치 없는 생산창고(창고 전체)로 받았다. */
     expect(doneOf(LOT, 20, null, response() as never)).toEqual({
       kind: 'whole',
       lot: LOT,

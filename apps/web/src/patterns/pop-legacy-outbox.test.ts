@@ -4,12 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createStubFetch, jsonResponse, renderHookWithProviders } from '../test/api-harness';
 import { pqcQueue, useLegacyOutboxDrain } from './pop-legacy-outbox';
 
-/**
- * 없앤 PQC 제품 검사 화면이 단말에 남긴 확정을 마저 보낸다(omf-all-around#293). 생산 포장 큐는 서버가 포장(HU)
- * 경로를 걷어 내 보내지 않고 지운다(사용자 결정 2026-12-03).
- * 작업자는 이미 「저장했습니다」를 봤으므로, 보낼 수 있는 것은 보내고 기다려야 하는 것은 남긴다.
- */
-
 const PQC_KEY = 'omf-mes.pqc-inspection.outbox';
 
 const pqcBody = {
@@ -170,7 +164,6 @@ describe('useLegacyOutboxDrain — 단말에 남은 확정을 마저 보낸다',
     expect(stored(PQC_KEY)).toEqual([pqcEntry('k-1')]);
   });
 
-  /* ⛔ 보낼 곳이 없어진 큐는 저장소에 영영 남는다 — 단말 등록과 상관없이 지운다(사용자 결정 2026-12-03). */
   it('생산 포장 큐는 보내지 않고 지운다', async () => {
     const seen: Request[] = [];
     globalThis.localStorage.setItem(

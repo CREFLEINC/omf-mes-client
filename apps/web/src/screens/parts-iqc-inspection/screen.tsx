@@ -52,24 +52,15 @@ import { useScanOpen } from './scan-open';
 import { plantTodayRange } from './today';
 
 const t = messages.partsIqcInspection;
-/* 목록 · 검색 조건은 OA 화면과 같은 부품 · 같은 말이다(사용자 지시 2026-10-29). */
 const oa = messages.iqcInspection;
 const hubText = messages.common.inspectionHub;
-/* 공장 고름은 주소에 싣는다 — 새로고침해도 같은 공장 목록이 선다. 공장이 하나면 싣지 않는다. */
 const PLANT_KEY = 'pl';
-/* 「오늘 입고」(사용자 지시 2026-10-30) — 켜면 주소에 싣는다. */
 const TODAY_KEY = 'td';
 
 export interface PartsIqcInspectionScreenProps {
-  /** 계정 범위의 부품 공장 — 하나면 고르는 칸이 없다. */
   plants: ScopedPlant[];
 }
 
-/**
- * 부품 공장 IQC 수입검사·판정(omf-all-around#211). 계정 공장이 부품이면 「검사 조회·판정 > IQC」 탭이 이 화면을 연다.
- * 검색 줄 · 상태 칩 · 목록 표 · 쪽 이동 · 좌우/상하 배치는 OA 화면과 같은 부품이고, 상세 구획에 레퍼런스 화면의
- * 「IQC 수입검사」가 선다. 목록은 부품 공장 LOT 의 의뢰만 낸다.
- */
 export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenProps) => {
   const hub = usePageHub();
   const toast = useToast();
@@ -95,7 +86,6 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
   const lotNumbers = useLotNumbers(rows.map((row) => row.lotId));
   const lotSuppliers = useLotSuppliers(rows.map((row) => row.lotId));
 
-  /* 주소를 다시 쓸 때 고른 의뢰 · 쪽 크기 · 공장을 남긴다(OA 화면 `applyFilters` 와 같다). */
   const keep = (params: URLSearchParams): URLSearchParams => {
     if (selectedId !== null) params.set(URL_KEYS.selected, String(selectedId));
     if (pageSize !== PAGE_SIZE) params.set(URL_KEYS.size, String(pageSize));
@@ -104,7 +94,6 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
     return params;
   };
 
-  /* 조건 줄의 다른 조건 · 고른 의뢰는 그대로 두고 첫 쪽으로 간다. */
   const toggleToday = (on: boolean): void => {
     const params = keep(toSearchParams(filters));
     if (on) params.set(TODAY_KEY, '1');
@@ -113,7 +102,6 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
   };
 
   const applyFilters = (next: QueueFilters): void => {
-    // 같은 조건의 '조회'도 서버를 다시 보겠다는 뜻이다 — 키가 같으면 그사이 들어온 입하 의뢰가 캐시에 가려진다.
     if (
       page === 1 &&
       next.itemId === filters.itemId &&
@@ -145,9 +133,7 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
     setSearchParams(next);
   };
 
-  /* 입력이 있는 채로 다른 의뢰를 고르거나 닫으면 한 번 묻는다 — OA 화면과 같은 공통 확인 창(#378). */
   const [dirty, setDirty] = useState(false);
-  /* 제출 뒤 · 결과 입력 창이 닫힌 뒤 LOT 스캔 칸으로 커서를 옮기는 신호(사용자 지시 2026-10-30 · 2026-11-30). */
   const [scanFocus, setScanFocus] = useState(0);
   const focusScan = useCallback(() => setScanFocus((n) => n + 1), []);
   const [leaveTo, setLeaveTo] = useState<{ to: number | null } | null>(null);
@@ -157,19 +143,10 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
     if (selectedId !== null && dirty) setLeaveTo({ to });
     else openRequest(to);
   };
-  /* 고른 줄을 다시 누르면 상세가 닫힌다(OA 화면과 같다). */
-  /*
-   * 의뢰를 골라도 목록은 그대로 둔다 — 접기·펼치기는 목록과 상세 사이의 단추로만 한다(사용자 지시 2026-11-20, 고르면
-   * 저절로 접던 #252 를 걷음 · OA 화면과 같다).
-   */
   const select = (inspectionRequestId: number): void => {
     moveTo(inspectionRequestId === selectedId ? null : inspectionRequestId);
   };
 
-  /*
-   * 스캔으로 연다 — 같은 의뢰를 다시 스캔해도 닫지 않는다. 찾으면 결과 추가 창을 바로 연다 — 자재 관리 LOT 으로 찾았으면
-   * 그 LOT 을 고른 채로(사용자 지시 2026-11-16 · omf-all-around#274), 입하 LOT 번호로 찾았어도 연다(사용자 지시 2026-11-30).
-   */
   const { scanOpen, setScanOpen, stay } = useScanOpen(selectedId);
   const openByScan = (inspectionRequestId: number, scannedLotId: number | null): void => {
     if (inspectionRequestId !== selectedId) select(inspectionRequestId);
@@ -179,7 +156,6 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
   const { splitRef, aboveRef } = useFitToViewport();
   const split = usePaneSplit('omf-mes:parts-iqc-inspection:split', 0.45);
   const layout = useSplitOrientation('omf-mes:inspection-hub:split-orientation');
-  /* 목록 접기 단추 — 좌우 배치는 세로 막대, 상하 배치는 가로 막대에 같은 모양으로 선다(사용자 지시 · #252). */
   const listCollapse = {
     collapsed: split.collapsed,
     onToggle: split.toggleCollapsed,
@@ -228,7 +204,6 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
         />
       )}
 
-      {/* 첫 줄 LOT 스캔 · [검색] · [오늘 입고], 구분선 아래 조회 조건 줄(사용자 시안 2026-10-30) */}
       <section
         ref={aboveRef}
         className="pane iqc-inspection-panes iqc-inspection-search parts-iqc-search filter-field-surface"
@@ -256,18 +231,15 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
             focusSignal={scanFocus}
             inboundLotPlantIds={plantId > 0 ? [plantId] : []}
           />
-          {/* 종합 판정 — 스캔 칸 뒤(사용자 지시 2026-11-30 · 종전 맨 왼쪽) · 고르면 바로 조회한다(omf-all-around#356). */}
           <JudgmentFilter
             value={filters.overallJudgmentCode}
             onChange={(code) => applyFilters(withJudgmentFilter(filters, code))}
           />
-          {/* 「오늘 입고」는 체크 칸(사용자 지시 2026-11-30 · 종전 켜지면 채운 단추) — 켜고 끄면 바로 조회한다. */}
           <div className="field-cell field-cell-unlabeled iqc-inspection-pending-only">
             <Checkbox checked={todayOnly} onChange={(event) => toggleToday(event.target.checked)}>
               {t.today}
             </Checkbox>
           </div>
-          {/* 「대기·진행만 보기」는 「오늘 입고」 오른쪽(사용자 지시 2026-11-02 · #225) — 켜고 끄면 바로 조회한다. */}
           <div className="field-cell field-cell-unlabeled iqc-inspection-pending-only">
             <Checkbox
               checked={filters.pendingOnly}
@@ -279,7 +251,6 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
             </Checkbox>
           </div>
         </div>
-        {/* 품목 · 공급사 · 의뢰번호는 「조건 더보기」로 접는다(사용자 지시 2026-11-02 · #225) — 걸린 조건은 칩으로. */}
         <QueueDetailFilters filters={filters} onApply={applyFilters} />
       </section>
 
@@ -317,7 +288,6 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
             <PageNav
               meta={queue.data.page}
               sizes={LIST_PAGE_SIZES}
-              /* 쪽 이동 단추는 크게, 건수 선택은 작게 — 다른 품질 화면과 같다(omf-all-around#228). */
               buttonSize="md"
               onChangePage={goToPage}
               onChangeSize={(next) => setSearchParams(toPageSizeParams(searchParams, next))}
@@ -378,7 +348,6 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
         </section>
       </div>
 
-      {/* 고친 것이 있는 채로 다른 화면으로 가거나 새로 고치면 묻는다(#247 · 사용자 지시 2026-11-10). 의뢰를 바꾸는 이동은 아래 창이 묻는다. */}
       <LeaveGuard when={dirty} />
       {leaveTo !== null && (
         <DiscardDialog

@@ -15,11 +15,6 @@ import {
 const params = (search: string): URLSearchParams => new URLSearchParams(search);
 
 describe('readFilters', () => {
-  /**
-   * ⭐ 기본이 **켜짐**이다 — 이 화면은 적체를 보는 자리다. 형제 화면들의 boolean 조건은
-   * 기본이 꺼짐이라 `params.get(key) === '1'` 한 줄로 읽는데, 그 줄을 그대로 베끼면
-   * **기본값이 조용히 뒤집힌다.**
-   */
   it('키가 없으면 「미처리만」이 켜져 있다', () => {
     expect(readFilters(params('')).openOnly).toBe(true);
     expect(DEFAULT_OPEN_ONLY).toBe(true);
@@ -94,10 +89,6 @@ describe('periodLockReason', () => {
 });
 
 describe('toListQuery', () => {
-  /**
-   * ⭐ 정렬을 늘 싣는다. 서버 기본값이 바뀌는 날 화면이 조용히 다른 차례를 보이고
-   * **적체를 보는 화면이 아니게 된다.**
-   */
   it('정렬을 늘 싣는다', () => {
     expect(toListQuery(DEFAULT_FILTERS, 1).sort).toBe(ELAPSED_DESC_SORT);
   });

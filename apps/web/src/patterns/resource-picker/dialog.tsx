@@ -24,13 +24,11 @@ const t = messages.resourcePicker;
 export interface ResourcePickerDialogProps {
   kind: ResourceKind;
   plantId: number | null;
-  /** 설비만 — 주면 그 라인의 설비만 보인다 */
   lineId?: number | null;
   onClose: () => void;
   onConfirm: (row: ResourceRow) => void;
 }
 
-/** 설비·금형을 검색해서 고르는 창 — 4M 담당 작업자 창과 같은 모양·조작이다. */
 export const ResourcePickerDialog = ({
   kind,
   plantId,
@@ -122,7 +120,6 @@ export const ResourcePickerDialog = ({
               onChange={(event) => {
                 setKeyword(event.target.value);
               }}
-              /* 검색칸의 엔터가 창을 통째로 확인하는 것을 막고 검색만 한다. */
               onKeyDown={(event) => {
                 if (event.key !== 'Enter') return;
                 event.preventDefault();

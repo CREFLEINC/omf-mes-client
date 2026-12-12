@@ -1,16 +1,6 @@
-/**
- * W-04-12 출하 내역(피처 010 · omf-all-around#305 — 옛 이름 「출하 확정·취소」).
- *
- * ⭐ 출하는 POP 「출하 완료」(P-04-07)에서 끝난다. 이 화면은 출하를 보고, ERP 로 보내기 «전»이면
- * 취소를 요청한다. 옛 흐름·긴급 직행으로 만든 미확정 출하만 상세에서 한 건씩 확정한다.
- *
- * ⛔ 출하 완료 단계 화면(PDA 피킹·P-04-07·W-04-02·인쇄)에는 ERP 송신 표시가 없다 — ERP 송신
- * 상태는 이 화면에만 보인다(사용자 결정 2026-11-18).
- */
 export const shipmentConfirm = {
   title: '출하 내역',
   breadcrumbRoot: '영업 / 출하 관리',
-  /** 출하 목록 제목 옆 ⓘ — 출하가 어디서 끝나고 무엇만 여기서 확정하는지(관리웹 정리 시안 A). */
   flowRule:
     '출하는 POP 「출하 완료」에서 끝납니다. 옛 흐름이나 긴급 직행으로 만든 미확정 출하만 여기서 확정합니다.',
   panes: {
@@ -25,13 +15,10 @@ export const shipmentConfirm = {
     all: '전체',
     search: '조회',
     reset: '초기화',
-    /** 거르기 칩 — 이름과 건수(시안 「대기 2」). */
     chip: (label: string, count: number): string => `${label} ${String(count)}`,
-    /** L-3 — 기간은 비울 수 없다. */
     periodRequired: '기간을 선택해야 조회할 수 있습니다',
     periodReversed: '시작일이 종료일보다 뒤입니다. 두 날짜를 바꿔 주세요',
   },
-  /** 응답 `erpSendStatus` 6가지(결정 2026-11-18). */
   erp: {
     NOT_QUEUED: '확정 전',
     PENDING: '대기',
@@ -44,12 +31,10 @@ export const shipmentConfirm = {
     completed: '출하 완료',
     legacyUnconfirmed: '옛 흐름 미확정',
     expeditedUnconfirmed: '긴급 직행 미확정',
-    /** 옛 흐름에서 확정된 출하는 「확정」 그대로(시안 확인할 것). */
     confirmed: '확정',
     cancelled: '취소',
     cancelPending: '취소 상신 중',
   },
-  /** 취소 상신 중이면 그동안 ERP 송신을 보류한다(FR-024). */
   hold: '송신 보류',
   list: {
     loading: '출하 내역 불러오는 중',
@@ -65,14 +50,12 @@ export const shipmentConfirm = {
       erp: 'ERP 송신',
     },
     warehouseCount: (count: number): string => `창고 ${String(count)}곳`,
-    /** 옛 흐름 출하는 관리웹에서 만들었다 — 완료 단말이 없다. */
     webCreated: '관리웹',
     open: (shipmentNo: string): string => `${shipmentNo} 상세 보기`,
     page: (page: number, total: number): string => `${String(page)}쪽, 전체 ${String(total)}건`,
     prev: '이전',
     next: '다음',
     shippedAtUnknown: '실물 출하 시각이 없습니다',
-    /** 경과·셀 수 없는 값은 0 으로 접지 않는다. */
     elapsedUnknown: '—',
   },
   elapsed: {
@@ -95,7 +78,6 @@ export const shipmentConfirm = {
     },
     erpDeliveryNone: '— (아직 송신 전)',
     noSalesOrder: '수주 없음',
-    /* 재고가 빠진 창고(시안 W0412) — 출고 전표는 창고마다 한 장이다. */
     warehouses: '재고가 빠진 창고',
     warehousesNote: '출고 전표는 창고마다 한 장입니다.',
     goodsIssue: (goodsIssueNos: string): string => `출고 전표 ${goodsIssueNos}`,
@@ -113,9 +95,7 @@ export const shipmentConfirm = {
     line: (lineNo: number, itemCode: string): string => `라인 ${String(lineNo)}: ${itemCode}`,
     lineQty: (target: string, shipped: number): string => `목표 ${target}, 출하 ${String(shipped)}`,
     over: (qty: number): string => `초과 +${String(qty)}`,
-    /** 수주 없는 라인 — 이 라인은 ERP 로 보내지 않는다(US7-4 · FR-026). */
     lineNotSent: 'ERP 송신 안 함',
-    /** 송신 대기 — 다음 송신 때 나갈 수주 연결 라인 수와 수주 번호(시안 「라인 n행(수주 SO-…)」). */
     erpPending: (lineCount: number, salesOrderNos: string): string =>
       `아직 ERP 로 보내지 않았습니다. 다음 송신 때 수주 연결 라인 ${String(lineCount)}행(수주 ${salesOrderNos})이 나갑니다.`,
     replaced: '교체됨 — 출하에 들지 않음',
@@ -141,7 +121,6 @@ export const shipmentConfirm = {
     expeditedBanner:
       '긴급 직행으로 만든 출하입니다. 확정해야 ERP 로 보내집니다. 확정 전에는 취소를 요청할 수 있습니다.',
   },
-  /** 피킹 LOT 의 OQC 판정 6종(FR-007). */
   oqc: {
     NOT_REQUIRED: '검사 불필요',
     SKIPPED: '검사 생략',
@@ -150,7 +129,6 @@ export const shipmentConfirm = {
     REJECTED: '불합격',
     HELD: '보류',
   },
-  /** 취소는 ERP 로 보내기 전에만 된다 — 그 사실을 취소 요청 옆에 둔다. */
   cancelNote:
     'ERP 로 보내기 전(송신 오류 포함)에만 취소할 수 있습니다. 취소가 승인되면 이 화면에서 [취소 실행]으로 실행합니다.',
   actions: {
@@ -164,7 +142,6 @@ export const shipmentConfirm = {
     confirmedLegacy: '확정 후에는 취소할 수 없습니다',
     cancelled: '취소된 출하입니다',
     running: '확정을 처리하는 중입니다',
-    /** 승인된 취소가 아직 실행되지 않았다 — 다시 요청하지 않고 실행한다. */
     cancelApproved: '취소가 승인됐습니다. [취소 실행]으로 실행하세요',
   },
   confirmDialog: {
@@ -180,13 +157,9 @@ export const shipmentConfirm = {
     title: '출하 취소 결재를 요청할까요?',
     target: (shipmentNo: string): string => `${shipmentNo}의 취소를 요청합니다.`,
     shipmentNo: '출하 번호',
-    /** §5-8 — 요청과 실행이 다른 액션이다. 승인돼도 저절로 실행되지 않고 이 화면의 [취소 실행]이 실행한다. */
     approvalNote: '결재가 승인되면 [취소 실행]을 눌러야 출하가 취소됩니다.',
-    /** FR-024 — 상신 중에는 러너가 그 출하를 보내지 않는다. */
     hold: '결재를 요청하면 이 출하 건의 ERP 송신이 보류됩니다.',
-    /** 실행 창 목록 제목(실행 창이 같이 쓴다). */
     whatTitle: '취소가 실행되면',
-    /** 요청 창 「출하 취소 후 변경 사항」(팝업 디자인 시안 #360). */
     effectsTitle: '출하 취소 후 변경 사항',
     effects: {
       stockLabel: '재고: ',
@@ -213,18 +186,15 @@ export const shipmentConfirm = {
         `지시서 ${shipmentRequestNo} 은(는) 「출하 완료 전」으로 돌아갑니다. 피킹과 OQC 기록은 남고, 피킹 LOT 은 다시 예약됩니다(다시 잡지 못한 LOT 은 풀린 채로 표시).`,
     },
     reasonLabel: '취소 사유',
-    /** 칸 안 흐린 안내(사용자 지시 2026-11-26 「흐린 문구 추가」). */
     reasonPlaceholder: '취소 사유를 입력하세요',
     reasonHelp: '왜 취소하는지 남기세요. 승인자가 이것을 읽고 판단합니다.',
     reasonRequired: '취소 사유를 입력하세요',
     reasonTooLong: '취소 사유가 너무 깁니다. 500자까지 입력하세요',
-    /** 요청하는 사이 송신이 먼저 끝났다 — 409 ERP_ALREADY_SENT. */
     erpAlreadySent:
       '취소 요청을 올리지 못했습니다. 요청하는 사이 ERP 송신이 먼저 끝났습니다 — ERP 로 이미 보냈습니다. ERP 에서 처리하세요.',
     cancel: '닫기',
     submit: '취소 결재 요청',
   },
-  /** 승인된 취소의 실행 확인 창(FR-023 — 결재함은 승인만 하고 실행은 이 화면에서 한다). */
   executeDialog: {
     title: '출하 취소 실행',
     question: '승인된 취소를 실행하시겠습니까?',

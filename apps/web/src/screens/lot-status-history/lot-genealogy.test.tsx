@@ -27,7 +27,6 @@ const serial = (id: number) => ({
   producedAt: '2026-10-22T02:00:00.000Z',
 });
 
-/** omf-all-around#166 — 생산 LOT 의 투입 자재와 자재 LOT 이 들어간 제품(계보 기준 추정). */
 describe('ProductionLotInputs', () => {
   it('전 자재를 보이고 4M 변경품에는 변경 종류를 단다', async () => {
     renderWithProviders(<ProductionLotInputs lotId={501} />, {
@@ -56,7 +55,6 @@ describe('ProductionLotInputs', () => {
     });
 
     expect(await screen.findByText('ML-77')).toBeInTheDocument();
-    /* 자재는 자재코드 · 자재명 두 칸(품목 표기 분리). */
     expect(screen.getByText('F537')).toBeInTheDocument();
     expect(screen.getByText('PCB ASSY')).toBeInTheDocument();
     expect(await screen.findByText('자재, 공급처 변경')).toBeInTheDocument();
@@ -203,10 +201,6 @@ describe('MaterialLotUsage', () => {
     );
   });
 
-  /*
-   * 「투입 LOT」 열 — 분할된 LOT 이 있는 LOT 의 투입 이력에는 분할된 LOT 이 들어간 생산 LOT 도 함께 나온다. 안내문 대신 줄마다
-   * 무엇이 들어갔는지 열로 가른다(사용자 결정 2026-12-08 · 서버 #1275 `sourceLots`).
-   */
   describe('투입 LOT 열', () => {
     const usageRoutes = (items: readonly Record<string, unknown>[]) =>
       createStubFetch([
@@ -251,9 +245,7 @@ describe('MaterialLotUsage', () => {
             { lotId: 77, lotNo: 'M-77' },
             { lotId: 78, lotNo: 'M-77-S1' },
           ]),
-          /* 계보가 없는 옛 W/O 줄 — 서버가 빈 목록을 준다. */
           lot(503, []),
-          /* 필드가 생기기 전 서버의 답 — 값이 아예 없다. */
           lot(504),
         ]),
         session: null,
@@ -307,7 +299,6 @@ describe('MaterialLotUsage', () => {
   });
 });
 
-/* 피처 020 FR-023 · 시안 ⑥ — 최종 마감 전 W/O 의 투입 자재 · 시리얼은 보이지 않는다. */
 describe('최종 마감 전 W/O(피처 020)', () => {
   const trace = messages.traceTree;
 

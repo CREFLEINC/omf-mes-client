@@ -15,8 +15,6 @@ import {
 } from './fixtures';
 import { DispositionDecisionScreen } from './screen';
 
-/* 005 T094 — W-03-10 선별 = 불량 자재 관리 LOT 를 새 입하 LOT 로 분리(US7-2 · FR-041). 값은 전부 지어낸 합성값이다. */
-
 const t = messages.dispositionDecision;
 const TODAY = new Date(2026, 10, 11);
 const KST = 540;
@@ -83,7 +81,6 @@ describe('W-03-10 선별', () => {
 
     await user.click(screen.getByRole('radio', { name: '선별' }));
     await user.click(screen.getByRole('checkbox', { name: 'SAMPLE-ML|0003' }));
-    // 정보 수량의 뜻은 ⓘ 로 둔다(관리웹 정리 시안 A). 제목 옆 ⓘ 는 없다 — 안내는 [취소] 왼쪽 라벨(#354).
     const heading = screen.getByRole('heading', { name: new RegExp(t.sort.heading) });
     expect(within(heading).queryByRole('button')).toBeNull();
     expect(heading.parentElement).toHaveTextContent(t.sort.headNote);
@@ -91,16 +88,13 @@ describe('W-03-10 선별', () => {
       screen.getByRole('button', { name: t.actions.cancel }),
     );
     expect(screen.getAllByRole('button', { name: t.sort.qtyNote })).toHaveLength(2);
-    // 처분 수량은 선별을 골라도 같은 자리에 남는다 — 남은 수량 전부(omf-all-around#354).
     expect(screen.getByLabelText(t.form.qtyLabel)).toHaveTextContent('3,000 EA');
-    // 저장 후 처리 — 처리 이름과 대상 LOT · 수량, 아래 짧은 안내(#352).
     const preview = screen.getByRole('group', { name: t.sort.previewTitle });
     expect(
       within(preview).getByText(t.sort.previewTarget('0001, 0002', '2,000 EA')),
     ).toBeInTheDocument();
     expect(within(preview).getByText(t.sort.previewTarget('0003', '1,000 EA'))).toBeInTheDocument();
     expect(within(preview).getByText(t.sort.previewNotes[0] ?? '')).toBeInTheDocument();
-    // 고른 대로 양품 · 불량 수량이 «값으로» 채워지고, 사용자가 고쳐 쓸 수 있다(#352).
     expect(screen.getByLabelText(t.sort.goodQty)).toHaveValue('2000');
     expect(screen.getByLabelText(t.sort.defectQty)).toHaveValue('1000');
     await user.clear(screen.getByLabelText(t.sort.defectQty));
@@ -109,7 +103,6 @@ describe('W-03-10 선별', () => {
     await saveAndConfirm(user);
 
     await waitFor(() => expect(sortPost()).toBeDefined());
-    // 수량 분할 본문 없이 — 고른 LOT 과 정보 수량만.
     await expect(sortPost()?.json()).resolves.toEqual({
       dispositionTypeCode: 'SORT',
       lotIds: [8203],
@@ -117,7 +110,6 @@ describe('W-03-10 선별', () => {
       defectQty: 1050,
       reason: '합성 선별 사유',
     });
-    // 결과 상자 없이 알림만 — 새 부적합은 상단 링크가, LOT 별 결과는 LOT 표가 보인다(#352 사용자 지시).
     expect(await screen.findByText(t.form.success)).toBeInTheDocument();
     expect(document.querySelector('.disposition-result')).toBeNull();
   });
@@ -142,7 +134,6 @@ describe('W-03-10 선별', () => {
     await screen.findByText('SAMPLE-ML|0003');
 
     await user.click(screen.getByRole('radio', { name: '선별' }));
-    // 고르기 전에는 목록 위 안내만, 저장 후 처리 요약은 없다(#352).
     expect(screen.getByText(t.sort.selectNote)).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: t.sort.previewTitle })).toBeNull();
     await user.type(screen.getByLabelText(t.form.reasonLabel), '합성 선별 사유');
@@ -254,15 +245,12 @@ describe('W-03-10 선별', () => {
     });
     await screen.findByText('SAMPLE-ML|0003');
 
-    /* #352 — 정상 · 재작업은 어느 부적합에서도 고르지 않는다. */
     expect(screen.queryByRole('radio', { name: '정상' })).toBeNull();
     expect(screen.queryByRole('radio', { name: '재작업' })).toBeNull();
     expect(screen.getByRole('radio', { name: '폐기' })).toBeEnabled();
-    /* 심각도 오른쪽 「기존 부적합 건」 칸 — [기존 부적합 건 조회] 단추(#352). */
     expect(
       screen.getByRole('button', { name: t.inboundLot.openSortedFrom('SAMPLE-NC-0040') }),
     ).toHaveTextContent('기존 부적합 건 조회');
-    /* 어디서 왔는지는 「기존 부적합 건」 이름 옆 ⓘ 말풍선(#352). */
     expect(
       screen.getByRole('button', {
         name: '이 부적합 건은 [SAMPLE-NC-0040]에서 선별된 LOT에 대해 생성되었습니다.',

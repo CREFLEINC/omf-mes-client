@@ -48,7 +48,6 @@ describe('IssueDetailPane — 값 표기', () => {
     expect(screen.getByText(WAREHOUSE_LABEL)).toBeInTheDocument();
   });
 
-  /** 값 집합이 확정되지 않아 뜻을 붙이면 값이 정해질 때 조용히 틀린다 — 코드 그대로 낸다. */
   it('코드를 해석하지 않고 그대로 낸다', () => {
     renderPane();
 
@@ -63,7 +62,6 @@ describe('IssueDetailPane — 값 표기', () => {
     expect(screen.getByText(t.values.noReasonCode)).toBeInTheDocument();
   });
 
-  /** 짝 방향 단언 — 값이 실제로 보이고, 그 어느 자리에도 번호가 없다(`omf-mes#44`). */
   it('내부 번호를 어느 칸에도 내지 않는다', () => {
     const { container } = renderPane();
 
@@ -74,10 +72,6 @@ describe('IssueDetailPane — 값 표기', () => {
     }
   });
 
-  /**
-   * **상신 여부를 여기서 말하지 않는다** — 결재 진행 구획이 말한다. 같은 사실을 두 구획이
-   * 각자 말하면 한쪽만 고쳐질 때 화면이 자기 모순에 빠진다.
-   */
   it('상신 여부를 말하지 않는다', () => {
     const { container } = renderPane({ approvalRequestId: null });
 
@@ -86,7 +80,6 @@ describe('IssueDetailPane — 값 표기', () => {
 });
 
 describe('IssueDetailPane — ERP 적재 세 갈래', () => {
-  /** 계약이 「적재이지 전송이 아니다」라고 못 박았다 — 화면도 「전송됨」이라 적지 않는다. */
   it('적재됨을 「전송됨」이라 적지 않는다', () => {
     renderPane({ erpMessageQueued: true });
 
@@ -100,10 +93,6 @@ describe('IssueDetailPane — ERP 적재 세 갈래', () => {
     expect(screen.getByText(t.values.erpNotQueued)).toBeInTheDocument();
   });
 
-  /**
-   * **값이 오지 않은 것과 거짓을 가른다.** 계약이 이 필드를 선택으로 두어 오지 않는 응답이
-   * 실재하고, 그때 「적재되지 않음」으로 적으면 확인하지 않은 것을 말하는 것이 된다.
-   */
   it('값이 오지 않으면 그 사실을 따로 적는다', () => {
     renderPane({ erpMessageQueued: null });
 

@@ -38,7 +38,6 @@ describe('선택 개정 읽기 전용 상세', () => {
     await user.click(screen.getByRole('button', { name: 'Routing 상세 보기' }));
     const dialog = screen.getByRole('dialog', { name: 'Routing 상세' });
     await within(dialog).findByText('사출');
-    /* A안(사용자 결정 2026-12-03) — 머리는 두 줄(표준 · 필수 · 관리 묶음), 공정 하나 = 본문 한 줄, 조건은 ✓ / —. */
     expect(within(dialog).getByText('공정 2개')).toBeInTheDocument();
     expect(within(dialog).getByRole('columnheader', { name: '설비 필수' })).toHaveTextContent(
       '설비',

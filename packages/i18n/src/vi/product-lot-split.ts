@@ -1,4 +1,3 @@
-/** P-04-08 Tách LOT sản xuất (POP · tính năng 013). Thuật ngữ theo GLOSSARY.md. */
 export const productLotSplit = {
   title: 'Tách LOT sản xuất',
 

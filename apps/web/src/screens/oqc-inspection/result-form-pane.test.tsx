@@ -14,14 +14,12 @@ const t = messages.oqcInspection.result;
 const transition = messages.oqcInspection.transition;
 const hub = messages.common.inspectionHub;
 
-/* 수량과 판정은 한 단계다(사용자 지시 2026-11-09) — 넘기거나 다시 펼 일이 없다. */
 const confirmQuantities = (): void => undefined;
 const reopenQuantities = (): void => undefined;
 const confirm = messages.oqcInspection.confirm;
 
 const options = toCodeOptions(overallJudgmentCodeValues);
 
-/** 합계가 딱 맞는 초안 — 저장이 열리는 정상 경로다(480 + 15 + 5 = 500). */
 const MATCHING: QuantityDraft = { accepted: '480', rejected: '15', held: '5' };
 
 const renderPane = (overrides: Partial<ResultFormPaneProps> = {}) => {
@@ -153,7 +151,6 @@ describe('ResultFormPane — 막힌 사유 네 갈래', () => {
   it('잠긴 이유를 묶음에 한 번만 낸다 — 칸마다 달면 세 칸이 각각 다른 이유로 잠긴 것처럼 읽힌다', () => {
     renderPane({ round: toInspectionResultRound(confirmedRound), draft: MATCHING });
 
-    /* `getAllByText` 라 세 번 반복되면 길이가 3이 되어 죽는다. */
     expect(screen.getAllByText(t.confirmed)).toHaveLength(1);
   });
 
@@ -167,20 +164,12 @@ describe('ResultFormPane — 막힌 사유 네 갈래', () => {
     }
   });
 
-  /**
-   * ⭐ **막다른 길을 열어 두지 않는다.**
-   *
-   * 다른 곳이 남긴 「작성중」 회차에서 칸만 열어 두면, 저장은 서버에서 `UNIQUE(의뢰, 회차)` 에
-   * 걸려 409 로 되돌아오는데 「확정본이 아니다」라는 이유로 재검사 단추도 서지 않는다 —
-   * 그 회차를 끝낼 길이 화면 어디에도 없다.
-   */
   it('다른 곳이 남긴 「작성중」 회차도 잠그고 재검사 길을 연다 — 끝낼 길 없는 자리를 만들지 않는다', () => {
     renderPane({ round: toInspectionResultRound(draftRound), draft: MATCHING });
 
     expect(screen.getByLabelText(t.fields.accepted)).toBeDisabled();
     expect(screen.getByText(t.draftElsewhere)).toBeInTheDocument();
     expect(screen.getByText(t.blockedByDraftElsewhere)).toBeInTheDocument();
-    /* 여기서 할 수 있는 일이 하나 있어야 한다. */
     expect(screen.getByRole('button', { name: t.reinspect })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.save })).not.toBeInTheDocument();
   });
@@ -199,7 +188,6 @@ describe('ResultFormPane — 재검사 갈래', () => {
 
   it('재검사 중에는 칸이 열리고 새 회차가 쌓인다는 사실을 밝힌다', () => {
     renderPane({ round: null, isReinspecting: true, draft: MATCHING, judgment: 'ACCEPTED' });
-    /* 수량 · 판정을 다 채운 회차라 ① 이 접혀 있다 — 펼쳐 본다. */
     reopenQuantities();
 
     expect(screen.getByLabelText(t.fields.accepted)).toBeEnabled();
@@ -265,7 +253,6 @@ describe('ResultFormPane — 전이 경고', () => {
 
     await user.click(screen.getByRole('button', { name: t.save }));
     const dialog = screen.getByRole('dialog');
-    /* 대상 LOT 이 없으면 집은 LOT 기준의 상태 글(불합격 → 불량). */
     expect(
       within(dialog).getByText(messages.judgmentConfirm.pickedLotState.hold),
     ).toBeInTheDocument();
@@ -317,7 +304,6 @@ describe('ResultFormPane — 확인 창', () => {
 
     await userEvent.click(within(dialog).getByRole('button', { name: confirm.confirm }));
 
-    /* 검사한 시각은 창을 여는 순간 한 번 읽은 값이다 — 형식만 확인한다. */
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(String(onSave.mock.calls[0]?.[0])).toMatch(/^\d{4}-\d{2}-\d{2}T/);
   });
@@ -337,7 +323,6 @@ describe('ResultFormPane — 확인 창', () => {
   });
 });
 
-/* omf-all-around#126 — 합격판정개수 기준 자동 판정과 변경 사유(IQC #125 와 같은 규칙). */
 describe('ResultFormPane — 합격판정개수 기준 자동 판정', () => {
   const change = t.judgmentChange;
 

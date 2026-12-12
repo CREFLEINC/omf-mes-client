@@ -76,7 +76,6 @@ describe('요청 본문', () => {
     });
   });
 
-  /* 계약이 「생략 = 유지」라 비운 칸을 빠뜨리면 서버가 옛 값을 남긴다. */
   it('수정 본문은 비운 칸을 생략하지 않고 널로 싣는다', () => {
     const body = toItemResourceMapUpdate({
       ...toItemResourceMapFormValues(withAll!),
@@ -121,7 +120,6 @@ describe('유일 제약의 판정 키', () => {
     );
   });
 
-  /* 계약이 빈 값끼리도 같은 값으로 센다(`NULLS NOT DISTINCT`). */
   it('빈 공정·빈 설비도 키에 든다', () => {
     expect(rowResourceMapKey(itemCommon!)).toBe(
       resourceMapKeyOf({ processId: '', equipmentId: '', moldId: '8502' }),

@@ -1,18 +1,6 @@
 import type { components } from '@omf-mes/api-client';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 
-/**
- * W-05-06이 다루는 모양들.
- *
- * ⛔ **이 화면은 물건을 움직이지 않는다.** 예비품 줄은 **이미 만들어진 출고 건을 가리키기만**
- * 하고, 재고를 깎는 것은 물류의 일이다. 그래서 예비품 줄에 「출고를 만들 값」이 없다.
- *
- * ⛔ **누계 리셋을 다루지 않는다.** 계약의 실적 본문에 그 칸이 있지만 툴 예방보전 실적
- * (W-05-03)의 몫이다 — 여기서 함께 다루면 낙관적 잠금이 필요한 쓰기와 아닌 쓰기가 한 폼에 섞인다.
- *
- * 이 화면이 소유한다 — 다른 화면 슬라이스의 같은 이름 파일을 참조하지 않는다.
- */
-
 type MaintenanceResult = components['schemas']['MaintenanceResult'];
 
 export interface PageMeta {
@@ -32,12 +20,10 @@ export interface SelectOption {
   label: string;
 }
 
-/** 이 화면이 다루는 대상은 설비다 — 툴 실적은 카디널리티와 잠금이 달라 다른 화면이다. */
 export const EQUIPMENT_TARGET = 'EQUIPMENT';
 
 export interface ResultPartView {
   sparePartId: number;
-  /** 계약이 선택으로 두었다 — 오지 않으면 `null`이고 표는 내부 번호를 대신 그리지 않는다. */
   partName: string | null;
   usedQty: number;
   goodsIssueId: number | null;
@@ -93,7 +79,6 @@ export const toResultView = (source: MaintenanceResult): ResultView => ({
   })),
 });
 
-/** 서버가 준 시각을 공장 시각(`patterns/plant-time`)으로 보인다. 알아볼 수 없으면 원문 그대로 낸다. */
 export const formatMoment = (value: string): string => {
   return formatPlantDateTime(value) ?? value;
 };

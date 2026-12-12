@@ -29,7 +29,6 @@ const renderBanner = (notice: ReadinessNotice) =>
     </MemoryRouter>,
   );
 
-/* 배포 결과의 자재 준비 안내(사용자 결정 2026-12-09) — 요약만 먼저, W/O · 품목 줄은 누른 뒤에만. */
 describe('배포 결과 — 자재 준비 안내', () => {
   it('채울 자재뿐이면 요약 한 줄만 보이고, [자세히]를 눌러야 W/O · 품목 줄이 보인다', async () => {
     const user = userEvent.setup();
@@ -42,7 +41,6 @@ describe('배포 결과 — 자재 준비 안내', () => {
     expect(screen.getByText(tr.summary.toReplenish(1))).toBeInTheDocument();
     expect(screen.queryByText(tr.summary.unavailable(0))).not.toBeInTheDocument();
     expect(screen.queryByRole('table', { name: tr.tableLabel })).not.toBeInTheDocument();
-    /* 평소 흐름이다 — 부족 요청으로 보내는 링크를 두지 않는다. */
     expect(screen.queryByRole('link', { name: tr.openShortage })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: tr.showDetail }));

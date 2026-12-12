@@ -13,7 +13,6 @@ export interface ApplicationFormDialogProps {
   targetId: string;
   onChangeType: (targetTypeCode: string) => void;
   onChangeTarget: (targetId: string) => void;
-  /** 고른 유형의 대상 목록 */
   options: TargetOption[];
   fieldErrors: Record<string, string>;
   banner: ReactNode;
@@ -22,13 +21,6 @@ export interface ApplicationFormDialogProps {
   onAssign: () => void;
 }
 
-/**
- * 적용 대상 지정 창.
- *
- * ⭐ **공장 기본을 바꾸는 것은 한 번의 부름이다** — 옛 지정 해제와 새 지정을 **서버가 한
- * 트랜잭션으로** 처리한다(계약). 화면이 두 번 부르지 않으며, 사용자에게도 「옮겨진다」고
- * 미리 말한다 — 「이미 다른 캘린더를 따르는데 눌러도 되나」에서 멈추지 않게.
- */
 export const ApplicationFormDialog = ({
   targetTypeCode,
   targetId,
@@ -96,7 +88,6 @@ export const ApplicationFormDialog = ({
           onChange={onChangeTarget}
           error={fieldErrors.targetId}
           placeholder={t.targetPlaceholder}
-          /* ⭐ 이미 다른 캘린더를 따르는 공장을 골라도 된다 — 서버가 한 번에 옮긴다. 그 뜻은 ⓘ 로(관리웹 정리 시안 A). */
           info={targetTypeCode === TARGET_TYPES.plant ? t.plantMovesNote : undefined}
         />
       </div>

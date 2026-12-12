@@ -1,25 +1,13 @@
 import { createStubFetch, jsonResponse, type StubFetch } from '../../test/api-harness';
 import type { DispositionCandidate, DispositionDecision, Nonconformance } from './types';
 
-/**
- * 이 화면의 감지기가 쓰는 목 응답.
- *
- * ⚠ 값은 전부 **지어낸 합성값**이다 — 실 사번·품목코드·LOT 번호·거래처를 쓰지 않는다(공개 저장소 경계).
- */
 export interface RequestStubOptions {
-  /** 목록 조회를 실패시킨다. */
   listStatus?: number;
-  /** 상세 조회를 실패시킨다. */
   detailStatus?: number;
-  /** 등록 응답을 갈아 끼운다. */
   registerResponse?: () => Response;
-  /** 의뢰 응답을 갈아 끼운다. */
   requestResponse?: () => Response;
-  /** 등록이 «응답 없이» 실패한다 — 적용 여부를 모르는 상태를 만든다. */
   registerThrows?: boolean;
-  /** 심각도 코드값 목록을 비운다 — G-2 갈래. */
   emptySeverity?: boolean;
-  /** 후보 하나(반품·부적합 없음) 대신 셋을 낸다 — 배지 넷과 소스 전환을 잰다. */
   allCandidates?: boolean;
 }
 
@@ -39,7 +27,6 @@ const listBody = (items: unknown[], total = items.length): Record<string, unknow
   page: { page: 1, size: 50, total },
 });
 
-/** 반품 갈래 · 부적합 없음 — 등록부터 시작하는 기본 대상. */
 export const returnCandidate = (
   overrides: Partial<DispositionCandidate> = {},
 ): DispositionCandidate => ({
@@ -64,7 +51,6 @@ export const returnCandidate = (
   ...overrides,
 });
 
-/** 제품(OQC) 갈래 · 의뢰 전 — 부적합은 있고 의뢰만 남은 대상. */
 export const productCandidate = (
   overrides: Partial<DispositionCandidate> = {},
 ): DispositionCandidate => ({
@@ -177,7 +163,6 @@ const departmentFixture = {
   isActive: true,
 };
 
-/** 등록 뒤 상세가 서야 의뢰가 열린다 — 상태 저장소로 등록된 부적합을 기억한다. */
 interface StubState {
   created: Nonconformance[];
   requested: Set<number>;
@@ -204,7 +189,6 @@ export const requestStub = (options: RequestStubOptions = {}): StubFetch => {
   const detailOf = (nonconformanceId: number): Nonconformance | undefined => {
     const created = state.created.find((each) => each.nonconformanceId === nonconformanceId);
     if (created !== undefined) {
-      /* 방금 등록한 부적합도 의뢰하면 판정 대기로 넘어간다 — 등록과 의뢰를 이어서 하는 길을 따라간다. */
       return state.requested.has(nonconformanceId)
         ? { ...created, statusCode: 'PENDING_DECISION' }
         : created;

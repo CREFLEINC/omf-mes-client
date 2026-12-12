@@ -42,9 +42,6 @@ describe('SelectField', () => {
     expect(onChange).toHaveBeenCalledWith('FEFO');
   });
 
-  /*
-   * 비활성 컨트롤은 포커스를 받지 못해 사유를 시각으로만 두면 보조기술이 닿을 수 없다(배치 규범 4).
-   */
   it('비활성 사유를 항상 보이는 텍스트로 잇는다', () => {
     renderField({ disabled: true, disabledReason: '선출 정책은 지금 바꿀 수 없습니다.' });
 
@@ -53,7 +50,6 @@ describe('SelectField', () => {
     expect(trigger).toHaveAccessibleDescription('선출 정책은 지금 바꿀 수 없습니다.');
   });
 
-  /* 지금 고칠 수 있는 것을 먼저 보인다 — 오류가 있으면 안내를 밀어낸다. */
   it('오류가 안내보다 앞선다', () => {
     renderField({ note: '안내 문구', error: '필수 입력 항목입니다.' });
 

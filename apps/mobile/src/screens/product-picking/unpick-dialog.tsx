@@ -24,10 +24,6 @@ interface UnpickDialogProps {
   onProceed: (reasonCode: UnpickReasonCode, reasonText: string) => void;
 }
 
-/**
- * 피킹 빼기 확인 창(omf-all-around#403). 무엇이 빠지는지와 사유 — 「잘못 스캔」이 미리 골라져 있어 바꿀 때만 누른다
- * (사용자 결정 2026-12-03). 기타만 글을 받고, 글이 비면 [빼기]가 잠긴다.
- */
 export const UnpickDialog = ({ lot, line, uom, onCancel, onProceed }: UnpickDialogProps) => {
   const [reasonCode, setReasonCode] = useState<UnpickReasonCode>(DEFAULT_UNPICK_REASON);
   const [reasonText, setReasonText] = useState('');

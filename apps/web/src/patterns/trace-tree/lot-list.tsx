@@ -27,10 +27,8 @@ export interface TraceLotListProps {
   entries: readonly ListEntry[];
   selectedLotId: number | null;
   onSelect: (entry: ListEntry) => void;
-  /** 목록을 받는 중(처음) · 실패. 스캔 목록은 늘 `ready`. */
   status: 'loading' | 'error' | 'ready';
   error?: ReactNode;
-  /** 조건 상태 — 제목에 상대 · 기간, 「n개 중 m개」, [더 보기]. */
   condition?: {
     partnerLabel: string;
     from: string;
@@ -41,18 +39,10 @@ export interface TraceLotListProps {
     onMore: () => void;
   };
   statusName: (code: string) => string;
-  /** 목록 접기(제목 줄의 [목록 접기]). */
   collapse: PaneCollapse;
-  /** 제목 줄 오른쪽 끝 단추 — [최근 목록으로] · [엑셀 내보내기](목록에 대한 일 · 사용자 결정 2026-12-06). */
   actions?: ReactNode;
 }
 
-/**
- * 왼쪽 LOT 목록(FR-025) — 줄 전체를 눌러 고른다(C-1). 고른 줄은 오른쪽에 계보가 나타난다.
- * 칸: LOT 번호 · (스캔한 번호가 LOT 번호와 다르면) 스캔 번호 · 품목코드 · 품목명 · 공급사명 또는 고객명 · 기준일 · 상태.
- * 자재 기준의 날짜는 최근 목록이면 마지막 투입, 조건이면 입하일. 제품 기준은 LOT 마다 출하일 또는 입고일 하나라
- * 날짜 앞에 그 종류(「출하」·「입고」)를 둔다.
- */
 export const TraceLotList = ({
   direction,
   mode,
@@ -67,14 +57,9 @@ export const TraceLotList = ({
   actions,
 }: TraceLotListProps) => {
   const words = direction === 'FORWARD' ? t.material : t.product;
-  /* 스캔한 번호가 LOT 번호와 다른 줄(입하 LOT · 출하번호 · 시리얼로 찾은 줄)이 있을 때만 「스캔 번호」 칸을 둔다. */
   const sourceOf = (entry: ListEntry): string | null =>
     entry.source === null || entry.source.label === entry.row.lot.lotNo ? null : entry.source.label;
   const hasSource = mode === 'SCAN' && entries.some((entry) => sourceOf(entry) !== null);
-  /*
-   * 한 칸에 값 하나 — LOT 번호 · 품목코드 · 품목명 · 상대를 따로 둔다(사용자 지시 2026-12-08). 기본 폭은 흔한 값이 글자를 줄이지
-   * 않고 다 보이는 폭이다(「목록 글자 잘림」 사용자 지시 2026-12-09) — 칸이 좁으면 표가 옆으로 구른다. 더 길면 글자를 줄인다.
-   */
   const columns: Column<ListEntry>[] = [
     {
       key: 'lotNo',
@@ -124,7 +109,6 @@ export const TraceLotList = ({
       width: direction === 'BACKWARD' ? '152px' : '112px',
       render: (entry) => {
         const kind = entry.row.sortDateKind;
-        /* 날짜가 없으면 빈칸 대신 「투입 전」 · 「출하 전」(사용자 결정 2026-12-08 — 빈칸은 오류처럼 보였다). */
         if (entry.row.sortDate === null) {
           return <span className="trace-tree-date-none">{words.noDate}</span>;
         }
@@ -169,12 +153,6 @@ export const TraceLotList = ({
         ? t.list.ofTotal(entries.length, condition.total)
         : t.list.count(entries.length);
 
-  /*
-   * 목록 아래에는 안내 문장을 두지 않는다 — 필수가 아닌 문장은 걷는다(#360). 스캔 목록 안내(쌓임 · 다시 스캔 · 비우기)는
-   * 제목 「스캔한 LOT n / 200」 · 줄 강조 · [최근 목록으로] 단추가 이미 보인다(사용자 결정 2026-12-08). 조건 목록의
-   * 「최근 순으로 100개씩」 안내도 뺐다(사용자 지시 2026-12-10) — 순서는 날짜 칸, 더 있는지는 [더 보기] 단추가 보인다.
-   */
-
   return (
     <>
       <PaneListHead
@@ -183,7 +161,6 @@ export const TraceLotList = ({
         className="trace-tree-list-head"
         {...(actions === undefined ? {} : { action: actions })}
       >
-        {/* 조건 목록의 제목(상대 · 기간)은 길 수 있어 줄을 접어 다 보이고, 전체는 마우스를 올려도 보인다. */}
         <h2 className="pane-title trace-tree-list-title" title={title}>
           {title}
         </h2>
@@ -244,7 +221,6 @@ export const TraceLotList = ({
   );
 };
 
-/** 목록 실패 — 권한 없음(403)은 권한 안내(다시 시도 없음), 그 밖은 다시 시도. */
 export const TraceListFailure = ({
   error,
   direction,

@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** PDA tra cứu tồn kho — tồn kho của kho được gán cho PDA này. */
 export const stockInquiry: Translated<typeof ko.stockInquiry> = {
   title: 'Tra cứu tồn kho',
   search: {

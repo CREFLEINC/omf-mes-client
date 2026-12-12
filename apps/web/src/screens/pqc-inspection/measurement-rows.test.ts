@@ -27,7 +27,6 @@ describe('toMeasurementRows', () => {
   });
 
   it('채번 값이 아니라 목록 내 위치로 1부터 센다 — 계약이 그렇게 못박았다', () => {
-    /* 시퀀스가 5·10·20 이라 그대로 보이면 「5번 항목」이 된다. */
     const rows = toMeasurementRows(itemSpecs, []);
 
     expect(rows[0]?.displayNo).toBe(1);

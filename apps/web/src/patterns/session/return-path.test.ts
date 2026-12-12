@@ -28,20 +28,11 @@ describe('readReturnPath — 돌아갈 수 있는 주소만 꺼낸다', () => {
     expect(readReturnPath({ from: 42 })).toBeNull();
   });
 
-  /**
-   * ⛔ **바깥으로 나가는 주소를 그대로 쓰지 않는다.** 이동 상태는 브라우저 히스토리에 남는
-   * 값이라 이 앱이 쓴 것이라고 단정할 수 없다 — 검사 없이 넘기면 로그인 직후 남의 사이트로
-   * 나가는 길이 되고, 그 화면은 방금 로그인한 사람에게 우리 화면처럼 보인다.
-   */
   it('절대 주소로 나가지 않는다', () => {
     expect(readReturnPath({ from: 'https://evil.example/steal' })).toBeNull();
     expect(readReturnPath({ from: 'http://evil.example' })).toBeNull();
   });
 
-  /**
-   * ⚠ **`//`로 시작하는 값이 함정이다.** 「`/`로 시작하면 내부 주소」라는 검사 하나만 두면
-   * 프로토콜 상대 주소가 그대로 통과해 바깥으로 나간다.
-   */
   it('프로토콜 상대 주소로 나가지 않는다', () => {
     expect(readReturnPath({ from: '//evil.example/steal' })).toBeNull();
   });
@@ -50,14 +41,12 @@ describe('readReturnPath — 돌아갈 수 있는 주소만 꺼낸다', () => {
     expect(readReturnPath({ from: 'dashboard' })).toBeNull();
   });
 
-  /** 자기 자신으로 돌려보내면 로그인이 끝나지 않는다. */
   it('로그인 화면으로 되돌리지 않는다', () => {
     expect(readReturnPath({ from: '/login' })).toBeNull();
     expect(readReturnPath({ from: '/login?next=/dashboard' })).toBeNull();
   });
 });
 
-/** 합성 사용자 번호 — 계약 예시값을 쓰지 않는다(공개 저장소 경계). */
 const SIGNED_IN = 8101;
 const SOMEONE_ELSE = 8102;
 
@@ -103,10 +92,6 @@ describe('resolveReturnPath — 보던 사람이 다르면 첫 화면으로(omf-
   });
 });
 
-/**
- * 로그인 화면과 그 라우트의 가드가 함께 쓰는 「갈 곳」(omf-mes-client#1903 재발). 두 자리가 다른
- * 답을 내면 가드의 답이 나중에 걸려 이긴다.
- */
 describe('resolveSignedInPath — 비밀번호를 바꿔야 하면 변경 화면이 먼저', () => {
   const USER = 8101;
 

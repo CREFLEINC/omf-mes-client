@@ -19,7 +19,6 @@
   color: var(--on-surface-muted);
 }
 
-/* 홈의 업무 행과 같은 모양 - 아이콘 칸 · 이름 · 화살표. 행 전체가 누르는 곳이다. */
 .settings__row {
   display: flex;
   align-items: center;
@@ -44,7 +43,6 @@
   font-weight: 600;
 }
 
-/* 지금 붙은 서버 주소. 이름 칸이 남은 폭을 가져가고 값은 줄이지 않는다 - 주소는 잘리면 못 쓴다. */
 .settings__value {
   flex: 0 0 auto;
   font: var(--type-body-sm);
@@ -74,7 +72,6 @@
   outline-offset: 2px;
 }
 
-/* 단말 코드처럼 보이기만 하는 줄 — 누르는 곳이 아니다(omf-all-around#439). 코드는 고정폭 숫자로 진하게. */
 .settings__row--static {
   cursor: default;
   padding-inline-end: var(--space-3);

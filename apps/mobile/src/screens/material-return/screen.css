@@ -1,15 +1,12 @@
-/* M-01-15 반납 입고 — 시안 ⑤(화면 전용 `mreturn*`). */
 
 .mreturn {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   min-height: 100%;
-  /* 아래 여백은 공용 규칙(with-bottom-action-bar · docked-pad-open)이 정한다 — 96px 를 두면 화면이 넘쳐 위가 밀렸다. */
   padding: var(--space-4);
 }
 
-/* 작업 카드의 품목명 · LOT — 한 줄씩. 숫자판이 열려도 수량 칸이 카드 아래 보이도록 카드를 낮게 둔다. */
 .mreturn .task-header__caption dd {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -50,10 +47,6 @@
   margin: 0;
 }
 
-/*
- * 긴 품목명(베트남 공급사 품명 등)은 줄을 바꿔 카드 안에 다 보인다 — 자르지 않는다(PDA 카드 규칙 · 적치 카드와 같다).
- * 단추 바탕은 글자를 한 줄로 두므로 카드에서 풀어 준다(실제 앱 확인 F-05).
- */
 .mreturn__wo,
 .mreturn__wo * {
   white-space: normal;
@@ -63,7 +56,6 @@
   font-family: var(--font-mono, ui-monospace, monospace);
 }
 
-/* W/O 번호 — 식별 코드라 굵게 하지 않는다(PDA 최근 화면 정돈 2026-12-10). */
 .mreturn__wo-no {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-weight: 400;
@@ -92,12 +84,10 @@
   font: var(--type-title-sm);
 }
 
-/* 스캔 구역의 테두리 빛이 단추에 닿지 않게 한 칸 띄운다. */
 .mreturn__by-wo {
   margin-top: var(--space-2);
 }
 
-/* W/O 로 찾기 */
 .mreturn__find {
   display: flex;
   flex-direction: column;
@@ -163,7 +153,6 @@
   color: var(--on-surface);
 }
 
-/* 끝난 한 건 — 결과 머리 아래 이름표 · 값 한 줄씩. */
 .mreturn__done {
   padding: var(--space-3);
   border: 1px solid var(--outline-variant);
@@ -176,7 +165,6 @@
   font-family: var(--font-mono, ui-monospace, monospace);
 }
 
-/* FitName 은 블록이어야 칸 폭을 넘는지 잰다. */
 .mreturn__done-lot > span {
   display: block;
   overflow: hidden;

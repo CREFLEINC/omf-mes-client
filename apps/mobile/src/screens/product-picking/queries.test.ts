@@ -20,7 +20,6 @@ const capturing = (pathname: string, body: unknown, seen: URL[]): StubRoute => (
 });
 
 describe('오늘 출하분', () => {
-  /* 계약이 날짜로 받는다. 시각까지 실으면 서버가 요청을 물리고 목록이 영영 뜨지 않는다. */
   it('시각 없이 날짜만 잡는다', () => {
     const day = shipDay(new Date(2026, 8, 1, 14, 30));
 
@@ -45,7 +44,6 @@ describe('오늘 출하분', () => {
     expect(seen[0]?.searchParams.get('shipDateTo')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
-  /* 값 목록이 확정 전이라 지어내 실으면 값이 달라지는 날 목록이 조용히 빈다. */
   it('상태 코드로 거르지 않는다', async () => {
     const seen: URL[] = [];
     const fetch = createStubFetch([

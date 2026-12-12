@@ -143,12 +143,10 @@ describe('WorkOrderCloseTodoPane', () => {
     expect(items[0]).not.toHaveTextContent(sessions.unknown);
     expect(items[0]).toHaveTextContent(sessions.STOPPED);
     expect(items[0]).toHaveTextContent(t.session.startedAt('2026-08-23 09:00'));
-    /* 작업자를 모르면 자리를 비운다(단말 코드가 없으면 단말 자리만 「확인할 수 없음」). */
     expect(items[1]?.textContent).toBe(
       `${sessions.unknown}${sessions.RUNNING}${t.session.startedAt('2026-08-23 10:00')}${sessions.forceEnd}`,
     );
     expect(items[1]).toHaveTextContent(sessions.RUNNING);
-    /* 어디서 끝내는지는 ⓘ 로 읽힌다 — 줄 아래 안내문을 펴 두지 않는다. */
     expect(
       screen.getByRole('button', { name: sessions.action(messages.workHoldRegister.title) }),
     ).toBeInTheDocument();

@@ -42,7 +42,6 @@ describe('GiFilterBar — 모아서 적용', () => {
     expect(screen.getByLabelText(t.historyFields.q)).toHaveValue('GI-2026');
   });
 
-  /* 조건을 고치는 동안 조회가 나가면 반쯤 지운 검색어로 요청이 나간다. */
   it('입력만으로는 조회하지 않는다', async () => {
     const { onSearch, user } = renderBar();
 
@@ -76,7 +75,6 @@ describe('GiFilterBar — 모아서 적용', () => {
     expect(screen.getAllByLabelText(t.historyFields.periodTo)).toHaveLength(1);
   });
 
-  /* 기본 기간이 없다는 사실은 출고일 라벨 옆 ⓘ 로 읽힌다 — 늘 펼쳐 두지 않는다(관리웹 정리 시안 A). */
   it('기본 기간이 없다는 사실은 출고일 옆 ⓘ 의 설명으로 읽힌다', () => {
     renderBar();
 
@@ -84,17 +82,12 @@ describe('GiFilterBar — 모아서 적용', () => {
     expect(screen.queryByText(t.historyFilters.periodNote)).not.toBeInTheDocument();
   });
 
-  /**
-   * **대상 조건 줄의 라벨과 겹치지 않는다.** 두 탭이 같은 낱말을 쓰면 한 화면 안에서 같은
-   * 이름의 컨트롤이 둘이 되고, 이름으로 집는 조작·시험이 어느 것을 집었는지 알 수 없게 된다.
-   */
   it('라벨이 대상 조건 줄과 다르다', () => {
     expect(t.historyFields.periodFrom).not.toBe(t.fields.periodFrom);
     expect(t.historyFields.periodTo).not.toBe(t.fields.periodTo);
     expect(t.historyFields.q).not.toBe(t.fields.q);
   });
 
-  /** 창고는 이 탭의 조건 축이 아니다 — 열로만 보인다(계획 §5.5). */
   it('창고 조건 칸을 두지 않는다', () => {
     renderBar();
 
@@ -103,10 +96,6 @@ describe('GiFilterBar — 모아서 적용', () => {
 });
 
 describe('GiFilterBar — 초기화', () => {
-  /**
-   * 날짜 컨트롤에 값 비우기가 없어(설치본 실측) 기간을 푸는 길이 「초기화」뿐이다.
-   * 부모에게만 알리면 아직 조회하지 않은 값은 주소가 바뀌지 않아 **고른 기간이 그대로 남는다.**
-   */
   it('초기화가 자기 편집 상태까지 비운다', async () => {
     const { onReset, onSearch, user } = renderBar();
 
@@ -123,17 +112,12 @@ describe('GiFilterBar — 초기화', () => {
 });
 
 describe('GiFilterBar — 자리표시 코드 셋', () => {
-  /**
-   * **값을 지어내지 않는다.** 고를 것이 없는데 「전체」만 있으면 목록이 준비된 것처럼 보인다 —
-   * 왜 비었는지는 안내가 말한다.
-   */
   it('값 목록이 비어도 칸 아래에 안내문을 달지 않는다', () => {
     renderBar();
 
     expect(screen.queryByText(messages.pendingCode.note)).not.toBeInTheDocument();
   });
 
-  /* 초기화는 바뀐 것이 있을 때만 보인다(C-6) — 걸린 조건을 두고 잰다. */
   it('비어 있어도 아무것도 잠그지 않는다', () => {
     renderBar({ appliedFilters: applied({ q: 'GI-2026' }) });
 
@@ -141,7 +125,6 @@ describe('GiFilterBar — 자리표시 코드 셋', () => {
     expect(screen.getByRole('button', { name: messages.common.reset })).toBeEnabled();
   });
 
-  /* 전환 감지기 — 값이 오면 고를 수 있고 안내가 사라진다. */
   it('값 목록이 차면 고를 수 있다', async () => {
     const { onSearch, user } = renderBar({
       statusOptions: [{ value: 'SAMPLE_GI_STATUS_A', label: 'SAMPLE_GI_STATUS_A' }],
@@ -165,7 +148,6 @@ describe('GiFilterBar — 자리표시 코드 셋', () => {
 });
 
 describe('GiFilterBar — 조건 칩', () => {
-  /* C-6 — 보이는 칸(출고일 · 폐기 사유 · 출고번호)의 조건은 칩으로 겹쳐 적지 않는다. 접힌 출고 유형 · 상태만 칩이 된다. */
   it('접힌 칸에 걸린 조건만 칩이 된다', () => {
     renderBar({
       appliedFilters: applied({
@@ -181,7 +163,6 @@ describe('GiFilterBar — 조건 칩', () => {
     expect(
       screen.queryByText(t.historyFilters.chipPeriodBoth('2026-08-01', '2026-08-05')),
     ).not.toBeInTheDocument();
-    /* 칩은 상태 하나이고 ×도 하나다. */
     expect(screen.getAllByRole('button', { name: /조건 해제$/ })).toHaveLength(1);
   });
 
@@ -213,17 +194,12 @@ describe('GiFilterBar — 조건 칩', () => {
   it('조건이 없으면 칩도 없다', () => {
     renderBar();
 
-    /* 선행 단언 — 조건 줄이 실제로 그려져야 「칩이 없다」가 뜻을 갖는다. */
     expect(screen.getByRole('button', { name: messages.common.search })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /조건 해제$/ })).not.toBeInTheDocument();
   });
 });
 
 describe('GiFilterBar — 주소가 정본이다', () => {
-  /**
-   * **되돌림을 참조가 아니라 값으로 판정한다.** 부모가 다시 그려질 때마다 되돌리면
-   * 조회 응답이 도착하는 순간 사용자가 치던 값이 사라진다(`omf-mes#43`).
-   */
   it('내용이 같은 새 객체로 다시 그려도 치던 값이 남는다', async () => {
     const props = baseProps();
     const { rerender } = render(<GiFilterBar {...props} />);

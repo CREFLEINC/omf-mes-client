@@ -29,7 +29,6 @@ const STATUS_TONE: Record<ItemCompareStatus, 'success' | 'error' | 'info' | 'idl
 };
 
 export interface VersionCompareDialogProps {
-  /** 이 기준의 버전 — 서버 순서(최신이 위) 그대로. */
   versions: InspectionPlanVersion[];
   initialBaseId: number;
   initialTargetId: number;
@@ -37,12 +36,6 @@ export interface VersionCompareDialogProps {
   onClose: () => void;
 }
 
-/**
- * 버전 비교(사용자 지시 · omf-all-around#196) — 두 버전의 설정과 검사 항목을 견준다.
- *
- * 서버에 비교 경로가 없다 — 이미 있는 버전 상세 · 검사 항목 조회로 두 버전을 불러 화면이 견준다.
- * 보기 전용이라 저장할 것이 없다. 창은 「닫기」로만 닫는다.
- */
 export const VersionCompareDialog = ({
   versions,
   initialBaseId,
@@ -65,7 +58,6 @@ export const VersionCompareDialog = ({
     value: String(version.inspectionPlanVersionId),
     label: `${t.values.version(version.planVersion)} · ${resolveVersionStatus(version.statusCode).label}`,
   }));
-  /* 같은 버전끼리는 견줄 것이 없다 — 반대쪽에서 고른 버전은 선택지에서 뺀다. */
   const optionsExcept = (id: number) => options.filter((option) => option.value !== String(id));
   const versionLabel = (id: number): string => {
     const version = versions.find((each) => each.inspectionPlanVersionId === id);
@@ -109,10 +101,6 @@ export const VersionCompareDialog = ({
     const allItemRows = compareItems(baseItems.data.items, targetItems.data.items, labels);
     const itemRows = hideSame ? allItemRows.filter((row) => row.status !== 'same') : allItemRows;
 
-    /*
-     * 칸 강조 — 바뀐 값은 파랑, 추가는 초록, 삭제는 빨강(머리의 범례와 같다 · 사용자 시안 #196).
-     * 디자인 시스템 표에 칸 색을 칠할 길이 없어 표시 글자에 이름을 붙이고 CSS 가 그 칸(td)을 칠한다.
-     */
     const cell = (value: string, tone?: 'changed' | 'added' | 'removed'): ReactNode =>
       tone === undefined ? (
         value
@@ -135,7 +123,6 @@ export const VersionCompareDialog = ({
         render: (row) => cell(row.target, row.changed ? 'changed' : undefined),
       },
     ];
-    /* 검사 항목 · 두 버전 값 · 변경 칩(사용자 시안 · #196). 바뀐 칸은 칩에 마우스를 올리면 「전 → 후」로 보인다. */
     const itemColumns: Column<ItemCompareRow>[] = [
       {
         key: 'code',
@@ -167,7 +154,6 @@ export const VersionCompareDialog = ({
         >
           <div className="inspection-standard-section-head">
             <h3 className="pane-title">{t.compare.settingsTitle}</h3>
-            {/* 범례 — 칸 색의 뜻(사용자 시안 · #196) */}
             <ul className="inspection-standard-compare-legend">
               <li data-tone="changed">{t.compare.legendChanged}</li>
               <li data-tone="added">{t.compare.legendAdded}</li>

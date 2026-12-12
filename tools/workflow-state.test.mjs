@@ -46,7 +46,6 @@ test('설계 변동 기준에는 공통 공지 참조가 필요하다', () => {
   assert.ok(errors.some((error) => error.includes('notice-ref')));
 });
 
-/* 팀 번호가 폐지되기 전에 만든 로컬 상태에는 team 이 남아 있다. 그것 때문에 막지 않는다. */
 test('팀 번호가 남은 옛 상태를 받아들인다', () => {
   const errors = validateState({
     schemaVersion: 1,
@@ -143,10 +142,6 @@ test('저장소 정책 검사가 폐기된 하네스를 감지한다', () => {
   );
 });
 
-/*
- * .client-dev/ 에는 로컬 상태·요청서·설계 참조 클론이 들어간다. 개인 작업 환경이라
- * 저장소에 올리지 않는다. .gitignore 는 이미 추적 중인 파일을 막지 못한다.
- */
 test('.client-dev/ 가 추적되면 잡아낸다', () => {
   const root = mkdtempSync(path.join(tmpdir(), 'workflow-client-dev-'));
   execFileSync('git', ['init', '--quiet'], { cwd: root });
@@ -161,7 +156,6 @@ test('.client-dev/ 가 추적되면 잡아낸다', () => {
     ),
   );
 
-  /* 보인 것만 빼면 되는 줄로 읽히지 않도록 몇 건인지를 함께 말한다. */
   for (const name of ['a.md', 'b.md', 'c.md']) {
     writeFileSync(path.join(root, '.client-dev/requests', name), 'x\n');
   }

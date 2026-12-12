@@ -22,7 +22,6 @@ const entry: PrintLogEntry = {
 };
 
 describe('인쇄 진단 기록', () => {
-  // ⚠ 현장 단말은 키오스크라 이 파일이 사유를 아는 유일한 자리다.
   it('프린터가 하나도 없었다는 사실을 남긴다', () => {
     expect(formatPrintLog(entry)).toContain('단말 프린터=(없음)');
     expect(formatPrintLog(entry)).toContain('고른 프린터=(못 고름)');
@@ -37,7 +36,6 @@ describe('인쇄 진단 기록', () => {
     expect(line).toContain('TSC TH240 | Microsoft Print to PDF');
   });
 
-  // ⚠ 기본 표시와 보이는 이름이 사유를 가르는 값이다 — 둘 다 남는지 못박는다.
   it('기본 표시와 보이는 이름을 함께 남긴다', () => {
     const line = formatPrintLog({
       ...entry,
@@ -47,7 +45,6 @@ describe('인쇄 진단 기록', () => {
     expect(line).toContain('TSC_TH240 (보이는이름=TSC TH240) [기본]');
   });
 
-  // ⛔ 환경변수가 앱까지 왔는지 로그에서 갈려야 한 번에 끝난다.
   it('지정값이 앱까지 오지 않았으면 그렇게 남긴다', () => {
     expect(formatPrintLog(entry)).toContain('지정값=(없음)');
     expect(formatPrintLog({ ...entry, preferred: 'TSC TH240' })).toContain('지정값=TSC TH240');

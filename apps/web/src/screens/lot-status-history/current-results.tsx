@@ -56,7 +56,6 @@ const statusLabel = (options: readonly FilterOption[], value: string): string =>
 const quantity = (value: number | null): string =>
   value === null ? EMPTY : new Intl.NumberFormat('ko-KR').format(value);
 
-/** 칸 안 한 줄 — 넘치면 말줄임하고 전체 값은 title 로(app.css .lot-status-one-line). */
 const OneLine = ({ text }: { text: string }) => (
   <span className="lot-status-one-line" title={text}>
     {text}
@@ -64,9 +63,7 @@ const OneLine = ({ text }: { text: string }) => (
 );
 
 interface CurrentResultsProps {
-  /** 목록 접기(제목 줄 「목록 접기」 · #350) — 건수는 이 목록이 채운다. */
   collapse: PaneCollapse;
-  /** 목록 건수를 화면에 알린다 — 접힌 「목록」 탭이 건수를 보인다(#350). */
   onTotalChange: (total: number | undefined) => void;
   filters: LotFilters;
   page: number;
@@ -74,13 +71,10 @@ interface CurrentResultsProps {
   lotTypeOptions: readonly FilterOption[];
   onSortChange: (sort: LotStatusSort) => void;
   onPageChange: (page: number) => void;
-  /** 한 쪽에 보일 LOT 수(20 · 50 · 100) — 바꾸면 첫 쪽으로 간다. */
   pageSize: LotPageSize;
   onPageSizeChange: (size: LotPageSize) => void;
   onSelectLot: (lotId: number) => void;
-  /** 지금 상세에 연 LOT — 그 줄을 파란 바탕으로 표시한다. */
   selectedLotId: number | null;
-  /** 005 FR-035 — 행의 입하 LOT 번호를 누르면 그 입하 LOT 으로 거른다. 없으면 번호를 글로만 보인다. */
   onFilterInboundLot?: (ref: InboundLotRef) => void;
 }
 
@@ -99,10 +93,6 @@ export const CurrentResults = ({
   collapse,
   onTotalChange,
 }: CurrentResultsProps) => {
-  /*
-   * 들어오자마자 목록을 띄운다(사용자 2026-10-30) — 아직 조회 단추를 누르지 않았으면(유형이 빈 값) 「전체」 유형으로
-   * 부른다. 조회 단추를 눌렀을 때와 같은 조건이다.
-   */
   const query: LotFilters =
     filters.lotType === '' ? { ...filters, lotType: ALL_LOT_TYPES } : filters;
   const list = useLotStatusList(query, page, requestedPageSize);
@@ -111,10 +101,6 @@ export const CurrentResults = ({
   const uomCodeOf = useUomCodeOf();
   const itemNames = useItemNameSources(list.data?.rows.map((row) => row.itemId) ?? []);
 
-  /*
-   * 품목은 코드 · 이름 두 칸이다(사용자 지시 2026-11-20). 못 푼 갈래는 코드 칸에 풀이의 사유를 내고 이름 칸은 비운다.
-   * 미사용 품목 표시는 이름 칸에 붙인다.
-   */
   const itemCodeText = (itemId: number): string => {
     const source = itemNames.get(itemId);
     const item = source?.entries[0];
@@ -130,12 +116,6 @@ export const CurrentResults = ({
     const name = item.name ?? item.label;
     return item.isActive ? name : t.values.inactive(name);
   };
-  /*
-   * 열 짜임은 검사 조회·판정 대기 목록을 따른다(사용자 2026-10-30) — 찾는 값(LOT · 품목)이 앞에 넓게, 상태 · 수량 ·
-   * 사유는 좁게, 일시는 맨 끝이다. 모든 열은 가운데 정렬이다(사용자 2026-10-30). 폭은 px 로 두고 사용자가 끌어 바꾼 폭 · 순서는 브라우저에
-   * 남는다(useColumnWidths · useColumnOrder). 긴 값은 칸 안에서 말줄임하고 전체 값은 title 로 보인다.
-   *   LOT 260 · 품목 320 · 현재 상태 88 · 보유 수량 120 · 사유 160 · 최근 상태 변경 160
-   */
   const columns: Column<LotStatusRow>[] = [
     {
       key: 'lotNo',
@@ -144,14 +124,12 @@ export const CurrentResults = ({
       sortable: true,
       render: (row) => (
         <span className="lot-no-with-type">
-          {/* LOT 유형 라벨 — 번호 왼쪽(사용자 2026-10-30). */}
           {row.lotTypeCode !== null && (
             <Chip variant="status" status="info" size="sm">
               {lotTypeOptions.find((option) => option.value === row.lotTypeCode)?.label ??
                 t.values.unlisted(row.lotTypeCode)}
             </Chip>
           )}
-          {/* 008 — 자재 LOT 번호(칸 구분 `|`)는 끝 칸(`0001-S1`)이 원래 LOT 과 가르는 자리라 앞을 줄이고 끝 칸을 남긴다(W-02-09 와 같다). */}
           <span
             className="lot-status-one-line"
             title={row.lotNo}
@@ -192,10 +170,6 @@ export const CurrentResults = ({
       header: t.current.columns.onHand,
       align: 'end',
       width: '120px',
-      /*
-       * 피처 018 FR-016 — 반제품 줄은 재고 잔액이 없어 이 칸이 비었다. 그 줄만 남은 수량(서버 셈)을 보인다. 칸 이름 「보유
-       * 수량」은 그대로(시안 가정), 반제품이 아닌 줄의 값은 지금과 같다(SC-006).
-       */
       render: (row) => {
         const qty = row.lotTypeCode === WIP_LOT_TYPE ? row.wipRemainingQty : row.onHandQty;
         return (
@@ -203,7 +177,6 @@ export const CurrentResults = ({
         );
       },
     },
-    /* 보류량 — 종전 「LOT 상태 변경」 탭 목록의 열을 옮겨 왔다(탭 통합 · 사용자 결정 2026-12-08). */
     {
       key: 'heldQty',
       header: t.current.columns.held,
@@ -229,10 +202,6 @@ export const CurrentResults = ({
         />
       ),
     },
-    /*
-     * 005 FR-035 — 입하 LOT(없으면 빈칸). 번호를 누르면 그 입하 LOT 으로 거른다 — 줄 고르기(줄 아무 곳이나 누르면 상세)와
-     * 겹치지 않게 단추가 누름을 줄로 넘기지 않는다.
-     */
     {
       key: 'inboundLot',
       header: t.current.columns.inboundLot,
@@ -266,7 +235,6 @@ export const CurrentResults = ({
     },
   ];
   const ordered = useColumnOrder('omf-mes:lot-status:columns:current:order', columns);
-  /* 좌우 배치에서는 열을 줄이지 않고 표 안에서 가로로 구른다 — 검사 조회·판정 대기 목록과 같다. */
   const resizable = useColumnWidths('omf-mes:lot-status:columns:current', ordered, {
     fitContent: true,
   });
@@ -287,7 +255,6 @@ export const CurrentResults = ({
   const currentPage = meta !== undefined && meta.page > 0 ? meta.page : page;
   const pageSize = meta !== undefined && meta.size > 0 ? meta.size : requestedPageSize;
   const totalPages = Math.ceil((meta?.total ?? 0) / pageSize);
-  /* 고를 수 없는 크기(20 · 50 · 100 밖)를 서버가 돌려주면 크기 칸이 비므로 고른 크기를 보인다. */
   const shownPageSize: LotPageSize =
     LOT_PAGE_SIZES.find((size) => size === pageSize) ?? requestedPageSize;
   const listTotal = meta?.total;
@@ -304,7 +271,6 @@ export const CurrentResults = ({
         titleId="lot-current-results-title"
         collapse={{ ...collapse, count: listTotal }}
       >
-        {/* 권한 밖 제외 안내는 제목 바로 옆, 글 길이만큼만(사용자 2026-10-30). */}
         {summary.data?.outOfScopeCount != null && summary.data.outOfScopeCount > 0 && (
           <p className="iqc-inspection-action-note lot-status-scope-note" data-tone="info">
             <Icon name="info" size={14} aria-hidden />
@@ -312,10 +278,6 @@ export const CurrentResults = ({
           </p>
         )}
       </PaneListHead>
-      {/*
-       * 상태별 건수 줄(정상 · 검사 대기 · 불량 · 폐기)과 「LOT 현황」 제목은 뺐다 — 탭 이름과 겹친다(사용자 지시 2026-12-05).
-       * 제목 줄은 「LOT 목록 N건」 하나다. 요약 조회는 권한 밖 제외 안내 · 갱신 시각에만 쓴다.
-       */}
       {list.isPending && (
         <div role="status" aria-label={t.current.list.loading}>
           <SkeletonText lines={3} />
@@ -335,10 +297,6 @@ export const CurrentResults = ({
       )}
       {list.data !== undefined && (
         <>
-          {/*
-           * 줄 아무 곳이나 눌러 그 LOT 상세를 연다 — LOT 번호를 따로 누르는 길은 두지 않는다(사용자 2026-10-30, PQC
-           * 검사 대기 목록과 같다). 고른 줄은 파란 바탕이다(`.inspection-queue-table`).
-           */}
           <div
             ref={fit.ref}
             className="wide-table lot-status-table lot-status-list-table inspection-queue-table cells-start"
@@ -385,10 +343,6 @@ export const CurrentResults = ({
           </div>
         </>
       )}
-      {/*
-       * 표와 쪽 이동 줄 사이 오른쪽 — 마지막 갱신 + [갱신](사용자 2026-10-30 · 자리는 2026-11-23 지시). 요약과 목록을 함께
-       * 다시 부른다. 「조회 기준」 자리를 이어받는다(두 시각을 나란히 두면 헷갈린다). 첫 조회 중 · 실패 때도 늘 보인다(종전과 같다).
-       */}
       <div className="lot-status-refresh-foot">
         <RefreshStatus
           updatedAt={Math.max(list.dataUpdatedAt, summary.dataUpdatedAt)}
@@ -405,7 +359,6 @@ export const CurrentResults = ({
           meta={{ page: currentPage, size: shownPageSize, total: meta.total }}
           onChangePage={onPageChange}
           onChangeSize={onPageSizeChange}
-          /* 쪽 크기 선택은 작게, 처음~마지막 단추는 크게 — 화면 안 쪽 이동을 같은 크기로(사용자 2026-10-30). */
           controlSize="sm"
           buttonSize="md"
         />

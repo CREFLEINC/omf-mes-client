@@ -8,10 +8,6 @@ import { ApiClientProvider } from '../../patterns/api-context';
 import { toApiError } from '../../patterns/request';
 import { DASHBOARD_REFRESH_INTERVAL_MS, useDashboardSummary } from './queries';
 
-/**
- * `GET /app/dashboard-summary` 를 실제로 부른다(omf-all-around#112). 한동안 서버에 경로가 없어
- * 부르지 않고 501로 거부했었다(#1063) — 그 차단이 되살아나면 화면은 다시 「준비 중」에 갇힌다.
- */
 const summaryBody = {
   baseDate: '2026-10-16',
   plantId: 1,
@@ -73,10 +69,6 @@ describe('useDashboardSummary', () => {
   });
 });
 
-/**
- * 다른 화면에서 판정을 확정하고 메뉴로 돌아오면 그 결과가 바로 보여야 한다(omf-all-around#124).
- * 앱 기본 신선도(30초) 안에 돌아와도 캐시만 보이고 끝나면 F5 전까지 옛 숫자가 남는다.
- */
 describe('useDashboardSummary — 화면에 다시 들어올 때', () => {
   it('앱 기본 신선도 안이어도 다시 부른다', async () => {
     const fetch = vi.fn(
@@ -85,7 +77,6 @@ describe('useDashboardSummary — 화면에 다시 들어올 때', () => {
 
     const first = renderHookWithProviders(() => useDashboardSummary({}), { fetch });
     const { queryClient, apiClient } = first;
-    // 앱 기본 신선도(app/providers.tsx 의 30초) — screens 는 app 을 참조하지 못해(dep:check) 값만 맞춘다.
     queryClient.setDefaultOptions({
       queries: { ...queryClient.getDefaultOptions().queries, staleTime: 30_000 },
     });
@@ -104,10 +95,6 @@ describe('useDashboardSummary — 화면에 다시 들어올 때', () => {
   });
 });
 
-/**
- * ⭐ 대시보드만 주기 자동 갱신(사용자 결정 2026-10-16, omf-all-around#115). 앱 전역 기본값에
- * 번지지 않았는지는 `app/providers.test.tsx`가 본다.
- */
 describe('useDashboardSummary — 주기 자동 갱신', () => {
   afterEach(() => {
     vi.useRealTimers();

@@ -77,7 +77,6 @@ describe('WorkOrderCloseCandidateListPane', () => {
         .getAllByRole('columnheader')
         .map((header) => header.textContent ?? ''),
     ).toEqual(['계획 시작', '품목코드', '품목명', '상태', '지시 수량', '양품', '달성률', '판정']);
-    /* MES W/O 번호 열은 없고, 첫 열(계획 시작) 단추가 번호로 읽힌다. */
     expect(bodyRows()[0]).not.toHaveTextContent('SYN-WO-BRAVO');
     expect(
       within(bodyRows()[0]!).getByRole('button', { name: 'SYN-WO-BRAVO 선택' }),

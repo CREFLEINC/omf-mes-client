@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** 위치 이동. 이 PDA 에 지정된 창고 안에서 자재 LOT 의 위치를 바꾼다. */
 export const locationMove: Translated<typeof ko.locationMove> = {
   title: 'Chuyển vị trí',
   scan: {

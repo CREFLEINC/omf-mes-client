@@ -14,7 +14,6 @@ export interface WarehouseRow {
   warehouseName: string;
 }
 
-/** 품목코드로 찾은 행들 — 서버 찾기는 부분 일치라 같은 코드는 부르는 쪽이 고른다(`itemOfCode`). */
 export const useItemsByCode = (code: string | null): UseQueryResult<ItemRow[]> => {
   const { client } = useApiClient();
 
@@ -40,7 +39,6 @@ export const useItemsByCode = (code: string | null): UseQueryResult<ItemRow[]> =
   });
 };
 
-/** 재고를 둘 창고. 단말에 묶인 창고를 알 길이 계약에 없어 사람이 고른다. */
 export const useWarehouses = (): UseQueryResult<WarehouseRow[]> => {
   const { client } = useApiClient();
 

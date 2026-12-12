@@ -79,7 +79,6 @@ type HistoryTab = 'lots' | 'results' | 'inputs' | 'tools' | 'returns' | 'events'
 
 const LIST_FALLBACK = 6;
 
-/** 재출력할 수 있는 LOT — 실적이 반영된 생산 LOT 만 서버가 발행을 받는다(폐번된 빈 슬롯 · 시작 전 LOT 은 뺀다). */
 const canReprint = (row: RoundRow): boolean =>
   (row.state === 'done' || row.state === 'current') && (row.goodQty ?? 0) > 0;
 
@@ -106,7 +105,6 @@ const equipmentText = (workOrder: WorkOrder): string | null => {
 
 const at = (value: string | null | undefined): string => listDateTimeText(value) ?? t.none;
 
-/** LOT 번호는 `|` 뒤에서만 줄을 바꾼다 — 좁은 화면에서 번호가 아무 데서나 꺾이지 않게. */
 const LotNoText = ({ lotNo }: { lotNo: string }): ReactNode => {
   const parts = lotNo.split('|');
 
@@ -146,20 +144,6 @@ const resultViewOf = (results: readonly ReprintResult[]): { text: string; tone: 
     : { text: `${t.result.partial(printed, results.length - printed)} ${reason}`, tone: 'bad' };
 };
 
-/**
- * P-02-17 작업 이력 — 마감된 작업지시를 다시 찾아 LOT 라벨을 재출력하고 실적 · 자재 투입 · 작업 기록을 본다
- * (사용자 결정 2026-12-09, 시안 안 A).
- *
- * ```
- * ┌ [오늘 | 최근 7일 | 기간 선택] ┐ ┌ 품목명                                   [마감] ┐
- * │ 검색: 작업지시 번호, LOT 번호  │ │ 품목 코드 · 작업지시 · 공정 · 설비 · 수량 · 마감   │
- * │ 작업지시 카드 …               │ │ [LOT 라벨 | 실적 | 자재 투입 | 작업 기록]  선택 n/m │
- * │                  총 N건 ‹ 1/2 ›│ │ 표                                    총 N건 ‹ › │
- * ├───────────────────────────────┴─┴────────────────────────────── [라벨 재출력] ┤
- * ```
- *
- * ⭐ 조회만 한다 — 실적 · 투입을 고치는 길은 두지 않는다. 쓰기는 라벨 재출력 하나다.
- */
 export const PopWorkHistoryScreen = () => {
   const { workerNo } = usePopIdentity();
   const uom = useUomLookup();
@@ -228,7 +212,6 @@ export const PopWorkHistoryScreen = () => {
   const isBusy = reprint.isRunning;
   const reasons = useReissueReasons(isReasonOpen);
 
-  /* 프린터 — 생산 작업 화면과 같은 차례로 고른다(위 줄에서 고른 것 → 기억한 것 → 기본). */
   const printers = usePrinters('PRODUCTION_LOT_LABEL');
   const printerSelectable = useShellSelectsPrinter();
   const isPrinterSelectable = printerSelectable.data === true;
@@ -302,7 +285,6 @@ export const PopWorkHistoryScreen = () => {
     puToast(view.text, view.tone);
   };
 
-  /* 동작 줄은 늘 둔다 — 탭을 바꿀 때마다 줄이 생겼다 없어지면 목록 높이가 흔들린다. 재출력은 「LOT 라벨」 탭에서만 켜진다. */
   const actionBar = (
     <PuActionBar label={t.bar.label}>
       <PuButton
@@ -402,7 +384,6 @@ export const PopWorkHistoryScreen = () => {
                 />
               ) : null}
 
-              {/* 한 쪽 건수를 재는 칸 — 늘 그려 두고 줄이 없을 때만 감춘다(빈 안내의 높이를 줄 높이로 재지 않게). */}
               <div
                 ref={listFitRef}
                 className="pu-list pu-fit pwh-list-rows"
@@ -632,7 +613,6 @@ const WorkOrderSummary = ({
   const defect = workOrder.progress?.defectQty;
   const isClosed = (workOrder.closedAt ?? null) !== null;
 
-  /* 1024 단말에서는 공정 · 설비 · 계획 수량 칸을 접고(`pwh-wide`), 계획 수량은 양품 수량 뒤에 붙인다(`pwh-narrow`). */
   return (
     <dl className="pu-kv pwh-summary">
       <dt>{t.detail.itemCode}</dt>
@@ -673,7 +653,6 @@ const WorkOrderSummary = ({
   );
 };
 
-/** 탭 표의 틀 — 남는 높이에 드는 줄만 한 쪽으로 보이고 아래에 쪽 넘김을 둔다. */
 const useTablePage = <T,>(rows: readonly T[], resetKey: string) => {
   const fitRef = useRef<HTMLDivElement>(null);
   const size = useFitTableRows(fitRef, { fallback: 6, resetKey });

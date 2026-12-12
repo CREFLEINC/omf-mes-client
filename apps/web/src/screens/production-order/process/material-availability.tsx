@@ -4,10 +4,6 @@ import { useQueries } from '@tanstack/react-query';
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
 
-/**
- * BOM 구성 자재의 가용 수량·부족 판정(omf-all-around#320). 처리 화면 BOM 단계·제안 검토·배포 확인이 같은
- * 서버 결과를 보인다. 부족해도 경고만 하고 확정·배포는 막지 않는다.
- */
 export type AvailabilityLine =
   components['schemas']['PlanningMaterialAvailabilityResult']['items'][number];
 export interface AvailabilityRequest {
@@ -16,7 +12,6 @@ export interface AvailabilityRequest {
   quantity: number;
 }
 
-/** 서버 한 번에 200줄까지(계약 maxItems). */
 const BATCH = 200;
 const keyOf = (request: AvailabilityRequest) =>
   `${request.plantId}:${request.bomComponentId}:${request.quantity}`;
@@ -87,11 +82,6 @@ const STATUS: Record<AvailabilityLine['statusCode'], { text: string; chip: ChipS
 const quantityText = (value: number) =>
   value.toLocaleString(undefined, { maximumFractionDigits: 6 });
 
-/** 필요 수량 — 재고 단위가 다르면 바꾼 값을 함께 보인다(환산이 없으면 BOM 단위만). */
-/**
- * 필요 수량 — 재고 단위로 환산한 값만(예: 「145.44 KG」, 사용자 지시 2026-12-03 「GR → KG」). 가용 수량과 같은 단위라 바로
- * 견준다. 환산이 없으면 BOM 단위 그대로.
- */
 export const requiredText = (line: AvailabilityLine) =>
   line.requiredStockQty === null
     ? `${quantityText(line.requiredQty)} ${line.bomUomCode}`
@@ -110,7 +100,6 @@ export const RequiredCell = ({
   return <>{availability.failedOf(request) ? '조회 실패' : '조회 중'}</>;
 };
 
-/** 가용 수량 칸 — 조회 실패를 0 으로 보이지 않는다. */
 export const AvailableCell = ({
   availability,
   request,
@@ -124,7 +113,6 @@ export const AvailableCell = ({
   return <>{availability.failedOf(request) ? '조회 실패' : '조회 중'}</>;
 };
 
-/** 재고 상태 칸 — 부족은 경고 색. 재고 정보 확인 불가는 재고 단위 환산이 없을 때다. */
 export const AvailabilityStatusCell = ({
   availability,
   request,
@@ -143,7 +131,6 @@ export const AvailabilityStatusCell = ({
   );
 };
 
-/** 조회 실패 안내 — 표 위 한 줄과 [다시 조회]. */
 export const AvailabilityError = ({ availability }: { availability: MaterialAvailability }) =>
   availability.isError ? (
     <AlertBanner

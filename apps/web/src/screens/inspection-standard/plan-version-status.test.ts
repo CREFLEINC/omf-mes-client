@@ -34,17 +34,11 @@ describe('resolveVersionStatus', () => {
     expect(resolveVersionStatus('작성중').status).toBe('draft');
   });
 
-  /* 실서버 어휘가 확정되지 않았다 — 대소문자·앞뒤 공백에 판정이 흔들리면 안 된다. */
   it('앞뒤 공백과 소문자를 견딘다', () => {
     expect(resolveVersionStatus('  confirmed  ').status).toBe('confirmed');
     expect(resolveVersionStatus('obsolete').status).toBe('obsolete');
   });
 
-  /*
-   * 미인식을 잠금으로 두면 실서버가 다른 문자열을 쓰는 순간 작성중 버전도 편집할 수 없고
-   * 사용자가 풀 방법이 없다. 편집을 열어 두면 서버 400이 막고 화면이 사유를 안내한다 —
-   * 데이터가 손상되지 않는다.
-   */
   it('인식하지 못한 코드는 원문을 그대로 내고 편집을 연다', () => {
     const view = resolveVersionStatus('IN_REVIEW');
 
@@ -59,7 +53,6 @@ describe('resolveVersionStatus', () => {
     expect(resolveVersionStatus('IN_REVIEW').label).not.toBe('확정');
   });
 
-  /* 배지가 비면 상태 칸이 사라진 것처럼 보인다. */
   it('빈 코드는 작성중으로 낸다', () => {
     expect(resolveVersionStatus('').label).toBe('작성중');
     expect(resolveVersionStatus('   ').label).toBe('작성중');
@@ -67,7 +60,6 @@ describe('resolveVersionStatus', () => {
   });
 });
 
-/* omf-all-around#475 — 오늘 적용되는 확정 버전이 없으면 기본 생략 N 이어도 검사가 생략된다(화면이 알린다). */
 describe('hasConfirmedOn', () => {
   const v = (statusCode: string, effectiveFrom: string, effectiveTo: string | null = null) => ({
     statusCode,

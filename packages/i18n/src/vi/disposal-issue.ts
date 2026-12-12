@@ -1,10 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-01-06 폐기 품의·기타출고. 코드 값을 지어내지 않고, 화면이 아는 것만 말한다.
- * 승인 요청 한 번에 요청 둘이 나가므로 중간 상태(전표만 생김)를 결과 구획이 정확히 말한다.
- */
 export const disposalIssue: Translated<typeof ko.disposalIssue> = {
   title: 'Xuất hủy và xuất khác',
   breadcrumbRoot: 'Mua / vật tư',

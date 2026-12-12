@@ -52,10 +52,6 @@ describe('RoleFormPane 입력칸', () => {
     expect(screen.getByLabelText(/^설명/)).toBeInTheDocument();
   });
 
-  /**
-   * 로그인 ID와 갈리는 자리다 — 그쪽은 계약의 수정 본문에 키가 아예 없어 값 표기로 두었고,
-   * 역할 코드는 보낼 수 있는 값이라 입력칸이다.
-   */
   it('역할 코드가 값 표기가 아니라 입력칸이다', () => {
     renderPane();
 
@@ -90,11 +86,6 @@ describe('RoleFormPane 입력칸', () => {
   });
 });
 
-/**
- * **판정의 주인은 `codeEditable`이다.** `reason`은 문구를 고를 때만 쓴다 —
- * 어긋난 조합이 실제로 내려오며, `reason`을 따라 읽으면 사용자가 고친 값이
- * 저장 시점에야 거부되거나(잠겨야 하는데 열림) 고칠 수 있는 값이 잠긴다.
- */
 describe('RoleFormPane 역할 코드 잠금', () => {
   it('codeEditable=true면 잠기지 않는다', () => {
     renderPane({ editability: { codeEditable: true, reason: 'EDITABLE' } });
@@ -106,20 +97,16 @@ describe('RoleFormPane 역할 코드 잠금', () => {
     renderPane({ editability: { codeEditable: false, reason: 'REFERENCED', referenceCount: 3 } });
 
     expect(codeField()).toBeDisabled();
-    /* 잠기면 이름 오른쪽 「변경 불가」 라벨 — 문장은 마우스 · 화면 읽기로(사용자 지시 2026-11-24). */
-    /* 칸 이름 옆 「변경 불가」 라벨은 두지 않는다(omf-all-around#360) — 사유는 숨긴 설명으로만. */
     expect(screen.queryByText('변경 불가')).toBeNull();
     expect(codeField()).toHaveAccessibleDescription('사용 중인 코드는 바꿀 수 없습니다.');
   });
 
-  /** 어긋난 조합 ① — 서버가 실제로 준다. `reason`을 따라 읽으면 잠겨야 하는 칸이 열린다. */
   it('codeEditable=false인데 reason=EDITABLE이어도 잠긴다', () => {
     renderPane({ editability: { codeEditable: false, reason: 'EDITABLE' } });
 
     expect(codeField()).toBeDisabled();
   });
 
-  /** 어긋난 조합 ② — `reason`을 따라 읽으면 고칠 수 있는 칸이 잠긴다. */
   it('codeEditable=true인데 reason=REFERENCED여도 잠기지 않는다', () => {
     renderPane({ editability: { codeEditable: true, reason: 'REFERENCED', referenceCount: 7 } });
 
@@ -132,18 +119,12 @@ describe('RoleFormPane 역할 코드 잠금', () => {
     expect(codeField()).toBeDisabled();
   });
 
-  /** 등록에는 잠글 대상이 없다 — 아직 만들어지지 않은 자원이라 상세도 `editability`도 없다. */
   it('등록에서는 editability가 없어도 열려 있다', () => {
     renderPane({ mode: 'create', editability: null });
 
     expect(codeField()).toBeEnabled();
   });
 
-  /**
-   * 셀 수 없다고 서버가 밝힌 자리에 건수를 함께 주는 일이 있다.
-   * 그 값을 문구에 실으면 **셀 수 없다면서 수를 내는** 어긋난 안내가 된다 —
-   * 잠금 문구의 주인이 `patterns/master`임을 이 부품에서도 고정한다.
-   */
   it('셀 수 없다는 사유에는 건수를 내지 않는다', () => {
     renderPane({
       editability: { codeEditable: false, reason: 'NOT_COUNTABLE', referenceCount: 3 },
@@ -178,14 +159,12 @@ describe('RoleFormPane 액션', () => {
     expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
   });
 
-  /** 수정의 「취소」는 기준값으로 되돌리는 것이라 고친 것이 있을 때만 의미가 있다. */
   it('수정에서 고친 것이 없으면 취소도 비활성이다', () => {
     renderPane();
 
     expect(screen.getByRole('button', { name: '취소' })).toBeDisabled();
   });
 
-  /** 등록의 「취소」는 폼을 닫는 것이라 고친 것이 없어도 눌러야 한다. */
   it('등록에서는 고친 것이 없어도 취소를 누를 수 있다', async () => {
     const { onCancel, user } = renderPane({ mode: 'create', editability: null });
 
@@ -203,7 +182,6 @@ describe('RoleFormPane 액션', () => {
     ).toBeInTheDocument();
   });
 
-  /** 아직 없는 자원이라 「언젠가 풀린다」가 아니라 애초에 해당하지 않는 액션이다. */
   it('등록에는 사용 중지 자리가 없다', () => {
     renderPane({ mode: 'create', editability: null });
 

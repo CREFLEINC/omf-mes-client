@@ -1,9 +1,4 @@
-/*
- * 방금 찍은 결과 칸 — 스캔을 이어 하는 화면(입하 등록 · 제품 피킹 …)이 같이 쓴다. 결과마다 테두리 · 띠 색이 바뀐다
- * (`data-kind`: 기본 초록 · duplicate 회색 · offline 노랑 · reject/closed 빨강). 사용자 지시 2026-11-20 시안 A.
- */
 
-/* ── 방금 찍은 라벨 — 결과마다 테두리 · 띠 색이 바뀐다(등록 초록 · 이미 찍음 회색 · 전송 대기 노랑 · 거부 빨강). ── */
 .last-scan {
   overflow: hidden;
   border: 2px solid var(--semantic-success);
@@ -39,10 +34,6 @@
   margin-inline-start: auto;
 }
 
-/*
- * 칸을 내리는 ✕ — 머리 오른쪽 끝(입하 등록, 사용자 지시 2026-11-23). [취소]가 있으면 그 바로 뒤에 붙는다 - 둘 다
- * 앞을 밀면 남는 폭이 반씩 갈려 [취소]가 가운데로 떠오른다. 띠 글자색을 그대로 받는다.
- */
 .last-scan__close {
   flex: 0 0 auto;
   margin-inline-start: auto;
@@ -60,10 +51,6 @@
   padding: var(--space-2, 8px) var(--space-3, 12px) var(--space-3, 12px);
 }
 
-/*
- * 품목코드 · 품목명 — 잘리지 않고 낱말 사이에서 꺾인다(사용자 지시 2026-11-20). 낱말 조각(`.word-chunk`)이
- * 음절 사이 꺾임을 막는다 — 모바일 규칙(code-wrapping)이 `word-break: keep-all` 을 막는다.
- */
 .last-scan__code {
   font-family: var(--font-mono);
   font-weight: 700;

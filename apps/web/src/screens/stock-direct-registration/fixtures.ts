@@ -1,7 +1,6 @@
 import { jsonResponse, type StubFetch } from '../../test/api-harness';
 import type { Registration } from './types';
 
-/** 합성값 — 실제 운영 자료가 아니다. */
 let sent: Request[] = [];
 export const requestsSent = (): Request[] => sent;
 export const bodiesSent = async (method: string, pathname: string): Promise<unknown[]> =>
@@ -71,7 +70,6 @@ export const registrationRows: Registration[] = [
     statusCode: 'REGISTERED',
     approvalRequestId: 802,
     approvalStatusCode: 'PENDING',
-    /* 보는 사람이 지금 차례 결재자다 — [결재]가 선다. */
     canDecide: true,
   },
   {
@@ -111,10 +109,6 @@ export const registrationRows: Registration[] = [
   },
 ];
 
-/**
- * 반영 뒤 연결(omf-all-around#383) — 잇지 않은 생산 등록([작업지시 연결])과 발주에 이은 자재 등록. 처리 이력에 더해 쓴다.
- * 잇지 않은 자재 등록([발주 연결])은 위 1번 줄이다.
- */
 export const linkRows: Registration[] = [
   {
     ...baseRow,
@@ -158,10 +152,6 @@ export const linkRows: Registration[] = [
   },
 ];
 
-/**
- * [발주 연결] 후보(등록 100 EA) — MES 발주 · 다른 단위 · 더 받을 수 없는 라인(남은 50)은 빠지고,
- * 남은 50 + 초과 허용 50 이 꼭 100 인 라인은 남는다(서버 한도와 같다).
- */
 const poLine = (id: number, extra: Record<string, unknown>) => ({
   purchaseOrderLineId: id,
   purchaseOrderId: 9300,
@@ -191,7 +181,6 @@ const purchaseOrderLines = [
   poLine(9306, { lineNo: 6, receivedQty: 450, remainingQty: 50, toleranceOverQty: 50 }),
 ];
 
-/** [작업지시 연결] 후보 — 공정번호가 있고 취소되지 않은 ERP W/O 하나만 남는다. */
 const productionOrder = (id: number, extra: Record<string, unknown>) => ({
   productionOrderId: id,
   productionOrderNo: `PRO-SYN-${String(id)}`,
@@ -225,7 +214,6 @@ const items = [
     fifoPolicyCode: 'FIFO',
     negativeStockAllowed: false,
     isActive: true,
-    /* 품목 LOT 기본값 — 1,000 EA · 봉지 10. */
     defaultLotStorageUomId: 7101,
     defaultProductionLotSize: 1000,
     defaultPackageUomId: 7102,
@@ -267,17 +255,12 @@ const pathOf = (request: Request): string => new URL(request.url).pathname;
 
 export interface StubOptions {
   rows?: Registration[];
-  /** 등록 POST 응답 — 기본 201. */
   createResponse?: () => Response;
-  /** 결재 승인 응답 — 기본 200. 반영 못 한 승인(400)을 시험한다. */
   approveResponse?: () => Response;
-  /** 연결 응답 — 기본 200(이은 등록). 막힌 연결(400)을 시험한다. */
   linkResponse?: () => Response;
-  /** 연결 후보가 없는 공장 — 발주 라인 · ERP W/O 목록이 빈다. */
   noLinkCandidates?: boolean;
 }
 
-/** 이 화면이 부르는 모든 조회 · 쓰기를 받는 스텁. 보낸 요청은 `requestsSent()` 로 본다. */
 export const directRegistrationStub = (options: StubOptions = {}): StubFetch => {
   sent = [];
   const rows = options.rows ?? registrationRows;
@@ -330,7 +313,6 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
         );
       }
       if (path === '/mdm/locations' && query.has('itemId')) {
-        /* 품목 지정 위치 — 합성 완제품만 RM-A-01 하나에 지정돼 있다. */
         return jsonResponse(
           page(
             query.get('itemId') === '9201'

@@ -54,7 +54,6 @@ import { useReturnLookup, useTerminalWarehouse } from './queries';
 import { returnReasonOf } from './reason';
 import './uniform.css';
 
-/* 부를 때 읽는다 — 단말 언어(`setLocale`)를 모듈이 실릴 때 붙잡지 않는다. */
 const words = () => messages.materialReturn;
 
 interface Notice {
@@ -62,10 +61,6 @@ interface Notice {
   text: string;
 }
 
-/**
- * 조회 실패 문구 — 400(반납 대상 아님 · 남은 양 없음)은 오류 코드의 단말 언어 문구(`returnReasonOf`), 없는 LOT 은
- * 404, 나머지는 연결. 404 를 먼저 본다 — 서버 404 문구는 한국어 하나다(F-03).
- */
 const lookupErrorOf = (error: ApiError, lotNo: string): string => {
   const t = words().pop;
   if (isForbidden(error)) return t.forbidden;
@@ -74,14 +69,9 @@ const lookupErrorOf = (error: ApiError, lotNo: string): string => {
   return returnReasonOf(error) ?? t.lookupFailed;
 };
 
-/** 받은 창고 이름 — 보낸 줄의 출고 생산창고(대개 하나). 여러 곳이면 쉼표로 잇는다. */
 export const receivedWarehousesOf = (lines: readonly ReturnLine[]): string =>
   [...new Set(lines.map((line) => line.issueWarehouse.warehouseName))].join(', ');
 
-/**
- * 보낸 뒤 문구 — POP 는 모두 위치 없이 받는다. 응답 줄에 적치 지시(`putawayTaskId`)가 없으면 사람 위치 없는 생산창고
- * (창고 전체)로 받은 줄이라 「PDA 로 적치하세요」를 빼고 받은 창고만 보인다. 응답 줄이 없으면 예전대로 적치 대기로 본다.
- */
 export const doneTextOf = (
   sent: readonly ReturnLine[],
   resultLines: readonly { lotId: number; putawayTaskId?: number | null }[],
@@ -97,34 +87,12 @@ export const doneTextOf = (
   return staged === '' ? t.doneWhole(count, wholeIn) : t.doneMixed(count, wholeIn, staged);
 };
 
-/** 보내기 거절의 첫 줄 차례 — 그 줄을 골라 보인다. */
 const rejectedLineOf = (error: ApiError): number | null =>
   error.kind === 'validation' || error.kind === 'stateLocked'
     ? (error.errors.map((item) => lineIndexOfField(item.field)).find((index) => index !== null) ??
       null)
     : null;
 
-/**
- * `P-01-03` 반납 입고 (POP · 피처 019 · omf-all-around#367 · 시안 ②·③ 확정 2026-11-27).
- *
- * ```
- * ┌───────────────────────────────────────────────────────────┐ ┌ 반납 수량 * ┐
- * │ [스캔 칸 ──────── ● 스캔 대기][직접 입력][라벨이 없어요 · W/O 로 찾기] │ │ [   20 ] EA │
- * │ No │ 품목 │ LOT 번호(+W/O 로 찾음) │ 반납 가능 │ 반납 수량 │ 받는 곳 │ × │ │ 반납 가능 n │
- * │                                                           │ │ [키패드]    │
- * │ n줄 · 합 …                                                │ │             │
- * ├ 작업 줄: [목록 비우기]                          [반납 입고 (n건)] ─────────────┤
- * ```
- *
- * ⭐ 받는 곳은 표의 「받는 곳」 칸에 줄마다 보인다. 목록 위 안내 줄은 같은 말을 되풀이하고, 자재창고 POP 에서는
- *    「이 창고」가 받는 곳처럼 읽혀서 뺐다(2026-12-10).
- * ⭐ 사람이 주는 것은 LOT 과 수량뿐이다(FR-001). 귀속 W/O 는 어디에도 그리지 않는다(FR-013) — 「W/O 로 찾기」로
- *    담은 줄에만 「W/O 로 찾음」 칩이 붙는다.
- * ⭐ 수량 처음 값은 빈칸, 여러 줄을 한 건으로 보낸다(시안 확정). 오류는 서버 문구 그대로 스캔 칸 아래 빨간 줄.
- * ⭐ 창고를 지정하지 않은 단말은 이 탭이 없다 — 서버 화면 정책이 거른다(`pop-access` · 서버 #1363).
- *    주소로 들어와도 홈으로 보낸다(화면 설계 P-01-03 「권한 없음」 · 실제 앱 확인 F-09). 판정을 못 했으면(`loading` ·
- *    `unknown`) 막지 않는다 — 집행은 서버 403 이고, 그때는 「이 단말에는 … 권한이 없습니다」를 보인다.
- */
 export const PopMaterialReturnScreen = () => {
   const access = useAccessiblePopScreens();
   const decided = access.state === 'ready' || access.state === 'empty';
@@ -167,7 +135,6 @@ const ReturnWork = () => {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [isFindOpen, setFindOpen] = useState(false);
-  /* 라벨을 찍을 LOT 과 그 LOT 의 반납 수량 — 라벨은 창고로 돌아온 실물에 붙는다(F-04). */
   const [labelLots, setLabelLots] = useState<{ lotId: number; qty: number }[] | null>(null);
   const [pendingCount, setPendingCount] = useState(pendingMaterialReturnCount);
 
@@ -176,13 +143,11 @@ const ReturnWork = () => {
   const currentProblem = current === null ? null : qtyProblemOf(current);
   const isSubmittable = canSubmit(lines) && workerNo !== null && !isBusy;
 
-  /* 조회 · 보내기가 끝나 칸이 다시 켜지면 스캔 칸을 잡는다 — 실기 스캐너의 다음 스캔이 버려지지 않게(P-04-08 F1). */
   const isDialogOpen = isFindOpen || labelLots !== null;
   useEffect(() => {
     if (!isBusy && !isDialogOpen) scanRef.current?.focus();
   }, [isBusy, isDialogOpen]);
 
-  /* 대기열 — 화면에 들어올 때와 연결이 돌아올 때 보낸다(다른 POP 화면과 같다). */
   const drain = useCallback(() => {
     if (pendingMaterialReturnCount() === 0) return;
     void drainMaterialReturns(client)
@@ -415,7 +380,6 @@ const ReturnWork = () => {
                     <span className="pu-unit">{current.uomCode}</span>
                   </div>
                 </PuField>
-                {/* 남은 양은 안내로만 — 칸은 비워 둔다(「확인 2」 · 서버 #1361 · 사용자 결정 2026-12-10 나안). */}
                 <span className="pmr-hint">
                   {qtyHintOf(current.suggestedQty, current.returnableQty, current.uomCode)}
                 </span>
@@ -428,7 +392,6 @@ const ReturnWork = () => {
                 )}
               </div>
             )}
-            {/* 키패드를 눌러도 스캔 칸이 포커스를 잃지 않게 한다(눌림은 그대로 된다). */}
             <div
               onMouseDown={(event) => {
                 event.preventDefault();

@@ -14,15 +14,10 @@ describe('readWorkOrderId', () => {
     expect(readWorkOrderId(params(null))).toBeNull();
   });
 
-  /*
-   * `Number('')`은 0이다 — 자릿수 검사를 먼저 하지 않으면 빈 값이 「작업지시 0번」이 되어
-   * 조회가 나간다.
-   */
   it('빈 값을 0으로 읽지 않는다', () => {
     expect(readWorkOrderId(params(''))).toBeNull();
   });
 
-  /* `Number(' 12 ')`도 12다 — 공백이 섞인 값을 통과시키면 주소가 정본이라는 말이 흔들린다. */
   it('공백이 섞인 값을 받지 않는다', () => {
     expect(readWorkOrderId(params('%2012%20'))).toBeNull();
   });
@@ -31,7 +26,6 @@ describe('readWorkOrderId', () => {
     expect(readWorkOrderId(params(value))).toBeNull();
   });
 
-  /* int64 자리를 넘긴 값은 정확히 옮겨지지 않는다 — 조회에 실으면 다른 작업지시를 가리킨다. */
   it('안전 정수 범위를 넘긴 값은 null이다', () => {
     expect(readWorkOrderId(params('9007199254740993'))).toBeNull();
   });

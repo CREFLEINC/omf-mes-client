@@ -44,13 +44,10 @@ type DetailTab = 'lines' | 'issues' | 'history';
 
 type DialogState = 'cancel' | 'close' | null;
 
-/** 경과 이 일수 이상이면 노랑(표시만, 알림 없음 — 시안 검토 3). */
 export const ELAPSED_WARN_DAYS = 3;
 
-/** 도착 대기 출고를 한 번에 받는 수 — 한 요청의 출고 전표는 이보다 훨씬 적다. */
 const ARRIVAL_PAGE_SIZE = 100;
 
-/** 쓰기 실패 안내 — 409 판 충돌은 다시 불러오기, 상태 잠김은 사유별 문구. */
 const writeErrorText = (error: ApiError): string | null => {
   if (hasErrorCode(error, 'VERSION_CONFLICT') || error.kind === 'conflict') {
     return t.errors.versionConflict;
@@ -60,17 +57,12 @@ const writeErrorText = (error: ApiError): string | null => {
   return null;
 };
 
-/** 하루 앞 `YYYY-MM-DD` — 출고일 조건이 공장 날짜 경계에서 빠뜨리지 않게 하루 넉넉히. */
 const dayBefore = (date: string): string => {
   const day = new Date(`${date}T12:00:00Z`);
   day.setUTCDate(day.getUTCDate() - 1);
   return day.toISOString().slice(0, 10);
 };
 
-/**
- * 이 요청의 도착 대기 출고 — 경과 일수와 [수령] 창의 줄(품목 · LOT · 수량)은 도착 대기 목록(계약 §2)에만 있다. 받지 않은 출고가
- * 있을 때만, 그 요청의 생산 창고 · 가장 이른 받지 않은 출고일부터 묻고 출고 전표 번호로 맞춘다.
- */
 const useRequestArrivals = (
   plantId: number,
   request: ReplenishmentRequestView | undefined,
@@ -100,14 +92,9 @@ const useRequestArrivals = (
 export interface DetailPaneProps {
   plantId: number;
   requestId: number | null;
-  /** 생산 창고 코드를 찾을 설정의 창고 목록(같은 이름 창고 가르기 · omf-all-around#483). */
   productionWarehouses: ReplenishmentSettings['warehouses'];
 }
 
-/**
- * 오른쪽 상세 — 고른 창고 보충 요청(입고 관리 짜임, 사용자 결정 2026-12-09). 고르기 전이면 빈 안내.
- * 고른 건이 바뀌면 열린 창 · 쓰기 오류까지 새로 — 다른 요청의 상태가 남지 않게.
- */
 export const DetailPane = ({ plantId, requestId, productionWarehouses }: DetailPaneProps) => {
   if (requestId === null) return <EmptyState size="sm" title={td.pickTitle} />;
   return (
@@ -120,10 +107,6 @@ export const DetailPane = ({ plantId, requestId, productionWarehouses }: DetailP
   );
 };
 
-/**
- * 진행 없음은 [요청 취소], 진행 있음은 [잔량 마감](집고 출고 안 한 양이 있으면 잠김), 완료 · 마감 · 취소는 보기만. 출고 전표의 받지
- * 않은 줄은 [수령] — 수령은 현장 PDA 가 원칙이고 관리 웹은 PDA 를 쓸 수 없을 때의 예외다(#472).
- */
 const DetailBody = ({
   plantId,
   requestId,
@@ -140,7 +123,6 @@ const DetailBody = ({
   const reasons = useCloseReasons();
   const [dialog, setDialog] = useState<DialogState>(null);
   const [receiving, setReceiving] = useState<ReplenishmentArrival | null>(null);
-  /* 고른 탭 — 다른 요청을 고르면 「요청 품목」으로 돌아간다. */
   const [pickedTab, setPickedTab] = useState<{ requestId: number; tab: DetailTab } | null>(null);
   const tab: DetailTab = pickedTab?.requestId === requestId ? pickedTab.tab : 'lines';
   const request = detail.data?.request;
@@ -218,7 +200,6 @@ const DetailBody = ({
       ]
         .filter((part) => part !== '')
         .join(' ');
-      /* 사유와 메모를 섞지 않게 메모는 따로 한 줄(G1 확인 7). */
       return (
         <AlertBanner variant="success">
           <span className="replenishment-banner-line">{text}</span>
@@ -261,7 +242,6 @@ const DetailBody = ({
     );
   })();
 
-  /* 제목 줄 오른쪽 끝 — [요청 취소] 또는 [잔량 마감](시안 ①). */
   const actions =
     action === 'cancel' ? (
       <Button
@@ -276,7 +256,6 @@ const DetailBody = ({
       </Button>
     ) : action === 'close' ? (
       <>
-        {/* 잠긴 까닭은 위 안내 줄(집었지만 출고하지 않은 양)이 이미 말한다 — 화면 읽기용으로만 남긴다(omf-all-around#360). */}
         {picked > 0 && (
           <span id={lockId} className="visually-hidden">
             {td.pickedLock(qtyWithUom(picked, uom))}
@@ -340,10 +319,6 @@ const DetailBody = ({
         ]}
       />
 
-      {/*
-       * 아래 탭 — 요청 품목 | 출고 전표 N | 이력 N(생산 창고 출고 상세와 같은 짜임 · 사용자 지시 2026-12-09). 상세 길이가 이력 ·
-       * 전표 건수와 상관없이 고정된다.
-       */}
       <Tabs
         className="material-issue-status-tabs"
         size="md"
@@ -421,10 +396,6 @@ const DetailBody = ({
             content:
               tab === 'issues' ? (
                 <div className="material-issue-status-tab-body">
-                  {/*
-                   * 건수는 탭 이름에, 도착 대기는 수령 열 칩에 이미 있어 표 위 「N장 ⓘ」 줄을 걷었다(사용자 지적 2026-12-09).
-                   * 수령은 현장 PDA 가 원칙이라는 ⓘ(#472)는 [수령] 단추가 있는 처리 열 머리로 옮겼다.
-                   */}
                   {request.goodsIssues.length === 0 ? (
                     <p className="field-note">{td.goodsIssues.empty}</p>
                   ) : (
@@ -471,7 +442,6 @@ const DetailBody = ({
                                   </Chip>
                                 </td>
                                 <td data-align="center">
-                                  {/* 수령 창은 [수령] 단추로만 연다 — 받은 줄 · 아직 줄을 못 찾은 줄은 「—」. */}
                                   {arrival === undefined ? (
                                     t.common.none
                                   ) : (
@@ -516,13 +486,11 @@ const DetailBody = ({
                   ) : history.data.length === 0 ? (
                     <p className="field-note">{td.noHistory}</p>
                   ) : (
-                    /* 이력 표 — 생산 창고 출고 상세 이력과 같은 표(일시 · 작업자 · 구분). */
                     <div className="material-issue-status-box">
                       <table
                         className="material-issue-status-lines material-issue-status-history replenishment-history-table"
                         aria-label={td.history}
                       >
-                        {/* 일시 · 구분은 좁게, 작업자가 남는 폭을 쓴다. */}
                         <colgroup>
                           <col style={{ width: '8rem' }} />
                           <col />

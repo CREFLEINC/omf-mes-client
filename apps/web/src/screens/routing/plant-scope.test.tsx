@@ -51,7 +51,6 @@ describe('라우팅 — 사업부의 공장 품목만(서버 #1156)', () => {
 
     const items = () => urls.filter((url) => url.pathname === '/mdm/items');
     await waitFor(() => {
-      /* 목록(진행 상태 건수 칩은 걷었다 · 사용자 지시 2026-12-04). */
       expect(items().length).toBeGreaterThanOrEqual(1);
     });
     for (const url of items()) {

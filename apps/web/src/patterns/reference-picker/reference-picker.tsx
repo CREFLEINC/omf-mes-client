@@ -17,20 +17,13 @@ import { pageSizesWith } from '../page-nav/page-size-param';
 import { Select } from '../select';
 import { SelectableTable } from '../selectable-table';
 
-/**
- * C-12 기준 정보 참조 선택. 입력칸(`ReferenceField`)과 검색 팝업(`PickerDialog`)의 공용 틀.
- * 조회 함수만 바꿔 라인, 설비, 금형, 작업자, 위치에 쓴다. 한 건만 고른다.
- * 미구현: 여러 건 선택(체크박스), 「추천」 표시를 결과 맨 위에 두기(추천은 칸 아래 칩으로 둔다).
- */
 const t = messages.screenPatterns.referencePicker;
 
 export interface ReferenceRow {
   id: number;
   code: string;
   name: string;
-  /** 분류 값(위치의 창고 등). 결과 표의 세 번째 열. */
   group?: string;
-  /** 고르면 함께 채울 상위 값(설비의 라인 등). 부르는 쪽이 해석한다. */
   parentId?: number | null;
 }
 
@@ -46,27 +39,17 @@ export interface ReferenceFilter {
 }
 
 export interface ReferenceSource {
-  /** 팝업 제목(「〈대상〉 선택」) */
   title: string;
-  /** 캐시 키의 앞부분. 범위(공장, 라인)를 넣는다. */
   key: readonly unknown[];
-  /** 결과 표 머리 */
   columns: { code: string; name: string; group?: string };
-  /** 분류 필터(위치의 창고 등). 없으면 그리지 않는다. */
   filter?: ReferenceFilter;
-  /**
-   * 한 쪽 건수 — 팝업이 쪽 크기 선택(10 · 20 · 50)으로 바꿔 넘긴다(품질 화면과 같다 · #360). 원천이 받지 않던 시절의 3인자
-   * 호출과 맞도록 선택 인자다.
-   */
   search: (
     term: string,
     page: number,
     filterValue: string,
     size?: number,
   ) => Promise<ReferenceSearchPage>;
-  /** 이 원천의 기본 쪽 크기 — 종전에 보내던 값. 없으면 `REFERENCE_PAGE_SIZE`(20). */
   pageSize?: number;
-  /** 팝업을 넓게(생산 라인 선택 · 사용자 지시 #360). */
   wide?: boolean;
 }
 
@@ -85,7 +68,6 @@ export const PickerDialog = ({ source, onClose, onPick, wrapValue = false }: Pic
   const [keyword, setKeyword] = useState('');
   const [term, setTerm] = useState('');
   const [page, setPage] = useState(1);
-  /* 쪽 크기 — 기본은 원천이 종전에 보내던 값(#360). */
   const defaultSize = source.pageSize ?? REFERENCE_PAGE_SIZE;
   const [size, setSize] = useState(defaultSize);
   const [filterValue, setFilterValue] = useState(source.filter?.value ?? '');
@@ -125,7 +107,6 @@ export const PickerDialog = ({ source, onClose, onPick, wrapValue = false }: Pic
     setTerm(keyword.trim());
     setPicked(null);
   };
-  /* 쪽을 넘기면 고른 행이 보이지 않으므로 고름을 푼다. */
   const changePage = (next: number) => {
     setPage(next);
     setPicked(null);
@@ -161,7 +142,6 @@ export const PickerDialog = ({ source, onClose, onPick, wrapValue = false }: Pic
       }
     >
       <div className="reference-picker-body">
-        {/* 팝업이 조회 조건 form 안에서 열릴 수 있어 form을 겹치지 않는다. Enter는 검색만 한다. */}
         <div
           className="reference-picker-search"
           role="search"
@@ -216,7 +196,6 @@ export const PickerDialog = ({ source, onClose, onPick, wrapValue = false }: Pic
           rowLabel={(row) => named(row.name, row.code)}
           onActivate={setPicked}
           empty={
-            /* 조회 실패를 「결과 없음」으로 보이지 않는다. */
             <EmptyState
               size="sm"
               title={result.isError ? t.failed : result.isPending ? t.searching : t.empty(term)}
@@ -228,7 +207,6 @@ export const PickerDialog = ({ source, onClose, onPick, wrapValue = false }: Pic
           sizes={pageSizesWith(defaultSize)}
           onChangePage={changePage}
           onChangeSize={(next) => {
-            /* 쪽 크기를 바꾸면 첫 쪽으로 — 쪽을 넘길 때처럼 고른 행도 푼다. */
             setSize(next);
             changePage(1);
           }}
@@ -241,24 +219,17 @@ export const PickerDialog = ({ source, onClose, onPick, wrapValue = false }: Pic
 export interface ReferenceFieldProps {
   renderPicker?: (props: PickerDialogProps) => ReactNode;
   label: string;
-  /** 표 칸 안에서처럼 라벨을 화면에 보이지 않고 접근 이름으로만 둔다. */
   hideLabel?: boolean;
-  /** 칸 높이. 표 행과 조밀한 편집 영역은 sm(C-19). */
   size?: 'sm' | 'md';
-  /** 고른 값의 「이름 (코드)」. 비었으면 ''. */
   valueLabel: string;
-  /** 긴 선택값을 줄바꿈하여 전체 표시한다. */
   wrapValue?: boolean;
   clearable?: boolean;
-  /** 비었을 때 흐린 문구. 기본은 「눌러서 검색」. */
   placeholder?: string;
   source: ReferenceSource | null;
   required?: boolean;
   disabled?: boolean;
   invalid?: boolean;
-  /** 라벨 옆에 붙는 요소(ⓘ 툴팁 등) */
   labelAddon?: ReactNode;
-  /** 칸 아래 요소(추천 칩 등) */
   children?: ReactNode;
   'aria-describedby'?: string;
   onPick: (row: ReferenceRow) => void;

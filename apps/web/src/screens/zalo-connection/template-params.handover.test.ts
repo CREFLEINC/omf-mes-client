@@ -3,10 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { HANDOVER_ALERT_ORDER } from '../../patterns/handover-alert-types';
 import { HANDOVER_TEMPLATE_PARAMS, TEMPLATE_PARAMS, handoverParamsOf } from './template-params';
 
-/**
- * 고객사에 전달한 영문 템플릿 10종의 파라미터 이름 — `specs/002-terminal-task-alerts/zalo-templates.md`
- * 표의 「파라미터」 칸을 그대로 옮겼다. 고객사는 이 이름으로 템플릿을 등록한다.
- */
 const ZALO_TEMPLATES_MD: Record<string, string> = {
   PUTAWAY_REQUESTED: 'receipt_no, warehouse, task_count, event_time, actor',
   MATERIAL_PICKING_REQUESTED: 'picking_no, wo_no, item_count, warehouse, required_at, event_time',

@@ -35,15 +35,12 @@ import { formatDateTime, isProductDisposal, type IssueRow } from './types';
 const t = messages.productDisposalRequest;
 
 export interface HistoryPaneProps {
-  /** 메뉴 범위 — 원천 칸을 「자재 폐기」 · 「제품 폐기」로 가른다(실검증 · 자재 메뉴에 「제품 폐기」가 섰다). */
   scope: StockScope;
   rows: readonly IssueRow[];
   page: PageNavMeta;
   onChangePage: (page: number) => void;
-  /** 한 쪽 건수(10 · 20 · 50) · 출고일시 정렬 — 바꾸면 서버가 다시 준다. */
   view: IssueHistoryView;
   onChangeView: (view: IssueHistoryView) => void;
-  /** 배치 단추를 둘 상자 — 조회 상자 위 오른쪽 줄([폐기 요청] 오른쪽). 아직 없으면(`null`) 그 자리에 잠깐 선다. */
   layoutTarget: HTMLElement | null;
   search: IssueHistorySearch;
   onSearch: (search: IssueHistorySearch) => void;
@@ -52,13 +49,10 @@ export interface HistoryPaneProps {
   error: ReactNode;
   reasons: LookupSource;
   onSelect: (goodsIssueIds: number[]) => void;
-  /** 보이는 전표마다의 결재 상태 — 결재 칸을 채운다. */
   approvalOf: (row: IssueRow) => ApprovalStatusQuery | null;
-  /** 출고 · 상신 뒤. */
   onChanged: () => void;
 }
 
-/** 전표 번호 · 출고 기간 조회 상자(omf-all-around#395) — [조회]를 눌러야 건다. 다른 화면의 조회 상자와 같은 모양이다. */
 const SearchBar = ({
   applied,
   onSearch,
@@ -80,7 +74,6 @@ const SearchBar = ({
         submit();
       }}
     >
-      {/* 출고 시작일 · 종료일 · 전표 번호 차례(사용자 지시). */}
       <DateRangeFields
         from={draft.from}
         to={draft.to}
@@ -115,7 +108,6 @@ const SearchBar = ({
   );
 };
 
-/** 결재 칸 라벨 색 — 승인(출고 완료 포함)은 초록, 대기는 노랑, 반려 · 못 읽음은 빨강, 나머지는 회색. */
 export const APPROVAL_TONE: Record<IssueState, ChipStatus> = {
   posted: 'success',
   approved: 'success',
@@ -127,11 +119,6 @@ export const APPROVAL_TONE: Record<IssueState, ChipStatus> = {
   other: 'idle',
 };
 
-/**
- * [일괄 폐기] 팝업의 처리 이력 | 고른 전표의 결재 진행 · 다음 단추.
- *
- * 승인 · 반려는 여기 없다 — 결재함 몫이다. 결재 칸은 전표마다 결재 요청을 읽어 정한다(명세 6장).
- */
 export const HistoryPane = ({
   scope,
   rows,
@@ -150,7 +137,6 @@ export const HistoryPane = ({
   approvalOf,
   onChanged,
 }: HistoryPaneProps) => {
-  /* 사유를 뺀 칸은 가운데 정렬(사용자 지시). */
   const columns: Column<IssueRow>[] = [
     {
       key: 'no',
@@ -213,7 +199,6 @@ export const HistoryPane = ({
   ];
 
   const selected = rows.filter((row) => selectedIds.includes(row.goodsIssueId));
-  /* 반려 전표는 그 판정을 이미 다시 요청했는지 읽어 가른다 — 다시 요청했으면 정보만 본다. */
   const decisions = useDecisionsRequested(
     rows
       .filter((row) => issueStateOf(row, approvalOf(row)) === 'rejected')
@@ -250,7 +235,6 @@ export const HistoryPane = ({
           onSortChange={(next) =>
             onChangeView({
               ...view,
-              /* 세 번째 누름(정렬 풀기)은 없다 — 서버 정렬이라 늘 한쪽이다. 반대 방향으로 돌린다. */
               issuedAtOrder:
                 next === null
                   ? view.issuedAtOrder === 'asc'
@@ -273,9 +257,7 @@ export const HistoryPane = ({
   return (
     <ListDetailWorkspace
       storageKey="omf-mes:disposal-batch:history"
-      /* [일괄 폐기] 팝업(75rem) 안이라 종전 화면의 4:6 으로는 전표 번호 칸이 밀려난다 — 목록을 넓게 둔다. */
       initialRatio={0.68}
-      /* 팝업 안 — 배치 단추를 뒤 화면 탭 줄로 보내지 않고 조회 상자 위 오른쪽 끝에 세운다(사용자 지시). */
       actionsTarget={layoutTarget}
       filter={{
         label: t.search.label,
@@ -285,7 +267,6 @@ export const HistoryPane = ({
         label: t.panes.history,
         title: t.search.listTitle,
         count: page.total,
-        /* 체크 안내는 아이콘에 마우스를 올리면 뜬다(사용자 지시). */
         actions: <InfoTip text={t.tab.checkGuide} />,
         content: body,
       }}

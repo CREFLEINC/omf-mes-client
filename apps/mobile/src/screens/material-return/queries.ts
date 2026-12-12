@@ -4,18 +4,6 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 
-/**
- * M-01-15 반납 입고의 서버 호출(피처 019 · contracts §1~§4).
- *
- * | 무엇 | 경로 |
- * | --- | --- |
- * | LOT 스캔 조회 | `GET /production/material-returns/lot-lookup` |
- * | 위치 스캔 — 공장의 생산창고 위치 한 건 | `GET /production/material-returns/location-lookup` |
- * | 반납 입고(LOT 하나) | `POST /production/material-returns` |
- * | W/O 로 찾기 — W/O 목록 · 그 W/O 의 LOT | `GET /production/material-returns/work-orders(/{id}/lots)` |
- *
- * 경로 리터럴은 이 파일에만 둔다 — `openapi-fetch` 가 경로를 리터럴 타입으로 요구한다.
- */
 export type MaterialReturnLotLookup = components['schemas']['MaterialReturnLotLookup'];
 export type MaterialReturnReceive = components['schemas']['MaterialReturnReceive'];
 export type MaterialReturn = components['schemas']['MaterialReturn'];
@@ -25,7 +13,6 @@ export type ScannedLocation = components['schemas']['MaterialReturnLocationLooku
 
 export const RETURN_PATH = '/production/material-returns';
 
-/** LOT 스캔 — 스캔마다 «다시» 읽는다(다른 기기가 그사이 반납했을 수 있다). */
 export const useReturnLookup = () => {
   const { client } = useApiClient();
 
@@ -37,14 +24,6 @@ export const useReturnLookup = () => {
   });
 };
 
-/**
- * 위치 스캔 — 코드로 위치 한 건과 그 창고를 찾는다(정확 일치). 출고 생산창고가 아니어도 같은 공장의 생산창고
- * 위치면 받는다(명세 · 2026-11-28 사용자 결정). 없으면 404, 생산창고 위치가 아니면 400 `NOT_PRODUCTION_WAREHOUSE`.
- *
- * ⭐ 창고를 싣지 않는다 — 반납 전용 조회라 서버가 단말 공장으로 묶는다(옛 `GET /mdm/locations` 는 `warehouseId`
- *    필수라 출고 창고 밖 위치를 찾지 못했다).
- * 놓을 수 있는가(지정 품목만 받기 · 미지정)는 반납을 보낼 때 서버가 판정한다(적치 009 와 같은 판정).
- */
 export const useLocationLookup = () => {
   const { client } = useApiClient();
 
@@ -64,7 +43,6 @@ export interface SendVariables {
   workerNo: string;
 }
 
-/** 반납 입고 한 건(LOT 하나). 같은 키로 다시 보내면 두 번 들어가지 않는다. */
 export const useSendReturn = () => {
   const { client } = useApiClient();
 
@@ -79,7 +57,6 @@ export const useSendReturn = () => {
   });
 };
 
-/** W/O 로 찾기 ① — 반납할 양이 남은 W/O, 최근 출고 순(서버 정렬). */
 export const useReturnWorkOrders = (query: string) => {
   const { client } = useApiClient();
   const q = query.trim();
@@ -95,7 +72,6 @@ export const useReturnWorkOrders = (query: string) => {
   });
 };
 
-/** W/O 로 찾기 ② — 그 W/O 의 자재 LOT(미발행 먼저 · 서버 정렬). */
 export const useReturnWorkOrderLots = (workOrderId: number | null) => {
   const { client } = useApiClient();
 

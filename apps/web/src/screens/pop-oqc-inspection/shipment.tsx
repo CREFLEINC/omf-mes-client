@@ -83,11 +83,6 @@ type OqcSerialRecord = components['schemas']['OqcSerialRecord'];
 const itemsText = messages.pqcInspectionRegister.web.items;
 const measureText = messages.pqcInspection.measurements;
 
-/**
- * P-04-06 출하 OQC 새 흐름(피처 010 · 시안 P0406-After · decisions #47) — 결과 «추가»만 한다(고치기는 관리웹 W-04-03, 잘못 넣으면
- * 새 결과로 덮는다 — 마지막 결과 규칙). 저장 확인 창이 없고(확정이 아니다), 새 결과는 미검사 LOT 만 미리 체크한다.
- * 화면 상태는 이 훅 하나가 들고, 상세(`PopShipmentDetail`)와 바닥 띠(`PopShipmentBar`)가 나눠 그린다.
- */
 export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo: string | null) => {
   const query = useShipmentOqcRequest(inspectionRequestId);
   const request = query.data;
@@ -99,17 +94,11 @@ export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo:
   const [judgment, setJudgment] = useState<string | null>(null);
   const [reason, setReason] = useState<string | null>(null);
   const [serialRows, setSerialRows] = useState<SerialRow[]>([]);
-  /* [시리얼 검사 기록] 창 — 단추는 바닥 띠, 창은 상세가 그린다(사용자 지시 2026-11-20). */
   const [serialOpen, setSerialOpen] = useState(false);
   const [savedSeq, setSavedSeq] = useState<number | null>(null);
-  /*
-   * [재검사]로 연 결과 등록(사용자 지시 2026-11-20) — 판정을 마친 열린 의뢰는 결과 등록을 닫아 두고 [재검사]로 연다.
-   * 다른 의뢰를 고르면 닫고, 새로고침은 그대로 둔다. [취소]는 닫으면서 적던 값을 버린다(`draftGen` 으로 다시 연다).
-   */
   const [reinspecting, setReinspecting] = useState(false);
   const [draftGen, setDraftGen] = useState(0);
 
-  /* 의뢰가 바뀌거나 결과가 늘면(또는 [취소]) 새 결과를 빈 판정 · 미검사 LOT 체크로 다시 연다. */
   const resetKey =
     request === undefined
       ? null
@@ -126,7 +115,6 @@ export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo:
     setSavedSeq(null);
     setReinspecting(false);
   }, [inspectionRequestId]);
-  /* 검사 항목 측정(FR-009 · T052) — POP 은 결과를 더하기만 하므로 늘 빈 칸에서 시작한다(결과가 늘면 다시 연다). */
   const measurements = useShipmentMeasurements({
     planVersionId: request?.inspectionPlanVersionId,
     resultId: null,
@@ -171,10 +159,8 @@ export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo:
     views !== null &&
     OPEN_STATUSES.includes(request.statusCode) &&
     views.active.length > 0;
-  /* 판정을 마친 열린 의뢰 — 목록 「판정 완료」 탭과 같은 조건(`isJudgedOpen`): 살아 있는 피킹 LOT 이 모두 판정을 가졌다. */
   const judgedOpen =
     writable && views.active.every((view) => view.judgmentCode !== 'NOT_INSPECTED');
-  /* 결과 등록을 보이는가 — 판정 대기는 바로, 판정 완료는 [재검사]를 누른 뒤에만. 저장 몸통 · 규칙은 그대로다. */
   const entryOpen = writable && (!judgedOpen || reinspecting);
 
   const submit = () => {
@@ -211,7 +197,6 @@ export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo:
     setSerialRows,
     serialOpen,
     setSerialOpen,
-    /* 결과를 더할 수 있는 의뢰 — 열린 상태이고 피킹 LOT 이 있다. */
     writable,
     entryOpen,
     judgedOpen,
@@ -235,7 +220,6 @@ export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo:
 
 export type PopShipmentForm = ReturnType<typeof usePopShipmentForm>;
 
-/** 머리 품목 칸 — 의뢰 응답의 코드·이름, 없으면 지시서 라인, 그래도 없으면 품목 번호. */
 const itemText = (
   request: InspectionRequestResponse,
   refData: ShipmentRequestRef | undefined,
@@ -245,7 +229,6 @@ const itemText = (
   return ps.itemValue(code, request.itemName ?? refData?.itemName ?? '');
 };
 
-/** 교체로 빠진 LOT 줄 — 「2회차 불합격 · PDA 교체 11-18 11:02 작업자 · 부적합 NC-…」(시안 P0406). */
 const popReplacedText = (lot: ShipmentRequestLot | null): string => {
   const replacement = lot?.replacement ?? null;
   if (replacement === null) return replacedText(lot);
@@ -263,11 +246,6 @@ const popReplacedText = (lot: ShipmentRequestLot | null): string => {
   );
 };
 
-/**
- * 머리 — 지시서 번호 아래 정보 띠. 옛 흐름의 의뢰 정보 띠(`PopRequestBand` · `oqc-band`, 공통 `PuBand` 격자 ·
- * 이름을 값 위에 작게)와 같은 모양이다. 수량은 출하 완료(P-04-07)와 같은 말(지시량 · 피킹량 · 초과량)과 단위로 쓴다.
- */
-/** 보조 정보 값 — 주요 정보(지시서 · 상태 · 품목 · 수량)보다 작고 옅게(2026-11-20). */
 const sub = (value: ReactNode): ReactNode => <span className="pop-oqc-sub">{value}</span>;
 
 const Summary = ({
@@ -280,16 +258,13 @@ const Summary = ({
   request: InspectionRequestResponse;
   refData: ShipmentRequestRef | undefined;
   uom: string;
-  /** 검사 상태 칩 — 목록 카드와 같은 말·색. */
   state: { text: string; tone: PuChipTone };
-  /** 검사 기준 창에 보일 그 기준의 검사 항목(결과 입력이 이미 읽은 것). */
   measurements: ShipmentMeasurements;
 }) => {
   const [planOpen, setPlanOpen] = useState(false);
   const planId = request.inspectionPlanVersionId ?? null;
   const planVersion = usePlanVersion(planId).data;
   const guides = useInspectionGuide(request.inspectionRequestId).data ?? [];
-  /* 버전을 아직 못 읽었으면 번호(#id)로 둔다 — 옛 흐름 정보 띠와 같다. */
   const planLabel =
     planId === null
       ? ''
@@ -298,10 +273,6 @@ const Summary = ({
         : pop.detail.planVersion(planVersion.planVersion);
   const qty = (value: number | undefined): string =>
     value === undefined ? '—' : withUom(formatQty(value), uom || null);
-  /*
-   * 지시서 번호도 칸 하나(출하 완료 머리 띠와 같다 · 2026-11-20). 품목은 길어 한 줄 전체를 쓰고, 격자를 빈틈없이
-   * 채우도록(`dense`) 뒤 칸이 첫 줄을 먼저 채운다.
-   */
   const items: PuBandItem[] = [
     {
       label: bandLabel('file', ps.refs.shipmentRequest),
@@ -334,7 +305,6 @@ const Summary = ({
     {
       label: bandLabel('file', ps.refs.plan),
       wide: true,
-      /* [기준 조회] — 옛 흐름 정보 띠와 같은 자리 · 같은 작은 단추(사용자 지시 2026-11-20). */
       value: (
         <span className="oqc-vrow">
           {sub(planId == null ? pop.detail.noPlanVersion : pop.detail.planValue(planLabel))}
@@ -389,7 +359,6 @@ const LotLine = ({
   uom: string;
 }) => {
   const portions = portionsText(refData?.lotOf(view.lot.lotId) ?? null, ps.staging, uom);
-  /* 피처 012 US3-5 — 그 LOT 의 라인 · 출고 창고 · 공장(사업부 안 다른 공장 창고 LOT 도 이 POP 에서 본다). */
   const place = refData?.lotPlaceOf(view.lot.lotId) ?? null;
   const placeText =
     place === null
@@ -404,7 +373,6 @@ const LotLine = ({
 
   return (
     <li className="pop-oqc-shipment-lot">
-      {/* LOT 번호·수량은 한 줄(단위 포함), 창고 몫만 줄을 바꾼다(출하 완료 표 규칙과 같다). */}
       <span className="pop-oqc-shipment-lot__no">
         <strong className="pop-oqc-nowrap">{view.lot.lotNo}</strong>{' '}
         <span className="pop-oqc-nowrap">{withUom(formatQty(view.lot.lotQty), uom || null)}</span>
@@ -437,7 +405,6 @@ const ResultLine = ({
   result: InspectionResultSummaryForward;
   lotNoOf: (lotId: number) => string;
   replacedIds: readonly number[];
-  /** 이 회차가 마지막으로 쓴 시리얼 기록(서버는 시리얼당 한 줄 — 재검 회차가 고치면 그 회차로 옮겨 간다). */
   serials: readonly OqcSerialRecord[];
 }) => (
   <li className="pop-oqc-shipment-result">
@@ -494,7 +461,6 @@ const ResultLine = ({
   </li>
 );
 
-/** 상세 — 왼쪽: 요약 · 안내 · 피킹 LOT · 검사 결과, 오른쪽: 결과 입력(매칭 · 판정 · 재검 사유 · 시리얼). */
 export const PopShipmentDetail = ({
   form,
   uomCode,
@@ -503,21 +469,17 @@ export const PopShipmentDetail = ({
   uomCode: string | null;
 }) => {
   const { request, views } = form;
-  /* 피킹 LOT 현황 · 검사 결과 탭 — 다른 의뢰를 고르면 처음(피킹 LOT 현황)으로, 새로고침은 그대로 둔다. */
   const [tab, setTab] = useState<'lots' | 'results'>('lots');
   const requestId = request?.inspectionRequestId ?? null;
-  /* 결과 등록 안 두 구획 — ① 검사 대상 LOT · 판정, ② 검사 항목(있을 때만). 다른 의뢰를 고르면 ①로. 입력값은 그대로 남는다. */
   const [entrySeg, setEntrySeg] = useState<'match' | 'items'>('match');
   useEffect(() => {
     setTab('lots');
     setEntrySeg('match');
   }, [requestId]);
-  /* 저장된 결과가 없으면 「검사 결과」 탭을 두지 않는다(사용자 지시 2026-11-20) — 그 탭에 있었으면 피킹 LOT 현황으로. */
   const hasResults = form.results.length > 0;
   useEffect(() => {
     if (!hasResults) setTab('lots');
   }, [hasResults]);
-  /* 서버가 ①의 칸(검사 대상 LOT · 재검 사유)을 짚어 거절하면 ①을 보인다 — 그 칸 아래 오류가 선다. */
   const savedRuleCode = ruleCodeOf(form.save.error);
   useEffect(() => {
     if (
@@ -527,7 +489,6 @@ export const PopShipmentDetail = ({
       setEntrySeg('match');
     }
   }, [savedRuleCode]);
-  /* 칸에 드는 줄만 한 쪽으로(바깥 · 안쪽 스크롤 없음). 쪽 넘김은 각 카드 제목 줄 오른쪽에 둔다(줄 칸을 더 쓰게). */
   const lotsFit = useFitPage(views?.active ?? [], false, requestId);
   const resultsFit = useFitPage(
     [...form.results].sort((a, b) => a.seqNo - b.seqNo),
@@ -536,13 +497,11 @@ export const PopShipmentDetail = ({
   );
   const matchFit = useFitPage(views?.active ?? [], false, requestId);
   const itemsFit = useFitPage(form.measurements.rows, true, requestId);
-  /* 저장된 시리얼 기록 — 검사 결과 탭에서 회차마다 보인다. 창에 적고 아직 저장 안 한 것은 넣지 않는다. */
   const serialRecords = useOqcSerialRecords(requestId, true).data ?? [];
   if (request === undefined || views === null) {
     return <p className="field-note">{pop.detail.loading}</p>;
   }
 
-  /* 단위는 의뢰 응답의 코드를 먼저 쓴다 — POP 은 단위 마스터를 못 읽을 수 있다. */
   const uom = request.uomCode ?? uomCode ?? '';
   const refData = form.ref;
   const lots = request.lots ?? [];
@@ -555,10 +514,8 @@ export const PopShipmentDetail = ({
   const ruleCode = savedRuleCode;
   const tabLabel = `${ps.lotsTitle} · ${s.results.title}`;
   const shownTab = hasResults ? tab : 'lots';
-  /* 판정 완료 — 판정을 마친 열린 의뢰이거나 닫힌 의뢰. 이때는 탭 대신 두 카드로 나눈다. */
   const split = form.judgedOpen || !OPEN_STATUSES.includes(request.statusCode);
   const itemCount = form.measurements.rows.filter((row) => row.sampleNo === 1).length;
-  /* ② 검사 항목은 항목이 있거나 못 읽었을 때만(0개면 구획째 없음 — 사용자 지시 2026-11-20). */
   const hasItemsSeg = itemCount > 0 || form.measurements.loadError !== null;
   const seg = hasItemsSeg ? entrySeg : 'match';
   const entryTitle = form.judgedOpen
@@ -566,11 +523,9 @@ export const PopShipmentDetail = ({
     : ps.form.heading(form.seqNo);
   const matchSegLabel = `${ps.form.match.matchHeading} · ${s.drawer.judgmentHeading}`;
 
-  /* 피킹 LOT 목록(살아 있는 LOT · 교체로 빠진 LOT) — 탭 카드와 나눈 카드가 같이 쓴다. */
   const lotsBody = (
     <>
       {views.active.length === 0 && views.replaced.length === 0 ? (
-        /* 판정 대기인데 LOT 이 없으면 결과를 기록할 수 없다 — 그 까닭 한 줄(출하 완료 막힘 사유와 같은 안내 모양). */
         OPEN_STATUSES.includes(request.statusCode) ? (
           <PuNote tone="warn">{ps.form.noLots}</PuNote>
         ) : (
@@ -609,7 +564,6 @@ export const PopShipmentDetail = ({
       )}
     </>
   );
-  /* 검사 결과 회차(· 시리얼) 목록. */
   const resultsBody =
     form.results.length === 0 ? (
       <p className="pop-oqc-empty-row">{s.results.empty}</p>
@@ -650,7 +604,6 @@ export const PopShipmentDetail = ({
 
   return (
     <div className="pop-oqc-shipment">
-      {/* 정보 띠는 상세 맨 위에 두 단을 가로질러 넓게(4열 · 1024 는 3열 — 사용자 지시 2026-11-20). */}
       <Summary
         request={request}
         refData={refData}
@@ -658,7 +611,6 @@ export const PopShipmentDetail = ({
         state={shipmentStateChip(request.statusCode, overview)}
         measurements={form.measurements}
       />
-      {/* 긴 안내 문단은 두지 않는다(POP 통일 · 사용자 지시 2026-11-20) — OQC 생략으로 닫힌 의뢰만 그 사실을 알린다. */}
       {skipped && (
         <p className="field-note pop-oqc-shipment-note">
           <Icon name="fast_forward" size={20} aria-hidden />
@@ -666,10 +618,6 @@ export const PopShipmentDetail = ({
         </p>
       )}
       {split ? (
-        /*
-         * 판정 완료(판정을 마친 열린 의뢰 · 닫힌 의뢰)는 피킹 LOT 현황과 검사 결과를 나란히 두 카드로(사용자 지시 2026-11-20 —
-         * 출하 완료의 출하 품목 | 피킹 LOT 짜임). 높이는 같고 각자 칸에 드는 만큼 쪽으로 나눈다. 좁은 화면은 위아래.
-         */
         <div
           className={form.entryOpen ? 'pop-oqc-shipment-split is-entry' : 'pop-oqc-shipment-split'}
         >
@@ -701,10 +649,6 @@ export const PopShipmentDetail = ({
           </section>
         </div>
       ) : (
-        /*
-         * 판정 대기 — 결과가 있으면 피킹 LOT 현황 · 검사 결과를 한 카드에서 탭으로(사용자 지시 2026-11-20), 결과가 없으면 탭 없이
-         * 피킹 LOT 현황 하나. 탭은 공통 `PuSeg`, 건수는 빨간 원(0 이면 숨김). 다른 의뢰를 고르면 피킹 LOT 현황으로.
-         */
         <section
           className="pop-oqc-shipment-box pop-oqc-shipment__col"
           aria-label={hasResults ? tabLabel : ps.lotsTitle}
@@ -737,7 +681,6 @@ export const PopShipmentDetail = ({
                 ]}
               />
             ) : (
-              /* 결과가 아직 없으면 탭 없이 보통 카드 제목처럼 「피킹 LOT 현황 n」. */
               <h2 className="pop-oqc-shipment-box__title">
                 {ps.lotsTitle}
                 {lotsCount}
@@ -752,10 +695,6 @@ export const PopShipmentDetail = ({
       )}
 
       {form.entryOpen ? (
-        /*
-         * 결과 등록 — 옛 흐름 판정 단계 · 다른 POP 입력 카드와 같은 짜임(PuSection 제목 + PuField 이름 위 · 필수 빨간 *).
-         * 흐름: 검사 대상 LOT → 검사 항목 → 판정 → (재검 사유 · 시리얼) → 아래 [결과 저장](사용자 지시 2026-11-20).
-         */
         <PuSection
           title={entryTitle}
           label={entryTitle}
@@ -786,10 +725,6 @@ export const PopShipmentDetail = ({
             ) : undefined
           }
         >
-          {/*
-           * 상세는 화면 높이 안에 다 든다(바깥 스크롤 없음 · 사용자 지시 2026-11-20). 결과 등록은 두 구획을 같은 `PuSeg` 로 바꿔 본다:
-           * ① 왼쪽 검사 대상 LOT · 오른쪽 판정(→ 재검 사유), ② 검사 항목 표 전폭. 목록 · 표는 칸에 드는 만큼 쪽으로 나눈다.
-           */}
           {seg === 'items' ? (
             <PopMeasurements
               form={form.measurements}
@@ -815,7 +750,6 @@ export const PopShipmentDetail = ({
                 onChange={form.setMatched}
               />
               <div className="pop-oqc-entry__col">
-                {/* 판정은 옛 흐름과 같은 공통 고르기 타일(`PuTiles` · 단일 선택 · 판정 색). */}
                 <PuField label={s.drawer.judgmentHeading} required>
                   <PuTiles
                     label={s.drawer.judgmentHeading}
@@ -868,21 +802,15 @@ export const PopShipmentDetail = ({
   );
 };
 
-/**
- * 검사 기준 창의 검사 항목 — No. · 검사 내용 · 규격 · 샘플 수 · 자동 판정. 결과 입력과 같은 데이터·같은 구분을 쓴다:
- * 못 읽었으면 오류 띠, 읽었는데 0개면 칸째 두지 않는다(사용자 지시 2026-11-20).
- */
 const PlanItems = ({ form }: { form: ShipmentMeasurements }) => {
   const uoms = useUomLookup();
   const items = form.rows.filter((row) => row.sampleNo === 1);
-  /* 항목이 없으면(또는 아직 읽는 중이면) 칸째 두지 않는다 — 결과 입력과 같은 규칙(사용자 지시 2026-11-20). */
   if (form.loadError === null && items.length === 0) return null;
   return (
     <PuField label={itemsText.heading}>
       {form.loadError !== null ? (
         <QueueLoadErrorBanner error={toApiError(form.loadError)} onRetry={form.retry} />
       ) : (
-        /* 창 안 스크롤 대신 쪽 넘김(다른 POP 표와 같다). */
         <Paged list={items} size={PLAN_PAGE} label={itemsText.heading}>
           {(page) => (
             <div className="pu-table-wrap">
@@ -926,16 +854,13 @@ const PlanItems = ({ form }: { form: ShipmentMeasurements }) => {
   );
 };
 
-/** 검사 기준 창 항목 표 한 쪽 줄 수(1024 창 높이에도 드는 만큼). */
 const PLAN_PAGE = 5;
 
-/** 칸 높이에 드는 줄만 한 쪽으로(공통 `useFitPages`) + 카드 제목 줄 오른쪽 쪽 넘김. */
 const useFitPage = <T,>(list: readonly T[], table: boolean, resetKey: unknown) => {
   const fit = useFitPages(list, { table, resetKey });
   return {
     fitRef: fit.fitRef,
     items: fit.items,
-    /** 건수는 탭 · 구획 이름 옆에 있어 「총 N건」은 두지 않는다. */
     pager: (label: string) => (
       <PuPager
         total={fit.total}
@@ -949,7 +874,6 @@ const useFitPage = <T,>(list: readonly T[], table: boolean, resetKey: unknown) =
   };
 };
 
-/** 받은 목록을 쪽으로 나눠 그리고 아래에 공통 쪽 넘김(「총 N건 ‹ n/m ›」). 의뢰가 바뀌면 `key` 로 1쪽부터. */
 const Paged = <T,>({
   list,
   size,
@@ -976,10 +900,6 @@ const Paged = <T,>({
   );
 };
 
-/**
- * 검사 대상 LOT — 결과를 걸 피킹 LOT 고르기. 다른 POP 고르기 목록과 같은 체크 줄(`pu-check`)과 [전체 선택] · [선택 해제].
- * 동작은 공용 `LotMatchField` 와 같다 — 체크한 LOT 은 피킹 순서대로 담고, 다른 회차에 걸린 LOT 은 그 회차를 적는다.
- */
 const PopLotMatch = ({
   views,
   page,
@@ -992,7 +912,6 @@ const PopLotMatch = ({
   onChange,
 }: {
   views: readonly PickedLotView[];
-  /** 지금 쪽에 보일 줄(칸에 드는 만큼). */
   page: readonly PickedLotView[];
   fitRef: PuFitRef;
   results: readonly InspectionResultSummaryForward[];
@@ -1073,10 +992,6 @@ const PopLotMatch = ({
   );
 };
 
-/**
- * 검사 항목 — 항목이 있으면 지금 표 그대로. 다 읽었는데 항목이 없으면 칸을 두지 않고,
- * 못 읽었으면 오류 띠(다시 시도). 두 경우를 섞지 않는다(사용자 지시 2026-11-20). 항목이 없어도 저장은 막지 않는다(지금 규칙).
- */
 const PopMeasurements = ({
   form,
   locked,
@@ -1085,7 +1000,6 @@ const PopMeasurements = ({
 }: {
   form: ShipmentMeasurements;
   locked: boolean;
-  /** 지금 쪽에 보일 줄(칸에 드는 만큼). 넣은 값은 쪽을 넘겨도 남는다(값은 폼이 든다). */
   page: ShipmentMeasurements['rows'];
   fitRef: PuFitRef;
 }) => {
@@ -1099,7 +1013,6 @@ const PopMeasurements = ({
   if (!form.hasPlan || form.isLoading) {
     return <ShipmentMeasurementSection form={form} locked={locked} />;
   }
-  /* 다 읽었는데 항목이 없으면 「검사 항목」 칸째 두지 않는다(제목 · 안내 없음 · 사용자 지시 2026-11-20). */
   if (form.loadError === null) return null;
   return (
     <PuField label={itemsText.heading}>
@@ -1108,7 +1021,6 @@ const PopMeasurements = ({
   );
 };
 
-/** 바닥 띠 — 저장할 수 있는지와 그 이유, [결과 저장] 하나(확인 창 없음). */
 export const PopShipmentBar = ({ form }: { form: PopShipmentForm }) => {
   const { blockedReason, save, savedSeq } = form;
   const ruleCode = ruleCodeOf(save.error);
@@ -1135,7 +1047,6 @@ export const PopShipmentBar = ({ form }: { form: PopShipmentForm }) => {
   ) : save.error !== null ? (
     <SaveErrorBanner error={save.error} onReload={() => void form.query.refetch()} />
   ) : blockedReason !== null ? (
-    /* 측정 값 오류는 공통 메뉴 아래에서도 보인다 — 쪽을 넘겨 오류 줄을 놓쳐도 저장이 잠긴 까닭을 안다(#334 · 리뷰). */
     <p
       className={puCx(
         'pop-oqc-bar-note pop-oqc-bar-note--blocked',
@@ -1152,9 +1063,6 @@ export const PopShipmentBar = ({ form }: { form: PopShipmentForm }) => {
     </p>
   );
 
-  /*
-   * 판정을 마친 열린 의뢰는 결과 등록을 닫아 두고 [재검사] 하나만 둔다(사용자 지시 2026-11-20). 띠 글은 방금 저장한 회차만.
-   */
   if (form.writable && !form.entryOpen) {
     return (
       <PuActionBar
@@ -1169,7 +1077,6 @@ export const PopShipmentBar = ({ form }: { form: PopShipmentForm }) => {
           </div>
         }
       >
-        {/* [결과 저장]과 같은 주 동작 단추(빨강 채움 · 같은 크기 · 맨 오른쪽 — 사용자 지시 2026-11-20). */}
         <PuButton variant="primary" onClick={form.reinspect}>
           {ps.bar.reinspect}
         </PuButton>
@@ -1177,7 +1084,6 @@ export const PopShipmentBar = ({ form }: { form: PopShipmentForm }) => {
     );
   }
 
-  /* #295 — 공통 작업 줄(`PuActionBar`)에 선다: 왼쪽 띠 글, 오른쪽 [결과 저장]. */
   return (
     <PuActionBar
       lead={
@@ -1186,13 +1092,11 @@ export const PopShipmentBar = ({ form }: { form: PopShipmentForm }) => {
         </div>
       }
     >
-      {/* [재검사]로 연 결과 등록만 [취소] — 닫으면서 적던 값을 버린다. */}
       {form.judgedOpen && (
         <PuButton disabled={save.isSaving} onClick={form.cancelReinspect}>
           {messages.common.cancel}
         </PuButton>
       )}
-      {/* [시리얼 검사 기록] — [결과 저장] 바로 왼쪽. 적은 대수는 단추의 건수(0 이면 숨김), NG 대수는 창 안에 있다. */}
       {form.writable && (
         <PuButton
           disabled={save.isSaving}
@@ -1204,7 +1108,6 @@ export const PopShipmentBar = ({ form }: { form: PopShipmentForm }) => {
           {form.serialRows.length > 0 && <PuCount>{form.serialRows.length}</PuCount>}
         </PuButton>
       )}
-      {/* 잠긴 까닭은 바로 옆 띠 글이다(C-4). */}
       <PuButton
         variant="primary"
         disabled={!canSave}

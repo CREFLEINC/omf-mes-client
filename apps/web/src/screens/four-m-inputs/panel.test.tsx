@@ -55,7 +55,6 @@ const stub = (items: unknown[]) =>
     },
   ]);
 
-/** omf-all-around#63 2단계 — 작업지시에 투입된 자재 중 4M 변경 자재만 보인다. */
 describe('FourMInputsPanel', () => {
   it('4M 변경 자재로 적힌 투입만 LOT 번호·변경 종류·내용으로 보인다', async () => {
     renderWithProviders(<FourMInputsPanel workOrderId={70} />, {

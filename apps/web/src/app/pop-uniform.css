@@ -1,14 +1,3 @@
-/*
- * POP 본문 통일 모양 — `pu-*` (omf-all-around#295).
- *
- * 화면마다 따로 생긴 구획·칸·스캔 칸·키패드·안내 줄·쪽 넘김·창을 한 모양으로 맞춘다.
- * 기준은 사용자가 확정한 시안(`POP-화면통일-시안-20261117`)의 공통 규칙 1~16이다.
- *
- * ⭐ 색은 디자인 시스템 토큰을 그대로 쓴다 — 시안 색이 곧 DS 값이라 다크 테마가 따라온다.
- *    DS 에 없는 것(입력 칸 흰 바탕, 상태 색 글자)만 여기서 정하고 다크 값을 함께 둔다.
- * ⛔ 크기를 키우지 않는다(규칙 11): 칸·버튼 48, 키 56, 글자 16(칸 이름 14).
- * React 부품은 `patterns/pop-uniform/` 에 있다. 화면은 이 클래스를 직접 쓰기보다 부품을 쓴다.
- */
 :root {
   --pu-bg: var(--surface);
   --pu-card: var(--surface-container-low);
@@ -59,7 +48,6 @@
   vertical-align: -0.15em;
 }
 
-/* 시안과 같이 테두리·여백을 너비 안에 넣는다 — 없으면 `width:100%` 칸이 여백만큼 오른쪽 밖으로 나간다. */
 .pu-screen,
 .pu-screen *,
 .pu-overlay,
@@ -68,15 +56,12 @@
   box-sizing: border-box;
 }
 
-/* ── 본문 틀: [작업 단계 줄] + 본문 + 아래 작업 줄 ── */
-/* 통일 본문을 담은 옛 그릇(`.pop-ui`)은 바닥 여백·이음매를 주지 않는다 — 본문 틀이 여백을 직접 갖는다. */
 .pop-ui:has(> .pu-screen) {
   padding: 0;
   gap: 0;
 }
 
 .pu-screen {
-  /* `.pop-ui` 를 루트로 쓰지 않는 화면도 같은 밀도 겹(POP 치수)을 받는다. */
   --control-height-lg: var(--control-height-md);
   --control-height-xl: var(--control-height-md);
   --control-height-2xl: var(--control-height-md);
@@ -109,7 +94,6 @@
   overflow: hidden;
 }
 
-/* 정보 띠가 맨 위에 있는 본문: 띠(내용 높이) + 나머지 */
 .pu-main.with-band {
   grid-template-rows: auto minmax(0, 1fr);
 }
@@ -134,12 +118,10 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-/* 목록이 있으면 왼쪽 380(규칙 1) */
 .pu-cols.list {
   grid-template-columns: minmax(380px, 380px) minmax(0, 1fr);
 }
 
-/* 숫자 입력이 있으면 키패드는 맨 오른쪽 340(규칙 8) */
 .pu-cols.k2 {
   grid-template-columns: minmax(0, 1fr) 340px;
 }
@@ -164,7 +146,6 @@
   align-content: stretch;
 }
 
-/* ── 구획(규칙 4): 제목 줄 + 본문. 크기는 고정, 넘치면 쪽 넘김(규칙 1) ── */
 .pu-card {
   background: var(--pu-card);
   border: 1px solid var(--pu-line-2);
@@ -224,7 +205,6 @@
   flex: 1 1 0;
 }
 
-/* 본문 아래쪽에 붙이는 것(쪽 넘김·키패드·버튼): 남는 높이는 위쪽 내용과 이것 사이로 간다 */
 .pu-card-body.split {
   grid-template-rows: minmax(0, 1fr) auto;
   align-content: stretch;
@@ -236,7 +216,6 @@
   pointer-events: none;
 }
 
-/* 왼쪽 구획 접기: 제목 줄 끝 [|<], 접히면 세로 띠의 [>] */
 .pu-fold-btn {
   flex: none;
   width: 36px;
@@ -252,7 +231,6 @@
   box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
 }
 
-/* 접기 단추는 구획 제목 줄 오른쪽 끝(사용자 지시 2026-11-19). 오른쪽 덧글(.meta)이 있으면 그 뒤에 붙는다. */
 .pu-card-head > .pu-fold-btn {
   margin-left: auto;
 }
@@ -298,7 +276,6 @@
   box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
 }
 
-/* ── 칸(규칙 5): 이름은 칸 위, 필수는 빨간 *, 비었으면 빨간 테두리 ── */
 .pu-field {
   display: grid;
   gap: 6px;
@@ -425,7 +402,6 @@ textarea.pu-input {
   color: var(--pu-text-3);
 }
 
-/* 고르기 칸(규칙 7): 칸 하나 + 오른쪽 ⌄, 누르면 선택 창 */
 .pu-pickf {
   display: flex;
   align-items: center;
@@ -439,7 +415,6 @@ textarea.pu-input {
   text-overflow: ellipsis;
 }
 
-/* 긴 값은 ⌄ 앞에서 말줄임한다(값 글자가 화살표와 겹치지 않게). */
 .pu-pickf > span {
   flex: 1;
   min-width: 0;
@@ -464,7 +439,6 @@ textarea.pu-input {
   cursor: not-allowed;
 }
 
-/* ── 스캔 칸(규칙 6): 빨간 테두리 + 스캔 대기 점멸 → 초록 스캔 완료 ── */
 .pu-scan {
   position: relative;
   display: flex;
@@ -542,7 +516,6 @@ textarea.pu-input {
   }
 }
 
-/* ── 버튼 ── */
 .pu-btn {
   height: var(--pu-ctl);
   min-width: 96px;
@@ -601,7 +574,6 @@ textarea.pu-input {
   cursor: not-allowed;
 }
 
-/* 목록에서 빼기: X 아이콘 단추(40) */
 .pu-btn.x {
   min-width: 0;
   width: 40px;
@@ -615,7 +587,6 @@ textarea.pu-input {
   padding: 0;
 }
 
-/* ── 고르기 타일(6개 이하, 규칙 7) ── */
 .pu-tiles {
   display: grid;
   grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
@@ -666,7 +637,6 @@ textarea.pu-input {
   cursor: not-allowed;
 }
 
-/* 판정 고르기: 합격·OK 초록, 불합격·NG 빨강, 보류 노랑 */
 .pu-tile.j-ok.is-on,
 .pu-judge.j-ok.is-on {
   border-color: var(--pu-ok);
@@ -720,7 +690,6 @@ textarea.pu-input {
   flex: none;
 }
 
-/* 보기 바꿈(탭·세그먼트) */
 .pu-seg {
   display: flex;
   padding: 3px;
@@ -758,7 +727,6 @@ textarea.pu-input {
   flex: 1;
 }
 
-/* ── 숫자 칸 묶음(날짜 · 시각) — 누른 칸(`is-target`)에 숫자 판이 넣는다. 네 자리 칸(연)은 두 배로 넓다. ── */
 .pu-digits {
   display: flex;
   align-items: center;
@@ -786,7 +754,6 @@ textarea.pu-input {
   font-weight: 700;
 }
 
-/* ── 숫자 키패드(규칙 8): 3×4, 키 56, 「.」 포함 ── */
 .pu-keypad-head {
   display: flex;
   align-items: center;
@@ -846,7 +813,6 @@ textarea.pu-input {
   cursor: not-allowed;
 }
 
-/* ── 목록(규칙 1): 접지 않고 펼친 채, 고른 것은 왼쪽 빨간 막대 ── */
 .pu-list {
   display: grid;
   gap: 8px;
@@ -943,7 +909,6 @@ textarea.pu-input {
   background: var(--pu-ok);
 }
 
-/* ── 상태 칩(규칙 10) ── */
 .pu-chip {
   display: inline-flex;
   align-items: center;
@@ -992,20 +957,17 @@ textarea.pu-input {
   color: var(--pu-text-2);
 }
 
-/* 카드 제목 옆 건수 — 글자 줄 가운데에 맞춘다(화면 탭 「OQC 출하검사 6」과 같다 · 사용자 지시 2026-11-20). */
 .pu-card-head h2:has(> .pu-count) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-/* 빨간 원 건수 — 묶음 줄 [남은 작업] 건수(`.pop-remaining__total`)와 같은 색. */
 .pu-count.primary {
   background: var(--primary);
   color: var(--on-primary);
 }
 
-/* ── 이름: 값 묶음 ── */
 .pu-kv {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -1047,12 +1009,6 @@ textarea.pu-input {
   font-family: var(--pu-mono);
 }
 
-/* ── 표 ──
- * 칸 폭은 데이터만큼: 짧은 칸(선택·상태·날짜·수량·버튼)은 `fit` 으로 글자만큼만 차지하고, 표시 없는 칸
- * (LOT 번호·품목·설명처럼 긴 글)이 남는 폭을 나눠 갖는다 — 폭이 줄어도 `fit` 칸은 그대로다.
- * 정렬: 수량 `num` 오른쪽 · 선택·상태·버튼 `mid` 가운데 · 그 밖 왼쪽(머리도 같은 정렬).
- * 줄 높이 44 — 두 줄 칸(주 글 + 작은 흐린 아랫줄)도 이 높이에 든다. 긴 글은 한 줄 말줄임 + title.
- */
 .pu-table-wrap {
   border: 1px solid var(--pu-line-2);
   border-radius: var(--radius-md, 12px);
@@ -1108,7 +1064,6 @@ textarea.pu-input {
   text-align: center;
 }
 
-/* 표 안 상태 칩은 줄 높이(20)에 맞춘다 — 칩 아래 작은 줄이 붙어도 줄이 44 를 넘지 않는다. */
 .pu-table td .pu-chip {
   height: 20px;
   vertical-align: middle;
@@ -1172,7 +1127,6 @@ textarea.pu-input {
   flex: none;
 }
 
-/* ── 빈 화면(규칙 9): 가운데 아이콘 + 한 줄 + 할 일 ── */
 .pu-empty {
   display: grid;
   justify-items: center;
@@ -1181,7 +1135,6 @@ textarea.pu-input {
   padding: 28px 16px;
   text-align: center;
   color: var(--pu-text-3);
-  /* 작은 구획에서는 구획 높이를 넘지 않는다. */
   min-height: min(140px, 100%);
 }
 
@@ -1204,7 +1157,6 @@ textarea.pu-input {
   height: 100%;
 }
 
-/* ── 쪽 넘김(규칙 1): 「총 N건」 ‹ 1 / 3 › — 아래 오른쪽, 자리 고정 ── */
 .pu-pager {
   flex: none;
   display: flex;
@@ -1248,13 +1200,11 @@ textarea.pu-input {
   margin-left: auto;
 }
 
-/* 쪽 넘김 높이를 재는 목록 칸: 넘치는 줄은 잘라 보이지 않게(자동 건수가 다음 그리기에 맞춘다) */
 .pu-fit {
   min-height: 0;
   overflow: hidden;
 }
 
-/* ── 작업 단계 줄(규칙 12, 생산 흐름 화면) ── */
 .pu-steps {
   display: flex;
   align-items: center;
@@ -1265,7 +1215,6 @@ textarea.pu-input {
   flex: none;
 }
 
-/* ── 구획 안 단계 줄(규칙 4): ① › ② › ③ ── */
 .pu-flow {
   display: flex;
   align-items: center;
@@ -1274,7 +1223,6 @@ textarea.pu-input {
   min-width: 0;
 }
 
-/* 단계 줄 모양은 셸 작업 단계 줄(.pop-work-step)과 같다(사용자 지시 2026-11-19). */
 .pu-flow .st {
   display: inline-flex;
   align-items: center;
@@ -1337,7 +1285,6 @@ textarea.pu-input {
   font-size: 20px;
 }
 
-/* ── 정보 띠: 구획 색 바탕, 빨간 아이콘 제목, 「이름 값」 ── */
 .pu-band {
   flex: none;
   display: flex;
@@ -1411,10 +1358,6 @@ textarea.pu-input {
   grid-column: 1 / -1;
 }
 
-/*
- * 정보 띠 「이름 위 · 값 아래」 짜임 — 칸 이름(작은 아이콘 + 회색 글) 아래 굵은 값. 기본 2열, `is-wide` 4열.
- * OQC 출하검사(P-04-06) 의뢰 정보 띠에서 옮겨 와 출하 완료(P-04-07) 머리 띠도 같이 쓴다(#334).
- */
 .pu-band-stack > .pu-band.grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px 16px;
@@ -1425,10 +1368,6 @@ textarea.pu-input {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-/*
- * `is-fluid` — 열 수를 상자 폭에 맞춘다(칸 최소 220px · 좁으면 2열, 넓으면 4~6열 · 사용자 지시 2026-11-20).
- * 긴 값(품목 · 창고 칩)은 두 칸을 쓰고, 뒤 칸이 빈자리를 먼저 채운다(`dense`). 출하 완료 · 출하 OQC 머리 띠가 쓴다.
- */
 .pu-band-stack.is-fluid > .pu-band.grid {
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   grid-auto-flow: row dense;
@@ -1460,7 +1399,6 @@ textarea.pu-input {
   white-space: nowrap;
 }
 
-/* ── 아래 작업 줄(규칙 2·3): 버튼만, 주 버튼은 맨 오른쪽 하나 ── */
 .pu-actionbar {
   flex: none;
   height: 72px;
@@ -1479,7 +1417,6 @@ textarea.pu-input {
   gap: 8px;
 }
 
-/* ── 창(규칙 16): 머리 X 없음, 아래 오른쪽 [취소] + [실행] ── */
 .pu-overlay {
   position: fixed;
   inset: 0;
@@ -1519,7 +1456,6 @@ textarea.pu-input {
   font-size: 18px;
 }
 
-/* 제목 줄 오른쪽 [닫기](`closeInHead`) — 누르기 쉬운 크기, 제목과 띄운다. */
 .pu-dialog-head-close.pu-btn {
   margin-left: auto;
   min-width: 96px;
@@ -1533,7 +1469,6 @@ textarea.pu-input {
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* 머리줄 없는 창([직접 입력] 창 · 사용자 지시 2026-11-19) — 본문이 창 위 가장자리에 붙지 않게. */
 .pu-dialog.no-head > .pu-dialog-body {
   padding-top: 20px;
 }
@@ -1544,7 +1479,6 @@ textarea.pu-input {
   margin: 0;
 }
 
-/* 묻는 창이 커서를 글에 둘 때(교대 뒤 작업자 확인) — 글은 누르는 것이 아니라 테두리를 그리지 않는다. */
 .pu-dialog-text:focus {
   outline: none;
 }
@@ -1619,7 +1553,6 @@ textarea.pu-input {
   min-width: 0;
 }
 
-/* ── 결과 알림(규칙 13): 작업 줄 위 가운데 ── */
 .pu-toast {
   position: fixed;
   left: 50%;
@@ -1662,7 +1595,6 @@ textarea.pu-input {
   }
 }
 
-/* ── 체크·스위치 ── */
 .pu-check {
   display: inline-flex;
   align-items: center;
@@ -1678,7 +1610,6 @@ textarea.pu-input {
   accent-color: var(--pu-primary);
 }
 
-/* ── 라벨 미리보기 ── */
 .pu-label-preview {
   border: 1px dashed var(--pu-line);
   border-radius: var(--radius-md, 12px);
@@ -1704,7 +1635,6 @@ textarea.pu-input {
   font-size: 15px;
 }
 
-/* 왼쪽 구획을 접으면 그 열은 56, 남는 폭은 가운데가 갖는다 */
 .pu-cols.list:has(> .is-folded:first-child) {
   grid-template-columns: 56px minmax(0, 1fr);
 }
@@ -1721,13 +1651,11 @@ textarea.pu-input {
   grid-template-columns: 56px minmax(0, 1fr) 340px;
 }
 
-/* 좁은 화면(1024 등)에서는 스캔 칸의 「스캔 대기」 표시를 접어 안내 글자 자리를 남긴다. */
 @media (max-width: 1100px) {
   .pu-scan .ready {
     display: none;
   }
 
-  /* 1024 폭: 목록 열 320, 키패드 열 280 으로 줄여 가운데 구획 자리를 남긴다. */
   .pu-cols.list {
     grid-template-columns: minmax(320px, 320px) minmax(0, 1fr);
   }
@@ -1750,14 +1678,12 @@ textarea.pu-input {
   }
 }
 
-/* 높이가 낮은 화면(1024×768 등)에서는 키패드 키를 48로 줄여 「수량」 구획이 넘치지 않게 한다. */
 @media (max-height: 780px) {
   :root {
     --pu-key: 48px;
   }
 }
 
-/* ── 화면 글자판(한글 2벌식 · 영문 · 숫자): 검색 칸 아래, 키패드와 같은 키 모양 ── */
 .pu-tkbd {
   display: grid;
   grid-template-columns: repeat(20, minmax(0, 1fr));
@@ -1796,10 +1722,6 @@ textarea.pu-input {
   grid-column: span 10;
 }
 
-/*
- * 판이 셋(영문 · 베트남어 · 한글)일 때 [한/영] 키 — 판 이름을 나란히 적고 지금 판만 짙게.
- * 글자판 폭에 맞춰 글자 · 틈을 줄인다 — 구획 안에 펴는 좁은 글자판(1024 에서 키 57)에서도 세 이름이 다 들어간다.
- */
 .pu-tkbd {
   container-type: inline-size;
 }
@@ -1838,7 +1760,6 @@ textarea.pu-input {
   color: var(--pu-text);
 }
 
-/* ⇧ 두 번 = 대문자 고정 — 채운 색으로 「한 번만」(테두리)과 가른다. 터치 뒤 남는 hover 에 덮이지 않게. */
 .pu-tkbd button.is-lock,
 .pu-tkbd button.is-lock:hover:not(:disabled) {
   border-color: var(--pu-primary);
@@ -1859,12 +1780,6 @@ textarea.pu-input {
   cursor: not-allowed;
 }
 
-/*
- * ── 키패드 판(사용자 지시 2026-11-24): 창과 따로, 화면 아래 고정 높이 띠 ──
- * 글자판(넓다)과 숫자 키패드(좁다)를 창 안에 두었더니 바뀔 때마다 창 크기가 바뀌었다. 판은 화면 아래에 늘 같은
- * 높이로 서고, 창은 그 위 남은 자리 가운데에 같은 크기로 있다(`PuDialog` 의 `keyboard`).
- * 높이 = 글자판 5줄(키 5 + 틈 4) + 머리줄 36 · 틈 8 + 위아래 여백 32.
- */
 :root {
   --pu-dock-h: calc(var(--pu-key) * 5 + 24px + 44px + 32px);
 }
@@ -1890,12 +1805,6 @@ textarea.pu-input {
   box-shadow: 0 -8px 24px rgb(0 0 0 / 18%);
 }
 
-/*
- * 머리줄(칸 이름 · 전체 삭제) 없이 글자판만 든 판은 머리줄 몫(36 + 틈 8)을 걷는다 — 걷지 않으면 판 아래에
- * 그만큼 빈 띠가 남았다(#452 · 사용자 지시 2026-12-07 「위와 같게」). 위 테두리 1px 를 아래 여백에 돌려줘
- * 위아래 여백을 같게 하므로 42 를 걷는다. 창 자리(`.pu-overlay` 아래 여백)도 같이 줄여 창이 판 위 남은 자리
- * 가운데에 선다.
- */
 :root {
   --pu-dock-h-text: calc(var(--pu-dock-h) - 42px);
 }
@@ -1912,20 +1821,14 @@ textarea.pu-input {
   width: min(880px, 100%);
 }
 
-/* 숫자 키패드만 든 판은 좁게 — 3칸 키가 너무 넓어지지 않게. */
 .pu-kbd-dock-inner:not(:has(.pu-tkbd)) {
   width: min(420px, 100%);
 }
 
-/* 꺼진 키(예: 빈 칸의 전체 삭제)를 눌러도 판 바탕이 누름을 받아 칸에서 초점이 빠지지 않는다. */
 .pu-kbd-dock .pu-tkbd button:disabled {
   pointer-events: none;
 }
 
-/*
- * 글자판이 든 선택 창: 높이를 판 위 남은 자리에 맞춰 고정하고, 목록 칸이 남은 높이를 갖는다.
- * 한 쪽 건수는 그 칸 높이로 잰다(`useFitCount`) — 창 안 스크롤 없음.
- */
 .pu-dialog.has-keyboard:has(> .pu-dialog-body > .pu-list) {
   height: min(760px, calc(100vh - var(--pu-dock-h) - 24px));
 }

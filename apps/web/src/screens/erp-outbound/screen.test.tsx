@@ -19,7 +19,6 @@ const ROUTE = '/master-data/erp-outbound';
 const SETTINGS_PATH = '/integration/outbound-item-settings';
 const MESSAGES_PATH = '/integration/messages';
 
-/** 서버 응답 그대로(서버 #849) — 차례 · 이름 · 짝 · 대기 · 실패 건수는 서버가 정한다. 송신 ON은 시험마다 붙인다. */
 const SETTINGS = {
   items: [
     {
@@ -92,7 +91,6 @@ const settingsRoute: StubRoute = {
   respond: () => jsonResponse(SETTINGS),
 };
 
-/** 건수(한 줄만 받는 조회)와 송신 예정 목록을 한 경로에서 가른다. */
 const messagesRoute = (status = 200): StubRoute => ({
   match: (request) => request.method === 'GET' && new URL(request.url).pathname === MESSAGES_PATH,
   respond: (request) => {
@@ -123,7 +121,6 @@ const renderScreen = (routes: StubRoute[], search = '', session?: Session | null
 
   renderWithProviders(
     <>
-      {/* 탭 막대 오른쪽 칩 자리(app/hub-tabs.tsx) — 화면이 그리기 전에 서 있어야 칩이 꽂힌다. */}
       <div id="hub-actions" data-testid="hub-actions" />
       <ErpOutboundScreen />
       <LocationProbe />
@@ -227,7 +224,6 @@ describe('ErpOutboundScreen — 탭 막대 송신 켜짐 · 꺼짐', () => {
 
 describe('ErpOutboundScreen — 끝 쪽 넘김', () => {
   it('송신 예정이 끝 쪽을 넘었으면 「첫 쪽으로」로 빠져나간다', async () => {
-    /* 3쪽을 보던 사이 송신기가 대기를 비웠다 — 전체는 2건인데 3쪽을 부른다. */
     const beyondRoute: StubRoute = {
       match: (request) => {
         const url = new URL(request.url);
@@ -281,7 +277,6 @@ describe('ErpOutboundScreen — 송신 예정 목록', () => {
     expect(
       await pendingPane().findByRole('heading', { name: '송신 대기 목록' }),
     ).toBeInTheDocument();
-    // 메시지 키 대신 업무 번호만 — 연계 코드 · 대상 코드는 보이지 않는다(사용자 지시 2026-10-27).
     expect(pendingPane().getByText('SAMPLE-GR-0001')).toBeInTheDocument();
     expect(pendingPane().queryByText('IF-GR-SEND:SAMPLE-GR-0001')).toBeNull();
     expect(pendingPane().queryByText('GOODS_RECEIPT · 7702')).toBeNull();
@@ -301,13 +296,11 @@ describe('ErpOutboundScreen — 송신 예정 목록', () => {
 
     await pendingPane().findByText('SAMPLE-GR-0001');
     const nav = within(pendingPane().getByRole('navigation', { name: '쪽 이동' }));
-    /* 「총 N건」은 감추지 않는다 — 다른 상세 표와 같은 모양(종전 숨김 규칙 걷음). */
     expect(nav.getByText('총 2건')).toBeVisible();
     expect(nav.getByText('1 / 1')).toBeInTheDocument();
     for (const name of ['처음', '이전', '다음', '마지막']) {
       expect(nav.getByRole('button', { name })).toBeDisabled();
     }
-    /* 고르기 전에는 종전 그대로 20건씩 부른다. */
     expect(pendingListRequests(requests).at(-1)?.searchParams.get('size')).toBe('20');
 
     await user.click(nav.getByRole('combobox', { name: '페이지 크기' }));
@@ -333,10 +326,6 @@ describe('ErpOutboundScreen — 송신 예정 목록', () => {
     const { requests } = renderScreen([settingsRoute, messagesRoute()], '?item=GOODS_RECEIPT');
 
     await pendingPane().findByText('SAMPLE-GR-0001');
-    /*
-     * 등록일 라벨 둘 · 시작일 · 종료일 · 조회는 늘 보인다 — 처음은 「전체」(라벨 안 눌림), 날짜 칸은 비어 있다.
-     * 선택칸 · 「직접 지정」은 없앴다(사용자 지시 2026-11-25).
-     */
     const chips = within(pendingPane().getByRole('group', { name: '등록일' }));
     expect(chips.getByRole('button', { name: '최근 1주일' })).toHaveAttribute(
       'aria-pressed',
@@ -508,7 +497,6 @@ describe('ErpOutboundScreen — 조회 상자 · 배치(#358)', () => {
     const { requests, user } = renderScreen([settingsRoute, messagesRoute()]);
     await itemsPane().findByRole('button', { name: '입고 (G/R) 선택' });
     const settingsCalls = requests.filter((url) => url.pathname === SETTINGS_PATH).length;
-    // 초기화는 검색어가 처음 값(빈칸)과 다를 때만 보인다.
     expect(screen.queryByRole('button', { name: '초기화' })).toBeNull();
 
     await user.type(screen.getByRole('searchbox', { name: '송신 항목 검색' }), '입고');

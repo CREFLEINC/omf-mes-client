@@ -22,7 +22,6 @@ interface RecordedRequest {
   url: URL;
 }
 
-/** 요청을 기록하면서 스텁 규칙으로 응답한다. 규칙에 없는 요청은 하네스가 던져 스텁 누락을 드러낸다. */
 const createRecordingFetch = (
   routes: StubRoute[],
 ): { fetch: StubFetch; requests: RecordedRequest[] } => {
@@ -62,10 +61,6 @@ const failingListRoute = (status: number, body: unknown = { message: '' }): Stub
   respond: () => jsonResponse(body, { status }),
 });
 
-/**
- * 조건이 걸린 조회에는 그 조건에 맞는 행만 돌려준다.
- * 「고른 건이 갱신된 결과에 없다」를 실제로 만들어 내는 유일한 방법이다.
- */
 const filteringListRoute = (): StubRoute => ({
   match: (request) => isGet(request, LIST_PATH),
   respond: (request) => {
@@ -79,23 +74,12 @@ const filteringListRoute = (): StubRoute => ({
   },
 });
 
-/** 주소가 실제로 어떻게 바뀌는지 본다 — 기본 기간이 주소에 채워지는지 판정할 유일한 근거다. */
 const LocationProbe = () => {
   const location = useLocation();
 
   return <output data-testid="location">{`${location.pathname}${location.search}`}</output>;
 };
 
-/**
- * **화면 바깥에서** 주소를 갈아 끼운다. 뒤로가기·앞으로가기·주소 직접 편집이 이 경로다 —
- * 셋 모두 화면의 클릭 핸들러를 거치지 않고 검색 파라미터만 바뀐다.
- *
- * 화면은 `useSearchParams`가 주는 값만 읽으므로 **셋을 구분하지 못한다.**
- * 그래서 이 한 부품이 세 경로를 모두 대신한다 — 정리 절차가 핸들러에 들어 있으면 여기서 샌다.
- *
- * 라우터의 이동 훅을 쓰지 않는다. 이 슬라이스에는 이동 수단을 하나도 두지 않기로 했고
- * 테스트 부품도 같은 기준을 지킨다 — 경계 점검이 슬라이스 전체를 훑기 때문이다.
- */
 const SearchProbe = ({ to }: { to: string }) => {
   const [, setSearchParams] = useSearchParams();
 
@@ -130,17 +114,12 @@ const renderScreen = (
   return { requests, user: userEvent.setup() };
 };
 
-/**
- * 응답을 붙잡아 두는 렌더. 「조회를 기다리는 동안」을 실제로 만들어야
- * 그 사이에 창이 깜빡 닫히는지 판정할 수 있다.
- */
 const renderScreenAwaitingResponse = (
   routes: StubRoute[],
   search: string,
 ): { release: () => void; user: ReturnType<typeof userEvent.setup> } => {
   const stub = createStubFetch(routes);
   let release = (): void => {
-    /* 아래 Promise 생성자가 곧바로 채운다. */
   };
   const gate = new Promise<void>((resolve) => {
     release = resolve;
@@ -166,7 +145,6 @@ const renderScreenAwaitingResponse = (
 const requestsTo = (requests: RecordedRequest[], pathname: string): RecordedRequest[] =>
   requests.filter((request) => request.url.pathname === pathname);
 
-/** 목록과 선택지가 같은 경로를 쓴다. 조건이 실렸는지로 가른다. */
 const NARROWING_KEYS = [
   'targetTypeCode',
   'targetId',
@@ -179,7 +157,6 @@ const NARROWING_KEYS = [
 const isNarrowed = (request: RecordedRequest): boolean =>
   NARROWING_KEYS.some((key) => request.url.searchParams.has(key));
 
-/** 조건이 걸린 요청 = 목록 조회. 조건 없는 요청 = 선택지 조회(또는 조건 없는 목록 조회). */
 const narrowedRequests = (requests: RecordedRequest[]): RecordedRequest[] =>
   requestsTo(requests, LIST_PATH).filter(isNarrowed);
 
@@ -191,7 +168,6 @@ const ALL_FILTERS_SEARCH =
 
 const currentLocation = (): string => screen.getByTestId('location').textContent ?? '';
 
-/** 오늘 날짜(로컬). 기본 기간이 「오늘까지」인지 보기 위해 테스트도 같은 기준으로 만든다. */
 const todayText = (): string => {
   const today = new Date();
   const pad = (value: number): string => String(value).padStart(2, '0');
@@ -233,7 +209,6 @@ describe('MasterChangeScreen — 기간 필수 조회', () => {
     expect(first?.url.searchParams.get('occurredFrom')).toMatch(
       /^2026-08-01T00:00:00[+-]\d{2}:\d{2}$/,
     );
-    // 종료가 그날 00:00:00이면 마지막 날에 생긴 이력이 통째로 빠진다.
     expect(first?.url.searchParams.get('occurredTo')).toMatch(
       /^2026-08-06T23:59:59[+-]\d{2}:\d{2}$/,
     );
@@ -253,7 +228,6 @@ describe('MasterChangeScreen — 기간 필수 조회', () => {
     const { requests, user } = renderScreen([listRoute()], '?from=2026-08-01&to=2026-08-06');
     await screen.findByText('SAMPLE_EVENT_A');
 
-    // 시작·종료를 **모두** 적용값과 다른 날로 옮긴다 — 한끝만 옮기면 나머지 한끝이 무보증으로 남는다.
     await pickDateRange(
       user,
       screen.getByLabelText('조회 시작일'),
@@ -271,19 +245,12 @@ describe('MasterChangeScreen — 기간 필수 조회', () => {
     expect(searched?.get('occurredTo')).toContain('2026-07-25');
   });
 
-  /*
-   * **반쪽 기간**이다 — 아래 「비어 있으면」(`?from=&to=`)과 다른 상태이며, 기간 컨트롤이
-   * 한쪽만 고르고 멈춘 채 공유된 주소가 이 모습이다. 두 키가 다 있는데 값이 반쪽이라
-   * 「기간이 아예 없음」으로 읽어 기본 기간을 채우면 남의 주소가 다른 기간을 조회한다.
-   * 채워 넣지도 조회하지도 않고 잠근 채 둔다.
-   */
   it('기간이 한쪽만 채워져 있으면 조회가 잠기고 요청이 나가지 않는다', async () => {
     const { requests } = renderScreen([listRoute()], '?from=2026-08-01&to=');
     await screen.findByRole('button', { name: '조회' });
 
     expect(screen.getByRole('button', { name: '조회' })).toBeDisabled();
     expect(requestsTo(requests, LIST_PATH)).toHaveLength(0);
-    // 기본 기간으로 덮어쓰지 않았다 — 사용자가 적어 넣은 시작이 그대로 남아 있다.
     expect(screen.getByLabelText('조회 시작일')).toHaveTextContent('2026-08-01');
   });
 
@@ -294,11 +261,6 @@ describe('MasterChangeScreen — 기간 필수 조회', () => {
     expect(requestsTo(requests, LIST_PATH)).toHaveLength(0);
   });
 
-  /*
-   * 조회 결과가 도착하면 화면이 다시 그려진다. 그때 조건 줄에 **내용은 같은데 참조만 새로운**
-   * 값이 내려가면, 참조로 비교하는 되돌림 effect가 발동해 **사용자가 입력하던 값을 덮어쓴다.**
-   * 조회가 느릴수록 잘 드러나며, 사용자에게는 「치던 날짜가 갑자기 사라졌다」로 나타난다.
-   */
   it('조회 결과가 도착해도 편집 중인 조건이 사라지지 않는다', async () => {
     const { release, user } = renderScreenAwaitingResponse(
       [listRoute()],
@@ -323,11 +285,6 @@ describe('MasterChangeScreen — 기간 필수 조회', () => {
     expect(screen.getByLabelText('조회 종료일')).toHaveTextContent('2026-07-25');
   });
 
-  /*
-   * 기본 기간은 **주소에 기간이 아예 없을 때만** 채운다.
-   * 한쪽만 있는 주소를 「아예 없음」으로 읽으면 사용자가 적어 넣은 날짜를 최근 7일로 덮어써,
-   * 공유받은 주소가 조용히 다른 기간을 조회한다.
-   */
   it('기간이 한쪽만 있는 주소를 화면이 덮어쓰지 않는다', async () => {
     renderScreen([listRoute()], '?from=2026-08-01');
 
@@ -335,10 +292,6 @@ describe('MasterChangeScreen — 기간 필수 조회', () => {
     expect(currentLocation()).toContain('from=2026-08-01');
   });
 
-  /*
-   * 기간을 채워 넣는 것은 **기간만** 채우는 일이다. 주소를 통째로 갈아 끼우면
-   * 공유받은 주소의 조건·쪽이 조용히 사라져, 받은 사람과 보낸 사람이 서로 다른 결과를 본다.
-   */
   it('기간을 채워 넣어도 주소에 있던 조건과 쪽이 그대로 남는다', async () => {
     renderScreen([listRoute()], '?type=ITEM&corr=SAMPLE-CORR-0001&page=3');
 
@@ -387,7 +340,6 @@ describe('MasterChangeScreen — 조건으로 좁히기', () => {
     }
   });
 
-  /* 그대로 보내면 조회 전체가 400으로 실패해 「조회가 늘 안 된다」로만 보인다. */
   it('주소를 손으로 고쳐 넣은 정수 아닌 번호는 요청에 실리지 않는다', async () => {
     const { requests } = renderScreen(
       [listRoute()],
@@ -400,7 +352,6 @@ describe('MasterChangeScreen — 조건으로 좁히기', () => {
     expect(listRequest?.url.searchParams.has('performedBy')).toBe(false);
   });
 
-  /* 화면 조건을 그대로 실어 보내면 선택지가 자기 자신으로 줄어 다른 값으로 바꿀 수 없게 된다. */
   it('선택지 조회에는 조건이 실리지 않는다', async () => {
     const { requests } = renderScreen([listRoute()], ALL_FILTERS_SEARCH);
     await screen.findByText('SAMPLE_EVENT_B');
@@ -420,7 +371,6 @@ describe('MasterChangeScreen — 조건으로 좁히기', () => {
     expect(requestsTo(requests, LIST_PATH)).toHaveLength(1);
   });
 
-  /* 남기지 않으면 기간을 바꿨을 때 고른 값이 목록에서 사라져 해제할 방법이 없어진다. */
   it('지금 고른 값이 선택지 목록에 없으면 맨 앞에 남는다', async () => {
     const { user } = renderScreen(
       [listRoute()],
@@ -437,7 +387,6 @@ describe('MasterChangeScreen — 조건으로 좁히기', () => {
     const { requests, user } = renderScreen([listRoute()], ALL_FILTERS_SEARCH);
     await screen.findByText('SAMPLE_EVENT_B');
 
-    /* 보이는 칸(대상 종류)의 조건은 칩이 없다 — 접힌 칸의 조건만 칩이다(C-6). */
     expect(screen.queryByRole('button', { name: '대상 종류 조건 제거' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '수행자 조건 제거' }));
 
@@ -476,7 +425,6 @@ describe('MasterChangeScreen — 쪽 이동', () => {
     expect(narrowedRequests(requests).at(-1)?.url.searchParams.get('page')).toBe('2');
   });
 
-  /* 기본값을 주소에 적으면 같은 화면의 주소가 두 가지가 되어 공유·뒤로가기가 갈린다. */
   it('첫 쪽이면 주소에도 요청에도 page 키가 없다', async () => {
     const { requests } = renderScreen(
       [listRoute(auditEventFixtures, { page: 1, size: 50, total: 120 })],
@@ -520,7 +468,6 @@ describe('MasterChangeScreen — 쪽 이동', () => {
     expect(screen.getByRole('button', { name: '다음' })).toBeDisabled();
   });
 
-  /* 「결과가 없다」와 「이 쪽에 없다」는 사용자가 할 조치가 다르다. */
   it('범위 밖 쪽은 결과 없음과 다른 안내를 내고 첫 쪽으로 되돌린다', async () => {
     const { user } = renderScreen(
       [listRoute([], { page: 9, size: 50, total: 120 })],
@@ -535,7 +482,6 @@ describe('MasterChangeScreen — 쪽 이동', () => {
     expect(currentLocation()).not.toContain('page=');
   });
 
-  /* 3쪽을 보다 조건을 좁히면 결과가 3쪽에 못 미쳐 「조건을 좁혔더니 아무것도 없다」로 보인다. */
   it('조건이 바뀌면 쪽이 첫 쪽으로 되돌아간다', async () => {
     const { user } = renderScreen(
       [listRoute(auditEventFixtures, { page: 3, size: 50, total: 120 })],
@@ -606,7 +552,6 @@ describe('MasterChangeScreen — 조회 실패', () => {
     expect(screen.queryByText('조건에 맞는 변경 이력이 없습니다')).not.toBeInTheDocument();
   });
 
-  /* 서버가 빈 message를 주는 일이 실제로 있다. 그대로 쓰면 배너 본문이 빈다. */
   it('서버 문구가 비어 있으면 기본 안내가 나온다', async () => {
     renderScreen([failingListRoute(500, { message: '' })]);
 
@@ -615,7 +560,6 @@ describe('MasterChangeScreen — 조회 실패', () => {
     ).toBeInTheDocument();
   });
 
-  /* 이력 조회 권한은 편집 권한과 별개다. 계약이 「진입 차단 + 배너」로 정했다. */
   it('권한이 없으면 권한 안내 배너만 나오고 표도 빈 상태도 나오지 않는다', async () => {
     renderScreen([failingListRoute(403, { message: '' })]);
 
@@ -646,10 +590,6 @@ describe('MasterChangeScreen — 조회 실패', () => {
 describe('MasterChangeScreen — 변경 내용 창', () => {
   const PERIOD_SEARCH = '?from=2026-08-01&to=2026-08-06';
 
-  /*
-   * 전후 값이 목록 응답에 이미 들어 있고 계약에 상세 경로 자체가 없다.
-   * 창을 열 때 요청이 나가면 없는 경로를 지어낸 것이다.
-   */
   it('창을 열어도 추가 요청이 0회다', async () => {
     const { requests, user } = renderScreen([listRoute()], PERIOD_SEARCH);
     await screen.findByText('SAMPLE_EVENT_A');
@@ -677,7 +617,6 @@ describe('MasterChangeScreen — 변경 내용 창', () => {
     expect(location).toContain('type=ITEM');
   });
 
-  /* 디자인 시스템 Dialog는 닫혀도 내용이 DOM에 남는다. */
   it('열기 전에는 창의 내용이 DOM에 없다', async () => {
     renderScreen([listRoute()], PERIOD_SEARCH);
     await screen.findByText('SAMPLE_EVENT_A');
@@ -700,10 +639,6 @@ describe('MasterChangeScreen — 변경 내용 창', () => {
     expect(currentLocation()).not.toContain('sel=');
   });
 
-  /*
-   * 창을 여닫는 것은 보이는 행을 바꾸지 않는다(수명 규칙 3행) — 여는 쪽의 짝이다.
-   * 닫기를 조건 변경과 같게 다루면 3쪽에서 창을 한 번 열었다는 이유로 1쪽으로 튄다.
-   */
   it('창을 닫아도 보고 있던 쪽이 그대로다', async () => {
     const { user } = renderScreen(
       [listRoute(auditEventFixtures, { page: 2, size: 50, total: 120 })],
@@ -780,10 +715,6 @@ describe('MasterChangeScreen — 창 수명', () => {
     expect(currentLocation()).toContain('page=2');
   });
 
-  /*
-   * 정리가 클릭 핸들러에 있으면 이 경로가 통째로 샌다 —
-   * 주소 직접 편집·뒤로가기·앞으로가기는 화면의 핸들러를 거치지 않는다.
-   */
   it('결과에 없는 sel을 담은 주소로 곧장 들어오면 sel이 정리된다', async () => {
     renderScreen([listRoute()], `${PERIOD_SEARCH}&sel=9999`);
     await screen.findByText('SAMPLE_EVENT_A');
@@ -811,7 +742,6 @@ describe('MasterChangeScreen — 창 수명', () => {
     expect(currentLocation()).toContain('type=WORKER');
   });
 
-  /* 뒤로가기로 sel이 붙은 주소로 되돌아오는 경로다 — 화면 핸들러를 거치지 않는다. */
   it('핸들러를 거치지 않고 sel이 붙은 주소로 돌아오면 창이 복원된다', async () => {
     const { user } = renderScreen(
       [listRoute()],
@@ -830,7 +760,6 @@ describe('MasterChangeScreen — 창 수명', () => {
     expect(currentLocation()).toContain('sel=9001');
   });
 
-  /* 가드가 없으면 결과가 오기 전에 「고른 건이 사라졌다」로 읽혀 창이 깜빡 닫힌다. */
   it('결과를 기다리는 동안에는 sel을 지우지 않는다', async () => {
     const { release } = renderScreenAwaitingResponse([listRoute([])], `${PERIOD_SEARCH}&sel=9001`);
 
@@ -850,7 +779,6 @@ describe('MasterChangeScreen — 창 수명', () => {
 describe('MasterChangeScreen — 신규 개정 발행 자리', () => {
   const PERIOD_SEARCH = '?from=2026-08-01&to=2026-08-06';
 
-  /* 감추면 개정 발행이 어디서 이루어지는지 화면에서 알 방법이 없어진다. */
   it('버튼이 있고 잠겨 있으며 사유가 항상 보이는 텍스트로 붙어 있다', async () => {
     renderScreen([listRoute()], PERIOD_SEARCH);
     await screen.findByText('SAMPLE_EVENT_A');
@@ -861,7 +789,6 @@ describe('MasterChangeScreen — 신규 개정 발행 자리', () => {
     const reasonId = button.getAttribute('aria-describedby') ?? '';
     const reason = document.getElementById(reasonId);
     expect(reason).toBeVisible();
-    // 사유는 그 컨트롤의 이름으로 시작한다 — 무엇에 대한 설명인지 먼저 읽혀야 한다.
     expect(reason?.textContent).toMatch(/^신규 개정 발행은/);
   });
 
@@ -878,12 +805,10 @@ describe('MasterChangeScreen — 신규 개정 발행 자리', () => {
     expect(currentLocation()).toBe(location);
   });
 
-  /* 이동 링크를 두지 않는다 — 대상 식별자가 어느 표를 가리키는지 데이터로 판정되지 않는다. */
   it('화면 어디에도 이동 링크가 없다', async () => {
     renderScreen([listRoute()], PERIOD_SEARCH);
     await screen.findByText('SAMPLE_EVENT_A');
 
-    // 테스트가 붙인 이동 단추는 링크가 아니다 — 링크 역할을 가진 요소가 하나도 없어야 한다.
     expect(screen.queryAllByRole('link')).toHaveLength(0);
   });
 });

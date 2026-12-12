@@ -129,7 +129,6 @@ describe('치수 측정 표', () => {
       'true',
     );
     const [first] = screen.getAllByRole('row').slice(1);
-    /* 판정이 나면 「자동」 라벨 대신 합격 · 불합격 글만(#247). */
     expect(within(first as HTMLElement).queryByText('자동')).toBeNull();
     expect(within(first as HTMLElement).getByText('불합격')).toBeInTheDocument();
     expect(within(first as HTMLElement).getByText('Kích thước ① 6.76±0.10')).toBeInTheDocument();
@@ -211,20 +210,16 @@ describe('치수 측정 표', () => {
     const cell = (row: number, n: number) =>
       screen.getByRole('textbox', { name: `항목 ${String(row)} n${String(n)} 측정값` });
     await user.click(cell(1, 1));
-    /* 들어오며 칸 전체가 골라져 있으면 → 는 바로 다음 시료로. */
     await user.keyboard('{ArrowRight}');
     expect(cell(1, 2)).toHaveFocus();
     await user.keyboard('{ArrowDown}');
-    /* 항목 2 는 시료가 하나뿐이라 n2 칸이 없다 — 건너뛴다. */
     expect(cell(3, 2)).toHaveFocus();
     await user.keyboard('{ArrowDown}');
     expect(screen.getByRole('textbox', { name: '외관 측정 결과' })).toHaveFocus();
-    /* 텍스트 칸에서 위로 나오면 있던 시료 열로 돌아간다. */
     await user.keyboard('{ArrowUp}');
     expect(cell(3, 2)).toHaveFocus();
     await user.keyboard('{ArrowLeft}{ArrowUp}{ArrowUp}');
     expect(cell(1, 1)).toHaveFocus();
-    /* 첫 칸에서 ← · ↑ 는 갈 곳이 없어 그대로. */
     await user.keyboard('{ArrowLeft}{ArrowUp}');
     expect(cell(1, 1)).toHaveFocus();
   });
@@ -255,7 +250,6 @@ describe('치수 측정 표', () => {
 
 describe('오늘 입고 — 공장 하루', () => {
   it('공장 시간(+07:00) 기준 오늘 0시부터 다음 날 0시 전까지다', () => {
-    /* UTC 10/29 18:00 = 공장 10/30 01:00 — UTC 날짜로 자르면 전날이 된다 */
     expect(plantTodayRange(new Date('2026-10-29T18:00:00Z'))).toEqual({
       requestedAtFrom: '2026-10-30T00:00:00+07:00',
       requestedAtTo: '2026-10-30T17:00:00.000Z',

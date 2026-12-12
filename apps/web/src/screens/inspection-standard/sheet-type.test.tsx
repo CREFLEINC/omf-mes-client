@@ -4,14 +4,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/api-harness';
 import { InspectionStandardRoute } from './sheet-type';
 
-/* 화면 본체는 각자 테스트가 있다 — 여기서는 검사 기준 탭이 어느 화면을 붙이는지만 본다(#255). */
 const oaSheet = vi.hoisted(() => ({ on: false }));
 vi.mock('./type-options', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./type-options')>()),
   useSheetForPqc: () => oaSheet.on,
 }));
 vi.mock('./screen', () => ({ InspectionStandardScreen: () => <p>검사 기준 화면</p> }));
-/* 실제 화면처럼 붙을 때의 값만 기억한다 — 이동 기록에서 값을 지운 뒤에도 새 편집은 열린 채다. */
 vi.mock('../inspection-sheet-template/screen', async () => {
   const { useState } = await import('react');
   return {

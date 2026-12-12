@@ -19,11 +19,6 @@ import { formatAt } from './types';
 
 const t = messages.materialLotIssue;
 
-/*
- * 시험 받침 — 공장 · 공급사 · 품목 · LOT 은 모두 지어낸 값이다.
- * 합성 공급사 가(8201) · 합성 캡(601, EA, 기본 정보 봉지 10 × 100 = 1,000) — 대기 3개(하나 미출력), 폐기 1개.
- * 합성 공급사 나(8202) · 합성 레진(602, TON, 기본 정보 없음 · 보관 단위 = 기본 단위 TON) — 대기 없음.
- */
 const PLANT = {
   plantId: 8401,
   businessUnitId: 8301,
@@ -58,7 +53,6 @@ const lot = (lotId: number, over: Partial<MaterialLotSummary> = {}): MaterialLot
   ...over,
 });
 
-/** 왼쪽 공급사·품목(피처 014 `material-lot-pairs`) — 캡은 미출력 1 · 생성 예정 37, 레진은 품목 기본값 없음. */
 const PAIRS: MaterialLotPair[] = [
   {
     supplier: { supplierId: 8201, code: 'SYN-S1', name: '합성 공급사 가' },
@@ -84,7 +78,6 @@ const PAIRS: MaterialLotPair[] = [
   },
 ];
 
-/** LOT 줄(탭 목록 한 줄) — 캡의 탭마다. */
 const row = (
   base: MaterialLotSummary,
   over: Partial<MaterialLotTabRow> = {},
@@ -99,7 +92,6 @@ const row = (
   ...over,
 });
 
-/** 캡의 탭 넷 — 미출력 2(수동 1 · 자동 1), 출력됨 2, 입하됨 0, 폐기 1. */
 const CAP_TABS: Record<MaterialLotTab, MaterialLotTabRow[]> = {
   UNPRINTED: [
     row(lot(3, { lastLabelIssue: null, createdChannelCode: 'WEB' }), { seq: 1 }),
@@ -134,7 +126,6 @@ const isGet = (request: Request, path: string | RegExp): boolean =>
   (typeof path === 'string' ? pathOf(request) === path : path.test(pathOf(request)));
 const page = <T,>(items: T[]) => ({ items, page: { page: 1, size: 200, total: items.length } });
 
-/** 데이터 범위 밖 공장 — 코드가 앞서 범위로 거르지 않으면 기본 공장이 된다(G2 L21). */
 const OTHER_PLANT = {
   ...PLANT,
   plantId: 8402,
@@ -143,15 +134,9 @@ const OTHER_PLANT = {
   plantName: '합성 부품공장',
 };
 
-/** 공급사·품목 목록을 부른 조건 — 어느 공장 · 찾기로 불렀는지 잰다. */
 const pairQueries: URLSearchParams[] = [];
-/** 탭 목록을 부른 조건. */
 const lotQueries: URLSearchParams[] = [];
 
-/**
- * 합성 캡(8201 · 601)의 미입고 P/O 라인 — 서버 차례(납기순)로 온다. 채우는 차례(발주일 → P/O 번호 → 라인)는
- * 0001-1 → 0001-2 → 0002-1 이고, 납기가 가장 이른 0002-1 이 맨 뒤다. 0003-1 은 단위(BAG)가 달라 배정 대상이 아니다.
- */
 const PO_LINES = [
   {
     purchaseOrderLineId: 91,
@@ -199,7 +184,6 @@ const PO_LINES = [
   },
 ];
 
-/** 미입고 P/O 를 부른 조건 — 공장 · 공급사 · 품목 · 미입고만으로 부르는지 잰다. */
 const poLineQueries: URLSearchParams[] = [];
 
 const setup = (
@@ -207,11 +191,8 @@ const setup = (
     voidFails?: number[];
     plants?: (typeof PLANT)[];
     uoms?: readonly (typeof UOMS)[number][];
-    /** 캡 미출력 탭의 생성 결과 상태. */
     generation?: 'OK' | 'NO_DEFAULT' | 'NO_OPEN_PO' | 'NO_CONVERSION';
-    /** 미출력 탭을 비운다(입하 예정 없음 등). */
     noUnprinted?: boolean;
-    /** 탭 목록 응답을 붙잡는다 — 로딩을 잰다. */
     lotsGate?: Promise<void>;
     reviseFail?: { status: number; code: string };
   } = {},
@@ -290,9 +271,7 @@ const setup = (
           item: {
             itemId,
             baseUomId: itemId === 601 ? 1 : 2,
-            /* 레진은 보관 단위가 기본 단위와 같다(T050). */
             defaultLotStorageUomId: itemId === 601 ? 3 : 2,
-            /* 캡은 봉지 10개(1,000 EA)가 LOT 기본크기다 — 봉지 1 = 100 EA 환산. */
             ...(itemId === 601
               ? { defaultProductionLotSize: 10, defaultPackageUomId: 3, defaultPackageCount: 10 }
               : {}),
@@ -356,7 +335,6 @@ const setup = (
               { status: options.reviseFail.status },
             );
           }
-          /* 서버 #1206 흉내 — 1000 을 lotQty 씩, 남는 양 하나. 원래 LOT 이 맨 앞. */
           const unit = (body as { lotQty: number }).lotQty;
           const full = Math.floor(1000 / unit);
           const rest = 1000 - full * unit;
@@ -412,7 +390,6 @@ const setup = (
       },
     },
   ]);
-  /* 공장 기본값이 세션 데이터 범위를 따른다(G2 L21) — 화면은 셸의 세션 안에서 선다. */
   renderWithProviders(
     <SessionProvider>
       <MaterialLotIssueScreen />
@@ -434,7 +411,6 @@ const rowOf = async (code: string) => {
   return found;
 };
 const tp = t.precreate;
-/** 줄을 누르면 오른쪽 구획(입고 관리 짜임)에 그 공급사·품목이 나온다 — 덮개 창이 아니다. */
 const openDetail = async (user: ReturnType<typeof userEvent.setup>, code: string) => {
   await user.click(await rowOf(code));
   const pane = await screen.findByRole('region', { name: t.detail.label });
@@ -461,7 +437,6 @@ describe('W-01-14 자재 관리 LOT 발행 — 목록(피처 014 · 서버 쪽)'
     expect(cells[6]).toBe('10 BAG');
     expect(cells[7]).toBe('1');
     expect(cells[8]).toBe('37');
-    /* T051 최근 발행 — 조합 목록 lastIssuedAt, 없으면 「—」. */
     expect(cells[9]).toBe(formatAt('2026-11-23T01:00:00Z'));
     expect(
       screen.getByRole('columnheader', { name: t.list.columns.lastIssued }),
@@ -748,7 +723,6 @@ describe('W-01-14 발행 창(수동)', () => {
     const { user } = setup();
     const dialog = await openIssue(user, 'SYN-RES');
 
-    /* 기본값 없음 안내는 「패키징 (선택)」 옆 ⓘ 의 이름으로 — 마우스를 올리면 뜬다. */
     expect(await dialog.findByRole('button', { name: t.dialog.source.none })).toBeInTheDocument();
     expect(dialog.getByLabelText(t.dialog.lotQty)).toHaveValue('');
   });

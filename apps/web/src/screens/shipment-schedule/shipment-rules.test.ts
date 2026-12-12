@@ -65,7 +65,6 @@ describe('cancelLockOf', () => {
   });
 
   it('FR-023·Q14 송신 오류는 잠그지 않는다 — ERP 에 반영된 행이 있으면 서버가 409 로 막는다', () => {
-    /* 송신 오류는 아직 ERP 에 반영되지 않은 출하다 — 취소를 요청할 수 있다(2026-11-19 사용자 결정 · FR-023). */
     expect(cancelLockOf(row({ erpSendStatus: 'SEND_ERROR' }))).toBeNull();
   });
 

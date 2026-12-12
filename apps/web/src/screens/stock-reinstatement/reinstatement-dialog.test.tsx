@@ -10,7 +10,6 @@ import { SessionProvider } from '../../patterns/session';
 
 const t = messages.stockReinstatement;
 
-/** 현황 관리 [재등록]이 여는 창(omf-all-around#375) — 반품·클레임 「재고 재등록」의 입력을 그대로 옮겼다. */
 const renderDialog = (options: Parameters<typeof reinstatementStub>[0] = {}) => {
   const onDone = vi.fn();
   renderWithProviders(
@@ -36,17 +35,14 @@ describe('ReinstatementDialog', () => {
     expect(screen.queryByRole('option', { name: /WH-DEFECT/ })).not.toBeInTheDocument();
   });
 
-  /* 서버는 그 LOT 의 보류 재고(불량창고)에서 꺼내 이동할 창고로 옮긴다(사용자 지시 2026-12-02). */
   it('출발 위치에 그 LOT 의 보류 재고 창고를 잠긴 칸으로 보인다', async () => {
     renderDialog();
 
     const source = await screen.findByLabelText(t.fields.sourceLocation);
     await waitFor(() => expect(source).toHaveTextContent('WH-DEFECT'));
-    /* 입력칸이 아니라 잠긴 값 칸이다 — 고칠 수 없다. */
     expect(source.tagName).not.toBe('INPUT');
   });
 
-  /* 칸 아래 설명 문구는 두지 않고, 흐린 문구로 무엇을 넣을지 알린다(사용자 지시 2026-12-02). */
   it('칸마다 흐린 문구가 「OO을 선택하세요」이고, 보유 · 사유 없음 설명은 내지 않는다', async () => {
     renderDialog({ emptyOptionalReasons: true });
 
@@ -77,7 +73,6 @@ describe('ReinstatementDialog', () => {
   });
 
   it('품목유형에 맞는 창고가 없으면 사유를 말하고 확인을 잠근다', async () => {
-    /* 원자재는 자재창고로 간다 — 이 합성 기준정보에는 제품창고뿐이다. */
     renderDialog({ itemTypeCode: 'RAW_MATERIAL' });
 
     expect(await screen.findByText(t.form.noTargetWarehouse)).toBeInTheDocument();
@@ -122,8 +117,6 @@ describe('ReinstatementDialog', () => {
     await user.click(screen.getByLabelText(t.fields.releaseReason));
     await user.click(screen.getByRole('option', { name: '재검사 합격' }));
     await user.click(screen.getByRole('button', { name: t.actions.confirm }));
-
-    /* 확인 창 없이 [재등록 확인] 한 번으로 저장한다(사용자 지시 2026-12-02). */
 
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
     const posts = requestsSent().filter((request) => request.method === 'POST');

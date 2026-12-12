@@ -8,8 +8,6 @@ import { PuToastHost } from '../../patterns/pop-uniform';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { PopToolLabelScreen } from './screen';
 
-/* P-05-03 금형 QR 라벨 발행. 합성값만 쓴다. */
-
 const t = messages.popToolLabel;
 
 afterEach(() => {
@@ -22,9 +20,6 @@ interface Sent {
   body: unknown;
 }
 
-/*
- * ⚠ `moldId` 와 `moldCode` 를 닮지 않게 둔다 — 코드에서 식별자를 유추하는 잘못을 시험이 잡아야 한다.
- */
 const mold = (moldId: number, moldCode: string, overrides: Record<string, unknown> = {}) => ({
   moldId,
   plantId: 7701,

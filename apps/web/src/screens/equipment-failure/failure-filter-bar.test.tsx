@@ -34,14 +34,12 @@ describe('FailureFilterBar — 조건 더보기(C-6)', () => {
     expect(screen.getByRole('checkbox', { name: t.filters.withoutOrder })).toBeVisible();
   });
 
-  /* 「미처리만」은 기본이 켜짐이다 — 접혀서도 완료된 건이 왜 안 보이는지 드러나야 한다. */
   it('접힌 체크칸에 걸린 조건만 칩이 되고 × 가 그 조건만 풀어 다시 조회한다', async () => {
     const { onSearch, user } = renderBar({
       appliedFilters: { ...DEFAULT_FILTERS, status: 'RECEIVED', withoutOrder: true },
     });
 
     expect(screen.getByRole('button', { name: more.remove(t.filters.openOnly) })).toBeVisible();
-    /* 상태는 보이는 칸이라 칩으로 겹쳐 적지 않는다. */
     expect(screen.getAllByRole('button', { name: /조건 제거$/ })).toHaveLength(2);
 
     await user.click(screen.getByRole('button', { name: more.remove(t.filters.withoutOrder) }));

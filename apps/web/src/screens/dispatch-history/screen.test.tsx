@@ -58,7 +58,6 @@ const setup = (
   } = {},
 ) => {
   const dispatchQueries: URL[] = [];
-  /* 위 줄 결과 칩의 건수 조회(한 줄만 · size=1) — 목록 조회와 따로 모은다. */
   const countQueries: URL[] = [];
   const deliveryQueries: URL[] = [];
   const items = options.dispatches ?? [dispatch(9001)];
@@ -83,7 +82,6 @@ const setup = (
         respond: (request) => {
           const url = new URL(request.url);
           deliveryQueries.push(url);
-          /* 계약대로 기간이 없으면 400 — 스텁이 서버보다 너그러우면 화면의 결손을 덮는다. */
           if (!url.searchParams.has('from') || !url.searchParams.has('to')) {
             return jsonResponse(
               { code: 'REQUIRED', message: '기간이 필요합니다' },
@@ -127,12 +125,9 @@ const setup = (
   return { dispatchQueries, countQueries, deliveryQueries };
 };
 
-/* 조회 조건 · 목록 · 상세 통일 배치(#358) — 목록 상자 「처리 결과 목록」, 상세 상자는 고른 건의 대상 이름. */
 const dispatchPane = () => within(screen.getByRole('region', { name: t.workspace.list }));
 const deliveryPane = () => within(screen.getByRole('region', { name: t.panes.deliveries }));
-/* 위 줄 오른쪽 결과 칩 묶음(#358 — 종전 「결과 선택」 칸 자리). */
 const resultChips = () => within(screen.getByRole('group', { name: t.filters.result }));
-/* 고른 줄 — 다른 목록 | 상세 화면처럼 줄 안 고르는 단추의 aria-current 로 짚는다. */
 const isPicked = (row: HTMLElement): boolean =>
   row.querySelector('.users-roles-row-pick[aria-current="true"]') !== null;
 
@@ -202,7 +197,6 @@ describe('DispatchHistoryScreen', () => {
     await waitFor(() => expect(dispatchQueries.length).toBeGreaterThan(0));
     const params = (dispatchQueries.at(-1) as URL).searchParams;
     expect(params.get('from')).toMatch(/^2026-10-15T00:00:00[+-]\d{2}:\d{2}$/);
-    /* 서버는 [from, to) — 끝은 마지막 날 다음 날 0시다. */
     expect(params.get('to')).toMatch(/^2026-10-22T00:00:00[+-]\d{2}:\d{2}$/);
     expect(params.get('eventCode')).toBe('WORK_ORDER_CLOSED');
     expect(params.get('departmentId')).toBe('7');
@@ -243,7 +237,6 @@ describe('DispatchHistoryScreen', () => {
     expect(await screen.findByRole('option', { name: '생산1팀 (D-PRD1)' })).toBeInTheDocument();
   });
 
-  /* 보이는 조건은 둘(C-6) — 부서는 접혀 있고, 걸려 있으면 칩이 알린다. 결과는 위 줄 칩이 거른다. */
   it('부서는 조건 더보기에 접히고, 걸린 부서는 칩으로 보이며 × 가 그 조건만 풀어 다시 조회한다', async () => {
     const user = userEvent.setup();
     const { dispatchQueries } = setup({ route: `${ROUTE}&dept=7&result=SKIPPED` });
@@ -275,7 +268,6 @@ describe('DispatchHistoryScreen', () => {
       ],
     });
 
-    /* 고르기 전에는 상세 상자가 「알림 건을 선택하세요.」 빈 상태다(#358). */
     await dispatchPane().findByText('WO-20261021-001');
     expect(screen.getByText(t.workspace.selectTitle)).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: t.panes.deliveries })).toBeNull();
@@ -284,7 +276,6 @@ describe('DispatchHistoryScreen', () => {
     await waitFor(() =>
       expect(deliveryQueries.at(-1)?.searchParams.get('notificationEventId')).toBe('9001'),
     );
-    /* 서버가 기간을 필수로 받는다 — 목록에 적용된 기간을 그대로 싣는다. */
     const deliveryParams = (deliveryQueries.at(-1) as URL).searchParams;
     expect(deliveryParams.get('from')).toMatch(/^2026-10-15T00:00:00[+-]\d{2}:\d{2}$/);
     expect(deliveryParams.get('to')).toMatch(/^2026-10-22T00:00:00[+-]\d{2}:\d{2}$/);
@@ -314,7 +305,6 @@ describe('DispatchHistoryScreen', () => {
     expect(deliveryPane().getByText('수신자 3')).toBeInTheDocument();
   });
 
-  /** 상세 머리가 어느 건의 상세인지 말한다(종전 드로어 머리 · #183 → 상세 상자 · #358). */
   it('행을 고르면 오른쪽 상세 상자 제목에 대상, 요약 상자에 이벤트·발생 시각을 보이고 행을 선택으로 표시한다', async () => {
     const user = userEvent.setup();
     setup({ dispatches: [dispatch(9001), dispatch(9002, { targetLabel: 'WO-20261021-002' })] });
@@ -323,7 +313,6 @@ describe('DispatchHistoryScreen', () => {
 
     const detail = await screen.findByRole('region', { name: 'WO-20261021-002' });
     expect(within(detail).getByRole('heading', { name: 'WO-20261021-002' })).toBeInTheDocument();
-    /* 요약 상자 — 「이름 위 · 값 아래」 쌍(다른 화면 상세와 같다 · #358). */
     const fact = (label: string) =>
       within(detail).getByText(label, { selector: 'dt' }).nextElementSibling as HTMLElement;
     expect(fact(t.columns.event)).toHaveTextContent('생산 마감');
@@ -370,7 +359,6 @@ describe('DispatchHistoryScreen', () => {
     await waitFor(() =>
       expect((dispatchQueries.at(-1) as URL).searchParams.get('status')).toBeNull(),
     );
-    /* 처음 값으로 돌아왔으니 초기화는 다시 숨는다. */
     expect(screen.queryByRole('button', { name: t.workspace.clear })).toBeNull();
   });
 

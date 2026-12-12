@@ -38,16 +38,11 @@ type DetailTab = 'shipment' | 'lines' | 'lots' | 'replacements' | 'unpicks';
 
 const dateTime = (value: string): string => formatPlantDateTime(value) ?? value;
 
-/** 고객 · 납품처 — 목록 · 거래처 선택 칸과 같은 「코드 · 이름」(partnerOptionLabel). 상세가 이름을 안 실으면 참조 목록 값. */
 const partnerText = (
   partner: { partnerCode: string; partnerName: string } | null | undefined,
   fallback: string,
 ): string => (partner == null ? fallback : partnerOptionLabel(partner));
 
-/**
- * 머리 「출고 창고」 — 창고(공장)가 하나면 그것만, 둘 이상이면 창고마다 그 라인 번호. 줄 창고가 하나도 없으면 옛 지시서 —
- * 「창고 미지정」과 그 뜻(ⓘ).
- */
 const lineWarehouses = (detail: ShipmentRequestDetail): ReactNode => {
   const groups = new Map<number, { label: string; lineNos: number[] }>();
   for (const line of linesOf(detail)) {
@@ -91,7 +86,6 @@ const headCells = (
     { key: 'no', label: t.detail.fields.shipmentRequestNo, value: detail.shipmentRequestNo },
     {
       key: 'progress',
-      /* 출하 완료를 어디서 하는지는 「진행」 옆 ⓘ(관리웹 정리 시안 A). */
       label: (
         <span className="info-label">
           {t.detail.fields.progress}
@@ -111,7 +105,6 @@ const headCells = (
     {
       key: 'customer',
       label: t.detail.fields.customer,
-      /* 한 줄 — 길면 말줄임, 커서를 두면 전체(코드 · 이름이 두 줄로 꺾이던 것). */
       value: <OneLine text={partnerText(detail.customer, names.customer)} />,
     },
     {
@@ -128,7 +121,6 @@ const headCells = (
     {
       key: 'businessUnit',
       label: t.bu012.businessUnit,
-      /* 사업부 없는 공장의 옛 지시서는 배지(빈 곳 ⑨). */
       value:
         detail.businessUnit == null ? (
           <Chip variant="status" status="warning" size="sm">
@@ -187,19 +179,13 @@ const headCells = (
 interface CheckItem {
   key: string;
   text: string;
-  /** 라인 번호 — 누르면 `tab` 으로 간다. */
   lines: number[];
   tab: DetailTab;
 }
 
-/** 라인 번호 모음 — 같은 번호는 한 번, 작은 것부터. */
 const lineList = (nos: readonly number[]): string =>
   [...new Set(nos)].sort((a, b) => a - b).join(', ');
 
-/**
- * 남은 일 — 막는 이유를 갈래별 한 항목으로 묶는다(진짜 이슈 먼저, #342). 피킹 부족은 모자란 수량 합, LOT 갈래는 LOT 수.
- * 항목마다 라인 번호를 달아 누르면 그 탭으로 간다.
- */
 const checkItems = (detail: ShipmentRequestDetail): CheckItem[] => {
   const lines = linesOf(detail);
   const lineOfLot = new Map<string, number>();
@@ -235,7 +221,6 @@ const checkItems = (detail: ShipmentRequestDetail): CheckItem[] => {
   return items;
 };
 
-/** 할 일 문장 — 남은 일 줄 끝 ⓘ 에 모은다(종전 「출하 완료까지 남은 일」 띠의 문장). */
 const howTo = (detail: ShipmentRequestDetail): string =>
   remainingBlockers(detail.completionBlockers ?? [])
     .map((blocker) =>
@@ -245,11 +230,6 @@ const howTo = (detail: ShipmentRequestDetail): string =>
     )
     .join(' ');
 
-/**
- * 남은 일 한 줄(입하/입고 작업 기록 상세의 마감 점검 줄 · 검사 판정 띠와 같은 생김새 `.iqc-verdict-band`). 머리 표 바로 아래에서
- * 「무엇이 남았나」를 말한다 — 출하 완료(초록) · 편성 전 · 일부 편성 · 남은 일 n건(진짜 이슈가 있으면 빨강, 정상 진행만이면 회색) ·
- * 출하 완료 준비됨(초록).
- */
 const CheckLine = ({
   detail,
   onGo,
@@ -364,26 +344,17 @@ const CheckLine = ({
 };
 
 export interface ShipmentDetailPaneProps {
-  /** 고른 지시서. 없으면 「고르세요」 안내. */
   requestId: number | null;
   detail: ShipmentRequestDetail | undefined;
   error: unknown;
   onRetry: () => void;
-  /** 상세 응답에 고객 · 납품처가 비어 올 때 쓸 이름(참조 목록). */
   names: { customer: string; shipToPartner: string };
   itemLabel: (itemId: number) => ItemCodeName | null;
-  /** 「출하 취소(송신 전)」 권한 — [출하] 탭의 취소 · 확정 단추. */
   canAct: boolean;
-  /** 결재함 · 옛 주소로 들어왔을 때 맨 위 띠(FR-021). */
   linkedBanner?: ReactNode;
   onPrint: () => void;
 }
 
-/**
- * 출하작업지시 상세(사용자 결정 2026-12-09 안 A) — 오른쪽 구획. 머리 표 → 남은 일 한 줄 → 탭([출하] · [출하 품목] · [피킹 LOT] ·
- * [교체 이력] · [피킹 취소]). 종전 오른쪽 덮개 창(720px · 내용 2,300px)을 대신한다. **보기만 한다** — 출하 완료는 POP 에서만,
- * 취소 · 확정은 [출하] 탭에서(권한이 있을 때).
- */
 export const ShipmentDetailPane = (props: ShipmentDetailPaneProps) => {
   const { requestId, detail, error, onRetry } = props;
   if (requestId === null) {
@@ -399,7 +370,6 @@ export const ShipmentDetailPane = (props: ShipmentDetailPaneProps) => {
       </div>
     );
   }
-  /* 고른 지시서가 바뀌면 탭도 처음으로 — 앞 지시서에서 고른 탭이 남지 않게. */
   return <DetailBody key={requestId} {...props} detail={detail} />;
 };
 
@@ -454,7 +424,6 @@ const DetailBody = ({
     <div className="shipment-detail">
       <div className="detail-section-head">
         <h3>{tb.detailTitle}</h3>
-        {/* [지시서 인쇄] — 완료 뒤에는 다시 찍기용이라 보조 단추(시안 ⑨). */}
         <span className="detail-section-end">
           <Button
             variant={detail.completedShipment == null ? 'filled' : 'outlined'}

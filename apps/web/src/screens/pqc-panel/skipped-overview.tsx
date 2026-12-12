@@ -9,10 +9,8 @@ import { useTargetLots, useWorkOrder } from '../production-result/queries';
 
 const tp = messages.partsIqcInspection;
 const t = messages.pqcInspectionRegister.web.summary;
-/** 폐번된 LOT 은 대상이 아니다(`web-summary` 와 같다). */
 const VOIDED_LIFECYCLE = 'VOIDED';
 
-/** PQC 생략 건 상세 — IQC 생략 건과 같은 틀(사용자 지시 2026-11-23 · omf-all-around#353). */
 export const PqcSkippedOverview = ({
   detail,
   uomCode,

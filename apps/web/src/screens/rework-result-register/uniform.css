@@ -1,6 +1,4 @@
-/* P-04-03 재작업 실적 등록 — 본문 통일 시안 전용 모양(#295). 공통 모양은 `app/pop-uniform.css`. */
 
-/* 왼쪽 목록: 작업지시 목록 화면의 「작업지시」 항목과 같은 짜임 */
 .rwu-list {
   gap: 6px;
 }
@@ -52,7 +50,6 @@
   background: var(--pu-bad);
 }
 
-/* 가운데 정보 띠: 이름 앞 빨간 아이콘 */
 .rwu-root .pu-band .kv > span {
   display: inline-flex;
   align-items: center;
@@ -63,7 +60,6 @@
   color: var(--pu-primary);
 }
 
-/* 좁은 화면(1024): 단계 줄 두 칸과 합계 칩·[?]가 한 머리에 겹치지 않게 단계 칸을 좁힌다. */
 @media (max-width: 1100px) {
   .rwu-root .pu-flow {
     gap: 2px;

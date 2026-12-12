@@ -21,7 +21,6 @@ describe('summarizeLocations', () => {
     expect(summary.total).toBe(6);
     expect(summary.levels).toEqual({ ZONE: 2, RACK: 1, LEVEL: 0, CELL: 1 });
     expect(summary.inactive).toBe(1);
-    // 적치 대기가 먼저, 창고 전체가 뒤.
     expect(summary.system.map((location) => location.locationId)).toEqual([6, 5]);
   });
 

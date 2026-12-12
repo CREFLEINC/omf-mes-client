@@ -18,7 +18,6 @@ const CELLS: readonly PuDigitCell<Key>[] = [
   { key: 'hour', length: 2, label: '시' },
 ];
 
-/** 숫자 판 대신 단추 몇 개로 키를 누르는 시험 받침. */
 const Harness = () => {
   const pad = usePuDigitCells<Key>(CELLS, { month: '12', day: '09', hour: '' }, 'month');
   const keys: readonly PuKey[] = ['0', '1', '2', '3', 'back'];
@@ -86,7 +85,6 @@ describe('숫자 칸 묶음', () => {
   it('지움 키는 한 자를, 비움은 누른 칸만 지운다', () => {
     render(<Harness />);
 
-    /* 방금 고른 칸에서도 지움은 한 자만 지운다 — 통째로 새로 시작하는 것은 숫자를 누를 때다. */
     fireEvent.click(cell('일'));
     press('back');
     expect(cell('일')).toHaveTextContent('0');

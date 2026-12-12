@@ -10,11 +10,9 @@ const t = messages.popMaterialLotLabel;
 const tc = t.precreate.threeCols;
 const tpo = t.precreate.po;
 
-/** 날짜만 오는 칸(`YYYY-MM-DD`) — 표에는 「MM-DD」. */
 export const shortDate = (value: string | null): string =>
   value === null ? t.pairs.none : value.length >= 10 ? value.slice(5, 10) : value;
 
-/** P/O 한 줄의 미출력 — 이미 만든 것 + 아직 만들 수 있는 몫. */
 export const poUnprintedOf = (po: MaterialLotPurchaseOrder): number =>
   po.unprintedCount + po.creatableCount;
 
@@ -26,11 +24,6 @@ export interface PoTableProps {
   fitRef: RefObject<HTMLDivElement | null>;
 }
 
-/**
- * 왼쪽 표 — **공장의 남은 P/O, 공급사 칸 포함**(사용자 지시 2026-11-30 「공급사 · 발주를 한 표로」).
- * 공급사 · 발주번호 · 발주일 · 납기 · 품목 수 · 미출력. 공급사명은 칸에 맞춰 글자를 줄인다(품목명과 같다).
- * ⭐ 줄 어디를 눌러도 고른다 — 발주번호 칸의 단추가 읽어 주는 도구의 이름을 갖는다(품목 표와 같다).
- */
 export const PoTable = ({ orders, selectedId, isLocked, onSelect, fitRef }: PoTableProps) => (
   <div ref={fitRef} className="mll-items mll-pos" role="group" aria-label={tpo.title}>
     <div className="pu-table-wrap">
@@ -101,29 +94,17 @@ export const PoTable = ({ orders, selectedId, isLocked, onSelect, fitRef }: PoTa
 export interface PoLineTableProps {
   lines: readonly MaterialLotPurchaseOrderLine[];
   checked: ReadonlySet<number>;
-  /** 오른쪽 칸에 LOT 탭을 연 줄. */
   openedId: number | null;
   isLocked: boolean;
   onToggle: (purchaseOrderLineId: number) => void;
-  /** 줄을 누르면 오른쪽 칸에 그 줄의 LOT 탭 넷을 연다(재인쇄 · 폐기 · 수정). 연 줄을 다시 누르면 닫는다. */
   onOpen: (line: MaterialLotPurchaseOrderLine) => void;
-  /** 표의 이름 — 「PO2611005 발주 품목」. */
   label: string;
   fitRef: RefObject<HTMLDivElement | null>;
 }
 
-/** 체크할 수 있는 줄 — 찍을 미출력이 있어야 한다. */
 export const isLineCheckable = (line: MaterialLotPurchaseOrderLine): boolean =>
   lineUnprintedOf(line) > 0;
 
-/**
- * 가운데 칸 — **고른 P/O 의 발주 품목**(사용자 지시 2026-11-30 · 안 B 세 칸 2026-12-01). 체크한 품목의 미출력
- * 라벨을 한꺼번에 발행한다. 선택 · 품목코드 · 품목명 · 미출력 네 칸 — 발주 · 남음 · 납기 · IQC 는 LOT 칸 머리 아래
- * 줄에, 출력됨은 LOT 의 [출력됨] 탭에 있다.
- * ⭐ 체크 칸만 고르기다. 줄의 나머지를 누르면 오른쪽 칸에 그 줄의 LOT 탭이 열린다(연 줄은 빨간 막대) — 둘을 섞지 않는다.
- * 기본값 · 환산이 없으면 미출력 칸에 빨간 칩(품목 표와 같은 말), 라인 단위가 품목 기본 단위와 달라 만들 수 없으면
- * 「단위 다름」 칩.
- */
 export const PoLineTable = ({
   lines,
   checked,

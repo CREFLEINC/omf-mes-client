@@ -15,8 +15,6 @@ import { toShortageLineView } from './types';
 
 const t = messages.materialIssueRequest;
 
-/** 최소 갈래 — 역할·라벨이 서는지만 본다. 흐름 스위트를 만들지 않는다. */
-
 const itemLookup: ItemLookupResult = {
   entries: [
     { value: '7401', label: 'SAMPLE-ITEM-01 · 합성 품목 가', isActive: true, baseUomId: 7501 },
@@ -39,7 +37,6 @@ const uomLookup: LookupResult = {
 
 const uomOptions = uomLookup.entries.map((entry) => ({ value: entry.value, label: entry.label }));
 
-/* 품목 칸(`ItemSelect`)이 조회 프로바이더를 쓴다 — 펼치지 않으면 부르지 않는다. */
 const queryClient = new QueryClient();
 const apiClient = createApiClient({ baseUrl: 'http://test.invalid' });
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -112,10 +109,6 @@ describe('LineTable', () => {
     expect(screen.getByLabelText(t.lineTable.requestedQtyLabel(3))).toBeEnabled();
   });
 
-  /*
-   * 소요 응답은 itemId 만 준다(문의 047). 품목 목록 한 쪽에 BOM 품목이 없어도 상세로 푼 이름이
-   * 서야 한다 — 목록으로만 풀면 품목이 많은 환경에서 전부 「알 수 없음」이 된다.
-   */
   it('BOM 유래 줄의 품목 이름은 품목 목록에 없어도 상세로 푼 이름으로 선다', () => {
     const named = (value: string, label: string): LookupSource => ({
       entries: [{ value, label, isActive: true }],
@@ -134,7 +127,6 @@ describe('LineTable', () => {
 
     expect(screen.getByText('BOM-ITEM-01 · 상세 품목 가')).toBeInTheDocument();
     expect(screen.queryByText('SAMPLE-ITEM-01 · 합성 품목 가')).not.toBeInTheDocument();
-    /* 줄마다 따로 판정한다 — 한 품목의 실패가 다른 줄의 이름을 지우지 않는다. */
     expect(screen.getByText(messages.common.reference.failed)).toBeInTheDocument();
     expect(screen.getByText(messages.common.reference.loading)).toBeInTheDocument();
   });

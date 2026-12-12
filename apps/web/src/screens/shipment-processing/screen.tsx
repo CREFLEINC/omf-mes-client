@@ -5,7 +5,6 @@ import { ShipmentProcessingCandidateScreen } from './candidate-screen';
 
 const t = messages.shipmentProcessing;
 
-/** W-04-04 출하 처리(상차·실물 출고) 진입점. */
 export const ShipmentProcessingScreen = () => (
   <>
     <PageHeader

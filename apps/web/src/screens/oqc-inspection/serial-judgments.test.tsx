@@ -18,8 +18,6 @@ import {
 
 type OqcSerialScan = components['schemas']['OqcSerialScan'];
 
-/** 시리얼 OQC(omf-all-around#68 · 서버 선행 P-101) — 「검사한 시리얼」 구획. */
-
 const t = messages.oqcInspection.serials;
 
 const scanOf = (overrides: Partial<OqcSerialScan> = {}): OqcSerialScan => ({
@@ -117,7 +115,6 @@ describe('시리얼 규칙', () => {
       t.duplicate('SN-0011'),
     );
     expect(checkScannedSerial(scanOf(), target)).toBeNull();
-    // 재검(Q4) — 1회차 확정으로 의뢰가 완료여도 그 의뢰가 피킹한 LOT 이면 받는다.
     const completed = scanOf({
       pickedRequests: [
         {

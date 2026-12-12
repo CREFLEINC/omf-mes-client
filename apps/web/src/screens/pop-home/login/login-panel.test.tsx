@@ -11,18 +11,10 @@ import { PopRegistrationProvider } from '../../../patterns/pop-registration';
 import { setWorkerSession, useWorkerSession } from '../../../patterns/worker-session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../../test/api-harness';
 
-/** 창을 닫은 횟수 — 확인이 끝나면 창이 닫힌다. */
 const closed = vi.fn();
-
-/*
- * 사번 입력 창(맨 위 줄 [로그인] · omf-all-around#334) — 옛 사번 입력 화면(P-CO-01)의 확인 방식을 그대로 옮겼다.
- * 확인이 끝나면 홈이 현재 작업자를 읽어 같은 자리에서 홈 내용으로 바뀐다 — 여기서는 단말의 현재 작업자
- * (`worker-session`)가 정해지는지를 본다.
- */
 
 const t = messages.workerAssignment;
 
-/** 현재 작업자는 화면 밖 단일 자리에 있다(§5-4) — 시험 사이에 비운다. */
 afterEach(() => {
   setWorkerSession(null);
   closed.mockClear();
@@ -39,7 +31,6 @@ const workerOf = (over: Partial<WorkerResponse> = {}): WorkerResponse => ({
   ...over,
 });
 
-/** 단말의 현재 작업자와 주소 — 확인 결과를 화면 밖 자리에서 읽는다. */
 const Probe = () => {
   const session = useWorkerSession();
   const location = useLocation();
@@ -78,7 +69,6 @@ const renderLogin = (items: WorkerResponse[] = [workerOf()]) => {
 
 const current = () => screen.getByRole('status', { name: '현재 작업자' });
 
-/** 키패드로 사번을 친다. */
 const typeWorkerNo = async (digits: string) => {
   const keypad = screen.getByRole('group', { name: messages.popUniform.keypad.region });
 
@@ -109,7 +99,6 @@ describe('홈 사번 입력 — 인증이 아니라 귀속', () => {
     expect(screen.getByRole('button', { name: t.input.submit })).toBeDisabled();
   });
 
-  /* 사용자 지시(2026-11-17 · omf-all-around#288) — 6자리 숫자가 아니면 조회하지 않고 다시 입력하게 한다. */
   it('6자리 숫자가 아니면 확인을 눌렀을 때 다시 입력하라고 안내한다', async () => {
     const { queries } = renderLogin();
 
@@ -124,7 +113,6 @@ describe('홈 사번 입력 — 인증이 아니라 귀속', () => {
 });
 
 describe('홈 사번 입력 — 확인', () => {
-  /* ⭐ 정확 일치로 묻고, 퇴사자와 미등록을 가르려고 재직자만 받지 않는다. */
   it('사번 정확 일치로 묻고 비재직도 함께 받는다', async () => {
     const { queries } = renderLogin();
 
@@ -166,11 +154,9 @@ describe('홈 사번 입력 — 확인', () => {
 
     expect(await screen.findByText(t.error.unknown)).toBeInTheDocument();
     expect(current()).toHaveTextContent('');
-    /* 실패는 창 안에 남는다. */
     expect(closed).not.toHaveBeenCalled();
   });
 
-  /* 미등록과 비재직은 사용자가 할 일이 다르다 — 문구를 뭉치지 않는다. */
   it('비재직이면 거부하고 다른 문구를 낸다', async () => {
     renderLogin([workerOf({ isActive: false })]);
 
@@ -181,7 +167,6 @@ describe('홈 사번 입력 — 확인', () => {
     expect(current()).toHaveTextContent('');
   });
 
-  /* omf-all-around#433 — 사번 카드 스캐너는 읽은 숫자 끝에 Enter 를 보낸다. */
   it('사번 칸에 치고 Enter 를 누르면 [사번 확인]처럼 확인한다', async () => {
     const { queries } = renderLogin();
 
@@ -202,7 +187,6 @@ describe('홈 사번 입력 — 확인', () => {
     expect(screen.queryByText(t.input.unusual)).not.toBeInTheDocument();
   });
 
-  /* omf-all-around#433 — 지난 확인 결과는 새로 치는 사번의 것이 아니다. */
   it('틀린 사번 문구는 사번을 고치면 사라진다', async () => {
     renderLogin([]);
 
@@ -217,7 +201,6 @@ describe('홈 사번 입력 — 확인', () => {
     expect(screen.queryByText(t.error.unknown)).not.toBeInTheDocument();
   });
 
-  /* ⚠ 다른 공장 소속은 막지 않는다(§6) — 정하되 표시가 남는다. */
   it('다른 공장 소속이어도 막지 않고 그 사실을 남긴다', async () => {
     renderWithProviders(
       <PopRegistrationProvider>
@@ -249,7 +232,6 @@ describe('홈 사번 입력 — 확인', () => {
     );
 
     await screen.findByRole('button', { name: t.input.submit });
-    /* 단말 공장을 받은 뒤에 확인해야 비교가 선다. */
     await new Promise((resolve) => setTimeout(resolve, 50));
     await typeWorkerNo('900028');
     await submit();
@@ -259,7 +241,6 @@ describe('홈 사번 입력 — 확인', () => {
   });
 });
 
-/** 지정 시각 — 세계 표준시가 아니라 단말이 놓인 곳의 시간이어야 한다. */
 describe('지정 시각', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -286,7 +267,6 @@ describe('지정 시각', () => {
   });
 });
 
-/** 터치 규격 — 시안(#295 로그인)은 사번 키패드 키와 [사번 확인]을 큰 터치 자리(64px)로 그렸다. */
 describe('터치 규격', () => {
   it('키패드 키와 확인 버튼이 큰 터치 자리에 선다', async () => {
     renderLogin();
@@ -300,7 +280,6 @@ describe('터치 규격', () => {
   });
 });
 
-/** 단말 재등록은 맨 위 줄 [종료] 왼쪽에 있다(사용자 지시 2026-11-20 · #334) — 사번 입력 창에는 없다. */
 describe('단말 재등록', () => {
   it('사번 입력 창에 [단말 재등록]을 두지 않는다', () => {
     renderLogin();
@@ -309,7 +288,6 @@ describe('단말 재등록', () => {
   });
 });
 
-/** 오프라인 갈래 — 스펙 §5-6·§6. 오프라인은 현장에서 실제로 일어나는 조건이다. */
 describe('오프라인', () => {
   const goOffline = () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
@@ -327,7 +305,6 @@ describe('오프라인', () => {
     expect(await screen.findByText(t.offline.note)).toBeInTheDocument();
   });
 
-  /** ⛔ C-11 — 확인할 근거가 없으면 통과시키지 않는다. */
   it('미리 받아 둔 목록이 없으면 확인이 서지 않는다', async () => {
     goOffline();
     renderLogin();
@@ -338,7 +315,6 @@ describe('오프라인', () => {
     expect(await screen.findByText(t.error.noDirectory)).toBeInTheDocument();
   });
 
-  /** ⛔ 확인 도중에 연결이 돌아와도 경로를 갈아타지 않는다. */
   it('확인 중에 연결이 돌아와도 미리 받아 둔 목록으로 끝낸다', async () => {
     goOffline();
     (globalThis as { pop?: unknown }).pop = {
@@ -354,7 +330,6 @@ describe('오프라인', () => {
       outbox: { size: () => Promise.resolve(0) },
     };
 
-    /* 서버는 «다른» 사람을 돌려준다 — 갈아타면 결과가 달라진다. */
     renderLogin([workerOf({ workerNo: '900777', workerName: '다른사람' })]);
 
     await typeWorkerNo('900028');
@@ -367,7 +342,6 @@ describe('오프라인', () => {
     expect(screen.queryByText(t.error.unknown)).not.toBeInTheDocument();
   });
 
-  /** ⭐ 오프라인이어도 막지 않는다 — 미리 받아 둔 목록으로 확인한다. */
   it('미리 받아 둔 목록으로 작업자를 지정한다', async () => {
     goOffline();
     (globalThis as { pop?: unknown }).pop = {
@@ -387,7 +361,6 @@ describe('오프라인', () => {
   });
 });
 
-/** 교대 알림 — 스펙 §6. ⛔ 큐의 사번을 바꾸지 않고 세어서 알리기만 한다. */
 describe('보내지 못한 기록', () => {
   afterEach(() => {
     delete (globalThis as { pop?: unknown }).pop;

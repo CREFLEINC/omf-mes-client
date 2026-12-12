@@ -17,7 +17,6 @@ import { ShiftManagementScreen } from './screen';
 const t = messages.shiftManagement;
 const td = t.dialog;
 
-/** 공장 · 교대는 합성 값이다(시험 전용). */
 const PLANT = {
   plantId: 8401,
   businessUnitId: 8301,
@@ -39,7 +38,6 @@ const shift = (id: number, code: string, name: string, start: string, end: strin
   isActive: true,
 });
 
-/* 일부러 야간을 앞에 둔다 — 화면이 시작 시각 차례로 세우는지 본다. */
 const SHIFTS = [
   shift(2, 'N', '합성 야간', '20:00:00', '08:00:00'),
   shift(1, 'D', '합성 주간', '08:00:00', '20:00:00'),
@@ -56,7 +54,6 @@ const setup = (
   options: {
     referenceCount?: number;
     shifts?: ReturnType<typeof shift>[];
-    /** 계정 범위 — 기본은 공장이 지정된 계정. */
     scopes?: { businessUnitId: number; plantId?: number }[];
     respondWrite?: (path: string) => Response | undefined;
   } = {},
@@ -140,7 +137,6 @@ type User = ReturnType<typeof userEvent.setup>;
 
 const tf = messages.screenPatterns.timeField;
 
-/** 공용 시각 칸 — 시계 아이콘으로 고르기 창을 열고 시 · 분 묶음에서 차례로 고른다. */
 const pickTime = async (user: User, which: 'start' | 'end', value: string) => {
   const [hour, minute] = value.split(':');
   await user.click(
@@ -168,7 +164,6 @@ describe('ShiftManagementScreen — 교대 관리 W-06-26 (#318)', () => {
     expect(within(day).getByText('20:00')).toBeInTheDocument();
     expect(within(night).getByText(t.values.nextDayEnd('08:00'))).toBeInTheDocument();
     expect(screen.getByText(messages.common.paneList.count(2))).toBeInTheDocument();
-    /* 기존 조회 API 를 공장으로 거르고, 사용 유무 라벨을 위해 사용 중지한 교대까지 받는다. */
     expect(listQueries[0]?.searchParams.get('plantId')).toBe('8401');
     expect(listQueries[0]?.searchParams.get('includeInactive')).toBe('true');
   });
@@ -178,25 +173,21 @@ describe('ShiftManagementScreen — 교대 관리 W-06-26 (#318)', () => {
     await user.click(await screen.findByRole('button', { name: '교대' }));
     const dialog = within(await screen.findByRole('dialog', { name: td.addTitle }));
 
-    /* 닫기(X) 단추는 없다. */
     expect(dialog.queryByRole('button', { name: /닫기/ })).toBeNull();
     const code = dialog.getByLabelText(td.code, { exact: false });
     expect(code).toHaveValue('S01');
     expect(dialog.getByRole('button', { name: td.save })).toBeDisabled();
-    /* 빈 필수 칸은 오류로 표시하지 않는다 — 연한 빨간 바탕(팝업 공통)으로만, [저장]은 꺼져 있다(omf-all-around#360). */
     expect(dialog.getByRole('textbox', { name: td.start })).not.toHaveAttribute('aria-invalid');
     expect(
       dialog.getByRole('textbox', { name: td.start }).closest('.time-picker-trigger'),
     ).toHaveAttribute('data-empty');
 
-    /* 자동 코드는 바꿀 수 있다. */
     await user.clear(code);
     expect(dialog.getByRole('button', { name: td.save })).toBeDisabled();
     await user.type(code, 'N2');
     await user.type(dialog.getByLabelText(td.name, { exact: false }), '야간 2');
     await pickTime(user, 'start', '22:00');
     await pickTime(user, 'end', '06:00');
-    /* 다음 날 종료 안내는 띄우지 않는다(사용자 결정 2026-11-26). */
     expect(dialog.queryByText(/다음 날/)).toBeNull();
     expect(dialog.getByRole('button', { name: td.save })).toBeEnabled();
     await user.click(dialog.getByRole('button', { name: td.save }));
@@ -286,7 +277,6 @@ describe('ShiftManagementScreen — 교대 관리 W-06-26 (#318)', () => {
     const dialog = within(await screen.findByRole('dialog', { name: td.editTitle }));
 
     await waitFor(() => expect(dialog.getByLabelText(td.code, { exact: false })).toBeDisabled());
-    // 까닭은 칸 아래 글로 펼치지 않고 자물쇠 툴팁 · 화면 읽기 설명으로만 남는다(#360).
     expect(dialog.getByLabelText(td.code, { exact: false })).toHaveAccessibleDescription(
       td.codeLocked(3),
     );
@@ -350,7 +340,6 @@ describe('ShiftManagementScreen — 교대 관리 W-06-26 (#318)', () => {
     expect(await dialog.findByText(td.codeTaken)).toBeInTheDocument();
     expect(dialog.queryByText('이미 있는 값입니다.')).toBeNull();
     expect(screen.getByRole('dialog', { name: td.addTitle })).toBeInTheDocument();
-    /* 코드를 고치면 안내가 사라진다. */
     await user.type(dialog.getByLabelText(td.code, { exact: false }), '2');
     expect(dialog.queryByText(td.codeTaken)).toBeNull();
   });

@@ -27,7 +27,6 @@ const isNotFound = (error: unknown): boolean => {
   return apiError.kind === 'http' && apiError.status === 404;
 };
 
-/** P/O 행의 품목 ID를 계약의 exact 상세로만 사람이 읽는 이름에 연결한다. */
 export const useProductionOrderItemNames = (
   itemIds: readonly number[],
 ): ProductionOrderItemNamesResult => {
@@ -55,10 +54,6 @@ export const useProductionOrderItemNames = (
   };
 };
 
-/**
- * 품목 기본 생산 LOT 크기 — 단위가 W/O 단위와 같을 때만 쓴다. 품목 기본값은 기준단위로 적혀 있어
- * 단위가 다르면 슬롯 수가 틀어진다.
- */
 export const useItemDefaultLotSize = (
   itemId: number | null,
   uomId: number | null,
@@ -81,19 +76,12 @@ export const useItemDefaultLotSize = (
 export interface ItemCodeName {
   itemCode: string;
   itemName: string;
-  /** 품목 유형 코드(ITEM_TYPE). 이름은 코드값에서 받는다. */
   itemTypeCode: string;
-  /** ERP `ITEM_GROUP_CD`. 값이 없으면 서버가 null 을 주고, 이 칸을 모르는 서버는 키를 뺀다. */
   erpItemGroupCode: string | null;
 }
 
-/** 서버가 품목 응답에 더한 칸. 계약 사본이 같은 이름으로 실려 오면 이 교차를 걷는다. */
 type ItemWithGroup = { erpItemGroupCode?: string | null };
 
-/**
- * 품목 코드와 이름을 따로 돌려준다. 표에서 코드 열과 이름 열을 나누기 위해서다(C-10).
- * 같은 품목 상세 캐시를 쓰므로 화면에 선 품목 수만큼만 부른다.
- */
 export const useItemCodeNames = (itemIds: readonly number[]): Map<number, ItemCodeName> => {
   const { client } = useApiClient();
   const uniqueIds = [...new Set(itemIds)];

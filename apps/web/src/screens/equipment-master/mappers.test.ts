@@ -60,7 +60,6 @@ describe('groupToFormValues', () => {
     expect(groupToFormValues(makeGroup(101, 'GRP-A')).departmentId).toBe('');
   });
 
-  /* 널과 없음을 다른 모양으로 두면 「고르지 않음」이 두 값이 되어 비교가 어긋난다. */
   it('상위그룹이 비었으면 빈 문자열 하나로 모은다', () => {
     expect(groupToFormValues(makeGroup(101, 'GRP-A')).parentGroupId).toBe('');
     expect(
@@ -103,11 +102,6 @@ describe('toGroupUpdate', () => {
     expect(body.groupName).toBe('프레스 구역');
   });
 
-  /*
-   * ⭐ 계약이 「groupCode 는 참조가 0일 때만 보낼 수 있다」로 정했다.
-   * 잠긴 코드를 되돌려 보내면 값이 같아도 서버가 거절할 수 있고, 화면은 사용자가
-   * 건드리지도 않은 칸 때문에 저장이 막힌 이유를 설명하지 못한다.
-   */
   it('코드가 잠겨 있으면 groupCode 키 자체를 싣지 않는다', () => {
     const body = toGroupUpdate(values, false);
 
@@ -119,7 +113,6 @@ describe('toGroupUpdate', () => {
     expect('groupCode' in toGroupUpdate(values, true)).toBe(true);
   });
 
-  /* 공장은 등록으로만 정하고, 사용 여부는 별도 경로가 받는다 — 수정 본문에 자리가 없다. */
   it('공장과 사용 여부를 수정 본문에 싣지 않는다', () => {
     const body = toGroupUpdate(values, true);
 
@@ -143,7 +136,6 @@ describe('toGroupUpdate', () => {
     });
   });
 
-  /* 생략은 「유지」라 비운 칸을 생략하면 해제가 서버에 닿지 않는다 — 언제나 싣는다. */
   it('담당 부서는 고른 것은 숫자로, 비운 것은 널로 보낸다 — 널이면 서버가 해제한다', () => {
     expect(toGroupUpdate({ ...values, departmentId: '7' }, true).departmentId).toBe(7);
     expect(toGroupUpdate({ ...values, departmentId: '' }, true).departmentId).toBeNull();
@@ -178,7 +170,6 @@ describe('베트남어명', () => {
     );
   });
 
-  /* 생략하면 서버가 그대로 두므로, 지우려면 null 을 보내야 한다. */
   it('비우면 null 로 보낸다 — 지운 값이 서버에 남지 않게', () => {
     expect(toGroupUpdate(group, true).nameVi).toBeNull();
     expect(toGroupUpdate({ ...group, nameVi: '   ' }, true).nameVi).toBeNull();
@@ -215,7 +206,6 @@ describe('toGroupCreate', () => {
     });
   });
 
-  /* 신규는 참조가 있을 수 없어 코드가 언제나 열려 있다 — 계약도 필수로 둔다. */
   it('신규 등록은 코드를 반드시 싣는다', () => {
     expect(toGroupCreate(values).groupCode).toBe('GRP-A');
   });
@@ -281,10 +271,6 @@ describe('설비 매퍼', () => {
     expect(values.processId).toBe('');
   });
 
-  /*
-   * ⭐ 이 화면이 소유하지 않는 값. PUT 이 전체 교체라 빼면 계측기 마스터가 정한 것이 지워진다 —
-   * 보이지도 고치지도 않지만 지우지도 않는다(공유계약 B-13).
-   */
   it('계측기 마스터가 정한 값을 그대로 떠 둔다', () => {
     expect(carriedFrom(equipment)).toEqual({
       calibrationCycleTypeCode: 'MONTH',
@@ -303,7 +289,6 @@ describe('설비 매퍼', () => {
     expect(body.precisionUomId).toBe(31);
   });
 
-  /* 계약이 「폐기는 :dispose 가, 사용 중지는 :deactivate 가 받는다」고 정했다. */
   it('운용 상태와 검교정 일자를 수정 본문에 싣지 않는다', () => {
     const body = toEquipmentUpdate(equipmentToFormValues(equipment), carriedFrom(equipment), true);
 
@@ -337,12 +322,10 @@ describe('설비 매퍼', () => {
     expect(body.equipmentCode).toBe('EQ-01');
   });
 
-  /* 좌측에서 고른 그룹 아래에 등록하는 것이 정상 경로다 — 사용자가 다시 고르게 하지 않는다. */
   it('신규 폼은 고른 그룹을 소속으로 넣어 둔다', () => {
     expect(emptyEquipmentFormValues('101').productionLineId).toBe('101');
   });
 
-  /* 고르지 않은 유형이 서버로 나가면 안 된다 — 비워 두어야 필수 검증이 막는다. */
   it('신규 폼의 설비유형은 비어 있다', () => {
     expect(emptyEquipmentFormValues('101').equipmentTypeCode).toBe('');
   });
@@ -387,7 +370,6 @@ describe('점검 항목 폼 ↔ 계약', () => {
     ...overrides,
   });
 
-  /* 순서는 정해야 하는 값이다 — 0을 미리 넣으면 정한 것으로 읽힌다. */
   it('신규 폼의 표시 순서는 비어 있다', () => {
     expect(emptyInspectionItemValues().sequenceNo).toBe('');
   });
@@ -400,16 +382,10 @@ describe('점검 항목 폼 ↔ 계약', () => {
     expect(toInspectionItemCreate(values()).sequenceNo).toBe(2);
   });
 
-  /** ⛔ 빈 점검부위를 빈 문자열로 보내면 「빈 값이 적혔다」가 된다 — 「없음」은 null 이다. */
   it('빈 점검부위는 null 로 나간다', () => {
     expect(toInspectionItemCreate(values()).inspectionPoint).toBeNull();
   });
 
-  /**
-   * ⛔ **육안이면 측정 세 칸을 «비워» 보낸다.** 판정 방식을 바꿔 저장할 때 앞서 적어 둔
-   * 상하한이 남으면 「육안인데 상한이 있는」 자료가 생기고, 다음에 본 사람은 어느 쪽이
-   * 맞는지 알 수 없다.
-   */
   it('육안 판정은 앞서 적은 측정값을 비워 보낸다', () => {
     const body = toInspectionItemCreate(values({ uomId: '3', lowerLimit: '10', upperLimit: '20' }));
 
@@ -428,13 +404,11 @@ describe('점검 항목 폼 ↔ 계약', () => {
     expect(body.upperLimit).toBe(20);
   });
 
-  /** ⛔ 코드가 잠겨 있으면 아예 싣지 않는다 — 실으면 서버가 「못 바꾼다」로 거절한다. */
   it('코드가 잠겨 있으면 코드를 싣지 않는다', () => {
     expect('itemCode' in toInspectionItemUpdate(values(), false)).toBe(false);
     expect(toInspectionItemUpdate(values(), true).itemCode).toBe('INS-01');
   });
 
-  /** ⭐ 수정 본문에 공장이 없다 — 항목이 속한 공장은 옮길 수 없다(계약). */
   it('수정 본문에 공장을 싣지 않는다', () => {
     expect('plantId' in toInspectionItemUpdate(values(), true)).toBe(false);
   });
@@ -467,7 +441,6 @@ describe('점검 항목 폼 ↔ 계약', () => {
       requiredFlag: false,
       sequenceNo: '5',
       isActive: false,
-      /* 오지 않은 점검부위는 빈 칸이다 — 「없음」과 「안 왔다」의 결과가 같다. */
       inspectionPoint: '',
     });
   });

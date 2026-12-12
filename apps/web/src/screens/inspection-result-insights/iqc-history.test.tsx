@@ -12,8 +12,6 @@ import { EMPTY_INSPECTION_INSIGHT_FILTERS, type InspectionInsightFilters } from 
 import { ResultDetail } from './result-detail';
 import { ResultOverview } from './result-overview';
 
-/* IQC 이력 상세 조회(omf-all-around#85) — LOT 번호로 찾기 · 검사자 · 상세 창 이력 구획. */
-
 const source = (entries: LookupSource['entries'] = []): LookupSource => ({
   entries,
   isError: false,
@@ -92,7 +90,6 @@ describe('W-03-05 LOT 번호로 찾기 (omf-all-around#85)', () => {
     expect(lotQueries[0]?.get('lotNo')).toBe('SAMPLE-LOT-201');
     expect(listQueries[0]?.get('lotId')).toBe('201');
     expect(listQueries[0]?.has('inspectedFrom')).toBe(false);
-    // 요약 카드는 없다(사용자 2026-12-07 개편 안 A) — LOT 조건 안내 줄도 두지 않는다.
     expect(
       screen.queryByText(/LOT 조건은 아래 검사 결과 목록에만 적용됩니다/),
     ).not.toBeInTheDocument();
@@ -238,10 +235,8 @@ describe('W-03-05 상세 창 이력 구획 (omf-all-around#85)', () => {
     expect(await within(dialog).findByText(/LOT 샘플링/)).toBeInTheDocument();
 
     const defects = await within(dialog).findByRole('table', { name: '이 회차의 불량 사유' });
-    // 불량 유형 이름이 앞, 코드는 보조 글자(사용자 2026-11-02).
     expect(within(defects).getByText('스크래치')).toBeInTheDocument();
     expect(within(defects).getByText('(D-SCR)')).toBeInTheDocument();
-    // 예전에 저장된 추정 원인이 있어도 원인 열은 없다(omf-all-around#239).
     expect(
       within(defects).queryByRole('columnheader', { name: '추정 원인' }),
     ).not.toBeInTheDocument();
@@ -249,7 +244,6 @@ describe('W-03-05 상세 창 이력 구획 (omf-all-around#85)', () => {
 
     expect(await within(dialog).findByText('SAMPLE-NC-31')).toBeInTheDocument();
     expect(within(dialog).getByText('처분 판정 대기')).toBeInTheDocument();
-    // 표식과 같은 뜻의 설명 줄은 뺐다(사용자 2026-11-02).
     expect(within(dialog).queryByText(/처리 방법이 아직 결정되지/)).not.toBeInTheDocument();
     const decisions = within(dialog).getByRole('table', { name: 'SAMPLE-NC-31 처분 판정 이력' });
     expect(within(decisions).getByText('폐기')).toBeInTheDocument();

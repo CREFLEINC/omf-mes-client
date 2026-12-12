@@ -11,13 +11,10 @@ const t = messages.lotStatusHistory;
 interface LotTimelineProps {
   lotId: number;
   statusOptions: readonly FilterOption[];
-  /** LOT 상세 탭 안 — 제목·접기는 탭이 대신한다(사용자 2026-10-30). */
   embedded?: boolean;
-  /** 표 열 이름을 바꿔 부를 때 — 검사 결과 상세의 「처리 이력」(omf-all-around#217). */
   columnLabels?: Partial<Record<LotTimelineColumnKey, string>>;
 }
 
-/** LOT 상세의 이력 — 그 LOT 의 보류 등록·해제와 상태 변경을 시간순으로(omf-all-around#24). */
 export const LotTimeline = ({
   lotId,
   statusOptions,
@@ -42,7 +39,6 @@ export const LotTimeline = ({
       {!embedded && (
         <div className="lot-status-pane-head">
           <h3 id="lot-timeline-title">
-            {/* 이력이 길 수 있어 접었다 펼 수 있게 한다(사용자 2026-10-30). 처음에는 펼쳐 둔다. */}
             <button
               type="button"
               className="lot-section-toggle"

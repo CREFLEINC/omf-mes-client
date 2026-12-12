@@ -7,11 +7,6 @@ describe('formatDateTime', () => {
     expect(formatDateTime('2026-08-04T09:12:00+09:00')).toBe('2026-08-04 07:12');
   });
 
-  /*
-   * 현장이 쓰는 시각은 공장 시각(베트남, UTC+7)이다(omf-all-around#20). 보는 사람(실행 환경)의
-   * 시간대로 옮기면 같은 자료가 사람마다 다른 시각으로 보이고, 글자만 자르면 서버가 보낸 offset 에
-   * 따라 같은 순간이 다르게 찍힌다.
-   */
   it('같은 순간이면 offset 이 달라도 같은 공장 시각이다 — 보는 사람의 시간대와 상관없다', () => {
     const seoul = formatDateTime('2026-08-04T09:12:00+09:00');
     const utc = formatDateTime('2026-08-04T00:12:00Z');
@@ -23,7 +18,6 @@ describe('formatDateTime', () => {
   });
 
   it('글자가 같아도 다른 순간이면 결과도 다르다', () => {
-    // 09:12+09:00 과 09:12+00:00 은 9시간 떨어진 서로 다른 순간이다.
     expect(formatDateTime('2026-08-04T09:12:00+00:00')).toBe('2026-08-04 16:12');
     expect(formatDateTime('2026-08-04T09:12:00+00:00')).not.toBe(
       formatDateTime('2026-08-04T09:12:00+09:00'),
@@ -53,7 +47,6 @@ describe('formatValue — 자유 형식 값 하나의 표기', () => {
     expect(formatValue(true)).toBe('true');
   });
 
-  /* 거짓 같은 값을 「없음」으로 뭉개면 자료가 사라진다 — 0과 false는 값이다. */
   it('0과 false를 없음으로 뭉개지 않는다', () => {
     expect(formatValue(0)).toBe('0');
     expect(formatValue(false)).toBe('false');
@@ -65,10 +58,6 @@ describe('formatValue — 자유 형식 값 하나의 표기', () => {
     expect(formatValue('')).toBeNull();
   });
 
-  /*
-   * 객체를 String()으로 그리면 `[object Object]`가 화면에 나온다.
-   * 자유 형식이라 이 경우가 실제로 온다 — 원문 JSON은 읽기 좋지 않지만 자료를 잃지 않는다.
-   */
   it('객체는 원문 JSON으로 낸다', () => {
     expect(formatValue({ sampleFieldA: 1, sampleFieldB: 'x' })).toBe(
       '{"sampleFieldA":1,"sampleFieldB":"x"}',

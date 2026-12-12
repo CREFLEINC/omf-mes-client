@@ -8,8 +8,6 @@ import { PuToastHost } from '../../patterns/pop-uniform';
 import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
 import { PopMaterialDefectScreen } from './screen';
 
-/** P-02-14 자재 불량 등록(omf-all-around#108) — LOT 조회 → 불량 기록 → 고르면 보류. */
-
 const t = messages.materialDefect;
 
 const LOT = {
@@ -41,12 +39,10 @@ const LOT_STATUSES = [
 
 const ITEM = { itemId: 3001, itemCode: 'RM-3001', itemName: '볼트', isActive: true };
 
-/** 보류 응답을 시험이 갈아 끼운다 — 차례대로 쓰고, 다 쓰면 성공이다. */
 const renderScreen = (
   workerNo: string | null,
   holdResponses: Response[] = [],
   withEtag = true,
-  /** 불량 기록 응답을 갈아 끼운다(피처 017 최종 마감 거절). 없으면 201. */
   recordResponse?: () => Response,
 ) => {
   const writes: Request[] = [];
@@ -61,7 +57,6 @@ const renderScreen = (
     }
     if (path === '/trace/lots/8101') {
       lotDetailCalls += 1;
-      /* 다시 조회하면 잠금 값이 올라 있다 — 다른 곳에서 LOT 이 바뀐 뒤다. */
       const etag = lotDetailCalls === 1 ? '"7"' : '"8"';
       return jsonResponse(
         { lot: LOT, externalReferences: [] },
@@ -134,7 +129,6 @@ describe('PopMaterialDefectScreen (P-02-14)', () => {
     expect(writes).toHaveLength(1);
   });
 
-  /* 담당자 결정(#108) — 성공하면 불량 입력을 비워, 같은 불량이 거듭 기록되지 않게 한다. */
   it('기록이 성공하면 불량 입력을 비우고, 다시 기록하려면 새로 입력해야 한다', async () => {
     const user = userEvent.setup();
     const { writes } = renderScreen('900028');
@@ -148,12 +142,10 @@ describe('PopMaterialDefectScreen (P-02-14)', () => {
     expect(screen.getByRole('textbox', { name: t.description })).toHaveValue('');
     expect(screen.getByRole('combobox', { name: t.code.major })).not.toHaveTextContent('D-SCR');
     expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
-    /* 막힌 사유는 작업 줄 글이 아니라 칸의 빨간 테두리가 말한다(POP 통일 시안). */
     expect(screen.getByRole('combobox', { name: t.code.major })).toHaveAttribute(
       'aria-invalid',
       'true',
     );
-    /* LOT 은 그대로다. */
     expect(screen.getByText(LOT.lotNo, { selector: 'dd' })).toBeInTheDocument();
     expect(writes).toHaveLength(1);
   });
@@ -176,13 +168,11 @@ describe('PopMaterialDefectScreen (P-02-14)', () => {
       lots: [{ lotId: LOT.lotId, versionNo: 7 }],
       reasonCode: 'APPEARANCE_ABNORMAL',
       targetLotStatusCode: 'INSPECTION_PENDING',
-      // 검사 대기 보류는 해제 조건이 필수다 — 기본값이 채워져 그대로 간다.
       releaseCondition: t.hold.releaseConditionDefault,
     });
     expect(await screen.findByText(`${t.recorded} ${t.held}`)).toBeInTheDocument();
   });
 
-  /* 담당자 검증 #108 ② — 품목은 코드·이름, 상태는 공통코드 이름으로 보인다. */
   it('조회한 LOT 의 품목은 코드·이름으로, 상태는 이름으로 보인다', async () => {
     const user = userEvent.setup();
     renderScreen('900028');
@@ -191,7 +181,6 @@ describe('PopMaterialDefectScreen (P-02-14)', () => {
 
     expect(await screen.findByText('RM-3001', { selector: 'dd' })).toBeInTheDocument();
     expect(screen.getByText('볼트', { selector: 'dd' })).toBeInTheDocument();
-    /* 상태는 「자재 정보」 제목 줄 오른쪽 알약이다(POP 통일 시안). */
     expect(await screen.findByText('정상')).toBeInTheDocument();
     expect(screen.getByText(t.lot.itemCode, { selector: 'dt' })).toBeInTheDocument();
     expect(screen.getByText(t.lot.itemName, { selector: 'dt' })).toBeInTheDocument();
@@ -204,7 +193,6 @@ describe('PopMaterialDefectScreen (P-02-14)', () => {
     await user.click(await screen.findByRole('option', { name: '외관 이상' }));
   };
 
-  /* 담당자 검증 #108 ② — 기록 뒤 보류만 실패했으면 다시 눌러도 기록이 또 나가지 않는다. */
   it('보류가 버전 충돌로 실패하면 이유를 보이고, 다시 시도는 LOT 을 다시 조회해 보류만 한다', async () => {
     const user = userEvent.setup();
     const { writes } = renderScreen('900028', [
@@ -227,7 +215,6 @@ describe('PopMaterialDefectScreen (P-02-14)', () => {
     expect(
       await screen.findByText(`${t.holdFailed} ${t.holdFailure.versionConflict}`),
     ).toBeInTheDocument();
-    /* 기록은 끝났으므로 불량 입력은 비었다 — 보류 재시도는 기록할 때의 내용을 비고로 그대로 싣는다. */
     expect(screen.getByRole('textbox', { name: t.description })).toHaveValue('');
     expect(screen.queryByRole('button', { name: t.submit })).not.toBeInTheDocument();
 
@@ -267,7 +254,6 @@ describe('PopMaterialDefectScreen (P-02-14)', () => {
     ).toBeInTheDocument();
   });
 
-  /* #108 리뷰 m5 — 잠금 값을 못 읽은 LOT 은 버전 0 으로 보류를 보내지 않는다. 이유를 밝힌다. */
   it('LOT 상세에 잠금 값이 없으면 보류를 고를 수 없고 이유를 보인다', async () => {
     const user = userEvent.setup();
     const { writes } = renderScreen('900028', [], false);
@@ -305,7 +291,6 @@ describe('PopMaterialDefectScreen (P-02-14)', () => {
     });
   });
 
-  /* 피처 017 FR-012 — 최종 마감된 W/O 의 LOT 에 건 불량은 서버가 400 STATE_LOCKED 로 거절한다. 문구를 그대로. */
   it('US3-2 최종 마감된 작업지시 불량 거절(400 STATE_LOCKED)은 서버 문구를 보인다', async () => {
     const user = userEvent.setup();
     renderScreen('900028', [], true, () =>

@@ -13,13 +13,6 @@ import {
   type HarnessOptions,
 } from './screen-harness';
 
-/**
- * P-01-01 P/O → 발주 품목 체크 → 출력(사용자 지시 2026-11-30 · 서버 #1180~#1182 · 안 B 세 칸 2026-12-01).
- * 왼쪽은 공급사 · 발주번호 · 발주일 · 납기 · 품목 · 미출력 한 표(공급사 칸과 P/O 칸을 합침), 가운데는 고른 P/O 의
- * 발주 품목(체크 · [전체 선택]), 오른쪽은 줄을 눌러 연 그 품목의 LOT 탭. 두 표의 체크는 한쪽만.
- * P/O 경로가 없는 옛 서버면(404) 옛 세 칸(공급사 칸 → 품목 표)이다.
- */
-
 const t = messages.popMaterialLotLabel;
 const tp = t.precreate;
 const tc = tp.threeCols;
@@ -37,7 +30,6 @@ afterEach(() => {
 
 const ROLL = { uomId: 8403, uomCode: '롤', uomName: '롤', count: 10, qtyPerPackage: 10 };
 
-/** 공급사 가에 품목 둘(가 · 다) · P/O 둘 — SYN-PO-07(가 3장 · 다 2장 만들 몫), SYN-PO-08(가, 몫 없음). */
 const withPos = (over: Partial<HarnessOptions> = {}): HarnessOptions => ({
   groups: [
     group([lot(9001), lot(9002)]),
@@ -102,7 +94,6 @@ const poButton = async (poNo: string): Promise<HTMLElement> =>
 const lineBox = async (itemCode: string, unprinted: number): Promise<HTMLElement> =>
   screen.findByRole('checkbox', { name: tpo.lineName(itemCode, unprinted) });
 
-/** 가운데 발주 품목 칸 — 줄을 열면 오른쪽 LOT 칸에도 [전체 선택]이 있어 칸 안에서 찾는다. */
 const linesPane = (poNo = 'SYN-PO-07'): HTMLElement =>
   screen.getByRole('region', { name: tpo.linesTitle(poNo) });
 
@@ -115,7 +106,6 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
   it('왼쪽은 공급사 · 발주번호 · 발주일 · 납기 · 품목 · 미출력 한 표다 — 공급사 칸은 따로 없다', async () => {
     const { sent } = renderLabelScreen(withPos());
 
-    /* 왼쪽 칸 머리는 탭 [P/O | 공급사] — 처음은 P/O. */
     const views = await screen.findByRole('tablist', { name: tpo.viewLabel });
     expect(within(views).getByRole('tab', { name: tpo.title })).toHaveAttribute(
       'aria-selected',
@@ -148,7 +138,6 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
 
     const asked = sentTo(sent, '/logistics/material-lot-purchase-orders')[0];
     expect(asked?.search.get('plantId')).toBe(String(PLANT_ID));
-    /* 공급사로 거르지 않는다 — 공장의 남은 P/O 전부. 공급사 칸 · 옛 품목 표도 부르지 않는다. */
     expect(asked?.search.has('supplierId')).toBe(false);
     expect(screen.queryByRole('list', { name: tc.suppliers })).toBeNull();
     expect(sentTo(sent, '/logistics/material-lot-suppliers')).toHaveLength(0);
@@ -171,7 +160,6 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
     expect(first).toHaveAttribute('aria-checked', 'true');
     expect(second).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('button', { name: t.bar.issueLines(2, 5) })).toBeEnabled();
-    /* [전체 선택] · [선택 해제]는 단추 하나 — 체크한 줄이 있으면 [선택 해제](사용자 2026-12-01). */
     expect(screen.queryByRole('button', { name: tpo.selectAll })).toBeNull();
 
     await user.click(first);
@@ -212,7 +200,6 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
     const dialog = await screen.findByRole('dialog', { name: t.preview.title });
     await user.click(within(dialog).getByRole('button', { name: t.preview.print(5) }));
 
-    /* 셸 인쇄 통로가 없는 시험 단말이라 첫 묶음에서 멈춘다 — 결과 표가 [확인]까지 남는다. */
     expect(
       await screen.findByRole('heading', { name: tpo.resultTitle('SYN-PO-07') }),
     ).toBeInTheDocument();
@@ -232,13 +219,10 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
     await user.click(row.querySelector('td:nth-child(3)') as HTMLElement);
 
     expect(await screen.findByRole('tablist', { name: tp.tabsLabel })).toBeInTheDocument();
-    /* 발주 품목 표는 그대로 — 연 줄만 표시된다. */
     expect(screen.getByRole('group', { name: tpo.linesTitle('SYN-PO-07') })).toBeInTheDocument();
     expect(row).toHaveAttribute('aria-current', 'true');
-    /* 줄을 눌러도 체크는 바뀌지 않는다 — 고르기는 체크 칸만. */
     expect(await lineBox('SYN-ITEM-01', 3)).toHaveAttribute('aria-checked', 'false');
 
-    /* 다른 줄을 누르면 오른쪽만 바뀐다. */
     const other = (await lineBox('SYN-ITEM-03', 2)).closest('tr') as HTMLElement;
     await user.click(other.querySelector('td:nth-child(3)') as HTMLElement);
     expect(await screen.findByRole('heading', { name: /SYN-ITEM-03/u })).toBeInTheDocument();
@@ -271,7 +255,6 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
     expect(lotBox).toHaveAttribute('aria-checked', 'false');
     expect(screen.getByRole('button', { name: t.bar.issueLines(1, 3) })).toBeEnabled();
 
-    /* 발행 단위는 아래 작업 줄 한 곳에만 있다. */
     const bar = screen.getByRole('region', { name: t.bar.label });
     expect(within(bar).getByRole('combobox', { name: t.bar.unit.label })).toBeInTheDocument();
     expect(screen.getAllByRole('combobox', { name: t.bar.unit.label })).toHaveLength(1);
@@ -296,7 +279,6 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
       ],
     });
 
-    /* 왼쪽 표의 미출력도 만들 수 있는 몫만 — 단위가 다른 라인(2장)은 빠진다. */
     const poRow = (await poButton('SYN-PO-07')).closest('tr') as HTMLElement;
     expect(within(poRow).getAllByRole('cell').at(-1)).toHaveTextContent('3');
 
@@ -327,7 +309,6 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
     await screen.findByRole('heading', { name: /SYN-ITEM-03/u });
     expect(screen.getByText(tpo.lineColumns.ordered).parentElement).toHaveTextContent('100 BOX');
     expect(screen.getByText(tpo.lineColumns.remaining).parentElement).toHaveTextContent('100 BOX');
-    /* 단위가 다른 줄은 서버가 자동으로 만들지 못한다 — 줄로 거르지 않고 [자재 관리 LOT 생성]을 둔다. */
     expect(await screen.findByRole('button', { name: t.work.create })).toBeInTheDocument();
     const otherAsked = sentTo(sent, '/logistics/material-lots').filter(
       (each) => each.search.get('itemId') === '8603',
@@ -335,7 +316,6 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
     expect(otherAsked).not.toHaveLength(0);
     expect(otherAsked.every((each) => !each.search.has('purchaseOrderLineId'))).toBe(true);
 
-    /* [전체 선택]은 찍을 수 있는 줄만 — 3장. */
     await user.click(within(linesPane()).getByRole('button', { name: tpo.selectAll }));
     expect(screen.getByRole('button', { name: t.bar.issueLines(1, 3) })).toBeEnabled();
   });
@@ -375,7 +355,6 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
     expect(sentTo(sent, '/logistics/material-lot-purchase-orders').length).toBeGreaterThan(
       ordersBefore,
     );
-    /* 미리 보기는 열리지 않는다. */
     expect(screen.queryByRole('button', { name: t.preview.print(5) })).toBeNull();
   });
 
@@ -389,16 +368,10 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
     expect(await screen.findByRole('group', { name: tc.items })).toBeInTheDocument();
     await waitFor(() => expect(sentTo(sent, '/logistics/material-lot-pairs')).not.toHaveLength(0));
     expect(screen.queryByRole('group', { name: tpo.title })).toBeNull();
-    /* 옛 서버에는 P/O 가 없으니 왼쪽 칸 탭도 없다. */
     expect(screen.queryByRole('tablist', { name: tpo.viewLabel })).toBeNull();
   });
 });
 
-/**
- * [P/O] 탭에서 줄을 열면 그 줄의 LOT 만 본다(사용자 지시 2026-12-01). 줄의 미출력 수 · LOT 표 · [일괄 출력]이 같은
- * 범위를 세고, [자재 관리 LOT 생성]은 두지 않는다 — 수동 LOT 은 P/O 남은 양 계산 밖이고 줄로 거른 표에 보이지 않는다.
- * 자동으로 만들 수 없는 줄(기본값 없음 · 단위 다름)은 지금처럼 공급사 · 품목 전체와 단추를 둔다.
- */
 describe('[P/O] 탭에서 연 줄의 LOT 만 본다', () => {
   const openLineOf = async (
     user: ReturnType<typeof userEvent.setup>,
@@ -425,7 +398,6 @@ describe('[P/O] 탭에서 연 줄의 LOT 만 본다', () => {
     await openPo(user);
     await openLineOf(user, 'SYN-ITEM-01', 3);
 
-    /* 품목 가에는 수동으로 만든 미출력 LOT 이 둘 더 있다(9001 · 9002, 번호 날짜 261111) — 이 줄 몫이 아니다. */
     const lots = await unprintedLots(3);
     expect(within(lots).getAllByText(tp.mode.AUTO)).toHaveLength(3);
     expect(within(lots).queryByText(tp.mode.MANUAL)).toBeNull();
@@ -437,7 +409,6 @@ describe('[P/O] 탭에서 연 줄의 LOT 만 본다', () => {
     expect(asked).not.toHaveLength(0);
     expect(asked.every((each) => each.search.get('purchaseOrderLineId') === '7101')).toBe(true);
 
-    /* 다른 탭도 그 줄만 받고, 미출력 탭을 떠나도 탭의 수는 그 줄의 미출력이다. */
     await user.click(within(tabs).getByRole('tab', { name: tp.tabs.PRINTED }));
     await waitFor(() =>
       expect(sentTo(sent, '/logistics/material-lots').at(-1)?.search.get('tab')).toBe('PRINTED'),
@@ -490,7 +461,6 @@ describe('[P/O] 탭에서 연 줄의 LOT 만 본다', () => {
     const user = userEvent.setup();
     renderLabelScreen(withPos());
 
-    /* SYN-PO-08 의 줄은 만들 몫도 미출력도 없다 — 서버는 이때 NO_OPEN_PO 로 답한다. */
     await openPo(user, 'SYN-PO-08');
     const lines = screen.getByRole('group', { name: tpo.linesTitle('SYN-PO-08') });
     const done = (await within(lines).findByText('SYN-ITEM-01')).closest('tr') as HTMLElement;
@@ -514,7 +484,6 @@ describe('[P/O] 탭에서 연 줄의 LOT 만 본다', () => {
     const dialog = await screen.findByRole('dialog', { name: tp.bulk.title });
     const field = within(dialog).getByRole('textbox', { name: tp.bulk.count });
 
-    /* 품목 가의 미출력은 수동 2장을 더해 5장이지만 이 줄은 3장이다 — 4장은 넘는다. */
     await user.clear(field);
     await user.type(field, '4');
     expect(within(dialog).getByText(tp.bulk.over(3))).toBeInTheDocument();
@@ -536,7 +505,6 @@ describe('[P/O] 탭에서 연 줄의 LOT 만 본다', () => {
     const { sent } = renderLabelScreen(withPos());
 
     await openPo(user);
-    /* 줄을 한 번 열어 그 줄 몫 LOT 을 만들어 둔다(미출력 조회가 만든다 — 번호는 흉내 서버가 9001 부터 매긴다). */
     const first = await openLineOf(user, 'SYN-ITEM-01', 3);
     await unprintedLots(3);
     await openLineOf(user, 'SYN-ITEM-03', 2);
@@ -553,7 +521,6 @@ describe('[P/O] 탭에서 연 줄의 LOT 만 본다', () => {
     );
     expect(screen.queryByRole('button', { name: t.work.create })).toBeNull();
 
-    /* 수동으로 만든 LOT(9001)은 어느 줄 몫도 아니다 — 줄을 열지 않고 공급사 · 품목 전체로 보인다. */
     await user.clear(field);
     await user.type(field, `${lot(9001).lotNo}{Enter}`);
     await waitFor(() => expect(first).not.toHaveAttribute('aria-current'));
@@ -624,7 +591,6 @@ describe('P/O 없이 들어온 자재 — 공급사 → 품목 → 수동 생성
 });
 
 describe('[수정] 창 [나누기] 탭 — 포장 단위로 LOT 나누기(안 C · 서버 #1206)', () => {
-  /** SYN-ITEM-03 은 기본값이 없어 P/O 남은 양 100 이 LOT 하나로 온다(서버 #1204). */
   const wholeLot = (over: Partial<HarnessOptions> = {}): HarnessOptions => {
     const base = withPos();
 
@@ -695,7 +661,6 @@ describe('[수정] 창 [나누기] 탭 — 포장 단위로 LOT 나누기(안 C 
     expect(await screen.findByText(tp.revise.divide.saved(4))).toBeInTheDocument();
     const lots = await screen.findByRole('group', { name: tp.tabs.UNPRINTED });
     await waitFor(() => expect(within(lots).getAllByRole('checkbox')).toHaveLength(4));
-    /* 나눈 뒤에는 「LOT 하나로 만들었습니다」 안내를 걷는다 — 서버 상태는 그대로 NO_DEFAULT 다. */
     expect(screen.queryByText(tp.notes.wholeLot.NO_DEFAULT)).toBeNull();
     expect(await lineBox('SYN-ITEM-03', 4)).toBeInTheDocument();
   });

@@ -51,7 +51,6 @@ describe('routeToFormValues', () => {
     });
   });
 
-  /** 하한 0은 값이다 — 빈 칸으로 옮기면 저장할 때 「전 구간」으로 바뀐다. */
   it('하한 0을 빈 칸으로 만들지 않는다', () => {
     expect(routeToFormValues(lowerOnly)).toMatchObject({ minValue: '0', maxValue: '' });
   });
@@ -96,7 +95,6 @@ describe('toRouteCreate', () => {
     });
   });
 
-  /** 목이 공백만인 유형을 201로 받는다 — 턴 값을 보내는 것이 화면의 방어다. */
   it('승인 유형의 앞뒤 공백을 턴다', () => {
     expect(toRouteCreate(values({ approvalTypeCode: '  GOODS_ISSUE_DISPOSAL  ' }))).toMatchObject({
       approvalTypeCode: 'GOODS_ISSUE_DISPOSAL',
@@ -118,10 +116,6 @@ describe('toRouteCreate', () => {
 });
 
 describe('toRouteUpdate', () => {
-  /**
-   * **세 필드를 늘 명시해 싣는다.** 서버 동작은 생략과 같지만(둘 다 비워진다) 생략으로
-   * 비우면 「빠뜨린 것」과 「비우려는 것」이 코드에서 구별되지 않는다.
-   */
   it('비운 칸까지 세 필드를 늘 명시한다', () => {
     const body = toRouteUpdate(values({ businessUnitId: '', minValue: '', maxValue: '' }));
 
@@ -137,10 +131,6 @@ describe('toRouteUpdate', () => {
     });
   });
 
-  /**
-   * 계약의 수정 본문에 승인 유형이 없고(바꾸면 다른 결재선이다) 사용 여부는 전용 액션으로만
-   * 바뀐다 — 실어 보내면 서버가 400을 낼 수 있고, 무엇보다 화면이 하지 않기로 한 일이다.
-   */
   it('승인 유형과 사용 여부를 싣지 않는다', () => {
     const body: Record<string, unknown> = toRouteUpdate(values());
 

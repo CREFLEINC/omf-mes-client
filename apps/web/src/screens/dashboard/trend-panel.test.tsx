@@ -25,7 +25,6 @@ const view: DashboardTrendView = {
   ],
 };
 
-/** 점 툴팁(사용자 결정 2026-10-16) — 날짜 · 정확한 생산량(천 단위 · 단위). */
 describe('TrendPanel 점 툴팁', () => {
   it('마우스를 올리면 날짜 · 생산량이 보이고, 떠나면 닫힌다', async () => {
     const user = userEvent.setup();
@@ -85,22 +84,17 @@ describe('TrendPanel 점 툴팁', () => {
 
   it('말풍선 자리 — 위가 비면 위, 좌우 끝에서는 안쪽으로만 밀고, 이웃 점을 가리면 아래로', () => {
     const size = { width: 100, height: 40 };
-    /* 오른쪽 끝 점 — 위로 열되 영역 안으로 민다. */
     const last = { x: 624, y: 180 };
     expect(placeTip(last, size, [last], 640)).toEqual({ left: 540, top: 128 });
-    /* 위에 이웃 점이 있으면 아래로(영역 안일 때). */
     const low = { x: 300, y: 100 };
     const neighbour = { x: 330, y: 70 };
     expect(placeTip(low, size, [low, neighbour], 640).top).toBe(112);
-    /* 아래 자리가 없고 위에서 이웃 점을 가리면 그 점보다 더 위로. */
     const end = { x: 624, y: 180 };
     const beside = { x: 560, y: 160 };
     const placed = placeTip(end, size, [beside, end], 640);
     expect(placed.top + size.height).toBeLessThan(beside.y - 6);
-    /* 왼쪽 끝 점 — y축 글자를 덮지 않게 그림 영역 앞에서 멈춘다. */
     const first = { x: 40, y: 180 };
     expect(placeTip(first, size, [first], 640).left).toBe(34);
-    /* 맨 위 점은 위로 나갈 수 없어 아래로. */
     const top = { x: 300, y: 20 };
     expect(placeTip(top, size, [top], 640).top).toBe(32);
   });
@@ -129,7 +123,6 @@ describe('TrendPanel 날짜 이름표 솎기', () => {
     const shown = [...labels].filter((label) => label.style.visibility !== 'hidden');
     expect(shown.length).toBeLessThan(92);
     expect(shown[0]?.textContent).toBe('L0');
-    /* 툴팁 자리(날짜 칸 단추)는 그대로 92개. */
     expect(container.querySelectorAll('.dash-trend-hit')).toHaveLength(92);
   });
 
@@ -139,7 +132,6 @@ describe('TrendPanel 날짜 이름표 솎기', () => {
   });
 });
 
-/** 기록 없는 날(사용자 결정 2026-10-19) — `null` 은 0 과 다르게 띠 · 「실적 없음」 · 끊긴 선으로. */
 describe('TrendPanel 기록 없는 날', () => {
   it('null 인 날에 「실적 없음」 띠, 툴팁도 「실적 없음」, 0 인 날은 그대로 점', () => {
     const gapped: DashboardTrendView = {
@@ -159,11 +151,9 @@ describe('TrendPanel 기록 없는 날', () => {
     expect(container.querySelectorAll('.dash-gap-band')).toHaveLength(1);
     expect(screen.getByText('실적 없음')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '2026-10-16 실적 없음' })).toBeInTheDocument();
-    /* 앞 세 점 중 기록 있는 둘(1,250,000 · 0)은 실선, 10-17 은 혼자 남은 점 + 점선으로 이어진다. */
     expect(container.querySelectorAll('.dash-trend-gap-line')).toHaveLength(1);
     expect(container.querySelectorAll('.dash-trend-gap-bridge')).toHaveLength(1);
     expect(container.querySelectorAll('.dash-trend-gap-solo')).toHaveLength(1);
-    /* 화면 낭독기 요약도 0 이 아니라 「실적 없음」. */
     expect(screen.getByRole('img', { name: /10-16 실적 없음/ })).toBeInTheDocument();
   });
 
@@ -175,7 +165,6 @@ describe('TrendPanel 기록 없는 날', () => {
   });
 });
 
-/** #1910 — 실적이 하나도 없는 기간(실증 U06). */
 describe('TrendPanel 실적 없는 기간', () => {
   const empty: DashboardTrendView = {
     ...view,
@@ -191,7 +180,6 @@ describe('TrendPanel 실적 없는 기간', () => {
     const { container } = render(
       <TrendPanel view={empty} baseDate="2026-12-03" isLoading={false} />,
     );
-    /* DS 세로축 눈금 글자(가로축 날짜는 `_axisText_`). */
     const ticks = [...container.querySelectorAll('svg [class*="_tickText_"]')].map(
       (node) => node.textContent ?? '',
     );
@@ -207,7 +195,6 @@ describe('TrendPanel 실적 없는 기간', () => {
 
     expect(notes).toHaveLength(1);
     expect(notes[0]?.getAttribute('text-anchor')).toBe('middle');
-    /* 띠는 그대로 날마다. */
     expect(container.querySelectorAll('.dash-gap-band')).toHaveLength(3);
   });
 

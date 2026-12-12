@@ -27,10 +27,6 @@ const DeviceInfo = () => {
   );
 };
 
-/**
- * 붙은 서버 주소. 등록 전 단말은 설정 화면에 갈 수 없어 여기서 바꾼다 - 서버에 닿지 않으면
- * 등록 코드도 받을 수 없다.
- */
 const ServerInfo = () => (
   <ServerAddressSetting
     trigger={(open, current) => (
@@ -47,10 +43,6 @@ const ServerInfo = () => (
   />
 );
 
-/**
- * 미리보기는 웹 화면 뒤에 그려진다. 이 자리를 비워 두지 않으면 카메라가 켜져 있어도
- * 아무것도 보이지 않아, 작업자는 기기가 멈춘 것으로 읽는다.
- */
 const CameraWindow = ({ scanning }: { scanning: boolean }) => (
   <div className="device-registration__viewfinder" data-open={scanning}>
     {scanning ? null : <p>{t.camera.preparing}</p>}
@@ -72,10 +64,8 @@ export const DeviceRegistrationScreen = ({ camera }: { camera?: QrCamera }) => {
   const [code, setCode] = useState('');
 
   const scanning = phase === 'scanning';
-  /** 받는 중 · 등록 완료 — 코드 입력 · 카메라 단추를 걷는다. */
   const settled = phase === 'receiving' || phase === 'registered';
 
-  // 셸이 칠하는 바탕을 걷어야 그 뒤의 미리보기가 보인다. 화면을 떠나면 되돌린다.
   useEffect(() => {
     if (!scanning) {
       return;
@@ -127,10 +117,6 @@ export const DeviceRegistrationScreen = ({ camera }: { camera?: QrCamera }) => {
 
       {phase === 'wrong-type' ? <AlertBanner variant="error" title={t.wrongType.title} /> : null}
 
-      {/*
-        등록이 끝나면 「등록되었습니다 · 단말 코드」를 남기고 [확인]을 기다린다(M-CO-01 §5-2, omf-all-around#437).
-        바로 넘기면 셸 관문이 이 화면을 걷어 내 한 순간도 보이지 않았다.
-      */}
       {settled && terminal !== null ? (
         <AlertBanner
           variant="success"
@@ -139,11 +125,6 @@ export const DeviceRegistrationScreen = ({ camera }: { camera?: QrCamera }) => {
             phase === 'registered' ? <Button onClick={finish}>{t.registered.confirm}</Button> : null
           }
         >
-          {/*
-            관리자에게 들은 코드와 눈으로 맞춰 보는 값이다. 문장에 묻히지 않게 둔다.
-            코드가 안 실려 오면 대조할 것이 없으므로 빈 칸을 숨긴다. 맞춰 보라는 안내 문장은 두지
-            않는다(사용자 지시 2026-12-04).
-          */}
           {terminal.terminalCode === null ? null : (
             <p>
               <strong>{terminal.terminalCode}</strong>
@@ -192,7 +173,6 @@ export const DeviceRegistrationScreen = ({ camera }: { camera?: QrCamera }) => {
         <CameraWindow scanning={scanning} />
       ) : null}
 
-      {/* 받는 중에는 위 등록 표시가 같은 코드를 보인다. 두 번 보이면 어느 쪽을 볼지 갈린다. */}
       {terminal === null || terminal.terminalCode === null || settled ? null : (
         <Card bordered aria-label={t.terminal.label}>
           <Card.Body className="card-body">

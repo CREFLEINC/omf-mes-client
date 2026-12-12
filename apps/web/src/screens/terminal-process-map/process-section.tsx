@@ -11,27 +11,17 @@ import { ProcessPickerDialog } from './process-picker-dialog';
 const t = messages.terminalProcessMap;
 
 export interface ProcessSectionProps {
-  /** 어디서든 사용 가능한 단말(omf-all-around#402) — 켜면 공정을 고르지 않는다. */
   anyProcess: boolean;
   onAnyProcessChange: (next: boolean) => void;
   grid: GridDraft;
   onGridChange: (next: GridDraft) => void;
-  /** 고를 거리 — 공정 목록. */
   processes: ProcessLookupResult;
-  /** 공정 번호 → 그 줄의 서버 오류 문구 */
   rowErrors: ReadonlyMap<number, string>;
   disabled: boolean;
-  /** 설비를 고른 POP — 사용 공정이 필수다(빨간 * · omf-all-around#490). */
   required?: boolean;
-  /** 저장된 구성 조회 — 받는 중이면 표 대신 자리, 못 받았으면 다시 시도 띠. */
   load: { isPending: boolean; error: unknown; onRetry: () => void };
 }
 
-/**
- * 단말 수정 창의 「사용 공정」 구획 — POP 단말만(사용자 지시 2026-12-09, 단말 상세에서 옮김).
- * 제목 줄 오른쪽 [공정 추가], 아래 「어디서든 사용 가능한 단말」 체크, 그 아래 공정 표.
- * 저장은 창의 [저장] 하나가 단말 정보와 함께 한다.
- */
 export const ProcessSection = ({
   anyProcess,
   onAnyProcessChange,
@@ -43,9 +33,7 @@ export const ProcessSection = ({
   required = false,
   load,
 }: ProcessSectionProps) => {
-  /** 공정 추가 창(여러 공정을 한 번에 — omf-all-around#402). */
   const [pickerOpen, setPickerOpen] = useState(false);
-  /* 이미 표에 있는 공정은 고를 거리에서 뺀다(사용자 지시 2026-11-20 · #333). */
   const addableProcesses = processes.entries.filter(
     (entry) => !grid.some((row) => String(row.processId) === entry.value),
   );
@@ -116,7 +104,6 @@ export const ProcessSection = ({
           {processes.isError ? (
             <LoadErrorBanner error={processes.error} onRetry={processes.refetch} />
           ) : null}
-          {/* 공정이 없어도 표 머리는 두고 표 안에 빈 상태 — ⭐ 0건이 정상인 단말이 있다. */}
           <div className="terminal-map-grid-table">
             <ProcessGrid
               rows={grid}

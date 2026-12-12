@@ -16,7 +16,6 @@ import type { PlanFilters } from './types';
 const renderBar = (appliedFilters: PlanFilters = DEFAULT_PLAN_FILTERS) => {
   const onApplyFilters = vi.fn<(next: PlanFilters) => void>();
 
-  /* 품목 칸이 위 줄 사업부의 공장을 세션에서 읽는다 — 화면처럼 세션 안에 그린다. */
   renderWithProviders(
     <SessionProvider>
       <PlanFilterBar appliedFilters={appliedFilters} onApplyFilters={onApplyFilters} />
@@ -27,7 +26,6 @@ const renderBar = (appliedFilters: PlanFilters = DEFAULT_PLAN_FILTERS) => {
 };
 
 describe('PlanFilterBar — 조건', () => {
-  /* 조건을 바꾸면 「조회」를 누르지 않아도 바로 적용된다(사용자 지시 · #208). */
   it('검사 유형을 고르면 바로 조회 조건이 적용된다', async () => {
     const { onApplyFilters, user } = renderBar({
       q: 'SYN',
@@ -51,7 +49,6 @@ describe('PlanFilterBar — 조건', () => {
     });
   });
 
-  /* OA 공장은 PQC 가 검사표 기준을 연다(omf-all-around#255) — 고르면 다른 조건은 비우고 유형만 남긴다. */
   it('검사표를 여는 유형(OA 의 PQC)을 고르면 다른 조건을 비운다', async () => {
     const onApplyFilters = vi.fn<(next: PlanFilters) => void>();
     renderWithProviders(
@@ -95,14 +92,12 @@ describe('PlanFilterBar — 조건', () => {
     );
   });
 
-  /* 「검사 기준 검색」 칸은 걷었다(사용자 지시 2026-11-27) — 기준은 검사 유형 · 품목으로 찾는다. */
   it('검사 기준 검색 칸이 없다', () => {
     renderBar();
 
     expect(screen.queryByLabelText('검사 기준 검색')).not.toBeInTheDocument();
   });
 
-  /* 예전 주소로 검색어가 걸려 들어오면 칸이 없으니 칩으로 알리고 지울 수 있게 한다. */
   it('걸려 있는 검색어는 칩으로 보이고 ×로 푼다', async () => {
     const { onApplyFilters, user } = renderBar({ ...DEFAULT_PLAN_FILTERS, q: 'SYN' });
 
@@ -111,7 +106,6 @@ describe('PlanFilterBar — 조건', () => {
     expect(onApplyFilters).toHaveBeenCalledWith(expect.objectContaining({ q: '' }));
   });
 
-  /* 종전 「미사용 포함」 체크는 탭 줄 사용 여부 칩으로 옮겼고(#208), 「미승인」 체크는 승인 기능과 함께 걷었다(omf-all-around#357). */
   it('조건 더보기에 미사용 포함 · 미승인 체크가 없다', async () => {
     const { user } = renderBar();
 
@@ -120,11 +114,6 @@ describe('PlanFilterBar — 조건', () => {
     expect(screen.queryByRole('checkbox', { name: '미승인' })).not.toBeInTheDocument();
   });
 
-  /*
-   * 규범 3-2 — 디자인 시스템 이슈 #62로 선택지 목록이 트리거 폭에 갇힌다.
-   * 최소 폭을 주지 않으면 「IQC」가 「IQC (수⋯」로 잘려 무엇을 고르는지 읽을 수 없다.
-   * 브라우저 확인에서 실제로 잘린 자리라 클래스가 붙어 있는지 여기서 고정한다.
-   */
   it('검사 유형 선택칸이 선택지 폭을 확보하는 클래스를 갖는다', () => {
     renderBar();
 
@@ -159,7 +148,6 @@ describe('PlanFilterBar — 조건 더보기(C-6)', () => {
 
     expect(more).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('combobox', { name: '상태 선택' })).not.toBeInTheDocument();
-    /* 보이는 칸은 둘 — 검사 유형 · 품목 검색. */
     expect(screen.getByRole('combobox', { name: '검사 유형 선택' })).toBeVisible();
     expect(screen.getByLabelText('품목 검색')).toBeVisible();
 
@@ -172,7 +160,6 @@ describe('PlanFilterBar — 조건 더보기(C-6)', () => {
     );
   });
 
-  /* 검색어는 칸을 걷어(2026-11-27) 보이지 않는 조건이라 칩이 된다. */
   it('보이지 않는 칸(검색어 · 상태)의 조건만 칩이 되고 보이는 칸의 조건은 칩으로 겹쳐 적지 않는다', () => {
     renderBar({
       q: 'SYN',
@@ -221,7 +208,6 @@ describe('PlanFilterBar — 조건 더보기(C-6)', () => {
   });
 });
 
-/* 품목 칸은 위 줄 사업부의 공장 품목에서만 찾는다(사용자 지시 2026-11-27) — 품목 · BOM · 라우팅과 같다(서버 #1156). */
 describe('PlanFilterBar — 품목 칸의 공장', () => {
   type Plant = components['schemas']['Plant'];
   const plant = (plantId: number, plantCode: string): Plant => ({
@@ -246,7 +232,6 @@ describe('PlanFilterBar — 품목 칸의 공장', () => {
       if (url.pathname === '/mdm/plants') {
         return jsonResponse({ items: PLANTS, page: { ...EMPTY_PAGE, total: PLANTS.length } });
       }
-      /* PL-OA 가 OA 공장이다(코드 그룹 INSPECTION_SHEET_PLANT). */
       if (url.pathname === '/mdm/code-values') {
         return jsonResponse({ items: [{ code: 'PL-OA' }], page: { ...EMPTY_PAGE, total: 1 } });
       }
@@ -260,7 +245,6 @@ describe('PlanFilterBar — 품목 칸의 공장', () => {
     );
     const user = userEvent.setup();
 
-    /* 공장을 정한 뒤 펼친다 — 정하기 전에는 거르지 않는다. */
     await waitFor(() => {
       expect(urls.some((url) => url.pathname === '/mdm/code-values')).toBe(true);
     });

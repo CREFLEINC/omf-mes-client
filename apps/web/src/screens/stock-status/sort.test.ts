@@ -15,7 +15,6 @@ import {
 import { VIEW_AXES } from './view-axis';
 
 describe('CONTRACT_SORT_KEYS — 이 화면이 여는 계약 정렬 열', () => {
-  /* 여기에 없는 열을 보내면 400이고, 빠뜨리면 쓸 수 있는 정렬이 화면에서 사라진다. */
   it('여섯 열이고 순서가 고정돼 있다', () => {
     expect(CONTRACT_SORT_KEYS).toEqual([
       'itemCode',
@@ -58,7 +57,6 @@ describe('sortableKeysOf — 그 보기의 표에 실제로 있는 열만', () =
     ]);
   });
 
-  /* 최근 거래 오름 · 내림차순(사용자 지시 2026-12-02). */
   it('모든 보기에서 최근 거래로 정렬할 수 있다', () => {
     for (const view of VIEW_AXES) {
       expect(sortableKeysOf(view)).toContain('lastTransactionAt');
@@ -153,7 +151,6 @@ describe('수불 이력 정렬 — 영업일 · 발생 일시', () => {
     expect(readHistorySortKey('occurredAt,asc')).toBe('occurredAt,asc');
   });
 
-  /* 이력은 늘 정렬되어 있어 「없음」이 없다 — 내림차순 다음은 오름차순이다. */
   it('같은 열을 누르면 내림 ↔ 오름을 오간다', () => {
     expect(nextHistorySortKey('businessDate,desc', null)).toBe('businessDate,asc');
     expect(

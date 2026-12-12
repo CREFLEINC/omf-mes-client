@@ -16,7 +16,6 @@ import { candidateFixture, excessFixture } from './fixtures';
 const te = messages.inboundSchedule.excess;
 
 const ROUTE = '/logistics/inbound-excess';
-/** 초과분 발주 연결(서버 장부 P-115 입하 ↔ P/O 배정) — 계약 밖 경로 셋. */
 const EXCESS_PATH = '/logistics/inbound-unallocated';
 const CANDIDATES_PATH = /^\/logistics\/inbound-receipt-lines\/\d+\/allocation-candidates$/;
 const ALLOCATIONS_PATH = /^\/logistics\/inbound-receipt-lines\/(\d+)\/allocations$/;
@@ -29,7 +28,6 @@ const listBody = (items: unknown[]) => ({
   page: { page: 1, size: 50, total: items.length },
 });
 
-/** 초과분이 남은 입하 줄 목록(서버 「미배정」). */
 const excessListRoute = (unlinked: UnallocatedLine[]): StubRoute => ({
   match: (request) => request.method === 'GET' && new URL(request.url).pathname === EXCESS_PATH,
   respond: () => jsonResponse(listBody(unlinked)),
@@ -41,7 +39,6 @@ const candidatesRoute = (items: unknown[]): StubRoute => ({
   respond: () => jsonResponse({ items }),
 });
 
-/** 연결(서버 「배정」) — 본문과 경로를 모은다. 응답은 주어진 것(기본 201 배정 한 몫). */
 const allocationWriteRoute = (
   bodies: unknown[],
   paths: string[] = [],
@@ -94,7 +91,6 @@ describe('InboundExcessScreen — 초과분 발주 연결 탭', () => {
       [
         excessListRoute([excessFixture()]),
         candidatesRoute([
-          /* 수량 일치 후보가 따로 있어도 사람이 라인에서 고른 줄이 남는다. */
           candidateFixture({
             purchaseOrderLineId: 7388,
             purchaseOrderId: 7188,
@@ -112,13 +108,11 @@ describe('InboundExcessScreen — 초과분 발주 연결 탭', () => {
     expect(
       await within(detailPane()).findByText(te.confirmLink(QTY, ORDER_LINE)),
     ).toBeInTheDocument();
-    /* 후보 표식 — 수량 일치 · 입고 관리에서 보던 발주. */
     expect(within(detailPane()).getByText(te.candidates.exact)).toBeInTheDocument();
     expect(within(detailPane()).getByText(te.candidates.current)).toBeInTheDocument();
 
     await user.click(within(detailPane()).getByRole('button', { name: te.actions.link }));
 
-    /* 확인 팝업이 먼저 뜬다 — 입하 줄 · 연결할 발주 · 연결 수량을 보이고, [연결] 전에는 보내지 않는다. */
     const ask = await screen.findByRole('dialog', { name: te.linkDialog.title });
     expect(within(ask).getByText(ORDER_LINE)).toBeInTheDocument();
     expect(within(ask).getByText(QTY)).toBeInTheDocument();
@@ -128,7 +122,6 @@ describe('InboundExcessScreen — 초과분 발주 연결 탭', () => {
     expect(
       await within(detailPane()).findByText(te.done.linked(QTY, ORDER_LINE)),
     ).toBeInTheDocument();
-    /* 그 입하 줄의 초과분 전부를 싣는다. */
     expect(bodies).toEqual([{ purchaseOrderLineId: 7301, qty: 30 }]);
     expect(paths).toEqual(['/logistics/inbound-receipt-lines/9411/allocations']);
   });
@@ -271,7 +264,6 @@ describe('InboundExcessScreen — 초과분 발주 연결 탭', () => {
       within(firstRow).getByRole('button', { name: te.pickExcess('SAMPLE-IR-0001', 1) }),
     ).toBeInTheDocument();
     expect(within(firstRow).getByText(te.justRegistered)).toBeInTheDocument();
-    /* 그 전표의 초과분이 하나뿐이라 골라 두고, 후보도 하나뿐이라 골라 둔다. */
     expect(
       await within(detailPane()).findByText(te.confirmLink(QTY, ORDER_LINE)),
     ).toBeInTheDocument();

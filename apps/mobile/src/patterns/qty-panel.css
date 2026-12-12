@@ -10,7 +10,6 @@
 
 .qty-panel__head {
   display: flex;
-  /* 이름이 길면(베트남어) 판정 칩이 다음 줄로 내려간다. 이름을 세 줄로 접지 않는다. */
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
@@ -29,12 +28,7 @@
   gap: var(--space-2);
 }
 
-/*
- * 수 하나가 판의 주인공이다. 칸은 테두리 없이 판에 녹고, 잡혀 있는 동안 아래에 굵은 선이 선다 -
- * 숫자판이 지금 이 수를 바꾼다는 표시다.
- */
 .qty-panel__input {
-  /* 단위가 수 바로 뒤에 붙도록 글자만큼만 넓다. 모르는 브라우저에서는 남는 폭을 다 갖는다. */
   flex: 1 1 auto;
   field-sizing: content;
   min-width: 2ch;
@@ -65,7 +59,6 @@
   color: var(--on-surface-muted);
 }
 
-/* 수 옆의 단추 자리. 오른쪽 끝 숫자판 단추와 붙어 선다. */
 .qty-panel__extra {
   flex: 0 0 auto;
   margin-inline-start: auto;
@@ -79,10 +72,6 @@
   color: var(--on-surface-variant);
 }
 
-/*
- * 이미 받음(초록) · 이번(주황) · 남음(밝은 바탕). 남은 몫은 비어 있는 자리라 흰 바탕에 테두리만
- * 둔다(사용자 지시 2026-10-21).
- */
 .qty-panel__meter {
   display: flex;
   height: var(--space-2);
@@ -100,7 +89,6 @@
   background: var(--semantic-warning);
 }
 
-/* 넘치면 이번 몫이 오류색이다. 얼마나 넘쳤는지는 판정 칩이 말한다. */
 .qty-panel__meter-now--over {
   background: var(--semantic-error);
 }
@@ -138,14 +126,12 @@
   font-weight: 600;
 }
 
-/* 글자만큼 넓어지는 칸을 아는 브라우저에서는 칸이 남는 폭을 갖지 않는다 - 단위가 수에 붙는다. */
 @supports (field-sizing: content) {
   .qty-panel__input {
     flex: 0 1 auto;
   }
 }
 
-/* 「80/300 EA」 의 「/300」. 수와 같은 줄에 한 단계 작게 - 받을 것 중 얼마인지를 읽는다. */
 .qty-panel__of {
   font: var(--type-headline-sm);
   letter-spacing: var(--type-headline-sm-tracking);
@@ -154,13 +140,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 수를 오른쪽에 붙인다. 칸은 글자만큼만 넓어(`field-sizing`) 오른쪽 끝에 「/300 EA」 가 이어진다. */
 .qty-panel--end .qty-panel__value {
   justify-content: flex-end;
   gap: 0;
 }
 
-/* 「80/300」 은 붙여 읽고, 단위만 한 칸 띄운다. */
 .qty-panel--end .qty-panel__unit {
   margin-inline-start: var(--space-2);
 }
@@ -173,7 +157,6 @@
   color: var(--on-surface-muted);
 }
 
-/* 판 전체가 누르는 자리다. */
 .qty-panel {
   cursor: pointer;
 }

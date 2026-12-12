@@ -36,7 +36,6 @@ describe('resolveTab', () => {
     expect(resolveTab('')).toBe(USERS_ROLES_TABS[0]);
   });
 
-  /** 만든 탭이므로 이제는 아는 값이다 — 첫 탭으로 떨어지지 않는다. */
   it('역할·권한 탭 값이면 그 탭이 열린다', () => {
     expect(resolveTab('roles')).toBe(USERS_ROLES_TABS[1]);
   });

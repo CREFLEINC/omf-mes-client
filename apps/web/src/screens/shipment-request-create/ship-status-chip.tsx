@@ -15,7 +15,6 @@ const SHIP_STATUS_CHIP: Record<ShipStatusCode, ChipStatus> = {
 const isShipStatusCode = (code: string): code is ShipStatusCode =>
   Object.hasOwn(SHIP_STATUS_CHIP, code);
 
-/** S/O 출하 진행 칩 — 목록 상태 칸과 머리 표가 함께 쓴다. 출하 진행이 없으면 수주 상태 원본 코드를 그대로 보인다. */
 export const ShipStatusChip = ({
   shipStatusCode,
   statusCode,

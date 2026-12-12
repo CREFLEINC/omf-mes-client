@@ -34,10 +34,6 @@ describe('toDocumentProgressView', () => {
     });
   });
 
-  /*
-   * 응답에 실려 온 내부 번호가 화면 타입으로 넘어오면 그 값이 화면에 샐 경로가 생긴다.
-   * **자리가 없다**는 것을 값으로 확인한다 — 타입만으로는 런타임의 여분 키를 잡지 못한다.
-   */
   it('응답에 실려 온 승인 요청 번호와 화면 ID를 담지 않는다', () => {
     const response = toProgressResponse(documentProgress()) as DocumentProgressResponse;
 
@@ -47,7 +43,6 @@ describe('toDocumentProgressView', () => {
     expect(Object.keys(view)).not.toContain('screenId');
   });
 
-  /* 계약이 선택으로 둔 두 자리 — 없이 오는 문서가 실재한다. 없음을 없음으로 옮긴다. */
   it('세부구분과 취소 불가 사유가 오지 않으면 null이다', () => {
     const view = toDocumentProgressView({
       documentTypeCode: 'GOODS_RECEIPT',
@@ -68,7 +63,6 @@ describe('toDocumentProgressView', () => {
     expect(view.itemCode).toBeNull();
   });
 
-  /* `?? null`이 빈 문자열을 통과시키는지 본다 — 빈 코드는 「없음」이 아니라 빈 코드다. */
   it('빈 문자열로 온 세부구분을 null로 바꾸지 않는다', () => {
     const view = toDocumentProgressView(
       toProgressResponse(documentProgress({ documentSubTypeCode: '' })) as DocumentProgressResponse,
@@ -130,10 +124,6 @@ describe('toDocumentProgressDetailView', () => {
     ]);
   });
 
-  /**
-   * ⭐ **요약의 근거는 상세 응답의 `progress`다.** 목록 행을 그대로 다시 그리면 두 조회의 시점이
-   * 갈려 같은 화면의 위아래가 서로 다른 수량을 말할 수 있다.
-   */
   it('요약을 상세 응답의 progress에서 옮긴다', () => {
     const view = toDocumentProgressDetailView(response());
 
@@ -141,10 +131,6 @@ describe('toDocumentProgressDetailView', () => {
     expect(view.progress.documentNo).toBe('SYN-GR-2026-0001');
   });
 
-  /**
-   * 요약은 목록 행과 **같은 옮기기**를 지난다 — 내부 번호가 요약 쪽으로만 새는 길을 두지 않는다.
-   * 문서를 여는 화면 ID는 **상세 뷰가 따로** 들고 있다(목록 행에는 자리가 없다).
-   */
   it('요약에는 화면 ID 자리가 없고 상세가 그 값을 든다', () => {
     const view = toDocumentProgressDetailView(response());
 
@@ -152,7 +138,6 @@ describe('toDocumentProgressDetailView', () => {
     expect(view.screenId).toBe('SYN-SCREEN-01');
   });
 
-  /* 계약이 선택으로 둔 자리들 — 없이 오는 단계·후속이 실재한다. 없음을 없음으로 옮긴다. */
   it('오지 않은 선택 필드를 null로 옮긴다', () => {
     const view = toDocumentProgressDetailView(response());
 
@@ -166,7 +151,6 @@ describe('toDocumentProgressDetailView', () => {
     expect(view.successors[1]?.screenId).toBeNull();
   });
 
-  /* 차례를 바꾸지 않는다 — 처리 경과는 시간순이 곧 뜻이다(계약이 그렇게 내린다). */
   it('단계와 후속의 차례를 응답 그대로 둔다', () => {
     const view = toDocumentProgressDetailView(response());
 
@@ -177,10 +161,6 @@ describe('toDocumentProgressDetailView', () => {
     ]);
   });
 
-  /**
-   * ⭐ **취소 요청의 승인 요청 번호는 상세 뷰가 든다**(단위 ④). 목록 행에는 자리가 없다 —
-   * 목록은 취소를 실행하지 않으므로 담으면 화면으로 샐 경로만 생긴다(omf-mes#44).
-   */
   it('요약에는 승인 요청 번호 자리가 없고 상세가 그 값을 든다', () => {
     const view = toDocumentProgressDetailView(response());
 
@@ -188,11 +168,6 @@ describe('toDocumentProgressDetailView', () => {
     expect(view.cancelApprovalRequestId).toBe(9501);
   });
 
-  /**
-   * ⛔ **값을 고르지 않고 그대로 나른다.** 0·음수·소수를 여기서 걸러 내면 「요청이 없다」와
-   * 「값이 이상하다」가 섞이고, 그 둘은 화면이 하는 말이 다르다 — 판정은 `readSubmission`
-   * 한 곳이다.
-   */
   it.each([0, -1, 1.5])('조회할 수 없는 값도 그대로 나른다', (raw) => {
     const detail = response();
     const view = toDocumentProgressDetailView({
@@ -203,7 +178,6 @@ describe('toDocumentProgressDetailView', () => {
     expect(view.cancelApprovalRequestId).toBe(raw);
   });
 
-  /** 계약이 선택으로 둔 자리다 — 오지 않으면 없음이다. */
   it('승인 요청 번호가 오지 않으면 null이다', () => {
     const detail = response();
     const { cancelApprovalRequestId: _omitted, ...progress } = detail.progress;
@@ -224,10 +198,6 @@ describe('toCancelExecutionView', () => {
     ...overrides,
   });
 
-  /**
-   * ⛔ **문서 번호와 유형 코드를 담지 않는다.** 앞은 내부 식별자라 사용자에게 뜻이 없고
-   * (omf-mes#44), 뒤는 이미 위 요약이 말한다 — 담지 않으면 화면으로 샐 경로가 없다.
-   */
   it('쓰는 값만 옮긴다', () => {
     expect(toCancelExecutionView(response())).toEqual({
       statusCode: 'SYN_STATUS_CANCELLED',
@@ -244,7 +214,6 @@ describe('toCancelExecutionView', () => {
     expect(keys).not.toContain('documentTypeCode');
   });
 
-  /* 계약이 둘 다 선택으로 두어 반쪽·없음으로 오는 갈래가 실재한다. 없음을 없음으로 옮긴다. */
   it('오지 않은 원장 값을 null로 옮긴다', () => {
     const view = toCancelExecutionView(
       response({ reversed: false, reversalTransactionNo: undefined }),

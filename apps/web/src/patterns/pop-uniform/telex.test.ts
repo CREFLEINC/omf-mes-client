@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { typeTelex } from './telex';
 
-/** 키를 차례로 눌러 얻는 글. */
 const typed = (keys: string, start = ''): string =>
   Array.from(keys).reduce((value, key) => typeTelex(value, key), start);
 

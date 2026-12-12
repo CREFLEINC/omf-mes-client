@@ -77,7 +77,6 @@ const AllocationDetail = ({ row }: { row: EquipmentAllocation }) => {
   );
 };
 
-/** 팝업 칸 안 흐린 안내(사용자 지시 2026-11-26). */
 const ph = messages.erpWorkOrderFlow.process.placeholders;
 
 export const EquipmentOccupancy = ({
@@ -95,7 +94,6 @@ export const EquipmentOccupancy = ({
 }) => {
   const query = useEquipmentOccupancy(equipmentId, selfId);
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  /* 고른 배정을 다시 눌러 풀었다 — 겹치는 배정·첫 배정을 저절로 다시 고르지 않는다. */
   const [cleared, setCleared] = useState(false);
   const codeNames = useProductionOrderCodeNames();
   if (equipmentId === null) return null;
@@ -283,7 +281,6 @@ export const EquipmentAssignmentPicker = ({
   const [keyword, setKeyword] = useState('');
   const [term, setTerm] = useState('');
   const [page, setPage] = useState(1);
-  /* 쪽 크기 — 기본은 원천이 종전에 보내던 값(참조 선택 팝업과 같다 · #360). */
   const defaultSize = source.pageSize ?? REFERENCE_PAGE_SIZE;
   const [size, setSize] = useState(defaultSize);
   const [selected, setSelected] = useState<ReferenceRow | null>(null);

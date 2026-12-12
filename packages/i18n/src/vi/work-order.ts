@@ -1,15 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-02-03 4M 자원배정·유효성 점검.
- *
- * ⚠ **4M 카드 이름(Machine · Man · Tool/Mold · Material)은 옮기지 않는다** — 현장에서 그대로
- * 쓰는 이름이고, 원문도 영문 그대로다. 카드 «안»의 칸 이름은 옮긴다.
- *
- * ⚠ **검증 등급 둘을 가른다** — `차단`(`chặn`)은 못 가게 막는 것, `경고`(`cảnh báo`)는 알리되
- * 보내 주는 것이다. 같은 말로 옮기면 사용자가 막힌 줄 알고 멈춘다.
- */
 export const workOrder: Translated<typeof ko.workOrder> = {
   editor: {
     loading: 'Đang tải thông tin phân bổ lệnh sản xuất.',
@@ -104,7 +95,6 @@ export const workOrder: Translated<typeof ko.workOrder> = {
     first: 'Trang đầu',
     previous: 'Trang trước',
     next: 'Trang sau',
-    /** 비활성 사유는 컨트롤 이름으로 시작한다 — 잘려도 어느 단추의 말인지 남는다. */
     disabled: {
       first: 'Trang đầu: Đang ở trang đầu rồi. Chỉ chuyển được khi không ở trang đầu.',
       previous: 'Trang trước: Đang ở trang đầu rồi. Chỉ chuyển được khi ở sau trang đầu.',
@@ -112,7 +102,6 @@ export const workOrder: Translated<typeof ko.workOrder> = {
     },
   },
   validationPane: {
-    /* 검증 결과 표시 문구 — W-02-03·W-02-04 가 같이 쓴다(사용자 지시 2026-09-20). */
     clean: 'Chặn 0 · cảnh báo 0',
     checksTitle: 'Mục kiểm',
     resultTitle: 'Kết quả',

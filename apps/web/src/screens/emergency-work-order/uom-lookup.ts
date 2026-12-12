@@ -4,12 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 
-/**
- * 단위 이름. 수량 라벨에 붙일 한 낱말만 필요해 이름표만 만든다.
- *
- * ⛔ **못 받았을 때 숫자 식별자를 보이지 않는다.** `11` 은 사용자가 쓰는 말이 아니다 —
- * 이름을 모르면 **모른다고 적는다**. 잘못된 단위를 보이는 것보다 낫다.
- */
 export interface UomLookup {
   labelOf: (uomId: number | undefined) => string;
   isPending: boolean;

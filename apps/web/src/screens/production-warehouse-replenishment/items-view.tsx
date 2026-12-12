@@ -20,7 +20,6 @@ const t = messages.productionWarehouseReplenishment;
 const ti = t.items;
 const ta = t.autoSettings;
 
-/** 조회 줄이 고치는 조건 — 생산 창고는 왼쪽 목록에서 고른다. */
 type ItemConditions = Pick<ItemFilters, 'item' | 'source' | 'belowOnly'>;
 
 const EMPTY_CONDITIONS: ItemConditions = { item: '', source: '', belowOnly: false };
@@ -31,10 +30,6 @@ const conditionsOf = (filters: ItemFilters): ItemConditions => ({
   belowOnly: filters.belowOnly,
 });
 
-/**
- * 상태 칩 — 보충 필요(진행 중 보충이 있으면 함께), 보충 불필요. 보충 필요는 오류가 아니라 할 일이라 주의색,
- * 보충 불필요는 회색(사용자 지시 2026-12-08 · #472). 판단 조건(`belowPoint`)은 서버 그대로.
- */
 const StatusChip = ({ row }: { row: ReplenishmentItem }) =>
   row.belowPoint ? (
     <span className="replenishment-chips">
@@ -53,20 +48,13 @@ const StatusChip = ({ row }: { row: ReplenishmentItem }) =>
     </Chip>
   );
 
-/* ───────────────────────── 조회 상자 — 관리 품목 조건 ───────────────────────── */
-
 export interface ItemFilterBarProps {
   plantId: number;
   filters: ItemFilters;
   onSearch: (filters: ItemFilters) => void;
-  /** 줄 오른쪽 끝 — 공장 기본 시각. */
   trailing?: ReactNode;
 }
 
-/**
- * 조회 줄 — 품목 · 출고 창고 · 보충 필요 품목만 · [조회](입고 관리 · 입하/입고 작업 기록과 같은 칸 위 이름 한 줄). 오른쪽에서
- * 고른 생산 창고의 관리 품목을 거른다. 「초기화」는 처음 값과 다를 때만 보인다(C-6).
- */
 export const ItemFilterBar = ({ plantId, filters, onSearch, trailing }: ItemFilterBarProps) => {
   const applied = conditionsOf(filters);
   const [draft, setDraft] = useState<ItemConditions>(applied);
@@ -144,25 +132,17 @@ export const ItemFilterBar = ({ plantId, filters, onSearch, trailing }: ItemFilt
   );
 };
 
-/* ───────────────────────── 오른쪽 아래 — 고른 창고의 관리 품목 ───────────────────────── */
-
 export interface ManagedItemsSectionProps {
   plantId: number;
   settings: ReplenishmentSettings;
-  /** 왼쪽에서 고른 생산 창고 · 조회 줄 조건. */
   filters: ItemFilters;
   page: number;
   onPage: (page: number) => void;
-  /** 한 쪽 건수와 고를 크기(10 · 20 · 50) — 바꾸면 첫 쪽으로 간다(품질 화면과 같다 · #360). */
   pageSize: number;
   pageSizes: readonly number[];
   onPageSize: (size: number) => void;
 }
 
-/**
- * 관리 품목(US4) — 고른 생산 창고의 보충 기준(보충 기준 수량 · 목표 재고 수량 · 출고 창고)과 생산 창고 재고 현황. 제목 줄
- * 「관리 품목 N건 … [+ 관리 품목 등록]」(입하/입고 작업 기록 상세의 구획 제목 줄과 같은 모양), 줄 끝 [수정].
- */
 export const ManagedItemsSection = ({
   plantId,
   settings,
@@ -173,7 +153,6 @@ export const ManagedItemsSection = ({
   pageSizes,
   onPageSize,
 }: ManagedItemsSectionProps) => {
-  /** 열린 창 — `null` 은 닫힘, `'new'` 는 추가. */
   const [editing, setEditing] = useState<ReplenishmentItem | 'new' | null>(null);
   const list = useItemList(plantId, filters, page, true, pageSize);
   const warehouses = useWarehouses(plantId);
@@ -188,22 +167,12 @@ export const ManagedItemsSection = ({
     return (
       <>
         <div className="replenishment-table-scroll replenishment-box">
-          {/*
-           * 2단 머리 — 품목 정보 · 보충 기준 · 출고 정보 · 생산 창고 재고 현황(사용자 지시 2026-12-08 · #472). 생산 창고는 왼쪽에서
-           * 골랐으니 열에서 뺐다. 재고 수량 넷은 모두 고른 생산 창고 기준이다.
-           */}
           <table
             className="replenishment-table is-wrap-head replenishment-items-table"
             aria-label={ti.listLabel}
           >
-            {/*
-             * 열 폭은 rem 고정 — 머리 글이 두 줄 안에 들게(「보충 기준 수량」이 세 줄로 꺾였다). 품목명이 남은 폭을 쓰고, 상세가
-             * 좁으면 표 상자 안에서 가로로 민다(app.css 최소 폭). 그때도 [수정]이 보이게 처리 칸은 오른쪽에 붙는다.
-             */}
             <colgroup>
-              {/* 행 번호(사용자 지시 2026-12-09). */}
               <col style={{ width: '2.75rem' }} />
-              {/* 품목코드(040101-00064 · 고정폭 글꼴)가 칸 안에 들게 — 6.5rem 에선 품목명 칸으로 넘쳐 붙어 보였다. */}
               <col style={{ width: '7.5rem' }} />
               <col />
               <col style={{ width: '4.5rem' }} />
@@ -215,7 +184,6 @@ export const ManagedItemsSection = ({
               <col style={{ width: '4.5rem' }} />
               <col style={{ width: '4.5rem' }} />
               <col style={{ width: '6rem' }} />
-              {/* [수정] 단추가 칸 안에 들게 처리 칸은 고정 폭(omf-all-around#483). */}
               <col style={{ width: '5rem' }} />
             </colgroup>
             <thead>
@@ -262,7 +230,6 @@ export const ManagedItemsSection = ({
                 />
               ) : null}
               {list.data.items.map((row, index) => (
-                /* 수정 창은 줄 끝 [수정] 단추로만 연다 — 행 누르기 · 품목코드 링크와 겹치지 않게(사용자 지시 2026-12-08 · #472). */
                 <tr key={row.replenishmentItemId}>
                   <td data-align="end">{(page - 1) * pageSize + index + 1}</td>
                   <td className="replenishment-code">{row.itemCode}</td>
@@ -307,7 +274,6 @@ export const ManagedItemsSection = ({
           </table>
         </div>
         {list.data.items.length === 0 ? null : (
-          /* 쪽 이동은 공용 줄 — 「총 N건 · N건 ▾」 + [처음] [이전] n / m [다음] [마지막](품질 화면과 같다 · #360). */
           <PageNav
             meta={{ page, size: pageSize, total }}
             sizes={pageSizes}

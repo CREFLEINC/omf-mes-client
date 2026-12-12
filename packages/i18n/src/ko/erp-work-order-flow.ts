@@ -1,21 +1,6 @@
-/**
- * W-02-01 작업지시 목록. 작업함(받은 ERP W/O 목록)과 처리 화면(BOM·Routing, 생산계획, 4M 배정, 배포 확인).
- *
- * 화면 구성 규범 T-W-C와 C-17에 따라 W-02-02(W/O 전개, 편성), W-02-03(4M 자원배정),
- * W-02-04(W/O 확정, 배포)를 이 화면의 단계와 일괄 동작으로 합쳤다.
- * 조사가 붙는 자리는 부르는 쪽이 `patterns/josa`로 붙여 넘긴다(C-5).
- */
 
-/**
- * 화면 이름. 제목, 돌아가기 링크, 완료 화면 버튼, 안내용 메뉴 경로(`production-order.ts`)가 이 값을 쓴다.
- * 사이드바 이름은 `nav-tree.ts`에 따로 적고, `nav-menu-path.test.ts`가 둘이 같은지 잰다.
- */
 const SCREEN_NAME = '작업계획';
 
-/**
- * 처리 상태 이름. 키는 서버 칩 판정(`worklistState`)이다. 조건 칩, 행 상태 칩이 같은 이름을 쓴다(C-17).
- * 칩 이름은 여기만 고치면 바뀐다. 빈 목록 제목(`list.emptyActionRequiredTitle`)은 문장이라 따로 적었으니 함께 고친다.
- */
 const status = {
   BEFORE_PLAN: '계획 전',
   ACTION_REQUIRED: '조치 필요',
@@ -24,7 +9,6 @@ const status = {
   CANCELLED: '취소',
 } as const;
 
-/** 처리 화면 단계 이름. 사유 칩 도움말이 고칠 단계를 이 이름으로 말한다. */
 const steps = {
   master: 'BOM 및 Routing',
   plan: '생산계획',
@@ -32,14 +16,11 @@ const steps = {
   release: '배포 확인',
 } as const;
 
-/** 생산계획 단계의 버튼 이름. 사유 칩 도움말이 같은 이름으로 가리킨다. */
 const planButtons = {
   add: '수동 분배',
-  /* 「계획 확정」 대신 「편성 완료」(사용자 지시 2026-12-03). */
   confirm: '편성 완료 후 4M 배정',
 } as const;
 
-/** 사유 칩 이름. 무엇을 해야 하는지로 짓는다. */
 const reasons = {
   BOM_MISSING: '기본 BOM 지정 필요',
   ROUTING_MISSING: '공정(Routing) 등록 필요',
@@ -48,9 +29,7 @@ const reasons = {
   PLAN_NOT_CONFIRMED: '생산계획 편성 완료 필요',
   QTY_REMAINING: '남은 수량 계획 필요',
   AUTO_PLAN_RERUN_NEEDED: '생산계획 자동 전개 다시 실행 필요',
-  /** 목록 판정(worklistReasons)의 작성중 계획. 자동 계획 사유 PLAN_NOT_CONFIRMED 와 같은 일이다. */
   DRAFT_PLAN_PENDING: '생산계획 편성 완료 필요',
-  /** 목록 판정(worklistReasons)의 확정 계획량 부족. 자동 계획 사유 QTY_REMAINING 과 같은 일이다. */
   PLAN_QTY_REMAINING: '남은 수량 계획 필요',
   NO_LIVE_WORK_ORDER: '계획 추가 필요',
   WORK_ORDER_LINE_MISSING: 'W/O 생산 라인 지정 필요',
@@ -58,10 +37,6 @@ const reasons = {
   LINE_PLANT_MISMATCH: 'W/O 생산 라인 변경 필요',
 } as const;
 
-/**
- * 사유 칩 도움말에 넣는 수와 수량. 화면이 아는 것만 채운다. 작업함은 행마다 부르지 않으므로(C-15 2) 계획 수량을 모른다.
- * 수량은 부르는 쪽이 표시 형식으로 바꿔 넘긴다. `workOrderCount`는 그 사유에 걸린 배포 전 W/O 수다(서버가 준다).
- */
 export interface ReasonDetail {
   orderQty?: string;
   plannedQty?: string;
@@ -69,14 +44,9 @@ export interface ReasonDetail {
   workOrderCount?: number;
 }
 
-/** 「배포 전 W/O N건」. 수를 모르면 「배포 전 W/O 가운데 일부」로 말한다. */
 const pendingWorkOrders = (count: number | undefined): string =>
   count === undefined ? '배포 전 W/O 가운데 일부' : `배포 전 W/O ${String(count)}건`;
 
-/**
- * 확정 계획량이 주문 수량에 못 미칠 때의 도움말. 수량을 알면(처리 화면) 수량으로, 모르면(목록) 말로 한다.
- * 자동 계획 사유 QTY_REMAINING 과 목록 사유 PLAN_QTY_REMAINING 이 같은 일이라 함께 쓴다.
- */
 const qtyRemainingHelp = ({ orderQty, plannedQty, uom = '' }: ReasonDetail): string =>
   orderQty !== undefined && plannedQty !== undefined
     ? `주문 ${`${orderQty} ${uom}`.trim()} 중 ${`${plannedQty} ${uom}`.trim()}만 계획되었습니다. ${steps.plan} 단계에서 남은 수량을 계획해야 합니다.`
@@ -86,7 +56,6 @@ export const erpWorkOrderFlow = {
   title: SCREEN_NAME,
   breadcrumbRoot: '생산 관리',
 
-  /** 권한 없음(403). 권한 이름은 서버 기능 권한 W-02-01의 이름과 같다. */
   access: {
     forbiddenTitle: `${SCREEN_NAME} 권한이 없습니다`,
     forbidden: (menuPath: string): string =>
@@ -94,7 +63,6 @@ export const erpWorkOrderFlow = {
     forbiddenNoMenu: `이 화면을 보려면 「${SCREEN_NAME}」 권한이 필요합니다. 관리자에게 권한을 요청하세요.`,
   },
 
-  /** 처리 상태 선택 칸에서 거르지 않는 선택지의 이름. */
   counts: {
     allName: '전체',
   },
@@ -103,10 +71,8 @@ export const erpWorkOrderFlow = {
   reasons: {
     ...reasons,
     more: (count: number): string => `외 ${String(count)}`,
-    /** 화면이 모르는 사유 코드. 빈 칩을 그리지 않고 코드를 보인다. */
     unknown: (code: string): string => `${status.ACTION_REQUIRED}(${code})`,
   },
-  /** 사유 칩 도움말(툴팁). 무엇이 잘못됐고 어디서 고치는지 말한다. */
   reasonHelp: {
     BOM_MISSING: (): string =>
       // ui-check-ignore: C-13 메뉴 이름 「품목·BOM 정보」를 그대로 쓴다
@@ -134,7 +100,6 @@ export const erpWorkOrderFlow = {
       `${pendingWorkOrders(workOrderCount)}에 생산품 입고 위치가 지정되지 않았습니다. ${steps.assign} 단계에서 입고 위치를 확인하세요.`,
     LINE_PLANT_MISMATCH: ({ workOrderCount }: ReasonDetail): string =>
       `${pendingWorkOrders(workOrderCount)}의 생산 라인이 이 ERP W/O와 다른 공장의 라인입니다. ${steps.assign} 단계에서 이 공장의 생산 라인으로 바꿔야 합니다.`,
-    /** 화면이 모르는 사유 코드. */
     unknown: (): string => '처리 화면을 열어 남은 일을 확인해야 합니다.',
   },
 
@@ -143,17 +108,13 @@ export const erpWorkOrderFlow = {
     state: '처리 상태',
     q: '번호 검색',
     qPlaceholder: 'ERP W/O 번호를 입력하세요',
-    /* 계획 시작일 기간 — ERP 데이터 조회의 같은 조건과 같은 이름(사용자 지시 2026-12-02 「납기가 아니라 계획 시작일」). */
     plannedFrom: '계획 시작일(부터)',
     plannedTo: '계획 시작일(까지)',
-    /** 폭을 고정한 날짜 칸의 흐린 글자. */
     datePlaceholder: '날짜 선택',
     plant: '공장',
     allPlants: '전체',
-    /** 「조건 더보기」에 접힌 공장 조건의 칩(C-6). */
     plantChip: (name: string): string => `공장: ${name}`,
     item: '품목',
-    /** 품목 선택 칸의 맨 앞 선택지 — 품목으로 거르지 않는다. */
     allItems: '전체',
   },
 
@@ -169,10 +130,6 @@ export const erpWorkOrderFlow = {
       orderQty: 'ERP W/O 수량',
       plannedStartDate: '계획 시작일',
       dueDate: '납기일',
-      /*
-       * 목록 수량 열 — 생산계획 위 수량 칸과 같은 낱말(사용자 지시 2026-12-03). 편성 수량 = 편성 완료 + 편성 중
-       * (사용자 결정 2026-12-03 「편성 수량 하나로 합치기」). 완료 · 중 두 이름은 여러 ERP W/O 편성 화면의 두 열이 쓴다.
-       */
       planQty: '편성 수량',
       confirmedPlanQty: '편성 완료 수량',
       draftPlanQty: '편성 중 수량',
@@ -181,7 +138,6 @@ export const erpWorkOrderFlow = {
       status: '처리 상태',
       open: '이동',
     },
-    /** 배포 전 W/O 수 / 취소되지 않은 W/O 수. W/O가 없으면 「0 / 0」이다. */
     pendingWorkOrders: (pending: number, total: number): string =>
       `${String(pending)} / ${String(total)}`,
     openRow: (orderNo: string): string => `${orderNo} 처리 화면 열기`,
@@ -215,7 +171,6 @@ export const erpWorkOrderFlow = {
       title: '작업지시 일괄 배포',
       target: (count: number): string => `대상 ERP W/O ${String(count)}건`,
       task: '배포',
-      /* 피킹 지시는 출고 요청과 함께(BOM 투입 자재가 있을 때), PQC 의뢰는 검사 공정일 때 서버 배포가 만든다(work-order-release.service). */
       effects: [
         'W/O 상태 변경: 배포',
         '생산 LOT 선발행',
@@ -241,18 +196,12 @@ export const erpWorkOrderFlow = {
       title: '생산계획 자동 전개',
       target: (count: number): string => `대상 ERP W/O ${String(count)}건`,
       task: '생산계획 자동 전개',
-      /*
-       * 설비와 금형은 품목의 기본(★) 매핑으로 배정한다. 공정을 지정한 매핑은 그 공정의 W/O에, 「전체 공정」 매핑은
-       * 그것이 필요한 첫 공정에만 붙는다(서버 `resource-assign.ts`).
-       */
       effects: ['생산계획 작성과 확정', 'W/O 전개', '품목에 ★로 지정한 설비와 금형 자동 배정'],
       skipTitle: '처리하지 않는 조건',
-      /* 확정 계획이 있으면 생산계획 자동 전개는 남은 수량을 채우지 않는다(서버 `act`: 작성 중 계획이 없으면 NOT_PLANNED). */
       skipConditions: [
         '기본 BOM이나 Routing이 없거나 하나로 정해지지 않은 ERP W/O',
         '확정한 계획 수량이 주문 수량보다 적고 작성 중인 계획이 없는 ERP W/O(남은 수량은 생산계획 단계에서 계획)',
       ],
-      /** 라인을 모르면 건너뛰지 않고 작성 중 계획을 남긴다(서버 생산계획 자동 전개 결과 DRAFT). */
       draftNote: '생산 라인을 정할 수 없으면 작성 중인 계획만 만들고 확정하지 않습니다.',
       confirm: '실행',
     },
@@ -284,7 +233,6 @@ export const erpWorkOrderFlow = {
       dueDate: '납기일',
       erpNo: 'ERP 원번호',
     },
-    /** 팝업(계획 분할 · 자동 분배 · 설비 선택) 칸 안 흐린 안내(사용자 지시 2026-11-26). */
     placeholders: {
       splitCount: '분할 후 계획 건수를 입력하세요',
       perPlanQty: '계획당 생산량을 입력하세요',
@@ -300,7 +248,6 @@ export const erpWorkOrderFlow = {
       running: '생산계획 자동 전개가 진행 중입니다. 잠시 뒤 다시 실행하세요',
     },
     steps,
-    /** 지난 단계 요약의 「라벨 값」 쌍(T-W-C 지난 단계 요약 형식) */
     pastSummary: {
       bom: 'BOM',
       routing: 'Routing',
@@ -311,7 +258,6 @@ export const erpWorkOrderFlow = {
       workOrders: (count: number): string => `W/O ${String(count)}건`,
       unset: '미지정',
     },
-    /** 하단 바 문장(C-5). `select`, `enter`, `choose`, `resolve`, `canProceed`의 인자는 조사를 붙여 넘긴다. */
     remaining: {
       pastPlanDate: '계획일이 지났습니다. 오늘 이후 날짜로 수정하세요.',
       bomMissing: 'ERP 기본 BOM이 하나로 정해져야 진행할 수 있습니다',
@@ -322,18 +268,10 @@ export const erpWorkOrderFlow = {
       enter: (plan: string, fieldWithJosa: string): string =>
         `${plan}의 ${fieldWithJosa} 입력하세요`,
       chooseLine: (plan: string): string => `${plan}의 라인을 고르세요`,
-      /**
-       * 한 라인 · 한 날 · 한 교대에는 계획 하나(사용자 지시 2026-12-02). `where` 는 「2026-12-03 라인 1 주간」, `holder` 는 그 칸을
-       * 차지한 쪽 — 「PD… 계획」, 같은 ERP W/O 의 다른 줄이면 「같은 ERP W/O의 다른 계획(PP-…)」.
-       */
       slotTaken: (plan: string, where: string, holder: string): string =>
         `${plan}: ${where}에는 ${holder}이 이미 있습니다. 날짜나 생산 라인, 교대를 바꾸세요`,
       slotChecking: '같은 라인과 교대의 다른 계획을 확인하는 중입니다',
       slotCheckFailed: '같은 라인과 교대의 다른 계획을 확인하지 못했습니다. 다시 불러오세요',
-      /**
-       * 작성중 계획은 품목의 지금 ERP 기본 BOM 만 쓸 수 있다(서버 `BOM_NOT_DEFAULT`). BOM·Routing 은 계획 편집 영역에
-       * 칸이 없어, 비면 칸 오류 대신 이 문장으로 막힌 까닭을 알린다(omf-all-around#249).
-       */
       planBomMissing: (plan: string): string =>
         `${plan}에 쓸 ERP 기본 BOM이 하나로 정해지지 않아 저장할 수 없습니다. ERP 담당자에게 확인을 요청해 주세요`,
       planRoutingMissing: (plan: string): string =>
@@ -351,7 +289,6 @@ export const erpWorkOrderFlow = {
         `${operation} 공정의 ${fieldWithJosa} 고르세요`,
       resolve: (findingWithJosa: string): string => `${findingWithJosa} 해결하세요`,
       releaseFinal: '배포 후에는 수정할 수 없습니다',
-      /* 작업지시 번호가 아니라 고칠 곳(품목)을 말한다 — 옆 [품목 정보 열기]로 연다(사용자 결정 2026-12-03). */
       enterLot: (itemCode: string): string =>
         itemCode ? `품목 ${itemCode}의 기본 LOT 크기가 없습니다` : '품목 기본 LOT 크기가 없습니다',
       remainingOrders: (count: number): string => `남은 ERP W/O ${String(count)}건`,
@@ -372,7 +309,6 @@ export const erpWorkOrderFlow = {
       routing: 'Routing',
       placeholder: '개정을 고르세요',
       selectPrompt: 'ERP W/O를 선택하세요.',
-      /* 개정 이름에 상태(「(확정)」)는 붙이지 않는다 — 고를 수 있는 개정은 쓸 수 있는 것뿐이다(사용자 지시 2026-12-03). */
       revision: (code: string, version: number, _status?: string): string =>
         `${code} Rev ${String(version)}`,
       effective: (from: string, to: string): string => `유효기간 ${from} ~ ${to}`,
@@ -386,10 +322,8 @@ export const erpWorkOrderFlow = {
       saveDraft: '계획 저장',
       workspace: {
         views: '생산계획 보기',
-        /* 보기 전환 단추 이름(사용자 지시 2026-12-02 「주간 편성 → 달력, 계획 목록 → 목록」). */
         grid: '목록',
         week: '달력',
-        /* 판 제목 — 주 · 월 보기가 함께 쓴다(사용자 결정 2026-12-02 「주 · 월 단위」). */
         weekHeading: '생산 라인별 편성',
         boardUnits: '보기 단위',
         unitWeek: '주',
@@ -397,19 +331,13 @@ export const erpWorkOrderFlow = {
         today: '오늘',
         gridHeading: '계획 목록',
         editor: '선택 계획 편집',
-        /*
-         * 생산계획 위 수량 칸 — 「목표 수량(ERP W/O 수량) · 편성 중 / 편성 완료 수량 · 남은 수량」(사용자 지시 2026-12-03
-         * 「직관적이고 사용자 친화적인 용어로」, 「계획 확정 → 편성 완료」).
-         */
         orderQty: '목표 수량',
-        /* 편성 중 · 편성 완료 모두 「편성 수량」 — 상태는 칸 앞 점 색으로 본다(사용자 지시 2026-12-03). */
         confirmedQty: '편성 수량',
         draftQty: '편성 수량',
         plannedQty: '편성 수량',
         remainingQty: '남은 수량',
         excessQty: '초과 수량',
         unconfirmed: '편성 중',
-        /** 확정한 계획의 상태 칩. */
         confirmedState: '편성 완료',
         unassigned: '생산 라인 미지정',
         selectPrompt: '편성 표에서 계획을 선택하세요',
@@ -451,7 +379,6 @@ export const erpWorkOrderFlow = {
       total: (planned: string, ordered: string, uom: string): string =>
         `편성 수량 합계 ${planned} / ${ordered} ${uom}`,
     },
-    /** 계획 확정 확인 팝업(확인 팝업 시안 · #360). */
     pickers: {
       line: '생산 라인 선택',
       equipment: '설비 선택',
@@ -474,7 +401,6 @@ export const erpWorkOrderFlow = {
     },
     assign: {
       listHeading: '작업지시 목록',
-      /** 작업지시마다 한 줄인 배정 표의 제목과 건수(시안 B · 2026-11-27). */
       gridHeading: '작업지시 4M 배정',
       gridCount: (total: number, pending: number): string =>
         pending > 0 ? `${String(total)}건, 배정 필요 ${String(pending)}건` : `${String(total)}건`,
@@ -516,7 +442,6 @@ export const erpWorkOrderFlow = {
         plannedEndAtLocal: '계획 종료',
         priorityNo: '우선순위',
       },
-      /** 자동으로 채워지는 값의 요약 한 줄(T-W-C 높이가 모자랄 때 ①). 쉼표는 규칙 예시를 따른다. */
       fold: {
         change: '변경',
         changeLabel: (name: string): string => `${name} 변경`,
@@ -565,7 +490,6 @@ export const erpWorkOrderFlow = {
       planDate: '계획일',
       line: '생산 라인',
       empty: '배포할 작업지시가 없습니다.',
-      /** 목록 제목 옆 건수. [배포]는 목록 전체를 내보낸다 — 반영 사항의 「배포 N건」이 그 범위다. */
       count: (count: number): string => `${String(count)}건`,
       needsCheck: (count: number): string => `확인 필요 ${String(count)}건`,
       heading: '배포 확인',
@@ -578,10 +502,6 @@ export const erpWorkOrderFlow = {
       },
       lotSizeLabel: (workOrderNo: string): string => `${workOrderNo} LOT당 수량`,
       task: '배포',
-      /**
-       * 배포 시 반영 사항 — 이름표 칸 다섯(이름 · 값). 풀어 쓴 규칙 문장은 칸 이름 옆 ⓘ 로 옮겼다(생산 창고 공장).
-       * 되돌릴 수 없다는 말은 아래 바 한 곳에만 둔다(`remaining.releaseFinal`).
-       */
       effects: {
         status: 'W/O 상태',
         statusValue: (count: number): string => `배포 ${String(count)}건`,
@@ -595,10 +515,6 @@ export const erpWorkOrderFlow = {
         pqc: '공정검사(PQC) 의뢰',
         pqcValue: '검사 공정일 때',
       },
-      /**
-       * 확인 항목 — 목록의 확인 칸과 상세의 줄이 같은 넷이다. 「확인 필요」는 배포를 막지 않는다(막는 것은 아래 바가 말한다).
-       * 계획: 계획일이 지남 · 4M: ERP 입고 창고와 다름 · 자재: 재고 부족, 환산 비율 미입력, 조회 실패 · 단말기: 연결 없음, 조회 실패.
-       */
       checks: {
         plan: '생산계획',
         assign: '4M 배정',
@@ -625,19 +541,13 @@ export const erpWorkOrderFlow = {
       },
       release: '배포',
       failed: (workOrderNo: string, reason: string): string => `${workOrderNo}: ${reason}`,
-      /**
-       * 피처 003 생산 창고 공장(screens/W-02-01-release.md). 장 수는 배포 전에 세지 않는다(검토 14) —
-       * 날짜만 보이고 장 수와 창고별 분할은 배포 결과에서 보인다.
-       */
       productionWarehouse: {
         productionDate: '생산일',
         issueWorkDate: '자재 출고일',
         dates: (first: string, more: number): string =>
           more > 0 ? `${first} 외 ${String(more)}일` : first,
-        /** 효과 한 줄 — 문장마다 마침표로 끝난다(두 문장을 이어 붙이지 않는다). */
         materialsLine: (dates: string): string =>
           `출고 요청 대기, 자재 출고일 ${dates}. 생산 창고별로 나눕니다. 장 수는 배포 결과에서 보입니다.`,
-        /** 근무일 정책을 못 읽으면 틀린 날짜를 보이지 않는다(G2 11). */
         decidedAtRelease: '배포 때 정함',
         materialsUndetermined:
           '출고 요청 대기, 자재 출고일은 배포 때 정합니다. 생산 창고별로 나눕니다. 장 수는 배포 결과에서 보입니다.',
@@ -645,7 +555,6 @@ export const erpWorkOrderFlow = {
           '피킹 지시와 인계 작업 알림은 자재 출고일 00:00 에 나갑니다. 재고가 모자라면 배포는 되고 부족분이 출고 요청 현황에 보입니다.',
         materialsNow: (date: string): string => `출고 요청 바로 출고 (자재 출고일 ${date} 지남)`,
         pickingNow: '피킹 지시와 인계 작업 알림(바로)',
-        /** 반영 사항 칸의 짧은 값 — 위 문장들은 칸 이름 옆 ⓘ 가 그대로 보인다. */
         cells: {
           picking: '피킹 지시와 인계 알림',
           materialsAt: (dates: string): string => `자재 출고일 ${dates}`,
@@ -663,10 +572,6 @@ export const erpWorkOrderFlow = {
           PRODUCTION_WAREHOUSE_MISSING: '창고·위치에서 창고 유형 지정',
           PRODUCTION_FLOOR_LOCATION_MISSING: '4M 자원배정에서 설정',
         } as Record<string, string>,
-        /*
-         * 배포 결과의 자재 준비 안내(사용자 결정 2026-12-09 · 서버 `materialReadiness`). 배포는 소요 전량으로 출고 요청을
-         * 만들고, 생산 창고에 모자란 양은 자동 보충이 생산일 3근무일 전부터 자재 창고에 요청한다. 준비 기한 = 생산일 2근무일 전.
-         */
         readiness: {
           title: '배포 완료 / 자재 준비 상태',
           summary: {
@@ -706,7 +611,6 @@ export const erpWorkOrderFlow = {
         `${orderNo}의 W/O ${String(count)}건을 배포했습니다`,
       statusLine: (workOrderNo: string, operation: string, status: string): string =>
         `${workOrderNo} ${operation}: ${status}`,
-      /** 작업함으로 돌아가는 버튼. 부르는 쪽이 「으로/로」를 붙인다(C-5). */
       toWorklist: '작업계획 목록',
       nextOrder: '다음 ERP W/O',
       alreadyReleased: '이 ERP W/O의 W/O는 모두 배포되었습니다',

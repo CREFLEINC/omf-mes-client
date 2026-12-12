@@ -1,10 +1,4 @@
-/*
- * 단말 등록 · 사번 입력 창 — POP 로그인 시안(#295, `POP-로그인-시안-20261119`) 전용 모양.
- * 공통 모양은 `app/pop-uniform.css`(`pu-*`), 짙은 머리줄은 `app/pop.css`(`pop-nav-top`)를 그대로 쓴다.
- * 선택자는 접두(`wa-`)로만 건다.
- */
 
-/* ── 단말 등록 ── */
 .wa-reg {
   box-sizing: border-box;
   display: flex;
@@ -15,16 +9,11 @@
   background: var(--pu-bg);
 }
 
-/*
- * 본문 — 전폭 구획 하나(출하 완료의 지시서 조회와 같은 짜임). 구획만 높낮이 가운데, 단추는 아래 공통 작업 줄 그대로
- * (사용자 지시 2026-11-20).
- */
 .wa-reg-main > .pu-main {
   grid-template-rows: auto;
   align-content: center;
 }
 
-/* 확인 단계의 단말 코드 · 설비 · 공정 — 이름 위, 값 크게. */
 .wa-reg-card .pu-band.grid {
   padding: 14px 20px;
   gap: 10px 24px;
@@ -44,15 +33,10 @@
 .wa-reg-card .pu-band .kv > b {
   font-size: 20px;
   font-weight: 700;
-  /* 공정 목록처럼 긴 값은 「…」로 자르지 않고 줄을 바꾼다 — 설치 담당자가 다 보고 적용한다(omf-all-around#432). */
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-/*
- * ── 사번 입력 창(맨 위 줄 [로그인]) — 창 안에 사번 입력 카드 하나. 카드는 창 바탕에 녹이고(테두리 · 바탕 없음),
- * 1024×768 에서도 창 안 스크롤 없이 들게 키 높이를 조금 줄인다.
- */
 .wa-login {
   display: grid;
   gap: 8px;
@@ -82,8 +66,6 @@
   height: 56px;
 }
 
-/* ── 사번 입력 ── */
-
 .wa-left-body {
   flex: 1 1 0;
   display: flex;
@@ -103,10 +85,6 @@
   cursor: default;
 }
 
-/*
- * 한 줄 안내 자리 — 비어 있어도 높이를 지켜 키패드가 밀리지 않는다. 좁은 화면에서 긴 문구는 두 줄까지
- * 같은 높이 안에 접힌다.
- */
 .wa-slot {
   flex: none;
   height: 44px;
@@ -141,7 +119,6 @@
   font-size: 22px;
 }
 
-/* 맨 아래 [전체 삭제]는 글자 키라 숫자보다 작게. */
 .wa-pad .pu-keypad .pu-keypad-clear {
   font-size: 17px;
 }

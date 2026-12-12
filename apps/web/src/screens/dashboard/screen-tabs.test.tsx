@@ -22,10 +22,6 @@ const summaryBody = {
 const isSummary = (request: Request): boolean =>
   new URL(request.url).pathname === '/app/dashboard-summary';
 
-/**
- * 품질 탭은 **같은 집계 응답을 나눠 보인다**(omf-all-around#113 · 규격 보정) — 탭을 바꿔도 요청이
- * 더 나가지 않는다. 조건 줄은 탭 밖이라 모든 탭에 걸린다.
- */
 describe('DashboardScreen — 탭', () => {
   it('대시보드 · 품질 종합 · IQC · PQC · OQC · 부적합 탭이 있고, 탭을 바꿔도 다시 부르지 않는다', async () => {
     const user = userEvent.setup();
@@ -39,7 +35,6 @@ describe('DashboardScreen — 탭', () => {
       ]),
     );
 
-    /* 화면이 세션 권한으로 출하 칸 링크를 정한다 — 세션을 심어 둔다. */
     renderWithProviders(
       <SessionProvider>
         <DashboardScreen />
@@ -58,7 +53,6 @@ describe('DashboardScreen — 탭', () => {
     const before = summaryCalls();
 
     await user.click(screen.getByRole('tab', { name: t.tabs.pqc }));
-    /* PQC 탭으로 바뀌었는지 — PQC 만의 「재작업 판정」 줄로 본다(KPI 는 2026-10-19 정리로 바뀌었다). */
     expect(await screen.findByText(t.quality.reworkRequests)).toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: t.tabs.oqc }));
@@ -66,13 +60,11 @@ describe('DashboardScreen — 탭', () => {
       await screen.findByRole('group', { name: t.quality.customerReturn }),
     ).toBeInTheDocument();
 
-    /* 조건 줄은 탭 밖에 있다. */
     expect(screen.getByRole('button', { name: t.filters.refresh })).toBeInTheDocument();
     expect(summaryCalls()).toBe(before);
   });
 });
 
-/* 기본 기간은 「이번 달」(사용자 지시 2026-12-05) — 주소에 기간이 없으면 이번 달 1일 ~ 오늘로 묻는다. */
 describe('DashboardScreen — 기본 기간', () => {
   it('주소에 기간이 없으면 이번 달로 묻고, 접힌 기간 단추에 「이번 달」이 보인다', async () => {
     const fetch = vi.fn(
@@ -106,7 +98,6 @@ describe('DashboardScreen — 기본 기간', () => {
   });
 });
 
-/* 뒤로 가기로 돌아오면 보던 탭(사용자 지시 2026-10-19) — 탭은 주소에서 읽는다. */
 describe('readTab', () => {
   it('주소의 탭을 읽고, 없거나 모르는 값이면 대시보드 탭', () => {
     expect(TAB_PARAM).toBe('tab');

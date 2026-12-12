@@ -48,8 +48,6 @@ const slotCountOf = (orderQty: number, lotSize: number): number | null => {
   const size = decimalPartsOf(lotSize);
   if (order === null || size === null || size.coefficient === 0n) return null;
 
-  // JSON 숫자가 나타내는 10진 값을 정수 비율로 바꿔 올림한다. 부동소수점 나눗셈은
-  // 0.07 / 0.01을 7.000000000000001로 만들고, 전역 EPS 보정은 실제 나머지까지 지운다.
   const scaleDifference = size.scale - order.scale;
   const numerator =
     scaleDifference >= 0 ? order.coefficient * 10n ** BigInt(scaleDifference) : order.coefficient;

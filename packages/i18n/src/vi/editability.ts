@@ -1,10 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * 코드 수정이 잠긴 사유. 건수를 셀 수 없으면 건수를 지어내지 않고 사유만 밝힌다 -
- * 그 성질이 문장 모양에 들어 있어, 옮길 때도 셋을 한 문장으로 합치지 않는다.
- */
 export const editability: Translated<typeof ko.editability> = {
   referenced: (count: number | null): string =>
     count === null

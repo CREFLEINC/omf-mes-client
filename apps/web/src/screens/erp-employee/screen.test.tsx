@@ -16,7 +16,6 @@ const LIST_PATH = '/mdm/workers';
 const PLANT_PATH = '/mdm/plants';
 const DEPARTMENT_PATH = '/mdm/departments';
 
-/** 지어낸 합성값만 쓴다 — 실제 사번·이름처럼 보이는 값을 넣지 않는다(공개 저장소 경계). */
 const worker = (overrides: Partial<Worker> = {}): Worker => ({
   workerId: 9001,
   workerNo: 'SAMPLE-001',
@@ -44,14 +43,12 @@ const ROWS = [
   }),
 ];
 
-/** 화면 한 벌(조회 상자 + 목록 상자). */
 const workspace = (): HTMLElement => {
   const el = document.querySelector<HTMLElement>('.list-detail-workspace');
   if (el === null) throw new Error('화면이 그려지지 않았습니다.');
   return el;
 };
 
-/** 열 이름으로 그 열의 칸 글자를 위에서부터 모은다. */
 const columnTexts = (table: HTMLElement, header: string): string[] => {
   const headers = within(table).getAllByRole('columnheader');
   const index = headers.findIndex((el) => el.textContent?.includes(header) === true);
@@ -85,7 +82,6 @@ const listRoute = (items: Worker[] = ROWS, total = items.length): StubRoute => (
   respond: () => jsonResponse({ items, page: { page: 1, size: 50, total } }),
 });
 
-/** 공장 둘 · 부서 여섯 — 부서는 5개를 넘어 펼친 목록에 검색창이 선다. */
 const PLANTS = [
   { plantId: 21, plantCode: 'PLT-A', plantName: '합성 공장 A', isActive: true },
   { plantId: 22, plantCode: 'PLT-B', plantName: '합성 공장 B', isActive: true },
@@ -128,20 +124,14 @@ describe('ErpEmployeeScreen', () => {
     expect(within(table).getByText('SAMPLE-001')).toBeInTheDocument();
     expect(within(table).getByText('예시 사원 B')).toBeInTheDocument();
     expect(within(table).getByText('퇴사')).toBeInTheDocument();
-    // 상세에만 있던 사업장 · ERP 상태가 목록 열에 받은 값 그대로 있다.
     expect(columnTexts(table, '사업장')).toEqual(['11', '12']);
     expect(columnTexts(table, 'ERP 상태')).toEqual(['ACTIVE', 'RETIRED']);
     expect(columnTexts(table, '공장')).toEqual(['21', '21']);
-    // 두 행 모두 부서가 비어 있다.
     expect(columnTexts(table, '부서')).toEqual(['—', '—']);
-    // 한국어·베트남어 명칭은 두지 않는다.
     expect(screen.queryByText('Nhan vien A')).not.toBeInTheDocument();
-    // 목록 제목 줄 — 이름 · 건수.
     expect(screen.getByRole('heading', { name: '사원 목록' })).toBeInTheDocument();
     expect(within(workspace()).getAllByText('총 2건').length).toBeGreaterThan(0);
-    // 목록 응답만 쓴다 — 한 건 요청을 보내지 않는다.
     expect(urls.some((url) => url.pathname.startsWith(`${LIST_PATH}/`))).toBe(false);
-    // 쓰기 조작이 없다.
     expect(screen.queryByRole('button', { name: /저장|등록|삭제/ })).not.toBeInTheDocument();
   });
 
@@ -149,7 +139,6 @@ describe('ErpEmployeeScreen', () => {
     const { urls, user } = renderScreen([listRoute()]);
 
     const table = await screen.findByRole('table');
-    /* 화면 몫의 구획만 센다(알림 구획은 앱 몫이다). */
     const regionNames = () =>
       within(workspace())
         .queryAllByRole('region')
@@ -158,7 +147,6 @@ describe('ErpEmployeeScreen', () => {
     expect(screen.queryByRole('separator')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '목록 접기' })).not.toBeInTheDocument();
     expect(screen.queryByText('사원을 선택하세요.')).not.toBeInTheDocument();
-    // 줄 고르기 단추가 없다.
     expect(table.querySelector('.users-roles-row-pick')).toBeNull();
     const before = urls.length;
 
@@ -167,7 +155,6 @@ describe('ErpEmployeeScreen', () => {
 
     expect(regionNames()).toEqual(['조회 조건', '사원 목록']);
     expect(table.querySelector('[aria-current]')).toBeNull();
-    // 「RETIRED」는 목록 칸 한 곳에만 있다 — 다른 곳에 값이 다시 그려지지 않는다.
     expect(screen.getAllByText('RETIRED')).toHaveLength(1);
     expect(urls.length).toBe(before);
   });
@@ -186,7 +173,6 @@ describe('ErpEmployeeScreen', () => {
     const { urls, user } = renderScreen([listRoute()]);
     await screen.findByText('예시 사원 B');
     expect(screen.queryByRole('group', { name: '재직 상태' })).toBeNull();
-    // 초기화는 바뀐 것이 있을 때만 보인다.
     expect(screen.queryByRole('button', { name: '초기화' })).toBeNull();
 
     await user.type(screen.getByLabelText('사원 검색'), 'SAMPLE');
@@ -219,7 +205,6 @@ describe('ErpEmployeeScreen', () => {
     const department = screen.getByRole('combobox', { name: '부서 선택' });
     expect(department).toHaveTextContent('전체 부서');
     await user.click(department);
-    // 선택지가 5개를 넘으면 검색창으로 좁힌다.
     await user.type(await screen.findByRole('searchbox', { name: '검색' }), 'QC');
     expect(screen.queryByRole('option', { name: 'DEP-A · 합성 부서 A' })).toBeNull();
     await user.click(screen.getByRole('option', { name: 'DEP-QC · 합성 품질 부서' }));
@@ -246,7 +231,6 @@ describe('ErpEmployeeScreen', () => {
     const { urls, user } = renderScreen([listRoute(ROWS, 120)]);
     await screen.findByText('예시 사원 B');
 
-    /* 쪽 넘김 줄 — 왼쪽 「총 N건」 + 쪽 크기, 오른쪽 [처음] [이전] n / N [다음] [마지막](ERP 수신 묶음 공통 · 사용자 지시 2026-11-24). */
     const nav = within(screen.getByRole('navigation', { name: '쪽 이동' }));
     expect(nav.getByText('총 120건')).toBeInTheDocument();
     expect(nav.getByRole('combobox', { name: '페이지 크기' })).toHaveTextContent('50건');
@@ -278,7 +262,6 @@ describe('ErpEmployeeScreen', () => {
 
     expect(await screen.findByRole('button', { name: '다시 시도' })).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    // 배너는 목록 상자 안 표 자리에 선다(ERP 수신 탭과 같은 자리) — 조회 상자에는 없다.
     expect(
       within(screen.getByRole('region', { name: '사원 목록' })).getByRole('button', {
         name: '다시 시도',

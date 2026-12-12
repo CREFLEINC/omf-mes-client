@@ -32,7 +32,6 @@ describe('TargetPane', () => {
     expect(screen.getByText('합성 대상 문서 가')).toBeVisible();
   });
 
-  /* 늘 펼쳐 두지 않고 대상 제목 옆 ⓘ 로 둔다(관리웹 정리 시안 A). */
   it('열 수 있으면 그 경로를 들고 부른다', async () => {
     const user = userEvent.setup();
     const { onOpen } = renderPane();
@@ -76,7 +75,6 @@ describe('TargetPane', () => {
 
     const pane = screen.getByRole('group', { name: t.panes.target });
 
-    /* 짝 방향 — 받은 이름은 실제로 그려진다. */
     expect(screen.getByText('합성 대상 문서 나')).toBeVisible();
     expect(pane.textContent).not.toContain('합성 대상 문서 가');
   });

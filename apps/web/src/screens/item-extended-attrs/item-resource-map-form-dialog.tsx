@@ -19,30 +19,19 @@ const codeName = (code: string | null, name: string | null): string =>
   code === null ? '' : `${code} · ${name ?? ''}`;
 
 export interface ItemResourceMapFormDialogProps {
-  /** 고치는 줄. 없으면 새로 등록한다. **열 때만 마운트한다** — 닫힌 창을 남기면 지난 값이 살아 있다 */
   row: ItemResourceMap | null;
   initialValues: ItemResourceMapFormValues;
-  /** 표 위에서 고른 공장. 창에서는 바꾸지 않아 제목에만 둔다 */
   plantId: number;
   plantLabel: string;
-  /** 같은 품목·공장의 줄 전부 — 중복 판정에 쓴다 */
   rows: readonly ItemResourceMap[];
   processOptions: (selected: string) => SelectOption[];
-  /** 서버가 돌려준 칸 오류. 로컬 검증 결과가 덮는다 */
   fieldErrors: Record<string, string>;
-  /** 저장 실패 배너 슬롯. 창을 닫지 않고 이유를 보여야 다시 시도할 수 있다 */
   banner: ReactNode;
   isSaving: boolean;
   onClose: () => void;
-  /** 바로 서버로 나간다 — 다른 부속 하위 탭의 「확인」과 다르다 */
   onSave: (values: ItemResourceMapFormValues) => void;
 }
 
-/**
- * 설비·금형 매핑 한 줄을 등록·수정하는 창. **저장은 이 창에서 바로 나간다.**
- *
- * 공장은 고칠 수 없다 — 계약의 수정 본문에 공장이 없고, 설비·금형이 공장에 매여 있다. 그래서 제목에만 둔다.
- */
 export const ItemResourceMapFormDialog = ({
   row,
   initialValues,
@@ -57,7 +46,6 @@ export const ItemResourceMapFormDialog = ({
   onSave,
 }: ItemResourceMapFormDialogProps) => {
   const [values, setValues] = useState<ItemResourceMapFormValues>(initialValues);
-  /** 저장을 누른 뒤에만 세운다 — 입력 도중에 붉은 글씨를 띄우지 않는다. */
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const equipmentId = useId();
@@ -66,13 +54,11 @@ export const ItemResourceMapFormDialog = ({
   const remarksId = useId();
   const moldChangeId = useId();
   const purgeId = useId();
-  /** 칸에 보이는 「코드 · 이름」. 창에서 고르면 바뀐다 */
   const [labels, setLabels] = useState({
     equipment: codeName(row?.equipmentCode ?? null, row?.equipmentName ?? null),
     mold: codeName(row?.moldCode ?? null, row?.moldName ?? null),
   });
 
-  /* 서버가 자동 배정 자리를 사용 중인 줄로만 센다 — 사용 중지한 줄에는 그 칸을 두지 않는다. */
   const canSetDefault = row === null || row.isActive;
 
   const editingId = row?.itemResourceMapId ?? null;
@@ -86,7 +72,6 @@ export const ItemResourceMapFormDialog = ({
       const next = { ...prev };
       for (const field of Object.keys(patch)) delete next[field];
 
-      /* 공정·설비·금형은 함께 「하나는 있어야」와 중복을 만든다 — 하나를 고치면 함께 다시 본다. */
       if ('processId' in patch || 'equipmentId' in patch || 'moldId' in patch) {
         delete next.equipmentId;
         delete next.moldId;
@@ -172,7 +157,6 @@ export const ItemResourceMapFormDialog = ({
           )}
         </div>
 
-        {/* 빈 값이 「전체 공정」이라는 정상 값이다 — 자리표시로 대신하지 않는다. */}
         <SelectField
           label={t.fields.process}
           options={[
@@ -200,7 +184,6 @@ export const ItemResourceMapFormDialog = ({
           />
         </div>
 
-        {/* 생산 전환 시간(서버 #1216) — 자동 분배가 앞 칸과 금형 · 품목이 다를 때 그 교대 가동 시간에서 뺀다. */}
         <div className="field-cell">
           <FieldLabel htmlFor={moldChangeId} label={t.fields.moldChangeMinutes} />
           <TextField

@@ -1,14 +1,6 @@
 import { createStubFetch, jsonResponse, type StubRoute } from '../../test/api-harness';
 import type { Candidate, WorkRecordDetail, WorkRecordLot } from './forward-contract';
 
-/*
- * 시험 받침 — 공장 · 공급사 · 품목 · P/O · LOT 은 모두 지어낸 값이다(시험 전용).
- * 합성 캡(SYN-CAP, EA) 입하 LOT 넷:
- *  - 9001 마감 승인 대기 · 자동 마감 — 0031/10: 300 · 0012/10: 1,575(초과 75) · P/O 없음 175, 입하 2,050 · 입고 2,050.
- *  - 9002 진행 중 — 입하 완료, IQC 진행 중 자재 관리 LOT 2개.
- *  - 9003 진행 중 — 입하 중(매칭 없음).
- *  - 9004 최종 마감.
- */
 export const PLANT = {
   plantId: 8401,
   businessUnitId: 8301,
@@ -185,7 +177,6 @@ export const candidate = (
   ...over,
 });
 
-/** 9001 의 매칭 후보 — 0031/10(잔량 다 씀) · 0012/10(초과 75, 허용치 100) · 마감 뒤 열린 초과분 P/O 0077/10. */
 export const READY_CANDIDATES: Candidate[] = [
   candidate(501, {
     purchaseOrderNo: 'PO-SYN-0031',
@@ -224,7 +215,6 @@ export interface Recorded {
 const pathOf = (request: Request): string => new URL(request.url).pathname;
 const page = <T>(items: T[]) => ({ items, page: { page: 1, size: 200, total: items.length } });
 
-/** 보기 조건으로 목록을 고른다 — 화면이 묻는 조건을 그대로 재연한다. */
 const listFor = (url: URL, rows: readonly WorkRecordLot[]): WorkRecordLot[] => {
   if (url.searchParams.get('erpSendModeCode') !== 'ON_FINALIZE') return [];
   if (url.searchParams.get('finalizable') === 'true')
@@ -235,7 +225,6 @@ const listFor = (url: URL, rows: readonly WorkRecordLot[]): WorkRecordLot[] => {
 };
 
 export interface StubOptions {
-  /** 공장 목록. 비우면 `PLANT` 하나 — 공장을 고르는 칸이 서지 않는다. */
   plants?: (typeof PLANT)[];
   rows?: WorkRecordLot[];
   details?: Record<number, WorkRecordDetail>;
@@ -244,7 +233,6 @@ export interface StubOptions {
   finalize?: (body: unknown) => Response;
 }
 
-/** W-01-16 이 부르는 길을 모두 받는 스텁 — 쓰기 본문을 기록한다. */
 export const workRecordStub = (options: StubOptions = {}) => {
   const recorded: Recorded[] = [];
   const rows = options.rows ?? [READY, IQC_PENDING, RECEIVING, FINAL];
@@ -262,7 +250,6 @@ export const workRecordStub = (options: StubOptions = {}) => {
       match: (r) => r.method === 'GET' && pathOf(r) === '/mdm/plants',
       respond: () => jsonResponse(page(options.plants ?? [PLANT])),
     },
-    /* 위 줄 사업부의 공장을 가르는 OA 공장 코드(`useMasterDataPlant`) — 시험은 비워 둔다(첫 공장으로 조회). */
     {
       match: (r) => r.method === 'GET' && pathOf(r) === '/mdm/code-values',
       respond: () => jsonResponse(page([])),

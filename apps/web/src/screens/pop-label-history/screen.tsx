@@ -72,7 +72,6 @@ const isLabelType = (code: string): code is LabelType =>
 
 const at = (value: string | null | undefined): string => listDateTimeText(value) ?? t.none;
 
-/** LOT 번호는 `|` 뒤에서만 줄을 바꾼다 — 좁은 화면에서 번호가 아무 데서나 꺾이지 않게. */
 const TargetText = ({ text }: { text: string }) => {
   const parts = text.split('|');
 
@@ -92,20 +91,6 @@ const TargetText = ({ text }: { text: string }) => {
   );
 };
 
-/**
- * P-06-04 라벨 발행 이력 — 이 단말 공장에서 찍은 라벨(자재 LOT · 생산 LOT · 위치)을 기간 · 종류 · 결과로 찾아본다
- * (사용자 결정 2026-12-09).
- *
- * ```
- * ┌ 기간 [오늘 | 최근 7일 | 기간 선택]  라벨 [전체 | 자재 LOT | 생산 LOT | 위치]  결과 [전체 | 실패]  [검색] ┐
- * ├ 표: 발행 일시 · 라벨 · 대상 · 품목 코드 · 품목명 · 발행 회차 · 재발행 사유 · 작업자 · 결과               ┤
- * │                                                                              총 N건 ‹ 1 / 3 ›        │
- * ├─────────────────────────────────────────────────────────────────────────── [라벨 재출력] ┤
- * ```
- *
- * ⭐ 고른 줄은 그 라벨의 원래 화면과 같은 판으로 다시 찍는다 — 사유는 매번 고른다. 다시 찍을 수 없는 줄
- *    (폐번된 LOT 등)에는 선택 칸이 없다. 고른 것은 조건 · 쪽을 바꾸면 풀린다.
- */
 export const PopLabelHistoryScreen = () => {
   const { workerNo } = usePopIdentity();
   const uom = useUomLookup();
@@ -164,7 +149,6 @@ export const PopLabelHistoryScreen = () => {
     isPrinterSelectable ? rememberedPrinter : null,
   ).printer;
 
-  /* 조건을 바꾸면 1쪽부터 — 고른 줄은 그 쪽의 것이라 함께 푼다. */
   const goFirst = (): void => {
     setPage(1);
     setPicked(new Set());
@@ -338,7 +322,6 @@ export const PopLabelHistoryScreen = () => {
               </PuNote>
             )}
 
-            {/* 쪽당 줄 수를 재는 칸 — 늘 그려 두고 줄이 없을 때만 감춘다. */}
             <div
               ref={fitRef}
               className="plh-table"

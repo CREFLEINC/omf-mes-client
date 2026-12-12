@@ -15,10 +15,6 @@ export interface SubmitConfirmDialogProps {
   onConfirm: () => void;
 }
 
-/**
- * `work-order-close/close-confirm-dialog.tsx`를 구조 원형으로 삼는다(계획서 결정).
- * 확인 팝업 시안(#360) — 대상 상자 · 질문 · 안내 줄.
- */
 export const SubmitConfirmDialog = ({
   shipmentRequestNo,
   banner,

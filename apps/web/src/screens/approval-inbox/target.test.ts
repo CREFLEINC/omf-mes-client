@@ -7,7 +7,6 @@ import type { ApprovalTarget } from './types';
 
 const t = messages.approvalInbox;
 
-/** 대상 하나. **네 갈래를 만드는 축은 `openable`·`screenId`·매핑표 셋뿐이다.** */
 const target = (openable: boolean, screenId?: string, displayName = '합성 대상 문서 가') => {
   const made: ApprovalTarget = {
     targetTypeCode: 'GOODS_RECEIPT',
@@ -32,7 +31,6 @@ describe('대상 열기 판정', () => {
   });
 
   it('열 수 있다는데 화면 ID가 없으면 그 사실로 잠긴다', () => {
-    /* 스키마상 가능한 조합이다 — `openable`은 required이고 `screenId`는 아니다. */
     expect(judgeTargetOpen(target(true), 9001, FILLED_ROUTES)).toEqual({ kind: 'noScreenId' });
   });
 
@@ -59,7 +57,6 @@ describe('대상 열기 판정', () => {
   });
 
   it('매핑표에 줄이 생기면 열린다 — 자리표시가 죽은 가지가 아니다', () => {
-    /* 전환 감지기(계획 M28). 잠금을 상수로 굳히면 이 단언이 깨진다. */
     expect(judgeTargetOpen(target(true, 'W-99-99'), 9001, FILLED_ROUTES)).toEqual({
       kind: 'open',
       path: '/synthetic/target?syntheticId=9001',

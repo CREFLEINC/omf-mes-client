@@ -36,10 +36,6 @@ describe('toQualificationDrafts', () => {
     });
   });
 
-  /*
-   * 화면에 입력칸이 없는 값이다 — 초안에 담아 두지 않으면 저장할 때
-   * 서버에 있던 값이 **조용히 지워진다**.
-   */
   it('인증자를 초안에 보존한다', () => {
     expect(toQualificationDrafts([saved()])[0]?.certifiedBy).toBe(7001);
   });
@@ -72,7 +68,6 @@ describe('createQualificationDraft', () => {
   });
 
   it('유효 시작은 누른 날(로컬 달력)로 채운다', () => {
-    // 한국 오전 8시 — UTC 로는 전날이다.
     expect(createQualificationDraft(new Date(2026, 11, 1, 8, 0)).validFrom).toBe('2026-12-01');
   });
 
@@ -95,7 +90,6 @@ describe('upsertQualificationDraft · removeQualificationDraft', () => {
     expect(upsertQualificationDraft(drafts, added)).toHaveLength(2);
   });
 
-  /* 수정이 순서를 흔들면 사용자가 다시 찾아야 한다. */
   it('있는 키는 자리를 지킨 채 값만 바꾼다', () => {
     const drafts = toQualificationDrafts([
       saved({ workerQualificationId: 8001 }),
@@ -119,10 +113,6 @@ describe('upsertQualificationDraft · removeQualificationDraft', () => {
 });
 
 describe('toQualificationsPayload', () => {
-  /*
-   * C67 — 계약의 요청 항목은 여섯뿐이고 **식별자가 없다.**
-   * W-06-01·W-06-02의 전체 치환과 반대다.
-   */
   it('행 식별자와 작업자 번호를 싣지 않는다', () => {
     const [item] = toQualificationsPayload(toQualificationDrafts([saved()]));
     const body = item as unknown as Record<string, unknown>;
@@ -131,7 +121,6 @@ describe('toQualificationsPayload', () => {
     expect('workerId' in body).toBe(false);
   });
 
-  /* C68 — 되돌려 싣지 않으면 서버에 저장돼 있던 값이 조용히 지워진다. */
   it('기존 행의 인증자를 서버가 준 값 그대로 싣는다', () => {
     expect(toQualificationsPayload(toQualificationDrafts([saved()]))[0]?.certifiedBy).toBe(7001);
   });
@@ -142,7 +131,6 @@ describe('toQualificationsPayload', () => {
     expect(body).toHaveProperty('certifiedBy', null);
   });
 
-  /* 새 행에서 선택하지 않은 값은 서버 기본 동작을 지키도록 키 자체를 뺀다. */
   it('새 행에서 인증자를 고르지 않으면 키 자체가 없다', () => {
     const body = toQualificationsPayload([createQualificationDraft()])[0] as unknown as Record<
       string,
@@ -188,10 +176,6 @@ describe('toQualificationsPayload', () => {
 });
 
 describe('duplicateKeyOf', () => {
-  /*
-   * 계약의 유일 제약이 `COALESCE(process_id,0)`으로 접힌다 —
-   * **공정을 비운 두 줄은 같은 짝이다.**
-   */
   it('공정을 비운 줄끼리 같은 키를 갖는다', () => {
     const a = createQualificationDraft();
     const b = createQualificationDraft();
@@ -212,7 +196,6 @@ describe('duplicateKeyOf', () => {
     expect(duplicateKeyOf(a)).not.toBe(duplicateKeyOf(b));
   });
 
-  /* 공정 `0`은 계약에 없는 값이지만 접힌 축과 섞이지 않게 둔다. */
   it('공정이 비어 있는 것과 0인 것을 같은 축으로 접는다', () => {
     const empty = createQualificationDraft();
     const zero = {

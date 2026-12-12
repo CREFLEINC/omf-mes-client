@@ -1,4 +1,3 @@
-/** P-04-07 출하 완료(POP · 피처 010). 용어는 GLOSSARY.md 의 출하 묶음을 따른다. */
 export const popShipmentComplete = {
   title: 'Hoàn tất xuất hàng',
 
@@ -201,10 +200,8 @@ export const popShipmentComplete = {
       `${no} ${warehouse} (${plant})`,
   },
   failure: {
-    /* 409 ALREADY_COMPLETED 인데 다시 읽어도 완료되지 않은 지시서(검증 1회차 F-3) — 아무 말 없이 두지 않는다. */
     alreadyNotDone:
       'Máy chủ từ chối vì «đã hoàn tất xuất hàng» nhưng lệnh này vẫn chưa hoàn tất. Hãy nhấn [Làm mới] ở trên cùng, nếu vẫn không được hãy báo người phụ trách.',
-    /* 서버 문구를 함께 보인다 — 작업자가 담당자에게 그대로 전할 수 있게. */
     withMessage: (base: string, message: string): string => `${base} (Máy chủ: ${message})`,
     blocked: 'Vừa phát sinh lý do không thể xuất hàng. Hãy xem lại các lý do.',
     changed: 'Lệnh xuất hàng vừa thay đổi. Hãy nhấn [Làm mới] ở trên cùng rồi hoàn tất.',

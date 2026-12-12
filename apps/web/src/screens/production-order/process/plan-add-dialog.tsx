@@ -31,11 +31,6 @@ export interface PlanAddTarget {
   defaults: NewProductionPlanDefaults;
   lines: readonly PlanLine[];
 }
-/**
- * 화면이 편집 중인 계획(저장 전 행 포함) — 라인의 하루가 비었는지 볼 때 쓴다. `orderNo` 는 안내에 적는 번호.
- * `targetId`(그 계획의 ERP W/O — `PlanAddTarget.id`)가 고른 ERP W/O 와 같으면 안내에 자기 번호 대신 `label`(계획 번호 ·
- * 「2026-12-10 / 400 EA」)을 적는다.
- */
 export interface PlanAddExisting {
   planDate: string;
   plannedLineId: string;
@@ -57,7 +52,6 @@ export const PlanAddDialog = ({
   targets: readonly PlanAddTarget[];
   initialOrder?: string;
   existing?: readonly PlanAddExisting[];
-  /** 화면이 편집 중인 ERP W/O 번호 — 그 계획은 `existing` 으로 보므로 서버에 물을 때 뺀다. */
   orderIds?: readonly number[];
   onClose: () => void;
   onAdd: (id: string, draft: ProductionPlanDraft) => void;
@@ -70,9 +64,7 @@ export const PlanAddDialog = ({
     targets.find((target) => target.id === initialOrder) ??
     (targets.length === 1 ? targets[0] : undefined);
   const [id, setId] = useState(initial?.id ?? '');
-  /* 한 라인 · 한 날 · 한 교대에는 계획 하나(line-day-plans.ts) — 이 화면의 계획이 찬 칸. */
   const here = takenLineShifts(existing.map((row) => ({ ...row, by: row.orderNo })));
-  /* 처음 채우는 날이 이 화면의 계획과 겹치면 다음 빈 날로 옮긴다 — 열자마자 막힌 날을 내밀지 않는다. */
   const freeDate = (planDate: string, lineId: string, shift: string) => {
     let date = planDate;
     for (
@@ -83,7 +75,6 @@ export const PlanAddDialog = ({
       date = shiftPlanDate(date, 1);
     return date;
   };
-  /* 라인이 있으면 교대도 정한다 — 기본은 그 공장의 첫 교대(사용자 결정 2026-12-02). */
   const defaultShift = (target: PlanAddTarget | undefined, lineValue: string) =>
     lineValue === ''
       ? ''
@@ -119,7 +110,6 @@ export const PlanAddDialog = ({
   const target = targets.find((target) => target.id === id);
   const shifts = planShifts.shiftsOf(target?.plantId);
   const firstShift = firstShiftId(shifts);
-  /* 교대를 늦게 받았으면 라인이 정해진 칸에 첫 교대를 채운다(날짜는 사람이 고른 그대로 둔다). */
   useEffect(() => {
     if (firstShift === '') return;
     setDraft((current) =>
@@ -149,7 +139,6 @@ export const PlanAddDialog = ({
         ),
       )
     : undefined;
-  /* 날짜와 라인을 다 골라야 묻는다. 교대가 비었으면 그날 모든 교대와 견준다. */
   const slotReady = draft.planDate !== '' && draft.plannedLineId !== '';
   const taken = useTakenLineShifts(
     target?.plantId ? [target.plantId] : [],
@@ -158,7 +147,6 @@ export const PlanAddDialog = ({
     orderIds,
     slotReady,
   );
-  /* 이 화면의 계획이 차지했으면 그 줄을, 같은 ERP W/O 면 그 줄 이름까지 안내에 적는다. */
   const hereRow = slotReady
     ? existing.find(
         (row) =>
@@ -182,7 +170,6 @@ export const PlanAddDialog = ({
       : otherBy === undefined
         ? undefined
         : { by: otherBy };
-  /* 공장을 모르면 서버에 묻지 못한다 — 화면의 계획만 견준다. */
   const slotUnknown = slotReady && takenBy === undefined && !!target?.plantId && !taken.isSuccess;
   const lineName = target?.lines.find((line) => String(line.id) === draft.plannedLineId)?.name;
   const qty = Number(draft.plannedQty);
@@ -229,7 +216,6 @@ export const PlanAddDialog = ({
           ERP W/O와 계획일을 지정하고 추가 편성 가능한 수량 이내에서 생산량과 단위 소수 자릿수를
           확인하세요.
         </p>
-        {/* 「추가 편성 가능」 정보 상자는 W/O 칸 왼쪽(사용자 지시 · #360) — 좁으면 다음 줄로. */}
         <div className="erp-wo-plan-add-target">
           {target && (
             <InfoFacts
@@ -303,7 +289,6 @@ export const PlanAddDialog = ({
             <label className="field-label" htmlFor={lineId}>
               생산 라인
             </label>
-            {/* 찾기 창 대신 펼침 선택칸(사용자 지시 · #360) — 선택지는 종전 찾기 창과 같은 이 ERP W/O 의 허용 라인. */}
             <Select
               id={lineId}
               aria-label="추가할 계획 생산 라인"
@@ -323,7 +308,6 @@ export const PlanAddDialog = ({
               }
             />
           </div>
-          {/* 교대(사용자 결정 2026-12-02) — 라인을 고르면 필수. 한 라인 · 한 날 · 한 교대에는 계획 하나. */}
           <div className="field-cell erp-wo-plan-add-shift">
             <label className="field-label" htmlFor={shiftId}>
               교대

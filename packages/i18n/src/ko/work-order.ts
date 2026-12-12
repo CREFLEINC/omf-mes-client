@@ -29,7 +29,6 @@ export const workOrder = {
       openAssignment: '4M 배정으로 이동',
       contextPane: '선택 생산계획',
       editorPane: '작업지시 배정 편집',
-      /** 두 구획 위에서 한 번만 쓰는 제목 — 카드마다 W/O 번호를 반복하지 않는다 */
       selectedHeading: (workOrderNo: string): string => `선택한 W/O ${workOrderNo}`,
       context: (productionOrderNo: string, total: number): string =>
         `P/O ${productionOrderNo}, W/O ${String(total)}건`,
@@ -85,7 +84,6 @@ export const workOrder = {
       `${String(start)}–${String(end)} / 전체 ${String(total)}건`,
     total: (total: number): string => `전체 ${String(total)}건`,
   },
-  /** 4M 화면 목록 전용 — 생산계획·W/O 마감이 함께 쓰는 `pageNav` 는 그대로 둔다. */
   assignmentPageNav: { label: '작업지시 쪽 이동', prev: '이전', next: '다음' },
   pageNav: {
     label: '작업지시 쪽 이동',
@@ -99,14 +97,10 @@ export const workOrder = {
     },
   },
   validationPane: {
-    /* 검증 결과 표시 문구 — W-02-03·W-02-04 가 같이 쓴다(사용자 지시 2026-09-20). */
-    /** 통과 칩과 겹치지 않게 숫자만 남긴다(사용자 지시 2026-09-20). */
     clean: '차단 0건, 경고 0건',
     checksTitle: '확인 항목',
     resultTitle: '결과',
-    /** 배정이 없어 돌지 않은 검사가 있을 때만 한 번 보인다 */
     skippedNote: '배정되지 않은 설비, 금형, 작업자 관련 항목은 검증 대상에서 제외됩니다.',
-    /** 서버 작업지시 검증이 도는 검사들. 배정이 없는 자원은 그 검사를 돌지 않는다. */
     checks: {
       equipmentStatus: '설비 사용 가능 상태',
       equipmentCalibration: '설비 검교정 기한',
@@ -114,7 +108,6 @@ export const workOrder = {
       moldStatus: '금형 사용 가능 상태',
       moldLife: '금형 수명',
     },
-    /** 돌지 않은 검사를 「이상 없음」이라고 말하지 않는다 — 대상이 아니었다고 말한다 */
     checkState: { checked: '이상 없음', skipped: '해당 없음' },
 
     panes: { validation: '작업지시 검증' },
@@ -134,22 +127,17 @@ export const workOrder = {
   },
   resourcePane: {
     pane: '작업지시 자원 배정',
-    /** W/O 번호는 두 구획 위에서 한 번만 쓴다(사용자 지시 2026-09-20). */
     heading: '4M 자원배정',
     warning: '자원별로 1개만 배정할 수 있습니다. 추가 배정이 필요하면 W/O를 분할해 주세요.',
     placeholder: '선택하세요',
-    /** 별표 옆 한마디 — 칸 아래에 문장을 다시 쓰지 않는다(사용자 지시 2026-09-20) */
     requiredHint: '필수 입력',
     clearOption: '배정 없음',
-    /** 설비·금형(매핑·최근 사용)과 교대·작업자 후보 — 누르면 그 칸에 배정한다. */
     recommendation: {
       label: '추천',
       sources: { DEFAULT: '기본', MAPPED: '매핑', RECENT: '최근' },
       busy: '같은 시간대 배정 있음',
       outOfService: '비가동',
-      /* 칩 안에 넣는 짧은 말 — 긴 문장은 접근 이름이 말한다. */
       short: { busy: '사용 중', workerBusy: '배정 있음', outOfService: '비가동' },
-      /* 지금 칸의 값과 같은 후보. 색만으로 알리지 않는다. */
       assigned: '배정됨',
     },
     cards: { machine: '설비', man: '작업자', tool: '금형', material: '위치' },
@@ -162,7 +150,6 @@ export const workOrder = {
       defaultFgLocation: '기본 완제품 위치',
       defaultScrapLocation: '기본 스크랩 위치',
     },
-    /** 담당 작업자는 창에서 찾아 고른다 — 품목·공급사 선택 창과 같은 방식(사용자 지시 2026-09-20). */
     workerPicker: {
       open: '코드나 이름으로 검색',
       clear: '담당 작업자 지우기',

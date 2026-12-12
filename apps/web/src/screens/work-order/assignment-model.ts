@@ -44,10 +44,6 @@ export interface WorkOrderAssignmentDraftValidation {
 
 const isPositiveSafeInteger = (value: number): boolean => Number.isSafeInteger(value) && value > 0;
 
-/*
- * 계획 시각 칸은 «공장 시각»이다 — 브라우저 시간대로 읽으면 한국에서 연 화면이 두 시간 늦게 보이고,
- * 교대 시각(공장 벽시계)과도 어긋난다.
- */
 const toOffsetDateTime = (local: string): string => `${local}:00${PLANT_UTC_OFFSET}`;
 
 const toLocalDateTime = (value: string | null): string => {
@@ -60,16 +56,8 @@ const addDays = (date: string, days: number): string => {
   return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
 };
 
-/** 교대가 없는 공장의 근무일 시작 — 서버 전개와 같은 값이다. */
 const DEFAULT_DAY_START = '08:00';
 
-/**
- * 계획일과 교대로 계획 시작·종료(공장 시각)를 낸다.
- *
- * - 교대를 고르면 그 교대 시각. 자정을 넘기는 교대는 다음 날 끝난다.
- * - 고르지 않으면 근무일 하루 — 가장 이른 활성 교대 시작부터 24시간(서버가 W/O 를 만들 때와 같다).
- *   근무일은 그 생산(주간 + 야간)이 시작한 날이다.
- */
 export const plannedWindowLocal = (
   planDate: string,
   shiftId: string,
@@ -158,10 +146,6 @@ export const validateWorkOrderAssignmentDraft = (
     }
   }
 
-  /*
-   * 생산 라인과 생산품 입고 위치를 확인한다. WIP는 서버가 라인 기본값으로 적용하고
-   * 스크랩 위치는 계획 화면에서 입력받지 않는다.
-   */
   for (const field of REQUIRED_ASSIGNMENT_FIELDS) {
     if (draft[field].trim() === '') fieldErrors[field] = 'REQUIRED';
   }

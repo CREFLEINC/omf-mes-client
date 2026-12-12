@@ -7,10 +7,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiRequestError } from '../../patterns/request';
 import { LoadErrorBanner, describeLoadError } from './load-error-banner';
 
-/**
- * 이 부품은 여러 화면의 같은 이름 부품과 판정 로직이 같다 — 표현 전용이라 렌더 단언만 두고,
- * `describeLoadError`는 다섯 갈래로 갈리는 판정이라 갈래마다 고정한다.
- */
 describe('describeLoadError', () => {
   it('연결이 끊긴 경우는 연결을 확인하라고 안내한다', () => {
     expect(describeLoadError({ kind: 'network' })).toBe(messages.httpError.offline);

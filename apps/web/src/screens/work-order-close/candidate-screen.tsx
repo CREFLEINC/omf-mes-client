@@ -100,7 +100,6 @@ import {
 import { useProductionLineLookup } from '../work-order-progress/lookups';
 import './detail-sheet.css';
 
-/** P/O 목록을 다 받지 못했으면(받는 중 · 실패 · 일부만) P/O 칸을 잠근다 — 칸 아래 안내문은 두지 않는다. */
 const isProductionOrderLookupIncomplete = (
   query: ReturnType<typeof useWorkOrderCloseProductionOrders>,
 ): boolean => query.isError || query.isPending || query.data?.truncated === true;
@@ -160,12 +159,6 @@ interface WorkOrderCloseExecutionRequestSource {
   blockers: readonly WorkOrderCloseBlocker[];
   draft: WorkOrderCloseInputDraft;
 }
-/**
- * 마감 요청 — 상세가 «고른 W/O의 것»으로 서 있고 판정·차단이 풀려야 만든다.
- *
- * ERP 송신 항목 설정은 관문이 아니다 — 전역 설정의 «읽기 표시»이고 마감 본문에 싣지 않는다
- * (`close-request.ts`). 설정 조회가 실패해도 마감 자체는 막지 않는다.
- */
 export const toWorkOrderCloseExecutionRequest = (
   source: WorkOrderCloseExecutionRequestSource,
 ): components['schemas']['WorkOrderClose'] | null => {
@@ -192,7 +185,6 @@ export const toWorkOrderCloseSelectedDraft = (
 
 const confirmText = messages.workOrderClose.confirm;
 
-/** 확인 창이 되풀이할 값 — 판정과 그 판정이 요구한 입력만 싣는다. */
 export const toWorkOrderCloseConfirmDetails = (source: {
   detailState: WorkOrderCloseDetailScreenState;
   judgment: WorkOrderCloseCompletionJudgment | null;
@@ -236,7 +228,6 @@ export const toWorkOrderCloseConfirmDetails = (source: {
   return details;
 };
 
-/** 마감과 함께 일어나는 일. 진행 중 LOT 을 모르면 없다고 단정하지 않는다. */
 export const toWorkOrderCloseWarnings = (source: {
   detailState: WorkOrderCloseDetailScreenState;
   openLots: WorkOrderCloseOpenLots | 'UNKNOWN' | 'CHECKING' | undefined;
@@ -268,7 +259,6 @@ export const WorkOrderCloseCandidateScreen = () => {
   const status = useWorkOrderCloseCodeValues(WORK_ORDER_CLOSE_CODE_GROUPS.status);
   const productionOrders = useWorkOrderCloseProductionOrders();
   const reasons = useWorkOrderCloseCodeValues(WORK_ORDER_CLOSE_CODE_GROUPS.varianceReason);
-  /* 머리 표 생산라인 칸 — W/O 진행현황과 같은 이름표(「코드 · 이름」). */
   const lines = useProductionLineLookup();
   const initialization = useMemo(
     () =>
@@ -289,7 +279,6 @@ export const WorkOrderCloseCandidateScreen = () => {
     draft: { ...EMPTY_WORK_ORDER_CLOSE_INPUT_DRAFT },
   }));
   const draft = toWorkOrderCloseSelectedDraft(ownedDraft, state.selectedWorkOrderId);
-  /* 고른 줄을 다시 눌러 풀 때 적던 잔량 처리·차이 사유·비고가 사라지는가 — 있으면 먼저 묻는다(#360). */
   const deselectConfirm = useDeselectConfirm();
   const hasDraftInput =
     draft.remainderDisposition !== null || draft.varianceReasonCode !== '' || draft.remarks !== '';
@@ -304,34 +293,22 @@ export const WorkOrderCloseCandidateScreen = () => {
   }, [state.selectedWorkOrderId]);
 
   const filters = toWorkOrderCloseCandidateFilters(state, -new Date().getTimezoneOffset());
-  /* 「마감」과 「최종 마감 전」(피처 017) 보기는 마감된 W/O 를 본다 — 상세가 마감 결과 · 최종 마감 · 일자별 실적으로 선다. */
   const closedView = isClosedStatusView(state.appliedFilters.statusCode);
   const notFinalizedView = state.appliedFilters.statusCode === NOT_FINALIZED_STATUS_FILTER;
-  /* 「최종 마감 대기 · 소모 불일치」 보기(피처 020 FR-018). */
   const mismatchView = state.appliedFilters.statusCode === CONSUMPTION_MISMATCH_STATUS_FILTER;
   const canFinalize = useCanFinalizeWorkOrder();
-  /* 마감된 작업지시 상세의 단추 줄 자리 — 자재 정산 구역이 단추를 여기로 보낸다. */
   const [closedActionSlot, setClosedActionSlot] = useState<HTMLDivElement | null>(null);
-  /* 마감과 다른 상태를 함께 체크한 보기(사용자 결정 2026-12-10) — 목록에 마감된 줄과 아닌 줄이 섞인다. */
   const mixedView = isMixedStatusView(state.appliedFilters.statusCode);
-  /* 진행 · 중단을 체크했을 때만 일괄 마감 체크 칸을 둔다 — 마감 · 취소만 보면 마감할 줄이 없다. */
   const hasClosableStatus = splitStatusFilter(state.appliedFilters.statusCode).codes.some((code) =>
     CLOSABLE_WORK_ORDER_STATUSES.includes(code),
   );
   const candidate = useWorkOrderCloseCandidates(filters);
   const candidates = candidate.data?.items ?? [];
-  /*
-   * 상세는 고른 줄의 상태를 따른다(사용자 결정 2026-12-10) — 마감된 줄이면 마감 결과 · 자재 정산, 아니면 마감 전 상세.
-   * 마감만 본 보기는 늘 마감 상세다.
-   */
   const selectedStatusCode = candidates.find(
     (item) => item.workOrderId === state.selectedWorkOrderId,
   )?.statusCode;
   const closedDetail = closedView || selectedStatusCode === 'CLOSED';
   const closeSelectedWorkOrderId = closedDetail ? null : state.selectedWorkOrderId;
-  /*
-   * 일괄 마감 체크(사용자 결정 2026-12-10 안 B) — 조회 조건이나 쪽이 바뀌면 비운다(보이지 않는 줄을 마감하지 않게).
-   */
   const [checked, setChecked] = useState<ReadonlyMap<number, BatchCloseTarget>>(() => new Map());
   const [batchOpen, setBatchOpen] = useState(false);
   const filtersKey = JSON.stringify(filters);
@@ -371,7 +348,6 @@ export const WorkOrderCloseCandidateScreen = () => {
     return value === undefined ? code : toWorkOrderCloseCodeLabel(value);
   };
   const listSplit = usePaneSplit('omf-mes:work-order-close:list', 0.4);
-  /* 목록 | 상세 공용 분할 — [좌우 | 상하] 배치 단추와 상하일 때 목록 높이 막대(입고 관리와 같은 짜임 · #360). */
   const { splitRef, aboveRef } = useFitToViewport();
   const layout = useSplitOrientation('omf-mes:work-order-close:split-orientation');
   const isStacked = layout.orientation === 'column';
@@ -467,7 +443,6 @@ export const WorkOrderCloseCandidateScreen = () => {
       hasOpenSession = openSession.data.hasOpenSession;
     }
   }
-  /* LOT 을 미달로 마감할 때 고른 사유가 W/O 에 실려 있다 — 같은 것을 다시 고르게 하지 않는다. */
   const savedReasonCode =
     detailState.kind === 'RESOLVED' ? detailState.detail.completionVarianceReasonCode : null;
   const isReasonPrefilled =
@@ -521,7 +496,6 @@ export const WorkOrderCloseCandidateScreen = () => {
       kind: 'RESOLVED',
       blockers,
     };
-  /* 그대로 남는 LOT 을 알리기 전에는 마감을 열지 않는다 — 확인 창이 그 사실을 빼고 묻게 된다. */
   const isCheckingOpenLots = closeSelectedWorkOrderId !== null && openLots.isPending;
   const executionCandidate = toWorkOrderCloseExecutionRequest({
     selectedWorkOrderId: state.selectedWorkOrderId,
@@ -542,14 +516,12 @@ export const WorkOrderCloseCandidateScreen = () => {
     : openLots.isPending
       ? 'CHECKING'
       : openLots.data;
-  /* 확인 팝업은 남는 LOT 번호를 안내 문장에서 떼어 줄마다 보인다 — 나머지 안내는 화면 배너와 같다. */
   const isOpenLotsKnown = detailState.kind === 'RESOLVED' && typeof openLotsSource === 'object';
   const confirmOpenLotNos = isOpenLotsKnown ? openLotsSource.lotNos : [];
   const confirmWarnings = toWorkOrderCloseWarnings({
     detailState,
     openLots: isOpenLotsKnown ? { ...openLotsSource, lotNos: [] } : openLotsSource,
   });
-  /* 일자별 실적 — 마감 판단과 무관한 읽기 구획이라 고른 W/O 마다 따로 둔다(펼침 상태도 함께 초기화). */
   const dailyUom =
     dailyResults.data === undefined
       ? null
@@ -558,7 +530,6 @@ export const WorkOrderCloseCandidateScreen = () => {
   const dailyResultsPane =
     state.selectedWorkOrderId === null ? null : (
       <WorkOrderCloseDailyResultsPane
-        /* 마감 실행 부품도 W/O 번호를 키로 쓴다 — 같은 부모 안에서 키가 겹치지 않게 앞말을 붙인다. */
         key={`daily-${String(state.selectedWorkOrderId)}`}
         unitLabel={dailyUom?.kind === 'named' ? dailyUom.label : null}
         hideOrderFacts={!closedDetail}
@@ -588,10 +559,6 @@ export const WorkOrderCloseCandidateScreen = () => {
       draft: update(toWorkOrderCloseSelectedDraft(current, state.selectedWorkOrderId)),
     }));
 
-  /*
-   * 목록 접기(#350) — 제목 줄 「목록 접기」 · 가운데 막대의 접기 단추. 접으면 목록 자리에 「목록 N건」 탭이 선다
-   * (공용 분할 `po-board-split` · #360).
-   */
   const listCollapse = {
     collapsed: listSplit.collapsed,
     onToggle: listSplit.toggleCollapsed,
@@ -603,7 +570,6 @@ export const WorkOrderCloseCandidateScreen = () => {
   };
   return (
     <div className="work-order-close-workspace">
-      {/* 탐색 경로 — W/O 진행현황 조회와 같이 맨 위에(사용자 지시 2026-12-05). */}
       <Breadcrumb
         className="page-crumb"
         aria-label={messages.common.shell.breadcrumb}
@@ -619,10 +585,6 @@ export const WorkOrderCloseCandidateScreen = () => {
           productionOrderOptions={toWorkOrderCloseProductionOrderOptions(
             productionOrders.data?.items ?? [],
           )}
-          /*
-           * 마감 상태 체크 박스(사용자 결정 2026-12-10) — 진행 · 중단 · 마감 · 취소. 「자재 정산 전」 · 「정산 대기」 합성
-           * 보기(피처 017 · 020)는 「조건 더보기」의 자재 정산 칸으로 옮겼다.
-           */
           statusOptions={toWorkOrderCloseCodeOptions(status.data?.items ?? []).filter((option) =>
             STATUS_CHECK_CODES.includes(option.value),
           )}
@@ -670,7 +632,6 @@ export const WorkOrderCloseCandidateScreen = () => {
                   : 'close'
           }
           onSelect={(workOrderId) => {
-            /* 고른 줄을 한 번 더 누르면 고르기를 푼다(사용자 지시 2026-11-24) — 적던 것이 있으면 먼저 묻는다(#360). */
             if (workOrderId === state.selectedWorkOrderId) {
               deselectConfirm.request(hasDraftInput, () => dispatch({ type: 'CLEAR_SELECTION' }));
               return;
@@ -711,10 +672,6 @@ export const WorkOrderCloseCandidateScreen = () => {
           />
         )}
         {closedDetail ? (
-          /*
-           * 마감된 작업지시 상세도 마감 전 상세와 같은 한 칸(사용자 지시 2026-12-10 「다른 화면이랑 톤앤매너」) — 마감 결과 격자 표 →
-           * 자재 정산 → 일자별 실적을 쌓고, 자재 정산 단추 줄은 칸 바닥에 붙는다.
-           */
           <section
             aria-label={messages.workOrderClose.detailSummary.closedPane}
             className="pane po-board-pane work-order-close-sheet"
@@ -743,7 +700,6 @@ export const WorkOrderCloseCandidateScreen = () => {
                 }
               />
             )}
-            {/* 「마감 결과」 바로 아래, 「실적 목록」 위(피처 017 · screens/W-02-05 노트). */}
             {detail.data === undefined ||
             detail.data.workOrderId !== state.selectedWorkOrderId ||
             detail.data.statusCode !== 'CLOSED' ? null : (
@@ -758,17 +714,12 @@ export const WorkOrderCloseCandidateScreen = () => {
             <div ref={setClosedActionSlot} className="work-order-close-actions" />
           </section>
         ) : checkedTargets.length > 0 ? (
-          /* 체크한 줄이 있으면 상세 자리에 선택 요약(사용자 결정 2026-12-10 안 B). 체크를 풀면 상세로 돌아온다. */
           <WorkOrderBatchSelectionPane
             targets={checkedTargets}
             onClear={() => setChecked(new Map())}
             onClose={() => setBatchOpen(true)}
           />
         ) : (
-          /*
-           * 마감 상세(사용자 결정 2026-12-08 안 A) — 머리 표 → 마감 전 할 일 → 일자별 실적을 한 칸 안에 쌓고, 단추 줄은 칸 아래에
-           * 붙어 늘 보인다. 예전의 ERP 송신 항목(전역 설정 읽기 표시)은 이 W/O 에서 바꿀 수 없는 값이라 뺐다.
-           */
           <section
             aria-label={messages.workOrderClose.detailSummary.pane}
             className="pane po-board-pane work-order-close-sheet"
@@ -835,7 +786,6 @@ export const WorkOrderCloseCandidateScreen = () => {
           onClose={(failedIds) => {
             setBatchOpen(false);
             if (failedIds === null) return;
-            /* 마감한 줄은 목록에서 빠지고, 마감하지 못한 줄만 체크된 채 남는다. */
             setChecked(
               (current) =>
                 new Map([...current].filter(([workOrderId]) => failedIds.includes(workOrderId))),

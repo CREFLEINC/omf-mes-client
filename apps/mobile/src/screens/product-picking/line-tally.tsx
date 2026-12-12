@@ -18,20 +18,12 @@ export interface LineTallyProps {
   lines: readonly ShipmentRequestLine[];
   itemOf: (line: ShipmentRequestLine) => { itemCode: string; itemName: string };
   uomOf: (uomId: number) => string;
-  /** 방금 피킹한 라인 — 초록. */
   currentLineId: number | null;
-  /** 이미 피킹한 LOT 을 또 찍었을 때 그 라인 — 회색. */
   duplicateLineId: number | null;
-  /** 찍을 때마다 바뀌는 값 — 바뀌면 강조한 줄로 옮긴다. */
   focusKey: number | null;
   onOpen: (lineId: number) => void;
 }
 
-/**
- * 피킹 라인 표(사용자 지시 2026-11-20, 입하 등록 「이번 입하」 표와 같은 모양) — No · 품목코드 위 품목명 아래 ·
- * LOT 수 · 피킹 / 목표. 품목명은 글자를 줄여서라도 한 줄. 불합격 LOT 은 줄 안 칩으로만 알린다 - 교체는 줄을 눌러 연
- * 시트에서 한다.
- */
 export const LineTally = ({
   lines,
   itemOf,
@@ -84,10 +76,6 @@ export const LineTally = ({
               const mine = inTerminalScope(line);
               const tag = warehouseTagOf(line, tw);
 
-              /*
-               * ⭐ 이 기기 범위 밖 줄(피처 012 FR-011)은 읽기만 한다 — 점선 테 · 회색, 누를 자리 없음(LOT · 교체 · 코드 칸이
-               *    없다). 목표 · 피킹은 보여 지시서 전체 진행을 안다.
-               */
               if (!mine) {
                 const reason = line.outOfScopeReason === 'OTHER_WAREHOUSE' ? 'OTHER_WAREHOUSE' : 'OTHER_PLANT';
 
@@ -143,7 +131,6 @@ export const LineTally = ({
                         lines={1}
                         whole
                       />
-                      {/* 줄 출고 창고(피처 012) — 이 창고의 LOT 만 이 줄로 들어간다. */}
                       <span
                         className="picking-tally__warehouse"
                         data-unassigned={line.warehouse === null || line.warehouse === undefined}

@@ -1,4 +1,3 @@
-/** Phần nhập phiếu kiểm tra sản phẩm (tab nhập trên web quản trị · #316). */
 export const inspectionSheetEntry = {
   header: {
     heading: 'Thông tin phần đầu',

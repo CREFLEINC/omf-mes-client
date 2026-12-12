@@ -31,10 +31,6 @@ const source = (
 });
 
 describe('그룹유형 선택지', () => {
-  /*
-   * 계약이 `LINE`·`WORK_AREA` 둘로 닫았다(코드 사전 2026-09-03). 자리표시를 그대로 보내면
-   * 서버가 400으로 거부하므로 선택지는 계약 값 그대로이고, 표시명은 계약 설명의 낱말이다.
-   */
   it('계약이 닫은 두 값을 그 순서로 낸다', () => {
     expect(GROUP_TYPE_OPTIONS.map((option) => option.value)).toEqual(['LINE', 'WORK_AREA']);
     expect(GROUP_TYPE_OPTIONS.map((option) => option.label)).toEqual([
@@ -60,7 +56,6 @@ describe('groupTypeLabel', () => {
     expect(groupTypeLabel('WORK_AREA')).toBe(messages.equipmentMaster.groupTypes.WORK_AREA);
   });
 
-  /* 선택지에 없는 코드를 「알 수 없음」으로 그리면 모르는 값과 없는 값이 같은 모양이 된다(G-9). */
   it('선택지에 없는 코드는 코드를 그대로 보인다', () => {
     expect(groupTypeLabel('SYN-UNLISTED')).toBe('SYN-UNLISTED');
   });
@@ -94,10 +89,6 @@ describe('selectableOptions', () => {
     expect(selectableOptions(source(), '')).toEqual([{ value: '11', label: '제1공장' }]);
   });
 
-  /*
-   * 미사용 값을 빼 버리면 선택칸이 비어 보여 사용자가 값이 사라진 줄 안다.
-   * 남기되 미사용이라는 사실을 라벨에 밝힌다.
-   */
   it('지금 고른 값이 미사용이면 남기고 라벨에 표식을 붙인다', () => {
     expect(selectableOptions(source(), '12')).toEqual([
       { value: '11', label: '제1공장' },
@@ -131,14 +122,12 @@ describe('lookupLabel', () => {
     expect(lookupLabel(source([], 'failed'), '77')).toBe(messages.common.reference.failed);
   });
 
-  /* 좁혀 받은 선택지가 아니라 전체에서 찾아야 미사용 공장의 이름도 나온다. */
   it('미사용 항목의 이름도 푼다', () => {
     expect(lookupLabel(source(), '12')).toBe('제2공장');
   });
 });
 
 describe('groupDeactivateImpact', () => {
-  /* 0대와 N대는 사용자가 할 판단이 다르다 — 하나로 뭉개면 건수를 내려받는 뜻이 없다. */
   it('소속 설비가 있으면 건수를 담은 문장을 낸다', () => {
     expect(groupDeactivateImpact(12)).toBe(messages.equipmentMaster.deactivate.members(12));
   });
@@ -169,10 +158,6 @@ describe('toCodeLabels', () => {
     },
   ];
 
-  /*
-   * ⛔ **거르지 않는다.** 코드값이 사용 중지돼도 그 값을 가진 설비는 남아 있고,
-   * 그때 이름을 못 풀면 화면에 코드가 그대로 선다. 선택칸용 변환과 다른 자리다.
-   */
   it('미사용 코드값의 이름도 푼다', () => {
     expect(toCodeLabels(values)).toEqual([
       { value: 'IN_SERVICE', label: '운용' },
@@ -180,7 +165,6 @@ describe('toCodeLabels', () => {
     ]);
   });
 
-  /* ⛔ 라벨을 지어내지 않는다 — 이름이 비면 코드가 곧 이름이다. */
   it('이름이 비면 코드를 그대로 쓴다', () => {
     expect(toCodeLabels([{ ...values[0]!, codeName: '   ' }])[0]?.label).toBe('IN_SERVICE');
   });
@@ -197,7 +181,6 @@ describe('statusLabel', () => {
     expect(statusLabel('IN_SERVICE', options)).toBe('운용');
   });
 
-  /* 「알 수 없음」으로 그리면 모르는 값과 없는 값이 같은 모양이 된다(G-9). */
   it('못 찾으면 코드를 그대로 보인다', () => {
     expect(statusLabel('DISPOSED', options)).toBe('DISPOSED');
     expect(statusLabel('DISPOSED', [])).toBe('DISPOSED');
@@ -212,7 +195,6 @@ describe('lineLocationLabel — 라인 기본 위치 선택지(피처 007 · #26
     locationName: 'MFG',
   };
 
-  /* 「[창고] 위치 별칭」(사용자 지시 2026-11-30) — 별칭이 없으면 위치 이름. */
   it('별칭이 있으면 「[창고 이름] 별칭」이다', () => {
     expect(lineLocationLabel({ ...location, aliasName: '합성 별칭' })).toBe('[MFG WH] 합성 별칭');
   });

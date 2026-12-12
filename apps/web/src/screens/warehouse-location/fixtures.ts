@@ -9,14 +9,6 @@ import type {
   WarehouseFormValues,
 } from './types';
 
-/**
- * 테스트 전용 예시 데이터. 런타임 코드는 이 모듈을 참조하지 않는다 —
- * 참조하면 예시 값이 배포 번들에 들어간다.
- *
- * 여기 있는 값은 전부 지어낸 합성값이다. 실제 사번·품목코드·LOT 번호·거래처 코드·
- * 고객사명·공장 위치를 넣지 않는다(공개 저장소 경계).
- */
-
 export const warehouseFixtures: Warehouse[] = [
   {
     warehouseId: 1001,
@@ -59,7 +51,6 @@ export const warehouseFixtures: Warehouse[] = [
   },
 ];
 
-/** 3단 계층(A-01 → A-01-01 → A-01-01-01) + 최상위 형제 1건. */
 export const locationFixtures: Location[] = [
   {
     locationId: 2001,
@@ -119,7 +110,6 @@ export const locationFixtures: Location[] = [
   },
 ];
 
-/** 선택 목록 응답의 계약 표현. 화면이 만드는 선택지와 구분해 둔다. */
 export const plantFixtures: components['schemas']['Plant'][] = [
   {
     plantId: 11,
@@ -197,7 +187,6 @@ export const locationFormInitialValues: LocationFormValues = {
   aliasName: '',
 };
 
-/** 입력 오류 표시 확인용 — Phase 1은 검증 함수를 만들지 않고 오류 값을 주입한다. */
 export const warehouseFieldErrorFixtures: Record<string, string> = {
   warehouseCode: messages.warehouseLocation.validation.codeDuplicated,
 };

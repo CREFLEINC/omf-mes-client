@@ -1,15 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-02-08 W/O 진행현황 조회.
- *
- * ⚠ **「아직 못 받는다」를 무르게 옮기지 않는다.** 이 화면의 문구 절반이 서버가 아직 내려
- * 주지 않는 것을 밝히는 말이다 — 「없습니다」로 줄이면 기능이 원래 없는 것으로 읽힌다.
- *
- * ⚠ **`지연` 은 화면이 낸 참고값이다.** `delayReference` 의 「참고값」(`giá trị tham khảo`)을
- * 빼면 서버 판정처럼 읽힌다.
- */
 export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
   title: 'Tra cứu tiến độ W/O',
   breadcrumbRoot: 'Sản xuất',
@@ -33,18 +24,15 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
     includeCancelled: 'Gồm đã hủy',
     includeBomChildren: 'Gồm thành phần BOM',
 
-    /** ⛔ 「고르지 않음」이 아니라 무엇이 조회되는지를 적는다. */
     all: 'Tất cả',
 
     periodRequired: 'Tra cứu: Hãy chọn cả hai ngày của kỳ bắt đầu kế hoạch.',
     periodInvalid: 'Tra cứu: Ngày này không có trên lịch. Hãy chọn lại.',
     periodReversed: 'Tra cứu: Ngày "từ" ở sau ngày "đến". Hãy đổi chỗ hai ngày.',
 
-    /** ⛔ 넓은 기간을 막지 않는다 — 예고이지 금지가 아니다. */
     periodWide: 'Kỳ vượt quá 3 tháng. Tra cứu có thể chậm.',
   },
 
-  /** ⛔ 숫자 식별자로 메우지 않는다 — 모르면 모른다고 적는다. */
   nameUnknown: 'Đang xác nhận tên',
 
   list: {
@@ -69,7 +57,6 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
       plannedEndAt: 'Kết thúc kế hoạch',
     },
 
-    /** 「0」이 아니라 「모른다」는 뜻이다. */
     blank: '—',
 
     empty: 'Không có W/O nào khớp điều kiện. Hãy nới rộng kỳ hoặc điều kiện.',
@@ -80,7 +67,6 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
 
     delayed: 'Trễ',
 
-    /** ⛔ 빈칸으로 두면 「정상」으로 읽힌다 — 판정할 수 없다는 뜻을 값 자리에 적는다. */
     delayUnknown: 'Không đánh giá được',
   },
 
@@ -130,7 +116,6 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
       `${String(start)}–${String(end)} trong ${String(total)} mục`,
     total: (total: number) => `${String(total)} mục`,
 
-    /** ⛔ 「결과가 없습니다」로 적으면 조건을 더 만지게 된다 — 어떻게 풀 것인지를 적는다. */
     beyondLast: 'Trang này không có kết quả. Điều kiện đã hẹp lại nên số trang còn sót.',
     toFirst: 'Về trang đầu',
   },
@@ -204,7 +189,6 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
     },
   },
 
-  /** 집계는 조회 시점의 스냅샷이라 언제 기준인지가 값의 일부다. */
   basis: {
     label: (at: string) => `Cập nhật lần cuối ${at}`,
     refresh: 'Làm mới',

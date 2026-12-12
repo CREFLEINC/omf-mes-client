@@ -29,7 +29,6 @@ const warehouse = (warehouseId: number, plantId: number, code: string, name: str
   isAnyProcess: false,
 });
 
-/* 공장 질의를 모르는 서버처럼 두 공장의 창고를 함께 낸다 — 화면이 다시 걸러야 한다. */
 const WAREHOUSES = [
   warehouse(11, 1, 'A01', '합성 자재창고 A'),
   warehouse(12, 1, 'P01', '합성 제품창고 P'),
@@ -86,7 +85,6 @@ describe('W-CO-06 단말 창고(피처 002)', () => {
     const field = screen.getByRole('combobox', { name: t.terminal.warehouse });
     expect(field).toHaveTextContent(t.terminal.equipmentNone);
 
-    /* 별도 찾기 창 없이 칸 아래로 검색란과 선택지가 펼쳐진다(사용자 지시 2026-11-20 · #333). */
     await user.click(field);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(await screen.findByRole('searchbox')).toBeInTheDocument();
@@ -176,7 +174,6 @@ describe('W-CO-06 단말 창고(피처 002)', () => {
       />,
     );
 
-    /* 칸은 처음부터 자리를 지킨다 — 고를 수 없는 동안 사유를 칸 안에 적는다(사용자 결정 2026-11-24). */
     const field = screen.getByRole('combobox', { name: t.terminal.warehouse });
     expect(field).toBeDisabled();
     expect(field).toHaveTextContent(t.terminal.warehouseNeedsPlant);

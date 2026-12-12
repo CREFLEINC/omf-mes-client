@@ -105,9 +105,7 @@ describe('검사 결과 요약·목록', () => {
 
     expect(await screen.findByText('SAMPLE-REQ-B')).toBeInTheDocument();
     const table = screen.getByRole('table', { name: '검사 결과 목록' });
-    /* 품목은 품목코드 · 품목명 두 열이다(품목 표기 분리) — 8열에서 9열. */
     expect(within(table).getAllByRole('columnheader')).toHaveLength(9);
-    // 열 차례 — 종합 판정 · 검사 유형 · 의뢰번호 · 품목 · 수량 · LOT · 검사자 · 일시(사용자 2026-12-07).
     expect(
       within(table)
         .getAllByRole('columnheader')
@@ -125,7 +123,6 @@ describe('검사 결과 요약·목록', () => {
     ]);
     expect(within(table).getAllByRole('row')[1]).toHaveTextContent('SAMPLE-REQ-B');
     expect(within(table).getAllByRole('row')[2]).toHaveTextContent('SAMPLE-REQ-A');
-    // 검사 유형 칸은 코드만 — 「IQC (수입검사)」 같은 풀이를 붙이지 않는다(사용자 지시 2026-12-09).
     expect(within(table).getAllByRole('cell', { name: 'IQC' }).length).toBeGreaterThan(0);
     expect(within(table).queryByText(/수입검사/)).toBeNull();
     expect(within(table).getByRole('columnheader', { name: /검사 일시 \/ 회차/ })).toHaveAttribute(
@@ -136,7 +133,6 @@ describe('검사 결과 요약·목록', () => {
     expect(onSortChange).toHaveBeenCalledWith('inspectionRequestNo,asc');
     await user.click(screen.getByRole('button', { name: '다음' }));
     expect(onPageChange).toHaveBeenCalledWith(2);
-    // KPI 카드 · 「집계 기준」은 목록에 없다(사용자 2026-12-07 개편 안 A) — 갱신 아이콘만 제목 줄에 남는다.
     expect(screen.queryByRole('group', { name: /검사실적 요약 카드/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '집계 기준' })).not.toBeInTheDocument();
     expect(screen.queryByText(/^기준 /)).not.toBeInTheDocument();
@@ -151,7 +147,6 @@ describe('검사 결과 요약·목록', () => {
     expect(screen.queryByText('101')).not.toBeInTheDocument();
     expect(screen.getAllByText('합성 품목 (미사용)')).not.toHaveLength(0);
     expect(screen.getAllByText('불합격')).not.toHaveLength(0);
-    // 목록 · 검교정 만료 건수(요약) 두 요청.
     const viewRequests = requests.filter(
       (url) => url.pathname.startsWith('/quality/') && url.searchParams.get('size') !== '100',
     );
@@ -313,14 +308,12 @@ describe('검사 결과 요약·목록', () => {
       },
     );
 
-    // 의뢰번호는 글자다 — 줄을 눌러 상세를 연다(사용자 2026-11-02).
     const rootLink = await screen.findByText('SAMPLE-ROOT');
     const childLink = screen.getByText('SAMPLE-REINSPECTION');
     expect(rootLink).toHaveAttribute('data-depth', '0');
     expect(childLink).toHaveAttribute('data-depth', '1');
     expect(childLink).toHaveStyle({ paddingInlineStart: '1rem' });
     expect(screen.queryByText(/뿌리 결과 기준 페이지에서 재검 사슬 전체/)).not.toBeInTheDocument();
-    // 검사 결과 조회만 본다 — 단위 목록(/mdm/uoms)은 회차 조건과 상관없다.
     for (const request of requests.filter((url) => url.pathname.startsWith('/quality/')))
       expect(request.searchParams.get('finalRoundOnly')).toBe('false');
   });

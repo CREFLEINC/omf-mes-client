@@ -1,11 +1,6 @@
-/*
- * 바닥에 붙는 「출고 확정」 바(.action-bar)가 본문 위를 덮는다. 그만큼 바닥을 비우지 않으면
- * 마지막 줄이 바에 가려 읽히지도 눌리지도 않는다.
- */
 .picking-out {
   display: flex;
   flex-direction: column;
-  /* 한 화면에 들도록 구획 사이를 12px 로(사용자 결정 2026-12-02 시안 B). */
   gap: var(--space-3, 12px);
   padding: var(--space-4, 16px);
 }
@@ -24,12 +19,10 @@
   margin: 0;
 }
 
-/* 핵심 단추는 장갑 낀 손으로 누른다. 폭을 꽉 채워 겨냥하지 않아도 닿게 한다. */
 .picking-out__wide {
   width: 100%;
 }
 
-/* Select 는 스스로 라벨을 갖지 않는다. 라벨과 칸을 한 덩이로 세운다. */
 .picking-out__field {
   display: flex;
   flex-direction: column;
@@ -62,10 +55,6 @@
   padding-top: var(--space-2, 8px);
 }
 
-/*
- * 부분 출고로 생긴 분할 LOT(008 · omf-all-around#289) — 확정 배너 안에 원래 LOT → 분할 LOT 을 줄마다 보인다.
- * 분할 LOT 번호가 라벨에 찍힐 번호라 굵게, 원래 LOT 은 흐리게. 번호가 길어(40자 안팎) 어디서든 끊는다.
- */
 .picking-out__split {
   display: flex;
   flex-direction: column;
@@ -108,7 +97,6 @@
   font-weight: 500;
 }
 
-/* ── 시안 B(사용자 결정 2026-12-02) — 지시 한 줄, 라인 표, 지금 줄 카드. ── */
 .picking-out__title {
   display: flex;
   align-items: baseline;
@@ -121,7 +109,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 지시 한 줄 — 번호 · 유형 · 도착을 한 덩이로, 오른쪽 목록 아이콘이 다른 지시로 간다. */
 .pick-order {
   display: flex;
   align-items: center;
@@ -146,7 +133,6 @@
   font: var(--type-body-sm);
 }
 
-/* 한 줄 표 — 입하 등록 표와 같은 틀(테두리 · radius-lg · 흰 바탕), 머리줄은 보인다. */
 .pick-table__box {
   overflow: hidden;
   border: 1px solid var(--outline-variant);
@@ -220,10 +206,6 @@
   overflow: hidden;
 }
 
-/*
- * 품목 칸 전체가 누르는 곳 — 코드 굵게 위, 이름은 그 아래 칸 폭 전체에서 말줄임(사용자 지시 2026-12-11). 코드 옆에 이름을
- * 두면 이름이 몇 글자밖에 보이지 않았다. 지시 목록 표는 번호 한 줄뿐이라 그대로다.
- */
 .pick-table__open {
   display: flex;
   flex-direction: column;
@@ -241,7 +223,6 @@
   cursor: pointer;
 }
 
-/* 지시 목록은 줄 전체가 누르는 곳이다. */
 .pick-table__row-open {
   cursor: pointer;
 }
@@ -278,7 +259,6 @@
   justify-content: space-between;
 }
 
-/* 끝난 줄은 초록 바탕 · 왼쪽 띠, 지금 줄은 파란 바탕 · 왼쪽 띠, 보류 줄은 흐리게. */
 .pick-table tr[data-done='true'] > td {
   background: var(--semantic-success-container);
 }
@@ -299,7 +279,6 @@
   color: var(--on-surface-muted);
 }
 
-/* 표에 담지 못한 사실(보류 사유 · 전송 대기) — 행 번호로 줄을 가리킨다. */
 .pick-notes {
   display: flex;
   flex-direction: column;
@@ -326,7 +305,6 @@
   font-weight: 700;
 }
 
-/* 지금 줄 카드 — 흰 바탕 한 장(카드 안 카드 없음). */
 .pick-card {
   display: flex;
   flex-direction: column;
@@ -335,7 +313,6 @@
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-lg);
   background: var(--surface);
-  /* 숫자판이 서면 카드 꼬리를 그 위로 들인다(PICK-ISSUE-01 D3). */
   scroll-margin-block-end: 88px;
 }
 
@@ -434,7 +411,6 @@
   text-align: center;
 }
 
-/* 소포장 안내 — 이 줄 수량이 소포장 단위로 맞춰졌거나 LOT 봉지가 달라 나뉘는 것을 알린다. */
 .pick-card__note {
   margin: 0;
   color: var(--on-surface-variant);

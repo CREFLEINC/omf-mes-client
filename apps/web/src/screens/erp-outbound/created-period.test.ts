@@ -8,7 +8,6 @@ describe('created-period', () => {
   it('최근 1주일 · 1개월은 오늘을 포함해 센다', () => {
     expect(presetPeriod('week', TODAY)).toEqual({ from: '2026-10-22', to: '2026-10-28' });
     expect(presetPeriod('month', TODAY)).toEqual({ from: '2026-09-29', to: '2026-10-28' });
-    // 달 끝 — 3월 31일의 한 달은 3월 1일부터(2월에는 31일이 없다).
     expect(presetPeriod('month', new Date(2026, 2, 31))).toEqual({
       from: '2026-03-01',
       to: '2026-03-31',

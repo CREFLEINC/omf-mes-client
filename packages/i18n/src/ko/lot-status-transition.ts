@@ -2,7 +2,6 @@ export const lotStatusTransition = {
   title: 'Lot Status 판정·전이 처리',
   breadcrumbRoot: '품질 관리',
   historyLink: 'Lot Status 변경 이력 보기',
-  /** 등록·해제 사유는 공통코드 선택지다(§5-4 · G-31). 없으면 지어내지 않고 잠근다(G-2). */
   reason: {
     holdLabel: '보류 사유',
     releaseLabel: '해제 사유',
@@ -12,10 +11,8 @@ export const lotStatusTransition = {
     failed: '사유 목록을 불러오지 못했습니다. 다시 조회하세요.',
     truncated: '사유 목록을 다 불러오지 못했습니다. 다시 조회하세요.',
     empty: '등록된 사유가 없습니다. 공통코드에서 사유를 등록하세요.',
-    /** 화면이 저장을 막는 이유 — 선택지에 없는 값은 보내지 않는다. */
     unknown: '선택지에 없는 사유입니다. 다시 고르세요.',
   },
-  /** 첫 패널 — 기간·LOT 번호·자재·품질 상태로 전이 대상 LOT을 추린다. */
   candidate: {
     pane: '전이 대상 LOT',
     filters: {
@@ -31,39 +28,30 @@ export const lotStatusTransition = {
     fields: {
       lotNo: 'LOT 번호',
       item: '품목',
-      /** 표의 품목은 코드 · 이름 두 칸으로 나눠 보인다(사용자 지시 2026-11-20). */
       itemCode: '품목코드',
       itemName: '품목명',
       status: '상태',
       onHand: '보유 수량',
       held: '보류량',
     },
-    /** 행을 고르는 단추의 접근성 이름 — 표 안에서는 LOT 번호만 보이므로 이름에 붙여 준다. */
     select: (lotNo: string): string => `${lotNo} 선택`,
-    /** 상태 이름을 못 받았을 때 — 코드는 남겨 두고 이름이 없다는 것만 덧붙인다(G-33). */
     statusUnknown: (code: string): string => `${code} (이름 미확인)`,
     loading: 'LOT 후보를 불러오는 중',
     failed: 'LOT 후보를 불러오지 못했습니다.',
     retry: '다시 시도',
     empty: '조건에 맞는 LOT이 없습니다.',
-    /** 빈 목록 소제목(omf-all-around#228). */
     emptyHint: '검색 조건을 변경하거나 필터를 초기화하세요.',
   },
-  /** 고른 LOT의 식별과 현재 수량·상태를 되짚어 주는 패널. */
-  /** 전이 선택지·열린 보류를 세워 실행 칸을 열지 말지 정하는 패널. */
   preparation: {
     pane: '상태 전이 준비',
     loading: '전이 선택지를 불러오는 중',
     failed: '전이 선택지를 불러오지 못했습니다.',
     retry: '다시 시도',
     noTransition: '현재 LOT은 전이할 수 없습니다.',
-    /** LOT 상세의 「상태 변경」 줄 이름(탭 통합 · 사용자 결정 2026-12-08). */
     lineTitle: '상태 변경',
     choiceTitle: '변경할 상태',
     choiceLabel: '전이',
-    /** 고른 상태로 바꾸기 전 입력 칸을 여는 단추(사용자 시안 2026-11-02). */
     review: '상태 변경 검토',
-    /** 바꿀 수 있는 상태가 없을 때 「현재 상태」 줄 오른쪽 표시(사용자 시안 2026-11-02). */
     blocked: '상태 변경 불가',
     holds: {
       pane: '열린 보류 목록',
@@ -71,10 +59,8 @@ export const lotStatusTransition = {
       reason: '보류 사유',
       heldAt: '보류일시',
       quantity: '보류량',
-      /** 전량 보류인데 LOT 수량을 받지 못했을 때만 쓴다 — 받으면 「1,200 EA」처럼 숫자 + 단위. */
       full: '전량',
     },
-    /** 실행 칸이 서기 전에 무엇이 남았는지 알리는 한 줄. 막힌 자리와 푸는 길을 같이 적는다. */
     notes: {
       lockUnknown: 'LOT 잠금 정보를 확인하지 못해 진행할 수 없습니다.',
       holdsLoading: '열린 보류를 불러오는 중입니다.',
@@ -84,7 +70,6 @@ export const lotStatusTransition = {
       detailFailed: '보류 상세를 불러오지 못했습니다.',
     },
   },
-  /** CREATE_HOLD 실행 칸 — 보류 범위·수량·사유를 받아 확인 대화상자로 넘긴다. */
   create: {
     pane: '보류 등록 입력',
     scope: '보류 범위',
@@ -101,7 +86,6 @@ export const lotStatusTransition = {
     quantityPositive: '보류량은 0보다 커야 합니다.',
     quantityUnknown: '보류 가능 수량을 확인하지 못했습니다.',
     quantityMax: (maximum: string): string => `보류량은 보류 가능 수량 ${maximum} 이하여야 합니다.`,
-    /** 확인 대화상자가 미리 보여 주는 「이 전이가 무엇을 막는가」. */
     impact: {
       title: '이 전이가 하는 일',
       description: 'Hold는 대상 수량의 출고·출하 및 피킹을 막습니다.',
@@ -117,7 +101,6 @@ export const lotStatusTransition = {
       recovery: '다시 사용하려면 Release 전이가 필요하며, 이미 출고된 수량은 회수되지 않습니다.',
     },
   },
-  /** RELEASE_HOLD 실행 칸 — 해제 범위·수량·사유·비고를 받는다. 비고는 등록과 달리 필수다. */
   release: {
     pane: '보류 해제 입력',
     scope: '해제 범위',
@@ -127,11 +110,8 @@ export const lotStatusTransition = {
     remarks: '비고',
     quantityPlaceholder: '해제 수량을 입력하세요',
     remarksPlaceholder: '비고를 입력하세요',
-    /** 해제 팝업의 실행 단추 — 보류를 풀고 LOT 상태를 고른 상태로 바꾼다. */
     confirm: '상태 변경 및 보류 해제',
-    /** 해제 방식 묶음 이름(사용자 지시). */
     modeLabel: '해제 방식',
-    /** 해제 팝업 제목 — LOT 번호는 제목에 붙이지 않고 아래 사실 상자에 둔다(사용자 지시). */
     dialogTitle: '상태를 변경하고 보류를 해제할까요?',
     dialogLot: 'LOT',
     dialogStatus: '상태',
@@ -154,7 +134,6 @@ export const lotStatusTransition = {
       shipped: '이미 출고된 수량은 보류 해제 후에도 되돌아오지 않습니다.',
     },
   },
-  /** 409·412로 되돌아온 뒤 대화상자가 내는 말. 서버가 사유를 주면 그 말이 먼저다. */
   stale: {
     fallback: 'LOT 정보가 변경되었습니다. 최신 정보를 불러온 뒤 다시 확인하세요.',
     withStatus: (statusLabel: string): string =>

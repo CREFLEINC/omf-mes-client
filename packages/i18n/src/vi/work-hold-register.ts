@@ -1,11 +1,9 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** P-02-10 작업 중단 등록. */
 export const workHoldRegister: Translated<typeof ko.workHoldRegister> = {
   title: 'Tạm dừng công việc',
   entry: {
-    /* ⚠ 머리줄 표기는 「W/O」로 통일한다(사용자 지시 2026-09-10). */
     workOrderLabel: 'W/O',
     workerLabel: 'Mã nhân viên',
     workerUnknown: 'Chưa xác nhận mã nhân viên',
@@ -48,7 +46,6 @@ export const workHoldRegister: Translated<typeof ko.workHoldRegister> = {
       'Lý do quá nhiều nên chỉ hiện một phần. Nếu không thấy lý do cần tìm, hãy báo quản trị viên.',
     reasonFromCache:
       'Mất kết nối nên đang hiện danh sách lý do đã nhận trước đó. Có thể không phải mới nhất.',
-    /** ⭐ 비고는 작업지시 중단 본문이 받는다 — 적은 것이 실제로 저장된다. */
     remarksLabel: 'Ghi chú',
     optional: '(tùy chọn)',
     reasonPlaceholder: 'Chọn lý do tạm dừng',

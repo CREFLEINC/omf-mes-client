@@ -5,7 +5,6 @@ import { toDraft } from './draft';
 
 const t = messages.inspectionSheetTemplate;
 
-/** 두 버전의 값 한 줄 — 기준 · 비교, 다르면 changed(#208). */
 export interface CompareRow {
   key: string;
   label: string;
@@ -16,7 +15,6 @@ export interface CompareRow {
 
 export type ItemChange = 'added' | 'removed' | 'changed' | 'same';
 
-/** 검사 항목 한 줄 — 단계 · 항목 번호로 짝짓는다. */
 export interface ItemCompareRow {
   key: string;
   step: string;
@@ -28,7 +26,6 @@ export interface ItemCompareRow {
 
 const text = (value: string): string => (value.trim() === '' ? '—' : value);
 
-/** 검사표 상단 정보 · LOT 표시 자재를 두 버전으로 견준다. */
 export const compareSettings = (
   base: InspectionSheetTemplate,
   target: InspectionSheetTemplate,
@@ -66,7 +63,6 @@ export const compareSettings = (
   return rows.map(([key, label, a, b]) => ({ key, label, base: a, target: b, changed: a !== b }));
 };
 
-/** 쓰는 단계의 검사 항목을 두 버전으로 견준다 — 단계 · 항목 번호가 같으면 같은 항목이다. */
 export const compareItems = (
   base: InspectionSheetTemplate,
   target: InspectionSheetTemplate,

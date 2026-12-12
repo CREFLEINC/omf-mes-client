@@ -10,16 +10,11 @@
   margin: 0;
 }
 
-/* 크기와 줄 높이를 함께 주는 축약 토큰을 쓴다. 크기만 키우면 글자가 줄 상자를 넘는다. */
 .device-registration__headline {
   font: var(--type-title-lg);
   letter-spacing: var(--type-title-lg-tracking);
 }
 
-/*
- * 미리보기가 뒤에 있으므로 이 칸만 비워 둔다. 테두리는 어디를 비추라는 뜻이라 카메라가
- * 아직 안 열렸을 때도 자리를 지킨다.
- */
 .device-registration__viewfinder {
   display: flex;
   align-items: center;
@@ -48,7 +43,6 @@
   word-break: break-all;
 }
 
-/* 서버 주소와 바꾸는 단추를 한 줄에 둔다 - 무엇을 바꾸는지 바로 옆에 보인다. */
 .device-registration__server {
   display: flex;
   align-items: center;
@@ -64,21 +58,12 @@
   flex: none;
 }
 
-/*
- * 카메라가 열려 있는 동안에는 셸이 칠하는 바탕을 걷는다. 웹 화면이 불투명하면 그 뒤의
- * 미리보기가 한 픽셀도 보이지 않아, 작업자에게는 기기가 멈춘 것으로 보인다.
- */
 .camera-open,
 .camera-open body,
 .camera-open .mobile-shell > main {
   background: transparent;
 }
 
-/*
- * 앱바와 시스템 바 자리는 카메라가 열려도 가린다(사용자 지시 2026-09-14). 셸 바탕을 통째로
- * 걷으면 셸이 상태바·내비게이션 바 높이만큼 두는 여백까지 비어 그 자리로 미리보기가 비친다 -
- * 여백 띠만 칠해 둔다. 뷰파인더의 덮개 그림자는 본문 칸 안에서 잘려 이 자리까지 닿지 않는다.
- */
 .camera-open .mobile-shell {
   background:
     linear-gradient(var(--surface), var(--surface)) top / 100%
@@ -95,15 +80,10 @@
   background: var(--surface-container);
 }
 
-/*
- * 미리보기는 화면 전체에 깔리므로 비워 둘 칸 바깥을 도로 덮는다. 자식은 부모에 구멍을
- * 내지 못해, 상자 밖으로 한없이 번지는 그림자로 나머지를 칠한다.
- */
 .camera-open .device-registration__viewfinder {
   box-shadow: 0 0 0 100vmax var(--surface, #fff);
 }
 
-/* 덮개는 뷰파인더가 그리므로 나머지 글자를 그 위로 올린다. */
 .camera-open .device-registration > *:not(.device-registration__viewfinder) {
   position: relative;
   z-index: 1;

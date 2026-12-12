@@ -5,7 +5,6 @@ import { confirmBlockReason, inputScanModeOf, isInputScanOff } from './block-rea
 
 const gate = (verdict: PopGateVerdict) => ({ verdict, processName: null, retry: () => undefined });
 
-/* 피처 017 FR-028 — 투입 스캔을 쓰지 않는 공정은 단말 게이팅과 다른 축이다. */
 describe('isInputScanOff', () => {
   it('US6-4 단말이 열렸고 W/O 공정 줄이 투입 스캔을 쓰지 않으면 참', () => {
     expect(isInputScanOff(gate('allowed'), { materialInputManaged: false })).toBe(true);
@@ -23,7 +22,6 @@ describe('isInputScanOff', () => {
   });
 });
 
-/* 피처 018 FR-004·FR-015·K-2 — 끔 공정이라도 반제품 대조 대상 W/O 는 반제품 스캔 칸을 연다. */
 describe('inputScanModeOf', () => {
   it('US4-2 끔 공정 + wipReconcile → wipOnly(스캔 칸 열림)', () => {
     expect(
@@ -48,7 +46,6 @@ describe('inputScanModeOf', () => {
   });
 });
 
-/* 피처 017 P-02-03 — 마감된 W/O 로 화면을 새로 열면 서버가 W/O 조회를 401 「이 W/O 는 마감됐습니다 …」로 거절한다. */
 describe('confirmBlockReason — W/O 상태 거절', () => {
   it('O6 서버 문구를 그대로 보이고 「단말이나 작업지시의 공정을 확인하지 못했습니다」·매핑 안내를 붙이지 않는다', () => {
     const reason = '이 W/O 는 마감됐습니다 — W/O 목록을 새로 고쳐 확인하세요.';

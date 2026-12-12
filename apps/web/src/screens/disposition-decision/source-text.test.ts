@@ -3,8 +3,6 @@ import { describe, expect, it } from 'vitest';
 
 import { sourceTextOf, type Nonconformance } from './types';
 
-/** W-03-10 목록 「원천」 칸(G2 L8 · screens/W-03-10.md 목록 행). 지어낸 값만 쓴다. */
-
 const t = messages.dispositionDecision.inboundLot;
 
 const nc = (over: Partial<Nonconformance>): Nonconformance =>

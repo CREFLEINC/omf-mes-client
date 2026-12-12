@@ -20,7 +20,6 @@ const capturing = (pathname: string, body: unknown, seen: URL[]): StubRoute => (
 });
 
 describe('적치 지시 조회', () => {
-  /* 끝낸 지시도 함께 오면 같은 자리를 두 번 다녀온다. */
   it('적치 대기 상태로 좁혀 묻는다', async () => {
     const seen: URL[] = [];
     const fetch = createStubFetch([
@@ -35,10 +34,6 @@ describe('적치 지시 조회', () => {
     expect(seen[0]?.searchParams.get('statusCode')).toBe('PENDING');
   });
 
-  /*
-   * omf-all-around#26 — 적치에는 담당자가 없다(사용자 결정 2026-09-19). 실제 지시가 모두 담당자
-   * 없이 만들어져, 담당자로 거르면 목록이 늘 빈다. 사번을 확인했어도 조회 조건에 싣지 않는다.
-   */
   it('담당자로 거르지 않는다 — 요청에 assignedWorkerId 가 없다', async () => {
     const seen: URL[] = [];
     const fetch = createStubFetch([
@@ -62,10 +57,6 @@ describe('적치 지시 조회', () => {
   });
 });
 
-/*
- * 한 쪽(100건)만 받으면 그 뒤의 LOT 은 목록에 없는데 건수는 전체로 적혀, 화면의 수와 줄 수가 어긋났다
- * (PDA 사용성 점검 3-8).
- */
 describe('적치 대기 LOT 조회', () => {
   const lot = (lotId: number) => ({ lotId, lotNo: `LOT-${String(lotId)}` });
 
@@ -111,7 +102,6 @@ describe('적치 대기 LOT 조회', () => {
     expect(seen).toEqual([1]);
   });
 
-  /* 전체 건수가 받은 것보다 크게 적혀 와도 빈 쪽에서 멈춘다. */
   it('빈 쪽이 오면 거기서 멈춘다', async () => {
     const seen: number[] = [];
     const { result } = renderHookWithProviders(() => usePendingLots(77), {

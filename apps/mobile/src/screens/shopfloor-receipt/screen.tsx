@@ -50,19 +50,15 @@ import {
 import './screen.css';
 
 const t = messages.shopfloorReceipt;
-/* 필수 표시는 화면마다 짓지 않는다. 같은 뜻이 여러 모양으로 갈린다. */
 const required = messages.common.required;
 
 type Outcome = 'held' | 'sent' | 'rejected';
 
-/** 차이 사유의 값 목록. 식별자는 환경마다 달라 코드 그룹 이름으로 받는다. */
 const VARIANCE_REASON = 'VARIANCE_REASON';
 
-/* 숫자판이 옮겨 갈 칸을 찾는 이름. 담는 쪽과 찾는 쪽이 이 함수들을 함께 쓴다. */
 const receivedFieldId = (goodsIssueLineId: number): string =>
   `shopfloor-received-${goodsIssueLineId}`;
 
-/** 창고 보충 도착 위치 이름 — 서버가 둔 위치는 역할 이름, 사람이 만든 위치는 코드. */
 const destinationName = (location: { systemRoleCode?: string | null; locationCode: string }) =>
   location.systemRoleCode === PUTAWAY_STAGING
     ? t.issue.destinationStaging
@@ -78,7 +74,6 @@ const receivable = (issue: ScannedIssue): boolean =>
 export const ShopfloorReceiptScreen = () => {
   useScreenTitle(t.title);
   const failureText = useLoadFailure();
-  /* 확인하지 못한 까닭. 판정 훅은 까닭을 싣지 않아 캐시에서 읽는다. */
   const receivedError = useQueryErrorOf('shopfloor-receipt-existing');
 
   const { enqueue, flush, isRejected, loaded, pendingOf } = useOutbox();
@@ -88,56 +83,30 @@ export const ShopfloorReceiptScreen = () => {
   const [scanned, setScanned] = useState<string | null>(null);
   const [lines, setLines] = useState<DraftLine[]>([]);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  /** 창고 보충을 구역 나눈 창고로 받아 생긴 적치 지시 수(확정 응답). */
   const [putawayCount, setPutawayCount] = useState(0);
   const [saveFailed, setSaveFailed] = useState(false);
-  /*
-   * 보내는 중인가. 상태로 두면 같은 틱에 두 번 누른 것을 막지 못한다 - 다시 그리기 전에
-   * 두 번째가 들어와 같은 출고 전표의 수령이 두 건 담긴다.
-   */
   const inFlight = useRef(false);
-  /*
-   * B안(사용자 결정 2026-12-02) — 전표를 연 뒤 라벨을 하나씩 스캔해 줄마다 확인한다. 확인한 줄(라벨을 스캔) · 손으로 고친 줄
-   * (못 찍은 것을 0 등으로 적음)이 모두 차야 [입고 확정]이 열린다.
-   */
   const [confirmedIds, setConfirmedIds] = useState<ReadonlySet<number>>(new Set());
   const [editedIds, setEditedIds] = useState<ReadonlySet<number>>(new Set());
-  /** 방금 확인한 줄 — 표의 초록 줄. */
   const [currentId, setCurrentId] = useState<number | null>(null);
-  /** 고치려고 누른 줄 — 표 아래 수량 칸이 그 줄 것이다. */
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  /** 결과 알림 — 확인함 · 이미 확인함. ✕ 로 닫는다. */
   const [notice, setNotice] = useState<{ kind: 'ok' | 'again'; lineId: number } | null>(null);
-  /** 열린 전표에 없는 라벨을 읽었다 — 전표를 바꿀지 되묻는다. */
   const [replaceWith, setReplaceWith] = useState<string | null>(null);
   const resolved = (line: { goodsIssueLineId: number }): boolean =>
     confirmedIds.has(line.goodsIssueLineId) || editedIds.has(line.goodsIssueLineId);
 
-  /* 같은 LOT 의 입고 안 된 출고가 여럿일 때 사람이 고른 전표(008). 새로 스캔하면 비운다. */
   const [chosenIssueId, setChosenIssueId] = useState<number | null>(null);
   const found = useScannedGoodsIssue(scanned, chosenIssueId);
   const lookup = found.data ?? null;
   const issue = lookup?.kind === 'issue' ? lookup.found : null;
-  /* 자재 LOT 라벨로 연 전표면 그 LOT — 그 줄을 표시한다. 출고 QR · 출고번호로 열었으면 null. */
   const scannedLotId = lookup?.kind === 'issue' ? lookup.scannedLotId : null;
   const uoms = useUomCodes(found.data !== undefined);
   const received = useAlreadyReceived(issue?.issue.goodsIssueId ?? null);
 
   const lotNo = useLotNos((issue?.lines ?? []).map((line) => line.lotId));
   const reasons = useCodeValues(VARIANCE_REASON);
-  /*
-   * 사유는 고객이 늘리는 값이라 현장에서 비어 올 수 있다. 고를 것이 없는데 사유를 요구하면
-   * 부족 수령을 영영 확정하지 못한다 - 물건은 이미 와 있다.
-   *
-   * 다만 아직 묻는 중인 것을 없는 것으로 세지 않는다. 목록이 오기 전에 요구를 걷으면 그 짧은
-   * 창에 사유 없이 확정되고, 왜 모자랐는지가 그대로 사라진다.
-   */
   const hasReasonOptions = reasons.isPending || (reasons.data ?? []).length > 0;
 
-  /*
-   * 큐에 담긴 것은 서버 응답에 없다. 읽기 전에는 담긴 것이 없는 것과 구별되지 않아 그 사이에
-   * 다시 받게 되므로, 읽기 전에는 받은 것으로 세어 막아 둔다.
-   */
   const queuedReceipts =
     issue === null
       ? 0
@@ -155,15 +124,9 @@ export const ShopfloorReceiptScreen = () => {
       hasReasonOptions,
     ) &&
     issue !== null &&
-    /*
-     * 받을 출고가 아니거나 도착 위치를 못 찾은 전표는 수령 전표를 만들 수 없다. 단추를 열지 않는다. W/O 출고는 W/O 도
-     * 있어야 하고, 창고 보충 출고(004)는 도착 위치만 있으면 된다.
-     */
     receivable(issue) &&
-    /* 줄마다 확인(라벨 스캔)했거나 손으로 고쳤어야 한다(B안 · 사용자 결정 2026-12-02). */
     lines.every((line) => resolved(line));
 
-  /* 전표를 열면 그 라인으로 적을 자리를 만든다. 조회가 끝난 뒤라 렌더 중에 하지 않는다. */
   useEffect(() => {
     if (issue === null) {
       return;
@@ -176,13 +139,11 @@ export const ShopfloorReceiptScreen = () => {
         lotId: line.lotId,
         issuedQty: line.issueQty,
         uomId: line.uomId,
-        /* 받은 수량은 출고 수량으로 채워 둔다 — 문제가 있을 때만 고친다(사용자 지시 2026-12-02). */
         receivedQty: String(line.issueQty),
         reasonCode: '',
       })),
     );
 
-    /* 전표를 연 라벨이 가리키는 줄은 곧바로 확인이다 — 자재 LOT 라벨이면 그 LOT, 출고 QR 이면 그 라인. */
     const code = scanned === null ? null : parseScannedCode(scanned);
     const opener = issue.lines.find((line) =>
       scannedLotId !== null
@@ -204,21 +165,17 @@ export const ShopfloorReceiptScreen = () => {
   const destination = useLocation(issue?.destinationLocationId ?? null);
 
   const [scanSeq, setScanSeq] = useState(0);
-  /* 라인이 여럿이라 어느 칸에 들어가는지 보이지 않으면 엉뚱한 줄에 수량이 적힌다(공유계약 D-4). */
   const [keypadFor, setKeypadFor] = useState<number | null>(null);
 
-  /* 스캔으로 전표를 연다. */
   const open = (value: string) => {
     setScanned(value);
     setChosenIssueId(null);
-    /* 같은 라벨을 다시 스캔한 것도 한 회차다. 값만 보면 두 번째 스캔이 조용히 지나간다. */
     setScanSeq((seq) => seq + 1);
     setSaveFailed(false);
     setNotice(null);
     setKeypadFor(null);
   };
 
-  /* 열린 전표의 어느 줄 라벨인가 — 자재 LOT 번호 또는 출고 QR 의 라인. */
   const lineOfCode = (value: string): DraftLine | undefined => {
     const code = parseScannedCode(value);
 
@@ -245,7 +202,6 @@ export const ShopfloorReceiptScreen = () => {
     onScan: (raw) => {
       const value = raw.trim();
 
-      /* 전표가 열려 있으면 그 전표의 라벨은 줄 확인이다. 다른 라벨이면 전표를 바꿀지 묻는다. */
       if (issue !== null && received !== 'received') {
         const line = lineOfCode(value);
 
@@ -256,7 +212,6 @@ export const ShopfloorReceiptScreen = () => {
 
         if (value !== issue.issue.goodsIssueNo) {
           setReplaceWith(value);
-          /* 이 전표의 라벨이 아니다 — 바꿀지 묻는 창이 떴다는 것을 소리로도 알린다. */
           signal('warn');
         }
         return;
@@ -266,7 +221,6 @@ export const ShopfloorReceiptScreen = () => {
     },
   });
 
-  /* 되묻는 창 — 공용 창이 스캔 칸의 「되물을 값」을 읽으므로 이 화면의 값으로 바꿔 넘긴다. */
   const replaceField: ScanField = {
     ...scanField,
     pending: replaceWith,
@@ -281,10 +235,6 @@ export const ShopfloorReceiptScreen = () => {
     },
   };
 
-  /*
-   * 스캔한 전표를 찾지 못했다는 것을 소리로도 알린다(공유계약 D-2). 기기를 허리에 매단 채
-   * 읽으므로 화면에만 적으면 사람은 통과한 줄 알고 다음 동작으로 넘어간다.
-   */
   const scanMissed =
     scanned !== null &&
     found.isSuccess &&
@@ -296,10 +246,6 @@ export const ShopfloorReceiptScreen = () => {
     }
   }, [scanMissed, scanSeq]);
 
-  /*
-   * 전표를 찾았다는 것도 알린다 — 못 찾았을 때만 소리가 나면 조용한 것이 통과인지 알 수 없다. 받을 출고가 여럿이라
-   * 골라야 하면 확인할 것이 있다는 소리로 가른다.
-   */
   const scanFoundKind =
     scanned !== null &&
     found.isSuccess &&
@@ -313,10 +259,6 @@ export const ShopfloorReceiptScreen = () => {
     }
   }, [scanFoundKind, scanSeq]);
 
-  /*
-   * 뒤로가기는 고른 전표를 먼저 놓는다. 두지 않으면 수량을 적던 사람이 한 번에 작업 목록까지
-   * 나가 전표를 다시 스캔해야 한다.
-   */
   const dropIssue = () => {
     setScanned(null);
     setChosenIssueId(null);
@@ -324,15 +266,10 @@ export const ShopfloorReceiptScreen = () => {
     setKeypadFor(null);
     setNotice(null);
   };
-  /*
-   * 확인하거나 수량을 수정한 것이 있으면 전표를 놓기 전에 한 번 묻는다. 전에는 묻지 않고 비워, 뒤로가기 한 번에
-   * 확인한 것을 처음부터 다시 스캔했다. 아직 손대지 않았으면 묻지 않고 놓는다.
-   */
   const unsaved = outcome === null && lines.some(resolved);
   useBackStep((issue !== null || lookup?.kind === 'pick') && !unsaved, dropIssue);
   const unsavedGuard = useUnsavedGuard(unsaved, dropIssue);
 
-  /* 손으로 고친 수량 — 고친 줄은 확인한 것으로 센다(못 찍은 것을 0 으로 적는 길). */
   const setReceived = (goodsIssueLineId: number, value: string) => {
     setLines((current) =>
       current.map((each) =>
@@ -342,17 +279,11 @@ export const ShopfloorReceiptScreen = () => {
     setEditedIds((current) => new Set([...current, goodsIssueLineId]));
   };
 
-  /* 라벨에는 품목 코드와 LOT 번호가 찍혀 있다. 대리키를 보이면 실물과 대조할 수 없다. */
   const itemCodeOf = (line: DraftLine): string => referenceLabel(itemCode(line.itemId));
   const lotNoOf = (line: DraftLine): string => referenceLabel(lotNo(line.lotId));
 
-  /** 읽어 주는 이름. 줄이 여럿이라 이름만으로 어느 줄인지 갈려야 한다. */
   const nameOf = (line: DraftLine): string => t.lines.name(itemCodeOf(line), lotNoOf(line));
 
-  /*
-   * 숫자판이 지금 적는 자리. 투입 라인과 호퍼는 다른 일이라 서로 넘어가지 않는다 - 한쪽을
-   * 열면 다른 쪽은 닫힌다.
-   */
   const lineAt = lines.findIndex((line) => line.goodsIssueLineId === keypadFor);
   const linePad = lineAt === -1 ? null : { at: lineAt, line: lines[lineAt] as DraftLine };
 
@@ -361,7 +292,6 @@ export const ShopfloorReceiptScreen = () => {
     setChosenIssueId(null);
     setLines([]);
     setNotice(null);
-    /* 라인 번호로 기억하므로, 두고 가면 다른 전표의 같은 번호 줄에 붙은 채로 열린다. */
     setKeypadFor(null);
     setOutcome(null);
     setPutawayCount(0);
@@ -374,7 +304,6 @@ export const ShopfloorReceiptScreen = () => {
       return;
     }
 
-    /* 받을 출고가 아니면 수령 전표를 만들 수 없다. 지어내면 다른 작업지시에 재고가 붙는다. */
     if (!receivable(issue)) {
       return;
     }
@@ -392,7 +321,6 @@ export const ShopfloorReceiptScreen = () => {
         worker.workerNo,
       );
 
-      /* 담기지 못하면 적은 것이 어디에도 없다. 말하지 않으면 사람은 입고된 줄 안다. */
       try {
         await enqueue(draft);
       } catch {
@@ -403,10 +331,6 @@ export const ShopfloorReceiptScreen = () => {
 
       const result = await flush().catch(() => null);
 
-      /*
-       * 자기가 부른 보내기의 결과만 보면 셸이 도는 다른 회차에서 되돌려진 건을 놓친다 - 화면은
-       * 빈 결과를 받아 담아 두었다고 잘못 말한다.
-       */
       const mine = (each: { idempotencyKey: string }) =>
         each.idempotencyKey === draft.idempotencyKey;
 
@@ -423,7 +347,6 @@ export const ShopfloorReceiptScreen = () => {
 
       setPutawayCount(putawayCountOf(result?.responses.get(draft.idempotencyKey)));
       setOutcome(waiting ? 'held' : 'sent');
-      /* 입고가 기록됐는지 전송 대기에 들어갔는지 소리로도 가른다. */
       signal(waiting ? 'warn' : 'confirm');
     } finally {
       inFlight.current = false;
@@ -464,17 +387,12 @@ export const ShopfloorReceiptScreen = () => {
 
   return (
     <div className={linePad === null ? 'shopfloor-receipt' : 'shopfloor-receipt docked-pad-open'}>
-      {/* 통신이 끊기면 출고분도 이 기기에서 처리한다. 말하지 않으면 다른 기기를 기다린다. */}
       {online ? null : (
         <AlertBanner variant="warning" title={t.degraded.title}>
           {t.degraded.description}
         </AlertBanner>
       )}
 
-      {/*
-       * 스캔 칸은 맨 위 고정(사용자 지시 2026-12-02). 첫 라벨(또는 출고번호)이 전표를 열고, 이어서 읽는 같은 전표의 라벨은 그
-       * 줄을 확인한다. 스캐너가 못 읽는 라벨은 칸 아래 키보드 아이콘으로 손 입력(공유계약 D-3).
-       */}
       <ScanZone
         field={scanField}
         label={required(t.issue.scanLabel)}
@@ -532,14 +450,12 @@ export const ShopfloorReceiptScreen = () => {
           }}
         />
       ) : null}
-      {/* 무엇이 없어서 받을 수 없는지 그 자리에서 말한다. 단말 설정과는 무관한 일이다. */}
       {issue !== null && issue.kind === null ? (
         <AlertBanner variant="error" title={t.issue.notForShopfloor}>
           {t.issue.notForShopfloorWhy}
         </AlertBanner>
       ) : null}
 
-      {/* 출고 전표 — 위 줄 출고번호와 종류, 가운데 작업지시(창고 보충은 요청번호), 아래 도착 위치. */}
       {issue === null ? null : (
         <section className="shopfloor-receipt__issue" aria-label={issue.issue.goodsIssueNo}>
           <p className="shopfloor-receipt__issue-no">
@@ -564,10 +480,6 @@ export const ShopfloorReceiptScreen = () => {
           {destination.data === undefined ? null : (
             <p>
               {t.issue.destination(
-                /*
-                 * 창고 보충(004)은 서버가 둔 위치(적치 대기 · 창고 전체)로 들어온다 — 코드(`SYS-…`) 대신 역할 이름.
-                 * W/O 출고 표시는 지금 그대로 코드다.
-                 */
                 issue.kind === 'REPLENISHMENT'
                   ? destinationName(destination.data)
                   : destination.data.locationCode,
@@ -585,7 +497,6 @@ export const ShopfloorReceiptScreen = () => {
         </section>
       )}
 
-      {/* 진입 자리에서 말한다. 아래에서만 말하면 수량을 다 적고 마지막에 막힌 것을 안다. */}
       {received === 'received' ? (
         <AlertBanner variant="error" title={t.already.title}>
           {t.already.description}
@@ -596,10 +507,6 @@ export const ShopfloorReceiptScreen = () => {
           {t.queued.description}
         </AlertBanner>
       ) : null}
-      {/*
-        막지 않는다 - 오프라인 입고 자체가 이 화면이 하는 일이다. 다만 확인하지 못했다는 것을
-        말하지 않으면 작업자는 확인된 줄 알고 이미 받은 전표를 또 받는다.
-      */}
       {received === 'unknown' && issue !== null ? (
         <AlertBanner variant="warning" title={t.unverified.title}>
           {failureText(receivedError, t.unverified.description, {
@@ -614,7 +521,6 @@ export const ShopfloorReceiptScreen = () => {
             <h2 className="shopfloor-receipt__check-title">
               {t.check.progress(doneCount, lines.length)}
             </h2>
-            {/* 한 줄 표 — No · 품목(코드 + 이름) · 수량 · 확인. 줄을 누르면 아래에서 수량을 고친다. */}
             <div className="shopfloor-receipt__box">
               <table className="shopfloor-receipt__table" style={rowNumberStyle(lines.length)}>
                 <colgroup>
@@ -697,7 +603,6 @@ export const ShopfloorReceiptScreen = () => {
             </div>
           </section>
 
-          {/* 누른 줄의 수량 — 문제가 있을 때만 고친다. 모자라면 사유를 고른다(기존 규칙). */}
           {selected === undefined ? null : (
             <SelectedLine
               line={selected}
@@ -737,17 +642,12 @@ export const ShopfloorReceiptScreen = () => {
           {lines.some((line) => needsReason(line, hasReasonOptions)) ? (
             <p className="shopfloor-receipt__note">{t.lines.reasonRequired}</p>
           ) : null}
-          {/*
-            막힌 사실만 말하면 물건을 손에 든 사람이 어디로 가야 하는지 모른 채 선다. 이
-            화면에는 초과분을 담을 자리가 없어 출고 쪽을 고쳐야 풀린다(설계 §8 미결 1).
-          */}
           {lines.some((line) => qtyProblemOf(line) === 'overIssued') ? (
             <AlertBanner variant="warning" title={t.lines.overIssuedTitle}>
               {t.lines.overIssuedGuide}
             </AlertBanner>
           ) : null}
 
-          {/* 라인이 쌓이면 확정 단추가 접힌 자리로 밀린다(설계 §3 액션 72). */}
           <div className="action-bar">
             <Button
               className="shopfloor-receipt__wide"
@@ -800,9 +700,6 @@ export const ShopfloorReceiptScreen = () => {
   );
 };
 
-/**
- * 표에서 누른 줄의 수량 칸 — 품목코드와 LOT, 출고 수량, 받은 수량(숫자판), 모자라면 차이와 사유.
- */
 const SelectedLine = ({
   line,
   name,
@@ -842,7 +739,6 @@ const SelectedLine = ({
       )}
       <div className="shopfloor-receipt__stock-figures">
         <span className="shopfloor-receipt__issued">{t.lines.issued(`${unit} ${uom}`.trim())}</span>
-        {/* 모자란 사실은 고를 사유가 있든 없든 보인다. 숨기면 그냥 덜 받은 것이 된다. */}
         {isShort(line) ? (
           <span className="shopfloor-receipt__short">
             {t.lines.short(String(varianceOf(line)))}
@@ -855,17 +751,12 @@ const SelectedLine = ({
         aria-label={t.lines.receivedLabel(name)}
         size="xl"
         fullWidth
-        /*
-         * 장갑을 끼고 한 손으로 조작한다. 단말 키보드는 키가 촘촘하고, 올라오면
-         * 라인 목록과 확정 단추를 덮는다(설계 §7 · 공유계약 G-6).
-         */
         inputMode="none"
         value={line.receivedQty}
         onChange={(event) => {
           onChange(event.target.value);
         }}
         onFocus={onFocus}
-        /* 판 밖을 눌러 닫은 뒤 같은 칸을 다시 누르면 포커스가 그대로라 onFocus 가 서지 않는다. */
         onClick={onFocus}
         error={
           problem === null
@@ -895,10 +786,6 @@ const SelectedLine = ({
   );
 };
 
-/**
- * 같은 LOT 의 입고 안 된 출고가 여럿 — **화면이 고르지 않는다**(008 · research R-7). 오래된 순으로 세우고, 출고번호 ·
- * 출고 시각 · 그 LOT 수량 · 도착을 보여 사람이 고른다. 옛 부분 출고나 돌아온 분할 LOT 을 다시 전량 출고한 경우다.
- */
 const IssuePicker = ({
   lotNo,
   candidates,

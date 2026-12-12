@@ -15,7 +15,6 @@ describe('하단 확정 바', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  /* 공유계약 G-1 — 잠긴 단추만 두면 무엇을 해야 풀리는지 알 수 없다. */
   it('잠겨 있으면 이유를 단추에 이어 말한다', () => {
     render(
       <BottomActionBar

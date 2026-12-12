@@ -18,7 +18,6 @@ describe('normalizeScanCode', () => {
     expect(normalizeScanCode('  SAMPLE-LOT-0001  ')).toBe('SAMPLE-LOT-0001');
   });
 
-  /* 스캐너는 코드 끝에 개행을 붙여 보낸다. 그대로 실으면 같은 LOT이 매번 다른 검색어가 된다. */
   it('스캐너가 붙인 개행을 턴다', () => {
     expect(normalizeScanCode('SAMPLE-LOT-0001\r\n')).toBe('SAMPLE-LOT-0001');
   });
@@ -40,7 +39,6 @@ describe('toScannedMaterial', () => {
     });
   });
 
-  /* `held`는 선택 필드다. 없는 것을 「보류 중」으로 읽으면 멀쩡한 자재에 경고가 붙는다. */
   it('보류 표시가 없으면 보류가 아니다', () => {
     expect(toScannedMaterial(lot({ held: undefined })).isHeld).toBe(false);
   });
@@ -49,7 +47,6 @@ describe('toScannedMaterial', () => {
     expect(toScannedMaterial(lot({ held: true })).isHeld).toBe(true);
   });
 
-  /* 피처 016 — 공정 반제품 LOT 은 생산 공정·실적·남은 수량을 함께 들고 다닌다. 막지 않는다. */
   it('US2-1 반제품 LOT 은 생산 공정·실적·남은 수량을 옮기고, 아닌 LOT 은 null 이다', () => {
     const now = new Date('2026-11-25T01:02:03.000Z');
 
@@ -76,7 +73,6 @@ describe('toScannedMaterial', () => {
       remainingQty: 40,
       lookedUpAt: '2026-11-25T01:02:03.000Z',
     });
-    /* 칸을 못 받았으면 지어내지 않는다. */
     expect(toScannedMaterial(lot({ lotTypeCode: 'WIP' }), now).wip).toMatchObject({
       operationSeq: null,
       producedQty: null,
@@ -84,7 +80,6 @@ describe('toScannedMaterial', () => {
     });
   });
 
-  /* omf-all-around#63 — IQC 에서 적은 4M 변경품은 투입 목록에 알린다. 없으면 변경품이 아니다. */
   it('4M 변경품 기록을 옮기고, 없으면 null 이다', () => {
     expect(toScannedMaterial(lot()).fourMChange).toBeNull();
     expect(
@@ -97,10 +92,6 @@ describe('toScannedMaterial', () => {
 });
 
 describe('toScannedMold', () => {
-  /*
-   * 적정 타수는 마스터에 없을 수 있다. 없는 것을 0으로 채우면 남은 타수가 0이 되어
-   * **한도를 넘은 금형으로 보인다** — 계약도 그때 남은 타수를 `null`로 내린다.
-   */
   it('적정 타수가 없으면 null로 옮긴다 — 0으로 채우지 않는다', () => {
     const scanned = toScannedMold(mold({ guaranteedShotCount: null, availableShotCount: null }));
 
@@ -128,10 +119,6 @@ describe('isShotCountExceeded', () => {
     expect(isShotCountExceeded(toScannedMold(mold({ availableShotCount: 0 })))).toBe(true);
   });
 
-  /*
-   * 적정 타수가 없으면 넘었는지 **알 수 없다.** 여기서 `true`를 내면 알 수 없는 것을 경고로
-   * 단정하게 되고, 작업자는 멀쩡한 금형을 교체한다.
-   */
   it('적정 타수가 없으면 넘었다고 말하지 않는다', () => {
     expect(
       isShotCountExceeded(
@@ -155,7 +142,6 @@ describe('applyScan', () => {
     expect(next.materials).toHaveLength(1);
   });
 
-  /* 러닝체인지로 금형을 바꾸면 새로 읽은 것이 지금 물린 금형이다. 둘이 함께 남으면 안 된다. */
   it('금형은 덮어쓴다', () => {
     const first = applyScan(EMPTY_SCAN_DRAFT, {
       kind: 'mold',
@@ -198,13 +184,8 @@ describe('hasMaterial', () => {
 });
 
 describe('isInputAllowedStatus', () => {
-  /*
-   * 설계는 「정상만 투입 가능」이고 나머지 셋이 차단이다(P-02-03 §5-2). ⛔ 막을 값을
-   * 나열하지 않는다 — 값이 하나 늘면 그것만 조용히 통과한다.
-   */
   it('정상만 담을 수 있다', () => {
     expect(isInputAllowedStatus('NORMAL')).toBe(true);
-    /* 앞뒤 공백이 섞여도 같은 값이다 — 서버가 다듬어 주리라 믿지 않는다. */
     expect(isInputAllowedStatus(' NORMAL ')).toBe(true);
   });
 

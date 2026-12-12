@@ -22,13 +22,11 @@ const summary = (overrides: Partial<WorkOrderListSummary> = {}): WorkOrderListSu
 });
 
 const renderBar = (...given: [WorkOrderListSummary | undefined] | []) => {
-  /* 인자를 주지 않은 것과 `undefined` 를 준 것(요약을 못 받음)을 가른다. */
   render(<SummaryBar summary={given.length === 0 ? summary() : given[0]} />);
 
   return screen.queryByRole('region', { name: t.label });
 };
 
-/** 이름 아래의 값 — 정보 상자는 이름(dt) 다음에 값(dd)을 둔다. */
 const valueOf = (label: string): HTMLElement => {
   const value = screen.getByText(label).nextElementSibling;
   if (!(value instanceof HTMLElement)) throw new Error(`「${label}」 값 칸이 없습니다.`);
@@ -37,7 +35,6 @@ const valueOf = (label: string): HTMLElement => {
 };
 
 describe('SummaryBar', () => {
-  /* ⭐ 조건 전체 기준이다 — 화면이 이 쪽의 줄을 더해 만든 값이 아니다. */
   it('서버가 준 전체 건수 · 수량 · 지연 건수를 보인다', () => {
     renderBar();
 
@@ -47,7 +44,6 @@ describe('SummaryBar', () => {
     expect(valueOf(t.delayed)).toHaveTextContent('4');
   });
 
-  /* ⛔ L-2 — 달성률은 서버가 준 값을 모양만 바꾼다. 막대 없이 양품 타일처럼 숫자만(사용자 결정 2026-12-03). */
   it('달성률을 막대 없이 숫자로 보인다', () => {
     renderBar();
 
@@ -70,12 +66,10 @@ describe('SummaryBar', () => {
     expect(screen.queryByText(t.scrapQty)).not.toBeInTheDocument();
   });
 
-  /* 이 화면에서 빨강은 지연 하나를 가리킨다 — 0 건을 빨갛게 칠하면 없는 문제를 만든다. */
   it('지연이 있을 때만 빨갛게 적는다', () => {
     const { unmount } = render(<SummaryBar summary={summary()} />);
     expect(valueOf(t.delayed)).toHaveClass('work-order-progress-late');
     expect(valueOf(t.delayed).parentElement).toHaveClass('is-alert');
-    /* 「전체 N건 중」 줄은 두지 않는다(사용자 지시 2026-12-03). */
     expect(valueOf(t.delayed).parentElement?.querySelectorAll('dd')).toHaveLength(1);
     unmount();
 
@@ -85,7 +79,6 @@ describe('SummaryBar', () => {
     expect(valueOf(t.delayed)).toHaveTextContent('0');
   });
 
-  /* ⛔ 빈 칸은 「0」으로 읽힌다 — 못 받았으면 줄째 없다. */
   it('⛔ 요약을 받지 못했으면 줄째 그리지 않는다', () => {
     expect(renderBar(undefined)).toBeNull();
   });

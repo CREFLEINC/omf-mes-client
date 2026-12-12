@@ -76,10 +76,6 @@ import {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-/**
- * 등록 쓰기 변수 — **대상 LOT을 함께 싣는다.** 멱등 키의 지문이 여기서 나오므로 본문만 두면 다른
- * LOT에 같은 내용을 등록할 때 같은 키가 나간다(공유계약 C-1).
- */
 interface RegisterVariables {
   lotId: number;
   body: NonconformanceCreate;
@@ -90,28 +86,17 @@ interface RequestVariables {
   body: DispositionRequest;
 }
 
-/**
- * 등록을 마친 뒤 이어서 부를 의뢰 — 부적합 상세(잠금 토큰)가 오면 보낸다.
- */
 interface PendingRequest {
   nonconformanceId: number;
   body: DispositionRequest;
 }
 
-/**
- * 고른 대상의 열쇠 — **LOT 이 같으면 같은 대상이다.** 등록 직후 주소에 부적합 번호가 더해져도 대상은 그대로라
- * 적어 둔 의뢰 수량 · 비고를 비우지 않는다. LOT 을 특정할 수 없는 부적합(여러 LOT)은 부적합 번호로 가른다.
- */
 const targetKeyOf = (selection: Selection): string | null => {
   if (selection.lotId !== null) return `lot:${String(selection.lotId)}`;
   if (selection.nonconformanceId !== null) return `nc:${String(selection.nonconformanceId)}`;
   return null;
 };
 
-/**
- * 목록 줄에 상세를 겹친다 — 등록 직후 목록이 아직 낡았을 때 상세가 이미 아는 부적합 번호·상태를
- * 화면이 먼저 따른다. 후보 줄의 입고 정보(반품 전표·거래처)는 상세에 없으므로 줄 쪽을 남긴다.
- */
 const overlayDetail = (
   row: TargetRow | null,
   detail: Nonconformance | undefined,
@@ -150,10 +135,8 @@ export const DispositionRequestScreen = () => {
   }, [list.data]);
   const pageView = toPageView(list.data?.data.page ?? { page, size: 0, total: 0 });
 
-  /* 고른 줄 — 부적합이 있으면 그 번호로, 없으면 LOT으로 찾는다. 목록에 없어도 상세가 있으면 상세로 보인다. */
   const matchedRow = useMemo(() => {
     if (!hasSelection(selection)) return null;
-    /* 등록 직후에는 목록 줄이 아직 부적합 번호를 모른다 — 번호로 못 찾으면 같은 LOT 의 줄을 쓴다. */
     return (
       rows.find(
         (row) =>
@@ -164,10 +147,6 @@ export const DispositionRequestScreen = () => {
       null
     );
   }, [rows, selection]);
-  /*
-   * 주소에 LOT만 있어도 그 줄이 이미 부적합을 가지면 그 번호를 따른다 — 상세(잠금 토큰)와 처분이 그
-   * 번호로 와야 의뢰할 수 있다. 다른 화면이 `?lot=`만 들고 진입하는 길이 있다.
-   */
   const activeNonconformanceId = selection.nonconformanceId ?? matchedRow?.nonconformanceId ?? null;
   const detail = useNonconformanceDetail(activeNonconformanceId);
   const decisions = useDecisions(activeNonconformanceId);
@@ -191,15 +170,12 @@ export const DispositionRequestScreen = () => {
   const [form, setForm] = useState<NonconformanceFormValue>(EMPTY_NONCONFORMANCE_FORM);
   const [requestForm, setRequestForm] = useState<RequestFormValue>(defaultRequestForm(null));
   const [confirmOpen, setConfirmOpen] = useState(false);
-  /* 등록을 마치고 의뢰를 기다리는 건 — 부적합 상세가 오면 이어서 보낸다. */
   const [pendingRequest, setPendingRequest] = useState<PendingRequest | null>(null);
-  /* 이 화면에서 방금 등록했는데 의뢰가 아직 안 끝난 부적합 — 의뢰가 실패하면 남은 일을 알린다. */
   const [registeredId, setRegisteredId] = useState<number | null>(null);
   const { client } = useApiClient();
   const queryClient = useQueryClient();
   const toast = useToast();
 
-  /* 대상이 바뀌면 적던 것을 비운다 — 다른 대상의 입력이 따라오지 않게. 의뢰 수량은 대상 전량이 기본이다. */
   const targetKey = targetKeyOf(selection);
   const activeQuantity = activeRow?.quantity ?? null;
   useEffect(() => {
@@ -212,10 +188,6 @@ export const DispositionRequestScreen = () => {
     setRequestForm(defaultRequestForm(activeQuantity));
   }, [targetKey, activeQuantity]);
 
-  /**
-   * 부적합 등록 — 신규라 낙관적 잠금이 없다. 등록은 되돌릴 수 없어 키를 적용될 때까지 지킨다.
-   * **성공하면 곧바로 의뢰를 잇는다**(사용자 결정 2026-12-09 안 A) — 그때 적혀 있던 의뢰 수량 · 비고로.
-   */
   const register = useMasterWrite<RegisterVariables, Nonconformance>({
     request: (variables, headers) =>
       client.POST('/quality/nonconformances', {
@@ -236,10 +208,6 @@ export const DispositionRequestScreen = () => {
       if (body !== undefined) {
         setPendingRequest({ nonconformanceId: created.nonconformanceId, body });
       }
-      /*
-       * ⭐ 주소에 부적합 번호를 심는다 — 그래야 상세가 오고(잠금 토큰이 여기서 온다) 의뢰를 보낼 수 있다.
-       * 목록이 다시 오기 전에도 화면은 「등록됐다」를 안다.
-       */
       setSearchParams((current) =>
         withSelection(current, {
           lotId: activeRow?.lotId ?? null,
@@ -249,10 +217,6 @@ export const DispositionRequestScreen = () => {
     },
   });
 
-  /**
-   * 판정 의뢰 — 토큰은 부적합 «상세»가 내린다(공유계약 B-1). 상태 전이라 되돌릴 수 없고, 서버가
-   * 거절한 409는 구조화 코드로 되말한다(`message` 원문은 표시하지 않는다 · 공유계약 A-9 ⓑ).
-   */
   const request = useMasterWrite<RequestVariables, Nonconformance>({
     request: async (variables, headers) => {
       const result = await client.POST(
@@ -292,10 +256,6 @@ export const DispositionRequestScreen = () => {
     },
   });
 
-  /*
-   * 등록 뒤 의뢰 잇기 — 방금 만든 부적합의 상세가 오면(잠금 토큰이 함께 온다) 의뢰를 보낸다. 상세를 못 읽으면 잇기를
-   * 그만둔다 — 그 줄은 「의뢰 전」으로 남고 [판정 의뢰]를 다시 누르면 된다.
-   */
   useEffect(() => {
     if (pendingRequest === null) return;
     if (activeNonconformanceId !== pendingRequest.nonconformanceId) return;
@@ -308,7 +268,6 @@ export const DispositionRequestScreen = () => {
     }
     setPendingRequest(null);
     request.write(pendingRequest);
-    // `write` 는 렌더마다 새로 만들어진다 — 잇기 조건이 바뀔 때만 본다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingRequest, activeNonconformanceId, detail.data, detail.isError, detail.isFetching]);
 
@@ -351,7 +310,6 @@ export const DispositionRequestScreen = () => {
     setSearchParams((current) => toAppliedSearchParams(current, next, nextPage));
   };
 
-  /* 고른 줄을 다시 눌러 풀 때 적던 입력이 사라지는가 — 있으면 먼저 묻는다(#360). */
   const deselectConfirm = useDeselectConfirm();
   const isNew = activeRow !== null && activeRow.nonconformanceId === null;
   const hasInput =
@@ -369,7 +327,6 @@ export const DispositionRequestScreen = () => {
     );
   };
 
-  /* [판정 의뢰] — 되돌릴 수 없는 쓰기라 확인 창이 한 번 묻는다. */
   const askSubmit = (): void => {
     if (check?.canSubmit === true) setConfirmOpen(true);
   };
@@ -390,17 +347,12 @@ export const DispositionRequestScreen = () => {
     register.write({ lotId: activeRow.lotId, body });
   };
 
-  /**
-   * 적용 여부를 모르는 저장에서 빠져나가는 길 — 서버 상태를 다시 읽고 오류 표시를 지운다.
-   * **멱등 키는 버리지 않는다**(훅이 그렇게 둔다).
-   */
   const checkOutcome = (): void => {
     void queryClient.invalidateQueries({ queryKey: requestKeys.all });
     register.reset();
     request.reset();
   };
 
-  /** [입력 지우기] — 적은 값을 처음으로 되돌린다. 의뢰 수량은 대상 전량으로. */
   const clear = (): void => {
     setForm(EMPTY_NONCONFORMANCE_FORM);
     setRequestForm(defaultRequestForm(activeQuantity));
@@ -408,7 +360,6 @@ export const DispositionRequestScreen = () => {
     request.reset();
   };
 
-  /* 부적합은 등록됐는데 의뢰가 실패했다 — 다시 누를 것은 [판정 의뢰]뿐임을 알린다. */
   const registeredOnlyNote =
     registeredId !== null &&
     registeredId === activeRow?.nonconformanceId &&
@@ -429,13 +380,8 @@ export const DispositionRequestScreen = () => {
           />
         }
       />
-      {/*
-       * 입고 관리와 같은 짜임(사용자 결정 2026-12-09 안 A) — 위 조회 상자, 왼쪽 판정 대상 목록, 오른쪽 판정 의뢰.
-       * 가운데 막대로 폭을 바꾸고, 제목 줄 단추로 배치([좌우 | 상하]) · 접기를 바꾼다.
-       */}
       <BoardFrame
         splitKey="omf-mes:disposition-request:split"
-        /* 목록 7열(LOT 끝 번호 포함)이 잘리지 않고, 상세의 처분 목록 7열도 들어가는 몫(1728 폭). */
         initialRatio={0.54}
         splitter={{
           label: t.board.splitter,
@@ -465,11 +411,6 @@ export const DispositionRequestScreen = () => {
                   <LoadErrorBanner error={list.error} onRetry={() => void list.refetch()} />
                 ) : null
               }
-              /*
-               * ⛔ **부를 수 없는 조건임을 목록 «위»에 알린다** — 통보 186 · 공유계약 L-3-2 ⑷
-               * (`filters.ts`의 `NonconformanceListQuery` 주석에 사유 전문이 있다). 빈 목록으로 두면 적체 관리
-               * 화면에서 「부적합이 없다」로 읽힌다 — 미처리 건이 있는데 없는 것으로 보이는 것이 가장 나쁜 오독이다.
-               */
               notice={
                 isListBlocked ? (
                   <AlertBanner variant="warning">{t.periodContractBlocked}</AlertBanner>
@@ -481,7 +422,6 @@ export const DispositionRequestScreen = () => {
               onUnselect={unselect}
               onChangePage={(nextPage) => apply(filters, nextPage)}
               pageSizes={LIST_PAGE_SIZES}
-              /* 쪽 이동과 같다 — 첫 쪽부터 그 크기로 다시 받는다. */
               onChangePageSize={(nextSize) =>
                 setSearchParams((current) => toAppliedSearchParams(current, filters, 1, nextSize))
               }
@@ -516,7 +456,6 @@ export const DispositionRequestScreen = () => {
               errors={{
                 severityCode: register.fieldErrors.severityCode,
                 description: register.fieldErrors.description,
-                /* 틀린 수량은 적는 대로 칸 아래에 알린다 — 빈 칸은 바닥 점검 줄이 말한다. */
                 requestedQty:
                   request.fieldErrors.requestedQty ??
                   (isQtyEmpty ? undefined : requestErrors.requestedQty),

@@ -65,21 +65,11 @@ type DialogState = 'date' | 'holiday' | 'cancel' | null;
 
 export interface DetailPanelProps {
   requestId: number;
-  /**
-   * 0시 자동 배포가 이 공장에 듣지 않을 때의 안내(꺼짐 · 서버에서 꺼짐 · 내일부터). 「대기」 요청 상세에만 「배포」 줄로
-   * 보인다(사용자 결정 2026-12-10). 없으면 줄을 두지 않는다.
-   */
   releaseNote?: string | null;
 }
 
-/**
- * W-02-11 상세 — 「출고 요청」 탭 오른쪽 칸(사용자 결정 2026-12-09 — 두 탭을 합치며 덮는 창을 좌우 짜임으로 바꿨다).
- * 대기 · 배포는 출고 작업일 · 출발 생산 창고 · 입고지 · 수량 · 취소, 진행 중은 수량만(기출고 이상), 완료 · 취소 ·
- * 지금 방식 요청은 보기만. 목록에서 뺀 생산일 · 출고 완료일 · 입고지는 여기서 본다.
- */
 type DetailTab = 'items' | 'history';
 
-/** 이력 「구분」 칩 색 — 배포는 파랑, 실패 · 취소는 빨강, 나머지는 회색. */
 const EVENT_TONE: Partial<Record<string, 'info' | 'error' | 'idle'>> = {
   RELEASED: 'info',
   RELEASE_FAILED: 'error',
@@ -92,7 +82,6 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
   const titleId = useId();
   const detail = useRequestDetail(requestId);
   const history = useRequestHistory(requestId);
-  /* 아래 탭(시안 C) — 다른 요청을 고르면 「요청 품목」으로 돌아간다. */
   const [pickedTab, setPickedTab] = useState<{ requestId: number; tab: DetailTab } | null>(null);
   const tab: DetailTab = pickedTab?.requestId === requestId ? pickedTab.tab : 'items';
   const reasons = useReasonNames();
@@ -106,13 +95,8 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
   const [dialog, setDialog] = useState<DialogState>(null);
   const [dateDraft, setDateDraft] = useState('');
   const [cancelReason, setCancelReason] = useState('');
-  /**
-   * 날짜만 바꾸는 저장인가 — 성공 토스트 문구가 갈린다. 쓰기 훅은 낸 때의 성공 처리를 부르므로 상태가
-   * 아니라 참조에 둔다(같은 처리기에서 고친 상태는 그 처리에 보이지 않는다).
-   */
   const pendingDateRef = useRef<string | null>(null);
 
-  /* 응답이 바뀌면(저장 · 다시 불러오기) 입력을 다시 시드한다 — 렌더 중 갱신. */
   if (detail.data !== undefined && detail.data !== seeded) {
     setSeeded(detail.data);
     setQty(
@@ -129,14 +113,12 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
 
   const request = detail.data?.materialIssueRequest;
   const scope = request === undefined ? 'none' : editScope(request);
-  /* 출발 창고 후보는 W/O 공장의 생산 창고만(FR-010, G2 13). */
   const warehouses = useWorkOrderWarehouseOptions(
     scope === 'all' ? (request?.workOrderId ?? null) : null,
   );
   const destinations = useDestinationOptions(
     scope === 'all' ? (request?.destinationLocationId ?? null) : null,
   );
-  /* LOT 줄 「위치」 칸 — 위치 코드마다 별칭을 받아 별칭이 있으면 별칭을 보인다(사용자 지시 2026-12-10). */
   const locationText = useLocationAliases(
     (detail.data?.lines ?? []).flatMap((line) =>
       (line.lots ?? []).flatMap((lot) =>
@@ -145,10 +127,6 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
     ),
   );
 
-  /*
-   * [요청 취소] — 상세 제목 줄 오른쪽 끝(사용자 지시 2026-12-09). 고칠 수 있는 요청(대기 · 배포)이거나, 집기만 하고 출고가 없는
-   * 통째 요청(피처 021 설계 ⑧ — 서버가 거절하면 서버 문구)일 때만.
-   */
   const canCancel =
     request !== undefined &&
     (scope === 'all' ||
@@ -169,10 +147,6 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
             ? t.toast.releasedNow(formatDay(date))
             : t.toast.dateChanged(formatDay(date)),
       });
-    /*
-     * 응답을 바로 상세로 둔다 — 진행 있음 요청이 미출고 0 이 되면 응답이 이미 완료(DONE)라 다시 받기 전에도
-     * 그 상태로 바뀐다(서버 S9).
-     */
     queryClient.setQueryData(statusKeys.detail(requestId), saved);
   });
   const cancel = useCancelRequest(requestId, () => {
@@ -190,14 +164,12 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
     void history.refetch();
   };
 
-  /* 422 휴일 — 경고 창을 띄우고, 확인하면 `acknowledgeHoliday` 를 실어 다시 보낸다. */
   if (dialog === 'date' && hasErrorCode(update.error, HOLIDAY_ACK_REQUIRED)) {
     setDialog('holiday');
   }
 
   const body = () => {
     if (detail.isError) {
-      /* 상세에 맞는 문구 — 없는 번호(404)는 다시 불러도 풀리지 않는다(G2 5). */
       const error = toApiError(detail.error);
       if (error.kind === 'http' && error.status === 404) {
         return <AlertBanner variant="error">{t.detail.notFound}</AlertBanner>;
@@ -221,7 +193,6 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
     }
 
     const lines = detail.data.lines;
-    /* 피처 021 K-2 — 피킹이 시작된 통째 요청은 수량 칸을 읽기 전용으로(집기를 모두 취소하면 다시 열린다). */
     const qtyLocked =
       request.wholeLot === true &&
       request.displayStatus === 'IN_PROGRESS' &&
@@ -275,7 +246,6 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
         );
       }
       if (request.displayStatus === 'IN_PROGRESS' && scope === 'quantity') {
-        /* 피처 021 K-2 — 통째 요청은 집은 양이 있으면 수량도 못 고친다(집기를 모두 취소하면 풀린다). */
         return (
           <AlertBanner variant="warning">
             {request.wholeLot === true ? t.detail.wholeLot.locked : t.detail.locked}
@@ -294,7 +264,6 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
           (sum, line) => sum + Math.max(0, (line.pickedQty ?? 0) - line.issuedQty),
           0,
         );
-        /* 출고를 마친 요청은 안내 없이 둔다(사용자 지시 2026-12-09) — 미출고분을 닫았을 때만 그 사유를 알린다. */
         if (reason === undefined) return null;
         return (
           <AlertBanner variant="info">
@@ -309,7 +278,6 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
     const errorBanner = (() => {
       const error = update.error ?? cancel.error;
       if (error === null || hasErrorCode(error, HOLIDAY_ACK_REQUIRED)) return null;
-      /* 400 을 알아듣게(서버 S9) — 출발 창고가 이 공장 생산 창고가 아님, 기출고 미만(RANGE). */
       if (error.kind === 'validation') {
         if (error.errors.some((item) => item.field === 'sourceWarehouseId')) {
           return (
@@ -329,7 +297,6 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
           return <AlertBanner variant="error">{t.errors.belowIssued}</AlertBanner>;
         }
       }
-      /* 피처 021 — 통째 요청은 저장 거절이면 집기 취소 안내, 취소 거절이면 서버 문구. */
       if (request.wholeLot === true) {
         const locked =
           error.kind === 'stateLocked' ||
@@ -367,40 +334,20 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
     })();
 
     const dateHint = t.detail.hints[request.displayStatus];
-    /* 피처 021 — 생산 창고 W/O 출고 지시서(LOT 통째) 요청만 출고 예정 · 초과 · LOT 행 · 완료 기록을 보인다. */
     const wholeLot = request.wholeLot === true;
-    /* 설계 ⑧ — 집기만 하고 출고가 없는 통째 요청은 피킹이 시작돼도 취소할 수 있다(서버가 거절하면 서버 문구). */
     const issued = isIssued(request);
-    /*
-     * 「들어오는 중」 — 자재 창고가 이 생산 창고로 보내는 중인 양 가운데 이 줄 몫(서버 `incomingQty` · 사용자 결정 2026-12-09).
-     * 그런 줄이 있는 요청에만 칸을 낸다 — 생산 창고가 없는 공장 · 이미 다 있는 요청에 빈 칸을 늘리지 않는다.
-     */
     const showIncoming = lines.some((line) => (line.incomingQty ?? 0) > 0);
-    /*
-     * 「이관 받음」 — 이 작업지시가 같은 라인의 앞 작업지시에서 이관 받은 양(서버 `transferredInQty` · 사용자 결정 2026-12-10).
-     * 요청 수량은 소요 전량 그대로이고, 창고가 더 내보낼 양만 이만큼 준다. 이관 받은 것이 있는 요청에만 칸을 낸다.
-     */
     const showTransferredIn = lines.some((line) => (line.transferredInQty ?? 0) > 0);
-    /*
-     * 「위치」 — LOT 줄의 위치(별칭이 있으면 별칭 · 사용자 지시 2026-12-10). LOT 줄은 LOT 통째 요청에만 있어 LOT 줄이 있을 때만
-     * 칸을 낸다. 품목 줄의 위치 칸은 비운다(위치는 LOT 마다 다르다).
-     */
     const showLocation = lines.some((line) => (line.lots ?? []).length > 0);
 
     return (
       <div className="material-issue-status-detail">
-        {/* 완료 기록 띠는 상세 맨 위(사용자 지시 2026-12-09). */}
         {wholeLot && request.completion !== undefined && request.completion !== null ? (
           <CompletionBand completion={request.completion} />
         ) : null}
         {notice}
         {errorBanner}
 
-        {/*
-         * 요청 정보 — 이름표 | 값 격자 표(입고 관리 상세와 같은 표 · 사용자 지시 2026-12-09). 예전엔 W/O · 생산일 한 줄 글과
-         * 이름표가 왼쪽에 붙는 목록이었다. 세 줄로 꽉 찬다 — [W/O 생산일 생산계획] [출고 작업일 출발 생산 창고] [출고 완료일 입고지].
-         * 고칠 수 있는 요청(대기 · 배포)은 출고 작업일 [변경] · 출발 생산 창고 · 입고지를 칸 안에서 고친다.
-         */}
         <DetailHead
           label={t.detail.headLabel}
           className="material-issue-status-head"
@@ -418,7 +365,6 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
             },
             {
               key: 'issueWorkDate',
-              /* 날짜를 바꾸면 무엇이 되는지는 라벨 옆 ⓘ 로 — 늘 펼쳐 둘 문장은 아니다(관리웹 정리 시안 A). */
               label: (
                 <span className="info-label">
                   {t.detail.issueWorkDate}
@@ -429,7 +375,6 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
               value: (
                 <>
                   <span>{formatDay(request.issueWorkDate)}</span>
-                  {/* 외곽선 없는 글자 단추 — 격자 표 줄 높이를 다른 줄과 같게(사용자 지시 2026-12-10). */}
                   {scope === 'all' && (
                     <Button
                       variant="text"
@@ -468,7 +413,6 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
                 ),
             },
             {
-              /* 출고 완료일 — 목록 열에서 옮겨 왔다(합친 탭의 목록은 좁다). 끝나지 않았으면 비운다. */
               key: 'issueCompletedDate',
               label: t.columns.issueCompletedDate,
               value:
@@ -510,7 +454,6 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
           ]}
         />
 
-        {/* 아래 탭 — 요청 품목 | 이력 N(사용자 결정 2026-12-09 시안 C). 상세 길이가 이력 건수와 상관없이 고정된다. */}
         <Tabs
           className="material-issue-status-tabs"
           size="md"
@@ -526,7 +469,6 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
               content:
                 tab === 'items' ? (
                   <div className="material-issue-status-tab-body">
-                    {/* 요청 품목 — 테두리 상자 안 회색 머리줄 표(목록 · 입고 관리 상세 표와 같은 생김새). */}
                     <div className="material-issue-status-box">
                       <table
                         className="material-issue-status-lines"
@@ -548,7 +490,6 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
                             <th scope="col">{t.detail.lines.picked}</th>
                             {wholeLot ? (
                               <>
-                                {/* 피처 021 — LOT 통째 요청은 출고 예정(출고 뒤에는 출고) · 초과를 보인다(시안 ④). */}
                                 <th scope="col">
                                   {issued ? t.detail.wholeLot.issued : t.detail.wholeLot.planned}
                                 </th>
@@ -660,7 +601,6 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
                                 <LotRows
                                   line={line}
                                   picking={lines.some((each) => (each.pickedQty ?? 0) > 0)}
-                                  /* 위치 칸(LOT 줄이 있으면 늘 있음) 뒤 — 품목코드 · 품목명 · 위치 · 요청 · 집음 · 출고 예정. */
                                   qtyColumn={5}
                                   columns={9 + (showIncoming ? 1 : 0) + (showTransferredIn ? 1 : 0)}
                                   locationText={locationText}
@@ -689,7 +629,6 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
                 tab === 'history' ? (
                   <div className="material-issue-status-tab-body">
                     {history.isError ? (
-                      /* 403 · 오류는 「이력이 없습니다」가 아니다(G2 4). */
                       <AlertBanner
                         variant="error"
                         action={
@@ -714,7 +653,6 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
                     ) : history.data.length === 0 ? (
                       <p className="field-note">{t.detail.noHistory}</p>
                     ) : (
-                      /* 일시 | 작업자 | 구분 | 내용 — 요청 품목 표와 같은 회색 머리줄 표(시안 C 안의 A 표). 최신이 위(서버 순서). */
                       <div className="material-issue-status-box">
                         <table
                           className="material-issue-status-lines material-issue-status-history"
@@ -733,7 +671,6 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
                               const content = historyDetail(entry, reasonName);
                               return (
                                 <tr key={`${entry.occurredAt}-${String(index)}`}>
-                                  {/* 공장 현지 시각(G2 3) — 응답은 UTC 일 수 있다. */}
                                   <td data-align="center">{plantMinute(entry.occurredAt)}</td>
                                   <td>{entry.actorName ?? t.detail.systemActor}</td>
                                   <td data-align="center">
@@ -935,7 +872,6 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
   );
 };
 
-/** 고른 값이 후보 목록에 없으면(다른 공장 · 끈 창고) 그 이름을 맨 앞에 둔다 — 빈 칸으로 보이지 않게. */
 const withCurrent = (
   options: { value: string; label: string }[],
   value: string,

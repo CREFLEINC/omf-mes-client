@@ -46,10 +46,6 @@ const renderTable = (overrides: Partial<GrTableProps> = {}) => {
 describe('buildGrColumns — 열 폭 예산', () => {
   const columns = buildGrColumns({ warehouseLookup: warehouseSource() });
 
-  /**
-   * **M14** — 흡수 열이 둘이 되거나 지정 폭이 커지면 표가 하한을 넘겨 늘 가로 스크롤이 된다.
-   * 열 폭 합만 세면 흡수 열이 몇십 px밖에 못 받는 어긋남을 놓치므로 **남는 폭까지 함께 잰다.**
-   */
   it('흡수 열이 정확히 하나다', () => {
     expect(columns.filter((column) => column.width === undefined)).toHaveLength(1);
   });
@@ -61,7 +57,6 @@ describe('buildGrColumns — 열 폭 예산', () => {
     );
 
     expect(fixed).toBe(592);
-    /* 흡수 열이 실제로 받는 폭이 예산(200px)보다 넓어야 「코드 · 이름」이 접히지 않는다. */
     expect(TABLE_MIN_WIDTH_PX - fixed).toBeGreaterThanOrEqual(200);
   });
 
@@ -81,12 +76,10 @@ describe('GrTable — 행 표기', () => {
     renderTable();
 
     expect(screen.getByText('GR-2026-900001')).toBeInTheDocument();
-    /* 9001·9002가 같은 일시라 두 칸이 나온다 — 표기가 도는지를 보는 것이 이 단언이다. */
     expect(screen.getAllByText('2026-08-06 07:12')).toHaveLength(2);
     expect(screen.getByText('2026-08-07 08:05')).toBeInTheDocument();
   });
 
-  /** 짝 방향 단언 — 이름이 실제로 보이고, 그 자리에 번호가 없다(#44). */
   it('창고를 이름으로 풀고 번호를 내지 않는다', () => {
     const { container } = renderTable();
 
@@ -97,7 +90,6 @@ describe('GrTable — 행 표기', () => {
     }
   });
 
-  /* 이름을 못 푼 갈래도 번호를 내지 않는다 — 「알 수 없음」이 그 자리를 맡는다. */
   it('목록에 없는 창고는 알 수 없음으로 낸다', () => {
     const { container } = renderTable();
 
@@ -132,10 +124,6 @@ describe('GrTable — 고르기', () => {
 });
 
 describe('GrTable — 빈 상태와 실패', () => {
-  /**
-   * **M18** — 바깥에서 0건을 갈라 내면 `Table.empty`가 닿을 수 없는 가지가 된다.
-   * 표를 늘 그리고 빈 상태는 표가 맡는다.
-   */
   it('결과가 없으면 표의 빈 상태가 맡는다', () => {
     renderTable({ rows: [] });
 
@@ -143,7 +131,6 @@ describe('GrTable — 빈 상태와 실패', () => {
     expect(screen.getByText(t.empty.noResultTitle)).toBeInTheDocument();
   });
 
-  /* 「결과가 없다」와 「이 쪽에 없다」는 사용자가 할 조치가 다르다. */
   it('쪽 밖이면 첫 쪽으로 가는 길을 낸다', async () => {
     const { onFirstPage, user } = renderTable({ rows: [], isBeyondLast: true });
 
@@ -191,13 +178,6 @@ describe('GrTable — 표 구조', () => {
   });
 });
 
-/**
- * **전송 중 잠금의 첫째 겹**(M33).
- *
- * 반품이 나가는 중에 다른 전표로 옮기면 **앞 요청의 결과가 지금 보는 맥락에 나타난다.**
- * 그 길을 닫는 겹은 둘인데(컨트롤 잠금 · 핸들러 가드) 여기서 **첫째 겹을 단독으로 잰다** —
- * 둘째 겹만 있으면 사용자는 눌러 놓고 아무 일도 안 일어나는 화면을 본다.
- */
 describe('GrTable — 전송 중 잠금', () => {
   it('전송 중에는 행을 눌러도 고르지 않는다', async () => {
     const { onToggleSelect, user } = renderTable({ isLocked: true });
@@ -210,7 +190,6 @@ describe('GrTable — 전송 중 잠금', () => {
     expect(onToggleSelect).not.toHaveBeenCalled();
   });
 
-  /** 짝 방향 — 전송 중이 아니면 행을 눌러 고른다. */
   it('전송 중이 아니면 행을 눌러 고른다', async () => {
     const { onToggleSelect, user } = renderTable();
 
@@ -222,7 +201,6 @@ describe('GrTable — 전송 중 잠금', () => {
     expect(onToggleSelect).toHaveBeenCalledTimes(goodsReceiptFixtures.length);
   });
 
-  /* 쪽 밖 안내의 「첫 쪽으로」도 대상을 바꾸는 길이라 함께 닫는다. */
   it('전송 중에는 「첫 쪽으로」도 잠긴다', () => {
     renderTable({ rows: [], isBeyondLast: true, isLocked: true });
 

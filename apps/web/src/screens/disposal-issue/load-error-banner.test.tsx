@@ -19,7 +19,6 @@ describe('describeLoadError', () => {
     );
   });
 
-  /* 서버가 빈 문구를 주는 일이 실제로 있다 — `??`는 빈 문자열을 통과시켜 배너 본문을 지운다. */
   it('서버가 빈 문구를 주면 공통 안내로 메운다', () => {
     expect(describeLoadError({ kind: 'http', status: 500, message: '' })).toBe(
       messages.httpError.description,
@@ -42,10 +41,6 @@ describe('describeLoadError', () => {
     );
   });
 
-  /*
-   * client#192 — `join(' ')` 뒤에 `=== ''` 로 검사하면 공백만 있는 문구는 공백 하나로,
-   * 빈 문구 여럿은 이음쇠 공백으로 남아 검사를 통과한다. 잇기 **전에** 항목별로 걸러야 한다.
-   */
   it('공백만 있는 문구는 공통 안내로 메운다', () => {
     expect(
       describeLoadError({
@@ -69,7 +64,6 @@ describe('describeLoadError', () => {
 });
 
 describe('LoadErrorBanner', () => {
-  /* **실패를 빈 상태로 보이지 않는다** — 「없습니다」로 내면 자료가 없는 줄 알고 조건을 넓힌다. */
   it('실패 제목과 다시 시도를 함께 낸다', async () => {
     const onRetry = vi.fn();
     const user = userEvent.setup();
@@ -82,10 +76,6 @@ describe('LoadErrorBanner', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  /**
-   * **권한 없음에는 「다시 시도」를 내지 않는다.** 같은 권한으로 다시 불러도 같은 답이 오므로
-   * 누를 수 있는 조치를 주면 사용자를 헛돌게 하고 무엇을 해야 하는지를 가린다.
-   */
   it('권한 없음에는 다시 시도가 없다', () => {
     render(<LoadErrorBanner error={httpError(403)} onRetry={vi.fn()} />);
 

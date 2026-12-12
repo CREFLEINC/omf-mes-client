@@ -36,12 +36,10 @@ const row = (overrides: Partial<AssignmentDraftRow> = {}): AssignmentDraftRow =>
 });
 
 describe('부여받은 줄을 창의 모양으로', () => {
-  /** ⭐ 사용자가 치는 칸이라 문자열이다 — 수로 들면 「3」으로 가는 도중이 표현되지 않는다. */
   it('주기 간격을 문자열로 든다', () => {
     expect(toDraftRow(assignment({ cycleInterval: 12 })).cycleInterval).toBe('12');
   });
 
-  /** ⭐ 비면 부여일이 기준이다(계약) — 빈 칸이 「안 정했다」가 아니라 값이다. */
   it('기준일이 오지 않으면 빈 칸이다', () => {
     expect(toDraftRow(assignment()).cycleBaseDate).toBe('');
   });
@@ -54,10 +52,6 @@ describe('부여받은 줄을 창의 모양으로', () => {
 });
 
 describe('마스터에서 새로 고른 줄', () => {
-  /**
-   * ⛔ **주기를 지어내지 않는다** — 「1일」 같은 기본값을 넣으면 사용자가 정하지 않은 주기가
-   * 정한 것처럼 저장된다.
-   */
   it('주기가 비어 있다', () => {
     const fresh = newDraftRow({
       equipmentInspectionItemId: 4002,
@@ -87,7 +81,6 @@ describe('창의 줄을 계약의 본문으로', () => {
     expect(toAssignmentInput(row({ cycleInterval: '7' })).cycleInterval).toBe(7);
   });
 
-  /** ⛔ 빈 문자열을 날짜로 보내면 서버가 거절한다 — 「없음」은 `null` 이다. */
   it('빈 기준일은 null 이 된다', () => {
     expect(toAssignmentInput(row({ cycleBaseDate: '' })).cycleBaseDate).toBeNull();
   });
@@ -112,7 +105,6 @@ describe('한 줄을 잰다', () => {
     expect(validateRow(row({ cycleInterval: '' })).cycleInterval).toBe(t.validation.required);
   });
 
-  /** ⛔ 「0일마다」는 뜻이 없고, 소수는 주기가 될 수 없다. */
   it('0과 음수와 소수는 간격이 아니다', () => {
     expect(validateRow(row({ cycleInterval: '0' })).cycleInterval).toBe(
       t.validation.intervalPositive,
@@ -125,7 +117,6 @@ describe('한 줄을 잰다', () => {
     );
   });
 
-  /** ⛔ 수가 아닌 것을 「비었다」로 접지 않는다 — 사용자는 무언가 적었다. */
   it('수가 아닌 것은 「비었다」가 아니라 「수가 아니다」다', () => {
     expect(validateRow(row({ cycleInterval: '삼' })).cycleInterval).toBe(
       t.validation.intervalPositive,
@@ -160,7 +151,6 @@ describe('주기를 한 줄로', () => {
     ).toBe(t.cycleText(3, '일'));
   });
 
-  /** ⛔ 이름을 모르면 코드를 그대로 쓴다 — 지어내지 않는다(G-9). 시드가 아직 없을 수 있다. */
   it('단위 이름을 모르면 코드를 그대로 쓴다', () => {
     expect(cycleText(assignment({ cycleTypeCode: 'DAY' }), new Map())).toBe(t.cycleText(3, 'DAY'));
   });
@@ -173,7 +163,6 @@ describe('고를 수 있는 마스터 항목', () => {
     { equipmentInspectionItemId: 4003 },
   ];
 
-  /** ⛔ 묶음 통째 교체라 같은 항목이 둘 서면 뒤엣것이 앞엣것을 덮는다. */
   it('이미 부여한 것은 고를 수 없다', () => {
     expect(selectableItems(master, [row({ equipmentInspectionItemId: 4002 })])).toEqual([
       { equipmentInspectionItemId: 4001 },

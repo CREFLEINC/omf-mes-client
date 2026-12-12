@@ -35,10 +35,6 @@ const renderPane = (overrides: Partial<Parameters<typeof WorkerDetailPane>[0]> =
   );
 
 describe('WorkerDetailPane — 쓰기 경로가 없다 (결정 9)', () => {
-  /*
-   * C59 — 계약에 `POST /mdm/workers`도 `PUT /mdm/workers/{id}`도 없다.
-   * 폼 컨트롤을 잠그는 것이 아니라 **아예 두지 않는다** — 잠근 칸은 「언젠가 열린다」는 뜻이다.
-   */
   it('폼 입력칸이 하나도 없다', () => {
     renderPane();
 
@@ -51,20 +47,11 @@ describe('WorkerDetailPane — 쓰기 경로가 없다 (결정 9)', () => {
   it('버튼이 하나도 없다 — 저장도 수정도 사용 중지도 없다', () => {
     renderPane();
 
-    /* 제목 옆 ⓘ(안내 툴팁)는 조작 단추가 아니라 뺀다(사용자 지시 2026-11-26). */
     expect(
       screen.queryAllByRole('button').filter((button) => !button.classList.contains('info-tip')),
     ).toHaveLength(0);
   });
 
-  /*
-   * C60 — 이 안내는 `editability`가 아니라 **고정 문구**다.
-   * 계약은 「항상 RECEIVED_FROM_ERP」라고 적었으나 목 서버는 `reason:'EDITABLE'`을 준다.
-   */
-  /*
-   * 사용자 지시 2026-11-26 — 안내는 라벨 대신 제목 옆 ⓘ(제목 요소 밖, 같은 묶음). 마우스를 올리면 같은 문구가 뜨고
-   * 그 문구가 단추의 이름이다. 늘 펼쳐 둔 안내 줄은 없다.
-   */
   it('구획 머리 제목 옆 ⓘ 에 외부 수신본 안내가 있다', () => {
     renderPane();
 
@@ -90,7 +77,6 @@ describe('WorkerDetailPane — 값 표기', () => {
     expect(screen.getByText('합성 작업자 A')).toBeInTheDocument();
   });
 
-  /* C62 — 번호가 아니라 이름을 낸다. 번호는 사용자가 쓸 수 없는 내부 식별자다. */
   it('사업부·공장·부서를 이름으로 낸다', () => {
     renderPane();
 
@@ -147,7 +133,6 @@ describe('WorkerDetailPane — 값 표기', () => {
     expect(screen.getByLabelText('사용유무')).toHaveTextContent('미사용');
   });
 
-  /* C62 — 모르는 상태 코드는 이름을 지어내지 않는다. */
   it('모르는 상태 코드는 원본 문자열 그대로 낸다', () => {
     renderPane({ worker: workerFixtures[1]! });
 
@@ -161,7 +146,6 @@ describe('WorkerDetailPane — 값 표기', () => {
     expect(status).toHaveTextContent('—');
   });
 
-  /* C63 — 번호도 편집 수단도 두지 않는다. */
   it('계정 연결은 연결 여부만 낸다', () => {
     renderPane();
 
@@ -185,7 +169,6 @@ describe('WorkerDetailPane — 값 표기', () => {
     expect(screen.getByText('미사용')).toBeInTheDocument();
   });
 
-  /* 값 표기도 이름을 갖는다 — 라벨이 없으면 무엇의 값인지 보조기술이 읽을 수 없다. */
   it('값마다 이름이 붙어 있다', () => {
     renderPane();
 

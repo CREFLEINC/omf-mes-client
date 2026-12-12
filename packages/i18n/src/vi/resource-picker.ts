@@ -2,7 +2,6 @@ import type { ko } from '../ko';
 
 import type { Translated } from './translated';
 
-/** Chọn thiết bị · khuôn — bộ phận dùng chung. */
 export const resourcePicker: Translated<typeof ko.resourcePicker> = {
   title: { equipment: 'Chọn thiết bị', mold: 'Chọn khuôn' },
   open: 'Bấm để tìm',

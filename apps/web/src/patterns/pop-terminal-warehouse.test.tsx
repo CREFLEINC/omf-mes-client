@@ -18,7 +18,6 @@ const renderNav = (identity: Partial<PopIdentity>) =>
 
 const process = { processId: 3 } as TerminalProcessRow;
 
-/** 칩 글자는 「창고」 · 「미지정」 두 조각으로 그려진다 — 칩 자리의 글자를 이어서 읽는다. */
 const chipText = (): string | null => {
   const chip = document.querySelector('.pop-nav-top__warehouse');
 

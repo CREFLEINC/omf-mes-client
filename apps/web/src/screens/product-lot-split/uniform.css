@@ -1,4 +1,3 @@
-/* P-04-08 생산 LOT 분리 — 시안 P0408(화면 전용 `pls-*`). 공통 모양은 `app/pop-uniform.css`. */
 
 .pls-title {
   position: absolute;
@@ -10,7 +9,6 @@
   margin: 0;
 }
 
-/* ── 왼쪽: 분리하기 — 내용이 넘치면 구획 안에서 구른다(1024×768) ── */
 .pls-work-body {
   display: flex;
   flex-direction: column;
@@ -28,7 +26,6 @@
   gap: 12px;
 }
 
-/* 스캔한 LOT 두 줄 — 구획 안에서 굴러도 맨 위에 붙어 있다. */
 .pls-lot {
   position: sticky;
   top: -12px;
@@ -92,7 +89,6 @@
   font-weight: 700;
 }
 
-/* 수량 칸 + 미리보기(왼쪽) · 키패드(오른쪽) */
 .pls-qty {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 260px;
@@ -153,14 +149,12 @@
   background: var(--pu-info-bg);
 }
 
-/* ── 오른쪽: 확인 대기 ── */
 .pls-queue .pu-card-head .meta {
   min-width: 0;
   flex: 1 1 auto;
   justify-content: flex-end;
 }
 
-/* 머리 안내는 두 줄까지 감는다(시안) — 한 줄로 두면 1440 에서도 끝이 잘렸다. */
 .pls-queue-hint {
   font-size: 13px;
   line-height: 17px;
@@ -255,7 +249,6 @@
   height: 16px;
 }
 
-/* 실기 1024×768: 목록의 시각 · 라벨 열을 숨긴다(시안 좁은 폭). */
 @media (max-width: 1100px) {
   .pls-table .pls-narrow-hide {
     display: none;
@@ -270,7 +263,6 @@
   }
 }
 
-/* ── 창: 라벨 두 장 ── */
 .pls-labels {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -285,7 +277,6 @@
   min-width: 0;
 }
 
-/* 라벨 미리보기 — 인쇄와 같은 50 × 30 표 그림(`SheetPreview`). */
 .pls-label-sheet {
   display: block;
   width: 100%;

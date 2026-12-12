@@ -5,12 +5,6 @@ import { OPEN_PERIOD_QUERY, PERIOD_URL_KEYS, readPeriod, resolvePeriod } from '.
 
 const t = messages.notificationCenter;
 
-/**
- * 시간대를 **인자로 고정한다.** 실행 환경의 시간대를 그대로 쓰면 이 시험이 코드가 아니라
- * 그 환경을 검사하게 되고, CI와 사람 자리에서 다른 답이 나온다.
- *
- * `getTimezoneOffset()`은 **UTC 기준의 반대 부호**를 준다 — 한국(+09:00)이 `-540`이다.
- */
 const at = (offsetMinutes: number, year = 2026, month = 7, day = 6): Date => {
   const made = new Date(year, month, day);
   vi.spyOn(made, 'getTimezoneOffset').mockReturnValue(-offsetMinutes);
@@ -26,7 +20,6 @@ describe('readPeriod', () => {
   });
 
   it('주소의 값을 그대로 읽는다 — 깨진 값도 다듬지 않는다', () => {
-    // 판정이 「무엇이 잘못됐는지」를 말하려면 사용자가 넣은 값을 그대로 받아야 한다.
     expect(readPeriod(new URLSearchParams('from=2026-02-31&to=오늘'))).toEqual({
       from: '2026-02-31',
       to: '오늘',
@@ -114,10 +107,6 @@ describe('resolvePeriod — 비운 날짜(#361)', () => {
 
 describe('resolvePeriod — 보내는 값', () => {
   it('시작은 그날 00:00:00, 종료는 그날 23:59:59다', () => {
-    /*
-     * 계약이 `date-time`을 받는다 — 날짜만 보내면 형식이 맞지 않는다.
-     * 종료를 00:00:00으로 만들면 마지막 날에 온 알림이 통째로 빠진다.
-     */
     expect(resolvePeriod({ from: '2026-08-01', to: '2026-08-06' }, KST)).toEqual({
       kind: 'ready',
       query: {
@@ -174,10 +163,6 @@ describe('resolvePeriod — 보내는 값', () => {
   });
 
   it('지금을 인자로 받는다 — 함수 안에서 실행 환경의 시각을 읽지 않는다', () => {
-    /*
-     * 같은 기간·같은 시간대에는 「언제 불렀는가」가 결과를 바꾸지 못한다.
-     * 안에서 `new Date()`를 부르면 그 값이 쿼리에 새어 들어와 이 단언이 깨진다.
-     */
     const morning = at(540, 2026, 7, 6);
     const evening = at(540, 2026, 11, 31);
 

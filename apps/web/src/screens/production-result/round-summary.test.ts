@@ -57,13 +57,11 @@ describe('buildRoundSummary', () => {
         lot(3),
         lot(2, { lifecycleStatusCode: 'ACTIVE' }),
         lot(1, { completedAt: '2026-12-09T09:00:00+07:00', lifecycleStatusCode: 'ACTIVE' }),
-        /* 제품 분리 자식은 줄로 세우지 않는다. */
         lot(9, { parentLotId: 1 }),
       ],
       [
         result(1, [{ lotId: 1, allocatedQty: 10 }], [{ defectCodeId: 5, qty: 2 }]),
         result(2, [{ lotId: 2, allocatedQty: 4 }], []),
-        /* 불량만 등록한 실적 — 어느 LOT 에도 붙지 않는다. */
         result(3, [], [{ defectCodeId: 5, qty: 3 }]),
       ],
       2,

@@ -15,10 +15,6 @@ type Measurement = components['schemas']['InspectionMeasurement'];
 const t = messages.iqcInboundLot.results.values;
 const tm = messages.iqcInspection.measurements;
 
-/**
- * 줄의 형편 — 번호 칸 왼쪽 막대 색과 칸 이름(`title`)으로 말하고, 판정 칸이 글로도 적는다.
- * 다 잼(done) 초록 · 규격 밖(err) 빨강 · 덜 잼(wait) 노랑 · 안 잼(empty) 회색.
- */
 export type RowState = 'err' | 'empty' | 'wait' | 'done';
 
 interface ValueRow {
@@ -26,7 +22,6 @@ interface ValueRow {
   no: number;
   name: string;
   spec: ItemSpec | undefined;
-  /** 이 항목이 요구하는 시료 수 — 기준이 정한다. 기준에 없는 옛 측정은 잰 만큼. */
   count: number;
   samples: Measurement[];
 }
@@ -44,7 +39,6 @@ const stateOf = (row: ValueRow): RowState => {
   return put === 0 ? 'empty' : put < row.count ? 'wait' : 'done';
 };
 
-/** 공차 막대 한 칸 — 0~100 의 자리(%). */
 export interface Distribution {
   band: { start: number; end: number };
   nominal: number | null;
@@ -53,11 +47,6 @@ export interface Distribution {
 
 const clamp = (value: number): number => Math.min(98, Math.max(2, value));
 
-/**
- * 분포 칸(사용자 결정 2026-12-07 「A, B 섞어서」) — 규격 안을 연초록 띠, 기준치를 세로선, 시료를 점으로. 하한 · 상한이 둘 다
- * 있으면 띠는 20~80%, 한쪽만 있으면 띠를 그쪽 막대 끝까지 늘린다(「≤ 0.5」면 0~80%). 숫자 항목에 한계가 하나도 없으면 그리지 않는다.
- * 막대 밖으로 나간 값은 끝(2 · 98%)에 붙인다.
- */
 export const distributionOf = (
   spec: ItemSpec | undefined,
   samples: readonly Measurement[],
@@ -76,7 +65,6 @@ export const distributionOf = (
     at = (value) => 20 + ((value - lower) / (upper - lower)) * 60;
     band = { start: 20, end: 80 };
   } else {
-    /* 한쪽 한계 — 한계에서 가장 먼 값이 막대 반대쪽 20% 자리에 오게 눈금을 잡는다. */
     const limit = (upper ?? lower) as number;
     const far = values.reduce((max, each) => Math.max(max, Math.abs(each.value - limit)), 0);
     const span = far > 0 ? far : Math.abs(limit) > 0 ? Math.abs(limit) : 1;
@@ -114,7 +102,6 @@ const DistributionBar = ({ dist }: { dist: Distribution }) => (
   </span>
 );
 
-/** 규격 두 층 — 위는 도면 표기(6.76 ±0.1, 단위), 아래는 판정에 쓰는 한계값. 같은 말이면 한 층. */
 const SpecCell = ({ spec, unit }: { spec: ItemSpec | undefined; unit: string | null }) => {
   if (spec === undefined) return <>-</>;
   const [nominal, range] = specLines(spec);
@@ -139,19 +126,11 @@ const SUMMARY: readonly { state: RowState; status: 'success' | 'error' | 'idle' 
 export interface ResultValuesProps {
   inspectionResultId: number;
   seqNo: number;
-  /** 의뢰 단위 — 불량 수량 뒤에 붙인다. */
   uomId: number;
-  /** 의뢰 검사 기준의 항목 — 재지 않은 항목도 줄로 세운다. */
   specs: readonly ItemSpec[];
   defectCodes: readonly { defectCodeId: number; defectName: string }[];
 }
 
-/**
- * 검사 결과 한 건의 입력 값(읽기 전용) — 시안 A(정돈된 표) + B(규격 막대)(사용자 결정 2026-12-07 「A, B 섞어서」).
- * 제목 오른쪽 판정 요약 칩, 번호 칸 왼쪽 상태 막대, 규격 두 층, 치수 항목만 분포 막대, 시료 값 상자(규격 밖은 빨강 채움 · 안 잰
- * 칸은 점선), 판정 칩(덜 잰 줄은 「1/3」). 아래 불량 유형 칩 · 비고. 재지 않은 항목도 줄로 둔다 — 무엇을 안 쟀는지가 보여야 한다.
- * 상자가 좁으면(1024 화면) 분포 칸을 먼저 접는다(app.css 컨테이너 질의).
- */
 export const ResultValues = ({
   inspectionResultId,
   seqNo,
@@ -163,7 +142,6 @@ export const ResultValues = ({
   const uoms = useUomLookup();
   const measurements = useMeasurements(inspectionResultId);
   const defects = useDraftRejectionRecords(inspectionResultId);
-  /* 비고는 결과 요약에 없다 — 결과 입력 창과 같은 캐시로 결과를 읽는다. */
   const full = useQuery({
     queryKey: ['iqc-inbound-lot', 'result', inspectionResultId] as const,
     queryFn: () =>
@@ -208,7 +186,6 @@ export const ResultValues = ({
   }
   const ordered = [...specs].sort((a, b) => a.sequenceNo - b.sequenceNo);
   const known = new Set(ordered.map((spec) => spec.inspectionItemSpecId));
-  /* 기준에 없는 측정(기준이 바뀐 뒤의 옛 결과)은 뒤에 붙인다. */
   const extraIds = [...byItem.keys()].filter((id) => !known.has(id));
   const rows: ValueRow[] = [
     ...ordered.map((spec) => ({
@@ -239,7 +216,6 @@ export const ResultValues = ({
     state,
     count: states.filter((each) => each === state).length,
   })).filter((each) => each.count > 0);
-  /* 치수 항목이 하나도 없으면 분포 칸째 두지 않는다. */
   const dists = rows.map((row) => distributionOf(row.spec, row.samples));
   const showDist = dists.some((each) => each !== null);
   const defectName = (id: number) =>

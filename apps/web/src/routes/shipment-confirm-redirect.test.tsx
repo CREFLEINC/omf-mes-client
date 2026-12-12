@@ -19,7 +19,6 @@ const renderAt = (url: string) =>
     </MemoryRouter>,
   );
 
-/* 피처 012 FR-023 · R-7 — 옛 출하 내역 주소는 출하 예정 목록으로 넘어가고, 출하 · 결재 번호를 그대로 싣는다. */
 describe('옛 주소 /shipment/shipment-confirm', () => {
   it('US5-3·Q15 shipmentId 를 실어 W-04-02 로 넘긴다', () => {
     renderAt('/shipment/shipment-confirm?shipmentId=7701');

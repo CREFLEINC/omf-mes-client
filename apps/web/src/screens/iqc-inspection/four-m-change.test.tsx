@@ -17,7 +17,6 @@ import {
 
 const t = messages.iqcInspection.result.fourMChange;
 
-/** omf-all-around#63 — IQC 판정 때 자재 LOT 의 4M 변경품. #133 부터 변경 종류 없이 내용만 적는다. */
 describe('4M 변경품 초안', () => {
   it('서버 기록이 없으면 체크 해제, 있으면 체크와 내용을 채운다', () => {
     expect(fourMDraftOf(null)).toEqual(EMPTY_FOUR_M_CHANGE);
@@ -104,7 +103,6 @@ describe('FourMChange', () => {
     expect(shown).toHaveTextContent('사출 금형 교체');
   });
 
-  /** 부르는 쪽처럼 초안을 쥐는 틀 — 체크 · 비고가 실제로 바뀌는 흐름을 본다(#197). */
   const Controlled = ({ initial = EMPTY_FOUR_M_CHANGE }: { initial?: FourMChangeDraft }) => {
     const [draft, setDraft] = useState<FourMChangeDraft>(initial);
     return <FourMChange draft={draft} onChange={setDraft} disabled={false} />;
@@ -121,7 +119,6 @@ describe('FourMChange', () => {
 
     await userEvent.type(within(dialog).getByRole('textbox', { name: t.remarks }), '설비 변경');
     expect(done).toBeEnabled();
-    /* [확정] 전에는 적는 중인 비고를 상자에 보이지 않는다. */
     expect(document.querySelector('.iqc-inspection-four-m-remarks')).toBeNull();
     await userEvent.click(done);
     expect(remarksDialog()).toBeNull();

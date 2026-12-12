@@ -1,9 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * Tra cứu thông tin đơn bán hàng (ERP). Màn hình **chỉ đọc** đơn bán hàng do ERP gửi xuống.
- */
 export const erpSalesOrder: Translated<typeof ko.erpSalesOrder> = {
   title: 'Tra cứu đơn bán hàng (ERP)',
   breadcrumbRoot: 'Hệ thống',

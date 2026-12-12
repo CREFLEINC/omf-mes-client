@@ -22,9 +22,7 @@ const STATE_TONE: Record<AckState, 'success' | 'warning' | 'idle'> = {
 };
 
 export interface AckPanelProps {
-  /** 확인을 요구한 공지인가. 아니면 목록 자체를 열지 않는다. */
   required: boolean;
-  /** 상태 라벨로 고른 상태(#361). 비면 전체. */
   stateFilter: AckState | null;
   isPending: boolean;
   isError: boolean;
@@ -33,15 +31,6 @@ export interface AckPanelProps {
   onRetry: () => void;
 }
 
-/**
- * 확인 현황.
- *
- * ⭐ **확인을 요구하지 않은 공지에는 이 목록이 뜻이 없다** — 빈 목록을 그리면 「아무도 확인하지
- * 않았다」로 읽힌다. 그럴 때는 목록 대신 그 사실을 적는다.
- *
- * ⭐ **세 갈래를 같은 모양으로 그리지 않는다** — 확인 · 열람(미확인) · 미확인. 「닫기」로 남은
- * 행에도 시각이 찍히므로 시각 유무만으로는 가를 수 없고, 독촉할 대상이 갈린다.
- */
 export const AckPanel = ({
   required,
   stateFilter,
@@ -73,7 +62,6 @@ export const AckPanel = ({
       key: 'at',
       header: t.ack.at,
       align: 'center',
-      /* 확인 일시 오름 · 내림차순(#361). 시각이 없는 행은 늘 뒤에 둔다. */
       sortable: true,
       render: (row) => (row.at === null ? t.ack.notAvailable : formatMoment(row.at)),
     },
@@ -86,7 +74,6 @@ export const AckPanel = ({
       ) : isPending ? (
         <Skeleton variant="rect" height="8rem" />
       ) : (
-        /* 열 폭 끌기 · 순서 바꾸기(#361) — 다른 목록과 같은 공용 표. */
         <ManagedTable
           storageKey="omf-mes:notice:ack"
           className="notice-ack-table"
@@ -125,7 +112,6 @@ export interface AckStateChipsProps {
   onChange: (value: AckState | null) => void;
 }
 
-/** 확인 현황 상태 라벨(#361) — 건수가 붙고, 다시 누르면 전체로 돌아간다. 0건 라벨은 고른 것이 아니면 감춘다. */
 export const AckStateChips = ({ rows, value, onChange }: AckStateChipsProps) => {
   if (rows === undefined) return null;
 

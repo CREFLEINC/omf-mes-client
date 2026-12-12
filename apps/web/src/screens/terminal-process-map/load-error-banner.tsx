@@ -4,10 +4,6 @@ import { messages } from '@omf-mes/i18n';
 
 import { ApiRequestError, toApiError } from '../../patterns/request';
 
-/**
- * 조회 실패의 원인을 한 줄 안내로 옮긴다.
- * 이 화면은 쓰기가 없어 사용자가 할 수 있는 조치가 재시도뿐이라 액션도 하나다.
- */
 export const describeLoadError = (error: ApiError): string => {
   if (isForbidden(error)) return messages.httpError.forbidden;
   switch (error.kind) {
@@ -21,7 +17,6 @@ export const describeLoadError = (error: ApiError): string => {
       return error.message === '' ? messages.httpError.description : error.message;
     case 'stateLocked':
     case 'validation': {
-      /* client#192 — 잇기 전에 항목별로 거른다(공백만·빈 문구 여럿이 이음쇠만 남기지 않도록). */
       const lines = error.errors
         .map((item) => item.message)
         .filter((message) => message.trim() !== '')
@@ -36,12 +31,6 @@ export interface LoadErrorBannerProps {
   onRetry: () => void;
 }
 
-/**
- * 조회 실패 배너. **실패를 빈 상태로 보이지 않는다** — 「없습니다」로 내면 사용자가 자료가
- * 없는 줄 알고 조건을 넓힌다.
- *
- * 이 화면 슬라이스가 소유한다 — 다른 화면 슬라이스의 같은 이름 부품을 참조하지 않는다.
- */
 export const LoadErrorBanner = ({ error, onRetry }: LoadErrorBannerProps) => {
   const apiError = toApiError(error);
   const forbidden =

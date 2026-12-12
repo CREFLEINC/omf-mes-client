@@ -102,7 +102,6 @@ describe('WarehouseListPane', () => {
     expect(screen.queryByText('아직 등록된 창고가 없습니다')).not.toBeInTheDocument();
   });
 
-  /* 화면 정돈(omf-all-around#17). */
   it('머리글은 창고 코드·창고명이고, 사용 여부는 칩으로 보인다', () => {
     renderPane();
 
@@ -113,7 +112,6 @@ describe('WarehouseListPane', () => {
   });
 });
 
-/* 창고를 공장으로 거른다 — 서버 선행 P-109(omf-mes-server#809). */
 describe('WarehouseListPane — 공장', () => {
   it('공장 열은 행의 plantId 를 공장 이름으로 푼다 — 머리는 「사업부」가 아니라 「공장」이다', () => {
     renderPane();

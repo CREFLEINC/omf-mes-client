@@ -180,7 +180,6 @@ describe('TimeField — 팝업(창) 안에서는 고르기 창이 창 위에 뜬
     vi.restoreAllMocks();
   });
 
-  /* 칸 자리를 바꿔 「바깥이 굴러갔다」를 흉내 낸다 — jsdom 은 자리를 재지 않는다. */
   const openPinned = async (anchorTop: { value: number }) => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
       () =>

@@ -13,7 +13,6 @@ type WorkOrderProgress = components['schemas']['WorkOrderProgress'];
 type PreIssuedLotSummary = components['schemas']['PreIssuedLotSummary'];
 type PageMeta = components['schemas']['PageMeta'];
 
-/** 계약 `size` 기본 50 — 종전에는 싣지 않아 이 값이었다. */
 export const WORK_ORDER_CLOSE_PAGE_SIZE = 50;
 type CodeValue = components['schemas']['CodeValue'];
 type ProductionOrder = components['schemas']['ProductionOrder'];
@@ -26,39 +25,26 @@ export interface WorkOrderCloseFact extends WorkOrderFact {
   completionVarianceReasonCode: string | null;
   closedAt: string | null;
   closeDispositionCode: 'CARRY_OVER' | 'WRITE_OFF' | null;
-  /** POP 마감일 때만 있다 */
   closedWorkerNo: string | null;
   closedWorkerName: string | null;
-  /** 관리웹 마감일 때만 있다 */
   closedByUserName: string | null;
   closeJudgmentCode: 'UNDER' | 'NORMAL' | 'OVER' | null;
   voidedLotCount: number | null;
-  /*
-   * 최종 마감(피처 017 · 계약 §5). 응답에 칸이 있을 때만 싣는다 — 칸이 없는 옛 서버의 응답을 「최종 마감 전」으로
-   * 단정하지 않는다.
-   */
   finalizedAt?: string | null;
   finalizedByName?: string | null;
   finalizeMethodCode?: WorkOrderFinalizeMethodCode | null;
   materialInputManaged?: boolean;
-  /** 최종 마감 때 소모를 대조하는 W/O 인가(피처 020 FR-017a). 칸이 있을 때만 싣는다. */
   consumptionReconcile?: boolean;
-  /**
-   * 「소모 불일치」 보기 칩의 까닭(피처 020 시안 ① · 018 FR-005 반제품 투입 부족). 없으면 「최종 마감 전」 칩.
-   */
   consumptionBlockCode?: ConsumptionBlockCode | null;
 }
 
 export type WorkOrderFinalizeMethodCode = 'MANUAL' | 'AUTO' | 'TRACKING' | 'LEGACY';
-/** 최종 마감 대기 W/O 가 막힌 첫 까닭(계약 `WorkOrder.consumptionBlockCode` — 자재 불일치 → 투입 확인 → 반제품 투입 부족). */
 export type ConsumptionBlockCode =
   'CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED' | 'WIP_INPUT_SHORTAGE';
 export type WorkOrderFinalClosePreview = components['schemas']['WorkOrderFinalClosePreview'];
 export type WorkOrderFinalClosePreviewMaterial =
   components['schemas']['WorkOrderFinalClosePreviewMaterial'];
-/** W/O · 자재 LOT 한 줄(피처 020 data-model) — 미리보기 `lots[]` 와 `issued-lots` 가 같은 모양이다. */
 export type IssuedLotRow = components['schemas']['IssuedLotRow'];
-/** 소모 조정 기록(피처 020 계약 §3). */
 export type WorkOrderCloseAdjustment = components['schemas']['WorkOrderCloseAdjustment'];
 export type WorkOrderCloseAdjustmentKind = WorkOrderCloseAdjustment['kind'];
 export type WorkOrderCloseAdjustmentCreate =
@@ -67,7 +53,6 @@ export type WorkOrderCloseAdjustmentCreate =
 export interface WorkOrderCloseDetailFact extends WorkOrderCloseFact {
   progress: WorkOrderProgress | null;
   preIssuedLots: PreIssuedLotSummary | null;
-  /** 머리 표 표시 값 — 단건 응답이 함께 싣는다(W/O 진행현황 상세와 같은 칸). 없으면 null. */
   productionOrderNo: string | null;
   itemCode: string | null;
   itemName: string | null;
@@ -77,22 +62,16 @@ export interface WorkOrderCloseFilters {
   statusCode: string | null;
   completionJudgmentCode: string | null;
   productionOrderId: number | null;
-  /** 품목 코드 · 이름 부분 일치(계약 `itemQ`, omf-mes-server#1232). 없거나 null 이면 보내지 않는다. */
   itemQ?: string | null;
   plannedStartFrom: string | null;
   plannedStartTo: string | null;
   page: number;
-  /** 한 쪽 건수 — 없거나 서버 기본(50)이면 싣지 않는다(종전 요청 그대로 · #360). */
   size?: number;
-  /** 「최종 마감 전」 보기(피처 017)만 `false` 를 싣는다. 없으면 보내지 않는다. */
   finalized?: boolean;
-  /** 「최종 마감 대기 · 소모 불일치」 보기(피처 020)만 `true` 를 싣는다. */
   consumptionMismatch?: boolean;
-  /** 계획 시작 정렬 방향(사용자 결정 2026-12-10 처음은 오래된순, 머리를 누르면 최신순). 없으면 보내지 않는다. */
   plannedStartSort?: 'asc' | 'desc';
 }
 
-/** 목록 줄도 진척을 싣는다 — 미달 건을 열어 보지 않고 찾게 한다. */
 export interface WorkOrderCloseCandidateFact extends WorkOrderCloseFact {
   progress: WorkOrderProgress | null;
 }
@@ -102,7 +81,6 @@ export interface WorkOrderCloseCandidatesResponse {
   page: PageMeta;
 }
 
-/** 마감을 막는 열린 세션 한 건 — 어느 단말에서 끝낼지 알리는 데 쓴다. */
 export interface WorkOrderCloseOpenSessionView {
   workSessionId: number;
   terminalCode: string | null;
@@ -122,7 +100,6 @@ const OPEN_SESSION_PAGE_SIZE = 20;
 export interface WorkOrderCloseCodeValue {
   code: string;
   codeName: string;
-  /** 다국어 표시명. 표시명은 고른 언어의 이 칸이 먼저고 `codeName`이 fallback이다(G-33). */
   nameKo?: string | null;
   nameVi?: string | null;
   displayOrder: number;
@@ -152,18 +129,14 @@ export const workOrderCloseKeys = {
       filters.plannedStartTo,
       filters.page,
       filters.size ?? WORK_ORDER_CLOSE_PAGE_SIZE,
-      /* 품목 검색이 있을 때만 키를 늘린다 — 다른 조회의 키는 그대로. */
       ...(filters.itemQ === undefined || filters.itemQ === null ? [] : [`item:${filters.itemQ}`]),
-      /* 「최종 마감 전」 보기만 키를 늘린다 — 다른 보기의 키는 그대로(피처 017). */
       ...(filters.finalized === undefined ? [] : [filters.finalized]),
-      /* 「소모 불일치」 보기만 키를 늘린다(피처 020). */
       ...(filters.consumptionMismatch === undefined ? [] : ['consumption-mismatch']),
       ...(filters.plannedStartSort === undefined
         ? []
         : [`plannedStartAt,${filters.plannedStartSort}`]),
     ] as const,
   detail: (workOrderId: number | null) => ['work-order-close', 'detail', workOrderId] as const,
-  /** 반제품 후보(피처 018) — 정렬 · 생산일마다. */
   wipCandidates: (workOrderId: number, sort: string, producedOn: string | null) =>
     ['work-order-close', 'wip-candidates', workOrderId, sort, producedOn] as const,
   openSession: (workOrderId: number | null) =>
@@ -174,15 +147,11 @@ export const workOrderCloseKeys = {
     ['work-order-close', 'lookups', 'code-values', codeGroupCode] as const,
   dailyResults: (workOrderId: number | null) =>
     ['work-order-close', 'production-results', workOrderId, 'daily'] as const,
-  /** 최종 마감 미리보기(피처 017 · 계약 §2). 상세 키 아래라 최종 마감 뒤 무효화가 함께 닿는다. */
   finalClosePreview: (workOrderId: number | null) =>
     ['work-order-close', 'final-close-preview', workOrderId] as const,
-  /** 소모 조정 기록(피처 020 계약 §3) — 등록·취소가 `all` 을 무효화해 미리보기와 함께 다시 읽는다. */
   closeAdjustments: (workOrderId: number | null) =>
     ['work-order-close', 'close-adjustments', workOrderId] as const,
-  /** 채움 LOT 번호 확인(정확 일치). */
   lotByNo: (lotNo: string) => ['work-order-close', 'lot-by-no', lotNo] as const,
-  /** 채움 LOT 의 잔액 행(줄일 곳). */
   lotBalances: (lotId: number | null) => ['work-order-close', 'lot-balances', lotId] as const,
   warehouses: () => ['work-order-close', 'lookups', 'warehouses'] as const,
 };
@@ -219,9 +188,6 @@ export const toWorkOrderCloseFact = (workOrder: WorkOrder): WorkOrderCloseFact =
     : { consumptionBlockCode: workOrder.consumptionBlockCode }),
 });
 
-/**
- * 최종 마감됐는가 — 서버는 값 없는 키를 생략한다(저장소 관례). `finalizedAt` 이 없거나 `null` 이면 최종 마감 전이다.
- */
 export const isWorkOrderFinalized = (fact: WorkOrderCloseFact): boolean =>
   fact.finalizedAt !== undefined && fact.finalizedAt !== null;
 
@@ -325,7 +291,6 @@ export const useWorkOrderCloseDetail = (
   });
 };
 
-/** 작업지시 하나의 열린 작업 세션 — 상세(한 건)와 일괄 마감 확인 창(여러 건)이 같이 쓴다. */
 export const fetchWorkOrderCloseOpenSession = async (
   client: ReturnType<typeof useApiClient>['client'],
   workOrderId: number,
@@ -368,19 +333,13 @@ export const useWorkOrderCloseOpenSession = (
   });
 };
 
-/** 진행 중(실적이 붙었고 아직 완료되지 않은) LOT. 쪽을 넘긴 나머지는 건수로만 안다. */
 export interface WorkOrderCloseOpenLots {
   lotNos: string[];
-  /** 받은 쪽 밖에 더 있을 수 있는 미완료 LOT 수. 진행 중인지는 모른다 */
   uncheckedCount: number;
 }
 
 const OPEN_LOT_PAGE_SIZE = 100;
 
-/*
- * 마감은 진행 중 LOT 을 막지 않는다(서버도 보지 않는다) — 그 LOT 이 그대로 남는다는 사실을
- * 확인 창에서 알리려고 읽는다. 실적 없는 대기 슬롯은 마감 때 폐번되므로 여기서 뺀다.
- */
 export const useWorkOrderCloseOpenLots = (
   workOrderId: number | null,
 ): UseQueryResult<WorkOrderCloseOpenLots> => {
@@ -468,7 +427,6 @@ export const useWorkOrderCloseCodeValues = (
   });
 };
 
-/** 일자별 실적. 정정 반영과 교대 기준 작업일은 서버가 정한다 — 화면은 다시 더하지 않는다. */
 export const useWorkOrderCloseDailyResults = (
   workOrderId: number | null,
 ): UseQueryResult<WorkOrderCloseDailyResults> => {
@@ -489,17 +447,12 @@ export const useWorkOrderCloseDailyResults = (
   });
 };
 
-/** 최종 마감 미리보기(피처 017 · 계약 §2, 권한 `W-02-05`). */
 export type WorkOrderWipReconcile = components['schemas']['WipReconcile'];
 export type WipCandidate = components['schemas']['WipCandidate'];
 export type WipCandidateListResponse = components['schemas']['WipCandidateListResponse'];
 export type WipInputConfirmCreate = components['schemas']['WipInputConfirmCreate'];
 export type WipCandidateSort = 'desc' | 'asc';
 
-/**
- * 반제품 후보(피처 018 계약 §2) — POP 「반제품 목록에서 고르기」와 같은 조회. 같은 품목 · 바로 앞 공정 · 정상 · 남은 수량 >
- * 0 을 서버가 거르고 센다. 생산일을 비우면 전체. [반제품 투입 확인] 창이 열려 있을 때만 읽는다.
- */
 export const useWipCandidates = (
   workOrderId: number,
   sort: WipCandidateSort,
@@ -544,20 +497,14 @@ export const useWorkOrderFinalClosePreview = (
   });
 };
 
-/** 최종 마감 권한(피처 017 D-8). 관리웹 계정만 받는다 — 단말 토큰은 서버가 403. */
 export const WORK_ORDER_FINALIZE_PERMISSION = 'W-02-05-FINAL';
 
-/**
- * 세션 권한에 `W-02-05-FINAL` 이 있는가. 세션 칸을 읽기만 한다(`skipToken`). 권한 목록을 아직 모르면 세운다 — 막는 것은
- * 서버다(창고 위치 화면 `useCanWriteLocations` 와 같은 관용구).
- */
 export const useCanFinalizeWorkOrder = (): boolean => {
   const session = useQuery<Session | null>({ queryKey: sessionKeys.current, queryFn: skipToken });
   const permissions = session.data?.permissions;
   return permissions === undefined || permissions.includes(WORK_ORDER_FINALIZE_PERMISSION);
 };
 
-/** 소모 조정 기록 목록(피처 020 계약 §3, 권한 `W-02-05`) — 취소한 기록도 온다. */
 export const useWorkOrderCloseAdjustments = (
   workOrderId: number | null,
 ): UseQueryResult<WorkOrderCloseAdjustment[]> => {
@@ -579,7 +526,6 @@ export const useWorkOrderCloseAdjustments = (
   });
 };
 
-/** 채움 LOT — 번호 정확 일치로 찾은 LOT 하나(없으면 `null`). */
 export interface FillLotFact {
   lotId: number;
   lotNo: string;
@@ -603,7 +549,6 @@ export const useFillLotByNo = (lotNo: string | null): UseQueryResult<FillLotFact
   });
 };
 
-/** 줄일 곳 한 줄 — 잔액 행과 쓸 수 있는 양(재고 − 예약 − 피킹 − 차단). */
 export interface FillBalanceOption {
   balanceId: number;
   warehouseId: number | null;
@@ -643,7 +588,6 @@ export const useFillLotBalances = (lotId: number | null): UseQueryResult<FillBal
   });
 };
 
-/** 창고 이름(줄일 곳 표시) — 못 읽어도 채움은 막지 않는다. */
 export const useWorkOrderCloseWarehouses = (
   enabled: boolean,
 ): UseQueryResult<Map<number, string>> => {

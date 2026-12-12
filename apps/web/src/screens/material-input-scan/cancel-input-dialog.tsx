@@ -22,24 +22,16 @@ const REASONS: readonly CancelReasonCode[] = ['WRONG_LOT', 'WRONG_QTY', 'OTHER']
 export interface CancelInputDialogProps {
   workOrderId: number;
   workerNo: string;
-  /** 「품목 이름」 — 창 머리 한 줄과 완료 알림에 쓴다. */
   itemName: string;
   lotNo: string;
-  /** 취소할 «전송된» 투입 한 건 — 그 LOT 의 가장 최근 것(행의 [투입 취소]). */
   record: RecordedItem;
-  /** 기록 한 건의 「HH:mm」 꼴 시각. */
   timeOf: (iso: string) => string;
-  /** 수량 + 단위 글. */
   qtyWithUnit: (qty: number, uomId: number) => string;
   isOnline: boolean;
   onCancelled: (record: RecordedItem) => void;
   onClose: () => void;
 }
 
-/**
- * 보낸 투입 취소 창(omf-all-around#479). 행의 [투입 취소]가 정한 투입 한 건에 사유만 받는다. 기타는 내용이 필수다.
- * ⛔ 취소 가능 여부(작업 중 · 실적 전 · 최종 마감 전)는 서버가 판정한다 — 거절 문구를 창 안에 그대로 보인다.
- */
 export const CancelInputDialog = ({
   workOrderId,
   workerNo,

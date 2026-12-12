@@ -1,16 +1,3 @@
-/**
- * 베트남어 화면 문구. 모바일 화면이 쓰는 슬라이스와, 관리웹 **셸**·**설비/툴 13화면**이 쓰는
- * 슬라이스를 옮겼다.
- *
- * POP 현장 화면 슬라이스도 옮겼다 - POP 단말은 Windows 표시 언어를 따른다(`pop-locale.ts`).
- * 옮기지 않은 슬라이스는 한국어를 그대로 쓴다. 용어는 GLOSSARY.md 에 묶어 두고 슬라이스마다
- * 같은 말을 쓴다.
- *
- * ⚠ **옮긴 슬라이스는 감지기의 대상 목록에도 더한다.** 모바일은
- * `apps/mobile/src/app/vi-messages.test.ts` 가 쓰는 슬라이스를 스스로 훑고, 관리웹은
- * `apps/web/src/app/vi-messages.test.ts` 의 `TRANSLATED` 가 그 목록이다 - 여기만 더하고
- * 저기를 빠뜨리면 반쯤 옮긴 슬라이스가 조용히 지나간다.
- */
 
 import { ko, type Messages } from '../ko';
 

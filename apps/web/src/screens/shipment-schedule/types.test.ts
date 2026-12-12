@@ -26,9 +26,7 @@ const LINE = {
   uomCode: 'SAMPLE-EA',
   salesOrderLine: null,
   shippingInspectionRequired: false,
-  /* client#601 1-5 — 집은 LOT 신설. 이 시험은 아직 이 값을 읽지 않는다. */
   picks: [],
-  /* 피처 010 — 초과·피킹 LOT 행. 이 시험은 아직 이 값을 읽지 않는다. */
   overQty: 0,
   lots: [],
   warehouse: null,
@@ -47,7 +45,6 @@ const RESPONSE = {
   shipmentProgressCode: 'PARTIALLY_SHIPPED' as const,
   shippingInspectionStatusCode: 'NOT_REQUIRED' as const,
   lines: [LINE],
-  /* 피처 010 — 지시서 코드·피킹 창고·교체·막힘·판정 요약·완료 출하. 이 시험은 아직 읽지 않는다. */
   code: 'SHPREQ:SYN',
   pickingWarehouses: [],
   replacementCount: 0,
@@ -55,7 +52,6 @@ const RESPONSE = {
   blockerSummary: {},
   lotJudgmentSummary: { notInspected: 0, accepted: 0, rejected: 0, held: 0 },
   completedShipment: null,
-  /* 피처 012 — 사업부·줄 창고 요약·ERP 송신·출하. */
   businessUnitId: null,
   businessUnit: null,
   warehouses: [],
@@ -73,10 +69,6 @@ describe('toLineQtyTotals', () => {
     ).toEqual({ requestedQty: 150, allocatedQty: 130, pickedQty: 80, shippedQty: 20 });
   });
 
-  /*
-   * ⛔ **받지 못한 축을 0 으로 지어내지 않는다.** 계약은 이 칸을 필수로 적지만 서버가 비워
-   * 보낸 적이 있고, 그대로 더하면 합계가 `NaN` 이 되어 화면에 나갔다(client#1042 · 88단계 66번).
-   */
   it('한 줄이라도 수량 칸이 비면 그 축만 「모른다」가 된다', () => {
     const missing = { ...LINE, shipmentRequestLineId: 2, requestedQty: undefined } as never;
 
@@ -94,7 +86,6 @@ describe('toLineQtyTotals', () => {
     expect(toLineQtyTotals([broken])?.shippedQty).toBeNull();
   });
 
-  /* 0/0/0을 내지 않는다 — 「수량이 0」과 「받지 못했다」가 같은 모양이 되면 안 된다. */
   it('lines가 없으면 null이다', () => {
     expect(toLineQtyTotals(undefined)).toBeNull();
   });
@@ -234,7 +225,6 @@ describe('#342 completionMarkOf', () => {
   });
 });
 
-/* 목록 「출하 준비」 한 칸(사용자 결정 2026-12-09) — 검사 열을 합쳤다. 막힘 > 지연 > 미검사 > 완료 대기. */
 describe('readinessOf', () => {
   const TODAY = '2026-12-09';
   const row = (overrides: Partial<Parameters<typeof readinessOf>[0]> = {}) => ({

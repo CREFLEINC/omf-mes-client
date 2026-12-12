@@ -17,7 +17,6 @@ import { ApiClientProvider } from '../../patterns/api-context';
 
 const t = messages.shipmentRequestCreate;
 
-/** 품목 칸(`ItemSelect`)은 서버에 품목을 묻는다 — 빈 목록을 내려주는 합성 서버로 감싼다(#360). */
 const render = (ui: ReactElement) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const apiClient = createApiClient({
@@ -37,7 +36,6 @@ const render = (ui: ReactElement) => {
   return rtlRender(ui, { wrapper });
 };
 
-/** 품목 이름은 번호 하나씩 푼다 — 목록 첫 쪽에 기대지 않는다(`useItemNames`). */
 const itemNames = {
   of: (itemId: number | null) =>
     itemId === null
@@ -52,7 +50,6 @@ const uomLookup = {
 
 const uomOptions = [{ value: '8401', label: 'SAMPLE-UOM-EA · 개' }];
 
-/** 피처 012 — 출고 창고 칸에 필요한 것. 사업부를 골랐고 창고 둘이 있다. */
 const warehouseProps = {
   warehouseOptions: [
     {
@@ -97,7 +94,6 @@ describe('LineTable — 지시서 경유', () => {
     expect(screen.getByText('SAMPLE-ITEM-01')).toBeInTheDocument();
     expect(screen.getByText('합성 품목 가')).toBeInTheDocument();
     expect(screen.queryByLabelText(t.lineTable.itemLabel(1))).not.toBeInTheDocument();
-    /* 요청 수량 입력칸이 없다 — 글자로만 보인다. */
     expect(screen.queryByLabelText(t.lineTable.requestedQtyLabel(1))).not.toBeInTheDocument();
   });
 
@@ -245,12 +241,6 @@ describe('LineTable — 단독 생성', () => {
     expect(screen.getAllByText(/ 부족$/u).length).toBeGreaterThan(0);
   });
 
-  /*
-   * ⛔ **단위는 줄마다 «한 번»만 선다**(사용자 지시 2026-09-18). 종전에는 요청·배정 수량 아래에
-   *    보조 문구로 단위를 또 달았고, 그 한 줄이 입력칸을 밀어 올려 줄마다 높이가 달라 보였다.
-   * ⭐ 게다가 `shipment_request_line` 의 단위 칸은 `uom_id` **하나**라 요청과 배정이 다른 단위를
-   *    쓸 수 있는 구조가 아니다 — 수량마다 단위를 적는 것은 **없는 차이를 있는 것처럼** 보이게 한다.
-   */
   it('단위를 줄마다 한 번만 보인다 — 수량 칸 아래에 다시 적지 않는다', () => {
     render(
       <LineTable
@@ -271,7 +261,6 @@ describe('LineTable — 단독 생성', () => {
     expect(screen.getAllByText('SAMPLE-UOM-EA · 개')).toHaveLength(1);
   });
 
-  /* 지시서 경유도 같다 — 두 모드가 같은 모양이어야 한 열을 두 뜻으로 읽지 않는다. */
   it('지시서 경유는 단위를 코드만 줄마다 한 번 보인다(상세 개선안 A — 「EA · 개」 되풀이 대신)', () => {
     const orderRows = lineDraftsFromSalesOrder(
       toSalesOrderDetailView(salesOrderDetailFixture).lines,
@@ -297,10 +286,6 @@ describe('LineTable — 단독 생성', () => {
     expect(screen.queryByText('SAMPLE-UOM-EA · 개')).not.toBeInTheDocument();
   });
 
-  /*
-   * ⛔ **걷은 두 열이 되살아나지 않는다**(사용자 결정 2026-09-18). 표시만 없앤 것이 아니라
-   *    입력 자리를 없앴다 — 남아 있으면 사용자가 채운 값이 본문에 실리지 않고 조용히 사라진다.
-   */
   it('고객 LOT 요구·잔여 유효기간 칸이 서지 않는다', () => {
     render(
       <LineTable
@@ -351,7 +336,6 @@ describe('LineTable — 단독 생성', () => {
   });
 });
 
-/* 사용자 결정 2026-12-09 안 A — 검사를 켠 줄의 품목에 OQC 기준이 없으면 체크 뒤에 「기준 없음」. */
 describe('LineTable — 검사 기준 없음 표시', () => {
   const draft = (patch: Partial<ReturnType<typeof emptyLineDraft>>) => ({
     ...emptyLineDraft(),

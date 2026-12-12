@@ -1,15 +1,8 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-03-01 의심자재 등록. 후보 LOT 을 골라 보류를 건다 — 걸면 출고·출하·피킹이 막힌다.
- *
- * ⚠ 보류(`tạm giữ`)와 해제(`gỡ`)를 한 화면에서 함께 쓴다. 같은 말이 섞이지 않게 용어집의
- * 짝(보류 `tạm giữ` · 해제 조건 `điều kiện gỡ`)을 그대로 쓴다.
- */
 export const suspiciousMaterialHold: Translated<typeof ko.suspiciousMaterialHold> = {
   title: 'Tạm giữ vật tư nghi ngờ',
-  /** 보류 · 불량 등록이 끝나면 오른쪽 아래 알림(사용자 2026-11-02). */
   registered: 'Đã đăng ký.',
   breadcrumbRoot: 'Chất lượng',
   candidate: {
@@ -25,10 +18,8 @@ export const suspiciousMaterialHold: Translated<typeof ko.suspiciousMaterialHold
       quantity: 'Số lượng đang giữ',
       status: 'Trạng thái',
       latestTransition: 'Ngày đổi trạng thái gần nhất',
-      /** 상세 검색의 선택 칸 이름(사용자 2026-11-02). */
       itemSearch: 'Tìm mặt hàng',
       warehouseSearch: 'Tìm vị trí',
-      /** 조회 줄 기간 두 칸(사용자 2026-11-02). */
       periodFrom: 'Ngày bắt đầu tra cứu',
       periodTo: 'Ngày kết thúc tra cứu',
       periodFromPlaceholder: 'Năm-tháng-ngày',
@@ -48,7 +39,6 @@ export const suspiciousMaterialHold: Translated<typeof ko.suspiciousMaterialHold
       selected: (count: number): string => `Đã chọn ${String(count)} mục`,
     },
     actions: {
-      /** 목록 머리의 전체 선택 칸 이름(사용자 2026-11-02). */
       selectAll: 'Chọn tất cả LOT trên trang này',
       select: (lotNo: string): string => `Chọn ${lotNo}`,
       search: 'Tra cứu',
@@ -86,11 +76,8 @@ export const suspiciousMaterialHold: Translated<typeof ko.suspiciousMaterialHold
     quantityName: 'Số lượng',
     uomName: 'Đơn vị',
     locationName: 'Vị trí',
-    /** 못 받은 값 이름을 「수량 · 위치 · 단위 미확인」처럼 묶는다(사용자 시안 2026-11-02). */
-    /** 재고 기록이 없는 LOT — 전량 보류는 된다(사용자 2026-11-02). */
     noStock: 'Không có tồn kho',
     unknownFacts: (names: string): string => `Chưa xác định ${names}`,
-    /** 제한 사항 항목 단추의 이름 — 누르면 LOT 상세 팝업(사용자 2026-11-02). */
     openDetail: (lotNo: string): string => `Xem chi tiết ${lotNo}`,
     impactRestriction: 'Hạn chế xuất kho·xuất hàng·lấy hàng',
   },

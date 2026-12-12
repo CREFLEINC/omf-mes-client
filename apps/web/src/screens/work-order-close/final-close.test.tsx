@@ -32,11 +32,6 @@ import type {
   WorkOrderFinalClosePreviewMaterial,
 } from './queries';
 
-/*
- * 피처 017 · 020 W-02-05 최종 마감(screens/W-02-05 노트 · 017 시안 ①②③ · 020 시안 ①②③). 시험 이름 앞 ID 는
- * verification.md 의 것이다 — 017 것은 「017-」을 붙여 020 ID(US1~US7)와 가른다. 숫자는 020 시뮬레이터 S2(제품 P 실적
- * 100, A 개당 2 · B 개당 1, A 출고 120 + 100, B 출고 60 + 30)와 같다. 값은 모두 합성값이다(공개 저장소).
- */
 const t = messages.workOrderClose;
 const f = t.finalClose;
 const etag = '"synthetic-final-version-3"';
@@ -75,7 +70,6 @@ const materialB = (extra: Partial<WorkOrderFinalClosePreviewMaterial> = {}) =>
     ...extra,
   });
 
-/** 값 없는 칸은 키를 뺀다(서버 관례) — 합성 줄에서 칸을 지울 때 쓴다. */
 const without = <T extends object, K extends keyof T>(value: T, ...keys: K[]): T => {
   const copy = { ...value };
   for (const key of keys) delete copy[key];
@@ -147,7 +141,6 @@ const previewOf = (
   ...extra,
 });
 
-/** 맞춘 뒤(S3) — 모든 품목 일치, 막힘 없음. */
 const matchedPreview = (): WorkOrderFinalClosePreview =>
   previewOf({
     blockers: [],
@@ -232,7 +225,6 @@ describe('소모 대조 — 순수 판정', () => {
     });
     expect(judgementOf(material())).toEqual({ text: '남음 20', tone: 'warning' });
     expect(judgementOf(materialB())).toEqual({ text: '모자람 10', tone: 'error' });
-    /* 허용량(기대 × 10%) 안의 모자람은 막지 않는다 — 회색 「허용 범위 안」(사용자 결정 2026-12-10). */
     expect(judgementOf(materialB({ toleranceQty: 10 }))).toEqual({
       text: '허용 범위 안 · 모자람 10',
       tone: 'idle',
@@ -281,7 +273,6 @@ describe('소모 대조 — 순수 판정', () => {
       'FIELD_RETURN',
       'SCRAP',
     ]);
-    /* US6-8 채움 LOT · 관리자 확인 LOT 은 투입 확인 대상이 아니다. */
     expect(
       lotActionsOf(
         lot({ inputRequired: true, inputState: 'FILLED' }),
@@ -353,7 +344,6 @@ describe('소모 대조 — 순수 판정', () => {
     expect(toFinalCloseSummary(matchedPreview())).toEqual([
       '출고 순서로 자재 LOT 4개를 생산 LOT SYN-P1·SYN-P2에 연결합니다.',
     ]);
-    /* 020 검증 O2 — 출고 없는 채움 LOT(남은 양 0)도 LOT 표의 한 줄이라 센다. */
     const filled = matchedPreview();
     expect(
       toFinalCloseSummary({
@@ -428,9 +418,7 @@ interface Api {
   adjustmentPosts: { key: string | null; ifMatch: string | null; body: Record<string, unknown> }[];
   cancelPosts: string[];
   setRecords: (value: WorkOrderCloseAdjustment[]) => void;
-  /** 채움 재고: 그 LOT 의 잔액 행. 비면 재고 없음 → 409 STOCK_UNCONFIRMED. */
   setBalances: (value: { id: number; warehouseId: number; available: number }[]) => void;
-  /** 다음 등록 응답을 이 거절로. */
   setAdjustReject: (value: { status: number; body: unknown } | null) => void;
 }
 
@@ -719,10 +707,6 @@ const makeApi = (): Api => {
 const withFinal = { ...SYNTHETIC_SESSION, permissions: ['W-02-05', 'W-02-05-FINAL'] };
 const withoutFinal = { ...SYNTHETIC_SESSION, permissions: ['W-02-05'] };
 
-/**
- * 마감 하나만 체크하고 「조건 더보기」의 자재 정산 보기를 고른다(사용자 결정 2026-12-10 마감 상태 체크 박스) — 조회는
- * 누르지 않는다.
- */
 const pickSettlement = async (user: ReturnType<typeof userEvent.setup>, label: string) => {
   const group = screen.getByRole('group', { name: t.filter.status });
   const closed = within(group).getByRole('checkbox', { name: '마감' });
@@ -734,7 +718,6 @@ const pickSettlement = async (user: ReturnType<typeof userEvent.setup>, label: s
   await user.click(await screen.findByRole('option', { name: label }));
 };
 
-/** 「최종 마감 전」 보기로 조회하고 W/O 를 고른다. */
 const openNotFinalized = async (user: ReturnType<typeof userEvent.setup>) => {
   await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
   await pickSettlement(user, f.chips.notFinalized);
@@ -752,7 +735,6 @@ describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
     const api = makeApi();
     render(api);
     await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
-    /* 처음(진행 체크)에는 자재 정산 칸을 고를 수 없다. */
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
     expect(screen.getByRole('combobox', { name: t.filter.settlement })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.close }));
@@ -800,7 +782,6 @@ describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
     api.setHasOpenSession(true);
     render(api);
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
-    /* 마감 전 할 일 「작업 세션 종료」 줄에 열린 세션이 보인다. */
     await screen.findByRole('button', { name: t.status.sessions.recheck });
     expect(screen.getByRole('button', { name: t.confirm.confirm })).toBeDisabled();
     expect(screen.queryByRole('button', { name: /자재 정산/ })).not.toBeInTheDocument();
@@ -827,7 +808,6 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     render(api);
     const pane = await openNotFinalized(user);
     expect(await within(pane).findByText('SYN-A')).toBeVisible();
-    /* 이관이 없는 작업지시 — 「이관 받음 · 이관 보냄」 칸은 없다(8칸 그대로). */
     const { transferredIn, transferredOut, ...baseColumns } = f.columns;
     for (const column of Object.values(baseColumns))
       expect(within(pane).getAllByRole('columnheader', { name: column }).length).toBeGreaterThan(0);
@@ -835,20 +815,17 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(within(pane).queryByRole('columnheader', { name: transferredOut })).toBeNull();
     expect(within(pane).getByText('남음 20')).toBeVisible();
     expect(within(pane).getByText('모자람 10')).toBeVisible();
-    /* A(남음)는 펼침, B(모자람)는 접힘 — 시안 ②. */
     const lots = within(pane).getByRole('table', { name: f.toggle.expand('SYN-A') });
     const lotNos = within(lots)
       .getAllByRole('row')
       .slice(1)
       .map((row) => within(row).getAllByRole('cell')[0]?.textContent);
     expect(lotNos).toEqual(['SYN-A-LOT2', 'SYN-A-LOT1']);
-    /* 스캔 미사용 공정이면 「투입」 칸이 없다. */
     expect(within(lots).queryByRole('columnheader', { name: f.lotColumns.input })).toBeNull();
     expect(within(pane).queryByRole('table', { name: f.toggle.expand('SYN-B') })).toBeNull();
     expect(within(pane).getByText(f.reconcileBlockers.mismatchTitle)).toBeVisible();
     expect(screen.getByText('수량을 맞추지 않으면 12-03 자동 정산에서 빠집니다.')).toBeVisible();
     expect(screen.getByRole('button', { name: f.action })).toBeDisabled();
-    /* 접힌 품목을 펼친다. */
     await user.click(within(pane).getByRole('button', { name: f.toggle.expand('SYN-B') }));
     expect(within(pane).getByRole('table', { name: f.toggle.expand('SYN-B') })).toBeVisible();
   });
@@ -986,7 +963,6 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(
       within(ask).getByText('실제 재고가 확인되지 않습니다. 그래도 등록하시겠습니까?'),
     ).toBeVisible();
-    /* [취소]면 다시 보내지 않는다. */
     await user.click(within(ask).getByRole('button', { name: f.adjust.stockConfirm.cancel }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(api.adjustmentPosts).toHaveLength(1);
@@ -1000,7 +976,6 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
       qty: 4,
       stockUnconfirmed: true,
     });
-    /* 본문이 달라 멱등 키도 새로 선다. */
     expect(api.adjustmentPosts[2]?.key).not.toBe(api.adjustmentPosts[1]?.key);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
@@ -1062,7 +1037,6 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     render(api);
     const pane = await openNotFinalized(user);
     expect(await within(pane).findByText(f.chips.scanProcess)).toBeVisible();
-    /* 피처 018 FR-014 · Q24 — 칩 이름 「자재 투입 스캔 공정」(ko·vi). */
     expect(f.chips.scanProcess).toBe('자재 투입 스캔 공정');
     expect(vi.workOrderClose.finalClose.chips.scanProcess).toBe('Công đoạn quét nạp vật tư');
     const lots = within(pane).getByRole('table', { name: f.toggle.expand('SYN-A') });
@@ -1147,7 +1121,6 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(within(records).getByText(f.records.stockUnconfirmed)).toBeVisible();
     expect(within(records).getByText(f.records.cancelled)).toBeVisible();
     expect(within(records).getByText('5건')).toBeVisible();
-    /* 맞춘 뒤 — 막힘이 없어 최종 마감 단추가 선다(US1-1). */
     expect(screen.getByRole('button', { name: f.action })).toBeEnabled();
     await user.click(within(records).getByRole('button', { name: 'SYN-B-LOT5 채움 기록 취소' }));
     const ask = await screen.findByRole('alertdialog', { name: '채움 기록을 취소할까요?' });
@@ -1243,7 +1216,6 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(within(received).getByText(f.records.kindReceived)).toBeVisible();
     expect(within(received).getByText('보낸 작업지시 SYN-WO-800')).toBeVisible();
 
-    /* 이관 받은 줄의 취소 — 기록은 보낸 작업지시(800)의 것이라 그 경로로 보낸다. */
     await user.click(
       within(received).getByRole('button', { name: 'SYN-B-LOT7 이관 받음 기록 취소' }),
     );
@@ -1350,12 +1322,10 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(
       within(list).getByText(t.candidateList.consumptionChips.INPUT_UNCONFIRMED),
     ).toBeVisible();
-    /* 피처 018 US2-6·FR-005 — 반제품 투입 부족도 같은 보기에 칩으로. */
     expect(
       within(list).getByText(t.candidateList.consumptionChips.WIP_INPUT_SHORTAGE),
     ).toBeVisible();
     expect(t.candidateList.consumptionChips.WIP_INPUT_SHORTAGE).toBe('반제품 투입 부족');
-    /* 상세는 마감 쪽(정정 · 최종 마감)으로 선다. */
     await user.click(within(list).getByRole('button', { name: 'SYN-WO-801 선택' }));
     expect(await screen.findByRole('region', { name: f.pane })).toBeVisible();
   });

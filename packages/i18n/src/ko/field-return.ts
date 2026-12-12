@@ -1,8 +1,3 @@
-/**
- * P-02-16 반납 처리(POP · 피처 020 이야기 4 · 시안 ⑤). 현장에서 남은 자재를 그 W/O 소모 계산에서 「반납」으로
- * 잡는다 — 재고는 움직이지 않는다(창고로 가져간 자재는 창고가 019 반납 입고로 받는다). 「현장 반납」과 「반납 입고」를
- * 섞지 않는다. 오프라인 대기열은 없다.
- */
 export const fieldReturn = {
   title: '반납 처리',
   chooseTitle: '반납할 작업지시를 고르세요',
@@ -36,7 +31,6 @@ export const fieldReturn = {
   lotsTitle: '이 작업지시로 나간 자재 LOT',
   lotLine: (item: string, issued: string, returned: string): string =>
     `${item} 출고 ${issued} 반납 ${returned}`,
-  /** LOT 줄 끝에 붙는 이관 — 다른 작업지시에서 이관 받은 양 · 다른 작업지시로 이관한 양(있을 때만). */
   lotReceived: (qty: string): string => `이관 받음 ${qty}`,
   lotTransferred: (qty: string): string => `이관 보냄 ${qty}`,
   returnable: (qtyWithUnit: string): string => `반납 가능 ${qtyWithUnit}`,
@@ -48,7 +42,6 @@ export const fieldReturn = {
   noLot: '자재 LOT 을 스캔하거나 목록에서 고르세요.',
   over: (qty: string): string => `이 W/O 로 나간 양보다 많이 반납·폐기할 수 없습니다 (가능 ${qty})`, // ui-check-ignore: C-13 계약 §3 서버 문구와 같은 글
   notIssued: '이 W/O 로 출고된 자재 LOT 이 아닙니다.',
-  /** W/O 번호를 모르면(단건을 못 읽음) 「이 작업지시」로 — 빈 자리가 남지 않게. */
   notIssuedDetail: (lotNo: string, workOrderNo: string): string =>
     workOrderNo.trim() === ''
       ? `${lotNo} 는 이 작업지시로 나가지 않았습니다.`
@@ -77,13 +70,7 @@ export const fieldReturn = {
   cancelFailed: '반납 처리를 취소하지 못했습니다. 다시 시도하세요.',
   workerMissing: '사번을 확인한 뒤 반납 처리하세요.',
 
-  /**
-   * 이관(서버 #1325 · #1326 · 사용자 결정 2026-12-10) — 라인에 남은 자재 LOT 을 창고로 돌려보내지 않고 같은 라인의 다음
-   * 작업지시로 이관한다. 재고는 움직이지 않고 두 작업지시의 소모 계산만 바뀐다. 낱말은 「이관」, 보낸 쪽 양은
-   * 「이관 보냄」, 받은 쪽 양은 「이관 받음」(사용자 결정 2026-12-10).
-   */
   transfer: {
-    /** 작업 줄 단추 — LOT 을 고르면 켜진다. */
     open: '다음 작업지시로 이관',
     title: '이관 받을 작업지시',
     lotLabel: '이관할 자재 LOT',
@@ -93,7 +80,6 @@ export const fieldReturn = {
     loadFailed: '이관 받을 작업지시를 불러오지 못했습니다.',
     empty: '이관 받을 수 있는 작업지시가 없습니다.',
     emptyHint: '같은 라인에 배포된 작업지시 중 이 자재를 쓰는 작업지시만 표시됩니다.',
-    /** 받을 작업지시 줄 — 「계획 시작 12-10 07:00」 · 「소요 8.101 KG」. */
     plannedStart: (text: string): string => `계획 시작 ${text}`,
     required: (qtyWithUnit: string): string => `소요 ${qtyWithUnit}`,
     qtyLabel: '이관 수량',
@@ -118,15 +104,8 @@ export const fieldReturn = {
     cancelled: (lotNo: string): string => `${lotNo} 이관을 취소했습니다.`,
     cancelFailed: '이관을 취소하지 못했습니다. 다시 시도하세요.',
   },
-  /**
-   * 작업지시 마감 뒤 「남은 자재」 단계(생산 작업 P-02-04 안 · 사용자 결정 2026-12-10 · 서버 회신 msg_8e62904ef01a).
-   * LOT 마다 다음 작업지시로 이관 또는 반납을 고른다. 이관만 등록하고 반납은 기록하지 않는다(창고가 반납 입고로 받는다).
-   * 생산 단말은 모두 자재 반납 권한이 있다고 본다(사용자 2026-12-10) — 권한 없는 단말용 문구는 두지 않는다.
-   */
   leftover: {
-    /** 작업 단계 줄 ④ · 화면 제목. */
     title: '남은 자재',
-    /** 위 흐름 띠(A안 · 사용자 선택 2026-12-11): [마감한 작업지시] → [받을 작업지시][바꾸기]. */
     closedWorkOrder: '마감한 작업지시',
     target: '받을 작업지시',
     noTarget: '이관 받을 수 있는 작업지시가 없습니다.',
@@ -135,14 +114,12 @@ export const fieldReturn = {
     lotsTitle: '남은 자재 LOT',
     left: '남은 양',
     actionLabel: (lotNo: string): string => `${lotNo} 처리`,
-    /** LOT 카드의 큰 선택 단추 — 이름 + 어디로 가는지. */
     actions: {
       transfer: '이관',
       transferTo: '다음 작업지시로',
       return: '반납',
       returnTo: '창고로',
     },
-    /** 이관 단추가 꺼진 까닭(단추 안 작은 글). */
     cannotTransfer: {
       noTarget: '받을 작업지시 없음',
       notInTarget: '받을 작업지시에 없음',
@@ -162,7 +139,6 @@ export const fieldReturn = {
     loadFailed: '남은 자재를 불러오지 못했습니다.',
     needQty: (lotNo: string): string => `${lotNo} 이관 수량을 입력해 주세요.`,
     failed: '이관하지 못했습니다. 다시 시도해 주세요.',
-    /** [확인] 뒤 결과 — 「이관함」 | 「창고로 가져갈 LOT」 두 칸. */
     resultTitle: '처리 결과',
     transferredTitle: '이관함',
     receivedBy: '받은 작업지시',

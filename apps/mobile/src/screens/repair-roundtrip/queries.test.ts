@@ -35,7 +35,6 @@ describe('불량 기록 조회', () => {
     expect(seen[0]?.searchParams.get('lotId')).toBe('4');
   });
 
-  /* 계약이 기간을 비울 수 없게 해 두었다. 빠뜨리면 서버가 요청 자체를 받지 않는다. */
   it('기간을 비우지 않고 정해진 길이만큼 거슬러 묻는다', async () => {
     const seen: URL[] = [];
     const fetch = createStubFetch([
@@ -69,7 +68,6 @@ describe('불량 기록 조회', () => {
 });
 
 describe('열린 수리 건 조회', () => {
-  /* 받아 놓고 화면이 거르면 쪽 안에서만 걸러진다. 서버에 열린 것만 달라고 한다. */
   it('열린 것만 달라고 묻는다', async () => {
     const seen: URL[] = [];
     const fetch = createStubFetch([

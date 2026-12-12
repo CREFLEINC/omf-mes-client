@@ -25,11 +25,6 @@ import {
   type WholeLotItem,
 } from './model';
 
-/*
- * M-01-16 생산창고 출고 — 화면이 서버 응답을 읽어 그리는 값(피처 021 T030). 합성값만 쓴다.
- * 예시는 시안과 같다: 커버 플레이트 요청 150 · 추천 A 100 · B 100, 실리콘 패드 요청 60 · 추천 40 · 40.
- */
-
 const t = messages.productionIssue;
 
 const line = (overrides: Partial<PickingLine> = {}): PickingLine => ({
@@ -266,7 +261,6 @@ describe('M-01-16 스캔 거절 문구', () => {
       wholeLotFailureOf(
         conflict(
           status,
-          /* 서버 봉투 — 409 는 PickingConflictResponse(코드가 머리에), 400 · 422 는 errors[0]. */
           status === 409
             ? {
                 conflictCause: 'user',
@@ -308,7 +302,6 @@ describe('M-01-16 선출 순서 경고', () => {
   it('FR-010 피킹한 추천 LOT 보다 순위가 앞선 추천 LOT 이 남아 있으면 그 LOT 을 알린다(막지 않음)', () => {
     expect(fifoWarningOf([S1, { ...S2, pickedQty: 40 }], 'SP-2')).toBe('SP-1');
     expect(fifoWarningOf([{ ...S1, pickedQty: 40 }, S2], 'SP-1')).toBeNull();
-    /* 추천 외 LOT 은 「추천 LOT 외」 표시로 알린다 — 순서 경고는 추천 LOT 사이에서만. */
     expect(
       fifoWarningOf(
         [
@@ -459,7 +452,6 @@ describe('M-01-16 출고 완료 실패', () => {
       ['I-20', ['SP-1'], 60, 40, 0, 20],
     ]);
 
-    /* #469 나갈 LOT 이 없는 자재(집을 LOT 없음)는 자재 요약에서 코드 · 이름을 잇는다 — 없으면 번호로 보였다. */
     const none = previewGroupsOf(
       {
         ...preview,
@@ -494,13 +486,11 @@ describe('M-01-16 목록 범위', () => {
       kind: 'notProduction',
       warehouseName: '자재창고',
     });
-    /* 자재 창고만이 아니다 — 생산 창고가 아니면 모두 막고, 어느 창고인지 싣는다(PDA 사용성 점검 2-3). */
     expect(listScopeOf({ warehouseId: 21, warehouseName: '완제품창고' }, typeOf)).toEqual({
       kind: 'notProduction',
       warehouseName: '완제품창고',
     });
     expect(listScopeOf(undefined, typeOf)).toEqual({ kind: 'loading' });
-    /* 창고 마스터를 못 읽으면 기기 창고로 좁혀 보인다 — 막지 않는다. */
     expect(listScopeOf({ warehouseId: 99, warehouseName: '?' }, () => undefined)).toEqual({
       kind: 'device',
       warehouseId: 99,
@@ -536,10 +526,8 @@ describe('M-01-16 화면 CSS(실제 앱 확인)', () => {
     const { dirname, join } = await import('node:path');
     const { fileURLToPath } = await import('node:url');
     const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'screen.css'), 'utf8');
-    /* T-1 자재 · LOT 표(PDA 최근 화면 정돈 2026-12-10)는 고정 칸 · 한 줄 — 숫자가 글자 단위로 끊기지 않는다. */
     expect(css).toMatch(/\.pissue-table \{[^}]*table-layout: fixed/);
     expect(css).toMatch(/\.pissue-table td \{[^}]*white-space: nowrap/);
-    /* R2-T-2 셸 단추 nowrap 을 더 높은 특이도로 되돌린다. */
     expect(css).toMatch(
       /\.mobile-shell button\.pissue-sheet__group-head,[^{]*\{[^}]*white-space: normal[^}]*text-align: left/,
     );

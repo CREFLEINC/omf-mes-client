@@ -55,7 +55,6 @@ it('여러 공장 계정에서는 담당 공장을 고른 뒤 품목 검색을 �
   expect(requestedPlant).toHaveBeenCalledWith('32');
 });
 
-/* 등록하면 작업 목록 · 상태별 건수가 새 오더를 바로 보이게 다시 읽힌다(omf-all-around#388). */
 it('생산 오더를 등록하면 작업 목록 캐시를 무효화한다', async () => {
   const onCreated = vi.fn();
   const { queryClient } = renderWithProviders(

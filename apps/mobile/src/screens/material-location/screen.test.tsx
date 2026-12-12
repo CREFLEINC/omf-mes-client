@@ -12,7 +12,6 @@ import { signal } from '../../patterns/scan-feedback';
 import { ScreenTitleProvider, useCurrentScreenTitle } from '../../patterns/screen-title';
 import { MaterialLocationScreen } from './screen';
 
-/* 소리 · 진동은 화면에 남지 않는다. 무엇을 알렸는지는 부른 것을 모아 본다(실패음도 이 신호로 나간다). */
 vi.mock('../../patterns/scan-feedback', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../patterns/scan-feedback')>()),
   signal: vi.fn(),
@@ -20,7 +19,6 @@ vi.mock('../../patterns/scan-feedback', async (importOriginal) => ({
 
 const signals = (): string[] => vi.mocked(signal).mock.calls.map(([kind]) => kind);
 
-/* 앱바를 대신해 셸이 받은 제목을 그린다. */
 const TitleProbe = () => {
   const title = useCurrentScreenTitle();
   return title === null ? null : <h1>{title}</h1>;
@@ -46,7 +44,6 @@ const lotRow = {
 const balanceRow = (overrides: Record<string, unknown> = {}) => ({
   groupBy: 'LOCATION',
   warehouseId: 11,
-  /* 이름은 잔액 응답이 싣고 온다. 화면이 되짚어 부르지 않는다. */
   warehouseName: '1공장 자재창고',
   locationId: 21,
   locationCode: 'A-01-03',
@@ -100,7 +97,6 @@ afterEach(() => {
   vi.mocked(signal).mockClear();
 });
 
-/** 위치 표의 본문 줄(창고 이름 줄 제외) — 칸의 글자를 그대로. */
 const placeRows = (): string[][] =>
   within(screen.getByRole('region', { name: '위치' }))
     .getAllByRole('row')
@@ -119,7 +115,6 @@ describe('자재 위치 확인 화면', () => {
     expect(screen.queryByText('보유')).not.toBeInTheDocument();
   });
 
-  /* 저장값에 구분자가 이미 있다. 끊어 보이면 실물 라벨과 다른 글자가 선다. */
   it('스캔한 LOT 번호를 원문 그대로 보인다', async () => {
     renderWithProviders(<MaterialLocationScreen />, { fetch: stub() });
     await scan();
@@ -206,14 +201,9 @@ describe('자재 위치 확인 화면', () => {
     await scan();
 
     expect(await screen.findByText('1공장 자재창고')).toBeInTheDocument();
-    /* 이름이 코드와 다르면 이름이 앞에 크게, 코드가 뒤에 작게 선다. */
     expect(placeRows()[0]?.[0]).toBe('3단 선반A-01-03');
   });
 
-  /*
-   * 사람이 만든 위치는 이름을 따로 주지 않으면 코드가 이름이다. 전에는 「RKW9-Z01-R001 (RKW9-Z01-R001)」처럼 같은 값이
-   * 두 번 나왔다(PDA 사용성 점검 2-5).
-   */
   it('위치 이름이 코드와 같으면 한 번만 적는다', async () => {
     renderWithProviders(<MaterialLocationScreen />, {
       fetch: stub({
@@ -226,7 +216,6 @@ describe('자재 위치 확인 화면', () => {
     expect(placeRows()[0]?.[0]).toBe('RKW9-Z01-R001');
   });
 
-  /* 위치마다 카드 한 장이던 것을 표 한 줄로 - 위치 · 보유 · 가용, 예약은 있을 때만 칸을 둔다. */
   it('위치 한 곳이 표 한 줄이다 - 예약이 있으면 예약 칸까지', async () => {
     renderWithProviders(<MaterialLocationScreen />, {
       fetch: stub({
@@ -505,7 +494,6 @@ describe('자재 위치 확인 화면', () => {
     expect(await screen.findByText('전량 보류')).toBeInTheDocument();
   });
 
-  /* 읽은 값을 함께 보인다 - 잘못 읽은 것인지 등록이 안 된 것인지 가리게. 알림은 스캔 구역 아래 한 곳이다. */
   it('없는 LOT이면 등록되지 않았다고 읽은 번호와 함께 알린다', async () => {
     renderWithProviders(<MaterialLocationScreen />, { fetch: stub({ lots: [] }) });
     await scan();
@@ -518,10 +506,6 @@ describe('자재 위치 확인 화면', () => {
     });
   });
 
-  /*
-   * 번호 형식으로 미리 막지 않는다. 전에는 다섯 칸 형식만 받아 분할 LOT 라벨(…|0001-S1)이 「형식이 아닙니다」로
-   * 막혔다 - 등록된 번호인지는 조회가 안다.
-   */
   it('분할 LOT 번호도 그대로 조회한다', async () => {
     const SPLIT = 'RM-1001|12.5|260731|SUP-001|0001-S1';
     const asked: (string | null)[] = [];
@@ -607,10 +591,6 @@ describe('자재 위치 확인 화면', () => {
     expect(screen.queryByText('오프라인이라 조회할 수 없습니다')).not.toBeInTheDocument();
   });
 
-  /*
-   * 결과를 보는 중에도 스캔 칸이 계속 받는다 - 다음 자재를 스캔하면 그 결과로 바뀐다. 전에는 바닥의 [다음 스캔]을
-   * 눌러야 했고, 그 단추가 결과 카드 아래를 가렸다(PDA 사용성 점검 2-5).
-   */
   it('결과를 보는 중에 다음 자재를 스캔하면 그 결과로 바뀐다 - [다음 스캔] 단추는 없다', async () => {
     const OTHER = 'RM-2002|5|260731|SUP-001|0002';
     renderWithProviders(<MaterialLocationScreen />, {
@@ -654,7 +634,6 @@ describe('자재 위치 확인 화면', () => {
     expect(screen.getByLabelText('자재 LOT 라벨 스캔')).toHaveFocus();
   });
 
-  /* 선반을 보며 스캔하는 사람은 화면을 보고 있지 않다 - 결과를 소리 · 진동으로도 알린다(PDA 사용성 점검 2-1). */
   it('재고가 있는 위치를 찾으면 받아들였다고 알린다', async () => {
     renderWithProviders(<MaterialLocationScreen />, { fetch: stub() });
     await scan();

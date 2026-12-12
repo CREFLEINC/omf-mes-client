@@ -29,15 +29,9 @@ type Decision = 'approve' | 'reject';
 type ApprovalRequestDetail = components['schemas']['ApprovalRequestDetail'];
 
 const approvalPath = (id: number): string => `/app/approval-requests/${String(id)}`;
-/** 결재함 목록 · 상세도 같이 새로 — 이 화면에서 결재해도 결재함이 옛 상태를 보이지 않게. */
 const APPROVAL_INBOX_KEY = ['approval-requests'] as const;
-/** 결재함 상세와 같은 키 모양(`approval-inbox/queries.ts` `inboxKeys.detail`) — 같은 응답이라 캐시를 함께 쓴다. */
 const approvalDetailKey = (id: number) => [...APPROVAL_INBOX_KEY, 'detail', id] as const;
 
-/**
- * 승인이 반영을 못 하면(위치 사용 중지 · 공정 변경 등) 서버가 칸 오류로 사유를 준다 — 칸이 없는 창이라 사유 그대로 위에 낸다.
- * 경합(VERSION_CONFLICT)과 그 밖은 공용 배너가 말한다.
- */
 const DecisionErrorBanner = ({ error }: { error: ApiError | null }) => {
   const reason =
     error !== null && !(error.kind === 'conflict' && error.code === 'VERSION_CONFLICT')
@@ -55,16 +49,10 @@ export interface DetailDialogProps {
   place: string;
   reasonName: string;
   onClose: () => void;
-  /** 결재를 마쳤다 — 부른 쪽이 결과를 알린다. */
   onDecided: (decision: Decision) => void;
-  /** [발주 연결] · [작업지시 연결]을 눌렀다 — 부른 쪽이 연결 창을 연다(omf-all-around#383). */
   onLink: (kind: LinkKind) => void;
 }
 
-/**
- * 등록 건 보기 — 누구나 정보를 보고, **지금 차례 결재자(`canDecide`)에게만** [반려] · [승인]이 선다(사용자 결정 2026-12-02).
- * 결재함과 같은 승인 · 반려 경로를 쓴다 — 마지막 승인이면 서버가 같은 트랜잭션에서 LOT · 재고를 만든다.
- */
 export const DetailDialog = ({
   row,
   place,
@@ -82,12 +70,10 @@ export const DetailDialog = ({
   const requestId = row.approvalRequestId ?? null;
   const canDecide = row.canDecide && requestId !== null;
   const status = rowStatusOf(row);
-  /* 반려된 건은 결재 요청에서 반려한 차례의 의견을 읽어 「반려 사유」로 보인다(사용자 지시 2026-12-02). */
   const rejection = useQuery({
     queryKey: approvalDetailKey(requestId ?? -1),
     enabled: status === 'REJECTED' && requestId !== null,
     queryFn: () => {
-      /* 없는 번호를 0으로 메우지 않는다(`queries.ts` 와 같은 원칙) — `enabled` 가 막아 닿지 않는다. */
       if (requestId === null) throw new Error('결재 요청이 없는 등록입니다.');
       return runRequest(() =>
         client.GET('/app/approval-requests/{approvalRequestId}', {
@@ -99,7 +85,6 @@ export const DetailDialog = ({
   const rejectReason =
     rejection.data?.steps.find((step) => step.decisionCode === 'REJECTED')?.decisionComment ?? null;
 
-  /* 승인 · 반려는 결재 차례(`canDecide`)일 때만 서고 그때는 번호가 있다 — 없는 번호를 0으로 메우지 않는다. */
   const requestIdOrThrow = (): number => {
     if (requestId === null) throw new Error('결재 요청이 없는 등록은 결재하지 않습니다.');
     return requestId;
@@ -139,10 +124,6 @@ export const DetailDialog = ({
       }),
     onSuccess: () => onDecided('reject'),
   });
-  /*
-   * 잠금 토큰(ETag)을 받는 동안에도 단추를 잠근다 — 그 사이 두 번 누르면 승인 · 반려가 두 번 나가고, [닫기]를 누르면 창은
-   * 닫혔는데 결재는 나갔다(PR #1857 리뷰). 같은 순간의 두 번째 누름은 상태가 그려지기 전이라 ref 로 막는다.
-   */
   const [preparing, setPreparing] = useState<Decision | null>(null);
   const preparingRef = useRef(false);
   const isSaving = approve.isSaving || reject.isSaving || preparing !== null;
@@ -163,7 +144,6 @@ export const DetailDialog = ({
     preparingRef.current = true;
     setPreparing(decision);
     try {
-      /* 결재 요청의 잠금 토큰(ETag)을 새로 받는다 — 승인 · 반려의 If-Match 가 그 값이다. */
       await runRequest(() =>
         client.GET('/app/approval-requests/{approvalRequestId}', {
           params: { path: { approvalRequestId: requestId } },
@@ -192,7 +172,6 @@ export const DetailDialog = ({
             : formatQty(row.qtyPerPackage),
         );
   const linkKind = linkKindOf(row);
-  /* 이은 등록은 무엇에 언제 이었고 ERP 로 어디까지 갔는지 보인다(omf-all-around#383). */
   const linkedRow =
     row.linkedAt === null || row.linkedAt === undefined
       ? null
@@ -220,7 +199,6 @@ export const DetailDialog = ({
 
   return (
     <Dialog
-      /* 다른 확인 · 정보 창과 같은 틀(#360) — 제목 앞 아이콘, 바깥 클릭 · X 로 닫지 않고 바닥 단추로만 닫는다. */
       className={canDecide ? 'dialog-icon-check' : 'dialog-icon-info'}
       open
       size={canDecide ? 'lg' : 'md'}
@@ -240,7 +218,6 @@ export const DetailDialog = ({
             <Button variant="outlined" onClick={onClose}>
               {t.actions.close}
             </Button>
-            {/* 반영된 자재 · 생산 등록을 아직 잇지 않았으면 연결 단추(omf-all-around#383). */}
             {linkKind !== null && (
               <LinkButton row={row} kind={linkKind} onClick={() => onLink(linkKind)} />
             )}
@@ -256,7 +233,6 @@ export const DetailDialog = ({
             { label: t.columns.registrationNo, value: row.registrationNo, isKey: true },
             {
               label: t.columns.status,
-              /* 상태는 목록과 같은 표식(사용자 지시 2026-12-02). */
               value:
                 status === null ? null : (
                   <Chip variant="status" size="sm" status={STATUS_TONE[status]}>
@@ -320,10 +296,6 @@ export const DetailDialog = ({
               }}
             />
           </div>
-          {/*
-           * 결재 의견 아래 한 줄 — 왼쪽 되돌릴 수 없다는 안내, 오른쪽 [반려] · [승인](사용자 지시 2026-12-02). 바닥 줄은 [닫기].
-           * [반려]는 결재 의견을 적었을 때만 켠다.
-           */}
           <div className="stock-direct-registration-approve">
             <p className="iqc-inspection-action-note" data-tone="warning">
               <Icon name="warning" size={14} aria-hidden />

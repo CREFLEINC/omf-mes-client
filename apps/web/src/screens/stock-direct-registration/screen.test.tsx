@@ -63,12 +63,10 @@ describe('StockDirectRegistrationScreen', () => {
     expect(within(await rowOf('SDR-SYN-0002')).getByText(t.status.PENDING)).toBeInTheDocument();
     expect(within(await rowOf('SDR-SYN-0003')).getByText(t.status.POSTED)).toBeInTheDocument();
     expect(within(await rowOf('SDR-SYN-0004')).getByText(t.status.REJECTED)).toBeInTheDocument();
-    /* 반제품은 창고 대신 투입할 공정. */
     expect(within(await rowOf('SDR-SYN-0003')).getByText('합성 조립')).toBeInTheDocument();
     expect(
       within(await rowOf('SDR-SYN-0002')).getByText('합성 자재창고 / RM-A-01'),
     ).toBeInTheDocument();
-    /* 지금 차례 결재자인 줄만 「결재」, 나머지는 「보기」. 반려 줄만 「고쳐서 다시 상신」. [반영]은 없다. */
     expect(screen.getAllByRole('button', { name: t.actions.decide })).toHaveLength(1);
     expect(
       within(await rowOf('SDR-SYN-0002')).getByRole('button', { name: t.actions.decide }),
@@ -122,7 +120,6 @@ describe('StockDirectRegistrationScreen', () => {
       expect(params.get('warehouseId')).toBeNull();
       expect(params.get('lotNo')).toBe('LOT-SYN');
     });
-    /* 조건이 바뀌었으니 [초기화]가 보인다. */
     expect(within(filter).getByRole('button', { name: messages.common.reset })).toBeInTheDocument();
   });
 
@@ -170,7 +167,6 @@ describe('StockDirectRegistrationScreen', () => {
   it('LOT 종류에 따라 칸이 바뀐다 — 자재는 창고 · 위치 · 포장, 반제품은 공장 · 투입할 공정', async () => {
     const user = renderScreen();
     const dialog = await openCreate(user);
-    /* 안내는 늘 펼쳐 두지 않고 「LOT 종류」 옆 ⓘ 에 마우스를 올리면 뜬다. */
     expect(within(dialog).getByRole('button', { name: t.notes.quality })).toBeInTheDocument();
 
     await pick(user, t.fields.lotType, t.lotTypes.MATERIAL);
@@ -186,7 +182,6 @@ describe('StockDirectRegistrationScreen', () => {
     expect(within(dialog).getByLabelText(t.fields.plant)).toHaveValue('합성 공장');
     expect(within(dialog).getByLabelText(t.fields.producedOn)).toBeInTheDocument();
 
-    /* 반제품 품목은 완제품 · 반제품 유형만 고른다. 투입할 공정이 하나뿐이면 채운다(첫 공정은 뺀다). */
     await pick(user, t.fields.item, /FG-SYN-01/);
     await waitFor(() => {
       expect(within(dialog).getByLabelText(t.fields.targetOperation)).toHaveTextContent(
@@ -237,11 +232,9 @@ describe('StockDirectRegistrationScreen', () => {
     expect(within(dialog).getByLabelText(t.fields.packageCount)).toHaveValue('10');
     expect(within(dialog).getByLabelText(t.fields.qtyPerPackage)).toHaveValue('100');
     await pick(user, t.fields.warehouse, /WH-RM/);
-    /* 나눈 창고라 적치 대기가 기본이다. */
     await waitFor(() => {
       expect(within(dialog).getByLabelText(t.fields.location)).toHaveTextContent(/적치 대기/);
     });
-    /* 수량을 바꾸면 포장당 수량을 다시 셈한다. */
     await user.clear(within(dialog).getByLabelText(t.fields.quantity));
     await user.type(within(dialog).getByLabelText(t.fields.quantity), '500');
     expect(within(dialog).getByLabelText(t.fields.qtyPerPackage)).toHaveValue('50');
@@ -294,7 +287,6 @@ describe('StockDirectRegistrationScreen', () => {
     await waitFor(() => {
       expect(within(dialog).getByLabelText(t.fields.location)).toHaveTextContent(/RM-A-01/);
     });
-    /* 저장된 수량을 품목 기본값으로 덮지 않는다. */
     expect(within(dialog).getByLabelText(t.fields.quantity)).toHaveValue('40');
 
     await user.clear(within(dialog).getByLabelText(t.fields.quantity));
@@ -442,7 +434,6 @@ describe('StockDirectRegistrationScreen', () => {
       await waitFor(() => expect(field).toBeEnabled());
       await user.click(field);
       const options = await screen.findAllByRole('option');
-      /* MES 발주 라인 · 다른 단위 라인 · 등록 수량만큼 더 받을 수 없는 라인은 빠진다. 허용치까지 꼭 맞는 라인은 남는다. */
       expect(options).toHaveLength(2);
       expect(
         screen.getByRole('option', {
@@ -479,7 +470,6 @@ describe('StockDirectRegistrationScreen', () => {
         within(await rowOf('SDR-SYN-0001')).getByRole('button', {
           name: t.actions.linkPurchaseOrder,
         });
-      /* 후보를 받으면 단추가 툴팁에 싸여 새로 그려진다 — 매번 다시 찾는다. */
       await waitFor(async () => expect(await purchaseButton()).toBeDisabled());
       const purchase = await purchaseButton();
       await user.hover(purchase.parentElement as HTMLElement);
@@ -510,7 +500,6 @@ describe('StockDirectRegistrationScreen', () => {
       await waitFor(() => expect(field).toBeEnabled());
       await user.click(field);
       const options = await screen.findAllByRole('option');
-      /* 취소 · 공정번호 없음 · MES 자체 W/O 는 빠진다. */
       expect(options).toHaveLength(1);
       await user.click(
         screen.getByRole('option', {

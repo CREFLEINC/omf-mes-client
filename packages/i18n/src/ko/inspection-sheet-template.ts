@@ -1,5 +1,3 @@
-/** 검사표 기준(관리웹 · 품질 관리). OA 제품 검사표의 모델별 단계·항목·머리 문구(omf-all-around#89). */
-/** 숫자를 읽을 때 끝에 받침이 없는가 — 끝자리 2 · 4 · 5 · 9(이 · 사 · 오 · 구)만 받침이 없다(조사 와/과 · 를/을). */
 const noFinal = (version: number): boolean => [2, 4, 5, 9].includes(version % 10);
 
 export const inspectionSheetTemplate = {
@@ -27,7 +25,6 @@ export const inspectionSheetTemplate = {
   list: {
     model: '품목 검색',
     modelPlaceholder: '품목을 입력하세요',
-    /** 조건 줄의 「전체」 — 좁히지 않는다는 뜻이다(빈 값과 같은 자리). */
     all: '전체',
     layout: '양식 선택',
     layoutAll: '전체',
@@ -38,7 +35,6 @@ export const inspectionSheetTemplate = {
     caption: '검사표 기준 목록',
     status: '상태 선택',
     statusAll: '전체',
-    /** 「조건 더보기」에 접힌 칸(양식 · 상태)에 걸린 조건 칩(C-6). */
     chipLayout: (label: string): string => `양식: ${label}`,
     chipStatus: (label: string): string => `상태: ${label}`,
     chipRemoveLayout: '양식 조건 제거',
@@ -124,9 +120,7 @@ export const inspectionSheetTemplate = {
     noModel: '품목을 선택하세요.',
     templateCode: '기준코드',
     templateName: '기준명',
-    /* 비우면 그 품목이 쓰던 코드, 없으면 서버가 QS-{YYYYMMDD}-{SEQ4}로 등록한다(omf-all-around#262). */
     templateCodePlaceholder: '비우면 자동으로 등록됩니다',
-    /** 칸 안 흐린 안내(사용자 지시 2026-11-26). */
     templateNamePlaceholder: '기준명을 입력하세요',
     businessUnitPlaceholder: '사업부를 고르세요',
     noTemplateName: '기준명을 입력하세요.',
@@ -159,11 +153,9 @@ export const inspectionSheetTemplate = {
     stepList: '검사 단계 목록',
     stepUse: (name: string) => `${name} 사용`,
     stepUnused: '사용 안 함',
-    /** 단계 단추 둘째 줄 — 「● 사용 · 3개」(사용자 지시 · 검사 단계 UI/UX) */
     stepOnShort: '사용',
     stepOffShort: '미사용',
     itemCountShort: (count: number) => `${count}개`,
-    /** 고른 단계 머리 줄 왼쪽 — 단계 이름 아래 항목 수 */
     itemsRegistered: (count: number) => `등록된 항목 ${count}개`,
     itemsTitle: '검사 항목',
     itemCount: (count: number) => `항목 ${count}개`,
@@ -189,13 +181,11 @@ export const inspectionSheetTemplate = {
     saved: '검사표 기준을 저장했습니다.',
     confirmed: '검사표 기준을 확정했습니다. 이 품목의 앞 확정 버전은 사용 중지됐습니다.',
     copied: '새 버전을 만들었습니다.',
-    /* 작성 취소 · 사용 중지 · 변경 이력 — 검사 기준 탭과 같은 단추(omf-all-around#214). */
     discard: '작성 취소',
     obsolete: '사용 중지',
     history: '변경 이력',
     discarded: '취소됐습니다.',
     obsoleted: '사용 중지했습니다.',
-    /* 사용 중지 버전 재사용 · 다른 모델로 복사(omf-all-around#255). */
     reactivate: '재사용',
     reactivated: '재사용했습니다. 이 버전이 다시 확정 버전이 됐습니다.',
     copyToModel: '복사',

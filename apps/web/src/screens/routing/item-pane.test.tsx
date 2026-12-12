@@ -32,10 +32,6 @@ const renderPane = (overrides: Partial<ItemPaneProps> = {}) => {
     ...overrides,
   };
 
-  /*
-   * 화면처럼 조회 상자(ItemFilterBar)와 목록(ItemPane)을 함께 그린다 — 둘은 같은 적용 조건을 받는다(#231).
-   * 적용 조건은 상태로 쥔다 — 프로바이더를 다시 감싸지 않고 조건만 바꿔 다시 그리기 위해서다.
-   */
   let setApplied: (next: ItemFilters) => void = () => undefined;
   const Harness = () => {
     const [applied, setAppliedState] = useState(props.appliedFilters);
@@ -47,12 +43,10 @@ const renderPane = (overrides: Partial<ItemPaneProps> = {}) => {
       </>
     );
   };
-  /* 품목 검색 칸은 펼칠 때 서버에 묻는다(#231) — 받은 품목을 그대로 돌려준다. */
   renderWithProviders(<Harness />, {
     fetch: createStubFetch([
       {
         match: (request) => new URL(request.url).pathname === '/mdm/items',
-        /* 진행 상태 칩 건수 — 작성중 1 · 확정 2 · 폐기 0 · 미등록 4 · 전체 3(조건별로 다르게 돌려 칩마다 제 건수를 보는지 본다). */
         respond: (request) => {
           const query = new URL(request.url).searchParams;
           const total =
@@ -86,7 +80,6 @@ describe('ItemPane', () => {
     expect(screen.getByRole('button', { name: 'ITM-003' })).toBeInTheDocument();
   });
 
-  /* 최신 Rev · 진행 상태 · 개정 수 · 기본 Rev(#231) — 받는 중이면 비우고, 없으면 「—」. */
   it('품목별 최신 Rev · 진행 상태 · 개정 수 · 기본 Rev를 낸다', () => {
     const rev = (routingVersion: number) =>
       ({
@@ -129,7 +122,6 @@ describe('ItemPane', () => {
     expect(screen.getByRole('button', { name: 'ITM-001' })).not.toHaveAttribute('aria-current');
   });
 
-  /* 품목은 칸에서 바로 검색해 고른다 — 고른 품목코드가 검색어가 된다(다른 화면과 같다 · #231). */
   const pickItem = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
     await user.click(screen.getByLabelText('품목 검색'));
     await user.click(await screen.findByRole('option', { name }));
@@ -149,7 +141,6 @@ describe('ItemPane', () => {
     });
   });
 
-  /* 「Enter 가 동작하지 않는다」(사용자 지시 2026-12-10) — 친 글자(품목코드 · 품목명 일부)로 바로 조회한다. */
   it('품목 검색창에 글자를 치고 Enter 를 누르면 그 글자로 바로 조회한다', async () => {
     const { onApplyFilters, user } = renderPane();
 
@@ -196,7 +187,6 @@ describe('ItemPane', () => {
     },
   );
 
-  /* C-6 — 검색어는 품목 검색 칸에 보이므로 칩으로 겹쳐 적지 않는다. 초기화는 바뀐 것이 있을 때만 보인다. */
   it('적용된 검색어는 칸에만 보이고 칩으로 겹쳐 적지 않는다', () => {
     renderPane({ appliedFilters: { q: 'ITM', onlyWithoutRouting: true, latestStatus: '' } });
 

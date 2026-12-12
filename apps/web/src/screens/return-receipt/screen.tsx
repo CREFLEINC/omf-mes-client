@@ -74,7 +74,6 @@ export const ReturnReceiptScreen = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const today = useMemo(() => new Date(), []);
   const filters = useMemo(() => readFilters(searchParams, today), [searchParams, today]);
-  /* 처음 값 — 주소에 조건이 없을 때 읽히는 값(최근 한 달). 「초기화」가 이 값으로 되돌린다. */
   const initialFilters = useMemo(() => readFilters(new URLSearchParams(), today), [today]);
   const page = readPage(searchParams);
   const pageSize = readPageSize(searchParams);
@@ -104,7 +103,6 @@ export const ReturnReceiptScreen = () => {
   const rows = list.data?.items ?? [];
   const pageView = toPageView(list.data?.page ?? { page, size: 0, total: 0 }, rows.length);
 
-  /* 대상이 바뀌면 라인·오류·결과를 비운다 — 다른 출하의 수량이 따라오지 않게. 창고·위치는 남긴다. */
   const selectionKey = selectionKeyOf(selection);
   useEffect(() => {
     setLines([]);
@@ -114,7 +112,6 @@ export const ReturnReceiptScreen = () => {
     setDraft((current) => ({ ...current, reasonCode: '', remarks: '' }));
   }, [selectionKey]);
 
-  /* 원 출하의 배분이 오면 라인이 선다 — 수량은 비운 채다(무엇이 돌아왔는지는 사용자가 안다). */
   const detailData = detail.data;
   useEffect(() => {
     if (selectedShipmentId !== null && detailData?.shipmentId === selectedShipmentId) {
@@ -122,16 +119,11 @@ export const ReturnReceiptScreen = () => {
     }
   }, [detailData, selectedShipmentId]);
 
-  /*
-   * 품목 이름은 **줄에 선 번호마다** 묻는다 — 목록 한 쪽으로 풀면 그 밖의 품목이
-   * 「알 수 없음」으로 선다(`lookups.ts`의 ⛔ 첫째).
-   */
   const items = useItemNames(lines.map((line) => line.source.itemId));
 
   const lineErrors = useMemo(() => validateLines(lines), [lines]);
   const active = useMemo(() => activeLines(lines), [lines]);
 
-  /* 고른 원 출하의 머리 — 상세가 그 출하의 것일 때만. 다른 출하의 머리가 잠깐 비치지 않게 한다. */
   const head = useMemo(
     () =>
       selectedShipmentId !== null && detailData?.shipmentId === selectedShipmentId
@@ -144,10 +136,6 @@ export const ReturnReceiptScreen = () => {
       ? null
       : (warehouses.items.find((each) => each.warehouseId === head.sourceWarehouseId) ?? null);
 
-  /*
-   * 입고 창고는 **원 출하와 같은 공장**의 것만 고른다(사용자 결정 2026-12-09) — 원 출하 없이 등록은 첫 LOT 의 공장이다.
-   * 공장을 모르면(원 출하를 아직 못 읽었다 · LOT 을 아직 안 넣었다 · 출고 창고가 목록에 없다) 좁히지 않는다.
-   */
   const plantId =
     selection.kind === 'shipment'
       ? (sourceWarehouse?.plantId ?? null)
@@ -161,10 +149,6 @@ export const ReturnReceiptScreen = () => {
         : warehouses.items.filter((each) => each.plantId === plantId),
     [plantId, warehouses.items],
   );
-  /*
-   * 입고 창고 기본값 — 그 공장의 불량창고(§4-A 「불량창고 우선 입고」). 그 공장에 불량창고가 없으면 비워 두고 고르게 한다 —
-   * 다른 공장의 불량창고를 기본으로 넣지 않는다. 이미 고른 창고가 그 공장의 것이면 그대로 둔다.
-   */
   useEffect(() => {
     if (warehouses.isLoading) return;
     setDraft((current) => {
@@ -189,10 +173,8 @@ export const ReturnReceiptScreen = () => {
     total === null
       ? null
       : `${formatQty(total.qty)} ${lookupDisplayLabel(uoms, total.uomId)}`.trim();
-  /* 반품 사유는 고르게 한다(사용자 결정 2026-12-09) — 코드 묶음이 빈 환경에서는 고를 것이 없어 묻지 않는다. */
   const needsReason = reasons.options.length > 0 && draft.reasonCode === '';
 
-  /* 등록됨은 바닥 초록 줄이 말한다 — 같은 일을 토스트로 한 번 더 알리지 않는다. */
   const write = useReturnReceiptPost((created) => {
     if (warehouse !== null && location !== null) {
       setOutcome({
@@ -258,7 +240,6 @@ export const ReturnReceiptScreen = () => {
     });
   };
 
-  /* [반품 입고 등록] — 되돌릴 수 없는 쓰기라 확인 창이 한 번 묻는다. */
   const askSubmit = (): void => {
     if (check.canSubmit) setConfirmOpen(true);
   };
@@ -279,20 +260,17 @@ export const ReturnReceiptScreen = () => {
     );
   };
 
-  /** 적용 여부를 모르는 저장에서 빠져나가는 길 — 다시 읽고 오류 표시를 지운다. 멱등 키는 훅이 지킨다. */
   const checkOutcome = (): void => {
     void queryClient.invalidateQueries({ queryKey: returnReceiptKeys.all });
     write.reset();
   };
 
-  /** [입력 지우기] — 적은 수량 · 사유 · 비고를 비운다. 창고 · 위치는 다음 반품에도 같아 남긴다. */
   const clear = (): void => {
     setLines((current) => current.map((line) => ({ ...line, qtyText: '' })));
     setDraft((current) => ({ ...current, reasonCode: '', remarks: '' }));
     write.reset();
   };
 
-  /** [이어서 등록] — 같은 원 출하(또는 원 출하 없이)로 한 번 더. 나눠 돌아오는 반품이다. */
   const registerAnother = (): void => {
     setOutcome(null);
     if (selectedShipmentId !== null && detailData?.shipmentId === selectedShipmentId) {
@@ -301,7 +279,6 @@ export const ReturnReceiptScreen = () => {
   };
 
   const hasInput = hasLineInput(lines) || draft.reasonCode !== '' || draft.remarks.trim() !== '';
-  /* 고른 출하를 풀거나 다른 길로 바꾸면 LOT 줄 수량 · 사유 · 비고가 비워진다 — 적은 값이 있으면 먼저 묻는다(#360). */
   const unselect = (): void => {
     deselectConfirm.request(hasInput, () => select({ kind: 'none' }));
   };
@@ -318,10 +295,6 @@ export const ReturnReceiptScreen = () => {
           />
         }
       />
-      {/*
-       * 입고 관리와 같은 짜임(사용자 결정 2026-12-09 안 A) — 위 조회 상자, 왼쪽 원 출하 목록, 오른쪽 반품 입고.
-       * 가운데 막대로 폭을 바꾸고, 제목 줄 단추로 배치([좌우 | 상하]) · 접기를 바꾼다.
-       */}
       <BoardFrame
         splitKey="omf-mes:return-receipt:split"
         initialRatio={0.5}
@@ -368,7 +341,6 @@ export const ReturnReceiptScreen = () => {
               onUnselect={unselect}
               onChangePage={(nextPage) => apply(filters, nextPage)}
               pageSizes={LIST_PAGE_SIZES}
-              /* 쪽 이동과 같다 — 첫 쪽부터 그 크기로 다시 받는다. */
               onChangePageSize={(nextSize) =>
                 setSearchParams((current) => toAppliedSearchParams(current, filters, 1, nextSize))
               }

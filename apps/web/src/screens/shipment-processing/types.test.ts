@@ -7,7 +7,6 @@ const line = (overrides: Partial<Parameters<typeof toShipmentRequestLineCandidat
   unpickedLots: [],
   lineNo: 1,
   itemId: 910001,
-  /* 피처 010 시안 보완 — 품목·단위·수주 라인 표시 칸. 이 시험은 읽지 않는다. */
   itemCode: 'SYN-ITEM',
   itemName: '합성 품목',
   uomCode: 'SYN-EA',
@@ -18,9 +17,7 @@ const line = (overrides: Partial<Parameters<typeof toShipmentRequestLineCandidat
   shippedQty: 0,
   uomId: 920001,
   shippingInspectionRequired: true,
-  /* client#601 1-5 — 집은 LOT 신설. 이 시험은 아직 이 값을 읽지 않는다. */
   picks: [],
-  /* 피처 010 — 초과·피킹 LOT 행. 이 시험은 아직 이 값을 읽지 않는다. */
   overQty: 0,
   lots: [],
   warehouse: null,
@@ -40,7 +37,6 @@ const request = (overrides: Partial<Parameters<typeof toShipmentRequestCandidate
   shipmentProgressCode: 'PICKED' as const,
   shippingInspectionStatusCode: 'PASSED' as const,
   lines: [],
-  /* 피처 010 — 지시서 코드·피킹 창고·교체·막힘·판정 요약·완료 출하. 이 시험은 아직 읽지 않는다. */
   code: 'SHPREQ:SYN',
   pickingWarehouses: [],
   replacementCount: 0,
@@ -48,7 +44,6 @@ const request = (overrides: Partial<Parameters<typeof toShipmentRequestCandidate
   blockerSummary: {},
   lotJudgmentSummary: { notInspected: 0, accepted: 0, rejected: 0, held: 0 },
   completedShipment: null,
-  /* 피처 012 — 사업부·줄 창고 요약·ERP 송신·출하. */
   businessUnitId: null,
   businessUnit: null,
   warehouses: [],

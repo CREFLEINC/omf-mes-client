@@ -55,7 +55,6 @@
   color: var(--on-surface-muted, inherit);
 }
 
-/* 장갑을 낀 손으로 고르는 자리라 둘이 나란히 서고 각자 폭을 반씩 갖는다. */
 .inspection__judge {
   display: flex;
   gap: var(--space-2, 8px);

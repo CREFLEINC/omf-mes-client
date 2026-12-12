@@ -20,7 +20,6 @@ const LIST_PATH = '/planning/production-orders';
 const exact = (request: Request, path: string): boolean => new URL(request.url).pathname === path;
 const page = (items: unknown[]) => ({ items, page: { page: 1, size: 200, total: items.length } });
 
-/** 지어낸 합성값만 쓴다 — 실제 번호·품목처럼 보이는 값을 넣지 않는다(공개 저장소 경계). */
 const order: ErpProductionOrder = {
   productionOrderId: 901,
   productionOrderNo: 'SYN-EWO-901',
@@ -40,7 +39,6 @@ const order: ErpProductionOrder = {
   progressStatusCode: 'PARTIAL',
 };
 
-/** 계약 밖 칸이 비면 키가 빠진다(장부 P-67) — 키 없는 행. */
 const bareOrder: ErpProductionOrder = {
   productionOrderId: 902,
   productionOrderNo: 'SYN-EWO-902',
@@ -108,16 +106,13 @@ const listUrls = (requests: Request[]): URL[] =>
   requests
     .map((request) => new URL(request.url))
     .filter((url) => url.pathname === LIST_PATH)
-    /* 진행 라벨 건수용 요청(한 줄만 받는다)은 목록 요청이 아니다. */
     .filter((url) => url.searchParams.get('size') !== '1');
 
-/** 주소의 조건을 읽는 탐침 — 진행 단추가 주소로 가는지 본다. */
 const LocationProbe = () => {
   const location = useLocation();
   return <output data-testid="location">{location.search}</output>;
 };
 
-/** 목록에서 그 번호가 든 줄. */
 const findRow = async (orderNo: string): Promise<HTMLElement> => {
   const listPane = screen.getByRole('region', { name: t.panes.list });
   const cell = await within(listPane).findByText(orderNo);
@@ -143,22 +138,18 @@ describe('ErpProductionOrderScreen', () => {
     expect(url?.searchParams.get('q')).toBe('SYN');
     expect(url?.searchParams.has('dueDateFrom')).toBe(false);
 
-    /* 품목코드 · 품목명은 두 열(사용자 지시 2026-11-24). */
     expect((await cells.findAllByText('SYN-ITEM')).length).toBeGreaterThan(0);
     expect(cells.getAllByText('합성 품목').length).toBeGreaterThan(0);
     expect(cells.queryByText('SYN-ITEM · 합성 품목')).toBeNull();
     expect(await cells.findByText('1,200 SYN-EA')).toBeInTheDocument();
     expect(cells.getByText('2026-10-08')).toBeInTheDocument();
     expect(await cells.findByText('합성 수정됨')).toBeInTheDocument();
-    /* 공정 번호 · 창고 · 재작업 여부도 목록에서 본다(되살림 · 사용자 지시 2026-11-24). 납기는 이 쪽에 납기가 있는
-       행이 있을 때만 열을 세운다. */
     expect(cells.getByText('010')).toBeInTheDocument();
     expect(await cells.findByText('SYN-SL1 · 합성 창고')).toBeInTheDocument();
     expect(cells.getByText('아니오')).toBeInTheDocument();
     const listPane = screen.getByRole('region', { name: t.panes.list });
     expect(within(listPane).queryByRole('columnheader', { name: t.fields.dueDate })).toBeNull();
 
-    /* 목록 응답만 쓴다 — 한 건 요청도, 참조(사업부·공장)도 부르지 않는다. */
     expect(requests.some((r) => new URL(r.url).pathname.startsWith(`${LIST_PATH}/`))).toBe(false);
     expect(requests.some((r) => exact(r, '/mdm/business-units'))).toBe(false);
     expect(requests.some((r) => exact(r, '/mdm/plants'))).toBe(false);
@@ -169,7 +160,6 @@ describe('ErpProductionOrderScreen', () => {
     renderWithProviders(<ErpProductionOrderScreen />, { fetch });
 
     const row = await findRow('SYN-EWO-902');
-    /* 목록 — 계획 시작일 · 공정 번호 · 창고 · 재작업 여부 · 진행 다섯이 빠진 행. */
     expect(within(row).getAllByText(t.values.missing)).toHaveLength(5);
   });
 
@@ -197,16 +187,13 @@ describe('ErpProductionOrderScreen', () => {
     );
     await findRow('SYN-EWO-901');
     expect(listUrls(requests)[0]?.searchParams.has('progress')).toBe(false);
-    /* 진행 라벨 「미완료 N · 완료 N」은 탭 줄에서 걷었다(사용자 지시 2026-12-04) — 진행은 주소의 값으로만 이어 간다. */
     expect(screen.queryByRole('group', { name: t.progress.group })).toBeNull();
   });
 
   it('상세 상자도 줄 고르기도 없이 목록만 보이고, 쓰기·계획으로 가는 길이 없다(사용자 지시 2026-11-25)', async () => {
     const { fetch, requests } = recordingFetch(normalRoutes);
-    /* 예전 주소의 고른 건(`sel`)도 읽지 않는다. */
     renderWithProviders(<ErpProductionOrderScreen />, { fetch, route: '/?sel=901' });
 
-    /* 읽기 전용 안내 문구는 두지 않는다 — 쓰기 조작이 없는 것으로 충분하다. */
     expect(screen.queryByText(/고칠 수 없습니다/)).not.toBeInTheDocument();
     const row = await findRow('SYN-EWO-901');
     expect(screen.queryByRole('region', { name: t.panes.detail })).toBeNull();
@@ -226,7 +213,6 @@ describe('ErpProductionOrderScreen', () => {
     await findRow('SYN-EWO-901');
     expect(screen.queryByRole('button', { name: messages.common.reset })).toBeNull();
 
-    /* 계획 시작일은 시작 · 끝 두 칸이다 — 칸마다 달력에서 고른다. */
     await pickDateRange(
       user,
       screen.getByLabelText(t.filters.plannedStartDateFrom),
@@ -259,11 +245,9 @@ describe('ErpProductionOrderScreen', () => {
 
     await findRow('SYN-EWO-901');
     expect(screen.queryByRole('combobox', { name: t.filters.statusSelect })).toBeNull();
-    /* 코드가 아니라 선택지 이름으로. 보이는 칸(ERP W/O 번호)은 칩으로 겹쳐 적지 않는다. */
     expect(await screen.findByText(t.filters.chip(t.fields.status, '합성 수정됨'))).toBeVisible();
     expect(screen.queryByText(t.filters.chip(t.fields.q, 'SYN'))).toBeNull();
 
-    /* 펼치면 칸에 값이 보이므로 칩을 거둔다. */
     const more = screen.getByRole('button', { name: messages.common.filterMore.open });
     await user.click(more);
     expect(screen.getByRole('combobox', { name: t.filters.statusSelect })).toHaveTextContent(

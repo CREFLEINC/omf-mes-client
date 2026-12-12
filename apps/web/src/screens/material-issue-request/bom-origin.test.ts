@@ -9,13 +9,6 @@ import {
 import { toMaterialIssueRequestBody } from './material-issue-request-body';
 import type { MaterialIssueLineDraft, ShortageLineView } from './types';
 
-/**
- * 집중 갈래 — **BOM 유래 판정**(D-3).
- *
- * ⭐ 「경고는 안 뜨는데 FK 만 비어 나가는」 상태가 이 화면에서 가장 조용한 결함이다. 표시와
- * 본문이 **같은 함수**를 지나는지를 마지막 갈래가 확인한다.
- */
-
 const shortage: ShortageLineView[] = [
   {
     itemId: 7401,

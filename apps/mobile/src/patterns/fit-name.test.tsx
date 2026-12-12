@@ -3,10 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FitName } from './fit-name';
 
-/*
- * jsdom 은 배치를 셈하지 않는다 — 글자 수 × 글자 크기의 절반을 글 폭으로, 칸 폭은 200px 로 둔다. 글자 크기는 칸에 쓴 값,
- * 없으면 16px.
- */
 const sizeOf = (element: HTMLElement): number => Number.parseFloat(element.style.fontSize) || 16;
 
 const stubLayout = () => {
@@ -37,7 +33,6 @@ describe('FitName — 모아서 맞추기(성능 점검 중-5)', () => {
     );
     await Promise.resolve();
 
-    /* 30자: 16px 240 → 13px 195. 20자: 16px 160 이라 그대로. */
     expect(screen.getByText('가'.repeat(30)).style.fontSize).toBe('13px');
     expect(screen.getByText('나'.repeat(20)).style.fontSize).toBe('');
   });

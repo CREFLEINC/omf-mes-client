@@ -22,10 +22,6 @@ interface DraftLine {
 
 export type ReceiveProblem = { kind: 'qty' | 'reason'; text: string } | null;
 
-/**
- * 줄 검사 — 0 ≤ 받은 ≤ 출고, 받은 수량이 다르면 차이 사유(사유 목록이 있을 때) 필수(US2-5, 계약 §2).
- * 차이 사유는 고객이 늘리는 값이라 비어 올 수 있다 — 그때는 요구하지 않는다(M-01-09 와 같은 규칙).
- */
 export const receiveProblem = (
   label: string,
   issued: number,
@@ -46,17 +42,9 @@ export const receiveProblem = (
 export interface ReceiveDialogProps {
   arrival: ReplenishmentArrival;
   onClose: () => void;
-  /** 그사이 이미 받은 출고(409) — 목록을 다시 받게 한다. */
   onStale: () => void;
 }
 
-/**
- * 하나씩 받기 창(screens/W-02-12.md 보기 3). 줄마다 받은 수량과 차이 사유. 저장은 웹 개별 수령 경로 —
- * 도착 위치 · W/O 는 서버가 채운다. 수령은 기록만 하고 재고는 바꾸지 않는다.
- *
- * 수령은 현장 PDA 가 원칙이라 이 창은 예외다(사용자 결정 2026-12-08 · omf-all-around#472) — 받은 수량은 비워 두어 직접 넣게 하고,
- * 「PDA로 받을 수 없어 관리웹에서 처리합니다」를 체크해야 [수령]이 켜진다.
- */
 export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps) => {
   const toast = useToast();
   const blockId = useId();
@@ -101,7 +89,6 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
   );
   const [isConfirmed, setConfirmed] = useState(false);
   const lineProblem = problems.find((problem) => problem !== null) ?? null;
-  /* 줄 문제가 먼저다 — 체크는 다 적은 뒤에 하는 마지막 단계다. */
   const blockText = lineProblem?.text ?? (isConfirmed ? null : tr.exceptionRequired);
   const already = hasErrorCode(receive.error, ALREADY_RECEIVED);
 
@@ -116,7 +103,6 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
       businessDate: plantToday(),
       receivedAt: now,
       occurredAt: now,
-      /* 전 줄 필수(계약 §2) — 적지 않은 줄을 빼지 않는다. */
       lines: arrival.lines.map((line) => {
         const draft = draftOf(line.goodsIssueLineId);
         const received = parseQty(draft.received) ?? 0;
@@ -197,7 +183,6 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
                 </th>
                 <th scope="col">
                   {tr.columns.reason}
-                  {/* 받은 수량이 출고 수량과 다른 줄이 있으면 사유가 필수다(사용자 지시 2026-12-08 · #472). */}
                   {needsReason ? (
                     <span className="required-mark" aria-hidden="true">
                       {' *'}
@@ -213,7 +198,6 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
                 received !== null && received >= 0 && received < line.issueQty
                   ? line.issueQty - received
                   : 0;
-              /* 받은 수량을 아직 적지 않은 줄은 빨간 안내를 띄우지 않는다 — [수령]은 그대로 잠겨 있다(#472, 수량을 비워 연다). */
               const reasonRequired = received !== null && received !== line.issueQty;
               const problem =
                 problems[index]?.kind === 'qty' && draft.received.trim() === ''
@@ -239,7 +223,6 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
                           update(line.goodsIssueLineId, { received: event.target.value })
                         }
                       />
-                      {/* 시안(#472) — 수량 칸 바로 아래에 부족 수량 · 수량 오류. 차이 사유 안내 문장은 두지 않는다(빈 칸 빨간 바탕으로 알린다). */}
                       {problem?.kind === 'qty' ? (
                         <span className="field-error" role="alert">
                           {problem.text}

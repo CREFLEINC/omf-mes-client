@@ -7,7 +7,6 @@ import type { AppUser } from './types';
 
 const t = messages.approvalRoute;
 
-/** 인덱스 접근이 `undefined`를 섞지 않게 한 자리에서 좁힌다. 픽스처가 비지 않는다는 것은 이 파일의 전제다. */
 const userAt = (index: number): AppUser => userFixtures[index] as AppUser;
 
 const lookup = (overrides: Partial<ApproverLookup> = {}): ApproverLookup => ({
@@ -18,14 +17,6 @@ const lookup = (overrides: Partial<ApproverLookup> = {}): ApproverLookup => ({
   ...overrides,
 });
 
-/**
- * 승인자 선택지.
- *
- * **사업부 참조와 다른 자리다.** 사업부는 이미 저장된 번호를 이름으로 **푸는** 참조라 네 갈래를
- * 갈라야 하지만, 승인자는 **고르는 값**이라 목록을 그대로 쓴다 — 못 고른 값이 화면에 설 일이 없다.
- * 대신 **목록이 잘리면 그 사실을 밝혀야 한다**: 고를 수 없는 사람이 생기는데 화면이 조용하면
- * 사용자는 「그런 사람이 없다」로 결론짓는다.
- */
 describe('toApproverOptions', () => {
   it('표시명과 로그인ID를 함께 낸다 — 같은 이름이 둘일 수 있다', () => {
     expect(toApproverOptions(userFixtures)[0]).toMatchObject({
@@ -42,10 +33,6 @@ describe('toApproverOptions', () => {
     );
   });
 
-  /**
-   * 표시명이 빈 문자열로 오는 일이 실제로 있다. **내부 번호를 대신 내지 않는다** —
-   * 로그인ID는 사용자가 아는 값이지만 `appUserId`는 아니다(이 저장소 이슈 #44).
-   */
   it('표시명이 비면 로그인ID로 적고 내부 번호를 내지 않는다', () => {
     const options = toApproverOptions([{ ...userAt(0), appUserId: 9309, userName: '' }]);
 
@@ -60,11 +47,6 @@ describe('toApproverOptions', () => {
     );
   });
 
-  /**
-   * **부서 이름을 지어내지 않는다.** 계약의 사용자 목록은 부서 **번호**만 준다 —
-   * 단계 응답이 주는 `approverDepartmentName`에 해당하는 값이 이 목록에는 없다.
-   * 새로 고른 승인자의 부서는 저장 뒤 서버 응답이 채운다.
-   */
   it('부서 이름을 담지 않는다 — 사용자 목록이 주지 않는 값이다', () => {
     for (const option of toApproverOptions(userFixtures)) {
       expect(option.label).not.toContain('부서');
@@ -85,10 +67,6 @@ describe('approverNote', () => {
     expect(approverNote(lookup({ isError: true }))).toBe(t.notes.approverListFailed);
   });
 
-  /**
-   * **실패가 잘림보다 앞선다.** 첫 조회가 잘린 목록을 주고 다시 부르기가 실패하면 둘이 함께
-   * 참이 된다 — 그때 사용자가 먼저 알아야 하는 것은 「지금 보이는 것이 낡았다」는 쪽이다.
-   */
   it('실패와 잘림이 겹치면 실패를 낸다', () => {
     expect(approverNote(lookup({ isError: true, truncated: true }))).toBe(
       t.notes.approverListFailed,

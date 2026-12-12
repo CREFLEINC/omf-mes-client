@@ -10,8 +10,6 @@ import { FAILED_ISSUE, PRINTED_ISSUE, directLot } from './direct-fixtures';
 import type { DirectRegistrationLot } from './direct-lots';
 import { PopDirectLotLabelScreen } from './screen';
 
-/* P-06-03 직접 등록 LOT 라벨(omf-all-around#376). 합성값만 쓴다. */
-
 const t = messages.popDirectLotLabel;
 const PLANT_ID = 7701;
 const LIST_PATH = '/inventory/stock-direct-registration-lots';
@@ -57,7 +55,6 @@ const render = (
   options: {
     unprinted?: DirectRegistrationLot[];
     printed?: DirectRegistrationLot[];
-    /** 재발행 목록 첫 쪽에는 없고 번호로 찾을 때만 나오는 오래된 LOT · 서버 총계(성능 점검 중-9). */
     printedOlder?: DirectRegistrationLot[];
     printedTotal?: number;
   } = {},
@@ -322,7 +319,6 @@ describe('P-06-03 직접 등록 LOT 라벨', () => {
     await loaded();
     await user.click(screen.getByRole('tab', { name: t.tabs.printed }));
     await user.click(await screen.findByRole('checkbox', { name: t.table.choose(DONE.lotNo) }));
-    /* 한 줄만 고른다 — 다른 줄을 누르면 앞 줄은 풀린다. */
     await user.click(checkbox('SYN-DR-M-0009'));
     expect(checkbox(DONE.lotNo).getAttribute('aria-checked')).toBe('false');
     await user.click(checkbox(DONE.lotNo));

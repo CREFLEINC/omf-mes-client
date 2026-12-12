@@ -21,9 +21,6 @@ const finished = (overrides: Partial<SyncTableStatus> = {}): SyncTableStatus => 
   ...overrides,
 });
 
-/**
- * 서버 흉내 — 상태는 「지금 읽기」를 받기 전엔 첫 것, 받은 뒤엔 `after` 를 차례로 내고 마지막 것을 되풀이한다.
- */
 const createServer = (
   after: SyncTableStatus[],
   run: () => Response = () =>
@@ -59,7 +56,6 @@ const createServer = (
   return { fetch, requests };
 };
 
-/** 단추가 다시 읽게 할 목록 — 몇 번 읽었는지 센다. */
 const listReads = { count: 0 };
 const ListProbe = () => {
   useQuery({
@@ -105,7 +101,6 @@ describe('ErpRefreshButton', () => {
     await user.click(screen.getByRole('button', { name: 'ERP 새로고침' }));
 
     expect(requests).toContain(`POST ${RUN_PATH}`);
-    // 기다리는 동안 단추는 막히고 글자가 바뀐다.
     expect(await screen.findByRole('button', { name: 'ERP 확인 중' })).toBeDisabled();
     expect(listReads.count).toBe(readsBefore);
 

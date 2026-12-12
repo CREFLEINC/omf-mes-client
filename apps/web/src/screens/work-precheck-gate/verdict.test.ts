@@ -47,7 +47,6 @@ describe('decide', () => {
     expect(verdict.decisionCode).toBe('BLOCKED');
     expect(verdict.reason).toBe('failed');
     expect(verdict.canProceed).toBe(false);
-    /* 무엇을 보고 막았는지 남긴다. */
     expect(verdict.basisInspectionId).toBe(21);
   });
 
@@ -64,7 +63,6 @@ describe('decide', () => {
     expect(verdict.reason).toBe('missing');
     expect(verdict.canProceed).toBe(false);
     expect(verdict.canOverride).toBe(false);
-    /* ⚠ 근거로 삼은 점검이 없다 — 0 으로 채우지 않는다. */
     expect(verdict.basisInspectionId).toBeNull();
   });
 

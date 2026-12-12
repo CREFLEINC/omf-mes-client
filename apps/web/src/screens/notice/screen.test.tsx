@@ -10,7 +10,6 @@ const t = messages.notice;
 const more = messages.common.filterMore;
 const pn = messages.screenPatterns.pageNav;
 
-/** 목록은 비워 둔다 — 여기서 재는 것은 조회 조건 줄이고, 나간 조건은 요청 주소로 본다. */
 const setup = (route = '/notification/notices', total = 0) => {
   const listQueries: URL[] = [];
   const countQueries: URL[] = [];
@@ -18,7 +17,6 @@ const setup = (route = '/notification/notices', total = 0) => {
   renderWithProviders(<NoticeScreen />, {
     fetch: createStubFetch([
       {
-        /* 상태 라벨 건수(한 줄만 받는 조회) — 목록 조회와 따로 센다. 라벨마다 3건으로 답한다. */
         match: (request) =>
           new URL(request.url).pathname === '/app/notices' &&
           new URL(request.url).searchParams.get('size') === '1',
@@ -46,15 +44,12 @@ const setup = (route = '/notification/notices', total = 0) => {
   return { countQueries, listQueries, user: userEvent.setup() };
 };
 
-/** 상태 라벨 — 「게시 중 3」처럼 이름 뒤에 건수가 붙는다. */
 const statusChip = (label: string) => new RegExp(`^${label} \\d+$`);
 
-/* 조회 조건은 목록과 따로 선 조회 조건 상자에 있다(통일 배치 · #350). */
 const filterPane = () =>
   within(screen.getByRole('region', { name: messages.common.paneList.filter }));
 
 describe('NoticeScreen — 조회 조건(C-6)', () => {
-  /* 「+ 공지」는 목록 제목 줄 맨 오른쪽에 있고, 누르면 팝업이 뜬다(사용자 결정 2026-12-05). */
   it('목록 제목 줄의 「+ 공지」를 누르면 등록 팝업이 뜬다', async () => {
     const { user } = setup();
 
@@ -75,7 +70,6 @@ describe('NoticeScreen — 조회 조건(C-6)', () => {
   it('등록 팝업의 대상 범위는 쓸 수 있는 전사 · 작업지시만 보인다 — 설계 §8-2(#1918)', async () => {
     const { user } = setup();
 
-    /* 등록 단추는 목록 제목 줄의 「+ 공지」로 옮겼다(#1927). */
     await user.click(await screen.findByRole('button', { name: t.form.addTarget }));
     const dialog = await screen.findByRole('dialog', { name: t.form.create });
     await user.click(within(dialog).getByRole('combobox', { name: t.form.scope }));
@@ -96,7 +90,6 @@ describe('NoticeScreen — 조회 조건(C-6)', () => {
     expect(filterPane().queryByRole('button', { name: more.open })).toBeNull();
   });
 
-  /* omf-all-around#428 — 빈 목록은 등록을 권하지 않고, 「내가 확인 안 한 공지만」이면 빠진 까닭을 말한다. */
   it('0건이면 조회 조건을 바꿔 보라고만 한다 — 등록을 권하지 않는다', async () => {
     setup();
 
@@ -149,10 +142,6 @@ describe('NoticeScreen — 조회 조건(C-6)', () => {
   });
 });
 
-/*
- * 상태는 조회 줄의 「상태 선택」 칸이다 — 탭 줄 오른쪽 라벨에서 옮겼다(사용자 지시 2026-12-04). 기본은 종전과 같은
- * 「게시 중」 조회다.
- */
 describe('NoticeScreen — 상태 선택', () => {
   it('처음에는 「게시 중」이 골라져 있고 종전과 같은 조건(activeOnly)으로 조회한다', async () => {
     const { listQueries } = setup();
@@ -189,7 +178,6 @@ describe('NoticeScreen — 상태 선택', () => {
   });
 });
 
-/* #361 — 목록 아래 쪽 이동 줄을 공용 부품으로 맞춘다. 처음 크기는 지금처럼 20건이다. */
 describe('NoticeScreen — 쪽 이동', () => {
   it('0건이면 쪽 이동 줄을 내지 않는다', async () => {
     const { listQueries } = setup();
@@ -217,7 +205,6 @@ describe('NoticeScreen — 쪽 이동', () => {
   });
 });
 
-/* #361 — 줄 아무 곳이나 눌러 고르고, 고르면 아직 확인하지 않은 게시 중 공지만 한 번 확인으로 기록한다. */
 describe('NoticeScreen — 고르기 · 확인 기록', () => {
   const noticeOf = (noticeId: number, acknowledgeRequired: boolean) => ({
     noticeId,
@@ -315,9 +302,7 @@ describe('NoticeScreen — 고르기 · 확인 기록', () => {
   });
 });
 
-/* #361 — 게시한 사람은 「골라서 읽은 사람」이 아니다. 게시 직후 고른 채로 있어도 확인으로 기록하지 않는다. */
 describe('NoticeScreen — 게시 직후 확인 기록', () => {
-  /** 초안 공지 7을 고른 채로 열고 게시까지 마친다 — 상세가 게시 중(게시 종료 단추)으로 바뀐 뒤 돌려준다. */
   const publishSelected = async () => {
     const acknowledges: string[] = [];
     let status = 'DRAFT';
@@ -390,15 +375,12 @@ describe('NoticeScreen — 게시 직후 확인 기록', () => {
   it('내가 게시한 공지는 고른 채로 게시 중이 되어도 확인을 보내지 않는다', async () => {
     const { acknowledges } = await publishSelected();
 
-    /* 게시가 끝나 상세가 게시 중으로 바뀐 뒤(게시 종료 단추)에도 확인은 나가지 않는다. */
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(acknowledges).toEqual([]);
   });
 
-  /* omf-all-around#428 — 건너뛰기는 게시 순간뿐이다. 게시자도 목록에서 다시 골라 열면 확인으로 기록한다. */
   it('게시한 뒤 고르기를 풀고 다시 고르면 확인을 한 번 기록한다', async () => {
     const { acknowledges, user } = await publishSelected();
-    /* 목록 줄의 제목 — 상세에도 같은 제목이 있어 표 줄 안의 것을 고른다. */
     const row = () => {
       const cell = screen.getAllByText('합성 게시 공지').find((el) => el.closest('tr') !== null);
       if (cell === undefined) throw new Error('목록 줄이 없다');

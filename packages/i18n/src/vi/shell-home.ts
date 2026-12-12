@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** 작업 목록의 묶음 이름. 현장은 무슨 일을 하러 왔나로 찾는다. */
 export const shellHome: Translated<typeof ko.shellHome> = {
   label: 'Danh sách màn hình',
   areas: {

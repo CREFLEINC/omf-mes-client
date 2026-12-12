@@ -9,7 +9,6 @@ import type { WorkOrderView } from './types';
 
 const t = messages.materialIssueRequest;
 
-/** 선택지 글자 — W/O 번호 · 품목코드. 고른 칸에도 같은 글자가 보인다. */
 const optionLabel = (row: WorkOrderView): string =>
   row.itemCode === null ? row.workOrderNo : `${row.workOrderNo} · ${row.itemCode}`;
 
@@ -20,10 +19,6 @@ export interface WorkOrderSelectProps {
   error?: string;
 }
 
-/**
- * 작성 양식의 W/O 칸 — 검색창이 든 선택 칸(사용자 결정 2026-12-09, 「출고 요청」 탭 합치기 시안 ②). 예전엔 왼쪽 W/O 목록이었다.
- * 펼칠 때 첫 쪽, 검색어(W/O 번호)는 서버로, 목록 끝에서 다음 쪽. 끝난 W/O 는 서버 조회에서 뺀다(`fetchWorkOrderPage`).
- */
 export const WorkOrderSelect = ({
   value,
   onChange,

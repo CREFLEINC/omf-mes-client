@@ -29,10 +29,6 @@ describe('ReceiptSummaryPane', () => {
     expect(within(pane).getByText('SAMPLE_GR_STATUS_A')).toBeInTheDocument();
   });
 
-  /**
-   * **짝 단언** — 이름이 보이는 것을 먼저 재고 번호가 없음을 잰다. 「아무것도 안 그려도
-   * 통과하는 단언」을 만들지 않기 위해서다.
-   */
   it('내부 번호를 어느 자리에도 내지 않는다', () => {
     const pane = renderPane();
 
@@ -43,9 +39,6 @@ describe('ReceiptSummaryPane', () => {
     }
   });
 
-  /**
-   * 창고 이름을 못 푼 갈래도 **문구만** 받는다 — 이 부품에는 번호를 문자열로 만드는 자리가 없다.
-   */
   it('이름을 못 푼 갈래는 그 문구를 그대로 낸다', () => {
     const pane = renderPane(t.values.referenceFailed);
 
@@ -53,7 +46,6 @@ describe('ReceiptSummaryPane', () => {
     expect(pane.textContent ?? '').not.toContain('9701');
   });
 
-  /** **코드를 해석하지 않는다** — 서버가 준 값을 그대로 낸다(공유계약 G-2). */
   it('상태 코드를 번역하지 않는다', () => {
     render(
       <ReceiptSummaryPane

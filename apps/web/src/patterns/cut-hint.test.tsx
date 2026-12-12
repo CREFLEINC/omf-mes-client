@@ -5,7 +5,6 @@ import { CutHint } from './cut-hint';
 
 const FULL = '아주 긴 검사 항목 이름 — 칸 폭보다 길어 말줄임으로 잘린다';
 
-/** jsdom 은 배치를 하지 않는다 — 글 폭 · 칸 폭을 정해 잘린(또는 다 보이는) 상태를 만든다. */
 const setWidths = (element: HTMLElement, client: number, scroll: number): void => {
   Object.defineProperty(element, 'clientWidth', { configurable: true, value: client });
   Object.defineProperty(element, 'scrollWidth', { configurable: true, value: scroll });
@@ -34,7 +33,6 @@ describe('CutHint — 잘린 글 힌트', () => {
     setWidths(text, 100, 240);
 
     fireEvent.mouseEnter(box);
-    /* 표를 훑으며 지나갈 때마다 깜빡이지 않게 곧바로 띄우지 않는다. */
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
     act(() => {
       vi.advanceTimersByTime(300);

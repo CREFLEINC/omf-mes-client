@@ -53,14 +53,12 @@ describe('조건 줄(FR-004·FR-013·FR-024)', () => {
     expect(screen.getByText(t.product.period)).toBeInTheDocument();
   });
 
-  /* 상대는 팝업 없이 칸에서 바로 찾는다(사용자 지시 2026-11-30) — 창을 여는 칸이 아니라 펼치는 선택 칸이다. */
   it('상대 칸은 검색창이 든 선택 칸이다 — 창을 열지 않는다', async () => {
     setup();
     const partner = screen.getByRole('combobox', { name: new RegExp(t.material.partner) });
     expect(partner).toHaveAttribute('aria-haspopup', 'listbox');
     await userEvent.click(partner);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    /* 자재 LOT 칸도 검색 칸이라 선택 칸 안 검색 칸을 이름으로 고른다. 펼침은 한 박자 늦게 그려져 기다린다. */
     expect(await screen.findByRole('searchbox', { name: '검색' })).toBeInTheDocument();
   });
 

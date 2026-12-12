@@ -11,7 +11,6 @@ import type {
 } from './types';
 
 export const PAGE_SIZE = 50;
-/** 한 이벤트의 Zalo 발송은 그 부서 수신자 수만큼이다 — 한 번에 받는다. */
 const DELIVERY_SIZE = 200;
 
 export const dispatchHistoryKeys = {
@@ -24,7 +23,6 @@ export const dispatchHistoryKeys = {
   departments: ['dispatch-history', 'departments'] as const,
 };
 
-/** 기간이 맞지 않으면(`null`) 부르지 않는다 — 서버가 400 을 낸다. */
 export const useDispatches = (query: DispatchQuery | null): UseQueryResult<DispatchPage> => {
   const { client } = useApiClient();
   return useQuery({
@@ -42,10 +40,6 @@ export const useDispatches = (query: DispatchQuery | null): UseQueryResult<Dispa
 
 export type DispatchResult = NonNullable<DispatchQuery['status']>;
 
-/**
- * 고른 이벤트의 Zalo 발송. ⭐ **기간도 싣는다** — 서버가 `from`·`to` 를 필수로 받는다. 목록에
- * 적용된 기간을 그대로 넘긴다(그 이벤트는 그 기간 안에서 골랐다).
- */
 export const useDeliveries = (
   notificationEventId: number | null,
   period: { from: string; to: string } | null,
@@ -77,7 +71,6 @@ export const useEvents = (): UseQueryResult<NotificationEvent[]> => {
   });
 };
 
-/** 지난 이력은 지금 쓰지 않는 부서에도 매여 있다 — 미사용 부서까지 받는다. */
 export const useDepartments = (): UseQueryResult<Department[]> => {
   const { client } = useApiClient();
   return useQuery({

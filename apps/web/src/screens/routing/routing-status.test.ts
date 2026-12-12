@@ -48,11 +48,6 @@ describe('resolveRoutingStatus', () => {
     expect(view.isRecognized).toBe(false);
   });
 
-  /*
-   * 두 실패의 대가를 비교한 결과다. 잠금으로 두면 실서버가 다른 문자열을 쓰는 순간
-   * 작성중 Rev도 편집할 수 없고 사용자가 풀 방법이 없다. 편집 허용으로 두면
-   * 저장이 400으로 막히고 화면이 그 사유를 안내한다 — 데이터가 손상되지 않는다.
-   */
   it('모르는 코드는 작성중으로 취급해 편집을 막지 않는다 — 서버 400이 최종 방어선이다', () => {
     const view = resolveRoutingStatus('ACTIVE');
 

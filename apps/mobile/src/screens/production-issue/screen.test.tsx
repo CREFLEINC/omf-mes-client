@@ -11,11 +11,6 @@ import type { PickingLine, PickingOrder, Preview, WholeLotItem } from './model';
 import { CHOSEN_WAREHOUSE_KEY } from './queries';
 import { ProductionIssueScreen } from './screen';
 
-/*
- * M-01-16 생산창고 출고(피처 021 T031 · 시안 3판). 합성값만 쓴다. 예시는 시안과 같다 — 지시서 PK-45(1라인 생산창고),
- * 커버 플레이트(RM-1020) 요청 150 · 추천 ML-A 100 · ML-B 100, 실리콘 패드(RM-2210) 요청 60 · 추천 SP-1 40 · SP-2 40.
- */
-
 const t = messages.productionIssue;
 const store = vi.hoisted(() => new Map<string, string>());
 const tone = vi.hoisted(() => ({ played: 0 }));
@@ -137,14 +132,12 @@ const startLines = (): PickingLine[] => [
   }),
 ];
 
-/** 추천 외로 집을 수 있는 LOT — 같은 자재 · 같은 창고. */
 const OUTSIDE: Record<string, { itemId: number; lotId: number; qty: number; location: string }> = {
   'ML-C': { itemId: 10, lotId: 103, qty: 80, location: 'L1-05' },
 };
 
 const REQUESTED: Record<number, number> = { 10: 150, 20: 60 };
 
-/** 서버와 같은 셈(계약 §4) — 피킹 0건이면 출고 예정 = 추천 합, 아니면 집은 합. */
 const itemsOf = (lines: PickingLine[]): WholeLotItem[] => {
   const started = lines.some((each) => each.pickedQty > 0);
   return [10, 20].map((itemId) => {
@@ -184,7 +177,6 @@ const previewLot = (each: PickingLine, qty: number) => ({
   recommended: each.recommended !== false,
 });
 
-/** 기본 미리보기 — 서버 판정과 같은 모양(피킹 0건 = 추천 전부, 다 집음 = 집은 LOT, 덜 집음 = 막힘). */
 const defaultPreview = (lines: PickingLine[], tokenValue = 't1'): Preview => {
   const items = itemsOf(lines);
   const started = lines.some((each) => each.pickedQty > 0);
@@ -407,25 +399,20 @@ const scan = async (user: User, value: string) => {
   await user.click(screen.getByRole('button', { name: t.order.manual }));
 };
 
-/** 자재 · LOT 표의 자재 줄 — [자재, 요청, 피킹, 남음, 상태(피킹 완료 · 피킹할 LOT 없음)]. */
 const summaryRow = (itemCode: string) => {
   const row = screen.getByRole('row', { name: itemCode });
   const cells = within(row)
     .getAllByRole('cell')
-    /* 끝 칸의 › 는 아이콘 글꼴 글자라 뺀다. */
     .map((each) => each.textContent?.replace('chevron_right', ''));
   return [...cells.slice(1), within(row).queryByRole('img')?.getAttribute('aria-label') ?? ''];
 };
 
-/** LOT 줄 — 자재 줄 아래 붙는 한 줄(피킹한 LOT 은 data-picked). */
 const lotLine = (lotNo: string) =>
   screen.getByRole('button', { name: t.order.lotSheet.open(lotNo) }).closest('tr');
 
-/** 지시서 표의 한 줄 — [No, W/O, 자재, 피킹 LOT]. */
 const orderRow = async (orderNo: RegExp) =>
   within((await screen.findByRole('button', { name: orderNo })).closest('tr') as HTMLElement)
     .getAllByRole('cell')
-    /* 끝 칸의 › 는 아이콘 글꼴 글자라 뺀다. */
     .map((each) => each.textContent?.replace('chevron_right', ''));
 
 const setOnline = (value: boolean): void => {
@@ -449,7 +436,6 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
       terminal: { warehouseId: 31, warehouseName: '1라인 생산창고' },
     });
 
-    /* 창고는 앱바가 말한다 — 「기기 창고, …」 문장 없이 제목과 번호 표(PDA 최근 화면 정돈 2026-12-10). */
     expect(await orderRow(/PK-45/)).toEqual(['1', 'WO-31', '2', '0']);
     expect(screen.getByRole('heading', { name: `${t.list.heading}1` })).toBeTruthy();
     const query = Object.fromEntries(listQueries.at(-1) ?? []);
@@ -470,7 +456,6 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
       'aria-pressed',
       'true',
     );
-    /* T-4 수는 이름과 갈라 괄호로, 고른 칩은 채움. */
     expect(screen.getByRole('button', { name: t.list.all(3) })).toHaveClass('pda-button--filled');
     expect(
       screen.getByRole('button', { name: t.list.warehouseChip('2라인 생산창고', 1) }),
@@ -499,7 +484,6 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: /PK-45/ })).toBeNull());
   });
 
-  /* 전에는 어느 창고든 「자재창고에 연결되어 있습니다」라고 했다 — 지정된 창고를 그대로 말한다(PDA 사용성 점검 2-3). */
   it('FR-020a 생산 창고가 아닌 기기는 지정된 창고를 말하는 안내만 — 목록을 묻지 않는다', async () => {
     const { listQueries } = mount({ terminal: { warehouseId: 11, warehouseName: '자재창고' } });
 
@@ -519,13 +503,11 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
     const { sent } = mount();
     await openOrder(user);
 
-    /* LOT 통째 규칙은 작업 카드 「자세히」 안에만 — 띠로 펼쳐 두지 않는다(PDA 최근 화면 정돈 2026-12-10). */
     expect(screen.getByText(t.order.rule.title)).not.toBeVisible();
     await user.click(screen.getByRole('button', { name: messages.taskFlow.header.more }));
     expect(screen.getByText(t.order.rule.title)).toBeVisible();
     expect(screen.getByText(t.order.rule.scan)).toBeVisible();
     expect(screen.getByText(t.order.rule.other)).toBeVisible();
-    /* 자재 줄은 요청 · 피킹 · 남음 세 칸 — 출고 예정 · 초과는 출고 완료 확인 창이 말한다. */
     expect(
       within(screen.getByRole('table', { name: t.order.summary.heading }))
         .getAllByRole('columnheader')
@@ -577,7 +559,6 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
       '0',
       t.order.summary.fullyPicked,
     ]);
-    /* 다 피킹한 자재의 남은 추천 LOT 은 표에서 빠진다. */
     expect(screen.queryByRole('button', { name: t.order.lotSheet.open('ML-B') })).toBeNull();
   });
 
@@ -655,7 +636,6 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
     await scan(user, 'ML-A');
     await screen.findByText(t.order.pickedTitle('ML-A', '100 EA'));
 
-    /* 피킹 취소는 LOT 줄을 눌러 여는 시트에 — 줄마다 단추를 세우지 않는다. */
     await user.click(screen.getByRole('button', { name: t.order.lotSheet.open('ML-A') }));
     const sheet = await screen.findByRole('dialog', { name: t.order.lotSheet.title });
     expect(within(sheet).getByText('ML-A')).toBeTruthy();
@@ -701,7 +681,6 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
       path: '/logistics/picking-orders/45:complete',
       body: { token: 't1', confirmUnpicked: true },
     });
-    /* C-8 — 공장 업무일(필수) · 발생 시각. */
     expect(sent.at(-1)?.body.businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(sent.at(-1)?.body.occurredAt).toBeTruthy();
     expect(sent.at(-1)?.headers.get('Idempotency-Key')).toBeTruthy();
@@ -837,7 +816,6 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
     expect(await screen.findByText(t.result.title)).toBeTruthy();
     const completes = sent.filter((each) => each.path.endsWith(':complete'));
     expect(completes.map((each) => each.body.token)).toEqual(['t1', 't2']);
-    /* 다른 목록은 다른 쓰기다 — 새 멱등 키. */
     expect(completes[0]?.headers.get('Idempotency-Key')).not.toBe(
       completes[1]?.headers.get('Idempotency-Key'),
     );
@@ -895,7 +873,6 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
 
     const sheet = await screen.findByRole('dialog', { name: t.complete.blockedTitle });
     expect(within(sheet).getByText(t.complete.held)).toBeTruthy();
-    /* T-5 사유는 공통 코드(LOT_HOLD_REASON) 이름으로. */
     expect(await within(sheet).findByText(t.complete.heldLot('ML-C', '이물 의심'))).toBeTruthy();
     await user.click(within(sheet).getByRole('button', { name: t.complete.close }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

@@ -10,7 +10,6 @@ const t = messages.usersRoles.workerLink;
 const LINK_PATH = '/app/users/8101/worker';
 const NONE = { workerId: null, workerNo: null, workerName: null };
 const LINKED = { workerId: 8501, workerNo: 'SYN-W-01', workerName: '합성 작업자' };
-/** 사번 조회 응답의 한 줄 — `appUserId` 로 다른 계정 연결을 가린다. */
 const FREE = { ...LINKED, appUserId: null };
 const ELSEWHERE = { ...LINKED, appUserId: 9999 };
 const WORKER_DETAIL = {
@@ -26,7 +25,6 @@ const WORKER_DETAIL = {
 };
 const departmentLabel = (id: number) => (id === 7701 ? '합성 부서' : '');
 
-/** omf-all-around#104 — 계정 ↔ 작업자 연결(서버 선행 P-38). */
 const DUPLICATE = {
   errors: [
     {
@@ -107,7 +105,6 @@ describe('WorkerLinkField', () => {
     expect(await screen.findByText(t.linked)).toBeInTheDocument();
     expect(screen.getByText('합성 작업자')).toBeInTheDocument();
     expect(await screen.findByText('합성 부서')).toBeInTheDocument();
-    // 연결된 뒤에는 안내 문구를 두지 않는다(반복 안내 · 사용자 지시 2026-11-20).
     expect(screen.queryByText(t.hintUnlinked)).not.toBeInTheDocument();
     expect(await screen.findByText(t.linkedToast('SYN-W-01 · 합성 작업자'))).toBeInTheDocument();
   });

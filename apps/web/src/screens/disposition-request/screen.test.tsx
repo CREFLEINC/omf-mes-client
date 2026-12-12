@@ -46,7 +46,6 @@ const chooseSeverity = async (user: User, name = '중'): Promise<void> => {
   await user.click(screen.getByRole('option', { name }));
 };
 
-/** 확인 창의 [의뢰] — 되돌릴 수 없는 쓰기라 한 번 묻는다. */
 const confirm = async (user: User): Promise<void> => {
   const dialog = await screen.findByRole('dialog', { name: t.confirm.title });
   await user.click(within(dialog).getByRole('button', { name: t.confirm.submit }));
@@ -64,9 +63,7 @@ describe('DispositionRequestScreen — 판정 대상 목록', () => {
     expect(await screen.findByRole('region', { name: t.panes.list })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: t.panes.filters })).toBeInTheDocument();
     expect(detailPane().getByText(t.target.noneTitle)).toBeInTheDocument();
-    /* 세로 진행 단계 · 번호 붙은 상자(① ② ③)는 없다 — 상세는 한 장이다. */
     expect(screen.queryByText(/① |② |③ /)).toBeNull();
-    /* 판정은 이 화면이 하지 않는다. */
     expect(screen.queryByRole('button', { name: '판정' })).not.toBeInTheDocument();
   });
 
@@ -80,20 +77,17 @@ describe('DispositionRequestScreen — 판정 대상 목록', () => {
     expect(list.getByText(t.values.stage.NONE)).toBeInTheDocument();
     expect(list.getByText(t.values.stage.NOT_REQUESTED)).toBeInTheDocument();
     expect(list.getByText(t.values.stage.DECIDED)).toBeInTheDocument();
-    /* 한 칸에 값 하나 — 입고번호는 목록에 없고 상세 머리 표에 있다. */
     expect(list.queryByText(/RT-TEST-0044/)).toBeNull();
     expect(
       requestedPaths().some((path) => path.startsWith('/quality/disposition-candidates')),
     ).toBe(true);
   });
 
-  /* ⭐ 「부적합 없음」은 서버 축이다 — 화면이 응답을 걸러 대신하지 않는다. */
   it('상태 「부적합 없음」은 서버 축으로 실린다', async () => {
     const { user } = renderScreen();
     await screen.findByRole('button', { name: t.actions.selectRow('LOT-TEST-0311') });
 
     await user.click(screen.getByLabelText(t.fields.stage));
-    /* 고를 수 있는 상태는 「전체」와 「부적합 없음」뿐이다 — 부를 수 없는 값은 늘어놓지 않는다. */
     expect(screen.queryByRole('option', { name: t.values.stage.PENDING_DECISION })).toBeNull();
     await user.click(screen.getByRole('option', { name: t.values.stage.NONE }));
     await user.click(screen.getByRole('button', { name: messages.common.search }));
@@ -105,14 +99,6 @@ describe('DispositionRequestScreen — 판정 대상 목록', () => {
     });
   });
 
-  /*
-   * 부적합 상태 셋은 부적합 목록에서 온다(요구서 §3-7 둘째 행). **그런데 지금은 그 목록을 부르지 않는다** — 통보 186이
-   * `openedFrom`·`openedTo`를 필수로 올렸고 이 화면에는 기간 조건이 없다(`filters.ts`의 `NonconformanceListQuery` 주석).
-   * 조회 칸에서는 그 값을 고를 수 없지만 다른 화면이 주소에 실어 들어올 수 있다.
-   *
-   * ⭐ **요청이 나가지 «않는 것»을 재는 시험이다.** 조회 실패로 보이면 안 되고, 빈 목록으로 보여도 안 된다 — 적체 관리
-   * 화면에서 그 둘은 「미처리 건이 없다」로 읽힌다.
-   */
   it('주소에 「판정 대기」 상태가 실려 와도 부적합 목록을 부르지 않고 사유를 말한다', async () => {
     renderScreen({ route: '/shipment/disposition-requests?st=PENDING_DECISION' });
 
@@ -120,7 +106,6 @@ describe('DispositionRequestScreen — 판정 대상 목록', () => {
     expect(requestedPaths().some((path) => path.startsWith('/quality/nonconformances?'))).toBe(
       false,
     );
-    /* 「다시 시도」가 보이면 사용자가 고칠 수 있는 실패로 읽는다 — 고칠 수 있는 것이 없다. */
     expect(screen.queryByRole('button', { name: messages.common.retry })).not.toBeInTheDocument();
   });
 
@@ -178,9 +163,7 @@ describe('DispositionRequestScreen — 대상 머리 표', () => {
     expect(target.getByText('RT-TEST-0044')).toBeInTheDocument();
     expect(target.getByText('합성 거래처')).toBeInTheDocument();
     expect(target.getByText('200 EA')).toBeInTheDocument();
-    /* 원천 입력 위젯을 그리지 않는다(§5-1-1 ⓓ). */
     expect(detailPane().queryByRole('radio')).not.toBeInTheDocument();
-    /* 제목 옆 상태 칩이 지금 단계를 말한다. */
     expect(detailPane().getByText(t.values.stage.NONE)).toBeInTheDocument();
   });
 
@@ -199,7 +182,6 @@ describe('DispositionRequestScreen — 대상 머리 표', () => {
       await detailPane().findByLabelText(t.panes.nonconformance, { selector: 'dl' }),
     );
     expect(head.getByText('NC-TEST-0001')).toBeInTheDocument();
-    /* 심각도는 코드(MAJOR)가 아니라 코드값 이름이다. */
     expect(await head.findByText('중')).toBeInTheDocument();
     expect(head.getByText(/외관 스크래치/)).toBeInTheDocument();
   });
@@ -221,7 +203,6 @@ describe('DispositionRequestScreen — 부적합 없음: 한 번에 의뢰', () 
     expect(posted('/quality/nonconformances')).toBeUndefined();
   });
 
-  /* G-2 — 심각도 선택지가 비면 지어내지 않고 의뢰도 같은 까닭으로 잠근다. */
   it('심각도 기준값이 비면 의뢰를 잠근다', async () => {
     const { user } = renderScreen({ emptySeverity: true });
     await selectRow(user);
@@ -232,7 +213,6 @@ describe('DispositionRequestScreen — 부적합 없음: 한 번에 의뢰', () 
     expect(submitButton()).toBeDisabled();
   });
 
-  /* 짧은 내용은 막지 않고 알린다(A-12). */
   it('짧은 내용은 점검 줄이 알린다 — 의뢰는 막지 않는다', async () => {
     const { user } = renderScreen();
     await selectRow(user);
@@ -261,14 +241,12 @@ describe('DispositionRequestScreen — 부적합 없음: 한 번에 의뢰', () 
     await selectRow(user);
     await chooseSeverity(user);
     await user.type(descriptionField(), DESCRIPTION);
-    /* 의뢰 수량은 대상 전량이 기본이다. */
     expect(qtyField()).toHaveValue('200');
     await user.clear(qtyField());
     await user.type(qtyField(), '120');
     expect(checkLine().getByText(t.check.ready('120', 'EA'))).toBeInTheDocument();
 
     await user.click(submitButton());
-    /* 확인 창이 무엇을 넘기는지 보인다 — 누르기 전에는 아무것도 보내지 않는다. */
     const dialog = await screen.findByRole('dialog', { name: t.confirm.title });
     expect(within(dialog).getByText('LOT-TEST-0311')).toBeInTheDocument();
     expect(within(dialog).getByText('120 EA')).toBeInTheDocument();
@@ -280,7 +258,6 @@ describe('DispositionRequestScreen — 부적합 없음: 한 번에 의뢰', () 
 
     const register = posted('/quality/nonconformances');
     expect(register?.headers.get('Idempotency-Key')).toMatch(/[0-9a-f-]{36}/);
-    /* 원천은 싣지 않는다 — 서버가 입고 유형으로 정한다. 등록은 LOT 전량이다. */
     await expect(register?.json()).resolves.toEqual({
       itemId: 2003,
       severityCode: 'MAJOR',
@@ -288,7 +265,6 @@ describe('DispositionRequestScreen — 부적합 없음: 한 번에 의뢰', () 
       lots: [{ lotId: 8201, affectedQty: 200, uomId: 7001 }],
     });
 
-    /* 의뢰는 방금 등록한 부적합의 상세가 내린 토큰으로 간다 — 수량은 적어 둔 값이다. */
     const request = posted(':request-disposition');
     expect(new URL(request?.url ?? '').pathname).toBe(
       '/quality/nonconformances/7009:request-disposition',
@@ -297,7 +273,6 @@ describe('DispositionRequestScreen — 부적합 없음: 한 번에 의뢰', () 
     expect(request?.headers.get('Idempotency-Key')).toMatch(/[0-9a-f-]{36}/);
     await expect(request?.json()).resolves.toEqual({ requestedQty: 120, uomId: 7001 });
 
-    /* 다시 읽은 상태가 판정 대기라 입력 칸이 사라지고 판정 화면으로 가는 길만 남는다. */
     await waitFor(() => {
       expect(checkLine().getByText(t.check.pending)).toBeInTheDocument();
     });
@@ -325,7 +300,6 @@ describe('DispositionRequestScreen — 부적합 없음: 한 번에 의뢰', () 
     expect(await screen.findByText(t.form.conflict.invalidState)).toBeInTheDocument();
     expect(screen.queryByText('합성 서버 문구')).not.toBeInTheDocument();
     expect(detailPane().getByText(t.form.registeredOnly('NC-TEST-0009'))).toBeInTheDocument();
-    /* 부적합은 한 번만 등록됐다 — 다시 누를 것은 [판정 의뢰]뿐이다. */
     expect(
       requestsSent().filter(
         (request) =>
@@ -359,7 +333,6 @@ describe('DispositionRequestScreen — 의뢰 전: 의뢰만', () => {
     await waitFor(() => {
       expect(submitButton()).toBeEnabled();
     });
-    /* 이미 등록된 부적합이라 심각도 · 내용은 다시 묻지 않는다. */
     expect(detailPane().queryByLabelText(new RegExp(`^${t.fields.severity}`))).toBeNull();
 
     expect(qtyField()).toHaveValue('300');
@@ -377,17 +350,14 @@ describe('DispositionRequestScreen — 의뢰 전: 의뢰만', () => {
     expect(post?.headers.get('If-Match')).toBe('W/"3"');
     expect(post?.headers.get('Idempotency-Key')).toMatch(/[0-9a-f-]{36}/);
     await expect(post?.json()).resolves.toEqual({ requestedQty: 120, uomId: 7001 });
-    /* 부적합은 새로 등록하지 않는다. */
     expect(posted('/quality/nonconformances')).toBeUndefined();
 
-    /* 의뢰 뒤 다시 읽은 상태가 판정 대기라 두 번 의뢰하지 않는다. */
     await waitFor(() => {
       expect(checkLine().getByText(t.check.pending)).toBeInTheDocument();
     });
     expect(detailPane().queryByRole('button', { name: t.actions.request })).toBeNull();
   });
 
-  /* 다른 화면이 `?lot=`만 들고 들어와도 그 LOT의 부적합을 따라 잠금 토큰이 온다. */
   it('⭐ 주소에 LOT만 있어도 그 LOT의 부적합을 따라 상세가 오고 의뢰할 수 있다', async () => {
     const { user } = renderScreen({
       allCandidates: true,
@@ -414,7 +384,6 @@ describe('DispositionRequestScreen — 의뢰 전: 의뢰만', () => {
     expect(submitButton()).toBeDisabled();
   });
 
-  /* 서버 409 는 구조화 코드로 되말한다 — `message` 원문을 그대로 옮기지 않는다. */
   it('상태가 바뀌어 거절되면 화면의 말로 되말한다', async () => {
     const { user } = renderScreen({
       allCandidates: true,
@@ -434,7 +403,6 @@ describe('DispositionRequestScreen — 의뢰 전: 의뢰만', () => {
 
     expect(await screen.findByText(t.form.conflict.invalidState)).toBeInTheDocument();
     expect(screen.queryByText('합성 서버 문구')).not.toBeInTheDocument();
-    /* 이 화면에서 등록한 부적합이 아니라 「등록됐습니다」 알림은 없다. */
     expect(detailPane().queryByText(t.form.registeredOnly('NC-TEST-0001'))).toBeNull();
   });
 });
@@ -449,18 +417,15 @@ describe('DispositionRequestScreen — 판정 완료', () => {
     expect(decisions.getByText(t.values.dispositionType.SCRAP)).toBeInTheDocument();
     expect(decisions.getAllByText(t.values.followUp.NOT_STARTED)).toHaveLength(2);
 
-    /* 바닥 줄이 처분별 수량을 한 줄로 말한다(부분 처분이 정상이다 · §5-5). */
     expect(checkLine().getByText(t.check.decided)).toBeInTheDocument();
     expect(checkLine().getByText('재작업 240 EA')).toBeInTheDocument();
     expect(checkLine().getByText('폐기 60 EA')).toBeInTheDocument();
 
-    /* 판정이 끝난 부적합은 다시 의뢰하지 않는다 — 입력 칸도 단추도 없다. */
     expect(detailPane().queryByRole('button', { name: t.actions.request })).toBeNull();
     expect(detailPane().getByRole('link', { name: t.actions.openDecision })).toHaveAttribute(
       'href',
       dispositionEntryPath(7002),
     );
-    /* 정상 처분이 없으면 [재고 재등록]은 보이지 않는다. 열 길이 없는 후속(재작업 실적 · 폐기 품의)은 단추를 두지 않는다(C-4). */
     expect(detailPane().queryByRole('link', { name: t.actions.reinstate })).toBeNull();
     expect(detailPane().queryByRole('button', { name: '재작업 실적 등록' })).toBeNull();
   });

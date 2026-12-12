@@ -23,9 +23,7 @@ const renderScreen = (options: ReturnStubOptions & { route?: string } = {}): { u
 const receiptPane = () => within(screen.getByRole('region', { name: t.panes.receipt }));
 const listPane = () => within(screen.getByRole('region', { name: t.panes.list }));
 const linesTable = () => within(screen.getByRole('table', { name: t.panes.lines }));
-/** 반품 수량 칸 — 줄 번호(1부터)로 찾는다. */
 const qtyOf = (lineNo: number): HTMLElement => screen.getByLabelText(t.lines.qtyLabel(lineNo));
-/** 바닥 점검 줄 */
 const checkLine = () => within(receiptPane().getByRole('status', { name: t.check.label }));
 const submitButton = (): HTMLElement =>
   receiptPane().getByRole('button', { name: t.actions.submit });
@@ -43,7 +41,6 @@ const choose = async (user: User, label: string, option: RegExp | string): Promi
 const chooseLocation = (user: User): Promise<void> => choose(user, t.fields.location, /R-01-02/);
 const chooseReason = (user: User): Promise<void> => choose(user, t.fields.reason, '고객반품');
 
-/** [반품 입고 등록] → 확인 창의 [등록]. */
 const submitAndConfirm = async (user: User): Promise<void> => {
   await user.click(submitButton());
   const dialog = await screen.findByRole('dialog', { name: t.confirm.title });
@@ -62,12 +59,10 @@ describe('ReturnReceiptScreen — 원 출하 찾기', () => {
 
     expect(await screen.findByRole('heading', { name: t.panes.receipt })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: t.panes.list })).toBeInTheDocument();
-    /* 구획 제목에 번호(①②)를 붙이지 않는다. */
     expect(screen.queryByText(/[①②]/)).toBeNull();
     expect(
       await screen.findByRole('button', { name: t.actions.selectRow('SH-TEST-0455') }),
     ).toBeInTheDocument();
-    /* [원 출하 없이 등록]은 조회 줄에 늘 있다. */
     expect(screen.getByRole('button', { name: t.actions.withoutShipment })).toHaveAttribute(
       'aria-pressed',
       'false',
@@ -76,7 +71,6 @@ describe('ReturnReceiptScreen — 원 출하 찾기', () => {
     const list = requestedPaths().find((path) => path.startsWith('/logistics/shipments?'));
     expect(list).toMatch(/shipDateFrom=\d{4}-\d{2}-\d{2}/);
     expect(list).toMatch(/shipDateTo=\d{4}-\d{2}-\d{2}/);
-    /* 원 출하를 고르기 전에도 오른쪽 구획은 그대로 있고, 고르라고만 말한다. */
     expect(receiptPane().getByText(t.target.noneTitle)).toBeInTheDocument();
   });
 
@@ -99,7 +93,6 @@ describe('ReturnReceiptScreen — 원 출하 찾기', () => {
     expect(row.getByText('SYN-FG-1')).toBeInTheDocument();
     expect(row.getByText('2')).toBeInTheDocument();
     expect(row.getByText('300')).toBeInTheDocument();
-    /* LOT 번호를 목록 칸에 쌓지 않는다 — 고르면 오른쪽 표에 나온다. */
     expect(listPane().queryByText(/LOT-TEST-0311/)).toBeNull();
   });
 
@@ -157,7 +150,6 @@ describe('ReturnReceiptScreen — 원 출하가 있는 반품', () => {
 
     const head = within(receiptPane().getByLabelText(t.panes.head));
     expect(head.getByText('SH-TEST-0455')).toBeInTheDocument();
-    /* 응답에 출고 창고 이름이 없으면 창고 목록에서 찾아 적는다. */
     expect(head.getByLabelText('SYN-WH-2 · 합성 완제품창고')).toBeInTheDocument();
     expect(head.getByText('300 EA')).toBeInTheDocument();
 
@@ -165,15 +157,12 @@ describe('ReturnReceiptScreen — 원 출하가 있는 반품', () => {
     expect(qtyOf(2)).toHaveValue('');
     expect(linesTable().getByText('LOT-TEST-0311')).toBeInTheDocument();
     expect(linesTable().getByText('180')).toBeInTheDocument();
-    /* 품질 상태 칩 · 「이 등록이 하는 일」 상자는 걷었다 — 확인 창과 점검 줄이 말한다. */
     expect(receiptPane().queryByRole('radio')).not.toBeInTheDocument();
     expect(receiptPane().queryByText(/이 등록이 하는 일/)).toBeNull();
-    /* 칸의 규칙은 칸 아래가 아니라 이름 옆 ⓘ 로 읽힌다. */
     for (const text of [t.form.warehouseHelp, t.lines.partialNote]) {
       expect(receiptPane().getByRole('button', { name: text })).toBeInTheDocument();
       expect(receiptPane().queryByText(text)).toBeNull();
     }
-    /* 수량 전에는 잠기고, 무엇이 남았는지는 점검 줄 한 곳이 말한다. */
     expect(submitButton()).toBeDisabled();
     expect(checkLine().getByText(t.check.noQty)).toBeInTheDocument();
   });
@@ -199,12 +188,10 @@ describe('ReturnReceiptScreen — 원 출하가 있는 반품', () => {
     expect(
       checkLine().getByText(t.check.lineError(1, t.lines.qtyExceeds('180'))),
     ).toBeInTheDocument();
-    /* 줄 아래에 글을 쌓지 않는다. */
     expect(linesTable().queryByText(t.lines.qtyExceeds('180'))).toBeNull();
     expect(submitButton()).toBeDisabled();
   });
 
-  /* 고른 출하를 다시 누르면 풀린다 — 적은 값이 있으면 먼저 묻는다(사용자 지시 2026-11-27 · #360). */
   it('입력이 없으면 고른 출하를 다시 눌러 곧바로 푼다', async () => {
     const { user } = renderScreen();
     await selectShipment(user);
@@ -260,7 +247,6 @@ describe('ReturnReceiptScreen — 원 출하가 있는 반품', () => {
     await user.click(warehouse);
 
     expect(await screen.findByRole('option', { name: /SYN-WH-2/ })).toBeInTheDocument();
-    /* 다른 공장의 불량창고는 고를 수 없다. */
     expect(screen.queryByRole('option', { name: /SYN-WH-4/ })).toBeNull();
   });
 
@@ -286,18 +272,15 @@ describe('ReturnReceiptScreen — 원 출하가 있는 반품', () => {
     await selectShipment(user);
 
     await user.type(qtyOf(1), '120');
-    /* 창고 기본값은 그 공장의 불량창고다 — 위치와 사유만 고르면 된다. */
     await chooseLocation(user);
     await chooseReason(user);
     await user.type(receiptPane().getByLabelText(t.fields.remarks), '상단 긁힘');
 
-    /* 점검 줄 — 줄 수 · 수량 · 들어갈 곳 · 보류. */
     expect(checkLine().getByText(t.check.ready(1))).toBeInTheDocument();
     expect(checkLine().getByText('120 EA')).toBeInTheDocument();
     expect(checkLine().getByText('SYN-WH-3 › R-01-02')).toBeInTheDocument();
     expect(checkLine().getByText(t.check.hold)).toBeInTheDocument();
 
-    /* 누르면 바로 나가지 않는다 — 확인 창이 무엇이 어디로 들어가는지 한 번 보인다. */
     await user.click(submitButton());
     const dialog = within(await screen.findByRole('dialog', { name: t.confirm.title }));
     expect(postedReceipt()).toBeUndefined();
@@ -311,7 +294,6 @@ describe('ReturnReceiptScreen — 원 출하가 있는 반품', () => {
 
     await user.click(dialog.getByRole('button', { name: t.confirm.submit }));
 
-    /* 결과 — 초록 줄에 입고번호, 다음 화면(판정 의뢰)으로 가는 주소. LOT 하나라 그 LOT 을 겨눈다. */
     const done = within(await screen.findByRole('status', { name: t.check.done }));
     expect(done.getByText(/RT-TEST-0099/)).toBeInTheDocument();
     expect(done.getByRole('link', { name: new RegExp(t.actions.openDisposition) })).toHaveAttribute(
@@ -425,7 +407,6 @@ describe('ReturnReceiptScreen — 원 출하가 있는 반품', () => {
     });
   });
 
-  /* 목록 제목 줄 「목록 접기」 — 접었다 펴도 고른 출하 · 적어 둔 값이 그대로다. */
   it('목록을 접었다 펴도 고른 출하 · 적어 둔 수량 · 검색어가 그대로다', async () => {
     window.localStorage.clear();
     const { user } = renderScreen();
@@ -447,7 +428,6 @@ describe('ReturnReceiptScreen — 원 출하가 있는 반품', () => {
     window.localStorage.clear();
   });
 
-  /* G-2 — 사유 코드값이 비면 지어내지 않고 칸을 잠근다. 고를 것이 없으니 등록은 막지 않는다. */
   it('반품 사유 코드값이 비면 사유 칸만 잠기고 등록은 막지 않는다', async () => {
     const { user } = renderScreen({ emptyReasons: true });
     await selectShipment(user);
@@ -474,7 +454,6 @@ describe('ReturnReceiptScreen — 원 출하 없이 등록', () => {
       'aria-pressed',
       'true',
     );
-    /* 반품 수량에 상한이 없다는 사실은 칸 이름 옆 ⓘ 로 읽힌다. */
     expect(receiptPane().getByRole('button', { name: t.lot.help })).toBeInTheDocument();
     expect(receiptPane().queryByText(t.lot.help)).toBeNull();
     expect(checkLine().getByText(t.check.noLotYet)).toBeInTheDocument();
@@ -483,7 +462,6 @@ describe('ReturnReceiptScreen — 원 출하 없이 등록', () => {
     await user.type(lotInput, 'LOT-TEST-0000');
     await user.click(receiptPane().getByRole('button', { name: t.actions.addLot }));
     expect(await screen.findByText(t.lot.notFound('LOT-TEST-0000'))).toBeInTheDocument();
-    /* 못 찾았으면 적은 번호를 남긴다 — 고쳐서 다시 찾게. */
     expect(lotInput).toHaveValue('LOT-TEST-0000');
 
     await user.clear(lotInput);
@@ -491,13 +469,10 @@ describe('ReturnReceiptScreen — 원 출하 없이 등록', () => {
     await user.click(receiptPane().getByRole('button', { name: t.actions.addLot }));
 
     await screen.findByRole('table', { name: t.panes.lines });
-    /* 찾아서 더했으면 번호 칸이 비워진다 — 다음 LOT 을 바로 적는다. */
     expect(lotInput).toHaveValue('');
     expect(linesTable().getByText('LOT-TEST-0199')).toBeInTheDocument();
-    /* 상한이 없다 — 출하 수량 칸이 「—」다. */
     expect(linesTable().getByText(t.values.notAvailable)).toBeInTheDocument();
     await user.type(qtyOf(1), '40');
-    /* 입고 창고는 LOT 의 공장(11)에서 고른다 — 불량창고가 기본으로 들어온다. */
     await waitFor(() => {
       expect(receiptPane().getByLabelText(new RegExp(`^${t.fields.warehouse}`))).toHaveTextContent(
         'SYN-WH-3',

@@ -8,7 +8,6 @@ import './uniform.css';
 
 const t = messages.popWorkHistory;
 
-/** 재출력 창 — 대상 · 프린터를 확인하고 재발행 사유를 고른다. 사유는 매번 고른다(사용자 결정 2026-12-09). */
 export const ReprintReasonDialog = ({
   reasons,
   target,
@@ -17,7 +16,6 @@ export const ReprintReasonDialog = ({
   onConfirm,
 }: {
   reasons: ReturnType<typeof useReissueReasons>;
-  /** 무엇을 몇 장 찍는지 — 「생산 LOT 라벨 2장」. */
   target: string;
   printerName: string | null;
   onCancel: () => void;

@@ -9,7 +9,6 @@ interface Gate {
   open: () => void;
 }
 
-/** 처리기가 스캔을 받을 때마다 문 하나를 세운다. 문을 열어야 그 스캔이 끝난다. */
 const Probe = ({
   gates,
   take,
@@ -30,7 +29,6 @@ const Probe = ({
       throw new Error('처리 실패');
     }
 
-    /* 방금 그린 상태를 본다 - 앞 스캔이 목록에 있으면 「이미 스캔」으로 적는다. */
     setSeen([...seen, seen.includes(value) ? `${value}(이미 스캔)` : value]);
   });
 
@@ -69,7 +67,6 @@ describe('useScanQueue', () => {
     scan('LOT-2');
     scan('LOT-3');
 
-    /* 앞 것이 끝나기 전에는 다음 것을 시작하지 않는다. */
     expect(gates.map((gate) => gate.value)).toEqual(['LOT-1']);
 
     await open(0);

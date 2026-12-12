@@ -18,10 +18,6 @@ const displayOr = (value: string | null | undefined): string =>
 
 const formatQty = (value: number): string => value.toLocaleString();
 
-/**
- * 고른 건의 표시 상태. 네 갈래를 타입으로 가른다 — 「안 고름」과 「불러오는 중」과 「실패」를
- * 한 빈 상태로 뭉개면 실패가 「라인이 없습니다」로 읽힌다.
- */
 export type DetailState =
   | { kind: 'idle' }
   | { kind: 'loading' }
@@ -35,7 +31,6 @@ export interface ErpPurchaseOrderDetailPaneProps {
   statusNameOf: (code: string) => string;
   itemNameOf: (id: number) => string;
   uomNameOf: (id: number) => string;
-  /** 공통코드 이름 — 서버 #737 · P-67 의 ERP 원본 코드 칸 */
   orderTypeNameOf: (code: string | null | undefined) => string;
   purchaseGroupNameOf: (code: string | null | undefined) => string;
   storageLocationNameOf: (code: string | null | undefined) => string;
@@ -43,7 +38,6 @@ export interface ErpPurchaseOrderDetailPaneProps {
   linesAction?: ReactNode;
 }
 
-/** 「코드 · 이름」을 두 칸으로 나눈다(사용자 지시 2026-11-24). 이름을 못 풀었으면(불러오는 중 · 없음) 안내를 코드 칸에 둔다. */
 const splitCodeName = (label: string): { code: string; name: string } => {
   const at = label.indexOf(' · ');
   return at < 0
@@ -51,7 +45,6 @@ const splitCodeName = (label: string): { code: string; name: string } => {
     : { code: label.slice(0, at), name: label.slice(at + 3) };
 };
 
-/** 라인 취소 표시 — 취소 표지와 ERP 가 취소를 보낸 시각(공장 시각). 취소되지 않았으면 「-」 */
 const renderCancelled = (cancelledAt: string | null | undefined) => {
   if (cancelledAt === null || cancelledAt === undefined || cancelledAt === '') {
     return t.values.missing;
@@ -126,12 +119,9 @@ export const ErpPurchaseOrderDetailPane = ({
       label: t.fields.purchaseGroup,
       value: purchaseGroupNameOf(header.erpPurchaseGroupCode),
     },
-    /* 입출고 유형은 코드 그룹이 없어 원본 코드를 그대로 보인다. */
     { key: 'ioType', label: t.fields.ioType, value: displayOr(header.erpIoTypeCode) },
   ];
 
-  /* 잔량은 서버가 내리지 않는다 — 발주에서 입하를 뺀 값을 표시로만 보인다(0 아래로 내리지 않는다). */
-  /* 수량은 단위를 붙여 보인다 — 단위 칸은 따로 두지 않는다(사용자 지시 2026-11-24). */
   const withUom = (qty: number, uomId: number): string => `${formatQty(qty)} ${uomNameOf(uomId)}`;
   const columns: Column<PurchaseOrderLine>[] = [
     { key: 'lineNo', header: t.fields.lineNo, width: '72px', align: 'end' },
@@ -176,7 +166,6 @@ export const ErpPurchaseOrderDetailPane = ({
       render: (row) =>
         `${formatQty(row.toleranceOverQty)} / ${withUom(row.toleranceUnderQty, row.uomId)}`,
     },
-    /* 통관번호 / 순번 — 외자 발주에만 있는 칸이라 그때만 세운다(omf-all-around#206). */
     ...(isForeignOrder(header)
       ? [
           {
@@ -209,7 +198,6 @@ export const ErpPurchaseOrderDetailPane = ({
     },
   ];
 
-  /* 머리 칸은 「이름 : 값」, 그 아래 라인 표(열 조절 · 화면 안 쪽 넘김 · #358). 상자가 통째로 스크롤한다. */
   return (
     <div className="erp-data-detail erp-data-detail-fill">
       <ErpDetailFields title={t.panes.detail} fields={fields} />
@@ -218,7 +206,6 @@ export const ErpPurchaseOrderDetailPane = ({
   );
 };
 
-/** 라인 표 — 다 받은 라인을 화면에서 쪽으로 나눈다. 고른 건이 바뀌면 상자가 새로 서므로 첫 쪽부터다. */
 const Lines = ({
   columns,
   rows,

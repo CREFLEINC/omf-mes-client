@@ -43,7 +43,6 @@ describe('IssueFormPane', () => {
   it('⛔ 품목을 여기서 고르지 않는다 — 고른 결과만 보인다', () => {
     renderPane();
 
-    /* 품목코드 · 품목명은 두 칸(사용자 지시 2026-11-24). */
     expect(screen.getByText(t.itemCode).closest('.field-cell')).toHaveTextContent('SYN-ITEM-0001');
     expect(screen.getByText(t.itemName).closest('.field-cell')).toHaveTextContent('합성 품목');
     expect(screen.queryByRole('textbox', { name: t.itemCode })).not.toBeInTheDocument();
@@ -56,11 +55,6 @@ describe('IssueFormPane', () => {
     expect(screen.getByText(t.itemName).closest('.field-cell')).toHaveTextContent('—');
   });
 
-  /*
-   * ⛔ **단위는 칸 «옆»에 붙는다 — 라벨에 섞지 않는다.** 어느 단위의 수량인지는 사실이라
-   * 화면에 있어야 하지만, 라벨에 넣으면 「수량 (단위 확인 중)」처럼 시스템 상태가 칸 이름을
-   * 바꾼다. 라벨은 늘 「수량」이고 단위는 칸 끝에 선다.
-   */
   it('수량 옆에 단위를 붙이고, 라벨은 바뀌지 않는다', () => {
     renderPane({ uomLabel: 'BOX' });
 
@@ -68,10 +62,6 @@ describe('IssueFormPane', () => {
     expect(screen.getByText('BOX')).toBeInTheDocument();
   });
 
-  /*
-   * ⛔ **사유 칸 아래에 시스템 사정을 적지 않는다**(사용자 결정 2026-09-21). 무엇을 쓰는지는
-   * 칸 안 글자가, 필수인 것은 별표가 말한다.
-   */
   it('사유는 칸 안 글자로 무엇을 쓸지 말하고 필수로 표시한다', () => {
     renderPane();
 
@@ -81,10 +71,6 @@ describe('IssueFormPane', () => {
     expect(reason).not.toHaveAccessibleDescription(expect.stringContaining('비고'));
   });
 
-  /*
-   * 비워도 된다는 사실은 **라벨**이 말한다 — 칸 아래 한 줄을 또 두면 필수 여부를 두 자리에서
-   * 읽게 된다.
-   */
   it('납기는 비워도 된다는 것을 라벨로 말한다', () => {
     renderPane();
 
@@ -92,10 +78,6 @@ describe('IssueFormPane', () => {
   });
 
   describe('오류를 «손댄» 칸 옆에 낸다', () => {
-    /*
-     * ⛔ 화면에 들어서자마자 「입력하세요」가 세 칸에 떠 있으면, 아직 아무것도 하지 않은
-     * 사람을 나무라는 꼴이 된다 — 무엇이 모자란지는 발행 버튼 옆 사유가 이미 말한다.
-     */
     it('⛔ 건드리지 않은 칸은 붉게 물들지 않는다', () => {
       renderPane({
         value: EMPTY_ISSUE_FORM,
@@ -111,10 +93,6 @@ describe('IssueFormPane', () => {
       expect(screen.getByLabelText(t.orderQty)).not.toHaveAttribute('aria-invalid', 'true');
     });
 
-    /*
-     * ⛔ **「…를 입력하세요」를 내지 않는다**(사용자 결정 2026-09-21). 비었다는 사실은 붉은
-     * 테두리가 말한다 — 값이 «있는데» 틀린 것만 글자로 말한다.
-     */
     it('값이 있는데 틀리면 손댄 뒤 그 까닭을 말한다', async () => {
       const { user } = renderPane({
         value: { ...EMPTY_ISSUE_FORM, orderQty: '0' },

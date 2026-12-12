@@ -8,11 +8,6 @@ import { SessionProvider } from '../../patterns/session';
 import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
 import { PqcInspectionRegisterScreen } from './screen';
 
-/**
- * W-03-11 — 판정 규칙은 P-02-13 의 시험이 잰다. 여기서는 관리웹이 «더한» 것만 잰다:
- * PQC 목록 질의 · 고른 의뢰의 패널 · 계정 세션으로 바로 저장(사번 헤더 없음).
- */
-
 const t = messages.pqcInspectionRegister;
 const pqc = messages.pqcInspection;
 
@@ -55,16 +50,11 @@ const ROUND = {
 };
 
 interface RenderOptions {
-  /** 의뢰가 기본 생략으로 닫혔다(#353). */
   skipped?: boolean;
-  /** 그 의뢰의 회차 목록. 함수면 부를 때마다 다시 정한다(저장 뒤 재조회). */
   rounds?: object[] | (() => object[]);
   roundsFail?: boolean;
-  /** 저장 응답을 손으로 풀 때까지 붙든다. */
   holdSave?: boolean;
-  /** 목록 응답 줄. 없으면 의뢰 하나. */
   queueItems?: object[];
-  /** 작업지시에 생산 실적이 하나도 없다(진척 수량 모두 0). */
   noProduction?: boolean;
 }
 
@@ -195,7 +185,6 @@ const renderScreen = (options: RenderOptions = {}) => {
     throw new Error(`스텁에 없는 요청입니다: ${request.method} ${request.url}`);
   };
 
-  /* 결과 창이 검사자(세션)를 읽는다(omf-all-around#356) — 앱처럼 세션 자리 안에 둔다. */
   renderWithProviders(
     <SessionProvider>
       <PqcInspectionRegisterScreen />
@@ -223,7 +212,6 @@ const hub = messages.common.inspectionHub;
 
 const td = messages.iqcInboundLot.drawer;
 
-/* 결과 창(omf-all-around#356) — [검사 결과 추가]로 연다. */
 const openAddDrawer = async (
   user: ReturnType<typeof userEvent.setup>,
   pane: ReturnType<typeof within>,
@@ -235,8 +223,6 @@ const openAddDrawer = async (
   return within(await screen.findByRole('dialog', { name: td.addTitle(round) }));
 };
 
-/* 필수 칸(나머지 수량 · 종합 판정)을 채운다 — 그래야 [제출]이 눌린다(omf-all-around#356). */
-/** 종합 판정 단추 — IQC 결과 입력 창과 같은 단추 묶음(사용자 지시 2026-11-30 · 종전 펼침 선택칸). */
 const judgmentButton = (drawer: ReturnType<typeof within>, name: string): HTMLElement =>
   within(drawer.getByRole('group', { name: web.judgmentBox })).getByRole('button', { name });
 
@@ -251,10 +237,8 @@ const fillRequired = async (
   await user.click(judgmentButton(drawer, '합격'));
 };
 
-/* 확정할 수 있는 작성중 회차 — 수량이 맞고 종합 판정이 있다. */
 const READY_ROUND = { ...ROUND, acceptedQty: 5, heldQty: 0, overallJudgmentCode: 'ACCEPTED' };
 
-/* 목록 줄의 의뢰번호 단추로 상세를 연다(#135 — 목록과 상세가 나뉜 화면). */
 const openRequest = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByText(REQUEST.inspectionRequestNo));
   return within(await screen.findByRole('region', { name: t.detail.paneLabel }));
@@ -273,7 +257,6 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
     const user = userEvent.setup();
     const { queueQueries } = renderScreen();
     await screen.findByText(REQUEST.inspectionRequestNo);
-    /* 품목 · 작업지시 · 의뢰번호는 「조건 더보기」에 접혀 있다(#225 · C-6). */
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
 
     await user.type(screen.getByRole('textbox', { name: t.filters.keyword }), 'IR-PQC');
@@ -285,7 +268,6 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
 
     await user.click(screen.getByRole('button', { name: t.filters.reset }));
     await waitFor(() => expect(queueQueries.at(-1)?.get('q')).toBeNull());
-    /* 초기화는 처음 연 상태로 — 「대기·진행만 보기」도 다시 켠다(OQC 와 같다). */
     expect(queueQueries.at(-1)?.get('pendingOnly')).toBe('true');
     expect(screen.getByRole('checkbox', { name: t.queue.pendingOnly })).toBeChecked();
   });
@@ -334,8 +316,6 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
     await user.click(screen.getByRole('button', { name: t.filters.apply }));
     await waitFor(() => expect(queueQueries.at(-1)?.get('q')).toBe('IR-PQC'));
 
-    /* 펼쳐 있으면 칸에 값이 보이므로 칩이 없다. */
-    /* 칩 라벨은 대상 이름 — 칸 라벨의 「검색」은 싣지 않는다. */
     const chip = '의뢰번호: IR-PQC';
     expect(screen.queryByText(chip)).toBeNull();
 
@@ -370,7 +350,6 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
     const user = userEvent.setup();
     const { queueQueries } = renderScreen();
     await screen.findByText(REQUEST.inspectionRequestNo);
-    /* 품목 · 작업지시 · 의뢰번호는 「조건 더보기」에 접혀 있다(#225 · C-6). */
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
     const field = screen.getByRole('textbox', { name: t.filters.workOrder });
     const asked = (): number => queueQueries.length;
@@ -398,7 +377,6 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
     const user = userEvent.setup();
     const { queueQueries } = renderScreen();
     await screen.findByText(REQUEST.inspectionRequestNo);
-    /* 품목 · 작업지시 · 의뢰번호는 「조건 더보기」에 접혀 있다(#225 · C-6). */
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
 
     await user.click(screen.getByLabelText(t.filters.item));
@@ -486,7 +464,6 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
     expect(summary).toHaveTextContent('합성 품목');
     expect(summary).toHaveTextContent('F534F50200');
     expect(summary).toHaveTextContent(web.summary.inspectionTypeName);
-    /* 대상 LOT 은 작업지시의 생산 LOT — 폐번은 빼고, 여럿이면 첫 번호 「외 N건」(#135). */
     await waitFor(() =>
       expect(summary).toHaveTextContent(
         `${web.summary.lot}${web.summary.lotMore('M-LOT-0701', 1)}`,
@@ -503,7 +480,6 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
     const pane = await openRequest(user);
     const drawer = await openAddDrawer(user, pane);
 
-    /* 처음 그대로면 묻지 않고 닫는다. */
     await user.click(drawer.getByRole('button', { name: td.cancel }));
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: td.addTitle(1) })).not.toBeInTheDocument(),
@@ -514,7 +490,6 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
     await user.click(again.getByRole('button', { name: td.cancel }));
     expect(await screen.findByText(messages.common.unsavedLeave.body)).toBeInTheDocument();
 
-    /* 묻는 창의 [취소] — 결과 창 바닥의 [취소]와 이름이 같아 묻는 창 안에서 찾는다. */
     const ask = screen
       .getByText(messages.common.unsavedLeave.body)
       .closest('dialog') as HTMLElement;
@@ -590,7 +565,6 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
       drawer.queryByRole('radio', { name: pqc.disposition.scrap });
 
     await user.type(drawer.getByRole('textbox', { name: web.quantity.rejected }), '2');
-    /* 불합격이 있으면 종합 판정이 「불합격」으로 채워지고 처분 칸이 선다(#197). 처분은 아직 고르지 않았다. */
     expect(judgmentButton(drawer, '불합격')).toHaveAttribute('aria-pressed', 'true');
     expect(disposition()).not.toBeChecked();
 
@@ -610,7 +584,6 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
     const pane = await openRequest(user);
     const drawer = await openAddDrawer(user, pane);
 
-    /* 종합 판정이 비면 잠겨 있다(omf-all-around#356). */
     expect(drawer.getByRole('button', { name: td.save })).toBeDisabled();
     await fillRequired(user, drawer);
     await waitFor(() => expect(drawer.getByRole('button', { name: td.save })).toBeEnabled());
@@ -632,7 +605,6 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
       overallJudgmentCode: 'ACCEPTED',
     });
     expect(body.previousResultId).toBeUndefined();
-    /* 창은 닫히고 IQC 와 같은 알림(#356). */
     expect(await screen.findByText(td.added)).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
@@ -687,10 +659,8 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
     await waitFor(() => expect(confirm).toBeEnabled());
     const before = queueQueries.length;
     await user.click(confirm);
-    /* PQC 는 작업지시 단위 전이 글을 쓴다 — OQC 의 LOT 상태 글이 아니다(리뷰 #1660). */
     const dialog = within(await screen.findByRole('dialog'));
     expect(dialog.getByText(messages.judgmentConfirm.pqcLotState.release)).toBeInTheDocument();
-    /* 확인 창에서 한 번 더 누른다(omf-all-around#286). */
     await user.click(dialog.getByRole('button', { name: messages.judgmentConfirm.confirm }));
 
     await waitFor(() => expect(saves).toHaveLength(1));
@@ -740,7 +710,6 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
     expect(pane.getByRole('button', { name: web.actions.confirm })).toBeDisabled();
   });
 
-  /* 목록 접기(#350) — 접힌 탭에 건수, 펼치면 고른 의뢰가 그대로(입력은 결과 창에서 한다 · #356). */
   it('목록을 접으면 「목록 N건」 탭이 서고, 펼쳐도 고른 의뢰가 그대로다(#350)', async () => {
     const storageKey = 'omf-mes:pqc-inspection-register:split:collapsed';
     window.localStorage.removeItem(storageKey);

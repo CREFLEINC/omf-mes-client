@@ -7,7 +7,6 @@ import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/a
 import { pickDate } from '../../test/date-picker';
 import { CountPane } from './count-pane';
 
-/* [실사 이력] 창 조회 조건 — 기간 두 칸을 다 골라야 [조회](사용자 지시 · omf-all-around#405). */
 const ts = messages.stocktaking.inStatus;
 const SEARCH = messages.common.search;
 

@@ -19,7 +19,6 @@ import { DispositionDecisionScreen } from './screen';
 const t = messages.dispositionDecision;
 const TODAY = new Date(2026, 7, 12);
 const KST = 540;
-/** 고를 수 있는 처분은 폐기 · 선별뿐이다(omf-all-around#352) — 일반 저장은 폐기로 잰다. */
 const CODE = 'SCRAP';
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -39,7 +38,6 @@ const renderScreen = (options: Parameters<typeof dispositionStub>[0] = {}): { us
   return { user: userEvent.setup() };
 };
 
-/* 005 FR-038 — 처분 수량은 남은 수량 전부로 고정한다(입력 칸 없음). */
 const fillDecision = async (user: User, reason = '표면만 손상됐다'): Promise<void> => {
   await screen.findByText('LOT-TEST-0088');
   await user.click(screen.getByRole('radio', { name: '폐기' }));
@@ -67,11 +65,9 @@ describe('DispositionDecisionScreen 판정 저장', () => {
 
     const request = posted();
     expect(request?.headers.get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/);
-    /* ⭐ 토큰은 저장 경로가 아니라 부적합 «상세»가 내린 것이다. */
     expect(request?.headers.get('If-Match')).toBe('W/"41"');
     await expect(request?.json()).resolves.toEqual({
       dispositionTypeCode: CODE,
-      /* 005 FR-038 — 남은 수량 전부(대상 320 − 판정 0). */
       decisionQty: 320,
       uomId: 7001,
       reason: '표면만 손상됐다',
@@ -162,7 +158,6 @@ describe('DispositionDecisionScreen 판정 저장', () => {
     });
     await screen.findByText('LOT-TEST-0089');
 
-    /* ⭐ 조용히 아무 일도 안 하지 않는다 — 왜 못 하는지를 말하며 잠근다. */
     const button = screen.getByRole('button', { name: t.actions.save });
     await waitFor(() => {
       expect(button).toBeDisabled();
@@ -325,7 +320,6 @@ describe('DispositionDecisionScreen 판정 저장', () => {
     });
   });
 
-  /* 상세를 못 읽으면(403) 판정 입력을 세우지 않는다 — 판정 구역은 상세를 고른 뒤에만 선다(#223). */
   it('권한이 없으면 판정 입력을 세우지 않는다(403)', async () => {
     renderScreen({ detailStatus: 403 });
 
@@ -334,8 +328,6 @@ describe('DispositionDecisionScreen 판정 저장', () => {
     });
   });
 });
-
-/* 옛 수량 분할 선별(#108 · P-53) 시험은 005 FR-038 로 선별이 「불량 자재 관리 LOT 고르기」로 바뀌어 `sort-split.test.tsx` 로 옮겼다. */
 
 describe('DispositionDecisionScreen 결재 없이 바로 반영(#352)', () => {
   it('판정 확인 팝업에서 [판정 저장]을 누르면 결재 없이 판정 저장 경로로 보내고 결과를 바로 보인다', async () => {

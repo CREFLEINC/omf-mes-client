@@ -27,7 +27,6 @@ describe('daysInMonth', () => {
     expect(daysInMonth(year, month)).toBe(expected);
   });
 
-  /* 윤년은 4년마다이되 100년은 빼고 400년은 다시 넣는다 — 규칙을 직접 셈하지 않고 달력에 묻는다. */
   it.each([
     [2024, 29],
     [2000, 29],
@@ -44,7 +43,6 @@ describe('shiftMonth', () => {
     expect(shiftMonth({ year: 2026, month: 5 }, -1)).toEqual({ year: 2026, month: 4 });
   });
 
-  /* ⭐ 12월 다음이 이듬해 1월임을 여기 한 곳에서 안다 — 부르는 쪽마다 셈하면 연말에서 갈린다. */
   it('연말·연초를 넘는다', () => {
     expect(shiftMonth({ year: 2026, month: 12 }, 1)).toEqual({ year: 2027, month: 1 });
     expect(shiftMonth({ year: 2026, month: 1 }, -1)).toEqual({ year: 2025, month: 12 });
@@ -67,10 +65,6 @@ describe('monthRange', () => {
     expect(monthRange({ year: 2024, month: 2 })).toEqual({ from: '2024-02-01', to: '2024-02-29' });
   });
 
-  /*
-   * ⭐ **보이는 달만 받는다.** 앞뒤 빈칸에 걸친 이웃 달의 날은 칠하지 않으므로 받을 이유가
-   * 없고, 받아 두면 「보이지 않는 날의 설정」을 들고 있게 된다.
-   */
   it('이웃 달로 넓히지 않는다', () => {
     const range = monthRange({ year: 2026, month: 8 });
 
@@ -80,7 +74,6 @@ describe('monthRange', () => {
 });
 
 describe('buildMonthWeeks', () => {
-  /** 2026-08-01 은 토요일이다 — 앞에 빈칸 여섯이 선다. */
   const august = buildMonthWeeks({ year: 2026, month: 8 });
 
   it('모든 주가 일곱 칸이다', () => {
@@ -111,10 +104,6 @@ describe('buildMonthWeeks', () => {
     ]);
   });
 
-  /*
-   * ⛔ **이웃 달의 날짜를 채우지 않는다.** 흐리게라도 그리면 그 칸을 눌러 고칠 수 있다고
-   * 읽히는데, 화면은 한 달만 받아 오므로 그 날의 지금 설정을 모른다.
-   */
   it('빈칸은 `null` 이지 이웃 달의 날짜가 아니다', () => {
     const blanks = august.flatMap((week) => week.cells).filter((cell) => cell.date === null);
 
@@ -124,7 +113,6 @@ describe('buildMonthWeeks', () => {
     }
   });
 
-  /** 1일이 일요일이면 앞 빈칸이 없다 — 2026-02-01 이 일요일이다. */
   it('1일이 일요일이면 앞 빈칸이 없다', () => {
     expect(buildMonthWeeks({ year: 2026, month: 2 })[0]?.cells[0]?.date).toBe('2026-02-01');
   });
@@ -135,7 +123,6 @@ describe('buildMonthWeeks', () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  /* 달마다 주 수가 다르다 — 고정 6주로 그리면 빈 줄이 남는다. */
   it('필요한 주만 만든다', () => {
     expect(buildMonthWeeks({ year: 2026, month: 2 })).toHaveLength(4);
     expect(august.length).toBeGreaterThan(4);

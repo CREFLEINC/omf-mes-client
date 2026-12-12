@@ -22,7 +22,6 @@ import { CODE_TABS } from './tabs';
 
 const ROUTE = '/master-data/defect-cause-code';
 
-/** 하위 탭마다 고유 주소다(#208) — 셸 탭 막대가 이 주소로 옮긴다. 원인코드 탭은 없앴다(#239). */
 const TAB_ROUTE: Record<'defect', string> = { defect: ROUTE };
 
 const DEFECT_LIST_PATH = '/quality/defect-codes';
@@ -34,7 +33,6 @@ interface RecordedRequest {
   body: string;
 }
 
-/** 요청을 기록하면서 스텁 규칙으로 응답한다. 규칙에 없는 요청은 하네스가 던져 스텁 누락을 드러낸다. */
 const createRecordingFetch = (
   routes: StubRoute[],
 ): { fetch: StubFetch; requests: RecordedRequest[] } => {
@@ -68,10 +66,6 @@ const defectListRoute = (items: unknown[] = defectCodeFixtures, total?: number):
   respond: () => jsonResponse(listBody(items, total ?? items.length)),
 });
 
-/**
- * 상위 선택지·계층 판정 전용 목록. 화면이 `includeInactive=true`로 따로 조회하므로
- * 목록 규칙보다 **먼저** 등록해야 이 규칙이 잡는다.
- */
 const defectOptionsRoute = (items: unknown[] = defectCodeFixtures, total?: number): StubRoute => ({
   match: (request) =>
     isGet(request, DEFECT_LIST_PATH) &&
@@ -79,7 +73,6 @@ const defectOptionsRoute = (items: unknown[] = defectCodeFixtures, total?: numbe
   respond: () => jsonResponse(listBody(items, total ?? items.length)),
 });
 
-/** 기본 조회는 사용 중인 것만 내려준다 — 미사용 대분류가 선택지에만 있는 상황을 만든다. */
 const activeDefectFixtures = defectCodeFixtures.filter((item) => item.isActive);
 
 const defectCreateRoute = (respond: StubRoute['respond']): StubRoute => ({
@@ -90,7 +83,6 @@ const defectCreateRoute = (respond: StubRoute['respond']): StubRoute => ({
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** 탭 순회 테스트가 쓰는 값. 어느 탭에도 없는 번호라 다른 픽스처와 섞이지 않는다. */
 const SELECTED_ID = 7101;
 const PRESERVED_PROCESS_ID = 7001;
 const TAB_ETAG = '"9"';
@@ -106,7 +98,6 @@ interface EditabilityStub {
 const defectDetailRoute = (
   code: Record<string, unknown> = defectCodeFixtures[0]!,
   editability: EditabilityStub = DEFAULT_EDITABILITY,
-  /** null이면 ETag 없이 응답한다 — 잠금 토큰을 확보하지 못한 상태를 만든다. */
   etag: string | null = '"7"',
 ): StubRoute => ({
   match: (request) => isGet(request, `${DEFECT_LIST_PATH}/${String(code.defectCodeId)}`),
@@ -124,7 +115,6 @@ const defectUpdateRoute = (id: number, respond: StubRoute['respond']): StubRoute
   respond,
 });
 
-/** 쪽 목록 요청만 센다 — 대분류 머리글용 전체 목록(`includeInactive=true`)은 따로 나간다(#209). */
 const pageListRequests = (requests: RecordedRequest[], pathname: string): RecordedRequest[] =>
   requests.filter(
     (request) =>
@@ -133,7 +123,6 @@ const pageListRequests = (requests: RecordedRequest[], pathname: string): Record
       request.url.searchParams.get('includeInactive') !== 'true',
   );
 
-/** 검색 칸을 펼쳐 검색어로 찾아 고른다(#209 · #226) — 창(팝업)을 거치지 않고, 고른 코드가 검색어로 들어간다. */
 const pickCode = async (
   user: ReturnType<typeof userEvent.setup>,
   fieldLabel: string,
@@ -145,7 +134,6 @@ const pickCode = async (
   await user.click(await screen.findByRole('option', { name: new RegExp(`^${code} · `) }));
 };
 
-/** 대분류 줄이 묶음 머리다(#209) — 그 코드 글자가 머리 칸(접기 단추 옆)에 있는가. */
 const isHeadRow = (code: string): boolean =>
   screen.getByText(code, { selector: '.defect-cause-open' }).closest('.defect-cause-tree-head') !==
   null;
@@ -153,10 +141,6 @@ const isHeadRow = (code: string): boolean =>
 const LIST_REGION = '불량코드 목록';
 const DETAIL_REGION = '불량코드 상세';
 
-/**
- * 그 코드 줄(목록 표의 tr). 목록을 받은 뒤에 찾는다.
- * 이미 3계층인 기존 데이터는 가운데 코드가 가지 줄 · 머리 줄 두 번 서므로 첫 줄을 쓴다.
- */
 const findRow = async (code: string): Promise<HTMLElement> => {
   const list = await screen.findByRole('region', { name: LIST_REGION });
   const [cell] = await within(list).findAllByText(code, { selector: '.defect-cause-open' });
@@ -165,7 +149,6 @@ const findRow = async (code: string): Promise<HTMLElement> => {
   return row;
 };
 
-/** 그 코드 줄을 골라 오른쪽 상세에 세운다(입고 관리 짜임 · 2026-12-09). 이미 골랐으면 그대로 둔다(다시 누르면 풀린다). */
 const pickRow = async (code: string): Promise<void> => {
   const row = await findRow(code);
   const pick = within(row).getByRole('button', { name: code });
@@ -173,10 +156,6 @@ const pickRow = async (code: string): Promise<void> => {
   await userEvent.setup().click(pick);
 };
 
-/**
- * 고른 코드 상세 위의 동작 단추 — 수정 · 사용 중지 · 재사용 · 하위 코드 추가(2026-12-09, 줄 끝에서 옮김).
- * 수정 · 사용 중지 · 재사용은 상세(잠금 토큰)를 받은 뒤에 눌린다 — 눌릴 때까지 기다린다.
- */
 const findRowButton = async (code: string, name: string): Promise<HTMLElement> => {
   await pickRow(code);
   const detail = await screen.findByRole('region', { name: DETAIL_REGION });
@@ -185,19 +164,16 @@ const findRowButton = async (code: string, name: string): Promise<HTMLElement> =
   return button;
 };
 
-/** 고치기는 상세 위 「수정」 창에서 한다 — 수정 흐름 시험은 먼저 창을 연다. */
 const openEdit = async (code: string): Promise<void> => {
   await userEvent.setup().click(await findRowButton(code, '수정'));
 };
 
-/** 주소가 실제로 어떻게 바뀌는지 본다 — 탭 전환이 조건을 지우는지 판정할 유일한 근거다. */
 const LocationProbe = () => {
   const location = useLocation();
 
   return <output data-testid="location">{`${location.pathname}${location.search}`}</output>;
 };
 
-/** 앱 라우트(routes/index.tsx)처럼 불량코드 주소에 화면을 둔다(#208). */
 const RoutedScreen = () => <DefectCauseCodeScreen />;
 
 const renderScreen = (
@@ -209,7 +185,6 @@ const renderScreen = (
   user: ReturnType<typeof userEvent.setup>;
   queryClient: QueryClient;
 } => {
-  /* 공정 칸 이름(#209)용 공정 목록 — 시험이 따로 주지 않으면 빈 목록으로 답한다. 맨 뒤라 시험의 규칙이 먼저 잡는다. */
   const { fetch, requests } = createRecordingFetch([
     ...routes,
     {
@@ -252,14 +227,12 @@ describe('DefectCauseCodeScreen — 목록 조회', () => {
   });
 
   it('조건을 적용하면 요청 쿼리와 주소에 함께 실린다', async () => {
-    // 미사용 포함은 탭 줄 사용 여부 칩(「전체」)이 주소에 싣는다 — 조회 카드에는 확인칸이 없다(#209).
     const { requests, user } = renderScreen([defectListRoute()], '?inactive=1');
     await screen.findByText('DF-10');
 
     await pickCode(user, '불량코드 검색', 'DF-11');
     await user.click(screen.getByRole('button', { name: '조회' }));
 
-    // 검색 창과 목록이 같은 조회를 쓰므로(같은 조건이면 캐시) 그 조건의 요청이 있었는지로 본다.
     const last = requestsTo(requests, DEFECT_LIST_PATH)
       .filter((request) => request.url.searchParams.get('q') === 'DF-11')
       .at(-1);
@@ -334,7 +307,6 @@ describe('DefectCauseCodeScreen — 목록 조회', () => {
     expect(await screen.findByText('목록을 불러오지 못했습니다')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    // 서버가 빈 message를 줘도 배너에 제목만 남으면 안 된다 — 무엇을 하라는 안내가 사라진다.
     expect(
       screen.getByText('잠시 뒤 재시도하세요. 지속적인 요청 불가 시 담당자에게 문의하세요.'),
     ).toBeInTheDocument();
@@ -365,7 +337,6 @@ describe('DefectCauseCodeScreen — 목록 조회', () => {
     expect(await screen.findByText('조건에 맞는 결과가 없습니다')).toBeInTheDocument();
   });
 
-  /* #209 버그 — 공정 조건만 건 0건도 「조건에 맞는 결과가 없습니다」다. */
   it.each([['공정', '?proc=3001']])(
     '%s 조건만 건 0건도 조건을 고치라고 안내한다',
     async (_label, search) => {
@@ -404,7 +375,6 @@ describe('DefectCauseCodeScreen — 2계층 표시', () => {
     expect(screen.getByText('DF-91')).toBeInTheDocument();
   });
 
-  /* 줄을 눌러 상세를 여는 동작은 걷었다(사용자 지시 · #360) — 코드 · 줄을 눌러도 주소 · 창 · 요청이 그대로다. */
   it('줄을 누르면 주소에 고른 코드가 남고 오른쪽 상세에 격자 표가 선다 — 다시 누르면 풀린다(2026-12-09)', async () => {
     const { user } = renderScreen([
       defectOptionsRoute(),
@@ -466,7 +436,6 @@ describe('DefectCauseCodeScreen — 2계층 표시', () => {
 });
 
 describe('DefectCauseCodeScreen — 탭', () => {
-  /* 원인코드 탭은 없앴다(omf-all-around#239) — 종전 주소 `?tab=cause` 는 불량코드로 떨어진다. */
   it('종전 주소의 tab=cause 는 불량코드를 보이고 원인코드를 조회하지 않는다', async () => {
     const { requests } = renderScreen([defectListRoute()], '?tab=cause');
 
@@ -492,7 +461,6 @@ const CREATED_DEFECT = {
   isActive: true,
 };
 
-/** 등록 흐름의 기본 스텁 — 선택지 규칙을 목록 규칙보다 먼저 둔다. */
 const createFlowRoutes = (post: StubRoute): StubRoute[] => [
   defectOptionsRoute(),
   defectListRoute(activeDefectFixtures),
@@ -586,7 +554,6 @@ describe('DefectCauseCodeScreen — 등록 폼 열기', () => {
       screen.queryByText(/대분류는 모든 현장에서 공통으로 사용됩니다/),
     ).not.toBeInTheDocument();
 
-    // 취소하면 창이 닫히고 주소에서 등록 값이 빠진다.
     await user.click(within(dialog).getByRole('button', { name: '취소' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(currentLocation()).not.toContain('mode=');
@@ -621,11 +588,9 @@ describe('DefectCauseCodeScreen — 상위 선택지', () => {
     expect(screen.queryByRole('option', { name: /DF-90/ })).not.toBeInTheDocument();
   });
 
-  /* 빼 버리면 선택칸이 비어 보여 사용자가 값이 사라진 줄 안다. */
   it('지금 상위로 지정된 미사용 대분류는 표식과 함께 남는다', async () => {
     renderScreen([defectOptionsRoute(), defectListRoute()], '?inactive=1&mode=create&parent=1006');
 
-    // 선택지가 도착하기 전에는 번호만 보인다 — 라벨이 붙는 것까지 기다린다.
     expect(await screen.findByText('DF-90 · 사용하지 않는 축 (미사용)')).toBeInTheDocument();
   });
 
@@ -677,7 +642,6 @@ describe('DefectCauseCodeScreen — 등록 저장', () => {
 
     const post = requests.find((request) => request.method === 'POST');
     expect(post?.headers.get('Idempotency-Key')).toMatch(UUID_PATTERN);
-    // 등록에는 낙관적 잠금이 없다 — 계약에 If-Match가 없다.
     expect(post?.headers.get('If-Match')).toBeNull();
 
     const body: unknown = JSON.parse(post?.body ?? '{}');
@@ -739,7 +703,6 @@ describe('DefectCauseCodeScreen — 등록 저장', () => {
     await screen.findByText('등록했습니다');
 
     expect(requests.filter((request) => request.method === 'GET').length).toBeGreaterThan(before);
-    // 판정 유형 탭과 같게 저장하면 창을 닫는다(사용자 지시 · #209).
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
@@ -758,11 +721,6 @@ describe('DefectCauseCodeScreen — 등록 저장', () => {
     expect(requests.filter((request) => request.method === 'POST')).toHaveLength(0);
   });
 
-  /*
-   * 씨앗이 상세 코드인 채로 등록하면 3계층이 **새로** 만들어진다.
-   * 도달 경로는 계획 결정 4가 두 겹 방어를 둔 이유로 명시한 바로 그 둘이다 —
-   * 주소 조작, 그리고 대분류를 골라 폼을 연 뒤 그 코드가 상세로 바뀌는 목록 갱신 시차.
-   */
   it('씨앗이 상세 코드이면 등록 요청이 나가지 않고 사유가 보인다', async () => {
     const { requests, user } = renderScreen(
       createFlowRoutes(defectCreateRoute(() => jsonResponse(CREATED_DEFECT, { status: 201 }))),
@@ -848,7 +806,6 @@ describe('DefectCauseCodeScreen — 등록 저장', () => {
   });
 });
 
-/** 수정 흐름의 기본 스텁 — 상세와 PUT은 시나리오마다 달라 따로 받는다. */
 const editFlowRoutes = (...extra: StubRoute[]): StubRoute[] => [
   defectOptionsRoute(),
   defectListRoute(activeDefectFixtures),
@@ -856,7 +813,6 @@ const editFlowRoutes = (...extra: StubRoute[]): StubRoute[] => [
 ];
 
 describe('DefectCauseCodeScreen — 상세 조회', () => {
-  /* 목록 「사용된 기록」 열은 보이는 줄의 상세를 읽어 채운다(#360) — 고르기 전에도 읽지만 상세 카드는 열지 않는다. */
   it('고르기 전에도 목록 「사용된 기록」에 건수를 낸다(#360)', async () => {
     const { requests } = renderScreen([
       defectListRoute(activeDefectFixtures),
@@ -866,7 +822,6 @@ describe('DefectCauseCodeScreen — 상세 조회', () => {
 
     expect(await within(row).findByText('4건')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: '불량코드 상세' })).not.toBeInTheDocument();
-    // 같은 코드의 상세는 한 번만 읽는다.
     expect(requestsTo(requests, `${DEFECT_LIST_PATH}/1002`)).toHaveLength(1);
   });
 
@@ -883,7 +838,6 @@ describe('DefectCauseCodeScreen — 상세 조회', () => {
     expect(requestsTo(requests, `${DEFECT_LIST_PATH}/1002`).length).toBeGreaterThan(0);
   });
 
-  /* 판정의 주인은 codeEditable이다 — 어긋난 조합이 실제로 내려온다. */
   it('코드 편집이 잠기면 사유가 보인다 — reason이 EDITABLE로 어긋나도 잠긴다', async () => {
     renderScreen(
       editFlowRoutes(
@@ -897,7 +851,6 @@ describe('DefectCauseCodeScreen — 상세 조회', () => {
 
     await openEdit('DF-10');
     expect(await screen.findByLabelText('불량코드')).toBeDisabled();
-    /* 칸 이름 옆 「변경 불가」 라벨은 두지 않는다(omf-all-around#360) — 사유는 이름의 title · 숨긴 설명으로. */
     expect(screen.queryByText('변경 불가')).toBeNull();
     expect(
       screen.getByTitle('지금은 코드를 바꿀 수 없습니다. 변경이 필요하면 담당자에게 문의하세요.'),
@@ -914,12 +867,10 @@ describe('DefectCauseCodeScreen — 상세 조회', () => {
     expect(await screen.findByLabelText('불량코드')).not.toBeDisabled();
   });
 
-  /* 상세 상자를 걷어도 실패는 알린다(#360) — 줄 끝 단추로 받던 상세가 실패하면 목록 위에 배너를 낸다. */
   it('상세 조회에 실패하면 상세에 오류 배너와 다시 시도가 서고 수정을 누를 수 없다', async () => {
     renderScreen(
       editFlowRoutes({
         match: (request) => isGet(request, `${DEFECT_LIST_PATH}/1001`),
-        // 서버가 빈 message를 주는 일이 실제로 있다.
         respond: () => jsonResponse({ message: '' }, { status: 500 }),
       }),
     );
@@ -962,7 +913,6 @@ describe('DefectCauseCodeScreen — 수정 중의 상위 선택', () => {
     ).toBeInTheDocument();
   });
 
-  /* 「미사용 포함」이 꺼져 있어도 상위의 이름이 보여야 한다 — 계층 판정용 목록을 따로 받는 이유다. */
   it('미사용 대분류를 상위로 가진 상세 코드도 그 상위 이름이 선택칸에 보인다', async () => {
     const child = {
       defectCodeId: 1008,
@@ -1055,12 +1005,10 @@ describe('DefectCauseCodeScreen — 수정 저장', () => {
 
     const put = requests.find((request) => request.method === 'PUT');
     expect(put?.headers.get('Idempotency-Key')).toMatch(UUID_PATTERN);
-    // 상세 GET이 준 ETag를 그대로 되돌려 보낸다.
     expect(put?.headers.get('If-Match')).toBe('"7"');
     expect(JSON.parse(put?.body ?? '{}')).toEqual({
       defectCode: 'DF-10',
       defectName: '외관가',
-      // 한국어명 · 베트남어명은 비운 칸도 null 로 보낸다(#209).
       nameKo: null,
       nameVi: null,
       parentDefectCodeId: null,
@@ -1088,7 +1036,6 @@ describe('DefectCauseCodeScreen — 수정 저장', () => {
 
     const put = requests.find((request) => request.method === 'PUT');
     expect(JSON.parse(put?.body ?? '{}')).not.toHaveProperty('processId');
-    // 상위는 null도 명시해 보낸다 — 키를 빼면 서버가 이전 값을 남길 수 있다.
     expect(JSON.parse(put?.body ?? '{}')).toMatchObject({ parentDefectCodeId: 1001 });
   });
 
@@ -1113,11 +1060,9 @@ describe('DefectCauseCodeScreen — 수정 저장', () => {
     await screen.findByText('저장했습니다');
 
     expect(requests.filter((request) => request.method === 'GET').length).toBeGreaterThan(before);
-    // 수정 창은 저장에 성공하면 닫힌다(#209).
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  /* 저장 응답의 ETag가 같은 경로로 갱신돼야 재조회 없이 이어서 고칠 수 있다. */
   it('이어서 한 번 더 저장하면 갱신된 잠금 토큰이 실린다', async () => {
     let etag = '"7"';
 
@@ -1158,7 +1103,6 @@ describe('DefectCauseCodeScreen — 수정 저장', () => {
     ).toBe('"8"');
   });
 
-  /* 빈 If-Match는 계약 위반이라 서버가 거부한다. 보내지 않고 멈춘다. */
   it('잠금 토큰을 확보하지 못했으면 요청을 보내지 않고 안내한다', async () => {
     const { requests, user } = renderScreen(
       editFlowRoutes(
@@ -1194,10 +1138,6 @@ describe('DefectCauseCodeScreen — 수정 저장', () => {
   });
 });
 
-/*
- * 계약 문서가 인정하는 「이미 3계층인 기존 데이터」. 가운데 DF-41(4002)은 상위와 하위를
- * 동시에 가져 상위 선택칸이 잠긴다 — 그 상태에서 명칭조차 고칠 수 없으면 영구히 잠기는 것이다.
- */
 describe('DefectCauseCodeScreen — 이미 3계층인 기존 데이터', () => {
   const legacyRoutes = (...extra: StubRoute[]): StubRoute[] => [
     defectOptionsRoute(legacyThreeLevelCodeFixtures),
@@ -1225,7 +1165,6 @@ describe('DefectCauseCodeScreen — 이미 3계층인 기존 데이터', () => {
 
     const put = requests.find((request) => request.method === 'PUT');
     expect(put?.url.pathname).toBe(`${DEFECT_LIST_PATH}/4002`);
-    // 저장된 상위를 그대로 되돌려 보낸다 — 화면이 바꾸려 한 것이 아니다.
     expect(JSON.parse(put?.body ?? '{}')).toMatchObject({ parentDefectCodeId: 4001 });
   });
 
@@ -1242,7 +1181,6 @@ describe('DefectCauseCodeScreen — 이미 3계층인 기존 데이터', () => {
     ).toBeInTheDocument();
   });
 
-  /* 3계층의 막내 DF-42는 상위가 상세 코드다. 그래도 명칭만 고치는 것은 막지 않는다. */
   it('상위가 상세 코드인 행도 명칭만 고쳐 저장할 수 있다', async () => {
     const { requests, user } = renderScreen(
       legacyRoutes(
@@ -1261,7 +1199,6 @@ describe('DefectCauseCodeScreen — 이미 3계층인 기존 데이터', () => {
     await user.click(screen.getByRole('button', { name: '저장' }));
     await screen.findByText('저장했습니다');
 
-    // 저장된 상위를 그대로 되돌려 보낸다 — 화면이 바꾸려 한 것이 아니다.
     expect(
       JSON.parse(requests.find((request) => request.method === 'PUT')?.body ?? '{}'),
     ).toMatchObject({ parentDefectCodeId: 4002 });
@@ -1293,10 +1230,6 @@ describe('DefectCauseCodeScreen — 이미 3계층인 기존 데이터', () => {
   });
 });
 
-/*
- * R2와 R3가 **동시에** 걸리는 유일한 조합 — 상위가 상세 코드이면서 자기도 하위를 갖는다.
- * 두 규칙이 각각 값만 봤을 때는 한쪽이 다른 쪽의 탈출구를 막아 이 행이 영구히 잠겼다.
- */
 describe('DefectCauseCodeScreen — 상위가 상세 코드이면서 하위도 가진 행', () => {
   const deepRoutes = (...extra: StubRoute[]): StubRoute[] => [
     defectOptionsRoute(deepHierarchyCodeFixtures),
@@ -1337,10 +1270,6 @@ describe('DefectCauseCodeScreen — 상위가 상세 코드이면서 하위도 �
 });
 
 describe('DefectCauseCodeScreen — 상세 코드를 대분류로 되돌리기', () => {
-  /*
-   * 수정은 전체 치환이라 상위 키를 빼면 서버가 이전 값을 남길 수 있다.
-   * 「없음 (대분류)」로 바꿔 저장하는 이 흐름이 그 판단의 유일한 근거다.
-   */
   it('상위를 비워 저장하면 본문에 null이 명시된다', async () => {
     const { requests, user } = renderScreen(
       editFlowRoutes(
@@ -1480,7 +1409,6 @@ describe('DefectCauseCodeScreen — 사용 중지', () => {
     ).not.toBeInTheDocument();
   });
 
-  /* If-Match를 요청 경로(`…:deactivate`)로 꺼내면 언제나 비어 있어 전부 실패한다. */
   it('확인하면 상세 경로의 잠금 토큰을 실은 사용 중지 요청이 나간다', async () => {
     const { requests, user } = await openDialog(
       editFlowRoutes(
@@ -1595,14 +1523,9 @@ describe('DefectCauseCodeScreen — 사용 중지', () => {
   });
 });
 
-/*
- * 코드 마스터 탭 정의 배열을 순회한다. 공정 매핑 탭은 별도 계약과 쓰기 흐름을 가지므로
- * process-mapping-pane.test.tsx에서 독립적으로 검증한다.
- */
 describe.each(CODE_TABS.map((definition) => [definition.adapter.labels.tab, definition] as const))(
   'DefectCauseCodeScreen — %s 탭',
   (_label, definition) => {
-    /** 목록 경로는 상세 경로에서 번호만 떼면 나온다 — 탭이 늘어도 여기를 고칠 일이 없다. */
     const detailPath = definition.adapter.detailPath(SELECTED_ID);
     const listPath = detailPath.slice(0, detailPath.lastIndexOf('/'));
     const fixtures = defectCodeFixtures;
@@ -1680,15 +1603,9 @@ describe.each(CODE_TABS.map((definition) => [definition.adapter.labels.tab, defi
       });
     });
 
-    /*
-     * 아래 두 사례가 없으면 어댑터 한쪽(원인 탭)의 수정·사용 중지·공정 번호 보존을
-     * 통째로 망가뜨려도 테스트가 전건 통과한다 — 어댑터는 손으로 쓴 쌍둥이 두 벌이기 때문이다.
-     * 계획이 꼽은 최상위 위험 두 건(사용 중지 전면 실패 · 서버 값이 조용히 지워짐)이 여기 걸린다.
-     */
     const editFields = definition.adapter.serverFields;
     const idField = `${definition.kind}CodeId`;
 
-    /** 그 탭의 계약 표현으로 코드 한 행을 만든다. 필드 이름은 어댑터가 안다. */
     const codeRow = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
       [idField]: SELECTED_ID,
       [editFields.code]: 'X-10',
@@ -1699,7 +1616,6 @@ describe.each(CODE_TABS.map((definition) => [definition.adapter.labels.tab, defi
       ...overrides,
     });
 
-    /** 상세 응답의 감싸개 키는 코드 필드 이름과 같다(`defectCode`). */
     const detailBody = (): Record<string, unknown> => ({
       [editFields.code]: codeRow(),
       editability: DEFAULT_EDITABILITY,
@@ -1780,13 +1696,11 @@ describe.each(CODE_TABS.map((definition) => [definition.adapter.labels.tab, defi
       );
       expect(request).toBeDefined();
       expect(request?.headers.get('Idempotency-Key')).toMatch(UUID_PATTERN);
-      // 요청 경로(`…:deactivate`)로 꺼내면 언제나 비어 있다 — 상세 경로에서 꺼내야 한다.
       expect(request?.headers.get('If-Match')).toBe(TAB_ETAG);
     });
   },
 );
 
-/* 같은 메뉴 공정 매핑 탭이 불량코드를 제 키로 따로 캐시한다 — 저장 뒤 낡지 않게 함께 무효화한다(omf-all-around#388). */
 describe('DefectCauseCodeScreen — 공정 매핑 탭 캐시 무효화(#388)', () => {
   const MAPPING_DEFECTS_KEY = ['defect-process-mappings', 'defects'];
 

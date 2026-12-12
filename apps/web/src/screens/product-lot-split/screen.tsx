@@ -75,38 +75,17 @@ import './uniform.css';
 
 const t = messages.productLotSplit;
 
-/** 분리 직후 미리보기 — 분리 응답과 그때의 LOT 값. */
 interface SplitDone {
   result: SplitResult;
   source: SplitLabelSource;
-  /** 원래 상자에 붙어 있던 옛 라벨 수량(분리 전 LOT 수량). */
   oldQty: number;
 }
 
-/** 마지막 인쇄가 무엇이었는가 — 결과 띠의 장 수 · 문구를 고른다. */
 interface PrintRun {
   total: number;
   isReprint: boolean;
 }
 
-/**
- * `P-04-08` 생산 LOT 분리 (POP · 피처 013 · omf-all-around#303 · 시안 P0408 승인 2026-11-20).
- *
- * ```
- * ┌ 분리하기 ──────────────────────┐ ┌ 확인 대기 (n) ─────────────────────────────────┐
- * │ [생산 LOT 라벨 스캔] [직접 입력] │ │ ○ 원래 LOT → 새 LOT | 남음/새 | 위치 | 시각 | 라벨 │
- * │ LOT(품목 · 번호 · 상태 · W/O)    │ │ …                                               │
- * │ 분리할 위치 [타일]              │ │                                                 │
- * │ 분리할 수량 [  30 EA] [키패드]   │ │                                                 │
- * │ 원래에 남음 70 ⇄ 새 LOT 30       │ │                                    ‹ 1 / 1 ›    │
- * ├ 작업 줄: [분리하고 라벨 2장 출력] / [고른 분리 라벨 2장 다시 출력] ───────────────────┤
- * ```
- *
- * ⭐ 막는 조건은 서버가 정한다 — 스캔 조회의 `blocked`(LOT · 위치)와 분리 409 `code` 를 같은 문구로 보인다.
- * ⭐ 분리 직후 두 장은 사유를 묻지 않는다(원래 LOT 사유 `LOT_SPLIT` 은 서버가 붙인다). 확인 대기에서 다시 출력할
- *    때만 사유를 고른다 — 그 목록에 `LOT_SPLIT` 은 없다.
- * ⭐ 확인 대기 수는 목록 머리에만 보인다(「화면 이동」 배지 없음 · 설계 검토 2026-11-20).
- */
 export const ProductLotSplitScreen = () => {
   const { workerNo, plantId = null } = usePopIdentity();
   const workTitleId = useId();
@@ -136,7 +115,6 @@ export const ProductLotSplitScreen = () => {
   const [scanError, setScanError] = useState<string | null>(null);
   const [locationId, setLocationId] = useState<number | null>(null);
   const [qtyText, setQtyText] = useState('');
-  /* 분리 요청이 서버에서 거절된 이유(409 code · 400 RANGE). 다시 스캔하거나 값을 바꾸면 지운다. */
   const [rejection, setRejection] = useState<BlockView | null>(null);
   const [isRangeRejected, setRangeRejected] = useState(false);
   const [done, setDone] = useState<SplitDone | null>(null);
@@ -170,20 +148,11 @@ export const ProductLotSplitScreen = () => {
     workerNo !== null &&
     !isBusy;
 
-  /*
-   * 조회 · 분리 · 인쇄가 끝나 칸이 다시 켜지면 스캔 칸을 잡는다 — 조회 중 칸이 꺼지면 포커스가 빠져 실기 스캐너의
-   * 다음 스캔이 어디에도 들어가지 않았다(검증 F1). 창이 떠 있으면 창이 먼저다.
-   */
   const isDialogOpen = done !== null || isReprintOpen;
   useEffect(() => {
     if (!isBusy && !isDialogOpen) scanRef.current?.focus();
   }, [isBusy, isDialogOpen]);
 
-  /*
-   * 창(프린터 고르기 · 다시 출력 사유)을 닫거나 확인 대기 줄을 눌러 포커스가 입력 칸 밖(BODY · 단추)으로 가면 스캔
-   * 칸으로 돌려준다 — 다음 스캐너 입력이 버려지지 않게(재검증 2회차). 창이 떠 있거나 다른 입력 칸이 잡혀 있으면
-   * 그대로 둔다.
-   */
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
     const settle = (): void => {
@@ -226,7 +195,6 @@ export const ProductLotSplitScreen = () => {
     const lotNo = value.trim();
     if (lotNo === '' || isBusy) return;
 
-    /* 읽은 번호는 LOT 칸이 보인다 — 스캔 칸은 바로 비워 다음 스캔이 이어 붙지 않게 한다(검증 F1). */
     setScanText('');
     clearWork();
     setScanError(null);
@@ -280,7 +248,6 @@ export const ProductLotSplitScreen = () => {
           const code = conflictCodeOf(error);
 
           if (error.kind === 'network') {
-            /* 같은 키로 다시 누를 수 있게 키를 남긴다. */
             setNotice({ tone: 'bad', text: t.result.splitFailed });
             return;
           }
@@ -459,7 +426,6 @@ export const ProductLotSplitScreen = () => {
               <>
                 <LotInfo lookup={found} />
                 {lotBlock === null ? (
-                  /* 타일 · 키패드를 눌러도 스캔 칸이 포커스를 잃지 않게 한다(눌림은 그대로 된다). */
                   <div
                     className="pls-inputs"
                     onMouseDown={(event) => {
@@ -531,10 +497,6 @@ const BlockNote = ({ view }: { view: BlockView }) => (
   </PuNote>
 );
 
-/**
- * 스캔한 LOT — 두 줄로 간추린다: 품목(이름 · 코드)과 상태 칩 / LOT 번호 · W/O · LOT 수량. 1024×768 에서 위치 · 수량을
- * 넣어도 무엇을 나누는지 보이게 구획 맨 위에 붙어 있다(검증 둘러보기 2).
- */
 const LotInfo = ({ lookup }: { lookup: SplitLookup }) => {
   const { lot, blocked } = lookup;
   const state = lot.statusCode === 'NORMAL' ? undefined : t.lot.statuses[lot.statusCode];
@@ -569,7 +531,6 @@ const LotInfo = ({ lookup }: { lookup: SplitLookup }) => {
   );
 };
 
-/** 위치 타일 + 수량(키패드) + 나눈 뒤 미리보기. */
 const SplitInputs = ({
   lookup,
   locationId,
@@ -592,7 +553,6 @@ const SplitInputs = ({
   const qty = parseQtyInput(qtyText);
   const decimal = !isCountUom(lot.uomCode);
   const showsPreview = location !== null && qty !== null && qtyProblem === null;
-  /* 고를 수 있는 위치만 센다 — 적치 대기 · 다른 창고 몫은 「이송으로 n개 위치」가 아니다(검증 둘러보기 4). */
   const selectableCount = selectableLocations(locations).length;
 
   return (
@@ -626,7 +586,6 @@ const SplitInputs = ({
                         formatBaseQty(each.onHandQty, lot.uomCode),
                       )}
                     </span>
-                    {/* 이름이 곧 이유(적치 대기 자리)면 두 번 적지 않는다. */}
                     {reason === undefined || reason === locationNameOf(each) ? null : (
                       <span className="pls-tile-why">{reason}</span>
                     )}
@@ -700,10 +659,6 @@ const SplitInputs = ({
   );
 };
 
-/**
- * 라벨 한 장 미리보기 — 인쇄와 같은 생산 LOT 라벨 자리(`layoutSmallLotSheet` · 50 × 30 표). 재인쇄 미리보기는 회차를 아직
- * 모른다(`seq: null`) — 그 자리를 비운다.
- */
 const LabelPreview = ({
   caption,
   tone,
@@ -743,7 +698,6 @@ const LabelPreview = ({
   );
 };
 
-/** 분리 직후 — 두 장 미리보기 → [2장 인쇄]. 사유를 묻지 않는다. */
 const SplitLabelsDialog = ({
   done,
   onClose,
@@ -800,10 +754,6 @@ const SplitLabelsDialog = ({
   );
 };
 
-/**
- * 확인 대기에서 다시 출력 — 사유(사람 목록 · `LOT_SPLIT` 없음) + 두 장 미리보기. 회차는 발행할 때 정해져
- * 미리보기에는 적지 않는다.
- */
 const ReprintDialog = ({
   split,
   isBusy,
@@ -881,7 +831,6 @@ const PRINT_CHIP: Record<'PRINTED' | 'FAILED' | 'NONE', { tone: 'idle' | 'bad'; 
   NONE: { tone: 'idle', text: t.queue.notPrinted },
 };
 
-/** 오른쪽 구획 — PDA 확인을 기다리는 분리(오래된 순). 줄을 누르면 고른다(다시 출력 대상, 하나만). */
 const QueueSection = ({
   query,
   splits,

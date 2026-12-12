@@ -54,10 +54,6 @@ describe('groupKeyOf', () => {
     expect(ORPHAN_GROUP_KEY).not.toBe('');
   });
 
-  /*
-   * 이미 3계층인 기존 데이터. 표시를 위해 계층을 다시 계산하지 않고
-   * 가리키는 상위의 그룹에 그대로 넣는다.
-   */
   it('상위가 상세 코드여도 그 상위의 그룹에 그대로 넣는다', () => {
     const items = [
       code({ id: 1, code: 'A' }),
@@ -128,7 +124,6 @@ describe('childCountOf · hasChildren', () => {
     expect(hasChildren(hierarchyFixtures, 1006)).toBe(false);
   });
 
-  /* 자기참조는 접힌 뒤이므로 parentId가 null이다 — 자기 자신을 하위로 세지 않는다. */
   it('자기참조를 접은 행은 자기 자신을 하위로 세지 않는다', () => {
     expect(childCountOf([code({ id: 7, code: 'S' })], 7)).toBe(0);
   });

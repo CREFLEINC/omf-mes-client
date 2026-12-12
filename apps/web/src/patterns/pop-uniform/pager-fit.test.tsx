@@ -4,19 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useFitCount, useFitTableRows } from './pager';
 
-/**
- * 쪽 줄 수 재기(`useFitCount` · `useFitTableRows`)의 진동 · 다시 재기(피처 014 P-01-01 총괄 확인 2026-11-24).
- *
- * jsdom 은 배치를 하지 않으므로 칸 높이 · 줄 높이를 가짜로 준다. 줄 높이가 «그려진 줄 수»에 따라 바뀌면(두 줄 셀 ·
- * 칩이 있는 줄이 보이느냐에 따라) 줄 수 → 보이는 줄 → 가장 높은 줄 → 줄 수가 번갈아 바뀌어 끝없이 돈다
- * (「Maximum update depth exceeded」).
- */
-
 let boxHeight = 300;
 let boxWidth = 500;
-/** 그려진 줄 수 → 칸 높이(없으면 `boxHeight`). 칸 높이가 줄 수 · 데이터에 따라 오르내리는 경우를 흉내 낸다. */
 let boxHeightFor: ((rendered: number) => number) | null = null;
-/** 그려진 줄 수 → 줄마다 높이. */
 let rowHeightFor: (rendered: number) => number = () => 40;
 
 const observers: { callback: ResizeObserverCallback; targets: Set<Element> }[] = [];
@@ -42,14 +32,12 @@ class FakeResizeObserver {
   }
 }
 
-/** 이 요소를 지금 지켜보는 관찰자에게 크기 바뀜을 알린다. */
 const resize = (target: Element): void => {
   for (const each of observers) {
     if (each.targets.has(target)) each.callback([], each as unknown as ResizeObserver);
   }
 };
 
-/** 창 크기(진동 막기의 기준). */
 const setViewport = (width: number, height: number): void => {
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
   Object.defineProperty(window, 'innerHeight', { configurable: true, value: height });
@@ -151,7 +139,6 @@ const ListProbe = () => {
 
 const sizeNow = (): number => Number(screen.getByLabelText('size').textContent);
 
-/* 다섯 줄 이상 그려지면 줄이 높아진다(두 줄 셀이 든 줄이 보임) — 5 → 3 → 6 → 3 … 로 돌던 모양. */
 const oscillating = (rendered: number): number => (rendered >= 5 ? 70 : 40);
 
 describe('FR-010 세 칸 쪽 줄 수 — 줄 높이가 줄 수에 따라 바뀌어도 돌지 않는다', () => {
@@ -168,7 +155,6 @@ describe('FR-010 세 칸 쪽 줄 수 — 줄 높이가 줄 수에 따라 바뀌�
 
     render(<ListProbe />);
 
-    /* 5 → 4(줄 높이 70) → 7(40) → 4 에서 멈춘다. */
     expect(sizeNow()).toBe(4);
   });
 
@@ -189,13 +175,11 @@ describe('FR-010 세 칸 쪽 줄 수 — 줄 높이가 줄 수에 따라 바뀌�
   });
 
   it('FR-010 세 칸 P-01-01 스캔 · 인쇄 직후 — 칸 높이가 줄 수에 따라 오르내려도(420 ↔ 384) 작은 쪽에 멈춘다', () => {
-    /* 실측(1920×1080): 8줄 칸이면 받는 동안 쪽 넘김이 숨어 420, 7줄로 다시 받으면 쪽 넘김이 서서 384. 줄 높이 44. */
     rowHeightFor = () => 44;
     boxHeightFor = (rendered) => (rendered >= 8 ? 384 : 420);
 
     render(<TableProbe />);
 
-    /* (384 − 36 − 2) / 44 = 7 · (420 − 36 − 2) / 44 = 8 — 8 ↔ 7 로 돌던 것이 7 에 멈춘다. */
     expect(sizeNow()).toBe(7);
   });
 
@@ -204,12 +188,10 @@ describe('FR-010 세 칸 쪽 줄 수 — 줄 높이가 줄 수에 따라 바뀌�
     const { rerender } = render(<TableProbe resetKey="A|PRINTED|1" />);
     expect(sizeNow()).toBe(3);
 
-    /* 같은 보기에서는 줄이 낮아져도 3 에 머문다(진동 막기). */
     rowHeightFor = () => 40;
     rerender(<TableProbe resetKey="A|PRINTED|1" />);
     expect(sizeNow()).toBe(3);
 
-    /* 탭 · 쪽 등 보기가 바뀌면 다시 잰다. */
     rerender(<TableProbe resetKey="A|UNPRINTED|1" />);
     expect(sizeNow()).toBe(6);
   });
@@ -218,12 +200,10 @@ describe('FR-010 세 칸 쪽 줄 수 — 줄 높이가 줄 수에 따라 바뀌�
     const { rerender } = render(<TableProbe />);
     expect(sizeNow()).toBe(6);
 
-    /* 데이터가 바뀌어 모든 줄이 높아짐 → 줄어든다. */
     rowHeightFor = () => 70;
     rerender(<TableProbe />);
     expect(sizeNow()).toBe(3);
 
-    /* 다시 낮아지면 늘어난다(같은 칸 크기). */
     rowHeightFor = () => 40;
     rerender(<TableProbe />);
     expect(sizeNow()).toBe(6);

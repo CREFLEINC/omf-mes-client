@@ -1,7 +1,3 @@
-/**
- * 제품 검사표 A4 출력(omf-all-around#89) — 고객 종이 양식(OP·PP향 제품검사표 공검및출하 KR · B-05-101)의 칸 이름을
- * 그대로 옮긴다. 출력 언어는 화면 언어와 따로 고른다.
- */
 export const inspectionSheetPrint = {
   title: '제품 검사표',
   model: '모델',
@@ -50,7 +46,6 @@ export const inspectionSheetPrint = {
     recheckWorker: '재검 담당',
     recheckedAt: '재검일',
   },
-  /* 엑셀 — 양식 칸 수를 넘친 기록(리뷰 2026-11-02 · #217). */
   overflowNg: (n: number): string => `외 ${String(n)}건`,
   overflowSteps: (n: number): string => `외 ${String(n)}개 공정`,
   overflowItems: (n: number): string => `외 ${String(n)}개 항목 — 제품 검사표 조회 화면 참고`,

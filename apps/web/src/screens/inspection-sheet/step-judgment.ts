@@ -5,7 +5,6 @@ const t = messages.inspectionSheetEntry.step;
 
 export type Judgments = Readonly<Record<number, InspectionSheetJudgment>>;
 
-/** 저장된 항목 판정을 입력 시작값으로. */
 export const savedJudgments = (step: InspectionSheetStep): Judgments =>
   Object.fromEntries(
     step.items
@@ -16,10 +15,6 @@ export const savedJudgments = (step: InspectionSheetStep): Judgments =>
       ]),
   );
 
-/**
- * 항목이 있는 단계의 1차 판정 — 전수 항목을 모두 판정해야 정해진다(담당자 실검증 2026-10-21 · NG 를 눌러도 남은 전수
- * 항목이 있으면 임시 저장). 정해지면 하나라도 NG(발취 포함)면 NG, 아니면 OK. 항목이 없는 단계는 사람이 고른다(null).
- */
 export const firstFromItems = (
   step: InspectionSheetStep,
   judgments: Judgments,
@@ -32,7 +27,6 @@ export const firstFromItems = (
     : 'OK';
 };
 
-/** 전수 항목 판정 진행 — 몇 개 중 몇 개를 눌렀나. */
 export const fullProgress = (
   step: InspectionSheetStep,
   judgments: Judgments,
@@ -44,10 +38,6 @@ export const fullProgress = (
   };
 };
 
-/**
- * 저장 방식 — 단계 판정이 정해지면 `final`(단계 저장), 전수 항목이 남았으면 `draft`(항목 판정만 임시 저장).
- * 판정이 이미 기록된 단계는 항목만 따로 저장할 수 없다(서버 400) — 남은 전수 항목을 판정해야 한다.
- */
 export type StepSave =
   | { mode: 'final'; first: InspectionSheetJudgment }
   | { mode: 'draft' }
@@ -69,7 +59,6 @@ export const stepSave = (
   return { mode: 'draft' };
 };
 
-/** 저장값과 입력이 같은가 — 바뀐 것이 없으면 저장 단추를 끈다. */
 export const sameJudgments = (a: Judgments, b: Judgments): boolean => {
   const keys = Object.keys(a);
   return (

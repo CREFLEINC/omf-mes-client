@@ -24,13 +24,11 @@ const shared = messages.oqcInspection.serials;
 const t = messages.popOqcInspection.serial;
 const dialog = messages.popUniform.dialog;
 
-/** 창 안 한 쪽 줄 수 — 창 높이가 정해져 있어 고정(시안과 같다). */
 const SERIAL_PAGE_SIZE = 3;
 
 const ngCount = (rows: readonly SerialRow[]): number =>
   rows.filter((row) => row.judgment === 'NG').length;
 
-/** 2단계의 「검사 기기 n대 · NG n대」 줄 + [시리얼 검사 기록]. */
 export const PopSerialSummary = ({
   rows,
   disabled,
@@ -56,18 +54,11 @@ export interface PopSerialDialogProps {
   itemId: number;
   rows: SerialRow[];
   onChange: (rows: SerialRow[]) => void;
-  /** 서버가 `serials` 칸을 짚어 준 오류. */
   serverError?: string;
   disabled: boolean;
   onClose: () => void;
 }
 
-/**
- * P-04-06 [시리얼 검사 기록] 창(omf-all-around#68 · #295) — 스캐너로 시리얼을 찍고 OK/NG 를 누른다.
- * 규칙은 W-04-03 과 같다(`oqc-inspection/serials.ts`). 비워 두면 LOT 판정만 저장된다.
- * [확인]으로 닫아도 기록은 남고 판정과 함께 저장된다. [취소]는 창을 연 뒤 바꾼 것만 되돌린다.
- * ⛔ 스캐너의 Enter 는 `useScannerSubmit`(PuScanField)이 막는다 — 판정 폼이 제출되지 않는다.
- */
 export const PopSerialDialog = ({
   inspectionRequestId,
   itemId,

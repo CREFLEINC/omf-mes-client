@@ -32,7 +32,6 @@ describe('toDataScopeDrafts', () => {
     ]);
   });
 
-  /** 계약이 널로 「(전체)」를 표현한다 — 화면에서는 빈 문자열 하나로 모은다. */
   it('널과 키 부재를 모두 빈 축으로 모은다', () => {
     expect(toDataScopeDrafts([saved(9002, null, 4001)])[0]?.businessUnitId).toBe('');
     expect(
@@ -54,7 +53,6 @@ describe('createDataScopeDraft', () => {
     expect(draft.plantId).toBe('');
   });
 
-  /** 저장된 줄과 겹치면 수정이 엉뚱한 줄을 갈아 끼운다. */
   it('초안 키가 저장된 줄과 겹치지 않고 부를 때마다 다르다', () => {
     const first = createDataScopeDraft();
     const second = createDataScopeDraft();
@@ -73,7 +71,6 @@ describe('upsertDataScopeDraft', () => {
     ).toEqual(['saved:9001', 'new:2']);
   });
 
-  /** 수정이 순서를 흔들면 사용자가 고친 줄을 다시 찾아야 한다. */
   it('있는 키는 자리를 지킨 채 값만 바꾼다', () => {
     const drafts = [
       draftOf({ draftId: 'saved:9001', businessUnitId: '2001' }),
@@ -99,10 +96,6 @@ describe('removeDataScopeDraft', () => {
 });
 
 describe('duplicateKeyOf', () => {
-  /**
-   * 계약의 유일 제약이 `COALESCE(…,0)`으로 빈 축을 접는다 —
-   * 사업부만 고른 두 줄은 서버에게 **같은 짝**이다.
-   */
   it('빈 축을 0으로 접는다', () => {
     expect(duplicateKeyOf(draftOf({ businessUnitId: '2001' }))).toBe(
       duplicateKeyOf(draftOf({ draftId: 'new:2', businessUnitId: '2001' })),
@@ -127,7 +120,6 @@ describe('duplicateKeyOf', () => {
 });
 
 describe('toDataScopesPayload', () => {
-  /** 계약의 요청 항목은 두 축뿐이다 — 다른 화면의 치환을 베끼면 식별자가 함께 나간다. */
   it('식별자를 싣지 않는다', () => {
     const payload = toDataScopesPayload(toDataScopeDrafts([saved(9001, 2001, 4001)]));
 
@@ -140,10 +132,6 @@ describe('toDataScopesPayload', () => {
     ]);
   });
 
-  /**
-   * **키를 빼지 않는다.** 여기서 빈 축은 사용자가 고른 「(전체)」다 —
-   * 키를 빼면 「정하지 않았다」가 되어 서버가 이전 값을 남길 수 있다.
-   */
   it('빈 축은 키를 빼지 않고 널로 명시해 싣는다', () => {
     const payload = toDataScopesPayload([draftOf({ businessUnitId: '2001' })]);
 
@@ -188,7 +176,6 @@ describe('isSameDataScopeDrafts', () => {
     expect(isSameDataScopeDrafts([draftOf()], [])).toBe(false);
   });
 
-  /** 줄 순서가 곧 저장 본문의 순서라 순서도 자료의 일부다. */
   it('순서가 다르면 다르다', () => {
     const a = draftOf({ draftId: 'a', businessUnitId: '2001' });
     const b = draftOf({ draftId: 'b', businessUnitId: '2002' });

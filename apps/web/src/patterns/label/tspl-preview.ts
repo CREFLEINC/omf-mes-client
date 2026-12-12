@@ -1,19 +1,5 @@
-/**
- * 라벨 명령(TSPL)을 **그림으로 푼다** — POP 이 프린터로 보낼 바이트를 그대로 읽어 같은 자리에 그린다.
- *
- * ⭐ **왜 있는가.** 위치 라벨 양식은 POP 것 하나로 정했다(사용자 결정 2026-12-03). 관리웹 창고 · Location 은
- *    라벨 프린터로 명령을 보낼 통로가 없어 그림을 브라우저 인쇄로 찍는다 — 그 그림을 서버에 따로 그리게 하면
- *    양식이 다시 둘로 갈린다. 그래서 **POP 과 같은 명령**을 짜서 여기서 그림으로 바꾼다.
- *
- * ⚠ 글자 모양만 다르다 — 프린터 내장 글꼴(`"0"`) 대신 굵은 좁은 고딕으로 그린다. 줄 자리 · 크기 · QR 자리와
- *   그림으로 보낸 줄(`BITMAP`, 한글 등)은 명령 그대로다.
- *
- * ⛔ 이 파일은 라벨 종류를 모른다. 읽는 명령은 우리 라벨이 쓰는 다섯(`SIZE` · `TEXT` · `BAR` · `QRCODE` · `BITMAP`)뿐이고,
- *    나머지 줄은 건너뛴다.
- */
 import { encodeQr } from '@omf-mes/ui';
 
-/** 203 dpi — `geometry` 와 같은 자. */
 const DPI = 203;
 
 export type TsplCommand =
@@ -34,10 +20,6 @@ const QRCODE = /^QRCODE (\d+),(\d+),\w,(\d+),\w,\d+,\w+,(?:\w+,)?"((?:[^"\\]|\\.
 const latin1 = (bytes: Uint8Array, from: number, to: number): string =>
   String.fromCharCode(...bytes.subarray(from, to));
 
-/**
- * 명령 바이트를 줄로 읽는다. `BITMAP` 은 머리 뒤에 적힌 길이만큼 바이너리가 붙는다 — 줄바꿈으로 가르지 않는다
- * (셸 `label-media` 의 `splitLabelCommands` 와 같은 규약).
- */
 export const parseTspl = (bytes: Uint8Array): TsplCommand[] => {
   const commands: TsplCommand[] = [];
   let cursor = 0;
@@ -111,16 +93,8 @@ export const parseTspl = (bytes: Uint8Array): TsplCommand[] => {
   return commands;
 };
 
-/** 내장 글꼴 `"0"` 에 가까운 굵은 좁은 고딕. */
 const PRINTER_FONT = '"Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif';
 
-/**
- * 명령을 PNG 주소(`data:`)로 그린다 — **흑백 두 값**이라 감열 인쇄와 같은 모양이 된다.
- * Canvas 가 없는 곳(시험 환경)이면 `null`.
- *
- * ⚠ 글줄 폭은 프린터가 쓰는 어림(글자당 point × 0.5 를 203 dpi 로)을 넘지 않게 눌러 그린다 — 글꼴이 넓어도
- *   QR 위로 넘치지 않는다.
- */
 export const renderTsplPreview = (bytes: Uint8Array): string | null => {
   const commands = parseTspl(bytes);
   const size = commands.find((command) => command.kind === 'size');
@@ -163,7 +137,6 @@ export const renderTsplPreview = (bytes: Uint8Array): string | null => {
         });
       });
     } else if (command.kind === 'bitmap') {
-      /* 비트 0 이 검은 점(`tspl-bitmap`). */
       for (let y = 0; y < command.height; y += 1) {
         for (let x = 0; x < command.rowBytes * 8; x += 1) {
           const byte = command.data[y * command.rowBytes + (x >> 3)] ?? 0xff;
@@ -189,7 +162,6 @@ export const renderTsplPreview = (bytes: Uint8Array): string | null => {
   return canvas.toDataURL('image/png');
 };
 
-/** 명령이 적은 라벨지 크기(mm) — 브라우저 인쇄의 `@page` 크기로 쓴다. 없으면 `null`. */
 export const tsplPaperMm = (bytes: Uint8Array): { widthMm: number; heightMm: number } | null => {
   const head = latin1(bytes, 0, Math.min(bytes.length, 64));
   const size = /SIZE ([\d.]+) mm,([\d.]+) mm/u.exec(head);

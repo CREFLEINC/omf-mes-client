@@ -15,13 +15,6 @@ import {
 } from './filters';
 import type { RouteFilters } from './types';
 
-/**
- * 조회 조건 — 주소가 정본이다.
- *
- * **이 파일의 중심은 `activeOnly`의 방향 뒤집기다.** 화면 어휘(「미사용 포함」)와 계약
- * 파라미터(`activeOnly`)가 서로 반대라, 뒤집는 자리가 하나여야 하고 그 자리가 검사돼야 한다.
- */
-
 const params = (search: string): URLSearchParams => new URLSearchParams(search);
 
 const filters = (patch: Partial<RouteFilters> = {}): RouteFilters => ({
@@ -114,7 +107,6 @@ describe('toSearchParams', () => {
   });
 
   it('선택 자리를 만들지 않는다', () => {
-    // 조건·쪽이 바뀌면 보이는 행이 달라진다 — 이 결과로 주소를 갈아 끼우면 선택이 자연히 사라진다.
     const next = toSearchParams(filters({ q: 'SAMPLE' }), 2);
 
     expect(next.get('q')).toBe('SAMPLE');
@@ -140,7 +132,6 @@ describe('toSelectionSearchParams', () => {
   });
 
   it('등록 중 표시를 남기지 않는다', () => {
-    // 팝업을 닫거나 등록을 마친 주소가 이것이다.
     expect(toSelectionSearchParams(filters(), 1, 9001).has('new')).toBe(false);
   });
 });
@@ -158,7 +149,6 @@ describe('toCreateSearchParams', () => {
   it('고른 결재선을 그대로 싣는다 — 팝업 뒤 선택이 풀리지 않는다', () => {
     const next = toCreateSearchParams(filters(), 1, 9001);
 
-    // 짝 방향 — 만드는 쪽과 읽는 쪽이 같은 규칙을 갖는지까지 잰다.
     expect(isCreating(next)).toBe(true);
     expect(readSelectedRouteId(next)).toBe(9001);
   });
@@ -211,7 +201,6 @@ describe('toRouteListQuery', () => {
   });
 
   it('activeOnly를 어느 경우에도 빼지 않는다', () => {
-    // 계약에 기본값이 없다 — 생략하면 서버가 무엇을 내리는지 정해져 있지 않다.
     for (const includeInactive of [true, false]) {
       expect(Object.keys(toRouteListQuery(filters({ includeInactive }), 1))).toContain(
         'activeOnly',
@@ -241,7 +230,6 @@ describe('toRouteListQuery', () => {
   });
 
   it('쪽 크기를 고르지 않았으면 싣지 않는다', () => {
-    // 서버 기본값을 쓴다 — 화면이 정한 크기를 심으면 그것이 계약처럼 굳는다.
     expect(Object.keys(toRouteListQuery(filters(), 2))).not.toContain('size');
   });
 

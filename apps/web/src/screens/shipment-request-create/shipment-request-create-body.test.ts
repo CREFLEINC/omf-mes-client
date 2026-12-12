@@ -121,11 +121,6 @@ describe('toShipmentRequestCreateBody', () => {
     expect(body).toBeNull();
   });
 
-  /*
-   * ⛔ **걷은 두 칸이 본문에 되살아나지 않는다**(사용자 결정 2026-09-18). 계약이 둘 다 선택으로
-   *    두어 키가 빠져도 서버는 받는다 — 그래서 실수로 되살려도 서버가 알려 주지 않는다.
-   *    여기가 그 자리를 붙드는 유일한 그물이다.
-   */
   it('걷은 두 칸을 본문에 싣지 않는다', () => {
     const body = toShipmentRequestCreateBody({
       ...baseInput,
@@ -145,8 +140,6 @@ describe('toShipmentRequestCreateBody', () => {
     expect(body?.lines[0]).not.toHaveProperty('minimumRemainingShelfLifeDays');
   });
 });
-
-/* ── 피처 012 — 사업부·줄 출고 창고·나눈 줄 ─────────────────────────────── */
 
 describe('toShipmentRequestCreateBody — 피처 012', () => {
   it('FR-001·FR-003 businessUnitId·lines[].warehouseId 를 싣고 fulfillmentPlantId 는 싣지 않는다', () => {

@@ -49,9 +49,7 @@ describe('readFilters — 주소가 조건의 정본이다', () => {
       inventoryStatus: 'SAMPLE_I_A',
       ownership: 'SAMPLE_O_A',
       includeZero: true,
-      /* omf-all-around#375 — 「처리 대기만」. */
       pendingOnly: true,
-      /* FR-035 — 입하 LOT 조건 둘이 더해졌다(이 주소에는 없어 빈 값). */
       inboundLotNo: '',
     });
   });
@@ -60,10 +58,6 @@ describe('readFilters — 주소가 조건의 정본이다', () => {
     expect(readFilters(params(''))).toEqual(EMPTY_FILTERS);
   });
 
-  /*
-   * 정수가 아닌 번호를 그대로 `Number()`에 넘기면 `NaN`이 요청 URL에 실려
-   * **조회 전체가 400으로 실패**하고 사용자에게는 「조회가 늘 안 된다」로만 보인다.
-   */
   it('정수가 아닌 번호 조건은 버린다', () => {
     const read = readFilters(params('wh=abc&item=1.5&lot=-3&loc=%20'));
 
@@ -73,10 +67,6 @@ describe('readFilters — 주소가 조건의 정본이다', () => {
     expect(read.location).toBe('');
   });
 
-  /*
-   * **`0`은 어느 자원의 번호도 아니다.** `\\d+`가 통과시키면 `?wh=0`이 창고 필수 세 겹을
-   * 전부 지나 `warehouseId=0` 요청이 나간다 — 세 겹이 막는 것은 「비어 있음」이지 「0」이 아니다.
-   */
   it('0은 번호 조건으로 받지 않는다', () => {
     const read = readFilters(params('wh=0&item=0&lot=0&loc=0'));
 
@@ -86,7 +76,6 @@ describe('readFilters — 주소가 조건의 정본이다', () => {
     expect(read.location).toBe('');
   });
 
-  /* 짝이 되는 방향 — 1 이상은 그대로 받는다. 위 단언이 「전부 버린다」가 되지 않게 한다. */
   it('1 이상의 번호는 그대로 받는다', () => {
     expect(readFilters(params('wh=1&item=10&lot=100&loc=1000'))).toMatchObject({
       warehouse: '1',
@@ -96,7 +85,6 @@ describe('readFilters — 주소가 조건의 정본이다', () => {
     });
   });
 
-  /* 계약 기본값이 거짓이다 — 참인 값 하나만 켠 것으로 읽는다. */
   it('잔액 0 포함은 true일 때만 켜진다', () => {
     expect(readFilters(params('zero=true')).includeZero).toBe(true);
     expect(readFilters(params('zero=false')).includeZero).toBe(false);
@@ -104,7 +92,6 @@ describe('readFilters — 주소가 조건의 정본이다', () => {
     expect(readFilters(params('zero=')).includeZero).toBe(false);
   });
 
-  /* 코드값은 값 목록이 확정되지 않았다 — 화면이 형태를 판정하지 않고 그대로 읽는다. */
   it('코드 조건은 형태를 판정하지 않고 그대로 읽는다', () => {
     expect(readFilters(params('qs=%EA%B0%80')).qualityStatus).toBe('가');
   });
@@ -121,10 +108,6 @@ describe('readPage — 주소가 가리키는 쪽', () => {
 });
 
 describe('resolveFilters — 부모가 빠진 종속 조건은 뜻을 잃는다', () => {
-  /*
-   * 매달림이 「참조를 부를지」에만 걸려 있으면 조건 값은 남아 요청에 계속 실리고,
-   * 칩은 이름을 못 풀어 「알 수 없음」(= 값이 잘못됐다)으로 보인다.
-   */
   it('창고가 없으면 위치 조건을 버린다', () => {
     expect(resolveFilters(filters({ location: '9201' })).location).toBe('');
   });
@@ -133,7 +116,6 @@ describe('resolveFilters — 부모가 빠진 종속 조건은 뜻을 잃는다'
     expect(resolveFilters(filters({ lot: '9401' })).lot).toBe('');
   });
 
-  /* 짝이 되는 방향 — 부모가 있으면 그대로 둔다. 위 단언이 「늘 버린다」가 되지 않게 한다. */
   it('부모가 있으면 종속 조건을 그대로 둔다', () => {
     const resolved = resolveFilters(
       filters({ warehouse: '9101', location: '9201', item: '9301', lot: '9401' }),
@@ -143,7 +125,6 @@ describe('resolveFilters — 부모가 빠진 종속 조건은 뜻을 잃는다'
     expect(resolved.lot).toBe('9401');
   });
 
-  /* 종속 관계가 둘뿐이다 — 나머지 조건은 서로 매달리지 않는다. */
   it('매달리지 않은 조건은 건드리지 않는다', () => {
     const applied = filters({
       warehouse: '9101',
@@ -157,7 +138,6 @@ describe('resolveFilters — 부모가 빠진 종속 조건은 뜻을 잃는다'
     expect(resolveFilters(applied)).toEqual(applied);
   });
 
-  /* 부모를 빼도 부모 아닌 조건은 남는다 — 한꺼번에 비우는 것이 아니다. */
   it('창고를 빼도 품목·코드 조건은 남는다', () => {
     const resolved = resolveFilters(
       filters({ item: '9301', location: '9201', qualityStatus: 'SAMPLE_Q_A' }),
@@ -179,7 +159,6 @@ describe('toSearchParams — 조건을 주소로', () => {
     expect(next.has('zero')).toBe(false);
   });
 
-  /* 기본값을 주소에 적으면 같은 화면의 주소가 두 가지가 된다. */
   it('기본 보기·첫 쪽·정렬 없음은 주소에 적지 않는다', () => {
     const next = toSearchParams('item', filters({ warehouse: '9101' }), null, 1);
 
@@ -205,11 +184,6 @@ describe('toSearchParams — 조건을 주소로', () => {
     );
   });
 
-  /*
-   * **`sel`·`hfrom`·`hto`·`tx`를 만들지 않는다.** 수명 표 1~5행이 이 한 가지로 함께 지켜진다 —
-   * 조건·보기·정렬·쪽이 바뀌면 고른 LOT이 새 결과에 없을 수 있어 함께 비워져야 한다.
-   * 고르는 쪽만 결과에 덧붙인다.
-   */
   it('선택과 이력에 딸린 키를 만들지 않는다', () => {
     const next = toSearchParams(
       'lot',
@@ -223,7 +197,6 @@ describe('toSearchParams — 조건을 주소로', () => {
     }
   });
 
-  /* 주소를 손으로 고친 경우가 이 자리다 — 되돌려 쓸 때도 다시 검사한다. */
   it('정수가 아닌 번호는 주소에도 다시 적지 않는다', () => {
     const next = toSearchParams('item', filters({ warehouse: 'abc', item: '1.5' }), null, 1);
 
@@ -257,7 +230,6 @@ describe('toBalanceFilterQuery — 계약이 쓰는 쿼리', () => {
     });
   });
 
-  /* 계약 기본값이 거짓이라 실을 이유가 없다. 기본값을 실으면 요청 URL이 두 가지가 된다. */
   it('잔액 0 포함은 켜졌을 때만 싣는다', () => {
     expect(toBalanceFilterQuery(filters({ includeZero: true })).includeZero).toBe(true);
     expect(
@@ -265,7 +237,6 @@ describe('toBalanceFilterQuery — 계약이 쓰는 쿼리', () => {
     ).toBe(false);
   });
 
-  /* 「처리 대기만」(omf-all-around#375) — 켰을 때만 싣고, 주소에도 켰을 때만 남는다. */
   it('처리 대기만은 켜졌을 때만 싣는다', () => {
     expect(toBalanceFilterQuery(filters({ pendingOnly: true })).actionPendingOnly).toBe(true);
     expect(
@@ -298,10 +269,6 @@ describe('toFilterChips — 적용된 조건마다 칩 하나', () => {
     expect(chips.map((chip) => chip.key)).toEqual(['warehouse', 'includeZero']);
   });
 
-  /*
-   * **번호를 문구로 만드는 자리를 이 모듈에 두지 않는다**(#44). 참조 이름은 화면이 풀어 넘긴다 —
-   * 만드는 자리가 없으면 내부 번호가 화면으로 샐 경로도 없다.
-   */
   it('참조 조건의 칩에 이름이 실리고 번호가 실리지 않는다', () => {
     const chips = toFilterChips(filters({ warehouse: '9101', item: '9301' }), NAMES);
     const labels = chips.map((chip) => chip.label).join(' ');
@@ -344,10 +311,6 @@ describe('readSelectedLotId — 고른 LOT', () => {
     expect(readSelectedLotId(params(''))).toBeNull();
   });
 
-  /*
-   * 주소는 손으로 고쳐지는 자리다. **`0`도 번호가 아니다** — 통과시키면 `/trace/lots/0`을
-   * 부르고, 조건 번호가 `0`을 뚫던 자리(m-1)와 같은 갈래다.
-   */
   it('번호가 아닌 값은 고르지 않은 것으로 읽는다', () => {
     for (const raw of ['sel=0', 'sel=-1', 'sel=1.5', 'sel=abc', 'sel=']) {
       expect(readSelectedLotId(params(raw))).toBeNull();
@@ -367,11 +330,6 @@ describe('readHistoryPeriod — 이력의 영업일 범위', () => {
     expect(readHistoryPeriod(params(''))).toEqual({ from: '', to: '' });
   });
 
-  /*
-   * **읽는 자리에서 걸러 내지 않는다.** 성한지는 `business-period.ts`가 한 곳에서 정하고
-   * 그 판정이 곧 사용자에게 낼 사유가 된다 — 여기서 지우면 「왜 조회가 안 되는가」를
-   * 말할 근거가 사라지고, 깨진 값이 조용히 빈 값으로 바뀌어 사유가 어긋난다.
-   */
   it('깨진 날짜도 지우지 않고 그대로 읽는다', () => {
     expect(readHistoryPeriod(params('hfrom=2026-02-31&hto=nope'))).toEqual({
       from: '2026-02-31',
@@ -385,7 +343,6 @@ describe('readHistoryPage — 이력의 쪽', () => {
     expect(readHistoryPage(params('hpage=3'))).toBe(3);
   });
 
-  /* 잔액 쪽과 **따로 센다** — 서로 다른 조회다. */
   it('잔액 쪽을 이력 쪽으로 읽지 않는다', () => {
     expect(readHistoryPage(params('page=5'))).toBe(1);
   });
@@ -398,7 +355,6 @@ describe('readHistoryPage — 이력의 쪽', () => {
 });
 
 describe('readSelectedTransaction — 고른 거래', () => {
-  /* **영업일과 번호가 함께여야 한다** — 계약이 둘을 함께 경로 조각으로 받는다. */
   it('영업일과 번호를 함께 읽는다', () => {
     expect(readSelectedTransaction(params('tx=2026-08-06:9901'))).toEqual({
       businessDate: '2026-08-06',
@@ -410,10 +366,6 @@ describe('readSelectedTransaction — 고른 거래', () => {
     expect(readSelectedTransaction(params(''))).toBeNull();
   });
 
-  /*
-   * 주소는 손으로 고쳐지는 자리다. 여기서 막지 않으면
-   * `/inventory/transactions/undefined/0` 같은 요청이 나간다.
-   */
   it('반쪽이거나 깨진 값은 고르지 않은 것으로 읽는다', () => {
     for (const raw of [
       'tx=9901',
@@ -422,7 +374,6 @@ describe('readSelectedTransaction — 고른 거래', () => {
       'tx=:9901',
       'tx=2026-08-06:0',
       'tx=2026-08-06:abc',
-      /* **없는 날짜다.** 자릿수만 보면 통과해 그대로 경로에 실린다. */
       'tx=2026-02-31:9901',
       'tx=2026-8-6:9901',
     ]) {
@@ -430,7 +381,6 @@ describe('readSelectedTransaction — 고른 거래', () => {
     }
   });
 
-  /* 쓰는 자리와 읽는 자리가 짝이다 — 한쪽만 고쳐지면 심은 값을 자기가 못 읽는다. */
   it('만든 값을 그대로 되읽는다', () => {
     const ref = { businessDate: '2026-08-06', transactionId: 9901 };
 
@@ -439,10 +389,6 @@ describe('readSelectedTransaction — 고른 거래', () => {
 });
 
 describe('toSearchParams — 고르는 쪽의 키를 만들지 않는다', () => {
-  /*
-   * 수명 표 1~5행이 이 한 가지로 함께 지켜진다 — 보기·조건·정렬·쪽이 바뀌면 고른 LOT이
-   * 새 결과에 없을 수 있고, 이력 기간·쪽·고른 거래는 그 LOT에 매달린 값이다.
-   */
   it('sel·hfrom·hto·hpage·tx가 결과에 없다', () => {
     const next = toSearchParams(
       'lot',
@@ -455,7 +401,6 @@ describe('toSearchParams — 고르는 쪽의 키를 만들지 않는다', () =>
       expect(next.has(key)).toBe(false);
     }
 
-    /* 선행 단언 — 만들어야 하는 키는 실제로 만든다. */
     expect(next.get('wh')).toBe('9101');
     expect(next.get('page')).toBe('3');
   });

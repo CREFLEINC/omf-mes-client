@@ -11,7 +11,6 @@ import { Select } from '../../patterns/select';
 
 const t = messages.inspectionSheetEntry.ng;
 
-/** 화면 안의 한 블록 — 날짜는 입력칸 글자(로컬 시각)로 들고, 보낼 때 ISO 로 바꾼다. */
 export interface NgDraft extends Omit<InspectionSheetNgWrite, 'repairedAt' | 'recheckedAt'> {
   key: string;
   repairedAt: string;
@@ -21,17 +20,12 @@ export interface NgDraft extends Omit<InspectionSheetNgWrite, 'repairedAt' | 're
 let seed = 0;
 const nextKey = () => `ng-${(seed += 1)}`;
 
-/**
- * ISO → 입력칸 값(`YYYY-MM-DDTHH:mm`) — **공장 시각**이다(omf-all-around#364). 브라우저 시간대로
- * 읽으면 한국 PC 에서 공장보다 2시간 늦게 선다.
- */
 export const toLocalInput = (iso: string | null): string => {
   if (iso === null) return '';
   const parts = toPlantDateTimeParts(iso);
   return parts === null ? '' : `${parts.date}T${parts.time}`;
 };
 
-/** 입력칸 값(공장 시각) → ISO(`…Z`). 글자를 공장 offset 으로 읽는다 — 브라우저 시간대로 읽지 않는다. */
 const toIso = (value: string): string | null =>
   value === '' ? null : new Date(`${value}:00${PLANT_UTC_OFFSET}`).toISOString();
 const text = (value: string | null | undefined): string | null =>
@@ -97,15 +91,10 @@ export interface NgPanelProps {
   onSave: (ngs: InspectionSheetNgWrite[]) => void;
 }
 
-/**
- * NG·수리·재검 블록 — 양식의 NG 칸(발견 부문·공정, 발생 공정, 표준서·항목 번호, 내용, 조사·수리, 구분, 수리 부문·담당·일,
- * 재검 결과·담당·일)을 한 건씩 적는다. 저장은 통째로 바뀐다. ⛔ 불량 기록(defect_record)은 만들지 않는다(담당자 결정 ⑥).
- */
 export const NgPanel = ({ sheet, disabled, isSaving, onSave }: NgPanelProps) => {
   const [initial] = useState<NgDraft[]>(() => toNgDrafts(sheet));
   const [drafts, setDrafts] = useState<NgDraft[]>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  // 저장된 기록은 한 줄 요약(이력)으로 접어 두고, 새로 더한 기록과 [수정]을 누른 기록만 입력칸을 연다.
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const savedKeys = new Set(initial.map((draft) => draft.key));
   const changed = JSON.stringify(toNgBody(drafts)) !== JSON.stringify(toNgBody(initial));
@@ -136,7 +125,6 @@ export const NgPanel = ({ sheet, disabled, isSaving, onSave }: NgPanelProps) => 
       drafts.filter((d) => d.ngContent.trim() === '').map((d) => [d.key, t.contentRequired]),
     );
     setErrors(found);
-    // 접힌 기록의 오류는 안 보이므로 그 기록을 연다.
     if (Object.keys(found).length > 0) {
       setOpen((prev) => new Set([...prev, ...Object.keys(found)]));
       return;
@@ -146,7 +134,6 @@ export const NgPanel = ({ sheet, disabled, isSaving, onSave }: NgPanelProps) => 
 
   return (
     <section className="pane inspection-sheet-entry-ngs" aria-label={t.heading}>
-      {/* 한 건씩 적는다 · 출력 양식에 나오는 건수는 제목 옆 ⓘ 로(관리웹 정리 시안 A). */}
       <h2 className="pane-title inspection-sheet-entry-title">
         {t.heading}
         <InfoTip text={t.note} />

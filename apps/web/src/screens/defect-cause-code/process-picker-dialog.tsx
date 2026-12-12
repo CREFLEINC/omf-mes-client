@@ -26,15 +26,10 @@ export interface ProcessPickerDialogProps {
   onConfirm: (process: Process) => void;
 }
 
-/**
- * 공정을 검색해서 고르는 창(사용자 지시 2026-10-29 · #209) — 공정이 많아도 찾게 한다.
- * 불량코드 검색 창과 같은 모양 · 조작이다. 공정 목록 조회(`GET /mdm/processes` 의 `q`)를 쓴다.
- */
 export const ProcessPickerDialog = ({ onClose, onConfirm }: ProcessPickerDialogProps) => {
   const { client } = useApiClient();
   const keywordId = useId();
   const [keyword, setKeyword] = useState('');
-  /** 실제로 조회에 나간 검색어. 「검색」을 눌러야 바뀐다. */
   const [submitted, setSubmitted] = useState('');
   const [page, setPage] = useState(1);
   const [size, setSize] = useState<PageSize>(20);

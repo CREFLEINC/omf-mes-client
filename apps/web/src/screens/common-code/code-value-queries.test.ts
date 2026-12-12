@@ -16,7 +16,6 @@ describe('toCodeValueListQuery', () => {
     expect(toCodeValueListQuery(1001, false, 1)).toEqual({ codeGroupId: 1001 });
   });
 
-  /* 계약의 기본값이 false다 — 끈 상태를 값으로 실어 보내면 캐시 키가 갈린다. */
   it('꺼진 확인칸과 첫 쪽은 싣지 않는다', () => {
     const query = toCodeValueListQuery(1001, false, 1);
 
@@ -34,14 +33,6 @@ describe('toCodeValueListQuery', () => {
 });
 
 describe('useCodeValueList', () => {
-  /*
-   * C23 — **조회를 시작조차 하지 않는다.** 계약이 그룹 번호를 필수 쿼리로 두어
-   * 빼고 부르면 거부된다.
-   *
-   * 「요청이 나가지 않았다」만 보면 안쪽 방어(던지기)가 켜져 있는 동안 통과해 버린다 —
-   * 그 상태는 조회가 조용히 실패로 앉아 있는 상태이고, 나중에 안쪽 방어를 걷어내면
-   * 그대로 요청이 새어 나간다. 그래서 **가져오기 상태가 멈춤(idle)인지**를 직접 본다.
-   */
   it('코드그룹을 고르기 전에는 조회를 시작하지 않는다', () => {
     const { result } = renderHookWithProviders(() => useCodeValueList(null, false, 1), {
       fetch: createStubFetch([listRoute]),

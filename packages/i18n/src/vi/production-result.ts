@@ -1,12 +1,10 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** P-02-04 생산 작업. */
 export const productionResult: Translated<typeof ko.productionResult> = {
   title: 'Công việc sản xuất',
   flow: {
     work: {
-      /** 라벨을 낸 뒤 왼쪽에 보이는 이 LOT 실적(사용자 지시 2026-11-16). */
       enteredResult: 'Kết quả đã nhập',
       enteredGood: (qty: string, uom: string): string => `Đạt ${qty}${uom === '' ? '' : ` ${uom}`}`,
       untypedDefect: 'Chưa có loại',
@@ -78,7 +76,6 @@ export const productionResult: Translated<typeof ko.productionResult> = {
     },
     currentLot: {
       current: 'LOT hiện tại',
-      /** 이 화면에서 방금 마감한 LOT 표시(사용자 지시 2026-11-16). */
       justCompleted: 'Đã đóng',
       unreliable: (lotNos: string): string =>
         `Không xác định được một LOT hiện tại (LOT ${lotNos}). Đã chặn nhập để kết quả không gắn vào LOT khác. Vui lòng báo cho quản trị viên.`,
@@ -106,7 +103,6 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       loadFailed: 'Không tải được loại lỗi.',
       empty: 'Công đoạn này chưa có loại lỗi.',
       saveOnly: 'Đăng ký lỗi',
-      /** [불량 등록] 확인 창(사용자 지시 2026-11-16). */
       confirmTitle: 'Đăng ký lỗi',
       confirmLead: 'Đăng ký các lỗi sau?',
       confirmNote: 'Khi đăng ký lỗi, nhãn LOT sẽ không được in.',
@@ -147,7 +143,6 @@ export const productionResult: Translated<typeof ko.productionResult> = {
     output: {
       template: 'Nhãn LOT sản xuất',
       issue: 'In nhãn LOT',
-      /** 라벨 스캔을 기다리는 동안 하단 버튼(사용자 지시 2026-11-16). */
       reprint: 'In lại nhãn LOT',
       retryIssue: 'Thử phát hành nhãn lại',
       retryPrint: 'In lại nhãn',
@@ -163,7 +158,6 @@ export const productionResult: Translated<typeof ko.productionResult> = {
     scan: {
       title: 'Quét nhãn',
       label: 'Số LOT',
-      /* ⚠ 한 줄로 합친 문구다(사용자 지시 2026-09-10). */
       mismatch: (lotNo: string): string =>
         `Không phải nhãn LOT vừa in. Hãy tìm nhãn ${lotNo} rồi quét.`,
       completed: 'Đã đóng LOT.',
@@ -289,7 +283,6 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       },
       judgments: { UNDER: 'Thiếu', NORMAL: 'Bình thường', OVER: 'Vượt' },
       remainder: { CARRY_OVER: 'Chuyển sang kỳ sau', WRITE_OFF: 'Xóa bỏ' },
-      /** 마감 사유 선택 칸의 회색 글(시안). */
       reasonPlaceholder: 'Chọn lý do',
       reasonsLoading: 'Đang tải lý do.',
       reasonsFailed: 'Không tải được lý do. Vui lòng kiểm tra kết nối rồi mở lại cửa sổ.',

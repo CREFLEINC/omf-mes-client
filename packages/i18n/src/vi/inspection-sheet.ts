@@ -1,4 +1,3 @@
-/** Tra cứu phiếu kiểm tra sản phẩm (web quản trị · Quản lý chất lượng). */
 export const inspectionSheet = {
   title: 'Tra cứu phiếu kiểm tra sản phẩm',
   breadcrumbRoot: 'Chất lượng',
@@ -27,7 +26,6 @@ export const inspectionSheet = {
     loadFailed: 'Không tải được danh sách phiếu kiểm tra.',
     retry: 'Thử lại',
     openRow: (serialNo: string) => `Xem phiếu ${serialNo}`,
-    /* 목록 · 상세 한 화면(#217) — 고르기 전 상세 자리 안내. */
     pickTitle: 'Hãy chọn phiếu kiểm tra',
     pickHint: 'Chọn phiếu kiểm tra trong danh sách để xem nội dung.',
   },

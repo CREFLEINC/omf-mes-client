@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/api-harness';
 import { DecisionConfirmDialog } from './decision-confirm-dialog';
 
-/** #352 판정 확인 팝업 — 결재 없이 저장하면 바로 반영된다. 값은 지어낸 것이다. */
 const t = messages.dispositionDecision;
 
 const renderDialog = () => {
@@ -29,7 +28,6 @@ const renderDialog = () => {
 };
 
 describe('판정 확인 팝업(#352)', () => {
-  /* 아이콘 클래스는 창(제목 앞 아이콘)에 — [취소] 단추에 붙지 않는다(#360). */
   it('제목 아이콘 클래스는 창에 붙고 [취소] 단추에는 없다', () => {
     renderDialog();
 

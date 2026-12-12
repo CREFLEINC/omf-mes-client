@@ -11,12 +11,6 @@ import {
 import { shortageFixtures } from './fixtures';
 import { toShortageLineView } from './types';
 
-/**
- * 집중 갈래 — **「불러오기」 재실행이 손으로 더한 줄을 지우지 않는가**(D-6).
- *
- * 지우면 사용자는 「내가 지웠나」로 착각하고, 키가 바뀌면 치고 있던 칸의 포커스가 날아간다.
- */
-
 const shortage = shortageFixtures.map(toShortageLineView);
 
 describe('lineDraftsFromShortage', () => {

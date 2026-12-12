@@ -9,10 +9,6 @@ import { Select } from '../../patterns/select';
 
 const t = messages.inspectionSheetTemplate;
 
-/**
- * 새 기준의 기본 정보 — 기준코드 · 기준명(관리용 · omf-all-around#260) · 품목 · 사업부 · 출력 양식.
- * 품목 · 사업부 · 양식은 등록한 뒤에는 바꿀 수 없고, 기준코드 · 기준명은 작성중 버전에서 고친다.
- */
 export interface TemplateBasics {
   templateCode: string;
   templateName: string;
@@ -22,13 +18,10 @@ export interface TemplateBasics {
   formLayoutCode: InspectionSheetLayoutCode;
 }
 
-/** 보일 칸 — `all` 전부, `code` 기준코드 · 기준명만, `scope` 사업부 · 출력 양식만(검사 기준 등록 창의 PQC · #260). */
 export type TemplateBasicPart = 'all' | 'code' | 'scope';
 
-/** 칸 오류 — 열쇠는 `item` · `code` · `name`. */
 export type TemplateBasicErrors = Partial<Record<'item' | 'code' | 'name', string>>;
 
-/** 확인 전에 거르는 빈 칸 — 고칠 수 있게 보인 칸만 본다. */
 export const basicErrorsOf = (
   values: TemplateBasics,
   part: TemplateBasicPart,
@@ -42,7 +35,6 @@ export const basicErrorsOf = (
 };
 
 export interface TemplateBasicDialogProps {
-  /** 창 제목 — 없으면 「새 검사표 기준」. 복사는 「검사표 기준 복사」(omf-all-around#255). */
   title?: string;
   part?: TemplateBasicPart;
   initial: TemplateBasics;
@@ -59,10 +51,6 @@ const Required = () => (
   </span>
 );
 
-/**
- * 품목 · 사업부 · 출력 양식 칸 — 이 창과 검사 기준 「기준 추가」 창(PQC 를 고른 때 · 사용자 지시)이 같이 쓴다.
- * 품목은 누르거나 엔터를 치면 품목 선택 창이 열린다.
- */
 export const TemplateBasicFields = ({
   part = 'all',
   values,
@@ -94,7 +82,6 @@ export const TemplateBasicFields = ({
 
   return (
     <>
-      {/* 세 칸을 한 열로 같은 폭에 쌓는다(사용자 지시 · #208). */}
       <div className="form-grid inspection-sheet-template-basic-grid">
         {part !== 'scope' && (
           <>
@@ -102,7 +89,6 @@ export const TemplateBasicFields = ({
               <span className="field-label">
                 <label htmlFor={ids.code}>{t.editor.templateCode}</label>
               </span>
-              {/* 비우면 그 품목이 쓰던 코드, 없으면 서버가 자동 등록한다(omf-all-around#262). */}
               <TextField
                 id={ids.code}
                 fullWidth
@@ -129,7 +115,6 @@ export const TemplateBasicFields = ({
             </div>
           </>
         )}
-        {/* 품목 — 창을 띄우지 않고 칸에서 바로 찾는다(사용자 지시 2026-11-30): 펼친 목록 맨 위 검색창에 코드나 이름을 친다. */}
         {part === 'all' && (
           <div className="field-cell">
             <span className="field-label">
@@ -179,7 +164,6 @@ export const TemplateBasicFields = ({
               )}
             </div>
             <div className="field-cell">
-              {/* 양식 안내는 칸 이름 옆 ⓘ 로 — 늘 펼쳐 둘 문장은 아니다(관리웹 정리 시안 A). */}
               <span className="field-label inspection-sheet-template-info-label">
                 <label htmlFor={ids.layout}>{t.editor.layout}</label>
                 <Required />
@@ -205,10 +189,6 @@ export const TemplateBasicFields = ({
   );
 };
 
-/**
- * 새 기준의 기본 정보 팝업 — 검사 기준 탭의 「기준 추가」 창과 같다(사용자 지시 · #208).
- * 값은 창 안에만 들고 있다가 「확인」에서 넘긴다 — 취소하면 아무것도 바뀌지 않는다(뒤 상세 칸도 그대로).
- */
 export const TemplateBasicDialog = ({
   title = t.editor.newHeading,
   part = 'all',
@@ -258,7 +238,6 @@ export const TemplateBasicDialog = ({
         values={values}
         onChange={(patch) => {
           setValues((prev) => ({ ...prev, ...patch }));
-          /* 고친 칸의 오류만 걷는다. */
           setErrors((prev) => ({
             ...prev,
             ...(patch.itemId !== undefined && patch.itemId !== null ? { item: undefined } : {}),

@@ -20,7 +20,6 @@ const capturing = (pathname: string, body: unknown, seen: URL[]): StubRoute => (
 });
 
 describe('입하 조회', () => {
-  /* 값 목록이 확정 전이다. 지어내 실으면 값이 달라지는 날 목록이 조용히 빈다. */
   it('상태 코드로 거르지 않는다', async () => {
     const seen: URL[] = [];
     const fetch = createStubFetch([
@@ -35,7 +34,6 @@ describe('입하 조회', () => {
     expect(seen[0]?.searchParams.get('statusCode')).toBeNull();
   });
 
-  /* 계약이 기간을 요구하지 않는다. 창을 지어내면 그 밖의 입하가 없는 것처럼 보인다. */
   it('기간을 지어내 거르지 않는다', async () => {
     const seen: URL[] = [];
     const fetch = createStubFetch([

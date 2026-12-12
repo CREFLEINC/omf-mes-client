@@ -33,22 +33,14 @@ interface HeaderRow {
 }
 
 export interface RevisionCompareDialogProps {
-  /** 이 품목의 Rev — 서버 순서(최신이 위) 그대로. */
   revisions: Routing[];
   initialBaseId: number;
   initialTargetId: number;
   processLabel: (processId: string) => string;
-  /** 조회 실패 표시 — 화면의 조회 실패 배너를 그대로 쓴다. */
   renderLoadError: (error: unknown, onRetry: () => void) => ReactNode;
   onClose: () => void;
 }
 
-/**
- * Rev 비교(사용자 지시 · omf-all-around#231) — 두 Rev 의 기본 정보와 공정 구성을 견준다.
- *
- * 서버에 비교 경로가 없다 — 이미 있는 Rev 목록 · 공정 라인 조회로 두 Rev 를 불러 화면이 견준다(검사 기준 버전 비교와 같은 방식).
- * 보기 전용이라 저장할 것이 없다.
- */
 export const RevisionCompareDialog = ({
   revisions,
   initialBaseId,
@@ -70,7 +62,6 @@ export const RevisionCompareDialog = ({
     value: String(revision.routingId),
     label: `${t.values.revision(revision.routingVersion)} · ${resolveRoutingStatus(revision.statusCode).label}`,
   }));
-  /* 같은 Rev 끼리는 견줄 것이 없다 — 반대쪽에서 고른 Rev 는 선택지에서 뺀다. */
   const optionsExcept = (id: number) => options.filter((option) => option.value !== String(id));
   const revisionOf = (id: number) => revisions.find((revision) => revision.routingId === id);
   const labelOf = (id: number): string => {
@@ -121,7 +112,6 @@ export const RevisionCompareDialog = ({
     const allRows = compareOperations(baseOperations.data.items, targetOperations.data.items);
     const rows = hideSame ? allRows.filter((row) => row.status !== 'same') : allRows;
 
-    /* 바뀐 값은 파랑, 추가는 초록, 삭제는 빨강 — 검사 기준 버전 비교와 같은 칸 색(CSS 가 td 를 칠한다). */
     const cell = (value: string, tone?: 'changed' | 'added' | 'removed'): ReactNode =>
       tone === undefined ? (
         value
@@ -140,8 +130,6 @@ export const RevisionCompareDialog = ({
         render: (row) => cell(row.target, row.changed ? 'changed' : undefined),
       },
     ];
-    /* 공정 · 두 Rev 의 공정명 · 변경 칩 — 검사 기준 버전 비교와 같은 칸 구성 · 너비(사용자 지시 · #231).
-     * 바뀐 칸은 칩에 마우스를 올리면 「이름: 전 → 후」로 보인다. */
     const operationName = (operation: OperationCompareRow['base']): string =>
       operation === null ? t.values.empty : operation.operationName;
     const operationColumns: Column<OperationCompareRow>[] = [

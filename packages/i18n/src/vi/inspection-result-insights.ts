@@ -1,12 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-03-05 검사실적·검사결과 조회. 결과 목록·요약·불량률 추이·불량 분포와 측정치 전체 보기.
- *
- * ⚠ 「실적」은 사이드바가 `thực hiện` 으로 세웠다(`nav-tree.ts`) — 같은 말을 쓴다.
- * 「검사」(`kiểm tra`)와 「검교정」(`hiệu chuẩn`)은 용어집의 짝이고 서로 바꿔 쓰지 않는다.
- */
 export const inspectionResultInsights: Translated<typeof ko.inspectionResultInsights> = {
   title: 'Tra cứu thực hiện · kết quả kiểm tra',
   breadcrumbRoot: 'Chất lượng',
@@ -80,7 +74,6 @@ export const inspectionResultInsights: Translated<typeof ko.inspectionResultInsi
     lotFailed: 'Không xác nhận được số LOT.',
     inspectedAtWithRound: (inspectedAt: string, round: number): string =>
       `${inspectedAt} / lần ${String(round)}`,
-    /** 005 D-18 — 입하 LOT IQC 결과(`confirmCycle` 있음)는 확정 주기로 「처음」·「재검 n차」. */
     firstCycle: 'Lần đầu',
     reinspectionCycle: (n: number): string => `Kiểm tra lại lần ${String(n)}`,
     inspectedAtWithCycle: (inspectedAt: string, cycleLabel: string): string =>

@@ -74,61 +74,35 @@ export const StockTransferScreen = () => {
   const online = useOnlineStatus();
 
   const [type, setType] = useState<TransferType>(NORMAL);
-  /** 보내기 · 받기 탭(사용자 결정 2026-12-02, 시안 A). */
   const [tab, setTab] = useState<'send' | 'receive'>('send');
-  /**
-   * 보낼 때는 도착 창고만 고른다(QC 2026-12-09) — 자재창고와 생산창고는 부서가 달라 보내는 쪽이 받는 쪽의 위치를 모른다.
-   * 위치는 받는 쪽이 도착할 때 정한다.
-   */
   const [toWarehouseId, setToWarehouseId] = useState<number | null>(null);
   const [scannedLocation, setScannedLocation] = useState<string | null>(null);
   const [scannedLot, setScannedLot] = useState<string | null>(null);
   const [lines, setLines] = useState<DraftLine[]>([]);
-  /** 이미 담은 LOT 을 또 찍었을 때 그 LOT — 결과 칸 회색 · 표의 그 줄 회색(사용자 지시 2026-11-20). */
   const [duplicateLotId, setDuplicateLotId] = useState<number | null>(null);
-  /** 방금 담은 LOT — 결과 칸 초록 · 표의 그 줄 초록. */
   const [addedLotId, setAddedLotId] = useState<number | null>(null);
-  /** 결과가 바뀔 때마다 하나씩 — 표가 강조한 줄로 옮겨 간다. */
   const [scanKey, setScanKey] = useState(0);
-  /** 시트로 연 LOT. */
   const [viewLotId, setViewLotId] = useState<number | null>(null);
-  /* 옮길 재고가 없는 까닭 — 아예 없음과 아직 도착하지 않음(이동 중)은 현장이 할 일이 다르다. */
   const [stockGap, setStockGap] = useState<false | 'noStock' | 'inTransit'>(false);
   const [unknownBusinessUnit, setUnknownBusinessUnit] = useState(false);
-  /** 스캔한 LOT 이 대기 · 폐기면 그 안내(US1-6). 재고 없음보다 먼저 말한다 — 까닭이 다르다. */
   const [lifecycleNotice, setLifecycleNotice] = useState<string | null>(null);
-  /** 반출이 선 뒤의 이동. 이것이 있으면 화면은 도착만 남았다. */
   const [shipped, setShipped] = useState<{
     transfer: StockTransfer;
     lines: StockTransferLine[];
   } | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  /** 받기 탭에서 스캔한 라벨. 그 LOT 이 든 도착 대기 이동을 연다(보내기로 넘기지 않는다). */
   const [arrivalLot, setArrivalLot] = useState<string | null>(null);
-  /** 받기 탭에서 스캔한 LOT 이 도착 대기 이동 어디에도 없다. */
   const [noArrival, setNoArrival] = useState(false);
-  /** 방금 반출이 서버에 닿았다 — 다음 스캔·[이어서 하기]까지 초록 띠로 알린다(omf-all-around#345). */
   const [shipNotice, setShipNotice] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  /* 단말 키보드는 키가 촘촘하고 올라오면 라인 목록과 기록 단추를 덮는다. */
   const [keypadFor, setKeypadFor] = useState<number | null>(null);
-  /*
-   * 보내는 중인가. 상태로 두면 같은 틱에 두 번 누른 것을 막지 못한다 - 다시 그리기 전에
-   * 두 번째가 들어와 같은 물건이 두 번 반출된다.
-   */
   const inFlight = useRef(false);
-  /* 효과 안에서 지금 담긴 줄을 본다 — 상태 갱신 함수 안에서 소리를 내면 두 번 울릴 수 있다. */
   const linesRef = useRef<DraftLine[]>([]);
   linesRef.current = lines;
 
   const warehouses = useWarehouses();
   const unfinished = useUnfinishedTransfers();
-  /*
-   * 도착할 때 스캔한 위치는 창고를 가리지 않고 코드로 찾는다(사용자 지적 2026-12-02 「분명 location 이 존재하는데 위치를
-   * 찾지 못했습니다」) — 그런 뒤 이동의 도착 창고 위치인지 본다.
-   */
   const destination = useLocationByCodeAnywhere(scannedLocation);
-  /* 도착 창고의 구역 — 「창고 전체」 자리와 위치를 나눈 창고인지가 여기서 나온다. */
   const toZones = useZones(shipped?.transfer.toWarehouseId ?? toWarehouseId);
   const foundLot = useScannedLot(scannedLot);
   const arrivalFound = useScannedLot(arrivalLot);
@@ -136,36 +110,23 @@ export const StockTransferScreen = () => {
   const source = sourceEndOf(lines);
   const lotMissing = scannedLot !== null && foundLot.data === null;
   const itemLabels = useItemLabels(lines.map((line) => line.itemId));
-  /* 도착(이어서 하기) — 옮기는 줄의 품목 · LOT 번호. 줄에는 대리키만 있다. */
   const arriveItems = useItemLabels(shipped?.lines.map((line) => line.itemId) ?? []);
   const arriveLots = useLotsById(shipped?.lines.map((line) => line.lotId) ?? []);
 
   const toWarehouse = (warehouses.data ?? []).find((each) => each.warehouseId === toWarehouseId);
   const whole = wholeOf(toZones.data ?? []);
-  /* 사람이 만든 구역이 있으면 위치를 나눈 창고 — 받는 쪽이 놓은 자리를 스캔한다. 없으면 「창고 전체」 하나뿐이다. */
   const divided = (toZones.data ?? []).some(isDividingLocation);
   const scannedPlace = destination.data ?? null;
-  /* 이어서 하기 — 이동의 도착 창고가 아닌 위치는 받지 않는다. */
   const wrongArrival =
     shipped !== null &&
     scannedPlace !== null &&
     scannedPlace.warehouseId !== shipped.transfer.toWarehouseId;
-  /*
-   * 반출 계약은 라인마다 도착 위치를 요구한다. 보내는 쪽은 위치를 모르므로 도착 창고의 「창고 전체」를 싣고, 받는 쪽이
-   * 도착에서 놓은 자리로 고쳐 적는다.
-   */
   const shipLocation = whole;
-  /* 도착 — 위치를 나눈 창고는 스캔한 자리, 나누지 않은 창고는 「창고 전체」(붙일 라벨이 없다). */
   const arriveLocation = divided ? (wrongArrival ? null : scannedPlace) : whole;
   const held = heldLines(lines);
 
-  /*
-   * 큐에 담긴 것은 서버 응답에 없다. 읽기 전에는 담긴 것이 없는 것과 구별되지 않아 그 사이에
-   * 다시 반출하게 되므로, 읽기 전에는 담긴 것으로 세어 막아 둔다.
-   */
   const queued = loaded
     ? queuedShipsFor(
-        /* 위치 이동(위치 이동 화면)도 함께 센다 — 아직 가지 않은 이동이 있는 LOT 은 출발 위치가 곧 바뀐다. */
         [...pendingOf(SHIP_LABEL), ...pendingOf(MOVE_LABEL)],
         lines.map((line) => line.lotId),
       )
@@ -186,11 +147,6 @@ export const StockTransferScreen = () => {
     worker !== null,
   );
 
-  /*
-   * 스캔한 LOT 을 목록에 얹는다. 재고가 온 뒤에 일어나야 해서 렌더 중에 하지 않는다.
-   *
-   * 같은 LOT 을 두 번 세면 같은 물건을 두 번 옮기는 것이 된다.
-   */
   useEffect(() => {
     const lot = foundLot.data;
     const rows = balances.data;
@@ -230,7 +186,6 @@ export const StockTransferScreen = () => {
     setStockGap(false);
     setUnknownBusinessUnit(false);
 
-    /* 같은 LOT 을 두 번 세면 같은 물건을 두 번 옮기는 것이 된다 — 담지 않고 몇 번 줄인지 회색으로. */
     if (linesRef.current.some((each) => each.lotId === lot.lotId)) {
       setDuplicateLotId(lot.lotId);
       signal('warn');
@@ -254,14 +209,12 @@ export const StockTransferScreen = () => {
               businessUnitId,
               onHandQty: at.onHandQty,
               held: lot.held === true,
-              /* 재고 전량으로 채워 둔다 — 덜 옮길 때만 고친다(사용자 결정 2026-11-20). */
               qty: String(at.onHandQty),
             },
           ],
     );
   }, [foundLot.data, balances.data, warehouses.data]);
 
-  /* 찾지 못한 번호 — 담지 않음 빨강과 거부음. 위치 라벨도 여기 든다 — 같은 창고 안 이동은 위치 이동 화면이 맡는다. */
   const notFound = lotMissing;
 
   useEffect(() => {
@@ -271,10 +224,6 @@ export const StockTransferScreen = () => {
     }
   }, [notFound]);
 
-  /*
-   * 받기 탭에서 찍은 LOT — 그 LOT 이 든 도착 대기 이동을 바로 연다. 전에는 스캔하면 보내기 탭으로 넘어가 반출 목록에
-   * 담았다(사용자 지적 2026-12-10).
-   */
   useEffect(() => {
     const lot = arrivalFound.data;
 
@@ -331,12 +280,6 @@ export const StockTransferScreen = () => {
   const nameOf = (line: DraftLine): string =>
     t.from.name(itemLabels.get(line.itemId)?.itemCode ?? '', line.lotNo);
 
-  /*
-   * 뒤로가기는 화면 안 단계를 먼저 되돌린다. 라우터 이력에는 이 화면 하나뿐이라, 두지 않으면
-   * 이어서 하던 이동을 놓치고 작업 목록까지 나간다.
-   *
-   * 안쪽부터 되돌리도록 조건을 서로 배타로 둔다.
-   */
   useBackStep(shipped !== null, () => {
     restart();
   });
@@ -347,10 +290,6 @@ export const StockTransferScreen = () => {
     setDuplicateLotId(null);
     setStockGap(false);
   };
-  /*
-   * 반출 전에 스캔해 둔 자재가 있으면 뒤로가기 · 홈으로 나가기 전에 한 번 묻는다. 전에는 묻지 않고 비워,
-   * 뒤로가기 한 번에 처음부터 다시 스캔했다.
-   */
   const holding = shipped === null && lines.length > 0;
   useBackStep(holding && outcome !== null, clearLines);
   const unsavedGuard = useUnsavedGuard(holding && outcome === null, clearLines);
@@ -358,17 +297,9 @@ export const StockTransferScreen = () => {
     setViewLotId(null);
   });
 
-  /*
-   * 한 창고에 개수로 세는 품목과 무게로 세는 품목이 섞여 있다. 단위가 빠지면 370 이 삼백일흔
-   * 개인지 삼백일흔 킬로그램인지 가릴 수 없고, 그 판단이 그대로 재고 이동으로 나간다.
-   */
   const uoms = useUomCodes(true);
   const uomOf = (uomId: number | null | undefined) => uomLabelOf(uoms.data, uomId);
 
-  /*
-   * 숫자판이 지금 적고 있는 줄. 목록 밖에 서므로 자리를 번호가 아니라 줄 자체로 든다 - 줄을
-   * 빼면 숫자판도 함께 닫힌다.
-   */
   const keypadAt = lines.findIndex((line) => line.lotId === keypadFor);
   const keypad = keypadAt === -1 ? null : { at: keypadAt, line: lines[keypadAt] as DraftLine };
 
@@ -389,7 +320,6 @@ export const StockTransferScreen = () => {
   };
 
   const send = async (draft: ReturnType<typeof toShipDraft>): Promise<Outcome | null> => {
-    /* 담기지 못하면 적은 것이 어디에도 없다. 말하지 않으면 사람은 옮긴 줄 안다. */
     try {
       await enqueue(draft);
     } catch {
@@ -400,10 +330,6 @@ export const StockTransferScreen = () => {
     const result = await flush().catch(() => null);
     const mine = (each: { idempotencyKey: string }) => each.idempotencyKey === draft.idempotencyKey;
 
-    /*
-     * 자기가 부른 보내기의 결과만 보면 셸이 도는 다른 회차에서 되돌려진 건을 놓친다 - 화면은
-     * 빈 결과를 받아 담아 두었다고 잘못 말한다.
-     */
     if (
       (result !== null && result.rejected.some((each) => mine(each.entry))) ||
       isRejected(draft.idempotencyKey)
@@ -450,10 +376,6 @@ export const StockTransferScreen = () => {
         return;
       }
 
-      /*
-       * 반출이 서버에 닿아야 도착이 그 이동을 가리킬 수 있다. 닿지 않은 채로 도착을 담으면
-       * 없는 이동을 가리켜 되돌아온다.
-       */
       void unfinished.refetch();
       setOutcome(null);
       setLines([]);
@@ -529,7 +451,6 @@ export const StockTransferScreen = () => {
   const added = lines.find((line) => line.lotId === addedLotId) ?? null;
   const duplicateAt = lines.findIndex((line) => line.lotId === duplicateLotId);
 
-  /* 담지 못한 까닭 — 자재 LOT 이 아닌 값 · 대기 · 폐기 · 재고 없음 · 사업장 모름. */
   const rejectOf = (): { title: string; body: string | null; clear: () => void } | null => {
     if (foundLot.isError) {
       return {
@@ -566,10 +487,6 @@ export const StockTransferScreen = () => {
   };
   const reject = rejectOf();
 
-  /*
-   * 스캔 칸 바로 아래 알림 한 자리(사용자 지시 2026-12-02) — 문장으로, 오른쪽 ✕ 로 닫는다. 담음 · 이미 담음 · 담지 않음 ·
-   * 반출 결과 가운데 마지막 하나만. 자재 LOT 번호는 적지 않는다.
-   */
   const notice =
     scannedLot !== null && foundLot.isPending ? (
       <p role="status">{t.scan.checking}</p>
@@ -605,7 +522,6 @@ export const StockTransferScreen = () => {
       />
     ) : null;
 
-  /* 받기 탭 알림 — 확인 중 · 등록되지 않은 라벨 · 도착 대기 이동에 없음. */
   const receiveNotice =
     arrivalLot !== null && (arrivalFound.isPending || unfinished.isPending) ? (
       <p role="status">{t.scan.checking}</p>
@@ -641,7 +557,6 @@ export const StockTransferScreen = () => {
       />
     ) : null;
 
-  /* 손으로 넣는 길 — 스캔 칸 하나에 하나(공유계약 D-3). */
   const manualTool = (field: typeof sendField, label: string, submit: string) => (
     <IconButton
       icon={field.manual ? 'keyboard_return' : 'keyboard'}
@@ -651,11 +566,6 @@ export const StockTransferScreen = () => {
     />
   );
 
-  /*
-   * 도착(이어서 하기) — 무엇을 옮기는 중인지(도착할 LOT 표)를 보이고 놓은 자리만 찍는다(사용자 지시 2026-11-20).
-   * LOT 을 하나씩 다시 찍지는 않는다 — 계약상 도착은 위치 하나와 반출한 라인 전체다. 스캔 칸은 보내기와 같은 맨 위 자리.
-   * 위치를 나누지 않은 창고는 찍을 라벨이 없어 스캔 칸 없이 「창고 전체」로 받는다.
-   */
   if (shipped !== null) {
     return (
       <div className="stock-transfer with-bottom-action-bar">
@@ -732,10 +642,6 @@ export const StockTransferScreen = () => {
     );
   }
 
-  /*
-   * 자재가 있는 창고는 선택지에서 뺀다 — 같은 창고 안 위치 이동은 홈의 「위치 이동」이 맡는다(사용자 결정 2026-12-10).
-   * 전에는 여기서 자기 창고를 고르면 위치 이동으로 바뀌어, 메뉴와 탭 이름만 보고는 찾을 수 없었다.
-   */
   const toWarehouseOptions = (warehouses.data ?? [])
     .filter((each) => !each.isExternal)
     .filter((each) => source === null || each.warehouseId !== source.warehouseId)
@@ -763,10 +669,6 @@ export const StockTransferScreen = () => {
         ))}
       </fieldset>
 
-      {/*
-       * 도착 창고만 고른다(QC 2026-12-09) — 위치는 받는 쪽이 정한다. 이름이 같은 창고가 있어(제품 창고 (영업) 둘) 코드를
-       * 앞에 둔다.
-       */}
       <div className="stock-transfer__dest-field">
         <label htmlFor="stock-transfer-to-warehouse">{t.to.warehouseLabel}</label>
         <Select
@@ -790,15 +692,12 @@ export const StockTransferScreen = () => {
         <FailureBanner variant="error" title={failureText(toZones.error, t.to.loadFailed)} />
       ) : null}
 
-      {/* 도착 창고를 먼저 고른 뒤 그 창고의 자재를 스캔했다 — 선택지로는 막지 못한 경우다. 같은 창고 안은 위치 이동이 맡는다. */}
       {sameWarehouse ? (
         <AlertBanner variant="error" title={t.to.sameWarehouse}>
           {t.to.sameWarehouseWhy}
         </AlertBanner>
       ) : null}
-      {/* 헤더는 출발 창고를 하나만 받는다. 섞으면 없는 자리에서 빼는 것이 된다. */}
       {mixed ? <AlertBanner variant="error" title={t.from.mixedWarehouse} /> : null}
-      {/* 결정 14 — 보류는 막지 않고 알린다. 막으면 현장이 물건을 못 옮긴다. */}
       {held.length > 0 ? (
         <AlertBanner variant="warning" title={t.hold.title(held.length)}>
           {t.hold.description}
@@ -831,12 +730,10 @@ export const StockTransferScreen = () => {
           title={failureText(unfinished.error, t.unfinished.loadFailed)}
         />
       ) : null}
-      {/* 다른 단말이 반출한 것은 오프라인에서 오지 않는다. 없다고 단정하면 안 된다. */}
       {!online ? <p className="stock-transfer__note">{t.unfinished.offline}</p> : null}
       {unfinished.isSuccess && unfinished.data.length === 0 ? (
         <p className="stock-transfer__note">{t.unfinished.none}</p>
       ) : null}
-      {/* 한 줄씩 — 이동 번호 · 라인 수 · 출발 → 도착, 오른쪽 [이어서 하기](사용자 지시 2026-11-20). */}
       {(unfinished.data ?? []).length === 0 ? null : (
         <div className="transfer-tally__box">
           <table
@@ -893,7 +790,6 @@ export const StockTransferScreen = () => {
           : 'stock-transfer with-bottom-action-bar docked-pad-open'
       }
     >
-      {/* 스캔 칸은 맨 위 하나 — 자재 LOT 라벨을 반출 목록에 담는다(시안 A). */}
       <ScanZone
         field={sendField}
         label={t.scan.label}
@@ -913,7 +809,6 @@ export const StockTransferScreen = () => {
         </AlertBanner>
       ) : null}
 
-      {/* 받기 탭 이름표에 남은 건수는 적지 않는다(탭 이름표 건수 금지, 사용자 지시 2026-11-23). */}
       <Tabs
         aria-label={t.tabs.label}
         value={tab}

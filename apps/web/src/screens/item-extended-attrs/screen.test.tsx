@@ -42,7 +42,6 @@ interface RecordedRequest {
   body: string;
 }
 
-/** 요청을 기록하면서 스텁 규칙으로 응답한다. 규칙에 없는 요청은 하네스가 던져 스텁 누락을 드러낸다. */
 const createRecordingFetch = (
   routes: StubRoute[],
 ): { fetch: StubFetch; requests: RecordedRequest[] } => {
@@ -79,12 +78,6 @@ const itemListRoute = (items = itemFixtures, pageMeta: PageStub = DEFAULT_PAGE):
   respond: () => jsonResponse({ items, page: pageMeta }),
 });
 
-/**
- * 품목 상세 — `ETag`가 함께 온다(계약 실측).
- *
- * `editability`는 목 서버가 실제로 주는 어긋난 조합(`codeEditable:false` + `reason:'EDITABLE'`)을
- * 그대로 둔다. **화면이 이 값을 읽지 않는다**는 것이 결정 1이다.
- */
 const itemDetailRoute = (itemId = 1001): StubRoute => ({
   match: (request) => isGet(request, `${ITEMS_PATH}/${String(itemId)}`),
   respond: () =>
@@ -110,7 +103,6 @@ const errorRoute = (pathname: string, status = 500): StubRoute => ({
 const isPut = (request: Request, pathname: string): boolean =>
   request.method === 'PUT' && new URL(request.url).pathname === pathname;
 
-/** 확장 속성 저장 — 성공. 응답에도 `ETag`가 온다(계약 실측). */
 const itemSaveRoute = (itemId = 1001): StubRoute => ({
   match: (request) => isPut(request, `${ITEMS_PATH}/${String(itemId)}`),
   respond: () =>
@@ -122,19 +114,11 @@ const itemSaveRoute = (itemId = 1001): StubRoute => ({
     ),
 });
 
-/** 확장 속성 저장 — 실패. 상태 코드와 본문을 그대로 받는다. */
 const itemSaveFailureRoute = (status: number, body: unknown, itemId = 1001): StubRoute => ({
   match: (request) => isPut(request, `${ITEMS_PATH}/${String(itemId)}`),
   respond: () => jsonResponse(body, { status }),
 });
 
-/* ── 단위 환산 ─────────────────────────────────────────────────────────────── */
-
-/**
- * 행 단위 이름 조회(결정 12)의 응답.
- *
- * 픽스처에 없는 번호(9001)는 **404**로 둔다 — 그 행만 「알 수 없음」이 되는지 본다.
- */
 const itemDetailByIdRoute = ({ withEtag = true } = {}): StubRoute => ({
   match: (request) =>
     request.method === 'GET' && /^\/mdm\/items\/\d+$/.test(new URL(request.url).pathname),
@@ -146,17 +130,11 @@ const itemDetailByIdRoute = ({ withEtag = true } = {}): StubRoute => ({
 
     return jsonResponse(
       { item, editability: { codeEditable: false, reason: 'EDITABLE', referenceCount: 3 } },
-      /*
-       * 토큰 없는 갈래를 만들 수 있어야 한다. 확장 속성 저장은 이 상세의 토큰에 매이므로
-       * (§5.3 1행) 토큰이 없으면 저장이 나가지 않아야 하는데, 토큰이 늘 있는 상황만
-       * 검사하면 `etagPath`를 잘못 준 코드가 그대로 통과한다.
-       */
       withEtag ? { headers: { ETag: 'W/"7"' } } : {},
     );
   },
 });
 
-/** 단위 환산 목록 — client#602로 `ETag`가 생겼다. 쪽 나눔은 여전히 없다. */
 const uomConversionsRoute = (
   items = uomConversionFixtures,
   itemId = 1001,
@@ -171,12 +149,9 @@ const uomConversionSaveRoute = (items = uomConversionFixtures, itemId = 1001): S
   respond: () => jsonResponse({ items }),
 });
 
-/* ── 자재 명세서 ───────────────────────────────────────────────────────────── */
-
 const BOMS_PATH = '/planning/boms';
 const setDefaultPath = (bomId: number): string => `${BOMS_PATH}/${String(bomId)}:set-default`;
 
-/** BOM 헤더 목록 — `ETag`도 쪽 나눔도 없다(계약 실측). `parentItemId`가 필수 쿼리다. */
 const bomListRoute = (items = bomFixtures): StubRoute => ({
   match: (request) => isGet(request, BOMS_PATH),
   respond: () => jsonResponse({ items }),
@@ -190,7 +165,6 @@ const setDefaultFailureRoute = (status: number, body: unknown, bomId = 2001): St
 
 const componentsPath = (bomId: number): string => `${BOMS_PATH}/${String(bomId)}/components`;
 
-/** 구성품 목록 — **`ETag`가 없다**(계약 실측 L). 쪽 나눔도 없다. */
 const bomComponentsRoute = (items = bomComponentFixtures, bomId = 2001): StubRoute => ({
   match: (request) => isGet(request, componentsPath(bomId)),
   respond: () => jsonResponse({ items }),
@@ -198,16 +172,11 @@ const bomComponentsRoute = (items = bomComponentFixtures, bomId = 2001): StubRou
 
 const ROUTINGS_PATH = '/planning/routings';
 
-/** Routing Rev 목록 — `itemId`가 필수 쿼리다. */
 const routingsRoute = (items = routingFixtures): StubRoute => ({
   match: (request) => isGet(request, ROUTINGS_PATH),
   respond: () => jsonResponse({ items }),
 });
 
-/**
- * Rev별 공정 라인. **Rev마다 요청이 하나씩 나간다** — 계약에 「품목의 공정 라인을 한꺼번에
- * 받는」 오퍼레이션이 없다.
- */
 const routingOperationsRoute = (byRoutingId = routingOperationFixtures): StubRoute => ({
   match: (request) =>
     request.method === 'GET' &&
@@ -231,17 +200,6 @@ interface SubsidiaryRouteOverrides {
   uomConversions?: StubRoute;
 }
 
-/**
- * 단위 환산 탭을 그릴 때 필요한 스텁 한 벌. 하나만 빠져도 하네스가 던진다.
- *
- * **덧붙이기로는 갈아 끼울 수 없다.** `createStubFetch`는 **첫 일치**로 응답하므로
- * `[...subsidiaryRoutes(), uomConversionsRoute(다른 목록)]`은 앞의 규칙이 이겨 덧붙인 쪽이 죽는다 —
- * 테스트가 의도한 자료를 **한 번도 만들지 못한 채 통과한다.**
- * 갈아 끼울 것은 반드시 이 인자로 넘긴다.
- *
- * 다른 품목(`…(items, 1002)`)이나 쓰기(`…SaveRoute()`)는 경로·메서드가 달라 겹치지 않으므로
- * 그대로 덧붙여도 된다.
- */
 const subsidiaryRoutes = (overrides: SubsidiaryRouteOverrides = {}): StubRoute[] => [
   itemListRoute(),
   overrides.itemDetail ?? itemDetailByIdRoute(),
@@ -249,18 +207,8 @@ const subsidiaryRoutes = (overrides: SubsidiaryRouteOverrides = {}): StubRoute[]
   overrides.uomConversions ?? uomConversionsRoute(),
 ];
 
-/** UUID 형식인지. 고정 문자열 멱등 키를 쓰면 서버가 400으로 되돌린다(계약 실측). */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/**
- * 주소를 핸들러를 거치지 않고 바꿔 보기 위한 탐침.
- *
- * 하네스가 `MemoryRouter`라 브라우저 히스토리가 없다 — 라우터가 쌓은 칸을 보려면
- * 트리 안에서 `navigate(-1)`을 부르고 그때의 주소를 읽는 수밖에 없다.
- *
- * `go`는 **공유된 링크·주소 직접 편집** 경로다. 화면의 클릭 핸들러가 만들 수 없는 조합
- * (예: 품목만 바뀌고 `bom`은 그대로)을 만들 수 있어야 「주소가 정본이다」가 실제로 검사된다.
- */
 interface HistoryProbe {
   search: () => string;
   back: () => void;
@@ -281,10 +229,6 @@ const RouterProbe = () => {
 
 const CODE_VALUES_PATH = '/mdm/code-values';
 
-/**
- * 코드 그룹별 값 목록. 그룹은 **이름으로** 가리킨다(`codeGroupCode`) — 채번 식별자는 환경마다 다르다.
- * 상태·MES 구분은 합성 코드(`fixtures.ts`)에 합성 이름을 붙인다 — 실제 코드값을 지어내지 않는다.
- */
 const CODE_VALUES: Record<string, { code: string; codeName: string }[]> = {
   ITEM_TYPE: [
     { code: 'RAW_MATERIAL', codeName: '원자재' },
@@ -295,7 +239,6 @@ const CODE_VALUES: Record<string, { code: string; codeName: string }[]> = {
   MES_CATEGORY: [{ code: 'SYN-MES-CAT-A', codeName: '합성 구분 A' }],
 };
 
-/** 코드값 — 좌 목록이 어느 시험이든 부르므로 규칙 맨 뒤에 늘 둔다. 모르는 그룹은 빈 목록이다 */
 const codeValuesRoute = (): StubRoute => ({
   match: (request) => isGet(request, CODE_VALUES_PATH),
   respond: (request) => {
@@ -347,22 +290,14 @@ const requestsTo = (requests: RecordedRequest[], pathname: string): RecordedRequ
   requests.filter((request) => request.url.pathname === pathname);
 
 const itemListPane = (): HTMLElement => screen.getByRole('region', { name: '품목 목록' });
-/** 조회 조건의 품목유형 선택칸. */
 const typeSelect = (): HTMLElement => screen.getByRole('combobox', { name: '품목유형' });
 
-/** 원본 사실 칸(한 줄) — 오른쪽 구획 머리. 확장 속성 폼은 그 아래 탭이다. */
 const itemOriginPane = (): HTMLElement => screen.getByLabelText('품목 원본 정보');
 
 const selectFirstItem = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('button', { name: 'SYN-ITEM-01 선택' }));
 };
 
-/**
- * 원본 구획의 **내용**이 도착할 때까지 기다린다.
- *
- * 구획 자체는 불러오는 중에도 있다(`role="region"`) — 그 상태에는 입력칸도 버튼도 없어
- * 경계 단언이 헛돈다. 값이 실제로 그려진 뒤에 재야 한다.
- */
 const findOriginContent = (): Promise<HTMLElement> => screen.findByLabelText('품목코드');
 
 describe('ItemExtendedAttrsScreen — 좌 목록', () => {
@@ -399,11 +334,6 @@ describe('ItemExtendedAttrsScreen — 좌 목록', () => {
   });
 });
 
-/**
- * M11 — 품목을 고르기 전에는 우 칸 조회가 0회다.
- *
- * `enabled` 없이 조회하면 경로에 `0`을 실은 상세 요청이 나간다.
- */
 describe('ItemExtendedAttrsScreen — 품목 미선택 (M11)', () => {
   it('우 칸 조회 요청이 0회다', async () => {
     const { requests } = renderScreen([itemListRoute()]);
@@ -421,7 +351,6 @@ describe('ItemExtendedAttrsScreen — 품목 미선택 (M11)', () => {
     expect(await screen.findByText('품목을 선택하세요')).toBeInTheDocument();
   });
 
-  /* 식별자는 1부터 매겨진다 — 어떤 자원도 가리키지 않는 값으로 조회하지 않는다. */
   it('주소의 품목 번호가 이상하면 상세를 조회하지 않는다', async () => {
     const { requests } = renderScreen([itemListRoute()], '?item=abc');
 
@@ -456,13 +385,11 @@ describe('ItemExtendedAttrsScreen — 품목 선택과 원본 구획', () => {
 
     const pane = await screen.findByLabelText('품목 원본 정보');
     expect(within(pane).getByLabelText('품목코드')).toHaveTextContent('SYN-ITEM-01');
-    /* 단위는 코드만 — 「ERP 연동 현황·이력」의 품목 탭과 같은 표기. */
     await waitFor(() => {
       expect(within(pane).getByLabelText('기준 단위')).toHaveTextContent('SYN-UOM-01');
     });
   });
 
-  /* 한 조작은 주소 갱신을 한 번만 낸다 — 뒤로가기가 사용자가 본 적 없는 중간 상태로 떨어지지 않는다. */
   it('품목을 고른 뒤 뒤로가기 한 번이면 고르기 전 주소로 돌아온다', async () => {
     const { history, user } = renderScreen([itemListRoute(), itemDetailRoute(), uomsRoute()]);
 
@@ -494,7 +421,6 @@ describe('ItemExtendedAttrsScreen — 품목 선택과 원본 구획', () => {
     });
   });
 
-  /* 알리지 않으면 이름이 이유 없이 비어 보이고 사용자는 값이 사라진 줄 안다. */
   it('단위 목록이 잘리면 그 사실을 알린다', async () => {
     const { user } = renderScreen([
       itemListRoute(),
@@ -526,11 +452,6 @@ describe('ItemExtendedAttrsScreen — 품목 선택과 원본 구획', () => {
   });
 });
 
-/**
- * M01 — 원본 구획에 쓰기 수단이 없다(화면 수준).
- *
- * 이슈 #14 §6의 첫 번째 함정. 서버가 원본 열의 편집을 막지 않으므로 **화면이 경계를 지킨다.**
- */
 describe('ItemExtendedAttrsScreen — 원본 구획에 쓰기 수단이 없다 (M01)', () => {
   it('원본 구획에 폼 컨트롤이 0개다', async () => {
     const { user } = renderScreen([itemListRoute(), itemDetailRoute(), uomsRoute()]);
@@ -556,11 +477,6 @@ describe('ItemExtendedAttrsScreen — 원본 구획에 쓰기 수단이 없다 (
   });
 });
 
-/**
- * M12 — 품목 신규 생성 경로가 없다.
- *
- * 계약에 `POST /mdm/items`가 없다. 좌 목록에 「추가」를 두거나 그 요청을 부르면 잡힌다.
- */
 describe('ItemExtendedAttrsScreen — 신규 생성 경로가 없다 (M12)', () => {
   it('화면 어디에서도 품목을 만드는 요청이 나가지 않는다', async () => {
     const { requests, user } = renderScreen([itemListRoute(), itemDetailRoute(), uomsRoute()]);
@@ -584,11 +500,6 @@ describe('ItemExtendedAttrsScreen — 신규 생성 경로가 없다 (M12)', () 
   });
 });
 
-/**
- * M07 — 좌 목록 조건 변경이 선택과 쪽을 비운다.
- *
- * 보이는 행이 달라지는데 선택이 남으면 우 칸의 내용이 어디서 온 것인지 알 수 없다.
- */
 describe('ItemExtendedAttrsScreen — 선택 수명 (M07)', () => {
   it('조건을 바꾸면 고른 품목과 쪽이 비워진다', async () => {
     const { history, user } = renderScreen(
@@ -647,10 +558,7 @@ describe('ItemExtendedAttrsScreen — 선택 수명 (M07)', () => {
   });
 });
 
-/* ── 탭 ─────────────────────────────────────────────────────────────────── */
-
 describe('ItemExtendedAttrsScreen — 탭', () => {
-  /* **만든 탭만 넣는다.** 아직 없는 탭을 목록에 두면 「눌러도 빈 화면」이 생긴다. */
   it('만든 탭만 렌더한다', async () => {
     renderScreen([itemListRoute(), itemDetailRoute(), uomsRoute()], '?item=1001');
 
@@ -663,7 +571,6 @@ describe('ItemExtendedAttrsScreen — 탭', () => {
     ]);
   });
 
-  /* 「먼저 고르세요」를 두 번 쌓으면 무엇을 하라는 안내인지 오히려 흐려진다. 품목 / BOM 은 셸 탭 막대가 가른다. */
   it('품목을 고르기 전에는 탭을 렌더하지 않는다', async () => {
     renderScreen([itemListRoute()]);
 
@@ -672,7 +579,6 @@ describe('ItemExtendedAttrsScreen — 탭', () => {
     expect(screen.queryAllByRole('tab')).toHaveLength(0);
   });
 
-  /* 주소를 손으로 고쳐도 빈 화면이 되지 않아야 한다. */
   it('주소의 탭 값이 이상하면 첫 탭으로 떨어진다', async () => {
     renderScreen([itemListRoute(), itemDetailRoute(), uomsRoute()], '?item=1001&tab=bogus');
 
@@ -682,7 +588,6 @@ describe('ItemExtendedAttrsScreen — 탭', () => {
     );
   });
 
-  /* 원본 구획이 **탭 밖 맨 위**에 있어야 어느 탭에서도 저장 버튼이 없다는 사실이 보인다(결정 2). */
   it('원본 구획이 탭 밖에 있다', async () => {
     renderScreen([itemListRoute(), itemDetailRoute(), uomsRoute()], '?item=1001');
 
@@ -694,15 +599,9 @@ describe('ItemExtendedAttrsScreen — 탭', () => {
   });
 });
 
-/* ── 확장 속성 저장 ─────────────────────────────────────────────────────── */
-
 const findAttrsPane = async (): Promise<HTMLElement> =>
   screen.findByRole('region', { name: '확장 속성' });
 
-/**
- * 폼을 한 군데 고쳐 저장을 연다. 어느 필드를 고쳐도 결과는 같다 — 품목유형과 상관없이 늘 있는 IQC 대상을 바꾼다
- * (LOT 기본크기는 품목유형에 따라 칸이 없다).
- */
 const editAndSave = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(screen.getByRole('switch', { name: 'IQC 대상' }));
   await user.click(screen.getByRole('button', { name: '저장' }));
@@ -716,7 +615,6 @@ const savedBodies = (requests: RecordedRequest[], itemId = 1001): unknown[] =>
     )
     .map((request) => JSON.parse(request.body) as unknown);
 
-/** 상세를 몇 번 받았는가. 재조회가 실제로 나갔는지 세는 유일한 근거다. */
 const detailGetCount = (requests: RecordedRequest[], itemId = 1001): number =>
   requests.filter(
     (request) =>
@@ -728,12 +626,6 @@ const ERP_SYNC_TEXT =
   '외부 시스템에서 이 항목이 다시 동기화됐습니다. 최신 내용을 불러온 뒤 다시 저장하세요.';
 const SHELF_LIFE_REQUIRED_TEXT = '유효기한 관리를 켜면 유효기한(일)을 입력해야 합니다.';
 
-/**
- * M02 — 확장 저장 본문에 원본 4열이 없다.
- * M03 — 본문의 `isActive`가 조회값이다.
- *
- * 서버가 원본 열의 편집을 막지 않는다(계약 실측) — 경계를 지키는 곳이 화면뿐이다.
- */
 describe('ItemExtendedAttrsScreen — 저장 본문 (M02·M03)', () => {
   it('계약의 확장 키만 실린다', async () => {
     const { requests, user } = renderScreen([
@@ -755,7 +647,6 @@ describe('ItemExtendedAttrsScreen — 저장 본문 (M02·M03)', () => {
       [
         'defaultLotStorageUomId',
         'defaultProductionLotSize',
-        /* 피처 014 FR-018 — 패키징 기본값 두 칸. */
         'defaultPackageUomId',
         'defaultPackageCount',
         'developmentItem',
@@ -796,7 +687,6 @@ describe('ItemExtendedAttrsScreen — 저장 본문 (M02·M03)', () => {
     }
   });
 
-  /* `true`로 굳히면 미사용 품목이 저장하는 순간 조용히 되살아난다. */
   it('미사용 품목을 저장해도 미사용 그대로 실린다', async () => {
     const { requests, user } = renderScreen(
       [itemListRoute(), itemDetailRoute(1003), uomsRoute(), itemSaveRoute(1003)],
@@ -833,10 +723,6 @@ describe('ItemExtendedAttrsScreen — 저장 본문 (M02·M03)', () => {
   });
 });
 
-/**
- * M04 — 유효기한 토글 OFF면 `shelfLifeDays`가 널이다.
- * M05 — 토글 ON에 값이 비면 요청이 나가지 않는다.
- */
 describe('ItemExtendedAttrsScreen — 유효기한 (M04·M05)', () => {
   it('토글을 끄고 저장하면 널이 실린다', async () => {
     const { requests, user } = renderScreen([
@@ -880,11 +766,6 @@ describe('ItemExtendedAttrsScreen — 유효기한 (M04·M05)', () => {
   });
 });
 
-/**
- * M14 — 확장 저장에 `If-Match`가 실린다.
- *
- * `etagPath`를 `null`로 주면 토큰 없이 보내고 서버가 400으로 되돌린다(계약 실측 B).
- */
 describe('ItemExtendedAttrsScreen — 저장 헤더 (M14)', () => {
   it('상세 조회가 준 토큰을 If-Match로 되돌려 보낸다', async () => {
     const { requests, user } = renderScreen([
@@ -906,12 +787,6 @@ describe('ItemExtendedAttrsScreen — 저장 헤더 (M14)', () => {
     expect(put.headers.get('If-Match')).toBe('W/"7"');
   });
 
-  /* 고정 문자열 멱등 키를 쓰면 서버가 400으로 되돌린다. */
-  /**
-   * **형식만 보지 않는다.** 고정 문자열도 UUID 형식일 수 있어서, 형식 단언만으로는
-   * 「요청마다 새로 만든다」가 지켜지는지 알 수 없다 — 두 번 저장해 값이 서로 다름을 본다.
-   * 같은 키가 두 번 가면 서버가 두 번째 저장을 첫 번째의 재시도로 보고 삼킨다.
-   */
   it('멱등 키를 요청마다 새로 만든다', async () => {
     const { requests, user } = renderScreen([
       itemListRoute(),
@@ -928,7 +803,6 @@ describe('ItemExtendedAttrsScreen — 저장 헤더 (M14)', () => {
       expect(savedBodies(requests)).toHaveLength(1);
     });
 
-    // 저장 성공으로 폼이 기준값으로 돌아간다 — 다시 고쳐야 두 번째 저장이 열린다.
     await editAndSave(user);
 
     await waitFor(() => {
@@ -947,12 +821,6 @@ describe('ItemExtendedAttrsScreen — 저장 헤더 (M14)', () => {
   });
 });
 
-/**
- * 계획 §5.4 선택 수명 표 3행 — 「품목 선택 **변경**」.
- *
- * 두 방향을 함께 고정한다. 하나만 두면 반대쪽으로 넘어지기 쉬운 자리다 —
- * 「비우지 않는다」만 두면 남의 실패 배너가 남고, 「비운다」만 두면 재클릭이 입력을 지운다.
- */
 describe('ItemExtendedAttrsScreen — 품목 선택 변경 (§5.4 3행)', () => {
   it('다른 품목으로 옮기면 저장 실패 배너와 인라인 오류가 사라진다', async () => {
     const { user } = renderScreen([
@@ -966,19 +834,11 @@ describe('ItemExtendedAttrsScreen — 품목 선택 변경 (§5.4 3행)', () => 
     await selectFirstItem(user);
     await findAttrsPane();
 
-    // 먼저 서버 실패 배너를 세운다.
     await editAndSave(user);
     await screen.findByText(
       '이 작업을 수행할 권한이 없습니다. 권한이 필요하면 담당자에게 문의하세요.',
     );
 
-    /*
-     * 이어서 로컬 검증 오류를 세운다. 요청이 나가지 않으므로 배너가 그대로 남는다.
-     *
-     * **이 칸을 품목을 옮길 때까지 다시 건드리지 않는다.** 값을 고치면 그 자리에서 오류가
-     * 지워져(`changeAttrsValues`) 「품목 변경이 인라인 오류를 지운다」가 검사되지 않는다 —
-     * 오류가 이미 없는 상태를 「사라졌다」로 읽는 헛도는 단언이 된다.
-     */
     await user.clear(screen.getByLabelText('유효기한(일)'));
     await user.click(screen.getByRole('button', { name: '저장' }));
     await screen.findByText('유효기한 관리를 켜면 유효기한(일)을 입력해야 합니다.');
@@ -997,10 +857,6 @@ describe('ItemExtendedAttrsScreen — 품목 선택 변경 (§5.4 3행)', () => 
     ).not.toBeInTheDocument();
   });
 
-  /*
-   * 재클릭은 「보이는 행이 달라지는」 조작이 아니다 — 비울 근거가 없다.
-   * 비우면 저장하지 않은 입력이 조용히 사라진다(계획 §8 위험 7과 같은 부류).
-   */
   it('같은 품목을 다시 눌러도 저장하지 않은 입력이 남는다', async () => {
     const { user } = renderScreen([itemListRoute(), itemDetailRoute(), uomsRoute()], '?item=1001');
 
@@ -1011,7 +867,6 @@ describe('ItemExtendedAttrsScreen — 품목 선택 변경 (§5.4 3행)', () => 
 
     await user.click(screen.getByRole('button', { name: 'SYN-ITEM-01 선택' }));
 
-    // 값이 서버 값으로 되돌아가면 여기서 잡힌다.
     expect(screen.getByLabelText('생산 LOT 기본크기')).toHaveValue(5009);
     expect(screen.getByRole('button', { name: '저장' })).toBeEnabled();
   });
@@ -1029,12 +884,6 @@ describe('ItemExtendedAttrsScreen — 품목 선택 변경 (§5.4 3행)', () => 
     expect(history.search()).toBe('');
   });
 
-  /*
-   * **초기화는 클릭이 아니라 고른 품목에 묶여 있다.**
-   *
-   * 클릭 핸들러에만 두면 뒤로가기·주소 직접 편집으로 품목이 바뀔 때 그 핸들러를 거치지 않아
-   * 앞 품목의 실패 배너가 그대로 따라온다 — 사용자는 **지금 품목이** 저장에 실패한 줄 안다.
-   */
   it('뒤로가기로 품목이 바뀌면 앞 품목의 저장 실패 배너가 따라오지 않는다', async () => {
     const { history, user } = renderScreen(
       [
@@ -1052,7 +901,6 @@ describe('ItemExtendedAttrsScreen — 품목 선택 변경 (§5.4 3행)', () => 
     await editAndSave(user);
     await screen.findByText(FORBIDDEN_TEXT);
 
-    // 두 번째 품목에서도 실패시켜, 뒤로 돌아갈 때 배너가 **실제로 떠 있게** 만든다.
     await user.click(screen.getByRole('button', { name: 'SYN-ITEM-02 선택' }));
     await findAttrsPane();
     await editAndSave(user);
@@ -1068,11 +916,6 @@ describe('ItemExtendedAttrsScreen — 품목 선택 변경 (§5.4 3행)', () => 
     });
   });
 
-  /*
-   * 반대 방향 — **고른 품목이 그대로면 비우지 않는다.**
-   * 초기화를 「렌더할 때마다」로 넓히면 입력 도중에 값이 사라지므로 짝으로 고정한다.
-   * 검색어 칸은 조회를 걸기 전까지 주소를 바꾸지 않는다 — 화면만 다시 그려지는 조작이다.
-   */
   it('고른 품목이 그대로면 화면을 다시 그려도 저장하지 않은 입력이 남는다', async () => {
     const { history, user } = renderScreen(
       [itemListRoute(), itemDetailRoute(), uomsRoute()],
@@ -1089,12 +932,6 @@ describe('ItemExtendedAttrsScreen — 품목 선택 변경 (§5.4 3행)', () => 
   });
 });
 
-/**
- * M26 — 충돌 문구가 공통 규약 문구다.
- *
- * 이슈 #14 §4의 「배치 충돌 전용 문구를 두지 않는다」는 **이 화면이 자기 문구를 만들지 않는다**는 뜻이다.
- * 원인 구분은 공통 배너가 이미 갖고 있으므로 그것을 그대로 소비하는 것이 유일한 답이다.
- */
 describe('ItemExtendedAttrsScreen — 저장 실패 (M26)', () => {
   const saveAndExpect = async (status: number, body: unknown, expected: string) => {
     const { user } = renderScreen([
@@ -1156,7 +993,6 @@ describe('ItemExtendedAttrsScreen — 저장 실패 (M26)', () => {
     expect(await screen.findByText('서버 검증 문구')).toBeInTheDocument();
   });
 
-  /* 재조회로 풀리는 것은 충돌뿐이다 — 다른 오류에 「최신 불러오기」를 내면 입력만 버리게 된다. */
   it('충돌에만 최신 불러오기를 낸다', async () => {
     const { user } = renderScreen([
       itemListRoute(),
@@ -1176,10 +1012,6 @@ describe('ItemExtendedAttrsScreen — 저장 실패 (M26)', () => {
   });
 });
 
-/**
- * M30 — 저장 성공 후 상세가 무효화된다.
- * 무효화를 빠뜨리면 보관된 토큰이 낡아 그다음 저장이 조용히 막힌다.
- */
 describe('ItemExtendedAttrsScreen — 저장 성공 (M30)', () => {
   it('성공하면 목록과 상세를 다시 조회한다', async () => {
     const { requests, user } = renderScreen([
@@ -1224,13 +1056,6 @@ describe('ItemExtendedAttrsScreen — 저장 성공 (M30)', () => {
   });
 });
 
-/**
- * 「취소」 — 기준값으로 되돌리는 조작이다.
- *
- * 세 가지를 한꺼번에 한다(값 복원 · 인라인 오류 소거 · 저장 실패 배너 소거).
- * 셋을 따로 단언해야 하나가 빠졌을 때 어느 것이 빠졌는지 드러난다 —
- * 핸들러를 통째로 비워도 통과하는 상태를 남기지 않는다.
- */
 describe('ItemExtendedAttrsScreen — 취소', () => {
   it('고친 값이 기준값으로 돌아온다', async () => {
     const { user } = renderScreen([itemListRoute(), itemDetailRoute(), uomsRoute()], '?item=1001');
@@ -1245,7 +1070,6 @@ describe('ItemExtendedAttrsScreen — 취소', () => {
     expect(screen.getByLabelText('생산 LOT 기본크기')).toHaveValue(500);
   });
 
-  /* 되돌린 뒤에는 고친 것이 없다 — 저장·취소가 다시 닫혀야 상태와 액션이 어긋나지 않는다. */
   it('취소한 뒤에는 저장과 취소가 다시 닫힌다', async () => {
     const { user } = renderScreen([itemListRoute(), itemDetailRoute(), uomsRoute()], '?item=1001');
 
@@ -1273,11 +1097,9 @@ describe('ItemExtendedAttrsScreen — 취소', () => {
 
     await findAttrsPane();
 
-    // 서버 실패 배너를 먼저 세운다.
     await editAndSave(user);
     await screen.findByText(FORBIDDEN_TEXT);
 
-    // 이어서 로컬 검증 오류를 세운다 — 요청이 나가지 않으므로 배너가 그대로 남는다.
     await user.clear(screen.getByLabelText('유효기한(일)'));
     await user.click(screen.getByRole('button', { name: '저장' }));
     await screen.findByText(SHELF_LIFE_REQUIRED_TEXT);
@@ -1289,13 +1111,6 @@ describe('ItemExtendedAttrsScreen — 취소', () => {
   });
 });
 
-/**
- * 「최신 불러오기」 — 저장 충돌을 푸는 **유일한** 경로다.
- *
- * 계약이 덮어쓰기 강제를 제공하지 않으므로 최신 값을 받아 다시 입력하는 수밖에 없다.
- * **상세를 실제로 다시 받는지**가 이 액션의 전부다 — 배너만 사라지고 재조회가 없으면
- * 보관된 잠금 토큰이 낡은 채로 남아 다음 저장이 같은 충돌로 또 막힌다.
- */
 describe('ItemExtendedAttrsScreen — 최신 불러오기', () => {
   it('상세를 한 번 더 받는다', async () => {
     const { requests, user } = renderScreen(
@@ -1346,8 +1161,6 @@ describe('ItemExtendedAttrsScreen — 최신 불러오기', () => {
   });
 });
 
-/* ── 단위 환산 · 설비·금형 탭 ──────────────────────────────────────────────────────────── */
-
 const findUomConversionPane = async (): Promise<HTMLElement> => {
   const pane = await screen.findByRole('region', { name: '단위 환산' });
 
@@ -1372,7 +1185,6 @@ const uomConversionPuts = (requests: RecordedRequest[], itemId = 1001): Recorded
     (request) => request.method === 'PUT' && request.url.pathname === uomConversionsPath(itemId),
   );
 
-/** 단위 환산 한 줄을 창에서 만든다. 확인까지 누르면 표에만 반영된다. */
 const addUomConversionRow = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(screen.getByRole('button', { name: '환산 추가' }));
 
@@ -1390,17 +1202,9 @@ const addUomConversionRow = async (user: ReturnType<typeof userEvent.setup>) => 
   await user.click(within(dialog).getByRole('button', { name: '확인' }));
 };
 
-/** 단위 환산 표의 데이터 줄 수(머리 줄 뺌). */
 const uomConversionRowCount = (pane: HTMLElement): number =>
   within(pane).getAllByRole('row').length - 1;
 
-/**
- * 단위 환산의 조회는 **단위 환산 탭에 들어왔을 때** 켠다.
- *
- * 품목을 고르기만 하고 확장 속성만 보는 동안 목록을 받아 둘 이유가 없다. 하위 탭마다 켜지 않는 이유는
- * §5.4 와 같다 — 하위 탭을 옮길 때마다 새로 받으면 편집 중이던 초안이 서버 응답으로 되감긴다.
- * 사업부 매핑 · 외부 코드 하위 탭은 쓰는 기능이 없어 뺐다(사용자 지시 2026-11-24).
- */
 describe('ItemExtendedAttrsScreen — 부속 조회 시점', () => {
   it('확장 속성 탭에서는 부속을 조회하지 않는다', async () => {
     const { requests } = renderScreen(subsidiaryRoutes(), '?item=1001');
@@ -1410,7 +1214,6 @@ describe('ItemExtendedAttrsScreen — 부속 조회 시점', () => {
     expect(requestsTo(requests, uomConversionsPath())).toHaveLength(0);
   });
 
-  /* 계약이 경로에 `itemId`를 요구한다 — `enabled` 없이 부르면 `0`을 실은 요청이 나간다. */
   it('품목을 고르기 전에는 부속 탭 주소여도 조회하지 않는다', async () => {
     const { requests } = renderScreen(subsidiaryRoutes(), '?tab=uom');
 
@@ -1430,7 +1233,6 @@ describe('ItemExtendedAttrsScreen — 부속 조회 시점', () => {
     });
   });
 
-  /* 하위 탭을 옮길 때마다 새로 받으면 초안이 서버 응답으로 되감긴다. */
   it('탭을 옮겨도 단위 환산을 다시 받지 않는다', async () => {
     const { requests, user } = renderScreen(subsidiaryRoutes(), '?item=1001&tab=uom');
 
@@ -1446,9 +1248,6 @@ describe('ItemExtendedAttrsScreen — 부속 조회 시점', () => {
   });
 });
 
-/**
- * 단위 환산 · 설비·금형은 확장 속성과 같은 줄의 탭이다(사용자 지시 2026-11-24 — 「부속 정보」 탭을 없애고 올림).
- */
 describe('ItemExtendedAttrsScreen — 단위 환산 · 설비·금형 탭', () => {
   it('부속 정보 탭 없이 세 탭이 한 줄에 있다', async () => {
     renderScreen(subsidiaryRoutes(), '?item=1001&tab=uom');
@@ -1473,7 +1272,6 @@ describe('ItemExtendedAttrsScreen — 단위 환산 · 설비·금형 탭', () =
     });
   });
 
-  /* 옛 「부속 정보」 주소(`tab=sub&sub=…`)로 들어와도 빈 화면이 되지 않는다. */
   it('옛 부속 정보 주소는 확장 속성 탭으로 떨어진다', async () => {
     renderScreen(subsidiaryRoutes(), '?item=1001&tab=sub&sub=uom');
 
@@ -1483,7 +1281,6 @@ describe('ItemExtendedAttrsScreen — 단위 환산 · 설비·금형 탭', () =
     );
   });
 
-  /* 조건을 고칠 때마다 첫 탭으로 튕기면 어디를 보고 있었는지 잃는다. */
   it('조건을 바꿔도 탭이 남는다', async () => {
     const { history, user } = renderScreen(subsidiaryRoutes(), '?item=1001&tab=res');
 
@@ -1497,12 +1294,6 @@ describe('ItemExtendedAttrsScreen — 단위 환산 · 설비·금형 탭', () =
   });
 });
 
-/**
- * M09 — 탭 변경이 **아무것도 비우지 않는다.**
- *
- * 앞선 화면(W-06-06)은 탭마다 좌 목록이 통째로 달라 전부 비웠다. 여기는 반대다 —
- * 세 탭이 전부 「지금 고른 품목」의 다른 면이라 비울 근거가 없다.
- */
 describe('ItemExtendedAttrsScreen — 탭 변경이 아무것도 비우지 않는다 (M09)', () => {
   it('탭을 옮겨도 고른 품목과 조건이 그대로다', async () => {
     const { history, user } = renderScreen(subsidiaryRoutes(), '?q=SYN&item=1001');
@@ -1531,7 +1322,6 @@ describe('ItemExtendedAttrsScreen — 탭 변경이 아무것도 비우지 않�
     expect(await screen.findByLabelText('생산 LOT 기본크기')).toHaveValue(5009);
   });
 
-  /* 탭을 옮겼다고 저장 실패 배너까지 지우면 사용자가 실패 사실을 못 본 채 넘어간다. */
   it('탭을 옮겨도 저장 실패 배너가 남는다', async () => {
     const { user } = renderScreen(
       [
@@ -1553,12 +1343,6 @@ describe('ItemExtendedAttrsScreen — 탭 변경이 아무것도 비우지 않�
   });
 });
 
-/**
- * M10 · C12 — 탭을 떠났다 돌아와도 **저장하지 않은 초안이 남는다.**
- *
- * 초안을 탭 안 페인이 소유하면 탭을 옮기는 순간 언마운트되어 조용히 사라진다.
- * 그래서 초안은 화면이 소유한다(§5.4).
- */
 describe('ItemExtendedAttrsScreen — 초안 수명 (M10·C12)', () => {
   it('탭을 떠났다 돌아와도 만든 줄이 남는다', async () => {
     const { user } = renderScreen(subsidiaryRoutes(), '?item=1001&tab=uom');
@@ -1589,10 +1373,6 @@ describe('ItemExtendedAttrsScreen — 초안 수명 (M10·C12)', () => {
     expect(uomConversionRowCount(await findUomConversionPane())).toBe(before + 1);
   });
 
-  /*
-   * M08 — 반대 방향. 품목이 달라지면 초안은 남을 자리가 없다.
-   * 남기면 **다른 품목의 부속 행**을 지금 품목에 저장하게 된다.
-   */
   it('품목을 바꾸면 초안이 비워진다 (M08)', async () => {
     const { user } = renderScreen(
       [...subsidiaryRoutes(), uomConversionsRoute([], 1002)],
@@ -1609,10 +1389,6 @@ describe('ItemExtendedAttrsScreen — 초안 수명 (M10·C12)', () => {
     });
   });
 
-  /*
-   * **열려 있던 편집 창도 함께 닫힌다.** 남겨 두면 앞 품목의 줄을 지금 품목의 표에 확인해 넣게 된다.
-   * 창이 떠 있는 동안 좌 목록은 덮여 있으므로 주소로만 품목이 바뀔 수 있다.
-   */
   it('품목이 바뀌면 열려 있던 편집 창이 닫힌다 (M08)', async () => {
     const { history, user } = renderScreen(
       [...subsidiaryRoutes(), uomConversionsRoute([], 1002)],
@@ -1634,7 +1410,6 @@ describe('ItemExtendedAttrsScreen — 초안 수명 (M10·C12)', () => {
     expect(screen.queryByLabelText('변환 전 단위')).not.toBeInTheDocument();
   });
 
-  /* 뒤로가기도 같은 규칙이다 — 초기화가 클릭 핸들러에만 있으면 이 경로가 새어 나간다. */
   it('뒤로가기로 품목이 바뀌어도 초안이 따라오지 않는다 (M08)', async () => {
     const { history, user } = renderScreen(
       [...subsidiaryRoutes(), uomConversionsRoute([], 1002)],
@@ -1659,11 +1434,6 @@ describe('ItemExtendedAttrsScreen — 초안 수명 (M10·C12)', () => {
   });
 });
 
-/**
- * C08·C09·C10 · M15~M18 — 단위 환산의 전체 치환.
- *
- * 치환 본문은 서버 식별자 · itemId 를 싣지 않고, 빈 목록도 보낸다(결정 6).
- */
 describe('ItemExtendedAttrsScreen — 단위 환산 치환 (M15~M18)', () => {
   it('치환 본문에 서버 식별자와 itemId가 없다 (M15·M16)', async () => {
     const { requests, user } = renderScreen(
@@ -1736,7 +1506,6 @@ describe('ItemExtendedAttrsScreen — 단위 환산 치환 (M15~M18)', () => {
     expect(uomConversionBodies(requests)[0]).toEqual({ conversions: [] });
   });
 
-  /* 소수점 여덟 자리는 값의 일부다 — 옮기다 잃으면 사용자가 넣지 않은 값이 저장된다. */
   it('소수점 여덟 자리가 본문까지 그대로 간다', async () => {
     const { requests, user } = renderScreen(
       [...subsidiaryRoutes(), uomConversionSaveRoute()],
@@ -1757,12 +1526,6 @@ describe('ItemExtendedAttrsScreen — 단위 환산 치환 (M15~M18)', () => {
     expect(body.conversions[0]?.conversionRate).toBe(0.00012345);
   });
 
-  /**
-   * F4 — `numeric(18,8)`의 가장 작은 값은 `String`으로 옮기면 `"1e-8"`이 된다.
-   *
-   * **표기만 펴고 값은 그대로다.** 표에 십진으로 보이는지와 본문에 같은 값이 실리는지를
-   * 함께 잰다 — 한쪽만 보면 자릿수를 반올림하는 구현도 통과한다.
-   */
   it('아주 작은 환산 비율이 표와 본문에서 값을 잃지 않는다', async () => {
     const { requests, user } = renderScreen(
       [
@@ -1779,11 +1542,9 @@ describe('ItemExtendedAttrsScreen — 단위 환산 치환 (M15~M18)', () => {
 
     const pane = await findUomConversionPane();
 
-    /* 갈아 끼운 자료가 실제로 그려졌는가 — 기본 목록에는 없는 값으로 잰다(F6 교훈). */
     expect(within(pane).getByText('0.00000001')).toBeInTheDocument();
     expect(within(pane).queryByText('1e-8')).not.toBeInTheDocument();
 
-    /* 이 줄을 고치지 않는다 — 다른 줄을 지워 저장을 여는 것으로 충분하다. */
     await user.click(within(pane).getAllByRole('button', { name: /환산 삭제$/ })[1]!);
     await user.click(within(pane).getByRole('button', { name: '저장' }));
 
@@ -1843,17 +1604,6 @@ describe('ItemExtendedAttrsScreen — 단위 환산 치환 (M15~M18)', () => {
   });
 });
 
-/**
- * client#602(핵심) — **단위 환산 치환도 확장 속성과 같이 잠금 토큰에 매인다.**
- *
- * 예전에는 계약에 이 쓰기들의 `If-Match` 파라미터 자체가 없고 목록 조회도 `ETag`를 주지
- * 않아 토큰 없이도 저장이 나갔다(M17). 지금은 각 목록 조회 자체가 `ETag`를 주고 저장이
- * `If-Match`를 요구한다 — `etagPath`가 그 토큰을 찾지 못하면 `useMasterWrite`가
- * **요청을 보내지 않고 멈춘다.**
- *
- * **토큰이 있는 상황만 검사하면 이 결함이 통과한다.** 그래서 여기서는 두 조회(품목 상세 +
- * 단위 환산) 모두 **토큰 없는 응답**을 준다.
- */
 describe('ItemExtendedAttrsScreen — 단위 환산 치환도 확장 속성처럼 잠금 토큰에 매인다 (client#602)', () => {
   const tokenlessRoutes = (): StubRoute[] => [
     itemListRoute(),
@@ -1878,9 +1628,6 @@ describe('ItemExtendedAttrsScreen — 단위 환산 치환도 확장 속성처�
     ).toBeInTheDocument();
   });
 
-  /*
-   * 확장 속성도 같은 규칙이다(§5.3 1행) — 단위 환산과 함께 두 쓰기가 모두 토큰에 매인다.
-   */
   it('상세에 잠금 토큰이 없으면 확장 속성 저장은 나가지 않는다', async () => {
     const { requests, user } = renderScreen([...tokenlessRoutes(), itemSaveRoute()], '?item=1001');
 
@@ -1896,19 +1643,12 @@ describe('ItemExtendedAttrsScreen — 단위 환산 치환도 확장 속성처�
   });
 });
 
-/**
- * 선택 목록 안내는 **주인이 하나**다.
- *
- * 단위 목록은 원본 구획의 기준 단위와 단위 환산 표가 함께 쓴다. 두 자리가 각각 안내를 내면
- * 단위 환산 하위 탭에서만 같은 문구가 둘로 보이고, 사용자는 서로 다른 두 가지 실패로 읽는다.
- */
 describe('ItemExtendedAttrsScreen — 선택 목록 안내의 주인 (F1)', () => {
   const failingUomsRoute = (): StubRoute => ({
     match: (request) => isGet(request, UOMS_PATH),
     respond: () => jsonResponse({ message: '조회에 실패했습니다' }, { status: 500 }),
   });
 
-  /** 실패한 단위 목록으로 화면을 그린다. `subsidiaryRoutes()`의 규칙이 이기지 않도록 직접 조립한다. */
   const routesWithFailingUoms = (): StubRoute[] => [
     itemListRoute(),
     itemDetailByIdRoute(),
@@ -1926,11 +1666,6 @@ describe('ItemExtendedAttrsScreen — 선택 목록 안내의 주인 (F1)', () =
     expect(await screen.findAllByText(LOAD_FAILED_TEXT)).toHaveLength(1);
   });
 
-  /*
-   * 반대 방향 — **다른 탭에서도 사라지지 않는다.**
-   * 원본 구획의 기준 단위는 어느 탭에서나 보이므로, 안내를 확장 속성 탭으로 좁히면
-   * 나머지 탭에서 「알 수 없음」만 남고 이유가 사라진다.
-   */
   it.each([
     ['확장 속성', '?item=1001'],
     ['설비·금형', '?item=1001&tab=res'],
@@ -1941,20 +1676,11 @@ describe('ItemExtendedAttrsScreen — 선택 목록 안내의 주인 (F1)', () =
   });
 });
 
-/* ── 자재 명세서 탭 ────────────────────────────────────────────────────────── */
-
 interface BomRouteOverrides {
   itemDetail?: StubRoute;
   bomList?: StubRoute;
 }
 
-/**
- * 자재 명세서 탭을 그릴 때 필요한 스텁 한 벌.
- *
- * **덧붙이기로는 갈아 끼울 수 없다**(F6 교훈) — `createStubFetch`는 첫 일치로 응답하므로
- * 갈아 끼울 것은 반드시 이 인자로 넘긴다. 쓰기(`setDefaultRoute()`)는 메서드가 달라
- * 겹치지 않으므로 그대로 덧붙여도 된다.
- */
 const bomRoutes = (overrides: BomRouteOverrides = {}): StubRoute[] => [
   itemListRoute(),
   overrides.itemDetail ?? itemDetailByIdRoute(),
@@ -1974,7 +1700,6 @@ const findBomListPane = async (): Promise<HTMLElement> => {
   return pane;
 };
 
-/** `/planning/boms` 아래로 나간 **모든 쓰기**. 기본 지정 말고는 하나도 없어야 한다(M20). */
 const bomWrites = (requests: RecordedRequest[]): RecordedRequest[] =>
   requests.filter(
     (request) => request.method !== 'GET' && request.url.pathname.startsWith(BOMS_PATH),
@@ -1983,19 +1708,12 @@ const bomWrites = (requests: RecordedRequest[]): RecordedRequest[] =>
 const bomListGets = (requests: RecordedRequest[]): RecordedRequest[] =>
   requests.filter((request) => request.method === 'GET' && request.url.pathname === BOMS_PATH);
 
-/* ── 자재 명세서 · 헤더 구획과 구성품 ─────────────────────────────────────── */
-
 interface BomDetailRouteOverrides extends BomRouteOverrides {
   components?: StubRoute;
   routings?: StubRoute;
   routingOperations?: StubRoute;
 }
 
-/**
- * 헤더 구획·구성품 표까지 그릴 때 필요한 스텁 한 벌.
- *
- * **덧붙이기로는 갈아 끼울 수 없다**(F6 교훈) — 갈아 끼울 것은 이 인자로 넘긴다.
- */
 const bomDetailRoutes = (overrides: BomDetailRouteOverrides = {}): StubRoute[] => [
   ...bomRoutes(overrides),
   overrides.components ?? bomComponentsRoute(),
@@ -2030,12 +1748,6 @@ const componentGets = (requests: RecordedRequest[], bomId = 2001): RecordedReque
     (request) => request.method === 'GET' && request.url.pathname === componentsPath(bomId),
   );
 
-/**
- * 자재 명세서 번호를 가리지 않고 **모든** 구성품 목록 요청.
- *
- * 「고르기 전에는 0회」를 특정 번호로만 세면 `enabled`를 뺀 코드가 그대로 통과한다 —
- * 그때 나가는 것은 `bomId=0`을 실은 요청이라 다른 경로이기 때문이다.
- */
 const anyComponentGets = (requests: RecordedRequest[]): RecordedRequest[] =>
   requests.filter(
     (request) =>
@@ -2049,7 +1761,6 @@ const routingOperationGets = (requests: RecordedRequest[]): RecordedRequest[] =>
       /^\/planning\/routings\/\d+\/operations$/.test(request.url.pathname),
   );
 
-/** 서버처럼 `bomCode`로 거르는 헤더 목록 — 화면이 조건을 실제로 실어 보내는지 결과로 확인한다. */
 const bomListByCodeRoute = (): StubRoute => ({
   match: (request) => isGet(request, BOMS_PATH),
   respond: (request) => {
@@ -2062,10 +1773,6 @@ const bomListByCodeRoute = (): StubRoute => ({
   },
 });
 
-/**
- * 원본 구획의 품목유형 — 좌 목록과 같은 코드 그룹 `ITEM_TYPE`의 이름을 낸다.
- * 고르는 자리가 아니라 표시하는 자리라 미사용 유형도 받는다.
- */
 describe('ItemExtendedAttrsScreen — 원본 구획의 품목유형 이름', () => {
   it('품목유형을 코드 그룹의 이름으로 내고 미사용 유형도 받는다', async () => {
     const { requests } = renderScreen(
@@ -2092,7 +1799,6 @@ describe('ItemExtendedAttrsScreen — 원본 구획의 품목유형 이름', () 
     );
 
     await findOriginContent();
-    // 원본 구획용(미사용 포함) 조회가 실패로 끝난 뒤에 잰다.
     await waitFor(() => {
       expect(
         codeValueGets(requests, 'ITEM_TYPE').some(
@@ -2105,10 +1811,6 @@ describe('ItemExtendedAttrsScreen — 원본 구획의 품목유형 이름', () 
   });
 });
 
-/**
- * MES 구분(`mesCategoryCode`) — 시스템 소유 값이라 편집 본문에 자리가 없다.
- * 원본 사실 칸에 값 표기로 두고 이름은 코드 그룹 `MES_CATEGORY`에서 받는다.
- */
 describe('ItemExtendedAttrsScreen — MES 구분', () => {
   it('원본 사실 칸에 코드 그룹의 이름으로 낸다', async () => {
     const { requests } = renderScreen(
@@ -2140,15 +1842,9 @@ describe('ItemExtendedAttrsScreen — MES 구분', () => {
   });
 });
 
-/* ── 구성품 확장 열 편집 ──────────────────────────────────────────────────── */
-
 const componentDetailPath = (bomId: number, bomComponentId: number): string =>
   `${componentsPath(bomId)}/${String(bomComponentId)}`;
 
-/**
- * 구성품 행 상세 — **`ETag`가 여기에만 온다**(계약 실측 M).
- * 목록 조회에는 없으므로 이 조회가 저장의 유일한 토큰 출처다.
- */
 const componentDetailRoute = ({ withEtag = true } = {}): StubRoute => ({
   match: (request) =>
     request.method === 'GET' &&
@@ -2195,10 +1891,6 @@ interface ComponentEditRouteOverrides extends BomDetailRouteOverrides {
   componentDetail?: StubRoute;
 }
 
-/**
- * 구성품 편집까지 그릴 때 필요한 스텁 한 벌.
- * **덧붙이기로는 갈아 끼울 수 없다**(F6 교훈) — 갈아 끼울 것은 이 인자로 넘긴다.
- */
 const componentEditRoutes = (overrides: ComponentEditRouteOverrides = {}): StubRoute[] => [
   ...bomDetailRoutes(overrides),
   overrides.componentDetail ?? componentDetailRoute(),
@@ -2225,7 +1917,6 @@ const componentPuts = (requests: RecordedRequest[]): RecordedRequest[] =>
 const componentBodies = (requests: RecordedRequest[]): Record<string, unknown>[] =>
   componentPuts(requests).map((request) => JSON.parse(request.body) as Record<string, unknown>);
 
-/** 첫 구성품의 편집 창을 연다. **여는 것이 곧 행 상세 조회를 켜는 것이다.** */
 const openComponentDialog = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(
     screen.getByRole('button', { name: '1. SYN-ITEM-02 · 합성 품목 B 확장 열 수정' }),
@@ -2234,12 +1925,8 @@ const openComponentDialog = async (user: ReturnType<typeof userEvent.setup>) => 
   return screen.findByRole('dialog');
 };
 
-/* ── 화면 전체 (작업 9 · 통합) ────────────────────────────────────────────── */
-
-/** 확장 속성과 단위 환산을 그릴 수 있는 스텁 한 벌. */
 const wholeScreenRoutes = (): StubRoute[] => [...componentEditRoutes(), uomConversionsRoute()];
 
-/** 확장 속성 → 단위 환산 순으로 화면을 훑는다. BOM 은 다른 탭(bom-screen.test.tsx)이다. */
 const walkWholeScreen = async (user: ReturnType<typeof userEvent.setup>) => {
   await findOriginContent();
   await findAttrsPane();
@@ -2249,7 +1936,6 @@ const walkWholeScreen = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 describe('ItemExtendedAttrsScreen — 화면 전체', () => {
-  /** C04 — 계약에 `POST /mdm/items`가 없다. 품목은 외부 정본이고 여기서 만들지 않는다. */
   it('세 탭을 모두 돌아도 품목을 새로 만드는 요청이 0회다 (C04)', async () => {
     const { requests, user } = renderScreen(wholeScreenRoutes(), '?item=1001');
 
@@ -2258,10 +1944,6 @@ describe('ItemExtendedAttrsScreen — 화면 전체', () => {
     expect(requests.filter((request) => request.method === 'POST')).toHaveLength(0);
   });
 
-  /**
-   * C03 · M01 — **원본 구획은 어느 탭에서도 값 표기뿐이다.**
-   * 탭 밖에 있으므로 탭을 옮겨도 같아야 한다(결정 2).
-   */
   it.each([
     ['확장 속성', '?item=1001'],
     ['단위 환산', '?item=1001&tab=uom'],
@@ -2277,26 +1959,19 @@ describe('ItemExtendedAttrsScreen — 화면 전체', () => {
     expect(within(origin).queryAllByRole('button')).toHaveLength(0);
   });
 
-  /**
-   * C11 · M13 — **주소가 조건·탭·선택의 정본이다.**
-   * 새로고침·공유가 같은 화면을 내는지, 주소 한 벌로 통째로 확인한다.
-   */
   it('주소 한 벌이 조건·탭·하위 탭·선택을 모두 되살린다', async () => {
     const { requests } = renderScreen(wholeScreenRoutes(), '?tab=uom&q=SYN&inactive=1&item=1001');
 
     await findUomConversionPane();
 
-    /* 좌 목록의 조건이 서버로 그대로 나갔다. */
     const list = requestsTo(requests, ITEMS_PATH)[0]!;
     expect(list.url.searchParams.get('q')).toBe('SYN');
     expect(list.url.searchParams.get('includeInactive')).toBe('true');
 
-    /* 고른 탭·하위 탭·품목이 그대로 열려 있다. */
     expect(screen.getByRole('tab', { name: '단위 환산' })).toHaveAttribute('aria-selected', 'true');
     expect(within(itemOriginPane()).getByLabelText('품목코드')).toHaveTextContent('SYN-ITEM-01');
   });
 
-  /* 품목 유형 조건 — 주소의 `type`이 서버의 `itemTypeCode`로 나가고, 선택지는 코드 그룹에서 받는다. */
   it('주소의 품목 유형을 itemTypeCode 로 보내고 선택칸은 코드 그룹의 이름을 낸다', async () => {
     const { requests } = renderScreen([itemListRoute()], '?type=FINISHED');
 
@@ -2312,7 +1987,6 @@ describe('ItemExtendedAttrsScreen — 화면 전체', () => {
     });
   });
 
-  /* 고객이 지운 유형처럼 목록에 없는 코드가 주소에 실려 오면 지어내지 않고 코드 그대로 낸다. */
   it('유형 목록에 없는 코드는 선택칸에 코드 그대로 낸다', async () => {
     const { requests } = renderScreen([itemListRoute()], '?type=SYN-TYPE-X');
 
@@ -2324,7 +1998,6 @@ describe('ItemExtendedAttrsScreen — 화면 전체', () => {
     expect(typeSelect()).toHaveTextContent('SYN-TYPE-X');
   });
 
-  /* 유형 목록을 받지 못해도 걸린 조건은 보여야 한다 — 코드로 물러난다. */
   it('유형 목록 조회가 실패하면 선택칸에 코드 그대로 낸다', async () => {
     const { requests } = renderScreen(
       [itemListRoute(), errorRoute(CODE_VALUES_PATH)],
@@ -2339,8 +2012,6 @@ describe('ItemExtendedAttrsScreen — 화면 전체', () => {
     expect(typeSelect()).toHaveTextContent('FINISHED');
   });
 });
-
-/* ── 설비·금형 매핑 ───────────────────────────────────────────────────────── */
 
 const RESOURCE_MAPS_PATH = '/mdm/item-resource-maps';
 
@@ -2420,7 +2091,6 @@ const resourceMapWrites = (requests: RecordedRequest[], method: 'POST' | 'PUT') 
 
 const findResourceMapPane = () => screen.findByRole('region', { name: '설비·금형' });
 
-/** 금형 칸을 눌러 찾기 창을 열고 한 줄을 골라 확인한다. */
 const pickMold = async (
   user: ReturnType<typeof userEvent.setup>,
   dialog: HTMLElement,
@@ -2439,7 +2109,6 @@ describe('ItemExtendedAttrsScreen — 설비·금형 매핑', () => {
     expect(await screen.findByRole('tab', { name: '설비·금형' })).toBeInTheDocument();
   });
 
-  /* 다른 하위 탭에서는 받지 않는다 — 공장·설비·금형 목록까지 덩달아 받게 된다. */
   it('다른 하위 탭에서는 매핑을 조회하지 않는다', async () => {
     const { requests } = renderScreen(subsidiaryRoutes(), '?item=1001&tab=uom');
 
@@ -2472,7 +2141,6 @@ describe('ItemExtendedAttrsScreen — 설비·금형 매핑', () => {
     const dialog = await screen.findByRole('dialog', {
       name: '설비·금형 추가 · SYN-PLANT-01 · 합성 공장',
     });
-    /* 창을 열기만 해서는 설비·금형 목록을 받지 않는다 — 찾기 창을 열어야 서버에 묻는다. */
     expect(
       requests.some((request) => ['/mdm/equipments', '/mdm/molds'].includes(request.url.pathname)),
     ).toBe(false);
@@ -2615,10 +2283,6 @@ describe('ItemExtendedAttrsScreen — 설비·금형 매핑', () => {
   });
 });
 
-/**
- * 줄 쓰기는 목록의 `versionNo`로 잠근다 — 쓰고 나면 목록을 다시 받아야 다음 쓰기가 새 판을 쓴다.
- * 목록 조회와 `PUT`의 응답을 차례대로 바꿔 가며 그 흐름을 잰다.
- */
 describe('ItemExtendedAttrsScreen — 설비·금형 매핑의 판 갱신', () => {
   const [defaultRow, commonRow, inactiveRow] = itemResourceMapFixtures as [
     ItemResourceMapRow,
@@ -2626,7 +2290,6 @@ describe('ItemExtendedAttrsScreen — 설비·금형 매핑의 판 갱신', () =
     ItemResourceMapRow,
   ];
 
-  /** 목록은 `lists`를 차례로 내고 마지막 것을 되풀이한다. `PUT`도 `puts`를 같은 식으로 낸다. */
   const sequencedRoutes = (
     lists: ItemResourceMapRow[][],
     puts: (() => Response)[],
@@ -2653,7 +2316,6 @@ describe('ItemExtendedAttrsScreen — 설비·금형 매핑의 판 갱신', () =
           return respond();
         },
       },
-      /* 스텁은 앞의 것이 이긴다 — 기본 목록·`PUT` 규칙보다 먼저 둔다. */
       ...resourceMapRoutes(),
     ];
   };
@@ -2689,7 +2351,6 @@ describe('ItemExtendedAttrsScreen — 설비·금형 매핑의 판 갱신', () =
     const setDefault = await within(pane).findByRole('button', {
       name: '전체 공정 / SYN-MOLD-02 자동 배정 지정',
     });
-    /* 자동 배정 줄이 맨 위로 뛰면 ★가 옮겨 간 것이 보이지 않는다 — 줄 순서는 그대로여야 한다. */
     const rowOrder = (): string[] =>
       within(pane)
         .getAllByRole('row')
@@ -2796,9 +2457,6 @@ describe('ItemExtendedAttrsScreen — 설비·금형 매핑의 판 갱신', () =
   });
 });
 
-/* ── 피처 014 FR-018 · 패키징 기본값 ─────────────────────────────────────── */
-
-/** 원자재로 바꾼 1001 — 자재 LOT 기본크기 500, 패키징 합성 단위 C × 10. */
 const RAW_ITEM: Item = {
   ...itemFixtures[0]!,
   itemTypeCode: 'RAW_MATERIAL',

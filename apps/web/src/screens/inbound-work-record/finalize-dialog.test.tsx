@@ -13,7 +13,6 @@ import { InboundWorkRecordScreen } from './screen';
 const t = messages.inboundWorkRecord;
 const tf = t.finalizeDialog;
 
-/** P/O 없음이 없는 마감 승인 대기 건. */
 const CLEAN: WorkRecordLot = lotRow(9011, {
   finalizable: true,
   unallocatedQty: 0,
@@ -48,7 +47,6 @@ const setup = (row: WorkRecordLot, options: StubOptions = {}) => {
 };
 
 const openFinalize = async (user: ReturnType<typeof userEvent.setup>, row: WorkRecordLot) => {
-  /* 상세는 오른쪽 구획(2026-12-06 — 종전 덮개 창). */
   const drawer = await screen.findByRole('region', { name: t.detail.label });
   await within(drawer).findByText(row.inboundLotNo);
   await user.click(await within(drawer).findByRole('button', { name: t.detail.finalize }));
@@ -75,7 +73,6 @@ describe('W-01-16 최종 마감', () => {
     const post = recorded.find((call) => call.method === 'POST');
     expect(post?.url.pathname).toBe('/logistics/inbound-lots/9001:finalize');
     expect(post?.body).toEqual({ versionNo: READY.versionNo, acknowledgeUnallocated: true });
-    /* 결과: 「최종 마감」 보기로 옮긴다. */
     await waitFor(() =>
       expect(screen.getByRole('combobox', { name: t.views.label })).toHaveTextContent(
         t.views.final,
@@ -99,7 +96,6 @@ describe('W-01-16 최종 마감', () => {
     });
   });
 
-  /* 같은 메뉴 다른 탭 · ERP 발주 화면도 함께 무효화한다(omf-all-around#388). */
   it('최종 마감에 성공하면 입고 예정 · 진행 · 미배정 탭과 ERP 발주 캐시도 무효화한다(#388)', async () => {
     const { user, queryClient } = setup(CLEAN, {
       finalize: () =>
@@ -161,7 +157,6 @@ describe('W-01-16 최종 마감', () => {
       },
     });
 
-    /* 첫 상세는 마감 승인 대기로 보이게 — 목록 행에서 열린 뒤 서버가 막힘을 알린다. */
     blocked.finalizable = true;
     const dialog = await openFinalize(user, CLEAN);
     blocked.finalizable = false;

@@ -1,10 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-05-13 툴/금형/지그 마스터 관리. 테이블 이름은 금형이지만 담는 것은 모든 도구라,
- * 문구는 「툴」의 말(`công cụ`)을 쓰고 금형(`khuôn`)은 캐비티 자리에서만 선다.
- */
 export const toolMaster: Translated<typeof ko.toolMaster> = {
   paneTitle: 'Danh sách công cụ',
   actions: {
@@ -29,7 +25,6 @@ export const toolMaster: Translated<typeof ko.toolMaster> = {
     failed: (count: number): string => `${count} mục thất bại.`,
     allSucceeded: 'Không có dòng nào thất bại.',
     noneSucceeded: 'Không có dòng nào được đăng ký.',
-    /** ⛔ 엑셀 행 번호라고 말하지 않는다 — 아는 것은 「몇 번째 자료 줄인가」뿐이다. */
     rowLabel: (dataRowNumber: number): string => `Dòng dữ liệu thứ ${dataRowNumber}`,
     rowNote: 'Là số thứ tự dòng dữ liệu, không tính dòng tiêu đề.',
     fields: {
@@ -54,7 +49,6 @@ export const toolMaster: Translated<typeof ko.toolMaster> = {
       nextPmDate: 'Bảo trì kế tiếp',
     },
   },
-  /* ⛔ 「못 받았다」와 가른다 — 사용자가 할 일이 다르다(omf-all-around#52). */
   typeOptionsEmpty: 'Chưa có giá trị loại công cụ · Hãy đăng ký trong mã chung',
   optionsTruncated:
     'Danh sách lựa chọn chỉ hiển thị một phần. Không thấy giá trị cần tìm thì hãy báo người phụ trách.',
@@ -70,8 +64,6 @@ export const toolMaster: Translated<typeof ko.toolMaster> = {
     searchPlaceholder: 'Mã công cụ hoặc tên công cụ',
     plantAll: 'Tất cả nhà máy',
     typeAll: 'Tất cả loại',
-    /** 적정타수가 비면 사용 가능 타수도 초과율도 셀 수 없다 — 채울 것을 세는 자리다. */
-    /** 체크칸 무리의 이름표 — 기본 조회 조건과 갈라 읽히게 한다. */
     extraLabel: 'Bộ lọc thêm',
     guaranteedMissingOnly: 'Chưa đặt số nhát dập đảm bảo',
     pmDueOnly: 'Chỉ mục đến hạn bảo trì phòng ngừa',
@@ -109,7 +101,6 @@ export const toolMaster: Translated<typeof ko.toolMaster> = {
     pmCycle: 'Chu kỳ bảo trì phòng ngừa',
   },
   form: {
-    /** 창의 세 구획 — 「고칠 값 → 예방보전 설정 → 보기만 하는 값」 차례로 읽힌다. */
     sections: {
       basic: 'Thông tin cơ bản',
       pm: 'Thiết lập bảo trì phòng ngừa',
@@ -132,7 +123,6 @@ export const toolMaster: Translated<typeof ko.toolMaster> = {
     pmCycleIntervalPlaceholder: 'Hãy nhập khoảng chu kỳ bảo trì phòng ngừa',
     labelIssued: (count: number): string => `${count} lần`,
   },
-  /** 계약이 네 값과 뜻을 함께 못박았다 — 화면이 지어낸 값이 아니다. */
   pmTrigger: {
     shot: 'Số nhát dập',
     date: 'Ngày',
@@ -155,7 +145,6 @@ export const toolMaster: Translated<typeof ko.toolMaster> = {
     disposeTitle: 'Thanh lý công cụ',
     disposeCaption: 'Đối tượng thanh lý',
     disposeQuestion: 'Bạn có muốn thanh lý công cụ này không?',
-    /** 사용 중지와 다른 축이다 — 그것은 감추는 것이고 이것은 자산이 끝난 것이다. */
     disposeImpact:
       'Đây là xử lý khác với ngừng sử dụng. Ngừng sử dụng là ẩn khỏi danh sách, còn thanh lý là tài sản đã kết thúc.',
     disposeNotReversible:
@@ -163,12 +152,10 @@ export const toolMaster: Translated<typeof ko.toolMaster> = {
     disposeConfirm: 'Xử lý thanh lý',
     referenceCount: (count: number): string => `Có ${count} dữ liệu tham chiếu đến công cụ này.`,
     referenceNone: 'Không có dữ liệu nào tham chiếu đến công cụ này.',
-    /** ⛔ 모르는 것을 「없다」로 그리지 않는다. */
     referenceUnknown: 'Không đếm được số dữ liệu tham chiếu đến công cụ này.',
     labelIssued: (count: number): string =>
       `Nhãn của công cụ này đã phát hành ${count} lần và đang ở hiện trường.`,
   },
-  /** ⭐ 감추지 않고 「왜 여기서 못 하는지」를 말한다. */
   actionReasons: {
     alreadyInactive: 'Công cụ này đã ngừng sử dụng.',
     alreadyDisposed: 'Công cụ này đã thanh lý.',
@@ -191,14 +178,12 @@ export const toolMaster: Translated<typeof ko.toolMaster> = {
     notCalculable: 'Không tính được',
     percent: (ratio: string): string => `${ratio}%`,
   },
-  /** ⛔ 「판정 없음」과 「도래 전」은 다른 말이다 — 앞은 모르는 것이고 뒤는 정상이다. */
   pm: {
     notRequired: 'Không phải đối tượng',
     due: 'Đến hạn',
     dueByAxis: (axis: string): string => `Đến hạn theo ${axis}`,
     beforeDue: 'Chưa đến hạn',
     unknown: 'Không có đánh giá',
-    /** 배지 문장 가운데에만 서므로 소문자로 둔다. */
     axis: {
       shot: 'số nhát dập',
       date: 'ngày',

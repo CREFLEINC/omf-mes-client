@@ -12,13 +12,6 @@ import './screen.css';
 
 const t = messages.outboxPending;
 
-/**
- * 전송 대기 기록 목록. 앱바의 「전송 대기 N」을 누르면 온다.
- *
- * 전에는 그 건수만 보였고 무엇이 묶여 있는지 볼 자리가 없었다. 셸은 연결이 돌아오거나 화면을
- * 다시 켤 때만 스스로 보낸다 - 무선은 붙어 있는데 받는 쪽만 살아난 경우에는 그 신호가 오지
- * 않아, 사람이 직접 보낼 길을 둔다.
- */
 export const OutboxPendingScreen = () => {
   useScreenTitle(t.title);
 
@@ -62,7 +55,6 @@ export const OutboxPendingScreen = () => {
                 <Card bordered>
                   <Card.Body className="card-body outbox-pending__item">
                     <h2 className="outbox-pending__label">{entry.label}</h2>
-                    {/* 어느 LOT 의 기록인지 - 이름만으로는 같은 작업의 기록이 가려지지 않는다. */}
                     {entry.summary === undefined ? null : (
                       <p className="outbox-pending__summary">{entry.summary}</p>
                     )}

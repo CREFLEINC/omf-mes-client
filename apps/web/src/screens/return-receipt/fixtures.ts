@@ -1,23 +1,12 @@
 import { createStubFetch, jsonResponse, type StubFetch } from '../../test/api-harness';
 import type { GoodsReceiptDetailResponse, Lot, Shipment } from './types';
 
-/**
- * 이 화면의 감지기가 쓰는 목 응답.
- *
- * ⚠ 값은 전부 **지어낸 합성값**이다 — 실 출하번호·LOT 번호·거래처를 쓰지 않는다(공개 저장소 경계).
- */
 export interface ReturnStubOptions {
-  /** 출하 목록 조회를 실패시킨다. */
   listStatus?: number;
-  /** 출하 상세 조회를 실패시킨다. */
   detailStatus?: number;
-  /** 등록 응답을 갈아 끼운다. */
   postResponse?: () => Response;
-  /** 등록이 «응답 없이» 실패한다. */
   postThrows?: boolean;
-  /** 반품 사유 코드값을 비운다 — G-2 갈래. */
   emptyReasons?: boolean;
-  /** 목록 응답에 라인을 싣지 않는다 — 「모른다」 갈래. */
   listWithoutLines?: boolean;
 }
 
@@ -66,7 +55,6 @@ export const shipmentFixture = (overrides: Partial<Shipment> = {}): Shipment => 
           warehouseId: 1002,
           allocatedQty: 180,
           uomId: 7001,
-          /* shippingInspectionStatusCode 는 2026-09-11 전달본 계약에서 빠졌다 — 같은 판정을 oqcPassed(boolean)가 대신한다(ShipmentLotAllocation 스키마 주석). 이 화면은 두 값 다 읽지 않는다. */
           oqcPassed: true,
         },
         {
@@ -81,7 +69,6 @@ export const shipmentFixture = (overrides: Partial<Shipment> = {}): Shipment => 
           warehouseId: 1002,
           allocatedQty: 120,
           uomId: 7001,
-          /* shippingInspectionStatusCode 는 2026-09-11 전달본 계약에서 빠졌다 — 같은 판정을 oqcPassed(boolean)가 대신한다(ShipmentLotAllocation 스키마 주석). 이 화면은 두 값 다 읽지 않는다. */
           oqcPassed: true,
         },
       ],
@@ -117,7 +104,6 @@ export const secondShipmentFixture = (): Shipment =>
             warehouseId: 1002,
             allocatedQty: 200,
             uomId: 7001,
-            /* shippingInspectionStatusCode 는 2026-09-11 전달본 계약에서 빠졌다 — 같은 판정을 oqcPassed(boolean)가 대신한다(ShipmentLotAllocation 스키마 주석). 이 화면은 두 값 다 읽지 않는다. */
             oqcPassed: true,
           },
         ],
@@ -125,7 +111,6 @@ export const secondShipmentFixture = (): Shipment =>
     ],
   });
 
-/** 취소된 출하 — 목록에는 나오지만 반품 입고를 등록할 수 없다. */
 export const cancelledShipmentFixture = (): Shipment => ({
   ...secondShipmentFixture(),
   shipmentId: 9903,
@@ -145,7 +130,6 @@ export const lotFixture = (overrides: Partial<Lot> = {}): Lot => ({
   sourceTypeCode: 'PRODUCTION_RESULT',
   sourceId: 1,
   statusCode: 'NORMAL',
-  /* workOrderSequenceNo·workOrderLotCount 는 2026-09-11 전달본 계약에서 완전히 빠졌다(대체 필드 없음) — 지어내지 않는다. */
   ...overrides,
 });
 
@@ -161,7 +145,6 @@ const warehouses = [
     isDefect: true,
     isActive: true,
   },
-  /* 원 출하의 출고 창고 — 불량창고와 같은 공장(11)이다. */
   {
     warehouseId: 1002,
     plantId: 11,
@@ -173,7 +156,6 @@ const warehouses = [
     isDefect: false,
     isActive: true,
   },
-  /* 다른 공장(12)의 창고 — 공장 11 출하의 입고 창고 선택지에 나오지 않는다. */
   {
     warehouseId: 1004,
     plantId: 12,
@@ -219,7 +201,6 @@ const locationsOf = (warehouseId: number): unknown[] =>
       ];
 
 const codeValues: Record<string, [string, string][]> = {
-  /* 입고 사유 묶음에는 고객 반품과 상관없는 값도 있다 — 화면은 고객반품 · 클레임만 보인다. */
   GOODS_RECEIPT_REASON: [
     ['CUSTOMER_RETURN', '고객반품'],
     ['CLAIM', '클레임'],
@@ -243,7 +224,6 @@ const toCodeValues = (group: string): unknown[] =>
     isActive: true,
   }));
 
-/** 등록 응답 — 화면은 입고번호만 쓴다. 라인은 화면이 보낸 것을 그대로 결과에 보이므로 여기 싣지 않는다. */
 const receiptResponse = (): GoodsReceiptDetailResponse => ({
   goodsReceipt: {
     goodsReceiptId: 9801,
@@ -351,10 +331,6 @@ export const returnStub = (options: ReturnStubOptions = {}): StubFetch => {
           ]),
         ),
     },
-    /*
-     * 품목은 **번호마다 상세**를 부른다(`GET /mdm/items/{itemId}`) — 목록이 아니다.
-     * 응답이 `{ item, editability }` 봉투라는 것까지 여기서 굳힌다.
-     */
     ...[
       { itemId: 2003, itemCode: 'SYN-FG-1', itemName: '합성 제품 1' },
       { itemId: 2004, itemCode: 'SYN-FG-2', itemName: '합성 제품 2' },

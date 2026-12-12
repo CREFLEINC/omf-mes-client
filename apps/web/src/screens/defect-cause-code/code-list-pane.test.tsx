@@ -45,7 +45,6 @@ const renderPane = (overrides: Partial<CodeListPaneProps> = {}) => {
   return { props, user: userEvent.setup() };
 };
 
-/** 대분류 줄이 묶음 머리다(#209) — 그 코드 글자가 머리 칸(접기 단추 옆)에 있는가. */
 const isHeadRow = (code: string): boolean =>
   screen.getByText(code).closest('.defect-cause-tree-head') !== null;
 
@@ -166,7 +165,6 @@ describe('CodeListPane — 상태별 표시', () => {
 
     expect(screen.getByText('아직 등록된 코드가 없습니다')).toBeInTheDocument();
     expect(screen.getByText('「대분류 추가」로 첫 대분류를 등록하세요.')).toBeInTheDocument();
-    // 대분류 추가는 조회 카드 단추 하나만 둔다 — 빈 안내에 같은 단추를 겹쳐 두지 않는다(omf-all-around#228).
     expect(screen.queryByRole('button', { name: '대분류 추가' })).not.toBeInTheDocument();
   });
 
@@ -184,7 +182,6 @@ describe('CodeListPane — 상태별 표시', () => {
     });
 
     expect(screen.getByText('조건에 맞는 결과가 없습니다')).toBeInTheDocument();
-    // 빈 안내는 표 밖에 선다(#209) — 좁은 화면에서 넓은 표 가운데에 서서 잘리지 않게.
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '초기화' }));
 
@@ -235,7 +232,6 @@ describe('CodeListPane — 표에 싣는 값 (2026-12-09)', () => {
     expect(screen.queryByRole('columnheader', { name: '처분 유형' })).toBeNull();
     expect(screen.getByRole('columnheader', { name: '연결 공정' })).toBeInTheDocument();
     expect(screen.getByText('2곳')).toBeInTheDocument();
-    // 대분류 줄은 연결 대상이 아니라 칸을 비운다.
     expect(screen.queryByText('9곳')).toBeNull();
   });
 });

@@ -1,13 +1,3 @@
-/**
- * 이 화면의 감지기 전용 발판 — 자재 관리 LOT 라벨 화면(005)의 시험 흉내 서버. 런타임 코드는 이 모듈을 참조하지
- * 않는다 — 참조하면 예시 값이 배포 번들에 들어간다. 값은 **전부 지어낸 것이다**(공개 저장소 경계).
- *
- * 목록 시험(`screen.test.tsx`) · 발행 시험(`issue-flow.test.tsx`) · 만들기 시험(`supplier-issue.test.tsx`)이 **한 스텁을
- * 함께 쓴다.** 스텁이 갈리면 세 파일이 다른 서버를 상대로 같은 화면을 검사하게 된다.
- *
- * ⭐ 서버처럼 기억한다 — LOT 마다의 발행 회차, 폐기, 새로 만든 묶음. 그래서 발행·폐기·만들기 뒤 목록을 다시 받으면
- *    바뀐 대로 선다(실서버와 같은 순서).
- */
 import type {
   MaterialLotPair,
   MaterialLotSummary,
@@ -27,10 +17,8 @@ export const WORKER_NO = '900028';
 export const PLANT_ID = 8301;
 export const ISSUE_LOG_BASE = 44000;
 
-/** 시험의 「지금」 — 공장 2026-11-11(수) 12:00. 최근 2주 다시 인쇄 창이 이 날을 기준으로 선다. */
 export const HARNESS_NOW = new Date('2026-11-11T05:00:00Z');
 
-/** 시험의 단위 — EA(기본, 정수), 봉지 · 롤(패키징), TON(소수). */
 export const UOMS = [
   { uomId: 8401, uomCode: 'EA', uomName: '개', decimalScale: 0, isActive: true },
   { uomId: 8402, uomCode: '봉지', uomName: '봉지', decimalScale: 0, isActive: true },
@@ -40,12 +28,10 @@ export const UOMS = [
 
 const BAG = { uomId: 8402, uomCode: '봉지', uomName: '봉지', count: 10, qtyPerPackage: 100 };
 
-/** 자재 관리 LOT 한 개 — 기본은 대기 · 봉지 10 × 100 · 미출력. */
 export const lot = (lotId: number, over: Partial<MaterialLotSummary> = {}): MaterialLotSummary => ({
   lotId,
   lotNo: `SYN-ITEM-01|1000|261111|SYN-P-01|${String(lotId % 1000).padStart(4, '0')}`,
   lotQty: 1000,
-  /* 서버처럼 — 떼어 낸 양이 없으면 라벨 수량은 LOT 수량이다(omf-all-around#407). */
   labelQty: over.labelQty ?? over.lotQty ?? 1000,
   labelQtyChanged: false,
   package: BAG,
@@ -60,7 +46,6 @@ export const lot = (lotId: number, over: Partial<MaterialLotSummary> = {}): Mate
   ...over,
 });
 
-/** 공급사·품목 하나 — 품목 가(8601, EA) · 공급사 가(8201)가 기본이다. */
 export const group = (
   lots: MaterialLotSummary[],
   over: Partial<WaitingMaterialLotGroup> = {},
@@ -83,7 +68,6 @@ export const group = (
   ...over,
 });
 
-/** 기본 화면 — 품목 가는 대기 3개(하나는 출력함) · 폐기 1 · 최근 입하 1, 품목 나는 대기 없음. */
 export const STANDARD_GROUPS = (): WaitingMaterialLotGroup[] => [
   group([
     lot(9001, { supplierLotNo: 'SYN-SL-77' }),
@@ -121,38 +105,24 @@ export interface Sent {
   body: unknown;
 }
 
-/** 품목 마스터(만들기 창의 품목 기본 보관 단위). */
 export interface ItemFixture {
   itemId: number;
   baseUomId: number;
   defaultLotStorageUomId?: number | null;
-  /** 보관 단위 → 기본 단위 환산(있으면 패키징당 수량). */
   storageRate?: number;
-  /** 피처 014 — 자재 LOT 기본크기 · 패키징 기본값(있으면 [만들기] 창이 품목 기본값으로 채운다). */
   defaultProductionLotSize?: number | null;
   defaultPackageUomId?: number | null;
   defaultPackageCount?: number | null;
 }
 
-/**
- * 피처 014 — 공급사·품목 하나의 P/O 몫 흉내. 서버처럼 미출력 탭 조회가 이 쪽까지 모자란 만큼만 만들고
- * (`page × size − 이미 있는 미출력`), 만든 만큼 `creatable` 이 준다. 없으면 기본값 있음 · 만들 몫 0.
- */
 export interface PairShare {
-  /** 아직 만들 수 있는 LOT 수. */
   creatable: number;
   lotQty: number;
   package: MaterialPackage | null;
-  /**
-   * 품목 기본값 상태 — `NO_DEFAULT` · `NO_CONVERSION` 이어도 서버는 P/O 줄마다 남은 양 전체를 패키징 없는 LOT 하나로
-   * 만든다(서버 #1204). 시험은 `creatable` · `lotQty` · `package` 를 그에 맞게 준다.
-   */
   status?: 'OK' | 'NO_DEFAULT' | 'NO_CONVERSION';
-  /** 만든 LOT 이 채우는 P/O 라인. */
   po?: { purchaseOrderLineId: number; purchaseOrderNo: string; lineNo: number };
 }
 
-/** 흉내 서버가 LOT 마다 들고 있는 014 칸. */
 interface LotMeta {
   creationModeCode: 'AUTO' | 'MANUAL';
   purchaseOrderLine: MaterialLotTabRow['purchaseOrderLine'];
@@ -160,20 +130,16 @@ interface LotMeta {
   voidedAt: string | null;
 }
 
-/** 발주 품목 한 줄(서버 #1181) — 품목은 같은 공급사의 묶음(`groups`) 하나를 가리킨다. */
 export interface HarnessPoLine {
   purchaseOrderLineId: number;
   lineNo: number;
   itemId: number;
   orderedQty: number;
   receivedQty: number;
-  /** 이 라인 몫으로 아직 만들 수 있는 LOT 수 — 미출력 탭이 만들 때마다 준다. */
   creatable: number;
-  /** 라인 단위 — 비우면 품목 기본 단위. 기본 단위와 다르면 서버처럼 만들 몫을 0 으로 준다. */
   uomCode?: string;
 }
 
-/** 남은 P/O 하나(서버 #1181). */
 export interface HarnessPo {
   purchaseOrderId: number;
   purchaseOrderNo: string;
@@ -185,36 +151,21 @@ export interface HarnessPo {
 
 export interface HarnessOptions {
   groups?: WaitingMaterialLotGroup[];
-  /**
-   * 공급사 → P/O → 발주 품목(사용자 지시 2026-11-30). 없으면 P/O 경로가 404 다 — 이 경로가 없는 옛 서버처럼
-   * 화면은 옛 품목 표로 머문다.
-   */
   purchaseOrders?: HarnessPo[];
-  /** 피처 014 — 공급사·품목(`supplierId:itemId`)마다의 P/O 몫. */
   shares?: Record<string, PairShare>;
-  /** 미출력 탭 조회를 이 상태로 실패시킨다(409 LOT_NO_CONFLICT 등). */
   lotsFail?: { status: number; body?: unknown };
-  /** 출력 전 수정을 이 상태 · 코드로 거절한다(409 ALREADY_PRINTED 등). */
   reviseFail?: { status: number; code: string };
-  /** `POST …:divide` 를 이 상태 · 코드로 거절한다(서버 #1206). */
   divideFail?: { status: number; code: string };
-  /** 탭 목록 응답을 이 약속이 풀릴 때까지 붙잡는다 — 「조회 · 생성 중」을 잰다. */
   lotsGate?: Promise<void>;
-  /** 단위 목록 — 없으면 `UOMS`(G2 L17: 코드와 이름이 다른 단위를 흉내 낸다). */
   uoms?: readonly (typeof UOMS)[number][];
   items?: ItemFixture[];
   identity?: Partial<PopIdentity>;
-  /** 발행 기록을 이 상태로 실패시킨다(모든 LOT). */
   issueFail?: { status: number; body?: unknown };
-  /** 발행 기록을 끝나지 않게 붙잡는다 — 「보내는 중」을 잰다. */
   issueHangs?: boolean;
   reportFails?: boolean;
   reissueReasons?: { code: string; codeName: string }[];
-  /** 목록 조회(공급사·품목)를 실패시킨다. */
   waitingFail?: boolean;
-  /** 이 LOT 은 폐기에서 건별 실패로 돌려준다. */
   voidRejects?: number[];
-  /** 만들기를 이 상태로 실패시킨다. */
   batchFail?: { status: number; body?: unknown };
   printers?: unknown[];
   printersFail?: boolean;
@@ -225,7 +176,6 @@ const page = (total: number) => ({ page: 1, size: 200, total });
 export const renderLabelScreen = (options: HarnessOptions = {}) => {
   const groups = structuredClone(options.groups ?? STANDARD_GROUPS());
   const items = options.items ?? [
-    /* 품목 가 — 봉지 10개(1,000 EA)가 LOT 기본크기, 패키징 봉지 10. */
     {
       itemId: 8601,
       baseUomId: 8401,
@@ -251,7 +201,6 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
     }
   }
 
-  /** 묶음의 대기 수 · 미출력 수는 서버가 센다 — 흉내도 LOT 에서 다시 센다. */
   const counted = (): WaitingMaterialLotGroup[] =>
     groups.map((each) => {
       const waiting = each.lots.filter((item) => item.lifecycleStatusCode === 'WAITING');
@@ -267,7 +216,6 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
   const findLot = (lotId: number): MaterialLotSummary | undefined =>
     groups.flatMap((each) => each.lots).find((item) => item.lotId === lotId);
 
-  /* ── 피처 014 흉내 — 탭 넷 · P/O 몫 생성 · 번호 찾기 ── */
   const shares = structuredClone(options.shares ?? {});
   const metas = new Map<number, LotMeta>();
   const metaOf = (item: MaterialLotSummary): LotMeta => {
@@ -341,7 +289,6 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
           .at(-1) ?? null,
     };
   };
-  /** 찾기 `q` — 공급사·품목 코드·이름(서버와 같은 조합 거르기). */
   const matchesQ = (pair: MaterialLotPair, q: string): boolean =>
     q === '' ||
     [pair.supplier.code, pair.supplier.name, pair.item.code, pair.item.name].some((value) =>
@@ -350,7 +297,6 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
   const busy = (unprinted: number, creatable: number): number =>
     unprinted + creatable > 0 ? 0 : 1;
   let autoSerial = 0;
-  /** 서버 `ensureMaterialLotsWithin` 흉내 — `upTo` 개까지 만든다. */
   const createShare = (each: WaitingMaterialLotGroup, upTo: number): number => {
     const share = shareOf(each);
 
@@ -402,7 +348,6 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
         );
   };
 
-  /* ── 공급사 → P/O → 발주 품목 흉내(서버 #1181 · #1182) ── */
   const purchaseOrders = structuredClone(options.purchaseOrders);
   const lineIdOf = (item: MaterialLotSummary): number | null =>
     metaOf(item).purchaseOrderLine?.purchaseOrderLineId ?? null;
@@ -411,7 +356,6 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
   const lineCounts = (po: HarnessPo, line: HarnessPoLine) => {
     const each = groupOfLine(po, line);
     const mine = (each?.lots ?? []).filter((item) => lineIdOf(item) === line.purchaseOrderLineId);
-    /* 라인 단위가 품목 기본 단위와 다르면 만들지 않는다(서버 #1181). */
     const sameUnit = line.uomCode === undefined || line.uomCode === (each?.uomCode ?? 'EA');
 
     return {
@@ -429,7 +373,6 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
 
     return undefined;
   };
-  /** 그 라인 몫에서만 `upTo` 개까지 만든다(서버 #1182). */
   const createLineShare = (
     each: WaitingMaterialLotGroup,
     po: HarnessPo,
@@ -550,7 +493,6 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
         const purchaseOrderId = Number(new URL(request.url).searchParams.get('purchaseOrderId'));
         const po = purchaseOrders.find((each) => each.purchaseOrderId === purchaseOrderId);
 
-        /* 그 공장에 없는 P/O(서버 #1181). */
         if (po === undefined) {
           return jsonResponse(
             {
@@ -735,7 +677,6 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
         if (lineParam !== null) {
           const found = findLine(Number(lineParam));
 
-          /* 그 공장 · 공급사 · 품목의 라인이 아니다(서버 #1182). */
           if (
             found === undefined ||
             found.po.supplierId !== each.supplierId ||
@@ -771,7 +712,6 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
           );
           const remaining =
             tab === 'UNPRINTED' ? lineCounts(found.po, found.line).creatableCount : 0;
-          /* 서버처럼 — 기본값 · 환산이 없으면 그 상태, 미출력도 만들 몫도 없으면 NO_OPEN_PO 다. */
           const lineStatus = shareOf(each).status ?? 'OK';
 
           return jsonResponse({
@@ -829,7 +769,6 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
       },
     },
     {
-      /* 서버 #1206 흉내 — 원래 LOT 이 첫 조각(번호는 새 수량 접두사), 나머지는 새 LOT 이고 P/O 라인을 물려받는다. */
       match: (request) =>
         /^\/logistics\/material-lots\/\d+:divide$/u.test(path(request)) &&
         request.method === 'POST',
@@ -1230,7 +1169,6 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
   const result = renderWithProviders(
     <PopIdentityProvider value={identity}>
       <PopMaterialLotLabelScreen />
-      {/* 결과 알림 자리 — 실제로는 POP 셸(`pop-main`)이 둔다. */}
       <PuToastHost />
     </PopIdentityProvider>,
     { fetch },
@@ -1239,6 +1177,5 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
   return { ...result, sent, groups, findLot, shares };
 };
 
-/** 보낸 요청 가운데 이 경로의 것. */
 export const sentTo = (sent: readonly Sent[], path: string): Sent[] =>
   sent.filter((entry) => entry.path === path);

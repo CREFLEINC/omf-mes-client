@@ -6,17 +6,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { SessionProvider, type Session } from '../../patterns/session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 
-/**
- * omf-all-around#290 — 새 흐름(대상 = 입하 LOT) 의뢰의 [결과 추가] 창에도 OA 는 「4M 변경 정보」를 보인다. 부품 화면에는 없다.
- * 적어 둔 4M 은 입하 LOT 의 맨 앞 자재 관리 LOT 조회(`GET /trace/lots`)에서 읽어 창에 채운다.
- *
- * 기준 · 도면 · 품목 풀이 같은 무거운 조회는 flow-branch.test 와 같은 가짜로 둔다. 값은 전부 지어낸 것이다.
- */
-
 const detailOf = vi.hoisted(() => ({
   value: null as unknown,
   slow: false,
-  /** 검사 기준의 항목 — 기본은 없음. 결과 입력 창 배치 시험이 OK · NG 항목을 넣는다. */
   specs: [] as unknown[],
 }));
 
@@ -34,7 +26,6 @@ vi.mock('../iqc-inspection/queries', async (importOriginal) => {
 
   return {
     ...(await importOriginal<typeof import('../iqc-inspection/queries')>()),
-    /* `slow` 면 처음엔 불러오는 중, 다음 틀에 도착 — 실제 앱처럼 로딩 → 데이터 순서(G2 H1). */
     useInspectionRequestDetail: () => {
       const [ready, setReady] = useState(!detailOf.slow);
       useEffect(() => {
@@ -160,7 +151,6 @@ const mount = (
   oa: boolean,
   stored: { remarks: string } | null,
   withResult = false,
-  /** LOT 스캔 칸으로 연 경우 — 그 LOT(입하 LOT 번호로 찾았으면 `null`)과 닫힘 알림. */
   scan: { lotId: number | null; onResultClosed?: () => void } | null = null,
 ) => {
   const lotQueries: URL[] = [];
@@ -221,10 +211,6 @@ const mount = (
         {
           match: (r) => r.method === 'POST',
           respond: async (r) => {
-            /*
-             * 첨부 올리기는 여러 부분 본문이다 — 글로 읽어 칸 값을 꺼낸다(jsdom 의 `formData()` 는 파일 칸을 읽지 못한다 ·
-             * inbound-attachments.test.tsx 와 같은 방법).
-             */
             const text = await r.clone().text();
             const field = (name: string): string =>
               new RegExp(`name="${name}"\\r\\n\\r\\n([^\\r\\n]*)`).exec(text)?.[1] ?? '';
@@ -279,7 +265,6 @@ describe('#290 새 흐름 [결과 추가] 창의 4M 변경 정보', () => {
     try {
       const { posts } = mount(true, null, true);
 
-      /* [판정 확정]은 확인 창 없이 바로 확정한다(사용자 지시 2026-11-30). */
       await userEvent.click(await screen.findByRole('button', { name: t.confirm.open }));
 
       await vi.waitFor(() =>
@@ -308,7 +293,6 @@ describe('#290 새 흐름 [결과 추가] 창의 4M 변경 정보', () => {
   });
 });
 
-/* 같은 가짜 위에서 — 결과 창 [되돌리기]가 LOT 매칭 바꿈도 한 칸으로 되돌린다(omf-all-around#356). */
 describe('#356 결과 창 되돌리기 · 다시 실행과 LOT 매칭', () => {
   it('값을 적고 LOT 을 고른 뒤 [되돌리기]는 LOT 고름부터 되돌리고, [다시 실행]이 다시 고른다 — 비우기는 LOT 을 남긴다', async () => {
     const user = userEvent.setup();
@@ -337,7 +321,6 @@ describe('#356 결과 창 되돌리기 · 다시 실행과 LOT 매칭', () => {
     await user.click(redo);
     expect(firstLot).toBeChecked();
 
-    /* 머리 칸 체크(전부 선택)도 한 칸이다 — 일부만 골랐으면 누르면 전부 고른다(2026-12-07 표 모양). */
     const secondLot = drawer.getByRole('checkbox', { name: lot(2).lotNo });
     await user.click(drawer.getByRole('checkbox', { name: t.drawer.selectAll }));
     expect(secondLot).toBeChecked();
@@ -352,8 +335,6 @@ describe('#356 결과 창 되돌리기 · 다시 실행과 LOT 매칭', () => {
   });
 });
 
-/* 같은 가짜 위에서 — 결과 입력 창의 두 단 배치 · 판정 단추 · [전체 OK](사용자 결정 2026-11-30 시안 C). */
-/* 결과 입력 창은 한 장 짜임(사용자 지시 2026-12-07 「dx-vina IQC 입력처럼」) — 검사 대상 표 → LOT 정보 칸 → … */
 describe('결과 입력 창 한 장 배치', () => {
   const p = messages.partsIqcInspection;
   const checkSpec = (id: number, inspectionItemName: string) => ({
@@ -377,7 +358,6 @@ describe('결과 입력 창 한 장 배치', () => {
 
     expect(await drawer.findByRole('heading', { name: p.target.heading })).toBeInTheDocument();
     expect(drawer.getByRole('heading', { name: p.lot.heading })).toBeInTheDocument();
-    /* LOT 정보는 이름 | 값 표 — 입하에서 정해진 값은 글이라 포커스가 들지 않는다(사용자 지시 2026-12-07). */
     const lotTable = drawer.getByLabelText(p.lot.heading, { selector: 'dl' });
     expect(within(lotTable).getByText('IL-20991111-0003')).toBeInTheDocument();
     expect(within(lotTable).getByText(t.detail.facts.inboundLot)).toBeInTheDocument();
@@ -407,7 +387,6 @@ describe('결과 입력 창 한 장 배치', () => {
   });
 });
 
-/* 같은 가짜 위에서 — 다시 스캔한 LOT 에 이미 검사 결과가 있으면 먼저 묻는다(사용자 지시 2026-11-30). */
 describe('재스캔 — 이미 검사 결과가 있는 LOT', () => {
   const p = messages.partsIqcInspection;
   const rescan = t.results.rescan;
@@ -420,7 +399,6 @@ describe('재스캔 — 이미 검사 결과가 있는 LOT', () => {
     expect(
       within(ask).getByText(rescan.body(1, `${t.results.seq(1)} ${p.judgment.ACCEPTED ?? ''}`)),
     ).toBeInTheDocument();
-    /* 아직 결과 입력 창은 없다. */
     expect(screen.queryByRole('group', { name: p.verdict.overall })).toBeNull();
 
     await user.click(within(ask).getByRole('button', { name: rescan.confirm }));
@@ -459,19 +437,15 @@ describe('재스캔 — 이미 검사 결과가 있는 LOT', () => {
   });
 });
 
-/* 같은 가짜 위에서 — 결과 입력 창 안에서 파일 첨부 · 판정 확정까지 한다(사용자 지시 2026-11-30). */
 describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
   const p = messages.partsIqcInspection;
 
-  /* [파일 첨부]는 중간 창 없이 바로 파일 고르기 — 고른 파일은 매칭해 둔 LOT 에 곧장 붙는다(사용자 지시 2026-12-07). */
   it('창 안에 첨부 파일 표와 [파일 첨부]가 있고, 고른 파일은 창 없이 매칭해 둔 LOT 에 바로 붙는다', async () => {
     const user = userEvent.setup();
     const { posts } = mount(false, null);
     const drawer = within(await openAdd());
 
-    /* 제목과 표 이름 두 곳에 같은 글이 있다. */
     expect((await drawer.findAllByText(t.attachments.tableTitle)).length).toBeGreaterThan(0);
-    /* 확정 일시 열은 없다(사용자 지시 2026-11-30). */
     expect(drawer.queryByText(t.results.columns.confirmedAt)).toBeNull();
 
     await user.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
@@ -496,7 +470,6 @@ describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
     const onResultClosed = vi.fn();
     const { posts } = mount(false, null, true, { lotId: null, onResultClosed });
 
-    /* 이미 결과가 있어 먼저 묻는다 — [추가 검사]로 창을 연다. */
     const ask = await screen.findByRole('dialog', { name: t.results.rescan.title });
     await user.click(within(ask).getByRole('button', { name: t.results.rescan.confirm }));
     const verdict = await screen.findByRole('group', { name: p.verdict.overall });
@@ -506,7 +479,6 @@ describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
     await user.click(within(verdict).getByRole('button', { name: p.judgment.ACCEPTED ?? '' }));
     await user.click(drawer.getByRole('button', { name: t.confirm.open }));
 
-    /* 결과 저장 → 판정 확정 순서로 나간다. 사이에 확인 창은 없다(사용자 지시 2026-11-30). */
     await vi.waitFor(() =>
       expect(posts.at(-1)?.path).toBe('/quality/inspection-requests/501:confirm'),
     );
@@ -530,7 +502,6 @@ describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
     expect(screen.queryByRole('dialog', { name: messages.judgmentConfirm.title })).toBeNull();
   });
 
-  /* 사용자 지시 2026-12-11 「임시저장 버튼 무조건 있어야 함」 · 「늘 눌리게」 · 저장 알림 「그래」 — 판정 전이라도 입력을 남기고 창은 그대로. */
   it('⭐ [임시 저장]은 늘 보이고 늘 눌린다 — 고친 것이 없어도 결과만 남기고 「임시 저장했습니다」, 창은 닫지 않는다', async () => {
     const user = userEvent.setup();
     const onResultClosed = vi.fn();
@@ -553,7 +524,6 @@ describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
     expect(draftButton).toBeEnabled();
     expect(onResultClosed).not.toHaveBeenCalled();
 
-    /* 저장한 뒤 [취소]는 묻지 않고 닫는다. */
     await user.click(drawer.getByRole('button', { name: t.drawer.cancel }));
     expect(screen.queryByRole('dialog', { name: messages.common.unsavedLeave.title })).toBeNull();
     await vi.waitFor(() => expect(onResultClosed).toHaveBeenCalledTimes(1));

@@ -29,37 +29,24 @@ export interface ItemListResponse {
   page: PageMeta;
 }
 
-/** Rev 목록에는 페이지네이션이 없다 — 품목당 판 수가 소수라 계약이 두지 않았다. */
 export interface RoutingListResponse {
   items: Routing[];
 }
 
-/**
- * 이 화면이 쓰는 캐시 키. 무효화 범위를 한 곳에서 읽을 수 있게 모아 둔다.
- * 이 화면이 소유한다 — 다른 화면 슬라이스의 키 모듈을 참조하지 않는다.
- */
 export const itemKeys = {
   all: ['routing-items'] as const,
   list: (filters: ItemFilters, paging: ListPaging, plantId: string) =>
     ['routing-items', 'list', filters, paging, plantId] as const,
 };
 
-/** 목록 쪽 — 주소(`page` · `size`)가 소유한다. 쪽 이동 줄(PageNav)이 바꾼다(#231). */
 export interface ListPaging {
   page: number;
   size: number;
 }
 
-/**
- * 품목 목록. 조건은 서버로 보낸다 — 클라이언트에서 거르면 서버가 자른 뒤의 결과만 걸러진다.
- *
- * `hasRouting`은 **켜졌을 때만** 싣는다. `true`를 보내면 「Routing을 보유한 품목만」이 되어
- * 확인칸의 뜻(미보유만)과 정반대의 결과가 나온다.
- */
 export const useItemList = (
   filters: ItemFilters,
   paging: ListPaging,
-  /** 위 줄 사업부의 공장(`useMasterDataPlant`) — 비면 공장으로 거르지 않는다. */
   plantId = '',
   enabled = true,
 ): UseQueryResult<ItemListResponse> => {
@@ -85,7 +72,6 @@ export const useItemList = (
   });
 };
 
-/** 진행 상태 조건 → 서버 조건. 미등록은 `hasRouting=false`, 나머지는 `latestRoutingStatus`(#231). */
 const itemStatusQuery = (
   filters: Pick<ItemFilters, 'onlyWithoutRouting' | 'latestStatus'>,
 ): { hasRouting?: false; latestRoutingStatus?: LatestRoutingStatus } => {
@@ -93,7 +79,6 @@ const itemStatusQuery = (
   return filters.latestStatus === '' ? {} : { latestRoutingStatus: filters.latestStatus };
 };
 
-/** 진행 상태 칩 하나 — 미등록(NONE)은 `onlyWithoutRouting` 으로 간다. */
 export type ItemStatusChip = '' | LatestRoutingStatus | 'NONE';
 
 export const toStatusFilters = (
@@ -103,13 +88,8 @@ export const toStatusFilters = (
     ? { onlyWithoutRouting: true, latestStatus: '' }
     : { onlyWithoutRouting: false, latestStatus: chip };
 
-/** 받은 건수가 전체보다 적으면 목록이 잘린 것이다. 이 화면이 갖는다 — 짧아도 공유하지 않는다. */
 export const isTruncated = (page: PageMeta, shown: number): boolean => page.total > shown;
 
-/**
- * Routing(Rev)의 캐시 키. all을 무효화하면 목록·상세·라인이 함께 다시 조회된다 —
- * 상태 전이와 첫 등록 응답에는 ETag가 없어서, 성공 후 재조회로 잠금 토큰을 확보해야 한다.
- */
 export const routingKeys = {
   all: ['routings'] as const,
   list: (itemId: number) => ['routings', 'list', itemId] as const,
@@ -118,14 +98,9 @@ export const routingKeys = {
   dependencies: (routingId: number) => ['routings', 'dependencies', routingId] as const,
 };
 
-/**
- * ETag가 보관된 경로. 쓰기의 If-Match는 **언제나 이 경로**에서 꺼낸다.
- * 보관 키가 요청 경로라 `...:confirm` 같은 액션 경로로 꺼내면 항상 비어 있다.
- */
 export const routingDetailPath = (routingId: number): string =>
   `/planning/routings/${String(routingId)}`;
 
-/** Rev 목록. 계약이 itemId를 필수로 두므로 품목을 고르기 전에는 조회하지 않는다. */
 export const useRoutingList = (itemId: number | null): UseQueryResult<RoutingListResponse> => {
   const { client } = useApiClient();
 
@@ -142,18 +117,9 @@ export const useRoutingList = (itemId: number | null): UseQueryResult<RoutingLis
   });
 };
 
-/**
- * 품목 목록 한 쪽의 기본 Rev — 품목 목록 응답에 Rev 정보가 없어 품목마다 Rev 목록을 받는다(사용자 결정 · #231).
- * 쪽에 보이는 품목 수(10 · 20 · 50)만큼 요청이 나간다. Rev 목록과 같은 열쇠라 받은 것은 Rev 칸과 나눠 쓴다.
- * 반환: 품목 번호 → 기본 Rev(없으면 null). 아직 받지 못한 품목은 지도에 없다.
- */
-/** 품목 목록 열에 쓰는 품목별 개정 요약(#231). */
 export interface ItemRevisionSummary {
-  /** 기본 Rev. 지정이 없으면 null. */
   defaultRevision: Routing | null;
-  /** 가장 최근 Rev(번호가 가장 큰 것). 없으면 null. */
   latestRevision: Routing | null;
-  /** 발행한 Rev 수(폐기 포함). */
   revisionCount: number;
 }
 
@@ -175,7 +141,6 @@ export const useItemRevisionSummaries = (
     const itemId = itemIds[index];
     if (itemId === undefined || result.data === undefined) return;
     const rows = result.data.items;
-    /* 상태 열은 가장 최근 Rev 와 그 상태를 낸다(사용자 지시 · #231). */
     const latestRevision = rows.reduce<Routing | null>(
       (latest, row) =>
         latest === null || row.routingVersion > latest.routingVersion ? row : latest,
@@ -190,10 +155,6 @@ export const useItemRevisionSummaries = (
   return byItem;
 };
 
-/**
- * Routing 헤더 상세. 낙관적 잠금 토큰(ETag)과 코드 편집 가능 여부가 이 응답으로 온다 —
- * 목록 행만으로는 저장을 시작할 수 없다.
- */
 export const useRoutingDetail = (
   routingId: number | null,
 ): UseQueryResult<RoutingDetailResponse> => {
@@ -214,16 +175,10 @@ export const useRoutingDetail = (
   });
 };
 
-/** 공정 라인 목록에도 페이지네이션이 없다 — Rev당 라인 수가 소수라 계약이 두지 않았다. */
 export interface RoutingOperationListResponse {
   items: RoutingOperation[];
 }
 
-/**
- * 공정 라인 목록. Rev를 고르기 전에는 조회하지 않는다.
- *
- * 응답의 순서 값은 서버 채번이며 화면은 그것을 표시하지 않는다 — 표시 번호는 목록 안의 위치다.
- */
 export const useRoutingOperations = (
   routingId: number | null,
 ): UseQueryResult<RoutingOperationListResponse> => {
@@ -249,7 +204,6 @@ export const useRoutingOperations = (
 type RoutingOperationDependencyListResponse =
   components['schemas']['RoutingOperationDependencyListResponse'];
 
-/** 공정 선후행. 라인과 따로 저장되는 관계라 라인 목록과 별개로 받는다. */
 export const useOperationDependencies = (
   routingId: number | null,
 ): UseQueryResult<RoutingOperationDependencyListResponse> => {
@@ -277,7 +231,6 @@ export interface DependencyTypeOption {
   codeName: string;
 }
 
-/** 선후행 유형은 시스템 소유 공통코드다 — 이름은 서버 값(지금 언어 이름, 없으면 기본 이름)을 쓴다. */
 export const useDependencyTypeOptions = (): UseQueryResult<DependencyTypeOption[]> => {
   const { client } = useApiClient();
 
@@ -342,14 +295,9 @@ export const useProcessList = (
   });
 };
 
-/** 사용 여부 라벨 → 서버 조건 `isActive`(#231). '' 면 싣지 않는다. */
 export const processActiveQuery = (state: ProcessActiveState): { isActive?: boolean } =>
   state === '' ? {} : { isActive: state === 'ACTIVE' };
 
-/**
- * 목록 범위 — 라벨을 고르지 않으면 사용 · 미사용 전체(`includeInactive`), 고르면 그 값만(`isActive`).
- * 「미사용 포함」 확인칸은 라벨로 바뀌어 없다(사용자 지시 · #231).
- */
 export const processListScope = (
   state: ProcessActiveState,
 ): { includeInactive?: boolean; isActive?: boolean } =>
@@ -400,19 +348,13 @@ export const useProcessTypeOptions = (): UseQueryResult<ProcessTypeOption[]> => 
 
 export interface ProcessLookupResult {
   entries: LookupEntry[];
-  /** 목록이 잘렸으면 참. 고를 수 없는 값이 생겼다는 뜻이다. */
   truncated: boolean;
-  /** 실패했으면 참. 실패를 삼키면 선택칸이 이유 없이 비어 보인다. */
   isError: boolean;
   isLoading: boolean;
 }
 
 const EMPTY_ENTRIES: LookupEntry[] = [];
 
-/**
- * 라우팅 화면에서 공정을 부르는 이름 — 「공정명 (공정코드)」. 이름이 같은 공정을 코드로 가른다.
- * 공정 코드가 비어 있으면 괄호 없이 이름만 둔다. 미사용 공정은 이름 앞에 표식을 둔다 — 괄호는 코드에만 쓴다.
- */
 export const processDisplayName = (process: {
   processName: string;
   processCode?: string | null;
@@ -423,10 +365,6 @@ export const processDisplayName = (process: {
   return process.isActive === false ? `${messages.routing.values.inactiveMarker} ${name}` : name;
 };
 
-/**
- * 공정 선택지 — 「사용 중인 것 + 지금 고른 값」. 미사용 표식은 이름이 이미 달고 있어
- * 공용 선택지처럼 접미를 더 붙이지 않는다.
- */
 export const processSelectOptions = (
   source: ProcessLookupResult,
   selected: string,
@@ -439,10 +377,6 @@ export const processSelectOptions = (
     : [...options, { value: selected, label: lookupDisplayLabel(source, selected) }];
 };
 
-/**
- * 공정 선택 목록. `includeInactive=true`로 한 번 받아 두고 화면이 표시 규칙을 정한다 —
- * 기본 조회는 사용 중인 것만 내려주므로, 미사용 공정을 참조하는 라인을 열면 이름이 비어 보인다.
- */
 export const useProcessOptions = (): ProcessLookupResult => {
   const { client } = useApiClient();
 
@@ -469,13 +403,8 @@ export const useProcessOptions = (): ProcessLookupResult => {
   };
 };
 
-/** 최근 1년 — 감사 이력 조회가 기간을 요구한다(파티션 · 공유계약 B-5). */
 const HISTORY_RANGE_MS = 366 * 24 * 60 * 60 * 1000;
 
-/**
- * Routing(Rev 하나)의 변경 이력(#231) — 서버가 Routing 쓰기마다 남긴 감사 이력. 열 때마다 새로 받는다.
- * 한 Rev 의 이력은 소수라 첫 쪽(100건)만 받는다.
- */
 export const useRoutingHistory = (
   routingId: number | null,
 ): UseQueryResult<{ items: RoutingAuditEvent[] }> => {
@@ -515,7 +444,6 @@ export const useRoutingHistory = (
   });
 };
 
-/** 처리자 이름 — 사용자 상세로 푼다. 못 받으면(권한 · 없는 사용자) 호출부가 번호로 낸다. */
 export const useUserNames = (
   userIds: readonly (number | null)[],
 ): ((userId: number) => string | null) => {
@@ -538,25 +466,16 @@ export const useUserNames = (
 
   return (userId) => results[ids.indexOf(userId)]?.data ?? null;
 };
-/** 이 품목의 PQC 검사 기준 — 있으면 이 품목이 PQC 대상이다. `null` 이면 대상이 아니다. */
 export interface PqcPlanForItem {
   inspectionPlanId: number;
   code: string;
   name: string;
 }
 
-/**
- * PQC 대상은 공정이 아니라 품목이다(사용자 결정 2026-11-05) — 사용 중인 품목 전용 PQC 기준이 있으면 그 품목의
- * 작업지시마다 의뢰가 선다. 「전 품목 공통」 기준은 대상을 만들지 않아 찾지 않는다. 제품당 하나로 막혀 있다.
- */
 export const usePqcPlanForItem = (itemId: number | null): UseQueryResult<PqcPlanForItem | null> => {
   const { client } = useApiClient();
 
   return useQuery({
-    /*
-     * 검사 기준 화면의 키 묶음(`inspection-plans`) 아래에 둔다 — 그 화면이 기준을 저장 · 사용 중지하면 이 조회도 함께 낡아,
-     * 「검사 기준 등록」 뒤 「라우팅 조회」로 돌아왔을 때 옛 「없음」이 남지 않는다.
-     */
     queryKey: ['inspection-plans', 'routing-pqc', itemId ?? 0] as const,
     enabled: itemId !== null,
     queryFn: async (): Promise<PqcPlanForItem | null> => {

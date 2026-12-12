@@ -1,9 +1,5 @@
 import type { Mold, OperationPolicyEffective } from './types';
 
-/**
- * 지어낸 값만 쓴다 — 실 운영 코드·사번을 넣지 않는다(V3 워크플로 공개 저장소 경계).
- */
-
 export const TOOL_CODE = 'MLD-0207';
 
 export const makeTool = (patch: Partial<Mold> = {}): Mold => ({
@@ -37,13 +33,11 @@ export const effectivePolicy = (
   ...patch,
 });
 
-/** 환산을 쓰고 비율이 2.5 인 범위. 스펙 §3 의 예시와 같은 값이다. */
 export const conversionOnPolicies = {
   enabled: effectivePolicy('SHOT_CONVERSION_ENABLED', { valueBoolean: true }),
   ratio: effectivePolicy('SHOT_CONVERSION_RATIO', { valueNumeric: 2.5 }),
 };
 
-/** 맞는 정책이 없는 범위 — 계약이 「기본값을 지어내지 않는다」고 못박은 자리다. */
 export const unresolvedPolicies = {
   enabled: effectivePolicy('SHOT_CONVERSION_ENABLED', { resolved: false }),
   ratio: effectivePolicy('SHOT_CONVERSION_RATIO', { resolved: false }),

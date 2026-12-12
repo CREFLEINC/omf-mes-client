@@ -13,23 +13,12 @@ type RejectedTab = 'direct' | 'adjust' | 'disposal';
 
 export interface RejectedResubmitDialogProps {
   scope: StockScope;
-  /** 재고 직접 등록 권한(W-01-17) — 없으면 그 탭을 세우지 않는다. */
   canDirectRegistration: boolean;
-  /** 폐기 권한 — 없으면 「폐기」 탭을 세우지 않는다. */
   canDisposal: boolean;
   onClose: () => void;
-  /** 다시 올린 뒤 — 잔액 목록 · 상세 박스를 다시 부른다. */
   onChanged: () => void;
 }
 
-/**
- * 「재고 작업」 › [반려 건 재상신](omf-all-around#400) — 현황 관리 화면 기능의 반려 건을 한 창에서 다시 올린다.
- * 탭마다 그 기능이 이미 쓰는 재상신 길을 그대로 쓴다.
- * - 재고 직접 등록: 반려된 등록 → [재상신](고쳐서 다시 상신).
- * - 재고조정: 마지막 결재가 반려인 미반영 전표(재고실사 차이 조정 포함) → 상세의 [조정 상신].
- * - 폐기: 반려되고 아직 다시 요청하지 않은 전표 → 그 판정으로 [폐기 요청].
- * 권한이 없는 기능의 탭은 세우지 않는다.
- */
 export const RejectedResubmitDialog = ({
   scope,
   canDirectRegistration,

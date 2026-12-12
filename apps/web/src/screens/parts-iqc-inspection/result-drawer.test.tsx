@@ -15,14 +15,6 @@ import type { InboundInspection } from './inbound-queries';
 import { LotMatchField } from './lot-match-field';
 import { useSubmitInspection, type SubmitVariables } from './queries';
 
-/**
- * 005 T066 — W-01-01 결과 드로어의 저장(screens/W-01-01.md 「결과 추가·수정 — 오른쪽 드로어」). 지어낸 값만 쓴다.
- * 드로어의 [저장]은 지금 양식의 저장 길(`useSubmitInspection`)을 `draftOnly` + `matchedLotIds` 로 부른다 — 확정하지 않는다.
- *
- * 판정 규칙 변경(T135 · 2026-11-12): 매칭 1개 이상 필수 · [전부 선택], 불합격 · 보류를 덮는 결과는 재검 사유 필수.
- * 드로어 칸은 지금 IQC 양식 대신 자리표시 양식으로 잰다 — 판정 고르기 · [저장]만 드로어 약속(`InspectionFormDrawer`)대로 부른다.
- */
-
 const t = messages.iqcInboundLot.drawer;
 
 const lot = (lotId: number) => ({
@@ -179,14 +171,11 @@ describe('W-01-01 결과 드로어 저장', () => {
 
     expect(screen.getAllByRole('checkbox')).toHaveLength(2);
     expect(screen.queryByRole('checkbox', { name: lot(9).lotNo })).toBeNull();
-    /* 매칭 규칙 긴 안내는 상시 보이지 않는다(omf-all-around#274). */
     expect(document.querySelector('.field-note')).toBeNull();
     await user.click(screen.getByRole('checkbox', { name: lot(1).lotNo }));
     expect(onChange).toHaveBeenCalledWith([1, 2]);
   });
 });
-
-/* ── 드로어 화면(판정 규칙 변경 · T135) ── */
 
 const result = (
   seqNo: number,
@@ -239,7 +228,6 @@ const inspection = (results: ReturnType<typeof result>[]): InboundInspection =>
 
 const STUB = { accept: '자리 — 합격', reject: '자리 — 불합격', save: '자리 — 저장' };
 
-/** 드로어 화면을 띄운다 — 자리표시 양식의 [저장]은 드로어 검사를 거쳐 보낼 값을 `saved` 에 남긴다. */
 const mountDrawer = (data: InboundInspection) => {
   const saved: { matchedLotIds: number[]; reinspectionReasonCode: string | null }[] = [];
   const fetch = createStubFetch([
@@ -361,7 +349,6 @@ describe('W-01-01 결과 드로어 — 판정 규칙 변경(2026-11-12)', () => 
     await user.click(within(drawer).getByRole('checkbox', { name: t.selectAll }));
     expect(within(drawer).getByRole('checkbox', { name: lot(1).lotNo })).toBeChecked();
     expect(within(drawer).getByRole('checkbox', { name: lot(2).lotNo })).toBeChecked();
-    /* 머리 칸 체크가 다 찼다 — 다시 누르면 전부 해제(2026-12-07 표 모양). */
     expect(within(drawer).getByRole('checkbox', { name: t.selectNone })).toBeChecked();
 
     await user.click(within(drawer).getByRole('button', { name: STUB.accept }));
@@ -396,7 +383,6 @@ describe('W-01-01 결과 드로어 — 판정 규칙 변경(2026-11-12)', () => 
 
     await user.click(within(drawer).getByRole('checkbox', { name: t.selectAll }));
     await user.click(within(drawer).getByRole('button', { name: STUB.accept }));
-    /* LOT 0001 은 결과 2(합격)를 덮으니 사유가 필요 없고, LOT 0002 만 결과 1 불합격을 덮는다. */
     expect(within(drawer).getByText(t.reasonLine('0002', 1, '불합격', '합격'))).toBeInTheDocument();
     expect(within(drawer).queryByText(t.reasonLine('0001', 2, '합격', '합격'))).toBeNull();
 
@@ -430,7 +416,6 @@ describe('W-01-01 결과 드로어 — 판정 규칙 변경(2026-11-12)', () => 
     );
     const user = userEvent.setup();
 
-    /* 결과 표는 검사 결과 탭에 있다(사용자 결정 2026-12-06 시안 D). */
     await user.click(
       await screen.findByRole('tab', {
         name: new RegExp(`^${messages.iqcInboundLot.results.title}`, 'u'),

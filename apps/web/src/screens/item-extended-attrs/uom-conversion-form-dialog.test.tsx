@@ -66,11 +66,6 @@ describe('UomConversionFormDialog — 확인은 저장이 아니다', () => {
   });
 });
 
-/**
- * **환산 비율에 기본값을 지어내지 않는다.**
- * `1`을 미리 넣으면 사용자가 확인하지 않은 값이 저장되는데, 단위 환산에서 1은
- * 「같은 단위」라는 뜻이라 조용히 틀린 자료가 남는다.
- */
 describe('UomConversionFormDialog — 새 줄의 기본값', () => {
   it('환산 비율 칸이 비어 있다', () => {
     renderDialog();
@@ -89,7 +84,6 @@ describe('UomConversionFormDialog — 검증', () => {
     expect(screen.getAllByText('필수 입력 항목입니다.')).toHaveLength(4);
   });
 
-  /* 계약 `ck_item_uom_distinct` */
   it('변환 전과 변환 후가 같으면 확인이 막힌다', async () => {
     const { onConfirm, user } = renderDialog({ draft: filled({ toUomId: '7001' }) });
 
@@ -101,7 +95,6 @@ describe('UomConversionFormDialog — 검증', () => {
     ).toBeInTheDocument();
   });
 
-  /* 계약 `exclusiveMinimum: 0` — 확장 속성의 유효기한(일)(`minimum: 0`)과 규칙이 갈린다. */
   it('환산 비율 0을 거부한다', async () => {
     const { onConfirm, user } = renderDialog({ draft: filled({ conversionRate: '0' }) });
 
@@ -131,7 +124,6 @@ describe('UomConversionFormDialog — 검증', () => {
   });
 });
 
-/** M29 — `uq_item_uom_conversion`. 창이 다른 줄을 받아 중복을 미리 막는다. */
 describe('UomConversionFormDialog — 중복 (M29)', () => {
   const existing = filled({ draftId: 'saved:4001' });
 
@@ -149,7 +141,6 @@ describe('UomConversionFormDialog — 중복 (M29)', () => {
     ).toBeInTheDocument();
   });
 
-  /* 유효 종료·환산 비율은 유일 제약의 컬럼이 아니다 — 그것만 달라도 서버에게 같은 짝이다. */
   it('환산 비율만 다른 줄도 중복으로 막는다', async () => {
     const { onConfirm, user } = renderDialog({
       draft: filled({ draftId: 'new:9', conversionRate: '9' }),
@@ -161,7 +152,6 @@ describe('UomConversionFormDialog — 중복 (M29)', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
-  /* 수정할 때 세 값을 그대로 두는 것이 정상이다 — 자기 자신을 세면 고칠 수 없다. */
   it('자기 자신은 중복으로 세지 않는다', async () => {
     const { onConfirm, user } = renderDialog({
       draft: existing,
@@ -174,7 +164,6 @@ describe('UomConversionFormDialog — 중복 (M29)', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
-  /* 값을 고치는 중에 옛 오류가 남아 있으면 무엇을 고쳐야 하는지 알 수 없다. */
   it('유효 시작을 고치면 중복 오류가 사라진다', async () => {
     const { user } = renderDialog({
       draft: filled({ draftId: 'new:9' }),

@@ -8,10 +8,6 @@ import {
   LABEL_RENDITION_NOT_READY_REASON,
 } from './pop-label-rendition';
 
-/**
- * 준비된 문서 종류만 배포 호출을 허용한다. 자재·생산 LOT 라벨은 TSPL·PNG 둘 다 받을 수 있고,
- * 미지정 문서 종류는 기존처럼 네트워크 전에 거부한다.
- */
 const clientSpy = () => {
   const get = vi.fn();
 
@@ -36,11 +32,6 @@ describe('fetchLabelRendition — 준비된 문서 종류만 배포 호출', () 
     expect(get).toHaveBeenCalledWith('/app/document-issues/{documentIssueLogId}/rendition',
       expect.objectContaining({ params: { path: { documentIssueLogId: 44102 }, query: { format: 'tspl' } } }));
   });
-  /*
-   * 서버가 생산 LOT 라벨의 그림을 그려 준다(실측 2026-09-15). 없던 시절의 가정을 남겨 두어
-   * 배포본에서 이 요청이 만들어지지 않았고, 인쇄가 서지 못해 LOT 마감이 통째로 막혔다
-   * (WIP-CHAIN-01 D1). 배포 모드에서 요청이 나가는 것을 여기서 고정한다.
-   */
   it('배포본 생산 LOT 라벨의 rendition을 조회한다', async () => {
     const { get, client } = clientSpy();
     const bytes = new TextEncoder().encode('SIZE 40 mm,30 mm').buffer;
@@ -65,7 +56,6 @@ describe('fetchLabelRendition — 준비된 문서 종류만 배포 호출', () 
     );
   });
 
-  /** ⛔ 없는 경로를 두드리지 않는다 — 거부는 네트워크 «앞»에서 난다. */
   it('요청을 만들지 않는다', async () => {
     const { get, client } = clientSpy();
 
@@ -83,11 +73,6 @@ describe('fetchLabelRendition — 준비된 문서 종류만 배포 호출', () 
     );
   });
 
-  /*
-   * ⛔ **다른 실패와 섞이지 않는다.** 호출부가 `instanceof` 로 이 실패를 가려 «발행 실패»나
-   * 네트워크 오류와 다르게 다루므로(예: `shipping-packing-label/mutations.ts` 의
-   * `stepFailureOf`), 이름이 일반 `Error` 로 뭉개지지 않아야 한다.
-   */
   it('이름이 일반 Error 와 구분된다', async () => {
     const { client } = clientSpy();
 
@@ -101,14 +86,6 @@ describe('fetchLabelRendition — 준비된 문서 종류만 배포 호출', () 
   });
 });
 
-/**
- * 라벨을 무슨 형식으로 받는가(#1104).
- *
- * ⭐ **드라이버를 건너뛰기 위한 판정이다.** 그림은 Windows 드라이버를 거쳐 프린터로 가는데,
- * 실기의 라벨 프린터는 TSPL 로 설정돼 있고 드라이버가 다른 언어를 내보내 **작업을 받아들이고
- * 버렸다** — 라벨이 한 장도 나오지 않았다(2026-09-12). 명령형으로 받으면 셸이 대기열의 RAW
- * 자리로 그대로 보낸다.
- */
 describe('라벨 형식 선택', () => {
   afterEach(() => {
     delete (globalThis as { pop?: unknown }).pop;
@@ -131,9 +108,3 @@ describe('라벨 형식 선택', () => {
   });
 });
 
-/*
- * ⚠ **「고른 형식을 요청에 싣는가」는 이 실행에서 잴 수 없다.** `fetchLabelRendition` 은
- *   `MODE !== 'development'` 이면 **요청을 만들기 «전»에** 거부하고(#1083), 시험 실행의
- *   `MODE` 는 `test` 다 — 빌드 시점 상수로 접히므로 같은 실행 안에서 두 갈래를 함께 세울 수
- *   없다. 미리보기가 `png` 를 명시하는지는 **호출부의 리터럴과 주석이 지킨다**(리뷰 2회차).
- */

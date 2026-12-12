@@ -25,12 +25,10 @@ const warehouseRow = async (name: string) => {
   return within(row);
 };
 
-/** 고른 창고의 머리 격자 표(DetailHead 의 dl). */
 const detailHead = async () =>
   within(await screen.findByLabelText(ta.detailLabel, { selector: 'dl' }));
 
 describe('자동 보충 설정 탭 — 입고 관리 짜임(안 A)', () => {
-  /* 공장 시각 2026-11-06 10:00 — 오늘 돈 창고가 없다. 「오늘 이미 실행」은 11-05 로 옮겨 본다(RUNS). */
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-06T03:00:00Z'));
@@ -49,7 +47,6 @@ describe('자동 보충 설정 탭 — 입고 관리 짜임(안 A)', () => {
     const head = await detailHead();
     expect(head.getByText(A)).toBeInTheDocument();
     expect(head.getByRole('combobox', { name: tt.warehouseLabel(A) })).toHaveTextContent('07:00');
-    /* 관리 품목은 고른 창고의 것이 아래에 선다. */
     expect(await screen.findByRole('table', { name: t.items.listLabel })).toBeInTheDocument();
   });
 
@@ -89,7 +86,6 @@ describe('자동 보충 설정 탭 — 입고 관리 짜임(안 A)', () => {
     );
     expect(screen.queryByRole('dialog', { name: tc.title })).not.toBeInTheDocument();
 
-    /* 하루 뒤로 돌려 B 의 정해진 시각 실행(11-05)이 「오늘」이 되게 한다. */
     vi.setSystemTime(new Date('2026-11-05T03:00:00Z'));
     await user.click(
       screen.getByRole('button', { name: ta.pickLabel('SYN-PW-B 합성 생산창고 B') }),
@@ -120,7 +116,6 @@ describe('자동 보충 설정 탭 — 입고 관리 짜임(안 A)', () => {
     await user.click(filters.getByRole('combobox', { name: tt.plantDefault }));
     await user.click(await screen.findByRole('option', { name: '02:30' }));
     await user.click(save);
-    /* 공장 기본을 따르는 창고 B 는 오늘 아직 안 돌았고 02:30 은 지금보다 이르다. */
     const dialog = within(await screen.findByRole('dialog', { name: tc.title }));
     expect(dialog.getByText(tc.plantRunsSoon(1, '10:00'))).toBeInTheDocument();
     await user.click(dialog.getByRole('button', { name: tc.confirm }));

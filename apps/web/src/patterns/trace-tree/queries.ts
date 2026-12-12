@@ -17,10 +17,8 @@ import type {
   TraceStartMatch,
 } from './types';
 
-/** 추적 두 화면의 조회(피처 015 계약 §1~§4). 내보내기는 `export.tsx`. */
 type Client = ReturnType<typeof useApiClient>['client'];
 
-/** 조건 목록 한 쪽 크기(계약 §1 — 최대 100). */
 export const LIST_PAGE_SIZE = 100;
 
 export const traceTreeKeys = {
@@ -43,7 +41,6 @@ export interface TracePlant {
   plantName: string;
 }
 
-/** 계정 범위의 사용 중인 공장(코드 순). 추적 API 는 공장 하나를 받는다. */
 export const useTracePlants = () => {
   const { client } = useApiClient();
   const { session } = useSession();
@@ -83,7 +80,6 @@ const fetchLots = (
       : client.GET('/trace/product-trace-lots', { params: { query } }),
   );
 
-/** 최근 100개(계약 §1, 조건 없음). */
 export const useRecentLots = (
   direction: TraceDirection,
   plantId: number | null,
@@ -97,7 +93,6 @@ export const useRecentLots = (
   });
 };
 
-/** 조건 결과 — 100개씩, [더 보기]가 다음 쪽을 부른다. */
 export const useConditionLots = (
   direction: TraceDirection,
   plantId: number | null,
@@ -127,7 +122,6 @@ export const useConditionLots = (
   });
 };
 
-/** 번호 하나 풀기(계약 §2). 맞는 것이 없으면 빈 배열. */
 export const fetchTraceStarts = async (
   client: Client,
   direction: TraceDirection,
@@ -140,14 +134,12 @@ export const fetchTraceStarts = async (
     )
   ).matches;
 
-/** LOT 하나의 번호 — 주소(`?lot=`)로 들어온 LOT 을 번호로 풀어 목록에 넣는다. */
 export const fetchLotNo = async (client: Client, lotId: number): Promise<string> =>
   (await runRequest(() => client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } }))).lot
     .lotNo;
 
 export type TraceTree = ForwardTree | BackwardTree;
 
-/** 고른 LOT 하나의 계보(계약 §3·§4). 접기·펴기는 다시 부르지 않는다(받은 그래프를 나눠 그린다). */
 export const useTraceTree = (
   direction: TraceDirection,
   plantId: number | null,
@@ -179,7 +171,6 @@ export const useTraceTree = (
   });
 };
 
-/** 코드 이름. 사용 중지된 코드로 만든 기록도 있어 사용 중지까지 받는다. 이름을 못 찾으면 코드를 그대로 보인다. */
 export const useCodeNames = (group: string): ((code: string) => string) => {
   const { client } = useApiClient();
   const query = useQuery({
@@ -209,7 +200,6 @@ export type PartnerRole = 'SUPPLIER' | 'CUSTOMER';
 export const partnerRoleOf = (direction: TraceDirection): PartnerRole =>
   direction === 'FORWARD' ? 'SUPPLIER' : 'CUSTOMER';
 
-/** 주소로 들어온 거래처 번호를 「이름 (코드)」로 — 번호 하나로 받는 계약이 없어 그 역할의 목록에서 찾는다. */
 export const usePartnerLabel = (id: number | null, role: PartnerRole): string => {
   const { client } = useApiClient();
   const query = useQuery({

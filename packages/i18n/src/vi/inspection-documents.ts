@@ -1,4 +1,3 @@
-/** Đính kèm tài liệu kiểm tra · quét LOT (omf-all-around#58). */
 export const inspectionDocuments = {
   heading: 'Tệp đính kèm',
   help: 'PDF · hình ảnh · Excel/Word/PowerPoint · CSV, giới hạn 10MB mỗi tệp',

@@ -12,13 +12,6 @@ import {
 
 const t = messages.erpPurchaseOrder;
 
-/**
- * 라인 표 머리의 [통관번호 받아오기] — 외자 발주이고 W-06-10 권한이 있을 때만 화면이 세운다(omf-all-around#206).
- *
- * 결과는 알림 한 줄로 알린다(「3줄 중 2줄 받음 · 1줄 통관 전」). 통관번호가 여럿이라 저장하지 않은 라인(`MULTIPLE`)은
- * 알림으로 사라지면 안 되므로 그 라인과 후보를 경고 띠로 남긴다. 고른 발주가 바뀌면 화면이 이 구성요소를 새로 세워
- * 앞 발주의 결과가 남지 않는다(`key`).
- */
 export const CustomsClearanceAction = ({ purchaseOrderId }: { purchaseOrderId: number }) => {
   const toast = useToast();
   const fetch = useFetchCustomsClearances();

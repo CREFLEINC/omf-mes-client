@@ -12,13 +12,6 @@ import {
   type CodeValueLists,
 } from './code-options';
 
-/**
- * 값 목록이 확정되지 않은 코드 여섯.
- *
- * **이 파일의 감지기가 지키는 것은 「비어 있다」다.** 값 하나가 슬며시 들어오면 사용자는
- * 고를 수 있다고 믿는데 서버는 그 값을 모르고, 되돌릴 수 없는 전표에 그 코드가 실린다.
- */
-
 const ALL_KEYS = [
   'issueType',
   'sourceDocumentType',
@@ -56,10 +49,6 @@ describe('PLACEHOLDER_SUPPLIER_RETURN_CODES', () => {
     }
   });
 
-  /**
-   * **계약 필수는 넷이다** — 착수 이슈가 셋만 적었으나 원천 문서 유형이 함께 필수다
-   * (계약 실측 · 계획 §5.4-3). 넷이 비어 있는 동안에는 반품을 처리할 수 없다.
-   */
   it('요청 필수 코드가 넷이다', () => {
     expect([...REQUIRED_CODE_KEYS]).toEqual([
       'issueType',
@@ -88,7 +77,6 @@ describe('toCodeOptionSets', () => {
     ]);
   });
 
-  /* 값 목록이 어떤 차례로 오는지가 뜻일 수 있다(자주 쓰는 것부터 등). */
   it('차례를 바꾸지 않는다', () => {
     const sets = toCodeOptionSets({
       ...PLACEHOLDER_SUPPLIER_RETURN_CODES,
@@ -128,16 +116,12 @@ describe('isRequiredCodeListPending', () => {
     expect(isRequiredCodeListPending(toCodeOptionSets(fill(filled)))).toBe(true);
   });
 
-  /**
-   * **배열이 차면 저절로 살아난다** — 값이 확정될 때 고칠 자리가 이 파일 하나임을 고정한다.
-   */
   it('필수 넷이 모두 차면 거짓이다', () => {
     const filled = Object.fromEntries(REQUIRED_CODE_KEYS.map((key) => [key, ['SAMPLE_CODE']]));
 
     expect(isRequiredCodeListPending(toCodeOptionSets(fill(filled)))).toBe(false);
   });
 
-  /* 조회 조건의 코드는 비어 있어도 아무것도 막지 않는다. */
   it('조회 조건 코드가 비어 있는 것은 판정에 들지 않는다', () => {
     const filled = Object.fromEntries(REQUIRED_CODE_KEYS.map((key) => [key, ['SAMPLE_CODE']]));
 
@@ -152,7 +136,6 @@ describe('codeNote · codePlaceholder', () => {
     expect(codeNote([])).toBe(messages.pendingCode.note);
   });
 
-  /* **차면 거둔다** — 남으면 화면이 거짓말을 한다. */
   it('선택지가 차면 안내를 거둔다', () => {
     expect(codeNote([{ value: 'SAMPLE_A', label: 'SAMPLE_A' }])).toBeUndefined();
   });

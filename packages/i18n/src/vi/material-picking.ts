@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** M-01-08 자재 출고·피킹. 담긴 것을 끝난 것으로 말하지 않는다. */
 export const materialPicking: Translated<typeof ko.materialPicking> = {
   title: 'Xuất kho và lấy hàng vật tư',
   record: {
@@ -93,7 +92,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     stockLabel: 'Tồn kho LOT',
     unitLegend: 'Đơn vị nhập',
     unitPackage: (unit: string, per: string, uom: string) => `${unit} (${per} ${uom})`,
-    /** 환산 줄 — 시안 「⇄ 3봉지 = 300 EA」(G2 L20). */
     conversion: (packages: string, qty: string, uom: string) => `⇄ ${packages} = ${qty} ${uom}`,
     after: (stock: string) => `Tồn kho còn lại sau khi lấy hàng ${stock}`,
     log: (entered: string, stock: string) => `Lấy hàng ${entered} → tồn kho còn lại ${stock}`,

@@ -26,7 +26,6 @@ const route = (items: unknown[]): StubRoute => ({
 });
 
 describe('사번으로 작업자 찾기', () => {
-  /* 검색은 부분 일치라 사번이 비슷한 다른 사람이 함께 온다. 첫 줄을 그대로 쓰면 남이 된다. */
   it('사번이 정확히 같은 사람만 쓴다', async () => {
     const fetch = createStubFetch([route([worker(11, '9000280'), worker(77, '900028')])]);
 

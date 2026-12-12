@@ -19,7 +19,6 @@ export interface WorkOrderProductionLineFact {
   lineName: string;
   lineTypeCode: string;
   isActive: boolean;
-  /** 라인 기본 위치 — 4M 에서 라인을 고르면 W/O 기본 위치를 이 값으로 덮어쓴다. */
   defaultFgLocationId: number | null;
   defaultScrapLocationId: number | null;
 }
@@ -50,13 +49,11 @@ export interface WorkOrderShiftFact {
 export interface WorkOrderLocationFact {
   locationId: number;
   warehouseId: number;
-  /** 창고를 함께 보여야 WIP·완제품 위치를 가를 수 있다. 창고 목록에 없으면 `null`. */
   warehouseCode: string | null;
   warehouseTypeCode: string | null;
   warehouseName: string | null;
   locationCode: string;
   locationName: string;
-  /** MES 별칭 — 선택 칸은 `locationOptionLabel` 로 「코드 · 별칭」을 보인다(#267). */
   aliasName: string | null;
   isActive: boolean;
 }
@@ -103,7 +100,6 @@ export const toWorkOrderProductionLineFact = (
 
 type LineDefaultLocationKey = 'defaultFgLocationId' | 'defaultScrapLocationId';
 
-/** 라인 기본 위치 셋 — 선택 칸이라 없으면 비어 있는 것으로 본다. */
 export const lineDefaultLocationsOf = (
   source: Pick<ProductionLine, LineDefaultLocationKey>,
 ): Record<LineDefaultLocationKey, number | null> => ({
@@ -111,9 +107,6 @@ export const lineDefaultLocationsOf = (
   defaultScrapLocationId: source.defaultScrapLocationId ?? null,
 });
 
-/**
- * 기본 위치 칸마다 보여 줄 창고 유형.
- */
 export const LINE_LOCATION_WAREHOUSE_TYPES = {
   defaultFgLocationId: 'PRODUCT',
   defaultScrapLocationId: 'GENERAL',
@@ -192,10 +185,6 @@ export const useWorkOrderProductionLines = (
   });
 };
 
-/**
- * 설비 한 대. 고른 설비가 받은 쪽에 없을 때(다른 라인·다음 쪽) 이름을 풀려고 따로 묻는다 —
- * 풀지 못하면 배정된 값이 「알 수 없음」으로 보여 잘못 담긴 자료로 읽힌다.
- */
 export const useWorkOrderEquipment = (
   equipmentId: number | null,
 ): UseQueryResult<WorkOrderEquipmentFact> => {
@@ -279,13 +268,6 @@ export const useWorkOrderShifts = (
   });
 };
 
-/**
- * 그 공장의 창고 — 서버가 공장으로 거른다(`plantId` — 서버 선행 P-109 · omf-mes-server#809).
- * 공장을 모르면 부르지 않는다. 기본 위치 칸과 위치 고르기 팝업이 한 캐시를 나눠 쓴다.
- *
- * ⚠ P-109 전 서버는 `plantId` 를 무시하고 모든 공장의 창고를 낸다. 쓰는 쪽이 `plantId` 로 한 번 더
- * 거르는 것은 그대로 둔다 — 다른 공장 위치가 W/O·라인 기본 위치로 들어가면 안 된다.
- */
 export const useWorkOrderWarehouses = (
   plantId: number | null,
 ): UseQueryResult<{ items: Warehouse[]; page: PageMeta }> => {
@@ -308,13 +290,6 @@ export const useWorkOrderWarehouses = (
   });
 };
 
-/**
- * 작업지시는 기본 위치의 창고를 별도로 갖지 않는다. Location API가 창고를 필수로 받으므로
- * 실제 창고별 목록을 합쳐 선택한다. 창고 ID를 화면이나 시드에 고정하지 않는다.
- *
- * 그 공장의 창고만, 자재창고는 빼고 부른다 — 창고를 먼저 거르고 위치를 부르므로 거른 창고의
- * 위치만 받는다(잘림은 창고 하나가 한 쪽을 넘을 때만 생긴다). 칸별 유형은 `LINE_LOCATION_WAREHOUSE_TYPES`.
- */
 export const useWorkOrderLocations = (plantId: number | null): WorkOrderLocationLookup => {
   const { client } = useApiClient();
   const warehouses = useWorkOrderWarehouses(plantId);
@@ -357,7 +332,6 @@ export const useWorkOrderLocations = (plantId: number | null): WorkOrderLocation
       locations.some(
         (query) => query.data !== undefined && query.data.page.total > query.data.items.length,
       ),
-    /* 공장이 없으면 창고 조회가 꺼진 채 pending 이다 — 기다릴 것이 없으니 pending 으로 내지 않는다. */
     isPending:
       plantId !== null && (warehouses.isPending || locations.some((query) => query.isPending)),
     isError: warehouses.isError || locations.some((query) => query.isError),

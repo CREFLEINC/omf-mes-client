@@ -12,17 +12,6 @@ import {
 import { balanceResponse } from './fixtures';
 import { readQty } from './validation';
 
-/**
- * 장부 수량의 출처는 갈래마다 다르다(D-6).
- *
- * | 갈래 | 장부 |
- * | --- | --- |
- * | 실사 차이에서 | 실사 라인이 이미 들고 온 값 — 추가 요청이 없다 |
- * | 직접 등록 | 위치를 고른 시점의 잔액 조회 — **위치당 1회** |
- *
- * **못 찾으면 0으로 메우지 않는다.** 0은 「장부에 없다」는 뜻이 되어 차이 계산이 거짓이 된다.
- */
-
 const t = messages.stockAdjust;
 
 const source = (overrides: Partial<BalanceSource> = {}): BalanceSource => ({
@@ -37,11 +26,6 @@ const source = (overrides: Partial<BalanceSource> = {}): BalanceSource => ({
 });
 
 describe('toBalanceRow', () => {
-  /**
-   * **응답의 `locationId`를 믿지 않는다**(D-6). `groupBy`로 접은 축은 비워서 내린다고 계약이
-   * 적었으므로, 위치는 **요청의 조건**이 정한다 — 응답 값으로 대조하면 접힌 응답에서 한 줄도
-   * 맞지 않는다.
-   */
   it('위치를 담지 않는다 — 대조 축은 요청 조건이다', () => {
     expect(toBalanceRow(balanceResponse())).toEqual({ itemId: 9501, lotId: 9701, onHandQty: 120 });
   });
@@ -68,7 +52,6 @@ describe('toBookQty', () => {
     expect(toBookQty(source(), 9509, null)).toEqual({ kind: 'notFound' });
   });
 
-  /** 순서가 뜻을 정한다 — **실패·미도착이 「목록에 없음」보다 앞선다.** */
   it('불러오기에 실패하면 「목록에 없음」이 아니라 실패다', () => {
     expect(toBookQty(source({ isError: true }), 9509, null)).toEqual({ kind: 'failed' });
   });
@@ -106,7 +89,6 @@ describe('describeBookQty', () => {
     expect(describeBookQty({ kind }, '합성 단위 개')).toBe(expected);
   });
 
-  /** 단위를 아직 고르지 않은 줄에서는 수만 낸다 — 빈 단위가 꼬리 공백으로 남지 않는다. */
   it('단위를 모르면 수만 낸다', () => {
     expect(describeBookQty({ kind: 'known', qty: 120 }, '')).toBe('120');
   });
@@ -124,10 +106,6 @@ describe('describeActualQty', () => {
   });
 });
 
-/**
- * **실물은 파생이다**(D-5 · 조심 ③). 「장부 + 차이」로 계산해 읽기 전용으로 보인다 —
- * 입력칸으로 두면 그것이 곧 결과 수량 입력이 되어 덮어쓰기 화면이 된다.
- */
 describe('deriveActualQty', () => {
   it('장부에 차이를 더한다', () => {
     expect(deriveActualQty({ kind: 'known', qty: 120 }, readQty('-20'))).toEqual({

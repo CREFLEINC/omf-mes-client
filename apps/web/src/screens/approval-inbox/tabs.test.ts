@@ -91,7 +91,6 @@ describe('readTab', () => {
   });
 
   it('권한이 없으면 주소로 「전체」를 가리켜도 기본 탭이다', () => {
-    /* 탭이 서지 않는데 쿼리만 조건 없이 나가는 자리를 막는다. */
     expect(readTab('all', false)).toBe(DEFAULT_TAB);
   });
 

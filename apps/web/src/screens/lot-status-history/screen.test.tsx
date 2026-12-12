@@ -16,7 +16,6 @@ import { pickDate } from '../../test/date-picker';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import { LotStatusHistoryScreen } from './screen';
 
-/** 상세의 [생산 이력 조회]가 세션 권한을 읽는다. */
 const ScreenWithSession = () => (
   <SessionProvider>
     <LotStatusHistoryScreen />
@@ -59,7 +58,6 @@ const codeRoute = (typeState: LotTypeState = 'ready'): StubRoute =>
 
 const ITEM_DETAIL_PATH = /^\/mdm\/items\/(\d+)$/;
 
-/** 품목 상세 — 이름은 보이는 행의 품목만 이것으로 푼다(#1336). 목록에 없는 품목도 상세는 답한다. */
 const itemDetails: Record<number, { itemCode: string; itemName: string; isActive: boolean }> = {
   103: { itemCode: 'SAMPLE-ITEM-01', itemName: '합성 품목', isActive: false },
   104: { itemCode: 'SAMPLE-ITEM-51', itemName: '합성 51번째 품목', isActive: true },
@@ -370,7 +368,6 @@ const requestCount = (urls: URL[], path: string): number =>
 const lastRequest = (urls: URL[], path: string): URL | undefined =>
   urls.filter(({ pathname }) => pathname === path).at(-1);
 
-/** 창고는 칸에서 바로 검색해 고른다(#226) — 창(팝업)을 거치지 않는다. */
 const pickWarehouse = async (user: ReturnType<typeof userEvent.setup>, code: string) => {
   await user.click(screen.getByLabelText('창고 검색'));
   await screen.findByRole('searchbox', { name: messages.common.selectSearch });
@@ -383,7 +380,6 @@ const choose = async (user: ReturnType<typeof userEvent.setup>, label: string, o
   await user.click(await screen.findByRole('option', { name: option }));
 };
 
-/** LOT 상세 아래 이력 탭(투입 이력 · LOT 변경 이력 · 보류 이력)을 고른다(사용자 2026-10-30). */
 const openHistoryTab = async (detail: HTMLElement, name: string): Promise<void> => {
   await userEvent.click(await within(detail).findByRole('tab', { name }));
 };
@@ -395,7 +391,6 @@ describe('Lot Status 화면 shell', () => {
 
     expect(screen.getByRole('heading', { name: 'Lot Status 현황·변경이력 조회' })).toBeVisible();
     expect(screen.getByRole('navigation', { name: '탐색 경로' })).toBeVisible();
-    /* 조회 방식 단추(LOT 번호 | 변경 이력)는 없다 — 이력 목록을 없앴다(탭 통합 · 사용자 결정 2026-12-08). */
     expect(
       within(screen.getByRole('region', { name: 'LOT 조회 조건' })).queryByRole('group', {
         name: '검색 기준',
@@ -403,13 +398,10 @@ describe('Lot Status 화면 shell', () => {
     ).toBeNull();
     expect(screen.queryByRole('button', { name: '변경 이력' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'LOT 조회 조건' })).toBeNull();
-    /* 목록 상자 제목은 「LOT 목록」 — 「LOT 현황」 제목 · 상태별 건수 줄은 뺐다(사용자 지시 2026-12-05). */
     expect(screen.getByRole('heading', { level: 2, name: 'LOT 목록' })).toBeVisible();
     expect(screen.queryByRole('group', { name: '현재 상태 요약' })).toBeNull();
-    /* 조회를 누르지 않아도 목록이 바로 선다(사용자 2026-10-30) — 주소에는 아직 조건이 없다. */
     expect(await screen.findByRole('table', { name: 'LOT 현황' })).toBeVisible();
     expect(locationSearch().get('lotType')).toBeNull();
-    /* 창고 · 위치는 「조건 더보기」에 접힌 줄이다(입하 예정 조회와 같다 · C-6). 품목은 첫 줄에 늘 보인다. */
     const detailToggle = screen.getByRole('button', { name: messages.common.filterMore.open });
     expect(detailToggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByLabelText('창고 검색')).not.toBeVisible();
@@ -429,18 +421,15 @@ describe('Lot Status 화면 shell', () => {
     expect(locationSearch().get('lotType')).toBe('SAMPLE_MATERIAL');
     expect(locationSearch().get('q')).toBe('SAMPLE-LOT-001');
     expect(locationSearch().get('status')).toBeNull();
-    /* 현재 상태로 거르던 탭 줄 단추는 걷었다(사용자 지시 2026-12-04). */
     expect(screen.queryByRole('group', { name: '현재 상태' })).toBeNull();
     expect(locationSearch().get('lotType')).toBe('SAMPLE_MATERIAL');
     expect(locationSearch().get('q')).toBe('SAMPLE-LOT-001');
     expect(locationSearch().get('warehouse')).toBe('101');
     expect(locationSearch().get('from')).toBe('2026-08-01');
     expect(screen.getByText('SAMPLE_UNKNOWN (목록 미확정)')).toBeVisible();
-    /* 품목은 코드 · 이름 두 칸이다(#1728). */
     expect(screen.getAllByText('SAMPLE-ITEM-01').length).toBeGreaterThan(0);
     expect(screen.getAllByText('합성 품목 (미사용)').length).toBeGreaterThan(0);
     expect(screen.getByText('조회 권한이 없는 LOT 2건을 제외했습니다.')).toBeVisible();
-    // 오른쪽 끝은 마지막 갱신 + [갱신] — 자동 갱신 안내는 없다(사용자 2026-10-30).
     expect(screen.getByText(/^마지막 갱신 /)).toBeVisible();
     expect(screen.queryByText(/자동 갱신/)).not.toBeInTheDocument();
     const summaryCalls = requestCount(urls, '/quality/lot-status-summary');
@@ -451,7 +440,6 @@ describe('Lot Status 화면 shell', () => {
     );
     expect(requestCount(urls, '/quality/lot-statuses')).toBe(listCalls + 1);
     const table = screen.getByRole('table', { name: 'LOT 현황' });
-    /* FR-035 「입하 LOT」, #1728 품목 코드 · 이름, 탭 통합(2026-12-08) 「보류량」까지 아홉 칸이다. */
     expect(within(table).getAllByRole('columnheader')).toHaveLength(9);
     expect(within(table).getByText('0')).toBeVisible();
   });
@@ -512,7 +500,6 @@ describe('Lot Status 화면 shell', () => {
     expect(requestCount(urls, '/quality/lot-status-summary')).toBe(1);
   });
 
-  /* 상태별 건수 줄을 뺐다(사용자 지시 2026-12-05) — 요약 조회가 실패해도 목록 상자에는 아무 안내도 서지 않는다. */
   it('요약 실패가 LOT 목록을 가리지 않는다', async () => {
     renderScreen('/quality/lot-status?lotType=SAMPLE_MATERIAL', 'ready', qualityRoutes(200, 500));
 
@@ -552,7 +539,6 @@ describe('Lot Status 화면 shell', () => {
 
       const table = await screen.findByRole('table', { name: 'LOT 현황' });
       expect(within(table).getByText(itemMessage)).toBeVisible();
-      /* 수량 칸과 (품목을 못 푼) 품목코드 칸이 「—」다(#1728). */
       expect(within(table).getAllByText('—').length).toBeGreaterThan(0);
       expect(within(table).queryByText('999')).not.toBeInTheDocument();
       expect(screen.queryByText(/조회 권한이 없는 LOT .*건을 제외/)).not.toBeInTheDocument();
@@ -614,7 +600,6 @@ describe('Lot Status 화면 shell', () => {
     expect(listUrl?.searchParams.get('page')).toBe(page);
   });
 
-  /* 열 순서 · 줄 누르기 · 고른 줄 표시는 검사 조회·판정 대기 목록을 따른다(사용자 2026-10-30). */
   it('LOT · 품목 · 상태 · 수량 · 사유 · 일시 순서이고 줄 아무 곳이나 눌러 고른다', async () => {
     const rows = [{ ...statusRow, lotId: 401, lotNo: 'SAMPLE-LOT-Z' }];
     renderScreen('/quality/lot-status?lotType=SAMPLE_MATERIAL', 'ready', [
@@ -624,7 +609,6 @@ describe('Lot Status 화면 shell', () => {
     const user = userEvent.setup();
     const table = await screen.findByRole('table', { name: 'LOT 현황' });
 
-    /* FR-035 — 「입하 LOT」 칸이 최종 변경일 앞에 더해졌다. */
     expect(
       within(table)
         .getAllByRole('columnheader')
@@ -647,7 +631,6 @@ describe('Lot Status 화면 shell', () => {
     expect(within(row).getByText('SAMPLE-LOT-Z')).toHaveAttribute('aria-current', 'true');
   });
 
-  /* 피처 018 FR-016·FR-017 — 반제품 줄의 수량 칸은 남은 수량, 「남은 수량 있는 것만」 기본 켬이 목록 · 요약에 같이 걸린다. */
   it('US1-1·US1-2 반제품 줄의 보유 수량 칸은 남은 수량이고 목록 · 요약을 wipRemainingOnly=true 로 묻는다', async () => {
     const rows = [
       {
@@ -718,7 +701,6 @@ describe('Lot Status 화면 shell', () => {
     );
     const user = userEvent.setup();
     const table = await screen.findByRole('table', { name: 'LOT 현황' });
-    /* 머리칸에는 열 옮기기 손잡이 아이콘(글자 이름 drag_indicator)이 함께 선다 — 검사 조회·판정 목록과 같다. */
     const headerText = (element: Element): string =>
       (element.textContent ?? '').replace('drag_indicator', '');
     const itemHeader = within(table)
@@ -866,22 +848,17 @@ describe('Lot Status 화면 shell', () => {
     const detail = await screen.findByRole('region', { name: 'LOT 상세' });
     expect(within(detail).getByText('합성 자재')).toBeVisible();
     expect(within(detail).getByText('합성 불량')).toBeVisible();
-    /* 품목은 품목코드 · 품목명 두 칸(품목 표기 분리). */
     expect(within(detail).getByText('SAMPLE-ITEM-01')).toBeVisible();
     expect(within(detail).getByText('합성 품목 (미사용)')).toBeVisible();
     expect(within(detail).getByText('SAMPLE-LOT-001')).toBeVisible();
     expect(within(detail).getByText('120')).toBeVisible();
     expect(within(detail).getByText('2027-08-20')).toBeVisible();
-    // 제조 일시는 공장 시각(UTC+7) — +09:00 08:30 은 06:30 이다(omf-all-around#20).
     expect(within(detail).getByText('2026-08-20 06:30')).toBeVisible();
-    // 늘 막혀 있던 「LOT 상태 변경」 단추는 뺐다(사용자 2026-10-30).
     expect(within(detail).queryByRole('button', { name: 'LOT 상태 변경' })).not.toBeInTheDocument();
-    // 안내 문구는 뺐다(사용자 2026-10-30).
     expect(within(detail).queryByText(/화면에서 진행하세요/)).not.toBeInTheDocument();
     expect(within(detail).queryByRole('link')).not.toBeInTheDocument();
     expect(within(detail).queryByText(/W-03-0/)).not.toBeInTheDocument();
 
-    /* 상세는 목록 옆 칸이다(사용자 2026-10-30) — 목록이 그대로 남고 쪽·조건도 그대로다. */
     expect(screen.getByRole('table', { name: 'LOT 현황' })).toBeVisible();
     expect(locationSearch().get('page')).toBe('3');
     expect(locationSearch().get('from')).toBe('2026-08-01');
@@ -905,7 +882,6 @@ describe('Lot Status 화면 shell', () => {
     expect(within(detail).queryByText('999')).not.toBeInTheDocument();
     expect(within(detail).getByText('SAMPLE_UNKNOWN_TYPE (목록 미확정)')).toBeVisible();
     expect(within(detail).getByText('SAMPLE_UNKNOWN_STATUS (목록 미확정)')).toBeVisible();
-    // 품목명(못 푼 품목은 안내가 품목코드 칸에) · 유효기한 · 제조 시각 · 4M 변경품(변경품이 아니면 「—」)
     expect(within(detail).getAllByText('—')).toHaveLength(4);
   });
 
@@ -960,7 +936,6 @@ describe('Lot Status 화면 shell', () => {
     const rows = within(timeline).getAllByRole('row');
     expect(rows[1]).toHaveTextContent('2026-08-21 09:00상태 변경합성 대기 → 합성 불량');
     expect(rows[2]).toHaveTextContent('2026-08-21 08:00보류 해제');
-    // 처리 일시로 오름·내림차순을 고른다 — 처음은 최신순.
     const occurredAt = within(timeline).getByRole('columnheader', { name: /처리 일시/ });
     expect(occurredAt).toHaveAttribute('aria-sort', 'descending');
     const user = userEvent.setup();
@@ -992,11 +967,9 @@ describe('Lot Status 화면 shell', () => {
     expect(within(holds).getAllByRole('columnheader')).toHaveLength(5);
     expect(within(holds).getByText('상태')).toBeVisible();
     expect(within(holds).getByText('보류 중')).toBeVisible();
-    // 「해제」는 두 행의 줄 이름 둘 + 해제된 건의 상태 칩 하나.
     expect(within(holds).getAllByText('해제')).toHaveLength(3);
     expect(within(holds).getByText('전량')).toBeVisible();
     expect(within(holds).getByText('0')).toBeVisible();
-    // 등록·해제는 줄 이름을 달고, 일시 옆에 그 줄을 처리한 사람을 붙인다.
     expect(within(holds).getAllByText(/· 합성 등록자$/)).toHaveLength(2);
     expect(within(holds).getByText(/· 합성 해제자$/)).toBeVisible();
     expect(within(holds).getAllByText('등록')).toHaveLength(2);
@@ -1084,7 +1057,6 @@ describe('Lot Status 화면 shell', () => {
     expect(requestCount(urls, '/trace/lots/401')).toBe(1);
   });
 
-  /* 「일부 처리자 이름을 확인하지 못해 …」 안내문은 뺐다(사용자 지시 2026-12-08) — 이름을 못 찾으면 번호만 보인다. */
   it('행위자 조회 실패가 문서를 가리지 않고 사용자 번호를 보인다 — 안내문은 없다', async () => {
     renderScreen('/quality/lot-status?lot=401', 'ready', [
       ...detailRoutes(),
@@ -1112,7 +1084,6 @@ describe('Lot Status 화면 shell', () => {
   });
 });
 
-/* 목록 제목 줄 「목록 접기」(#350) — 건수는 목록이 `onTotalChange` 로 알린 전체 건수다. */
 describe('Lot Status 화면 — 목록 접기(#350)', () => {
   const collapseLabel = messages.common.inspectionHub.listCollapse;
 
@@ -1129,7 +1100,6 @@ describe('Lot Status 화면 — 목록 접기(#350)', () => {
     const table = await screen.findByRole('table', { name: 'LOT 현황' });
     const list = screen.getByRole('region', { name: 'LOT 목록' });
     const split = list.closest('.lot-status-split');
-    /* 받은 줄(1건)이 아니라 응답의 전체 건수다. */
     await waitFor(() =>
       expect(list.querySelector('.po-board-list-count')).toHaveTextContent('1234건'),
     );
@@ -1222,11 +1192,6 @@ describe('LOT 상세의 [생산 이력 조회]', () => {
   });
 });
 
-/*
- * 탭 통합(사용자 결정 2026-12-08) — 「LOT 상태 이력」 · 「LOT 상태 변경」 탭을 LOT 현황에 합쳤다. 상태 변경은 상세 표 아래
- * 한 줄, 이력은 LOT 상세의 「LOT 변경 이력」 탭(같은 시각 줄 합침 · 빈칸 채움 · 처리자 없으면 「자동」), 최종 변경일 기간과
- * 보류량 열은 LOT 목록으로 옮겼다.
- */
 describe('Lot Status 화면 — 탭 통합(2026-12-08)', () => {
   const withPermissions = (permissions: string[]): Session => ({
     ...SYNTHETIC_SESSION,
@@ -1257,13 +1222,11 @@ describe('Lot Status 화면 — 탭 통합(2026-12-08)', () => {
     const line = await within(detail).findByRole('group', { name: '상태 전이 준비' });
 
     expect(within(line).getByText('상태 변경')).toBeVisible();
-    /* 바꿀 수 있는 상태만 선택지로 — 허용되지 않은 전이(정상으로)는 없다. */
     expect(
       (await within(line).findAllByRole('radio')).map((radio) => radio.parentElement?.textContent),
     ).toEqual(['합성 불량', '합성 대기']);
     const review = within(line).getByRole('button', { name: '상태 변경 검토' });
     expect(review).toBeDisabled();
-    /* 잠금 번호 · 수량은 LOT 상태 목록에서 그 LOT 번호로 읽는다. */
     expect(
       urls.some(
         (url) =>
@@ -1276,7 +1239,6 @@ describe('Lot Status 화면 — 탭 통합(2026-12-08)', () => {
     await user.click(review);
     expect(await within(line).findByRole('region', { name: '보류 등록 입력' })).toBeVisible();
 
-    /* [취소]로 입력 칸을 닫고 [상태 변경 검토]가 있는 줄로 돌아간다 — 고른 상태는 그대로다(사용자 지시 2026-12-08). */
     await user.click(within(line).getByRole('button', { name: '취소' }));
     expect(within(line).queryByRole('region', { name: '보류 등록 입력' })).toBeNull();
     expect(within(line).getByRole('button', { name: '상태 변경 검토' })).toBeEnabled();
@@ -1316,7 +1278,6 @@ describe('Lot Status 화면 — 탭 통합(2026-12-08)', () => {
               reasonCode: 'SAMPLE_REASON_HELD',
               targetLotStatusCode: 'SAMPLE_NORMAL',
             },
-            /* LOT 등록 때 서버가 스스로 건 보류 — 처리자 · 수량이 없다(전량). */
             {
               lotHoldId: 801,
               eventTypeCode: 'HELD',
@@ -1351,12 +1312,10 @@ describe('Lot Status 화면 — 탭 통합(2026-12-08)', () => {
     await openHistoryTab(detail, 'LOT 변경 이력');
     const timeline = await within(detail).findByRole('table', { name: 'LOT 변경 이력' });
 
-    /* 머리줄 + 두 줄 — 「보류 해제」 줄은 「상태 변경」 줄이 품었다. */
     const rows = within(timeline).getAllByRole('row');
     expect(rows).toHaveLength(3);
     expect(rows[1]).toHaveTextContent('상태 변경합성 대기 → 합성 정상 (미사용), 보류 해제');
     expect(within(timeline).queryByText('보류 해제', { exact: true })).toBeNull();
-    /* 혼자 선 보류 등록 — 변경 내용은 그 뒤 상태와 보류량, 처리자는 「자동」. */
     expect(rows[2]).toHaveTextContent('보류 등록합성 대기, 전량 보류자동');
     expect(within(timeline).queryByText('이름 미확인')).toBeNull();
     expect(within(rows[1]!).queryByText('—')).toBeNull();
@@ -1367,7 +1326,6 @@ describe('Lot Status 화면 — 탭 통합(2026-12-08)', () => {
     const { urls } = renderScreen('/quality/lot-status?lotType=SAMPLE_MATERIAL');
     const user = userEvent.setup();
     await screen.findByRole('table', { name: 'LOT 현황' });
-    /* 처음 값은 기간 없음 — 「LOT 상태 변경」 탭의 최근 30일은 가져오지 않았다. */
     expect(lastRequest(urls, '/quality/lot-statuses')?.searchParams.has('transitionFrom')).toBe(
       false,
     );
@@ -1389,7 +1347,6 @@ describe('Lot Status 화면 — 탭 통합(2026-12-08)', () => {
         lastRequest(urls, '/quality/lot-statuses')?.searchParams.get('transitionFrom'),
       ).toMatch(/^2026-12-01T00:00:00/),
     );
-    /* 종료일은 다음 날 0시(반열림). 요약도 같은 기간으로 센다. */
     expect(lastRequest(urls, '/quality/lot-statuses')?.searchParams.get('transitionTo')).toMatch(
       /^2026-12-09T00:00:00/,
     );
@@ -1399,9 +1356,6 @@ describe('Lot Status 화면 — 탭 통합(2026-12-08)', () => {
   });
 });
 
-/*
- * 008 부분 출고 LOT 분할(omf-all-around#289 · 시안 W0301-After) — 분할 LOT 상세는 원래 LOT 과 분할을 보인다.
- */
 describe('Lot Status 화면 — 분할 LOT (008)', () => {
   it('Q20 · US1-2 분할 LOT 이면 원래 LOT · 분할 수량 · 시각 · 분할 출고를 보인다', async () => {
     renderScreen('/quality/lot-status?lot=401', 'ready', [
@@ -1426,7 +1380,6 @@ describe('Lot Status 화면 — 분할 LOT (008)', () => {
     expect(
       within(split).getByRole('button', { name: 'SAMPLE-ITEM-01|1000|260820|100330|0001' }),
     ).toBeVisible();
-    /* 분할 LOT 의 뜻은 원래 LOT 칸 이름 옆 ⓘ 로 둔다(관리웹 정리 시안 A). */
     expect(
       within(split).getByRole('button', { name: '부분 출고로 원래 LOT 에서 떼어 낸 LOT 입니다.' }),
     ).toBeInTheDocument();
@@ -1438,7 +1391,6 @@ describe('Lot Status 화면 — 분할 LOT (008)', () => {
     expect(within(split).getByText('GI-SYN-0003 · 라인 1')).toBeVisible();
   });
 
-  /* 「이 LOT 에서 분할된 LOT 에 투입된 생산 LOT 도 함께 보입니다.」 안내문은 뺐다(사용자 지시 2026-12-08). */
   it('분할 LOT 이 나온 원래 LOT 의 투입 이력은 안내문 대신 「투입 LOT」 열을 둔다', async () => {
     renderScreen('/quality/lot-status?lot=401', 'ready', [
       route('/trace/lots/401/affected-production-lots', () =>
@@ -1464,10 +1416,6 @@ describe('Lot Status 화면 — 분할 LOT (008)', () => {
   });
 });
 
-/*
- * 피처 013 생산 LOT 분리(omf-all-around#303 · 시안 W0301) — 분할 칸이 출고 대신 분리 위치 · 작업자 · PDA 확인 · W/O 를
- * 보이고, 확인 전이면 머리에 「PDA 확인 전」 칩이 선다.
- */
 describe('Lot Status 화면 — 생산 LOT 분리 (013)', () => {
   const productLotSplit = (confirmed: boolean, role: 'PARENT' | 'CHILD' = 'CHILD') => ({
     productLotSplitId: 9,

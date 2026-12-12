@@ -43,10 +43,6 @@ describe('toWorkOrderRow', () => {
     });
   });
 
-  /*
-   * ⛔ **「없음」과 「0」을 가른다.** 안 온 것을 0 으로 그리면 「만든 적 없음」과 「0개 만듦」이
-   * 같은 화면이 된다 — 앞은 「아직 모른다」이고 뒤는 「셌더니 0이다」라 뜻이 다르다.
-   */
   describe('없음과 0을 가른다', () => {
     it('⛔ 실적이 아예 안 오면 수량 다섯이 모두 「—」다', () => {
       const row = rowOf();
@@ -75,10 +71,6 @@ describe('toWorkOrderRow', () => {
     });
   });
 
-  /*
-   * ⚠ 정본은 「양품/불량/손실」 셋인데 계약은 다섯이다. 접는 규칙이 아직 없고 특히 **보류가
-   * 셋 어디에도 안 들어간다**(omf-mes#60) — 지어내 접으면 합계가 조용히 어긋난다.
-   */
   it('⛔ 수량을 셋으로 접지 않는다 — 다섯을 그대로 옮긴다', () => {
     const row = rowOf({
       progress: progress({ defectQty: 10, holdQty: 5, scrapQty: 3, reworkQty: 2 }),
@@ -88,7 +80,6 @@ describe('toWorkOrderRow', () => {
     expect(row.holdQtyText).toBe('5');
     expect(row.scrapQtyText).toBe('3');
     expect(row.reworkQtyText).toBe('2');
-    /* 불량에 재작업을 더해 접었다면 12가 됐을 것이다. */
     expect(row.defectQtyText).not.toBe('12');
   });
 
@@ -123,7 +114,6 @@ describe('toWorkOrderRow', () => {
       expect(row.achievementRateText).toBe(t.blank);
     });
 
-    /* ⛔ 지시 0인 W/O 의 달성률을 화면이 스스로 내면 화면마다 값이 갈린다. */
     it('⛔ 지시가 0이어도 화면이 나눠 보지 않는다 — 서버 값만 쓴다', () => {
       const row = rowOf({ orderQty: 0, progress: progress({ achievementRate: 0 }) });
 
@@ -133,7 +123,6 @@ describe('toWorkOrderRow', () => {
   });
 
   describe('계획 종료', () => {
-    /* 공장 시각(베트남, UTC+7)으로 옮겨 보인다(omf-all-around#20). */
     it('공장 시각의 날짜와 시각만 보인다', () => {
       expect(rowOf({ plannedEndAt: '2026-08-04T18:00:00+09:00' }).plannedEndAtText).toBe(
         '2026-08-04 16:00',
@@ -179,7 +168,6 @@ describe('표와 일정 보기가 함께 쓰는 값', () => {
     expect(rowOf().processText).toBe(t.blank);
   });
 
-  /* 보류 · 스크랩 · 재작업 열은 값이 있을 때만 연다 — 「없음」도 「0」도 열 까닭이 못 된다. */
   it('값이 든 수량만 가린다 — 없거나 0 이면 아니다', () => {
     const row = rowOf({ progress: progress({ holdQty: 4, scrapQty: 0 }) });
 

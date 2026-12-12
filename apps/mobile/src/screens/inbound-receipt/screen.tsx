@@ -66,37 +66,11 @@ const nextLineId = (): string => {
   return `line-${String(lineSeq)}`;
 };
 
-/** 오프라인으로 담은 건 — 연결되면 결과를 이 키로 찾는다. */
 interface Tracked {
   key: string;
   lotNo: string;
 }
 
-/**
- * M-01-01 입하 등록(005 · omf-all-around#254 · screens/M-01-01.md) — **스캔마다 하나씩 바로 등록**.
- *
- * ```
- * ←  입하 등록                       [온라인] 사번
- * ▦ SCAN
- * ┌ ✓ 등록됨               [취소] ✕ ┐   ← 방금 찍은 라벨 하나(다음 스캔 · 알림이 덮는다, ✕ 로 내린다)
- * │ 품목코드 / 품목명 / 큰 수량       │
- * └ 공급사 · …|번호 끝                ┘
- * (전송 대기 띠)
- * [입하 중] [입하 마감]                ← 표 위 탭(사용자 결정 2026-11-30, 시안 A). 스캔하면 입하 중 탭으로 돌아온다
- * YY.MM.DD N건 Scan        [전체 마감]   ← 그 탭의 스캔 건수, [전체 마감]은 입하 중 탭에만
- * 공급사 머리 줄 › 품목 줄(No · 시각 · 품목 · 개수 · 수량), 줄을 누르면 그 품목의 LOT
- * ```
- *
- * ⭐ 작업자에게 중요한 것만 남긴다(사용자 지시 2026-11-20) — 방금 찍은 라벨이 맞는지, 지금까지 몇 개를 찍었는지.
- *    입하 LOT 번호 · 상태 칩 · 등록 시각 · IQC 요청 번호 · 직접 입력 단추는 두지 않는다.
- * ⭐ 결과는 소리로도 가른다 — 등록 높은 음 두 번 · 품목이 바뀜 · 이미 찍음은 가운데 음 · 거부는 낮은 음(scan-feedback).
- * ⭐ 입하 표에 이미 있는 라벨은 서버에 보내지 않고 회색 「이미 찍은 라벨」로 알린다 — 그 줄이 있는 탭을 열어 짚는다.
- * ⭐ 하나씩 빼기 · 공급사 LOT 번호 · 이 품목만 마감은 품목 화면에서, 모두 마감은 입하 중 탭의 [전체 마감]으로.
- * ⭐ 입하 마감 탭은 보기만 한다 — 마감 취소는 「입하 마감」 화면에서.
- *
- * ⛔ 없앤 것(기존 화면 디자인 변경): P/O 고르기 · 단계 · 수량 칸 · 초과 판정 · 「LOT 번호 없음」 대체 사유 · 입하 LOT
- *    고르기 · 스캔 목록 · 결과 화면 · [나중에 마감](설계 변경 1·2·6, FR-036).
- */
 export const InboundReceiptScreen = () => {
   useScreenTitle(t.title);
   const { client } = useApiClient();
@@ -106,20 +80,14 @@ export const InboundReceiptScreen = () => {
   const { worker } = useWorkerSession();
   const workerNo = worker?.workerNo ?? null;
 
-  /* 오늘 이 기기가 표에 올린 입하 LOT — 화면을 떠났다 오거나 앱을 다시 켜도 남는다(사용자 지시 2026-11-23). */
   const [cards, setCards] = useTodayCards();
-  /** 표 위 탭 — 스캔하면 입하 중으로 돌아온다. */
   const [tab, setTab] = useState<TallyTab>('open');
-  /** 품목 화면으로 연 입하 LOT — null 이면 스캔 화면. 앱바 ← 가 닫는다. */
   const [viewId, setViewId] = useState<number | null>(null);
-  /** 바로 앞 등록이 들어간 입하 LOT — 다르면 경고음(품목이 바뀌었다). */
   const lastOkId = useRef<number | null>(null);
-  /* 결과 줄과 알림은 한 자리다 — 하나를 세우면 다른 하나는 내린다. */
   const [line, setLine] = useState<ScanLine | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [tracked, setTracked] = useState<Tracked[]>([]);
   const [busyId, setBusyId] = useState<number | null>(null);
-  /** 마감 확인 창 — 모두 또는 품목 하나. */
   const [closing, setClosing] = useState<
     { kind: 'all' } | { kind: 'one'; detail: InboundLotDetail } | null
   >(null);
@@ -156,7 +124,6 @@ export const InboundReceiptScreen = () => {
     setLine(null);
   };
 
-  /* 알림 줄 오른쪽 ✕ — 그 줄을 지운다(사용자 지시 2026-11-18). */
   const dismiss = (
     <IconButton
       className="receive__dismiss"
@@ -173,10 +140,6 @@ export const InboundReceiptScreen = () => {
     void queryClient.invalidateQueries({ queryKey: inboundLotKeys.detail(inboundLotId) });
   };
 
-  /**
-   * 받기 결과를 화면에 — 표 · 방금 찍은 칸(날짜 자동 마감도 이 칸에). 전송 대기에서 나간 건(`queued`)은 칸을 세우지
-   * 않는다 — 몇 개가 나갔는지 알림 한 줄로 센다.
-   */
   const apply = (result: InboundLotReceiveResult, lotNo: string, queued = false): void => {
     setCards((previous) => applyReceive(previous, result));
 
@@ -211,7 +174,6 @@ export const InboundReceiptScreen = () => {
     });
   };
 
-  /** 입하 표에 이미 있는 라벨 — 거부가 아니라 회색 알림(가운데 음). 그 줄이 있는 탭을 연다. */
   const duplicate = (lotNo: string, inboundLotId: number): void => {
     const detail = detailOf(inboundLotId);
 
@@ -221,11 +183,6 @@ export const InboundReceiptScreen = () => {
     pushLine({ kind: 'duplicate', id: nextLineId(), lotNo, inboundLotId });
   };
 
-  /**
-   * 거부 줄의 이유 — 서버 `rejectedLots[].reasonCode` 로 가른다(screens/M-01-01.md 「거부 줄」). 둘째 줄은 제목에 없는
-   * 사실(들어가 있는 입하 LOT)만 적는다 — 「~를 스캔하세요」 같은 지시는 두지 않는다.
-   * 그 칸이 없는 거부(라벨 형식 · 코드 불일치 400 등)는 서버 문구 그대로.
-   */
   const rejectLineOf = (lotNo: string, error: ApiError): ScanLine => {
     const code = rejectionCodeOf(error);
     const base = { kind: 'reject' as const, id: nextLineId(), lotNo };
@@ -268,14 +225,12 @@ export const InboundReceiptScreen = () => {
     pushLine(rejectLineOf(lotNo, error));
   };
 
-  /** 오프라인 — 등록하지 않고 전송 대기에 둔다(같은 키로 나중에 나간다). */
   const queue = async (lotNo: string, key: string, now: Date): Promise<void> => {
     if (workerNo === null) return;
 
     try {
       await outbox.enqueue(toReceiveDraft(lotNo, now, key, workerNo));
       setTracked((previous) => [...previous, { key, lotNo }]);
-      /* 받았지만 아직 등록된 것은 아니다 — 가운데 음으로 알린다. 소리가 없으면 스캔이 들어갔는지 화면을 봐야 안다. */
       signal('warn');
       pushLine({ kind: 'offline', id: nextLineId(), lotNo });
     } catch {
@@ -328,7 +283,6 @@ export const InboundReceiptScreen = () => {
     try {
       apply(await receiveLot(client, lotNo, now, key, workerNo), lotNo);
     } catch (cause) {
-      /* 연결이 끊겼다 — 같은 키로 전송 대기에 담는다(서버가 받았으면 같은 결과가 돌아온다). */
       if (cause instanceof ApiRequestError && cause.apiError.kind === 'network') {
         await queue(lotNo, key, now);
       } else {
@@ -337,17 +291,8 @@ export const InboundReceiptScreen = () => {
     }
   };
 
-  /*
-   * 앞 스캔을 등록하는 동안 들어온 스캔은 버리지 않고 차례로 등록한다 - 박스를 이어 스캔할 때 통신이 느리면
-   * 소리 없이 빠졌다.
-   */
   const scanField = useScanField({ onScan: useScanQueue(scan) });
 
-  /*
-   * 전송 대기에서 빠진 건 — 아웃박스가 연결되자 저절로 보낸 것이다. 응답으로 카드를 채우고, 결과는 한 줄로 센다
-   * (「전송 대기 N건 등록」, 들어가지 않은 것이 있으면 그 건수까지). 거부된 건의 까닭은 셸의 전송 실패 화면에 남는다 — 여기에
-   * 건마다 거부 줄을 세우지 않는다. 이 줄이 결과 줄 자리를 덮으니 보낸 라벨의 「오프라인」 줄도 함께 내려간다.
-   */
   const pendingKeys = new Set(pending.map((entry) => entry.idempotencyKey));
   const settled = outbox.loaded ? tracked.filter((each) => !pendingKeys.has(each.key)) : [];
   const settledSignature = settled.map((each) => each.key).join(',');
@@ -399,7 +344,6 @@ export const InboundReceiptScreen = () => {
         );
         setViewId((previous) => (previous === detail.inboundLotId ? null : previous));
       }
-      /* 무엇을 취소했는지만 — 번호 끝 · 남은 합계는 표가 보인다(사용자 지시 2026-11-23). */
       showNotice(t.unregistered.done(detail.itemCode, detail.itemName));
     } catch (cause) {
       reject(lot.lotNo, cause);
@@ -409,7 +353,6 @@ export const InboundReceiptScreen = () => {
     }
   };
 
-  /** 방금 찍은 칸의 [취소] — 그 라벨 하나를 푼다. */
   const undo = (inboundLotId: number, lotId: number): void => {
     const detail = detailOf(inboundLotId);
     const lot = detail?.lots.find((each) => each.lotId === lotId);
@@ -445,7 +388,6 @@ export const InboundReceiptScreen = () => {
     }
   };
 
-  /** 모두 마감 — 입하 중인 품목을 차례로. 하나라도 막히면 거기서 멈추고 까닭을 보인다. */
   const closeAll = async (): Promise<void> => {
     if (workerNo === null) return;
 
@@ -490,7 +432,6 @@ export const InboundReceiptScreen = () => {
       if (hasErrorCode(error, 'RANGE')) {
         setSheetError(t.sheet.tooLong);
       } else if (error.kind === 'stateLocked') {
-        /* 그사이 마감됐다 — 시트를 닫고 거부 줄, 카드를 마감 상태로 다시 그린다. */
         setSheet(null);
         playErrorTone();
         setViewId(null);
@@ -529,12 +470,8 @@ export const InboundReceiptScreen = () => {
 
   return (
     <div className="receive">
-      {/*
-       * 스캔 칸은 늘 낮은 띠(사용자 지시 2026-11-20 「상단에 높이가 낮은 스캔칸 유지」) — 결과는 바로 아래 큰 칸이 말한다.
-       */}
       <ScanZone field={scanField} label={t.scan.label} prompt={t.scan.prompt} standby />
 
-      {/* 방금 찍은 라벨 · 알림 자리 — 늘 하나다(다음 스캔 · 알림이 덮는다). */}
       <div className="receive__result" role="status" aria-label={t.scan.results}>
         {notice !== null ? (
           <p className="receive__notice">
@@ -599,7 +536,6 @@ export const InboundReceiptScreen = () => {
         }}
       />
 
-      {/* 품목 시트 — 공급사 LOT 시트 · 마감 확인 창이 떠 있는 동안은 내린다(창이 겹치지 않게). 닫히면 다시 선다. */}
       {viewed === undefined || sheet !== null || closing !== null ? null : (
         <ItemLots
           detail={viewed}
@@ -628,7 +564,7 @@ export const InboundReceiptScreen = () => {
           closing === null
             ? ''
             : closing.kind === 'all'
-              ? /* [전체 마감] 창은 「n품목 n개 입하 마감합니다.」 한 줄뿐이다(사용자 지시 2026-11-30). */
+              ?
                 t.closeDialog.summaryAll(
                   receivingRows.length,
                   receivingRows.reduce((sum, row) => sum + row.detail.lotCount, 0),
@@ -655,7 +591,6 @@ export const InboundReceiptScreen = () => {
                 qtyText(closing.detail.receivedQty, closing.detail.uomCode),
               )}
             </p>
-            {/* 마감 뒤 안내 문장은 두지 않는다 — 검사 필요 · 불필요 품목 모두(사용자 지시 2026-11-30). */}
           </>
         )}
       </ConfirmDialog>

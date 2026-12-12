@@ -22,10 +22,6 @@ const adjustment = (
   adjustedAt: null,
 });
 
-/**
- * 1: 반려 · 일반 조정 → 보인다 / 2: 반려 · 실사 차이 조정 → 「실사 차이 조정」으로 보인다 /
- * 3: 결재 중 → 빠진다 / 4: 결재 없음 → 빠진다.
- */
 const ADJUSTMENTS = [
   adjustment(1, 601, null),
   adjustment(2, 602, 77),

@@ -10,10 +10,6 @@ import { FAILED_ISSUE, PRINTED_ISSUE, splitLot } from './split-fixtures';
 import type { SplitMaterialLot } from './split-lots';
 import { GoodsIssueQrScreen } from './screen';
 
-/*
- * P-01-02 분할 LOT 라벨(008 · omf-all-around#289 · 시안 P0102-After). 합성값만 쓴다.
- */
-
 const t = messages.goodsIssueQr;
 const PLANT_ID = 7701;
 
@@ -27,7 +23,6 @@ interface Sent {
   body: unknown;
 }
 
-/* 서로 다른 출고에서 나온 분할 LOT 이다 — 같은 출고·같은 원래 LOT 이면 함께 골라진다. */
 const OLD = splitLot({
   lotId: 1,
   goodsIssue: {
@@ -194,7 +189,6 @@ const shellPrints = (fail = false) => {
 
 const checkbox = (lotNo: string) => screen.getByRole('checkbox', { name: t.table.choose(lotNo) });
 const loaded = () => screen.findByRole('checkbox', { name: t.table.choose(OLD.lotNo) });
-/* 발행 대기 탭의 건수(서버가 센 것) — 받지 못하면 「?」. */
 const unprintedTab = () => screen.getByRole('tab', { name: new RegExp(t.tabs.unprinted, 'u') });
 
 describe('P-01-02 분할 LOT 라벨', () => {
@@ -248,7 +242,6 @@ describe('P-01-02 분할 LOT 라벨', () => {
     await user.click(within(dialog).getByRole('button', { name: t.preview.print(1) }));
 
     expect(await screen.findByText(t.result.printed(1))).toBeTruthy();
-    /* 다 찍히면 구획 안 결과 줄에서 「재발행」으로 옮겨 본다(전의 [찍음 보기]). */
     await user.click(screen.getByRole('button', { name: t.result.showPrinted }));
     expect(screen.getByRole('tab', { name: t.tabs.printed }).getAttribute('aria-selected')).toBe(
       'true',
@@ -271,7 +264,6 @@ describe('P-01-02 분할 LOT 라벨', () => {
 
     await user.click(await screen.findByRole('checkbox', { name: t.table.choose(FAILED.lotNo) }));
 
-    /* 표 아래 사유 칸은 없다 — [라벨 1장 발행]을 누르면 사유 창이 뜬다(사용자 지시 2026-11-19). */
     expect(screen.queryByRole('radio', { name: '훼손' })).toBeNull();
     await user.click(screen.getByRole('button', { name: t.bar.print(1) }));
     const reasonDialog = await screen.findByRole('dialog', { name: t.reasons.title });
@@ -318,7 +310,6 @@ describe('P-01-02 분할 LOT 라벨', () => {
     await user.click(screen.getByRole('tab', { name: t.tabs.printed }));
 
     await user.click(await screen.findByRole('checkbox', { name: t.table.choose(DONE.lotNo) }));
-    /* [재인쇄]는 사유 창을 연다 — 사유를 고르기 전에는 창의 [1장 재인쇄]가 꺼져 있다. */
     await user.click(screen.getByRole('button', { name: t.bar.reprint(1) }));
     const reasonDialog = await screen.findByRole('dialog', { name: t.reasons.title });
     expect(within(reasonDialog).getByRole('button', { name: t.bar.reprint(1) })).toHaveProperty(
@@ -367,7 +358,6 @@ describe('P-01-02 분할 LOT 라벨', () => {
 });
 
 describe('P-01-02 LOT 번호 줄바꿈', () => {
-  /* 실제 앱 검증(2026-11-17, 1024 × 768): 번호가 칸 가운데(`…|SUP` / `1|0001-S1`)에서 끊겼다. `|` 뒤에서만 끊는다. */
   it('분할 LOT·원래 LOT 번호는 `|` 칸 경계에서만 줄바꿈 기회를 두고 칸은 한 덩어리다', async () => {
     render();
 

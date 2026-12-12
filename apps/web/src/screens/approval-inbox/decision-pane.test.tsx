@@ -39,15 +39,8 @@ const approveButton = (): HTMLElement => screen.getByRole('button', { name: t.de
 const rejectButton = (): HTMLElement => screen.getByRole('button', { name: t.decision.reject });
 const commentBox = (): HTMLElement => screen.getByLabelText(t.decision.commentLabel);
 
-/**
- * 결재 구획 — **되돌릴 수 없는 조작의 첫째 겹이 여기 있다.**
- *
- * 둘째 겹(보내는 자리의 재판정)과 셋째 겹(요청이 실제로 나갔는가)은 이 부품이 잴 수 없다 —
- * 화면 시험이 맡는다. 여기서 재는 것은 **컨트롤이 실제로 잠기는가와 왜 잠겼는지 말하는가**다.
- */
 describe('DecisionPane', () => {
   describe('자물쇠 문구', () => {
-    /* 늘 펼쳐 두지 않고 결재 제목 옆 ⓘ 로 둔다 — 확인 창이 한 번 더 펼쳐 보인다(관리웹 정리 시안 A). */
     it('결재 제목 옆 ⓘ 의 설명으로 늘 있다', () => {
       renderPane();
 
@@ -57,10 +50,6 @@ describe('DecisionPane', () => {
       expect(screen.queryByText(t.decision.lockNote)).toBeNull();
     });
 
-    /**
-     * **버튼이 잠겨 있어도 보인다.** 승인이 무엇을 하고 무엇을 하지 않는지는 지금 누를 수
-     * 있는지와 무관하게 참인 사실이다 — 잠긴 자리에서 감추면 「내 차례가 되면 실행까지 된다」로 읽힌다.
-     */
     it('내 차례가 아니어도 사라지지 않는다', () => {
       renderPane({ isMyTurn: false });
 
@@ -88,7 +77,6 @@ describe('DecisionPane', () => {
       );
     });
 
-    /** 보낼 수 없는 말을 적어 두는 자리가 아니다 — 입력칸도 함께 잠근다. */
     it('의견 입력칸이 잠기고 그 이유가 보인다', () => {
       renderPane({ isMyTurn: false });
 
@@ -96,7 +84,6 @@ describe('DecisionPane', () => {
       expect(screen.getByText(t.decision.commentDisabledReason)).toBeVisible();
     });
 
-    /** 잠긴 버튼은 눌러도 아무 일이 없어야 한다 — 첫째 겹이 실제로 막는지 잰다. */
     it('눌러도 창을 열지 않는다', async () => {
       const { onApprove, onReject, user } = renderPane({ isMyTurn: false, comment: '합성 의견' });
 
@@ -109,7 +96,6 @@ describe('DecisionPane', () => {
   });
 
   describe('내 차례일 때', () => {
-    /** 짝 방향 — 「늘 잠긴다」로도 위 묶음이 통과하므로 열리는 쪽을 함께 잰다. */
     it('승인은 의견이 비어도 열린다', async () => {
       const { onApprove, user } = renderPane({ comment: '' });
 
@@ -132,7 +118,6 @@ describe('DecisionPane', () => {
       );
     });
 
-    /** 공백만 친 것은 적지 않은 것과 같다 — 목 서버가 그 값을 200으로 받는 자리다. */
     it('반려는 의견이 공백만이어도 잠긴다', () => {
       renderPane({ comment: '   ' });
 
@@ -169,7 +154,6 @@ describe('DecisionPane', () => {
       expect(rejectButton()).toBeDisabled();
     });
 
-    /** 잠긴 이유가 갈린다 — 기다리면 되는 것과 기다려도 열리지 않는 것은 다르다. */
     it('입력칸의 잠금 사유가 차례 사유와 다르다', () => {
       renderPane({ isLocked: true, comment: '합성 반려 사유' });
 
@@ -199,7 +183,6 @@ describe('DecisionPane', () => {
       expect(commentBox()).toHaveAttribute('aria-invalid', 'true');
     });
 
-    /** 짝 방향 — 오류가 없으면 칸이 오류 상태가 아니다. 도움말은 칸 아래가 아니라 라벨 옆 ⓘ 다(관리웹 정리 시안 A). */
     it('오류가 없으면 오류 상태가 아니고, 이름표에 「반려 시 필수」가 있어 ⓘ 는 두지 않는다(#361)', () => {
       renderPane();
 

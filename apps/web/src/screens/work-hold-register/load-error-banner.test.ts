@@ -3,10 +3,6 @@ import { messages } from '@omf-mes/i18n';
 
 import { describeError } from './load-error-banner';
 
-/**
- * ⚠ **잇기 전에 거른다.** 이어 붙인 뒤 빈 문자열인지 보면 공백 하나·이음쇠 한 칸이 검사를
- * 통과해 본문이 빈 배너가 선다. 같은 구멍이 다른 화면 사본들에 남아 있어 감지기를 둔다.
- */
 describe('조회 실패 문구', () => {
   it('공백만 있는 문구는 공용 안내로 떨어진다', () => {
     expect(

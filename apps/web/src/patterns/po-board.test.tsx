@@ -31,7 +31,6 @@ describe('usePaneLayout · PaneLayoutToggle(#186)', () => {
     const user = userEvent.setup();
     const { unmount } = render(<Harness />);
 
-    /* 「⋯」에 접지 않고 늘 보인다(사용자 지시 2026-12-04). */
     expect(screen.queryByRole('button', { name: '더보기' })).toBeNull();
     expect(screen.getByRole('group', { name: LABELS.group })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: LABELS.side })).toHaveAttribute(
@@ -71,7 +70,6 @@ describe('usePaneLayout · PaneLayoutToggle(#186)', () => {
   });
 });
 
-/* 상하 배치의 가로 막대(#193) — 위아래 화살표로 높이를 나누고, 좌우 화살표에는 반응하지 않는다. */
 describe('PaneSplitter — 가로 막대(#193)', () => {
   it('horizontal 이면 가로 막대로 읽히고 ↑·↓ 로 비율을 옮긴다', () => {
     const onChange = vi.fn();
@@ -100,7 +98,6 @@ describe('PaneSplitter — 가로 막대(#193)', () => {
   });
 });
 
-/* 손잡이 B안(사용자 선택 2026-12-06) — 두 번 눌러 기본 비율로, 끄는 동안 강조 유지. */
 const SPLIT_KEY = 'test:pane-split';
 
 const SplitHarness = () => {
@@ -174,7 +171,6 @@ describe('PaneHeightSplitter — 손잡이 B안', () => {
 describe('접힌 목록 줄 이동 [▲ | 위치 | ▼](시안 B · 2026-12-09)', () => {
   const ROWS = ['PO-1', 'PO-2', 'PO-3'];
 
-  /** 목록 칸(제목 줄 + `.row-pick` 표) · 막대 자리 · 상세 칸. 목록은 접혀 있어도 그려진 채다. */
   const Folded = () => {
     const [picked, setPicked] = useState<string | null>(null);
     const collapse = {

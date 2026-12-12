@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** M-01-16 Xuất kho sản xuất (PDA · tính năng 021). Xuất nguyên LOT, không chia LOT. Thuật ngữ theo GLOSSARY.md. */
 export const productionIssue: Translated<typeof ko.productionIssue> = {
   title: 'Xuất kho sản xuất',
   menuDescription: 'Xuất vật tư W/O theo nguyên LOT',

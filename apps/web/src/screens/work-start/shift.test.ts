@@ -82,7 +82,6 @@ describe('isOutsideShift — 계획 시간이 교대 시간 밖인가(omf-all-ar
   it('교대나 계획 시작을 모르면 «다르다»고 하지 않는다', () => {
     expect(isOutsideShift(plan('2026-09-02T05:00:00+07:00'), undefined)).toBe(false);
     expect(isOutsideShift({ plannedShiftId: 41 } as WorkOrder, DAY)).toBe(false);
-    /* 교대를 정하지 않은 W/O 는 견주지 않는다. */
     expect(isOutsideShift(plan('2026-09-02T05:00:00+07:00'), DAY)).toBe(false);
     expect(
       isOutsideShift(plan('2026-09-02T05:00:00+07:00', undefined, 41), { ...DAY, startTime: '?' }),

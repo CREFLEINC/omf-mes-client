@@ -22,10 +22,6 @@ describe('validatePeriod', () => {
     expect(validatePeriod({ from: '어제', to: '2026-08-07' })).not.toBeNull();
   });
 
-  /*
-   * 자릿수만 맞는 값은 자릿수만 맞을 뿐이다. 그대로 보내면 서버가 400을 돌려주고
-   * 사용자에게는 「조회가 늘 실패한다」로만 보인다 — 형식 깨짐과 같이 다룬다.
-   */
   it('없는 날짜는 자릿수가 맞아도 거부한다', () => {
     expect(validatePeriod({ from: '2026-13-45', to: '2026-08-07' })).not.toBeNull();
     expect(validatePeriod({ from: '2026-02-31', to: '2026-08-07' })).not.toBeNull();
@@ -48,10 +44,6 @@ describe('validatePeriod', () => {
 });
 
 describe('toPeriodQuery', () => {
-  /*
-   * 오프셋을 고정값으로 넣는다 — 실행 환경의 시간대를 읽으면 이 테스트가
-   * 변환 규칙이 아니라 실행 환경을 검사하게 된다.
-   */
   it('시작은 그날 00:00:00이고 종료는 그날 23:59:59다', () => {
     expect(toPeriodQuery({ from: '2026-08-01', to: '2026-08-07' }, 540)).toEqual({
       occurredFrom: '2026-08-01T00:00:00+09:00',

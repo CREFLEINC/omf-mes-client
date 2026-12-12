@@ -73,7 +73,6 @@ const w = t.workspace;
 const ZALO_CONNECTION_PATH = '/notification/zalo-connection';
 const NO_SCOPES: readonly DataScope[] = [];
 
-/** 행이 없는 종류의 요약 — 서버의 미설정 기본값과 같다(끔·끔·0, US2-1). */
 const EMPTY_SUMMARY = {
   enabled: false,
   zaloEnabled: false,
@@ -94,23 +93,14 @@ const parseId = (value: string | null): number | null =>
 const guideOf = (code: string): { when: string; where: string } | undefined =>
   code in t.types ? t.types[code as HandoverAlertCode] : undefined;
 
-/** 이동할 자리 — 저장하지 않은 변경이 있으면 확인 뒤에 간다. */
 interface Move {
   plant: string;
   type: string;
-  /** [초기화] — 공장과 함께 작업명 검색어도 처음 값(빈칸)으로 돌린다. */
   clearSearch?: boolean;
 }
 
-/** 고른 작업을 풀었다는 `type` 값 — 첫 작업을 저절로 다시 고르지 않는다. */
 const TYPE_CLEARED = 'none';
 
-/**
- * W-CO-14 인계작업 알림 설정 — 공장 × 인계 작업 종류(피처 002, omf-all-around#190).
- *
- * W-CO-11 과 같은 2단(목록 + 상세)·저장 규칙이다. 공장과 종류는 URL(`?plant=&type=`)이 든다.
- * 처음에는 모두 꺼져 있고(행 없음), 담당자는 최대 5명이다. 검색은 목록 제목 아래 한 줄(#358).
- */
 export const HandoverAlertSettingsScreen = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -124,13 +114,11 @@ export const HandoverAlertSettingsScreen = () => {
   const plants = usePlants(session?.scopes ?? NO_SCOPES);
   const types = useHandoverAlertTypes();
 
-  /* US2-6 — 고를 공장이 하나뿐이면 칸을 두지 않고 그 공장을 연다. 여럿이면 첫 공장부터. */
   const plantParam = parseId(searchParams.get('plant'));
   const plantId =
     plants.data?.some((plant) => plant.plantId === plantParam) === true
       ? plantParam
       : (plants.data?.[0]?.plantId ?? null);
-  /* 조회 조건의 처음 값 — 첫 공장. */
   const defaultPlantId = plants.data?.[0]?.plantId ?? null;
   const typeParam = searchParams.get('type');
   const selectedCode =
@@ -149,12 +137,10 @@ export const HandoverAlertSettingsScreen = () => {
   const [inlineError, setInlineError] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pendingMove, setPendingMove] = useState<Move | null>(null);
-  /* 작업 이름 검색 — 화면 안에서만 거른다(서버 요청은 그대로 · #358). 입력 중인 글과 [조회]로 건 글을 따로 든다. */
   const [search, setSearch] = useState('');
   const searchRef = useFitPlaceholderWidth(w.searchPlaceholder);
   const [keyword, setKeyword] = useState('');
 
-  /* 고른 자리를 URL 에 적어 둔다 — 새로고침해도 같은 행이 열린다. */
   useEffect(() => {
     if (plantId === null || selectedCode === null) return;
     if (plantParam === plantId && typeParam === selectedCode) return;
@@ -227,17 +213,14 @@ export const HandoverAlertSettingsScreen = () => {
   const typeColumns: Column<HandoverAlertType>[] = [
     {
       key: 'type',
-      /* 이름 열도 다른 열처럼 가운데 · 보통 굵기(검사 조회·판정 목록과 같다 · app.css `.notify-list-centered`). */
       header: t.columns.type,
       render: (type) => (
-        /* 링크·단추처럼 보이지 않는다 — 줄 아무 곳이나 눌러 고른다. 이 단추는 키보드·화면 낭독기의 자리다(단말 관리와 같다). */
         <button
           type="button"
           className="users-roles-row-pick handover-type-button"
           aria-current={type.alertTypeCode === selectedCode ? 'true' : undefined}
           onClick={() => {
             if (plantId === null) return;
-            /* 고른 작업을 다시 누르면 고르기를 푼다 — 저장하지 않은 수정이 있으면 같은 확인 창을 거친다. */
             requestMove({
               plant: String(plantId),
               type: type.alertTypeCode === selectedCode ? TYPE_CLEARED : type.alertTypeCode,
@@ -289,7 +272,6 @@ export const HandoverAlertSettingsScreen = () => {
     },
   ];
 
-  /* 열 순서 · 폭은 사용자가 바꾸고 브라우저에 남는다(단말 관리와 같다 · #358). */
   const orderedColumns = useColumnOrder(
     'omf-mes:handover-alert-settings:columns:order',
     typeColumns,
@@ -303,7 +285,6 @@ export const HandoverAlertSettingsScreen = () => {
       : (types.data ?? []).filter(
           (type) => needle === '' || typeName(type).toLowerCase().includes(needle),
         );
-  /* 인계 작업은 한 번에 다 받는 작은 목록이라 화면 안에서 쪽을 나눈다. */
   const typePage = useClientPage(shownTypes);
 
   const plantOptions =
@@ -360,7 +341,6 @@ export const HandoverAlertSettingsScreen = () => {
           </dl>
         )}
 
-        {/* 발송 설정(알림 사용 · Zalo 발송) → 연결 상태(미연결 칩) → 연결 설정(테두리 단추). 스위치는 줄 오른쪽 끝에 맞춘다. */}
         <div className="alarm-switches notify-switches">
           <div className="notify-switch-row">
             <label className="notify-switch-label" htmlFor={enabledId}>
@@ -375,14 +355,12 @@ export const HandoverAlertSettingsScreen = () => {
           <div className="notify-switch-row">
             <span className="notify-switch-label">
               <label htmlFor={zaloId}>{t.fields.zalo}</label>
-              {/* 요금 · 일일 한도는 ⓘ 로(스위치 아래 문장은 걷었다). */}
               <InfoTip text={t.state.zaloQuota} />
               {zaloNotActive && (
                 <Chip size="sm" status="warning">
                   {t.values.notConnected}
                 </Chip>
               )}
-              {/* Zalo 미연결 — [Zalo 연결 설정] 단추는 미연결 표시 바로 오른쪽(사용자 지시 2026-11-26). */}
               {zaloNotActive && canOpenConnection && (
                 <Button
                   variant="outlined"
@@ -405,7 +383,6 @@ export const HandoverAlertSettingsScreen = () => {
         <div className="alarm-recipients">
           <div className="alarm-recipients-heading">
             <h3>{t.fields.recipients(draft.recipients.length)}</h3>
-            {/* 전화번호 없는 수신자 안내는 건수 옆 ⓘ 로(사용자 지시 2026-11-25). */}
             {missingPhones > 0 && <InfoTip text={t.state.noPhoneNotice(missingPhones)} />}
             <Button
               variant="outlined"
@@ -475,7 +452,6 @@ export const HandoverAlertSettingsScreen = () => {
 
     return (
       <>
-        {/* 줄 아무 곳이나 눌러도 고른다 — DS 표에 줄 클릭이 없어 눌린 줄의 작업 단추로 넘긴다(단말 관리와 같다). */}
         <div
           ref={fit.ref}
           className="inspection-queue-table notify-list-table notify-list-centered"
@@ -523,7 +499,6 @@ export const HandoverAlertSettingsScreen = () => {
       <>
         <div className="notify-detail-head">
           <h2 className="pane-title">{t.panes.setting(typeName(selectedType))}</h2>
-          {/* 고친 값이 저장값과 다르면 알린다 — 목록의 ON/OFF · 명 수는 저장값이다. */}
           {isDirty && (
             <Chip size="sm" status="warning">
               {t.state.unsaved}
@@ -535,10 +510,8 @@ export const HandoverAlertSettingsScreen = () => {
     );
   };
 
-  /* 위 조회 상자 — (공장이 여럿이면 공장 칸) · 작업명 검색 · [조회] 한 줄(다른 화면과 같은 자리 · 사용자 지시 2026-11-25). */
   const listSearch = (
     <div className="filter-bar notify-list-search">
-      {/* US2-6 — 고를 공장이 하나뿐이면 칸을 두지 않는다. 공장은 고르는 즉시 적용한다. */}
       {(plants.data?.length ?? 0) > 1 && (
         <SelectField
           label={t.fields.plant}
@@ -564,7 +537,6 @@ export const HandoverAlertSettingsScreen = () => {
       />
       <div className="filter-actions field-cell-unlabeled">
         <Button onClick={() => setKeyword(search)}>{w.apply}</Button>
-        {/* 초기화는 공장(처음 값: 첫 공장) · 검색어(빈칸)가 처음 값과 다를 때만 보인다. */}
         {hasChangedFilters(
           { plant: defaultPlantId, q: '' },
           { plant: plantId, q: search },
@@ -578,10 +550,8 @@ export const HandoverAlertSettingsScreen = () => {
                 setKeyword('');
                 return;
               }
-              /* 공장이 바뀌면 저장하지 않은 수정이 있을 때 같은 확인 창을 거친다. */
               requestMove({
                 plant: String(defaultPlantId),
-                /* 고르기를 푼 상태(`none`)는 그대로, 아직 종류를 못 읽었으면 첫 작업이 열리게 둔다. */
                 type: selectedCode ?? typeParam ?? '',
                 clearSearch: true,
               });
@@ -596,7 +566,6 @@ export const HandoverAlertSettingsScreen = () => {
 
   return (
     <>
-      {/* 머리글(경로 · 화면 이름)은 두지 않는다 — 사이드바가 위치를 말한다(단말 관리와 같은 틀 · #358). */}
       <ListDetailWorkspace
         storageKey="omf-mes:handover-alert-settings"
         filter={{ label: messages.common.paneList.filter, content: listSearch }}
@@ -615,7 +584,6 @@ export const HandoverAlertSettingsScreen = () => {
         }}
       />
 
-      {/* 저장하지 않은 변경을 두고 다른 화면으로(사이드바 · 뒤로가기) 갈 때 묻는다(#358). */}
       <LeaveGuard
         when={isDirty}
         discardTitle={leave.title}
@@ -626,7 +594,6 @@ export const HandoverAlertSettingsScreen = () => {
         size="sm"
       />
 
-      {/* 화면 안 이동(다른 이벤트 · 부서 등)의 확인도 다른 화면으로 갈 때와 같은 창 · 문구(#358). */}
       {pendingMove !== null && (
         <DiscardDialog
           title={leave.title}

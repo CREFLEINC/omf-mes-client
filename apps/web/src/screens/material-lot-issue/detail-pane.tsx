@@ -40,7 +40,6 @@ const td = t.detail;
 const tp = t.precreate;
 const tl = t.list;
 
-/** 상세 표 한 쪽 줄 수(시안 W0114 「쪽 크기: 상세 표 높이에 맞춘 줄 수」 — 관리웹은 고정 10줄). */
 export const DETAIL_PAGE_SIZE = 10;
 
 const STATUS_CHIP = { WAITING: 'warning', VOIDED: 'error', ACTIVE: 'success' } as const;
@@ -48,23 +47,15 @@ const STATUS_CHIP = { WAITING: 'warning', VOIDED: 'error', ACTIVE: 'success' } a
 export interface DetailPaneProps {
   plantId: number;
   group: Group;
-  /** 왼쪽 줄(품목 기본값 · 칩) — 아직 받지 못했으면 null. */
   pair: Pair | null;
   uoms: readonly UomOption[] | undefined;
   onIssue: () => void;
   onVoided: (result: MaterialLotVoidResult) => void;
-  /** [수정] 저장 · 거절을 알린다(토스트는 화면이). */
   onRevised: (message: string, tone: 'success' | 'warning') => void;
 }
 
-/** 이 탭에서 폐기할 수 있는가 — 미출력 · 출력됨(입하 전)은 대기라 폐기한다. 입하된 · 폐기 LOT 은 아니다. */
 const voidableTab = (tab: MaterialLotTab): boolean => tab === 'UNPRINTED' || tab === 'PRINTED';
 
-/**
- * 고른 공급사·품목 — **입고 관리 짜임의 오른쪽 구획**(피처 014 · 시안 W0114 W2 · W3).
- * 머리(공급사 · 품목 + 사실 칸) → 미입고 P/O(그대로) → 탭 넷(미출력은 P/O 몫을 만들면서 받는다) · 폐기 · 발행 · [수정].
- * ⛔ 라벨 단추 · 일괄 출력은 없다 — 라벨은 POP 에서만 찍는다.
- */
 export const DetailPane = ({
   plantId,
   group,
@@ -90,7 +81,6 @@ export const DetailPane = ({
   );
   const rows = lots.data?.items ?? [];
   const generation = tab === 'UNPRINTED' ? (lots.data?.generation ?? null) : null;
-  /* 고른 것 중 이 쪽에 아직 대기로 선 것만 — 다시 불러온 뒤 폐기된 LOT 이 남지 않게. */
   const picked = rows.filter(
     (lot) => selected.has(lot.lotId) && lot.lifecycleStatusCode === 'WAITING',
   );
@@ -164,7 +154,6 @@ export const DetailPane = ({
       );
     }
     if (generation === null) return null;
-    /* 기본값 · 환산이 없으면 서버가 P/O 줄마다 남은 양 전체를 LOT 하나로 만든다(#1204) — [수정]의 [나누기]로 나누게 한다. */
     if (
       (generation.status === 'NO_DEFAULT' || generation.status === 'NO_CONVERSION') &&
       rows.length > 0
@@ -313,7 +302,6 @@ export const DetailPane = ({
 
   return (
     <div className="mlot-issue-detail">
-      {/* 머리 — 이름표 | 값 격자 표(입하/입고 작업 기록 상세와 같은 모양, 사용자 지시 2026-12-06). */}
       <div className="bom-parent-box inbound-head" role="group" aria-label={td.label}>
         <dl className="bom-parent-grid">
           <div>
@@ -347,7 +335,6 @@ export const DetailPane = ({
 
       <PoLines plantId={plantId} group={group} uomId={uomId} />
 
-      {/* 자재 관리 LOT 구획 — 제목 · 미출력 수, 오른쪽에 [폐기] · [발행](작업 기록 상세의 구획 제목 줄과 같은 짜임). */}
       <div className="mlot-issue-section-head">
         <h3>{td.lotsTitle}</h3>
         <span className="mlot-issue-actions">
@@ -387,7 +374,6 @@ export const DetailPane = ({
                     {tab === 'UNPRINTED' && remaining > 0 ? (
                       <span className="field-note">{tp.notCreatedYet(remaining)}</span>
                     ) : null}
-                    {/* 총 건수는 쪽 넘김(C-8)이 말한다 — 미출력은 그 안에 아직 만들지 않은 몫이 든다. */}
                     <PageNav
                       meta={{ page, size: DETAIL_PAGE_SIZE, total }}
                       onChangePage={setPage}
@@ -421,7 +407,6 @@ export const DetailPane = ({
         }
       >
         {voidLots.error !== null && <SaveErrorBanner error={voidLots.error} />}
-        {/* 단말 사용 중지 창과 같은 짜임 — 대상 상자(LOT 번호 목록) · 질문 · 경고 줄(#360). */}
         <div className="users-roles-worker-dialog">
           <div className="users-roles-worker-block">
             <span className="users-roles-worker-block-caption">{t.void.caption}</span>
@@ -437,7 +422,6 @@ export const DetailPane = ({
             <Icon name="warning" size={16} aria-hidden />
             <span>
               {t.void.body}
-              {/* 라벨을 이미 출력한 LOT 은 떼어 버리라고 함께 말한다 — 남으면 PDA 가 거부하는 까닭을 현장이 모른다. */}
               {printedCount > 0 && <strong> {t.void.printed(printedCount)}</strong>}
             </span>
           </p>

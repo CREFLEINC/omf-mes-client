@@ -10,7 +10,6 @@ const adjustment = (adjustedAt: string | null) =>
 const approval = (statusCode: string): Approval =>
   ({ kind: 'ready', detail: { request: { statusCode } } }) as unknown as Approval;
 
-/** 조정 이력 상세의 단추(명세 4-2) — 결재 상태마다 하나의 갈래. */
 describe('actionsOf', () => {
   it('전기된 전표에는 단추가 없다', () => {
     expect(actionsOf(adjustment('2026-12-03T01:00:00Z'), { kind: 'none' })).toBe('none');

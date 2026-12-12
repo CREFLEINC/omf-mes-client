@@ -34,7 +34,6 @@ describe('planRackLayout', () => {
       ['CELL', 'Z01-R001-L02-C02', 'Z01-R001-L02'],
     ]);
     expect(plan[0]?.parentLocationId).toBe(2);
-    // 이름은 짧게 — 별칭으로도 함께 실린다.
     expect(plan.map((entry) => entry.locationName)).toEqual([
       '1층',
       '1번',
@@ -116,7 +115,6 @@ describe('planRackRemovals', () => {
       'Z01-R001-L01-C03',
       'Z01-R001-L01-C02',
     ]);
-    // 지울 칸은 표에서 가른다.
     const grid = rackLayoutGrid(rack, items, [], planRackRemovals(rack, items, 1, 1));
     expect(grid.map((row) => row.isRemoved)).toEqual([true, true, false]);
     expect(grid[2]?.cells.map((cell) => cell.isRemoved)).toEqual([false, true, true]);

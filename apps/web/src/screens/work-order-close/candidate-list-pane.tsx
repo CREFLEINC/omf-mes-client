@@ -14,7 +14,6 @@ const t = messages.workOrderClose.candidateList;
 export interface WorkOrderCloseCandidateRow {
   workOrderId: number;
   workOrderNo: string;
-  /** 계획 시작 일시(공장 시각). 없으면 빈 칸. */
   plannedStartLabel: string;
   itemLabel: string | null;
   statusLabel: string;
@@ -22,11 +21,8 @@ export interface WorkOrderCloseCandidateRow {
   goodQtyLabel: string;
   achievementLabel: string;
   judgmentLabel: string;
-  /** 판정 코드 — 일괄 마감 체크 칸이 쓴다. 실적을 모르면 null(체크할 수 없다). */
   judgmentCode?: 'NORMAL' | 'UNDER' | 'OVER' | null;
-  /** 마감된 줄의 최종 마감 칩(피처 017) — 마감이 아니거나 모르면 없다. */
   finalizeChip?: 'FINALIZED' | 'NOT_FINALIZED';
-  /** 최종 마감 전 줄의 소모 까닭 칩(피처 020 시안 ①) — 서버가 까닭을 실을 때만. 있으면 「최종 마감 전」 칩 대신. */
   consumptionChip?: ConsumptionBlockCode;
 }
 
@@ -38,15 +34,11 @@ export interface WorkOrderCloseCandidateListPaneProps {
   page: WorkOrderPageView;
   onSelect: (workOrderId: number) => void;
   onChangePage: (page: number) => void;
-  /** 쪽 크기 — 주면 쪽 이동 줄에 「N건 ▾」를 그린다(#360). */
   pageSizes?: readonly number[];
   onChangePageSize?: (size: number) => void;
   variant?: 'close' | 'closed' | 'notFinalized' | 'consumptionMismatch';
-  /** 목록 맨 위 제목 줄(「이름 · 건수 · 목록 접기」 · #350). 화면이 `PaneListHead` 로 넘긴다 — 없으면 종전 제목. */
   head?: ReactNode;
-  /** 계획 시작 정렬 방향과 머리 누름(사용자 결정 2026-12-10). 주면 계획 시작 머리로 오래된순 · 최신순을 바꾼다. */
   plannedStartSort?: { direction: 'asc' | 'desc'; onToggle: () => void };
-  /** 일괄 마감 체크(사용자 결정 2026-12-10 안 B). 주면 맨 앞에 체크 칸 열이 생긴다. */
   check?: {
     checkedIds: ReadonlySet<number>;
     onToggle: (row: WorkOrderCloseCandidateRow, checked: boolean) => void;
@@ -54,7 +46,6 @@ export interface WorkOrderCloseCandidateListPaneProps {
   };
 }
 
-/** 판정을 아는 줄만 일괄 마감에 넣을 수 있다. */
 export const isBatchCheckable = (row: WorkOrderCloseCandidateRow): boolean =>
   row.judgmentCode !== undefined && row.judgmentCode !== null;
 
@@ -117,10 +108,6 @@ export const WorkOrderCloseCandidateListPane = ({
         ];
   const columns: Column<WorkOrderCloseCandidateRow>[] = [
     ...checkColumn,
-    /*
-     * 첫 열은 계획 시작(사용자 지시 2026-12-10). MES W/O 번호 열은 뺐고, 줄 고르기 단추는 이 칸이 맡는다(보조기기에는
-     * 「{번호} 선택」으로 읽힌다).
-     */
     {
       key: 'plannedStart',
       header: t.fields.plannedStart,
@@ -140,7 +127,6 @@ export const WorkOrderCloseCandidateListPane = ({
         </button>
       ),
     },
-    /* 품목코드 · 품목명은 두 열(사용자 지시 2026-11-24). */
     {
       key: 'item',
       header: t.fields.itemCode,
@@ -149,7 +135,6 @@ export const WorkOrderCloseCandidateListPane = ({
     {
       key: 'itemName',
       header: t.fields.itemName,
-      /* 한 행 한 줄(사용자 지시 2026-12-10) — 긴 품목명은 말줄임, 잘리면 커서를 올려 전체를 본다. */
       render: (row) => {
         const name = splitCodeName(itemLabel(row.itemLabel), t.values.unknown).name;
         return (
@@ -235,7 +220,6 @@ export const WorkOrderCloseCandidateListPane = ({
                   direction: plannedStartSort.direction === 'desc' ? 'descending' : 'ascending',
                 }
           }
-          /* 정렬 열은 하나라 누를 때마다 뒤집는다 — DS 표의 「정렬 없음」(null)도 뒤집기로 받는다. */
           onSortChange={() => plannedStartSort?.onToggle()}
           empty={
             <EmptyState

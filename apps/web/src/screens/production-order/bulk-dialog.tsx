@@ -15,16 +15,11 @@ const t = messages.erpWorkOrderFlow.bulk;
 export interface WorklistBulkDialogProps {
   kind: BulkKind;
   targets: BulkTarget[];
-  /** 일괄 배포 예고(실행과 같은 판정). 일괄 재실행은 쓰지 않는다. */
   forecast: (targets: readonly BulkTarget[]) => Promise<ForecastEntry[]>;
   onCancel: () => void;
   onConfirm: (materials?: MaterialConfirmations) => void;
 }
 
-/**
- * C-18 실행 전 확인: 대상 건수, 반영 사항, 건너뛰는 조건, 예고. 일괄 배포의 예고는 실행과 같은 판정으로 계산하고,
- * 모든 대상이 건너뛸 것이면 [배포]를 잠그고 이유를 적는다.
- */
 export const WorklistBulkDialog = ({
   kind,
   targets,

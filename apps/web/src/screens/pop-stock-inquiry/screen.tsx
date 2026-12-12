@@ -58,7 +58,6 @@ const NO_PICKS: ReadonlySet<number> = new Set();
 
 type View = 'item' | 'location';
 
-/** 스캔으로 건 조건. 품목 · LOT 은 품목별 보기를, 위치는 위치별 보기를 좁힌다. */
 type Filter =
   | { kind: 'item'; itemId: number; label: string }
   | { kind: 'lot'; itemId: number; lotId: number; label: string }
@@ -66,10 +65,6 @@ type Filter =
 
 const qty = (value: number): string => value.toLocaleString('ko-KR');
 
-/**
- * LOT 번호 — `|` 뒤마다 줄바꿈 자리(`<wbr>`)를 둔다(자재 관리 LOT 라벨 표와 같다). 넓은 화면은 한 줄, 1024 의
- * 좁은 오른쪽 칸에서는 마디 단위로 접혀 끝까지 읽힌다. 마디 안(`AD0303-00037`의 `-` 뒤 등)에서는 끊지 않는다.
- */
 const LotNoText = ({ lotNo }: { lotNo: string }) => (
   <>
     {lotNo.split('|').map((part, index) => (
@@ -85,18 +80,9 @@ const LotNoText = ({ lotNo }: { lotNo: string }) => (
   </>
 );
 
-/** 품질 상태 칩 색(규칙 10) — 정상 초록 · 검사 대기 회색 · 불량 · 폐기 빨강. */
 const qualityTone = (code: string | null | undefined): PuChipTone =>
   code === 'NORMAL' ? 'ok' : code === 'DEFECTIVE' || code === 'SCRAPPED' ? 'bad' : 'idle';
 
-/**
- * P-06-02 재고 조회 — 창고 POP 단말의 조회 전용 화면(사용자 결정 2026-12-02, 시안 안 B).
- *
- * 위: 창고 선택 칸(단말에 지정된 창고가 처음 값) + 스캔 칸. 왼쪽: [품목별 | 위치별] 표. 오른쪽: 고른 품목의 LOT 과 위치,
- * 또는 고른 위치의 품목과 LOT. 아래 작업 줄은 오른쪽 표에서 고른 LOT 의 [라벨 재출력](사용자 결정 2026-12-10, 시안 안 A).
- * ⭐ 스캔 한 번으로 LOT · 위치 · 품목 중 맞는 것을 찾아 그 보기로 옮기고 그 줄을 연다. LOT 을 스캔하면 그 LOT 이 골라진다.
- * 서버는 창고가 지정된 POP 단말에만 이 화면을 준다.
- */
 export const PopStockInquiryScreen = () => {
   const { client } = useApiClient();
   const identity = usePopIdentity();
@@ -110,7 +96,6 @@ export const PopStockInquiryScreen = () => {
   const [isReasonOpen, setReasonOpen] = useState(false);
   const reasons = useReissueReasons(isReasonOpen);
 
-  /* 프린터 — 라벨 발행 이력과 같다: 맨 위 줄에서 고르고, 셸이 고를 수 있으면 이 단말이 고른 것을 기억한다. */
   const printers = usePrinters();
   const printerSelectable = useShellSelectsPrinter();
   const isPrinterSelectable = printerSelectable.data === true;
@@ -122,7 +107,6 @@ export const PopStockInquiryScreen = () => {
     isPrinterSelectable ? rememberedPrinter : null,
   ).printer;
 
-  /* 고른 창고 — 사람이 고르기 전에는 단말에 지정된 창고. */
   const [chosenWarehouseId, setChosenWarehouseId] = useState<number | null>(null);
   const warehouseId = chosenWarehouseId ?? identity.warehouseId ?? null;
   const [view, setView] = useState<View>('item');
@@ -163,7 +147,6 @@ export const PopStockInquiryScreen = () => {
       : null,
   );
 
-  /* 좁힌 결과가 한 줄이면 그 줄을 연다 — 스캔한 것을 바로 보이려는 것이다. */
   const onlyItem =
     itemFilterId !== null && items.data?.items.length === 1
       ? (items.data.items[0]?.itemId ?? null)
@@ -189,10 +172,6 @@ export const PopStockInquiryScreen = () => {
   const detailPage = useClientPage(detail.data?.items ?? [], rightRows);
   const highlightLotId = filter?.kind === 'lot' ? filter.lotId : null;
 
-  /*
-   * 라벨을 다시 찍을 LOT — 고른 것은 오른쪽 표(고른 품목 · 위치)에 매인다. 다른 품목 · 위치를 열면 풀린다.
-   * 한 LOT 이 여러 위치 줄에 나뉘어 있어도 한 장만 찍는다(LOT 으로 고른다).
-   */
   const detailKey = detailQuery === null ? '' : JSON.stringify(detailQuery);
   const [picks, setPicks] = useState<{ key: string; ids: ReadonlySet<number> } | null>(null);
   const pickableLots = useMemo((): StockLabelLot[] => {
@@ -211,7 +190,6 @@ export const PopStockInquiryScreen = () => {
 
     return [...lots.values()];
   }, [detail.data]);
-  /* 스캔한 LOT 은 처음부터 골라 둔다 — 스캔하고 바로 [라벨 재출력]을 누르게. */
   const picked: ReadonlySet<number> =
     picks !== null && picks.key === detailKey
       ? picks.ids
@@ -692,7 +670,6 @@ export const PopStockInquiryScreen = () => {
                     </td>
                     {view === 'location' ? (
                       <>
-                        {/* 1024 에서는 품목명 칸을 접는다 — 이름은 코드 칸에 올려 둔다. */}
                         <td className="fit" title={row.itemName}>
                           {row.itemCode}
                         </td>

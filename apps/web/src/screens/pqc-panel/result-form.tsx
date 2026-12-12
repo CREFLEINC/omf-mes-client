@@ -24,9 +24,7 @@ export interface ResultFormProps {
   inspectedDraft: string;
   onInspectedChange: (raw: string) => void;
   inspectedQty: number;
-  /** 총 검사 수량(의뢰 수량) — 「검사 수량 입력」 제목 줄 오른쪽 끝에 낸다(#133 과 같다). */
   targetQty: number;
-  /** 이어 쓰거나 확정된 회차 번호. 회차가 아직 없으면 `null` — 아무것도 보이지 않는다(#133 과 같다). */
   inspectionRound?: number | null;
   uomCode: string | null;
   draft: QuantityDraft;
@@ -39,10 +37,8 @@ export interface ResultFormProps {
   onJudgmentChange: (code: string) => void;
   disposition: DispositionState;
   onDispositionChange: (choice: DispositionState) => void;
-  /** POP 분할 화면과 같은 꼴을 맞추려 받는다 — 관리웹에는 화면 키패드가 없어 쓰지 않는다. */
   onPadFieldChange: (target: PadTarget | null) => void;
   isLocked: boolean;
-  /** 판정 칸 아래 자리 — 검사기준이 없을 때의 「검사 내용」 입력(#135). */
   judgmentBelow?: ReactNode;
 }
 
@@ -54,7 +50,6 @@ const FIELD_OF: Record<string, keyof QuantityDraft> = {
 
 const rejectedMicro = (raw: string): bigint | null => (raw.trim() === '' ? 0n : toMicro(raw));
 
-/** 종합 판정 「불합격」 코드 — 이때만 불합격 처분 칸을 보인다(#135 · 담당자 지시). */
 const REJECTED_JUDGMENT = 'REJECTED';
 
 const toDisposition = (value: string): DispositionState =>
@@ -66,14 +61,11 @@ export interface PqcJudgmentFieldsProps {
   onJudgmentChange: (code: string) => void;
   disposition: DispositionState;
   onDispositionChange: (choice: DispositionState) => void;
-  /** 불합격 수량 칸의 글 — 처분을 고를 수 있는지 정한다. */
   rejected: string;
   isLocked: boolean;
-  /** 나눠 세울 때 그릴 쪽 — 최종 판정은 수량 줄 오른쪽, 처분은 그 아래(사용자 지시 2026-11-09). 기본은 둘 다 */
   part?: 'all' | 'judgment' | 'disposition';
 }
 
-/** 최종 판정 · 불합격 처분(#135) — 판정 구획과 단계(#197)가 함께 쓴다. 규칙은 그대로다. */
 export const PqcJudgmentFields = ({
   judgmentOptions,
   judgment,
@@ -108,7 +100,6 @@ export const PqcJudgmentFields = ({
         disabled={isLocked || judgmentOptions.length === 0}
         onChange={(code) => {
           onJudgmentChange(code);
-          /* 불합격이 아니면 처분 칸이 사라진다 — 앞서 고른 처분이 숨은 채 남지 않게 거둔다. */
           if (code !== REJECTED_JUDGMENT) onDispositionChange(null);
         }}
       />
@@ -118,7 +109,6 @@ export const PqcJudgmentFields = ({
     </div>
   );
 
-  /* 불합격 처분은 판정이 「불합격」일 때만 보인다. 고를 수 있는 조건(불합격 수량)은 그대로다. */
   const dispositionField = judgment === REJECTED_JUDGMENT && (
     <div className="field-cell pqc-web-disposition-field">
       <span className="field-label" id={dispositionLabelId}>
@@ -148,12 +138,6 @@ export const PqcJudgmentFields = ({
   );
 };
 
-/**
- * W-03-11 관리웹 결과 입력(omf-all-around#135) — IQC 판정 화면(#133)과 같은 짜임이다.
- * 「검사 수량 입력」(검사 수량 · 합격 · 불합격 · 보류 + 입력 현황 막대) → 「판정」(최종 판정 · 불합격 처분).
- * ⛔ 계산·검증·저장 규칙은 그대로다 — 합계는 `toTotals`, 칸 오류는 `validateQuantities` 가 정한다. 보이는 모양만 바꾼다.
- * POP 분할 화면은 `split-result-form.tsx` 를 쓴다 — 이 파일은 관리웹만 쓴다.
- */
 export const ResultForm = ({
   inspectedDraft,
   onInspectedChange,
@@ -186,7 +170,6 @@ export const ResultForm = ({
 
   const withUnit = (value: string): string => (uomCode === null ? value : `${value} ${uomCode}`);
 
-  /* 입력 현황 — 계산은 `toTotals` 그대로, 보이는 값만 정한다(진행 노랑 · 완료 초록 · 초과 빨강 · #133 과 같다). */
   const isOver = totals.kind === 'counted' && totals.remaining < 0n;
   const isDone = totals.kind === 'counted' && totals.matches;
   const sumText = totals.kind === 'counted' ? formatMicro(totals.sum) : unknownValue;
@@ -235,14 +218,12 @@ export const ResultForm = ({
 
   return (
     <>
-      {/* ── 검사 수량 입력 — 검사 수량을 합격 · 불합격 · 보류로 나눈 결과와 그 입력 현황 ── */}
       <section className="pqc-web-section" aria-label={t.quantity.heading}>
         <div className="pqc-web-section-head">
           <h3>{t.quantity.heading}</h3>
           {inspectionRound !== null && (
             <p className="field-note">{t.quantity.round(inspectionRound)}</p>
           )}
-          {/* 총 검사 수량은 제목 줄 오른쪽 끝에 — IQC 판정 화면(#133)과 같은 자리·모양이다. */}
           <dl className="pqc-web-qty-base">
             <dt className="pqc-web-progress-label">{t.quantity.targetQty}</dt>
             <dd>{withUnit(String(targetQty))}</dd>
@@ -295,7 +276,6 @@ export const ResultForm = ({
         </div>
       </section>
 
-      {/* ── 판정 — 최종 판정과 불합격 처분 ── */}
       <section className="pqc-web-section" aria-label={t.judgment.heading}>
         <h3>{t.judgment.heading}</h3>
 

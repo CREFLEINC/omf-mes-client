@@ -20,7 +20,6 @@ const t = messages.maintenanceOrder;
 const optional = (value: string | null): string =>
   value === null || value.trim() === '' ? t.list.notAvailable : value;
 
-/** 트리거 하나의 열쇠. 유형과 원천을 함께 써야 서로 다른 원천의 같은 번호가 겹치지 않는다. */
 export const triggerKey = (typeCode: string, sourceId: number | null): string =>
   `${typeCode}:${sourceId === null ? 'none' : String(sourceId)}`;
 
@@ -34,20 +33,6 @@ export interface TriggerPickerProps {
   onRemove: (key: string) => void;
 }
 
-/**
- * 발행 대상 고르기 — **트리거 원천이 셋이고 성질이 다르다.**
- *
- * | 원천 | 성질 | 고르는 법 |
- * | --- | --- | --- |
- * | 고장 | 저장된 기록 | 목록에서 고른다 |
- * | 점검 불합격 | 저장된 기록 | 목록에서 고른다 |
- * | 주기 도래 | **파생 조건** | 가리킬 행이 없어 **설비를 골라 직접 더한다** |
- *
- * ⭐ **같은 설비끼리만 묶인다.** 하나를 고르면 다른 설비의 줄이 잠기고, 잠긴 이유를 줄마다
- * 말한다 — 잠그기만 하고 이유를 감추면 사용자는 목록이 고장 난 줄 안다.
- *
- * 이 화면 슬라이스가 소유한다 — 다른 화면 슬라이스의 같은 이름 부품을 참조하지 않는다.
- */
 export const TriggerPicker = ({
   breakdowns,
   inspections,
@@ -60,7 +45,6 @@ export const TriggerPicker = ({
   const [pmDueEquipment, setPmDueEquipment] = useState('');
   const locked = lockedEquipmentId(selected);
 
-  /** 이 설비를 지금 고를 수 있는가. 아무것도 안 골랐으면 전부 열려 있다. */
   const isLockedFor = (equipmentId: number): boolean => locked !== null && locked !== equipmentId;
 
   const isSelected = (key: string): boolean => selected.some((trigger) => trigger.key === key);
@@ -170,10 +154,6 @@ export const TriggerPicker = ({
   return (
     <>
       <p className="pane-lead">{t.triggers.sameEquipmentOnly}</p>
-      {/*
-       * 잠긴 줄들이 함께 가리키는 사유 — 줄마다 문장을 되풀이하지 않는다.
-       * ⛔ **실제로 잠겼을 때만 낸다.** 늘 떠 있으면 배경이 되어, 정작 잠긴 순간에 아무도 읽지 않는다.
-       */}
       {locked !== null && (
         <p id="trigger-lock-reason" className="pane-lead">
           {t.triggers.lockedOtherEquipment}
@@ -236,7 +216,6 @@ export const TriggerPicker = ({
             label: t.triggers.pmDueTab,
             content: (
               <>
-                {/* ⛔ 가리킬 기록이 없어 목록이 아니다 — 설비를 골라 직접 더한다. */}
                 <p className="pane-lead">{t.triggers.pmDueLead}</p>
                 <div className="filter-bar maintenance-order-trigger-filter">
                   <SelectField
@@ -261,7 +240,6 @@ export const TriggerPicker = ({
                           onToggle({
                             key: triggerKey(PM_DUE_TRIGGER, equipmentId),
                             triggerTypeCode: PM_DUE_TRIGGER,
-                            /* ⛔ 주기 도래는 가리킬 행이 없다 — 원천 식별자를 비운다. */
                             sourceId: null,
                             equipmentId,
                             equipmentCode: option?.label ?? null,

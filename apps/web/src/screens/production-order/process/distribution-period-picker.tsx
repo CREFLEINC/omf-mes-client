@@ -18,11 +18,6 @@ const monthDays = (month: string) => {
   });
 };
 
-/**
- * 기간 탐색은 확정한 날짜를 바꾸지 않으며 두 날짜 선택이 끝났을 때만 반영한다. 시작일을 고른 뒤 그보다 앞 날짜를 누르면 그
- * 날짜가 시작일, 먼저 고른 날짜가 종료일이 된다(사용자 지시 2026-12-02 「시작 날짜 선택 후 그 보다 더 이전 날짜를 고르면 그게
- * 시작 날짜가 되어야지」).
- */
 export const DistributionPeriodPicker = ({
   label,
   value,
@@ -58,7 +53,6 @@ export const DistributionPeriodPicker = ({
           setOpen(true);
         }}
       >
-        {/* 자동 분배 창의 날짜는 YY.MM.DD(사용자 지시 2026-12-02). */}
         <span>
           {value[0] && value[1]
             ? `${formatShortDate(value[0])} ~ ${formatShortDate(value[1])}`

@@ -23,7 +23,6 @@ import type { Mold } from './types';
 
 const t = messages.toolUsage;
 
-/** 작업지시와 사번을 갖춘 정상 진입. 값은 지어낸 것이다. */
 const ENTRY_ROUTE = '/pop/tool-usage?workOrderId=1001&workerNo=3391';
 
 const pathOf = (request: Request): string => new URL(request.url).pathname;
@@ -32,15 +31,10 @@ const policyCodeOf = (request: Request): string =>
 
 interface Options {
   tools?: Mold[];
-  /** 환산 정책이 서 있는가 */
   conversionReady?: boolean;
-  /** 저장 요청을 담아 둔다 — 본문·헤더를 검사한다 */
   writes?: Request[];
-  /** 저장 응답 상태. 기본 201 */
   saveStatus?: number;
-  /** 저장 실패 응답의 본문 — 서버가 준 사유를 화면이 어떻게 다루는지 본다 */
   saveErrorBody?: unknown;
-  /** 저장이 두 번째부터 성공한다 — 재시도의 멱등 키를 검사한다 */
   failFirstSave?: boolean;
 }
 
@@ -98,10 +92,6 @@ const routes = (options: Options): StubRoute[] => {
   ];
 };
 
-/**
- * 연결 상태를 바꾼다. `navigator.onLine` 은 읽기 전용이라 정의를 갈아 끼운다 —
- * **되돌리지 않으면 뒤따르는 테스트가 오프라인 화면을 보게 된다.**
- */
 const setOnline = (value: boolean): void => {
   Object.defineProperty(window.navigator, 'onLine', { value, configurable: true });
 };
@@ -119,21 +109,15 @@ const renderScreen = (options: Options = {}, route: string = ENTRY_ROUTE) =>
     { fetch: createStubFetch(routes(options)), route },
   );
 
-/**
- * 코드를 찍는다 — **스캐너가 값을 밀어 넣고 끝에 Enter 를 붙이는 것과 같은 경로다.**
- * 조회 버튼은 두지 않았다(스펙 §3): 장갑 낀 손이 스캔 뒤 한 번 더 누르게 하지 않는다.
- */
 const scanTool = async (user: ReturnType<typeof userEvent.setup>, code = TOOL_CODE) => {
   await user.type(screen.getByLabelText(t.scan.inputLabel), `${code}{Enter}`);
 };
 
-/* ⭐ [확인]으로 숫자를 확정해야 [실적 저장]이 열린다(사용자 지시 2026-09-17). 이미 확정했으면 그대로 둔다. */
 const confirmShot = async (user: ReturnType<typeof userEvent.setup>) => {
   const confirm = await screen.findByRole('button', { name: t.actions.confirm });
   if (!(confirm as HTMLButtonElement).disabled) await user.click(confirm);
 };
 
-/* POP 통일 시안(#295) — 「누계는 저장 시 서버가 계산합니다」 설명 줄은 없앴다. 설비는 셸 맨 위 줄이 보인다. */
 describe('ToolUsageScreen — 안내', () => {
   it('누계 설명 줄을 따로 세우지 않는다', async () => {
     renderScreen();
@@ -176,7 +160,6 @@ describe('ToolUsageScreen — 툴 스캔', () => {
 
     expect(await screen.findByText(t.scan.notFound)).toBeInTheDocument();
     expect(screen.queryByText(t.scan.cavity)).not.toBeInTheDocument();
-    /* 못 찾으면 칸을 비운다 — 이유는 칸 아래 빨간 한 줄이 말한다(시안 규칙 6). */
     expect(screen.getByLabelText(t.scan.inputLabel)).toHaveValue('');
   });
 
@@ -207,15 +190,10 @@ describe('ToolUsageScreen — 툴 스캔', () => {
     await user.type(await screen.findByLabelText(t.shot.inputLabel), '1250');
 
     expect(screen.getByRole('button', { name: t.actions.save })).toBeDisabled();
-    /*
-     * 사유는 **스캔 구획이** 말한다(스펙 §6-1 「폐기된 툴입니다」) — 액션바가 아니다.
-     * ⛔ 「타발수를 기입하세요」로 말하면 안 된다: 값을 이미 넣었는데 그것을 탓하게 된다.
-     */
     expect(screen.getByText(t.scan.disposed)).toBeInTheDocument();
     expect(screen.queryByText(t.actionReasons.noShot)).not.toBeInTheDocument();
   });
 
-  /* [직접 입력]은 공통 입력 창으로 연다(POP 통일 시안 규칙 6) — 친 코드로 같은 조회가 나간다. */
   it('[직접 입력] 창에 친 코드로 툴을 고른다', async () => {
     const user = userEvent.setup();
     renderScreen();
@@ -233,7 +211,6 @@ describe('ToolUsageScreen — 툴 스캔', () => {
     expect(screen.getByLabelText(t.shot.inputLabel)).toBeEnabled();
   });
 
-  /* ⛔ [툴 다시 고르기]를 두지 않는다(사용자 지시 2026-09-17) — 다른 툴은 다시 스캔하거나 [직접 입력]으로 바꾼다. */
   it('고른 툴 줄에 「툴 다시 고르기」가 없다', async () => {
     const user = userEvent.setup();
     renderScreen();
@@ -244,7 +221,6 @@ describe('ToolUsageScreen — 툴 스캔', () => {
     expect(screen.queryByRole('button', { name: '툴 다시 고르기' })).not.toBeInTheDocument();
   });
 
-  /* ⚠ 다른 툴을 읽으면 앞 툴에 확정한 숫자가 풀린다(리뷰) — 새 툴 실적으로 저장되지 않게. */
   it('확인 뒤 다른 툴을 읽으면 확정이 풀려 저장이 잠긴다', async () => {
     const user = userEvent.setup();
     renderScreen();
@@ -323,7 +299,6 @@ describe('ToolUsageScreen — 누계 구획', () => {
     await user.type(await screen.findByLabelText(t.shot.inputLabel), '1250');
 
     expect(await screen.findByRole('progressbar')).toBeInTheDocument();
-    /* 막대가 「남은 비율」로 읽히지 않게 이름을 곁에 세운다. */
     expect(screen.getByText(t.cumulative.usageBarLabel)).toBeInTheDocument();
   });
 
@@ -344,7 +319,6 @@ describe('ToolUsageScreen — 누계 구획', () => {
     await scanTool(user);
     await user.type(await screen.findByLabelText(t.shot.inputLabel), '90000');
 
-    /* 초과는 수치 옆에 붙는다 — 「−2,300 회(초과)」(스펙 §6-1). 따로 떨어진 문장이 아니다. */
     expect(
       await screen.findByText(`-2,300 ${t.shot.unit}${t.cumulative.overSuffix}`),
     ).toBeInTheDocument();
@@ -364,7 +338,6 @@ describe('ToolUsageScreen — 연결이 끊겼을 때', () => {
 
     expect(await screen.findByText(t.cumulative.offlineBase)).toBeInTheDocument();
     expect(screen.getAllByText(t.cumulative.offlineProjection).length).toBeGreaterThan(0);
-    /* 캐시 누계에 내 입력을 더한 값을 그리면 다른 단말이 더한 몫이 빠진 숫자가 된다. */
     expect(screen.queryByText(`413,550 ${t.shot.unit}`)).not.toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
@@ -385,12 +358,6 @@ describe('ToolUsageScreen — 연결이 끊겼을 때', () => {
 });
 
 describe('ToolUsageScreen — 키패드', () => {
-  /*
-   * ⛔ **타발수가 비면 [ C ]·[ ⌫ ] 는 잠긴다.** 지울 것이 없는데 열려 있으면 눌러도 아무 일이
-   * 일어나지 않아 「눌리는데 안 되는 키」가 된다(사용자 지적). 작업실적 등록·인식표 발행과
-   * 같은 부품을 써서 POP 안에서 같게 동작한다.
-   */
-  /* ⭐ 순서는 금형 QR → 수량이다(사용자 지시 2026-09-17). */
   it('금형을 읽기 전에는 타발수 칸과 키패드가 잠겨 있다', async () => {
     renderScreen();
 
@@ -414,7 +381,6 @@ describe('ToolUsageScreen — 키패드', () => {
     expect(screen.getByLabelText(t.shot.inputLabel)).toHaveValue('');
   });
 
-  /* 타발수는 정수다(스펙 §4-A `bigint`) — 직접 입력에서는 소수점 키를 쓸 수 없다. */
   it('직접 입력에서는 소수점 키가 꺼져 있다', async () => {
     const user = userEvent.setup();
     renderScreen();
@@ -446,7 +412,6 @@ describe('ToolUsageScreen — 저장', () => {
     expect(body.moldId).toBe(1001);
     expect(body.workOrderId).toBe(1001);
     expect(body.collectionMethodCode).toBe('DIRECT');
-    /* 누계는 서버가 더한다 — 본문에 실릴 자리가 없다. */
     expect(body).not.toHaveProperty('cumulativeShotCount');
     expect(body).not.toHaveProperty('currentShotCount');
   });
@@ -510,7 +475,6 @@ describe('ToolUsageScreen — 저장', () => {
     });
   });
 
-  /* ⭐ 저장되면 금형 QR 칸과 고른 금형 안내를 비운다(사용자 지시 2026-09-17) — 다음 실적은 QR 부터다. */
   it('저장 뒤 금형 QR 칸과 고른 금형 안내가 비워진다', async () => {
     const user = userEvent.setup();
     renderScreen();
@@ -549,7 +513,6 @@ describe('ToolUsageScreen — 저장', () => {
     await user.click(screen.getByRole('button', { name: t.actions.save }));
 
     expect(await screen.findByText('이미 마감된 작업지시입니다')).toBeInTheDocument();
-    /* 같은 값으로 다시 눌러도 같은 답이 온다 — 누를 수 있는데 아무 일도 없는 컨트롤을 두지 않는다. */
     expect(screen.queryByRole('button', { name: messages.common.retry })).not.toBeInTheDocument();
   });
 
@@ -592,7 +555,6 @@ describe('ToolUsageScreen — 저장', () => {
     await user.click(screen.getByRole('button', { name: t.actions.save }));
 
     expect(await screen.findByText(t.save.rejected)).toBeInTheDocument();
-    /* 서버가 말을 못 했다는 사정이 「다시 누르면 달라진다」로 바뀌지는 않는다. */
     expect(screen.queryByRole('button', { name: messages.common.retry })).not.toBeInTheDocument();
   });
 
@@ -655,7 +617,6 @@ describe('ToolUsageScreen — 저장', () => {
     expect(screen.getByText(t.actionReasons.noEntry)).toBeInTheDocument();
   });
 
-  /* ⭐ 사번 미확인은 모든 POP 화면이 같은 맨 위 띠로 말한다(사용자 지시 2026-09-17). */
   it('사번이 없으면 맨 위에 공용 사번 미확인 띠가 선다', async () => {
     renderScreen({}, '/pop/tool-usage?workOrderId=1001');
 

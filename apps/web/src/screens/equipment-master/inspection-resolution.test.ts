@@ -34,7 +34,6 @@ describe('설비 자신의 부여가 이기고 있는가', () => {
     expect(hasOwnAssignment(data({ resolvedFromLevelCode: 'EQUIPMENT' }))).toBe(true);
   });
 
-  /** ⭐ 그룹에서 온 것은 설비의 부여가 «없다»는 뜻이다 — 가장 가까운 것이 이긴다. */
   it('그룹에서 왔으면 아니다', () => {
     expect(hasOwnAssignment(data({ resolvedFromLevelCode: 'EQUIPMENT_GROUP' }))).toBe(false);
   });
@@ -60,10 +59,6 @@ describe('어디서 왔는지 한 줄로', () => {
     ).toBe(t.group('GRP-A · 프레스라인'));
   });
 
-  /**
-   * ⚠ **층은 아는 사실이고 이름은 모르는 사실이다**(G-9). 이름을 못 찾았다고 「대상 아님」으로
-   * 뭉개면 있는 점검이 없어 보인다.
-   */
   it('그룹 이름을 모르면 층까지만 말한다', () => {
     const text = resolutionText(
       data({ resolvedFromLevelCode: 'EQUIPMENT_GROUP', resolvedFromGroupId: 999 }),

@@ -153,7 +153,6 @@ describe('의심자재 등록 screen', () => {
       releaseCondition: '재검 완료',
       targetLotStatusCode: 'INSPECTION_PENDING',
     });
-    /* 고른 건수는 카드 제목 옆 — 다 비우면 사라진다(사용자 2026-11-02). */
     await waitFor(() => expect(screen.queryByText(/건 선택$/)).toBeNull());
     await waitFor(() => expect(candidateGets()).toBeGreaterThan(pinnedCount));
   });

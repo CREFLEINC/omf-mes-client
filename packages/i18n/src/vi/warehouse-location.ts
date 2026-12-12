@@ -1,10 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-06-02 창고·Location. `Location` 은 계약·화면이 영어 그대로 쓰므로 옮기지 않는다.
- * 계층은 `phân cấp`, 발행 회차는 `lượt` 으로 한 벌로 맞춘다.
- */
 export const warehouseLocation: Translated<typeof ko.warehouseLocation> = {
   title: 'Kho · Location',
   breadcrumbRoot: 'Dữ liệu gốc',
@@ -79,7 +75,6 @@ export const warehouseLocation: Translated<typeof ko.warehouseLocation> = {
     locations: 'Đang tải Location',
     locationDetail: 'Đang tải thông tin Location mới nhất.',
   },
-  /** 서버가 목록을 잘라 내려보냈을 때. 잘림을 감추지 않고 조건을 좁힐 방법을 함께 알린다. */
   listTruncated: (shown: number, total: number): string =>
     `Hiển thị ${shown} trong tổng số ${total}. Hãy thu hẹp điều kiện rồi tra cứu.`,
   optionsTruncated:
@@ -131,11 +126,8 @@ export const warehouseLocation: Translated<typeof ko.warehouseLocation> = {
     selectPlaceholder: 'Chọn',
     noReplenishSource: 'Không chỉ định',
     currentParentOutsideList: 'Vị trí cấp trên hiện tại (ngoài danh sách tra cứu)',
-    /** 미사용 항목을 선택지에 남길 때 라벨 뒤에 붙인다. */
     inactiveSuffix: ' (ngừng dùng)',
-    /** 위치 단계(서버 `locationLevelCode`) — 창고 › 구역 › 랙 › 층 › 셀. */
     locationLevels: { ZONE: 'Khu', RACK: 'Kệ', LEVEL: 'Tầng', CELL: 'Ô' },
-    /** 서버가 만든 자리의 역할 이름 — 수정 창 머리에 단계 대신 보인다. */
     systemRoles: { PUTAWAY_STAGING: 'Chờ cất hàng', WAREHOUSE_WHOLE: 'Toàn kho' },
   },
   validation: {
@@ -155,11 +147,8 @@ export const warehouseLocation: Translated<typeof ko.warehouseLocation> = {
     createRackTitle: 'Thêm kệ',
     editRackTitle: 'Sửa kệ',
     editTitle: 'Sửa Location',
-    /** 창 안의 묶음 제목 — 짧게. */
     sections: { basic: 'Thông tin cơ bản', layout: 'Bố trí tầng·ô' },
   },
-  /** 위치 수정 창 안의 보관 품목(사용자 지시 2026-10-29) — 품목 무관 · 지정 품목만 둘 중 하나. 안내문 없이. */
-  /** 정보 판에서 연필로 고치는 값(별칭). */
   bulkCreate: {
     open: 'Thêm Location',
     modeLabel: 'Cách thêm',
@@ -223,7 +212,6 @@ export const warehouseLocation: Translated<typeof ko.warehouseLocation> = {
     remove: (itemCode: string): string => `Xóa ${itemCode}`,
     loading: 'Đang tải mặt hàng lưu trữ',
     loadFailed: 'Không tải được mặt hàng lưu trữ.',
-    /** 목록의 위치 코드 옆 자물쇠 — 「지정 품목만 받기」를 켠 위치에만. */
     restricted: 'Chỉ nhận mặt hàng chỉ định',
     restrict: {
       label: 'Chỉ nhận mặt hàng chỉ định',
@@ -231,12 +219,10 @@ export const warehouseLocation: Translated<typeof ko.warehouseLocation> = {
       system: 'Không bật được cho vị trí toàn kho và khu chờ cất.',
     },
   },
-  /** 랙의 층 · 셀 설정 대화상자(사용자 지시 2026-10-29). */
   deleteLocation: {
     title: 'Xóa vị trí',
     caption: 'Đối tượng xóa',
     question: 'Bạn có muốn xóa vị trí này không?',
-    /** 그 위치와 밑의 위치 수. */
     count: (count: number): string =>
       count > 1 ? `${String(count)} vị trí sẽ cùng bị xóa.` : '1 vị trí sẽ bị xóa.',
     confirm: 'Xóa',
@@ -257,7 +243,6 @@ export const warehouseLocation: Translated<typeof ko.warehouseLocation> = {
     stopped: (done: number, reason: string): string =>
       `Đã dừng sau khi tạo ${String(done)} mục. ${reason} Lưu lại để chỉ tạo phần còn lại.`,
   },
-  /** 위치 수정 창 안의 라벨(사용자 지시 2026-10-29) — 안내문 없이 그림과 단추만. */
   labelSection: {
     title: 'Nhãn',
     loading: 'Đang tải nhãn',
@@ -277,13 +262,11 @@ export const warehouseLocation: Translated<typeof ko.warehouseLocation> = {
     reasonPlaceholder: 'Hãy chọn lý do phát hành lại',
     confirm: 'Phát hành lại',
   },
-  /** 라벨 일괄 출력(사용자 지시 2026-10-29) — 발행한 그림을 모아 보고 인쇄한다. */
   labelPreview: {
     title: 'In nhãn',
     seq: (issueSeq: number): string => `lượt ${String(issueSeq)}`,
     print: 'In',
   },
-  /** 되돌리기 어려운 액션이라 확인을 한 단계 둔다. 무엇이 일어나는지 먼저 밝힌다. */
   deactivate: {
     title: 'Ngừng sử dụng vị trí',
     caption: 'Đối tượng ngừng sử dụng',

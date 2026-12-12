@@ -128,7 +128,6 @@ export const useReleaseMaterials = (targets: readonly ReleaseTarget[], enabled: 
   );
   return { groups, ready, confirmations, availability };
 };
-/** 가용 수량은 W/O 수량 기준으로 서버가 판정한다(omf-all-around#320) — 공장·수량을 모르면 묻지 않는다. */
 const availabilityRequestOf = (
   target: ReleaseTarget,
   row: MaterialRequirement,
@@ -138,10 +137,6 @@ const availabilityRequestOf = (
     : null;
 export type MaterialReview = ReturnType<typeof useReleaseMaterials>;
 
-/**
- * 작업지시의 자재 확인 결과. 재고 부족 · 환산 비율 미입력 · 조회 실패 · 서버가 돌려준 자재 오류가 「확인 필요」다.
- * 재고 부족은 배포를 막지 않는다 — 환산 비율 미입력과 조회 실패만 막는다(`ready`).
- */
 export const materialCheckOf = (
   review: MaterialReview,
   workOrderId: number,
@@ -181,7 +176,6 @@ export const ReleaseMaterials = ({
   workOrderId?: number;
   disabled?: boolean;
   errors?: { workOrderId: number; field?: string; message: string }[];
-  /** 배포 확인의 「자재 소요량」 줄 안 — 카드 테두리와 제목 · 작업지시 번호는 그 줄과 상세 머리가 이미 보인다. */
   plain?: boolean;
 }) => (
   <section aria-label="자재 소요량 확인" className={plain ? 'release-materials-plain' : 'pane'}>

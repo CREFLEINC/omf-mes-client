@@ -6,13 +6,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { SessionProvider, type Session } from '../../patterns/session';
 import { createStubFetch, renderWithProviders } from '../../test/api-harness';
 
-/**
- * 부품 IQC 화면 — 상세에 저장 안 한 입력이 있는 채로 목록에서 다른 의뢰를 고르면 공통 확인 창(#378)이 묻는다.
- * [계속 편집]이면 지금 의뢰 · 입력이 그대로, [저장하지 않고 나가기]면 고른 의뢰가 열리고 쓰기 요청은 나가지 않는다.
- *
- * 목록 · 기준 · 품목 풀이 같은 무거운 조회는 flow-branch.test 와 같은 가짜로 둔다. 값은 전부 지어낸 것이다.
- */
-
 const done = <T,>(data: T) => ({
   data,
   isPending: false,
@@ -154,24 +147,20 @@ describe('부품 IQC — 저장 안 한 입력이 있는 채로 다른 의뢰를
       },
     );
 
-    /* 의뢰 A 를 열고 비고에 적어 고친 것이 있게 한다. */
     await user.click(openRow(501));
     const remarks = await screen.findByLabelText(tp.visual.remarks);
     expect(openedLot(container)).toBe('TST-LOT-601');
     await user.type(remarks, '합성 비고');
 
-    /* 1) 목록에서 B 를 누르면 확인 창이 뜬다. */
     await user.click(openRow(502));
     const dialog = await screen.findByRole('dialog', { name: leave.title });
 
-    /* 2) [계속 편집] — 창이 닫히고 A 가 그대로, 적은 값도 남는다. */
     await user.click(within(dialog).getByRole('button', { name: leave.keep }));
     expect(screen.queryByRole('dialog', { name: leave.title })).toBeNull();
     expect(openedLot(container)).toBe('TST-LOT-601');
     expect(openRow(501)).toHaveAttribute('aria-current', 'true');
     expect(screen.getByLabelText(tp.visual.remarks)).toHaveValue('합성 비고');
 
-    /* 3) 다시 B → [저장하지 않고 나가기] — B 가 열리고 쓰기 요청은 하나도 없다. */
     await user.click(openRow(502));
     const again = await screen.findByRole('dialog', { name: leave.title });
     await user.click(within(again).getByRole('button', { name: leave.confirm }));

@@ -35,16 +35,11 @@ const renderTable = (overrides: Partial<ProgressTableProps> = {}) => {
   return { ...props, ...result, user: userEvent.setup() };
 };
 
-/**
- * 열 차례(0부터). **수치 열은 글자가 겹칠 수 있어 자리로 견뎌야 한다** — 잔여 0과 후속 0이
- * 같은 글자라 글자로만 찾으면 두 열이 뒤바뀌어도 감지기가 통과한다.
- */
 const PLANNED_QTY_CELL = 4;
 const PROCESSED_QTY_CELL = 5;
 const REMAINING_QTY_CELL = 6;
 const SUCCESSOR_COUNT_CELL = 7;
 
-/** 줄 — 문서번호 열이 없어 고르기 단추(접근 이름에 문서번호)로 찾는다. */
 const rowOf = (documentNo: string): HTMLElement =>
   screen
     .getByRole('button', { name: t.actions.selectRow(documentNo) })
@@ -59,10 +54,6 @@ describe('buildProgressColumns — 열 구성과 폭 예산', () => {
     subTypeName: (code) => code,
   });
 
-  /*
-   * ⛔ **문서 유형 열이 없다.** 계약이 `documentTypeCode`를 필수 질의값으로 두어 한 응답의
-   * 모든 행이 같은 유형이다 — 값이 하나뿐인 열은 폭만 먹고 아무것도 말하지 않는다.
-   */
   it('아홉 열이고 문서번호 · 유형 · 선택 열이 없다', () => {
     expect(columns.map((column) => column.key)).toEqual([
       'documentDate',
@@ -78,7 +69,6 @@ describe('buildProgressColumns — 열 구성과 폭 예산', () => {
     expect(columns.map((column) => column.key)).not.toContain('documentTypeCode');
   });
 
-  /* ⭐ 후속 건수와 취소 가능이 **열**로 있어야 목록에서 대상을 고를 수 있다(착수 이슈 §6). */
   it('후속 건수와 취소 가능이 열로 있다', () => {
     const keys = columns.map((column) => column.key);
 
@@ -86,14 +76,12 @@ describe('buildProgressColumns — 열 구성과 폭 예산', () => {
     expect(keys).toContain('cancelAvailability');
   });
 
-  /* 품목코드 열만 폭을 비워 남는 폭을 받는다 — 취소 가능 열은 Y/N 한 글자다. */
   it('품목코드 열만 남는 폭을 받는다', () => {
     expect(
       columns.filter((column) => column.width === undefined).map((column) => column.key),
     ).toEqual(['itemCode']);
   });
 
-  /* 선언(상수)과 산출물(`<col>`) 두 자리를 각각 잰다 — 한 자리만 재면 둘이 어긋나도 안 잡힌다. */
   it('선언한 폭이 렌더 산출물의 열 폭과 같다', () => {
     const { container } = render(<ProgressTable {...baseProps()} />);
     const rendered = [...container.querySelectorAll('col')].map((col) => col.style.width);
@@ -102,7 +90,6 @@ describe('buildProgressColumns — 열 구성과 폭 예산', () => {
     expect(rendered).toEqual(declared);
   });
 
-  /* 수치 열은 오른쪽으로 정렬돼야 자릿수가 맞아 눈으로 견줄 수 있다. */
   it('수량과 후속 건수는 우측 정렬이다', () => {
     const aligned = columns.filter((column) => column.align === 'end').map((column) => column.key);
 
@@ -121,12 +108,6 @@ describe('ProgressTable — 행 그리기', () => {
     expect(within(row).getByText('SYN_STATUS_A')).toBeInTheDocument();
   });
 
-  /*
-   * 서버가 센 값을 그대로 낸다 — 0도 그대로 낸다. 0건은 정상이고 좋은 소식이다.
-   *
-   * **칸 자리로 견준다.** 글자로만 찾으면 잔여 수량 0과 후속 0이 같은 값이라 어느 칸을 잡았는지
-   * 알 수 없고, 두 열이 뒤바뀌어도 감지기가 통과한다.
-   */
   it('후속 건수를 응답 값 그대로 낸다', () => {
     renderTable({
       rows: [
@@ -155,7 +136,6 @@ describe('ProgressTable — 행 그리기', () => {
     expect(cells[REMAINING_QTY_CELL]).toBe('400');
   });
 
-  /* 계약이 선택으로 둔 자리 — 빈 칸으로 두면 값이 없는 것인지 못 그린 것인지 구분되지 않는다. */
   it('세부구분이 없으면 값 없음 표식을 낸다', () => {
     renderTable({ rows: [documentProgress({ documentSubTypeCode: null })] });
 
@@ -194,7 +174,6 @@ describe('ProgressTable — 취소 가능 열', () => {
     expect(cellTextsOf('SYN-GR-2026-0001')[CANCEL_CELL]).toBe('Y');
   });
 
-  /* 막힌 사유는 상세 「취소 요청」 칸이 말한다 — 목록에는 사유 문면을 내지 않는다(사용자 지시 2026-12-09). */
   it('막혔으면 사유 코드와 상관없이 N 이고 사유 문면은 내지 않는다', () => {
     renderTable({
       rows: [
@@ -223,11 +202,6 @@ describe('ProgressTable — 취소 가능 열', () => {
 });
 
 describe('ProgressTable — 줄 고르기', () => {
-  /**
-   * ⭐ **문서번호 칸이 고르는 단추다.** 접근 이름에 **문서번호**를 넣어 어느 문서를 여는지
-   * 보조기술로도 읽히게 한다 — ⛔ 내부 번호는 넣지 않는다(omf-mes#44). 「선택」 열은 없다.
-   */
-  /* 문서번호 열은 없다(사용자 지시 2026-11-19) — 일자 칸이 고르기 단추이고 접근 이름에 문서번호가 실린다. */
   it('일자 칸이 문서번호가 담긴 고르기 단추다', () => {
     renderTable({ rows: [documentProgress()] });
 
@@ -254,7 +228,6 @@ describe('ProgressTable — 줄 고르기', () => {
     expect(onSelect).toHaveBeenCalledWith(9002);
   });
 
-  /* 입고 관리 표처럼 줄 어디를 눌러도 고른다. */
   it('줄의 다른 칸을 눌러도 고른다', async () => {
     const { onSelect, user } = renderTable({
       rows: [documentProgress({ documentId: 9002, documentNo: 'SYN-GR-2026-0002' })],
@@ -265,7 +238,6 @@ describe('ProgressTable — 줄 고르기', () => {
     expect(onSelect).toHaveBeenCalledWith(9002);
   });
 
-  /* 고른 줄이 표에서도 읽혀야 한다 — 어느 줄을 보고 있는지. */
   it('고른 줄만 현재 줄로 표시된다', () => {
     renderTable({
       rows: [
@@ -283,10 +255,6 @@ describe('ProgressTable — 줄 고르기', () => {
     ).not.toHaveAttribute('aria-current');
   });
 
-  /**
-   * ⭐ **취소 요청이 나가는 중에는 다른 줄로 옮길 수 없다**(완료 조건 C3-13의 잠금 축).
-   * 옮기면 앞 요청의 결과가 지금 보는 맥락에 나타난다.
-   */
   it('나가는 중에는 눌러도 고르지 않는다', async () => {
     const { onSelect, user } = renderTable({ isLocked: true });
 
@@ -297,10 +265,6 @@ describe('ProgressTable — 줄 고르기', () => {
 });
 
 describe('readEmptyReason — 빈 표의 사유', () => {
-  /*
-   * 값 목록 미도착이 가장 앞이다. 그 상태에서 「조건에 맞는 문서가 없습니다」를 내면 사용자가
-   * 조건을 넓히며 헤매는데, 실제로는 조회 자체가 시작되지 않은 것이다.
-   */
   it('값 목록이 오지 않은 것을 가장 먼저 판정한다', () => {
     expect(
       readEmptyReason({ isTypeListPending: true, hasDocumentType: false, isBeyondLast: true }),
@@ -331,7 +295,6 @@ describe('ProgressTable — 빈 상태와 로딩', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  /* ⭐ 값 목록이 없어 조회가 시작되지 않은 상태를 「결과 없음」으로 보이면 안 된다. */
   it('값 목록이 오지 않았으면 준비 중 안내를 낸다', () => {
     renderTable({ rows: [], isTypeListPending: true, hasDocumentType: false });
 
@@ -349,10 +312,6 @@ describe('ProgressTable — 빈 상태와 로딩', () => {
     renderTable({ rows: [] });
 
     expect(screen.getByText(t.empty.noResultTitle)).toBeInTheDocument();
-    /*
-     * **자료 행이 없다는 것을 문서번호로 잰다.** 행 수만 세면 빈 상태를 담는 행이 함께 잡혀
-     * 「행이 남았다」와 「자료가 남았다」를 가를 수 없다.
-     */
     expect(screen.queryByRole('button', { name: /SYN-GR-2026-/u })).not.toBeInTheDocument();
   });
 
@@ -367,13 +326,6 @@ describe('ProgressTable — 빈 상태와 로딩', () => {
 });
 
 describe('ProgressTable — 행 식별자', () => {
-  /*
-   * **문서 번호 하나로는 행을 가릴 수 없다** — 같은 번호라도 유형이 다르면 다른 문서이고,
-   * 계약의 상세 경로도 유형과 번호 둘을 열쇠로 쓴다.
-   *
-   * 미지정이면 인덱스가 React key가 되어 앞 줄이 사라질 때 뒤 줄의 DOM 노드가 대신 지워진다.
-   * 그것을 재기 위해 **앞 줄을 지우고 뒤 줄의 노드가 같은 것인지** 본다.
-   */
   it('앞 줄이 사라져도 뒤 줄의 노드가 그대로 남는다', () => {
     const first = documentProgress({ documentId: 9001, documentNo: 'SYN-GR-2026-0001' });
     const second = documentProgress({ documentId: 9002, documentNo: 'SYN-GR-2026-0002' });
@@ -387,19 +339,6 @@ describe('ProgressTable — 행 식별자', () => {
     expect(rowOf('SYN-GR-2026-0002')).toBe(before);
   });
 
-  /**
-   * ⭐ **유형을 빼면 남의 행을 재활용한다 — 번호 두 축을 **함께** 막는다.**
-   *
-   * 목록은 유형 하나로 좁혀 오므로 한 응답 안에서는 번호가 겹치지 않는다. 그래서 내부 번호만
-   * 써도, 문서번호만 써도 당장은 표가 멀쩡해 보인다. 그러나 **유형을 바꾸면** 다른 유형의
-   * 문서가 같은 번호를 들고 올 수 있고, 그때 React는 두 문서를 같은 행으로 보아 앞 문서의
-   * DOM 노드를 그대로 쓴다(포커스·스크롤·읽어 주던 자리가 남의 행에 붙는다).
-   *
-   * **두 픽스처의 내부 번호와 문서번호를 둘 다 같게 둔다** — 하나라도 다르면 그 축을 열쇠로 쓴
-   * 구현이 우연히 통과한다. 그래서 행을 문서번호가 아니라 **상태 칸**으로 집는다.
-   *
-   * 계약의 상세 경로도 유형과 번호 **둘**을 열쇠로 쓴다 — 키의 열쇠도 같아야 한다.
-   */
   it('내부 번호와 문서번호가 같아도 유형이 다르면 다른 행으로 본다', () => {
     const shared = { documentId: 9001, documentNo: 'SYN-DOC-2026-0001' };
     const typeA = documentProgress({

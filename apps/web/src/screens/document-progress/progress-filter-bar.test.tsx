@@ -31,7 +31,6 @@ const renderBar = (overrides: Partial<ProgressFilterBarProps> = {}) => {
 const startTrigger = (): HTMLElement => screen.getByLabelText(t.fields.periodFrom);
 const endTrigger = (): HTMLElement => screen.getByLabelText(t.fields.periodTo);
 
-/** 「조건 더보기」를 편다 — 상태 · 지금 취소 가능한 것만을 쓰는 시험은 먼저 편다. */
 const openMore = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
   await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
 };
@@ -42,7 +41,6 @@ const applied = (overrides: Partial<ProgressFilters> = {}): ProgressFilters => (
 });
 
 describe('ProgressFilterBar — 다섯 축이 선다', () => {
-  /* C-6 — 보이는 칸은 문서 유형 · 문서 일자 · 문서번호 셋이고, 상태 · 지금 취소 가능한 것만은 접혀 있다. */
   it('세 칸이 보이고 둘은 「조건 더보기」에 접혀 있다 — 라벨이 각 칸에 이어져 있다', async () => {
     const { user } = renderBar();
 
@@ -67,7 +65,6 @@ describe('ProgressFilterBar — 다섯 축이 선다', () => {
     expect(screen.getAllByLabelText(t.fields.periodTo)).toHaveLength(1);
   });
 
-  /* 걷은 번호 칸(품목 · 자재 LOT · 창고)과 칸 아래 안내가 다시 생기지 않는다(사용자 지시 2026-11-19). */
   it('번호 칸과 안내 문장이 없다', () => {
     const { container } = renderBar();
 
@@ -86,7 +83,6 @@ describe('ProgressFilterBar — 모아서 적용', () => {
     expect(screen.getByRole('checkbox', { name: t.fields.cancellableOnly })).toBeChecked();
   });
 
-  /* 조건을 고치는 동안 조회가 나가면 반쯤 지운 검색어로 요청이 나간다. */
   it('입력만으로는 조회하지 않는다', async () => {
     const { onSearch, user } = renderBar();
 
@@ -125,7 +121,6 @@ describe('ProgressFilterBar — 기간은 시작일 · 종료일 두 칸이다',
     expect(onSearch).toHaveBeenCalledWith(applied({ from: '2026-08-01', to: '2026-08-05' }));
   });
 
-  /* 한쪽만 고르면 그쪽만 실린다 — 조회 규칙(`filters.ts`)이 두 날짜를 각각 다룬다. */
   it('시작일만 고르면 시작일만 조건에 실린다', async () => {
     const { onSearch, user } = renderBar();
 
@@ -135,7 +130,6 @@ describe('ProgressFilterBar — 기간은 시작일 · 종료일 두 칸이다',
     expect(onSearch).toHaveBeenCalledWith(applied({ from: '2026-08-01' }));
   });
 
-  /* 반쪽 값도 **표시**는 된다 — 고르는 중인 것이 화면에서 사라지면 사용자가 되짚을 수 없다. */
   it('반쪽으로 걸린 기간도 컨트롤에 보인다', () => {
     renderBar({ appliedFilters: applied({ from: '2026-08-01' }) });
 
@@ -172,10 +166,6 @@ describe('ProgressFilterBar — 취소 가능 조건', () => {
 });
 
 describe('ProgressFilterBar — 초기화', () => {
-  /**
-   * 날짜 컨트롤에 값 비우기가 없어(설치본 실측) 기간을 푸는 길이 「초기화」뿐이다.
-   * 부모에게만 알리면 아직 조회하지 않은 값은 주소가 바뀌지 않아 **고른 기간이 그대로 남는다.**
-   */
   it('초기화가 자기 편집 상태까지 비운다', async () => {
     const { onReset, onSearch, user } = renderBar();
 
@@ -194,10 +184,6 @@ describe('ProgressFilterBar — 초기화', () => {
 });
 
 describe('ProgressFilterBar — 선택지', () => {
-  /*
-   * ⭐ **유형에는 「전체」가 없다** — 유형을 정해야 조회가 성립한다. 선택칸을 열어서 센다(디자인 시스템
-   * `Select`는 닫힌 상태에서 옵션을 렌더하지 않는다).
-   */
   it('유형 선택지는 유형 표 그대로이고 「전체」가 없다', async () => {
     const { user } = renderBar({
       documentTypeOptions: toDocumentTypeOptions(documentTypeFixtures),
@@ -229,7 +215,6 @@ describe('ProgressFilterBar — 선택지', () => {
     expect(onSearch).toHaveBeenCalledWith(applied({ documentType: 'GOODS_ISSUE' }));
   });
 
-  /* 상태는 공통코드에서 온다. 「전체」가 앞에 붙어 상태 조건을 풀 수 있다. */
   it('상태 선택지는 「전체」 다음에 코드가 온다', async () => {
     const { onSearch, user } = renderBar({
       statusOptions: [{ value: 'SYN_STATUS_A', label: '합성 상태 가' }],
@@ -249,7 +234,6 @@ describe('ProgressFilterBar — 선택지', () => {
     expect(onSearch).toHaveBeenCalledWith(applied({ status: 'SYN_STATUS_A' }));
   });
 
-  /* 코드 목록을 못 받았어도 「전체」로 조회할 수 있다 — 「선택지 준비 중」 안내를 세우지 않는다. */
   it('상태 코드를 못 받았으면 「전체」만 있다', async () => {
     const { user } = renderBar();
 
@@ -261,7 +245,6 @@ describe('ProgressFilterBar — 선택지', () => {
     expect(screen.getAllByRole('option')).toHaveLength(1);
   });
 
-  /* 초기화는 바뀐 것이 있을 때만 보인다(C-6) — 걸린 조건을 두고 잰다. */
   it('조회·초기화는 잠기지 않는다', () => {
     renderBar({ appliedFilters: applied({ q: 'SYN-GR' }) });
 
@@ -283,7 +266,6 @@ describe('ProgressFilterBar — 선택지', () => {
 describe('ProgressFilterBar — 접힌 조건 칩', () => {
   const STATUS_OPTIONS = [{ value: 'SYN_STATUS_A', label: '합성 상태 가' }];
 
-  /* C-6 — 접힌 칸에 걸린 조건만 칩이 된다. 보이는 칸(문서번호 등)의 값은 칩으로 겹쳐 적지 않는다. */
   it('접힌 상태 · 지금 취소 가능한 것만에 걸린 값이 이름으로 칩이 되고, ×가 그 조건만 푼다', async () => {
     const { onRemoveFilter, user } = renderBar({
       statusOptions: STATUS_OPTIONS,
@@ -315,7 +297,6 @@ describe('ProgressFilterBar — 접힌 조건 칩', () => {
   it('접힌 칸에 걸린 조건이 없으면 칩이 없다', () => {
     renderBar({ appliedFilters: applied({ q: 'SYN-GR' }) });
 
-    /* 선행 단언 — 조건 줄이 실제로 그려져야 「칩이 없다」가 뜻을 갖는다. */
     expect(screen.getByRole('button', { name: messages.common.search })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /조건 제거$/u })).not.toBeInTheDocument();
   });
@@ -347,10 +328,6 @@ describe('ProgressFilterBar — 고를 수 없는 유형', () => {
 });
 
 describe('ProgressFilterBar — 주소가 정본이다', () => {
-  /**
-   * **되돌림을 참조가 아니라 값으로 판정한다.** 부모가 다시 그려질 때마다 되돌리면
-   * 조회 응답이 도착하는 순간 사용자가 치던 값이 사라진다.
-   */
   it('내용이 같은 새 객체로 다시 그려도 치던 값이 남는다', async () => {
     const props = baseProps();
     const { rerender } = render(<ProgressFilterBar {...props} />);
@@ -375,12 +352,6 @@ describe('ProgressFilterBar — 주소가 정본이다', () => {
     expect(screen.getByLabelText(t.fields.q)).toHaveValue('SYN-9999');
   });
 
-  /*
-   * 켬/끔도 되돌림에 함께 실린다 — 한 축만 되돌리면 화면과 주소가 갈린다.
-   *
-   * **다른 축이 바뀔 때 이 축이 주소 값으로 돌아오는지**를 잰다. 이 축만 바꿔서는 잴 수 없다:
-   * 사용자가 만든 값과 되돌아간 값이 같아져 「되돌렸다」와 「안 되돌렸다」가 구분되지 않는다.
-   */
   it('다른 조건이 바뀌면 취소 가능 조건도 주소 값으로 돌아온다', async () => {
     const props = baseProps({ appliedFilters: applied({ cancellableOnly: true }) });
     const { rerender } = render(<ProgressFilterBar {...props} />);

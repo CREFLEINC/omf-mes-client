@@ -65,7 +65,6 @@ describe('tabSearchParams', () => {
         'vinactive',
         'dep',
         'wkr',
-        /* 거래처 탭의 선택 축. 넘기면 그 탭에 없는 거래처의 역할을 조회하게 된다. */
         'ptn',
         'new',
       ];

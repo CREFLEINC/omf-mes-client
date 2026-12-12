@@ -26,10 +26,6 @@ describe('validateDay — 구분', () => {
 });
 
 describe('validateDay — 부분 가동의 짝 제약', () => {
-  /*
-   * ⭐ **부분 가동은 휴무가 아니다** — 반일 근무를 담는 갈래라 시각 두 칸이 짝이다.
-   * 하나만 있으면 조업시간을 아무도 셀 수 없다.
-   */
   it('시각 두 칸을 함께 요구한다', () => {
     const errors = validateDay(make({ dayTypeCode: 'PARTIAL' }));
 
@@ -65,7 +61,6 @@ describe('validateDay — 부분 가동의 짝 제약', () => {
     ).toEqual({});
   });
 
-  /* ⛔ 길이가 0인 조업시간은 부분 가동이 아니라 휴무다. */
   it('종료가 시작과 같으면 막는다', () => {
     expect(
       validateDay(make({ dayTypeCode: 'PARTIAL', startTime: '08:00', endTime: '08:00' })).endTime,
@@ -78,7 +73,6 @@ describe('validateDay — 부분 가동의 짝 제약', () => {
     ).toBe(t.endAfterStart);
   });
 
-  /* 시각 비교가 글자 차례에 기대므로 자릿수가 다른 경계를 함께 본다. */
   it('한 자리 차이도 가른다', () => {
     expect(
       validateDay(make({ dayTypeCode: 'PARTIAL', startTime: '09:59', endTime: '10:00' })),
@@ -88,7 +82,6 @@ describe('validateDay — 부분 가동의 짝 제약', () => {
     ).toBe(t.endAfterStart);
   });
 
-  /* ⛔ 사유는 계약이 선택으로 두었다 — 재지 않는다. */
   it('사유와 비고를 재지 않는다', () => {
     expect(validateDay(make({ dayTypeCode: 'HOLIDAY', reasonCode: '', remarks: '' }))).toEqual({});
   });

@@ -50,7 +50,6 @@ import { PqcWebSteps } from './web-steps';
 type InspectionResultCreate = components['schemas']['InspectionResultCreate'];
 
 const t = messages.pqcInspectionRegister.web;
-/* 저장 안 한 입력을 두고 닫을 때의 확인 — 관리웹 공통 창과 같은 문구(omf-all-around#378). */
 const leave = messages.common.unsavedLeave;
 const tPqc = messages.pqcInspection;
 const tIqc = messages.partsIqcInspection;
@@ -66,9 +65,7 @@ const TIME_LABELS: TimeFieldLabels = {
   placeholder: tIqc.lot.timePlaceholder,
 };
 
-/** 창이 적는 값 전부 — 되돌리기 · 다시 실행이 이 묶음 단위로 오간다. */
 interface DrawerForm {
-  /** 공장 시각 「YYYY-MM-DDTHH:mm」 — 비우면 `''`. */
   inspectedAt: string;
   draft: QuantityDraft;
   drafts: MeasurementDrafts;
@@ -79,7 +76,6 @@ interface DrawerForm {
 
 const toOffset = (local: string): string => `${local}:00${PLANT_UTC_OFFSET}`;
 
-/** 새 결과 — 합격 수량에 총 검사 수량을 넣어 둔다(관리웹 새 회차 규칙 그대로 · 사용자 지시 2026-11-09). */
 const newDraftOf = (targetQty: number): QuantityDraft =>
   targetQty > 0 ? { ...EMPTY_QUANTITY_DRAFT, accepted: String(targetQty) } : EMPTY_QUANTITY_DRAFT;
 
@@ -89,19 +85,14 @@ const blankRowsOf = (rows: readonly MeasurementRow[]): MeasurementRow[] =>
 export interface PqcWebResultDrawerProps {
   target: InspectionRequestDetail;
   planVersion: PlanVersionView | null;
-  /** 고칠 작성중 결과 — 새로 더하면 `null`. */
   editing: InspectionResultResponse | null;
-  /** 제목의 회차 — 고칠 때는 그 결과의 회차, 더할 때는 다음 회차. */
   round: number;
-  /** 검사 항목 줄 — 고칠 때는 저장된 측정치가 들어 있다. */
   rows: MeasurementRow[];
   itemsLoading: boolean;
   itemJudgmentOptions: CodeOption[];
   judgmentOptions: CodeOption[];
   uomCodeOf: (uomId: number | null) => string | null;
-  /** 보내는 중 — 단추를 잠근다. */
   isSending: boolean;
-  /** 서버가 돌려준 저장 거부(작성중 저장만). */
   fieldErrors: Record<string, string>;
   saveError: Parameters<typeof SaveErrorBanner>[0]['error'];
   onSubmit: (body: InspectionResultCreate) => void;
@@ -109,15 +100,6 @@ export interface PqcWebResultDrawerProps {
   onClose: () => void;
 }
 
-/**
- * W-03-11 관리웹 결과 추가 · 수정 창(omf-all-around#356) — IQC 결과 입력 창(`parts-iqc-inspection/result-drawer.tsx`)과 같은 짜임
- * (사용자 지시 2026-11-30 「같은 모양으로 맞춰」): X 없는 가운데 넓은 창(1200)을 두 단으로 나누고, 적던 것이 있으면 닫을 때 한 번
- * 묻는다. 왼쪽 단 — 검사 대상(품목 · 작업지시 · 의뢰 · 총 검사량 · 검사 기준 · 검사자). 오른쪽 단 — 검사일시 · 수량 → 검사 항목 →
- * 종합 판정(단추). 아래 줄 [되돌리기][다시 실행] … [비우기][취소][제출]. 이름(`PqcWebResultDrawer`)은 오른쪽 창이던 때 것 그대로다.
- *
- * ⭐ [제출]은 지금까지의 [임시 저장]과 같은 본문(작성중 · `POST` — 서버가 작성중 1회차를 덮는다 · 장부 P-49)을 보낸다. 필수 칸
- *    (검사일시 · 수량 · 항목별 판정 · 종합 판정)이 다 차야 눌린다 — 판정 확정과 같은 조건이다(omf-all-around#356).
- */
 export const PqcWebResultDrawer = ({
   target,
   planVersion,
@@ -141,7 +123,6 @@ export const PqcWebResultDrawer = ({
   const inspectedAtId = useId();
   const remarksId = useId();
 
-  /* 처음 값 — 고칠 때는 저장된 회차, 더할 때는 빈 칸(합격 수량만 총 검사 수량). 창이 열릴 때 한 번 정한다. */
   const [initial] = useState<DrawerForm>(() => {
     if (editing === null) {
       return {
@@ -164,16 +145,10 @@ export const PqcWebResultDrawer = ({
       remarks: editing.remarks ?? '',
     };
   });
-  /* 검사 수량은 입력받지 않는다 — 고칠 때는 그 회차의 값, 더할 때는 의뢰 수량(종전 그대로 · #197). */
   const inspectedQty = editing === null ? target.targetQty : editing.inspectedQty;
 
-  /* 되돌리기 · 다시 실행은 IQC 결과 창과 같은 칸 쌓기(`historyReducer`)다 — 여기서는 한 입력 묶음만 더한다. */
   const [history, setHistory] = useState<FormHistory<DrawerForm>>(() => startHistory(initial));
   const form = history.present;
-  /*
-   * 한 번의 입력이 여러 값을 바꾸면(수량 → 자동 판정) 되돌리기 한 칸으로 묶는다. 묶음 표시는 갱신 함수 «밖»에서 정한다 —
-   * StrictMode 가 갱신 함수를 두 번 불러도 결과가 같아야 한다.
-   */
   const batching = useRef(false);
   const change = (update: (current: DrawerForm) => DrawerForm): void => {
     const coalesce = batching.current;
@@ -195,7 +170,6 @@ export const PqcWebResultDrawer = ({
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
-  /* 가운데 창이라 닫힘 움직임(오른쪽으로 밀려 나가기)은 두지 않는다(IQC 결과 입력 창과 같다 · 2026-11-30). */
   const [asking, setAsking] = useState(false);
   const requestClose = (): void => {
     if (isSending) return;
@@ -240,7 +214,6 @@ export const PqcWebResultDrawer = ({
       inspectedAt: date === '' ? '' : `${date}T${time === '' ? '00:00' : time}`,
     }));
 
-  /* 비우기 — 적은 값 · 판정을 처음으로. 검사일시 · 기본 합격 수량은 남긴다(IQC 와 같다). */
   const clearForm = (): void =>
     change((current) => ({
       inspectedAt: current.inspectedAt,
@@ -251,7 +224,6 @@ export const PqcWebResultDrawer = ({
       remarks: '',
     }));
 
-  /* [제출] 잠금 — 종전 [임시 저장]과 같은 조건(확정 조건 · 수량 · 값 오류)에 검사일시를 더했다. */
   const blockedReason = toConfirmBlockedReason({
     isConfirmed: false,
     canInputInspection: true,
@@ -304,13 +276,11 @@ export const PqcWebResultDrawer = ({
     uomCode === null ? String(target.targetQty) : `${String(target.targetQty)} ${uomCode}`;
 
   const facts: { key: string; label: string; value: ReactNode }[] = [
-    /* 품목은 품목코드 · 품목명 두 칸(품목 표기 분리 · #358). */
     {
       key: 'itemCode',
       label: t.summary.itemCode,
       value: <span className="parts-iqc-fact-key">{itemCode ?? empty}</span>,
     },
-    /* 품목명은 한 줄 — 길면 글자를 줄여 다 보인다(IQC 결과 입력 창과 같다 · 사용자 지시 2026-11-30). */
     { key: 'itemName', label: t.summary.itemName, value: <FitLine text={itemName ?? empty} /> },
     {
       key: 'plan',
@@ -322,7 +292,6 @@ export const PqcWebResultDrawer = ({
             : planVersion === null
               ? empty
               : `${planVersion.planCode} · ${messages.iqcInspection.detail.planVersion(planVersion.planVersion)}`}
-          {/* 검사 기준 조회 — IQC 결과 창의 [기준 조회]와 같은 창(#353). 기준이 없으면 열 것이 없다. */}
           {planVersionId !== null && (
             <PlanViewLauncher
               size="sm"
@@ -338,7 +307,6 @@ export const PqcWebResultDrawer = ({
       : [{ key: 'condition', label: tIqc.target.condition, value: condition }]),
     { key: 'inspector', label: tIqc.target.inspector, value: session?.worker?.workerName ?? '-' },
   ];
-  /* 받은 값 — 작업지시 · 의뢰 · 총 검사량 · 의뢰 일시. 품목 다음, 검사 기준 앞에 놓는다(왼쪽 단 「검사 대상」 한 목록). */
   const received: typeof facts = [
     { key: 'workOrder', label: t.summary.workOrder, value: workOrder.data?.workOrderNo ?? empty },
     { key: 'requestNo', label: t.summary.inspectionRequestNo, value: target.inspectionRequestNo },
@@ -359,14 +327,12 @@ export const PqcWebResultDrawer = ({
         size="lg"
         className="iqc-result-dialog pqc-result-dialog"
         closeOnBackdropClick={false}
-        /* 제목 줄 · X 없이(IQC 결과 입력 창과 같다) — 닫기는 아래 [취소] · Esc. 이름은 화면 읽기용으로만. */
         showCloseButton={false}
         aria-label={title}
         onClose={requestClose}
       >
         <div className="parts-iqc-form iqc-result-form">
           <div className="iqc-result-panes">
-            {/* 왼쪽 단 — 읽는 곳: 검사 대상(품목 · 작업지시 · 의뢰 · 총 검사량 · 검사 기준 · 검사자). */}
             <div className="iqc-result-ref">
               <section className="iqc-result-sec" aria-labelledby={targetId}>
                 <div className="iqc-result-sec-head">
@@ -388,7 +354,6 @@ export const PqcWebResultDrawer = ({
               </section>
             </div>
 
-            {/* 오른쪽 단 — 적는 곳: 검사일시 · 수량 · 검사 항목 · 종합 판정. */}
             <div className="iqc-result-input">
               <PqcWebSteps
                 rows={rows}
@@ -443,11 +408,9 @@ export const PqcWebResultDrawer = ({
                 }
                 judgmentBelow={
                   planVersionId === null ? (
-                    /* 검사기준이 없을 때만 「검사 내용」 칸 — 종전 그대로(#135). */
                     <div className="field-cell pqc-web-remarks-field">
                       <span className="field-label">
                         <label htmlFor={remarksId}>{tPqc.noStandard.remarks}</label>
-                        {/* 검사기준이 없다는 안내는 이름 옆 ⓘ 로(omf-all-around#360). */}
                         <InfoTip text={t.noStandardNote} />
                       </span>
                       <TextField
@@ -469,7 +432,6 @@ export const PqcWebResultDrawer = ({
             </div>
           </div>
 
-          {/* 아래 줄 — 왼쪽 되돌리기 · 다시 실행, 오른쪽 비우기 · 취소 · 제출(IQC 결과 창과 같다). */}
           <div className="parts-iqc-footer parts-iqc-drawer-footer">
             <Button
               variant="text"
@@ -490,7 +452,6 @@ export const PqcWebResultDrawer = ({
             <Button variant="text" disabled={isSending} onClick={clearForm}>
               {tIqc.footer.clear}
             </Button>
-            {/* 창에 X 가 없어 닫는 단추는 여기 하나. */}
             <Button variant="outlined" disabled={isSending} onClick={requestClose}>
               {td.cancel}
             </Button>

@@ -5,16 +5,10 @@ type CalibrationCreate = components['schemas']['CalibrationCreate'];
 
 const t = messages.gaugeMaster.validation;
 
-/** 서버가 마스터의 최종 · 차기 날짜를 바꾸는 구분 — 그 밖(점검)은 이력만 남는다. */
 export const CALIBRATION_HISTORY_TYPE = 'CALIBRATION';
 
-/** 부적합 — 저장 뒤 사용 중지를 권한다. */
 export const FAIL_RESULT_CODE = 'FAIL';
 
-/**
- * 상세에서 바로 남기는 검교정 기록(2026-12-09 사용자 결정 안 B).
- * W-05-10 화면 폼에서 화면이 쓰는 칸만 옮겼다 — 기관 구분 · 허용 오차 · 사용 금지는 두지 않는다.
- */
 export interface CalibrationRecordDraft {
   performedOn: string;
   historyTypeCode: string;
@@ -39,10 +33,6 @@ export const emptyRecordDraft = (today: string): CalibrationRecordDraft => ({
 
 const pad = (value: number): string => String(value).padStart(2, '0');
 
-/**
- * 날짜 + 주기. 달 · 해는 달력으로 더하고, 그달에 없는 날(1-31 + 1개월)은 그달 말일로 맞춘다.
- * 하루를 빼지 않는다 — 차기 예정일은 「이날까지 다시 검교정」이고 사용자가 고칠 수 있다.
- */
 export const addCycle = (
   isoDate: string,
   interval: number | null | undefined,
@@ -87,7 +77,6 @@ const optional = (value: string): string | undefined => {
   return trimmed === '' ? undefined : trimmed;
 };
 
-/** 기관 · 성적서 · 차기 예정일은 교정에만 싣는다 — 점검은 이력만 남는다(서버 규칙). */
 export const toRecordBody = (
   equipmentId: number,
   draft: CalibrationRecordDraft,

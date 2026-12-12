@@ -1,10 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-05-10 계측기 검교정 이력 등록. 이력은 고칠 수 없으니, 옮긴 말도
- * 「저장하면 끝이다」와 「잘못 적었으면 새 이력을 덧붙인다」를 함께 말한다.
- */
 export const gaugeCalibration: Translated<typeof ko.gaugeCalibration> = {
   title: 'Lịch sử hiệu chuẩn thiết bị đo',
   breadcrumbRoot: 'Dữ liệu gốc',
@@ -103,7 +99,6 @@ export const gaugeCalibration: Translated<typeof ko.gaugeCalibration> = {
     masterEffect:
       'Lịch sử này cập nhật ngày hiệu chuẩn gần nhất và ngày dự kiến kế tiếp của thiết bị đo.',
     noMasterEffect: 'Lịch sử này không cập nhật ngày hiệu chuẩn của thiết bị đo.',
-    /** 요약 한 줄에 끼는 조각이라 짧게 둔다 — 「Hiệu chuẩn · 2026-08-11 · Đạt · Hiệu lực ~2027-08-10」. */
     validUntil: (date: string): string => `Hiệu lực ~${date}`,
   },
 
@@ -115,7 +110,6 @@ export const gaugeCalibration: Translated<typeof ko.gaugeCalibration> = {
     resultBlocked:
       'Không có danh sách giá trị kết quả nên không lưu được lịch sử. Đăng ký giá trị xong thì sẽ mở.',
 
-    /** 계약이 이름을 못 박은 값만 담는다 — 나머지는 공통코드가 정할 때까지 이름이 없다. */
     historyType: {
       calibration: 'Hiệu chuẩn',
       check: 'Kiểm tra định kỳ',

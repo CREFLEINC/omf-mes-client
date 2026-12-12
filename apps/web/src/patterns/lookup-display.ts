@@ -4,7 +4,6 @@ export interface LookupEntry {
   value: string;
   label: string;
   isActive: boolean;
-  /** 창고 목록에만 — 창고 선택지를 지금 공장 것만 남길 때 쓴다(이름 풀이는 거르지 않는다). */
   plantId?: number;
 }
 
@@ -56,7 +55,6 @@ export const lookupDisplayLabel = (
   }
 };
 
-/** 읽기 표시에서 미사용 이름을 구분하되 조회 상태가 이름보다 우선하도록 한다. */
 export const lookupDisplayLabelWithInactive = (
   source: LookupSource,
   value: string | number | null | undefined,

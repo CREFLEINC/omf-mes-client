@@ -15,7 +15,6 @@ const ROUTE = '/system/erp-data/common-codes';
 const GROUPS_PATH = '/mdm/code-groups';
 const VALUES_PATH = '/mdm/code-values';
 
-/** 지어낸 합성값만 쓴다. 그룹 코드는 ERP 분류 이름이라야 화면에 선다. */
 const group = (overrides: Partial<CodeGroup> = {}): CodeGroup => ({
   codeGroupId: 501,
   groupCode: 'PUR_GROUP',
@@ -28,7 +27,6 @@ const group = (overrides: Partial<CodeGroup> = {}): CodeGroup => ({
 const GROUPS = [
   group(),
   group({ codeGroupId: 502, groupCode: 'UNIT', groupName: '예시 단위' }),
-  // MES 자체 그룹 — 서버가 함께 내려도 이 화면에는 서지 않는다.
   group({ codeGroupId: 10, groupCode: 'ITEM_TYPE', groupName: '예시 MES 그룹' }),
 ];
 
@@ -86,16 +84,12 @@ describe('ErpCommonCodeScreen', () => {
     expect(await screen.findByRole('button', { name: 'PUR_GROUP' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'UNIT' })).toBeInTheDocument();
     expect(screen.queryByText('ITEM_TYPE')).not.toBeInTheDocument();
-    // 그룹 수는 목록 제목 줄의 건수로 선다(#350).
     expect(screen.getByText('2건')).toBeInTheDocument();
     expect(screen.getByText('코드그룹을 선택하세요.')).toBeInTheDocument();
 
-    // 미사용 그룹도 받는다 — 꺼진 ERP 그룹이 사라지지 않게.
     const request = urls.find((url) => url.pathname === GROUPS_PATH);
     expect(request?.searchParams.get('includeInactive')).toBe('true');
-    // 그룹을 고르기 전에는 코드값을 부르지 않는다.
     expect(urls.some((url) => url.pathname === VALUES_PATH)).toBe(false);
-    // 쓰기 조작이 없다.
     expect(screen.queryByRole('button', { name: /저장|등록|삭제|추가/ })).not.toBeInTheDocument();
   });
 
@@ -126,14 +120,12 @@ describe('ErpCommonCodeScreen', () => {
     expect(await within(pane).findByText('예시 값 B')).toBeInTheDocument();
     expect(within(pane).getByText('미사용')).toBeInTheDocument();
     expect(within(pane).getByText('총 2건')).toBeInTheDocument();
-    /* 상세 안 코드값 표 아래 쪽 넘김 줄 — 총 N건 · 쪽 크기 · [처음]~[마지막](사용자 지시 2026-11-24). */
     const nav = within(within(pane).getByRole('navigation', { name: '쪽 이동' }));
     expect(nav.getByRole('combobox', { name: '페이지 크기' })).toHaveTextContent('50건');
     expect(nav.getByText('1 / 1')).toBeInTheDocument();
     for (const name of ['처음', '이전', '다음', '마지막']) {
       expect(nav.getByRole('button', { name })).toBeDisabled();
     }
-    // 한국어·베트남어 명칭 열은 두지 않는다 — 코드명과 겹친다.
     expect(within(pane).queryByText('한국어 명칭')).not.toBeInTheDocument();
     expect(within(pane).queryByText('베트남어 명칭')).not.toBeInTheDocument();
 
@@ -157,7 +149,6 @@ describe('ErpCommonCodeScreen', () => {
     const { urls, user } = renderScreen([groupsRoute(), valuesRoute()], '?group=UNIT');
     await screen.findByText('예시 값 B');
     const form = screen.getByRole('form', { name: '코드값 조회 조건' });
-    // 초기화는 바뀐 것이 있을 때만 보인다 — 고른 그룹은 조건이 아니다.
     expect(within(form).queryByRole('button', { name: '초기화' })).toBeNull();
 
     await user.type(within(form).getByLabelText('코드값 검색'), 'SAMPLE');
@@ -177,7 +168,6 @@ describe('ErpCommonCodeScreen', () => {
     const { urls, user } = renderScreen([groupsRoute()]);
     await screen.findByRole('button', { name: 'PUR_GROUP' });
     const before = urls.length;
-    // 그룹 검색 초기화도 검색어가 처음 값(빈칸)과 다를 때만 보인다.
     expect(screen.queryByRole('button', { name: '초기화' })).toBeNull();
 
     await user.type(screen.getByLabelText('코드그룹 검색'), '단위');

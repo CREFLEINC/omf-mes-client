@@ -55,7 +55,6 @@ describe('DeactivateDialog', () => {
     expect(screen.queryByRole('button', { name: '닫기' })).not.toBeInTheDocument();
   });
 
-  /* 사용자 창은 대상 블록 · 질문 · 경고 라벨을 낸다(사용자 시안 2026-11-20 · #333). */
   it('대상과 경고 라벨을 받으면 함께 보인다', () => {
     renderDialog({
       target: { caption: '사용 중지 대상', name: '합성 사용자', meta: '로그인 아이디: SYN-01' },
@@ -67,7 +66,6 @@ describe('DeactivateDialog', () => {
     expect(screen.getByText(/로그인할 수 없습니다/)).toBeInTheDocument();
   });
 
-  /* 경고는 경고 모양, 사용 재개 안내는 안내(ⓘ) 모양이다(omf-all-around#463). */
   it('라벨 모양은 기본이 경고이고, 안내를 고르면 안내 모양이다', () => {
     const { unmount } = render(
       <DeactivateDialog
@@ -97,10 +95,6 @@ describe('DeactivateDialog', () => {
     expect(note).toHaveTextContent('비밀번호는 사용 중지 전 그대로입니다.');
   });
 
-  /**
-   * 사용자와 역할은 **중지했을 때 일어나는 일이 다르다.** 한 문구를 함께 쓰면
-   * 역할 창에 「이 사용자는 시스템을 쓸 수 없게 됩니다」가 나와 사실과 다른 안내가 된다.
-   */
   it('본문이 어느 자원을 중지하는지에 따라 달라진다', () => {
     renderDialog();
 
@@ -124,10 +118,6 @@ describe('DeactivateDialog', () => {
     expect(screen.queryByText(/이 계정의 시스템 사용을 중지하시겠습니까/)).not.toBeInTheDocument();
   });
 
-  /**
-   * 화면이 쓸 수 있는 건수는 「코드 필드를 고칠 수 있는지」의 근거이지
-   * 「배정된 자료의 수」가 아니다 — 두 뜻을 섞으면 화면이 지어낸다.
-   */
   it('두 자원 모두 참조 건수·배정 건수를 내지 않는다', () => {
     renderDialog();
 
@@ -143,12 +133,6 @@ describe('DeactivateDialog', () => {
     expect(screen.getByRole('dialog').textContent).not.toMatch(/\d+\s*건/);
   });
 
-  /**
-   * 되돌릴 수 없는 액션의 확인 창이 실수로 사라지면 사용자는 무엇을 취소했는지 모른다.
-   *
-   * 디자인 시스템은 **클릭 대상이 `<dialog>` 자신일 때**(=어둠 부분)만 닫으므로
-   * 그 요소를 직접 눌러야 이 규칙을 실제로 밟는다.
-   */
   it('바깥 어둠을 눌러도 닫히지 않는다', async () => {
     const { onClose, user } = renderDialog();
 
@@ -173,7 +157,6 @@ describe('DeactivateDialog', () => {
     expect(screen.getByRole('button', { name: '사용 중지' })).toBeDisabled();
   });
 
-  /** 창을 닫지 않고 이유를 보여야 사용자가 다시 시도할 수 있다. */
   it('실패 배너를 창 안에 낸다', () => {
     renderDialog({ banner: <p>중지 실패 표시</p> });
 

@@ -93,7 +93,6 @@ describe('대량 BOM Routing 표', () => {
     renderWithProviders(<BomTable id={1} />, { fetch });
     const table = await screen.findByRole('table', { name: 'BOM 구성' });
     await within(table).findByRole('cell', { name: 'MAT-1' });
-    /* 머리 1줄 + 자재 전부 — 쪽 이동 줄은 없다. */
     expect(within(table).getByRole('cell', { name: 'MAT-11' })).toBeVisible();
     expect(screen.queryByRole('button', { name: '다음' })).toBeNull();
     expect(screen.queryByRole('group', { name: 'BOM 구성 페이지' })).toBeNull();
@@ -106,7 +105,6 @@ describe('대량 BOM Routing 표', () => {
     expect(within(table).getByRole('cell', { name: '자재 1 【 원문-100 】' }).textContent).toBe(
       '자재 1 【 원문-100 】',
     );
-    /* 개정 요약에는 상태 칩(「확정」 · 「기본 BOM」)이 없다. */
     const summary = within(screen.getByRole('group', { name: 'BOM 개정 요약' }));
     expect(summary.queryByText('확정')).toBeNull();
     expect(summary.queryByText('기본 BOM')).toBeNull();
@@ -126,7 +124,6 @@ describe('대량 BOM Routing 표', () => {
     expect(within(row).getByRole('cell', { name: '한국어 공정 23' })).toBeVisible();
     expect(within(row).getByRole('cell', { name: 'Cong doan 23' })).toBeVisible();
     expect(within(row).getByRole('cell', { name: '20초' })).toBeVisible();
-    /* 조건 열 이름은 짧게, 값은 Y / N(사용자 지시 2026-12-03). */
     const headers = within(table)
       .getAllByRole('columnheader')
       .map((cell) => cell.textContent);
@@ -157,9 +154,7 @@ describe('대량 BOM Routing 표', () => {
     expect(within(second).getByText('재고 정보 확인 불가')).toBeVisible();
     const third = within(table).getByRole('cell', { name: 'MAT-3' }).closest('tr')!;
     expect(within(third).getByText('부족')).toBeVisible();
-    /* 필요 수량은 재고 단위(KG)로만 — 가용 수량과 같은 단위(사용자 지시 2026-12-03). */
     expect(within(third).getByRole('cell', { name: '0.03 KG' })).toBeVisible();
-    /* 기준 수량을 풀어 쓰는 안내 문구는 두지 않는다(사용자 지시 2026-11-27). */
     expect(screen.queryByText(/필요 수량은 10 EA 기준이고/)).toBeNull();
   });
   it('가용 수량 조회에 실패하면 0 이 아니라 조회 실패와 다시 조회를 보인다', async () => {

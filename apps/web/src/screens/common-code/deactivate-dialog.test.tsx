@@ -26,7 +26,6 @@ const renderDialog = (overrides: Partial<Parameters<typeof DeactivateDialog>[0]>
 };
 
 describe('DeactivateDialog', () => {
-  /* 아이콘 클래스는 창(제목 앞 아이콘)에 — [취소] 단추에 붙지 않는다(#360). */
   it('제목 아이콘 클래스는 창에 붙고 [취소] 단추에는 없다', () => {
     renderDialog();
 
@@ -62,10 +61,6 @@ describe('DeactivateDialog', () => {
     ).toBeTruthy();
   });
 
-  /*
-   * 결정 10 — 화면이 쓸 수 있는 건수는 「코드 필드를 고칠 수 있는지」의 근거이지
-   * 「이 행을 참조하는 자료의 수」가 아니다. 두 뜻을 섞으면 화면이 지어낸다.
-   */
   it('참조 건수를 내지 않는다', () => {
     renderDialog();
 
@@ -96,12 +91,9 @@ describe('DeactivateDialog', () => {
     expect(
       within(screen.getByRole('dialog')).getByRole('button', { name: '사용 중지' }),
     ).toBeDisabled();
-    /* 결재선 정의의 사용 전환 창과 같다 — 나가는 중에는 취소로도 빠지지 않는다. */
     expect(within(screen.getByRole('dialog')).getByRole('button', { name: '취소' })).toBeDisabled();
   });
 
-  /* 결재선 정의의 확인 창과 같은 모양 — 닫기(X) 없이 바닥 단추 둘로만 나간다(사용자 지시 2026-11-25). */
-  /* 사용자 지시 2026-11-26 — 빨간색은 [사용 중지]만. [취소]는 앱의 중립 outlined 단추 모양이다. */
   it('[취소]는 중립색 단추이고 [사용 중지]는 기본 단추다', () => {
     renderDialog();
 

@@ -40,7 +40,6 @@ describe('Segmented', () => {
     expect(onChange).toHaveBeenCalledWith('timeline');
   });
 
-  /* 늘 하나가 골라져 있다 — 고른 칸을 다시 눌러 푸는 동작이 없다. */
   it('⛔ 고른 칸을 다시 눌러도 알리지 않는다', async () => {
     const { onChange, user, option } = renderSegmented('table');
 
@@ -49,7 +48,6 @@ describe('Segmented', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  /* 아이콘은 꾸밈이다 — 칸의 이름은 글자 그대로여야 화면 읽기 도구가 아이콘 이름을 읽지 않는다. */
   it('아이콘이 있어도 칸의 이름은 글자뿐이다', () => {
     const { option } = renderSegmented();
 

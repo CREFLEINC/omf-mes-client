@@ -51,7 +51,6 @@ describe('formatMicro', () => {
   });
 });
 
-/** 셀 수 있다고 단언하고 값을 꺼낸다 — 갈래를 매번 좁히지 않으려고 둔다. */
 const counted = (totals: ReturnType<typeof toTotals>) => {
   if (totals.kind !== 'counted') throw new Error('셀 수 있어야 하는 초안인데 uncountable 이다');
   return totals;
@@ -86,10 +85,6 @@ describe('toTotals — 합계 제약', () => {
     expect(totals.matches).toBe(false);
   });
 
-  /*
-   * ⭐ 이 화면의 유일한 판정을 부동소수로 하면 여기서 깨진다 — 0.1 + 0.2 !== 0.3 이라
-   * 눈에는 딱 맞는데 확정이 비활성인 화면이 만들어지고, 사용자는 무엇이 틀렸는지 알 수 없다.
-   */
   it('소수 합이 부동소수 오차로 어긋나지 않는다 — 0.1 + 0.2 = 0.3', () => {
     expect(counted(toTotals({ accepted: '0.1', rejected: '0.2', held: '0' }, 0.3)).matches).toBe(
       true,
@@ -110,11 +105,6 @@ describe('toTotals — 합계 제약', () => {
     ).toBe(false);
   });
 
-  /*
-   * ⭐ 리뷰가 잡은 자리다. 0으로 읽고 세면 `abc + 500 + 빈칸 = 500` 이 되어 화면이
-   * 「일치합니다」라고 거짓을 말하고, matches 가 확정 가능 여부의 유일한 근거이므로
-   * 쓰레기 입력에 확정이 열린다.
-   */
   it('한 칸이라도 수량이 아니면 세지 않는다 — 0으로 읽고 세면 「일치합니다」가 거짓이 된다', () => {
     expect(toTotals({ accepted: 'abc', rejected: '500', held: '' }, 500)).toEqual({
       kind: 'uncountable',
@@ -159,14 +149,6 @@ describe('fromServerQty', () => {
   });
 });
 
-/**
- * 검사 수량(합계 판정의 «오른쪽 변»)이 비었거나 0 일 때.
- *
- * ⛔ **아무것도 입력하지 않은 화면에서 확정이 열렸다**(#1004). 세 칸이 비어 합이 `0` 이고
- *    검사 수량도 비어 `0` 으로 읽히면 `0 === 0` 이라 「일치합니다」가 되고, `matches` 가
- *    확정 가능 여부의 «유일한» 근거이므로 되돌릴 수 없는 판정 기록이 수량 0 으로 만들어졌다.
- *    「셀 수 없으면 세지 않는다」 규율이 왼쪽 변에만 걸려 있었다.
- */
 describe('toTotals — 검사 수량이 없으면 셀 수 없다 (#1004)', () => {
   it('검사 수량이 0 이면 확정이 열리지 않는다', () => {
     const totals = toTotals(EMPTY_QUANTITY_DRAFT, 0);
@@ -179,7 +161,6 @@ describe('toTotals — 검사 수량이 없으면 셀 수 없다 (#1004)', () =>
     expect(canConfirm(toTotals({ accepted: '10', rejected: '0', held: '0' }, 0))).toBe(false);
   });
 
-  /* 음수는 계약 CHECK(`inspected_qty > 0`) 밖이다 — 0 과 같이 「셀 수 없음」으로 둔다. */
   it('검사 수량이 음수여도 셀 수 없다', () => {
     expect(toTotals(EMPTY_QUANTITY_DRAFT, -1).kind).toBe('uncountable');
   });

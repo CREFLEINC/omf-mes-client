@@ -23,7 +23,6 @@ const issue = (id: number) => ({
   approvalRequestId: 5000 + id,
 });
 
-/** 고른 LOT 의 폐기 전표들 — 결재 상태 하나로 모두 답하고, 나간 전기 요청을 남긴다. */
 const renderAction = (
   ids: number[],
   approval: string,
@@ -172,7 +171,6 @@ describe('DisposalPostAction — 정보 탭 [기타출고 처리](사용자 지�
       ],
     );
 
-    /* 전표 52 는 다른 품목의 판정(7052)에서 나왔다 — 하나만 남아 고르는 창 없이 확인 창으로 간다. */
     await userEvent.click(await screen.findByRole('button', { name: t.issue.submit }));
     expect(await screen.findByRole('dialog', { name: t.postConfirm.title })).toBeInTheDocument();
     expect(issueQueries).toHaveLength(1);

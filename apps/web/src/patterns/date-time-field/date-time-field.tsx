@@ -3,21 +3,14 @@ import { DatePicker, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
-/**
- * C-12 일시 입력. DS `DatePicker`(yyyy-MM-dd)와 시각 입력(HH:mm)의 조합이다.
- * 값은 `yyyy-MM-ddTHH:mm`(공장 시각) 문자열 하나로 주고받는다. 빈 값은 ''.
- * 시각은 필요에 따라 시·분 선택 팝업을 쓴다. 값은 공장 현지 시각 HH:mm을 유지한다.
- */
 export interface DateTimeFieldProps {
   label: string;
   value: string;
-  /** 칸 높이(C-19). */
   size?: 'sm' | 'md';
   timePicker?: boolean;
   minDate?: string;
   disabled?: boolean;
   invalid?: boolean;
-  /** 필수 칸이면 이름 옆 빨간 *(`.required-mark`, 라벨 밖이라 접근 이름은 그대로). 표시만 하고 검증은 부르는 쪽이 한다. */
   required?: boolean;
   'aria-describedby'?: string;
   onChange: (value: string) => void;

@@ -1,20 +1,4 @@
 #!/usr/bin/env node
-// 릴리스 빌드의 평문 HTTP 허용 설정을 만든다.
-//
-// 릴리스 빌드는 평문 HTTP 를 막는다. 설계 결정 20 ① 이 운영 통신을 사내망 전용 평문으로
-// 정했으므로 허용이 필요하다.
-//
-// ⚠ 전에는 빌드 주소의 호스트 하나만 열었다. 이제 서버 주소를 단말 설정에서 바꿀 수 있어
-// (src/patterns/server-address.ts) 평문을 호스트 가리지 않고 연다 - 하나만 열면 단말에서 바꾼
-// 새 IP 로 가는 요청이 시스템 정책에 막혀, 설정은 저장되는데 연결만 조용히 안 된다.
-// network_security_config 는 IP 대역을 적을 수 없어 좁힐 길이 없다. 앱이 부르는 곳은 빌드
-// 주소나 관리자가 단말에서 넣은 주소뿐이다.
-//
-// 여기가 이 빌드의 보안 경계다. 판정이 어긋나도 빌드는 성공하고 현장에서야 드러나므로,
-// 셸이 아니라 시험할 수 있는 자리에 둔다 - release-network-config.test.mjs 가 잰다.
-//
-// 사용법: node release-network-config.mjs <API 주소> <릴리스 소스셋 경로>
-//   평문을 열었으면 빌드 주소의 호스트를 stdout 으로 찍고, 막았으면 아무것도 찍지 않는다.
 
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
@@ -22,7 +6,6 @@ import { pathToFileURL } from 'node:url';
 
 export class ReleaseConfigError extends Error {}
 
-// 지울 디렉터리를 인자로 받으므로 자리를 확인한다. 오타 하나로 엉뚱한 경로가 사라지지 않게 한다.
 const RELEASE_SRC_SUFFIX = join('app', 'src', 'release');
 
 export function parseApiUrl(raw) {
@@ -41,7 +24,6 @@ export function parseApiUrl(raw) {
     throw new ReleaseConfigError(`http 또는 https 여야 합니다: ${raw}`);
   }
 
-  // 단말의 주소 칸도 IPv6 리터럴을 받지 않는다. 빌드에서도 같이 막는다.
   if (url.hostname.includes(':')) {
     throw new ReleaseConfigError(`IPv6 리터럴 주소는 지원하지 않습니다: ${url.hostname}`);
   }
@@ -87,7 +69,6 @@ export function writeReleaseNetworkConfig(rawUrl, releaseSrcDir) {
 
   const { protocol, host } = parseApiUrl(rawUrl);
 
-  // 언제나 먼저 지운다. 남겨 두면 지난 빌드의 주소가 계속 열려 있다.
   rmSync(releaseSrcDir, { recursive: true, force: true });
 
   if (protocol !== 'http') {

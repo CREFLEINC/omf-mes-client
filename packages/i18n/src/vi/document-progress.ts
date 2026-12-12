@@ -1,10 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-01-13 물류 문서 진행현황·취소. 취소 불가 사유는 계약이 열거한 값만 문면을 갖고,
- * 그 밖의 코드는 그대로 낸다. 취소 요청은 승인을 타고, 실행은 사람이 다시 누른다.
- */
 export const documentProgress: Translated<typeof ko.documentProgress> = {
   title: 'Tra cứu · hủy chứng từ logistics',
   panes: {

@@ -28,12 +28,10 @@ import './screen.css';
 
 const t = messages.putawayHistory;
 
-/** 오늘에서 며칠 전까지 볼 수 있는가(FR-006 — 오늘 ~ 6일 전, 서버도 같은 범위만 받는다). */
 const OLDEST_DAY = 6;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** 공장 영업일 `YYYY-MM-DD` 에서 며칠 앞의 날짜와 요일. 날짜 글만 다루므로 기기 시간대와 무관하다. */
 const shiftDay = (today: string, back: number): { date: string; weekday: number } => {
   const at = new Date(Date.parse(`${today}T00:00:00.000Z`) - back * DAY_MS);
 
@@ -51,7 +49,6 @@ const modeOf = (record: PutawayRecord): string => {
   }
 };
 
-/** 줄의 예외 — 입고 취소됨은 흐리게, 취소 요청 중 · 불량은 옅은 경고 바탕. 까닭은 시트의 칩이 말한다. */
 const stateOf = (record: PutawayRecord): 'cancelled' | 'requested' | 'defective' | undefined =>
   record.receiptStatusCode === 'CANCELLED'
     ? 'cancelled'
@@ -61,17 +58,12 @@ const stateOf = (record: PutawayRecord): 'cancelled' | 'requested' | 'defective'
         ? 'defective'
         : undefined;
 
-/** 수량 — 숫자와 작은 단위. 서버는 글자로 준다. */
 const qtyText = (qty: string): string => {
   const value = Number(qty);
 
   return Number.isFinite(value) ? value.toLocaleString('en-US') : qty;
 };
 
-/**
- * 위치 칸 — 맨 아래 위치 하나만(사용자 지시 2026-12-02). 별칭이 있으면 별칭만, 없으면 코드의 마지막 마디만
- * (`K7QX-Z01-R001-L01-C01` → `C01`). 서버가 만든 자리(적치 대기 · 창고 전체)는 역할 이름. 전체 코드와 경로는 시트에 있다.
- */
 const placeOf = (record: PutawayRecord, master: Location | undefined): string => {
   const alias = master?.aliasName?.trim();
   if (alias) return alias;
@@ -80,10 +72,6 @@ const placeOf = (record: PutawayRecord, master: Location | undefined): string =>
   return record.location.locationCode.split('-').at(-1) || record.location.locationCode;
 };
 
-/**
- * 적치 한 줄 — No · 시각 · 품목코드 · 위치 · 수량(시안 A · 사용자 결정 2026-12-02). 품목코드 · 위치는 줄여서라도 한 줄.
- * 줄을 누르면 시트로 나머지(품목명 · LOT · 경로 · 방식 · 전표 번호 · 작업자)를 본다 — 고치는 길은 없다(FR-016).
- */
 const RecordRow = ({
   no,
   record,
@@ -95,7 +83,6 @@ const RecordRow = ({
   place: string;
   onOpen: () => void;
 }) => (
-  /* 줄 어디를 눌러도 시트가 열린다 — 키보드 · 낭독기는 품목 칸의 단추로. */
   <tr className="putaway-history__row" data-state={stateOf(record)} onClick={onOpen}>
     <td className="putaway-history__no">{no}</td>
     <td className="putaway-history__time">{plantClock(record.recordedAt)}</td>
@@ -122,7 +109,6 @@ const RecordRow = ({
   </tr>
 );
 
-/** 줄을 누르면 올라오는 시트 — 이름표 칸으로 나머지 사실을 본다. */
 const RecordSheet = ({ record, onClose }: { record: PutawayRecord; onClose: () => void }) => {
   const s = t.sheet;
   const cancelled = record.receiptStatusCode === 'CANCELLED';
@@ -168,13 +154,6 @@ const RecordSheet = ({ record, onClose }: { record: PutawayRecord; onClose: () =
   );
 };
 
-/**
- * M-01-14 적치 기록 — 서버에 남은 적치를 「내 기록」 또는 「이 단말」로 영업일 하루씩 본다.
- *
- * 적치 화면 아래에 쌓던 「적치됨」 목록을 옮겨 온 자리다(피처 011). 그 목록은 화면 메모리에만 있어
- * 나갔다 오면 비었다. 여기는 서버 이력이라 화면을 나갔다 오거나 앱을 다시 켜도 같은 것이 보인다.
- * 전송 대기는 서버에 아직 없으므로 줄에 섞지 않고 건수와 입구만 보인다(FR-014).
- */
 export const PutawayHistoryScreen = () => {
   useScreenTitle(t.title);
 
@@ -185,21 +164,15 @@ export const PutawayHistoryScreen = () => {
 
   const [scope, setScope] = useState<PutawayRecordScope>('WORKER');
   const [back, setBack] = useState(0);
-  /* 시트로 연 줄. 기준 · 날짜를 바꾸면 닫는다. */
   const [opened, setOpened] = useState<PutawayRecord | null>(null);
 
   const today = plantToday();
   const day = shiftDay(today, back);
   const records = usePutawayRecords(scope, worker?.workerNo ?? null, day.date);
 
-  /* 이 화면에서 적치로 담긴 것 — 적치 · 입고 완료와 임시 위치 적재 둘 다(FR-009 범위). */
   const queued =
     countPending(messages.putaway.record) + countPending(messages.temporaryPutaway.record);
 
-  /*
-   * 전송 대기가 줄면 그만큼 서버에 들어갔다 — 화면을 연 채로 보내져도 목록에 나타나게 다시 부른다(FR-014 · H12).
-   * 안내만 사라지고 목록이 그대로면 「보내지면 여기에 나옵니다」가 거짓이 된다.
-   */
   const queryClient = useQueryClient();
   const queuedBefore = useRef(queued);
   useEffect(() => {
@@ -212,7 +185,6 @@ export const PutawayHistoryScreen = () => {
   const unreachable = records.isError && toApiError(records.error).kind === 'network';
   const list = records.data;
   const masters = useLocationMasters(list?.items.map((each) => each.location.locationId) ?? []);
-  /* 불러온 목록이 없으면(끊김 · 실패 · 불러오는 중) 「0건」이라고 하지 않는다. */
   const count = list?.total ?? null;
 
   const body: ReactNode = (
@@ -249,10 +221,6 @@ export const PutawayHistoryScreen = () => {
         </AlertBanner>
       )}
 
-      {/*
-       * 연결이 끊긴 채 열면 이번 실행에서 받아 둔 목록을 그때 시각과 함께 그대로 보인다. 받은 적이 없으면
-       * 「없습니다」라고 하지 않고 연결되면 불러온다고만 말한다.
-       */}
       {unreachable ? (
         <AlertBanner variant="error" title={t.offline.title}>
           {list === undefined

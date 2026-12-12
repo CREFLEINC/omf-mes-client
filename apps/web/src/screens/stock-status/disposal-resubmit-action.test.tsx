@@ -11,7 +11,6 @@ const t = messages.productDisposalRequest;
 const ts = messages.stockStatus;
 const page = { page: 1, size: 100, total: 0 };
 
-/** 결재를 올리지 못한 전표(결재 번호 없음)면 「상신 안 됨」, 있으면 결재 상태를 따른다. */
 const issue = (id: number, approvalRequestId: number | null = null) => ({
   goodsIssueId: id,
   goodsIssueNo: `GI-0000-00${String(id)}`,

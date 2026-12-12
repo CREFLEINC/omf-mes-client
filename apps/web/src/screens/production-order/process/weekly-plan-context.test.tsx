@@ -140,7 +140,6 @@ describe('주간 전체 편성 조회', () => {
         throw new Error(url.pathname);
       },
     });
-    /* 앱 기본값처럼 30초 묵힌다(app/providers.tsx). */
     queryClient.setQueryDefaults(['production-plans'], { staleTime: 30_000 });
 
     expect(await screen.findByText('다 받음')).toBeVisible();

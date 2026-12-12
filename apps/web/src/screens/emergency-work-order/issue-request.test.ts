@@ -71,10 +71,6 @@ describe('toWorkOrderCreateBody', () => {
   });
 
   describe('납기', () => {
-    /*
-     * ⛔ `dueDate`(계약 신설)로 보낸다 — `plannedEndAt`(계획 종료 «시각»)이 아니다. 뜻이
-     * 다르다: 납기는 「언제까지 내야 하는가」, 계획 종료는 「언제 끝날 것으로 잡았는가」다.
-     */
     it('날짜 그대로 dueDate 에 싣는다 — plannedEndAt 이 아니다', () => {
       const body = toWorkOrderCreateBody(command());
 

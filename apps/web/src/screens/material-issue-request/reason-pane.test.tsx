@@ -9,12 +9,6 @@ import { ReasonPane } from './reason-pane';
 
 const t = messages.materialIssueRequest;
 
-/**
- * 최소 갈래 — **사유 선택기가 잠기지 않는가**가 이 파일의 요점이다(함정 1의 회귀 감지기).
- *
- * 이 그룹은 값이 확정된 고객 마스터(G-31)라 「값 미확정 → 비활성」 패턴을 적용하면 틀린다.
- */
-
 const reasons: LookupResult = {
   entries: reasonCodeValueFixtures.map((value) => ({
     value: value.code,

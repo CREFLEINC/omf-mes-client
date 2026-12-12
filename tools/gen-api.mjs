@@ -13,16 +13,10 @@ const openapiTypescriptCli = path.join(repoRoot, 'node_modules/openapi-typescrip
 console.log(`타입 생성: 계약 ${specPaths.length}벌`);
 for (const specPath of specPaths) console.log(`  ${specPath}`);
 
-// 도메인마다 계약 파일이 갈려 있고 openapi-typescript 는 문서 하나만 받는다 — 병합본을 만들어 넘긴다.
 const mergedSpecPath = writeMergedSpec(specPaths);
 console.log(`  병합본 → ${mergedSpecPath}`);
 console.log(`  → ${outPath}`);
 
-/*
- * OpenAPI의 `required`가 요청 필수 여부의 정본이다. openapi-typescript 기본값은 `default`가
- * 붙은 선택 속성도 필수 TypeScript 키로 승격한다. 그러면 "생략 시 서버 기본값"인 계약이
- * "클라이언트가 반드시 전송"으로 바뀌므로 그 추론을 끈다.
- */
 execFileSync(
   process.execPath,
   [openapiTypescriptCli, mergedSpecPath, '--default-non-nullable', 'false', '-o', outPath],

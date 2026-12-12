@@ -16,10 +16,7 @@ export const sheetKeys = {
   detail: (id: number) => ['inspection-sheet', 'detail', id] as const,
 };
 
-/** 상세 GET 의 주소 — 응답 ETag 가 이 주소로 기억되고, 머리·단계 쓰기의 If-Match 가 여기서 나온다. */
 export const sheetDetailPath = (id: number): string => `/quality/inspection-sheets/${id}`;
-
-/* 사번을 싣지 않는다 — 서버가 로그인 계정을 작성자·검사자로 남긴다. */
 
 export const useSheet = (id: number | null) => {
   const { client } = useApiClient();
@@ -36,7 +33,6 @@ export const useSheet = (id: number | null) => {
   });
 };
 
-/** 시리얼로 열기 — 없으면 서버가 만든다. 성공하면 검사표 id 를 넘긴다(상세는 GET 이 다시 받아 ETag 를 남긴다). */
 export const useOpenSheet = (onOpened: (sheet: InspectionSheet) => void) => {
   const { client } = useApiClient();
 
@@ -102,7 +98,6 @@ export const useSaveStep = (id: number | null, onSaved: () => void) => {
   });
 };
 
-/** NG 블록 통째로 — 배열 순서가 순번이다. */
 export const useSaveNgs = (id: number | null, onSaved: () => void) => {
   const { client } = useApiClient();
 

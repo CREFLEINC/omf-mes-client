@@ -60,7 +60,6 @@ const line = (overrides: Partial<ShipmentRequestLine> = {}): ShipmentRequestLine
   picks: [],
   overQty: 0,
   lots: [],
-  /* 피처 012 — 줄 출고 창고. 옛 줄(창고 미지정)과 같다. */
   warehouse: null,
   unpickedLots: [],
   ...overrides,
@@ -86,7 +85,6 @@ describe('스캔한 LOT 의 라인 선택', () => {
     expect(chooseLine(lines, 31)?.shipmentRequestLineId).toBe(2);
   });
 
-  /* 모두 채웠으면 앞 라인으로 보낸다 — 서버가 「목표 수량을 채웠습니다」로 거절해 그 말을 보인다. */
   it('US1-2 같은 품목 라인이 모두 목표를 채웠으면 앞 라인이다', () => {
     const lines = [
       line({ shipmentRequestLineId: 1, pickedQty: 110 }),
@@ -241,7 +239,6 @@ describe('피킹 거절', () => {
     expect(
       pickRejectionOf({ kind: 'conflict', cause: 'user', code: 'NO_LINE_FOR_ITEM', message: '' }),
     ).toEqual({ kind: 'code', code: 'NO_LINE_FOR_ITEM' });
-    /* 피처 013 Q14 — 확인 전 분리 LOT. */
     expect(
       pickRejectionOf({
         kind: 'conflict',
@@ -250,7 +247,6 @@ describe('피킹 거절', () => {
         message: '',
       }),
     ).toEqual({ kind: 'code', code: 'LOT_SPLIT_UNCONFIRMED' });
-    /* 피처 016 US1-3 — 공정 반제품 LOT 은 출하하지 않는다(잔액 검사보다 먼저). */
     expect(
       pickRejectionOf({ kind: 'conflict', cause: 'user', code: 'SEMI_FINISHED_LOT', message: '' }),
     ).toEqual({ kind: 'code', code: 'SEMI_FINISHED_LOT' });
@@ -288,8 +284,6 @@ describe('partiesText', () => {
     expect(partiesText('가나전자', null)).toBe('가나전자');
   });
 });
-
-/* ── 피처 012 — 이 기기 범위 · 줄 창고 ─────────────────────────────────── */
 
 describe('이 기기 범위 줄 선택(피처 012)', () => {
   const inside = (patch: Partial<ShipmentRequestLine>) =>

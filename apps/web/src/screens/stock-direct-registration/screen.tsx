@@ -55,10 +55,6 @@ const ROW_STATUSES: readonly RowStatus[] = ['PENDING', 'REJECTED', 'POSTED'];
 const isRowStatus = (value: string | null): value is RowStatus =>
   ROW_STATUSES.includes(value as RowStatus);
 
-/**
- * 조회 상자 조건 — 주소에 그대로 싣는다. `item` 은 품목 id, `place` 는 `w:<창고 id>` · `l:<위치 id>`(선택칸 값).
- * 칸 차례는 종류 → LOT 번호 → 품목 → 창고/위치 → 등록 번호(사용자 지시 2026-12-02).
- */
 interface TextFilters {
   type: string;
   lot: string;
@@ -69,7 +65,6 @@ interface TextFilters {
 const EMPTY_FILTERS: TextFilters = { type: '', lot: '', item: '', place: '', no: '' };
 const FILTER_KEYS = ['type', 'lot', 'item', 'place', 'no'] as const;
 
-/** 「창고/위치」 칸 값 → 서버 조건. */
 const placeQuery = (value: string): { warehouseId: number } | { locationId: number } | null => {
   const match = /^([wl]):(\d+)$/.exec(value);
   if (match === null) return null;
@@ -77,7 +72,6 @@ const placeQuery = (value: string): { warehouseId: number } | { locationId: numb
   return match[1] === 'w' ? { warehouseId: id } : { locationId: id };
 };
 
-/** 조회 상자 글자 칸 — 칸 폭을 흐린 안내 문구 길이에 맞춘다(잘리지 않게). */
 const FilterText = ({
   label,
   placeholder,
@@ -109,7 +103,6 @@ const positiveInteger = (value: string | null): number | null => {
   return parsed > 0 ? parsed : null;
 };
 
-/** 창고/위치 또는 반제품의 투입할 공정. */
 export const placeOf = (row: Registration): string => {
   if (row.lotTypeCode === 'WIP') return row.targetProcessName ?? '—';
   const parts = [row.warehouseName, row.locationCode].filter(
@@ -140,7 +133,6 @@ export const StockDirectRegistrationScreen = () => {
   };
   const [draft, setDraft] = useState<TextFilters>(applied);
   const appliedKey = JSON.stringify(applied);
-  /* 뒤로가기 등으로 주소가 바뀌면 입력칸도 따라간다. */
   useEffect(() => {
     setDraft(JSON.parse(appliedKey) as TextFilters);
   }, [appliedKey]);
@@ -181,7 +173,6 @@ export const StockDirectRegistrationScreen = () => {
   const [viewing, setViewing] = useState<Registration | null>(null);
   const [linking, setLinking] = useState<{ row: Registration; kind: LinkKind } | null>(null);
 
-  /** 주소를 새로 쓴다 — 조건이 바뀌면 1쪽부터. 정렬 · 상태 · 쪽 크기는 따로 주지 않으면 지금 값을 남긴다. */
   const setFilters = (
     next: {
       text?: TextFilters;
@@ -213,7 +204,6 @@ export const StockDirectRegistrationScreen = () => {
     setFilters({ text: EMPTY_FILTERS });
   };
 
-  /** 반영된 자재 · 생산 등록을 아직 잇지 않았으면 [발주 연결] · [작업지시 연결](omf-all-around#383). 반제품은 없다. */
   const linkButton = (row: Registration) => {
     const kind = linkKindOf(row);
     if (kind === null) return null;
@@ -262,16 +252,13 @@ export const StockDirectRegistrationScreen = () => {
         );
       },
     },
-    /* 처리는 상태 바로 뒤 — 표가 넓어 가로로 밀려도 상태와 [보기] · [결재]가 한눈에 보이게(사용자 지시 2026-12-02). */
     {
       key: 'actions',
       header: t.columns.actions,
-      /* [정보 조회] + [작업지시 연결] 이 한 줄에 들어가는 폭(omf-all-around#383). */
       width: '220px',
       align: 'center',
       render: (row) => (
         <div className="stock-direct-registration-row-actions">
-          {/* 지금 차례 결재자에게만 [결재] — 그 밖에는 정보만 보는 [정보 조회]. 같은 창이 열린다(사용자 결정 2026-12-02). */}
           {row.canDecide ? (
             <Button size="sm" onClick={() => setViewing(row)}>
               {t.actions.decide}
@@ -325,10 +312,6 @@ export const StockDirectRegistrationScreen = () => {
     />
   );
 
-  /*
-   * 탭 줄 오른쪽 상태 칩 — 다른 탭 줄 칩(검사 조회 판정 칩 · #185)과 같은 작은 거르기 칩(사용자 지시 2026-12-02).
-   * 누르면 그 상태만, 다시 누르면 전체. 건수는 상태 조건만 뺀 같은 조건이고, 0건 칩은 고른 때가 아니면 세우지 않는다(#358).
-   */
   const statusChips = (
     <div className="inspection-hub-counts" role="group" aria-label={t.filters.statusLabel}>
       {ROW_STATUSES.map((code) => {
@@ -423,10 +406,8 @@ export const StockDirectRegistrationScreen = () => {
                 }}
               />
             </div>
-            {/* 종류 · 품목 · 창고/위치 · LOT 번호 · 등록 번호 순(사용자 지시 2026-12-03). */}
             {textField('lot', t.filters.lotNo, t.filters.lotNoPlaceholder)}
             {textField('no', t.filters.registrationNo, t.filters.registrationNoPlaceholder)}
-            {/* 조회 · 초기화 | 직접 등록 — 줄 오른쪽 끝, 만드는 단추는 구분선으로 나눈다(사용자 지시 2026-12-02). */}
             <div className="filter-actions field-cell-unlabeled filter-actions-end">
               <Button type="submit">{messages.common.search}</Button>
               {isChanged && (
@@ -453,7 +434,6 @@ export const StockDirectRegistrationScreen = () => {
                   {messages.common.paneList.count(list.data.page.total)}
                 </span>
               )}
-              {/* 탭 묶음 밖(화면만 그린 시험 등)이면 탭 줄 자리가 없어 목록 머리 오른쪽에 둔다. */}
               {hubActionsTarget === null && statusChips}
             </div>
             {list.isError ? (
@@ -475,7 +455,6 @@ export const StockDirectRegistrationScreen = () => {
                   empty={empty}
                   sort={{ key: 'createdAt', direction: ascending ? 'ascending' : 'descending' }}
                   onSortChange={() => {
-                    /* 등록 시각만 정렬한다 — 누를 때마다 내림차순(기본) ↔ 오름차순. 정렬 없음 단계는 두지 않는다. */
                     setFilters({ ascending: !ascending });
                   }}
                 />
@@ -494,7 +473,6 @@ export const StockDirectRegistrationScreen = () => {
       {dialog !== null && (
         <RegisterDialog
           mode={dialog}
-          /* 재상신은 그 등록의 공장으로 — 조회 공장이 「전체」여도 반제품 등록을 고쳐 보낼 수 있다(PR #1857 리뷰). */
           plantId={dialog.kind === 'edit' ? dialog.row.plantId : plantId}
           plantName={
             dialog.kind === 'edit'

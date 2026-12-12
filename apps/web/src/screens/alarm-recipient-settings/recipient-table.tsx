@@ -16,16 +16,11 @@ export interface RecipientTableRow {
 }
 
 interface RecipientTableProps {
-  /** 열 폭 · 순서를 남기는 열쇠 — 화면마다 다르게. */
   storageKey: string;
   rows: RecipientTableRow[];
   onRemove: (id: string) => void;
 }
 
-/**
- * 지정한 수신자 표 — 알림 수신자 설정 · 인계 알림 설정이 함께 쓴다(사용자 지시 2026-11-25 「표 형식으로」).
- * 수신자가 없으면 표 머리줄은 두고 표 안에 문구를 낸다(다른 목록의 빈 상태와 같다).
- */
 export const RecipientTable = ({ storageKey, rows, onRemove }: RecipientTableProps) => {
   const columns: Column<RecipientTableRow>[] = [
     {

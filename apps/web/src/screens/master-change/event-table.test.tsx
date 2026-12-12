@@ -30,14 +30,11 @@ describe('EventTable — 목록 표시', () => {
 
     const table = screen.getByRole('table');
 
-    // 머리글 행을 뺀 나머지가 자료 행이다.
     expect(within(table).getAllByRole('row')).toHaveLength(auditEventFixtures.length + 1);
   });
 
   it('발생 시각이 공장 시각(UTC+7)으로 나온다', () => {
     renderTable();
-
-    // 픽스처 2026-08-04T09:12:00+09:00 은 공장 시각 07:12 다(omf-all-around#20).
 
     expect(screen.getByText('2026-08-04 07:12')).toBeInTheDocument();
   });
@@ -51,10 +48,6 @@ describe('EventTable — 목록 표시', () => {
     expect(screen.getByText('9201')).toBeInTheDocument();
   });
 
-  /*
-   * 값이 없는 칸을 비워 두면 자료가 없는 것인지 화면이 빠뜨린 것인지 구분되지 않는다.
-   * 계약이 `performedBy`에 null을 허용한다.
-   */
   it('수행자가 없으면 「—」가 나오고 행이 깨지지 않는다', () => {
     renderTable({ rows: [auditEvent({ performedBy: null })] });
 
@@ -71,7 +64,6 @@ describe('EventTable — 목록 표시', () => {
 });
 
 describe('EventTable — 바뀐 항목과 변경 내용', () => {
-  /* 키 이름을 우리말로 바꾸거나 뜻을 붙이지 않는다 — 계약이 키 구조를 정하지 않았다. */
   it('바뀐 항목 열에 받은 키 이름이 그대로 이어 나온다', () => {
     renderTable({
       rows: [
@@ -128,7 +120,6 @@ describe('EventTable — 로딩과 빈 상태', () => {
     expect(screen.getByText('조건에 맞는 변경 이력이 없습니다')).toBeInTheDocument();
   });
 
-  /* 「결과가 없다」와 「이 쪽에 없다」는 사용자가 할 조치가 서로 다르다. */
   it('범위 밖 쪽은 결과 없음과 다른 안내를 내고 첫 쪽으로 가는 액션을 준다', async () => {
     const { onFirstPage, user } = renderTable({ rows: [], isBeyondLast: true });
 

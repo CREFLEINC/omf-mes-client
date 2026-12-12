@@ -44,15 +44,9 @@ describe('NotificationFilterBar', () => {
     expect(screen.getByRole('combobox', { name: t.fields.eventCode })).toBeInTheDocument();
   });
 
-  /**
-   * ⭐ **「조회」 버튼을 두지 않는다.** 세 컨트롤이 전부 완결된 값만 방출하므로 조작 하나가 곧
-   * 조회다. 전례들이 그 버튼을 두는 이유는 자유 입력 칸이 있어 치는 도중의 반쪽 값으로 요청이
-   * 나가기 때문인데, 이 화면에는 그 칸이 하나도 없다.
-   */
   it('조회·초기화 버튼을 두지 않는다 — 조작 하나가 곧 조회다', () => {
     renderBar();
 
-    /* 짝 양성 — 조건 컨트롤은 실제로 서 있다. */
     expect(screen.getByRole('checkbox', { name: t.fields.unreadOnly })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: messages.common.search })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: messages.common.reset })).not.toBeInTheDocument();
@@ -84,7 +78,6 @@ describe('NotificationFilterBar', () => {
     });
   });
 
-  /** 「전체」가 값이 빈 선택지로 없으면 한 번 고른 뒤 조건을 해제할 방법이 사라진다. */
   it('「전체」로 되돌릴 수 있다', async () => {
     const { onChangeFilters, user } = renderBar({
       unreadOnly: true,
@@ -97,7 +90,6 @@ describe('NotificationFilterBar', () => {
     expect(onChangeFilters).toHaveBeenCalledWith({ unreadOnly: true, eventCode: '' });
   });
 
-  /* 칸 아래에 안내문을 달지 않는다(사용자 지시 2026-11-29). */
   it('선택칸 아래에 안내 자리를 만들지 않는다', () => {
     renderBar();
 

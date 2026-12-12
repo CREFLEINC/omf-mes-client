@@ -1,7 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/** M-04-04 제품 입고·적치. 입고와 적치가 갈려 되돌아올 수 있어 둘을 나눠 말한다. */
 export const productReceipt: Translated<typeof ko.productReceipt> = {
   title: 'Nhập kho thành phẩm',
   record: {

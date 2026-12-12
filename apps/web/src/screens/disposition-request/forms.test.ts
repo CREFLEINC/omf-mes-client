@@ -27,7 +27,6 @@ describe('부적합 등록 폼', () => {
     expect(errors.description).toBe(t.check.noDescription);
   });
 
-  /* A-12 — 짧은 내용은 막지 않고 경고한다. 「불량」 두 글자를 잡는 것이 목적이다. */
   it('짧은 내용은 경고만 낸다 — 저장을 막지 않는다', () => {
     const short = { ...filled, description: '불량' };
 

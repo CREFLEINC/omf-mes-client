@@ -42,7 +42,6 @@ describe('togglePermissionCode', () => {
     expect(togglePermissionCode(['W-01-01', 'W-06-07'], 'W-01-01')).toEqual(['W-06-07']);
   });
 
-  /** ⛔ 원본을 고치면 기준값(`baseline`)이 함께 흔들려 「고친 것이 있는가」가 거짓이 된다. */
   it('원본을 고치지 않는다', () => {
     const before = ['W-01-01'];
 
@@ -53,10 +52,6 @@ describe('togglePermissionCode', () => {
 });
 
 describe('isSamePermissionSelection', () => {
-  /**
-   * ⭐ **이 함수가 있는 유일한 이유다.** 순서로 판정하면 켰다가 되돌려 놓아도 「고쳤다」로 남아
-   * 저장·취소가 사실과 어긋난다.
-   */
   it('순서가 달라도 같은 선택이면 같다고 본다', () => {
     expect(isSamePermissionSelection(['W-01-01', 'W-06-07'], ['W-06-07', 'W-01-01'])).toBe(true);
   });
@@ -91,7 +86,6 @@ describe('permissionCatalogOrder', () => {
 });
 
 describe('toPermissionsPayload', () => {
-  /** **최종 상태 전체를 싣는다** — 바뀐 것만 실으면 나머지가 통째로 회수된다. */
   it('고른 것 전부를 싣는다', () => {
     expect(toPermissionsPayload(['W-01-01', 'W-06-07'], ['W-01-01', 'W-03-01', 'W-06-07'])).toEqual(
       { permissionCodes: ['W-01-01', 'W-06-07'] },
@@ -102,21 +96,12 @@ describe('toPermissionsPayload', () => {
     expect(toPermissionsPayload([], ['W-01-01'])).toEqual({ permissionCodes: [] });
   });
 
-  /**
-   * ⭐ **차례는 격자가 그린 차례다.** 사용자가 체크한 차례로 실으면 같은 선택에서 매번 다른
-   * 본문이 나가 캐시도 시험도 흔들린다.
-   */
   it('고른 차례가 아니라 격자 차례로 싣는다', () => {
     expect(toPermissionsPayload(['W-06-07', 'W-01-01'], ['W-01-01', 'W-06-07'])).toEqual({
       permissionCodes: ['W-01-01', 'W-06-07'],
     });
   });
 
-  /**
-   * ⛔ **이 갈래가 이 모듈이 있는 까닭이다.** 격자에 없는 부여분을 빼면 **보여 준 적도 없는
-   * 부여가 저장할 때 조용히 사라진다.** 서버가 후보 밖 코드를 400 으로 거부하더라도, 조용한
-   * 회수보다 눈에 보이는 거부가 낫다.
-   */
   it('격자에 없는 선택도 맨 뒤에 싣는다', () => {
     expect(toPermissionsPayload(['W-01-01', 'W-99-99'], ['W-01-01'])).toEqual({
       permissionCodes: ['W-01-01', 'W-99-99'],
@@ -129,7 +114,6 @@ describe('toPermissionsPayload', () => {
     });
   });
 
-  /** 같은 코드가 양쪽에 있어도 본문에는 한 번만 실린다 — 서버가 접기 전에 화면이 접는다. */
   it('중복은 한 번만 싣는다', () => {
     expect(toPermissionsPayload(['W-01-01', 'W-01-01'], ['W-01-01', 'W-01-01', 'W-06-07'])).toEqual(
       { permissionCodes: ['W-01-01'] },

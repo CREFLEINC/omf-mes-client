@@ -12,14 +12,6 @@ import { NEW_LOT_ID, NEW_LOT_NO, makeLot } from './fixtures';
 import { useCurrentLot } from './queries';
 import { LOT_PARAM, readLotId } from './screen-params';
 
-/**
- * 《현재 생산LOT》의 원천 — **주소가 정하고 진척은 상세가 준다**(스펙 §3 · 2026-09-06 게이트 승인).
- *
- * 화면 시험이 닿지 못하는 자리다: 화면은 「320/500」만 보여 주므로 **진척을 실제로 요청했는지**와
- * 「진척이 비어 온 것」을 0 으로 적지 않았는지가 보이지 않는다. 둘 다 조용히 틀린다 —
- * 앞은 목표만 그리고, 뒤는 만든 것이 없다고 말한다.
- */
-
 const seen: { withProgress: string | null }[] = [];
 
 const routes = (lot: ReturnType<typeof makeLot>): StubRoute[] => [

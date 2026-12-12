@@ -12,7 +12,6 @@ const t = messages.oqcInspection.detail;
 const queueT = messages.oqcInspection.queue;
 const emptyValue = queueT.emptyValue;
 
-/** 품목은 이름·코드로, LOT 은 번호로 푼 상태 — 풀이 자체는 `reference-lookup.ts` 의 몫이다. */
 const itemNames: ItemNameLookup = {
   labelOf: () => '품목 이름',
   partsOf: () => ({ code: 'ITEM-2101', name: '출하 제품 A' }),
@@ -94,7 +93,6 @@ describe('RequestDetailPane', () => {
 
     expect(screen.getByText(t.noPlanVersion)).toBeInTheDocument();
     expect(t.noPlanVersion).not.toBe(emptyValue);
-    /* 같은 픽스처에서 LOT 이 비어 있다 — 없는 값은 일반 표시로 그린다. */
     expect(screen.getByText(emptyValue)).toBeInTheDocument();
   });
 

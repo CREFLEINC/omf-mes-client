@@ -61,14 +61,11 @@ import './layout.css';
 
 const t = messages.routing;
 
-/** 바뀌면 편집 창(추가 중)이 닫히는 질의 — 「뒤로」로 이 값만 바뀌어도 편집이 사라져 묻는다. */
 const PROCESS_EDIT_TARGET_PARAMS = ['mode'] as const;
 
 const DEFAULT_FILTERS: ProcessFilters = { q: '', processTypeCode: '', activeState: '' };
 
-/** 공정 검색 칸이 한 번에 받는 건수 — 목록 끝에 닿으면 다음 쪽을 받는다. */
 const PROCESS_SEARCH_PAGE_SIZE = 20;
-/** 베트남어명 길이 — 서버 칸이 200자다. */
 const NAME_VI_MAX = 200;
 
 interface ProcessFormState {
@@ -79,15 +76,10 @@ interface ProcessFormState {
 
 type ActivationIntent = 'activate' | 'deactivate';
 
-/**
- * W-06-01의 두 번째 축. 품목과 무관한 공정 마스터를 목록 하나로 관리한다 — 오른쪽 상세 상자 · 줄 고르기는 걷고,
- * 사용 중지/재사용 · 수정은 행 끝 단추, 수정은 추가와 같은 틀의 팝업으로 한다(사용자 지시 · #360).
- */
 export const ProcessMasterPane = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { client } = useApiClient();
   const toast = useToast();
-  /* 조회 상자 · 목록 — 목록이 화면 폭을 다 쓰고 창 바닥에서 멈춘다(#360). */
   const { splitRef, aboveRef } = useFitToViewport();
 
   const filters = useMemo<ProcessFilters>(
@@ -103,7 +95,6 @@ export const ProcessMasterPane = () => {
     }),
     [searchParams],
   );
-  /* 공정 목록 쪽 — 주소가 소유한다(#231). */
   const paging = useMemo<ListPaging>(
     () => ({
       page: Math.max(1, Number(searchParams.get('page')) || 1),
@@ -111,9 +102,7 @@ export const ProcessMasterPane = () => {
     }),
     [searchParams],
   );
-  /* 공정 추가는 팝업(사용자 지시 · #231) — 주소의 `mode` 로 연다(뒤로가기로 닫힌다). */
   const isCreateOpen = searchParams.get('mode') === 'create';
-  /* 행 끝 단추(수정 · 사용 중지/재사용)가 다루는 공정 — 줄 고르기를 걷어 주소에 두지 않는다(#360). */
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const list = useProcessList(filters, paging);
@@ -122,7 +111,6 @@ export const ProcessMasterPane = () => {
   const typeOptions = useProcessTypeOptions();
 
   const [formState, setFormState] = useState<ProcessFormState | null>(null);
-  /* 수정 팝업 — 행 끝 [수정]이 상세(잠금 토큰)를 받은 뒤 연다(#360). */
   const [isEditing, setIsEditing] = useState(false);
   const formSource: ProcessFormState['source'] | null = detail.data ?? null;
 
@@ -139,7 +127,6 @@ export const ProcessMasterPane = () => {
     {},
   );
 
-  /** 저장 직후의 이동(추가 팝업 닫기)은 묻지 않는다 — 이동이 끝나면 되돌린다. */
   const savedMoveRef = useRef(false);
   useEffect(() => {
     savedMoveRef.current = false;
@@ -181,9 +168,7 @@ export const ProcessMasterPane = () => {
   });
 
   const [activationIntent, setActivationIntent] = useState<ActivationIntent | null>(null);
-  /** 창 없이 바로 보낸 사용 중지 — 실패하면 오류를 보일 창을 한 번만 연다. 창을 닫은 뒤 다시 열면 안 된다. */
   const immediateDeactivate = useRef(false);
-  /** 쓰는 라우팅이 없는 공정의 사용 중지는 창 없이 바로 보낸다 — 그리기 도중에 보낼 수 없어 표시만 해 둔다. */
   const [deactivateNow, setDeactivateNow] = useState(false);
   const activationWrite = useMasterWrite<ActivationIntent, Process>({
     request: (intent, headers) =>
@@ -212,7 +197,6 @@ export const ProcessMasterPane = () => {
     onSuccess: (saved) => {
       immediateDeactivate.current = false;
       setActivationIntent(null);
-      /* 문구는 응답으로 고른다 — 바로 보낸 중지와 창에서 보낸 바꿈이 겹쳐도 각자 맞는 문구가 된다. */
       toast.show({
         variant: 'success',
         description: saved.isActive ? t.dialog.processReactivated : t.dialog.processDeactivated,
@@ -224,11 +208,9 @@ export const ProcessMasterPane = () => {
     updateParams({
       q: nextFilters.q === '' ? null : nextFilters.q,
       type: nextFilters.processTypeCode === '' ? null : nextFilters.processTypeCode,
-      /* 「미사용 포함」 확인칸은 사용 여부 라벨로 바뀌었다(#231) — 옛 주소 값은 지운다. */
       inactive: null,
       active:
         nextFilters.activeState === '' ? null : nextFilters.activeState === 'ACTIVE' ? '1' : '0',
-      /* 조건이 바뀌면 첫 쪽부터 본다. */
       page: null,
       mode: null,
     });
@@ -263,10 +245,6 @@ export const ProcessMasterPane = () => {
     void detail.refetch();
   };
 
-  /*
-   * 행 끝 단추(#360) — 그 공정의 상세(잠금 토큰 · 사용 여부 · 참조 건수)를 받은 뒤 창을 연다.
-   * 상세 없이 열면 잠금 토큰이 비어 저장 · 사용 중지가 실패한다(종전 상세 상자와 같은 순서).
-   */
   const [pendingAction, setPendingAction] = useState<{
     id: number;
     kind: 'edit' | 'status';
@@ -275,7 +253,6 @@ export const ProcessMasterPane = () => {
     setPendingAction(null);
     if (pendingAction.kind === 'edit') setIsEditing(true);
     else if (detail.data.process.isActive === false) setActivationIntent('activate');
-    /* 쓰는 라우팅이 없다고 서버가 알린 때만 창 없이 바로 바꾼다. 건수를 모르면 종전 확인 창을 띄운다. */
     else if (detail.data.routingUsage?.routingCount === 0) setDeactivateNow(true);
     else setActivationIntent('deactivate');
   }
@@ -285,13 +262,11 @@ export const ProcessMasterPane = () => {
     immediateDeactivate.current = true;
     activationWrite.write('deactivate');
   }, [deactivateNow, activationWrite]);
-  /* 바로 바꾸다 실패하면 오류를 보일 자리가 없다 — 확인 창을 열어 오류 띠를 보인다. */
   useEffect(() => {
     if (activationWrite.error == null || !immediateDeactivate.current) return;
     immediateDeactivate.current = false;
     setActivationIntent('deactivate');
   }, [activationWrite.error]);
-  /* 바로 보낸 중지가 끝나기 전에 다른 줄을 누르면 두 바꿈이 겹친다 — 끝날 때까지 줄 단추를 잠근다. */
   const rowActionsLocked = activationWrite.isSaving || deactivateNow;
   const startRowAction = (id: number, kind: 'edit' | 'status') => {
     setIsEditing(false);
@@ -309,7 +284,6 @@ export const ProcessMasterPane = () => {
     {
       key: 'processCode',
       header: t.fields.processCode,
-      /* 코드는 본문 글자 — 줄을 눌러 상세를 여는 동작은 걷었다(사용자 지시 · #360). */
       render: (process) => (
         <span className="routing-process-open" title={process.processCode}>
           {process.processCode}
@@ -317,7 +291,6 @@ export const ProcessMasterPane = () => {
       ),
     },
     { key: 'processName', header: t.fields.processName },
-    /* 베트남어 화면(POP)이 공정명 대신 보이는 이름 — 비어 있으면 공정명이 보인다. */
     {
       key: 'nameVi',
       header: t.fields.processNameVi,
@@ -335,14 +308,12 @@ export const ProcessMasterPane = () => {
       key: 'isActive',
       header: t.fields.isActive,
       align: 'center',
-      /* 사용 여부는 작은 라벨 — 공정 경로 목록의 상태 라벨과 같은 모양(사용자 지시 · #231). */
       render: (process) => (
         <Chip variant="status" size="sm" status={process.isActive ? 'success' : 'idle'}>
           {process.isActive ? t.values.active : t.values.inactive}
         </Chip>
       ),
     },
-    /* 상세 상자의 사용 중지 · 재사용 · 수정을 목록 줄로 옮겼다 — 불량코드 목록과 같은 단추 · 아이콘(사용자 지시 · #360). */
     {
       key: 'manage',
       header: t.fields.manage,
@@ -378,17 +349,12 @@ export const ProcessMasterPane = () => {
   const listTotal = list.data?.page.total;
   return (
     <>
-      {/*
-       * 공정 추가 · 편집 중 저장하지 않고 옮기면 묻는다(사용자 지시 · #231) — 다른 공정 · 공정 추가 · 조회 조건(고른 공정이
-       * 풀린다) · 다른 탭 · 메뉴 · 뒤로가기. 새로 고침 · 탭 닫기는 브라우저가 묻는다. 공정 경로 탭과 같은 확인 창.
-       */}
       <LeaveGuard
         when={isDirty}
         watchedParams={PROCESS_EDIT_TARGET_PARAMS}
         bypassRef={savedMoveRef}
       />
 
-      {/* 조회 조건 — 목록과 다른 상자에 둔다. 「공정 추가」는 조회 · 초기화 뒤 구분선 너머에 선다(#231). */}
       <section
         ref={aboveRef}
         className="pane inspection-standard-search routing-search"
@@ -401,23 +367,17 @@ export const ProcessMasterPane = () => {
         />
       </section>
 
-      {/*
-       * 줄 끝 단추로 받던 상세가 실패하면 알린다 — 상세 상자가 하던 실패 안내를 이어받는다(#360).
-       * 다시 시도로 받으면 기다리던 창이 그대로 열린다.
-       */}
       {pendingAction !== null && detail.isError && (
         <div className="banner-slot">
           <LoadErrorBanner error={detail.error} onRetry={() => void detail.refetch()} />
         </div>
       )}
 
-      {/* 목록 하나 — 오른쪽 상세 상자 · 가운데 막대 · 높이 막대를 걷었다(사용자 지시 · #360). */}
       <div
         ref={splitRef}
         className="po-board-split inspection-split inspection-standard-split routing-split routing-process-split"
       >
         <ProcessListPane
-          /* 목록 제목 줄 — 「공정 목록 N건」. 접을 상세가 없어 「목록 접기」는 걷었다(#360). */
           head={
             <div className="po-board-list-head">
               <h2 className="pane-title">{t.panes.processList}</h2>
@@ -451,7 +411,6 @@ export const ProcessMasterPane = () => {
         />
       </div>
 
-      {/* 공정 수정 팝업 — 상세 상자의 수정 폼을 공정 추가와 같은 틀로 옮겼다(#360). 저장 요청 · 잠금은 그대로. */}
       {isEditing && detail.data !== undefined && formState !== null && (
         <ProcessEditDialog
           values={values}
@@ -481,7 +440,6 @@ export const ProcessMasterPane = () => {
           typeOptions={typeOptions.data ?? []}
           onClose={() => updateParams({ mode: null })}
           onCreated={() => {
-            /* 저장하면 팝업을 닫는다 — 줄 고르기 · 상세 상자는 걷었다(#360). */
             savedMoveRef.current = true;
             updateParams({ mode: null });
             toast.show({ variant: 'success', description: messages.common.saved });
@@ -507,23 +465,19 @@ export const ProcessMasterPane = () => {
 
 interface ProcessFilterBarProps {
   filters: ProcessFilters;
-  /** 공정 유형 선택지(공통코드 PROCESS_TYPE). 앞에 「전체」를 붙인다. */
   typeOptions: { value: string; label: string }[];
   onApplyFilters: (filters: ProcessFilters) => void;
 }
 
-/** 공정 조회 조건 — 검색 · 공정 유형 · 조회 · 초기화. 공정 추가는 목록 제목 줄 「+ 공정」(사용자 결정 2026-12-05). */
 const ProcessFilterBar = ({ filters, typeOptions, onApplyFilters }: ProcessFilterBarProps) => {
   const { client } = useApiClient();
   const searchId = useId();
   const typeId = useId();
   const [draft, setDraft] = useState(filters.q);
-  /* 공정 유형도 검색어처럼 「조회」를 눌러야 걸린다(사용자 지시 · #231). */
   const [typeDraft, setTypeDraft] = useState(filters.processTypeCode);
 
   useEffect(() => setDraft(filters.q), [filters.q]);
   useEffect(() => setTypeDraft(filters.processTypeCode), [filters.processTypeCode]);
-  /* 「초기화」는 바뀐 것이 있을 때만 보인다(C-6) — 초기화가 사용 여부 칩도 되돌리므로 함께 견준다. */
   const isChanged = hasChangedFilters(
     DEFAULT_FILTERS,
     { ...filters, q: draft, processTypeCode: typeDraft },
@@ -532,7 +486,6 @@ const ProcessFilterBar = ({ filters, typeOptions, onApplyFilters }: ProcessFilte
 
   return (
     <div className="filter-bar routing-process-filter">
-      {/* 공정 유형을 먼저, 그다음 공정 검색(사용자 지시 · #231). */}
       <div className="field-cell">
         <label className="field-label" htmlFor={typeId}>
           {t.fields.processType}
@@ -544,10 +497,6 @@ const ProcessFilterBar = ({ filters, typeOptions, onApplyFilters }: ProcessFilte
           onChange={(value) => setTypeDraft(value ?? '')}
         />
       </div>
-      {/*
-       * 공정은 칸에서 바로 검색해서 고른다(다른 화면과 같다 · #226 · #231) — 고른 공정코드가 검색어로 들어간다.
-       * 「전체」는 조건을 푼다. 조회를 눌러야 목록에 걸린다(종전 검색어와 같은 트리거 · 같은 서버 조건 `q`).
-       */}
       <div className="field-cell search-select-cell">
         <label className="field-label" htmlFor={searchId}>
           {t.filters.processSearchLabel}
@@ -566,7 +515,6 @@ const ProcessFilterBar = ({ filters, typeOptions, onApplyFilters }: ProcessFilte
                 params: {
                   query: {
                     ...(q === '' ? {} : { q }),
-                    /* 목록과 같은 범위에서 찾는다 — 목록에 없는 공정을 고르지 않게. */
                     ...processListScope(filters.activeState),
                     ...(filters.processTypeCode === ''
                       ? {}
@@ -621,9 +569,7 @@ interface ProcessListPaneProps {
   filters: ProcessFilters;
   isLoading: boolean;
   loadError: ReactNode;
-  /** 목록 맨 위 제목 줄(「공정 목록 N건」 · #350 · #360). */
   head?: ReactNode;
-  /** 쪽 이동 줄 — 총 건수 · 건수 고르기 · 처음/이전/다음/마지막(#231). */
   pageMeta: PageNavMeta;
   onChangePage: (page: number) => void;
   onChangePageSize: (size: TabPageSize) => void;
@@ -640,7 +586,6 @@ const ProcessListPane = ({
   onChangePageSize,
   head,
 }: ProcessListPaneProps) => {
-  /* 열 순서·폭은 사용자가 바꾸고 브라우저에 남는다(표 공통 · #231). */
   const ordered = useColumnOrder('omf-mes:routing:process-columns:order', columns);
   const resizable = useColumnWidths('omf-mes:routing:process-columns', ordered, {
     fitContent: true,
@@ -656,9 +601,6 @@ const ProcessListPane = ({
       </div>
     );
   } else if (processes.length === 0) {
-    /*
-     * 빈 목록은 빈 표 머리 대신 아이콘 안내 하나 — 상세의 「공정을 고르거나…」와 같은 모양으로 가운데에(사용자 지시 · #231).
-     */
     const isFiltered =
       filters.q !== '' || filters.processTypeCode !== '' || filters.activeState !== '';
     listSlot = (
@@ -676,7 +618,6 @@ const ProcessListPane = ({
     );
   } else {
     listSlot = (
-      /* 줄을 눌러 고르는 동작은 걷었다 — 행 끝 단추만 동작한다(사용자 지시 · #360). */
       <div
         ref={fit.ref}
         className="inspection-queue-table inspection-standard-plan-rows inspection-standard-table-box wide-table routing-process-rows"
@@ -697,7 +638,6 @@ const ProcessListPane = ({
       className="pane inspection-standard-list-pane routing-process-list-pane"
       aria-label={t.panes.processList}
     >
-      {/* 목록 제목 줄 「공정 목록 · N건 · 목록 접기」 — #350 시안이 #231 의 「제목 글 없음」을 대신한다(라우팅 탭의 품목 목록과 같다). */}
       {head}
       {listSlot}
 
@@ -716,7 +656,6 @@ const ProcessListPane = ({
 
 interface ProcessEditDialogProps {
   values: ProcessFormValues;
-  /** 코드 잠금 사유 — 있으면 공정코드 칸을 잠근다(종전 상세 상자와 같다). */
   codeLockReason: string | null;
   fieldErrors: Partial<Record<keyof ProcessFormValues, string>>;
   typeOptions: { value: string; label: string }[];
@@ -730,10 +669,6 @@ interface ProcessEditDialogProps {
   onReload: () => void;
 }
 
-/**
- * 공정 수정 팝업(사용자 지시 · #360) — 공정 추가 팝업과 같은 틀(세 칸을 한 줄에 하나씩 · [취소][저장]).
- * 값 · 검증 · 저장 요청(If-Match) · 코드 잠금은 종전 상세 상자의 수정 폼과 같다.
- */
 const ProcessEditDialog = ({
   values,
   codeLockReason,
@@ -766,7 +701,6 @@ const ProcessEditDialog = ({
       onClose={onCancel}
       footer={
         <>
-          {/* 취소 — 고친 값을 되돌리고 닫는다. */}
           <Button variant="outlined" onClick={onCancel}>
             {messages.common.cancel}
           </Button>
@@ -792,13 +726,11 @@ const ProcessEditDialog = ({
             disabled={codeLockReason !== null}
             error={fieldErrors.processCode}
             aria-required
-            /* 필수인데 비어 있으면 빨간 테두리(사용자 지시 · #231). */
             containerClassName={
               values.processCode.trim() === '' ? 'routing-required-empty' : undefined
             }
             {...(codeLockReason === null ? {} : { 'aria-describedby': codeLockNoteId })}
           />
-          {/* 코드 잠금 사유는 화면에 펼치지 않고 숨긴 글로만 — 「변경 불가」 라벨은 두지 않는다(omf-all-around#360). */}
           {codeLockReason !== null && (
             <span id={codeLockNoteId} className="visually-hidden">
               {codeLockReason}
@@ -857,10 +789,6 @@ interface ProcessCreateDialogProps {
   onCreated: (saved: Process) => void;
 }
 
-/**
- * 공정 추가 팝업(사용자 지시 · #231) — 공정코드 · 공정명 · 공정 유형을 받아 등록한다. 저장 규칙 · 검증은 종전 추가와 같다.
- * 취소 단추가 닫기라 우상단 X 는 두지 않는다. 입력이 남은 채 다른 화면으로 가면 묻는다.
- */
 const ProcessCreateDialog = ({ typeOptions, onClose, onCreated }: ProcessCreateDialogProps) => {
   const { client } = useApiClient();
   const codeId = useId();
@@ -928,7 +856,6 @@ const ProcessCreateDialog = ({ typeOptions, onClose, onCreated }: ProcessCreateD
         }
       >
         <SaveErrorBanner error={write.error} />
-        {/* 세 칸을 한 줄에 하나씩(사용자 지시 · #231). */}
         <div className="form-grid routing-process-create-form">
           <div className="field-cell">
             <FieldLabel htmlFor={codeId} label={t.fields.processCode} required />
@@ -939,7 +866,6 @@ const ProcessCreateDialog = ({ typeOptions, onClose, onCreated }: ProcessCreateD
               onChange={(event) => change({ processCode: event.target.value })}
               error={errors.processCode}
               aria-required
-              /* 필수인데 비어 있으면 빨간 테두리(사용자 지시 · #231). */
               containerClassName={
                 values.processCode.trim() === '' ? 'routing-required-empty' : undefined
               }
@@ -1000,9 +926,7 @@ const ProcessCreateDialog = ({ typeOptions, onClose, onCreated }: ProcessCreateD
 interface ProcessActivationDialogProps {
   intent: ActivationIntent | null;
   referenceCount: number | null;
-  /** 이 공정을 쓰는 라우팅 — 있으면 사용 중지 창이 경고가 된다. */
   routingUsage: ProcessRoutingUsage | null;
-  /** 대상 상자에 담을 공정 — 상세를 받기 전이면 상자를 두지 않는다. */
   process: { processCode: string; processName: string } | null;
   isSaving: boolean;
   banner: ReactNode;
@@ -1031,7 +955,6 @@ const ProcessActivationDialog = ({
       onClose={onClose}
       size="md"
       closeOnBackdropClick={false}
-      /* 취소 단추가 닫기라 우상단 X 는 두지 않는다 — 공정 경로 확인 창과 같다(#231). */
       showCloseButton={false}
       title={isDeactivate ? t.dialog.deactivateProcessTitle : t.dialog.activateProcessTitle}
       footer={
@@ -1050,7 +973,6 @@ const ProcessActivationDialog = ({
       }
     >
       {banner}
-      {/* 단말 사용 중지 창과 같은 짜임 — 대상 상자 · 질문 · 안내 줄(#360). */}
       <div className="users-roles-worker-dialog">
         {process !== null && (
           <div className="users-roles-worker-block">

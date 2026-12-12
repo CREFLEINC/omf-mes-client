@@ -16,7 +16,6 @@ const t = messages.erpBom;
 const ROUTE = '/system/erp-data/boms';
 const BOMS_PATH = '/planning/boms';
 
-/** 지어낸 합성값만 쓴다 — 실제 품목코드처럼 보이는 값을 넣지 않는다(공개 저장소 경계). */
 const bom = (overrides: Partial<Bom> = {}): Bom => ({
   bomId: 501,
   parentItemId: 7001,
@@ -101,7 +100,6 @@ const references: StubRoute[] = [
         : jsonResponse({ item: { itemId: Number(id), ...found } });
     },
   },
-  /* 왼쪽 모품목 목록 — 품목 목록(유형 · 검색어로 좁힌다). */
   {
     match: (request) => isGet(request, '/mdm/items'),
     respond: () =>
@@ -122,10 +120,6 @@ const references: StubRoute[] = [
   },
 ];
 
-/**
- * 모품목별 BOM 목록. 모품목(7001)의 것만 기본으로 주고, 하이라키가 묻는 자품목의 BOM 은 `sub` 로 준다 —
- * 없는 품목은 빈 목록(하위 구성 없음)이다.
- */
 const bomsRoute = (items: Bom[] = [bom()], sub: Record<string, Bom[]> = {}): StubRoute => ({
   match: (request) => isGet(request, BOMS_PATH),
   respond: (request) => {
@@ -139,7 +133,6 @@ const componentsOf = (bomId: number, items: ErpBomComponent[]): StubRoute => ({
   respond: () => jsonResponse({ items }),
 });
 
-/** 모품목 BOM(501)의 구성 — 서버 순서와 달리 순번 2 가 먼저 온다. */
 const componentsRoute = componentsOf(501, [
   component({
     bomComponentId: 9002,
@@ -153,13 +146,11 @@ const componentsRoute = componentsOf(501, [
   component(),
 ]);
 
-/** 자품목 1(7101)의 하위 BOM(502)과 그 구성 — 하이라키 2단계. */
 const SUB_BOMS = { '7101': [bom({ bomId: 502, parentItemId: 7101, bomCode: 'SYN-SUB' })] };
 const subComponentsRoute = componentsOf(502, [
   component({ bomComponentId: 9101, bomId: 502, componentItemId: 7201, requiredQty: 3 }),
 ]);
 
-/** 머리글 글자 — 열 순서 손잡이 아이콘 이름은 뺀다. */
 const headerText = (header: HTMLElement) => header.textContent?.replace(/drag_indicator$/, '');
 
 const tree = () => within(screen.getByRole('region', { name: t.panes.components }));
@@ -187,18 +178,15 @@ describe('ErpBomScreen', () => {
     const list = screen.getByRole('region', { name: t.panes.parents });
     expect(await within(list).findByText('SYN-PARENT')).toHaveClass('bom-tree-code');
     const search = urls().find((url) => url.pathname === '/mdm/items');
-    // 처음 유형은 전체라 유형 조건을 싣지 않고(사용자 지시 2026-11-25), 지난 자료도 본다.
     expect(search?.searchParams.has('itemTypeCode')).toBe(false);
     expect(screen.getByRole('combobox', { name: t.fields.itemType })).toHaveTextContent(
       t.fields.itemTypeAll,
     );
     expect(search?.searchParams.get('includeInactive')).toBe('true');
-    // BOM 있는 품목만이 처음부터 켜져 있다.
     expect(search?.searchParams.get('hasBom')).toBe('true');
     expect(screen.getByRole('checkbox', { name: t.fields.hasBom })).toBeChecked();
     expect(screen.getByText(t.empty.noParentTitle)).toBeInTheDocument();
     expect(urls().some((url) => url.pathname === BOMS_PATH)).toBe(false);
-    // 읽기 전용 안내 문구는 두지 않는다.
     expect(screen.queryByText(/고칠 수 없습니다/)).not.toBeInTheDocument();
   });
 
@@ -225,7 +213,6 @@ describe('ErpBomScreen', () => {
   it('품목코드 · 품목명 검색어를 목록 조건으로 싣는다', async () => {
     const { urls, user } = renderScreen([]);
     await screen.findByText('SYN-PARENT');
-    // 초기화는 바뀐 것이 있을 때만 보인다 — 처음 값(전체 유형 · BOM 있는 품목만)은 바뀐 것이 아니다.
     expect(screen.queryByRole('button', { name: messages.common.reset })).toBeNull();
 
     await user.type(screen.getByLabelText(t.fields.q), 'SYN');
@@ -301,7 +288,6 @@ describe('ErpBomScreen', () => {
     });
     expect(screen.getByRole('checkbox', { name: t.fields.hasBom })).not.toBeChecked();
 
-    // 처음 값에서 벗어났으니 초기화가 보이고, 누르면 처음 값으로 돌아가 다시 숨는다.
     await user.click(screen.getByRole('button', { name: messages.common.reset }));
     await waitFor(() => {
       expect(screen.getByRole('checkbox', { name: t.fields.hasBom })).toBeChecked();
@@ -340,14 +326,12 @@ describe('ErpBomScreen', () => {
     const { requests } = renderScreen([bomsRoute(), componentsRoute], '?item=7001');
 
     expect(await tree().findByText('SYN-CHILD-1')).toBeInTheDocument();
-    // 하이라키 위에 모품목 상세 — 품목 칸과 그 BOM 칸. 품목코드는 굵게.
     const facts = screen
       .getByRole('region', { name: t.parent.label })
       .querySelector<HTMLElement>('.erp-data-detail-fields') as HTMLElement;
     expect(within(facts).getByText('SYN-BOM')).toBeInTheDocument();
     expect(within(facts).getByText('1 SYN-EA')).toBeInTheDocument();
     expect(await within(facts).findByText('SYN-PARENT')).toHaveClass('bom-tree-code');
-    // 상세 칸은 품목명 · 품목코드 순(사용자 지시 2026-11-24) — 나머지 순서는 그대로.
     expect(
       Array.from(facts.querySelectorAll('dt'), (term) => term.textContent).slice(0, 3),
     ).toEqual([t.parent.itemName, t.parent.itemCode, t.parent.itemType]);
@@ -356,7 +340,6 @@ describe('ErpBomScreen', () => {
     expect(tree().getByText('1,000 SYN-EA')).toBeInTheDocument();
     expect(tree().getByText('5%')).toBeInTheDocument();
 
-    // 품목은 「코드 · 이름」 한 칸 — 하이라키 칸이 함께 낸다(사용자 지시 2026-11-25).
     expect(tree().getAllByRole('columnheader').map(headerText)).toEqual([
       t.tree.item,
       t.componentTable.requiredQty,
@@ -367,16 +350,13 @@ describe('ErpBomScreen', () => {
     const itemCell = rows[1]?.querySelectorAll('td')[0] as HTMLElement;
     expect(itemCell.querySelector('.bom-tree-code')?.textContent).toBe('SYN-CHILD-1');
     expect(within(itemCell).getByText('· 합성 자품목 1')).toBeVisible();
-    // 뿌리는 모품목, 그 아래 순번 1 이 먼저 선다(서버 순서와 무관).
     expect(rows[0]).toHaveTextContent('SYN-PARENT');
     expect(rows[1]).toHaveTextContent('SYN-CHILD-1');
     expect(rows[2]).toHaveTextContent('SYN-CHILD-2');
-    // 필수 여부는 「필수 · 선택」으로(「예 · 아니오」가 어색하다 — 사용자 지시 2026-11-24).
     const mandatoryOf = (row: HTMLElement | undefined) =>
       Array.from(row?.querySelectorAll('td') ?? []).at(-1)?.textContent;
     expect(mandatoryOf(rows[1])).toBe(t.values.mandatory);
     expect(mandatoryOf(rows[2])).toBe(t.values.optional);
-    // 뿌리는 하위 구성을 펼친 채로 서고, 자품목은 하위 BOM 이 없어 단추가 없다.
     expect(tree().getByRole('button', { name: 'SYN-PARENT · 합성 모품목 접기' })).toHaveAttribute(
       'aria-expanded',
       'true',
@@ -384,10 +364,8 @@ describe('ErpBomScreen', () => {
     expect(
       tree().queryByRole('button', { name: /SYN-CHILD-1 · 합성 자품목 1 (접기|펼치기)/ }),
     ).toBeNull();
-    // MES 확장 열(공정 등)은 보이지 않는다.
     expect(tree().queryByText('4444')).not.toBeInTheDocument();
 
-    // 읽기 전용 — 쓰기 요청이 나가지 않고, 고치는 단추도 없다.
     expect(requests.every((request) => request.method === 'GET')).toBe(true);
     expect(screen.queryByRole('button', { name: /저장|수정|등록|삭제/ })).not.toBeInTheDocument();
   });
@@ -402,7 +380,6 @@ describe('ErpBomScreen', () => {
     const rows = tree().getAllByRole('row').slice(1);
     const codeOf = (row: HTMLElement) => row.querySelector('.bom-tree-code')?.textContent;
     expect(rows.map(codeOf)).toEqual(['SYN-PARENT', 'SYN-CHILD-1', 'SYN-GRAND-1', 'SYN-CHILD-2']);
-    // 2단계 줄은 윗 단계 세로선(이어짐)과 마지막 형제의 └ 가지선을 갖는다.
     const grandCell = grand.closest('.bom-tree-cell');
     const rails = [...(grandCell?.querySelectorAll('.bom-tree-rail') ?? [])].map(
       (rail) => (rail as HTMLElement).dataset.line,
@@ -435,7 +412,6 @@ describe('ErpBomScreen', () => {
 
     const great = await tree().findByText('SYN-GREAT-1');
     const rails = [...(great.closest('.bom-tree-cell')?.querySelectorAll('.bom-tree-rail') ?? [])];
-    // 3단계 — 윗 단계 세로선 둘(1단계 이어짐 · 2단계 마지막이라 끊김) 다음 가지선.
     expect(rails.map((rail) => (rail as HTMLElement).dataset.line)).toEqual([
       'pass',
       'none',
@@ -467,7 +443,6 @@ describe('ErpBomScreen', () => {
 
     expect(await tree().findByText(t.tree.failed, {}, { timeout: 5000 })).toBeInTheDocument();
     const callsAfterFailure = subCalls;
-    // 실패한 채로 더 부르지 않는다(되풀이 없음).
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(subCalls).toBe(callsAfterFailure);
 

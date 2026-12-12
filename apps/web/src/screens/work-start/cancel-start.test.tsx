@@ -20,7 +20,6 @@ const enterWorkerNo = async (user: ReturnType<typeof renderScreen>['user'], work
   await user.click(within(dialog).getByRole('button', { name: t.worker.confirm }));
 };
 
-/* 단말이 들고 있는 사번은 화면 밖 «단일 자리»다 — 감지기 사이에 새지 않게 비운다. */
 beforeEach(() => {
   setWorkerSession(null);
 });
@@ -150,7 +149,6 @@ describe('P-02-01 목록 주간/야간 · 계획 시간 확인(omf-all-around#48
     isActive: true,
     breaks: [],
   };
-  /* 공장 시각(+07:00) 09:00 ~ 17:00 — 주간 안이다. */
   const DAY_PLAN = {
     plannedStartAt: '2026-09-02T09:00:00+07:00',
     plannedEndAt: '2026-09-02T17:00:00+07:00',
@@ -190,7 +188,6 @@ describe('P-02-01 목록 주간/야간 · 계획 시간 확인(omf-all-around#48
 
     await enterWorkerNo(rendered.user, WORKER.workerNo);
     await rendered.user.click(card);
-    /* 「선택한 작업지시」 안에는 문구를 두지 않는다 — 시작할 때 창이 말한다. */
     const sentence = t.selection.shiftMismatch('야간', '20:00 ~ 08:00');
     expect(screen.queryByText(sentence, { exact: false })).not.toBeInTheDocument();
 
@@ -258,7 +255,6 @@ describe('P-02-01 목록 주간/야간 · 계획 시간 확인(omf-all-around#48
     renderScreen({
       shifts: [DAY, NIGHT],
       workOrders: [
-        /* 24시간 계획이라도 교대를 정하지 않았으면 견주지 않는다. */
         {
           ...WORK_ORDER,
           plannedStartAt: '2026-09-02T08:00:00+07:00',

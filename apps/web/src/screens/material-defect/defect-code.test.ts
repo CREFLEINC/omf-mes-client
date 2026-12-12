@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { minorsOf, type DefectCode } from './defect-code';
 
-/** 담당자 검증 #108 ② — 대분류를 고르기 전에는 「불량 상세」에 아무것도 없다(대분류가 상세로 새지 않는다). */
 const CODES: DefectCode[] = [
   {
     defectCodeId: 1,

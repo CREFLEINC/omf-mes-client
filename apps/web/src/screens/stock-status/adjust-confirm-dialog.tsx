@@ -18,14 +18,6 @@ const t = messages.stockStatus.adjust.confirm;
 
 type PostRequest = components['schemas']['PostRequest'];
 
-/**
- * 확인 창의 갈래(명세 3-5 · 4-2).
- *
- * - `submit` — 창의 [조정 상신]: 등록 + 상신. 상신 사유를 받는다.
- * - `resubmit` — 조정 이력의 [조정 상신]: 이미 있는 전표를 (다시) 상신.
- * - `post` — [승인 없이 반영]: 영업일 · 발생 일시(기본: 지금)를 받는다.
- * - `postApproved` — 조정 이력의 [재고 전기]: 승인된 전표를 전기.
- */
 export type ConfirmKind = 'submit' | 'resubmit' | 'post' | 'postApproved';
 
 export type ConfirmPayload =
@@ -33,7 +25,6 @@ export type ConfirmPayload =
 
 export interface AdjustConfirmDialogProps {
   kind: ConfirmKind;
-  /** 이미 있는 전표면 그 번호 — 확인 창 맨 위에 보인다. */
   adjustmentNo: string | null;
   isSaving: boolean;
   banner?: ReactNode;
@@ -72,7 +63,6 @@ export const AdjustConfirmDialog = ({
   const [showError, setShowError] = useState(false);
   const reasonState = readReason(reason);
   const postErrors = validatePostDraft(post);
-  /* 상신 사유를 넣기 전에는 [상신]을 잠근다(사용자 지시 · omf-all-around#405). */
   const isReasonMissing = isSubmit && reasonState.kind !== 'ready';
 
   const confirm = (): void => {
@@ -159,7 +149,6 @@ export const AdjustConfirmDialog = ({
             )}
           </div>
           <div className="field-cell">
-            {/* 발생 일시는 날짜 · 시간을 한 칸에, 시간은 시계 아이콘(사용자 지시 2026-12-03 · 261125 팝업 시안). */}
             <DateTimeField
               label={t.occurredAt}
               required

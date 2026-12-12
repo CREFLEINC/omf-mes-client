@@ -33,7 +33,6 @@ describe('DOCUMENT_TYPES — 고정 OpenAPI 목록', () => {
     expect(isDocumentTypeListPending(DOCUMENT_TYPES)).toBe(false);
   });
 
-  /* 표를 인자로 받는 것이 자리표시 규율의 핵심이다 — 채우면 판정이 뒤집힌다. */
   it('채운 표를 넘기면 판정이 뒤집힌다', () => {
     expect(isDocumentTypeListPending(documentTypeFixtures)).toBe(false);
   });
@@ -60,10 +59,6 @@ describe('findSelectableDocumentType', () => {
     );
   });
 
-  /*
-   * ⛔ **비활성 유형은 조회에 쓸 수 없다.** 주소를 손으로 고쳐 넣어도 마찬가지여야 한다 —
-   * 비활성은 화면이 정한 사실이므로 화면의 어느 경로에서도 같게 지켜져야 한다.
-   */
   it('고를 수 없는 유형은 null이다 — 표에 있어도 마찬가지다', () => {
     expect(findDocumentType('INBOUND_RECEIPT', documentTypeFixtures)).not.toBeNull();
     expect(findSelectableDocumentType('INBOUND_RECEIPT', documentTypeFixtures)).toBeNull();
@@ -79,7 +74,6 @@ describe('toDocumentTypeOptions', () => {
     expect(toDocumentTypeOptions(DOCUMENT_TYPES)).toHaveLength(9);
   });
 
-  /* 차례를 바꾸지 않는다 — 값이 어떤 차례로 오는지가 뜻일 수 있다. */
   it('표의 차례 그대로 옮긴다', () => {
     expect(toDocumentTypeOptions(documentTypeFixtures).map((option) => option.value)).toEqual([
       'GOODS_RECEIPT',
@@ -88,7 +82,6 @@ describe('toDocumentTypeOptions', () => {
     ]);
   });
 
-  /* 목록에서 빼지 않는다 — 빼면 왜 그 유형이 없는지 화면 어디에서도 읽을 수 없다. */
   it('고를 수 없는 유형을 목록에 두되 비활성한다', () => {
     const options = toDocumentTypeOptions(documentTypeFixtures);
 
@@ -111,7 +104,6 @@ describe('describeDisabledTypes', () => {
     expect(describeDisabledTypes(DOCUMENT_TYPES)).toBeUndefined();
   });
 
-  /* 이름만 내면 왜 막혔는지, 사유만 내면 어느 유형이 막혔는지 알 수 없다 — 둘을 함께 낸다. */
   it('막힌 유형의 이름과 사유를 함께 낸다', () => {
     const note = describeDisabledTypes(documentTypeFixtures);
 
@@ -120,10 +112,6 @@ describe('describeDisabledTypes', () => {
     expect(note).not.toContain('합성 유형 가');
   });
 
-  /*
-   * 둘 이상 막히면 앞 사유의 끝과 뒤 이름의 시작이 한 문장처럼 붙어 읽힌다 —
-   * 경계를 눈에 보이는 표식으로 가른다.
-   */
   it('막힌 유형이 둘이면 경계가 보이게 가른다', () => {
     const note = describeDisabledTypes([
       { code: 'PURCHASE_ORDER', label: '가', cancelResource: null, disabledReason: '사유 하나' },
@@ -135,39 +123,22 @@ describe('describeDisabledTypes', () => {
 });
 
 describe('cancelResourceOf', () => {
-  /**
-   * ⭐ **표가 비어 있는 동안 어떤 유형에서도 취소가 서지 않는다.** 유형↔취소 리소스 규약을
-   * 계약이 내려 주지 않아 표가 비어 있는 것이 지금의 사실이고, 그 상태에서 리소스를 지어내면
-   * 화면이 **없는 주소로 취소 요청을 보낸다.**
-   */
   it('고정 표에서 입고 취소 리소스를 얻는다', () => {
     expect(cancelResourceOf('GOODS_RECEIPT', DOCUMENT_TYPES)).toBe('goods-receipts');
   });
 
-  /* ⭐ 표에 값이 생기면 **그것만으로** 취소 경로가 정해진다 — 다른 자리는 바뀌지 않는다. */
   it('표를 채우면 그 유형의 리소스를 낸다', () => {
     expect(cancelResourceOf('GOODS_ISSUE', documentTypeFixtures)).toBe('goods-receipts');
   });
 
-  /**
-   * 계약의 취소 경로는 셋뿐이라 **덮는 유형 중 일부에는 취소가 없다.** 없음을 없음으로 낸다 —
-   * 아무 리소스나 채워 넣으면 취소가 없는 문서에 취소 요청이 나간다.
-   */
   it('취소 리소스가 없는 유형은 null이다', () => {
     expect(cancelResourceOf('GOODS_RECEIPT', documentTypeFixtures)).toBeNull();
   });
 
-  /* 표에 아예 없는 코드도 마찬가지다 — 이 화면이 다루는 유형이 아니다. */
   it('표에 없는 코드는 null이다', () => {
     expect(cancelResourceOf('SYN_DOC_TYPE_ZZ', documentTypeFixtures)).toBeNull();
   });
 
-  /**
-   * ⭐ **고를 수 없는 유형은 리소스가 적혀 있어도 내지 않는다** — 목록·상세와 **같은 잣대**다.
-   * 갈리면 손으로 고친 주소(`?ty=…`)가 비활성 유형으로 취소 요청을 내보내는 길이 된다.
-   *
-   * 픽스처의 「합성 유형 다」가 **비활성인데 리소스를 갖고 있어** 이 가드가 실제로 재어진다.
-   */
   it('고를 수 없는 유형은 리소스가 있어도 null이다', () => {
     expect(findDocumentType('INBOUND_RECEIPT', documentTypeFixtures)?.cancelResource).toBe(
       'goods-issues',

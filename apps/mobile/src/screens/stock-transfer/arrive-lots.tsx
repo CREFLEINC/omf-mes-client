@@ -14,10 +14,6 @@ interface ArriveLotsProps {
   uomOf: (uomId: number) => string;
 }
 
-/**
- * 도착할 LOT 표(읽기만) — No · 품목코드 · LOT 끝 / 품목명 · 반출 수량. 전에는 도착 화면에 무엇을 옮기는지가 없었다
- * (사용자 지시 2026-11-20, 반출 LOT 표와 같은 모양).
- */
 export const ArriveLots = ({ lines, itemOf, lotNoOf, uomOf }: ArriveLotsProps) => (
   <section className="transfer-tally" aria-label={t.arrive.lots}>
     <h2 className="transfer-tally__title">

@@ -17,8 +17,6 @@ export const materialLocationKeys = {
 const fetchBalances = async (client: Client, lotId: number): Promise<InventoryBalance[]> => {
   const data = await runRequest(() =>
     client.GET('/inventory/balances', {
-      // 창고를 모른 채 들어오는 경로다. 위치별로 갈라야 한 LOT이 여러 자리에 있는 것이 보이고,
-      // 잔액 0인 줄까지 받아야 소진된 자리를 표시할 수 있다.
       params: { query: { lotId, groupBy: 'LOCATION', includeZero: true } },
     }),
   );
@@ -45,7 +43,6 @@ export const useLotBalances = (lotId: number | null): UseQueryResult<InventoryBa
 const fetchHolds = async (client: Client, lotId: number): Promise<LotHold[]> => {
   const data = await runRequest(() =>
     client.GET('/trace/lots/{lotId}/holds', {
-      // 해제된 보류까지 보이면 지금 묶여 있는 것으로 읽힌다.
       params: { path: { lotId }, query: { activeOnly: true } },
     }),
   );

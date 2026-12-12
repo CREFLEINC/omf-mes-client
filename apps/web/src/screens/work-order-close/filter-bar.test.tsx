@@ -178,14 +178,12 @@ describe('WorkOrderCloseFilterBar', () => {
     expect(productionOrders[1]).toHaveAccessibleName('Synthetic plan B');
     expect(productionOrders[2]).toHaveAccessibleName('Synthetic plan A');
     await user.keyboard('{Escape}');
-    /* 마감 상태는 체크 박스(사용자 결정 2026-12-10) — 「전체」 없이 부르는 쪽 차례 그대로. */
     const statuses = within(screen.getByRole('group', { name: t.status })).getAllByRole('checkbox');
     expect(statuses).toHaveLength(2);
     expect(statuses[0]).toHaveAccessibleName('Ready');
     expect(statuses[1]).toHaveAccessibleName('Hold');
   });
 
-  /* 칸 아래 안내문은 두지 않는다(사용자 지시 2026-11-29) — 고를 수 없는 칸은 잠그기만 한다. */
   it('disables unavailable productionOrder choices without a note under the field', () => {
     const { container } = renderBar({ productionOrderDisabled: true });
     const select = screen.getByRole('combobox', { name: t.productionOrder });
@@ -235,7 +233,6 @@ describe('WorkOrderCloseFilterBar', () => {
   it('delegates reset without changing the local draft or adding actions', async () => {
     const user = userEvent.setup();
     const { onReset } = renderBar();
-    /* 처음 값 그대로면 「초기화」가 없다(C-6). */
     expect(screen.queryByRole('button', { name: t.reset })).not.toBeInTheDocument();
     const start = screen.getByLabelText(t.plannedStartFrom);
     const end = screen.getByLabelText(t.plannedStartTo);
@@ -244,7 +241,6 @@ describe('WorkOrderCloseFilterBar', () => {
     expect(onReset).toHaveBeenCalledTimes(1);
     expect(start).toHaveTextContent('2026-08-01');
     expect(end).toHaveTextContent('2026-08-02');
-    /* 계획 시작일 달력 단추 둘(시작 · 끝)과 조회 · 초기화 · 조건 더보기뿐이다. */
     expect(screen.getAllByRole('button')).toHaveLength(5);
   });
 
@@ -286,7 +282,6 @@ describe('WorkOrderCloseFilterBar', () => {
     const { onSearch } = renderBar({ appliedFilters: filters });
 
     expect(screen.getByText(t.chipJudgment('미달'))).toBeVisible();
-    /* 보이는 칸(P/O · 계획 시작일 · 마감 상태)은 칩으로 겹쳐 적지 않는다. */
     expect(screen.getAllByRole('button', { name: /조건 제거$/ })).toHaveLength(1);
 
     await user.click(
@@ -340,7 +335,6 @@ describe('WorkOrderCloseFilterBar', () => {
       expect.objectContaining({ statusCode: 'CLOSED:NOT_FINALIZED' }),
     );
 
-    /* 다른 상태를 더 체크하면 자재 정산은 풀리고 칸이 막힌다. */
     await user.click(screen.getByRole('checkbox', { name: 'Hold' }));
     expect(settlement).toBeDisabled();
     await user.click(screen.getByRole('button', { name: t.search }));
@@ -349,7 +343,6 @@ describe('WorkOrderCloseFilterBar', () => {
     );
     unmount();
 
-    /* 걸린 자재 정산은 접힌 칸이라 칩 — ×는 마감 체크만 남긴다. */
     const second = renderBar({
       statusOptions: options,
       appliedFilters: { ...applied, statusCode: 'CLOSED:CONSUMPTION_MISMATCH' },

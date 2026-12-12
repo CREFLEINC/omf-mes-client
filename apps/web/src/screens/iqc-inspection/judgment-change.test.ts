@@ -4,7 +4,6 @@ import { autoJudgmentOf, expectedJudgmentOf, needsJudgmentChangeReason } from '.
 
 const draft = (accepted: string, rejected: string, held: string) => ({ accepted, rejected, held });
 
-/** omf-all-around#125 — 서버 `expectedJudgment` 와 같은 규칙(장부 P-70). */
 describe('expectedJudgmentOf', () => {
   it.each([
     [draft('100', '0', '0'), 'ACCEPTED'],
@@ -26,7 +25,6 @@ describe('expectedJudgmentOf', () => {
   });
 });
 
-/** #197 — 검사 기준(합격판정개수)이 없어도 전량 합격이면 「합격」을 채운다. */
 describe('autoJudgmentOf', () => {
   it('합격판정개수가 있으면 자동 판정과 같다', () => {
     expect(autoJudgmentOf(draft('94', '6', '0'), 5, 100)).toBe('REJECTED');
@@ -35,7 +33,6 @@ describe('autoJudgmentOf', () => {
   it.each([
     [draft('100', '', ''), 'ACCEPTED'],
     [draft('100', '0', '0'), 'ACCEPTED'],
-    /* 불량이 하나라도 있으면 불합격 — 합계가 맞지 않아도(사용자 지시 2026-10-29). */
     [draft('99', '1', '0'), 'REJECTED'],
     [draft('50', '1', '0'), 'REJECTED'],
     [draft('99', '0', '1'), null],

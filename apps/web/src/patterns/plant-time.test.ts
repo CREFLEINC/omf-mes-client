@@ -8,10 +8,6 @@ import {
   toPlantDateTimeParts,
 } from './plant-time';
 
-/*
- * ⭐ 결과는 실행 환경의 TZ 와 무관해야 한다 — 변환 기준이 `PLANT_TIME_ZONE` 고정값이기 때문이다.
- * (TZ=UTC · TZ=Asia/Seoul 두 가지로 돌려 확인한다.)
- */
 describe('toPlantDateTimeParts — 공장 시각(Asia/Ho_Chi_Minh) 표시', () => {
   it('기준 시간대는 베트남이다', () => {
     expect(PLANT_TIME_ZONE).toBe('Asia/Ho_Chi_Minh');

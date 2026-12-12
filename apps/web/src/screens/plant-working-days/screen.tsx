@@ -49,7 +49,6 @@ const t = messages.plantWorkingDays;
 const w = t.workspace;
 const NO_SCOPES: readonly DataScope[] = [];
 
-/** `YYYY-MM-DD` → `MM-DD`. */
 const monthDay = (iso: string): string => iso.slice(5);
 const weekdayOf = (iso: string): string => t.weekdays[dayOfWeek(iso)] ?? '';
 
@@ -57,25 +56,15 @@ interface Row {
   plant: Plant;
   today: string;
   saved: WeeklyWorkingDays;
-  /** 지금 적용 중인 행의 시작일. 행이 없으면 null. */
   since: string | null;
 }
 
-/**
- * W-CO-15 공장 근무일 설정(003 계획 기반 출고 요청 · US7, FR-033).
- *
- * 공장 목록 표에서 공장마다 주 5일제 · 주 6일제를 한 번에 고른다(검토 7 확정). 저장은 바뀐 공장만
- * 운영 정책 `WEEKLY_WORKING_DAYS` 의 「그날부터 적용」 행으로 남는다(R-10). 머리 · 안내 배너 · 저장 규칙은
- * W-CO-14 를 따른다.
- */
 export const PlantWorkingDaysScreen = () => {
   const toast = useToast();
   const { session } = useSession();
   const plants = usePlants(session?.scopes ?? NO_SCOPES);
   const policies = useWorkingDayPolicies();
-  /** 공장별로 고친 값. 저장한 값과 같으면 지운다. */
   const [edits, setEdits] = useState<ReadonlyMap<number, WeeklyWorkingDays>>(new Map());
-  /* 공장 이름 검색 — 화면 안에서만 거른다(#358). 저장은 거른 것과 무관하게 바뀐 공장 전부다(종전과 같다). */
   const [search, setSearch] = useState('');
   const searchRef = useFitPlaceholderWidth(w.searchPlaceholder);
   const [keyword, setKeyword] = useState('');
@@ -98,10 +87,6 @@ export const PlantWorkingDaysScreen = () => {
     }) ?? [];
 
   const valueOf = (row: Row): WeeklyWorkingDays => edits.get(row.plant.plantId) ?? row.saved;
-  /*
-   * 고친 값이 지금 저장된 값과 다를 때만 「수정」이다 — 처음 값으로 되돌리면(기본값 공장 포함) 빠지고,
-   * 여러 공장 저장이 중간에 멈추면 앞 공장은 저장돼 다시 받은 값과 같아지므로 바뀐 줄에서 빠진다.
-   */
   const isChanged = (row: Row): boolean => {
     const edit = edits.get(row.plant.plantId);
     return edit !== undefined && edit !== row.saved;
@@ -124,7 +109,6 @@ export const PlantWorkingDaysScreen = () => {
     setEdits(new Map());
   };
 
-  /* 충돌(409) 뒤 — 고친 값을 버리고 남이 저장한 값을 다시 받는다. */
   const reload = (): void => {
     revert();
     void policies.refetch();
@@ -156,7 +140,6 @@ export const PlantWorkingDaysScreen = () => {
     {
       key: 'days',
       align: 'center',
-      /* 주 5일제 · 주 6일제 고르개가 잘리지 않는 폭(#358 — 열 폭 끌기를 단 뒤 기본 폭). */
       width: '340px',
       header: t.columns.days,
       render: (row) => (
@@ -186,7 +169,6 @@ export const PlantWorkingDaysScreen = () => {
       key: 'example',
       align: 'center',
       header: t.columns.example,
-      /* 날짜만 굵게 · 건너뛴 휴일은 옆 흐린 보조 글(사용자 지시 2026-11-26). 계산은 종전 그대로. */
       render: (row) => {
         const { date, skipped } = previousWorkingDay(exampleDate, valueOf(row));
         return (
@@ -206,12 +188,10 @@ export const PlantWorkingDaysScreen = () => {
       align: 'center',
       width: '140px',
       header: t.columns.lastChanged,
-      /* 지금 적용 중인 설정을 저장한 날(저장하면 그날부터 적용된다). 서버가 시각은 주지 않아 날짜까지만. */
       render: (row) => row.since ?? t.values.none,
     },
   ];
 
-  /* 열 순서 · 폭은 사용자가 바꾸고 브라우저에 남는다(단말 관리와 같다 · #358). */
   const orderedColumns = useColumnOrder('omf-mes:plant-working-days:columns:order', columns);
   const resizable = useColumnWidths('omf-mes:plant-working-days:columns', orderedColumns);
   const fit = useFitColumns(resizable.columns);
@@ -219,7 +199,6 @@ export const PlantWorkingDaysScreen = () => {
   const shownRows = rows.filter(
     (row) => needle === '' || row.plant.plantName.toLowerCase().includes(needle),
   );
-  /* 공장은 한 번에 다 받는 작은 목록이라 화면 안에서 쪽을 나눈다. */
   const plantPage = useClientPage(shownRows);
 
   const loadError = (error: unknown, onRetry: () => void) => (
@@ -263,13 +242,11 @@ export const PlantWorkingDaysScreen = () => {
             empty={<ListEmpty title={rows.length === 0 ? t.state.noPlants : w.empty} />}
           />
         </div>
-        {/* 0건이어도 쪽 이동 줄은 늘 보인다(단추는 잠긴 채 · #360). */}
         <PageNav {...plantPage.nav} buttonSize="md" />
       </>
     );
   };
 
-  /* 표가 설 때만 건수 · 되돌리기 · 저장을 단다(종전: 표 아래 단추도 표가 설 때만). */
   const canSave =
     !plants.isError &&
     !policies.isError &&
@@ -279,7 +256,6 @@ export const PlantWorkingDaysScreen = () => {
 
   return (
     <div className="plant-working-days-workspace">
-      {/* 저장 안 한 변경 창은 사용자 관리 화면과 같은 모양 · 문구(사용자 지시 2026-11-24). */}
       <LeaveGuard
         when={isDirty}
         discardTitle={t.discard.title}
@@ -289,10 +265,6 @@ export const PlantWorkingDaysScreen = () => {
         showCloseButton={false}
         size="sm"
       />
-      {/*
-       * 머리글(경로 · 화면 이름)은 두지 않는다 — 사이드바가 위치를 말한다(단말 관리와 같은 틀 · #358).
-       * 사용자 지시: 상세 상자가 없다 — 조회 조건 상자 + 목록 상자 하나. 나눌 상세가 없어 배치 단추 · 목록 접기도 두지 않는다.
-       */}
       <section
         ref={aboveRef}
         className="pane po-board-filter list-detail-filter"
@@ -311,7 +283,6 @@ export const PlantWorkingDaysScreen = () => {
           />
           <div className="filter-actions field-cell-unlabeled">
             <Button onClick={() => setKeyword(search)}>{w.apply}</Button>
-            {/* 초기화는 검색어가 처음 값(빈칸)과 다를 때만 보인다. */}
             {hasChangedFilters({ q: '' }, { q: search }, { q: keyword }) && (
               <Button
                 variant="outlined"
@@ -327,16 +298,10 @@ export const PlantWorkingDaysScreen = () => {
         </div>
       </section>
 
-      {/* 목록 상자는 창 바닥까지 — 다른 시스템 관리 화면과 같은 아래 여백(#358). */}
       <section ref={splitRef} className="pane plant-working-days-pane" aria-label={w.list}>
-        {/*
-         * 제목 줄 「공장 목록 N건」 — 주간 근무일이 무엇을 세는 값인지는 제목 옆 ⓘ(관리웹 정리 시안 A).
-         * 되돌리기 · 저장은 제목 줄 오른쪽 끝(저장 범위 · 동작은 종전과 같다: 바뀐 공장 전부).
-         */}
         <div className="po-board-list-head plant-working-days-head">
           <h2 className="pane-title info-label">
             {w.list}
-            {/* 예시 생산일 · 계산 기준도 ⓘ 하나에 — 표 위 안내 줄은 두지 않는다(사용자 지시 2026-11-26). */}
             <InfoTip
               text={`${t.exampleNote.lead(monthDay(exampleDate), weekdayOf(exampleDate))}\n${t.description}`}
             />

@@ -28,7 +28,6 @@ describe('ResubmitPane — 미상신 전표', () => {
     expect(screen.getByLabelText(t.formFields.submitReason)).toBeInTheDocument();
   });
 
-  /** 형식 유도는 두 자리에서 **같은 문구**로 한다 — 규칙이 갈리면 사유의 모양도 갈린다. */
   it('발의 폼과 같은 예시를 쓴다', () => {
     renderPane();
 
@@ -48,16 +47,6 @@ describe('ResubmitPane — 미상신 전표', () => {
     expect(onChangeReason).toHaveBeenLastCalledWith('가');
   });
 
-  /**
-   * **통지가 문면으로 지정한 낱말**(#124) — 이 버튼은 「재상신」이 아니라 **「재요청」**이다.
-   *
-   * 나머지 시험은 `t.actions.resubmit` **키로 조회**해서 값이 무엇이든 늘 통과하므로,
-   * 보이는 글자를 직접 무는 자리를 하나 둔다.
-   *
-   * **구획 이름과 짝을 이룬다.** 구획은 「승인 재요청」이고 버튼은 「재요청」이다 —
-   * 구획이 발의 자리의 버튼(`actions.submitDisposal`)과 같은 글자가 되면 서로 다른 키 둘이
-   * 한 문구를 갖게 되고, 왜 이 자리에 「재」요청이 서는지도 이름이 말하지 못한다.
-   */
   it('버튼의 보이는 글자가 통지 문면 그대로이고 구획 이름과 짝을 이룬다', () => {
     renderPane();
 
@@ -66,7 +55,6 @@ describe('ResubmitPane — 미상신 전표', () => {
     const pane = screen.getByRole('region', { name: t.resubmit.label });
 
     expect(pane).toBeInTheDocument();
-    /* 짝 — 구획 이름이 버튼 낱말을 담되, 발의 자리의 버튼과 같은 글자가 되지 않는다. */
     expect(t.resubmit.label).toContain(t.actions.resubmit);
     expect(t.resubmit.label).not.toBe(t.actions.submitDisposal);
   });
@@ -83,7 +71,6 @@ describe('ResubmitPane — 미상신 전표', () => {
 });
 
 describe('ResubmitPane — 잠금', () => {
-  /** **사유 없이 잠그지 않는다**(배치 규범 4) — 무엇을 해야 풀리는지 버튼 옆에서 읽힌다. */
   it('막히면 버튼이 잠기고 사유가 버튼에 이어진다', () => {
     renderPane({ blockReason: t.actionReasons.needsReason });
 
@@ -94,7 +81,6 @@ describe('ResubmitPane — 잠금', () => {
     expect(button).toHaveAccessibleDescription(t.actionReasons.needsReason);
   });
 
-  /** **첫째 겹**이다 — 전송 중에 사유가 바뀌면 확인한 것과 나가는 것이 갈린다. */
   it('전송 중에는 사유 칸과 버튼이 함께 잠긴다', () => {
     renderPane({ reason: '사유', isLocked: true });
 
@@ -112,10 +98,6 @@ describe('ResubmitPane — 잠금', () => {
 });
 
 describe('ResubmitPane — 올릴 수 없는 전표', () => {
-  /**
-   * 칠 수 있는데 보낼 수 없는 칸은 사용자가 쓴 글을 버리게 만든다 — 무엇이 막혔는지는
-   * 버튼 옆 사유가 말한다.
-   */
   it('이미 상신된 품의에는 사유 칸이 없고 그 사실을 말한다', () => {
     renderPane({ submission: 'submitted', blockReason: t.actionReasons.alreadySubmitted });
 
@@ -124,10 +106,6 @@ describe('ResubmitPane — 올릴 수 없는 전표', () => {
     expect(screen.getByRole('button', { name: t.actions.resubmit })).toBeDisabled();
   });
 
-  /**
-   * **셋째 갈래를 미상신과 같은 모양으로 보이지 않는다.** 값이 실려 온 이상 이미 올라갔을 수
-   * 있고, 그때 다시 올리면 결재 요청이 두 벌이 된다.
-   */
   it('상신 여부를 확인할 수 없으면 올리지 못하는 자리가 된다', () => {
     renderPane({ submission: 'unusable', blockReason: t.actionReasons.submissionUnknown });
 

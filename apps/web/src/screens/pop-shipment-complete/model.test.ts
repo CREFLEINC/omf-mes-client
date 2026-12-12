@@ -23,8 +23,6 @@ import {
   uomOf,
 } from './model';
 
-/** P-04-07 출하 완료 — 화면 규칙(피처 010 · omf-all-around#305). */
-
 describe('P-04-07 막는 이유 묶기', () => {
   it('US1-4·US1-7·Q8 — 같은 이유는 한 카드로 묶고 피킹 → 미검사 → 불합격 순서로 선다', () => {
     const groups = groupBlockers([
@@ -210,7 +208,6 @@ describe('둘러보기 보완(T055)', () => {
     expect(directCodeOf('shpreq:SR-261118-001')).toBe('SHPREQ:SR-261118-001');
   });
 
-  /* 다른 탭 이름도 단말 언어를 따른다(작업자 관점 점검 2026-12-09 — 전에는 이 탭만 따랐다). */
   it('W-7 「출하 완료」 탭 이름은 단말 언어를 따른다 — 다른 탭도 같다', () => {
     const entry = POP_SCREENS.find((screen) => screen.code === 'P-04-07');
     const rework = POP_SCREENS.find((screen) => screen.code === 'P-04-03');

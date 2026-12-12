@@ -39,11 +39,9 @@ const renderPane = (overrides: Partial<Parameters<typeof PlanListPane>[0]> = {})
 };
 
 describe('PlanListPane — 목록 표시', () => {
-  /* 기준코드 · 기준명 열은 걷었다(사용자 지시 2026-11-27) — 코드 · 이름은 상세의 기준 정보에서 본다. */
   it('유형과 품목·상태·사용 열을 낸다 — 기준코드 · 기준명 · 승인 열은 없다', () => {
     renderPane();
 
-    /* 머리칸에는 열 순서를 옮기는 손잡이 아이콘 글자(drag_indicator)가 함께 있다 — 이름만 견준다. */
     const headers = screen
       .getAllByRole('columnheader')
       .map((cell) => cell.textContent?.replace('drag_indicator', ''));
@@ -62,7 +60,6 @@ describe('PlanListPane — 목록 표시', () => {
     );
   });
 
-  /* 줄을 고르는 단추는 검사 유형 칸 — 화면 낭독기에는 기준명까지 읽힌다(기준명 열이 없다). */
   it('검사 유형 단추를 누르면 그 기준 번호를 알린다', async () => {
     const { onSelect, user } = renderPane();
 
@@ -71,25 +68,21 @@ describe('PlanListPane — 목록 표시', () => {
     expect(onSelect).toHaveBeenCalledWith(3003);
   });
 
-  /* 줄 아무 곳이나 눌러도 고른다 — 검사 조회·판정 목록과 같다(omf-all-around#196). */
   it('단추 밖의 칸(품목명)을 눌러도 그 줄의 기준을 고른다', async () => {
     const { onSelect, user } = renderPane();
 
-    /* 머리줄 다음이 첫 줄 — 둘째 기준 줄의 셋째 칸(품목명) */
     const row = screen.getAllByRole('row')[2]!;
     await user.click(within(row).getAllByRole('cell')[2]!);
 
     expect(onSelect).toHaveBeenCalledWith(inspectionPlanFixtures[1]?.inspectionPlanId);
   });
 
-  /* 표 아래 「선택한 검사 기준: …」 줄은 걷었다(사용자 지시 · #196). */
   it('고른 기준이 있어도 표 아래에 선택 문구를 내지 않는다', () => {
     renderPane({ selectedPlanId: inspectionPlanFixtures[1]?.inspectionPlanId ?? null });
 
     expect(screen.queryByText(/선택한 검사 기준/)).not.toBeInTheDocument();
   });
 
-  /* 실패를 「등록된 검사기준이 없습니다」로 보이면 사실과 다른 안내가 된다. */
   it('조회 실패 표시가 있으면 표와 빈 상태를 함께 내지 않는다', () => {
     renderPane({ plans: [], loadError: <p>불러오지 못했습니다</p> });
 

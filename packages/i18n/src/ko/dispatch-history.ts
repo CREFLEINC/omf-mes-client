@@ -1,4 +1,3 @@
-/** W-CO-13 알림 발송 이력 — 이벤트 처리 결과와 수신자별 Zalo 결과(001 신설, 결정 #20). */
 export const dispatchHistory = {
   panes: { dispatches: '이벤트 처리 결과', deliveries: 'Zalo 발송 상세' },
   filters: {
@@ -8,17 +7,13 @@ export const dispatchHistory = {
     deliveryStatus: '상태',
     all: '전체',
     search: '조회',
-    /* 조회 상자 선택칸 이름(#358). 칩 · 「조건 제거」는 위 이름 그대로. 결과는 위 줄 오른쪽 칩으로 거른다(#358). */
     eventSelect: '이벤트 선택',
     departmentSelect: '부서 선택',
-    /** 「조건 더보기」에 접힌 부서 조건의 칩(C-6). */
     chipDepartment: (name: string): string => `부서: ${name}`,
-    /** 이벤트 선택지의 묶음 이름 — 기존 6종 뒤에 인계 작업 10종(피처 002). */
     eventGroup: '이벤트',
     handoverGroup: '인계 작업',
   },
   results: { NOTIFIED: '알림', SKIPPED: '발송 생략' },
-  /** 알리지 않은 이유(data-model §5). */
   skipReasons: {
     DEPARTMENT_UNRESOLVED: '부서 미확인',
     EVENT_DISABLED: '이벤트 OFF',
@@ -27,7 +22,6 @@ export const dispatchHistory = {
     APPROVER_INACTIVE: '결재자 비활성',
   },
   skipped: (reason: string): string => `발송 생략: ${reason}`,
-  /** 상태 네 가지 — `PENDING`·`SENDING` 은 「대기」로 합친다(설계 W-CO-13). */
   deliveryStatus: { PENDING: '대기', SENT: '성공', FAILED: '실패', EXPIRED: '만료' },
   zaloSummary: (
     sent: number,
@@ -63,7 +57,6 @@ export const dispatchHistory = {
     periodReversed: '종료일이 시작일보다 앞설 수 없습니다.',
     periodTooLong: '기간은 31일까지 조회할 수 있습니다',
   },
-  /** 조회 조건 · 목록 · 상세 통일 배치(omf-all-around#358). */
   workspace: {
     filter: '조회 조건',
     list: '처리 결과 목록',

@@ -12,7 +12,6 @@ export type WorkOrderCloseRemainderDisposition = NonNullable<
 export interface WorkOrderCloseInputDraft {
   remainderDisposition: WorkOrderCloseRemainderDisposition | null;
   varianceReasonCode: string;
-  /** 소멸을 골랐을 때의 이유 — 계약 `remarks`. 소멸이 아니면 보내지 않는다. */
   remarks: string;
 }
 

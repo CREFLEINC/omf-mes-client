@@ -36,13 +36,11 @@ import type { Equipment } from './types';
 
 const t = messages.gaugeMaster;
 
-/** 요청한 그룹에 맞는 코드값을 준다 — 세 그룹이 한 경로를 쓴다. */
 const codeValuesFor = (codeGroupCode: string | null): CodeValue[] => {
   if (codeGroupCode === 'CYCLE_TYPE') return cycleCodeValues;
   if (codeGroupCode === 'CALIBRATION_HISTORY_TYPE') return historyTypeCodeValues;
   if (codeGroupCode === 'CALIBRATION_RESULT') return resultCodeValues;
 
-  /* ⛔ 계측기 계열은 `INSTRUMENT_TYPE` 이다 — `EQUIPMENT_TYPE` 은 설비 계열 몫이다. */
   return codeGroupCode === 'INSTRUMENT_TYPE' ? typeCodeValues : statusCodeValues;
 };
 
@@ -60,7 +58,6 @@ interface RenderOptions {
   respondCalibrationWrite?: (request: Request) => Response;
 }
 
-/** 나간 쓰기 하나. 없으면 시험이 거기서 멈추는 편이 낫다 — 다음 단언이 헛통과하지 않는다. */
 const onlyWrite = (writes: readonly Request[]): Request => {
   const [first] = writes;
 
@@ -69,19 +66,14 @@ const onlyWrite = (writes: readonly Request[]): Request => {
   return first;
 };
 
-/** 경로 끝의 식별자. 스텁이 늘 같은 건을 돌려주지 않게 한다. */
 const idOf = (request: Request): number => Number(new URL(request.url).pathname.split('/').at(-1));
 
-/** 요청이 실제로 무엇을 실어 갔는지 본다 — 조건을 서버로 몰았음을 그것으로 증명한다. */
 const renderScreen = (options: RenderOptions = {}) => {
   const sent: URL[] = [];
   const codeValueSent: URL[] = [];
-  /** 공장 조회가 실어 간 조건 — 문 닫은 공장까지 받아 오는지 본다 */
   const plantSent: URL[] = [];
-  /** 검교정 이력 조회가 실어 간 조건 — 고른 계측기로 좁혔는지 본다 */
   const calibrationSent: URL[] = [];
 
-  /** 쓰기 요청 원본 — 본문과 헤더를 그대로 본다 */
   const writes: Request[] = [];
 
   const defaultDetail = (request: Request): Response => {
@@ -174,16 +166,13 @@ const renderScreen = (options: RenderOptions = {}) => {
 };
 
 const listPane = () => screen.getByRole('region', { name: t.paneTitle });
-/** 조회 조건 상자 — 목록과 따로 선다(#350 통일 배치 · #369). 계측기 등록 단추도 여기 있다. */
 const filterPane = () => screen.getByRole('region', { name: messages.common.paneList.filter });
 
-/** 조회 줄의 상태 칸에서 고른다 — 고르는 즉시 걸린다(사용 여부 · 폐기 포함을 합침 · 2026-12-09 안 B). */
 const pickStatus = async (user: ReturnType<typeof userEvent.setup>, label: string) => {
   await user.click(within(filterPane()).getByRole('combobox', { name: t.filters.statusLabel }));
   await user.click(await screen.findByRole('option', { name: label }));
 };
 
-/** 조회 줄의 검교정 칸에서 「기한 지남」을 고른다 — 고르는 즉시 걸린다. */
 const pickOverdue = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(
     within(filterPane()).getByRole('combobox', { name: t.filters.calibrationLabel }),
@@ -191,14 +180,12 @@ const pickOverdue = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('option', { name: t.filters.calibrationOverdue }));
 };
 
-/** 줄을 골라 상세 머리의 [수정]으로 수정 창을 연다(관리 열을 걷음 · 2026-12-09 안 B). */
 const openEditOf = async (user: ReturnType<typeof userEvent.setup>, code: string) => {
   await user.click(within(await rowOf(code)).getByRole('cell', { name: code }));
   await user.click(await screen.findByRole('button', { name: t.actions.editRow(code) }));
   return screen.findByRole('dialog');
 };
 
-/* 목록 줄만 짚는다 — 상세 표에도 같은 번호 칸이 선다(#369). */
 const rowOf = async (code: string) => {
   const cell = await within(await screen.findByRole('region', { name: t.paneTitle })).findByRole(
     'cell',
@@ -217,10 +204,6 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     expect(within(listPane()).getByRole('table', { name: t.paneTitle })).toBeInTheDocument();
   });
 
-  /*
-   * ⭐ 이 화면의 본론 — 네 모양이 **서로 다른 말**로 선다.
-   * 「아직 안 함」이 「대상 아님」과 같은 말이면 채워야 할 것이 정상으로 보인다.
-   */
   it('검교정을 네 모양으로 갈라 그린다 — 대상 아님·이력 없음·유효·만료', async () => {
     renderScreen();
 
@@ -234,7 +217,6 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     expect(t.calibration.notRequired).not.toBe(t.calibration.never);
   });
 
-  /* 운용상태 · 사용 여부를 한 칸으로 — 사용 · 사용 중지 · 폐기(2026-12-09 안 B). */
   it('상태를 사용 · 사용 중지 · 폐기 한 말로 보인다', async () => {
     renderScreen({
       respondGauges: () =>
@@ -280,7 +262,6 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     expect(codeValueSent.every((url) => url.searchParams.get('codeGroupId') === null)).toBe(true);
   });
 
-  /* 공장은 목록에 두지 않는다 — 사용자의 데이터 접근 범위가 보일 것을 정한다(#369 사용자 지시). */
   it('목록에 공장 칸을 두지 않는다', async () => {
     renderScreen();
 
@@ -291,10 +272,6 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     ).not.toBeInTheDocument();
   });
 
-  /*
-   * 이름을 풀려면 문 닫은 공장까지 받아 와야 한다 — 받지 않으면 이름 자리에 번호가 선다.
-   * ⭐ 좁힘은 «고를 목록» 한 자리에만 걸고, 조회에는 걸지 않는다.
-   */
   it('공장을 받아 올 때 문 닫은 것까지 함께 받는다', async () => {
     const { plantSent } = renderScreen();
 
@@ -303,7 +280,6 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     expect(plantSent.at(-1)?.searchParams.get('includeInactive')).toBe('true');
   });
 
-  /* 좁힘은 «고를 목록» 한 자리에만 건다 — 이름 풀이와 고를 목록이 다른 규율을 쓴다. */
   it('문 닫은 공장은 고를 목록에 내지 않는다', async () => {
     const { user } = renderScreen({
       respondPlants: () => jsonResponse(plantsResponse([...plantItems, closedPlant])),
@@ -316,11 +292,6 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     expect(screen.queryByRole('option', { name: /제3공장/ })).not.toBeInTheDocument();
   });
 
-  /**
-   * ⭐ **첫 조회부터 계열 전체를 건다**(통지 `client#404`). 계약이 값 여럿을 받으므로,
-   * 고르지 않았으면 **계측기 계열 그룹의 값 전부**가 조건이 된다 — 그래서 이 화면은 언제나
-   * 계측기만 보인다.
-   */
   it('유형을 고르지 않으면 계열 전체를 조건으로 싣는다', async () => {
     const { sent } = renderScreen();
 
@@ -333,31 +304,21 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     });
   });
 
-  /**
-   * ⛔ **유형 목록을 못 받으면 목록 조회를 열지 않는다.** 그것이 조회 조건이라, 열면 조건
-   * 없이 나가고 **계측기가 아닌 설비가 이 화면에 선다** — 사용자는 그것을 계측기로 읽는다.
-   */
   it('유형 목록을 받기 전에는 목록을 조회하지 않는다', async () => {
     const { sent } = renderScreen({
       respondCodeValues: () => jsonResponse({ errors: [] }, { status: 500 }),
     });
 
-    /* 실패가 확정될 만큼 기다린 뒤에 잰다 — 바로 재면 아직 안 나간 것과 구별되지 않는다. */
     expect(await screen.findByRole('button', { name: messages.common.retry })).toBeInTheDocument();
     expect(sent).toHaveLength(0);
   });
 
-  /** ⭐ 「다시 시도」라 말하면 누를 자리가 있어야 한다(G-23) — 스켈레톤이 영영 돌면 안 된다. */
   it('유형 목록을 못 받으면 왜 못 여는지 말한다', async () => {
     renderScreen({ respondCodeValues: () => jsonResponse({ errors: [] }, { status: 500 }) });
 
     expect(await screen.findByRole('button', { name: messages.common.retry })).toBeInTheDocument();
   });
 
-  /**
-   * ⛔ **빈 배열을 조건으로 보내지 않는다.** 계약이 `minItems: 1` 이라 거절당하고, 사용자는
-   * 시드가 안 들어왔다는 사실 대신 조회 실패만 본다 — 그 사태는 선택칸이 이미 말한다(G-2).
-   */
   it('그룹 값을 아직 못 받았으면 조건을 싣지 않는다', async () => {
     const { sent } = renderScreen({
       respondCodeValues: () => jsonResponse(codeValuesResponse([])),
@@ -368,10 +329,6 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     expect(sent.every((url) => url.searchParams.get('equipmentTypeCode') === null)).toBe(true);
   });
 
-  /**
-   * ⛔ **값을 코드에 박지 않는다.** 서버가 준 그룹의 값을 그대로 실으므로, 고객이 유형을
-   * 넷째로 늘려도 화면은 손대지 않는다.
-   */
   it('그룹에 값이 늘면 늘어난 값도 함께 나간다', async () => {
     const { sent } = renderScreen({
       respondCodeValues: () =>
@@ -391,10 +348,6 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     });
   });
 
-  /**
-   * ⭐ **값 목록을 서버에서 받는다**(설계 회신 `omf-mes#195` · 시드 `omf-mes#182`) —
-   * 화면이 값을 지어내지 않으므로 값이 늘어도 화면은 손대지 않는다.
-   */
   it('유형 목록을 코드값 그룹에서 받아 고를 수 있다', async () => {
     const { user } = renderScreen();
 
@@ -421,7 +374,6 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     });
   });
 
-  /* ⛔ 검교정 여부로 거르면 검교정을 안 하는 계측기가 사라진다 — 다른 축이다. */
   it('검교정 여부를 조회 조건으로 싣지 않는다', async () => {
     const { sent } = renderScreen();
 
@@ -462,11 +414,6 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     expect(sent.at(-1)?.searchParams.get('includeInactive')).toBe('true');
   });
 
-  /*
-   * ⛔ **모아서 내는 조건이 즉시 적용된 조건을 되돌리면 안 된다.**
-   * 검색칸은 「조회」를 눌러야 나가고 상태 칸은 바꾸는 즉시 나간다 — 두 축이 한 벌을 공유하면
-   * 나중에 누른 쪽이 앞서 고른 것을 조용히 되돌린다.
-   */
   it('상태를 고른 뒤 검색어로 조회해도 상태가 유지된다', async () => {
     const { user, sent } = renderScreen();
 
@@ -489,11 +436,6 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     ).toHaveTextContent(t.filters.statusAll);
   });
 
-  /*
-   * 밖에서 조건이 되돌려지면(초기화) **입력칸도 따라가야 한다.**
-   * 칸에 옛 낱말이 남아 있으면 목록과 칸이 어긋나고, 다음에 「조회」를 누르는 순간
-   * 지운 줄 알았던 조건이 되살아난다.
-   */
   it('적용한 검색어도 초기화가 거두고 검색칸을 비운다', async () => {
     const { user, sent } = renderScreen();
 
@@ -523,12 +465,6 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     expect(within(filterPane()).getByRole('button', { name: messages.common.reset })).toBeVisible();
   });
 
-  /*
-   * ⛔ **아직 적용하지 않은 입력도 초기화가 거둬야 한다.**
-   * 적용된 값을 보고 칸을 맞추는 것만으로는 부족하다 — 적용된 값이 이미 비어 있으면
-   * 「달라진 것이 없다」가 되어 칸에 남은 낱말을 아무도 지우지 않는다. 그 상태로 「조회」를
-   * 누르면 초기화한 줄 알았던 조건이 되살아난다. (브라우저 확인에서 잡힌 자리)
-   */
   it('적용하지 않은 입력도 초기화가 거둔다', async () => {
     const { user } = renderScreen();
 
@@ -556,7 +492,6 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     });
   });
 
-  /* ⚠ 밀림 조건은 계약에 없다 — 「만료」가 저장된 값이 아니라 화면 판정이라 그렇다. */
   it('밀림 조건은 이력 없음과 만료를 함께 남긴다', async () => {
     const { user } = renderScreen();
 
@@ -583,10 +518,6 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     expect(sent.every((url) => url.searchParams.get('overdueOnly') === null)).toBe(true);
   });
 
-  /*
-   * ⭐ 목록이 잘린 채로 화면에서 거르면 잘려 나간 쪽의 밀린 계측기가 없는 것처럼 보인다.
-   * 감추지 않고 밝힌다.
-   */
   it('목록이 잘린 채 밀림 조건을 걸면 그 조건이 불러온 것만 덮는다고 알린다', async () => {
     const truncated = (items: Equipment[]) => ({ items, page: pageOf(items, 99) });
     const { user } = renderScreen({ respondGauges: () => jsonResponse(truncated(gaugeItems)) });
@@ -642,7 +573,6 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     expect(screen.queryByText(t.empty.noMatchTitle)).not.toBeInTheDocument();
   });
 
-  /* 상태 · 검교정은 조회 줄의 선택 칸이다 — 체크칸 둘을 걷었다(2026-12-09 안 B). */
   it('상태는 처음엔 「사용」, 검교정은 「전체」이고 체크칸은 없다', async () => {
     renderScreen();
 
@@ -662,11 +592,9 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
 
     await screen.findByRole('cell', { name: 'GA-01' });
 
-    /* 위 줄 라벨 건수를 세는 조회(미사용 포함)가 따로 나가므로 목록 조회 쪽을 찾아 본다. */
     expect(sent.some((url) => url.searchParams.get('includeInactive') === 'false')).toBe(true);
   });
 
-  /* 서버에는 「사용 중지만」 조건이 없다 — 사용 중지 포함으로 받아 화면이 거른다. */
   it('상태에서 사용 중지를 고르면 사용 중지된 계측기만 보인다', async () => {
     const off = makeGauge(3050, 'GA-50', { isActive: false });
     const { user, sent } = renderScreen({
@@ -683,7 +611,6 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     expect(sent.at(-1)?.searchParams.get('includeInactive')).toBe('true');
   });
 
-  /* 사용 중지는 화면이 거른다 — 목록 제목 건수도 보이는 줄 수를 따른다(서버 전체 수를 적으면 어긋난다). */
   it('사용 중지를 고르면 목록 제목 건수가 보이는 줄 수다', async () => {
     const off = makeGauge(3050, 'GA-50', { isActive: false });
     const { user } = renderScreen({
@@ -721,10 +648,6 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
   });
 });
 
-/*
- * 목록 | 상세 통일 배치(#350 · omf-all-around#369) — 줄 아무 곳이나 눌러 고르면 오른쪽에 상세가 서고,
- * 수정 · 사용 중지 · 폐기는 상세 머리 단추가 한다(2026-12-09 안 B).
- */
 describe('W-05-11 계측기 마스터 — 고르기·상세', () => {
   const detailPane = () => screen.getByRole('region', { name: t.detail.title });
 
@@ -760,7 +683,6 @@ describe('W-05-11 계측기 마스터 — 고르기·상세', () => {
     expect(await openEditOf(user, 'GA-03')).toBeInTheDocument();
   });
 
-  /* 폐기된 계측기는 서버가 수정을 막는다 — 창을 열지 않게 단추를 사유와 함께 잠근다. */
   it('폐기된 계측기의 수정 단추는 잠기고 사유가 붙는다', async () => {
     const gone = makeGauge(3041, 'GA-41', { statusCode: 'DISPOSED' });
     const { user } = renderScreen({
@@ -793,7 +715,6 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
 
   const openEdit = openEditOf;
 
-  /** 검교정 칸 첫 선택 — 대상 · 대상 아님(스위치를 걷음 · 2026-12-09 안 B). */
   const setTarget = async (user: ReturnType<typeof userEvent.setup>, target: boolean) => {
     await user.click(within(form()).getByRole('combobox', { name: t.fields.calibration }));
     await user.click(
@@ -820,7 +741,6 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     expect(within(form()).getByLabelText(/계측기번호/)).toHaveValue('');
   });
 
-  /* ⭐ 이 화면의 본론 — 형제 화면은 이 두 칸을 읽기만 한다. */
   it('검교정 주기를 이 화면에서 고친다', async () => {
     const { user } = renderScreen();
 
@@ -838,7 +758,6 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     expect(within(form()).getByLabelText('정밀도')).toBeEnabled();
   });
 
-  /* 대상이 아니면 주기는 뜻이 없다 — 한 줄에서 감춘다(2026-12-09 안 B). */
   it('검교정 대상이 아니면 주기 칸을 감춘다', async () => {
     const { user } = renderScreen();
 
@@ -851,10 +770,6 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     expect(within(form()).queryByRole('combobox', { name: /검교정 주기 단위/ })).toBeNull();
   });
 
-  /*
-   * ⛔ 형제 화면은 「주기 없이 켜면 거절당한다」는 이유로 켜기를 잠근다.
-   * 여기서는 켜는 즉시 주기 칸이 열리므로 잠그면 검교정을 시작할 수가 없다.
-   */
   it('검교정 대상을 고르면 주기 칸이 열린다', async () => {
     const { user } = renderScreen();
 
@@ -875,7 +790,6 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     expect(writes).toHaveLength(0);
   });
 
-  /* 필수 칸이 비면 「저장」이 잠긴다(#369) — 정밀도는 한쪽을 채우면 다른 쪽이 필수다. */
   it('정밀도 값만 넣으면 단위를 채울 때까지 저장을 잠근다', async () => {
     const { user, writes } = renderScreen();
 
@@ -905,7 +819,6 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     expect(onlyWrite(writes).headers.get('Idempotency-Key')).not.toBeNull();
   });
 
-  /* ⭐ 전체 교체다 — 빼면 설비 마스터가 정한 소속이 지워진다. */
   it('보이지 않는 소속을 그대로 되돌려 보낸다', async () => {
     const withGroup = makeGauge(3020, 'GA-20', {
       productionLineId: 501,
@@ -982,8 +895,6 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     expect(await onlyWrite(writes).json()).not.toHaveProperty('equipmentCode');
   });
 
-  /* 공장을 옮기는 것은 자산을 옮기는 일이다 — 계약도 수정 본문에 받지 않는다. */
-  /* 수정 창에는 공장 칸을 두지 않는다 — 소속은 등록 때 정해지고 여기서 바뀌지 않는다(#369). */
   it('수정 창에는 공장 칸이 없다', async () => {
     const { user } = renderScreen();
 
@@ -1002,7 +913,6 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     expect(within(form()).getByRole('combobox', { name: /공장/ })).toBeInTheDocument();
   });
 
-  /* 상태 · 검교정 날짜는 상세에 있다 — 창에 다시 두지 않는다(2026-12-09 안 B). 날짜는 [+ 검교정] 기록이 바꾼다. */
   it('수정 창에는 상태 · 검교정 날짜를 두지 않는다', async () => {
     const { user } = renderScreen();
 
@@ -1023,7 +933,6 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     expect(within(detail).getAllByText(t.fields.notRecorded).length).toBeGreaterThan(0);
   });
 
-  /* 고른 단위가 허용하는 자릿수를 넘기면 서버가 잘라 적은 것과 다른 값이 저장된다. */
   it('단위가 허용하는 소수 자릿수를 넘으면 막는다', async () => {
     const { user, writes } = renderScreen();
 
@@ -1048,11 +957,6 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     expect(await screen.findByRole('option', { name: '개월' })).toBeInTheDocument();
   });
 
-  /*
-   * ⛔ 코드값 시드가 아직 없거나(설계 omf-mes#182) 쓰지 않기로 한 값이 자료에 남아 있으면
-   * 선택칸이 **자리표시만 보여 값이 없는 것처럼 보인다.** 사용자는 지워진 줄 알고 다시 고르고,
-   * 원래 값은 그렇게 조용히 바뀐다. (브라우저 확인에서 잡힌 자리)
-   */
   it('걸려 있는 주기 단위가 코드 목록에 없어도 칸이 그 값을 보인다', async () => {
     const { user } = renderScreen({
       respondCodeValues: () =>
@@ -1065,7 +969,6 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     expect(await screen.findByRole('option', { name: 'MONTH' })).toBeInTheDocument();
   });
 
-  /* 숫자 FK는 값을 보존하되, 내부 번호 자체를 사용자가 읽는 이름으로 노출하지 않는다. */
   it('걸려 있는 정밀도 단위가 목록에 없으면 알 수 없음으로 보존한다', async () => {
     const gauge = makeGauge(3030, 'GA-30', { precisionValue: 0.5, precisionUomId: 9999 });
     const { user } = renderScreen({
@@ -1094,7 +997,6 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     });
   });
 
-  /* 빈 칸은 「저장」 잠금이 막는다(#369) — 형식 오류(주기 간격 0)로 칸 오류를 띄워 거두는지 잰다. */
   it('고치는 순간 그 칸의 오류를 거둔다', async () => {
     const { user } = renderScreen();
 
@@ -1131,10 +1033,6 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     expect(save).toBeEnabled();
   });
 
-  /*
-   * ⭐ 확인 창과 이유가 다르다 — 저쪽은 되돌릴 수 없는 조작을 지키고, 이쪽은 **사용자가 친 값**을
-   * 지킨다. 스크림 한 번에 입력이 통째로 사라지는 것은 말없는 유실이다.
-   */
   it('스크림을 눌러도 창이 닫히지 않는다 — 친 값을 지킨다', async () => {
     const { user } = renderScreen();
 
@@ -1186,7 +1084,6 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     expect(await within(form()).findByText('이미 있는 번호입니다.')).toBeInTheDocument();
   });
 
-  /* 서버가 준 오류도 그 칸을 고치면 낡은 말이 된다 — 로컬 오류만 거두면 반쪽이다. */
   it('서버가 준 필드 오류도 그 칸을 고치면 거둔다', async () => {
     const { user } = renderScreen({
       respondWrite: () =>
@@ -1217,7 +1114,6 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     });
   });
 
-  /* 등록에는 낙관적 잠금이 없다 — 아직 아무도 고칠 수 없는 것에 「누가 먼저 고쳤나」는 없다. */
   it('등록은 POST 로 나가고 잠금 토큰을 싣지 않는다', async () => {
     const { user, writes } = renderScreen();
 
@@ -1228,7 +1124,6 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     await user.type(within(form()).getByLabelText(/계측기명/), '새 계측기');
     await user.click(within(form()).getByRole('combobox', { name: /공장/ }));
     await user.click(await screen.findByRole('option', { name: '제1공장' }));
-    /* 유형은 필수다 — 값 목록이 확정돼 실제로 고른다(설계 회신 `omf-mes#195`). */
     await user.click(within(form()).getByRole('combobox', { name: /계측기 유형/ }));
     await user.click(await screen.findByRole('option', { name: '캘리퍼스' }));
     await user.click(within(form()).getByRole('button', { name: messages.common.save }));
@@ -1248,7 +1143,6 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     expect(body.equipmentTypeCode).toBe('CALIPER');
   });
 
-  /* 저장하고 나면 목록이 옛 값을 그리고 있으면 안 된다 — 무효화가 그것을 막는다. */
   it('저장이 끝나면 목록을 다시 읽는다', async () => {
     let saved = false;
     const { user } = renderScreen({
@@ -1272,10 +1166,6 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     expect(await screen.findByRole('cell', { name: '고친 이름' })).toBeInTheDocument();
   });
 
-  /*
-   * ⛔ 인라인으로 그릴 자리가 없는 칸의 오류를 「인라인」으로 분류하면 **어디에도 서지 않는다.**
-   * 검교정 대상은 스위치라 오류 자리가 없으므로 배너로 올라와야 한다.
-   */
   it('오류 자리가 없는 칸의 서버 오류는 배너로 올린다', async () => {
     const { user } = renderScreen({
       respondWrite: () =>
@@ -1302,7 +1192,6 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     ).toBeInTheDocument();
   });
 
-  /* 잠금 토큰을 못 얻으면 **보내지 않는다** — 상세를 못 읽으면 [수정] 단추 자체가 서지 않는다. */
   it('상세를 못 읽으면 수정 창을 열 길이 없다', async () => {
     const { user, writes } = renderScreen({
       respondDetail: () => jsonResponse({ message: '서버 오류' }, { status: 500 }),
@@ -1330,15 +1219,9 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
 });
 
 describe('W-05-11 계측기 마스터 — 나가는 중인 쓰기', () => {
-  /*
-   * ⛔ **나가는 중인 요청을 `reset()` 으로 끊지 않는다.** 끊으면 그 요청의 되먹임(성공 뒤
-   * 창 닫기·알림, 실패 뒤 오류 표시)이 통째로 사라져, 화면은 아무 일도 없었다고 믿고 서버는
-   * 이미 처리한 상태가 된다(client#96).
-   */
   it('저장이 나가는 중에 Escape 로 나가도 그 저장의 결과가 사라지지 않는다', async () => {
     const user = userEvent.setup();
 
-    /* 저장을 붙잡아 둘 손잡이. 초기값을 두어 「비어 있을 수 있는 값」이 되지 않게 한다. */
     let releaseWrite: () => void = () => undefined;
     const writeHeld = new Promise<void>((resolve) => {
       releaseWrite = () => {
@@ -1383,11 +1266,6 @@ describe('W-05-11 계측기 마스터 — 나가는 중인 쓰기', () => {
     await user.type(within(dialog).getByLabelText(/계측기명/), '새 이름');
     await user.click(within(dialog).getByRole('button', { name: messages.common.save }));
 
-    /*
-     * 저장이 아직 나가는 중이다 — 이 상태에서 나간다.
-     * ⚠ 「취소」는 저장 중 잠기지만 **Escape 는 막을 수 없다** — 그래서 나갈 수 있는 길이
-     * 남아 있고, 그 길로 나가도 나가는 요청이 무너지지 않아야 한다.
-     */
     await waitFor(() => {
       expect(within(dialog).getByRole('button', { name: messages.common.save })).toBeDisabled();
     });
@@ -1395,13 +1273,11 @@ describe('W-05-11 계측기 마스터 — 나가는 중인 쓰기', () => {
 
     releaseWrite();
 
-    // 되먹임이 끊기지 않았다면 성공 알림이 도착한다.
     expect(await screen.findByText(messages.common.saved)).toBeInTheDocument();
   });
 });
 
 describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
-  /* 두 처리는 상세 상자 오른쪽 위에 있다(#369 사용자 지시) — 줄을 골라 상세를 세운 뒤 누른다. */
   const detailPane = () => screen.getByRole('region', { name: t.detail.title });
 
   const selectRow = async (user: ReturnType<typeof userEvent.setup>, code: string) => {
@@ -1431,7 +1307,6 @@ describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
     expect(new URL(onlyWrite(writes).url).pathname).toMatch(/:deactivate$/);
   });
 
-  /* 대상 상자가 이름인지 번호인지 밝힌다(#369 사용자 지시). */
   it('확인 창은 대상의 계측기명과 계측기번호를 이름표와 함께 보인다', async () => {
     const { user } = renderScreen();
 
@@ -1466,7 +1341,6 @@ describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
     expect(new URL(onlyWrite(writes).url).pathname).toMatch(/:dispose$/);
   });
 
-  /* 두 처리의 무게가 다르다 — 창이 한 벌을 굳히면 그 차이가 사라진다. */
   it('두 확인 창이 서로 다른 말을 한다', async () => {
     const { user } = renderScreen();
 
@@ -1503,7 +1377,6 @@ describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
     expect(onlyWrite(writes).headers.get('Idempotency-Key')).not.toBeNull();
   });
 
-  /* ⭐ 감추지 않고 잠근다 — 잠긴 까닭 문장은 내지 않는다(사용자 지시 · #360). */
   it('이미 사용 중지된 계측기는 중지 버튼을 잠근다', async () => {
     const off = makeGauge(3040, 'GA-40', { isActive: false });
     const { user } = renderScreen({
@@ -1538,7 +1411,6 @@ describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
     expect(within(detailPane()).queryByText(t.actionReasons.alreadyDisposed)).toBeNull();
   });
 
-  /* 시드가 아직 없으면 값 목록이 빈다(설계 omf-mes#182) — 판정 없이 버튼을 열지 않는다. */
   it('자산 상태 값 목록이 없으면 폐기를 잠근다', async () => {
     const { user } = renderScreen({
       respondCodeValues: () => jsonResponse(codeValuesResponse([])),
@@ -1554,14 +1426,6 @@ describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
     expect(within(detailPane()).queryByText(t.actionReasons.disposeUnavailable)).toBeNull();
   });
 
-  /*
-   * ⛔ 상세를 못 읽으면 확인 창이 그릴 대상이 없다 — 열어 두면 **눌러도 아무 일도 일어나지
-   * 않고**, 사용자는 잘못 눌렀다고 여기고 다시 누른다. 모르면 잠그고 그 사실을 말한다.
-   */
-  /*
-   * ⛔ 상세를 못 읽으면 확인 창이 그릴 대상이 없다 — 상세 자리에 실패 안내만 세우고
-   * 두 처리 단추는 내지 않는다.
-   */
   it('상세를 못 읽으면 두 처리 단추를 내지 않는다', async () => {
     const { user } = renderScreen({
       respondDetail: () => jsonResponse({ message: '서버 오류' }, { status: 500 }),
@@ -1600,8 +1464,6 @@ describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
     ).not.toBeInTheDocument();
   });
 
-  /* ⭐ 폐기된 자산은 편집이 풀리지 않는다 — 열린 폼을 남기면 고칠 수 있다고 믿는다. */
-  /* ⭐ 폐기된 자산은 기본 목록에서 빠진다 — 고르기를 풀어 상세에 남기지 않는다. */
   it('폐기가 끝나면 고르기를 푼다', async () => {
     const { user } = renderScreen();
 
@@ -1615,8 +1477,6 @@ describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
     expect(await within(detailPane()).findByText(t.detail.selectTitle)).toBeInTheDocument();
   });
 
-  /* 사용 중지는 다르다 — 중지된 계측기도 이름·주기는 계속 고칠 수 있다. */
-  /* 사용 중지는 다르다 — 중지된 계측기도 계속 보고 고칠 수 있으니 상세가 남는다. */
   it('사용 중지가 끝나도 상세는 남는다', async () => {
     const { user } = renderScreen();
 
@@ -1651,7 +1511,6 @@ describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
 });
 
 describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
-  /* 이력은 수정 창이 아니라 상세 상자 아래에 선다(#369 사용자 지시). */
   const detailPane = () => screen.getByRole('region', { name: t.detail.title });
   const historyPane = () => within(detailPane()).getByRole('region', { name: t.history.title });
 
@@ -1659,10 +1518,6 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
     await user.click(within(await rowOf(code)).getByText(code));
   };
 
-  /*
-   * ⭐ 계측기 전용 경로가 아니라 **보전 자원을 `equipmentId` 로 좁힌다** —
-   * 계약이 「계측기는 설비의 한 종류라 `equipmentId` 그대로」라고 못박았다.
-   */
   it('고른 계측기로 좁혀 이력을 조회한다', async () => {
     const { user, calibrationSent } = renderScreen();
 
@@ -1682,7 +1537,6 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
     expect(calibrationSent).toHaveLength(0);
   });
 
-  /* 계약에 정렬이 없으므로 **읽기 차례는 화면이 정한다** — 늦게 한 것이 위다. */
   it('실시일이 늦은 것을 위에 보인다', async () => {
     const { user } = renderScreen({
       respondCalibrations: () =>
@@ -1716,7 +1570,6 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
     expect(within(historyPane()).getByRole('cell', { name: 'CERT-1' })).toBeInTheDocument();
   });
 
-  /* 구분 · 결과는 서버 코드값 이름으로 — 목록에 없는 코드는 지어내지 않고 코드 그대로. */
   it('구분 · 결과를 이름으로 풀고, 모르는 코드는 그대로 보인다', async () => {
     const { user } = renderScreen();
 
@@ -1740,7 +1593,6 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
     });
   });
 
-  /* 기록은 이력 머리 [+ 검교정] 하나 — 읽기 전용 안내 문장은 두지 않는다(#360 · 2026-12-09 안 B). */
   it('이력 머리에 [+ 검교정] 단추 하나만 둔다', async () => {
     const { user } = renderScreen();
 
@@ -1783,7 +1635,6 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
     expect(await within(historyPane()).findByText(t.history.truncated(2, 42))).toBeInTheDocument();
   });
 
-  /* ⛔ 「다 보여 주고 있다」고 말하지 않는다 — 이 응답만으로는 알 수 없다. */
   it('전체 건수를 모르는데 한 쪽이 꽉 찼으면 더 있을 수 있다고 알린다', async () => {
     const full = Array.from({ length: 20 }, (_unused, index) =>
       makeCalibration(9100 + index, '2026-01-05'),
@@ -1811,7 +1662,6 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
   });
 });
 
-/* 상세에서 바로 남기는 검교정 기록(2026-12-09 사용자 결정 안 B — W-05-10 메뉴는 감춘 채). */
 describe('W-05-11 계측기 마스터 — 검교정 기록', () => {
   const detailPane = () => screen.getByRole('region', { name: t.detail.title });
   const tr = t.record;
@@ -1841,7 +1691,6 @@ describe('W-05-11 계측기 마스터 — 검교정 기록', () => {
       '교정',
     );
     expect(within(dialog).getByLabelText(tr.performedOn)).toHaveTextContent(TODAY);
-    /* GA-03 은 3개월마다 — 2026-03-10 + 3개월. */
     expect(within(dialog).getByLabelText(tr.nextDueOn)).toHaveTextContent('2026-06-10');
   });
 
@@ -1884,7 +1733,6 @@ describe('W-05-11 계측기 마스터 — 검교정 기록', () => {
     expect(writes).toHaveLength(0);
   });
 
-  /* 기관 · 성적서 · 차기 예정일은 교정에만 뜻이 있다 — 점검은 이력만 남는다(서버 규칙). */
   it('점검을 고르면 기관 · 성적서 · 차기 예정일을 감추고 보내지 않는다', async () => {
     const { user, writes } = renderScreen();
 

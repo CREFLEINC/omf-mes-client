@@ -26,7 +26,6 @@ import type {
 
 const t = messages.disposalIssue;
 
-/* 품목은 품목코드 · 품목명 두 열로 나눠 보인다(사용자 지시 2026-11-24). */
 const ITEM_CODE = 'SAMPLE-ITEM-01';
 const ITEM_NAME = '합성 자재 가';
 const LOT_LABEL = 'SAMPLE-LOT-0001';
@@ -45,7 +44,6 @@ const source = (
   ...overrides,
 });
 
-/** 품목만 목록 참조가 아니다 — 번호를 표기 상태로 바로 옮기는 풀이를 세운다. */
 const itemNames = (overrides: Partial<ItemNameLookup> = {}): ItemNameLookup => ({
   of: (itemId) => {
     const item = itemFixtures.find((each) => each.itemId === itemId);
@@ -82,7 +80,6 @@ const locationSource = (overrides: Partial<ReferenceSource> = {}): ReferenceSour
     overrides,
   );
 
-/** 자재 LOT은 **보류 여부를 함께 나른다** — 그것이 다른 넷과 다른 유일한 점이다. */
 const lotSource = (overrides: Partial<LotReferenceSource> = {}): LotReferenceSource => ({
   entries: Object.values(lotFixturesByItem)
     .flat()
@@ -90,7 +87,6 @@ const lotSource = (overrides: Partial<LotReferenceSource> = {}): LotReferenceSou
       value: String(lot.lotId),
       label: lot.lotNo,
       isActive: true,
-      /* 9603을 보류로 둔다 — 둘째 줄이 가리키는 LOT이라 표식이 실제 값으로 걸린다. */
       held: lot.lotId === 9603,
     })),
   isError: false,
@@ -140,7 +136,6 @@ describe('buildIssueLineColumns — 열 폭 예산', () => {
     expect(ISSUE_LINE_TABLE_MIN_WIDTH_PX - fixed).toBeGreaterThanOrEqual(200);
   });
 
-  /* 줄번호·단위 열을 두지 않았다 — 열을 늘리는 것보다 줄이는 것이 먼저다. */
   it('열이 여섯이다', () => {
     expect(columns.map((column) => column.key)).toEqual([
       'item',
@@ -163,14 +158,12 @@ describe('IssueLineTable — 행 표기', () => {
     expect(screen.getAllByText(LOCATION_LABEL).length).toBeGreaterThan(0);
   });
 
-  /** 단위를 수량 표기에 붙인다 — 열을 늘리지 않는다. */
   it('수량에 단위를 붙여 낸다', () => {
     renderTable();
 
     expect(screen.getByText(t.issueLineTable.issueQtyPair(40, UOM_LABEL))).toBeInTheDocument();
   });
 
-  /** 짝 방향 단언 — 이름이 실제로 보이고 그 자리에 번호가 없다(`omf-mes#44`). */
   it('내부 번호를 어느 칸에도 내지 않는다', () => {
     const { container } = renderTable();
 
@@ -199,7 +192,6 @@ describe('IssueLineTable — 행 표기', () => {
     expect(onRetryReferences).toHaveBeenCalledTimes(1);
   });
 
-  /** 보류 표식은 **알리는 것이지 막는 것이 아니다** — 여기는 이미 만들어진 전표라 막을 것도 없다. */
   it('보류 LOT에만 표식이 붙는다', () => {
     renderTable();
 
@@ -214,18 +206,12 @@ describe('IssueLineTable — 행 표기', () => {
 });
 
 describe('IssueLineTable — 읽기만 하는 표', () => {
-  /**
-   * **이 표에는 입력칸도 선택칸도 없다.** 이미 만들어져 서버에 간 전표의 라인이라 이 화면에서
-   * 고치지 않는다 — 입력칸이 하나라도 있으면 「고칠 수 있다」는 뜻이 되고, 계약에는 그 자리에
-   * 쓸 오퍼레이션이 이 화면 소관으로 열려 있지 않다.
-   */
   it('입력칸도 선택칸도 두지 않는다', () => {
     renderTable();
 
     expect(screen.queryAllByRole('textbox')).toHaveLength(0);
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
     expect(screen.queryAllByRole('combobox')).toHaveLength(0);
-    /* 짝 방향 — 표는 실제로 그려져 있다(빈 화면이라 통과한 것이 아니다). */
     expect(screen.getByRole('table')).toBeInTheDocument();
   });
 });
@@ -239,10 +225,6 @@ describe('IssueLineTable — 전기 표식', () => {
     return row;
   };
 
-  /**
-   * **원장 라인 유무로만 갈린다**(계획 결정 7). 상태 코드로 판정하면 조용히 틀린다 —
-   * 목이 전기 뒤에도 초안 상태를 그대로 준다. **두 방향을 함께 잰다.**
-   */
   it('전기된 줄과 전기 전 줄이 갈린다', () => {
     renderTable();
 
@@ -259,17 +241,12 @@ describe('IssueLineTable — 전기 표식', () => {
     expect(screen.queryByText(t.values.notPosted)).not.toBeInTheDocument();
   });
 
-  /* 색·아이콘에만 기대지 않는다 — 두 표식이 서로 다른 글자다. */
   it('표식이 글자이고 둘이 다르다', () => {
     expect(t.values.posted).not.toBe(t.values.notPosted);
   });
 });
 
 describe('IssueLineTable — 빈 상태', () => {
-  /**
-   * 계약이 라인 최소 개수를 강제하지 않아(실측) **라인이 없는 전표가 실제로 만들어질 수 있다.**
-   * 표를 늘 그리고 `empty`가 0건을 맡아야 그 가지에 닿는다.
-   */
   it('라인이 없으면 표의 빈 자리가 그 사실을 맡는다', () => {
     renderTable({ rows: [] });
 
@@ -277,7 +254,6 @@ describe('IssueLineTable — 빈 상태', () => {
     expect(screen.getByText(t.empty.noIssueLinesTitle)).toBeInTheDocument();
   });
 
-  /* 입고 라인의 빈 상태 문구와 다르다 — 사용자가 할 조치가 다르다. */
   it('입고 라인의 빈 상태 문구와 다르다', () => {
     expect(t.empty.noIssueLinesTitle).not.toBe(t.empty.noLinesTitle);
   });

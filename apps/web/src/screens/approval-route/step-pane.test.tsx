@@ -31,7 +31,6 @@ const paneElement = (overrides: Partial<StepPaneProps> = {}) => (
 
 const renderPane = (overrides: Partial<StepPaneProps> = {}) => render(paneElement(overrides));
 
-/** 제목 줄 「단계 추가」로 추가 줄을 펼친다(사용자 지시 2026-11-25 — 기본은 접혀 있다). */
 const openAddRow = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
   await user.click(screen.getByRole('button', { name: t.actions.addStep }));
 };
@@ -54,10 +53,6 @@ describe('StepPane — 단계 표', () => {
     expect(screen.getAllByRole('row')).toHaveLength(stepDraftFixtures.length + 1);
   });
 
-  /**
-   * **순서는 배열의 위치다.** 서버가 준 순서 값을 그리면 행을 옮긴 뒤 표시와 자료가 어긋난다 —
-   * 보내는 것은 지금 보이는 순서이므로 보이는 것도 지금 순서여야 한다.
-   */
   it('순서를 배열 위치로 매긴다', () => {
     renderPane({ drafts: [draftOf(9305, 'e'), draftOf(9301, 'a')] });
 
@@ -65,7 +60,6 @@ describe('StepPane — 단계 표', () => {
     expect(within(rowOf('합성 승인자9301')).getByText('2')).toBeInTheDocument();
   });
 
-  /** 「관리」 칸 JSX 안 주석이 중괄호 없이 글자로 새어 나왔던 적이 있다(omf-all-around#425). */
   it('표에 소스 주석 글자가 보이지 않는다', () => {
     renderPane();
 
@@ -81,7 +75,6 @@ describe('StepPane — 단계 표', () => {
   it('이름이 오지 않은 승인자는 번호가 아니라 사유로 적는다', () => {
     renderPane();
 
-    // 선행 단언 — 이름이 있는 줄은 이름이 나와야 「번호가 없다」가 뜻을 갖는다.
     expect(screen.getByText('합성 승인자1 · 합성부서 가')).toBeInTheDocument();
     expect(screen.getByText(t.values.approverUnknown)).toBeInTheDocument();
     expect(screen.getByRole('table').textContent).not.toContain('9303');
@@ -107,10 +100,6 @@ describe('StepPane — 단계 표', () => {
   });
 });
 
-/**
- * **같은 승인자가 두 단계에 오는 것을 막지 않는다.** 같은 사람이 다른 자격으로 두 번 결재하는
- * 것은 업무상 정당할 수 있고, 계약도 이슈도 그것을 금지하지 않았다 — 보이기만 한다.
- */
 describe('StepPane — 같은 승인자 경고', () => {
   const duplicated = [draftOf(9301, 'a'), draftOf(9302, 'b'), draftOf(9301, 'c')];
 
@@ -142,10 +131,6 @@ describe('StepPane — 같은 승인자 경고', () => {
 });
 
 describe('StepPane — 순서 이동', () => {
-  /**
-   * 이동 열은 디자인 시스템이 렌더하고 접근성 처리(포커스 이동·이동 뒤 라이브 안내)도 맡는다.
-   * 두 버튼의 접근 이름은 **행마다 같다** — 행 맥락은 표 구조와 라이브 안내가 준다.
-   */
   it('행마다 위·아래 이동 버튼이 선다', () => {
     renderPane();
 
@@ -189,7 +174,6 @@ describe('StepPane — 순서 이동', () => {
     expect(onReorder).toHaveBeenCalledWith(2, 1);
   });
 
-  /** 전송 중에는 열 자체를 내지 않는다 — 눌러도 아무 일이 없는 버튼을 남기는 것보다 정직하다. */
   it('전송 중에는 이동 버튼이 모두 잠긴다', () => {
     renderPane({ isLocked: true });
 
@@ -201,8 +185,6 @@ describe('StepPane — 순서 이동', () => {
     }
   });
 
-  /* 단계 수는 표와 같은 기준으로 카드 제목 옆에 낸다(사용자 지시 2026-11-24). */
-  /* 제목 바로 뒤에 다른 화면 목록 건수와 같은 모양으로, [단계 추가]는 오른쪽 끝(사용자 지시 2026-11-25). */
   it('카드 제목 바로 뒤에 표의 줄 수만큼 「총 N단계」를 건수 모양으로 낸다', () => {
     renderPane();
 
@@ -236,10 +218,6 @@ describe('StepPane — 삭제', () => {
     expect(onRemove).toHaveBeenCalledWith('saved:9202');
   });
 
-  /**
-   * **마지막 한 단계는 지울 수 없다.** 저장 잠금(단계 0)보다 한 걸음 앞선 방어다 —
-   * 지운 뒤에 「저장할 수 없다」고 말하면 사용자는 이미 화면에서 그것을 잃은 뒤다.
-   */
   it('단계가 하나뿐이면 삭제가 잠기고 사유가 그 버튼의 설명이 된다', () => {
     renderPane({ drafts: [draftOf(9301, 'a')] });
 
@@ -249,7 +227,6 @@ describe('StepPane — 삭제', () => {
     expect(button).toHaveAccessibleDescription(t.actionReasons.stepRemoveLast);
   });
 
-  /* 잠긴 단추는 마우스 이벤트를 받지 않는다 — 감싼 칸의 title 로 마우스를 올리면 까닭이 뜬다(#360). */
   it('단계가 하나뿐이면 삭제 단추를 감싼 칸에 마우스를 올렸을 때 사유가 뜬다', () => {
     renderPane({ drafts: [draftOf(9301, 'a')] });
 
@@ -274,30 +251,20 @@ describe('StepPane — 삭제', () => {
     expect(screen.getByRole('button', { name: t.actions.removeStep(1) })).toBeDisabled();
   });
 
-  /**
-   * **지울 것이 없으면 「지울 수 없다」고 말하지 않는다.**
-   *
-   * 사유는 삭제 버튼의 설명이라 그 버튼이 없으면 가리킬 대상이 없다 — 빈 상태 안내
-   * (「이 결재선에는 결재 단계가 없습니다」) 옆에 서면 사용자는 지울 것도 없는 화면에서
-   * 지울 수 없다는 말을 읽는다. `aria-describedby`가 가리키는 요소도 없는 고아 `id`가 된다.
-   */
   it('단계가 0줄이면 삭제 사유가 서지 않는다', () => {
     renderPane({ drafts: [] });
 
-    // 선행 단언 — 실제로 빈 상태여야 이 감지기가 뜻을 갖는다.
     expect(screen.getByText(t.empty.noStepsTitle)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.actions.removeStep(1) })).toBeNull();
     expect(screen.queryByText(t.actionReasons.stepRemoveLast)).toBeNull();
   });
 
-  /** 짝 방향 — 한 줄이면 사유가 서고, 그것이 그 버튼의 설명이다. */
   it('단계가 한 줄이면 삭제 사유가 선다', () => {
     renderPane({ drafts: [draftOf(9301, 'a')] });
 
     expect(screen.getByText(t.actionReasons.stepRemoveLast)).toBeInTheDocument();
   });
 
-  /* 사유는 제목 줄의 라벨이다 — 「총 N단계」 뒤, [단계 추가] 앞(사용자 지시 2026-11-25). */
   it('삭제 사유는 제목 줄에 「총 N단계」 다음 라벨로 선다', () => {
     renderPane({ drafts: [draftOf(9301, 'a')] });
 
@@ -320,12 +287,7 @@ describe('StepPane — 삭제', () => {
   });
 });
 
-/**
- * **추가 줄은 표 밖이다.** 표는 디자인 시스템이 가로 넘침 상자로 감싸므로 셀 안의 펼침 목록이
- * 상자 경계에서 잘릴 수 있다 — 이 저장소 이슈 #45와 같은 형태의 자리를 만들지 않는다.
- */
 describe('StepPane — 추가 줄', () => {
-  /* 추가 줄은 접혀 있다가 제목 줄 「단계 추가」로 펼친다(사용자 지시 2026-11-25). */
   it('처음에는 추가 줄이 접혀 있고 「단계 추가」가 제목 줄에 선다', () => {
     renderPane();
 
@@ -366,7 +328,6 @@ describe('StepPane — 추가 줄', () => {
     const table = screen.getByRole('table');
     const combobox = screen.getByRole('combobox', { name: t.fields.approverSelect });
 
-    // 선행 단언 — 표와 선택칸이 둘 다 있어야 「표 밖이다」가 뜻을 갖는다.
     expect(table).toBeInTheDocument();
     expect(table.contains(combobox)).toBe(false);
   });
@@ -425,7 +386,6 @@ describe('StepPane — 추가 줄', () => {
     );
   });
 
-  /* 결재자 칸의 「결재자를 선택하세요」가 이미 말하므로 사유 글 없이 꺼진 단추만 둔다(사용자 지시 2026-11-24). */
   it('결재자를 고르지 않으면 추가가 잠긴다', async () => {
     const user = userEvent.setup();
     renderPane();
@@ -457,10 +417,6 @@ describe('StepPane — 추가 줄', () => {
   });
 });
 
-/**
- * 결재자 유형 칸은 걷었다 — 사용자 하나만 고를 수 있는 칸이라 보일 필요가 없다(사용자 지시 2026-11-25).
- * 단계는 종전대로 사용자 결재자로 저장된다(`step-draft.test.ts`의 치환 본문 단언이 지킨다).
- */
 describe('StepPane — 추가 줄 모양', () => {
   it('추가 줄에는 결재자 선택칸 하나와 [추가] · [취소]만 선다', async () => {
     const user = userEvent.setup();
@@ -480,7 +436,6 @@ describe('StepPane — 추가 줄 모양', () => {
     ).toEqual([t.actions.confirmAddStep, messages.common.cancel]);
   });
 
-  /* [추가]는 채운 단추(「새 결재선」과 같은 기본 모양), [취소]는 외곽선 그대로(사용자 지시 2026-11-25). */
   it('[추가]는 채운 단추, [취소]는 외곽선 단추다', async () => {
     const user = userEvent.setup();
     renderPane();
@@ -488,7 +443,6 @@ describe('StepPane — 추가 줄 모양', () => {
 
     const add = screen.getByRole('button', { name: t.actions.confirmAddStep });
     const cancel = screen.getByRole('button', { name: messages.common.cancel });
-    /* 디자인 시스템 모양 클래스는 해시가 붙는다 — 모양 이름 조각만 본다. 크기(md)는 둘이 같다. */
     expect(add.className).toMatch(/filled/);
     expect(cancel.className).toMatch(/outlined/);
     expect(add.className).toMatch(/_md_/);
@@ -530,7 +484,6 @@ describe('StepPane — 저장', () => {
 });
 
 describe('StepPane — 제목 ⓘ', () => {
-  /* 제목 옆 규칙 ⓘ 는 걷었다(사용자 지시 2026-11-25). */
   it('결재 단계 제목 줄에 ⓘ 단추가 없다', () => {
     renderPane();
 
@@ -562,7 +515,6 @@ describe('StepPane — 빈 상태와 실패', () => {
     expect(screen.queryByText(t.empty.noStepsTitle)).not.toBeInTheDocument();
   });
 
-  /** 초안을 세우지 못했으면 **편집 수단을 내지 않는다** — 무엇을 고치는지 알 수 없는 자리다. */
   it('초안을 세우지 못했으면 추가·저장도 내지 않는다', () => {
     renderPane({ drafts: null, isLoading: true });
 
@@ -573,7 +525,6 @@ describe('StepPane — 빈 상태와 실패', () => {
 
 describe('StepPane — 표의 경계', () => {
   it('정렬 가능한 열을 두지 않는다', () => {
-    // 행 순서가 곧 자료다 — 정렬을 켜면 디자인 시스템이 순서 이동을 잠근다.
     renderPane();
 
     for (const header of screen.getAllByRole('columnheader')) {
@@ -581,10 +532,6 @@ describe('StepPane — 표의 경계', () => {
     }
   });
 
-  /**
-   * 폭 없는 흡수 열은 승인자 하나뿐이다. 나머지 열은 상자 폭에 대한 비율이고(사용자 지시 2026-11-25) 그 합이
-   * 상자를 넘지 않아야 결재자 열이 남는 폭을 갖는다.
-   */
   it('폭 없는 흡수 열이 하나뿐이고 지정 비율 합이 상자 안이다', () => {
     const { container } = renderPane();
 
@@ -600,7 +547,6 @@ describe('StepPane — 표의 경계', () => {
     expect(sum).toBeLessThan(60);
   });
 
-  /* 열 정렬은 값의 종류로(사용자 지시 2026-12-05) — 순서는 숫자(오른쪽), 결재자는 글자(왼쪽), 상태 · 관리는 가운데. */
   it('열 정렬이 값의 종류를 따른다', () => {
     renderPane();
 

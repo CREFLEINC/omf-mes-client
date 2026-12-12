@@ -20,10 +20,6 @@ import {
   pinName,
 } from './test-harness';
 
-/**
- * 편집 창 별칭 고치기(#267 FR-007a · 계약 §4 · plan R-5b) — 연필 → 팝오버 → 바로 저장. 배치도 편집 상태(draft · dirty)와 따로.
- */
-
 stubObjectUrls();
 
 const ROWS: LocationSeed[] = [
@@ -45,7 +41,6 @@ interface Recorded {
   body: Record<string, unknown>;
 }
 
-/** 위치 상세 · 수정 · 목록을 한 벌로 — 저장하면 목록도 새 별칭을 돌려준다(서버와 같게). */
 const aliasServer = (options: { putStatus?: number } = {}) => {
   const rows = ROWS.map((row) => ({ ...row }));
   const puts: Recorded[] = [];
@@ -107,7 +102,6 @@ describe('W-CO-08 편집 창 — 별칭 고치기 (#267 FR-007a)', () => {
     expect(within(board()).getByRole('button', { name: pinName('Z01-R001') })).toBeInTheDocument();
 
     await user.click(pencil('Z01-R001'));
-    /* 「바로 저장 · 배치도 저장과 따로」는 제목 옆 ⓘ 로 읽힌다(관리웹 정리 시안 A). */
     expect(
       within(popover('Z01-R001')).getByRole('button', { name: t.aliasPopover.note }),
     ).toBeInTheDocument();
@@ -127,7 +121,6 @@ describe('W-CO-08 편집 창 — 별칭 고치기 (#267 FR-007a)', () => {
     ).toHaveTextContent('A열 1번 랙');
     expect(screen.queryByRole('dialog', { name: t.aliasPopover.title('Z01-R001') })).toBeNull();
 
-    /* ⛔ 배치 변경이 아니다 — 저장 단추는 꺼진 채, 닫을 때 묻지 않는다. */
     expect(screen.getByRole('button', { name: t.map.save })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: t.editor.cancel }));
     expect(screen.queryByRole('dialog', { name: messages.common.unsavedLeave.title })).toBeNull();

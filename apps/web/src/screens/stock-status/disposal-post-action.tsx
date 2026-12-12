@@ -19,7 +19,6 @@ import type { DisposalTabTarget } from './disposal-tab';
 const t = messages.productDisposalRequest;
 const ts = messages.stockStatus;
 
-/** 전표 하나 — 「폐기 이력」에서 하던 그대로: 잠금 토큰을 읽고 확인 창을 거쳐 출고한다. */
 const SinglePost = ({
   issue,
   onClose,
@@ -29,12 +28,10 @@ const SinglePost = ({
   issue: IssueRow;
   onClose: () => void;
   onChanged: () => void;
-  /** 출고 요청이 나가 있는 동안 [기타출고 처리] 단추를 진행 중으로 둔다(PR #1881 리뷰). */
   onPendingChange: (isPending: boolean) => void;
 }) => {
   const toast = useToast();
   const detail = useIssueDetail(issue.goodsIssueId);
-  /* 확인 뒤에도 출고가 끝날 때까지 이 부품을 남긴다 — 실패는 정보 탭에 배너로 낸다. */
   const [isConfirming, setConfirming] = useState(true);
   const post = useDisposalPostMutation({
     goodsIssueId: issue.goodsIssueId,
@@ -73,14 +70,12 @@ const SinglePost = ({
       onConfirm={() => {
         setConfirming(false);
         onPendingChange(true);
-        /* 시각은 보내는 순간 얹는다 — 넘기는 것은 «어느 전표인가»뿐이다. */
         post.write({ goodsIssueId: issue.goodsIssueId });
       }}
     />
   );
 };
 
-/** 전표 여럿 — 고르는 창(체크)에서 고르면 한꺼번에 기타출고(「폐기 이력」의 여럿 고름과 같은 확인 · 결과). */
 const PickPost = ({
   issues,
   approvalOf,
@@ -139,13 +134,8 @@ export interface DisposalPostActionProps {
   onChanged: () => void;
 }
 
-/**
- * 정보 탭의 [기타출고 처리](사용자 지시 2026-12-03 — 「폐기 이력」 체크 · 처리 단추를 옮겼다). 고른 줄의 폐기 전표 중
- * 승인이 끝난 출고 전 전표가 대상이다 — 하나면 확인 창, 여럿이면 고르는 창, 없으면 단추를 세우지 않는다.
- */
 export const DisposalPostAction = ({ target, scope, onChanged }: DisposalPostActionProps) => {
   const itemTypeCodes = STOCK_SCOPE_ITEM_TYPES[scope];
-  /* 출고 전(등록) 폐기 전표만 — 줄 하나 고를 때 폐기 LOT 마다 이력을 받지 않는다(성능 점검 상-3). */
   const issues = useOpenDisposalIssues(
     target.kind === 'lot'
       ? { kind: 'lot', lotId: target.lotId }

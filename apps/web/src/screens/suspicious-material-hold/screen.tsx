@@ -24,7 +24,6 @@ const SUSPICIOUS_MATERIAL_TARGET_LOT_STATUS_CODE = 'INSPECTION_PENDING';
 
 type HoldTab = 'hold' | 'defect' | 'affected';
 
-/** 탭 이름 옆 건수 — 흐린 숫자(검사 조회·판정 상세 탭과 같다). */
 const TabCount = ({ count }: { count: number }) => (
   <span className="suspicious-material-hold-tab-count">{count}</span>
 );
@@ -61,7 +60,6 @@ export const SuspiciousMaterialHoldFlow = ({
   const [tab, setTab] = useState<HoldTab>('hold');
   const [defectPending, setDefectPending] = useState(0);
   const lotsReady = candidateReady ? inputSelection : [];
-  /* 연관 생산 LOT 탭은 LOT 하나일 때만 — 여러 건이 되면 보류 탭으로 돌아간다. */
   const singleLotId =
     candidateReady && selection.length === 1 ? (selection[0]?.lotId ?? null) : null;
   const affected = useAffectedProductionLots(singleLotId);
@@ -80,17 +78,8 @@ export const SuspiciousMaterialHoldFlow = ({
         onSelectionChange={setSelection}
         onAvailabilityChange={setCandidateReady}
         detail={
-          /*
-           * 오른쪽 한 카드 「의심자재 보류 등록」 — 보류 입력 · [보류 등록] · 자재 불량 기록 · 영향 생산 LOT 을 가는 선으로
-           * 가른 구획으로(사용자 시안 2026-11-02). 고르기 전에는 안내만.
-           */
           <section className="pane suspicious-material-hold-card" aria-label={t.card.title}>
-            {/*
-             * 제목 줄 — 제목 바로 오른쪽에 고른 건수, 줄 오른쪽 끝에 등록을 막는 까닭 알약(사용자 2026-11-02).
-             * 고른 건수는 목록 위가 아니라 여기 한 곳에만 둔다.
-             */}
             <div className="suspicious-material-hold-card-head">
-              {/* 고르기 전에는 제목 없이 안내만 — 고르면 제목과 입력이 선다(omf-all-around#228). */}
               {selection.length > 0 && <h2 className="pane-title">{t.card.title}</h2>}
               {selection.length > 0 && (
                 <Chip size="sm" role="status">
@@ -122,12 +111,7 @@ export const SuspiciousMaterialHoldFlow = ({
               />
             ) : (
               <>
-                {/* 고른 LOT 표 — 탭 위에 한 번(사용자 결정 2026-12-08 안 B). */}
                 <SuspiciousMaterialHoldImpact selection={lotsReady} />
-                {/*
-                 * 탭 — 보류 · 불량 기록 · 연관 생산 LOT(LOT 하나일 때만). 탭마다 등록 단추가 하나라 무엇을 등록하는지 헷갈리지 않는다.
-                 * 숨은 탭도 그려 둬서 탭을 오가도 넣던 값이 남는다.
-                 */}
                 <Tabs
                   className="suspicious-material-hold-tabs"
                   size="md"
@@ -162,7 +146,6 @@ export const SuspiciousMaterialHoldFlow = ({
                       value: 'defect',
                       label: t.tabs.defect,
                       ...(defectPending > 0 ? { badge: <TabCount count={defectPending} /> } : {}),
-                      /* omf-all-around#108 — 고른 LOT 의 자재 불량 기록. */
                       content: (
                         <MaterialDefectPane
                           selection={candidateReady ? selection : []}
@@ -203,7 +186,6 @@ export const SuspiciousMaterialHoldScreen = () => {
 
   return (
     <div className="screen suspicious-material-hold-screen">
-      {/* 탭 묶음 안이면 탭 막대가 화면 이름을 말한다 — 경로·제목을 세우지 않는다(omf-all-around#210). */}
       {hub === null && (
         <PageHeader
           title={t.title}

@@ -57,7 +57,6 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const positive = (raw: string | null): number | null =>
   raw !== null && POSITIVE.test(raw) ? Number(raw) : null;
 
-/** 주소의 조건(`partner`·`from`·`to`) — 셋이 다 맞아야 조건이다. */
 export const readCondition = (params: URLSearchParams): ListCondition | null => {
   const partnerId = positive(params.get('partner'));
   const from = params.get('from') ?? '';
@@ -67,23 +66,17 @@ export const readCondition = (params: URLSearchParams): ListCondition | null => 
 
 export interface TraceDetailContext {
   tree: TraceTree;
-  /** 고른 목록 줄(주소로 막 들어와 아직 목록에 없으면 `null`). */
   entry: ListEntry | null;
   names: TraceNames;
-  /** 최종 LOT 줄에서 고른 것(줄 열쇠). */
   activeEnd: string | null;
-  /** 최종 LOT 줄을 고르면 계보에서 그 항목(`nodeKey`)까지 편다. */
   onLocate: (rowId: string, nodeKey: string) => void;
   partial: boolean;
-  /** 그 항목이 계보에서 처음 선 줄의 단계 — 요약의 LOT 종류 표기를 계보와 맞춘다. */
   stageOf: (nodeKey: string) => LineageStage | null;
 }
 
 export interface TraceWorkspaceProps {
   direction: TraceDirection;
-  /** 고른 LOT 요약(오른쪽 맨 위). */
   renderSummary: (context: TraceDetailContext) => ReactNode;
-  /** 최종 LOT 목록(오른쪽 맨 아래). */
   renderEnd: (context: TraceDetailContext) => ReactNode;
 }
 
@@ -96,7 +89,6 @@ const NoticeBanner = ({
 }: {
   notice: ScanNotice;
   direction: TraceDirection;
-  /** 반대쪽 화면 권한이 있을 때만 [그 화면에서 열기]를 둔다. */
   canOpenOther: boolean;
   onOpenOther: (lotId: number) => void;
   onDismiss: () => void;
@@ -105,10 +97,6 @@ const NoticeBanner = ({
   switch (notice.kind) {
     case 'added':
     case 'existing':
-      /*
-       * 스캔 성공은 화면에 글로 두지 않는다(사용자 결정 2026-12-08) — 고른 LOT 은 상세 요약에, 넣은 LOT 은 목록에 보인다.
-       * 화면 낭독기만 읽도록 보이지 않는 상태 알림으로 남긴다.
-       */
       return (
         <p className="visually-hidden" role="status">
           {notice.kind === 'added'
@@ -217,17 +205,6 @@ const DetailFailure = ({
   );
 };
 
-/**
- * 추적 두 화면의 틀(피처 015 R-7) — 위 조건 줄 / 왼쪽 LOT 목록 / 오른쪽 고른 LOT 하나(요약 → 계보 → 최종 LOT 목록).
- *
- * - 목록 상태(최근·조건·스캔)는 이 화면 안에 두고, 고른 LOT(`lot`·`serial`)과 조건(`partner`·`from`·`to`)·공장(`plant`)은
- *   주소에 남긴다. 스캔해 쌓은 목록은 주소에 두지 않는다(FR-003).
- * - 공장 선택 칸은 두지 않는다(사용자 지시 2026-12-08) — 위 줄에서 고른 사업부(OA · 부품)의 공장으로 조회한다. 주소에 공장이
- *   있거나(다른 화면의 링크) LOT 의 공장을 알아낸 때만 그 공장이다. 사업부를 바꾸면 목록을 비우고 그 사업부 공장으로 다시 연다.
- * - `?lot=` 으로 들어오거나(다른 화면의 [추적 보기]·옛 주소·뒤로 가기) 목록에 없는 LOT 을 주소가 가리키면, 그 LOT 을
- *   스캔한 것처럼 목록에 넣고 고른다. `?q=` 는 번호 하나를 스캔한 것으로 다루고 주소에서 지운다.
- * - 계보는 LOT 을 고를 때 한 번 부른다. 접기·펴기·묶음은 다시 부르지 않는다.
- */
 export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWorkspaceProps) => {
   const words = direction === 'FORWARD' ? t.material : t.product;
   const [searchParams, setSearchParams] = useSearchParams();
@@ -237,15 +214,10 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
 
   const plants = useTracePlants();
   const plantList = plants.data ?? [];
-  /* 위 줄 사업부의 공장 — 판단할 근거가 없으면(`plantIds` 없음) 계정 범위 첫 공장. */
   const unitPlant = useMasterDataPlant();
   const unitPlantKey = unitPlant.plantIds === null ? null : unitPlant.plantId;
   const askedPlant = positive(searchParams.get('plant'));
   const lotId = positive(searchParams.get('lot'));
-  /*
-   * 공장이 주소에 없는데 LOT 이 있으면(옛 주소 · LOT 상세 창 [생산 이력 조회]) 그 LOT 의 공장으로 연다 — 여러 공장 계정이
-   * 첫 공장으로 열어 「없는 LOT」이 되지 않게(FR-017·018 · SC-005). 공장이 하나뿐이면 묻지 않는다.
-   */
   const needsLotPlant = lotId !== null && askedPlant === null && plantList.length > 1;
   const lotHead = useQuery({
     queryKey: traceTreeKeys.lot(lotId ?? 0),
@@ -272,17 +244,12 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
         ? null
         : (scoped(lotHead.data?.plantId) ?? unitPlantId)
       : unitPlantId);
-  /**
-   * 주소에 남길 공장 — 주소로 받은 공장, 또는 LOT 으로 알아낸 공장(LOT 을 풀어 주소를 다시 쓸 때 지우지 않게). 그 밖에는
-   * 위 줄 사업부를 따른다.
-   */
   const plantParam =
     askedPlant !== null
       ? String(askedPlant)
       : needsLotPlant && plantId !== null
         ? String(plantId)
         : null;
-  /* 알아낸 공장을 주소에 남긴다 — LOT 을 풀어도 목록이 첫 공장으로 바뀌지 않게. */
   useEffect(() => {
     if (!needsLotPlant || plantId === null) return;
     const params = new URLSearchParams(searchParams);
@@ -323,7 +290,6 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
     iqc: useCodeNames(IQC_JUDGMENT_GROUP),
   };
 
-  /** 주소 바꾸기 — `plant` 는 늘 둔다. */
   const writeUrl = (
     next: { lot?: number | null; serial?: string | null; condition?: ListCondition | null },
     replace = false,
@@ -346,7 +312,6 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
   const choose = (entry: ListEntry, replace = false) =>
     writeUrl({ lot: entry.row.lot.lotId, serial: entry.serialNo }, replace);
 
-  /** 번호 풀기 결과를 목록에 반영한다 — 고를 LOT 이 있으면 주소에 쓴다. */
   const absorb = (state: LotListState, matches: TraceStartMatch[], replace: boolean) => {
     const outcome = applyScan(state, matches);
     setList(outcome.state);
@@ -378,14 +343,8 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
     }
   };
 
-  /*
-   * 주소가 목록에 없는 LOT 을 가리키면(들어올 때 · 뒤로 가기) 그 LOT 을 번호로 풀어 목록에 넣고 고른다(FR-003).
-   * 같은 LOT 을 두 번 풀지 않는다.
-   */
   const resolving = useRef<string | null>(null);
-  /** 풀기 차례 — [최근 목록으로]가 늘려, 그 전에 시작한 풀기의 결과를 버린다. */
   const resolveTurn = useRef(0);
-  /* 위 줄 사업부를 바꾸면 목록 · 고른 LOT · 주소의 공장을 비우고 그 사업부 공장으로 다시 연다(처음 정해질 때는 그대로). */
   const lastUnitPlant = useRef(unitPlantKey);
   useEffect(() => {
     const before = lastUnitPlant.current;
@@ -425,7 +384,6 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
       try {
         const q = serialNo ?? (await fetchLotNo(client, lotId));
         const matches = await fetchTraceStarts(client, direction, plantId, q);
-        /* 그 번호의 다른 LOT(입하 LOT 묶음 등)은 빼고 주소의 LOT 하나만 넣는다. */
         const only = matches
           .map((match) => ({ ...match, lots: match.lots.filter((row) => row.lot.lotId === lotId) }))
           .filter((match) => match.lots.length > 0);
@@ -459,10 +417,6 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
   const layout = useSplitOrientation(`omf-mes:trace-tree:${direction}:split-orientation`);
   const { splitRef, aboveRef } = useFitToViewport();
 
-  /**
-   * [초기화](FR-024, 옛 [최근 목록으로]) — 스캔 목록 · 조건 · 고른 LOT 을 지운다. 주소에 남은 LOT 을 아직 읽는 차례에 다시 풀어 목록에
-   * 넣지 않게, 그 LOT 은 「이미 푼 것」으로 두고 진행 중인 풀기는 버린다(주소에서 LOT 이 빠지면 표시를 푼다).
-   */
   const reset = () => {
     setList(initialListState);
     setNotice(null);
@@ -480,11 +434,6 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
     writeUrl({ condition, lot: null });
   };
 
-  /**
-   * 계보의 LOT 번호를 누르면 — 제품 기준에서 자재 LOT 은 알림 없이 자재 기준 생산 추적으로 넘어가 그 LOT 을 연다(사용자 지시
-   * 2026-12-09, 전에는 「자재 LOT 번호입니다」 알림과 [자재 기준 생산 추적에서 열기]가 떴다). 그 화면 권한이 없으면 누를 수
-   * 없다. 그 밖의 LOT 은 이 화면 목록에 더해 연다(FR-011).
-   */
   const lotAction = (lot: TraceLotRef) => {
     const other = direction === 'BACKWARD' && directionOfLotType(lot.lotTypeCode) === 'FORWARD';
     if (!other) return { label: t.tree.openLot(lot.lotNo), open: () => void scan(lot.lotNo) };
@@ -577,11 +526,6 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
 
   return (
     <>
-      {/*
-       * 화면 제목 줄(경로 · 큰 제목)은 두지 않는다 — 다른 목록 · 상세 화면(\`ListDetailWorkspace\`)과 같다(#360).
-       * 공장 선택 칸은 걷었다(사용자 지시 2026-12-08) — 위 줄 사업부의 공장으로 조회한다.
-       */}
-      {/* 탐색 경로 — W/O 진행현황 조회와 같이 맨 위에(사용자 지시 2026-12-05). */}
       <Breadcrumb
         className="page-crumb"
         aria-label={messages.common.shell.breadcrumb}
@@ -643,7 +587,6 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
             }
             statusName={names.lotStatus}
             collapse={listCollapse}
-            /* 목록 제목 줄 오른쪽 끝은 [엑셀 내보내기]만 — [최근 목록으로]는 조회 줄 [초기화]로 옮겼다(사용자 지시 2026-12-08). */
             actions={
               <TraceExportButton
                 scanMode={list.mode === 'SCAN'}

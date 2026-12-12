@@ -9,12 +9,6 @@ import { formatDateTime, type DisposalTarget } from './types';
 
 const t = messages.productDisposalRequest;
 
-/**
- * 처분 유형의 표시명.
- *
- * ⚠ **모르는 값이 오면 그 값을 그대로 보인다** — 지어낸 이름을 붙이면 사용자가 그것을 믿는다.
- * 계약이 셋으로 닫았지만 값이 «늘어나는» 것은 파괴 변경이 아니라서(등급 ⚠) 올 수 있다.
- */
 const dispositionLabel = (code: string): string =>
   code in t.targets.disposition
     ? t.targets.disposition[code as keyof typeof t.targets.disposition]
@@ -25,22 +19,12 @@ export interface TargetListProps {
   selected: readonly number[];
   isLoading: boolean;
   error: ReactNode;
-  /** 품목은 번호마다 하나씩 푼다 — 목록 원천이 아니라 풀이 함수를 받는다. */
   items: ItemNameLookup;
   uoms: LookupSource;
   onToggle: (dispositionDecisionId: number) => void;
   onToggleAll: () => void;
 }
 
-/**
- * ① 폐기 대상 — **후속 처리가 남은 처분 결정.**
- *
- * ⭐ **질의가 「폐기」로 좁힌다**(통지 `#674`) — 한때 못 좁혀 사람이 열을 보고 가리게 했다.
- *
- * ⭐ **그래도 처분 열은 남긴다.** 좁혀진 목록이라도 **무엇으로 판정된 것인지**는 보여야
- * 사용자가 「이게 왜 여기 있나」를 스스로 확인한다. 값이 `enum` 으로 닫혔으므로 표시명을
- * 붙인다 — 날코드를 그대로 내보이던 자리다.
- */
 export const TargetList = ({
   rows,
   selected,
@@ -52,7 +36,6 @@ export const TargetList = ({
   onToggleAll,
 }: TargetListProps) => {
   const chosen = new Set(selected);
-  /** 품목코드 · 품목명 두 칸(사용자 지시 2026-11-24). 못 푼 안내는 품목코드 칸에 둔다. */
   const itemCodeNameOf = (row: DisposalTarget): { code: string; name: string } =>
     splitCodeName(
       row.itemId === null
@@ -82,7 +65,6 @@ export const TargetList = ({
     {
       key: 'lotNo',
       header: t.targets.fields.lotNo,
-      /* ⚠ 못 받은 값을 빈칸으로 두지 않는다 — 「없는 LOT」으로 읽힌다(G-9). */
       render: (row) => row.lotNo ?? messages.common.reference.unknown,
     },
     {
@@ -107,7 +89,6 @@ export const TargetList = ({
       render: (row) => row.nonconformanceNo ?? messages.common.reference.unknown,
     },
     {
-      /* ⭐ 질의가 좁혀 주지만 «무엇으로 판정된 것인지»는 보인다 — 값이 닫혔으니 표시명을 붙인다. */
       key: 'disposition',
       header: t.targets.fields.disposition,
       align: 'center',
@@ -122,7 +103,6 @@ export const TargetList = ({
     {
       key: 'decidedBy',
       header: t.targets.fields.decidedBy,
-      /* ⚠ `decidedBy` 는 식별자다 — 사람 이름은 계약이 따로 준다. 못 받았으면 그 사실을 적는다. */
       render: (row) => row.decidedByName ?? messages.common.reference.unknown,
     },
   ];
@@ -139,7 +119,6 @@ export const TargetList = ({
 
   return (
     <>
-      {/* §5-2 — 판정이 선행이라는 사실은 「폐기 대상」 제목 옆 ⓘ 로 둔다(`screen.tsx` · 관리웹 정리 시안 A). */}
       <Table
         density="compact"
         columns={columns}

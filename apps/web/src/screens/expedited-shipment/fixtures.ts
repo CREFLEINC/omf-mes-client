@@ -1,40 +1,20 @@
 import { createStubFetch, jsonResponse, type StubFetch } from '../../test/api-harness';
 
-/**
- * 이 화면의 감지기가 쓰는 목 응답.
- *
- * ⚠ 값은 전부 **지어낸 합성값**이다 — 실 사번·품목코드·LOT 번호를 쓰지 않는다(공개 저장소 경계).
- * 상태 코드 문자열도 값 목록이 미확정이라 계약이 표기한 값이나 자리표시로 둔다.
- */
-
 export interface ExpeditedStubOptions {
-  /** LOT의 품질 판정 축 값. 차단 갈래를 몰 때 쓴다. */
   lotStatusCode?: string;
-  /** LOT의 보류 여부. `undefined`면 서버가 필드를 안 내리는 상태다. */
   lotHeld?: boolean | undefined;
-  /** 서버가 `held`를 아예 안 내린다. */
   omitHeld?: boolean;
-  /** 활성 창고를 여럿 둔다 — 자동 확정이 안 되는 갈래. */
   manyWarehouses?: boolean;
-  /**
-   * 「창고 안을 나눈 창고」(`dividedOnly=true`가 내는 창고)를 하나 섞는다 — 위치 입력 칸이 없는
-   * 이 화면에서는 후보에서 빠져야 한다(장부 P-153 · 대응표 「긴급 직행 위치」).
-   */
   dividedWarehouse?: boolean;
-  /** 나눈 창고 목록 조회만 실패시킨다. */
   dividedWarehousesFail?: boolean;
-  /** 출하 라인의 품목을 바꾼다 — 맞는 라인이 없는 갈래. */
   lineItemId?: number;
-  /** 배정·출하 수량을 바꾼다. */
   allocatedQty?: number;
   shippedQty?: number;
-  /** 쓰기 응답을 갈아 끼운다. */
   createResponse?: () => Response;
 }
 
 let sent: Request[] = [];
 
-/** 감지기가 「무엇이 나갔나」를 볼 수 있게 모아 둔다. */
 export const requestsSent = (): Request[] => sent;
 export const requestedPaths = (): string[] =>
   sent.map((request) => {
@@ -85,11 +65,6 @@ export const expeditedStub = (options: ExpeditedStubOptions = {}): StubFetch => 
     ],
   };
 
-  /*
-   * ⭐ 위치 입력 칸이 없는 이 화면에서는 나눈 창고가 활성 창고에 섞여 있어도 후보에서 빠져야
-   * 한다(P-153) — 활성 창고 «전체» 개수가 아니라 나누지 않은 창고 개수로 자동/선택이 갈리는지를
-   * 이 값으로 확인한다. 이 창고는 활성 목록과 `dividedOnly=true` 목록 양쪽에 실린다.
-   */
   const dividedWarehouses =
     options.dividedWarehouse === true
       ? [
@@ -154,10 +129,6 @@ export const expeditedStub = (options: ExpeditedStubOptions = {}): StubFetch => 
       respond: () => jsonResponse(shipmentRequest),
     },
     {
-      /*
-       * 품목은 **번호마다 상세**를 부른다(`GET /mdm/items/{itemId}`) — 목록이 아니다.
-       * 응답이 `{ item, editability }` 봉투라는 것까지 여기서 굳힌다.
-       */
       match: (request: Request) => new URL(request.url).pathname === '/mdm/items/5001',
       respond: () =>
         jsonResponse({
@@ -202,7 +173,6 @@ export const expeditedStub = (options: ExpeditedStubOptions = {}): StubFetch => 
   const stub = createStubFetch(routes);
 
   return async (request: Request) => {
-    /* 본문을 읽어도 원본이 소비되지 않도록 복제해 둔다 — 감지기가 나중에 본문을 본다. */
     sent.push(request.clone());
     return stub(request);
   };

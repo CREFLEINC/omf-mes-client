@@ -43,12 +43,10 @@ import type { SelectedLotSnapshot } from './candidate-model';
 type AffectedProductionLots = components['schemas']['AffectedProductionLots'];
 
 const t = messages.materialDefect;
-/* 이 화면 시안 글자(사용자 2026-11-02) — POP 자재 불량 화면과 같이 쓰는 기본 문구는 그대로 둔다. */
 const tHere = messages.suspiciousMaterialHold.defect;
 
 type AffectedRow = AffectedProductionLots['items'][number];
 
-/* 상태는 코드가 아니라 공통코드 이름으로 보인다(다른 LOT 화면과 같은 조회). 열 이름 · 가운데 정렬은 이 화면 시안(2026-11-02). */
 const columnsOf = (statusLabel: (code: string) => string): Column<AffectedRow>[] => [
   {
     key: 'lotNo',
@@ -78,11 +76,9 @@ const columnsOf = (statusLabel: (code: string) => string): Column<AffectedRow>[]
 export interface MaterialDefectPaneProps {
   selection: SelectedLotSnapshot[];
   isLocked: boolean;
-  /** 보낼 수 있게 다 적은 LOT 수 — 탭 이름 옆 건수(사용자 결정 2026-12-08 안 B). */
   onPendingChange?: (count: number) => void;
 }
 
-/** LOT 한 줄의 입력 — 불량 유형(· 상세) · 수량 · 내용. */
 interface RowInput {
   code: DefectCodeDraft;
   qty: string;
@@ -91,7 +87,6 @@ interface RowInput {
 
 const EMPTY_ROW: RowInput = { code: EMPTY_DEFECT_CODE, qty: '', description: '' };
 
-/** 보내는 한 LOT 의 내용 — 확인 창 글자와 보낼 본문. */
 interface DefectDraft {
   input: RowInput;
   body: Parameters<ReturnType<typeof useRecordMaterialDefect>['write']>[0];
@@ -105,14 +100,6 @@ const sameInput = (a: RowInput, b: RowInput): boolean =>
   a.qty.trim() === b.qty.trim() &&
   a.description.trim() === b.description.trim();
 
-/**
- * W-03-03 의 「불량 기록」 탭(omf-all-around#108 · 서버 선행 P-52).
- *
- * 고른 LOT 마다 한 줄 — 팝업 없이 줄에서 불량 유형 · 수량 · 내용을 바로 적고, 아래 [불량 등록] 한 번으로 적은 LOT 을 모두
- * 등록한다(확인 창은 둔다 · 사용자 결정 2026-12-08 안 B). 비운 줄은 보내지 않는다. 불량 기록 API 가 LOT 하나씩 받으므로 LOT 마다
- * 따로 보낸다.
- * ⚠ 보류는 보류 탭이 한다 — 기록과 보류를 한 단추로 묶지 않는다(불량 기록 API 에 보류를 넣지 않기로 했다 · 사용자 결정 2026-10-16).
- */
 export const MaterialDefectPane = ({
   selection,
   isLocked,
@@ -121,7 +108,6 @@ export const MaterialDefectPane = ({
   const navigate = useNavigate();
   const toast = useToast();
   const uomCodeOf = useUomCodeOf();
-  /* 등록되면 오른쪽 아래에 「등록되었습니다.」(사용자 2026-11-02) — 한 번에 보낸 묶음이 끝날 때 한 번. */
   const notifyRegistered = (): void => {
     toast.show({ variant: 'success', description: messages.suspiciousMaterialHold.registered });
   };
@@ -129,11 +115,8 @@ export const MaterialDefectPane = ({
   const batchLeft = useRef<Set<number>>(new Set());
   const codes = useDefectCodes(selection.length > 0);
   const [inputs, setInputs] = useState<ReadonlyMap<number, RowInput>>(new Map());
-  /* 목록에 단위가 없는 LOT 은 LOT 상세의 단위로 기록한다 — 줄마다 받아 온 단위(null = 받아 봐도 없음). */
   const [detailUoms, setDetailUoms] = useState<ReadonlyMap<number, number | null>>(new Map());
-  /* 이 화면에서 등록한 건수 — 줄 끝 「등록 완료 · N건」. */
   const [recorded, setRecorded] = useState<ReadonlyMap<number, number>>(new Map());
-  /* 보낸(또는 보내다 실패한) 내용 — 같은 입력으로 다시 보내면 같은 발견 시각 · 같은 멱등 키를 쓴다(리뷰 2026-11-02). */
   const [sent, setSent] = useState<ReadonlyMap<number, DefectDraft>>(new Map());
   const [saving, setSaving] = useState<ReadonlySet<number>>(new Set());
   const [runToken, setRunToken] = useState(0);
@@ -151,7 +134,6 @@ export const MaterialDefectPane = ({
   const uomOf = (lot: SelectedLotSnapshot): number | null | undefined =>
     lot.uomId ?? detailUoms.get(lot.lotId);
 
-  /** 줄 하나 — 비었으면 보내지 않고, 덜 적었으면 까닭, 다 적었으면 보낼 내용. */
   const judge = (
     lot: SelectedLotSnapshot,
   ):
@@ -210,10 +192,6 @@ export const MaterialDefectPane = ({
     onPendingChange?.(pendingCount);
   }, [pendingCount, onPendingChange]);
 
-  /*
-   * 보내는 도중 목록에서 선택을 풀면 그 줄의 쓰기 칸이 사라져 결과를 받지 못한다 — 남은 묶음에서 빼서 단추가 잠긴 채로
-   * 남지 않게 한다(리뷰 2026-11-02).
-   */
   const selectedKey = selection.map((lot) => lot.lotId).join(',');
   useEffect(() => {
     const ids = new Set(selectedKey === '' ? [] : selectedKey.split(',').map(Number));
@@ -250,7 +228,6 @@ export const MaterialDefectPane = ({
     });
     if (!ok) return;
     setRecorded((current) => new Map(current).set(lotId, (current.get(lotId) ?? 0) + 1));
-    /* 등록된 줄은 비운다 — 같은 입력으로 다시 누를 수 없다. 실패한 줄만 입력이 남는다. */
     setInputs((current) => {
       const next = new Map(current);
       next.delete(lotId);
@@ -305,7 +282,6 @@ export const MaterialDefectPane = ({
               disabled={disabled}
               onChange={(value) => {
                 setInput(lot.lotId, { ...input, code: { majorId: value, minorId: '' } });
-                /* 상세가 없는 유형이면 바로 그 줄 수량 칸으로(사용자 2026-11-02). */
                 if (minorsOf(all, value).length === 0) focusQty(lot.lotNo);
               }}
             />
@@ -368,7 +344,6 @@ export const MaterialDefectPane = ({
       },
     },
   ];
-  /* 등록 열은 이 화면에서 등록했거나 보내는 중인 LOT 이 있을 때만 — 좁은 창에서 입력 칸 자리를 지킨다. */
   if (recorded.size > 0 || saving.size > 0)
     columns.push({
       key: 'state',
@@ -390,7 +365,6 @@ export const MaterialDefectPane = ({
 
   return (
     <section className="suspicious-material-hold-tab-body" aria-label={tHere.heading}>
-      {/* 안내 줄 — 코드 없음 · 못 받음 알약(있을 때만). */}
       <div className="suspicious-material-hold-section-head suspicious-material-hold-defect-notes">
         <div className="suspicious-material-hold-title-group">
           {codes.isError && (
@@ -416,7 +390,6 @@ export const MaterialDefectPane = ({
           getRowId={(row) => String(row.lot.lotId)}
         />
       </div>
-      {/* 목록에 단위가 없는 LOT — LOT 상세의 단위를 받아 온다(재고 기록이 아직 없는 생산 LOT 등 · 사용자 2026-11-02). */}
       {selection
         .filter((lot) => lot.uomId === undefined)
         .map((lot) => (
@@ -430,7 +403,6 @@ export const MaterialDefectPane = ({
             }
           />
         ))}
-      {/* 보낸 줄 — 실패하면 그 LOT 번호와 함께 까닭을 표 아래에 보인다. */}
       {[...sent].map(([lotId, draft]) => {
         const lot = selection.find((each) => each.lotId === lotId);
         if (lot === undefined) return null;
@@ -444,7 +416,6 @@ export const MaterialDefectPane = ({
           />
         );
       })}
-      {/* 바닥 줄 — 왼쪽 [불량 코드 등록](없는 유형을 만들러), 오른쪽 [불량 등록]. */}
       <div className="suspicious-material-hold-action-row">
         <Button
           className="suspicious-material-hold-code-link"
@@ -479,7 +450,6 @@ export const MaterialDefectPane = ({
               <Button
                 onClick={() => {
                   const ids = confirming.map(({ lot }) => lot.lotId);
-                  /* 이번에 보낼 줄만 남긴다 — 앞서 실패하고 비운 줄이 다시 가지 않게. */
                   setSent(new Map(confirming.map(({ lot, draft }) => [lot.lotId, draft])));
                   setConfirming(null);
                   setSaving(new Set(ids));
@@ -493,7 +463,6 @@ export const MaterialDefectPane = ({
             </>
           }
         >
-          {/* LOT 마다 번호, 아래 줄에 흐린 코드 · 진한 수량(· 내용), 사이는 가는 선(사용자 시안 2026-11-02). */}
           <ul className="suspicious-material-hold-confirm-list">
             {confirming.map(({ lot, draft }) => (
               <li key={lot.lotId}>
@@ -521,7 +490,6 @@ export const MaterialDefectPane = ({
   );
 };
 
-/** 목록에 단위가 없는 LOT 의 단위를 LOT 상세에서 받아 알린다(받아 봐도 없으면 null). 화면에는 아무것도 그리지 않는다. */
 const UomProbe = ({ lotId, onUom }: { lotId: number; onUom: (uomId: number | null) => void }) => {
   const detail = useLotDetail(lotId);
   const uomId = detail.data?.uomId ?? null;
@@ -534,10 +502,6 @@ const UomProbe = ({ lotId, onUom }: { lotId: number; onUom: (uomId: number | nul
   return null;
 };
 
-/**
- * 한 LOT 의 등록을 맡는 칸 — [불량 등록]이 `runToken` 을 올리면 한 번 보낸다. LOT 마다 따로 두어 다시 보낼 때 같은 멱등 키를
- * 쓴다(같은 불량이 두 번 기록되지 않게). 실패하면 LOT 번호와 함께 까닭을 보인다.
- */
 const DraftWriter = ({
   lotNo,
   draft,
@@ -575,9 +539,6 @@ const DraftWriter = ({
   );
 };
 
-/**
- * 연관 생산 LOT 탭 — 고른 LOT 하나가 들어간 생산 LOT(작업지시 · 계보 기준 추정 · #166). LOT 을 하나 골랐을 때만 탭이 선다.
- */
 export const AffectedProductionLotsSection = ({
   selection,
 }: {
@@ -586,7 +547,6 @@ export const AffectedProductionLotsSection = ({
   const lot = selection.length === 1 ? (selection[0] ?? null) : null;
   const affected = useAffectedProductionLots(lot?.lotId ?? null);
   const statuses = useLotStatusLabels();
-  /* 표는 다른 목록과 같이 열 폭을 끌어 바꾸고 순서를 옮길 수 있다 — 바꾼 값은 브라우저에 남는다(사용자 2026-11-02). */
   const ordered = useColumnOrder(
     'omf-mes:suspicious-material-hold:affected:order',
     columnsOf(statuses.describe),
@@ -594,10 +554,6 @@ export const AffectedProductionLotsSection = ({
   const resizable = useColumnWidths('omf-mes:suspicious-material-hold:affected', ordered, {
     fitContent: true,
   });
-  /*
-   * 좁아지면 표를 칸 폭에 맞춰 줄인다(가로로 밀지 않는다) — 표가 늘 칸 안 가운데에 다 보이게(사용자 2026-11-02). 앞선
-   * 넓은 배치에서 늘어난 폭이 좁은 배치에 남아 표가 넘치던 것도 막는다.
-   */
   const fit = useFitColumns(resizable.columns);
   if (lot === null) return null;
   const basisNote =
@@ -605,7 +561,6 @@ export const AffectedProductionLotsSection = ({
 
   return (
     <section className="suspicious-material-hold-tab-body" aria-label={tHere.affectedHeading}>
-      {/* 제목 · 건수는 탭 이름이 말한다(안 B) — 조회 근거 알약만, 보일 LOT 이 있을 때(0건이면 빈 표 안내로 충분 · 사용자 2026-11-02). */}
       {(affected.data?.items.length ?? 0) > 0 && (
         <p className="iqc-inspection-action-note" data-tone="info" title={basisNote}>
           <Icon name="info" size={14} aria-hidden />

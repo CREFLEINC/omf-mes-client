@@ -1,4 +1,3 @@
-/** 4M 변경 자재 투입(omf-all-around#63 2단계) — 작업지시 진행 상세의 구획. */
 export const fourMInputs = {
   heading: '4M 변경 자재 투입 내역',
   loading: '4M 변경 자재 투입을 불러오는 중입니다.',

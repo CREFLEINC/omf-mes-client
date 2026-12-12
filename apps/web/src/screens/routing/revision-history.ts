@@ -7,7 +7,6 @@ import type { RoutingOperation } from './types';
 
 const t = messages.routing;
 
-/** 서버 `AuditEvent` 가운데 이 화면이 쓰는 것. 전/후 값은 계약 필드 이름의 바뀐 키만 담긴다. */
 export interface RoutingAuditEvent {
   auditEventId: number;
   occurredAt: string;
@@ -17,7 +16,6 @@ export interface RoutingAuditEvent {
   performedBy: number | null;
 }
 
-/** 바뀐 칸 하나 — 이름과 전/후 값. 공정 추가 · 삭제는 값 대신 `note` 를 둔다(검사 기준 변경 이력과 같은 모양). */
 export interface HistoryChange {
   label: string;
   before?: string;
@@ -44,7 +42,6 @@ const plain = (value: unknown): string => {
   return String(value);
 };
 
-/** 칸 이름과 값 풀이 — 모르는 칸은 키 이름 그대로 낸다(지어내지 않는다). */
 const FIELDS: Record<string, { label: string; format: (value: unknown) => string }> = {
   routingCode: { label: t.fields.routingCode, format: plain },
   routingVersion: {
@@ -57,7 +54,6 @@ const FIELDS: Record<string, { label: string; format: (value: unknown) => string
       typeof value === 'string' ? resolveRoutingStatus(value).label : plain(value),
   },
   isDefault: { label: t.fields.defaultRevision, format: plain },
-  /* 공장 시각 「YYYY-MM-DD HH:mm」 — 원본 ISO 문자열을 그대로 내지 않는다(#231). */
   confirmedAt: {
     label: t.fields.confirmedAt,
     format: (value) =>
@@ -66,7 +62,6 @@ const FIELDS: Record<string, { label: string; format: (value: unknown) => string
   copiedFromRoutingId: { label: t.history.copiedFrom, format: plain },
 };
 
-/** 이력 한 건의 구분 — 무엇이 바뀌었는지로 정한다(서버는 CREATE · UPDATE 만 적는다). */
 const actionOf = (event: RoutingAuditEvent, before: Fields, after: Fields): string => {
   if (event.eventTypeCode === 'DELETE') return t.history.discarded;
   if (event.eventTypeCode === 'CREATE') {
@@ -85,7 +80,6 @@ const actionOf = (event: RoutingAuditEvent, before: Fields, after: Fields): stri
   return t.history.updated;
 };
 
-/** 공정 구성 저장 — 전/후 목록을 Rev 비교와 같은 방식으로 견줘 공정마다 한 줄(#231). */
 const operationChanges = (
   before: unknown,
   after: unknown,
@@ -124,7 +118,6 @@ export const toHistoryRow = (
   const after = event.afterValue ?? {};
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
 
-  /* 등록 · 신규 Rev 발행은 바뀐 칸이 아니라 새로 생긴 것이라 변경 내용을 비운다(검사 기준 변경 이력과 같다). */
   const changes: HistoryChange[] =
     event.eventTypeCode === 'CREATE' || event.eventTypeCode === 'DELETE'
       ? []

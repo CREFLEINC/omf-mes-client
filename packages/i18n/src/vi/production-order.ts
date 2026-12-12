@@ -1,12 +1,6 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-/**
- * W-02-01 작업지시 목록. ERP 가 내려 준 ERP W/O 를 **읽기만** 하는 화면이다.
- *
- * ⚠ **고칠 수 없다는 사실을 문구가 진다.** 화면에 수정 컨트롤이 없으므로, 왜 없는지와 어디서
- * 고치는지를 `values.erpReadOnlyNotice` 가 대신 말한다.
- */
 export const productionOrder: Translated<typeof ko.productionOrder> = {
   title: 'Kế hoạch sản xuất',
   breadcrumbRoot: 'Sản xuất',

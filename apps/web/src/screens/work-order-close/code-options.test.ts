@@ -29,7 +29,6 @@ describe('work-order close code options', () => {
     expect(toWorkOrderCloseCodeOptions([])).toEqual([]);
   });
 
-  /* G-33 — 고객이 늘리는 코드의 표시명은 다국어 컬럼이 먼저고 기본 이름은 fallback이다. */
   it('prefers the localized name and falls back to the base name, then the code', () => {
     expect(
       toWorkOrderCloseCodeOptions([

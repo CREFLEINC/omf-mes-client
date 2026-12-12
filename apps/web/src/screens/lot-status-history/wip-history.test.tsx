@@ -9,10 +9,6 @@ import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import { LotDetailPane, WIP_ADJUST_PERMISSION } from './lot-detail-pane';
 import { signedQtyText } from './wip-history';
 
-/*
- * 피처 018 W-03-01 반제품 LOT 상세 — 수량 내역 상자(FR-019) · 「수량 이력」 탭(계약 §9) · [조정](FR-010~013 · FR-020 · 계약
- * §10). 숫자는 명세 이야기 2 · 3 그대로(S2 실적 40, 관리자 확인 15, 남은 25 → 폐기 5 → 남은 20). 값은 모두 합성값이다.
- */
 const t = messages.lotStatusHistory;
 const q = t.detail.wipQty;
 const h = t.detail.wipHistory;
@@ -193,7 +189,6 @@ describe('W-03-01 반제품 수량 상자 · 수량 이력(피처 018)', () => {
     expect(valueOf(region, q.remaining)).toBe('25 EA');
     expect(within(region).getByText(`${q.producedOn} 2026-11-29`)).toBeVisible();
     expect(await screen.findByText('공정 10 · P10 가공 (WO-SYN-P10)')).toBeVisible();
-    /* 016 「남은 투입 가능」 한 줄은 상자로 바뀌었다. W/O 를 따로 묻지 않는다. */
     expect(screen.queryByText(t.detail.wip.remaining)).toBeNull();
     expect(api.paths).not.toContain('/production/work-orders/9401');
   });
@@ -275,7 +270,6 @@ describe('W-03-01 반제품 조정(피처 018)', () => {
       expect(valueOf(await box(), q.remaining)).toBe('20 EA');
     });
     expect(valueOf(await box(), q.adjusted)).toBe('− 5 EA');
-    /* 등록 뒤 「수량 이력」이 열려 맨 위에 조정 줄. */
     const table = await screen.findByRole('table', { name: h.tab });
     const first = within(table).getAllByRole('row')[1] as HTMLElement;
     expect(within(first).getByText(h.kinds.ADJUST)).toBeVisible();

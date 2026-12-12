@@ -16,7 +16,6 @@ import type { ProductionPlanFact } from './types';
 type ProductionPlanCreate = components['schemas']['ProductionPlanCreate'];
 type ProductionPlanUpdate = components['schemas']['ProductionPlanUpdate'];
 
-/** 생산계획 편집 줄 하나(처리 화면 생산계획 단계). */
 export interface ProductionPlanEditorRow {
   key: string;
   displayNo: number;
@@ -30,16 +29,10 @@ export interface ProductionPlanEditorRow {
 
 export interface ProductionPlanEditorStateRow extends ProductionPlanEditorRow {
   productionPlanId: number | null;
-  /** 분할 원본 저장이 실패하면 새 분할 행 생성도 멈춘다. 서버 저장 필드는 아니다. */
   splitSourceKey?: string;
   baseline: ProductionPlanUpdateBaseline | null;
-  /**
-   * 이 줄을 편집 세션에 불러온 시점의 판(`versionNo`). 고친 줄은 다시 조회해도 이 값을 그대로 두므로,
-   * 그사이 서버가 바뀌었으면 저장이 409로 돌아온다(낙관적 잠금).
-   */
   versionNo: number | null;
   isDirty: boolean;
-  /** 저장된 줄의 서버 표준 C/T · 기준 수량(서버 #1221). 라인 · Routing 을 고치기 전까지 예상 소요시간이 쓴다. */
   savedCycle?: { seconds: number; qty: number } | null;
 }
 
@@ -102,10 +95,6 @@ const rowFromProductionPlan = (
   ...(plan.standardCycle !== undefined ? { savedCycle: plan.standardCycle } : {}),
 });
 
-/**
- * 저장된 줄의 서버 표준 C/T · 기준 수량(서버 #1221 — 금형 공정은 기본 금형의 사용 캐비티 수).
- * 라인이나 Routing 을 고치면 서버 값이 맞지 않으므로 `undefined` — 화면이 받은 Routing 값으로 돌아간다.
- */
 export const savedCycleOf = (
   row: ProductionPlanEditorStateRow,
 ): { seconds: number; qty: number } | null | undefined => {

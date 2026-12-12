@@ -109,7 +109,6 @@ const AppliedProbe = ({ initial }: { initial: LotFilters }) => {
   );
 };
 
-/** 창고는 칸에서 바로 검색해 고른다(#226) — 창(팝업)을 거치지 않는다. */
 const pickWarehouse = async (user: ReturnType<typeof userEvent.setup>, code: string) => {
   await user.click(screen.getByLabelText('창고 검색'));
   await screen.findByRole('searchbox', { name: messages.common.selectSearch });
@@ -123,7 +122,6 @@ const choose = async (user: ReturnType<typeof userEvent.setup>, label: string, o
 };
 
 describe('LOT 현재 조회 조건', () => {
-  /* LOT 번호 스캔 칸 옆 [검색] — 검사 조회·판정의 LOT 스캔처럼 번호가 비면 잠기고, 누르면 바로 조회한다(사용자 2026-10-30). */
   it('LOT 번호를 넣고 Enter(스캐너)를 치면 바로 조회한다', async () => {
     const { onSearch, user } = renderBar();
 
@@ -145,17 +143,12 @@ describe('LOT 현재 조회 조건', () => {
     expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ lotType: 'ALL' }));
   });
 
-  /* 현재 상태는 카드 위쪽 상태 단추가 정한다(사용자 2026-10-30) — 조회는 적용된 상태를 그대로 넘긴다. */
   it('초안을 모아 조회할 때 적용값과 기존 정렬·현재 상태를 함께 넘긴다', async () => {
     const { onSearch, user } = renderBar({
       appliedFilters: filters({ sort: 'lotNoAsc', status: 'SAMPLE_NORMAL' }),
     });
 
     await choose(user, 'LOT 유형', '합성 자재');
-    /*
-     * 품목은 첫 줄에 늘 보인다 — 조건 더보기를 펼치기 전에 고른다(사용자 지시 2026-12-08). 칸에서 바로 검색해 고르고(#226),
-     * 창(팝업)을 거치지 않으며, 종전 창처럼 중지 품목까지 찾는다.
-     */
     itemSearchQueries.length = 0;
     await user.click(screen.getByLabelText('품목 검색'));
     await screen.findByRole('searchbox', { name: messages.common.selectSearch });
@@ -187,7 +180,6 @@ describe('LOT 현재 조회 조건', () => {
     );
   });
 
-  /* 「조건 더보기」는 늘 접힌 채로 들어온다(C-6) — 걸린 조건은 칸 대신 칩이 알린다. */
   it('창고 · 위치는 「조건 더보기」에 접혀 들어오고, 품목은 늘 보인다', async () => {
     const { user } = renderBar({ appliedFilters: filters({ warehouse: '101' }) });
     const more = screen.getByRole('button', { name: messages.common.filterMore.open });
@@ -212,7 +204,6 @@ describe('LOT 현재 조회 조건', () => {
     const inboundLotChip = messages.lotStatusHistory.lotFilter.inboundLotChip('IL-X');
 
     expect(screen.getByText('창고: SAMPLE-WH-01 · 합성 창고 가')).toBeInTheDocument();
-    /* 품목 칸은 늘 보이므로 칩으로 다시 말하지 않는다. */
     expect(screen.queryByText(/^품목: /)).toBeNull();
     expect(screen.getByText(inboundLotChip)).toBeInTheDocument();
 
@@ -233,9 +224,6 @@ describe('LOT 현재 조회 조건', () => {
     expect(onSearch).toHaveBeenCalledWith({ ...applied, warehouse: '', location: '' });
   });
 
-  /* 잠긴 까닭은 칸 안 글자로 둔다(사용자 2026-10-30). */
-
-  /* 펼친 목록은 칸과 같은 폭이다(사용자 2026-10-30) — 긴 「코드 · 이름」이 칸 밖으로 넓어지지 않는다. */
   it('선택 목록을 칸 폭에 맞춘다', async () => {
     const { user } = renderBar();
     const trigger = screen.getByLabelText('LOT 유형');
@@ -308,7 +296,6 @@ describe('LOT 현재 조회 조건', () => {
     await user.click(screen.getByRole('button', { name: '초기화' }));
 
     expect(onReset).toHaveBeenCalledOnce();
-    /* 치던 값도 처음으로 — 조회에 쓰인 값이 이미 처음 값이면 주소가 바뀌지 않는다. */
     expect(screen.getByLabelText('LOT 스캔')).toHaveValue('');
   });
 
@@ -319,7 +306,6 @@ describe('LOT 현재 조회 조건', () => {
   });
 });
 
-/* 피처 018 FR-017·FR-018 — 「남은 수량 있는 것만」은 LOT 유형 반제품일 때만, 기본 켬. */
 describe('LOT 현재 조회 조건 — 반제품 남은 수량(피처 018)', () => {
   const WIP_ONLY = messages.lotStatusHistory.lotFilter.wipRemainingOnly;
 

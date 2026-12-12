@@ -31,22 +31,12 @@ export interface ImportDialogProps {
   onChangeUnmappedOnly: (unmappedOnly: boolean) => void;
   selected: readonly string[];
   onToggle: (observation: CollectionChannelObservation) => void;
-  /** 보낸 결과. 아직 안 보냈으면 `null` */
   summary: ImportSummary | null;
   isSaving: boolean;
   onClose: () => void;
   onImport: () => void;
 }
 
-/**
- * 수신 로그에서 채널을 가져오는 창.
- *
- * ⭐ **외부에서 오는 이름은 손으로 치게 하지 않는다**(스펙 §9-1) — 채널명은 설비가 정하고,
- * 옮겨 적다 한 글자만 틀려도 그 신호의 값은 조용히 버려진다.
- *
- * ⛔ **이미 등록된 신호를 감추지 않는다**(공유계약 G-2) — 보이되 고르지 못하게 하고 사유를
- * 붙인다. 감추면 「찾던 그 신호가 왜 없지」가 되고 그 답이 화면에 없다.
- */
 export const ImportDialog = ({
   observations,
   isLoading,
@@ -77,7 +67,6 @@ export const ImportDialog = ({
     {
       key: 'channelKey',
       header: t.fields.channelKey,
-      /* 설비가 정한 이름이다 — 다듬지 않고 온 그대로 세운다. */
       render: (row) =>
         isAlreadyMapped(row) ? `${row.channelKey} (${t.alreadyMapped})` : row.channelKey,
     },
@@ -86,16 +75,13 @@ export const ImportDialog = ({
       header: t.fields.lastValue,
       width: '120px',
       align: 'end',
-      /* ⭐ 이름만으로는 무엇인지 모른다 — 최근 값이 어느 항목에 이을지의 판단 근거다(§9-1). */
       render: (row) => orNotRecorded(row.lastValue),
     },
     {
       key: 'observedAt',
       header: t.fields.observedAt,
       align: 'center',
-      /* 날짜와 시각이 한 줄에 들어갈 만큼 준다 — 접히면 두 값이 서로 다른 것처럼 읽힌다. */
       width: '168px',
-      /* ⚠ 보는 사람의 시간대로 옮기지 않는다 — 이것은 «설비가 있는 곳»의 시각이다. */
       render: (row) => formatObservedAt(row.observedAt),
     },
   ];
@@ -148,12 +134,7 @@ export const ImportDialog = ({
       }
     >
       <div className="dialog-scroll">
-        {/* 창 설명 문장은 두지 않는다 — 창 제목과 표가 무엇을 고르는지 말한다(관리웹 정리 시안 A). */}
 
-        {/*
-         * ⭐ **보낸 결과를 창 안에 남긴다.** 창을 닫아 버리면 무엇이 되고 무엇이 안 됐는지
-         * 사라진다 — 계약에 일괄 등록이 없어 **일부만 성공하는 것이 정상**이다.
-         */}
         {summary !== null && (
           <div className="banner-slot">
             <AlertBanner

@@ -7,16 +7,8 @@ import { useApiClient } from '../../../patterns/api-context';
 import { runRequest, toApiError } from '../../../patterns/request';
 import { apiErrorText } from '../release-runner';
 
-/**
- * 서버에 남기는 까닭 — 계약이 필수로 받지만 사람이 적지 않는다(사용자 지시 2026-12-03 「편성 수정 사유는 입력하지 않아도
- * 됨, 수정하시겠습니까? 확인만」).
- */
 const UNCONFIRM_REASON = '편성 수정';
 
-/**
- * [편성 수정] — 이 오더의 편성을 마친(확정) 계획을 모두 다시 고칠 수 있게(작성중) 되돌리고 배포 전 작업지시를 취소한다.
- * 사유 입력 없이 「수정하시겠습니까?」 확인 창만 띄운다.
- */
 export function OrderPlanUnconfirm({
   orderId,
   onDone,

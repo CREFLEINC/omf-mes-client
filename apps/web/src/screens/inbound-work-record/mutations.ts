@@ -33,10 +33,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const numberOrUndefined = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 
-/**
- * 오류 봉투의 `details`(계약 §5 — 400 `RANGE` 의 `purchaseOrderLineId`·`maxQty`, `UNALLOCATED_REMAINS` 의
- * `unallocatedQty`). 봉투 맨 위와 오류 줄 어디에 실려도 읽는다(C6 정함 — 계약이 자리를 적지 않았다).
- */
 const readDetails = (body: unknown): ErrorDetails | null => {
   if (!isRecord(body)) return null;
   const sources: unknown[] = [body.details];
@@ -63,10 +59,6 @@ const readDetails = (body: unknown): ErrorDetails | null => {
 const isBlockerCode = (value: unknown): value is InboundLotFinalizeBlockerCode =>
   BLOCKER_CODES.some((code) => code === value);
 
-/**
- * 409 막힘(계약 §5 `blockers[]`). G1 의 마감 취소처럼 `errors[].code` 로 올 수도 있어 둘 다 읽는다(C6 정함).
- * LOT 번호가 없으면 빈 배열 — 화면은 다시 읽은 상세의 `finalizeBlockers` 로 문구를 채운다.
- */
 const readBlockers = (body: unknown): FinalizeBlocker[] => {
   if (!isRecord(body)) return [];
   const rows = [
@@ -85,7 +77,6 @@ const readBlockers = (body: unknown): FinalizeBlocker[] => {
   return blockers;
 };
 
-/** 오류 봉투의 `details` · 막힘을 잃지 않는 요청 실패 — 정규화(`ApiError`)는 그 둘을 버린다. */
 export class WorkRecordRequestError extends ApiRequestError {
   readonly details: ErrorDetails | null;
   readonly blockers: FinalizeBlocker[];
@@ -113,7 +104,6 @@ const runKeepingBody = async <TData>(call: () => Promise<ApiCallResult<TData>>):
   }
 };
 
-/** 매칭 저장(계약 §5 `PUT …/po-allocations`) — 배정 전체 교체, 0 인 라인은 싣지 않는다. → 상세. */
 export const saveAllocations = (
   client: Client,
   inboundLotId: number,
@@ -127,7 +117,6 @@ export const saveAllocations = (
     }),
   );
 
-/** 최종 마감(계약 §5 `POST …:finalize`). ERP 구매입고 적재는 #265 — 여기서 보내는 것은 없다. */
 export const finalizeInboundLot = (
   client: Client,
   inboundLotId: number,
@@ -144,7 +133,6 @@ export const finalizeInboundLot = (
     }),
   );
 
-/** 쓰기 실패의 갈래(screens/W-01-16.md 「상태·예외」). */
 export type WriteFailure =
   | { kind: 'conflict' }
   | { kind: 'stateLocked' }

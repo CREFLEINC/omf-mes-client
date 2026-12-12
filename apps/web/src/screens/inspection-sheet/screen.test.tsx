@@ -14,7 +14,6 @@ import {
 import { downloadSheetXlsx } from './export';
 import { InspectionSheetScreen } from './screen';
 
-/* 엑셀 만들기(엑셀 부품 · 양식 파일)는 이 화면 시험 밖이다. */
 vi.mock('./export', () => ({ downloadSheetXlsx: vi.fn(async () => undefined) }));
 
 const t = messages.inspectionSheet;
@@ -147,7 +146,6 @@ interface Recorded {
 const setup = (permissions: string[], current: InspectionSheet = sheet(), plantCode = 'PL13') => {
   const requests: Recorded[] = [];
   const stub = createStubFetch([
-    /* OA 공장 판단(omf-all-around#89) — 계정 범위(사업부 8301 전체)가 덮는 공장의 코드. */
     {
       match: (r) =>
         new URL(r.url).pathname.endsWith('/mdm/code-values') &&
@@ -174,7 +172,6 @@ const setup = (permissions: string[], current: InspectionSheet = sheet(), plantC
           page: { page: 1, size: 100, total: 1 },
         }),
     },
-    /* 작업지시 조건 — 번호로 찾아 id 로 건다(사용자 지시 2026-11-02). */
     {
       match: (r) => new URL(r.url).pathname.endsWith('/production/work-orders'),
       respond: () =>
@@ -190,7 +187,6 @@ const setup = (permissions: string[], current: InspectionSheet = sheet(), plantC
       match: (r) =>
         r.method === 'GET' && new URL(r.url).pathname.endsWith('/quality/inspection-sheets'),
       respond: (r) => {
-        /* 스캔 칸 — 이 LOT(PL-001) 밖의 LOT 번호로는 아무것도 없다(시리얼로 넘어간다). */
         const lotNo = new URL(r.url).searchParams.get('lotNo');
         if (lotNo !== null && lotNo !== 'PL-001')
           return jsonResponse({ items: [], page: { page: 1, size: 1, total: 0 } });
@@ -279,15 +275,12 @@ describe('제품 검사표 조회', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('배선 정리 불량 (작업)')).toBeInTheDocument();
     expect(screen.getByText('1.02')).toBeInTheDocument();
-    // 투입 자재 변경 내역은 표 — 변경 유형 · 자재 · 자재 LOT · 비고(사용자 지시 2026-11-02).
     const fourM = screen.getByRole('table', { name: t.detail.fourM });
     const fourMRow = await within(fourM).findByRole('row', { name: /ML-4M/ });
     expect(fourMRow).toHaveTextContent('자재');
-    // 자재는 자재코드 · 자재명 두 칸(품목 표기 분리).
     expect(within(fourMRow).getByRole('cell', { name: 'F537' })).toBeInTheDocument();
     expect(within(fourMRow).getByRole('cell', { name: 'PCB ASSY' })).toBeInTheDocument();
     expect(fourMRow).toHaveTextContent('공급처 변경');
-    // 서명 필요 여부는 칸으로 따로.
     const steps = screen.getByRole('table', { name: t.detail.stepsCaption });
     expect(
       within(steps).getByRole('columnheader', { name: t.detail.stepColumns.signRequired }),
@@ -295,14 +288,12 @@ describe('제품 검사표 조회', () => {
     expect(within(steps).getByRole('row', { name: /공정검사1/ })).toHaveTextContent(
       t.detail.signRequiredYes,
     );
-    // 이력이 없어도 표 머리를 두고 빈 줄에 안내를 쓴다(사용자 지시 2026-11-02).
     await user.click(screen.getByRole('tab', { name: t.detail.tabs.events(0) }));
     expect(
       within(screen.getByRole('table', { name: t.detail.events })).getByText(t.detail.eventsEmpty),
     ).toBeInTheDocument();
   });
 
-  /* 목록 · 상세 한 화면(#217) — 고르기 전에도 상세 자리에 안내가 서고, 고르면 그 자리에 검사표가 선다. */
   it('검사표를 고르기 전에는 상세 자리에 선택 안내가, 고르면 검사표가 선다', async () => {
     const { user } = setup(['W-03-13']);
 
@@ -334,7 +325,6 @@ describe('제품 검사표 조회', () => {
     );
     expect(screen.getByLabelText(t.list.model)).toBeVisible();
 
-    /* 접으면 걸린 작업지시가 칩으로 보이고, × 는 그 조건만 풀어 다시 조회한다(C-6). */
     const chip = `${t.columns.workOrder}: wo-070`;
     expect(screen.queryByText(chip)).toBeNull();
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.close }));
@@ -364,13 +354,11 @@ describe('제품 검사표 조회', () => {
     expect(screen.getByRole('button', { name: t.list.reset })).toBeInTheDocument();
   });
 
-  /* 양식(OP향 · PP향)으로 거른다(사용자 지시 2026-11-02 · 서버 선행 formLayoutCode). */
   it('종료일 옆 양식을 고르면 그 양식으로 거른다', async () => {
     const { user, requests } = setup(['W-03-13']);
     await screen.findByRole('table', { name: t.list.caption });
 
     await user.click(screen.getByLabelText(t.list.layout));
-    // 고르면 바로 조회한다 — 조회 단추를 누르지 않는다(사용자 지시 2026-11-02).
     await user.click(screen.getByRole('option', { name: 'PP향 양식' }));
 
     await waitFor(() =>
@@ -385,7 +373,6 @@ describe('제품 검사표 조회', () => {
     );
   });
 
-  /* 사용자 시안 2026-11-02(#217) — 「보기」 단추 없이 줄을 눌러 열고, 상세는 머리 · 진행 · 탭 넷 · 확정 안내 · 꼬리 단추. */
   it('줄 아무 곳이나 누르면 상세가 열리고, 상세는 진행 · 탭 · 확정 안내 · 엑셀 다운로드를 보인다', async () => {
     const { user } = setup(['W-03-13']);
     const table = await screen.findByRole('table', { name: t.list.caption });
@@ -408,26 +395,22 @@ describe('제품 검사표 조회', () => {
       'true',
     );
 
-    // 공정 줄 「상세 보기」는 그 공정만 팝업으로 연다(사용자 지시 2026-11-02).
     await user.click(screen.getByRole('button', { name: d.stepDetail.open('공정검사1') }));
     const stepDialog = await screen.findByRole('dialog', { name: d.stepDetail.title('공정검사1') });
     expect(
       within(stepDialog).getByRole('table', { name: d.items('공정검사1') }),
     ).toBeInTheDocument();
     expect(within(stepDialog).getByText('배선')).toBeInTheDocument();
-    // 항목 순서(기준 순번)도 보인다.
     expect(
       within(stepDialog).getByRole('columnheader', { name: d.itemColumns.sequenceNo }),
     ).toBeInTheDocument();
     await user.click(within(stepDialog).getAllByRole('button', { name: d.close }).at(-1)!);
     expect(screen.queryByRole('dialog', { name: d.stepDetail.title('공정검사1') })).toBeNull();
 
-    // 고른 줄을 다시 누르면 고르기가 풀린다(사용자 지시 2026-11-02).
     await user.click(within(row).getByText('1/7'));
     expect(await screen.findByText(t.list.pickTitle)).toBeInTheDocument();
   });
 
-  /* 서명이 필요 없는 공정에는 「서명하기」가 없다(사용자 지시 2026-11-02). */
   it('서명 불필요 공정에는 서명하기 단추가 없다', async () => {
     const base = sheet();
     const { user } = setup(
@@ -441,7 +424,6 @@ describe('제품 검사표 조회', () => {
     ).not.toBeInTheDocument();
   });
 
-  /* 서명된 공정에는 「서명하기」가 다시 서지 않는다(사용자 지시 2026-11-02). */
   it('이미 서명된 공정에는 서명하기 단추가 없다', async () => {
     const signed = sheet();
     const step = signed.steps[0]!;
@@ -472,7 +454,6 @@ describe('제품 검사표 조회', () => {
     const { user } = setup(['W-03-13']);
     await open(user);
 
-    // 권한이 없으면 공정별 검사 · 진행 현황 제목 옆에 안내(사용자 지시 2026-11-02).
     expect(screen.getAllByText(t.actions.noPermission)).toHaveLength(2);
     expect(screen.getAllByRole('button', { name: t.actions.permissionSettings })).toHaveLength(2);
     expect(screen.queryByRole('button', { name: t.actions.check })).not.toBeInTheDocument();
@@ -487,7 +468,6 @@ describe('제품 검사표 조회', () => {
     await open(user);
 
     await user.click(screen.getByRole('button', { name: t.actions.signRow('공정검사1') }));
-    // 바로 서명하지 않고 한 번 더 묻는다(사용자 지시 2026-11-02).
     const confirm = await screen.findByRole('dialog', { name: t.signDialog.title });
     expect(requests.some((r) => r.path.endsWith(':sign'))).toBe(false);
     await user.click(within(confirm).getByRole('button', { name: t.signDialog.ok }));
@@ -496,7 +476,6 @@ describe('제품 검사표 조회', () => {
     );
     expect(requests.find((r) => r.path.endsWith(':sign'))!.headers.get('If-Match')).toBe('"6"');
 
-    // 서명이 필요한 공정이 남아 있으면 승인 · 확인은 꺼지고 까닭이 보인다(사용자 지시 2026-11-02).
     expect(screen.getByRole('button', { name: t.actions.approve })).toBeDisabled();
     expect(screen.getByRole('button', { name: t.actions.check })).toBeDisabled();
     expect(screen.getByText(t.actions.blockedUnsigned('공정검사1'))).toBeInTheDocument();
@@ -524,7 +503,6 @@ describe('제품 검사표 조회', () => {
     await open(user);
 
     await user.click(screen.getByRole('button', { name: t.actions.approve }));
-    // 바로 보내지 않고 확정 창에서 한 번 더(사용자 지시 2026-11-02).
     const confirm = await screen.findByRole('dialog', { name: t.confirmDialog.title.approve });
     expect(requests.some((r) => r.path.endsWith(':approve'))).toBe(false);
     await user.click(within(confirm).getByRole('button', { name: t.confirmDialog.ok.approve }));
@@ -541,7 +519,6 @@ describe('제품 검사표 조회', () => {
     );
     await open(user);
 
-    // 승인만 된 검사표 — 「승인 취소」(사용자 지시 2026-11-02).
     await user.click(screen.getByRole('button', { name: t.actions.reopen.approve }));
     const dialog = await screen.findByRole('dialog', { name: t.actions.reopen.approve });
     expect(within(dialog).getByText(t.reopenDialog.body.approve)).toBeInTheDocument();
@@ -552,7 +529,6 @@ describe('제품 검사표 조회', () => {
     await user.type(within(dialog).getByLabelText(t.reopenDialog.reason), '머리 값 오기');
     await user.click(within(dialog).getByRole('button', { name: t.actions.reopen.approve }));
     await waitFor(() => expect(requests.some((r) => r.path.endsWith(':reopen'))).toBe(true));
-    // 알림은 연 때의 갈래(승인 취소)로 — 저장 뒤 상태로 세지 않는다.
     expect(
       await screen.findByText(t.actions.reopened(t.actions.reopen.approve)),
     ).toBeInTheDocument();
@@ -561,7 +537,6 @@ describe('제품 검사표 조회', () => {
     });
   });
 
-  /* 고객 양식(B-05-101) 엑셀 내려받기(사용자 지시 2026-11-02) — 양식 채우기는 xlsx-form.test.ts 가 본다. */
   it('엑셀 다운로드는 연 검사표 한 장을 고객 양식 엑셀로 내려받는다', async () => {
     const { user } = setup(['W-03-13']);
     await open(user);
@@ -572,7 +547,6 @@ describe('제품 검사표 조회', () => {
     expect(vi.mocked(downloadSheetXlsx).mock.calls[0]?.[0].serialNo).toBe('SN-0001');
   });
 
-  /* 꼬리 단추(엑셀 · 승인 · 확인)는 기본 정보 탭에서만(사용자 지시 2026-11-02). */
   it('꼬리 단추는 기본 정보 탭에서만 보인다', async () => {
     const { user } = setup(['W-03-13']);
     await open(user);
@@ -582,8 +556,6 @@ describe('제품 검사표 조회', () => {
     expect(screen.queryByRole('button', { name: t.excel.button })).not.toBeInTheDocument();
   });
 
-  /* 승인 자리에 승인 취소, 확인 자리에 확인 — 자리 · 모양이 고정이다(사용자 지시 2026-11-02). */
-  /* 승인된 검사표를 확인하면 완료된다 — 확정 창에 완료 안내, 끝나면 「완료」 안내(리뷰 2026-11-02). */
   it('승인된 검사표를 확인하면 확정 창에 완료 안내가 붙고, 완료되면 완료 알림을 띄운다', async () => {
     const step = sheet().steps[0]!;
     const current = sheet({
@@ -608,7 +580,6 @@ describe('제품 검사표 조회', () => {
     await user.click(screen.getByRole('button', { name: t.actions.check }));
     const confirm = await screen.findByRole('dialog', { name: t.confirmDialog.title.check });
     expect(within(confirm).getByText(t.confirmDialog.completes)).toBeInTheDocument();
-    // 서버는 확인으로 완료된 검사표를 돌려준다.
     Object.assign(current, {
       checkedBy: 2,
       checkedByName: '확인자',
@@ -661,7 +632,6 @@ describe('제품 검사표 조회', () => {
     ]);
   });
 
-  /* 취소 단추 이름은 상태를 따른다 — 확인만 → 확인 취소, 둘 다 → 일괄 취소(사용자 지시 2026-11-02). */
   it.each([
     [{ checkedBy: 2, checkedByName: '확인자', checkedAt: '2026-10-21T03:00:00Z' }, 'check'],
     [
@@ -685,14 +655,11 @@ describe('제품 검사표 조회', () => {
     expect(within(dialog).getByText(t.reopenDialog.body[kind])).toBeInTheDocument();
   });
 
-  /* 관리웹에서도 시리얼로 검사표를 만들고 입력한다(omf-all-around#316). */
   it('시리얼로 추가하면 시리얼로 검사표를 열고(사번 없이) 검사 입력 탭으로 연다', async () => {
     const { user, requests } = setup(['W-03-13']);
     await user.click(await screen.findByRole('button', { name: '검사표' }));
     const dialog = await screen.findByRole('dialog', { name: t.create.title });
-    // 시리얼이 비면 열 수 없다.
     expect(within(dialog).getByRole('button', { name: t.create.open })).toBeDisabled();
-    // 이미 있는 시리얼이면 그 검사표를 연다는 사실은 라벨 옆 ⓘ 로 둔다.
     expect(within(dialog).getByRole('button', { name: t.create.note })).toBeInTheDocument();
     expect(within(dialog).queryByText(t.create.note)).not.toBeInTheDocument();
 
@@ -704,7 +671,6 @@ describe('제품 검사표 조회', () => {
     );
     const opened = requests.find((r) => r.path.endsWith(':open-by-serial'))!;
     expect(JSON.parse(opened.body)).toEqual({ serialNo: 'SN-0001' });
-    // 관리웹은 계정으로 남긴다 — 사번을 싣지 않는다.
     expect(opened.headers.get('X-Worker-No')).toBeNull();
     expect(await screen.findByRole('tab', { name: d.tabs.entry })).toHaveAttribute(
       'aria-selected',
@@ -718,7 +684,6 @@ describe('제품 검사표 조회', () => {
     const { user, requests } = setup(['W-03-13']);
     await open(user);
     await user.click(screen.getByRole('tab', { name: d.tabs.entry }));
-    // 구획 안내는 늘 펼쳐 두지 않고 제목 옆 ⓘ 로 둔다.
     expect(screen.getByRole('button', { name: p.header.note })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: p.ng.note })).toBeInTheDocument();
     expect(screen.queryByText(p.header.note)).not.toBeInTheDocument();
@@ -769,7 +734,6 @@ describe('제품 검사표 조회', () => {
     expect(screen.queryByRole('tab', { name: d.tabs.entry })).not.toBeInTheDocument();
   });
 
-  /* 목록 접기(#350) — 접힌 탭에 건수, 펼치면 고른 검사표 · 적던 값이 그대로. */
   it('목록을 접으면 「목록 N건」 탭이 서고, 펼쳐도 고른 검사표와 적던 값이 그대로다(#350)', async () => {
     const storageKey = 'omf-mes:inspection-sheet:split:collapsed';
     window.localStorage.removeItem(storageKey);

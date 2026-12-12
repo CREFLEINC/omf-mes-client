@@ -7,17 +7,8 @@ import type { BomTreeSource } from '../../patterns/bom-tree';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { Bom, ErpBomComponent } from './types';
 
-/**
- * BOM 조회 (ERP)의 읽기. 경로 리터럴은 이 파일에만 둔다 —
- * `openapi-fetch`가 경로를 리터럴 타입으로 요구해 문자열 변수로 넘기면 타입 검사가 풀린다.
- *
- * 쓰기 경로는 없다. BOM 헤더·구성품의 ERP 원본 열은 ERP 수신본이고, MES 확장 열은 이 화면이
- * 다루지 않는다(품목 확장속성 화면의 몫).
- */
-
 const t = messages.erpBom;
 
-/** 값이 있을 때만 키가 실린다 — 요청 URL이 조건을 그대로 드러내야 무엇으로 조회했는지 읽힌다. */
 export interface BomListQuery {
   parentItemId: number;
 }
@@ -32,13 +23,11 @@ export const erpBomKeys = {
   item: (itemId: number) => ['erp-bom', 'lookup', 'item', itemId] as const,
 };
 
-/** 모품목의 BOM 헤더 전체 — 목록 구획과 트리(자품목의 하위 BOM 찾기)가 같은 조회 키로 나눠 쓴다. */
 export const fetchBomList = async ({ client }: ApiClient, query: BomListQuery): Promise<Bom[]> => {
   const data = await runRequest(() => client.GET('/planning/boms', { params: { query } }));
   return data.items;
 };
 
-/** BOM 하나의 구성품(한 단계). */
 export const fetchBomComponents = async (
   { client }: ApiClient,
   bomId: number,
@@ -49,7 +38,6 @@ export const fetchBomComponents = async (
   return data.items;
 };
 
-/** 하이라키(`patterns/bom-tree.ts`)가 부를 것 — 목록 구획과 같은 조회 키다. */
 export const ERP_BOM_TREE: BomTreeSource = {
   listKey: (itemId) => erpBomKeys.list({ parentItemId: itemId }),
   componentsKey: (bomId) => erpBomKeys.components(bomId),
@@ -57,10 +45,6 @@ export const ERP_BOM_TREE: BomTreeSource = {
   fetchComponents: (api, bomId) => fetchBomComponents(api, bomId),
 };
 
-/**
- * 모품목의 BOM 헤더 전체(코드·Rev 불문). 계약이 모품목을 필수로 요구한다 —
- * **고르기 전에는 부르지 않는다**(`enabled`). 품목당 헤더가 소수라 쪽 나누기가 없다.
- */
 export const useBomList = (query: BomListQuery | null): UseQueryResult<Bom[]> => {
   const api = useApiClient();
 
@@ -76,7 +60,6 @@ export const useBomList = (query: BomListQuery | null): UseQueryResult<Bom[]> =>
   });
 };
 
-/** 이름을 못 찾으면 받은 값을 그대로 낸다 — 「알 수 없음」으로 가리면 정보가 준다. */
 export type NameOf = (key: string | number) => string;
 
 const toNameOf = (entries: { value: string; label: string }[] | undefined): NameOf => {
@@ -84,7 +67,6 @@ const toNameOf = (entries: { value: string; label: string }[] | undefined): Name
   return (key) => names.get(String(key)) ?? String(key);
 };
 
-/** 단위 — 건수가 적어 한 번에 받는다. 못 찾으면 번호를 그대로 낸다. */
 export const useUomNames = (): NameOf => {
   const { client } = useApiClient();
   const query = useQuery({
@@ -104,23 +86,12 @@ const isNotFound = (error: unknown): boolean => {
   return apiError.kind === 'http' && apiError.status === 404;
 };
 
-/**
- * 품목 표시명 — 마스터가 수천 건이라 목록을 받지 않고 **번호로 하나씩** 푼다.
- * 화면에 뜬 품목(모품목·자품목)만 부른다. 「불러오는 중」·「불러오지 못함」·「알 수 없음」을 가른다 —
- * 셋을 뭉개면 정상 값이 잘못된 값처럼 보인다.
- */
-/** 품목 하나를 부르는 값 — 코드(굵게)와 이름을 따로 낸다. 받기 전 · 못 받음이면 코드가 없고 이름 자리에 그 사정을 낸다. */
 export interface ItemSummary {
   code: string | null;
   name: string;
-  /** 받은 품목 전체(모품목 상세가 쓴다). */
   item: ItemDetail | null;
 }
 
-/**
- * 품목 + ERP 원본 칸 둘(서버 #737 · 장부 P-67 이 응답에 실었으나 생성 타입에 아직 없다 — erp-item/types.ts 와 같은 사정).
- * 사본이 같은 이름으로 실려 오면 이 교차를 걷는다.
- */
 export type ItemDetail = components['schemas']['Item'] & {
   erpSpec?: string | null;
   erpItemGroupCode?: string | null;
@@ -153,11 +124,9 @@ export const useItemSummaries = (itemIds: readonly number[]): ((itemId: number) 
   return (itemId) => summaries.get(itemId) ?? { code: null, name: t.values.unknown, item: null };
 };
 
-/** 「코드 · 이름」 한 줄. */
 export const labelOf = (summary: ItemSummary): string =>
   summary.code === null ? summary.name : `${summary.code} · ${summary.name}`;
 
-/** 코드값 이름 — 품목 유형(ITEM_TYPE). 중지된 값도 받는다(ERP 수신본). */
 const useCodeNames = (codeGroupCode: string): NameOf => {
   const { client } = useApiClient();
   const query = useQuery({
@@ -176,33 +145,22 @@ const useCodeNames = (codeGroupCode: string): NameOf => {
 
 export const useItemTypeNames = (): NameOf => useCodeNames('ITEM_TYPE');
 
-/** 모품목 목록의 조건 — 품목코드 · 품목명 검색어와 유형(제품 · 반제품). 유형이 없으면 전체(조건을 보내지 않는다). */
 export interface ParentItemQuery {
   q?: string;
   itemTypeCode?: string;
   page?: number;
-  /** 쪽 크기를 고른 때만 — 없으면 종전 크기(PARENT_PAGE_SIZE). */
   size?: number;
-  /** BOM 이 있는 품목만(사용자 지시 2026-10-28 · 서버 #848 · 장부 P-130). */
   hasBom?: boolean;
 }
 
 export const PARENT_PAGE_SIZE = 50;
 
-/**
- * 왼쪽 모품목 목록(사용자 지시 2026-10-28). 품목 목록에 「BOM 이 있는 품목만」 조건이 없어 유형으로 좁힌다 — BOM 이 없는
- * 품목을 고르면 오른쪽이 그렇다고 말한다. 지난 자료를 보는 창이라 사용 중지된 품목도 낸다.
- */
 export const useParentItems = (query: ParentItemQuery) => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: erpBomKeys.parents(query),
     queryFn: () => {
-      /*
-       * `hasBom` 은 서버에 들어왔지만(#848 · 장부 P-130) 계약 사본에는 아직 없다 — 리터럴로 넘기면 타입이 막아 변수로
-       * 넘긴다. 계약에 실리면 이 우회를 걷는다.
-       */
       const { itemTypeCode, ...rest } = query;
       const params = {
         ...rest,

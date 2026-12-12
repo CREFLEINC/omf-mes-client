@@ -7,7 +7,6 @@ import { BasisBar } from './basis-bar';
 
 const t = messages.workOrderProgress.basis;
 
-/* 실행 환경 시간대의 벽시계로 만든다 — 표기는 보는 사람 시계 기준이다. */
 const BASIS_AT = new Date(2026, 6, 15, 9, 0, 30);
 
 const renderBar = (basisAt = BASIS_AT) => {
@@ -19,7 +18,6 @@ const renderBar = (basisAt = BASIS_AT) => {
 };
 
 describe('BasisBar', () => {
-  /* L-5 — 화면에 보이는 수가 언제 것인지 모르면 그 수로 판단할 수 없다. */
   it('받아 낸 시각을 보인다', () => {
     renderBar();
 
@@ -34,7 +32,6 @@ describe('BasisBar', () => {
     expect(screen.queryByText(t.label('2026-07-15 09:00'))).not.toBeInTheDocument();
   });
 
-  /* 갱신 단추가 유일한 갱신 수단이다 — 시각 바로 옆에 둔다. */
   it('갱신을 누르면 알린다', async () => {
     const { onRefresh, user } = renderBar();
 
@@ -43,7 +40,6 @@ describe('BasisBar', () => {
     expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 
-  /* 이 자리는 읽는 자리다 — 조건을 고치는 컨트롤을 두지 않는다. */
   it('⛔ 고치는 컨트롤을 두지 않는다', () => {
     renderBar();
 

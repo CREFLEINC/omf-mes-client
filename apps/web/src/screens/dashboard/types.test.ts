@@ -3,11 +3,6 @@ import { describe, expect, it } from 'vitest';
 
 import { formatAsOf, formatFigure, toChartMax, toDashboardView, toNiceAxis } from './types';
 
-/**
- * 「틀려도 조용한 것」만 감지기를 붙인다 — 화면은 멀쩡히 서 있는데 값만 틀리는 계산이다.
- * 렌더 배선·문구·목록 표시는 브라우저 육안 확인으로 갈음한다(마감 국면 검증 배분).
- */
-
 describe('formatFigure', () => {
   it('천 단위를 끊는다', () => {
     expect(formatFigure(12480)).toBe('12,480');
@@ -59,11 +54,6 @@ describe('toChartMax', () => {
     { label: '08-11', value: 2850 },
   ];
 
-  /**
-   * ⭐ 브라우저 확인이 잡은 자리 — 차트는 상한을 주지 않으면 데이터 최대값을 상한으로 잡아,
-   * 목표선이 그림 밖으로 나가 **그어지지 않는다.** 「목표선이 없는 그래프」로 보이고, 하필
-   * 목표를 못 채운 날일수록 그렇게 된다.
-   */
   it('목표가 실적보다 높으면 눈금을 목표까지 넓힌다', () => {
     expect(toChartMax(points, 3000)).toBe(3000);
   });

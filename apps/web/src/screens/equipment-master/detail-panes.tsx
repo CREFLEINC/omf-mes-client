@@ -8,14 +8,9 @@ import type { Equipment, EquipmentGroup, EquipmentInspectionItem } from './types
 const t = messages.equipmentMaster;
 const EMPTY = messages.common.reference.empty;
 
-/** 값이 없는 칸은 비우지 않고 「—」로 — 자료가 없는 것인지 화면이 빠뜨린 것인지 구분되게. */
 const orEmpty = (value: string | null | undefined): string =>
   value === null || value === undefined || value.trim() === '' ? EMPTY : value;
 
-/**
- * 고르기 전 상세 — 품목 탭 「품목을 선택하세요」와 같은 모양(둥근 바탕 아이콘 · 제목 · 설명, 사용자 지시 2026-12-11
- * 「품목 탭처럼」).
- */
 export const DetailNotSelected = ({ title }: { title: string }) => (
   <EmptyState
     size="sm"
@@ -29,7 +24,6 @@ export const DetailNotSelected = ({ title }: { title: string }) => (
   />
 );
 
-/** 상세 머리 오른쪽 끝 [수정] — 고치는 것은 창이 맡는다(등록 창과 같은 칸). */
 const DetailActions = ({ onEdit }: { onEdit: () => void }) => (
   <div className="equipment-master-detail-actions">
     <Button
@@ -50,9 +44,6 @@ export interface LineFactsProps {
   memberCount: number;
 }
 
-/**
- * 생산라인 상세 머리 — 이름표 | 값 격자 표(품목 탭 사실 칸과 같은 모양). 고치는 칸은 아래 「생산라인 정보」 탭에 있다.
- */
 export const LineFacts = ({ group, plantName, parentName, memberCount }: LineFactsProps) => {
   const cells: DetailHeadCell[] = [
     { key: 'code', label: t.fields.groupCode, value: group.groupCode, code: true },
@@ -80,7 +71,6 @@ export interface EquipmentDetailHeadProps {
   onEdit: () => void;
 }
 
-/** 설비 상세 머리 — [수정] + 격자 표. 사용 중지 · 폐기 처리는 수정 창 안에 그대로 둔다. */
 export const EquipmentDetailHead = ({
   equipment,
   typeLabel,
@@ -114,7 +104,6 @@ export interface InspectionItemDetailHeadProps {
   typeLabel: string;
   methodLabel: string;
   uomLabel: string;
-  /** 부여된 곳 수 — 상세 응답이 준다. */
   assignmentCount: number;
   onEdit: () => void;
 }
@@ -122,7 +111,6 @@ export interface InspectionItemDetailHeadProps {
 const limitText = (value: number | null | undefined): string =>
   value === null || value === undefined ? EMPTY : String(value);
 
-/** 점검 항목 상세 — [수정] + 격자 표. */
 export const InspectionItemDetailHead = ({
   item,
   plantName,

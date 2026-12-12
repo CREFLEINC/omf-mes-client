@@ -12,16 +12,8 @@ import {
 import { DisposalBatchDialog } from './batch-dialog';
 import { DisposalRequestDialog } from './request-dialog';
 
-/**
- * 화면 단위 시험.
- *
- * ⭐ **가장 값진 단언은 「무엇이 나가는가」다** — 되돌릴 수 없는 폐기라, 화면이 그리는 모습보다
- * 서버로 나가는 본문이 맞는지가 먼저다.
- */
-
 const t = messages.productDisposalRequest;
 
-/** 제목 옆 ⓘ 의 문장이 제목 이름 뒤에 붙는다(관리웹 정리 시안 A) — 제목은 이름의 앞머리로 집는다. */
 const titled = (title: string) => (name: string) => name.startsWith(title);
 
 const DECISION = {
@@ -44,7 +36,6 @@ const DECISION = {
 
 const page = { page: 1, size: 50, totalElements: 1, totalPages: 1 };
 
-/** 계약의 `CodeValue` 그대로 만든다 — 필드 이름이 어긋나면 화면이 「이름 없음」만 보인다. */
 const codeValues = (values: { code: string; codeName: string }[]) => ({
   items: values.map((one, index) => ({
     codeValueId: index + 1,
@@ -76,28 +67,19 @@ interface StubOptions {
   onCreate?: (request: Request) => void;
   onSubmit?: (request: Request) => void;
   balances?: unknown[];
-  /** 상신 응답 상태. 실패 뒤 재시도를 재현할 때 쓴다. */
   submitStatus?: number;
-  /** 이력 목록에 실을 전표. 전기 경로를 재현할 때 쓴다. */
   historyRows?: unknown[];
   onPost?: (request: Request) => void;
   postStatus?: number;
-  /** 전표 생성 응답을 400 으로 떨어뜨릴 때 쓴다 — 오류가 어디에 서는지 본다. */
   createStatus?: number;
   createError?: unknown;
-  /** 전기 응답을 붙들어 「보내는 중」을 유지한다. */
   holdPost?: boolean;
-  /** 폐기 거래처가 하나도 없다 — 거래처 칸이 잠기는지 본다. */
   noPartners?: boolean;
-  /** 처리 대기 판정 목록. 없으면 `DECISION` 하나. */
   decisions?: unknown[];
-  /** 결재 요청 상태 — 없으면 승인 완료. `fail` 이면 읽기 실패. */
   approvalStatus?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'fail';
-  /** 전표 생성을 앞 N 번만 실패시킨다(나머지는 성공) — 판정마다 전표의 일부 실패를 본다. */
   failCreateFirst?: number;
 }
 
-/** 전기 응답을 «끝나지 않게» 붙든다 — 「보내는 중」 상태를 재려면 응답이 오면 안 된다. */
 const never = (): Promise<Response> => new Promise<Response>(() => undefined);
 
 const buildFetch = (options: StubOptions = {}): StubFetch => {
@@ -168,10 +150,6 @@ const buildFetch = (options: StubOptions = {}): StubFetch => {
         }),
     },
     {
-      /*
-       * 품목은 **번호마다 상세**를 부른다(`GET /mdm/items/{itemId}`) — 목록이 아니다.
-       * 응답이 `{ item, editability }` 봉투라는 것까지 여기서 굳힌다.
-       */
       match: (r) => r.url.includes('/mdm/items/501'),
       respond: () =>
         jsonResponse({
@@ -258,7 +236,6 @@ const buildFetch = (options: StubOptions = {}): StubFetch => {
       },
     },
     {
-      /* 상세 — **잠금 토큰이 여기 앉는다.** ETag 가 없으면 전기가 서지 않는다. */
       match: (r) => /\/logistics\/goods-issues\/\d+$/.test(new URL(r.url).pathname),
       respond: () =>
         jsonResponse(
@@ -303,7 +280,6 @@ const openScreen = (options: StubOptions = {}, route = '/') =>
     { fetch: buildFetch(options), route },
   );
 
-/** 현황 관리 [폐기 요청]처럼 판정 하나로 연 요청 창 — 전표 하나 · 상신 하나(종전 그대로). */
 const openSingleDialog = (options: StubOptions = {}) => {
   const user = userEvent.setup();
   renderWithProviders(
@@ -319,7 +295,6 @@ const openSingleDialog = (options: StubOptions = {}) => {
   return user;
 };
 
-/** [일괄 폐기] 팝업의 처리 이력이 본문이고, 요청은 머리 줄 [폐기 요청]이 여는 창에서 한다(omf-all-around#395). */
 const openRequestDialog = async (options: StubOptions = {}) => {
   const user = userEvent.setup();
   openScreen(options);
@@ -328,48 +303,28 @@ const openRequestDialog = async (options: StubOptions = {}) => {
   return user;
 };
 
-/**
- * 폐기 사유를 고른다.
- *
- * ⚠ DS `Select` 는 네이티브 `<select>` 가 아니라 «열고 고르는» 콤보박스다 — `selectOptions` 로는
- * 조작되지 않는다. 저장소의 다른 화면 시험이 쓰는 방식을 그대로 쓴다.
- */
 const pickReason = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
   await user.click(await screen.findByRole('combobox', { name: t.issue.reasonLabel }));
   await user.click(await screen.findByRole('option', { name: '입고 후 불량' }));
 };
 
-/**
- * 「승인 요청」을 눌러 **확인 창까지 통과한다.**
- *
- * ⭐ 되돌릴 수 없는 쓰기라 창이 한 겹 서 있다 — 시험도 사용자가 지나는 길을 그대로 지난다.
- */
 const submitRequest = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
   await user.click(screen.getByRole('button', { name: t.request.submit }));
 
-  /* ⚠ 창의 확인 버튼과 화면 버튼이 같은 문구다 — 확인 창 «안»에서 집는다. */
   const dialog = await screen.findByRole('dialog', { name: t.confirm.title });
 
   await user.click(within(dialog).getByRole('button', { name: t.confirm.submit }));
 };
 
 describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
-  /**
-   * **품목 이름은 번호마다 상세로 푼다**(omf-all-around#37).
-   *
-   * 목록 첫 쪽(계약 기본 50건)으로 풀던 때는 그 쪽 밖의 품목이 전부 「알 수 없음」으로 섰고,
-   * 그 문구는 *값이 잘못됐다*는 뜻이라 사용자에게 정반대로 읽혔다(G-9).
-   */
   it('대상 표의 품목을 품목코드 · 품목명 두 칸으로 낸다', async () => {
     await openRequestDialog();
 
     expect(await screen.findByText('합성 완제품 가')).toBeInTheDocument();
     expect(screen.getByText('FG-501')).toBeInTheDocument();
-    /* 짝 방향 — 이름 자리가 「알 수 없음」으로 남지 않는다. */
     expect(screen.queryByText(messages.common.reference.unknown)).not.toBeInTheDocument();
   });
 
-  /** ⭐ 처분 사유를 요청 사유의 기본값으로 인용한다(§5-5) — 승인자가 판정 근거를 바로 본다. */
   it('대상을 고르면 처분 사유가 요청 사유에 채워진다', async () => {
     const user = await openRequestDialog();
 
@@ -381,12 +336,6 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
     );
   });
 
-  /**
-   * ⛔ **상신 본문에 사유가 실려야 한다**(통지 #675 §3).
-   *
-   * 화면 끝에서 끝까지 눌러 **실제로 나가는 두 본문**을 잡는다 — 조립 함수만 검사하면 화면이
-   * 그것을 부르지 않아도 통과한다.
-   */
   it('승인 요청을 누르면 전표를 만들고 사유를 실어 상신한다', async () => {
     const creates: Request[] = [];
     const submits: Request[] = [];
@@ -413,10 +362,6 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
     expect(approvalBody).toEqual({ reason: '재작업 불가 — 변형 손상' });
   });
 
-  /**
-   * ⛔ **전표는 만들어졌는데 상신만 실패하면 그 판정을 다시 «요청»하지 않는다**(omf-all-around#395 · 명세 5-2).
-   * 다시 요청하면 서버가 「이미 요청했습니다」로 거절한다 — 그 전표에 [다시 상신]하라고 전표 번호와 함께 말한다.
-   */
   it('상신만 실패하면 전표 번호와 다시 상신 안내를 보이고 다시 요청 단추를 두지 않는다', async () => {
     const creates: Request[] = [];
     const user = await openRequestDialog({
@@ -437,7 +382,6 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
     expect(creates).toHaveLength(1);
   });
 
-  /** ⛔ 여러 판정을 전표 하나로 묶으면 둘째 판정부터 연결이 빠진다(명세 5-2) — 판정마다 전표 · 상신이 하나씩. */
   it('여러 판정을 고르면 판정마다 전표를 만들고 하나씩 상신한다', async () => {
     const creates: Request[] = [];
     const submits: Request[] = [];
@@ -503,10 +447,6 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
     );
   });
 
-  /**
-   * 일부만 실패하면 「N건 요청 · 실패 M건」과 실패한 판정을 보이고, 실패한 것만 다시 보낸다. 다시 보낼 때 그 판정의
-   * 키와 시각이 같아야 앞 요청이 실제로 적용됐었어도 전표가 두 벌 생기지 않는다.
-   */
   it('전표를 못 만든 판정만 다시 요청하고, 같은 키 · 같은 본문으로 보낸다', async () => {
     const creates: Request[] = [];
     const user = await openRequestDialog({
@@ -532,12 +472,6 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
     expect(again).toEqual(first);
   });
 
-  /**
-   * ⛔ **서버가 칸 옆에 놓으라고 준 오류가 «어디에도» 안 보이면 안 된다.**
-   *
-   * `knownFields` 에 이름을 적으면 공통 훅이 그 오류를 인라인 몫으로 빼는데, 화면이 안 내면
-   * **배너에서도 빠진다.** 저장소가 같은 함정을 문장으로 못박아 둔 자리다.
-   */
   it('필드 범위 오류를 칸 옆에 낸다', async () => {
     const user = openSingleDialog({
       createStatus: 400,
@@ -555,19 +489,10 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
 
     await user.click(await screen.findByRole('checkbox', { name: t.issue.selfDisposal }));
     await pickReason(user);
-    /* 판정 하나로 연 창은 확인 창 없이 바로 보낸다(종전 그대로). */
     await user.click(await screen.findByRole('button', { name: t.request.submit }));
 
-    /*
-     * ⛔ **「보인다」로 끝내지 않는다.** 배너로 떨어져도 화면 어딘가에는 보이므로 그 단언은
-     * 인라인 연결을 통째로 걷어도 통과한다(실측). **칸에 매였는지**를 잡는다.
-     */
     const message = await screen.findByText('쓸 수 없는 사유입니다');
 
-    /*
-     * ⭐ **오류 글이 칸의 «이름»에 들어간다** — DS `Select` 가 `aria-describedby` 를 받지
-     * 않아 그것이 유일한 길이다. 이름으로 집히면 소리로 읽는 사람에게도 닿는다.
-     */
     const field = screen.getByRole('combobox', {
       name: `${t.issue.reasonLabel} 쓸 수 없는 사유입니다`,
     });
@@ -576,12 +501,6 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
     expect(message.id).not.toBe('');
   });
 
-  /**
-   * ⛔ **고친 칸의 서버 오류가 남으면 안 된다.**
-   *
-   * 지우지 않으면 400 을 받은 칸을 고치는 순간에도 붉은 글씨가 그 자리에 남아, 사용자는
-   * 무엇을 더 고쳐야 하는지 모른다.
-   */
   it('오류가 난 칸을 고치면 그 오류가 사라진다', async () => {
     const user = openSingleDialog({
       createStatus: 400,
@@ -594,7 +513,6 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
 
     await user.click(await screen.findByRole('checkbox', { name: t.issue.selfDisposal }));
     await pickReason(user);
-    /* 판정 하나로 연 창은 확인 창 없이 바로 보낸다(종전 그대로). */
     await user.click(await screen.findByRole('button', { name: t.request.submit }));
 
     expect(await screen.findByText('사유가 너무 짧습니다')).toBeInTheDocument();
@@ -604,7 +522,6 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
     await waitFor(() => expect(screen.queryByText('사유가 너무 짧습니다')).not.toBeInTheDocument());
   });
 
-  /** ⛔ 칸이 없는 자리의 오류는 «배너»로 올라와야 한다 — 인라인 몫으로 빼면 사라진다. */
   it('칸이 없는 자리의 오류는 배너로 낸다', async () => {
     const user = openSingleDialog({
       createStatus: 400,
@@ -622,17 +539,11 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
 
     await user.click(await screen.findByRole('checkbox', { name: t.issue.selfDisposal }));
     await pickReason(user);
-    /* 판정 하나로 연 창은 확인 창 없이 바로 보낸다(종전 그대로). */
     await user.click(await screen.findByRole('button', { name: t.request.submit }));
 
     expect(await screen.findByText('원천 문서 유형이 올바르지 않습니다')).toBeInTheDocument();
   });
 
-  /**
-   * ⛔ **한 LOT 이 여러 자리에 있으면 막고 사유를 말한다.**
-   *
-   * 첫 줄을 집으면 조용히 틀린 선반에서 빠진다. **막힌다**가 아니라 **왜 막혔는가**를 잡는다.
-   */
   it('LOT 이 여러 위치에 나뉘어 있으면 그 사유로 요청을 막는다', async () => {
     const user = await openRequestDialog({
       balances: [
@@ -667,10 +578,6 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
       ],
     });
 
-    /*
-     * ⭐ **채울 것을 먼저 채운다.** 게이트가 「먼저 채울 것을 먼저 말한다」라서, 사유를
-     * 비워 두면 자리 사유가 아니라 사유 입력이 뜬다 — 그러면 이 시험이 엉뚱한 것을 잡는다.
-     */
     await user.click(await screen.findByRole('checkbox', { name: 'FG-0288 선택' }));
     await user.click(await screen.findByRole('checkbox', { name: t.issue.selfDisposal }));
     await pickReason(user);
@@ -679,8 +586,6 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
     expect(screen.getByRole('button', { name: t.request.submit })).toBeDisabled();
   });
 
-  /** 처리 이력이 본문이다 — 탭 없이 화면에 들어오면 바로 선다(omf-all-around#375). */
-  /* 처리 이력 제목 · 안내 없이 조회 상자와 목록이 선다 — 다른 화면의 조회 상자와 같은 모양(omf-all-around#395 사용자 지시). */
   it('조회 상자와 전표 목록이 따로 서고 처리 이력 제목 · 안내는 없다', async () => {
     openScreen();
 
@@ -690,7 +595,6 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
     expect(screen.queryByRole('button', { name: t.history.mixedNotice })).toBeNull();
   });
 
-  /* 처리를 기다리는 폐기 판정이 없으면 [폐기 요청]을 세우지 않는다 — 빈 요청 창을 띄우지 않는다(사용자 지시). */
   it('요청할 판정이 없으면 [폐기 요청] 단추가 없다', async () => {
     openScreen({ decisions: [] });
 
@@ -698,7 +602,6 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: t.request.open })).toBeNull());
   });
 
-  /** 요청 창은 [폐기 요청]을 누를 때만 선다 — 열기 전에는 폐기 대상 목록이 없다. */
   it('창을 열기 전에는 폐기 대상 목록이 없다', async () => {
     openScreen();
 
@@ -710,7 +613,6 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
     expect(screen.getByRole('button', { name: t.request.open })).toBeInTheDocument();
   });
 
-  /* 고를 거래처가 없으면 거래처 칸을 빼고 자체 폐기만 둔다(사용자 지시 2026-12-02). */
   it('폐기 거래처가 없으면 거래처 칸 없이 자체 폐기가 켜져 고정되고 안내가 보인다', async () => {
     await openRequestDialog({ noPartners: true });
 
@@ -722,7 +624,6 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
     await waitFor(() => expect(within(dialog).queryByLabelText(t.issue.partnerLabel)).toBeNull());
   });
 
-  /** 재등록 창과 맞춰 확인 단추 옆 「확정하면 취소할 수 없습니다.」를 두지 않는다(사용자 지시 2026-12-02). */
   it('요청 창에 취소 불가 안내 줄을 두지 않는다', async () => {
     await openRequestDialog();
 
@@ -731,12 +632,6 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
     expect(within(dialog).queryByText('확정하면 취소할 수 없습니다.')).toBeNull();
   });
 
-  /**
-   * ⛔ **요청 탭에 전기 버튼을 두지 않는다.**
-   *
-   * 전기는 «고른 전표»에 거는 조작인데, 요청을 올리면 초안이 비어 걸 대상이 남지 않는다.
-   * 사용자는 승인 뒤 다시 와서 「처리 이력」에서 고른다(§5-4).
-   */
   it('요청 창에는 기타출고 처리 버튼을 두지 않는다', async () => {
     await openRequestDialog();
 
@@ -749,7 +644,6 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
     ).not.toBeInTheDocument();
   });
 
-  /** ⛔ 승인·반려는 이 화면에 없다(J-10). 요청 창의 결재선 옆 ⓘ 안내는 걷었다(사용자 지시 2026-12-02). */
   it('승인·반려 버튼을 두지 않고, 요청 창에는 결재함 안내를 두지 않는다', async () => {
     await openRequestDialog();
 
@@ -764,10 +658,6 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
     expect(screen.queryByRole('button', { name: '반려' })).not.toBeInTheDocument();
   });
 
-  /**
-   * ⛔ 폐기 «계정»을 묻지 않는다 — 회계는 이 시스템 밖이다(DR-009). 묻는 칸이 없을 뿐, 그 사정과
-   * 철회 경로가 없다는 사실을 늘 적어 두지 않는다(관리웹 정리 시안 A — 철회는 확인 창이 말한다).
-   */
   it('폐기 계정을 묻지 않고, 개발 사정 문장도 두지 않는다', async () => {
     await openRequestDialog();
 
@@ -776,12 +666,10 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
     expect(screen.queryByRole('textbox', { name: /계정/ })).toBeNull();
     expect(screen.queryByText(/회계 처리는 밖에서/)).toBeNull();
     expect(screen.queryByText(/철회하는 길은 없습니다/)).toBeNull();
-    /* 칸 아래 늘 서던 안내는 라벨 옆 ⓘ 로 읽힌다. */
     expect(screen.getByRole('button', { name: t.request.reasonHelp })).toBeInTheDocument();
     expect(screen.queryByText(t.request.reasonHelp)).toBeNull();
   });
 
-  /** §5-2 — 판정이 선행이라는 사실은 「폐기 대상」 제목 옆 ⓘ 로 둔다(관리웹 정리 시안 A). */
   it('판정 없이 폐기할 수 없다는 사실을 적는다', async () => {
     await openRequestDialog();
 
@@ -797,7 +685,6 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
 describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)', () => {
   const openHistory = (over: StubOptions = {}) =>
     openScreen({ historyRows: [DETAIL.goodsIssue], ...over });
-  /* 줄을 누른다 — 체크할 수 있는 전표면 체크, 아니면 그 줄 하나를 고른다(파란 줄 · omf-all-around#395). */
   const pickRow = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.click(await screen.findByRole('cell', { name: DETAIL.goodsIssue.goodsIssueNo }));
   };
@@ -822,7 +709,6 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
     expect(screen.getByText(t.state.notPosted)).toBeInTheDocument();
   });
 
-  /** ⛔ 전표 전체가 되돌릴 수 없게 나간다 — 확인 창에 전표의 모든 LOT · 수량을 보이고 [출고]를 눌러야 나간다(명세 4-1). */
   it('승인 완료면 확인 창을 거쳐 전기 요청이 나간다', async () => {
     const user = userEvent.setup();
     const posts: Request[] = [];
@@ -856,7 +742,6 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
     expect(posts).toHaveLength(0);
   });
 
-  /* 여러 줄을 고르면 승인이 끝난 출고 전 전표만 한꺼번에 출고한다 — 전표마다 따로 잠금 토큰 · 멱등 키(사용자 지시). */
   it('여러 전표를 고르면 확인 창을 거쳐 전표마다 전기 요청이 나간다', async () => {
     const user = userEvent.setup();
     const posts: Request[] = [];
@@ -904,12 +789,10 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
     expect(screen.getByRole('button', { name: t.batchPost.submit(2) })).toBeEnabled();
   });
 
-  /* 기타출고 · 폐기 요청을 못 하는 전표(결재 대기 등)는 선택칸이 없다 — 누르면 그 줄 하나를 파란 줄로 고르고 정보만 본다(사용자 지시). */
   it('승인 대기 전표는 선택칸 없이 눌러서 결재 진행만 본다', async () => {
     const user = userEvent.setup();
     openHistory({ approvalStatus: 'PENDING' });
 
-    /* 체크 안내는 아이콘 툴팁이다(사용자 지시). */
     expect(await screen.findByRole('button', { name: t.tab.checkGuide })).toBeInTheDocument();
     await screen.findByText(t.state.waiting);
     expect(
@@ -971,7 +854,6 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
     const panel = screen.getByRole('region', { name: t.approval.title });
     await within(panel).findByRole('list', { name: t.approval.historyLabel });
 
-    /* [폐기 요청]은 목록 위 하나뿐이다 — 결재 진행 칸에는 두지 않는다(사용자 지시 · 단추 중복). */
     expect(within(panel).queryByRole('button', { name: t.request.open })).toBeNull();
   });
 
@@ -981,7 +863,6 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
 
     await pickRow(user);
 
-    /* 처리 상태 라벨이 출고 완료를 말한다 — 같은 말을 안내 줄로 한 번 더 적지 않는다(사용자 지시). */
     const panel = screen.getByRole('region', { name: t.approval.title });
     expect(await within(panel).findByText(t.state.posted)).toBeInTheDocument();
     expect(within(panel).getByText(t.approval.statusLabel)).toBeInTheDocument();
@@ -1011,7 +892,6 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
     expect(screen.queryByRole('button', { name: t.issue.submit })).toBeNull();
   });
 
-  /** 상신 안 된 전표는 같은 전표로 상신한다 — 새 전표를 만들지 않고, 잠금 토큰은 그 전표 상세의 것(명세 5-2). */
   it('상신 안 된 전표는 다시 상신으로 같은 전표에 사유를 실어 상신한다', async () => {
     const user = userEvent.setup();
     const submits: Request[] = [];
@@ -1028,7 +908,6 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
 
     await user.click(await screen.findByRole('button', { name: t.resubmit.open }));
     const dialog = await screen.findByRole('dialog', { name: t.resubmit.title });
-    /* 사유를 넣기 전에는 [상신]이 잠겨 있다(omf-all-around#405). */
     expect(within(dialog).getByRole('button', { name: t.resubmit.submit })).toBeDisabled();
     expect(submits).toHaveLength(0);
 
@@ -1065,7 +944,6 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
     expect(lists.at(-1)).toContain('page=1');
   });
 
-  /* 출고일시 정렬 · 한 쪽 건수는 서버가 정한다 — 쪽을 넘겨도 순서가 이어진다(사용자 지시). */
   it('출고일시 머리를 누르면 오래된 순으로, 쪽 크기를 10건으로 바꾸면 10건씩 다시 묻는다', async () => {
     const user = userEvent.setup();
     const lists: string[] = [];
@@ -1120,7 +998,6 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
     expect(within(row).getByRole('checkbox')).not.toBeChecked();
   });
 
-  /* 팝업 안 「⋯」(배치)는 뒤 화면 탭 줄로 가지 않는다 — 뒤 화면에 「⋯」이 하나 더 생기던 결함(사용자 지시). */
   it('배치 「⋯」은 탭 줄이 있어도 팝업 안(제목 줄)에 선다', async () => {
     const hub = document.createElement('div');
     hub.id = 'hub-actions';

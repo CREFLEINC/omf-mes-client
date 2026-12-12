@@ -13,7 +13,6 @@ import {
 
 const t = messages.dashboard.alerts;
 
-/** 미확인 알림 카드(사용자 지시 2026-10-16) — 머리의 「알림센터 보기 →」, 빈 상태 한 줄. */
 describe('미확인 알림 카드', () => {
   it('「알림센터 보기」를 누르면 알림센터로 간다(경로 그대로)', async () => {
     const user = userEvent.setup();

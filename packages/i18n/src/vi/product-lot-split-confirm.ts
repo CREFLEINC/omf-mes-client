@@ -1,6 +1,4 @@
-/** M-04-05 Xác nhận tách LOT (PDA · tính năng 013). Thuật ngữ theo GLOSSARY.md. */
 export const productLotSplitConfirm = {
-  /* 앱바 360 폭에서 잘리지 않게 짧게 — 「LOT」은 안내 · 칸 이름이 말한다(검증 둘러보기 9). */
   title: 'Xác nhận tách',
 
   scan: {

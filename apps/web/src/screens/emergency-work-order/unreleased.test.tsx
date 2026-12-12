@@ -34,7 +34,6 @@ const collecting = (): { urls: string[]; fetch: StubFetch } => {
 const renderQuery = (fetch: StubFetch) =>
   renderHookWithProviders(() => useUnreleasedEmergencyWorkOrders(), { fetch });
 
-/** 조건을 하나씩 꺼내 본다 — 셋 중 하나라도 빠지면 목록의 뜻이 달라진다. */
 const paramsOf = (url: string): URLSearchParams => new URLSearchParams(url.split('?')[1] ?? '');
 
 describe('useUnreleasedEmergencyWorkOrders', () => {
@@ -48,10 +47,6 @@ describe('useUnreleasedEmergencyWorkOrders', () => {
     expect(urls[0]).toContain('/production/work-orders');
   });
 
-  /*
-   * ⛔ **긴급으로 좁히지 않으면 남의 지시가 딸려 온다.** 화면은 돌아온 것마다 [배포 재시도]를
-   * 내주므로, 조건이 새면 **이 화면이 양산 지시를 배포**하게 된다.
-   */
   it('⛔ 긴급 유형으로 좁혀 묻는다 — 새면 양산 지시까지 딸려 온다', async () => {
     const { urls, fetch } = collecting();
     renderQuery(fetch);
@@ -62,10 +57,6 @@ describe('useUnreleasedEmergencyWorkOrders', () => {
     expect(paramsOf(urls[0] ?? '').get('workOrderTypeCode')).toBe(EMERGENCY_WORK_ORDER_TYPE_CODE);
   });
 
-  /*
-   * ⛔ **배포 여부를 서버에 물어야 한다.** 받아서 화면이 거르면 **페이지 안에서만** 걸러진다 —
-   * 첫 20건이 전부 배포된 것이면 화면은 「밀린 것 없음」이라 말하는데 21번째가 밀려 있을 수 있다.
-   */
   it('⛔ 「배포되지 않은 것」을 서버에 조건으로 실어 묻는다', async () => {
     const { urls, fetch } = collecting();
     renderQuery(fetch);

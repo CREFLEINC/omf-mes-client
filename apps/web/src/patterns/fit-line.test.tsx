@@ -22,7 +22,6 @@ describe('fitFontPx — 칸 폭에 맞는 글자 크기', () => {
   });
 });
 
-/** 칸 폭 100px, 글 폭은 글자 수 × 10px(글자 크기를 줄이면 그만큼 준다) — jsdom 은 배치를 재지 않는다. */
 const fakeLayout = () => {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
   vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
@@ -56,10 +55,6 @@ describe('FitLine — 모아서 맞추기', () => {
     expect(screen.getByText('SHORT').style.fontSize).toBe('');
   });
 
-  /*
-   * 칸마다 지우기와 읽기를 번갈아 하면 읽을 때마다 문서 전체 스타일을 다시 계산한다(642줄 표가 90초 넘게 멈춤, 2026-12-12).
-   * 읽기가 시작될 때는 이미 모든 칸의 지난 크기가 지워져 있어야 한다.
-   */
   it('모든 칸의 지난 크기를 지운 뒤에 읽는다', async () => {
     fakeLayout();
     const reads: boolean[] = [];

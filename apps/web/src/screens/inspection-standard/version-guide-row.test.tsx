@@ -8,10 +8,6 @@ import { GUIDE_TEXT_MAX, VersionGuideRow } from './version-setting-row';
 
 const t = messages.inspectionStandard;
 
-/**
- * omf-all-around#252 · #261 — 지시문은 한 칸이다. 읽을 때는 글, 수정 모드에서는 같은 자리가 입력 칸이다(사용자 결정 2026-12-07
- * 시안 B — 종전 「지시문 수정」 창).
- */
 describe('검사 지시문 줄', () => {
   const values = {
     ...versionToFormValues(inspectionPlanVersionFixtures[0]!),
@@ -27,7 +23,6 @@ describe('검사 지시문 줄', () => {
           (line) => line.textContent,
         ),
       ).toEqual(['장갑 착용']);
-      /* 읽기에는 고치는 단추가 없다 — [수정]은 버전 띠에 하나. */
       expect(screen.queryByRole('button')).not.toBeInTheDocument();
     } finally {
       setLocale('ko');

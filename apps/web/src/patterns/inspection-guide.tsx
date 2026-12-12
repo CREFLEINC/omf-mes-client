@@ -7,7 +7,6 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { useApiClient } from './api-context';
 import { runRequest } from './request';
 
-/** 안내 문구 — 한 칸이다(언어별로 나누지 않는다 · #261). 비면 `null`(omf-all-around#252). */
 export const guideTextOf = (
   guide: { guideText?: string | null } | null | undefined,
 ): string | null => {
@@ -20,7 +19,6 @@ export interface GuideBlock {
   text: string;
 }
 
-/** 의뢰의 검사 안내 — 공통 기준 · 품목 기준 순서로(빈 것은 뺀다). */
 export const useInspectionGuide = (inspectionRequestId: number | null) => {
   const { client } = useApiClient();
   return useQuery({
@@ -40,14 +38,6 @@ export const useInspectionGuide = (inspectionRequestId: number | null) => {
   });
 };
 
-/**
- * 검사 안내 띠(omf-all-around#252) — IQC · PQC · OQC 검사 화면의 기준 정보 바로 아래에 둔다. 전 품목 공통 기준의 안내와
- * 품목 기준의 안내를 함께(공통이 위) 어두운 카드에 보이고(파랑은 표식 · 테두리만), 적은 줄바꿈 · 빈 줄은 그대로 둔다. 둘 다 있을 때만 「공통 안내」 ·
- * 「품목 안내」 이름표를 붙인다. 문구가 없거나 읽지 못하면 아무것도 그리지 않는다 — 검사를 막지 않는다.
- *
- * 본문은 2줄까지만 보이고 넘는 줄은 「…」로 줄인다. 「펼치기」는 **그려진 줄 수**가 2줄을 넘을 때만 보인다 — 글자 수가 아니라
- * 실제 높이로 재고, 폭이 바뀌면 다시 잰다. 펼친 뒤에는 「접기」로 바뀐다.
- */
 export const InspectionGuideNotice = ({
   inspectionRequestId,
 }: {
@@ -55,18 +45,15 @@ export const InspectionGuideNotice = ({
 }) => {
   const blocks = useInspectionGuide(inspectionRequestId).data ?? [];
   const bodyRef = useRef<HTMLDivElement>(null);
-  /* 다른 의뢰로 옮기면 다시 접힌다. */
   const [expandedFor, setExpandedFor] = useState<number | null>(null);
   const expanded = expandedFor !== null && expandedFor === inspectionRequestId;
   const [overflowing, setOverflowing] = useState(false);
 
   useLayoutEffect(() => {
     const body = bodyRef.current;
-    /* 펼친 동안에는 잴 수 없다 — 「접기」를 그대로 둔다. */
     if (body === null || expanded) return;
     const measure = () => setOverflowing(body.scrollHeight > body.clientHeight + 1);
     measure();
-    /* 시험 환경(jsdom)에는 `ResizeObserver` 가 없다. */
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
     observer.observe(body);

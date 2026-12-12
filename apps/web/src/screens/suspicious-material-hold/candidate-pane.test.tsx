@@ -52,7 +52,6 @@ const references = (path: string): unknown => {
       isActive: true,
     },
   };
-  /* 품목 이름은 보이는 행의 품목 상세로 푼다 — 품목 목록 첫 쪽에 없는 품목(801002)도 상세는 답한다. */
   const detail = /^\/mdm\/items\/(\d+)$/.exec(path);
   if (detail !== null)
     return {
@@ -117,16 +116,12 @@ describe('의심자재 후보 pane', () => {
 
     expect(
       (await screen.findAllByRole('columnheader'))
-        /* 열 머리마다 끌기 손잡이 아이콘 글자(drag_indicator)가 붙는다 — 이름만 본다. */
         .map((cell) => cell.textContent?.replaceAll('drag_indicator', ''))
         .join('|'),
     ).toBe('|LOT 번호|품목코드|품목명|위치|보유 수량|상태|최근 상태 변경일');
-    /* 선택 칸 머리는 이 쪽 전체 선택 칸이다(사용자 2026-11-02). */
     expect(screen.getByRole('checkbox', { name: '이 쪽 LOT 전체 선택' })).toBeVisible();
-    /* 목록 제목 줄에 이름이 선다(2026-11-23 지시 · #350). */
     expect(screen.getByRole('heading', { level: 2, name: '의심자재 후보' })).toBeVisible();
     expect(screen.getByRole('table', { name: '의심자재 후보' })).toBeVisible();
-    // 최근 전이 시각은 공장 시각(UTC+7)으로 보인다 — omf-all-around#20
     expect(screen.getAllByText('2026-08-25 07:00')).toHaveLength(3);
     await user.click(screen.getByRole('checkbox', { name: 'SYN-LOT-701 선택' }));
     await user.click(screen.getByRole('checkbox', { name: 'SYN-LOT-702 선택' }));
@@ -156,7 +151,6 @@ describe('의심자재 후보 pane', () => {
     const { urls, user } = renderPane(() => jsonResponse(page([lot(701)])));
     await screen.findByRole('checkbox', { name: 'SYN-LOT-701 선택' });
     const more = screen.getByRole('button', { name: messages.common.filterMore.open });
-    /* 처음 값이면 「초기화」를 세우지 않는다. */
     expect(screen.queryByRole('button', { name: '초기화' })).toBeNull();
     expect(more).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByLabelText('위치 검색')).not.toBeVisible();
@@ -171,7 +165,6 @@ describe('의심자재 후보 pane', () => {
     );
 
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.close }));
-    /* 창고 칸의 라벨은 「위치 검색」이지만 고른 값이 창고라 칩은 「창고」다. */
     expect(screen.getByText('창고: WH · 창고')).toBeInTheDocument();
 
     await user.click(
@@ -197,7 +190,6 @@ describe('의심자재 후보 pane', () => {
     );
 
     expect(await screen.findByText('WH · 창고 / LOC · 위치')).toBeVisible();
-    /* 품목은 코드 · 이름 두 칸이다(#1728). */
     expect(screen.getByText('SYN-801002')).toBeVisible();
     expect(screen.getAllByText('상세 품목').length).toBeGreaterThan(0);
     expect(screen.getByText('25 SYN-EA')).toBeVisible();
@@ -272,7 +264,6 @@ describe('의심자재 후보 pane', () => {
     expect(box).not.toBeChecked();
   });
 
-  /* 목록 제목 줄 「목록 접기」 · 접힌 「목록 N건」 탭(#350). */
   it('목록을 접으면 탭에 건수가 서고, 펼친 뒤에도 고른 LOT · 적어 둔 조건이 그대로다', async () => {
     const collapsedKey = 'omf-mes:suspicious-material-hold:split:collapsed';
     window.localStorage.removeItem(collapsedKey);
@@ -283,7 +274,6 @@ describe('의심자재 후보 pane', () => {
     await user.type(screen.getByLabelText('LOT 번호'), 'SYN-SEARCH');
     const split = document.querySelector('.lot-status-split');
 
-    /* 막대 위 원과 제목 줄 「목록 접기」가 같은 이름이다. */
     await user.click(screen.getAllByRole('button', { name: '목록 접기' })[0]!);
     expect(split).toHaveAttribute('data-left-collapsed', 'true');
     const tab = split!.querySelector<HTMLElement>('.po-board-list-tab');

@@ -8,28 +8,16 @@ import { runRequest, toApiError } from '../../patterns/request';
 import type { SelectOption } from './types';
 import { useAllPartners, type AllPartners } from '../../patterns/all-partners';
 
-/**
- * 내부 번호(FK)로 이어진 값을 이름으로 푼다 — 고객사·납품처(거래처)·단위·품목, 그리고 공통코드(상태·ERP 원본 코드).
- *
- * **번호를 화면에 내지 않는다.** 이름을 못 찾으면 「알 수 없음」, 아직 안 왔으면 「불러오는 중」,
- * 못 받았으면 「불러오지 못함」으로 갈라 낸다 — 셋을 뭉개면 정상 값이 잘못된 값처럼 보인다.
- *
- * 전부 `includeInactive=true` 로 받는다. ERP 수신본이라 사용 중지된 값을 참조하는 행이 실제로 온다.
- * 이 화면이 소유한다 — 다른 화면 슬라이스의 같은 이름 파일을 참조하지 않는다.
- */
-
 const t = messages.erpSalesOrder;
 
 export interface NameLookup {
   options: SelectOption[];
   nameOf: (id: number | null | undefined) => string;
-  /** 코드와 이름을 열로 나눠 보일 때(C-10) — 코드만 · 이름만. 코드가 따로 없는 값은 `nameOf` 와 같다 */
   codeOf: (id: number | null | undefined) => string;
   plainNameOf: (id: number | null | undefined) => string;
   isLoading: boolean;
 }
 
-/** 거래처처럼 코드와 이름이 따로 있는 값 — 열을 나눠 보일 재료를 함께 든다. */
 type CodedOption = SelectOption & { code?: string; name?: string };
 
 const EMPTY_OPTIONS: SelectOption[] = [];
@@ -64,7 +52,6 @@ export const lookupKeys = {
   code: (codeGroupCode: string) => ['erp-sales-order', 'lookup', 'code', codeGroupCode] as const,
 };
 
-/** 거래처 → 이름 칸(공용 거래처 캐시의 select — 받아 둔 목록은 화면끼리 함께 쓴다 · 성능 점검 하-6). */
 const toPartnerNames = (data: AllPartners) =>
   data.items.map((item) => ({
     value: String(item.partnerId),
@@ -73,16 +60,11 @@ const toPartnerNames = (data: AllPartners) =>
     name: item.partnerName,
   }));
 
-/**
- * 거래처 — 고객사와 납품처가 함께 쓴다. 계약이 거래처를 고객으로 좁히는 조건을 주지 않으므로
- * 전체 거래처를 끝까지 받는다 — 첫 쪽만 받으면 뒤쪽 거래처가 「알 수 없음」으로 찍힌다.
- */
 export const usePartnerLookup = (): NameLookup => {
   const query = useAllPartners({ select: toPartnerNames });
   return toLookup(query.data, query.isPending, query.isError);
 };
 
-/** 단위 — 라인 표만 쓴다. **건을 고르기 전에는 부르지 않는다**(`enabled`). */
 export const useUomLookup = (enabled: boolean): NameLookup => {
   const { client } = useApiClient();
   const query = useQuery({
@@ -98,19 +80,11 @@ export const useUomLookup = (enabled: boolean): NameLookup => {
   return toLookup(query.data, enabled && query.isPending, query.isError);
 };
 
-/** 공통코드 이름 찾기. 이름을 못 찾으면 코드를 그대로 낸다 — 「알 수 없음」으로 가리면 정보가 준다. */
 export interface CodeLookup {
   options: SelectOption[];
-  /** 값이 없으면(`null` · 키 없음 · 빈 문자열) 「-」 */
   nameOf: (code: string | null | undefined) => string;
 }
 
-/**
- * 공통코드 그룹 하나의 표시명. 값을 화면에 박지 않는다.
- *
- * `includeInactive=true` — 사용 중지된 코드도 받아야 옛 수신본의 코드가 이름으로 풀린다.
- * 끝까지 받는다 — ERP 수신이 만든 그룹(`SL_TYPE` 등)은 한 쪽을 넘을 수 있다.
- */
 export const useCodeLookup = (codeGroupCode: string, enabled = true): CodeLookup => {
   const { client } = useApiClient();
   const query = useQuery({
@@ -141,10 +115,6 @@ export const useCodeLookup = (codeGroupCode: string, enabled = true): CodeLookup
   };
 };
 
-/**
- * 수주 상태 표시명 — 공통코드 `SALES_ORDER_STATUS`(`RECEIVED` 수신 · `CANCELLED` 취소).
- * 계약은 이 그룹을 두지 않는다(`x-no-code-key`) — 서버 #737 이 시드에 더했다(서버 장부 P-68).
- */
 export const useSalesOrderStatusLookup = (): CodeLookup => useCodeLookup('SALES_ORDER_STATUS');
 
 const isNotFound = (error: unknown): boolean => {
@@ -152,9 +122,6 @@ const isNotFound = (error: unknown): boolean => {
   return apiError.kind === 'http' && apiError.status === 404;
 };
 
-/**
- * 품목 — 마스터가 수천 건이라 목록을 받지 않고 **번호로 하나씩** 푼다. 라인에 뜬 품목만 부른다.
- */
 export const useItemNames = (itemIds: readonly number[]): ((itemId: number) => string) => {
   const { client } = useApiClient();
   const uniqueIds = [...new Set(itemIds)];

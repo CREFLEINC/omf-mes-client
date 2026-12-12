@@ -16,7 +16,6 @@ describe('useLotNumbers — 실사 입력 LOT 칸(QA C2)', () => {
   const ITEM = 500;
   const LOT_TOTAL = 452;
 
-  /** 품목 LOT 목록 — 쪽마다 200건, 번호는 1..452. */
   const lotListRoute = (requested: string[]): StubRoute => ({
     match: (request) => request.method === 'GET' && new URL(request.url).pathname === '/trace/lots',
     respond: (request) => {
@@ -59,7 +58,6 @@ describe('useLotNumbers — 실사 입력 LOT 칸(QA C2)', () => {
     });
     expect(result.current(5)).toEqual({ kind: 'named', label: 'LOT-5' });
     expect(result.current(260)).toEqual({ kind: 'named', label: 'LOT-260' });
-    /* 260은 둘째 쪽에 있다 — 셋째 쪽은 읽지 않고, 번호별 조회도 없다. */
     expect(requested).toEqual(['list:1', 'list:2']);
   });
 

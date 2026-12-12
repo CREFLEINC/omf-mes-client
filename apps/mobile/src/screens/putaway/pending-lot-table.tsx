@@ -7,11 +7,9 @@ import { putawayProgressOf, type PendingLotGroup } from './direct';
 
 const d = messages.putaway.direct;
 
-/** 수량 숫자 — 천 단위 쉼표. 단위는 작게 따로 붙인다. */
 const qtyNumber = (qty: number): string =>
   qty.toLocaleString('ko-KR', { maximumFractionDigits: 6 });
 
-/** 공급사 머리 줄 묶음 — 처음 나온 차례 그대로(서버 정렬: 입하 마감 오래된 순). */
 const bySupplier = (
   groups: readonly PendingLotGroup[],
 ): { supplierName: string; groups: PendingLotGroup[] }[] => {
@@ -24,15 +22,6 @@ const bySupplier = (
   return [...suppliers].map(([supplierName, rows]) => ({ supplierName, groups: rows }));
 };
 
-/**
- * 적치 대기 표(사용자 지시 2026-11-23) — 공급사 머리 줄 › No · 품목코드 / 품목명 · 수량 · 진척(적치 완료 / 자재 관리
- * LOT). 입하 등록 · 입하 마감 표와 같은 모양이다. 입하 LOT 번호 · 자재 관리 LOT 번호는 적지 않는다.
- *
- * 품목 칸을 누르면 적치(위치 스캔)로 간다(사용자 지시 2026-11-23) — 그 줄의 적치 대기 LOT 이 하나면 곧바로, 여럿이면
- * 고르는 시트를 먼저 띄운다(`onOpen` 이 정한다). 아무 LOT 이나 열면 손에 든 것과 다른 LOT 이 그 위치에 기록된다.
- *
- * 수량은 입하 LOT 의 받은 수량, 진척은 입하 LOT 상세로 센다 — 상세를 아직 못 읽었으면 적치 대기 LOT 의 합과 「—」.
- */
 export const PendingLotTable = ({
   groups,
   detailOf,

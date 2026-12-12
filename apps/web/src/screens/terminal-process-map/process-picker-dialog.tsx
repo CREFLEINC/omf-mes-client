@@ -7,22 +7,11 @@ import type { ProcessEntry } from './lookups';
 const t = messages.terminalProcessMap;
 
 export interface ProcessPickerDialogProps {
-  /** 고를 수 있는 공정 — 이미 표에 있는 공정은 부르는 쪽이 뺀다. */
   entries: readonly ProcessEntry[];
   onClose: () => void;
-  /** 고른 공정들 — 공정 목록 순서 그대로. */
   onConfirm: (entries: ProcessEntry[]) => void;
 }
 
-/**
- * 공정 추가 — 여러 공정을 한 번에 고른다(omf-all-around#402 1단계).
- *
- * ⛔ DS 에 다중 선택칸이 없다 — 새 원시 요소를 만들지 않고 `Dialog` + `Table` + `Checkbox` 로 짠다
- * (품목 고르기 창과 같은 조합).
- *
- * ⭐ 머리줄 체크는 「모두 선택 · 모두 해제」다 — 공정이 많아도 한 번에 담는다.
- * 공정코드 · 공정명은 칸을 나눈다 — 이름이 겹쳐도 코드로 가른다(사용자 지시 2026-12-09).
- */
 export const ProcessPickerDialog = ({ entries, onClose, onConfirm }: ProcessPickerDialogProps) => {
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
 

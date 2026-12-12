@@ -69,7 +69,6 @@ const InvalidRouteButton = () => {
   );
 };
 
-/* 조회한 조건은 탭 사이에 이어받는다 — 시험끼리 섞이지 않게 비운다. */
 afterEach(() => forgetCarriedConditions());
 
 describe('검사실적·검사결과 조회 조립', () => {
@@ -99,7 +98,6 @@ describe('검사실적·검사결과 조회 조립', () => {
     await waitFor(() => expect(screen.getByLabelText('현재 주소')).toHaveTextContent('rounds=all'));
   });
 
-  /* 조건 없이 들어오면 시작일 · 종료일을 오늘로 채운다(사용자 지시 · omf-all-around#217). */
   it('조건 없이 들어오면 기간이 오늘로 채워진다', async () => {
     renderWithProviders(
       <>
@@ -125,9 +123,7 @@ describe('검사실적·검사결과 조회 조립', () => {
     });
 
     expect(screen.getByText('조회 기간 또는 LOT 번호를 입력해 주세요.')).toBeInTheDocument();
-    /* 조회 칸의 「조회 조건」 제목은 두지 않는다(사용자 지시 · #217). */
     expect(screen.queryByRole('heading', { level: 2, name: '조회 조건' })).not.toBeInTheDocument();
-    // 목록 | 상세 짜임 — 오른쪽은 상세 자리다(사용자 2026-12-07 개편 안 A).
     expect(screen.getByRole('heading', { level: 2, name: '검사 결과' })).toBeVisible();
     expect(screen.getByText('검사 결과를 선택하세요.')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 2, name: '검사 실적 요약' })).toBeNull();
@@ -274,10 +270,8 @@ describe('검사실적·검사결과 조회 조립', () => {
     );
 
     await screen.findByText('SAMPLE-REQUEST-801');
-    // 고른 결과의 상세는 오른쪽 창(종전 팝업 · 사용자 2026-12-07 개편 안 A).
     const detail = screen.getByRole('region', { name: '검사 결과 상세' });
     expect(await within(detail).findByText('SAMPLE-REQUEST-801')).toBeInTheDocument();
-    // 「불량 분석」은 다른 탭이다(사용자 지시 2026-12-09) — 이 화면은 추이 · 분포를 부르지 않는다.
     expect(screen.queryByRole('button', { name: '불량 분석' })).toBeNull();
     const validCallCount = calls.length;
 
@@ -340,7 +334,6 @@ describe('검사실적·검사결과 조회 조립', () => {
     );
 
     await screen.findByText('SAMPLE-REQUEST-801');
-    // 검사 결과 탭은 목록과 검교정 만료 건수(요약)만 부른다 — 추이는 「불량 분석」 탭에서.
     expect(calls.some((url) => url.pathname.endsWith('/defect-rate-trend'))).toBe(false);
     for (const path of ['/quality/inspection-results', '/quality/inspection-results/summary']) {
       const request = calls.find((url) => url.pathname === path);

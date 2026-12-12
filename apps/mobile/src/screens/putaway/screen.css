@@ -1,7 +1,6 @@
 .putaway {
   display: flex;
   flex-direction: column;
-  /* 한 화면 안에 들도록 구획 사이를 12px 로 둔다(사용자 지시 2026-10-21). */
   gap: var(--space-3);
   padding: var(--space-4, 16px);
 }
@@ -43,7 +42,6 @@
   list-style: none;
 }
 
-/* 라벨과 눈으로 대조하는 값이다. 자릿수를 세려면 자리가 흔들리지 않아야 한다. */
 .putaway__scanned {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -58,10 +56,6 @@
   list-style: none;
 }
 
-/*
- * 적치한 줄과 그 결과가 한 줄에 선다. 폭이 모자라면 결과가 아래로 내려간다. 한 건이 흰 줄 하나라
- * 몇 건을 했는지 세로로 훑어 센다.
- */
 .putaway__done li {
   display: flex;
   flex-wrap: wrap;
@@ -75,7 +69,6 @@
 }
 
 .putaway__done li .putaway__scanned {
-  /* 글이 아이콘 옆 한 줄 폭을 다 쓴다 — 칩은 다음 줄(`putaway__done-chips`)로 내려간다. */
   flex: 1 1 calc(100% - 20px - var(--space-2, 8px));
   min-width: 0;
   font: var(--type-label-sm);
@@ -88,10 +81,6 @@
   color: var(--semantic-success);
 }
 
-/*
- * 적치 지시 카드. 카드 전체가 누르는 곳이고, 오른쪽 끝 › 가 고르는 카드라는 표시다. 값 칸의
- * 생김새는 `task-facts` 가 정한다.
- */
 .putaway__task {
   display: flex;
   align-items: center;
@@ -107,7 +96,6 @@
   color: var(--on-surface);
   font: var(--type-body-sm);
   text-align: start;
-  /* 셸이 단추 글자를 접지 않게 해 두었다. 카드는 값이 여럿이라 접어야 한다. */
   white-space: normal;
   cursor: pointer;
 }
@@ -130,20 +118,10 @@
   flex: 0 0 auto;
   color: var(--on-surface-muted);
 }
-/*
- * 배너 아이콘을 제목 첫 줄 가운데에 맞춘다. 디자인 시스템 배너는 아이콘(20px)을 위쪽 정렬에
- * 4px 내려 두는데, 제목 줄 높이가 24px 라 아이콘이 글자보다 2px 처진다 — 제대로 맞는 값은
- * (24 - 20) / 2 = 2px 이다. 여러 줄 배너에서도 첫 줄에 맞으므로 가운데 정렬로 바꾸지 않는다.
- * 부품 내부 클래스 이름 대신 「배너의 첫 아이콘」 구조로 짚는다.
- */
 .putaway :is([role='status'], [role='alert']) > span[aria-hidden='true']:first-child {
   margin-top: calc((24px - 20px) / 2);
 }
 
-/*
- * 단계 제목 — 번호는 작은 원형 뱃지로 제목과 한 덩어리. 번호가 제목보다 튀지 않게 흐린 바탕과
- * 작은 글자로 두고, 줄 높이를 조금 줄여 구획 머리를 낮춘다(사용자 지정 2026-09-22).
- */
 .putaway__step-title {
   display: flex;
   align-items: center;
@@ -164,7 +142,6 @@
   font: var(--type-label-sm);
 }
 
-/* 판정 배너 — 위아래 여백을 줄여 촘촘하게. 제목(읽은 위치)이 주, 본문(판정)이 보조다. */
 .putaway__verdict {
   padding-block: var(--space-2, 8px);
 }
@@ -173,12 +150,6 @@
   display: block;
 }
 
-/*
- * 배너 안 버튼([위치 재스캔]·[임시 위치 적재로 이동])은 **글자와 같은 행의 오른쪽**에(사용자 지정 2026-09-22).
- * 디자인 시스템 배너는 버튼을 본문 아래 줄에 두므로, 본문 칸을 두 열로 나눠 제목·안내는 왼쪽,
- * 버튼은 오른쪽에 세로 가운데로 세운다. 부품 내부 클래스 대신 「배너의 본문 칸과 그 마지막 줄」
- * 구조로 짚는다.
- */
 .putaway__verdict--action > div {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -196,10 +167,6 @@
   margin-top: 0;
 }
 
-/*
- * 단추는 오른쪽 열에 서되 폭에 상한을 둔다. 글자 길이만큼 넓히면 「임시 위치 적재로 이동」이 띠의
- * 절반을 넘겨, 읽은 위치와 판정이 한 자씩 접혔다(베트남어는 네 줄). 단추 글자를 두 줄로 접는다.
- */
 .putaway__verdict--action > div > :last-child .pda-button,
 .putaway__verdict--action > div > .pda-button:last-child {
   max-width: 132px;
@@ -211,7 +178,6 @@
   text-align: center;
 }
 
-/* 004 — 창고 보충 지시가 남은 양만 옮겼을 때의 한 줄. */
 .putaway__moved-note {
   display: block;
   color: var(--on-surface-muted);
@@ -231,10 +197,6 @@
   overflow-wrap: anywhere;
 }
 
-/*
- * LOT 으로 연 지시의 단추 자리(omf-all-around#272). 단추가 없고, 위치 스캔이 곧 기록이라는 것을 적는다.
- * 보관 위치를 정하지 않은 품목은 어느 위치든 받아 잘못 스캔해도 기록된다 - 노란 칸으로 알린다.
- */
 .putaway__auto-note {
   margin: 0;
   display: flex;
@@ -255,10 +217,6 @@
   color: var(--on-semantic-warning-container);
 }
 
-/*
- * 적치 대기 표(사용자 지시 2026-11-23) — 공급사 머리 줄 › No · 품목코드 / 품목명 · 수량 · 진척. 입하 등록 · 입하 마감
- * 표와 같은 모양이다(흰 카드 · 회색 공급사 줄 · 표 머리 줄은 낭독기에만).
- */
 .putaway-table__box {
   overflow: hidden;
   border: 1px solid var(--outline-variant);
@@ -273,10 +231,6 @@
   font: var(--type-body-sm);
 }
 
-/*
- * 행 번호 칸 — 가장 큰 번호의 자릿수만큼(표의 `--row-no-digits`, patterns/row-number.ts). 26px 고정일 때 세 자리부터
- * 번호가 품목 칸으로 넘쳐 겹쳤다(사용자 지적 2026-11-23).
- */
 .putaway-table__col-no {
   width: calc(var(--row-no-digits, 2) * 1ch + 8px);
 }
@@ -327,7 +281,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 품목 — 코드 위 · 이름 아래, 잘리지 않게(이름은 줄여서라도 전체). */
 .putaway-table td.putaway-table__item {
   padding-block: var(--space-2, 8px);
   line-height: 1.25;
@@ -353,10 +306,6 @@
   white-space: nowrap;
 }
 
-/*
- * 품목 칸 전체가 누르는 자리 — 누르면 적치(위치 스캔)로, LOT 이 여럿이면 고르는 시트(사용자 지시 2026-11-23). 셸의
- * `.mobile-shell button { white-space: nowrap }` 보다 앞서도록 표 클래스를 겹쳐 적는다.
- */
 .putaway-table .putaway-table__open {
   display: flex;
   flex-direction: column;
@@ -377,14 +326,12 @@
   min-width: 0;
 }
 
-/* 적치 위치 나무 위 제목 「적치 위치 후보 목록」 — 「② 적치 위치」 구획 제목 아래 단계라 한 단계 작게(2026-11-23). */
 .putaway__candidates-title {
   margin: 0;
   font: var(--type-title-sm);
   letter-spacing: var(--type-title-sm-tracking);
 }
 
-/* 목록 제목 줄 — 왼쪽 「적치 대기 자재 목록」, 오른쪽 끝 적치 대기 LOT 수(사용자 지시 2026-11-23). */
 .putaway__list-title {
   display: flex;
   align-items: baseline;
@@ -398,7 +345,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 적치할 LOT 고르기 시트 — 줄 하나 = LOT 하나(번호 끝 · 수량 · 판정 · ›), 줄 전체가 누르는 자리. */
 .putaway-pick {
   display: flex;
   flex-direction: column;
@@ -437,7 +383,6 @@
   text-align: center;
 }
 
-/* 고른 것과 판정이 달라 함께 고를 수 없는 줄. */
 .putaway-pick__table tr.putaway-pick__off {
   cursor: default;
   opacity: 0.45;
@@ -462,15 +407,10 @@
   font-size: 10px;
 }
 
-/* 진척 — 적치 완료 / 자재 관리 LOT, 한눈에 읽히게 굵게. */
 .putaway-table__progress {
   font-weight: 700;
 }
 
-/*
- * 적치 위치 후보 나무(사용자 지시 2026-11-23) — 관리웹 BOM 하이라키(apps/web `bom-tree-cell`)와 같은 연결선: 단계마다
- * 24px 들여 쓰고, 윗 단계에 형제가 남았으면 세로선(│), 이 줄은 가지선(├ · └). 줄끼리 틈 없이 붙어 선이 끊기지 않는다.
- */
 .loc-tree {
   margin: 0;
   padding: var(--space-1, 4px) var(--space-2, 8px);
@@ -502,7 +442,6 @@
   border-left: 1px dotted var(--outline);
 }
 
-/* └ — 마지막 형제는 세로선이 이 줄 가운데에서 멈춘다. */
 .loc-tree__rail[data-line='elbow']::before {
   bottom: 50%;
 }
@@ -527,7 +466,6 @@
   color: var(--on-surface-muted);
 }
 
-/* 펼친 마디 — 아이콘 아래에서 줄 끝까지 세로선을 내려 첫 자식의 가지선과 잇는다. */
 .loc-tree__marker::after {
   content: '';
   position: absolute;
@@ -537,7 +475,6 @@
   border-left: 1px dotted var(--outline);
 }
 
-/* 맨 아래 위치 줄 — 가지선을 이름 앞까지 끌어온다. */
 .loc-tree__spacer[data-branch='true']::after {
   content: '';
   position: absolute;
@@ -557,7 +494,6 @@
   font: var(--type-body-sm);
 }
 
-/* 코드는 굵은 고정폭 — 창고 코드와 스캔할 위치 코드. 넘치면 FitName 이 글자를 줄인다. */
 .loc-tree__code {
   flex: 0 1 auto;
   min-width: 0;
@@ -576,7 +512,6 @@
   white-space: nowrap;
 }
 
-/* 창고(맨 위) 줄의 이름은 진하게 — 묶음 머리다. */
 .loc-tree__row[data-depth='0'] .loc-tree__name {
   color: var(--on-surface);
   font-weight: 700;
@@ -591,7 +526,6 @@
   overflow-wrap: anywhere;
 }
 
-/* 「전송하지 못한 적치」 줄의 방식 · 결과 칩 — 글 아래 줄, 아이콘 자리만큼 들여서. */
 .putaway__done-chips {
   display: flex;
   flex: 1 1 100%;
@@ -600,7 +534,6 @@
   padding-left: calc(20px + var(--space-2, 8px));
 }
 
-/* ── LOT 연 화면의 작업 카드 ⋮ 메뉴(사용자 결정 2026-12-02, 시안 A) — 카드 오른쪽 위에 겹쳐 뜬다. ── */
 .putaway__task-wrap {
   position: relative;
 }
@@ -642,13 +575,11 @@
   outline-offset: -2px;
 }
 
-/* 함께 적치할 LOT 표(사용자 지시 2026-12-10) — No · 자재 LOT 끝 번호 · 수량 · ✕. 방금 더한 줄은 lot-table 의 data-latest 로 돋운다. */
 .putaway-lots th,
 .putaway-lots td {
   padding-inline: var(--space-2, 8px);
 }
 
-/* 표 머리칸은 가운데(표 정렬 규칙 2026-12-05). */
 .putaway-lots th {
   text-align: center;
 }

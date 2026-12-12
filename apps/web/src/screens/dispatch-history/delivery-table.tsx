@@ -7,7 +7,6 @@ import type { Delivery, DeliveryStatus } from './types';
 
 const t = messages.dispatchHistory;
 
-/** 화면이 보이는 네 상태. `SENDING` 은 러너가 보내는 중인 짧은 내부 상태라 「대기」로 합친다. */
 export type DeliveryView = keyof typeof t.deliveryStatus;
 
 export const toDeliveryView = (status: DeliveryStatus): DeliveryView =>
@@ -61,7 +60,6 @@ export const DeliveryTable = ({ rows }: { rows: Delivery[] }) => {
     { key: 'trackingId', header: t.columns.trackingId, render: (row) => row.trackingId },
   ];
 
-  /* 상세 안 하위 표 — 다른 화면 상세 표와 같은 열 폭 끌기 · 순서 바꾸기 · 폭 맞추기 표(ERP 상세 라인 표와 같은 부품 · #358). */
   return (
     <ErpListTable
       label={t.panes.deliveries}
