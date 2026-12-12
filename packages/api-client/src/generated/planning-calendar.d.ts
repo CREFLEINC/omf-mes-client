@@ -723,6 +723,30 @@ export interface components {
       remarks?: string;
       /** @example 1 */
       versionNo?: number;
+      /**
+       * @description 계획이 속한 ERP W/O 의 상태 — 값은 ERP W/O statusCode 와 같다. 목록·단건·등록·수정·확정 응답에 모두 싣는다(클라이언트 성능 점검 S-2 · 서버 #1392). 클라이언트는 배포 전 서버를 위해 선택으로 둔다
+       * @example RECEIVED
+       */
+      productionOrderStatusCode?: string;
+      /** @description 계획이 속한 오더가 MES 내부 오더인가 — ERP W/O 의 isMesInternal 과 같다 */
+      isMesInternal?: boolean;
+      /** @description 계획이 속한 오더의 ERP 번호 — ERP W/O 의 erpOrderNo 와 같다. 없으면 null */
+      erpOrderNo?: string | null;
+      /**
+       * Format: int64
+       * @description 계획이 속한 ERP W/O 의 품목
+       */
+      itemId?: number;
+      /** @description 그 품목의 코드 */
+      itemCode?: string;
+      /** @description 그 품목의 원래 이름. 화면 언어 이름은 itemNameKo · itemNameVi 이고, 비었으면 이 값을 보인다 */
+      itemName?: string;
+      /** @description 그 품목의 한국어 이름(품목 nameKo) — 없으면 null */
+      itemNameKo?: string | null;
+      /** @description 그 품목의 베트남어 이름(품목 nameVi) — 없으면 null */
+      itemNameVi?: string | null;
+      /** @description 이 계획에서 전개한 W/O 가 하나 이상이고 모두 취소(CANCELLED)인가. W/O 가 없으면 false. 확정 취소로 DRAFT 가 된 계획도 취소된 W/O 가 매달려 있으면 true */
+      allWorkOrdersCancelled?: boolean;
     };
     PageMeta: {
       /** @example 1 */

@@ -73,14 +73,45 @@ const fetchPlantOrderPlans = async (
   );
   if (plans.truncated) throw new Error('전체 편성 목록을 모두 조회하지 못했습니다.');
   const candidates = plans.items.filter((plan) => plan.planDate >= from && plan.planDate <= to);
+  const served = candidates.flatMap((plan) => {
+    const { productionOrderStatusCode, itemId, itemCode, itemName, allWorkOrdersCancelled } = plan;
+    if (
+      productionOrderStatusCode === undefined ||
+      itemId === undefined ||
+      itemCode === undefined ||
+      itemName === undefined ||
+      allWorkOrdersCancelled === undefined
+    ) {
+      return [];
+    }
+    return [
+      { plan, productionOrderStatusCode, itemId, itemCode, itemName, allWorkOrdersCancelled },
+    ];
+  });
+  const servedIds = new Set(served.map(({ plan }) => plan.productionPlanId));
+  const fromServed: WeeklyContextPlan[] = served
+    .filter(
+      ({ plan, productionOrderStatusCode, allWorkOrdersCancelled }) =>
+        productionOrderStatusCode !== 'CANCELLED' &&
+        plan.statusCode !== 'CANCELLED' &&
+        (plan.statusCode === 'DRAFT' || !allWorkOrdersCancelled),
+    )
+    .map(({ plan, itemId, itemCode, itemName }) => ({
+      ...toProductionPlanFact(plan),
+      orderNo: displayErpOrderNo(plan),
+      itemId,
+      itemCode,
+      itemName,
+    }));
+  const unserved = candidates.filter((plan) => !servedIds.has(plan.productionPlanId));
   const groups = await Promise.all(
-    [...new Set(candidates.map((plan) => plan.productionOrderId))].map(async (id) => {
+    [...new Set(unserved.map((plan) => plan.productionOrderId))].map(async (id) => {
       const { order, item, workOrders } = await queryClient.fetchQuery({
         queryKey: orderContextKey(id),
         queryFn: () => fetchOrderContext(client, id),
       });
       if (order.plantId !== plantId || item === null) return [];
-      return candidates
+      return unserved
         .filter((plan) => plan.productionOrderId === id)
         .filter((plan) => {
           const work = workOrders.filter((work) => work.productionPlanId === plan.productionPlanId);
@@ -99,7 +130,7 @@ const fetchPlantOrderPlans = async (
         }));
     }),
   );
-  return groups.flat();
+  return [...fromServed, ...groups.flat()];
 };
 
 export const useWeeklyPlanContext = (

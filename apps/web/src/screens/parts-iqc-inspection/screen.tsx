@@ -42,7 +42,7 @@ import { QueueLoadErrorBanner } from '../iqc-inspection/load-error-banner';
 import { toPageView } from '../iqc-inspection/pagination';
 import { QueueDetailFilters } from '../iqc-inspection/queue-detail-filters';
 import { QueueTable } from '../iqc-inspection/queue-table';
-import { useItemNames, useLotNumbers, useLotSuppliers } from '../iqc-inspection/reference-lookup';
+import { useQueueNames } from '../iqc-inspection/reference-lookup';
 import { withDraft, withJudgmentFilter } from '../oqc-inspection/filters';
 import { JudgmentFilter } from '../oqc-inspection/judgment-filter';
 import { DiscardDialog, LeaveGuard } from '../routing/leave-guard';
@@ -82,9 +82,7 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
   });
   const rows = queue.data?.rows ?? [];
   const pageView = toPageView(queue.data?.page ?? { page, size: 0, total: 0 }, rows.length);
-  const itemNames = useItemNames(rows.map((row) => row.itemId));
-  const lotNumbers = useLotNumbers(rows.map((row) => row.lotId));
-  const lotSuppliers = useLotSuppliers(rows.map((row) => row.lotId));
+  const { itemNames, lotNumbers, suppliers: lotSuppliers } = useQueueNames(rows);
 
   const keep = (params: URLSearchParams): URLSearchParams => {
     if (selectedId !== null) params.set(URL_KEYS.selected, String(selectedId));

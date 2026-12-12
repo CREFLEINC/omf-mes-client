@@ -28,7 +28,31 @@ export interface InspectionQueueRow {
   skipBasisCode: SkipBasisCode | null;
   uomId: number;
   inbound: InspectionQueueInbound | null;
+  served?: ServedNames | null;
 }
+
+export interface ServedNames {
+  item: { code: string; name: string; nameKo: string | null; nameVi: string | null };
+  lotNo: string | null;
+  supplierName: string | null;
+}
+
+const servedOf = (item: InspectionRequestResponse): ServedNames | null =>
+  item.itemCode === undefined ||
+  item.itemName === undefined ||
+  item.lotNo === undefined ||
+  item.supplierId === undefined
+    ? null
+    : {
+        item: {
+          code: item.itemCode,
+          name: item.itemName,
+          nameKo: item.itemNameKo ?? null,
+          nameVi: item.itemNameVi ?? null,
+        },
+        lotNo: item.lotNo,
+        supplierName: item.supplierName ?? null,
+      };
 
 export interface InspectionQueueInbound {
   inboundLotId: number | null;
@@ -72,6 +96,7 @@ export const toInspectionQueueRow = (item: InspectionRequestResponse): Inspectio
         supplierName: item.supplierName ?? null,
       }
     : null,
+  served: servedOf(item),
 });
 
 export const toInspectionQueueResult = (response: {

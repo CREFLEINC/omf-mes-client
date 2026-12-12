@@ -31,6 +31,8 @@ export type AdjustmentLockCode = NonNullable<
 export interface CountLine extends CountLineView {
   countedAt: string | null;
   adjustmentLockCode: AdjustmentLockCode | null;
+  lotNo?: string | null;
+  item?: { code: string; name: string; nameKo: string | null; nameVi: string | null };
 }
 
 export type CountLineFilter = { locationId: number } | { itemId: number } | { wholeCount: true };
@@ -68,6 +70,17 @@ export const fetchAllCountLines = async (
         ...toCountLineView(line),
         countedAt: line.counted ? line.countedAt : null,
         adjustmentLockCode: line.adjustmentLockCode ?? null,
+        lotNo: line.lotNo ?? null,
+        ...(line.itemCode === undefined || line.itemName === undefined
+          ? {}
+          : {
+              item: {
+                code: line.itemCode,
+                name: line.itemName,
+                nameKo: line.itemNameKo ?? null,
+                nameVi: line.itemNameVi ?? null,
+              },
+            }),
       })),
     );
 

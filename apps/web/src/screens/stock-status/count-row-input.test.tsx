@@ -727,4 +727,39 @@ describe('CountRowInput — 실사 줄은 실사마다 한 번만 읽는다(PR #
     });
     expect(srv.wholeLineGets).toBe(1);
   });
+
+  it('LOT 번호 · 품목 이름은 줄에 실려 온 것을 쓴다 — LOT 목록 · 품목 상세를 따로 부르지 않는다', async () => {
+    const server = twoLocationServer();
+    server.lines[LOC_A] = [
+      uncountedLineResponse({
+        inventoryCountLineId: LINE_A,
+        locationId: LOC_A,
+        itemId: ITEM,
+        lotId: 9602,
+        lotNo: 'SYN-LOT-0002',
+        itemCode: 'SYN-ITEM-01',
+        itemName: 'Synthetic item',
+        itemNameKo: '합성 품목 한',
+        itemNameVi: null,
+        systemQty: 10,
+      }),
+    ];
+    const asked: string[] = [];
+    const stub = createStubFetch(routesOf(server));
+    renderWithProviders(<Harness target={ITEM_TARGET} />, {
+      fetch: (request) => {
+        asked.push(new URL(request.url).pathname);
+        return stub(request);
+      },
+    });
+
+    expect(
+      await screen.findByRole('textbox', { name: 'SYN-LOT-0002 실물 수량' }),
+    ).toBeInTheDocument();
+    expect(asked.filter((path) => path.startsWith('/trace/lots'))).toEqual([]);
+    expect(
+      document.querySelector('[title="SYN-ITEM-01 · 합성 품목 한 · SYN-LOT-0002"]'),
+    ).not.toBeNull();
+    expect(asked.filter((path) => path.startsWith('/mdm/items/'))).toEqual([]);
+  });
 });
