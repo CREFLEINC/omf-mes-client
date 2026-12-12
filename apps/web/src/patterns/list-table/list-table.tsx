@@ -17,6 +17,7 @@ export interface ListTablePick<T> {
   label?: (row: T) => string;
   columnKey?: string;
   canPick?: (row: T) => boolean;
+  role?: 'link';
 }
 
 export interface ListTableCheck {
@@ -85,6 +86,7 @@ const withPick = <T,>(
               <button
                 type="button"
                 className={ROW_PICK_CLASS}
+                role={pick.role}
                 aria-current={current ? 'true' : undefined}
                 aria-label={pick.label?.(row)}
                 onClick={() => {

@@ -163,6 +163,12 @@ describe('ListTable', () => {
     expect(container.querySelector('col')?.style.width).toContain('120px');
   });
 
+  it('role 을 link 로 주면 고르기 단추를 링크로 알린다', () => {
+    renderTable({ role: 'link' });
+
+    expect(screen.getByRole('link', { name: '합성 가 선택' })).toHaveClass('row-pick');
+  });
+
   it('isCurrent 로 여러 줄을 함께 고른 줄로 표시한다', () => {
     renderTable({ isCurrent: (row) => row.id !== 2 });
 
