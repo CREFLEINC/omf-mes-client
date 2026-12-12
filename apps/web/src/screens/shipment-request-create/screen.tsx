@@ -612,7 +612,6 @@ export const ShipmentRequestCreateScreen = () => {
     <>
       <ListDetailWorkspace
         storageKey="omf-mes:shipment-request-create"
-        initialRatio={0.36}
         filter={{
           label: messages.common.paneList.filter,
           content: (

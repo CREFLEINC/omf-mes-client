@@ -370,7 +370,6 @@ export const DispatchHistoryScreen = () => {
   return (
     <ListDetailWorkspace
       storageKey="omf-mes:dispatch-history"
-      initialRatio={0.55}
       filter={{ label: w.filter, content: filter }}
       list={{
         label: w.list,

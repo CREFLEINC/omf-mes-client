@@ -483,7 +483,6 @@ export const ItemExtendedAttrsScreen = () => {
     <>
       <BoardFrame
         splitKey="omf-mes:item-extended-attrs:split"
-        initialRatio={0.35}
         splitter={{ label: t.splitter, collapseLabel: t.listCollapse, expandLabel: t.listExpand }}
         above={{
           label: t.panes.filter,

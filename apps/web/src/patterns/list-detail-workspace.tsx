@@ -30,7 +30,7 @@ export interface ListDetailWorkspaceProps {
 export const ListDetailWorkspace = ({
   storageKey,
   orientationKey,
-  initialRatio = 0.4,
+  initialRatio,
   toolbar,
   filter,
   list,

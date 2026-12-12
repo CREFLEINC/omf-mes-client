@@ -473,7 +473,6 @@ export const DocumentProgressScreen = () => {
     <>
       <ListDetailWorkspace
         storageKey="omf-mes:document-progress"
-        initialRatio={0.6}
         filter={{
           label: t.panes.filters,
           content: (

@@ -477,7 +477,6 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
     <>
       <BoardFrame
         splitKey="omf-mes:defect-cause-code:split"
-        initialRatio={0.55}
         splitter={{
           label: hub.splitter,
           collapseLabel: hub.listCollapse,

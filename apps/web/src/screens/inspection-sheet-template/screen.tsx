@@ -110,7 +110,7 @@ const InspectionSheetTemplateScreenBody = ({
 }: InspectionSheetTemplateScreenProps) => {
   const hub = usePageHub();
   const { splitRef, aboveRef } = useFitToViewport();
-  const split = usePaneSplit('omf-mes:inspection-sheet-template:split', 0.4);
+  const split = usePaneSplit('omf-mes:inspection-sheet-template:split');
   const layout = useSplitOrientation(QUALITY_STANDARD_ORIENTATION_KEY);
   const listCollapse = {
     collapsed: split.collapsed,

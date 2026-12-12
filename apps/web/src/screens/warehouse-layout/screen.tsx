@@ -232,7 +232,6 @@ export const WarehouseLayoutScreen = () => {
     <>
       <BoardFrame
         splitKey="omf-mes:warehouse-layout:split"
-        initialRatio={0.45}
         splitter={{ label: t.splitter, collapseLabel: t.listCollapse, expandLabel: t.listExpand }}
         list={{
           label: t.panes.locations,

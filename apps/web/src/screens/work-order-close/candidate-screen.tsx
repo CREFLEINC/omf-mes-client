@@ -347,7 +347,7 @@ export const WorkOrderCloseCandidateScreen = () => {
     const value = status.data?.items.find((item) => item.code === code);
     return value === undefined ? code : toWorkOrderCloseCodeLabel(value);
   };
-  const listSplit = usePaneSplit('omf-mes:work-order-close:list', 0.4);
+  const listSplit = usePaneSplit('omf-mes:work-order-close:list');
   const { splitRef, aboveRef } = useFitToViewport();
   const layout = useSplitOrientation('omf-mes:work-order-close:split-orientation');
   const isStacked = layout.orientation === 'column';

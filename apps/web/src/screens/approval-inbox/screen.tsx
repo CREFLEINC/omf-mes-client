@@ -536,7 +536,6 @@ export const ApprovalInboxScreen = () => {
     <>
       <ListDetailWorkspace
         storageKey="omf-mes:approval-inbox"
-        initialRatio={0.45}
         filter={{
           label: messages.common.paneList.filter,
           content: (
