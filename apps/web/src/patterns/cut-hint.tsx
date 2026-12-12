@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-const OPEN_DELAY_MS = 300;
+export const CUT_HINT_DELAY_MS = 80;
 const EDGE_PX = 6;
 
 const CUT_TEXT_SELECTOR = '[data-cut-text]';
@@ -11,7 +11,7 @@ const isCut = (box: HTMLElement): boolean => {
   return target.scrollWidth > target.clientWidth;
 };
 
-const HintBubble = ({ anchor, text }: { anchor: HTMLElement; text: string }) => {
+export const HintBubble = ({ anchor, text }: { anchor: HTMLElement; text: string }) => {
   const bubbleRef = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const bubble = bubbleRef.current;
@@ -45,7 +45,7 @@ export const CutHint = ({
   text,
   className,
   always = false,
-  delay = OPEN_DELAY_MS,
+  delay = CUT_HINT_DELAY_MS,
   children,
 }: CutHintProps) => {
   const boxRef = useRef<HTMLSpanElement>(null);
@@ -79,6 +79,7 @@ export const CutHint = ({
     <span
       ref={boxRef}
       className={className}
+      data-cut-hint
       onMouseEnter={(event) => {
         clearTimer();
         if (!always && !isCut(event.currentTarget)) return;

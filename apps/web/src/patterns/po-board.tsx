@@ -51,6 +51,7 @@ export const OneLine = ({ text }: { text: string }) => {
   return (
     <span
       className="po-board-one-line"
+      data-cut-hint
       aria-label={text}
       onMouseEnter={(event) => {
         const el = event.currentTarget;
