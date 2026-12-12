@@ -46,15 +46,15 @@ const toLotOutcome = (
   };
 };
 
+const isServerJudgedLot = (lot: LotItem): boolean =>
+  isWipLot(lot) || lot.lotTypeCode === 'PRODUCTION';
+
 const checkIssued = async (
+  lot: LotItem,
   outcome: ScanOutcome,
   options: ScanLookupOptions,
 ): Promise<ScanOutcome> => {
-  if (
-    outcome.kind !== 'material' ||
-    (outcome.material.wip ?? null) !== null ||
-    options.isIssuedLot === undefined
-  ) {
+  if (outcome.kind !== 'material' || isServerJudgedLot(lot) || options.isIssuedLot === undefined) {
     return outcome;
   }
   const issued = await options.isIssuedLot(outcome.material.lotId);
@@ -76,7 +76,7 @@ const lookupScan = async (
 
   const exactLot = exact.items[0];
   if (exactLot !== undefined)
-    return checkIssued(toLotOutcome(draft, code, exactLot, options), options);
+    return checkIssued(exactLot, toLotOutcome(draft, code, exactLot, options), options);
 
   const lots = await runRequest(() =>
     client.GET('/trace/lots', { params: { query: { q: code } } }),
@@ -85,7 +85,7 @@ const lookupScan = async (
   if (lots.items.length > 1) return { kind: 'ambiguous', count: lots.items.length };
 
   const lot = lots.items[0];
-  if (lot !== undefined) return checkIssued(toLotOutcome(draft, code, lot, options), options);
+  if (lot !== undefined) return checkIssued(lot, toLotOutcome(draft, code, lot, options), options);
 
   const molds = await runRequest(() =>
     client.GET('/mdm/molds', { params: { query: { q: code } } }),

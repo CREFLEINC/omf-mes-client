@@ -1299,6 +1299,25 @@ describe('MaterialInputScanScreen — 출고됐지만 아직 투입 안 한 LOT'
     );
   });
 
+  it('출고 목록에 없는 재공 반제품 생산 LOT 은 막지 않고 판정을 서버에 맡긴다', async () => {
+    const user = userEvent.setup();
+    renderScreen(
+      [
+        lotsRoute([lot({ lotTypeCode: 'PRODUCTION' })]),
+        gateRoute(true),
+        scanWorkOrder,
+        issuedRoute([issuedRow({ inputState: 'NONE' })]),
+      ],
+      GATED,
+    );
+    await screen.findByRole('region', { name: t.issuedLots.title });
+
+    await scanCode(user, 'SAMPLE-LOT-0001');
+
+    expect(await screen.findByText(t.scan.outcomes.material('예시 자재 A를'))).toBeTruthy();
+    expect(screen.queryByText(t.scan.outcomes.notIssued)).toBeNull();
+  });
+
   it('#480 출고 목록에 있는 자재 LOT 은 종전처럼 담는다', async () => {
     const user = userEvent.setup();
     renderScreen(
