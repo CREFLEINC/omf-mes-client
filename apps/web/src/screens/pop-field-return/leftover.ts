@@ -21,6 +21,24 @@ export const leftoverLotsOf = (rows: readonly LeftoverLot[]): LeftoverLot[] =>
       : row.leftoverQty > 0 && row.remainingQty > 0;
   });
 
+const roundQty = (qty: number): number => Number(qty.toFixed(6));
+
+export const leftQtyOf = (lot: LeftoverLot): number => lot.leftoverQty ?? lot.remainingQty;
+
+export const afterScrap = (lot: LeftoverLot, scrappedQty: number): LeftoverLot =>
+  scrappedQty === 0
+    ? lot
+    : {
+        ...lot,
+        remainingQty: roundQty(Math.max(0, lot.remainingQty - scrappedQty)),
+        ...(lot.leftoverQty === undefined
+          ? {}
+          : { leftoverQty: roundQty(Math.max(0, lot.leftoverQty - scrappedQty)) }),
+      };
+
+export const scrappedAll = (lot: LeftoverLot): boolean =>
+  !isProductionLot(lot) && leftQtyOf(lot) <= 0;
+
 export const qtyLimitOf = (lot: LeftoverLot): number =>
   isProductionLot(lot) ? lotReturnableOf(lot) : lot.remainingQty;
 

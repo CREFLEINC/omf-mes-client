@@ -92,6 +92,50 @@ export const useLotReturnCreate = () => {
   });
 };
 
+export interface ScrapInput {
+  workOrderId: number;
+  lotId: number;
+  qty: number;
+  reasonCode: string;
+  workerNo: string;
+}
+
+export const useScrapCreate = () => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+  const attempt = useRef<{ target: string; key: string } | null>(null);
+
+  return useMutation({
+    mutationFn: async (input: ScrapInput): Promise<Adjustment> => {
+      const target = JSON.stringify([input.workOrderId, input.lotId, input.qty, input.reasonCode]);
+      if (attempt.current === null || attempt.current.target !== target)
+        attempt.current = { target, key: createIdempotencyKey() };
+      const result = await runRequest(() =>
+        client.POST('/production/work-orders/{workOrderId}/close-adjustments', {
+          params: {
+            path: { workOrderId: input.workOrderId },
+            header: {
+              'Idempotency-Key': attempt.current?.key ?? createIdempotencyKey(),
+              'X-Worker-No': input.workerNo,
+            },
+          },
+          body: {
+            kind: 'SCRAP',
+            lotId: input.lotId,
+            qty: input.qty,
+            reasonCode: input.reasonCode,
+          },
+        }),
+      );
+      attempt.current = null;
+      return result;
+    },
+    onSuccess: (_data, input) => {
+      void queryClient.invalidateQueries({ queryKey: fieldReturnKeys.lots(input.workOrderId) });
+    },
+  });
+};
+
 export interface TransferInput {
   workOrderId: number;
   lotId: number;

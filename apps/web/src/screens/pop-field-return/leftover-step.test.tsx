@@ -27,6 +27,7 @@ import {
 
 const t = messages.fieldReturn.leftover;
 const r = messages.fieldReturn.lotReturn;
+const sc = messages.fieldReturn.scrap;
 const WORKER = '900031';
 const WO = 610;
 
@@ -269,7 +270,32 @@ const render = (options: Options = {}) => {
       match: (request) =>
         request.method === 'POST' && /\/close-adjustments$/u.test(pathOf(request)),
       respond: async (request) => {
-        const body = (await request.clone().json()) as { lotId: number; qty: number };
+        const body = (await request.clone().json()) as {
+          kind: string;
+          lotId: number;
+          qty: number;
+          reasonCode?: string;
+        };
+        if (body.kind === 'SCRAP') {
+          posts.push({ path: 'scrap', body });
+          return jsonResponse(
+            {
+              adjustmentId: 7301,
+              workOrderId: WO,
+              kind: 'SCRAP',
+              lotId: body.lotId,
+              lotNo: 'SYN-R|25|261209|1|0001-S1',
+              itemId: 1,
+              itemCode: 'SYN-R',
+              itemName: '합성 레진',
+              qty: body.qty,
+              reasonCode: body.reasonCode,
+              reasonName: '낙하',
+              createdAt: '2026-12-09T19:00:00+07:00',
+            },
+            { status: 201 },
+          );
+        }
         posts.push({ path: 'transfer', body });
         lots = lots.map((row) =>
           row.lotId === body.lotId
@@ -297,6 +323,25 @@ const render = (options: Options = {}) => {
           { status: 201 },
         );
       },
+    },
+    {
+      match: (request) => request.method === 'POST' && /:cancel$/u.test(pathOf(request)),
+      respond: (request) => {
+        posts.push({ path: 'cancel', body: pathOf(request) });
+        return jsonResponse({ adjustmentId: 7301, workOrderId: WO, kind: 'SCRAP', lotId: 32 });
+      },
+    },
+    {
+      match: (request) => /\/mdm\/code-values$/u.test(pathOf(request)),
+      respond: () =>
+        jsonResponse({
+          items: [
+            { code: 'CONTAMINATED', codeName: '오염' },
+            { code: 'DROPPED', codeName: '낙하' },
+            { code: 'DEGRADED', codeName: '변질' },
+            { code: 'ETC', codeName: '기타' },
+          ],
+        }),
     },
   ]);
   const identity: PopIdentity = {
@@ -485,5 +530,111 @@ describe('작업 단계 줄 — ④ 남은 자재', () => {
     expect(
       within(steps).getByRole('button', { name: new RegExp(messages.productionResult.title, 'u') }),
     ).toHaveAttribute('data-done', 'true');
+  });
+});
+
+describe('남은 자재 단계 — 폐기', () => {
+  const openScrap = async (user: ReturnType<typeof userEvent.setup>, lotNo: string) => {
+    await user.click(await screen.findByRole('button', { name: sc.openOf(lotNo) }));
+    return screen.findByRole('dialog', { name: sc.title });
+  };
+
+  const typeQty = async (
+    user: ReturnType<typeof userEvent.setup>,
+    dialog: HTMLElement,
+    keys: string,
+  ) => {
+    for (const key of keys) await user.click(within(dialog).getByRole('button', { name: key }));
+  };
+
+  it('사유를 고르고 수량을 넣어 등록하면 사유 코드로 폐기하고, 남은 양과 이관 수량이 그만큼 준다', async () => {
+    const user = userEvent.setup();
+    const { posts } = render();
+    const lots = await screen.findByRole('list', { name: t.lotsTitle });
+    await within(lots).findByRole('textbox', { name: t.qtyOf('합성 레진') });
+    const dialog = await openScrap(user, 'SYN-R|25|261209|1|0001-S1');
+    await user.click(await within(dialog).findByRole('button', { name: '낙하' }));
+    await typeQty(user, dialog, '1.2');
+    await user.click(within(dialog).getByRole('button', { name: sc.submit }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: sc.title })).not.toBeInTheDocument();
+    });
+    expect(posts).toEqual([
+      { path: 'scrap', body: { kind: 'SCRAP', lotId: 32, qty: 1.2, reasonCode: 'DROPPED' } },
+    ]);
+    expect(within(lots).getByText(sc.recorded)).toBeInTheDocument();
+    expect(within(lots).getByText('1.2 KG')).toBeInTheDocument();
+    expect(within(lots).getByRole('textbox', { name: t.qtyOf('합성 레진') })).toHaveValue('15.7');
+  });
+
+  it('사유가 없거나 남은 양보다 많으면 보내지 않는다', async () => {
+    const user = userEvent.setup();
+    const { posts } = render();
+    const dialog = await openScrap(user, 'SYN-R|25|261209|1|0001-S1');
+    await typeQty(user, dialog, '1');
+    await user.click(within(dialog).getByRole('button', { name: sc.submit }));
+    expect(within(dialog).getByText(sc.needReason)).toBeInTheDocument();
+
+    await user.click(await within(dialog).findByRole('button', { name: '오염' }));
+    await typeQty(user, dialog, '7');
+    await user.click(within(dialog).getByRole('button', { name: sc.submit }));
+    expect(within(dialog).getByText(sc.over('16.9'))).toBeInTheDocument();
+    expect(posts).toEqual([]);
+  });
+
+  it('취소하면 그 폐기 기록을 취소하고 남은 양을 되살린다', async () => {
+    const user = userEvent.setup();
+    const { posts } = render();
+    const lots = await screen.findByRole('list', { name: t.lotsTitle });
+    await within(lots).findByRole('textbox', { name: t.qtyOf('합성 레진') });
+    const dialog = await openScrap(user, 'SYN-R|25|261209|1|0001-S1');
+    await user.click(await within(dialog).findByRole('button', { name: '낙하' }));
+    await typeQty(user, dialog, '2');
+    await user.click(within(dialog).getByRole('button', { name: sc.submit }));
+    await user.click(
+      await within(lots).findByRole('button', { name: sc.undoOf('SYN-R|25|261209|1|0001-S1') }),
+    );
+
+    await waitFor(() => {
+      expect(within(lots).queryByText(sc.recorded)).not.toBeInTheDocument();
+    });
+    expect(posts.map((post) => post.path)).toEqual(['scrap', 'cancel']);
+    expect(posts[1]?.body).toBe(
+      `/production/work-orders/${String(WO)}/close-adjustments/7301:cancel`,
+    );
+    expect(within(lots).getByRole('textbox', { name: t.qtyOf('합성 레진') })).toHaveValue('16.9');
+  });
+
+  it('남은 양을 모두 폐기한 LOT 은 확인 때 이관하지도 창고로 가져가지도 않는다', async () => {
+    const user = userEvent.setup();
+    const { posts } = render({ lots: [lot({ leftoverQty: 16.9 })] });
+    const lots = await screen.findByRole('list', { name: t.lotsTitle });
+    await within(lots).findByRole('textbox', { name: t.qtyOf('합성 레진') });
+    const dialog = await openScrap(user, 'SYN-R|25|261209|1|0001-S1');
+    await user.click(await within(dialog).findByRole('button', { name: '변질' }));
+    await typeQty(user, dialog, '16.9');
+    await user.click(within(dialog).getByRole('button', { name: sc.submit }));
+
+    expect(await within(lots).findByText(t.noneLeft)).toBeInTheDocument();
+    expect(
+      within(lots).getByRole('button', { name: sc.openOf('SYN-R|25|261209|1|0001-S1') }),
+    ).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: t.confirm }));
+    await screen.findByRole('heading', { name: t.transferredTitle });
+    expect(posts.map((post) => post.path)).toEqual(['scrap', 'settle']);
+    expect(screen.getByText(t.noneTransferred)).toBeInTheDocument();
+    expect(screen.getByText(t.noneReturned)).toBeInTheDocument();
+  });
+
+  it('반제품 LOT 에는 폐기 단추가 없다', async () => {
+    render({ lots: [lot({ leftoverQty: 16.9 }), semi()] });
+    await screen.findByRole('list', { name: t.lotsTitle });
+    expect(
+      await screen.findByRole('button', { name: sc.openOf('SYN-R|25|261209|1|0001-S1') }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: sc.openOf('SYN-S|13|261209|1|0001') }),
+    ).not.toBeInTheDocument();
   });
 });
