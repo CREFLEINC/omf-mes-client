@@ -60,7 +60,7 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
   offlineDetail:
     'Hãy làm lại khi có kết nối. Nếu gấp, quản lý có thể đăng ký thay tại màn hình quyết toán vật tư trên Web quản trị.',
   failed: 'Không đăng ký trả được. Hãy thử lại.',
-  mineTitle: 'Trả vừa đăng ký trên máy này',
+  mineTitle: 'Vừa đăng ký trên máy này',
   mineLine: (lotNo: string, qtyWithUnit: string): string => `${lotNo} ${qtyWithUnit}`,
   cancel: 'Hủy bỏ',
   cancelOf: (lotNo: string): string => `Hủy bỏ trả ${lotNo}`,
@@ -209,5 +209,11 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
     undoOf: (lotNo: string): string => `Hủy bỏ mục hủy ${lotNo}`,
     undone: (lotNo: string): string => `Đã hủy bỏ mục hủy ${lotNo}.`,
     undoFailed: 'Không hủy bỏ được. Hãy thử lại.',
+    mineLine: (lotNo: string, qtyWithUnit: string, reason: string): string =>
+      `${lotNo} ${qtyWithUnit} hủy sau sử dụng ${reason}`,
+    cancelTitle: 'Hủy bỏ mục hủy sau sử dụng?',
+    cancelBody: (lotNo: string, qtyWithUnit: string): string =>
+      `Hủy bỏ mục hủy ${lotNo} ${qtyWithUnit} và trả về lượng có thể trả.`,
+    cancelConfirm: 'Hủy bỏ mục hủy',
   },
 };

@@ -50,6 +50,7 @@ import {
   useFieldReturnWorkOrder,
   useFieldReturnWorkOrders,
 } from './queries';
+import { ScrapDialog } from './scrap-dialog';
 import { TransferTo, type Transferred } from './transfer';
 import './uniform.css';
 import { localName } from '../../patterns/master-name';
@@ -193,6 +194,7 @@ interface Registered {
   lotNo: string;
   qtyText: string;
   lotReturn: boolean;
+  scrapReason?: string;
 }
 
 const lotReturnPlaceOf = (lot: IssuedLotRow): string => {
@@ -229,6 +231,7 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
   const [transferLot, setTransferLot] = useState<IssuedLotRow | null>(null);
   const [sent, setSent] = useState<Transferred[]>([]);
   const [cancellingTransfer, setCancellingTransfer] = useState<TransferLine | null>(null);
+  const [scrapLot, setScrapLot] = useState<IssuedLotRow | null>(null);
 
   const rows = issuedLotsOf(lots.data ?? []);
   const current =
@@ -249,6 +252,15 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
     isOnline &&
     !finalized &&
     !isBusy;
+  const canOpenScrap =
+    current !== null &&
+    !isProductionLot(current) &&
+    returnable > 0 &&
+    workerNo !== null &&
+    isOnline &&
+    !finalized &&
+    !isBusy;
+  const s = t.scrap;
   const sentIds = new Set(sent.map((item) => item.adjustmentId));
   const transferLines: TransferLine[] =
     transfers.data === undefined
@@ -389,6 +401,14 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
         }}
       >
         {tt.open}
+      </PuButton>
+      <PuButton
+        disabled={!canOpenScrap}
+        onClick={() => {
+          if (current !== null) setScrapLot(current);
+        }}
+      >
+        {s.open}
       </PuButton>
       <PuButton variant="primary" icon="check" disabled={!canSubmit} onClick={submit}>
         {currentIsLotReturn
@@ -531,11 +551,19 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                     <ul className="pfr-mine-list">
                       {mine.map((item) => (
                         <li key={item.adjustmentId}>
-                          <span>{t.mineLine(item.lotNo, item.qtyText)}</span>
+                          <span>
+                            {item.scrapReason === undefined
+                              ? t.mineLine(item.lotNo, item.qtyText)
+                              : s.mineLine(item.lotNo, item.qtyText, item.scrapReason)}
+                          </span>
                           <PuButton
                             size="sm"
                             aria-label={
-                              item.lotReturn ? r.cancelOf(item.lotNo) : t.cancelOf(item.lotNo)
+                              item.scrapReason !== undefined
+                                ? s.undoOf(item.lotNo)
+                                : item.lotReturn
+                                  ? r.cancelOf(item.lotNo)
+                                  : t.cancelOf(item.lotNo)
                             }
                             disabled={isBusy}
                             onClick={() => {
@@ -652,8 +680,20 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
 
       {cancelling !== null && workerNo !== null && (
         <PuConfirm
-          title={cancelling.lotReturn ? r.cancelTitle : t.cancelTitle}
-          confirmLabel={cancelling.lotReturn ? r.cancelConfirm : t.cancelConfirm}
+          title={
+            cancelling.scrapReason !== undefined
+              ? s.cancelTitle
+              : cancelling.lotReturn
+                ? r.cancelTitle
+                : t.cancelTitle
+          }
+          confirmLabel={
+            cancelling.scrapReason !== undefined
+              ? s.cancelConfirm
+              : cancelling.lotReturn
+                ? r.cancelConfirm
+                : t.cancelConfirm
+          }
           cancelLabel={t.cancelClose}
           busy={cancel.isPending}
           onCancel={() => {
@@ -669,24 +709,64 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                     list.filter((item) => item.adjustmentId !== target.adjustmentId),
                   );
                   setDone(
-                    target.lotReturn
-                      ? { text: r.cancelled(target.lotNo) }
-                      : { text: t.cancelled(target.lotNo), detail: t.doneDetail },
+                    target.scrapReason !== undefined
+                      ? { text: s.undone(target.lotNo) }
+                      : target.lotReturn
+                        ? { text: r.cancelled(target.lotNo) }
+                        : { text: t.cancelled(target.lotNo), detail: t.doneDetail },
                   );
                   setCancelling(null);
                 },
                 onError: (cause) => {
-                  setError({ title: fieldReturnErrorText(cause, t.cancelFailed) });
+                  setError({
+                    title: fieldReturnErrorText(
+                      cause,
+                      target.scrapReason !== undefined ? s.undoFailed : t.cancelFailed,
+                    ),
+                  });
                   setCancelling(null);
                 },
               },
             );
           }}
         >
-          {cancelling.lotReturn
-            ? r.cancelBody(cancelling.lotNo, cancelling.qtyText)
-            : t.cancelBody(cancelling.lotNo, cancelling.qtyText)}
+          {cancelling.scrapReason !== undefined
+            ? s.cancelBody(cancelling.lotNo, cancelling.qtyText)
+            : cancelling.lotReturn
+              ? r.cancelBody(cancelling.lotNo, cancelling.qtyText)
+              : t.cancelBody(cancelling.lotNo, cancelling.qtyText)}
         </PuConfirm>
+      )}
+
+      {scrapLot !== null && (
+        <ScrapDialog
+          workOrderId={workOrderId}
+          workerNo={workerNo}
+          canSubmit={isOnline && !finalized}
+          lot={scrapLot}
+          leftQty={returnableOf(scrapLot)}
+          onClose={() => {
+            setScrapLot(null);
+          }}
+          onDone={(record) => {
+            const text = withUnit(record.qty, scrapLot.uomCode);
+            setDone({ text: s.done(scrapLot.lotNo, text) });
+            setMine((list) => [
+              ...list,
+              {
+                adjustmentId: record.adjustmentId,
+                lotNo: scrapLot.lotNo,
+                qtyText: text,
+                lotReturn: false,
+                scrapReason: record.reasonName,
+              },
+            ]);
+            setScrapLot(null);
+            setSelected(null);
+            setQtyText('');
+            setError(null);
+          }}
+        />
       )}
 
       {cancellingTransfer !== null && workerNo !== null && (
