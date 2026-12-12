@@ -32,7 +32,9 @@ import { readWorkOrderId } from '../material-input-scan/screen-params';
 import {
   canTransfer,
   findIssuedLot,
+  isProductionLot,
   issuedLotsOf,
+  lotReturnDestinationOf,
   parseReturnQty,
   returnQtyProblemOf,
   returnableOf,
@@ -41,7 +43,7 @@ import {
   type IssuedLotRow,
   type TransferLine,
 } from './lines';
-import { useFieldReturnCancel, useFieldReturnCreate } from './mutations';
+import { useFieldReturnCancel, useFieldReturnCreate, useLotReturnCreate } from './mutations';
 import {
   useFieldReturnLots,
   useFieldReturnTransfers,
@@ -190,7 +192,15 @@ interface Registered {
   adjustmentId: number;
   lotNo: string;
   qtyText: string;
+  lotReturn: boolean;
 }
+
+const lotReturnPlaceOf = (lot: IssuedLotRow): string => {
+  const r = words().lotReturn;
+  return lotReturnDestinationOf(lot) === 'WAREHOUSE' && lot.returnWarehouse !== undefined
+    ? r.warehouse(lot.returnWarehouse.warehouseName)
+    : r.inProcess;
+};
 
 const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: () => void }) => {
   const t = words();
@@ -204,6 +214,7 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
     workOrder.isError || (state !== null && state !== 'finalized'),
   );
   const create = useFieldReturnCreate();
+  const lotReturn = useLotReturnCreate();
   const cancel = useFieldReturnCancel();
   const transfers = useFieldReturnTransfers(workOrderId);
   const scanRef = useRef<HTMLInputElement>(null);
@@ -225,7 +236,9 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
   const returnable = current === null ? 0 : returnableOf(current);
   const problem = current === null ? null : returnQtyProblemOf(qtyText, returnable);
   const finalized = state === 'finalized';
-  const isBusy = create.isPending || cancel.isPending;
+  const isBusy = create.isPending || lotReturn.isPending || cancel.isPending;
+  const r = t.lotReturn;
+  const currentIsLotReturn = current !== null && isProductionLot(current);
   const canSubmit =
     current !== null && problem === null && workerNo !== null && isOnline && !finalized && !isBusy;
   const workOrderNo = workOrder.data?.workOrderNo ?? '';
@@ -284,6 +297,40 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
   const submit = (): void => {
     const qty = parseReturnQty(qtyText);
     if (current === null || qty === null || workerNo === null || !canSubmit) return;
+    if (isProductionLot(current)) {
+      const place = lotReturnPlaceOf(current);
+      lotReturn.mutate(
+        {
+          workOrderId,
+          lotId: current.lotId,
+          qty,
+          destination: lotReturnDestinationOf(current),
+          workerNo,
+        },
+        {
+          onSuccess: (record) => {
+            const text = withUnit(qty, current.uomCode);
+            setDone({ text: r.done(current.lotNo, text, place) });
+            setMine((list) => [
+              ...list,
+              {
+                adjustmentId: record.adjustmentId,
+                lotNo: current.lotNo,
+                qtyText: text,
+                lotReturn: true,
+              },
+            ]);
+            setSelected(null);
+            setQtyText('');
+            setError(null);
+          },
+          onError: (cause) => {
+            setError({ title: fieldReturnErrorText(cause, r.failed) });
+          },
+        },
+      );
+      return;
+    }
     create.mutate(
       { workOrderId, lotId: current.lotId, qty, workerNo },
       {
@@ -292,7 +339,12 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
           setDone({ text: t.done(current.lotNo, text), detail: t.doneDetail });
           setMine((list) => [
             ...list,
-            { adjustmentId: record.adjustmentId, lotNo: current.lotNo, qtyText: text },
+            {
+              adjustmentId: record.adjustmentId,
+              lotNo: current.lotNo,
+              qtyText: text,
+              lotReturn: false,
+            },
           ]);
           setSelected(null);
           setQtyText('');
@@ -339,7 +391,13 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
         {tt.open}
       </PuButton>
       <PuButton variant="primary" icon="check" disabled={!canSubmit} onClick={submit}>
-        {create.isPending ? t.submitting : t.submit}
+        {currentIsLotReturn
+          ? lotReturn.isPending
+            ? r.submitting
+            : r.submit
+          : create.isPending
+            ? t.submitting
+            : t.submit}
       </PuButton>
     </PuActionBar>
   );
@@ -434,16 +492,24 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                           <span className="pu-item-top">
                             <span className="no">{row.lotNo}</span>
                             <span className="pfr-returnable">
-                              {t.returnable(withUnit(returnableOf(row), row.uomCode))}
+                              {isProductionLot(row)
+                                ? r.returnable(withUnit(returnableOf(row), row.uomCode))
+                                : t.returnable(withUnit(returnableOf(row), row.uomCode))}
                             </span>
                           </span>
                           <span className="pu-item-sub">
                             {[
-                              t.lotLine(
-                                row.itemCode,
-                                qtyFormat.format(row.issuedQty),
-                                qtyFormat.format(row.returnedQty),
-                              ),
+                              isProductionLot(row)
+                                ? r.lotLine(
+                                    row.itemCode,
+                                    qtyFormat.format(row.issuedQty),
+                                    qtyFormat.format(row.returnedQty),
+                                  )
+                                : t.lotLine(
+                                    row.itemCode,
+                                    qtyFormat.format(row.issuedQty),
+                                    qtyFormat.format(row.returnedQty),
+                                  ),
                               row.transferredInQty > 0
                                 ? t.lotReceived(qtyFormat.format(row.transferredInQty))
                                 : null,
@@ -468,7 +534,9 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                           <span>{t.mineLine(item.lotNo, item.qtyText)}</span>
                           <PuButton
                             size="sm"
-                            aria-label={t.cancelOf(item.lotNo)}
+                            aria-label={
+                              item.lotReturn ? r.cancelOf(item.lotNo) : t.cancelOf(item.lotNo)
+                            }
                             disabled={isBusy}
                             onClick={() => {
                               setCancelling(item);
@@ -522,16 +590,21 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
             )}
           </PuSection>
 
-          <PuSection title={t.qtyLabel} className="pfr-qty" split disabled={current === null}>
+          <PuSection
+            title={currentIsLotReturn ? r.qtyLabel : t.qtyLabel}
+            className="pfr-qty"
+            split
+            disabled={current === null}
+          >
             {current === null ? (
               <PuNote>{t.noLot}</PuNote>
             ) : (
               <div className="pfr-qty-main">
-                <PuField label={t.qtyLabel} required>
+                <PuField label={currentIsLotReturn ? r.qtyLabel : t.qtyLabel} required>
                   <div className="pu-row">
                     <PuInput
                       value={qtyText}
-                      aria-label={t.qtyLabel}
+                      aria-label={currentIsLotReturn ? r.qtyLabel : t.qtyLabel}
                       numeric
                       target
                       need={qtyText === ''}
@@ -541,9 +614,17 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                     <span className="pu-unit">{current.uomCode ?? ''}</span>
                   </div>
                 </PuField>
-                <span className="pfr-hint">{t.qtyHint(withUnit(returnable, current.uomCode))}</span>
+                <span className="pfr-hint">
+                  {currentIsLotReturn
+                    ? r.qtyHint(withUnit(returnable, current.uomCode), lotReturnPlaceOf(current))
+                    : t.qtyHint(withUnit(returnable, current.uomCode))}
+                </span>
                 {problem === 'over' && (
-                  <PuNote tone="bad">{t.over(qtyFormat.format(returnable))}</PuNote>
+                  <PuNote tone="bad">
+                    {currentIsLotReturn
+                      ? r.over(qtyFormat.format(returnable))
+                      : t.over(qtyFormat.format(returnable))}
+                  </PuNote>
                 )}
               </div>
             )}
@@ -553,7 +634,7 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
               }}
             >
               <PuKeypad
-                targetLabel={current === null ? null : t.qtyLabel}
+                targetLabel={current === null ? null : currentIsLotReturn ? r.qtyLabel : t.qtyLabel}
                 showTarget={false}
                 decimal
                 disabled={current === null || isBusy || finalized}
@@ -571,8 +652,8 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
 
       {cancelling !== null && workerNo !== null && (
         <PuConfirm
-          title={t.cancelTitle}
-          confirmLabel={t.cancelConfirm}
+          title={cancelling.lotReturn ? r.cancelTitle : t.cancelTitle}
+          confirmLabel={cancelling.lotReturn ? r.cancelConfirm : t.cancelConfirm}
           cancelLabel={t.cancelClose}
           busy={cancel.isPending}
           onCancel={() => {
@@ -587,7 +668,11 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                   setMine((list) =>
                     list.filter((item) => item.adjustmentId !== target.adjustmentId),
                   );
-                  setDone({ text: t.cancelled(target.lotNo), detail: t.doneDetail });
+                  setDone(
+                    target.lotReturn
+                      ? { text: r.cancelled(target.lotNo) }
+                      : { text: t.cancelled(target.lotNo), detail: t.doneDetail },
+                  );
                   setCancelling(null);
                 },
                 onError: (cause) => {
@@ -598,7 +683,9 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
             );
           }}
         >
-          {t.cancelBody(cancelling.lotNo, cancelling.qtyText)}
+          {cancelling.lotReturn
+            ? r.cancelBody(cancelling.lotNo, cancelling.qtyText)
+            : t.cancelBody(cancelling.lotNo, cancelling.qtyText)}
         </PuConfirm>
       )}
 

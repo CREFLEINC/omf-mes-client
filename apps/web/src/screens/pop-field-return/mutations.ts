@@ -4,6 +4,7 @@ import { useRef } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import type { LotReturnDestination } from './lines';
 import { fieldReturnKeys } from './queries';
 
 type Adjustment = components['schemas']['WorkOrderCloseAdjustment'];
@@ -36,6 +37,50 @@ export const useFieldReturnCreate = () => {
             },
           },
           body: { kind: 'FIELD_RETURN', lotId: input.lotId, qty: input.qty },
+        }),
+      );
+      attempt.current = null;
+      return result;
+    },
+    onSuccess: (_data, input) => {
+      void queryClient.invalidateQueries({ queryKey: fieldReturnKeys.lots(input.workOrderId) });
+    },
+  });
+};
+
+export interface LotReturnInput {
+  workOrderId: number;
+  lotId: number;
+  qty: number;
+  destination: LotReturnDestination;
+  workerNo: string;
+}
+
+export const useLotReturnCreate = () => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+  const attempt = useRef<{ target: string; key: string } | null>(null);
+
+  return useMutation({
+    mutationFn: async (input: LotReturnInput): Promise<Adjustment> => {
+      const target = JSON.stringify([input.workOrderId, input.lotId, input.qty, input.destination]);
+      if (attempt.current === null || attempt.current.target !== target)
+        attempt.current = { target, key: createIdempotencyKey() };
+      const result = await runRequest(() =>
+        client.POST('/production/work-orders/{workOrderId}/close-adjustments', {
+          params: {
+            path: { workOrderId: input.workOrderId },
+            header: {
+              'Idempotency-Key': attempt.current?.key ?? createIdempotencyKey(),
+              'X-Worker-No': input.workerNo,
+            },
+          },
+          body: {
+            kind: 'PRODUCTION_LOT_RETURN',
+            lotId: input.lotId,
+            qty: input.qty,
+            destination: input.destination,
+          },
         }),
       );
       attempt.current = null;

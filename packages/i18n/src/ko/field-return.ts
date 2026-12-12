@@ -70,6 +70,36 @@ export const fieldReturn = {
   cancelFailed: '반납 처리를 취소하지 못했습니다. 다시 시도하세요.',
   workerMissing: '사번을 확인한 뒤 반납 처리하세요.',
 
+  lotReturn: {
+    action: '되돌림',
+    toInProcess: '재공창고로',
+    toWarehouse: '원래 창고로',
+    inProcess: '재공창고',
+    warehouse: (name: string): string => `원래 창고 (${name})`,
+    returnable: (qtyWithUnit: string): string => `되돌림 가능 ${qtyWithUnit}`,
+    lotLine: (item: string, input: string, returned: string): string =>
+      `${item} 재공 투입 ${input} 되돌림 ${returned}`,
+    qtyLabel: '되돌림 수량',
+    qtyHint: (qtyWithUnit: string, place: string): string =>
+      `되돌림 가능 ${qtyWithUnit}. ${place}로 되돌립니다.`,
+    qtyOf: (item: string): string => `${item} 되돌림 수량`,
+    over: (qty: string): string => `되돌릴 수 있는 양보다 많이 되돌릴 수 없습니다 (가능 ${qty})`,
+    needQty: (lotNo: string): string => `${lotNo} 되돌림 수량을 입력해 주세요.`,
+    submit: '되돌림',
+    submitting: '되돌리는 중',
+    done: (lotNo: string, qtyWithUnit: string, place: string): string =>
+      `${place}로 되돌렸습니다. ${lotNo} ${qtyWithUnit}`,
+    failed: '되돌리지 못했습니다. 다시 시도해 주세요.',
+    cancelOf: (lotNo: string): string => `${lotNo} 되돌림 취소`,
+    cancelTitle: '되돌림을 취소할까요?',
+    cancelBody: (lotNo: string, qtyWithUnit: string): string =>
+      `${lotNo} ${qtyWithUnit} 되돌림을 취소하고 이 작업지시 소모로 다시 잡습니다.`,
+    cancelConfirm: '되돌림 취소',
+    cancelled: (lotNo: string): string => `${lotNo} 되돌림을 취소했습니다.`,
+    summary: (count: number): string => `되돌림 ${String(count)} LOT`,
+    resultTitle: '되돌림',
+    resultPlace: '받는 곳',
+  },
   transfer: {
     open: '다음 작업지시로 이관',
     title: '이관 받을 작업지시',

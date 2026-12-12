@@ -18,9 +18,15 @@ import {
   transferableLot,
 } from './leftover';
 import { LeftoverMaterialStep } from './leftover-step';
-import type { IssuedLotRow, TransferTarget, TransferTargets } from './lines';
+import {
+  lotReturnDestinationOf,
+  type IssuedLotRow,
+  type TransferTarget,
+  type TransferTargets,
+} from './lines';
 
 const t = messages.fieldReturn.leftover;
+const r = messages.fieldReturn.lotReturn;
 const WORKER = '900031';
 const WO = 610;
 
@@ -30,6 +36,7 @@ const lot = (extra: Partial<IssuedLotRow> = {}): IssuedLotRow => ({
   itemId: 1,
   itemCode: 'SYN-R',
   itemName: '합성 레진',
+  lotTypeCode: 'MATERIAL',
   uomId: 1,
   uomCode: 'KG',
   issuedQty: 25,
@@ -62,6 +69,25 @@ const pin = (extra: Partial<IssuedLotRow> = {}): IssuedLotRow =>
     ...extra,
   });
 
+const semi = (extra: Partial<IssuedLotRow> = {}): IssuedLotRow =>
+  lot({
+    lotId: 51,
+    lotNo: 'SYN-S|13|261209|1|0001',
+    itemId: 3,
+    itemCode: 'SYN-S',
+    itemName: '합성 반제품',
+    lotTypeCode: 'PRODUCTION',
+    uomCode: 'EA',
+    issuedQty: 13,
+    remainingQty: 3,
+    leftoverQty: 3,
+    productionLotReturnableQty: 13,
+    returnDestinationDefault: 'IN_PROCESS',
+    returnWarehouse: { warehouseId: 20, warehouseCode: 'WH20', warehouseName: '합성 제품창고' },
+    lastIssuedAt: '2026-12-09T04:00:00+07:00',
+    ...extra,
+  });
+
 const target = (extra: Partial<TransferTarget> = {}): TransferTarget => ({
   workOrderId: 612,
   workOrderNo: 'SYN-WO-12',
@@ -85,6 +111,36 @@ describe('남은 자재 — 순수 판정', () => {
     expect(leftoverLotsOf(rows).map((row) => row.lotId)).toEqual([32]);
     expect(leftoverLotsOf([pin()]).map((row) => row.lotId)).toEqual([41]);
     expect(leftoverLotsOf([pin({ transferredOutQty: 5, remainingQty: 495 })])).toEqual([]);
+  });
+
+  it('반제품 LOT 은 되돌릴 수 있는 양이 있고 남는 양이 0 이 아닐 때만 남은 자재로 보인다', () => {
+    expect(leftoverLotsOf([semi()]).map((row) => row.lotId)).toEqual([51]);
+    expect(leftoverLotsOf([semi({ leftoverQty: 0 })])).toEqual([]);
+    const filled = semi();
+    delete filled.productionLotReturnableQty;
+    expect(leftoverLotsOf([filled])).toEqual([]);
+    expect(transferableLot(semi(), true)).toBe(false);
+    expect(leftoverQtyTextOf(semi(), [semi()], null)).toBe('3');
+    expect(leftoverQtyTextOf(semi({ leftoverQty: 20 }), [semi()], null)).toBe('13');
+  });
+
+  it('반제품 되돌림 도착지 = 서버 기본값, 원래 창고가 없으면 재공', () => {
+    expect(lotReturnDestinationOf(semi())).toBe('IN_PROCESS');
+    expect(lotReturnDestinationOf(semi({ returnDestinationDefault: 'WAREHOUSE' }))).toBe(
+      'WAREHOUSE',
+    );
+    const noWarehouse = semi({ returnDestinationDefault: 'WAREHOUSE' });
+    delete noWarehouse.returnWarehouse;
+    expect(lotReturnDestinationOf(noWarehouse)).toBe('IN_PROCESS');
+  });
+
+  it('반제품 되돌림 수량은 되돌릴 수 있는 양까지', () => {
+    expect(leftoverProblemOf([{ lot: semi(), choice: 'lotReturn', qtyText: '14' }])).toMatchObject({
+      kind: 'over',
+      choice: 'lotReturn',
+      limitQty: 13,
+    });
+    expect(leftoverProblemOf([{ lot: semi(), choice: 'lotReturn', qtyText: '13' }])).toBeNull();
   });
 
   it('앞서 이관한 LOT 도 남는 양이 있으면 보이고, 다시 이관할 수는 없어 반납 줄', () => {
@@ -304,6 +360,51 @@ describe('남은 자재 단계', () => {
     const back = screen.getByRole('list', { name: t.returnList });
     expect(within(back).getByText('합성 핀')).toBeInTheDocument();
     expect(within(back).getByText('0001-S1')).toBeInTheDocument();
+  });
+
+  it('반제품 LOT 은 「되돌림」 하나만 두고, 확인하면 서버 기본 도착지로 되돌린다', async () => {
+    const user = userEvent.setup();
+    const { posts } = render({ lots: [lot({ leftoverQty: 16.9 }), semi()] });
+    const lots = await screen.findByRole('list', { name: t.lotsTitle });
+    expect(await within(lots).findByRole('textbox', { name: r.qtyOf('합성 반제품') })).toHaveValue(
+      '3',
+    );
+    const choice = within(lots).getByRole('radiogroup', {
+      name: t.actionLabel('SYN-S|13|261209|1|0001'),
+    });
+    const radios = within(choice).getAllByRole('radio');
+    expect(radios).toHaveLength(1);
+    expect(radios[0]).toHaveAttribute('aria-checked', 'true');
+    expect(radios[0]).toHaveTextContent(r.action);
+    expect(radios[0]).toHaveTextContent(r.toInProcess);
+    expect(screen.getByText(r.summary(1))).toBeInTheDocument();
+    await within(lots).findByRole('textbox', { name: t.qtyOf('합성 레진') });
+    await user.click(screen.getByRole('button', { name: t.confirm }));
+
+    const back = await screen.findByRole('list', { name: r.resultTitle });
+    expect(within(back).getByText('3 EA')).toBeInTheDocument();
+    expect(screen.getByText(r.inProcess)).toBeInTheDocument();
+    expect(posts).toEqual([
+      {
+        path: 'transfer',
+        body: { kind: 'PRODUCTION_LOT_RETURN', lotId: 51, qty: 3, destination: 'IN_PROCESS' },
+      },
+      { path: 'transfer', body: { kind: 'TRANSFER', lotId: 32, qty: 16.9, toWorkOrderId: 612 } },
+      { path: 'settle', body: null },
+    ]);
+  });
+
+  it('반제품 되돌림 수량이 되돌릴 수 있는 양을 넘으면 막는다', async () => {
+    const user = userEvent.setup();
+    const { posts } = render({ lots: [semi({ leftoverQty: 3, productionLotReturnableQty: 2 })] });
+    const lots = await screen.findByRole('list', { name: t.lotsTitle });
+    await waitFor(() => {
+      expect(within(lots).getByRole('textbox', { name: r.qtyOf('합성 반제품') })).toHaveValue('2');
+    });
+    await user.click(screen.getByRole('button', { name: '9' }));
+    await user.click(screen.getByRole('button', { name: t.confirm }));
+    expect(await screen.findByText(r.over('2'))).toBeInTheDocument();
+    expect(posts).toEqual([]);
   });
 
   it('예정 닫기가 실패해도(서버 안전망) 결과로 넘어간다', async () => {

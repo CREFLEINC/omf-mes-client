@@ -151,6 +151,8 @@ export const workOrderCloseKeys = {
     ['work-order-close', 'final-close-preview', workOrderId] as const,
   closeAdjustments: (workOrderId: number | null) =>
     ['work-order-close', 'close-adjustments', workOrderId] as const,
+  issuedLots: (workOrderId: number | null) =>
+    ['work-order-close', 'issued-lots', workOrderId] as const,
   lotByNo: (lotNo: string) => ['work-order-close', 'lot-by-no', lotNo] as const,
   lotBalances: (lotId: number | null) => ['work-order-close', 'lot-balances', lotId] as const,
   warehouses: () => ['work-order-close', 'lookups', 'warehouses'] as const,
@@ -518,6 +520,27 @@ export const useWorkOrderCloseAdjustments = (
 
       const data = await runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}/close-adjustments', {
+          params: { path: { workOrderId } },
+        }),
+      );
+      return data.items;
+    },
+  });
+};
+
+export const useWorkOrderCloseIssuedLots = (
+  workOrderId: number | null,
+): UseQueryResult<IssuedLotRow[]> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: workOrderCloseKeys.issuedLots(workOrderId),
+    enabled: workOrderId !== null,
+    queryFn: async () => {
+      if (workOrderId === null) throw new Error('A work order is required to load its lots.');
+
+      const data = await runRequest(() =>
+        client.GET('/production/work-orders/{workOrderId}/issued-lots', {
           params: { path: { workOrderId } },
         }),
       );

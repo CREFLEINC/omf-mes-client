@@ -1,19 +1,28 @@
 import {
   canTransfer,
   defaultTransferQtyText,
+  isProductionLot,
   issuedLotsOf,
+  lotReturnableOf,
   parseReturnQty,
   type IssuedLotRow,
   type TransferTarget,
 } from './lines';
 
 export type LeftoverLot = IssuedLotRow;
-export type LeftoverChoice = 'transfer' | 'return';
+export type LeftoverChoice = 'transfer' | 'return' | 'lotReturn';
 
 export const leftoverLotsOf = (rows: readonly LeftoverLot[]): LeftoverLot[] =>
-  issuedLotsOf(rows).filter((row) =>
-    row.leftoverQty === undefined ? canTransfer(row) : row.leftoverQty > 0 && row.remainingQty > 0,
-  );
+  issuedLotsOf(rows).filter((row) => {
+    if (isProductionLot(row))
+      return lotReturnableOf(row) > 0 && (row.leftoverQty === undefined || row.leftoverQty > 0);
+    return row.leftoverQty === undefined
+      ? canTransfer(row)
+      : row.leftoverQty > 0 && row.remainingQty > 0;
+  });
+
+export const qtyLimitOf = (lot: LeftoverLot): number =>
+  isProductionLot(lot) ? lotReturnableOf(lot) : lot.remainingQty;
 
 export const transferableLot = (lot: LeftoverLot, targetAccepts: boolean): boolean =>
   targetAccepts && canTransfer(lot);
@@ -23,6 +32,8 @@ export const leftoverQtyTextOf = (
   lots: readonly LeftoverLot[],
   itemSurplusQty: number | null | undefined,
 ): string => {
+  if (isProductionLot(lot))
+    return defaultTransferQtyText(lot.leftoverQty ?? lotReturnableOf(lot), lotReturnableOf(lot));
   if (lot.leftoverQty !== undefined)
     return defaultTransferQtyText(lot.leftoverQty, lot.remainingQty);
   const sameItem = lots.filter((row) => row.itemId === lot.itemId).length;
@@ -53,18 +64,22 @@ export const defaultTargetIdOf = (
   return later[0]?.workOrderId ?? null;
 };
 
-export type LeftoverProblem = { kind: 'empty' | 'over'; lotNo: string; remainingQty: number };
+export type LeftoverProblem = {
+  kind: 'empty' | 'over';
+  choice: Exclude<LeftoverChoice, 'return'>;
+  lotNo: string;
+  limitQty: number;
+};
 
 export const leftoverProblemOf = (
   rows: readonly { lot: LeftoverLot; choice: LeftoverChoice; qtyText: string }[],
 ): LeftoverProblem | null => {
   for (const row of rows) {
-    if (row.choice !== 'transfer') continue;
+    if (row.choice === 'return') continue;
     const qty = parseReturnQty(row.qtyText);
-    if (qty === null)
-      return { kind: 'empty', lotNo: row.lot.lotNo, remainingQty: row.lot.remainingQty };
-    if (qty > row.lot.remainingQty)
-      return { kind: 'over', lotNo: row.lot.lotNo, remainingQty: row.lot.remainingQty };
+    const base = { choice: row.choice, lotNo: row.lot.lotNo, limitQty: qtyLimitOf(row.lot) };
+    if (qty === null) return { kind: 'empty', ...base };
+    if (qty > base.limitQty) return { kind: 'over', ...base };
   }
   return null;
 };

@@ -72560,6 +72560,11 @@ export interface components {
        * Format: int64
        * @example 3
        */
+      /**
+       * @description LOT 유형 — MATERIAL 자재 LOT · PRODUCTION 재공에서 바로 투입받았거나 채움으로 들어온 생산 LOT(반제품). 생산 LOT 은 이관·현장 반납·폐기를 받지 않고 되돌림(PRODUCTION_LOT_RETURN)으로 처리한다
+       * @enum {string}
+       */
+      lotTypeCode: 'MATERIAL' | 'PRODUCTION';
       uomId: number;
       /** @example EA */
       uomCode: string;
@@ -72621,6 +72626,20 @@ export interface components {
        * @example true
        */
       inputRequired: boolean;
+      /** @description 되돌림으로 더 되돌릴 수 있는 양 = 재공에서 바로 투입받은 양 − 이미 되돌린 양. 재공에서 바로 투입받은 PRODUCTION 줄에만 있다 */
+      productionLotReturnableQty?: number;
+      /**
+       * @description 되돌림 도착지의 화면 기본값 — productionLotReturnableQty 와 같은 줄에만 있다
+       * @enum {string}
+       */
+      returnDestinationDefault?: 'IN_PROCESS' | 'WAREHOUSE';
+      /** @description 되돌림 기본 도착 창고(그 LOT 을 만든 W/O 의 생산품 입고 창고). 없으면 창고 되돌림은 400 이라 재공만 고른다. issued-lots 에만 있다 */
+      returnWarehouse?: {
+        /** Format: int64 */
+        warehouseId: number;
+        warehouseCode: string;
+        warehouseName: string;
+      };
       /**
        * Format: date-time
        * @description 마지막 W/O 출고 또는 넘겨받은 시각 가운데 늦은 것 — 채움만 있는 LOT 은 키가 없다
@@ -72704,7 +72723,7 @@ export interface components {
        * @example FIELD_RETURN
        * @enum {string}
        */
-      kind: 'FIELD_RETURN' | 'SCRAP' | 'FILL' | 'INPUT_CONFIRM' | 'TRANSFER';
+      kind: 'FIELD_RETURN' | 'SCRAP' | 'FILL' | 'INPUT_CONFIRM' | 'PRODUCTION_LOT_RETURN' | 'TRANSFER';
       /**
        * Format: int64
        * @example 2001
@@ -72733,6 +72752,11 @@ export interface components {
        * @description 채움 차감 원장의 업무일(C-8) — 없으면 공장 현지 오늘
        */
       businessDate?: string;
+      /**
+       * @description 남은 생산 LOT 되돌림만 — 되돌린 재고의 도착지. WAREHOUSE 그 LOT 을 만든 W/O 의 생산품 입고 위치로 제품 입고(보내지 않으면 이것) · IN_PROCESS 재공에 둔다
+       * @enum {string}
+       */
+      destination?: 'WAREHOUSE' | 'IN_PROCESS';
       /**
        * Format: int64
        * @description 넘김만(필수) — 받는 W/O. 경로의 W/O 가 보내는 쪽이다. 같은 생산 라인 · 배포됨(RELEASED·IN_PROGRESS·SUSPENDED) · 최종 마감 전 · 자재 명세에 그 품목이 있는 W/O. 다른 종류에 보내면 400

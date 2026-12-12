@@ -17,6 +17,7 @@ const row = (extra: Partial<IssuedLotRow> = {}): IssuedLotRow => ({
   itemId: 1,
   itemCode: 'SYN-A',
   itemName: '합성 자재 A',
+  lotTypeCode: 'MATERIAL',
   uomId: 1,
   uomCode: 'EA',
   issuedQty: 120,
