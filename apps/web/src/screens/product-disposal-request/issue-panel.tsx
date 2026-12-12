@@ -76,9 +76,6 @@ const DECISION_TONE: Record<ProgressRow['status'], ChipStatus> = {
   pending: 'idle',
 } as Record<ProgressRow['status'], ChipStatus>;
 
-export const issueLabelOf = (row: IssueRow): string =>
-  row.statusCode === 'POSTED' ? t.state.posted : t.state.notPosted;
-
 export const issueWordOf = (row: IssueRow): StatusWord =>
   row.statusCode === ISSUE_STATUS_POSTED ? 'Posted' : 'Open';
 
