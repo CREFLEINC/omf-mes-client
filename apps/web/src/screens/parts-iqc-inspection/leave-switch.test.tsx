@@ -84,6 +84,14 @@ vi.mock('../iqc-inspection/reference-lookup', async (importOriginal) => ({
   }),
   useLotNumbers: () => ({ labelOf: (id: number | null) => `TST-LOT-${String(id)}` }),
   useLotSuppliers: () => ({ labelOf: () => '합성 공급사' }),
+  useQueueNames: () => ({
+    itemNames: {
+      partsOf: () => ({ code: 'TST-ITEM', name: '합성 자재' }),
+      labelOf: () => '합성 자재 TST-ITEM',
+    },
+    lotNumbers: { labelOf: (id: number | null) => `TST-LOT-${String(id)}` },
+    suppliers: { labelOf: () => '합성 공급사' },
+  }),
 }));
 
 vi.mock('../iqc-inspection/uom-lookup', async (importOriginal) => ({

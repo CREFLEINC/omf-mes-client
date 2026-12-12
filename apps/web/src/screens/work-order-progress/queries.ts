@@ -100,17 +100,16 @@ export const useWorkOrderCrew = (workOrderId: number | null): UseQueryResult<Wor
     queryFn: async () => {
       if (workOrderId === null) throw new Error('고르기 전에는 세션을 조회하지 않습니다.');
 
-      const sessionsOf = (open: boolean) =>
+      const sessionsOf = (query: { open: boolean } | { includeEnded: true; withWorkers: true }) =>
         fetchAllPages((page, size) =>
           runRequest(() =>
             client.GET('/production/work-sessions', {
-              params: { query: { workOrderId, open, page, size } },
+              params: { query: { workOrderId, ...query, page, size } },
             }),
           ),
         );
-      const [openSessions, closedSessions, results] = await Promise.all([
-        sessionsOf(true),
-        sessionsOf(false),
+      const [all, results] = await Promise.all([
+        sessionsOf({ includeEnded: true, withWorkers: true }),
         fetchAllPages((page, size) =>
           runRequest(() =>
             client.GET('/production/production-results', {
@@ -119,22 +118,27 @@ export const useWorkOrderCrew = (workOrderId: number | null): UseQueryResult<Wor
           ),
         ),
       ]);
-      const sessions = [...openSessions.items, ...closedSessions.items];
+      const servedWorkers =
+        all.items.length > 0 && all.items.every((session) => session.workers !== undefined);
+      const closed = servedWorkers ? null : await sessionsOf({ open: false });
+      const sessions = [...all.items, ...(closed?.items ?? [])];
       const workersOf = (workSessionId: number, active: boolean) =>
         runRequest(() =>
           client.GET('/production/work-sessions/{workSessionId}/workers', {
             params: { path: { workSessionId }, query: { active } },
           }),
         );
-      const workers = await Promise.all(
-        sessions.map(async (session) => {
-          const [present, left] = await Promise.all([
-            workersOf(session.workSessionId, true),
-            workersOf(session.workSessionId, false),
-          ]);
-          return [session.workSessionId, [...present, ...left]] as const;
-        }),
-      );
+      const workers = servedWorkers
+        ? sessions.map((session) => [session.workSessionId, session.workers ?? []] as const)
+        : await Promise.all(
+            sessions.map(async (session) => {
+              const [present, left] = await Promise.all([
+                workersOf(session.workSessionId, true),
+                workersOf(session.workSessionId, false),
+              ]);
+              return [session.workSessionId, [...present, ...left]] as const;
+            }),
+          );
       const views = toSessionViews(sessions, new Map(workers));
       const workerResults = toWorkerResults(
         results.items,
@@ -161,7 +165,7 @@ export const useWorkOrderCrew = (workOrderId: number | null): UseQueryResult<Wor
         sessions: views,
         workerResults: named,
         defectTypes: toDefectTypes(results.items),
-        sessionsTruncated: openSessions.truncated || closedSessions.truncated,
+        sessionsTruncated: all.truncated || closed?.truncated === true,
         resultsTruncated: results.truncated,
       };
     },

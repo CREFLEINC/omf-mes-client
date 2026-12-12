@@ -35300,6 +35300,8 @@ export interface paths {
           autoPlanStatus?: 'NEEDS_REVIEW' | 'DONE';
           /** @description 연결 가능한 ERP W/O만 조회할 MES 생산 오더 ID */
           linkTargetFor?: number;
+          /** @description 재고 직접 등록의 [작업지시 연결] 후보만 — :link-production-order 와 같은 규칙(ERP W/O · 같은 공장 · 품목 · 단위 · 취소 아님 · 공정번호 있음)으로 서버가 거른다. 연결할 수 없는 등록(생산 아님 · 반영 전 · 이미 연결)은 빈 목록, 없는 등록은 404. 근거: 클라이언트 성능 점검 S-4 · 2026-12-12 */
+          stockDirectRegistrationLinkFor?: number;
           /** @description 작업지시 목록(W-02-01) 칩 판정으로 거른다 — 응답 worklistState 와 같은 식이다. 칩 건수는 같은 조건에 size=1 을 주고 page.total 로 센다. ⚠ 개발팀 선행(docs/계약-선행-수정항목.md P-142) */
           worklistState?:
             'BEFORE_PLAN' | 'ACTION_REQUIRED' | 'RELEASE_PENDING' | 'RELEASED' | 'CANCELLED';
@@ -41176,6 +41178,10 @@ export interface paths {
         query?: {
           /** @description 끝 시각이 없는 것만. 기본 true */
           open?: boolean;
+          /** @description true 면 열린 세션 · 끝난 세션을 모두 낸다 — open 은 보지 않는다. 생략하거나 false 면 open 대로다. 근거: 클라이언트 성능 점검 S-5 · 2026-12-12 */
+          includeEnded?: boolean;
+          /** @description true 면 세션마다 workers 에 참여자 전부(남은 사람 · 떠난 사람)를 싣는다 — 세션마다 /workers 를 active=true · false 로 두 번 부르지 않게. 생략하거나 false 면 workers 칸이 없다. 근거: 클라이언트 성능 점검 S-5 · 2026-12-12 */
+          withWorkers?: boolean;
           workOrderId?: number;
           terminalId?: number;
           shiftId?: number;
@@ -59586,10 +59592,20 @@ export interface components {
        */
       readonly itemCode?: string;
       /**
-       * @description 화면이 보이는 값. 근거: M-01-11 §3
+       * @description 화면이 보이는 값 — 품목 원래 이름. 화면 언어 이름은 itemNameKo · itemNameVi 이고, 비었으면 이 값을 보인다. 근거: M-01-11 §3
        * @example 외장 커버
        */
       readonly itemName?: string;
+      /**
+       * @description 품목 한국어 이름(품목 nameKo) — 없으면 null. 화면이 줄마다 품목을 다시 부르지 않게 한다(클라이언트 성능 점검 S-1 · 2026-12-12)
+       * @example 외장 커버
+       */
+      readonly itemNameKo?: string | null;
+      /**
+       * @description 품목 베트남어 이름(품목 nameVi) — 없으면 null. 근거: 클라이언트 성능 점검 S-1 · 2026-12-12
+       * @example Vỏ ngoài
+       */
+      readonly itemNameVi?: string | null;
       /**
        * @description 화면이 보이는 값. LOT 로 관리하지 않는 재고는 비어 온다. 근거: M-01-11 §3
        * @example 0001234500000012002607310001230007
@@ -70098,6 +70114,30 @@ export interface components {
       remarks?: string;
       /** @example 1 */
       versionNo?: number;
+      /**
+       * @description 계획이 속한 ERP W/O 의 상태 — 값은 ERP W/O statusCode 와 같다. 목록·단건·등록·수정·확정 응답에 모두 싣는다(클라이언트 성능 점검 S-2 · 서버 #1392). 클라이언트는 배포 전 서버를 위해 선택으로 둔다
+       * @example RECEIVED
+       */
+      productionOrderStatusCode?: string;
+      /** @description 계획이 속한 오더가 MES 내부 오더인가 — ERP W/O 의 isMesInternal 과 같다 */
+      isMesInternal?: boolean;
+      /** @description 계획이 속한 오더의 ERP 번호 — ERP W/O 의 erpOrderNo 와 같다. 없으면 null */
+      erpOrderNo?: string | null;
+      /**
+       * Format: int64
+       * @description 계획이 속한 ERP W/O 의 품목
+       */
+      itemId?: number;
+      /** @description 그 품목의 코드 */
+      itemCode?: string;
+      /** @description 그 품목의 원래 이름. 화면 언어 이름은 itemNameKo · itemNameVi 이고, 비었으면 이 값을 보인다 */
+      itemName?: string;
+      /** @description 그 품목의 한국어 이름(품목 nameKo) — 없으면 null */
+      itemNameKo?: string | null;
+      /** @description 그 품목의 베트남어 이름(품목 nameVi) — 없으면 null */
+      itemNameVi?: string | null;
+      /** @description 이 계획에서 전개한 W/O 가 하나 이상이고 모두 취소(CANCELLED)인가. W/O 가 없으면 false. 확정 취소로 DRAFT 가 된 계획도 취소된 W/O 가 매달려 있으면 true */
+      allWorkOrdersCancelled?: boolean;
     };
     ProductionPlanCreate: {
       /**
@@ -71624,6 +71664,8 @@ export interface components {
       remarks?: string;
       /** @example 1 */
       versionNo?: number;
+      /** @description 세션 목록(GET /production/work-sessions)에 withWorkers=true 를 줄 때만 있다 — 참여자 전부(남은 사람 · 떠난 사람), workSessionWorkerId 순. 한 줄은 /workers 조회와 같다. 근거: 클라이언트 성능 점검 S-5 · 2026-12-12 */
+      workers?: components['schemas']['WorkSessionWorker'][];
     };
     WorkSessionCreate: {
       /**
@@ -73747,8 +73789,6 @@ export interface components {
        * @enum {string|null}
        */
       receivedChannelCode?: 'PDA' | 'WEB' | null;
-      /** @description 새 흐름 요청만 — 입하 LOT 의 공급사 이름. 칸 이름은 클라이언트 C3 이 정함(피처 005 §8). */
-      supplierName?: string;
       /** @description 상세·새 흐름 요청만 — 입하 LOT 의 versionNo(분리 :split-lots 의 본문 versionNo). 칸 이름은 클라이언트 C3 이 정함(피처 005 §8). */
       inboundLotVersionNo?: number;
       /** @description 상세·새 흐름 요청만 — 다음 결과가 받을 순번(남은 결과·지운 결과 중 최대 + 1 · 지운 번호는 다시 쓰지 않는다) ⭐ 출하 OQC 새 흐름 상세에도 싣는다(피처 010). */
@@ -73785,15 +73825,46 @@ export interface components {
         held: number;
       };
       /**
-       * @description 출하 OQC 새 흐름 — 품목 코드(P-04-06 목록·머리 · 피처 010)
+       * @description 품목 코드 — 목록·상세 줄마다 싣는다. 화면이 줄마다 품목·LOT·입하 LOT·입고·거래처를 따로 부르지 않게 한다(클라이언트 성능 점검 S-3 · 2026-12-12). 예전에는 출하 OQC 새 흐름에만 실었다(P-04-06 · 피처 010)
        * @example FG-A100
        */
       itemCode?: string;
       /**
-       * @description 출하 OQC 새 흐름 — 품목 이름
+       * @description 품목 원래 이름 — 목록·상세 줄마다. 화면 언어 이름은 itemNameKo · itemNameVi 이고, 비었으면 이 값을 보인다
        * @example 센서 모듈 A
        */
       itemName?: string;
+      /**
+       * @description 품목 한국어 이름(품목 nameKo) — 목록·상세 줄마다. 없으면 null
+       * @example 센서 모듈 A
+       */
+      itemNameKo?: string | null;
+      /**
+       * @description 품목 베트남어 이름(품목 nameVi) — 목록·상세 줄마다. 없으면 null
+       * @example Mô-đun cảm biến A
+       */
+      itemNameVi?: string | null;
+      /**
+       * @description 의뢰 LOT(lotId)의 번호 — 목록·상세 줄마다. lotId 가 없으면(입하 LOT 요청 등) null 이다. 입하 LOT 번호는 inboundLotNo
+       * @example L-20261112-0001
+       */
+      lotNo?: string | null;
+      /**
+       * Format: int64
+       * @description 공급사 — 목록·상세 줄마다. 서버가 정한다: 의뢰의 입하 LOT 공급사, 입하 LOT 이 없으면 의뢰 LOT 을 받은 입고의 공급사(supplierId 조건과 같은 판정). 어느 것도 없으면(PQC · OQC 등) null
+       * @example 1001
+       */
+      supplierId?: number | null;
+      /**
+       * @description 공급사 코드 — supplierId 와 함께. 없으면 null
+       * @example V0001
+       */
+      supplierCode?: string | null;
+      /**
+       * @description 공급사 이름 — supplierId 와 함께. 없으면 null. 예전에는 입하 LOT 새 흐름 요청에만 실었다(피처 005 §8)
+       * @example 대한부품
+       */
+      supplierName?: string | null;
       /**
        * @description 출하 OQC 새 흐름 — 살아 있는 피킹 LOT 수량 합(목록)
        * @example 110

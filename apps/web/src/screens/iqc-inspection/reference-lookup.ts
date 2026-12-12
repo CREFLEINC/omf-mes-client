@@ -7,6 +7,7 @@ import { masterName } from '../../patterns/master-name';
 import { partnerOptionLabel } from '../../patterns/partner-select';
 import { runRequest, toApiError } from '../../patterns/request';
 import { useAllPartners } from '../../patterns/all-partners';
+import type { InspectionQueueRow } from './types';
 
 const t = messages.common.reference;
 
@@ -191,6 +192,68 @@ export const useLotSuppliers = (lotIds: readonly (number | null | undefined)[]):
       }
       const partner = partners[partnerIds.indexOf(receipt.data)];
       return describe(partner, partner?.data?.partnerName);
+    },
+  };
+};
+
+export interface QueueNames {
+  itemNames: ItemNameLookup;
+  lotNumbers: NameLookup;
+  suppliers: NameLookup;
+}
+
+export const useQueueNames = (rows: readonly InspectionQueueRow[]): QueueNames => {
+  const servedItems = new Map<number, ItemNameParts>();
+  const servedLots = new Map<number, string>();
+  const servedSuppliers = new Map<number, string | null>();
+
+  for (const row of rows) {
+    const served = row.served;
+    if (served === undefined || served === null) continue;
+    servedItems.set(row.itemId, {
+      code: served.item.code,
+      name: masterName(
+        { nameKo: served.item.nameKo, nameVi: served.item.nameVi },
+        served.item.name,
+      ),
+    });
+    if (row.lotId === null) continue;
+    if (served.lotNo !== null) servedLots.set(row.lotId, served.lotNo);
+    servedSuppliers.set(row.lotId, served.supplierName);
+  }
+
+  const items = useItemNames(
+    rows.filter((row) => !servedItems.has(row.itemId)).map((row) => row.itemId),
+  );
+  const lots = useLotNumbers(
+    rows.filter((row) => row.lotId !== null && !servedLots.has(row.lotId)).map((row) => row.lotId),
+  );
+  const suppliers = useLotSuppliers(
+    rows
+      .filter((row) => row.lotId !== null && !servedSuppliers.has(row.lotId))
+      .map((row) => row.lotId),
+  );
+
+  const servedItemOf = (id: number | null | undefined): ItemNameParts | undefined =>
+    id === null || id === undefined ? undefined : servedItems.get(id);
+
+  return {
+    itemNames: {
+      labelOf: (id) => {
+        const parts = servedItemOf(id);
+        return parts === undefined ? items.labelOf(id) : `${parts.code} · ${parts.name}`;
+      },
+      partsOf: (id) => servedItemOf(id) ?? items.partsOf(id),
+    },
+    lotNumbers: {
+      labelOf: (id) =>
+        (id === null || id === undefined ? undefined : servedLots.get(id)) ?? lots.labelOf(id),
+    },
+    suppliers: {
+      labelOf: (id) =>
+        id !== null && id !== undefined && servedSuppliers.has(id)
+          ? (servedSuppliers.get(id) ?? t.empty)
+          : suppliers.labelOf(id),
     },
   };
 };

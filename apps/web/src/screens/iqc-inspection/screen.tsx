@@ -51,7 +51,7 @@ import { toPageView } from './pagination';
 import { useInspectionQueue } from './queries';
 import { QueueDetailFilters } from './queue-detail-filters';
 import { QueueTable } from './queue-table';
-import { useItemNames, useLotNumbers, useLotSuppliers } from './reference-lookup';
+import { useQueueNames } from './reference-lookup';
 
 const t = messages.iqcInspection;
 const parts = messages.partsIqcInspection;
@@ -84,9 +84,7 @@ const IqcInspectionScreenBody = () => {
   });
   const rows = queue.data?.rows ?? [];
   const pageView = toPageView(queue.data?.page ?? { page, size: 0, total: 0 }, rows.length);
-  const itemNames = useItemNames(rows.map((row) => row.itemId));
-  const lotNumbers = useLotNumbers(rows.map((row) => row.lotId));
-  const lotSuppliers = useLotSuppliers(rows.map((row) => row.lotId));
+  const { itemNames, lotNumbers, suppliers: lotSuppliers } = useQueueNames(rows);
 
   const keep = (params: URLSearchParams): URLSearchParams => {
     if (selectedId !== null) params.set(URL_KEYS.selected, String(selectedId));

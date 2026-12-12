@@ -11,6 +11,7 @@ import {
   useStocktakingCodeLists,
 } from '../stocktaking/code-options';
 import { DiscardConfirmDialog } from '../stocktaking/discard-confirm-dialog';
+import { masterName } from '../../patterns/master-name';
 import { useItemNames } from '../stocktaking/lookups';
 import { CountInputTable, type InputGroupAxis } from './count-input-table';
 import {
@@ -172,10 +173,32 @@ export const CountRowInput = ({
   const renderedIds = new Set(renderedOther.map((line) => line.inventoryCountLineId));
   const hiddenOtherCount = otherLines.length - renderedOther.length;
 
-  const itemIds = [...new Set(renderedLines.map((line) => line.itemId))];
+  const lineItemLabels = new Map<number, string>();
+  for (const line of renderedLines) {
+    if (line.item !== undefined && !lineItemLabels.has(line.itemId)) {
+      lineItemLabels.set(
+        line.itemId,
+        `${line.item.code} · ${masterName({ nameKo: line.item.nameKo, nameVi: line.item.nameVi }, line.item.name)}`,
+      );
+    }
+  }
+  const itemIds = [
+    ...new Set(
+      renderedLines.map((line) => line.itemId).filter((itemId) => !lineItemLabels.has(itemId)),
+    ),
+  ];
   const itemNames = useItemNames(itemIds, itemIds.length > 0);
   const uomScales = useUomScales();
-  const lotNumberOf = useLotNumbers(renderedLines);
+  const lineLotNos = new Map<number, string>();
+  for (const line of renderedLines) {
+    if (line.lotId !== null && line.lotNo != null) lineLotNos.set(line.lotId, line.lotNo);
+  }
+  const lotNumberOf = useLotNumbers(
+    renderedLines.filter(
+      (line) =>
+        line.lotId !== null && !lineLotNos.has(line.lotId) && !knownLotNames.has(line.lotId),
+    ),
+  );
 
   const [isEditingSaved, setEditingSaved] = useState(false);
   const savedLines = shownLines.filter(
@@ -216,11 +239,14 @@ export const CountRowInput = ({
 
   const locationLabelOf = (locationId: number): string =>
     describeReference(toReference(locationLookup, locationId));
-  const itemLabelOf = (itemId: number): string => describeReference(itemNames.of(itemId));
+  const itemLabelOf = (itemId: number): string =>
+    lineItemLabels.get(itemId) ?? describeReference(itemNames.of(itemId));
   const lotLabelOf = (lotId: number | null): string => {
     if (lotId === null) return messages.stockStatus.values.noLot;
 
-    return knownLotNames.get(lotId) ?? describeReference(lotNumberOf(lotId));
+    return (
+      knownLotNames.get(lotId) ?? lineLotNos.get(lotId) ?? describeReference(lotNumberOf(lotId))
+    );
   };
 
   const submitSave = async (locationIds: readonly number[]): Promise<void> => {

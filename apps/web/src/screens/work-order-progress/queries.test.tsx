@@ -159,7 +159,7 @@ describe('useWorkOrderDetail', () => {
 });
 
 describe('useWorkOrderCrew', () => {
-  it('열린·끝난 세션과 남은·떠난 참여자를 모두 받아 합친다', async () => {
+  it('배포 전 서버면 열린·끝난 세션과 남은·떠난 참여자를 따로 받아 합친다', async () => {
     const urls: string[] = [];
     const fetch: StubFetch = async (request) => {
       const url = new URL(request.url);
@@ -170,7 +170,7 @@ describe('useWorkOrderCrew', () => {
       });
 
       if (url.pathname === '/production/work-sessions') {
-        const open = url.searchParams.get('open') === 'true';
+        const open = url.searchParams.get('open') !== 'false';
         return jsonResponse(
           page([
             {
@@ -236,13 +236,61 @@ describe('useWorkOrderCrew', () => {
     );
     expect(urls).toEqual(
       expect.arrayContaining([
-        expect.stringMatching(/^\/production\/work-sessions\?.*open=true/),
+        expect.stringMatching(/^\/production\/work-sessions\?.*includeEnded=true/),
         expect.stringMatching(/^\/production\/work-sessions\?.*open=false/),
         expect.stringMatching(/^\/production\/production-results\?.*workOrderId=7001/),
         '/production/work-sessions/1/workers?active=true',
         '/production/work-sessions/1/workers?active=false',
       ]),
     );
+  });
+
+  it('세션 목록 한 번에 열린 · 끝난 세션과 참여자 전부를 받고, 세션마다 참여자를 따로 부르지 않는다', async () => {
+    const urls: string[] = [];
+    const worker = (id: number, role: string) => ({
+      workSessionWorkerId: id,
+      workerId: 100 + id,
+      workerRoleCode: role,
+      joinedAt: '2026-10-20T08:00:00+09:00',
+    });
+    const fetch: StubFetch = async (request) => {
+      const url = new URL(request.url);
+      urls.push(`${url.pathname}${url.search}`);
+      const page = (items: unknown[]) => ({
+        items,
+        page: { page: 1, size: 200, total: items.length },
+      });
+      if (url.pathname === '/production/work-sessions') {
+        expect(url.searchParams.get('includeEnded')).toBe('true');
+        expect(url.searchParams.get('withWorkers')).toBe('true');
+        return jsonResponse(
+          page(
+            [1, 2].map((id) => ({
+              workSessionId: id,
+              workOrderId: 7001,
+              sessionNo: id,
+              terminalId: 1,
+              startedAt: '2026-10-20T08:00:00+09:00',
+              statusCode: 'SYN',
+              workers: id === 1 ? [worker(11, 'MAIN'), worker(12, 'SUB')] : [worker(21, 'MAIN')],
+            })),
+          ),
+        );
+      }
+      return jsonResponse(page([]));
+    };
+
+    const { result } = renderHookWithProviders(() => useWorkOrderCrew(7001), { fetch });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data?.sessions.map((session) => session.sessionNo)).toEqual([1, 2]);
+    expect(
+      result.current.data?.sessions.map((session) =>
+        session.participants.map((row) => row.workSessionWorkerId),
+      ),
+    ).toEqual([[11, 12], [21]]);
+    expect(urls.filter((url) => url.startsWith('/production/work-sessions'))).toHaveLength(1);
+    expect(urls.some((url) => url.includes('/workers'))).toBe(false);
   });
 });
 

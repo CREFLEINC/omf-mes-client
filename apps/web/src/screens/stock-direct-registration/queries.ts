@@ -51,8 +51,12 @@ export const registrationKeys = {
   assignedLocations: (itemId: number | null) => [ROOT, 'assigned-locations', itemId] as const,
   item: (itemId: number | null) => [ROOT, 'item', itemId] as const,
   targetOperations: (itemId: number | null) => [ROOT, 'target-operations', itemId] as const,
-  linkCandidates: (kind: LinkKind, plantId: number, itemId: number) =>
-    [ROOT, 'link-candidates', kind, plantId, itemId] as const,
+  linkCandidates: (
+    kind: LinkKind,
+    plantId: number,
+    itemId: number,
+    registrationId: number | null,
+  ) => [ROOT, 'link-candidates', kind, plantId, itemId, registrationId] as const,
 };
 
 export const detailPathOf = (id: number): string =>
@@ -363,10 +367,13 @@ const productionOrderLabel = (order: ProductionOrder, uomCode: string): string =
 
 export const useLinkCandidates = (
   kind: LinkKind,
-  row: Pick<Registration, 'plantId' | 'itemId' | 'uomId' | 'uomCode' | 'quantity'>,
+  row: Pick<
+    Registration,
+    'stockDirectRegistrationId' | 'plantId' | 'itemId' | 'uomId' | 'uomCode' | 'quantity'
+  >,
 ): UseQueryResult<LinkCandidate[]> => {
   const { client } = useApiClient();
-  const { plantId, itemId, uomId, uomCode, quantity } = row;
+  const { stockDirectRegistrationId, plantId, itemId, uomId, uomCode, quantity } = row;
   return useQuery({
     select: (candidates: RoomedCandidate[]): LinkCandidate[] =>
       candidates
@@ -374,7 +381,12 @@ export const useLinkCandidates = (
           (candidate) => candidate.room === undefined || candidate.room + QTY_EPSILON >= quantity,
         )
         .map(({ id, label }) => ({ id, label })),
-    queryKey: registrationKeys.linkCandidates(kind, plantId, itemId),
+    queryKey: registrationKeys.linkCandidates(
+      kind,
+      plantId,
+      itemId,
+      kind === 'productionOrder' ? stockDirectRegistrationId : null,
+    ),
     queryFn: async () => {
       if (kind === 'purchaseOrder') {
         const lines = await fetchAllPages((page, size) =>
@@ -395,7 +407,15 @@ export const useLinkCandidates = (
       const orders = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/planning/production-orders', {
-            params: { query: { itemId, plantId, page, size } },
+            params: {
+              query: {
+                itemId,
+                plantId,
+                stockDirectRegistrationLinkFor: stockDirectRegistrationId,
+                page,
+                size,
+              },
+            },
           }),
         ),
       );
