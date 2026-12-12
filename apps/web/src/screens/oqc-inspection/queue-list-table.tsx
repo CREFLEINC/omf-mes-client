@@ -1,10 +1,8 @@
-import { Chip, Table, type Column } from '@crefle/web-ui';
+import { Chip, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { ListTable } from '../../patterns/list-table';
 import { lotOverviewOf } from './shipment-oqc';
 import { OverviewChip } from './shipment-oqc-parts';
 import type { ItemNameLookup } from './reference-lookup';
@@ -15,8 +13,6 @@ const t = messages.oqcInspection.queue;
 const shipmentT = messages.oqcInspection.shipment.queue;
 
 const columnsOf = (
-  selectedId: number | null,
-  onSelect: (inspectionRequestId: number) => void,
   itemNames: ItemNameLookup,
   uomCodeOf: (row: InspectionQueueRow) => string | null,
   serialOf: (row: InspectionQueueRow) => string | null,
@@ -64,16 +60,7 @@ const columnsOf = (
     width: '220px',
     render: (row) => (
       <span className="stacked-cell">
-        <button
-          type="button"
-          className="link-cell oqc-inspection-queue-open"
-          data-row-pick
-          aria-current={row.inspectionRequestId === selectedId ? 'true' : undefined}
-          aria-label={t.openRow(row.inspectionRequestNo)}
-          onClick={() => onSelect(row.inspectionRequestId)}
-        >
-          {row.inspectionRequestNo}
-        </button>
+        <span className="oqc-inspection-queue-no">{row.inspectionRequestNo}</span>
         <span className="oqc-inspection-queue-sub">
           {row.shipmentRequestNo ??
             t.target(t.targetTypes[row.targetTypeCode] ?? row.targetTypeCode, row.targetId)}
@@ -160,37 +147,23 @@ export const QueueListTable = ({
   empty,
   scrollX = false,
 }: QueueListTableProps) => {
-  const ordered = useColumnOrder(
-    'omf-mes:oqc-inspection:columns:queue:order',
-    columnsOf(selectedId, onSelect, itemNames, uomCodeOf, serialOf),
-  );
-  const resizable = useColumnWidths('omf-mes:oqc-inspection:columns:queue', ordered, {
-    fitContent: scrollX,
-  });
-  const fit = useFitColumns(resizable.columns, { scrollX });
-
   return (
-    <div
-      ref={fit.ref}
-      className="oqc-inspection-queue-rows inspection-queue-table cells-start"
-      style={resizable.style}
-      onClick={(event) => {
-        const target = event.target as Element;
-        if (target.closest('button, a, input, select, textarea') !== null) return;
-        target
-          .closest('tbody tr')
-          ?.querySelector<HTMLButtonElement>('.oqc-inspection-queue-open')
-          ?.click();
+    <ListTable
+      label={t.caption}
+      storageKey="omf-mes:oqc-inspection:columns:queue"
+      className="oqc-inspection-queue-rows"
+      scrollX={scrollX}
+      fitContent={scrollX}
+      columns={columnsOf(itemNames, uomCodeOf, serialOf)}
+      rows={rows}
+      getRowId={(row) => String(row.inspectionRequestId)}
+      pick={{
+        columnKey: 'inspectionRequestNo',
+        currentId: selectedId === null ? null : String(selectedId),
+        onPick: (row) => onSelect(row.inspectionRequestId),
+        label: (row) => t.openRow(row.inspectionRequestNo),
       }}
-    >
-      <Table
-        caption={<span className="oqc-inspection-visually-hidden">{t.caption}</span>}
-        density="compact"
-        columns={fit.columns}
-        rows={rows}
-        getRowId={(row) => String(row.inspectionRequestId)}
-        empty={empty}
-      />
-    </div>
+      empty={empty}
+    />
   );
 };

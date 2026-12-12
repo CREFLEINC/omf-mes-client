@@ -25,7 +25,7 @@ import {
 } from '../../patterns/filter-more';
 import { InfoTip } from '../../patterns/info-tip';
 import { ItemSelect } from '../../patterns/item-select';
-import { ManagedTable } from '../../patterns/managed-table';
+import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { OaOnlyGate } from '../../patterns/oa-only-gate';
@@ -331,17 +331,7 @@ const InspectionSheetScreenBody = () => {
       key: 'serial',
       header: t.columns.serialNo,
       width: '170px',
-      render: (row) => (
-        <button
-          type="button"
-          className="inspection-sheet-open"
-          aria-label={t.list.openRow(row.serialNo)}
-          aria-current={row.inspectionSheetId === openId ? 'true' : undefined}
-          onClick={() => toggleOpen(row.inspectionSheetId)}
-        >
-          <Ellipsis text={row.serialNo} />
-        </button>
-      ),
+      render: (row) => <Ellipsis text={row.serialNo} />,
     },
     {
       key: 'model',
@@ -542,16 +532,22 @@ const InspectionSheetScreenBody = () => {
               </Button>
             </AlertBanner>
           )}
-          <ManagedTable
+          <ListTable
+            label={t.list.caption}
             storageKey="omf-mes:inspection-sheet:columns:list"
             className="inspection-sheet-list"
-            caption={t.list.caption}
             columns={columns}
             rows={rows}
             getRowId={(row) => String(row.inspectionSheetId)}
+            pick={{
+              currentId: openId === null ? null : String(openId),
+              onPick: (row) => toggleOpen(row.inspectionSheetId),
+              label: (row) => t.list.openRow(row.serialNo),
+              columnKey: 'serial',
+            }}
             scrollX={layout.orientation === 'row'}
-            isBusy={list.isFetching}
-            onRowClick={(row) => toggleOpen(row.inspectionSheetId)}
+            fitContent={layout.orientation === 'row'}
+            busy={list.isFetching}
             empty={
               <EmptyState
                 size="sm"

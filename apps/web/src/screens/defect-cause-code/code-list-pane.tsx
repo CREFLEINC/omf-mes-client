@@ -2,7 +2,7 @@ import { Button, type Column, EmptyState, Icon, SkeletonText } from '@crefle/web
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useMemo, useState } from 'react';
 
-import { BoardTable, BoardTablePickButton } from '../../patterns/board-table';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav, type PageNavMeta, type PageSize } from '../../patterns/page-nav';
 import type { CodeAdapter } from './adapters';
 import { FoldAllHeader } from './fold-all-header';
@@ -123,11 +123,9 @@ export const CodeListPane = ({
       row.code === null ? (
         <span className="defect-cause-orphan">{t.groupHeaderOrphan}</span>
       ) : (
-        <BoardTablePickButton id={row.key} label={row.code.code} current={currentKey === row.key}>
-          <span className="defect-cause-open" title={row.code.code}>
-            {row.code.code}
-          </span>
-        </BoardTablePickButton>
+        <span className="defect-cause-open" title={row.code.code}>
+          {row.code.code}
+        </span>
       );
 
     if (row.role === 'child') {
@@ -261,15 +259,16 @@ export const CodeListPane = ({
 
   return (
     <>
-      <BoardTable
+      <ListTable
         label={t.panes.list(adapter.labels.tab)}
+        storageKey={`omf-mes:defect-cause-code:columns:${adapter.kind}:v5`}
         className="defect-cause-rows"
+        scrollX={false}
         columns={columns}
         rows={tree}
         getRowId={(row) => row.key}
-        widthKey={`omf-mes:defect-cause-code:columns:${adapter.kind}:v5`}
-        fit
         pick={{
+          columnKey: 'name',
           label: (row) => row.code?.code ?? '',
           currentId: currentKey,
           canPick: (row) => row.code !== null,

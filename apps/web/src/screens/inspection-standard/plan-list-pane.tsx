@@ -1,11 +1,9 @@
-import { Button, Chip, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
+import { Button, Chip, type Column, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { useColumnOrder } from '../../patterns/column-grip-order';
 import { CutHint } from '../../patterns/cut-hint';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { ListTable } from '../../patterns/list-table';
 
 import { DEFAULT_PLAN_FILTERS, inspectionTypeLabel } from './code-options';
 import { hasAnyFilter } from './filters';
@@ -57,20 +55,7 @@ export const PlanListPane = ({
       align: 'center',
       header: t.fields.inspectionType,
       width: '136px',
-      render: (row) => {
-        const type = inspectionTypeLabel(row.inspectionTypeCode);
-        return (
-          <button
-            type="button"
-            className="inspection-standard-plan-open"
-            aria-current={row.inspectionPlanId === selectedPlanId ? 'true' : undefined}
-            aria-label={t.values.planRowLabel(type, row.inspectionPlanName)}
-            onClick={() => onSelect(row.inspectionPlanId)}
-          >
-            {type}
-          </button>
-        );
-      },
+      render: (row) => inspectionTypeLabel(row.inspectionTypeCode),
     },
     {
       key: 'itemCode',
@@ -130,12 +115,6 @@ export const PlanListPane = ({
     },
   ];
 
-  const ordered = useColumnOrder('omf-mes:inspection-standard:columns:plans:order', columns);
-  const resizable = useColumnWidths('omf-mes:inspection-standard:columns:plans:v2', ordered, {
-    fitContent: true,
-  });
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
-
   const emptySlot = ((): ReactNode => {
     if (pageView.isBeyondLast) {
       return (
@@ -193,27 +172,26 @@ export const PlanListPane = ({
     }
 
     return (
-      <div
-        ref={fit.ref}
-        className="inspection-queue-table inspection-standard-plan-rows cells-start"
-        style={resizable.style}
-        onClick={(event) => {
-          const target = event.target as Element;
-          if (target.closest('button, a, input, select, textarea') !== null) return;
-          target
-            .closest('tbody tr')
-            ?.querySelector<HTMLButtonElement>('.inspection-standard-plan-open')
-            ?.click();
+      <ListTable
+        label={t.panes.plan}
+        storageKey="omf-mes:inspection-standard:columns:plans:v2"
+        orderKey="omf-mes:inspection-standard:columns:plans:order"
+        className="inspection-standard-plan-list"
+        fitContent
+        columns={columns}
+        rows={plans}
+        getRowId={(row) => String(row.inspectionPlanId)}
+        pick={{
+          currentId: selectedPlanId === null ? null : String(selectedPlanId),
+          onPick: (row) => onSelect(row.inspectionPlanId),
+          label: (row) =>
+            t.values.planRowLabel(
+              inspectionTypeLabel(row.inspectionTypeCode),
+              row.inspectionPlanName,
+            ),
         }}
-      >
-        <Table
-          density="compact"
-          columns={fit.columns}
-          rows={plans}
-          getRowId={(row) => String(row.inspectionPlanId)}
-          empty={emptySlot}
-        />
-      </div>
+        empty={emptySlot}
+      />
     );
   };
 

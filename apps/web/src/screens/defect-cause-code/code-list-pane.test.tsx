@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { headerText } from '../../test/header-text';
 import { defectCodeAdapter } from './adapters';
 import { CodeListPane, type CodeListPaneProps } from './code-list-pane';
 import { hierarchyFixtures } from './fixtures';
@@ -133,6 +134,14 @@ describe('CodeListPane — 2계층 표시', () => {
     expect(screen.getByRole('button', { name: 'DF-11' })).toBeInTheDocument();
   });
 
+  it('코드 칸을 눌러도 그 줄을 고른다', async () => {
+    const { props, user } = renderPane();
+
+    await user.click(screen.getByText('DF-12'));
+
+    expect(props.onPick).toHaveBeenCalledWith(1003);
+  });
+
   it('대분류 줄도 고를 수 있다 — 접기 단추는 고르지 않는다', async () => {
     const { props, user } = renderPane();
 
@@ -225,7 +234,7 @@ describe('CodeListPane — 표에 싣는 값 (2026-12-09)', () => {
     });
 
     expect(screen.queryByRole('columnheader', { name: '한국어명' })).toBeNull();
-    const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent);
+    const headers = screen.getAllByRole('columnheader').map(headerText);
     expect(headers.indexOf('베트남어명')).toBe(headers.indexOf('불량명') + 1);
     expect(screen.getByText('Ngoại quan')).toBeInTheDocument();
     expect(screen.getByText('Xước')).toBeInTheDocument();

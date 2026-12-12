@@ -6,7 +6,6 @@ import {
   EmptyState,
   Icon,
   SkeletonText,
-  Table,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect } from 'react';
@@ -28,11 +27,9 @@ import { useUomCodeOf, withUom } from './uoms';
 import { useLotStatusList, useLotStatusSummary } from './queries';
 import { useItemNameSources } from './reference-options';
 import { lotStatusRowKey, type LotStatusRow } from './types';
-import { useColumnOrder } from '../../patterns/column-grip-order';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { PaneListHead, type PaneCollapse } from '../../patterns/po-board';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { PaneEmptyIcon } from '../../patterns/pane-empty-icon';
 import { LotNo } from '../lot-trace/trace-table';
@@ -130,12 +127,7 @@ export const CurrentResults = ({
                 t.values.unlisted(row.lotTypeCode)}
             </Chip>
           )}
-          <span
-            className="lot-status-one-line"
-            title={row.lotNo}
-            data-row-pick
-            aria-current={row.lotId === selectedLotId ? 'true' : undefined}
-          >
+          <span className="lot-status-one-line" title={row.lotNo}>
             {row.lotNo.includes('|') ? <LotNo lotNo={row.lotNo} /> : row.lotNo}
           </span>
         </span>
@@ -234,11 +226,6 @@ export const CurrentResults = ({
       render: (row) => <OneLine text={formatDateTime(row.latestTransitionAt)} />,
     },
   ];
-  const ordered = useColumnOrder('omf-mes:lot-status:columns:current:order', columns);
-  const resizable = useColumnWidths('omf-mes:lot-status:columns:current', ordered, {
-    fitContent: true,
-  });
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
 
   const retry = (query: typeof list | typeof summary, label: string) => (
     <Button
@@ -296,52 +283,46 @@ export const CurrentResults = ({
         />
       )}
       {list.data !== undefined && (
-        <>
-          <div
-            ref={fit.ref}
-            className="wide-table lot-status-table lot-status-list-table inspection-queue-table cells-start"
-            style={resizable.style}
-            aria-busy={list.isFetching}
-            onClick={(event) => {
-              const row = (event.target as Element).closest('tbody tr');
-              if (row === null || row.parentElement === null) return;
-              const picked = rows[Array.from(row.parentElement.children).indexOf(row)];
-              if (picked !== undefined) onSelectLot(picked.lotId);
-            }}
-          >
-            <Table
-              density="compact"
-              caption={t.current.pane}
-              columns={fit.columns}
-              rows={rows}
-              getRowId={lotStatusRowKey}
-              sort={toTableSort(filters.sort)}
-              onSortChange={(sort) => onSortChange(toLotStatusSort(sort))}
-              empty={
-                <EmptyState
-                  size="sm"
-                  live
-                  icon={<PaneEmptyIcon name="assignment" />}
-                  title={
-                    meta !== undefined && meta.total > 0
-                      ? t.current.list.emptyPage
-                      : t.current.list.empty
-                  }
-                  description={
-                    meta !== undefined && meta.total > 0 ? undefined : t.current.list.emptyHint
-                  }
-                  action={
-                    isBeyondLast ? (
-                      <Button variant="outlined" onClick={() => onPageChange(1)}>
-                        {t.current.list.firstPage}
-                      </Button>
-                    ) : undefined
-                  }
-                />
+        <ListTable
+          label={t.current.pane}
+          storageKey="omf-mes:lot-status:columns:current"
+          className="lot-status-list-table"
+          columns={columns}
+          rows={rows}
+          getRowId={lotStatusRowKey}
+          pick={{
+            currentId: null,
+            isCurrent: (row) => row.lotId === selectedLotId,
+            onPick: (row) => onSelectLot(row.lotId),
+            columnKey: 'lotNo',
+          }}
+          sort={toTableSort(filters.sort)}
+          onSortChange={(sort) => onSortChange(toLotStatusSort(sort))}
+          fitContent
+          busy={list.isFetching}
+          empty={
+            <EmptyState
+              size="sm"
+              live
+              icon={<PaneEmptyIcon name="assignment" />}
+              title={
+                meta !== undefined && meta.total > 0
+                  ? t.current.list.emptyPage
+                  : t.current.list.empty
+              }
+              description={
+                meta !== undefined && meta.total > 0 ? undefined : t.current.list.emptyHint
+              }
+              action={
+                isBeyondLast ? (
+                  <Button variant="outlined" onClick={() => onPageChange(1)}>
+                    {t.current.list.firstPage}
+                  </Button>
+                ) : undefined
               }
             />
-          </div>
-        </>
+          }
+        />
       )}
       <div className="lot-status-refresh-foot">
         <RefreshStatus

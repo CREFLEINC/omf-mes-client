@@ -1,12 +1,10 @@
-import { Chip, Table, type Column, type SortState } from '@crefle/web-ui';
+import { Chip, type Column, type SortState } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useMemo, useState, type ReactNode } from 'react';
 
-import { useColumnOrder } from '../../patterns/column-grip-order';
 import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { formatQty } from '../../patterns/package-qty';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
 import { toStatusBadge } from '../oqc-inspection/status-badge';
 import { formatPlantShortDateTime } from '../../patterns/plant-time';
 import { type InspectionQueueInbound, type InspectionQueueRow } from './types';
@@ -88,6 +86,14 @@ export const shortDateTime = (value: string): string => formatPlantShortDateTime
 const shortItemName = (name: string): string =>
   name.replace(/\s*【[^】]*】\s*/g, ' ').trim() || name;
 
+const openRowLabel = (itemNames: ItemNameLookup, row: InspectionQueueRow): string => {
+  const parts = itemNames.partsOf(row.itemId);
+  return t.openRow(
+    parts === null ? itemNames.labelOf(row.itemId) : `${parts.name} ${parts.code}`,
+    row.inspectionRequestNo,
+  );
+};
+
 export interface QueueTableProps {
   scrollX?: boolean;
   rows: InspectionQueueRow[];
@@ -100,8 +106,6 @@ export interface QueueTableProps {
 }
 
 const columnsOf = (
-  selectedId: number | null,
-  onSelect: (inspectionRequestId: number) => void,
   itemNames: ItemNameLookup,
   lotNumbers: NameLookup,
   suppliers: NameLookup,
@@ -179,26 +183,13 @@ const columnsOf = (
     width: '140px',
     render: (row) => {
       const parts = itemNames.partsOf(row.itemId);
-      const label = itemNames.labelOf(row.itemId);
-      const code = parts === null ? label : parts.code;
+      const code = parts === null ? itemNames.labelOf(row.itemId) : parts.code;
 
       return (
         <CutHint className="iqc-queue-one-line" text={code}>
-          <button
-            type="button"
-            className="link-cell iqc-inspection-queue-item"
-            data-row-pick
-            aria-current={row.inspectionRequestId === selectedId ? 'true' : undefined}
-            aria-label={t.openRow(
-              parts === null ? label : `${parts.name} ${parts.code}`,
-              row.inspectionRequestNo,
-            )}
-            onClick={() => onSelect(row.inspectionRequestId)}
-          >
-            <span className="iqc-inspection-queue-item-code" data-cut-text>
-              {code}
-            </span>
-          </button>
+          <span className="iqc-inspection-queue-item-code" data-cut-text>
+            {code}
+          </span>
         </CutHint>
       );
     },
@@ -268,16 +259,6 @@ const columnsOf = (
     : []),
 ];
 
-const CENTERED_KEYS = new Set(['lotId', 'statusCode', 'overallJudgment']);
-const centered = (column: Column<InspectionQueueRow>): Column<InspectionQueueRow> => {
-  const { render } = column;
-  if (!CENTERED_KEYS.has(column.key) || render === undefined) return column;
-  return {
-    ...column,
-    render: (row, index) => <span className="iqc-queue-center">{render(row, index)}</span>,
-  };
-};
-
 export const QueueTable = ({
   rows,
   itemNames,
@@ -303,41 +284,27 @@ export const QueueTable = ({
     return sort.direction === 'ascending' ? byTime : byTime.reverse();
   }, [rows, sort.direction]);
   const hasInbound = rows.some((row) => row.inbound !== null);
-  const ordered = useColumnOrder(
-    'omf-mes:iqc-inspection:columns:queue:order:v4',
-    columnsOf(selectedId, onSelect, itemNames, lotNumbers, suppliers, hasInbound).map(centered),
-  );
-  const resizable = useColumnWidths('omf-mes:iqc-inspection:columns:queue:v3', ordered, {
-    fitContent: scrollX,
-  });
-  const fit = useFitColumns(resizable.columns, { scrollX });
 
   return (
-    <>
-      <div
-        ref={fit.ref}
-        className="iqc-inspection-queue-rows inspection-queue-table cells-start"
-        style={resizable.style}
-        onClick={(event) => {
-          const target = event.target as Element;
-          if (target.closest('button, a, input, select, textarea') !== null) return;
-          target
-            .closest('tbody tr')
-            ?.querySelector<HTMLButtonElement>('.iqc-inspection-queue-item')
-            ?.click();
-        }}
-      >
-        <Table
-          caption={<span className="iqc-inspection-table-caption">{t.caption}</span>}
-          density="compact"
-          columns={fit.columns}
-          rows={sortedRows}
-          getRowId={(row) => String(row.inspectionRequestId)}
-          sort={sort}
-          onSortChange={changeSort}
-          empty={empty}
-        />
-      </div>
-    </>
+    <ListTable
+      label={t.caption}
+      storageKey="omf-mes:iqc-inspection:columns:queue:v3"
+      orderKey="omf-mes:iqc-inspection:columns:queue:order:v4"
+      className="iqc-inspection-queue-rows"
+      scrollX={scrollX}
+      fitContent={scrollX}
+      columns={columnsOf(itemNames, lotNumbers, suppliers, hasInbound)}
+      rows={sortedRows}
+      getRowId={(row) => String(row.inspectionRequestId)}
+      pick={{
+        columnKey: 'itemCode',
+        currentId: selectedId === null ? null : String(selectedId),
+        onPick: (row) => onSelect(row.inspectionRequestId),
+        label: (row) => openRowLabel(itemNames, row),
+      }}
+      sort={sort}
+      onSortChange={changeSort}
+      empty={empty}
+    />
   );
 };

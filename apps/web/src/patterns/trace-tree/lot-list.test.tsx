@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { messages } from '@omf-mes/i18n';
 import { describe, expect, it, vi } from 'vitest';
 
+import { headerText } from '../../test/header-text';
 import { TraceLotList, type TraceLotListProps } from './lot-list';
 import type { ListEntry } from './lot-list-state';
 import type { TraceLotRow } from './types';
@@ -61,11 +62,7 @@ describe('LOT 목록(FR-025)', () => {
   it('US3-1 자재 최근 목록 — LOT 번호 · 품목코드 · 품목명 · 공급사 칸이 따로, 최근 투입일 · 상태, 고른 것 없음, 안내 문장 없음(#360)', () => {
     setup();
     const table = screen.getByRole('table');
-    expect(
-      within(table)
-        .getAllByRole('columnheader')
-        .map((cell) => cell.textContent?.trim()),
-    ).toEqual(
+    expect(within(table).getAllByRole('columnheader').map(headerText)).toEqual(
       expect.arrayContaining([
         t.list.columns.lotNo,
         t.list.columns.itemCode,
@@ -80,7 +77,7 @@ describe('LOT 목록(FR-025)', () => {
     expect(within(table).getAllByText('공급사 S')).toHaveLength(2);
     expect(within(table).queryByText(t.list.columns.source)).toBeNull();
     expect(within(table).getAllByText('11-20 09:12')).toHaveLength(2);
-    expect(table.querySelector('[aria-selected="true"]')).toBeNull();
+    expect(table.querySelector('[aria-current="true"]')).toBeNull();
     expect(document.querySelector('.trace-tree-list-foot')).toBeNull();
     expect(screen.getByText(t.list.recentTitle)).toBeInTheDocument();
   });
@@ -123,7 +120,8 @@ describe('LOT 목록(FR-025)', () => {
 
   it('줄 전체를 눌러 고른다(C-1)', async () => {
     const { onSelect } = setup();
-    await userEvent.click(screen.getByRole('row', { name: t.list.openRow(row(2).lot.lotNo) }));
+    const pick = screen.getByRole('button', { name: t.list.openRow(row(2).lot.lotNo) });
+    await userEvent.click(pick.closest('tr') as HTMLElement);
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ row: row(2) }));
   });
 
@@ -141,7 +139,7 @@ describe('LOT 목록(FR-025)', () => {
     expect(screen.getByText(t.list.scanTitle)).toBeInTheDocument();
     expect(screen.getByText(t.list.scanCount(1, 200))).toBeInTheDocument();
     expect(document.querySelector('.trace-tree-list-foot')).toBeNull();
-    expect(screen.getByRole('table').querySelector('[aria-selected="true"]')).not.toBeNull();
+    expect(screen.getByRole('table').querySelector('[aria-current="true"]')).not.toBeNull();
   });
 
   it('Q7 조건 목록 — 입하일 칸, 「150개 중 100개」, [더 보기]가 다음 쪽을 부른다', async () => {

@@ -153,7 +153,9 @@ export const ListTable = <T,>({
   const onClick = (event: MouseEvent<HTMLDivElement>): void => {
     const target = event.target;
     if (!(target instanceof Element)) return;
-    if (check !== undefined && target.closest('td')?.cellIndex === 0) return;
+    const inFirstCell = target.closest('td')?.cellIndex === 0;
+    if (check !== undefined && inFirstCell) return;
+    if (lead !== undefined && pick !== undefined && inFirstCell) return;
     if (lead?.toggleOnRowClick === true && pick === undefined) {
       if (target.closest(INTERACTIVE) !== null) return;
       target

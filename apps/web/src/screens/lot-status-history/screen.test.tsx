@@ -627,8 +627,10 @@ describe('Lot Status 화면 shell', () => {
     const row = await within(table).findByRole('row', { name: /SAMPLE-LOT-Z/ });
     await user.click(within(row).getAllByRole('cell')[2]!);
     await waitFor(() => expect(locationSearch().get('lot')).toBe('401'));
-    expect(within(row).queryByRole('button')).toBeNull();
-    expect(within(row).getByText('SAMPLE-LOT-Z')).toHaveAttribute('aria-current', 'true');
+    expect(within(row).getByRole('button', { name: /SAMPLE-LOT-Z/ })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
   });
 
   it('US1-1·US1-2 반제품 줄의 보유 수량 칸은 남은 수량이고 목록 · 요약을 wipRemainingOnly=true 로 묻는다', async () => {
@@ -687,6 +689,26 @@ describe('Lot Status 화면 shell', () => {
     await waitFor(() => expect(locationSearch().get('lot')).toBe('401'));
     await user.click(within(row).getAllByRole('cell')[2]!);
     await waitFor(() => expect(locationSearch().get('lot')).toBeNull());
+  });
+
+  it('한 LOT 이 여러 위치에 있으면 고른 LOT 의 줄이 모두 고른 줄로 보인다', async () => {
+    const rows = [
+      { ...statusRow, lotId: 401, lotNo: 'SAMPLE-LOT-SPLIT', warehouseId: 11, locationId: 21 },
+      { ...statusRow, lotId: 401, lotNo: 'SAMPLE-LOT-SPLIT', warehouseId: 11, locationId: 22 },
+      { ...statusRow, lotId: 402, lotNo: 'SAMPLE-LOT-OTHER', warehouseId: 11, locationId: 23 },
+    ];
+    renderScreen('/quality/lot-status?lotType=SAMPLE_MATERIAL&lot=401', 'ready', [
+      ...qualityRoutes(200, 200, rows, 3),
+      ...detailRoutes(),
+    ]);
+    const table = await screen.findByRole('table', { name: 'LOT 현황' });
+
+    const picked = await within(table).findAllByRole('button', { name: /SAMPLE-LOT-SPLIT/ });
+    expect(picked).toHaveLength(2);
+    for (const button of picked) expect(button).toHaveAttribute('aria-current', 'true');
+    expect(within(table).getByRole('button', { name: /SAMPLE-LOT-OTHER/ })).not.toHaveAttribute(
+      'aria-current',
+    );
   });
 
   it('세 열만 서버 정렬하고 정렬 변경 시 첫 쪽으로 돌아간다', async () => {
@@ -1103,7 +1125,10 @@ describe('Lot Status 화면 — 목록 접기(#350)', () => {
     await waitFor(() =>
       expect(list.querySelector('.po-board-list-count')).toHaveTextContent('1234건'),
     );
-    expect(within(table).getByText('SAMPLE-LOT-001')).toHaveAttribute('aria-current', 'true');
+    expect(within(table).getByRole('button', { name: /SAMPLE-LOT-001/ })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
     await user.type(screen.getByLabelText('LOT 스캔'), 'SAMPLE-DRAFT');
 
     await user.click(screen.getAllByRole('button', { name: collapseLabel })[0]!);
@@ -1113,7 +1138,10 @@ describe('Lot Status 화면 — 목록 접기(#350)', () => {
 
     await user.click(tab as HTMLElement);
     expect(split).not.toHaveAttribute('data-left-collapsed');
-    expect(within(table).getByText('SAMPLE-LOT-001')).toHaveAttribute('aria-current', 'true');
+    expect(within(table).getByRole('button', { name: /SAMPLE-LOT-001/ })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
     expect(screen.getByRole('region', { name: 'LOT 상세' })).toBeInTheDocument();
     expect(screen.getByLabelText('LOT 스캔')).toHaveValue('SAMPLE-DRAFT');
   });

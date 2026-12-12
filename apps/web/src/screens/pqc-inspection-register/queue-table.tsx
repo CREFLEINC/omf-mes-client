@@ -1,10 +1,8 @@
-import { Chip, Table, type Column, type SortState } from '@crefle/web-ui';
+import { Chip, type Column, type SortState } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { ListTable } from '../../patterns/list-table';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { toStatusBadge } from '../oqc-inspection/status-badge';
 import type { InspectionQueueRow } from '../oqc-inspection/types';
@@ -118,15 +116,7 @@ export const PqcQueueTable = ({
       align: 'start',
       header: messages.pqcInspection.detail.fields.inspectionRequestNo,
       width: '160px',
-      render: (row) => (
-        <span
-          title={row.inspectionRequestNo}
-          data-row-pick
-          aria-current={row.inspectionRequestId === selectedId ? 'true' : undefined}
-        >
-          {row.inspectionRequestNo}
-        </span>
-      ),
+      render: (row) => row.inspectionRequestNo,
     },
     {
       key: 'qty',
@@ -161,35 +151,24 @@ export const PqcQueueTable = ({
       render: (row) => formatPlantDateTime(row.requestedAt) ?? row.requestedAt,
     },
   ];
-  const ordered = useColumnOrder('omf-mes:pqc-inspection-register:columns:queue:order', columns);
-  const resizable = useColumnWidths('omf-mes:pqc-inspection-register:columns:queue', ordered, {
-    fitContent: scrollX,
-  });
-  const fit = useFitColumns(resizable.columns, { scrollX });
-
   return (
-    <div
-      ref={fit.ref}
-      className="pqc-web-queue inspection-queue-table cells-start"
-      style={resizable.style}
-      onClick={(event) => {
-        const row = (event.target as Element).closest('tbody tr');
-        if (row === null || row.parentElement === null) return;
-        const index = Array.from(row.parentElement.children).indexOf(row);
-        const picked = shown[index];
-        if (picked !== undefined) onSelect(picked.inspectionRequestId);
+    <ListTable
+      label={t.queue.caption}
+      storageKey="omf-mes:pqc-inspection-register:columns:queue"
+      className="pqc-web-queue"
+      scrollX={scrollX}
+      fitContent={scrollX}
+      columns={columns}
+      rows={shown}
+      getRowId={(row) => String(row.inspectionRequestId)}
+      pick={{
+        columnKey: 'no',
+        currentId: selectedId === null ? null : String(selectedId),
+        onPick: (row) => onSelect(row.inspectionRequestId),
       }}
-    >
-      <Table
-        caption={<span className="visually-hidden">{t.queue.caption}</span>}
-        density="compact"
-        columns={fit.columns}
-        rows={shown}
-        sort={sort}
-        onSortChange={setSort}
-        getRowId={(row) => String(row.inspectionRequestId)}
-        empty={emptyContent}
-      />
-    </div>
+      sort={sort}
+      onSortChange={setSort}
+      empty={emptyContent}
+    />
   );
 };

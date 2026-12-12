@@ -22,6 +22,7 @@ import { BoardTable } from '../../patterns/board-table';
 import { DetailHead } from '../../patterns/detail-head';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { hasChangedFilters } from '../../patterns/filter-more';
+import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner, useMasterWrite } from '../../patterns/master';
 import { runRequest, type ApiCallResult } from '../../patterns/request';
 import { Select } from '../../patterns/select';
@@ -319,13 +320,14 @@ export const ProcessMappingPane = () => {
       );
     }
     return (
-      <BoardTable
+      <ListTable
         label={t.mappingView.processListLabel}
+        storageKey="omf-mes:defect-process-mapping:process-columns"
+        className="defect-mapping-process-rows"
+        scrollX={false}
         columns={processColumns}
         rows={shownProcesses}
         getRowId={(process) => String(process.processId)}
-        widthKey="omf-mes:defect-process-mapping:process-columns"
-        fit
         pick={{
           columnKey: 'processName',
           label: (process) => `${process.processCode} · ${process.processName}`,

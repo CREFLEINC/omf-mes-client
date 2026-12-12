@@ -224,6 +224,27 @@ describe('ListTable', () => {
     expect(onToggle).toHaveBeenCalledExactlyOnceWith(1);
   });
 
+  it('앞 고정 열과 고르기를 함께 쓰면 앞 열 칸을 눌러도 줄을 고르지 않는다', async () => {
+    const user = userEvent.setup();
+    const onPick = vi.fn();
+    render(
+      <ListTable
+        label="합성 표"
+        storageKey={STORAGE_KEY}
+        columns={columns()}
+        rows={ROWS}
+        getRowId={(row) => String(row.id)}
+        pick={{ currentId: null, onPick }}
+        lead={{ column: { key: 'mark', header: '표시', width: '44px', render: () => '·' } }}
+      />,
+    );
+
+    await user.click(screen.getAllByText('·')[0]!);
+    expect(onPick).not.toHaveBeenCalled();
+    await user.click(screen.getByText('10'));
+    expect(onPick).toHaveBeenCalledWith(ROWS[0]);
+  });
+
   it('orderKey 를 주면 열 순서를 그 키에서 읽는다', () => {
     window.localStorage.setItem('합성:순서', JSON.stringify(['action', 'name', 'qty']));
     const { container } = renderTable(null, { orderKey: '합성:순서' });

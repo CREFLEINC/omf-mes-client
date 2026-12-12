@@ -1,17 +1,15 @@
 import {
   AlertBanner,
-  Button,
   type Column,
   EmptyState,
   type SortState as TableSortState,
-  Table,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { FitLine } from '../../patterns/fit-line';
+import { ListTable } from '../../patterns/list-table';
 import { formatPlantShortDateTime } from '../../patterns/plant-time';
-import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 import { splitCodeName } from '../../patterns/split-code-name';
 
 import type { PeriodInput } from './period';
@@ -54,6 +52,9 @@ const COMPACT_HIDDEN = new Set([
   'plannedEndAt',
 ]);
 
+const LIST_COLUMNS_KEY = 'omf-mes:work-order-progress:columns:list';
+const COMPACT_COLUMNS_KEY = 'omf-mes:work-order-progress:columns:list:compact';
+
 const qtyCell = (text: string) =>
   text === '0' ? <span className="work-order-progress-zero">{text}</span> : text;
 
@@ -82,6 +83,7 @@ export const WorkOrderTable = ({
     {
       key: 'plannedStartAt',
       header: t.columns.plannedStartAt,
+      width: '120px',
       align: 'center',
       sortable: sortable('plannedStartAt'),
       render: (row) => formatPlantShortDateTime(row.plannedStartAt) ?? row.plannedStartAtText,
@@ -89,24 +91,14 @@ export const WorkOrderTable = ({
     {
       key: 'workOrderNo',
       header: t.columns.workOrderNo,
+      width: '160px',
       sortable: sortable('workOrderNo'),
-      render: (row) => (
-        <Button
-          aria-label={t.select(row.workOrderNo)}
-          aria-current={row.workOrderId === selectedWorkOrderId ? 'true' : undefined}
-          className={ROW_PICK_CLASS}
-          variant="text"
-          onClick={() => {
-            onSelect(row.workOrderId);
-          }}
-        >
-          {row.workOrderNo}
-        </Button>
-      ),
+      render: (row) => row.workOrderNo,
     },
     {
       key: 'productionLine',
       header: t.columns.productionLine,
+      width: compact ? undefined : '144px',
       render: (row) => {
         if (row.productionLineIdText === null) return t.blank;
 
@@ -119,6 +111,7 @@ export const WorkOrderTable = ({
     {
       key: 'itemId',
       header: t.columns.itemCode,
+      width: '152px',
       render: (row) => splitCodeName(itemLabel(row.itemIdText), t.blank).code,
     },
     {
@@ -134,30 +127,35 @@ export const WorkOrderTable = ({
     {
       key: 'process',
       header: t.columns.process,
+      width: '56px',
       align: 'center',
       render: (row) => row.processText,
     },
     {
       key: 'shift',
       header: t.columns.shift,
+      width: '72px',
       align: 'center',
       render: (row) => (row.shiftIdText == null ? t.blank : shiftLabel(row.shiftIdText)),
     },
     {
       key: 'orderQty',
       header: t.columns.orderQty,
+      width: '56px',
       align: 'end',
       render: (row) => row.orderQtyText,
     },
     {
       key: 'goodQty',
       header: t.columns.goodQty,
+      width: '56px',
       align: 'end',
       render: (row) => qtyCell(row.goodQtyText),
     },
     {
       key: 'defectQty',
       header: t.columns.defectQty,
+      width: '56px',
       align: 'end',
       render: (row) => qtyCell(row.defectQtyText),
     },
@@ -166,6 +164,7 @@ export const WorkOrderTable = ({
           {
             key: 'holdQty',
             header: t.columns.holdQty,
+            width: '56px',
             align: 'end',
             render: (row) => qtyCell(row.holdQtyText),
           } satisfies Column<WorkOrderRow>,
@@ -176,6 +175,7 @@ export const WorkOrderTable = ({
           {
             key: 'scrapQty',
             header: t.columns.scrapQty,
+            width: '72px',
             align: 'end',
             render: (row) => qtyCell(row.scrapQtyText),
           } satisfies Column<WorkOrderRow>,
@@ -186,6 +186,7 @@ export const WorkOrderTable = ({
           {
             key: 'reworkQty',
             header: t.columns.reworkQty,
+            width: '72px',
             align: 'end',
             render: (row) => qtyCell(row.reworkQtyText),
           } satisfies Column<WorkOrderRow>,
@@ -194,6 +195,7 @@ export const WorkOrderTable = ({
     {
       key: 'achievementRate',
       header: t.columns.achievementRate,
+      width: '96px',
       align: 'end',
       sortable: sortable('achievementRate'),
       render: (row) => row.achievementRateText,
@@ -201,6 +203,7 @@ export const WorkOrderTable = ({
     {
       key: 'statusCode',
       header: t.columns.statusCode,
+      width: compact ? '136px' : '88px',
       align: 'center',
       sortable: sortable('statusCode'),
       render: (row) =>
@@ -216,6 +219,7 @@ export const WorkOrderTable = ({
     {
       key: 'plannedEndAt',
       header: t.columns.plannedEndAt,
+      width: '120px',
       align: 'center',
       render: (row) => {
         const text = formatPlantShortDateTime(row.plannedEndAt) ?? row.plannedEndAtText;
@@ -231,6 +235,7 @@ export const WorkOrderTable = ({
   const columns = compact
     ? allColumns.filter((column) => !COMPACT_HIDDEN.has(column.key))
     : allColumns;
+  const columnsKey = compact ? COMPACT_COLUMNS_KEY : LIST_COLUMNS_KEY;
 
   if (isError) {
     return (
@@ -248,23 +253,28 @@ export const WorkOrderTable = ({
       {head}
       {isLoading && <p role="status">{t.loading}</p>}
 
-      <div
+      <ListTable
+        key={columnsKey}
+        label={t.title}
+        storageKey={columnsKey}
         className={compact ? 'work-order-progress-table is-compact' : 'work-order-progress-table'}
-        {...rowPickHandlers}
-      >
-        <Table
-          density="compact"
-          caption={t.title}
-          columns={columns}
-          rows={rows}
-          getRowId={(row) => String(row.workOrderId)}
-          sort={toTableSort(sort)}
-          onSortChange={(next) => {
-            onSort(next === null ? sort.key : (next.key as SortKey));
-          }}
-          empty={<EmptyState title={t.empty} />}
-        />
-      </div>
+        columns={columns}
+        rows={rows}
+        getRowId={(row) => String(row.workOrderId)}
+        pick={{
+          currentId: selectedWorkOrderId === null ? null : String(selectedWorkOrderId),
+          onPick: (row) => {
+            onSelect(row.workOrderId);
+          },
+          columnKey: 'workOrderNo',
+          label: (row) => t.select(row.workOrderNo),
+        }}
+        sort={toTableSort(sort)}
+        onSortChange={(next) => {
+          onSort(next === null ? sort.key : (next.key as SortKey));
+        }}
+        empty={<EmptyState title={t.empty} />}
+      />
       {footer}
     </section>
   );

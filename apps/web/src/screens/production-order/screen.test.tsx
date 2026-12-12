@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { SessionProvider, type Session } from '../../patterns/session';
 import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
+import { headerText } from '../../test/header-text';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import { ProductionOrderScreen } from './screen';
 import { reasonHelpText, reasonLabel } from './worklist-chips';
@@ -285,7 +286,7 @@ describe('작업지시 목록 작업함', () => {
     render({ orders: [REVIEW] });
     const link = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
     const row = link.closest('tr')!;
-    const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent);
+    const headers = screen.getAllByRole('columnheader').map(headerText);
     expect(headers.slice(headers.indexOf(t.list.columns.itemCode))).toEqual(
       expect.arrayContaining([
         t.list.columns.itemCode,
@@ -315,7 +316,7 @@ describe('작업지시 목록 작업함', () => {
     });
     const link = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
     const row = link.closest('tr')!;
-    const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent);
+    const headers = screen.getAllByRole('columnheader').map(headerText);
     expect(headers).toContain(t.list.columns.planQty);
     expect(headers).not.toContain('편성 중 수량');
     expect(headers).not.toContain('편성 완료 수량');
@@ -329,8 +330,8 @@ describe('작업지시 목록 작업함', () => {
   it('기본 조건은 「전체」이고 처리 상태를 목록에 보인다(C-17)', async () => {
     const { requests } = render({ orders: [REVIEW, DONE_BLOCKED, DONE_READY] });
 
-    const row = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
-    expect(within(row).getByText(t.status.ACTION_REQUIRED)).toBeVisible();
+    const link = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
+    expect(within(link.closest('tr')!).getByText(t.status.ACTION_REQUIRED)).toBeVisible();
     expect(await screen.findByRole('link', { name: t.list.openRow('SYN-PO-703') })).toBeVisible();
     const queries = requests
       .filter((request) => path(request) === '/planning/production-orders')
@@ -485,7 +486,7 @@ describe('작업지시 목록 작업함', () => {
       ['SYN-PO-712', '배포 완료'],
       ['SYN-PO-713', '취소'],
     ] as const) {
-      const row = screen.getByRole('link', { name: t.list.openRow(no) });
+      const row = screen.getByRole('link', { name: t.list.openRow(no) }).closest('tr')!;
       expect(within(row).getByText(label, { exact: true })).toBeVisible();
     }
   });
@@ -494,7 +495,8 @@ describe('작업지시 목록 작업함', () => {
     const unknown = order(741, 'SYN-PO-741', { status: 'DONE', reasons: [] }, 1, 'NEW_STATE');
     render({ orders: [unknown] }, '/production/production-orders?state=ALL');
 
-    const row = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-741') });
+    const link = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-741') });
+    const row = link.closest('tr')!;
     expect(within(row).getByText('NEW_STATE')).toBeVisible();
     expect(within(row).queryByText(/\d+ \/ \d+/)).toBeNull();
   });
@@ -528,8 +530,8 @@ describe('작업지시 목록 작업함', () => {
       ['SYN-PO-732', '0 / 2'],
       ['SYN-PO-733', '0 / 0'],
     ] as const) {
-      const row = await screen.findByRole('link', { name: t.list.openRow(no) });
-      expect(within(row).getByText(text)).toBeVisible();
+      const link = await screen.findByRole('link', { name: t.list.openRow(no) });
+      expect(within(link.closest('tr')!).getByText(text)).toBeVisible();
     }
   });
 
@@ -612,7 +614,8 @@ describe('작업지시 목록 작업함', () => {
     const user = userEvent.setup();
     render({ orders: [REVIEW] });
 
-    const row = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
+    const link = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
+    const row = link.closest('tr')!;
     await user.click(within(row).getByRole('checkbox'));
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/production\/production-orders$/);
     await user.click(within(row).getByText('SYN-PO-701'));
@@ -658,8 +661,8 @@ describe('작업지시 목록 작업함', () => {
 
     const blocked = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-702') });
     const ready = screen.getByRole('link', { name: t.list.openRow('SYN-PO-703') });
-    await user.click(within(blocked).getByRole('checkbox'));
-    await user.click(within(ready).getByRole('checkbox'));
+    await user.click(within(blocked.closest('tr')!).getByRole('checkbox'));
+    await user.click(within(ready.closest('tr')!).getByRole('checkbox'));
     await user.click(screen.getByRole('button', { name: t.bulk.release }));
 
     const dialog = screen.getByRole('dialog', { name: t.bulk.releaseDialog.title });
@@ -691,7 +694,8 @@ describe('작업지시 목록 작업함', () => {
     await user.click(
       within(result).getByRole('button', { name: messages.screenPatterns.bulkResult.onlyPartial }),
     );
-    const narrowed = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-702') });
+    const narrowedLink = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-702') });
+    const narrowed = narrowedLink.closest('tr')!;
     expect(
       within(narrowed).queryByText(messages.screenPatterns.bulkResult.outcome.partial),
     ).toBeNull();
@@ -704,7 +708,7 @@ describe('작업지시 목록 작업함', () => {
     render({ orders: [DONE_BLOCKED], released: [9002] }, '/production/production-orders?state=ALL');
 
     const blocked = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-702') });
-    await user.click(within(blocked).getByRole('checkbox'));
+    await user.click(within(blocked.closest('tr')!).getByRole('checkbox'));
     await user.click(screen.getByRole('button', { name: t.bulk.release }));
     const dialog = screen.getByRole('dialog', { name: t.bulk.releaseDialog.title });
     await within(dialog).findByText(t.bulk.releaseDialog.forecast(0, 0, 1, 0));
@@ -716,10 +720,22 @@ describe('작업지시 목록 작업함', () => {
   it('체크박스는 행마다 다른 이름이다(C-1)', async () => {
     render({ orders: [DONE_READY] }, '/production/production-orders?state=RELEASE_PENDING');
 
-    const row = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-703') });
+    const link = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-703') });
     expect(
-      within(row).getByRole('checkbox', { name: t.list.checkRow('SYN-PO-703') }),
+      within(link.closest('tr')!).getByRole('checkbox', { name: t.list.checkRow('SYN-PO-703') }),
     ).toBeVisible();
+  });
+
+  it('머리의 전체 선택은 이 쪽 줄을 모두 고르고 다시 누르면 모두 푼다', async () => {
+    const user = userEvent.setup();
+    render({ orders: [DONE_BLOCKED, DONE_READY] }, '/production/production-orders?state=ALL');
+
+    await screen.findByRole('link', { name: t.list.openRow('SYN-PO-703') });
+    const all = screen.getByRole('checkbox', { name: t.list.checkAll });
+    await user.click(all);
+    expect(screen.getByText(t.bulk.selected(2))).toBeVisible();
+    await user.click(all);
+    expect(screen.getByText(t.bulk.selected(0))).toBeVisible();
   });
 
   it('위 줄 사업부(OA)의 공장 것만 조회한다 — 부품 공장 계획은 섞이지 않는다', async () => {
@@ -776,7 +792,7 @@ describe('작업지시 목록 작업함', () => {
     });
 
     const ready = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-703') });
-    await user.click(within(ready).getByRole('checkbox'));
+    await user.click(within(ready.closest('tr')!).getByRole('checkbox'));
     await user.click(screen.getByRole('button', { name: t.bulk.release }));
     const dialog = screen.getByRole('dialog', { name: t.bulk.releaseDialog.title });
     await within(dialog).findByText(t.bulk.releaseDialog.forecast(1, 0, 0, 1));

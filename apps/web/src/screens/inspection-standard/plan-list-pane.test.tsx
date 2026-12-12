@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { headerText } from '../../test/header-text';
 import { DEFAULT_PLAN_FILTERS } from './code-options';
 import { toPageView } from './pagination';
 import { inspectionPlanFixtures } from './fixtures';
@@ -42,9 +43,7 @@ describe('PlanListPane — 목록 표시', () => {
   it('유형과 품목·상태·사용 열을 낸다 — 기준코드 · 기준명 · 승인 열은 없다', () => {
     renderPane();
 
-    const headers = screen
-      .getAllByRole('columnheader')
-      .map((cell) => cell.textContent?.replace('drag_indicator', ''));
+    const headers = screen.getAllByRole('columnheader').map(headerText);
     expect(headers).toEqual(['검사 유형', '품목코드', '품목명', '상태', '사용 유무']);
   });
 
