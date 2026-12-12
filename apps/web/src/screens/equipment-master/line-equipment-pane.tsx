@@ -1,11 +1,12 @@
-import { Button, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
+import { Button, type Column, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { UsageChip } from '../../patterns/usage-chip';
 import { type CodeOption, statusLabel } from './code-options';
 import type { Equipment } from './types';
-import { useColumnWidths } from '../../patterns/column-resize';
 
 const t = messages.equipmentMaster;
 
@@ -35,33 +36,44 @@ export const LineEquipmentPane = ({
     {
       key: 'equipmentCode',
       header: t.fields.equipmentCode,
+      width: '144px',
       render: (row) => (
         <button type="button" className="link-cell" onClick={() => onEdit(row)}>
           {row.equipmentCode}
         </button>
       ),
     },
-    { key: 'equipmentName', header: t.fields.equipmentName },
+    {
+      key: 'equipmentName',
+      header: t.fields.equipmentName,
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.equipmentName}>
+          {row.equipmentName}
+        </CutHint>
+      ),
+    },
     {
       key: 'equipmentTypeCode',
       header: t.fields.equipmentType,
       align: 'center',
+      width: '104px',
       render: (row) => typeLabelOf(row.equipmentTypeCode),
     },
     {
       key: 'statusCode',
       header: t.fields.status,
       align: 'center',
+      width: '96px',
       render: (row) => statusLabel(row.statusCode, statusOptions),
     },
     {
       key: 'isActive',
       header: t.fields.isActive,
       align: 'center',
+      width: '88px',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
   ];
-  const resizable = useColumnWidths('omf-mes:equipment-master:columns:line-equipments', columns);
 
   const listSlot = (): ReactNode => {
     if (loadError !== null && loadError !== undefined) return loadError;
@@ -75,16 +87,14 @@ export const LineEquipmentPane = ({
     }
 
     return (
-      <div className="equipment-master-table" style={resizable.style}>
-        <Table
-          density="compact"
-          caption={<span className="equipment-master-table-caption">{t.tabs.equipment}</span>}
-          columns={resizable.columns}
-          rows={items}
-          getRowId={(row) => String(row.equipmentId)}
-          empty={<EmptyState size="sm" live title={t.lineEquipment.emptyTitle} />}
-        />
-      </div>
+      <ListTable
+        label={t.tabs.equipment}
+        storageKey="omf-mes:equipment-master:columns:line-equipments"
+        columns={columns}
+        rows={items}
+        getRowId={(row) => String(row.equipmentId)}
+        empty={<EmptyState size="sm" live title={t.lineEquipment.emptyTitle} />}
+      />
     );
   };
 

@@ -1,13 +1,20 @@
 import { type Column, EmptyState } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
-import { BoardTable } from '../../patterns/board-table';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { describeLedgerRef, readLedgerRef } from './ledger-ref';
 import type { CodeNameOf } from './queries';
 import type { DocumentProgressStepView } from './types';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 
 const t = messages.documentProgress;
+
+const oneLine = (text: string) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 export const formatStepAt = (value: string): string => {
   return formatPlantDateTime(value) ?? value;
@@ -32,12 +39,12 @@ export const buildStepColumns = (stepName: CodeNameOf): Column<DocumentProgressS
     key: 'actorName',
     header: t.steps.actor,
     width: '152px',
-    render: (step) => step.actorName ?? t.steps.systemActor,
+    render: (step) => oneLine(step.actorName ?? t.steps.systemActor),
   },
   {
     key: 'ledger',
     header: t.steps.ledger,
-    render: (step) => describeLedgerRef(readLedgerRef(step)),
+    render: (step) => oneLine(describeLedgerRef(readLedgerRef(step))),
   },
 ];
 
@@ -52,10 +59,10 @@ export const StepsPane = ({ steps, stepName }: StepsPaneProps) => (
       <h3>{t.steps.caption}</h3>
       <span className="detail-section-count">{messages.common.paneList.count(steps.length)}</span>
     </div>
-    <BoardTable
+    <ListTable
       label={t.steps.caption}
-      widthKey="omf-mes:document-progress:columns:steps"
-      fit
+      storageKey="omf-mes:document-progress:columns:steps"
+      scrollX={false}
       columns={buildStepColumns(stepName)}
       rows={steps}
       getRowId={(step) => `${step.stepCode}:${step.occurredAt}`}

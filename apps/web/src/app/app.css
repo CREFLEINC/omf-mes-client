@@ -8494,10 +8494,6 @@ dialog.routing-history-dialog {
   overflow-x: auto;
 }
 
-.equipment-master-inspection-table table {
-  min-width: 38rem;
-}
-
 .equipment-master-table th {
   white-space: nowrap;
 }
@@ -10223,8 +10219,7 @@ dialog.routing-history-dialog {
   overflow-x: auto;
 }
 
-.notice-table caption,
-.notice-ack-table caption {
+.notice-table caption {
   position: absolute;
   width: 1px;
   height: 1px;

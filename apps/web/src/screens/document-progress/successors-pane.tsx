@@ -1,7 +1,8 @@
 import { Button, type Column, EmptyState } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
-import { BoardTable } from '../../patterns/board-table';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { documentTypeName } from './document-types';
 import { judgeScreenOpen, type ScreenRouteTable } from './screen-routes';
 import type { DocumentSuccessorView } from './types';
@@ -27,7 +28,11 @@ export const buildSuccessorColumns = (
     {
       key: 'successorNo',
       header: t.successors.documentNo,
-      render: (successor) => successor.successorNo,
+      render: (successor) => (
+        <CutHint className="cut-hint-text" text={successor.successorNo}>
+          {successor.successorNo}
+        </CutHint>
+      ),
     },
     {
       key: 'qty',
@@ -83,10 +88,10 @@ export const SuccessorsPane = ({ successors, routes, onOpen }: SuccessorsPanePro
         {messages.common.paneList.count(successors.length)}
       </span>
     </div>
-    <BoardTable
+    <ListTable
       label={t.successors.caption}
-      widthKey="omf-mes:document-progress:columns:successors"
-      fit
+      storageKey="omf-mes:document-progress:columns:successors"
+      scrollX={false}
       columns={buildSuccessorColumns(routes, onOpen, successors)}
       rows={successors}
       getRowId={(successor) => `${successor.successorTypeCode}:${String(successor.successorId)}`}
