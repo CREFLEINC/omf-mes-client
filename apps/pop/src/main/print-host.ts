@@ -1,4 +1,3 @@
-
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 
 import { RAW_PRINTER_HELPER } from './raw-print';

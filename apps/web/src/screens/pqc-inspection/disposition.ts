@@ -1,4 +1,3 @@
-
 export type DispositionChoice = 'REWORK' | 'SCRAP';
 
 export type DispositionState = DispositionChoice | null;

@@ -1,4 +1,3 @@
-
 export const EXPIRY_SOON_DAYS = 30;
 
 export type ExpiryState = 'none' | 'soon' | 'passed';

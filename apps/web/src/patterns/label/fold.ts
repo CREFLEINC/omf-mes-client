@@ -1,4 +1,3 @@
-
 export interface FoldedRows<T> {
   shown: T[];
   hidden: number;

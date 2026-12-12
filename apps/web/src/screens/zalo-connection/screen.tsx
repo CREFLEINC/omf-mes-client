@@ -208,8 +208,7 @@ export const ZaloConnectionScreen = () => {
     try {
       await navigator.clipboard.writeText(params);
       toast.show({ variant: 'success', description: t.state.copied });
-    } catch {
-    }
+    } catch {}
   };
 
   const isDirty = (section: SaveSection): boolean =>

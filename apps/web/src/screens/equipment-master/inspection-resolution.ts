@@ -22,4 +22,3 @@ export const resolutionText = (
 
   return label === undefined ? t.resolution.groupUnknown : t.resolution.group(label);
 };
-

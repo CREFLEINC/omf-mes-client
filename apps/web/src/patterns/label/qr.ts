@@ -1,4 +1,3 @@
-
 import { encodeQr } from '@omf-mes/ui';
 
 import { fillRect, type LabelBitmap } from './bitmap';

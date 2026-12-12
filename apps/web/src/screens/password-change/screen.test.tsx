@@ -98,8 +98,7 @@ const createCountingFetch = (
 ): { fetch: StubFetch; count: () => number; bodies: () => unknown[]; release: () => void } => {
   const stub = createStubFetch(routes);
   const sent: unknown[] = [];
-  let release = (): void => {
-  };
+  let release = (): void => {};
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });

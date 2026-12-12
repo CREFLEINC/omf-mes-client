@@ -16,8 +16,7 @@ const screenFiles = (): string[] => {
       try {
         statSync(path);
         found.push(path);
-      } catch {
-      }
+      } catch {}
     }
   }
 

@@ -1,4 +1,3 @@
-
 export type ControlLevelCode = 'BLOCK' | 'WARN' | 'OFF';
 
 export type DecisionCode = 'PASSED' | 'BLOCKED' | 'WARNED' | 'OVERRIDDEN';

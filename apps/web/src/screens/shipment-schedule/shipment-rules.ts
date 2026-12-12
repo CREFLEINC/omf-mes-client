@@ -1,11 +1,7 @@
 import type { ShipmentRow } from './shipment-types';
 
 export type ShipmentFlow =
-  | 'completed'
-  | 'legacyUnconfirmed'
-  | 'expeditedUnconfirmed'
-  | 'confirmed'
-  | 'cancelled';
+  'completed' | 'legacyUnconfirmed' | 'expeditedUnconfirmed' | 'confirmed' | 'cancelled';
 
 const isPopCompleted = (row: ShipmentRow): boolean => row.completedTerminalCode !== null;
 

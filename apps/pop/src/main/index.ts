@@ -607,8 +607,7 @@ async function main(): Promise<void> {
     try {
       mkdirSync(logDir, { recursive: true });
       appendPrintLog(join(logDir, 'flow.log'), `${line.slice(0, 2000)}\n`);
-    } catch {
-    }
+    } catch {}
   });
 
   const currentServerTarget = () =>
@@ -697,8 +696,7 @@ async function main(): Promise<void> {
               reason,
             }),
           );
-        } catch {
-        }
+        } catch {}
       };
 
       const noteFailure = (
@@ -719,8 +717,7 @@ async function main(): Promise<void> {
               reason: reasonOf(cause),
             }),
           );
-        } catch {
-        }
+        } catch {}
       };
 
       await printer.print(rendition, { kind: 'file', filePath });
@@ -993,8 +990,7 @@ function sayAndExit(message: string, code: number): void {
 
   try {
     writeFileSync(path, `${new Date().toISOString()}  ${message}\n`, 'utf8');
-  } catch {
-  }
+  } catch {}
 
   app.exit(code);
 }

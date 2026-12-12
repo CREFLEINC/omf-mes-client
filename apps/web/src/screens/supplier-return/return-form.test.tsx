@@ -31,8 +31,7 @@ const setIssuedTime = (value: string): void => {
   fireEvent.change(screen.getByLabelText(t.fields.issuedTime), { target: { value } });
 };
 
-const noop = (): void => {
-};
+const noop = (): void => {};
 
 const renderForm = (overrides: Partial<ReturnFormProps> = {}) =>
   render(

@@ -1,4 +1,3 @@
-
 export type CardRouteTable = Readonly<Record<string, string>>;
 
 export const CARD_ROUTES: CardRouteTable = {};

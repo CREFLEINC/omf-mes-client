@@ -732,8 +732,7 @@ describe('LoginScreen — 보내는 동안과 그 뒤', () => {
   });
 
   it('나가는 동안 버튼이 잠기고 그 사유가 보인다', async () => {
-    let release = (): void => {
-    };
+    let release = (): void => {};
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
@@ -766,8 +765,7 @@ describe('LoginScreen — 보내는 동안과 그 뒤', () => {
   });
 
   it('나가는 중에 값을 고쳐도 성공 이동이 그대로 일어난다', async () => {
-    let release = (): void => {
-    };
+    let release = (): void => {};
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
@@ -798,8 +796,7 @@ describe('LoginScreen — 보내는 동안과 그 뒤', () => {
   });
 
   it('나가는 중에 값을 고쳐도 도착한 401의 배너는 선다', async () => {
-    let release = (): void => {
-    };
+    let release = (): void => {};
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });

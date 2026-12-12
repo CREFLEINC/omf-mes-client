@@ -119,8 +119,7 @@ const renderScreenAwaitingResponse = (
   search: string,
 ): { release: () => void; user: ReturnType<typeof userEvent.setup> } => {
   const stub = createStubFetch(routes);
-  let release = (): void => {
-  };
+  let release = (): void => {};
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });

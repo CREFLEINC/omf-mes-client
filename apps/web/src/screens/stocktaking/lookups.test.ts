@@ -25,8 +25,7 @@ const source = (overrides: Partial<ReferenceSource> = {}): ReferenceSource => ({
 const lookup = (overrides: Partial<LookupResult> = {}): LookupResult => ({
   ...source(),
   entries: [...source().entries],
-  refetch: () => {
-  },
+  refetch: () => {},
   ...overrides,
 });
 

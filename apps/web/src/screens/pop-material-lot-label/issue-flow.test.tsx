@@ -30,8 +30,7 @@ afterEach(() => {
   try {
     window.localStorage.removeItem(PRINTER_STORAGE_KEY);
     window.localStorage.removeItem(ISSUE_UNIT_STORAGE_KEY);
-  } catch {
-  }
+  } catch {}
 });
 
 type SaveFn = (...args: unknown[]) => Promise<string>;

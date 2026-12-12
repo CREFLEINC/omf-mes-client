@@ -63,8 +63,7 @@ interface EndingState {
 }
 
 type DialogState =
-  | { mode: 'create' }
-  | { mode: 'edit'; operationPolicyId: number; scopeLabel: string };
+  { mode: 'create' } | { mode: 'edit'; operationPolicyId: number; scopeLabel: string };
 
 const todayText = (): string => {
   const now = new Date();

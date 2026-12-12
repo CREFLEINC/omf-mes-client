@@ -1,4 +1,3 @@
-
 export const QTY_SCALE = 6;
 
 const QUANTITY_PATTERN = /^(\d+)(?:\.(\d+))?$/;

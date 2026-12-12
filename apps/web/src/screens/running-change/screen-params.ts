@@ -1,4 +1,3 @@
-
 export const WORK_ORDER_PARAM = 'workOrderId';
 
 export const LOT_PARAM = 'lotId';

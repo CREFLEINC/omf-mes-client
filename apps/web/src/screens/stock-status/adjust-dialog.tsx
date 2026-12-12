@@ -171,8 +171,7 @@ export const AdjustDialog = ({
           ? { ...filterQuery, warehouseId, itemId: target.itemId, itemTypeCode }
           : target.kind === 'lot'
             ? { ...filterQuery, warehouseId, lotId: target.lotId, itemTypeCode }
-            :
-              { warehouseId, includeZero: true, itemTypeCode };
+            : { warehouseId, includeZero: true, itemTypeCode };
   const balances = useAdjustBalances(balanceQuery);
   const variance = useCountVarianceLines(isCount ? target.inventoryCountId : null);
   const varianceLines = useMemo(() => variance.data?.lines ?? [], [variance.data]);
@@ -551,9 +550,7 @@ export const AdjustDialog = ({
         open={confirming === null}
         onClose={close}
         closeOnBackdropClick={false}
-        title={
-          t.title
-        }
+        title={t.title}
         footer={
           <div className="confirm-foot">
             <p id={summaryId} className="field-note stock-adjust-summary" role="status">

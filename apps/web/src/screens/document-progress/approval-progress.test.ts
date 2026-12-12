@@ -150,8 +150,7 @@ describe('toStepProgressViews', () => {
     const [first] = toStepProgressViews(
       [
         approvalStep({
-          decisionCode:
-            '' as never ,
+          decisionCode: '' as never,
           decisionAt: '',
           decisionComment: '',
         }),

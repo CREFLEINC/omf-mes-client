@@ -98,8 +98,7 @@ export const usePaneSplit = (storageKey: string, initial = 1 / 3) => {
     setRatio(value);
     try {
       window.localStorage.setItem(storageKey, String(value));
-    } catch {
-    }
+    } catch {}
   };
 
   const style = {
@@ -160,8 +159,7 @@ const readFlag = (key: string): boolean => {
 const writeFlag = (key: string, value: boolean): void => {
   try {
     window.localStorage.setItem(key, value ? '1' : '0');
-  } catch {
-  }
+  } catch {}
 };
 
 export interface PaneCollapse {
@@ -649,8 +647,7 @@ export const usePaneLayout = (storageKey: string) => {
     setLayout(next);
     try {
       window.localStorage.setItem(storageKey, next);
-    } catch {
-    }
+    } catch {}
   };
 
   const className = layout === 'stack' ? 'po-board-split is-stacked' : 'po-board-split is-side';

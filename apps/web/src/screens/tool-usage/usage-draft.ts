@@ -64,9 +64,7 @@ export const hasInput = (draft: UsageDraft): boolean =>
   draft.shotCount.trim() !== '' || draft.baseQty.trim() !== '';
 
 export const digitsOnly = (value: string): string =>
-  value
-    .replace(/[^0-9]/g, '')
-    .replace(/^0+(?=\d)/u, '');
+  value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/u, '');
 
 export const decimalOnly = (value: string): string => {
   const cleaned = value.replace(/[^0-9.]/g, '');

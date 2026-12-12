@@ -1,4 +1,3 @@
-
 export const GROUP_BY_VALUES = ['REASON', 'EQUIPMENT', 'PERIOD'] as const;
 export type GroupBy = (typeof GROUP_BY_VALUES)[number];
 

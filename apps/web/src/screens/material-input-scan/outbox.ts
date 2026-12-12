@@ -56,8 +56,7 @@ const readStored = (): OutboxEntry[] => {
 const writeStored = (entries: readonly OutboxEntry[]): void => {
   try {
     globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-  } catch {
-  }
+  } catch {}
 };
 
 export const appendToStoredOutbox = (workerNo: string, body: MaterialConsumptionCreate): void => {

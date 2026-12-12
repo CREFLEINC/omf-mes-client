@@ -322,8 +322,7 @@ export const LotStatusTransitionPreparation = ({
             ? t.notes.detailLoading
             : detail.isError
               ? t.notes.detailFailed
-              :
-                (selectedHold !== undefined && token !== undefined) || selectedHold === undefined
+              : (selectedHold !== undefined && token !== undefined) || selectedHold === undefined
                 ? null
                 : t.notes.lockUnknown;
   }

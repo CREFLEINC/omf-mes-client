@@ -23,6 +23,5 @@ export const writeShortcutPaths = (paths: readonly string[] | null): void => {
   try {
     if (paths === null) window.localStorage.removeItem(STORAGE_KEY);
     else window.localStorage.setItem(STORAGE_KEY, JSON.stringify(paths));
-  } catch {
-  }
+  } catch {}
 };

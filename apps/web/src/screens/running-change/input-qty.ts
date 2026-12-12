@@ -1,4 +1,3 @@
-
 export type QtyDraft = string;
 
 export type QtyProblem = 'empty' | 'format' | 'notPositive';

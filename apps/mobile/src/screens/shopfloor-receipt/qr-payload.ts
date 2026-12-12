@@ -1,4 +1,3 @@
-
 const PREFIX = 'OMF-GIL';
 const SEPARATOR = '|';
 

@@ -1,10 +1,7 @@
 import type { OperationPolicyEffective } from './types';
 
 export type ConversionState =
-  | { kind: 'loading' }
-  | { kind: 'off' }
-  | { kind: 'unset' }
-  | { kind: 'ready'; ratio: number };
+  { kind: 'loading' } | { kind: 'off' } | { kind: 'unset' } | { kind: 'ready'; ratio: number };
 
 const resolvedNumber = (policy: OperationPolicyEffective | undefined): number | null => {
   if (policy === undefined || !policy.resolved) return null;

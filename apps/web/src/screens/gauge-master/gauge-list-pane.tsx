@@ -203,61 +203,60 @@ export const useGaugeListPane = ({
     );
   };
 
-  const filter =
-    (
-      <div className="filter-bar gauge-master-filter">
-        {plantSelect !== null && (
-          <SelectField
-            label={t.fields.plant}
-            options={plantSelect.options}
-            value={plantSelect.value}
-            onChange={(value) => setDraft((prev) => ({ ...prev, plantId: value }))}
-          />
-        )}
+  const filter = (
+    <div className="filter-bar gauge-master-filter">
+      {plantSelect !== null && (
         <SelectField
-          label={t.fields.gaugeType}
-          options={[{ value: '', label: t.filters.typeAll }, ...typeOptions]}
-          value={draft.equipmentTypeCode}
-          onChange={(value) => setDraft((prev) => ({ ...prev, equipmentTypeCode: value }))}
-          note={typeOptionsNote}
+          label={t.fields.plant}
+          options={plantSelect.options}
+          value={plantSelect.value}
+          onChange={(value) => setDraft((prev) => ({ ...prev, plantId: value }))}
         />
-        <SearchInput
-          containerClassName="gauge-master-search"
-          label={t.filters.searchLabel}
-          placeholder={t.filters.searchPlaceholder}
-          value={draft.q}
-          onChange={(event) => setDraft((prev) => ({ ...prev, q: event.target.value }))}
-          onSearch={(value) => applyDraft({ q: value })}
-          clearLabel={messages.common.clear}
-        />
-        <SelectField
-          label={t.filters.statusLabel}
-          options={STATUS_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
-          value={appliedFilters.status}
-          onChange={(value) =>
-            onApplyFilters({ ...appliedFilters, status: value as GaugeStatusFilter })
-          }
-        />
-        <SelectField
-          label={t.filters.calibrationLabel}
-          options={[...CALIBRATION_OPTIONS]}
-          value={appliedFilters.overdueOnly ? 'overdue' : 'all'}
-          onChange={(value) =>
-            onApplyFilters({ ...appliedFilters, overdueOnly: value === 'overdue' })
-          }
-        />
-        <div className="field-cell field-cell-unlabeled gauge-master-filter-actions">
-          <div className="filter-actions">
-            <Button onClick={() => applyDraft()}>{messages.common.search}</Button>
-            {isChanged && (
-              <Button variant="outlined" onClick={resetAll}>
-                {messages.common.reset}
-              </Button>
-            )}
-          </div>
+      )}
+      <SelectField
+        label={t.fields.gaugeType}
+        options={[{ value: '', label: t.filters.typeAll }, ...typeOptions]}
+        value={draft.equipmentTypeCode}
+        onChange={(value) => setDraft((prev) => ({ ...prev, equipmentTypeCode: value }))}
+        note={typeOptionsNote}
+      />
+      <SearchInput
+        containerClassName="gauge-master-search"
+        label={t.filters.searchLabel}
+        placeholder={t.filters.searchPlaceholder}
+        value={draft.q}
+        onChange={(event) => setDraft((prev) => ({ ...prev, q: event.target.value }))}
+        onSearch={(value) => applyDraft({ q: value })}
+        clearLabel={messages.common.clear}
+      />
+      <SelectField
+        label={t.filters.statusLabel}
+        options={STATUS_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
+        value={appliedFilters.status}
+        onChange={(value) =>
+          onApplyFilters({ ...appliedFilters, status: value as GaugeStatusFilter })
+        }
+      />
+      <SelectField
+        label={t.filters.calibrationLabel}
+        options={[...CALIBRATION_OPTIONS]}
+        value={appliedFilters.overdueOnly ? 'overdue' : 'all'}
+        onChange={(value) =>
+          onApplyFilters({ ...appliedFilters, overdueOnly: value === 'overdue' })
+        }
+      />
+      <div className="field-cell field-cell-unlabeled gauge-master-filter-actions">
+        <div className="filter-actions">
+          <Button onClick={() => applyDraft()}>{messages.common.search}</Button>
+          {isChanged && (
+            <Button variant="outlined" onClick={resetAll}>
+              {messages.common.reset}
+            </Button>
+          )}
         </div>
       </div>
-    );
+    </div>
+  );
 
   const list = (
     <>

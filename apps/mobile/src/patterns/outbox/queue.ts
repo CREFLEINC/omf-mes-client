@@ -59,8 +59,7 @@ export const readQueue = async (): Promise<OutboxEntry[]> => {
     if (Array.isArray(parsed)) {
       return parsed as OutboxEntry[];
     }
-  } catch {
-  }
+  } catch {}
 
   await writeLocal(OUTBOX_BROKEN_KEY, stored);
 

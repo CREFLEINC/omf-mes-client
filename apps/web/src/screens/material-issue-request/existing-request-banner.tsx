@@ -23,9 +23,9 @@ export interface ExistingRequestBannerProps {
 export const ExistingRequestBanner = ({ requests, total, onShow }: ExistingRequestBannerProps) => {
   if (total === 0) return null;
 
-  const shown = requests.slice(0, SHOWN).map((request) =>
-    t.warnings.existingRequestItem(request.issueRequestNo, request.statusLabel),
-  );
+  const shown = requests
+    .slice(0, SHOWN)
+    .map((request) => t.warnings.existingRequestItem(request.issueRequestNo, request.statusLabel));
   const rest = total - shown.length;
   const list = [...shown, ...(rest > 0 ? [t.warnings.existingRequestsMore(rest)] : [])].join(', ');
   const text = t.warnings.existingRequests(total, list);

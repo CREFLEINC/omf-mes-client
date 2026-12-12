@@ -1,4 +1,3 @@
-
 export const DPI = 203;
 
 export const mm = (value: number): number => Math.round((value / 25.4) * DPI);

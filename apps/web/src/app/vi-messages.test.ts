@@ -131,8 +131,7 @@ const leaves = (value: unknown, path: string, found: [string, string][]): void =
       if (typeof made === 'string') {
         found.push([`${path}()`, made]);
       }
-    } catch {
-    }
+    } catch {}
 
     return;
   }

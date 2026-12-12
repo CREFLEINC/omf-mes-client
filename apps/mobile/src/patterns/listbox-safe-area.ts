@@ -1,4 +1,3 @@
-
 export interface ListboxRoom {
   triggerTop: number;
   triggerBottom: number;

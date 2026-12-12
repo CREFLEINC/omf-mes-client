@@ -133,8 +133,7 @@ const readStored = (): OutboxEntry[] => {
 const writeStored = (entries: readonly OutboxEntry[]): void => {
   try {
     globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-  } catch {
-  }
+  } catch {}
 };
 
 const postEntry = async (client: Client, entry: OutboxEntry): Promise<void> => {

@@ -153,12 +153,7 @@ export const NotificationCenterScreen = () => {
   const listPane = (): ReactNode => {
     if (periodState.kind === 'blocked') {
       return (
-        <EmptyState
-          size="sm"
-          live
-          title={t.empty.blockedTitle}
-          description={periodState.reason}
-        />
+        <EmptyState size="sm" live title={t.empty.blockedTitle} description={periodState.reason} />
       );
     }
 

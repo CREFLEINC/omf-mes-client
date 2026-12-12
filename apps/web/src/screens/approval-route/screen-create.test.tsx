@@ -45,8 +45,7 @@ const createRecordingFetch = (
 ): { fetch: StubFetch; requests: RecordedRequest[]; release: () => void } => {
   const requests: RecordedRequest[] = [];
   const stub = createStubFetch(routes);
-  let release = (): void => {
-  };
+  let release = (): void => {};
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });

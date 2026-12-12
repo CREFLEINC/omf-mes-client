@@ -315,8 +315,7 @@ const useItemLotBasis = <T>(itemId: number | null, select: (basis: ItemLotBasis 
             : backward !== undefined && backward.conversionRate > 0
               ? Math.round((1 / backward.conversionRate) * 1e6) / 1e6
               : null;
-      } catch {
-      }
+      } catch {}
 
       return {
         storage: { uomId: storageUomId, qtyPerPackage },

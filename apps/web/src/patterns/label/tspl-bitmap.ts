@@ -1,4 +1,3 @@
-
 import type { LabelBitmap } from './bitmap';
 
 const ascii = (text: string): number[] => Array.from(text, (character) => character.charCodeAt(0));

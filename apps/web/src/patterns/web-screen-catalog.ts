@@ -1,4 +1,3 @@
-
 export interface WebScreen {
   path: string;
   code: string;

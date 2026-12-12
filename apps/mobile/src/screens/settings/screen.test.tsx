@@ -221,8 +221,7 @@ describe('기기 등록 해제', () => {
   });
 
   it('큐를 읽기 전에는 확인을 막는다', async () => {
-    let release = () => {
-    };
+    let release = () => {};
     reads.gate = new Promise<void>((resolve) => {
       release = resolve;
     });

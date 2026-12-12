@@ -1,4 +1,3 @@
-
 const MEDIA_WIDTH_MM = 100;
 const MEDIA_HEIGHT_MM = 60;
 

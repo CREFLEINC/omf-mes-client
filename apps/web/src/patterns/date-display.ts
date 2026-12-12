@@ -1,4 +1,3 @@
-
 const pad2 = (value: number): string => String(value).padStart(2, '0');
 
 export const formatLocalDateTime = (at: Date | number): string => {

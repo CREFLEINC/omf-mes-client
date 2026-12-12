@@ -1,4 +1,3 @@
-
 const UUID_GROUP_ENDS = [8, 12, 16, 20] as const;
 
 const VERSION_BYTE = 6;

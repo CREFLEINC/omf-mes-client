@@ -50,8 +50,7 @@ export const setWorkerSession = (next: WorkerSession | null): void => {
   try {
     if (session === null) window.sessionStorage.removeItem(STORAGE_KEY);
     else window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-  } catch {
-  }
+  } catch {}
   emit();
 };
 

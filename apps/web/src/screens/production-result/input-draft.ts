@@ -42,8 +42,7 @@ const writeAll = (stored: Stored): void => {
       return;
     }
     globalThis.sessionStorage.setItem(INPUT_DRAFT_STORAGE_KEY, JSON.stringify(stored));
-  } catch {
-  }
+  } catch {}
 };
 
 const isDefectRow = (value: unknown): value is DefectRowDraft => {

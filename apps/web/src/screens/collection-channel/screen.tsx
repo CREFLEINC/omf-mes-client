@@ -374,7 +374,6 @@ export const CollectionChannelScreen = () => {
 
   return (
     <div className="screen">
-
       {optionsNote !== null && (
         <div className="banner-slot">
           <AlertBanner variant="warning">{optionsNote}</AlertBanner>

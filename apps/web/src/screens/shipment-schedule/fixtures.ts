@@ -1,4 +1,3 @@
-
 const BASE_LINE = {
   shipmentRequestLineId: 9701,
   lineNo: 1,

@@ -174,12 +174,6 @@ export const IssueSelectionPanel = ({
   const [only] = issues;
   if (only === undefined) return <PickIssueEmpty />;
   if (issues.length === 1)
-    return (
-      <IssuePanel
-        key={only.goodsIssueId}
-        issue={only}
-        onChanged={onChanged}
-      />
-    );
+    return <IssuePanel key={only.goodsIssueId} issue={only} onChanged={onChanged} />;
   return <BatchPostPanel issues={issues} approvalOf={approvalOf} onChanged={onChanged} />;
 };

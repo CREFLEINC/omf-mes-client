@@ -138,15 +138,8 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
   const write = useMasterWrite<CodeFormValues, HierarchyCode>({
     request: (values, headers) =>
       isCreateMode
-        ?
-          adapter.create(client, values, headers)
-        : adapter.update(
-            client,
-            selectedId ?? 0,
-            values,
-            detail.data?.processId ?? null,
-            headers,
-          ),
+        ? adapter.create(client, values, headers)
+        : adapter.update(client, selectedId ?? 0, values, detail.data?.processId ?? null, headers),
     etagPath: selectedId === null ? null : adapter.detailPath(selectedId),
     invalidateKeys: [adapter.keys.all, mappingKeys.all],
     knownFields: Object.values(adapter.serverFields),

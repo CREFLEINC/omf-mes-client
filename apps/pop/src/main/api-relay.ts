@@ -1,4 +1,3 @@
-
 export const API_PREFIX = '/api/';
 
 export const DROPPED_HEADERS = new Set([

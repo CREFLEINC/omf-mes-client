@@ -1,4 +1,3 @@
-
 interface PopCacheBridge {
   cache: {
     get: (key: string) => Promise<string | undefined>;
@@ -63,6 +62,5 @@ export const writeHoldReasons = async (
 
   try {
     await pop.cache.put(HOLD_REASON_CACHE_KEY, JSON.stringify(reasons), fetchedAt);
-  } catch {
-  }
+  } catch {}
 };

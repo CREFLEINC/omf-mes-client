@@ -1,4 +1,3 @@
-
 const EXP = new Uint8Array(512);
 const LOG = new Uint8Array(256);
 

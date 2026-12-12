@@ -15,11 +15,7 @@ import { serverReasonOf } from '../../patterns/server-reason';
 import { needsReissueReason, splitLotKeys, toLabelLot, type SplitMaterialLot } from './split-lots';
 
 export type SplitPrintOutcome =
-  | 'printed'
-  | 'printFailed'
-  | 'issueFailed'
-  | 'issueForbidden'
-  | 'notSent';
+  'printed' | 'printFailed' | 'issueFailed' | 'issueForbidden' | 'notSent';
 
 export interface SplitPrintResult {
   lotId: number;
@@ -128,8 +124,7 @@ const printOne = async (
 
   try {
     await reportMaterialLotLabelPrint(client, issue.documentIssueLogId, failureReason, workerNo);
-  } catch {
-  }
+  } catch {}
 
   return failureReason === null
     ? { lotId: lot.lotId, outcome: 'printed', message: null }

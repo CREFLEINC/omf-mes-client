@@ -1,4 +1,3 @@
-
 const PROFILE_NAME = /^[A-Za-z0-9_-]{1,20}$/;
 
 export interface LaunchProfile {

@@ -1,4 +1,3 @@
-
 import { createCanvas, fillRect, strokeRect, toPng } from './label-canvas.mjs';
 
 const pad = (value) => String(value).padStart(2, '0');

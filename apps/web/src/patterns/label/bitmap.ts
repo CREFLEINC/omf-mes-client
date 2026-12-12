@@ -1,4 +1,3 @@
-
 export const GLYPH_W = 5;
 export const GLYPH_H = 7;
 export const GLYPH_GAP = 1;

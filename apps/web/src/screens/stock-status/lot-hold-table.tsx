@@ -91,6 +91,5 @@ export const LotHoldTable = ({ holds, uomLookup }: LotHoldTableProps) => (
         empty={<EmptyState size="sm" live title={t.detail.holds.emptyTitle} />}
       />
     </div>
-
   </>
 );

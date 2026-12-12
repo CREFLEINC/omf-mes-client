@@ -298,7 +298,7 @@ export const popChrome = {
       OFFLINE: '종료',
       ERROR: '오류',
     },
-  } ,
+  },
   screenError: {
     title: '화면을 표시하지 못했습니다.',
     hint: '다시 시도해도 같으면 관리자에게 알려 주세요.',

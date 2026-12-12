@@ -1,4 +1,3 @@
-
 const pad = (value: number): string => String(value).padStart(2, '0');
 
 export interface Period {

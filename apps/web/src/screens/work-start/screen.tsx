@@ -733,12 +733,10 @@ export const WorkStartScreen = () => {
             {writeError !== null && (
               <PuNote tone="bad">
                 {isConflict(writeError)
-                  ?
-                    writeMode === 'restart'
+                  ? writeMode === 'restart'
                     ? (serverReasonOf(writeError) ?? t.result.conflict)
                     : t.result.conflict
-                  :
-                    [
+                  : [
                       writeMode === 'resume' ? t.result.resumeFailed : t.result.startFailed,
                       serverReasonOf(writeError),
                     ]

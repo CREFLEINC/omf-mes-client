@@ -1,4 +1,3 @@
-
 export const EXCESS_TAB_PATH = '/logistics/inbound-excess';
 
 export interface ExcessEntry {

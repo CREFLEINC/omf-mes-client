@@ -1,4 +1,3 @@
-
 import {
   type LotLabelFields,
   SAMPLE_LOT,
@@ -11,9 +10,7 @@ import {
 export type LabelKind = 'lot' | 'shipping';
 
 export type LabelSource =
-  | { kind: 'list' }
-  | { kind: 'sample'; label: LabelKind }
-  | { kind: 'file'; path: string };
+  { kind: 'list' } | { kind: 'sample'; label: LabelKind } | { kind: 'file'; path: string };
 
 export interface LabelCommand {
   source: LabelSource;

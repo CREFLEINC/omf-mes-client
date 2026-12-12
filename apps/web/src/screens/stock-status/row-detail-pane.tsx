@@ -68,8 +68,7 @@ export const RowDetailPane = ({
       key: 'lot',
       header: t.rowDetail.lotNo,
       width: '200px',
-      render: (lot) =>
-        lot.lotId === null ? t.values.noLot : (lot.lotNo ?? t.values.unknown),
+      render: (lot) => (lot.lotId === null ? t.values.noLot : (lot.lotNo ?? t.values.unknown)),
     },
     {
       key: 'onHand',

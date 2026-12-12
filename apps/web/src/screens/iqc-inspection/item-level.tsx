@@ -121,6 +121,5 @@ export const storePendingLevel = (requestId: number, values: LevelDialogValues |
   try {
     if (values === null) window.localStorage.removeItem(pendingLevelKey(requestId));
     else window.localStorage.setItem(pendingLevelKey(requestId), JSON.stringify(values));
-  } catch {
-  }
+  } catch {}
 };

@@ -300,8 +300,7 @@ export const MaterialReturnScreen = () => {
             { label: t.pda.itemName, value: lot.itemName, caption: true },
             step === 'location' && qty !== null
               ? { label: t.pda.qty, value: qtyText(qty, lot.uomCode) }
-              :
-                lot.suggestedQty === null
+              : lot.suggestedQty === null
                 ? { label: t.pda.returnable, value: qtyText(lot.returnableQty, lot.uomCode) }
                 : { label: t.pda.left, value: qtyText(lot.suggestedQty, lot.uomCode) },
           ]}

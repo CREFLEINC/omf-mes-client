@@ -73,8 +73,7 @@ describe('단계 상태', () => {
     const [empty] = toStepProgressViews(
       [
         step({
-          decisionCode:
-            '' as never ,
+          decisionCode: '' as never,
           isCurrent: true,
         }),
       ],

@@ -1,4 +1,3 @@
-
 const DESIGN_WIDTH = 1024;
 const DESIGN_HEIGHT = 768;
 

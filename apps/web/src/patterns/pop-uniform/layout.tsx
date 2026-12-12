@@ -239,13 +239,9 @@ export const PuChip = ({ tone = 'idle', children }: { tone?: PuChipTone; childre
   <span className={cx('pu-chip', tone !== 'idle' && tone)}>{children}</span>
 );
 
-export const PuCount = ({
-  children,
-  tone,
-}: {
-  children: ReactNode;
-  tone?: 'primary';
-}) => <span className={cx('pu-count', tone)}>{children}</span>;
+export const PuCount = ({ children, tone }: { children: ReactNode; tone?: 'primary' }) => (
+  <span className={cx('pu-count', tone)}>{children}</span>
+);
 
 export type PuButtonVariant = 'default' | 'primary' | 'danger' | 'ghost';
 

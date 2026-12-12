@@ -375,9 +375,7 @@ export const PopOqcInspectionScreen = () => {
 
   const workBody = (() => {
     if (selectedId === null) {
-      return (
-        <PuEmpty icon="file" title={t.detail.nothingSelectedTitle} />
-      );
+      return <PuEmpty icon="file" title={t.detail.nothingSelectedTitle} />;
     }
     if (detail.isError) {
       return (

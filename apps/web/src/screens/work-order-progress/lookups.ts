@@ -71,8 +71,7 @@ export const useItemNames = (itemIds: readonly number[]): ItemNameLookup => {
 
       return itemId === undefined || item === undefined
         ? []
-        :
-          [[String(itemId), `${item.itemCode} · ${masterName(item, item.itemName)}`] as const];
+        : [[String(itemId), `${item.itemCode} · ${masterName(item, item.itemName)}`] as const];
     }),
   );
 

@@ -1,4 +1,3 @@
-
 import {
   type InspectionHubStatus,
   toInspectionHubStatus,

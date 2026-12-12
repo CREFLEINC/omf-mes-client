@@ -1,4 +1,3 @@
-
 export type ScreenRouteTable = Readonly<Record<string, string>>;
 
 export const SCREEN_ROUTES: ScreenRouteTable = {};

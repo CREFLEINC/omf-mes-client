@@ -10,10 +10,8 @@ export type CreatedPreset = 'week' | 'month';
 export const presetPeriod = (preset: CreatedPreset, today: Date): PeriodInput => {
   const from =
     preset === 'week'
-      ?
-        new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6)
-      :
-        new Date(
+      ? new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6)
+      : new Date(
           today.getFullYear(),
           today.getMonth() - 1,
           Math.min(today.getDate(), new Date(today.getFullYear(), today.getMonth(), 0).getDate()) +

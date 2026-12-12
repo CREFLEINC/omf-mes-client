@@ -383,8 +383,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             </NavItem>
           ) : null}
           {isSidebarCollapsed
-            ?
-              visibleGroups.map((group) => (
+            ? visibleGroups.map((group) => (
                 <SidebarItem
                   key={group.label}
                   icon={group.icon}

@@ -1,4 +1,3 @@
-
 import { ko, type Messages } from '../ko';
 
 import type { Translated } from './translated';

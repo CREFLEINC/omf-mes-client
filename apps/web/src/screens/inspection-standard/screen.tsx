@@ -1403,7 +1403,6 @@ export const InspectionStandardScreen = () => {
         ) : (
           <DisabledAction label={t.actions.obsolete} reason={obsoleteDisabledReason} />
         )}
-
       </>
     );
 
@@ -2266,9 +2265,7 @@ export const InspectionStandardScreen = () => {
           />
         )}
 
-        <div className="inspection-standard-detail">
-          {renderPlanPane()}
-        </div>
+        <div className="inspection-standard-detail">{renderPlanPane()}</div>
       </div>
 
       {renderPlanCreateDialog()}

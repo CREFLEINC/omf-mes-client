@@ -34,14 +34,12 @@ export const useWorkOrderStatusOptions = (): StatusOptions => {
         }),
       );
 
-      return (
-        [...data.items]
-          .sort((left, right) => left.displayOrder - right.displayOrder)
-          .map((value) => ({
-            value: value.code,
-            label: masterName(value, value.codeName),
-          }))
-      );
+      return [...data.items]
+        .sort((left, right) => left.displayOrder - right.displayOrder)
+        .map((value) => ({
+          value: value.code,
+          label: masterName(value, value.codeName),
+        }));
     },
   });
 

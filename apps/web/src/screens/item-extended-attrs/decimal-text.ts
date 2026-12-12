@@ -1,4 +1,3 @@
-
 const EXPONENT_NOTATION = /^(-?)(\d+)(?:\.(\d+))?e([+-]\d+)$/i;
 
 export const toDecimalText = (value: number): string => {

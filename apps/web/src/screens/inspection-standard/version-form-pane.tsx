@@ -250,7 +250,6 @@ export const VersionFormPane = ({
           disabled={isLocked || isAql}
           error={fieldErrors.acceptanceNumber}
         />
-
       </div>
 
       <div className="form-actions">

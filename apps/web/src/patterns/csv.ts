@@ -1,4 +1,3 @@
-
 const FORMULA_START = /^[=+\-@\t\r]/;
 
 const NUMERIC = /^[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?$/i;

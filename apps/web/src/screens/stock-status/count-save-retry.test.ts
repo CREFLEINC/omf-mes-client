@@ -157,8 +157,7 @@ describe('useCountLocationSave — 위치 여러 곳 저장(PR #1881 리뷰 Majo
           const items =
             locationId === LOC_A
               ? [uncountedLineResponse({ inventoryCountLineId: LINE_A, locationId: LOC_A })]
-              :
-                [
+              : [
                   countLineResponse({
                     inventoryCountLineId: LINE_B,
                     locationId: LOC_B,

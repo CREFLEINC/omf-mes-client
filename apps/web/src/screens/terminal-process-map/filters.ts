@@ -1,4 +1,3 @@
-
 export const LIST_PAGE_SIZES = [10, 20, 50] as const;
 export type ListPageSize = (typeof LIST_PAGE_SIZES)[number];
 export const DEFAULT_PAGE_SIZE: ListPageSize = 20;

@@ -311,8 +311,7 @@ export const PqcPanel = ({
   const lockedReason = isConfirmed
     ? null
     : roundLoadFailed
-      ? messages.httpError
-          .description
+      ? messages.httpError.description
       : roundLoading
         ? t.panel.roundLoading
         : producedQty === 0
@@ -389,7 +388,6 @@ export const PqcPanel = ({
   const FormOf = variant === 'split' ? SplitResultForm : ResultForm;
 
   if (variant === 'web') {
-
     if (target.statusCode === 'SKIPPED') {
       return (
         <div className="pqc-web">

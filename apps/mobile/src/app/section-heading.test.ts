@@ -22,9 +22,7 @@ const cssFiles = (): string[] => {
   return found;
 };
 
-const ALLOWED = [
-  'app/../screens/device-registration/screen.css :: .device-registration__info h2',
-];
+const ALLOWED = ['app/../screens/device-registration/screen.css :: .device-registration__info h2'];
 
 describe('구획 제목', () => {
   it('규칙을 한 자리에만 둔다', () => {

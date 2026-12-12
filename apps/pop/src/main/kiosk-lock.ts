@@ -1,4 +1,3 @@
-
 export interface KeyInput {
   type: string;
   key: string;

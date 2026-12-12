@@ -1146,7 +1146,6 @@ describe('InspectionStandardScreen — 라우팅 선택의 품목 의존', () =>
       screen.queryByText('선택 목록을 불러오지 못했습니다. 지금 저장된 값만 표시됩니다.'),
     ).not.toBeInTheDocument();
   });
-
 });
 
 const DEACTIVATE_PATH = `${PLANS_PATH}/3001:deactivate`;

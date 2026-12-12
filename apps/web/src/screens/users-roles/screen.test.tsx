@@ -2309,8 +2309,7 @@ describe('UsersRolesScreen 창·오류의 수명', () => {
     const neverEndingResponse = (): Response =>
       new Response(
         new ReadableStream({
-          start() {
-          },
+          start() {},
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } },
       );

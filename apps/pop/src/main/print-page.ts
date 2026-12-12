@@ -1,4 +1,3 @@
-
 export const PRINT_PAGE_FILE = 'index.html';
 
 export const labelFileName = (format: string): string => `label.${format}`;

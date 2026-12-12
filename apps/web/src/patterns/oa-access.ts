@@ -108,8 +108,7 @@ const writePlantMode = (userId: number, mode: PlantMode): void => {
   memoryPlantMode.set(userId, mode);
   try {
     globalThis.localStorage.setItem(plantModeKey(userId), mode);
-  } catch {
-  }
+  } catch {}
   plantModeListeners.forEach((listener) => {
     listener();
   });

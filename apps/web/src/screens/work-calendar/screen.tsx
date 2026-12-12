@@ -246,8 +246,7 @@ export const WorkCalendarScreen = ({
   const write = useMasterWrite<CalendarFormValues, WorkCalendar>({
     request: (formValues, headers) =>
       isCreate
-        ?
-          client.POST('/mdm/work-calendars', {
+        ? client.POST('/mdm/work-calendars', {
             params: { header: { 'Idempotency-Key': headers['Idempotency-Key'] } },
             body: toCalendarCreate(formValues),
           })
@@ -436,7 +435,6 @@ export const WorkCalendarScreen = ({
 
   return (
     <div className="screen">
-
       {listTruncated && (
         <div className="banner-slot">
           <AlertBanner variant="warning">
@@ -574,9 +572,7 @@ export const WorkCalendarScreen = ({
           values={values}
           onChange={changeValues}
           fieldErrors={{ ...write.fieldErrors, ...localErrors }}
-          banner={
-            <SaveErrorBanner error={write.error} onReload={() => void detail.refetch()} />
-          }
+          banner={<SaveErrorBanner error={write.error} onReload={() => void detail.refetch()} />}
           codeLockReason={codeLockReason}
           codeIsAuto={isCreate && autoCode !== null && values.calendarCode === autoCode}
           applicationCount={detail.data?.applicationCount ?? null}

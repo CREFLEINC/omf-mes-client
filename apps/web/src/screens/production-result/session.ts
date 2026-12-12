@@ -15,12 +15,7 @@ export const workSessionKeys = {
     ['production-flow', 'work-session', workOrderId, terminalId] as const,
 };
 
-export type EndVerdict =
-  | 'wait'
-  | 'send'
-  | 'denied'
-  | 'unknown'
-  | 'none';
+export type EndVerdict = 'wait' | 'send' | 'denied' | 'unknown' | 'none';
 
 export interface EndDecision {
   triggered: boolean;

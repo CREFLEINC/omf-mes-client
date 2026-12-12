@@ -710,8 +710,7 @@ export const WarehouseLocationScreen = () => {
       ? (locationDetail.data?.location ??
         hierarchyItems.find((item) => item.locationId === dialogState.locationId) ??
         null)
-      :
-        (rackDialog?.rack ?? null);
+      : (rackDialog?.rack ?? null);
   const itemTypeScope = itemTypesForWarehouse(selectedWarehouse?.warehouseTypeCode);
   const itemsTargetId =
     editingLocation !== null &&

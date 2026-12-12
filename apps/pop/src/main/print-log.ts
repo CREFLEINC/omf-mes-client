@@ -1,4 +1,3 @@
-
 import { appendFileSync, statSync, writeFileSync } from 'node:fs';
 
 export const PRINT_LOG_MAX_BYTES = 1024 * 1024;
@@ -12,8 +11,7 @@ export function appendPrintLog(
 
   try {
     size = statSync(path).size;
-  } catch {
-  }
+  } catch {}
 
   if (size >= max) writeFileSync(path, line);
   else appendFileSync(path, line);

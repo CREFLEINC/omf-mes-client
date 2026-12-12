@@ -1,4 +1,3 @@
-
 export interface WindowOptionsInput {
   preloadPath: string;
   isDev?: boolean;

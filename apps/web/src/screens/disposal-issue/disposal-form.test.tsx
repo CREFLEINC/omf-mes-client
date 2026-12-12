@@ -19,8 +19,7 @@ const FILLED_CODES = toCodeOptionSets({
   issueStatus: [],
 });
 
-const noop = (): void => {
-};
+const noop = (): void => {};
 
 const FILLED_PARTNERS = [{ value: '9251', label: 'SAMPLE-PARTNER-01 · 합성 폐기업체 가' }];
 

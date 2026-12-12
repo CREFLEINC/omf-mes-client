@@ -16,8 +16,7 @@ export const storedPrinterName = (key: string = PRINTER_STORAGE_KEY): string | n
 export const rememberPrinterName = (name: string, key: string = PRINTER_STORAGE_KEY): void => {
   try {
     globalThis.localStorage.setItem(key, name);
-  } catch {
-  }
+  } catch {}
 };
 
 export interface PrinterChoice {

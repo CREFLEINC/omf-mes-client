@@ -178,8 +178,7 @@ describe('toStepProgressViews — 단계 배열을 그릴 값으로', () => {
     const views = toStepProgressViews(
       [
         step({
-          decisionCode:
-            '' as never ,
+          decisionCode: '' as never,
           decisionAt: '',
           decisionComment: '',
         }),

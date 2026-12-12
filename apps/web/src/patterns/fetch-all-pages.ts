@@ -1,4 +1,3 @@
-
 export interface PageMeta {
   page: number;
   size: number;

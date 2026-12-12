@@ -134,7 +134,6 @@ export const ImportDialog = ({
       }
     >
       <div className="dialog-scroll">
-
         {summary !== null && (
           <div className="banner-slot">
             <AlertBanner

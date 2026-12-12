@@ -30,11 +30,9 @@ export const useReasonOptions = (): LookupResult => {
         }),
       );
 
-      return (
-        [...data.items]
-          .sort((left, right) => left.displayOrder - right.displayOrder)
-          .map((item) => ({ value: item.code, label: item.codeName, isActive: item.isActive }))
-      );
+      return [...data.items]
+        .sort((left, right) => left.displayOrder - right.displayOrder)
+        .map((item) => ({ value: item.code, label: item.codeName, isActive: item.isActive }));
     },
   });
 

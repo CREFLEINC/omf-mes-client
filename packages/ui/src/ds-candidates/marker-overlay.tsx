@@ -350,8 +350,7 @@ export const MarkerOverlay = ({
     try {
       if (typeof target.releasePointerCapture === 'function')
         target.releasePointerCapture(pointerId);
-    } catch {
-    }
+    } catch {}
   };
 
   const handleMarkerPointerDown = (
@@ -385,8 +384,7 @@ export const MarkerOverlay = ({
 
     try {
       if (typeof target.setPointerCapture === 'function') target.setPointerCapture(event.pointerId);
-    } catch {
-    }
+    } catch {}
   };
 
   const handleMarkerPointerMove = (
@@ -480,8 +478,7 @@ export const MarkerOverlay = ({
 
     try {
       if (typeof target.setPointerCapture === 'function') target.setPointerCapture(event.pointerId);
-    } catch {
-    }
+    } catch {}
   };
 
   const handleShapePointerMove = (
@@ -550,8 +547,7 @@ export const MarkerOverlay = ({
     try {
       if (typeof target.releasePointerCapture === 'function')
         target.releasePointerCapture(event.pointerId);
-    } catch {
-    }
+    } catch {}
   };
 
   const shapeHandles = (marker: OverlayMarker): ReactNode => {

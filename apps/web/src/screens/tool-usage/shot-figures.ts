@@ -1,4 +1,3 @@
-
 export type ShotFigure =
   { kind: 'value'; value: number } | { kind: 'guaranteedMissing' } | { kind: 'offline' };
 

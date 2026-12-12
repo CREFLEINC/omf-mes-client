@@ -535,8 +535,7 @@ describe('P-02-10 작업 중단 등록', () => {
           match: (request) => isGet(request, SESSIONS_PATH),
           respond: () =>
             sessionHangs
-              ?
-                new Response(new ReadableStream({ start: () => undefined }), {
+              ? new Response(new ReadableStream({ start: () => undefined }), {
                   status: 200,
                   headers: { 'Content-Type': 'application/json' },
                 })

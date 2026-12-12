@@ -564,8 +564,7 @@ export const InboundReceiptScreen = () => {
           closing === null
             ? ''
             : closing.kind === 'all'
-              ?
-                t.closeDialog.summaryAll(
+              ? t.closeDialog.summaryAll(
                   receivingRows.length,
                   receivingRows.reduce((sum, row) => sum + row.detail.lotCount, 0),
                 )

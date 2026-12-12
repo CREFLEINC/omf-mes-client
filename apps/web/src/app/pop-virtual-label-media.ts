@@ -99,8 +99,7 @@ export const createVirtualLabelMedia = ({
     try {
       if (settings === null) storage().removeItem(keyOf(printer));
       else storage().setItem(keyOf(printer), JSON.stringify(settings));
-    } catch {
-    }
+    } catch {}
   };
 
   const stateOf = (printer: string): LabelMediaState => {

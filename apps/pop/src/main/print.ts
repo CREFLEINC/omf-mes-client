@@ -1,9 +1,7 @@
-
 export type RenditionFormat = 'png' | 'pdf' | 'tspl';
 
 export type PrintTarget =
-  | { kind: 'file'; filePath: string }
-  | { kind: 'printer'; deviceName?: string };
+  { kind: 'file'; filePath: string } | { kind: 'printer'; deviceName?: string };
 
 export interface Rendition {
   bytes: Uint8Array;

@@ -1,4 +1,3 @@
-
 interface PopTokenBridge {
   deviceToken: {
     get: () => Promise<string | undefined>;
@@ -86,8 +85,7 @@ export const discardStoredTerminalToken = async (): Promise<void> => {
   if (pop !== null) {
     try {
       await pop.deviceToken.set('');
-    } catch {
-    }
+    } catch {}
   }
 
   cached = null;

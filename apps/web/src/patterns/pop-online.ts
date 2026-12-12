@@ -92,8 +92,7 @@ export const usePopConnection = (healthUrl: string | null): PopConnection => {
         .then((response) => {
           if (!GATEWAY_DOWN.has(response.status)) noteServerAnswered();
         })
-        .catch(() => {
-        })
+        .catch(() => {})
         .finally(() => {
           busy = false;
         });

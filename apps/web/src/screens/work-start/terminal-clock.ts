@@ -1,4 +1,3 @@
-
 const pad = (value: number, length: number): string => String(value).padStart(length, '0');
 
 const offsetText = (at: Date): string => {

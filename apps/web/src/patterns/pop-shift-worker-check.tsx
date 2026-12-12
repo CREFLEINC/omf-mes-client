@@ -129,11 +129,7 @@ const CheckDialog = ({
   );
 };
 
-export const PopShiftWorkerCheck = ({
-  onChangeWorker,
-}: {
-  onChangeWorker: () => void;
-}) => {
+export const PopShiftWorkerCheck = ({ onChangeWorker }: { onChangeWorker: () => void }) => {
   const session = useWorkerSession();
   const startTimes = useShiftStartTimes(session !== null);
   const now = useTick(session !== null && startTimes !== null && startTimes.length > 0);

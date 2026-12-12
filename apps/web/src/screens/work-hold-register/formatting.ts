@@ -1,4 +1,3 @@
-
 const pad = (value: number, length: number): string => String(value).padStart(length, '0');
 
 export const toDateTimeLabel = (isoText: string): string | null => {

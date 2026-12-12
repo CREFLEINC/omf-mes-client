@@ -19,6 +19,5 @@ export const rememberIssueUnit = (unit: IssueUnit): void => {
   try {
     if (unit === null) globalThis.localStorage.removeItem(ISSUE_UNIT_STORAGE_KEY);
     else globalThis.localStorage.setItem(ISSUE_UNIT_STORAGE_KEY, String(unit));
-  } catch {
-  }
+  } catch {}
 };

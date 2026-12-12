@@ -1,4 +1,3 @@
-
 export const calendarCodeBase = (plantCode: string | null, year: number): string =>
   plantCode === null ? `CAL-${String(year)}` : `CAL-${plantCode}-${String(year)}`;
 

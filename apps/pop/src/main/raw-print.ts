@@ -1,4 +1,3 @@
-
 import { psQuote } from './windows-print';
 
 export const RAW_PRINTER_HELPER = String.raw`

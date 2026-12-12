@@ -211,8 +211,7 @@ export const LeftoverMaterialStep = ({
     }
     try {
       await settle.mutateAsync({ workOrderId, workerNo });
-    } catch {
-    }
+    } catch {}
     setResult({
       transferred: transferRows.flatMap((row) => {
         const done = doneRef.current.get(row.lot.lotId);

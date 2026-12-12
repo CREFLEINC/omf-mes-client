@@ -1,4 +1,3 @@
-
 const EXPECTED_LENGTH = 6;
 
 const DIGITS_ONLY = /^\d+$/;

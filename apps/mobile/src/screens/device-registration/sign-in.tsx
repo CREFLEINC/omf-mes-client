@@ -108,7 +108,6 @@ export const WorkerSignInScreen = () => {
         >
           {t.toWork}
         </Button>
-
       </div>
     );
   }
@@ -190,7 +189,6 @@ export const WorkerSignInScreen = () => {
       </Button>
 
       {directory === null ? <AlertBanner variant="warning" title={t.noDirectory} /> : null}
-
     </div>
   );
 };

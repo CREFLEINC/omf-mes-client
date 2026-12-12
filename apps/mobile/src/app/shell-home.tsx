@@ -159,7 +159,6 @@ export const ShellHome = () => {
           })}
         </ul>
       </section>
-
     </nav>
   );
 };

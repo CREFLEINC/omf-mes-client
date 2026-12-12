@@ -1,4 +1,3 @@
-
 export const psQuote = (value: string): string => `'${value.replace(/'/g, "''")}'`;
 
 export interface WindowsPrintJob {

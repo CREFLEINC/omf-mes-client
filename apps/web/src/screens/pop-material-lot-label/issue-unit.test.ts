@@ -5,8 +5,7 @@ import { ISSUE_UNIT_STORAGE_KEY, rememberIssueUnit, storedIssueUnit } from './is
 afterEach(() => {
   try {
     globalThis.localStorage.removeItem(ISSUE_UNIT_STORAGE_KEY);
-  } catch {
-  }
+  } catch {}
 });
 
 describe('발행 단위 — 단말이 기억한다', () => {

@@ -176,8 +176,7 @@ export const InboundVarianceScreen = () => {
     : draft.varianceTypeCode === ''
       ? t.form.typeRequired
       : qtyProblem(draft.varianceQty) !== null
-        ?
-          draft.varianceQty === ''
+        ? draft.varianceQty === ''
           ? t.form.empty
           : t.form.qtyFix
         : undefined;

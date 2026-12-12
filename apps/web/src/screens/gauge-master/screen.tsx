@@ -216,8 +216,7 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
   const write = useMasterWrite<GaugeFormValues, Equipment>({
     request: (formValues, headers) =>
       isCreate
-        ?
-          client.POST('/mdm/equipments', {
+        ? client.POST('/mdm/equipments', {
             params: { header: { 'Idempotency-Key': headers['Idempotency-Key'] } },
             body: toGaugeCreate(formValues, carried),
           })
@@ -476,9 +475,7 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
           typeOptions={typeOptions}
           typeOptionsNote={typeOptionsNote}
           fieldErrors={{ ...write.fieldErrors, ...localErrors }}
-          banner={
-            <SaveErrorBanner error={write.error} onReload={() => void detail.refetch()} />
-          }
+          banner={<SaveErrorBanner error={write.error} onReload={() => void detail.refetch()} />}
           codeLockReason={codeLockReason}
           plantOptions={plantOptions}
           plantFixed={plantFixed}

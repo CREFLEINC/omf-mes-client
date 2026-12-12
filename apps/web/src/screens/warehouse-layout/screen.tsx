@@ -237,85 +237,84 @@ export const WarehouseLayoutScreen = () => {
         list={{
           label: t.panes.locations,
           count: warehouseId === null || locations.data === undefined ? undefined : rows.length,
-          content:
-            (
-              <>
-                <WarehouseFilterBar
-                  appliedFilters={filters}
-                  onApplyFilters={setFilters}
-                  plantOptions={filterOptions.plantOptions}
-                  plant={plant}
-                  warehouseTypeOptions={filterOptions.warehouseTypeOptions}
-                  showSearch={false}
-                  afterType={
-                    <div className="warehouse-filter-select is-wide">
-                      <Select
-                        aria-label={t.warehouse.select}
-                        aria-describedby={warehouseNote === undefined ? undefined : warehouseNoteId}
-                        options={toOptions(warehouses.entries)}
-                        value={warehouseParam === '' ? null : warehouseParam}
-                        placeholder={t.warehouse.selectPlaceholder}
-                        disabled={editing}
-                        onChange={selectWarehouse}
-                      />
-                    </div>
-                  }
-                  extra={
-                    <Checkbox
-                      checked={includeInactive}
+          content: (
+            <>
+              <WarehouseFilterBar
+                appliedFilters={filters}
+                onApplyFilters={setFilters}
+                plantOptions={filterOptions.plantOptions}
+                plant={plant}
+                warehouseTypeOptions={filterOptions.warehouseTypeOptions}
+                showSearch={false}
+                afterType={
+                  <div className="warehouse-filter-select is-wide">
+                    <Select
+                      aria-label={t.warehouse.select}
+                      aria-describedby={warehouseNote === undefined ? undefined : warehouseNoteId}
+                      options={toOptions(warehouses.entries)}
+                      value={warehouseParam === '' ? null : warehouseParam}
+                      placeholder={t.warehouse.selectPlaceholder}
                       disabled={editing}
-                      onChange={(event) => {
-                        setIncludeInactive(event.target.checked);
-                      }}
-                    >
-                      {t.locations.includeInactive}
-                    </Checkbox>
-                  }
-                  note={
-                    warehouseNote === undefined ? undefined : (
-                      <span id={warehouseNoteId} className="field-note">
-                        {warehouseNote}
-                      </span>
-                    )
+                      onChange={selectWarehouse}
+                    />
+                  </div>
+                }
+                extra={
+                  <Checkbox
+                    checked={includeInactive}
+                    disabled={editing}
+                    onChange={(event) => {
+                      setIncludeInactive(event.target.checked);
+                    }}
+                  >
+                    {t.locations.includeInactive}
+                  </Checkbox>
+                }
+                note={
+                  warehouseNote === undefined ? undefined : (
+                    <span id={warehouseNoteId} className="field-note">
+                      {warehouseNote}
+                    </span>
+                  )
+                }
+              />
+
+              {warehouseId === null ? (
+                <EmptyState size="sm" title={t.warehouse.emptyTitle} />
+              ) : locations.isError ? (
+                <LoadErrorBanner
+                  error={locations.error}
+                  onRetry={() => {
+                    void locations.refetch();
+                  }}
+                />
+              ) : locations.isPending ? (
+                <Skeleton variant="rect" height="12rem" />
+              ) : (
+                <LocationList
+                  locations={rows}
+                  isPlaced={(locationId) => placedIds.has(locationId)}
+                  selectedLocationId={selectedLocation}
+                  onPick={pickLocation}
+                  onUnpick={() => {
+                    setSelectedLocation(null);
+                  }}
+                  expandedIds={expandedIds}
+                  onExpandedChange={(ids) => {
+                    setExpansion((prev) => (prev === null ? prev : { ...prev, ids }));
+                  }}
+                  empty={
+                    <EmptyState
+                      size="sm"
+                      live
+                      title={t.locations.emptyTitle}
+                      description={t.locations.emptyGuide(messages.warehouseLocation.title)}
+                    />
                   }
                 />
-
-                {warehouseId === null ? (
-                  <EmptyState size="sm" title={t.warehouse.emptyTitle} />
-                ) : locations.isError ? (
-                  <LoadErrorBanner
-                    error={locations.error}
-                    onRetry={() => {
-                      void locations.refetch();
-                    }}
-                  />
-                ) : locations.isPending ? (
-                  <Skeleton variant="rect" height="12rem" />
-                ) : (
-                  <LocationList
-                    locations={rows}
-                    isPlaced={(locationId) => placedIds.has(locationId)}
-                    selectedLocationId={selectedLocation}
-                    onPick={pickLocation}
-                    onUnpick={() => {
-                      setSelectedLocation(null);
-                    }}
-                    expandedIds={expandedIds}
-                    onExpandedChange={(ids) => {
-                      setExpansion((prev) => (prev === null ? prev : { ...prev, ids }));
-                    }}
-                    empty={
-                      <EmptyState
-                        size="sm"
-                        live
-                        title={t.locations.emptyTitle}
-                        description={t.locations.emptyGuide(messages.warehouseLocation.title)}
-                      />
-                    }
-                  />
-                )}
-              </>
-            ),
+              )}
+            </>
+          ),
         }}
         detail={{
           label: t.panes.map,

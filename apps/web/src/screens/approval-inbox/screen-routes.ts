@@ -1,4 +1,3 @@
-
 export interface ScreenRouteDescriptor {
   path: string;
   selectionKey: string;

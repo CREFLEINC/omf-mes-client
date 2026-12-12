@@ -1,4 +1,3 @@
-
 import type { LabelRenditionFormat } from './pop-label-rendition';
 
 export type PopRenditionFormat = LabelRenditionFormat | 'pdf';
@@ -42,9 +41,7 @@ export const renditionShell = (): RenditionShell | null => {
 export const hasPrintBridge = (): boolean => renditionShell() !== null;
 
 export type PrintAttempt =
-  | { kind: 'printed' }
-  | { kind: 'noBridge' }
-  | { kind: 'failed'; reason: string };
+  { kind: 'printed' } | { kind: 'noBridge' } | { kind: 'failed'; reason: string };
 
 const FAILURE_REASON_MAX_LENGTH = 500;
 

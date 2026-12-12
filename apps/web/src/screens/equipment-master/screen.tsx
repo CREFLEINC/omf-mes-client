@@ -268,9 +268,7 @@ export const EquipmentMasterScreen = () => {
   const statusOptions = useMemo(() => toCodeLabels(statusValues.data ?? []), [statusValues.data]);
   const cycleValues = useCodeValues(CODE_GROUPS.cycleType);
   const cycleOptions = useMemo(() => toCodeLabels(cycleValues.data ?? []), [cycleValues.data]);
-  const inspectionTypeValues = useCodeValues(
-    CODE_GROUPS.equipmentInspectionType,
-  );
+  const inspectionTypeValues = useCodeValues(CODE_GROUPS.equipmentInspectionType);
   const labelMapOf = (options: readonly CodeOption[]): ReadonlyMap<string, string> =>
     new Map(options.map((option) => [option.value, option.label]));
   const cycleLabels = labelMapOf(cycleOptions);
@@ -415,8 +413,7 @@ export const EquipmentMasterScreen = () => {
   const groupWrite = useMasterWrite<GroupFormValues, EquipmentGroup>({
     request: (values, headers) =>
       isCreateMode
-        ?
-          client.POST('/mdm/equipment-groups', {
+        ? client.POST('/mdm/equipment-groups', {
             params: { header: { 'Idempotency-Key': headers['Idempotency-Key'] } },
             body: toGroupCreate(values),
           })
@@ -509,8 +506,7 @@ export const EquipmentMasterScreen = () => {
   const inspectionItemWrite = useMasterWrite<InspectionItemFormValues, EquipmentInspectionItem>({
     request: (values, headers) =>
       editingItemId === null
-        ?
-          client.POST('/mdm/equipment-inspection-items', {
+        ? client.POST('/mdm/equipment-inspection-items', {
             params: { header: { 'Idempotency-Key': headers['Idempotency-Key'] } },
             body: toInspectionItemCreate(values),
           })
@@ -1436,31 +1432,30 @@ export const EquipmentMasterScreen = () => {
             {
               value: 'inspection',
               label: t.inspection.equipmentPaneTitle,
-              content:
-                (
-                  <InspectionItemsPane
-                    assignments={inspections?.effective ?? []}
-                    isLoading={pickedEquipmentInspections.isPending}
-                    cycleLabels={cycleLabels}
-                    typeLabels={inspectionTypeLabels}
-                    canEdit={inspections !== undefined}
-                    note={
-                      inspections === undefined || isNone
-                        ? undefined
-                        : resolutionText(inspections, groupLabels)
-                    }
-                    emptyDescription={t.inspection.resolution.none}
-                    onEdit={() => openEquipmentInspection(equipment)}
-                    loadError={
-                      pickedEquipmentInspections.isError ? (
-                        <LoadErrorBanner
-                          error={toApiError(pickedEquipmentInspections.error)}
-                          onRetry={() => void pickedEquipmentInspections.refetch()}
-                        />
-                      ) : null
-                    }
-                  />
-                ),
+              content: (
+                <InspectionItemsPane
+                  assignments={inspections?.effective ?? []}
+                  isLoading={pickedEquipmentInspections.isPending}
+                  cycleLabels={cycleLabels}
+                  typeLabels={inspectionTypeLabels}
+                  canEdit={inspections !== undefined}
+                  note={
+                    inspections === undefined || isNone
+                      ? undefined
+                      : resolutionText(inspections, groupLabels)
+                  }
+                  emptyDescription={t.inspection.resolution.none}
+                  onEdit={() => openEquipmentInspection(equipment)}
+                  loadError={
+                    pickedEquipmentInspections.isError ? (
+                      <LoadErrorBanner
+                        error={toApiError(pickedEquipmentInspections.error)}
+                        onRetry={() => void pickedEquipmentInspections.refetch()}
+                      />
+                    ) : null
+                  }
+                />
+              ),
             },
           ]}
         />

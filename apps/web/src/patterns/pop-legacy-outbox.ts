@@ -84,8 +84,7 @@ const writeQueue = (storageKey: string, rest: readonly unknown[]): void => {
   try {
     if (rest.length === 0) globalThis.localStorage.removeItem(storageKey);
     else globalThis.localStorage.setItem(storageKey, JSON.stringify(rest));
-  } catch {
-  }
+  } catch {}
 };
 
 const failureOf = (error: unknown): 'wait' | 'keep' | 'drop' => {
@@ -102,8 +101,7 @@ export const forgetRetiredQueues = (): void => {
   for (const storageKey of RETIRED_QUEUE_KEYS) {
     try {
       globalThis.localStorage.removeItem(storageKey);
-    } catch {
-    }
+    } catch {}
   }
 };
 

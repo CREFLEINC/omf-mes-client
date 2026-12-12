@@ -1,4 +1,3 @@
-
 export type ViewAxis = 'item' | 'lot' | 'location';
 
 export const VIEW_AXES: readonly ViewAxis[] = ['item', 'lot', 'location'];

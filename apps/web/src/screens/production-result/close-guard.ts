@@ -1,4 +1,3 @@
-
 export interface ResultPage {
   items: readonly { goodQty: number }[];
   truncated: boolean;
@@ -80,6 +79,5 @@ export const appendFlowDiag = (text: string, at: Date = new Date()): void => {
       DIAG_STORAGE_KEY,
       JSON.stringify([...kept, line].slice(-DIAG_KEEP)),
     );
-  } catch {
-  }
+  } catch {}
 };

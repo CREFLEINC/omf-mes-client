@@ -21,5 +21,4 @@ const SKIPPED_OF: Record<string, StatusBadge> = {
 
 export const toStatusBadge = (statusCode: string, skipBasisCode?: string | null): StatusBadge =>
   (statusCode === 'SKIPPED' && skipBasisCode != null ? SKIPPED_OF[skipBasisCode] : undefined) ??
-  BADGE_OF[statusCode] ??
-    { label: statusCode, tone: 'idle' };
+  BADGE_OF[statusCode] ?? { label: statusCode, tone: 'idle' };

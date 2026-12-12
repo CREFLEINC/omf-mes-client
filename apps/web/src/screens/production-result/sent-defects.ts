@@ -26,8 +26,7 @@ const readAll = (): Stored => {
 const writeAll = (stored: Stored): void => {
   try {
     globalThis.localStorage.setItem(SENT_DEFECTS_STORAGE_KEY, JSON.stringify(stored));
-  } catch {
-  }
+  } catch {}
 };
 
 const isSentDefect = (value: unknown): value is SentDefect =>

@@ -696,8 +696,7 @@ export const ApprovalRouteScreen = () => {
         businessUnitNote={lookupNote(businessUnits)}
         duplicateUnknownNote={
           isCreating
-            ?
-              probeTypeCode !== '' &&
+            ? probeTypeCode !== '' &&
               saveDuplicate.kind === 'unknown' &&
               saveDuplicate.reason !== 'loading'
               ? t.notes.duplicateUnknownCreate

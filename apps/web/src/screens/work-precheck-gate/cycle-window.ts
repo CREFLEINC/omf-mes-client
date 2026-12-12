@@ -1,4 +1,3 @@
-
 export interface CycleSpec {
   cycleTypeCode: string;
   cycleInterval: number;

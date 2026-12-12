@@ -44,8 +44,7 @@ export const readRejected = async (): Promise<RejectedRecord[]> => {
     if (Array.isArray(parsed)) {
       return parsed as RejectedRecord[];
     }
-  } catch {
-  }
+  } catch {}
 
   await writeLocal(OUTBOX_REJECTED_BROKEN_KEY, stored);
 

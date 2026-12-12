@@ -1,4 +1,3 @@
-
 export const WORK_ORDER_PARAM = 'workOrderId';
 
 const readPositiveId = (params: URLSearchParams, key: string): number | null => {

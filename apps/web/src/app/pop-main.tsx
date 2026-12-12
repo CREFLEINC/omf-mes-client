@@ -72,8 +72,7 @@ function devDeviceToken() {
       try {
         if (value === '') window.localStorage.removeItem(KEY);
         else window.localStorage.setItem(KEY, value);
-      } catch {
-      }
+      } catch {}
     },
   };
 }

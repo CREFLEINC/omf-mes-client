@@ -53,8 +53,7 @@ export const readPendingInputs = (): PendingInput[] => {
 const writePendingInputs = (items: readonly PendingInput[]): void => {
   try {
     globalThis.localStorage.setItem(PENDING_KEY, JSON.stringify(items));
-  } catch {
-  }
+  } catch {}
 };
 
 export const savePendingInput = (item: PendingInput): void => {

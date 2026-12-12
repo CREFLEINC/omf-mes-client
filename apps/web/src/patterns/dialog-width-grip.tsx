@@ -20,8 +20,7 @@ const readStored = (storageKey: string): number | null => {
 const store = (storageKey: string, width: number): void => {
   try {
     window.localStorage.setItem(storageKey, String(width));
-  } catch {
-  }
+  } catch {}
 };
 
 export const DialogWidthGrip = ({
@@ -90,8 +89,7 @@ export const DialogWidthGrip = ({
     dialog.style.removeProperty('width');
     try {
       window.localStorage.removeItem(storageKey);
-    } catch {
-    }
+    } catch {}
   };
 
   const width = (): number => Math.round(dialogOf()?.getBoundingClientRect().width ?? 0);

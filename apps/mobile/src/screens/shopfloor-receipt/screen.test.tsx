@@ -353,8 +353,7 @@ const routes = (options: Options = {}): StubRoute[] => [
       }
 
       if (options.reasonsPending === true) {
-        return new Promise<Response>(() => {
-        });
+        return new Promise<Response>(() => {});
       }
 
       return jsonResponse({

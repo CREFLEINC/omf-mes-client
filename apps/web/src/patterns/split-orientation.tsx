@@ -12,10 +12,7 @@ export const QUALITY_STANDARD_ORIENTATION_KEY = 'omf-mes:quality-standard-hub:sp
 
 export type SplitOrientation = 'row' | 'column';
 
-export const useSplitOrientation = (
-  storageKey: string,
-  initial: SplitOrientation = 'row',
-) => {
+export const useSplitOrientation = (storageKey: string, initial: SplitOrientation = 'row') => {
   const [orientation, setOrientation] = useState<SplitOrientation>(() => {
     try {
       const saved = window.localStorage.getItem(storageKey);
@@ -29,8 +26,7 @@ export const useSplitOrientation = (
     setOrientation(next);
     try {
       window.localStorage.setItem(storageKey, next);
-    } catch {
-    }
+    } catch {}
   };
 
   const heightKey = `${storageKey}:list-height`;
@@ -47,15 +43,13 @@ export const useSplitOrientation = (
     setListHeight(value);
     try {
       window.localStorage.setItem(heightKey, String(value));
-    } catch {
-    }
+    } catch {}
   };
   const resetListHeight = (): void => {
     setListHeight(null);
     try {
       window.localStorage.removeItem(heightKey);
-    } catch {
-    }
+    } catch {}
   };
   const style = (
     listHeight === null ? {} : { '--stacked-list-height': `${String(listHeight)}px` }

@@ -142,7 +142,6 @@ describe('완료 조건', () => {
     expect(canComplete(input({ task: null }))).toBe(false);
     expect(canComplete(input({ location: null }))).toBe(false);
   });
-
 });
 
 describe('위치 스캔', () => {

@@ -387,8 +387,7 @@ describe('W-05-07 ⑤ — 끈 뒤 목록', () => {
       },
       {
         match: (request) => isPath(request, '/maintenance/collection-channels'),
-        respond: () =>
-          jsonResponse(channelListResponse(deactivated ? [] : rows)),
+        respond: () => jsonResponse(channelListResponse(deactivated ? [] : rows)),
       },
       ...routes({}),
     ];

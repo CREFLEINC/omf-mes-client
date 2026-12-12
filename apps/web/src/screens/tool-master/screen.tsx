@@ -170,8 +170,7 @@ export const ToolMasterScreen = () => {
   const write = useMasterWrite<ToolFormValues, Mold>({
     request: (formValues, headers) =>
       isCreate
-        ?
-          client.POST('/mdm/molds', {
+        ? client.POST('/mdm/molds', {
             params: { header: { 'Idempotency-Key': headers['Idempotency-Key'] } },
             body: toToolCreate(formValues),
           })
@@ -381,9 +380,7 @@ export const ToolMasterScreen = () => {
           values={values}
           onChange={changeValues}
           fieldErrors={{ ...write.fieldErrors, ...localErrors }}
-          banner={
-            <SaveErrorBanner error={write.error} onReload={() => void detail.refetch()} />
-          }
+          banner={<SaveErrorBanner error={write.error} onReload={() => void detail.refetch()} />}
           codeLockReason={codeLockReason}
           plantOptions={selectableOptions(plantSource, values.plantId)}
           typeSource={typeSource}

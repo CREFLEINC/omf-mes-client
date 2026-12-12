@@ -76,8 +76,7 @@ const REMEMBER_KEY = 'omf.erp-wo-worklist.search';
 export const rememberWorklistSearch = (params: URLSearchParams): void => {
   try {
     sessionStorage.setItem(REMEMBER_KEY, params.toString());
-  } catch {
-  }
+  } catch {}
 };
 
 export const rememberedWorklistSearch = (): URLSearchParams => {

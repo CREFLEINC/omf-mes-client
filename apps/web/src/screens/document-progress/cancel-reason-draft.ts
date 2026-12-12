@@ -6,9 +6,7 @@ export const CANCEL_REASON_FIELD = 'reason';
 
 export const CANCEL_FORM_FIELDS: readonly string[] = [CANCEL_REASON_FIELD];
 
-export type CancelReasonState =
-  | { kind: 'empty' }
-  | { kind: 'ready'; reason: string };
+export type CancelReasonState = { kind: 'empty' } | { kind: 'ready'; reason: string };
 
 export const readCancelReason = (raw: string): CancelReasonState => {
   const reason = raw.trim();

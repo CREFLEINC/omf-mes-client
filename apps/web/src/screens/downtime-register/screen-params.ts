@@ -1,4 +1,3 @@
-
 export const EQUIPMENT_PARAM = 'equipmentId';
 
 export const readEquipmentId = (params: URLSearchParams): number | null => {

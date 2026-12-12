@@ -489,8 +489,7 @@ describe('outbox', () => {
   });
 
   it('보내는 중에 버리면 그 회차의 결과가 되살아나지 않는다', async () => {
-    let release = (): void => {
-    };
+    let release = (): void => {};
     const inFlight = new Promise<void>((resolve) => {
       release = resolve;
     });
@@ -530,8 +529,7 @@ describe('outbox', () => {
   });
 
   it('버리다 걸리면 보내는 중인 회차의 판정을 버리지 않는다', async () => {
-    let release = (): void => {
-    };
+    let release = (): void => {};
     const inFlight = new Promise<void>((resolve) => {
       release = resolve;
     });
@@ -630,8 +628,7 @@ describe('outbox', () => {
       expect(result.current.loaded).toBe(true);
     });
 
-    let release = (): void => {
-    };
+    let release = (): void => {};
     writes.gate = new Promise<void>((resolve) => {
       release = resolve;
     });

@@ -66,9 +66,7 @@ export type RegistrationFailure =
   | 'no-store'
   | 'queue-blocked';
 
-export type FailureSource =
-  | 'stored'
-  | 'entered';
+export type FailureSource = 'stored' | 'entered';
 
 export interface RegistrationState {
   phase: RegistrationPhase;
@@ -407,8 +405,7 @@ export const PopRegistrationProvider = ({ children }: { children: ReactNode }) =
           ? { ...prev, terminal, processes }
           : prev,
       );
-    } catch {
-    }
+    } catch {}
   }, [client, state.phase, state.terminal?.terminalId]);
 
   const value = useMemo<PopRegistration>(

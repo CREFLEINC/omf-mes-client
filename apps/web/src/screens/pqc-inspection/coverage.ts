@@ -1,4 +1,3 @@
-
 export interface CoverageDraft {
   from: string;
   to: string;

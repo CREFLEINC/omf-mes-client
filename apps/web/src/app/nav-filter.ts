@@ -32,14 +32,12 @@ export const filterNavGroups = (
 
   if (needle === '') return groups;
 
-  return (
-    groups
-      .map((group) => ({
-        ...group,
-        items: group.items.flatMap((item) => searchNavEntry(item, needle)),
-      }))
-      .filter((group) => group.items.length > 0)
-  );
+  return groups
+    .map((group) => ({
+      ...group,
+      items: group.items.flatMap((item) => searchNavEntry(item, needle)),
+    }))
+    .filter((group) => group.items.length > 0);
 };
 
 export const matchesNavEntry = (entry: NavEntry, query: string): boolean => {
@@ -60,18 +58,16 @@ export const filterNavGroupsByAccess = (
 ): readonly NavGroup[] => {
   if (access.state === 'unknown') return groups;
 
-  return (
-    groups
-      .map((group) => ({
-        ...group,
-        items: group.items.flatMap((item) => {
-          const allowed = narrowNavEntryByAccess(item, access);
+  return groups
+    .map((group) => ({
+      ...group,
+      items: group.items.flatMap((item) => {
+        const allowed = narrowNavEntryByAccess(item, access);
 
-          return allowed === null ? [] : [allowed];
-        }),
-      }))
-      .filter((group) => group.items.length > 0)
-  );
+        return allowed === null ? [] : [allowed];
+      }),
+    }))
+    .filter((group) => group.items.length > 0);
 };
 
 const allowsEntry = (entry: NavEntry, access: WebAccess): boolean =>

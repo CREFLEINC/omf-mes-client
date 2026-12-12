@@ -1,4 +1,3 @@
-
 export interface PackageQty {
   uomCode: string;
   uomName?: string | null;

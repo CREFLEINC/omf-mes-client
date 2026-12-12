@@ -1,4 +1,3 @@
-
 export const POP_SCAN_ATTR = 'data-pop-scan';
 
 const NON_TEXT_INPUT = new Set([

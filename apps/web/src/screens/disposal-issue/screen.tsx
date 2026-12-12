@@ -551,8 +551,7 @@ export const DisposalIssueScreen = () => {
     chainSubmitWriteRef.current.write(body);
   }, [chain]);
 
-  const collectRegisterRef = useRef((): void => {
-  });
+  const collectRegisterRef = useRef((): void => {});
 
   collectRegisterRef.current = (): void => {
     setSubmitConfirmOpen(false);
@@ -572,8 +571,7 @@ export const DisposalIssueScreen = () => {
     collectRegisterRef.current();
   }, [registerTargetKey]);
 
-  const collectResubmitRef = useRef((): void => {
-  });
+  const collectResubmitRef = useRef((): void => {});
 
   collectResubmitRef.current = (): void => {
     setResubmitConfirmOpen(false);
@@ -976,8 +974,7 @@ export const DisposalIssueScreen = () => {
 
   const postReasonSummary: PostReasonSummary =
     approvalState.kind === 'ready'
-      ?
-        { kind: 'known', firstLine: firstReasonLine(approvalState.view.reasonLines) }
+      ? { kind: 'known', firstLine: firstReasonLine(approvalState.view.reasonLines) }
       : { kind: 'unread' };
 
   const openPostConfirm = (): void => {

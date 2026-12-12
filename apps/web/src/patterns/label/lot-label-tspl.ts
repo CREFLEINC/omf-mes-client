@@ -1,4 +1,3 @@
-
 import type { LabelBitmap } from './bitmap';
 import { canDrawGlyph, rasterizeTextWithFont } from './text';
 

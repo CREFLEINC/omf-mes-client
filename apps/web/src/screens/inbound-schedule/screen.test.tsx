@@ -528,7 +528,6 @@ describe('InboundScheduleScreen — 표의 칸', () => {
 
     expect(rowOf('SAMPLE-PO-0004')).toHaveTextContent(t.values.noDueDate);
   });
-
 });
 
 const RECEIVE_LINES = [scheduleLine({ expectedReceiptDate: TODAY })];

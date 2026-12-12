@@ -12,9 +12,7 @@ import {
   type MaterialReturnOutboxEntry,
 } from './outbox';
 
-export type ReceiveOutcome =
-  | { kind: 'received'; result: MaterialReturn }
-  | { kind: 'queued' };
+export type ReceiveOutcome = { kind: 'received'; result: MaterialReturn } | { kind: 'queued' };
 
 export interface ReceiveInput {
   lines: readonly ReturnLine[];

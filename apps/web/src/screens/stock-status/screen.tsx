@@ -1110,11 +1110,7 @@ const StockStatusBody = ({
           {
             value: 'history',
             label: t.detailTabs.history,
-            content:
-              detailTab === 'history'
-                ?
-                  (historySection ?? detailPane())
-                : null,
+            content: detailTab === 'history' ? (historySection ?? detailPane()) : null,
           },
         ]
       : []),
@@ -1135,7 +1131,6 @@ const StockStatusBody = ({
 
   return (
     <>
-
       {list.isError && (
         <LoadErrorBanner
           error={list.error}

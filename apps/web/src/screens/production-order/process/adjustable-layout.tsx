@@ -90,8 +90,7 @@ export const AdjustableLayout = ({
           setLayout(next);
           try {
             localStorage.setItem(storageKey, next);
-          } catch {
-          }
+          } catch {}
         }}
       />
     </div>

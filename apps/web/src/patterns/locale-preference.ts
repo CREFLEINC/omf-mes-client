@@ -26,8 +26,7 @@ export const storedLocale = (): Locale | null => {
 export const rememberLocale = (locale: Locale): void => {
   try {
     globalThis.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
-  } catch {
-  }
+  } catch {}
 };
 
 export const startingLocale = (): Locale =>

@@ -208,7 +208,6 @@ export const HeaderPane = ({
             </p>
           </div>
         )}
-
       </div>
 
       {showActions && (

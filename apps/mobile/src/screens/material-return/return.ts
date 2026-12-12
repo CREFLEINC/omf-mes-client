@@ -117,9 +117,7 @@ export const NOT_PRODUCTION_WAREHOUSE = 'NOT_PRODUCTION_WAREHOUSE';
 export const UNDESIGNATED_NEEDS_CONFIRM = 'UNDESIGNATED_NEEDS_CONFIRM';
 
 export type SendFailure =
-  | { kind: 'queue' }
-  | { kind: 'confirm' }
-  | { kind: 'rejected'; message: string | null };
+  { kind: 'queue' } | { kind: 'confirm' } | { kind: 'rejected'; message: string | null };
 
 interface ErrorLine {
   code: string;

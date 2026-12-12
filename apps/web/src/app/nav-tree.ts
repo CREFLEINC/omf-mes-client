@@ -1,4 +1,3 @@
-
 import { activeLocale } from '@omf-mes/i18n';
 
 import { localizedLabel, type LocalizedLabel } from '../patterns/localized-label';

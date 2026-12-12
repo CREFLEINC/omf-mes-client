@@ -197,8 +197,7 @@ export const useColumnWidths = <T,>(
     setOverrides(next);
     try {
       window.localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-    }
+    } catch {}
   };
 
   const layout = layoutColumns(columns, overrides);

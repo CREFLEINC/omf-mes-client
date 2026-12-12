@@ -1,6 +1,4 @@
-export type LoginOutcome =
-  | { kind: 'credentials' }
-  | { kind: 'server'; cause?: unknown };
+export type LoginOutcome = { kind: 'credentials' } | { kind: 'server'; cause?: unknown };
 
 const CREDENTIALS_REJECTED = 401;
 

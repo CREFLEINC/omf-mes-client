@@ -1,4 +1,3 @@
-
 export type LabelMediaKind = 'gap' | 'bline' | 'continuous';
 
 export interface LabelSize {

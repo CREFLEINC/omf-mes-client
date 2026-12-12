@@ -1,4 +1,3 @@
-
 const TONE_OF_KEY: Readonly<Record<string, string>> = {
   s: '́',
   f: '̀',

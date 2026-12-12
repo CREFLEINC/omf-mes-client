@@ -446,8 +446,7 @@ for (const f of walk(path.join(ROOT, I18N_DIR)).filter((x) => x.endsWith('.ts') 
       ? '개발 사정 표현'
       : /[가-힣A-Za-z0-9)X]\s*·\s*[가-힣A-Za-z0-9(X]/.test(s)
         ? '가운뎃점'
-        :
-          ENGLISH_WORD.test(s.replace(/X/g, ' '))
+        : ENGLISH_WORD.test(s.replace(/X/g, ' '))
           ? '영어 낱말'
           : null;
     if (why) add('C-13', f, line, `${why}: ${lines[line - 1]}`, `${why}|${n.getText(sf)}`);

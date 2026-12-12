@@ -147,8 +147,7 @@ export const useColumnOrder = <T,>(storageKey: string, columns: Column<T>[]): Co
     setSaved(next);
     try {
       window.localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-    }
+    } catch {}
   };
 
   return ordered.map((column): Column<T> => ({

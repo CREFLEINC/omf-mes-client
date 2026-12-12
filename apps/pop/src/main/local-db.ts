@@ -1,4 +1,3 @@
-
 export interface SqlDatabase {
   run(sql: string, params?: unknown[]): void;
   exec(sql: string, params?: unknown[]): Array<{ columns: string[]; values: unknown[][] }>;
