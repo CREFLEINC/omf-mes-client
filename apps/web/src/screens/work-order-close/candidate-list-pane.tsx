@@ -84,7 +84,7 @@ export const WorkOrderCloseCandidateListPane = ({
       : {
           key: 'check',
           align: 'center',
-          width: '44px',
+          width: '48px',
           header: (
             <Checkbox
               aria-label={batch.checkAll}
@@ -109,7 +109,7 @@ export const WorkOrderCloseCandidateListPane = ({
     {
       key: 'plannedStart',
       header: t.fields.plannedStart,
-      width: '136px',
+      width: '144px',
       align: 'center',
       sortable: plannedStartSort !== undefined,
       render: (row) => row.plannedStartLabel,
@@ -117,7 +117,7 @@ export const WorkOrderCloseCandidateListPane = ({
     {
       key: 'item',
       header: t.fields.itemCode,
-      width: '144px',
+      width: '152px',
       render: (row) => splitCodeName(itemLabel(row.itemLabel), t.values.unknown).code,
     },
     {

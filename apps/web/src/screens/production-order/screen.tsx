@@ -196,7 +196,7 @@ export const ProductionOrderScreen = ({
     {
       key: 'plannedStartDate',
       header: t.list.columns.plannedStartDate,
-      width: '128px',
+      width: '136px',
       align: 'center',
       sortable: true,
       render: (row) =>
@@ -211,7 +211,7 @@ export const ProductionOrderScreen = ({
     {
       key: 'orderNo',
       header: t.list.columns.orderNo,
-      width: '128px',
+      width: '144px',
       render: (row) => (
         <span className="mes-order-number">
           <span className="nowrap-cell mono-cell">{displayErpOrderNo(row.fact)}</span>
@@ -222,7 +222,7 @@ export const ProductionOrderScreen = ({
     {
       key: 'itemCode',
       header: t.list.columns.itemCode,
-      width: '136px',
+      width: '144px',
       render: (row) => <FitLine className="erp-wo-item-code" text={row.itemCode} />,
     },
     {
@@ -233,27 +233,27 @@ export const ProductionOrderScreen = ({
     {
       key: 'itemType',
       header: t.list.columns.itemType,
-      width: '72px',
+      width: '80px',
       align: 'center',
       render: (row) => <span className="nowrap-cell">{row.itemType}</span>,
     },
     {
       key: 'uom',
       header: t.list.columns.uom,
-      width: '48px',
+      width: '56px',
       render: (row) => <span className="nowrap-cell">{row.uom}</span>,
     },
     {
       key: 'orderQty',
       header: '생산 오더 수량',
-      width: '96px',
+      width: '112px',
       align: 'end',
       render: (row) => <span className="nowrap-cell">{quantity(row.fact.orderQty)}</span>,
     },
     {
       key: 'planQty',
       header: t.list.columns.planQty,
-      width: '72px',
+      width: '80px',
       align: 'end',
       render: (row) => {
         const parts = [row.fact.confirmedPlanQty, row.fact.draftPlanQty].filter(
@@ -269,7 +269,7 @@ export const ProductionOrderScreen = ({
     {
       key: 'remainingQty',
       header: t.list.columns.remainingQty,
-      width: '72px',
+      width: '80px',
       align: 'end',
       render: (row) => (
         <span className="nowrap-cell">
@@ -311,7 +311,7 @@ export const ProductionOrderScreen = ({
     {
       key: 'status',
       header: t.list.columns.status,
-      width: '96px',
+      width: '104px',
       align: 'center',
       render: (row) => <ProcessStateChip state={row.derived.state} />,
     },

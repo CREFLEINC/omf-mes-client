@@ -83,7 +83,7 @@ export const WorkOrderTable = ({
     {
       key: 'plannedStartAt',
       header: t.columns.plannedStartAt,
-      width: '120px',
+      width: '128px',
       align: 'center',
       sortable: sortable('plannedStartAt'),
       render: (row) => formatPlantShortDateTime(row.plannedStartAt) ?? row.plannedStartAtText,
@@ -98,7 +98,7 @@ export const WorkOrderTable = ({
     {
       key: 'productionLine',
       header: t.columns.productionLine,
-      width: compact ? undefined : '144px',
+      width: '144px',
       render: (row) => {
         if (row.productionLineIdText === null) return t.blank;
 
@@ -219,7 +219,7 @@ export const WorkOrderTable = ({
     {
       key: 'plannedEndAt',
       header: t.columns.plannedEndAt,
-      width: '120px',
+      width: '128px',
       align: 'center',
       render: (row) => {
         const text = formatPlantShortDateTime(row.plannedEndAt) ?? row.plannedEndAtText;
