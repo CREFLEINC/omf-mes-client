@@ -2,9 +2,9 @@ import { Button, Chip, type Column, EmptyState, SkeletonText } from '@crefle/web
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { BoardTable } from '../../patterns/board-table';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { type LookupSource, lookupDisplayLabel } from '../../patterns/lookup-display';
-import { OneLine } from '../../patterns/po-board';
 import { UsageChip } from '../../patterns/usage-chip';
 import { codeLabel, defaultWarehouseFilters } from './code-options';
 import type { LookupEntry, Warehouse, WarehouseFilters } from './types';
@@ -45,13 +45,24 @@ export const WarehouseListPane = ({
     {
       key: 'warehouseName',
       header: t.fields.warehouseName,
-      render: (row) => <OneLine text={row.warehouseName} />,
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.warehouseName}>
+          {row.warehouseName}
+        </CutHint>
+      ),
     },
     {
       key: 'plantId',
       header: t.fields.plant,
       width: '140px',
-      render: (row) => <OneLine text={lookupDisplayLabel(plants, row.plantId)} />,
+      render: (row) => {
+        const plant = lookupDisplayLabel(plants, row.plantId);
+        return (
+          <CutHint className="cut-hint-text" text={plant}>
+            {plant}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'warehouseTypeCode',
@@ -102,12 +113,12 @@ export const WarehouseListPane = ({
   }
 
   return (
-    <BoardTable
+    <ListTable
       label={t.panes.list}
+      storageKey="omf-mes:warehouse-location:list-widths"
       columns={columns}
       rows={items}
       getRowId={(row) => String(row.warehouseId)}
-      widthKey="omf-mes:warehouse-location:list-widths"
       minWidth="640px"
       pick={{
         columnKey: 'warehouseCode',

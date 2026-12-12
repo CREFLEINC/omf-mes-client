@@ -2,10 +2,10 @@ import { Button, Chip, type Column, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { BoardTable } from '../../patterns/board-table';
+import { CutHint } from '../../patterns/cut-hint';
 import { ListEmpty } from '../../patterns/list-empty';
+import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
-import { OneLine } from '../../patterns/po-board';
 import { SHIPMENT_STATUS_CANCELLED } from './codes';
 import type { ListPageSize } from './filters';
 import { PageNav } from './page-nav';
@@ -45,6 +45,19 @@ export const StatusChip = ({ lookup, code }: { lookup: LookupSource; code: strin
 
 const dash = t.values.notAvailable;
 
+const oneLine = (text: string): ReactNode => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
+
+const itemsText = (row: ShipmentRow): string =>
+  row.firstItemCode === null
+    ? dash
+    : row.otherItemCount === 0
+      ? row.firstItemCode
+      : t.values.moreItems(row.firstItemCode, row.otherItemCount);
+
 export const ShipmentList = ({
   rows,
   isLoading,
@@ -70,23 +83,13 @@ export const ShipmentList = ({
     {
       key: 'customer',
       header: t.fields.customer,
-      render: (row) => <OneLine text={row.customerName ?? dash} />,
+      render: (row) => oneLine(row.customerName ?? dash),
     },
     {
       key: 'items',
       header: t.fields.items,
       width: '146px',
-      render: (row) => (
-        <OneLine
-          text={
-            row.firstItemCode === null
-              ? dash
-              : row.otherItemCount === 0
-                ? row.firstItemCode
-                : t.values.moreItems(row.firstItemCode, row.otherItemCount)
-          }
-        />
-      ),
+      render: (row) => oneLine(itemsText(row)),
     },
     {
       key: 'lots',
@@ -106,7 +109,7 @@ export const ShipmentList = ({
       key: 'status',
       align: 'center',
       header: t.fields.status,
-      width: '68px',
+      width: '88px',
       render: (row) => <StatusChip lookup={statusLookup} code={row.statusCode} />,
     },
   ];
@@ -123,11 +126,11 @@ export const ShipmentList = ({
 
   return (
     <>
-      <BoardTable
+      <ListTable
         label={t.panes.list}
+        storageKey="omf-mes:return-receipt:columns:list"
         className="return-receipt-list"
-        widthKey="omf-mes:return-receipt:columns:list"
-        fit
+        scrollX={false}
         columns={columns}
         rows={rows}
         getRowId={(row) => String(row.shipmentId)}

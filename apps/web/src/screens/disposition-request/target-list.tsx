@@ -2,10 +2,9 @@ import { Button, Chip, type Column, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { BoardTable } from '../../patterns/board-table';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListEmpty } from '../../patterns/list-empty';
-import { OneLine } from '../../patterns/po-board';
+import { ListTable } from '../../patterns/list-table';
 import { splitCodeName } from '../../patterns/split-code-name';
 import { sourceCodeLabel, stageLabel, stageTone } from './codes';
 import type { ListPageSize } from './filters';
@@ -15,6 +14,12 @@ import type { TargetRow } from './types';
 
 const t = messages.dispositionRequest;
 const dash = t.values.notAvailable;
+
+const oneLine = (text: string): ReactNode => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
 
 export interface TargetListProps {
   rows: TargetRow[];
@@ -68,12 +73,12 @@ export const TargetList = ({
       key: 'itemCode',
       header: t.fields.itemCode,
       width: '124px',
-      render: (row) => <OneLine text={splitCodeName(row.itemText, dash).code} />,
+      render: (row) => oneLine(splitCodeName(row.itemText, dash).code),
     },
     {
       key: 'itemName',
       header: t.fields.itemName,
-      render: (row) => <OneLine text={splitCodeName(row.itemText, dash).name} />,
+      render: (row) => oneLine(splitCodeName(row.itemText, dash).name),
     },
     {
       key: 'lotNo',
@@ -110,11 +115,11 @@ export const TargetList = ({
   return (
     <>
       {notice}
-      <BoardTable
+      <ListTable
         label={t.panes.list}
+        storageKey="omf-mes:disposition-request:columns:list"
         className="disposition-request-list"
-        widthKey="omf-mes:disposition-request:columns:list"
-        fit
+        scrollX={false}
         columns={columns}
         rows={rows}
         getRowId={(row) => row.key}

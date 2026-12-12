@@ -13,8 +13,8 @@ import { UsageChip } from '../../patterns/usage-chip';
 import type { CodeOption } from './code-options';
 import { SelectField } from './select-field';
 import type { EquipmentInspectionItem, InspectionItemFilters } from './types';
-import { BoardTable } from '../../patterns/board-table';
-import { OneLine } from '../../patterns/po-board';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { PAGE_SIZES, PageNav, type PageNavMeta } from '../../patterns/page-nav';
 
 const t = messages.equipmentMaster.inspectionItem;
@@ -70,12 +70,20 @@ export const useInspectionItemPane = ({
       key: 'itemCode',
       header: t.fields.itemCode,
       width: '128px',
-      render: (row) => <span className="bom-tree-code">{row.itemCode}</span>,
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.itemCode}>
+          <span className="bom-tree-code">{row.itemCode}</span>
+        </CutHint>
+      ),
     },
     {
       key: 'itemName',
       header: t.fields.itemName,
-      render: (row) => <OneLine text={row.itemName} />,
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.itemName}>
+          {row.itemName}
+        </CutHint>
+      ),
     },
     {
       key: 'inspectionTypeCode',
@@ -133,9 +141,9 @@ export const useInspectionItemPane = ({
 
     return (
       <>
-        <BoardTable
+        <ListTable
           label={t.paneTitle}
-          widthKey="omf-mes:equipment-master:columns:inspection-items"
+          storageKey="omf-mes:equipment-master:columns:inspection-items"
           minWidth="36rem"
           columns={columns}
           rows={items}

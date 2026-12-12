@@ -1,13 +1,12 @@
-import { Button, Chip, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
+import { Button, Chip, type Column, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useEffect, useId, useState } from 'react';
 
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
 import { TAB_PAGE_SIZES, type TabPageSize } from '../../patterns/client-page';
 import { useApiClient } from '../../patterns/api-context';
+import { CutHint } from '../../patterns/cut-hint';
 import { hasChangedFilters } from '../../patterns/filter-more';
+import { ListTable } from '../../patterns/list-table';
 import { type MasterDataPlant, plantIdQuery } from '../../patterns/master-data-plant';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
 import { runRequest } from '../../patterns/request';
@@ -171,18 +170,20 @@ export const ItemPane = ({
       header: t.fields.itemCode,
       width: '136px',
       render: (row) => (
-        <button
-          type="button"
-          className="inspection-standard-plan-open routing-item-open"
-          aria-current={row.itemId === selectedItemId ? 'true' : undefined}
-          title={row.itemCode}
-          onClick={() => onSelect(row.itemId)}
-        >
+        <CutHint className="cut-hint-text" text={row.itemCode}>
           {row.itemCode}
-        </button>
+        </CutHint>
       ),
     },
-    { key: 'itemName', header: t.fields.itemName },
+    {
+      key: 'itemName',
+      header: t.fields.itemName,
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.itemName}>
+          {row.itemName}
+        </CutHint>
+      ),
+    },
     {
       key: 'latestRevision',
       header: t.fields.latestRevision,
@@ -241,10 +242,6 @@ export const ItemPane = ({
     },
   ];
 
-  const ordered = useColumnOrder('omf-mes:routing:item-columns:order', columns);
-  const resizable = useColumnWidths('omf-mes:routing:item-columns', ordered, { fitContent: true });
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
-
   const emptySlot = hasAnyFilter(appliedFilters) ? (
     <EmptyState
       size="sm"
@@ -278,27 +275,20 @@ export const ItemPane = ({
     }
 
     return (
-      <div
-        ref={fit.ref}
-        className="inspection-queue-table inspection-standard-plan-rows inspection-standard-table-box wide-table"
-        style={resizable.style}
-        onClick={(event) => {
-          const target = event.target as Element;
-          if (target.closest('button, a, input, select, textarea') !== null) return;
-          target
-            .closest('tbody tr')
-            ?.querySelector<HTMLButtonElement>('.routing-item-open')
-            ?.click();
+      <ListTable
+        label={t.panes.itemList}
+        storageKey="omf-mes:routing:item-columns"
+        className="routing-item-list"
+        fitContent
+        columns={columns}
+        rows={items}
+        getRowId={(row) => String(row.itemId)}
+        pick={{
+          currentId: selectedItemId === null ? null : String(selectedItemId),
+          onPick: (row) => onSelect(row.itemId),
         }}
-      >
-        <Table
-          density="compact"
-          columns={fit.columns}
-          rows={items}
-          getRowId={(row) => String(row.itemId)}
-          empty={emptySlot}
-        />
-      </div>
+        empty={emptySlot}
+      />
     );
   };
 

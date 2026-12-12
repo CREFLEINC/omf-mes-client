@@ -14,7 +14,8 @@ import { type MasterDataPlant, plantSelectOf } from '../../patterns/master-data-
 import { hasChangedFilters } from '../../patterns/filter-more';
 import type { LookupSource } from '../../patterns/lookup-display';
 import { UsageChip } from '../../patterns/usage-chip';
-import { BoardTable, BoardTablePickButton } from '../../patterns/board-table';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { PAGE_SIZES, PageNav, type PageNavMeta } from '../../patterns/page-nav';
 import { type CodeOption, defaultGroupFilters, groupTypeLabel, lookupLabel } from './code-options';
 import type { GroupTreeRow } from './group-tree';
@@ -98,6 +99,7 @@ export const useGroupListPane = ({
     {
       key: 'groupCode',
       header: t.fields.groupCode,
+      width: '200px',
       render: (row) => {
         const isExpanded = expandedIds.has(row.group.equipmentGroupId);
 
@@ -117,18 +119,22 @@ export const useGroupListPane = ({
             ) : hasTree ? (
               <span aria-hidden="true" style={{ display: 'inline-block', width: '32px' }} />
             ) : null}
-            <BoardTablePickButton
-              id={String(row.group.equipmentGroupId)}
-              label={row.group.groupCode}
-              current={row.group.equipmentGroupId === selectedGroupId}
-            >
+            <CutHint className="cut-hint-text" text={row.group.groupCode}>
               <span className="bom-tree-code">{row.group.groupCode}</span>
-            </BoardTablePickButton>
+            </CutHint>
           </div>
         );
       },
     },
-    { key: 'groupName', header: t.fields.groupName, render: (row) => row.group.groupName },
+    {
+      key: 'groupName',
+      header: t.fields.groupName,
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.group.groupName}>
+          {row.group.groupName}
+        </CutHint>
+      ),
+    },
     {
       key: 'groupTypeCode',
       header: t.fields.groupType,
@@ -140,7 +146,14 @@ export const useGroupListPane = ({
       key: 'plantId',
       header: t.fields.plant,
       width: '128px',
-      render: (row) => lookupLabel(plants, String(row.group.plantId)),
+      render: (row) => {
+        const plantName = lookupLabel(plants, String(row.group.plantId));
+        return (
+          <CutHint className="cut-hint-text" text={plantName}>
+            {plantName}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'isActive',
@@ -186,14 +199,16 @@ export const useGroupListPane = ({
 
     return (
       <>
-        <BoardTable
+        <ListTable
           label={t.panes.groupList}
-          widthKey="omf-mes:equipment-master:columns:lines"
+          storageKey="omf-mes:equipment-master:columns:lines"
+          className="equipment-master-line-list"
           minWidth="30rem"
           columns={columns}
           rows={rows}
           getRowId={(row) => String(row.group.equipmentGroupId)}
           pick={{
+            columnKey: 'groupName',
             label: (row) => row.group.groupCode,
             currentId: selectedGroupId === null ? null : String(selectedGroupId),
             onPick: (row) => onSelect(row.group.equipmentGroupId),

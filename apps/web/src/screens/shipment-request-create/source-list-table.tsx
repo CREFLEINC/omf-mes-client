@@ -1,15 +1,17 @@
-import { Button, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
+import { Button, type Column, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
-import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 import { ShipStatusChip } from './ship-status-chip';
 import type { SalesOrderView } from './types';
 
 const t = messages.shipmentRequestCreate;
 
 const WIDTH = {
+  salesOrderNo: '152px',
   status: '96px',
   orderDate: '112px',
 } as const;
@@ -37,24 +39,20 @@ export const SourceListTable = ({
     {
       key: 'salesOrderNo',
       header: t.table.salesOrderNo,
-      render: (row) => (
-        <Button
-          variant="text"
-          className={ROW_PICK_CLASS}
-          aria-label={t.table.selectRow(row.salesOrderNo)}
-          aria-pressed={row.salesOrderId === selectedSalesOrderId}
-          onClick={() => {
-            onSelect(row.salesOrderId);
-          }}
-        >
-          {row.salesOrderNo}
-        </Button>
-      ),
+      width: WIDTH.salesOrderNo,
+      render: (row) => row.salesOrderNo,
     },
     {
       key: 'customer',
       header: t.table.customer,
-      render: (row) => lookupDisplayLabel(customerLookup, row.customerId),
+      render: (row) => {
+        const customer = lookupDisplayLabel(customerLookup, row.customerId);
+        return (
+          <CutHint className="cut-hint-text" text={customer}>
+            {customer}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'orderDate',
@@ -110,14 +108,20 @@ export const SourceListTable = ({
   };
 
   return (
-    <div className="row-pick-box" {...rowPickHandlers}>
-      <Table
-        density="compact"
-        columns={columns}
-        rows={rows}
-        getRowId={(row) => String(row.salesOrderId)}
-        empty={emptySlot()}
-      />
-    </div>
+    <ListTable
+      label={t.panes.source}
+      storageKey="omf-mes:shipment-request-create:columns:sources"
+      columns={columns}
+      rows={rows}
+      getRowId={(row) => String(row.salesOrderId)}
+      pick={{
+        currentId: selectedSalesOrderId === null ? null : String(selectedSalesOrderId),
+        onPick: (row) => {
+          onSelect(row.salesOrderId);
+        },
+        label: (row) => t.table.selectRow(row.salesOrderNo),
+      }}
+      empty={emptySlot()}
+    />
   );
 };

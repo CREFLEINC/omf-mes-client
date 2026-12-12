@@ -31,3 +31,7 @@
 .routing-dependency-rows td:last-child {
   width: 4.5rem;
 }
+
+.inspection-standard-list-pane > .routing-item-list {
+  flex: 1 1 auto;
+}

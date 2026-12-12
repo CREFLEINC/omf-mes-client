@@ -20,6 +20,7 @@ import { BoardTable } from '../../patterns/board-table';
 import { pickBom, useBomTree, type BomTreeRow } from '../../patterns/bom-tree';
 import { BomTreeCell } from '../../patterns/bom-tree-cell';
 import { hasChangedFilters } from '../../patterns/filter-more';
+import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner, useMasterWrite } from '../../patterns/master';
 import {
   plantIdQuery,
@@ -742,9 +743,9 @@ export const ItemBomScreen = () => {
     }
     return (
       <>
-        <BoardTable
+        <ListTable
           label={tb.panes.parents}
-          widthKey="omf-mes:item-boms:columns:parents:v2"
+          storageKey="omf-mes:item-boms:columns:parents:v2"
           minWidth="26rem"
           columns={parentColumns}
           rows={parentRows}

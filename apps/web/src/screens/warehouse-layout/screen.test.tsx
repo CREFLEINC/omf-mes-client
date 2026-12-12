@@ -217,6 +217,19 @@ describe('W-CO-08 조회 화면 — 읽기 전용 · [수정] (US2)', () => {
     expect(locationButton('SYN-LOC-07')).not.toHaveAttribute('aria-current');
   });
 
+  it('위치 줄의 이름 칸을 눌러도 그 위치를 고른다', async () => {
+    const { user } = renderScreen({ layouts: [withDrawing()] });
+
+    await loaded();
+    await user.click(within(rowOf('SYN-LOC-07')).getByText('합성 위치 가'));
+
+    expect(locationButton('SYN-LOC-07')).toHaveAttribute('aria-current', 'true');
+    expect(within(board()).getByRole('button', { name: pinName('SYN-LOC-07') })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
   it('US2-3 SC-006 ⛔ 세션 권한에 W-CO-08 이 없으면 [수정]이 없다', async () => {
     renderScreen(
       { layouts: [withDrawing()] },

@@ -9,7 +9,8 @@ import {
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useState } from 'react';
 
-import { ManagedTable } from '../../patterns/managed-table';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav, type PageNavMeta, type PageSize } from '../../patterns/page-nav';
 import { approvalTypeLabelOf, requestStatusLabelOf, requestStatusToneOf } from './code-options';
 import type { PageView } from './pagination';
@@ -59,11 +60,7 @@ export const RequestListPane = ({
       key: 'approvalRequestNo',
       header: t.fields.approvalRequestNo,
       width: REQUEST_COLUMN_WIDTH.approvalRequestNo,
-      render: (row) => (
-        <span data-selected={row.approvalRequestId === selectedRequestId ? 'true' : undefined}>
-          {row.approvalRequestNo}
-        </span>
-      ),
+      render: (row) => row.approvalRequestNo,
     },
     {
       key: 'approvalTypeCode',
@@ -100,7 +97,11 @@ export const RequestListPane = ({
     {
       key: 'reason',
       header: t.fields.reason,
-      render: (row) => <span className="approval-inbox-reason-text">{row.reasonFirstLine}</span>,
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.reasonFirstLine}>
+          {row.reasonFirstLine}
+        </CutHint>
+      ),
     },
   ];
 
@@ -142,23 +143,23 @@ export const RequestListPane = ({
 
   return (
     <>
-      <ManagedTable
+      <ListTable
+        label={t.panes.list}
         storageKey="omf-mes:approval-inbox:list"
-        scrollX
-        className={
-          rows.length === 0
-            ? 'approval-inbox-table approval-inbox-table-empty'
-            : 'approval-inbox-table'
-        }
+        className="approval-inbox-table"
+        fitContent
+        minWidth={rows.length === 0 ? undefined : `${String(WIDE_TABLE_MIN_WIDTH_PX)}px`}
         columns={columns}
         rows={sortByRequestedAt(rows, sort)}
+        getRowId={(row) => String(row.approvalRequestId)}
+        pick={{
+          currentId: selectedRequestId === null ? null : String(selectedRequestId),
+          onPick: (row) => {
+            onSelect(row.approvalRequestId);
+          },
+        }}
         sort={sort}
         onSortChange={setSort}
-        getRowId={(row) => String(row.approvalRequestId)}
-        caption={t.panes.list}
-        onRowClick={(row) => {
-          onSelect(row.approvalRequestId);
-        }}
         empty={emptySlot}
       />
       {pageMeta.total > 0 && (

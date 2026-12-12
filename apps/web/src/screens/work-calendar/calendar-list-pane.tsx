@@ -5,15 +5,14 @@ import {
   EmptyState,
   SearchInput,
   SkeletonText,
-  Table,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useEffect, useState } from 'react';
 
+import { CutHint } from '../../patterns/cut-hint';
 import { hasChangedFilters } from '../../patterns/filter-more';
-
+import { ListTable } from '../../patterns/list-table';
 import { UsageChip } from '../../patterns/usage-chip';
-import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 import { defaultCalendarFilters } from './filters';
 import type { CalendarFilters, WorkCalendar } from './types';
 
@@ -66,22 +65,16 @@ export const CalendarListPane = ({
   };
 
   const columns: Column<WorkCalendar>[] = [
+    { key: 'calendarCode', header: t.fields.calendarCode, width: '240px' },
     {
-      key: 'calendarCode',
-      header: t.fields.calendarCode,
-      width: '240px',
+      key: 'calendarName',
+      header: t.fields.calendarName,
       render: (row) => (
-        <button
-          type="button"
-          className={`link-cell ${ROW_PICK_CLASS}`}
-          aria-current={row.workCalendarId === selectedId ? 'true' : undefined}
-          onClick={() => onSelect(row)}
-        >
-          {row.calendarCode}
-        </button>
+        <CutHint className="cut-hint-text" text={row.calendarName}>
+          {row.calendarName}
+        </CutHint>
       ),
     },
-    { key: 'calendarName', header: t.fields.calendarName },
     {
       key: 'isActive',
       header: t.fields.isActive,
@@ -119,16 +112,18 @@ export const CalendarListPane = ({
     }
 
     return (
-      <div className="wide-table work-calendar-table work-calendar-list-table" {...rowPickHandlers}>
-        <Table
-          density="compact"
-          caption={<span className="work-calendar-table-caption">{t.listTitle}</span>}
-          columns={columns}
-          rows={items}
-          getRowId={(row) => String(row.workCalendarId)}
-          empty={emptySlot}
-        />
-      </div>
+      <ListTable
+        label={t.listTitle}
+        storageKey="omf-mes:work-calendar:columns:calendars"
+        columns={columns}
+        rows={items}
+        getRowId={(row) => String(row.workCalendarId)}
+        pick={{
+          currentId: selectedId === null ? null : String(selectedId),
+          onPick: onSelect,
+        }}
+        empty={emptySlot}
+      />
     );
   };
 

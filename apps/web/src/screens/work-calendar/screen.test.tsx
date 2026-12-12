@@ -936,6 +936,15 @@ describe('W-05-09 작업 캘린더 — 달력 그리드', () => {
     expect(screen.getByRole('button', { name: 'CAL-B' })).not.toHaveAttribute('aria-current');
   });
 
+  it('캘린더 줄의 이름 칸을 눌러도 그 줄을 고른다', async () => {
+    const { user } = renderScreen();
+
+    await screen.findByRole('button', { name: 'CAL-A' });
+    await user.click(screen.getByText('CAL-A 캘린더'));
+
+    expect(screen.getByRole('button', { name: 'CAL-A' })).toHaveAttribute('aria-current', 'true');
+  });
+
   it('한 달의 모든 날이 칸으로 선다', async () => {
     const { user } = renderScreen();
 

@@ -9,8 +9,8 @@ import {
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useEffect, useId, useState } from 'react';
 
-import { BoardTable } from '../../patterns/board-table';
 import { hasChangedFilters } from '../../patterns/filter-more';
+import { ListTable } from '../../patterns/list-table';
 import { OneLine } from '../../patterns/po-board';
 import { Select } from '../../patterns/select';
 import { UsageName } from '../../patterns/usage-chip';
@@ -244,9 +244,9 @@ export const ItemListPane = ({
 
   return (
     <>
-      <BoardTable
+      <ListTable
         label={t.panes.item}
-        widthKey="omf-mes:item-extended-attrs:columns:items"
+        storageKey="omf-mes:item-extended-attrs:columns:items"
         minWidth="26rem"
         columns={columns}
         rows={items}
