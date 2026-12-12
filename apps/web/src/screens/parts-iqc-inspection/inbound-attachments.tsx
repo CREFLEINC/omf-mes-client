@@ -5,7 +5,6 @@ import {
   EmptyState,
   Icon,
   IconButton,
-  Table,
   useToast,
   type Column,
 } from '@crefle/web-ui';
@@ -20,10 +19,9 @@ import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
 import { InfoTip } from '../../patterns/info-tip';
+import { ListTable } from '../../patterns/list-table';
 import { runRequest } from '../../patterns/request';
 import {
   ACCEPT,
@@ -141,9 +139,9 @@ export const InboundAttachmentTable = ({
       width: '280px',
       render: (row) => (
         <span className="inspection-documents-file-cell">
-          <span className="iqc-inbound-attach-name" title={row.first.fileName}>
+          <CutHint className="iqc-inbound-attach-name" text={row.first.fileName}>
             {row.first.fileName}
-          </span>
+          </CutHint>
           <IconButton
             icon="download"
             size="sm"
@@ -173,11 +171,11 @@ export const InboundAttachmentTable = ({
             '-'
           )
         ) : (
-          <span className="iqc-inbound-attach-lots">
+          <CutHint className="cut-hint-text iqc-inbound-attach-lots" text={row.lotNos.join(' ')}>
             {row.lotNos.map((lotNo) => (
               <LotNo key={lotNo} lotNo={lotNo} />
             ))}
-          </span>
+          </CutHint>
         ),
     },
     {
@@ -188,9 +186,6 @@ export const InboundAttachmentTable = ({
       render: (row) => sizeText(row.first.byteSize),
     },
   ];
-  const ordered = useColumnOrder('omf-mes:iqc-inbound-attachments:columns:order', baseColumns);
-  const resizable = useColumnWidths('omf-mes:iqc-inbound-attachments:columns', ordered);
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
 
   return (
     <div className="iqc-inbound-attachments">
@@ -204,30 +199,28 @@ export const InboundAttachmentTable = ({
       {list.isError ? (
         <p className="field-note">{t.loadFailed}</p>
       ) : (
-        <div ref={fit.ref} className="inspection-queue-table" style={resizable.style}>
-          <Table
-            caption={t.tableTitle}
-            density="compact"
-            columns={fit.columns}
-            rows={list.rows}
-            getRowId={(row) => row.key}
-            empty={
-              list.isPending ? (
-                <p className="field-note">{td.loading}</p>
-              ) : (
-                <EmptyState
-                  size="sm"
-                  icon={
-                    <span className="inspection-standard-empty-icon">
-                      <Icon name="attach_file" size={20} />
-                    </span>
-                  }
-                  title={t.empty}
-                />
-              )
-            }
-          />
-        </div>
+        <ListTable
+          label={t.tableTitle}
+          storageKey="omf-mes:iqc-inbound-attachments:columns"
+          columns={baseColumns}
+          rows={list.rows}
+          getRowId={(row) => row.key}
+          empty={
+            list.isPending ? (
+              <p className="field-note">{td.loading}</p>
+            ) : (
+              <EmptyState
+                size="sm"
+                icon={
+                  <span className="inspection-standard-empty-icon">
+                    <Icon name="attach_file" size={20} />
+                  </span>
+                }
+                title={t.empty}
+              />
+            )
+          }
+        />
       )}
       {notice === null ? null : <p className="field-note">{notice}</p>}
       {linking === null ? null : (

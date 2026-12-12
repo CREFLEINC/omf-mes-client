@@ -1,10 +1,9 @@
-import { Chip, EmptyState, Icon, IconButton, Table, type Column } from '@crefle/web-ui';
+import { Chip, EmptyState, Icon, IconButton, type Column } from '@crefle/web-ui';
 import type { InspectionLotForward, InspectionResultSummaryForward } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { formatQty } from '../../patterns/package-qty';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { LotNo } from './lot-match-field';
@@ -110,7 +109,9 @@ export const ResultList = ({
               {judgmentText(row.overallJudgmentCode)}
             </Chip>
             {reason === null ? null : (
-              <span className="parts-iqc-muted">{text.reason(reason)}</span>
+              <CutHint className="cut-hint-text parts-iqc-muted" text={text.reason(reason)}>
+                {text.reason(reason)}
+              </CutHint>
             )}
           </span>
         );
@@ -127,10 +128,18 @@ export const ResultList = ({
       key: 'defects',
       header: text.columns.defects ?? '',
       width: '180px',
-      render: (row) =>
-        row.rejectedQty === 0 && row.defectNames.length === 0
-          ? t.noDefects
-          : [formatQty(row.rejectedQty), ...row.defectNames].join(' · '), // ui-check-ignore: C-13 설계 확정 표기 「불량 · 유형」(screens/W-01-01.md)
+      render: (row) => {
+        const defects =
+          row.rejectedQty === 0 && row.defectNames.length === 0
+            ? t.noDefects
+            : [formatQty(row.rejectedQty), ...row.defectNames].join(' · '); // ui-check-ignore: C-13 설계 확정 표기 「불량 · 유형」(screens/W-01-01.md)
+
+        return (
+          <CutHint className="cut-hint-text" text={defects}>
+            {defects}
+          </CutHint>
+        );
+      },
     },
     {
       key: 'matched',
@@ -140,7 +149,10 @@ export const ResultList = ({
         row.matchedLotIds.length === 0 ? (
           <span className="parts-iqc-muted">{text.noMatch}</span>
         ) : (
-          <span className="iqc-inbound-attach-lots">
+          <CutHint
+            className="cut-hint-text iqc-inbound-attach-lots"
+            text={row.matchedLotIds.map((lotId) => lotNoOf(lotId)).join(' ')}
+          >
             {row.matchedLotIds.map((lotId) =>
               inactiveLotIds.includes(lotId) ? (
                 <span key={lotId} className="iqc-inbound-lot-inactive">
@@ -150,7 +162,7 @@ export const ResultList = ({
                 <LotNo key={lotId} lotNo={lotNoOf(lotId)} />
               ),
             )}
-          </span>
+          </CutHint>
         ),
     },
     {
@@ -216,30 +228,25 @@ export const ResultList = ({
     ...(locked && !showLockedState ? ['actions'] : []),
   ]);
   const shown = baseColumns.filter((column) => !hidden.has(String(column.key)));
-  const ordered = useColumnOrder(`${columnsStorageKey}:order`, shown);
-  const resizable = useColumnWidths(columnsStorageKey, ordered);
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
 
   return (
-    <div ref={fit.ref} className="inspection-queue-table iqc-inbound-table" style={resizable.style}>
-      <Table
-        density="compact"
-        columns={fit.columns}
-        rows={[...results].sort((a, b) => a.seqNo - b.seqNo)}
-        getRowId={(row) => String(row.inspectionResultId)}
-        aria-label={text.heading(results.length)}
-        empty={
-          <EmptyState
-            size="sm"
-            icon={
-              <span className="inspection-standard-empty-icon">
-                <Icon name="assignment" size={20} />
-              </span>
-            }
-            title={text.empty}
-          />
-        }
-      />
-    </div>
+    <ListTable
+      label={text.heading(results.length)}
+      storageKey={columnsStorageKey}
+      columns={shown}
+      rows={[...results].sort((a, b) => a.seqNo - b.seqNo)}
+      getRowId={(row) => String(row.inspectionResultId)}
+      empty={
+        <EmptyState
+          size="sm"
+          icon={
+            <span className="inspection-standard-empty-icon">
+              <Icon name="assignment" size={20} />
+            </span>
+          }
+          title={text.empty}
+        />
+      }
+    />
   );
 };

@@ -1,15 +1,14 @@
-import { Chip, EmptyState, Icon, IconButton, Table, type Column } from '@crefle/web-ui';
+import { Chip, EmptyState, Icon, IconButton, type Column } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
-import { useFitColumns } from '../../patterns/column-fit';
 import { useClientPage } from '../../patterns/client-page';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
 import { FilterChips } from '../../patterns/filter-chips';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { runRequest } from '../../patterns/request';
 
@@ -122,7 +121,6 @@ const HistoryTable = ({
       key: 'actor',
       header: t.columns.actor,
       width: '110px',
-
       render: (row) => row.actorName ?? t.empty,
     },
     {
@@ -150,13 +148,20 @@ const HistoryTable = ({
       align: 'center',
       render: (row) => t.events[row.eventTypeCode],
     },
-    { key: 'note', header: t.columns.note, width: '240px', render: noteOf },
+    {
+      key: 'note',
+      header: t.columns.note,
+      width: '240px',
+      render: (row) => {
+        const note = noteOf(row);
+        return (
+          <CutHint className="cut-hint-text" text={note}>
+            {note}
+          </CutHint>
+        );
+      },
+    },
   ];
-  const ordered = useColumnOrder('omf-mes:inspection-history:columns:order', columns);
-  const resizable = useColumnWidths('omf-mes:inspection-history:columns', ordered, {
-    fitContent: scrollX,
-  });
-  const fit = useFitColumns(resizable.columns, { scrollX });
   const keyed = events.map((event, index) => ({
     ...event,
     key: `${event.eventTypeCode}-${event.occurredAt}-${String(index)}`,
@@ -186,24 +191,24 @@ const HistoryTable = ({
           onChange={setJudgmentFilter}
         />
       )}
-      <div ref={fit.ref} className="inspection-queue-table" style={resizable.style}>
-        <Table
-          caption={<span className="iqc-inspection-table-caption">{t.heading}</span>}
-          density="compact"
-          columns={fit.columns}
-          rows={paged ? paging.rows : keyed}
-          {...(paged ? { sort: paging.sort, onSortChange: paging.onSortChange } : {})}
-          getRowId={(row) => row.key}
-          empty={
-            <EmptyState
-              size="sm"
-              icon={<Icon name="history_toggle_off" size={32} />}
-              title={t.emptyTitle}
-              description={t.emptyHint}
-            />
-          }
-        />
-      </div>
+      <ListTable
+        label={t.heading}
+        storageKey="omf-mes:inspection-history:columns"
+        scrollX={scrollX}
+        fitContent={scrollX}
+        columns={columns}
+        rows={paged ? paging.rows : keyed}
+        {...(paged ? { sort: paging.sort, onSortChange: paging.onSortChange } : {})}
+        getRowId={(row) => row.key}
+        empty={
+          <EmptyState
+            size="sm"
+            icon={<Icon name="history_toggle_off" size={32} />}
+            title={t.emptyTitle}
+            description={t.emptyHint}
+          />
+        }
+      />
       {paged && <PageNav {...paging.nav} />}
     </>
   );

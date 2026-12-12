@@ -1,7 +1,7 @@
 import { Chip, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
-import { BoardTable } from '../../patterns/board-table';
+import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { OneLine } from '../../patterns/po-board';
 import { dispositionTypeLabel, followUpLabel } from './codes';
@@ -20,7 +20,7 @@ const followUpTone = (code: DecisionRow['followUpStatusCode']): 'success' | 'inf
 export const DecisionTable = ({ rows, uoms }: { rows: DecisionRow[]; uoms: RequestLookup }) => {
   const numbered: NumberedRow[] = rows.map((row, index) => ({ ...row, no: index + 1 }));
   const columns: Column<NumberedRow>[] = [
-    { key: 'no', align: 'center', header: t.fields.no, width: '44px' },
+    { key: 'no', align: 'end', header: t.fields.no, width: '44px' },
     {
       key: 'type',
       align: 'center',
@@ -71,11 +71,10 @@ export const DecisionTable = ({ rows, uoms }: { rows: DecisionRow[]; uoms: Reque
   ];
 
   return (
-    <BoardTable
+    <ListTable
       label={t.panes.decisions}
-      className="disposition-request-decisions"
-      widthKey="omf-mes:disposition-request:columns:decisions"
-      fit
+      storageKey="omf-mes:disposition-request:columns:decisions"
+      scrollX={false}
       columns={columns}
       rows={numbered}
       getRowId={(row) => String(row.dispositionDecisionId)}

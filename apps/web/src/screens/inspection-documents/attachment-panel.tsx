@@ -5,7 +5,6 @@ import {
   Icon,
   IconButton,
   SearchInput,
-  Table,
   type Column,
 } from '@crefle/web-ui';
 import { createIdempotencyKey, type components, type paths } from '@omf-mes/api-client';
@@ -14,11 +13,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
-import { useFitColumns } from '../../patterns/column-fit';
 import { useClientPage } from '../../patterns/client-page';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
 import { FilterChips } from '../../patterns/filter-chips';
+import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner, useMasterWrite } from '../../patterns/master';
 import { PageNav } from '../../patterns/page-nav';
 import { runRequest } from '../../patterns/request';
@@ -59,8 +57,6 @@ const fileTypeOf = (row: Attachment): string => {
   const dot = row.fileName.lastIndexOf('.');
   return dot < 0 ? row.contentType : row.fileName.slice(dot + 1).toUpperCase();
 };
-
-const SELECT_COLUMN_WIDTH = 48;
 
 const FILE_KINDS = ['image', 'pdf', 'excel', 'word', 'other'] as const;
 type FileKind = (typeof FILE_KINDS)[number];
@@ -334,11 +330,12 @@ export const AttachmentPanel = ({
             variant="text"
             size="sm"
             className="inspection-documents-file-name"
-            title={row.fileName}
             aria-label={t.preview(row.fileName)}
             onClick={() => void openPreview(row)}
           >
-            {row.fileName}
+            <CutHint className="cut-hint-text" text={row.fileName}>
+              {row.fileName}
+            </CutHint>
           </Button>
           <IconButton
             icon="download"
@@ -380,14 +377,6 @@ export const AttachmentPanel = ({
       render: (row) => formatAt(row.uploadedAt),
     },
   ];
-  const ordered = useColumnOrder('omf-mes:inspection-documents:columns:order', baseColumns);
-  const resizable = useColumnWidths('omf-mes:inspection-documents:columns', ordered, {
-    fitContent: scrollX,
-  });
-  const fit = useFitColumns(resizable.columns, {
-    scrollX,
-    reserve: bulkDownload ? SELECT_COLUMN_WIDTH : 0,
-  });
   const all = list.data ?? [];
   const keyword = search.trim().toLowerCase();
   const filtered = all.filter(
@@ -520,35 +509,36 @@ export const AttachmentPanel = ({
       {list.isError ? (
         <p className="field-note">{t.loadFailed}</p>
       ) : (
-        <div ref={fit.ref} className="inspection-queue-table" style={resizable.style}>
-          <Table
-            caption={t.caption}
-            density="compact"
-            columns={fit.columns}
-            rows={paged ? paging.rows : all}
-            {...(paged ? { sort: paging.sort, onSortChange: paging.onSortChange } : {})}
-            {...(bulkDownload
-              ? {
-                  selectable: true,
-                  selectedIds: checkedRows.map((row) => String(row.attachmentId)),
-                  onSelectionChange: setCheckedIds,
-                }
-              : {})}
-            getRowId={(row) => String(row.attachmentId)}
-            empty={
-              list.isPending ? (
-                <p className="field-note">{t.loading}</p>
-              ) : (
-                <EmptyState
-                  size="sm"
-                  icon={<Icon name="contract_delete" size={32} />}
-                  title={t.emptyTitle}
-                  description={t.emptyHint}
-                />
-              )
-            }
-          />
-        </div>
+        <ListTable
+          label={t.caption}
+          storageKey="omf-mes:inspection-documents:columns"
+          scrollX={scrollX}
+          fitContent={scrollX}
+          columns={baseColumns}
+          rows={paged ? paging.rows : all}
+          {...(paged ? { sort: paging.sort, onSortChange: paging.onSortChange } : {})}
+          {...(bulkDownload
+            ? {
+                check: {
+                  ids: checkedRows.map((row) => String(row.attachmentId)),
+                  onChange: setCheckedIds,
+                },
+              }
+            : {})}
+          getRowId={(row) => String(row.attachmentId)}
+          empty={
+            list.isPending ? (
+              <p className="field-note">{t.loading}</p>
+            ) : (
+              <EmptyState
+                size="sm"
+                icon={<Icon name="contract_delete" size={32} />}
+                title={t.emptyTitle}
+                description={t.emptyHint}
+              />
+            )
+          }
+        />
       )}
       {paged && <PageNav {...paging.nav} />}
       <SaveErrorBanner error={upload.error} />
