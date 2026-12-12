@@ -2,8 +2,9 @@ import { AlertBanner, Button, Chip, type Column, SkeletonText } from '@crefle/we
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabelWithInactive, type LookupSource } from '../../patterns/lookup-display';
-import { ManagedTable } from '../../patterns/managed-table';
 import { PageNav } from '../../patterns/page-nav';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { useInspectionMeasurements, type InspectionMeasurement } from './queries';
@@ -34,15 +35,35 @@ export const MeasurementSection = ({
     {
       key: 'item',
       header: t.columns.item,
-      render: (row) => itemNames.get(row.inspectionItemSpecId) ?? t.itemNameUnknown,
+      render: (row) => {
+        const name = itemNames.get(row.inspectionItemSpecId) ?? t.itemNameUnknown;
+        return (
+          <CutHint className="cut-hint-text" text={name}>
+            {name}
+          </CutHint>
+        );
+      },
     },
-    { key: 'sampleNo', header: t.columns.sampleNo, align: 'end' },
-
-    { key: 'value', header: t.columns.value, align: 'end', render: measuredValue },
+    { key: 'sampleNo', header: t.columns.sampleNo, align: 'end', width: '72px' },
+    {
+      key: 'value',
+      header: t.columns.value,
+      align: 'end',
+      width: '96px',
+      render: (row) => {
+        const value = measuredValue(row);
+        return (
+          <CutHint className="cut-hint-text" text={value}>
+            {value}
+          </CutHint>
+        );
+      },
+    },
     {
       key: 'judgmentCode',
       header: t.columns.judgment,
       align: 'center',
+      width: '88px',
       render: (row) => (
         <Chip
           variant="status"
@@ -63,6 +84,7 @@ export const MeasurementSection = ({
       key: 'measuredAt',
       header: t.columns.measuredAt,
       align: 'center',
+      width: '144px',
       render: (row) => formatPlantDateTime(row.measuredAt) ?? row.measuredAt,
     },
   ];
@@ -85,10 +107,10 @@ export const MeasurementSection = ({
         !measurements.isPlaceholderData &&
         measurements.data !== undefined && (
           <>
-            <ManagedTable
+            <ListTable
+              label={t.caption}
               storageKey="omf-mes:inspection-results:columns:measurements"
-              className="result-detail-table"
-              caption={t.caption}
+              scrollX={false}
               columns={columns}
               rows={[...measurements.data.items]}
               getRowId={(row) => String(row.inspectionMeasurementId)}

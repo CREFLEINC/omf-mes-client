@@ -5,15 +5,13 @@ import {
   type Column,
   EmptyState,
   type SortState,
-  Table,
 } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useMemo, useState } from 'react';
 
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnOrder } from '../../patterns/column-grip-order';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { PAGE_SIZE, useItemInspectionLevelHistories } from './queries';
@@ -83,7 +81,11 @@ const baseColumns = (reasonWidth: number): Column<ItemInspectionLevelHistory>[] 
     key: 'changedBy',
     header: t.history.itemColumns.changedBy,
     width: '110px',
-    render: (row) => row.changedByName ?? '',
+    render: (row) => (
+      <CutHint className="cut-hint-text" text={row.changedByName ?? ''}>
+        {row.changedByName ?? ''}
+      </CutHint>
+    ),
   },
   {
     key: 'reason',
@@ -94,9 +96,9 @@ const baseColumns = (reasonWidth: number): Column<ItemInspectionLevelHistory>[] 
       return reason === EMPTY_REASON ? (
         <span className="inspection-level-history-reason is-empty">{reason}</span>
       ) : (
-        <span className="inspection-level-history-reason" title={reason}>
+        <CutHint className="cut-hint-text" text={reason}>
           {reason}
-        </span>
+        </CutHint>
       );
     },
   },
@@ -147,43 +149,31 @@ export const ItemLevelHistoryTable = ({ itemId }: ItemLevelHistoryTableProps) =>
     );
     return Math.max(REASON_MIN, Math.ceil(widest) + CELL_PADDING);
   }, [all]);
-  const ordered = useColumnOrder(
-    'omf-mes:inspection-level:columns:item-history:order',
-    baseColumns(reasonWidth),
-  );
-  const resizable = useColumnWidths('omf-mes:inspection-level:columns:item-history', ordered, {
-    fitContent: true,
-  });
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
 
   return (
     <div className="inspection-level-history-dialog">
       {histories.isError && <AlertBanner variant="error">{t.history.loadFailed}</AlertBanner>}
-      <div
-        ref={fit.ref}
-        className="inspection-queue-table inspection-standard-table-box inspection-level-rows"
-        style={resizable.style}
-      >
-        <Table
-          caption={<span className="inspection-standard-visually-hidden">{t.history.caption}</span>}
-          density="compact"
-          columns={fit.columns}
-          rows={rows}
-          getRowId={(row) => String(row.itemInspectionLevelHistoryId)}
-          sort={{ key: 'changedAt', direction }}
-          onSortChange={() => {
-            setDirection((prev) => (prev === 'descending' ? 'ascending' : 'descending'));
-            setPage(1);
-          }}
-          empty={
-            <EmptyState
-              size="sm"
-              live
-              title={histories.isPending ? t.history.loading : t.history.empty}
-            />
-          }
-        />
-      </div>
+      <ListTable
+        label={t.history.caption}
+        storageKey="omf-mes:inspection-level:columns:item-history"
+        className="inspection-level-rows"
+        fitContent
+        columns={baseColumns(reasonWidth)}
+        rows={rows}
+        getRowId={(row) => String(row.itemInspectionLevelHistoryId)}
+        sort={{ key: 'changedAt', direction }}
+        onSortChange={() => {
+          setDirection((prev) => (prev === 'descending' ? 'ascending' : 'descending'));
+          setPage(1);
+        }}
+        empty={
+          <EmptyState
+            size="sm"
+            live
+            title={histories.isPending ? t.history.loading : t.history.empty}
+          />
+        }
+      />
       {histories.data !== undefined && (
         <PageNav
           meta={{ page: current, size, total }}

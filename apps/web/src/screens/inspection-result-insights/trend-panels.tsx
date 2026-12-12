@@ -2,7 +2,7 @@ import { AlertBanner, Button, type Column, EmptyState, SkeletonText } from '@cre
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
-import { ManagedTable } from '../../patterns/managed-table';
+import { ListTable } from '../../patterns/list-table';
 import { Segmented } from '../../patterns/segmented';
 import { AggregationBasis } from './aggregation-basis';
 import type { InspectionInsightFilters } from './filters';
@@ -204,10 +204,10 @@ export const TrendStrip = ({ filters, enabled, pickedDay, onPickDay }: TrendStri
           </div>
         ) : (
           <div className="defect-trend-table">
-            <ManagedTable
+            <ListTable
+              label={t.caption(t.titlePlain)}
               storageKey="omf-mes:inspection-results:columns:trend"
-              className="inspection-results-table"
-              caption={t.caption(t.titlePlain)}
+              scrollX={false}
               columns={trendColumns(unit)}
               rows={[...points]}
               getRowId={(point) => point.bucket}

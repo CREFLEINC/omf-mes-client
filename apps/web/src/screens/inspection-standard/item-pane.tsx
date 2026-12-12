@@ -7,7 +7,6 @@ import {
   IconButton,
   SkeletonText,
   Switch,
-  Table,
   TextField,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
@@ -15,10 +14,8 @@ import { useState, type ReactNode } from 'react';
 
 import { RowDragGrip } from '../../patterns/row-drag-grip';
 import { displayUom } from '../../patterns/uom-display';
-import { useColumnOrder } from '../../patterns/column-grip-order';
 import { CutHint } from '../../patterns/cut-hint';
-import { useFitColumns } from '../../patterns/column-fit';
-import { useColumnWidths } from '../../patterns/column-resize';
+import { ListTable } from '../../patterns/list-table';
 import { Select } from '../../patterns/select';
 
 import { BOOLEAN_DATA_TYPE } from './code-options';
@@ -304,7 +301,7 @@ export const ItemPane = ({
                 title={error ?? warning}
                 inputMode={numeric ? 'decimal' : undefined}
                 value={row[field]}
-                containerClassName={box(isChanged(row, field), error, warning)}
+                containerClassName={`${box(isChanged(row, field), error, warning)}${numeric ? '' : ' is-text'}`}
                 onChange={(event) =>
                   inlineEdit.onChange(
                     row.draftId,
@@ -537,15 +534,6 @@ export const ItemPane = ({
           ];
         })();
 
-  const ordered = useColumnOrder(
-    'omf-mes:inspection-standard:columns:items:order:v3',
-    isEditable ? columns : columns.filter((column) => column.key !== 'rowActions'),
-  );
-  const resizable = useColumnWidths('omf-mes:inspection-standard:columns:items:v4', ordered, {
-    fitContent: true,
-  });
-  const fit = useFitColumns(resizable.columns, { scrollX: true });
-
   const listSlot = (): ReactNode => {
     if (!isVersionSelected) {
       return (
@@ -574,35 +562,11 @@ export const ItemPane = ({
 
     if (editColumns !== null) {
       return (
-        <div className="inspection-queue-table inspection-standard-table-box inspection-standard-item-rows is-editing">
-          <Table
-            density="compact"
-            columns={editColumns}
-            rows={drafts}
-            getRowId={(row) => row.draftId}
-            empty={
-              <EmptyState
-                size="sm"
-                live
-                icon={<Icon name="content_paste_off" size={32} />}
-                title={t.empty.itemNoneTitle}
-                description={t.empty.itemNoneDescription}
-              />
-            }
-          />
-        </div>
-      );
-    }
-
-    return (
-      <div
-        ref={fit.ref}
-        className="inspection-queue-table inspection-standard-table-box inspection-standard-item-rows"
-        style={resizable.style}
-      >
-        <Table
-          density="compact"
-          columns={fit.columns}
+        <ListTable
+          label={t.panes.items}
+          storageKey="omf-mes:inspection-standard:columns:item-edit"
+          className="inspection-standard-item-rows is-editing"
+          columns={editColumns}
           rows={drafts}
           getRowId={(row) => row.draftId}
           empty={
@@ -611,11 +575,33 @@ export const ItemPane = ({
               live
               icon={<Icon name="content_paste_off" size={32} />}
               title={t.empty.itemNoneTitle}
-              description={isEditable ? t.empty.itemNoneDescription : undefined}
+              description={t.empty.itemNoneDescription}
             />
           }
         />
-      </div>
+      );
+    }
+
+    return (
+      <ListTable
+        label={t.panes.items}
+        storageKey="omf-mes:inspection-standard:columns:items:v4"
+        orderKey="omf-mes:inspection-standard:columns:items:order:v3"
+        className="inspection-standard-item-rows"
+        fitContent
+        columns={isEditable ? columns : columns.filter((column) => column.key !== 'rowActions')}
+        rows={drafts}
+        getRowId={(row) => row.draftId}
+        empty={
+          <EmptyState
+            size="sm"
+            live
+            icon={<Icon name="content_paste_off" size={32} />}
+            title={t.empty.itemNoneTitle}
+            description={isEditable ? t.empty.itemNoneDescription : undefined}
+          />
+        }
+      />
     );
   };
 
