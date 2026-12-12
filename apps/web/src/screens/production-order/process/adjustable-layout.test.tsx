@@ -23,7 +23,7 @@ describe('작업계획 배치와 영역 크기', () => {
     expect(localStorage.getItem(key)).toBe('side');
     const separator = screen.getByRole('separator', { name: '계획·편집 너비 조절' });
     fireEvent.keyDown(separator, { key: 'ArrowRight' });
-    expect(Number(localStorage.getItem(`${key}:ratio`))).toBeGreaterThan(0.5);
+    expect(Number(localStorage.getItem(`${key}:ratio:ratio`))).toBeGreaterThan(0.5);
     view.unmount();
     render(<Workspace />);
     expect(screen.getByRole('button', { name: '좌우' })).toHaveAttribute('aria-pressed', 'true');

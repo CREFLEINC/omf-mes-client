@@ -117,14 +117,22 @@ const SplitHarness = () => {
 
 describe('PaneSplitter — 손잡이 B안', () => {
   it('막대를 두 번 누르면 화면의 기본 비율로 돌아가고 저장값도 바뀐다', () => {
-    globalThis.localStorage.setItem(SPLIT_KEY, '0.7');
+    globalThis.localStorage.setItem(`${SPLIT_KEY}:ratio`, '0.7');
     render(<SplitHarness />);
     const bar = screen.getByRole('separator', { name: '막대' });
 
     expect(bar).toHaveAttribute('aria-valuenow', '70');
     fireEvent.doubleClick(bar);
     expect(bar).toHaveAttribute('aria-valuenow', '40');
-    expect(globalThis.localStorage.getItem(SPLIT_KEY)).toBe('0.4');
+    expect(globalThis.localStorage.getItem(`${SPLIT_KEY}:ratio`)).toBe('0.4');
+  });
+
+  it('3:2 기본값 전에 저장한 비율은 지우고 화면의 기본 비율로 연다', () => {
+    globalThis.localStorage.setItem(SPLIT_KEY, '0.3');
+    render(<SplitHarness />);
+
+    expect(screen.getByRole('separator', { name: '막대' })).toHaveAttribute('aria-valuenow', '40');
+    expect(globalThis.localStorage.getItem(SPLIT_KEY)).toBeNull();
   });
 
   it('끄는 동안만 막대에 is-dragging 이 붙는다 — 커서가 막대를 벗어나도 강조가 남는다', () => {
