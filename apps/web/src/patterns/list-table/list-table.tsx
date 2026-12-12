@@ -4,13 +4,14 @@ import { type CSSProperties, type MouseEvent, type ReactNode, type Ref, useCallb
 import { useFitColumns } from '../column-fit';
 import { useColumnOrder } from '../column-grip-order';
 import { useColumnWidths } from '../column-resize';
-import { ROW_PICK_CLASS, rowPickHandlers } from '../row-pick';
+import { INTERACTIVE, ROW_PICK_CLASS, rowPickHandlers } from '../row-pick';
 import './list-table.css';
 
 const CHECK_COLUMN_WIDTH = 48;
 
 export interface ListTablePick<T> {
   currentId: string | null;
+  isCurrent?: (row: T) => boolean;
   onPick: (row: T) => void;
   onUnpick?: () => void;
   label?: (row: T) => string;
@@ -23,6 +24,11 @@ export interface ListTableCheck {
   onChange: (ids: string[]) => void;
 }
 
+export interface ListTableLead<T> {
+  column: Column<T>;
+  toggleOnRowClick?: boolean;
+}
+
 export interface ListTableProps<T> {
   label: string;
   storageKey: string;
@@ -32,6 +38,7 @@ export interface ListTableProps<T> {
   getRowId: (row: T) => string;
   pick?: ListTablePick<T>;
   check?: ListTableCheck;
+  lead?: ListTableLead<T>;
   sort?: SortState | null;
   defaultSort?: SortState | null;
   onSortChange?: (next: SortState | null) => void;
@@ -47,6 +54,9 @@ export interface ListTableProps<T> {
   busy?: boolean;
   boxRef?: Ref<HTMLDivElement>;
 }
+
+const widthOf = <T,>(column: Column<T> | undefined): number =>
+  column?.width?.endsWith('px') === true ? Number.parseFloat(column.width) : 0;
 
 const cellText = <T,>(row: T, key: string): ReactNode => {
   const value = (row as Record<string, unknown>)[key];
@@ -69,8 +79,7 @@ const withPick = <T,>(
           render: (row, index) => {
             const content = column.render?.(row, index) ?? cellText(row, column.key);
             if (pick.canPick?.(row) === false) return content;
-            const id = getRowId(row);
-            const current = pick.currentId === id;
+            const current = pick.isCurrent?.(row) ?? pick.currentId === getRowId(row);
 
             return (
               <button
@@ -105,6 +114,7 @@ export const ListTable = <T,>({
   getRowId,
   pick,
   check,
+  lead,
   sort,
   defaultSort,
   onSortChange,
@@ -127,7 +137,7 @@ export const ListTable = <T,>({
   const resized = useColumnWidths(storageKey, ordered, { freeGrow, fitContent });
   const fit = useFitColumns(resized.columns, {
     scrollX,
-    reserve: check === undefined ? 0 : CHECK_COLUMN_WIDTH,
+    reserve: (check === undefined ? 0 : CHECK_COLUMN_WIDTH) + widthOf(lead?.column),
   });
   const fitRef = fit.ref;
   const setBox = useCallback(
@@ -142,6 +152,14 @@ export const ListTable = <T,>({
     const target = event.target;
     if (!(target instanceof Element)) return;
     if (check !== undefined && target.closest('td')?.cellIndex === 0) return;
+    if (lead?.toggleOnRowClick === true && pick === undefined) {
+      if (target.closest(INTERACTIVE) !== null) return;
+      target
+        .closest('tbody tr')
+        ?.querySelector<HTMLInputElement>('td:first-child input:not(:disabled)')
+        ?.click();
+      return;
+    }
     rowPickHandlers.onClick(event);
   };
 
@@ -166,7 +184,7 @@ export const ListTable = <T,>({
       <Table
         density="compact"
         caption={<span className="list-table-caption">{label}</span>}
-        columns={fit.columns}
+        columns={lead === undefined ? fit.columns : [lead.column, ...fit.columns]}
         rows={rows}
         getRowId={getRowId}
         {...(sort === undefined ? {} : { sort })}

@@ -163,6 +163,61 @@ describe('ListTable', () => {
     expect(container.querySelector('col')?.style.width).toContain('120px');
   });
 
+  it('isCurrent 로 여러 줄을 함께 고른 줄로 표시한다', () => {
+    renderTable({ isCurrent: (row) => row.id !== 2 });
+
+    expect(screen.getByRole('button', { name: '합성 가 선택' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: '합성 나 선택' })).not.toHaveAttribute(
+      'aria-current',
+    );
+    expect(screen.getByRole('button', { name: '합성 다 선택' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+  });
+
+  it('앞 고정 열은 순서 이동과 폭 조절에서 빠지고 줄을 누르면 그 열의 체크 칸을 누른다', async () => {
+    const user = userEvent.setup();
+    const onToggle = vi.fn();
+    const { container } = render(
+      <ListTable
+        label="합성 표"
+        storageKey={STORAGE_KEY}
+        columns={columns()}
+        rows={ROWS}
+        getRowId={(row) => String(row.id)}
+        lead={{
+          toggleOnRowClick: true,
+          column: {
+            key: 'pick',
+            header: '고름',
+            width: '44px',
+            render: (row) => (
+              <input
+                type="checkbox"
+                aria-label={`${row.name} 고름`}
+                disabled={row.id === 2}
+                onChange={() => {
+                  onToggle(row.id);
+                }}
+              />
+            ),
+          },
+        }}
+      />,
+    );
+
+    expect(container.querySelectorAll('thead [data-col-grip]')).toHaveLength(3);
+    expect(container.querySelectorAll('thead .col-resizer')).toHaveLength(3);
+    await user.click(screen.getByText('10'));
+    await user.click(screen.getByText('20'));
+
+    expect(onToggle).toHaveBeenCalledExactlyOnceWith(1);
+  });
+
   it('orderKey 를 주면 열 순서를 그 키에서 읽는다', () => {
     window.localStorage.setItem('합성:순서', JSON.stringify(['action', 'name', 'qty']));
     const { container } = renderTable(null, { orderKey: '합성:순서' });

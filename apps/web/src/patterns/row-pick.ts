@@ -17,7 +17,7 @@ export const isRowPicked = (picker: Element): boolean =>
   picker.getAttribute('aria-pressed') === 'true' ||
   picker.closest('tr')?.getAttribute('aria-selected') === 'true';
 
-const INTERACTIVE =
+export const INTERACTIVE =
   'button, a, input, select, textarea, label, [role="checkbox"], [role="combobox"], [role="button"]';
 
 const pickOf = (row: Element | null | undefined): HTMLButtonElement | null =>
