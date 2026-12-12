@@ -131,3 +131,11 @@
   font-size: inherit;
   line-height: inherit;
 }
+
+.list-table tbody td label:has(input[type='checkbox']) {
+  display: inline-flex;
+  align-items: center;
+  height: 23px;
+  min-height: 0;
+  vertical-align: top;
+}
