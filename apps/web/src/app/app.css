@@ -4725,8 +4725,16 @@ dialog.routing-history-dialog {
   padding-inline: var(--space-2);
 }
 
-.cut-hint-text.work-order-close-list-item-name {
-  max-width: 12rem;
+.work-order-close-list-pane > .work-order-close-table :is(th, td) [class*='_box_'] {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border-width: 1.5px;
+}
+
+.work-order-close-list-pane > .work-order-close-table :is(th, td) [class*='_box_'] > svg {
+  width: 12px;
+  height: 12px;
 }
 
 .work-order-close-status-cell {
