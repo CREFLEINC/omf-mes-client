@@ -3,10 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
-import { useOngoingDowntime } from '../screens/downtime-register/queries';
-import { useNow } from '../screens/downtime-register/use-now';
-import { usePurgeList } from '../screens/production-result/purge/purge-api';
-import { formatQty } from '../screens/production-result/quantity-draft';
+import { useOngoingDowntime } from './pop-ongoing-downtime';
+import { usePurgeList } from './pop-purge-list';
+import { useNow } from './use-now';
 
 import { useApiClient } from './api-context';
 import { usePopIdentity } from './pop-identity';
@@ -14,6 +13,8 @@ import type { PopScreen } from './pop-screen-catalog';
 import { runRequest } from './request';
 
 const t = messages.popChrome.workSteps.tabs;
+
+const formatQty = (value: number): string => value.toLocaleString('ko-KR');
 
 export const PRODUCTION_TAB_PATHS = {
   result: '/pop/production-result',

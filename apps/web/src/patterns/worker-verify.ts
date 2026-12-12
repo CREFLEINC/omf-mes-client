@@ -1,4 +1,6 @@
-import type { Worker } from './types';
+import type { components } from '@omf-mes/api-client';
+
+type Worker = components['schemas']['Worker'];
 
 export type VerifyResult =
   | { kind: 'unknown' }

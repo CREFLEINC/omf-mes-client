@@ -6,18 +6,17 @@ import { masterName } from '../../patterns/master-name';
 import { plantToday } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
 import {
-  isOngoing,
-  toBreakdownView,
+  ongoingDowntimeKey,
   toDowntimeView,
-  type BreakdownView,
   type DowntimeView,
-} from './types';
+} from '../../patterns/pop-ongoing-downtime';
+import { toBreakdownView, type BreakdownView } from './types';
 
 type Client = ApiClient['client'];
 
 export const downtimeRegisterKeys = {
   all: ['downtime-register'] as const,
-  ongoing: (equipmentId: number) => ['downtime-register', 'ongoing', equipmentId] as const,
+  ongoing: ongoingDowntimeKey,
   today: (equipmentId: number, day: string) =>
     ['downtime-register', 'today', equipmentId, day] as const,
   todaySummary: (equipmentId: number, day: string) =>
@@ -32,16 +31,6 @@ const DOWNTIME_REASON_GROUP_CODE = 'DOWNTIME_REASON';
 const REASON_OPTION_SIZE = 100;
 
 export const toLocalDay = (at: Date): string => plantToday(at);
-
-const fetchOngoing = async (client: Client, equipmentId: number): Promise<DowntimeView[]> => {
-  const data = await runRequest(() =>
-    client.GET('/maintenance/downtimes', {
-      params: { query: { equipmentId, openOnly: true } },
-    }),
-  );
-
-  return data.items.map(toDowntimeView).filter(isOngoing);
-};
 
 const fetchToday = async (
   client: Client,
@@ -82,44 +71,6 @@ const fetchOpenBreakdowns = async (
   );
 
   return data.items.map(toBreakdownView);
-};
-
-export interface OngoingResult {
-  downtime: DowntimeView | null;
-  isPending: boolean;
-  isError: boolean;
-  error: unknown;
-  refetch: () => void;
-}
-
-export const useOngoingDowntime = (equipmentId: number | null): OngoingResult => {
-  const { client } = useApiClient();
-
-  const query = useQuery({
-    queryKey: downtimeRegisterKeys.ongoing(equipmentId ?? 0),
-    enabled: equipmentId !== null,
-    queryFn: () => {
-      if (equipmentId === null) {
-        throw new Error('설비를 모르면 진행 중 비가동을 조회하지 않습니다.');
-      }
-
-      return fetchOngoing(client, equipmentId);
-    },
-  });
-
-  const earliest = [...(query.data ?? [])].sort((left, right) =>
-    left.startedAt.localeCompare(right.startedAt),
-  )[0];
-
-  return {
-    downtime: earliest ?? null,
-    isPending: equipmentId !== null && query.isPending,
-    isError: query.isError,
-    error: query.error,
-    refetch: () => {
-      void query.refetch();
-    },
-  };
 };
 
 export interface TodayResult {

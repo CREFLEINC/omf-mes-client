@@ -1,6 +1,7 @@
 import { createIdempotencyKey, type components } from '@omf-mes/api-client';
 
 import { masterName } from '../../../patterns/master-name';
+import { purgeListKey } from '../../../patterns/pop-purge-list';
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,11 +12,10 @@ export type PurgeRow = components['schemas']['MaterialPurge'];
 
 export const PURGE_REASON_GROUP_CODE = 'PURGE_REASON';
 const REASON_SIZE = 50;
-const LIST_SIZE = 200;
 
 export const purgeKeys = {
   all: ['production-purge'] as const,
-  list: (workOrderId: number) => ['production-purge', 'list', workOrderId] as const,
+  list: purgeListKey,
   reasons: ['production-purge', 'reasons'] as const,
   lots: (workOrderId: number) => ['production-purge', 'issued-lots', workOrderId] as const,
 };
@@ -51,22 +51,6 @@ export const usePurgeReasons = () => {
         }),
       );
       return data.items.map((item) => ({ code: item.code, name: masterName(item, item.codeName) }));
-    },
-  });
-};
-
-export const usePurgeList = (workOrderId: number) => {
-  const { client } = useApiClient();
-  return useQuery({
-    queryKey: purgeKeys.list(workOrderId),
-    retry: false,
-    queryFn: async (): Promise<PurgeRow[]> => {
-      const data = await runRequest(() =>
-        client.GET('/production/purges', {
-          params: { query: { workOrderId, size: LIST_SIZE } },
-        }),
-      );
-      return data.items;
     },
   });
 };

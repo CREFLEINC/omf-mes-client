@@ -2,9 +2,9 @@ import { Button } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { useWorkerLookup } from '../screens/work-start/queries';
-import { assignedAtText } from '../screens/work-start/terminal-clock';
-import { verifyWorker } from '../screens/work-start/worker-verify';
+import { assignedAtText } from './terminal-clock';
+import { useWorkerLookup } from './worker-lookup';
+import { verifyWorker } from './worker-verify';
 import { WorkerNoDialog } from './worker-no-dialog';
 import { setWorkerSession } from './worker-session';
 

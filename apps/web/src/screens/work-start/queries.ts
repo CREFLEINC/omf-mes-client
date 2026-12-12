@@ -4,13 +4,13 @@ import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { runRequest } from '../../patterns/request';
+import { workerLookupKey } from '../../patterns/worker-lookup';
 import type {
   InspectionRequest,
   Terminal,
   WorkOrderListResponse,
   WorkSession,
   WorkSessionWorker,
-  Worker,
 } from './types';
 import type { Shift } from './shift';
 import { EMERGENCY_WORK_ORDER_TYPE_CODE } from './work-order-type';
@@ -40,7 +40,7 @@ export const workStartKeys = {
     [...ALL_KEY, 'emergency-work-orders', page, size, order] as const,
   equipments: (plantId: number) => [...ALL_KEY, 'equipments', plantId] as const,
   openSession: (workOrderId: number) => [...ALL_KEY, 'open-session', workOrderId] as const,
-  worker: (workerNo: string) => [...ALL_KEY, 'worker', workerNo] as const,
+  worker: workerLookupKey,
   pendingPqc: (workOrderId: number) => [...ALL_KEY, 'pending-pqc', workOrderId] as const,
   uoms: () => [...ALL_KEY, 'uoms'] as const,
   shifts: () => [...ALL_KEY, 'shifts'] as const,
@@ -198,16 +198,6 @@ export const useOpenSession = (
   });
 };
 
-export const fetchWorkersByNo = async (client: Client, workerNo: string): Promise<Worker[]> => {
-  const data = await runRequest(() =>
-    client.GET('/mdm/workers', {
-      params: { query: { workerNo: workerNo.trim(), includeInactive: true, page: 1, size: 2 } },
-    }),
-  );
-
-  return data.items;
-};
-
 export const useSessionWorkers = (
   workSessionId: number | null,
 ): UseQueryResult<WorkSessionWorker[]> => {
@@ -224,20 +214,6 @@ export const useSessionWorkers = (
           params: { path: { workSessionId }, query: { active: true } },
         }),
       );
-    },
-  });
-};
-
-export const useWorkerLookup = (workerNo: string | null): UseQueryResult<Worker[]> => {
-  const { client } = useApiClient();
-
-  return useQuery({
-    queryKey: workStartKeys.worker(workerNo ?? ''),
-    enabled: workerNo !== null,
-    queryFn: () => {
-      if (workerNo === null) throw new Error('사번 없이 조회하지 않습니다.');
-
-      return fetchWorkersByNo(client, workerNo);
     },
   });
 };

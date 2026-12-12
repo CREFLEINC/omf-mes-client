@@ -2,9 +2,8 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../patterns/api-context';
-import { currentDeviceToken } from '../patterns/device-token';
 import { runRequest } from '../patterns/request';
-import { readTerminalClaims, readTerminalIdFromToken } from '../patterns/token-claims';
+import { thisTerminalKey, useThisTerminal } from '../patterns/this-terminal';
 import { useWorkerSession } from '../patterns/worker-session';
 import type { HomeScreen } from './home-menu';
 
@@ -18,8 +17,7 @@ export const WORK_COUNT_INTERVAL_MS = 60_000;
 
 export const workCountKeys = {
   counts: ['terminal-work-counts'] as const,
-  terminal: (terminalId: number | null) =>
-    ['terminal-work-counts', 'terminal', terminalId] as const,
+  terminal: thisTerminalKey,
   warehouses: ['terminal-work-counts', 'warehouses'] as const,
 };
 
@@ -43,33 +41,6 @@ export interface TerminalWarehouse {
   code?: string;
   typeCode?: string;
 }
-
-const useThisTerminal = (enabled: boolean) => {
-  const { client } = useApiClient();
-  const token = currentDeviceToken();
-  const terminalId = token === null ? null : readTerminalIdFromToken(token);
-
-  return useQuery({
-    queryKey: workCountKeys.terminal(terminalId),
-    enabled: enabled && terminalId !== null,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/terminals/{terminalId}', {
-          params: { path: { terminalId: terminalId ?? 0 } },
-        }),
-      ),
-  });
-};
-
-export const useTerminalCode = (): string | null => {
-  const terminal = useThisTerminal(true);
-  const token = currentDeviceToken();
-  const fromServer = terminal.isError ? undefined : terminal.data?.terminalCode;
-
-  if (fromServer !== undefined && fromServer.trim() !== '') return fromServer;
-
-  return token === null ? null : (readTerminalClaims(token)?.terminalCode ?? null);
-};
 
 export const useTerminalWarehouse = (enabled = true): TerminalWarehouse | null | undefined => {
   const { client } = useApiClient();

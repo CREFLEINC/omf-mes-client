@@ -5,7 +5,7 @@ import { PuEmpty, PuNote, PuSection } from '../../patterns/pop-uniform';
 
 import { toClockLabel, toDurationLabel } from './formatting';
 import type { ReasonOption } from './queries';
-import type { DowntimeView } from './types';
+import type { DowntimeView } from '../../patterns/pop-ongoing-downtime';
 
 const t = messages.downtimeRegister;
 
