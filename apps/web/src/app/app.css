@@ -30454,6 +30454,25 @@ dialog.layout-editor-dialog .layout-editor-body {
   }
 }
 
+.detail-head.erp-detail-grid .bom-parent-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.detail-head.erp-detail-grid .bom-parent-grid > div {
+  grid-column: auto;
+}
+
+.detail-head.erp-detail-grid .bom-parent-grid :is(dt, dd) {
+  min-height: 23px;
+  padding-block: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.detail-head.erp-detail-grid .bom-parent-grid dd [class*='_chip_'] {
+  padding-block: 2px;
+}
+
 .detail-head .detail-head-action {
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-2);

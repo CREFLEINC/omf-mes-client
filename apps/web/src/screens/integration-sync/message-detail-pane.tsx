@@ -87,7 +87,7 @@ export const MessageDetailPane = ({ view, isLoading, loadError, now }: MessageDe
   return (
     <div className="integration-sync-detail">
       <h2 className="pane-title">{t.detail.title}</h2>
-      <DetailHead label={t.detail.title} cells={cells} />
+      <DetailHead label={t.detail.title} cells={cells} className="erp-detail-grid" />
 
       {errorMessage !== '' && (
         <div className="integration-sync-detail-error">

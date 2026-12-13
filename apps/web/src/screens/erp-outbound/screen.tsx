@@ -503,6 +503,7 @@ export const ErpOutboundScreen = () => {
               </div>
               <DetailHead
                 label={t.panes.detail}
+                className="erp-detail-grid"
                 cells={[
                   { key: 'item', label: t.table.item, value: selected.outboundItemName },
                   {

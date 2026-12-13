@@ -82,6 +82,6 @@ export const ErpDetailGrid = ({
 }) => (
   <div className="erp-data-detail">
     <h2 className="pane-title">{title}</h2>
-    <DetailHead label={title} cells={fields} />
+    <DetailHead label={title} cells={fields} className="erp-detail-grid" />
   </div>
 );
