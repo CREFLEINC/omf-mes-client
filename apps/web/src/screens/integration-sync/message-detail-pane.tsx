@@ -2,6 +2,8 @@ import { Chip, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
+import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
+
 import { directionName, documentNoOf, interfaceName } from './message-labels';
 import { formatDateTime, toStatusView } from './message-status';
 import type { MessageDetailView } from './types';
@@ -16,11 +18,6 @@ export interface MessageDetailPaneProps {
   now: Date;
 }
 
-interface DetailItem {
-  label: string;
-  value: ReactNode;
-}
-
 const orEmptyMark = (value: string | null): string => value ?? t.values.empty;
 
 const isScheduled = (value: string | null | undefined, now: Date): boolean => {
@@ -29,17 +26,25 @@ const isScheduled = (value: string | null | undefined, now: Date): boolean => {
   return !Number.isNaN(at) && at > now.getTime();
 };
 
-const toTimeItems = (view: MessageDetailView, now: Date): DetailItem[] => {
+const toTimeCells = (view: MessageDetailView, now: Date): DetailHeadCell[] => {
   const availableAt = formatDateTime(view.availableAt);
-  const items: DetailItem[] = [
-    { label: t.table.createdAt, value: orEmptyMark(formatDateTime(view.createdAt)) },
-    { label: t.detail.sentAt, value: orEmptyMark(formatDateTime(view.sentAt)) },
-    { label: t.detail.completedAt, value: orEmptyMark(formatDateTime(view.completedAt)) },
+  const cells: DetailHeadCell[] = [
+    {
+      key: 'createdAt',
+      label: t.table.createdAt,
+      value: orEmptyMark(formatDateTime(view.createdAt)),
+    },
+    { key: 'sentAt', label: t.detail.sentAt, value: orEmptyMark(formatDateTime(view.sentAt)) },
+    {
+      key: 'completedAt',
+      label: t.detail.completedAt,
+      value: orEmptyMark(formatDateTime(view.completedAt)),
+    },
   ];
   if (availableAt !== null && isScheduled(view.availableAt, now)) {
-    items.push({ label: t.detail.availableAt, value: availableAt });
+    cells.push({ key: 'availableAt', label: t.detail.availableAt, value: availableAt });
   }
-  return items;
+  return cells;
 };
 
 export const MessageDetailPane = ({ view, isLoading, loadError, now }: MessageDetailPaneProps) => {
@@ -56,36 +61,33 @@ export const MessageDetailPane = ({ view, isLoading, loadError, now }: MessageDe
   const status = toStatusView(view, now);
   const errorMessage = view.lastErrorMessage ?? '';
 
-  const items: DetailItem[] = [
-    { label: t.table.interfaceCode, value: interfaceName(view.interfaceCode) },
-    { label: t.table.direction, value: directionName(view.directionCode) },
-    { label: t.detail.retryCount, value: t.table.retryTimes(view.retryCount) },
-    ...toTimeItems(view, now),
+  const cells: DetailHeadCell[] = [
+    { key: 'documentNo', label: t.table.messageKey, value: documentNoOf(view) },
+    {
+      key: 'status',
+      label: t.table.status,
+      valueClassName: 'integration-sync-status-value',
+      value: (
+        <>
+          <Chip variant="status" size="sm" status={status.tone}>
+            {status.label}
+          </Chip>
+          {(view.lockedBy ?? '') !== '' && status.note !== null && (
+            <span className="parts-iqc-fact-sub">{status.note}</span>
+          )}
+        </>
+      ),
+    },
+    { key: 'interface', label: t.table.interfaceCode, value: interfaceName(view.interfaceCode) },
+    { key: 'direction', label: t.table.direction, value: directionName(view.directionCode) },
+    { key: 'retryCount', label: t.detail.retryCount, value: t.table.retryTimes(view.retryCount) },
+    ...toTimeCells(view, now),
   ];
 
   return (
     <div className="integration-sync-detail">
       <h2 className="pane-title">{t.detail.title}</h2>
-      <dl className="parts-iqc-facts iqc-inbound-facts integration-sync-facts">
-        <div className="parts-iqc-fact">
-          <dt className="field-label">{t.table.messageKey}</dt>
-          <dd className="iqc-inbound-lot-key">
-            <h3 className="parts-iqc-fact-key">{documentNoOf(view)}</h3>
-            <Chip variant="status" size="sm" status={status.tone}>
-              {status.label}
-            </Chip>
-            {(view.lockedBy ?? '') !== '' && status.note !== null && (
-              <span className="parts-iqc-fact-sub">{status.note}</span>
-            )}
-          </dd>
-        </div>
-        {items.map((item) => (
-          <div className="parts-iqc-fact" key={item.label}>
-            <dt className="field-label">{item.label}</dt>
-            <dd>{item.value}</dd>
-          </div>
-        ))}
-      </dl>
+      <DetailHead label={t.detail.title} cells={cells} />
 
       {errorMessage !== '' && (
         <div className="integration-sync-detail-error">

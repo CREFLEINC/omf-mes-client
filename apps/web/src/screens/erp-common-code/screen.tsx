@@ -26,7 +26,7 @@ import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import type { StatusWord } from '../../patterns/status-words';
 import {
   ERP_DATA_ORIENTATION_KEY,
-  ErpDetailFields,
+  ErpDetailGrid,
   ErpFilterActions,
   ErpPickEmpty,
 } from '../erp-item/erp-data-parts';
@@ -445,7 +445,7 @@ export const ErpCommonCodeScreen = () => {
             />
           ) : (
             <div className="erp-data-detail erp-data-detail-fill">
-              <ErpDetailFields
+              <ErpDetailGrid
                 title={t.panes.detail}
                 fields={[
                   {

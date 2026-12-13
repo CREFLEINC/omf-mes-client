@@ -29,7 +29,7 @@ import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { UsageChip } from '../../patterns/usage-chip';
 import {
   ERP_DATA_ORIENTATION_KEY,
-  ErpDetailFields,
+  ErpDetailGrid,
   ErpFilterActions,
   ErpPickEmpty,
 } from '../erp-item/erp-data-parts';
@@ -333,7 +333,7 @@ const ParentFacts = ({ item, bom }: ParentFactsProps) => {
           },
         ];
 
-  return <ErpDetailFields title={t.parent.label} fields={[...itemFacts, ...bomFacts]} />;
+  return <ErpDetailGrid title={t.parent.label} fields={[...itemFacts, ...bomFacts]} />;
 };
 
 const IN_USE_STATUSES: ReadonlySet<string> = new Set(['CONFIRMED', 'ACTIVE']);

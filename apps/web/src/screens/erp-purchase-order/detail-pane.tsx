@@ -8,7 +8,7 @@ import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import type { StatusWord } from '../../patterns/status-words';
-import { ErpDetailFields, ErpPickEmpty } from '../erp-item/erp-data-parts';
+import { ErpDetailGrid, ErpPickEmpty } from '../erp-item/erp-data-parts';
 
 import { formatCustomsClearance } from './customs-clearance';
 import { isForeignOrder, type PurchaseOrderDetail, type PurchaseOrderLine } from './types';
@@ -205,7 +205,7 @@ export const ErpPurchaseOrderDetailPane = ({
 
   return (
     <div className="erp-data-detail erp-data-detail-fill">
-      <ErpDetailFields title={t.panes.detail} fields={fields} />
+      <ErpDetailGrid title={t.panes.detail} fields={fields} />
       <Lines columns={columns} rows={lines} linesAction={linesAction} />
     </div>
   );

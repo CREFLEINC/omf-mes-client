@@ -39829,10 +39829,6 @@ body:has(
   margin: 0;
 }
 
-.integration-sync-facts .parts-iqc-fact-key {
-  margin: 0;
-}
-
 .integration-sync-detail-error {
   display: grid;
   gap: var(--space-1);
