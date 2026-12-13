@@ -172,7 +172,11 @@ export interface TerminalCodeNames {
   statusLookup: CodeLookup;
 }
 
-const TYPE_SHORT_NAMES: Readonly<Record<string, string>> = { POP: 'POP', MOBILE: 'PDA' };
+const TYPE_SHORT_NAMES: Readonly<Record<string, string>> = {
+  POP: 'POP',
+  MOBILE: 'PDA',
+  TRACKING_SYSTEM: 'SYS',
+};
 
 export const useTerminalCodeNames = (): TerminalCodeNames => {
   const typeLookup = useCodeLookup('TERMINAL_TYPE', TYPE_SHORT_NAMES);
