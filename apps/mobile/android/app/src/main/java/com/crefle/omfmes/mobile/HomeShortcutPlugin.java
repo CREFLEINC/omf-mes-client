@@ -19,6 +19,10 @@ import java.util.List;
 public class HomeShortcutPlugin extends Plugin {
 
     static final String SHORTCUT_ID = "open-app";
+    static final String REQUESTED = "requested";
+    static final String UNSUPPORTED = "unsupported";
+    static final String ALREADY_PINNED = "already-pinned";
+    static final String FAILED = "failed";
 
     interface Pinning {
         boolean supported();
@@ -28,15 +32,17 @@ public class HomeShortcutPlugin extends Plugin {
         boolean requestPin();
     }
 
-    static boolean shouldRequest(boolean supported, List<String> pinnedIds) {
-        return supported && !pinnedIds.contains(SHORTCUT_ID);
-    }
-
-    static boolean requestIfNeeded(Pinning pinning) {
+    static String requestIfNeeded(Pinning pinning) {
         try {
-            return shouldRequest(pinning.supported(), pinning.pinnedIds()) && pinning.requestPin();
+            if (!pinning.supported()) {
+                return UNSUPPORTED;
+            }
+            if (pinning.pinnedIds().contains(SHORTCUT_ID)) {
+                return ALREADY_PINNED;
+            }
+            return pinning.requestPin() ? REQUESTED : UNSUPPORTED;
         } catch (RuntimeException e) {
-            return false;
+            return FAILED;
         }
     }
 
@@ -44,9 +50,12 @@ public class HomeShortcutPlugin extends Plugin {
     public void requestHomeShortcut(PluginCall call) {
         Context context = getContext();
         ShortcutManager shortcuts = context.getSystemService(ShortcutManager.class);
-        boolean requested = shortcuts != null && requestIfNeeded(new LauncherPinning(context, shortcuts));
+        String outcome = shortcuts == null ? UNSUPPORTED : requestIfNeeded(new LauncherPinning(context, shortcuts));
         JSObject result = new JSObject();
-        result.put("requested", requested);
+        result.put("requested", REQUESTED.equals(outcome));
+        if (!REQUESTED.equals(outcome)) {
+            result.put("reason", outcome);
+        }
         call.resolve(result);
     }
 

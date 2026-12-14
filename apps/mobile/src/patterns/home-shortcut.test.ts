@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const host = vi.hoisted(() => ({
   native: true,
   store: new Map<string, string>(),
-  request: vi.fn<() => Promise<{ requested: boolean }>>(),
+  request: vi.fn<() => Promise<{ requested: boolean; reason?: string }>>(),
 }));
 
 vi.mock('@capacitor/core', () => ({
@@ -54,13 +54,29 @@ describe('홈 화면 바로가기 요청', () => {
     expect(host.request).not.toHaveBeenCalled();
   });
 
-  it('작업자가 취소해도 다음에 다시 묻지 않는다', async () => {
-    host.request.mockResolvedValue({ requested: false });
-    await (await load()).askHomeShortcutOnce();
+  it.each(['already-pinned', 'unsupported'] as const)(
+    '바로가기가 있거나 런처가 못 하면(%s) 다음에 다시 묻지 않는다',
+    async (reason) => {
+      host.request.mockResolvedValue({ requested: false, reason });
+      await (await load()).askHomeShortcutOnce();
 
-    await (await load()).askHomeShortcutOnce();
+      await (await load()).askHomeShortcutOnce();
 
-    expect(host.request).toHaveBeenCalledTimes(1);
+      expect(host.request).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('요청을 띄우지 못하면(failed) 기록하지 않고 다음에 다시 묻는다', async () => {
+    host.request.mockResolvedValueOnce({ requested: false, reason: 'failed' });
+    const { askHomeShortcutOnce } = await load();
+    await askHomeShortcutOnce();
+
+    expect(host.store.size).toBe(0);
+
+    await askHomeShortcutOnce();
+
+    expect(host.request).toHaveBeenCalledTimes(2);
+    expect(host.store.size).toBe(1);
   });
 
   it('요청이 실패해도 앱을 멈추지 않고 다시 묻지 않는다', async () => {

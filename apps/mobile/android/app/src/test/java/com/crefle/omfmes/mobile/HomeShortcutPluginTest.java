@@ -1,8 +1,6 @@
 package com.crefle.omfmes.mobile;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -12,35 +10,20 @@ import org.junit.Test;
 
 public class HomeShortcutPluginTest {
 
-    @Test
-    public void requestsWhenSupportedAndNotPinned() {
-        assertTrue(HomeShortcutPlugin.shouldRequest(true, Collections.emptyList()));
-    }
-
-    @Test
-    public void requestsWhenOnlyOtherShortcutsArePinned() {
-        assertTrue(HomeShortcutPlugin.shouldRequest(true, Arrays.asList("other")));
-    }
-
-    @Test
-    public void skipsOnLaunchersThatCannotPin() {
-        assertFalse(HomeShortcutPlugin.shouldRequest(false, Collections.emptyList()));
-    }
-
-    @Test
-    public void skipsWhenOurShortcutIsAlreadyPinned() {
-        assertFalse(HomeShortcutPlugin.shouldRequest(true, Arrays.asList("other", HomeShortcutPlugin.SHORTCUT_ID)));
-    }
-
     private static final class FakePinning implements HomeShortcutPlugin.Pinning {
         boolean supported = true;
+        boolean pinAccepted = true;
         List<String> pinned = Collections.emptyList();
+        RuntimeException failOnSupported;
         RuntimeException failOnPinned;
         RuntimeException failOnRequest;
         int requests;
 
         @Override
         public boolean supported() {
+            if (failOnSupported != null) {
+                throw failOnSupported;
+            }
             return supported;
         }
 
@@ -58,41 +41,74 @@ public class HomeShortcutPluginTest {
             if (failOnRequest != null) {
                 throw failOnRequest;
             }
-            return true;
+            return pinAccepted;
         }
     }
 
     @Test
-    public void requestsThroughTheLauncherWhenNeeded() {
+    public void requestsWhenSupportedAndNotPinned() {
         FakePinning pinning = new FakePinning();
 
-        assertTrue(HomeShortcutPlugin.requestIfNeeded(pinning));
+        assertEquals(HomeShortcutPlugin.REQUESTED, HomeShortcutPlugin.requestIfNeeded(pinning));
         assertEquals(1, pinning.requests);
     }
 
     @Test
-    public void doesNotRequestWhenAlreadyPinned() {
+    public void requestsWhenOnlyOtherShortcutsArePinned() {
         FakePinning pinning = new FakePinning();
-        pinning.pinned = Arrays.asList(HomeShortcutPlugin.SHORTCUT_ID);
+        pinning.pinned = Arrays.asList("other");
 
-        assertFalse(HomeShortcutPlugin.requestIfNeeded(pinning));
+        assertEquals(HomeShortcutPlugin.REQUESTED, HomeShortcutPlugin.requestIfNeeded(pinning));
+    }
+
+    @Test
+    public void answersUnsupportedOnLaunchersThatCannotPin() {
+        FakePinning pinning = new FakePinning();
+        pinning.supported = false;
+
+        assertEquals("unsupported", HomeShortcutPlugin.requestIfNeeded(pinning));
         assertEquals(0, pinning.requests);
     }
 
     @Test
-    public void answersNotRequestedWhenTheLauncherRefusesInTheBackground() {
+    public void answersUnsupportedWhenTheLauncherDeclinesThePin() {
+        FakePinning pinning = new FakePinning();
+        pinning.pinAccepted = false;
+
+        assertEquals("unsupported", HomeShortcutPlugin.requestIfNeeded(pinning));
+    }
+
+    @Test
+    public void answersAlreadyPinnedWhenOurShortcutIsPinned() {
+        FakePinning pinning = new FakePinning();
+        pinning.pinned = Arrays.asList("other", HomeShortcutPlugin.SHORTCUT_ID);
+
+        assertEquals("already-pinned", HomeShortcutPlugin.requestIfNeeded(pinning));
+        assertEquals(0, pinning.requests);
+    }
+
+    @Test
+    public void answersFailedWhenTheLauncherRefusesInTheBackground() {
         FakePinning pinning = new FakePinning();
         pinning.failOnRequest = new IllegalStateException("app is not in foreground");
 
-        assertFalse(HomeShortcutPlugin.requestIfNeeded(pinning));
+        assertEquals("failed", HomeShortcutPlugin.requestIfNeeded(pinning));
     }
 
     @Test
-    public void answersNotRequestedWhenReadingPinnedShortcutsFails() {
+    public void answersFailedWhenReadingPinnedShortcutsFails() {
         FakePinning pinning = new FakePinning();
         pinning.failOnPinned = new IllegalStateException("user locked");
 
-        assertFalse(HomeShortcutPlugin.requestIfNeeded(pinning));
+        assertEquals("failed", HomeShortcutPlugin.requestIfNeeded(pinning));
         assertEquals(0, pinning.requests);
+    }
+
+    @Test
+    public void answersFailedWhenCheckingSupportFails() {
+        FakePinning pinning = new FakePinning();
+        pinning.failOnSupported = new IllegalStateException("user locked");
+
+        assertEquals("failed", HomeShortcutPlugin.requestIfNeeded(pinning));
     }
 }
