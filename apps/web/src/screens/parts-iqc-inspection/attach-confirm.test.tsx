@@ -247,6 +247,13 @@ const openAdd = async () => {
   return within(await screen.findByRole('dialog'));
 };
 
+/** [파일 첨부]로 고르면 바로 뜨는 LOT 창 — 고른 LOT 으로 담는다(없이도 된다 · #493). */
+const pickLots = async (lotNos: string[]) => {
+  const ask = within(await screen.findByRole('dialog', { name: t.attachments.linkTitle }));
+  for (const lotNo of lotNos) await userEvent.click(ask.getByRole('checkbox', { name: lotNo }));
+  await userEvent.click(ask.getByRole('button', { name: t.attachments.save }));
+};
+
 const verdictOf = (drawer: ReturnType<typeof within>) =>
   within(drawer.getByRole('group', { name: p.verdict.overall }));
 
@@ -351,15 +358,16 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
     expect(drawer.getByRole('button', { name: t.drawer.save })).toBeDisabled();
   });
 
-  it('파일을 골라도 바로 올리지 않고, [임시 저장]할 때 매칭한 LOT 에 올린 뒤 결과를 저장한다', async () => {
+  it('파일을 고르면 바로 연결할 LOT 을 묻고, 바로 올리지 않다가 [임시 저장]할 때 고른 LOT 에 올린 뒤 결과를 저장한다', async () => {
     const { posts } = mount([], 'lot');
     const drawer = await openAdd();
 
-    await userEvent.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
     await userEvent.upload(
       drawer.getByTestId('direct-attach-input'),
       new File(['x'], 'picked.pdf', { type: 'application/pdf' }),
     );
+    await pickLots([lot(2).lotNo]);
+    expect(drawer.getByRole('checkbox', { name: lot(2).lotNo })).toBeChecked();
 
     expect(drawer.getByText('picked.pdf')).toBeInTheDocument();
     expect(drawer.getByText(t.attachments.staged)).toBeInTheDocument();
@@ -377,11 +385,11 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
     const { posts } = mount([], 'lot');
     const drawer = await openAdd();
 
-    await userEvent.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
     await userEvent.upload(
       drawer.getByTestId('direct-attach-input'),
       new File(['x'], 'picked.pdf', { type: 'application/pdf' }),
     );
+    await pickLots([lot(2).lotNo]);
     await userEvent.click(verdictOf(drawer).getByRole('button', { name: p.judgment.ACCEPTED }));
     await userEvent.click(drawer.getByRole('button', { name: t.drawer.save }));
 
@@ -407,11 +415,11 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
     const { posts } = mount([], 'none');
     const drawer = await openAdd();
 
-    await userEvent.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
     await userEvent.upload(
       drawer.getByTestId('direct-attach-input'),
       new File(['x'], 'picked.pdf', { type: 'application/pdf' }),
     );
+    await pickLots([lot(2).lotNo]);
     await userEvent.click(
       drawer.getByRole('button', { name: t.attachments.removeFile('picked.pdf') }),
     );

@@ -440,7 +440,7 @@ describe('재스캔 — 이미 검사 결과가 있는 LOT', () => {
 describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
   const p = messages.partsIqcInspection;
 
-  it('창 안에 첨부 파일 표와 [파일 첨부]가 있고, 고른 파일은 창 없이 담아 두었다가 저장할 때 매칭해 둔 LOT 에 붙는다(#493)', async () => {
+  it('창 안에 첨부 파일 표와 [파일 첨부]가 있고, 고르면 바로 연결할 LOT 을 물어 담아 두었다가 저장할 때 그 LOT 에 붙는다(#493)', async () => {
     const user = userEvent.setup();
     const { posts } = mount(false, null);
     const drawer = within(await openAdd());
@@ -448,7 +448,6 @@ describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
     expect((await drawer.findAllByText(t.attachments.tableTitle)).length).toBeGreaterThan(0);
     expect(drawer.queryByText(t.results.columns.confirmedAt)).toBeNull();
 
-    await user.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
     expect(drawer.getByRole('button', { name: t.attachments.open })).toBeEnabled();
     await user.upload(
       drawer.getByTestId('direct-attach-input'),
@@ -456,6 +455,9 @@ describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
     );
 
     expect(screen.queryByRole('dialog', { name: t.attachments.title })).toBeNull();
+    const ask = within(await screen.findByRole('dialog', { name: t.attachments.linkTitle }));
+    await user.click(ask.getByRole('checkbox', { name: lot(2).lotNo }));
+    await user.click(ask.getByRole('button', { name: t.attachments.save }));
     expect(posts.filter((post) => post.path === '/app/attachments')).toHaveLength(0);
     await user.click(drawer.getByRole('button', { name: messages.iqcInspection.result.save }));
     await vi.waitFor(() =>

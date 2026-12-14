@@ -28,7 +28,7 @@ import {
   type InboundInspection,
 } from './inbound-queries';
 import {
-  DirectAttachButton,
+  AttachWithLotsButton,
   InboundAttachDialog,
   InboundAttachmentTable,
   useLotAttachments,
@@ -622,12 +622,22 @@ export const InboundDetail = ({
               lots={lots}
               uomCode={uomCode}
               canLink={!confirmed}
-              staged={{ files: staged.files, lotIds: matchedLotIds, onRemove: staged.remove }}
+              staged={{
+                files: staged.files,
+                lotIds: matchedLotIds,
+                onRemove: staged.remove,
+                fileLots: staged.fileLots,
+                onFileLots: staged.setFileLots,
+              }}
               followMatch
               onLinked={onLinked}
               action={
-                <DirectAttachButton
-                  onPick={staged.add}
+                <AttachWithLotsButton
+                  inspectionRequestId={inspectionRequestId}
+                  lots={lots}
+                  uomCode={uomCode}
+                  onAdd={staged.add}
+                  onLinked={onLinked}
                   disabled={
                     lots.length === 0 // ui-check-ignore: C-4 붙일 LOT 이 없으면 위 「자재 관리 LOT 매칭」이 비어 있어 사유가 보인다
                   }
