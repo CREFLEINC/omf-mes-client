@@ -2,10 +2,10 @@ import { AlertBanner, Button, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { ApiRequestError, toApiError } from '../../patterns/request';
+import { CustomsCandidatePicker } from './customs-candidate-picker';
 import {
   CUSTOMS_RESULT,
   customsErrorMessage,
-  formatCustomsClearance,
   summarizeCustomsResult,
   useFetchCustomsClearances,
 } from './customs-clearance';
@@ -55,26 +55,14 @@ export const CustomsClearanceAction = ({
             </AlertBanner>
           )}
           {multiple.length > 0 && (
-            <AlertBanner variant="warning" title={t.customs.multipleTitle}>
-              <ul className="erp-po-customs-candidates">
-                {multiple.map((line) => (
-                  <li key={line.purchaseOrderLineId}>
-                    {t.customs.multipleLine(
-                      line.lineNo,
-                      line.candidates
-                        .map(
-                          (candidate) =>
-                            formatCustomsClearance(
-                              candidate.customsClearanceNo,
-                              candidate.customsClearanceSeq,
-                            ) ?? t.values.missing,
-                        )
-                        .join(', '),
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </AlertBanner>
+            <CustomsCandidatePicker
+              lines={multiple.map((line) => ({
+                purchaseOrderLineId: line.purchaseOrderLineId,
+                label: t.customs.multipleLineLabel(line.lineNo),
+                candidates: line.candidates,
+              }))}
+              {...(onFetched === undefined ? {} : { onSelected: () => onFetched() })}
+            />
           )}
         </div>
       )}

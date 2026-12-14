@@ -8707,6 +8707,89 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/integration/erp-sync/purchase-order-lines/{purchaseOrderLineId}/customs-clearance': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        purchaseOrderLineId: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** 외자 발주 라인의 통관번호 고르기 */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          purchaseOrderLineId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CustomsClearanceSelect'];
+        };
+      };
+      responses: {
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CustomsClearanceSelected'];
+          };
+        };
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/integration/erp-sync/purchase-orders/{purchaseOrderId}/customs-clearances:fetch': {
     parameters: {
       query?: never;
@@ -54403,6 +54486,34 @@ export interface components {
       } | null;
     };
     /** @description 통관번호 받아오기 결과 — 취소 안 된 라인마다 한 줄, 라인번호 순. 장부 P-143 */
+    CustomsClearanceSelect: {
+      customsClearanceNo: string;
+      customsClearanceSeq: number;
+    };
+    CustomsClearanceSelected: {
+      /** Format: int64 */
+      purchaseOrderLineId: number;
+      customsClearanceNo: string;
+      customsClearanceSeq: number;
+      /** Format: date-time */
+      customsClearanceFetchedAt: string;
+    };
+    InboundLotCustomsMissingLine: {
+      /** Format: int64 */
+      purchaseOrderLineId: number;
+      erpPurchaseOrderNo: string;
+      lineNo: number;
+      itemCode: string;
+      itemName: string;
+    };
+    InboundLotCustomsMissing: components['schemas']['InboundLotCustomsMissingLine'] & {
+      /** @enum {string} */
+      result: 'NOT_FOUND' | 'MULTIPLE' | 'ERP_ERROR';
+      candidates: {
+        customsClearanceNo: string;
+        customsClearanceSeq: number;
+      }[];
+    };
     CustomsClearanceFetchResult: {
       /**
        * Format: int64
@@ -63496,6 +63607,7 @@ export interface components {
       finalizable: boolean;
       /** @description 최종 마감을 막는 것(R-24) — RECEIVED·ON_FINALIZE 이고 마감 승인 대기가 아닐 때만 찬다. 입하 중·최종 마감·폐기·이전 데이터·마감 승인 대기면 빈 배열(C6 — 「진행 중」 목록의 이유 칸) */
       finalizeBlockers: components['schemas']['InboundLotFinalizeBlocker'][];
+      customsMissing: components['schemas']['InboundLotCustomsMissingLine'][];
       lotProgress: components['schemas']['InboundLotLotProgress'];
       /** @enum {string} */
       erpSendModeCode: 'PER_RECEIPT' | 'ON_FINALIZE';

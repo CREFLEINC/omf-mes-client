@@ -44,6 +44,7 @@ export const inboundWorkRecord = {
     open: (inboundLotNo: string) => `${inboundLotNo} 열기`,
     separator: ' · ', // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-16.md 「 · 」로 잇는다)
     readyChip: '마감 승인 대기',
+    customsChip: '통관번호 확인',
     autoClosed: '자동 마감',
     receiving: '입하 중 — 아직 마감 전',
     blockedUnknown: '상세에서 이유를 확인하세요',
@@ -124,6 +125,11 @@ export const inboundWorkRecord = {
       waitingReceipt: '입고 대기',
     },
     finalize: '최종 마감',
+    customsTitle: '통관번호 확인 필요',
+    customsGuide:
+      '최종 마감을 누르면 ERP에서 통관번호를 다시 확인합니다. 그래도 없으면 마감되지 않습니다.',
+    customsLine: (purchaseOrderNo: string, lineNo: number, itemCode: string, itemName: string) =>
+      `${purchaseOrderNo} ${String(lineNo)}번 줄(${itemCode} ${itemName})`,
   },
   editor: {
     qtyLabel: (line: string) => `${line} 이번 매칭`,
@@ -162,6 +168,10 @@ export const inboundWorkRecord = {
     done: (inboundLotNo: string) => `${inboundLotNo} 최종 마감`,
     blocked: (reason: string) => `최종 마감할 수 없습니다 — ${reason}`,
     failed: '최종 마감하지 못했습니다.',
+    customsTitle: '통관번호가 없어 최종 마감하지 못했습니다',
+    customsLine: (purchaseOrderNo: string, lineNo: number) =>
+      `${purchaseOrderNo} ${String(lineNo)}번 줄`,
+    customsReady: '통관번호를 모두 골랐습니다. [최종 마감]을 다시 누르세요.',
   },
   errors: {
     conflict: '다른 사람이 먼저 바꿨습니다',

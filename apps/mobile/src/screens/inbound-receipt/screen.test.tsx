@@ -191,6 +191,7 @@ const createServer = (options: ServerOptions = {}) => {
             poAllocations: [],
             finalizedByName: null,
             finalizeBlockers: [],
+            customsMissing: [],
             lotProgress: { received: 0, inIqc: 0, inDisposition: 0, disposed: 0, returned: 0 },
             lots: [],
             events: [],

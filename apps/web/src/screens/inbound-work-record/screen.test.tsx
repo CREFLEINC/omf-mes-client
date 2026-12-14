@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { renderWithProviders } from '../../test/api-harness';
 import { FINAL, IQC_PENDING, PLANT, READY, RECEIVING, ROUTE, workRecordStub } from './fixtures';
+import type { WorkRecordLot } from './forward-contract';
 import { SessionProvider } from '../../patterns/session';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import { InboundWorkRecordScreen } from './screen';
@@ -242,6 +243,52 @@ describe('W-01-16 입하/입고 작업 기록 — 상세', () => {
 
     expect(screen.queryByText(/ERP 송신/)).toBeNull();
     expect(screen.queryByRole('button', { name: /ERP/ })).toBeNull();
+  });
+});
+
+describe('W-01-16 입하/입고 작업 기록 — 외자 통관번호 확인', () => {
+  const CUSTOMS_READY: WorkRecordLot = {
+    ...READY,
+    customsMissing: [
+      {
+        purchaseOrderLineId: 505,
+        erpPurchaseOrderNo: 'PO-SYN-0031',
+        lineNo: 5,
+        itemCode: 'SYN-ITEM-05',
+        itemName: '합성 품목 마',
+      },
+    ],
+  };
+
+  it('통관번호가 빈 외자 줄이 있으면 목록에 「통관번호 확인」, 상세에 줄과 안내를 보이고 [최종 마감]은 막지 않는다', async () => {
+    const stub = workRecordStub({ rows: [CUSTOMS_READY] });
+    renderWithProviders(
+      <SessionProvider>
+        <InboundWorkRecordScreen />
+      </SessionProvider>,
+      {
+        session: SYNTHETIC_SESSION,
+        fetch: stub.fetch,
+        route: `${ROUTE}&open=${String(CUSTOMS_READY.inboundLotId)}`,
+      },
+    );
+
+    const row = await rowOf(CUSTOMS_READY.inboundLotNo);
+    expect(within(row).getByText(t.list.customsChip)).toBeVisible();
+    const pane = await drawer(CUSTOMS_READY.inboundLotNo);
+    expect(within(pane).getByText(t.detail.customsTitle)).toBeVisible();
+    expect(
+      within(pane).getByText(t.detail.customsLine('PO-SYN-0031', 5, 'SYN-ITEM-05', '합성 품목 마')),
+    ).toBeVisible();
+    expect(within(pane).getByRole('button', { name: t.detail.finalize })).toBeEnabled();
+  });
+
+  it('빈 줄이 없으면 알림이 없다', async () => {
+    setup(`${ROUTE}&open=${String(READY.inboundLotId)}`);
+
+    const pane = await drawer(READY.inboundLotNo);
+    expect(within(pane).queryByText(t.detail.customsTitle)).toBeNull();
+    expect(screen.queryByText(t.list.customsChip)).toBeNull();
   });
 });
 

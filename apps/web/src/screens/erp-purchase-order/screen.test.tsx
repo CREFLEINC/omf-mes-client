@@ -560,7 +560,78 @@ describe('ErpPurchaseOrderScreen — 외자 발주 통관번호', () => {
     expect(posts.map((request) => new URL(request.url).pathname)).toEqual([FETCH_PATH]);
     await waitFor(() => expect(detailReads()).toBeGreaterThan(before));
     expect(screen.getByText(t.customs.multipleTitle)).toBeInTheDocument();
-    expect(screen.getByText('라인 3: SYN-CC-01 / 5, SYN-CC-02 / 1')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: t.customs.selectCandidate('라인 3', 'SYN-CC-01 / 5') }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: t.customs.selectCandidate('라인 3', 'SYN-CC-02 / 1') }),
+    ).toBeInTheDocument();
+  });
+
+  it('후보를 누르면 그 라인에 저장하고 후보 상자를 닫는다', async () => {
+    const selectPath = '/integration/erp-sync/purchase-order-lines/9013/customs-clearance';
+    const { requests, user } = render([
+      {
+        match: (request) => request.method === 'PUT' && exact(request, selectPath),
+        respond: () =>
+          jsonResponse({
+            purchaseOrderLineId: 9013,
+            customsClearanceNo: 'SYN-CC-02',
+            customsClearanceSeq: 1,
+            customsClearanceFetchedAt: '2026-12-14T01:00:00Z',
+          }),
+      },
+      ...routesFor(foreign),
+    ]);
+
+    const linesPane = await screen.findByRole('region', { name: t.panes.lines });
+    await user.click(await within(linesPane).findByRole('button', { name: t.customs.fetch }));
+    await user.click(
+      await screen.findByRole('button', {
+        name: t.customs.selectCandidate('라인 3', 'SYN-CC-02 / 1'),
+      }),
+    );
+
+    expect(
+      await screen.findByText(t.customs.selected('라인 3', 'SYN-CC-02 / 1')),
+    ).toBeInTheDocument();
+    const put = requests.find((request) => request.method === 'PUT');
+    expect(put === undefined ? null : new URL(put.url).pathname).toBe(selectPath);
+    await waitFor(() => expect(screen.queryByText(t.customs.multipleTitle)).toBeNull());
+  });
+
+  it('후보 저장이 거절되면 서버 문구를 보이고 후보는 남긴다', async () => {
+    const { user } = render([
+      {
+        match: (request) => request.method === 'PUT',
+        respond: () =>
+          jsonResponse(
+            {
+              errors: [
+                {
+                  code: 'CUSTOMS_CLEARANCE_NOT_CANDIDATE',
+                  message: '합성 거절 문구',
+                  scope: 'screen',
+                },
+              ],
+            },
+            { status: 409 },
+          ),
+      },
+      ...routesFor(foreign),
+    ]);
+
+    const linesPane = await screen.findByRole('region', { name: t.panes.lines });
+    await user.click(await within(linesPane).findByRole('button', { name: t.customs.fetch }));
+    await user.click(
+      await screen.findByRole('button', {
+        name: t.customs.selectCandidate('라인 3', 'SYN-CC-01 / 5'),
+      }),
+    );
+
+    expect(await screen.findByText('합성 거절 문구')).toBeInTheDocument();
+    expect(screen.getByText(t.customs.selectFailedTitle)).toBeInTheDocument();
+    expect(screen.getByText(t.customs.multipleTitle)).toBeInTheDocument();
   });
 
   it('외자가 아니면 칸도 단추도 없다', async () => {

@@ -12,6 +12,7 @@ import {
   type ApiCallResult,
 } from '../../patterns/request';
 import type {
+  CustomsMissing,
   ErrorDetails,
   FinalizeBlocker,
   WorkRecordDetail,
@@ -77,15 +78,77 @@ const readBlockers = (body: unknown): FinalizeBlocker[] => {
   return blockers;
 };
 
+const CUSTOMS_REQUIRED = 'CUSTOMS_CLEARANCE_REQUIRED';
+const CUSTOMS_RESULTS: readonly CustomsMissing['result'][] = ['NOT_FOUND', 'MULTIPLE', 'ERP_ERROR'];
+
+export interface CustomsBlock {
+  missing: CustomsMissing;
+  message: string;
+}
+
+const readCandidates = (value: unknown): CustomsMissing['candidates'] =>
+  Array.isArray(value)
+    ? value.flatMap((item) =>
+        isRecord(item) &&
+        typeof item.customsClearanceNo === 'string' &&
+        typeof item.customsClearanceSeq === 'number'
+          ? [
+              {
+                customsClearanceNo: item.customsClearanceNo,
+                customsClearanceSeq: item.customsClearanceSeq,
+              },
+            ]
+          : [],
+      )
+    : [];
+
+const readCustomsMissing = (value: unknown): CustomsMissing | null => {
+  if (!isRecord(value)) return null;
+  const result = CUSTOMS_RESULTS.find((code) => code === value.result);
+  if (
+    result === undefined ||
+    typeof value.purchaseOrderLineId !== 'number' ||
+    typeof value.erpPurchaseOrderNo !== 'string' ||
+    typeof value.lineNo !== 'number'
+  )
+    return null;
+  return {
+    purchaseOrderLineId: value.purchaseOrderLineId,
+    erpPurchaseOrderNo: value.erpPurchaseOrderNo,
+    lineNo: value.lineNo,
+    itemCode: typeof value.itemCode === 'string' ? value.itemCode : '',
+    itemName: typeof value.itemName === 'string' ? value.itemName : '',
+    result,
+    candidates: readCandidates(value.candidates),
+  };
+};
+
+const readCustoms = (body: unknown): CustomsBlock[] => {
+  if (!isRecord(body)) return [];
+  const messages = (Array.isArray(body.errors) ? body.errors : [])
+    .filter((item) => isRecord(item) && item.code === CUSTOMS_REQUIRED)
+    .map((item) => (isRecord(item) && typeof item.message === 'string' ? item.message : ''));
+  const missing =
+    isRecord(body.details) && Array.isArray(body.details.customsMissing)
+      ? body.details.customsMissing
+      : [];
+  return missing.flatMap((value, index) => {
+    const line = readCustomsMissing(value);
+    return line === null ? [] : [{ missing: line, message: messages[index] ?? '' }];
+  });
+};
+
 export class WorkRecordRequestError extends ApiRequestError {
   readonly details: ErrorDetails | null;
   readonly blockers: FinalizeBlocker[];
+  readonly customs: CustomsBlock[];
 
   constructor(source: ApiRequestError, body: unknown) {
     super(source.apiError, { cause: source, httpStatus: source.httpStatus });
     this.name = 'WorkRecordRequestError';
     this.details = readDetails(body);
     this.blockers = readBlockers(body);
+    this.customs = readCustoms(body);
   }
 }
 
@@ -140,6 +203,7 @@ export type WriteFailure =
   | { kind: 'range'; details: ErrorDetails | null }
   | { kind: 'unallocated'; details: ErrorDetails | null }
   | { kind: 'blocked'; blockers: FinalizeBlocker[] }
+  | { kind: 'customs'; lines: CustomsBlock[] }
   | { kind: 'other'; error: ApiError };
 
 const codesOf = (error: ApiError): string[] =>
@@ -156,9 +220,12 @@ export const classifyFailure = (cause: unknown): WriteFailure => {
   const codes = codesOf(error);
   const details = cause instanceof WorkRecordRequestError ? cause.details : null;
   const blockers = cause instanceof WorkRecordRequestError ? cause.blockers : [];
+  const customs = cause instanceof WorkRecordRequestError ? cause.customs : [];
 
   if (codes.includes('VERSION_CONFLICT') || (error.kind === 'conflict' && codes.length === 0))
     return { kind: 'conflict' };
+  if (codes.includes(CUSTOMS_REQUIRED) && customs.length > 0)
+    return { kind: 'customs', lines: customs };
   if (codes.includes('INBOUND_LOT_FINALIZED')) return { kind: 'finalized' };
   if (codes.includes('UNALLOCATED_REMAINS')) return { kind: 'unallocated', details };
   if (codes.includes('RANGE')) return { kind: 'range', details };

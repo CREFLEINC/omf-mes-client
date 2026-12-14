@@ -12,6 +12,13 @@ import { formatAt, formatQty, reasonWord, shortDate, type View } from './types';
 const t = messages.inboundWorkRecord;
 const tl = t.list;
 
+const CustomsChip = ({ lot }: { lot: WorkRecordLot }) =>
+  lot.customsMissing.length > 0 ? (
+    <Chip size="sm" status="warning">
+      {tl.customsChip}
+    </Chip>
+  ) : null;
+
 const lastCell = (view: View, lot: WorkRecordLot): ReactNode => {
   if (view === 'final')
     return (
@@ -21,9 +28,12 @@ const lastCell = (view: View, lot: WorkRecordLot): ReactNode => {
     );
   if (view === 'prog')
     return (
-      <Chip size="sm" status="warning">
-        {reasonWord(lot)}
-      </Chip>
+      <span className="iwr-chips">
+        <Chip size="sm" status="warning">
+          {reasonWord(lot)}
+        </Chip>
+        <CustomsChip lot={lot} />
+      </span>
     );
   return (
     <span className="iwr-chips">
@@ -35,6 +45,7 @@ const lastCell = (view: View, lot: WorkRecordLot): ReactNode => {
           {'Closed' satisfies StatusWord}
         </Chip>
       )}
+      <CustomsChip lot={lot} />
     </span>
   );
 };
