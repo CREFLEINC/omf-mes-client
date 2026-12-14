@@ -38,7 +38,6 @@ import { formatQty } from '../../patterns/package-qty';
 import { plantNowLocal, PLANT_UTC_OFFSET, toPlantDateTimeParts } from '../../patterns/plant-time';
 import { useSession } from '../../patterns/session';
 import { TimeField } from '../../patterns/time-field';
-import { FieldLabel } from '../iqc-inspection/field-label';
 import { useInspectionItemSpecs, useMeasurements } from '../iqc-inspection/queries';
 import { useUomLookup } from '../iqc-inspection/uom-lookup';
 import {

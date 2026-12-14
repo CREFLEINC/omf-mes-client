@@ -478,14 +478,17 @@ export const PqcPanel = ({
     const rounds = allRounds.data ?? [];
     const nextRound = rounds.reduce((max, round) => Math.max(max, round.inspectionRound), 0) + 1;
     const itemsPending = planVersionId !== null && itemSpecs.isPending;
-    const addBlockedReason =
-      lockedReason ?? (itemsPending || awaiting !== null ? t.panel.roundLoading : null);
     // 작성 중인 결과가 있으면 [검사 결과 추가]가 그 결과를 이어 쓴다 — IQC 와 같다(#493).
     const draftToResume =
       draftRound === null
         ? null
         : (rounds.find((round) => round.inspectionResultId === draftRound.inspectionResultId) ??
           null);
+    // 이어 쓸 결과를 회차 목록에서 아직 못 찾았으면 빈 새 창을 열지 않고 기다린다(#493 리뷰).
+    const resumePending = draftRound !== null && draftToResume === null;
+    const addBlockedReason =
+      lockedReason ??
+      (itemsPending || awaiting !== null || resumePending ? t.panel.roundLoading : null);
     const openDrawer = (editing: InspectionResultResponse | null): void => {
       clearRejection();
       setDrawerDirty(false);

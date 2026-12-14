@@ -521,67 +521,59 @@ export const useStagedAttachments = (
   const [files, setFiles] = useState<File[]>([]);
   const [fileLots, setFileLotsState] = useState<number[][]>([]);
   const [uploading, setUploading] = useState(false);
+  const uploadingRef = useRef(false);
+  /** 일부 대상에만 올라간 파일 — 다시 저장할 때 남은 대상에만 올린다(같은 파일이 겹쳐 붙지 않게 · #493 리뷰). */
+  const remainingTargets = useRef(new Map<File, UploadTarget[]>());
   const existing = useLotAttachments(inspectionRequestId, lots);
 
   const add = (picked: readonly File[], lotIds: readonly number[] = []): void => {
+    if (uploadingRef.current) return;
     setFiles((current) => [...current, ...picked]);
     setFileLotsState((current) => [...current, ...picked.map(() => [...lotIds])]);
   };
   const remove = (index: number): void => {
+    if (uploadingRef.current) return;
     setFiles((current) => current.filter((_, at) => at !== index));
     setFileLotsState((current) => current.filter((_, at) => at !== index));
   };
-  const setFileLots = (index: number, lotIds: readonly number[]): void =>
+  const setFileLots = (index: number, lotIds: readonly number[]): void => {
+    if (uploadingRef.current) return;
     setFileLotsState((current) => current.map((each, at) => (at === index ? [...lotIds] : each)));
+  };
 
   /** 매칭한 LOT 마다, 매칭이 없으면 검사 의뢰에 올린다. 못 올린 파일은 남기고 false. */
   const upload = async (lotIds: readonly number[]): Promise<boolean> => {
     if (files.length === 0) return true;
-    const targetsOf = (
-      chosen: readonly number[],
-    ): { type: 'LOT' | 'INSPECTION_REQUEST'; id: number }[] => {
-      const matched = lots.map((lot) => lot.lotId).filter((id) => chosen.includes(id));
-      return matched.length === 0
-        ? [{ type: 'INSPECTION_REQUEST', id: inspectionRequestId }]
-        : matched.map((lotId) => ({ type: 'LOT', id: lotId }));
-    };
+    uploadingRef.current = true;
     setUploading(true);
     const left: File[] = [];
     const leftLots: number[][] = [];
-    for (const [index, file] of files.entries()) {
-      const targets = targetsOf(perFile ? (fileLots[index] ?? []) : lotIds);
-      if (left.length > 0) {
-        left.push(file);
-        leftLots.push(fileLots[index] ?? []);
-        continue;
-      }
-      for (const target of targets) {
-        const form = new FormData();
-        form.append('targetTypeCode', target.type);
-        form.append('targetId', String(target.id));
-        form.append('file', file);
-        const result = await client.POST('/app/attachments', {
-          params: { header: { 'Idempotency-Key': createIdempotencyKey() } },
-          body: form as unknown as AttachmentUpload,
-        });
-        if (result.error !== undefined) {
+    try {
+      for (const [index, file] of files.entries()) {
+        if (left.length > 0) {
           left.push(file);
           leftLots.push(fileLots[index] ?? []);
-          break;
+          continue;
+        }
+        const targets =
+          remainingTargets.current.get(file) ??
+          uploadTargetsOf(lots, inspectionRequestId, perFile ? (fileLots[index] ?? []) : lotIds);
+        const notDone = await postToTargets(client, file, targets);
+        if (notDone.length === 0) {
+          remainingTargets.current.delete(file);
+        } else {
+          remainingTargets.current.set(file, notDone);
+          left.push(file);
+          leftLots.push(fileLots[index] ?? []);
         }
       }
+    } finally {
+      await invalidateAttachmentLists(queryClient, inspectionRequestId, lots);
+      setFiles(left);
+      setFileLotsState(leftLots);
+      uploadingRef.current = false;
+      setUploading(false);
     }
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: attachmentKeys.list('INSPECTION_REQUEST', inspectionRequestId),
-      }),
-      ...lots.map((lot) =>
-        queryClient.invalidateQueries({ queryKey: attachmentKeys.list('LOT', lot.lotId) }),
-      ),
-    ]);
-    setFiles(left);
-    setFileLotsState(leftLots);
-    setUploading(false);
     if (left.length > 0) toast.show({ variant: 'error', description: t.failed });
     return left.length === 0;
   };
@@ -620,7 +612,6 @@ export const useStagedAttachments = (
 
 export type StagedAttachments = ReturnType<typeof useStagedAttachments>;
 
-/** 파일만 고른다 — 올리기는 결과를 저장할 때(useStagedAttachments.upload). */
 /** 결과 창 [파일 첨부] — 파일을 고르면 바로 연결할 LOT 을 묻는다. LOT 없이도 첨부된다(검사 건 전체 · #493). */
 export const AttachWithLotsButton = ({
   inspectionRequestId,
@@ -680,39 +671,20 @@ export const UploadWithLotsButton = ({
   const [uploading, setUploading] = useState(false);
 
   const upload = async (files: readonly File[], lotIds: readonly number[]): Promise<void> => {
-    const chosen = lots.map((lot) => lot.lotId).filter((id) => lotIds.includes(id));
-    const targets: { type: 'LOT' | 'INSPECTION_REQUEST'; id: number }[] =
-      chosen.length === 0
-        ? [{ type: 'INSPECTION_REQUEST', id: inspectionRequestId }]
-        : chosen.map((lotId) => ({ type: 'LOT', id: lotId }));
+    const targets = uploadTargetsOf(lots, inspectionRequestId, lotIds);
     setUploading(true);
     let ok = true;
-    for (const file of files) {
-      for (const target of targets) {
-        const form = new FormData();
-        form.append('targetTypeCode', target.type);
-        form.append('targetId', String(target.id));
-        form.append('file', file);
-        const result = await client.POST('/app/attachments', {
-          params: { header: { 'Idempotency-Key': createIdempotencyKey() } },
-          body: form as unknown as AttachmentUpload,
-        });
-        if (result.error !== undefined) {
+    try {
+      for (const file of files) {
+        if ((await postToTargets(client, file, targets)).length > 0) {
           ok = false;
           break;
         }
       }
-      if (!ok) break;
+    } finally {
+      await invalidateAttachmentLists(queryClient, inspectionRequestId, lots);
+      setUploading(false);
     }
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: attachmentKeys.list('INSPECTION_REQUEST', inspectionRequestId),
-      }),
-      ...lots.map((lot) =>
-        queryClient.invalidateQueries({ queryKey: attachmentKeys.list('LOT', lot.lotId) }),
-      ),
-    ]);
-    setUploading(false);
     toast.show(
       ok
         ? { variant: 'success', description: t.saved(files.length) }
@@ -791,3 +763,55 @@ export const DirectAttachButton = ({
   );
 };
 
+type UploadTarget = { type: 'LOT' | 'INSPECTION_REQUEST'; id: number };
+
+/** 고른 LOT 마다, 고른 LOT 이 없으면 검사 의뢰(검사 건 전체)에 올린다. */
+const uploadTargetsOf = (
+  lots: readonly InspectionLotForward[],
+  inspectionRequestId: number,
+  chosen: readonly number[],
+): UploadTarget[] => {
+  const matched = lots.map((lot) => lot.lotId).filter((id) => chosen.includes(id));
+  return matched.length === 0
+    ? [{ type: 'INSPECTION_REQUEST', id: inspectionRequestId }]
+    : matched.map((lotId) => ({ type: 'LOT', id: lotId }));
+};
+
+/** 파일 하나를 대상마다 올린다 — 실패하면 거기서 멈추고 아직 못 올린 대상을 준다. */
+const postToTargets = async (
+  client: ReturnType<typeof useApiClient>['client'],
+  file: File,
+  targets: readonly UploadTarget[],
+): Promise<UploadTarget[]> => {
+  for (const [at, target] of targets.entries()) {
+    const form = new FormData();
+    form.append('targetTypeCode', target.type);
+    form.append('targetId', String(target.id));
+    form.append('file', file);
+    try {
+      const result = await client.POST('/app/attachments', {
+        params: { header: { 'Idempotency-Key': createIdempotencyKey() } },
+        body: form as unknown as AttachmentUpload,
+      });
+      if (result.error !== undefined) return targets.slice(at);
+    } catch {
+      // 연결이 끊겨 던져도 못 올린 대상으로 돌려준다 — 올리는 중 표시가 풀리게.
+      return targets.slice(at);
+    }
+  }
+  return [];
+};
+
+const invalidateAttachmentLists = (
+  queryClient: ReturnType<typeof useQueryClient>,
+  inspectionRequestId: number,
+  lots: readonly InspectionLotForward[],
+): Promise<unknown> =>
+  Promise.all([
+    queryClient.invalidateQueries({
+      queryKey: attachmentKeys.list('INSPECTION_REQUEST', inspectionRequestId),
+    }),
+    ...lots.map((lot) =>
+      queryClient.invalidateQueries({ queryKey: attachmentKeys.list('LOT', lot.lotId) }),
+    ),
+  ]);

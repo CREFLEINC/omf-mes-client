@@ -27,7 +27,6 @@ import {
 import type { CodeOption } from '../pqc-inspection/code-options';
 import { toConfirmBlockedReason } from '../pqc-inspection/confirm-gate';
 import { EMPTY_COVERAGE_DRAFT } from '../pqc-inspection/coverage';
-import { settleDisposition, type DispositionState } from '../pqc-inspection/disposition';
 import {
   EMPTY_MEASUREMENT_DRAFT,
   hasValueError,
@@ -43,7 +42,6 @@ import { RESULT_STATUS, toResultBody, type PlanVersionView } from '../pqc-inspec
 import {
   EMPTY_QUANTITY_DRAFT,
   hasQuantityError,
-  toMicro,
   toSendableNumber,
   toTotals,
   validateQuantities,
@@ -79,7 +77,6 @@ interface DrawerForm {
   draft: QuantityDraft;
   drafts: MeasurementDrafts;
   judgment: string;
-  disposition: DispositionState;
   remarks: string;
 }
 
@@ -150,7 +147,6 @@ export const PqcWebResultDrawer = ({
         draft: newDraftOf(target.targetQty),
         drafts: toMeasurementDrafts(rows),
         judgment: '',
-        disposition: null,
         remarks: '',
       };
     }
@@ -161,7 +157,6 @@ export const PqcWebResultDrawer = ({
       draft: { accepted: String(editing.acceptedQty), rejected, held: String(editing.heldQty) },
       drafts: toMeasurementDrafts(rows),
       judgment: editing.overallJudgmentCode ?? '',
-      disposition: settleDisposition(null, toMicro(rejected)),
       remarks: editing.remarks ?? '',
     };
   });
@@ -229,11 +224,7 @@ export const PqcWebResultDrawer = ({
       },
     }));
   const changeDraft = (next: QuantityDraft): void =>
-    change((current) => ({
-      ...current,
-      draft: next,
-      disposition: settleDisposition(current.disposition, toMicro(next.rejected)),
-    }));
+    change((current) => ({ ...current, draft: next }));
 
   const [inspectedDate = '', inspectedTimeRaw = ''] = form.inspectedAt.split('T');
   const inspectedTime = inspectedTimeRaw.slice(0, 5);
@@ -249,7 +240,6 @@ export const PqcWebResultDrawer = ({
       draft: newDraftOf(inspectedQty),
       drafts: toMeasurementDrafts(blankRowsOf(rows)),
       judgment: '',
-      disposition: null,
       remarks: '',
     }));
 
@@ -438,10 +428,6 @@ export const PqcWebResultDrawer = ({
               judgmentOptions={judgmentOptions}
               judgment={form.judgment}
               onJudgmentChange={(code) => change((current) => ({ ...current, judgment: code }))}
-              disposition={form.disposition}
-              onDispositionChange={(choice) =>
-                change((current) => ({ ...current, disposition: choice }))
-              }
               isLocked={false}
               infoTop={
                 <>

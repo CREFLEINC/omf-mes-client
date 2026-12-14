@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 
-import type { DispositionState } from '../pqc-inspection/disposition';
 import { EMPTY_QUANTITY_DRAFT, type QuantityDraft } from '../pqc-inspection/quantity-draft';
 
 import { autoJudgmentOf, PqcWebSteps, remainingAcceptedOf } from './web-steps';
@@ -14,7 +13,6 @@ const t = messages.pqcInspectionRegister.web;
 const Harness = ({ initialJudgment = '' }: { initialJudgment?: string }) => {
   const [draft, setDraft] = useState<QuantityDraft>(EMPTY_QUANTITY_DRAFT);
   const [judgment, setJudgment] = useState(initialJudgment);
-  const [disposition, setDisposition] = useState<DispositionState>(null);
   return (
     <>
       <output aria-label="판정 값">{judgment}</output>
@@ -40,8 +38,6 @@ const Harness = ({ initialJudgment = '' }: { initialJudgment?: string }) => {
         ]}
         judgment={judgment}
         onJudgmentChange={setJudgment}
-        disposition={disposition}
-        onDispositionChange={setDisposition}
         isLocked={false}
       />
     </>

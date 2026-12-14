@@ -139,7 +139,6 @@ export const pqcInspectionRegister = {
         inspector: '검사자',
       },
       round: (round: number): string => `${String(round)}회차`,
-      confirmedRow: '확정',
       empty: '등록된 검사 결과가 없습니다.',
       needResult: '검사 결과를 먼저 추가하세요.',
     },

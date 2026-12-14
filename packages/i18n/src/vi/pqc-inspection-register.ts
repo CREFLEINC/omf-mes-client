@@ -138,7 +138,6 @@ export const pqcInspectionRegister = {
         inspector: 'Người kiểm tra',
       },
       round: (round: number): string => `Lần ${String(round)}`,
-      confirmedRow: 'Đã xác nhận',
       empty: 'Chưa có kết quả kiểm tra.',
       needResult: 'Hãy thêm kết quả kiểm tra trước.',
     },

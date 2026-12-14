@@ -221,7 +221,7 @@ describe('W-01-01 새 흐름 결과 목록', () => {
       const user = userEvent.setup();
       mount(
         inspection({
-          results: [result(1, null, [1]), result(2, 'HELD', [2]), result(3, 'ACCEPTED', [1])],
+          results: [result(1, null, [1]), result(2, 'HELD', [2])],
         }),
       );
 
@@ -229,6 +229,21 @@ describe('W-01-01 새 흐름 결과 목록', () => {
       expect(
         await screen.findByRole('dialog', { name: t.drawer.editTitle(2) }),
       ).toBeInTheDocument();
+    } finally {
+      window.localStorage.removeItem(key);
+    }
+  });
+
+  it('[검사 결과 추가] — 기억한 임시 저장 뒤로 다른 결과가 생겼으면(다른 PC·사용자) 그 기억으로 이어 쓰지 않는다(#493 리뷰)', async () => {
+    const key = 'omf-mes:iqc-inspection:draft-result:501';
+    window.localStorage.setItem(key, '702');
+    try {
+      const user = userEvent.setup();
+      mount(inspection({ results: [result(2, 'HELD', [2]), result(3, 'ACCEPTED', [1])] }));
+
+      await user.click(await screen.findByRole('button', { name: t.results.add }));
+      await screen.findByRole('dialog');
+      expect(screen.queryByRole('dialog', { name: t.drawer.editTitle(2) })).toBeNull();
     } finally {
       window.localStorage.removeItem(key);
     }

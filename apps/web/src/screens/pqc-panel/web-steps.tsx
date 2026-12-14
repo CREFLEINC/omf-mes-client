@@ -5,7 +5,6 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { InspectionQtyLine, type InspectionQtyStatus } from '../../patterns/inspection-qty-line';
 import { VerdictButtons } from '../parts-iqc-inspection/verdict-buttons';
 import { isKnownCode, type CodeOption } from '../pqc-inspection/code-options';
-import type { DispositionState } from '../pqc-inspection/disposition';
 import {
   isAllJudged,
   judgedCount,
@@ -76,8 +75,6 @@ export interface PqcWebStepsProps {
   judgmentOptions: CodeOption[];
   judgment: string;
   onJudgmentChange: (code: string) => void;
-  disposition: DispositionState;
-  onDispositionChange: (choice: DispositionState) => void;
   isLocked: boolean;
   judgmentBelow?: ReactNode;
   infoTop?: ReactNode;
@@ -103,8 +100,6 @@ export const PqcWebSteps = ({
   judgmentOptions,
   judgment,
   onJudgmentChange,
-  disposition,
-  onDispositionChange,
   isLocked,
   judgmentBelow,
   infoTop,
@@ -120,7 +115,6 @@ export const PqcWebSteps = ({
   const autoFilled = useRef<string | null>(null);
   const setJudgment = (code: string): void => {
     onJudgmentChange(code);
-    if (code !== REJECTED) onDispositionChange(null);
   };
   const expectedOf = (next: QuantityDraft): string | null => {
     const judgments = rows.map((row) => drafts[row.key]?.judgment ?? '');
@@ -249,7 +243,6 @@ export const PqcWebSteps = ({
                 const kept = code === null && autoFilled.current !== null ? judgment : '';
                 autoFilled.current = null;
                 onJudgmentChange(code ?? kept);
-                if (code !== REJECTED) onDispositionChange(null);
               }}
             />
           )}

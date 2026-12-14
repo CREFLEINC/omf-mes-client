@@ -1,4 +1,4 @@
-import { Button, Icon } from '@crefle/web-ui';
+import { Button, Icon, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useState } from 'react';
 
@@ -45,8 +45,16 @@ export const WebActions = ({
   const [asking, setAsking] = useState(false);
   const canAsk = lockedReason === null && confirmBlockedReason === null && !isSending;
   // 결과 창 [판정 확정]은 확인 창 없이 바로 확정한다 — IQC 와 같다(#493).
+  const toast = useToast();
   useEffect(() => {
-    if (askSignal > 0 && canAsk) onConfirm();
+    if (askSignal === 0) return;
+    if (canAsk) {
+      onConfirm();
+      return;
+    }
+    // 저장은 됐지만 확정이 막혔으면 그 사유를 알린다 — 확정된 줄 알지 않게(#493 리뷰).
+    const reason = lockedReason ?? confirmBlockedReason;
+    if (reason !== null) toast.show({ variant: 'warning', description: reason });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 신호가 올 때만 연다.
   }, [askSignal]);
 

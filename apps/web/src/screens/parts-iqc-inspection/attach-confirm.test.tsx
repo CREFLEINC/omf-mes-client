@@ -206,6 +206,10 @@ const mount = (results: unknown[] = [], files: 'two' | 'request' | 'lot' | 'none
             const text = await r.clone().text();
             const target = /name="targetId"\r\n\r\n(\d+)/.exec(text)?.[1];
             posts.push(target === undefined ? path : `${path}#${target}`);
+            if (path === '/app/attachments' && failUploadOnce.has(Number(target))) {
+              failUploadOnce.delete(Number(target));
+              return jsonResponse({ message: '합성 실패' }, { status: 500 });
+            }
             if (path.endsWith(':link-lots')) linkBodies.push(JSON.parse(text) as unknown);
             if (path === '/quality/inspection-results')
               resultBodies.push(JSON.parse(text) as { matchedLotIds?: number[] });
@@ -239,6 +243,9 @@ const mount = (results: unknown[] = [], files: 'two' | 'request' | 'lot' | 'none
   );
   return { posts, linkBodies, resultBodies };
 };
+
+/** 이 LOT 으로 가는 첫 파일 올리기를 한 번 실패시킨다. */
+const failUploadOnce = new Set<number>();
 
 const openAdd = async () => {
   await userEvent.click(await screen.findByRole('button', { name: t.results.add }));
@@ -475,5 +482,39 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
     expect(drawer.getByRole('checkbox', { name: lot(2).lotNo })).not.toBeChecked();
     expect(drawer.getByRole('checkbox', { name: lot(1).lotNo })).not.toBeChecked();
     expect(screen.queryByText(t.attachments.linked(1))).toBeNull();
+  });
+
+  it('파일을 두 LOT 에 올리다 한 곳에서 실패하면, 다시 [임시 저장]할 때 못 올린 LOT 에만 올린다 — 같은 파일이 겹쳐 붙지 않는다(#493 리뷰)', async () => {
+    const { posts } = mount([], 'none');
+    failUploadOnce.add(lot(2).lotId);
+    const drawer = await openAdd();
+
+    await userEvent.upload(
+      drawer.getByTestId('direct-attach-input'),
+      new File(['x'], 'picked.pdf', { type: 'application/pdf' }),
+    );
+    await pickLots([lot(1).lotNo, lot(2).lotNo]);
+    await userEvent.click(drawer.getByRole('checkbox', { name: lot(1).lotNo }));
+    const draft = drawer.getByRole('button', { name: messages.iqcInspection.result.save });
+
+    await userEvent.click(draft);
+    await waitFor(() =>
+      expect(posts).toEqual([
+        `/app/attachments#${lot(1).lotId}`,
+        `/app/attachments#${lot(2).lotId}`,
+      ]),
+    );
+    expect(drawer.getByText('picked.pdf')).toBeInTheDocument();
+    await waitFor(() => expect(draft).toBeEnabled());
+
+    await userEvent.click(draft);
+    await waitFor(() =>
+      expect(posts).toEqual([
+        `/app/attachments#${lot(1).lotId}`,
+        `/app/attachments#${lot(2).lotId}`,
+        `/app/attachments#${lot(2).lotId}`,
+        '/quality/inspection-results',
+      ]),
+    );
   });
 });

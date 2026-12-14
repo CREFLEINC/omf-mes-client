@@ -168,9 +168,15 @@ export const InboundDetail = ({
   const openAdd = (): void => {
     // [임시 저장]으로 남긴 결과를 이어 쓴다 — 이 화면이 기억한 것이 먼저, 없으면 판정 안 고른 최근 결과(#493 · 사용자 결정 2026-12-14).
     const draftId = readDraftResultId(inspectionRequestId);
+    const results = inspection.results ?? [];
+    const latestSeq = results.reduce((max, result) => Math.max(max, result.seqNo), 0);
+    // 기억한 결과 뒤로 다른 결과가 생겼으면(다른 PC·사용자) 그 기억은 낡았다 — 이어 쓰지 않는다(#493 리뷰).
+    const remembered = results.find(
+      (result) => result.inspectionResultId === draftId && result.seqNo === latestSeq,
+    );
     const resume =
-      (inspection.results ?? []).find((result) => result.inspectionResultId === draftId) ??
-      (inspection.results ?? [])
+      remembered ??
+      results
         .filter((result) => (result.overallJudgmentCode ?? '') === '')
         .reduce<InspectionResultSummaryForward | null>(
           (last, result) => (last === null || result.seqNo > last.seqNo ? result : last),
