@@ -1,6 +1,6 @@
 import { Button, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   JudgmentConfirmDialog,
@@ -27,6 +27,8 @@ export interface WebActionsProps {
   showLockedNote: boolean;
   confirmBlockedReason: string | null;
   isSending: boolean;
+  /** 결과 창 [판정 확정] — 값이 바뀌면 확인 창을 띄운다(#493). */
+  askSignal?: number;
   onConfirm: () => void;
 }
 
@@ -37,9 +39,15 @@ export const WebActions = ({
   showLockedNote,
   confirmBlockedReason,
   isSending,
+  askSignal = 0,
   onConfirm,
 }: WebActionsProps) => {
   const [asking, setAsking] = useState(false);
+  const canAsk = lockedReason === null && confirmBlockedReason === null && !isSending;
+  useEffect(() => {
+    if (askSignal > 0 && canAsk) setAsking(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 신호가 올 때만 연다.
+  }, [askSignal]);
 
   const blocked =
     lockedReason !== null ? (showLockedNote ? lockedReason : null) : confirmBlockedReason;

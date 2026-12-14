@@ -81,9 +81,7 @@ export interface PqcWebStepsProps {
   onDispositionChange: (choice: DispositionState) => void;
   isLocked: boolean;
   judgmentBelow?: ReactNode;
-  beforeJudgment?: ReactNode;
   infoTop?: ReactNode;
-  inspectedAtField?: ReactNode;
 }
 
 export const PqcWebSteps = ({
@@ -110,9 +108,7 @@ export const PqcWebSteps = ({
   onDispositionChange,
   isLocked,
   judgmentBelow,
-  beforeJudgment,
   infoTop,
-  inspectedAtField,
 }: PqcWebStepsProps) => {
   const withUnit = (value: string): string => (uomCode === null ? value : `${value} ${uomCode}`);
   const errors = validateQuantities(draft);
@@ -176,10 +172,9 @@ export const PqcWebSteps = ({
 
   return (
     <>
-      <section className="parts-iqc-lot-box pqc-web-info-box" aria-label={t.drawer.infoBox}>
+      <section className="iqc-result-card" aria-label={t.drawer.infoBox}>
         {infoTop}
-        <div className="parts-iqc-lot-inspected pqc-web-inspected-row">
-          {inspectedAtField}
+        <div className="pqc-web-inspected-row">
           <div className="iqc-inspection-qty-body">
             <InspectionQtyLine
               uomCode={uomCode}
@@ -219,21 +214,22 @@ export const PqcWebSteps = ({
         {errorBanner}
       </section>
       {inspectionPlanVersionId !== null && (
-        <WebItemTable
-          inStep
-          rows={rows}
-          drafts={drafts}
-          onValueChange={onValueChange}
-          onJudgmentChange={onItemJudgmentChange}
-          judgmentOptions={itemJudgmentOptions}
-          uomCodeOf={uomCodeOf}
-          isLoading={itemsLoading}
-          isLocked={isLocked}
-          footer={null}
-        />
+        <section className="iqc-result-card" aria-label={t.items.heading}>
+          <WebItemTable
+            inStep
+            rows={rows}
+            drafts={drafts}
+            onValueChange={onValueChange}
+            onJudgmentChange={onItemJudgmentChange}
+            judgmentOptions={itemJudgmentOptions}
+            uomCodeOf={uomCodeOf}
+            isLoading={itemsLoading}
+            isLocked={isLocked}
+            footer={null}
+          />
+        </section>
       )}
-      {beforeJudgment}
-      <section className="iqc-result-sec parts-iqc-card" aria-label={t.judgmentBox}>
+      <section className="iqc-result-card" aria-label={t.judgmentBox}>
         <div className="iqc-result-verdict" data-judgment={judgment || undefined}>
           <h3 className="parts-iqc-sub-title">
             {t.judgmentBox}

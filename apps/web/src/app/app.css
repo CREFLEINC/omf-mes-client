@@ -46383,3 +46383,14 @@ button.erp-refresh-button:not(:disabled) {
   align-self: stretch;
   min-width: 0;
 }
+
+/* PQC 결과 창 — IQC 한 줄 배치 카드 안에서는 검사 항목 상자 테두리를 걷고 수량 줄을 한 칸으로(#493). */
+.iqc-result-card > .pqc-web-step-items {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.iqc-result-card > .pqc-web-inspected-row {
+  grid-template-columns: minmax(0, 1fr);
+}

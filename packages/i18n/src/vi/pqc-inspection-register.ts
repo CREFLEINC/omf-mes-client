@@ -58,6 +58,7 @@ export const pqcInspectionRegister = {
     remarksPlaceholder: 'Nhập nội dung kiểm tra.',
     fileUnlocked:
       'Đã có tệp đính kèm nên có thể xác nhận dù chưa đánh giá hết hạng mục kiểm tra. Chỉ lưu các hạng mục đã nhập.',
+    fileRequired: 'Hãy nhập đủ các hạng mục kiểm tra hoặc đính kèm tệp để xác nhận.',
     requestFile: 'Toàn bộ yêu cầu kiểm tra',
     summary: {
       heading: 'Thông tin kiểm tra',

@@ -59,6 +59,7 @@ export const pqcInspectionRegister = {
     remarksPlaceholder: '검사 내용을 입력하세요.',
     fileUnlocked:
       '첨부 파일이 있어 검사 항목을 다 판정하지 않아도 확정할 수 있습니다. 입력한 항목만 저장됩니다.',
+    fileRequired: '검사 항목을 모두 입력하거나, 파일을 첨부해야 확정할 수 있습니다.',
     requestFile: '검사 건 전체',
     summary: {
       heading: '검사 기본 정보',

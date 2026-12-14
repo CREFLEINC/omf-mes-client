@@ -1,8 +1,10 @@
 import { Button, Chip, DatePicker, Dialog, Icon, IconButton, TextField } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
+import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
+import { DialogWidthGrip } from '../../patterns/dialog-width-grip';
 import { FitLine } from '../../patterns/fit-line';
 import { InfoTip } from '../../patterns/info-tip';
 import { SaveErrorBanner } from '../../patterns/master';
@@ -60,6 +62,7 @@ const leave = messages.common.unsavedLeave;
 const tPqc = messages.pqcInspection;
 const tIqc = messages.partsIqcInspection;
 const td = messages.iqcInboundLot.drawer;
+const tDraft = messages.iqcInspection.result;
 const empty = tPqc.emptyValue;
 
 const TIME_LABELS: TimeFieldLabels = {
@@ -90,6 +93,8 @@ const newDraftOf = (targetQty: number): QuantityDraft =>
 const blankRowsOf = (rows: readonly MeasurementRow[]): MeasurementRow[] =>
   rows.map((row) => ({ ...row, measured: null }));
 
+export type SaveIntent = 'draft' | 'submit' | 'confirm';
+
 export interface PqcWebResultDrawerProps {
   target: InspectionRequestDetail;
   planVersion: PlanVersionView | null;
@@ -103,7 +108,12 @@ export interface PqcWebResultDrawerProps {
   isSending: boolean;
   fieldErrors: Record<string, string>;
   saveError: Parameters<typeof SaveErrorBanner>[0]['error'];
-  onSubmit: (body: InspectionResultCreate) => void;
+  /** intent — 임시 저장 · 제출 · 저장 뒤 판정 확정(#493). 서버에는 셋 다 작성중 결과로 간다. */
+  onSubmit: (body: InspectionResultCreate, intent: SaveIntent) => void;
+  /** 판정 확정 권한이 있을 때만 [판정 확정]을 둔다. */
+  canConfirm: boolean;
+  /** 임시 저장이 끝날 때마다 늘어난다 — 지금 입력을 저장된 상태로 본다. */
+  draftSavedSeq: number;
   onDirtyChange: (dirty: boolean) => void;
   onClose: () => void;
 }
@@ -122,6 +132,8 @@ export const PqcWebResultDrawer = ({
   fieldErrors,
   saveError,
   onSubmit,
+  canConfirm,
+  draftSavedSeq,
   onDirtyChange,
   onClose,
 }: PqcWebResultDrawerProps) => {
@@ -176,7 +188,15 @@ export const PqcWebResultDrawer = ({
   const redo = (): void => setHistory((current) => historyReducer(current, { type: 'redo' }));
 
   const staged = useStagedAttachments(target.inspectionRequestId, NO_LOTS);
-  const dirty = JSON.stringify(form) !== JSON.stringify(initial) || staged.files.length > 0;
+  const [baseline, setBaseline] = useState(initial);
+  const savedSeq = useRef(draftSavedSeq);
+  useEffect(() => {
+    if (savedSeq.current === draftSavedSeq) return;
+    savedSeq.current = draftSavedSeq;
+    setBaseline(form);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 임시 저장이 끝난 그 입력을 기준으로 삼는다.
+  }, [draftSavedSeq]);
+  const dirty = JSON.stringify(form) !== JSON.stringify(baseline) || staged.files.length > 0;
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
   const [asking, setAsking] = useState(false);
@@ -245,16 +265,18 @@ export const PqcWebResultDrawer = ({
     isAllJudged: allJudged,
     hasFile,
   });
-  const submitBlocked =
+  const draftBlocked =
     isSending ||
     staged.uploading ||
     form.inspectedAt === '' ||
-    blockedReason !== null ||
     hasQuantityError(validateQuantities(form.draft)) ||
     hasValueError(rows, form.drafts);
+  const submitBlocked = draftBlocked || blockedReason !== null;
+  const [intent, setIntent] = useState<SaveIntent>('submit');
 
-  const submit = async (): Promise<void> => {
-    if (submitBlocked) return;
+  const submit = async (next: SaveIntent): Promise<void> => {
+    if (next === 'draft' ? draftBlocked : submitBlocked) return;
+    setIntent(next);
     if (!(await staged.upload(NO_LOTS))) return;
     const inspectedAt = toOffset(form.inspectedAt);
     onSubmit(
@@ -272,6 +294,7 @@ export const PqcWebResultDrawer = ({
         coverage: EMPTY_COVERAGE_DRAFT,
         measurements: toMeasurementInputs(rows, form.drafts, inspectedAt),
       }),
+      next,
     );
   };
 
@@ -291,18 +314,20 @@ export const PqcWebResultDrawer = ({
   const targetQty =
     uomCode === null ? String(target.targetQty) : `${String(target.targetQty)} ${uomCode}`;
 
-  const facts: { key: string; label: string; value: ReactNode }[] = [
+  const targetCells: DetailHeadCell[] = [
+    { key: 'itemCode', label: t.summary.itemCode, value: itemCode ?? empty, code: true },
     {
-      key: 'itemCode',
-      label: t.summary.itemCode,
-      value: <span className="parts-iqc-fact-key">{itemCode ?? empty}</span>,
+      key: 'itemName',
+      label: t.summary.itemName,
+      size: 'wide',
+      value: <FitLine text={itemName ?? empty} />,
     },
-    { key: 'itemName', label: t.summary.itemName, value: <FitLine text={itemName ?? empty} /> },
     {
       key: 'plan',
       label: tIqc.target.plan,
+      valueClassName: 'detail-head-action',
       value: (
-        <span className="parts-iqc-plan-cell">
+        <>
           {planVersionId === null
             ? t.summary.noPlan
             : planVersion === null
@@ -311,11 +336,12 @@ export const PqcWebResultDrawer = ({
           {planVersionId !== null && (
             <PlanViewLauncher
               size="sm"
+              className="iqc-result-plan-link"
               inspectionPlanVersionId={planVersionId}
               label={messages.iqcInspection.detail.openPlan}
             />
           )}
-        </span>
+        </>
       ),
     },
     ...(condition === null
@@ -323,7 +349,7 @@ export const PqcWebResultDrawer = ({
       : [{ key: 'condition', label: tIqc.target.condition, value: condition }]),
     { key: 'inspector', label: tIqc.target.inspector, value: session?.worker?.workerName ?? '-' },
   ];
-  const received: typeof facts = [
+  const infoCells: DetailHeadCell[] = [
     { key: 'workOrder', label: t.summary.workOrder, value: workOrder.data?.workOrderNo ?? empty },
     { key: 'requestNo', label: t.summary.inspectionRequestNo, value: target.inspectionRequestNo },
     { key: 'targetQty', label: t.summary.targetQty, value: targetQty },
@@ -332,9 +358,33 @@ export const PqcWebResultDrawer = ({
       label: t.summary.requestedAt,
       value: formatPlantDateTime(target.requestedAt) ?? target.requestedAt,
     },
+    {
+      key: 'inspectedAt',
+      label: <>{tIqc.lot.inspectedAt}</>,
+      size: 'wide',
+      valueClassName: 'iqc-result-kv-input',
+      value: (
+        <>
+          <DatePicker
+            id={inspectedAtId}
+            aria-label={tIqc.lot.inspectedAt}
+            value={inspectedDate === '' ? null : inspectedDate}
+            onChange={(next) => changeInspectedAt(next, inspectedTime)}
+          />
+          <TimeField
+            labels={TIME_LABELS}
+            hour={inspectedTime.slice(0, 2)}
+            minute={inspectedTime.slice(3, 5)}
+            disabled={false}
+            invalid={false}
+            onChange={(hour, minute) => changeInspectedAt(inspectedDate, `${hour}:${minute}`)}
+          />
+        </>
+      ),
+    },
   ];
-  const targetRows = [...facts.slice(0, 2), ...received, ...facts.slice(2)];
   const targetId = useId();
+  const infoId = useId();
 
   return (
     <>
@@ -347,132 +397,113 @@ export const PqcWebResultDrawer = ({
         aria-label={title}
         onClose={requestClose}
       >
-        <div className="parts-iqc-form iqc-result-form">
-          <div className="iqc-result-panes">
-            <div className="iqc-result-ref">
-              <section className="iqc-result-sec" aria-labelledby={targetId}>
-                <div className="iqc-result-sec-head">
-                  <h3 id={targetId} className="parts-iqc-sub-title">
-                    {tIqc.target.heading}
-                  </h3>
-                  <Chip size="sm" status="info">
-                    {messages.iqcInboundLot.results.seq(round)}
-                  </Chip>
-                </div>
-                <dl className="iqc-result-kv">
-                  {targetRows.map((fact) => (
-                    <Fragment key={fact.key}>
-                      <dt>{fact.label}</dt>
-                      <dd>{fact.value}</dd>
-                    </Fragment>
-                  ))}
-                </dl>
-              </section>
-            </div>
+        <DialogWidthGrip
+          label={tIqc.dialog.widthGrip}
+          storageKey="omf-mes:pqc-result-dialog:width"
+        />
+        <div className="parts-iqc-form iqc-result-form is-single">
+          <div className="iqc-result-input iqc-result-single">
+            <section className="iqc-result-card" aria-labelledby={targetId}>
+              <div className="iqc-result-sec-head">
+                <h3 id={targetId} className="parts-iqc-sub-title">
+                  {tIqc.target.heading}
+                </h3>
+                <Chip size="sm" status="info">
+                  {messages.iqcInboundLot.results.seq(round)}
+                </Chip>
+              </div>
+              <DetailHead
+                label={tIqc.target.heading}
+                className="iqc-result-target"
+                cells={targetCells}
+              />
+            </section>
 
-            <div className="iqc-result-input">
-              <PqcWebSteps
-                rows={rows}
-                drafts={form.drafts}
-                onValueChange={changeValue}
-                onItemJudgmentChange={changeItemJudgment}
-                itemJudgmentOptions={itemJudgmentOptions}
-                uomCodeOf={uomCodeOf}
-                itemsLoading={itemsLoading}
-                inspectionPlanVersionId={planVersionId}
-                inspectedQty={inspectedQty}
-                inspectionRound={null}
-                uomCode={uomCode}
-                draft={form.draft}
-                onChange={changeDraft}
-                fieldErrors={fieldErrors}
-                showErrors
-                judgmentOptions={judgmentOptions}
-                judgment={form.judgment}
-                onJudgmentChange={(code) => change((current) => ({ ...current, judgment: code }))}
-                disposition={form.disposition}
-                onDispositionChange={(choice) =>
-                  change((current) => ({ ...current, disposition: choice }))
-                }
-                isLocked={false}
-                inspectedAtField={
-                  <div className="field-cell date-time-field">
-                    <label className="field-label" htmlFor={inspectedAtId}>
-                      {tIqc.lot.inspectedAt}
-                      <span className="required-mark" aria-hidden="true">
-                        {' *'}
-                      </span>
-                    </label>
-                    <div className="date-time-field-controls">
-                      <DatePicker
-                        id={inspectedAtId}
-                        value={inspectedDate === '' ? null : inspectedDate}
-                        onChange={(next) => changeInspectedAt(next, inspectedTime)}
-                      />
-                      <TimeField
-                        labels={TIME_LABELS}
-                        hour={inspectedTime.slice(0, 2)}
-                        minute={inspectedTime.slice(3, 5)}
-                        disabled={false}
-                        invalid={false}
-                        onChange={(hour, minute) =>
-                          changeInspectedAt(inspectedDate, `${hour}:${minute}`)
-                        }
-                      />
-                    </div>
-                  </div>
-                }
-                beforeJudgment={
-                  <section className="iqc-result-sec">
-                    <InboundAttachmentTable
-                      inspectionRequestId={target.inspectionRequestId}
-                      lots={NO_LOTS}
-                      uomCode={uomCode ?? ''}
-                      canLink={false}
-                      requestLabel={t.requestFile}
-                      staged={{ files: staged.files, lotIds: NO_LOTS, onRemove: staged.remove }}
-                      action={
-                        <DirectAttachButton
-                          onPick={staged.add}
-                          disabled={isSending || staged.uploading}
-                        />
-                      }
+            <PqcWebSteps
+              rows={rows}
+              drafts={form.drafts}
+              onValueChange={changeValue}
+              onItemJudgmentChange={changeItemJudgment}
+              itemJudgmentOptions={itemJudgmentOptions}
+              uomCodeOf={uomCodeOf}
+              itemsLoading={itemsLoading}
+              inspectionPlanVersionId={planVersionId}
+              inspectedQty={inspectedQty}
+              inspectionRound={null}
+              uomCode={uomCode}
+              draft={form.draft}
+              onChange={changeDraft}
+              fieldErrors={fieldErrors}
+              showErrors
+              judgmentOptions={judgmentOptions}
+              judgment={form.judgment}
+              onJudgmentChange={(code) => change((current) => ({ ...current, judgment: code }))}
+              disposition={form.disposition}
+              onDispositionChange={(choice) =>
+                change((current) => ({ ...current, disposition: choice }))
+              }
+              isLocked={false}
+              infoTop={
+                <>
+                  <h3 id={infoId} className="parts-iqc-sub-title">
+                    {t.drawer.infoBox}
+                  </h3>
+                  <DetailHead
+                    label={t.drawer.infoBox}
+                    className="iqc-result-target"
+                    cells={infoCells}
+                  />
+                </>
+              }
+              judgmentBelow={
+                planVersionId === null ? (
+                  <div className="field-cell pqc-web-remarks-field">
+                    <span className="field-label">
+                      <label htmlFor={remarksId}>{tPqc.noStandard.remarks}</label>
+                      <InfoTip text={t.noStandardNote} />
+                    </span>
+                    <TextField
+                      id={remarksId}
+                      fullWidth
+                      placeholder={t.remarksPlaceholder}
+                      value={form.remarks}
+                      onChange={(event) => {
+                        const remarks = event.target.value;
+                        change((current) => ({ ...current, remarks }));
+                      }}
                     />
-                  </section>
-                }
-                judgmentBelow={
-                  planVersionId === null ? (
-                    <div className="field-cell pqc-web-remarks-field">
-                      <span className="field-label">
-                        <label htmlFor={remarksId}>{tPqc.noStandard.remarks}</label>
-                        <InfoTip text={t.noStandardNote} />
-                      </span>
-                      <TextField
-                        id={remarksId}
-                        fullWidth
-                        placeholder={t.remarksPlaceholder}
-                        value={form.remarks}
-                        onChange={(event) => {
-                          const remarks = event.target.value;
-                          change((current) => ({ ...current, remarks }));
-                        }}
-                      />
-                    </div>
-                  ) : !allJudged && hasFile ? (
-                    <p
-                      className="iqc-inspection-action-note attach-confirm-note"
-                      data-tone="info"
-                      role="status"
-                    >
-                      <Icon name="info" size={16} aria-hidden />
-                      {t.fileUnlocked}
-                    </p>
-                  ) : undefined
+                  </div>
+                ) : !allJudged ? (
+                  <p
+                    className="iqc-inspection-action-note attach-confirm-note"
+                    data-tone={hasFile ? 'info' : 'warning'}
+                    role="status"
+                  >
+                    <Icon name={hasFile ? 'info' : 'warning'} size={16} aria-hidden />
+                    {hasFile ? t.fileUnlocked : t.fileRequired}
+                  </p>
+                ) : undefined
+              }
+            />
+
+            <div className="iqc-result-card">
+              <InboundAttachmentTable
+                inspectionRequestId={target.inspectionRequestId}
+                lots={NO_LOTS}
+                uomCode={uomCode ?? ''}
+                canLink={false}
+                requestLabel={t.requestFile}
+                staged={{ files: staged.files, lotIds: NO_LOTS, onRemove: staged.remove }}
+                action={
+                  <DirectAttachButton
+                    onPick={staged.add}
+                    disabled={isSending || staged.uploading}
+                  />
                 }
               />
-
-              <SaveErrorBanner error={saveError} />
             </div>
+
+            <SaveErrorBanner error={saveError} />
           </div>
 
           <div className="parts-iqc-footer parts-iqc-drawer-footer">
@@ -499,15 +530,36 @@ export const PqcWebResultDrawer = ({
               {td.cancel}
             </Button>
             <Button
-              variant="filled"
+              variant="outlined"
+              className="iqc-result-draft"
+              loading={(isSending || staged.uploading) && intent === 'draft'}
+              disabled={draftBlocked}
+              onClick={() => void submit('draft')}
+            >
+              {tDraft.save}
+            </Button>
+            <Button
+              variant={canConfirm ? 'outlined' : 'filled'}
               className="parts-iqc-submit"
-              loading={isSending || staged.uploading}
+              loading={(isSending || staged.uploading) && intent === 'submit'}
               disabled={submitBlocked}
               title={blockedReason ?? undefined}
-              onClick={() => void submit()}
+              onClick={() => void submit('submit')}
             >
               {td.save}
             </Button>
+            {canConfirm ? (
+              <Button
+                variant="filled"
+                className="iqc-result-confirm"
+                loading={(isSending || staged.uploading) && intent === 'confirm'}
+                disabled={submitBlocked}
+                title={blockedReason ?? undefined}
+                onClick={() => void submit('confirm')}
+              >
+                {messages.iqcInboundLot.confirm.open}
+              </Button>
+            ) : null}
           </div>
         </div>
       </Dialog>

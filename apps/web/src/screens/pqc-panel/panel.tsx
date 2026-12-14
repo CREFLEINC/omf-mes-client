@@ -61,7 +61,7 @@ import { SplitResultForm } from './split-result-form';
 import { PqcSkippedOverview } from './skipped-overview';
 import { PanelTargetHeader } from './target-header';
 import { WebActions } from './web-actions';
-import { PqcWebResultDrawer } from './web-result-drawer';
+import { PqcWebResultDrawer, type SaveIntent } from './web-result-drawer';
 import { PqcWebResults } from './web-results';
 import { WebSummary } from './web-summary';
 
@@ -144,6 +144,10 @@ export const PqcPanel = ({
     round: number;
   } | null>(null);
   const [drawerDirty, setDrawerDirty] = useState(false);
+  const saveIntent = useRef<SaveIntent>('submit');
+  const [draftSavedSeq, setDraftSavedSeq] = useState(0);
+  const [confirmPending, setConfirmPending] = useState(false);
+  const [askConfirm, setAskConfirm] = useState(0);
   const webDrawerRef = useRef(webDrawer);
   useEffect(() => {
     webDrawerRef.current = webDrawer;
@@ -180,9 +184,23 @@ export const PqcPanel = ({
   useEffect(() => {
     if (variant !== 'web' || !isSaved) return;
     const opened = webDrawerRef.current;
+    if (opened !== null && saveIntent.current === 'draft') {
+      // 임시 저장은 창을 닫지 않는다 — IQC 와 같다(#493).
+      setDraftSavedSeq((n) => n + 1);
+      toast.show({ variant: 'success', description: messages.iqcInspection.result.draftSaved });
+      return;
+    }
     setWebDrawer(null);
     setDrawerDirty(false);
     if (opened === null) return;
+    if (saveIntent.current === 'confirm') {
+      // 저장한 결과를 다시 읽은 뒤 판정 확정 확인 창을 띄운다(#493).
+      void Promise.all([
+        queryClient.refetchQueries({ queryKey: pqcPanelKeys.rounds(inspectionRequestId) }),
+        queryClient.refetchQueries({ queryKey: pqcPanelKeys.allMeasurements }),
+      ]).then(() => setConfirmPending(true));
+      return;
+    }
     toast.show({
       variant: 'success',
       description:
@@ -192,6 +210,18 @@ export const PqcPanel = ({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 저장이 막 끝났을 때 한 번만 알린다.
   }, [isSaved, variant]);
+
+  const confirmReady =
+    confirmPending &&
+    savedRound !== null &&
+    savedMeasurements.isSuccess &&
+    !savedMeasurements.isFetching &&
+    !requestFiles.isPending;
+  useEffect(() => {
+    if (!confirmReady) return;
+    setConfirmPending(false);
+    setAskConfirm((n) => n + 1);
+  }, [confirmReady]);
 
   useEffect(() => {
     if (rejection === null) return;
@@ -523,6 +553,7 @@ export const PqcPanel = ({
           showLockedNote={!roundLoadFailed}
           confirmBlockedReason={webConfirmBlocked}
           isSending={awaiting !== null}
+          askSignal={askConfirm}
           onConfirm={confirmWeb}
         />
 
@@ -546,8 +577,11 @@ export const PqcPanel = ({
             saveError={
               rejectedStatusCode === RESULT_STATUS.draft ? (rejection?.error ?? null) : null
             }
-            onSubmit={(body) => {
+            canConfirm={lockedReason === null}
+            draftSavedSeq={draftSavedSeq}
+            onSubmit={(body, intent) => {
               if (awaiting !== null) return;
+              saveIntent.current = intent;
               setIsSaved(false);
               submitter.enqueue('', body);
               waitFor(RESULT_STATUS.draft);

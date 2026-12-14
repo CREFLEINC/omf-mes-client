@@ -13,12 +13,14 @@ export interface PlanViewLauncherProps {
   inspectionPlanVersionId: number;
   label: string;
   size?: 'sm' | 'md';
+  className?: string;
 }
 
 export const PlanViewLauncher = ({
   inspectionPlanVersionId,
   label,
   size = 'md',
+  className,
 }: PlanViewLauncherProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const versionId = isOpen ? inspectionPlanVersionId : null;
@@ -32,7 +34,13 @@ export const PlanViewLauncher = ({
 
   return (
     <>
-      <Button type="button" size={size} variant="outlined" onClick={() => setIsOpen(true)}>
+      <Button
+        type="button"
+        size={size}
+        variant="outlined"
+        {...(className === undefined ? {} : { className })}
+        onClick={() => setIsOpen(true)}
+      >
         {label}
       </Button>
       {isOpen && version.data !== undefined && specs.data !== undefined && (
