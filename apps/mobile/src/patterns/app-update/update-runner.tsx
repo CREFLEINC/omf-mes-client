@@ -86,14 +86,7 @@ export const primaryLabel = (phase: UpdatePhase): string => {
   return t.update;
 };
 
-export interface UpdateRunnerOptions {
-  stopWhenLeft?: boolean;
-}
-
-export const useUpdateRunner = (
-  release: MobileRelease,
-  { stopWhenLeft = false }: UpdateRunnerOptions = {},
-): UpdateRunner => {
+export const useUpdateRunner = (release: MobileRelease): UpdateRunner => {
   const updater = useAppUpdater();
   const { baseUrl, client } = useApiClient();
   const queryClient = useQueryClient();
@@ -173,12 +166,12 @@ export const useUpdateRunner = (
   }, [baseUrl, client, latestRelease, queryClient, updater]);
 
   const mayInstall = useCallback(() => {
-    if (stopWhenLeft && !present.current) return false;
+    if (!present.current) return false;
 
     const counted = countNow.current();
 
     return counted !== null && !updateBlockedByOutbox(counted);
-  }, [stopWhenLeft]);
+  }, []);
 
   const isLatestFile = useCallback((path: string) => {
     const kept = downloaded.current;

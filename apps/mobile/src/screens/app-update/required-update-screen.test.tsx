@@ -80,13 +80,18 @@ afterEach(() => {
 const release = sampleRelease({ versionCode: 3, minRequiredVersionCode: 3 });
 
 const renderSwitchable = (updater = fakeUpdater()) => {
-  const control = { switchTo: (_next: MobileRelease) => undefined as void };
+  const control = {
+    switchTo: (_next: MobileRelease) => undefined as void,
+    hide: () => undefined as void,
+  };
 
   const Switchable = () => {
     const [current, setCurrent] = useState(release);
+    const [shown, setShown] = useState(true);
     control.switchTo = setCurrent;
+    control.hide = () => setShown(false);
 
-    return <RequiredUpdateScreen release={current} />;
+    return shown ? <RequiredUpdateScreen release={current} /> : null;
   };
 
   renderWithProviders(
@@ -96,7 +101,11 @@ const renderSwitchable = (updater = fakeUpdater()) => {
     { fetch: createStubFetch([]), updater },
   );
 
-  return { updater, switchTo: (next: MobileRelease) => act(() => control.switchTo(next)) };
+  return {
+    updater,
+    switchTo: (next: MobileRelease) => act(() => control.switchTo(next)),
+    hide: () => act(() => control.hide()),
+  };
 };
 
 const newerRelease = sampleRelease({
@@ -365,6 +374,70 @@ describe('필수 갱신 화면', () => {
 
     expect(native).not.toHaveBeenCalled();
     expect(screen.queryByText(t.installing)).not.toBeInTheDocument();
+  });
+
+  it('설치를 거는 동안 릴리스가 바뀌면 옛 파일을 설치하지 않는다', async () => {
+    let register: () => void = () => undefined;
+    const native = vi.fn();
+    const { switchTo } = renderSwitchable(
+      fakeUpdater({
+        install: vi.fn(async (_path: string, _onStatus: unknown, proceed?: () => boolean) => {
+          await new Promise<void>((resolve) => {
+            register = resolve;
+          });
+          if (proceed !== undefined && !proceed()) throw installCancelled();
+          native();
+        }),
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: t.update }));
+    await screen.findByText(t.installing);
+
+    switchTo(newerRelease);
+    await act(async () => {
+      register();
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+
+    expect(native).not.toHaveBeenCalled();
+    expect(screen.queryByText(t.installFailed)).not.toBeInTheDocument();
+  });
+
+  it('필수 화면이 사라지면 설치하지 않는다', async () => {
+    let answer: (allowed: boolean) => void = () => undefined;
+    const canInstall = vi.fn(() => Promise.resolve(false));
+    const native = vi.fn();
+    const { hide } = renderSwitchable(
+      fakeUpdater({
+        canInstall,
+        install: vi.fn((_path: string, _onStatus: unknown, proceed?: () => boolean) => {
+          if (proceed !== undefined && !proceed()) return Promise.reject(installCancelled());
+          native();
+          return Promise.resolve();
+        }),
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: t.update }));
+    await screen.findByText(t.allowInstall);
+
+    canInstall.mockResolvedValueOnce(true).mockImplementationOnce(
+      () =>
+        new Promise<boolean>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    await comeBack();
+    await waitFor(() => expect(canInstall).toHaveBeenCalledTimes(3));
+
+    hide();
+    await act(async () => {
+      answer(true);
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+
+    expect(native).not.toHaveBeenCalled();
   });
 
   it('설치 허용을 기다리는 중이 아니면 돌아와도 아무것도 하지 않는다', async () => {

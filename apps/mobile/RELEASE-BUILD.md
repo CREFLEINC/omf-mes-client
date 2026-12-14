@@ -399,8 +399,14 @@ $APKSIGNER verify -v --min-sdk-version 33 $APK   # 실제 사용 형식 → v3 �
 Play 프로텍트가 「앱 검사 권장」 창을 띄워 작업자가 「세부정보 더보기 → 검사 없이 설치」를 눌러야 한다.
 `-1` 로 둔 뒤 갱신 네 번 모두 창 없이 설치됐다.
 
-- 대가: Play 스토어 밖에서 설치한 앱에 대한 Google 의 악성 앱 검사가 꺼진다. 그래서 MDM 으로 회사 앱 말고는
-  설치하지 못하게 막는다.
+- 대가: 그 단말에서 Play 스토어 밖으로 설치하는 **모든 앱**에 대해 Google 의 악성 앱 검사가 꺼진다.
+  OMF-MES 만 꺼지는 것이 아니다.
+- 그래서 iData MDM Pro 에서 함께 막는다.
+  - 회사가 승인한 앱만 설치되게 한다(앱 허용 목록). 다른 앱이 알 수 없는 출처 설치를 하지 못하게 막는다.
+  - OMF-MES(`com.crefle.omfmes.mobile`)는 「알 수 없는 앱 설치」(REQUEST_INSTALL_PACKAGES) 허용을 그대로 둔다.
+    막으면 무선 갱신이 설치되지 않는다.
+- 정책을 적용한 뒤 반드시 확인한다. 시험 릴리스를 운영이 아닌 서버에 올리고, 정책이 걸린 단말 한 대에서 무선
+  갱신이 한 번 끝까지 설치되는지 본다. 설치되지 않으면 정책을 고친 뒤 다시 확인한다.
 - ⛔ 창이 뜨더라도 「앱 검사」는 누르지 않는다. 우리 APK 가 Google 로 올라간다. 「세부정보 더보기 → 검사 없이 설치」를
   누른다.
 
@@ -428,6 +434,10 @@ adb shell cmd package set-home-activity com.crefle.omfmes.mobile/.MainActivity
 ```bash
 adb shell cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN
 ```
+
+이 방법은 Play 프로텍트 검사만 끈다. 위의 설치 제한(회사 앱만)은 MDM 정책으로 따로 걸어야 한다. 걸기 전까지는 그
+단말에 다른 앱을 설치하지 않는다. 무선 갱신 확인 단계도 똑같이 한다. 설정이 끝나면 단말을 돌려주기 전에 USB
+디버깅을 끈다(설정 → 개발자 옵션 → USB 디버깅).
 
 ## 참고
 

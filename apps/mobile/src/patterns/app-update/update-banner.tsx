@@ -18,7 +18,7 @@ const OptionalUpdateBanner = ({
   release: MobileRelease;
   snooze: () => Promise<void>;
 }) => {
-  const runner = useUpdateRunner(release, { stopWhenLeft: true });
+  const runner = useUpdateRunner(release);
   const { rejected, flush } = useOutbox();
   const { blocked, pending } = runner;
   const waiting = updateBlockedByOutbox(pending);
