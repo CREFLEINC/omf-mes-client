@@ -62,7 +62,6 @@ export const MeasurementSection = ({
     {
       key: 'judgmentCode',
       header: t.columns.judgment,
-      align: 'center',
       width: '88px',
       render: (row) => (
         <Chip

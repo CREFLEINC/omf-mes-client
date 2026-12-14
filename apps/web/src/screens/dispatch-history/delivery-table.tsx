@@ -45,7 +45,6 @@ export const DeliveryTable = ({ rows }: { rows: Delivery[] }) => {
     { key: 'phone', header: t.columns.phone, width: '120px', render: (row) => row.phoneMasked },
     {
       key: 'status',
-      align: 'center',
       header: t.columns.status,
       width: '88px',
       render: (row) => {

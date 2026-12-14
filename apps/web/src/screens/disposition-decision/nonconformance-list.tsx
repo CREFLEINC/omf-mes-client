@@ -144,7 +144,6 @@ export const NonconformanceList = ({
     },
     {
       key: 'status',
-      align: 'center',
       width: '120px',
       header: t.fields.statusCode,
       render: (row) => (

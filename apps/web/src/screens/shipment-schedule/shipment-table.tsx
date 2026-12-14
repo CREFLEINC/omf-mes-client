@@ -150,7 +150,6 @@ export const ShipmentTable = ({
     },
     {
       key: 'progress',
-      align: 'center',
       header: t.table.progress,
       width: '88px',
       render: (row) => (
@@ -168,14 +167,12 @@ export const ShipmentTable = ({
     },
     {
       key: 'readiness',
-      align: 'center',
       header: t.board.readiness,
       width: '88px',
       render: (row) => renderReadiness(row, today),
     },
     {
       key: 'erpSendStatus',
-      align: 'center',
       header: t.bu012.erpSend,
       width: '96px',
       render: (row) => renderErp(row.erpSendStatus),

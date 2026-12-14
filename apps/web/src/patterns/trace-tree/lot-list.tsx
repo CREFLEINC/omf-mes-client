@@ -125,7 +125,6 @@ export const TraceLotList = ({
     },
     {
       key: 'status',
-      align: 'center',
       header: t.list.columns.status,
       width: '96px',
       render: (entry) => (

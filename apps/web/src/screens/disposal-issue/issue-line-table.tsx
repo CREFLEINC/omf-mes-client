@@ -77,7 +77,6 @@ export const buildIssueLineColumns = ({
   },
   {
     key: 'posted',
-    align: 'center',
     header: t.issueLineTable.posted,
     width: '112px',
     render: (row) => (isLinePosted(row) ? t.values.posted : t.values.notPosted),

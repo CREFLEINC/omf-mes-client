@@ -309,7 +309,7 @@ export const ResultValues = ({
                         </td>
                       );
                     })}
-                    <td className="is-verdict" data-align="center" data-state={state}>
+                    <td className="is-verdict" data-state={state}>
                       {state === 'done' ? (
                         <Chip size="sm" status="success">
                           {t.accepted}

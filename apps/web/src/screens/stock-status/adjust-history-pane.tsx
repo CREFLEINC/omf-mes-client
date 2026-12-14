@@ -190,7 +190,6 @@ export const AdjustHistoryPane = ({
       key: 'approval',
       header: t.table.approval,
       width: '110px',
-      align: 'center',
       render: (row) => {
         const state = approvalStateOf(approvals, row.approvalRequestId);
 

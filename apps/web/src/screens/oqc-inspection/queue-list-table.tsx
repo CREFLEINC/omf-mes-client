@@ -92,7 +92,6 @@ const columnsOf = (
   },
   {
     key: 'lotJudgment',
-    align: 'center',
     header: shipmentT.judgmentColumn,
     width: '120px',
     render: (row) => {
@@ -102,7 +101,6 @@ const columnsOf = (
   },
   {
     key: 'statusCode',
-    align: 'center',
     header: t.columns.statusCode,
     width: '88px',
     render: (row) => {

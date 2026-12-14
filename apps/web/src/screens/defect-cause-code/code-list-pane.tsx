@@ -205,7 +205,6 @@ export const CodeListPane = ({
     },
     {
       key: 'isActive',
-      align: 'center',
       header: t.listColumns.isActive,
       width: '80px',
       render: cell((row) => (row.isActive ? t.values.yes : t.values.no)),

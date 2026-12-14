@@ -230,7 +230,6 @@ export const LocationPane = ({
     {
       key: 'isActive',
       header: t.fields.isActive,
-      align: 'center',
       width: '88px',
       render: (row) => <UsageChip isActive={row.location.isActive} />,
     },

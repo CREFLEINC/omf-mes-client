@@ -114,7 +114,6 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
       key: 'statusCode',
       header: t.table.status,
       width: '112px',
-      align: 'center',
       render: (row) => statusBadge(row.statusCode),
     },
   ];

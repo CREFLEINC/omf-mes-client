@@ -42,7 +42,6 @@ export const PqcWebResults = ({
     },
     {
       key: 'judgment',
-      align: 'center',
       header: t.columns.judgment,
       width: '110px',
       render: (row) => (

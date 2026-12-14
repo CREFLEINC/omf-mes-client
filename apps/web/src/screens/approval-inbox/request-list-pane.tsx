@@ -78,7 +78,6 @@ export const RequestListPane = ({
     {
       key: 'status',
       header: t.fields.status,
-      align: 'center',
       width: REQUEST_COLUMN_WIDTH.status,
       render: (row) => (
         <Chip variant="status" size="sm" status={requestStatusToneOf(row.statusCode)}>

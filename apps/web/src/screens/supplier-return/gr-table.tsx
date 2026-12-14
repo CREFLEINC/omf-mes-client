@@ -52,7 +52,6 @@ export const buildGrColumns = ({
   {
     key: 'statusCode',
     header: t.table.status,
-    align: 'center',
     width: '128px',
     render: (row) => statusName(row.statusCode),
   },

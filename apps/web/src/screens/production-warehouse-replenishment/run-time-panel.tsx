@@ -253,7 +253,6 @@ export const WarehouseList = ({
             key: 'auto',
             header: t.auto.label,
             width: '96px',
-            align: 'center',
             render: (row) => <AutoListText state={autoState(row, settings.serverEnabled)} />,
           } satisfies Column<SettingsWarehouse>,
         ]

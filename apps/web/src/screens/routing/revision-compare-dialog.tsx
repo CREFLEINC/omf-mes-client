@@ -154,7 +154,6 @@ export const RevisionCompareDialog = ({
       {
         key: 'status',
         header: t.compare.changesColumn,
-        align: 'center',
         render: (row) => (
           <span
             title={row.changes.length === 0 ? undefined : row.changes.map(changeText).join('\n')}

@@ -95,7 +95,6 @@ export const TargetList = ({
     { key: 'qty', align: 'end', header: t.fields.qty, width: '64px', render: (row) => row.qtyText },
     {
       key: 'stage',
-      align: 'center',
       header: t.fields.stage,
       width: '100px',
       render: (row) => <StageChip row={row} />,

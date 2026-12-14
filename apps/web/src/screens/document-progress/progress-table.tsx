@@ -43,7 +43,6 @@ export const buildProgressColumns = ({
   {
     key: 'statusCode',
     header: t.table.status,
-    align: 'center',
     width: '84px',
     render: (row) => statusName(row.statusCode),
   },

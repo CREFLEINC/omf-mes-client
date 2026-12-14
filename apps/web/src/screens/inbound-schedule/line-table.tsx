@@ -276,7 +276,6 @@ export const LineTable = ({
       key: 'receiptStatusCode',
       sortable: true,
       header: t.table.receiptStatus,
-      align: 'center',
       width: '88px',
       render: (row) =>
         row.kind === 'lot' ? (

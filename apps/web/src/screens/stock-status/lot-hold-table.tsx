@@ -34,7 +34,6 @@ export const buildHoldColumns = (uomLookup: ReferenceSource): Column<LotHoldView
   },
   {
     key: 'statusCode',
-    align: 'center',
     header: t.detail.holds.status,
     width: WIDTH.status,
     render: (hold) => codeChip(hold.statusCode),

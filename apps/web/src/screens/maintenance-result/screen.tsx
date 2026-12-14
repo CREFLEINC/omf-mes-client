@@ -172,7 +172,6 @@ export const MaintenanceResultScreen = () => {
     {
       key: 'closed',
       header: t.table.closed,
-      align: 'center',
       width: '72px',
       render: (row) =>
         row.closed ? <Chip size="sm">{'Closed' satisfies StatusWord}</Chip> : t.table.notAvailable,

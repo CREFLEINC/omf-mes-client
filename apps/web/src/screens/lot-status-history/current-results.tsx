@@ -149,7 +149,6 @@ export const CurrentResults = ({
     {
       key: 'lotStatusCode',
       header: t.current.columns.status,
-      align: 'center',
       width: '88px',
       render: (row) => (
         <Chip variant="status" status={lotStatusTone(row.lotStatusCode)} size="sm">

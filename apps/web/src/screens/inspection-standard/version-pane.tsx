@@ -128,15 +128,16 @@ export const VersionPane = ({
     },
     {
       key: 'statusCode',
-      align: 'center',
       header: t.fields.status,
       render: (row) => {
         const status = resolveVersionStatus(row.statusCode);
 
         return (
-          <Chip variant="status" status={status.tone}>
-            {status.label}
-          </Chip>
+          <span className="inspection-standard-status-cell">
+            <Chip variant="status" status={status.tone}>
+              {status.label}
+            </Chip>
+          </span>
         );
       },
     },

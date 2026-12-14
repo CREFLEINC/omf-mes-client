@@ -67,7 +67,6 @@ export const RoleListPane = ({
     },
     {
       key: 'isActive',
-      align: 'center',
       header: t.role.fields.status,
       width: '112px',
       render: (row) => (

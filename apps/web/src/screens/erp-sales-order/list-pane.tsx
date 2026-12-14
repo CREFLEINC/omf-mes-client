@@ -83,14 +83,12 @@ export const ErpSalesOrderListPane = ({
     { key: 'orderDate', align: 'center', header: t.fields.orderDate, width: '104px' },
     {
       key: 'shipStatusCode',
-      align: 'center',
       header: t.fields.progress,
       width: '96px',
       render: (row) => <ProgressChip code={row.shipStatusCode} />,
     },
     {
       key: 'statusCode',
-      align: 'center',
       header: t.fields.status,
       width: '88px',
       render: (row) => (

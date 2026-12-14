@@ -614,7 +614,6 @@ export const PlanStep = ({
     {
       key: 'status',
       header: t.columns.status,
-      align: 'center',
       width: '96px',
       render: (row) => (
         <Chip variant="status" size="sm" status={row.confirmed ? 'success' : 'idle'}>

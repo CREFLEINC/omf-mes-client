@@ -416,7 +416,7 @@ export const BomContents = ({
                         <td className="numeric" data-align="end">
                           <AvailableCell availability={availability} request={request} />
                         </td>
-                        <td data-align="center">
+                        <td>
                           <AvailabilityStatusCell availability={availability} request={request} />
                         </td>
                       </>

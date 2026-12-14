@@ -374,7 +374,6 @@ const InspectionSheetScreenBody = () => {
     {
       key: 'status',
       header: t.columns.status,
-      align: 'center',
       width: '80px',
       render: (row) => (
         <span

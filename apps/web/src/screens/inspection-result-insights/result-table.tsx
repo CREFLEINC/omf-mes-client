@@ -53,7 +53,6 @@ export const ResultTable = ({
     {
       key: 'overallJudgmentCode',
       header: t.columns.judgment,
-      align: 'center',
       width: '110px',
       render: (row) =>
         lookupDisplayLabelWithInactive(labels.judgment, row.result.overallJudgmentCode),

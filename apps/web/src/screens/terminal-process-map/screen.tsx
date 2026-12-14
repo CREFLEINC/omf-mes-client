@@ -398,7 +398,6 @@ export const TerminalProcessMapScreen = () => {
     },
     {
       key: 'active',
-      align: 'center',
       header: t.list.activeHeader,
       width: '60px',
       render: (row) => (
@@ -409,7 +408,6 @@ export const TerminalProcessMapScreen = () => {
     },
     {
       key: 'registration',
-      align: 'center',
       header: t.list.registration,
       width: '60px',
       render: (row) => registrationChip(row),

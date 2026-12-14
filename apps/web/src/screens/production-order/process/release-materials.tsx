@@ -261,7 +261,7 @@ export const ReleaseMaterials = ({
                             request={availabilityRequestOf(target, row)}
                           />
                         </td>
-                        <td data-align="center">
+                        <td>
                           <AvailabilityStatusCell
                             availability={review.availability}
                             request={availabilityRequestOf(target, row)}

@@ -52,7 +52,7 @@ export const buildGiColumns = ({
     width: '168px',
     render: (row) => formatDateTime(row.issuedAt),
   },
-  { key: 'statusCode', align: 'center', header: t.historyTable.status, width: '128px' },
+  { key: 'statusCode', header: t.historyTable.status, width: '128px' },
 ];
 
 export interface GiTableProps extends GiColumnsInput {

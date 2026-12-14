@@ -39,7 +39,7 @@ export const buildGrColumns = ({
     width: '168px',
     render: (row) => formatDateTime(row.receiptDatetime),
   },
-  { key: 'statusCode', align: 'center', header: t.table.status, width: '128px' },
+  { key: 'statusCode', header: t.table.status, width: '128px' },
 ];
 
 export interface GrTableProps extends GrColumnsInput {

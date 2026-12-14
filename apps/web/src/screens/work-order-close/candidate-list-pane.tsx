@@ -136,7 +136,6 @@ export const WorkOrderCloseCandidateListPane = ({
       key: 'statusLabel',
       header: t.fields.status,
       width: rows.some((row) => row.finalizeChip !== undefined) ? '160px' : '84px',
-      align: 'center',
       render: (row) =>
         row.finalizeChip === undefined ? (
           row.statusLabel
@@ -168,7 +167,7 @@ export const WorkOrderCloseCandidateListPane = ({
     { key: 'quantityLabel', header: t.fields.quantity, width: '104px', align: 'end' },
     { key: 'goodQtyLabel', header: t.fields.goodQty, width: '96px', align: 'end' },
     { key: 'achievementLabel', header: t.fields.achievementRate, width: '72px', align: 'end' },
-    { key: 'judgmentLabel', header: t.fields.judgment, width: '72px', align: 'center' },
+    { key: 'judgmentLabel', header: t.fields.judgment, width: '72px' },
   ];
 
   if (loadError !== null && loadError !== undefined) {

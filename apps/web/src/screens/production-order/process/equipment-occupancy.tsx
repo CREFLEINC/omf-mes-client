@@ -145,7 +145,6 @@ export const EquipmentOccupancy = ({
     {
       key: 'status',
       header: '상태',
-      align: 'center',
       width: '95px',
       render: (row) => <Chip size="sm">{codeNames.workOrderStatus(row.statusCode)}</Chip>,
     },
@@ -315,7 +314,6 @@ export const EquipmentAssignmentPicker = ({
     {
       key: 'status',
       header: '배정 상태',
-      align: 'center',
       width: '230px',
       render: (row) => <EquipmentStatus id={row.id} selfId={selfId} start={start} end={end} />,
     },

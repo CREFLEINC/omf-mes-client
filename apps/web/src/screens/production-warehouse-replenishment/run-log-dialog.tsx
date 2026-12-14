@@ -156,7 +156,7 @@ export const RunLogDialog = ({ warehouseId, warehouseName, runs, onClose }: RunL
                         <td className="replenishment-code">{line.itemCode}</td>
                         <td className="is-wrap">{line.itemName}</td>
                         <td data-align="center">{tl.basis[line.basisCode]}</td>
-                        <td data-align="center">{tl.results[line.resultCode]}</td>
+                        <td>{tl.results[line.resultCode]}</td>
                         <td data-align="center">
                           {line.demandQty === 0 ? t.common.none : formatQty(line.demandQty)}
                         </td>

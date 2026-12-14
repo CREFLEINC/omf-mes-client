@@ -181,7 +181,6 @@ export const SheetDetail = ({
     {
       key: 'judgment',
       header: d.stepColumns.judgment,
-      align: 'center',
       width: '110px',
       render: (step) => (
         <Chip variant="status" size="sm" status={judgmentStatus(step.result?.finalJudgmentCode)}>
@@ -506,7 +505,6 @@ export const SheetDetail = ({
     {
       key: 'judgment',
       header: d.itemColumns.judgment,
-      align: 'center',
       width: '80px',
       render: (item) =>
         item.judgmentCode === null || item.judgmentCode === undefined ? (

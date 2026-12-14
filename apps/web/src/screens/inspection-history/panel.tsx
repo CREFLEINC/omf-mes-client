@@ -127,7 +127,6 @@ const HistoryTable = ({
       key: 'judgment',
       header: t.columns.judgment,
       width: '90px',
-      align: 'center',
       render: (row) =>
         row.overallJudgmentCode === undefined ? (
           t.empty

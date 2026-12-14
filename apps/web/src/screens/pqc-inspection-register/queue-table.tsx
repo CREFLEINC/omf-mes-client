@@ -130,7 +130,6 @@ export const PqcQueueTable = ({
     },
     {
       key: 'status',
-      align: 'center',
       header: t.columns.status,
       width: '88px',
       render: (row) => {

@@ -91,7 +91,6 @@ export const OrderTable = ({
       key: 'receiptStatusCode',
       sortable: true,
       header: t.table.receiptStatus,
-      align: 'center',
       width: '72px',
       render: (row) => (
         <OrderStateCell code={row.receiptStatusCode} overdue={isOrderOverdue(row, today)} />
@@ -130,7 +129,6 @@ export const OrderTable = ({
       key: 'inboundStage',
       sortable: true,
       header: t.table.progress,
-      align: 'center',
       width: '96px',
       render: (row) => <ProgressCell row={row} />,
     },

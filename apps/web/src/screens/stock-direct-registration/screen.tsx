@@ -257,7 +257,6 @@ export const StockDirectRegistrationScreen = () => {
       key: 'status',
       header: t.columns.status,
       width: '110px',
-      align: 'center',
       render: (row) => {
         const status = rowStatusOf(row);
         return status === null ? (

@@ -158,7 +158,6 @@ export const useGroupListPane = ({
     {
       key: 'isActive',
       header: t.fields.isActive,
-      align: 'center',
       width: '72px',
       render: (row) => <UsageChip isActive={row.group.isActive} />,
     },

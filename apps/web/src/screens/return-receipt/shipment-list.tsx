@@ -107,7 +107,6 @@ export const ShipmentList = ({
     },
     {
       key: 'status',
-      align: 'center',
       header: t.fields.status,
       width: '88px',
       render: (row) => <StatusChip lookup={statusLookup} code={row.statusCode} />,

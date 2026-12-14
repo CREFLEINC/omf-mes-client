@@ -22,7 +22,6 @@ export const WorkOrderBatchSelectionPane = ({
     {
       key: 'judgment',
       header: t.columns.judgment,
-      align: 'center',
       render: (row) => row.judgmentLabel,
     },
     { key: 'needs', header: t.columns.needs, render: (row) => t.needs[row.judgment] },

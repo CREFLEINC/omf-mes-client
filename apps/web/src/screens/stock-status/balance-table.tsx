@@ -280,14 +280,12 @@ export const buildBalanceColumns = ({
       key: 'qualityStatusCode',
       header: t.table.qualityStatus,
       width: WIDTH.code,
-      align: 'center',
       render: (row) => codeChip(row.qualityStatusCode, codeNames?.quality, qualityTone),
     },
     {
       key: 'inventoryStatusCode',
       header: t.table.inventoryStatus,
       width: WIDTH.code,
-      align: 'center',
       render: (row) => codeChip(row.inventoryStatusCode, codeNames?.inventory, inventoryTone),
     },
     {

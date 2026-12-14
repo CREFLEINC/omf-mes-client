@@ -199,7 +199,6 @@ const ErpWorkOrderList = ({
           {
             key: 'readiness',
             header: '기준 확인',
-            align: 'center' as const,
             width: '120px',
             render: (entry: Controller) => (entry.ready ? ui.readinessDone : ui.readinessRequired),
           },

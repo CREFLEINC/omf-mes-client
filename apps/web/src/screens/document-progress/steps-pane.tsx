@@ -24,7 +24,6 @@ export const buildStepColumns = (stepName: CodeNameOf): Column<DocumentProgressS
   {
     key: 'stepCode',
     header: t.steps.stepCode,
-    align: 'center',
     width: '136px',
     render: (step) => stepName(step.stepCode),
   },

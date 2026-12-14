@@ -109,9 +109,8 @@ describe('PoChangeReviewScreen', () => {
     expect(table).toHaveClass('po-change-review-table');
     expect(within(table).getByText('1200')).toBeInTheDocument();
     expect(within(table).queryByText(/이미 생산됨/)).not.toBeInTheDocument();
-    expect((await screen.findByText('합성 상태 B')).closest('td')).toHaveAttribute(
+    expect((await screen.findByText('합성 상태 B')).closest('td')).not.toHaveAttribute(
       'data-align',
-      'center',
     );
     expect(screen.getByRole('heading', { name: t.panes.workOrdersCount(1) })).toBeInTheDocument();
   });

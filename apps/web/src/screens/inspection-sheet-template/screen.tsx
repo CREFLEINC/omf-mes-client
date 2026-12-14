@@ -277,14 +277,12 @@ const InspectionSheetTemplateScreenBody = ({
     },
     {
       key: 'status',
-      align: 'center',
       header: t.columns.status,
       width: '80px',
       render: (row) => <TemplateStatusChip size="sm" statusCode={row.statusCode} />,
     },
     {
       key: 'usage',
-      align: 'center',
       header: t.columns.usage,
       width: '88px',
       render: (row) => (

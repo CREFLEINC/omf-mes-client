@@ -204,7 +204,6 @@ export const WorkOrderTable = ({
       key: 'statusCode',
       header: t.columns.statusCode,
       width: compact ? '136px' : '88px',
-      align: 'center',
       sortable: sortable('statusCode'),
       render: (row) =>
         compact ? (

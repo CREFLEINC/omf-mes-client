@@ -222,7 +222,6 @@ const ValuesSection = ({ group, groupName, filters, page, size, onApply }: Value
       key: 'isActive',
       header: t.values.isActive,
       width: '88px',
-      align: 'center',
       render: (row) => <ActiveChip isActive={row.isActive} />,
     },
   ];
@@ -346,7 +345,6 @@ export const ErpCommonCodeScreen = () => {
       key: 'isActive',
       header: t.groups.isActive,
       width: '88px',
-      align: 'center',
       render: (row) => <ActiveChip isActive={row.isActive} />,
     },
   ];

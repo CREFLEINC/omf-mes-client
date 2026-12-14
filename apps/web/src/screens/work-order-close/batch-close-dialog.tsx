@@ -125,7 +125,6 @@ export const WorkOrderBatchCloseDialog = ({
     {
       key: 'judgment',
       header: t.columns.judgment,
-      align: 'center',
       render: (row) => row.judgmentLabel,
     },
     {
@@ -137,7 +136,6 @@ export const WorkOrderBatchCloseDialog = ({
     {
       key: 'state',
       header: t.columns.state,
-      align: 'center',
       render: (row) => (
         <span className="work-order-batch-state" data-state={row.state}>
           {t.states[row.state]}

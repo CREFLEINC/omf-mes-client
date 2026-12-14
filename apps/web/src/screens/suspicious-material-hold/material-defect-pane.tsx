@@ -68,7 +68,6 @@ const columnsOf = (statusLabel: (code: string) => string): Column<AffectedRow>[]
   {
     key: 'statusCode',
     header: messages.suspiciousMaterialHold.defect.columns.statusCode,
-    align: 'center',
     width: '120px',
     render: (row) => (
       <Chip variant="status" status={lotStatusTone(row.statusCode)} size="sm">
@@ -353,7 +352,6 @@ export const MaterialDefectPane = ({
     columns.push({
       key: 'state',
       header: tHere.rowColumns.state,
-      align: 'center',
       width: '96px',
       render: ({ lot }) => {
         const count = recorded.get(lot.lotId) ?? 0;

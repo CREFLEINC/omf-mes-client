@@ -985,7 +985,7 @@ const EditorSession = ({
             />
             {errorLine('plannedEndAtLocal')}
           </td>
-          <td className="nowrap-cell" data-align="center">
+          <td className="nowrap-cell">
             {row.status ?? (
               <Chip variant="status" size="sm" status={checkTone}>
                 {checkLabel}

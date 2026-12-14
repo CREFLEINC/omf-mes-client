@@ -68,7 +68,6 @@ export const DetailPane = ({
     },
     {
       key: 'qualityStatus',
-      align: 'center',
       width: '110px',
       header: t.fields.qualityStatus,
       render: (row) => {

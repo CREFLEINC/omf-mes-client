@@ -100,7 +100,6 @@ export const ShipmentProcessingCandidateListPane = ({
     {
       key: 'status',
       header: t.fields.status,
-      align: 'center',
       width: '104px',
       render: (row) => (
         <Chip variant="status" size="sm">
@@ -111,7 +110,6 @@ export const ShipmentProcessingCandidateListPane = ({
     {
       key: 'gate',
       header: t.fields.gate,
-      align: 'center',
       width: '200px',
       render: (row) => <GateBadge blockers={row.blockers} />,
     },

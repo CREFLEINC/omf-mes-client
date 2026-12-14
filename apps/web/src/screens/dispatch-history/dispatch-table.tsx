@@ -69,7 +69,6 @@ export const DispatchTable = ({ rows, selectedId, eventName, onSelect }: Dispatc
     },
     {
       key: 'result',
-      align: 'center',
       width: '200px',
       header: t.columns.result,
       render: (row) => (

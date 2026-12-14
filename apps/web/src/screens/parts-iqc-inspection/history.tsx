@@ -74,7 +74,6 @@ const HISTORY_COLUMNS: Column<InspectionResultRow>[] = [
   {
     key: 'judgment',
     header: t.history.judgment,
-    align: 'center',
     width: '96px',
     render: (row) =>
       row.overallJudgmentCode == null || row.overallJudgmentCode === '' ? (
@@ -88,7 +87,6 @@ const HISTORY_COLUMNS: Column<InspectionResultRow>[] = [
   {
     key: 'status',
     header: t.history.status,
-    align: 'center',
     width: '96px',
     render: (row) => (
       <Chip size="sm" status={row.statusCode === 'DRAFT' ? 'info' : 'idle'}>
@@ -321,7 +319,7 @@ const RoundDetail = ({
                           </td>
                         );
                       })}
-                      <td className="parts-iqc-verdict" data-align="center">
+                      <td className="parts-iqc-verdict">
                         {judgment === '' ? '-' : (tm.judgmentNames[judgment] ?? judgment)}
                       </td>
                     </tr>

@@ -59,7 +59,6 @@ export const DecisionTable = ({ rows, uoms }: { rows: DecisionRow[]; uoms: Reque
     },
     {
       key: 'followUp',
-      align: 'center',
       header: t.fields.followUp,
       width: '72px',
       render: (row) => (

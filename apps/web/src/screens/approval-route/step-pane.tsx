@@ -95,7 +95,6 @@ export const StepPane = ({
       key: 'approverStatus',
       header: t.fields.approverStatus,
       width: STEP_COLUMN_WIDTH.approverStatus,
-      align: 'center',
       render: (step) => <UsageChip isActive={step.approverIsActive} />,
     },
     {

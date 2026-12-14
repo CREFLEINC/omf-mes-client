@@ -119,7 +119,6 @@ const ItemTable = ({ items, counts, selectedCode, onSelect, onUnselect }: ItemTa
     {
       key: 'enabled',
       header: t.table.send,
-      align: 'center',
       width: '80px',
       render: (item) => (
         <Chip variant="status" size="sm" status={item.enabled ? 'success' : 'idle'}>

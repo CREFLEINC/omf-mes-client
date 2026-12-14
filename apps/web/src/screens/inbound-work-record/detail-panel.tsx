@@ -153,7 +153,7 @@ const LotsSection = ({ detail }: { detail: WorkRecordDetail }) => (
                 <td className="is-number" data-align="end">
                   {formatQty(lot.lotQty)} <span className="iwr-unit">{detail.uomCode}</span>
                 </td>
-                <td data-align="center">
+                <td>
                   <Chip size="sm" status={status.status}>
                     {status.label}
                   </Chip>

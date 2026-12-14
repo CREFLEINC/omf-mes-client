@@ -275,9 +275,8 @@ describe('작업지시 목록 작업함', () => {
     const date = within(row).getByText('26.10.20', { exact: true });
     expect(date).toHaveAttribute('datetime', '2026-10-20');
     expect(date.closest('td')).toHaveAttribute('data-align', 'center');
-    expect(within(row).getByText(t.status.ACTION_REQUIRED).closest('td')).toHaveAttribute(
+    expect(within(row).getByText(t.status.ACTION_REQUIRED).closest('td')).not.toHaveAttribute(
       'data-align',
-      'center',
     );
     expect(within(row).getByText('2026-10-31', { exact: true })).toBeVisible();
   });

@@ -151,7 +151,6 @@ export const ShiftManagementScreen = () => {
     {
       key: 'status',
       header: t.columns.status,
-      align: 'center',
       width: '96px',
       render: (row) => (
         <Chip variant="status" size="sm" status={row.isActive ? 'success' : 'idle'}>

@@ -124,7 +124,6 @@ export const CodeDetailPane = ({
     },
     {
       key: 'isActive',
-      align: 'center',
       header: t.listColumns.isActive,
       width: '80px',
       render: (row) => (row.isActive ? t.values.yes : t.values.no),

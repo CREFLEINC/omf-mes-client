@@ -239,7 +239,6 @@ export const ShipmentOqcDetail = ({
     {
       key: 'judgment',
       header: s.lots.columns.judgment,
-      align: 'center',
       render: (row) =>
         row.kind === 'active' ? (
           <span className="iqc-inbound-chips">

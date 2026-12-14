@@ -97,7 +97,6 @@ export const ResultList = ({
     },
     {
       key: 'judgment',
-      align: 'center',
       header: text.columns.judgment,
       width: '160px',
       render: (row) => {

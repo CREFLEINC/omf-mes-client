@@ -73,7 +73,6 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
     {
       key: 'holdStatusCode',
       header: t.holdDocuments.columns.holdStatus,
-      align: 'center',
       width: '88px',
       render: (row) => (
         <Chip variant="status" size="sm">

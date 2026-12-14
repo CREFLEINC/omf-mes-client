@@ -140,7 +140,6 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
       key: 'approval',
       header: t.tab.fields.approval,
       width: '96px',
-      align: 'center',
       render: (row) => {
         const state = issueStateOf(
           row,
@@ -157,7 +156,6 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
       key: 'issue',
       header: t.tab.fields.issue,
       width: '96px',
-      align: 'center',
       render: issueLabelOf,
     },
     {

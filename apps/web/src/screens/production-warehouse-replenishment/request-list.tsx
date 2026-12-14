@@ -246,7 +246,6 @@ export const RequestList = ({
       key: 'status',
       header: tp.columns.status,
       width: '120px',
-      align: 'center',
       render: (row) => <StatusChips request={row} />,
     },
     {

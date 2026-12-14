@@ -384,7 +384,6 @@ export const MaterialIssueStatusScreen = ({
       key: 'status',
       header: t.columns.status,
       width: '132px',
-      align: 'center',
       render: (request) => (
         <span className="material-issue-status-chips">
           <Chip size="sm" status={STATUS_TONE[request.displayStatus]}>

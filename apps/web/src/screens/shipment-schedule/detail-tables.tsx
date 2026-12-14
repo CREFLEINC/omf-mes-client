@@ -213,7 +213,6 @@ export const LotsTable = ({ detail }: { detail: ShipmentRequestDetail }) => {
       key: 'oqc',
       header: tc.oqc,
       width: '88px',
-      align: 'center',
       render: (row) =>
         row.lot.oqcLotStatus === null ? (
           t.values.empty

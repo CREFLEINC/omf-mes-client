@@ -110,7 +110,6 @@ export const NotificationList = ({
     {
       key: 'acknowledged',
       header: t.list.fields.acknowledged,
-      align: 'center',
       width: '96px',
       render: (row) =>
         row.acknowledgedAt === null ? (
@@ -266,7 +265,6 @@ export const WorkOrderPane = ({
     {
       key: 'status',
       header: t.workOrders.fields.status,
-      align: 'center',
       render: (row) => (
         <Chip size="sm" status={STATUS_TONE[row.statusCode] ?? 'idle'}>
           {statusNameOf(row.statusCode)}
@@ -283,7 +281,6 @@ export const WorkOrderPane = ({
     {
       key: 'mismatch',
       header: t.workOrders.fields.mismatch,
-      align: 'center',
       render: (row) =>
         row.poMismatch ? <Chip status="error">{t.workOrders.mismatchChip}</Chip> : '—',
     },

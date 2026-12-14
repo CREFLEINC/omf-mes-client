@@ -87,7 +87,6 @@ export const PlanListPane = ({
     },
     {
       key: 'versionStatus',
-      align: 'center',
       header: t.listColumns.versionStatus,
       width: '96px',
       render: (row) => {
@@ -104,7 +103,6 @@ export const PlanListPane = ({
     },
     {
       key: 'isActive',
-      align: 'center',
       header: t.listColumns.active,
       width: '96px',
       render: (row) => (

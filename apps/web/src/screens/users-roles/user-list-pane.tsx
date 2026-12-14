@@ -90,7 +90,6 @@ export const UserListPane = ({
     },
     {
       key: 'statusCode',
-      align: 'center',
       header: t.user.fields.status,
       width: '112px',
       render: (row) =>
