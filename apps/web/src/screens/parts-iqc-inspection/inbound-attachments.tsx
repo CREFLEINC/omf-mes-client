@@ -387,10 +387,13 @@ const LinkLotsDialog = ({
   relink = null,
   local,
   quiet = false,
+  initialLotIds = [],
   onClose,
 }: {
   file: LinkTarget;
   relink?: Relink | null;
+  /** 처음 골라 둘 LOT — 스캔해 온 LOT(#493). */
+  initialLotIds?: readonly number[];
   /** 아직 올리지 않은 파일 — 서버에 보내지 않고 고른 LOT 만 돌려준다(#493). */
   local?: (lotIds: number[]) => void;
   /** 검사 결과 창 안 — 연결 완료 알림(우측 하단)을 띄우지 않는다(#493). */
@@ -403,7 +406,7 @@ const LinkLotsDialog = ({
   const { client } = useApiClient();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const [lotIds, setLotIds] = useState<number[]>(() => relink?.lotIds ?? []);
+  const [lotIds, setLotIds] = useState<number[]>(() => [...(relink?.lotIds ?? initialLotIds)]);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const idempotencyKey = useRef(createIdempotencyKey());
@@ -651,12 +654,100 @@ export const AttachWithLotsButton = ({
   );
 };
 
+/**
+ * 첨부 파일 탭 [파일 첨부] — 파일을 먼저 고르고, 연결할 LOT 을 물은 뒤 바로 올린다(#493).
+ * LOT 을 안 고르면 검사 건 전체에 붙는다. 판정 확정 뒤에는 LOT 을 하나 이상 골라야 한다.
+ */
+export const UploadWithLotsButton = ({
+  inspectionRequestId,
+  lots,
+  uomCode,
+  initialLotIds = [],
+  lotRequired = false,
+  disabled = false,
+}: {
+  inspectionRequestId: number;
+  lots: readonly InspectionLotForward[];
+  uomCode: string;
+  initialLotIds?: readonly number[];
+  lotRequired?: boolean;
+  disabled?: boolean;
+}) => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const [pending, setPending] = useState<File[] | null>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const upload = async (files: readonly File[], lotIds: readonly number[]): Promise<void> => {
+    const chosen = lots.map((lot) => lot.lotId).filter((id) => lotIds.includes(id));
+    const targets: { type: 'LOT' | 'INSPECTION_REQUEST'; id: number }[] =
+      chosen.length === 0
+        ? [{ type: 'INSPECTION_REQUEST', id: inspectionRequestId }]
+        : chosen.map((lotId) => ({ type: 'LOT', id: lotId }));
+    setUploading(true);
+    let ok = true;
+    for (const file of files) {
+      for (const target of targets) {
+        const form = new FormData();
+        form.append('targetTypeCode', target.type);
+        form.append('targetId', String(target.id));
+        form.append('file', file);
+        const result = await client.POST('/app/attachments', {
+          params: { header: { 'Idempotency-Key': createIdempotencyKey() } },
+          body: form as unknown as AttachmentUpload,
+        });
+        if (result.error !== undefined) {
+          ok = false;
+          break;
+        }
+      }
+      if (!ok) break;
+    }
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: attachmentKeys.list('INSPECTION_REQUEST', inspectionRequestId),
+      }),
+      ...lots.map((lot) =>
+        queryClient.invalidateQueries({ queryKey: attachmentKeys.list('LOT', lot.lotId) }),
+      ),
+    ]);
+    setUploading(false);
+    toast.show(
+      ok
+        ? { variant: 'success', description: t.saved(files.length) }
+        : { variant: 'error', description: t.failed },
+    );
+  };
+
+  return (
+    <>
+      <DirectAttachButton primary onPick={setPending} disabled={disabled || uploading} />
+      {pending === null ? null : (
+        <LinkLotsDialog
+          file={{ attachmentId: null, fileName: pending.map((file) => file.name).join(', ') }}
+          relink={lotRequired ? null : { ids: [], lotIds: [...initialLotIds] }}
+          initialLotIds={initialLotIds}
+          local={(lotIds) => void upload(pending, lotIds)}
+          inspectionRequestId={inspectionRequestId}
+          lots={lots}
+          uomCode={uomCode}
+          onClose={() => setPending(null)}
+        />
+      )}
+    </>
+  );
+};
+
 export const DirectAttachButton = ({
   onPick,
   disabled = false,
+  primary = false,
 }: {
   onPick: (files: File[]) => void;
   disabled?: boolean;
+  /** 첨부 파일 탭의 큰 빨간 단추 모양(#493). */
+  primary?: boolean;
 }) => {
   const toast = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -678,10 +769,10 @@ export const DirectAttachButton = ({
   return (
     <>
       <Button
-        variant="outlined"
-        size="sm"
+        variant={primary ? 'filled' : 'outlined'}
+        size={primary ? 'md' : 'sm'}
         disabled={disabled}
-        leadingIcon={<Icon name="attach_file" size={16} aria-hidden />}
+        leadingIcon={<Icon name="attach_file" size={primary ? 18 : 16} aria-hidden />}
         onClick={() => inputRef.current?.click()}
       >
         {t.open}
@@ -700,204 +791,3 @@ export const DirectAttachButton = ({
   );
 };
 
-export const InboundAttachDialog = ({
-  inspectionRequestId,
-  lots,
-  uomCode,
-  scannedLotId = null,
-  preselectedLotIds,
-  lotRequired = false,
-  onClose,
-}: {
-  inspectionRequestId: number;
-  lots: readonly InspectionLotForward[];
-  uomCode: string;
-  scannedLotId?: number | null;
-  preselectedLotIds?: readonly number[];
-  /** 판정 확정 뒤에는 검사 의뢰에 붙일 수 없어 LOT 을 하나 이상 골라야 한다(#493). */
-  lotRequired?: boolean;
-  onClose: () => void;
-}) => {
-  const { client } = useApiClient();
-  const queryClient = useQueryClient();
-  const toast = useToast();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [files, setFiles] = useState<File[]>([]);
-  const [lotIds, setLotIds] = useState<number[]>(() => {
-    const wanted = preselectedLotIds ?? (scannedLotId === null ? [] : [scannedLotId]);
-    return lots.map((lot) => lot.lotId).filter((id) => wanted.includes(id));
-  });
-  const [tried, setTried] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const sent = useRef(new Set<string>());
-
-  const fileId = (file: File): string =>
-    `${file.name}-${String(file.size)}-${String(file.lastModified)}`;
-
-  const pick = (event: ChangeEvent<HTMLInputElement>): void => {
-    const picked = Array.from(event.target.files ?? []);
-    event.target.value = '';
-    setFiles((prev) => [
-      ...prev,
-      ...picked.filter((file) => !prev.some((each) => fileId(each) === fileId(file))),
-    ]);
-  };
-
-  const fileError = tried && files.length === 0 ? t.fileRequired : null;
-  const hasPrecheckError = files.some((file) => precheck(file) !== null);
-
-  const save = async (): Promise<void> => {
-    setTried(true);
-    if (files.length === 0 || hasPrecheckError || (lotRequired && lotIds.length === 0)) return;
-    const targets: { type: 'LOT' | 'INSPECTION_REQUEST'; id: number }[] =
-      lotIds.length === 0
-        ? [{ type: 'INSPECTION_REQUEST', id: inspectionRequestId }]
-        : lotIds.map((lotId) => ({ type: 'LOT', id: lotId }));
-    setSaving(true);
-    setFailed(false);
-    let ok = true;
-    for (const file of files) {
-      for (const target of targets) {
-        const key = `${fileId(file)}@${target.type}:${String(target.id)}`;
-        if (sent.current.has(key)) continue;
-        const form = new FormData();
-        form.append('targetTypeCode', target.type);
-        form.append('targetId', String(target.id));
-        form.append('file', file);
-        const result = await client.POST('/app/attachments', {
-          params: { header: { 'Idempotency-Key': createIdempotencyKey() } },
-          body: form as unknown as AttachmentUpload,
-        });
-        if (result.error !== undefined) {
-          ok = false;
-          break;
-        }
-        sent.current.add(key);
-      }
-      if (!ok) break;
-    }
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: attachmentKeys.list('INSPECTION_REQUEST', inspectionRequestId),
-      }),
-      ...lots.map((lot) =>
-        queryClient.invalidateQueries({ queryKey: attachmentKeys.list('LOT', lot.lotId) }),
-      ),
-    ]);
-    setSaving(false);
-    if (!ok) {
-      setFailed(true);
-      return;
-    }
-    toast.show({ variant: 'success', description: t.saved(files.length) });
-    onClose();
-  };
-
-  return (
-    <Dialog
-      className="dialog-icon-upload"
-      open
-      size="md"
-      showCloseButton={false}
-      closeOnBackdropClick={false}
-      title={t.title}
-      onClose={() => {
-        if (!saving) onClose();
-      }}
-      footer={
-        <>
-          <Button variant="outlined" disabled={saving} onClick={onClose}>
-            {t.cancel}
-          </Button>
-          <Button loading={saving} disabled={hasPrecheckError} onClick={() => void save()}>
-            {t.save}
-          </Button>
-        </>
-      }
-    >
-      <div className="iqc-inbound-attach-dialog">
-        <section className="parts-iqc-card" aria-labelledby="iqc-inbound-attach-files">
-          <div className="parts-iqc-block-head">
-            <span className="info-label">
-              <h3 id="iqc-inbound-attach-files" className="parts-iqc-sub-title">
-                {t.fileHeading}{' '}
-                <span className="required-mark" aria-hidden="true">
-                  *
-                </span>
-              </h3>
-              <InfoTip text={td.help} />
-            </span>
-            <span className="parts-iqc-footer-gap" />
-            <Button
-              variant="outlined"
-              size="sm"
-              disabled={saving}
-              leadingIcon={<Icon name="attach_file" size={16} aria-hidden />}
-              onClick={() => inputRef.current?.click()}
-            >
-              {t.pick}
-            </Button>
-          </div>
-          {files.length === 0 ? null : (
-            <div
-              className="inspection-documents-selected-list"
-              role="group"
-              aria-label={t.fileHeading}
-            >
-              {files.map((file) => {
-                const error = precheck(file);
-                return (
-                  <div className="inspection-documents-selected" key={fileId(file)}>
-                    <span className="inspection-documents-selected-name" title={file.name}>
-                      {file.name}
-                    </span>
-                    <span className="inspection-documents-selected-size">
-                      {sizeText(file.size)}
-                    </span>
-                    <IconButton
-                      icon="delete"
-                      size="md"
-                      aria-label={t.removeFile(file.name)}
-                      title={t.removeFile(file.name)}
-                      disabled={saving}
-                      onClick={() =>
-                        setFiles((prev) => prev.filter((each) => fileId(each) !== fileId(file)))
-                      }
-                    />
-                    {error === null ? null : <span className="field-error">{error}</span>}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-          {fileError === null ? null : (
-            <p className="field-error" role="alert">
-              {fileError}
-            </p>
-          )}
-          <input
-            ref={inputRef}
-            type="file"
-            accept={ACCEPT}
-            multiple
-            hidden
-            aria-label={t.pick}
-            onChange={pick}
-          />
-        </section>
-        <LotMatchField
-          lots={lots}
-          uomCode={uomCode}
-          value={lotIds}
-          heading={t.lotHeading}
-          required={lotRequired}
-          error={lotRequired && tried && lotIds.length === 0 ? t.lotRequired : null}
-          disabled={saving}
-          onChange={setLotIds}
-        />
-        {failed ? <AlertBanner variant="error">{t.failed}</AlertBanner> : null}
-      </div>
-    </Dialog>
-  );
-};

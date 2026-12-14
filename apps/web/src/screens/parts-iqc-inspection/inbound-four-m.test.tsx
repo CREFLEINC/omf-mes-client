@@ -497,7 +497,6 @@ describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
       new File(['x'], 'report.pdf', { type: 'application/pdf' }),
     );
 
-    expect(screen.queryByRole('dialog', { name: t.attachments.title })).toBeNull();
     const ask = within(await screen.findByRole('dialog', { name: t.attachments.linkTitle }));
     await user.click(ask.getByRole('checkbox', { name: lot(2).lotNo }));
     await user.click(ask.getByRole('button', { name: t.attachments.save }));

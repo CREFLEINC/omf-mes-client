@@ -29,7 +29,7 @@ import {
 } from './inbound-queries';
 import {
   AttachWithLotsButton,
-  InboundAttachDialog,
+  UploadWithLotsButton,
   InboundAttachmentTable,
   useLotAttachments,
 } from './inbound-attachments';
@@ -142,7 +142,6 @@ export const InboundDetail = ({
   const [writeError, setWriteError] = useState<'conflict' | 'locked' | 'failed' | null>(null);
   const [picked, setPicked] = useState<{ requestId: number; tab: InboundTab } | null>(null);
   const [splitOpen, setSplitOpen] = useState(false);
-  const [attachOpen, setAttachOpen] = useState<{ lotIds?: readonly number[] } | null>(null);
   const canConfirm = useCanConfirm();
   const [confirmAsk, setConfirmAsk] = useState(0);
   const splitLockId = useId();
@@ -575,16 +574,16 @@ export const InboundDetail = ({
                       uomCode={uomCode}
                       canLink={!confirmed}
                       action={
-                        <Button
-                          size="md"
+                        <UploadWithLotsButton
+                          inspectionRequestId={inspectionRequestId}
+                          lots={lots}
+                          uomCode={uomCode}
+                          initialLotIds={scanOpen?.lotId == null ? [] : [scanOpen.lotId]}
+                          lotRequired={confirmed}
                           disabled={
                             lots.length === 0 // ui-check-ignore: C-4 붙일 LOT 이 없으면 상세 정보 탭 「자재 관리 LOT (0건)」이 사유다
                           }
-                          leadingIcon={<Icon name="attach_file" size={18} aria-hidden />}
-                          onClick={() => setAttachOpen({})}
-                        >
-                          {ta.open}
-                        </Button>
+                        />
                       }
                     />
                   </section>
@@ -762,18 +761,6 @@ export const InboundDetail = ({
         >
           <p className="dialog-text">{tr.deleteBody}</p>
         </Dialog>
-      )}
-
-      {attachOpen !== null && (
-        <InboundAttachDialog
-          inspectionRequestId={inspectionRequestId}
-          lots={lots}
-          uomCode={uomCode}
-          scannedLotId={scanOpen?.lotId ?? null}
-          {...(attachOpen.lotIds === undefined ? {} : { preselectedLotIds: attachOpen.lotIds })}
-          lotRequired={confirmed}
-          onClose={() => setAttachOpen(null)}
-        />
       )}
 
       {splitOpen && (

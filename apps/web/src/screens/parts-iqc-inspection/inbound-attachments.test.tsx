@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
-import { InboundAttachDialog, InboundAttachmentTable } from './inbound-attachments';
+import { InboundAttachmentTable, UploadWithLotsButton } from './inbound-attachments';
 
 const t = messages.iqcInboundLot.attachments;
 
@@ -30,110 +30,84 @@ const attachment = (attachmentId: number, targetId: number, fileName: string) =>
 
 const path = (request: Request) => new URL(request.url).pathname;
 
-describe('IQC 입하 LOT 파일 첨부', () => {
-  it('파일 · LOT 를 고르지 않으면 저장하지 않고, 고르면 고른 LOT 마다 올린다', async () => {
-    const user = userEvent.setup();
-    const posted: { targetTypeCode: string; targetId: string; hasFile: boolean }[] = [];
-    const fetch = createStubFetch([
-      {
-        match: (request) => request.method === 'POST' && path(request) === '/app/attachments',
-        respond: async (request) => {
-          const body = await request.clone().text();
-          const field = (name: string): string =>
-            new RegExp(
-              `name="${name}"(?:; filename="([^"]*)")?\\r\\n(?:[^\\r\\n]*\\r\\n)?\\r\\n([^\\r\\n]*)`,
-            )
-              .exec(body)
-              ?.slice(1)
-              .find((part) => part !== undefined) ?? '';
-          posted.push({
-            targetTypeCode: field('targetTypeCode'),
-            targetId: field('targetId'),
-            hasFile: body.includes('name="file"'),
-          });
-          return jsonResponse(attachment(posted.length, Number(field('targetId')), 'report.pdf'), {
-            status: 201,
-          });
-        },
+/** 첨부 파일 탭 [파일 첨부] — 파일을 먼저 고르고 LOT 창이 뜬다(#493). */
+const uploadFlow = (props: { lotRequired?: boolean; initialLotIds?: number[] } = {}) => {
+  const posted: string[] = [];
+  const fetch = createStubFetch([
+    {
+      match: (request) => request.method === 'POST' && path(request) === '/app/attachments',
+      respond: async (request) => {
+        const body = await request.clone().text();
+        const field = (name: string): string =>
+          new RegExp(`name="${name}"\\r\\n\\r\\n([^\\r\\n]*)`).exec(body)?.[1] ?? '';
+        posted.push(`${field('targetTypeCode')}:${field('targetId')}`);
+        return jsonResponse(attachment(posted.length, Number(field('targetId')), 'report.pdf'), {
+          status: 201,
+        });
       },
-    ]);
-    let closed = false;
-    renderWithProviders(
-      <InboundAttachDialog
-        inspectionRequestId={501}
-        lots={LOTS}
-        uomCode="EA"
-        onClose={() => (closed = true)}
-      />,
-      { fetch, session: null },
-    );
+    },
+  ]);
+  renderWithProviders(
+    <UploadWithLotsButton inspectionRequestId={501} lots={LOTS} uomCode="EA" {...props} />,
+    { fetch, session: null },
+  );
+  return posted;
+};
 
-    const dialog = await screen.findByRole('dialog', { name: t.title });
-    expect(
-      within(dialog).getByRole('button', { name: messages.inspectionDocuments.help }),
-    ).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: t.save }));
-    expect(await within(dialog).findByText(t.fileRequired)).toBeInTheDocument();
-    expect(posted).toHaveLength(0);
+const pickFile = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.upload(
+    screen.getByLabelText(t.pick),
+    new File(['%PDF-1.4'], 'report.pdf', { type: 'application/pdf' }),
+  );
+  return within(await screen.findByRole('dialog', { name: t.linkTitle }));
+};
 
-    await user.upload(
-      within(dialog).getByLabelText(t.pick),
-      new File(['%PDF-1.4'], 'report.pdf', { type: 'application/pdf' }),
-    );
-    for (const lot of LOTS) {
-      expect(within(dialog).getByRole('checkbox', { name: lot.lotNo })).not.toBeChecked();
-    }
-    await user.click(within(dialog).getByRole('checkbox', { name: LOTS[0]?.lotNo }));
-    await user.click(within(dialog).getByRole('checkbox', { name: LOTS[1]?.lotNo }));
-    await user.click(within(dialog).getByRole('button', { name: t.save }));
+describe('IQC 입하 LOT 파일 첨부', () => {
+  it('#493 [파일 첨부]는 파일을 먼저 고르고 LOT 창이 뜬다 — 고른 LOT 마다 올린다', async () => {
+    const user = userEvent.setup();
+    const posted = uploadFlow();
 
-    await waitFor(() => expect(closed).toBe(true));
-    expect(posted).toEqual([
-      { targetTypeCode: 'LOT', targetId: '1', hasFile: true },
-      { targetTypeCode: 'LOT', targetId: '2', hasFile: true },
-    ]);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const dialog = await pickFile(user);
+    expect(dialog.getByText('report.pdf')).toBeInTheDocument();
+    for (const lot of LOTS)
+      expect(dialog.getByRole('checkbox', { name: lot.lotNo })).not.toBeChecked();
+    await user.click(dialog.getByRole('checkbox', { name: LOTS[0]?.lotNo }));
+    await user.click(dialog.getByRole('checkbox', { name: LOTS[1]?.lotNo }));
+    await user.click(dialog.getByRole('button', { name: t.save }));
+
+    await waitFor(() => expect(posted).toEqual(['LOT:1', 'LOT:2']));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('#493 판정 확정 뒤에도 첨부할 수 있다 — 검사 의뢰에는 못 붙여 LOT 을 골라야 하고, 고른 LOT 에 올린다', async () => {
+  it('#493 LOT 을 고르지 않고 저장하면 검사 건 전체에 한 번 붙인다(omf-all-around#296)', async () => {
     const user = userEvent.setup();
-    const posted: string[] = [];
-    const fetch = createStubFetch([
-      {
-        match: (request) => request.method === 'POST' && path(request) === '/app/attachments',
-        respond: async (request) => {
-          const body = await request.clone().text();
-          const type = /name="targetTypeCode"\r\n\r\n([^\r\n]*)/.exec(body)?.[1] ?? '';
-          const id = /name="targetId"\r\n\r\n([^\r\n]*)/.exec(body)?.[1] ?? '';
-          posted.push(`${type}:${id}`);
-          return jsonResponse(attachment(1, Number(id), 'report.pdf'), { status: 201 });
-        },
-      },
-    ]);
-    let closed = false;
-    renderWithProviders(
-      <InboundAttachDialog
-        inspectionRequestId={501}
-        lots={LOTS}
-        uomCode="EA"
-        lotRequired
-        onClose={() => (closed = true)}
-      />,
-      { fetch, session: null },
-    );
+    const posted = uploadFlow();
 
-    const dialog = await screen.findByRole('dialog', { name: t.title });
-    await user.upload(
-      within(dialog).getByLabelText(t.pick),
-      new File(['%PDF-1.4'], 'report.pdf', { type: 'application/pdf' }),
-    );
-    await user.click(within(dialog).getByRole('button', { name: t.save }));
-    expect(await within(dialog).findByText(t.lotRequired)).toBeInTheDocument();
-    expect(posted).toEqual([]);
+    const dialog = await pickFile(user);
+    await user.click(dialog.getByRole('button', { name: t.save }));
+    await waitFor(() => expect(posted).toEqual(['INSPECTION_REQUEST:501']));
+  });
 
-    await user.click(within(dialog).getByRole('checkbox', { name: LOTS[2]?.lotNo }));
-    await user.click(within(dialog).getByRole('button', { name: t.save }));
-    await waitFor(() => expect(closed).toBe(true));
-    expect(posted).toEqual(['LOT:3']);
+  it('#493 판정 확정 뒤에는 LOT 을 하나 이상 골라야 저장된다', async () => {
+    const user = userEvent.setup();
+    const posted = uploadFlow({ lotRequired: true });
+
+    const dialog = await pickFile(user);
+    expect(dialog.getByRole('button', { name: t.save })).toBeDisabled();
+    await user.click(dialog.getByRole('checkbox', { name: LOTS[2]?.lotNo }));
+    await user.click(dialog.getByRole('button', { name: t.save }));
+    await waitFor(() => expect(posted).toEqual(['LOT:3']));
+  });
+
+  it('LOT 을 스캔해 왔으면 그 LOT 만 골라 둔다(omf-all-around#356)', async () => {
+    const user = userEvent.setup();
+    uploadFlow({ initialLotIds: [2] });
+
+    const dialog = await pickFile(user);
+    expect(dialog.getByRole('checkbox', { name: LOTS[1]?.lotNo })).toBeChecked();
+    expect(dialog.getByRole('checkbox', { name: LOTS[0]?.lotNo })).not.toBeChecked();
+    expect(dialog.getByRole('checkbox', { name: LOTS[2]?.lotNo })).not.toBeChecked();
   });
 
   it('#493 LOT 에 붙은 파일도 [LOT 수정]으로 연결 LOT 을 바꾼다 — 그 파일의 LOT 첨부 행과 고친 LOT 을 보낸다', async () => {
@@ -218,7 +192,6 @@ describe('IQC 입하 LOT 파일 첨부', () => {
     await waitFor(() =>
       expect(sent).toEqual([{ inspectionRequestId: 501, attachmentIds: [11], lotIds: [] }]),
     );
-    expect(screen.queryByText(t.lotRequired)).toBeNull();
   });
 
   it('#493 판정 확정 뒤(canLink 거짓)에는 [LOT 수정]이 없다', async () => {
@@ -241,61 +214,6 @@ describe('IQC 입하 LOT 파일 첨부', () => {
 
     expect(await screen.findByText('report.pdf')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.relinkLabel('report.pdf') })).toBeNull();
-  });
-
-  it('LOT 을 스캔해 왔으면 그 LOT 만 골라 둔다(omf-all-around#356)', async () => {
-    renderWithProviders(
-      <InboundAttachDialog
-        inspectionRequestId={501}
-        lots={LOTS}
-        uomCode="EA"
-        scannedLotId={2}
-        onClose={() => undefined}
-      />,
-      { fetch: createStubFetch([]), session: null },
-    );
-
-    const dialog = await screen.findByRole('dialog', { name: t.title });
-    expect(within(dialog).getByRole('checkbox', { name: LOTS[1]?.lotNo })).toBeChecked();
-    expect(within(dialog).getByRole('checkbox', { name: LOTS[0]?.lotNo })).not.toBeChecked();
-    expect(within(dialog).getByRole('checkbox', { name: LOTS[2]?.lotNo })).not.toBeChecked();
-  });
-
-  it('LOT 를 고르지 않고 저장하면 검사 의뢰에 한 번 붙인다(omf-all-around#296)', async () => {
-    const user = userEvent.setup();
-    const posted: { targetTypeCode: string; targetId: string }[] = [];
-    const fetch = createStubFetch([
-      {
-        match: (request) => request.method === 'POST' && path(request) === '/app/attachments',
-        respond: async (request) => {
-          const body = await request.clone().text();
-          const field = (name: string): string =>
-            new RegExp(`name="${name}"\\r\\n\\r\\n([^\\r\\n]*)`).exec(body)?.[1] ?? '';
-          posted.push({ targetTypeCode: field('targetTypeCode'), targetId: field('targetId') });
-          return jsonResponse(attachment(1, 501, 'report.pdf'), { status: 201 });
-        },
-      },
-    ]);
-    let closed = false;
-    renderWithProviders(
-      <InboundAttachDialog
-        inspectionRequestId={501}
-        lots={LOTS}
-        uomCode="EA"
-        onClose={() => (closed = true)}
-      />,
-      { fetch, session: null },
-    );
-
-    const dialog = await screen.findByRole('dialog', { name: t.title });
-    await user.upload(
-      within(dialog).getByLabelText(t.pick),
-      new File(['%PDF-1.4'], 'report.pdf', { type: 'application/pdf' }),
-    );
-    await user.click(within(dialog).getByRole('button', { name: t.save }));
-
-    await waitFor(() => expect(closed).toBe(true));
-    expect(posted).toEqual([{ targetTypeCode: 'INSPECTION_REQUEST', targetId: '501' }]);
   });
 
   it('표는 여러 LOT 에 붙은 같은 파일을 한 줄로 모아 연결 LOT 를 함께 보인다', async () => {
