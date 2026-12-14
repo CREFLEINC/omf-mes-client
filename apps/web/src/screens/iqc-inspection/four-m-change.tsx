@@ -72,7 +72,7 @@ export const FourMChange = ({ draft, onChange, disabled }: FourMChangeProps) => 
       >
         <span className="iqc-inspection-four-m-label">{t.label}</span>
       </Checkbox>
-      {draft.checked && shownRemarks === '' && (
+      {draft.checked && shownRemarks === '' && !isOpen && (
         <Button
           type="button"
           variant="outlined"
@@ -102,7 +102,7 @@ export const FourMChange = ({ draft, onChange, disabled }: FourMChangeProps) => 
         </div>
       )}
       <Dialog
-        className="dialog-icon-view"
+        className="dialog-icon-edit iqc-inspection-four-m-dialog"
         open={isOpen && draft.checked}
         onClose={cancel}
         size="md"

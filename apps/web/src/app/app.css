@@ -46376,3 +46376,10 @@ button.erp-refresh-button:not(:disabled) {
   min-width: 0;
   max-width: 100%;
 }
+
+/* 4M 변경 비고 입력 창 — 비고 칸이 창 너비를 채운다(#493) */
+.iqc-inspection-four-m-dialog .field-cell {
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-width: 0;
+}

@@ -280,6 +280,48 @@ describe('#290 새 흐름 [결과 추가] 창의 4M 변경 정보', () => {
     }
   });
 
+  it('OA — 결과 창에서 고른 검사 수준은 [취소]하면 버리고, [임시 저장]하면 남는다(#493)', async () => {
+    const key = 'omf-mes:iqc-inspection:pending-level:501';
+    const levelOf = (drawer: HTMLElement) =>
+      drawer.querySelector('.iqc-inspection-level-step')?.textContent ?? '';
+    const pick = async (drawer: HTMLElement) => {
+      await userEvent.click(
+        await within(drawer).findByRole('button', {
+          name: messages.iqcInspection.detail.level.set,
+        }),
+      );
+      const dialogs = await screen.findAllByRole('dialog');
+      const levelDialog = dialogs[dialogs.length - 1] as HTMLElement;
+      await userEvent.click(within(levelDialog).getByRole('button', { name: /저장/u }));
+    };
+    const before = session.permissions;
+    // 검사 수준 [지정]은 검사 기준 화면(W-06-02) 권한이 있어야 보인다.
+    session.permissions = [...before, 'W-06-02'];
+    try {
+      mount(true, null);
+      let drawer = await openAdd();
+      await pick(drawer);
+      expect(levelOf(drawer)).not.toContain(messages.iqcInspection.detail.level.unset);
+      expect(window.localStorage.getItem(key)).toBeNull();
+
+      await userEvent.click(within(drawer).getByRole('button', { name: t.drawer.cancel }));
+      const leave = screen.queryAllByRole('dialog').at(-1);
+      if (leave !== undefined && leave !== drawer)
+        await userEvent.click(within(leave).getAllByRole('button').at(-1) as HTMLElement);
+      drawer = await openAdd();
+      expect(levelOf(drawer)).toContain(messages.iqcInspection.detail.level.unset);
+
+      await pick(drawer);
+      await userEvent.click(
+        within(drawer).getByRole('button', { name: messages.iqcInspection.result.save }),
+      );
+      await vi.waitFor(() => expect(window.localStorage.getItem(key)).not.toBeNull());
+    } finally {
+      session.permissions = before;
+      window.localStorage.removeItem(key);
+    }
+  });
+
   it('부품 화면 — 4M 칸이 없고 4M 을 읽지도 않는다', async () => {
     const { lotQueries } = mount(false, { remarks: '합성 — 읽으면 안 됨' });
 

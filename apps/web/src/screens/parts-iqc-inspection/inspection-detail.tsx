@@ -859,8 +859,12 @@ const InspectionForm = (props: FormProps) => {
   const notifyDraftSaved = (): void => {
     toast.show({ variant: 'success', description: tResult.draftSaved });
   };
+  // 결과 창의 검사 수준 지정은 [임시 저장]·[제출]·[판정 확정]으로 저장할 때만 남는다 — [취소]면 버린다(#493).
+  const [levelDraft, setLevelDraft] = useState(props.oa?.pendingLevel ?? null);
   const submit = useSubmitInspection((result) => {
     if (props.drawer != null) {
+      if (levelDraft !== null && levelDraft !== props.oa?.pendingLevel)
+        props.oa?.onPickLevel(levelDraft);
       if (draftInDrawer.current) {
         draftInDrawer.current = false;
         setBaseline(latestForm.current);
@@ -1276,8 +1280,8 @@ const InspectionForm = (props: FormProps) => {
           <ItemLevelStep
             itemId={props.oa.itemId}
             item={props.oa.levelItem}
-            pending={props.oa.pendingLevel}
-            onPick={props.oa.onPickLevel}
+            pending={props.drawer != null ? levelDraft : props.oa.pendingLevel}
+            onPick={props.drawer != null ? setLevelDraft : props.oa.onPickLevel}
           />
         </div>
       )}

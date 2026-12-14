@@ -116,6 +116,8 @@ describe('FourMChange', () => {
     const dialog = await screen.findByRole('dialog', { name: t.remarksTitle });
     const done = within(dialog).getByRole('button', { name: t.remarksDone });
     expect(done).toBeDisabled();
+    // 창이 떠 있는 동안 뒤의 [비고 입력] 단추는 보이지 않는다(#493).
+    expect(screen.queryByRole('button', { name: t.remarksOpen, hidden: true })).toBeNull();
 
     await userEvent.type(within(dialog).getByRole('textbox', { name: t.remarks }), '설비 변경');
     expect(done).toBeEnabled();
