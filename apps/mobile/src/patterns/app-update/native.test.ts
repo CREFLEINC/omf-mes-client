@@ -9,6 +9,8 @@ const host = vi.hoisted(() => ({
   install: vi.fn(),
   canInstall: vi.fn(),
   openInstallPermissionSettings: vi.fn(),
+  failAdd: false,
+  failRemove: false,
 }));
 
 vi.mock('@capacitor/core', () => ({
@@ -22,7 +24,13 @@ vi.mock('@capacitor/core', () => ({
       const set = host.handlers.get(event) ?? new Set();
       set.add(handler);
       host.handlers.set(event, set);
-      return Promise.resolve({ remove: () => Promise.resolve(void set.delete(handler)) });
+      if (host.failAdd) return Promise.reject(new Error('add failed'));
+      return Promise.resolve({
+        remove: () =>
+          host.failRemove
+            ? Promise.reject(new Error('remove failed'))
+            : Promise.resolve(void set.delete(handler)),
+      });
     },
   }),
 }));
@@ -60,6 +68,8 @@ describe('createAppUpdater', () => {
     host.install.mockReset();
     host.canInstall.mockReset();
     host.openInstallPermissionSettings.mockReset();
+    host.failAdd = false;
+    host.failRemove = false;
   });
 
   it('웹이면 currentVersionCode null', async () => {
@@ -164,9 +174,12 @@ describe('createAppUpdater', () => {
 
   it('install 은 세션이 올라가면 끝나고 상태는 그대로 전달한다', async () => {
     host.install.mockResolvedValue(undefined);
+    host.download.mockResolvedValue({ path: '/p' });
     const onStatus = vi.fn();
+    const updater = createAppUpdater();
+    await updater.download(release, 'u', 't', vi.fn());
 
-    await createAppUpdater().install('/p', onStatus);
+    await updater.install('/p', onStatus);
     expect(host.install).toHaveBeenCalledWith({ path: '/p' });
 
     emit('installStatus', { status: 'pending-user-action' });
@@ -179,8 +192,64 @@ describe('createAppUpdater', () => {
 
   it('install 이 실패하면 리스너를 지운다', async () => {
     host.install.mockRejectedValue(new Error('no'));
+    host.download.mockResolvedValue({ path: '/p' });
+    const updater = createAppUpdater();
+    await updater.download(release, 'u', 't', vi.fn());
 
-    await expect(createAppUpdater().install('/p', vi.fn())).rejects.toThrow('no');
+    await expect(updater.install('/p', vi.fn())).rejects.toThrow('no');
     expect(listenerCount('installStatus')).toBe(0);
+  });
+
+  it('install 은 이번에 받은 경로만 받는다', async () => {
+    host.install.mockResolvedValue(undefined);
+    host.download.mockResolvedValue({ path: '/new.apk' });
+    const updater = createAppUpdater();
+
+    const before = await updater.install('/old.apk', vi.fn()).catch((caught: unknown) => caught);
+    expect((before as Error & { code: string }).code).toBe('NOT_DOWNLOADED');
+
+    await updater.download(release, 'u', 't', vi.fn());
+    const stale = await updater.install('/old.apk', vi.fn()).catch((caught: unknown) => caught);
+    expect((stale as Error & { code: string }).code).toBe('NOT_DOWNLOADED');
+    expect(host.install).not.toHaveBeenCalled();
+
+    await updater.install('/new.apk', vi.fn());
+    expect(host.install).toHaveBeenCalledWith({ path: '/new.apk' });
+  });
+
+  it('리스너 정리가 실패해도 원래 오류 코드를 돌려준다', async () => {
+    host.download.mockRejectedValue({ code: 'HASH_MISMATCH' });
+    host.failRemove = true;
+
+    const error = await createAppUpdater()
+      .download(release, 'u', 't', vi.fn())
+      .catch((caught: unknown) => caught);
+
+    expect((error as Error & { code: string }).code).toBe('HASH_MISMATCH');
+
+    host.failRemove = false;
+    host.failAdd = true;
+    host.download.mockRejectedValue({ code: 'SIZE_MISMATCH' });
+    const second = await createAppUpdater()
+      .download(release, 'u', 't', vi.fn())
+      .catch((caught: unknown) => caught);
+
+    expect((second as Error & { code: string }).code).toBe('SIZE_MISMATCH');
+  });
+
+  it('install 을 겹쳐 부르면 진행 중인 것을 돌려준다', async () => {
+    let finish: () => void = () => undefined;
+    host.install.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+    host.download.mockResolvedValue({ path: '/p' });
+    const updater = createAppUpdater();
+    await updater.download(release, 'u', 't', vi.fn());
+
+    const first = updater.install('/p', vi.fn());
+    const second = updater.install('/p', vi.fn());
+    finish();
+
+    expect(second).toBe(first);
+    await first;
+    expect(host.install).toHaveBeenCalledTimes(1);
   });
 });

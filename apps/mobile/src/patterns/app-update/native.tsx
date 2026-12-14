@@ -65,6 +65,8 @@ const clampRatio = (ratio: number): number => Math.min(1, Math.max(0, ratio));
 
 export const createAppUpdater = (): AppUpdater => {
   let inFlight: Promise<{ path: string }> | null = null;
+  let installInFlight: Promise<void> | null = null;
+  let lastDownloadedPath: string | null = null;
   let installListener: Promise<PluginListenerHandle> | null = null;
 
   const dropInstallListener = async () => {
@@ -82,19 +84,41 @@ export const createAppUpdater = (): AppUpdater => {
     const handle = await AppUpdate.addListener('downloadProgress', (event) => {
       const total = event.totalBytes > 0 ? event.totalBytes : release.sizeBytes;
       if (total > 0) onProgress(clampRatio(event.receivedBytes / total));
-    });
+    }).catch(() => null);
 
     try {
-      return await AppUpdate.download({
+      const result = await AppUpdate.download({
         url,
         token,
         sha256: release.sha256,
         sizeBytes: release.sizeBytes,
       });
+      lastDownloadedPath = result.path;
+
+      return result;
     } catch (cause) {
       throw toDownloadError(cause);
     } finally {
-      await handle.remove();
+      await handle?.remove().catch(() => undefined);
+    }
+  };
+
+  const runInstall = async (path: string, onStatus: (status: InstallStatus) => void) => {
+    await dropInstallListener();
+    const listener = AppUpdate.addListener('installStatus', (event) => {
+      onStatus(event.status);
+      if (event.status !== 'pending-user-action' && installListener === listener) {
+        void dropInstallListener();
+      }
+    });
+    installListener = listener;
+
+    try {
+      await listener;
+      await AppUpdate.install({ path });
+    } catch (cause) {
+      if (installListener === listener) await dropInstallListener();
+      throw cause;
     }
   };
 
@@ -119,23 +143,21 @@ export const createAppUpdater = (): AppUpdater => {
     },
     canInstall: async () => (await AppUpdate.canInstall()).allowed,
     openInstallPermissionSettings: () => AppUpdate.openInstallPermissionSettings(),
-    install: async (path, onStatus) => {
-      await dropInstallListener();
-      const listener = AppUpdate.addListener('installStatus', (event) => {
-        onStatus(event.status);
-        if (event.status !== 'pending-user-action' && installListener === listener) {
-          void dropInstallListener();
-        }
-      });
-      installListener = listener;
+    install: (path, onStatus) => {
+      if (installInFlight) return installInFlight;
+      if (path !== lastDownloadedPath) {
+        const error = new Error('path was not downloaded in this run') as Error & { code: string };
+        error.code = 'NOT_DOWNLOADED';
 
-      try {
-        await listener;
-        await AppUpdate.install({ path });
-      } catch (cause) {
-        if (installListener === listener) await dropInstallListener();
-        throw cause;
+        return Promise.reject(error);
       }
+
+      const running = runInstall(path, onStatus).finally(() => {
+        installInFlight = null;
+      });
+      installInFlight = running;
+
+      return running;
     },
   };
 };
