@@ -13,6 +13,7 @@ import { useSearchParams } from 'react-router';
 
 import { useClientPage } from '../../patterns/client-page';
 import { CutHint } from '../../patterns/cut-hint';
+import { DetailHead } from '../../patterns/detail-head';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import {
   FIT_PLACEHOLDER_CLASS,
@@ -500,47 +501,55 @@ export const ErpOutboundScreen = () => {
                   </p>
                 )}
               </div>
-              <dl className="parts-iqc-facts iqc-inbound-facts integration-sync-facts erp-outbound-facts">
-                <div className="parts-iqc-fact">
-                  <dt className="field-label">{t.table.item}</dt>
-                  <dd className="iqc-inbound-lot-key">
-                    <h3 className="parts-iqc-fact-key">{selected.outboundItemName}</h3>
-                    <Chip variant="status" size="sm" status={selected.enabled ? 'success' : 'idle'}>
-                      {selected.locked
-                        ? t.send.required
-                        : selected.enabled
-                          ? t.send.on
-                          : t.send.off}
-                    </Chip>
-                  </dd>
-                </div>
-                <div className="parts-iqc-fact">
-                  <dt className="field-label">{t.table.sendTiming}</dt>
-                  <dd>{selected.sendTimingNote ?? t.values.empty}</dd>
-                </div>
-                <div className="parts-iqc-fact">
-                  <dt className="field-label">{t.table.pending}</dt>
-                  <dd>
-                    {countText(
+              <DetailHead
+                label={t.panes.detail}
+                className="erp-detail-grid"
+                cells={[
+                  { key: 'item', label: t.table.item, value: selected.outboundItemName },
+                  {
+                    key: 'send',
+                    label: t.table.send,
+                    value: (
+                      <Chip
+                        variant="status"
+                        size="sm"
+                        status={selected.enabled ? 'success' : 'idle'}
+                      >
+                        {selected.locked
+                          ? t.send.required
+                          : selected.enabled
+                            ? t.send.on
+                            : t.send.off}
+                      </Chip>
+                    ),
+                  },
+                  {
+                    key: 'sendTiming',
+                    label: t.table.sendTiming,
+                    value: selected.sendTimingNote ?? t.values.empty,
+                  },
+                  {
+                    key: 'pending',
+                    label: t.table.pending,
+                    value: countText(
                       selected.interfaceCode === null
                         ? undefined
                         : counts.of(selected.interfaceCode, MESSAGE_STATUS.pending),
                       selected.interfaceCode !== null,
-                    )}
-                  </dd>
-                </div>
-                <div className="parts-iqc-fact">
-                  <dt className="field-label">{t.table.failed}</dt>
-                  <dd>
-                    {countText(
+                    ),
+                  },
+                  {
+                    key: 'failed',
+                    label: t.table.failed,
+                    value: countText(
                       selected.interfaceCode === null
                         ? undefined
                         : counts.of(selected.interfaceCode, MESSAGE_STATUS.failed),
                       selected.interfaceCode !== null,
-                    )}
-                  </dd>
-                </div>
-              </dl>
+                    ),
+                  },
+                ]}
+              />
               {selected.interfaceCode !== null ? (
                 <CreatedFilter
                   title={t.panes.pending}

@@ -328,7 +328,7 @@ describe('ErpBomScreen', () => {
     expect(await tree().findByText('SYN-CHILD-1')).toBeInTheDocument();
     const facts = screen
       .getByRole('region', { name: t.parent.label })
-      .querySelector<HTMLElement>('.erp-data-detail-fields') as HTMLElement;
+      .querySelector<HTMLElement>('.detail-head') as HTMLElement;
     expect(within(facts).getByText('SYN-BOM')).toBeInTheDocument();
     expect(within(facts).getByText('1 SYN-EA')).toBeInTheDocument();
     expect(await within(facts).findByText('SYN-PARENT')).toHaveClass('bom-tree-code');

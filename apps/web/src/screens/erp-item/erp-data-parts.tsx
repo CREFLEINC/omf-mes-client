@@ -2,6 +2,8 @@ import { Button, EmptyState, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
+import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
+
 import './erp-data-parts.css';
 
 export const ERP_DATA_ORIENTATION_KEY = 'omf-mes:erp-data:split-orientation';
@@ -68,5 +70,18 @@ export const ErpDetailFields = ({
         </div>
       ))}
     </dl>
+  </div>
+);
+
+export const ErpDetailGrid = ({
+  title,
+  fields,
+}: {
+  title: string;
+  fields: readonly DetailHeadCell[];
+}) => (
+  <div className="erp-data-detail">
+    <h2 className="pane-title">{title}</h2>
+    <DetailHead label={title} cells={fields} className="erp-detail-grid" />
   </div>
 );

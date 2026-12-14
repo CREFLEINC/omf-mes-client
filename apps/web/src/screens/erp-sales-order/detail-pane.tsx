@@ -8,7 +8,7 @@ import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import type { StatusWord } from '../../patterns/status-words';
-import { ErpDetailFields, ErpPickEmpty } from '../erp-item/erp-data-parts';
+import { ErpDetailGrid, ErpPickEmpty } from '../erp-item/erp-data-parts';
 
 import type { SalesOrder, SalesOrderLine } from './types';
 
@@ -176,7 +176,7 @@ export const ErpSalesOrderDetailPane = ({
 
   return (
     <div className="erp-data-detail erp-data-detail-fill">
-      <ErpDetailFields title={t.panes.detail} fields={fields} />
+      <ErpDetailGrid title={t.panes.detail} fields={fields} />
       <Lines columns={columns} rows={lines} />
     </div>
   );

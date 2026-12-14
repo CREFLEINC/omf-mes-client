@@ -7,10 +7,6 @@
   margin: 0;
 }
 
-.parts-iqc-facts.iqc-inbound-facts.erp-outbound-facts > .parts-iqc-fact {
-  flex: 1 1 auto;
-}
-
 .erp-send-created > .field-cell-unlabeled {
   margin-left: auto;
 }
