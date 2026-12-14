@@ -389,6 +389,46 @@ $APKSIGNER verify -v --min-sdk-version 33 $APK   # 실제 사용 형식 → v3 �
 단말에서 첫 무선 갱신을 받을 때 안드로이드가 「이 앱 설치 허용」을 한 번 묻는다. 허용하지 않으면
 내려받은 APK 가 설치되지 않는다. 갱신 전 미전송 0건 확인은 그대로 필요하다.
 
+## 현장 단말 설정 (iData MDM Pro)
+
+무선 갱신을 사람이 손대지 않고 끝내려면 단말 두 가지를 MDM 으로 설정한다. iData T5 (Android 15)에서 확인했다.
+
+### Google Play 프로텍트 확인 창 끄기
+
+전역 설정(Global) `package_verifier_user_consent` 를 `-1` 로 둔다. 이 값이 없으면 갱신할 때마다
+Play 프로텍트가 「앱 검사 권장」 창을 띄워 작업자가 「세부정보 더보기 → 검사 없이 설치」를 눌러야 한다.
+`-1` 로 둔 뒤 갱신 네 번 모두 창 없이 설치됐다.
+
+- 대가: Play 스토어 밖에서 설치한 앱에 대한 Google 의 악성 앱 검사가 꺼진다. 그래서 MDM 으로 회사 앱 말고는
+  설치하지 못하게 막는다.
+- ⛔ 창이 뜨더라도 「앱 검사」는 누르지 않는다. 우리 APK 가 Google 로 올라간다. 「세부정보 더보기 → 검사 없이 설치」를
+  누른다.
+
+### OMF-MES 를 기본 홈 앱으로
+
+앱은 홈 앱(HOME)으로 고를 수 있다. MDM 에서 OMF-MES 를 기본 홈 앱(런처)으로 지정한다.
+
+- 자기 갱신이 끝나면 안드로이드가 앱을 내리고 홈으로 돌아간다. 홈이 OMF-MES 이므로 새 버전이 저절로 다시 열린다.
+  안드로이드는 갱신이 끝난 앱이 스스로 다시 열리는 것을 막기 때문에, 이 방법 말고는 자동으로 다시 열 수 없다.
+- 단말 홈 버튼을 누르면 OMF-MES 가 나온다. 앱 첫 화면에서 뒤로 → 「종료」를 눌러도 홈인 OMF-MES 가 바로 다시
+  열린다(사번 확인 화면부터).
+- 다른 앱(설정 등)은 MDM 이나 알림창으로 연다.
+
+### MDM 없이 단말 한 대씩 (USB)
+
+개발 PC 에 USB 로 연결하고 adb 로 설정한다.
+
+```bash
+adb shell settings put global package_verifier_user_consent -1
+adb shell cmd package set-home-activity com.crefle.omfmes.mobile/.MainActivity
+```
+
+확인은 다음 명령으로 한다. `com.crefle.omfmes.mobile/.MainActivity` 가 나와야 한다.
+
+```bash
+adb shell cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN
+```
+
 ## 참고
 
 | 항목      | 현재 상태                                                                                                                   |
