@@ -54,6 +54,11 @@ describe('무선 갱신 판정', () => {
     expect(decide(5, { versionCode: 2 })).toEqual({ kind: 'none' });
   });
 
+  it('설치할 새 버전이 없으면 필수 기준이 높아도 none', () => {
+    const d = decide(3, { versionCode: 3, required: true, minRequiredVersionCode: 4 });
+    expect(d).toEqual({ kind: 'none' });
+  });
+
   it('lookup none 이면 none', () => {
     const d = decideUpdate({ currentVersionCode: 1, lookup: { status: 'none' }, snoozedOn: null, today: '2026-12-14' });
     expect(d).toEqual({ kind: 'none' });
