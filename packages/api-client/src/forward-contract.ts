@@ -1228,14 +1228,116 @@ export interface ForwardPaths {
   };
 }
 
+export interface StockDirectRegistrationBatchLine {
+  itemCode: string;
+  warehouseCode: string;
+  locationCode: string;
+  quantity: number;
+  manufacturedOn?: string;
+  packageUomCode?: string;
+  packageCount?: number;
+  remarks?: string;
+}
+
+export interface StockDirectRegistrationBatchCreate {
+  plantId: number;
+  itemTypeCodes: string[];
+  reasonCode?: string;
+  remarks?: string;
+  lines: StockDirectRegistrationBatchLine[];
+}
+
+export interface StockDirectRegistrationBatchLineError {
+  field: string;
+  code: string;
+  message: string;
+}
+
+export interface StockDirectRegistrationBatchLineResult {
+  index: number;
+  itemId: number | null;
+  itemName: string | null;
+  uomCode: string | null;
+  warehouseName: string | null;
+  locationId: number | null;
+  lotTypeCode: string | null;
+  errors: StockDirectRegistrationBatchLineError[];
+}
+
+export interface StockDirectRegistrationBatchValidation {
+  lines: StockDirectRegistrationBatchLineResult[];
+}
+
+export interface StockDirectRegistrationBatch {
+  stockDirectRegistrationBatchId: number;
+  batchNo: string;
+  plantId: number;
+  statusCode: 'PENDING' | 'REJECTED' | 'POSTED';
+  lineCount: number;
+  reasonCode: string;
+  remarks: string | null;
+  createdBy: number | null;
+  createdByName: string | null;
+  createdAt: string;
+  approvalRequestId: number | null;
+  approvalStatusCode: string | null;
+  canDecide: boolean;
+}
+
+type BatchErrors = {
+  400: Json<components['schemas']['ErrorResponse']>;
+  401: Json<components['schemas']['ErrorResponse']>;
+  403: Json<components['schemas']['ErrorResponse']>;
+};
+
+export interface StockDirectRegistrationBatchPaths {
+  '/inventory/stock-direct-registration-batches:validate': Unused & {
+    parameters: NoParameters;
+    get?: never;
+    put?: never;
+    post: Op<
+      NoParameters,
+      { content: { 'application/json': StockDirectRegistrationBatchCreate } },
+      BatchErrors & { 200: Json<StockDirectRegistrationBatchValidation> }
+    >;
+  };
+  '/inventory/stock-direct-registration-batches': Unused & {
+    parameters: NoParameters;
+    get?: never;
+    put?: never;
+    post: Op<
+      { query?: never; header: IdemHeader; path?: never; cookie?: never },
+      { content: { 'application/json': StockDirectRegistrationBatchCreate } },
+      BatchErrors & { 201: Json<StockDirectRegistrationBatch> }
+    >;
+  };
+  '/inventory/stock-direct-registration-batches/{stockDirectRegistrationBatchId}': Unused & {
+    parameters: NoParameters;
+    put?: never;
+    post?: never;
+    get: Op<
+      {
+        query?: never;
+        header?: never;
+        path: { stockDirectRegistrationBatchId: number };
+        cookie?: never;
+      },
+      never,
+      BatchErrors & { 200: Json<StockDirectRegistrationBatch> }
+    >;
+  };
+}
+
 export type ApiPaths = Omit<paths, keyof ForwardPaths | keyof PlanningPaths | keyof MaterialPaths> &
   Omit<ForwardPaths, keyof MaterialPaths> &
   Omit<PlanningPaths, keyof MaterialPaths> &
   MaterialPaths &
   InternalOrderPaths &
-  StockDirectRegistrationPaths;
+  StockDirectRegistrationPaths &
+  StockDirectRegistrationBatchPaths;
 
 type StockDirectRegistrationSchemas = StockDirectRegistrationComponents['schemas'];
 export type StockDirectRegistration = StockDirectRegistrationSchemas['StockDirectRegistration'];
-export type StockDirectRegistrationCreate = StockDirectRegistrationSchemas['StockDirectRegistrationCreate'];
+export type StockDirectRegistrationCreate =
+  StockDirectRegistrationSchemas['StockDirectRegistrationCreate'];
 export type DirectRegistrationLot = StockDirectRegistrationSchemas['DirectRegistrationLot'];

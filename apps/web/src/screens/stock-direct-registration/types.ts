@@ -5,7 +5,10 @@ import type {
   components,
 } from '@omf-mes/api-client';
 
-export type Registration = StockDirectRegistration;
+export type Registration = StockDirectRegistration & {
+  stockDirectRegistrationBatchId?: number | null;
+  batchNo?: string | null;
+};
 export type RegistrationCreate = StockDirectRegistrationCreate;
 export type LotTypeCode = RegistrationCreate['lotTypeCode'];
 export type Location = components['schemas']['Location'];

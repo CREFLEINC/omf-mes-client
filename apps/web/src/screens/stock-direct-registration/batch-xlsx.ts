@@ -11,7 +11,8 @@ const HEADER_FIELDS = new Map<string, BatchField>(
   BATCH_FIELDS.flatMap((field) => [
     [normalize(field), field] as const,
     ...Object.values(LOCALES).map(
-      (locale) => [normalize(locale.stockDirectRegistration.batch.templateHeaders[field]), field] as const,
+      (locale) =>
+        [normalize(locale.stockDirectRegistration.batch.templateHeaders[field]), field] as const,
     ),
   ]),
 );

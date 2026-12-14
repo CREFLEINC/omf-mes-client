@@ -15,12 +15,18 @@ describe('엑셀 양식', () => {
     if (sheet === undefined) throw new Error('양식 시트가 없다');
 
     expect(sheet.name).toBe(t.templateSheet);
-    expect(sheet.getRow(1).values).toEqual([
-      undefined,
-      ...Object.values(t.templateHeaders),
-    ]);
+    expect(sheet.getRow(1).values).toEqual([undefined, ...Object.values(t.templateHeaders)]);
 
-    sheet.addRow(['RM-1001', 'WH11', 'WH11-A-01-01', 1000, new Date(Date.UTC(2026, 11, 1)), 'BAG', 40, '']);
+    sheet.addRow([
+      'RM-1001',
+      'WH11',
+      'WH11-A-01-01',
+      1000,
+      new Date(Date.UTC(2026, 11, 1)),
+      'BAG',
+      40,
+      '',
+    ]);
     sheet.addRow([]);
     sheet.addRow(['SM-2001', 'WH21', 'WH21-A-01-01', 2000, 46357, '', '', '메모']);
 

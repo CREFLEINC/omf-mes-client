@@ -24,6 +24,12 @@ export type * from './schemas-005';
 export type {
   DirectRegistrationLot,
   StockDirectRegistration,
+  StockDirectRegistrationBatch,
+  StockDirectRegistrationBatchCreate,
+  StockDirectRegistrationBatchLine,
+  StockDirectRegistrationBatchLineError,
+  StockDirectRegistrationBatchLineResult,
+  StockDirectRegistrationBatchValidation,
   StockDirectRegistrationCreate,
   FourMChangeForward,
   InspectionResultConfirmForward,

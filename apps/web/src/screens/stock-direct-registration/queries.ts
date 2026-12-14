@@ -36,6 +36,7 @@ export interface ListQuery {
   warehouseId?: number;
   locationId?: number;
   lotNo?: string;
+  stockDirectRegistrationBatchId?: number;
   sort?: 'createdAt,asc';
   page?: number;
   size: number;

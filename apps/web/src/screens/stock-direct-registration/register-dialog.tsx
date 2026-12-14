@@ -38,6 +38,7 @@ import {
   ITEM_TYPES_BY_LOT_TYPE,
   LOT_TYPES,
   isLotType,
+  type LotTypeCode,
   type Registration,
   type SelectOption,
 } from './types';
@@ -120,7 +121,8 @@ const SelectField = ({
   </Field>
 );
 
-export type DialogMode = { kind: 'create' } | { kind: 'edit'; row: Registration };
+export type DialogMode =
+  { kind: 'create'; lotTypeCode?: LotTypeCode } | { kind: 'edit'; row: Registration };
 
 export interface RegisterDialogProps {
   mode: DialogMode;
@@ -144,7 +146,12 @@ export const RegisterDialog = ({
     editing !== null || scopeItemTypes === undefined
       ? types
       : types.filter((type) => scopeItemTypes.includes(type));
-  const initial = editing === null ? EMPTY_DRAFT : draftFromRow(editing);
+  const initial =
+    editing !== null
+      ? draftFromRow(editing)
+      : mode.kind === 'create' && mode.lotTypeCode !== undefined
+        ? { ...EMPTY_DRAFT, lotTypeCode: mode.lotTypeCode }
+        : EMPTY_DRAFT;
   const [draft, setDraft] = useState<Draft>(initial);
   const [errors, setErrors] = useState<DraftErrors>({});
   const [touched, setTouched] = useState(false);

@@ -56,3 +56,222 @@
 .stock-direct-registration-link-off {
   display: inline-flex;
 }
+
+.sdr-batch-pane {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.sdr-batch-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+}
+
+.sdr-batch-head > .pane-title {
+  align-self: center;
+  margin: 0;
+}
+
+.sdr-batch-reason {
+  display: flex;
+  flex-direction: column;
+  width: 10rem;
+}
+
+.sdr-batch-remarks {
+  width: 18rem;
+}
+
+.sdr-batch-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.sdr-batch-grid-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+}
+
+.sdr-batch-grid {
+  width: max-content;
+  min-width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+
+.sdr-batch-grid th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 var(--space-2);
+  border-right: 1px solid var(--outline-variant);
+  border-bottom: 1px solid var(--outline-variant);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font-weight: 500;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.sdr-batch-grid td {
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0;
+  border-right: 1px solid var(--outline-variant);
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.sdr-batch-grid th:last-child,
+.sdr-batch-grid td:last-child {
+  border-right: 0;
+}
+
+.sdr-batch-grid td.sdr-batch-ro {
+  overflow: hidden;
+  padding: 0 var(--space-2);
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sdr-batch-grid td.sdr-batch-index,
+.sdr-batch-grid td.sdr-batch-num {
+  text-align: end;
+}
+
+.sdr-batch-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 27px;
+  padding: 0 var(--space-2);
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--on-surface);
+  font: inherit;
+}
+
+.sdr-batch-cell[data-kind='number'] .sdr-batch-input {
+  text-align: end;
+}
+
+.sdr-batch-input:focus {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.sdr-batch-cell-error .sdr-batch-input {
+  box-shadow: inset 0 0 0 1px var(--semantic-error);
+}
+
+.sdr-batch-cell-error .sdr-batch-input:focus {
+  box-shadow: inset 0 0 0 2px var(--semantic-error);
+}
+
+.sdr-batch-grid td.sdr-batch-remove {
+  text-align: center;
+}
+
+.sdr-batch-result-ok {
+  color: var(--semantic-success);
+}
+
+.sdr-batch-result-error {
+  color: var(--semantic-error-text);
+}
+
+.sdr-batch-result-pending {
+  color: var(--on-surface-muted);
+}
+
+.sdr-batch-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  color: var(--on-surface-variant);
+  font-size: 13px;
+}
+
+.sdr-batch-hint {
+  margin-left: auto;
+  color: var(--on-surface-muted);
+}
+
+.sdr-batch-errors {
+  flex: 0 0 auto;
+  max-height: 160px;
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  background: var(--surface-container-low);
+  font-size: 13px;
+}
+
+.sdr-batch-errors-title {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  color: var(--semantic-error-text);
+  font-weight: 500;
+}
+
+.sdr-batch-errors table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.sdr-batch-errors th,
+.sdr-batch-errors td {
+  padding: 2px var(--space-2);
+  border-top: 1px solid var(--outline-variant);
+  text-align: start;
+}
+
+.sdr-batch-errors th {
+  color: var(--on-surface-variant);
+  font-weight: 500;
+}
+
+.sdr-batch-error-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.sdr-batch-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.sdr-batch-dialog-lines {
+  margin: var(--space-3) 0 var(--space-1);
+  font: var(--type-title-sm);
+}
+
+.sdr-batch-dialog-table {
+  display: flex;
+  flex-direction: column;
+  max-height: 320px;
+}
