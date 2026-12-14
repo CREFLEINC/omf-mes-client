@@ -52,7 +52,7 @@ const pick = async (user: User, label: string, option: RegExp | string): Promise
 };
 
 const openCreate = async (user: User): Promise<HTMLElement> => {
-  await user.click(await screen.findByRole('button', { name: t.actions.register }));
+  await user.click(await screen.findByRole('button', { name: t.batch.wipSingle }));
   return screen.findByRole('dialog', { name: t.dialog.createTitle });
 };
 
@@ -101,7 +101,10 @@ describe('StockDirectRegistrationScreen', () => {
       t.filters.lotNo,
       t.filters.registrationNo,
     ]);
-    expect(within(filter).getByRole('button', { name: t.actions.register })).toBeInTheDocument();
+    expect(within(filter).queryByRole('button', { name: t.actions.register })).toBeNull();
+    const list = screen.getByRole('region', { name: t.panes.list });
+    expect(within(list).getByRole('button', { name: t.batch.addTarget })).toBeInTheDocument();
+    expect(within(list).getByRole('button', { name: t.batch.wipSingle })).toBeInTheDocument();
 
     await user.type(within(filter).getByLabelText(t.filters.lotNo), 'LOT-SYN');
     await user.click(within(filter).getByLabelText(t.filters.item));
@@ -206,6 +209,11 @@ describe('StockDirectRegistrationScreen', () => {
   ] as const)('%s 탭 — 등록 창 품목은 그 메뉴 재고 범위만 찾는다', async (scope, shown, hidden) => {
     const user = renderScreen({}, scope);
     const dialog = await openCreate(user);
+    await pick(
+      user,
+      t.fields.lotType,
+      scope === 'material' ? t.lotTypes.MATERIAL : t.lotTypes.PRODUCTION,
+    );
 
     await user.click(within(dialog).getByLabelText(t.fields.item));
 
