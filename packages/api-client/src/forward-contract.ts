@@ -705,6 +705,40 @@ export interface MobileRelease {
   publishedAt: string;
 }
 
+export type InspectionRequestForward = components['schemas']['InspectionRequest'] & {
+  processId?: number | null;
+  processName?: string | null;
+  productionLineId?: number | null;
+  productionLineName?: string | null;
+};
+
+export interface ManualInspectionUpdate {
+  itemId: number;
+  targetQty: number;
+  uomId: number;
+  inspectedQty: number;
+  acceptedQty: number;
+  rejectedQty: number;
+  heldQty: number;
+  overallJudgmentCode: string;
+  inspectedAt: string;
+  lotId?: number;
+  inspectionPlanVersionId?: number;
+  measurements?: components['schemas']['InspectionMeasurementInput'][];
+  remarks?: string;
+  supplierId?: number;
+  processId?: number;
+  workOrderId?: number;
+  productionLineId?: number;
+  shipmentRequestId?: number;
+}
+
+export type ManualInspectionCreate = ManualInspectionUpdate & { inspectionTypeCode: string };
+
+export interface InspectionRequestCancel {
+  reason?: string;
+}
+
 export interface ForwardPaths {
   '/quality/inspection-plans': Omit<PlansPath, 'post'> & {
     post: Omit<PlansPath['post'], 'requestBody'> & {
@@ -1086,6 +1120,36 @@ export interface ForwardPaths {
       Params<never, IdemHeader, { inspectionPlanVersionId: number }>,
       never,
       { 200: Json<components['schemas']['InspectionPlanVersion']> }
+    >;
+  };
+  '/quality/inspection-requests:manual': Unused & {
+    parameters: NoParameters;
+    get?: never;
+    put?: never;
+    post: Op<
+      { query?: never; header: IdemHeader; path?: never; cookie?: never },
+      { content: { 'application/json': ManualInspectionCreate } },
+      { 201: Json<InspectionRequestForward> }
+    >;
+  };
+  '/quality/inspection-requests/{inspectionRequestId}/manual': Unused & {
+    parameters: NoParameters;
+    get?: never;
+    post?: never;
+    put: Op<
+      Params<never, LockHeader, { inspectionRequestId: number }>,
+      { content: { 'application/json': ManualInspectionUpdate } },
+      { 200: Json<InspectionRequestForward> }
+    >;
+  };
+  '/quality/inspection-requests/{inspectionRequestId}:cancel': Unused & {
+    parameters: NoParameters;
+    get?: never;
+    put?: never;
+    post: Op<
+      Params<never, LockHeader, { inspectionRequestId: number }>,
+      { content: { 'application/json': InspectionRequestCancel } },
+      { 200: Json<InspectionRequestForward> }
     >;
   };
   '/quality/inspection-sheets:open-by-serial': Unused & {
