@@ -80,6 +80,7 @@ import { useItemNames, useLotNumbers } from './reference-lookup';
 import { useUomLookup } from './uom-lookup';
 import { isShipmentOqc } from './shipment-oqc';
 import { ShipmentOqcDetail } from './shipment-oqc-detail';
+import { ManualDetailSwitch, ManualInspectionAdd } from '../manual-inspection/entry';
 import { targetSignatureOf, type WriteTargetSignature } from './write-target';
 import {
   CODE_GROUPS as PQC_CODE_GROUPS,
@@ -844,6 +845,7 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
           <PaneListHead
             title={t.queue.heading}
             collapse={{ ...listCollapse, count: queue.data?.page.total }}
+            action={<ManualInspectionAdd inspectionTypeCode="OQC" onCreated={openRequest} />}
           />
           {queue.isError && (
             <QueueLoadErrorBanner
@@ -912,10 +914,10 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
               description={hubText.pickRequestHint}
             />
           ) : (
-            <>
+            <ManualDetailSwitch inspectionRequestId={selectedId} inspectionTypeCode="OQC">
               {detailContent}
               {auxContent}
-            </>
+            </ManualDetailSwitch>
           )}
         </section>
       </div>

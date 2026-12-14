@@ -20,6 +20,7 @@ import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-or
 import { LotScan } from '../inspection-documents/lot-scan';
 import { withDraft, withJudgmentFilter } from '../oqc-inspection/filters';
 import { JudgmentFilter } from '../oqc-inspection/judgment-filter';
+import { ManualDetailSwitch, ManualInspectionAdd } from '../manual-inspection/entry';
 import { InspectionDetail } from '../parts-iqc-inspection/inspection-detail';
 import { useScanOpen } from '../parts-iqc-inspection/scan-open';
 import { plantTodayRange } from '../parts-iqc-inspection/today';
@@ -224,6 +225,7 @@ const IqcInspectionScreenBody = () => {
           <PaneListHead
             title={t.queue.heading}
             collapse={{ ...listCollapse, count: queue.data?.page.total }}
+            action={<ManualInspectionAdd inspectionTypeCode="IQC" onCreated={openRequest} />}
           />
           {queue.isError && (
             <QueueLoadErrorBanner
@@ -285,16 +287,18 @@ const IqcInspectionScreenBody = () => {
               description={hubText.pickRequestHint}
             />
           ) : (
-            <InspectionDetail
-              oa
-              inspectionRequestId={selectedId}
-              scanOpen={
-                scanOpen !== null && scanOpen.requestId === selectedId
-                  ? { lotId: scanOpen.lotId, key: scanOpen.key }
-                  : null
-              }
-              onResultClosed={focusScan}
-            />
+            <ManualDetailSwitch inspectionRequestId={selectedId} inspectionTypeCode="IQC">
+              <InspectionDetail
+                oa
+                inspectionRequestId={selectedId}
+                scanOpen={
+                  scanOpen !== null && scanOpen.requestId === selectedId
+                    ? { lotId: scanOpen.lotId, key: scanOpen.key }
+                    : null
+                }
+                onResultClosed={focusScan}
+              />
+            </ManualDetailSwitch>
           )}
         </section>
       </div>

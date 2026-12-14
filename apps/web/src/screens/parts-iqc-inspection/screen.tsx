@@ -37,6 +37,7 @@ import { QueueTable } from '../iqc-inspection/queue-table';
 import { useQueueNames } from '../iqc-inspection/reference-lookup';
 import { withDraft, withJudgmentFilter } from '../oqc-inspection/filters';
 import { JudgmentFilter } from '../oqc-inspection/judgment-filter';
+import { ManualDetailSwitch, ManualInspectionAdd } from '../manual-inspection/entry';
 import { InspectionDetail } from './inspection-detail';
 import { usePartsQueue } from './queries';
 import { useScanOpen } from './scan-open';
@@ -247,6 +248,7 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
           <PaneListHead
             title={oa.queue.heading}
             collapse={{ ...listCollapse, count: queue.data?.page.total }}
+            action={<ManualInspectionAdd inspectionTypeCode="IQC" onCreated={openRequest} />}
           />
           {queue.isError && (
             <QueueLoadErrorBanner
@@ -308,15 +310,17 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
               description={hubText.pickRequestHint}
             />
           ) : (
-            <InspectionDetail
-              inspectionRequestId={selectedId}
-              scanOpen={
-                scanOpen !== null && scanOpen.requestId === selectedId
-                  ? { lotId: scanOpen.lotId, key: scanOpen.key }
-                  : null
-              }
-              onResultClosed={focusScan}
-            />
+            <ManualDetailSwitch inspectionRequestId={selectedId} inspectionTypeCode="IQC">
+              <InspectionDetail
+                inspectionRequestId={selectedId}
+                scanOpen={
+                  scanOpen !== null && scanOpen.requestId === selectedId
+                    ? { lotId: scanOpen.lotId, key: scanOpen.key }
+                    : null
+                }
+                onResultClosed={focusScan}
+              />
+            </ManualDetailSwitch>
           )}
         </section>
       </div>

@@ -26,6 +26,8 @@ export interface InspectionQueueRow {
   itemName?: string;
   uomCode?: string;
   pickedQty?: number;
+  lotId?: number | null;
+  workOrderId?: number | null;
 }
 
 export interface InspectionQueueResult {
@@ -51,6 +53,8 @@ export const toInspectionQueueRow = (item: InspectionRequestResponse): Inspectio
   ...(item.itemName === undefined ? {} : { itemName: item.itemName }),
   ...(item.uomCode === undefined ? {} : { uomCode: item.uomCode }),
   ...(item.pickedQty === undefined ? {} : { pickedQty: item.pickedQty }),
+  ...(item.lotId === undefined ? {} : { lotId: item.lotId }),
+  ...(item.workOrderId === undefined ? {} : { workOrderId: item.workOrderId }),
 });
 
 export const toInspectionQueueResult = (response: {

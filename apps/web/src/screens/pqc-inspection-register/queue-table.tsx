@@ -9,14 +9,23 @@ import type { InspectionQueueRow } from '../oqc-inspection/types';
 import { useUoms } from '../pqc-inspection/queries';
 import { useItem, useLotDetail } from '../production-result/flow-queries';
 import { useTargetLots, useWorkOrder } from '../production-result/queries';
+import { manualKindColumn } from '../manual-inspection/entry';
+import { isManualTarget } from '../manual-inspection/queries';
 
 const t = messages.pqcInspectionRegister;
 const empty = messages.pqcInspection.emptyValue;
 
 const LOT_TARGET = 'LOT';
 
+const workOrderIdOf = (row: InspectionQueueRow): number | null =>
+  isManualTarget(row.targetTypeCode)
+    ? (row.workOrderId ?? null)
+    : row.targetTypeCode === LOT_TARGET
+      ? null
+      : row.targetId;
+
 const WorkOrderCell = ({ row }: { row: InspectionQueueRow }) => {
-  const workOrder = useWorkOrder(row.targetTypeCode === LOT_TARGET ? null : row.targetId);
+  const workOrder = useWorkOrder(workOrderIdOf(row));
   const workOrderNo = workOrder.data?.workOrderNo;
   return <span title={workOrderNo}>{workOrderNo ?? empty}</span>;
 };
@@ -24,10 +33,11 @@ const WorkOrderCell = ({ row }: { row: InspectionQueueRow }) => {
 const VOIDED_LIFECYCLE = 'VOIDED';
 
 const LotCell = ({ row }: { row: InspectionQueueRow }) => {
+  const isManual = isManualTarget(row.targetTypeCode);
   const isLotTarget = row.targetTypeCode === LOT_TARGET;
-  const lot = useLotDetail(isLotTarget ? row.targetId : null);
-  const lots = useTargetLots(isLotTarget ? null : row.targetId);
-  if (isLotTarget) {
+  const lot = useLotDetail(isManual ? (row.lotId ?? null) : isLotTarget ? row.targetId : null);
+  const lots = useTargetLots(isLotTarget || isManual ? null : row.targetId);
+  if (isLotTarget || isManual) {
     const lotNo = lot.data?.lot.lotNo;
     return <span title={lotNo}>{lotNo ?? empty}</span>;
   }
@@ -84,6 +94,7 @@ export const PqcQueueTable = ({
             : b.requestedAt.localeCompare(a.requestedAt),
         );
   const columns: Column<InspectionQueueRow>[] = [
+    manualKindColumn<InspectionQueueRow>(),
     {
       key: 'lot',
       align: 'start',

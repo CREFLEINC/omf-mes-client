@@ -29,6 +29,7 @@ export interface InspectionQueueRow {
   uomId: number;
   inbound: InspectionQueueInbound | null;
   served?: ServedNames | null;
+  targetTypeCode?: string;
 }
 
 export interface ServedNames {
@@ -83,6 +84,7 @@ export const toInspectionQueueRow = (item: InspectionRequestResponse): Inspectio
   isFourMChange: item.fourMChange !== undefined,
   skipBasisCode: item.skipBasisCode ?? null,
   uomId: item.uomId,
+  targetTypeCode: item.targetTypeCode,
   inbound: isInboundLotInspection(item)
     ? {
         inboundLotId: item.inboundLotId ?? null,
