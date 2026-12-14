@@ -7,6 +7,7 @@ describe('readExcessEntry — 탭 주소가 시작 상태를 정한다', () => {
     expect(readExcessEntry(new URLSearchParams(''))).toEqual({
       receiptNo: null,
       inboundReceiptLineId: null,
+      inboundLotId: null,
       purchaseOrderLineId: null,
       purchaseOrderId: null,
     });
@@ -18,8 +19,17 @@ describe('readExcessEntry — 탭 주소가 시작 상태를 정한다', () => {
     ).toEqual({
       receiptNo: 'IR-1',
       inboundReceiptLineId: 9411,
+      inboundLotId: null,
       purchaseOrderLineId: 7301,
       purchaseOrderId: 7101,
+    });
+  });
+
+  it('입하 LOT 번호를 읽는다', () => {
+    expect(readExcessEntry(new URLSearchParams('lot=9801&line=7301'))).toMatchObject({
+      inboundLotId: 9801,
+      inboundReceiptLineId: null,
+      purchaseOrderLineId: 7301,
     });
   });
 
@@ -44,6 +54,7 @@ describe('excessTabHref', () => {
     const entry = {
       receiptNo: 'IR-1',
       inboundReceiptLineId: 9411,
+      inboundLotId: null,
       purchaseOrderLineId: 7301,
       purchaseOrderId: 7101,
     };

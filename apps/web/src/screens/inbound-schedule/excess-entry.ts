@@ -3,6 +3,7 @@ export const EXCESS_TAB_PATH = '/logistics/inbound-excess';
 export interface ExcessEntry {
   receiptNo: string | null;
   inboundReceiptLineId: number | null;
+  inboundLotId?: number | null;
   purchaseOrderLineId: number | null;
   purchaseOrderId: number | null;
 }
@@ -22,6 +23,7 @@ const readText = (raw: string | null): string | null => {
 export const readExcessEntry = (params: URLSearchParams): ExcessEntry => ({
   receiptNo: readText(params.get('receipt')),
   inboundReceiptLineId: readId(params.get('receiptLine')),
+  inboundLotId: readId(params.get('lot')),
   purchaseOrderLineId: readId(params.get('line')),
   purchaseOrderId: readId(params.get('po')),
 });
@@ -32,6 +34,7 @@ export const excessTabHref = (entry: Partial<ExcessEntry> = {}): string => {
   if (entry.inboundReceiptLineId != null) {
     params.set('receiptLine', String(entry.inboundReceiptLineId));
   }
+  if (entry.inboundLotId != null) params.set('lot', String(entry.inboundLotId));
   if (entry.purchaseOrderLineId != null) params.set('line', String(entry.purchaseOrderLineId));
   if (entry.purchaseOrderId != null) params.set('po', String(entry.purchaseOrderId));
   const query = params.toString();

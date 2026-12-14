@@ -148,6 +148,7 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
     },
     table: {
       receiptNo: 'Số nhập hàng',
+      inboundLot: 'LOT nhập hàng',
       receiptDate: 'Ngày nhập hàng',
       supplier: 'Nhà cung cấp',
       itemCode: 'Mã mặt hàng',
@@ -166,6 +167,7 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
       ordered: 'Số lượng đặt',
       received: 'Số lượng đã nhập',
       room: 'Có thể liên kết',
+      linkQty: 'SL liên kết',
       exact: 'Khớp số lượng',
       current: 'Đơn đã chọn',
       emptyTitle: 'Không có dòng P/O để liên kết',
@@ -174,6 +176,7 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
     },
     orderLine: (purchaseOrderNo: string, lineNo: number): string =>
       `${purchaseOrderNo} · dòng ${String(lineNo)}`,
+    pickLot: (inboundLotNo: string): string => `Chọn phần vượt ${inboundLotNo}`,
     pickExcess: (receiptNo: string, lineNo: number): string =>
       `Chọn phần vượt dòng ${String(lineNo)} của ${receiptNo}`,
     pickLine: (purchaseOrderNo: string, lineNo: number): string =>
@@ -185,6 +188,7 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
     linkDialog: {
       title: 'Liên kết với P/O chứ?',
       receiptLine: 'Dòng nhập hàng',
+      inboundLot: 'LOT nhập hàng',
       order: 'P/O sẽ liên kết',
       qty: 'Số lượng liên kết',
       cancel: 'Hủy',

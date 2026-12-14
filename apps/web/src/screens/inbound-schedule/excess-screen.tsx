@@ -22,17 +22,13 @@ import { toPlantDateTimeParts } from '../../patterns/plant-time';
 import { toApiError } from '../../patterns/request';
 import { Select } from '../../patterns/select';
 import { readExcessEntry } from './excess-entry';
+import { useExcessCandidates, useExcessRows, useLinkExcess } from './excess-queries';
 import {
-  EXCESS_PAGE_SIZE,
-  useExcessCandidates,
-  useLinkExcess,
-  useUnallocatedLines,
-} from './excess-queries';
-import type {
-  ExcessCandidate,
-  InboundAllocation,
-  OrderLineRef,
-  UnallocatedLine,
+  excessKeyOf,
+  linkQtyOf,
+  type ExcessCandidateRow,
+  type ExcessOrderLine,
+  type ExcessRow,
 } from './excess-types';
 import { LoadErrorBanner } from './load-error-banner';
 import { formatDate } from './period';
@@ -40,8 +36,8 @@ import { formatQty, OneLine, orEmpty } from './receipt-status';
 
 const t = messages.inboundSchedule.excess;
 
-const NO_EXCESSES: UnallocatedLine[] = [];
-const NO_CANDIDATES: ExcessCandidate[] = [];
+const NO_EXCESSES: ExcessRow[] = [];
+const NO_CANDIDATES: ExcessCandidateRow[] = [];
 
 interface ExcessFilters {
   supplier: string;
@@ -50,10 +46,7 @@ interface ExcessFilters {
 
 const NO_FILTERS: ExcessFilters = { supplier: '', itemCode: '' };
 
-export const filterExcesses = (
-  rows: readonly UnallocatedLine[],
-  filters: ExcessFilters,
-): UnallocatedLine[] => {
+export const filterExcesses = (rows: readonly ExcessRow[], filters: ExcessFilters): ExcessRow[] => {
   const needle = filters.itemCode.trim().toLocaleLowerCase('ko-KR');
 
   return rows.filter(
@@ -63,40 +56,51 @@ export const filterExcesses = (
   );
 };
 
-const receiptDateOf = (excess: UnallocatedLine): string => {
-  const date = toPlantDateTimeParts(excess.receiptDatetime)?.date;
+const receiptDateOf = (excess: ExcessRow): string => {
+  const date =
+    excess.receiptDate ??
+    (excess.receiptDatetime === null
+      ? undefined
+      : toPlantDateTimeParts(excess.receiptDatetime)?.date);
 
   return date === undefined ? orEmpty(null) : formatDate(date);
 };
 
 const qtyWithUom = (qty: number, uomCode: string): string => `${formatQty(qty)} ${uomCode}`;
 
-export const orderLineText = (ref: OrderLineRef | null): string =>
-  ref === null ? orEmpty(null) : t.orderLine(ref.purchaseOrderNo, ref.lineNo);
-
-const allocatedOrdersText = (allocations: readonly InboundAllocation[]): string =>
+const allocatedOrdersText = (allocations: readonly ExcessOrderLine[]): string =>
   allocations.length === 0
     ? orEmpty(null)
-    : allocations.map((allocation) => orderLineText(allocation.orderLine)).join(', ');
+    : allocations
+        .map((allocation) => t.orderLine(allocation.purchaseOrderNo, allocation.lineNo))
+        .join(', ');
 
 export const orderExcesses = (
-  rows: readonly UnallocatedLine[],
+  rows: readonly ExcessRow[],
   focusReceiptNo: string | null,
-): UnallocatedLine[] =>
+): ExcessRow[] =>
   focusReceiptNo === null
     ? [...rows]
     : [
-        ...rows.filter((row) => row.inboundReceiptNo === focusReceiptNo),
-        ...rows.filter((row) => row.inboundReceiptNo !== focusReceiptNo),
+        ...rows.filter((row) => row.receiptNo === focusReceiptNo),
+        ...rows.filter((row) => row.receiptNo !== focusReceiptNo),
       ];
+
+const entryKeyOf = (entry: ReturnType<typeof readExcessEntry>): string | null =>
+  entry.inboundLotId != null
+    ? excessKeyOf('lot', entry.inboundLotId)
+    : entry.inboundReceiptLineId !== null
+      ? excessKeyOf('line', entry.inboundReceiptLineId)
+      : null;
+
+const pickExcessLabel = (row: ExcessRow): string =>
+  row.lineNo === null ? t.pickLot(row.docNo) : t.pickExcess(row.docNo, row.lineNo);
 
 export const InboundExcessScreen = () => {
   const [searchParams] = useSearchParams();
   const entry = readExcessEntry(searchParams);
 
-  const [selectedExcessId, setSelectedExcessId] = useState<number | null>(
-    entry.inboundReceiptLineId,
-  );
+  const [selectedExcessId, setSelectedExcessId] = useState<string | null>(entryKeyOf(entry));
   const [selectedLineId, setSelectedLineId] = useState<number | null>(entry.purchaseOrderLineId);
   const [done, setDone] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
@@ -106,17 +110,17 @@ export const InboundExcessScreen = () => {
   const [draft, setDraft] = useState<ExcessFilters>(NO_FILTERS);
   const [applied, setApplied] = useState<ExcessFilters>(NO_FILTERS);
 
-  const unlinked = useUnallocatedLines({ size: EXCESS_PAGE_SIZE });
-  const allRows = orderExcesses(unlinked.data?.items ?? NO_EXCESSES, entry.receiptNo);
+  const unlinked = useExcessRows();
+  const allRows = orderExcesses(unlinked.rows ?? NO_EXCESSES, entry.receiptNo);
   const rows = filterExcesses(allRows, applied);
   const isFiltered = applied.supplier !== '' || applied.itemCode.trim() !== '';
   const suppliers = [
     ...new Map(allRows.map((row) => [row.supplierId, row] as const)).values(),
   ].sort((left, right) => left.supplierName.localeCompare(right.supplierName, 'ko'));
 
-  const selectedExcess = rows.find((row) => row.inboundReceiptLineId === selectedExcessId) ?? null;
-  const candidates = useExcessCandidates(selectedExcess?.inboundReceiptLineId ?? null);
-  const candidateRows = candidates.data?.items ?? NO_CANDIDATES;
+  const selectedExcess = rows.find((row) => row.key === selectedExcessId) ?? null;
+  const candidates = useExcessCandidates(selectedExcess);
+  const candidateRows = candidates.data ?? NO_CANDIDATES;
   const selectedCandidate =
     candidateRows.find((row) => row.purchaseOrderLineId === selectedLineId) ?? null;
 
@@ -124,14 +128,14 @@ export const InboundExcessScreen = () => {
   const isSaving = link.isPending;
   const saveError = link.error;
 
-  const unlinkedItems = unlinked.data?.items;
+  const unlinkedItems = unlinked.rows;
   useEffect(() => {
     if (unlinkedItems === undefined) return;
     setSelectedExcessId((current) => {
-      if (current !== null && unlinkedItems.some((row) => row.inboundReceiptLineId === current)) {
+      if (current !== null && unlinkedItems.some((row) => row.key === current)) {
         return current;
       }
-      const focused = unlinkedItems.filter((row) => row.inboundReceiptNo === entry.receiptNo);
+      const focused = unlinkedItems.filter((row) => row.receiptNo === entry.receiptNo);
       const only =
         focused.length === 1
           ? focused[0]
@@ -139,11 +143,11 @@ export const InboundExcessScreen = () => {
             ? unlinkedItems[0]
             : undefined;
 
-      return only?.inboundReceiptLineId ?? null;
+      return only?.key ?? null;
     });
   }, [unlinkedItems, entry.receiptNo]);
 
-  const candidateItems = candidates.data?.items;
+  const candidateItems = candidates.data;
   useEffect(() => {
     if (candidateItems === undefined) return;
     setSelectedLineId((current) => {
@@ -158,9 +162,9 @@ export const InboundExcessScreen = () => {
     });
   }, [candidateItems]);
 
-  const pickExcess = (row: UnallocatedLine): void => {
-    if (isSaving || row.inboundReceiptLineId === selectedExcessId) return;
-    setSelectedExcessId(row.inboundReceiptLineId);
+  const pickExcess = (row: ExcessRow): void => {
+    if (isSaving || row.key === selectedExcessId) return;
+    setSelectedExcessId(row.key);
     setSelectedLineId(null);
     setDone(null);
     link.reset();
@@ -174,7 +178,7 @@ export const InboundExcessScreen = () => {
     link.reset();
   };
 
-  const pickLine = (row: ExcessCandidate): void => {
+  const pickLine = (row: ExcessCandidateRow): void => {
     if (isSaving) return;
     setSelectedLineId(row.purchaseOrderLineId);
     setDone(null);
@@ -190,13 +194,14 @@ export const InboundExcessScreen = () => {
 
   const runLink = (): void => {
     if (selectedExcess === null || selectedCandidate === null) return;
-    const qty = qtyWithUom(selectedExcess.unallocatedQty, selectedExcess.uomCode);
+    const linkQty = linkQtyOf(selectedExcess, selectedCandidate);
+    const qty = qtyWithUom(linkQty, selectedExcess.uomCode);
     const order = t.orderLine(selectedCandidate.purchaseOrderNo, selectedCandidate.lineNo);
     link.mutate(
       {
-        inboundReceiptLineId: selectedExcess.inboundReceiptLineId,
+        row: selectedExcess,
         purchaseOrderLineId: selectedCandidate.purchaseOrderLineId,
-        qty: selectedExcess.unallocatedQty,
+        qty: linkQty,
       },
       {
         onSuccess: () => {
@@ -213,13 +218,13 @@ export const InboundExcessScreen = () => {
     if (selectedCandidate === null) return t.blocked.noLine;
 
     return t.confirmLink(
-      qtyWithUom(selectedExcess.unallocatedQty, selectedExcess.uomCode),
+      qtyWithUom(linkQtyOf(selectedExcess, selectedCandidate), selectedExcess.uomCode),
       t.orderLine(selectedCandidate.purchaseOrderNo, selectedCandidate.lineNo),
     );
   })();
   const canRun = !isSaving && selectedExcess !== null && selectedCandidate !== null;
 
-  const excessColumns: Column<UnallocatedLine>[] = [
+  const excessColumns: Column<ExcessRow>[] = [
     {
       key: 'receiptDate',
       header: t.table.receiptDate,
@@ -240,7 +245,7 @@ export const InboundExcessScreen = () => {
       render: (row) => (
         <span className="excess-receipt-cell">
           {row.itemCode}
-          {row.inboundReceiptNo === entry.receiptNo && (
+          {row.receiptNo !== null && row.receiptNo === entry.receiptNo && (
             <Chip variant="status" status="info" size="sm">
               {t.justRegistered}
             </Chip>
@@ -262,7 +267,7 @@ export const InboundExcessScreen = () => {
     },
   ];
 
-  const candidateColumns: Column<ExcessCandidate>[] = [
+  const candidateColumns: Column<ExcessCandidateRow>[] = [
     {
       key: 'purchaseOrderNo',
       header: t.candidates.purchaseOrderNo,
@@ -274,7 +279,7 @@ export const InboundExcessScreen = () => {
               {t.candidates.exact}
             </Chip>
           )}
-          {row.purchaseOrderId === entry.purchaseOrderId && (
+          {row.purchaseOrderId !== null && row.purchaseOrderId === entry.purchaseOrderId && (
             <Chip variant="status" status="info" size="sm">
               {t.candidates.current}
             </Chip>
@@ -317,6 +322,14 @@ export const InboundExcessScreen = () => {
       width: '96px',
       align: 'end',
       render: (row) => formatQty(row.roomQty),
+    },
+    {
+      key: 'linkQty',
+      header: t.candidates.linkQty,
+      width: '96px',
+      align: 'end',
+      render: (row) =>
+        selectedExcess === null ? orEmpty(null) : formatQty(linkQtyOf(selectedExcess, row)),
     },
   ];
 
@@ -388,7 +401,6 @@ export const InboundExcessScreen = () => {
         </div>
       );
     }
-    const total = unlinked.data.page.total;
 
     return (
       <>
@@ -398,17 +410,19 @@ export const InboundExcessScreen = () => {
           minWidth="720px"
           columns={excessColumns}
           rows={rows}
-          getRowId={(row) => String(row.inboundReceiptLineId)}
+          getRowId={(row) => row.key}
           pick={{
             columnKey: 'itemCode',
-            label: (row) => t.pickExcess(row.inboundReceiptNo, row.lineNo),
-            currentId: selectedExcessId === null ? null : String(selectedExcessId),
+            label: pickExcessLabel,
+            currentId: selectedExcessId,
             onPick: pickExcess,
             onUnpick: unpickExcess,
           }}
           empty={<EmptyState size="sm" title={isFiltered ? t.filters.empty : t.emptyTitle} />}
         />
-        {total > rows.length && <p className="field-note">{t.truncated(rows.length, total)}</p>}
+        {unlinked.lineTotal > unlinked.lineShown && (
+          <p className="field-note">{t.truncated(unlinked.lineShown, unlinked.lineTotal)}</p>
+        )}
       </>
     );
   };
@@ -435,7 +449,7 @@ export const InboundExcessScreen = () => {
     return (
       <ListTable
         label={t.candidates.title}
-        storageKey="omf-mes:inbound-excess:columns:candidates:v4"
+        storageKey="omf-mes:inbound-excess:columns:candidates:v5"
         minWidth="600px"
         columns={candidateColumns}
         rows={candidateRows}
@@ -484,8 +498,8 @@ export const InboundExcessScreen = () => {
         <div className="bom-parent-box inbound-head">
           <dl className="bom-parent-grid" aria-label={t.table.receiptNo}>
             <div>
-              <dt>{t.table.receiptNo}</dt>
-              <dd>{selectedExcess.inboundReceiptNo}</dd>
+              <dt>{selectedExcess.source === 'lot' ? t.table.inboundLot : t.table.receiptNo}</dt>
+              <dd>{selectedExcess.docNo}</dd>
             </div>
             <div>
               <dt>{t.table.receiptDate}</dt>
@@ -513,10 +527,12 @@ export const InboundExcessScreen = () => {
               <dt>{t.table.sourceOrder}</dt>
               <dd>{allocatedOrdersText(selectedExcess.allocations)}</dd>
             </div>
-            <div data-wide className="inbound-head-full">
-              <dt>{t.table.lot}</dt>
-              <dd>{orEmpty(selectedExcess.lotNo)}</dd>
-            </div>
+            {selectedExcess.source === 'line' && (
+              <div data-wide className="inbound-head-full">
+                <dt>{t.table.lot}</dt>
+                <dd>{orEmpty(selectedExcess.lotNo)}</dd>
+              </div>
+            )}
           </dl>
         </div>
         {feedback}
@@ -574,12 +590,15 @@ export const InboundExcessScreen = () => {
           rows={[
             [
               {
-                label: t.linkDialog.receiptLine,
+                label:
+                  selectedExcess.source === 'lot'
+                    ? t.linkDialog.inboundLot
+                    : t.linkDialog.receiptLine,
                 isKey: true,
                 value: (
                   <InfoLines
                     lines={[
-                      selectedExcess.inboundReceiptNo,
+                      selectedExcess.docNo,
                       <InfoCodeName
                         key="item"
                         code={selectedExcess.itemCode}
@@ -597,7 +616,10 @@ export const InboundExcessScreen = () => {
               },
               {
                 label: t.linkDialog.qty,
-                value: qtyWithUom(selectedExcess.unallocatedQty, selectedExcess.uomCode),
+                value: qtyWithUom(
+                  linkQtyOf(selectedExcess, selectedCandidate),
+                  selectedExcess.uomCode,
+                ),
               },
             ],
           ]}
@@ -617,18 +639,13 @@ export const InboundExcessScreen = () => {
         }}
         list={{
           label: t.listTitle,
-          count:
-            unlinked.data === undefined
-              ? undefined
-              : isFiltered
-                ? rows.length
-                : unlinked.data.page.total,
+          count: unlinked.rows === undefined ? undefined : rows.length,
           content: listBody(),
         }}
         detail={{
           label: t.candidates.title,
           content: detailBody(),
-          openKey: selectedExcessId === null ? null : String(selectedExcessId),
+          openKey: selectedExcessId,
         }}
       />
     </>
