@@ -355,7 +355,7 @@ export const SuspiciousMaterialCandidatePane = ({
     {
       key: 'status',
       header: t.fields.status,
-      width: '88px',
+      width: '120px',
       render: (row) => (
         <Chip variant="status" status={lotStatusTone(row.lotStatusCode)} size="sm">
           {statusLabel(row.lotStatusCode)}

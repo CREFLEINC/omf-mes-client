@@ -12,7 +12,7 @@ const t = messages.shipmentRequestCreate;
 
 const WIDTH = {
   salesOrderNo: '152px',
-  status: '96px',
+  status: '128px',
   orderDate: '112px',
 } as const;
 

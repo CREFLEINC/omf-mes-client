@@ -311,7 +311,7 @@ export const ProductionOrderScreen = ({
     {
       key: 'status',
       header: t.list.columns.status,
-      width: '104px',
+      width: '152px',
       render: (row) => <ProcessStateChip state={row.derived.state} />,
     },
     {

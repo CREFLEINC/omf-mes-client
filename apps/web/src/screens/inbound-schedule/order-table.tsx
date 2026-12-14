@@ -129,7 +129,7 @@ export const OrderTable = ({
       key: 'inboundStage',
       sortable: true,
       header: t.table.progress,
-      width: '96px',
+      width: '160px',
       render: (row) => <ProgressCell row={row} />,
     },
     {

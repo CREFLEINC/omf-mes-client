@@ -114,7 +114,7 @@ const columnsOf = (
   {
     key: 'statusCode',
     header: t.columns.statusCode,
-    width: '72px',
+    width: '96px',
     render: (row) => {
       const inboundStatus = row.inbound === null ? null : inboundStatusOf(row, row.inbound);
       if (inboundStatus !== null) {
